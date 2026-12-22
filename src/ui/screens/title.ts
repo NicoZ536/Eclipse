@@ -18,7 +18,7 @@ export function titleScreen(ui: Ui): View {
       c ? entry('Fortsetzen', `${c.name} · ${Classes.get(c.classId).name} · Stufe ${c.level}`, 'campfire', () => app.enterHub(), true) : null,
       entry('Neues Spiel', has ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c),
       has ? entry('Wanderer', `${app.profile.characters.length} ${app.profile.characters.length === 1 ? 'Seele' : 'Seelen'} am Feuer`, 'character', () => app.go('select')) : null,
-      entry('Koop', 'Zu zweit durch die Finsternis', 'duo', () => { if (!app.character) { ui.toast('Wähle zuerst deinen Wanderer.'); app.go('create'); } else app.go('lobby'); }),
+      entry('Koop', app.invite ? `Einladung ${app.invite} liegt bereit` : 'Zu zweit durch die Finsternis', 'duo', () => { if (!app.character) { ui.toast('Wähle zuerst deinen Wanderer.'); app.go('create'); } else app.go('lobby'); }),
       entry('Einstellungen', '', 'gear', () => ui.open('settings')),
       entry('Spiel verlassen', '', 'door', () => { ui.app.quitToTitle(); window.close(); left = true; draw(); })))]);
   };

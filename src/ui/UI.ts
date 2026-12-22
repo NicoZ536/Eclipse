@@ -14,6 +14,7 @@ import { createPanel } from './panels';
 import { dialogView } from './panels/dialog';
 import type { DialogSpec } from '../contracts/sim';
 import { hideTip } from './core/tip';
+import { installEngraving } from './icons/engraving';
 import './styles/base.css';
 import './styles/screens.css';
 import './styles/hud.css';
@@ -32,7 +33,7 @@ class UiShell implements Ui {
   /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen) */ private stack: { name: PanelName; arg?: string }[] = [];
 
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
-    root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, h('div.layer.layer-toast', this.toastBox));
+    installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, h('div.layer.layer-toast', this.toastBox));
     this.measure(); this.applySettings();
     addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { this.closeAll(); this.dropDialog(); this.mountHud(); });
@@ -40,7 +41,7 @@ class UiShell implements Ui {
     app.on('profile', () => this.refresh()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') { this.closeAll(); this.dropDialog(); } });
-    app.on('frame', ({ dt }) => { this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
+    app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a) => this.action(a));
     installFocusNav(this, () => this.back());
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.app.screen !== 'game') this.back(); });
@@ -125,8 +126,11 @@ class UiShell implements Ui {
     for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait]] as const) this.root.classList.toggle(c, on);
     if (was !== `${phone}${portrait}`) this.refresh();
   }
+  /** `touch`/`mouse`/`gamepad` am Wurzelelement folgen dem zuletzt benutzten Gerät. */
+  private device = '';
+  private syncDevice() { const d = this.input.device ?? (this.input.touch ? 'touch' : 'mouse'); if (d === this.device) return; this.device = d; for (const k of ['touch', 'mouse', 'gamepad']) this.root.classList.toggle(k, k === d); this.hud?.update?.(); }
   private applySettings() {
-    const s = this.app.settings; this.root.classList.toggle('reduced', s.reducedMotion); this.root.classList.toggle('contrast', !!s.highContrast); this.root.classList.toggle('mirrored', s.touch.mirrored); this.root.classList.toggle('touch', this.input.touch); this.measure();
+    const s = this.app.settings; this.root.classList.toggle('reduced', s.reducedMotion); this.root.classList.toggle('contrast', !!s.highContrast); this.root.classList.toggle('mirrored', s.touch.mirrored); this.syncDevice(); this.measure();
   }
 }
 

@@ -2,7 +2,7 @@ import type { LobbyPlayer, NetStatus } from '../../contracts/app';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw, type Child } from '../core/dom';
 import { btn, iconBtn, rule } from '../core/widgets';
-import { icon } from '../icons/icon';
+import { engraved, icon } from '../icons/icon';
 import { Classes } from '../../sim/registry';
 
 export const NET_TEXT: Record<NetStatus, string> = {
@@ -10,7 +10,7 @@ export const NET_TEXT: Record<NetStatus, string> = {
 };
 export const netTone = (s: NetStatus) => (s === 'connected' ? 'good' : s === 'failed' ? 'bad' : s === 'offline' ? '' : 'wait');
 /** Einladungscode aus Link, Leerzeichen und Kleinschreibung herauslösen. */
-export const cleanCode = (t: string) => { const m = /(?:[?#&](?:join|code|raum)=)([\w-]+)/i.exec(t); return (m ? m[1]! : t).trim().replace(/\s+/g, '').toUpperCase(); };
+export const cleanCode = (t: string) => { const m = /(?:[?#&](?:koop|join|code|raum)=)([\w-]+)/i.exec(t); return (m ? m[1]! : t).trim().replace(/\s+/g, '').toUpperCase(); };
 
 export function lobbyScreen(ui: Ui): View {
   const { app } = ui, el = h('div.screen.lobby'); let mode: 'pick' | 'manual' = 'pick';
@@ -19,7 +19,7 @@ export function lobbyScreen(ui: Ui): View {
   const join = () => { const c = cleanCode(code.value); if (c.length < 3) return ui.toast('Gib den Code deines Mitspielers ein.', 'bad'); app.joinCoop(c); };
   const leave = () => { if (app.lobby.status === 'offline') { if (mode === 'manual') { mode = 'pick'; return draw(); } return app.go('title'); } app.leaveCoop(); mode = 'pick'; draw(); };
   const seat = (p: LobbyPlayer | undefined, local: boolean) => p
-    ? h('div.seat', { style: `--c:${Classes.get(p.classId).color}`, class: p.connected || p.local ? '' : 'lost' }, h('span.crest', icon(p.classId)), h('div', h('b', p.name), h('small', `${Classes.get(p.classId).name} · Stufe ${p.level}${p.host ? ' · Gastgeber' : ''}`)), h('span.seat-state', { class: p.ready ? 'good' : 'dim' }, !p.connected && !p.local ? 'Getrennt' : p.ready ? 'Bereit' : 'Rüstet sich'))
+    ? h('div.seat', { style: `--c:${Classes.get(p.classId).color}`, class: p.connected || p.local ? '' : 'lost' }, h('span.crest', engraved(p.classId)), h('div', h('b', p.name), h('small', `${Classes.get(p.classId).name} · Stufe ${p.level}${p.host ? ' · Gastgeber' : ''}`)), h('span.seat-state', { class: p.ready ? 'good' : 'dim' }, !p.connected && !p.local ? 'Getrennt' : p.ready ? 'Bereit' : 'Rüstet sich'))
     : h('div.seat.free', h('span.crest', icon('person')), h('div', h('b', local ? 'Du' : 'Freier Platz'), h('small', local ? '' : 'Lade jemanden ans Feuer ein')));
   const share = () => { const l = app.lobby; const data = { title: 'ROGUE DUO – ECLIPSE', text: `Komm ans Feuer. Code: ${l.code}`, url: l.link }; if (navigator.share && l.link) navigator.share(data).catch(() => {}); else void ui.copy(l.link || l.code, 'Einladung kopiert'); };
   const copyBlock = (title: string, text: string) => { const t = h<HTMLTextAreaElement>('textarea.field', { rows: 4, readonly: true, 'aria-label': title }); t.value = text; return h('div.manual-step', h('h3', title), text ? t : h('p.dim', 'Wird erstellt …'), text ? btn(ui, 'Kopieren', () => void ui.copy(text, 'Verbindungstext kopiert'), { icon: 'copy', tone: 'quiet' }) : null); };
@@ -51,5 +51,6 @@ export function lobbyScreen(ui: Ui): View {
       h('div.lobby-body.scroll', { 'data-keep': 'lobby' }, on ? room() : [mode === 'manual' ? manual() : pick(), l.error ? h('p.bad.center', l.error) : null], on ? null : rule(),
         on ? null : h('p.lobby-foot.dim', 'Beute, Stufe und Geschichte gehören jedem selbst. Karte und Schwierigkeit bestimmt der Gastgeber.'))]);
   };
+  if (app.invite) code.value = app.invite;
   ui.render.setBackdrop({ kind: 'title' }); draw(); return { el, update: draw, back: () => { leave(); return true; } };
 }

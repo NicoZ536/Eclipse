@@ -2,7 +2,7 @@ import { CLASS_IDS, type ClassId } from '../../contracts/ids';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw } from '../core/dom';
 import { btn, iconBtn } from '../core/widgets';
-import { icon, ELEMENT_COLOR } from '../icons/icon';
+import { engraved, icon, ELEMENT_COLOR } from '../icons/icon';
 import { Abilities, Classes, Specs } from '../../sim/registry';
 import { newCharacter } from '../../meta/profile';
 import { buildSetup } from '../../meta/setup';
@@ -20,11 +20,11 @@ export function createScreen(ui: Ui): View {
     const c = Classes.get(id), specs = Specs.all().filter((s) => s.classId === id), kit = [...c.startAbilities, c.ultimate].map((a) => Abilities.get(a));
     redraw(el, [
       h('header.screen-head', iconBtn(ui, 'back', 'Zurück', () => app.go('title')), h('h1', 'Wer kehrt zurück?')),
-      h('div.class-list', { role: 'radiogroup', 'aria-label': 'Klasse' }, CLASS_IDS.map((x) => { const k = Classes.get(x); return h('button.class-row', { type: 'button', role: 'radio', 'aria-checked': String(x === id), 'data-fk': x, style: `--c:${k.color}`, onclick: () => { ui.click(); choose(x); } }, h('span.crest', icon(x)), h('span', h('b', k.name.replace(/^Der |^Die /, '')), h('small', k.role))); })),
+      h('div.class-list', { role: 'radiogroup', 'aria-label': 'Klasse' }, CLASS_IDS.map((x) => { const k = Classes.get(x); return h('button.class-row', { type: 'button', role: 'radio', 'aria-checked': String(x === id), 'data-fk': x, style: `--c:${k.color}`, onclick: () => { ui.click(); choose(x); } }, h('span.crest', engraved(x)), h('span', h('b', k.name.replace(/^Der |^Die /, '')), h('small', k.role))); })),
       h('aside.class-card', { style: `--c:${c.color}` }, h('div.class-info.scroll', { 'data-keep': 'info-' + id },
         h('div.eyebrow', c.title), h('h2', c.name), h('p', c.desc), h('p.lore', c.lore),
         h('div.pips', { title: DIFF[c.difficulty] }, [1, 2, 3].map((i) => h('i', { class: i <= c.difficulty ? 'on' : '' })), h('span', DIFF[c.difficulty])),
-        h('ul.kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', { class: a.slot === 'ultimate' ? 'ult' : '' }, icon(a.icon || a.id, a.element)), h('span', h('b', a.name), h('small', a.desc))))),
+        h('ul.kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', { class: a.slot === 'ultimate' ? 'ult' : '' }, engraved(a.icon || a.id, a.element)), h('span', h('b', a.name), h('small', a.desc))))),
         h('div.weapons', c.weapons.map((w) => h('span', { title: w.desc }, icon(w.type), w.name))),
         specs.length ? h('p.specs', h('b', 'Wege: '), specs.map((s) => s.name).join(' · ')) : null),
       h('div.name-row', input, iconBtn(ui, 'dice', 'Anderen Namen vorschlagen', () => { suggest(); name = input.value = suggestion; }), btn(ui, 'Erwachen', start, { tone: 'primary' }))),

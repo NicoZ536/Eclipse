@@ -13,7 +13,7 @@ let bad = 0;
 for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
   const [width, height, touch] = SIZES[sz];
   for (const name of want === 'alle' ? Object.keys(SCENES) : want.split(',')) {
-    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: touch ? 1.5 : 1 }), page = await ctx.newPage(), errors = [];
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: +(process.env.DPR ?? (touch ? 1.5 : 1)) }), page = await ctx.newPage(), errors = [];
     page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     try {
       await page.goto(url); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });

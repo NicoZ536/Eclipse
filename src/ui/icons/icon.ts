@@ -3,7 +3,7 @@ import { GLYPHS } from './glyphs';
 import { ALIASES, KEYWORDS } from './aliases';
 
 export const ELEMENT_COLOR: Record<Element, string> = {
-  physical: '#d5d9e6', fire: '#ff8f4a', ice: '#8fdcff', lightning: '#ffe27a', shadow: '#a779ff', arcane: '#6fa8ff', poison: '#9be05a', spirit: '#5fe8c0',
+  physical: '#e4dac4', fire: '#ff9a55', ice: '#a5dcf2', lightning: '#f5dc83', shadow: '#b08cff', arcane: '#8fb8ff', poison: '#a9d26c', spirit: '#7ddcc0',
 };
 export const ELEMENT_NAME: Record<Element, string> = {
   physical: 'Körperlich', fire: 'Feuer', ice: 'Frost', lightning: 'Blitz', shadow: 'Schatten', arcane: 'Arkan', poison: 'Gift', spirit: 'Geist',
@@ -21,6 +21,9 @@ export function glyphFor(id: string, element?: Element): string {
   return g;
 }
 export const iconSvg = (id: string, element?: Element) => `<svg class="ic" viewBox="0 0 48 48" aria-hidden="true">${glyphFor(id, element)}</svg>`;
+/** Gestochene Fassung für große Darstellungen (ab ~30 px): Umriss, zarte Lavierung und Schraffur zur Schattenseite. */
+export const engravedSvg = (id: string, element?: Element) => { const g = glyphFor(id, element); return `<svg class="ic eng" viewBox="0 0 48 48" aria-hidden="true"><g class="e-wash">${g}</g><g class="e-hatch" mask="url(#eng-hatch)">${g}</g><g class="e-line">${g}</g></svg>`; };
+export function engraved(id: string, element?: Element, cls = ''): HTMLElement { const e = document.createElement('i'); e.className = `icon ${cls}`; e.innerHTML = engravedSvg(id, element); return e; }
 export function icon(id: string, element?: Element, cls = ''): HTMLElement {
   const e = document.createElement('i'); e.className = `icon ${cls}`; e.innerHTML = iconSvg(id, element); return e;
 }
