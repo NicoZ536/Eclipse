@@ -230,7 +230,7 @@ export type PanelId = BuildingId | 'inventory' | 'character' | 'map';
 
 /** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
 export type SimEvent =
-  | { type: 'hit'; srcId: number; dstId: number; x: number; z: number; amount: number; crit: boolean; element: Element; heavy: boolean; blocked: boolean; shielded: boolean; dot: boolean; dir: number }
+  | { type: 'hit'; srcId: number; dstId: number; x: number; z: number; amount: number; crit: boolean; element: Element; heavy: boolean; blocked: boolean; shielded: boolean; dot: boolean; dir: number; /** empfohlener Trefferstopp in Sekunden (nur Darstellung) */ stop?: number }
   | { type: 'heal'; srcId: number; dstId: number; amount: number }
   | { type: 'miss'; dstId: number; reason: 'dodge' | 'invulnerable' }
   | { type: 'parry'; srcId: number; dstId: number; x: number; z: number }

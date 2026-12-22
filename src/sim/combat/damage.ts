@@ -1,96 +1,162 @@
-import type { Element, } from '../../contracts/ids';
+import type { Element } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
-import { angleTo, angleDiff, clamp } from '../../core/math';
-import { setAction, playAnim } from './actions';
-import { runEffects, mulEffects } from './effects';
+import { angleDiff, angleTo, clamp } from '../../core/math';
+import { setAction, playAnim, refundCast } from './actions';
+import { runEffects, mulEffects, critBonus, preventDeath, fv } from './effects';
 import { checkSynergies } from './synergies';
 import { knockDown } from './downed';
+import { guardCheck, guardOf } from './guard';
+import { chainLightning, shareSoulbind } from './elements';
+import { giveEnergy, giveUlt } from './kit';
 
 export interface DamageSpec {
   /** Koeffizient auf src.stats.power (oder absoluter Wert mit flat) */ amount: number; flat?: boolean;
   element: Element; heavy?: boolean; tags?: string[]; knockback?: number; poise?: number; status?: StatusApply[];
   /** Herkunftspunkt für Rückstoß/Blockrichtung; Standard: Position der Quelle */ x?: number; z?: number;
   dot?: boolean; canCrit?: boolean; unblockable?: boolean; /** Folgeschaden löst keine weiteren Effekte/Synergien aus */ secondary?: boolean;
+  /** auslösende Fähigkeit, für `dmg_<id>`-Boni */ ability?: string;
+  /** Anteil einer Seelenbindung, wird nicht erneut geteilt */ linked?: boolean;
+  /** `amount` stammt aus bereits verrechnetem Schaden: Boni der Quelle nicht erneut anwenden */ raw?: boolean;
 }
 
 export const armorFactor = (armor: number, level: number) => 1 - armor / (armor + 60 + 12 * level);
+/** Zeitfenster nach Beginn der Rolle, in dem ein vermiedener Treffer als perfekt gilt. */
+export const PERFECT_DODGE = 0.18;
+
+function evade(w: World, src: Actor | null, t: Actor) {
+  w.emit({ type: 'miss', dstId: t.id, reason: 'dodge' });
+  if (t.mem.evaded === t.action) return; // je Rolle nur einmal werten
+  t.mem.evaded = t.action;
+  const perfect = t.action!.t <= PERFECT_DODGE;
+  if (perfect && t.kind === 'player') {
+    giveEnergy(t, 10); t.stamina = Math.min(t.stats.maxStamina, t.stamina + 14);
+    w.emit({ type: 'fx', fx: 'perfect_dodge', x: t.x, z: t.z, r: 1.4, element: 'arcane' });
+  }
+  runEffects(w, t, 'onEvade', { source: src, perfect });
+}
+
+function parry(w: World, src: Actor, t: Actor) {
+  w.emit({ type: 'parry', srcId: src.id, dstId: t.id, x: t.x, z: t.z });
+  t.mem.parriedTick = w.state.tick;
+  damagePoise(w, src, 60);
+  t.stamina = Math.min(t.stats.maxStamina, t.stamina + 15); giveEnergy(t, 12); giveUlt(t, 4);
+  runEffects(w, t, 'onParry', { source: src });
+}
+
+/** Sicherer kritischer Treffer aus Vorbereitung (Riposte, Hinterhalt). Gilt für alle Ziele desselben Ticks. */
+function sureStrike(w: World, src: Actor): number {
+  const s = src.mem.sure as { until: number; mul: number; tick: number } | undefined;
+  if (!s) return 0;
+  if (s.tick >= 0 ? s.tick !== w.state.tick : s.until < w.state.time) { src.mem.sure = undefined; return 0; }
+  s.tick = w.state.tick; return s.mul;
+}
 
 /** Zentrale Schadensberechnung. Gibt den tatsächlich verursachten Schaden zurück. */
 export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec): number {
   if (t.dead || t.downed || t.hp <= 0) return 0;
   if (w.has(t, 'invulnerable')) { if (!s.dot) w.emit({ type: 'miss', dstId: t.id, reason: 'invulnerable' }); return 0; }
-  if (t.action?.id === 'dodge' && t.action.phase === 'active' && !s.dot) { w.emit({ type: 'miss', dstId: t.id, reason: 'dodge' }); return 0; }
+  if (t.action?.id === 'dodge' && t.action.phase === 'active' && !s.dot && !s.linked) { evade(w, src, t); return 0; }
   const ox = s.x ?? src?.x ?? t.x, oz = s.z ?? src?.z ?? t.z, dir = angleTo(ox, oz, t.x, t.z);
-  let blocked = false;
+  const tags = s.tags ?? [], direct = !!src && !s.dot && !s.secondary;
 
-  if (t.guarding && !s.dot && !s.unblockable && Math.abs(angleDiff(t.facing, dir + Math.PI)) < 1.2) {
-    if (src && t.mem.guardT !== undefined && t.mem.guardT < 0.2) {
-      w.emit({ type: 'parry', srcId: src.id, dstId: t.id, x: t.x, z: t.z });
-      damagePoise(w, src, 60); runEffects(w, t, 'onParry', { source: src }); t.stamina = Math.min(t.stats.maxStamina, t.stamina + 15);
-      return 0;
-    }
-    blocked = true;
-  }
+  const guard = s.dot || s.unblockable || s.linked ? 'none' : guardCheck(t, dir);
+  if (guard === 'parry' && src) { parry(w, src, t); return 0; }
+  const blocked = guard !== 'none';
 
-  let v = s.flat ? s.amount : s.amount * (src?.stats.power ?? 10);
-  let crit = false;
+  // Hinterhalt: Der erste Treffer aus der Unsichtbarkeit ist sicher kritisch und enttarnt.
+  if (direct && w.has(src, 'invisible')) { w.clearStatus(src, 'invisible'); src.mem.sure = { until: w.state.time + 0.1, mul: 1.35, tick: w.state.tick }; }
+
+  let v = s.flat ? s.amount : s.amount * (src?.stats.power ?? 10), crit = false;
   if (src && !s.dot) {
-    crit = s.canCrit !== false && w.rng.chance(src.stats.critChance); if (crit) v *= src.stats.critDamage;
-    if (!s.secondary) v *= mulEffects(w, src, 'outgoing', { target: t, element: s.element, heavy: !!s.heavy, tags: s.tags ?? [] });
+    const sure = direct ? sureStrike(w, src) : 0;
+    crit = s.canCrit !== false && (sure > 0 || w.rng.chance(src.stats.critChance + critBonus(w, src, t, s.element)));
+    if (crit) v *= src.stats.critDamage * (sure || 1);
+    if (!s.secondary) v *= mulEffects(w, src, 'outgoing', { target: t, element: s.element, heavy: !!s.heavy, tags });
   }
-  if (src) { v *= 1 + (src.stats.elem[s.element] ?? 0); if (w.has(src, 'weaken')) v *= 0.75; if (w.has(src, 'empower')) v *= 1.3; if (w.has(src, 'enrage')) v *= 1.25; }
+  if (src && !s.raw) {
+    v *= 1 + (src.stats.elem[s.element] ?? 0);
+    if (s.ability) v *= 1 + fv(src, `dmg_${s.ability}`) / 100;
+    if (w.has(src, 'weaken')) v *= 0.75; if (w.has(src, 'empower')) v *= 1.3; if (w.has(src, 'enrage')) v *= 1.25;
+  }
   v *= s.element === 'physical' ? armorFactor(t.stats.armor, src?.level ?? t.level) : 1 - clamp(t.stats.resist, 0, 0.75);
   if (w.has(t, 'vulnerable')) v *= 1.25; if (w.has(t, 'mark')) v *= 1.2; if (w.has(t, 'fortify')) v *= 0.5;
+  if (s.element === 'lightning' && w.has(t, 'wet')) v *= 1.25;
   v *= mulEffects(w, t, 'incoming', { source: src, element: s.element });
-  if (blocked) { const cost = v * 0.6; v *= 0.2; t.stamina -= Math.min(45, cost); if (t.stamina <= 0) { t.stamina = 0; t.guarding = false; stagger(w, t); } }
-  if (!s.flat || !s.dot) v *= w.rng.range(0.94, 1.06);
+  if (blocked) {
+    const g = guardOf(t);
+    t.stamina -= Math.min(50, ((v * g.cost) / t.stats.maxHp) * 220 + (s.heavy ? 12 : 5)); v *= g.leak;
+    if (t.stamina <= 0) { t.stamina = 0; t.guarding = false; stagger(w, t); }
+  }
+  if (!s.dot) v *= w.rng.range(0.94, 1.06);
   v = Math.max(0, v);
 
-  let shielded = false;
+  let shielded = false; const total = v;
   if (t.shield > 0) { const ab = Math.min(t.shield, v); t.shield -= ab; v -= ab; shielded = ab > 0; }
+  if (v >= t.hp && t.setup && preventDeath(w, t, src)) return 0;
   const amount = Math.min(t.hp, v); t.hp -= amount;
-  w.emit({ type: 'hit', srcId: src?.id ?? 0, dstId: t.id, x: t.x, z: t.z, amount: Math.round(v), crit, element: s.element, heavy: !!s.heavy, blocked, shielded, dot: !!s.dot, dir });
+  const stop = s.dot || s.secondary || blocked ? 0 : t.hp <= 0 ? 0.09 : crit && s.heavy ? 0.1 : s.heavy ? 0.075 : crit ? 0.05 : 0.02;
+  w.emit({ type: 'hit', srcId: src?.id ?? 0, dstId: t.id, x: t.x, z: t.z, amount: Math.round(total), crit, element: s.element, heavy: !!s.heavy, blocked, shielded, dot: !!s.dot, dir, ...(stop ? { stop } : {}) });
+  if (s.heavy && !s.dot && src?.kind === 'player') w.emit({ type: 'shake', x: t.x, z: t.z, power: crit ? 0.35 : 0.22 });
 
-  const owner = src ? ownerOf(w, src) : null;
-  if (owner?.kind === 'player') w.lootOf(owner.id).damage += amount;
-  if (src && src.team !== t.team) { (t.mem.threat ??= {})[src.id] = (t.mem.threat[src.id] ?? 0) + amount; t.mem.alert = true; if (!s.dot && src.stats.lifesteal > 0) healActor(w, src, src, amount * src.stats.lifesteal, true); if (!s.dot && src.kind === 'player') src.ult = Math.min(100, src.ult + 0.9 + (s.heavy ? 0.9 : 0)); }
+  if (src) credit(w, src, t, s, amount);
 
+  // Vor den neuen Status prüfen: Der Treffer reagiert auf das, was schon da war.
+  if (direct && !blocked) checkSynergies(w, src, t, s, amount);
   if (!s.dot && !blocked) {
     if (s.knockback) w.push(t, dir, s.knockback);
-    damagePoise(w, t, s.poise ?? (s.heavy ? 34 : 12));
+    damagePoise(w, t, (s.poise ?? (s.heavy ? 34 : 12)) * (1 + fv(src, 'poise_damage') / 100));
     for (const st of s.status ?? []) if (st.chance === undefined || w.rng.chance(st.chance)) w.status(t, st.id, st.dur, { src, stacks: st.stacks, value: st.value });
   }
-  if (src && !s.dot && !s.secondary) {
-    checkSynergies(w, src, t, s, amount);
-    runEffects(w, src, 'onHit', { target: t, amount, crit, heavy: !!s.heavy, element: s.element, tags: s.tags ?? [] });
-  }
+  if (src && !s.dot && amount > 0 && s.element === 'lightning' && !s.secondary) chainLightning(w, src, t, amount);
+  if (!s.linked && amount > 0) shareSoulbind(w, src, t, amount);
+  if (direct && !blocked) runEffects(w, src, 'onHit', { target: t, amount, crit, heavy: !!s.heavy, element: s.element, tags });
   if (amount > 0) runEffects(w, t, 'onHurt', { source: src, amount });
-  if (t.hp <= 0) { if (t.kind === 'player' || t.kind === 'companion') knockDown(w, t); else kill(w, t, src); }
+  if (t.hp <= 0 && !t.dead && !t.downed) { if (t.kind === 'player' || t.kind === 'companion') knockDown(w, t); else kill(w, t, src); }
   return amount;
 }
 
-export function ownerOf(w: World, a: Actor): Actor { return a.ownerId ? w.actor(a.ownerId) ?? a : a; }
+/** Statistik, Bedrohung, Lebensraub und Ultimate-Ladung. */
+function credit(w: World, src: Actor, t: Actor, s: DamageSpec, amount: number) {
+  const owner = ownerOf(w, src);
+  if (owner.kind === 'player') w.lootOf(owner.id).damage += amount;
+  if (src.team === t.team) return;
+  (t.mem.threat ??= {})[src.id] = (t.mem.threat[src.id] ?? 0) + amount * (1 + fv(src, 'threat') / 100); t.mem.alert = true;
+  if (!s.dot && src.stats.lifesteal > 0) healActor(w, src, src, amount * src.stats.lifesteal, true);
+  // Ladung folgt der Schadensleistung relativ zur eigenen Kraft; je Treffer gedeckelt, damit Fläche nicht explodiert.
+  if (owner.kind === 'player') giveUlt(owner, Math.min(2.2, (amount / Math.max(1, owner.stats.power)) * (s.dot || src !== owner ? 0.3 : 0.6)));
+}
+
+/** Greift `src` das Ziel von hinten an? */
+export const isBehind = (src: Actor, t: Actor) => Math.abs(angleDiff(t.facing, angleTo(src.x, src.z, t.x, t.z))) < 1.05;
+
+export function ownerOf(w: World, a: Actor): Actor { return a.ownerId && a.kind === 'summon' ? w.actor(a.ownerId) ?? a : a; }
 
 export function kill(w: World, t: Actor, src: Actor | null) {
   if (t.dead) return;
-  t.hp = 0; t.dead = true; t.deadT = 0; t.action = null; t.vx = t.vz = 0; playAnim(t, 'death', 1.2);
+  t.hp = 0; t.dead = true; t.deadT = 0; t.action = null; t.y = 0; t.vx = t.vz = 0; playAnim(t, 'death', 1.2);
   w.emit({ type: 'death', actorId: t.id, killerId: src?.id ?? 0, kind: t.kind, defId: t.defId, x: t.x, z: t.z, elite: t.elite.length > 0, boss: !!t.boss });
-  if (src) { const o = ownerOf(w, src); if (o.kind === 'player') w.lootOf(o.id).kills++; runEffects(w, src, 'onKill', { target: t }); }
+  if (!src || src.team === t.team) return;
+  const o = ownerOf(w, src);
+  if (o.kind === 'player') { w.lootOf(o.id).kills++; giveUlt(o, t.boss ? 0 : t.elite.length ? 6 : 1.5); }
+  runEffects(w, o, 'onKill', { target: t });
 }
 
 /** Haltungsschaden; bei 0 taumelt das Ziel. */
 export function damagePoise(w: World, t: Actor, v: number) {
-  if (t.dead || t.downed) return;
-  if (t.action && !t.action.id.startsWith('st') && t.mem.armored) v *= 0.25;
+  if (t.dead || t.downed || t.action?.id === 'stagger') return;
+  if (t.action && t.mem.armored) v *= 0.25;
   t.poise -= v; t.mem.poiseT = 2.5;
-  if (t.poise <= 0) { t.poise = t.maxPoise; stagger(w, t); }
-  else if (t.kind === 'enemy' && !t.boss && !t.action && t.maxPoise < 120) setAction(t, 'hit', 0, 0, 0.22, 'hit');
+  if (t.poise <= 0) { t.poise = t.maxPoise; stagger(w, t); return; }
+  // Kurzes Zucken: nur kleine Gegner, nur außerhalb eigener Angriffe und nicht in Dauerschleife.
+  if (t.kind === 'enemy' && !t.boss && !t.action && t.maxPoise < 120 && v >= 5 && (t.mem.flinchT ?? 0) <= w.state.time) {
+    t.mem.flinchT = w.state.time + 0.75; setAction(t, 'hit', 0, 0, 0.2, 'hit');
+  }
 }
 export function stagger(w: World, t: Actor) {
-  const d = t.boss ? 2.2 : t.kind === 'player' ? 0.5 : 0.9;
-  setAction(t, 'stagger', 0, 0, d, 'stagger'); w.emit({ type: 'stagger', actorId: t.id });
+  const d = t.boss ? 2.4 : t.kind === 'player' ? 0.45 : 1.1;
+  refundCast(t); setAction(t, 'stagger', 0, 0, d, 'stagger'); t.guarding = false; w.emit({ type: 'stagger', actorId: t.id });
 }
 
 export function healActor(w: World, src: Actor | null, t: Actor, amount: number, secondary = false): number {
@@ -98,7 +164,14 @@ export function healActor(w: World, src: Actor | null, t: Actor, amount: number,
   if (src && !secondary) amount *= src.stats.healPower * mulEffects(w, src, 'healing', { target: t });
   if (w.has(t, 'curse')) amount *= 0.5;
   const v = Math.min(amount, t.stats.maxHp - t.hp); if (v <= 0) return 0;
-  t.hp += v; if (v >= 1 || !secondary) w.emit({ type: 'heal', srcId: src?.id ?? 0, dstId: t.id, amount: Math.round(v) });
-  if (src) { const o = ownerOf(w, src); if (o.kind === 'player') w.lootOf(o.id).healing += v; if (!secondary) runEffects(w, src, 'onHeal', { target: t, amount: v }); }
+  t.hp += v;
+  // Kleinstheilungen (Lebensraub, Regeneration) sammeln, damit keine Ereignisflut entsteht.
+  const acc = (t.mem.healAcc ?? 0) + v;
+  if (!secondary || acc >= t.stats.maxHp * 0.02) { w.emit({ type: 'heal', srcId: src?.id ?? 0, dstId: t.id, amount: Math.max(1, Math.round(acc)) }); t.mem.healAcc = 0; } else t.mem.healAcc = acc;
+  if (src) {
+    const o = ownerOf(w, src);
+    if (o.kind === 'player') { w.lootOf(o.id).healing += v; if (!secondary && src !== t) giveUlt(o, Math.min(4, (v / t.stats.maxHp) * 25)); }
+    if (!secondary) runEffects(w, src, 'onHeal', { target: t, amount: v });
+  }
   return v;
 }
