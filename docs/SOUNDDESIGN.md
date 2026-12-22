@@ -263,9 +263,9 @@ Verdrängte Klänge in 25 ms ausblenden, **nie in ihren ersten 80 ms**.
 | Auslöser | Welt, Hall | Musik | fremd | Gegner | an / halten / zurück ms |
 |---|---|---|---|---|---|
 | Gefahr gilt mir (`eigen` −2, Boss −5) | −5 | −2 | −10 | −7 | 15 / bis Einschlag / 150 |
-| Rot, „wann“ (`eigen` −3, Boss −7) | −8 | −5 | −14 | −10 | 10 / 280 / 150 |
+| Rot, „wann“ (`eigen` −3, Boss −7) | −8 | −4 | −14 | −10 | 10 / 280 / 150 |
 | eigener schwerer Treffer | −3 | −1 | −5 | −3 | 5 / 100 / 120 |
-| schwerer Schaden an mir (Boss −5) | −5 | −4 | −9 | −7 | 5 / 160 / 200 |
+| schwerer Schaden an mir (Boss −5) | −5 | −3 | −9 | −7 | 5 / 160 / 200 |
 | übriger Schaden an mir (Boss −5) | −5 | – | −9 | −7 | 5 / 120 / 150 |
 | Ultimate Ansage → Entladung | −8 | −4 | −12 | −10 | 80 / bis Entladung + 500 / 500 |
 | Bosskanal | −4 | −2 | −6 | – | 300 / Dauer / 400 |
@@ -315,7 +315,7 @@ Safari verrät nicht verlässlich, was angeschlossen ist. Darum Einstellung „A
 | leere | 90 | 1,4 / 2,2 / 0,7 | keine, Anstieg 120 ms | −19 |
 | Arenen (Wälder, Valtheris, Heiligtum, Aschelande, Zitadelle) | 30/20/24/16/110 | bei 1 kHz 1,3/2,0/2,4/1,1/2,4 | wie Klasse der Region | −16 |
 
-- **Impulsantworten werden gerechnet, nicht geladen:** Rauschen mit festem Startwert in 6 Oktavbändern, je Band exp(−6,91·t/RT60), Hochpass 180 Hz, Energie 1, Länge 1,2 × RT60. Nur bei Bedarf, **höchstens drei zugleich im Speicher**.
+- **Impulsantworten werden gerechnet, nicht geladen:** Rauschen mit festem Startwert in 6 Oktavbändern, je Band exp(−6,91·t/RT60), Hochpass 180 Hz, Energie 1, Länge bis −42 dB (rund 0,7 × RT60), am Ende ausgeblendet. Nur bei Bedarf, **höchstens drei zugleich im Speicher**.
 - Zwei `ConvolverNode` für die Blende (1,5 s, Hysterese), im Ruhezustand einer verbunden. Kleine Qualitätsstufe: Antwort mono, auf 0,8 s gekürzt.
 - **Zubringer:** Boss 1,2 · Einschläge, Tore, Truhen, Rufe 1,0 · Partner 1,0 · Schritte 0,6 · Quellen 0,5 · eigener schwerer Treffer, Tötung und Boss 0,8 (doppelt), leichter 0,15 · Schritte in der Mischprobe 0,8 · Zurufe 0,4 · Parade 0,3 · Bosszeilen 0,35, Obelisk und Seelen 0,3, übriger Dialog 0,1 (Vorlauf 25–30 ms, während gesprochen wird 6 dB tiefer; Werte je Zeile in `voice.done.json`) · **Gefahr, Oberfläche, Musik 0**. Der Hallweg hat einen eigenen Hochpass bei 200 Hz. Anhebung der Rückführung nur bei schweren Einsätzen (Zubringer ≥ 0,9): platz +13, hof +5, wald +4, wasserhalle +3, schlucht +2, halle +1 dB. Gemessen liegt die Fahne (150–600 ms) des schweren Treffers in allen sieben geprüften Räumen 3,7 bis 8,8 dB über dem Grund.
 - **Entfernung:** voll bis 4 m, −4,5 dB je Verdopplung, aus bei 34 m (Boss und Ferne 60 m). Tiefpass 18 kHz bei 4 m, 9 bei 12 m, 4 bei 25 m, 2 bei 40 m. Hallanteil +6 dB je Verdopplung ab 6 m, höchstens −3 dB.
@@ -440,7 +440,7 @@ Näherungen [M]; vor dem Schnitt auf das gemessene Taktraster setzen und **in Ze
 ### 8.4 Sprache
 **Dateien sind trocken.** Kein Echo, kein Hall in der Datei; Figuren bekommen Tiefe nur durch eine leise, unter 500 Hz begrenzte Zweitlage. Der Raum kommt aus dem Hall des Spiels: Vorlauf 20–40 ms, unter laufender Sprache −6 dB, am Satzende in 250 ms hoch. Alle Zeilen: −18,5 ± 0,5 LUFS, Spitze höchstens −1,5 dBTP nach MP3, S-Laute höchstens +2 dB gegen das Präsenzband (Ausreißer bis +2,2). Je Schlüssel ein Hallzubringer: `tools/audio/listen/stimme.json`.
 
-**Verständlich auch im Kampf:** Stücke mit Schichten −3,5 dB, ohne −6 dB; alles Übrige nach 5.4. Um 2 kHz (Güte 0,7) zusätzlich −6 dB in Musik, Welt, Gegnern, Partnern und Boss, −5 dB in Eigenem. Beginnt eine Zeile im Kampf, ist die Stimme 3 dB lauter. Gefahr weicht der Stimme nie. Bosszeilen reden aus: Die nächste wartet bis zu 2 s, die neueste zählt; nur „JETZT!“ und der Tod des Bosses schneiden ab. `dialog` vom Typ `boon`: Musik −3 dB, kein Zustandswechsel.
+**Verständlich auch im Kampf:** Stücke mit Schichten −3,5 dB, ohne −6 dB; alles Übrige nach 5.4. Um 2 kHz (Güte 0,7) zusätzlich −8 dB in allem außer Gefahr. Beginnt eine Zeile im Kampf, ist die Stimme 2 dB lauter, im Bosskampf 3,5 dB. Gefahr weicht der Stimme nie. Bosszeilen reden aus: Die nächste wartet bis zu 2 s, die neueste zählt; nur „JETZT!“ und der Tod des Bosses schneiden ab. `dialog` vom Typ `boon`: Musik −3 dB, kein Zustandswechsel.
 
 ### 8.5 Leitmotiv und Akzente
 **Glutmotiv** aus dem Titelstück: Stufen 5–2–3–2–♭7–1, in D-Moll **A–E–F–E–C–D**. Kopf A–E–F: geräumt. Schluss C–D: Segen, aufgerichtet. Offen A–E: gefallen. Verfinstert A–Es–F–Es–C–Des: Herz, Phasenwechsel. Aufgehellt mit Fis: letztes Siegel.
@@ -482,29 +482,29 @@ Ziel: höchstens 4 von 10 elektronisch, Artefakte höchstens 3 [H]. **Für Gebie
 ### 9.1 Dekodierter Speicher: höchstens 60 MB (57 MiB) gesamt
 Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`node e2e/audio.mjs speicher`):
 
-| Posten | unterwegs | am Bosstor | Bosskampf | Deckel |
-|---|---|---|---|---|
-| Kern | 12,7 | 13,0 | 12,8 | 13,3 |
-| eigene Klasse | 3,2 | 3,2 | 3,2 | 3,7 |
-| Zeichen der Partner | 3,0 | 3,0 | 3,0 | 3,1 |
-| Gegner | 4,7 | 3,2 | 1,2 | 5,0 |
-| Boss | – | 4,3 | 4,3 | 4,5 |
-| Welt sofort (Schritte, Tore) | 2,2 | 2,2 | 2,2 | 2,4 |
-| Oberfläche (im Lager 3,4) | 1,2 | 1,2 | 1,2 | 4,4 |
-| Schleifen | 4,7 | 7,1 | 6,4 | 7,4 |
-| Bedarf | 4,9 | 6,6 | 5,9 | 7,2 |
-| Zufallsklänge | Rest | Rest | Rest | 1,6 |
-| **alle Klänge zusammen** | **35,6** | **41,1** | **37,6** | **41,2** |
-| Hall, Stimme, Musik | | | | 3 + 3 + 10 |
+| Posten | Basis | unterwegs | am Bosstor | Bosskampf | Deckel |
+|---|---|---|---|---|---|
+| Kern | 11,8 | 12,8 | 13,1 | 12,9 | 13,3 |
+| eigene Klasse | 3,2 | 3,2 | 3,2 | 3,2 | 3,7 |
+| Zeichen der Partner | 3,0 | 3,0 | 3,0 | 3,0 | 3,1 |
+| Gegner | 0,1 | 4,7 | 3,2 | 1,2 | 5,0 |
+| Boss | – | – | 4,0 | 4,0 | 4,4 |
+| Welt sofort (Schritte, Tore) | 1,6 | 2,6 | 2,6 | 2,6 | 2,9 |
+| Oberfläche | 3,6 | 1,2 | 1,2 | 1,2 | 4,4 |
+| Kampfschleifen | 2,6 | 4,6 | 6,9 | 6,1 | 7,0 |
+| Bedarf | 2,9 | 4,5 | 6,1 | 5,5 | 6,2 |
+| Ortsschleifen, Zufallsklänge, Vorrat | Rest | Rest | Rest | Rest | 4,8 / 1,6 / – |
+| **gewünscht zusammen** | **28,3** | **35,6** | **41,2** | **37,7** | **42,0** |
+| Hall, Stimme, Musik | | | | | 2 + 3 + 10 |
 
-Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. Wird es zu viel, weichen zuerst Zufallsklänge, dann Gegner. Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner entfallen dort, der Tod klingt allgemein.
+Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. **Was die Lage verlangt, weicht nie**, auch nicht zu viert: Platz machen nur Ortsschleifen, Zufallsklänge und der Vorrat. Der Vorrat sind geholte, noch nicht dekodierte Dateien; in der Basis liegen dort Gegner, Schritte, Tore und Böden aller Gebiete. Passt eine Ortsschleife nicht mehr hinein, bleibt der Ort still (zu viert in 8 bis 25 von 84 Räumen, allein nie). Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner entfallen dort, der Tod klingt allgemein.
 
 **Drei Ladearten** (Feld `ladeart`):
 1. `sofort`: dekodiert im Speicher, alles, was ohne Verzögerung antworten muss.
 2. `bedarf`: komprimiert im Speicher, dekodiert beim Annähern oder beim Auslöser. Schleifen, Seltenes, Zufallsklänge, Akzente. Eigene Deckel.
 3. `strom`: Weltgrund über Audio-Element, Musik in Abschnitten von **3 s**, höchstens drei je Datei.
 
-**Dekodierrate** (Feld `dekodierrate_hz`): 48 kHz nur für Anriss, Element, Lohn und Oberfläche; 32 kHz für das meiste (die vorhandenen Dateien enthalten über 16 kHz kaum etwas [M]); 24 kHz für Körper und Schleifen. Umsetzung mit `OfflineAudioContext(1, 1, rate).decodeAudioData`, Ersatzweg: selbst herunterrechnen und `createBuffer(1, n, rate)`. Ungetestet auf Safari: ob das Hochrechnen beim Abspielen hörbar stört. Dann zuerst Körper und Gefahr auf 48 kHz heben und dafür `sofort` auf drei Fassungen begrenzen.
+**Dekodierrate** (Feld `dekodierrate_hz`): 48 kHz nur für Anriss, Element, Lohn und Oberfläche; 32 kHz für das meiste (die vorhandenen Dateien enthalten über 16 kHz kaum etwas [M]); 24 kHz für Körper und Schleifen; 65 dumpfe Klänge ohne Hörbares über 7,6 kHz mit 16 kHz. Umsetzung mit `OfflineAudioContext(1, 1, rate).decodeAudioData`, Ersatzweg: selbst herunterrechnen und `createBuffer(1, n, rate)`. Ungetestet auf Safari: ob das Hochrechnen beim Abspielen hörbar stört. Dann zuerst Körper und Gefahr auf 48 kHz heben und dafür `sofort` auf drei Fassungen begrenzen.
 Ohne diese Regeln wären es rund 80 MiB.
 
 ### 9.2 Download
@@ -519,11 +519,13 @@ Ohne diese Regeln wären es rund 80 MiB.
 
 Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, Weltgrund stereo 96. Lange Musikstücke tauschen in etwa größengleich und zählen darum nicht mit; das ist nach der Fertigung zu messen.
 
-**Beim ersten Start:** Titelbildschirm lädt nur Titelmusik (gestreamt) und die Oberflächenfamilie (`start`, unter 0,1 MB). Nach der ersten Geste im Hintergrund `kern`, dann eigene Klasse, Gebiet, Gegnerfamilien. Boss ab dem letzten gebrochenen Siegel. Nichts blockiert den Spielstart. Höchstens zwei Abrufe zugleich, Musik und Spiel haben Vorrang.
+**Beim ersten Start:** Titelbildschirm lädt nur Titelmusik (gestreamt) und die Oberflächenfamilie (`start`, unter 0,1 MB). In der Basis zuerst deren eigene Klänge, dann Kern und eigene Klasse für den ersten Kampf, danach undekodiert der Vorrat für alle Gebiete. Beim Betreten zuerst, was der nächste Kampf braucht. Boss ab dem letzten gebrochenen Siegel. Nichts blockiert den Spielstart. Höchstens vier Abrufe zugleich mit niedriger Priorität, Musik und Spiel haben Vorrang. Preis: Die erste Basis holt mehr als früher (vorher 130 Dateien, 3,7 MB), dafür fehlt danach fast nichts mehr.
+**Beginnt der Kampf vor dem Ende des Ladens,** holt das Spiel weiter Dateien vom Netz und dekodiert sie danach. Nur wer mitten in einen Kampf hinein beitritt oder neu lädt, bekommt 8 s lang auch Dekodiertes.
 
 ### 9.3 Last
 - 32 Einzelklänge und 8 Schleifen, klein 24 und 5; ein Hall, während der Blende zwei.
-- Klangzuteilung im Bild höchstens 0,5 ms im Mittel auf dem Entwicklungsrechner, keine neuen Objekte je Bild außer Audioknoten.
+- Klangzuteilung im Bild höchstens 0,5 ms im Mittel auf dem Entwicklungsrechner, kaum neue Objekte je Bild außer Audioknoten (gemessen 5 bis 6 KB).
+- **Hall:** Die Antwort endet, wo sie unter −42 dB fällt (Halle und Arena rund 1,4 statt 2,4 s), am Handy mono, 0,8 s. Gerechnet und eingesetzt wird je Karte ein Raum nach dem anderen in kurzen Schritten, nie im Kampf.
 - Verdeckung höchstens 12 Strahlen je Durchgang, viermal je Sekunde.
 
 ---
@@ -553,6 +555,10 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | … eigener schwerer Treffer / eigener Schaden | −0,4 (alle eigenen Treffer) / −1,0 | ≥ +3 dB |
 | Spitze am Ausgang | bis +9 dBFS (rechnerisch) | ≤ −1 dBTP |
 | Bossangriffe ohne Ansage | 42 von 55 | 0 |
+| Gesamtlautheit | – | −18 ± 2 LUFS, jede Szene |
+| Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,38–0,69 | ≥ 0,55, jede Zeile |
+| Musik über die ganze Schleife | – | je Gebiet −26 ± 1, je Bossphase −24 ± 1,5 LUFS |
+| Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −27,5 LUFS |
 | dekodierter Speicher | nicht gemessen | ≤ 60 MB |
 
 **Von Menschen, durch nichts zu ersetzen:** zehn Gefahrenzeichen je dreimal am iPhone-Lautsprecher, nach fünf Minuten mindestens 80 % richtig. Danach 20 Minuten Spiel mit Lautsprecher und Kopfhörern.
@@ -709,11 +715,12 @@ Ohne Grafikkarte läuft das Spiel dort mit wenigen Bildern je Sekunde. Über Ruc
 - Von Partnern klingen nur die Zeichen ihrer Fähigkeiten, nicht Anriss, Ansage und Nachklang. Was ein Koop-Partner Unbekanntes wirkt, klingt beim ersten Mal nur nach seinem Element und lädt nach dem Kampf.
 - Eingestimmt sind nur Klänge mit klarem Ton (`SINGS` in `tuning.ts`); sie wandern dabei höchstens 3,5 Halbtöne.
 - Kein Laufzeitunterschied zwischen den Ohren: Er kostete einen weiteren Knoten je Stimme.
-- Musikabschnitte (je 3 s) und Zurufe werden auch im Kampf dekodiert, neben dem Hauptfaden. Ganz im Voraus läge ein Stück mit rund 50 MB im Speicher.
+- „Im Kampf wird nichts dekodiert“ gilt für Klänge, nicht für Musik und Stimmen: Musikabschnitte (je 3 s, etwa alle 1,5 s einer) und Zurufe werden auch im Kampf dekodiert, neben dem Hauptfaden. Ganz im Voraus läge ein Stück mit rund 50 MB im Speicher.
 - Die Verbreiterung von Gegner, Partner und Hall sitzt vor statt hinter Verdichter 2.
 - Je Karte liegen höchstens drei Hallräume bereit (Arena und die zwei häufigsten); andere Räume nehmen den ähnlichsten. Auf Touchgeräten ist der Hall mono und 0,8 s lang.
 - Sehr laute Klänge erreichen ihren Zielpegel nicht ganz: Verdichter und Begrenzer halten sie bis zu 4,5 dB darunter.
-- Fehlt im Kampf ein nötiger Klang (Neuladen mitten im Kampf), wird er einzeln mit mindestens 0,4 s Abstand geholt, statt zu verstummen.
+- Fehlt im Kampf ein nötiger Klang, wird er einzeln mit mindestens 0,4 s Abstand vom Netz geholt, aber erst nach dem Kampf dekodiert; bis dahin klingt der prozedurale Ersatz, sofern es einen gibt.
+- Der Regler „Umgebung“ wirkt unabhängig von „Klänge“.
 
 **Offen**
 - **Gehört hat das niemand.** Blindprobe, Hallanteile, Schritttakt, Verstummen bei Gefahr und die als elektronisch gemeldeten Stücke brauchen Menschen mit einem iPhone.

@@ -1,11 +1,11 @@
 /**
- * Messstand für den Klang: node e2e/audio.mjs [szenen|<Szene>|treffer|musik|töne|speicher|pegel|absenken|hall|verdichter|--handy] …   ohne Angabe alles, einige Minuten.
+ * Messstand für den Klang: node e2e/audio.mjs [szenen|<Szene>|treffer|musik|töne|speicher|pegel|absenken|hall|verdichter|--handy|--zufall=2] …   ohne Angabe alles, einige Minuten.
  * Spielt echte Kämpfe der Simulation durch das Mischpult (OfflineAudioContext) und prüft die Abnahme aus docs/SOUNDDESIGN.md, 10.
  * Chromium, nicht Safari: Dort können die Verdichter etwas anders arbeiten. Kein Ersatz für Ohren.
  */
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
-const args = process.argv.slice(2), phone = args.includes('--handy'), what = args.filter((a) => a !== '--handy'), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
+const args = process.argv.slice(2), phone = args.includes('--handy'), seed = +(args.find((a) => a.startsWith('--zufall='))?.slice(9) ?? 1), what = args.filter((a) => !a.startsWith('--')), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 /** STOI-Untergrenze für Sprache mitten im Kampf */ const CLEAR = 0.55; let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); };
 const browser = await chromium.launch();
 try {
@@ -31,7 +31,7 @@ try {
   if (on('szenen') || what.some((w) => w.includes('_') || /\d/.test(w))) {
     const all = await p.evaluate(async () => Object.keys((await import('/tests/audio.scene.ts')).SCENES)), names = on('szenen') ? all : all.filter((n) => what.includes(n)), sum = {};
     for (const n of names) {
-      const r = await run('scene', n, undefined, phone); for (const [k, v] of Object.entries(r.lift)) (sum[k] ??= []).push(v);
+      const r = await run('scene', n, undefined, phone, seed); for (const [k, v] of Object.entries(r.lift)) (sum[k] ??= []).push(v);
       check(r.peak <= -1 && !r.missing.length, `${n}: Spitze ${r.peak} dBTP (vor dem Begrenzer ${r.before}), im Mittel ${r.loud} LUFS, ${r.ms} ms je Bild, höchstens ${r.msMax} ${r.missing.join(' ')}`);
       check(r.starts <= 25 && !r.mute && !r.stolen.length && !r.unsaid.length, `   ${r.starts} Anschläge/s · ${r.mute} von ${r.hits} eigenen Treffern stumm · ${r.stolen.length} vor 80 ms verdrängt ${r.stolen.slice(0, 5).join(' ')} · ${r.unsaid.length} von ${r.casts} Bossangriffen ohne Ansage ${r.unsaid.join(' ')}`);
       check(Math.abs(r.loud + 18) <= 2 && (!n.startsWith('boss_') || r.music >= -27.5), `   Gesamt ${r.loud} LUFS (Ziel −18 ± 2)${n.startsWith('boss_') ? ` · Bossmusik samt Absenkung ${r.music} LUFS (mindestens −27,5)` : ''}`); check(r.speech.length > 0 && r.speech.every((x) => x.stoi >= CLEAR), `   Sprache im Kampf: Verständlichkeit ${r.speech.map((x) => x.stoi).join(', ')} (STOI, mindestens ${CLEAR})`);

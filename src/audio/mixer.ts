@@ -24,7 +24,7 @@ export const KNEE = 0.6, CEILING = 0.84;
 const WET_LIFT: Partial<Record<RoomClass, number>> = { platz: 13, hof: 5, wald: 4, wasserhalle: 3, wasserflaeche: 4, schlucht: 2, halle: 1, arena_woods: 3, arena_valtheris: 2, arena_sanctum: 2, arena_ashlands: 4 };
 /** Standardstellung der Regler: Hier stimmen die Pegel aus den Listen. */ export const DEFAULTS = { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, ambience: 0.7 };
 /** Finsternis: Der Weltgrund wird dumpf, der Hall wächst um ein Viertel. */ const DUSK_HZ: [clear: number, dark: number] = [18000, 3500], DUSK_HALL = 0.25;
-/** Unter Sprache, dB bei 2 kHz */ const NOTCH = { own: -8, rest: -8 }; /** Stimme im Kampf */ const SHOUT = dbToGain(2);
+/** Unter Sprache, dB bei 2 kHz */ const NOTCH = { own: -8, rest: -8 }; /** Um so viel dB wird die Stimme im Kampf lauter: gegen Bosse mehr, dort ist die Mischung sonst leiser */ export const SHOUT = { fight: 2, boss: 3.5 };
 const slider = (v: number, standard: number) => (v / standard) ** 2;
 
 export function clipCurve(n = 4097): Float32Array<ArrayBuffer> {
@@ -85,9 +85,9 @@ export class Mixer {
     this.bedFilter.frequency.setTargetAtTime(clear * (dark / clear) ** share, t, 0.5); this.hallTrim.gain.setTargetAtTime(this.hallBase * (1 + DUSK_HALL * share), t, 0.5);
   }
   /** Spricht jemand, macht alles außer Gefahr zwischen 1 und 4 kHz Platz; im Kampf wird die Stimme dazu lauter. */
-  clear(on: boolean, fight = false) {
+  clear(on: boolean, shout = 0) {
     /* Mitten im Satz ändert sich nichts. */ if (on === this.cleared) return; this.cleared = on; const t = this.ctx.currentTime, tau = on ? 0.04 : 0.2;
-    this.notches[0].gain.setTargetAtTime(on ? NOTCH.own : 0, t, tau); this.notches[1].gain.setTargetAtTime(on ? NOTCH.rest : 0, t, tau); if (on) this.said.gain.setTargetAtTime(fight ? SHOUT : 1, t, 0.02);
+    this.notches[0].gain.setTargetAtTime(on ? NOTCH.own : 0, t, tau); this.notches[1].gain.setTargetAtTime(on ? NOTCH.rest : 0, t, tau); if (on) this.said.gain.setTargetAtTime(dbToGain(shout), t, 0.02);
   }
   setRoom(c: RoomClass) { this.lift = WET_LIFT[c] ?? 0; }
   /** Pegel am Hallzubringer: `send` aus der Tabelle, `boost` dB aus der Entfernung */

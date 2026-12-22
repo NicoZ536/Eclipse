@@ -8,7 +8,7 @@ export const TRACKS: Record<string, Piece> = Object.fromEntries(Object.values(PI
 export const LOOPS: Record<string, Loop> = Object.fromEntries(Object.values(PIECES).flatMap((p) => p.files.map((f) => [f, p.loops[0] ?? null])));
 
 /** Ziel am Ausgang in LUFS, integriert, bei Standardreglern */
-export const LOUDNESS = { title: -24, hub: -27, region: -27, fight: -26, boss: -24, end: -22 };
+export const LOUDNESS = { title: -24, hub: -27, region: -27, fight: -26, boss: -23.5, end: -22 };
 /** Grundton je Gebiet: Akzente gibt es in fünf Tonarten. */
 export const KEY: Record<RegionId, 'c' | 'd' | 'e' | 'f' | 'h'> = { hub: 'd', woods: 'e', valtheris: 'c', sanctum: 'h', ashlands: 'f', citadel: 'd' };
 export const BOSS_KEY: Record<BossId, 'c' | 'd' | 'f'> = { hollow_stag: 'd', fallen_guardian: 'c', drowned_oracle: 'c', ash_tyrant: 'f', eclipse_heart: 'd' };

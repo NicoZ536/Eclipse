@@ -6,7 +6,7 @@ import { BOSS_CUES, GEFAHR } from '../src/audio/danger';
 import { DUCKS, DUCK_BUSES, Ducking, type DuckName, type DuckRow } from '../src/audio/ducking';
 import { MANIFEST, PIECES, SOUNDS } from '../src/audio/manifest';
 import { REFERENCE, levelOf } from '../src/audio/mix';
-import { CLOSE, LIMIT, Mixer, REST } from '../src/audio/mixer';
+import { CLOSE, LIMIT, Mixer, REST, SHOUT } from '../src/audio/mixer';
 import { Loops } from '../src/audio/loops';
 import { LOUDNESS, trimOf } from '../src/audio/music';
 import { Hits } from '../src/audio/hits';
@@ -61,8 +61,10 @@ function clarity(voice: Float32Array, mix: Float32Array): number[] {
 /** Zeilen für den Kampf: bei Bossen ihre eigenen, sonst die der Begleiter und Helden */
 const linesFor = (name: string): string[] => { const id = name.replace(/^boss_/, '') as BossId, l = BOSS_LINES[id]?.first, of = (t: string[]) => t.map((x) => MANIFEST.voice[voiceKey(x)]).filter((x): x is string => !!x); return l ? of([...l.intro, ...l.phase2, ...l.phase3]) : [40, 77, 120].map((i) => Object.values(MANIFEST.voice)[i]!); };
 /** Ein Kampf samt Musik, Weltgrund, Hall und drei Sprechzeilen; Kanäle 1–2 am Ausgang, 3–4 vor Begrenzer und Kappung, 5–12 Gefahr, Eigenes, beides verdichtet und alles Übrige, 13–14 Musik nach der Absenkung, 15 Stimme */
-export async function scene(name: string, seconds = SCENES[name]!.seconds, speaker = false) {
-  const rec = record(name), region = SCENES[name]!.region ?? 'valtheris', boss = name.startsWith('boss_'), ctx = offline(15, seconds), merge = ctx.createChannelMerger(15), tap = (from: number) => { const g = ctx.createGain(), s = ctx.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.connect(s); s.connect(merge, 0, from); s.connect(merge, 1, from + 1); return g; }; merge.connect(ctx.destination);
+export async function scene(name: string, seconds = SCENES[name]!.seconds, speaker = false, seed = 1) {
+  // Fester Zufall für Fassung, Pegel und Rate: gleiche Zahlen bei jedem Lauf. Andere Startwerte verschieben die Mediane kleiner Gruppen um einige dB.
+  const random = Math.random; let roll = seed * 7919; const rnd = () => (roll = (roll * 16807) % 2147483647) / 2147483647; try {
+  const rec = record(name); Math.random = rnd; const region = SCENES[name]!.region ?? 'valtheris', boss = name.startsWith('boss_'), ctx = offline(15, seconds), merge = ctx.createChannelMerger(15), tap = (from: number) => { const g = ctx.createGain(), s = ctx.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.connect(s); s.connect(merge, 0, from); s.connect(merge, 1, from + 1); return g; }; merge.connect(ctx.destination);
   const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25), loops = new Loops(ctx, mixer, bank, player.ear, () => Math.PI * 1.25); const { sliders } = mixer as any; sliders.master.connect(tap(2)); mixer.input('danger').connect(tap(4)); mixer.input('own').connect(tap(6)); sliders.close.connect(tap(8)); (mixer as any).rest.connect(tap(10)); sliders.music.connect(tap(12)); const spoken = ctx.createGain(); spoken.channelCount = 1; spoken.channelCountMode = 'explicit'; sliders.voice.connect(spoken).connect(merge, 0, 14); mixer.setOutput(speaker); player.small = loops.small = speaker;
   const shots: { cue: Cue; t: number; at: number; ok: boolean; cut: number }[] = [], live = player as any, cutOff = live.cut.bind(player); live.cut = (v: any, now: number, fade?: number) => { if (v.shot) v.shot.cut = now; cutOff(v, now, fade); }; const stop = player.stop.bind(player); player.stop = (id, fade) => { const was = shots.map((x) => x.cut); stop(id, fade); shots.forEach((x, i) => { x.cut = was[i]!; });};
   const play = (cue: Cue, t: number) => { const ok = player.play(cue), v = ok ? live.voices.at(-1) : null, shot = { cue, t, at: v?.start ?? t, ok, cut: Infinity }; if (v) v.shot = shot; shots.push(shot); };
@@ -76,7 +78,7 @@ export async function scene(name: string, seconds = SCENES[name]!.seconds, speak
   let i = 0, spent = 0, worst = 0, frames = 0; const quantum = 128 / SR;
   for (let t = quantum; t < seconds - 0.02; t += 1 / 60) {
     const at = Math.round(t / quantum) * quantum; void ctx.suspend(at).then(() => {
-      const from = performance.now(); const talk = lines.some((l) => at >= l.from && at < l.to); /* wie Audio.talk */ mixer.duck.hold('speech', talk && boss); mixer.duck.hold('speechSoft', talk && !boss); mixer.clear(talk, true);
+      const from = performance.now(); const talk = lines.some((l) => at >= l.from && at < l.to); /* wie Audio.talk */ mixer.duck.hold('speech', talk && boss); mixer.duck.hold('speechSoft', talk && !boss); mixer.clear(talk, boss ? SHOUT.boss : SHOUT.fight);
       for (; i < rec.wishes.length && rec.wishes[i]!.t <= at; i++) { const w = rec.wishes[i]!; Object.assign(player.ear, w.ear); if ('cue' in w) play(w.cue, at); else if ('stop' in w) player.stop(w.stop); else if ('retime' in w) player.retime(w.retime, w.end); else if ('loop' in w) loops.want(w.loop, w.loopCue); else if (w.held !== undefined) mixer.duck.hold(w.duck, w.held); else mixer.duck.trigger(w.duck, w.hold); } loops.update(true, false);
       const ms = performance.now() - from; spent += ms; worst = Math.max(worst, ms); frames++; void ctx.resume();
     });
@@ -93,6 +95,7 @@ export async function scene(name: string, seconds = SCENES[name]!.seconds, speak
   const cutTo = (c: number, l: { from: number; to: number }) => ch[c]!.slice(Math.round(l.from * SR), Math.round(l.to * SR)), mono = (a: Float32Array, b: Float32Array) => a.map((v, i) => (v + b[i]!) / 2), speech = lines.map((l) => { const q = clarity(cutTo(14, l), mono(cutTo(0, l), cutTo(1, l))); return { stoi: round(q.reduce((a, b) => a + b, 0) / Math.max(1, q.length)), voice: round(low([cutTo(14, l), cutTo(14, l)]), 1) }; }), sum = (i: number) => round(low(ch.slice(i, i + 2)), 1);
   const facts = { speech, music: sum(12), buses: { gefahr: sum(4), eigenes: sum(6), nah: sum(8), rest: sum(10) }, starts: round(shots.filter((s) => s.ok).length / seconds, 1), hits: rec.ownHits.length, mute, stolen: shots.filter((s) => s.cut >= s.at && s.cut < s.at + 0.0799).map((s) => s.cue.name), casts: casts.length, unsaid, lift: Object.fromEntries(Object.entries(lift).map(([k, v]) => [k, { n: v.length, db: round(median(v), 1), over: round(v.filter((x) => x >= 3).length / Math.max(1, v.length)) }])) };
   return { ...facts, peak: round(truePeak(ch.slice(0, 2))), before: round(truePeak(ch.slice(2, 4))), loud: sum(0), wishes: rec.wishes.length, ms: round(spent / frames, 3), msMax: round(worst, 1), missing: [...names].filter((n) => !bank.has(n) && MANIFEST.sfx[n]) };
+  } finally { Math.random = random; }
 }
 
 /** Jede Fassung einzeln (nach 0,5 s, weil sich die Verdichter erst einpendeln) durch Player und Mischpult: Abweichung vom Zielpegel in dB */

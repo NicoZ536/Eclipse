@@ -10,7 +10,7 @@ import { PRIO, type Cue, type Desk, type Part, type Scene } from './desk';
 import { Loops } from './loops';
 import { MANIFEST, PIECES } from './manifest';
 import { levelOf } from './mix';
-import { Mixer } from './mixer';
+import { Mixer, SHOUT } from './mixer';
 import { WorldMood, eclipseShare } from './mood';
 import { trimOf } from './music';
 import { Hearing } from './occlusion';
@@ -164,7 +164,7 @@ class AudioEngine implements AudioApi {
     const bed = region ? `bed_${region}` : '', quiet = !want.piece || want.bed === -Infinity; ambience?.want(region ? MANIFEST.ambience[region] : undefined, true, (bed ? dbToGain(levelOf(bed)) : 1) * Math.max(this.mood.level.bed, boss ? 0 : 0.05) * dbToGain(this.mood.bedDb) * (quiet ? ALONE : 1), dt);
   }
   /** Unter Sprache treten Bett und Schlagwerk zurück und lassen dem Verständlichen Platz; ein Stück ohne Schichten weicht ganz. */
-  private talk(fight: boolean) { const on = this.speech.active, layered = !!this.decks.music?.layered; this.mixer.duck.hold('speech', on && !layered); this.mixer.duck.hold('speechSoft', on && layered); this.mixer.clear(on, fight); }
+  private talk(fight: boolean) { const on = this.speech.active, layered = !!this.decks.music?.layered; this.mixer.duck.hold('speech', on && !layered); this.mixer.duck.hold('speechSoft', on && layered); this.mixer.clear(on, !fight ? 0 : layered ? SHOUT.fight : SHOUT.boss); }
   private bankHas = (name: string) => this.bank.has(name);
   private two = (lead: number) => { const at = this.decks.music?.mark('two', lead) ?? null; return at === null ? null : at - this.ctx!.currentTime; };
   /** Musikalischer Akzent zu seiner Zeit; der verdrängte weicht genau dann. */
