@@ -7,12 +7,11 @@ import type { Field } from './field';
 import type { EnvCtx, EnvModule } from './types';
 
 const VERT = /* glsl */`attribute vec2 aSd; varying float vSd,vSize; varying vec3 vW; void main(){ vSd=aSd.x; vSize=aSd.y; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-/** inkLine: Tuschelinien mit fester Teilung und Kantenglättung (fw = Änderung von u je Bildpunkt); dünnt aus, wenn sie im Bild zu eng würden. w = Strichanteil 0..1 */
+/** inkLine: Tuschelinien mit fester Teilung und Kantenglättung; dünnt aus, wenn sie im Bild zu eng würden. w = Strichanteil 0..1 */
 const HEAD = /* glsl */`
 varying float vSd,vSize; varying vec3 vW; uniform vec3 uInk,uPaper,uDeep,uShallow,uGlow; uniform float uLinePx,uHatch;
 ${WORLD_GLSL}${ENGRAVE_GLSL}
-float inkLine(float u,float fw,float w){ float f=fw*2.; return (1.-smoothstep(w-f,w+f,abs(fract(u)-.5)*2.))*smoothstep(.02,.1,w)*(1.-smoothstep(.7,1.3,f)); }
-float inkLine(float u,float w){ return inkLine(u,fwidth(u),w); }
+float inkLine(float u,float w){ float f=fwidth(u)*2.; return (1.-smoothstep(w-f,w+f,abs(fract(u)-.5)*2.))*smoothstep(.02,.1,w)*(1.-smoothstep(.7,1.3,f)); }
 float nz(vec2 p){ return texture2D(uDetail,p).a; }
 /** Verfinsterte Sonne in Richtung S, gesehen in Richtung R: x = Scheibe, y = Korona (Strahlenlinien), z = Saum */
 vec3 blackSun(vec3 R,vec3 S,float rad,float reach){ vec3 a=normalize(cross(S,vec3(0.,1.,0.))),b=cross(a,S); vec2 q=vec2(dot(R,a),dot(R,b))/rad; float r=length(q),an=atan(q.y,q.x)/6.2832+.5; if(dot(R,S)<.3||r>reach*1.2) return vec3(0.);
@@ -33,15 +32,15 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(
  // Küstenlinien: Abstand wächst seewärts, Strich schwillt an und reißt ab
  float near=1.-smoothstep(mix(.55,2.4,big),mix(1.15,5.6,big),q); float shore=inkLine(pow(max(q,0.)+.05,.7)*3.4-t*.1,(.08+.36*smoothstep(.36,.72,c))*near);
  // Wellenstriche, im Bild annähernd waagerecht (Kamera dreht nie)
- vec2 w=vec2(dot(P,vec2(.77,-.64)),dot(P,vec2(.64,.77))); float ph=w.y*1.5+sin(w.x*.55+b*4.+t*.5)*.22+(a-.5)*1.3+t*.12, pw=fwidth(ph);
- float brk=nz(vec2(w.x*.035,w.y*.11)+t*vec2(.006,0.)); float wave=inkLine(ph,pw,.42*smoothstep(.46,.68,brk)*(1.-near*.85));
- float crest=inkLine(ph+.36,pw,.26*smoothstep(.54,.72,brk)*(1.-near*.7));
+ vec2 w=vec2(dot(P,vec2(.77,-.64)),dot(P,vec2(.64,.77))); float ph=w.y*1.5+sin(w.x*.55+b*4.+t*.5)*.22+(a-.5)*1.3+t*.12;
+ float brk=nz(vec2(w.x*.035,w.y*.11)+t*vec2(.006,0.)); float wave=inkLine(ph,.42*smoothstep(.46,.68,brk)*(1.-near*.85));
+ float crest=inkLine(ph+.36,.26*smoothstep(.54,.72,brk)*(1.-near*.7));
  // Himmelslicht nur als Helligkeit: warmes Licht mal warmes Papier machte aus Violettgrau Braun
  vec3 mc=mix(vec3(dot(uMoonCol,vec3(.3,.59,.11))),uMoonCol,.2),pc=mix(vec3(dot(uPaper,vec3(.3,.59,.11))),uPaper,.3); vec3 lit=(mc*.62+.12+loc*.6); vec3 o=col*lit*pc; vec3 hi=mix(pc,uShallow*1.6,.45)*(mc*.75+loc*.5);
  // Spiegelung der verfinsterten Sonne, von den Wellen in Streifen zerlegt
- vec3 D=normalize(vW-cameraPosition), R=normalize(vec3(D.x+(b-.5)*.05+sin(ph*6.283)*.007,-D.y,D.z+(c-.5)*.03)); vec3 sun=uSunOn>0.?blackSun(R,uSunRef,.076,2.4)*smoothstep(.7,1.5,q)*uSunOn:vec3(0.);
- /* kleine Becken spiegeln das ferne Ufer: dunkler Streifen aus waagerechten Strichen */ float bank=0.; if(big<1.) bank=(1.-big)*smoothstep(.35,-.2,(textureLod(uEdgeMap,(P-vec2(.9))*uMapInv,0.).b-.5)*8.+(b-.5)*.8)*(1.-shoal); o*=1.-.3*bank;
- o=mix(o,uInk*1.3,sun.x*.92); float ink=max(max(shore*.85,wave*.75),inkLine(ph*2.2,pw*2.2,.42*bank)*.8)*uHatch; o=mix(o,uInk*(1.+ll*.3),ink*.85*(1.-sun.y)); o=mix(o,hi*.85,max(crest*.6,inkLine(ph*.5+.3,pw*.5,.13*smoothstep(.42,.62,brk)*(1.-big)*smoothstep(.3,.8,q))*.8)*(1.-bank)*(1.-sun.x*.6)); o=mix(o,GOLD*uMoonCol*1.15,sun.y*.85*(1.-crest*.5));
+ vec3 D=normalize(vW-cameraPosition), R=normalize(vec3(D.x+(b-.5)*.05+sin(ph*6.283)*.007,-D.y,D.z+(c-.5)*.03)); vec3 sun=blackSun(R,uSunRef,.076,2.4)*smoothstep(.7,1.5,q)*uSunOn;
+ /* kleine Becken spiegeln das ferne Ufer: dunkler Streifen aus waagerechten Strichen */ float bank=(1.-big)*smoothstep(.35,-.2,(texture2D(uEdgeMap,(P-vec2(.9))*uMapInv).b-.5)*8.+(b-.5)*.8)*(1.-shoal); o*=1.-.3*bank;
+ o=mix(o,uInk*1.3,sun.x*.92); float ink=max(max(shore*.85,wave*.75),inkLine(ph*2.2,.42*bank)*.8)*uHatch; o=mix(o,uInk*(1.+ll*.3),ink*.85*(1.-sun.y)); o=mix(o,hi*.85,max(crest*.6,inkLine(ph*.5+.3,.13*smoothstep(.42,.62,brk)*(1.-big)*smoothstep(.3,.8,q))*.8)*(1.-bank)*(1.-sun.x*.6)); o=mix(o,GOLD*uMoonCol*1.15,sun.y*.85*(1.-crest*.5));
 #ifndef LOW
  // Lichtspiegelung: gestreckte Farbstriche unter nahen Lampen
  vec3 rl=worldLight(vec3(P.x+(b-.5)*3.,0.,P.y+(c-.5)*3.),vec3(0.,1.,0.)); float rm=max(rl.r,max(rl.g,rl.b)); /* entsättigt: sonst stehen rote Striche im Wasser */ o+=mix(vec3(rm*.8),rl,.45)*smoothstep(.1,.35,rm)*inkLine(ph*1.5+b*2.,.32)*.4;

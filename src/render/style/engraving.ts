@@ -23,53 +23,39 @@ export interface EngraveOptions {
   /** Helligkeitsversatz der Tonwerte, + = heller */ bias?: number;
 }
 
-/**
- * Linienfunktionen für eigene Shader; braucht die Uniforms uLinePx.
- * Ableitungen (fwidth) stehen immer vor einer Verzweigung: In ungleichmäßigem Ablauf sind sie nicht festgelegt.
- */
+/** Linienfunktionen für eigene Shader; braucht die Uniforms uLinePx. */
 export const ENGRAVE_GLSL = /* glsl */ `
 // Eine Linienschar. width 0..1 = Anteil Tusche; liefert Deckung 0..1. Gerade Linien bleiben beim Oktavwechsel liegen und
-// schwellen auf doppelte Breite, ungerade dünnen aus: Lage und Gesamtdeckung sind über den Zoom hinweg stetig. fw = Änderung von c je Bildpunkt.
-float engLine(float c, float fw, float width) {
+// schwellen auf doppelte Breite, ungerade dünnen aus: Lage und Gesamtdeckung sind über den Zoom hinweg stetig.
+float engLines(float c, float width) {
   if (width <= 0.0) return 0.0;
-  fw = max(fw, 1e-6); float lod = log2(fw * uLinePx), fl = floor(lod), t = lod - fl, k = exp2(-fl);
+  float fw = max(fwidth(c), 1e-6), lod = log2(fw * uLinePx), fl = floor(lod), t = lod - fl, k = exp2(-fl);
   float u = c * k, aa = fw * k * 0.8 + 0.01;
   float even = abs(fract(u * 0.5 + 0.5) - 0.5) * 2.0, odd = 1.0 - even;
   float we = 0.5 * width * (1.0 + t), wo = 0.5 * width * (1.0 - t);
   float ink = max(1.0 - smoothstep(we - aa, we + aa, even), (1.0 - smoothstep(wo - aa, wo + aa, odd)) * smoothstep(0.0, 0.08, wo));
   return ink * smoothstep(0.0, 0.12, width);
 }
-float engLines(float c, float width) { return engLine(c, fwidth(c), width); }
 // Unruhe der Hand: 0..1, fest am Ort. Strichstärke schwillt damit an und ab, helle Striche brechen ab.
 float engWaver(vec3 p) { return 0.5 + 0.28 * sin(p.x * 2.3 + 1.9 * sin(p.z * 1.7 + p.y)) + 0.22 * sin(p.z * 3.1 - p.y * 2.7 + 1.6 * sin(p.x * 2.9)); }
+// Punktierung (Stein, Moos, Laub): Schnittpunkte zweier Linienscharen.
+float engDots(vec3 p, vec3 n, float tone) {
+  p += 0.05 * sin(p.yzx * 4.1 + 0.7) + 0.02 * sin(p.zxy * 13.0);
+  bool flat_ = abs(n.y) > 0.72;
+  vec3 a = flat_ ? vec3(0.8244, 0.1206, 0.5529) : vec3(0.4983, 0.8305, 0.2491), b = flat_ ? vec3(-0.4989, 0.1197, 0.8584) : vec3(0.5872, -0.6992, -0.4078);
+  float w = clamp((1.0 - tone) * 0.95 - 0.06, 0.0, 0.6) * (0.75 + 0.5 * engWaver(p));
+  return min(engLines(dot(p, a), w), engLines(dot(p, b), w));
+}
 // Schraffur an Punkt p (Ruhe- oder Weltlage) mit Normale n; a0 = Vorzugsrichtung (0 = nach Lage der Fläche).
 float engHatchAt(vec3 p, vec3 n, vec3 a0, float tone) {
-  float dark = 1.0 - tone; if (dark + 2.0 * fwidth(dark) <= 0.16) return 0.0; // im Licht steht keine Tusche; der Zuschlag hält ganze Bildpunktgruppen zusammen, damit die Ableitungen unten stimmen
   p += 0.035 * sin(p.yzx * 5.3 + 1.7) + 0.012 * sin(p.zxy * 17.0); // ruhige Hand, keine Maschine
   bool flat_ = abs(n.y) > 0.72;
   vec3 a = flat_ ? vec3(0.8244, 0.1206, 0.5529) : vec3(0.2125, 0.9659, 0.1545), b = flat_ ? vec3(0.1700, 0.1200, 0.9781) : vec3(0.5931, 0.7415, -0.3138);
   if (dot(a0, a0) > 0.1) { a = normalize(a0); b = normalize(cross(a, n) + a * 0.45); }
-  float ca = dot(p, a), cb = dot(p, b), fa = fwidth(ca), fb = fwidth(cb), h = 0.0;
-  if (dark > 0.16) { float v = engWaver(p); h = engLine(ca, fa, clamp((dark - 0.16) * 0.95, 0.0, 0.72) * (0.62 + 0.76 * v)) * smoothstep(0.02, 0.2, v + dark * 1.1 - 0.45); }
-  if (dark > 0.68) { float v = engWaver(p.zxy * 1.3 + 4.0); h = max(h, engLine(cb, fb, clamp((dark - 0.68) * 1.5, 0.0, 0.5) * (0.5 + v)) * smoothstep(0.25, 0.5, v)); } // Kreuzlage nur in der Tiefe
-  return h;
-}
-vec3 engShake(vec3 p, bool dots) { vec3 f = dots ? vec3(4.1, 0.7, 13.0) : vec3(5.3, 1.7, 17.0); return p + (dots ? 0.05 : 0.035) * sin(p.yzx * f.x + f.y) + (dots ? 0.02 : 0.012) * sin(p.zxy * f.z); }
-// Druckraster des Weltmaterials: Strichlage wie engHatchAt oder, mit k > 0.5, Punktierung (Stein, Moos, Laub) aus den Schnittpunkten zweier Scharen.
-// Beide teilen sich einen Rechenweg; je Bildpunkt zählt nur eines.
-float engPrint(vec3 p, vec3 n, float tone, float k) {
-  float dark = 1.0 - tone, mixed = fwidth(k); bool dots = k > 0.5;
-  if (dark + 2.0 * fwidth(dark) <= (dots ? 0.063 : 0.16)) return 0.0; // wie oben
-  // Lage der Linien in beiden Rastern (xy = Punkte, zw = Striche). Das fremde zählt nur an der Grenze, dort für die Änderung zum Nachbarpunkt
-  vec3 own = engShake(p, dots), pd = own, ph = own; if (mixed > 0.0) { own = engShake(p, !dots); if (dots) ph = own; else pd = own; }
-  bool flat_ = abs(n.y) > 0.72;
-  vec4 cc = flat_ ? vec4(dot(pd, vec3(0.8244, 0.1206, 0.5529)), dot(pd, vec3(-0.4989, 0.1197, 0.8584)), dot(ph, vec3(0.8244, 0.1206, 0.5529)), dot(ph, vec3(0.1700, 0.1200, 0.9781)))
-    : vec4(dot(pd, vec3(0.4983, 0.8305, 0.2491)), dot(pd, vec3(0.5872, -0.6992, -0.4078)), dot(ph, vec3(0.2125, 0.9659, 0.1545)), dot(ph, vec3(0.5931, 0.7415, -0.3138)));
-  vec4 ff = fwidth(cc); vec2 c = dots ? cc.xy : cc.zw, f = dots ? ff.xy : ff.zw; p = dots ? pd : ph;
-  float v = engWaver(p), w = dots ? clamp(dark * 0.95 - 0.06, 0.0, 0.6) * (0.75 + 0.5 * v) : clamp((dark - 0.16) * 0.95, 0.0, 0.72) * (0.62 + 0.76 * v), h = engLine(c.x, f.x, w);
-  if (dots) return h > 0.0 ? min(h, engLine(c.y, f.y, w)) : 0.0;
-  h *= smoothstep(0.02, 0.2, v + dark * 1.1 - 0.45);
-  if (dark > 0.68) { v = engWaver(p.zxy * 1.3 + 4.0); h = max(h, engLine(c.y, f.y, clamp((dark - 0.68) * 1.5, 0.0, 0.5) * (0.5 + v)) * smoothstep(0.25, 0.5, v)); }
+  float dark = 1.0 - tone;
+  float v = engWaver(p), v2 = engWaver(p.zxy * 1.3 + 4.0);
+  float h = engLines(dot(p, a), clamp((dark - 0.16) * 0.95, 0.0, 0.72) * (0.62 + 0.76 * v)) * smoothstep(0.02, 0.2, v + dark * 1.1 - 0.45);
+  h = max(h, engLines(dot(p, b), clamp((dark - 0.68) * 1.5, 0.0, 0.5) * (0.5 + v2)) * smoothstep(0.25, 0.5, v2));
   return h;
 }
 `;
