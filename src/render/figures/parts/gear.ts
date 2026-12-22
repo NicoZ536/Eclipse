@@ -70,13 +70,13 @@ export function cowl(s: Sculpt, p: Paint, o: { w?: number; y0?: number; drop?: n
   s.cloth(mantle(y0, y0 - drop, (v, a) => { const f = 0.5 + 0.5 * Math.cos(a); return [lerp(0.088, sh * 0.98 * w, v ** 0.75), lerp(0.092, 0.135 * w + f * 0.012, v ** 0.7)]; }, 0, 2 * PI, [0, -0.012]), p, { skin: ['chest', 'neck'], nu: 20, nv: 4, from: [0, y0 - drop, 0], thick: 0.012, ...(o.edge ? { hem: o.edge } : {}), shade: (u, v) => 1 + 0.12 * Math.sin(u * PI * 14 + v * 2) });
 }
 
-export interface PlateOpt { trim?: Paint; layers?: number; size?: number; flare?: number; spike?: number; glow?: Paint }
+export interface PlateOpt { trim?: Paint; layers?: number; size?: number; flare?: number; spike?: number; glow?: Paint; /** eigene Farbe der Kappe, z. B. Spielerfarbe (von oben gut sichtbar) */ cap?: Paint }
 /** Geschichtete Schulterplatte (links): gewölbte Kappe plus Lamellen den Oberarm hinab. */
 export function pauldron(s: Sculpt, p: Paint, o: PlateOpt = {}) {
   const k = o.size ?? 1, tr = o.trim ?? p, fl = o.flare ?? 0.2, n = o.layers ?? 3; const sk: Skin = (_x, _y, _z, _u, _v) => ['armL', 0.55, 'shL', 0.45];
   armFrame(s, () => {
     for (let i = n - 1; i >= 1; i--) { const y = -0.05 * k - i * 0.05 * k, r = (0.108 - i * 0.006) * k; s.plate((u, v) => { const a = lerp(-1.75, 1.75, u), q = r * (1 + 0.13 * v + 0.05 * Math.cos(a)); return [Math.cos(a) * q * 1.02, y + 0.02 * k - v * 0.075 * k - Math.cos(a) * 0.012, Math.sin(a) * q * 1.08]; }, p, { skin: 'armL', trimPaint: tr, nu: 7, nv: 1, trim: 0.13, from: [0, y, 0], thick: 0.012 }); }
-    s.plate((u, v) => { const a = lerp(-2.0, 2.0, u), e = lerp(1.32, -0.34 - 0.18 * Math.cos(a), v), c = Math.cos(e), out = 1 + fl * v * v * (0.4 + 0.6 * Math.cos(a)); return [Math.cos(a) * c * 0.128 * k * out - 0.012 * k, Math.sin(e) * 0.112 * k + 0.004 * k + (1 - v) * 0.01, Math.sin(a) * c * 0.138 * k * out]; }, p, { skin: sk, trimPaint: tr, nu: 8, nv: 4, trim: 0.1, from: [0, -0.04, 0], thick: 0.02 * k, ridge: (u) => 0.016 * k * Math.exp(-(((u - 0.5) / 0.09) ** 2)) });
+    s.plate((u, v) => { const a = lerp(-2.0, 2.0, u), e = lerp(1.32, -0.34 - 0.18 * Math.cos(a), v), c = Math.cos(e), out = 1 + fl * v * v * (0.4 + 0.6 * Math.cos(a)); return [Math.cos(a) * c * 0.128 * k * out - 0.012 * k, Math.sin(e) * 0.112 * k + 0.004 * k + (1 - v) * 0.01, Math.sin(a) * c * 0.138 * k * out]; }, o.cap ?? p, { skin: sk, trimPaint: tr, nu: 8, nv: 4, trim: 0.1, from: [0, -0.04, 0], thick: 0.02 * k, ridge: (u) => 0.016 * k * Math.exp(-(((u - 0.5) / 0.09) ** 2)) });
     if (o.spike) for (const [a, l] of [[0, 1], [-0.7, 0.72], [0.7, 0.72]] as const) { const q = 0.12 * k; s.horn([[Math.cos(a) * q * 0.7, 0.05 * k, Math.sin(a) * q], [Math.cos(a) * q * 1.15, 0.09 * k + 0.05 * o.spike * l, Math.sin(a) * q * 1.25], [Math.cos(a) * q * 1.2, 0.1 * k + 0.16 * o.spike * l, Math.sin(a) * q * 1.4]], 0.022 * k, tr, { skin: sk, seg: 5 }); }
     if (o.glow) s.gem([0.118 * k, 0.03 * k, 0], 0.022 * k, 0.034 * k, o.glow, { skin: sk, rot: [0, 0, -0.5] });
   });

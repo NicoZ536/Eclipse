@@ -19,7 +19,7 @@ export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: Figure
 /** Vektor hatchDir.z der Hüllvertices */
 export const HULL = -9;
 
-const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; uniform float uLineW, uFigOutline; uniform vec2 uFigRes;\n#include <common>`;
+const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; uniform float uLineW, uFigOutline; uniform vec2 uFigRes;\n#include <common>`;
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vMatl; varying vec3 vRest; varying float vHull;
 uniform vec3 uTint, uDissolveCol, uSpirit; uniform float uGlow, uTime, uDissolve, uFade, uIce; uniform vec4 uFlash, uWash, uLine;
@@ -33,8 +33,12 @@ function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boole
     .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
     .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hatchDir.z), sin(hatchDir.z), 0.);')
     .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
+      vSmall = smoothstep(190., 45., projectionMatrix[1][1] * uFigRes.y * .5 / gl_Position.w); // Pixel je Meter: klein im Bild → weniger, breitere Linien
       if (vHull > .5) { vec2 oD = (projectionMatrix * vec4(normalize(transformedNormal), 0.)).xy; oD /= max(length(oD), 1e-4); gl_Position.xy += oD * uFigOutline * uLineW * 2. / uFigRes * gl_Position.w; gl_Position.z += .0004 * gl_Position.w; }`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG_HEAD)
+  // Auf Spielgröße tragen wenige breite Linien plus flacher Tonwert die Form; feine Schraffur würde dort flimmern
+  s.fragmentShader = 'varying float vSmall;\n' + s.fragmentShader.replace('* uLinePx)', '* uLinePx * (1. + 1.2 * vSmall))')
+    .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(engHatch(tone), smoothstep(.3, .95, 1. - tone) * .7, vSmall * .75) * uHatch * uEngHatch;')
+    .replace('#include <common>', FRAG_HEAD)
     .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       float edgeBurn = 0.;
       if (uDissolve > 0.) { float dn = fn3(vRest * 9.) * .65 + fn3(vRest * 23.) * .35; dn = dn * .8 + .2 * (1. - clamp(vRest.y * .5, 0., 1.)); float d = uDissolve * 1.15; if (dn < d) discard; edgeBurn = smoothstep(d + .09, d, dn); }
@@ -46,7 +50,7 @@ function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boole
         #include <fog_fragment>
         return; }
       float lum = dot(diffuseColor.rgb, vec3(.3, .6, .1));
-      diffuseColor.rgb = mix(diffuseColor.rgb, uTint * (lum * 1.5 + .12), vMatl.w);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uTint * (lum * 1.9 + .12), vMatl.w);
       diffuseColor.rgb = mix(diffuseColor.rgb, uWash.rgb * (lum * 1.1 + .25), uWash.a);
       if (uIce > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .74, .9) * (.6 + .7 * lum), uIce * .85);`)
     .replace('#include <emissivemap_fragment>', /* glsl */ `
