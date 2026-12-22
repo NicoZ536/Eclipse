@@ -2,6 +2,7 @@ import { Bank } from './bank';
 import { PRIO, type Cue, type Point } from './desk';
 import { MANIFEST } from './manifest';
 import { Limits, SEND, infoOf, levelOf, limitsOf } from './mix';
+import { OLD, tuned } from './tuning';
 import type { Mixer } from './mixer';
 import { shadeOf, shaded } from './occlusion';
 import { onset, tail as endOf } from './sounds';
@@ -20,7 +21,7 @@ export { PRIO, type Cue, type Point, type Prio } from './desk';
 interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; until: number; id?: string; /** noch zu spielende Länge der Datei ab `since`, für `retime` */ rest: number; since: number; rate: number }
 /** Spielt kurze Klänge: räumlich zum Helden, mit festen Plätzen je Gruppe und Bündelung. */
 export class Player {
-  readonly ear: Point = { x: 0, z: 0 }; /** weniger Plätze auf dem Handy */ small = false;
+  readonly ear: Point = { x: 0, z: 0 }; /** weniger Plätze auf dem Handy */ small = false; /** Tonart des laufenden Stücks */ key = 'd';
   /** Holt einen Klang, der beim Erklingen fehlt. Audio.ts stellt ihn im Kampf hinten an, statt sofort zu dekodieren. */ fetch = (name: string): void => { void this.bank.load(name); };
   /** Material in m zwischen Ohr und Quelle; Audio.ts verbindet es mit der Karte */ blocked: ((at: Point) => number) | null = null;
   private synth = new Map<string, AudioBuffer>(); private limits = new Limits(); private voices: Voice[] = []; private told = new Set<string>();
@@ -30,10 +31,10 @@ export class Player {
   /** laufende Stimmen */ get active(): readonly Running[] { return this.voices; }
 
   /** Fassung aus der Bank; fehlende werden nachgeladen. Bis dahin und ohne Datei der prozedurale Klang, sofern es einen gibt. */
-  private take(name: string, take?: number): { buffer: AudioBuffer; db: number } | null {
-    const files = MANIFEST.sfx[name], got = this.bank.pick(name, take); if (got) return { buffer: got.buffer, db: levelOf(name, got.take) }; if (take !== undefined) return null;
+  private take(name: string, take?: number): { buffer: AudioBuffer; db: number; name: string; take: number } | null {
+    const files = MANIFEST.sfx[name], got = this.bank.pick(name, take); if (got) return { buffer: got.buffer, db: levelOf(name, got.take), name, take: got.take }; if (take !== undefined) return null;
     if (files?.length) this.fetch(name); const r = RECIPES[name];
-    if (r) { let b = this.synth.get(name); if (!b) this.synth.set(name, (b = renderRecipe(this.ctx, r))); return { buffer: b, db: levelOf(name, -1) }; }
+    if (r) { let b = this.synth.get(name); if (!b) this.synth.set(name, (b = renderRecipe(this.ctx, r))); return { buffer: b, db: levelOf(name, -1), name, take: -1 }; }
     if (!files?.length && !this.told.has(name)) { this.told.add(name); console.warn('Klang fehlt im Verzeichnis:', name); }
     return null;
   }
@@ -45,7 +46,7 @@ export class Player {
     if (!this.limits.allow(c.limits ?? limitsOf(c.name), now)) return false;
     const got = this.take(c.name, c.take) ?? (c.fallback ? this.take(c.fallback) : null); if (!got) return false; const { buffer } = got;
     const shade = this.blocked && c.at && !c.level && dist > 5 && shaded(c.bus) ? shadeOf(this.blocked(c.at)) : null, hz = Math.min(c.hz ?? 18000, c.level ? 18000 : airHz(dist), shade?.hz ?? 18000);
-    const tonal = !!infoOf(c.name).tone, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, rate = (c.rate ?? 1) * (tonal ? 1 : 1 + (Math.random() * 2 - 1) * RATE);
+    const tonal = !!infoOf(got.name).tone || got.name in OLD, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, rate = tonal ? tuned(got.name, got.take, this.key, c.rate) : (c.rate ?? 1) * (1 + (Math.random() * 2 - 1) * RATE);
     // `end`: rückwärts gerechnet, damit der Klang genau dort aufhört; fehlt Zeit, beginnt er mittendrin
     const from = c.reverse ? 0 : onset(buffer), span = c.end === undefined ? 0 : (endOf(buffer) - from) / rate, late = c.end === undefined ? 0 : Math.max(0, span - c.end), start = now + (c.end === undefined ? c.when ?? 0 : Math.max(0, c.end - span)), offset = from + late * rate;
     if (late > span * 0.8) return false; // nur noch ein Knacks

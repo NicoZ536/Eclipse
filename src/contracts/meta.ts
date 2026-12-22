@@ -58,9 +58,10 @@ export type TargetMode = 'smart' | 'nearest' | 'facing' | 'weakest' | 'manual';
 export type ActionId =
   | 'up' | 'down' | 'left' | 'right' | 'attack' | 'heavy' | 'guard' | 'dodge' | 'sprint' | 'ability1' | 'ability2' | 'ability3' | 'ability4'
   | 'ultimate' | 'interact' | 'potion' | 'special' | 'inventory' | 'character' | 'map' | 'menu' | 'lockTarget' | 'ping';
+export type AudioOutput = 'speaker' | 'headphones';
 export interface SettingsSave {
   quality: QualityChoice; showFps: boolean;
-  volume: { master: number; music: number; sfx: number; voice: number }; muted: boolean;
+  volume: { master: number; music: number; sfx: number; voice: number; /** Umgebung; ohne Angabe 0,7 */ ambience?: number }; muted: boolean;
   /** Aktion -> KeyboardEvent.code oder 'Mouse0'..'Mouse4' */ keys: Record<ActionId, string>;
   targetMode: TargetMode; autoAim: boolean;
   shake: number; damageNumbers: boolean; cameraZoom: number; cameraYaw: number;
@@ -68,6 +69,7 @@ export interface SettingsSave {
   reducedMotion: boolean;
   companion: CompanionId;
   /** @deprecated entfällt mit dem Spielserver; bleibt in alten Ständen erhalten */ signalingUrl: string;
+  /** Wo der Ton herauskommt; ohne Angabe nach Gerät: Touch = Lautsprecher */ audioOutput?: AudioOutput; /** Dichte der Klänge im Getümmel; Eigenes und Gefahr klingen immer */ soundDensity?: 'full' | 'calm';
   /** Größe der Oberfläche, 1 = normal */ uiScale?: number; highContrast?: boolean;
   /** Umschalten statt Halten */ toggleGuard?: boolean; toggleSprint?: boolean;
   /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[];

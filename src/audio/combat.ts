@@ -21,6 +21,7 @@ export class Combat implements Part {
   private danger = new Danger(); private hits = new Hits(); private kits = new Kits(); private self = new Self(); private foes = new Foes(); private shots = new Shots(); private zones = new ZoneWatch(); private boss = new BossClock();
   private parts = [this.danger, this.hits, this.kits, this.self, this.foes, this.shots, this.zones, this.boss];
   reset() { for (const p of this.parts) p.reset(); }
+  /** Angehaltene Welt: Warnungen enden; geht es weiter, melden sie sich mit der Restzeit neu. */ rest(desk: Desk) { this.danger.rest(desk); desk.stop('heart', 0.1); }
   handle(e: SimEvent, g: GameSession, desk: Desk) {
     const find = (id: number): Actor | undefined => g.state.actors.find((a) => a.id === id), me = find(g.localId); this.self.handle(e, me, find, desk);
     if (e.type === 'hit') { if (!e.dot) { if (e.dstId === g.localId) { if (e.heavy && !e.blocked) desk.duck.trigger('heavyHurt'); } else if (e.srcId === g.localId && e.heavy) desk.duck.trigger('heavyHit'); } this.hits.handle(e, me, find(e.srcId), find(e.dstId), desk); return; }
@@ -35,7 +36,7 @@ export class Combat implements Part {
   wants(s: Scene) {
     const { regionId } = s.g.state.spec, boss = bossAhead(s); if (regionId === 'hub') return s.me ? kitSounds(s.me) : [];
     const mates = s.g.state.actors.filter((a) => a.team === 'heroes' && a.kind === 'player' && a.id !== s.me?.id);
-    return [...(s.me ? kitSounds(s.me) : []), ...CORE, ...(s.phone ? [] : DEEP), ...CORE_LOOPS, ...(boss ? bossSounds(boss) : []), ...(s.boss ? [] : boss ? fewSounds(regionId) : foeSounds(regionId)), ...(mates.length ? ['sy_coop'] : []), ...mates.flatMap((a) => kitSounds(a, true)), ...RARE];
+    return [...(s.me ? kitSounds(s.me) : []), ...CORE, ...(s.speaker ? [] : DEEP), ...CORE_LOOPS, ...(boss ? bossSounds(boss) : []), ...(s.boss ? [] : boss ? fewSounds(regionId) : foeSounds(regionId)), ...(mates.length ? ['sy_coop'] : []), ...mates.flatMap((a) => kitSounds(a, true)), ...RARE];
   }
 }
 /** Im Schadensfenster klingen eigene Treffer voller, dB */ const OPEN = 2;

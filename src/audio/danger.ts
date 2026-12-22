@@ -70,6 +70,7 @@ interface Alarm { id: string; ability: string; t: number; sign: Sign; /** gilt m
 export class Danger {
   private alarms = new Map<number, Alarm>(); private zones = new Map<number, number>(); private laid = new Map<number, number>(); private frame = 0; private wait: Alarm[] = [];
   reset() { this.alarms.clear(); this.zones.clear(); this.laid.clear(); }
+  rest(desk: Desk) { for (const l of this.alarms.values()) this.drop(l, desk); this.alarms.clear(); desk.duck.hold('danger', false); }
   update(s: Scene, desk: Desk) {
     const me = s.me, frame = ++this.frame; let threat = false;
     for (const a of s.g.state.actors) {

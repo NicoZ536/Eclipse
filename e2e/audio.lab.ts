@@ -1,14 +1,16 @@
 /** Läuft im Browser (siehe audio.mjs): spielt aufgezeichnete Kämpfe durch das echte Mischpult und misst, was herauskommt. */
 import { SCENES, record } from '../tests/audio.scene';
 import { Bank } from '../src/audio/bank';
-import type { BusName } from '../src/audio/desk';
+import type { BusName, Cue } from '../src/audio/desk';
 import { DUCKS, DUCK_BUSES, Ducking, type DuckName, type DuckRow } from '../src/audio/ducking';
 import { MANIFEST, PIECES, SOUNDS } from '../src/audio/manifest';
 import { REFERENCE, levelOf } from '../src/audio/mix';
 import { CLOSE, LIMIT, Mixer, REST } from '../src/audio/mixer';
 import { Loops } from '../src/audio/loops';
 import { trimOf } from '../src/audio/music';
+import { Hits } from '../src/audio/hits';
 import { Player } from '../src/audio/player';
+import { ROOT, SINGS, octaves, tuned } from '../src/audio/tuning';
 import { BANDS, ROOMS, decayOf, renderRoom } from '../src/audio/reverb';
 import type { RoomClass } from '../src/audio/rooms';
 import { SoundCache } from '../src/audio/sounds';
@@ -30,10 +32,24 @@ function weighted(ch: Float32Array[]): Float64Array {
 }
 const loudest = (ch: Float32Array[], s = 0.1) => { const p = weighted(ch), w = Math.round(s * SR); let sum = 0, best = 0; for (let i = 0; i < p.length; i++) { sum += p[i]!; if (i >= w) sum -= p[i - w]!; best = Math.max(best, sum); } return -0.691 + 10 * Math.log10(best / w + 1e-12); };
 
-/** Ein Kampf samt Musik, Weltgrund, Hall und einer Sprechzeile; Kanäle 1–2 am Ausgang, 3–4 vor Begrenzer und Kappung */
-export async function scene(name: string, seconds = SCENES[name]!.seconds) {
-  const rec = record(name), region = 'valtheris', boss = name.startsWith('boss_'), ctx = offline(4, seconds), merge = ctx.createChannelMerger(4), tap = (from: number) => { const g = ctx.createGain(), s = ctx.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.connect(s); s.connect(merge, 0, from); s.connect(merge, 1, from + 1); return g; }; merge.connect(ctx.destination);
-  const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25), loops = new Loops(ctx, mixer, bank, player.ear, () => Math.PI * 1.25); (mixer as any).sliders.master.connect(tap(2));
+/** Leistung über 350 Hz, gehörrichtig bewertet: das, was ein Handylautsprecher trägt */
+function present(ch: Float32Array[]): Float64Array {
+  const w = 2 * Math.PI * 350 / SR, al = Math.sin(w) / Math.SQRT2, cs = Math.cos(w), a0 = 1 + al, b = [(1 + cs) / 2 / a0, -(1 + cs) / a0, (1 + cs) / 2 / a0, (-2 * cs) / a0, (1 - al) / a0];
+  return weighted(ch.map((c) => { let x = c; for (let n = 0; n < 2; n++) { const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const v = x[i]!, o = b[0]! * v + b[1]! * x1 + b[2]! * x2 - b[3]! * y1 - b[4]! * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o; } x = y; } return x; }));
+}
+const median = (x: number[]) => { const s = [...x].sort((a, b) => a - b); return s.length ? s[s.length >> 1]! : NaN; };
+/** Lauteste 100 ms im Fenster: So viel steht das eine über allem anderen, in dB */
+function lifts(own: Float64Array, rest: Float64Array, times: number[], span: number): number[] {
+  const n = Math.round(0.05 * SR), e = (p: Float64Array, i: number) => { let s = 0; for (let k = i; k < i + n; k++) s += p[k] ?? 0; return s; };
+  return times.map((t) => { let best = -99, top = 0; for (let i = Math.round(t * SR), end = i + Math.round(span * SR); i + n <= end + 1; i += n) { const o = e(own, i); if (o > top) { top = o; best = 10 * Math.log10((o + 1e-12) / (e(rest, i) + 1e-12)); } } return best; }).filter((v) => v > -90);
+}
+
+/** Ein Kampf samt Musik, Weltgrund, Hall und einer Sprechzeile; Kanäle 1–2 am Ausgang, 3–4 vor Begrenzer und Kappung, 5–12 Gefahr, Eigenes, beides verdichtet und alles Übrige */
+export async function scene(name: string, seconds = SCENES[name]!.seconds, speaker = false) {
+  const rec = record(name), region = 'valtheris', boss = name.startsWith('boss_'), ctx = offline(12, seconds), merge = ctx.createChannelMerger(12), tap = (from: number) => { const g = ctx.createGain(), s = ctx.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.connect(s); s.connect(merge, 0, from); s.connect(merge, 1, from + 1); return g; }; merge.connect(ctx.destination);
+  const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25), loops = new Loops(ctx, mixer, bank, player.ear, () => Math.PI * 1.25); const { sliders } = mixer as any; sliders.master.connect(tap(2)); mixer.input('danger').connect(tap(4)); mixer.input('own').connect(tap(6)); sliders.close.connect(tap(8)); (mixer as any).rest.connect(tap(10)); mixer.setOutput(speaker); player.small = loops.small = speaker;
+  const shots: { cue: Cue; t: number; at: number; ok: boolean; cut: number }[] = [], live = player as any, cutOff = live.cut.bind(player); live.cut = (v: any, now: number, fade?: number) => { if (v.shot) v.shot.cut = now; cutOff(v, now, fade); }; const stop = player.stop.bind(player); player.stop = (id, fade) => { const was = shots.map((x) => x.cut); stop(id, fade); shots.forEach((x, i) => { x.cut = was[i]!; });};
+  const play = (cue: Cue, t: number) => { const ok = player.play(cue), v = ok ? live.voices.at(-1) : null, shot = { cue, t, at: v?.start ?? t, ok, cut: Infinity }; if (v) v.shot = shot; shots.push(shot); };
   const names = new Set(rec.wishes.flatMap((w) => ('cue' in w ? [w.cue.name, ...(w.cue.fallback ? [w.cue.fallback] : [])] : 'loop' in w ? [w.loopCue.name] : []))); for (const n of names) await bank.load(n);
   const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = await renderRoom(`arena_${region}`, SR); mixer.setRoom(`arena_${region}`); mixer.hall.connect(conv).connect(mixer.hallReturn);
   const raw = new SoundCache(BASE, ctx), piece = boss ? name : region, start = PIECES[piece]!.loops.at(-1)![0] / SR, trim = ctx.createGain(); trim.gain.value = dbToGain(trimOf(piece, boss ? 0 : 2)); trim.connect(mixer.music);
@@ -43,12 +59,20 @@ export async function scene(name: string, seconds = SCENES[name]!.seconds) {
   for (let t = quantum; t < seconds - 0.02; t += 1 / 60) {
     const at = Math.round(t / quantum) * quantum; void ctx.suspend(at).then(() => {
       const from = performance.now(); if (Math.abs(at - 6) < 0.01) mixer.duck.hold('speech', true); if (Math.abs(at - 6 - (line.buffer?.duration ?? 0)) < 0.01) mixer.duck.hold('speech', false);
-      for (; i < rec.wishes.length && rec.wishes[i]!.t <= at; i++) { const w = rec.wishes[i]!; Object.assign(player.ear, w.ear); if ('cue' in w) player.play(w.cue); else if ('stop' in w) player.stop(w.stop); else if ('retime' in w) player.retime(w.retime, w.end); else if ('loop' in w) loops.want(w.loop, w.loopCue); else if (w.held !== undefined) mixer.duck.hold(w.duck, w.held); else mixer.duck.trigger(w.duck, w.hold); } loops.update(true, false);
+      for (; i < rec.wishes.length && rec.wishes[i]!.t <= at; i++) { const w = rec.wishes[i]!; Object.assign(player.ear, w.ear); if ('cue' in w) play(w.cue, at); else if ('stop' in w) player.stop(w.stop); else if ('retime' in w) player.retime(w.retime, w.end); else if ('loop' in w) loops.want(w.loop, w.loopCue); else if (w.held !== undefined) mixer.duck.hold(w.duck, w.held); else mixer.duck.trigger(w.duck, w.hold); } loops.update(true, false);
       const ms = performance.now() - from; spent += ms; worst = Math.max(worst, ms); frames++; void ctx.resume();
     });
   }
-  const out = await ctx.startRendering(), ch = [0, 1, 2, 3].map((c) => out.getChannelData(c)), low = (c: Float32Array[]) => { const p = weighted(c); let s = 0; for (const v of p) s += v; return -0.691 + 10 * Math.log10(s / p.length); };
-  return { peak: round(truePeak(ch.slice(0, 2))), before: round(truePeak(ch.slice(2))), loud: round(low(ch.slice(0, 2)), 1), wishes: rec.wishes.length, ms: round(spent / frames, 3), msMax: round(worst, 1), missing: [...names].filter((n) => !bank.has(n) && MANIFEST.sfx[n]) };
+  const out = await ctx.startRendering(), ch = Array.from({ length: 12 }, (_, c) => out.getChannelData(c)), low = (c: Float32Array[]) => { const p = weighted(c); let s = 0; for (const v of p) s += v; return -0.691 + 10 * Math.log10(s / p.length); };
+  // Abhebung: Gefahr und Eigenes nach der Verdichtung (deren Anteil steckt im Verhältnis Ausgang zu Eingang)
+  const pair = (i: number) => present(ch.slice(i, i + 2)), danger = pair(4), own = pair(6), close = pair(8), rest = pair(10), both = present([0, 1].map((c) => ch[4 + c]!.map((v, i) => v + ch[6 + c]![i]!))), pull = (a: Float64Array) => a.map((v, i) => (both[i]! > 1e-12 ? v * Math.min(4, close[i]! / both[i]!) : v)); const n = Math.round(0.02 * SR);
+  for (const p of [danger, own, close, rest, both]) for (let i = 0; i < p.length; i += n) { let s = 0; const end = Math.min(p.length, i + n); for (let k = i; k < end; k++) s += p[k]!; p.fill(s / (end - i), i, end); }
+  const d = pull(danger), o = pull(own), vsDanger = o.map((v, i) => v + rest[i]!), vsOwn = d.map((v, i) => v + rest[i]!), when = (ok: (c: Cue) => boolean) => [...new Set(shots.filter((s) => s.ok && s.at < seconds - 0.4 && ok(s.cue)).map((s) => +s.at.toFixed(3)))];
+  const lift = { gefahr: lifts(d, vsDanger, when((c) => c.bus === 'danger' && /^dg_/.test(c.name) && !/_go$/.test(c.name) && (c.db ?? 0) >= 0), 0.35), jetzt: lifts(d, vsDanger, when((c) => /^dg_.*_go$/.test(c.name)), 0.4), schwer: lifts(o, vsOwn, when((c) => c.bus === 'own' && /^bd_(heavy|kill)$/.test(c.name)), 0.12), schaden: lifts(o, vsOwn, when((c) => /^hurt_/.test(c.name) && c.bus === 'own'), 0.12) };
+  const mute = rec.ownHits.filter((t) => t < seconds - 0.1 && !shots.some((s) => s.ok && s.cue.bus === 'own' && /^(bd_light|bd_heavy|bd_kill|hit_metal|mt_ward)$/.test(s.cue.name) && Math.abs(s.t - t) < 0.035)).length;
+  const unsaid = rec.bossCasts.filter((c) => c.windup > 0.25 && c.t < seconds - 0.5 && !shots.some((s) => s.ok && (s.cue.bus === 'danger' || s.cue.bus === 'boss') && s.t > c.t - 0.03 && s.t < c.t + c.windup)).map((c) => c.ability);
+  const facts = { starts: round(shots.filter((s) => s.ok).length / seconds, 1), hits: rec.ownHits.length, mute, stolen: shots.filter((s) => s.cut >= s.at && s.cut < s.at + 0.0799).map((s) => s.cue.name), casts: rec.bossCasts.filter((c) => c.windup > 0.25).length, unsaid, lift: Object.fromEntries(Object.entries(lift).map(([k, v]) => [k, { n: v.length, db: round(median(v), 1), over: round(v.filter((x) => x >= 3).length / Math.max(1, v.length)) }])) };
+  return { ...facts, peak: round(truePeak(ch.slice(0, 2))), before: round(truePeak(ch.slice(2))), loud: round(low(ch.slice(0, 2)), 1), wishes: rec.wishes.length, ms: round(spent / frames, 3), msMax: round(worst, 1), missing: [...names].filter((n) => !bank.has(n) && MANIFEST.sfx[n]) };
 }
 
 /** Jede Fassung einzeln (nach 0,5 s, weil sich die Verdichter erst einpendeln) durch Player und Mischpult: Abweichung vom Zielpegel in dB */
@@ -63,6 +87,34 @@ export async function levels(part = 0, parts = 1) {
       rows.push({ name: n, take, level: SOUNDS[n]!.level, raw: round(truePeak([buffer.getChannelData(0)]) + levelOf(n, take), 1), off: round(loudest(ch) - (REFERENCE + SOUNDS[n]!.level + (bus === 'boss' ? -2 : 0))), peak: round(truePeak(ch)) });
     } return rows;
   } finally { Math.random = random; }
+}
+
+/** Eigener Treffer mit allen Schichten durch das Mischpult; Lautheit der lautesten 100 und 400 ms, Mittel über `n` Anschläge */
+export async function strikes(n = 6) {
+  const out: Record<string, { short: number; long: number }> = {}, bank = new Bank(BASE, new OfflineAudioContext(1, 1, SR)), me = { id: 1, defId: 'guardian', kind: 'player', x: 0, z: 0, look: { weapon: 'greatsword' }, stats: {}, stamina: 1 } as any, foe = { id: 2, defId: 'lost', kind: 'enemy' } as any;
+  for (const x of ['tx_blade', 'bd_light', 'bd_heavy', 'bd_kill', 'bd_low', 'mt_bone', 'cs_guardian', 'tl_kill', 'en_lost_hurt']) await bank.load(x);
+  for (const [name, stop] of [['leicht', 0.05], ['schwer', 0.11], ['tödlich', 0.09]] as const) { const short: number[] = [], long: number[] = [];
+    for (let k = 0; k < n; k++) { const ctx = offline(2, 1.6), mixer = new Mixer(ctx, ctx.destination), player = new Player(ctx, mixer, bank, () => 0), hits = new Hits(), desk = { play: (c: Cue) => { if (c.bus === 'own') player.play({ ...c, when: (c.when ?? 0) + 0.5, send: 0 }); } } as any;
+      hits.handle({ type: 'hit', srcId: 1, dstId: 2, x: 0.5, z: 0.5, amount: 10, element: 'physical', heavy: stop > 0.06, crit: false, stop } as any, me, me, foe, desk); hits.flush({ me, now: 0 } as any, desk); const r = await ctx.startRendering(), ch = [r.getChannelData(0), r.getChannelData(1)]; short.push(loudest(ch)); long.push(loudest(ch, 0.4)); }
+    const mean = (x: number[]) => round(10 * Math.log10(x.reduce((a, b) => a + 10 ** (b / 10), 0) / x.length), 1); out[name] = { short: mean(short), long: mean(long) }; } return out;
+}
+/** Lautheit der Kampfmusik je Gebiet am Ausgang, 20 s ab dem Kampfteil; Regler in Vorgabe */
+export async function tracks() {
+  const out: Record<string, number> = {}, raw = new SoundCache(BASE, new OfflineAudioContext(2, 1, SR));
+  for (const region of ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']) { const p = PIECES[region]!, start = p.loops.at(-1)![0] / SR, ctx = offline(2, 20), mixer = new Mixer(ctx, ctx.destination), trim = ctx.createGain(); trim.gain.value = dbToGain(trimOf(region, 2)); trim.connect(mixer.music);
+    for (const [i, f] of p.files.entries()) { const src = ctx.createBufferSource(); src.buffer = await raw.load(f); if (i) { const s = ctx.createChannelSplitter(2); src.connect(s); for (const c of [0, 1]) { const g = ctx.createGain(); s.connect(g, c); g.connect(trim); } } else src.connect(trim); src.start(0, start); }
+    const r = await ctx.startRendering(), w = weighted([r.getChannelData(0), r.getChannelData(1)]); let s = 0; for (const v of w) s += v; out[region] = round(-0.691 + 10 * Math.log10(s / w.length), 1); raw.keep(() => false); }
+  return out;
+}
+/** Eingestimmte Klänge in jeder Tonart: größter Fehler in Cent, gemessen am fertigen Ton */
+export async function tuning() {
+  const rows: { name: string; key: string; cents: number; semis: number }[] = [], bank = new Bank(BASE, new OfflineAudioContext(1, 1, SR));
+  for (const name of SINGS) { await bank.load(name); for (const key of Object.keys(ROOT)) for (const take of (MANIFEST.sfx[name] ?? []).keys()) {
+    const ctx = offline(1, 2), out = ctx.createGain(); out.connect(ctx.destination); const player = new Player(ctx, { input: () => out, hall: out, wet: () => 0 } as any, bank, () => 0); player.key = key; player.play({ name, bus: 'own', prio: 3, take, limits: [], send: 0 }); const x = (await ctx.startRendering()).getChannelData(0), rate = tuned(name, take, key), hz = SOUNDS[name]!.tone![take]! * rate;
+    // Stärkster Teilton in der Nähe des Erwarteten, fein abgetastet
+    let best = 0, at = 0; const w = Float64Array.from(x, (v, i) => v * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / x.length))); for (let c = -40; c <= 40; c += 2) { const f = (2 * Math.PI * hz * 2 ** (c / 1200)) / SR; let re = 0, im = 0, cr = 1, ci = 0; const kr = Math.cos(f), ki = Math.sin(f); for (let i = 0; i < w.length; i++) { re += w[i]! * cr; im += w[i]! * ci; const n = cr * kr - ci * ki; ci = cr * ki + ci * kr; cr = n; } const e = re * re + im * im; if (e > best) { best = e; at = c; } }
+    const heard = hz * 2 ** (at / 1200), root = ROOT[key]!; rows.push({ name: `${name}/${take}`, key, cents: round(1200 * Math.min(Math.abs(octaves(heard, root)), Math.abs(octaves(heard, root * 1.5))), 1), semis: round(12 * Math.log2(rate), 1) });
+  } } return rows;
 }
 
 /** Absenktabelle an echten AudioParams: größte Abweichung vom Tabellenwert, Zeitpunkte aus der Aufnahme */

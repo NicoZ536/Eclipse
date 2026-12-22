@@ -10,6 +10,8 @@ import { airHz, dbToGain, distanceGain, panOf, wetBoost } from './space';
 export const LOOPS_MAX = { all: 8, fight: 4, world: 6, worldInFight: 3 }, LOOPS_SMALL = { all: 5, fight: 3, world: 4, worldInFight: 3 };
 /** Auswahl alle 0,25 s, laufende haben 2 dB Vorsprung */ const PICK = 0.25, STAY = dbToGain(2), /** Boss und eigene Lage vor fremden Flächen */ FIRST = dbToGain(12), FADE = 0.6; /** Verdeckung je Auswahl höchstens so oft prüfen */ const RAYS = 12; /** Blende, wenn ein Tor auf- oder zugeht: 95 % nach 0,2 s */ const CLEAR = 0.065;
 
+const worldly = (c: LoopCue) => c.bus === 'world' || c.bus === 'air';
+
 interface Loop { cue: LoopCue; wanted: number; loud: number; /** Material zum Ohr in m */ wall: number; live: Live | null }
 interface Live { src: AudioBufferSourceNode; gain: GainNode; air: BiquadFilterNode; pan: StereoPannerNode | null; wet: GainNode; base: number }
 /** Dauerquellen mit begrenzter Zahl: Die lautesten klingen, der Rest wartet stumm. */
@@ -19,7 +21,7 @@ export class Loops {
   /** klingende Schleifen */ get active() { let n = 0; for (const l of this.all.values()) if (l.live) n++; return n; }
   /** Ein Tor hat sich bewegt: Verdeckung im selben Bild neu bestimmen und rasch angleichen. */ refresh() { this.next = 0; this.quick = true; }
   /** In jedem Bild wünschen; `id` hält die Quelle zusammen. */
-  want(id: string, cue: LoopCue) { const l = this.all.get(id); if (l && l.cue.name === cue.name) { l.cue = cue; l.wanted = this.frame; return; } if (l?.live) this.stop(l); this.all.set(id, { cue, wanted: this.frame, loud: 0, wall: 0, live: null }); if (cue.bus !== 'world') this.next = 0; /* Kampf wartet nicht auf die nächste Auswahl */ }
+  want(id: string, cue: LoopCue) { const l = this.all.get(id); if (l && l.cue.name === cue.name) { l.cue = cue; l.wanted = this.frame; return; } if (l?.live) this.stop(l); this.all.set(id, { cue, wanted: this.frame, loud: 0, wall: 0, live: null }); if (!worldly(cue)) this.next = 0; /* Kampf wartet nicht auf die nächste Auswahl */ }
   /** Nach allen Wünschen eines Bildes. `hold`: im Kampf wird nichts dekodiert. */
   update(fight: boolean, hold: boolean) {
     const now = this.ctx.currentTime, frame = this.frame++;
@@ -31,7 +33,7 @@ export class Loops {
     for (const l of list) { l.wall = this.blocked && l.cue.at && shaded(l.cue.bus) && l.loud > 0.003 && rays > 0 ? (rays--, this.blocked(l.cue.at)) : 0; if (l.wall) l.loud *= dbToGain(shadeOf(l.wall).db); }
     const quick = this.quick; this.quick = false;
     for (const l of list.sort((a, b) => b.loud - a.loud)) {
-      const kind = l.cue.bus === 'world' ? 'world' : 'fight', ok = l.loud > 0.003 && room.all > 0 && room[kind] > 0; if (ok) { room.all--; room[kind]--; }
+      const kind = worldly(l.cue) ? 'world' : 'fight', ok = l.loud > 0.003 && room.all > 0 && room[kind] > 0; if (ok) { room.all--; room[kind]--; }
       if (ok && !l.live) this.start(l, hold); else if (!ok && l.live) this.stop(l); if (l.live) this.place(l, l.live, now, quick);
     }
   }

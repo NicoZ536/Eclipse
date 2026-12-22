@@ -14,7 +14,7 @@ import { Mixer } from './mixer';
 import { WorldMood, eclipseShare } from './mood';
 import { trimOf } from './music';
 import { Hearing } from './occlusion';
-import { Player } from './player';
+import { BUDGET, Player } from './player';
 import { Preloader, START, scoreSounds } from './preload';
 import { Reverb } from './reverb';
 import { RoomMap } from './rooms';
@@ -44,7 +44,8 @@ class AudioEngine implements AudioApi {
   /** Kontext lief schon einmal */ private ran = false; private pulse = 0; private clock = -1; private looked = 0;
   private play = (c: Cue) => { this.player.play(c); };
   /** Sekunden bis zum nächsten Schlag oder Takt der Musik */ private beat = (bar?: boolean) => { const at = this.decks.music?.mark(bar ? 'bar' : 'beat', 0.02) ?? null; return at === null ? null : at - this.ctx!.currentTime; };
-  /** kleiner Bildschirm mit Touch: weniger Plätze, kurzer Hall, Hochpass für den Lautsprecher */ private phone = false;
+  /** kleiner Bildschirm mit Touch: weniger Plätze, kurzer Hall, Hochpass für den Lautsprecher */ private phone = false; /** Ausgabe über kleine Lautsprecher */ private speaker = false;
+  /** Offenes Fenster und angehaltene Welt, von der Oberfläche gemeldet */ private dim: 'window' | 'pause' | null = null; private rests = false; private rested = false;
   /** yaw: aktueller Gierwinkel der Kamera für das Panorama; ohne Angabe gilt die gespeicherte Einstellung */
   constructor(private yaw?: () => number) {}
 
@@ -55,7 +56,7 @@ class AudioEngine implements AudioApi {
     for (const k of ['music', 'ambience'] as const) { if (!this.decks[k] && Object.keys(MANIFEST[k]).length) this.decks[k] = new DeckBus(this.ctx!, k === 'music' ? this.mixer.music : this.mixer.bed, BASE, k === 'ambience' ? AMBIENCE_BLEND : 0); this.decks[k]?.arm(); }
   }
   private open(c: AudioContext) {
-    this.ctx = c; this.phone = !!window.matchMedia?.('(pointer: coarse)').matches; this.mixer = new Mixer(c, c.destination); this.mixer.setOutput(this.phone); const yaw = () => this.yaw?.() ?? BASE_YAW + (this.s?.cameraYaw ?? 0);
+    this.ctx = c; this.phone = !!window.matchMedia?.('(pointer: coarse)').matches; this.mixer = new Mixer(c, c.destination); this.speaker = this.phone; this.mixer.setOutput(this.speaker); const yaw = () => this.yaw?.() ?? BASE_YAW + (this.s?.cameraYaw ?? 0);
     this.bank = new Bank(BASE, c); this.player = new Player(c, this.mixer, this.bank, yaw); this.loops = new Loops(c, this.mixer, this.bank, this.player.ear, yaw); this.player.small = this.loops.small = this.phone;
     this.reverb = new Reverb(c, this.mixer, this.phone); this.speech = new Speech(c, this.mixer.voice, BASE, this.mixer.hall); this.preload = new Preloader(this.bank); this.player.fetch = (n) => this.preload.ask(n); this.desk = { play: this.play, loop: (id, l) => this.loops.want(id, l), ready: (n, take) => this.preload.soon(n, take), stop: (id, fade) => this.player.stop(id, fade), retime: (id, end) => this.player.retime(id, end), duck: this.mixer.duck };
     this.under = new Under(c, this.mixer.music, this.bank); this.player.blocked = this.loops.blocked = (at) => this.hearing.between(this.player.ear, at);
@@ -73,7 +74,11 @@ class AudioEngine implements AudioApi {
     if (!this.ran || document.hidden || (this.pulse += dt) < 1.5) return; this.pulse = 0; const c = this.ctx!, stuck = c.state === 'running' && c.currentTime === this.clock; this.clock = c.currentTime;
     if (stuck) c.suspend().then(() => { if (!document.hidden) this.wake(); }, () => {}); else { this.wake(); this.eachDeck((d) => d.retryDenied()); }
   }
-  applySettings(s: SettingsSave) { this.s = s; if (this.ctx) this.mixer.apply(s); }
+  applySettings(s: SettingsSave) {
+    this.s = s; if (!this.ctx) return; this.mixer.apply(s); this.player.budget = BUDGET[s.soundDensity ?? 'full'];
+    const speaker = s.audioOutput ? s.audioOutput === 'speaker' : this.phone; if (speaker !== this.speaker) { this.speaker = speaker; this.mixer.setOutput(speaker); }
+  }
+  focus(dim: 'window' | 'pause' | null, rests: boolean) { this.dim = dim; this.rests = rests; }
   /** Dekodierter Speicher je Posten in Byte (docs/SOUNDDESIGN.md, 9.1) */
   bytes(): Record<Post | 'hall' | 'voice' | 'music' | 'total', number> {
     const b = { ...(this.bank?.bytes() ?? ({} as Record<Post, number>)), hall: this.reverb?.bytes ?? 0, voice: this.speech?.bytes ?? 0, music: this.decks.music?.bytes ?? 0 }; return { ...b, total: Object.values(b).reduce((x, y) => x + y, 0) };
@@ -112,8 +117,11 @@ class AudioEngine implements AudioApi {
     if (me) { this.hear(me); if (this.prevLevel && me.level > this.prevLevel && !this.feted) this.score.levelUp(s!.spec.regionId, now); if (me.level !== this.prevLevel) this.feted = false; this.prevLevel = me.level; }
     if (playing || (g && screen === 'loading')) this.surroundings(g!, dt, hold);
     if (this.hearing.look(playing ? g!.map : null, playing ? s!.gates : undefined)) this.loops.refresh(); this.mixer.dusk(eclipseShare(eclipse));
-    const scene: Scene | null = playing ? { g: g!, screen, me, boss, danger, eclipse, now, dt, room: this.rooms?.current ?? 'platz', roomIndex: this.rooms?.index ?? -1, mood: this.mood, phone: this.phone, beat: this.beat } : null;
-    if (scene) for (const p of this.parts) p.update?.(scene, this.desk);
+    const scene: Scene | null = playing ? { g: g!, screen, me, boss, danger, eclipse, now, dt, room: this.rooms?.current ?? 'platz', roomIndex: this.rooms?.index ?? -1, mood: this.mood, phone: this.phone, speaker: this.speaker, beat: this.beat } : null;
+    // Hält die Welt an, ruht der Kampf; sonst liefen seine Uhren gegen einen stehenden Zustand.
+    const rest = !!scene && this.rests; if (rest && !this.rested) for (const p of this.parts) p.rest?.(this.desk); this.rested = rest;
+    if (scene) for (const p of this.parts) if (!rest || !p.rest) p.update?.(scene, this.desk);
+    this.mixer.duck.hold('window', playing && this.dim === 'window'); this.mixer.duck.hold('pause', playing && this.dim === 'pause');
     this.loops.update(danger >= 0.35 || !!boss, hold); this.fetch(scene, hold, dt); this.background(g, screen, me, boss, danger, hold, dt); this.talk();
   }
   /** Raumklasse und Hall. Der Hall wird nur bei einer neuen Karte gerechnet, im Kampf nie. */
@@ -124,7 +132,7 @@ class AudioEngine implements AudioApi {
   /** Klänge der neuen Lage im Hintergrund holen, alte freigeben. */
   private fetch(s: Scene | null, hold: boolean, dt: number) {
     const a = s?.me, region = s?.g.state.spec.regionId, kit = a?.setup ?? a?.defId ?? null; if (kit !== this.kit) { this.kit = kit; this.kits++; } if (a?.kind === 'player') this.bank.own = a.defId as ClassId;
-    const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}` : 'start';
+    const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}/${+this.speaker}` : 'start';
     this.preload.want(key, () => { if (!s) return START; const names = [...START, ...this.parts.flatMap((p) => p.wants?.(s) ?? []), ...scoreSounds(s.g.state.spec.regionId, bossAhead(s), !!s.boss)]; this.bank.keep(['kit', 'party', 'foes', 'boss', 'world', 'ui', 'demand'], new Set(names)); return names; });
     if (this.ctx!.state === 'running') this.preload.pump(dt, hold);
   }
@@ -135,7 +143,7 @@ class AudioEngine implements AudioApi {
       screen, region, phase: s?.run.phase ?? null, boss: boss ? { id: boss.boss?.id ?? (boss.defId as BossId), phase: boss.boss?.phase ?? 1 } : null, danger, now, ended: !!music?.ended,
       ...(region ? this.sensing.read(g!, me, room) : undefined), secrets: s?.run.secrets, mark: music?.mark, bar: music?.barTime, once: piece?.loops[0] ? piece.loops[0][1] / 48000 : undefined, ready: this.bankHas,
     });
-    const next = score.take(now, music?.mark); if (next) this.accent(next, now);
+    this.player.key = score.key; const next = score.take(now, music?.mark); if (next) this.accent(next, now);
     let file = MANIFEST.music[want.piece]; if (boss && music && !music.usable(file)) file = MANIFEST.music.boss;
     // Der Pegel folgt der Schicht erst, wenn sie einsetzt
     if (now >= want.at) this.level = want.level; music?.want(file, !/^(victory|defeat)$/.test(want.piece), dbToGain(trimOf(want.piece, this.level)), dt, want, want.cut ? 3 / DEATH.cut : undefined); music?.voice(want);

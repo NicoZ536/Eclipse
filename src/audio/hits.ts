@@ -77,9 +77,9 @@ export class Hits {
   private strike(b: Batch, s: Scene, desk: Desk) {
     const w = b.weight, at = b.at, heavy = w !== 'light', more = Math.min(4, 1.5 * Math.log2(b.n)), tired = heavy ? 0 : this.fatigue.next(s.now), soft = (b.direct ? 0 : -4) + this.boost, send = heavy ? 0.8 : undefined;
     const layer = (name: string, db: number | undefined, prio: Cue['prio'], o?: Partial<Cue>) => { if (db !== undefined) desk.play({ name, bus: 'own', prio, at, db: db + soft, limits: NOW, ...o }); };
-    layer(touchOf(s.me), LAYERS.touch[w]! + tired + (s.phone ? 1 : 0), PRIO.own); const solid = b.n - b.blocked - b.shielded;
+    layer(touchOf(s.me), LAYERS.touch[w]! + tired + (s.speaker ? 1 : 0), PRIO.own); const solid = b.n - b.blocked - b.shielded;
     if (solid > 0) {
-      layer(BODY[w], LAYERS.body[w]! + more, PRIO.own, { send }); if (b.crit) layer('bd_crit', LAYERS.crit[w], PRIO.own); if (!s.phone) layer('bd_low', LAYERS.low[w], PRIO.normal, { send: 0 });
+      layer(BODY[w], LAYERS.body[w]! + more, PRIO.own, { send }); if (b.crit) layer('bd_crit', LAYERS.crit[w], PRIO.own); if (!s.speaker) layer('bd_low', LAYERS.low[w], PRIO.normal, { send: 0 });
       for (let i = 0; i < b.materials.length; i++) layer(b.materials[i]!, LAYERS.material[w]! - (i ? 3 : 0), PRIO.normal, { at: b.spots[i], when: 0.008 + 0.004 * i, wide: true, send });
       if (heavy && s.me) layer(`cs_${s.me.defId}`, LAYERS.class[w], PRIO.back);
     }

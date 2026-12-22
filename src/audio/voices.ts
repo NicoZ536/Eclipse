@@ -2,7 +2,7 @@ import type { BusName, Prio } from './desk';
 
 /** Feste Plätze statt eines Topfs (docs/SOUNDDESIGN.md, 5.3): Fremdes kann Eigenes und Gefahr nie verdrängen. */
 export type Group = 'danger' | 'own' | 'boss' | 'foe' | 'ally' | 'world' | 'score';
-export const GROUP_OF: Record<BusName, Group> = { danger: 'danger', own: 'own', boss: 'boss', foe: 'foe', ally: 'ally', world: 'world', ui: 'world', score: 'score' };
+export const GROUP_OF: Record<BusName, Group> = { danger: 'danger', own: 'own', boss: 'boss', foe: 'foe', ally: 'ally', world: 'world', air: 'world', ui: 'world', score: 'score' };
 export const SLOTS: Record<Group, number> = { danger: 6, own: 10, boss: 4, foe: 5, ally: 3, world: 4, score: 1 };
 /** Handy */ export const SLOTS_SMALL: Record<Group, number> = { danger: 5, own: 8, boss: 3, foe: 3, ally: 2, world: 3, score: 1 };
 /** Einzelklänge zusammen; der musikalische Akzent zählt wie die Schleifen für sich */ export const total = (s: Record<Group, number>) => Object.values(s).reduce((a, b) => a + b, 0) - s.score;

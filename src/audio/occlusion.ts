@@ -13,7 +13,7 @@ const DENSE: Record<number, number> = { [SOLID.cliff]: 1, [SOLID.wall]: 1, [SOLI
 export interface Shade { db: number; hz: number }
 export const shadeOf = (metres: number): Shade => ({ db: metres ? Math.max(WORST, PER_M * metres) : 0, hz: Math.max(DULL, OPEN * 0.5 ** metres) });
 /** Eigenes, Gefahr, Bosse und Oberfläche dämpft nie eine Wand: Was mich trifft, muss ich hören. */
-export const shaded = (b: BusName) => b === 'foe' || b === 'ally' || b === 'world';
+export const shaded = (b: BusName) => b === 'foe' || b === 'ally' || b === 'world' || b === 'air';
 
 /** Sicht des Ohrs auf eine Karte. Die Tore liest sie laufend mit, darum wirkt ein geöffnetes sofort. */
 export class Hearing {

@@ -22,7 +22,7 @@ export const KNEE = 0.6, CEILING = 0.84;
 /** Bosse sind auch ohne Vorsprung groß genug */ const BOSS = -2;
 /** Hallweg: Grundpegel und Zuschlag für große Zubringer in Räumen, die selbst wenig nachhallen */ const WET = -16, WET_MAX = dbToGain(-3);
 const WET_LIFT: Partial<Record<RoomClass, number>> = { platz: 13, hof: 5, wald: 4, wasserhalle: 3, wasserflaeche: 4, schlucht: 2, halle: 1, arena_woods: 3, arena_valtheris: 2, arena_sanctum: 2, arena_ashlands: 4 };
-/** Standardstellung der Regler: Hier stimmen die Pegel aus den Listen. */ export const DEFAULTS = { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9 };
+/** Standardstellung der Regler: Hier stimmen die Pegel aus den Listen. */ export const DEFAULTS = { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, ambience: 0.7 };
 /** Finsternis: Der Weltgrund wird dumpf, der Hall wächst um ein Viertel. */ const DUSK_HZ: [clear: number, dark: number] = [18000, 3500], DUSK_HALL = 0.25;
 const slider = (v: number, standard: number) => (v / standard) ** 2;
 
@@ -34,10 +34,10 @@ export function clipCurve(n = 4097): Float32Array<ArrayBuffer> {
 
 export class Mixer {
   /** Zubringer für den Hall und Rückweg aus ihm */ readonly hall: GainNode; readonly hallReturn: GainNode; readonly music: GainNode; readonly voice: GainNode;
-  readonly duck: Ducking; private inputs: Record<BusName, GainNode>; private sliders: Record<'close' | 'rest' | 'music' | 'voice' | 'ui' | 'master', GainNode>; private low: BiquadFilterNode[] = []; private hallTrim: GainNode; private lift = 0;
+  readonly duck: Ducking; private inputs: Record<BusName, GainNode>; private sliders: Record<'close' | 'rest' | 'music' | 'voice' | 'ui' | 'master' | 'air', GainNode>; private low: BiquadFilterNode[] = []; private hallTrim: GainNode; private lift = 0;
   constructor(private ctx: BaseAudioContext, out: AudioNode) {
     const g = (v = 1) => { const n = ctx.createGain(); n.gain.value = v; return n; }, low = () => { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 10; f.Q.value = -3; this.low.push(f); return f; };
-    const ducks = Object.fromEntries(DUCK_BUSES.map((b) => [b, g()])) as Record<DuckBus, GainNode>, slide = (this.sliders = { close: g(), rest: g(), music: g(), voice: g(), ui: g(), master: g() });
+    const ducks = Object.fromEntries(DUCK_BUSES.map((b) => [b, g()])) as Record<DuckBus, GainNode>, slide = (this.sliders = { close: g(), rest: g(), music: g(), voice: g(), ui: g(), master: g(), air: g() });
     const dark = ctx.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = OPEN_HZ; dark.Q.value = -3;
     this.duck = new Ducking(Object.fromEntries(DUCK_BUSES.map((b) => [b, ducks[b].gain])), dark.frequency, () => ctx.currentTime);
     // Eigenes und Gefahr
@@ -45,18 +45,18 @@ export class Mixer {
     // Übriges
     const front = low(), behind = low(), rest = g(); slide.rest.connect(rest); front.connect(slide.rest); dark.connect(rest);
     ducks.boss.gain.value = 1; const boss = g(dbToGain(BOSS)); boss.connect(ducks.boss).connect(front); this.widen(ducks.foe, WIDE).connect(front);
-    this.bedFilter = ctx.createBiquadFilter(); this.bedFilter.type = 'lowpass'; this.bedFilter.frequency.value = DUSK_HZ[0]; this.bedFilter.Q.value = -3; this.bed = this.bedFilter; this.bedFilter.connect(ducks.world);
+    this.bedFilter = ctx.createBiquadFilter(); this.bedFilter.type = 'lowpass'; this.bedFilter.frequency.value = DUSK_HZ[0]; this.bedFilter.Q.value = -3; this.bed = this.bedFilter; this.bedFilter.connect(slide.air); slide.air.connect(ducks.world);
     ducks.world.connect(behind); this.widen(ducks.ally, WIDE).connect(behind); const dim = g(); behind.connect(dim).connect(dark); this.dim = dim;
     this.hall = g(); this.hallReturn = g(); this.hallTrim = g(); const cut = ctx.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 200; cut.Q.value = -3;
     this.widen(this.hallReturn.connect(cut).connect(this.hallTrim).connect(ducks.hall), HALL_WIDE).connect(behind);
-    this.music = g(); this.notch = ctx.createBiquadFilter(); this.notch.type = 'peaking'; this.notch.frequency.value = 2000; this.notch.Q.value = 0.7; this.notch.gain.value = 0; this.music.connect(this.notch).connect(ducks.music).connect(slide.music).connect(dark); this.squeeze(rest, REST).connect(slide.master);
+    this.music = g(); this.notch = ctx.createBiquadFilter(); this.notch.type = 'peaking'; this.notch.frequency.value = 2000; this.notch.Q.value = 0.7; this.notch.gain.value = 0; this.music.connect(this.notch).connect(ducks.music).connect(slide.music).connect(dark); this.rest = this.squeeze(rest, REST); this.rest.connect(slide.master);
     // Stimme, Oberfläche, Akzente: weder verdichtet noch abgesenkt
     this.voice = g(); this.voice.connect(slide.voice).connect(slide.master); const ui = g(), score = g(); ui.connect(slide.ui).connect(slide.master); this.score = g(); score.connect(this.score).connect(slide.master);
     const shaper = ctx.createWaveShaper(); shaper.curve = clipCurve(); this.squeeze(slide.master, LIMIT).connect(g(1 / CLIP_RANGE)).connect(shaper).connect(out);
-    this.inputs = { own: ducks.own, danger: ducks.danger, boss, foe: ducks.foe, ally: ducks.ally, world: ducks.world, ui, score };
+    this.inputs = { own: ducks.own, danger: ducks.danger, boss, foe: ducks.foe, ally: ducks.ally, world: ducks.world, air: slide.air, ui, score };
   }
   /** Eingang des gestreamten Weltgrunds */ readonly bed: AudioNode; private bedFilter: BiquadFilterNode; private hallBase = 1; private dark = -1; private notch: BiquadFilterNode; private cleared = false;
-  private dim: GainNode; private score: GainNode;
+  /** Übriges hinter seiner Verdichtung */ private rest: AudioNode; private dim: GainNode; private score: GainNode;
   input(b: BusName): AudioNode { return this.inputs[b]; }
   private squeeze(from: AudioNode, s: Squeeze): AudioNode {
     const c = this.ctx.createDynamicsCompressor(), back = this.ctx.createGain(); for (const k of ['threshold', 'ratio', 'knee', 'attack', 'release'] as const) c[k].value = s[k];
@@ -69,10 +69,13 @@ export class Mixer {
   }
   apply(s: Pick<SettingsSave, 'volume' | 'muted'>) {
     const t = this.ctx.currentTime, v = s.volume, set = (g: GainNode, x: number) => g.gain.setTargetAtTime(x, t, 0.05), fx = slider(v.sfx, DEFAULTS.sfx), music = slider(v.music, DEFAULTS.music), { sliders: n } = this;
-    set(n.master, s.muted ? 0 : slider(v.master, DEFAULTS.master)); set(n.close, fx); set(n.rest, fx); set(this.dim, fx); set(n.ui, fx); set(n.music, music); set(this.score, music); set(n.voice, slider(v.voice, DEFAULTS.voice));
+    set(n.master, s.muted ? 0 : slider(v.master, DEFAULTS.master)); set(n.close, fx); set(n.rest, fx); set(this.dim, fx); set(n.air, slider(v.ambience ?? DEFAULTS.ambience, DEFAULTS.ambience)); set(n.ui, fx); set(n.music, music); set(this.score, music); set(n.voice, slider(v.voice, DEFAULTS.voice));
   }
   /** Der Handylautsprecher gibt unter 120 Hz nichts wieder, die Tiefen kosten dort nur Aussteuerung. */
-  setOutput(phone: boolean) { for (const f of this.low) f.frequency.value = phone ? 120 : 10; this.hallTrim.gain.value = this.hallBase = dbToGain(phone ? -3 : 0); }
+  setOutput(speaker: boolean) {
+    const t = this.ctx.currentTime, set = (p: AudioParam, x: number) => { if (t > 0) p.setTargetAtTime(x, t, 0.05); else p.value = x; };
+    this.hallBase = dbToGain(speaker ? -3 : 0); for (const f of this.low) set(f.frequency, speaker ? 120 : 10); set(this.hallTrim.gain, this.hallBase * (1 + DUSK_HALL * Math.max(0, this.dark)));
+  }
   /** 0..1: wie weit die Finsternis den Ort verändert (eclipseShare) */
   dusk(share: number) {
     if (Math.abs(share - this.dark) < 0.01) return; this.dark = share; const t = this.ctx.currentTime, [clear, dark] = DUSK_HZ;

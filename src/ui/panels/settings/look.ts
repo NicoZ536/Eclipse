@@ -1,4 +1,4 @@
-import type { QualityChoice } from '../../../contracts/meta';
+import type { AudioOutput, QualityChoice } from '../../../contracts/meta';
 import type { Ui } from '../../core/ctx';
 import { h, setText } from '../../core/dom';
 import { btn } from '../../core/widgets';
@@ -19,9 +19,12 @@ export function graphicsPage(ui: Ui): Page {
 }
 
 export function soundPage(ui: Ui): Page {
-  const vol = (label: string, key: 'master' | 'music' | 'sfx' | 'voice', hint?: string) => sliderField(ui, label, hint, { min: 0, max: 1, step: 0.05, show: (v) => (v ? percent(v) : 'Aus'), done: () => { if (key === 'sfx' || key === 'master') ui.audio.ui('success'); } }, (s) => s.volume[key], (s, v) => { s.volume[key] = v; });
-  const g = group('Lautstärke', [toggleField(ui, 'Stumm', 'Schweigt vollständig, die Regler bleiben stehen.', (s) => s.muted, (s, v) => { s.muted = v; }), vol('Gesamt', 'master'), vol('Musik', 'music'), vol('Klänge', 'sfx', 'Treffer, Schritte, Zauber und Umgebung.'), vol('Stimmen', 'voice', 'Begleiter, Bosse und Erzähler.')], ui.input.touch ? KEEP.mute : undefined);
-  return { el: h('div.set-cols.one', g.el), sync: g.sync };
+  const vol = (label: string, key: 'master' | 'music' | 'sfx' | 'voice' | 'ambience', hint?: string) => sliderField(ui, label, hint, { min: 0, max: 1, step: 0.05, show: (v) => (v ? percent(v) : 'Aus'), done: () => { if (key === 'sfx' || key === 'master') ui.audio.ui('success'); } }, (s) => s.volume[key] ?? 0.7, (s, v) => { s.volume[key] = v; });
+  const g = group('Lautstärke', [toggleField(ui, 'Stumm', 'Schweigt vollständig, die Regler bleiben stehen.', (s) => s.muted, (s, v) => { s.muted = v; }), vol('Gesamt', 'master'), vol('Musik', 'music'), vol('Klänge', 'sfx', 'Treffer, Schritte, Zauber und Beute.'), vol('Umgebung', 'ambience', 'Wind, Wasser, Feuer und ferne Rufe.'), vol('Stimmen', 'voice', 'Begleiter, Bosse und Erzähler.')], ui.input.touch ? KEEP.mute : undefined);
+  const out = group('Wiedergabe', [
+    choiceField<AudioOutput>(ui, 'Ausgabe', 'Kopfhörer spielen auch die tiefen Schläge.', [{ id: 'speaker', label: ui.input.touch ? 'Handy' : 'Lautsprecher' }, { id: 'headphones', label: 'Kopfhörer' }], (s) => s.audioOutput ?? (matchMedia('(pointer: coarse)').matches ? 'speaker' : 'headphones'), (s, v) => { s.audioOutput = v; }),
+    choiceField<'full' | 'calm'>(ui, 'Klangdichte im Kampf', 'Ruhig lässt Beiwerk weg. Gefahr und eigene Treffer bleiben.', [{ id: 'full', label: 'Voll' }, { id: 'calm', label: 'Ruhig' }], (s) => s.soundDensity ?? 'full', (s, v) => { s.soundDensity = v; })]);
+  return { el: h('div.set-cols', g.el, out.el), sync: () => { g.sync(); out.sync(); } };
 }
 
 const SCALES = [{ id: '0.85', label: 'Klein' }, { id: '1', label: 'Normal' }, { id: '1.15', label: 'Groß' }, { id: '1.3', label: 'Sehr groß' }];

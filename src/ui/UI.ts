@@ -60,7 +60,7 @@ class UiShell implements Ui {
     addEventListener('pageshow', (e) => { if (e.persisted) { this.size = ''; sized(); this.refresh(); } });
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
-    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
+    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
     app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || this.desk.open || !!this.system.window;
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && !this.desk.open && (app.alone || !this.system.window)) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) { this.dropDialog(); this.uncover(); } if (e.type === 'runEnd') this.clear(); });
@@ -137,9 +137,11 @@ class UiShell implements Ui {
   private syncInput() {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), game = this.app.screen === 'game';
     this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.ground(); this.seal();
-    if (game) this.app.setPaused(busy && worldRests(this.app.session));
+    if (game) this.app.setPaused(busy && worldRests(this.app.session)); this.hush();
     this.render.calm?.(busy); // auch in Räumen, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
+  /** Welt und Musik treten hinter Fenstern zurück, nicht aber hinter Gesprächen und den Einstellungen: Dort will man hören, was man regelt. */
+  private hush() { const game = this.app.screen === 'game', p = this.panel; this.audio.focus?.(game && p && p !== 'settings' ? (p === 'pause' ? 'pause' : 'window') : null, game && this.app.paused); }
   /** Seitengrund in der Farbe dessen, was den unteren Bildrand füllt (shell.css) */
   private ground() { document.documentElement.classList.toggle('night', this.phone && !!(this.panel || this.desk.open)); }
   /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */

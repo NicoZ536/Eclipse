@@ -30,7 +30,7 @@ export class WorldPart implements Part {
   }
   update(s: Scene, desk: Desk) {
     this.now = s.now ?? 0; this.feet.update(s, desk); if (s.mood) { this.scatter.update(s, desk); this.sources.gust = this.scatter.gust; this.sources.update(s, desk); this.hub.update(s, desk); this.finds.update(s, desk); }
-    const boss = s.boss?.boss?.id; if (boss) desk.loop('arena', { name: ARENA[boss], bus: 'world', send: 0 });
+    const boss = s.boss?.boss?.id; if (boss) desk.loop('arena', { name: ARENA[boss], bus: 'air', send: 0 });
     if (this.gates.length) { this.flush(s.me ?? { x: 0, z: 0 }, desk); this.gates = []; }
     if (this.locked) { this.locked = false; desk.play({ name: 'room_locked', bus: 'world', prio: PRIO.own, when: LOCK }); }
   }

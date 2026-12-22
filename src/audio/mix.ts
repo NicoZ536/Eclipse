@@ -10,7 +10,7 @@ export const infoOf = (name: string): SoundInfo => SOUNDS[name] ?? UNKNOWN;
 export function levelOf(name: string, take = 0): number { const s = infoOf(name); return REFERENCE + s.level - (s.lufs[take] ?? LUFS); }
 
 /** Hallzubringer je Bus, solange ein Auftrag nichts anderes sagt. Gefahr und Oberfläche bleiben immer trocken. */
-export const SEND: Record<BusName, number> = { own: 0.15, danger: 0, boss: 1.2, foe: 1, ally: 1, world: 1, ui: 0, score: 0 };
+export const SEND: Record<BusName, number> = { own: 0.15, danger: 0, boss: 1.2, foe: 1, ally: 1, world: 1, air: 1, ui: 0, score: 0 };
 
 /** Bündelung und Mindestabstände in s; erste passende Zeile gilt. `shared`: der Schlüssel gilt für alle Namen der Zeile zusammen. */
 const RULES: [test: RegExp, every: number, shared?: string][] = [

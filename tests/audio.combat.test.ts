@@ -28,7 +28,7 @@ class Stage {
   get g() { return { localId: this.me.id, state: this.w.state, map: this.w.map } as unknown as Scene['g']; }
   frame(events: SimEvent[]) {
     for (const e of events) { this.events.push({ t: this.now, e }); if (!this.guest || e.type !== 'status') this.combat.handle(e, this.g, this.desk); }
-    this.combat.update({ g: this.g, screen: 'game', me: this.me, boss: this.w.state.actors.find((a) => a.boss && !a.dead) ?? null, danger: 1, eclipse: 0, now: this.now, dt: DT, room: 'platz', roomIndex: 0, mood: new WorldMood(), phone: this.phone, beat: this.beat }, this.desk);
+    this.combat.update({ g: this.g, screen: 'game', me: this.me, boss: this.w.state.actors.find((a) => a.boss && !a.dead) ?? null, danger: 1, eclipse: 0, now: this.now, dt: DT, room: 'platz', roomIndex: 0, mood: new WorldMood(), phone: this.phone, speaker: this.phone, beat: this.beat }, this.desk);
   }
   run(sec: number, each?: (i: number) => void) { for (let i = 0; i < Math.round(sec * 60); i++) { each?.(i); this.w.step(); this.frame(this.w.drain()); } return this; }
   names(ok: (c: Cue) => boolean = () => true) { return this.heard.filter((h) => ok(h.cue)).map((h) => h.cue.name); }
@@ -39,6 +39,13 @@ class Stage {
 const puppet = (w: World, p: Actor, id: EnemyId, dx = 2.2): Actor => { const e = foe(w, p, dx); if (BOSS_IDS.includes(id as any)) e.boss = { id: id as any, phase: 1, transition: 0 } as any; /* sein eigener Kopf spielte sonst mit */ else e.defId = id; return e; };
 const FOES = Enemies.all().filter((e) => e.abilities.length && (e.id as string) !== 'test_foe');
 
+describe('Angehaltene Welt', () => {
+  it('Warnungen enden mit der Pause und melden sich danach mit der Restzeit neu', () => {
+    const { w, p } = arena('guardian', { level: 20 }), e = puppet(w, p, 'colossus'), s = new Stage(w, p); p.hp = p.stats.maxHp = 1e6; e.facing = Math.atan2(p.x - e.x, p.z - e.z); expect(tryCast(w, e, 'co_slam', p.x, p.z, p.id)).toBe(true);
+    s.run(Abilities.get('co_slam').windup - 0.3); const before = s.names((c) => c.bus === 'danger'); expect(before).toContain('dg_red'); s.clear(); s.combat.rest(s.desk); expect(s.stops.map((x) => x.id)).toEqual(expect.arrayContaining([`dg:${e.id}`, `dg:${e.id}:go`])); expect(s.ducks).toContainEqual(expect.objectContaining({ name: 'danger', on: false }));
+    s.clear(); s.run(0.6); const go = s.heard.find((h) => h.cue.name === 'dg_red_go')!, hit = s.events.find((x) => x.e.type === 'cast' && x.e.phase === 'active')!; expect(Math.abs(go.t + go.cue.end! - hit.t)).toBeLessThanOrEqual(0.0201); expect(s.names().filter((n) => n === 'dg_red')).toHaveLength(1);
+  });
+});
 describe('B1 Gefahr', () => {
   it('jede Fähigkeit jedes Gegners hat ein Zeichen oder ist als still vermerkt', () => { const all = new Set(FOES.filter((e) => e.family !== ('companion' as any)).flatMap((e) => e.abilities)); expect(all.size).toBeGreaterThan(60); expect([...all].filter((id) => !(id in GEFAHR))).toEqual([]); for (const b of BOSS_IDS) for (const id of Enemies.get(b).abilities) expect(BOSS_CUES[id], id).toBeDefined(); });
   it.each([false, true])('das „Jetzt“ endet höchstens 20 ms neben dem Wirken (unterkühlt: %s)', (chill) => {

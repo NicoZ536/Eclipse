@@ -46,7 +46,7 @@ export class HubLife {
       if (s.now < l.due - 6) continue; const far = Math.hypot(l.at.x - s.me.x, l.at.z - s.me.z) > NEAR, ready = !far && (desk.ready?.(l.s.name) ?? true); if (s.now < l.due) continue;
       if (far || !ready || this.talk) { l.due = s.now + between(1, 4); continue; } l.due = s.now + between(...l.s.every);
       const n = l.s.beats ? Math.round(between(...l.s.beats)) : 1, gap = between(0.52, 0.68);
-      for (let i = 0; i < n; i++) desk.play({ name: l.s.name, bus: 'world', prio: PRIO.back, at: l.at, db: l.s.db - (i % 2) * 2, rate: l.s.rate, when: i * gap, limits: [], id: l.s.beats ? 'hammer' : undefined });
+      for (let i = 0; i < n; i++) desk.play({ name: l.s.name, bus: 'air', prio: PRIO.back, at: l.at, db: l.s.db - (i % 2) * 2, rate: l.s.rate, when: i * gap, limits: [], id: l.s.beats ? 'hammer' : undefined });
     }
   }
 }

@@ -1,11 +1,11 @@
 /**
- * Messstand für den Klang: node e2e/audio.mjs [szenen|pegel|absenken|hall|verdichter] …   ohne Angabe alles, rund zwei Minuten.
+ * Messstand für den Klang: node e2e/audio.mjs [szenen|<Szene>|treffer|töne|speicher|pegel|absenken|hall|verdichter|--handy] …   ohne Angabe alles, einige Minuten.
  * Spielt echte Kämpfe der Simulation durch das Mischpult (OfflineAudioContext) und prüft die Abnahme aus docs/SOUNDDESIGN.md, 10.
  * Chromium, nicht Safari: Dort können die Verdichter etwas anders arbeiten. Kein Ersatz für Ohren.
  */
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
-const what = process.argv.slice(2), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
+const args = process.argv.slice(2), phone = args.includes('--handy'), what = args.filter((a) => a !== '--handy'), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); };
 const browser = await chromium.launch();
 try {
@@ -17,10 +17,25 @@ try {
   }
   if (on('hall')) for (const r of await run('halls')) { const off = Math.max(...r.off.map(Math.abs)); check((r.mono || off <= 10) && r.corr >= -0.05 && r.corr <= 0.3, `${r.room}${r.mono ? ' (Handy)' : ''}: Nachhall ${r.off.join(' ')} % · Kanäle ${r.corr} · ${r.mb} MiB · ${r.ms} ms`); }
   if (on('pegel')) {
-    const rows = []; for (let i = 0; i < 6; i++) rows.push(...(await run('levels', i, 6))); const loud = (r) => r.raw > -8, off = (r) => (loud(r) ? r.off > 1.5 || r.off < -4.5 : Math.abs(r.off) > 1.5), far = rows.filter(off), hit = rows.filter((r) => r.name === 'hit').map((r) => r.off), held = rows.filter((r) => loud(r) && r.off < -1.5);
-    check(!far.length, `${rows.length} Fassungen einzeln auf ±1,5 dB am Ziel, ${far.length} Ausreißer ${far.map((r) => `${r.name}/${r.take} ${r.off}`).join(', ')}`); console.log(`  ${held.length} sehr laute hält die Verdichtung 1,5 bis ${-Math.min(...held.map((r) => r.off))} dB unter dem Ziel: ${[...new Set(held.map((r) => r.name))].join(' ')}`); check(hit.every((x) => Math.abs(x) <= 1), `leichter Treffer: ${hit.join(', ')} dB neben dem Ziel`); check(rows.every((r) => r.peak <= -1), `höchste Spitze einzeln ${Math.max(...rows.map((r) => r.peak))} dBTP`);
+    const rows = []; for (let i = 0; i < 6; i++) rows.push(...(await run('levels', i, 6))); const loud = (r) => r.raw > -8, off = (r) => (loud(r) ? r.off > 1.5 || r.off < -4.5 : Math.abs(r.off) > 1.5), far = rows.filter(off), held = rows.filter((r) => loud(r) && r.off < -1.5);
+    check(!far.length, `${rows.length} Fassungen einzeln auf ±1,5 dB am Ziel, ${far.length} Ausreißer ${far.map((r) => `${r.name}/${r.take} ${r.off}`).join(', ')}`); console.log(`  ${held.length} sehr laute hält die Verdichtung 1,5 bis ${-Math.min(...held.map((r) => r.off))} dB unter dem Ziel: ${[...new Set(held.map((r) => r.name))].join(' ')}`); check(rows.every((r) => r.peak <= -1), `höchste Spitze einzeln ${Math.max(...rows.map((r) => r.peak))} dBTP`);
   }
-  if (on('szenen')) { const names = await p.evaluate(async () => Object.keys((await import('/tests/audio.scene.ts')).SCENES)); let hot = 0;
-    for (const n of names) { const r = await run('scene', n); if (r.before > -1) hot++; check(r.peak <= -1 && !r.missing.length, `${n}: Spitze ${r.peak} dBTP (vor dem Begrenzer ${r.before}), im Mittel ${r.loud} LUFS, ${r.wishes} Wünsche, ${r.ms} ms je Bild, höchstens ${r.msMax} ${r.missing.join(' ')}`); } check(hot > 0, `ohne Begrenzer lägen ${hot} von ${names.length} Szenen über −1 dBTP`); }
+  if (on('treffer')) {
+    const s = await run('strikes'), m = await run('tracks'), a = s.leicht.short, up = [s.schwer.short - a, s['tödlich'].short - a], mean = Object.values(m).reduce((x, y) => x + y, 0) / 5, gap = mean + 40 * Math.log10(0.8 / 0.7) - s.leicht.long;
+    check(Math.abs(a + 20) <= 2.5, `leichter Treffer mit allen Schichten ${a} LUFS (Ziel −20)`); check(up[0] >= 2.5 && up[1] >= 2.5, `schwer +${up[0].toFixed(1)} dB, tödlich +${up[1].toFixed(1)} dB darüber`);
+    check(Math.abs(gap) <= 4, `Kampfmusik ${Object.entries(m).map(([k, v]) => `${k} ${v}`).join(', ')} LUFS; bei gleichem Regler ${gap >= 0 ? '+' : ''}${gap.toFixed(1)} dB gegen den leichten Treffer (400 ms)`);
+  }
+  if (on('töne')) { const rows = await run('tuning'), top = rows.reduce((x, y) => (y.cents > x.cents ? y : x)); check(top.cents <= 10, `${rows.length} eingestimmte Töne, höchstens ${top.cents} Cent daneben (${top.name} in ${top.key}), höchstens ${Math.max(...rows.map((r) => Math.abs(r.semis)))} Halbtöne verschoben`); }
+  if (on('speicher')) { const { worstLoad } = await server.ssrLoadModule('/tests/audio.memory.ts'), l = worstLoad(), mb = (l.all + 16) * 1.048576; check(mb <= 60, `Speicher im teuersten Fall ${l.all.toFixed(1)} MiB Klänge (${l.place}) + 16 MiB für Hall, Stimme, Musik = ${mb.toFixed(1)} MB: ${Object.entries(l.posts).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`); }
+  if (on('szenen') || what.some((w) => w.includes('_') || /\d/.test(w))) {
+    const all = await p.evaluate(async () => Object.keys((await import('/tests/audio.scene.ts')).SCENES)), names = on('szenen') ? all : all.filter((n) => what.includes(n)), sum = {};
+    for (const n of names) {
+      const r = await run('scene', n, undefined, phone); for (const [k, v] of Object.entries(r.lift)) (sum[k] ??= []).push(v);
+      check(r.peak <= -1 && !r.missing.length, `${n}: Spitze ${r.peak} dBTP (vor dem Begrenzer ${r.before}), im Mittel ${r.loud} LUFS, ${r.ms} ms je Bild, höchstens ${r.msMax} ${r.missing.join(' ')}`);
+      check(r.starts <= 25 && !r.mute && !r.stolen.length && !r.unsaid.length, `   ${r.starts} Anschläge/s · ${r.mute} von ${r.hits} eigenen Treffern stumm · ${r.stolen.length} vor 80 ms verdrängt ${r.stolen.slice(0, 5).join(' ')} · ${r.unsaid.length} von ${r.casts} Bossangriffen ohne Ansage ${r.unsaid.join(' ')}`);
+      console.log(`   Abhebung über 350 Hz (Median, Anteil ≥ 3 dB): ${Object.entries(r.lift).map(([k, v]) => `${k} ${v.db} dB, ${Math.round(v.over * 100)} % von ${v.n}`).join(' · ')}`);
+    }
+    for (const [k, rows] of Object.entries(sum)) { const good = rows.filter((v) => v.n), n = good.reduce((a, v) => a + v.n, 0), mean = good.reduce((a, v) => a + v.db * v.n, 0) / n; check(mean >= 3, `Abhebung ${k}: ${mean.toFixed(1)} dB im Mittel der Szenenmediane, ${Math.round((good.reduce((a, v) => a + v.over * v.n, 0) / n) * 100)} % von ${n} über 3 dB`); }
+  }
 } catch (e) { check(false, e.message); }
 await browser.close(); await server.close(); process.exit(bad ? 1 : 0);

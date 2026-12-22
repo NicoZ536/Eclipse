@@ -94,7 +94,7 @@ export class Sources {
     for (const i of s.g.state.interactables ?? []) if (Math.abs(i.x - ear.x) < 30 && Math.abs(i.z - ear.z) < 30) living(i, (key, name, db, range) => take({ id: `i${i.id}${key}`, name, x: i.x, z: i.z, db, range, rate: 1 }));
     for (const p of s.g.state.pickups ?? []) if (beams(p, s.g.localId)) take({ id: `d${p.id}`, name: 'loot_beam', x: p.x, z: p.z, db: 0, range: 9, rate: 1 });
     const count: Record<string, number> = {};
-    this.wanted = found.sort((a, b) => b.loud - a.loud).filter(({ src }) => (count[src.name] = (count[src.name] ?? 0) + 1) <= SAME).map(({ src }) => ({ id: src.id, cue: { name: src.name, bus: 'world', at: { x: src.x, z: src.z }, db: src.db + low + (src.name === 'em_fire' ? this.gust : 0), range: src.range, rate: src.rate } }));
+    this.wanted = found.sort((a, b) => b.loud - a.loud).filter(({ src }) => (count[src.name] = (count[src.name] ?? 0) + 1) <= SAME).map(({ src }) => ({ id: src.id, cue: { name: src.name, bus: 'air', at: { x: src.x, z: src.z }, db: src.db + low + (src.name === 'em_fire' ? this.gust : 0), range: src.range, rate: src.rate } }));
   }
 }
 /** Ein liegender Fund ab episch, der mir gehört */

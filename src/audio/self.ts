@@ -14,7 +14,7 @@ import { MATERIAL } from './hits';
 export const MY_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze', stun: 'st_stun', root: 'st_root', silence: 'st_silence', curse: 'st_curse', mark: 'st_curse', vulnerable: 'st_curse', empower: 'st_boon', fortify: 'st_boon' };
 /** … und an Gegnern in der Nähe */ const FOE_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze', stun: 'st_stun', root: 'st_root' };
 /** So lange muss ein Zustand weg gewesen sein, um neu zu gelten: Der Abgleich im Koop lässt ihn kurz flackern. */ const GONE = 0.4;
-/** Klassenfarbe des Bereit-Klangs */ const TINT: Record<string, number> = { guardian: 0.94, shade: 1.06, arcanist: 1.12, soulcaller: 1 };
+
 /** Ruf des gefallenen Partners */ const CALL = 4;
 const HEAL = [{ key: 'heal', every: 1 }], HEALED = [{ key: 'heal:ally', every: 2 }], ABSORB = [{ key: 'absorb', every: 0.25 }], HALF = [{ key: 'deny', every: 0.5 }], READY = [{ key: 'cd_ready', every: 0.4 }], POP = [{ key: 'pop', every: 0.5 }], GAIN = [{ key: 'gain', every: 0.5 }], FLAT: never[] = [];
 
@@ -59,7 +59,7 @@ export class Self {
     const life = me.hp / Math.max(1, me.stats.maxHp); if (me.downed || me.dead || life > SAFE) this.low = 0; else if (life < LOW && !this.low) { this.low = s.now; this.beat = 0; }
     if (this.low && s.now >= this.beat - 0.04) { const b = s.beat?.() ?? null, when = b !== null && b < 0.9 ? b : 0; own('low_hp', PRIO.own, { when, db: s.now - this.low > WORN ? -6 : 0, limits: FLAT }); this.beat = s.now + when + (b === null ? 0.9 : 0.6); }
 
-    if (me.ult >= 100 && !this.ult) { this.ult = true; own('ult_ready', PRIO.key, { rate: TINT[me.defId] ?? 1, limits: FLAT }); } else if (me.ult < 90) this.ult = false;
+    if (me.ult >= 100 && !this.ult) { this.ult = true; own('ult_ready', PRIO.key, { limits: FLAT }); } else if (me.ult < 90) this.ult = false;
     if (me.stamina < 1 && !this.spent) { this.spent = true; if (!me.downed) own('no_stamina', PRIO.own, { limits: HALF }); } else if (me.stamina > 20) this.spent = false;
     if (me.shield > this.shield + me.stats.maxHp * 0.01 && !first) own('sh_gain', PRIO.normal, { limits: GAIN }); else if (me.shield <= 0 && this.shield > me.stats.maxHp * 0.02 && s.now - this.hit < 0.2) own('el_shield_pop', PRIO.own, { rate: 1.1, limits: POP }); this.shield = me.shield;
     this.ready(me, first, own); this.states(me, s.now, first, own);

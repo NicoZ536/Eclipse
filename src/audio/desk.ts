@@ -13,7 +13,7 @@ import type { RoomClass } from './rooms';
 export const PRIO = { back: 0, normal: 1, own: 2, key: 3 } as const;
 export type Prio = (typeof PRIO)[keyof typeof PRIO];
 /** Wohin ein Klang gehört. Der Bus bestimmt Plätze, Absenkung und Hall, siehe docs/SOUNDDESIGN.md, 5. */
-export type BusName = 'own' | 'danger' | 'boss' | 'foe' | 'ally' | 'world' | 'ui' | /** musikalische Akzente (ak_*), höchstens einer */ 'score';
+export type BusName = 'own' | 'danger' | 'boss' | 'foe' | 'ally' | 'world' | /** Umgebung: Betten, Zufall, Dauerquellen; eigener Regler */ 'air' | 'ui' | /** musikalische Akzente (ak_*), höchstens einer */ 'score';
 export interface Point { x: number; z: number }
 /** Bündelung: `every` s Mindestabstand je Schlüssel; `calm` s muss vorher Ruhe gewesen sein (auch abgewiesene Wünsche zählen als Unruhe) */
 export interface Limit { key: string; every?: number; calm?: number }
@@ -42,7 +42,7 @@ export interface Scene {
   g: GameSession; screen: ScreenId; me: Actor | undefined; boss: Actor | null;
   /** 0..1 Kampfintensität und Finsternis */ danger: number; eclipse: number;
   /** Uhr des AudioContext und Bildabstand in s */ now: number; dt: number;
-  room: RoomClass; /** Index in map.rooms */ roomIndex: number; mood: WorldMood; phone: boolean;
+  room: RoomClass; /** Index in map.rooms */ roomIndex: number; mood: WorldMood; /** kleines Gerät: weniger Quellen */ phone: boolean; /** Ausgabe über kleine Lautsprecher: ohne Tieflage, Anriss heller */ speaker?: boolean;
   /** Sekunden bis zum nächsten Schlag oder Takt der laufenden Musik; null ohne Takt */ beat?(bar?: boolean): number | null;
 }
 export interface Desk {
@@ -58,5 +58,6 @@ export interface Part {
   handle?(e: SimEvent, g: GameSession, desk: Desk): void;
   update?(s: Scene, desk: Desk): void;
   /** neue Sitzung */ reset?(): void;
+  /** Die Welt hält an (Pause solo): Begonnenes abbrechen; danach beginnt update() aus dem Zustand neu. */ rest?(desk: Desk): void;
   /** Klangnamen, die für diese Lage bereitliegen sollen, Dringliches zuerst. Wird nur bei neuer Lage gefragt. */ wants?(s: Scene): string[];
 }

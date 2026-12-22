@@ -48,8 +48,8 @@ export class Scatter {
   }
   /** Regen und Finsternis laufen durch */
   private loops(s: Scene, desk: Desk, region: RegionId) {
-    const { level } = s.mood; if (Regions.find(region)?.weather === 'rain' && level.bed > 0.05) { const roof = s.room === 'wasserhalle' || s.room === 'kammer' || s.room === 'halle'; desk.loop('rain', { name: roof ? 'wx_rain_roof' : 'wx_rain_stone', bus: 'world', db: toDb(level.bed), send: 0.2 }); }
-    const e = eclipseShare(s.eclipse); if (e > 0.03) desk.loop('eclipse', { name: 'eclipse_bed', bus: 'world', db: toDb(e), send: 0.3 });
+    const { level } = s.mood; if (Regions.find(region)?.weather === 'rain' && level.bed > 0.05) { const roof = s.room === 'wasserhalle' || s.room === 'kammer' || s.room === 'halle'; desk.loop('rain', { name: roof ? 'wx_rain_roof' : 'wx_rain_stone', bus: 'air', db: toDb(level.bed), send: 0.2 }); }
+    const e = eclipseShare(s.eclipse); if (e > 0.03) desk.loop('eclipse', { name: 'eclipse_bed', bus: 'air', db: toDb(e), send: 0.3 });
   }
   /** Was gerade klingt, bricht bei Gefahr ab: Nahes in 0,3 s, im Kampf auch Mittleres und Fernes. */
   private hush(s: Scene, desk: Desk, region: RegionId) {
@@ -70,7 +70,7 @@ export class Scatter {
     const share = s.mood.level[p.layer], file = MANIFEST.sfx[p.name]?.[slot.take] ?? '';
     if (share < 0.05 || !ready || now < this.free) { slot.due = now + 0.4 + Math.random(); return; }
     if (file === this.last) { slot.take = this.take(p.name); slot.due = now + between([2, 6]); return; } // Einzeldatei ohne anderen Klang dazwischen: warten
-    desk.play({ name: p.name, bus: 'world', prio: k === 'boss' ? PRIO.normal : PRIO.back, at: p.at ?? undefined, level: 'ear', db: p.db + toDb(share), rate: p.rate * (0.98 + Math.random() * 0.04), send: p.send, take: slot.take, reverse: p.reverse, limits: [], id: k });
+    desk.play({ name: p.name, bus: 'air', prio: k === 'boss' ? PRIO.normal : PRIO.back, at: p.at ?? undefined, level: 'ear', db: p.db + toDb(share), rate: p.rate * (0.98 + Math.random() * 0.04), send: p.send, take: slot.take, reverse: p.reverse, limits: [], id: k });
     if (k === 'gust') this.wind = now; this.last = file; this.recent.set(p.name, slot.take); this.free = now + GAP; slot.take = this.take(p.name); slot.due = now + between(p.every);
   }
   /** Eine Fassung, die nicht zuletzt dran war */
