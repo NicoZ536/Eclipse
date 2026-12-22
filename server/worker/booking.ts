@@ -4,9 +4,8 @@ import type { DifficultyId, RegionId } from '../../src/contracts/ids';
 import type { RunSummary } from '../../src/contracts/meta';
 import type { RunReceipt } from '../../src/contracts/net';
 import type { RunPlayerLoot, RunState } from '../../src/contracts/sim';
-import { applyRunResult } from '../../src/meta/actions';
+import { bookRun } from '../../src/meta/booking';
 import { seedMeta } from '../../src/meta/common';
-import { recordStory } from '../../src/meta/story';
 import { seal } from '../../src/meta/saving/envelope';
 import { FAULT } from '../fault';
 import type { Db } from './db';
@@ -35,9 +34,8 @@ export class Booking {
     return this.db.tx(() => {
       const r = this.row(runId, accountId); if (!r) throw FAULT.missing(); if (r.state === 'booked') return this.receipt(r);
       const { profile, envelopeRev } = this.saves.profile(accountId), c = profile.characters.find((x) => x.id === r.character_id); if (!c) throw FAULT.missing();
-      for (const f of share.story) recordStory(profile, f); const t = this.now(), won = share.outcome === 'victory';
-      const run: RunState = { phase: won ? 'victory' : 'failed', regionId: r.region, difficulty: r.difficulty, seed: r.seed, endT: 0, objective: '', goal: null, discovered: [], enemiesLeft: 0, loot: {}, boons: {}, bossId: 0, ...share.run };
-      const summary = applyRunResult(profile, c, run, share.loot, won, { disconnected: share.outcome === 'disconnected' }); profile.updatedAt = t;
+      const t = this.now(), phase = share.outcome === 'victory' ? 'victory' : share.outcome === 'disconnected' ? 'lost' : 'failed';
+      const summary = bookRun(profile, c, { phase, run: { ...share.run, regionId: r.region, difficulty: r.difficulty, seed: r.seed }, loot: share.loot, story: share.story }); profile.updatedAt = t;
       const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(profile, Math.max(envelopeRev + 1, t), 'server', t))), 'run', null, 'run');
       this.db.run("UPDATE run_results SET state='booked', payload=NULL, summary=?, rev=? WHERE run_id=? AND account_id=?", JSON.stringify(summary), rev, runId, accountId);
       this.db.run('UPDATE runs SET ended_at=coalesce(ended_at,?), outcome=coalesce(outcome,?) WHERE id=?', t, share.outcome, runId); return this.receipt(this.row(runId, accountId)!);

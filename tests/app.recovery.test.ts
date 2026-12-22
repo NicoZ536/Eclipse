@@ -13,13 +13,12 @@ import { repairProfile } from '../src/meta/saving/repair';
 import { emptyInput } from '../src/sim/World';
 import { recoveredText, reloadText, systemWindow } from '../src/ui/system';
 
-// Unterbrochene Expeditionen, zwei Fenster, Speicherfehler und Bildverlust: App und Speicher laufen echt, nur Browserablage und WebRTC sind ersetzt.
-vi.mock('../src/net/WebRTCTransport', async () => { const { LoopbackTransport } = await import('../src/net/transport'); return { WebRTCTransport: class extends LoopbackTransport { onCandidate = null; constructor() { super({ latency: 0.04, jitter: 0, loss: 0, random: () => 0.5 }); } } }; });
-const events: Record<string, (() => void)[]> = {}, seat = new Map<string, string>(), disk = new Map<string, string>(); let hidden = false, full = false; const reload = vi.fn();
+// Unterbrochene Expeditionen, zwei Fenster, Speicherfehler und Bildverlust: App und Speicher laufen echt, nur die Browserablage ist ersetzt. Dasselbe im Raum prüft app.test.ts.
+const events: Record<string, (() => void)[]> = {}, disk = new Map<string, string>(); let hidden = false, full = false; const reload = vi.fn();
 const storage = (m: Map<string, string>) => ({ get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { if (full) throw new Error('voll'); m.set(k, v); }, removeItem: (k: string) => void m.delete(k), clear: () => m.clear() }) as Storage;
 beforeEach(() => {
-  hidden = full = false; seat.clear(); disk.clear(); reload.mockClear(); for (const k in events) delete events[k]; const on = (t: string, f: () => void) => void (events[t] ??= []).push(f);
-  vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'x', pathname: '/', reload }); vi.stubGlobal('history', { replaceState: vi.fn() }); vi.stubGlobal('addEventListener', on); vi.stubGlobal('document', { addEventListener: on, get hidden() { return hidden; } }); vi.stubGlobal('sessionStorage', storage(seat));
+  hidden = full = false; disk.clear(); reload.mockClear(); for (const k in events) delete events[k]; const on = (t: string, f: () => void) => void (events[t] ??= []).push(f);
+  vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'x', pathname: '/', reload }); vi.stubGlobal('history', { replaceState: vi.fn() }); vi.stubGlobal('addEventListener', on); vi.stubGlobal('document', { addEventListener: on, querySelectorAll: () => [], get hidden() { return hidden; } });
 });
 const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.coop.leave(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const { App } = await import('../src/app/App');
@@ -99,42 +98,6 @@ describe('Unterbrochene Expedition', () => {
   });
 });
 
-describe('Im Duo', () => {
-  function link(h: any, c: any) { h.coop.lobby = { ...h.coop.lobby, role: 'host', status: 'waiting' }; c.coop.lobby = { ...c.coop.lobby, role: 'client', status: 'connecting', code: 'ABCDEF' }; const ht = h.coop.make([], null, true), ct = c.coop.make([], null, false); ht.peer = ct; ct.peer = ht; ct.onOpen(); return { ht, ct }; }
-  const run = (h: any, c: any, l: any, sec: number) => { for (let i = 0; i < sec * 60; i++) { h.frame(1 / 60); c.frame(1 / 60); l.ht.advance(1 / 60); l.ct.advance(1 / 60); } };
-  async function duo() {
-    const other = new Map<string, string>(), h = await tab(), c = await tab({ disk: other }); h.createCharacter('Host', 'guardian'); c.createCharacter('Gast', 'arcanist'); const l = link(h, c); run(h, c, l, 0.2); h.setReady(true); c.setReady(true); run(h, c, l, 0.4); expedition(h); const w = h.session.world, id = h.coop.link.player.id; w.lootOf(id).xp = 500; w.lootOf(id).kills = 7; run(h, c, l, 0.5); expect(c.session.role).toBe('client'); return { h, c, l, w, id, other };
-  }
-  it('sichert beim Gastgeber die eigene Beute, beim Gast keinen Zwischenstand', async () => {
-    const { h, c, l, other } = await duo(); run(h, c, l, 16); fire('pagehide'); expect(saved().openRun.loot).toMatchObject({ xp: 900, kills: 40 }); expect(saved(other).openRun).toBeUndefined(); expect(saved(other).characters[0].stats.runs).toBe(0); kill(h); const b = await tab(); expect(books(b.profile)).toMatchObject({ runs: 1, kills: 40 });
-  });
-  it('zählt den Lauf des Gasts nach Neuladen und Rückkehr nur einmal', async () => {
-    const { h, c, l, w, other } = await duo(); hidden = true; fire('visibilitychange'); hidden = false; expect(seat.size).toBe(1); clearInterval(c.coop.timer); c.coop.t.onClose = null; l.ht.close(); w.endRun(true); for (let i = 0; i < 240; i++) h.frame(1 / 60);
-    const back = await tab({ disk: other }); expect(back.system.recovered).toBeNull(); expect(back.character.stats.runs).toBe(0); back.coop.seat = JSON.parse(seat.get('rogue-duo-eclipse-seat')!); back.coop.lobby = { ...back.coop.lobby, role: 'client', status: 'connecting', code: 'ABCDEF' }; h.returnToHub();
-    const ht = h.coop.make([], null, true), ct = back.coop.make([], null, false); ht.peer = ct; ct.peer = ht; ct.onOpen(); run(h, back, { ht, ct }, 0.6); expect(books(back.profile)).toMatchObject({ runs: 1, kills: 7 }); await settle(); const again = await tab({ disk: other }); expect(books(again.profile)).toMatchObject({ runs: 1, kills: 7 }); expect(again.system.recovered).toBeNull();
-  });
-  it('hält die gemeinsame Welt ohne Bild nicht an', async () => { const { h, c, l, w } = await duo(); h.lose(true); expect(h.system.lost).toBe(true); expect(h.paused).toBe(false); const t = w.state.time; run(h, c, l, 0.5); expect(w.state.time).toBeGreaterThan(t); });
-});
-
-describe('Zwei Fenster', () => {
-  it('fragt, statt einen neueren Stand zu überschreiben, und zählt die offene Expedition in keinem Stand doppelt', async () => {
-    const a = await tab(), w = expedition(a); frames(a, 1.2); const b = await tab(); expect(books(b.profile).runs).toBe(1); b.act((p: any) => { p.resources.shards = 77; return { ok: true }; }); frames(b, 1); await settle(); const theirs = disk.get('rogue-duo-eclipse:main');
-    frames(a, 16); await settle(); expect(a.system.conflict).toBe(true); expect(a.toasts.join()).not.toContain('fehlgeschlagen'); expect(a.system.saveError).toBeNull(); const t = w.state.time; a.setPaused(false); frames(a, 1); expect(w.state.time).toBe(t); expect(a.inMenu).toBe(false); expect(await a.flush()).toBe(false);
-    const writes = vi.spyOn(a.store, 'save'); frames(a, 20); fire('pagehide'); expect(writes).not.toHaveBeenCalled(); writes.mockRestore();
-    fire('pagehide'); await a.reload(); expect(reload).toHaveBeenCalledTimes(1); expect(disk.get('rogue-duo-eclipse:main')).toBe(theirs);
-    a.takeOver(); await settle(); expect(a.system.conflict).toBe(false); expect(saved().openRun.loot.kills).toBe(40); expect(books(saved()).runs).toBe(0); expect((await a.backups()).length).toBeGreaterThan(0); a.quitToTitle(); await settle(); expect(books(saved())).toMatchObject({ runs: 1, kills: 40 });
-    // Danach wacht der Schutz in beiden Fenstern weiter
-    b.act((p: any) => { p.resources.shards = 88; return { ok: true }; }); frames(b, 1); await settle(); expect(b.system.conflict).toBe(true); b.takeOver(); await settle(); expect(saved().resources.shards).toBe(88); a.updateSettings((s: any) => { s.shake = 0.3; }); frames(a, 1); await settle(); expect(a.system.conflict).toBe(true); expect(saved().resources.shards).toBe(88);
-  });
-  it('bemerkt beim Zurückkehren sofort, dass anderswo weitergespielt wurde', async () => { const a = await tab(); expedition(a); hidden = true; fire('visibilitychange'); const only = { ...events }; const b = await tab(); b.updateSettings((s: any) => { s.shake = 0.2; }); frames(b, 1); await settle(); hidden = false; for (const f of only.visibilitychange!) f(); a.frame(1 / 30); await settle(); expect(a.system.conflict).toBe(true); });
-  it('fragt nicht nach einem anderen Fenster, wenn IndexedDB beim Start schweigt und später einen älteren Stand liefert', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}), idb = memoryBackend(); let dead = false; const slow: Backend = { name: 'indexeddb', read: () => (dead ? Promise.reject(new Error('stumm')) : idb.read()), commit: (plan) => (dead ? Promise.reject(new Error('stumm')) : idb.commit(plan)) };
-    const a = await tab({ also: slow }); a.createCharacter('Torvald', 'guardian'); await settle(); const old = idb.entries.main!; dead = true; a.act((p: any) => { p.resources.shards = 70; return { ok: true }; }); fire('pagehide'); await settle(); kill(a);
-    const b = await tab({ also: slow }); expect(b.profile.resources.shards).toBe(70); expedition(b); frames(b, 1.5); await settle(); dead = false; frames(b, 16); await settle(); expect(b.system.conflict).toBe(false); expect(b.inMenu).toBe(false);
-    expect(idb.entries.main).toBe(disk.get('rogue-duo-eclipse:main')); expect(idb.entries.conflictOld).toBe(old); expect(idb.entries.conflict).toBeUndefined(); b.quitToTitle(); await settle(); expect(books(saved())).toMatchObject({ runs: 1, kills: 40 }); warn.mockRestore();
-  });
-});
-
 describe('Speicherfehler und Bildverlust', () => {
   it('zeigt scheiterndes Speichern, solange es anhält', async () => {
     const a = await tab(), log = quiet(), warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); a.createCharacter('Torvald', 'guardian'); await settle(); expect(a.system.saveError).toBeNull(); full = true; a.touch(); frames(a, 1); await settle(); expect(a.system.saveError).toContain('nicht sichern'); frames(a, 40); await settle(); expect(a.system.saveError).not.toBeNull(); expect(a.toasts).toHaveLength(1);
@@ -150,7 +113,7 @@ describe('Speicherfehler und Bildverlust', () => {
 describe('Fenster für Störungen', () => {
   const s = { lost: false, conflict: false, saveError: null, recovered: null };
   it('zeigt das Dringendste zuerst und im Duo ohne Bild kein Fenster', () => { const all = { ...s, lost: true, conflict: true, recovered: {} as any }; expect(systemWindow(all, true)).toBe('conflict'); expect(systemWindow({ ...all, conflict: false }, true)).toBe('lost'); expect(systemWindow({ ...all, conflict: false }, false)).toBe('recovered'); expect(systemWindow({ ...s, lost: true }, false)).toBeNull(); expect(systemWindow(s, true)).toBeNull(); });
-  it('sagt vor dem Neuladen ehrlich, was es kostet', () => { expect(reloadText(true, 'solo', '')).toContain('wie aufgegeben'); expect(reloadText(true, 'host', 'X')).toContain('euch beide'); expect(reloadText(true, 'guest', 'ABCDEF')).toMatch(/ABCDEF.*sonst geht deine Beute verloren/); expect(reloadText(true, 'guest', '')).toContain('verloren'); expect(reloadText(false, 'solo', '')).toBe('Dein Fortschritt ist gesichert.'); });
+  it('sagt vor dem Neuladen ehrlich, was es kostet', () => { expect(reloadText(true, 'solo')).toContain('wie aufgegeben'); expect(reloadText(true, 'room')).toContain('von selbst zu den anderen zurück'); expect(reloadText(false, 'solo')).toBe('Dein Fortschritt ist gesichert.'); });
   it('nennt Geborgenes und Verlorenes in Klartext', () => {
     const t = recoveredText({ hero: 'Astra', summary: { victory: false, regionId: 'woods', difficulty: 'wanderer', time: 1, kills: 4, damage: 0, secrets: 0, xpGained: 1900, levelsGained: 1, kept: { gold: 1325 }, lost: { gold: 10 }, itemsKept: ['A', 'B', 'C', 'D', 'E'].map((name) => ({ ...item({}), name })), itemsLost: 1, unlocked: ['Level 2 erreicht', 'Neue Region: Valtheris'] } });
     expect(t.title).toBe('Expedition unterbrochen'); expect(t.intro).toContain('Astra'); expect(t.gains).toEqual(['1.900 Erfahrung, ein Aufstieg', '1.325 Gold', '5 Funde: A, B, C und 2 weitere', 'Neue Region: Valtheris']); expect(t.lost).toBe('10 Gold und ein Fund');

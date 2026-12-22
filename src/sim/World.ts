@@ -150,15 +150,7 @@ export class World {
     recomputeStats(this, a);
     a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * frac) : 0; a.energy = Math.min(a.energy, a.stats.maxEnergy); a.stamina = Math.min(a.stamina, a.stats.maxStamina);
   }
-  /**
-   * Ein Platz wurde endgültig frei (Mitspieler gegangen oder Frist abgelaufen). Lauf und Boss richten sich sofort nach den Verbliebenen;
-   * bleibt nur einer, stößt `companion` zu ihm (die Wahl aus dessen Stand).
-   */
-  playerLeft(id: number, companion?: CompanionId): Actor | null {
-    this.removeActor(id); const left = this.players, o = left[0];
-    if (!companion || left.length !== 1 || !o || this.state.actors.some((a) => a.kind === 'companion' && !a.dead)) return null;
-    const p = this.state.run.phase; return p === 'victory' || p === 'failed' ? null : this.addCompanion(o.id, companion, o.level);
-  }
+  /** Wird ein Spielerplatz endgültig frei, richten sich Lauf und Boss sofort nach den Verbliebenen. */
   removeActor(id: number) {
     const from = this.players.length; this.dropActor(id); const to = this.players.length; if (to && to < from) rescaleParty(this, from, to);
   }
