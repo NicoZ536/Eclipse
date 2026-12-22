@@ -1,7 +1,7 @@
 import { type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, tube, type V3 } from '../../geo/Part';
 import type { Kit } from '../kit';
-import { beam, crystal, dais, group, ivy, palette, slab, weeds } from './parts';
+import { beam, crystal, dais, group, ivy, palette, slab, weeds, threshold } from './parts';
 
 /** Ringstein im Polarraster der x/y-Ebene, Fasen aus dem Quader */
 function voussoir(r0: number, r1: number, a0: number, a1: number, d: number, bevel: number): Part { const am = (a0 + a1) / 2, rm = (r0 + r1) / 2, w = (a1 - a0) * rm; return box(w, r1 - r0, d, bevel, 1).move(0, r0, 0).map((x, y, z) => { const a = am + x / rm; return [Math.sin(a) * y, Math.cos(a) * y, z]; }); }
@@ -15,6 +15,7 @@ function rune(i: number, s: number): Part { const p = new Part(), L = (x: number
 
 export function buildPortal(k: Kit, v: number) {
   const pal = palette(k, v), R0 = 1.55, R1 = 2.12, cy = [2.55, 2.6, 2.72, 2.85][v]!, cz = -0.55, dark = { ...pal.stoneB, c: ['#6d6a72', '#7a7788', '#7f7c96', '#7a76a0'][v]! }, V = '#8a3cf0', runeC = ['#4a4458', '#7a4ac8', '#a050ff', '#b468ff'][v]!;
+  threshold(k, 0, 3.5, 0, 'moon', pal, v);
   // ---- Achteckiges Stufenpodest
   dais(k, 2.95, 0.24, 0, pal.stoneB, 16, { sq: 0.86, tilt: v ? 0.012 : 0.05, miss: v ? 0 : 0.14, inner: 1.6 }); dais(k, 2.4, 0.24, 0.22, pal.stone, 14, { sq: 0.84, z: -0.1, tilt: v ? 0.01 : 0.04, miss: v ? 0 : 0.07, inner: 1.0 }); dais(k, 1.85, 0.24, 0.44, pal.trim, 12, { sq: 0.8, z: -0.25, tilt: v ? 0.008 : 0.03, inner: 0.5 }); dais(k, 0.6, 0.23, 0.44, dark, 8, { sq: 0.8, z: -0.25 });
   if (v > 1) for (let i = 0; i < 10; i++) { const a = i * 0.6283 + 0.31; k.add(rune(i, 0.34).rotX(-Math.PI / 2).rotY(a).move(Math.sin(a) * 2.12, 0.475, Math.cos(a) * 2.12 * 0.84 - 0.1), k.glow(runeC, v > 2 ? 1 : 0.8)); }

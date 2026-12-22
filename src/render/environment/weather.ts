@@ -12,7 +12,7 @@ import type { EnvCtx, EnvModule } from './types';
 const enum M { mote, leaf, rain, ring, ash, ember, shard }
 type Mix = [mode: M, count: number][];
 const base: Record<RegionDef['weather'], Mix> = { none: [], fog: [[M.mote, 26]], motes: [[M.mote, 60]], rain: [[M.rain, 420], [M.ring, 170]], ash: [[M.ash, 220]], embers: [[M.ember, 110], [M.ash, 130]] };
-const extra: Partial<Record<RegionId, Mix>> = { woods: [[M.leaf, 46]], hub: [[M.leaf, 16]], citadel: [[M.shard, 46]], sanctum: [[M.mote, 20]] };
+const extra: Partial<Record<RegionId, Mix>> = { woods: [[M.leaf, 46]], hub: [[M.leaf, 16]], citadel: [[M.shard, 16]], sanctum: [[M.mote, 20]] };
 /** Nebelmenge und Helligkeit je Region */
 const MIST: Record<RegionId, [number, number]> = { woods: [20, 0.5], hub: [9, 0.3], valtheris: [12, 0.34], sanctum: [16, 0.42], ashlands: [12, 0.36], citadel: [12, 0.34] };
 const BOX = 40;

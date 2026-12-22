@@ -63,6 +63,32 @@ export function emblem(kind: Emblem): Part {
   else for (let i = 0; i < 10; i++) { const a = i * 0.6283; P([[-0.1, 0.27], [0.1, 0.27], [0.14, 0.44], [-0.14, 0.44]], 0, 0, a); }
   return p;
 }
+type Poly = [number, number][];
+/** Sinnbilder der Trittsteine aus gewölbten Vielecken (gegen den Uhrzeiger), Größe ~1; keine Teile unter 9 cm, sonst schluckt sie die grobe Stufe */
+const box2 = (x: number, y: number, w: number, h: number): Poly => [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]];
+const flip = (q: Poly, s: number): Poly => (s < 0 ? q : q.map(([x, y]): [number, number] => [-x, y]).reverse());
+const SIGNS = {
+  anvil: [[[-0.54, 0.24], [-0.26, 0.04], [0.42, 0.04], [0.42, 0.28], [-0.46, 0.3]], [[-0.11, -0.2], [0.17, -0.2], [0.24, 0.04], [-0.18, 0.04]], [[-0.32, -0.38], [0.38, -0.38], [0.24, -0.2], [-0.18, -0.2]]],
+  book: [-1, 1].map((s) => flip([[-0.36, -0.36], [0, -0.52], [0, 0.34], [-0.36, 0.48], [-0.66, 0.4], [-0.66, -0.36]], s)),
+  candle: [[[-0.44, -0.45], [-0.3, -0.57], [0.3, -0.57], [0.44, -0.45]], box2(0, -0.19, 0.21, 0.54)],
+  scales: [box2(0, 0.32, 0.98, 0.1), box2(0, -0.06, 0.1, 0.66), [[-0.26, -0.46], [0.26, -0.46], [0.12, -0.36], [-0.12, -0.36]], ...[-0.42, 0.42].flatMap((x): Poly[] => [[[x - 0.19, -0.02], [x + 0.19, -0.02], [x, 0.28]], [[x - 0.12, -0.18], [x + 0.12, -0.18], [x + 0.2, -0.06], [x - 0.2, -0.06]]])],
+  sword: [[[-0.09, -0.12], [0.09, -0.12], [0.09, 0.42], [0, 0.62], [-0.09, 0.42]], box2(0, -0.19, 0.5, 0.11), box2(0, -0.35, 0.1, 0.2), [[-0.1, -0.5], [0, -0.58], [0.1, -0.5], [0, -0.42]]],
+  moon: Array.from({ length: 8 }, (_, i): Poly => { const P = (q: number, r: number): [number, number] => { const a = 0.75 + q * 0.6; return r ? [Math.cos(a) * 0.48, Math.sin(a) * 0.48] : [0.14 + Math.cos(0.75 + 0.35 + q * 0.5125) * 0.37, 0.1 + Math.sin(0.75 + 0.35 + q * 0.5125) * 0.37]; }; return [P(i, 1), P(i + 1, 1), P(i + 1, 0), P(i, 0)]; }),
+} satisfies Record<string, Poly[]>;
+/** zweite, hellere Einlage: Buchseiten auf dem Einband (dazwischen bleibt der Rücken stehen), Tropfenflamme über dem Docht */
+const INLAY: Partial<Record<keyof typeof SIGNS, Poly[]>> = {
+  book: [-1, 1].map((s) => flip([[-0.35, -0.24], [-0.05, -0.38], [-0.05, 0.27], [-0.35, 0.39], [-0.58, 0.32], [-0.58, -0.24]], s)),
+  candle: [[[0, 0.14], [0.13, 0.21], [0.15, 0.31], [0.03, 0.59], [-0.1, 0.39], [-0.14, 0.24]]],
+};
+/** Trittstein vor der Tür: flache, bestoßene Platte (rund 3 cm hoch, begehbar) mit dunklem Feld und eingelegtem Sinnbild in Altgold. Eckig, damit ihn niemand für einen Bodenring hält. */
+export function threshold(k: Kit, x: number, z: number, ry: number, sign: keyof typeof SIGNS, pal: Pal, v: number) {
+  const out: Poly = [[-1.02, -0.6], [-0.84, -0.78], [0.78, -0.8], [1.03, -0.62], [1, 0.56], [0.84, 0.77], [-0.72, 0.79], [-1.01, 0.6]], put = (ps: Poly[], y: number, s: number, c: Paint) => { const p = new Part(); for (const poly of ps) { const n = poly.map(([a, b]) => p.vert(a * s, y, -b * s)); for (let i = 1; i < n.length - 1; i++) p.tri(n[0]!, n[i]!, n[i + 1]!); } k.add(p.rotY(ry).move(x, 0, z), { ...c, noAo: true }); };
+  const rim = new Part(), a = out.map(([u, w]) => rim.vert(u * 1.06, -0.03, -w * 1.08)), b = out.map(([u, w]) => rim.vert(u, 0.048, -w)); a.forEach((_, i) => { const j = (i + 1) % a.length; rim.quad(a[i]!, a[j]!, b[j]!, b[i]!); }); k.add(rim.rotY(ry).move(x, 0, z), { ...pal.stoneB, c: '#3a3344', lo: '#241f30', topAmt: 0, edge: 0, noAo: true }); // dunkle Fase = Tuschekontur
+  // Feld und Gold tragen ihren Ton überwiegend selbst (Rohfarbe, glow > 0.5): sonst zerteilen Hausschatten und Schraffur das Sinnbild
+  const own = (c: string, glow: number): Paint => ({ c, lo: c, surf: SURF.plain, vary: 0, edge: 0, glow }), top = INLAY[sign], gold = v ? '#8d7140' : '#766644', back = '#5b4427';
+  put([out], 0.048, 1, { ...pal.trim, glow: 0.12 }); put([out.map(([u, w]) => [u * 0.96, w] as [number, number])], 0.055, 0.86, own('#2b2836', 0.6)); put(SIGNS[sign], 0.062, 1.12, own(sign === 'book' ? back : gold, 0.85)); if (top) put(top, 0.067, 1.12, own(sign === 'book' ? gold : v ? '#b39a66' : '#8f7f5a', 0.85));
+  if (sign === 'book') put([-1, 1].flatMap((s) => [0.2, 0.04, -0.12].map((y) => flip([[-0.33, y - 0.025], [-0.12, y - 0.115], [-0.12, y - 0.06], [-0.33, y + 0.03], [-0.5, y - 0.01], [-0.5, y - 0.065]], s))), 0.071, 1.12, own(back, 0.85)); // Schriftzeilen
+}
 /** Banner an Querstange: Schwalbenschwanz, Saum und Zunftzeichen. (x,y,z) = Mitte der Stange */
 export function banner(k: Kit, x: number, y: number, z: number, ry: number, w: number, h: number, c: string, sign: Emblem | null, pal: Pal, o: { torn?: boolean; bar?: boolean } = {}) {
   group(k, { x, y, z, ry }, (q) => {

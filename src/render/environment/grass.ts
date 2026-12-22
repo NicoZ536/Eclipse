@@ -58,6 +58,9 @@ export function createGrass(ctx: EnvCtx): EnvModule {
   const block = new Map<number, number[]>(), key = (x: number, z: number) => x + 64 + (z + 64) * 4096;
   for (const p of map.props) { const r = p.kind.startsWith('b_') ? 3.6 : p.collide > 0.25 ? p.collide * 0.95 : 0; if (!r) continue; for (let z = Math.floor((p.z - r) / TILE); z <= Math.floor((p.z + r) / TILE); z++) for (let x = Math.floor((p.x - r) / TILE); x <= Math.floor((p.x + r) / TILE); x++) { let l = block.get(key(x, z)); if (!l) block.set(key(x, z), (l = [])); l.push(p.x, p.z, r * r); } }
   const kindAt = (x: number, z: number) => { const X = Math.floor(x), Z = Math.floor(z); return X < 0 || Z < 0 || X >= map.w || Z >= map.h ? 255 : field.kind[Z * map.w + X]!; };
+  // Kristalle, Glutbrocken und Leuchtblüten nur am Raumrand; Kampffläche, Wege und Rastplätze bleiben ruhig
+  const cit = t.id === 'citadel', glows = cit || t.id === 'ashlands', camps = map.props.filter((p) => p.kind === 'campfire' || p.kind === 'tent');
+  const accent = (x: number, z: number, sd: number) => sd > -1.6 && !camps.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < 36) && ![-1.4, 0, 1.4].some((a) => [-1.4, 0, 1.4].some((b) => { const g = kindAt(x + a, z + b); return g === GROUND.path || g === GROUND.tile || g === GROUND.wood; }));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), tiles = new Map<number, Float32Array[]>(), n1 = Math.ceil(TILE / STEP);
 
   function build(tx: number, tz: number): Float32Array[] {
@@ -73,15 +76,15 @@ export function createGrass(ctx: EnvCtx): EnvModule {
         // Grasinseln über Rauschen, dazwischen offener Boden; Ränder und Wegkanten dicht
         const isl = Math.max(0, Math.min(1, (n - 0.46) * 5)), d = Math.min(0.95, (0.1 + isl * 0.62 + edge * 0.6) * Math.min(1, dens * 1.05) + (dens < 0.2 ? 0.02 + isl * 0.2 + edge * 0.26 : 0)) * (g === GROUND.moss ? 0.7 : 1);
         if (r < d) { const tall = r2 < 0.16 + edge * 0.3 + isl * 0.12; put(tall ? K.tall : K.tuft, x, z, y, 0.72 + r3 * 0.38, tone, r2 * 0.7, r3); }
-        else if (r > 0.99 - t.fern * 0.01 - edge * t.fern * 0.05 - (dens < 0.2 ? 0.02 : 0)) put(K.sprig, x, z, y, 0.7 + r3 * 0.45, tone, 0, r2);
-        else if (r > 0.95 - (n > 0.6 ? 0.06 : 0) && r2 < 0.55 && sd < -1) put(K.bloom, x, z, y, 0.85 + r3 * 0.4, 1, 0, r3);
+        else if ((!cit || accent(x, z, sd)) && r > 0.99 - t.fern * 0.01 - edge * t.fern * 0.05 - (dens < 0.2 ? 0.02 : 0)) put(K.sprig, x, z, y, 0.7 + r3 * 0.45, tone, 0, r2);
+        else if (r > 0.95 - (n > 0.6 ? 0.06 : 0) && r2 < 0.55 && sd < -1 && (!glows || accent(x, z, sd))) put(K.bloom, x, z, y, 0.85 + r3 * 0.4, 1, 0, r3);
         else if (r2 > 0.95 - edge * 0.05) put(K.litter, x, z, y, 0.9 + r3 * 0.6, tone, r3, r);
       } else if (stone.has(g)) {
         if (mixK && r < 0.42 * Math.min(1, dens * 1.4)) put(r2 < 0.75 ? K.tuft : K.tall, x, z, y, 0.6 + r3 * 0.35, tone, r2, r3);
         else if (r2 < 0.035 + edge * 0.24) put(r3 < t.mossAmt * 0.75 ? K.cushion : K.litter, x, z, y, 0.7 + r * 0.7, tone, 0, r);
         else if (g !== GROUND.tile && r2 > 0.985 && r < 0.6) put(K.litter, x, z, y, 0.8 + r3 * 0.5, tone, r3, r);
-        else if (dens < 0.2 && r2 > 0.972) put(r3 < 0.5 ? K.sprig : K.bloom, x, z, y, 0.7 + r * 0.5, 1, 0, r);
-      } else if ((g === GROUND.corrupted || g === GROUND.ember) && r2 > (t.id === 'citadel' ? 0.985 : 0.965)) put(t.id === 'citadel' || t.id === 'ashlands' ? K.sprig : K.litter, x, z, y, 0.6 + r * 0.6, tone, 0, r);
+        else if (dens < 0.2 && r2 > 0.95 && accent(x, z, sd)) put(r3 < 0.5 ? K.sprig : K.bloom, x, z, y, 0.7 + r * 0.5, 1, 0, r);
+      } else if ((g === GROUND.corrupted || g === GROUND.ember) && r2 > (cit ? 0.93 : 0.965) && (!glows || accent(x, z, sd))) put(glows ? K.sprig : K.litter, x, z, y, 0.6 + r * 0.6, tone, 0, r);
     } return out.map((a) => new Float32Array(a));
   }
   let lx = 1e9, lz = 1e9, ldx = 0, ldz = 0; const dir = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), TILE * 0.71 + 3.2), cnt = new Int32Array(KINDS);

@@ -1,7 +1,7 @@
 import { SURF, type Paint } from '../../geo/Geo';
 import { ico, lathe, Part, plate, tube, type V3 } from '../../geo/Part';
 import type { Kit } from '../kit';
-import { banner, column, crystal, dais, DYE, group, ivy, palette, slab, weeds, type Pal } from './parts';
+import { banner, column, crystal, dais, DYE, group, ivy, palette, slab, weeds, threshold, type Pal } from './parts';
 import { clad, drum, sheet, spun, type Surf } from './surface';
 
 const SOUL = '#6fb8ff';
@@ -35,6 +35,7 @@ const candles = (k: Kit, x: number, y: number, z: number, n: number, lit: boolea
 
 export function buildSanctuary(k: Kit, v: number) {
   const pal = palette(k, v), R = 1.8, cz = -0.5, a0 = 1.72, a1 = 6.2832 - 1.72, H = 2.25, y0 = 0.42;
+  threshold(k, 0, 3.5, 0, 'candle', pal, v);
   dais(k, 2.95, 0.22, 0, pal.stoneB, 20, { sq: 0.86, miss: [0.12, 0, 0, 0][v], tilt: v ? 0.012 : 0.04, inner: 1.8 }); dais(k, 2.45, 0.24, 0.2, pal.trim, 16, { sq: 0.86, z: -0.05, tilt: v ? 0.01 : 0.035, inner: 0.7 }); dais(k, 0.72, 0.24, 0.2, v > 2 ? pal.trim : pal.stoneB, 8, { z: -0.05 });
   // ---- Apsis mit Halbkuppel
   const wall = drum(R, 0, y0, cz), broke = (u: number) => 0.85 + 1.25 * Math.abs(Math.sin(u * 0.62 + 0.5)) + Math.sin(u * 4) * 0.15;

@@ -15,7 +15,7 @@ Der Umfang bleibt; das Aussehen wird übernommen. Namen im Spiel ändern sich ni
 | Seelenrufer (`soulcaller`) | Nekromant: hängende Gestalt, Knochenmaske, zerfetzter Mantel, drei Seelenlichter; Grauschwarz, Knochen, Türkis |
 | Heimatbasis (`hub`) | Zuflucht „Letztes Licht“ |
 | Die Verlorenen Wälder (`woods`) | Der flüsternde Wald |
-| Die Ruinen von Valtheris (`valtheris`) | Reich der Finsternis (Gassen, Gericht, Thronhof; Knochen, Schiefer, Altgold, Weinrot) |
+| Die Ruinen von Valtheris (`valtheris`) | Reich der Finsternis (Gassen, Gericht, Thronhof; Knochen, Schiefer, Altgold; Stoffe Schieferindigo statt Weinrot, weil Rot allein Angriffen gehört) |
 | Das Versunkene Heiligtum (`sanctum`) | Das versunkene Königreich |
 | Die Aschelande (`ashlands`) | Aschelande |
 | Die Zitadelle der Eclipse (`citadel`) | Der Abgrund |
