@@ -56,6 +56,7 @@ export interface AccountApi {
   /** Löscht Konto und Serverstände; der Stand dieses Geräts bleibt als Gaststand */ deleteAccount(password: string): Promise<AccountResult>;
   devices(): Promise<AccountResult<{ devices: DeviceInfo[] }>>;
   /** Abmelden und den Stand dieses Kontos vom Gerät nehmen (fremdes oder geteiltes Gerät). Geht nur, wenn alles übertragen ist. */ forgetDevice?(): Promise<AccountResult>;
+  /** Nur bei `expired`: ohne Konto weiterspielen. Der Stand dieses Geräts wird Gaststand und nach dem nächsten Anmelden zur Übernahme angeboten; eine laufende Reise wird vorher abgerechnet. Scheitert das Schreiben, bleibt alles, wie es ist. */ playAsGuest?(): Promise<AccountResult>;
   /** Offene Entscheidung treffen. `later` gibt es nur bei adopt und transfer: Es gilt der Kontostand, der andere bleibt auf dem Gerät. */ choose(pick: 'local' | 'server' | 'later'): Promise<AccountResult>;
   /** Übernahme des Gaststands dieses Geräts erneut anbieten; false = es gibt keinen */ offerLocal(): boolean;
   syncNow(): Promise<AccountResult>;

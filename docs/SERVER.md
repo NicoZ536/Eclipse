@@ -245,7 +245,7 @@ JSON unter `api/`, relativ zur Spielseite. Fehler: passender HTTP-Status und `{e
 - **Gleiche Antwort:** Ein unbekannter Name durchläuft dieselbe Berechnung gegen einen Scheinhash. Text, Status und Aufwand sind gleich. Beim Registrieren lässt sich nicht verbergen, dass ein Name vergeben ist; dort begrenzt nur die Drosselung das Durchprobieren.
 - **Sitzung:** 32 zufällige Bytes im Cookie, in der Datenbank nur deren SHA-256. `HttpOnly; Secure; SameSite=Strict`, `Path` ist der Unterpfad. Name `__Secure-rogue-duo-eclipse`, an der Wurzel `__Host-rogue-duo-eclipse`. Gültig 90 Tage ab letzter Nutzung. Höchstens zehn Geräte, das älteste fällt heraus.
 - **Wiederherstellungscode:** 20 Zeichen in vier Gruppen, 100 Bit, einmal angezeigt, nur als SHA-256 gespeichert. Einlösen setzt ein neues Passwort, beendet alle Sitzungen und liefert einen neuen Code. Wer Passwort **und** Code verliert, kann nur noch vom Betreiber einen neuen Code erhalten (4.6).
-- **Passwort ändern** beendet alle anderen Sitzungen. **Überall abmelden** ebenso. **Konto löschen** verlangt das Passwort und lässt den Stand auf dem Gerät.
+- **Passwort ändern** beendet alle anderen Sitzungen. **Überall abmelden** ebenso. **Konto löschen** verlangt das Passwort und lässt den Stand auf dem Gerät. Andere Geräte merken die Löschung nur als erloschene Anmeldung; wird dort derselbe Name neu registriert, wird ihr Stand zum Gaststand und zur Übernahme angeboten. Unter einem anderen Namen oder ganz ohne Konto geht es über `AccountApi.playAsGuest` weiter: Bei erloschener Anmeldung wird der Stand zum Gaststand; die Ablage des Kontos bleibt liegen, falls es das Konto noch gibt (der Knopf dafür fehlt in der Oberfläche noch). Beim Löschen weicht die alte Ablage erst, wenn der Gaststand sicher geschrieben ist. Bis dahin wohnt er in ihr weiter; ein Zettel (`rogue-duo-eclipse-verwaist`) führt den nächsten Start dorthin und holt ihn heim, sobald es gelingt.
 - **Ursprung:** Jeder Zugriff außer `GET` und jeder WebSocket verlangt ein `Origin`, das genau einem Eintrag in `ECLIPSE_ORIGIN` entspricht. Fehlt es oder weicht es ab: 403 `bad_origin`. CORS-Freigaben gibt es nicht.
 
 | Drosselung | je Name | je Adresse (IPv6: /64) |
@@ -262,7 +262,7 @@ Namen sind in Räumen für alle sichtbar. Eine Wartezeit allein je Name ließe F
 
 ### 2.4 Abgleich
 
-**Auf dem Gerät.** Die Ablage wird nach Besitzer getrennt: Der bisherige Ort gehört dem Gast, jedes Konto erhält einen eigenen mit seiner öffentlichen Kennung (`rogue-duo-eclipse:<id>`, für IndexedDB und localStorage). Daneben, außerhalb der Hülle, liegt ein Merkzettel (`rogue-duo-eclipse-sync:<id>`): die Fassung des Servers, auf der der Stand beruht, eine Prüfsumme über dessen Inhalt und eine über den zuletzt örtlich gespeicherten.
+**Auf dem Gerät.** Die Ablage wird nach Besitzer getrennt: Der bisherige Ort gehört dem Gast, jedes Konto erhält einen eigenen mit seiner öffentlichen Kennung (`rogue-duo-eclipse:<id>`, für IndexedDB und localStorage). Daneben, außerhalb der Hülle, liegt ein Merkzettel (`rogue-duo-eclipse-sync:<id>`): die Fassung des Servers, auf der der Stand beruht, eine Prüfsumme über dessen Inhalt und eine über den zuletzt örtlich gespeicherten. Dazu kommen die Summen der Stände, die seither unterwegs waren (siehe „Verlorene Bestätigung“).
 
 Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Merker ginge verloren, wenn der Browser zwischen zwei Schreibvorgängen endet oder den Speicher räumt; eine Summe, die nicht zum vorgefundenen Stand passt, führt dagegen zur Rückfrage und nie zum stillen Überschreiben. In die Summe gehen `updatedAt`, Einstellungen, aktiver Charakter und Spielzeit nicht ein: Allein ihretwegen fragt niemand.
 
@@ -281,7 +281,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 | nichts offen | gleiche oder neuere Fassung | Serverstand gilt; der lokale wird vorher ins Fach `beforeImport` gelegt |
 | offen, `baseRev` = Serverfassung | – | hochladen |
 | offen, `baseRev` älter | inhaltlich gleich | nur Fassung übernehmen |
-| offen, `baseRev` älter | noch der Inhalt, auf dem dieser Stand beruht | hochladen |
+| offen, `baseRev` älter | noch der Inhalt, auf dem dieser Stand beruht, oder einer, den dieses Gerät ohne Antwort abschickte | hochladen |
 | beliebig, `baseRev` höher als der Server | Sicherung zurückgespielt, verschieden | **Konflikt** |
 | offen, `baseRev` älter | verschieden | **Konflikt** |
 | Server nicht erreichbar | – | lokal weiterspielen, Vermerk `offline` |
@@ -291,13 +291,13 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 
 **Mehrere Fenster, verschiedene Konten.** Alle Fenster teilen das Cookie. Meldet sich in einem jemand anders an, hielte ein älteres Fenster dessen Stand für den eigenen. Darum trägt jede Hülle zwischen Gerät und Server außen im Feld `writer` das Konto (`konto:<öffentliche Kennung>`; `saves/restore` nennt es als `account`). Passt es nicht zur Anmeldung, antwortet der Server mit 401 und ändert nichts; das Fenster gilt als abgemeldet und speichert nur örtlich. Beim Laden prüft der Browser denselben Vermerk.
 
-**Verlorene Bestätigung.** Vor dem Senden merkt sich das Gerät die Summe des Inhalts (`sent` im Merkzettel, höchstens acht). Liegt nach einer ausgebliebenen Antwort genau dieser Inhalt auf dem Server, war es der eigene, und das Gerät schreibt ohne Rückfrage weiter.
+**Verlorene Bestätigung.** Vor dem Senden merkt sich das Gerät die Summe des Inhalts (`sent` im Merkzettel, die letzten 200; bei einem Versuch je halbe Minute reicht das über anderthalb Stunden). Liegt nach einer ausgebliebenen Antwort genau dieser Inhalt auf dem Server, war es der eigene, und das Gerät schreibt ohne Rückfrage weiter. Dasselbe gilt für eine zurückgeholte Fassung: Wurde inzwischen weitergespielt, gilt das Gerät, sonst die Fassung. Bleibt die Antwort auf **Konto löschen** aus, merkt sich das Gerät auch das (`erased`): Gilt die Anmeldung beim nächsten Zugriff nicht mehr, war das Löschen erfolgreich, und der Stand wird Gaststand.
 
 **Erstes Anmelden mit vorhandenem Gaststand.** Enthält der Gaststand mindestens einen Charakter, wird er einmal je Konto angeboten: übernehmen, Kontostand behalten, später. „Später“ lässt den Gaststand unberührt liegen; in den Einstellungen ist das Angebot jederzeit wieder erreichbar. Übernehmen ersetzt einen vorhandenen Kontostand erst nach dieser Wahl und bewahrt ihn als ältere Fassung. Was davon noch nicht übertragen war, geht vorher als eigene Fassung ins Konto (`save/keep`). Schreibt dabei ein anderes Gerät dazwischen, wird nichts übernommen und die Auswahl erscheint mit dem neuen Kontostand erneut. Der Gaststand selbst bleibt auf dem Gerät.
 
 **Umzug von der bisherigen Seite.** Ein anderer Ursprung sieht deren Speicher nicht. Die alte Seite erhält eine letzte Fassung mit dem Knopf „Stand mitnehmen“. Er öffnet die neue Seite mit dem gepackten Export hinter `#umzug=`. Der Teil hinter `#` wird nie an einen Server gesendet; gemessen sind es 6 KB für einen, 26 KB für sechs volle Charaktere. Über 60 KB oder ohne Packfunktion bleibt der vorhandene Export als Datei oder Text. Die neue Seite prüft den Inhalt wie jeden Import, entfernt ihn aus der Adresse und zeigt dieselbe Auswahl wie oben. Die alte Seite löscht nichts und bleibt erreichbar. Ihr Ziel kommt beim Bauen aus `VITE_MOVED_TO`; ohne diesen Wert erscheint kein Knopf.
 
-**Abmelden** lädt Offenes hoch und zeigt danach den Gaststand. Der Kontostand bleibt auf dem Gerät, bis sich dort jemand mit diesem Konto anmeldet; „Konto von diesem Gerät entfernen“ löscht ihn nach Rückfrage.
+**Abmelden** und das Zurückholen einer älteren Fassung rechnen eine laufende Reise zuerst ab. Abmelden lädt Offenes hoch und zeigt danach den Gaststand. Der Kontostand bleibt auf dem Gerät, bis sich dort jemand mit diesem Konto anmeldet; „Konto von diesem Gerät entfernen“ löscht ihn nach Rückfrage.
 
 **Fassungen auf dem Server:** die aktuelle, dazu je eine, die mindestens 10 Minuten, 1 Stunde, 1 Tag und 1 Woche alt ist; jede Fassung unmittelbar vor einer Laufabrechnung 7 Tage; Konfliktstände, vor einer Wiederherstellung und vor einer Übernahme abgelöste Stände 30 Tage (höchstens fünf). Alle Fassungen eines Kontos belegen gepackt höchstens 4 MB (üblich sind unter 2 MB); darüber weichen die ältesten, die aktuelle nie. Wiederherstellen erzeugt eine neue Fassung, es dreht nie zurück.
 
@@ -676,6 +676,7 @@ npm run dev                                       # reicht /api an den Dienst we
 | `tests/rooms.test.ts`, `tests/app.test.ts` | Räume mit gestellter Uhr, ganze Apps darin; Konten nachgebildet (`tests/rooms.memory.ts`) |
 | `node e2e/konto.mjs` | fertiger Build im Browser unter `/Eclipse/`, samt Selbstaktualisierung |
 | `node e2e/account/auslieferung.mjs` | jede Datei, Zwischenspeicher, Packung, Teilabrufe, Inhaltsregel, Installation, geladene Mengen, Musik, neue Fassung im laufenden Spiel; am Dienst, an `vite preview` und an einem schlichten Dateiserver |
+| `node e2e/account.mjs [Bilderordner] [Teile]` | Konto mit dem Finger auf dem Telefon: Formulare, zwei Geräte, Störungen, Verlustpfade, Seite ohne Server (2 bis 3 Minuten) |
 | `node e2e/coop.mjs [--base /Eclipse/]` | vier Browser in einem Raum des echten Dienstes |
 | `node e2e/gesamt.mjs` | Konto anlegen, solo spielen, zweites Gerät, gemeinsamer Lauf, Belohnung im Konto, Neustart |
 
