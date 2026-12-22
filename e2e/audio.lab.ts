@@ -2,6 +2,7 @@
 import { SCENES, record } from '../tests/audio.scene';
 import { Bank } from '../src/audio/bank';
 import type { BusName, Cue } from '../src/audio/desk';
+import { BOSS_CUES, GEFAHR } from '../src/audio/danger';
 import { DUCKS, DUCK_BUSES, Ducking, type DuckName, type DuckRow } from '../src/audio/ducking';
 import { MANIFEST, PIECES, SOUNDS } from '../src/audio/manifest';
 import { REFERENCE, levelOf } from '../src/audio/mix';
@@ -50,6 +51,8 @@ export async function scene(name: string, seconds = SCENES[name]!.seconds, speak
   const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25), loops = new Loops(ctx, mixer, bank, player.ear, () => Math.PI * 1.25); const { sliders } = mixer as any; sliders.master.connect(tap(2)); mixer.input('danger').connect(tap(4)); mixer.input('own').connect(tap(6)); sliders.close.connect(tap(8)); (mixer as any).rest.connect(tap(10)); mixer.setOutput(speaker); player.small = loops.small = speaker;
   const shots: { cue: Cue; t: number; at: number; ok: boolean; cut: number }[] = [], live = player as any, cutOff = live.cut.bind(player); live.cut = (v: any, now: number, fade?: number) => { if (v.shot) v.shot.cut = now; cutOff(v, now, fade); }; const stop = player.stop.bind(player); player.stop = (id, fade) => { const was = shots.map((x) => x.cut); stop(id, fade); shots.forEach((x, i) => { x.cut = was[i]!; });};
   const play = (cue: Cue, t: number) => { const ok = player.play(cue), v = ok ? live.voices.at(-1) : null, shot = { cue, t, at: v?.start ?? t, ok, cut: Infinity }; if (v) v.shot = shot; shots.push(shot); };
+  // Die Szenen mischen Gegner aller Gebiete: Die Deckel des Spiels gelten hier nicht (Speicher prüft der Punkt „speicher“).
+  for (const c of Object.values((bank as any).posts) as any[]) c.maxBytes = Infinity; (bank as any).load = async (n: string) => { const c = (bank as any).cache(n); for (const f of MANIFEST.sfx[n] ?? []) await c.load(f, SOUNDS[n]!.rate); };
   const names = new Set(rec.wishes.flatMap((w) => ('cue' in w ? [w.cue.name, ...(w.cue.fallback ? [w.cue.fallback] : [])] : 'loop' in w ? [w.loopCue.name] : []))); for (const n of names) await bank.load(n);
   const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = await renderRoom(`arena_${region}`, SR); mixer.setRoom(`arena_${region}`); mixer.hall.connect(conv).connect(mixer.hallReturn);
   const raw = new SoundCache(BASE, ctx), piece = boss ? name : region, start = PIECES[piece]!.loops.at(-1)![0] / SR, trim = ctx.createGain(); trim.gain.value = dbToGain(trimOf(piece, boss ? 0 : 2)); trim.connect(mixer.music);
@@ -70,8 +73,8 @@ export async function scene(name: string, seconds = SCENES[name]!.seconds, speak
   const d = pull(danger), o = pull(own), vsDanger = o.map((v, i) => v + rest[i]!), vsOwn = d.map((v, i) => v + rest[i]!), when = (ok: (c: Cue) => boolean) => [...new Set(shots.filter((s) => s.ok && s.at < seconds - 0.4 && ok(s.cue)).map((s) => +s.at.toFixed(3)))];
   const lift = { gefahr: lifts(d, vsDanger, when((c) => c.bus === 'danger' && /^dg_/.test(c.name) && !/_go$/.test(c.name) && (c.db ?? 0) >= 0), 0.35), jetzt: lifts(d, vsDanger, when((c) => /^dg_.*_go$/.test(c.name)), 0.4), schwer: lifts(o, vsOwn, when((c) => c.bus === 'own' && /^bd_(heavy|kill)$/.test(c.name)), 0.12), schaden: lifts(o, vsOwn, when((c) => /^hurt_/.test(c.name) && c.bus === 'own'), 0.12) };
   const mute = rec.ownHits.filter((t) => t < seconds - 0.1 && !shots.some((s) => s.ok && s.cue.bus === 'own' && /^(bd_light|bd_heavy|bd_kill|hit_metal|mt_ward)$/.test(s.cue.name) && Math.abs(s.t - t) < 0.035)).length;
-  const unsaid = rec.bossCasts.filter((c) => c.windup > 0.25 && c.t < seconds - 0.5 && !shots.some((s) => s.ok && (s.cue.bus === 'danger' || s.cue.bus === 'boss') && s.t > c.t - 0.03 && s.t < c.t + c.windup)).map((c) => c.ability);
-  const facts = { starts: round(shots.filter((s) => s.ok).length / seconds, 1), hits: rec.ownHits.length, mute, stolen: shots.filter((s) => s.cut >= s.at && s.cut < s.at + 0.0799).map((s) => s.cue.name), casts: rec.bossCasts.filter((c) => c.windup > 0.25).length, unsaid, lift: Object.fromEntries(Object.entries(lift).map(([k, v]) => [k, { n: v.length, db: round(median(v), 1), over: round(v.filter((x) => x >= 3).length / Math.max(1, v.length)) }])) };
+  /* Ausweichschritte ohne Schaden bleiben mit Absicht still */ const casts = rec.bossCasts.filter((c) => c.windup > 0.25 && (GEFAHR[c.ability] !== null || BOSS_CUES[c.ability]?.[0])), unsaid = casts.filter((c) => c.t < seconds - 0.5 && !shots.some((s) => s.ok && (s.cue.bus === 'danger' || s.cue.bus === 'boss') && s.t > c.t - 0.03 && s.t < c.t + c.windup)).map((c) => c.ability);
+  const facts = { starts: round(shots.filter((s) => s.ok).length / seconds, 1), hits: rec.ownHits.length, mute, stolen: shots.filter((s) => s.cut >= s.at && s.cut < s.at + 0.0799).map((s) => s.cue.name), casts: casts.length, unsaid, lift: Object.fromEntries(Object.entries(lift).map(([k, v]) => [k, { n: v.length, db: round(median(v), 1), over: round(v.filter((x) => x >= 3).length / Math.max(1, v.length)) }])) };
   return { ...facts, peak: round(truePeak(ch.slice(0, 2))), before: round(truePeak(ch.slice(2))), loud: round(low(ch.slice(0, 2)), 1), wishes: rec.wishes.length, ms: round(spent / frames, 3), msMax: round(worst, 1), missing: [...names].filter((n) => !bank.has(n) && MANIFEST.sfx[n]) };
 }
 

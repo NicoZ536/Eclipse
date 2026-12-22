@@ -266,6 +266,7 @@ Verdrängte Klänge in 25 ms ausblenden, **nie in ihren ersten 80 ms**.
 | Rot, „wann“ (`eigen` −3, Boss −5) | −7 | −6 | −14 | −10 | 10 / 280 / 150 |
 | eigener schwerer Treffer | −3 | −2 | −5 | −3 | 5 / 100 / 120 |
 | schwerer Schaden an mir | −4 | −4 | −8 | −6 | 5 / 160 / 200 |
+| übriger Schaden an mir | −3 | – | −7 | −5 | 5 / 120 / 150 |
 | Ultimate Ansage → Entladung | −8 | −8 | −12 | −10 | 80 / bis Entladung + 500 / 500 |
 | Bosskanal | −4 | −4 | −6 | – | 300 / Dauer / 400 |
 | Bossruf | −10 | aus | −12 | −10 | 60 / 900 / 600 |
@@ -517,7 +518,7 @@ Ohne diese Regeln wären es rund 80 MiB.
 
 Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, Weltgrund stereo 96. Lange Musikstücke tauschen in etwa größengleich und zählen darum nicht mit; das ist nach der Fertigung zu messen.
 
-**Beim ersten Start:** Titelbildschirm lädt nur Titelmusik (gestreamt) und die Oberflächenfamilie (`start`, unter 0,1 MB). Nach der ersten Geste im Hintergrund `kern`, dann eigene Klasse, Gebiet, Gegnerfamilien. Boss ab dem ersten gebrochenen Siegel. Nichts blockiert den Spielstart. Höchstens zwei Abrufe zugleich, Musik und Spiel haben Vorrang.
+**Beim ersten Start:** Titelbildschirm lädt nur Titelmusik (gestreamt) und die Oberflächenfamilie (`start`, unter 0,1 MB). Nach der ersten Geste im Hintergrund `kern`, dann eigene Klasse, Gebiet, Gegnerfamilien. Boss ab dem letzten gebrochenen Siegel. Nichts blockiert den Spielstart. Höchstens zwei Abrufe zugleich, Musik und Spiel haben Vorrang.
 
 ### 9.3 Last
 - 32 Einzelklänge und 8 Schleifen, klein 24 und 5; ein Hall, während der Blende zwei.

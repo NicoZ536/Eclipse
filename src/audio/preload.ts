@@ -71,7 +71,7 @@ export function kitSounds(a: Actor, mate = false): string[] {
  * Im Kampf (`hold`) ruht alles. Fehlen dort noch sofort nötige Klänge, etwa nach einem Neuladen mitten im Bosskampf, kommen sie einzeln und mit Pausen.
  */
 export class Preloader {
-  private queue: { name: string; file: string; soon?: boolean }[] = []; private busy = 0; private key = ''; private rested = 0; private held = false; /** im laufenden Kampf schon angefordert */ private asked = new Set<string>();
+  private queue: { name: string; file: string; soon?: boolean; /** erst nach dem Kampf */ later?: boolean }[] = []; private busy = 0; private key = ''; private rested = 0; private held = false; /** im laufenden Kampf schon angefordert */ private asked = new Set<string>();
   constructor(private bank: Pick<Bank, 'load' | 'hasFile'>, private parallel = 2) {}
   get pending() { return this.queue.length + this.busy; }
   /** Neue Liste (nach Dringlichkeit); gleicher Schlüssel ändert nichts. Liefert, ob sie neu war. */
@@ -79,9 +79,10 @@ export class Preloader {
     if (key === this.key) return false; this.key = key; const seen = new Set<string>(); this.queue = [];
     for (const name of names()) for (const file of MANIFEST.sfx[name] ?? []) if (!seen.has(file)) { seen.add(file); this.queue.push({ name, file }); } return true;
   }
-  /** Fehlt beim Erklingen: außerhalb des Kampfes sofort, im Kampf als Nächstes in der Reihe */
-  ask(name: string) {
+  /** Fehlt beim Erklingen: außerhalb des Kampfes sofort, im Kampf als Nächstes in der Reihe; Fremdes und Beiwerk erst danach */
+  ask(name: string, vital = true) {
     if (!this.held) return void this.bank.load(name); if (this.asked.has(name)) return; this.asked.add(name);
+    if (!vital) return void this.queue.push(...(MANIFEST.sfx[name] ?? []).map((file) => ({ name, file, later: true })));
     this.queue.unshift(...(MANIFEST.sfx[name] ?? []).map((file) => ({ name, file })));
   }
   /** Vormerken, was gleich gebraucht wird: als Nächstes, sobald kein Kampf ist; im Kampf bleibt es liegen. Liefert, ob es schon da ist. */
@@ -93,7 +94,7 @@ export class Preloader {
     if (!hold) this.asked.clear();
     this.held = hold; if (hold && ((this.rested += dt) < TRICKLE || this.busy)) return; this.rested = 0;
     while (this.busy < (hold ? 1 : this.parallel) && this.queue.length) {
-      const i = hold ? this.queue.findIndex((q) => SOUNDS[q.name]?.load !== 'demand' && !this.bank.hasFile(q.name, q.file)) : 0; if (i < 0) return;
+      const i = hold ? this.queue.findIndex((q) => !q.later && SOUNDS[q.name]?.load !== 'demand' && !this.bank.hasFile(q.name, q.file)) : 0; if (i < 0) return;
       const { name, file } = this.queue.splice(i, 1)[0]!; if (this.bank.hasFile(name, file)) continue; this.busy++; void this.bank.load(name, file).finally(() => { this.busy--; if (!this.held) this.pump(); });
     }
   }

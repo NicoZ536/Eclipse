@@ -305,7 +305,7 @@ do_whip boss:drowned_oracle now 32 3 -16.4,-16.6,-16.5 _ _ _
 do_mirror_on boss:drowned_oracle now 32 2 -16.5 _ _ _
 do_mirror_off boss:drowned_oracle now 32 2 -16.6,-16.5 _ _ _
 do_gasp boss:drowned_oracle now 32 3 -16.3 _ _ _
-at_lift boss:ash_tyrant now 24 -1 -16.5,-16.5,-16.5,-16.5 _ _ _
+at_lift boss:ash_tyrant now 32 -1 -16.5,-16.5,-16.5,-16.5 _ _ _
 at_blow boss:ash_tyrant now 32 6 -16.5,-16.6,-16.5 _ _ _
 at_bellows boss:ash_tyrant demand 32 0 -16.5 _ 0.05-3 _
 at_ward_break boss:ash_tyrant now 32 5 -16.5 _ _ _

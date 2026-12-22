@@ -47,7 +47,10 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 | Datei in `src/audio` | Aufgabe |
 |---|---|
 | `desk.ts` | die Schnittstelle dazwischen: `Cue`, `LoopCue`, `Scene`, `Desk`, `Part` |
-| `combat.ts` (+ `combatCues`, `zones`) | Kampf |
+| `combat.ts` | Kampf: ordnet die Teile unten, meldet den Bedarf an Klängen |
+| `danger.ts` | Gefahrensprache: Zeichen je Angriff, „jetzt“ endet auf dem Wirken; Wesen beim Ausholen |
+| `hits.ts`, `kits.ts`, `self.ts` | eigene und fremde Treffer in Schichten; Fähigkeiten; eigene Lage (Leben, Ausdauer, Parade, Bereitschaft) |
+| `foes.ts`, `shots.ts`, `zones.ts`, `bossClock.ts` | Gegner; Geschosse; Flächen; Auftritt, Kanäle, Schadensfenster und Tod der Bosse |
 | `world.ts` (+ `worldCues`) | Welt: fügt die Teile unten zusammen; Tore, Ereignisse, Arena, Oberfläche |
 | `sources.ts`, `hub.ts` | Dauerquellen aus der Karte: gebündelte Requisiten, Ufer, Gebäude je Ausbaustufe |
 | `scatter.ts` | Zufallsklänge nah/mittel/fern, Wetter, Raumzeichen, Bossnähe, Finsternis |
@@ -55,7 +58,7 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 | `score.ts` (+ `music`), `speech.ts` | Musikzustand als reiner Automat, Stücke; Stimmen |
 | `Audio.ts` | Kontext, Freischaltung, Rückkehr nach Anruf und Hintergrund, Reihenfolge je Bild |
 | `mixer.ts`, `ducking.ts` | Busse, Verdichter, Begrenzer, Kappung; Absenktabelle |
-| `player.ts`, `voices.ts`, `mix.ts`, `space.ts` | Einzelklänge: Plätze je Gruppe, Bündelung, Pegel, Entfernung |
+| `player.ts`, `voices.ts`, `mix.ts`, `space.ts`, `tuning.ts` | Einzelklänge: Plätze je Gruppe, Bündelung, Pegel, Entfernung; Töne auf die Tonart der Musik gestimmt |
 | `loops.ts`, `occlusion.ts` | Dauerquellen mit fester Höchstzahl; Verdeckung durch Mauern und Tore |
 | `rooms.ts`, `reverb.ts`, `mood.ts` | Raumklasse aus der Karte, gerechneter Hall, Weltpegel nach Gefahr |
 | `bank.ts`, `sounds.ts`, `preload.ts` | Speicher je Posten, Abruf und Dekodierung, Wunschliste |
@@ -64,18 +67,18 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 
 **Weiterbauen.** Jeder Block bleibt in seinen Dateien; ein weiterer Teil ist eine Klasse mit `Part` in der Liste `parts` in `Audio.ts`.
 - **Kampf (Block B), `combat.ts`:** `handle(e, g, desk)` je Ereignis, `update(scene, desk)` je Bild. `desk.play({ name, bus, prio, at?, when? })` plant auf der Uhr des Kontexts, `desk.loop(id, …)` hält Zonen und Geschosse (in jedem Bild wünschen, sonst blenden sie aus), `desk.duck.trigger('danger')` und `release` senken ab. Warnungen gehören auf den Bus `danger`: eigene Plätze, nie Hall.
-- **Welt (Block C), `world.ts`:** dieselben Wege mit Bus `world`. `scene.mood.level` (nah, mittel, fern, Grund, Quelle, je 0..1) gibt die Lautstärke der Lage, `scene.room` die Raumklasse. Neue Requisite mit Klang: `PROP_SOUND` in `sources.ts`; neues `fx`: `WORLD_FX`; neuer Name der Oberfläche: `AudioApi.ui` und `UI_SOUND`, was danach folgt, in `UI_NEXT`. Was im Kampf erklingen kann, muss in `wants` stehen (der Test „liegt schon bereit“ läuft jede Karte ab). Seltenes meldet sich mit `desk.ready(name)` an und spielt erst, wenn es da ist. Gefahr, Eigenes und Boss werden nie verdeckt.
-- **Musik und Sprache (Block D), `score.ts`:** `Score.update(eingabe)` liefert Stück, Abschnitt, Stufe; Akzente reiht `stings` ein, sie laufen auf dem Bus `score` (höchstens einer). `SliceTrack.nextMark(raster, vorlauf)` und `jump` treffen Schläge und Takte aus `PIECES[…].beats` und `bars`.
+- **Welt (Block C), `world.ts`:** dieselben Wege mit Bus `world` (Schritte, Beute, Tore) oder `air` (Betten, Zufall, Dauerquellen; Regler „Umgebung“). `scene.mood.level` (nah, mittel, fern, Grund, Quelle, je 0..1) gibt die Lautstärke der Lage, `scene.room` die Raumklasse. Neue Requisite mit Klang: `PROP_SOUND` in `sources.ts`; neues `fx`: `WORLD_FX`; neuer Name der Oberfläche: `AudioApi.ui` und `UI_SOUND`, was danach folgt, in `UI_NEXT`. Was im Kampf erklingen kann, muss in `wants` stehen (der Test „liegt schon bereit“ läuft jede Karte ab). Seltenes meldet sich mit `desk.ready(name)` an und spielt erst, wenn es da ist. Gefahr, Eigenes und Boss werden nie verdeckt.
+- **Musik und Sprache (Block D), `score.ts`:** `Score.update(eingabe)` liefert Stück, Abschnitt, Stufe; Akzente reiht `accents.ts` ein, sie laufen auf dem Bus `score` (höchstens einer). `SliceTrack.nextMark(raster, vorlauf)` und `jump` treffen Schläge und Takte aus `PIECES[…].beats` und `bars`.
 - **Alle:** Ein neuer Auslöser streicht seinen Namen aus `tools/audio/offen.json` (der Test verlangt genaue Übereinstimmung) und trägt ihn, falls er im Kampf bereitliegen muss, in `wants` ein. Lautstärke steht als `rel_db` in der Liste, nicht im Code; `db` am Auftrag verschiebt nur für den Anlass.
 
 **Regeln**
-- **Ruckelfrei:** Bei Gefahr oder Boss wird nichts vorgeladen oder gerechnet. Bossklänge kommen mit dem ersten gebrochenen Siegel. Dekodiert wird neben dem Hauptfaden, höchstens zwei Dateien zugleich; der Hall entsteht nur bei einer neuen Karte. Ausnahme: Musikabschnitte und Zurufe, außerdem einzeln Fehlendes.
+- **Ruckelfrei:** Bei Gefahr oder Boss wird nichts vorgeladen oder gerechnet. Bossklänge kommen mit dem letzten gebrochenen Siegel. Fehlt im Kampf etwas Eigenes, Gefahr oder Boss, wird es einzeln geholt; Fremdes wartet das Ende des Kampfes ab. Hält die Welt an (`focus`), ruht die Kampfregie und beginnt danach aus dem Zustand neu. Dekodiert wird neben dem Hauptfaden, höchstens zwei Dateien zugleich; der Hall entsteht nur bei einer neuen Karte. Ausnahme: Musikabschnitte und Zurufe, außerdem einzeln Fehlendes.
 - **Speicher:** höchstens 60 MB dekodiert, je Posten ein Deckel (`CAPS`), `audio.bytes()` zeigt den Stand.
 - **Pegel:** 0 dB ist der eigene leichte Treffer, −20 LUFS am Ausgang bei Standardreglern. `messen.py` misst jede Datei, das Spiel rechnet daraus die Verstärkung.
 - **Plätze:** Fremdes verdrängt nie Eigenes oder Gefahr; in den ersten 80 ms weicht nichts.
 - **Sprache:** Schlüssel ist der Hash des Textes. Immer nur eine Stimme: Gespräch vor Boss vor Begleiter. Weiterklicken blendet die Zeile in unter 0,1 s aus.
 - **iOS:** Audio-Elemente brauchen je eine Geste, darum zwei feste je Spur. Der Weltgrund überblendet sich selbst (MP3-Lücke bei `el.loop`), der MP3-Vorlauf wird beim Abspielen übersprungen.
-- **Prüfen:** `npx vitest run tests/audio`, `node e2e/audio.mjs` (Messstand, gut drei Minuten), `node e2e/audio.welt.mjs` (im echten Spiel: Klick bis Ton, Rechenzeit, Dekodieren im Kampf, rund zwei Minuten), `node tests/audio.browser.mjs` (Freischaltung).
+- **Prüfen:** `npx vitest run tests/audio`, `node e2e/audio.mjs` (Messstand: spielt Kämpfe offline durch das Mischpult und prüft die Kennzahlen aus `SOUNDDESIGN.md`, 10; einige Minuten, `--handy` für die Ausgabe Handy, einzelne Punkte als Argument), `node e2e/audio.spiel.mjs` (im echten Spiel: Menü, Basis, je Gebiet ein Kampf, ein Boss; Konsole, fehlende Dateien, Speicher je Posten), `node e2e/audio.welt.mjs` (im echten Spiel: Klick bis Ton, Rechenzeit, Dekodieren im Kampf, rund zwei Minuten), `node tests/audio.browser.mjs` (Freischaltung).
 
 ## Selbstaktualisierung
 Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Im Spiel, auch in der Basis, erscheint nur ein Hinweis am oberen Rand (`src/ui/updateSign.ts`). Heruntergeladen und nach dem Sichern neu geladen wird ausschließlich im Hauptmenü (`App.inMenu`: kein Fenster offen, kein Koop). Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]`.

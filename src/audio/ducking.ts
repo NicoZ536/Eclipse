@@ -15,6 +15,7 @@ export const DUCKS = {
   /** Rot, „jetzt ausweichen“ */ dangerGo: { db: { ...back(-7, -6, -14, -10), own: -3, boss: -5 }, in: 0.01, hold: 0.28, out: 0.15 },
   heavyHit: { db: back(-3, -2, -5, -3), in: 0.005, hold: 0.1, out: 0.12 },
   heavyHurt: { db: back(-4, -4, -8, -6), in: 0.005, hold: 0.16, out: 0.2 },
+  /** Jeder andere Schaden an mir; die Musik bleibt */ hurt: { db: back(-3, 0, -7, -5), in: 0.005, hold: 0.12, out: 0.15 },
   parry: { db: back(-7, -7, -7, -7), in: 0.005, hold: 0.22, out: 0.15 },
   parryHeavy: { db: back(-10, -10, -10, -10), in: 0.005, hold: 0.35, out: 0.2 },
   dodgePerfect: { db: back(-9, -9, -9), in: 0.03, hold: 0.25, out: 0.2, lowpass: 1200 },

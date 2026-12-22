@@ -22,7 +22,7 @@ interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; no
 /** Spielt kurze Klänge: räumlich zum Helden, mit festen Plätzen je Gruppe und Bündelung. */
 export class Player {
   readonly ear: Point = { x: 0, z: 0 }; /** weniger Plätze auf dem Handy */ small = false; /** Tonart des laufenden Stücks */ key = 'd';
-  /** Holt einen Klang, der beim Erklingen fehlt. Audio.ts stellt ihn im Kampf hinten an, statt sofort zu dekodieren. */ fetch = (name: string): void => { void this.bank.load(name); };
+  /** Holt einen Klang, der beim Erklingen fehlt. Audio.ts stellt ihn im Kampf hinten an, statt sofort zu dekodieren; Unwichtiges wartet das Ende des Kampfes ab. */ fetch = (name: string, _vital: boolean): void => { void this.bank.load(name); };
   /** Material in m zwischen Ohr und Quelle; Audio.ts verbindet es mit der Karte */ blocked: ((at: Point) => number) | null = null;
   private synth = new Map<string, AudioBuffer>(); private limits = new Limits(); private voices: Voice[] = []; private told = new Set<string>();
   /** Anschläge der letzten Sekunde als Ring */ private starts = new Float64Array(48).fill(-9); private turn = 0; budget = BUDGET.full;
@@ -31,9 +31,9 @@ export class Player {
   /** laufende Stimmen */ get active(): readonly Running[] { return this.voices; }
 
   /** Fassung aus der Bank; fehlende werden nachgeladen. Bis dahin und ohne Datei der prozedurale Klang, sofern es einen gibt. */
-  private take(name: string, take?: number): { buffer: AudioBuffer; db: number; name: string; take: number } | null {
+  private take(name: string, take?: number, vital = true): { buffer: AudioBuffer; db: number; name: string; take: number } | null {
     const files = MANIFEST.sfx[name], got = this.bank.pick(name, take); if (got) return { buffer: got.buffer, db: levelOf(name, got.take), name, take: got.take }; if (take !== undefined) return null;
-    if (files?.length) this.fetch(name); const r = RECIPES[name];
+    if (files?.length) this.fetch(name, vital); const r = RECIPES[name];
     if (r) { let b = this.synth.get(name); if (!b) this.synth.set(name, (b = renderRecipe(this.ctx, r))); return { buffer: b, db: levelOf(name, -1), name, take: -1 }; }
     if (!files?.length && !this.told.has(name)) { this.told.add(name); console.warn('Klang fehlt im Verzeichnis:', name); }
     return null;
@@ -44,7 +44,7 @@ export class Player {
     let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, c.far ? FAR_RANGE : RANGE); if (near < 0.01) return false; }
     if (c.prio < PRIO.own && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now)) return false;
     if (!this.limits.allow(c.limits ?? limitsOf(c.name), now)) return false;
-    const got = this.take(c.name, c.take) ?? (c.fallback ? this.take(c.fallback) : null); if (!got) return false; const { buffer } = got;
+    const vital = c.prio >= PRIO.own && c.bus !== 'ally' && c.bus !== 'world', got = this.take(c.name, c.take, vital) ?? (c.fallback ? this.take(c.fallback, undefined, vital) : null); if (!got) return false; const { buffer } = got;
     const shade = this.blocked && c.at && !c.level && dist > 5 && shaded(c.bus) ? shadeOf(this.blocked(c.at)) : null, hz = Math.min(c.hz ?? 18000, c.level ? 18000 : airHz(dist), shade?.hz ?? 18000);
     const tonal = !!infoOf(got.name).tone || got.name in OLD, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, rate = tonal ? tuned(got.name, got.take, this.key, c.rate) : (c.rate ?? 1) * (1 + (Math.random() * 2 - 1) * RATE);
     // `end`: rückwärts gerechnet, damit der Klang genau dort aufhört; fehlt Zeit, beginnt er mittendrin

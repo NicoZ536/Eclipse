@@ -47,6 +47,7 @@ export const KIT_FX: Record<string, Fx> = {
   void_implosion: F('void_rift', 'ar_rift_shut'), chain_lightning: F('chain_lightning', 'ar_chain', { step: 0.07 }), phase_burst: F('phase_step', 'imp_arcane', { db: 3 }), meteor_impact: F('starfall', 'ar_star_hit', { every: 0.08 }), eclipse_nova: F('eclipse_nova', 'ar_nova_out'), absolute_zero: F('absolute_zero', 'ar_zero_out'),
   soul_link: F('soul_bind', 'so_bind', { db: -5, every: 0.5 }), soul_return: F('soul_spark', 'so_exchange', { db: -8, every: 0.8 }), soul_rise: F('army_of_lost', 'so_army_rise', { every: 0.05, step: 0.09 }), spirit_arrival: F('spirit_guardian', 'so_drum', { db: -7 }), summon_fade: F('', 'sum_out', { every: 0.2 }),
 };
+/** Fähigkeiten, deren Geister wieder vergehen */ const SUMMONS = ['night_of_knives', 'spirit_guardian', 'army_of_lost'];
 /** Taktgeber in Flächen: Klang je so viele s, solange ein Held oder Gegner darin steht */
 export const ZONE_TICK: Record<string, [name: string, every: number]> = { soul_well: ['so_well_tick', 1], grave_hands: ['so_grasp_tick', 0.5] };
 /** Geschosse, die beim Entstehen klingen */ export const LAUNCH: Record<string, [name: string, rate: number]> = { arcane_missile: ['ar_missile', 1], arcane_comet: ['ar_missile', 0.8] };
@@ -99,7 +100,7 @@ export class Kits {
   }
   /** true, wenn der Effekt zu einer Fähigkeit gehört */
   fx(e: Extract<SimEvent, { type: 'fx' }>, me: Actor | undefined, desk: Desk): boolean {
-    const f = KIT_FX[e.fx]; if (!f) return false; const by = this.last.get(f.of); if (f.of && !by) return false; const own = !!me && (f.of ? by!.id === me.id : Math.hypot(e.x - me.x, e.z - me.z) < 6), n = f.step ? this.count.get(e.fx) ?? 0 : 0; if (f.step) { this.count.set(e.fx, n + 1); if (n > 5) return true; }
+    const f = KIT_FX[e.fx]; if (!f) return false; const by = this.last.get(f.of); if (f.of && !by) return false; const own = !!me && (f.of ? by!.id === me.id : Math.hypot(e.x - me.x, e.z - me.z) < 6); if (e.fx === 'summon_fade' ? !SUMMONS.some((id) => this.last.get(id)?.id === me?.id) : !own && f.of && !signsOf(f.of).includes(f.name)) return true; /* vom Partner nur das Zeichen; mehr liegt auch nicht bereit */ const n = f.step ? this.count.get(e.fx) ?? 0 : 0; if (f.step) { this.count.set(e.fx, n + 1); if (n > 5) return true; }
     desk.play({ name: f.name, bus: own ? 'own' : 'ally', prio: own ? (n ? PRIO.normal : PRIO.own) : PRIO.back, at: { x: e.x, z: e.z }, db: (f.db ?? 0) + (own ? 0 : ALLY) - n, rate: f.rate, when: f.step ? n * f.step : undefined, send: own ? 0.6 : undefined, limits: f.every ? [{ key: `fx:${e.fx}`, every: n ? 0 : f.every }] : STEP }); return true;
   }
   synergy(e: Extract<SimEvent, { type: 'synergy' }>, me: Actor | undefined, desk: Desk) {
