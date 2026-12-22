@@ -71,7 +71,9 @@ X=$(neu fassung-tot "echo 'process.exit(1)' > $HEIM/pakete/eclipse-fassung-tot/s
 cp "$Z" "$HEIM/pakete/halb.tar.gz"; truncate -s 40M "$HEIM/pakete/halb.tar.gz"; chown "$WER" "$HEIM/pakete/halb.tar.gz"; e "aktualisieren ~/pakete/halb.tar.gz" >/dev/null; soll 'abgebrochene Übertragung ändert nichts' "$(fassung) $(name)" 'fassung-zwei 1'
 A=$(e 'zurueck --ja'); soll 'zurückgerollt, Konto noch da' "$(fassung) $(name)" "$BAU 1"
 S=$(e sichern | tail -n 1); soll 'Sicherung' "$S" "$EIGEN/sicherungen/taeglich/*.gz"; R=$(konto -b "$KEKS" -w ' %{http_code}' -H 'Content-Type: application/json' -d '{"password":"ein-langes-wort-7"}' "$U/api/delete-account"); soll 'Konto gelöscht' "${R: -3} $(name)" '204 0'
-A=$(e "wiederherstellen $S --ja"); soll 'aus der Sicherung zurückgeholt' "$(printf '%s' "$A" | grep -o Eingesetzt) $(name)" 'Eingesetzt 1'
+# Eine Sicherung ließe sonst inzwischen abgemeldete Geräte wieder ein: Alte Anmeldungen enden, das Konto ist nach neuer Anmeldung wieder da
+A=$(e "wiederherstellen $S --ja"); soll 'Sicherung eingesetzt, alte Anmeldung endet' "$(printf '%s' "$A" | grep -o Eingesetzt) $(status -b "$KEKS" -H "Origin: https://$HOST" "$U/api/account")" 'Eingesetzt 401'
+R=$(konto -c "$KEKS" -w ' %{http_code}' -H 'Content-Type: application/json' -d '{"name":"Mira","password":"ein-langes-wort-7"}' "$U/api/login"); soll 'Konto aus der Sicherung zurück' "${R: -3} $(name)" '200 1'
 
 teil 'Apache davor'
 export DEBIAN_FRONTEND=noninteractive; command -v apache2 >/dev/null || { apt-get update -qq; apt-get install -y -qq apache2 >/dev/null; }; apache2 -v | head -n 1
