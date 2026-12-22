@@ -116,7 +116,7 @@ export class App implements AppApi {
     const s = this.session; if (!(s instanceof LocalSession) || s === old) return;
     for (const p of s.world.players) { const o = at.find((a) => a.own === (p.id === s.localId)); if (o) { const f = s.world.freeSpot(o.x, o.z, p.radius); p.x = p.px = f.x; p.z = p.pz = f.z; p.facing = o.facing; } }
   }
-  updateSettings(fn: (s: SettingsSave) => void) { fn(this.profile.settings); this.applySettings(); this.dirty = true; this.emit('settings', undefined); }
+  updateSettings(fn: (s: SettingsSave) => void) { fn(this.profile.settings); this.applySettings(); this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8; this.emit('settings', undefined); }
   private applySettings() { this.render.applySettings(this.settings); this.input.applySettings(this.settings); this.audio.applySettings(this.settings); }
   /** Änderungen werden kurz gebündelt und dann gespeichert. */
   private touch() { this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8; this.syncSetup(); this.emit('profile', undefined); }

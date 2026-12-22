@@ -10,7 +10,7 @@ import { shapeHits, wallBetween } from '../src/sim/combat/shapes';
 import { tryCast } from '../src/sim/combat/actions';
 import { Abilities, Classes, Statuses, Synergies } from '../src/sim/registry';
 import { arena, buddy, cast, dealt, foe, has, input, run } from './combat.kit';
-import { cpuMs } from './helpers';
+import { budget, cpuMs } from './helpers';
 
 describe('Schadensformel', () => {
   it('rechnet Kraft, Rüstung, Elementbonus und Widerstand ein', () => {
@@ -170,7 +170,7 @@ describe('Gefallen und Wiederbelebung', () => {
 describe('Leistung', () => {
   it('bleibt mit 40 Akteuren unter 3 ms je Tick', () => {
     const { w, p } = arena('arcanist'); for (let i = 0; i < 39; i++) { const e = w.spawnEnemy('lost', p.x + (i % 7) - 3, p.z + Math.floor(i / 7) - 3); e.stats.maxHp = e.hp = 1e6; w.status(e, 'burn', 99, { src: p }); }
-    p.stats.maxHp = p.hp = 1e7; input(w, p.id, { aimX: p.x + 2, aimZ: p.z, buttons: BTN.attack }); run(w, 1); expect(cpuMs(300, () => { burst(w, p, p.x, p.z, 2, { amount: 0.1, element: 'lightning' }); w.step(); w.drain(); })).toBeLessThan(3);
+    p.stats.maxHp = p.hp = 1e7; input(w, p.id, { aimX: p.x + 2, aimZ: p.z, buttons: BTN.attack }); run(w, 1); expect(cpuMs(300, () => { burst(w, p, p.x, p.z, 2, { amount: 0.1, element: 'lightning' }); w.step(); w.drain(); })).toBeLessThan(budget(3));
   });
 });
 

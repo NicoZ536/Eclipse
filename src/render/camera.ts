@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
 import type { Actor } from '../contracts/sim';
-import { clamp, damp, lerp } from '../core/math';
+import { viewActor } from './stage';
+import { clamp, damp, lerp, smoothstep } from '../core/math';
 
 /** Verfolgerkamera nach docs/GRAFIKSTIL.md: 55° Neigung, 35° Bildwinkel, dreht sich nie; sanft, zoombar, Boss- und Koop-Rahmung, Erschütterung. */
 export class CameraRig {
   readonly cam = new THREE.PerspectiveCamera(35, 1, 1, 160); readonly focus = new THREE.Vector3(); readonly yaw = Math.PI * 1.25; zoom = 1; shakeScale = 1; reduced = false;
-  private vzoom = 1; private wide = 0; private look = new THREE.Vector2(); private trauma = 0; private kx = 0; private kz = 0; private t = 0;
+  private vzoom = 1; private wide = 0; private look = new THREE.Vector2(); private a = new THREE.Vector2(); private b = new THREE.Vector2(); private trauma = 0; private kx = 0; private kz = 0; private t = 0;
   snap(x: number, z: number) { this.focus.set(x, 0, z); this.look.set(0, 0); this.vzoom = this.zoom; this.wide = 0; this.trauma = 0; this.kx = this.kz = 0; }
   zoomBy(d: number) { this.zoom = clamp(this.zoom + d, 0.7, 1.4); }
   shake(x: number, z: number, p: number) { const d = Math.hypot(x - this.focus.x, z - this.focus.z); this.trauma = Math.min(1, this.trauma + p * clamp(1.15 - d / 24, 0, 1)); }
@@ -14,12 +15,15 @@ export class CameraRig {
   resize(w: number, h: number) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   private pos(a: Actor, al: number, o: THREE.Vector2) { return o.set(lerp(a.px, a.x, al), lerp(a.pz, a.z, al)); }
   update(s: GameSession | null, dt: number) {
-    this.t += dt; const a = new THREE.Vector2(), b = new THREE.Vector2(), me = s?.state.actors.find((x) => x.id === s.localId); let wide = 0;
+    this.t += dt; const { a, b } = this, me = s ? viewActor(s) : undefined; let wide = 0;
     if (s && me) {
-      this.pos(me, s.alpha, a); let tx = a.x, tz = a.y; const sp = me.dead || me.downed ? 0 : 0.22; this.look.x = damp(this.look.x, clamp(me.vx * sp, -1.6, 1.6), 2.4, dt); this.look.y = damp(this.look.y, clamp(me.vz * sp, -1.6, 1.6), 2.4, dt); tx += this.look.x; tz += this.look.y;
-      const mate = s.state.actors.find((x) => x.kind === 'player' && x.id !== me.id && !x.dead); if (mate) { this.pos(mate, s.alpha, b); const d = b.distanceTo(a); if (d < 26) { const k = Math.min(5.5, d * 0.5) / Math.max(d, 0.01); tx += (b.x - a.x) * k; tz += (b.y - a.y) * k; wide = Math.max(wide, clamp((d - 9) / 14, 0, 1) * 0.3); } }
-      const boss = s.state.run.bossId ? s.state.actors.find((x) => x.id === s.state.run.bossId && !x.dead) : undefined; if (boss) { this.pos(boss, s.alpha, b); const d = b.distanceTo(a); if (d < 24) { const k = Math.min(4, d * 0.32) / Math.max(d, 0.01); tx += (b.x - a.x) * k; tz += (b.y - a.y) * k; wide = Math.max(wide, 0.2 + clamp((d - 8) / 16, 0, 1) * 0.14); } }
-      const far = Math.hypot(tx - this.focus.x, tz - this.focus.z); if (far > 25) this.snap(tx, tz); this.focus.x = damp(this.focus.x, tx, 7, dt); this.focus.z = damp(this.focus.z, tz, 7, dt);
+      this.pos(me, s.alpha, a); let tx = a.x, tz = a.y, mate: Actor | undefined, boss: Actor | undefined; const sp = me.dead || me.downed ? 0 : 0.22;
+      for (const x of s.state.actors) { if (x.dead) continue; if (x.kind === 'player' && x.id !== me.id) mate ??= x; if (x.id === s.state.run.bossId) boss = x; }
+      this.look.x = damp(this.look.x, clamp(me.vx * sp, -1.6, 1.6), 2.4, dt); this.look.y = damp(this.look.y, clamp(me.vz * sp, -1.6, 1.6), 2.4, dt); tx += this.look.x; tz += this.look.y;
+      // Partner und Boss ziehen den Ausschnitt zu sich; jenseits der Sichtweite blendet der Zug stetig aus, damit nichts springt
+      const pull = (x: Actor, share: number, most: number, zoom: (d: number) => number) => { this.pos(x, s.alpha, b); const d = b.distanceTo(a), w = 1 - smoothstep((d - 17) / 9), k = (Math.min(most, d * share) * w) / Math.max(d, 0.01); tx += (b.x - a.x) * k; tz += (b.y - a.y) * k; wide = Math.max(wide, zoom(d) * w); };
+      if (mate) pull(mate, 0.5, 5.5, (d) => clamp((d - 9) / 14, 0, 1) * 0.3); if (boss) pull(boss, 0.32, 4, (d) => 0.2 + clamp((d - 8) / 16, 0, 1) * 0.14);
+      if (Math.hypot(tx - this.focus.x, tz - this.focus.z) > 25) this.snap(tx, tz); this.focus.x = damp(this.focus.x, tx, 7, dt); this.focus.z = damp(this.focus.z, tz, 7, dt);
     }
     this.wide = damp(this.wide, wide, 1.6, dt); this.vzoom = damp(this.vzoom, this.zoom, 8, dt); this.trauma = Math.max(0, this.trauma - dt * 1.7); this.kx = damp(this.kx, 0, 11, dt); this.kz = damp(this.kz, 0, 11, dt);
     const asp = this.cam.aspect, d = 21 * this.vzoom * (1 + this.wide) * (asp < 1.25 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1), p = (55 / 180) * Math.PI, q = this.trauma ** 2 * this.shakeScale * (this.reduced ? 0.25 : 1), n = (f: number, o: number) => Math.sin(this.t * f + o) * 0.6 + Math.sin(this.t * f * 1.73 + o * 2.1) * 0.4;

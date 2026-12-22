@@ -28,7 +28,8 @@ const blank = (): HintSense => ({ foeNear: false, foeAttacking: false, abilityRe
 export class Hints implements HudPart {
   readonly el = h('div.hint', { role: 'status' }); private guide: HintGuide; private shown: HintId | null = null; private f: HudFrame | null = null; private x0 = 0; private z0 = 0; private potions = 0; private sense = blank(); private known: number;
   private pending: string[] = []; private off: () => void; private wait = 0;
-  constructor(private ui: Ui) { const list = ui.app.settings.seenHints ?? []; this.known = list.length; this.guide = new HintGuide(list); this.off = ui.app.on('paused', (p) => { if (p) this.save(); }); }
+  /** `hold`: solange jemand spricht, wartet der Hinweis */
+  constructor(private ui: Ui, private hold: () => boolean = () => false) { const list = ui.app.settings.seenHints ?? []; this.known = list.length; this.guide = new HintGuide(list); this.off = ui.app.on('paused', (p) => { if (p) this.save(); }); }
   /** Gesehenes gebündelt speichern: in Pausen, beim Verlassen und gelegentlich zwischendurch. */
   private save() { this.pending.push(...this.guide.takeSeen()); if (!this.pending.length) return; const add = this.pending; this.pending = []; this.ui.app.updateSettings((s) => { s.seenHints = [...new Set([...(s.seenHints ?? []), ...add])]; }); }
   refresh() {
@@ -42,7 +43,7 @@ export class Hints implements HudPart {
   }
   slow(f: HudFrame) {
     const { app, panel } = this.ui, on = app.settings.hints !== false && !this.guide.finished, a = f.me, s = this.sense; if (!this.f) { this.x0 = a.x; this.z0 = a.z; this.potions = a.potions; } this.f = f;
-    if (!on) { setClass(this.el, 'on', false); return; } if (f.touch && app.settings.touch.attackHold === 'repeat') this.guide.done('heavy'); if (panel === 'inventory') this.guide.done('inventory'); if (panel === 'map') this.guide.done('map'); if (Math.hypot(a.x - this.x0, a.z - this.z0) > 2.5) this.guide.done('move');
+    if (!on || f.stage || this.hold()) { this.shown = null; setClass(this.el, 'on', false); return; } if (f.touch && app.settings.touch.attackHold === 'repeat') this.guide.done('heavy'); if (panel === 'inventory') this.guide.done('inventory'); if (panel === 'map') this.guide.done('map'); if (Math.hypot(a.x - this.x0, a.z - this.z0) > 2.5) this.guide.done('move');
     if (a.potions < this.potions) this.guide.done('potion'); this.potions = a.potions; if (a.guarding) this.guide.done('block');
     s.foeNear = s.foeAttacking = false; for (const e of f.s.state.actors) { if (e.team !== 'foes' || !alive(e) || e.defId === 'training_dummy') continue; const d = Math.hypot(e.x - a.x, e.z - a.z); if (d < 9) s.foeNear = true; if (d < 5 && e.action?.phase === 'windup' && Abilities.find(e.action.id)) s.foeAttacking = true; }
     s.abilityReady = f.kit.abilities.some((id) => { const d = Abilities.find(id); return d && !a.cooldowns[id] && a.energy >= (d.energy ?? 0); }); s.lowLife = alive(a) && a.hp / a.stats.maxHp < 0.45; s.potions = a.potions;
