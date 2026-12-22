@@ -43,4 +43,4 @@ Knochen Zweibeiner: hips spine chest neck head shL armL foreL handL wpnL (…R) 
 `node src/render/figures/shot.mjs ziel.png "id=guardian&t=0.5&view=close" ziel2.png "…"` – Parameter in `dev.ts`: `view=close|front|side|back|game|top`, `weapon`, `tier`, `wt`, `tint`, `clip`, `t`, `phase`, `h` (Bildhöhe in m), `cy`, `zoom`, `bg=light` (Pergament), `mag=4` (Bildmitte pixelgenau vergrößert, zusammen mit `view=game` = echtes Spielbild), `sheet=attack1,run&n=8` (Bilderbogen), `lineup=a,b,c&gap=1.6`, `status=burn`, `elite=volatile`. Interaktiv: `npm run dev` → `/figures.html`.
 
 ## Grenzen
-Dreiecke bei detail 1 (ohne Hülle, die verdoppelt automatisch): Helden ≤ 14 000, NPC ≤ 10 000, Gegner ≤ 7 000 (Schwarmgegner ≤ 4 500), Bosse ≤ 22 000; unter 128 Knochen, Ketten sparsam (Gegner ≤ 8). Prüfung: `npx vitest run tests/figures.models.test.ts`.
+Dreiecke bei detail 1 (ohne Hülle, die verdoppelt automatisch): Helden ≤ 14 000, NPC ≤ 10 000, Gegner ≤ 7 000 (Schwarmgegner ≤ 4 500), Bosse ≤ 22 000; unter 128 Knochen, Ketten sparsam (Gegner ≤ 8). Prüfung: `npx vitest run tests/figures`.
