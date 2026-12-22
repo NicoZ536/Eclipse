@@ -31,8 +31,8 @@ export function controlsPage(ui: Ui): Page {
   const sync = () => { for (const [a, el] of caps) { const on = waiting === a; el.classList.toggle('waiting', on); el.textContent = on ? 'Taste drücken' : longKey(app.settings.keys[a]); } };
   const start = (a: ActionId) => {
     if (!ui.input.captureKey || waiting) return; ui.click(); waiting = a; sync();
-    ui.input.captureKey((code) => {
-      if (waiting !== a) return; waiting = null; if (!code) return sync();
+    ui.input.captureKey((code, refused?: string) => {
+      if (waiting !== a) return; waiting = null; if (refused) { ui.audio.ui('error'); ui.toast(`${longKey(refused)} gehört dem Browser oder dem System. Wähle eine andere Taste.`, 'bad'); } if (!code) return sync();
       const r = rebind(app.settings.keys, a, code); app.updateSettings((s) => { s.keys = r.keys; }); sync(); ui.audio.ui('equip');
       if (r.swapped) ui.toast(`Getauscht: ${ACTION_NAME[r.swapped]} liegt jetzt auf ${longKey(r.keys[r.swapped])}.`);
     });

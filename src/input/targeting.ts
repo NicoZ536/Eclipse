@@ -68,6 +68,17 @@ export function nearestToPoint(actors: readonly Actor[], team: Actor['team'], x:
   return best;
 }
 
+const TAP_RADIUS = 46, TAP_ALLY = 34;
+/** Antippen auf dem Bildschirm: Gegner unter dem Finger, `null` = ins Leere, `undefined` = nur ein Verbündeter; das gilt weder als Ziel noch als Lösen. */
+export function tapTarget(actors: readonly Actor[], me: Pick<Actor, 'id' | 'team'>, tx: number, ty: number, at: (a: Actor) => { x: number; y: number; visible: boolean }): Actor | null | undefined {
+  let best: Actor | null = null, bd = TAP_RADIUS, ally = false;
+  for (const a of actors) {
+    const foe = targetable(a, me.team); if (!foe && a.team !== me.team) continue; const p = at(a); if (!p.visible) continue;
+    const d = Math.hypot(p.x - tx, p.y - ty) - (a.scale - 1) * 22; if (!foe) { if (d < TAP_ALLY && a.id !== me.id && !a.dead) ally = true; } else if (d < bd) { bd = d; best = a; }
+  }
+  return best ?? (ally ? undefined : null);
+}
+
 /** Ein festgelegtes Ziel hält, bis es fällt, verschwindet oder deutlich zu weit weg ist. */
 export const keepsLock = (a: Actor | undefined, me: Pick<Actor, 'x' | 'z' | 'team'>): a is Actor => !!a && targetable(a, me.team) && reach(a, me.x, me.z) <= (a.boss ? BOSS_RANGE * 1.6 : TARGET_RANGE) + LOCK_SLACK;
 
@@ -84,16 +95,18 @@ const AHEAD = 6;
 export function aimAhead(me: Pick<Actor, 'x' | 'z' | 'facing'>, dirX: number, dirZ: number, far = AHEAD): AimPoint {
   const l = Math.hypot(dirX, dirZ), fx = l > 0.2 ? dirX / l : Math.sin(me.facing), fz = l > 0.2 ? dirZ / l : Math.cos(me.facing); return { x: me.x + fx * far, z: me.z + fz * far, targetId: 0 };
 }
-/** Verletztester Verbündeter in Reichweite, sonst man selbst. */
+/** Zählt als Mitstreiter, dem Heilung gelten kann: Mitspieler und Begleiter, keine Beschworenen, keine Gefallenen. */
+const mendable = (a: Actor, team: Actor['team']) => a.team === team && a.kind !== 'summon' && !a.dead && !a.downed;
+/** Der Verletzteste aller Verbündeten in Reichweite. Man selbst hat bei fast gleichem Stand Vorrang. */
 export function woundedAlly(actors: readonly Actor[], me: Actor, range: number): Actor {
-  let best = me, bh = me.hp / Math.max(1, me.stats.maxHp);
-  for (const a of actors) { if (a.team !== me.team || a.kind === 'summon' || a.dead || a.downed || a === me) continue; const hp = a.hp / Math.max(1, a.stats.maxHp); if (hp < bh - 0.02 && reach(a, me.x, me.z) <= range) { bh = hp; best = a; } }
+  let best = me, bh = me.hp / Math.max(1, me.stats.maxHp) - 0.02;
+  for (const a of actors) { if (!mendable(a, me.team) || a.id === me.id) continue; const hp = a.hp / Math.max(1, a.stats.maxHp); if (hp < bh && reach(a, me.x, me.z) <= range) { bh = hp; best = a; } }
   return best;
 }
 /** Verbündeter, auf den der Daumen zeigt; niemand in der Richtung = man selbst. */
 function allyTowards(actors: readonly Actor[], me: Actor, dx: number, dz: number, range: number): Actor | null {
   let best: Actor | null = null, bc = Math.cos(0.7);
-  for (const a of actors) { if (a.team !== me.team || a.kind === 'summon' || a.dead || a.downed || a.id === me.id || reach(a, me.x, me.z) > range) continue; const x = a.x - me.x, z = a.z - me.z, c = (x * dx + z * dz) / (Math.hypot(x, z) || 1); if (c > bc) { bc = c; best = a; } }
+  for (const a of actors) { if (!mendable(a, me.team) || a.id === me.id || reach(a, me.x, me.z) > range) continue; const x = a.x - me.x, z = a.z - me.z, c = (x * dx + z * dz) / (Math.hypot(x, z) || 1); if (c > bc) { bc = c; best = a; } }
   return best;
 }
 /** Autoziel einer Fähigkeit: Reichweite und Zielart der Definition bestimmen, wer getroffen werden soll. */

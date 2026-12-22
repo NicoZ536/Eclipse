@@ -3,6 +3,7 @@ import { defaultSettings } from '../src/meta/profile';
 import { reservedKey, type Deck } from '../src/input/deck';
 import { KeyMouse } from '../src/input/keyboard';
 import { Surface } from '../src/input/touch/surface';
+import { atEdge, canPan, type Pan } from '../src/input/pageguard';
 import type { Stick } from '../src/input/touch/stick';
 import type { TouchLayout } from '../src/input/touch/layout';
 
@@ -40,11 +41,11 @@ describe('Freie Belegung', () => {
 });
 
 describe('Finger auf der Spielfläche', () => {
-  let canvas: ReturnType<typeof target>, stick: { pointer: number | null; begin: Fn; end: () => void; move: () => void }, s: Surface, t: number;
+  let canvas: ReturnType<typeof target>, stick: { pointer: number | null; at: [number, number, boolean]; begin(id: number, x: number, y: number, here?: boolean): void; end(): void; move(): void; shift: ReturnType<typeof vi.fn> }, s: Surface, t: number, deck: { enabled: boolean };
   const finger = (type: string, pointerId: number, clientX = 0, clientY = 0) => canvas.fire(type, { pointerId, clientX, clientY, pointerType: 'touch', timeStamp: t });
   beforeEach(() => {
-    vi.stubGlobal('window', { setTimeout: () => 0 }); canvas = Object.assign(target(), { setPointerCapture() {} }); t = 1000; stick = { pointer: null, begin(id) { this.pointer = id as number; }, end() { this.pointer = null; }, move() {} };
-    s = new Surface(canvas as unknown as HTMLCanvasElement, deckOf(), stick as unknown as Stick, () => ({ stickZone: { x: 0, y: 94, w: 383, h: 299 }, cluster: { x: 560, y: 115, w: 288, h: 278 } }) as TouchLayout);
+    vi.stubGlobal('window', { setTimeout: () => 0 }); canvas = Object.assign(target(), { setPointerCapture() {} }); t = 1000; stick = { pointer: null, at: [0, 0, false], begin(id, x, y, here = false) { this.pointer = id; this.at = [x, y, here]; }, end() { this.pointer = null; }, move() {}, shift: vi.fn() }; deck = deckOf() as unknown as { enabled: boolean };
+    s = new Surface(canvas as unknown as HTMLCanvasElement, deck as unknown as Deck, stick as unknown as Stick, () => ({ stickZone: { x: 0, y: 94, w: 383, h: 299 }, cluster: { x: 560, y: 115, w: 288, h: 278 } }) as TouchLayout);
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -56,5 +57,25 @@ describe('Finger auf der Spielfläche', () => {
   it('eine Geste in der Joystickfläche gibt den Daumen danach wieder frei', () => {
     finger('pointerdown', 1, 120, 290); t += 40; finger('pointerdown', 2, 220, 250); expect(stick.pointer).toBeNull(); finger('pointermove', 2, 250, 230); expect(s.zoom).not.toBe(0); finger('pointerup', 2, 250, 230); expect(stick.pointer).toBe(1);
   });
+  it('ein Daumen, der unter einem Fenster liegen bleibt, lenkt danach weiter, mit neuer Mitte', () => {
+    finger('pointerdown', 1, 150, 290); finger('pointerdown', 2, 470, 200); deck.enabled = false; s.suspend(); expect(stick.pointer).toBeNull(); expect(s.count).toBe(1); finger('pointermove', 1, 190, 260); expect(stick.pointer).toBeNull();
+    deck.enabled = true; s.resume(); expect(stick.pointer).toBe(1); expect(stick.at).toEqual([190, 260, true]); t += 40; finger('pointerup', 1, 190, 260); expect(stick.pointer).toBeNull(); expect(s.taps).toEqual([]);
+  });
+  it('vergisst ihn, sobald er abhebt, abbricht oder das Fenster den Blick verliert', () => {
+    for (const end of [() => finger('pointerup', 1), () => finger('pointercancel', 1), () => s.lift()]) { finger('pointerdown', 1, 150, 290); s.suspend(); end(); s.resume(); expect(stick.pointer).toBeNull(); expect(s.count).toBe(0); }
+  });
+  it('Fenster während einer Geste: Nur der Daumen kehrt zurück', () => { finger('pointerdown', 1, 120, 290); t += 40; finger('pointerdown', 2, 220, 250); s.suspend(); expect(s.count).toBe(1); s.resume(); expect(stick.pointer).toBe(1); });
+  it('nach dem Drehen setzt er erst bei der nächsten Bewegung neu an', () => { finger('pointerdown', 1, 150, 290); s.turned(); expect(stick.pointer).toBeNull(); finger('pointermove', 1, 90, 600); expect(stick.at).toEqual([90, 600, true]); });
+  it('schiebt die Adressleiste das Bild, wandert die Mitte mit', () => { finger('pointerdown', 1, 150, 290); s.shifted(); finger('pointermove', 1, 151, 240); expect(stick.shift).toHaveBeenCalledWith(1, -50); finger('pointermove', 1, 160, 240); expect(stick.shift).toHaveBeenCalledTimes(1); });
   it('weit auseinander liegende Finger in der Fläche sind keine Geste', () => { finger('pointerdown', 1, 60, 300); t += 40; finger('pointerdown', 2, 370, 120); expect(stick.pointer).toBe(1); });
+});
+
+describe('Seite hält still', () => {
+  const list = (o: Partial<Pan> = {}): Pan => ({ x: false, y: true, left: 0, top: 50, maxLeft: 0, maxTop: 200, ...o });
+  it('lässt rollen, was in dieser Richtung etwas zu rollen hat', () => {
+    expect(canPan([list()], 2, -20, true)).toBe(true); expect(canPan([list()], 20, 3, true)).toBe(false); expect(canPan([list({ x: true, maxLeft: 90 })], -20, 3, true)).toBe(true);
+    expect(canPan([], 0, 20, true)).toBe(false); expect(canPan([list({ maxTop: 0, top: 0 })], 0, -20, true)).toBe(false); expect(canPan([list({ maxTop: 0 }), list()], 0, -20, true)).toBe(true);
+  });
+  it('am Ende eines Bereichs federt ohne `overscroll-behavior` nichts weiter', () => { const end = list({ top: 200 }), top = list({ top: 0 }); expect(canPan([end], 0, -20, false)).toBe(false); expect(canPan([end], 0, 20, false)).toBe(true); expect(canPan([top], 0, 20, false)).toBe(false); expect(canPan([end], 0, -20, true)).toBe(true); });
+  it('kennt die Ränder, an denen Safari blättert', () => { expect(atEdge(6, 852)).toBe(true); expect(atEdge(846, 852)).toBe(true); expect(atEdge(60, 852)).toBe(false); });
 });

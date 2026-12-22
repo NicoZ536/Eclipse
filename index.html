@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>ROGUE DUO – ECLIPSE</title>
-  <meta name="description" content="Isometrisches Dark-Fantasy-Action-RPG für zwei Wanderer – solo mit KI-Begleiter oder im Online-Koop." />
+  <meta name="description" content="Isometrisches Dark-Fantasy-Action-RPG für einen bis vier Wanderer: allein mit Begleiter oder gemeinsam im Netz." />
   <meta name="theme-color" content="#0b0a10" />
   <meta name="color-scheme" content="dark" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -47,6 +47,8 @@
       }
       window.bootFailed = function (text) { say(text || 'Das Spiel ließ sich nicht laden. Prüfe deine Verbindung und versuche es noch einmal.', true); };
       addEventListener('error', function (e) { var t = e.target; if (t && t.tagName ? t.tagName === 'SCRIPT' : e.message) window.bootFailed(); }, true);
+      // Scheitert der Start selbst, ersetzt main.ts den ganzen Inhalt durch seinen Fehlertext: Bild und Knopf kommen dann von hier dazu.
+      new MutationObserver(function (_, watch) { var boot = document.getElementById('boot'); if (!boot) return watch.disconnect(); if (failed || boot.querySelector('span')) return; var why = boot.textContent, line = document.createElement('span'); watch.disconnect(); boot.textContent = ''; boot.appendChild(line); say(why, true); }).observe(document.getElementById('boot'), { childList: true });
       timer = setTimeout(function () { say('Das dauert länger als sonst. Du kannst warten oder neu laden.'); }, 20000);
     })();
   </script>

@@ -3,6 +3,7 @@
  * Standard ist ohne 3D-Bild (Software-GL braucht dafür je Aufnahme 20–40 s statt 5 s). WORLD=1 zeichnet die Welt mit, QUALITY=high in voller Güte.
  * BG=bild.png legt ein stehendes Bild der Welt hinter die Oberfläche: Lesbarkeit prüfen ohne Wartezeit.
  * Telefongrößen tragen den sicheren Bereich ihres Geräts (Dynamic Island, Home-Leiste); SAFE=0 schaltet ihn ab, SCALE=0.85|1.3 setzt die Schriftgröße.
+ * Gemeldet werden Knöpfe außerhalb des Bildes, von einem Rahmen abgeschnittene Knöpfe und Schrift unter 11,4 px in Fenstern.
  * node src/ui/dev/shots.mjs <zielordner> <szenario,szenario|alle> [größe,größe|alle] – Szenarien stehen in scenes.mjs.
  */
 import { chromium } from '@playwright/test';
@@ -27,6 +28,12 @@ for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
       await SCENES[name](page, { width, height, touch: !!touch }); if (process.env.BG) await page.addStyleTag({ content: `#game{opacity:0!important}body{background:url(data:image/png;base64,${readFileSync(process.env.BG).toString('base64')}) center/cover!important}` });
       await page.waitForTimeout(350);
       const over = await page.evaluate(() => [...document.querySelectorAll('#ui *')].filter((e) => { const r = e.getBoundingClientRect(); return e.matches('button,h1,h2,h3,p,input') && r.width && !e.closest('.scroll,.tabs,.floaters,.plates') && getComputedStyle(e).visibility !== 'hidden' && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1 || r.top < -1); }).slice(0, 4).map((e) => e.className + '|' + e.textContent.slice(0, 24)));
+      // Knöpfe, die ein Vorfahr mit overflow:hidden abschneidet: im Bild leicht zu übersehen, für den Spieler unerreichbar
+      const cut = await page.evaluate(() => [...document.querySelectorAll('.layer-panel button,.layer-modal button,.layer-ask button,.layer-screen button')].filter((e) => { const r = e.getBoundingClientRect(); if (!r.width || e.closest('.tabs') || getComputedStyle(e).position === 'absolute') return false;
+        for (let p = e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue; const q = p.getBoundingClientRect(), y = s.overflowY === 'auto' || s.overflowY === 'scroll'; if (r.right > q.right + 2 || r.left < q.left - 2 || (!y && (r.bottom > q.bottom + 2 || r.top < q.top - 2))) return true; if (y) return false; } return false; }).slice(0, 4).map((e) => `${e.dataset.fk ?? e.className}|${e.textContent.slice(0, 20)}`));
+      const tiny = await page.evaluate(() => [...new Map([...document.querySelectorAll('.layer-panel *,.layer-modal *,.layer-ask *,.layer-screen *')].filter((e) => !e.closest('svg,[hidden]') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 11.4).map((e) => [e.tagName + e.className, `${parseFloat(getComputedStyle(e).fontSize).toFixed(1)} ${e.closest('[class]').className}|${e.textContent.trim().slice(0, 16)}`])).values()].slice(0, 6));
+      if (tiny.length) console.log(name, sz, 'kleine Schrift:', tiny.join(' ; '));
+      if (cut.length) console.log(name, sz, 'abgeschnitten:', cut.join(' ; '));
       await page.screenshot({ path: `${dir}/${name}-${sz}.png` }); console.log(`${name}-${sz} ${((Date.now() - t0) / 1000).toFixed(1)} s`); if (over.length) console.log(name, sz, 'ragt hinaus:', over.join(' ; '));
     } catch (e) { errors.push(String(e.message).slice(0, 300)); }
     if (errors.length) { bad++; console.log(name, sz, 'FEHLER', errors.slice(0, 3).join(' | ')); } await ctx.close();

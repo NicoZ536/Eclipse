@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
-import type { LevelMap, MapRoom } from '../src/contracts/sim';
-import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, hitLabel, linkNote, litRays, mapFit, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
+import type { Actor, LevelMap, MapRoom, Zone } from '../src/contracts/sim';
+import type { Member } from '../src/ui/core/party';
+import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, linkNote, memberNote, litRays, mapFit, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
 import { Space, besideBody, labelAbove, titleFits } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
@@ -33,6 +34,10 @@ describe('HUD: Platzordnung', () => {
     for (let a = 0; a < 6.28; a += 0.1) { s.edge(o, 426, 196, Math.cos(a), Math.sin(a), 17); expect(s.blocked(o.x, o.y + 17, 34, 34)).toBe(false); s.begin(); expect(o.x).toBeGreaterThan(20); expect(o.x).toBeLessThan(832); expect(o.y).toBeGreaterThan(20); expect(o.y).toBeLessThan(373); }
   });
   it('zwei Pfeile in dieselbe Richtung liegen nicht aufeinander', () => { const s = space(), a = { x: 0, y: 0 }, b = { x: 0, y: 0 }; s.begin(); s.edge(a, 426, 196, 0, -1, 17); s.edge(b, 426, 196, 0, -1, 17); expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(34); });
+  it('Randpfeile gleiten neben einen Ruf und melden, wenn nirgends Platz ist', () => {
+    const s = space(), o = { x: 0, y: 0 }; s.begin(); s.hold(300, 220, 200, 50); s.edge(o, 426, 196, -1, 0, 17, 15); expect(s.cramped).toBe(false); expect(o.x + 17 <= 200 || o.x - 17 >= 400 || o.y + 32 <= 170 || o.y - 17 >= 220).toBe(true);
+    s.hold(200, 393, 400, 393); s.edge(o, 426, 196, -1, 0, 17, 15); expect(s.cramped).toBe(true);
+  });
   it('Namen weichen ein kurzes Stück und treten sonst zurück', () => {
     const s = space(), near = { x: 190, y: 75 }, deep = { x: 760, y: 310 };
     expect(s.fit(near, 80, 20, 40)).toBe(true); expect(s.blocked(near.x, near.y, 80, 20)).toBe(false); expect(s.fit(deep, 80, 20, 40)).toBe(false);
@@ -80,6 +85,35 @@ describe('HUD: Verbindung', () => {
   it('schweigt allein und bei stehender Verbindung, meldet sonst Partner und Zustand', () => {
     expect(linkNote('solo', { status: 'offline', players: [] })).toBe(null); expect(linkNote('client', { status: 'connected', players: [me, mate] })).toBe(null);
     expect(linkNote('client', { status: 'reconnecting', players: [me, mate] })).toContain('Nyx'); expect(linkNote('host', { status: 'waiting', players: [me, { ...mate, connected: false }] })).toContain('Nyx'); expect(linkNote('host', { status: 'failed', players: [] })).toBeTruthy();
+  });
+  it('nennt den Namen aus der Welt, wenn die Lobby den Mitspieler nicht mehr führt, und bleibt ohne Namen grammatisch', () => {
+    expect(linkNote('client', { status: 'reconnecting', players: [me] }, 'Astra')).toContain('Verbindung zu Astra wird'); expect(linkNote('client', { status: 'reconnecting', players: [me] })).toBe('Die Verbindung wird wiederhergestellt\u00a0…');
+    expect(linkNote('host', { status: 'reconnecting', players: [me, mate] })).toContain('Nyx hat die Verbindung verloren. Der Platz bleibt frei');
+  });
+  it('nennt zu mehreren genau die Fehlenden', () => {
+    const e = { ...mate, name: 'Elowen', connected: false }, m = { ...mate, name: 'Morwen', connected: false };
+    expect(linkNote('host', { status: 'connected', players: [me, mate, e] })).toBe('Warte auf Elowen\u00a0…'); expect(linkNote('client', { status: 'connected', players: [me, mate, e, m] })).toBe('Warte auf Elowen und Morwen\u00a0…');
+    expect(linkNote('host', { status: 'reconnecting', players: [me, mate, e, m] })).toBe('Elowen und Morwen haben die Verbindung verloren. Die Plätze bleiben frei\u00a0…'); expect(linkNote('client', { status: 'reconnecting', players: [me, mate, e] })).toBe('Die Verbindung wird wiederhergestellt\u00a0…');
+  });
+});
+
+describe('HUD: Gruppe', () => {
+  const m = (name: string, o: Partial<Actor> = {}, x: Partial<Member> = {}): Member => ({ actor: { name, x: 0, z: 0, downed: false, dead: false, revive: 0, bleedout: 45, ...o } as Actor, glyph: 'shade', color: '#fff', human: true, connected: true, ...x });
+  it('sagt am Boden, wer hilft und wer helfen könnte', () => {
+    const me = { x: 0, z: 0, revive: 0 }; expect(helpLine([m('Aldric', {}, { human: false })], me)).toBe('Aldric kämpft sich zu dir durch'); expect(helpLine([m('Nyx')], me)).toBe('Nyx kann dich aufrichten');
+    expect(helpLine([m('Nyx'), m('Elowen', { downed: true }), m('Morwen')], me)).toBe('Nyx und Morwen können dich aufrichten'); expect(helpLine([m('Nyx', {}, { connected: false }), m('Elowen', { dead: true })], me)).toBe('Niemand ist mehr da, der dir aufhilft');
+    expect(helpLine([m('Nyx', { x: 9 }), m('Morwen', { x: 1.5 })], { ...me, revive: 0.4 })).toBe('Morwen richtet dich auf');
+  });
+  it('Gruppenzeile meldet nur, was abweicht', () => {
+    expect(memberNote(m('Nyx'))).toBe(''); expect(memberNote(m('Nyx', { downed: true, bleedout: 18.2 }))).toBe('Am Boden 19'); expect(memberNote(m('Nyx', { downed: true, revive: 0.45 }))).toBe('Hilfe 45\u00a0%'); expect(memberNote(m('Nyx', { downed: true, dead: true }))).toBe('Gefallen'); expect(memberNote(m('Nyx', {}, { connected: false }))).toBe('Getrennt');
+  });
+});
+
+describe('HUD: Siegel und Licht', () => {
+  const z = (look: string, tags: string[], o: Partial<Zone> = {}) => ({ look, tags, team: 'heroes', progress: 0.5, ...o }) as Zone;
+  it('Lichtkreise der Finsternis sind keine Siegel und bekommen eine eigene Zeile', () => {
+    expect(isSeal(z('oath', ['seal']))).toBe(true); expect(isSeal(z('lone_light', ['light']))).toBe(false); expect(isSeal(z('oath', ['seal'], { team: 'foes' }))).toBe(false);
+    expect(lightLine([z('oath', ['seal'])])).toBe(''); expect(lightLine([z('fallen_light', ['light']), z('lone_light', ['light'])])).toBe('Bleibt im Licht'); expect(lightLine([z('shared_light', ['light'])])).toBe('Bleibt zusammen im Licht');
   });
 });
 
@@ -164,6 +198,11 @@ describe('Hinweise', () => {
   it('der Hinweis zum Aufrichten endet, sobald aufgerichtet wird oder niemand mehr liegt', () => {
     const down = { ...base, partnerDown: true, pill: true }, make = () => { const g = new HintGuide(['move']); for (let i = 0; i < 20; i++) g.step(0.1, down); expect(g.step(0.1, down)).toBe('revive'); return g; };
     const a = make(); expect(a.step(0.1, { ...down, reviving: true })).toBe(null); expect(a.takeSeen()).toEqual(['revive']); const b = make(); expect(b.step(0.1, base)).toBe(null); expect(b.takeSeen()).toEqual([]);
+  });
+  it('Fingergesten kommen spät und nur am Touchgerät', () => {
+    const run = (s: HintSense, seen: string[]) => { const g = new HintGuide(seen); let id: string | null = null; for (let i = 0; i < 30 && !id; i++) id = g.step(0.1, s); return id; }, basics = ['move', 'attack', 'heavy', 'abilities', 'map'], fight = { ...base, foeNear: true, foes: 3, kills: 9 }, rest = { ...base, rooms: 4, mates: 2 };
+    expect(run({ ...fight, touch: true }, basics)).toBe('target'); expect(run(fight, basics)).toBe(null); expect(run({ ...fight, touch: true, foes: 1 }, basics)).toBe(null); expect(run({ ...fight, touch: true }, ['move', 'attack', 'heavy'])).toBe(null);
+    expect(run({ ...rest, touch: true }, basics)).toBe('mark'); expect(run({ ...rest, touch: true, mates: 0 }, basics)).toBe(null);
   });
   it('was der Spieler schon kann, wird nicht mehr erklärt', () => { const g = new HintGuide([]); g.done('move'); g.done('attack'); let id = null as string | null; for (let i = 0; i < 100; i++) id = g.step(0.1, { ...base, foeNear: true }) ?? id; expect(id).toBe(null); });
 });

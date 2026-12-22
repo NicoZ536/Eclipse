@@ -3,13 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { addEventListener?: unknown }).addEventListener ??= () => {}; });
 import '../src/sim/content';
 import { defaultSettings } from '../src/meta/profile';
-import type { GameSession, LobbyState } from '../src/contracts/app';
+import type { AppApi, GameSession, LobbyPlayer, LobbyState } from '../src/contracts/app';
+import type { CharacterSave } from '../src/contracts/meta';
 import { boonRank, digitIndex, giftSign, Lull, readOffer, speakerGlyph, splitBoonOptions, splitLabel } from '../src/ui/panels/dialog';
-import { abandonText, leaveText, restRole } from '../src/ui/panels/pause';
+import { abandonText, crewSize, leaveText, restRole } from '../src/ui/panels/pause';
 import { KEY_GROUPS, rebind } from '../src/ui/panels/settings/keys';
-import { backupTime, importProblem, saveFileName, signalingProblem } from '../src/ui/panels/settings/vault';
+import { backupTime, importProblem } from '../src/ui/panels/settings/vault';
+import { KEEP, inIphoneTab, markTip, saveFileName, storageNote, tipSeen, titleTip } from '../src/ui/panels/settings/keep';
 import { TARGET_MODES } from '../src/ui/panels/settings/aim';
 import { cleanCode, lobbyKey } from '../src/ui/screens/lobby';
+import { allReady, canReady, leaveRoomText, roomHints, roomOpen, seatsOf, takenIn } from '../src/ui/screens/lobby/seats';
+import { sortHeroes } from '../src/ui/screens/lobby/heroes';
 import { countUp, endingOf, unlockLines } from '../src/ui/screens/result';
 import { backTarget } from '../src/ui/screens/create';
 
@@ -50,7 +54,6 @@ describe('Einstellungen', () => {
   });
   it('bietet jede Aktion genau einmal zur Belegung an', () => { expect(KEY_GROUPS.flatMap((g) => g.actions).sort()).toEqual(Object.keys(keys).sort()); });
   it('erklärt jede Zielwahl', () => { expect(TARGET_MODES.map((m) => m.id)).toEqual(['smart', 'nearest', 'facing', 'weakest', 'manual']); });
-  it('prüft die Serveradresse', () => { expect(signalingProblem('', true)).toBeNull(); expect(signalingProblem('wss://a.de/peerjs', true)).toBeNull(); expect(signalingProblem('ws://localhost:9000', true)).toBeNull(); for (const u of ['a.de', 'https://a.de', 'ws://a.de']) expect(signalingProblem(u, true)).toBeTruthy(); expect(signalingProblem('ws://a.de', false)).toBeNull(); });
   it('übersetzt technische Lesefehler', () => { expect(importProblem('Unexpected token U in JSON')).toMatch(/keinen gültigen Spielstand/); expect(importProblem('Prüfsumme stimmt nicht.')).toBe('Prüfsumme stimmt nicht.'); expect(saveFileName(new Date(2026, 0, 5))).toBe('rogue-duo-eclipse-2026-01-05.txt'); });
 });
 
@@ -61,6 +64,10 @@ describe('Rast', () => {
     for (const r of ['solo', 'host', 'client'] as const) { const t = leaveText(r, true, 0.424).text; expect(t).toContain('alle Erfahrung'); expect(t).toContain('42\u00a0%'); expect(t).not.toMatch(/nicht abgerechnet|verloren/); }
     expect(leaveText('client', true, 0.4).text).toContain('Begleiter'); expect(leaveText('host', false).danger).toBe(true); expect(leaveText('open', false).text).toContain('Raum schließt'); expect(leaveText('joining', false).yes).toBe('Verlassen');
   });
+  it('spricht zu mehreren anders als zu zweit', () => {
+    expect(abandonText(0.4, 'host', 3)).toContain('deine Mitspieler'); expect(leaveText('host', true, 0.4, 2)).toMatchObject({ title: 'Die Gruppe verlassen?' }); expect(leaveText('client', false, null, 2).text).toContain('Die anderen'); expect(leaveText('client', false).title).toBe('Das Duo verlassen?');
+    const s = { state: { actors: [{ kind: 'player' }, { kind: 'player' }, { kind: 'foe' }] } } as unknown as GameSession; expect(crewSize(s, { players: [] })).toBe(1); expect(crewSize(s, { players: [me, nyx, elowen] })).toBe(2); expect(crewSize(null, { players: [] })).toBe(0);
+  });
   it('nennt einen Lauf ohne jeden Fortschritt keine Niederlage', () => { expect(abandonText(null, 'solo')).toContain('nicht als Niederlage'); expect(abandonText(null, 'solo')).not.toContain('gescheitert'); });
   it('richtet sich nach dem Mitspieler, nicht nach der Rolle', () => {
     const world = (role: 'solo' | 'host' | 'client', n: number) => ({ role, state: { actors: [...Array.from({ length: n }, () => ({ kind: 'player' })), { kind: 'companion' }] } }) as unknown as GameSession, room = (o: object) => ({ role: null, status: 'offline', players: [], ...o }) as unknown as LobbyState;
@@ -69,11 +76,47 @@ describe('Rast', () => {
   });
 });
 
+const who = (o: Partial<LobbyPlayer>): LobbyPlayer => ({ name: 'Nyx', classId: 'shade', level: 5, ready: false, host: false, local: false, connected: true, ...o });
+const me = who({ name: 'Torvald', classId: 'guardian', local: true, host: true, slot: 0 }), nyx = who({ slot: 1 }), elowen = who({ name: 'Elowen', classId: 'arcanist', slot: 2 }), morwen = who({ name: 'Morwen', classId: 'soulcaller', slot: 3 });
+const roomOf = (players: LobbyPlayer[], o: Partial<LobbyState> = {}) => ({ role: 'host', status: 'connected', code: 'GLUT42', players, ...o }) as LobbyState;
+describe('Raum für vier', () => {
+  it('setzt jeden auf seinen festen Platz und färbt Mitspieler der Reihe nach', () => {
+    const s = seatsOf([morwen, me, elowen]); expect(s.map((x) => x.player?.name)).toEqual(['Torvald', undefined, 'Elowen', 'Morwen']); expect(s[0]!.own).toBe(true); expect(s[2]!.color).toBe('#44e6cf'); expect(s[3]!.color).toBe('#9dbdf0');
+    const g = seatsOf([{ ...me, host: false, slot: undefined }, who({ host: true })]); expect(g.map((x) => x.player?.name)).toEqual(['Nyx', 'Torvald', undefined, undefined]); expect(seatsOf([{ ...me }, { ...nyx, slot: 0 }]).filter((x) => x.player).length).toBe(2);
+  });
+  it('sagt für zwei bis vier Spieler, worauf gewartet wird', () => {
+    expect(roomHints(roomOf([me, nyx]))).toEqual(['Seid ihr beide bereit, geht es von selbst weiter.']); expect(roomHints(roomOf([me, nyx, elowen]))[0]).toContain('Sind alle bereit');
+    expect(roomHints(roomOf([{ ...me, ready: true }, nyx, elowen, { ...morwen, ready: true }]))[0]).toBe('Warte auf Nyx und Elowen. Dann geht es von selbst weiter.');
+    expect(roomHints(roomOf([{ ...me, ready: true }, { ...nyx, ready: true }, { ...elowen, connected: false }]))).toEqual(['Elowen hat die Verbindung verloren. Der Platz bleibt eine Weile frei.']);
+    expect(roomHints(roomOf([me], { status: 'waiting' }))[0]).toContain('vorgehen'); expect(roomHints(roomOf([me, nyx], { status: 'reconnecting', role: 'client' }))).toHaveLength(1);
+  });
+  it('bricht erst auf, wenn alle Anwesenden bereit sind', () => {
+    const r = { ...me, ready: true }, n = { ...nyx, ready: true }; expect(allReady(roomOf([r, n]))).toBe(true); expect(allReady(roomOf([r, n, elowen]))).toBe(false); expect(allReady(roomOf([r]))).toBe(false); expect(allReady(roomOf([r, n, { ...elowen, connected: false }]))).toBe(true);
+    expect(canReady(roomOf([me]))).toBe(false); expect(canReady(roomOf([me, nyx]))).toBe(true); expect(canReady(roomOf([me, nyx], { status: 'reconnecting' }))).toBe(false);
+  });
+  it('lädt weiter ein, bis alle Plätze besetzt sind', () => { expect(roomOpen(roomOf([me, nyx, elowen]))).toBe(true); expect(roomOpen(roomOf([me, nyx, elowen, morwen]))).toBe(false); expect(roomOpen(roomOf([me], { status: 'failed' }))).toBe(false); expect(roomOpen(roomOf([me], { code: '' }))).toBe(false); });
+  it('kennt vergebene Klassen und stellt wählbare Wanderer nach vorn', () => {
+    expect(takenIn(roomOf([me, nyx]))).toEqual(['shade']); expect(takenIn(roomOf([me], { needClass: { taken: ['guardian'] } }))).toEqual(['guardian']);
+    const c = (id: string, classId: string, level: number) => ({ id, classId, level }) as CharacterSave; expect(sortHeroes([c('a', 'shade', 9), c('b', 'arcanist', 2), c('c', 'guardian', 4)], ['shade']).map((x) => x.id)).toEqual(['c', 'b', 'a']);
+  });
+  it('fragt vor dem Verlassen nur, wenn es jemanden betrifft', () => { expect(leaveRoomText(roomOf([me]))).toBeNull(); expect(leaveRoomText(roomOf([me, nyx]))).toContain('für Nyx'); expect(leaveRoomText(roomOf([me, nyx, elowen]))).toContain('die anderen'); expect(leaveRoomText(roomOf([me, nyx], { role: 'client' }))).toContain('Code'); });
+});
+
+describe('Aufbewahrung und iPhone', () => {
+  const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+  it('erkennt nur den Tab von Safari auf dem iPhone', () => { expect(inIphoneTab({ ua: SAFARI, app: false })).toBe(true); expect(inIphoneTab({ ua: SAFARI, app: true })).toBe(false); expect(inIphoneTab({ ua: SAFARI.replace('Version/18.1', 'CriOS/130.0'), app: false })).toBe(false); expect(inIphoneTab({ ua: 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15', app: false })).toBe(false); });
+  it('zeigt höchstens einen Hinweis, hochkant zuerst das Drehen, und jeden nur einmal', () => {
+    const at = (tall: boolean, seen: string[], iphoneTab = true, hints = true) => titleTip({ tall, iphoneTab, hints, seen: (id) => seen.includes(id) }); expect(at(true, [])).toBe('tip_turn'); expect(at(true, ['tip_turn'])).toBe('tip_install'); expect(at(false, [])).toBe('tip_install'); expect(at(false, ['tip_install'])).toBeNull(); expect(at(false, [], false)).toBeNull(); expect(at(true, [], true, false)).toBeNull();
+  });
+  it('merkt gelesene Hinweise neben denen des Kampfes', () => { const settings = { ...defaultSettings(), seenHints: ['move'] }; const app = { settings, updateSettings: (fn: (s: typeof settings) => void) => fn(settings) } as unknown as AppApi; markTip(app, 'tip_keep'); markTip(app, 'tip_keep'); expect(settings.seenHints).toEqual(['move', 'tip_keep']); expect(tipSeen(app, 'tip_keep')).toBe(true); });
+  it('warnt passend zur Auskunft des Browsers', () => { expect(storageNote({ persistence: 'granted', mayExpire: true })).toBe(KEEP.expires); expect(storageNote({ persistence: 'denied', mayExpire: false })).toBe(KEEP.tight); expect(storageNote({ persistence: 'unknown', mayExpire: false })).toBeNull(); expect(storageNote(null)).toBeNull(); });
+});
+
 describe('Lobby und Ergebnis', () => {
   it('liest Codes aus Links, Nachrichten und Handschrift', () => { for (const t of ['https://x.github.io/Eclipse/?koop=GLUT42', ' glut 42 ', 'glut-42', 'Komm ans Feuer. Code: GLUT42', '?join=glut42']) expect(cleanCode(t)).toBe('GLUT42'); expect(cleanCode('AB')).toBe('AB'); });
-  it('zeichnet bei neuem Ping nicht neu', () => { const l = { status: 'connected' as const, role: 'host' as const, code: 'A', link: '', error: null, ping: 10, players: [], manual: null }; expect(lobbyKey({ ...l, ping: 99 })).toBe(lobbyKey(l)); expect(lobbyKey({ ...l, error: 'x' })).not.toBe(lobbyKey(l)); });
+  it('zeichnet bei neuem Ping nicht neu', () => { const l = { status: 'connected' as const, role: 'host' as const, code: 'A', link: '', error: null, ping: 10, players: [], manual: null }; expect(lobbyKey({ ...l, ping: 99 })).toBe(lobbyKey(l)); for (const o of [{ error: 'x' }, { note: 'y' }, { needClass: { taken: ['shade' as const] } }]) expect(lobbyKey({ ...l, ...o })).not.toBe(lobbyKey(l)); });
   it('kennt neben Sieg und Niederlage die abgerissene Verbindung', () => { expect([{ victory: true }, { victory: false }, { victory: false, disconnected: true }].map(endingOf)).toEqual(['won', 'lost', 'cut']); });
-  it('führt aus der Erschaffung dorthin zurück, woher man kam', () => { expect(backTarget(true, 'title', 2)).toBe('game'); expect(backTarget(false, 'select', 2)).toBe('select'); expect(backTarget(false, 'title', 2)).toBe('title'); expect(backTarget(false, 'select', 0)).toBe('title'); });
+  it('führt aus der Erschaffung dorthin zurück, woher man kam', () => { expect(backTarget(true, 'title', 2)).toBe('game'); expect(backTarget(false, 'select', 2)).toBe('select'); expect(backTarget(false, 'title', 2)).toBe('title'); expect(backTarget(false, 'select', 0)).toBe('title'); expect(backTarget(false, 'coop', 0)).toBe('title'); expect(backTarget(false, 'lobby', 2)).toBe('lobby'); });
   it('zählt genau auf den Endwert', () => { expect(countUp(1240, 0)).toBe(0); expect(countUp(1240, 1)).toBe(1240); expect(countUp(1240, 0.5)).toBeGreaterThan(620); expect(countUp(7, 0.99)).toBeLessThanOrEqual(7); });
   it('wiederholt nichts, was schon groß zu sehen ist', () => { const unlocked = ['Level 8 erreicht', 'Neue Region: X', 'Ziel erreicht: Y', 'Gepäck voll: 2 Funde zerlegt']; expect(unlockLines({ unlocked, levelsGained: 1, goals: ['g'], autoSalvaged: 2 })).toEqual(['Neue Region: X']); expect(unlockLines({ unlocked, levelsGained: 0 })).toEqual(unlocked); });
 });

@@ -5,7 +5,7 @@ import type { ItemInstance } from '../../contracts/meta';
 import { INVENTORY_CAP, canEquip, costText, equip, markSeen, salvage, sell, toggleLock, unequip } from '../../meta/actions';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw, setClass, setText, type Child } from '../core/dom';
-import { SLOT_NAME } from '../core/format';
+import { SLOT_NAME, nbsp } from '../core/format';
 import { hideTip } from '../core/tip';
 import { btn, frame, iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
@@ -13,7 +13,6 @@ import { GROUPS, SORTS, activeFilters, arrange, defaultFilter, isValuable, pickU
 import { doll } from './hero/doll';
 import { itemDetail, multiDetail, overview, type DetailHooks } from './hero/itemdetail';
 import { purse, rarityGem } from './hero/parts';
-import { tie } from './hero/tree';
 import { isBetter } from './hero/better';
 import { itemCell } from './itemview';
 
@@ -63,7 +62,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     const at = gridCells().findIndex((e) => e.classList.contains('sel')), free = items.filter((i) => !i.locked), dear = free.filter(isValuable), y = yieldOf(free); if (!free.length) return ui.toast('Gesperrte Gegenstände sind geschützt.');
     if (dear.length || free.length > 1) {
       const gain = how === 'salvage' ? costText(y.salvage) : costText({ gold: y.gold }), names = dear.slice(0, 4).map((i) => i.name).join(', ') + (dear.length > 4 ? ` und ${dear.length - 4} weitere` : '');
-      const ok = await ui.confirm({ title: free.length === 1 ? `${free[0]!.name} ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?` : `${free.length} Gegenstände ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?`, text: `${free.length > 1 && dear.length ? `Darunter Wertvolles: ${names}.\n` : ''}Du erhältst ${tie(gain)}.`, yes: how === 'salvage' ? 'Zerlegen' : 'Verkaufen', danger: dear.length > 0 });
+      const ok = await ui.confirm({ title: free.length === 1 ? `${free[0]!.name} ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?` : `${free.length} Gegenstände ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?`, text: `${free.length > 1 && dear.length ? `Darunter Wertvolles: ${names}.\n` : ''}Du erhältst ${nbsp(gain)}.`, yes: how === 'salvage' ? 'Zerlegen' : 'Verkaufen', danger: dear.length > 0 });
       if (!ok || closed) return;
     }
     const ids = free.map((i) => i.uid), r = perform(how === 'salvage' ? salvage(ids) : sell(ids)); if (!r.ok) return;

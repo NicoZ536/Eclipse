@@ -4,15 +4,16 @@ import { learnTalent, resetTalents, talentResetCost, talentStatus } from '../../
 import { Talents } from '../../../sim/registry';
 import type { Ui } from '../../core/ctx';
 import { h, type Child } from '../../core/dom';
+import { nbsp } from '../../core/format';
 import { attachTip } from '../../core/tip';
 import { btn, empty, iconBtn } from '../../core/widgets';
 import { engraved, icon } from '../../icons/icon';
 import type { HeroPage } from '../character';
 import { confirmReset, points } from './parts';
-import { canLearn, detour, placeOf, specTrees, spentIn, tie, treeLinks, type SpecTree } from './tree';
+import { canLearn, detour, placeOf, specTrees, spentIn, treeLinks, type SpecTree } from './tree';
 
 export const KIND_NAME: Record<TalentDef['kind'], string> = { passive: 'Passiv', upgrade: 'Verbesserung', alternate: 'Wandlung', keystone: 'Schlüsseltalent', synergy: 'Synergie' };
-const KIND_HINT: Record<TalentDef['kind'], string> = { passive: 'wirkt immer', upgrade: 'stärkt eine Fähigkeit', alternate: 'verändert eine Fähigkeit', keystone: 'prägt deinen Stil', synergy: 'belohnt das Duo' };
+const KIND_HINT: Record<TalentDef['kind'], string> = { passive: 'wirkt immer', upgrade: 'stärkt eine Fähigkeit', alternate: 'verändert eine Fähigkeit', keystone: 'prägt deinen Stil', synergy: 'belohnt Zusammenspiel' };
 const poly = (n: number, r: number, r2 = r, turn = 0) => Array.from({ length: n }, (_, i) => { const a = turn + (i / n) * Math.PI * 2, k = i % 2 ? r2 : r; return `${(30 + Math.sin(a) * k).toFixed(1)} ${(30 - Math.cos(a) * k).toFixed(1)}`; }).join('L');
 /** Gestochene Fassung je Talentart: Kreis, Raute, Sechseck, Stern, verschlungene Ringe. */
 const SHAPE: Record<TalentDef['kind'], [string, string]> = {
@@ -34,7 +35,7 @@ export function talentsTab(ui: Ui, again: () => void): HeroPage {
     const c = hero(), s = talentStatus(c, t.id), p = placeOf(t, tree.rows, flat), can = canLearn(c, t.id);
     const n = h('button.talent', { type: 'button', class: `k-${t.kind} s-${s.state}${can ? ' can' : ''}${sel === t.id ? ' sel' : ''}`, style: `left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%`, 'data-fk': 't-' + t.id, 'aria-label': `${t.name}, ${KIND_NAME[t.kind]}, Rang ${s.rank} von ${t.maxRank}${s.reason ? ', ' + s.reason : ''}`, 'aria-pressed': String(sel === t.id), onclick: () => { ui.click(); sel = t.id; again(); } },
       shape(t.kind), engraved(t.icon || t.id), h('b.t-rank', t.maxRank > 1 || s.rank ? `${s.rank}/${t.maxRank}` : icon(s.state === 'locked' ? 'lock' : 'plus')));
-    attachTip(ui, n, () => h('div.t-tip', h('h4', t.name), h('small', `${KIND_NAME[t.kind]}, Rang ${s.rank}/${t.maxRank}`), h('p', tie(t.desc(Math.max(1, s.rank)))), s.reason ? h('p.bad', s.reason) : null), false); return n;
+    attachTip(ui, n, () => h('div.t-tip', h('h4', t.name), h('small', `${KIND_NAME[t.kind]}, Rang ${s.rank}/${t.maxRank}`), h('p', nbsp(t.desc(Math.max(1, s.rank)))), s.reason ? h('p.bad', s.reason) : null), false); return n;
   };
   const chart = (tree: SpecTree, flat: boolean): HTMLElement => {
     const c = hero(), at = (t: TalentDef) => { const p = placeOf(t, tree.rows, flat); return [p.x * 300, p.y * 300] as const; };
@@ -55,7 +56,7 @@ export function talentsTab(ui: Ui, again: () => void): HeroPage {
     return [h('header.ab-head', h('span.talent.still', { class: `k-${t.kind} s-${s.state}` }, shape(t.kind), engraved(t.icon || t.id)), h('div', h('h3', t.name), h('p.dim', `${KIND_NAME[t.kind]}, ${KIND_HINT[t.kind]}`)), iconBtn(ui, 'close', 'Schließen', () => { sel = null; again(); }, 'sheet-close')),
       h('div.detail-scroll.scroll', { 'data-keep': 't-' + t.id },
         t.maxRank > 1 ? h('p.ranks', Array.from({ length: t.maxRank }, (_, i) => h('i', { class: i < s.rank ? 'on' : '' })), h('span', `Rang ${s.rank} von ${t.maxRank}`)) : null,
-        s.rank ? h('div.rank-text', h('small', t.maxRank > 1 ? 'Jetzt' : 'Erlernt'), h('p', tie(t.desc(s.rank)))) : null, s.rank < t.maxRank ? h('div.rank-text.next', h('small', s.rank ? 'Nächster Rang' : 'Mit dem ersten Punkt'), h('p', tie(t.desc(s.rank + 1)))) : null,
+        s.rank ? h('div.rank-text', h('small', t.maxRank > 1 ? 'Jetzt' : 'Erlernt'), h('p', nbsp(t.desc(s.rank)))) : null, s.rank < t.maxRank ? h('div.rank-text.next', h('small', s.rank ? 'Nächster Rang' : 'Mit dem ersten Punkt'), h('p', nbsp(t.desc(s.rank + 1)))) : null,
         t.requires.length ? h('p.dim.small', 'Baut auf: ', t.requires.map((r) => Talents.find(r)?.name ?? r).join(', ')) : null),
       h('footer.detail-foot', why && s.state !== 'maxed' ? h('p.why', icon('lock'), why) : null, learn)];
   };

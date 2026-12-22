@@ -1,4 +1,4 @@
-import { play } from './util.mjs';
+import { need, party, play } from './util.mjs';
 const press = async (p, sel) => { const l = p.locator(sel).first(); if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await l.tap(); else await l.click(); };
 /** So lange ruhen Klicks nach einer Handlung (core/guard.ts) */
 const REST = 430;
@@ -9,6 +9,8 @@ const at = async (p, panel, o = {}) => {
   await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.waitForTimeout(150); if (o.tab && await p.locator(`[data-fk="tab-${o.tab}"]`).count()) await press(p, `[data-fk="tab-${o.tab}"]`);
   for (const s of o.click ?? []) { await press(p, s); await p.waitForTimeout(60); }
 };
+/** Gruppe in der Zuflucht, dann ein Gebäude */
+const group = async (p, n, o, panel, sel, prep) => { await play(p, 'hub'); if (prep) { await p.evaluate(prep); await p.waitForTimeout(500); } await party(p, n, o); await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.waitForTimeout(200); if (sel) await press(p, sel); };
 /** Sechs echte Gegenstände statt Musterdaten, damit Wertebereiche stimmen */
 const forged = async () => { const a = window.__app, c = a.character, { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), rng = new Rng(77); const mk = (rarity, slot) => generateItem(rng, { itemLevel: 8, classId: c.classId, rarity, slot }); c.equipment = { weapon: mk('epic', 'weapon'), chest: mk('rare', 'chest'), helm: mk('uncommon', 'helm'), ring1: mk('legendary', 'ring'), boots: mk('common', 'boots'), offhand: mk('rare', 'offhand') }; c.equipment.weapon.upgrade = 3; c.inventory = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'rare', 'uncommon', 'common', 'epic', 'rare', 'uncommon'].map((r) => mk(r)); c.inventory[3].locked = true; a.profile.hub.market.items = []; a.profile.hub.market.seed = 5; };
 /** Erstmals erreichte Ziele melden sich nacheinander und lägen über dem Bild */
@@ -57,6 +59,10 @@ export default {
   bVow: (p) => at(p, 'sanctuary', { prep: () => { const p = window.__app.profile; p.hub.buildings.sanctuary = 1; p.hub.sanctuary = { vow_blood: 1 }; }, click: ['[data-fk="vow_stone"]'] }),
   /** als Gast im Koop: Host bestimmt Ziel, Begleiter und Wechsel ruhen */
   bGuest: (p) => at(p, 'portal', { prep: () => Object.assign(window.__app.lobby, { status: 'connected', role: 'client' }) }), bGuestMates: (p) => at(p, 'training', { prep: () => Object.assign(window.__app.lobby, { status: 'connected', role: 'client' }), click: ['[data-fk="c_healer"]'] }),
+  /** Zu dritt und viert: Gastgeber und Gast am Portal, Training, Synergien. `then` läuft, sobald die Gruppe steht. */
+  bParty: (p) => group(p, 4, { states: ['ok', 'ok', 'lost'] }, 'portal'), bPartyTwo: (p) => group(p, 2, { states: [] }, 'portal'), bPartyGuest: (p) => group(p, 4, { role: 'client', states: [] }, 'portal'),
+  bPartyMates: (p) => group(p, 4, { states: ['ok', 'ok', 'lost'] }, 'training', '[data-fk="c_healer"]'), bPartySyn: (p) => group(p, 3, { states: [] }, 'archive', '[data-fk="tab-syn"]'),
+  bPartyHeroes: async (p) => { await group(p, 3, { states: [] }, 'training', '[data-fk="tab-heroes"]', () => { const a = window.__app, id = a.character.id; a.createCharacter('Skadi', 'shade'); a.selectCharacter(id); a.enterHub(); }); await press(p, '.ar-rows .bl-row:nth-child(2)'); need(/führt schon Nyx/.test(await p.locator('.bl-why').innerText()), 'belegte Klasse wird benannt'); },
   bPortal: (p) => at(p, 'portal', { click: ['[data-fk="rg-valtheris"]', '[data-fk="df-veteran"]'] }),
   bPortalNew: (p) => at(p, 'portal', { lvl: 1, prep: () => { const s = window.__app.profile.story; s.unlockedRegions = ['woods']; s.unlockedDifficulties = ['wanderer']; s.bosses = {}; }, click: ['[data-fk="rg-citadel"]'] }),
   bPortalAll: (p) => at(p, 'portal', { lvl: 22, prep: wide }),

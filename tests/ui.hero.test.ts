@@ -92,6 +92,7 @@ describe('Zeichen und Beschriftungen', () => {
   it('hält Zahl und Zugehöriges zusammen', () => {
     const n = '\u00a0'; expect(nbsp('richtet 130 % Eisschaden an, 4 Schläge in 3 s, dann 2 sähe man')).toBe(`richtet 130${n}% Eisschaden an, 4${n}Schläge in 3${n}s, dann 2 sähe man`);
     expect(nbsp('Würfe übrig: 3.')).toBe(`Würfe übrig:${n}3.`); expect(nbsp('ab Level 12 und Stufe 3')).toBe(`ab Level${n}12 und Stufe${n}3`); expect(nbsp('Zeit: 3 schnelle Hiebe')).toBe('Zeit: 3 schnelle Hiebe');
+    expect(nbsp('Noch 12 Min. oder 2 Std. und 30 Sek., 4,5 m weit; Rest: 12.400?')).toBe(`Noch 12${n}Min. oder 2${n}Std. und 30${n}Sek., 4,5${n}m weit; Rest:${n}12.400?`); for (const t of ['alle 3 nahen Gegner', 'um 12. Danach', '']) expect(nbsp(t)).toBe(t); const once = nbsp('Level 5: 30 % in 2 s'); expect(nbsp(once)).toBe(once);
   });
   it('nennt Tasten deutsch', () => { expect(['Delete', 'PageUp', 'Home', 'End', 'Insert', 'NumpadAdd', 'NumpadEnter', 'Numpad7', 'ShiftLeft', 'KeyZ', 'F4', undefined].map(keyLabel)).toEqual(['Entf', 'Bild ↑', 'Pos1', 'Ende', 'Einfg', 'Num +', 'Num Enter', 'Num 7', 'Umsch', 'Y', 'F4', '–']); });
 });

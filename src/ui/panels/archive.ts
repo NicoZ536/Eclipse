@@ -9,6 +9,7 @@ import { DIFFICULTY_NAME, nbsp, num1 } from '../core/format';
 import { empty, iconBtn } from '../core/widgets';
 import { ELEMENT_COLOR, ELEMENT_NAME, engraved, icon } from '../icons/icon';
 import { affinities, bestiary, FAMILY, loreGroups, ROLE, synergyCues, visions, type Cue } from './buildings/library';
+import { fellows } from './buildings/partner';
 import { actBar, buildingView, detail, hush, split, type BuildingView } from './buildings/shared';
 import { vignetteSvg } from './buildings/vignettes';
 
@@ -55,9 +56,9 @@ export function archivePanel(ui: Ui, arg?: string): View {
   // ---- Synergien
   const cue = (c: Cue) => h('li', { style: `--e:${c.element ? ELEMENT_COLOR[c.element] : 'var(--moon)'}` }, h('span.rune', engraved(c.icon, c.element)), h('span', c.word));
   const synergies = () => {
-    const all = Synergies.all(), cur = all.find((x) => x.id === pick.syn) ?? all[0]; if (!cur) return empty('duo', 'Noch unerforscht', 'Ysolde sammelt noch, welche Kräfte einander nähren.'); const q = synergyCues(cur), or = (l: Cue[]): Child => h('ul.ar-cues', l.map(cue));
-    return split(h('div.bl-grid.scroll', { 'data-keep': 'syn' }, h('div.ar-rows.two', all.map((x) => row('syn', x.id, x === cur, h('span.rune', { style: `--e:${ELEMENT_COLOR[x.element]}` }, engraved(x.icon, x.element)), x.name, x.coop ? h('span.with', 'Nur zu zweit') : 'Auch allein')))),
-      detail('syn-' + cur.id, [h('div.al-head', h('span.rune', { style: `--e:${ELEMENT_COLOR[cur.element]}` }, engraved(cur.icon, cur.element)), h('div', h('h3', cur.name), h('p', { class: cur.coop ? 'with' : 'dim' }, cur.coop ? 'Braucht zwei Helden. Dein Begleiter zählt.' : 'Gelingt auch allein, zu zweit aber leichter.'))), h('p', cur.desc), h('div.ar-recipe', h('div', h('h4', 'Zuerst'), or(q.setup)), icon('next', undefined, 'faint'), h('div', h('h4', 'Dann'), or(q.trigger))), (q.setup.length > 1 || q.trigger.length > 1) ? h('p.bl-note', 'Von jeder Seite genügt eines.') : null]));
+    const all = Synergies.all(), group = fellows(app).length > 1, cur = all.find((x) => x.id === pick.syn) ?? all[0]; if (!cur) return empty('duo', 'Noch unerforscht', 'Ysolde sammelt noch, welche Kräfte einander nähren.'); const q = synergyCues(cur), or = (l: Cue[]): Child => h('ul.ar-cues', l.map(cue));
+    return split(h('div.bl-grid.scroll', { 'data-keep': 'syn' }, h('div.ar-rows.two', all.map((x) => row('syn', x.id, x === cur, h('span.rune', { style: `--e:${ELEMENT_COLOR[x.element]}` }, engraved(x.icon, x.element)), x.name, x.coop ? h('span.with', group ? 'Nur gemeinsam' : 'Nur zu zweit') : 'Auch allein')))),
+      detail('syn-' + cur.id, [h('div.al-head', h('span.rune', { style: `--e:${ELEMENT_COLOR[cur.element]}` }, engraved(cur.icon, cur.element)), h('div', h('h3', cur.name), h('p', { class: cur.coop ? 'with' : 'dim' }, cur.coop ? (group ? 'Braucht zwei Helden. Welche zwei von euch, ist gleich.' : 'Braucht zwei Helden. Dein Begleiter zählt.') : `Gelingt auch allein, ${group ? 'gemeinsam' : 'zu zweit'} aber leichter.`))), h('p', cur.desc), h('div.ar-recipe', h('div', h('h4', 'Zuerst'), or(q.setup)), icon('next', undefined, 'faint'), h('div', h('h4', 'Dann'), or(q.trigger))), (q.setup.length > 1 || q.trigger.length > 1) ? h('p.bl-note', 'Von jeder Seite genügt eines.') : null]));
   };
 
   // ---- Bestiarium

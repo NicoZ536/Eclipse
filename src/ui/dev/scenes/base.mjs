@@ -1,5 +1,5 @@
 /** Grundlagen der Oberfläche: mehrere Finger, Fokus, Rückfragen, Rollen. Die Szenen prüfen und fotografieren den Endzustand. */
-import { char, fingers, go, mid, need, play, rich, sim } from './util.mjs';
+import { char, fingers, go, mid, need, party, play, rich, sim } from './util.mjs';
 
 const wait = (p, ms) => p.waitForTimeout(ms);
 const open = async (p, name) => { await p.evaluate((n) => window.__app.emit('panel', n), name); await wait(p, 250); };
@@ -11,6 +11,10 @@ const press = async (p, i, ms = 120) => { await p.evaluate((k) => { window.__pad
 const clicks = (p) => p.evaluate(() => { window.__clicks = []; addEventListener('click', (e) => window.__clicks.push(`${e.isTrusted ? 'echt' : 'eigen'}:${e.target.closest('button')?.dataset.fk ?? e.target.className}`), true); });
 
 export default {
+  /** Zu viert unterwegs: einer verwundet, einer gefallen, einer getrennt (Vorlage für alle Szenen mit party()) */
+  partyWorld: async (p) => { await play(p, 'woods'); const m = await party(p, 4); await wait(p, 900); const n = await sim(p, (w) => w.players.length); need(n === 4 && m.length === 3, 'vier Spieler in der Welt: ' + m.map((x) => `${x.name} ${x.state}`).join(', ')); },
+  partyTwo: async (p) => { await play(p, 'woods'); await party(p, 2); await wait(p, 900); },
+  partyGuest: async (p) => { await play(p, 'hub'); await party(p, 3, { role: 'client', states: [], ready: [true, false] }); await wait(p, 900); need(await p.evaluate(() => window.__app.lobby.players[1].local), 'Gast sitzt auf Platz 1'); },
   /** Daumen auf dem Joystick, zweiter Finger bedient alles andere */
   baseMulti: async (p, s) => {
     await play(p, 'woods'); await wait(p, 600); const f = await fingers(p), jx = s.width * 0.2, jy = s.height * 0.72; await clicks(p);
@@ -41,6 +45,28 @@ export default {
     await p.evaluate(() => document.querySelector('.window [aria-label="Schließen"]').click()); await open(p, 'inventory'); await clicks(p); const g = await p.locator('.bag-scroll').boundingBox(), sel = () => p.evaluate(() => document.querySelector('.bag-scroll').scrollTop);
     await f.down(1, g.x + 30, g.y + g.height * 0.8); await f.move(1, g.x + 30, g.y + g.height * 0.2, 10); await f.up(1); await wait(p, 400); const t1 = await sel(); console.log('    gerollt', t1); need(!(await p.evaluate(() => window.__clicks.length)), 'Rollen mit einem Finger klickt nicht');
     await p.evaluate(() => { document.querySelector('.bag-scroll').scrollTop = 0; }); await f.down(1, 20, 20); await f.down(2, g.x + 30, g.y + g.height * 0.8); await f.move(2, g.x + 30, g.y + g.height * 0.2, 10); await f.up(2); await f.up(1); await wait(p, 400); console.log('    mit zweitem Finger gerollt', await sel()); need(!(await p.evaluate(() => window.__clicks.length)), 'Rollen mit dem zweiten Finger klickt nicht');
+  },
+  /** Drehen und Adressleiste: im Spiel, mit Fenster, Gebäude und Gespräch. Danach muss alles sitzen, als wäre es in dieser Größe geöffnet worden. */
+  baseTurn: async (p, s) => {
+    const at = (w, h) => p.setViewportSize({ width: w, height: h }).then(() => wait(p, 700)), look = () => p.evaluate(() => { const ui = document.querySelector('#ui'), r = (e) => e?.getBoundingClientRect(), out = [...document.querySelectorAll('#ui button,#ui h2')].filter((e) => { const b = r(e); return b.width && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.scroll,.tabs,[inert],.beacons') && (b.right > innerWidth + 1 || b.left < -1 || b.bottom > innerHeight + 1 || b.top < -1); }).map((e) => (e.dataset.fk ?? e.className) + '|' + e.textContent.slice(0, 16)); return { rem: document.documentElement.style.fontSize, cls: ['phone', 'port', 'land'].filter((c) => ui.classList.contains(c)).join(' '), busy: ui.classList.contains('busy'), paused: window.__app.paused, w: r(ui).width, h: r(ui).height, off: scrollX + scrollY, out }; });
+    const [w, h] = [s.width, s.height], cycle = async (what, busy) => {
+      const a = await look(); for (const [x, y] of [[w, h - 50], [h, w], [h, w - 90], [w, h]]) { await at(x, y); const b = await look(); need(b.cls === `phone ${y > x ? 'port' : 'land'}` && b.w === x && b.h === y && !b.off && b.busy === busy && b.paused === busy, `${what} ${x}x${y}: ${b.cls}, ${b.rem}`); if (b.out.length) console.log('    ragt hinaus', what, `${x}x${y}`, b.out.slice(0, 5).join(' ; ')); }
+      const b = await look(); need(b.rem === a.rem && b.cls === a.cls, `${what}: zurück wie zuvor`);
+    };
+    await play(p, 'woods'); await wait(p, 600); await cycle('Spiel', false); await open(p, 'inventory'); await cycle('Inventar', true); await p.evaluate(() => document.querySelector('.window [aria-label="Schließen"]').click()); await wait(p, 200); await open(p, 'smithy'); await cycle('Schmiede', true); await p.evaluate(() => document.querySelector('.window [aria-label="Schließen"]').click()); await wait(p, 200);
+    await p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), x = window.__app.session; offerBoons(x.world, x.localId, { extra: 1 }); }); await p.locator('.gift').first().waitFor({ timeout: 8000 }); await cycle('Segen', true); await wait(p, 400); await p.locator('.gift').first().tap(); await p.locator('.dialog-veil').waitFor({ state: 'detached', timeout: 5000 });
+    // Drehen mit aufliegendem Daumen: danach steuert ein neuer Griff wieder
+    const f = await fingers(p); await f.down(1, w * 0.2, h * 0.72); await f.move(1, w * 0.2 + 30, h * 0.72); await at(h, w); await f.up(1); await at(w, h); const pos = () => sim(p, (_, me) => [me.x, me.z]), a = await pos(); await f.down(1, w * 0.2, h * 0.72); await f.move(1, w * 0.2, h * 0.72 - 34); await wait(p, 900); const b = await pos(), still = Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.3; await f.up(1); need(!still, 'nach dem Drehen läuft der Held wieder');
+  },
+  /** Doppeltipp auf das Schließkreuz öffnet nicht, was darunter liegt */
+  baseClose: async (p) => {
+    await play(p, 'woods'); await wait(p, 500); const f = await fingers(p); await open(p, 'inventory'); await wait(p, 300); const [x, y] = await mid(p, '.window [aria-label="Schließen"]'); await f.tap(1, x, y); await wait(p, 90); await f.tap(1, x + 2, y + 1); await wait(p, 300);
+    need(!(await count(p, '.window')), 'Doppeltipp schließt nur'); await wait(p, 400); await f.tap(1, ...(await mid(p, '.minimap'))); await wait(p, 300); need(await count(p, '[data-panel="map"]'), 'einzelner Tipp öffnet die Karte danach wieder');
+  },
+  /** „Weniger Bewegung“ folgt dem System einmal, danach dem Schalter – auch ohne Helden */
+  baseMotion: async (p) => {
+    const on = () => p.evaluate(() => window.__app.settings.reducedMotion), again = async () => { await wait(p, 1200); await p.reload(); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 }); };
+    await p.emulateMedia({ reducedMotion: 'reduce' }); await p.evaluate(() => localStorage.clear()); await again(); need(await on(), 'erster Start übernimmt das System'); await p.evaluate(() => window.__app.updateSettings((s) => { s.reducedMotion = false; })); await again(); need(!(await on()), 'abgeschaltet bleibt abgeschaltet');
   },
   /** Rückfragen: Startfokus, gehaltene Taste, Schonfrist, Lebensdauer, Fokus zurück */
   baseAsk: async (p) => {

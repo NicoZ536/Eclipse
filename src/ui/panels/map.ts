@@ -3,8 +3,9 @@ import type { Interactable, MapRoom, RoomType, SimEvent } from '../../contracts/
 import { BUILDING_NAME, DIFFICULTY_NAME } from '../../meta/actions';
 import { Regions } from '../../sim/registry';
 import type { Ui, View } from '../core/ctx';
-import { h, setClass, setStyle, setText } from '../core/dom';
+import { h, setClass, setHtml, setStyle, setText, setVar } from '../core/dom';
 import { clock } from '../core/format';
+import { memberOf, readParty, type Member } from '../core/party';
 import { frame, iconBtn } from '../core/widgets';
 import { engravedSvg, icon, iconSvg } from '../icons/icon';
 import { fogOf } from '../hud/fog';
@@ -59,9 +60,12 @@ export function mapPanel(ui: Ui): View {
     }
     pins.replaceChildren(...list.map((p) => p.el)); legend();
   };
-  const me = h('div.mk.me', { html: '<svg viewBox="0 0 40 40"><path d="M20 3 33 35 20 27 7 35Z"/></svg>' }), mate = h('div.mk.mate', h('i.icon')), goal = h('div.mk.goal', { html: `<i class="icon">${iconSvg('star')}</i>` }); live.append(goal, mate, me);
-  const flags: { el: HTMLElement; u: number; v: number }[] = [], put = (el: HTMLElement, u: number, v: number, extra = '') => setStyle(el, 'transform', `translate3d(${(view.w / 2 + (u - view.u) * view.k).toFixed(1)}px,${(view.h / 2 + (v - view.v) * view.k).toFixed(1)}px,0)${extra}`);
-  const flag = (x: number, z: number, own: boolean) => { const p = at(x, z), f = { el: h('div.mk.flag', { style: `--c:${own ? '#ffd58a' : '#44e6cf'}`, html: iconSvg('ping') }), u: p.x, v: p.y }; for (const o of flags.splice(0)) o.el.remove(); flags.push(f); live.append(f.el); put(f.el, f.u, f.v); };
+  const me = h('div.mk.me', { html: '<svg viewBox="0 0 40 40"><path d="M20 3 33 35 20 27 7 35Z"/></svg>' }), goal = h('div.mk.goal', { html: `<i class="icon">${iconSvg('star')}</i>` }); live.append(goal, me);
+  /** Mitspieler: Scheibe in ihrer Farbe mit Klassenzeichen, dieselben Farben wie in der Spielanzeige */
+  const party: Member[] = [], mates: HTMLElement[] = [], group = () => readParty(s.state.actors, s.localId, app.lobby, party);
+  const flags: { el: HTMLElement; u: number; v: number; by: number }[] = [], put = (el: HTMLElement, u: number, v: number, extra = '') => setStyle(el, 'transform', `translate3d(${(view.w / 2 + (u - view.u) * view.k).toFixed(1)}px,${(view.h / 2 + (v - view.v) * view.k).toFixed(1)}px,0)${extra}`);
+  /** Jeder hat eine Marke; zu mehreren steht das Zeichen des Absenders dabei. */
+  const flag = (x: number, z: number, by: number) => { const p = at(x, z), from = memberOf(group(), by), f = { el: h('div.mk.flag', { style: `--c:${from?.color ?? (by === s.localId ? '#ffd58a' : '#44e6cf')}`, html: iconSvg('ping') }, from && party.length > 1 ? h('i.icon.mk-by', { html: iconSvg(from.glyph) }) : null), u: p.x, v: p.y, by }, old = flags.findIndex((o) => o.by === by); if (old >= 0) flags.splice(old, 1)[0]!.el.remove(); flags.push(f); live.append(f.el); put(f.el, f.u, f.v); };
   /** Beschriftungen weichen einander aus: wichtige Orte zuerst. */
   const place = () => {
     const taken: number[][] = [], X = (u: number) => view.w / 2 + (u - view.u) * view.k, Y = (v: number) => view.h / 2 + (v - view.v) * view.k;
@@ -73,9 +77,12 @@ export function mapPanel(ui: Ui): View {
     for (const f of flags) put(f.el, f.u, f.v); setStyle(scale.firstElementChild as HTMLElement, 'width', `${Math.round(view.k * 20)}px`);
   };
   const moveLive = () => {
-    const a = s.state.actors.find((q) => q.id === s.localId), b = s.state.actors.find((q) => q.id !== s.localId && (q.kind === 'player' || q.kind === 'companion') && !q.dead);
+    const a = s.state.actors.find((q) => q.id === s.localId); group();
     if (a) { const p = at(a.x, a.z), f = toView(Math.sin(a.facing), Math.cos(a.facing), sheet.yaw); put(me, p.x, p.y, ` rotate(${Math.round((Math.atan2(f.x, -f.y) * 180) / Math.PI)}deg)`); }
-    setStyle(mate, 'display', b ? '' : 'none'); if (b) { const p = at(b.x, b.z); put(mate, p.x, p.y); if (mate.dataset.id !== b.defId) { mate.dataset.id = b.defId; mate.firstElementChild!.innerHTML = iconSvg(b.defId); } }
+    for (let i = 0; i < Math.max(party.length, mates.length); i++) {
+      const m = party[i], el = (mates[i] ??= live.insertBefore(h('div.mk.mate', h('i.icon')), me)), b = m && !m.actor.dead ? m.actor : null; setStyle(el, 'display', b ? '' : 'none'); if (!m || !b) continue;
+      const p = at(b.x, b.z); put(el, p.x, p.y); setHtml(el.firstElementChild!, iconSvg(m.glyph)); setVar(el, '--c', m.color); setClass(el, 'down', b.downed); setClass(el, 'lost', !m.connected);
+    }
     setStyle(goal, 'display', run.goal ? '' : 'none'); if (run.goal) { const p = at(run.goal.x, run.goal.z); put(goal, p.x, p.y); if (a) setText(facts.goal, metres(Math.hypot(run.goal.x - a.x, run.goal.z - a.z))); }
     setText(order, run.objective); setText(facts.time, clock(run.time)); setText(facts.secrets, String(run.secrets)); const rooms = map.rooms.filter((r) => r.type !== 'secret'); setText(facts.found, `${rooms.filter((r) => run.discovered.includes(r.id)).length} von ${rooms.length}`);
   };
@@ -87,7 +94,7 @@ export function mapPanel(ui: Ui): View {
   const touched = () => { limit(); moving = 0.16; dirty = true; };
   const zoom = (f: number, x = view.w / 2, y = view.h / 2) => { const u = view.u + (x - view.w / 2) / view.k, v = view.v + (y - view.h / 2) / view.k; view.k *= f; limit(); view.u = u - (x - view.w / 2) / view.k; view.v = v - (y - view.h / 2) / view.k; touched(); };
   /** ändert sich, sobald Orte dazukommen oder verschwinden */
-  const state = () => `${run.discovered.length}|${run.cleared.length}|${s.state.interactables.reduce((n, i) => n + (i.state === 2 ? 1 : 0), 0)}|${s.state.interactables.length}`;
+  const state = () => `${run.discovered.length}|${run.cleared.length}|${s.state.interactables.reduce((n, i) => n + (i.state === 2 ? 1 : 0), 0)}|${s.state.interactables.length}|${group().length}`;
   const measure = () => { const w = host.clientWidth, ht = host.clientHeight; if (!w || (w === view.w && ht === view.h)) return; const first = !view.w; view.w = w; view.h = ht; if (first) fit(); limit(); dirty = true; };
   const home = () => { const a = s.state.actors.find((q) => q.id === s.localId); if (!a) return; const p = at(a.x, a.z); view.u = p.x; view.v = p.y; view.k = Math.max(view.k, 6); touched(); };
 
@@ -102,13 +109,14 @@ export function mapPanel(ui: Ui): View {
     ptr.set(e.pointerId, p);
   });
   const up = (e: PointerEvent) => {
-    if (!ptr.delete(e.pointerId)) return; if (e.type === 'pointerup' && start && e.timeStamp - start.t < 500) { const p = local(e), w = fromView(view.u + (p.x - view.w / 2) / view.k, view.v + (p.y - view.h / 2) / view.k, sheet.yaw); app.command({ cmd: 'ping', x: w.x, z: w.z }); flag(w.x, w.z, true); ui.click(); } start = null;
+    if (!ptr.delete(e.pointerId)) return; if (e.type === 'pointerup' && start && e.timeStamp - start.t < 500) { const p = local(e), w = fromView(view.u + (p.x - view.w / 2) / view.k, view.v + (p.y - view.h / 2) / view.k, sheet.yaw); app.command({ cmd: 'ping', x: w.x, z: w.z }); flag(w.x, w.z, s.localId); ui.click(); } start = null;
   };
   host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up); host.addEventListener('wheel', (e) => { e.preventDefault(); const r = host.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 
   // ---- Randspalte
   const key = h('ul.map-key'); const legend = () => {
     const rows = new Map<string, HTMLElement>(), add = (g: string, t: string, cls = '') => { if (!rows.has(g)) rows.set(g, h('li', { class: cls }, icon(g), h('span', t))); };
+    if (group().length > 1) for (const m of party) { add(m.glyph, m.actor.name, 'ally'); rows.get(m.glyph)?.style.setProperty('--c', m.color); }
     if (run.goal) add('star', 'Auftrag', 'goal'); if (!hub) for (const r of map.rooms) if (run.discovered.includes(r.id) && ROOM[r.type]) add(...ROOM[r.type]!);
     for (const i of s.state.interactables) { const d = THING[i.kind]; if (d && i.state !== 2 && fog.seen(i.x, i.z) && (i.kind !== 'npc' || hub)) add(...d); } key.replaceChildren(...rows.values());
   };
@@ -119,7 +127,7 @@ export function mapPanel(ui: Ui): View {
   const tools = h('div.map-tools', iconBtn(ui, 'plus', 'Vergrößern', () => zoom(1.45)), iconBtn(ui, 'minus', 'Verkleinern', () => zoom(1 / 1.45)), iconBtn(ui, 'target', 'Zu mir', home)); host.append(tools);
   const el = frame(ui, { title: 'Karte', icon: 'map', cls: 'map-window' }, h('div.map-sheet', h('div.map-paper.sheet.paper', host), side));
   const north = toView(0, -1, sheet.yaw); rose.style.transform = `rotate(${Math.round((Math.atan2(north.x, -north.y) * 180) / Math.PI)}deg)`;
-  const off = app.on('sim', (e: SimEvent) => { if (e.type === 'ping' && e.playerId !== s.localId) flag(e.x, e.z, false); }); build(); stateKey = state();
+  const off = app.on('sim', (e: SimEvent) => { if (e.type === 'ping' && e.playerId !== s.localId) flag(e.x, e.z, e.playerId); }); build(); stateKey = state();
   return {
     el, dispose: off, update: () => { stateKey = ''; },
     frame(dt) {

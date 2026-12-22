@@ -1,4 +1,4 @@
-import { play, sim } from './util.mjs';
+import { party, play, sim } from './util.mjs';
 
 /** Echter Segen-Satz: von jedem Rang etwas. */
 const BOONS = [['b_ember_touch', 2], ['b_frost_trail', 1], ['b_moon_ward', 3], ['b_black_sun', 1], ['b_storm_tally', 1]];
@@ -99,7 +99,7 @@ const scenes = {
   /** Aufstieg bei reduzierter Bewegung */
   hudLevel: async (p) => { await fight(p); await quiet(p); await p.evaluate(() => window.__app.updateSettings((s) => { s.reducedMotion = true; })); await p.waitForTimeout(5000); await sim(p, (w, me) => { w.emit({ type: 'reward', playerId: me.id, xp: 4000 }); }); await p.waitForTimeout(900); await still(p, 3); },
   /** Hinweise nach „erneut zeigen“: erst alle gesehen, dann in den Einstellungen geleert */
-  hudHint: async (p) => { await p.evaluate(() => window.__app.updateSettings((s) => { s.seenHints = ['move', 'attack', 'heavy', 'dodge', 'abilities', 'potion', 'interact', 'block', 'revive', 'ultimate', 'inventory', 'map']; })); await play(p); await sim(p, (w) => { w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); }); await p.waitForTimeout(2500); if (await p.locator('.hint.on').count()) throw new Error('Hinweis trotz gesehener Liste'); await p.evaluate(() => window.__app.updateSettings((s) => { s.seenHints = []; })); await p.waitForTimeout(5000); if (!(await p.locator('.hint.on').count())) throw new Error('Hinweis erscheint nicht erneut'); },
+  hudHint: async (p) => { await p.evaluate(() => window.__app.updateSettings((s) => { s.seenHints = ['move', 'attack', 'heavy', 'dodge', 'abilities', 'potion', 'interact', 'block', 'revive', 'ultimate', 'inventory', 'map', 'target', 'mark']; })); await play(p); await sim(p, (w) => { w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); }); await p.waitForTimeout(2500); if (await p.locator('.hint.on').count()) throw new Error('Hinweis trotz gesehener Liste'); await p.evaluate(() => window.__app.updateSettings((s) => { s.seenHints = []; })); await p.waitForTimeout(5000); if (!(await p.locator('.hint.on').count())) throw new Error('Hinweis erscheint nicht erneut'); },
   /** Karte in der Expedition: einige Räume entdeckt, Partner und Ziel sichtbar */
   map: async (p, _v, region = 'woods') => { await play(p, region); await sim(p, (w, me) => {
     w.step = () => {}; const r = w.state.run, by = [...w.map.rooms].sort((a, b) => a.depth - b.depth), seen = by.slice(0, Math.ceil(by.length * 0.55)); r.discovered = seen.map((x) => x.id); r.cleared = seen.slice(1, 5).map((x) => x.id); r.time = 412; r.secrets = 1;
@@ -112,5 +112,51 @@ const scenes = {
   hudEnd: async (p) => { await play(p); await sim(p, (w) => w.endRun(true)); await p.waitForTimeout(1200); },
   hudFail: async (p) => { await play(p, 'valtheris'); await sim(p, (w) => w.endRun(false)); await p.waitForTimeout(1200); },
   hudBossDown: async (p) => { await fight(p, 'valtheris'); await quiet(p); await p.waitForTimeout(4800); await sim(p, (w) => { w.emit({ type: 'bossDown', bossId: 'fallen_guardian' }); w.state.run.objective = 'Kehrt heim oder durchsucht die Ruinen'; w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); }); await p.waitForTimeout(900); },
+};
+/** Zu mehreren im gestellten Kampf. `at` rückt die Mitspieler, opts wie bei party() */
+const crowd = async (p, n, opts = {}, cls = 'guardian') => { await fight(p, 'woods', cls); await quiet(p); await sim(p, (w) => { w.state.run.boons = {}; }); return party(p, n, opts); };
+const pings = (p, ids) => sim(p, (w, me, l) => { l.forEach((id, i) => w.command(id, { cmd: 'ping', x: me.x + [2, -3, 1, -2][i % 4], z: me.z + [1.4, 1, -3, 3][i % 4] })); }, ids);
+Object.assign(scenes, {
+  /** Zu viert: verwundet, gefallen in der Nähe, getrennt; dazu Funde und Rufe */
+  hudParty: async (p) => { await crowd(p, 4); await p.waitForTimeout(5200); await burst(p); await sim(p, (w) => { const l = w.state.actors.filter((a) => a.kind === 'player'); w.emit({ type: 'bark', actorId: l[1].id, text: 'Hinter mich. Ich halte sie auf.' }); }); await still(p, 4); },
+  hudParty3: async (p) => { await crowd(p, 3, { states: ['ok', 'wounded'] }, 'arcanist'); await p.waitForTimeout(5200); await burst(p); await still(p, 4); },
+  /** alle außerhalb des Bildes, einer davon gefallen; jeder hat eine Stelle markiert */
+  hudPartyFar: async (p) => { const m = await crowd(p, 4, { states: ['ok', 'fallen', 'lost'] }); await sim(p, (w, me, ids) => { const at = [[-26, -6], [-22, 14], [8, 30]]; ids.forEach((id, i) => { const a = w.actor(id); a.x = a.px = me.x + at[i][0]; a.z = a.pz = me.z + at[i][1]; }); }, m.map((x) => x.id)); await p.waitForTimeout(4600); await pings(p, m.map((x) => x.id)); await sim(p, (w, me) => w.command(me.id, { cmd: 'ping', x: me.x + 2, z: me.z + 4 })); await p.waitForTimeout(900); },
+  /** zwei Gefallene in Reichweite, dem einen wird schon geholfen */
+  hudPartyDown: async (p) => { const m = await crowd(p, 4, { states: ['fallen', 'fallen', 'ok'], at: [[-1.5, 0.4], [1.2, 1.4], [3.5, -2]] }); await p.evaluate(() => window.__app.updateSettings((s) => { s.hints = true; s.seenHints = ['move', 'attack', 'heavy', 'dodge', 'abilities', 'potion', 'interact', 'block', 'ultimate', 'inventory', 'map', 'target', 'mark']; })); await sim(p, (w, _me, id) => { w.actor(id).revive = 0.45; }, m[1].id); await p.waitForTimeout(5200); },
+  hudPartyLost: async (p) => { await crowd(p, 4, { states: ['ok', 'lost', 'lost'] }); await p.waitForTimeout(5200); },
+  hudPartyMirror: async (p) => { await p.evaluate(() => window.__app.updateSettings((s) => { s.touch.mirrored = true; })); await scenes.hudParty(p); },
+  /** ich liege, zwei könnten helfen */
+  hudPartyMe: async (p) => { await crowd(p, 4, { states: ['ok', 'wounded', 'fallen'] }); await sim(p, (w, me) => { me.downed = true; me.hp = 0; me.bleedout = 31; me.shield = 0; me.statuses = []; }); await p.waitForTimeout(5200); },
+  hudPartyBoss: async (p) => { await crowd(p, 4); await boss(p, 2); await p.waitForTimeout(4200); },
+  /** Finsternis: Lichtkreise statt Siegel */
+  hudLight: async (p) => { await crowd(p, 2, { states: ['ok'] }); await boss(p, 2, 'eclipse_heart'); await sim(p, (w, me) => { const o = w.state.actors.find((a) => a.kind === 'player' && a !== me); for (const a of [me, o]) w.spawnZone({ look: 'shared_light', element: 'spirit', team: 'heroes', ownerId: 1, x: a.x, z: a.z, shape: { k: 'circle', r: 6.5 }, arm: 0, life: 12, followId: a.id, tags: ['light'], progress: 0.7 }); }); await p.waitForTimeout(3600); if (await p.locator('.sl:visible,.sr-pip:visible').count()) throw new Error('Licht gilt als Siegel'); },
+  hudVeil: async (p) => { await scenes.hudBoss(p); await sim(p, (w) => { const b = w.state.actors.find((a) => a.boss); b.statuses.push({ id: 'invisible', t: 5, dur: 6, stacks: 1, srcId: 0, value: 1 }); }); await p.waitForTimeout(1500); },
+  /** Zwei Ladungen: eine bereit, die zweite füllt sich */
+  hudCharges: async (p) => { await fight(p, 'woods', 'shade', { energy: 0.9 }); await quiet(p); await sim(p, (w, me) => { const [a, b] = me.setup.abilities; me.charges = { [a]: { max: 2, spare: a + '_spare' }, [b]: { max: 2, spare: b + '_spare' } }; delete me.cooldowns[a]; me.cooldowns[a + '_spare'] = 8; me.cooldowns[b] = 3; me.cooldowns[b + '_spare'] = 11; }); await p.waitForTimeout(4200); await sim(p, (w, me) => { me.cooldowns[me.setup.abilities[0] + '_spare'] = 3; }); await p.waitForTimeout(1200); },
+  /** Truhe im Raum, in dem noch gekämpft wird */
+  hudShut: async (p) => { await fight(p); await quiet(p); await sim(p, (w, me) => { const r = w.map.rooms.reduce((m, x) => (Math.hypot(x.x - me.x, x.z - me.z) < Math.hypot(m.x - me.x, m.z - me.z) ? x : m)); w.state.interactables.push({ id: 9001, kind: 'chest', x: me.x + 1, z: me.z - 1, rot: 0, radius: 0.8, state: 0, prompt: 'Truhe öffnen', hold: 1, progress: 0, roomId: r.id, data: {} }); }); await p.waitForTimeout(5200); },
+  /** Späte Hinweise zu Fingergesten und zur Deckung: hintAt(…) stellt genau einen frei */
+  hudHintTarget: (p) => hintAt(p, 'target'), hudHintMark: (p) => hintAt(p, 'mark'), hudHintBlock: (p) => hintAt(p, 'block'),
+  /** Ruf des Begleiters und Auftrag in zwölf Richtungen: Die Marke gleitet daneben oder schweigt, nie liegt sie darunter */
+  hudBarkGoal: async (p, v) => {
+    await way(p, v, 0, 30); const bad = [];
+    for (let i = 0; i < 12; i++) {
+      const w = (i / 12) * Math.PI * 2; await goalAt(p, Math.cos(w) * 30, Math.sin(w) * 30); await sim(p, (x) => { const c = x.state.actors.find((q) => q.kind === 'companion'); x.emit({ type: 'bark', actorId: c.id, text: 'Der Wald ist älter als jeder Schwur. Bleib nah bei mir.' }); }); await run(p, 1.2);
+      const r = await p.evaluate(() => { const b = document.querySelector('.bark:not([style*="display: none"])')?.getBoundingClientRect(), g = document.querySelector('.beacon.goal'); if (!b?.width) return 'kein Ruf'; if (g.style.display === 'none') return 'still'; return [...g.querySelectorAll('.bc-f,.bc-d')].some((e) => { const q = document.createRange(); q.selectNodeContents(e); const c = e.className === 'bc-f' ? e.getBoundingClientRect() : q.getBoundingClientRect(); return c.left < b.right - 1 && c.right > b.left + 1 && c.top < b.bottom - 1 && c.bottom > b.top + 1; }) ? 'verdeckt' : 'frei'; });
+      console.log('   ', i * 30, r); if (r === 'verdeckt') bad.push(i * 30);
+    }
+    if (bad.length) throw new Error('Ruf verdeckt Auftragsmarke bei ' + bad.join(', '));
+  },
+  mapParty: async (p, v) => {
+    await scenes.map(p, v); const m = await party(p, 4, { states: ['ok', 'fallen', 'lost'] });
+    await sim(p, (w, me, ids) => { const l = w.map.rooms.filter((r) => w.state.run.discovered.includes(r.id) && Math.hypot(r.x - me.x, r.z - me.z) > 12); ids.forEach((id, i) => { const a = w.actor(id), r = l[i]; a.x = a.px = r.x + 5; a.z = a.pz = r.z + 3; window.__app.emit('sim', { type: 'ping', playerId: id, x: r.x - 8, z: r.z - 7 }); }); }, m.map((x) => x.id)); await p.waitForTimeout(6000);
+  },
+});
+const ALL = ['move', 'attack', 'heavy', 'dodge', 'abilities', 'potion', 'interact', 'block', 'revive', 'ultimate', 'inventory', 'map', 'target', 'mark'];
+const hintAt = async (p, id) => {
+  await p.evaluate((l) => window.__app.updateSettings((s) => { s.seenHints = l; }), ALL.filter((x) => x !== id)); await fight(p); await party(p, 3, { states: ['ok', 'ok'] });
+  await sim(p, (w, me, h) => { if (h === 'mark') { w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); w.state.run.discovered = [0, 1, 2, 3]; } }, id); await p.waitForTimeout(5200);
+  await sim(p, (w, me, h) => { const foe = w.state.actors.find((a) => a.team === 'foes'); for (let i = 0; i < 7; i++) { if (h === 'target') w.emit({ type: 'death', actorId: 0, killerId: me.id, kind: 'enemy', defId: 'lost', x: 0, z: 0, elite: false, boss: false }); if (h === 'block') w.emit({ type: 'hit', srcId: foe.id, dstId: me.id, x: me.x, z: me.z, amount: 9, crit: false, element: 'physical', heavy: false, blocked: false, shielded: false, dot: false, dir: 0 }); } }, id); await p.waitForTimeout(2600);
 };
 export default scenes;

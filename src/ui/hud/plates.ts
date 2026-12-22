@@ -5,7 +5,7 @@ import type { Ui } from '../core/ctx';
 import { h, setClass, setStyle, setText } from '../core/dom';
 import { StatusRow, fill } from './chips';
 import { headHeight, lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
-import { DamageTrail } from './logic';
+import { DamageTrail, unseen } from './logic';
 import type { Spot } from './space';
 
 /** Sekunden, die eine Leiste nach dem letzten Treffer stehen bleibt */
@@ -30,7 +30,7 @@ export class Plates implements HudPart {
   frame(f: HudFrame) {
     const target = this.ui.input.targetId ?? 0, slow = ++this.tick % 6 === 0, { o } = this;
     for (const a of f.s.state.actors) {
-      if (a.team !== 'foes' || a.dead || a.boss) continue; const elite = a.elite.length > 0, aimed = a.id === target, fresh = f.now - (this.hit.get(a.id) ?? -99) < FRESH; if (!elite && !aimed && !fresh) continue;
+      if (a.team !== 'foes' || a.dead || a.boss) continue; const elite = a.elite.length > 0, aimed = a.id === target, fresh = f.now - (this.hit.get(a.id) ?? -99) < FRESH; if ((!elite && !aimed && !fresh) || unseen(a)) continue;
       const x = lerpX(a, f.s), z = lerpZ(a, f.s); if (elite && !aimed && !fresh && Math.hypot(x - f.me.x, z - f.me.z) > 14) continue;
       const q = f.cam.at(x, headHeight(a) + 0.15, z); if (!q.visible) continue; const p = this.take(a); if (!p) continue; p.used = true; setStyle(p.el, 'display', ''); setClass(p.el, 'aimed', aimed); if (aimed !== p.aimed) { p.aimed = aimed; p.w = 0; }
       if (slow) p.st.update(a.statuses); if (slow || !p.w) { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; }

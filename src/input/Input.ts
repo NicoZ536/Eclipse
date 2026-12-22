@@ -7,13 +7,12 @@ import { ButtonLatch } from './latch';
 import { abilityIn, kitOf, type Kit } from './kit';
 import { PadReader, currentPad } from './gamepad';
 import { guardPage } from './pageguard';
-import { aimAhead, autoAim, dragAim, nearestToPoint, type AimPoint, type TargetQuery } from './targeting';
+import { aimAhead, autoAim, dragAim, nearestToPoint, tapTarget, type AimPoint, type TargetQuery } from './targeting';
 import { TargetTracker } from './tracker';
 import { TouchControls, type TouchAim } from './touch/controls';
 export { GAMEPAD_HELP } from './gamepad';
 
 /** So lange gilt der Zielpunkt einer ausgelösten Fähigkeit weiter, falls die Simulation sie noch puffert. */ const AIM_MEMORY = 300;
-const TAP_RADIUS = 46;
 
 /** Führt alle Geräte zusammen und erzeugt je Bild eine `PlayerInput`. */
 class GameInput implements InputApi, Deck {
@@ -27,8 +26,8 @@ class GameInput implements InputApi, Deck {
     this.touch = matchMedia('(pointer: coarse)').matches; this.device = this.touch ? 'touch' : 'mouse';
     this.keys = new KeyMouse(canvas, ui, this); this.pad = new PadReader(this); this.touchUi = new TouchControls(canvas, ui, this); guardPage(canvas, ui.querySelector<HTMLElement>('.touch-layer')!);
     addEventListener('blur', () => this.dropAll()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.dropAll(); });
-    // Rückfallebene für verschluckte Zeigerereignisse: Liegt kein Finger mehr auf, darf auch nichts mehr gehalten sein.
-    addEventListener('touchend', (e) => { if (!e.touches.length) setTimeout(() => { if (!this.fingers) this.touchUi.releaseHeld(); }); }, { passive: true }); for (const t of ['touchstart', 'touchend', 'touchcancel'] as const) addEventListener(t, (e) => { this.fingers = e.touches.length; }, { passive: true, capture: true });
+    // Rückfallebene für verschluckte Zeigerereignisse (Systemgesten): Gelten hier mehr Finger als aufliegend, als der Browser noch zählt, wird alles gelöst.
+    for (const t of ['touchstart', 'touchend', 'touchcancel'] as const) addEventListener(t, (e) => { this.fingers = e.touches.length; if (t !== 'touchstart') setTimeout(() => { if (this.touchUi.count > this.fingers) this.touchUi.releaseHeld(); }); }, { passive: true, capture: true });
     addEventListener('gamepadconnected', () => this.pollWhileDisabled());
   }
   private fingers = 0;
@@ -42,8 +41,8 @@ class GameInput implements InputApi, Deck {
   /** Die Oberfläche ruft dies bei jedem Fensterwechsel auf: Eine wartende Belegung endet, sonst bekäme die nächste Taste im Spiel einen neuen Platz. */
   setEnabled(v: boolean) {
     this.keys.captureKey(null);
-    if (v === this.enabled) return; this.enabled = v; this.dropAll();
-    if (v) { this.keys.resume(); const f = document.activeElement; if (f instanceof HTMLElement && this.ui.contains(f)) f.blur(); } else this.pollWhileDisabled();
+    if (v === this.enabled) return; this.enabled = v; this.dropAll(true);
+    if (v) { this.keys.resume(); this.touchUi.resume(); const f = document.activeElement; if (f instanceof HTMLElement && this.ui.contains(f)) f.blur(); } else this.pollWhileDisabled();
   }
   get targetId() { return this.tracker.id; }
   get targetLocked() { return this.tracker.lockedId !== 0; }
@@ -63,8 +62,8 @@ class GameInput implements InputApi, Deck {
   private setToggle(what: 'guard' | 'sprint', on: boolean) {
     if (what === 'guard') this.guardOn = on; else { this.sprintOn = on; this.still = 0; } const bit = what === 'guard' ? BTN.guard : BTN.sprint; if (on) this.latch.press(bit, 'toggle'); else this.latch.release(bit, 'toggle');
   }
-  /** Nichts bleibt gehalten: Menü, Fensterwechsel, neue Sitzung. */
-  private dropAll() { this.setToggle('guard', false); this.setToggle('sprint', false); this.keys.pause(); this.pad.mute(currentPad()); this.touchUi.releaseAll(); this.latch.clear(); this.tracker.key(false, 0); this.aiming = null; this.memory = null; this.pings.length = 0; }
+  /** Nichts bleibt gehalten: Menü, Fensterwechsel, neue Sitzung. `thumb`: Ein aufliegender Joystick-Daumen lenkt danach weiter. */
+  private dropAll(thumb = false) { this.setToggle('guard', false); this.setToggle('sprint', false); this.keys.pause(); this.pad.mute(currentPad()); if (thumb) this.touchUi.suspend(); else this.touchUi.releaseAll(); this.latch.clear(); this.tracker.key(false, 0); this.aiming = null; this.memory = null; this.pings.length = 0; }
   /** Solange ein Menü offen ist, ruht `sample`; Start, Karte und Inventar des Gamepads sollen trotzdem reagieren. */
   private pollWhileDisabled() {
     if (this.polling || this.enabled || !currentPad()) return;
@@ -73,7 +72,7 @@ class GameInput implements InputApi, Deck {
 
   // ---- Eingabe je Bild
   sample(g: GameSession, r: RenderApi): PlayerInput {
-    const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; if (g !== this.session) { this.session = g; this.tracker.reset(); this.dropAll(); }
+    const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; if (g !== this.session) { this.session = g; this.tracker.reset(); this.dropAll(true); if (this.enabled) this.touchUi.resume(); }
     const me = g.state.actors.find((a) => a.id === g.localId), idle: PlayerInput = { seq: ++this.seq, mx: 0, mz: 0, aimX: 0, aimZ: 0, buttons: 0, targetId: 0 }; if (!me) return idle;
     const pad = currentPad(); if (pad) this.pad.read(pad); else this.pad.idle();
     this.kit = kitOf(me, this.reported); this.zoom(r, dt);
@@ -124,12 +123,12 @@ class GameInput implements InputApi, Deck {
     this.memory = { point, ability: def?.id ?? '', until: now + AIM_MEMORY };
   }
 
-  /** Antippen eines Gegners legt ihn als Ziel fest; erneutes Antippen oder ein Tipp ins Leere löst ihn. */
+  /** Antippen eines Gegners legt ihn als Ziel fest; erneutes Antippen oder ein Tipp ins Leere löst ihn. Verbündete zählen dabei nicht. */
   private taps(g: GameSession, me: Actor, r: RenderApi) {
     const list = this.touchUi.surface.taps; if (!list.length) return;
     for (const t of list) {
-      let id = 0, bd = TAP_RADIUS; for (const a of g.state.actors) { if (a.team === me.team || a.dead) continue; const p = r.worldToScreen(a.x, 0.9 * a.scale, a.z); if (!p.visible) continue; const d = Math.hypot(p.x - t.x, p.y - t.y) - (a.scale - 1) * 22; if (d < bd) { bd = d; id = a.id; } }
-      if (id) this.tracker.set(id === this.tracker.lockedId ? 0 : id); else if (!t.soft) this.tracker.set(0);
+      const hit = tapTarget(g.state.actors, me, t.x, t.y, (a) => r.worldToScreen(a.x, 0.9 * a.scale, a.z));
+      if (hit) this.tracker.set(hit.id === this.tracker.lockedId ? 0 : hit.id); else if (hit === null && !t.soft) this.tracker.set(0);
     }
     list.length = 0;
   }

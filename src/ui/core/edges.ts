@@ -26,8 +26,10 @@ export class ScrollEdges {
     this.root.querySelectorAll<HTMLElement>(SEL).forEach((e) => { if (this.live.has(e)) this.size.unobserve(e); else this.live.add(e); this.size.observe(e); });
   }
   private paint(e: HTMLElement, bits: number) {
-    if ((this.drawn.get(e) ?? 0) === bits && e.classList.contains('ov') === bits > 0) return; this.drawn.set(e, bits); e.classList.toggle('ov', bits > 0); SIDES.forEach((c, i) => e.classList.toggle(c, !!(bits & (1 << i))));
+    if ((this.drawn.get(e) ?? 0) === bits && e.classList.contains('ov') === bits > 0) return; this.drawn.set(e, bits); if (bits & 2) this.fit(e); e.classList.toggle('ov', bits > 0); SIDES.forEach((c, i) => e.classList.toggle(c, !!(bits & (1 << i))));
   }
+  /** Zeilenabstand für das haftende Zeichen (base.css); das Layout ist an beiden Aufrufstellen fertig. */
+  private fit(e: HTMLElement) { const s = getComputedStyle(e), gap = s.display === 'flex' ? parseFloat(s.rowGap) || 0 : 0; e.classList.toggle('ov-raster', s.display === 'grid'); if (gap) e.style.setProperty('--ovg', `${gap}px`); }
   /** Der gewählte Reiter darf nicht außerhalb der Leiste liegen; von Hand verschobene Leisten bleiben, wo sie sind. */
   private reveal(e: HTMLElement) {
     if (!e.classList.contains('tabs') || e.scrollWidth <= e.clientWidth) return; const tab = e.querySelector<HTMLElement>('[aria-selected="true"]'), home = e.closest('.window') ?? e; if (!tab) return;

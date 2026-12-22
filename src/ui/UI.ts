@@ -41,12 +41,13 @@ class UiShell implements Ui {
     installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, this.askLayer, h('div.layer.layer-toast', this.toastBox));
     this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); this.lobbySeen = lobbyKey(app.lobby);
     const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.modalLayer, this.askLayer]) edges.watch(l);
-    addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
+    // Beim Drehen meldet iOS die Größe in mehreren Schritten, teils zu früh. Maßgeblich ist, was die Oberfläche wirklich einnimmt.
+    const sized = () => this.measure(); new ResizeObserver(sized).observe(root); addEventListener('resize', sized); addEventListener('orientationchange', () => setTimeout(sized, 250)); visualViewport?.addEventListener('resize', sized);
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
     app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged());
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
-    app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') this.clear(); });
+    app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) { this.dropDialog(); this.uncover(); } if (e.type === 'runEnd') this.clear(); });
     app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a) => this.action(a));
     installFocusNav(this, () => this.back());
@@ -86,9 +87,11 @@ class UiShell implements Ui {
     this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput(); this.startFocus(this.panelView, focus);
   }
   close() {
-    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui('close'); if (prev) return this.mountPanel(prev.name, prev.arg, prev.focus); this.dropPanel(); this.giveBack(this.below.panel);
+    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui('close'); if (prev) return this.mountPanel(prev.name, prev.arg, prev.focus); this.dropPanel(); this.uncover(); this.giveBack(this.below.panel);
   }
-  closeAll() { this.stack = []; if (this.panel) this.dropPanel(); }
+  closeAll() { this.stack = []; if (this.panel) { this.dropPanel(); this.uncover(); } }
+  /** Schloss ein Tipp das letzte Fenster, ruht seine Stelle kurz: Der zweite eines Doppeltipps träfe sonst, was darunter lag. */
+  private uncover() { if (!this.panel && !this.dialog) this.guard.settle(300, 80); }
   private dropPanel() { hideTip(); this.panelView?.dispose?.(); this.panelView = null; this.panel = null; this.panelLayer.replaceChildren(); this.syncInput(); }
   /** Alles schließen, was sich auf die bisherige Lage bezog, auch offene Rückfragen. */
   private clear() { if (this.asking) this.answer(false); this.closeAll(); this.dropDialog(); }
@@ -106,7 +109,7 @@ class UiShell implements Ui {
     const view = dialogView(this, spec); view.el.dataset.dialog = spec.kind; view.el.dataset.dialogId = spec.id; view.el.setAttribute('aria-modal', 'true'); this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
   }
   /** Notausgang für Dialoge, deren Bestätigung nie eintrifft (z. B. nach einem Verbindungsabbruch). */
-  dismissDialog() { this.dropDialog(); }
+  dismissDialog() { this.dropDialog(); this.uncover(); }
   private dropDialog() { if (!this.dialog) return; this.dialog.view.dispose?.(); this.dialog = null; this.modalLayer.replaceChildren(); this.syncInput(); }
   /** Spielsteuerung ruht und die Solo-Welt hält an, solange etwas offen ist. */
   private syncInput() {
@@ -165,8 +168,10 @@ class UiShell implements Ui {
   }
 
   // ---- Größe und Darstellung
+  private size = '';
   private measure() {
-    const w = innerWidth, ht = innerHeight, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
+    const w = this.root.clientWidth || innerWidth, ht = this.root.clientHeight || innerHeight, size = `${w}x${ht}`, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
+    if (size !== this.size) { this.size = size; hideTip(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
     this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;
     for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait]] as const) this.root.classList.toggle(c, on);
@@ -175,10 +180,11 @@ class UiShell implements Ui {
   /** `touch`/`mouse`/`gamepad` am Wurzelelement folgen dem zuletzt benutzten Gerät. */
   private device = '';
   private syncDevice() { const d = this.input.device ?? (this.input.touch ? 'touch' : 'mouse'); if (d === this.device) return; this.device = d; for (const k of ['touch', 'mouse', 'gamepad']) this.root.classList.toggle(k, k === d); this.hud?.update?.(); }
-  /** Wer im System weniger Bewegung wünscht, muss es hier nicht noch einmal suchen. Danach entscheidet der Schalter in den Einstellungen. */
+  /** Wer im System weniger Bewegung wünscht, muss es hier nicht noch einmal suchen. Übernommen wird das genau einmal je Gerät und bei jeder Änderung im System; sonst entscheidet der Schalter in den Einstellungen. */
   private followSystem() {
     const q = matchMedia('(prefers-reduced-motion: reduce)'), take = () => { if (this.app.settings.reducedMotion !== q.matches) this.app.updateSettings((s) => { s.reducedMotion = q.matches; }); };
-    if (q.matches && !this.app.profile.characters.length) take(); q.addEventListener('change', take);
+    const KEY = 'rd-motion-asked'; let asked = false; try { asked = !!localStorage.getItem(KEY); localStorage.setItem(KEY, '1'); } catch { /* ohne Speicher gilt der Wunsch des Systems bei jedem Start */ }
+    if (q.matches && !asked && !this.app.profile.characters.length) take(); q.addEventListener('change', take);
   }
   private applySettings() {
     const s = this.app.settings; this.root.classList.toggle('reduced', s.reducedMotion); this.root.classList.toggle('contrast', !!s.highContrast); this.root.classList.toggle('mirrored', s.touch.mirrored); this.syncDevice(); this.measure();

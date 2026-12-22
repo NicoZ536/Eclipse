@@ -9,7 +9,7 @@ export interface Star { x: number; y: number }
 /** Plätze in Prozent der Bühne: äußerer Kreis (ab 13 abwechselnd auf zwei Bahnen), Gelübde innen als Dreieck. */
 export function constellation(outer: number, inner: number): { outer: Star[]; inner: Star[] } {
   const ring = (n: number, rx: number, ry: number, turn: number, alt = 0) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 + turn, k = alt && i % 2 ? 1 - alt : 1; return { x: 50 + Math.cos(a) * rx * k, y: 50 + Math.sin(a) * ry * k }; });
-  return { outer: ring(outer, 40, 38, -Math.PI / 2, outer > 12 ? 0.3 : 0), inner: ring(inner, inner > 3 ? 21 : 17, inner > 3 ? 20 : 17, -Math.PI / 2) };
+  return { outer: ring(outer, 40, 38, -Math.PI / 2, outer > 12 ? 0.3 : 0), inner: ring(inner, inner > 3 ? 21 : 17, inner > 3 ? 19 : 14.5, -Math.PI / 2) };
 }
 /** Verbindungslinien: Nachbarn im Kreis und die Gelübde untereinander. */
 export function links(outer: number, inner: number): { ring: [number, number][]; vow: [number, number][] } {

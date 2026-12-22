@@ -15,6 +15,7 @@ export class Space {
   /** Eine feste Tafel kam dazu oder verschwand: vor dem nächsten Bild neu messen */ stale = false;
   w = 1; h = 1; pad = 6; /** gesperrte Ränder (Kerbe, Home-Balken) */ readonly safe = { l: 0, r: 0, t: 0, b: 0 }; readonly rects: Rect[] = []; readonly discs: Disc[] = []; readonly thumbs: Rect[] = [];
   /** in diesem Bild bereits vergebene Felder */ private taken: Rect[] = []; private n = 0; private px = 0; private py = 0;
+  /** Der zuletzt gesetzte Randpfeil fand keinen freien Platz */ cramped = false;
   /** in diesem Bild gesetzte Randpfeile */ private marks: Spot[] = []; private m = 0;
   /** in diesem Bild fest belegt: hier weicht jede Schrift, auch Namen */ private firm: Rect[] = []; private fn = 0;
   begin() { this.n = this.m = this.fn = 0; }
@@ -53,25 +54,27 @@ export class Space {
   edge(o: Spot, cx: number, cy: number, dx: number, dy: number, half: number, label = 0, tip = half, step = 7): Spot {
     if (!dx && !dy) dy = -1; const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, { safe, pad } = this, mx = pad + Math.max(half, tip * Math.abs(ux)), m = pad + Math.max(half, tip * Math.abs(uy)), above = labelAbove(ux, uy), up = above ? label : 0, down = above ? 0 : label, left = mx + safe.l, right = this.w - safe.r - mx, top = (above ? pad + half + up : m) + safe.t, bot = this.h - safe.b - (above ? m : pad + half + down);
     const tx = ux > 0 ? (right - cx) / ux : ux < 0 ? (left - cx) / ux : Infinity, ty = uy > 0 ? (bot - cy) / uy : uy < 0 ? (top - cy) / uy : Infinity, far = Math.max(half * 2, Math.min(tx, ty));
-    const free = () => !this.blocked(o.x, o.y + half + down, half * 2, half * 2 + label) && !this.thumb(o, half, up, down) && !this.near(o, half * 2.2 + label * 0.5);
-    for (let t = far; t > half * 2.6; t -= step) for (const side of this.m ? [0, half * 2.3, -half * 2.3] : [0]) {
+    this.cramped = false; const free = () => !this.covered(o, half, up, down) && !this.blocked(o.x, o.y + half + down, half * 2, half * 2 + label) && !this.thumb(o, half, up, down) && !this.near(o, half * 2.2 + label * 0.5);
+    for (let t = far; t > half * 2.6; t -= step) for (const side of this.m || this.fn ? [0, half * 2.3, -half * 2.3] : [0]) {
       o.x = cx + ux * t - uy * side; o.y = cy + uy * t + ux * side; if (o.x >= left && o.x <= right && o.y >= top && o.y <= bot && free()) return this.mark(o);
     }
-    const t = Math.min(far, half * 2.6); o.x = cx + ux * t; o.y = cy + uy * t; return this.mark(o);
+    this.cramped = true; const t = Math.min(far, half * 2.6); o.x = cx + ux * t; o.y = cy + uy * t; return this.mark(o);
   }
   /** Daumenbereiche halten Randpfeile als Ganzes frei, auch in den Lücken zwischen den Tasten. */
   private thumb(o: Spot, half: number, up: number, down: number) { for (const r of this.thumbs) if (o.x + half > r.x0 && o.x - half < r.x1 && o.y + half + down > r.y0 && o.y - half - up < r.y1) return true; return false; }
+  /** Rufe und Ringe über Gefallenen liegen höher als Randpfeile und würden sie verdecken. */
+  private covered(o: Spot, half: number, up: number, down: number) { for (let i = 0; i < this.fn; i++) { const r = this.firm[i]!; if (o.x + half > r.x0 && o.x - half < r.x1 && o.y + half + down > r.y0 && o.y - half - up < r.y1) return true; } return false; }
   private near(o: Spot, d: number) { for (let i = 0; i < this.m; i++) if (Math.hypot(this.marks[i]!.x - o.x, this.marks[i]!.y - o.y) < d) return true; return false; }
   private mark(o: Spot): Spot { const k = (this.marks[this.m++] ??= { x: 0, y: 0 }); k.x = o.x; k.y = o.y; return o; }
 }
 
 /** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen. */
-const PARTS = '.vitals,.partner,.fd,.minimap,.hud-menu,.objective,.bossbar.on,.hint.on,.linkbar.on,.titles .zone:not(.out),.intro.on .intro-band,.levelup.on,.downed.on,.wings,.medals,.disc,.dial-top>*';
+const PARTS = '.vitals,.partner,.hp-row,.fd,.minimap,.hud-menu,.objective,.bossbar.on,.hint.on,.linkbar.on,.titles .zone:not(.out),.intro.on .intro-band,.levelup.on,.downed.on,.wings,.medals,.disc,.dial-top>*';
 /** Liest die belegten Zonen aus der Oberfläche; einige Male je Sekunde genügt. */
 export function measureSpace(s: Space, root: HTMLElement, without = '') {
   s.stale = false; s.w = innerWidth; s.h = innerHeight; s.rects.length = s.discs.length = s.thumbs.length = 0;
   const q = root.querySelector('.touch-probe')?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
-  for (const e of root.querySelectorAll(`.hud :is(${PARTS}),.t-pill.on`)) { const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && e.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text: e.classList.contains('zone') || e.classList.contains('intro-band') }); }
+  for (const e of root.querySelectorAll(`.hud :is(${PARTS}),.t-pill.on`)) { const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && e.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text: e.matches('.zone,.intro-band,.downed,.levelup') }); }
   if (!root.classList.contains('touch')) return;
   for (const q of ['.t-btn:not(.off)', '.t-stick-ring']) {
     const b: Rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };

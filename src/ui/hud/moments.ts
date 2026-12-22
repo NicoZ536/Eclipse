@@ -9,7 +9,7 @@ import { h, setClass, setStyle, setText, type Child } from '../core/dom';
 import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
-import { roman, roomTitle } from './logic';
+import { helpLine, roman, roomTitle } from './logic';
 import { measureSpace, titleFits, type Rect } from './space';
 import { progressRing, sunburst } from './svg';
 import type { XpTally } from './xp';
@@ -94,7 +94,7 @@ export class Fate implements HudPart {
     setStyle(this.edge, 'opacity', low > 0 ? (0.35 + low * 0.5 + (this.ui.app.settings.reducedMotion ? 0 : Math.sin(this.pulse) * 0.1)).toFixed(2) : '0');
     const down = a.downed && !a.dead && !this.ended; setClass(this.down, 'on', down); if (!down) return;
     const help = a.revive > 0; setClass(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : String(Math.ceil(a.bleedout)));
-    const p = f.partner, name = p?.name ?? 'Jemand', up = alive(p); setText(this.who, help ? `${name} richtet dich auf` : up ? (p?.kind === 'companion' ? `${name} kämpft sich zu dir durch` : `${name} kann dich aufrichten`) : 'Niemand ist mehr da, der dir aufhilft');
+    setText(this.who, helpLine(f.party, a));
   }
   event(e: SimEvent, f: HudFrame) {
     if (e.type === 'hit' && e.dstId === f.me.id && !e.dot && e.amount > 0 && !this.ui.app.settings.reducedMotion) this.hurt.animate([{ opacity: Math.min(0.9, 0.35 + (e.amount / f.me.stats.maxHp) * 3) }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });

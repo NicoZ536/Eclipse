@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hiddenSides } from '../src/ui/core/edges';
 import { canScroll, pickInDirection } from '../src/ui/core/focusnav';
 import { Calm } from '../src/ui/core/guard';
-import { tie } from '../src/ui/core/text';
+import { nbsp as tie } from '../src/ui/core/format';
 
 const N = '\u00a0', tap = (x: number, y: number) => ({ x, y, key: false }), key = { x: 0, y: 0, key: true };
 

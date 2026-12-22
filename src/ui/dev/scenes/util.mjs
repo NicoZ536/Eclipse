@@ -34,3 +34,37 @@ export async function fingers(page) {
 export const need = (ok, text) => { if (!ok) throw new Error('Prüfung: ' + text); console.log('   ok ', text); };
 /** Mitte des ersten passenden Elements */
 export const mid = async (page, sel) => { const b = await page.locator(sel).first().boundingBox(); if (!b) throw new Error('fehlt: ' + sel); return [b.x + b.width / 2, b.y + b.height / 2]; };
+/**
+ * Zu mehreren: stellt n−1 Mitspieler der übrigen Klassen in die laufende Welt (Figuren wie im echten Spiel gebaut) und füllt app.lobby.players passend.
+ * Erst play(page, …), dann party(page, 4). Ohne laufende Welt (Lobby, Titel) wird nur app.lobby gesetzt; nach einem Weltwechsel erneut aufrufen.
+ * opts (alles freiwillig):
+ *  states: Zustand je Mitspieler, 'ok' | 'wounded' | 'fallen' | 'dead' | 'lost' (Verbindung weg). Ohne Angabe: verwundet, gefallen, getrennt.
+ *  classes, names, level: Klassen, Namen und Stufe der Mitspieler; at: [[dx, dz], …] Standorte relativ zum eigenen Helden
+ *  role: 'host' (Standard, ich auf Platz 0) | 'client' (der erste Mitspieler ist Host, ich sitze auf Platz 1)
+ *  ready: Bereit-Marke je Mitspieler (Standard alle bereit), meReady; lobby: weitere Felder, z. B. { status, code, error, needClass: { taken: [...] } }
+ *  bare: true = kein `setup` an den Akteuren, wie beim Gast übertragen; hold: false = Zustände nicht festhalten (Verblutende sterben dann wirklich)
+ * Liefert [{ id, classId, name, state, slot }] der Mitspieler.
+ */
+export const party = (page, n = 4, opts = {}) => page.evaluate(async ([count, o]) => {
+  const a = window.__app, [{ buildSetup }, { newCharacter }] = await Promise.all([import('/src/meta/setup.ts'), import('/src/meta/profile.ts')]), own = a.character, NAMES = { guardian: 'Torvald', shade: 'Nyx', arcanist: 'Elowen', soulcaller: 'Morwen' };
+  const cls = (o.classes ?? Object.keys(NAMES).filter((c) => c !== own.classId)).slice(0, count - 1), states = o.states ?? ['wounded', 'fallen', 'lost'], at = o.at ?? [[-2.6, 0.8], [2.4, 2.2], [-0.6, -3]], client = o.role === 'client', w = a.session?.world, me = w?.actor(a.session.localId);
+  const mates = cls.map((classId, i) => ({ id: 0, classId, name: o.names?.[i] ?? NAMES[classId], state: states[i] ?? 'ok', slot: client ? (i ? i + 1 : 0) : i + 1, ready: o.ready?.[i], level: o.level ?? Math.max(1, own.level - i) }));
+  const row = (m, local) => ({ name: m.name, classId: m.classId, level: m.level, ready: m.ready ?? true, host: m.slot === 0, local, connected: m.state !== 'lost', slot: m.slot });
+  const players = [row({ name: own.name, classId: own.classId, level: own.level, slot: client ? 1 : 0, ready: o.meReady }, true), ...mates.map((m) => row(m, false))].sort((x, y) => x.slot - y.slot);
+  const lobby = { status: 'connected', role: client ? 'client' : 'host', code: 'K7RM-4TQX', link: 'https://example.org/#k=K7RM-4TQX', error: null, note: null, ping: 48, manual: null, needClass: null, ...o.lobby, players: o.lobby?.players ?? players };
+  Object.defineProperty(a, 'lobby', { configurable: true, get: () => lobby });
+  if (w) {
+    for (const x of w.state.actors.filter((x) => x.kind === 'companion' || (x.kind === 'player' && x !== me))) w.removeActor(x.id);
+    Object.defineProperty(a.session, 'role', { configurable: true, value: client ? 'client' : 'host' });
+    const held = mates.map((m, i) => {
+      const c = newCharacter(m.name, m.classId); c.level = m.level; const x = w.addPlayer(buildSetup(a.profile, c)), q = w.freeSpot(me.x + (at[i]?.[0] ?? 2), me.z + (at[i]?.[1] ?? 2), 0.5, me); m.id = x.id; x.x = x.px = q.x; x.z = x.pz = q.z; x.ult = 25 * (i + 1); if (o.bare) x.setup = null; return x;
+    });
+    if (w.state.run.phase === 'hub') for (const m of mates) if (m.state === 'fallen' || m.state === 'dead') m.state = 'ok'; // in der Zuflucht fällt niemand
+    const pose = () => held.forEach((x, i) => {
+      const s = mates[i].state; if (s === 'ok') return; x.hp = s === 'wounded' ? x.stats.maxHp * 0.34 : s === 'lost' ? x.stats.maxHp * 0.8 : 0; if (s !== 'fallen' && s !== 'dead') { x.downed = x.dead = false; return; }
+      const clip = s === 'dead' ? 'death' : 'downed'; x.dead = s === 'dead'; x.downed = true; x.bleedout = x.dead ? 0 : 19; if (x.anim.clip !== clip) x.anim = { clip, t: 1, dur: 0, seq: x.anim.seq + 1 };
+    });
+    if (o.bare) me.setup = null; pose(); if (o.hold !== false) { const step = w.step.bind(w); w.step = (dt) => { step(dt); held.forEach((x, i) => { if (mates[i].state === 'fallen' && !x.downed) mates[i].state = 'ok'; }); pose(); }; } // wer aufgeholfen bekommt, steht
+  }
+  a.emit('lobby'); return mates.map(({ id, classId, name, state, slot }) => ({ id, classId, name, state, slot }));
+}, [n, opts]);

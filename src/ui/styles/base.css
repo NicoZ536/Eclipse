@@ -53,7 +53,12 @@
   -webkit-mask-size:var(--zs),var(--ze),100% var(--lu),100% var(--ld),var(--ll) 100%,var(--lr) 100%,auto,auto;mask-size:var(--zs),var(--ze),100% var(--lu),100% var(--ld),var(--ll) 100%,var(--lr) 100%,auto,auto;
   -webkit-mask-position:50% calc(100% - 4px),calc(100% - 4px) 50%,top,bottom,left,right,0 0,0 0;mask-position:50% calc(100% - 4px),calc(100% - 4px) 50%,top,bottom,left,right,0 0,0 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
   -webkit-mask-composite:source-over,source-over,source-over,source-over,source-over,source-over,source-in,source-over;mask-composite:add,add,add,add,add,add,intersect,add}
+/* Undurchsichtige Kacheln verdeckten Winkel und Linie im Hintergrund: Ein haftendes ::after zeichnet beide noch einmal darüber, ohne Platz zu
+   beanspruchen (--ovg = Zeilenabstand, misst edges.ts). In Rastern haftet nichts über die eigene Zeile hinaus, dort bleibt es beim Hintergrund. */
+.ov-d:not(.ov-r,.ov-raster)::after{content:'';position:sticky;bottom:0;z-index:2;display:block;flex:none;align-self:stretch;height:1.05rem;margin-top:calc(-1.05rem - var(--ovg,0px));pointer-events:none;background:var(--chev-d) 50% calc(100% - 4px)/.95rem .53rem no-repeat;box-shadow:inset 0 -1.5px var(--edge-hi)}
 .ov-u{--vu:1.5rem;--lu:1.5px}.ov-d{--vd:1.6rem;--ld:1.5px;--zs:.95rem .53rem}.ov-l{--vl:1.5rem;--ll:1.5px}.ov-r{--vr:1.6rem;--lr:1.5px;--ze:.53rem .95rem}
+/* Vorräte: Farbe je Stoff; gezeigt über color:var(--rc) */
+.res-gold{--rc:#ffce6b}.res-essence{--rc:#6fe3d0}.res-shards{--rc:#b48bff}.res-moonwood{--rc:#a5d9b8}.res-valtherite{--rc:#c0b5ff}.res-tidepearl{--rc:#7fe0ea}.res-emberglass{--rc:#ff8f55}.res-voidcore{--rc:#df79ff}
 .grow{flex:1 1 auto;min-width:0}
 .dim{color:var(--mist)}.faint{color:var(--faint)}.good{color:var(--good)}.bad{color:#e39a94}.gold{color:var(--ember)}
 .small{font-size:max(12px,.86rem)}
@@ -163,9 +168,6 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 .phone .cell{min-width:44px;min-height:44px}
 .slot-grid{display:flex;flex-wrap:wrap;gap:.45rem}
 .item-head{display:flex;gap:.8rem;align-items:center}.item-head h3{color:var(--r);font-size:1.12rem}.item-head .rar{color:var(--r)}
-.stat-lines{margin:.6rem 0!important}.stat-lines li{padding:.1rem 0;color:var(--mist)}.stat-lines b{display:inline-block;min-width:4.4rem;color:var(--moon)}.stat-lines .base b{font-size:1.2rem}
-.legend{display:flex;gap:.55rem;padding:.55rem .7rem!important;background:color-mix(in srgb,var(--r) 14%,transparent);border-left:2px solid var(--r)}.legend .icon{color:var(--r);margin-top:.1em}
-.diff li b{display:inline-block;min-width:4.4rem}.tip-cmp{margin-top:.6rem;padding-top:.5rem;border-top:1px solid var(--edge)}
 .layer-panel{z-index:20}.layer-screen{z-index:10}.layer-modal{z-index:30}.layer-ask{z-index:50}.layer-toast{z-index:60}
 /* ---- Papier: Karten, Aufzeichnungen, Dialoge, Segen – helle Bögen mit Tusche */
 .paper{--moon:var(--ink);--mist:var(--ink-2);--faint:var(--ink-3);--edge:#a8977a;--edge-hi:#3b3630;color:var(--ink);background:var(--paper)}
