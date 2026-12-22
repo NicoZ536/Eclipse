@@ -587,7 +587,7 @@ Der Dienst spricht nur HTTP auf `127.0.0.1`; HTTPS macht der vorhandene Webserve
 - **Geteilter Ursprung:** Unter einem Unterpfad gehört das Spiel zum selben Ursprung wie die übrige Webseite. Cookie und Speicher haben eindeutige Namen und stören sich nicht. Eine Lücke auf der übrigen Seite, die fremde Skripte ausführt, erreichte aber auch angemeldete Spielkonten. Eine eigene Unterdomain vermeidet das: `ECLIPSE_BASE=/` und `ECLIPSE_ORIGIN` ändern genügt, Spielstände auf Geräten ziehen über das Konto um.
 - Andere Webserver: `/Eclipse/` an `http://127.0.0.1:8790` weiterleiten, dabei `Upgrade` und `X-Forwarded-For` mitgeben.
 
-**Auslieferung der Seite:** `index.html` mit `no-cache` und `ETag`, Dateien mit Prüfsumme im Namen ein Jahr unveränderlich, gzip und Brotli vorab gebaut. Teilabrufe (`Range`) sind Pflicht, Safari spielt Musik sonst nicht. Die Dateien der vorigen Fassung bleiben abrufbar, damit offene Seiten nach einer Aktualisierung nichts vermissen. Die Selbstaktualisierung (`src/app/update.ts`) funktioniert so unverändert. Kopfzeilen: `Content-Security-Policy` auf den eigenen Ursprung, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`.
+**Auslieferung der Seite:** `index.html` mit `no-cache` und `ETag`, Dateien mit Prüfsumme im Namen ein Jahr unveränderlich, gzip und Brotli vorab gebaut. Teilabrufe (`Range`) sind Pflicht, Safari spielt Musik sonst nicht. Die Dateien der vorigen Fassung, auch entfallene Klänge, bleiben abrufbar, damit offene Seiten nach einer Aktualisierung nichts vermissen. Die Selbstaktualisierung (`src/app/update.ts`) funktioniert so unverändert. Kopfzeilen: `Content-Security-Policy` auf den eigenen Ursprung, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`.
 
 ### 4.6 Steuerung
 
@@ -656,6 +656,7 @@ npm run dev                                       # reicht /api an den Dienst we
 | `APACHE_ROOT=… npx vitest run tests/server.webserver.test.ts` | Vorlagen gegen ein echtes Apache; ohne eines übersprungen |
 | `tests/app.account.test.ts` | Konto und Abgleich im Browserteil gegen den echten Dienst, jeder Fall aus 2.4 |
 | `node e2e/konto.mjs` | fertiger Build im Browser unter `/Eclipse/`, samt Selbstaktualisierung |
+| `node e2e/account/auslieferung.mjs` | jede Datei, Zwischenspeicher, Packung, Teilabrufe, Inhaltsregel, Installation, geladene Mengen, Musik, neue Fassung im laufenden Spiel; am Dienst, an `vite preview` und an einem schlichten Dateiserver |
 
 ---
 
