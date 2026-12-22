@@ -76,8 +76,6 @@ class Dirty {
   clear() { for (const q of this.list) this.spare.push(q); this.list.length = 0; }
 }
 
-/** So viele tote Plätze darf ein Ring mitzeichnen, bevor er aufrückt */
-const TIDY = 256;
 /**
  * Ringpuffer über einem instanzierten Netz mit einem verschränkten Attributpuffer. Einträge sind zustandslos (Startwerte + Zeit);
  * hochgeladen werden nur neue Bereiche. Leert sich von selbst: ist alles abgelaufen, wird das Netz unsichtbar und der Ring beginnt von vorn.
@@ -106,13 +104,6 @@ export class FxPool {
   /** Platz, der nur für das laufende Bild gilt; -1 wenn keiner frei ist. */
   hold(): number { return this.heldNow < this.held ? this.heldNow++ * this.stride : -1; }
   private dirty = new Dirty(); private range(a: number, b: number) { this.dirty.add(a, b); }
-  private beat = 0;
-  /** Abgelaufenes zwischen Laufendem herausnehmen: Im Dauerkampf waren drei von vier gezeichneten Teilchen längst tot. Die Reihenfolge bleibt, das Bild also auch. */
-  private tidy(now: number) {
-    const { held, high, until, born, data, stride: k } = this; if (high - held <= TIDY) return; let n = 0; for (let i = held; i < high; i++) if (until[i]! > now) n++; if (high - held - n <= Math.max(TIDY, n)) return;
-    let w = held; for (let i = held; i < high; i++) { if (until[i]! <= now) continue; if (i !== w) { data.copyWithin(w * k, i * k, (i + 1) * k); until[w] = until[i]!; born[w] = born[i]!; } w++; }
-    until.fill(0, w, high); this.range(held, w); this.head = this.high = w; this.dirty.flush(this.buf);
-  }
   /** Vor dem Zeichnen: Änderungen anmelden, Sichtbarkeit und Anzahl setzen. */
   flush(now: number) {
     this.now = now; if (this.from >= 0) { this.range(this.from, this.head); this.from = -1; }
@@ -121,7 +112,6 @@ export class FxPool {
     else { // Im Dauerkampf läuft der Ring nie leer: abgelaufene Plätze am Ende nicht mehr zeichnen, und vorn neu beginnen, sobald dort genug frei ist
       while (this.high > this.head && until[this.high - 1]! <= now) this.high--; const room = Math.max(8, (this.head - held) >> 1); if (this.head === this.high && this.head - held >= room) { let i = held; const n = held + room; while (i < n && until[i]! <= now) i++; if (i === n) this.head = held; }
     }
-    if (live && ++this.beat % 8 === 0) this.tidy(now);
     this.geo.instanceCount = live ? this.high : this.heldNow; this.mesh.visible = live || this.heldNow > 0; this.heldNow = 0;
     // Shader in den ersten Bildern mit einem toten Eintrag vorwärmen, damit der erste Treffer nicht ruckelt
     if (this.warm > 0) { this.warm--; if (!this.mesh.visible) { this.geo.instanceCount = 1; this.mesh.visible = true; } }
