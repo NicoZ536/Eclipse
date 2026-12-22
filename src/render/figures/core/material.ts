@@ -42,8 +42,8 @@ function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boole
   // Auf Spielgröße tragen wenige breite Linien plus flacher Tonwert die Form; feine Schraffur würde dort flimmern
   const dots = `
 float figDots(vec2 c, float dark) { // Punktraster in Flächenkoordinaten, Größe in Oktaven an die Bildschirmgröße gebunden
-  float lod = log2(max(max(fwidth(c.x), fwidth(c.y)), 1e-6) * uLinePx * (1.05 + .9 * vSmall)), fl = floor(lod), t = lod - fl, k = 0.;
-  for (int i = 0; i < 2; i++) { float s = exp2(fl + float(i)); vec2 q = c / s; q.x += .5 * floor(q.y); vec2 id = floor(q), j = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5) - .5; float d = length(fract(q) - .5 - j * .35), r = sqrt(clamp(dark, 0., 1.)) * .46, w = fwidth(q.y) * .9 + .02; k += (1. - smoothstep(r - w, r + w, d)) * step(.01, dark) * (i == 0 ? 1. - t : t); }
+  float lod = log2(max(max(fwidth(c.x), fwidth(c.y)), 1e-6) * uLinePx * (.68 + 1.2 * vSmall)), fl = floor(lod), t = lod - fl, k = 0.;
+  for (int i = 0; i < 2; i++) { float s = exp2(fl + float(i)); vec2 q = c / s; q.x += .5 * floor(q.y); vec2 id = floor(q), j = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5) - .5; float d = length(fract(q) - .5 - j * .35), r = sqrt(clamp(dark, 0., 1.)) * .40, w = fwidth(q.y) * .9 + .02; k += (1. - smoothstep(r - w, r + w, d)) * step(.01, dark) * (i == 0 ? 1. - t : t); }
   return clamp(k, 0., 1.);
 }
 float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06) : engHatch(tone); }
@@ -83,10 +83,10 @@ float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) *
       vec3 hue = light0 / max(dot(light0, vec3(.3, .59, .11)), .02);
       reflectedLight.directDiffuse = vec3(0.); reflectedLight.indirectDiffuse = diffuseColor.rgb * stepped * mix(vec3(1.), hue, .35);`)
     .replace('#include <opaque_fragment>', /* glsl */ `
-      ${ghost ? 'float lumG = dot(outgoingLight, vec3(.3, .6, .1)), fres = pow(1. - abs(dot(fN, fV)), 2.); float drift = fn3(vRest * vec3(5., 2.5, 5.) - vec3(0., uTime * .7, 0.)); float ink_ = 1. - smoothstep(.12, .55, lumG); outgoingLight = uSpirit * (.5 + 1.1 * ink_) + vColor.rgb * vMatl.z; diffuseColor.a = clamp(.22 + ink_ * .5 + fres * .45 + drift * .18 + vMatl.z, 0., 1.) * smoothstep(-.05, .7, vRest.y + drift * .25);' : ''}
+      ${ghost ? 'float lumG = dot(outgoingLight, vec3(.3, .6, .1)), fres = pow(1. - abs(dot(fN, fV)), 2.); float drift = fn3(vRest * vec3(5., 2.5, 5.) - vec3(0., uTime * .7, 0.)); float ink_ = 1. - smoothstep(.12, .55, lumG); outgoingLight = uSpirit * (.42 + .95 * ink_) + vColor.rgb * vMatl.z; diffuseColor.a = clamp(.46 + ink_ * .42 + fres * .45 + drift * .18 + vMatl.z, 0., 1.) * smoothstep(-.05, .7, vRest.y + drift * .25);' : ''}
       // Koronakante: Rand Richtung schwarze Sonne (links oben im Bild) in fahlem Gold
       float rimE = 1. - abs(dot(fN, fV)), rimS = dot(normalize(fN.xy + vec2(1e-4)), vec2(-.49, .872)); float cor = smoothstep(.60 - .14 * vSmall, .66 - .1 * vSmall, rimE) * smoothstep(.34, .42, rimS) * (1. - vMatl.z);
-      cor *= smoothstep(1.5, 5., fwidth(rimE) / max(length(fwidth(vRest)), 1e-5)); // nur an gewölbten Kanten, flaches Tuch im Streiflicht bleibt frei
+      cor *= smoothstep(1.5, 5., fwidth(rimE) / max(length(fwidth(vRest)), 1e-5)) * smoothstep(.22, .4, abs(vEngDir.y)); // nur an gewölbten Kanten; längs schraffiertes Tuch und Haar bekommen keine Goldbänder
       outgoingLight = mix(outgoingLight, uCorona * 1.02, cor * .85 * uCoronaK);
       outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);
       #include <opaque_fragment>`);

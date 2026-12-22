@@ -27,7 +27,7 @@ const hi = (x: number, y: number, z: number) => { let h = Math.imul(x, 374761393
 const colors = new Map<string | number, THREE.Color>();
 const HSL = { h: 0, s: 0, l: 0 };
 /** Bedeutungsfarbe (Klasse, Partner): kräftiger als die übrige Kolorierung */
-export function tintColor(c: string): THREE.Color { const v = new THREE.Color(c); v.getHSL(HSL, THREE.SRGBColorSpace); return v.setHSL(HSL.h, Math.min(0.64, HSL.s), 0.3 + 0.5 * HSL.l, THREE.SRGBColorSpace); }
+export function tintColor(c: string): THREE.Color { const v = new THREE.Color(c); v.getHSL(HSL, THREE.SRGBColorSpace); return v.setHSL(HSL.h, Math.min(0.46, HSL.s * 0.8), 0.32 + 0.46 * HSL.l, THREE.SRGBColorSpace); }
 /** Kolorierung wie Aquarell über Tusche: heller und entsättigt, Reihenfolge der Tonwerte bleibt. Fast Schwarzes bleibt schwarz. */
 export function washColor(c: string | number, raw = false): THREE.Color {
   const k = raw ? c + '!' : c; let v = colors.get(k); if (v) return v; v = new THREE.Color(c); if (!raw) { v.getHSL(HSL, THREE.SRGBColorSpace); if (HSL.l > 0.075) v.setHSL(HSL.h, HSL.s * (HSL.s > 0.5 ? 0.58 : 0.72), 0.25 + 0.66 * HSL.l, THREE.SRGBColorSpace); } colors.set(k, v); return v;
@@ -57,12 +57,12 @@ function facing(fn: (u: number, v: number) => V3, from: V3): 1 | -1 { const p = 
 
 /** gemeinsame Teilangaben an loft weiterreichen */
 const pass = (o: PartOpt) => ({ skin: o.skin, noOcc: !!o.noOcc, ...(o.hatch !== undefined ? { hatch: o.hatch } : {}), ...(o.line !== undefined ? { line: o.line } : {}) });
-interface Part { v0: number; v1: number; f0: number; f1: number; crease: number; occ: boolean; line: boolean }
+interface Part { v0: number; v1: number; f0: number; f1: number; crease: number; occ: boolean; line: boolean; /** Teile mit gleicher Gruppe teilen sich eine Hülle */ group: number }
 
 export class Sculpt {
   private pos: number[] = []; private col: number[] = []; private mat: number[] = []; private bi: number[] = []; private bw: number[] = []; private ao: number[] = []; private shade: number[] = []; private hat: number[] = [];
   private faces: number[] = []; private parts: Part[] = [];
-  private m = new THREE.Matrix4(); private stack: THREE.Matrix4[] = []; private flip = false; private swap = false; private tmp = new THREE.Vector3();
+  private m = new THREE.Matrix4(); private stack: THREE.Matrix4[] = []; private flip = false; private group = 0; private groups = 0; private swap = false; private tmp = new THREE.Vector3();
   /** detail: 1 = volle Unterteilung, 0.5 = halb (Schwärme, niedrige Qualität) */
   constructor(readonly rig: Rig, readonly detail = 1) {}
 
@@ -92,12 +92,13 @@ export class Sculpt {
       const k = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz || 1)));
       const d = Math.hypot(x - ax - dx * k, y - ay - dy * k, z - az - dz * k) + 0.004; list.push([i, 1 / d ** 7]);
     }
-    list = list.filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4); let s = 0; for (const e of list) s += e[1]; const top = list[0]![1] / s;
+    list = list.filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]); if (list.length > 4) { let n = 4; while (n > 1 && list[n - 1]![1] <= list[n]![1] * 1.02) n--; list = list.slice(0, n); } // Gleichstand (Mittelnaht) nie halb abschneiden
+    let s = 0; for (const e of list) s += e[1]; const top = list[0]![1] / s;
     for (let i = 0; i < 4; i++) { const e = list[i]; const w = e ? e[1] / s : 0; this.bi.push(e && w > 0.02 * top ? e[0] : 0); this.bw.push(e && w > 0.02 * top ? w : 0); }
     const o = this.bw.length - 4; const sum = this.bw[o]! + this.bw[o + 1]! + this.bw[o + 2]! + this.bw[o + 3]!; for (let i = 0; i < 4; i++) this.bw[o + i]! /= sum;
   }
 
-  begin(o: PartOpt): Part { return { v0: this.pos.length / 3, v1: 0, f0: this.faces.length, f1: 0, crease: Math.cos(((o.crease ?? 40) * Math.PI) / 180), occ: !o.noOcc, line: o.line !== false }; }
+  begin(o: PartOpt): Part { return { v0: this.pos.length / 3, v1: 0, f0: this.faces.length, f1: 0, crease: Math.cos(((o.crease ?? 40) * Math.PI) / 180), occ: !o.noOcc, line: o.line !== false, group: this.group || -this.parts.length - 1 }; }
   end(p: Part) { p.v1 = this.pos.length / 3; p.f1 = this.faces.length; if (p.v1 > p.v0) this.parts.push(p); }
 
   /** Einzelner Vertex in lokalen Koordinaten; liefert den Index. */
@@ -159,6 +160,7 @@ export class Sculpt {
       for (let j = 0; j < id.length - 1; j++) for (let i = 0; i < id[j]!.length - 1; i++) { const a = id[j]![i]!, b = id[j]![i + 1]!, c = id[j + 1]![i + 1]!, d = id[j + 1]![i]!; if (side > 0) this.quad(a, b, c, d); else this.quad(a, d, c, b); }
       return id;
     };
+    this.group = ++this.groups;
     const part = this.begin(o), a0 = o.closedU ? 0 : 1, a1 = o.closedU ? P - 1 : P - 2;
     face(a0, a1, 1, Q - 2, paint, th); this.end(part);
     const band = this.begin({ ...o, crease: 35 }), hi = th + raise;
@@ -171,6 +173,7 @@ export class Sculpt {
     if (!cl) { const mv = (v: number) => (v - t) / (1 - 2 * t); strip([...iv].reverse().map((v) => [0, mv(v), t, v])); strip(iv.map((v) => [1, mv(v), 1 - t, v])); }
     this.end(band);
     if (o.inner) { const inn = this.begin({ ...o, noOcc: true }); const id: number[][] = []; for (const v of vs) id.push(us.map((u) => this.vert(at(u, v, -0.001), paint, o.skin, u, v, 0.35, hc(u, v)))); for (let j = 0; j < Q - 1; j++) for (let i = 0; i < P - 1; i++) { const a = id[j]![i]!, b = id[j]![i + 1]!, c = id[j + 1]![i + 1]!, d = id[j + 1]![i]!; if (side > 0) this.quad(a, d, c, b); else this.quad(a, b, c, d); } this.end(inn); }
+    this.group = 0;
   }
 
   /** Beidseitiges Tuch über einer Flächenfunktion; `hem` färbt die unteren Reihen, `wear` schneidet Zacken in den Saum. */
@@ -195,9 +198,10 @@ export class Sculpt {
 
   /** Klinge entlang +Y mit Rautenquerschnitt: je Station halbe Breite und Stärke; helle Schneiden, dunkler Kern. */
   blade(st: { y: number; w: number; x?: number; t?: number }[], paint: Paint, edge: Paint, o: PartOpt & { fuller?: Paint }) {
+    this.group = ++this.groups;
     const mk = (pa: Paint, k0: number, k1: number, hh: (t: number) => [number, number], sh: number) => { for (const zs of [1, -1]) for (const xs of [1, -1]) { const part = this.begin({ ...o, crease: 25 }); let prev: number[] | null = null; for (const [i, s] of st.entries()) { const t = s.t ?? 0.014, [z0, z1] = hh(t), x = s.x ?? 0, v = i / (st.length - 1); const a = this.vert([x + xs * s.w * k0, s.y, zs * z0], pa, o.skin, 0, v, sh, [k0 * s.w, s.y, 0.9]), b = this.vert([x + xs * s.w * k1, s.y, zs * z1], pa, o.skin, 1, v, sh * (zs * xs > 0 ? 1.15 : 0.8), [k1 * s.w, s.y, 0.9]); if (prev) { if (xs * zs > 0) this.quad(prev[0]!, prev[1]!, b, a); else this.quad(prev[1]!, prev[0]!, a, b); } prev = [a, b]; } this.end(part); } };
     if (o.fuller) { mk(o.fuller, 0, 0.26, (t) => [t * 0.55, t * 0.9], 1); mk(paint, 0.26, 0.68, (t) => [t * 0.95, t * 0.72], 1); } else mk(paint, 0, 0.68, (t) => [t, t * 0.7], 1);
-    mk(edge, 0.68, 1, (t) => [t * 0.7, 0.001], 1.1);
+    mk(edge, 0.68, 1, (t) => [t * 0.7, 0.001], 1.1); this.group = 0;
   }
 
   /** Facettierter Kristall / Edelstein entlang +Y, um den Ursprung zentriert. */
@@ -249,8 +253,9 @@ export class Sculpt {
     }
     // Hülle für den Tuscherand: je Teil verschweißte Punkte mit geglätteter Normale, Dreiecke umgedreht
     const body = outI.length, nb = src.length, hullSrc: number[] = [];
-    for (const part of this.parts) { if (!part.line) continue;
-      const ids = new Map<number, number>(), keys = new Map<number, number>(), at = (vi: number) => { let id = ids.get(vi); if (id !== undefined) return id; const k = ((Math.round(P[vi * 3]! * 2e3) + 32768) * 65536 + Math.round(P[vi * 3 + 1]! * 2e3) + 32768) * 65536 + Math.round(P[vi * 3 + 2]! * 2e3) + 32768; id = keys.get(k); if (id === undefined) { id = hullSrc.length; hullSrc.push(vi); nrm.push(0, 0, 0); keys.set(k, id); } ids.set(vi, id); return id; };
+    let ids = new Map<number, number>(), keys = new Map<number, number>(), group = 0;
+    for (const part of this.parts) { if (!part.line) continue; if (part.group !== group) { ids = new Map(); keys = new Map(); group = part.group; }
+      const at = (vi: number) => { let id = ids.get(vi); if (id !== undefined) return id; const k = ((Math.round(P[vi * 3]! * 400) + 32768) * 65536 + Math.round(P[vi * 3 + 1]! * 400) + 32768) * 65536 + Math.round(P[vi * 3 + 2]! * 400) + 32768; id = keys.get(k); if (id === undefined) { id = hullSrc.length; hullSrc.push(vi); nrm.push(0, 0, 0); keys.set(k, id); } ids.set(vi, id); return id; };
       for (let i = part.f0; i < part.f1; i += 3) { const f = i / 3, x = fn[f * 3]!, y = fn[f * 3 + 1]!, z = fn[f * 3 + 2]!; if (Math.hypot(x, y, z) < 1e-10) continue; const c = [at(F[i]!), at(F[i + 1]!), at(F[i + 2]!)]; for (const q of c) { const b = (nb + q) * 3; nrm[b]! += x; nrm[b + 1]! += y; nrm[b + 2]! += z; } outI.push(nb + c[0]!, nb + c[2]!, nb + c[1]!); } }
     for (let q = nb; q < nb + hullSrc.length; q++) { const b = q * 3, l = Math.hypot(nrm[b]!, nrm[b + 1]!, nrm[b + 2]!) || 1; nrm[b]! /= l; nrm[b + 1]! /= l; nrm[b + 2]! /= l; } src.push(...hullSrc);
     const n = src.length, pos = new Float32Array(n * 3), color = new Float32Array(n * 3), mat = new Uint8Array(n * 4), si = new Uint8Array(n * 4), sw = new Float32Array(n * 4), aoOn = new Float32Array(n), hat = new Float32Array(n * 3);
