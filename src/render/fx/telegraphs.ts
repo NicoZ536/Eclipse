@@ -10,7 +10,7 @@ import type { FxKit, FxModule } from './types';
 /** iSt: Füllung, Aufblitz 0..1, Art (0 normal, 1 unblockbar, 2 eigene Zone), Deckung */
 const FRAG = AREA_GLSL + /* glsl */`
 void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; float q=clamp(areaQ(p),0.,1.),H=areaH(),k=clamp(H/.85,.34,1.),fill=vSt.x,fl=vSt.y,own=step(1.5,vSt.z),red=vSt.z*(1.-own);
- vec3 main_=mix(vec3(1.,.42,.045),vec3(.95,.018,.03),red),hot=mix(vec3(1.7,.92,.25),vec3(1.75,.2,.12),red),ink=mix(vec3(.07,.022,.012),vec3(.075,.004,.016),red); main_=mix(main_,vec3(.12,.36,.95),own); hot=mix(hot,vec3(.62,.95,1.7),own);
+ vec3 main_=mix(vec3(1.,.028,.007),vec3(.86,.012,.03),red),hot=mix(vec3(1.8,.62,.38),vec3(1.85,.3,.3),red),ink=mix(vec3(.07,.022,.012),vec3(.075,.004,.016),red); main_=mix(main_,vec3(.12,.36,.95),own); hot=mix(hot,vec3(.62,.95,1.7),own);
  float in_=inside(d),done=step(q,fill)*in_,late=smoothstep(.72,1.,fill),beat=.5+.5*sin(uFxT*(red>.5?13.:7.));
  // Grundton: Papierfläche leicht getönt, gefüllter Teil satt
  lay(main_*.62,in_*(.13+.05*red)+done*(.24+.16*late));

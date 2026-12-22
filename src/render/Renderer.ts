@@ -19,7 +19,7 @@ import { deviceInfo, Governor, guessTier, qualityFor, type QualitySettings, type
 /** Verbindet Kamera, Umgebung, Figuren, Effekte und Nachbearbeitung. */
 class Renderer implements RenderApi {
   private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private figs = new Map<number, Figure>(); private stops = new Map<number, number>();
-  private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private q: QualitySettings; private u = createWorldUniforms(); private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private back: BackdropScene | null = null; private backSpec: Backdrop | null = null; private gov: Governor; private device: Tier; private choice: SettingsSave['quality'] | null = null; private lastNow = 0; private lost = false; private ray = new THREE.Raycaster(); private v = new THREE.Vector3();
+  private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private q: QualitySettings; private u = createWorldUniforms(); private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private back: BackdropScene | null = null; private backSpec: Backdrop | null = null; private gov: Governor; private device: Tier; private choice: SettingsSave['quality'] | null = null; private lastNow = 0; private lost = false; private tick = 0; private ray = new THREE.Raycaster(); private v = new THREE.Vector3();
   perf: PerfInfo = { fps: 60, frameMs: 16, tier: 'medium', drawCalls: 0, triangles: 0, pixelRatio: 1, memoryMb: 0 };
   constructor(private canvas: HTMLCanvasElement) {
     const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NeutralToneMapping;
@@ -49,14 +49,14 @@ class Renderer implements RenderApi {
   handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); }
   frame(s: GameSession | null, dt: number) {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow; this.lastNow = now; const g = this.gov.frame(ms); if (g === 'tier') this.setTier(this.gov.tier); else if (g === 'scale') this.resize();
-    const gl = this.gl; gl.info.reset(); let scene = this.scene, cam: THREE.Camera = this.rig.cam, danger = 0;
+    const gl = this.gl; gl.info.reset(); this.tick++; gl.shadowMap.autoUpdate = this.q.tier === 'high' || !!this.back; if (!gl.shadowMap.autoUpdate && this.tick % 2 === 0) gl.shadowMap.needsUpdate = true; /* Mittel: Schatten mit halber Rate */ let scene = this.scene, cam: THREE.Camera = this.rig.cam, danger = 0;
     if (this.back) { this.back.update(dt, innerWidth / innerHeight); scene = this.back.scene; cam = this.back.camera; }
     else {
       if (s) { this.syncFigures(s, dt); danger = s.state.mood.danger; }
       this.rig.update(s, dt); this.env?.update(dt, this.rig.focus, s, this.rig.cam); this.fx.update(dt, s, this.rig.cam); this.lights.update(dt, this.rig.focus);
     }
     if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
-    this.perf.drawCalls = gl.info.render.calls; this.perf.triangles = gl.info.render.triangles; if (ms < 250) this.perf.frameMs = lerp(this.perf.frameMs, ms, 0.05); this.perf.memoryMb = Math.round(((performance as any).memory?.usedJSHeapSize ?? 0) / 1048576); this.perf.fps = 1000 / this.perf.frameMs; (window as any).__renderPerf = this.perf;
+    const k = this.q.tier === 'medium' ? 0.5 : 1; this.perf.drawCalls = Math.round(lerp(this.perf.drawCalls, gl.info.render.calls, k)); this.perf.triangles = Math.round(lerp(this.perf.triangles, gl.info.render.triangles, k)); if (ms < 250) this.perf.frameMs = lerp(this.perf.frameMs, ms, 0.05); this.perf.memoryMb = Math.round(((performance as any).memory?.usedJSHeapSize ?? 0) / 1048576); this.perf.fps = 1000 / this.perf.frameMs; (window as any).__renderPerf = this.perf;
   }
   private syncFigures(s: GameSession, dt: number) {
     const seen = new Set<number>(), al = s.alpha; let h2 = false;

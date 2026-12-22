@@ -42,10 +42,10 @@ export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   const group = new THREE.Group(), T = 20, pad = 8;
   for (let cz = -pad; cz < h + pad; cz += T) for (let cx = -pad; cx < w + pad; cx += T) {
     let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); } if (mn > 22) continue;
-    const st = mx < -2 ? 2 : mn > 9 ? 2 : 0.625, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = [];
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, y = f.heightAt(x, z), e = 0.3, nx = f.heightAt(x - e, z) - f.heightAt(x + e, z), nz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(nx, 2 * e, nz); P[k * 3] = x; P[k * 3 + 1] = y; P[k * 3 + 2] = z; N[k * 4] = (nx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (nz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
+    const st = mx < -2 ? 2 : mn > 9 ? 2 : 0.625, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = []; let top = 0;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, y = f.heightAt(x, z), e = 0.3, nx = f.heightAt(x - e, z) - f.heightAt(x + e, z), nz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(nx, 2 * e, nz); P[k * 3] = x; P[k * 3 + 1] = y; top = Math.max(top, y); P[k * 3 + 2] = z; N[k * 4] = (nx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (nz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setIndex(I); g.computeBoundingSphere();
-    const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.castShadow = mx > 0 && mn < 6; mesh.matrixAutoUpdate = false; group.add(mesh);
+    const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.castShadow = top > 1.2 && mn < 6; mesh.matrixAutoUpdate = false; group.add(mesh);
   }
   return { group, dispose() { group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); mat.dispose(); kt.dispose(); et.dispose(); } };
 }

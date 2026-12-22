@@ -23,6 +23,8 @@ import type { EnvCtx, EnvModule, Placed } from './types';
 
 /** Verfinsterte Sonne: links oben im Bild, 50° hoch. Die Kamera dreht sich nie, daher fest in Weltkoordinaten. */
 export const SUN_DIR = new THREE.Vector3(-Math.cos((50 / 180) * Math.PI), Math.sin((50 / 180) * Math.PI), 0);
+/** Bildschirm-Oben auf dem Boden (Blickrichtung der festen Kamera) */
+const SCREEN_UP = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
 export interface Environment { readonly theme: Theme; readonly field: Field; readonly root: THREE.Group; update(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }
 export interface EnvDeps { scene: THREE.Scene; q: QualitySettings; u: WorldUniforms; tex: BakedTextures; lights: LightPool }
 
@@ -41,14 +43,16 @@ export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
   const ground = createGround(map, field, theme, u, d.lights.skip, d.tex.ground.texture); root.add(ground.group);
   mods.push(createGrass(ctx), createWeather(ctx), createPropField(ctx, placed));
   // Mond + Himmelslicht; Schattenkamera folgt dem Fokus auf ganze Texel gerastet
-  const moon = new THREE.DirectionalLight(theme.moon, theme.moonI), hemi = new THREE.HemisphereLight(theme.ambSky, theme.ambGround, theme.ambI), dir = SUN_DIR.clone(), ext = 19; root.add(moon, moon.target, hemi);
-  moon.castShadow = q.shadows; moon.shadow.mapSize.set(q.shadowMap, q.shadowMap); Object.assign(moon.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 70 }); moon.shadow.bias = -0.0006; moon.shadow.normalBias = 0.05; moon.shadow.radius = 2.2; moon.shadow.camera.updateProjectionMatrix();
+  const moon = new THREE.DirectionalLight(theme.moon, theme.moonI), hemi = new THREE.HemisphereLight(theme.ambSky, theme.ambGround, theme.ambI), dir = SUN_DIR.clone(), ext = { x: 0, y: 0 }; root.add(moon, moon.target, hemi);
+  moon.castShadow = q.shadows; moon.shadow.mapSize.set(q.shadowMap, q.shadowMap); moon.shadow.camera.near = 1; moon.shadow.camera.far = 64; moon.shadow.camera.up.copy(SCREEN_UP); moon.shadow.bias = -0.0006; moon.shadow.normalBias = 0.05; moon.shadow.radius = 2.2;
   scene.background = new THREE.Color(theme.fogDeep); scene.fog = new THREE.Fog(theme.fog, theme.fogNear + 22, theme.fogFar + 26);
-  const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = dir.clone(), up = new THREE.Vector3(0, 1, 0); X.crossVectors(up, Z).normalize(); Y.crossVectors(Z, X); const m = { e: 0, d: 0, a: 0 };
+  const X = new THREE.Vector3().crossVectors(SCREEN_UP, dir).normalize(), Z = dir.clone(), Y = new THREE.Vector3().crossVectors(Z, X);
+  /** Schattenausschnitt = sichtbarer Boden (Achsen am Bildschirm ausgerichtet) plus Rand für hohe Dinge */
+  const fit = (cam: THREE.PerspectiveCamera, f: THREE.Vector3) => { const d = cam.position.distanceTo(f), h = d * Math.tan((cam.fov * Math.PI) / 360), w = h * cam.aspect, a = Math.min(26, w * 1.12 + 1.5), b = h * 1.35 + 1.5, x = a * 0.86 + 1.5, y = a * 0.23 + b * 0.89 + 1; if (Math.abs(x - ext.x) < ext.x * 0.06 && Math.abs(y - ext.y) < ext.y * 0.06) return; ext.x = x; ext.y = y; Object.assign(moon.shadow.camera, { left: -x, right: x, top: y, bottom: -y }); moon.shadow.camera.updateProjectionMatrix(); }; const m = { e: 0, d: 0, a: 0 };
   return { theme, field, root,
     update(dt, f, s, cam) {
       u.uTime.value = (u.uTime.value + dt) % 3600; u.uFocus.value.copy(f); const mood = s?.state.mood; m.e = damp(m.e, mood?.eclipse ?? 0, 1.2, dt); m.d = damp(m.d, mood?.danger ?? 0, 1.5, dt); m.a = damp(m.a, mood?.arena ? 1 : 0, 1.5, dt); u.uMood.value.set(m.e, m.d, m.a, 1 + m.d * 0.7 + m.e);
-      const px = (ext * 2) / q.shadowMap, a = Math.round(f.dot(X) / px) * px, b = Math.round(f.dot(Y) / px) * px, c = f.dot(Z); moon.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(Z, c); moon.position.copy(moon.target.position).addScaledVector(dir, 38);
+      if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) fit(cam as THREE.PerspectiveCamera, f); const px = (ext.x * 2) / q.shadowMap, py = (ext.y * 2) / q.shadowMap, a = Math.round((f.dot(X) + 1) / px) * px, b = Math.round((f.dot(Y) - 0.8) / py) * py, c = f.dot(Z); moon.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(Z, c); moon.position.copy(moon.target.position).addScaledVector(dir, 38);
       moon.color.copy(base.moon).lerp(ecl.moon, m.e * 0.8); moon.intensity = theme.moonI * (1 - m.e * 0.35); hemi.color.copy(base.sky).lerp(ecl.sky, m.e * 0.8); hemi.intensity = theme.ambI * (1 - m.e * 0.15); u.uFogCol.value.copy(base.fog).lerp(ecl.fog, m.e * 0.85); u.uMoon.value.copy(dir); u.uMoonCol.value.copy(moon.color).multiplyScalar(moon.intensity * 0.32); (scene.fog as THREE.Fog).color.copy(u.uFogCol.value);
       for (const q2 of mods) q2.update?.(dt, f, s, cam);
     },
