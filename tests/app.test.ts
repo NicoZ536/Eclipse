@@ -87,6 +87,13 @@ describe('Kommen und Gehen', () => {
 });
 
 describe('Lobby und Import', () => {
+  it('öffnet nach dem Neuladen den eigenen Raum wieder, lässt aber einer fremden Einladung den Vortritt', () => {
+    const room = JSON.stringify({ code: 'ABCDEF', sig: 's', partner: null, session: 2, at: Date.now() }), fresh = (cls: string | null, invite: string | null) => { store.set('rogue-duo-eclipse-room', room); const a = make(cls); vi.spyOn(a.coop, 'resume').mockResolvedValue(undefined); a.invite = invite; return a; };
+    const a = fresh('guardian', null); expect(a.resumeCoop()).toBe(true); expect(a.screen).toBe('lobby'); expect(a.coop.resume).toHaveBeenCalledOnce(); const own = fresh('guardian', 'ABCDEF'); expect(own.resumeCoop()).toBe(true); expect(own.invite).toBeNull();
+    for (const b of [fresh('guardian', 'GHJKMN'), fresh(null, null)]) { expect(b.resumeCoop()).toBe(false); expect(b.screen).toBe('title'); expect(b.coop.resume).not.toHaveBeenCalled(); }
+    store.delete('rogue-duo-eclipse-room'); expect(make().resumeCoop()).toBe(false);
+  });
+  it('meldet sich beim Zurückkehren auf die Seite sofort wieder an', () => { const a = make(), wake = vi.spyOn(a.coop, 'wake'); hidden = true; events.visibilitychange!(); expect(wake).not.toHaveBeenCalled(); hidden = false; events.visibilitychange!(); expect(wake).toHaveBeenCalledOnce(); });
   it('blockiert nach gescheitertem Beitritt den Solo-Start nicht', () => { const a = make(); a.joinCoop('ABC'); expect(a.lobby.status).toBe('failed'); a.go('title'); expect(a.startExpedition('woods', 'wanderer')).toEqual({ ok: true }); expect(a.screen).toBe('game'); expect(a.session.role).toBe('solo'); expect(a.lobby.role).toBeNull(); });
   it('leitet ohne Charakter zur Erstellung und behält die Einladung', () => { const a = make(null); a.invite = 'ABCDEF'; for (const f of [() => a.joinCoop('ABCDEF'), () => a.hostCoop(), () => a.hostManual(), () => a.joinManual('x')]) { a.go('lobby'); f(); expect(a.screen).toBe('create'); expect(a.lobby.status).toBe('offline'); } expect(a.invite).toBe('ABCDEF'); expect(history.replaceState).not.toHaveBeenCalled(); });
   it('lässt den Spielstand bei unbrauchbarem Import unberührt', () => {

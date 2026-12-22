@@ -20,7 +20,7 @@ async function boot() {
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; app.frame(dt); };
   const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app) }, browserEnv());
-  document.getElementById('boot')?.remove(); app.go('title'); requestAnimationFrame(loop);
+  document.getElementById('boot')?.remove(); app.go('title'); app.resumeCoop(); requestAnimationFrame(loop);
   setInterval(() => { if (!document.hidden) void updater.tick(); }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) updater.wake(); });
   if (store.report.message) app.emit('toast', { text: store.report.message, tone: store.report.source === 'main' ? 'info' : 'bad' });
   if (import.meta.env.DEV || location.search.includes('debug')) (window as any).__app = app;
