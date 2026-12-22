@@ -10,9 +10,9 @@ import { h, setClass, setStyle, setText } from '../core/dom';
 import { num, num1 } from '../core/format';
 import { attachTip } from '../core/tip';
 import { ELEMENT_COLOR, engravedSvg } from '../icons/icon';
-import { BoonRow, StatusRow, fill, part } from './chips';
+import { BoonRow, LifeText, StatusRow, fill, part } from './chips';
 import { alive, dip, setKey, type HudFrame, type HudPart, type Kit } from './frame';
-import { CooldownTrack, DamageTrail, cooldownText, litRays, shownLife } from './logic';
+import { CooldownTrack, DamageTrail, cooldownText, litRays } from './logic';
 import { corona, discRim, progressRing, wingLine } from './svg';
 import type { XpTally } from './xp';
 
@@ -45,7 +45,7 @@ function wing(cls: string) {
 const SLOTS: ActionId[] = ['ability1', 'ability2', 'ability3', 'ability4'];
 export class Dial implements HudPart {
   readonly el: HTMLElement;
-  private life = wing('life'); private energy = wing('energy'); private stamina = h('i.fill'); private trail = new DamageTrail();
+  private life = wing('life'); private lifeText = new LifeText(this.life.text); private have = NaN; private most = NaN; private energy = wing('energy'); private stamina = h('i.fill'); private trail = new DamageTrail();
   private disc = h('div.disc'); private rays: SVGPathElement[]; private ultIcon = h('span.ult-ic'); private ultKey = h('kbd'); private lit = -1; private ultId = '';
   private medals = SLOTS.map((a) => new Medal(a, 'round')); private potion = new Medal('potion', 'gem potion'); private special = new Medal('special', 'gem special'); private guard = new Medal('guard', 'act'); private heavy = new Medal('heavy', 'act');
   private statuses: StatusRow; private boons: BoonRow; private xpFill = h('i'); private level = h('b'); private xpEl = h('div.xpline'); private off: () => void; private pressed: ActionId | null = null; private me: Actor | null = null; private kit: Kit | null = null;
@@ -82,7 +82,7 @@ export class Dial implements HudPart {
   frame(f: HudFrame) {
     this.kit = f.kit; const a = (this.me = f.me), st = a.stats, hp = a.hp / st.maxHp, en = a.energy / (st.maxEnergy || 1);
     fill(this.life.body, hp); fill(this.life.trail, this.trail.step(hp, f.dt)); fill(this.life.over, a.shield / st.maxHp); fill(this.energy.body, en); fill(this.stamina, a.stamina / (st.maxStamina || 1));
-    setText(this.life.text, a.shield >= 1 ? `${num(shownLife(a.hp, st.maxHp))} + ${num(a.shield)}` : `${num(shownLife(a.hp, st.maxHp))} / ${num(st.maxHp)}`); setText(this.energy.text, `${num(Math.floor(a.energy))} / ${num(st.maxEnergy)}`);
+    this.lifeText.show(a); const have = Math.floor(a.energy); if (have !== this.have || st.maxEnergy !== this.most) { this.have = have; this.most = st.maxEnergy; setText(this.energy.text, `${num(have)} / ${num(st.maxEnergy)}`); }
     setClass(this.life.el, 'low', hp < 0.3 && alive(a)); setClass(this.stamina.parentElement!, 'spent', a.stamina < 17);
     const sealed = a.statuses.some((s) => s.id === 'silence' || s.id === 'stun' || s.id === 'freeze') || a.downed;
     for (let i = 0; i < 4; i++) {

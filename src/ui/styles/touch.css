@@ -10,6 +10,9 @@
 /* Die Anzeige im Spiel lässt Zeiger zur Spielfläche durch; nur ihre Knöpfe fangen sie selbst. */
 .layer-hud>*{pointer-events:none}
 
+/* Eigene kleine Ebenen, siehe „Ebenen“ in hud.css. Der Knauf wandert beim Lenken in jedem Bild und liegt darum noch einmal für sich. */
+:is(.t-btn,.t-stick,.t-stick-knob,.t-pill,.t-aim){will-change:transform;contain:layout style}
+
 /* ---- Tasten. --o = Deckkraft aus den Einstellungen: trifft die Platte voll, die Zeichen nur halb */
 .t-btn{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;border-radius:50%;opacity:calc(.5 + var(--o,.85)*.5);color:var(--moon);transition:opacity .15s}
 .t-btn>*{pointer-events:none}

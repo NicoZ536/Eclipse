@@ -1,22 +1,25 @@
 /** Bodenmarke des Ziels, Pings und Randpfeile für Mitspieler, Auftrag, Siegel und Pings. */
 import type { SimEvent } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
-import { h, setClass, setStyle, setText } from '../core/dom';
+import { h, setClass, setFlag, setPlace, setStyle, setText } from '../core/dom';
 import { memberOf } from '../core/party';
 import { engravedSvg, iconSvg } from '../icons/icon';
 import { heroColor, lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
 import { TILT, metres, toView } from './logic';
+import type { Point } from './project';
 import { labelAbove, type Spot } from './space';
 import { pointer, reticle } from './svg';
 
+const point = (): Point => ({ x: 0, y: 0, visible: false });
+
 export class Reticle implements HudPart {
-  readonly el = h('div.target-mark', { html: reticle() }); private id = 0; private spin = 0;
+  readonly el = h('div.target-mark', { html: reticle() }); private id = 0; private spin = 0; private deg = -1; private zoom = 0; private tail = ''; private c = point(); private e = point();
   constructor(private ui: Ui) {}
   frame(f: HudFrame) {
     const a = f.byId.get(this.ui.input.targetId ?? 0); if (!a || a.dead || f.me.downed || f.me.dead) { setStyle(this.el, 'display', 'none'); this.id = 0; return; }
-    const { render, input } = this.ui, x = lerpX(a, f.s), z = lerpZ(a, f.s), c = f.cam.at(x, 0.05, z), e = f.cam.at(x - Math.cos(render.yaw) * (a.radius + 0.55), 0.05, z + Math.sin(render.yaw) * (a.radius + 0.55)), r = Math.max(16, Math.hypot(e.x - c.x, e.y - c.y));
-    this.spin = input.targetLocked || this.ui.app.settings.reducedMotion ? 0 : (this.spin + f.dt * 14) % 360; setStyle(this.el, 'display', c.visible ? '' : 'none'); setClass(this.el, 'locked', !!input.targetLocked);
-    setStyle(this.el, 'transform', `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0) scale(1,${TILT}) rotate(${this.spin.toFixed(0)}deg) scale(${(r / 50).toFixed(3)})`);
+    const { render, input } = this.ui, x = lerpX(a, f.s), z = lerpZ(a, f.s), c = f.cam.at(x, 0.05, z, this.c), e = f.cam.at(x - Math.cos(render.yaw) * (a.radius + 0.55), 0.05, z + Math.sin(render.yaw) * (a.radius + 0.55), this.e), r = Math.max(16, Math.hypot(e.x - c.x, e.y - c.y));
+    this.spin = input.targetLocked || this.ui.app.settings.reducedMotion ? 0 : (this.spin + f.dt * 14) % 360; setStyle(this.el, 'display', c.visible ? '' : 'none'); setFlag(this.el, 'locked', !!input.targetLocked);
+    const deg = Math.round(this.spin), zoom = Math.round(r * 20); if (deg !== this.deg || zoom !== this.zoom) { this.deg = deg; this.zoom = zoom; this.tail = ` scale(1,${TILT}) rotate(${deg}deg) scale(${zoom / 1000})`; } setPlace(this.el, c.x, c.y, this.tail);
     if (a.id !== this.id) { this.id = a.id; (this.el.firstElementChild as SVGElement).animate([{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' }); }
   }
 }
@@ -25,7 +28,7 @@ export class Reticle implements HudPart {
 const NEAR = 6, SIZE = { half: 21, label: 15, tip: 32 };
 /** Marke, die im Bild am Ort steht und sonst als Pfeil am freien Rand klebt – nie unter Leisten, Joystick oder Tasten. */
 class Beacon {
-  readonly el: HTMLElement; private ptr = h('span.bc-p', { html: pointer() }); private face = h('span.bc-f'); /** kleines Zusatzzeichen: gefallen oder wessen Ping */ private sign = h('span.bc-s'); private far = h('span.bc-d'); private shown = ''; private o: Spot = { x: 0, y: 0 }; private x = NaN; private y = 0;
+  readonly el: HTMLElement; private ptr = h('span.bc-p', { html: pointer() }); private face = h('span.bc-f'); /** kleines Zusatzzeichen: gefallen oder wessen Ping */ private sign = h('span.bc-s'); private far = h('span.bc-d'); private shown = ''; private o: Spot = { x: 0, y: 0 }; private x = NaN; private y = 0; private me = point(); private p = point();
   constructor(cls: string) { this.el = h('div.beacon', { class: cls }, this.ptr, this.face, this.sign, this.far); setStyle(this.el, 'display', 'none'); setStyle(this.sign, 'display', 'none'); }
   /** `key` steht für den ganzen Anblick; `sign` = kleines Zusatzzeichen */
   glyph(key: string, html: string, color: string, sign = '') { if (this.shown === key) return; this.shown = key; this.face.innerHTML = `<i class="icon">${html}</i>`; this.el.style.setProperty('--c', color); setStyle(this.sign, 'display', sign ? '' : 'none'); this.sign.innerHTML = sign ? iconSvg(sign) : ''; }
@@ -33,12 +36,12 @@ class Beacon {
   hide() { setStyle(this.el, 'display', 'none'); this.x = NaN; }
   /** Von dem aus, dessen Sicht gilt. Ohne freien Platz schweigt die Marke lieber, als auf einer Taste zu liegen: Die Minimap kennt die Richtung. Nur der Pfeil zu einem Gefallenen sucht weiter. */
   place(ui: Ui, f: HudFrame, x: number, y: number, z: number, onlyEdge: boolean, /** Im Bild trägt ein Gefallener immer seinen Ring (prompt.ts), darum gilt der Pfeil nur außerhalb */ ring = false) {
-    const { space, eye } = f, me = f.cam.at(eye.x, 0.9, eye.z), p = f.cam.at(x, y, z), v = toView(x - eye.x, z - eye.z, ui.render.yaw), { half, label, tip } = SIZE;
+    const { space, eye } = f, me = f.cam.at(eye.x, 0.9, eye.z, this.me), p = f.cam.at(x, y, z, this.p), v = toView(x - eye.x, z - eye.z, ui.render.yaw), { half, label, tip } = SIZE;
     const on = space.inside(p) && (ring || !space.blocked(p.x, p.y + 6, 12, 12)); if (on && onlyEdge) return this.hide(); setStyle(this.el, 'display', ''); setClass(this.el, 'edge', !on);
-    if (on) { this.x = NaN; setStyle(this.el, 'transform', `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0)`); setText(this.far, ''); return; }
+    if (on) { this.x = NaN; setPlace(this.el, p.x, p.y); setText(this.far, ''); return; }
     // Hinter der Kamera kippt die Projektion um; darum zählt die Weltrichtung.
     const dx = v.x, dy = v.y * TILT, o = space.edge(this.o, me.x, me.y, dx, dy, half, label, tip, ring); if (space.cramped || (onlyEdge && !ring && p.visible && (Math.hypot(o.x - p.x, o.y - p.y) < half * 2.6 || Math.hypot(x - eye.x, z - eye.z) < NEAR))) return this.hide(); /* steht die Marke fast auf dem Ort selbst oder der Ort gleich nebenan, zeigt sie nichts */ const k = Number.isNaN(this.x) ? 1 : 1 - Math.exp(-f.dt * 12); if (k === 1) { this.x = o.x; this.y = o.y; } else { this.x += (o.x - this.x) * k; this.y += (o.y - this.y) * k; }
-    setClass(this.el, 'lbl-up', labelAbove(dx, dy)); setStyle(this.el, 'transform', `translate3d(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px,0)`); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - eye.x, z - eye.z)));
+    setClass(this.el, 'lbl-up', labelAbove(dx, dy)); setPlace(this.el, this.x, this.y); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - eye.x, z - eye.z)));
   }
 }
 interface Ping { b: Beacon; x: number; z: number; t: number; by: number }
@@ -66,7 +69,7 @@ export class Beacons implements HudPart {
   }
   frame(f: HudFrame) {
     const { ui, order } = this, r = f.s.state.run, g = r.goal;
-    const group = f.party.length > 1; order.length = 0; f.party.forEach((m, i) => { if (m.actor.downed) order.push(i); }); f.party.forEach((m, i) => { if (!m.actor.downed) order.push(i); }); // Gefallene suchen sich zuerst einen Platz
+    const { party } = f, group = party.length > 1; order.length = 0; for (let i = 0; i < party.length; i++) if (party[i]!.actor.downed) order.push(i); for (let i = 0; i < party.length; i++) if (!party[i]!.actor.downed) order.push(i); // Gefallene suchen sich zuerst einen Platz
     for (const i of order) {
       let b = this.allies[i]; if (!b) { b = this.allies[i] = new Beacon('ally'); this.el.append(b.el); } const { actor: a, glyph, color, connected } = f.party[i]!; if (a.dead || a === f.eye) { b.hide(); continue; }
       // Zu mehreren bleibt das Klassenzeichen stehen, das Herz tritt klein daneben

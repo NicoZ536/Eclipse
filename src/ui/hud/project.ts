@@ -20,8 +20,9 @@ export class Projector {
     this.c = [cx / S, cy / S, cz / S];
     this.u = [(a.x * (1 + cx) - o.x) / S, (b.x * (1 + cy) - o.x) / S, (d.x * (1 + cz) - o.x) / S, o.x]; this.v = [(a.y * (1 + cx) - o.y) / S, (b.y * (1 + cy) - o.y) / S, (d.y * (1 + cz) - o.y) / S, o.y];
   }
-  at(x: number, y: number, z: number): Point {
+  /** `out` nimmt das Ergebnis auf; ohne Angabe entsteht ein neuer Punkt. */
+  at(x: number, y: number, z: number, out: Point = { x: 0, y: 0, visible: false }): Point {
     const X = x - this.x0, Z = z - this.z0, { u, v, c } = this, w = 1 + c[0] * X + c[1] * y + c[2] * Z, sx = (u[0] * X + u[1] * y + u[2] * Z + u[3]) / w, sy = (v[0] * X + v[1] * y + v[2] * Z + v[3]) / w;
-    return { x: sx, y: sy, visible: w > 0 && sx > -0.05 * this.w && sx < 1.05 * this.w && sy > -0.05 * this.h && sy < 1.05 * this.h };
+    out.x = sx; out.y = sy; out.visible = w > 0 && sx > -0.05 * this.w && sx < 1.05 * this.w && sy > -0.05 * this.h && sy < 1.05 * this.h; return out;
   }
 }

@@ -29,9 +29,9 @@ export class MenuButtons implements HudPart {
 
 /** Auftrag des Laufs mit Richtung und Entfernung. */
 export class Objective implements HudPart {
-  readonly el: HTMLElement; private text = h('span.ob-t'); private far = h('span.ob-d.tnum'); private ptr = h('span.ob-p', { html: pointer() }); private way = h('span.ob-w', this.ptr, this.far); private last = ''; private calm = 0;
+  readonly el: HTMLElement; private text = h('span.ob-t'); private far = h('span.ob-d.tnum'); private ptr = h('span.ob-p', { html: pointer() }); private way = h('span.ob-w', this.ptr, this.far); private last = ''; private calm = 0; private deg = NaN;
   constructor(private ui: Ui) { this.el = h('div.objective', { role: 'status' }, this.text, this.way); }
-  frame(f: HudFrame) { const g = f.s.state.run.goal; if (!g) return; const v = toView(g.x - f.eye.x, g.z - f.eye.z, this.ui.render.yaw); setStyle(this.ptr, 'transform', `rotate(${Math.round((Math.atan2(v.y, v.x) * 180) / Math.PI / 3) * 3}deg)`); }
+  frame(f: HudFrame) { const g = f.s.state.run.goal; if (!g) return; const v = toView(g.x - f.eye.x, g.z - f.eye.z, this.ui.render.yaw); const deg = Math.round((Math.atan2(v.y, v.x) * 180) / Math.PI / 3) * 3; if (deg !== this.deg) { this.deg = deg; setStyle(this.ptr, 'transform', `rotate(${deg}deg)`); } }
   slow(f: HudFrame) {
     const r = f.s.state.run, d = r.goal ? Math.hypot(r.goal.x - f.eye.x, r.goal.z - f.eye.z) : 0; setText(this.text, r.objective); setStyle(this.way, 'display', r.goal && d > 3 ? '' : 'none'); setText(this.far, metres(d)); setClass(this.el, 'none', !r.objective);
     if (r.objective !== this.last) { if (this.last) { this.el.classList.add('fresh'); this.calm = f.now + 2.4; } this.last = r.objective; } else if (this.calm && f.now > this.calm) { this.calm = 0; this.el.classList.remove('fresh'); }

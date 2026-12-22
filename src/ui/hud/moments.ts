@@ -5,7 +5,7 @@ import { Enemies, Regions } from '../../sim/registry';
 import { BLEEDOUT } from '../../sim/combat/downed';
 import { DIFFICULTY_NAME } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
-import { h, setClass, setStyle, setText, type Child } from '../core/dom';
+import { h, setAlpha, setClass, setFlag, setStyle, setText, type Child } from '../core/dom';
 import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
@@ -27,6 +27,8 @@ export class Titles implements HudPart {
   }
   /** Ortsname, Bossfall oder Phasenwechsel im Bild oder gleich dran */
   get big() { return (this.cur?.rank ?? -1) >= 2 || this.queue.some((q) => q.rank >= 2); }
+  /** Der Ortsname steht im Bild: Randmarken treten solange zurück */
+  get naming() { return !!this.cur && this.t <= this.cur.time - 0.35 && this.cur.el.classList.contains('region'); }
   /** Liefert false, wenn dieselbe Zuflucht nur neu aufgebaut wurde (Ausbau, anderer Begleiter): Dann entfällt der Titel. */
   region(f: HudFrame): boolean {
     const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && run.phase === 'hub' && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
@@ -89,17 +91,20 @@ export class LevelUp implements HudPart {
   readonly el: HTMLElement; private n = h('b'); private t = 0; private level: number;
   constructor(private ui: Ui, private xp: XpTally) { this.level = xp.now().level; this.el = h('div.levelup', h('span.lu-rays', { html: sunburst() }), h('div.lu-n', this.n), h('div.lu-text', h('h3', 'Level erreicht'), h('p', 'Neue Punkte kannst du am Feuer verteilen'))); }
   slow() { const l = this.xp.now().level; if (l > this.level) { setText(this.n, String(l)); setClass(this.el, 'on', false); requestAnimationFrame(() => setClass(this.el, 'on', true)); this.t = 3.6; this.ui.audio.ui('levelup'); } this.level = l; }
+  get playing() { return this.t > 0; }
   frame(f: HudFrame) { if (this.t > 0 && (this.t -= f.dt) <= 0) setClass(this.el, 'on', false); }
 }
 
 /** Eigener Held: Schraffur am Bildrand bei wenig Leben, Ring mit Restzeit am Boden, Schleier am Ende des Laufs. */
 export class Fate implements HudPart {
-  readonly el: HTMLElement; private edge = h('div.peril'); private hurt = h('div.peril.struck'); private down: HTMLElement; private ring = h('span.dn-ring', { html: progressRing() }); private sec = h('b.tnum'); private who = h('p'); private end = h('div.finale'); private ended = false; private pulse = 0; private placed = ''; private look = 0;
+  readonly el: HTMLElement; private edge = h('div.peril'); private hurt = h('div.peril.struck'); private down: HTMLElement; private ring = h('span.dn-ring', { html: progressRing() }); private sec = h('b.tnum'); private who = h('p'); private end = h('div.finale'); private ended = false; private pulse = 0; /** Sekunden, die der Trefferrand nach dem letzten Treffer bereitliegt: Im Kampf muss er so nicht je Treffer neu gezeichnet werden */ private sting = 0; private placed = ''; private look = 0;
   constructor(private ui: Ui) { this.down = h('div.downed', h('div.dn-dial', this.ring, icon('heart'), this.sec), h('div.dn-text', h('h2', 'Am Boden'), this.who)); this.el = h('div.hud-fate', this.edge, this.hurt, this.down, this.end); }
   frame(f: HudFrame) {
     const a = f.me, hp = a.hp / a.stats.maxHp, low = a.dead ? 0.25 : a.downed ? 0.85 : Math.max(0, 1 - hp / 0.35); this.pulse += f.dt * (3 + low * 3);
-    setStyle(this.edge, 'opacity', low > 0 ? (0.35 + low * 0.5 + (this.ui.app.settings.reducedMotion || a.dead ? 0 : Math.sin(this.pulse) * 0.1)).toFixed(2) : '0');
-    const down = a.downed && !a.dead && !this.ended; setClass(this.down, 'on', down); if (!down) { this.placed = ''; return; }
+    // Die Ebene liegt nur im Bild, solange sie etwas zeigt; der Puls ändert allein ihre Deckkraft
+    setStyle(this.edge, 'display', low > 0 ? 'block' : ''); if (low > 0) setAlpha(this.edge, 0.35 + low * 0.5 + (this.ui.app.settings.reducedMotion || a.dead ? 0 : Math.sin(this.pulse) * 0.1));
+    if (this.sting > 0 && (this.sting -= f.dt) <= 0) setStyle(this.hurt, 'display', '');
+    const down = a.downed && !a.dead && !this.ended; setFlag(this.down, 'on', down); if (!down) { this.placed = ''; return; }
     const help = f.mends.helped(a); setClass(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : String(Math.ceil(a.bleedout)));
     const line = helpLine(f.party, a, help); setText(this.who, line); if (line !== this.placed || (this.look -= f.dt) <= 0) { this.placed = line; this.look = 0.5; this.settle(f); }
   }
@@ -110,7 +115,7 @@ export class Fate implements HudPart {
   }
   private spot: Spot = { x: 0, y: 0 };
   event(e: SimEvent, f: HudFrame) {
-    if (e.type === 'hit' && e.dstId === f.me.id && !e.dot && e.amount > 0 && !this.ui.app.settings.reducedMotion) this.hurt.animate([{ opacity: Math.min(0.9, 0.35 + (e.amount / f.me.stats.maxHp) * 3) }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });
+    if (e.type === 'hit' && e.dstId === f.me.id && !e.dot && e.amount > 0 && !this.ui.app.settings.reducedMotion) { this.sting = 8; setStyle(this.hurt, 'display', 'block'); this.hurt.animate([{ opacity: Math.min(0.9, 0.35 + (e.amount / f.me.stats.maxHp) * 3) }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); }
     if (e.type === 'runEnd') this.finish(e.victory, f);
   }
   finish(victory: boolean, f: HudFrame) {

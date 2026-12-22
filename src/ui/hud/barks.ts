@@ -1,7 +1,7 @@
 /** Kurze Rufe der Figuren als schmale dunkle Tafeln über ihrem Kopf. Weichen Leisten, Tasten, Figuren und einander aus. */
 import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
-import { h, setClass, setStyle, setVar } from '../core/dom';
+import { h, setAlpha, setClass, setPlace, setStyle, setVar } from '../core/dom';
 import { alive, bodyBox, dip, heroColor, type HudFrame, type HudPart } from './frame';
 import { besideBody, type Rect, type Spot } from './space';
 
@@ -34,9 +34,9 @@ export class Barks implements HudPart {
       if (side >= 0) {
         // sanft nachführen, damit die Tafel beim Ausweichen nicht springt
         const k = fresh || side !== c.side ? 1 : 1 - Math.exp(-f.dt * 16); if (k === 1) { c.x = o.x; c.y = o.y; } else { c.x += (o.x - c.x) * k; c.y += (o.y - c.y) * k; } if (side !== c.side && !fresh) dip(c.el, 180); c.side = side;
-        space.claim(c.x, c.y, c.w + 6, c.h + 4); spots.push({ x0: c.x, y0: c.y, x1: c.w + 6, y1: c.h + 4 }); setStyle(c.el, 'transform', `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0) translate(-50%,-100%)`); setClass(c.el, 'away', side > 0 || Math.abs(c.x - b.x) > c.w / 2 - 10 || Math.abs(c.y - (b.y - b.h - 7)) > 16);
+        space.claim(c.x, c.y, c.w + 6, c.h + 4); spots.push({ x0: c.x, y0: c.y, x1: c.w + 6, y1: c.h + 4 }); setPlace(c.el, c.x, c.y, ' translate(-50%,-100%)'); setClass(c.el, 'away', side > 0 || Math.abs(c.x - b.x) > c.w / 2 - 10 || Math.abs(c.y - (b.y - b.h - 7)) > 16);
       }
-      setStyle(c.el, 'opacity', side < 0 ? '0' : c.t < 0.25 ? (c.t / 0.25).toFixed(2) : '1'); // nirgends Platz: lieber still als übereinander
+      setAlpha(c.el, side < 0 ? 0 : Math.min(1, c.t / 0.25)); // nirgends Platz: lieber still als übereinander
     }
     space.used = mark; for (const s of spots) space.hold(s.x0, s.y0, s.x1, s.y1);
   }

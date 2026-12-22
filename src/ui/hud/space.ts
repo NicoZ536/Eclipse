@@ -96,17 +96,33 @@ export function aside(s: Pick<Space, 'discs'>, x0: number, y0: number, x1: numbe
   const hit = (dx: number) => s.discs.some((d) => Math.hypot(Math.max(x0 + dx, Math.min(x1 + dx, d.x)) - d.x, Math.max(y0, Math.min(y1, d.y)) - d.y) < d.r); for (let i = 0; i <= 25; i++) if (!hit(i * step)) return i * step; return 0;
 }
 
-/** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen. */
-const PARTS = '.vitals,.v-extra,.partner,.hp-row,.fd,.minimap,.hud-menu,.hud-ping.on,.objective,.bossbar.on,.hint.on,.linkbar.on,.titles .zone:not(.out),.intro.on .intro-band,.levelup.on,.downed.on,.wt.on,.wings,.medals,.disc,.dial-top>*';
-/** Liest die belegten Zonen aus der Oberfläche; einige Male je Sekunde genügt. */
+/** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen; die drei letzten sind Listen, deren Zeilen zählen. */
+const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.bossbar,.hint,.linkbar,.intro-band,.levelup,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles', LISTS = ['hud-party', 'feed', 'titles'];
+/** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.levelup,.downed,.wt', TEXTS = '.zone,.intro-band,.downed,.levelup';
+interface Part { el: Element; gate: Element | null; text: boolean; list: boolean }
+interface Known { hud: Element; touch: Element | null; probe: Element | null; parts: Part[]; pills: Part[]; /** Tastenfeld liegt im Baum vor der Anzeige */ first: boolean; keys: { el: Element; size: number }[]; rings: { el: Element; size: number }[] }
+/** Welche Elemente es sind, ändert sich nur mit einer neuen Anzeige oder Tastenebene; gesucht wird darum einmal, gemessen immer wieder. */
+const known = new WeakMap<Element, Known>();
+function lookup(root: HTMLElement): Known | null {
+  const old = known.get(root); if (old && old.hud.isConnected && (old.touch ? old.touch.isConnected : !root.querySelector('.touch-layer'))) return old; const hud = root.querySelector('.hud'); if (!hud) return null;
+  const touch = root.querySelector('.touch-layer'), part = (el: Element): Part => ({ el, gate: el.matches(GATED) ? el : el.matches('.intro-band') ? el.closest('.intro') : null, text: el.matches(TEXTS), list: LISTS.some((c) => el.classList.contains(c)) });
+  const k: Known = { hud, touch, probe: root.querySelector('.touch-probe'), parts: [...hud.querySelectorAll(PARTS)].map(part), pills: touch ? [...touch.querySelectorAll('.t-pill')].map((el) => ({ el, gate: el, text: false, list: false })) : [], first: !!touch && !!(touch.compareDocumentPosition(hud) & 4),
+    keys: touch ? [...touch.querySelectorAll('.t-btn')].map((el) => ({ el, size: el.matches('.t-ult') ? 1.2 : 1 })) : [], rings: touch ? [...touch.querySelectorAll('.t-stick-ring')].map((el) => ({ el, size: 1 })) : [] };
+  known.set(root, k); return k;
+}
+/** Steht das Aktionsschild über den Tasten? */
+export const pillShown = (root: HTMLElement) => !!known.get(root)?.pills.some((p) => p.el.classList.contains('on'));
+/** Liest die belegten Zonen aus der Oberfläche; einige Male je Sekunde genügt. Am besten, bevor das Bild etwas schreibt: Dann muss der Browser dafür nicht umbrechen. */
 export function measureSpace(s: Space, root: HTMLElement, without = '') {
-  s.stale = false; s.w = innerWidth; s.h = innerHeight; s.rects.length = s.discs.length = s.thumbs.length = 0;
-  const q = root.querySelector('.touch-probe')?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
-  for (const e of root.querySelectorAll(`.hud :is(${PARTS}),.t-pill.on`)) { const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && e.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text: e.matches('.zone,.intro-band,.downed,.levelup') }); }
-  if (!root.classList.contains('touch') || root.querySelector('.hud.dead')) return; // Zuschauer haben weder Joystick noch Tasten
-  for (const q of ['.t-btn:not(.off)', '.t-stick-ring']) {
+  s.stale = false; s.w = innerWidth; s.h = innerHeight; s.rects.length = s.discs.length = s.thumbs.length = 0; const k = lookup(root); if (!k) return;
+  const q = k.probe?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
+  const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text }); };
+  const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else add(p.el, p.text); } };
+  if (k.first) all(k.pills); all(k.parts); if (!k.first) all(k.pills);
+  if (!root.classList.contains('touch') || k.hud.classList.contains('dead')) return; // Zuschauer haben weder Joystick noch Tasten
+  for (const list of [k.keys, k.rings]) {
     const b: Rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-    for (const e of root.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.width <= 1) continue; /* der Strahlenkranz ragt über die Taste */ s.discs.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: (r.width / 2) * (e.matches('.t-ult') ? 1.2 : 1) + 2 }); b.x0 = Math.min(b.x0, r.left); b.x1 = Math.max(b.x1, r.right); b.y0 = Math.min(b.y0, r.top); }
+    for (const { el, size } of list) { if (el.classList.contains('off')) continue; const r = el.getBoundingClientRect(); if (r.width <= 1) continue; /* der Strahlenkranz ragt über die Taste */ s.discs.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: (r.width / 2) * size + 2 }); b.x0 = Math.min(b.x0, r.left); b.x1 = Math.max(b.x1, r.right); b.y0 = Math.min(b.y0, r.top); }
     if (b.x1 < 0) continue; if ((b.x0 + b.x1) / 2 < s.w / 2) b.x0 = 0; else b.x1 = s.w; b.y1 = s.h; s.thumbs.push(b); // bis in die Bildecke
   }
 }

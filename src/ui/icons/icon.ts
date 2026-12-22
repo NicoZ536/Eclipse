@@ -21,9 +21,11 @@ export function glyphFor(id: string, element?: Element): string {
   }
   return g;
 }
-export const iconSvg = (id: string, element?: Element) => `<svg class="ic" viewBox="0 0 48 48" aria-hidden="true">${glyphFor(id, element)}</svg>`;
+/** Fertige Texte je Zeichen: Manche Anzeige fragt je Bild danach und bekommt so stets dieselbe Zeichenkette. */
+const once = (make: (id: string, element?: Element) => string) => { const known = new Map<Element | undefined, Map<string, string>>(); return (id: string, element?: Element) => { let m = known.get(element); if (!m) known.set(element, (m = new Map())); let s = m.get(id); if (s === undefined) m.set(id, (s = make(id, element))); return s; }; };
+export const iconSvg = once((id, element) => `<svg class="ic" viewBox="0 0 48 48" aria-hidden="true">${glyphFor(id, element)}</svg>`);
 /** Gestochene Fassung für große Darstellungen (ab ~30 px): Umriss, zarte Lavierung und Schraffur zur Schattenseite. */
-export const engravedSvg = (id: string, element?: Element) => { const g = glyphFor(id, element); return `<svg class="ic eng" viewBox="0 0 48 48" aria-hidden="true"><g class="e-wash">${g}</g><g class="e-hatch" mask="url(#eng-hatch)">${g}</g><g class="e-line">${g}</g></svg>`; };
+export const engravedSvg = once((id, element) => { const g = glyphFor(id, element); return `<svg class="ic eng" viewBox="0 0 48 48" aria-hidden="true"><g class="e-wash">${g}</g><g class="e-hatch" mask="url(#eng-hatch)">${g}</g><g class="e-line">${g}</g></svg>`; });
 export function engraved(id: string, element?: Element, cls = ''): HTMLElement { const e = document.createElement('i'); e.className = `icon ${cls}`; e.innerHTML = engravedSvg(id, element); return e; }
 export function icon(id: string, element?: Element, cls = ''): HTMLElement {
   const e = document.createElement('i'); e.className = `icon ${cls}`; e.innerHTML = iconSvg(id, element); return e;
