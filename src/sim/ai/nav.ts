@@ -30,10 +30,18 @@ const FIELD_LIMIT = 28, REBUILD_TICKS = 14, REBUILDS_PER_TICK = 3;
 
 interface Field { key: number; cls: number; goal: number; gx: number; gz: number; built: number; used: number; version: number; cost: Uint16Array }
 
+/** Freiraum der Karte ohne Tore: hängt nur an Fels und Hindernissen und ändert sich nie. Schlichte Felder, also zwischen Fäden übertragbar. */
+export interface NavBase { base: Float32Array; baseWide: Float32Array; baseSlim: Float32Array; jam: Uint8Array; jamMid: Uint8Array; spot: Uint8Array; spotSlim: Uint8Array }
+const prepared = new WeakMap<LevelMap, NavBase>();
+/** Rechnet den Freiraum vorab, etwa im Helfer neben `generateLevel`: Er kostet 50 bis 150 ms, die sonst im ersten Schritt der Welt anfallen und dort alle Räume anhalten. */
+export const prepareNav = (map: LevelMap): NavBase => new Nav(map).ground;
+/** Übernimmt vorab Gerechnetes. Vor dem ersten Schritt aufrufen, mit genau dem Kartenobjekt, das die Welt erhält. */
+export const adoptNav = (map: LevelMap, ground: NavBase) => { prepared.set(map, ground); };
+
 export const sizeClass = (radius: number) => (radius <= 0.47 ? 0 : radius <= 0.85 ? 1 : 2);
 
 export class Nav {
-  readonly w: number; readonly h: number;
+  readonly w: number; readonly h: number; /** nach dem Aufbau nur noch gelesen */ readonly ground: NavBase;
   private base: Float32Array; private clear: Float32Array;
   /** bester Freiraum irgendwo in der Zelle: Zwei Zellen breite Türen messen an den Zellmitten nur 0,5 m */
   private baseWide: Float32Array; private wide: Float32Array; private baseSlim: Float32Array; private slim: Float32Array;
@@ -52,8 +60,10 @@ export class Nav {
 
   constructor(private map: LevelMap) {
     this.w = map.w; this.h = map.h;
-    this.base = new Float32Array(this.w * this.h); this.clear = new Float32Array(this.w * this.h); this.baseWide = new Float32Array(this.w * this.h); this.wide = new Float32Array(this.w * this.h); this.jam = new Uint8Array(this.w * this.h); this.jamMid = new Uint8Array(this.w * this.h); this.spot = new Uint8Array(this.w * this.h); this.spotSlim = new Uint8Array(this.w * this.h); this.baseSlim = new Float32Array(this.w * this.h); this.slim = new Float32Array(this.w * this.h);
-    this.computeBase();
+    const n = this.w * this.h, done = prepared.get(map); this.clear = new Float32Array(n); this.wide = new Float32Array(n); this.slim = new Float32Array(n);
+    this.ground = done?.base.length === n ? done : { base: new Float32Array(n), baseWide: new Float32Array(n), baseSlim: new Float32Array(n), jam: new Uint8Array(n), jamMid: new Uint8Array(n), spot: new Uint8Array(n), spotSlim: new Uint8Array(n) };
+    ({ base: this.base, baseWide: this.baseWide, baseSlim: this.baseSlim, jam: this.jam, jamMid: this.jamMid, spot: this.spot, spotSlim: this.spotSlim } = this.ground);
+    if (this.ground !== done) this.computeBase();
   }
 
   // ------------------------------------------------------------ Freiraum
