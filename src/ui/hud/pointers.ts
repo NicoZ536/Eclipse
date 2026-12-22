@@ -1,7 +1,7 @@
 /** Bodenmarke des Ziels, Pings und Randpfeile für Mitspieler, Auftrag, Siegel und Pings. */
 import type { SimEvent } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
-import { h, setClass, setFlag, setPlace, setStyle, setText } from '../core/dom';
+import { h, setFlag, setPlace, setStyle, setText } from '../core/dom';
 import { memberOf } from '../core/party';
 import { engravedSvg, iconSvg } from '../icons/icon';
 import { heroColor, lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
@@ -32,16 +32,19 @@ class Beacon {
   constructor(cls: string) { this.el = h('div.beacon', { class: cls }, this.ptr, this.face, this.sign, this.far); setStyle(this.el, 'display', 'none'); setStyle(this.sign, 'display', 'none'); }
   /** `key` steht für den ganzen Anblick; `sign` = kleines Zusatzzeichen */
   glyph(key: string, html: string, color: string, sign = '') { if (this.shown === key) return; this.shown = key; this.face.innerHTML = `<i class="icon">${html}</i>`; this.el.style.setProperty('--c', color); setStyle(this.sign, 'display', sign ? '' : 'none'); this.sign.innerHTML = sign ? iconSvg(sign) : ''; }
+  private sort = ''; private tint = ''; private fell = false; private many = false;
+  /** Gefährte; je Bild aufgerufen, darum ohne zusammengesetzten Schlüssel */
+  ally(sort: string, tint: string, fell: boolean, many: boolean) { if (sort === this.sort && tint === this.tint && fell === this.fell && many === this.many) return; this.sort = sort; this.tint = tint; this.fell = fell; this.many = many; this.glyph(sort + fell + tint + many, engravedSvg(fell && !many ? 'heart' : sort), tint, fell && many ? 'heart' : ''); }
   /** hält den Platz einer Randmarke von Rufen und Namen frei */ hold(f: HudFrame) { if (!Number.isNaN(this.x)) f.space.hold(this.x, this.y + SIZE.half + SIZE.label, SIZE.half * 2, SIZE.half * 2 + SIZE.label * 2); }
   hide() { setStyle(this.el, 'display', 'none'); this.x = NaN; }
   /** Von dem aus, dessen Sicht gilt. Ohne freien Platz schweigt die Marke lieber, als auf einer Taste zu liegen: Die Minimap kennt die Richtung. Nur der Pfeil zu einem Gefallenen sucht weiter. */
   place(ui: Ui, f: HudFrame, x: number, y: number, z: number, onlyEdge: boolean, /** Im Bild trägt ein Gefallener immer seinen Ring (prompt.ts), darum gilt der Pfeil nur außerhalb */ ring = false) {
     const { space, eye } = f, me = f.cam.at(eye.x, 0.9, eye.z, this.me), p = f.cam.at(x, y, z, this.p), v = toView(x - eye.x, z - eye.z, ui.render.yaw), { half, label, tip } = SIZE;
-    const on = space.inside(p) && (ring || !space.blocked(p.x, p.y + 6, 12, 12)); if (on && onlyEdge) return this.hide(); setStyle(this.el, 'display', ''); setClass(this.el, 'edge', !on);
+    const on = space.inside(p) && (ring || !space.blocked(p.x, p.y + 6, 12, 12)); if (on && onlyEdge) return this.hide(); setStyle(this.el, 'display', ''); setFlag(this.el, 'edge', !on);
     if (on) { this.x = NaN; setPlace(this.el, p.x, p.y); setText(this.far, ''); return; }
     // Hinter der Kamera kippt die Projektion um; darum zählt die Weltrichtung.
     const dx = v.x, dy = v.y * TILT, o = space.edge(this.o, me.x, me.y, dx, dy, half, label, tip, ring); if (space.cramped || (onlyEdge && !ring && p.visible && (Math.hypot(o.x - p.x, o.y - p.y) < half * 2.6 || Math.hypot(x - eye.x, z - eye.z) < NEAR))) return this.hide(); /* steht die Marke fast auf dem Ort selbst oder der Ort gleich nebenan, zeigt sie nichts */ const k = Number.isNaN(this.x) ? 1 : 1 - Math.exp(-f.dt * 12); if (k === 1) { this.x = o.x; this.y = o.y; } else { this.x += (o.x - this.x) * k; this.y += (o.y - this.y) * k; }
-    setClass(this.el, 'lbl-up', labelAbove(dx, dy)); setPlace(this.el, this.x, this.y); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - eye.x, z - eye.z)));
+    setFlag(this.el, 'lbl-up', labelAbove(dx, dy)); setPlace(this.el, this.x, this.y); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - eye.x, z - eye.z)));
   }
 }
 interface Ping { b: Beacon; x: number; z: number; t: number; by: number }
@@ -73,7 +76,7 @@ export class Beacons implements HudPart {
     for (const i of order) {
       let b = this.allies[i]; if (!b) { b = this.allies[i] = new Beacon('ally'); this.el.append(b.el); } const { actor: a, glyph, color, connected } = f.party[i]!; if (a.dead || a === f.eye) { b.hide(); continue; }
       // Zu mehreren bleibt das Klassenzeichen stehen, das Herz tritt klein daneben
-      b.glyph(glyph + a.downed + color + group, engravedSvg(a.downed && !group ? 'heart' : glyph), color, a.downed && group ? 'heart' : ''); setClass(b.el, 'lost', !connected); b.place(ui, f, a.x, 0.9, a.z, true, a.downed);
+      b.ally(glyph, color, a.downed, group); setFlag(b.el, 'lost', !connected); b.place(ui, f, a.x, 0.9, a.z, true, a.downed);
     }
     for (let i = f.party.length; i < this.allies.length; i++) this.allies[i]?.hide();
     if (g && f.calm && r.phase === 'active' && Math.hypot(g.x - f.eye.x, g.z - f.eye.z) > 9) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, 0.5, g.z, true); } else this.goal.hide(); // Der Zielpfeil schweigt im Kampf

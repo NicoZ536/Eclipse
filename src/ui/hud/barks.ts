@@ -1,7 +1,7 @@
 /** Kurze Rufe der Figuren als schmale dunkle Tafeln über ihrem Kopf. Weichen Leisten, Tasten, Figuren und einander aus. */
 import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
-import { h, setAlpha, setClass, setPlace, setStyle, setVar } from '../core/dom';
+import { h, setAlpha, setFlag, setPlace, setStyle, setVar } from '../core/dom';
 import { alive, bodyBox, dip, heroColor, type HudFrame, type HudPart } from './frame';
 import { besideBody, type Rect, type Spot } from './space';
 
@@ -17,7 +17,7 @@ export class Barks implements HudPart {
     if (e.type !== 'bark' || !e.text || f.busy || f.now < this.muted) return;
     if (f.stage) { this.waiting = [...this.waiting.filter((w) => w.e.actorId !== e.actorId), { e, until: f.now + 9 }].slice(-2); return; } const a = f.byId.get(e.actorId); if (!a) return;
     let c = this.list.find((x) => x.id === e.actorId) ?? this.list.find((x) => x.t <= 0); if (!c) { if (this.list.length >= this.max) c = this.list.reduce((m, x) => (x.t < m.t ? x : m)); else { c = { el: h('p.bark'), id: 0, t: 0, w: 0, h: 0, x: 0, y: 0, side: -1 }; this.list.push(c); this.el.append(c.el); } }
-    c.id = e.actorId; c.t = 1.8 + Math.min(5, e.text.length * 0.055); c.el.replaceChildren(h('b', a.name), document.createTextNode(e.text)); const role = a.team === 'foes' ? 'foe' : a.id === f.me.id ? 'own' : 'ally'; for (const k of ['foe', 'own', 'ally']) setClass(c.el, k, k === role); setClass(c.el, 'boss', !!a.boss); if (role === 'ally') setVar(c.el, '--ally', heroColor(f, a.id));
+    c.id = e.actorId; c.t = 1.8 + Math.min(5, e.text.length * 0.055); c.el.replaceChildren(h('b', a.name), document.createTextNode(e.text)); const role = a.team === 'foes' ? 'foe' : a.id === f.me.id ? 'own' : 'ally'; for (const k of ['foe', 'own', 'ally']) setFlag(c.el, k, k === role); setFlag(c.el, 'boss', !!a.boss); if (role === 'ally') setVar(c.el, '--ally', heroColor(f, a.id));
     setStyle(c.el, 'display', ''); c.w = c.el.offsetWidth; c.h = c.el.offsetHeight + 7; c.x = NaN; c.side = -1;
   }
   frame(f: HudFrame) {
@@ -34,7 +34,7 @@ export class Barks implements HudPart {
       if (side >= 0) {
         // sanft nachführen, damit die Tafel beim Ausweichen nicht springt
         const k = fresh || side !== c.side ? 1 : 1 - Math.exp(-f.dt * 16); if (k === 1) { c.x = o.x; c.y = o.y; } else { c.x += (o.x - c.x) * k; c.y += (o.y - c.y) * k; } if (side !== c.side && !fresh) dip(c.el, 180); c.side = side;
-        space.claim(c.x, c.y, c.w + 6, c.h + 4); spots.push({ x0: c.x, y0: c.y, x1: c.w + 6, y1: c.h + 4 }); setPlace(c.el, c.x, c.y, ' translate(-50%,-100%)'); setClass(c.el, 'away', side > 0 || Math.abs(c.x - b.x) > c.w / 2 - 10 || Math.abs(c.y - (b.y - b.h - 7)) > 16);
+        space.claim(c.x, c.y, c.w + 6, c.h + 4); spots.push({ x0: c.x, y0: c.y, x1: c.w + 6, y1: c.h + 4 }); setPlace(c.el, c.x, c.y, ' translate(-50%,-100%)'); setFlag(c.el, 'away', side > 0 || Math.abs(c.x - b.x) > c.w / 2 - 10 || Math.abs(c.y - (b.y - b.h - 7)) > 16);
       }
       setAlpha(c.el, side < 0 ? 0 : Math.min(1, c.t / 0.25)); // nirgends Platz: lieber still als übereinander
     }

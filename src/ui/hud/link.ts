@@ -1,7 +1,7 @@
 /** Verbindung: leiser Hinweis, solange sie gestört ist, und einmal die Laufzeit zum Server. */
 import type { AppApi } from '../../contracts/app';
 import type { Ui } from '../core/ctx';
-import { h, setClass, setFlag, setText } from '../core/dom';
+import { h, setFlag, setText } from '../core/dom';
 import { absence, mates } from '../core/party';
 import { icon } from '../icons/icon';
 import { leaderKey, leaderNote } from '../screens/lobby/seats';
@@ -32,7 +32,7 @@ export class PingMark implements HudPart {
   readonly el: HTMLElement; private text = h('span.tnum');
   constructor(private ui: Ui) { this.el = h('div.hud-ping', { title: 'Antwortzeit des Servers' }, icon('signal'), this.text); }
   slow(f: HudFrame) {
-    const l = this.ui.app.lobby, on = f.s.role !== 'solo' && l.status === 'connected' && l.ping > 0; setClass(this.el, 'on', on); if (!on) return;
-    setText(this.text, `${Math.round(l.ping)}\u00a0ms`); setClass(this.el, 'slow', l.ping > SLOW_PING);
+    const l = this.ui.app.lobby, on = f.s.role !== 'solo' && l.status === 'connected' && l.ping > 0; setFlag(this.el, 'on', on); if (!on) return;
+    setText(this.text, `${Math.round(l.ping)}\u00a0ms`); setFlag(this.el, 'slow', l.ping > SLOW_PING);
   }
 }

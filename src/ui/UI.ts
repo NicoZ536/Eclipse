@@ -134,7 +134,7 @@ class UiShell implements Ui {
   /** Solange etwas offen ist, ruht die Spielsteuerung. Anhalten darf nur eine Welt auf diesem Gerät ohne weitere Menschen; in Räumen läuft sie weiter. */
   private syncInput() {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), game = this.app.screen === 'game';
-    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); document.body.classList.toggle('fight', game && !busy && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
+    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.root.classList.toggle('resting', this.panel === 'pause'); this.root.classList.toggle('asked', !!(this.asking || this.system.window)); document.body.classList.toggle('fight', game && !busy && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
     if (game) this.app.setPaused(busy && worldRests(this.app.session));
     this.render.calm?.(busy); // auch in Räumen, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }

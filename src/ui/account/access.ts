@@ -13,13 +13,13 @@ export function accessArea(ui: Ui): AccessArea {
   const signIn = () => void desk(ui).signIn();
   const update = () => {
     const s = app.account.state; clearTimeout(timer); if (s.status !== 'checking') began = -1; else { if (began < 0) began = performance.now(); const left = CHECK_QUIET_MS - (performance.now() - began); if (left > 0) timer = setTimeout(update, left + 5); }
-    const a = accessOf(s, performance.now() - began), key = JSON.stringify(a); if (key === drawn) return; drawn = key; el.dataset.kind = a.kind;
+    const a = accessOf(s, performance.now() - began), key = JSON.stringify(a); if (key === drawn) return; drawn = key; el.dataset.kind = a.kind; ui.root.classList.toggle('signed-off', a.kind === 'expired');
     redraw(el, a.kind === 'checking' ? [h('p.acc-checking', { role: 'status' }, icon('character'), a.text)] : a.kind === 'signin' ? [text('Anmelden', 'acc-door', signIn)]
       : a.kind === 'expired' ? [text('Anmelden', 'acc-door', signIn), h('p.acc-gone', { role: 'status' }, (a.text.match(/[^.]+\./g) ?? [a.text]).map((l) => h('span', l.trim())))]
       : a.kind === 'account' ? [h('button.acc-door.own', { type: 'button', 'data-fk': 'acc-door', 'aria-label': `Konto ${a.name}. ${a.note ?? syncText({ sync: a.sync, syncedAt: 0 }, 0)}`, onclick: () => { ui.click(); if (app.account.state.choice) void desk(ui).decide(); else ui.open('settings', 'account'); } },
         icon('character'), h('span', h('b', a.name), a.note ? h('small', a.note) : null), h('i.acc-sync', { class: SYNC_SIGN[a.sync].tone }, icon(SYNC_SIGN[a.sync].glyph)))] : []);
   };
-  update(); return { el, update, dispose: () => clearTimeout(timer) };
+  update(); return { el, update, dispose: () => { clearTimeout(timer); ui.root.classList.remove('signed-off'); } };
 }
 
 /** Räume und Einladungen stehen offen (Konto da, nichts zu entscheiden) */

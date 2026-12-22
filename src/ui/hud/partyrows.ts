@@ -5,7 +5,7 @@
 import type { SimEvent } from '../../contracts/sim';
 import { BLEEDOUT } from '../../sim/combat/downed';
 import type { Ui } from '../core/ctx';
-import { h, setClass, setHtml, setStyle, setText, setVar } from '../core/dom';
+import { h, setFlag, setHtml, setStyle, setText, setVar } from '../core/dom';
 import { absence, seatColor } from '../core/party';
 import { iconSvg } from '../icons/icon';
 import { fill, part } from './chips';
@@ -25,16 +25,16 @@ export class PartyRows implements HudPart {
   }
   private paint(r: Row, state: MemberState, glyph: string, color: string, name: string, note: string, ring: number) {
     setStyle(r.el, 'display', ''); setHtml(r.crest, iconSvg(glyph)); setVar(r.el, '--c', color); setText(r.name, name); setText(r.note, note); setStyle(r.bar, 'display', note ? 'none' : ''); setStyle(r.note, 'display', note ? '' : 'none'); part(r.ring, ring);
-    setClass(r.el, 'down', state === 'down'); setClass(r.el, 'helped', state === 'helped'); setClass(r.el, 'gone', state === 'dead' || state === 'lost' || state === 'away');
+    setFlag(r.el, 'down', state === 'down'); setFlag(r.el, 'helped', state === 'helped'); setFlag(r.el, 'gone', state === 'dead' || state === 'lost' || state === 'away');
   }
   frame(f: HudFrame) {
     const on = inRows(f); setStyle(this.el, 'display', on ? '' : 'none'); if (!on) return; const l = this.ui.app.lobby, now = performance.now() / 1000; let n = 0;
     for (const m of f.party) {
       const a = m.actor, r = this.row(n++), s = memberState(m, f.mends.helped(a)), hp = s ? 0 : a.hp / a.stats.maxHp, ult = typeof a.ult === 'number' ? a.ult / 100 : 0;
       this.paint(r, s, m.glyph, m.color, a.name, stateNote(s, a, s === 'lost' ? absence.left(l, a.defId, now) : 0), s === 'helped' ? a.revive : s === 'down' ? a.bleedout / BLEEDOUT : s ? 0 : ult);
-      fill(r.life, hp); fill(r.shield, a.shield / a.stats.maxHp); setClass(r.el, 'low', hp < 0.3 && alive(a)); setClass(r.el, 'ult', !s && ult >= 1);
+      fill(r.life, hp); fill(r.shield, a.shield / a.stats.maxHp); setFlag(r.el, 'low', hp < 0.3 && alive(a)); setFlag(r.el, 'ult', !s && ult >= 1);
     }
-    for (const p of f.away) { const r = this.row(n++), s: MemberState = p.connected ? 'away' : 'lost'; this.paint(r, s, p.classId, seatColor(l, p), p.name, stateNote(s, null, s === 'lost' ? absence.left(l, p.classId, now) : 0), 0); setClass(r.el, 'low', false); setClass(r.el, 'ult', false); }
+    for (const p of f.away) { const r = this.row(n++), s: MemberState = p.connected ? 'away' : 'lost'; this.paint(r, s, p.classId, seatColor(l, p), p.name, stateNote(s, null, s === 'lost' ? absence.left(l, p.classId, now) : 0), 0); setFlag(r.el, 'low', false); setFlag(r.el, 'ult', false); }
     for (let i = n; i < this.rows.length; i++) setStyle(this.rows[i]!.el, 'display', 'none');
   }
   event(e: SimEvent, f: HudFrame) { if (e.type !== 'revived' || !inRows(f)) return; const i = f.party.findIndex((m) => m.actor.id === e.actorId); if (this.rows[i]) dip(this.rows[i]!.el, 300); }

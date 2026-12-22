@@ -1,5 +1,6 @@
 /** Gestochene Heldenfigur für Rüstplatz und Charakterbogen: Klasse, getragene Waffe und Umhangfarbe sind ablesbar. */
 import type { ClassId, WeaponType } from '../../../contracts/ids';
+import { stencil } from '../../core/dom';
 import { LINE, swell } from '../../icons/engraving';
 
 const W = 160, H = 250, PAPER = '#e4d8ba', INK = '#160f24', GOLD = '#ffd58a', BONE = '#d3c49f';
@@ -101,9 +102,10 @@ const HAND: Record<ClassId, string> = { guardian: 'translate(-6 7)', shade: 'tra
 const PAIR: WeaponType[] = ['daggers', 'shadowblades'];
 /** SVG der Figur. `color` ist die Klassenfarbe (Augen, Magie), `tint` der Umhang. */
 export function heroFigure(classId: ClassId, weapon: WeaponType, color: string, tint = color): HTMLElement {
-  const e = document.createElement('i'); e.className = 'figure'; e.setAttribute('aria-hidden', 'true');
+  const e = stencil(`figur ${classId} ${weapon} ${color} ${tint}`, () => figureSvg(classId, weapon, color, tint)); e.className = 'figure'; e.setAttribute('aria-hidden', 'true'); return e;
+}
+function figureSvg(classId: ClassId, weapon: WeaponType, color: string, tint: string): string {
   const halo = classId === 'guardian' ? corona : `<path d="${disc(80, classId === 'shade' ? 74 : 56, 58)}" fill="#0b0a10" stroke="${LINE}" stroke-width="1" opacity=".7"/>`;
   const arm = `<g transform="${HAND[classId]}">${WEAPON[weapon](color)}</g>`;
-  e.innerHTML = `<svg viewBox="-12 -42 184 290">${MASKS}${halo}<path d="M4 241C40 235 120 235 156 241 120 247 40 247 4 241Z" fill="${PAPER}" opacity=".5" mask="url(#fig-h1)"/>${LOOK[classId](tint, color)}${PAIR.includes(weapon) ? mirror2(arm) : arm}</svg>`;
-  return e;
+  return `<svg viewBox="-12 -42 184 290">${MASKS}${halo}<path d="M4 241C40 235 120 235 156 241 120 247 40 247 4 241Z" fill="${PAPER}" opacity=".5" mask="url(#fig-h1)"/>${LOOK[classId](tint, color)}${PAIR.includes(weapon) ? mirror2(arm) : arm}</svg>`;
 }

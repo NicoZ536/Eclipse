@@ -1,7 +1,8 @@
 /* Touch-Bedienung: durchscheinende Münzen auf Tusche mit feinem Goldrand. Position und Größe setzt src/input/touch/layout.ts in Pixeln. */
 .touch-probe{position:absolute;inset:var(--st) var(--sr) var(--sb) var(--sl);visibility:hidden;pointer-events:none}
 .touch-layer{position:absolute;inset:0;z-index:4;display:none;pointer-events:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#ui.in-game.touch:not(.busy) .touch-layer{display:block}
+/* Unter Fenstern unsichtbar statt entfernt: Beim Schließen müsste sonst alles neu angeordnet und gezeichnet werden, gerade wenn der Kampf weitergeht */
+#ui.in-game.touch .touch-layer{display:block}#ui.busy .touch-layer{visibility:hidden}
 .t-cluster{position:absolute;inset:0;transition:opacity .2s}
 
 /* Auch ein Rollbereich ohne eigene Angabe darf beim Doppeltipp nicht zoomen; alles Übrige sperrt schon die Seite selbst. */

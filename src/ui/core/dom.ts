@@ -21,6 +21,12 @@ export function append(el: Node, children: Child[]) {
   for (const c of children) { if (c === null || c === undefined || c === false) continue; if (Array.isArray(c)) append(el, c); else el.appendChild(c instanceof Node ? c : document.createTextNode(String(c))); }
 }
 
+const stencils = new Map<string, HTMLElement>();
+/** Feste Zeichnungen: `make` liefert den Quelltext einmal, danach wird nur noch kopiert. Fenster setzen Dutzende davon auf einen Schlag; das Lesen kostete dort mehr als alles Übrige. */
+export function stencil(key: string, make: () => string): HTMLElement {
+  let e = stencils.get(key); if (!e) { e = document.createElement('i'); e.innerHTML = make(); stencils.set(key, e); } return e.cloneNode(true) as HTMLElement;
+}
+
 /** Schreibt nur bei Änderung in den DOM – für alles, was je Bild läuft. */
 const memo = Symbol('Stand');
 type Marked = Element & { [memo]?: Map<string, unknown> };

@@ -1,4 +1,5 @@
 import type { Element } from '../../contracts/ids';
+import { stencil } from '../core/dom';
 import { GLYPHS } from './glyphs';
 import { ALIASES, KEYWORDS } from './aliases';
 import { CONTENT_ALIASES } from './content';
@@ -26,7 +27,6 @@ const once = (make: (id: string, element?: Element) => string) => { const known 
 export const iconSvg = once((id, element) => `<svg class="ic" viewBox="0 0 48 48" aria-hidden="true">${glyphFor(id, element)}</svg>`);
 /** Gestochene Fassung für große Darstellungen (ab ~30 px): Umriss, zarte Lavierung und Schraffur zur Schattenseite. */
 export const engravedSvg = once((id, element) => { const g = glyphFor(id, element); return `<svg class="ic eng" viewBox="0 0 48 48" aria-hidden="true"><g class="e-wash">${g}</g><g class="e-hatch" mask="url(#eng-hatch)">${g}</g><g class="e-line">${g}</g></svg>`; });
-export function engraved(id: string, element?: Element, cls = ''): HTMLElement { const e = document.createElement('i'); e.className = `icon ${cls}`; e.innerHTML = engravedSvg(id, element); return e; }
-export function icon(id: string, element?: Element, cls = ''): HTMLElement {
-  const e = document.createElement('i'); e.className = `icon ${cls}`; e.innerHTML = iconSvg(id, element); return e;
-}
+const stamp = (svg: string, cls: string) => { const e = stencil(svg, () => svg); e.className = `icon ${cls}`; return e; };
+export function engraved(id: string, element?: Element, cls = ''): HTMLElement { return stamp(engravedSvg(id, element), cls); }
+export function icon(id: string, element?: Element, cls = ''): HTMLElement { return stamp(iconSvg(id, element), cls); }

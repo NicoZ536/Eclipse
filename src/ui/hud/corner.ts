@@ -1,6 +1,6 @@
 /** Rechte obere Ecke: Minimap, Menütasten mit Zählern, Auftrag mit Entfernung. */
 import type { Ui } from '../core/ctx';
-import { h, setClass, setStyle, setText } from '../core/dom';
+import { h, setFlag, setStyle, setText } from '../core/dom';
 import { bestNews, news, newsKey } from '../core/finds';
 import { icon } from '../icons/icon';
 import { keyFor, type HudFrame, type HudPart } from './frame';
@@ -22,8 +22,8 @@ export class MenuButtons implements HudPart {
   slow() { if (newsKey(this.ui.app) !== this.known) this.refresh(); }
   refresh() {
     const c = this.ui.app.character, set = (id: string, n: number) => { const b = this.badge.get(id)!; setText(b, n > 99 ? '99' : String(n)); setStyle(b, 'display', n ? '' : 'none'); };
-    const bag = news(this.ui.app); this.known = newsKey(this.ui.app); set('inventory', bag.count); setClass(this.badge.get('inventory')!, 'up', bag.up); set('character', c ? c.attributePoints + c.talentPoints : 0); set('map', 0); set('menu', 0);
-    for (const [id] of BUTTONS) { const k = this.keys.get(id)!; setText(k, keyFor(this.ui, id)); setClass(k, 'tab-key', this.ui.app.settings.keys[id] === 'Tab'); }
+    const bag = news(this.ui.app); this.known = newsKey(this.ui.app); set('inventory', bag.count); setFlag(this.badge.get('inventory')!, 'up', bag.up); set('character', c ? c.attributePoints + c.talentPoints : 0); set('map', 0); set('menu', 0);
+    for (const [id] of BUTTONS) { const k = this.keys.get(id)!; setText(k, keyFor(this.ui, id)); setFlag(k, 'tab-key', this.ui.app.settings.keys[id] === 'Tab'); }
   }
 }
 
@@ -33,7 +33,7 @@ export class Objective implements HudPart {
   constructor(private ui: Ui) { this.el = h('div.objective', { role: 'status' }, this.text, this.way); }
   frame(f: HudFrame) { const g = f.s.state.run.goal; if (!g) return; const v = toView(g.x - f.eye.x, g.z - f.eye.z, this.ui.render.yaw); const deg = Math.round((Math.atan2(v.y, v.x) * 180) / Math.PI / 3) * 3; if (deg !== this.deg) { this.deg = deg; setStyle(this.ptr, 'transform', `rotate(${deg}deg)`); } }
   slow(f: HudFrame) {
-    const r = f.s.state.run, d = r.goal ? Math.hypot(r.goal.x - f.eye.x, r.goal.z - f.eye.z) : 0; setText(this.text, r.objective); setStyle(this.way, 'display', r.goal && d > 3 ? '' : 'none'); setText(this.far, metres(d)); setClass(this.el, 'none', !r.objective);
+    const r = f.s.state.run, d = r.goal ? Math.hypot(r.goal.x - f.eye.x, r.goal.z - f.eye.z) : 0; setText(this.text, r.objective); setStyle(this.way, 'display', r.goal && d > 3 ? '' : 'none'); setText(this.far, metres(d)); setFlag(this.el, 'none', !r.objective);
     if (r.objective !== this.last) { if (this.last) { this.el.classList.add('fresh'); this.calm = f.now + 2.4; } this.last = r.objective; } else if (this.calm && f.now > this.calm) { this.calm = 0; this.el.classList.remove('fresh'); }
   }
 }

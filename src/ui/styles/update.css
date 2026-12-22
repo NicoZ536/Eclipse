@@ -12,10 +12,10 @@
 .update-sign.load .us-t{flex-wrap:nowrap;padding:.3rem 0}.update-sign.load b{font-size:1.03em}
 .phone.land .update-sign.load{min-height:0;padding-block:.1rem;font-size:max(12px,min(.92rem,1.7vw));right:auto;left:calc(100vw - var(--t-in) - var(--t-w))}
 .port .update-sign.load{right:auto;left:calc(50vw - var(--t-w)/2);top:calc(var(--t-top) + 46px + .6rem)}
-.port:has(.acc-gone) .update-sign.load{top:calc(var(--t-top) + 46px + 3.4rem)}
+.port.signed-off .update-sign.load{top:calc(var(--t-top) + 46px + 3.4rem)}
 /* Gleich startet das Spiel neu: Der einmalige Hinweis wartet. Ein offenes Fenster hält das Neuladen an, dann stimmt auch die Ansage nicht. */
-#ui:has(.update-sign.load.on) .title-slot{visibility:hidden}
-#ui:has(.veil,.acc-veil,.dialog-veil,.ask-veil) .update-sign.load{visibility:hidden}
+#ui.renewing .title-slot{visibility:hidden}
+#ui.busy .update-sign.load{visibility:hidden}
 .update-sign.load::after{content:'';position:absolute;left:0;bottom:-1px;height:2px;width:30%;background:var(--ember);animation:us-run 1.2s ease-in-out infinite alternate}
 @keyframes us-run{to{left:70%}}
 @media (prefers-reduced-motion:reduce){.update-sign,.update-sign.on{transition:none}.update-sign.load::after{animation:none;width:100%}}

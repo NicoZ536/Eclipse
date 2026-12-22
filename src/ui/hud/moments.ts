@@ -5,7 +5,7 @@ import { Enemies, Regions } from '../../sim/registry';
 import { BLEEDOUT } from '../../sim/combat/downed';
 import { DIFFICULTY_NAME } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
-import { h, setAlpha, setClass, setFlag, setStyle, setText, type Child } from '../core/dom';
+import { h, setAlpha, setFlag, setStyle, setText, type Child } from '../core/dom';
 import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
@@ -37,7 +37,7 @@ export class Titles implements HudPart {
   private here = '';
   dispose() { left.region = this.here; left.at = performance.now(); }
   frame(f: HudFrame) {
-    if (this.cur) { this.t += f.dt; if (this.t > this.cur.time - 0.35) setClass(this.cur.el, 'out', true); if (this.t < this.cur.time) return this.yieldTo(f); this.cur.el.remove(); this.cur = null; }
+    if (this.cur) { this.t += f.dt; if (this.t > this.cur.time - 0.35) setFlag(this.cur.el, 'out', true); if (this.t < this.cur.time) return this.yieldTo(f); this.cur.el.remove(); this.cur = null; }
     const n = this.queue.shift(); if (n) { this.cur = n; this.t = 0; this.el.append(n.el); this.settle(n.el, f); this.notes = this.count(); this.counted = 0; this.again = Infinity; }
   }
   private count() { return this.ui.root.querySelectorAll('.toast,.fd:not(.out)').length; }
@@ -72,17 +72,17 @@ export class BossIntro implements HudPart {
   readonly el: HTMLElement; private name = h('h2'); private title = h('p'); private band = h('div.intro-band', this.title, this.name); private t = 0; private moves = 0; private look = 0;
   constructor() { this.el = h('div.intro', h('i.lb.top'), this.band, h('i.lb.bot')); }
   get playing() { return this.t > 0; }
-  event(e: SimEvent) { if (e.type !== 'bossIntro') return; const d = Enemies.find(e.bossId as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, d?.boss?.title ?? ''); this.t = 3.4; this.moves = 2; this.look = 0; setClass(this.el, 'on', true); }
+  event(e: SimEvent) { if (e.type !== 'bossIntro') return; const d = Enemies.find(e.bossId as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, d?.boss?.title ?? ''); this.t = 3.4; this.moves = 2; this.look = 0; setFlag(this.el, 'on', true); }
   frame(f: HudFrame) {
-    if (this.t <= 0) return; if ((this.t -= f.dt) <= 0) { setClass(this.el, 'on', false); return; }
+    if (this.t <= 0) return; if ((this.t -= f.dt) <= 0) { setFlag(this.el, 'on', false); return; }
     if (!this.moves || !f.boss || f.busy || (this.look -= f.dt) > 0) return; this.look = 0.4;
     // Anteil der Figur, den die Tafel in der jeweiligen Lage verdeckt; gewechselt wird nur, wenn es wirklich hilft
     const b = bodyBox(f, f.boss), ring = b.h * 0.3; b.y += ring; b.h += ring; // samt Zielring am Boden
     const me = bodyBox(f, f.eye), hidden = (high: boolean) => {
-      setClass(this.el, 'at-top', high); const r = this.band.getBoundingClientRect(), over = (q: typeof b) => Math.max(0, Math.min(r.right, q.x + q.w / 2) - Math.max(r.left, q.x - q.w / 2)) * Math.max(0, Math.min(r.bottom, q.y) - Math.max(r.top, q.y - q.h)); return over(b) + over(me);
+      setFlag(this.el, 'at-top', high); const r = this.band.getBoundingClientRect(), over = (q: typeof b) => Math.max(0, Math.min(r.right, q.x + q.w / 2) - Math.max(r.left, q.x - q.w / 2)) * Math.max(0, Math.min(r.bottom, q.y) - Math.max(r.top, q.y - q.h)); return over(b) + over(me);
     };
     const first = this.moves === 2, was = !first && this.high, now = hidden(was), swap = now > 0 && hidden(!was) < now * 0.6;
-    this.high = swap ? !was : was; setClass(this.el, 'at-top', this.high); if (first || swap) this.moves--; if (swap && !first) dip(this.band, 200);
+    this.high = swap ? !was : was; setFlag(this.el, 'at-top', this.high); if (first || swap) this.moves--; if (swap && !first) dip(this.band, 200);
   }
   private high = false;
 }
@@ -90,9 +90,9 @@ export class BossIntro implements HudPart {
 export class LevelUp implements HudPart {
   readonly el: HTMLElement; private n = h('b'); private t = 0; private level: number;
   constructor(private ui: Ui, private xp: XpTally) { this.level = xp.now().level; this.el = h('div.levelup', h('span.lu-rays', { html: sunburst() }), h('div.lu-n', this.n), h('div.lu-text', h('h3', 'Level erreicht'), h('p', 'Neue Punkte kannst du am Feuer verteilen'))); }
-  slow() { const l = this.xp.now().level; if (l > this.level) { setText(this.n, String(l)); setClass(this.el, 'on', false); requestAnimationFrame(() => setClass(this.el, 'on', true)); this.t = 3.6; this.ui.audio.ui('levelup'); } this.level = l; }
+  slow() { const l = this.xp.now().level; if (l > this.level) { setText(this.n, String(l)); setFlag(this.el, 'on', false); requestAnimationFrame(() => setFlag(this.el, 'on', true)); this.t = 3.6; this.ui.audio.ui('levelup'); } this.level = l; }
   get playing() { return this.t > 0; }
-  frame(f: HudFrame) { if (this.t > 0 && (this.t -= f.dt) <= 0) setClass(this.el, 'on', false); }
+  frame(f: HudFrame) { if (this.t > 0 && (this.t -= f.dt) <= 0) setFlag(this.el, 'on', false); }
 }
 
 /** Eigener Held: Schraffur am Bildrand bei wenig Leben, Ring mit Restzeit am Boden, Schleier am Ende des Laufs. */
@@ -105,7 +105,7 @@ export class Fate implements HudPart {
     setStyle(this.edge, 'display', low > 0 ? 'block' : ''); if (low > 0) setAlpha(this.edge, 0.35 + low * 0.5 + (this.ui.app.settings.reducedMotion || a.dead ? 0 : Math.sin(this.pulse) * 0.1));
     if (this.sting > 0 && (this.sting -= f.dt) <= 0) setStyle(this.hurt, 'display', '');
     const down = a.downed && !a.dead && !this.ended; setFlag(this.down, 'on', down); if (!down) { this.placed = ''; return; }
-    const help = f.mends.helped(a); setClass(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : String(Math.ceil(a.bleedout)));
+    const help = f.mends.helped(a); setFlag(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : String(Math.ceil(a.bleedout)));
     const line = helpLine(f.party, a, help); setText(this.who, line); if (line !== this.placed || (this.look -= f.dt) <= 0) { this.placed = line; this.look = 0.5; this.settle(f); }
   }
   /** Die Tafel steht über dem Helden und weicht Leisten, Gruppe, Joystick und Tasten aus. */

@@ -6,7 +6,7 @@ import { chargesOf } from '../../sim/combat/charges';
 import { Abilities } from '../../sim/registry';
 import { SPECIALS, MAX_LEVEL } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
-import { h, setClass, setStyle, setText } from '../core/dom';
+import { h, setFlag, setStyle, setText } from '../core/dom';
 import { num, num1 } from '../core/format';
 import { attachTip } from '../core/tip';
 import { ELEMENT_COLOR, engravedSvg } from '../icons/icon';
@@ -25,15 +25,15 @@ class Medal {
   glyph(id: string, color: string, el?: AbilityDef['element']) { if (this.shown === id) return; this.shown = id; this.icon.innerHTML = engravedSvg(id, el); this.el.style.setProperty('--e', color); }
   /** Abklingzeit in Sekunden; meldet das Ende mit einem kurzen Aufleuchten. */
   cooldown(rest: number) {
-    const f = this.track.step(rest); part(this.sweep, Math.ceil(f * 90) / 90); setText(this.time, cooldownText(rest)); setClass(this.el, 'cooling', rest > 0);
+    const f = this.track.step(rest); part(this.sweep, Math.ceil(f * 90) / 90); setText(this.time, cooldownText(rest)); setFlag(this.el, 'cooling', rest > 0);
     if (this.was > 0 && rest <= 0) this.flash(); this.was = rest;
   }
   /** `rest` > 0: Eine Ladung ist bereit, die nächste füllt sich */
-  recharge(rest: number) { const f = this.filling.step(rest); setClass(this.el, 'refill', rest > 0); if (rest > 0) part(this.refill, Math.floor((1 - f) * 90) / 90); }
+  recharge(rest: number) { const f = this.filling.step(rest); setFlag(this.el, 'refill', rest > 0); if (rest > 0) part(this.refill, Math.floor((1 - f) * 90) / 90); }
   amount(v: string) { setText(this.count, v); }
   flash() { dip(this.el); }
   shake() { dip(this.el, 160); }
-  press(on: boolean) { setClass(this.el, 'pressed', on); }
+  press(on: boolean) { setFlag(this.el, 'pressed', on); }
 }
 
 /** Schwinge mit Füllung, Spur und Zahl. */
@@ -71,7 +71,7 @@ export class Dial implements HudPart {
   /** Tastendruck am HUD spiegeln: zeigt, welche Fähigkeit abgelehnt wurde. */
   private listenKeys() {
     const slot = (code: string) => { const k = this.ui.app.settings.keys; return ([...SLOTS, 'potion', 'special', 'ultimate', 'heavy'] as ActionId[]).find((a) => k[a] === code) ?? null; };
-    const set = (a: ActionId | null, on: boolean) => { if (!a) return; if (on) this.pressed = a; this.medal(a)?.press(on); if (a === 'ultimate') setClass(this.disc, 'pressed', on); };
+    const set = (a: ActionId | null, on: boolean) => { if (!a) return; if (on) this.pressed = a; this.medal(a)?.press(on); if (a === 'ultimate') setFlag(this.disc, 'pressed', on); };
     const kd = (e: KeyboardEvent) => { if (!e.repeat) set(slot(e.code), true); }, ku = (e: KeyboardEvent) => set(slot(e.code), false), md = (e: PointerEvent) => set(slot('Mouse' + e.button), true), mu = (e: PointerEvent) => set(slot('Mouse' + e.button), false);
     addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('pointerdown', md); addEventListener('pointerup', mu);
     return () => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('pointerdown', md); removeEventListener('pointerup', mu); };
@@ -83,22 +83,22 @@ export class Dial implements HudPart {
     this.kit = f.kit; const a = (this.me = f.me), st = a.stats, hp = a.hp / st.maxHp, en = a.energy / (st.maxEnergy || 1);
     fill(this.life.body, hp); fill(this.life.trail, this.trail.step(hp, f.dt)); fill(this.life.over, a.shield / st.maxHp); fill(this.energy.body, en); fill(this.stamina, a.stamina / (st.maxStamina || 1));
     this.lifeText.show(a); const have = Math.floor(a.energy); if (have !== this.have || st.maxEnergy !== this.most) { this.have = have; this.most = st.maxEnergy; setText(this.energy.text, `${num(have)} / ${num(st.maxEnergy)}`); }
-    setClass(this.life.el, 'low', hp < 0.3 && alive(a)); setClass(this.stamina.parentElement!, 'spent', a.stamina < 17);
+    setFlag(this.life.el, 'low', hp < 0.3 && alive(a)); setFlag(this.stamina.parentElement!, 'spent', a.stamina < 17);
     const sealed = a.statuses.some((s) => s.id === 'silence' || s.id === 'stun' || s.id === 'freeze') || a.downed;
     for (let i = 0; i < 4; i++) {
-      const m = this.medals[i]!, d = this.ability(i); setClass(m.el, 'none', !d); if (!d) continue;
-      m.glyph(d.icon || d.id, ELEMENT_COLOR[d.element], d.element); m.cooldown(a.cooldowns[d.id] ?? 0); const c = chargesOf(a, d.id); m.amount(c ? String(c.left) : ''); m.recharge(c && c.left > 0 ? c.next : 0); setClass(m.el, 'poor', a.energy < (d.energy ?? 0)); setClass(m.el, 'sealed', sealed);
+      const m = this.medals[i]!, d = this.ability(i); setFlag(m.el, 'none', !d); if (!d) continue;
+      m.glyph(d.icon || d.id, ELEMENT_COLOR[d.element], d.element); m.cooldown(a.cooldowns[d.id] ?? 0); const c = chargesOf(a, d.id); m.amount(c ? String(c.left) : ''); m.recharge(c && c.left > 0 ? c.next : 0); setFlag(m.el, 'poor', a.energy < (d.energy ?? 0)); setFlag(m.el, 'sealed', sealed);
     }
-    this.potion.amount(String(a.potions)); setClass(this.potion.el, 'poor', a.potions < 1); setClass(this.potion.el, 'urgent', a.potions > 0 && hp < 0.35 && alive(a));
-    const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setClass(this.special.el, 'none', !sp);
-    if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = specialCharges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setClass(this.special.el, 'poor', c.left < 1); }
-    this.heavy.glyph(a.setup?.weapon ?? 'physical', 'var(--moon)'); setClass(this.heavy.el, 'sealed', sealed); setClass(this.guard.el, 'sealed', sealed); this.guard.press(a.guarding); setClass(this.guard.el, 'poor', a.stamina < 1);
+    this.potion.amount(String(a.potions)); setFlag(this.potion.el, 'poor', a.potions < 1); setFlag(this.potion.el, 'urgent', a.potions > 0 && hp < 0.35 && alive(a));
+    const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setFlag(this.special.el, 'none', !sp);
+    if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = specialCharges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setFlag(this.special.el, 'poor', c.left < 1); }
+    this.heavy.glyph(a.setup?.weapon ?? 'physical', 'var(--moon)'); setFlag(this.heavy.el, 'sealed', sealed); setFlag(this.guard.el, 'sealed', sealed); this.guard.press(a.guarding); setFlag(this.guard.el, 'poor', a.stamina < 1);
     this.ultimate(a);
   }
   private ultimate(a: Actor) {
     const d = Abilities.find(this.kit?.ultimate ?? ''), id = d?.icon || d?.id || 'eclipse'; if (id !== this.ultId) { this.ultId = id; this.ultIcon.innerHTML = engravedSvg(id, d?.element); }
     const n = litRays(a.ult, this.rays.length); if (n === this.lit) return; const ready = n === this.rays.length;
-    this.rays.forEach((r, i) => setClass(r, 'on', i < n)); setClass(this.disc, 'ready', ready);
+    this.rays.forEach((r, i) => setFlag(r, 'on', i < n)); setFlag(this.disc, 'ready', ready);
     if (ready && this.lit >= 0) dip(this.disc); this.lit = n;
   }
   slow(f: HudFrame) {
