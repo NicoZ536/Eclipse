@@ -168,7 +168,7 @@ export class App implements AppApi {
   private synced(then: () => void) { const p = this.pushIn > 0 ? this.syncRoom() : this.syncing; if (p) void p.then(then); else then(); }
   setCompanion(id: CompanionId) { this.updateSettings((s) => { s.companion = id; }); if (this.coop.seated) this.pushIn ||= 1; else if (this.alone && this.session!.state.run.phase === 'hub') this.rebuildHub(); }
   command(c: GameCommand) { this.session?.command(c); }
-  setPaused(v: boolean) { if (this.paused === v) return; this.paused = v; this.emit('paused', v); }
+  setPaused(v: boolean) { if (this.paused === v) return; this.paused = v; this.render.calm?.(v); this.emit('paused', v); }
   // ---- Spielstand
   act(a: MetaAction) {
     const c = this.character; if (!c) return { ok: false, message: 'Kein Charakter' }; if (this.awaiting) return { ok: false, message: 'Deine Funde werden noch verbucht. Einen Augenblick.' };

@@ -122,6 +122,7 @@ export interface RenderApi {
   /** Kamera-Gierwinkel (für kamerabezogene Bewegung) */ readonly yaw: number;
   rotateCamera(delta: number): void; zoomCamera(delta: number): void;
   readonly perf: PerfInfo;
+  /** Fenster offen oder Pause: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
 export interface InputApi {

@@ -33,6 +33,7 @@ export class SightContour {
     const line = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
     this.push = line; this.turn = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true, true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
     for (let i = 0; i < SLOTS; i++) for (const [list, mat, order] of [[this.masks, mask, 1], [this.lines, line, 1.5]] as const) { const m = mat === line ? new THREE.InstancedMesh(none, mat, 4) : new THREE.Mesh(none, mat); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.visible = false; m.renderOrder = order; list.push(m); scene.add(m); }
+    this.lines[1]!.material = this.turn; // beide Fassungen schon beim Laden im Bild, sonst wird die zweite erst im Kampf übersetzt
   }
   /** Lage als Verweis: bewegte Netze rechnen ihre Matrix erst beim Zeichnen neu */
   show(shapes: readonly Shape[]) {
