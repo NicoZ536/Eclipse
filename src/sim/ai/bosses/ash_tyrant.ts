@@ -29,7 +29,7 @@ function rain(b: Boss) {
 }
 
 // ---------------------------------------------------------------- Weißglut
-/** Sprung zum Amboss in der Mitte, dort schmieden. Zustand: m.forge = { work, until, strokes, warned } */
+/** Sprung zum Amboss in der Mitte, dort schmieden. Zustand: m.forge = { work, until, strokes, warned, n = Helden, g = Schildanteil } */
 function startForge(b: Boss) {
   b.m.rain = 0; b.m.forge = { work: false, until: b.now + 4 }; bark(b.w, b.a, 'Zum Amboss. Aus mir selbst schlage ich die nächste Krone!', 0, 'ash_tyrant');
   if (dist(b.a.x, b.a.z, b.arena.x, b.arena.z) > 1.2) force(b, 'at_leap', { x: b.arena.x, z: b.arena.z });
@@ -38,12 +38,13 @@ function forge(b: Boss) {
   const { w, a, m } = b, f = m.forge;
   if (!f.work) {
     if (a.action && b.now < f.until) return; if (a.action?.id === 'at_leap') return;
-    if (dist(a.x, a.z, b.arena.x, b.arena.z) > 1.5) toCenter(b, 'ember_step'); const n = activeHeroes(w).length; f.n = n;
+    if (dist(a.x, a.z, b.arena.x, b.arena.z) > 1.5) toCenter(b, 'ember_step'); const n = activeHeroes(w).length || (isGroup(w) ? 1 : 0); f.n = n; f.g = glow(w, n);
     force(b, 'at_forge', a); f.work = true; f.until = b.now + 11; m.ev_stroke = b.now + 0.9;
-    addShield(w, a, a.stats.maxHp * glow(w, n)); return;
+    addShield(w, a, a.stats.maxHp * f.g); return;
   }
   // Fällt oder geht ein Held, schrumpft der Schild mit: Was zwei begannen, kann einer noch zu Ende bringen.
-  const left = activeHeroes(w).length; if (left && left < f.n) { a.shield *= (glow(w, left) / glow(w, f.n)) * (left < 2 && w.players.length < 2 ? 0.6 : 1); f.n = left; }
+  // Gerechnet wird mit dem gemerkten Anteil: Geht einer ganz, ist das Höchstleben schon gesunken, und der alte Anteil gälte sonst für die falsche Gruppengröße.
+  const left = activeHeroes(w).length, n = Math.min(left, f.n), g = glow(w, n); if (left && g !== f.g) { a.shield *= (g / f.g) * (left < 2 && w.players.length < 2 ? 0.6 : 1); f.n = n; f.g = g; }
   a.poise = a.maxPoise; m.taken = SOFT; const act = a.action?.id === 'at_forge' ? a.action : null;
   if (a.shield <= 0) {
     m.forge = null; m.next = b.now + OPEN + 0.5; w.emit({ type: 'fx', fx: 'shield_break', x: a.x, z: a.z, r: 4, element: 'fire' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 1.2 });

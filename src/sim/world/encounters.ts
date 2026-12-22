@@ -7,7 +7,7 @@ import { dist } from '../../core/math';
 import { solidAt } from '../movement';
 import { isInside, moveTo, spotInside } from './rescue';
 import { EliteMods, Enemies, Regions } from '../registry';
-import { foeRoom, isGroup, leadPlayer, partyOf, partyScale } from '../party';
+import { foeRoom, isGroup, leadPlayer, livingFoes, partyOf, partyScale } from '../party';
 
 export type FightKind = 'guard' | 'ambush' | 'arena' | 'key' | 'trial' | 'boss';
 export interface Spawn { id: EnemyId; elite?: EliteModId[] }
@@ -17,7 +17,7 @@ export interface FightOpts {
   onWave?(w: World, wave: number): void; onDone?(w: World): void;
 }
 export interface Fight extends FightOpts { roomId: number; wave: number; ids: number[]; active: boolean; locked: boolean; t: number; quiet: number; done: boolean; /** warten auf Platz (PARTY.maxFoes) */ waiting: Waiting[]; /** Zeit bis zur nächsten Prüfung, wer drinnen ist */ checkT?: number }
-/** Platz in der Welle, Größe der Welle, Grundrichtung */ interface Waiting { s: Spawn; k: number; of: number; base: number; visible: boolean }
+/** Platz in der Welle, Größe der Welle, Grundrichtung */ interface Waiting { s: Spawn; k: number; of: number; base: number; visible: boolean; /** Lebensanteil, falls er schon gekämpft hat und zurücktreten musste */ hp?: number }
 /** So viele Gegner darf ein laufender Kampf immer stellen: Hinter verschlossenen Toren wartete er sonst auf Tote, die niemand erreicht. */
 const FLOOR = 4;
 
@@ -77,7 +77,12 @@ function spawnWave(w: World, f: Fight) {
 }
 /** Lässt Wartende ein, solange Platz ist. Im Bosskampf gehen dessen Helfer vor. */
 function admit(w: World, f: Fight) {
-  if (!f.waiting.length) return; const boss = w.actor(w.state.run.bossId), room = foeRoom(w) - (boss && !boss.dead ? 4 : 0), n = Math.max(room, f.active ? FLOOR - living(w, f).length : 0);
+  if (!f.waiting.length) return; const boss = w.actor(w.state.run.bossId), room = foeRoom(w) - (boss && !boss.dead ? 4 : 0); let least = f.active ? FLOOR - living(w, f).length : 0;
+  if (isGroup(w)) {
+    if (!f.locked && (boss && !boss.dead ? w.mem.bossLock !== undefined : fightsOf(w).some((o) => o.locked))) return; // alle Helden stehen hinter anderen Toren
+    if (!f.locked) least = Math.min(least, partyOf(w).maxFoes + FLOOR - livingFoes(w)); // verstreute Helden wecken mehrere Räume: Das Mindestmaß gilt dann für alle zusammen
+  }
+  const n = Math.max(room, least);
   if (n <= 0) return; const heroes = w.heroes.filter((h) => w.isAlive(h)); for (const q of f.waiting.splice(0, n)) appear(w, f, q, heroes);
 }
 function appear(w: World, f: Fight, q: Waiting, heroes: Actor[]) {
@@ -87,7 +92,7 @@ function appear(w: World, f: Fight, q: Waiting, heroes: Actor[]) {
     const x = room.x + Math.sin(a) * d, z = room.z + Math.cos(a) * d; if (solidAt(w.map, x, z)) continue;
     const near = Math.min(99, ...heroes.map((h) => dist(h.x, h.z, x, z))), sc = (near < 5 ? -50 + near : 0) + (back ? near : -near * 0.4) + w.rng.range(0, 4); if (sc > bs) { bs = sc; best = { x, z }; }
   }
-  const a = w.spawnEnemy(s.id, best.x, best.z, { level: w.mem.level as number, elite: s.elite, look: visible ? 'none' : 'emerge', roomId: room.id }); if (!visible || f.active) a.mem.alert = true; f.ids.push(a.id); f.onSpawn?.(w, a, i);
+  const a = w.spawnEnemy(s.id, best.x, best.z, { level: w.mem.level as number, elite: s.elite, look: visible ? 'none' : 'emerge', roomId: room.id }); if (!visible || f.active) a.mem.alert = true; f.ids.push(a.id); if (f.onSpawn) { a.mem.place = i; f.onSpawn(w, a, i); } if (q.hp) a.hp = a.stats.maxHp * q.hp;
 }
 /** Ein Platz wurde endgültig frei: Kommende Wellen schrumpfen auf das, was die Verbliebenen erwartet hätte. */
 export function shrinkFights(w: World, from: number, to: number) {
@@ -116,7 +121,17 @@ export function lockRoom(w: World, roomId: number) {
     const side = fan ? [0, 1.3, -1.3, 2.6][late++ % 4]! : 0, d = Math.max(0.1, dist(lead.x, lead.z, r.x, r.z));
     moveTo(w, h, spotInside(w, roomId, { x: lead.x + (r.x - lead.x) * 0.15 + ((r.z - lead.z) / d) * side, z: lead.z + (r.z - lead.z) * 0.15 - ((r.x - lead.x) / d) * side }, h.radius, fan ? 0.9 : 0), 'portal_pull');
   }
-  setRoomGates(w, roomId, true); w.emit({ type: 'room', roomId, what: 'locked' });
+  setRoomGates(w, roomId, true); if (fan) standBack(w, roomId); w.emit({ type: 'room', roomId, what: 'locked' });
+}
+/**
+ * Die Tore einer Gruppe sind zu: Gegner anderer Räume treten zurück und warten, bis wieder jemand zu ihnen kann. Verstreute Helden wecken
+ * sonst so viele, dass die Obergrenze bricht, im verschlossenen Raum nur Einzelne nachrücken und der Boss keine Helfer mehr rufen kann.
+ */
+function standBack(w: World, roomId: number) {
+  for (const f of fightsOf(w)) if (!f.done && f.roomId !== roomId && !f.locked) for (const a of living(w, f)) {
+    if (isInside(w, roomId, a)) continue; for (const m of w.state.actors.filter((b) => b.ownerId === a.id)) w.removeActor(m.id);
+    f.waiting.push({ s: { id: a.defId as EnemyId, elite: a.elite.length ? a.elite : undefined }, k: a.mem.place ?? 0, of: 1, base: w.rng.range(0, Math.PI * 2), visible: !f.active, hp: a.hp / a.stats.maxHp }); f.ids.splice(f.ids.indexOf(a.id), 1); w.removeActor(a.id);
+  }
 }
 /** Holt Helden herein, die länger als eine Sekunde außerhalb der geschlossenen Tore stehen. */
 export function gatherHeroes(w: World, roomId: number, dt: number) {

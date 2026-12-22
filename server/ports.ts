@@ -9,7 +9,7 @@ import type { Helper } from './worker/jobs';
 export type { Login } from './worker/accounts';
 export type { RunShare, RunStart } from './worker/booking';
 
-/** Was der Raumteil erhält. Aus `helper` nutzt er `profile`, `run…`, `rooms…` und `map`. */
+/** Was der Raumteil erhält. Aus `helper` nutzt er `hero`, `run…`, `rooms…` und `map`. */
 export interface RoomDeps { config: Config; log: Log; /** Kennung des ausgelieferten Baus */ build: string; helper: Helper }
 /** Was der Raumteil liefert. */
 export interface RoomPort {

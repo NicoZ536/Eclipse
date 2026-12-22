@@ -30,7 +30,7 @@ function boss(n: number) { const w = arenaWorld(), all = CLASSES.slice(0, n).map
 describe('Verlassen und Beitreten im Kampf', () => {
   it.each([[4, 3], [3, 2], [2, 1], [4, 2], [4, 1]])('von %i auf %i: der Boss passt sich an, sein Lebensanteil bleibt', (from, to) => {
     const { w, all, b } = boss(from), per = b.stats.maxHp / (PARTY[from as PartySize].foeHp * PARTY[from as PartySize].bossHp), power = b.stats.power / (PARTY[from as PartySize].foeDamage * PARTY[from as PartySize].bossDamage); b.hp = b.stats.maxHp * 0.7; b.shield = b.stats.maxHp * 0.1; const share = b.shield / b.stats.maxHp;
-    for (const h of all.slice(to)) w.playerLeft(h.id); const p = PARTY[to as PartySize]; expect(w.players).toHaveLength(to); expect(b.stats.maxHp / per).toBeCloseTo(p.foeHp * p.bossHp, 2); expect(b.hp / b.stats.maxHp).toBeCloseTo(0.7, 3); expect(b.shield / b.stats.maxHp).toBeCloseTo(share, 3); expect(b.stats.power / power).toBeCloseTo(p.foeDamage * p.bossDamage, 5); expect(b.mem.steady).toBe(p.bossPoise); expect(b.boss!.phase).toBe(1);
+    for (const h of all.slice(to)) w.removeActor(h.id); const p = PARTY[to as PartySize]; expect(w.players).toHaveLength(to); expect(b.stats.maxHp / per).toBeCloseTo(p.foeHp * p.bossHp, 2); expect(b.hp / b.stats.maxHp).toBeCloseTo(0.7, 3); expect(b.shield / b.stats.maxHp).toBeCloseTo(share, 3); expect(b.stats.power / power).toBeCloseTo(p.foeDamage * p.bossDamage, 5); expect(b.mem.steady).toBe(p.bossPoise); expect(b.boss!.phase).toBe(1);
     run(w, 5); expect(w.state.run.phase).toBe('active');
   });
   it('kommende und wartende Gegner schrumpfen, lebende bleiben, wie sie sind', () => {
@@ -38,17 +38,13 @@ describe('Verlassen und Beitreten im Kampf', () => {
     w.removeActor(all[3]!.id); w.removeActor(all[2]!.id); expect(foes.map((a) => a.stats.maxHp)).toEqual(hp); f.waves.slice(f.wave).forEach((l, i) => { expect(l.length).toBeLessThanOrEqual(PARTY[2].maxWave); expect(l.length).toBeLessThanOrEqual(coming[i]!); expect(l.length).toBeGreaterThan(1); }); expect(f.waves.at(-1)!.filter((s) => s.elite).length).toBeLessThanOrEqual(PARTY[2].keyElites + 1);
     for (let i = 0; i < 60 && !f.done; i++) { slay(w); run(w, 0.2); } expect(f.done).toBe(true); expect(w.state.gates.filter((g) => g.roomId === k.id).some((g) => g.closed)).toBe(false);
   });
-  it('bleibt nur einer, stößt genau sein Begleiter dazu; nach dem Lauf keiner mehr', () => {
-    const { w, all } = group(3); expect(w.playerLeft(all[2]!.id, 'c_healer')).toBeNull(); const c = w.playerLeft(all[1]!.id, 'c_hunter')!; expect(c.defId).toBe('c_hunter'); expect(c.ownerId).toBe(all[0]!.id); expect(w.state.actors.filter((a) => a.kind === 'companion')).toHaveLength(1);
-    const o = group(2); o.w.endRun(true); expect(o.w.playerLeft(o.all[1]!.id, 'c_hunter')).toBeNull(); expect(group(2).w.playerLeft(999, 'c_hunter')).toBeNull();
-  });
   it('der Erste darf gehen: Lauf, Ziel und Kämpfe hängen an keinem Platz', () => { const { w, all } = group(4, { empty: false }), k = key(w); tough(all); w.removeActor(all[0]!.id); run(w, 0.5); expect(w.state.run.goal).not.toBeNull(); for (const h of all.slice(1)) put(h, k.x, k.z); run(w, 0.4); const f = fightsOf(w).find((q) => q.roomId === k.id)!; expect(f.locked).toBe(true); for (let i = 0; i < 60 && !f.done; i++) { slay(w); run(w, 0.2); } expect(f.done).toBe(true); });
   it('geht ein Siegelhalter, zählt der Rest; ein Getrennter hält kein Siegel', () => {
-    const { w, all, b } = boss(4); placeSeals(w, b, [{ x: 34, z: 35 }, { x: 46, z: 35 }], 1, 60); const tick = (s: number) => { let r = 'open'; for (let i = 0; i < s * 60 && r === 'open'; i++) r = tickSeals(w, b, 1 / 60); return r; }; put(all[0]!, 34, 35); put(all[1]!, 46, 35); put(all[2]!, 40, 44); put(all[3]!, 41, 44); all[1]!.mem.absent = true; expect(tick(2)).toBe('open'); w.playerLeft(all[1]!.id); expect(tick(2)).toBe('open'); put(all[3]!, 46, 35); expect(tick(2)).toBe('done');
+    const { w, all, b } = boss(4); placeSeals(w, b, [{ x: 34, z: 35 }, { x: 46, z: 35 }], 1, 60); const tick = (s: number) => { let r = 'open'; for (let i = 0; i < s * 60 && r === 'open'; i++) r = tickSeals(w, b, 1 / 60); return r; }; put(all[0]!, 34, 35); put(all[1]!, 46, 35); put(all[2]!, 40, 44); put(all[3]!, 41, 44); all[1]!.mem.absent = true; expect(tick(2)).toBe('open'); w.removeActor(all[1]!.id); expect(tick(2)).toBe('open'); put(all[3]!, 46, 35); expect(tick(2)).toBe('done');
   });
   it('wer dazukommt, zählt sofort: neue Gegner sind für die größere Gruppe bemessen', () => { const { w } = group(2), a = w.spawnEnemy('lost', 10, 10); w.addPlayer(setupFor('shade')); const b = w.spawnEnemy('lost', 10, 10); expect(b.stats.maxHp / a.stats.maxHp).toBeCloseTo(PARTY[3].foeHp / PARTY[2].foeHp, 1); });
   it('ein Bosskampf läuft weiter, wenn mitten darin einer geht', () => {
-    const f = fight({ region: 'valtheris', boss: true, party: CLASSES, seed: 4, boost: 1.2, each: (w, t) => { if (w.players.length === 4 && t > 40) w.playerLeft(w.players[1]!.id); if (w.players.length === 3 && t > 80) w.playerLeft(w.players[2]!.id); } }); expect(f.w.players).toHaveLength(2); expect(f.won).toBe(true); expect(f.time).toBeLessThan(330);
+    const f = fight({ region: 'valtheris', boss: true, party: CLASSES, seed: 4, boost: 1.2, each: (w, t) => { if (w.players.length === 4 && t > 40) w.removeActor(w.players[1]!.id); if (w.players.length === 3 && t > 80) w.removeActor(w.players[2]!.id); } }); expect(f.w.players).toHaveLength(2); expect(f.won).toBe(true); expect(f.time).toBeLessThan(330);
   });
 });
 

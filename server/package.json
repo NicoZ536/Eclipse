@@ -1,1 +1,0 @@
-{ "name": "eclipse-signaling", "private": true, "type": "module", "scripts": { "start": "node signaling.mjs" }, "engines": { "node": ">=20" }, "dependencies": { "ws": "^8.18.0" } }

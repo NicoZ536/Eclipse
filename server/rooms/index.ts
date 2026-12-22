@@ -1,7 +1,26 @@
-import type { CreateRooms } from '../ports';
+import type { RoomDeps, RoomPort } from '../ports';
+import { sender } from '../auth/throttle';
+import { roomSockets } from '../socket';
+import type { RoomRecord } from './backend';
+import { Rooms } from './Rooms';
+import { ServiceBackend } from './service';
 
-/** Platzhalter, bis der Raumteil eingesetzt ist: Konten und Solo laufen, Räume gibt es nicht. */
-export const createRooms: CreateRooms = () => ({
-  upgrade: (_req, socket) => { socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); },
-  sessionsEnded: () => {}, status: () => ({ open: 0, max: 0, players: 0, runs: 0 }), drain: () => {}, stop: async () => {},
-});
+/** So lange gelten abgelegte Räume: Eine Erneuerung dauert Sekunden, danach wartet niemand mehr. */ const KEEP = 5 * 60_000;
+
+/** Der Raumteil des Dienstes. `rooms` ist nur für Prüfungen herausgeführt. */
+export async function openRooms({ config, log, build, helper }: RoomDeps): Promise<RoomPort & { rooms: Rooms }> {
+  const rooms = new Rooms(new ServiceBackend(helper), { build, maxRooms: config.maxRooms, log: (text, e) => { if (e === undefined) log('raum', { was: text }); else log.error('raum', e instanceof Error ? Object.assign(e, { stack: `${text}: ${e.stack}` }) : `${text}: ${String(e)}`); } }), sockets = roomSockets();
+  try { const kept = (await helper.roomsTake()).map((r) => r.data as RoomRecord); if (kept.length) { await rooms.restore(kept); log('räume', { wieder: rooms.rooms.size }); } } catch (e) { log.error('räume wiederherstellen', e); }
+  rooms.start(); let stopped: Promise<void> | null = null;
+  return {
+    rooms,
+    upgrade: (req, socket, head, who, ip) => { if (stopped) { socket.destroy(); return; } sockets.accept(req, socket, head, (t) => rooms.accept(t, { id: String(who.accountId), publicId: who.publicId, name: who.name, session: String(who.sessionId) }), sender(ip)); },
+    sessionsEnded: (ids) => rooms.dismiss(new Set(ids.map(String))),
+    status: () => { const s = rooms.stats; return { open: s.rooms, max: s.max, players: s.players, runs: s.runs }; },
+    drain: (v) => { void rooms.drain(v); },
+    stop: () => (stopped ??= (async () => {
+      try { await rooms.halt(); const list = rooms.dump(); if (list.length) await helper.roomsSave(list.map((r) => ({ code: r.code, data: r })), Date.now() + KEEP); } finally { rooms.close(); await sockets.close(); }
+    })()),
+  };
+}
+export const createRooms = (d: RoomDeps): Promise<RoomPort> => openRooms(d);

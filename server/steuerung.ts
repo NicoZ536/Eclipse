@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { askAdmin } from './admin';
 import { cleanBase } from './config';
 import { probe } from './selbsttest';
-import { unpack } from './worker/backup';
+import { prepareRestore, unpack } from './worker/backup';
 import { inlineHelper } from './worker/helper';
 import { paths } from './worker/jobs';
 
@@ -25,7 +25,7 @@ async function main(): Promise<number> {
     case 'leerlaufen': { console.log((await askAdmin<{ runs: number }>(at.socket, { cmd: 'leerlaufen', an: args[0] !== 'aus' })).runs); return 0; }
     /** wartet höchstens args[0] Sekunden auf einen Moment ohne Expedition */
     case 'ruhe': { const end = Date.now() + Number(args[0] ?? 0) * 1000; for (;;) { const { runs } = await askAdmin<{ runs: number }>(at.socket, { cmd: 'status' }); if (!runs) return 0; if (Date.now() >= end) return 3; await new Promise((r) => setTimeout(r, 2000)); } }
-    case 'auspacken': { if (args.length < 2) throw new Error('Aufruf: auspacken <Sicherung> <Ziel>'); console.log(`${await unpack(resolve(args[0]!), resolve(args[1]!))} Konten`); return 0; }
+    case 'auspacken': { if (args.length < 2) throw new Error('Aufruf: auspacken <Sicherung> <Ziel>'); const to = resolve(args[1]!), n = await unpack(resolve(args[0]!), to); prepareRestore(to); console.log(`${n} Konten`); return 0; }
     case 'probe': { console.log(await probe(resolve(args[0]!), args[1] ? resolve(args[1]) : null, join(home, 'lauf', 'probe'))); return 0; }
     case 'basis': { console.log(cleanBase(args[0])); return 0; }
     default: throw new Error(`Unbekannter Befehl: ${cmd ?? ''}`);

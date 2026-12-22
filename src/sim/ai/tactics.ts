@@ -8,6 +8,7 @@ import { canCast, setAction } from '../combat/actions';
 import { lineClear } from '../movement';
 import { heading, navOf, walkTo } from './nav';
 import { pickTarget, statusOf } from './senses';
+import { isGroup } from '../party';
 import { dangersFor, safeSpot, threatAt } from './danger';
 
 /** Situation eines Gegners in diesem Tick */
@@ -17,15 +18,26 @@ export interface Ctx { w: World; a: Actor; def: EnemyDef; t: Actor; /** Abstand 
 /** So viele Angreifer dürfen gleichzeitig auf ein Ziel losgehen; der Rest umkreist es. */
 const MELEE_CAP = { wanderer: 2.4, veteran: 3, nightmare: 3.5, eclipse: 4 } as const, RANGED_CAP = { wanderer: 2, veteran: 3, nightmare: 3, eclipse: 4 } as const;
 const slotCost = (d: EnemyDef, a: Actor) => (d.role === 'swarm' ? (d.cost <= 0.5 ? 0.5 : 0.8) : d.role === 'tank' || d.role === 'bruiser' ? 1.4 : 1) * (a.elite.length ? 1.2 : 1);
+/** So lange (s) steht jemand in der Gruppe höchstens an, bevor andere ihm den Vortritt lassen */
+const PATIENCE = 4;
 /** Globaler Taktgeber für Atempausen normaler Gegner */
 const REST = 0.7;
 export const holdsSlot = (c: Ctx) => c.a.mem.slotOn === c.t.id && c.a.mem.slotUntil > c.now;
 /** `force`: Schwergewichte warten nicht, belegen aber ihren Anteil, sodass andere zurückstehen. */
 export function requestSlot(c: Ctx, ranged = false, hold = 2.6, force = false): boolean {
   const { w, a, t, now } = c, m = a.mem; if (a.mem.freeSlots || (holdsSlot(c) && !!m.slotRanged === ranged)) return true; if ((m.next ?? 0) > now) return false;
-  let used = 0; for (const b of w.state.actors) if (b !== a && !b.dead && b.mem.slotOn === t.id && b.mem.slotUntil > now && !!b.mem.slotRanged === ranged) used += b.mem.slotCost;
-  const cost = slotCost(c.def, a), cap = (ranged ? RANGED_CAP : MELEE_CAP)[w.state.spec.difficulty]; if (!force && used > 0 && used + cost > cap + 0.01) return false;
-  m.slotOn = t.id; m.slotUntil = now + hold; m.slotCost = cost; m.slotRanged = ranged; return true;
+  // In der Gruppe versperrt ein Schwergewicht niemandem für immer den Weg: Wer lange ansteht, rechnet es nicht mehr mit.
+  const group = isGroup(w), wait = m.wait?.[+ranged] as Wait | undefined, late = group && wait?.on === t.id && now - wait.at < 3 && now - wait.from > PATIENCE;
+  let used = 0; for (const b of w.state.actors) if (b !== a && !b.dead && b.mem.slotOn === t.id && b.mem.slotUntil > now && !!b.mem.slotRanged === ranged && !(late && b.mem.slotForce)) used += b.mem.slotCost;
+  const cost = slotCost(c.def, a), cap = (ranged ? RANGED_CAP : MELEE_CAP)[w.state.spec.difficulty];
+  if (!force && ((used > 0 && used + cost > cap + 0.01) || (group && yieldsTo(w, a, t, now, ranged)))) { if (group) { if (wait && now - wait.at < 3) { wait.on = t.id; wait.at = now; } /* die Wartezeit zählt auch nach einem Zielwechsel weiter */ else (m.wait ??= {})[+ranged] = { on: t.id, from: now, at: now } satisfies Wait; } return false; }
+  if (m.wait) delete m.wait[+ranged]; if (group) m.slotForce = force; m.slotOn = t.id; m.slotUntil = now + hold; m.slotCost = cost; m.slotRanged = ranged; return true;
+}
+/** Anstehen je Platzart: bei wem, seit wann, zuletzt gefragt */ interface Wait { on: number; from: number; at: number }
+/** In der Gruppe bleibt es voll: Leichte schlüpften sonst in jede Lücke, und ein Ritter käme den ganzen Kampf nicht dran. Wer lange ansteht, bekommt den nächsten Platz. */
+function yieldsTo(w: World, a: Actor, t: Actor, now: number, ranged: boolean): boolean {
+  const own = a.mem.wait?.[+ranged] as Wait | undefined, mine = own?.on === t.id ? own.from : now;
+  return w.state.actors.some((b) => { const q = b.mem.wait?.[+ranged] as Wait | undefined; return !!q && b !== a && !b.dead && b.team === a.team && q.on === t.id && now - q.at < 0.2 && now - q.from > PATIENCE && q.from < mine; });
 }
 export function releaseSlot(a: Actor) { a.mem.slotUntil = 0; }
 

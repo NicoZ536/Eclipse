@@ -10,3 +10,4 @@ playwright-report/
 .DS_Store
 .claude/worktrees/
 .vitest/
+dist-e2e/
