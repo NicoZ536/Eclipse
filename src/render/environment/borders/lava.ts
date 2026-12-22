@@ -31,7 +31,7 @@ export function buildLavaEdge(b: BorderKit, lines: Contour[]) {
   const plan = () => { const v = r.weighted([{ w: 3, v: 0 }, { w: 3, v: 1 }, { w: 2.2, v: 2 }, { w: 2.4, v: 3 }, { w: 0.45, v: 4 }]), s = v < 2 ? r.range(0.75, 1.15) : r.range(0.55, 1.5); return { v, s, h: HALF[v]! * s }; };
   for (const line of lines) for (const run of runsOf(c, line, F)) {
     let q = plan(), step = 1; for (const p of along(run, () => step)) {
-      const [nx, nz] = b.grad(p.x, p.z), x = p.x + nx * 0.3, z = p.z + nz * 0.3, now = q; q = plan(); step = now.h + q.h + (r.chance(0.36) ? r.range(0.9, 2.6) : r.range(-0.25, 0.2));
+      const [nx, nz] = b.grad(p.x, p.z), x = p.x + nx * 0.1, z = p.z + nz * 0.1, now = q; q = plan(); step = now.h + q.h + (r.chance(0.36) ? r.range(0.9, 2.6) : r.range(-0.25, 0.2));
       if (lit.free(p.x, p.z, 3)) { lit.add(p.x, p.z, 3); c.light({ x: p.x + nx * 1.6, z: p.z + nz * 1.6, y: 0.7, color: '#ff5a1c', intensity: 8, range: 8, flicker: 0.18 }); }
       if (!b.keep.free(x, z, 0.4)) continue; let { v, s } = now; if (v < 2) { const e = now.h * 0.8, bent = Math.max(Math.abs(b.sd(p.x + nz * e, p.z - nx * e)), Math.abs(b.sd(p.x - nz * e, p.z + nx * e))); if (bent > 0.5) { v = v || bent > 0.9 ? 2 : 1; s = v === 2 ? 1.1 : s; } } // an engen Biegungen kürzere Stücke
       b.place('bl_crust', x, z, { rot: Math.atan2(nx, nz) + r.range(-0.12, 0.12), y: 0, variant: v, scale: s }); sp.add(x, z, 0.8);

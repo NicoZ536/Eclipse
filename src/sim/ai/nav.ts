@@ -2,9 +2,10 @@
  * Wegfindung auf dem Kartenraster: Freiraumkarte (Wände, Hindernisse, geschlossene Tore) plus Flussfelder,
  * die sich alle Akteure mit demselben Ziel teilen. Deterministisch, ohne Zustand in WorldState.
  */
-import type { Actor, Gate, LevelMap, PropPlacement } from '../../contracts/sim';
+import type { Actor, Gate, LevelMap } from '../../contracts/sim';
 import type { World } from '../World';
 import { resolveCircle } from '../movement';
+import { allBodies, bodiesNear, bodyDist, type Body } from '../colliders';
 
 const INF = 65535;
 /** weiteste Suche in Zellen */
@@ -71,14 +72,10 @@ export class Nav {
       }
       base[i] = best;
     }
-    for (const p of map.props) if (p.collide > 0) this.carve(base, p.x, p.z, p.collide + 2, (x, z) => Math.hypot(x - p.x, z - p.z) - p.collide);
-    const near = new Map<number, PropPlacement[]>(), bucket = (v: number) => Math.floor(v / 4), key = (x: number, z: number) => bucket(x) * 4096 + bucket(z);
-    for (const p of map.props) if (p.collide > 0) {
-      const q = p.collide + 1.5; for (let bx = bucket(p.x - q); bx <= bucket(p.x + q); bx++) for (let bz = bucket(p.z - q); bz <= bucket(p.z + q); bz++) { const k = bx * 4096 + bz, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); }
-    }
+    for (const b of allBodies(map)) this.carve(base, b.x + b.dx / 2, b.z + b.dz / 2, b.r + 2 + Math.hypot(b.dx, b.dz) / 2, (x, z) => bodyDist(b, x, z));
     this.baseWide.set(base); this.baseSlim.set(base);
     for (let i = 0; i < base.length; i++) {
-      if (base[i]! < 0 || base[i]! >= 1.2) continue; const cx = (i % w) + 0.5, cz = ((i / w) | 0) + 0.5, props = near.get(key(cx, cz)) ?? []; let best = base[i]!, room = best, at = 0;
+      if (base[i]! < 0 || base[i]! >= 1.2) continue; const cx = (i % w) + 0.5, cz = ((i / w) | 0) + 0.5, props = bodiesNear(map, cx, cz); let best = base[i]!, room = best, at = 0;
       for (let d = 0; d < 8; d++) { const c = this.pointClearance(cx + DX[d]! * 0.5, cz + DZ[d]! * 0.5, props); best = Math.max(best, c); const q = this.pointClearance(cx + DX[d]! * SPOT, cz + DZ[d]! * SPOT, props); if (q > room + 0.02) { room = q; at = d + 1; } }
       if (base[i]! < CLASSES[1]! && base[i]! >= 0.2) { this.baseWide[i] = best; this.spot[i] = at; }
       if (base[i]! < CLASSES[0]!) { this.baseSlim[i] = room; this.spotSlim[i] = at; }
@@ -92,16 +89,16 @@ export class Nav {
     const usable = (i: number) => room[i]! >= need || base[i]! >= 0.25;
     for (let i = 0; i < base.length; i++) if (usable(i)) for (const d of HALF) {
       const x = i % w, z = (i / w) | 0, nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (!usable(j) || (base[i]! >= roomy && base[j]! >= roomy)) continue;
-      const a = this.stand(x, z, cls), b = this.stand(nx, nz, cls); if (!this.sweep(a.x, a.z, b.x, b.z, body, GRAZE / 2)) { jam[i]! |= 1 << d; jam[j]! |= 1 << (d < 4 ? d + 1 : 11 - d); }
+      const a = this.stand(x, z, cls), b = this.stand(nx, nz, cls); if (!this.sweep(a.x, a.z, b.x, b.z, body, GRAZE / 2, 0.12)) { jam[i]! |= 1 << d; jam[j]! |= 1 << (d < 4 ? d + 1 : 11 - d); }
     }
   }
-  private pointClearance(x: number, z: number, props: PropPlacement[]): number {
+  private pointClearance(x: number, z: number, props: Body[]): number {
     const { w, h, map } = this; let best = 2;
     for (let cz = Math.floor(z - 1); cz <= Math.floor(z + 1); cz++) for (let cx = Math.floor(x - 1); cx <= Math.floor(x + 1); cx++) {
       if (cx >= 0 && cz >= 0 && cx < w && cz < h && map.solid[cz * w + cx] !== 1) continue;
       best = Math.min(best, Math.hypot(Math.max(cx - x, 0, x - cx - 1), Math.max(cz - z, 0, z - cz - 1)));
     }
-    for (const p of props) best = Math.min(best, Math.hypot(x - p.x, z - p.z) - p.collide); return best;
+    for (const p of props) best = Math.min(best, bodyDist(p, x, z)); return best;
   }
   private carve(out: Float32Array, x: number, z: number, r: number, d: (x: number, z: number) => number) {
     const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(this.w - 1, Math.floor(x + r)), z0 = Math.max(0, Math.floor(z - r)), z1 = Math.min(this.h - 1, Math.floor(z + r));
@@ -162,18 +159,22 @@ export class Nav {
     // Zielumgebung großzügig: Ein Held an der Wand bleibt auch für große Gegner erreichbar.
     const room = isMid(f.cls) ? this.wide : f.cls === 0 ? this.slim : clear, lax = isMid(f.cls) ? 1 : 2, open = (i: number) => room[i]! >= need || (clear[i]! >= 0.25 && Math.abs((i % w) - f.gx) <= lax && Math.abs(Math.floor(i / w) - f.gz) <= lax);
     const jam = this.jamFor(f.cls); cost[f.goal] = 0; buckets[0]!.push(f.goal); let left = 1;
-    for (let c = 0; left > 0 && c < max; c++) {
+    const spread = (from: number) => { for (let c = from; left > 0 && c < max; c++) {
       const b = buckets[c & 15]!;
       for (let n = 0; n < b.length; n++) {
         const i = b[n]!; left--; if (cost[i] !== c) continue; const x = i % w, z = (i / w) | 0;
         for (let d = 0; d < 8; d++) {
           const nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-          const j = nz * w + nx; if (!open(j)) continue; if (d > 3 && !(open(z * w + nx) && open(nz * w + x))) continue; if (jam && jam[i]! & (1 << d) && !this.atGoal(f, i, j)) continue;
+          const j = nz * w + nx; if (!open(j)) continue; if (d > 3 && !(open(z * w + nx) && open(nz * w + x))) continue; if (jam && jam[i]! & (1 << d)) continue;
           const nc = c + (d > 3 ? 14 : 10); if (nc < cost[j]!) { cost[j] = nc; buckets[nc & 15]!.push(j); left++; }
         }
       }
       b.length = 0;
-    }
+    } }; spread(0);
+    // Verstellte Schritte direkt am Ziel nur für Zellen, die sonst gar keinen Weg hätten; wer außen herum kommt, geht außen herum
+    if (!jam || f.cls !== 1) return; for (const b of buckets) b.length = 0; const late: number[] = [];
+    for (let z = f.gz - 1; z <= f.gz + 1; z++) for (let x = f.gx - 1; x <= f.gx + 1; x++) { const i = z * w + x; if (x < 0 || z < 0 || x >= w || z >= h || cost[i] === INF) continue; for (let d = 0; d < 8; d++) { const nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (jam[i]! & (1 << d) && this.atGoal(f, i, j) && open(j) && cost[j] === INF && (d < 4 || (open(z * w + nx) && open(nz * w + x)))) late.push(j, cost[i]! + (d > 3 ? 14 : 10)); } }
+    for (let k = 0; k < late.length; k += 2) { const j = late[k]!, c = late[k + 1]!; if (c < cost[j]!) { cost[j] = c; buckets[c & 15]!.push(j); left = 1; spread(c); } }
   }
   /** Wo man in dieser Zelle am besten steht: in der Mitte, mittlere Körper neben Hindernissen an der freiesten Stelle */
   private stand(x: number, z: number, cls: number) {
@@ -235,18 +236,20 @@ export class Nav {
   /** Nachbarzelle mit dem kürzesten Restweg, -1 = keine */
   private next(f: Field, i: number): number {
     const { w, h } = this, cost = f.cost, jam = this.jamFor(f.cls), x = i % w, z = (i / w) | 0; let bi = -1, bc = cost[i]!;
-    for (let d = 0; d < 8; d++) {
+    // Erst die freien Schritte, ein verstellter am Ziel nur, wenn sonst nichts näher heranführt
+    for (const lax of jam && f.cls === 1 ? [false, true] : [false]) if (bi < 0) for (let d = 0; d < 8; d++) {
       const nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (cost[j]! >= bc) continue;
-      if (d > 3 && (cost[z * w + nx] === INF || cost[nz * w + x] === INF)) continue; if (jam && jam[i]! & (1 << d) && !this.atGoal(f, i, j)) continue; bc = cost[j]!; bi = j;
+      if (d > 3 && (cost[z * w + nx] === INF || cost[nz * w + x] === INF)) continue; if (jam && jam[i]! & (1 << d) && !(lax && this.atGoal(f, i, j))) continue; bc = cost[j]!; bi = j;
     }
     return bi;
   }
   /** Genaue Prüfung der Geraden mit dem Körperkreis; leichtes Streifen ist erlaubt, am Ziel auch Anstehen. Mit `graze` gilt genau diese Eindringtiefe, auch am Ziel. */
-  private sweep(ax: number, az: number, bx: number, bz: number, radius: number, graze = 0): boolean {
-    const d = Math.hypot(bx - ax, bz - az), n = Math.min(24, Math.ceil(d / 0.3)), dx = (bx - ax) / (d || 1), dz = (bz - az) / (d || 1);
+  private sweep(ax: number, az: number, bx: number, bz: number, radius: number, graze = 0, step = 0.3): boolean {
+    const d = Math.hypot(bx - ax, bz - az), n = Math.min(24, Math.ceil(d / step)), dx = (bx - ax) / (d || 1), dz = (bz - az) / (d || 1);
     for (let i = 1; i <= n; i++) {
-      const t = Math.min(d, i * 0.3), x = ax + dx * t, z = az + dz * t, p = resolveCircle(this.map, this.gates, x, z, radius);
-      if (p.hit && Math.hypot(p.x - x, p.z - z) > (graze || 0.07)) return !graze && t > d - radius - 0.4;
+      const t = Math.min(d, i * step), x = ax + dx * t, z = az + dz * t, p = resolveCircle(this.map, this.gates, x, z, radius);
+      // Zwischen zwei Körpern heben sich die Schübe auf, deshalb zählt auch der Abstand zu jedem einzelnen
+      if (p.hit && (Math.hypot(p.x - x, p.z - z) > (graze || 0.07) || bodiesNear(this.map, x, z).some((b) => bodyDist(b, x, z) < radius - (graze || 0.07)))) return !graze && t > d - radius - 0.4;
     }
     return true;
   }

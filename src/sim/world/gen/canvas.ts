@@ -24,7 +24,7 @@ export const sdBox = (cx: number, cz: number, hw: number, hd: number, rot = 0, c
 };
 
 /** Kollisionsradius (bei scale 1) und Platzbedarf der Requisiten. */
-const COLLIDE: Partial<Record<PropKind, number>> = {
+export const COLLIDE: Partial<Record<PropKind, number>> = {
   tree_dead: 0.4, tree_pine: 0.45, tree_twisted: 0.55, tree_giant: 2, stump: 0.5, log: 0.7, rock: 0.55, rock_large: 1.4, coral: 0.5,
   pillar: 0.6, pillar_broken: 0.6, wall_ruin: 0.9, arch: 0, arch_broken: 0, statue: 0.8, statue_broken: 0.8, statue_giant: 2.4, obelisk: 0.7, rubble: 0.6,
   gravestone: 0.35, coffin: 0.7, altar: 0.9, well: 1.1, fence: 0.3, gatehouse: 2.2, tower_ruin: 2.6, house_ruin: 2.8, bridge_rail: 0,
