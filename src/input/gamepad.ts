@@ -9,8 +9,8 @@ export const GAMEPAD_HELP: readonly { button: string; ps: string; text: string }
   { button: 'LT', ps: 'L2', text: 'Blocken und Parieren' }, { button: 'RT', ps: 'R2', text: 'Sprinten' },
   { button: 'Steuerkreuz hoch', ps: 'Steuerkreuz hoch', text: 'Heiltrank' }, { button: 'Steuerkreuz rechts', ps: 'Steuerkreuz rechts', text: 'Spezialgegenstand' },
   { button: 'Steuerkreuz links', ps: 'Steuerkreuz links', text: 'Ziel festlegen, halten löst' }, { button: 'Steuerkreuz runter', ps: 'Steuerkreuz runter', text: 'Stelle markieren' },
-  { button: 'LB + rechter Stick ↑↓', ps: 'L1 + rechter Stick ↑↓', text: 'Näher heran, weiter weg' },
-  { button: 'Start', ps: 'Options', text: 'Rast' }, { button: 'Zurück', ps: 'Create', text: 'Inventar' }, { button: 'Rechter Stick drücken', ps: 'R3', text: 'Karte' },
+  { button: 'LB + rechter Stick ↑↓', ps: 'L1 + rechter Stick ↑↓', text: 'Kamera näher, weiter weg' },
+  { button: 'Start', ps: 'Options', text: 'Rast' }, { button: 'Zurück', ps: 'Create', text: 'Gepäck' }, { button: 'Rechter Stick drücken', ps: 'R3', text: 'Karte' },
 ];
 
 type Slot = { bit: number } | { menu: MenuAction } | 'lock' | 'ping';

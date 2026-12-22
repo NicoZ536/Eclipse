@@ -6,6 +6,7 @@ import { h, type Child } from './core/dom';
 import { num } from './core/format';
 import { btn } from './core/widgets';
 import { icon } from './icons/icon';
+import { someOf } from './panels/buildings/goods';
 import './system.css';
 
 /** Sichtbare Sekunden ohne Bild, bis „Neu laden“ angeboten wird; meist kommt das Bild vorher von selbst zurück. */
@@ -21,15 +22,15 @@ export function recoveredText({ hero, summary: s }: NonNullable<SystemState['rec
     ...s.unlocked.filter((t) => !/^(Level \d|Ziel erreicht)/.test(t))].filter(Boolean);
   return {
     title: s.victory ? 'Dein Sieg ist verbucht' : 'Expedition unterbrochen',
-    intro: s.victory ? `Die Seite wurde geschlossen, bevor ${hero} die Beute aus „${place}“ zählen konnte.` : `Die Seite wurde geschlossen, während ${hero} in „${place}“ unterwegs war. Der Lauf zählt wie aufgegeben.`,
-    gains, lost: [left, s.itemsLost ? (s.itemsLost === 1 ? 'ein Fund' : `${s.itemsLost} Funde`) : ''].filter(Boolean).join(' und '),
+    intro: s.victory ? `Die Seite wurde geschlossen, bevor ${hero} die Beute aus „${place}“ zählen konnte.` : `Die Seite wurde geschlossen, während ${hero} in „${place}“ unterwegs war. Die Expedition zählt deshalb als aufgegeben.`,
+    gains, lost: [left, s.itemsLost ? (s.itemsGone?.length ? someOf(s.itemsGone.map((i) => i.name), 2) : s.itemsLost === 1 ? 'ein Fund' : `${s.itemsLost} Funde`) : ''].filter(Boolean).join(' und '),
   };
 }
 
 /** Was das Neuladen kostet. Im Raum wartet der Platz auf dem Server, allein wird der Lauf abgerechnet. */
 export function reloadText(inRun: boolean, who: 'solo' | 'room'): string {
-  if (who === 'room') return 'Nach dem Neuladen kehrst du von selbst zu den anderen zurück. Dein Platz bleibt eine Weile frei.';
-  if (inRun) return `Beim Neuladen endet diese Expedition. Sie zählt wie aufgegeben, deine Beute wird danach verrechnet.`;
+  if (who === 'room') return 'Nach dem Neuladen kommst du von selbst zu den anderen zurück. Dein Platz bleibt eine Weile frei.';
+  if (inRun) return `Wenn du neu lädst, endet diese Expedition und zählt als aufgegeben. Deine Beute wird danach verrechnet.`;
   return 'Dein Fortschritt ist gesichert.';
 }
 
@@ -47,7 +48,7 @@ export class SystemLayer {
   }
   sync() {
     const { app } = this.ui, s = app.system, game = app.screen === 'game', still = game && app.alone, w = systemWindow(s, still); if (!s.lost) { this.waited = 0; this.late = false; }
-    this.sign.hidden = !s.saveError; this.sign.title = s.saveError ?? ''; this.sign.setAttribute('aria-label', `Nicht gesichert. ${s.saveError ?? ''} Zum Export`); this.sign.classList.toggle('mark', game && app.session?.state.run.phase === 'active');
+    this.sign.hidden = !s.saveError; this.sign.title = s.saveError ?? ''; this.sign.setAttribute('aria-label', `Nicht gesichert. ${s.saveError ?? ''} Zum Spielstand`); this.sign.classList.toggle('mark', game && app.session?.state.run.phase === 'active');
     const aside = s.lost && !still, key = `${w} ${aside} ${this.late} ${game}`; if (key === this.shown) return; this.shown = key;
     this.note.hidden = !aside; if (aside) this.note.replaceChildren(h('span', this.late ? `Das Bild bleibt aus. ${this.reloadText()}` : 'Bild wird wiederhergestellt …'), ...(this.late ? [btn(this.ui, 'Neu laden', () => void app.reload(), { tone: 'primary' })] : []));
     // Nur geöffnet im Baum: Die Tastensteuerung (focusnav) hält jede Rückfrage-Ebene für die oberste
@@ -61,10 +62,10 @@ export class SystemLayer {
   private box(title: string, body: Child, ...buttons: HTMLElement[]) { return h('div.ask', { role: 'alertdialog', 'aria-label': title }, h('h3', title), body, buttons.length ? h('div.row', buttons) : null); }
   private build(w: SystemWindow): HTMLElement {
     const { ui } = this, { app } = ui;
-    if (w === 'conflict') return this.box('Anderswo weitergespielt', [h('p', 'In einem anderen Fenster liegt ein neuerer Spielstand. Hier wird nichts gespeichert, bis du wählst.'),
-      h('dl.sys-choice', h('dt', 'Neu laden'), h('dd', 'Du setzt den neueren Stand fort. Was seither in diesem Fenster geschah, verfällt.'), h('dt', 'Hier weiterspielen'), h('dd', 'Dieser Stand gilt. Der andere bleibt in den Einstellungen unter „Frühere Spielstände“.'))],
+    if (w === 'conflict') return this.box('Anderswo weitergespielt', [h('p', 'In einem anderen Fenster liegt ein neuerer Spielstand. Hier wird nichts gespeichert, bis du dich entschieden hast.'),
+      h('dl.sys-choice', h('dt', 'Neu laden'), h('dd', 'Du spielst mit dem neueren Stand weiter. Was du seitdem in diesem Fenster gespielt hast, geht verloren.'), h('dt', 'Hier weiterspielen'), h('dd', 'Du behältst diesen Stand. Den anderen findest du in den Einstellungen unter „Frühere Spielstände“.'))],
       btn(ui, 'Hier weiterspielen', () => app.takeOver()), btn(ui, 'Neu laden', () => void app.reload(), { tone: 'primary' }));
-    if (w === 'lost') return this.box('Bild wird wiederhergestellt …', h('p', this.late ? `Das dauert länger als üblich. ${this.reloadText()}` : 'Dein Gerät hat dem Spiel kurz das Bild entzogen. Die Welt steht still, bis es zurück ist.'), ...(this.late ? [btn(ui, 'Neu laden', () => void app.reload(), { tone: 'primary' })] : []));
+    if (w === 'lost') return this.box('Bild wird wiederhergestellt …', h('p', this.late ? `Das dauert länger als üblich. ${this.reloadText()}` : 'Dein Gerät hat die Grafik kurz abgeschaltet. Das Spiel wartet, bis das Bild wieder da ist.'), ...(this.late ? [btn(ui, 'Neu laden', () => void app.reload(), { tone: 'primary' })] : []));
     const t = recoveredText(app.system.recovered!);
     return this.box(t.title, [h('p', t.intro), t.gains.length ? h('ul.sys-gains', { 'aria-label': 'Geborgen' }, t.gains.map((g) => h('li', g))) : null, t.lost ? h('p.small', `Zurückgeblieben: ${t.lost}.`) : null], btn(ui, 'Weiter', () => app.dismissRecovered(), { tone: 'primary' }));
   }

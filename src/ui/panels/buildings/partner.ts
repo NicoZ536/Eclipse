@@ -33,7 +33,7 @@ export function travelText(list: readonly Fellow[]): string {
   return [say(list.filter((f) => f.connected && !f.missing), 'reist mit dir.', 'reisen mit dir.'), say(list.filter((f) => f.connected && f.missing), 'ist noch nicht am Feuer.', 'sind noch nicht am Feuer.'), say(list.filter((f) => !f.connected), 'ist gerade getrennt.', 'sind gerade getrennt.')].filter(Boolean).join(' ');
 }
 /** Warum der eigene Begleiter ruht */
-export const restText = (n: number) => (n > 1 ? 'In der Gruppe ruht dein Begleiter. Er springt ein, wenn du wieder allein bist.' : 'Zu zweit ruht dein Begleiter. Er springt ein, wenn dein Partner geht.');
+export const restText = (n: number) => (n > 1 ? 'In der Gruppe macht dein Begleiter Pause. Er kommt wieder mit, wenn du allein bist.' : 'Zu zweit macht dein Begleiter Pause. Er kommt wieder mit, wenn dein Mitspieler geht.');
 /** Wer im Raum führt diese Klasse schon? */
 export const holder = (list: readonly Fellow[], c: ClassId) => list.find((f) => f.classId === c);
 

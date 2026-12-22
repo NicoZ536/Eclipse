@@ -1,6 +1,6 @@
 /** Erzeugt Gegenstände. Rein und deterministisch über den übergebenen Zufall – nutzbar in Simulation, Schmiede und Handel. */
 import type { Rng } from '../../core/rng';
-import type { ClassId, Rarity, WeaponType } from '../../contracts/ids';
+import type { ClassId, Element, Rarity, WeaponType } from '../../contracts/ids';
 import { RARITIES } from '../../contracts/ids';
 import type { AffixStat, ItemInstance, ItemSlotType } from '../../contracts/meta';
 import { AFFIXES, affixWeight, roundStat, statUnit } from '../affixes';
@@ -37,7 +37,7 @@ export interface GenerateOpts {
   itemLevel: number; /** für diese Klasse passend */ classId: ClassId;
   slot?: ItemSlotType; weapon?: WeaponType; rarity?: Rarity; luck?: number; min?: Rarity; max?: Rarity;
   /** bestimmter legendärer Effekt */ legendary?: string; /** bestimmtes Set */ set?: string;
-  /** dieser Waffentyp erscheint bevorzugt */ prefer?: WeaponType;
+  /** dieser Waffentyp erscheint bevorzugt */ prefer?: WeaponType; /** Elemente, die der Held einsetzt: Elementwerte richten sich danach */ elements?: readonly Element[];
 }
 
 const SLOT_WEIGHT: { v: ItemSlotType; w: number }[] = [
@@ -45,19 +45,21 @@ const SLOT_WEIGHT: { v: ItemSlotType; w: number }[] = [
 ];
 const hex = (rng: Rng) => Math.floor(rng.next() * 0x100000000).toString(16).padStart(8, '0');
 
+/** Rüstung, die zur Klasse passt, fällt häufiger; die anderen Gewichte bleiben eine Wahl */
+const CLASS_WEIGHT: Record<ClassId, NonNullable<ItemBase['weight']>> = { guardian: 'heavy', shade: 'light', arcanist: 'cloth', soulcaller: 'cloth' };
 function pickBase(rng: Rng, slot: ItemSlotType, o: GenerateOpts, weight?: ItemBase['weight']): ItemBase {
   const level = Math.max(TIER_LEVEL[0], o.itemLevel);
   let fits = ITEM_BASES.filter((b) => b.slot === slot && (!b.classId || b.classId === o.classId) && b.minLevel <= level);
   const best = Math.max(...fits.map((b) => b.tier)); fits = fits.filter((b) => b.tier === best);
   const narrowed = fits.filter((b) => (!o.weapon || !b.weapon || b.weapon === o.weapon) && (!weight || b.weight === weight));
   if (narrowed.length) fits = narrowed;
-  return rng.weighted(fits.map((v) => ({ v, w: o.prefer && v.weapon === o.prefer ? 2 : 1 })));
+  return rng.weighted(fits.map((v) => ({ v, w: o.prefer && v.weapon === o.prefer ? 5 : v.weight === CLASS_WEIGHT[o.classId] ? 2.5 : 1 })));
 }
 
 /** Würfelt ein Affix, das auf den Slot passt und noch nicht vorhanden ist. */
-export function rollAffix(rng: Rng, slot: ItemSlotType, itemLevel: number, rarity: Rarity, classId: ClassId, taken: readonly AffixStat[]): { stat: AffixStat; value: number } | null {
+export function rollAffix(rng: Rng, slot: ItemSlotType, itemLevel: number, rarity: Rarity, classId: ClassId, taken: readonly AffixStat[], used?: readonly Element[]): { stat: AffixStat; value: number } | null {
   const pool = AFFIXES.filter((a) => a.slots.includes(slot) && !taken.includes(a.stat)); if (!pool.length) return null;
-  const a = rng.weighted(pool.map((v) => ({ v, w: affixWeight(v, classId) }))), [lo, hi] = RARITY_DEF[rarity].quality;
+  const a = rng.weighted(pool.map((v) => ({ v, w: affixWeight(v, classId, used) }))), [lo, hi] = RARITY_DEF[rarity].quality;
   return { stat: a.stat, value: roundStat(a.stat, statUnit(a.stat, itemLevel) * rng.range(lo, hi)) };
 }
 /** Möglicher Wertebereich eines Affixes (für Tooltips und Prüfungen). */
@@ -86,7 +88,7 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
 
   const piece = set?.pieces.find((p) => p.slot === slot), base = pickBase(rng, slot, { ...o, itemLevel }, piece?.weight), def = RARITY_DEF[rarity];
   const affixes: ItemInstance['affixes'] = [];
-  for (let n = rng.int(def.affixes[0], def.affixes[1]); n > 0; n--) { const a = rollAffix(rng, slot, itemLevel, rarity, o.classId, affixes.map((x) => x.stat)); if (a) affixes.push(a); }
+  for (let n = rng.int(def.affixes[0], def.affixes[1]); n > 0; n--) { const a = rollAffix(rng, slot, itemLevel, rarity, o.classId, affixes.map((x) => x.stat), o.elements); if (a) affixes.push(a); }
   const item: ItemInstance = {
     uid: `i${hex(rng)}${hex(rng)}`, baseId: base.id, name: '', slot, rarity, itemLevel, classId: base.classId,
     base: base.stats.map(({ stat, k }) => ({ stat, value: roundStat(stat, statUnit(stat, itemLevel, slot === 'weapon') * k * def.base * rng.range(0.94, 1.06)) })),

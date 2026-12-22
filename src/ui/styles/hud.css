@@ -176,6 +176,7 @@
 .hud-btn::before{content:'';position:absolute;inset:.22rem;background:var(--pl);border:1px solid var(--fine)}
 .hud-btn .icon{position:relative;width:1.3rem;height:1.3rem}
 .hud-btn kbd{position:absolute;bottom:-.42rem;left:50%;transform:translateX(-50%);font-size:max(11.5px,.74rem);height:1.25em}.hud-btn kbd:empty{display:none}
+.hud-btn .badge.up{background:var(--good)}
 .hud-btn .badge{position:absolute;right:-.05rem;top:-.05rem;min-width:1.05rem;height:1rem;padding:0 .2rem;font-size:max(11.5px,.78rem);clip-path:none}
 @media(hover:hover){.hud-btn:hover{color:var(--gold)}.hud-btn:hover::before{border-color:var(--gold)}}
 .touch .hud-btn kbd{display:none}
@@ -269,8 +270,9 @@
 .touch .feed{position:static}
 .fd{display:flex;align-items:center;gap:.4rem;color:var(--mist);animation:soft-in .18s ease-out;transition:opacity .2s;white-space:nowrap}
 .fd .icon{width:1.2rem;height:1.2rem;color:var(--r)}.fd-n{color:var(--moon);font-weight:700}
-.fd.item{padding:.14rem .8rem .14rem .4rem;background:var(--pl-2);border-left:2px solid var(--r);-webkit-text-stroke:0}.fd.item .fd-n{color:var(--r);font:700 1.02rem/1.15 var(--text)}
+.fd.item{padding:.14rem .8rem .14rem .4rem;background:var(--pl-2);border-left:2px solid var(--r);-webkit-text-stroke:0}.fd.item .fd-n{color:var(--r);font:700 1.02rem/1.15 var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis}/* lange Namen enden im Rahmen, das Urteil dahinter bleibt lesbar */.fd.item{max-width:100%}.fd.item>:is(.icon,span){flex:none}
 .fd.legendary,.fd.mythic{border:1px solid var(--r);border-left-width:3px}.fd.out{opacity:0}
+.fd.tap{pointer-events:auto;cursor:pointer;min-height:2.3rem;border:1px solid var(--r);border-left-width:3px}.fd.up span::before{content:'';display:inline-block;width:.6em;height:.7em;margin-right:.3em;background:currentColor;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}.fd.up span{color:var(--good)}.fd.effect span{color:var(--gold)}
 .touch .fd{font-size:.92rem;line-height:1.15;gap:.3rem}.touch .fd .icon{width:1rem;height:1rem}.touch .fd.item .fd-n{font-size:.95rem}
 
 /* ---- Titel und große Augenblicke */

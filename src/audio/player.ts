@@ -65,7 +65,9 @@ export class Player {
     if (c.len !== undefined && c.len < (buffer.duration - offset) / rate) { const end = start + Math.max(c.len, 2 * FADE); gain.gain.setValueAtTime(vol, end - FADE); gain.gain.linearRampToValueAtTime(0, end); src.stop(end + 0.005); }
     return true;
   }
-  private drop(v: Voice) { const i = this.voices.indexOf(v); if (i >= 0) this.voices.splice(i, 1); for (const n of v.nodes) n.disconnect(); }
+  private drop(v: Voice) { const i = this.voices.indexOf(v); if (i >= 0) this.voices.splice(i, 1); this.unhook(v); }
+  /** Alles abhängen, auch die Quelle: Was am Bus hängen bleibt, rechnet der Tonfaden bis zur nächsten Speicherbereinigung weiter. */
+  private unhook(v: Voice) { v.src.disconnect(); for (const n of v.nodes) n.disconnect(); }
   /** Sicherheitsnetz, falls onended ausbleibt */
   private sweep(now: number) { for (let i = this.voices.length - 1; i >= 0; i--) if (this.voices[i]!.until < now) this.drop(this.voices[i]!); }
   /** Weicht einem wichtigeren Klang; kurz ausgeblendet, damit es nicht knackt. */

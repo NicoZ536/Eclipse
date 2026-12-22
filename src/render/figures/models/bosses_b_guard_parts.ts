@@ -17,13 +17,13 @@ export function ruinBlade(s: Sculpt, sk: string): number {
     [1.2, 0.132, 0.15, 0.031], [1.36, 0.134, 0.15, 0.03], [1.41, 0.134, 0.062, 0.03], [1.52, 0.134, 0.13, 0.029], [1.76, 0.134, 0.144, 0.027], [1.92, 0.13, 0.12, 0.025], [1.99, 0.124, 0.04, 0.02], [2.16, 0.1, -0.05, 0.012]];
   type E = [number, number, number, number];
   const stripe = (pa: Paint, x0: (e: E) => number, z0: number, x1: (e: E) => number, z1: number, sh: number) => {
-    for (const zs of [1, -1]) {
+    for (const zs of [1, -1]) s.later(() => {
       const part = s.begin({ skin: sk, crease: 22, noOcc: true }); let pr: [number, number] | null = null;
       st.forEach((e, i) => {
         const v = i / (st.length - 1), a = s.vert([x0(e), e[0], zs * z0 * e[3]], pa, sk, 0, v, sh, [x0(e), e[0], 0.75]), b = s.vert([x1(e), e[0], zs * z1 * e[3]], pa, sk, 1, v, sh, [x1(e), e[0], 0.75]);
         if (pr) { if (zs > 0) s.quad(pr[0], pr[1], b, a); else s.quad(pr[1], pr[0], a, b); } pr = [a, b];
       }); s.end(part);
-    }
+    });
   };
   const back = (e: E) => Math.min(-0.028, e[2] - 0.01), front = (e: E) => Math.min(0.028, e[2] * 0.8);
   stripe(KEEN, (e) => -e[1], 0.02, (e) => -e[1] * 0.72, 0.62, 1.15); stripe(STEEL, (e) => -e[1] * 0.72, 0.62, back, 1, 0.82); stripe(DARK, back, 0.55, front, 0.55, 0.55);

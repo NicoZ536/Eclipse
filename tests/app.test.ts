@@ -6,6 +6,8 @@ import { createSaveStore } from '../src/meta/save';
 import { DialogHandlers } from '../src/sim/registry';
 import { emptyInput } from '../src/sim/World';
 import { seal } from '../src/meta/saving/envelope';
+import { BAG_FULL } from '../src/meta/actions';
+import { item } from './meta.helpers';
 import { serve, settle, Wire, type Server } from './rooms.rig';
 
 // Solo läuft die App allein; in Räumen spielen vollständige Apps gegen den echten Raumcode des Servers, nur Leitung und Konto sind nachgebildet.
@@ -21,7 +23,8 @@ const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.coop
 const { App } = await import('../src/app/App'), { noAccount } = await import('../src/app/account');
 /** Das Konto, wie die App es sieht, über einer nachgebildeten Leitung */
 const accountOver = (c: any, app: () => any) => Object.assign(noAccount(), { ready: async () => { const r = await c.push(app().profile); return 'error' in r ? { ok: false, code: 'offline', message: r.error } : { ok: true, rev: r.rev }; }, unseenRuns: () => c.unseen(), seenRuns: (l: string[]) => c.seen(l), check: () => c.check(),
-  adoptBooked: async () => { if (c.changed(app().profile)) return { ok: false, code: 'save_conflict', message: '' }; try { const p = await c.pull(); p.settings = structuredClone(app().profile.settings); app().useProfile(p, true); return { ok: true }; } catch { return { ok: false, code: 'offline', message: '' }; } } });
+  adoptBooked: async () => { if (c.changed(app().profile)) return { ok: false, code: 'save_conflict', message: '' }; try { const p = await c.pull(); p.settings = structuredClone(app().profile.settings); app().useProfile(p, true); return { ok: true }; } catch { return { ok: false, code: 'offline', message: '' }; } },
+  catchUp: async function (this: any) { return this.adoptBooked(); } });
 function make(cls: string | null = 'guardian', profile = newProfile(), cloud?: any, env?: any): any {
   const n = () => {}, st = createSaveStore([]), saves: any[] = [], lost: ((v: boolean) => void)[] = []; st.save = async (p) => void saves.push(structuredClone(p));
   const a: any = new App(profile, st, { setLevel: n, setBackdrop: n, frame: n, handle: n, resize: n, applySettings: (s: any) => s.quality, onLost: (f: any) => lost.push(f) } as any, { sample: () => emptyInput(), applySettings: n } as any, { handle: n, update: n, applySettings: n } as any, (cloud ? accountOver(cloud, () => a) : noAccount()) as any, env ?? { connect: () => new Wire(), now: () => 0, every: () => () => {}, store: null, page: '' });
@@ -102,7 +105,7 @@ describe('Im Raum', () => {
     const g = await group('guardian', 'shade'), [a, b] = g.l, code = a.lobby.code; await depart(g); b.env.down = true; b.wire.close(); await g.sim(100); b.asleep = true; for (let i = 0; i < 24; i++) { for (const f of [...a.ticks]) f(); await g.s.skip(5); } b.asleep = false; await g.sim(1); expect(b.lobby.status).toBe('reconnecting'); await g.sim(125); expect(b.lobby.role).toBeNull(); expect(b.toasts.at(-1)).toContain('nicht erreichbar'); expect(b.coop.hint).toBe(code);
   }, 60_000);
   it('sagt nach einem Absturz des Servers, was geschah, statt dem Spieler die Schuld zu geben', async () => {
-    const g = await group('guardian', 'shade'), l = g.l; g.s.rooms.rooms.clear(); for (const x of l) x.wire.close(); await g.sim(3); for (const x of l) { expect(x.toasts.join()).toContain('erloschen'); expect(x.toasts.join()).not.toContain('zu lange'); expect(x.lobby).toMatchObject({ status: 'failed', error: expect.stringContaining('neu beginnen') }); }
+    const g = await group('guardian', 'shade'), l = g.l; g.s.rooms.rooms.clear(); for (const x of l) x.wire.close(); await g.sim(3); for (const x of l) { expect(x.toasts.join()).toContain('Dein Platz im Raum ist weg'); expect(x.toasts.join()).not.toContain('zu lange'); expect(x.lobby).toMatchObject({ status: 'failed', error: expect.stringContaining('neu starten') }); }
   });
   it('rechnet beim Verlassen als Abbruch ab; die anderen spielen weiter', async () => {
     const g = await group('guardian', 'shade'), [a, b] = g.l; await depart(g); b.leaveCoop(); expect(b.session).toBeNull(); await g.sim(0.5); expect(b.screen).toBe('result'); expect(b.summary.victory).toBe(false); expect(b.character.stats.runs).toBe(1); expect(b.lobby.role).toBeNull(); expect(a.screen).toBe('game'); expect(buddies(a)).toBe(1); b.returnToHub(); expect(b.session.role).toBe('solo');
@@ -187,5 +190,53 @@ describe('Laufende', () => {
     const open = (n: string) => w.openDialog(id, { id: n, title: '', text: '', kind: 'choice', options: [{ id: 'a', label: 'A' }] }, 'test_end'); open('eins'); w.command(id, { cmd: 'dialog', dialogId: 'eins', option: 'a' }); expect(picked).toBe(1);
     w.drain(); open('zwei'); w.endRun(false); const ev = w.drain(); expect(ev.filter((e: any) => e.type === 'dialogClose').map((e: any) => e.id)).toEqual(['zwei']); expect(ev.at(-1).type).toBe('runEnd');
     w.command(id, { cmd: 'dialog', dialogId: 'zwei', option: 'a' }); open('drei'); w.command(id, { cmd: 'dialog', dialogId: 'drei', option: 'a' }); expect(picked).toBe(1);
+  });
+});
+
+describe('Funde der Reise anlegen', () => {
+  const carried = (a: any) => [...Object.values(a.character.equipment), ...a.character.inventory].map((i: any) => i.uid), once = (a: any, uid: string) => expect(carried(a).filter((u) => u === uid)).toHaveLength(1);
+  it('allein: gilt sofort in der Welt, wird mit dem Zwischenstand gesichert und bleibt nach der Niederlage', async () => {
+    const { a, w } = solo(), l = w.lootOf(a.session.localId), helm = item({ slot: 'helm', rarity: 'common' }), rest = Array.from({ length: 6 }, () => item({ rarity: 'epic' })), me = w.actor(a.session.localId); l.items.push(helm, ...rest); const armor = me.stats.armor, old = a.character.equipment.helm?.uid;
+    expect((await a.wearFind('fremd')).ok).toBe(false); expect(await a.wearFind(helm.uid)).toMatchObject({ ok: true }); expect(a.character.equipment.helm.uid).toBe(helm.uid); expect(me.stats.armor).toBeGreaterThan(armor); if (old) once(a, old); expect((await a.wearFind(helm.uid)).ok).toBe(false);
+    for (let i = 0; i < 60; i++) a.frame(1 / 60); const saved = a.saves.at(-1); expect(saved.openRun.loot.claimed).toEqual([helm.uid]); expect(saved.characters[0].equipment.helm.uid).toBe(helm.uid); // beides in einem Speichervorgang
+    const b = make(null, JSON.parse(JSON.stringify(saved))); once(b, helm.uid); expect(b.character.equipment.helm.uid).toBe(helm.uid); expect(b.system.recovered.summary).toMatchObject({ itemsLost: 0 }); for (const r of rest) once(b, r.uid); expect(b.profile.openRun).toBeUndefined();
+    w.endRun(false); a.quitToTitle(); once(a, helm.uid); expect(a.summary.itemsWorn).toHaveLength(1); expect(new Set(carried(a)).size).toBe(carried(a).length); expect((await a.wearFind(rest[0]!.uid)).ok).toBe(false);
+  });
+  const finds = async (g: Awaited<ReturnType<typeof group>>, w: any, i: number, ...items: any[]) => { w.lootOf(w.players[i].id).items.push(...items); await g.sim(0.4); };
+  /** Anlegen, während die Welt weiterläuft */ const wear = async (g: Awaited<ReturnType<typeof group>>, a: any, uid: string) => { let r: any = null; void a.wearFind(uid).then((x: any) => { r = x; }); for (let i = 0; i < 60 && !r; i++) { await g.sim(0.1); await settle(); } return r; };
+  it('im Raum: der Server legt an, Browser und Konto stimmen danach überein', async () => {
+    const g = await group('guardian', 'shade'), [a, b] = g.l, w = await depart(g), helm = item({ slot: 'helm', rarity: 'rare' }); await finds(g, w, 0, helm, item({ slot: 'boots' })); expect(a.session.state.run.loot[a.session.localId].items).toHaveLength(2);
+    expect((await b.wearFind(helm.uid)).ok).toBe(false); expect(await wear(g, a, helm.uid)).toMatchObject({ ok: true }); expect(a.character.equipment.helm.uid).toBe(helm.uid); expect(g.s.backend.profile(a.acc.id)!.characters[0]!.equipment.helm!.uid).toBe(helm.uid); await g.sim(0.4); expect(w.players[0]!.stats.armor).toBeCloseTo(a.session.state.actors.find((x: any) => x.id === a.session.localId).stats.armor);
+    expect(a.act(() => ({ ok: true })).ok).toBe(true); await g.sim(1.5); expect(a.toasts.join()).not.toContain('Widerspruch'); w.endRun(false); await g.sim(4.5); once(a, helm.uid); expect(a.summary.itemsWorn).toHaveLength(1); expect(a.summary.itemsKept).toHaveLength(1); expect(g.s.errors).toEqual([]);
+  });
+  it('im Raum: eine offene Änderung geht vorher hinüber, ein Verlassen gleich danach führt zu keiner Wahl zwischen Ständen', async () => {
+    const g = await group('guardian', 'shade'), [a] = g.l, w = await depart(g), helm = item({ slot: 'helm', rarity: 'rare' }); await finds(g, w, 0, helm); a.act((_p: any, c: any) => { c.inventory.push(item({ slot: 'ring' })); return { ok: true }; }); expect(await wear(g, a, helm.uid)).toMatchObject({ ok: true });
+    const spare = a.character.inventory.at(-1).uid; a.act((_p: any, c: any) => { c.inventory.reverse(); return { ok: true }; }); let choice = false; const adopt = a.account.adoptBooked; a.account.adoptBooked = async (r: any) => { const q = await adopt.call(a.account, r); choice ||= !q.ok; return q; };
+    a.leaveCoop(); for (let i = 0; i < 20; i++) { await settle(); await g.sim(0.1); } expect(choice).toBe(false); once(a, helm.uid); once(a, spare); expect(a.character.stats.runs).toBe(1);
+  });
+  it('im Raum: verlässt erst, wenn auch ein schon laufendes Hochladen angekommen ist', async () => {
+    const g = await group('guardian', 'shade'), [a] = g.l, w = await depart(g), ready = a.account.ready; void w; let free = () => {}; const held = new Promise<void>((ok) => { free = ok; }), push = a.cloud.push; a.cloud.push = async (p: any) => { const q = structuredClone(p); await held; return push(q); }; let lane: Promise<unknown> = Promise.resolve(); a.account.ready = () => { const r = lane.then(() => ready.call(a.account)); lane = r.catch(() => {}); return r; };
+    a.act((_p: any, c: any) => { c.inventory.push(item({ slot: 'ring' })); return { ok: true }; }); await g.sim(1.2); expect(a.pushIn).toBe(0); expect(a.syncing).toBeTruthy(); const spare = a.character.inventory.at(-1).uid; a.leaveCoop(); for (let i = 0; i < 5; i++) { await settle(); await g.sim(0.1); } expect(g.s.backend.unseen(a.acc.id)).toEqual([]); // der Server wartet noch
+    free(); for (let i = 0; i < 20; i++) { await settle(); await g.sim(0.1); } expect(a.screen).toBe('result'); once(a, spare); expect(a.character.stats.runs).toBe(1); expect(g.s.backend.profile(a.acc.id)!.characters[0]!.inventory.map((i) => i.uid)).toContain(spare);
+  });
+  it('im Raum: eine Zusage nach Ablauf der Frist gilt doch noch', async () => {
+    const g = await group('guardian', 'shade'), [a] = g.l, w = await depart(g), helm = item({ slot: 'helm', rarity: 'rare' }); await finds(g, w, 0, helm); a.coop.wear = async (uid: string, slot: any, rev: number) => { delete a.coop.wear; late = () => a.coop.send({ t: 'wear', uid, slot, rev }); return null; }; let late = () => {};
+    expect(await wear(g, a, helm.uid)).toEqual({ ok: false, message: 'Der Server antwortet nicht. Der Fund liegt weiter bei deiner Beute.' }); expect(carried(a)).not.toContain(helm.uid); late(); await g.sim(1); once(a, helm.uid); expect(a.character.equipment.helm.uid).toBe(helm.uid); expect(a.act(() => ({ ok: true })).ok).toBe(true); w.endRun(false); await g.sim(4.5); once(a, helm.uid);
+  });
+  it('bricht mit randvollem Gepäck nicht auf, allein nicht und nicht im Raum', async () => {
+    const full = (a: any) => { a.character.inventory = Array.from({ length: BAG_FULL }, () => item()); a.touch(); }, s = make(); full(s); expect(s.startExpedition('woods', 'wanderer')).toMatchObject({ ok: false, message: expect.stringContaining('randvoll') }); s.character.inventory.pop(); expect(s.startExpedition('woods', 'wanderer').ok).toBe(true);
+    const g = await group('guardian', 'shade'), [a, b] = g.l; full(b); await g.sim(1.6); expect(a.startExpedition('woods', 'wanderer').ok).toBe(true); await g.sim(0.5); expect(a.session.state.run.phase).toBe('hub'); expect(a.toasts.join()).toContain('Nshade muss erst Platz im Gepäck schaffen'); b.character.inventory.pop(); b.touch(); await g.sim(2.2); a.startExpedition('woods', 'wanderer'); await g.sim(0.8); expect(a.session.state.run.phase).toBe('active');
+  }, 30_000);
+  it('im Raum: reißt die Leitung ab, bleibt der Fund genau einmal da', async () => {
+    for (const lost of ['Anfrage', 'Antwort']) {
+      const g = await group('guardian', 'shade'), [a] = g.l, w = await depart(g), helm = item({ slot: 'helm', rarity: 'rare' }); await finds(g, w, 0, helm); const t = a.coop.t, send = t.sendReliable.bind(t), hear = t.onReliable;
+      if (lost === 'Anfrage') t.sendReliable = (x: string) => { if (JSON.parse(x).t === 'wear') t.close(); else send(x); }; else t.onReliable = (x: string) => { if (JSON.parse(x).t === 'worn') t.close(); else hear(x); };
+      const r = await wear(g, a, helm.uid); expect(r.ok).toBe(lost === 'Antwort'); await g.sim(3); expect(a.lobby.status).toBe('connected'); expect(a.act(() => ({ ok: true })).ok).toBe(true); expect(carried(a).filter((u) => u === helm.uid)).toHaveLength(lost === 'Antwort' ? 1 : 0);
+      if (lost === 'Anfrage') expect(await wear(g, a, helm.uid)).toMatchObject({ ok: true }); w.endRun(false); await g.sim(4.5); once(a, helm.uid); expect(a.character.equipment.helm.uid).toBe(helm.uid); expect(g.s.errors).toEqual([]);
+    }
+  }, 30_000);
+  it('im Raum: was der Browser erfindet, trägt die Figur in der Expedition nicht', async () => {
+    const g = await group('guardian', 'shade'), [a] = g.l, w = await depart(g), helm = item({ slot: 'helm' }), fake = item({ slot: 'chest', rarity: 'mythic', itemLevel: 50 }); await finds(g, w, 0, helm); const power = w.players[0]!.stats.maxHp;
+    a.act((_p: any, c: any) => { c.equipment.chest = fake; return { ok: true }; }); await g.sim(2); expect(w.players[0]!.stats.maxHp).toBe(power); expect(w.players[0]!.setup!.look.armorTier).toBeLessThan(5);
   });
 });

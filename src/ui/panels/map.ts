@@ -13,7 +13,7 @@ import { fromView, mapFit, metres, roomTitle, rumoured, toView } from '../hud/lo
 import { advance, sheetFor, type MapView, type Overview, type Work } from '../hud/mapsheet';
 
 const ROOM: Partial<Record<RoomType, [glyph: string, label: string]>> = {
-  start: ['door', 'Ankunft'], combat: ['daggers', 'Kampfplatz'], elite: ['skull', 'Starker Feind'], camp: ['campfire', 'Lager'], treasure: ['chestbox', 'Schatz'], shrine: ['sanctuary', 'Schrein'], merchant: ['market', 'Händler'], event: ['star', 'Begebenheit'], puzzle: ['runefocus', 'Rätsel'], secret: ['lever', 'Verborgenes'], boss: ['crown', 'Herrscher'],
+  start: ['door', 'Ankunft'], combat: ['daggers', 'Kampfplatz'], elite: ['skull', 'Elitegegner'], camp: ['campfire', 'Lager'], treasure: ['chestbox', 'Schatz'], shrine: ['sanctuary', 'Schrein'], merchant: ['market', 'Händler'], event: ['star', 'Ereignis'], puzzle: ['runefocus', 'Rätsel'], secret: ['lever', 'Versteck'], boss: ['crown', 'Boss'],
 };
 /** Einzelne Fundorte auf der Karte; alles andere bliebe Kleinkram. */
 const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]>> = { chest: ['chestbox', 'Truhe'], shrine: ['sanctuary', 'Schrein'],
@@ -123,7 +123,7 @@ export function mapPanel(ui: Ui): View {
   const side = h('aside.map-side.scroll', { 'data-keep': 'map-side' }, h('h3', region?.name ?? ''), h('p.map-sub', region?.subtitle ?? ''),
     h('div.map-task', h('b', 'Auftrag'), order, run.goal ? h('p.map-far', icon('star'), facts.goal) : null),
     hub ? null : h('dl.facts', h('dt', 'Schwierigkeit'), h('dd', DIFFICULTY_NAME[run.difficulty]), h('dt', 'Unterwegs'), facts.time, h('dt', 'Entdeckt'), facts.found, h('dt', 'Geheimnisse'), facts.secrets), key,
-    h('p.map-help', ui.root.classList.contains('touch') ? 'Tippe auf die Karte, um einen Ort zu markieren.' : 'Ein Klick markiert einen Ort. Mausrad vergrößert.'));
+    h('p.map-help', ui.root.classList.contains('touch') ? 'Tippe auf die Karte, um einen Ort zu markieren.' : 'Ein Klick markiert einen Ort, das Mausrad vergrößert.'));
   const tools = h('div.map-tools', iconBtn(ui, 'plus', 'Vergrößern', () => zoom(1.45)), iconBtn(ui, 'minus', 'Verkleinern', () => zoom(1 / 1.45)), iconBtn(ui, 'target', 'Zu mir', home)); host.append(tools);
   const el = frame(ui, { title: 'Karte', icon: 'map', cls: 'map-window' }, h('div.map-sheet', h('div.map-paper.sheet.paper', host), side));
   const north = toView(0, -1, sheet.yaw); rose.style.transform = `rotate(${Math.round((Math.atan2(north.x, -north.y) * 180) / Math.PI)}deg)`;

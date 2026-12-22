@@ -39,8 +39,10 @@ export class CameraRig {
     for (let i = 0; i < this.near; i++) { const m = this.mates[i]!, mu = m.x * sn + m.y * cs, ms = -m.x * cs + m.y * sn; u1 = Math.max(u1, Math.min(3, mu - top - up) * m.z); u0 = Math.max(u0, Math.min(3, up - low - mu) * m.z); s1 = Math.max(s1, Math.min(3, ms - wide - side) * m.z); s0 = Math.max(s0, Math.min(3, side - wide - ms) * m.z); } up += u1 - u0; side += s1 - s0;
     up = clamp(up, (-HEAD * T * D + 1.9 * 0.57) / (Math.sin(p) - HEAD * T * Math.cos(p)), (FEET * T * D) / (Math.sin(p) + FEET * T * Math.cos(p))); // Zug nach oben schiebt den Helden nach unten und umgekehrt
     // Zug nach rechts schiebt den Helden nach links zum Stick (dort ist mehr Platz), Zug nach links zu den Tasten
-    const span = T * asp * (D - up * Math.cos(p)), edge = (px: number) => (this.touch && asp > 1.25 ? clamp(1 - 2 * px / this.width, 0.08, SIDE) : SIDE) * span; const s = side; side = clamp(side, -edge(this.mirrored ? STICK : DIAL), edge(this.mirrored ? DIAL : STICK)); this.cut = (s - side) / (T * asp * D); o.set(up * sn - side * cs, up * cs + side * sn);
+    const span = T * asp * (D - up * Math.cos(p)), s = side; side = clamp(side, -this.edge(this.mirrored ? STICK : DIAL) * span, this.edge(this.mirrored ? DIAL : STICK) * span); this.cut = (s - side) / (T * asp * D); o.set(up * sn - side * cs, up * cs + side * sn);
   }
+  /** Freier Bildanteil neben px Bildpunkten Bedienfeld */ private edge(px: number) { return this.touch && this.cam.aspect > 1.25 ? clamp(1 - 2 * px / this.width, 0.08, SIDE) : SIDE; }
+  /** Unruhe der Erschütterung */ private wobble(f: number, o: number) { return Math.sin(this.t * f + o) * 0.6 + Math.sin(this.t * f * 1.73 + o * 2.1) * 0.4; }
   private away(wide: number) { const asp = this.cam.aspect; return 21 * this.vzoom * (1 + wide) * (asp < 1.25 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1); }
   update(s: GameSession | null, dt: number) {
     this.t += dt; const { a, b, pull, rest, own } = this, me = s ? viewActor(s) : undefined; let wide = 0;
@@ -61,7 +63,7 @@ export class CameraRig {
       if (!(Math.hypot(tx - this.focus.x, tz - this.focus.z) <= 25)) { this.snap(tx, tz); } this.focus.x = damp(this.focus.x, tx, 7, dt); this.focus.z = damp(this.focus.z, tz, 7, dt);
     }
     this.wide = damp(this.wide, wide, 1.6, dt); this.vzoom = damp(this.vzoom, this.zoom, 8, dt); this.trauma = Math.max(0, this.trauma - dt * 1.7); this.strain = Math.max(0, this.strain - dt * 0.5); this.kx = damp(this.kx, 0, 11, dt); this.kz = damp(this.kz, 0, 11, dt);
-    const d = this.away(this.wide), p = (55 / 180) * Math.PI, q = this.trauma ** 2 * this.shakeScale * (this.reduced ? 0.25 : 1), n = (f: number, o: number) => Math.sin(this.t * f + o) * 0.6 + Math.sin(this.t * f * 1.73 + o * 2.1) * 0.4;
-    const fx = this.focus.x + this.kx + n(47, 1) * q * 0.4, fz = this.focus.z + this.kz + n(43, 4) * q * 0.4; this.cam.position.set(fx - Math.sin(this.yaw) * Math.cos(p) * d, Math.sin(p) * d + n(51, 2) * q * 0.35, fz - Math.cos(this.yaw) * Math.cos(p) * d); this.cam.up.set(0, 1, 0); this.cam.lookAt(fx, 0.7, fz); this.cam.rotateZ(n(37, 6) * q * 0.012); this.cam.updateMatrixWorld();
+    const d = this.away(this.wide), p = (55 / 180) * Math.PI, q = this.trauma ** 2 * this.shakeScale * (this.reduced ? 0.25 : 1);
+    const fx = this.focus.x + this.kx + this.wobble(47, 1) * q * 0.4, fz = this.focus.z + this.kz + this.wobble(43, 4) * q * 0.4; this.cam.position.set(fx - Math.sin(this.yaw) * Math.cos(p) * d, Math.sin(p) * d + this.wobble(51, 2) * q * 0.35, fz - Math.cos(this.yaw) * Math.cos(p) * d); this.cam.up.set(0, 1, 0); this.cam.lookAt(fx, 0.7, fz); this.cam.rotateZ(this.wobble(37, 6) * q * 0.012); this.cam.updateMatrixWorld();
   }
 }

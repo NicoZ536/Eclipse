@@ -15,6 +15,6 @@ const COMMON = new Set(('password passwort password1 passwort1 password123 passw
 export const normalPassword = (raw: unknown): string => { if (typeof raw !== 'string' || raw.length > LIMITS.passwordMax * 4) return ''; return raw.normalize('NFKC'); };
 export function checkPassword(raw: unknown, name: string): string {
   const p = normalPassword(raw), n = [...p].length; if (n < LIMITS.passwordMin || n > LIMITS.passwordMax) throw FAULT.weak(`Das Passwort braucht ${LIMITS.passwordMin} bis ${LIMITS.passwordMax} Zeichen.`);
-  const low = p.toLowerCase(); if (nameKey(low) === nameKey(name)) throw FAULT.weak('Dein Name taugt nicht als Passwort.');
-  if (COMMON.has(low) || new Set(low).size < 3) throw FAULT.weak('Dieses Passwort errät jeder zuerst. Nimm ein anderes.'); return p;
+  const low = p.toLowerCase(); if (nameKey(low) === nameKey(name)) throw FAULT.weak('Nimm nicht deinen Namen als Passwort.');
+  if (COMMON.has(low) || new Set(low).size < 3) throw FAULT.weak('Dieses Passwort ist zu leicht zu erraten. Nimm ein anderes.'); return p;
 }

@@ -9,6 +9,15 @@ export interface Gait {
 export const GAIT: Gait = { swing: 1, swingR: 0.6, lean: 1, sway: 1, lift: 1, stride: 1, bob: 1, limp: 0 };
 const TAU = Math.PI * 2, fr = (x: number) => x - Math.floor(x);
 
+/** Ein Fuß (Kanal o, Seite sg) bei Schrittphase p; lame = Bein nachziehen, k = Anteil gegenüber der laufenden Pose */
+function step(P: Pose, o: number, sg: number, p: number, duty: number, stride: number, lift: number, run: number, lx: number, lz: number, k: number, lame: number) {
+  let along: number, y = 0, pitch: number;
+  if (p < duty) { const s = p / duty; along = stride * duty * (0.5 - s); pitch = s < 0.18 ? lerp(-0.32, 0, s / 0.18) * (1 - lame) : s > 0.6 ? smoothstep((s - 0.6) / 0.4) * lerp(0.62, 0.95, run) : 0; }
+  else { const s = (p - duty) / (1 - duty), e = s * s * (3 - 2 * s); along = stride * duty * (-0.5 + e) - run * 0.1 * Math.sin(Math.PI * s); y = lift * Math.sin(Math.PI * Math.min(1, s * (1.12 - 0.1 * s))) * (1 - lame * 0.75); pitch = lerp(lerp(0.62, 0.95, run), -0.32, smoothstep(s * 1.15)); }
+  const pf = clamp(lz * 1.2, -0.6, 1), x = along * lx + (Math.abs(lx) > 0.5 ? sg * 0.05 : -sg * 0.05 * run);
+  P[o] = lerp(P[o]!, x, k); P[o + 1] = lerp(P[o + 1]!, Math.max(0, y), k); P[o + 2] = lerp(P[o + 2]!, along * lz + run * 0.02, k); P[o + 3] = lerp(P[o + 3]!, pitch * (0.35 + 0.65 * Math.abs(pf)), k); P[o + 4] = lerp(P[o + 4]!, 0, k);
+}
+
 export class Locomotion {
   phase = Math.random(); run = 0; w = 0;
   /** v: Geschwindigkeit in m/s (Modellmaßstab), lx/lz: Richtung im Figurensystem, turn: Drehrate */
@@ -17,14 +26,7 @@ export class Locomotion {
     const run = smoothstep((v - 1.7 * Math.sqrt(LL / 0.89)) / (2.6 * Math.sqrt(LL / 0.89))); this.run = run;
     const maxStride = LL * lerp(1.5, 3.3, run) * G.stride; let T = lerp(1.0, 0.6, run) * Math.sqrt(LL / 0.89); if (v * T > maxStride) T = Math.max(0.3, maxStride / v); if (turning) T = 0.6;
     this.phase = fr(this.phase + dt / T); const duty = lerp(0.62, 0.36, run), stride = Math.min(v * T, maxStride) / LL, lift = lerp(0.13, 0.3, run) * G.lift * (turning ? 0.7 : 1);
-    const pR = this.phase, pL = fr(this.phase + 0.5);
-    for (const [p, o, sg] of [[pR, C.fR, -1], [pL, C.fL, 1]] as const) {
-      let along: number, y = 0, pitch: number; const lame = sg < 0 ? G.limp : 0;
-      if (p < duty) { const s = p / duty; along = stride * duty * (0.5 - s); pitch = s < 0.18 ? lerp(-0.32, 0, s / 0.18) * (1 - lame) : s > 0.6 ? smoothstep((s - 0.6) / 0.4) * lerp(0.62, 0.95, run) : 0; }
-      else { const s = (p - duty) / (1 - duty), e = s * s * (3 - 2 * s); along = stride * duty * (-0.5 + e) - run * 0.1 * Math.sin(Math.PI * s); y = lift * Math.sin(Math.PI * Math.min(1, s * (1.12 - 0.1 * s))) * (1 - lame * 0.75); pitch = lerp(lerp(0.62, 0.95, run), -0.32, smoothstep(s * 1.15)); }
-      const pf = clamp(lz * 1.2, -0.6, 1), x = along * lx + (Math.abs(lx) > 0.5 ? sg * 0.05 : -sg * 0.05 * run), k = legs * w;
-      P[o] = lerp(P[o]!, x, k); P[o + 1] = lerp(P[o + 1]!, Math.max(0, y), k); P[o + 2] = lerp(P[o + 2]!, along * lz + run * 0.02, k); P[o + 3] = lerp(P[o + 3]!, pitch * (0.35 + 0.65 * Math.abs(pf)), k); P[o + 4] = lerp(P[o + 4]!, 0, k);
-    }
+    const pR = this.phase; step(P, C.fR, -1, pR, duty, stride, lift, run, lx, lz, legs * w, G.limp); step(P, C.fL, 1, fr(pR + 0.5), duty, stride, lift, run, lx, lz, legs * w, 0);
     const c1 = Math.cos(TAU * pR), bobPh = lerp(0.08, 0.18, run), k = legs * w;
     P[C.hip + 1]! += k * (-lerp(0.02, 0.05, run) - lerp(0.018, 0.045, run) * G.bob * Math.cos(2 * TAU * (pR - bobPh)) - G.limp * 0.05 * Math.max(0, -c1)); P[C.hip]! += k * 0.022 * G.sway * -Math.sin(TAU * pR) * (1 - run * 0.5);
     // Hüfte dreht zur Laufrichtung, Brust hält dagegen

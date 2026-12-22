@@ -116,9 +116,9 @@ describe('Angebote', () => {
   it('gelten im ganzen Raum, aber nicht darüber hinaus', () => {
     const s = scene('blood_altar'), r = roomById(s.w, s.i.roomId)!, d = Math.hypot(r.x - s.i.x, r.z - s.i.z), far = { x: r.x + ((r.x - s.i.x) / d) * (r.r - 1), z: r.z + ((r.z - s.i.z) / d) * (r.r - 1) };
     choose(s, s.p, 'begin'); win(s); put(s.w, s.p, far.x, far.z); expect(Math.hypot(s.p.x - s.i.x, s.p.z - s.i.z)).toBeGreaterThan(8); pick(s, s.p, lastDialog(s, s.p)!, 'take1'); expect(chests(s.w, s.i)).toEqual([1]);
-    const t = scene('soul_scales'), o = use(t, t.p)!, b = snap(t); t.p.x += 30; pick(t, t.p, o, 'potion'); t.p.x -= 30; expect(snap(t)).toBe(b); expect(told(t, t.p)).toBe('Du bist zu weit fort.');
+    const t = scene('soul_scales'), o = use(t, t.p)!, b = snap(t); t.p.x += 30; pick(t, t.p, o, 'potion'); t.p.x -= 30; expect(snap(t)).toBe(b); expect(told(t, t.p)).toBe('Du bist zu weit weg.');
   });
-  it('nennen Gestürzten den Grund der Ablehnung', () => { const s = scene('soul_scales'), d = use(s, s.p)!; s.p.downed = true; pick(s, s.p, d, 'potion'); expect(s.p.potions).toBe(3); expect(told(s, s.p)).toBe('Nicht, solange du am Boden liegst.'); });
+  it('nennen Gestürzten den Grund der Ablehnung', () => { const s = scene('soul_scales'), d = use(s, s.p)!; s.p.downed = true; pick(s, s.p, d, 'potion'); expect(s.p.potions).toBe(3); expect(told(s, s.p)).toBe('Das geht nicht, solange du am Boden liegst.'); });
   it('des Blutaltars verfallen mit der Runde', () => {
     const s = scene('blood_altar'); choose(s, s.p, 'begin'); win(s); const old = lastDialog(s, s.p)!; choose(s, s.q, 'more1'); win(s); expect(s.i.data.round).toBe(2);
     pick(s, s.p, old, 'more1'); expect(calm(s.w, s.i.roomId)).toBe(true); expect(s.i.data.round).toBe(2); expect(told(s, s.p)).toBe('Das Angebot hat sich geändert.');

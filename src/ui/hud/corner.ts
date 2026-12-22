@@ -1,24 +1,28 @@
 /** Rechte obere Ecke: Minimap, Menütasten mit Zählern, Auftrag mit Entfernung. */
 import type { Ui } from '../core/ctx';
 import { h, setClass, setStyle, setText } from '../core/dom';
+import { bestNews, news, newsKey } from '../core/finds';
 import { icon } from '../icons/icon';
 import { keyFor, type HudFrame, type HudPart } from './frame';
 import { metres, toView } from './logic';
 import { pointer } from './svg';
 
-const BUTTONS = [['inventory', 'bag', 'Inventar'], ['character', 'character', 'Charakter'], ['map', 'map', 'Karte'], ['menu', 'menu', 'Menü']] as const;
+const BUTTONS = [['inventory', 'bag', 'Gepäck'], ['character', 'character', 'Charakter'], ['map', 'map', 'Karte'], ['menu', 'menu', 'Menü']] as const;
 export class MenuButtons implements HudPart {
   readonly el = h('nav.hud-menu', { 'aria-label': 'Menüs' }); private badge = new Map<string, HTMLElement>(); private keys = new Map<string, HTMLElement>();
   constructor(private ui: Ui) {
     for (const [id, glyph, name] of BUTTONS) {
       const b = h('b.badge'), k = h('kbd'); this.badge.set(id, b); this.keys.set(id, k);
-      this.el.append(h('button.hud-btn', { type: 'button', 'data-id': id, title: name, 'aria-label': name, onclick: () => { ui.click(); ui.open(id === 'menu' ? 'pause' : id); } }, icon(glyph), b, k));
+      this.el.append(h('button.hud-btn', { type: 'button', 'data-id': id, title: name, 'aria-label': name, onclick: () => { ui.click(); if (id === 'inventory') ui.open(id, bestNews(ui.app)?.uid); else ui.open(id === 'menu' ? 'pause' : id); } }, icon(glyph), b, k));
     }
     this.refresh();
   }
+  private known = '';
+  /** Funde kommen ohne Änderung am Spielstand hinzu: Die Zahl an der Tasche zieht hier nach. */
+  slow() { if (newsKey(this.ui.app) !== this.known) this.refresh(); }
   refresh() {
     const c = this.ui.app.character, set = (id: string, n: number) => { const b = this.badge.get(id)!; setText(b, n > 99 ? '99' : String(n)); setStyle(b, 'display', n ? '' : 'none'); };
-    set('inventory', c?.inventory.filter((i) => i.isNew).length ?? 0); set('character', c ? c.attributePoints + c.talentPoints : 0); set('map', 0); set('menu', 0);
+    const bag = news(this.ui.app); this.known = newsKey(this.ui.app); set('inventory', bag.count); setClass(this.badge.get('inventory')!, 'up', bag.up); set('character', c ? c.attributePoints + c.talentPoints : 0); set('map', 0); set('menu', 0);
     for (const [id] of BUTTONS) { const k = this.keys.get(id)!; setText(k, keyFor(this.ui, id)); setClass(k, 'tab-key', this.ui.app.settings.keys[id] === 'Tab'); }
   }
 }

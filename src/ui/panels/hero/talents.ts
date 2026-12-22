@@ -62,12 +62,12 @@ export function talentsTab(ui: Ui, again: () => void): HeroPage {
   };
   const legend = (trees: SpecTree[], only: SpecTree | null): Child => {
     const kinds = [...new Set(trees.flatMap((t) => t.talents.map((x) => x.kind)))];
-    return h('div.detail-empty.scroll', { 'data-keep': 'legend' }, only ? [h('h3', only.spec.name), h('p', only.spec.desc)] : [h('h3', 'Drei Sternbilder'), h('p', 'Jeder Punkt brennt einen Stern in den Himmel. Mische die Bilder, wie du willst.')],
-      h('ul.t-legend', kinds.map((k) => h('li', h('span.talent.still.s-available', { class: 'k-' + k }, shape(k)), h('span', h('b', KIND_NAME[k]), h('small', KIND_HINT[k]))))), h('p.dim.small', 'Zahlen am Rand nennen die Punkte, die davor im selben Bild liegen müssen.'));
+    return h('div.detail-empty.scroll', { 'data-keep': 'legend' }, only ? [h('h3', only.spec.name), h('p', only.spec.desc)] : [h('h3', 'Drei Sternbilder'), h('p', 'Jeder Punkt entzündet einen Stern. Du kannst alle drei Sternbilder mischen.')],
+      h('ul.t-legend', kinds.map((k) => h('li', h('span.talent.still.s-available', { class: 'k-' + k }, shape(k)), h('span', h('b', KIND_NAME[k]), h('small', KIND_HINT[k]))))), h('p.dim.small', 'Die Zahl am Rand zeigt, wie viele Punkte du davor im selben Bild brauchst.'));
   };
 
   const view = (): Child => {
-    const c = hero(), trees = specTrees(c.classId); if (!trees.length) return empty('star', 'Der Himmel ist noch dunkel', 'Für deine Klasse zeigt sich hier noch kein Sternbild.');
+    const c = hero(), trees = specTrees(c.classId); if (!trees.length) return empty('star', 'Noch keine Talente', 'Für deine Klasse gibt es hier noch kein Sternbild.');
     const one = ui.phone, flat = one && !ui.portrait; lastSpec = Math.min(lastSpec, trees.length - 1); const picked = trees.flatMap((t) => t.talents).find((t) => t.id === sel), shown = one ? [trees[lastSpec]!] : trees, any = Object.keys(c.talents).length > 0;
     const pts = points(c.talentPoints, 'Punkt', 'Punkte'), clear = one ? iconBtn(ui, 'refresh', 'Talente zurücksetzen', () => void reset(), 'reset') : btn(ui, 'Zurücksetzen', () => void reset(), { tone: 'quiet', icon: 'refresh', disabled: !any, fk: 't-reset' }); if (one) (clear as HTMLButtonElement).disabled = !any;
     return [

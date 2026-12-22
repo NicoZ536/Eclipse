@@ -18,7 +18,7 @@ class FakeCtx extends EventTarget {
   set(s: string) { if (this.state !== s) { this.state = s; this.dispatchEvent(new Event('statechange')); } }
   async resume() { this.resumes++; if (this.refuse) throw new Error('InvalidStateError'); this.set('running'); } async suspend() { this.set('suspended'); }
   createBuffer(_c: number, n: number) { const d = new Float32Array(n); return { numberOfChannels: 1, getChannelData: () => d }; }
-  createBufferSource() { const s: any = { buffer: null, playbackRate: {}, connect: (n: any) => n, onended: null, stopped: false, loop: false, start() { started.push({ file: s.buffer.file ?? 'synth', src: s }); }, stop() { s.stopped = true; } }; return s; }
+  createBufferSource() { const s: any = { buffer: null, disconnect() {}, playbackRate: {}, connect: (n: any) => n, onended: null, stopped: false, loop: false, start() { started.push({ file: s.buffer.file ?? 'synth', src: s }); }, stop() { s.stopped = true; } }; return s; }
   async decodeAudioData(raw: any) { if (raw === 'kaputt') throw new Error('EncodingError'); return { file: raw, numberOfChannels: 1 }; }
 }
 class FakeAudio extends EventTarget {

@@ -20,6 +20,12 @@ Handkolorierter Kupferstich. `core/material.ts` übernimmt Tuschekontur, zwei Li
 2. `const s = new Sculpt(rig, detail)`, Teile zeichnen, `geometry: s.finish()`.
 3. `FigureModel` zurückgeben: `key` (eindeutig, bei Helden inkl. Waffe/Stufen), `style`, `height`, optional `stance`, `clips`, `gait`, `opts`, `extra`, `tip`, `rim` (dauerhaft farbiger Umriss), `ghost`, `spirit` …
 
+## Bau in Schritten
+Modelle entstehen im laufenden Spiel, je Bild höchstens etwa 3 ms (`stage.ts`). Darum zeichnet `Sculpt` nicht sofort: `loft`, `plate`, `cloth` … merken sich den Auftrag samt Transformation, `finish()` liefert ein leeres Netz, erst `bakeSteps` (über `figureModelSteps`) führt alles in kleinen Schritten aus. Wer ein halb gebautes Modell braucht (`figureModel`), stellt es sofort fertig.
+- Farb-, Form- und Gewichtsfunktionen laufen später als der Modellcode: Sie dürfen nur Werte benutzen, die sich nicht mehr ändern. Nacharbeit am fertigen Netz über `finish({ then: (g) => … })`.
+- Eigene Folgen aus `begin`/`vert`/`quad`/`end` in `s.later(() => { … })` setzen, sonst laufen sie am Stück im ersten Schritt.
+- Hilfen für schnelle Schleifen: `core/tables.ts` (`hypot3`, `KeyTable`). Beschleunigungen am Bau müssen bitgleiche Netze liefern.
+
 ## Raum
 Modellraum in Metern, Blick +Z, **links = +X**, Füße y = 0. Ruhepose steht aufrecht, Arme hängen um `ARM_OUT` = 0,32 rad abgespreizt. `s.both(fn)` zeichnet links (+X, Knochen `…L`) und spiegelt nach rechts; `s.right(fn)` nur gespiegelt. `armFrame/foreFrame/handFrame` geben lokale Rahmen, in denen −Y den Arm hinab zeigt.
 Knochen Zweibeiner: hips spine chest neck head shL armL foreL handL wpnL (…R) legL shinL footL toeL (…R). Ursprung `head` = Schädelbasis, Kopfmitte liegt bei +0,46·head.

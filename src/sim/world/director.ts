@@ -71,7 +71,7 @@ function triggerRooms(w: World) {
     const kind = locked ? 'arena' : ambush ? 'ambush' : 'guard', first = w.state.run.cleared.length === 0, waves = [compose(w, waveBudget(w, r.depth, first ? 0.75 : 1), r.depth, !first && r.depth > 0.4 && w.rng.chance(0.4) ? 1 : 0)];
     if (!first || locked) waves.push(compose(w, waveBudget(w, r.depth, 0.8), r.depth)); if (locked) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth, r.depth > 0.5 ? 1 : 0));
     w.mem.lastKind = kind; if (ambush) { w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Hinterhalt!', 'bad'); }
-    startFight(w, r.id, { kind, waves, lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Der Kampf hallt nach' }); healOrb(w, r.x, r.z, 0.15); } });
+    startFight(w, r.id, { kind, waves, lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Lohn des Kampfes' }); healOrb(w, r.x, r.z, 0.15); } });
   }
 }
 const near = (w: World, r: MapRoom, pad: number) => w.players.some((p) => inRoom(r, p, pad));
@@ -152,7 +152,7 @@ function updateObjective(w: World) {
   const point = (targets: number[]) => { const r = nextRoom(w, from, targets); return r ? { x: r.x, z: r.z } : null; };
   const fight = fightsOf(w).find((f) => f.locked && !f.done);
   if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
-  else if (run.bossId) { const b = w.actor(run.bossId); run.objective = `Besiege: ${b?.name ?? 'den Herrscher des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
+  else if (run.bossId) { const b = w.actor(run.bossId); run.objective = `Besiege: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
   else if (fight) { const r = roomById(w, fight.roomId)!; run.objective = fight.waves.length > 1 ? `Überlebt – Welle ${fight.wave} von ${fight.waves.length}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
   else if (open.length) { run.objective = `${t.seals} (${keys.length - open.length}/${keys.length})`; run.goal = point(open.map((r) => r.id)); }
   else { run.objective = t.toBoss; run.goal = boss ? point([boss.id]) : null; }

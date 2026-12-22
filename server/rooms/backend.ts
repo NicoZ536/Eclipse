@@ -2,7 +2,8 @@
  * Was die Räume von Konten, Spielständen und Datenbank brauchen. Der Dienst erfüllt das über seinen Helfer, Tests über tests/rooms.memory.ts.
  * Alle Aufrufe sind Aufträge mit Antwort; keiner darf den Hauptfaden länger als einen Wimpernschlag aufhalten.
  */
-import type { BuildingId, CompanionId, DifficultyId, RegionId } from '../../src/contracts/ids';
+import type { BuildingId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
+import type { ItemInstance } from '../../src/contracts/meta';
 import type { RunReceipt, RunResult } from '../../src/contracts/net';
 import type { NavBase } from '../../src/sim/ai/nav';
 import type { LevelMap, MapSpec, PlayerSetup } from '../../src/contracts/sim';
@@ -11,9 +12,13 @@ export interface RoomAccount { /** Kennung, unter der der Dienst das Konto führ
 /** Charakter samt dem, was er in einen Raum mitbringt; vollständig aus dem gespeicherten Stand gerechnet */
 export interface Hero {
   characterId: string; /** Fassung, aus der gerechnet wurde */ rev: number; setup: PlayerSetup;
+  /** Fingerabdrücke seiner Gegenstände: getragene und alle. In einer Expedition darf er nur tragen, was er mitbrachte oder dort fand. */ gear: { worn: string[]; all: string[] };
+  /** Funde offener Läufe, die laut Laufeintrag schon angelegt sind; fehlt, wenn nicht nachgesehen wurde */ claims?: string[];
   /** gilt, solange dieser Spieler den Raum leitet */ base: { buildings: Record<BuildingId, number>; /** Darf er dorthin aufbrechen? */ regions: RegionId[]; difficulties: DifficultyId[] };
 }
 export interface RunStart { runId: string; region: RegionId; difficulty: DifficultyId; seed: number; startedAt: number; players: { accountId: string; characterId: string }[] }
+/** angelegt, mit dem neuen Stand · stale: Der gespeicherte Stand hat eine andere Fassung · error: geht nicht, Text für den Spieler */
+export type Worn = { hero: Hero } | { stale: true } | { error: string };
 /** Raum über einen Neustart des Dienstes hinweg */
 export interface RoomRecord { code: string; leader: number; seats: { slot: number; account: { id: string; name: string }; characterId: string; companion: CompanionId; joinedAt: number }[]; /** von der Leitung gewiesene Konten */ barred?: string[] }
 /** Karte, dazu das vorgerechnete Wegenetz: Ohne es baut der erste Schritt der Welt das Netz im Hauptfaden (50 bis 70 ms). */
@@ -26,6 +31,8 @@ export interface RoomBackend {
   /** Lauf mit offenem Eintrag je Spieler anlegen; erst danach beginnt er */ openRun(run: RunStart): Promise<void>;
   /** Dieser Spieler ging, bevor der Lauf begann: Eintrag ohne Abrechnung entfernen */ cancelRun(runId: string, accountId: string): Promise<void>;
   /** Zwischenstand gegen Absturz: Wird beim nächsten Start als „getrennt“ verbucht, falls der Lauf offen blieb. */ checkpoint(runId: string, results: { accountId: string; result: RunResult }[]): Promise<void>;
+  /** Legt einen Fund des offenen Laufs an, in einer Transaktion mit dem Vermerk, dass er vergeben ist. Dass es ihn gibt, hat der Raum geprüft. `result`: Laufdaten als Zwischenstand. */
+  wear(runId: string, accountId: string, w: { item: ItemInstance; slot?: EquipSlot; rev: number }, result: RunResult): Promise<Worn>;
   /** Verbucht einen Spieler in einer Transaktion. Ein zweiter Aufruf liefert dieselbe Quittung. null: Geht gerade nicht, der Eintrag bleibt offen. */
   bookRun(runId: string, accountId: string, result: RunResult): Promise<RunReceipt | null>;
 }

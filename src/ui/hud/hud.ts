@@ -35,7 +35,7 @@ export function createHud(ui: Ui): View {
   followRoom(ui);
   const { app } = ui, session = app.session!, xp = new XpTally(app, session.localId);
   const dial = new Dial(ui, xp), vitals = new Vitals(ui, xp), partner = new PartnerPanel(ui), rows = new PartyRows(ui), minimap = new Minimap(ui), menu = new MenuButtons(ui), objective = new Objective(ui);
-  const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui.phone ? 3 : 6), levelUp = new LevelUp(ui, xp), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
+  const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui, ui.phone ? 3 : 6), levelUp = new LevelUp(ui, xp), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
   const intro = new BossIntro(), fate = new Fate(ui), space = new Space(), plates = new Plates(ui);
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
   const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, plates, new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui)];

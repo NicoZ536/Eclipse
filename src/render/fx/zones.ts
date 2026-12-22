@@ -22,11 +22,12 @@ const BURST = 0.7, FADE = 0.55, SNAP = 0.45, tint = new THREE.Color(1, 1, 1);
 const frac = (n: number) => n - Math.floor(n), rnd = (a: number, b: number) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
 const outBack = (t: number) => { t = Math.min(1, Math.max(0, t)) - 1; return 1 + t * t * (2.6 * t + 1.6); };
 
-/** Punkt in der Trefferform; u, v in 0..1 */
-function inShape(s: Shape, u: number, v: number, rim: boolean): [number, number] {
-  if (s.k === 'rect') return [(u - 0.5) * s.w * 0.86, (s.offset ?? 0) + s.l * (0.08 + v * 0.84)];
+const SPOT = { x: 0, z: 0 };
+/** Punkt in der Trefferform; u, v in 0..1. Gilt bis zum nächsten Aufruf. */
+function inShape(s: Shape, u: number, v: number, rim: boolean): { x: number; z: number } {
+  if (s.k === 'rect') { SPOT.x = (u - 0.5) * s.w * 0.86; SPOT.z = (s.offset ?? 0) + s.l * (0.08 + v * 0.84); return SPOT; }
   const inner = s.k === 'ring' ? s.inner + 0.15 : 0, R = Math.max(inner, s.r - 0.22), r = rim ? R * (0.86 + 0.12 * v) : Math.sqrt(inner * inner + (R * R - inner * inner) * v), a = s.k === 'cone' ? (u - 0.5) * s.arc * 0.92 : u * Math.PI * 2;
-  return [Math.sin(a) * r, Math.cos(a) * r + (s.k === 'circle' ? s.offset ?? 0 : 0)];
+  SPOT.x = Math.sin(a) * r; SPOT.z = Math.cos(a) * r + (s.k === 'circle' ? s.offset ?? 0 : 0); return SPOT;
 }
 const areaOf = (s: Shape) => (s.k === 'rect' ? s.l * s.w : s.k === 'cone' ? (s.arc / 2) * s.r * s.r : Math.PI * (s.r * s.r - (s.k === 'ring' ? s.inner * s.inner : 0)));
 
@@ -38,7 +39,7 @@ export function createZones(kit: FxKit): FxModule {
 
   const upright = (kind: number, x: number, y: number, z: number, w: number, h: number, seed: number, a: number, pal: number, phase = 0, lean = 0, hdr = 1) => { const o = ups.push(); if (o < 0) return; U[o] = x; U[o + 1] = y; U[o + 2] = z; U[o + 3] = kind; U[o + 4] = w; U[o + 5] = h; U[o + 6] = seed; U[o + 7] = a; U[o + 8] = pal; U[o + 9] = phase; U[o + 10] = lean; U[o + 11] = hdr; };
   function plan(v: Vis) {
-    const l = v.look, add = (n: number, up: boolean, rim: boolean) => { for (let i = 0; i < n; i++) { const [x, z] = inShape(v.shape, frac(i * 0.618 + v.seed), rnd(i + v.seed * 9, 1.7), rim), k = rnd(i, v.seed + 3); v.bits.push({ x, z, s: 0.55 + 0.8 * rnd(i + 5, v.seed), k, rot: k * 6.283, tilt: (rnd(i + 2, v.seed + 7) - 0.5) * 0.6, up, kind: i }); } };
+    const l = v.look, add = (n: number, up: boolean, rim: boolean) => { for (let i = 0; i < n; i++) { const { x, z } = inShape(v.shape, frac(i * 0.618 + v.seed), rnd(i + v.seed * 9, 1.7), rim), k = rnd(i, v.seed + 3); v.bits.push({ x, z, s: 0.55 + 0.8 * rnd(i + 5, v.seed), k, rot: k * 6.283, tilt: (rnd(i + 2, v.seed + 7) - 0.5) * 0.6, up, kind: i }); } };
     const ring = l.ground === 'fire' && !v.foe && v.shape.k !== 'rect'; // eigenes Feuer brennt nur am Rand
     if (l.up) { const n = ring ? Math.max(5, Math.round(v.reach * 4.4 * dense)) : Math.min(v.burst ? 14 : 20, Math.max(3, Math.round(v.area * (l.upN ?? 1) * (l.ground === 'fire' ? 0.6 : 1) * dense))); add(n, true, ring || !!l.upRim); }
     if (l.solid === 'jaw') v.bits.push({ x: 0, z: 0, s: 1.15, k: 0, rot: 0, tilt: 0, up: false, kind: 0 }); else if (l.solid) add(Math.min(22, Math.max(3, Math.round(v.area * (l.solidN ?? 1) * (0.6 + 0.4 * dense)))), false, l.solid === 'ice');
@@ -77,7 +78,7 @@ export function createZones(kit: FxKit): FxModule {
         const small = l.ground === 'fire' ? Math.min(1, 0.35 + v.reach * 0.24) : 1, w = (l.upSize?.[0] ?? 0.7) * small, h = (l.upSize?.[1] ?? 1) * small; if (l.up === 'curl') { const ph = frac(time.value * 0.22 + b.k), a = Math.min(1, ph * 5) * env; upright(UPRIGHT.curl, x + Math.sin(b.rot) * ph * 0.5, v.y - 0.35 + ph * 0.75, z + Math.cos(b.rot) * ph * 0.5, w * b.s * (0.6 + ph * 0.7), h * b.s * (0.6 + ph * 0.7), b.k, a * 0.92, pal, ph); }
         else { const k = v.burst ? Math.min(1, v.age * 9) * Math.max(0, 1 - v.age / BURST) * 1.5 : grow * (0.25 + 0.75 * env) * (env <= 0 ? 0 : 1), bob = l.up === 'wisp' ? 0.25 + 0.2 * Math.sin(time.value * 1.6 + b.rot) : 0; if (k > 0.02) upright(UPRIGHT[l.up!], x, v.y + bob, z, w * b.s * (0.5 + 0.5 * k), h * b.s * k * (1.12 - 0.4 * far), b.k, Math.min(1, env * 2.2), pal, 0, b.tilt * 0.25, v.burst ? 1.2 : 1); }
       } else if (l.solid === 'arrow') { // fällt schräg ein, steckt, verschwindet
-        const cyc = v.burst ? v.age / 0.6 : time.value * 0.95 + b.k * 3, ph = v.burst ? Math.min(1, cyc) : frac(cyc), n = Math.floor(cyc), rx = frac(b.k * 13.7 + n * 0.37), rz = frac(b.k * 5.1 + n * 0.71), [ax, az] = inShape(v.shape, rx, rz, false), X = v.x + cs * ax + sn * az, Z = v.z - sn * ax + cs * az, fall = Math.min(1, ph / 0.22), hgt = (1 - fall) * 9; if (dying && ph < 0.22) continue;
+        const cyc = v.burst ? v.age / 0.6 : time.value * 0.95 + b.k * 3, ph = v.burst ? Math.min(1, cyc) : frac(cyc), n = Math.floor(cyc), rx = frac(b.k * 13.7 + n * 0.37), rz = frac(b.k * 5.1 + n * 0.71), { x: ax, z: az } = inShape(v.shape, rx, rz, false), X = v.x + cs * ax + sn * az, Z = v.z - sn * ax + cs * az, fall = Math.min(1, ph / 0.22), hgt = (1 - fall) * 9; if (dying && ph < 0.22) continue;
         solids.put(ZONE_SOLID.arrow, X - hgt * 0.25, v.y + 0.02 + hgt, Z - hgt * 0.12, 1.12, Math.PI / 2 - 0.27, 0, 1.15 * (ph > 0.85 ? (1 - ph) / 0.15 : 1) * env);
       } else if (l.solid === 'jaw') solids.put(ZONE_SOLID.jaw, x, v.y + 0.02, z, v.seed, 0, 0, 1.25 * outBack(v.age / 0.12) * Math.min(1, env * 4), tint, 1.25 * (0.35 + 0.9 * outBack(v.age / 0.1)) * Math.min(1, env * 4));
       else { const ice = l.solid === 'ice', sh = l.solid === 'shade', kind = ice ? b.kind % 3 : sh ? ZONE_SOLID.shadeSpike : ZONE_SOLID.rockA + (b.kind & 1), hop = !ice && !sh ? Math.sin(Math.min(1, v.age / 0.4) * 3.14) * 0.55 * b.s * (1 - far * 0.5) : 0, k = v.burst ? outBack(v.age / 0.14) * Math.min(1, env * 3) : grow * Math.min(1, env * 1.6), base = ice ? (v.burst ? 1.25 : 0.95) : 0.9; if (k <= 0.01) continue; tint.setScalar(1);
@@ -99,7 +100,7 @@ export function createZones(kit: FxKit): FxModule {
         v.x = f ? lerp(f.px, f.x, s.alpha) : m.x; v.z = f ? lerp(f.pz, f.z, s.alpha) : m.z; if (f) v.y = ctx.heightAt(v.x, v.z);
       }
       // Dauerflächen unten, Einschläge zuletzt (liegen oben)
-      for (const burst of [false, true]) for (const v of live.values()) { if (v.burst !== burst) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= FADE) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
+      for (let pass = 0; pass < 2; pass++) for (const v of live.values()) { if (v.burst !== (pass > 0)) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= FADE) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
       ground.end(); ups.end(); domes.end(); solids.end();
     },
     reset() { motion.clear(); live.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },

@@ -20,7 +20,7 @@ const fold = (s: string) => s.normalize('NFKC').toLowerCase().replace(/ß/g, 'ss
 export function newPasswordProblem(pw: string, name = ''): string | null {
   if (!pw) return 'Wähle ein Passwort.'; const len = pw.normalize('NFKC').length;
   if (len < LIMITS.passwordMin) return `Mindestens ${LIMITS.passwordMin}${N}Zeichen.`; if (len > LIMITS.passwordMax) return `Höchstens ${LIMITS.passwordMax}${N}Zeichen.`;
-  return cleanName(name) && fold(pw) === fold(cleanName(name)) ? 'Dein Name ist kein Passwort.' : null;
+  return cleanName(name) && fold(pw) === fold(cleanName(name)) ? 'Nimm nicht deinen Namen als Passwort.' : null;
 }
 /** Beim Eingeben eines vorhandenen Passworts: Was nie eines gewesen sein kann, kostet keinen Versuch. */
 export function passwordProblem(pw: string): string | null { const len = pw.normalize('NFKC').length; return !len ? 'Gib dein Passwort ein.' : len < LIMITS.passwordMin ? `Dein Passwort hat mindestens ${LIMITS.passwordMin}${N}Zeichen.` : len > LIMITS.passwordMax ? `Höchstens ${LIMITS.passwordMax}${N}Zeichen.` : null; }
@@ -70,7 +70,7 @@ export function syncText(s: Pick<AccountState, 'sync' | 'syncedAt'>, now: number
     case 'saved': return s.syncedAt ? `Gesichert, ${ago(s.syncedAt, now)}` : 'Gesichert';
     case 'pending': case 'sending': return 'Wird gesichert …';
     case 'offline': return 'Nur auf diesem Gerät. Der Server antwortet nicht.';
-    case 'conflict': return 'Zwei Stände. Entscheide dich.';
+    case 'conflict': return 'Zwei Stände. Wähle einen aus.';
     case 'blocked': return 'Der Server nimmt diesen Stand nicht an.';
   }
 }
@@ -87,10 +87,10 @@ export type Access = { kind: 'none' } | { kind: 'checking'; text: string } | { k
 export const CHECK_QUIET_MS = 1000;
 export function accessOf(s: AccountState, waited: number): Access {
   switch (s.status) {
-    case 'checking': return waited >= CHECK_QUIET_MS ? { kind: 'checking', text: 'Die Glut wird geprüft …' } : { kind: 'none' };
+    case 'checking': return waited >= CHECK_QUIET_MS ? { kind: 'checking', text: 'Konto wird geprüft …' } : { kind: 'none' };
     case 'unavailable': return { kind: 'none' };
     case 'guest': return { kind: 'signin' };
-    case 'expired': return { kind: 'expired', text: 'Deine Anmeldung ist erloschen. Dein Stand liegt auf diesem Gerät.' };
+    case 'expired': return { kind: 'expired', text: 'Deine Anmeldung ist abgelaufen. Dein Spielstand liegt auf diesem Gerät.' };
     case 'active': { const sync = shownSync(s); return { kind: 'account', name: s.name ?? 'Konto', sync, note: s.choice && s.choice.kind !== 'conflict' ? 'Ein Stand wartet auf dich.' : SYNC_SIGN[sync].tone === 'call' ? syncText({ sync, syncedAt: 0 }, 0) : sync === 'offline' ? 'Nur auf diesem Gerät' : null }; }
   }
 }
@@ -108,14 +108,14 @@ export function heroLine(b: Pick<SaveBrief, 'characters'>, max = 2): string {
   const l = [...b.characters].sort((x, y) => y.level - x.level), rest = l.length - max; if (!l.length) return 'Ohne Wanderer';
   return l.slice(0, max).map((c) => `${c.name} (Level${N}${c.level})`).join(', ') + (rest > 0 ? ` und ${rest}${N}${rest === 1 ? 'weiterer' : 'weitere'}` : '');
 }
-const SOURCE: Partial<Record<SaveVersion['source'], string>> = { run: 'nach einer Reise', conflict: 'nicht gewählter Stand', adopt: 'übernommen', resolve: 'nach einer Entscheidung', restore: 'zurückgeholt' };
+const SOURCE: Partial<Record<SaveVersion['source'], string>> = { run: 'nach einer Expedition', conflict: 'nicht gewählter Stand', adopt: 'übernommen', resolve: 'nach einer Entscheidung', restore: 'zurückgeholt' };
 export const versionNote = (v: SaveVersion, now: number) => [moment(v.savedAt, now), v.device, SOURCE[v.source]].filter(Boolean).join(' · ');
 
 export interface ChoiceText { title: string; text: string; local: { head: string; pick: string }; server: { head: string; pick: string }; /** null = kein Aufschub */ later: string | null }
 export function choiceText(kind: SaveChoice['kind']): ChoiceText {
-  if (kind === 'conflict') return { title: 'Zwei Wege, ein Name', text: `Auf zwei Geräten wurde weitergespielt. Wähle, welcher Stand gilt. Der andere bleibt 30${N}Tage erhalten.`, local: { head: 'Auf diesem Gerät', pick: 'Diesen nehmen' }, server: { head: 'In deinem Konto', pick: 'Diesen nehmen' }, later: null };
+  if (kind === 'conflict') return { title: 'Zwei Spielstände', text: `Auf zwei Geräten wurde weitergespielt. Wähle, welcher Stand gilt. Der andere bleibt 30${N}Tage erhalten.`, local: { head: 'Auf diesem Gerät', pick: 'Diesen nehmen' }, server: { head: 'In deinem Konto', pick: 'Diesen nehmen' }, later: null };
   const moved = kind === 'transfer';
-  return { title: moved ? 'Du bringst etwas mit' : 'Hier war schon jemand', text: moved ? 'Dieser Stand kommt von der alten Seite.' : 'Auf diesem Gerät liegt ein Stand. Soll er in dein Konto?', local: { head: moved ? 'Von der alten Seite' : 'Auf diesem Gerät', pick: 'Übernehmen' }, server: { head: 'In deinem Konto', pick: 'Kontostand behalten' }, later: 'Später' };
+  return { title: moved ? 'Stand von der alten Seite' : 'Hier liegt schon ein Stand', text: moved ? 'Soll der mitgebrachte Stand in dein Konto?' : 'Du hast hier ohne Konto gespielt. Soll der Stand in dein Konto?', local: { head: moved ? 'Von der alten Seite' : 'Auf diesem Gerät', pick: 'Übernehmen' }, server: { head: 'In deinem Konto', pick: 'Kontostand behalten' }, later: 'Später' };
 }
 /**
  * Erkennt dieselbe offene Entscheidung wieder: Einmal beiseitegelegt, drängt sie sich nicht erneut auf. Der örtliche Stand zählt nicht mit,
@@ -126,5 +126,5 @@ export const choiceKey = (c: SaveChoice) => [c.kind, c.server?.rev ?? '-', ...(c
 export const choiceFace = (c: SaveChoice) => JSON.stringify([c.kind, c.local, c.server]);
 
 /** Inhalt der Datei mit dem Wiederherstellungscode */
-export const codeFile = (name: string, code: string, at: number) => `ROGUE DUO – ECLIPSE\nWiederherstellungscode für ${name}\n\n${formatRecovery(code)}\n\nAusgestellt am ${dateOf(at)}. Er setzt ein neues Passwort und gilt nur einmal.\nWer ihn kennt, kommt in dein Konto.\n`;
+export const codeFile = (name: string, code: string, at: number) => `ROGUE DUO – ECLIPSE\nWiederherstellungscode für ${name}\n\n${formatRecovery(code)}\n\nAusgestellt am ${dateOf(at)}. Damit kannst du einmal ein neues Passwort setzen.\nWer den Code kennt, kommt in dein Konto.\n`;
 export const safeFile = (name: string) => name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9_-]/g, '');

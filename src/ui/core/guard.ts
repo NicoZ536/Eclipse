@@ -5,10 +5,13 @@
  * 2. Nach einer ausgeführten Spielstand-Aktion (`settle`) ruht die Stelle, an der getippt wurde: Ein Doppeltipp träfe sonst, was nach
  *    dem Neuzeichnen dort liegt. Der Rest der Oberfläche bleibt frei. Ausgenommen ist `data-rapid` (z. B. Attributpunkte).
  *    Dasselbe gilt, wenn ein Tipp Bildschirm, Fenster oder Blatt wechselt (`cover`): Unter dem Kreuz liegt im Spiel die Karte.
- * 3. Gehaltenes Enter oder Leertaste löst einen Knopf nur einmal aus.
+ * 3. Wechselt die Ansicht, während ein Finger aufliegt (der Raum bricht auf, ein Hinweis kommt), gilt das Abheben nicht der neuen: Chrome löst
+ *    den Klick dort aus, wo der Finger abhebt; Safari verwirft ihn von selbst.
+ * 4. Gehaltenes Enter oder Leertaste löst einen Knopf nur einmal aus.
  */
 const SLOP = 14, QUIET_MS = 380, SEEN_MS = 220, HOLD_MS = 900, NEAR = 56, ECHO_MS = 350;
 const PRESSABLE = 'button,a[href],[role="button"],summary,label';
+/** Ansichten im Ganzen: Zeichnet sich eine nur neu, bleibt ihr Rahmen im Baum, und der Tipp zählt weiter. */ const HOME = '.screen,.window,.ask,.dialog-veil>*';
 
 /** Ort eines Klicks; `key` = ohne Ort, also Tastatur oder Gamepad. */
 export interface Spot { x: number; y: number; key: boolean }
@@ -27,11 +30,12 @@ interface Finger { el: HTMLElement | null; x: number; y: number; moved: boolean;
 export class PressGuard {
   private calm = new Calm(); private last: (Spot & { t: number }) | null = null; private fingers = new Map<number, Finger>();
   /** gerade selbst ausgelöst: Schickt der Browser doch noch ein eigenes `click`, zählt es nicht doppelt */ private echo: { el: HTMLElement; until: number } | null = null; private own = 0;
+  /** Ansicht unter dem zuletzt aufgelegten Finger */ private home: Element | null = null;
 
   constructor(private root: HTMLElement) {
     const on = <K extends keyof WindowEventMap>(t: K, fn: (e: WindowEventMap[K]) => void) => addEventListener(t, fn, true);
     on('pointerdown', (e) => {
-      this.echo = null; if (e.pointerType !== 'touch') return; if (e.isPrimary) this.fingers.clear(); // ein erster Finger heißt: kein anderer liegt mehr auf
+      this.echo = null; this.home = e.pointerType === 'touch' && e.target instanceof Element ? e.target.closest(HOME) : null; if (e.pointerType !== 'touch') return; if (e.isPrimary) this.fingers.clear(); // ein erster Finger heißt: kein anderer liegt mehr auf
       const t = e.target instanceof Element && root.contains(e.target) && !e.target.closest('.touch-layer') ? e.target.closest<HTMLElement>(PRESSABLE) : null, many = this.fingers.size > 0;
       if (many) for (const f of this.fingers.values()) f.many = true; this.fingers.set(e.pointerId, { el: t, x: e.clientX, y: e.clientY, moved: false, many: many || !e.isPrimary });
     });
@@ -60,7 +64,8 @@ export class PressGuard {
   private click = (e: MouseEvent) => {
     const t = e.target as Element, now = performance.now(), at = this.own || e.timeStamp || now, spot: Spot = { x: e.clientX, y: e.clientY, key: e.detail === 0 };
     const twice = e.isTrusted && e.detail > 0 && !!this.echo && now < this.echo.until && this.echo.el.contains(t);
-    if (twice || (!t.closest('[data-rapid]') && this.calm.blocks(at, spot))) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    const left = e.isTrusted && !spot.key && !!this.home && (!this.home.isConnected || !!this.home.closest('[inert]'));
+    if (twice || left || (!t.closest('[data-rapid]') && this.calm.blocks(at, spot))) { e.stopImmediatePropagation(); e.preventDefault(); return; }
     // Ein Klick auf ein Etikett erzeugt gleich darauf einen zweiten ohne Ort für das Eingabefeld; er gehört dazu.
     if (!(spot.key && this.last && now - this.last.t < 4)) this.last = { ...spot, t: now };
   };

@@ -3,7 +3,7 @@ import type { SaveChoice } from '../../contracts/app';
 import type { SaveBrief } from '../../contracts/net';
 import type { Ui } from '../core/ctx';
 import { h, type Child } from '../core/dom';
-import { btn } from '../core/widgets';
+import { btn, longName } from '../core/widgets';
 import { engraved } from '../icons/icon';
 import { Classes } from '../../sim/registry';
 import { brief, choiceFace, choiceKey, choiceText } from './logic';
@@ -11,8 +11,8 @@ import { plate, type Desk, type Sheet } from './desk';
 import { keepFocus } from './focus';
 
 type Pick = 'local' | 'server' | 'later';
-const DONE: Record<Pick, string> = { local: 'Dieser Stand liegt jetzt in deinem Konto.', server: 'Der Stand aus deinem Konto gilt.', later: 'Dein Stand bleibt hier. Du findest ihn in den Einstellungen unter Konto.' };
-/** „Später“ kam nicht an: Die Wahl steht noch aus, aufhalten darf sie niemanden. */ const LEFT_OPEN = 'Nichts wurde übertragen. Die Wahl wartet auf dem Titel.';
+const DONE: Record<Pick, string> = { local: 'Dieser Stand liegt jetzt in deinem Konto.', server: 'Du spielst mit dem Stand aus deinem Konto weiter.', later: 'Dein Stand bleibt hier. Du findest ihn in den Einstellungen unter Konto.' };
+/** „Später“ kam nicht an: Die Wahl steht noch aus, aufhalten darf sie niemanden. */ const LEFT_OPEN = 'Es wurde nichts übertragen. Du kannst dich später auf dem Titel entscheiden.';
 
 export function choiceSheet(ui: Ui, desk: Desk, first: SaveChoice): Sheet & { /** zuletzt gezeigte Entscheidung */ shown(): SaveChoice } {
   const { account } = ui.app, host = h('div.acc-swap'); let c = first, busy: Pick | null = null, view!: Cards;
@@ -20,8 +20,8 @@ export function choiceSheet(ui: Ui, desk: Desk, first: SaveChoice): Sheet & { /*
   /** Ein neuerer Stand ersetzt die Karten. Der Finger war noch für die alten gemeint, darum ruht das Blatt kurz. */
   const renew = (next: SaveChoice, error = '') => { draw(next); desk.calm(); if (error) requestAnimationFrame(() => view.rest(error)); };
   const pick = async (p: Pick) => {
-    if (busy) return; busy = p; view.wait(p); const { kind } = c, r = await account.choose(p).catch(() => ({ ok: false as const, message: 'Etwas ging schief. Versuche es noch einmal.' })); busy = null;
-    if (r.ok) { if (host.isConnected) { ui.audio.ui('success'); desk.close(); } return ui.toast(kind === 'conflict' && p === 'local' ? 'Der Stand dieses Geräts gilt.' : DONE[p], 'good'); }
+    if (busy) return; busy = p; view.wait(p); const { kind } = c, r = await account.choose(p).catch(() => ({ ok: false as const, message: 'Das hat nicht geklappt. Versuche es noch einmal.' })); busy = null;
+    if (r.ok) { if (host.isConnected) { ui.audio.ui('success'); desk.close(); } return ui.toast(kind === 'conflict' && p === 'local' ? 'Du spielst mit dem Stand dieses Geräts weiter.' : DONE[p], 'good'); }
     if (!host.isConnected) return; const now = account.state.choice; ui.audio.ui('error');
     if (!now) { desk.close(); return ui.toast(r.message, 'bad'); }
     if (p === 'later' && choiceKey(now) === choiceKey(c)) { desk.close(); return ui.toast(LEFT_OPEN); }
@@ -44,7 +44,7 @@ function cards(ui: Ui, c: SaveChoice, pick: (p: Pick) => void, close: () => void
   const card = (b: SaveBrief, side: 'local' | 'server'): Child => {
     const v = brief(b, Date.now()), id = 'acc-card-' + side;
     return h('article.acc-card', { 'aria-labelledby': id }, h('header', h('h3', { id }, t[side].head), h('p', v.device === 'Unbekanntes Gerät' ? null : h('b', v.device), h('span', v.when))),
-      h('div.acc-heroes.scroll', v.heroes.length ? h('ul', { class: v.heroes.length > 3 ? 'many' : '' }, v.heroes.map((x) => h('li', { style: `--c:${Classes.find(x.classId)?.color ?? 'var(--moon)'}` }, engraved(x.classId), h('b', x.name), h('small', h('span', 'Level\u00a0'), x.level)))) : h('p.dim', 'Noch kein Wanderer')),
+      h('div.acc-heroes.scroll', v.heroes.length ? h('ul', { class: v.heroes.length > 3 ? 'many' : '' }, v.heroes.map((x) => h('li', { style: `--c:${Classes.find(x.classId)?.color ?? 'var(--moon)'}` }, engraved(x.classId), h('b', { class: longName(x.name) }, x.name), h('small', h('span', 'Level\u00a0'), x.level)))) : h('p.dim', 'Noch kein Wanderer')),
       h('p.acc-sum', h('span', `Spielzeit ${v.play}`), h('span', v.regions)), knob(side, t[side].pick));
   };
   const el = plate(ui, { title: t.title, glyph: 'swap', cls: 'acc-choice', close, about: 'acc-choice-text' }, h('div.acc-choose', h('p.acc-lead', { id: 'acc-choice-text' }, t.text),

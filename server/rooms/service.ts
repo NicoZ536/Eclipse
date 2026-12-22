@@ -18,6 +18,7 @@ export class ServiceBackend implements RoomBackend {
   async openRun(r: RunStart) { await this.helper.runOpen({ id: r.runId, region: r.region, difficulty: r.difficulty, seed: r.seed, players: r.players.map((p) => ({ accountId: Number(p.accountId), characterId: p.characterId })) }); }
   async cancelRun(runId: string, accountId: string) { await this.helper.runCancel(runId, Number(accountId)); }
   async checkpoint(runId: string, l: { accountId: string; result: RunResult }[]) { if (l.length) await this.helper.runCheckpoint(runId, l.map((x) => ({ accountId: Number(x.accountId), share: share(x.result) }))); }
+  wear(runId: string, accountId: string, w: Parameters<RoomBackend['wear']>[2], r: RunResult) { return this.helper.runWear(runId, Number(accountId), w, share(r)); }
   /** null: Das Konto oder der Charakter ist inzwischen gelöscht. */
   async bookRun(runId: string, accountId: string, r: RunResult): Promise<RunReceipt | null> { try { return await this.helper.runBook(runId, Number(accountId), share(r)); } catch (e) { if (missing(e)) return null; throw e; } }
 }

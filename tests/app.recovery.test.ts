@@ -4,7 +4,7 @@ import '../src/sim/content';
 import { hero as richHero, item } from './meta.helpers';
 import type { ProfileSave } from '../src/contracts/meta';
 import { seedMeta } from '../src/meta/common';
-import { INVENTORY_CAP } from '../src/meta/inventory';
+import { BAG_LIMIT } from '../src/meta/inventory';
 import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
 import { type Backend, localStorageBackend, memoryBackend } from '../src/meta/saving/backends';
@@ -113,14 +113,14 @@ describe('Speicherfehler und Bildverlust', () => {
 describe('Fenster für Störungen', () => {
   const s = { lost: false, conflict: false, saveError: null, recovered: null };
   it('zeigt das Dringendste zuerst und im Duo ohne Bild kein Fenster', () => { const all = { ...s, lost: true, conflict: true, recovered: {} as any }; expect(systemWindow(all, true)).toBe('conflict'); expect(systemWindow({ ...all, conflict: false }, true)).toBe('lost'); expect(systemWindow({ ...all, conflict: false }, false)).toBe('recovered'); expect(systemWindow({ ...s, lost: true }, false)).toBeNull(); expect(systemWindow(s, true)).toBeNull(); });
-  it('sagt vor dem Neuladen ehrlich, was es kostet', () => { expect(reloadText(true, 'solo')).toContain('wie aufgegeben'); expect(reloadText(true, 'room')).toContain('von selbst zu den anderen zurück'); expect(reloadText(false, 'solo')).toBe('Dein Fortschritt ist gesichert.'); });
+  it('sagt vor dem Neuladen ehrlich, was es kostet', () => { expect(reloadText(true, 'solo')).toContain('zählt als aufgegeben'); expect(reloadText(true, 'room')).toContain('von selbst zu den anderen zurück'); expect(reloadText(false, 'solo')).toBe('Dein Fortschritt ist gesichert.'); });
   it('nennt Geborgenes und Verlorenes in Klartext', () => {
     const t = recoveredText({ hero: 'Astra', summary: { victory: false, regionId: 'woods', difficulty: 'wanderer', time: 1, kills: 4, damage: 0, secrets: 0, xpGained: 1900, levelsGained: 1, kept: { gold: 1325 }, lost: { gold: 10 }, itemsKept: ['A', 'B', 'C', 'D', 'E'].map((name) => ({ ...item({}), name })), itemsLost: 1, unlocked: ['Level 2 erreicht', 'Neue Region: Valtheris'] } });
     expect(t.title).toBe('Expedition unterbrochen'); expect(t.intro).toContain('Astra'); expect(t.gains).toEqual(['1.900 Erfahrung, ein Aufstieg', '1.325 Gold', '5 Funde: A, B, C und 2 weitere', 'Neue Region: Valtheris']); expect(t.lost).toBe('10 Gold und ein Fund');
   });
   it('verschweigt nicht, was bei vollem Gepäck zerlegt wurde', async () => {
-    const a = await tab(), w = expedition(a, false), l = w.lootOf(a.session.localId); while (a.character.inventory.length < INVENTORY_CAP) a.character.inventory.push(item({})); for (let i = 0; i < 6; i++) l.items.push(item({ rarity: 'rare' })); fire('pagehide'); kill(a);
-    const { recovered } = (await tab()).system, n = recovered.summary.autoSalvaged; expect(n).toBeGreaterThan(1); expect(recovered.summary.itemsKept).toHaveLength(0); expect(recoveredText(recovered).gains).toContain(`Gepäck voll: ${n} Funde zerlegt`); expect(recoveredText(recovered).lost).toBe(`${6 - n} Funde`);
+    const a = await tab(), w = expedition(a, false), l = w.lootOf(a.session.localId); while (a.character.inventory.length < BAG_LIMIT) a.character.inventory.push(item({})); for (let i = 0; i < 6; i++) l.items.push(item({ rarity: 'uncommon' })); fire('pagehide'); kill(a);
+    const { recovered } = (await tab()).system, n = recovered.summary.autoSalvaged; expect(n).toBe(6); expect(recovered.summary.itemsKept).toHaveLength(0); expect(recoveredText(recovered).gains).toContain(`Gepäck voll: ${n} Funde zerlegt`); expect(recovered.summary.itemsGone).toBeUndefined(); expect(recovered.summary.itemsLost).toBe(0); expect(recovered.summary.salvagedItems).toHaveLength(n); expect(recovered.summary.salvageGain.essence).toBeGreaterThan(0);
   });
 });
 

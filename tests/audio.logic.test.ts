@@ -10,6 +10,7 @@ import { MANIFEST } from '../src/audio/manifest';
 import { Bank } from '../src/audio/bank';
 import { PRIO, type Cue, type Desk, type Scene } from '../src/audio/desk';
 import { CORE, Preloader, RARE } from '../src/audio/preload';
+import { Player } from '../src/audio/player';
 import { SoundCache, onset } from '../src/audio/sounds';
 import { Speech, voiceKey } from '../src/audio/speech';
 import { stepSound } from '../src/audio/steps';
@@ -20,6 +21,16 @@ import { Abilities } from '../src/sim/registry';
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+
+describe('Nichts bleibt am Bus hängen', () => {
+  it('nach dem Abspielen ist jeder Knoten des Klangs abgehängt, auch Quelle, Hallzubringer und Panorama', () => {
+    const wired = new Set<object>(), srcs: any[] = [], param = () => ({ value: 1, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }), node = (o: object = {}) => { const n: any = { gain: param(), pan: param(), frequency: param(), Q: param(), connect: (to: any) => { wired.add(n); return to; }, disconnect: () => { wired.delete(n); }, ...o }; return n; };
+    const ctx: any = { state: 'running', currentTime: 1, sampleRate: 8000, createGain: () => node(), createStereoPanner: () => node(), createBiquadFilter: () => node(), createBufferSource: () => { const s = node({ playbackRate: param(), start() {}, stop() {} }); srcs.push(s); return s; } }, data = new Float32Array(8000).fill(0.5);
+    const p = new Player(ctx, { input: () => node(), hall: node(), wet: () => 0.1 } as any, { pick: () => ({ take: 0, buffer: { duration: 1, length: 8000, sampleRate: 8000, numberOfChannels: 1, getChannelData: () => data } }) } as any, () => 0);
+    for (let i = 0; i < 20; i++) { ctx.currentTime += 1; expect(p.play({ name: 'slam', bus: 'foe', prio: PRIO.normal, at: { x: 5, z: -3 } })).toBe(true); expect(wired.size).toBeGreaterThan(3); srcs.at(-1).onended(); expect(wired.size).toBe(0); }
+    expect(srcs).toHaveLength(20); expect(p.active).toHaveLength(0);
+  });
+});
 
 describe('Vorladen und Speicher', () => {
   const cache = (o: { sec?: number; max?: number } = {}) => {
@@ -89,7 +100,7 @@ describe('Verzögerte Einschläge', () => {
 
 describe('Stimmen', () => {
   const setup = () => {
-    const played: { f: string; src: any }[] = [], ctx: any = { currentTime: 1, createGain: () => ({ gain: { value: 1, setTargetAtTime() {} }, connect: (n: any) => n, disconnect() {} }), decodeAudioData: async (f: string) => ({ f }), createBufferSource() { const s: any = { connect: (n: any) => n, stopAt: 0, start() { played.push({ f: s.buffer.f, src: s }); }, stop(t: number) { s.stopAt = t; } }; return s; } };
+    const played: { f: string; src: any }[] = [], ctx: any = { currentTime: 1, createGain: () => ({ gain: { value: 1, setTargetAtTime() {} }, connect: (n: any) => n, disconnect() {} }), decodeAudioData: async (f: string) => ({ f }), createBufferSource() { const s: any = { disconnect() {}, connect: (n: any) => n, stopAt: 0, start() { played.push({ f: s.buffer.f, src: s }); }, stop(t: number) { s.stopAt = t; } }; return s; } };
     vi.stubGlobal('fetch', async (u: string) => ({ ok: true, status: 200, arrayBuffer: async () => u })); for (const t of ['A', 'B', 'Z']) MANIFEST.voice[voiceKey(t)] = t; return { s: new Speech(ctx, {} as any, ''), played, ctx };
   };
   it('Weiterklicken blendet kurz aus statt abzuhacken', async () => { const { s, played, ctx } = setup(); s.say('A', 'd'); await flush(); s.say('B', 'e'); await flush(); expect(played.map((p) => p.f)).toEqual(['A', 'B']); expect(played[0]!.src.stopAt).toBeGreaterThan(ctx.currentTime); expect(played[0]!.src.stopAt).toBeLessThan(ctx.currentTime + 0.15); });

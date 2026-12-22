@@ -1,5 +1,6 @@
+import { flutter } from '../core/move';
 import { box, ico, lathe, Part, plate, tube, type V3 } from '../geo/Part';
-import type { Kit } from './kit';
+import { drapePh, type Kit } from './kit';
 import { ivy, ruin, tuft } from './masonry';
 import { DISC, STITCH, beam, carved, creeper, disc, emblem, heap, loft, merlons, mix, pennant, profileTop, rope, shade, timber, voussoirs, wall, wrap } from './stonework';
 
@@ -21,7 +22,7 @@ function battlements(k: Kit, x: number, z: number, w: number, d: number, y: numb
   for (let s = 0; s < 4; s++) { const L = s % 2 ? d : w, D = s % 2 ? w : d; merlons(k, L + 0.25, 0.62, 0.36, 3, S, (p) => p.move(0, y + 0.24, D / 2 - 0.02).rotY((s * Math.PI) / 2).move(x, 0, z), (i) => skip(s, i)); }
   for (let s = 0; s < 4; s++) { const L = s % 2 ? d : w, D = s % 2 ? w : d; for (let i = 0; i < 4; i++) k.add(box(0.2, 0.34, 0.26, 0).move(-L / 2 + (L * (i + 0.5)) / 4, y - 0.33, D / 2 + 0.06).rotY((s * Math.PI) / 2).move(x, 0, z), S); }
 }
-const flag = (k: Kit, w: number, h: number, x: number, y: number, z: number, torn: number) => { k.add(tube([[x - w * 0.6, y, z], [x + w * 0.6, y, z]], [0.04], 5), timber(k)); k.drape(w, h, x, y, z + 0.03, 0, pennant(k), torn); if (h > 2) k.add(disc(w * 0.17).move(x, y - h * 0.36, z + 0.165), DISC).add(emblem(w * 0.36).move(x, y - h * 0.36, z + 0.17), STITCH); };
+const flag = (k: Kit, w: number, h: number, x: number, y: number, z: number, torn: number) => { k.add(tube([[x - w * 0.6, y, z], [x + w * 0.6, y, z]], [0.04], 5), timber(k)); k.drape(w, h, x, y, z + 0.03, 0, pennant(k), torn); if (h > 2) k.moving(flutter(y, h, 0, drapePh(x, z + 0.03)), () => k.add(disc(w * 0.17).move(x, y - h * 0.36, z + 0.165), DISC).add(emblem(w * 0.36).move(x, y - h * 0.36, z + 0.17), STITCH)); };
 
 ruin('gatehouse', 2, (k, v) => {
   const S = carved(k), X = 3.35, W = 2.7, D = 3.1, H = 6.4, cy = 2.3, r = 1.6; const full: Top | undefined = undefined;

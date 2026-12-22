@@ -34,4 +34,5 @@ export function frame(ui: Ui, o: { title: string; icon: string; cls?: string; to
 }
 export const bar = (frac: number, cls = '') => h('div.meter', { class: cls }, h('i', { style: `transform:scaleX(${Math.max(0, Math.min(1, frac))})` }));
 export const empty = (glyph: string, title: string, text: string, action?: Child) => h('div.empty', icon(glyph), h('h3', title), h('p', text), action);
+/** Lange Namen („Morgendämmerung“) werden kleiner gesetzt, statt mitten im Wort zu enden. */ export const longName = (name: string) => (name.length > 11 ? 'long' : '');
 export const rule = () => h('div.rule', h('i'));

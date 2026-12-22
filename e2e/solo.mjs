@@ -44,7 +44,7 @@ const get = (fn, arg) => page.evaluate(fn, arg), hero = () => get(() => structur
 /** Neues Gerät: eigener Browserspeicher, wahlweise mit Berechtigungen */
 async function device() {
   await page?.context().close(); const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, acceptDownloads: true }); await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
-  page = await ctx.newPage(); page.setDefaultNavigationTimeout(90000); errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); t = await Thumbs.on(page); await page.goto(url); await titleReady(); await wait(600);
+  page = await ctx.newPage(); page.setDefaultNavigationTimeout(90000); errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/\/api\//.test(m.location().url)) errors.push(m.text()); }); /* ohne Spielserver antwortet der Bau mit 502 */ t = await Thumbs.on(page); await page.goto(url); await titleReady(); await wait(600);
 }
 const inHub = () => until(() => window.__app.screen === 'game' && window.__app.session?.state.run.phase === 'hub'), menu = (name) => t.tap('.layer-hud .hud-btn', name), closeWindow = () => t.tap('.window-head button', 'Schließen');
 const building = (id) => get((b) => { const i = window.__app.session.state.interactables.find((x) => x.kind === 'building' && x.data.building === b); return { x: i.x, z: i.z }; }, id);
@@ -89,7 +89,7 @@ const PARTS = {
   },
   async basis() {
     const HOME = ['Heimkehr und Ergebnis']; if (!passed.has(HOME[0])) await quickHome();
-    await step('Fund im Inventar ausrüsten', async () => { await menu('Inventar'); const uid = (await get(() => document.querySelector('[data-fk^="bag"]').dataset.fk)).slice(3); await t.tap(`[data-fk="bag${uid}"]`); await t.tap('.window button', 'Anlegen', { exact: true }); const c = await hero(); assert.ok(Object.values(c.equipment).some((i) => i.uid === uid), 'Fund ist nicht angelegt'); assert.ok(!c.inventory.some((i) => i.uid === uid)); assert.equal(await get((u) => window.__app.session.state.actors.find((a) => a.id === window.__app.session.localId).look.weaponTier >= 0 && !!u, uid), true); await shot('inventar'); await closeWindow(); }, HOME);
+    await step('Fund im Inventar ausrüsten', async () => { await menu('Gepäck'); const uid = (await get(() => document.querySelector('[data-fk^="bag"]').dataset.fk)).slice(3); await t.tap(`[data-fk="bag${uid}"]`); await t.tap('.window button', 'Anlegen', { exact: true }); const c = await hero(); assert.ok(Object.values(c.equipment).some((i) => i.uid === uid), 'Fund ist nicht angelegt'); assert.ok(!c.inventory.some((i) => i.uid === uid)); assert.equal(await get((u) => window.__app.session.state.actors.find((a) => a.id === window.__app.session.localId).look.weaponTier >= 0 && !!u, uid), true); await shot('inventar'); await closeWindow(); }, HOME);
     await step('Attribut- und Talentpunkt verteilen', async () => {
       await menu('Charakter'); const a = await hero(); await t.tap('[data-fk="dexterity+1"]'); assert.equal((await hero()).attributes.dexterity, a.attributes.dexterity + 1); await t.tap('.window .tab', 'Talente'); await t.tap('.talent.can'); await t.tap('[data-fk="learn"]'); const b = await hero(); assert.equal(b.talentPoints, a.talentPoints - 1); assert.equal(Object.keys(b.talents).length, 1); await shot('talent'); await closeWindow();
     }, HOME);

@@ -31,7 +31,7 @@ export default {
   select: async (p) => { await char(p, 'shade', 12); await char(p, 'soulcaller', 4); await char(p, 'guardian', 21); await go(p, 'select'); },
   lobby: async (p) => { await char(p); await go(p, 'lobby'); },
   // ---- Raum: ein bis vier Plätze, Leitung und Übrige
-  roomOne: async (p) => { await room(p, 1); need(!(await off(p, 'go')), 'allein geht es los'); need((await p.locator('.lobby-seat.free b').allInnerTexts()).join('|') === 'Frei. Ein Feuer wärmt vier.|Frei|Frei', 'der Satz steht einmal'); await inSight(p); },
+  roomOne: async (p) => { await room(p, 1); need(!(await off(p, 'go')), 'allein geht es los'); need((await p.locator('.lobby-seat.free b').allInnerTexts()).join('|') === 'Frei. Hier ist Platz für vier.|Frei|Frei', 'der Satz steht einmal'); await inSight(p); },
   roomTwo: async (p) => { await room(p, 2, { ready: [false] }); need(await off(p, 'go') && /Warte auf Nyx/.test(await text(p, '.lobby-hints')), 'wartet auf Nyx'); await change(p, (l) => { l.players[1].ready = true; }); need(!(await off(p, 'go')), 'bereit, dann frei'); await inSight(p); },
   roomThree: async (p) => { await room(p, 3, { role: 'client', ready: [false, false], meReady: true }); need(/Warte auf Elowen/.test(await text(p, '.lobby-hints')) && !(await count(p, '[data-fk="go"]')), 'Übrige warten auf Elowen'); },
   roomFour: async (p) => { await room(p, 4, { role: 'client', ready: [false, true, true], meReady: true }); need((await text(p, '.lobby-hints')) === 'Warte auf Nyx.', 'nur noch die Leitung fehlt'); need(!(await count(p, '[data-fk="invite"]')), 'voll'); await inSight(p); },
@@ -52,14 +52,14 @@ export default {
   /** Leitungswechsel: einmal als Hinweis, nicht beim Betreten */
   roomLeader: async (p) => {
     await room(p, 4, { role: 'client' }); const said = () => p.locator('.toast').allInnerTexts(); need(!(await said()).length, 'kein Hinweis beim Betreten');
-    await change(p, (l) => { l.players[0].host = false; l.players[2].host = true; }); need((await said()).join() === 'Elowen führt jetzt.', 'Wechsel: ' + (await said()).join()); await change(p, (l) => { l.players[2].ready = false; }); need((await said()).length === 1, 'nur einmal');
-    await change(p, (l) => { l.players[2].host = false; l.players[1].host = true; l.role = 'host'; }); need((await said()).includes('Du führst jetzt.') && await count(p, '[data-fk="go"]') && await count(p, '.lobby-more'), 'nun führe ich');
+    await change(p, (l) => { l.players[0].host = false; l.players[2].host = true; }); need((await said()).join() === 'Elowen leitet jetzt den Raum.', 'Wechsel: ' + (await said()).join()); await change(p, (l) => { l.players[2].ready = false; }); need((await said()).length === 1, 'nur einmal');
+    await change(p, (l) => { l.players[2].host = false; l.players[1].host = true; l.role = 'host'; }); need((await said()).includes('Du leitest jetzt den Raum.') && await count(p, '[data-fk="go"]') && await count(p, '.lobby-more'), 'nun führe ich');
   },
   roomRun: async (p) => { await room(p, 3, { role: 'client', meReady: false, lobby: { phase: 'run', region: 'valtheris' }, seat: { 0: { inWorld: true }, 1: { inWorld: false }, 2: { inWorld: true } } }); need(/in den Ruinen von Valtheris\. Du stößt dazu/.test(await text(p, '.lobby-hints')), 'Gebiet genannt'); need(!(await count(p, '[data-fk="hero"]')), 'kein Wechsel im Lauf'); await hintSeen(p); need((await p.locator('.lobby-seat.away').count()) === 2, 'zwei unterwegs'); },
   roomRunBlind: async (p) => { await room(p, 2, { role: 'client', lobby: { phase: 'run' } }); need(/Die anderen sind unterwegs\. Du/.test(await text(p, '.lobby-hints')) && !(await count(p, '.lobby-seat.away')), 'ohne Angaben nichts behauptet'); },
   roomDrain: async (p) => { await room(p, 4, { lobby: { draining: true } }); need(/erneuert sich gleich/.test(await text(p, '.lobby-band')) && !(await off(p, 'go')), 'Band, die Zuflucht bleibt offen'); await inSight(p); },
   roomFailed: async (p) => { await room(p, 1, { role: 'client', lobby: { status: 'failed', error: 'Der Vermittlungsserver ist nicht erreichbar. Ihr könnt euch auch ohne Server per Kopiertext verbinden.' } }); need(!/Kopiertext|Vermittlung/.test(await text(p, '.lobby-lost')), 'keine Technik'); await p.locator('[data-fk="again"]').click(); need((await did(p)) === 'joinCoop GLUT42', 'erneut mit demselben Code'); },
-  roomReconnect: async (p) => { await room(p, 3, { lobby: { status: 'reconnecting' } }); need((await text(p, '.lobby-hints')) === 'Das Spiel sucht den Weg von selbst. Dein Platz bleibt frei.' && await off(p, 'go'), 'sucht von selbst'); },
+  roomReconnect: async (p) => { await room(p, 3, { lobby: { status: 'reconnecting' } }); need((await text(p, '.lobby-hints')) === 'Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.' && await off(p, 'go'), 'sucht von selbst'); },
   roomConnecting: async (p) => { await room(p, 1, { role: 'client', lobby: { status: 'connecting', phase: null } }); need((await count(p, '.lobby-seat')) === 1 && !(await count(p, '.lobby-classes')), 'noch keine Behauptung über freie Plätze'); },
   /** Entfernen: Menü am Platz, Rückfrage, Ablehnung als Meldung */
   roomKick: async (p) => {

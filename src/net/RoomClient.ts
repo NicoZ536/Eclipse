@@ -1,5 +1,5 @@
 import type { LobbyPlayer, LobbyState } from '../contracts/app';
-import type { ClassId, CompanionId, DifficultyId, RegionId } from '../contracts/ids';
+import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../contracts/ids';
 import { LIMITS, ROOM_PROTOCOL, SOCKET_PATH, type LeaveReason, type RoomClientMsg, type RoomErrorCode, type RoomServerMsg, type RoomState, type RunReceipt } from '../contracts/net';
 import type { PlayerSetup } from '../contracts/sim';
 import { ClientSession } from './ClientSession';
@@ -13,6 +13,7 @@ export interface RoomHooks {
   /** Eine neue Welt ist da */ world(s: ClientSession): void;
   /** Der Platz ist weg. `inRun`: Eine Abrechnung kommt noch nach. */ gone(reason: LeaveReason | 'lost', message: string, inRun: boolean): void;
   /** Abrechnung; kann mehrfach kommen */ booked(r: RunReceipt): void;
+  /** Der Server hat einen Fund doch noch angelegt, obwohl hier schon niemand mehr wartete */ wornLate(uid: string, rev: number): void;
   /** Der Charakterwechsel wurde abgelehnt */ heroRefused(): void;
   /** Seite und Dienst passen nicht zusammen: neu laden. false = hat schon einmal nicht geholfen */ outdated(): boolean;
   /** Warum der Dienst keine Verbindung annimmt */ check(): Promise<'ok' | 'unauthorized' | 'offline'>;
@@ -20,7 +21,7 @@ export interface RoomHooks {
 export interface RoomEnv { connect(): Transport; now(): number; every(ms: number, fn: () => void): () => void; store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null; /** Adresse der Spielseite ohne Zusätze */ page: string }
 
 const HINT = 'rogue-duo-eclipse:raum', BEAT = 250, PING = 1000, /** Stille bis zur Unterbrechung */ SILENCE = 7000, /** Antwortzeit nach dem Aufwachen */ WAKE = 2000, /** Zeit bis zur ersten Antwort */ OPEN = 10_000, RETRY = [300, 1000, 2000, 3000, 5000];
-/** so lange sucht das Spiel einen Raum, in dem noch kein Platz bestand */ const SEEK = 20_000, /** so lange eine verlorene Verbindung zum eigenen Platz: Der Raum wartet in einer Expedition kürzer als am Feuer */ keepFor = (run: boolean) => (run ? LIMITS.rejoinRun + 30 : LIMITS.emptyRoom) * 1000, /** so lange wartet ein Abschied auf seine Abrechnung */ FAREWELL = 10_000;
+/** so lange sucht das Spiel einen Raum, in dem noch kein Platz bestand */ const SEEK = 20_000, /** so lange eine verlorene Verbindung zum eigenen Platz: Der Raum wartet in einer Expedition kürzer als am Feuer */ keepFor = (run: boolean) => (run ? LIMITS.rejoinRun + 30 : LIMITS.emptyRoom) * 1000, /** so lange wartet ein Abschied auf seine Abrechnung */ FAREWELL = 10_000, /** so lange wartet er höchstens auf das letzte Hochladen; so lange bleibt der Platz im Raum noch besetzt */ BEFORE = 8000, /** so lange wartet ein Fund auf die Antwort des Servers */ WORN = 8000;
 export const cleanCode = (t: string) => { const m = /[?&#]koop=([A-Z0-9]+)/i.exec(t); return (m ? m[1]! : t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LIMITS.codeLength); };
 const blank = (): LobbyState => ({ status: 'offline', role: null, code: '', link: '', error: null, ping: 0, players: [], note: null, phase: null, draining: false, needClass: null });
 
@@ -31,7 +32,9 @@ export function browserRoomEnv(): RoomEnv {
 }
 
 /** Platz in einem Raum des Spielservers: Einladung, Beitritt, Wiederkehr, Welten. Kennt weder Spielstand noch Bildschirme. */
+export type WornReply = Extract<RoomServerMsg, { t: 'worn' }>;
 export class RoomClient {
+  /** Fund, dessen Anlegen der Server noch bestätigen muss */ private wearing: { uid: string; done(r: WornReply | null): void } | null = null;
   lobby: LobbyState = blank(); /** Welt des Raums */ world: ClientSession | null = null; private room: RoomState | null = null;
   private t: Transport | null = null; private up = false; private greeted = false; private gen = 0; private stopBeat: (() => void) | null = null;
   /** was nach der Begrüßung zu tun ist */ private want: { t: 'open' } | { t: 'join'; code: string } | { t: 'resume' } | null = null; private wantReady = false;
@@ -63,7 +66,7 @@ export class RoomClient {
     this.openedAt = this.env.now(); t.onOpen = hello; t.onReliable = (x) => { if (this.t === t) this.hear(x); }; t.onFast = (b) => { if (this.t === t) { this.heardAt = this.env.now(); this.wakeBy = 0; this.world?.onFast(b); this.ping(); } }; t.onClose = () => { if (this.t === t) this.dropped(); };
     if (t.open) hello();
   }
-  private hang() { const t = this.t; this.t = null; this.up = this.greeted = false; this.wakeBy = 0; this.world?.detach(); t?.close(); }
+  private hang() { this.wearing?.done(null); const t = this.t; this.t = null; this.up = this.greeted = false; this.wakeBy = 0; this.world?.detach(); t?.close(); }
   /** Verbindung weg: der Platz wartet, das Spiel sucht den Weg von selbst. */
   private dropped() {
     this.paused(); const was = this.greeted, now = this.env.now(); this.hang(); if (!this.want && !this.room) return; if (was || !this.lostAt) { this.lostAt = this.goneAt = now; this.tries = 0; }
@@ -79,13 +82,14 @@ export class RoomClient {
   private clear() { this.world = null; this.room = null; }
 
   // ------------------------------------------------------------ Gehen
-  /** Räumt den Platz. Lief eine Expedition, bleibt die Verbindung im Stillen offen, bis ihre Abrechnung da ist. */
-  leave() {
+  /** Räumt den Platz. Lief eine Expedition, bleibt die Verbindung im Stillen offen, bis ihre Abrechnung da ist. `before`: Hochladen, das vorher ankommen soll, sonst rechnete der Server mit einem älteren Stand ab. */
+  leave(before?: Promise<unknown>) {
     const t = this.t, run = this.phase === 'run'; this.remember(null);
     if (t && this.up) {
-      this.t = null; this.up = false; const from = this.env.now(), bye = () => { stop(); t.onClose = null; t.close(); }, stop = run ? this.env.every(500, () => { if (this.env.now() - from > FAREWELL) bye(); }) : () => {};
+      this.t = null; this.up = false; let from = this.env.now(); const bye = () => { stop(); t.onClose = null; t.close(); }, stop = run ? this.env.every(500, () => { if (this.env.now() - from > FAREWELL + (before ? BEFORE : 0)) bye(); }) : () => {};
       t.onFast = null; t.onClose = stop; t.onReliable = (x) => { const m = parse(x); if (m?.t === 'booked') { bye(); this.h.booked(m.receipt); } };
-      t.sendReliable(JSON.stringify({ t: 'leave' } satisfies RoomClientMsg)); if (!run) bye();
+      const go = () => { from = this.env.now(); if (t.open) t.sendReliable(JSON.stringify({ t: 'leave' } satisfies RoomClientMsg)); if (!run) bye(); };
+      if (before) void Promise.race([before.catch(() => {}), new Promise((ok) => setTimeout(ok, BEFORE))]).then(go); else go();
     }
     this.end(); this.lobby = blank(); this.h.changed();
   }
@@ -96,6 +100,11 @@ export class RoomClient {
   hub() { this.send({ t: 'hub' }); } start(region: RegionId, difficulty: DifficultyId) { this.send({ t: 'start', region, difficulty }); } abandon() { this.send({ t: 'abandon' }); } kick(slot: number) { this.send({ t: 'kick', slot }); }
   /** Der Charakter hat sich geändert und liegt als Fassung `rev` auf dem Server. */
   hero(rev: number) { if (this.room) { const { characterId, companion } = this.h.hero(); this.send({ t: 'hero', characterId, companion, rev }); } }
+  /** Bittet den Server, einen Fund dieser Expedition anzulegen. null: keine Antwort, der Ausgang ist offen. */
+  wear(uid: string, slot: EquipSlot | undefined, rev: number): Promise<WornReply | null> {
+    this.wearing?.done(null); if (!this.up || !this.room) return Promise.resolve(null);
+    return new Promise((ok) => { const w = { uid, done: (r: WornReply | null) => { if (this.wearing !== w) return; this.wearing = null; clearTimeout(late); ok(r); } }, late = setTimeout(() => w.done(null), WORN); this.wearing = w; this.send({ t: 'wear', uid, slot, rev }); });
+  }
   /** Nach „Klasse belegt“ mit einem anderen Charakter noch einmal */
   again() { if (this.room || !this.lobby.needClass) return; const code = this.lobby.code; this.join(code); }
   /** Klassen der anderen */ get taken(): ClassId[] { return this.lobby.needClass?.taken ?? this.lobby.players.filter((p) => !p.local).map((p) => p.classId); }
@@ -110,6 +119,7 @@ export class RoomClient {
       case 'room': return this.update(m.room);
       case 'start': return this.enter(m);
       case 'booked': return this.h.booked(m.receipt);
+      case 'worn': if (this.wearing?.uid === m.uid) this.wearing.done(m); else if (m.ok && m.rev) this.h.wornLate(m.uid, m.rev); return;
       case 'notice': return this.h.toast(m.text, m.tone);
       case 'draining': return this.set({ draining: m.v });
       case 'refuse': return this.refused(m.code, m.message, m.taken);
@@ -122,7 +132,7 @@ export class RoomClient {
     if (seated) return; const code = this.lobby.code, was = this.room, run = this.phase === 'run';
     // Der Platz ist verfallen. Der Raum besteht vielleicht noch: Dort wieder anfragen, die Expedition von vorhin rechnet das Konto ab.
     // Kam er vor seiner Frist abhanden, lag es nicht an ihm.
-    if (was) { this.restarted = this.env.now() - this.goneAt < LIMITS.rejoinHub * 1000; this.clear(); this.h.gone(this.restarted ? 'stopped' : 'timeout', this.restarted ? 'Dein Platz ist erloschen. Das Spiel fragt noch einmal am Feuer nach.' : 'Du warst zu lange fort. Dein Platz ist vergeben.', run); }
+    if (was) { this.restarted = this.env.now() - this.goneAt < LIMITS.rejoinHub * 1000; this.clear(); this.h.gone(this.restarted ? 'stopped' : 'timeout', this.restarted ? 'Dein Platz im Raum ist weg. Das Spiel meldet dich dort neu an.' : 'Du warst zu lange weg. Dein Platz ist vergeben.', run); }
     this.want = { t: 'join', code }; this.set({ role: 'client', status: 'connecting', players: [], phase: null }); void this.h.prepare().then((r) => { if ('error' in r) this.fail(r.error); else if (this.up) this.send({ t: 'join', code, characterId: this.h.hero().characterId, companion }); });
   }
   private update(r: RoomState) {
@@ -142,7 +152,7 @@ export class RoomClient {
     if (code === 'unauthorized') return this.room ? this.vanish(message) : this.fail(message);
     if (this.room && !this.want) { if (code === 'class_taken' || code === 'no_character' || code === 'in_run') this.h.heroRefused(); return this.h.toast(message, 'bad'); }
     if (code === 'class_taken') { this.want = null; this.stop(); return this.set({ status: 'connecting', note: message, needClass: { taken: taken ?? [] } }); }
-    if (code === 'too_fast' && !this.want) return; this.fail(code === 'no_room' && this.restarted ? 'Der Server musste neu beginnen, euer Feuer ist erloschen. Öffnet einen neuen Raum.' : message);
+    if (code === 'too_fast' && !this.want) return; this.fail(code === 'no_room' && this.restarted ? 'Der Server musste neu starten, euren Raum gibt es nicht mehr. Öffnet einen neuen.' : message);
   }
 
   // ------------------------------------------------------------ Lebenszeichen

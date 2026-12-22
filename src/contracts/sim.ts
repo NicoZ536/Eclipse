@@ -201,7 +201,7 @@ export interface MapSpec { regionId: RegionId; seed: number; difficulty: Difficu
 
 // ---------------------------------------------------------------- Lauf
 
-export interface RunPlayerLoot { xp: number; resources: Partial<Record<ResourceId, number>>; items: ItemInstance[]; kills: number; damage: number; healing: number; downs: number }
+export interface RunPlayerLoot { xp: number; resources: Partial<Record<ResourceId, number>>; items: ItemInstance[]; kills: number; damage: number; healing: number; downs: number; /** Kennungen der Funde, die schon in diesem Lauf angelegt wurden: Sie gehören bereits zum Charakter und stehen in `items` nur noch für Zähler und Pechschutz */ claimed?: string[] }
 export interface BoonRef { id: string; rank: number }
 export interface RunState {
   phase: 'hub' | 'active' | 'victory' | 'failed';

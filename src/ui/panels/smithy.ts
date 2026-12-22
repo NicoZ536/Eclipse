@@ -29,17 +29,17 @@ export function smithyPanel(ui: Ui, arg?: string): View {
   const picker = (fits: (i: ItemInstance) => boolean, onpick: () => void) => {
     const c = hero(), worn = EQUIP_SLOTS.map((s) => c.equipment[s]).filter((i): i is ItemInstance => !!i && fits(i)), bag = c.inventory.filter(fits).sort(byWorth);
     const cell = (i: ItemInstance, equipped: boolean) => itemCell(ui, i, { selected: i.uid === picked, equipped, fk: i.uid, onclick: () => { ui.click(); picked = i.uid; affix = 0; struck = null; onpick(); } });
-    return h('div.bl-grid.single.scroll', { 'data-keep': 'forge' }, worn.length ? [h('h4', 'Getragen'), h('div.bl-cells', worn.map((i) => cell(i, true)))] : null, bag.length ? [h('h4', 'Gepäck'), h('div.bl-cells', bag.map((i) => cell(i, false)))] : null, worn.length + bag.length ? null : h('p.dim', 'Hier liegt nichts, woran sich arbeiten ließe.'));
+    return h('div.bl-grid.single.scroll', { 'data-keep': 'forge' }, worn.length ? [h('h4', 'Getragen'), h('div.bl-cells', worn.map((i) => cell(i, true)))] : null, bag.length ? [h('h4', 'Gepäck'), h('div.bl-cells', bag.map((i) => cell(i, false)))] : null, worn.length + bag.length ? null : h('p.dim', 'Du hast nichts, was sich bearbeiten lässt.'));
   };
 
   // ---- Verstärken
   const forge = () => {
-    const at = find(picked), it = at?.item, list = picker(() => true, () => view.redraw()); if (!it) return split(list, hush('smithy', 'Was soll härter werden?', 'Wähle einen Gegenstand.'));
+    const at = find(picked), it = at?.item, list = picker(() => true, () => view.redraw()); if (!it) return split(list, hush('smithy', 'Was soll ich dir verstärken?', 'Wähle einen Gegenstand.'));
     const p = app.profile, cost = itemUpgradeCost(p, it), cap = maxUpgrade(p), full = it.upgrade >= MAX_UPGRADE, now = describeItem(it), next = describeItem({ ...it, upgrade: it.upgrade + 1 });
     const rows = [...now.base.map((l, i) => ({ l, n: next.base[i]! })), ...now.affixes.map((l, i) => ({ l, n: next.affixes[i]! }))];
     return split(list, detail('forge-' + it.uid, [
       itemHead(it), sparks(it.uid), h('div.bl-heat', { 'aria-label': `Schmiedestufe ${it.upgrade} von ${MAX_UPGRADE}` }, Array.from({ length: MAX_UPGRADE }, (_, i) => h('i', { class: i < it.upgrade ? 'on' : i === it.upgrade && cost ? 'next' : i >= cap ? 'shut' : '' })), h('span', full ? 'Vollendet' : `+${it.upgrade} → +${it.upgrade + 1}`)),
-      full ? h('p.dim', 'Besser wird dieses Stück nicht mehr.') : h('ul.bl-shift', rows.map(({ l, n }) => { const [a, b] = fromTo(l.stat, l.value, n.value); return h('li', h('span', affixDef(l.stat).label), h('small', a), h('i', '→'), h('b', b)); })),
+      full ? h('p.dim', 'Besser wird dieser Gegenstand nicht mehr.') : h('ul.bl-shift', rows.map(({ l, n }) => { const [a, b] = fromTo(l.stat, l.value, n.value); return h('li', h('span', affixDef(l.stat).label), h('small', a), h('i', '→'), h('b', b)); })),
       now.legendary ? h('p.bl-note', 'Legendäre Wirkungen und Set-Boni bleiben unverändert.') : null,
     ], actBar(ui, { label: 'Verstärken', icon: 'hammer', cost, block: full ? 'Höchste Schmiedestufe erreicht' : cost ? null : `Diese Schmiede schafft nur +${cap}. Baue sie aus.`, run: () => { if (ui.act(upgradeItem(it.uid), undefined, 'ui_enhance').ok) { struck = { uid: it.uid, at: performance.now() }; view.redraw(); } } })));
   };
@@ -47,10 +47,10 @@ export function smithyPanel(ui: Ui, arg?: string): View {
   // ---- Umschmieden
   const rework = () => {
     const at = find(picked), it = at?.item.affixes.length ? at.item : null, list = picker((i) => i.affixes.length > 0, () => view.redraw());
-    if (!it) return split(list, hush('smithy', 'Sag mir, welcher Zug dich stört.', 'Eine Eigenschaft wird durch eine zufällige andere ersetzt.'));
+    if (!it) return split(list, hush('smithy', 'Was stört dich an dem Stück? Ich schmiede es um.', 'Eine Eigenschaft wird durch eine zufällige andere ersetzt.'));
     const p = app.profile, cost = rerollCost(p, it), lines = describeItem(it).affixes; affix = Math.min(affix, lines.length - 1); const mine = struck?.uid === it.uid ? struck : null;
     return split(list, detail('rework-' + it.uid, [
-      itemHead(it), sparks(it.uid), h('p.bl-ask', 'Welche Eigenschaft soll weichen?'),
+      itemHead(it), sparks(it.uid), h('p.bl-ask', 'Welche Eigenschaft willst du ersetzen?'),
       h('div.bl-affixes', { role: 'radiogroup', 'aria-label': 'Eigenschaft' }, lines.map((l, i) => h('button.bl-row', { type: 'button', role: 'radio', 'aria-checked': String(i === affix), 'data-fk': 'afx' + i, class: mine && i === affix ? 'fresh' : '', onclick: () => { ui.click(); affix = i; struck = null; view.redraw(); } },
         h('i.dot'), h('span', h('b', l.text), h('small', mine?.old && i === affix ? h('s', mine.old) : `möglich ${l.range}`)), h('i.roll', { style: `--q:${(l.quality ?? 1).toFixed(3)}` }, h('i'))))),
       h('p.bl-note', it.rerolls ? `Schon ${it.rerolls === 1 ? 'einmal' : it.rerolls + '-mal'} umgeschmiedet. Jeder weitere Versuch kostet mehr.` : 'Die neue Eigenschaft ist zufällig und unterscheidet sich von allen vorhandenen.'),
@@ -63,9 +63,9 @@ export function smithyPanel(ui: Ui, arg?: string): View {
     const cost = craftCost(p, r), fresh = find(made)?.item, set = (fn: () => void) => () => { ui.click(); fn(); made = null; view.redraw(); };
     const affixes = RARITY_DEF[r].affixes, what = slot === 'weapon' ? weaponName(c.classId, w) : SLOT_NAME[slot];
     const choice = h('div.bl-grid.scroll', { 'data-keep': 'craft' },
-      h('h4', 'Was soll entstehen?'), h('div.bl-kinds', { role: 'radiogroup', 'aria-label': 'Platz' }, ITEM_SLOT_TYPES.map((s) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(s === slot), 'data-fk': 'slot-' + s, onclick: set(() => { slot = s; }) }, engraved(s === 'weapon' ? w : s), h('span', SLOT_NAME[s])))),
+      h('h4', 'Was willst du herstellen?'), h('div.bl-kinds', { role: 'radiogroup', 'aria-label': 'Platz' }, ITEM_SLOT_TYPES.map((s) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(s === slot), 'data-fk': 'slot-' + s, onclick: set(() => { slot = s; }) }, engraved(s === 'weapon' ? w : s), h('span', SLOT_NAME[s])))),
       slot === 'weapon' ? [h('h4', 'Waffenart'), h('div.bl-kinds.wide', { role: 'radiogroup', 'aria-label': 'Waffenart' }, kinds.map((k) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === w), 'data-fk': 'wp-' + k, onclick: set(() => { weapon = k; }) }, engraved(k), h('span', weaponName(c.classId, k)))))] : null,
-      h('h4', 'Güte'), h('div.bl-grades', { role: 'radiogroup', 'aria-label': 'Güte' }, RARITIES.filter((x) => x !== 'mythic').map((x) => { const shut = rank(x) > rank(best); return h('button.bl-chip.bl-rar', { type: 'button', role: 'radio', 'aria-checked': String(x === r), 'data-fk': 'rar-' + x, disabled: shut, style: `--r:${RARITY_COLOR[x]}`, onclick: set(() => { rarity = x; }) }, shut ? icon('lock') : null, h('span', RARITY_NAME[x])); })));
+      h('h4', 'Seltenheit'), h('div.bl-grades', { role: 'radiogroup', 'aria-label': 'Seltenheit' }, RARITIES.filter((x) => x !== 'mythic').map((x) => { const shut = rank(x) > rank(best); return h('button.bl-chip.bl-rar', { type: 'button', role: 'radio', 'aria-checked': String(x === r), 'data-fk': 'rar-' + x, disabled: shut, style: `--r:${RARITY_COLOR[x]}`, onclick: set(() => { rarity = x; }) }, shut ? icon('lock') : null, h('span', RARITY_NAME[x])); })));
     if (fresh) return split(choice, detail('made', [h('div.bl-reveal', h('p.bl-ask', 'Noch heiß vom Amboss'), itemHead(fresh), h('i.bl-sparks'), itemBody(ui, fresh, { compare: true }))],
       // Unter dem Finger, der eben „Schmieden“ traf, liegt das Harmlose. Eigene Kennungen, damit auch der Fokus nicht auf „Anlegen“ springt.
       h('footer.bl-act', canEquip(c, fresh) ? btn(ui, 'Anlegen', () => { if (ui.act(equip(fresh.uid), undefined, 'equip').ok) { made = null; view.redraw(); } }, { tone: 'primary', icon: 'check', fk: 'made-equip', sound: false }) : h('span'), btn(ui, 'Weiter', () => { made = null; view.redraw(); }, { icon: 'smithy', fk: 'made-next' }))));
@@ -75,9 +75,9 @@ export function smithyPanel(ui: Ui, arg?: string): View {
   };
 
   const scrap = bulkPane(ui, () => view.redraw(), {
-    key: 'scrap', verb: 'Zerlegen', icon: 'salvage', run: salvage, emptyText: 'Was du trägst, bleibt unangetastet. Bring von draußen etwas für die Esse mit.', warn: 'Zerlegtes kehrt nicht zurück.',
-    idle: hush('smithy', 'Altes Eisen nehme ich immer.', 'Wähle, was in die Esse soll. Gesperrtes bleibt verschont.'),
-    preview: (items) => [h('h4', 'Das bleibt übrig'), yields(items.reduce<Cost>((s, i) => addCost(s, salvageValue(i)), {}))],
+    key: 'scrap', verb: 'Zerlegen', icon: 'salvage', run: salvage, emptyText: 'Was du trägst, wird nicht zerlegt. Bring von draußen etwas für die Esse mit.', warn: 'Zerlegte Gegenstände sind endgültig weg.',
+    idle: hush('smithy', 'Altes Eisen nehme ich immer.', 'Wähle aus, was du zerlegen willst. Gesperrte Gegenstände sind sicher.'),
+    preview: (items) => [h('h4', 'Du erhältst'), yields(items.reduce<Cost>((s, i) => addCost(s, salvageValue(i)), {}))],
   });
   const view: BuildingView = buildingView(ui, 'smithy', [
     { id: 'forge', label: 'Verstärken', icon: 'hammer', draw: forge }, { id: 'rework', label: 'Umschmieden', icon: 'refresh', draw: rework },

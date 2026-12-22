@@ -8,6 +8,7 @@ import { formatStat } from '../data/affixes';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
 import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
 import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
+import { elementsOf } from './setup';
 
 // ---------------------------------------------------------------- Gebäude
 export const MAX_BUILDING = 3;
@@ -22,12 +23,12 @@ const BUILDING_COST: Record<BuildingId, [Cost, Cost, Cost]> = {
 };
 /** Wirkung jeder Stufe 0..3 in Worten. */
 export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string]> = {
-  smithy: ['Zerlegen, aufwerten bis +3, Ungewöhnliches herstellen.', 'Aufwerten bis +5, Affixe neu würfeln, Seltenes herstellen.', 'Aufwerten bis +8, Episches herstellen.', 'Aufwerten bis +10, Legendäres herstellen.'],
-  archive: ['Fähigkeiten bis Level 8 erlernen.', 'Fähigkeiten bis Level 14 und weitere Ultimates, 10 % günstiger, +3 % Erfahrung.', 'Alle Fähigkeiten, 20 % günstiger, +6 % Erfahrung.', '30 % günstiger, +9 % Erfahrung.'],
+  smithy: ['Zerlegen, verstärken bis +3, Ungewöhnliches herstellen.', 'Verstärken bis +5, Eigenschaften umschmieden, Seltenes herstellen.', 'Verstärken bis +8, Episches herstellen.', 'Verstärken bis +10, Legendäres herstellen.'],
+  archive: ['Fähigkeiten bis Level 8 erlernen.', 'Fähigkeiten bis Level 14 und weitere ultimative Fähigkeiten, 10 % günstiger, +3 % Erfahrung.', 'Alle Fähigkeiten, 20 % günstiger, +6 % Erfahrung.', '30 % günstiger, +9 % Erfahrung.'],
   sanctuary: ['Erste Verbesserungen und Tausch mit hohem Verlust.', 'Weitere Ränge der Verbesserungen, besserer Tausch.', 'Höhere Ränge, Gelübde, besserer Tausch.', 'Alle Verbesserungen, bester Tausch.'],
   market: ['4 Angebote bis Selten.', '6 Angebote bis Episch.', '8 Angebote, 10 % günstiger.', '10 Angebote bis Legendär, 20 % günstiger.'],
   training: ['Klasse und Begleiter wählen.', '+5 % Erfahrung, Zurücksetzen zum halben Preis.', '+10 % Erfahrung, Zurücksetzen kostenlos.', '+15 % Erfahrung.'],
-  portal: ['Reise in freigeschaltete Gebiete.', '+5 % Rohstoffe aus Siegen, +7 % Rettung bei Niederlage.', '+10 % Rohstoffe aus Siegen, +14 % Rettung bei Niederlage.', '+15 % Rohstoffe aus Siegen, +21 % Rettung bei Niederlage.'],
+  portal: ['Reise in freigeschaltete Gebiete.', '+5 % Vorräte bei einem Sieg, +7 % gerettete Vorräte bei einer Niederlage.', '+10 % Vorräte bei einem Sieg, +14 % gerettete Vorräte bei einer Niederlage.', '+15 % Vorräte bei einem Sieg, +21 % gerettete Vorräte bei einer Niederlage.'],
 };
 export const buildingCost = (p: ProfileSave, id: BuildingId): Cost | null => BUILDING_COST[id][p.hub.buildings[id]] ?? null;
 export const buildingInfo = (p: ProfileSave, id: BuildingId) => { const level = p.hub.buildings[id]; return { id, name: BUILDING_NAME[id], level, max: MAX_BUILDING, cost: buildingCost(p, id), current: BUILDING_EFFECT[id][level]!, next: BUILDING_EFFECT[id][level + 1] ?? null }; };
@@ -54,9 +55,9 @@ export function rerollCost(p: ProfileSave, it: ItemInstance): Cost | null {
 }
 /** Ersetzt ein Affix durch ein anderes, zufälliges. Jeder weitere Wurf am selben Gegenstand kostet mehr. */
 export const rerollAffix = (uid: string, index: number): MetaAction => (p, c) => {
-  const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); const it = at.item; if (!it.affixes[index]) return fail('Kein Affix gewählt');
+  const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); const it = at.item; if (!it.affixes[index]) return fail('Keine Eigenschaft gewählt');
   const cost = rerollCost(p, it); if (!cost) return fail('Benötigt Schmiede Stufe 1'); const no = pay(p, cost); if (no) return no;
-  const a = rollAffix(metaRng(), it.slot, it.itemLevel, it.rarity, it.classId ?? c.classId, it.affixes.map((x) => x.stat))!;
+  const a = rollAffix(metaRng(), it.slot, it.itemLevel, it.rarity, it.classId ?? c.classId, it.affixes.map((x) => x.stat), elementsOf(c))!;
   it.affixes[index] = a; it.rerolls = (it.rerolls ?? 0) + 1; return done(`Neu: ${formatStat(a.stat, a.value)}`);
 };
 const CRAFT_BASE: Record<Rarity, Cost | null> = {
@@ -71,10 +72,10 @@ export function craftCost(p: ProfileSave, r: Rarity): Cost | null {
 }
 export const craftItem = (o: { slot: ItemInstance['slot']; weapon?: WeaponType; rarity: Rarity }): MetaAction => (p, c) => {
   if (!ITEM_SLOT_TYPES.includes(o.slot) || !RARITIES.includes(o.rarity)) return fail('Ungültige Auswahl');
-  if (o.slot === 'weapon' && o.weapon && !CLASS_WEAPONS[c.classId].includes(o.weapon)) return fail('Diese Waffe führt deine Klasse nicht');
+  if (o.slot === 'weapon' && o.weapon && !CLASS_WEAPONS[c.classId].includes(o.weapon)) return fail('Diese Waffe kann deine Klasse nicht tragen');
   const cost = craftCost(p, o.rarity); if (!cost) return fail(o.rarity === 'mythic' ? 'Mythisches lässt sich nicht schmieden' : 'Dafür muss die Schmiede ausgebaut werden');
-  if (c.inventory.length >= INVENTORY_CAP) return fail('Gepäck ist voll'); const no = pay(p, cost); if (no) return no;
-  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity });
+  if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll'); const no = pay(p, cost); if (no) return no;
+  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity, elements: elementsOf(c) });
   c.inventory.push(it); count(p, 'crafted'); return done(`Geschmiedet: ${it.name} (${RARITY_NAME[it.rarity]})`);
 };
 
@@ -87,7 +88,7 @@ const PRICE: Record<Rarity, number> = { common: 5, uncommon: 6, rare: 8, epic: 1
 export const buyPrice = (it: ItemInstance): number => sellValue(it) * PRICE[it.rarity];
 function rollMarket(p: ProfileSave, c: CharacterSave, seed: number): MarketOffer[] {
   const rng = new Rng(hash2(seed, 0x3a7)), b = p.hub.buildings.market, weapon = c.equipment.weapon?.weapon;
-  return Array.from({ length: OFFERS[b]! }, (_, i) => { const item = generateItem(rng, { itemLevel: Math.max(1, c.level + rng.int(-1, 1 + b)), classId: c.classId, luck: 0.3 + b * 0.35, min: i === 0 ? 'rare' : 'uncommon', max: MARKET_MAX[b], prefer: weapon }); return { item, price: Math.round(buyPrice(item) * DISCOUNT[b]!), sold: false }; });
+  return Array.from({ length: OFFERS[b]! }, (_, i) => { const item = generateItem(rng, { itemLevel: Math.max(1, c.level + rng.int(-1, 1 + b)), classId: c.classId, luck: 0.3 + b * 0.35, min: i === 0 ? 'rare' : 'uncommon', max: MARKET_MAX[b], prefer: weapon, elements: elementsOf(c) }); return { item, price: Math.round(buyPrice(item) * DISCOUNT[b]!), sold: false }; });
 }
 /** Aktuelles Angebot. Solange nichts gekauft wurde, entsteht es deterministisch aus dem Startwert – die UI liest immer hierüber. */
 export function marketOffers(p: ProfileSave, c: CharacterSave): MarketOffer[] {
@@ -97,11 +98,11 @@ export function marketOffers(p: ProfileSave, c: CharacterSave): MarketOffer[] {
 /** Neues Angebot (nach jedem Lauf und beim Erneuern). */
 export function restockMarket(p: ProfileSave, c: CharacterSave) { p.hub.market.seed = metaRng().int(1, 2 ** 31); p.hub.market.items = rollMarket(p, c, p.hub.market.seed); p.hub.market.owner = c.id; delete p.hub.market.others; }
 export const buyMarketItem = (index: number): MetaAction => (p, c) => {
-  const list = marketOffers(p, c), o = list[index]; if (!o) return fail('Angebot nicht gefunden'); if (o.sold) return fail('Bereits verkauft'); if (!canEquip(c, o.item)) return fail('Passt nicht zu deiner Klasse'); if (c.inventory.length >= INVENTORY_CAP) return fail('Gepäck ist voll');
+  const list = marketOffers(p, c), o = list[index]; if (!o) return fail('Angebot nicht gefunden'); if (o.sold) return fail('Bereits verkauft'); if (!canEquip(c, o.item)) return fail('Passt nicht zu deiner Klasse'); if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll');
   const no = pay(p, { gold: o.price }); if (no) return no; if (list !== p.hub.market.items) (p.hub.market.others ??= {})[c.id] = list; o.sold = true; c.inventory.push({ ...structuredClone(o.item), uid: findItem(c, o.item.uid) ? newId() : o.item.uid, isNew: true }); count(p, 'bought'); return done(`${o.item.name} gekauft`);
 };
 export const marketRefreshCost = (p: ProfileSave): Cost => ({ gold: 40 + 14 * (activeCharacter(p)?.level ?? 1) });
-export const refreshMarket = (): MetaAction => (p, c) => { const no = pay(p, marketRefreshCost(p)); if (no) return no; restockMarket(p, c); return done('Neue Waren eingetroffen'); };
+export const refreshMarket = (): MetaAction => (p, c) => { const no = pay(p, marketRefreshCost(p)); if (no) return no; restockMarket(p, c); return done('Es gibt neue Ware'); };
 
 // ---------------------------------------------------------------- Heiligtum
 /** Kosten des nächsten Rangs; null = Höchstrang. */
@@ -109,7 +110,7 @@ export function sanctuaryCost(p: ProfileSave, id: string): Cost | null { const d
 export interface SanctuaryEntry { def: SanctuaryDef; rank: number; cost: Cost | null; /** Grund der Sperre (Kosten ausgenommen) */ blocked: string | null; current: string | null; next: string | null }
 export const sanctuaryList = (p: ProfileSave): SanctuaryEntry[] => SANCTUARY.map((def) => { const r = p.hub.sanctuary[def.id] ?? 0; return { def, rank: r, cost: sanctuaryCost(p, def.id), blocked: sanctuaryBlock(p, def), current: r ? def.desc(r) : null, next: r < def.maxRank ? def.desc(r + 1) : null }; });
 function sanctuaryBlock(p: ProfileSave, d: SanctuaryDef): string | null {
-  const r = p.hub.sanctuary[d.id] ?? 0; if (r >= d.maxRank) return d.group ? 'Dieses Gelübde bindet dich bereits' : 'Höchster Rang erreicht';
+  const r = p.hub.sanctuary[d.id] ?? 0; if (r >= d.maxRank) return d.group ? 'Dieses Gelübde gilt schon' : 'Höchster Rang erreicht';
   const need = d.building[r] ?? 0; return p.hub.buildings.sanctuary < need ? `Benötigt Heiligtum Stufe ${need}` : null;
 }
 export const buySanctuary = (id: string): MetaAction => (p) => {

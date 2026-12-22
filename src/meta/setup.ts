@@ -5,6 +5,7 @@ import { ATTRIBUTE_IDS } from '../contracts/meta';
 import type { ClassId, Element } from '../contracts/ids';
 import { RARITIES } from '../contracts/ids';
 import { clamp } from '../core/math';
+import { usedElements } from '../sim/elements';
 import { Abilities, Classes, Effects, Talents } from '../sim/registry';
 import { itemStats } from '../data/items';
 import { setEffects } from '../data/legendaries';
@@ -19,6 +20,9 @@ export const ATTRIBUTE_EFFECT = {
 /** Obergrenzen der fertigen Werte. */
 export const STAT_CAP = { critChance: 0.75, critDamage: 4, attackSpeed: 1.8, moveSpeed: 1.35, cdr: 0.45, lifesteal: 0.15, resist: 0.6 } as const;
 export const BASE_POTIONS = 3;
+
+/** Elemente, die dieser Charakter mit Waffe und belegten Fähigkeiten einsetzt */
+export const elementsOf = (c: CharacterSave): Element[] => usedElements({ classId: c.classId, weapon: c.equipment.weapon?.weapon, abilities: c.loadout.abilities, ultimate: c.loadout.ultimate });
 
 const pctStat = (n: number) => 1 + n;
 /** Attribute aus Charakter und Ausrüstung. */

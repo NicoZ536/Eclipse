@@ -14,8 +14,8 @@ export function accessArea(ui: Ui): AccessArea {
   const update = () => {
     const s = app.account.state; clearTimeout(timer); if (s.status !== 'checking') began = -1; else { if (began < 0) began = performance.now(); const left = CHECK_QUIET_MS - (performance.now() - began); if (left > 0) timer = setTimeout(update, left + 5); }
     const a = accessOf(s, performance.now() - began), key = JSON.stringify(a); if (key === drawn) return; drawn = key; el.dataset.kind = a.kind;
-    redraw(el, a.kind === 'checking' ? [h('p.acc-checking', { role: 'status' }, a.text)] : a.kind === 'signin' ? [text('Anmelden', 'acc-door', signIn)]
-      : a.kind === 'expired' ? [text('Anmelden', 'acc-door', signIn), h('p.acc-gone', { role: 'status' }, a.text)]
+    redraw(el, a.kind === 'checking' ? [h('p.acc-checking', { role: 'status' }, icon('character'), a.text)] : a.kind === 'signin' ? [text('Anmelden', 'acc-door', signIn)]
+      : a.kind === 'expired' ? [text('Anmelden', 'acc-door', signIn), h('p.acc-gone', { role: 'status' }, (a.text.match(/[^.]+\./g) ?? [a.text]).map((l) => h('span', l.trim())))]
       : a.kind === 'account' ? [h('button.acc-door.own', { type: 'button', 'data-fk': 'acc-door', 'aria-label': `Konto ${a.name}. ${a.note ?? syncText({ sync: a.sync, syncedAt: 0 }, 0)}`, onclick: () => { ui.click(); if (app.account.state.choice) void desk(ui).decide(); else ui.open('settings', 'account'); } },
         icon('character'), h('span', h('b', a.name), a.note ? h('small', a.note) : null), h('i.acc-sync', { class: SYNC_SIGN[a.sync].tone }, icon(SYNC_SIGN[a.sync].glyph)))] : []);
   };
@@ -33,8 +33,8 @@ export async function together(ui: Ui, then: () => void): Promise<void> {
     for (let step = 0; step < 4; step++) {
       const gate = roomGate(app.account.state); if (gate === 'open') return then();
       if (gate === 'closed') { ui.audio.ui('error'); return ui.toast(NO_SERVER, 'bad'); }
-      if (gate === 'wait') { ui.toast('Die Glut wird geprüft …'); if (!await settled(ui)) return; }
-      else if (gate === 'signin') { if (!await desk(ui).signIn({ why: app.invite ? 'Für die Einladung brauchst du ein Konto.' : 'Für gemeinsame Reisen brauchst du ein Konto.' })) return; }
+      if (gate === 'wait') { ui.toast('Konto wird geprüft …'); if (!await settled(ui)) return; }
+      else if (gate === 'signin') { if (!await desk(ui).signIn({ why: app.invite ? 'Für die Einladung brauchst du ein Konto.' : 'Zum gemeinsamen Spielen brauchst du ein Konto.' })) return; }
       else if (!await desk(ui).decide()) return;
     }
   } finally { walking = false; }

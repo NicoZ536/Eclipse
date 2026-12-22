@@ -31,7 +31,7 @@ reg(
     ],
     heavy: {
       name: 'Arkaner Strahl',
-      desc: 'Durchdringender Strahl über 11 m: 230 % Schaden.',
+      desc: 'Ein Strahl durchdringt alles auf 11 m und verursacht 230 % Schaden.',
       t: [0.4, 0.14, 0.32],
       anim: 'cast',
       range: 10,
@@ -75,7 +75,7 @@ reg(
       }),
     heavy: {
       name: 'Runenring',
-      desc: 'Entlädt alle Runen im Umkreis von 3,8 m: 175 % Schaden und 2 Stapel Elektrisiert für 6 s.',
+      desc: 'Du entlädst alle Runen im Umkreis von 3,8 m. Sie verursachen 175 % Schaden und 2 Stapel Elektrisiert für 6 s.',
       t: [0.26, 0.1, 0.28],
       anim: 'castGround',
       range: 3.4,
@@ -127,7 +127,7 @@ reg(
     ],
     heavy: {
       name: 'Splitterwurf',
-      desc: 'Lässt am Zielpunkt einen Kristall wachsen, der nach 0,45 s zerspringt: 250 % Schaden im Umkreis von 3 m.',
+      desc: 'Am Zielpunkt wächst ein Kristall, der nach 0,45 s zerspringt und 250 % Schaden im Umkreis von 3 m verursacht.',
       t: [0.3, 0.1, 0.32],
       anim: 'throw',
       range: 10,

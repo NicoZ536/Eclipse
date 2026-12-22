@@ -22,10 +22,10 @@ export const slotType = (s: EquipSlot): ItemSlotType => (s === 'ring1' || s === 
 /** Anzahl zusätzlicher Einschränkungen (Gruppe und Platz sind anderswo sichtbar). */
 export const activeFilters = (f: BagFilter): number => (f.rarities.length ? 1 : 0) + +f.usable + +f.fresh + +f.set;
 
-/** Sichtbares Gepäck. `fresh` enthält alles, was beim Öffnen des Fensters neu war. */
-export function arrange(c: CharacterSave, f: BagFilter, fresh: ReadonlySet<string> = new Set()): ItemInstance[] {
+/** Sichtbares Gepäck, mit `from` auch andere Stücke wie die Funde der Reise. `fresh` enthält alles, was beim Öffnen des Fensters neu war. */
+export function arrange(c: CharacterSave, f: BagFilter, fresh: ReadonlySet<string> = new Set(), from: readonly ItemInstance[] = c.inventory): ItemInstance[] {
   const want = f.slot ? slotType(f.slot) : null;
-  const list = c.inventory.map((it, i) => ({ it, i, score: 0 })).filter(({ it }) => (want ? it.slot === want : f.group === 'all' || GROUP_SLOTS[f.group].includes(it.slot))
+  const list = from.map((it, i) => ({ it, i, score: 0 })).filter(({ it }) => (want ? it.slot === want : f.group === 'all' || GROUP_SLOTS[f.group].includes(it.slot))
     && (!f.rarities.length || f.rarities.includes(it.rarity)) && (!f.usable || canEquip(c, it)) && (!f.fresh || fresh.has(it.uid) || it.isNew) && (!f.set || !!it.setId));
   if (f.sort === 'score' || f.sort === 'rarity') for (const x of list) x.score = itemScore(c, x.it) - (canEquip(c, x.it) ? 0 : 10000);
   const by: Record<BagSort, (a: typeof list[number], b: typeof list[number]) => number> = {
@@ -33,10 +33,12 @@ export function arrange(c: CharacterSave, f: BagFilter, fresh: ReadonlySet<strin
   };
   return list.sort((a, b) => by[f.sort](a, b) || b.i - a.i).map((x) => x.it);
 }
-/** Kennungen aller ungesperrten Gegenstände bis einschließlich dieser Seltenheit. */
-export const pickUpTo = (list: ItemInstance[], max: Rarity): string[] => { const top = rank(max); return list.filter((i) => !i.locked && rank(i.rarity) <= top).map((i) => i.uid); };
+/** Kennungen aller ungesperrten Gegenstände bis einschließlich dieser Seltenheit. `spare` nimmt aus, was der Held besser selbst trägt. */
+export const pickUpTo = (list: ItemInstance[], max: Rarity, spare: (i: ItemInstance) => boolean = () => false): string[] => { const top = rank(max); return list.filter((i) => !i.locked && rank(i.rarity) <= top && !spare(i)).map((i) => i.uid); };
 /** Vor dem Zerlegen oder Verkaufen nachfragen? Ab Episch, bei Sets, legendärer Wirkung oder höherer Schmiedestufe. */
 export const isValuable = (it: ItemInstance): boolean => rank(it.rarity) >= 3 || !!it.legendary || !!it.setId || it.upgrade >= 4;
+/** Ein einzelnes Stück ab Selten geht nie mit einem einzigen Tipp dahin: Es gibt keinen Rückkauf. */
+export const asksFirst = (it: ItemInstance): boolean => rank(it.rarity) >= 2 || isValuable(it);
 /** Gesamtertrag einer Auswahl. */
 export function yieldOf(items: ItemInstance[]): { salvage: Cost; gold: number } {
   const salvage: Cost = {}; let gold = 0;

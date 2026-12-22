@@ -19,7 +19,7 @@ export function goalsTab(ui: Ui, again: () => void): HeroPage {
   const { app } = ui;
   const road = () => { const s = app.profile.story; return h('ol.road', EXPEDITION_REGIONS.map((id, i) => {
     const r = Regions.find(id), open = s.unlockedRegions.includes(id), won = r?.boss ? s.bosses[r.boss] : undefined;
-    return h('li', { class: won ? 'won' : open ? 'open' : 'far' }, h('span.road-mark', ROMAN[i]), h('div', h('b', open || won ? r?.name ?? id : 'Noch verborgen'), h('small', won ? `Bezwungen, ${DIFFICULTY_NAME[won]}` : open ? 'Der Weg steht offen' : 'Der Weg ist versiegelt')));
+    return h('li', { class: won ? 'won' : open ? 'open' : 'far' }, h('span.road-mark', ROMAN[i]), h('div', h('b', open || won ? r?.name ?? id : 'Noch unbekannt'), h('small', won ? `Besiegt, ${DIFFICULTY_NAME[won]}` : open ? 'Freigeschaltet' : 'Noch gesperrt')));
   })); };
   const view = () => {
     const list = goalList(app.profile, app.character!), cats = [...new Map(list.map((g) => [g.category as string, g.categoryName]))]; if (!cats.some(([id]) => id === category)) category = cats[0]?.[0] ?? '';

@@ -37,7 +37,7 @@ function wardShield(w: World, a: Actor, x: number, z: number, r: number) {
 }
 
 reg(Abilities,
-  ability({ id: 'shield_bash', name: 'Schildstoß', desc: 'Schneller Ausfall, der alles vor dir trifft: 250 % Schaden, 2 m Rückstoß und 0,6 s Betäubung. Erschüttert die Haltung schwer.',
+  ability({ id: 'shield_bash', name: 'Schildstoß', desc: 'Du stößt blitzschnell mit dem Schild vor. Alle Gegner vor dir erleiden 250 % Schaden und hohen Haltungsschaden. Sie werden 2 m zurückgestoßen und sind 0,6 s lang betäubt.',
     cooldown: 5, energy: 15, windup: 0.1, active: 0.14, recover: 0.2, anim: 'thrust', lunge: 2, range: 2.8, tags: ['melee'],
     onTick: (c, t) => {
       const act = c.a.action!; if (act.hit || t < 0.1) return; // erst zuschlagen, wenn der Ausfall fast steht
@@ -45,7 +45,7 @@ reg(Abilities,
       strike(c, hit({ shape: cone(2.8, 1.9), damage: crush ? 3.75 : 2.5, knockback: crush ? 0 : 2, poise: 55, status: [st('stun', 0.6 + fv(c.a, 'g_bash_stun'))], fx: crush ? 'shield_crush' : 'shield_bash' }));
     } }),
 
-  ability({ id: 'earthsplitter', name: 'Erdspalter', desc: 'Schwerer Schlag, der den Boden auf 7,5 m aufreißt: 500 % Schaden, Gegner sind 2 s verlangsamt.',
+  ability({ id: 'earthsplitter', name: 'Erdspalter', desc: 'Dein schwerer Schlag reißt den Boden auf 7,5 m Länge auf. Getroffene Gegner erleiden 500 % Schaden und sind 2 s lang verlangsamt.',
     cooldown: 8, energy: 30, windup: 0.28, active: 0.14, recover: 0.3, anim: 'slam', range: 7, tags: ['aoe', 'heavy', 'melee'],
     onActive: (c) => {
       const { w, a, def, aim } = c, after = !!fv(a, 'g_split_after'), l = 7.5 * grow(c), wide = 2.4 * grow(c), fx = sin(aim), fz = cos(aim);
@@ -58,7 +58,7 @@ reg(Abilities,
       if (fv(a, 'g_split_pull')) field(w, a, { look: 'maw', element: 'physical', x: a.x + fx * 4, z: a.z + fz * 4, r: 3 * grow(c), life: 2, pull: 5, tags: ['pull'] });
     } }),
 
-  ability({ id: 'unyielding', name: 'Unerschütterlich', desc: '4 s lang erleidest du nur halben Schaden und trägst einen Schild über 15 % deines Lebens. Löst Verlangsamung, Unterkühlung und Fesseln.',
+  ability({ id: 'unyielding', name: 'Unerschütterlich', desc: 'Du erleidest 4 s lang nur halben Schaden und erhältst einen Schild in Höhe von 15 % deines maximalen Lebens. Du bist sofort nicht mehr verlangsamt, unterkühlt oder festgesetzt.',
     cooldown: 16, energy: 15, windup: 0, active: 0.05, recover: 0.08, anim: 'shout', move: 1, aim: 'self', range: 6, tags: ['defense'],
     onActive: ({ w, a }) => {
       const dur = 4 + fv(a, 'g_uny_dur'), amount = (a.stats.maxHp * (15 + fv(a, 'g_uny_shield'))) / 100, share = fv(a, 'g_uny_share') / 100, p = partnerOf(w, a);
@@ -68,7 +68,7 @@ reg(Abilities,
       w.emit({ type: 'fx', fx: 'unyielding', x: a.x, z: a.z, r: 1.6, element: 'physical' });
     } }),
 
-  ability({ id: 'challenge', name: 'Herausforderung', desc: 'Dein Ruf zwingt alle Gegner im Umkreis von 8 m, 4 s lang dich anzugreifen; nur Bosse widerstehen. Je Gegner erhältst du 6 s lang einen Schild über 6 % deines Lebens, höchstens 30 %.',
+  ability({ id: 'challenge', name: 'Herausforderung', desc: 'Du zwingst alle Gegner im Umkreis von 8 m, dich 4 s lang anzugreifen. Nur Bosse widerstehen. Je Gegner erhältst du 6 s lang einen Schild in Höhe von 6 % deines maximalen Lebens, höchstens 30 %.',
     cooldown: 14, energy: 15, windup: 0.12, active: 0.1, recover: 0.2, anim: 'shout', move: 0.5, aim: 'self', range: 6, tags: ['aoe', 'taunt'],
     onActive: (c) => {
       const { w, a, def } = c, r = 8 * grow(c), foes = foesNear(w, a, a.x, a.z, r), roar = fv(a, 'g_roar_dmg') / 100;
@@ -78,7 +78,7 @@ reg(Abilities,
       if (roar) burst(w, a, a.x, a.z, r, { amount: roar, element: 'physical', poise: fv(a, 'g_roar_poise'), tags: def.tags, ability: def.id, secondary: true });
     } }),
 
-  ability({ id: 'iron_charge', name: 'Eiserner Ansturm', desc: 'Stürmt 7 m voran, kaum aufzuhalten. Jeder Gegner im Weg erleidet einmal 420 % Schaden und wird beiseitegestoßen.',
+  ability({ id: 'iron_charge', name: 'Eiserner Ansturm', desc: 'Du stürmst 7 m nach vorn und bist kaum aufzuhalten. Jeder Gegner im Weg erleidet einmal 420 % Schaden und wird zur Seite gestoßen.',
     // etwas länger aktiv als der Sturm selbst, damit er auch unter Eile vollständig ausläuft
     cooldown: 10, energy: 25, windup: 0.12, active: 0.46, recover: 0.18, anim: 'dash', move: 0, range: 7, armored: true, dodgeCancel: true, tags: ['melee', 'charge'],
     onActive: ({ w, a, aim }) => {
@@ -101,7 +101,7 @@ reg(Abilities,
         mem: { every: 0.5, spec: { amount: v, element: 'fire', poise: 3, tags: ['fire', 'aoe'], ability: def.id, secondary: true } } });
     } }),
 
-  ability({ id: 'warding_banner', name: 'Banner der Wacht', desc: 'Pflanzt für 8 s ein Banner mit 4,5 m Radius. Verbündete darin erleiden 20 % weniger Schaden und gewinnen 15 zusätzliche Ausdauer je Sekunde.',
+  ability({ id: 'warding_banner', name: 'Banner der Wacht', desc: 'Du stellst für 8 s ein Banner auf. Verbündete im Umkreis von 4,5 m erleiden 20 % weniger Schaden und erhalten 15 zusätzliche Ausdauer je Sekunde.',
     cooldown: 18, energy: 35, windup: 0.16, active: 0.1, recover: 0.2, anim: 'castGround', aim: 'point', range: 6, tags: ['protect'],
     onActive: (c) => {
       const { w, a, aimX, aimZ } = c, carried = !!fv(a, 'g_banner_carried'), x = carried ? a.x : aimX, z = carried ? a.z : aimZ, r = 4.5 * grow(c) * (carried ? 0.75 : 1), cut = 0.2 + fv(a, 'g_banner_ward') / 100;
@@ -113,7 +113,7 @@ reg(Abilities,
         } });
     } }),
 
-  ability({ id: 'oath_link', name: 'Blutschwur', desc: 'Bindet dich 8 s lang an einen Gefährten im Umkreis von 12 m, zuerst an den am stärksten verletzten: Er erleidet 40 % weniger Schaden, du trägst, was davon auf sein Leben ginge. Deine Rüstung mildert es, töten kann es dich nicht. Ihr beide regeneriert 1,5 % Leben je Sekunde. Ohne Gefährten in Reichweite: 5 s lang 30 % mehr Schaden.',
+  ability({ id: 'oath_link', name: 'Blutschwur', desc: 'Du schützt 8 s lang einen Gefährten im Umkreis von 12 m, zuerst den am stärksten verletzten. Er erleidet 40 % weniger Schaden. Was davon sein Leben getroffen hätte, trifft dich. Deine Rüstung mildert es, und es kann dich nicht töten. Ihr regeneriert beide 1,5 % Leben je Sekunde. Ist kein Gefährte in Reichweite, verursachst du 5 s lang 30 % mehr Schaden.',
     cooldown: 20, energy: 20, windup: 0.12, active: 0.08, recover: 0.18, anim: 'castUp', move: 0.5, aim: 'self', range: 12, element: 'spirit', tags: ['spirit', 'defense'],
     onActive: ({ w, a }) => {
       const p = woundedMate(w, a, 12);
@@ -126,7 +126,7 @@ reg(Abilities,
       field(w, a, { look: 'oath_ring', element: 'spirit', x: p.x, z: p.z, r: 1.1, life: 8, followId: p.id, onTick: (w2) => lend(w2, p, OATH) });
     } }),
 
-  ability({ id: 'judgement_leap', name: 'Urteilssprung', desc: 'Springt bis zu 9 m weit und schlägt schwer auf: 620 % Schaden im Umkreis von 3,5 m, 1 s Betäubung.',
+  ability({ id: 'judgement_leap', name: 'Urteilssprung', desc: 'Du springst bis zu 9 m weit und schlägst schwer auf. Alle Gegner im Umkreis von 3,5 m erleiden 620 % Schaden und sind 1 s lang betäubt.',
     cooldown: 16, energy: 35, windup: 0.14, active: 0.52, recover: 0.26, anim: 'leap', move: 0, aim: 'point', range: 9, armored: true, tags: ['aoe', 'heavy', 'melee'],
     onActive: (c) => {
       const { w, a, aim } = c, d = dist(a.x, a.z, c.aimX, c.aimZ); dash(a, aim, d, ticks(27), 2.6);
@@ -141,7 +141,7 @@ reg(Abilities,
     } }),
 
   // ---------------------------------------------------------- Ultimates
-  ultimate({ id: 'bulwark', name: 'Bollwerk der Ewigkeit', desc: 'Eine Schutzkuppel (7 m) bricht hervor: 600 % schwerer Schaden, Gegner werden weggestoßen. 10 s lang schluckt sie feindliche Geschosse und verlangsamt Gegner; Verbündete darin erleiden halben Schaden und heilen 2 % Leben je Sekunde.',
+  ultimate({ id: 'bulwark', name: 'Bollwerk der Ewigkeit', desc: 'Du errichtest eine Schutzkuppel mit 7 m Radius. Sie verursacht als schwerer Treffer 600 % Schaden und stößt Gegner weg. 10 s lang schluckt sie feindliche Geschosse und verlangsamt Gegner. Verbündete darin erleiden halben Schaden und regenerieren 2 % Leben je Sekunde.',
     windup: 0.45, active: 0.2, recover: 0.35, anim: 'castGround', aim: 'self', range: 7, element: 'spirit', tags: ['aoe', 'protect'],
     onActive: (c) => {
       const { w, a, def } = c, r = 7 * grow(c);
@@ -152,7 +152,7 @@ reg(Abilities,
         onTick: (w2, z) => { for (const e of inside(w2, z, false)) sustain(w2, e, 'slow', a); } });
     } }),
 
-  ultimate({ id: 'wrath_of_oath', name: 'Zorn des Eides', desc: 'Ein Schrei erschüttert alle Gegner in 4 m (100 % Schaden, schwerer Haltungsschaden). 8 s Raserei: 25 % mehr Schaden, deine Haltung bricht nicht. Jeder Nahkampftreffer schlägt eine Schockwelle, höchstens alle 0,4 s: 60 % Schaden am Ziel, 25 % an anderen in 2,5 m.',
+  ultimate({ id: 'wrath_of_oath', name: 'Zorn des Eides', desc: 'Dein Schrei verursacht im Umkreis von 4 m 100 % Schaden und schweren Haltungsschaden. Danach verursachst du 8 s lang 25 % mehr Schaden, und deine Haltung bricht nicht. Deine Nahkampftreffer lösen höchstens alle 0,4 s eine Schockwelle aus: 60 % Schaden am Ziel, 25 % an anderen im Umkreis von 2,5 m.',
     windup: 0.35, active: 0.15, recover: 0.25, anim: 'roar', aim: 'self', range: 4, tags: ['rage'],
     onActive: (c) => {
       const { w, a, def } = c, dur = 8 + fv(a, 'g_wrath_dur');

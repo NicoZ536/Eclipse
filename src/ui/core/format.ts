@@ -18,7 +18,7 @@ export const nbsp = (s: string): string => s.replace(/(\d) (?=%|(?:s|m|h|Min|Std
 export const playtime = (sec: number) => { const m = Math.floor(sec / 60); return m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std. ${m % 60} Min.`; };
 
 export const SLOT_NAME: Record<EquipSlot | 'ring', string> = {
-  weapon: 'Waffe', offhand: 'Nebenhand', helm: 'Helm', chest: 'Rüstung', gloves: 'Handschuhe', legs: 'Beinschutz', boots: 'Stiefel', amulet: 'Amulett', ring: 'Ring', ring1: 'Ring I', ring2: 'Ring II',
+  weapon: 'Waffe', offhand: 'Nebenhand', helm: 'Helm', chest: 'Brust', gloves: 'Handschuhe', legs: 'Beinschutz', boots: 'Stiefel', amulet: 'Amulett', ring: 'Ring', ring1: 'Ring I', ring2: 'Ring II',
 };
 export const WEAPON_NAME: Record<WeaponType, string> = {
   sword_shield: 'Schwert und Schild', hammer: 'Zweihandhammer', greatsword: 'Großschwert', daggers: 'Dolche', shortsword: 'Kurzschwert', shadowblades: 'Schattenklingen',
@@ -26,12 +26,12 @@ export const WEAPON_NAME: Record<WeaponType, string> = {
 };
 export const DIFFICULTY_NAME: Record<DifficultyId, string> = { wanderer: 'Wanderer', veteran: 'Veteran', nightmare: 'Albtraum', eclipse: 'Eclipse' };
 export const DIFFICULTY_TEXT: Record<DifficultyId, string> = {
-  wanderer: 'Die Finsternis beobachtet nur.', veteran: 'Gegner sind zäher und schlagen härter zu.', nightmare: 'Jeder Fehler wiegt schwer. Bessere Beute.', eclipse: 'Für Wanderer, die nichts mehr zu verlieren haben.',
+  wanderer: 'Genau richtig für den Anfang.', veteran: 'Gegner sind zäher und schlagen härter zu.', nightmare: 'Fehler sind teuer, dafür ist die Beute besser.', eclipse: 'Die härtesten Gegner und die beste Beute.',
 };
 const BASE_STAT: Record<string, string> = {
   strength: 'Stärke', dexterity: 'Geschicklichkeit', intelligence: 'Intelligenz', vitality: 'Vitalität', critChance: 'Kritische Trefferchance', critDamage: 'Kritischer Schaden', attackSpeed: 'Angriffstempo',
-  moveSpeed: 'Bewegungstempo', armor: 'Rüstung', cdr: 'Abklingzeit verkürzt', hpRegen: 'Lebensregeneration', maxHp: 'Leben', maxEnergy: 'Energie', maxStamina: 'Ausdauer', energyRegen: 'Energieregeneration', staminaRegen: 'Ausdauerregeneration',
-  healPower: 'Heilkraft', lifesteal: 'Lebensraub', resist: 'Widerstand', power: 'Angriffskraft',
+  moveSpeed: 'Lauftempo', armor: 'Rüstung', cdr: 'Abklingzeitverkürzung', hpRegen: 'Lebensregeneration', maxHp: 'Leben', maxEnergy: 'Energie', maxStamina: 'Ausdauer', energyRegen: 'Energieregeneration', staminaRegen: 'Ausdauerregeneration',
+  healPower: 'Heilkraft', lifesteal: 'Lebensraub', resist: 'Widerstand', power: 'Kraft',
 };
 export const statName = (s: AffixStat | keyof StatBlock): string => (s.startsWith('elem_') ? `${ELEMENT_NAME[s.slice(5) as keyof typeof ELEMENT_NAME]}schaden` : BASE_STAT[s] ?? s);
 const PERCENT = new Set(['critChance', 'critDamage', 'attackSpeed', 'moveSpeed', 'cdr', 'healPower', 'lifesteal', 'resist']);
@@ -40,7 +40,8 @@ export const isPercent = (s: string) => PERCENT.has(s) || s.startsWith('elem_');
 export const affixValue = (s: AffixStat, v: number, sign = true) => `${v < 0 ? '−' : sign ? '+' : ''}${isPercent(s) ? num1(Math.abs(v) * 100) + ' %' : num1(Math.abs(v))}`;
 
 export const slotsFor = (t: ItemSlotType): EquipSlot[] => (t === 'ring' ? ['ring1', 'ring2'] : [t]);
-export const itemIcon = (it: Pick<ItemInstance, 'slot' | 'weapon'>) => (it.slot === 'weapon' && it.weapon ? it.weapon : it.slot);
+/** Zeichen eines Stücks: Waffen nach Waffenart, Nebenhände nach ihrer Art (o_shield, o_horn …), sonst der Platz. */
+export const itemIcon = (it: Pick<ItemInstance, 'slot' | 'weapon'> & { baseId?: string }) => (it.slot === 'weapon' && it.weapon ? it.weapon : it.slot === 'offhand' && it.baseId ? it.baseId.replace(/_\d+$/, '') : it.slot);
 
 /** Tastenbezeichnung für Anzeige und Belegung. */
 const KEY: Record<string, string> = {

@@ -11,7 +11,7 @@ import { group, heading, toggleField } from './fields';
 export const ACTION_NAME: Record<ActionId, string> = {
   up: 'Vorwärts', down: 'Rückwärts', left: 'Links', right: 'Rechts', sprint: 'Sprinten', dodge: 'Ausweichen', attack: 'Angriff', heavy: 'Schwerer Angriff', guard: 'Blocken und Parieren', lockTarget: 'Ziel festlegen',
   ability1: 'Fähigkeit 1', ability2: 'Fähigkeit 2', ability3: 'Fähigkeit 3', ability4: 'Fähigkeit 4', ultimate: 'Ultimative Fähigkeit', potion: 'Heiltrank', special: 'Spezialgegenstand',
-  interact: 'Interagieren, Aufrichten', ping: 'Stelle markieren', inventory: 'Inventar', character: 'Charakter', map: 'Karte', menu: 'Rast und Zurück',
+  interact: 'Interagieren, Aufrichten', ping: 'Stelle markieren', inventory: 'Gepäck', character: 'Charakter', map: 'Karte', menu: 'Rast und Zurück',
 };
 export const KEY_GROUPS: { title: string; actions: ActionId[] }[] = [
   { title: 'Bewegung', actions: ['up', 'down', 'left', 'right', 'sprint', 'dodge'] }, { title: 'Kampf', actions: ['attack', 'heavy', 'guard', 'lockTarget'] },
@@ -38,13 +38,13 @@ export function controlsPage(ui: Ui): Page {
     });
   };
   // Escape bricht jede Belegung ab und bleibt deshalb fest auf „Rast und Zurück“.
-  const keyRow = (a: ActionId): Child => { const fixed = a === 'menu', b = h('button.keycap', { type: 'button', 'data-fk': 'key-' + a, 'aria-label': `${ACTION_NAME[a]} neu belegen`, disabled: fixed, title: fixed ? 'Diese Taste ist fest.' : undefined, onclick: () => start(a) }); caps.set(a, b); return h('div.set-row.key', h('div.set-label', ACTION_NAME[a]), b); };
-  const reset = () => void ui.confirm({ title: 'Belegung zurücksetzen?', text: 'Alle Tasten kehren an ihren ursprünglichen Platz zurück.', yes: 'Zurücksetzen' }).then((ok) => { if (!ok) return; app.updateSettings((s) => { s.keys = defaultSettings().keys; }); sync(); ui.toast('Ursprüngliche Belegung wiederhergestellt.', 'good'); });
-  const hold = group('Halten oder Umschalten', [toggleField(ui, 'Blocken umschalten', 'Einmal drücken hebt die Deckung, noch einmal senkt sie.', (s) => !!s.toggleGuard, (s, v) => { s.toggleGuard = v; }), toggleField(ui, 'Sprint umschalten', 'Endet von selbst, wenn du stehen bleibst.', (s) => !!s.toggleSprint, (s, v) => { s.toggleSprint = v; })]);
+  const keyRow = (a: ActionId): Child => { const fixed = a === 'menu', b = h('button.keycap', { type: 'button', 'data-fk': 'key-' + a, 'aria-label': `${ACTION_NAME[a]} neu belegen`, disabled: fixed, title: fixed ? 'Diese Taste lässt sich nicht ändern.' : undefined, onclick: () => start(a) }); caps.set(a, b); return h('div.set-row.key', h('div.set-label', ACTION_NAME[a]), b); };
+  const reset = () => void ui.confirm({ title: 'Belegung zurücksetzen?', text: 'Alle Tasten bekommen wieder ihre ursprüngliche Belegung.', yes: 'Zurücksetzen' }).then((ok) => { if (!ok) return; app.updateSettings((s) => { s.keys = defaultSettings().keys; }); sync(); ui.toast('Ursprüngliche Belegung wiederhergestellt.', 'good'); });
+  const hold = group('Halten oder Umschalten', [toggleField(ui, 'Blocken umschalten', 'Einmal drücken hebt die Deckung, noch einmal drücken senkt sie.', (s) => !!s.toggleGuard, (s, v) => { s.toggleGuard = v; }), toggleField(ui, 'Sprint umschalten', 'Endet von selbst, wenn du stehen bleibst.', (s) => !!s.toggleSprint, (s, v) => { s.toggleSprint = v; })]);
   const el = h('div.set-stack', hold.el,
-    h('section.set-group', heading('Tastatur und Maus', 'Wähle eine Taste an und drücke die neue. Escape bricht ab.'), h('div.key-groups', KEY_GROUPS.map((g) => h('div.key-group', h('h4', g.title), g.actions.map(keyRow)))),
+    h('section.set-group', heading('Tastatur und Maus', 'Wähle eine Belegung aus und drücke dann die neue Taste. Escape bricht ab.'), h('div.key-groups', KEY_GROUPS.map((g) => h('div.key-group', h('h4', g.title), g.actions.map(keyRow)))),
       h('p.set-note', 'Das Mausrad ändert den Abstand der Kamera.'), h('div.set-actions', btn(ui, 'Belegung zurücksetzen', reset, { icon: 'refresh', tone: 'quiet' }))),
-    h('section.set-group', heading('Gamepad', 'Knöpfe nach Xbox-Beschriftung, dahinter PlayStation.'), h('dl.pad-list', GAMEPAD_HELP.map((g) => h('div', h('dt', h('span.keycap.small', g.button), g.ps !== g.button ? h('small', g.ps) : null), h('dd', g.text))))));
+    h('section.set-group', heading('Gamepad', 'Die Knöpfe heißen wie bei Xbox, dahinter steht PlayStation.'), h('dl.pad-list', GAMEPAD_HELP.map((g) => h('div', h('dt', h('span.keycap.small', g.button), g.ps !== g.button ? h('small', g.ps) : null), h('dd', g.text))))));
   sync(); return { el, sync: () => { hold.sync(); sync(); }, back: () => waiting !== null,
     // Schließt das Fenster ohne Zutun des Spielers (neue Welt im Raum), darf die nächste Taste nichts mehr umbelegen.
     dispose: () => { if (waiting === null) return; waiting = null; (ui.input as { captureKey?(fn: null): void }).captureKey?.(null); } };

@@ -49,7 +49,7 @@ export function repairItem(raw: unknown): ItemInstance | null {
 }
 
 function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uids: Set<string>): CharacterSave | null {
-  if (!isObj(raw) || !CLASS_IDS.includes(raw.classId) || !Classes.find(raw.classId)) { issues.push('Ein Charakter war nicht lesbar.'); return null; }
+  if (!isObj(raw) || !CLASS_IDS.includes(raw.classId) || !Classes.find(raw.classId)) { issues.push('Ein Wanderer war nicht lesbar.'); return null; }
   const classId = raw.classId as ClassId, cls = Classes.get(classId), name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 16) : 'Wanderer', note = (t: string) => issues.push(`${name}: ${t}`);
   let id = typeof raw.id === 'string' && raw.id ? raw.id : newId(); if (ids.has(id)) id = newId(); ids.add(id);
   const level = int(raw.level, 1, MAX_LEVEL, 1), earned = attributePointsAt(level), st = obj(raw.stats), lo = obj(raw.loadout);
@@ -105,7 +105,7 @@ function repairOpenRun(raw: unknown): OpenRun | null {
     time: num(raw.time, 0, 1e7, 0), cleared: [...new Set(list(raw.cleared).filter((x): x is number => Number.isInteger(x)))].slice(0, 100), secrets: int(raw.secrets, 0, 100, 0),
     loot: { xp: num(l.xp, 0, big, 0), resources, items: list(l.items).slice(0, 1000).map(repairItem).filter((i) => i !== null), kills: int(l.kills, 0, big, 0), damage: num(l.damage, 0, 1e15, 0), healing: num(l.healing, 0, 1e15, 0), downs: int(l.downs, 0, big, 0) },
   };
-  if (raw.bossDown === true) out.bossDown = true; return out;
+  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; return out;
 }
 
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */

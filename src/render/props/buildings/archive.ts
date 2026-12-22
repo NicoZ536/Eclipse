@@ -20,10 +20,10 @@ function lectern(k: Kit, x: number, z: number, ry: number, pal: Pal, v: number) 
 }
 /** schwebende Blätter auf einer Schraubenlinie */
 function pages(k: Kit, x: number, z: number, y0: number, y1: number, n: number, r: number) {
-  const p = new Part(); for (let i = 0; i < n; i++) { const t = i / Math.max(1, n - 1), a = i * 1.15; p.add(box(0.32, 0.025, 0.42, 0).map((X, Y, Z) => [X, Y + Z * Z * 0.9, Z]).rotX(k.rnd(-0.6, 0.6)).rotZ(k.rnd(-0.7, 0.7)).rotY(a).move(x + Math.sin(a) * r * (0.5 + t * 0.6), y0 + (y1 - y0) * t, z + Math.cos(a) * r * (0.5 + t * 0.6))); } k.add(p, { c: '#fff4d2', lo: '#cfc4a0', vary: 0.05, noAo: true, glow: 0.18 });
+  for (let i = 0; i < n; i++) { const t = i / Math.max(1, n - 1), a = i * 1.15, p = new Part(); p.add(box(0.32, 0.025, 0.42, 0).map((X, Y, Z) => [X, Y + Z * Z * 0.9, Z]).rotX(k.rnd(-0.6, 0.6)).rotZ(k.rnd(-0.7, 0.7)).rotY(a).move(x + Math.sin(a) * r * (0.5 + t * 0.6), y0 + (y1 - y0) * t, z + Math.cos(a) * r * (0.5 + t * 0.6))); k.add(p, { c: '#fff4d2', lo: '#cfc4a0', vary: 0.05, noAo: true, glow: 0.18, y0, y1, move: { kind: 'turn', at: [x, z], d: 0.3, a: 0.11, ph: i * 0.29 } }); }
 }
 /** Ring aus flachen Reifen (Armillarsphäre) */
-function hoop(k: Kit, x: number, y: number, z: number, r: number, w: number, rx: number, rz: number, paint: Paint) { const path: V3[] = []; for (let i = 0; i <= 14; i++) { const a = (i / 14) * 6.2832; path.push([Math.cos(a) * r, 0, Math.sin(a) * r]); } k.add(tube(path, [w], 4).rotX(rx).rotZ(rz).move(x, y, z), paint); }
+function hoop(k: Kit, x: number, y: number, z: number, r: number, w: number, rx: number, rz: number, paint: Paint, d = 0) { const path: V3[] = []; for (let i = 0; i <= 14; i++) { const a = (i / 14) * 6.2832; path.push([Math.cos(a) * r, 0, Math.sin(a) * r]); } k.add(tube(path, [w], 4).rotX(rx).rotZ(rz).move(x, y, z), d ? { ...paint, move: { kind: 'turn', at: [x, z], d } } : paint); }
 
 export function buildArchive(k: Kit, v: number) {
   const pal = palette(k, v), blue = ['#6c707a', '#636a78', '#596274', DYE.slate][v]!, tile = tinted(blue, '#2e3444', SURF.wood), R = [1.6, 1.6, 1.62, 1.68][v]!, cx = -0.95, cz = -0.8, H = [2.9, 2.9, 3.25, 3.5][v]!, base = drum(R, cx, 0, cz), door = 0.62;
@@ -49,7 +49,7 @@ export function buildArchive(k: Kit, v: number) {
     if (v === 2) { k.add(lathe([[0.34, 0], [0.3, 0.3], [0.42, 0.34], [0.05, 0.75], [0, 1.15]], 8).move(cx, T + DH - 0.05, cz), pal.iron); }
     else {
       const sx = Math.sin(slit), sc = Math.cos(slit), P = (d: number, y: number): V3 => [cx + sx * d, T + y, cz + sc * d]; k.add(tube([P(0.1, 0.55), P(0.85, 1.05)], [0.3, 0.3], 9), pal.iron); k.add(tube([P(0.7, 0.95), P(1.75, 1.65)], [0.24, 0.26], 9), pal.iron); k.add(tube([P(1.68, 1.6), P(1.9, 1.75)], [0.34, 0.34], 9), pal.gold); k.add(tube([P(1.89, 1.745), P(1.93, 1.77)], [0.27, 0.27], 9), { c: '#9fb0d0', lo: '#9fb0d0', vivid: true, glow: 0.3, gloss: 1 }); k.add(tube([P(0.4, 0.6), P(0.9, 1.0)], [0.55, 0.5], 9), { c: '#4a4a5a', lo: '#23232c' });
-      const ay = T + DH + 0.62; pole(k, [cx, T + DH - 0.1, cz], [cx, ay - 0.42, cz], 0.07, pal.gold); hoop(k, cx, ay, cz, 0.5, 0.045, 0.3, 0, pal.gold); hoop(k, cx, ay, cz, 0.5, 0.045, 1.4, 0.5, pal.gold); hoop(k, cx, ay, cz, 0.4, 0.035, 0.9, -0.8, pal.gold); crystal(k, cx, ay - 0.26, cz, 0.52, 0.17, '#7f9ce8', 0, 0, 1);
+      const ay = T + DH + 0.62; pole(k, [cx, T + DH - 0.1, cz], [cx, ay - 0.42, cz], 0.07, pal.gold); hoop(k, cx, ay, cz, 0.5, 0.045, 0.3, 0, pal.gold, 0.35); hoop(k, cx, ay, cz, 0.5, 0.045, 1.4, 0.5, pal.gold, -0.25); hoop(k, cx, ay, cz, 0.4, 0.035, 0.9, -0.8, pal.gold, 0.55); crystal(k, cx, ay - 0.26, cz, 0.52, 0.17, '#7f9ce8', 0, 0, 1);
     }
   }
   // ---- Regale, Pult, Foliantenstapel
@@ -58,8 +58,8 @@ export function buildArchive(k: Kit, v: number) {
   if (!v) { for (let i = 0; i < 9; i++) bookStack(k, k.rnd(-0.4, 2.6), 0, k.rnd(0.1, 2.2), 1, [TOMES[i % 3]!], 1); k.debris(12, 1.1, pal.stone, 0.2, 0.46, -0.4, 1.3); beam(k, [-2.4, 1.6, -1.5], [0.5, 0.1, 0.9], 0.2, 0.2, pal.wood); beam(k, [-1.9, 1.9, 0.1], [-0.2, 2.7, -1.9], 0.16, 0.18, pal.wood); ivy(k, -1.7, 2.3, 0.75, 1.8); ivy(k, -2.4, 2.5, -0.1, 1.9); ivy(k, 0.55, 1.6, -0.1, 1.1); k.clump(-2.5, 0.4, 0.5, 0.55, 0.45, 14, 0.32, k.leaf({ c: '#7d9060', lo: '#37452c' })); k.clump(-1.5, 2.6, -2.1, 0.6, 0.35, 14, 0.32, k.leaf({ c: '#7d9060', lo: '#37452c' })); weeds(k, 14, 1.6, 3); }
   if (v === 1) { lantern(k, 0.55, 2.1, 1.0, pal); beam(k, [-0.05, 2.15, 0.65], [0.62, 2.15, 1.05], 0.09, 0.09, pal.wood); weeds(k, 5, 2.4, 3, 0.4); }
   if (v > 1) {
-    const lx = 0.95, lz = 0.95, ly = v > 2 ? 2.35 : 2.0; crystal(k, lx, ly - 0.42, lz, 0.84, 0.25, '#7f9ce8', 0, 0, 1); pages(k, lx, lz, 1.55, v > 2 ? 3.9 : 2.8, v > 2 ? 13 : 6, v > 2 ? 0.95 : 0.7);
-    if (v > 2) { hoop(k, lx, ly, lz, 0.52, 0.04, 0.35, 0.2, pal.gold); hoop(k, lx, ly, lz, 0.62, 0.035, -0.5, 0.5, pal.gold); for (const [bx, by] of [[1.02, 0], [-0.72, 0.1]] as const) { const p = dir(da + bx, R + 0.16, 0); banner(k, p[0], H - 0.25, p[2], da + bx, 0.72, 1.75 - by, DYE.night, 'book', pal); } lantern(k, dir(da, R + 0.5, 0)[0], 2.75, dir(da, R + 0.5, 0)[2], pal, true, 1.1); pole(k, dir(da, R, 2.8), dir(da, R + 0.55, 2.76), 0.04, pal.gold); }
+    const lx = 0.95, lz = 0.95, ly = v > 2 ? 2.35 : 2.0; k.moving({ kind: 'hover', a: 0.07, d: 0.8 }, () => crystal(k, lx, ly - 0.42, lz, 0.84, 0.25, '#7f9ce8', 0, 0, 1)); pages(k, lx, lz, 1.55, v > 2 ? 3.9 : 2.8, v > 2 ? 13 : 6, v > 2 ? 0.95 : 0.7);
+    if (v > 2) { hoop(k, lx, ly, lz, 0.52, 0.04, 0.35, 0.2, pal.gold, 0.45); hoop(k, lx, ly, lz, 0.62, 0.035, -0.5, 0.5, pal.gold, -0.3); for (const [bx, by] of [[1.02, 0], [-0.72, 0.1]] as const) { const p = dir(da + bx, R + 0.16, 0); banner(k, p[0], H - 0.25, p[2], da + bx, 0.72, 1.75 - by, DYE.night, 'book', pal); } lantern(k, dir(da, R + 0.5, 0)[0], 2.75, dir(da, R + 0.5, 0)[2], pal, true, 1.1); pole(k, dir(da, R, 2.8), dir(da, R + 0.55, 2.76), 0.04, pal.gold); }
     else { const p = dir(da + 1.02, R + 0.16, 0); banner(k, p[0], H - 0.3, p[2], da + 1.02, 0.6, 1.3, DYE.slate, 'book', pal); lantern(k, dir(da + 0.72, R + 0.3, 0)[0], 2.3, dir(da + 0.72, R + 0.3, 0)[2], pal); }
   }
 }

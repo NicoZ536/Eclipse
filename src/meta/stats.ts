@@ -7,10 +7,12 @@ import type { PlayerSetup, StatBlock } from '../contracts/sim';
 import { AFFIXES, affixDef, affixWeight, formatStat, formatValue, num, statUnit } from '../data/affixes';
 import { SLOT_NAME, affixRange, findBase, itemStats, upgradeFactor } from '../data/items';
 import { countSets, findSet } from '../data/legendaries';
+import { PACE, WEAPON_RATE } from '../data/fightRates';
 import { LEGENDARIES } from '../data/legendaryIds';
-import { Abilities, Classes } from '../sim/registry';
+import { elementShare } from '../sim/elements';
+import { Classes } from '../sim/registry';
 import { targetSlot } from './inventory';
-import { ATTRIBUTE_EFFECT as E, buildSetup, finalStats, totalAttributes } from './setup';
+import { ATTRIBUTE_EFFECT as E, buildSetup, elementsOf, finalStats, totalAttributes } from './setup';
 
 /** Grobe Stärke eines Gegenstands für diesen Charakter; dient zum Sortieren und als Vorschlag. */
 export function itemScore(c: CharacterSave, it: ItemInstance): number {
@@ -18,7 +20,7 @@ export function itemScore(c: CharacterSave, it: ItemInstance): number {
   return Math.round((s + (it.legendary ? 2.5 : 0) + (it.setId ? 1.5 : 0)) * 10);
 }
 
-export interface ItemLine { stat: AffixStat; text: string; value: number; /** möglicher Bereich als Text */ range?: string; /** 0..1 Güte des Wurfs */ quality?: number }
+export interface ItemLine { stat: AffixStat; text: string; value: number; /** möglicher Bereich als Text */ range?: string; /** 0..1 Güte des Wurfs */ quality?: number; /** Elementwert, den Waffe und belegte Fähigkeiten nicht nutzen */ idle?: boolean }
 export interface ItemInfo {
   name: string; /** z. B. "Seltenes Großschwert" */ typeLine: string; rarityName: string; slotName: string; kind: string; itemLevel: number; upgrade: number; score: number | null;
   base: ItemLine[]; affixes: ItemLine[]; legendary: string | null;
@@ -30,48 +32,51 @@ export const legendaryText = (e: { id: string; value: number }): string => { con
 /** Vollständige, fertig formulierte Beschreibung für Tooltips. */
 export function describeItem(it: ItemInstance, c?: CharacterSave | null): ItemInfo {
   const base = findBase(it.baseId), set = findSet(it.setId), worn = c ? Object.values(c.equipment).filter((x) => x?.setId === it.setId) : [];
+  const used = c ? elementsOf(c) : null, idle = (stat: AffixStat) => !!used && stat.startsWith('elem_') && !used.includes(stat.slice(5) as Element);
   const f = upgradeFactor(it.upgrade, 'affix'), n = c && set ? countSets(Object.values(c.equipment)).get(set.id) ?? 0 : 0;
   return {
     name: it.name, rarityName: RARITY_NAME[it.rarity], slotName: SLOT_NAME[it.slot], kind: base?.kind ?? SLOT_NAME[it.slot], typeLine: `${RARITY_NAME[it.rarity]} · ${base?.kind ?? SLOT_NAME[it.slot]}`,
     itemLevel: it.itemLevel, upgrade: it.upgrade, score: c ? itemScore(c, it) : null,
-    base: it.base.map(({ stat, value }) => { const v = value * upgradeFactor(it.upgrade, 'base'); return { stat, value: v, text: formatStat(stat, v) }; }),
-    affixes: it.affixes.map(({ stat, value }) => { const [lo, hi] = affixRange(stat, it.itemLevel, it.rarity), v = value * f; return { stat, value: v, text: formatStat(stat, v), range: `${formatValue(stat, lo * f)} – ${formatValue(stat, hi * f)}`, quality: hi > lo ? Math.max(0, Math.min(1, (value - lo) / (hi - lo))) : 1 }; }),
+    base: it.base.map(({ stat, value }) => { const v = value * upgradeFactor(it.upgrade, 'base'); return { stat, value: v, text: formatStat(stat, v), idle: idle(stat) }; }),
+    affixes: it.affixes.map(({ stat, value }) => { const [lo, hi] = affixRange(stat, it.itemLevel, it.rarity), v = value * f; return { stat, value: v, text: formatStat(stat, v), idle: idle(stat), range: `${formatValue(stat, lo * f)} – ${formatValue(stat, hi * f)}`, quality: hi > lo ? Math.max(0, Math.min(1, (value - lo) / (hi - lo))) : 1 }; }),
     legendary: it.legendary ? legendaryText(it.legendary) : null,
     set: set ? { name: set.name, lore: set.lore, worn: n, total: set.pieces.length, pieces: set.pieces.map((x) => ({ name: x.name, worn: worn.some((w) => w?.slot === x.slot) })), bonuses: set.bonuses.map((b) => ({ count: b.count, text: b.text, active: n >= b.count })) } : null,
     usable: !c || !it.classId || it.classId === c.classId, className: it.classId ? Classes.find(it.classId)?.name ?? null : null,
   };
 }
 
-/** Anteil der Elemente am eigenen Schaden: 60 % Waffe, 40 % belegte Fähigkeiten, die Schaden verursachen. */
-function elementShare(setup: PlayerSetup): Map<Element, number> {
-  const m = new Map<Element, number>(), add = (e: Element, w: number) => m.set(e, (m.get(e) ?? 0) + w), weapon = Classes.get(setup.classId).weapons.find((w) => w.type === setup.weapon);
-  add((weapon && Abilities.find(weapon.light)?.element) ?? 'physical', 0.6);
-  const skills = [...setup.abilities, setup.ultimate].map((id) => Abilities.find(id)).filter((a) => a && !a.tags.includes('protect') && !a.tags.includes('heal')); for (const a of skills) add(a!.element, 0.4 / skills.length); return m;
-}
-/** Vergleichszahlen: Schaden je Zeit und effektive Lebenspunkte (ohne situative Effekte). Mit `setup` zählen Elemente nach tatsächlicher Nutzung. */
-export function rating(s: StatBlock, level: number, classId: ClassId, setup?: PlayerSetup): { damage: number; toughness: number } {
+/** Hilft, steckt aber in keiner der beiden Vergleichszahlen; die Gegenüberstellung sagt das dazu. */
+export const BESIDE: ReadonlySet<AffixStat> = new Set<AffixStat>(['moveSpeed', 'maxEnergy', 'energyRegen', 'healPower', 'lifesteal']);
+/** Vergleichszahlen: Schaden je Zeit und effektive Lebenspunkte (ohne situative Effekte). Mit `setup` zählen Elemente nach tatsächlicher Nutzung und die Waffenart. */
+export function rating(s: StatBlock, level: number, classId: ClassId, setup?: PlayerSetup): { damage: number; toughness: number; weapons: number; magic: number } {
   const focus = ELEMENTS.map((e) => affixWeight(affixDef(`elem_${e}`), classId) > 0.35 ? s.elem[e] : 0), hits = focus.filter((_, i) => affixWeight(affixDef(`elem_${ELEMENTS[i]!}`), classId) > 0.35).length || 1;
   const elem = setup ? 1 + [...elementShare(setup)].reduce((sum, [e, w]) => sum + w * s.elem[e], 0) : 1 + focus.reduce((a, b) => a + b, 0) / hits;
-  const damage = s.power * (1 + s.critChance * (s.critDamage - 1)) * s.attackSpeed * elem * (1 + s.cdr * 0.5);
+  const pace = PACE[classId], damage = s.power * (1 + s.critChance * (s.critDamage - 1)) * (1 + (s.attackSpeed - 1) * pace.speed) * elem * (1 + s.cdr * pace.cdr) * (setup ? WEAPON_RATE[setup.weapon] : 1);
   const armor = 1 - s.armor / (s.armor + 60 + 12 * level); // wie sim/combat/damage
-  return { damage, toughness: (s.maxHp + s.hpRegen * 10) * (0.6 / armor + 0.4 / (1 - s.resist)) };
+  const hp = s.maxHp + s.hpRegen * 10, weapons = hp / armor, magic = hp / (1 - s.resist); return { damage, toughness: 0.6 * weapons + 0.4 * magic, weapons, magic };
 }
 
 export interface ItemCompare {
   slot: EquipSlot; current: ItemInstance | null;
   rows: { stat: AffixStat; label: string; from: number; to: number; diff: number; text: string }[];
-  /** Veränderung in Prozent */ damage: number; toughness: number;
+  /** Veränderung in Prozent */ damage: number; toughness: number; /** Zähigkeit getrennt: gegen Waffen, gegen Magie */ guard: { weapons: number; magic: number };
   /** legendäre Wirkung oder Set-Bonus ändert sich – Zahlen allein sagen dann nicht alles */ effectChange: boolean;
+  /** andere Waffenart: Schläge und schwerer Angriff spielen sich anders */ styleChange: boolean;
 }
 /** Vergleicht einen Gegenstand mit dem getragenen; null, wenn die Klasse ihn nicht tragen kann. */
 export function compareItem(p: ProfileSave, c: CharacterSave, it: ItemInstance, slot?: EquipSlot): ItemCompare | null {
   if (it.classId && it.classId !== c.classId) return null;
-  const to = targetSlot(c, it, slot); if (!to) return null;
+  const to = targetSlot(c, it, slot, p); if (!to) return null;
   const current = c.equipment[to] ?? null, a = current ? itemStats(current) : new Map<AffixStat, number>(), b = itemStats(it);
   const rows = AFFIXES.filter((x) => a.has(x.stat) || b.has(x.stat)).map((x) => { const from = a.get(x.stat) ?? 0, v = b.get(x.stat) ?? 0; return { stat: x.stat, label: x.label, from, to: v, diff: v - from, text: formatStat(x.stat, v - from) }; });
   const swapped: CharacterSave = { ...c, equipment: { ...c.equipment, [to]: it } }, before = buildSetup(p, c), after = buildSetup(p, swapped);
   const r0 = rating(finalStats(before), c.level, c.classId, before), r1 = rating(finalStats(after), c.level, c.classId, after), key = (l: { id: string; value: number }[]) => l.map((e) => `${e.id}:${e.value}`).sort().join();
-  return { slot: to, current, rows, damage: (r1.damage / r0.damage - 1) * 100, toughness: (r1.toughness / r0.toughness - 1) * 100, effectChange: key(before.effects) !== key(after.effects) };
+  return { slot: to, current, rows, damage: (r1.damage / r0.damage - 1) * 100, toughness: (r1.toughness / r0.toughness - 1) * 100, guard: { weapons: (r1.weapons / r0.weapons - 1) * 100, magic: (r1.magic / r0.magic - 1) * 100 }, effectChange: key(before.effects) !== key(after.effects), styleChange: before.weapon !== after.weapon };
+}
+
+/** An welcher Hand ein Ring mehr bringt. Wirkung eines Legendären oder Sets gibt niemand für ein paar Prozent her. */
+export function betterHand(p: ProfileSave, c: CharacterSave, it: ItemInstance): 'ring1' | 'ring2' {
+  const gain = (slot: 'ring1' | 'ring2') => { const r = compareItem(p, c, it, slot), cur = c.equipment[slot]; return r ? r.damage + r.toughness - (cur?.legendary || cur?.setId ? 8 : 0) : -Infinity; }; return gain('ring2') > gain('ring1') + 1e-9 ? 'ring2' : 'ring1';
 }
 
 export interface StatRow { id: string; label: string; text: string; hint: string }
@@ -81,7 +86,7 @@ const perPoint = (v: number) => `${num(v * 100, 2)} %`;
 /** Was ein Punkt in diesem Attribut für die Klasse bewirkt. */
 export function attributeHint(classId: ClassId, id: (typeof ATTRIBUTE_IDS)[number]): string {
   const lead = Classes.get(classId).primary === id ? `+${perPoint(E.primaryPower)} Kraft, ` : '';
-  return 'Je Punkt: ' + lead + { strength: `+${dec(E.strengthArmor)} Rüstung`, dexterity: `+${perPoint(E.dexterityCrit)} kritische Chance, +${perPoint(E.dexterityCritDamage)} kritischer Schaden, +${perPoint(E.dexteritySpeed)} Angriffstempo`, intelligence: `+${E.intelligenceEnergy} Energie, +${dec(E.intelligenceRegen * 10)} Energie in 10 s, +${perPoint(E.intelligenceHeal)} Heilkraft`, vitality: `+${E.vitalityHp} Lebenspunkte, +${dec(E.vitalityRegen * 10)} LP in 10 s` }[id];
+  return 'Je Punkt: ' + lead + { strength: `+${dec(E.strengthArmor)} Rüstung`, dexterity: `+${perPoint(E.dexterityCrit)} kritische Trefferchance, +${perPoint(E.dexterityCritDamage)} kritischer Schaden, +${perPoint(E.dexteritySpeed)} Angriffstempo`, intelligence: `+${E.intelligenceEnergy} Energie, +${dec(E.intelligenceRegen * 10)} Energie in 10 s, +${perPoint(E.intelligenceHeal)} Heilkraft`, vitality: `+${E.vitalityHp} maximales Leben, +${dec(E.vitalityRegen * 10)} Leben in 10 s` }[id];
 }
 /** Alle Werte des Charakters in lesbaren Gruppen. */
 export function statSheet(p: ProfileSave, c: CharacterSave): StatGroup[] {
@@ -90,18 +95,18 @@ export function statSheet(p: ProfileSave, c: CharacterSave): StatGroup[] {
   const groups: StatGroup[] = [
     { title: 'Attribute', rows: ATTRIBUTE_IDS.map((id) => row(id, ATTRIBUTE_NAME[id], a[id] > c.attributes[id] ? `${int(a[id])} (${c.attributes[id]} + ${int(a[id] - c.attributes[id])})` : int(a[id]), attributeHint(c.classId, id))) },
     { title: 'Angriff', rows: [
-      row('damage', 'Angriffswert', int(r.damage), 'Kraft, Tempo, kritische Treffer und Elemente zusammengefasst.'),
-      row('power', 'Kraft', int(s.power), 'Grundlage jedes Schadens.'), row('critChance', 'Kritische Trefferchance', pct(s.critChance), 'Höchstens 75 %.'),
-      row('critDamage', 'Kritischer Schaden', pct(s.critDamage), 'Schaden eines kritischen Treffers.'), row('attackSpeed', 'Angriffstempo', pct(s.attackSpeed), 'Tempo leichter Angriffe.'),
-      row('cdr', 'Abklingzeit-Verkürzung', pct(s.cdr), 'Höchstens 50 %.'), row('lifesteal', 'Lebensraub', pct(s.lifesteal), 'Anteil des Schadens, der dich heilt.'),
+      row('damage', 'Angriffswert', int(r.damage), 'Fasst Kraft, Tempo, kritische Treffer und Elemente zusammen.'),
+      row('power', 'Kraft', int(s.power), 'Davon hängt dein gesamter Schaden ab.'), row('critChance', 'Kritische Trefferchance', pct(s.critChance), 'Höchstens 75 %.'),
+      row('critDamage', 'Kritischer Schaden', pct(s.critDamage), 'Schaden eines kritischen Treffers.'), row('attackSpeed', 'Angriffstempo', pct(s.attackSpeed), 'So schnell sind deine leichten Angriffe.'),
+      row('cdr', 'Abklingzeitverkürzung', pct(s.cdr), 'Höchstens 50 %.'), row('lifesteal', 'Lebensraub', pct(s.lifesteal), 'Anteil des Schadens, der dich heilt.'),
     ] },
     { title: 'Verteidigung', rows: [
-      row('toughness', 'Zähigkeit', int(r.toughness), 'Lebenspunkte nach Rüstung und Widerstand.'), row('maxHp', 'Lebenspunkte', int(s.maxHp), 'Bei null fällst du.'),
-      row('armor', 'Rüstung', `${int(s.armor)} (−${pct(red)})`, 'Mindert körperlichen Schaden gleichstarker Gegner.'), row('resist', 'Widerstand', pct(s.resist), 'Mindert magischen Schaden.'),
-      row('hpRegen', 'LP-Regeneration', `${dec(s.hpRegen)}/s`, ''), row('healPower', 'Heilkraft', pct(s.healPower), 'Stärke deiner Heilungen.'),
+      row('toughness', 'Zähigkeit', int(r.toughness), 'So viel hältst du mit Rüstung und Widerstand aus.'), row('maxHp', 'Maximales Leben', int(s.maxHp), 'Bei 0 Leben gehst du zu Boden.'),
+      row('armor', 'Rüstung', `${int(s.armor)} (−${pct(red)})`, 'Verringert körperlichen Schaden von Gegnern deines Levels.'), row('resist', 'Widerstand', pct(s.resist), 'Verringert magischen Schaden.'),
+      row('hpRegen', 'Lebensregeneration', `${dec(s.hpRegen)}/s`, ''), row('healPower', 'Heilkraft', pct(s.healPower), 'So stark sind deine Heilungen.'),
     ] },
-    { title: 'Mittel', rows: [
-      row('maxEnergy', 'Energie', int(s.maxEnergy), 'Verbrauchen Fähigkeiten.'), row('energyRegen', 'Energie-Regeneration', `${dec(s.energyRegen)}/s`, ''),
+    { title: 'Energie und Tempo', rows: [
+      row('maxEnergy', 'Energie', int(s.maxEnergy), 'Wird für Fähigkeiten verbraucht.'), row('energyRegen', 'Energieregeneration', `${dec(s.energyRegen)}/s`, ''),
       row('maxStamina', 'Ausdauer', int(s.maxStamina), 'Für Ausweichen, Sprinten, Blocken und schwere Angriffe.'), row('moveSpeed', 'Lauftempo', `${dec(s.moveSpeed)} m/s`, ''),
     ] },
   ];

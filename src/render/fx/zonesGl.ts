@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { ELEMENTS, type Element } from '../../contracts/ids';
 import type { Shape } from '../../contracts/sim';
+import { lin } from '../core/colors';
+import { uploadBatch, uploadEarly } from '../core/uploads';
 import { worldMaterial } from '../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { ELEM } from './palette';
@@ -15,8 +17,9 @@ const EXTRA = {
 export type Pal = Element | keyof typeof EXTRA;
 const PAL_KEYS: Pal[] = [...ELEMENTS, ...(Object.keys(EXTRA) as (keyof typeof EXTRA)[])], PAL_INDEX = new Map(PAL_KEYS.map((k, i) => [k, i]));
 export const palIndex = (p: Pal) => PAL_INDEX.get(p) ?? 0;
-export const palHex = (p: Pal): readonly [string, string, string] => { const e = ELEM[p as Element]; return e ? [e.core, e.main, e.dark] : EXTRA[p as keyof typeof EXTRA]; };
-const palette = PAL_KEYS.flatMap((k) => palHex(k).map((h) => new THREE.Color(h)));
+const PAL_HEX = new Map(PAL_KEYS.map((k): [Pal, readonly [string, string, string]] => { const e = ELEM[k as Element]; return [k, e ? [e.core, e.main, e.dark] : EXTRA[k as keyof typeof EXTRA]]; }));
+export const palHex = (p: Pal): readonly [string, string, string] => PAL_HEX.get(p)!;
+/* flach: eine Liste von Farben packte Three.js bei jedem Programmwechsel neu um */ const palette = new Float32Array(PAL_KEYS.flatMap((k) => palHex(k).flatMap((h) => lin(h).toArray())));
 
 /** Uniforms eigener Effektshader. `time` läuft mit der Darstellung. */
 export function zoneUniforms(ctx: FxCtx, time: THREE.IUniform): Record<string, THREE.IUniform> {
@@ -42,14 +45,16 @@ float inside(float d){ return 1.-smoothstep(-gPx*.6,gPx*.6,d); }
 float iso(float x,float fw,float w){ w=max(w,fw*.6); return 1.-smoothstep(w-fw*.7,w+fw*.7,abs(fract(x)-.5)); }
 float iso(float x,float w){ return iso(x,fwidth(x),w); }
 float pol(vec2 p){ return atan(p.x,p.y)/TAU; }
-// Speichenabstand in Metern zur nächsten von n Speichen
-float spoke(vec2 p,float n,float ph){ return abs(fract(pol(p)*n+ph)-.5)/n*TAU*length(p); }
+// Speichenabstand in Metern zur nächsten von n Speichen; a = Winkel, r = Abstand
+float spoke(float a,float r,float n,float ph){ return abs(fract(a*n+ph)-.5)/n*TAU*r; }
+float spoke(vec2 p,float n,float ph){ return spoke(pol(p),length(p),n,ph); }
 float seg(vec2 p,vec2 a,vec2 b){ vec2 q=p-a,e=b-a; return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.)); }
 vec2 gridP(float h){ return vec2(floor(h*3.)-1.,floor(fract(h*3.)*3.)-1.)*vec2(.5,.8); }
 // Rune aus vier Strichen, u in -1..1; liefert Abstand
 float glyph(vec2 u,float id){ float s=h1(id)*.8-.4; float d=seg(u,vec2(s,-.85),vec2(s,.85)); for(int i=0;i<3;i++){ float k=id*3.1+float(i)*7.7; vec2 a=gridP(h1(k)),b=gridP(h1(k+2.3)); d=min(d,seg(u,a,b+vec2(.001,.002))); } return d; }
-// Band aus n Runen auf Radius R mit Höhe s
-float runes(vec2 p,float R,float s,float n,float ph,float seed){ float a=pol(p)*n+ph, id=floor(a); vec2 u=vec2((fract(a)-.5)/n*TAU*R/(s*.62),(length(p)-R)/s); if(abs(u.x)>1.15||abs(u.y)>1.1) return 0.; return ln(glyph(u,mod(id,n)+seed)*s,s*.07); }
+// Band aus n Runen auf Radius R mit Höhe s; w = Winkel, r = Abstand
+float runes(float w,float r,float R,float s,float n,float ph,float seed){ float a=w*n+ph, id=floor(a); vec2 u=vec2((fract(a)-.5)/n*TAU*R/(s*.62),(r-R)/s); if(abs(u.x)>1.15||abs(u.y)>1.1) return 0.; return ln(glyph(u,mod(id,n)+seed)*s,s*.07); }
+float runes(vec2 p,float R,float s,float n,float ph,float seed){ return runes(pol(p),length(p),R,s,n,ph,seed); }
 void outFx(){ if(L.a<.003&&dot(L.rgb,vec3(1.))<.003) discard; float a=clamp(L.a,0.,1.); gl_FragColor=vec4(L.rgb/max(a,.001),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -100,7 +105,7 @@ export function unitQuad(): THREE.BufferGeometry { const g = new THREE.BufferGeo
 
 /** Instanziertes Netz, das jedes Bild neu gefüllt wird: begin → push… → end. */
 export class InstMesh {
-  readonly data: Float32Array; readonly mesh: THREE.Mesh; n = 0; private buf: THREE.InstancedInterleavedBuffer; private geo = new THREE.InstancedBufferGeometry(); private stride: number;
+  readonly data: Float32Array; readonly mesh: THREE.Mesh; n = 0; private buf: THREE.InstancedInterleavedBuffer; private geo = new THREE.InstancedBufferGeometry(); private stride: number; private span = { start: 0, count: 0 };
   constructor(private scene: THREE.Object3D, private base: THREE.BufferGeometry, private mat: THREE.Material, readonly cap: number, names: string[], order: number) {
     this.stride = names.length * 4; this.data = new Float32Array(cap * this.stride); this.buf = new THREE.InstancedInterleavedBuffer(this.data, this.stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
     this.geo.index = base.index; for (const k in base.attributes) this.geo.setAttribute(k, base.attributes[k]!); names.forEach((n, i) => this.geo.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
@@ -109,27 +114,30 @@ export class InstMesh {
   begin() { this.n = 0; }
   /** Schreibversatz des nächsten Eintrags; bei vollem Vorrat -1 */
   push(): number { return this.n < this.cap ? this.n++ * this.stride : -1; }
-  end() { this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; if (!this.n) return; this.buf.clearUpdateRanges(); this.buf.addUpdateRange(0, this.n * this.stride); this.buf.needsUpdate = true; }
+  end() { this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; if (!this.n) return; this.span.start = 0; this.span.count = this.n * this.stride; this.buf.updateRanges.length = 0; this.buf.updateRanges.push(this.span); this.buf.needsUpdate = true; }
   dispose() { this.scene.remove(this.mesh); this.geo.dispose(); this.base.dispose(); this.mat.dispose(); }
 }
 
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Color(1, 1, 1);
+/** eigenes Tiefenmaterial, siehe figures/figure.ts */ const TINTED_DEPTH = new THREE.MeshDepthMaterial(), NO_CAM = new THREE.Camera();
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Color(1, 1, 1), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 /** Gestochene Modelle in einem Stapel (ein Drawcall). Leuchtende Teile nehmen die je Instanz gesetzte Farbe an. */
 export class SolidBatch {
-  readonly mesh: THREE.BatchedMesh; private n = 0; private shown = 0; private kind: Int16Array; private mat: THREE.Material;
+  readonly mesh: THREE.BatchedMesh; private n = 0; private shown = 0; private kind: Int16Array; private tints: Float32Array; private mat: THREE.Material;
   constructor(private ctx: FxCtx, geos: THREE.BufferGeometry[], readonly cap: number, shadow = true) {
     let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
     this.mat = worldMaterial(ctx.u, ctx.lights.skip, { local: true, side: THREE.DoubleSide, key: 'fxTint', vhead: 'varying vec3 vTint;', vertex: 'vTint=vec3(1.);\n#ifdef USE_BATCHING_COLOR\n vTint=getBatchingColor(getIndirectIndex(gl_DrawID)).rgb;\n#endif\n', head: 'varying vec3 vTint;', fragColor: 'if(vSurf.x>.5){ alb=vCol*vTint; glowAdd=vCol*vTint*vSurf.x*1.15; }' });
-    const m = (this.mesh = new THREE.BatchedMesh(cap, nv, ni, this.mat)); m.sortObjects = false; m.perObjectFrustumCulled = false; m.frustumCulled = false; m.castShadow = shadow && ctx.q.shadows; m.visible = false;
-    for (const g of geos) { m.addGeometry(g); g.dispose(); } for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.kind = new Int16Array(cap); ctx.scene.add(m);
+    const m = (this.mesh = new THREE.BatchedMesh(cap, nv, ni, this.mat)); m.sortObjects = false; m.perObjectFrustumCulled = false; m.frustumCulled = false; m.castShadow = shadow && ctx.q.shadows; m.customDepthMaterial = TINTED_DEPTH; m.matrixAutoUpdate = false; m.visible = false;
+    for (const g of geos) { m.addGeometry(g); g.dispose(); } for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
   }
+  /** Leer bleibt der erste Eintrag mit Größe 0 stehen: So zeichnet das Vorwärmen (warm.ts) den unsichtbaren Stapel wirklich */ private rest() { this.mesh.setMatrixAt(0, NONE); this.mesh.setVisibleAt(0, true); }
   begin() { this.n = 0; }
   /** Reihenfolge der Drehung: Gier (ry), Nick (rx), Roll (rz) */
   put(kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color = WHITE, sy = s) {
     if (this.n >= this.cap || s <= 0.001) return; const i = this.n++, m = this.mesh; if (this.kind[i] !== kind) { this.kind[i] = kind; m.setGeometryIdAt(i, kind); }
-    m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(s, sy, s))); m.setColorAt(i, tint); if (i >= this.shown) m.setVisibleAt(i, true);
+    m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(s, sy, s))); const t = this.tints, o = i * 3; if (t[o] !== Math.fround(tint.r) || t[o + 1] !== Math.fround(tint.g) || t[o + 2] !== Math.fround(tint.b)) { t[o] = tint.r; t[o + 1] = tint.g; t[o + 2] = tint.b; m.setColorAt(i, tint); } if (i >= this.shown) m.setVisibleAt(i, true);
   }
-  end() { for (let i = this.n; i < this.shown; i++) this.mesh.setVisibleAt(i, false); this.shown = this.n; this.mesh.visible = this.n > 0; }
+  end() { for (let i = Math.max(1, this.n); i < this.shown; i++) this.mesh.setVisibleAt(i, false); if (!this.n && this.shown) this.rest(); this.shown = this.n; if ((this.mesh.visible = this.n > 0)) uploadEarly(this.early); }
+  private early = (gl: THREE.WebGLRenderer) => { const m = this.mesh; if (!m.visible) return; m.onBeforeRender(gl, null as never, NO_CAM, m.geometry, this.mat, null as never); uploadBatch(gl, m); };
   get count() { return this.n; }
   dispose() { this.ctx.scene.remove(this.mesh); this.mesh.dispose(); this.mat.dispose(); }
 }

@@ -11,9 +11,9 @@ import { withGoals } from './goals';
 export type { Cost } from './common';
 export { canAfford, costText, missing, resourceText } from './common';
 // Ausrüstung
-export const equip = withGoals(inv.equip), unequip = withGoals(inv.unequip), toggleLock = inv.toggleLock, markSeen = inv.markSeen;
+export const equip = withGoals(inv.equip), equipFind = withGoals(inv.equipFind), unequip = withGoals(inv.unequip), toggleLock = inv.toggleLock, markSeen = inv.markSeen;
 export const salvage = withGoals(inv.salvage), sell = withGoals(inv.sell);
-export { INVENTORY_CAP, canEquip, salvageValue, sellValue, slotsFor, targetSlot } from './inventory';
+export { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, canEquip, salvageValue, sellValue, slotsFor, targetSlot } from './inventory';
 // Charakter
 export const spendAttribute = withGoals(prog.spendAttribute), resetAttributes = withGoals(prog.resetAttributes);
 export const learnTalent = withGoals(prog.learnTalent), resetTalents = withGoals(prog.resetTalents);
@@ -28,7 +28,7 @@ export {
   rerollCost, sanctuaryCost, sanctuaryList, type MarketOffer, type SanctuaryEntry,
 } from './hub';
 // Anzeige
-export { attributeHint, compareItem, describeItem, itemScore, legendaryText, statSheet, weaponName, type ItemCompare, type ItemInfo, type ItemLine, type StatGroup, type StatRow } from './stats';
+export { BESIDE, attributeHint, compareItem, describeItem, itemScore, legendaryText, statSheet, weaponName, type ItemCompare, type ItemInfo, type ItemLine, type StatGroup, type StatRow } from './stats';
 export { goalList, type GoalEntry } from './goals';
 export { SPECIALS } from '../data/specials';
 // Lauf

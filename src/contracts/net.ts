@@ -1,5 +1,5 @@
 /** Vertrag zwischen Browser und Spielserver: Konto-API, Raumnachrichten, Grenzen. Beschreibung in docs/SERVER.md. */
-import type { ClassId, CompanionId, DifficultyId, RegionId } from './ids';
+import type { ClassId, CompanionId, DifficultyId, RegionId, EquipSlot } from './ids';
 import type { RunSummary } from './meta';
 import type { GameCommand, RunPlayerLoot } from './sim';
 import type { HostMsg, RunBrief } from '../net/protocol';
@@ -82,6 +82,7 @@ export type RoomClientMsg =
   | { t: 'open'; characterId: string; companion: CompanionId } | { t: 'join'; code: string; characterId: string; companion: CompanionId }
   /** Charakter gewechselt oder verändert: Der Server rechnet die Werte aus der gespeicherten Fassung `rev` neu */ | { t: 'hero'; characterId: string; companion: CompanionId; rev: number }
   | { t: 'ready'; v: boolean }
+  /** Einen Fund der laufenden Expedition anlegen. `rev`: Fassung, auf der das geschieht; der Server prüft Fund und Besitz und antwortet mit `worn` */ | { t: 'wear'; uid: string; slot?: EquipSlot; rev: number }
   /** Leitung: alle in die Zuflucht */ | { t: 'hub' } /** Leitung: Aufbruch */ | { t: 'start'; region: RegionId; difficulty: DifficultyId } /** Leitung: Expedition abbrechen */ | { t: 'abandon' } /** Leitung */ | { t: 'kick'; slot: number }
   | { t: 'entered'; session: number } | { t: 'cmd'; c: Exclude<GameCommand, { cmd: 'setup' | 'abandon' }> } | { t: 'ping'; at: number; /** Schritt des neuesten Schnappschusses, siehe encodeInputs */ seen?: number } | { t: 'leave' };
 export type RoomServerMsg =
@@ -90,4 +91,5 @@ export type RoomServerMsg =
   | { t: 'left'; reason: LeaveReason; message: string }
   /** Weltstand unverändert wie bisher zwischen Host und Gast */ | Extract<HostMsg, { t: 'start' | 'tick' | 'end' | 'pong' }>
   /** Der Server hat den Lauf verbucht: diese Fassung laden, bevor wieder gespeichert wird */ | { t: 'booked'; receipt: RunReceipt }
+  /** Antwort auf `wear`. ok: angelegt und als Fassung `rev` gesichert · stale: Der Server kennt eine andere Fassung, erst abgleichen */ | { t: 'worn'; uid: string; ok: boolean; rev?: number; stale?: boolean; message?: string }
   | { t: 'notice'; text: string; tone: 'info' | 'good' | 'bad' } | { t: 'draining'; v: boolean };

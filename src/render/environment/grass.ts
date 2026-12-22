@@ -12,6 +12,8 @@ const TILE = 8, STEP = 0.62;
 /** Art: Büschel, hohes Büschel, Wedel, Blüten, Streu, Kissen */
 const enum K { tuft, tall, sprig, bloom, litter, cushion }
 const KINDS = 6, CAP = [1700, 800, 220, 260, 420, 420], STRIDE = 18;
+/** Pflanzen einer Art in einer Kachel, fertig zum Kopieren: Matrizen und Tönung */
+interface Bed { n: number; m: Float32Array; tint: Float32Array }
 
 /** Halmbüschel: breite, gestochene Halme als Fächer; jeder zweite dunkler, damit das Büschel wie gezeichnet wirkt. 3 Dreiecke je Halm. */
 function tuft(g: Geo, blades: number, h: number, spread: number, width: number, paint: Paint, seed: number) {
@@ -61,9 +63,9 @@ export function createGrass(ctx: EnvCtx): EnvModule {
   // Kristalle, Glutbrocken und Leuchtblüten nur am Raumrand; Kampffläche, Wege und Rastplätze bleiben ruhig
   const cit = t.id === 'citadel', glows = cit || t.id === 'ashlands', camps = map.props.filter((p) => p.kind === 'campfire' || p.kind === 'tent');
   const accent = (x: number, z: number, sd: number) => sd > -1.6 && !camps.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < 36) && ![-1.4, 0, 1.4].some((a) => [-1.4, 0, 1.4].some((b) => { const g = kindAt(x + a, z + b); return g === GROUND.path || g === GROUND.tile || g === GROUND.wood; }));
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), tiles = new Map<number, Float32Array[]>(), n1 = Math.ceil(TILE / STEP);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), tiles = new Map<number, Bed[]>(), n1 = Math.ceil(TILE / STEP);
 
-  function build(tx: number, tz: number): Float32Array[] {
+  function build(tx: number, tz: number): Bed[] {
     const out: number[][] = Array.from({ length: KINDS }, () => []), obs = block.get(key(tx, tz));
     const put = (k: K, x: number, z: number, y: number, s: number, tone: number, warm: number, r: number) => { Q.setFromEuler(E.set((rand2(x * 97, z * 89, 5) - 0.5) * 0.25, r * 6.283, 0)); M.compose(P.set(x, y, z), Q, S.set(s, s * (0.85 + r * 0.3), s)); out[k]!.push(...M.elements, tone, warm); };
     for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
@@ -85,7 +87,9 @@ export function createGrass(ctx: EnvCtx): EnvModule {
         else if (g !== GROUND.tile && r2 > 0.985 && r < 0.6) put(K.litter, x, z, y, 0.8 + r3 * 0.5, tone, r3, r);
         else if (dens < 0.2 && r2 > 0.95 && accent(x, z, sd)) put(r3 < 0.5 ? K.sprig : K.bloom, x, z, y, 0.7 + r * 0.5, 1, 0, r);
       } else if ((g === GROUND.corrupted || g === GROUND.ember) && r2 > (cit ? 0.93 : 0.965) && (!glows || accent(x, z, sd))) put(glows ? K.sprig : K.litter, x, z, y, 0.6 + r * 0.6, tone, 0, r);
-    } return out.map((a) => new Float32Array(a));
+    } return out.map((a) => { // was die Stufe ausdünnt, fällt schon hier weg: beim Weitergehen wird nur noch kopiert
+      const all = a.length / STRIDE, keep: number[] = []; for (let i = 0; i < all; i++) if (!(q.detail < 1 && rand2(i, tx * 31 + tz, 9) > q.detail)) keep.push(i); const m = new Float32Array(keep.length * 16), tint = new Float32Array(keep.length * 2); keep.forEach((i, k) => { for (let e = 0; e < 16; e++) m[k * 16 + e] = a[i * STRIDE + e]!; tint[k * 2] = a[i * STRIDE + 16]!; tint[k * 2 + 1] = a[i * STRIDE + 17]!; }); return { n: keep.length, m, tint };
+    });
   }
   let lx = 1e9, lz = 1e9, ldx = 0, ldz = 0; const dir = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), TILE * 0.71 + 3.2), cnt = new Int32Array(KINDS);
   return {
@@ -95,7 +99,7 @@ export function createGrass(ctx: EnvCtx): EnvModule {
       for (let z = cz - n; z <= cz + n; z++) for (let x = cx - n; x <= cx + n; x++) {
         const wx = (x + 0.5) * TILE, wz = (z + 0.5) * TILE; if (Math.hypot(Math.max(0, Math.abs(wx - f.x) - TILE / 2), Math.max(0, Math.abs(wz - f.z) - TILE / 2)) > R) continue; sph.center.set(wx, 0, wz); if (!fr.intersectsSphere(sph)) continue;
         let d = tiles.get(key(x, z)); if (!d) tiles.set(key(x, z), (d = build(x, z)));
-        for (let k = 0; k < KINDS; k++) { const a = d[k]!, m = mesh[k]!, im = m.instanceMatrix.array as Float32Array, ti = tint[k]!.array as Float32Array, len = a.length / STRIDE; for (let i = 0; i < len; i++) { if (q.detail < 1 && rand2(i, x * 31 + z, 9) > q.detail) continue; const c = cnt[k]!; if (c >= cap[k]!) break; const o = i * STRIDE; for (let e = 0; e < 16; e++) im[c * 16 + e] = a[o + e]!; ti[c * 2] = a[o + 16]!; ti[c * 2 + 1] = a[o + 17]!; cnt[k] = c + 1; } }
+        for (let k = 0; k < KINDS; k++) { const b = d[k]!, c = cnt[k]!, n = Math.min(b.n, cap[k]! - c); if (n <= 0) continue; mesh[k]!.instanceMatrix.array.set(n < b.n ? b.m.subarray(0, n * 16) : b.m, c * 16); tint[k]!.array.set(n < b.n ? b.tint.subarray(0, n * 2) : b.tint, c * 2); cnt[k] = c + n; }
       }
       for (let k = 0; k < KINDS; k++) { const m = mesh[k]!, c = cnt[k]!; m.count = c; m.visible = c > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, c * 16); m.instanceMatrix.needsUpdate = true; tint[k]!.clearUpdateRanges(); tint[k]!.addUpdateRange(0, c * 2); tint[k]!.needsUpdate = true; }
     },

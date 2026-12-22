@@ -73,7 +73,7 @@ export function createHttp(d: HttpDeps): Server {
       if (res.headersSent) { res.destroy(); return; }
       if (e instanceof Fault) { if (e.extra.retryAfter) res.setHeader('Retry-After', e.extra.retryAfter); extra.fehler = e.code; if (e.status === 429) extra.von = shortIp(ip); if (e.status === 413) res.setHeader('Connection', 'close'); send(e.status, e.body()); }
       else if (req.destroyed && !req.complete) { res.destroy(); return; } // Verbindung brach mitten in der Anfrage ab
-      else { const no = Math.random().toString(36).slice(2, 8); log.error(`vorgang=${no} ${req.method} api/${name}`, e); extra.vorgang = no; send(500, { error: 'internal', message: `Der Server ist gestolpert (Vorgang ${no}). Versuch es gleich noch einmal.` }); }
+      else { const no = Math.random().toString(36).slice(2, 8); log.error(`vorgang=${no} ${req.method} api/${name}`, e); extra.vorgang = no; send(500, { error: 'internal', message: `Auf dem Server ist etwas schiefgegangen (Vorgang ${no}). Versuche es gleich noch einmal.` }); }
     }
     if (name !== 'status') log('api', { was: `${req.method} ${d.routes.has(`${req.method} ${name}`) ? name : '?'}`, konto: account, status, ms: Math.round(performance.now() - from), ...extra });
   }

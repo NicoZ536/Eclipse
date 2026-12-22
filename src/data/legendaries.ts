@@ -15,8 +15,8 @@ export const SETS: readonly SetDef[] = [
     id: 'last_oath', name: 'Eid der Letzten Mauer', lore: 'Sie hielten das Tor, bis es kein Tor mehr gab.',
     pieces: [{ slot: 'helm', name: 'Stirn der Letzten Mauer', weight: 'heavy' }, { slot: 'chest', name: 'Herzplatte der Letzten Mauer', weight: 'heavy' }, { slot: 'gloves', name: 'Fäuste der Letzten Mauer', weight: 'heavy' }, { slot: 'boots', name: 'Stand der Letzten Mauer', weight: 'heavy' }],
     bonuses: [
-      { count: 2, effect: { id: 'set_last_oath_2', value: 12 }, text: '+12 % Lebenspunkte und Rüstung.' },
-      { count: 4, effect: { id: 'set_last_oath_4', value: 18 }, text: 'Fällst du unter 50 % Leben oder parierst du, schützt dich 6 s lang ein Schild über 18 % deiner Lebenspunkte (alle 12 s).' },
+      { count: 2, effect: { id: 'set_last_oath_2', value: 12 }, text: '+12 % maximales Leben und Rüstung.' },
+      { count: 4, effect: { id: 'set_last_oath_4', value: 18 }, text: 'Fällst du unter 50 % Leben oder parierst du, erhältst du 6 s lang einen Schild in Höhe von 18 % deines maximalen Lebens. Höchstens alle 12 s.' },
     ],
   },
   {
@@ -24,20 +24,20 @@ export const SETS: readonly SetDef[] = [
     pieces: [{ slot: 'helm', name: 'Maske der Mondlosen Jagd', weight: 'light' }, { slot: 'gloves', name: 'Krallen der Mondlosen Jagd', weight: 'light' }, { slot: 'legs', name: 'Pirsch der Mondlosen Jagd', weight: 'light' }, { slot: 'boots', name: 'Pfoten der Mondlosen Jagd', weight: 'light' }],
     bonuses: [
       { count: 2, effect: { id: 'set_moonless_hunt_2', value: 6 }, text: '+6 % kritische Trefferchance und +5 % Lauftempo.' },
-      { count: 4, effect: { id: 'set_moonless_hunt_4', value: 3 }, text: 'Ausweichen ermächtigt dich 3 s lang: 30 % mehr Schaden (alle 6 s).' },
+      { count: 4, effect: { id: 'set_moonless_hunt_4', value: 3 }, text: 'Nach dem Ausweichen verursachst du 3 s lang 30 % mehr Schaden. Höchstens alle 6 s.' },
     ],
   },
   {
     id: 'ash_voices', name: 'Stimmen unter der Asche', lore: 'Wer sie trägt, spricht jeden Zauber zweimal.',
     pieces: [{ slot: 'helm', name: 'Lauschende Asche', weight: 'cloth' }, { slot: 'chest', name: 'Flüsternde Asche', weight: 'cloth' }, { slot: 'amulet', name: 'Kehle der Asche' }, { slot: 'ring', name: 'Schwur der Asche' }],
     bonuses: [
-      { count: 2, effect: { id: 'set_ash_voices_2', value: 15 }, text: '+15 % Energie-Regeneration und +6 % Abklingzeit-Verkürzung.' },
-      { count: 4, effect: { id: 'set_ash_voices_4', value: 160 }, text: 'Jede vierte Fähigkeit entlädt sich als Aschestoß um dich (160 % Schaden).' },
+      { count: 2, effect: { id: 'set_ash_voices_2', value: 15 }, text: '+15 % Energieregeneration und +6 % Abklingzeitverkürzung.' },
+      { count: 4, effect: { id: 'set_ash_voices_4', value: 160 }, text: 'Jede vierte Fähigkeit löst einen Aschestoß um dich herum aus, der 160 % Schaden verursacht.' },
     ],
   },
 ];
 /** Effekte, die nur für bestimmte Klassen Sinn ergeben, erscheinen nur bei ihnen als Zufallsfund. */
-export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'] };
+export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'], lg_ember_oath: ['arcanist'] };
 export const findSet = (id: string | undefined): SetDef | undefined => id ? SETS.find((s) => s.id === id) : undefined;
 
 /** Anzahl getragener Teile je Set (verschiedene Slots; zwei gleiche Ringe zählen einmal). */

@@ -44,7 +44,7 @@ export interface Price { amount: number; what: Ware }
 const WARES = new Map<string, Ware>([...RESOURCE_IDS.map((r): [string, Ware] => [RESOURCE_NAME[r], r]), ['Trank', 'potion'], ['Tränke', 'potion']]), WARE = `(\\d[\\d.]*)\\s+(${[...WARES.keys()].join('|')})`;
 const LABEL_PRICE = new RegExp(`(?:\\s*[(–—:·,]\\s*|\\s+für\\s+)${WARE}\\)?$`, 'u'), WHOLE_PRICE = new RegExp(`^${WARE}$`, 'u');
 const toPrice = (m: RegExpExecArray): Price => ({ amount: Number(m[1]!.replace(/\./g, '')), what: WARES.get(m[2]!)! });
-/** Löst einen Einsatz am Ende der Beschriftung heraus: „Augen gleich: 30 Gold“ → Augen gleich + 30 Gold. */
+/** Löst einen Einsatz am Ende der Beschriftung heraus: „Gerade Zahl: 30 Gold“ → Gerade Zahl + 30 Gold. */
 export function splitLabel(label: string): { rest: string; price: Price | null } { const t = label.trim(), m = LABEL_PRICE.exec(t); return m ? { rest: t.slice(0, m.index).trim(), price: toPrice(m) } : { rest: t, price: null }; }
 
 /** Ein Angebot, zerlegt in Gabe, Preis und Hinderungsgrund. */
@@ -107,7 +107,7 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
   /** Wählbare Zeile mit Ziffer, Zeichen, Gabe und Preis. */
   const row = (o: DialogOption): HTMLElement => {
     const n = choices.length + 1, label = bargain ? splitLabel(o.label) : { rest: o.label, price: null }, deal = bargain && o.desc ? readOffer(o.desc, o.disabled) : null, price = deal?.price ?? label.price, glyph = toneIcon(o) ?? (deal ? giftSign(deal.gift) : null);
-    const why = o.disabled ? deal?.why || (o.desc ? '' : 'Das ist dir gerade verwehrt.') : '';
+    const why = o.disabled ? deal?.why || (o.desc ? '' : 'Das geht gerade nicht.') : '';
     const b: HTMLElement = h('button.talk-row', { type: 'button', 'data-option': o.id, class: o.disabled ? 'off' : '', style: toneVar(o), 'aria-disabled': o.disabled ? 'true' : undefined, onclick: onPick(o, () => b) },
       h('kbd', n), glyph ? h('span.talk-sign', engraved(glyph, elementOf(o.tone))) : null,
       h('span.talk-label', h('b', label.rest), deal ? h('small', nbsp(deal.gift)) : o.desc ? h('small', nbsp(o.desc)) : null, deal?.cost ? h('small.talk-cost', nbsp(`Preis: ${deal.cost}`)) : null, why ? h('small.talk-why', nbsp(why)) : null), price ? priceTag(price) : null);

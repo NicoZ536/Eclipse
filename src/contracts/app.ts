@@ -1,5 +1,5 @@
 /** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
-import type { ClassId, DifficultyId, RegionId, CompanionId, WeaponType } from './ids';
+import type { ClassId, DifficultyId, EquipSlot, RegionId, CompanionId, WeaponType } from './ids';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
 import type { ApiErrorCode, DeviceInfo, RoomPhase, SaveBrief, SaveVersion } from './net';
 import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
@@ -85,6 +85,8 @@ export interface AppApi {
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
   setCompanion(id: CompanionId): void;
   act(action: MetaAction): ActionResult;
+  /** Fund der laufenden Reise anlegen. Allein sofort; im Raum entscheidet der Server, bis dahin zeigt die Figur ihn schon. Danach gehört er dem Charakter, auch nach einer Niederlage. */ wearFind(uid: string, slot?: EquipSlot): Promise<ActionResult>;
+  /** Fund, dessen Anlegen gerade läuft */ readonly wearing: string | null;
   updateSettings(fn: (s: SettingsSave) => void): void;
   command(c: GameCommand): void;
   setPaused(v: boolean): void;

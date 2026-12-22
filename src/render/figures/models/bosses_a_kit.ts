@@ -12,19 +12,21 @@ export const bell = (x: number, m: number, w: number) => Math.exp(-(((x - m) / w
 
 /** Zottelkranz: Ansatzlinie `base(q)`, Fallrichtung `dir(q)` (Länge = Zottellänge), `out(q)` wölbt nach außen. Jede zweite Spitze ist lang. */
 export function shag(s: Sculpt, p: Paint, n: number, base: (q: number) => V3, dir: (q: number) => V3, out: (q: number) => V3, o: { skin: Skin; seed?: number; puff?: number; short?: number; back?: boolean }) {
-  const m = s.seg(n, 3) * 2, seed = o.seed ?? 1, part = s.begin({ skin: o.skin, crease: 65, noOcc: true }), rows: number[][] = [], K = 3;
-  const g = cross(add(base(0.55), base(0.45), -1), dir(0.5)), u0 = out(0.5), flip = g[0] * u0[0] + g[1] * u0[1] + g[2] * u0[2] < 0; // Vorderseite nach außen
-  for (let k = 0; k <= K; k++) {
-    const f = k / K, row: number[] = [];
-    for (let i = 0; i <= m; i++) {
-      const q = i / m, long = i % 2, r = noise3(i * 0.9, seed * 3.1, 2.2), len = (0.6 + r * 0.8) * f * (long ? 1 : o.short ?? 0.45), b = base(q), d = dir(q), u = out(q), puff = Math.sin(f * Math.PI * 0.8) * (o.puff ?? 0.02) * (long ? 1 : 0.35);
-      const sway = (r - 0.5) * 0.25 * f, side = cross(unit(d), unit(u)), L = Math.hypot(d[0], d[1], d[2]);
-      row.push(s.vert(add(add(add(b, d, len), u, puff), side, sway * L), p, o.skin, q, f, (long ? 1.15 : 0.6) * (0.68 + 0.45 * f), [q * m * 0.03, f * L, 0.1]));
+  s.later(() => {
+    const m = s.seg(n, 3) * 2, seed = o.seed ?? 1, part = s.begin({ skin: o.skin, crease: 65, noOcc: true }), rows: number[][] = [], K = 3;
+    const g = cross(add(base(0.55), base(0.45), -1), dir(0.5)), u0 = out(0.5), flip = g[0] * u0[0] + g[1] * u0[1] + g[2] * u0[2] < 0; // Vorderseite nach außen
+    for (let k = 0; k <= K; k++) {
+      const f = k / K, row: number[] = [];
+      for (let i = 0; i <= m; i++) {
+        const q = i / m, long = i % 2, r = noise3(i * 0.9, seed * 3.1, 2.2), len = (0.6 + r * 0.8) * f * (long ? 1 : o.short ?? 0.45), b = base(q), d = dir(q), u = out(q), puff = Math.sin(f * Math.PI * 0.8) * (o.puff ?? 0.02) * (long ? 1 : 0.35);
+        const sway = (r - 0.5) * 0.25 * f, side = cross(unit(d), unit(u)), L = Math.hypot(d[0], d[1], d[2]);
+        row.push(s.vert(add(add(add(b, d, len), u, puff), side, sway * L), p, o.skin, q, f, (long ? 1.15 : 0.6) * (0.68 + 0.45 * f), [q * m * 0.03, f * L, 0.1]));
+      }
+      rows.push(row);
     }
-    rows.push(row);
-  }
-  for (let k = 0; k < K; k++) for (let i = 0; i < m; i++) { const a = rows[k]!, b = rows[k + 1]!; if (!flip || o.back) s.quad(a[i]!, a[i + 1]!, b[i + 1]!, b[i]!); if (flip || o.back) s.quad(a[i + 1]!, a[i]!, b[i]!, b[i + 1]!); }
-  s.end(part);
+    for (let k = 0; k < K; k++) for (let i = 0; i < m; i++) { const a = rows[k]!, b = rows[k + 1]!; if (!flip || o.back) s.quad(a[i]!, a[i + 1]!, b[i + 1]!, b[i]!); if (flip || o.back) s.quad(a[i + 1]!, a[i]!, b[i]!, b[i + 1]!); }
+    s.end(part);
+  });
 }
 
 /** Lockere Strähnen um eine Kette: blattförmig, verschieden lang, unten auslaufend. */
@@ -45,16 +47,18 @@ export function ribbon(s: Sculpt, chain: string, p: Paint, pts: V3[], side: V3, 
 export interface Station { p: V3; /** Breitenrichtung */ side: V3; w: number; t: number }
 /** Flacher Körper mit frei geführter Breitenrichtung: Geweihschaufeln, Flossenstrahlen, Kranzbänder. */
 export function slab(s: Sculpt, st: Station[], p: Paint, o: { skin: Skin; seg?: number; crease?: number; shade?: (a: number, v: number) => number; caps?: boolean; noOcc?: boolean; hatch?: number }) {
-  const part = s.begin({ skin: o.skin, crease: o.crease ?? 40, noOcc: !!o.noOcc }), n = s.seg(o.seg ?? 8, 4), rows: number[][] = []; let len = 0;
-  st.forEach((q, i) => {
-    const a = st[Math.max(0, i - 1)]!, b = st[Math.min(st.length - 1, i + 1)]!, t = unit(add(b.p, a.p, -1)), d = q.side[0] * t[0] + q.side[1] * t[1] + q.side[2] * t[2], x = unit(add(q.side, t, -d)), z = cross(x, t), row: number[] = [], v = i / (st.length - 1);
-    if (i) len += Math.hypot(...add(q.p, a.p, -1));
-    for (let k = 0; k <= n; k++) { const g = ((k % n) / n) * 2 * Math.PI; row.push(s.vert(add(add(q.p, x, Math.cos(g) * q.w), z, Math.sin(g) * q.t), p, o.skin, k / n, v, o.shade ? o.shade(g, v) : 1, [(k / n) * 3 * q.w, len, o.hatch ?? 0.15])); }
-    rows.push(row);
+  s.later(() => {
+    const part = s.begin({ skin: o.skin, crease: o.crease ?? 40, noOcc: !!o.noOcc }), n = s.seg(o.seg ?? 8, 4), rows: number[][] = []; let len = 0;
+    st.forEach((q, i) => {
+      const a = st[Math.max(0, i - 1)]!, b = st[Math.min(st.length - 1, i + 1)]!, t = unit(add(b.p, a.p, -1)), d = q.side[0] * t[0] + q.side[1] * t[1] + q.side[2] * t[2], x = unit(add(q.side, t, -d)), z = cross(x, t), row: number[] = [], v = i / (st.length - 1);
+      if (i) len += Math.hypot(...add(q.p, a.p, -1));
+      for (let k = 0; k <= n; k++) { const g = ((k % n) / n) * 2 * Math.PI; row.push(s.vert(add(add(q.p, x, Math.cos(g) * q.w), z, Math.sin(g) * q.t), p, o.skin, k / n, v, o.shade ? o.shade(g, v) : 1, [(k / n) * 3 * q.w, len, o.hatch ?? 0.15])); }
+      rows.push(row);
   });
   for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < n; k++) { const a = rows[i]!, b = rows[i + 1]!; s.quad(a[k]!, b[k]!, b[k + 1]!, a[k + 1]!); }
   if (o.caps !== false) for (const [r, q, end] of [[rows[0]!, st[0]!, false], [rows[rows.length - 1]!, st[st.length - 1]!, true]] as const) { const c = s.vert(q.p, p, o.skin, 0.5, end ? 1 : 0); for (let k = 0; k < n; k++) if (end) s.tri(r[k]!, c, r[k + 1]!); else s.tri(r[k + 1]!, c, r[k]!); }
   s.end(part);
+  });
 }
 
 /** Ein gekieltes Blatt: Ansatz, Richtung (mit Länge), Außennormale, halbe Breite. Geschlossen, damit die Kontur stimmt. */
@@ -65,9 +69,11 @@ function leaf(s: Sculpt, b: V3, d: V3, n: V3, w: number, p: Paint, sk: Skin, v: 
 }
 /** Blätterreihe über einer Fläche: `at(q)` liefert Ansatz, Fallrichtung (mit Länge) und Außennormale. */
 export function leaves(s: Sculpt, p: Paint, n: number, at: (q: number) => [V3, V3, V3], o: { skin: Skin; w: number; seed?: number; /** Lage im Farbverlauf der Farbe (0 = c, 1 = c2) */ v?: number; /** Verlauf je Blatt vom Ansatz zur Spitze */ spread?: number; /** Farblage aus der Höhe statt je Reihe: ruhiger Verlauf über den ganzen Leib */ tone?: (y: number) => number }) {
-  const m = Math.max(2, Math.round(n * Math.max(0.6, s.detail))), part = s.begin({ skin: o.skin, crease: 25, noOcc: true });
-  for (let i = 0; i < m; i++) { const h = (k: number) => noise3(i * 2.7 + 0.4, (o.seed ?? 1) * 3.3, k * 4.1) - 0.5, [b, d, u] = at((i + 0.5 + h(1) * 0.5) / m), L = Math.hypot(...d), sd = unit(cross(unit(d), u)); leaf(s, b, add(add(d, sd, h(2) * L * 0.5), d, h(3) * 0.5), unit(add(u, sd, h(4) * 0.5)), o.w * (1 + h(5) * 0.4), p, o.skin, o.v ?? 0, o.spread ?? 1, o.tone); }
-  s.end(part);
+  s.later(() => {
+    const m = Math.max(2, Math.round(n * Math.max(0.6, s.detail))), part = s.begin({ skin: o.skin, crease: 25, noOcc: true });
+    for (let i = 0; i < m; i++) { const h = (k: number) => noise3(i * 2.7 + 0.4, (o.seed ?? 1) * 3.3, k * 4.1) - 0.5, [b, d, u] = at((i + 0.5 + h(1) * 0.5) / m), L = Math.hypot(...d), sd = unit(cross(unit(d), u)); leaf(s, b, add(add(d, sd, h(2) * L * 0.5), d, h(3) * 0.5), unit(add(u, sd, h(4) * 0.5)), o.w * (1 + h(5) * 0.4), p, o.skin, o.v ?? 0, o.spread ?? 1, o.tone); }
+    s.end(part);
+  });
 }
 
 /** Dunst- oder Glutfahne, an beiden Enden spitz auslaufend; ohne `line` ohne Tuscherand */
@@ -86,13 +92,15 @@ export const surge = (u: number) => (u < 0.4 ? 0 : u < 1.1 ? (u - 0.4) / 0.7 : u
 
 /** Dünnes Tuch, das von beiden Seiten gleich hell gezeichnet ist (Flossen, die auch von hinten Schaustück sind). `border` färbt die letzte Reihe. */
 export function twinSheet(s: Sculpt, fn: (u: number, v: number) => V3, p: Paint, o: { skin: Skin; nu: number; nv: number; shade: (u: number, v: number) => number; border?: Paint; thick?: number; hatch?: number }) {
-  const nu = s.seg(o.nu, 4), nv = s.seg(o.nv, 3), th = (o.thick ?? 0.012) / 2, e = 0.02;
-  for (const side of [1, -1]) {
-    const part = s.begin({ skin: o.skin, crease: 70, noOcc: true });
-    const row = (j: number, paint: Paint) => Array.from({ length: nu + 1 }, (_, i) => {
-      const u = i / nu, v = j / nv, n = unit(cross(add(fn(Math.min(1, u + e), v), fn(Math.max(0, u - e), v), -1), add(fn(u, Math.min(1, v + e)), fn(u, Math.max(0, v - e)), -1)));
-      return s.vert(add(fn(u, v), n, side * th), paint, o.skin, u, v, o.shade(u, v), [u * 0.9, v * 1.1, o.hatch ?? 0.1]); });
-    for (let j = 0; j < nv; j++) { const paint = j === nv - 1 ? o.border ?? p : p, a = row(j, paint), b = row(j + 1, paint); for (let i = 0; i < nu; i++) if (side > 0) s.quad(a[i]!, a[i + 1]!, b[i + 1]!, b[i]!); else s.quad(a[i + 1]!, a[i]!, b[i]!, b[i + 1]!); }
-    s.end(part);
-  }
+  s.later(() => {
+    const nu = s.seg(o.nu, 4), nv = s.seg(o.nv, 3), th = (o.thick ?? 0.012) / 2, e = 0.02;
+    for (const side of [1, -1]) {
+      const part = s.begin({ skin: o.skin, crease: 70, noOcc: true });
+      const row = (j: number, paint: Paint) => Array.from({ length: nu + 1 }, (_, i) => {
+        const u = i / nu, v = j / nv, n = unit(cross(add(fn(Math.min(1, u + e), v), fn(Math.max(0, u - e), v), -1), add(fn(u, Math.min(1, v + e)), fn(u, Math.max(0, v - e)), -1)));
+        return s.vert(add(fn(u, v), n, side * th), paint, o.skin, u, v, o.shade(u, v), [u * 0.9, v * 1.1, o.hatch ?? 0.1]); });
+      for (let j = 0; j < nv; j++) { const paint = j === nv - 1 ? o.border ?? p : p, a = row(j, paint), b = row(j + 1, paint); for (let i = 0; i < nu; i++) if (side > 0) s.quad(a[i]!, a[i + 1]!, b[i + 1]!, b[i]!); else s.quad(a[i + 1]!, a[i]!, b[i]!, b[i + 1]!); }
+      s.end(part);
+    }
+  });
 }

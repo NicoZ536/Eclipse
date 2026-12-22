@@ -1,3 +1,4 @@
+import { glint, rise, type Move } from '../../core/move';
 import { SURF } from '../../geo/Geo';
 import { ico, lathe, Part, plate, tube } from '../../geo/Part';
 import type { Kit } from '../kit';
@@ -14,13 +15,13 @@ function anvil(k: Kit, x: number, z: number, pal: Pal, v: number) {
 /** Blasebalg, bläst nach -x */
 function bellows(k: Kit, x: number, z: number, pal: Pal) {
   group(k, { x, y: 0.7, z, ry: 0.15 }, (q) => {
-    const wing = (y: number, r: number) => q.add(plate([[-0.75, -0.1], [-0.1, -0.38], [0.5, -0.4], [0.72, 0], [0.5, 0.4], [-0.1, 0.38], [-0.75, 0.1]], 0.08, 0.02).rotX(-Math.PI / 2).rotZ(r).move(0, y, 0), pal.wood); wing(0, 0); wing(0.4, 0.3);
-    const p = new Part(); for (let i = 0; i < 3; i++) { const t = (i + 0.5) / 3, g = lathe([[0.34, 0], [0.43, 0.05], [0.34, 0.1]], 8, 0, false).scale(1.35, 1, 0.95).rotZ(0.3 * t).move(0.1, 0.03 + t * 0.32, 0); p.add(g); } q.add(p, { c: '#7d6450', lo: '#3f3026', surf: SURF.cloth }); pole(q, [-0.7, 0.05, 0], [-1.2, -0.02, 0], 0.08, pal.iron, 0.05); beam(q, [0.6, 0.62, 0], [1.05, 0.78, 0], 0.07, 0.07, pal.wood);
+    /* pumpt langsam: obere Platte und Balg heben sich vom Gelenk aus */ const pump: Move = { kind: 'hover', a: (x, y) => 0.055 * Math.max(0, x + 0.75) * Math.min(1, Math.max(0, y / 0.35)), d: 1.5 }; const wing = (y: number, r: number) => q.add(plate([[-0.75, -0.1], [-0.1, -0.38], [0.5, -0.4], [0.72, 0], [0.5, 0.4], [-0.1, 0.38], [-0.75, 0.1]], 0.08, 0.02).rotX(-Math.PI / 2).rotZ(r).move(0, y, 0), y ? { ...pal.wood, move: pump } : pal.wood); wing(0, 0); wing(0.4, 0.3);
+    const p = new Part(); for (let i = 0; i < 3; i++) { const t = (i + 0.5) / 3, g = lathe([[0.34, 0], [0.43, 0.05], [0.34, 0.1]], 8, 0, false).scale(1.35, 1, 0.95).rotZ(0.3 * t).move(0.1, 0.03 + t * 0.32, 0); p.add(g); } q.add(p, { c: '#7d6450', lo: '#3f3026', surf: SURF.cloth, move: pump }); pole(q, [-0.7, 0.05, 0], [-1.2, -0.02, 0], 0.08, pal.iron, 0.05); beam(q, [0.6, 0.62, 0], [1.05, 0.78, 0], 0.07, 0.07, { ...pal.wood, move: pump });
     for (const s of [-1, 1]) post(q, 0.35, s * 0.3, -0.7, 0, 0.09, pal.woodD); post(q, -0.55, 0, -0.7, 0, 0.09, pal.woodD);
   });
 }
 function trough(k: Kit, x: number, z: number, ry: number, pal: Pal, water: boolean) {
-  group(k, { x, z, ry }, (q) => { for (const s of [-1, 1]) { slab(q, 1.3, 0.42, 0.1, 0, 0.12, s * 0.27, pal.plank, { rx: s * 0.12 }); slab(q, 0.1, 0.42, 0.56, s * 0.6, 0.12, 0, pal.plank); beam(q, [s * 0.42, 0, 0.34], [s * 0.42, 0.6, 0.36], 0.09, 0.07, pal.iron); } slab(q, 1.2, 0.1, 0.5, 0, 0.1, 0, pal.woodD); if (water) slab(q, 1.14, 0.03, 0.5, 0, 0.42, 0, { c: '#7a8c9c', lo: '#7a8c9c', vivid: true, gloss: 1, vary: 0.03 }); });
+  group(k, { x, z, ry }, (q) => { for (const s of [-1, 1]) { slab(q, 1.3, 0.42, 0.1, 0, 0.12, s * 0.27, pal.plank, { rx: s * 0.12 }); slab(q, 0.1, 0.42, 0.56, s * 0.6, 0.12, 0, pal.plank); beam(q, [s * 0.42, 0, 0.34], [s * 0.42, 0.6, 0.36], 0.09, 0.07, pal.iron); } slab(q, 1.2, 0.1, 0.5, 0, 0.1, 0, pal.woodD); if (water) slab(q, 1.14, 0.03, 0.5, 0, 0.42, 0, { c: '#7a8c9c', lo: '#7a8c9c', vivid: true, gloss: 1, vary: 0.03, move: glint(0.3) }); });
 }
 /** dunkelbraune Schindeln, je Stufe satter */
 const ROOF = ['#72695f', '#6a5e52', '#605246', DYE.shingle];
@@ -30,7 +31,7 @@ export function buildSmithy(k: Kit, v: number) {
   yard(k, pal, v, 2.95, 2.35); threshold(k, 1.2, 3.4, 0, 'anvil', pal, v);
   // ---- Esse: Herdblock, Rückwand, Haube, Schornstein
   stack(k, pal.stoneB, { x: fx, z: fz, y0: 0, y1: 1.02, w: 2.3, d: 1.9, rows: 2, len: 0.8, depth: 0.08, hole: (s, u, y) => s === 0 && Math.abs(u) < 0.45 && y < 0.5 });
-  slab(k, 0.75, 0.62, 0.1, fx, 0, fz + 0.72, v > 0 ? k.glow('#b03a10', 0.9, { flicker: true }) : { c: '#4a4442', lo: '#1c1a1c' });
+  slab(k, 0.75, 0.62, 0.1, fx, 0, fz + 0.72, v > 0 ? k.glow('#b03a10', 0.9, { flicker: true, move: rise(0.4, 0.9, 0.9) }) : { c: '#4a4442', lo: '#1c1a1c' });
   slab(k, 2.42, 0.14, 0.34, fx, 1.0, fz + 0.86, pal.trim); for (const s of [-1, 1]) slab(k, 0.32, 0.14, 1.6, fx + s * 1.06, 1.0, fz - 0.05, pal.trim);
   slab(k, 1.9, 0.08, 1.5, fx, 0.96, fz, { c: '#6a5f5a', lo: '#3a3230' }); coals(k, fx, 1.08, fz + 0.18, 1.55, 1.05, [0, 0.45, 0.8, 0.95][v]!, 20); if (v > 1) fire(k, fx, 1.12, fz + 0.1, v > 2 ? 0.62 : 0.46, '#ff7a20');
   stack(k, pal.stone, { x: fx, z: fz - 0.62, y0: 1.02, y1: 2.2, w: 2.2, d: 0.62, rows: 2, len: 0.8, depth: 0.08 }); for (const s of [-1, 1]) stack(k, pal.trim, { x: fx + s * 0.95, z: fz + 0.42, y0: 1.12, y1: 2.12, w: 0.3, d: 0.3, rows: 3, len: 0.5, depth: 0.03 });
@@ -41,6 +42,7 @@ export function buildSmithy(k: Kit, v: number) {
     stack(k, pal.stone, { x: fx, z: fz - 0.12, y0: 3.45, y1: top, w: 1.02, d: 0.92, w1: 0.9, d1: 0.84, rows: Math.round((top - 3.45) / 0.48), len: 0.72, depth: 0.07 }); slab(k, 1.2, 0.18, 1.12, fx, top, fz - 0.12, pal.trim, { bevel: 0.05 });
     if (v > 1) for (const s of [-1, 1]) slab(k, 0.2, 0.36, 0.86, fx + s * 0.44, top + 0.18, fz - 0.12, pal.stoneB); if (v > 1) slab(k, 1.25, 0.1, 1.12, fx, top + 0.54, fz - 0.12, pal.trim, { rz: 0.05 });
     slab(k, 0.62, 0.06, 0.56, fx, top + 0.17, fz - 0.12, v > 1 ? k.glow('#ff6a1e', 0.9, { flicker: true }) : { c: '#4a4442', lo: '#2a2626' });
+    k.smoke(fx, top + (v > 1 ? 0.38 : 0.25), fz + (v > 1 ? 0.5 : -0.12), [0, 1.6, 2, 2.4][v]!, 0.1); /* ab Stufe 2 deckt eine Platte den Schornstein: Der Rauch quillt vorn aus dem Schlitz */
     if (v === 1) beam(k, [fx + 0.62, 2.35, fz + 0.55], [fx + 0.5, 3.9, fz + 0.4], 0.12, 0.1, pal.wood);
     if (v > 1) for (const y of [3.7, 4.55]) for (const s of [0, 1, 2, 3]) { const a = (s * Math.PI) / 2, w = s % 2 ? 0.98 : 1.1, d = s % 2 ? 0.56 : 0.52; slab(k, w + 0.06, 0.1, 0.06, fx + Math.sin(a) * d, y, fz - 0.12 + Math.cos(a) * d, v > 2 ? pal.gold : pal.iron, { ry: a }); }
   } else { k.debris(9, 0.9, pal.stoneB, 0.18, 0.42, fx + 0.2, fz + 1.9); }
@@ -64,6 +66,6 @@ export function buildSmithy(k: Kit, v: number) {
     k.add(lathe([[0.05, 0], [0.14, 0.12], [0.04, 0.26], [0, 0.62]], 6).move(rx, 3.78, 1.72), pal.gold); shield(k, fx, 2.72, fz + 0.72, 0.42, DYE.soot, pal, -0.28);
     bannerRow(k, [[-2.72, 1.55, 0.5], [2.78, -0.2, 1.3]], 3.6, DYE.soot, 'hammer', pal);
     // Glutrinne vom Herd zur Gussform
-    k.add(tube([[fx + 0.3, 0.98, fz + 1.05], [fx + 0.42, 0.55, fz + 1.35], [fx + 0.45, 0.3, fz + 1.75]], [0.1, 0.09, 0.09], 5), k.glow('#ffa030', 1, { flicker: true })); slab(k, 0.9, 0.22, 0.5, fx + 0.45, 0.02, fz + 2.0, pal.stoneB, { bevel: 0.05 }); slab(k, 0.66, 0.05, 0.24, fx + 0.45, 0.22, fz + 2.0, k.glow('#ff9a2a', 1, { flicker: true })); k.add(ico(0.16, 0).move(fx, 1.34, fz + 0.2), k.glow('#ffe9a8', 1));
+    k.add(tube([[fx + 0.3, 0.98, fz + 1.05], [fx + 0.42, 0.55, fz + 1.35], [fx + 0.45, 0.3, fz + 1.75]], [0.1, 0.09, 0.09], 5), k.glow('#ffa030', 1, { flicker: true, move: { kind: 'shine', a: 0.6, d: 0.9, ph: (_x, y) => -y } })); slab(k, 0.9, 0.22, 0.5, fx + 0.45, 0.02, fz + 2.0, pal.stoneB, { bevel: 0.05 }); slab(k, 0.66, 0.05, 0.24, fx + 0.45, 0.22, fz + 2.0, k.glow('#ff9a2a', 1, { flicker: true })); k.add(ico(0.16, 0).move(fx, 1.34, fz + 0.2), k.glow('#ffe9a8', 1));
   }
 }

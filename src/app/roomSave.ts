@@ -5,6 +5,7 @@ import type { RunReceipt } from '../contracts/net';
 export interface RoomSave {
   /** Der Server kennt danach den Stand dieses Geräts, `rev` ist seine Fassung. Überschreibt nie einen fremden Stand. */ ready(): Promise<AccountResult<{ rev: number }>>;
   /** Stand mit einer Abrechnung übernehmen; `save_conflict`, wenn hier inzwischen weitergespielt wurde */ adoptBooked(r: RunReceipt): Promise<AccountResult>;
+  /** Übernimmt still, was der Server inzwischen an diesem Stand geändert hat: Fassung `rev` oder, wenn sie unbekannt ist, seine neueste */ catchUp(rev?: number): Promise<AccountResult>;
   /** Abrechnungen, die noch niemand gesehen hat */ unseenRuns(): Promise<RunReceipt[]>; seenRuns(runIds: string[]): Promise<void>;
   /** Sitzt in einem Raum: Änderungen gehen rascher hinüber */ setRoom(v: boolean): void;
   /** Warum der Dienst keine Verbindung annimmt */ check(): Promise<'ok' | 'unauthorized' | 'offline'>;

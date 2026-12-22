@@ -62,24 +62,24 @@ export function canGo(l: Room): boolean {
 export const canKick = (l: Room, p: LobbyPlayer) => l.role === 'host' && !p.local && p.slot !== undefined && l.phase !== 'run' && roomKnown(l) && !searching(l);
 
 // ---------------------------------------------------------------- Worte
-export const DRAINING = 'Der Server erneuert sich gleich. Neue Expeditionen warten.';
+export const DRAINING = 'Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.';
 /** Meldungen der alten Direktverbindung nennen Dinge, mit denen niemand etwas anfangen kann. */
 const TECHNICAL = /Vermittlung|Kopiertext/;
-export const plainError = (t: string | null) => (t && TECHNICAL.test(t) ? 'Der Weg zu den anderen ist gerade versperrt. Prüfe deine Internetverbindung und versuche es erneut.' : t ?? 'Die Verbindung kam nicht zustande.');
-export const plainNote = (t: string | null | undefined) => (t && TECHNICAL.test(t) ? 'Der Weg zu den anderen ist gerade versperrt. Das Spiel versucht es von selbst weiter.' : t ?? null);
+export const plainError = (t: string | null) => (t && TECHNICAL.test(t) ? 'Keine Verbindung zu den anderen. Prüfe deine Internetverbindung und versuche es noch einmal.' : t ?? 'Die Verbindung kam nicht zustande.');
+export const plainNote = (t: string | null | undefined) => (t && TECHNICAL.test(t) ? 'Gerade keine Verbindung zu den anderen. Das Spiel versucht es von selbst weiter.' : t ?? null);
 
 /** „Die anderen sind …“: Ortsnamen gebeugt (Namen in src/data/regions.ts) */
 export const WHERE: Record<RegionId, string> = { hub: 'in der Zuflucht', woods: 'in den Verlorenen Wäldern', valtheris: 'in den Ruinen von Valtheris', sanctum: 'im Versunkenen Heiligtum', ashlands: 'in den Aschelanden', citadel: 'in der Zitadelle der Eclipse' };
 
 /** Zeilen unter dem Raum: wer fehlt und wie es weitergeht. */
 export function roomHints(l: Room): string[] {
-  if (searching(l)) return ['Das Spiel sucht den Weg von selbst. Dein Platz bleibt frei.']; if (!roomKnown(l)) return [];
+  if (searching(l)) return ['Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.']; if (!roomKnown(l)) return [];
   const out: string[] = [], me = l.players.find((p) => p.local), gone = mates(l).filter((p) => !p.connected), with_ = here(l), late = with_.filter((p) => !p.ready && !p.host), lead = l.role === 'host';
-  if (l.phase === 'run' && !me?.inWorld) out.push(`Die anderen sind ${(l.region && WHERE[l.region]) || 'unterwegs'}. Du stößt dazu, sobald sie heimkehren.`);
+  if (l.phase === 'run' && !me?.inWorld) out.push(`Die anderen sind ${(l.region && WHERE[l.region]) || 'unterwegs'}. Du kommst dazu, sobald sie zurück sind.`);
   if (gone.length) out.push(`${names(gone.map((p) => p.name))} ${gone.length > 1 ? 'haben' : 'hat'} die Verbindung verloren. ${gone.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} eine Weile frei.`);
   if (l.phase === 'run') return out;
-  if (!with_.length) { if (l.phase === 'hub' && !lead && !me?.ready) out.push('Melde dich bereit, dann kommst du in die Zuflucht.'); if (lead) out.push(gone.length ? 'Du kannst schon vorgehen.' : 'Du kannst schon vorgehen. Wer später kommt, stößt zu dir.'); return out; }
-  if (l.phase === 'hub') { out.push(`Die anderen sitzen schon am Feuer.${lead || me?.ready ? '' : ' Melde dich bereit, dann stößt du dazu.'}`); return out; }
+  if (!with_.length) { if (l.phase === 'hub' && !lead && !me?.ready) out.push('Melde dich bereit, dann kommst du in die Zuflucht.'); if (lead) out.push(gone.length ? 'Du kannst schon vorgehen.' : 'Du kannst schon vorgehen. Andere können später dazukommen.'); return out; }
+  if (l.phase === 'hub') { out.push(`Die anderen sitzen schon am Feuer.${lead || me?.ready ? '' : ' Melde dich bereit, dann kommst du dazu.'}`); return out; }
   if (late.length && (lead || me?.ready)) out.push(`Warte auf ${names(late.map((p) => p.name))}.`);
   else if (!lead && me?.ready) { const h = leaderOf(l); if (h?.connected) out.push(`Warte auf ${h.name}.`); }
   else if (!lead) out.push(`${leaderOf(l)?.name ?? 'Die Raumleitung'} führt euch ans Feuer, sobald alle bereit sind.`);
@@ -89,12 +89,12 @@ export function roomHints(l: Room): string[] {
 export const leaderKey = (l: Pick<LobbyState, 'players' | 'code'>) => { const h = leaderOf(l); return h?.slot === undefined ? null : `${l.code}|${h.slot}`; };
 /** Hinweis beim Wechsel der Raumleitung. Der erste bekannte Stand und ein anderer Raum sind kein Wechsel. */
 export function leaderNote(was: string | null, l: Pick<LobbyState, 'players' | 'code'>): string | null {
-  const now = leaderKey(l), h = leaderOf(l); if (!was || !now || !h || was === now || was.split('|')[0] !== l.code) return null; return h.local ? 'Du führst jetzt.' : `${h.name} führt jetzt.`;
+  const now = leaderKey(l), h = leaderOf(l); if (!was || !now || !h || was === now || was.split('|')[0] !== l.code) return null; return h.local ? 'Du leitest jetzt den Raum.' : `${h.name} leitet jetzt den Raum.`;
 }
 /** Rückfrage vor dem Verlassen; allein im Raum braucht es keine. Nachfolger wird nur ein Anwesender, darum schweigt sie, wenn alle anderen getrennt sind. */
 export function leaveRoomText(l: Room): string | null {
-  const n = mates(l).length; if (!n) return null; const back = 'Mit demselben Code findest du zurück, solange ein Platz frei ist.'; if (l.role !== 'host') return back;
-  const next = here(l); return served(l) ? (next.length ? `${next.length > 1 ? 'Ein anderer' : next[0]!.name} übernimmt die Raumleitung. ${back}` : back) : `Du hast dieses Feuer entfacht. Gehst du, schließt sich der Raum auch für ${n > 1 ? 'die anderen' : names(mates(l).map((p) => p.name))}.`;
+  const n = mates(l).length; if (!n) return null; const back = 'Mit demselben Code kommst du zurück, solange ein Platz frei ist.'; if (l.role !== 'host') return back;
+  const next = here(l); return served(l) ? (next.length ? `${next.length > 1 ? 'Ein anderer' : next[0]!.name} übernimmt die Raumleitung. ${back}` : back) : `Du hast den Raum geöffnet. Wenn du gehst, schließt er sich auch für ${n > 1 ? 'die anderen' : names(mates(l).map((p) => p.name))}.`;
 }
 
 // ---------------------------------------------------------------- Noch einmal

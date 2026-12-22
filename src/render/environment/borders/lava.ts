@@ -1,3 +1,4 @@
+import { spread } from '../../core/move';
 import type { Paint } from '../../geo/Geo';
 import type { Kit } from '../../props/kit';
 import { ExtraDefs } from '../../props';
@@ -27,10 +28,10 @@ ExtraDefs.bl_crust = { n: 5, build(k, v) {
 /** Glutsaum auf der Randlinie: Bis hierher kommt man, nicht weiter. Ein Meter lang (X), die Enden überlappen. */
 ExtraDefs.bl_seam = { n: 3, build(k, v) {
   const p = new Part(), n = 6; for (let i = 0; i <= n; i++) { const x = i / n - 0.5, q = (noise2(i * 0.9, v * 5 + 2, 7) - 0.5) * 0.08, w = 0.05 + noise2(i * 0.7, v * 5 + 8, 7) * 0.07; p.vert(x, 0, q - w); p.vert(x, 0.025, q); p.vert(x, 0, q + w); }
-  for (let i = 0; i < n; i++) for (let r = 0; r < 2; r++) { const a = i * 3 + r; p.quad(a, a + 1, a + 4, a + 3); } k.add(p.autoUV(), k.glow('#ff6a14', 0.8));
+  for (let i = 0; i < n; i++) for (let r = 0; r < 2; r++) { const a = i * 3 + r; p.quad(a, a + 1, a + 4, a + 3); } k.add(p.autoUV(), k.glow('#ff6a14', 0.8, { move: { kind: 'shine', a: 0.4, d: 0.6, ph: (x) => x * 0.25 } }));
 } };
 /** Basaltklippe im Lavasee */
-ExtraDefs.bl_stack = { n: 3, tall: true, build(k, v) { k.add(floe(1.7, 1.5, -0.12, 0.05, 0, v + 60, 13), k.glow('#ff6a14', 0.55)); cluster(k, [6, 4, 7][v]!, [0.66, 0.85, 0.58][v]!, [3.2, 2.5, 3.8][v]!, v * 2 + 1, () => crust(k, k.rnd(-0.1, 0.12))); } };
+ExtraDefs.bl_stack = { n: 3, tall: true, build(k, v) { k.add(floe(1.7, 1.5, -0.12, 0.05, 0, v + 60, 13), k.glow('#ff6a14', 0.55, { move: spread(0.4, 0.6) })); cluster(k, [6, 4, 7][v]!, [0.66, 0.85, 0.58][v]!, [3.2, 2.5, 3.8][v]!, v * 2 + 1, () => crust(k, k.rnd(-0.1, 0.12))); } };
 
 /** Schollenrand entlang der Lava: lange Platten, Bruchstücke und freie Glutkanten im Wechsel; Klippen im See, Glutlicht in grobem Abstand. */
 export function buildLavaEdge(b: BorderKit, lines: Contour[]) {

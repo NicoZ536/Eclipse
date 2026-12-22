@@ -2,6 +2,7 @@ import type { AppApi, AudioApi, GameSession, InputApi, RenderApi, ScreenId, UiSo
 import type { ActionResult, MetaAction } from '../contracts/meta';
 import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
+import { bestNews } from './core/finds';
 import { btn } from './core/widgets';
 import { initialFocus, installFocusNav, markFocus, restoreFocus, topLayer, type FocusMark } from './core/focusnav';
 import { PressGuard } from './core/guard';
@@ -143,8 +144,11 @@ class UiShell implements Ui {
   }
   /** Welt und Musik treten hinter Fenstern zurück, nicht aber hinter Gesprächen und den Einstellungen: Dort will man hören, was man regelt. */
   private hush() { const game = this.app.screen === 'game', p = this.panel; this.audio.focus?.(game && p && p !== 'settings' ? (p === 'pause' ? 'pause' : 'window') : null, game && this.app.paused); }
-  /** Seitengrund in der Farbe dessen, was den unteren Bildrand füllt (shell.css) */
-  private ground() { document.documentElement.classList.toggle('night', this.phone && !!(this.panel || this.desk.open)); }
+  /** Seitengrund in der Farbe dessen, was den Bildrand füllt (shell.css): Fenster füllen das Telefon, Rückfragen und Störungen verdunkeln es wieder. Safari bis 18 färbt seine Leisten nach `theme-color`, ab 26 nach dem Seitengrund. */
+  private ground() {
+    const night = this.phone && !!(this.panel || this.desk.open) && !this.asking && !this.system?.window; document.documentElement.classList.toggle('night', night);
+    const meta = document.querySelector<HTMLMetaElement>('meta[name=theme-color]'), tone = night ? '#1d1928' : '#0b0a10'; if (meta && meta.content !== tone) meta.content = tone;
+  }
   /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */
   private seal() {
     const lost = !!this.system?.window, top = lost ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
@@ -157,7 +161,7 @@ class UiShell implements Ui {
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
     if (this.app.screen !== 'game' || this.system.window) return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.desk.open) { if (a === 'menu') this.desk.back(); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
-    if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) { this.audio.ui(a === 'map' ? 'ui_map_close' : 'close'); this.closeAll(); } else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a);
+    if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) { this.audio.ui(a === 'map' ? 'ui_map_close' : 'close'); this.closeAll(); } else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a, a === 'inventory' ? bestNews(this.app)?.uid : undefined);
   }
   private back() {
     if (this.system.back()) return; if (this.asking) return this.answer(false); if (this.desk.open) return this.desk.back(); if (this.dialog) return void this.dialog.view.back?.();
@@ -197,7 +201,7 @@ class UiShell implements Ui {
   click() { this.audio.ui('click'); }
   async copy(text: string, done: string) {
     try { await navigator.clipboard.writeText(text); this.toast(done, 'good'); }
-    catch { const t = h<HTMLTextAreaElement>('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); this.toast(ok ? done : 'Kopieren nicht möglich – bitte von Hand markieren.', ok ? 'good' : 'bad'); }
+    catch { const t = h<HTMLTextAreaElement>('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); this.toast(ok ? done : 'Kopieren geht hier nicht. Markiere den Text bitte von Hand.', ok ? 'good' : 'bad'); }
   }
 
   // ---- Größe und Darstellung

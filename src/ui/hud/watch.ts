@@ -16,7 +16,7 @@ export class Watch implements HudPart {
   private pick: number | null = null; private f: HudFrame | null = null; private on = false;
   constructor(private ui: Ui) {
     this.next = h('button.wt-next', { type: 'button', onclick: () => { ui.click(); this.turn(1); } }, this.key, this.nextName);
-    this.el = h('div.wt', h('span.wt-em', this.face), h('div.wt-text', { role: 'status' }, h('h2', 'Gefallen'), h('p.wt-who', 'Du siehst ', this.name), this.rest), this.next);
+    this.el = h('div.wt', h('span.wt-em', this.face), h('div.wt-text', { role: 'status' }, h('h2', 'Gefallen'), h('p.wt-who', 'Du begleitest ', this.name), this.rest), this.next);
     addEventListener('keydown', this.down, true);
   }
   /** Wessen Sicht gilt; meldet der Darstellung, wenn die eigene Wahl endet. */
