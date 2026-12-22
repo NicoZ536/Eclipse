@@ -57,6 +57,16 @@ describe('Schlechte Verbindung', () => {
   it('auch nach dem Schließen während des Sendens', async () => {
     const { s, d, a } = await start(); d.rule = (m) => (m === 'PUT' ? 'hold' : 'ok'); a.gold_(10); await until(() => d.held.length); a.gold_(12); a.app.saveNow(); d.rule = () => 'ok'; a.die(); d.held.forEach((f) => f()); await gold(s, 10); const b = await d.open(); await gold(s, 12); expect(b.st.choice).toBeNull(); expect(b.gold).toBe(12);
   });
+  it('übersteht eine abgelaufene Frist, obwohl der Server längst geschrieben hat, auch über mehrere Versuche und einen Neustart', async () => {
+    const { s, d, a } = await start({ timeout: 1500 }); let n = 0; d.rule = (m) => (m === 'PUT' && n++ < 2 ? 'late' : 'ok'); a.gold_(10); await gold(s, 10); a.gold_(12); await until(() => n >= 2); a.gold_(14); a.app.saveNow(); a.die(); await sleep(100); // geschlossen, bevor eine Bestätigung kam
+    const b = await d.open(); await gold(s, 14); expect(b.st.choice).toBeNull(); expect(await b.settle()).toBe('saved'); expect((await kept(s)).every((v) => v.source !== 'conflict')).toBe(true);
+  });
+  it('lässt sich von einer sehr späten Antwort nicht zurückwerfen', async () => {
+    const { s, d, a } = await start(); d.rule = (m) => (m === 'PUT' ? 'late' : 'ok'); a.gold_(10); await until(() => d.held.length); a.gold_(12); a.gold_(14); d.rule = () => 'ok'; d.held.forEach((f) => f()); await gold(s, 14); expect(await a.settle()).toBe('saved'); expect([a.gold, a.st.choice]).toEqual([14, null]);
+  });
+  it('fragt mit verlorener Bestätigung trotzdem, sobald ein anderes Gerät weitergespielt hat', async () => {
+    const { s, d, a } = await start(), b = await device(s).open(); await b.account.login('Mira', PASSWORD); let n = 0; d.rule = (m) => (m === 'PUT' ? (n++ ? 'offline' : 'lost') : 'ok'); a.gold_(10); await gold(s, 10); await b.account.wake(true); (b.account as any).lastCheck = 1; await b.account.wake(true); expect(b.gold).toBe(10); b.gold_(50); await gold(s, 50); a.gold_(12); d.rule = () => 'ok'; expect(await a.settle('conflict')).toBe('conflict'); expect((await srv(s))!.gold).toBe(50);
+  });
   it('hält einen fremden Stand weiterhin für einen Konflikt', async () => {
     const { s, d, a } = await start(), b = await device(s).open(); await b.account.login('Mira', PASSWORD); d.rule = (m) => (m === 'PUT' ? 'offline' : 'ok'); a.gold_(10); await sleep(100); b.gold_(50); await gold(s, 50); d.rule = () => 'ok'; expect(await a.settle('conflict')).toBe('conflict'); expect((await srv(s))!.gold).toBe(50);
   });
