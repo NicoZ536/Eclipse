@@ -19,7 +19,7 @@ const left = { region: '', at: -1e9 };
 
 /** Zeigt Titel nacheinander; wichtige verdrängen gewöhnliche. */
 export class Titles implements HudPart {
-  readonly el = h('div.titles', { 'aria-live': 'polite' }); private queue: { el: HTMLElement; time: number; rank: number }[] = []; private cur: { el: HTMLElement; time: number; rank: number } | null = null; private t = 0; private rooms = 0;
+  readonly el = h('div.titles', { 'aria-live': 'polite' }); private queue: { el: HTMLElement; time: number; rank: number }[] = []; private cur: { el: HTMLElement; time: number; rank: number } | null = null; private t = 0; private rooms = 0; /** Meldungen neben dem Titel und wann zuletzt gezählt */ private notes = 0; private counted = 0; /** Zeitpunkt, zu dem die neue Meldung ihren Platz eingenommen hat */ private again = Infinity;
   constructor(private ui: Ui) {}
   show(cls: string, time: number, rank: number, ...body: Child[]) {
     const item = { el: h('div.zone', { class: cls }, ...body), time, rank }; if (this.cur && rank > this.cur.rank) { this.queue = this.queue.filter((q) => q.rank >= rank); this.t = Math.max(this.t, this.cur.time - 0.35); }
@@ -35,16 +35,23 @@ export class Titles implements HudPart {
   private here = '';
   dispose() { left.region = this.here; left.at = performance.now(); }
   frame(f: HudFrame) {
-    if (this.cur) { this.t += f.dt; if (this.t > this.cur.time - 0.35) setClass(this.cur.el, 'out', true); if (this.t < this.cur.time) return; this.cur.el.remove(); this.cur = null; }
-    const n = this.queue.shift(); if (n) { this.cur = n; this.t = 0; this.el.append(n.el); this.settle(n.el, f); }
+    if (this.cur) { this.t += f.dt; if (this.t > this.cur.time - 0.35) setClass(this.cur.el, 'out', true); if (this.t < this.cur.time) return this.yieldTo(f); this.cur.el.remove(); this.cur = null; }
+    const n = this.queue.shift(); if (n) { this.cur = n; this.t = 0; this.el.append(n.el); this.settle(n.el, f); this.notes = this.count(); this.counted = 0; this.again = Infinity; }
+  }
+  private count() { return this.ui.root.querySelectorAll('.toast,.fd:not(.out)').length; }
+  /** Kommt ein Fund oder Hinweis dazu, während der Titel steht, rückt der Titel weiter. Ist kein Platz mehr, macht er ihn frei. */
+  private yieldTo(f: HudFrame) {
+    const { cur } = this; if (!cur || this.t - this.counted < 0.12 || this.t > cur.time - 0.35) return; this.counted = this.t; const n = this.count(), more = n > this.notes; this.notes = n; const landed = this.t >= this.again; if (landed) this.again = Infinity; if (more) this.again = this.t + 0.35;
+    if (more || landed) { const top = cur.el.style.top; cur.el.style.top = ''; if (!this.settle(cur.el, f)) { cur.el.style.top = top; this.t = cur.time - 0.35; } }
   }
   /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner. */
-  private settle(el: HTMLElement, f: HudFrame) {
+  private settle(el: HTMLElement, f: HudFrame): boolean {
     const { space } = f; measureSpace(space, this.ui.root, this.big ? '.objective' : ''); const box = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
     const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.toast')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
     for (const avoid of boss ? [[hero, boss], [hero]] : [[hero]]) for (const size of [1, 0.9, 0.8, 0.7]) {
-      el.style.fontSize = `${size}rem`; const lines = [...el.children].map((e) => box(e.getBoundingClientRect())), dy = titleFits(space, lines, [...avoid, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; return; }
+      el.style.fontSize = `${size}rem`; const lines = [...el.children].map((e) => box(e.getBoundingClientRect())), dy = titleFits(space, lines, [...avoid, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; return true; }
     }
+    return false;
   }
   event(e: SimEvent, f: HudFrame) {
     if (f.busy && e.type !== 'bossDown') return; // hinter einem Fenster sähe es niemand
