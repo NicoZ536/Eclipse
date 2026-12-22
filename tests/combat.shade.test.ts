@@ -125,7 +125,8 @@ describe('Schattenläufer: Fähigkeiten', () => {
   });
 
   it('Nacht der Klingen: drei Schattenbilder, Eile und Ermächtigung für 8 s', () => {
-    const { w, p } = calm(), e = foe(w, p, 4); cast(w, p, 'night_of_knives', e, 0.5); const own = () => w.state.actors.filter((a) => a.kind === 'summon' && a.ownerId === p.id && !a.dead);
+    const { w, p } = calm(), e = foe(w, p, 4); e.mem.alert = true; cast(w, p, 'night_of_knives', e, 0.5); // Schattenbilder greifen nur wache Gegner an
+    const own = () => w.state.actors.filter((a) => a.kind === 'summon' && a.ownerId === p.id && !a.dead);
     expect(own().map((a) => a.defId)).toEqual(['shadow_clone', 'shadow_clone', 'shadow_clone']); near(time(p, 'haste'), 8, 0.03); near(time(p, 'empower'), 8, 0.03);
     for (const s of own()) s.stats.maxHp = s.hp = 1e6; run(w, 7); expect(own()).toHaveLength(3); expect(dealt(e)).toBeGreaterThan(0); run(w, 1.2); expect(own()).toHaveLength(0);
   });

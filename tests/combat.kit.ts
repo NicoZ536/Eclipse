@@ -13,6 +13,9 @@ export { input, run, setupFor, world };
 export function arena(cls: ClassId, o: { effects?: EffectRef[]; weapon?: WeaponType; seed?: number; level?: number } = {}) {
   const base = setupFor(cls);
   const { w, p } = world({ cls, seed: o.seed ?? 7, empty: true, setup: { effects: o.effects ?? [], weapon: o.weapon ?? base.weapon, level: o.level ?? 1 } });
+  // Freie Fläche um den Spieler: Die Tests sollen nicht davon abhängen, was der Kartengenerator hier aufstellt.
+  const R = 13; for (let z = Math.floor(p.z - R); z <= p.z + R; z++) for (let x = Math.floor(p.x - R); x <= p.x + R; x++) if (x > 0 && z > 0 && x < w.map.w - 1 && z < w.map.h - 1 && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) <= R) w.map.solid[z * w.map.w + x] = 0;
+  w.map.props = w.map.props.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > R + 2); w.state.gates.length = 0; w.state.interactables.length = 0;
   p.facing = Math.PI / 2; w.step(); w.drain();
   return { w, p };
 }
