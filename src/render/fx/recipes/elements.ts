@@ -36,7 +36,7 @@ export function strike(st: Stage, el: Element, x: number, y: number, z: number, 
       rays(4, c.main, 12, 0.3); bits(3, 0.12, 7); break;
     case 'shadow':
       k.emit({ sprite: SPR.splat, n: 1, x, y, z, life: 0.2, size: 1.15 * S, grow: 1.35, color: c.dark, color2: TINT.ink }); star(0.75, c.main); bits(5, 0.17, 6);
-      k.emit({ sprite: SPR.ash, n: 5 * S, x, y, z, r: 0.2, dir, spread: 0.9, speed: [1.5, 5 * S], up: [0.2, 2.2], drag: 3.5, life: [0.4, 0.8], size: [0.4, 0.8 * S], stretch: 0.4, color: '#2a0d4c', color2: TINT.ink }); rays(4, c.main, 8, 0.3);
+      k.emit({ sprite: SPR.ash, n: 3 * S, x, y, z, r: 0.2, dir, spread: 0.9, speed: [1.5, 5 * S], up: [0.2, 2.2], drag: 3.5, life: [0.4, 0.8], size: [0.4, 0.8 * S], stretch: 0.4, color: '#2a0d4c', color2: TINT.ink }); rays(4, c.main, 8, 0.3);
       k.emit({ sprite: SPR.ash, n: 2 * S, x, y, z, r: 0.35, up: [-0.5, 0.2], speed: [0.1, 0.6], drag: 2, life: [0.8, 1.15], size: [0.3, 0.55], grow: 1.3, color: '#3a1466', color2: TINT.ink, alpha: 0.8 }); break; // Tuschefetzen sinken
     case 'arcane':
       star(0.85, c.core); k.emit({ sprite: SPR.rune, n: 1, x, y, z, life: 0.26, size: 1 * S, grow: 1.3, spin: 2, color: c.main, hdr: 1.8 }); bits(5, 0.14, 5.5);

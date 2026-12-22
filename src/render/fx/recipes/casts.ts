@@ -62,8 +62,8 @@ function drawHit(st: Stage, a: Actor, d: AbilityDef, h: HitSpec, i: number, aim:
 
 /** Stoß: die Lanze beginnt an der Waffenspitze, vorn platzt ein kleiner Stern mit Splittern */
 function thrust(st: Stage, a: Actor, aim: number, len: number, w: number, col: string, el: Element, heavy: boolean) {
-  const k = st.k, y = chest(a) * 0.95, r0 = Math.min(len * 0.45, 0.85 * a.scale), sx = Math.sin(aim), sz = Math.cos(aim), x = a.x + sx * r0, z = a.z + sz * r0, ex = a.x + sx * len * 0.96, ez = a.z + sz * len * 0.96; k.lance(x, y, z, aim, len - r0, w * (heavy ? 1.15 : 0.9), col, heavy ? 0.26 : 0.2, 1.7);
-  k.emit({ sprite: SPR.streak, n: heavy ? 9 : 5, x, y, z, r: 0.2, dir: aim, spread: 0.1, speed: [len * 3, len * 5], drag: 4, life: [0.16, 0.28], size: [0.3, 0.55], stretch: 1.3, color: col, hdr: 1.8 });
+  const k = st.k, y = chest(a) * 0.95, r0 = Math.min(len * 0.5, 1.05 * a.scale), sx = Math.sin(aim), sz = Math.cos(aim), x = a.x + sx * r0, z = a.z + sz * r0, ex = a.x + sx * len * 0.96, ez = a.z + sz * len * 0.96; k.lance(x, y, z, aim, len - r0, w * (heavy ? 1.15 : 0.9), col, heavy ? 0.26 : 0.2, 1.7);
+  k.emit({ sprite: SPR.streak, n: heavy ? 7 : 3, x: x + sx * 0.4, y, z: z + sz * 0.4, r: 0.15, dir: aim, spread: 0.1, speed: [len * 3, len * 5], drag: 4, life: [0.16, 0.28], size: [0.3, 0.55], stretch: 1.3, color: col, hdr: 1.8 });
   k.emit({ sprite: SPR.star, n: 1, x: ex, y, z: ez, life: 0.1, delay: 0.04, size: heavy ? 1.05 : 0.7, grow: 0.5, color: el === 'physical' ? '#ffffff' : ELEM[el].core, hdr: 2 }); if (heavy) { dust(k, a.x, a.z, 0.5, 5, 0.55, TINT.dust, aim + Math.PI, 0.7); for (const q of [-1, 1]) k.decal({ sprite: SPR.wedge, x: a.x + sx * len * 0.35, z: a.z + sz * len * 0.35, r: len * 0.6, rot: -aim - q * 0.12, form: 0.16, color: TINT.dust, life: 0.4, from: 1, alpha: 0.7 }); }
   if (el !== 'physical') for (let i = 1; i < 4; i++) { const t = (i / 4) * len; sprinkle(st, el, a.x + sx * t, y, a.z + sz * t, 0.3, 2); }
 }
@@ -84,7 +84,10 @@ export function ground(st: Stage, x: number, z: number, r: number, el: Element, 
   const k = st.k; if (heavy) { impactHeavy(st, el, x, z, r, huge ? 1.25 : 1); if (huge) { k.ctx.shock(x, z, 0.4); k.ctx.shake(x, z, 0.3); } return; }
   mark(k, el, x, z, r * 0.8, 1.4); dust(k, x, z, r * 0.6, 6 + r * 2, 0.5 + r * 0.12); chips(k, x, z, r * 0.7, 4 + r * 2, 4 + r * 0.4); if (el !== 'physical') sprinkle(st, el, x, 0.5, z, r * 0.7, 5 + r * 2); st.light(x, 0.8, z, el === 'physical' ? '#ffd9a0' : ELEM[el].main, el === 'physical' ? 5 : 12, r + 3, 0.2);
 }
-function lunge(st: Stage, a: Actor, dir: number, dist: number, el: Element) { const k = st.k, y = chest(a); k.emit({ sprite: SPR.streak, n: 4 + dist * 2, x: a.x, y, z: a.z, r: 0.5, dir, spread: 0.05, speed: [2, 5], drag: 4, life: [0.2, 0.32], size: [0.6, 1.1], stretch: 1.2, color: el === 'physical' ? '#e8dcc4' : ELEM[el].main, hdr: 1.3, alpha: 0.9 }); dust(k, a.x, a.z, 0.4, 3, 0.5, TINT.dust, dir + Math.PI, 0.5); }
+function lunge(st: Stage, a: Actor, dir: number, dist: number, el: Element) { // Tempostriche nur seitlich und hinter dem Körper, nie über ihm
+  const k = st.k, sx = Math.sin(dir), sz = Math.cos(dir), w = 0.42 * a.scale, h = tall(a); for (let i = 0; i < 6; i++) { const q = i % 2 ? w * (1 + i * 0.08) : -w * (1 + i * 0.08), y = h * (0.12 + i * 0.13), l = Math.min(1.8, 0.5 + dist * 0.35) * (0.7 + 0.3 * (i % 3)), x = a.x + sz * q - sx * 0.35, z = a.z - sx * q - sz * 0.35; k.beam(x, y, z, x - sx * l, y, z - sz * l, i % 3 === 0 ? TINT.ink : el === 'physical' ? '#e8dcc4' : ELEM[el].main, 0.045, 0.15 + i * 0.01); }
+  dust(k, a.x, a.z, 0.4, 5, 0.55, TINT.dust, dir + Math.PI, 0.6);
+}
 
 /** Zauber ohne eigene Trefferform: Entladung an der Hand, Strahlenkranz in Zielrichtung */
 function release(st: Stage, a: Actor, d: AbilityDef, aim: number) {
