@@ -55,6 +55,8 @@ function span(fn: (u: number, v: number) => V3): [number, number] { let a = 0, b
 /** +1, wenn du × dv in der Flächenmitte von `from` weg zeigt. */
 function facing(fn: (u: number, v: number) => V3, from: V3): 1 | -1 { const p = fn(0.5, 0.5), n = cross(sub(fn(0.55, 0.5), fn(0.45, 0.5)), sub(fn(0.5, 0.55), fn(0.5, 0.45))), d = sub(p, from); return n[0] * d[0] + n[1] * d[1] + n[2] * d[2] >= 0 ? 1 : -1; }
 
+/** gemeinsame Teilangaben an loft weiterreichen */
+const pass = (o: PartOpt) => ({ skin: o.skin, noOcc: !!o.noOcc, ...(o.hatch !== undefined ? { hatch: o.hatch } : {}), ...(o.line !== undefined ? { line: o.line } : {}) });
 interface Part { v0: number; v1: number; f0: number; f1: number; crease: number; occ: boolean; line: boolean }
 
 export class Sculpt {
@@ -112,7 +114,7 @@ export class Sculpt {
 
   /** Körper aus Querschnittsringen entlang einer Achse. Ringe werden senkrecht zum Verlauf ausgerichtet (`flat`: waagerecht). */
   loft(rings: Ring[], paint: Paint, o: PartOpt & { seg?: number; caps?: boolean | 'start' | 'end'; flat?: boolean; twist?: number; shade?: (a: number, v: number) => number }) {
-    const part = this.begin(o), n = this.seg(o.seg ?? 10, 4), rows: number[][] = [];
+    const part = this.begin(o), n = this.seg(o.seg ?? 10, 4), rows: number[][] = [], flat2: [V3, number, number][][] = [];
     const hAng = o.hatch ?? 1.36; let rm = 0; for (const r of rings) rm += (typeof r.r === 'number' ? r.r : (r.r[0] + r.r[1]) / 2) / rings.length;
     let len = 0; const L = rings.map((r, i) => (i ? (len += Math.hypot(...sub(r.p, rings[i - 1]!.p))) : 0));
     // mitgeführtes Bezugssystem
@@ -121,17 +123,18 @@ export class Sculpt {
       const t = o.flat ? ([0, rings[rings.length - 1]!.p[1] >= rings[0]!.p[1] ? 1 : -1, 0] as V3) : norm(sub(rings[Math.min(rings.length - 1, i + 1)]!.p, rings[Math.max(0, i - 1)]!.p));
       if (!i && Math.abs(t[0]) > 0.9) ref = [0, 1, 0];
       const zt = norm(cross(ref, t)), x = norm(cross(t, zt)), z = zt; ref = x;
-      const [rx, rz] = typeof r.r === 'number' ? [r.r, r.r] : r.r, e = 2 / (r.n ?? 2), row: number[] = [], v = r.v ?? (len ? L[i]! / len : 0), tw = (o.twist ?? 0) * v;
+      const [rx, rz] = typeof r.r === 'number' ? [r.r, r.r] : r.r, e = 2 / (r.n ?? 2), row: number[] = [], f2: [V3, number, number][] = [], v = r.v ?? (len ? L[i]! / len : 0), tw = (o.twist ?? 0) * v;
       for (let k = 0; k <= n; k++) { // Naht doppelt, damit die Schraffur sauber umläuft
         const a = (k === n ? 0 : k / n) * Math.PI * 2 + tw, ca = Math.cos(a), sa = Math.sin(a), f = r.f ? r.f(a - tw) : 1;
         const px = Math.sign(ca) * Math.abs(ca) ** e * rx * f, pz = Math.sign(sa) * Math.abs(sa) ** e * (sa < 0 && r.back !== undefined ? r.back : rz) * f;
-        row.push(this.vert([r.p[0] + x[0] * px + z[0] * pz, r.p[1] + x[1] * px + z[1] * pz, r.p[2] + x[2] * px + z[2] * pz], paint, o.skin, k / n, v, o.shade ? o.shade(a - tw, v) : 1, [(k / n) * Math.PI * 2 * rm, L[i]!, hAng]));
+        const q: V3 = [r.p[0] + x[0] * px + z[0] * pz, r.p[1] + x[1] * px + z[1] * pz, r.p[2] + x[2] * px + z[2] * pz]; f2.push([q, px, pz]);
+        row.push(this.vert(q, paint, o.skin, k / n, v, o.shade ? o.shade(a - tw, v) : 1, [(k / n) * Math.PI * 2 * rm, L[i]!, hAng]));
       }
-      rows.push(row);
+      rows.push(row); flat2.push(f2);
     });
     for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < n; k++) { const a = rows[i]!, b = rows[i + 1]!, k1 = k + 1; this.quad(a[k]!, b[k]!, b[k1]!, a[k1]!); }
-    const cap = (row: number[], r: Ring, end: boolean) => { const c = this.vert(r.p, paint, o.skin, 0, end ? 1 : 0, 1, [rm * Math.PI, end ? len + rm : -rm, hAng]); for (let k = 0; k < n; k++) { const k1 = k + 1; if (end) this.tri(row[k]!, c, row[k1]!); else this.tri(row[k1]!, c, row[k]!); } };
-    if (o.caps === true || o.caps === 'start') cap(rows[0]!, rings[0]!, false); if (o.caps === true || o.caps === 'end') cap(rows[rows.length - 1]!, rings[rings.length - 1]!, true);
+    const cap = (f2: [V3, number, number][], r: Ring, end: boolean) => { const w = end ? 1 : 0, row = f2.map(([q, x, z]) => this.vert(q, paint, o.skin, 0, w, 1, [x, z, 0.8])), c = this.vert(r.p, paint, o.skin, 0, w, 1, [0, 0, 0.8]); for (let k = 0; k < n; k++) { if (end) this.tri(row[k]!, c, row[k + 1]!); else this.tri(row[k + 1]!, c, row[k]!); } };
+    if (o.caps === true || o.caps === 'start') cap(flat2[0]!, rings[0]!, false); if (o.caps === true || o.caps === 'end') cap(flat2[flat2.length - 1]!, rings[rings.length - 1]!, true);
     this.end(part);
   }
 
@@ -187,7 +190,7 @@ export class Sculpt {
   horn(pts: V3[], r0: number, paint: Paint, o: PartOpt & { seg?: number; steps?: number; flat?: number; taper?: number; ribs?: number; tip?: number }) {
     const st = this.seg(o.steps ?? pts.length * 2, 2), rings: Ring[] = [];
     for (let i = 0; i <= st; i++) { const t = i / st, r = r0 * (Math.max(o.tip ?? 0, 1 - t ** (o.taper ?? 1.2)) * (1 + (o.ribs ? (i % 2 ? -o.ribs : o.ribs) : 0)) + 0.012); rings.push({ p: curve(pts, t), r: [r, r * (o.flat ?? 1)] }); }
-    this.loft(rings, paint, { skin: o.skin, noOcc: !!o.noOcc, crease: o.crease ?? 50, seg: o.seg ?? 5, caps: 'end' });
+    this.loft(rings, paint, { ...pass(o), crease: o.crease ?? 50, seg: o.seg ?? 5, caps: 'end' });
   }
 
   /** Klinge entlang +Y mit Rautenquerschnitt: je Station halbe Breite und Stärke; helle Schneiden, dunkler Kern. */
@@ -207,7 +210,7 @@ export class Sculpt {
   }
   /** Schlauch entlang einer Kurve mit Radiusfunktion. */
   tube(pts: V3[], r: number | ((t: number) => number), paint: Paint, o: PartOpt & { seg?: number; steps?: number; caps?: boolean; flat?: number }) {
-    const st = this.seg(o.steps ?? pts.length * 2, 2), rings: Ring[] = []; for (let i = 0; i <= st; i++) { const t = i / st, q = typeof r === 'number' ? r : r(t); rings.push({ p: curve(pts, t), r: [q, q * (o.flat ?? 1)] }); } this.loft(rings, paint, { skin: o.skin, noOcc: !!o.noOcc, crease: o.crease ?? 40, seg: o.seg ?? 6, caps: o.caps ?? true });
+    const st = this.seg(o.steps ?? pts.length * 2, 2), rings: Ring[] = []; for (let i = 0; i <= st; i++) { const t = i / st, q = typeof r === 'number' ? r : r(t); rings.push({ p: curve(pts, t), r: [q, q * (o.flat ?? 1)] }); } this.loft(rings, paint, { ...pass(o), crease: o.crease ?? 40, seg: o.seg ?? 6, caps: o.caps ?? true });
   }
   /** Leuchtender Riss: schmales Band knapp über einer Flächenfunktion entlang von (u,v)-Punkten. */
   crack(fn: (u: number, v: number) => V3, pts: [number, number][], width: number, paint: Paint, o: PartOpt & { side?: 1 | -1; from?: V3; lift?: number }) {
@@ -215,7 +218,7 @@ export class Sculpt {
     pts.forEach(([u, v], i) => {
       const e = 0.02, p = fn(u, v), n = norm(cross(sub(fn(u + e, v), fn(u - e, v)), sub(fn(u, v + e), fn(u, v - e)))), q = pts[Math.min(pts.length - 1, i + 1)]!, l = pts[Math.max(0, i - 1)]!, d = norm(sub(fn(q[0], q[1]), fn(l[0], l[1]))), s = norm(cross(n, d));
       const w = width * (i === 0 || i === pts.length - 1 ? 0.1 : 0.6 + 0.6 * h3(i, 2, u * 9)), k = (o.lift ?? 0.022) * sd, mk = (f: number): V3 => [p[0] + n[0] * k + s[0] * w * f, p[1] + n[1] * k + s[1] * w * f, p[2] + n[2] * k + s[2] * w * f];
-      const a = this.vert(mk(-1), paint, o.skin, 0, 0), b = this.vert(mk(1), paint, o.skin, 1, 0); if (prev) this.quad(prev[0]!, a, b, prev[1]!); prev = [a, b];
+      const a = this.vert(mk(-1), paint, o.skin, u, v), b = this.vert(mk(1), paint, o.skin, u, v); if (prev) { if (sd > 0) this.quad(prev[0]!, a, b, prev[1]!); else this.quad(prev[1]!, b, a, prev[0]!); } prev = [a, b];
     }); this.end(part);
   }
 

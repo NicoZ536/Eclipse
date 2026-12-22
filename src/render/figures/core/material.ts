@@ -71,6 +71,7 @@ float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) *
     .replace('#include <aomap_fragment>', /* glsl */ `
       // Tonwerte für den Stich: gebackene Verschattung wird Schraffur, Metall bekommt harte Glanzbänder aus Papierweiß
       vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
+      diffuseColor.rgb *= 1. - .8 * vMatl.z; // Leuchtendes trägt seine Farbe über die Emission, sonst bleicht es aus
       vec3 alb0 = diffuseColor.rgb; float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
       float form = vMatl.y * 1.4 * mix(1., .62 + 1.0 * band, vMatl.x * .75);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * .5);
@@ -82,9 +83,10 @@ float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) *
       vec3 hue = light0 / max(dot(light0, vec3(.3, .59, .11)), .02);
       reflectedLight.directDiffuse = vec3(0.); reflectedLight.indirectDiffuse = diffuseColor.rgb * stepped * mix(vec3(1.), hue, .35);`)
     .replace('#include <opaque_fragment>', /* glsl */ `
-      ${ghost ? 'float gl_ = dot(outgoingLight, vec3(.3, .6, .1)), fres = pow(1. - abs(dot(fN, fV)), 2.); float drift = fn3(vRest * vec3(5., 2.5, 5.) - vec3(0., uTime * .7, 0.)); float ink_ = 1. - smoothstep(.12, .55, gl_); outgoingLight = uSpirit * (.5 + 1.1 * ink_) + vColor.rgb * vMatl.z; diffuseColor.a = clamp(.22 + ink_ * .5 + fres * .45 + drift * .18 + vMatl.z, 0., 1.) * smoothstep(-.05, .7, vRest.y + drift * .25);' : ''}
+      ${ghost ? 'float lumG = dot(outgoingLight, vec3(.3, .6, .1)), fres = pow(1. - abs(dot(fN, fV)), 2.); float drift = fn3(vRest * vec3(5., 2.5, 5.) - vec3(0., uTime * .7, 0.)); float ink_ = 1. - smoothstep(.12, .55, lumG); outgoingLight = uSpirit * (.5 + 1.1 * ink_) + vColor.rgb * vMatl.z; diffuseColor.a = clamp(.22 + ink_ * .5 + fres * .45 + drift * .18 + vMatl.z, 0., 1.) * smoothstep(-.05, .7, vRest.y + drift * .25);' : ''}
       // Koronakante: Rand Richtung schwarze Sonne (links oben im Bild) in fahlem Gold
       float rimE = 1. - abs(dot(fN, fV)), rimS = dot(normalize(fN.xy + vec2(1e-4)), vec2(-.49, .872)); float cor = smoothstep(.60 - .14 * vSmall, .66 - .1 * vSmall, rimE) * smoothstep(.34, .42, rimS) * (1. - vMatl.z);
+      cor *= smoothstep(1.5, 5., fwidth(rimE) / max(length(fwidth(vRest)), 1e-5)); // nur an gewölbten Kanten, flaches Tuch im Streiflicht bleibt frei
       outgoingLight = mix(outgoingLight, uCorona * 1.02, cor * .85 * uCoronaK);
       outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);
       #include <opaque_fragment>`);

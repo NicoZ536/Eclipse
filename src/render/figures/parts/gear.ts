@@ -45,7 +45,7 @@ export function skirt(s: Sculpt, names: string[], p: Paint, o: SkirtShape & { he
 export function sash(s: Sculpt, name: string, p: Paint, o: { w0?: number; w1?: number; pts: V3[]; hem?: Paint; edge?: Paint; wear?: number; side?: V3; point?: number; nu?: number; nv?: number; emblem?: (fn: (u: number, v: number) => V3, skin: Skin) => void }) {
   const P = o.pts, side = o.side ?? [1, 0, 0], w0 = o.w0 ?? 0.09, w1 = o.w1 ?? 0.11, n = P.length - 1, sk = chainSkin(s.rig, [name]);
   const fn = (u: number, v: number): V3 => { const x = u * 2 - 1, vv = o.point ? v * (1 - o.point * Math.abs(x)) : v, f = Math.min(n - 1e-6, vv * n), i = Math.floor(f), k = f - i, a = P[i]!, b = P[i + 1]!, w = lerp(w0, w1, vv) * x; return [lerp(a[0], b[0], k) + side[0] * w, lerp(a[1], b[1], k) + side[1] * w, lerp(a[2], b[2], k) + side[2] * w + 0.012 * Math.cos(x * 4)]; };
-  s.cloth(fn, p, { skin: sk, nu: o.nu ?? 4, nv: o.nv ?? 7, from: [0, P[0]![1], 0], ...(o.hem ? { hem: o.hem } : {}), ...(o.edge ? { edge: o.edge } : {}), wear: o.wear ?? 0, thick: 0.01 }); o.emblem?.(fn, sk); return fn;
+  s.cloth(fn, p, { skin: sk, nu: o.nu ?? 4, nv: o.nv ?? 7, from: [0, (P[0]![1] + P[n]![1]) / 2, 0], ...(o.hem ? { hem: o.hem } : {}), ...(o.edge ? { edge: o.edge } : {}), wear: o.wear ?? 0, thick: 0.01 }); o.emblem?.(fn, sk); return fn;
 }
 
 export interface HoodOpt { lining?: Paint; edge?: Paint; r?: number; /** Spitze nach hinten */ peak?: number; /** Tiefe der Öffnung nach vorn */ brim?: number; /** Höhe der Öffnung unten */ low?: number; collar?: boolean; face?: Paint | null; skin?: Skin }

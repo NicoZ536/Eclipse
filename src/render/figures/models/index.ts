@@ -2,7 +2,7 @@
 import type { FigureLook } from '../../../contracts/sim';
 import type { FigureModel } from '../model';
 import { ARCANIST } from './arcanist';
-import { BOSSES_A } from './bosses_a';
+import { BOSSES_A, mirrorImage } from './bosses_a';
 import { BOSSES_B } from './bosses_b';
 import { COMPANIONS } from './companions';
 import { ENEMIES_A } from './enemies_a';
@@ -17,4 +17,4 @@ import { SUMMONS } from './summons';
 export type Builder = (look: FigureLook, detail: number) => FigureModel;
 /** Figuren, deren Aussehen von Waffe und Stufen abhängt (eigener Zwischenspeicherschlüssel). */
 export const HERO_MODELS: Record<string, Builder> = { guardian, ...SHADE, ...ARCANIST, ...SOULCALLER, ...COMPANIONS };
-export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...BOSSES_A, ...BOSSES_B, ...NPCS, ...SUMMONS };
+export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...BOSSES_A, ...BOSSES_B, ...NPCS, ...SUMMONS, mirror_image: mirrorImage };
