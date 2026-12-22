@@ -76,7 +76,7 @@ export class ChainSim {
     for (let j = 3; j <= n * 3; j += 3) { const x = rest[j]!, y = rest[j + 1]!, z = rest[j + 2]!; go[j] = a * x + d * y + g * z + u; go[j + 1] = b * x + e * y + h * z + v; go[j + 2] = c * x + f * y + i * z + w; } was.set(m);
   }
   /** Hinaus aus Körper und Boden, dann Längen halten */
-  private fit(s: Sim, x: Float64Array, scale: number, floor: number) { if (s.def.collide) this.collide(s, x, scale, floor); const near = this.keep(s, x, scale); this.hold(s, x, scale); if (near && this.keep(s, x, scale)) this.hold(s, x, scale); }
+  private fit(s: Sim, x: Float64Array, scale: number, floor: number) { if (s.def.collide) this.collide(s, x, scale, floor); this.hold(s, x, scale); }
   private advance(scale: number, floor: number) {
     const { sims } = this; this.t += H; for (const s of sims) this.swing(s, scale); for (const s of sims) this.tie(s, scale);
     for (const s of sims) { this.fit(s, s.x, scale, floor); this.settle(s); }
@@ -93,15 +93,20 @@ export class ChainSim {
       x[j] = px; x[j + 1] = py; x[j + 2] = pz; pace[i] = Math.sqrt((px - ox) ** 2 + (py - oy) ** 2 + (pz - oz) ** 2);
     }
   }
-  /** Stoff hängt nie weiter zum Körper hin als erlaubt. Gilt nach Boden und Kapseln: In der Rolle taucht der Umhang lieber kurz unter den Boden, als durch den Leib gedrückt zu werden */
-  private keep(s: Sim, x: Float64Array, scale: number): boolean {
-    const { n, d, m, rest, low } = s, dx = d[0]!, dy = d[1]!, dz = d[2]!; let hit = false; if (!s.def.radial) return hit;
-    for (let i = 1, j = 3; i <= n; i++, j += 3) { const rx = rest[j]!, ry = rest[j + 1]!, rz = rest[j + 2]!, q = (x[j]! - (m[0]! * rx + m[3]! * ry + m[6]! * rz + m[9]!)) * dx + (x[j + 1]! - (m[1]! * rx + m[4]! * ry + m[7]! * rz + m[10]!)) * dy + (x[j + 2]! - (m[2]! * rx + m[5]! * ry + m[8]! * rz + m[11]!)) * dz, over = low[i]! * scale - q; if (over > 0) { hit = true; x[j]! += dx * over; x[j + 1]! += dy * over; x[j + 2]! += dz * over; } } return hit;
-  }
-  /** Gliedlängen genau halten, von der Aufhängung zur Spitze; kein Glied stellt sich höher auf als erlaubt */
+  /**
+   * Gliedlängen genau halten, von der Aufhängung zur Spitze; dabei hängt kein Punkt weiter zum Körper hin als erlaubt: Fehlt es nach außen, wird das Glied bei gleicher Länge nach außen gedreht.
+   * Gilt nach Boden und Kapseln: In der Rolle taucht der Umhang lieber kurz unter den Boden, als durch den Leib gedrückt zu werden.
+   */
   private hold(s: Sim, x: Float64Array, scale: number) {
-    const { n, len } = s;
-    for (let i = 0, j = 3; i < n; i++, j += 3) { const px = x[j - 3]!, py = x[j - 2]!, pz = x[j - 1]!, cx = x[j]! - px, cy = x[j + 1]! - py, cz = x[j + 2]! - pz, k = (len[i]! * scale) / (Math.sqrt(cx * cx + cy * cy + cz * cz) || 1); x[j] = px + cx * k; x[j + 1] = py + cy * k; x[j + 2] = pz + cz * k; }
+    const { n, len, d, m, rest, low } = s, near = !!s.def.radial, dx = d[0]!, dy = d[1]!, dz = d[2]!;
+    for (let i = 0, j = 3; i < n; i++, j += 3) {
+      const px = x[j - 3]!, py = x[j - 2]!, pz = x[j - 1]!, L = len[i]! * scale; let cx = x[j]! - px, cy = x[j + 1]! - py, cz = x[j + 2]! - pz; const k = L / (Math.sqrt(cx * cx + cy * cy + cz * cz) || 1); cx *= k; cy *= k; cz *= k;
+      if (near) {
+        const rx = rest[j]!, ry = rest[j + 1]!, rz = rest[j + 2]!, out = cx * dx + cy * dy + cz * dz, least = low[i + 1]! * scale + (m[0]! * rx + m[3]! * ry + m[6]! * rz + m[9]! - px) * dx + (m[1]! * rx + m[4]! * ry + m[7]! * rz + m[10]! - py) * dy + (m[2]! * rx + m[5]! * ry + m[8]! * rz + m[11]! - pz) * dz;
+        if (out < least) { const to = Math.min(L, least); let ux = cx - dx * out, uy = cy - dy * out, uz = cz - dz * out; const q = Math.sqrt(Math.max(0, L * L - to * to)) / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= q; uy *= q; uz *= q; cx = ux + dx * to; cy = uy + dy * to; cz = uz + dz * to; }
+      }
+      x[j] = px + cx; x[j + 1] = py + cy; x[j + 2] = pz + cz;
+    }
   }
   /** Seitliche Nachbarn weder auseinanderreißen noch zusammenfallen lassen */
   private tie(s: Sim, scale: number) {
