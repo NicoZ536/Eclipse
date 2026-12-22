@@ -2,7 +2,7 @@ import type { ClassId, WeaponType } from '../contracts/ids';
 import { CLASS_WEAPONS } from '../contracts/ids';
 import type { PlayerInput, PlayerSetup, StatBlock } from '../contracts/sim';
 import { Abilities, Classes, Effects } from '../sim/registry';
-import { clamp } from '../core/math';
+import { clamp, hypot } from '../core/math';
 
 const num = (v: unknown, a: number, b: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d);
 export const MAX_LEVEL = 30;
@@ -31,6 +31,6 @@ export function sanitizeSetup(raw: any): PlayerSetup {
     look: { weapon, armorTier: Math.round(num(l.armorTier, 0, 5, 0)), weaponTier: Math.round(num(l.weaponTier, 0, 5, 0)), tint: /^#[0-9a-f]{6}$/i.test(l.tint) ? l.tint : cls.color } };
 }
 export function sanitizeInput(i: PlayerInput, x: number, z: number): PlayerInput {
-  const l = Math.hypot(i.mx, i.mz), k = l > 1 ? 1 / l : 1, f = (v: number, d: number) => (Number.isFinite(v) ? v : d);
+  const l = hypot(i.mx, i.mz), k = l > 1 ? 1 / l : 1, f = (v: number, d: number) => (Number.isFinite(v) ? v : d);
   return { seq: i.seq, mx: f(i.mx * k, 0), mz: f(i.mz * k, 0), aimX: clamp(f(i.aimX, x), x - 60, x + 60), aimZ: clamp(f(i.aimZ, z), z - 60, z + 60), buttons: i.buttons & 0x1fff, targetId: i.targetId };
 }

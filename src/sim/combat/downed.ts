@@ -42,6 +42,8 @@ function closestFallen(w: World, h: Actor): Actor | null {
   let best: Actor | null = null, bd = Infinity; for (const a of w.heroes) { if (!a.downed || a.dead) continue; const d = dist(h.x, h.z, a.x, a.z); if (d < bd) { bd = d; best = a; } } return best;
 }
 
+/** Alle stehen und sind verbunden: der Regelfall, ohne weitere Fragen */
+function allWell(players: Actor[]) { for (const p of players) if (p.dead || p.downed || p.mem.absent) return false; return true; }
 /** Wiederbelebung: Spieler halten Interagieren, Begleiter setzen `mem.reviving = zielId`. Die Blutungszeit ruht währenddessen. */
 export function updateDowned(w: World, dt: number) {
   if (w.state.run.phase !== 'active') return;
@@ -53,8 +55,8 @@ export function updateDowned(w: World, dt: number) {
     a.revive = Math.max(0, a.revive - dt * 0.5); a.bleedout -= dt;
     if (a.kind === 'player') { if (a.bleedout <= 0) bleedOut(w, a); } else if (a.bleedout < BLEEDOUT - COMPANION_RISE) reviveActor(w, a, 0, 0.5);
   }
-  const players = heroes.filter((h) => h.kind === 'player');
-  if (!players.length) return;
+  const players = w.players;
+  if (!players.length) return; if (allWell(players)) { w.mem.forsaken = 0; return; }
   const helper = heroes.some((h) => h.kind === 'companion' && w.isAlive(h));
   if (players.every((p) => p.dead) || (players.every((p) => p.dead || p.downed) && !helper)) return w.endRun(false);
   const here = players.filter((p) => !p.mem.absent); w.mem.forsaken = here.length && here.every((p) => p.dead) && !helper ? ((w.mem.forsaken as number | undefined) ?? 0) + dt : 0; if (w.mem.forsaken > FORSAKEN) w.endRun(false);

@@ -3,6 +3,7 @@ import type { Gate, PropPlacement } from '../../../contracts/sim';
 import { OPENWORK, SOLID, type MapCanvas } from './canvas';
 import { bodiesOf, bodyDist } from '../../colliders';
 import type { GenLink, GenRoom, Plan } from './plan';
+import { hypot } from '../../../core/math';
 
 const RES = 2; // Halbmeterraster
 /** Begehbare Halbmeterzellen für einen Akteur mit Radius r, geschlossene `gates` blockieren. */
@@ -14,7 +15,7 @@ export function walkMask(m: Pick<MapCanvas, 'w' | 'h' | 'solid' | 'props'>, r: n
       const px = (i + 0.5) / RES, pz = (j + 0.5) / RES, dx = Math.max(x - px, 0, px - x - 1), dz = Math.max(z - pz, 0, pz - z - 1); if (dx * dx + dz * dz < r * r) b[j * W + i] = 1;
     }
   }
-  for (const p of m.props) for (const q of bodiesOf(p)) stamp(b, m, q.x + q.dx / 2, q.z + q.dz / 2, q.r + r + Math.hypot(q.dx, q.dz) / 2, (x, z) => bodyDist(q, x, z) < r);
+  for (const p of m.props) for (const q of bodiesOf(p)) stamp(b, m, q.x + q.dx / 2, q.z + q.dz / 2, q.r + r + hypot(q.dx, q.dz) / 2, (x, z) => bodyDist(q, x, z) < r);
   return stampGates(b, m, r, gates);
 }
 function stamp(b: Uint8Array, m: { w: number; h: number }, cx: number, cz: number, reach: number, hit: (x: number, z: number) => boolean) {
@@ -36,7 +37,7 @@ export function flood(mask: Uint8Array, W: number, x: number, z: number): Uint8A
 }
 /** Liegt im Umkreis d ein erreichter Punkt? */
 export function reached(seen: Uint8Array, w: number, x: number, z: number, d: number): boolean {
-  const W = w * RES; for (let j = Math.floor((z - d) * RES); j <= (z + d) * RES; j++) for (let i = Math.floor((x - d) * RES); i <= (x + d) * RES; i++) if (Math.hypot((i + 0.5) / RES - x, (j + 0.5) / RES - z) <= d && seen[j * W + i]) return true;
+  const W = w * RES; for (let j = Math.floor((z - d) * RES); j <= (z + d) * RES; j++) for (let i = Math.floor((x - d) * RES); i <= (x + d) * RES; i++) if (hypot((i + 0.5) / RES - x, (j + 0.5) / RES - z) <= d && seen[j * W + i]) return true;
   return false;
 }
 
@@ -103,7 +104,7 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
     if (!r.lock) continue;
     const gates = p.links.filter((l) => (l.a === r || l.b === r) && l.kind !== 'secret').map((l) => gateOn(c, l, r, r.slot === 'boss' ? 'veil' : look, r.slot === 'boss')), fixed = c.gates.filter((g) => g.closed);
     // Teilen sich zwei Wege eine Öffnung, genügt ein Tor.
-    const all = gates.filter((g): g is Omit<Gate, 'id'> => !!g).sort((a, b) => b.len - a.len).filter((g, i, l) => !l.slice(0, i).some((o) => Math.hypot(o.x - g.x, o.z - g.z) < 1.6 && Math.abs(Math.sin(o.rot - g.rot)) < 0.35)), seen = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.3, [...fixed.filter((g) => g.roomId !== r.id), ...all]), c.w, r.x, r.z);
+    const all = gates.filter((g): g is Omit<Gate, 'id'> => !!g).sort((a, b) => b.len - a.len).filter((g, i, l) => !l.slice(0, i).some((o) => hypot(o.x - g.x, o.z - g.z) < 1.6 && Math.abs(Math.sin(o.rot - g.rot)) < 0.35)), seen = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.3, [...fixed.filter((g) => g.roomId !== r.id), ...all]), c.w, r.x, r.z);
     const out = p.rooms.find((o) => o !== r && o.slot !== 'secret' && reached(seen, c.w, o.x, o.z, 1));
     if (gates.every((g) => g) && !out) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
   }
@@ -114,10 +115,10 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
   c.removeProps((q) => bodiesOf(q).some((b) => bodyDist(b, p.start.x, p.start.z) < 5.6));
   for (const { gates, goals } of passes) for (let t = 0; t < 8; t++) {
     const mask = walkMask(c, 0.6, gates), seen = flood(mask, c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) break;
-    const shown = (q: { x: number; z: number }) => c.interactables.some((i) => i.kind === 'event' && Math.hypot(i.x - q.x, i.z - q.z) < 0.3); // die Requisite IST das Ereignis
+    const shown = (q: { x: number; z: number }) => c.interactables.some((i) => i.kind === 'event' && hypot(i.x - q.x, i.z - q.z) < 0.3); // die Requisite IST das Ereignis
     // Zuerst nur, was wirklich wie ein Riegel zwischen erreichtem und abgeschnittenem Gelände steht
     if (t < 4) { let cut = 0; const lost: Uint8Array[] = []; for (const g of bad) if (!lost.some((m) => reached(m, c.w, g.x, g.z, 1))) { const m = flood(mask, c.w, g.x, g.z); if (!m.some((v, i) => v && seen[i])) lost.push(m); }
       const side = (m: Uint8Array, q: PropPlacement) => bodiesOf(q).some((b) => [0, 0.5, 1].some((u) => reached(m, c.w, b.x + b.dx * u, b.z + b.dz * u, b.r + 1.4))); if (lost.length) c.removeProps((q) => { const hit = q.collide > 0 && !shown(q) && side(seen, q) && lost.some((m) => side(m, q)); if (hit) cut++; return hit; }); if (cut) continue; }
-    c.removeProps((q) => q.collide > 0 && !shown(q) && bad.some((g) => Math.hypot(q.x - g.x, q.z - g.z) < 4 + (t % 4) * 3));
+    c.removeProps((q) => q.collide > 0 && !shown(q) && bad.some((g) => hypot(q.x - g.x, q.z - g.z) < 4 + (t % 4) * 3));
   }
 }

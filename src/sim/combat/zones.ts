@@ -2,6 +2,7 @@ import type { Zone } from '../../contracts/sim';
 import type { DamageSpec } from './damage';
 import type { World } from '../World';
 import { shapeHits, shapeReach, wallBetween } from './shapes';
+import { hypot } from '../../core/math';
 
 /**
  * mem.spec: DamageSpec – einmalig beim Scharfwerden (mem.every fehlt) oder ab da alle mem.every Sekunden (4 s bei 0,5 s = acht Impulse).
@@ -23,14 +24,14 @@ export function updateZones(w: World, dt: number) {
     if (armed) z.mem.onArm?.(w, z);
     const due = armed || (!!every && z.t < z.arm + z.life - 1e-6 && Math.floor((was - z.arm) / every) !== Math.floor((z.t - z.arm) / every));
     if (z.mem.spec && due) for (const a of inside(w, z, false)) w.damage(src, a, { ...(z.mem.spec as DamageSpec), x: z.x, z: z.z, ground: !armed });
-    if (z.mem.pull) for (const a of inside(w, z, false)) if (Math.hypot(z.x - a.x, z.z - a.z) > 0.6) w.push(a, Math.atan2(z.x - a.x, z.z - a.z), z.mem.pull * dt);
+    if (z.mem.pull) for (const a of inside(w, z, false)) if (hypot(z.x - a.x, z.z - a.z) > 0.6) w.push(a, Math.atan2(z.x - a.x, z.z - a.z), z.mem.pull * dt);
     if (z.mem.blockShots) for (const p of s.projectiles) if (p.team !== z.team && !p.mem.done && shapeHits(z.shape, z.x, z.z, z.rot, p.x, p.z, p.radius)) { p.mem.done = true; p.life = 0; w.emit({ type: 'fx', fx: 'shot_absorbed', x: p.x, z: p.z, r: 0.6, element: z.element }); }
     if (z.mem.allies) for (const a of inside(w, z, true)) z.mem.allies(w, z, a, dt);
     z.mem.onTick?.(w, z, dt);
     if (z.mem.done) z.t = z.arm + z.life;
     if (z.t >= z.arm + z.life) z.mem.onEnd?.(w, z);
   }
-  s.zones = s.zones.filter((z) => z.t < z.arm + z.life);
+  for (const z of s.zones) if (!(z.t < z.arm + z.life)) { s.zones = s.zones.filter((o) => o.t < o.arm + o.life); break; } // ein neues Feld nur, wenn etwas endet
 }
 /** Lebende Akteure in der Zone: Verbündete oder Gegner des Besitzers. */
 export const inside = (w: World, z: Zone, allies: boolean) => w.query(z.x, z.z, shapeReach(z.shape), (a) => (a.team === z.team) === allies && shapeHits(z.shape, z.x, z.z, z.rot, a.x, a.z, a.radius) && (allies || !wallBetween(w, z.x, z.z, a.x, a.z)));

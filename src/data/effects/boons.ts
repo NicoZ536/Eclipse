@@ -2,7 +2,7 @@
 import { isBehind } from '../../sim/combat/damage';
 import { bolt, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, reduceCooldowns, spiritsOf, foesNear } from '../../sim/combat/kit';
 import type { Actor } from '../../contracts/sim';
-import { angleTo, dist2 } from '../../core/math';
+import { angleTo, dist2, hypot } from '../../core/math';
 import { effect } from './build';
 import { announce, bindCharge, chainBolt, charge, countHits, gate, partnerNear, performed, spendCharge } from './procs';
 
@@ -14,7 +14,7 @@ effect(
   { id: 'b_ember_touch', onHit: ({ w, a, value, target, tags }) => { if (tags.includes('light') && w.rng.chance(value / 100)) w.status(target, 'burn', 4, { src: a }); } },
   { id: 'b_stone_calm',
     onTick: ({ w, a }, dt) => {
-      const was = a.mem.bCalm ?? 0; a.mem.bCalm = Math.hypot(a.intent.mx, a.intent.mz) < 0.1 && a.action?.id !== 'dodge' ? was + dt : 0;
+      const was = a.mem.bCalm ?? 0; a.mem.bCalm = hypot(a.intent.mx, a.intent.mz) < 0.1 && a.action?.id !== 'dodge' ? was + dt : 0;
       if (was >= 1 || a.mem.bCalm < 1) return;
       // Steinkreis zu Füßen zeigt, solange der Schutz gilt.
       field(w, a, { look: 'stone_calm', element: 'physical', x: a.x, z: a.z, r: 1.1, life: 3600, followId: a.id, onTick: (_w, z) => { if (a.downed) a.mem.bCalm = 0; if (a.mem.bCalm < 1) z.mem.done = true; } });

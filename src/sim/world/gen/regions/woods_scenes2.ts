@@ -1,5 +1,5 @@
 /** Der Tempel unter dem Wald: überwachsene Reste, durchgehende Pflasterwege und Lichtmaß. Vorn (+z) liegt immer die Raummitte. */
-import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
+import { TAU, clamp, dist, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { PropKind } from '../../../../contracts/ids';
 import type { GenLink, GenRoom, Plan } from '../plan';
@@ -17,7 +17,7 @@ const shaft = (s: Stage, x: number, z: number, whole = 0.4) => { const q = s.rng
 export const high = (x: RoomCtx) => { const l = x.spots.filter((a) => Math.cos(a - BACK) > -0.3); return l.length ? l : x.spots.slice(0, 1); };
 /** Tempelbezirk hinter der Lichtung: Statt Wald stehen dort überwachsene Mauern, Säulen und Bögen. */
 export function precinct(x: RoomCtx, ang: number, half = 0.7, depth = 6) {
-  const r = x.room; x.c.tint((px, pz) => Math.max(Math.hypot(px - r.x, pz - r.z) - r.r - depth, (Math.abs(wrapAngle(Math.atan2(px - r.x, pz - r.z) - ang)) - half) * r.r), r, r.r + depth + 2, SOLID.ruin, 1.5);
+  const r = x.room; x.c.tint((px, pz) => Math.max(hypot(px - r.x, pz - r.z) - r.r - depth, (Math.abs(wrapAngle(Math.atan2(px - r.x, pz - r.z) - ang)) - half) * r.r), r, r.r + depth + 2, SOLID.ruin, 1.5);
 }
 /** Entlang eines Tempelwegs tritt immer wieder Mauerwerk aus dem Wald. */
 export function flankRuins(c: MapCanvas, l: GenLink) { for (const q of l.trail) if (c.noise(q.x, q.z, 13, 51) > 0.5) c.tint(sdCircle(q.x, q.z, l.width / 2 + 4.5), q, l.width / 2 + 7, SOLID.ruin, 1.6); }

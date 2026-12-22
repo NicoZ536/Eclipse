@@ -2,7 +2,7 @@
 import type { World } from '../World';
 import type { Actor } from '../../contracts/sim';
 import { Abilities, Brains } from '../registry';
-import { angleDiff, angleTo, dist } from '../../core/math';
+import { angleDiff, angleTo, dist, hypot } from '../../core/math';
 import { lineClear } from '../movement';
 import { begin, approach, flank, holdsSlot, keepDistance, orbit, ready, releaseSlot, requestSlot, retreat, sidestep, use, weakestAlly, type Ctx } from './tactics';
 import { navOf, walkTo } from './nav';
@@ -62,7 +62,7 @@ brain('mist_witch', (c) => {
   if (c.gap < 3.2 && use(c, 'mw_mist', [0.1, 0.4])) return; if (sidestep(c, false)) return;
   if (c.gap > 3.5 && minions(c) <= 2 && use(c, 'mw_call', [0.8, 1.4], { sight: false })) return;
   if (c.gap > 2 && requestSlot(c, true)) { if (use(c, 'mw_hex', [0.8, 1.6])) return; if (use(c, 'mw_bolt', [0.9, 1.8])) return; }
-  keepDistance(c); if (c.gap < 1.4 && Math.hypot(c.a.intent.mx, c.a.intent.mz) < 0.1 && requestSlot(c, true)) use(c, 'mw_bolt', [1, 1.6]);
+  keepDistance(c); if (c.gap < 1.4 && hypot(c.a.intent.mx, c.a.intent.mz) < 0.1 && requestSlot(c, true)) use(c, 'mw_bolt', [1, 1.6]);
 });
 
 // Der Seelenfresser hängt sich an Energie, zieht sich verletzt zurück und regeneriert, wenn man ihn lässt.
@@ -112,7 +112,7 @@ brain('thorn_beast', (c) => {
 // Der Schütze braucht freie Sicht und Abstand; im Nahkampf tritt er sich frei.
 brain('ruin_archer', (c) => {
   if (c.gap < 1.2 && use(c, 'ra_kick', [0.1, 0.4])) return; if (sidestep(c, false)) return;
-  if (c.gap > 2.5 && requestSlot(c, true)) { if (Math.hypot(c.t.vx, c.t.vz) < 1.5 && use(c, 'ra_volley', [0.8, 1.6])) return; if (use(c, 'ra_shot', [0.7, 1.6])) return; }
+  if (c.gap > 2.5 && requestSlot(c, true)) { if (hypot(c.t.vx, c.t.vz) < 1.5 && use(c, 'ra_volley', [0.8, 1.6])) return; if (use(c, 'ra_shot', [0.7, 1.6])) return; }
   keepDistance(c);
 });
 

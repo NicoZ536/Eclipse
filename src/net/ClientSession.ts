@@ -4,7 +4,7 @@ import { TICK } from '../contracts/sim';
 import { World } from '../sim/World';
 import { dodgeOf, playAnim, setAction } from '../sim/combat/actions';
 import { Abilities } from '../sim/registry';
-import { clamp, lerp, lerpAngle } from '../core/math';
+import { clamp, lerp, lerpAngle, hypot } from '../core/math';
 import type { Transport } from './transport';
 import type { RoomClientMsg } from '../contracts/net';
 import { Writer, encodeInputs, type HostMsg } from './protocol';
@@ -70,8 +70,8 @@ export class ClientSession implements GameSession {
     const f = s.actors.get(this.localId); if (!f) return; const m = this.me; m.hp = f.hp; m.shield = f.shield; m.ult = f.ult; m.poise = f.poise * m.maxPoise;
     if (s.ack <= this.ack && this.ack) return; this.ack = s.ack;
     this.pendingInputs = this.pendingInputs.filter((i) => i.seq > s.ack); const i = this.hist.findIndex((h) => h.seq === s.ack), h = this.hist[i];
-    if (!h) { if (!this.hist.length || Math.hypot(f.x - m.x, f.z - m.z) > 3) this.snapTo(f.x, f.z, f.f); return; }
-    this.hist.splice(0, i); const ex = f.x - h.x, ez = f.z - h.z, e = Math.hypot(ex, ez);
+    if (!h) { if (!this.hist.length || hypot(f.x - m.x, f.z - m.z) > 3) this.snapTo(f.x, f.z, f.f); return; }
+    this.hist.splice(0, i); const ex = f.x - h.x, ez = f.z - h.z, e = hypot(ex, ez);
     if (e > 0.03) { for (const q of this.hist) { q.x += ex; q.z += ez; } m.x += ex; m.z += ez; m.px += ex; m.pz += ez; if (e < 3) { this.offX -= ex; this.offZ -= ez; } else this.offX = this.offZ = 0; }
     if (!this.hist.some((q) => q.cast)) { m.energy = f.energy * m.stats.maxEnergy; m.stamina = f.stamina * m.stats.maxStamina; }
   }

@@ -2,7 +2,7 @@
 import type { DifficultyId } from '../../contracts/ids';
 import type { Actor, MapRoom, SimEvent } from '../../contracts/sim';
 import type { World } from '../World';
-import { damp, dist2 } from '../../core/math';
+import { damp, dist2, hypot } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
 import { raiseFallen, reviveActor } from '../combat/downed';
@@ -137,7 +137,7 @@ export function nextRoom(w: World, from: number, targets: number[]): MapRoom | n
   while (open.size) {
     let cur = -1, best = Infinity; for (const o of open) if (d.get(o)! < best) { best = d.get(o)!; cur = o; } open.delete(cur); const a = roomById(w, cur)!;
     if (targets.includes(cur)) { while (prev.has(cur) && prev.get(cur) !== from) cur = prev.get(cur)!; return roomById(w, cur)!; }
-    for (const n of a.links) { const b = rooms.find((r) => r.id === n)!; if (b.type === 'secret') continue; const v = best + Math.hypot(a.x - b.x, a.z - b.z) + (b.type === 'boss' && !targets.includes(n) ? 500 : 0); if (v < (d.get(n) ?? Infinity)) { d.set(n, v); prev.set(n, cur); open.add(n); } }
+    for (const n of a.links) { const b = rooms.find((r) => r.id === n)!; if (b.type === 'secret') continue; const v = best + hypot(a.x - b.x, a.z - b.z) + (b.type === 'boss' && !targets.includes(n) ? 500 : 0); if (v < (d.get(n) ?? Infinity)) { d.set(n, v); prev.set(n, cur); open.add(n); } }
   }
   return null;
 }

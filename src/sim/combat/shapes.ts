@@ -1,13 +1,13 @@
-import type { Actor, Shape } from '../../contracts/sim';
+import type { Actor, LevelMap, Shape } from '../../contracts/sim';
 import type { World } from '../World';
 import { SOLID } from '../../contracts/ids';
-import { angleDiff, clamp } from '../../core/math';
+import { angleDiff, clamp, hypot } from '../../core/math';
 
 /** Trifft eine Form (verankert bei x/z, Richtung rot) einen Kreis? */
 export function shapeHits(s: Shape, x: number, z: number, rot: number, tx: number, tz: number, tr: number): boolean {
   const dx = tx - x, dz = tz - z, fx = Math.sin(rot), fz = Math.cos(rot);
-  if (s.k === 'circle') { const o = s.offset ?? 0; return Math.hypot(dx - fx * o, dz - fz * o) <= s.r + tr; }
-  const d = Math.hypot(dx, dz);
+  if (s.k === 'circle') { const o = s.offset ?? 0; return hypot(dx - fx * o, dz - fz * o) <= s.r + tr; }
+  const d = hypot(dx, dz);
   if (s.k === 'ring') return d <= s.r + tr && d >= s.inner - tr;
   if (s.k === 'cone') {
     if (d > s.r + tr) return false;
@@ -18,20 +18,22 @@ export function shapeHits(s: Shape, x: number, z: number, rot: number, tx: numbe
   return f >= -tr && f <= s.l + tr && side <= s.w / 2 + tr;
 }
 
+/** Gewachsener Fels oder Kartenrand; Leere, Wasser und Lava lassen Schläge durch. */
+function rock(m: LevelMap, x: number, z: number): boolean {
+  const cx = Math.floor(x), cz = Math.floor(z); if (cx < 0 || cz < 0 || cx >= m.w || cz >= m.h) return true;
+  const i = cz * m.w + cx, f = m.fill[i]; return m.solid[i] === 1 && f !== SOLID.void && f !== SOLID.water && f !== SOLID.lava;
+}
 /**
  * Steht eine Wand oder ein geschlossenes Tor zwischen zwei Punkten? Säulen und Deko zählen nicht, Wasser, Lava und Leere lassen Schläge durch.
  * Liegt der Ausgangspunkt selbst im Fels (Zielpunkt daneben gesetzt), wird nicht geprüft.
  */
 export function wallBetween(w: World, ax: number, az: number, bx: number, bz: number): boolean {
-  const m = w.map, d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.4);
-  const rock = (x: number, z: number) => {
-    const cx = Math.floor(x), cz = Math.floor(z); if (cx < 0 || cz < 0 || cx >= m.w || cz >= m.h) return true;
-    const i = cz * m.w + cx, f = m.fill[i]; return m.solid[i] === 1 && f !== SOLID.void && f !== SOLID.water && f !== SOLID.lava;
-  };
-  if (rock(ax, az)) return false;
-  for (let i = 1; i < n; i++) { const t = i / n; if (rock(ax + (bx - ax) * t, az + (bz - az) * t)) return true; }
-  for (const g of w.state.gates) {
-    if (!g.closed) continue;
+  const m = w.map, d = hypot(bx - ax, bz - az), n = Math.ceil(d / 0.4);
+  if (rock(m, ax, az)) return false;
+  for (let i = 1; i < n; i++) { const t = i / n; if (rock(m, ax + (bx - ax) * t, az + (bz - az) * t)) return true; }
+  const gates = w.state.gates;
+  for (let i = 0; i < gates.length; i++) {
+    const g = gates[i]!; if (!g.closed) continue;
     const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), sideA = (ax - g.x) * uz - (az - g.z) * ux, sideB = (bx - g.x) * uz - (bz - g.z) * ux;
     if (sideA * sideB >= 0) continue;
     const t = sideA / (sideA - sideB), x = ax + (bx - ax) * t - g.x, z = az + (bz - az) * t - g.z;

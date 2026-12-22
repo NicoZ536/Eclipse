@@ -1,5 +1,5 @@
 /** Geländeformen, Bachlauf und Szenen der Verlorenen Wälder. Vorn (+z) liegt immer die Raummitte. */
-import { TAU, dist, wrapAngle } from '../../../../core/math';
+import { TAU, dist, wrapAngle, hypot } from '../../../../core/math';
 import type { PropKind } from '../../../../contracts/ids';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
 import type { GenLink, Plan } from '../plan';
@@ -18,7 +18,7 @@ export const beast = (s: Stage, lz: number, scale: number) => {
   if (!landmark(s, 'giant_ribs', lz, 2.6, { scale, ground: G.moss })) return; const q = last(s); if (q.kind !== 'giant_ribs') return; q.variant = 1; const d = 3.3 * q.scale;
   s.c.prop('bones', q.x + Math.sin(q.rot) * d, q.z + Math.cos(q.rot) * d, { rot: q.rot, scale: 0.8, collide: 1.15 * q.scale });
 };
-export const sdRing = (at: Pt, r: number, half: number): Sdf => (x, z) => Math.abs(Math.hypot(x - at.x, z - at.z) - r) - half;
+export const sdRing = (at: Pt, r: number, half: number): Sdf => (x, z) => Math.abs(hypot(x - at.x, z - at.z) - r) - half;
 
 // ------------------------------------------------------------ Umland
 
@@ -28,7 +28,7 @@ export function brook(c: MapCanvas, p: Plan): Uint8Array {
   const at = (i: number, k: number): Pt => (alongX ? { x: i * DU, z: k * DV } : { x: k * DV, z: i * DU }), cost = new Float32Array(n * m), from = new Int16Array(n * m);
   for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) {
     const q = at(i, k), mid = Math.abs((k * DV) / wide - 0.5); let v = c.noise(q.x, q.z, 22, 41) * 5 + (mid > 0.32 ? (mid - 0.32) * 60 : 0);
-    for (const r of p.rooms) { const o = r.r + (r === p.boss ? 11 : 6.5) - Math.hypot(q.x - r.x, q.z - r.z); if (o > 0) v += o * 4; }
+    for (const r of p.rooms) { const o = r.r + (r === p.boss ? 11 : 6.5) - hypot(q.x - r.x, q.z - r.z); if (o > 0) v += o * 4; }
     if (i) { let best = Infinity, b = k; for (let j = Math.max(0, k - 2); j <= Math.min(m - 1, k + 2); j++) { const w = cost[(i - 1) * m + j]! + (j - k) ** 2 * 0.5; if (w < best) { best = w; b = j; } } v += best; from[i * m + k] = b; }
     cost[i * m + k] = v;
   }
@@ -48,7 +48,7 @@ export function necks(c: MapCanvas, p: Plan) {
     const near = p.links.flatMap((l) => l.pts.map((q, i) => ({ a: q, b: l.pts[i + 1] ?? q, w: l.width / 2 + 0.4 }))).filter((q) => dist(q.a.x, q.a.z, r.x, r.z) < r.r + 14);
     c.each(sdCircle(r.x, r.z, r.r + 7), r, r.r + 8, 0, (i, x, z) => {
       if (c.solid[i] || c.owner[i]) return;
-      for (const { a, b, w } of near) { const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < w) return; }
+      for (const { a, b, w } of near) { const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))); if (hypot(x - a.x - dx * t, z - a.z - dz * t) < w) return; }
       c.solid[i] = 1; c.fill[i] = SOLID.forest;
     });
   }

@@ -3,7 +3,7 @@
  * Bodensprache: Stein und Platten sind gebaut (Weg, Platz), Erde und Kruste sind die nackte Scholle, Verderbnis ist ein Riss.
  */
 import type { PropKind } from '../../../../contracts/ids';
-import { TAU, clamp, dist, lerp, wrapAngle } from '../../../../core/math';
+import { TAU, clamp, dist, lerp, wrapAngle, hypot } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
@@ -28,7 +28,7 @@ export const sdPoly = (v: Pt[]): Sdf => {
 /** Mandelform eines Auges: halbe Länge a, halbe Höhe b, Spitzen auf der lokalen x-Achse. */
 export const lens = (at: Pt, a: number, b: number, rot: number): Sdf => {
   const R = (a * a + b * b) / (2 * b), off = R - b, c = Math.cos(rot), s = Math.sin(rot);
-  return (x, z) => { const dx = x - at.x, dz = z - at.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.max(Math.hypot(u, v - off), Math.hypot(u, v + off)) - R; };
+  return (x, z) => { const dx = x - at.x, dz = z - at.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.max(hypot(u, v - off), hypot(u, v + off)) - R; };
 };
 /** Bruchstück: Vieleck mit ungleich langen Kanten, Eckabstand zwischen lo und hi. */
 export function crag(c: MapCanvas, at: Pt, lo: number, hi: number, n = c.rng.int(9, 13)): Sdf {
@@ -66,12 +66,12 @@ export function plaza(x: RoomCtx, rad: number, lx = 0, lz = 0) {
   const p = { x: x.room.x + lx, z: x.room.z + lz }; tone(x, crag(x.c, p, rad * 0.9, rad * 1.16), G.stone, 0.9); tone(x, crag(x.c, p, rad * 0.66, rad * 0.82), G.tile, 0.5);
 }
 /** Bogenstück eines großen Bodenzeichens, mit Lücken */
-export const arc = (at: Pt, rad: number, half: number, gaps: (t: number) => boolean): Sdf => (x, z) => (gaps(Math.atan2(x - at.x, z - at.z)) ? 9 : Math.abs(Math.hypot(x - at.x, z - at.z) - rad) - half);
+export const arc = (at: Pt, rad: number, half: number, gaps: (t: number) => boolean): Sdf => (x, z) => (gaps(Math.atan2(x - at.x, z - at.z)) ? 9 : Math.abs(hypot(x - at.x, z - at.z) - rad) - half);
 /** Schwarze Sonne als Bodensiegel: dunkle Scheibe, ungleich lange Strahlen aus bleichem Stein. */
 export function seal(x: RoomCtx, disc: number, reach: number, n: number) {
   const { c, room: r } = x, len = Array.from({ length: n }, (_, i) => (c.rng.chance(0.14) ? 0.5 : i % 2 ? 0.76 : 1) * c.rng.range(0.9, 1)), off = c.rng.range(0, TAU);
   tone(x, sdCircle(r.x, r.z, reach + 0.6), G.dirt, 0.6);
-  tone(x, (px, pz) => { const t = (wrapAngle(Math.atan2(px - r.x, pz - r.z) - off) / TAU + 1) * n, k = Math.round(t), f = Math.abs(t - k) * 2; return Math.hypot(px - r.x, pz - r.z) - lerp(lerp(disc, reach, len[k % n]!), disc + 0.4, Math.min(1, f * 1.2)); }, G.tile);
+  tone(x, (px, pz) => { const t = (wrapAngle(Math.atan2(px - r.x, pz - r.z) - off) / TAU + 1) * n, k = Math.round(t), f = Math.abs(t - k) * 2; return hypot(px - r.x, pz - r.z) - lerp(lerp(disc, reach, len[k % n]!), disc + 0.4, Math.min(1, f * 1.2)); }, G.tile);
   tone(x, sdCircle(r.x, r.z, disc), G.corrupted);
 }
 /** Riss im Boden: gezackte Linie von Abstand d0 nach d1 */
@@ -94,7 +94,7 @@ export function apse(x: RoomCtx, half: number, thick: number, fill: number = SOL
   const { c, room: r } = x, t = rearmost(x, 0.5) + c.rng.range(-0.12, 0.12); if (Math.cos(t - BACK) < 0.25) return;
   c.each(sdCircle(r.x, r.z, r.r * 1.25 + thick), r, r.r * 1.3 + thick + 1, 0, (i, px, pz) => {
     const a = Math.abs(wrapAngle(Math.atan2(px - r.x, pz - r.z) - t)) / half; if (a >= 1 || !c.solid[i]) return;
-    if (Math.hypot(px - r.x, pz - r.z) < r.r * 1.1 + thick * Math.sqrt(1 - a * a) * clamp((0.8 - c.noise(px, pz, 5, 51)) * 3, -0.6, 1.25)) c.fill[i] = fill;
+    if (hypot(px - r.x, pz - r.z) < r.r * 1.1 + thick * Math.sqrt(1 - a * a) * clamp((0.8 - c.noise(px, pz, 5, 51)) * 3, -0.6, 1.25)) c.fill[i] = fill;
   });
 }
 

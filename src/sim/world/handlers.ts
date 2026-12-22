@@ -63,7 +63,8 @@ function smashed(w: World, i: Interactable): boolean {
     if (a.action.id === 'dodge') { if (d < 1) return true; continue; }
     if (strikes(a, i, d)) return true;
   }
-  return w.state.projectiles.some((p) => p.team === 'heroes' && dist(p.x, p.z, i.x, i.z) < 0.4 + p.radius);
+  for (const p of w.state.projectiles) if (p.team === 'heroes' && dist(p.x, p.z, i.x, i.z) < 0.4 + p.radius) return true;
+  return false;
 }
 function strikes(a: Actor, i: Interactable, d: number): boolean {
   const s = Abilities.find(a.action!.id)?.hits?.[0]; if (!s || s.origin === 'aim') return false; const dir = Math.abs(angleDiff(a.action!.aim, angleTo(a.x, a.z, i.x, i.z)));

@@ -3,7 +3,7 @@ import type { Actor } from '../../contracts/sim';
 import type { StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
 import { Abilities } from '../registry';
-import { angleDiff, angleTo, clamp } from '../../core/math';
+import { angleDiff, angleTo, clamp, hypot } from '../../core/math';
 import { setAction, playAnim, refundCast } from './actions';
 import { runEffects, mulEffects, critBonus, preventDeath, fv } from './effects';
 import { checkSynergies } from './synergies';
@@ -67,7 +67,7 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
   if (t.action?.id === 'dodge' && t.action.phase === 'active' && !s.dot && !s.linked) { evade(w, src, t, !!s.ground); return 0; }
   const ox = s.x ?? src?.x ?? t.x, oz = s.z ?? src?.z ?? t.z;
   // Fläche genau unter den Füßen: Der Treffer gilt als von vorn, sonst entschiede die Himmelsrichtung über die Deckung.
-  const dir = Math.hypot(t.x - ox, t.z - oz) < 1e-3 ? t.facing + Math.PI : angleTo(ox, oz, t.x, t.z);
+  const dir = hypot(t.x - ox, t.z - oz) < 1e-3 ? t.facing + Math.PI : angleTo(ox, oz, t.x, t.z);
   const tags = s.tags ?? [], direct = !!src && !s.dot && !s.secondary;
 
   const guard = s.dot || s.unblockable || s.linked ? 'none' : guardCheck(t, dir);
