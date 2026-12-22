@@ -8,7 +8,7 @@ import { rollDrops } from '../loot';
 import { reviveActor } from '../combat/downed';
 import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
-import { compose, fightIn, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
+import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, storyAll } from './api';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
@@ -98,6 +98,7 @@ function enterBoss(w: World, r: MapRoom) {
 function updateBoss(w: World, dt: number) {
   const b = w.actor(w.state.run.bossId); if (!b?.boss || b.dead) return;
   // Das Hirn inszeniert Auftritt und Kampfrufe; bleibt der Auftritt aus, übernimmt die Regie. Die Geschichte antwortet versetzt.
+  if ((w.mem.bossCheckT = (w.mem.bossCheckT ?? 0) - dt) <= 0) { w.mem.bossCheckT = 0.5; const r = bossRoom(w); if (r && w.mem.spawned[r.id]) gatherHeroes(w, r.id, 0.5); }
   w.mem.introT += dt; if (!w.mem.intro && w.mem.introT > 0.25) { w.mem.intro = true; w.emit({ type: 'bossIntro', actorId: b.id, bossId: b.boss.id }); }
   if (w.mem.intro && !w.mem.introLine) { w.mem.introLine = true; say(w, b, 'intro', 4.2); }
   if (b.boss.phase > w.mem.bossPhase) { w.mem.bossPhase = b.boss.phase; say(w, b, b.boss.phase === 2 ? 'phase2' : 'phase3', b.boss.phase === 2 ? 4.5 : 8); }

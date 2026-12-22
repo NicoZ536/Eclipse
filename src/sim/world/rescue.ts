@@ -1,25 +1,48 @@
-/** Rettung aus Taschen: Rückstoß oder Versetzen kann jemanden hinter eng stehende Hindernisse bringen, wo kein Weg hinausführt. */
+/**
+ * Rettung: Rückstoß, Versetzen oder schließende Tore können jemanden an Stellen bringen, von denen kein Weg wegführt.
+ * Maßstab ist immer die tatsächliche Begehbarkeit der Karte, nicht der Abstand zu einer Raummitte.
+ */
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
+import { isFree } from '../movement';
 import { flood, reached, walkMask } from './gen/validate';
 
+interface P { x: number; z: number }
 /** vom Start aus erreichbare Halbmeterzellen (Tore offen gedacht); einmal je Karte berechnet */
 const maps = new WeakMap<World['map'], Uint8Array>();
 function reachable(w: World): Uint8Array { let m = maps.get(w.map); if (!m) maps.set(w.map, (m = flood(walkMask(w.map, 0.45), w.map.w, w.map.spawn.x, w.map.spawn.z))); return m; }
-/** Steckt der Akteur an einer Stelle fest, von der kein Weg wegführt? */
-export const isTrapped = (w: World, a: { x: number; z: number }) => !reached(reachable(w), w.map.w, a.x, a.z, 0.7);
-/** Nächste erreichbare Stelle */
-function wayOut(w: World, a: Actor): { x: number; z: number } | null {
-  const seen = reachable(w), W = w.map.w * 2; let best: { x: number; z: number } | null = null, bd = Infinity;
-  for (let j = Math.floor((a.z - 8) * 2); j <= (a.z + 8) * 2; j++) for (let i = Math.floor((a.x - 8) * 2); i <= (a.x + 8) * 2; i++) { if (i < 0 || i >= W || !seen[j * W + i]) continue; const x = (i + 0.5) / 2, z = (j + 0.5) / 2, d = Math.hypot(x - a.x, z - a.z); if (d < bd) { bd = d; best = { x, z }; } }
-  return best;
+/** Innenfläche eines Raums bei geschlossenen Toren */
+function interior(w: World, roomId: number): Uint8Array {
+  const cache = (w.mem.interiors ??= {}) as Record<number, Uint8Array>; if (cache[roomId]) return cache[roomId]!;
+  const r = w.map.rooms.find((o) => o.id === roomId)!, all = reachable(w), from = nearest(w, all, r, r.r * 0.9) ?? r;
+  return (cache[roomId] = flood(walkMask(w.map, 0.45, w.state.gates.filter((g) => g.roomId === roomId || g.look === 'hidden')), w.map.w, from.x, from.z));
 }
-const EVERY = 0.5, PATIENCE = 1.5;
+/** Nächste Zelle einer Fläche; `ok` filtert, z. B. auf freien Platz. */
+function nearest(w: World, area: Uint8Array, a: P, reach: number, ok: (x: number, z: number) => boolean = () => true): P | null {
+  const W = w.map.w * 2, list: (P & { d: number })[] = [];
+  for (let j = Math.max(0, Math.floor((a.z - reach) * 2)); j <= Math.min(w.map.h * 2 - 1, (a.z + reach) * 2); j++) for (let i = Math.max(0, Math.floor((a.x - reach) * 2)); i <= Math.min(W - 1, (a.x + reach) * 2); i++) if (area[j * W + i]) { const x = (i + 0.5) / 2, z = (j + 0.5) / 2; list.push({ x, z, d: Math.hypot(x - a.x, z - a.z) }); }
+  return list.sort((p, q) => p.d - q.d).find((p) => ok(p.x, p.z)) ?? null;
+}
+
+export const isTrapped = (w: World, a: P) => !reached(reachable(w), w.map.w, a.x, a.z, 0.5);
+/** Steht der Akteur innerhalb der geschlossenen Tore dieses Raums? */
+export const isInside = (w: World, roomId: number, a: P) => reached(interior(w, roomId), w.map.w, a.x, a.z, 0.5);
+/** Freie Stelle im Raum möglichst nah an `near`, mindestens `gap` Meter von den Helden entfernt */
+export function spotInside(w: World, roomId: number, near: P, radius: number, gap = 0): P {
+  const far = (x: number, z: number) => !gap || w.heroes.every((h) => !w.isAlive(h) || Math.hypot(h.x - x, h.z - z) >= gap), area = interior(w, roomId), free = (x: number, z: number) => isFree(w, x, z, radius);
+  return nearest(w, area, near, 30, (x, z) => free(x, z) && far(x, z)) ?? nearest(w, area, near, 30, free) ?? near;
+}
+export function moveTo(w: World, a: Actor, p: P, fx: string) { a.x = a.px = p.x; a.z = a.pz = p.z; a.vx = a.vz = a.kx = a.kz = 0; w.emit({ type: 'fx', fx, x: p.x, z: p.z, r: 1.2, element: 'arcane' }); }
+
+const EVERY = 0.5, PATIENCE = 1.5, JAM = 3;
 export function updateRescue(w: World, dt: number) {
   if ((w.mem.rescueT = (w.mem.rescueT ?? 0) - dt) > 0) return; w.mem.rescueT = EVERY;
   for (const a of w.state.actors) {
-    if (a.dead || a.boss || a.kind === 'summon' || a.action?.id === 'dodge') continue; if (!isTrapped(w, a)) { a.mem.trapT = 0; continue; }
-    if ((a.mem.trapT = (a.mem.trapT ?? 0) + EVERY) < PATIENCE) continue; const p = wayOut(w, a); if (!p) continue; const q = w.freeSpot(p.x, p.z, a.radius), to = isTrapped(w, q) ? p : q;
-    a.x = a.px = to.x; a.z = a.pz = to.z; a.vx = a.vz = a.kx = a.kz = 0; a.mem.trapT = 0; w.emit({ type: 'fx', fx: 'blink', x: to.x, z: to.z, r: 1, element: 'arcane' });
+    if (a.dead || a.boss || a.kind === 'summon' || a.action?.id === 'dodge') continue;
+    const m = a.mem, moved = Math.hypot(a.x - (m.jamX ?? a.x), a.z - (m.jamZ ?? a.z)), pushing = a.kind === 'player' && !a.downed && !a.action && Math.hypot(a.intent.mx, a.intent.mz) > 0.5; m.jamX = a.x; m.jamZ = a.z;
+    // Wer lange drückt und nicht vom Fleck kommt, rückt höchstens einen Schritt; das hilft auch in winzigen Lücken.
+    m.jamT = pushing && moved < 0.06 ? (m.jamT ?? 0) + EVERY : 0; m.trapT = isTrapped(w, a) ? (m.trapT ?? 0) + EVERY : 0;
+    if (m.trapT < PATIENCE && m.jamT < JAM) continue; m.trapT = m.jamT = 0;
+    const p = nearest(w, reachable(w), a, 9, (x, z) => isFree(w, x, z, a.radius)); if (p) moveTo(w, a, p, 'blink');
   }
 }

@@ -9,6 +9,7 @@ import { compose, fightsOf, startFight, waveBudget } from '../src/sim/world/enco
 import { nextRoom } from '../src/sim/world/director';
 import { offerBoons } from '../src/sim/world/api';
 import { pendingDialogs, resendDialog } from '../src/sim/world/dialogs';
+import { isInside } from '../src/sim/world/rescue';
 import { runEffect } from '../src/sim/world/effects';
 
 const put = (a: Actor, x: number, z: number) => { a.x = a.px = x; a.z = a.pz = z; a.vx = a.vz = a.kx = a.kz = 0; };
@@ -51,6 +52,10 @@ describe('Begegnungen', () => {
       const out = (d: number) => { const a = Math.atan2(gate.x - key.x, gate.z - key.z); return { x: key.x + Math.sin(a) * d, z: key.z + Math.cos(a) * d }; }, edge = out(key.r - 1.5); put(p, edge.x, edge.z); put(q, edge.x, edge.z); run(w, 0.1); const f = fightsOf(w).find((x) => x.roomId === key.id)!; expect(f.locked).toBe(false);
       const far = out(key.r + 8); for (const id of f.ids) { const s = w.freeSpot(far.x, far.z, 0.5); put(w.actor(id)!, s.x, s.z); } put(q, key.x, key.z); run(w, 0.2); expect(f.locked).toBe(true); run(w, 4); for (const id of f.ids) { const e = w.actor(id); if (e && !e.dead) expect(Math.hypot(e.x - key.x, e.z - key.z), `${region} ${e.name}`).toBeLessThan(key.r + 1.5); }
     }
+  });
+  it('holt Helden herein, die hinter geschlossenen Toren draußen stehen', () => {
+    for (const type of ['elite', 'boss'] as const) { const { w, p } = world({ region: 'valtheris', seed: 22 }), r = room(w, (q) => q.type === type), g = w.map.gates.find((x) => x.roomId === r.id)!; p.hp = p.stats.maxHp = 1e8; put(p, r.x + (type === 'boss' ? 5 : 0), r.z); run(w, 0.6); expect(w.state.gates.filter((x) => x.roomId === r.id).every((x) => x.closed)).toBe(true);
+      const d = Math.hypot(g.x - r.x, g.z - r.z), k = (d + 2) / d; put(p, r.x + (g.x - r.x) * k, r.z + (g.z - r.z) * k); expect(isInside(w, r.id, p)).toBe(false); run(w, 2.5); expect(isInside(w, r.id, p), type).toBe(true); }
   });
   it('befreit Eingeklemmte, lässt alle anderen in Ruhe', () => {
     const { w, p } = world({ empty: true, seed: 3 }), foe = w.spawnEnemy('lost', p.x + 6, p.z), s = { ...w.map.spawn }; foe.stats.moveSpeed = 0; put(p, s.x + 4, s.z); run(w, 3); expect(Math.hypot(p.x - s.x - 4, p.z - s.z)).toBeLessThan(0.8);
