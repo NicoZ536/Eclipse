@@ -33,7 +33,7 @@ export class ChainSim {
     }
     if (this.fresh) { this.fresh = false; this.write(world); return; }
     for (const s of this.sims) {
-      const n = s.def.count; for (let i = 1; i <= n; i++) { const x = s.x[i]!, p = s.x[i - 1]!; if (x.y < floor) x.y = floor; c.copy(x).sub(p); const l = c.length() || 1; x.copy(p).addScaledVector(c, (s.len[i - 1]! * scale) / l); }
+      const n = s.def.count; for (let i = 1; i <= n; i++) { const x = s.x[i]!, p = s.x[i - 1]!; if (x.y < floor) x.y = floor; c.copy(x).sub(p); const l = c.length() || 1; if (s.def.lift) { const lo = -Math.cos(s.def.lift) * l; if (c.y > lo) { const flat = Math.hypot(c.x, c.z) || 1, w = (Math.sin(s.def.lift) * l) / flat; c.set(c.x * w, lo, c.z * w); } } x.copy(p).addScaledVector(c, (s.len[i - 1]! * scale) / l); }
       if (s.def.side >= 0) { const o = this.sims[s.def.side]!; for (let i = 1; i <= Math.min(n, o.def.count); i++) { this.restPoint(s, i, a); this.restPoint(o, i, b); const want = a.distanceTo(b) * scale; c.copy(s.x[i]!).sub(o.x[i]!); const l = c.length() || 1, k = l > want * 1.12 ? want * 1.12 : l < want * 0.7 ? want * 0.7 : 0; if (k) { c.multiplyScalar(((l - k) / l) * 0.5); s.x[i]!.sub(c); o.x[i]!.add(c); } } }
     }
     // Kollision zuletzt: Kapseln in Weltkoordinaten; mit Außenrichtung wird immer nach außen geschoben

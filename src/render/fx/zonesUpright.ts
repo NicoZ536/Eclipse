@@ -3,11 +3,16 @@ import * as THREE from 'three';
 import { PULL_GLSL } from './zonesGl';
 
 export const UPRIGHT = { flame: 0, bolt: 1, curl: 2, rays: 3, wisp: 4 } as const;
+/** Große Körper der Bosskämpfe, siehe forms.ts. Säule und Nebelbank: zur Kamera gedreht. Welle, Sichel, Staubwand: Breite quer zur Richtung iEx.z. Strahl: Fläche entlang iEx.z, iSz.y = Länge, iEx.y = Gefälle. */
+export const FORM = { column: 5, wave: 6, sickle: 7, ray: 8, crest: 9, swath: 10 } as const;
 /** iPos: Fußpunkt + Art · iSz: Breite, Höhe, Zufall, Deckung · iEx: Farbe, Phase, Neigung, Helligkeit */
 export const UPRIGHT_VERT = PULL_GLSL + /* glsl */`
 attribute vec4 iPos,iSz,iEx; varying vec2 vU; flat varying vec4 vSz,vEx; flat varying float vK;
 void main(){ vU=vec2(position.x*2.-1.,position.y); vSz=iSz; vEx=iEx; vK=iPos.w; vec3 r=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x); vec3 up=normalize(vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y)*.55+vec3(0.,1.,0.));
- if(iPos.w==1.) up=vec3(0.,1.,0.); vec3 w=iPos.xyz+r*(vU.x*iSz.x*.5+vU.y*vU.y*iEx.z*iSz.y)+up*(vU.y*iSz.y); gl_Position=fxPull(w,.25); }`;
+ if(iPos.w==1.) up=vec3(0.,1.,0.); vec3 w=iPos.xyz+r*(vU.x*iSz.x*.5+vU.y*vU.y*iEx.z*iSz.y)+up*(vU.y*iSz.y); int k=int(iPos.w+.5); if(k>=5){ float s=sin(iEx.z),c=cos(iEx.z); vec2 cam=normalize(cameraPosition.xz-iPos.xz+1e-4); float away=-(s*cam.x+c*cam.y); // Wände lehnen sich von der Kamera weg, sonst stünden sie auf der Kante
+  vec3 q=vec3(c,0.,-s),f=vec3(s,0.,c); if(k==5){ q=r; f=vec3(0.,1.,0.); } else if(k==6) f=normalize(vec3(0.,1.,0.)+f*away*.85); else if(k==7) f=normalize(vec3(0.,.8,0.)+f*away*.9); else if(k==9){ q=normalize(q+r*(dot(q,r)<0.?-1.4:1.4)); f=normalize(vec3(0.,1.,0.)+f*away*.4); } else if(k==10){ q=r; f=up; }
+  w=iPos.xyz+q*(vU.x*iSz.x*.5)+f*(vU.y*iSz.y); if(k==8) w.y-=iEx.y*vU.y; }
+ gl_Position=fxPull(w,.25); }`;
 export const UPRIGHT_FRAG = /* glsl */`
 varying vec2 vU; flat varying vec4 vSz,vEx; flat varying float vK;
 float T; vec3 cK,cM,cD;
@@ -26,7 +31,34 @@ void curl(){ vec2 u=vec2(vU.x,vU.y*2.-1.); metric(u); float ph=vEx.y,sd=vSz.z*20
  float in_=inside(d); lay(pc*.95,in_*.8); lay(cD,inside(-sh)*in_*engLines(u.x*vSz.x*.35-u.y*vSz.y*.35,.5)*.8); lay(cD*.8,ln(sh,.012)*in_*.8); lay(uInk,ln(d+.02,.026)*.9);
  float r=length(u-vec2(.05,-.02)),an=pol(u-vec2(.05,-.02)); float sp=r/.3*1.1-an; lay(cD*.7,iso(sp,min(fwidth(sp),length(fwidth(u))/.3),.05)*step(.09,r)*step(r,.32)*.85); L*=1.-smoothstep(.55,1.,ph); }
 void rays(){ float n=11.; float x=vU.x*n*.5+vSz.z*9.; float id=floor(x); float h=h1(id+vSz.z*40.); float yy=vU.y; float top=.35+.65*h; float rise=fract(T*(.5+.5*h)+h*7.); float w=.2*(1.-yy/top); float s=abs(fract(x)-.5); float aa=fwidth(x); float l=(1.-smoothstep(w-aa,w+aa,s))*step(yy,top)*step(.02,w); lay(cM*1.25,l*.8*(1.-yy)); float dash=step(abs(yy-rise*top),.1); lay(cK*1.8,(1.-smoothstep(w*.5-aa,w*.5+aa,s))*dash*step(yy,top)*(1.-rise)); L*=1.-vU.x*vU.x; }
-void main(){ T=uFxT+vSz.z*13.; cK=pal(vEx.x,0)*vEx.w; cM=pal(vEx.x,1)*vEx.w; cD=pal(vEx.x,2); int k=int(vK+.5); if(k==0) flame(); else if(k==1) bolt(); else if(k==2) curl(); else if(k==3) rays(); else wisp(); L*=vSz.w; outFx(); }`;
+float cut(vec2 p,float ph,float from){ return 1.-smoothstep(from,1.,ph+.5*(nz(p*.21+vSz.z*3.)-.5)); }
+// Wassersäule: schmaler Schaft, aufgefächerte Krone, Strähnen steigen, Tropfen fliegen
+void column(){ vec2 p=vec2(vU.x*vSz.x*.5,vU.y*vSz.y); metric(p); float y=vU.y,sd=vSz.z*31.,W=vSz.x*.5,ph=vEx.y; float hw=W*(.36+.34*exp(-y*11.)+.5*smoothstep(.55,.92,y))*(1.+.09*sin(y*11.-T*15.+sd)+.06*sin(y*23.-T*22.));
+ float tp=vSz.y*(.84+.05*sin(vU.x*9.+T*8.+sd)+.05*sin(vU.x*17.-T*11.))-p.x*p.x*.22/W; float d=max(abs(p.x)-hw,p.y-tp); float in_=inside(d);
+ for(int k=0;k<6;k++){ float f=fract(T*1.3+float(k)*.173+vSz.z); vec2 o=vec2((h1(float(k)+sd)-.5)*2.*W*(.45+.6*f),vSz.y*(.8+.34*f-.42*f*f)); float r=.17*(1.-f*.6); float e=length((p-o)*vec2(1.2,.85))-r; d=min(d,e); } in_=inside(d);
+ lay(cD,in_); lay(cM,inside(d+.1)*.96); float x=p.x/max(hw,.05); float id=floor(x*3.2+20.); float st=iso(x*3.2+20.+.25*sin(y*7.-T*8.),.2)*step(.3,fract(y*1.6-T*2.6+h1(id+sd))); lay(cK*1.05,st*inside(d+.14)); lay(cD,iso(x*3.2+20.45,.05)*inside(d+.1)*step(y,.8)*.8);
+ lay(vec3(1.25,1.32,1.4),inside(d+.05)*smoothstep(.0,.05,y-.7+.05*sin(vU.x*15.+T*6.))*(.45+.55*iso(p.x*2.6+p.y*1.4-T*3.,.24))); lay(uInk,ln(d+.02,.045)); L*=cut(p,ph,.5); }
+// Wellenwand: unten durchsichtig, geschwungene Strichlagen, überhängender Schaumkamm; iEx.y: Kante links 1, rechts 2
+void wave(){ float W=vSz.x*.5,lat=vSz.z+vU.x*W; vec2 p=vec2(vU.x*W,vU.y*vSz.y); metric(p); T=uFxT; float y=vU.y; float tp=vSz.y*(.86+.07*sin(lat*1.35+T*1.7)+.045*sin(lat*3.7-T*3.1)); float d=p.y-tp; int fl=int(vEx.y+.5); float eL=vU.x*W+W,eR=W-vU.x*W; if(fl==1||fl==3) d=max(d,.16+.1*sin(p.y*6.-T*5.)-eL); if(fl>=2) d=max(d,.16+.1*sin(p.y*6.-T*5.+1.)-eR);
+ float in_=inside(d); lay(cD*1.15,in_*mix(.42,.95,smoothstep(.05,.7,y))); lay(cM*.95,in_*smoothstep(.3,.75,y)*.75); float c=p.y*2.6-.55*sin(lat*1.35+T*1.7)+.3*sin(lat*.7)-T*1.1; lay(cM*1.25,iso(c,.13)*in_*.9); lay(cK,iso(c+.3,.035+.05*y)*step(.3,fract(lat*.33+floor(c+.3)*.37))*in_); lay(uInk,iso(c+.62,.045)*step(.25,fract(lat*.41+floor(c+.62)*.61))*in_*.75);
+ float lip=.3+.11*sin(lat*5.2+T*4.)+.07*sin(lat*9.7-T*5.); lay(vec3(1.2,1.28,1.36),in_*inside(-(d+lip))); lay(uInk,ln(d+lip,.026)*in_*step(.2,y)); lay(cM*.8,in_*inside(-(d+lip*.45))*iso(lat*3.1+d*2.,.12)*.8); lay(uInk,ln(d+.03,.05)); lay(vec3(1.15,1.25,1.3),inside(p.y-.1-.05*sin(lat*8.-T*7.))*in_*.9); }
+// Sichel: Mond mit den Hörnern nach hinten, dunkler Leib, glühende Schneide
+void sickle(){ vec2 q=vec2(vU.x,vU.y*2.-1.); float W=vSz.x*.5; metric(q*W); float a=length(q-vec2(0.,-.12))-.93,b=.99-length(q-vec2(0.,-.66)); float d=max(a,b)*W; float an=atan(q.x,q.y+.5); lay(cD*.5,inside(d)); lay(cM*.8,inside(d)*smoothstep(-.42,-.05,a)); lay(cM*1.5,engLines(an*W*1.5,.32)*inside(d+.05)*smoothstep(-.5,-.1,a)*.9); lay(cK*1.8,ln(a*W+.1,.055)*inside(d+.03)); lay(uInk,ln(d,.05)); lay(cM*1.2,ln(b*W-.14,.02)*step(a,0.)*.0); L*=cut(q*W,vEx.y,.45); }
+// Strahl vom Auge zum Boden: heller Kern, dunkler Mantel, ausgezackte Tuschekante, Wellen laufen hinaus
+void ray(){ vec2 p=vec2(vU.x*vSz.x*.5,vU.y*vSz.y); metric(p); float y=vU.y,tk=floor(T*11.),i=floor(p.y*2.2),f=fract(p.y*2.2); float j=mix(h1(i+tk*3.+sign(p.x)*7.),h1(i+1.+tk*3.+sign(p.x)*7.),f); float hw=vSz.x*.5*mix(.24,.74,smoothstep(0.,.35,y)); float d=abs(p.x)-hw-.17*(j-.35); lay(cD*.8,inside(d)*.95); lay(cM,inside(d+.1)); lay(cK*.95,iso(p.y*.75-T*4.+abs(p.x)*.9,.16)*inside(d+.14)); lay(cK*1.6,inside(abs(p.x)-hw*.36-.03*sin(p.y*5.-T*30.))); lay(uInk,ln(d,.045)); L*=smoothstep(1.,.96,y); }
+// Staubwand: quellende Ballen auf geschlossenem Leib, Schattenseite in Bogenstrichen, eingerollte Haken, der Fuß verliert sich im Boden
+void crest(){ vec2 p=vec2(vU.x*vSz.x*.5,vU.y*vSz.y); metric(p); float ph=vEx.y,sd=vSz.z*37.,H=vSz.y,W=vSz.x*.5,y=vU.y,xx=vU.x*vU.x; float d=max(p.y-H*(.36+.12*sin(p.x*1.9+sd))*(1.-xx),abs(p.x)-W*.8),sh=9.; vec2 c0=vec2(0.),c1=vec2(0.); float r0=.1,r1=.1;
+ for(int k=0;k<7;k++){ float fk=float(k),x=(fk/6.-.5)*1.5+.05*sin(fk*4.+sd),u=h1(fk+sd),r=min(H*(.17+.15*h1(fk*3.+sd))*(1.+.25*ph),W*.3); vec2 o=vec2(x*W,H*(.2+.44*u)*(1.-.9*x*x)),q=(p-o)*vec2(.72,1.); float l=length(q)-r; if(k==2){ c0=o; r0=r; } if(k==4){ c1=o; r1=r; } d=min(d,l); sh=min(sh,length(q-vec2(-.24,.36)*r)-r*.74); }
+ float in_=inside(d); lay(cM,in_); lay(mix(cK,cM,.25),inside(sh)*in_*.9); lay(cD,inside(-sh)*in_*engLines(p.y*1.2+.16*sin(p.x*2.6+sd),.42)*.7);
+ for(int k=0;k<2;k++){ vec2 c=(p-(k==0?c0:c1))*vec2(.8,1.); float R=k==0?r0:r1,r=length(c),sp=r/(R*.62)-pol(c)*(k==0?1.:-1.); lay(mix(cD,uInk,.35),iso(sp,min(fwidth(sp),length(fwidth(p))/(R*.62)),.06)*step(R*.12,r)*step(r,R*.72)*in_*.85); }
+ lay(uInk,ln(d+.015,.034)*smoothstep(.12,.34,y)); L*=cut(p,ph,.3)*smoothstep(.0,.2,y+.05*sin(p.x*7.)); }
+// Nebelbank: flache Ballen auf einer gemeinsamen Sohle, oben gerundet, unten auslaufend, zwei eingerollte Haken
+void swath(){ vec2 p=vec2(vU.x*vSz.x*.5,(vU.y-.4)*vSz.y); metric(p); float ph=vEx.y,sd=vSz.z*29.,W=vSz.x*.5,H=vSz.y; float d=9.,sh=9.;
+ for(int k=0;k<6;k++){ float fk=float(k),x=(fk/5.-.5)*1.3+.06*sin(T*.8+fk*2.+sd),r=min(H*(.2+.22*h1(fk+sd)*(1.-x*x*.8)),W*.17); vec2 o=vec2(x*W,H*.06*sin(fk*2.3+sd+T)); vec2 q=(p-o)*vec2(.62,1.); d=min(d,length(q)-r); sh=min(sh,length(q-vec2(-.1,.32)*r)-r*.84); }
+ float in_=inside(d),pm=smoothstep(.12,.4,dot(cM,vec3(.3,.59,.11))); lay(mix(cM,uPaper,.52*pm)*mix(1.,.82,pm),in_*.8); lay(mix(cK,uPaper,.3*pm)*mix(.7,1.04,pm),inside(sh)*in_*.85); lay(mix(cD,cM,.25),inside(-sh)*in_*engLines(p.y*1.1+.05*sin(p.x*3.+T),.34)*.7);
+ for(int k=0;k<2;k++){ vec2 c=p-vec2((k==0?-.34:.3)*W,H*.05); float r=length(c),an=pol(c); float sp=r/(H*.26)-an*(k==0?1.:-1.); lay(mix(cD,uInk,.4),iso(sp,min(fwidth(sp),length(fwidth(p))/(H*.26)),.055)*step(.03,r)*step(r,H*.27)*in_*.9); }
+ lay(uInk,ln(d+.01,.026)*smoothstep(-.42,-.05,p.y/H)*.92); L*=cut(p,ph,.25)*smoothstep(0.,.1,ph+.03)*smoothstep(-.4,-.16,p.y/H+.05*sin(p.x*4.)); }
+void main(){ T=uFxT+vSz.z*13.; cK=pal(vEx.x,0)*vEx.w; cM=pal(vEx.x,1)*vEx.w; cD=pal(vEx.x,2); int k=int(vK+.5); if(k==0) flame(); else if(k==1) bolt(); else if(k==2) curl(); else if(k==3) rays(); else if(k==4) wisp(); else if(k==5) column(); else if(k==6) wave(); else if(k==7) sickle(); else if(k==8) ray(); else if(k==9) crest(); else swath(); L*=vSz.w; outFx(); }`;
 
 /** Kuppel: iPos xyz + Radius · iSt Farbe, Deckung, Zufall, Alter */
 export const DOME_VERT = PULL_GLSL + /* glsl */`

@@ -3,6 +3,7 @@ import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
 import { Boons, Enemies } from '../../../sim/registry';
 import { RARITY_COLOR } from '../../../contracts/ids';
+import { bossDown, bossIntro, bossPhase, bossStagger } from './bossesA';
 import { ELEM, TINT } from '../palette';
 import { SPR } from '../types';
 import { chips, dust, embers, mark, motes, nova } from './elements';
@@ -24,7 +25,7 @@ export function onStep(st: Stage, a: Actor) {
   else if (g === GROUND.path || g === GROUND.dirt) puff('#f2e6c8'); else if (g === GROUND.ash) puff('#a8a09a', 0.48); else if (g === GROUND.ember) { puff('#94847c'); k.emit({ sprite: SPR.streak, n: 1, x, y: 0.1, z, up: [1, 2], life: 0.4, size: 0.16, stretch: 1, color: '#ff9a40', hdr: 2.4 }); }
   else if (g === GROUND.corrupted) k.emit({ sprite: SPR.ash, n: 1, x, y: 0.15, z, r: 0.2, up: [0.4, 0.9], life: 0.5, size: 0.3, color: '#5a1f9a', color2: TINT.ink, hdr: 1.4 }); else if ((g === GROUND.grass || g === GROUND.moss) && Math.random() < 0.35) k.emit({ sprite: SPR.leaf, n: 1, x, y: 0.1, z, speed: [0.3, 0.8], up: [0.8, 1.4], gravity: 4, life: 0.5, size: 0.14, color: '#7a9a5a', color2: '#4a6a3a', spin: 4 });
 }
-export function onStagger(st: Stage, a: Actor) { const k = st.k, y = tall(a) * 0.95; k.emit({ sprite: SPR.star, n: 5, x: a.x, y, z: a.z, r: 0.5 * a.scale, rim: true, speed: [0.5, 1.2], up: [0.3, 1], life: [0.45, 0.7], size: [0.35, 0.6], color: TINT.gold, hdr: 2.2 }); k.emit({ sprite: SPR.impact, n: 1, x: a.x, y: chest(a), z: a.z, life: 0.25, size: 1.9 * a.scale, grow: 1.4, color: '#ffe2a0', hdr: 2 }); k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 1.5 * a.scale, color: TINT.gold, life: 0.45, hdr: 1.7 }); }
+export function onStagger(st: Stage, a: Actor) { bossStagger(st, a); const k = st.k, y = tall(a) * 0.95; k.emit({ sprite: SPR.star, n: 5, x: a.x, y, z: a.z, r: 0.5 * a.scale, rim: true, speed: [0.5, 1.2], up: [0.3, 1], life: [0.45, 0.7], size: [0.35, 0.6], color: TINT.gold, hdr: 2.2 }); k.emit({ sprite: SPR.impact, n: 1, x: a.x, y: chest(a), z: a.z, life: 0.25, size: 1.9 * a.scale, grow: 1.4, color: '#ffe2a0', hdr: 2 }); k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 1.5 * a.scale, color: TINT.gold, life: 0.45, hdr: 1.7 }); }
 
 const FAMILY: Record<string, { el: Element; soul: string }> = { lost: { el: 'spirit', soul: '#8ff0d8' }, beast: { el: 'poison', soul: '#b8e08a' }, knight: { el: 'physical', soul: '#a8b8ff' }, caster: { el: 'shadow', soul: '#c08aff' }, demon: { el: 'fire', soul: '#ff9a50' }, giant: { el: 'physical', soul: '#d0c0ff' } };
 export function onDeath(st: Stage, e: Ev<'death'>) {
@@ -47,11 +48,12 @@ export function onSpawn(st: Stage, a: Actor, look: Ev<'spawn'>['look']) {
   else { const c = ELEM[a.team === 'heroes' ? 'spirit' : 'shadow']; k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: r * 1.35, color: c.main, life: 1, hdr: 1.9, from: 0.5 }); k.emit({ sprite: SPR.flame, n: 10, x: a.x, y: 0.4, z: a.z, r, rim: true, speed: -0.6, up: [1.2, 2.6], life: [0.45, 0.8], size: [0.5, 0.95], grow: 0.5, color: a.team === 'heroes' ? c.main : '#4a1a86', color2: c.dark, hdr: 1.8 }); st.light(a.x, 1, a.z, c.main, 12, 6, 0.4); }
 }
 
-export function onBossIntro(st: Stage, a: Actor) { eclipse(st, a.x, a.z, 11, 1.1); st.later(0.5, () => { const b = st.actor(a.id) ?? a; shout(st, b); }); }
+export function onBossIntro(st: Stage, a: Actor) { if (bossIntro(st, a)) return; eclipse(st, a.x, a.z, 11, 1.1); st.later(0.5, () => { const b = st.actor(a.id) ?? a; shout(st, b); }); }
 function shout(st: Stage, a: Actor) { const k = st.k; k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 9, color: '#ffc27a', life: 0.6, hdr: 1.5, from: 0.2 }); dust(k, a.x, a.z, 3, 18, 1.2); k.emit({ sprite: SPR.ash, n: 24, x: a.x, y: 1, z: a.z, r: 2, rim: true, speed: [4, 9], up: [0.5, 2.5], drag: 2, life: [0.5, 0.8], size: [0.5, 0.9], color: '#2a0d4c', color2: TINT.ink }); k.ctx.shake(a.x, a.z, 0.5); }
-export function onBossPhase(st: Stage, a: Actor, phase: number) { eclipse(st, a.x, a.z, 12 + phase, 1 + phase * 0.12); const k = st.k, n = 6 + phase * 2; for (let i = 0; i < n; i++) { const an = (i / n) * TAU + 0.3, q = rnd(4, 8), x = a.x + Math.sin(an) * q, z = a.z + Math.cos(an) * q; st.later(0.15 + i * 0.05, () => { k.decal({ sprite: SPR.cracks, x, z, r: rnd(1.2, 2), color: TINT.eclipse, life: 1.6, alpha: 0.85, hdr: 1.8, from: 1 }); k.emit({ sprite: SPR.shard, n: 3, x, y: 0.5, z, r: 0.5, up: [0.8, 1.8], drag: 4, life: [0.4, 0.6], size: [0.8, 1.3], spin: 0, color: i % 2 ? '#ffb070' : '#7a4ab8', color2: TINT.ink, hdr: 1.3 }); chips(k, x, z, 1, 5, 6); }); } }
+export function onBossPhase(st: Stage, a: Actor, phase: number) { if (bossPhase(st, a, phase)) return; eclipse(st, a.x, a.z, 12 + phase, 1 + phase * 0.12); const k = st.k, n = 6 + phase * 2; for (let i = 0; i < n; i++) { const an = (i / n) * TAU + 0.3, q = rnd(4, 8), x = a.x + Math.sin(an) * q, z = a.z + Math.cos(an) * q; st.later(0.15 + i * 0.05, () => { k.decal({ sprite: SPR.cracks, x, z, r: rnd(1.2, 2), color: TINT.eclipse, life: 1.6, alpha: 0.85, hdr: 1.8, from: 1 }); k.emit({ sprite: SPR.shard, n: 3, x, y: 0.5, z, r: 0.5, up: [0.8, 1.8], drag: 4, life: [0.4, 0.6], size: [0.8, 1.3], spin: 0, color: i % 2 ? '#ffb070' : '#7a4ab8', color2: TINT.ink, hdr: 1.3 }); chips(k, x, z, 1, 5, 6); }); } }
 /** Bosstod: Licht bricht heraus, schwarze Sonne zerspringt */
-export function onBossDown(st: Stage, x: number, z: number, s: number) {
+export function onBossDown(st: Stage, x: number, z: number, s: number, def = '') {
+  if (bossDown(st, def, x, z, s)) return;
   const k = st.k; st.repeat(6, 0.17, (i) => { const an = i * 2.4, px = x + Math.sin(an) * s * 0.6, pz = z + Math.cos(an) * s * 0.6; nova(st, i % 2 ? 'shadow' : 'arcane', px, pz, 2 + i * 0.5, 0.7, true); k.lance(x, 1.2 * s, z, an, 5 + i, 0.5, '#ffe0a8', 0.4, 2.6); k.ctx.shake(x, z, 0.25); });
   st.later(1.1, () => { eclipse(st, x, z, 16, 1.5); k.ctx.flash('#fff0d0', 0.22, 0.4); k.pillar(x, z, 14, 2.8, '#ffe2a0', 1.8, 2.4); k.emit({ sprite: SPR.flame, n: 26, x, y: 1.5, z, r: 1.4 * s, speed: [0.6, 3], up: [1.6, 4.5], drag: 0.8, life: [1, 1.9], size: [0.6, 1.3], grow: 0.35, color: '#ffe0b0', color2: '#7a3ad0', hdr: 2.2 }); k.emit({ sprite: SPR.ash, n: 50, x, y: 1.4, z, r: 1.6 * s, speed: [1, 5], up: [1, 5], drag: 1.2, life: [1, 2], size: [0.5, 1.1], spin: 2, color: '#3a2a50', color2: TINT.ink }); mark(k, 'shadow', x, z, 5, 4); motes(k, x, z, 5, 40, TINT.gold); });
 }

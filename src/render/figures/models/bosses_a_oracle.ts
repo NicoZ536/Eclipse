@@ -1,4 +1,7 @@
 /** Das Ertrunkene Orakel: schwebende Riesin, deren Augenkranz mit der Perle in der Mitte selbst ein großes Auge bildet; Rock, Haar und Flossen wie unter Wasser. */
+import type { Actor } from '../../../contracts/sim';
+import type { GameSession } from '../../../contracts/app';
+import { ORACLE_DEATH, ORACLE_MOVES, oracleLife } from './bosses_a_oracle_moves';
 import * as THREE from 'three';
 import type { FigureLook } from '../../../contracts/sim';
 import type { ExtraCtx, FigureModel } from '../model';
@@ -84,12 +87,12 @@ function depths(s: Sculpt, names: string[], tents: number) {
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI + 0.52; s.plate((u, v) => { const x = u * 2 - 1, b = a + x * 0.5 * (0.55 + 0.45 * Math.sin(v * 2.4 + 0.4)), r = 1.07 + 0.16 * v; return [Math.sin(b) * 0.155 * r, 1.2 - v * 0.14 * (1 - 0.32 * x * x), Math.cos(b) * 0.126 * r]; }, i % 2 ? BRONZE : SHELL, { skin: 'hips', trimPaint: BRASS, nu: 4, nv: 1, trim: 0.12, from: [0, 1.15, 0], thick: 0.012, ridge: (u) => 0.005 * Math.abs(Math.sin(u * 13)) }); } // Muschelgürtel
 }
 
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), W = new THREE.Vector3(), AX = new THREE.Vector3(), Q = new THREE.Quaternion(), NONE = new THREE.Quaternion(), UP = new THREE.Vector3(), M = new THREE.Matrix4(), SH = Array.from({ length: FACETS }, (_, i) => `x_shard${i}`), EY = EYES.map((_, i) => `x_eye${i}`), CALLS = new Set(['roar', 'shout', 'castUp', 'summon', 'channel']), FLOODS = new Set(['slam', 'castGround']), THROWS = new Set(['cast', 'castGround', 'throw', 'heavy']);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), W = new THREE.Vector3(), AX = new THREE.Vector3(), Q = new THREE.Quaternion(), NONE = new THREE.Quaternion(), UP = new THREE.Vector3(), M = new THREE.Matrix4(), SH = Array.from({ length: FACETS }, (_, i) => `x_shard${i}`), EY = EYES.map((_, i) => `x_eye${i}`), CALLS = new Set(['intro', 'phase', 'do_mirrors', 'do_drown', 'do_gaze', 'do_crosstide']), FLOODS = new Set(['do_geysers', 'do_drown', 'do_undertow']), THROWS = new Set(['do_tears', 'do_lash', 'do_tide', 'do_echo']);
 /** im Rumpf parken, sonst bleibt ein Tuschepunkt */
 const hide = (c: ExtraCtx, i: number) => { if (c.S.s[i]! < 0.03) { c.S.s[i] = 0.001; c.S.p[i]!.copy(c.S.p[2]!); } };
 const ramp = (k: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t); };
 function live(c: ExtraCtx) {
-  const S = c.S, r = c.rig, k = phaseEase(S, c.phase, c.dt), magic = CALLS.has(c.clip) ? surge(c.u) : 0, throwing = THROWS.has(c.clip) ? surge(c.u) : 0, flood = FLOODS.has(c.clip) ? surge(c.u) : 0, dead = c.clip === 'death' ? Math.min(1, c.u * 1.4) : 0;
+  const S = c.S, r = c.rig, k = phaseEase(S, c.phase, c.dt), magic = CALLS.has(c.act) ? (c.act === 'intro' ? ramp(c.at, 1.55, 1.75) * (1 - ramp(c.at, 2.2, 2.6)) : c.act === 'phase' ? ramp(c.at, 0.86, 1) * (1 - ramp(c.at, 2.4, 3)) : surge(c.u)) : 0, throwing = THROWS.has(c.act) ? surge(c.u) : 0, flood = FLOODS.has(c.act) ? surge(c.u) : 0, dead = c.clip === 'death' ? Math.min(1, c.u * 1.4) : 0;
   // der Kranz dreht sich stets dem Betrachter zu: von jeder Seite ein Auge
   let i = r.id('x_halo'); S.s[i] = (1 + 0.1 * k + 0.08 * magic) * (1 - 0.3 * dead); S.q[i]!.slerp(NONE, 0.75 * (1 - dead)).multiply(Q.setFromAxisAngle(Y, Math.atan2(c.view.x, c.view.z) * (1 - dead))).multiply(Q.setFromAxisAngle(X, -0.12 * k)).slerp(S.q[2]!, dead).multiply(Q.setFromAxisAngle(AX.set(0, Math.sin(-TILT), Math.cos(TILT)), Math.sin(c.t * 0.45) * 0.09 * (1 + k) + dead * 0.7)); S.p[i]!.y += 0.02 * Math.sin(c.t * 1.3) - 0.3 * dead + 0.1 * flood;
   if (flood) { W.set(c.view.x, 0, c.view.z).normalize(); S.p[i]!.addScaledVector(W, -0.2 * flood); } // beim Flutschlag weicht der Kranz hinter den Kopf zurück und gibt das Gesicht frei
@@ -106,28 +109,16 @@ function live(c: ExtraCtx) {
   });
 }
 
-/** Tod: bäumt sich auf, sinkt in die eigenen Bahnen und kippt zurück */
-const death: Key[] = [
-  { u: 0.14, hip: [0, 0.06, -0.05], hipR: [-0.1, 0, 0], spine: [-0.2, 0, 0], chest: [-0.35, 0, 0], head: [-0.45, 0, 0], R: [-0.75, 0.3, 0.1], L: [0.75, 0.35, 0.1], root: [0, 0, 0, 0, 0] },
-  { u: 0.5, hip: [0, -0.62, 0], hipR: [0.25, 0.1, 0], spine: [0.3, 0, 0.08], chest: [0.25, 0, 0.05], head: [0.45, 0, 0.1], R: [-0.4, -0.7, 0.45], L: [0.45, -0.6, 0.5], root: [0, 0, 0, 0, 0] },
-  { u: 1, hip: [0, -1.08, 0.05], hipR: [0.5, 0.25, 0.25], spine: [0.45, 0.1, 0.2], chest: [0.35, 0.05, 0.2], head: [0.5, 0.3, 0.3], R: [-0.55, -0.55, 0.62], L: [0.6, -0.45, 0.62], root: [0.15, 0, 0, 0, 0] },
-];
-/** Flutschlag: aufrecht und weit offen statt gebückt. Die Arme steigen als Schale über den Kranz und fallen seitlich am Leib vorbei, so bleiben Maske und Harnisch aus der Spielkamera frei. */
-const slam: Key[] = [
-  { u: 0.6, hip: [0, 0.08, -0.06], hipR: [-0.06, 0.05, 0], spine: [-0.1, 0, 0], chest: [-0.16, 0, 0], head: [-0.4, 0, 0], R: [-0.66, 0.68, 0.1], dR: [-0.3, 0.9, 0.3], L: [0.62, 0.74, 0.12], dL: [0.3, 0.9, 0.3] },
-  { u: 0.9, hip: [0, 0.12, -0.08], hipR: [-0.08, 0.05, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.4, 0, 0], R: [-0.6, 0.78, 0], dR: [-0.2, 0.95, 0], L: [0.54, 0.84, 0], dL: [0.2, 0.95, 0] },
-  { u: 1.14, hip: [0, -0.06, 0.06], hipR: [0.04, 0.05, 0], spine: [0.03, 0, 0], chest: [0.05, 0, 0], head: [-0.46, 0, 0], R: [-0.88, 0.04, 0.44], dR: [-0.5, -0.1, 0.9], L: [0.84, 0.1, 0.5], dL: [0.5, -0.1, 0.9] },
-  { u: 1.38, hip: [0, -0.16, 0.08], hipR: [0.06, 0.05, 0], spine: [0.05, 0, 0], chest: [0.07, 0, 0], head: [-0.5, 0, 0], R: [-0.86, -0.42, 0.24], dR: [-0.5, -0.5, 0.7], L: [0.84, -0.36, 0.34], dL: [0.5, -0.5, 0.7] },
-  { u: 2.2, hip: [0, -0.14, 0.06], hipR: [0.05, 0.05, 0], spine: [0.05, 0, 0], chest: [0.06, 0, 0], head: [-0.5, 0, 0], R: [-0.84, -0.44, 0.26], dR: [-0.5, -0.45, 0.75], L: [0.82, -0.38, 0.36], dL: [0.5, -0.45, 0.75] },
-];
-const CLIPS: ClipSet = { slam: { k: slam }, castGround: { k: slam }, death: { o: { phased: false, dur: 1.6, hold: true, fullBody: true, blend: 0.08 }, k: death } };
+const CLIPS: ClipSet = { death: { o: { phased: false, dur: 1.7, hold: true, fullBody: true, blend: 0.08 }, k: ORACLE_DEATH } };
 
+/** Winkel des ersten Blickstrahls gegen die Blickrichtung */
+function gazeYaw(a: Actor, s: GameSession): number { if (a.action?.id !== 'do_gaze') return 0; for (const z of s.state.zones) if (z.look === 'gaze_beam' && z.ownerId === a.id) { const d = z.rot - a.facing; return Math.atan2(Math.sin(d), Math.cos(d)); } return 0; }
 function build(detail: number, lite: boolean): FigureModel {
   const { rig, robe, tents } = rigOracle(lite), s = new Sculpt(rig, detail);
   depths(s, robe, tents); bust(s, lite); face(s, lite);
   LOCKS.forEach((p, i) => wisps(s, lite ? [MIST_HAIR] : i % 2 ? [HAIR, HAIR2] : [HAIR2, HAIR, HAIR], p, 0.056, lite ? 3 : 5, chainOf(s, `hair${i}_`), { spread: 1.5, seg: 4, steps: 7 }));
   crown(s, lite); halo(s, lite); fins(s, lite); if (!lite) shards(s);
-  return { key: 'drowned_oracle', geometry: s.finish(), rig, style: 'float', height: 2.5, size: 0.95, bound: 2.8, extra: live, clips: CLIPS, wind: 1.2, dissolve: '#7cc6ff', capsules: [{ a: 0, b: 2, r: 0.11 }, { a: 2, b: 3, r: 0.11 }],
+  return { key: 'drowned_oracle', geometry: s.finish(), rig, style: 'float', height: 2.5, size: 0.95, bound: 2.8, extra: live, clips: CLIPS, moves: ORACLE_MOVES, life: oracleLife, sense: gazeYaw, decay: [1.3, 1.3], wind: 1.2, dissolve: '#7cc6ff', capsules: [{ a: 0, b: 2, r: 0.11 }, { a: 2, b: 3, r: 0.11 }],
     stance: { hipR: [0.06, 0.12, 0], spine: [0.02, 0.02, 0.03], chest: [-0.04, 0.04, 0.02], head: [-0.44, -0.06, -0.05], R: [-0.52, -0.42, 0.56], L: [0.56, -0.06, 0.62] }, opts: { hover: 0.36, handR: 'up', handL: 'up' }, tip: [0, 0, 0.12] };
 }
 export const drownedOracle = (_l: FigureLook, detail: number): FigureModel => build(detail, false);
