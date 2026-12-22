@@ -7,18 +7,18 @@ import { ITEM_SLOT_TYPES, MAX_UPGRADE, findBase, generateItem, rank, rollAffix }
 import { formatStat } from '../data/affixes';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
 import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, pay } from './common';
-import { INVENTORY_CAP, canEquip, regionalFor, sellValue } from './inventory';
+import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
 
 // ---------------------------------------------------------------- Gebäude
 export const MAX_BUILDING = 3;
 export const BUILDING_NAME: Record<BuildingId, string> = { smithy: 'Schmiede', archive: 'Archiv', sanctuary: 'Heiligtum', market: 'Händler', training: 'Trainingsplatz', portal: 'Portal' };
 const BUILDING_COST: Record<BuildingId, [Cost, Cost, Cost]> = {
-  smithy: [{ gold: 350, moonwood: 20 }, { gold: 1500, essence: 120, valtherite: 35, moonwood: 30 }, { gold: 5000, essence: 350, emberglass: 45, shards: 30 }],
-  archive: [{ gold: 250, essence: 50, moonwood: 15 }, { gold: 1200, essence: 180, valtherite: 25, tidepearl: 20 }, { gold: 4200, essence: 450, voidcore: 20, shards: 25 }],
-  sanctuary: [{ gold: 250, essence: 70, moonwood: 15 }, { gold: 1100, essence: 220, tidepearl: 35 }, { gold: 4000, essence: 550, emberglass: 25, shards: 30 }],
-  market: [{ gold: 400, moonwood: 25 }, { gold: 1700, valtherite: 40, moonwood: 20 }, { gold: 5500, tidepearl: 40, emberglass: 25, shards: 20 }],
-  training: [{ gold: 300, moonwood: 20 }, { gold: 1200, valtherite: 30, essence: 90 }, { gold: 4000, emberglass: 40, essence: 280, shards: 20 }],
-  portal: [{ gold: 400, essence: 40, valtherite: 15 }, { gold: 1800, essence: 200, tidepearl: 30, shards: 10 }, { gold: 5500, essence: 500, voidcore: 25, shards: 35 }],
+  smithy: [{ gold: 600, moonwood: 20 }, { gold: 2000, essence: 120, valtherite: 35, moonwood: 30 }, { gold: 5000, essence: 350, emberglass: 45, shards: 30 }],
+  archive: [{ gold: 450, essence: 60, moonwood: 15 }, { gold: 1600, essence: 180, valtherite: 25, tidepearl: 20 }, { gold: 4200, essence: 450, voidcore: 20, shards: 25 }],
+  sanctuary: [{ gold: 450, essence: 90, moonwood: 15 }, { gold: 1500, essence: 220, tidepearl: 35 }, { gold: 4000, essence: 550, emberglass: 25, shards: 30 }],
+  market: [{ gold: 700, moonwood: 25 }, { gold: 2200, valtherite: 40, moonwood: 20 }, { gold: 5500, tidepearl: 40, emberglass: 25, shards: 20 }],
+  training: [{ gold: 500, moonwood: 20 }, { gold: 1600, valtherite: 30, essence: 90 }, { gold: 4000, emberglass: 40, essence: 280, shards: 20 }],
+  portal: [{ gold: 700, essence: 60, valtherite: 15 }, { gold: 2400, essence: 200, tidepearl: 30, shards: 10 }, { gold: 5500, essence: 500, voidcore: 25, shards: 35 }],
 };
 /** Wirkung jeder Stufe 0..3 in Worten. */
 export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string]> = {
@@ -40,10 +40,8 @@ export const upgradeBuilding = (id: BuildingId): MetaAction => (p) => {
 const MAX_FORGE = [3, 5, 8, MAX_UPGRADE], CRAFT_MAX: Rarity[] = ['uncommon', 'rare', 'epic', 'legendary'];
 export const maxUpgrade = (p: ProfileSave): number => MAX_FORGE[p.hub.buildings.smithy]!;
 export const maxCraftRarity = (p: ProfileSave): Rarity => CRAFT_MAX[p.hub.buildings.smithy]!;
-const tier = (it: ItemInstance) => 1 + rank(it.rarity) * 0.35;
 export function itemUpgradeCost(p: ProfileSave, it: ItemInstance): Cost | null {
-  if (it.upgrade >= maxUpgrade(p)) return null; const n = it.upgrade + 1, l = 1 + it.itemLevel * 0.06, out: Cost = { gold: Math.round(18 * n * l * tier(it)), essence: Math.round(2 * n * l * tier(it)) };
-  if (n >= 4) out[regionalFor(it.itemLevel)] = Math.round((n - 2) * tier(it)); if (n >= 7) out.shards = (n - 6) * 2; return out;
+  return it.upgrade >= maxUpgrade(p) ? null : upgradeStepCost(it, it.upgrade + 1);
 }
 export const upgradeItem = (uid: string): MetaAction => (p, c) => {
   const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); if (at.item.upgrade >= MAX_UPGRADE) return fail('Höchste Schmiedestufe erreicht');
@@ -62,7 +60,7 @@ export const rerollAffix = (uid: string, index: number): MetaAction => (p, c) =>
   it.affixes[index] = a; it.rerolls = (it.rerolls ?? 0) + 1; return done(`Neu: ${formatStat(a.stat, a.value)}`);
 };
 const CRAFT_BASE: Record<Rarity, Cost | null> = {
-  common: { gold: 30, essence: 4 }, uncommon: { gold: 75, essence: 12 }, rare: { gold: 180, essence: 30 }, epic: { gold: 480, essence: 80, shards: 8 }, legendary: { gold: 1500, essence: 240, shards: 36 }, mythic: null,
+  common: { gold: 30, essence: 4 }, uncommon: { gold: 75, essence: 12 }, rare: { gold: 180, essence: 30 }, epic: { gold: 480, essence: 80, shards: 10 }, legendary: { gold: 1500, essence: 240, shards: 50 }, mythic: null,
 };
 const CRAFT_REGIONAL: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 6, epic: 14, legendary: 30, mythic: 0 };
 /** Hergestelltes entspricht dem Charakterlevel, eine ausgebaute Schmiede legt etwas darauf. */
