@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import type { Actor, FigureLook } from '../../contracts/sim';
-import type { ClassId } from '../../contracts/ids';
+import { CLASS_IDS, type ClassId } from '../../contracts/ids';
 import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { RiggedFigure } from './figure';
@@ -21,14 +21,14 @@ export function figureModel(id: string, look: FigureLook | null, detail = 1): Fi
   const hero = HERO_MODELS[id], l = look ?? DEFAULT_LOOK, k = `${id}|${detail}` + (id in HERO_MODELS ? `|${l.weapon}|${l.armorTier}|${l.weaponTier}` : ''); let m = cache.get(k); if (m) return m;
   const b = [hero, MODELS[id], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!; m = b(l, detail); cache.set(k, m); return m;
 }
-const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.75 : 1) : q.tier === 'low' ? 0.6 : q.tier === 'medium' ? 0.8 : 1);
+const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 1) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 1);
 export function createFigure(a: Actor, q: QualitySettings): Figure {
-  const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; return new RiggedFigure(figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss)), q, look?.tint);
+  const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }
 /** Vorschaufigur für Menüs. */
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
 export function createNpcFigure(npcId: string, q: QualitySettings): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(id in MODELS ? id : npcId, null, detailFor(q, true)), q); }
-/** Baut Modelle vorab (ein Modell je Schritt, ca. 20–100 ms), damit beim ersten Auftauchen nichts ruckelt: `for (const _ of prewarmFigures(ids, q)) await naechstesBild()`. */
-export function* prewarmFigures(ids: Iterable<string>, q: QualitySettings): Generator<string> { for (const id of ids) { figureModel(id, null, detailFor(q, id.startsWith('npc_') || id in BOSS)); yield id; } }
+/** Baut Modelle vorab (ein Modell je Schritt, ca. 20–100 ms), damit beim ersten Auftauchen nichts ruckelt; Klassen und Begleiter mit ihrem `look` angeben: `for (const _ of prewarmFigures(ids, q)) await naechstesBild()`. */
+export function* prewarmFigures(ids: Iterable<string | { id: string; look: FigureLook }>, q: QualitySettings): Generator<string> { for (const e of ids) { const id = typeof e === 'string' ? e : e.id; figureModel(id, typeof e === 'string' ? null : e.look, detailFor(q, id.startsWith('npc_') || id in BOSS || CLASS_IDS.includes(id as ClassId))); yield id; } }
 const BOSS: Record<string, true> = { hollow_stag: true, fallen_guardian: true, drowned_oracle: true, ash_tyrant: true, eclipse_heart: true };

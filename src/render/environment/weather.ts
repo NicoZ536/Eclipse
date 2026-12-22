@@ -82,7 +82,7 @@ export function createWeather(ctx: EnvCtx): EnvModule {
   if (total) { const modes = new Float32Array(total); let i = 0; for (const [m, c] of mix) for (let k = 0; k < c; k++) modes[i++] = m;
     const glow = C(id === 'hub' ? '#ffc070' : t.glow), wet = kind === 'rain', flake = wet ? C('#a8d8dc').multiplyScalar(0.8) : C('#a89a92').multiplyScalar(0.55);
     add(total, PV, PF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMood: u.uMood, uInk: engraveUniforms.uInk, uGlow: { value: glow }, uLeafA: { value: C('#b58a46').multiplyScalar(0.75) }, uLeafB: { value: C('#8f9a58').multiplyScalar(0.7) }, uFlake: { value: flake }, uEmber: { value: C('#ff6a1e') } }, 6, modes); }
-  const [mn, amt] = MIST[id], fogs = Math.round(mn * (0.4 + 0.6 * q.particles)); add(fogs, MV, MF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uHero2: u.uHero2, uMood: u.uMood, uDetail: u.uDetail, uEdgeMap: u.uEdgeMap, uMapInv: u.uMapInv, uFogCol: u.uFogCol, uLinePx: engraveUniforms.uLinePx, uAmt: { value: amt }, uInkM: { value: pale } }, 4);
+  const [mn, amt] = MIST[id], fogs = Math.round(mn * (0.4 + 0.6 * q.particles)); add(fogs, MV, MF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uHero2: u.uHero2, uMood: u.uMood, uDetail: u.uDetail, uEdgeMap: u.uEdgeMap, uMapInv: u.uMapInv, uFogCol: u.uFogCol, uLinePx: engraveUniforms.uLinePx, uAmt: { value: amt * 0.55 }, uInkM: { value: pale } }, 4);
   if (q.tier !== 'low' && (id === 'woods' || id === 'hub')) add(id === 'woods' ? 9 : 5, SV, SF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMoon: u.uMoon, uMoonCol: u.uMoonCol, uDetail: u.uDetail, uLinePx: engraveUniforms.uLinePx }, 5);
   return { dispose() { for (const { g, m, o } of quads) { root.remove(o); g.dispose(); m.dispose(); } } };
 }

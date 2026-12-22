@@ -13,16 +13,20 @@ export interface FigureUniforms {
   /** rgb + Stärke */ uFlash: THREE.IUniform<THREE.Vector4>; uWash: THREE.IUniform<THREE.Vector4>;
   uGlow: THREE.IUniform<number>; uTime: THREE.IUniform<number>;
   /** 0 = heil, 1 = aufgelöst */ uDissolve: THREE.IUniform<number>; uDissolveCol: THREE.IUniform<THREE.Color>;
-  /** Deckkraft (Rasterblende) */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>;
+  /** Deckkraft (Rasterblende) */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>; /** 0, wenn die Nachbearbeitung die Goldkante zeichnet */ uCoronaK: THREE.IUniform<number>;
 }
 export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms }
+/** Kantenlicht der verfinsterten Sonne, für alle Figuren gemeinsam (Region kann es umfärben) */
+export const figureCorona = { value: new THREE.Color('#ffd58a') };
+/** Versatz des Linienwinkels, der eine Fläche als punktiert kennzeichnet (Haut, Fell, Stein) */
+export const STIPPLE = 10;
 /** Vektor hatchDir.z der Hüllvertices */
 export const HULL = -9;
 
-const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; uniform float uLineW, uFigOutline; uniform vec2 uFigRes;\n#include <common>`;
+const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; uniform float uLineW, uFigOutline; uniform vec2 uFigRes;\n#include <common>`;
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vMatl; varying vec3 vRest; varying float vHull;
-uniform vec3 uTint, uDissolveCol, uSpirit; uniform float uGlow, uTime, uDissolve, uFade, uIce; uniform vec4 uFlash, uWash, uLine;
+uniform float uCoronaK; uniform vec3 uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uIce; uniform vec4 uFlash, uWash, uLine;
 float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
 float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -30,15 +34,23 @@ float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 
 function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean) {
   s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD)
-    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
+    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
     .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hatchDir.z), sin(hatchDir.z), 0.);')
     .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
       vSmall = smoothstep(190., 45., projectionMatrix[1][1] * uFigRes.y * .5 / gl_Position.w); // Pixel je Meter: klein im Bild → weniger, breitere Linien
-      if (vHull > .5) { vec2 oD = (projectionMatrix * vec4(normalize(transformedNormal), 0.)).xy; oD /= max(length(oD), 1e-4); gl_Position.xy += oD * uFigOutline * uLineW * 2. / uFigRes * gl_Position.w; gl_Position.z += .0004 * gl_Position.w; }`);
+      if (vHull > .5) { vec2 oD = (projectionMatrix * vec4(normalize(transformedNormal), 0.)).xy; oD /= max(length(oD), 1e-4); gl_Position.xy += oD * uFigOutline * uLineW * 2. / uFigRes * gl_Position.w; vec4 oB = projectionMatrix * (mvPosition - vec4(0., 0., .02 + .05 * vSmall, 0.)); gl_Position.z = oB.z / oB.w * gl_Position.w; }`);
   // Auf Spielgröße tragen wenige breite Linien plus flacher Tonwert die Form; feine Schraffur würde dort flimmern
-  s.fragmentShader = 'varying float vSmall;\n' + s.fragmentShader.replace('* uLinePx)', '* uLinePx * (1. + 1.2 * vSmall))')
-    .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(engHatch(tone), smoothstep(.3, .95, 1. - tone) * .7, vSmall * .75) * uHatch * uEngHatch;')
-    .replace('#include <common>', FRAG_HEAD)
+  const dots = `
+float figDots(vec2 c, float dark) { // Punktraster in Flächenkoordinaten, Größe in Oktaven an die Bildschirmgröße gebunden
+  float lod = log2(max(max(fwidth(c.x), fwidth(c.y)), 1e-6) * uLinePx * (.68 + 1.2 * vSmall)), fl = floor(lod), t = lod - fl, k = 0.;
+  for (int i = 0; i < 2; i++) { float s = exp2(fl + float(i)); vec2 q = c / s; q.x += .5 * floor(q.y); vec2 id = floor(q), j = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5) - .5; float d = length(fract(q) - .5 - j * .35), r = sqrt(clamp(dark, 0., 1.)) * .40, w = fwidth(q.y) * .9 + .02; k += (1. - smoothstep(r - w, r + w, d)) * step(.01, dark) * (i == 0 ? 1. - t : t); }
+  return clamp(k, 0., 1.);
+}
+float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06) : engHatch(tone); }
+`;
+  s.fragmentShader = 'varying float vSmall; varying float vStip;\n' + s.fragmentShader.replace('* uLinePx)', '* uLinePx * (1. + 1.2 * vSmall))')
+    .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(figInk(tone), smoothstep(.3, .95, 1. - tone) * .7, vSmall * .75) * uHatch * uEngHatch;')
+    .replace('#include <common>', FRAG_HEAD).replace('void main() {', dots + 'void main() {')
     .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       float edgeBurn = 0.;
       if (uDissolve > 0.) { float dn = fn3(vRest * 9.) * .65 + fn3(vRest * 23.) * .35; dn = dn * .8 + .2 * (1. - clamp(vRest.y * .5, 0., 1.)); float d = uDissolve * 1.15; if (dn < d) discard; edgeBurn = smoothstep(d + .09, d, dn); }
@@ -59,13 +71,23 @@ function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boole
     .replace('#include <aomap_fragment>', /* glsl */ `
       // Tonwerte für den Stich: gebackene Verschattung wird Schraffur, Metall bekommt harte Glanzbänder aus Papierweiß
       vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
-      float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
+      diffuseColor.rgb *= 1. - .8 * vMatl.z; // Leuchtendes trägt seine Farbe über die Emission, sonst bleicht es aus
+      vec3 alb0 = diffuseColor.rgb; float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
       float form = vMatl.y * 1.4 * mix(1., .62 + 1.0 * band, vMatl.x * .75);
-      vec3 alb0 = diffuseColor.rgb; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * .55); reflectedLight.directDiffuse *= diffuseColor.rgb / max(alb0, vec3(.02)); reflectedLight.indirectDiffuse *= diffuseColor.rgb / max(alb0, vec3(.02));
-      reflectedLight.indirectDiffuse += diffuseColor.rgb * (.26 + .12 * dot(fN, upV));
-      reflectedLight.directDiffuse *= form; reflectedLight.indirectDiffuse *= form;`)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * .5);
+      // Zwei Lichtstufen mit klarer Kante, dazwischen ein schmaler Halbton; Schatten als violettblaue Lasur
+      vec3 light0 = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb0, vec3(.02)); float lt = (dot(light0, vec3(.3, .59, .11)) + .2 + .1 * dot(fN, upV)) * form, aw = fwidth(lt) * .8 + .008;
+      float sHalf = smoothstep(.36 - aw, .36 + aw, lt), sLit = smoothstep(.60 - aw, .60 + aw, lt), sDeep = smoothstep(.17 - aw, .17 + aw, lt);
+      float stepped = mix(mix(.20, .42, sDeep), mix(.68, .98, sLit), sHalf);
+      diffuseColor.rgb *= mix(mix(vec3(.60, .55, .92), vec3(.74, .69, .98), sDeep), vec3(1.), sHalf);
+      vec3 hue = light0 / max(dot(light0, vec3(.3, .59, .11)), .02);
+      reflectedLight.directDiffuse = vec3(0.); reflectedLight.indirectDiffuse = diffuseColor.rgb * stepped * mix(vec3(1.), hue, .35);`)
     .replace('#include <opaque_fragment>', /* glsl */ `
-      ${ghost ? 'float gl_ = dot(outgoingLight, vec3(.3, .6, .1)), fres = pow(1. - abs(dot(fN, fV)), 2.); float drift = fn3(vRest * vec3(5., 2.5, 5.) - vec3(0., uTime * .7, 0.)); float ink_ = 1. - smoothstep(.12, .55, gl_); outgoingLight = uSpirit * (.5 + 1.1 * ink_) + vColor.rgb * vMatl.z; diffuseColor.a = clamp(.22 + ink_ * .5 + fres * .45 + drift * .18 + vMatl.z, 0., 1.) * smoothstep(-.05, .7, vRest.y + drift * .25);' : ''}
+      ${ghost ? 'float lumG = dot(outgoingLight, vec3(.3, .6, .1)), fres = pow(1. - abs(dot(fN, fV)), 2.); float drift = fn3(vRest * vec3(5., 2.5, 5.) - vec3(0., uTime * .7, 0.)); float ink_ = 1. - smoothstep(.12, .55, lumG); outgoingLight = uSpirit * (.42 + .95 * ink_) + vColor.rgb * vMatl.z; diffuseColor.a = clamp(.46 + ink_ * .42 + fres * .45 + drift * .18 + vMatl.z, 0., 1.) * smoothstep(-.05, .7, vRest.y + drift * .25);' : ''}
+      // Koronakante: Rand Richtung schwarze Sonne (links oben im Bild) in fahlem Gold
+      float rimE = 1. - abs(dot(fN, fV)), rimS = dot(normalize(fN.xy + vec2(1e-4)), vec2(-.49, .872)); float cor = smoothstep(.60 - .14 * vSmall, .66 - .1 * vSmall, rimE) * smoothstep(.34, .42, rimS) * (1. - vMatl.z);
+      cor *= smoothstep(1.5, 5., fwidth(rimE) / max(length(fwidth(vRest)), 1e-5)) * smoothstep(.22, .4, abs(vEngDir.y)); // nur an gewölbten Kanten; längs schraffiertes Tuch und Haar bekommen keine Goldbänder
+      outgoingLight = mix(outgoingLight, uCorona * 1.02, cor * .85 * uCoronaK);
       outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);
       #include <opaque_fragment>`);
 }
@@ -73,7 +95,7 @@ function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boole
 export function createFigureMaterial(ghost = false): FigureMaterial {
   const u: FigureUniforms = {
     uTint: { value: new THREE.Color('#5a3fa0') }, uLine: { value: new THREE.Vector4(0, 0, 0, 0) }, uLineW: { value: 1 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uWash: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#5fd8c8') },
+    uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#44e6cf') }, uCorona: figureCorona, uCoronaK: { value: 1 },
   };
   const material = engravedMaterial(ghost ? { transparent: true, depthWrite: true } : {}, { space: 'object', dirAttribute: true }), base = material.onBeforeCompile;
   material.onBeforeCompile = (s, r) => { base.call(material, s, r); Object.assign(s.uniforms, u, { uFigOutline: engraveUniforms.uOutlinePx, uFigRes: engraveUniforms.uResolution }); patch(s, ghost); };

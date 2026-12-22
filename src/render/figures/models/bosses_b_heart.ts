@@ -1,0 +1,71 @@
+/** Das Herz der Eclipse: schwarze Sonne mit goldenem Strahlenkranz, davor eine schwebende Gestalt aus schwarzem Glas mit Goldnähten, Porzellanmaske und schlagendem Kristallherz. */
+import { bipedRig, body, type V3 } from '../core/rig';
+import { Sculpt, type Paint, type Skin } from '../core/sculpt';
+import type { ExtraCtx, FigureModel } from '../model';
+import { cloth } from '../parts/body';
+import { chainSkin, skirt, skirtChains } from '../parts/gear';
+import { floatClips } from './bosses_b_clips';
+import { DEEP, EDGE, GLASS, GOLD, SEAM, VOID, blackSun, crystalHeart, facelessMask, glassArm, shard } from './bosses_b_heart_parts';
+import { PI, hash, jag, lerp, phases, pose, relic, swell, tuck, type Fn } from './bosses_b_parts';
+
+const ROBE = cloth('#403a5a', '#1f1b30', { raw: true, noise: 0.25 }), VEIL = cloth('#58517a', '#2a2540', { raw: true, noise: 0.25 }), RIFT: Paint = { c: '#8b80a8', raw: true, metal: 0.4, noise: 0.2 }, GILT: Paint = { c: '#b08a48', raw: true, noise: 0.3 };
+
+export function eclipseHeart(detail: number): FigureModel {
+  const rig = bipedRig(body({ legU: 0.5, legL: 0.5, ankle: 0.1, hipW: 0.1, spine: 0.2, chest: 0.3, neckH: 0.36, neck: 0.1, shH: 0.27, shW: 0.34, armU: 0.5, armL: 0.5, head: 0.36, foot: 0.14 }));
+  rig.pos[3 * 3 + 2] = 0.03; rig.pos[4 * 3 + 2] = 0.07;
+  const hip = rig.body.hipH, sh = rig.at('armL')[1], ch = rig.at('chest')[1], HC: V3 = [0.015, ch + 0.07, 0.2];
+  // Unterleib: Glocke aus Schatten, darüber lange Bahnen; Schleier hängen von den Unterarmen
+  const robe = { y0: hip + 0.16, y1: 0.02, r0: [0.17, 0.14] as [number, number], r1: [0.5, 0.46] as [number, number], n: 8, segs: 4 }, rn = skirtChains(rig, { ...robe, stiff: 0.1, gravity: 2.4, drag: 2.6, collide: false });
+  const bands = [[0.0, 1.0, 0.13], [0.95, 0.84, 0.12], [2.1, 1.05, 0.14], [3.3, 1.16, 0.16], [4.35, 0.98, 0.14], [5.45, 0.88, 0.12]].map(([a, l, w], i) => { const pts: V3[] = [0, 1, 2, 3, 4].map((k) => { const t = k / 4, r = 0.17 + 0.4 * t ** 0.75; return [Math.sin(a! + t * 0.12) * r * 1.06, hip + 0.18 - t * l! * 1.12, Math.cos(a! + t * 0.12) * r - t * t * 0.08]; }), n = 'bahn' + 'abcdef'[i]!; rig.chain(n, 'hips', pts, { stiff: 0.07, gravity: 1.6, drag: 2.4, collide: false }); return { n, a: a!, w: w!, pts }; });
+  const f0 = rig.at('foreL'), h0 = rig.at('handL'), sleeve: V3[] = [0, 1, 2, 3].map((k) => [lerp(f0[0], h0[0], 0.45) + k * 0.02, lerp(f0[1], h0[1], 0.45) - k * 0.2, -0.05 - k * 0.07]); for (const [n, m] of [['schleierL', 1], ['schleierR', -1]] as const) rig.chain(n, m > 0 ? 'foreL' : 'foreR', sleeve.map(([x, y, z]): V3 => [m * x, y, z]), { stiff: 0.06, gravity: 3, drag: 2.2, collide: false });
+  // Zusatzknochen
+  const SC: V3 = [0, sh + 0.2, -0.56], cuts = [0.35, 1.5, 2.75, 3.75, 5.1, 0.35 + 2 * PI], pieces = cuts.slice(0, 5).map((_, i) => 'x_sonne' + i), sun = pieces.map((n) => rig.bone(n, 'chest', SC)), heart = rig.bone('x_herz', 'chest', HC), halo = rig.bone('x_glut', 'chest', HC);
+  const doorL = rig.bone('x_rippenL', 'chest', [0.25, HC[1], 0.0]), doorR = rig.bone('x_rippenR', 'chest', [-0.25, HC[1], 0.0]), hd = rig.at('head'), mk = (['x_maskeL', 'x_maskeR', 'x_maskeM'] as const).map((n, i) => rig.bone(n, 'head', [[0.08, -0.08, -0.05][i]!, hd[1] + [0.16, 0.12, 0.34][i]!, 0.12]));
+  const orbit = Array.from({ length: 7 }, (_, i) => rig.bone('x_splitter' + i, 'chest', [0, HC[1] - 0.15 + (i % 3) * 0.16, 0]));
+  const s = new Sculpt(rig, detail), from: V3 = [0, ch + 0.1, 0], trunk: Skin = ['hips', 'spine', 'chest'];
+
+  // ---- Rumpf: schlanke Taille, breite Brust; Glasplatten mit Goldnaht rahmen die Herzkammer
+  s.loft(([[hip - 0.1, 0.1, 0.09, 0], [hip + 0.08, 0.15, 0.12, 0], [hip + 0.24, 0.125, 0.1, 0], [ch, 0.18, 0.12, -0.02], [ch + 0.14, 0.235, 0.13, -0.03], [sh - 0.02, 0.26, 0.12, -0.02], [sh + 0.05, 0.16, 0.09, 0], [sh + 0.12, 0.075, 0.07, 0.03]] as const).map(([y, x, z, d]) => ({ p: [0, y, d] as V3, r: [x, z] as [number, number] })), DEEP, { skin: trunk, seg: 12, flat: true, crease: 26, caps: true });
+  s.ball([HC[0], HC[1], HC[2] - 0.13], [0.19, 0.24, 0.11], VOID, { skin: 'chest', seg: 10, rows: 6, noOcc: true });
+  const torsoFn = (a0: number, a1: number, y0: number, y1: number): Fn => (u, v) => { const a = lerp(a0, a1, u), y = lerp(y0, y1, v), t = (y - hip) / (sh - hip), k = lerp(0.15, 0.29, Math.min(1, Math.max(0, (t - 0.2) / 0.6))) * (t > 0.88 ? 1 - (t - 0.88) * 1.4 : 1); return [Math.sin(a) * k, y, Math.cos(a) * (0.13 + 0.07 * Math.exp(-(((t - 0.7) / 0.3) ** 2)))]; };
+  s.both((sd) => {
+    const bay = (v: number) => 0.4 * Math.sqrt(Math.max(0, 1 - ((v - 0.44) / 0.5) ** 2));
+    const g = relic(s, torsoFn(0.06, 1.55, sh + 0.05, ch - 0.18), GLASS, { skin: ['chest', 'spine'], from, nu: 5, nv: 6, edge: EDGE, thick: 0.022, hatch: 1.2, cut: { u0: (v) => bay(v) + jag(sd > 0 ? 3 : 8, 0.07, 6)(v) } }); s.crack(g, sd > 0 ? [[0.03, 0.2], [0.3, 0.16], [0.55, 0.28], [0.98, 0.2]] : [[0.03, 0.7], [0.4, 0.74], [0.6, 0.6], [0.98, 0.66]], 0.011, SEAM, { skin: ['chest', 'spine'], from, lift: 0.026 });
+    relic(s, torsoFn(0.04, 1.5, ch - 0.14, hip + 0.02), GLASS, { skin: trunk, from: [0, hip + 0.15, 0], nu: 4, nv: 3, edge: EDGE, thick: 0.02, cut: { v1: (u) => 0.45 * u } });
+    // Rippen aus Gold: greifen um das Herz und öffnen sich je Phase
+    for (let i = 0; i < 3; i++) { const y = HC[1] + 0.13 - i * 0.12, q = [0.09, 0.11, 0.1][i]!; s.tube([[0.27, y + 0.04, 0.02], [0.255, y + 0.02, 0.15], [0.19, y - 0.01, 0.265], [q, y - 0.045, 0.32]], (t) => 0.03 * (1 - 0.75 * t ** 2.4), GOLD, { skin: 'x_rippenL', seg: 5, steps: 7, crease: 20, flat: 0.8 }); }
+    // Schultern: drei übereinandergreifende Glasschwingen, links höher gezogen
+    const up = sd > 0 ? 1.18 : 0.92; for (let i = 2; i >= 0; i--) { const wing = relic(s, (u, v) => { const z = (u - 0.5) * (0.42 - i * 0.03) * (1 - v * 0.45), x = 0.1 + i * 0.075 + v * (0.4 + i * 0.045) * up; return [x, sh + 0.1 - i * 0.055 + (0.12 * v - 0.16 * v * v) * up + (v ** 3) * 0.16 * up - Math.abs(z) * (0.5 - 0.2 * v), z - 0.02 - v * 0.06]; }, i === 1 ? DEEP : GLASS, { skin: () => ['shL', 0.62, 'chest', 0.38], from: [0.1, sh - 0.3, 0], nu: 5, nv: 4, edge: i ? RIFT : EDGE, trim: GOLD, trimW: 0.1, sides: i ? [] : ['v1'], thick: 0.03, inner: true, cut: { v1: (u) => 0.42 * Math.abs(u - 0.4) * 1.6 }, ridge: (u) => 0.03 * Math.exp(-(((u - 0.45) / 0.09) ** 2)) }); if (i === 0) s.crack(wing, [[0.44, 0.02], [0.36, 0.3], [0.5, 0.52], [0.42, 0.9]], 0.013, SEAM, { skin: () => ['shL', 0.62, 'chest', 0.38], from: [0.1, sh - 0.3, 0], lift: 0.06 }); }
+    glassArm(s, sd);
+    // Schleier vom Unterarm
+    const sk = chainSkin(rig, ['schleierL']); s.cloth((u, v) => { const f = Math.min(2.999, v * 3), k = Math.floor(f), q = f - k, a = sleeve[k]!, b = sleeve[k + 1]!, x = (u - 0.5) * 2, w = 0.13 + 0.05 * Math.sin(v * PI); return [lerp(a[0], b[0], q) + x * w * 0.3 * (1 - v * 0.4), lerp(a[1], b[1], q) - x * w * 0.92 * (1 - v * 0.35), lerp(a[2], b[2], q) + 0.05 * Math.sin(x * 4 + v * 3) * (0.3 + v)]; }, VEIL, { skin: sk, nu: 6, nv: 8, side: 1, wear: 0.34, thick: 0.012, edge: GILT, edgeW: 0.07, shade: (u, v) => 0.8 + 0.32 * Math.cos(u * 14 + v * 2) });
+  });
+  // Rückenplatte und Kragen aus Splittern
+  relic(s, (u, v) => { const q = torsoFn(-1.5, 1.5, sh + 0.06, hip + 0.12)(u, v); return [q[0], q[1], -q[2] * 0.95 - 0.02]; }, GLASS, { skin: trunk, from, nu: 7, nv: 4, edge: EDGE, thick: 0.022, cut: { v1: (u) => 0.4 * Math.abs(u - 0.5) * 2 } });
+  for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.44, l = [0.3, 0.44, 0.56, 0.38, 0.62, 0.5, 0.34][i]!, x = Math.sin(a), z = -Math.cos(a); shard(s, [[x * 0.14, sh + 0.04, z * 0.09], [x * 0.24, sh + 0.12 + l * 0.35, z * 0.19 - 0.02], [x * (0.27 + l * 0.12), sh + 0.1 + l, z * 0.24 - 0.04]], 0.08, i % 2 ? GLASS : DEEP, 'chest', 0.35); s.tube([[x * 0.17, sh + 0.12, z * 0.12 + 0.03], [x * 0.24, sh + 0.12 + l * 0.35, z * 0.17 + 0.015], [x * (0.262 + l * 0.1), sh + 0.1 + l * 0.8, z * 0.22 - 0.01]], (t) => 0.011 * (1 - t * 0.6), GOLD, { skin: 'chest', seg: 4, steps: 3, noOcc: true }); }
+
+  crystalHeart(s, HC, 'x_herz', 'x_glut', 'chest'); facelessMask(s, ['x_maskeL', 'x_maskeR', 'x_maskeM']);
+
+  // ---- Unterleib aus Schattenbahnen
+  skirt(s, rn, ROBE, { ...robe, wear: 0.42, folds: 1.5, foldN: 7, nu: 26, nv: 8, bulge: 0.22 });
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI + 0.5, l = 0.34 + 0.16 * hash(i + 1), c = Math.cos(a), d = Math.sin(a); shard(s, [[d * 0.12, hip + 0.2, c * 0.1], [d * 0.22, hip + 0.06, c * 0.19], [d * 0.27, hip - l, c * 0.25]], 0.1, i % 2 ? DEEP : GLASS, ['hips', 'spine'], 0.35); }
+  bands.forEach((b, i) => { const sk = chainSkin(rig, [b.n]), tx = Math.cos(b.a), tz = -Math.sin(b.a), P = b.pts; s.cloth((u, v) => { const f = Math.min(3.999, v * 4), k = Math.floor(f), q = f - k, a = P[k]!, c = P[k + 1]!, w = b.w * (0.55 + 0.95 * v ** 0.8), x = (u - 0.5) * 2, bow = 0.035 * Math.cos(x * 1.6) + 0.02 * Math.sin(x * 5 + v * 5 + i); return [lerp(a[0], c[0], q) + tx * w * x + Math.sin(b.a) * bow, lerp(a[1], c[1], q), lerp(a[2], c[2], q) + tz * w * x + Math.cos(b.a) * bow]; }, VEIL, { skin: sk, nu: 7, nv: 9, from: [0, hip - 0.3, 0], wear: 0.42, thick: 0.012, edge: GILT, edgeW: 0.06, shade: (u, v) => 0.85 + 0.3 * Math.cos(u * 9 + v * 4) - 0.12 * v }); });
+  s.loft([{ p: [0, hip + 0.14, 0], r: [0.17, 0.145] }, { p: [0, hip + 0.15, 0], r: [0.195, 0.165] }, { p: [0, hip + 0.2, 0], r: [0.19, 0.16] }, { p: [0, hip + 0.21, 0], r: [0.16, 0.13] }], GOLD, { skin: ['hips', 'spine'], seg: 14, flat: true, crease: 25 });
+
+  // ---- Sonne und kreisende Splitter
+  blackSun(s, SC, 0.8, cuts, pieces);
+  orbit.forEach((_, i) => { const n = 'x_splitter' + i, l = 0.14 + 0.09 * hash(i); s.at(rig.at(n), [0.4 * hash(i), i, 0.5], 1, () => { s.loft([{ p: [0, -l, 0], r: [0.005, 0.005] }, { p: [0.01, -l * 0.2, 0], r: [0.07, 0.03] }, { p: [0, l * 0.4, 0], r: [0.055, 0.028] }, { p: [-0.01, l * 1.3, 0], r: [0.004, 0.004] }], GLASS, { skin: n, seg: 5, crease: 10 }); s.tube([[0.03, -l * 0.6, 0.026], [0.015, l * 0.2, 0.034], [0, l * 0.9, 0.012]], 0.009, GOLD, { skin: n, seg: 4, noOcc: true }); }); });
+
+  const extra = (c: ExtraCtx) => {
+    const p = phases(c), S = c.S, t = c.t, hot = c.clip && c.clip !== 'hit' && c.clip !== 'death' && c.clip !== 'stagger' ? 1 : 0, rate = 0.85 + p.a * 0.3 + p.b * 0.45, q = (t * rate) % 1, beat = Math.exp(-(((q - 0.08) / 0.05) ** 2)) + 0.6 * Math.exp(-(((q - 0.3) / 0.06) ** 2)), dead = c.clip === 'death' ? Math.max(0, 1 - c.u * 1.2) : 1;
+    S.s[heart] = (1 + 0.08 * beat + 0.08 * p.a + 0.1 * p.b) * (0.6 + 0.4 * dead); S.s[halo] = (1 + 0.2 * beat + 0.1 * p.a + 0.14 * p.b) * (0.4 + 0.6 * dead);
+    const o = 0.05 * beat + 0.5 * p.a + 0.5 * p.b + 0.12 * hot; pose(S, doorL, 0.02 * o, 0, 0, 0, o * 0.95, 0.1 * p.b); pose(S, doorR, -0.02 * o, 0, 0, 0, -o * 0.95, -0.1 * p.b);
+    // Maske: feiner Sprung, dann klafft sie, zuletzt treiben die Stücke
+    const m = p.a * 0.4 + p.b * 1.0 + (1 - dead) * 1.2; pose(S, mk[0]!, 0.05 * m, 0.012 * m * swell(t, 1.3), 0.01 * m, 0, 0.42 * m, -0.14 * m); pose(S, mk[1]!, -0.055 * m, -0.03 * m + 0.012 * m * swell(t, 1.3, 1), 0.01 * m, 0, -0.5 * m, 0.2 * m); pose(S, mk[2]!, -0.03 * m, 0.1 * m, 0.03 * m, -0.4 * m, -0.2 * m, 0.25 * m);
+    // Sonne neigt sich zum Betrachter und sinkt von hinten gesehen, damit Kopf und Schultern sichtbar bleiben; ihre Stücke lösen sich in späteren Phasen
+    const h = Math.max(0.3, Math.hypot(c.view.x, c.view.z)), tilt = (-0.6 * c.view.z) / h, turn = 0.3 * c.view.x, low = 0.36 * Math.max(0, -c.view.z / h), gap = 0.05 * p.a + 0.17 * p.b + 0.03 * hot * p.a + 0.5 * (1 - dead);
+    for (let i = 0; i < sun.length; i++) { const b = sun[i]!, a = (cuts[i]! + cuts[i + 1]!) / 2, g = gap * (0.8 + 0.4 * hash(i)) + 0.012 * p.b * swell(t, 0.9, i * 1.7); pose(S, b, 0, 0.02 * swell(t, 0.9) - low, 0, tilt, turn, 0, 1 + 0.012 * beat); pose(S, b, Math.sin(a) * g, Math.cos(a) * g, 0.05 * p.b * swell(t, 0.7, i * 2), 0.14 * p.b * swell(t, 0.6, i), 0.14 * p.b * swell(t, 0.5, i * 3), (p.a * 0.02 + p.b * 0.09) * (i % 2 ? 1 : -1), S.s[b]!); }
+    for (let i = 0; i < orbit.length; i++) { const b = orbit[i]!, on = (i < 2 ? 1 : i < 5 ? p.a : p.b) * dead; if (on < 0.02) { tuck(S, b, 0); continue; } const w = t * (0.4 + 0.1 * (i % 3) + 0.3 * p.b) + (i * 2 * PI) / (i < 2 ? 2 : 5) + i, r = 0.8 + 0.1 * (i % 3) + 0.12 * p.b + 0.1 * hot; pose(S, b, Math.sin(w) * r * on, swell(t, 1.1, i * 2) * 0.09, Math.cos(w) * r * on, t * 0.4 + i, t * 0.7, 0.4 * swell(t, 1, i), on); }
+  };
+  return { key: 'eclipse_heart', geometry: s.finish(), rig, style: 'float', height: 2.6, size: 0.95, bound: 3.4, tip: [0, 0, 0.3], extra, clips: floatClips(), dissolve: '#c56bff', wind: 1.6, opts: { hover: 0.3, reach: 0 }, stance: { R: [-0.66, -0.55, 0.36], L: [0.62, -0.62, 0.3], dR: [-0.2, 0.1, 1], dL: [0.3, -0.1, 1], spine: [0.0, 0, 0], chest: [-0.06, 0.06, 0], head: [0.14, 0.02, 0.05] } };
+}

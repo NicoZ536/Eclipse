@@ -21,8 +21,10 @@ ExtraDefs.bt_pine = { n: 4, tall: true, build(k, v) {
     k.add(pineTier(len, Math.round(7 - t * 3), 0.72 - t * 0.1, l * 7 + v * 3 + 50).rotY(l * 1.3).move(x, y, 0), k.leaf({ c: green(k, l % 2), top: k.t.leafB, topAmt: 0.25, smooth: true, y0: y - len * 1.6, y1: y + 0.2, sway: 0.014 })); shadeFrom(k.g, i0, (a, _b, c) => 0.36 + 0.95 * Math.min(1, Math.hypot(a - x, c) / len) ** 1.2); }
 } };
 ExtraDefs.bt_broad = { n: 4, tall: true, build(k, v) {
-  const h = [5.4, 6.4, 5, 7][v]!, P = trunk(k, h * 0.62, 0.3, 0.45), [x, y, z] = P[4]!, R = [1.75, 2, 1.6, 1.9][v]!; k.clump(x, y + R * 0.5, z, R, R * 0.72, 20, 0.44, k.leaf({ c: green(k, v), sway: 0.012 }));
+  const h = [5.4, 6.4, 5, 7][v]!, P = trunk(k, h * 0.62, 0.3, 0.45), [x, y, z] = P[4]!, R = [1.55, 1.8, 1.45, 1.7][v]!; const i0 = k.g.tone.length; k.clump(x, y + R * 0.5, z, R, R * 0.74, 28, 0.38, k.leaf({ c: green(k, v), sway: 0.012 }));
   for (let i = 0; i < 2; i++) { const a = i * 2.7 + v * 1.3, d = R * 0.95, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, Y = y + R * (i ? -0.12 : 0.12); k.add(tube([[x * 0.7, y * 0.7, z * 0.7], [(x + X) / 2, (y * 0.8 + Y) / 2, (z + Z) / 2], [X, Y, Z]], [0.13, 0.1, 0.05], 4), k.bark()); k.clump(X, Y, Z, R * 0.66, R * 0.44, 12, 0.4, k.leaf({ c: green(k, v + i + 1), sway: 0.012 }), false); }
+  // Lichtflecken statt einer leeren Kuppe
+  shadeFrom(k.g, i0, (px, py, pz) => 0.66 + 0.5 * noise3(px * 1.5, py * 1.5, pz * 1.5, v + 60));
 } };
 /** kahler Baum mit krallenden Ästen */
 ExtraDefs.bt_bare = { n: 4, tall: true, build(k, v) {

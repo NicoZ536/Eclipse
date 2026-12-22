@@ -1,8 +1,8 @@
 import type { PropKind } from '../../../../contracts/ids';
-import { TAU, dist } from '../../../../core/math';
-import { GROUND, SOLID, type MapCanvas, sdCircle, type Pt } from '../canvas';
+import { TAU, dist, wrapAngle } from '../../../../core/math';
+import { BACK, GROUND, SOLID, type MapCanvas, sdCircle, type Pt } from '../canvas';
 import type { GenRoom, Plan } from '../plan';
-import type { RoomCtx, Stage } from '../stage';
+import { RoomCtx, type Stage } from '../stage';
 
 /** Streut nicht kollidierenden Bewuchs in Gruppen; `where` prüft Boden und Lage. */
 export function scatter(c: MapCanvas, step: number, chance: number, size: number, salt: number, kinds: PropKind[], where: (ground: number, x: number, z: number) => boolean, scale: [number, number] = [0.8, 1.25]) {
@@ -72,4 +72,28 @@ export function landmark(s: Stage, kind: PropKind, lz: number, size: number, o: 
 }
 /** Torbogen über einem Weg. Vorn im Bild entfällt er: Seine niedrige Fassung wäre Schutt mitten auf dem Weg. */
 export function gateway(s: Stage, scale = 1) { if (!s.c.isFront(s.x, s.z)) s.put('arch_broken', 0, 0, 0, { onLane: true, scale }); }
+// ------------------------------------------------------------ Bildaufbau
+
+/** Hohe Formen, die einen Raum von hinten tragen */
+const HIGH = new Set<PropKind>(['tree_giant', 'tree_twisted', 'statue', 'statue_giant', 'obelisk', 'monolith', 'house_ruin', 'tower_ruin', 'gatehouse', 'forge_ruin', 'giant_ribs', 'arch', 'arch_broken', 'bookshelf', 'tent', 'rift', 'eclipse_shard']);
+export interface Focus { kind: PropKind; /** Kollisionsradius bei scale 1 */ size: number; scale: number }
+/** Jeder Raum ohne Wahrzeichen bekommt hinten einen Blickfang, falls seine Szenen keinen haben (etwa weil dort die Ausgänge liegen). */
+export function focus(c: MapCanvas, p: Plan, ground: number, pick: (r: GenRoom) => Focus) {
+  for (const r of p.rooms) {
+    if (r.core || r === p.boss || c.props.some((q) => { const dx = q.x - r.x, dz = q.z - r.z; return dx + dz < -r.r * 0.2 && HIGH.has(q.kind) && dx * dx + dz * dz < (r.r + 4) ** 2; })) continue;
+    const x = new RoomCtx(c, p, r, c.rng), f = pick(r);
+    for (const o of [0.1, -0.2, 0.4, -0.5, 0.7, -0.8, 1, -1.1, 1.35, -1.4, 1.65, -1.7]) {
+      const a = BACK + o; if (x.exits.some((e) => Math.abs(wrapAngle(e - a)) < 0.4)) continue;
+      if (landmark(x.at(a, wall(x, a) - f.size * f.scale * 0.6), f.kind, 0, f.size, { scale: f.scale, ground })) break;
+    }
+  }
+}
+/** Mauerreste und Zelte vorn im Bild werden zu niedrigem Schutt und Karren; Aufbauten eines Ereignisses bleiben. */
+export function lowFront(c: MapCanvas) {
+  const kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant' || i.kind === 'npc');
+  for (const q of c.props) {
+    if ((q.kind !== 'wall_ruin' && q.kind !== 'tent') || !c.isFront(q.x, q.z) || kept.some((i) => dist(i.x, i.z, q.x, q.z) < 4)) continue;
+    const ruin = q.kind === 'wall_ruin'; q.kind = ruin ? 'rubble' : 'cart'; q.scale = Math.min(1.1, q.scale); q.collide = q.collide && (ruin ? 0.6 : 1.1) * q.scale;
+  }
+}
 export { SOLID };
