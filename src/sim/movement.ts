@@ -9,38 +9,46 @@ export function solidAt(map: LevelMap, x: number, z: number): boolean {
   return cx < 0 || cz < 0 || cx >= map.w || cz >= map.h || map.solid[cz * map.w + cx] === 1;
 }
 
-/** Schiebt einen Kreis aus Wänden, Hindernissen und geschlossenen Toren. */
-export function resolveCircle(map: LevelMap, gates: Gate[], x: number, z: number, r: number): { x: number; z: number; hit: boolean } {
-  let hit = false;
+/** Ergebnis von `resolveAt`, gilt bis zum nächsten Aufruf */
+const spot = { x: 0, z: 0, hit: false };
+/** Reserve der Vorauswahl über das Quadrat: Was knapp scheint, entscheidet wie bisher die genaue Länge. */
+const NEAR = 1 + 1e-9;
+/** Kante zu einem ebenfalls blockierten Nachbarn: nur als letzte Wahl, sonst pendelt der Kreis in Innenecken. */
+const edge = (map: LevelMap, cx: number, cz: number, v: number) => (solidAt(map, cx + 0.5, cz + 0.5) ? v + 10 : v);
+
+/** Schiebt einen Kreis aus Wänden, Hindernissen und geschlossenen Toren. Läuft tausendfach je Schritt, darum ohne neue Objekte: Das Ergebnis liegt in einem gemeinsamen Feld und ist sofort auszulesen. */
+export function resolveAt(map: LevelMap, gates: readonly Gate[], x: number, z: number, r: number): Readonly<typeof spot> {
+  let hit = false; const { w, h, solid } = map, r2 = r * r * NEAR;
   for (let it = 0; it < 4; it++) { // mehrere Durchgänge für Winkel zwischen zwei Körpern
     const ox = x, oz = z, x0 = Math.floor(x - r), x1 = Math.floor(x + r), z0 = Math.floor(z - r), z1 = Math.floor(z + r);
     for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
-      if (!solidAt(map, cx + 0.5, cz + 0.5)) continue;
-      const nx = clamp(x, cx, cx + 1), nz = clamp(z, cz, cz + 1); let dx = x - nx, dz = z - nz; const d = Math.hypot(dx, dz);
-      if (d >= r) continue;
+      if (cx >= 0 && cz >= 0 && cx < w && cz < h && solid[cz * w + cx] !== 1) continue;
+      const nx = x < cx ? cx : x > cx + 1 ? cx + 1 : x, nz = z < cz ? cz : z > cz + 1 ? cz + 1 : z, dx = x - nx, dz = z - nz; if (dx * dx + dz * dz > r2) continue;
+      const d = Math.hypot(dx, dz); if (d >= r) continue;
       hit = true;
       if (d > 1e-5) { x = nx + (dx / d) * r; z = nz + (dz / d) * r; }
       else { // Mittelpunkt in der Wand: über die nächste freie Kante hinaus
-        // Kanten zu ebenfalls blockierten Nachbarn nur als letzte Wahl, sonst pendelt der Kreis in Innenecken.
-        const edge = (ox: number, oz: number, v: number) => (solidAt(map, cx + ox + 0.5, cz + oz + 0.5) ? v + 10 : v);
-        const l = edge(-1, 0, x - cx), ri = edge(1, 0, cx + 1 - x), t = edge(0, -1, z - cz), b = edge(0, 1, cz + 1 - z), m = Math.min(l, ri, t, b);
+        const l = edge(map, cx - 1, cz, x - cx), ri = edge(map, cx + 1, cz, cx + 1 - x), t = edge(map, cx, cz - 1, z - cz), b = edge(map, cx, cz + 1, cz + 1 - z), m = Math.min(l, ri, t, b);
         if (m === l) x = cx - r; else if (m === ri) x = cx + 1 + r; else if (m === t) z = cz - r; else z = cz + 1 + r;
       }
     }
-    for (const b of bodiesNear(map, x, z)) { const t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r, d = Math.hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
-    for (const g of gates) if (g.closed) {
+    const near = bodiesNear(map, x, z);
+    for (let i = 0; i < near.length; i++) { const b = near[i]!, t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r; if (dx * dx + dz * dz > rr * rr * NEAR) continue; const d = Math.hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
+    for (let i = 0; i < gates.length; i++) { const g = gates[i]!; if (!g.closed) continue;
       const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, along = clamp(dx * ux + dz * uz, -g.len / 2, g.len / 2);
       const nx = g.x + ux * along, nz = g.z + uz * along, ex = x - nx, ez = z - nz, d = Math.hypot(ex, ez), rr = r + 0.3;
       if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 1; x = nx + ex * k; z = nz + ez * k; }
     }
     if (x === ox && z === oz) break;
   }
-  return { x, z, hit };
+  spot.x = x; spot.z = z; spot.hit = hit; return spot;
 }
+/** Wie `resolveAt`, als eigenes Objekt zum Behalten */
+export function resolveCircle(map: LevelMap, gates: readonly Gate[], x: number, z: number, r: number): { x: number; z: number; hit: boolean } { const p = resolveAt(map, gates, x, z, r); return { x: p.x, z: p.z, hit: p.hit }; }
 
 export function isFree(w: World, x: number, z: number, r: number): boolean {
   if (solidAt(w.map, x, z)) return false;
-  const p = resolveCircle(w.map, w.state.gates, x, z, r); return !p.hit;
+  return !resolveAt(w.map, w.state.gates, x, z, r).hit;
 }
 
 /** Führt von a nach b eine Gerade ohne Wand, Wasser, Hindernis oder geschlossenes Tor? (Gleiche Seite, nicht volle Körperbreite.) */
@@ -116,13 +124,13 @@ function separate(w: World, a: Actor, b: Actor, ux: number, uz: number, o: numbe
 /** In Teilschritten, damit der Mittelpunkt nie über eine Tor- oder Wandlinie springt. */
 function shift(w: World, a: Actor, dx: number, dz: number) {
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.3));
-  for (let i = 0; i < n; i++) { const p = resolveCircle(w.map, w.state.gates, a.x + dx / n, a.z + dz / n, a.radius); a.x = p.x; a.z = p.z; }
+  for (let i = 0; i < n; i++) { const p = resolveAt(w.map, w.state.gates, a.x + dx / n, a.z + dz / n, a.radius); a.x = p.x; a.z = p.z; }
 }
 
 /** Auch von der clientseitigen Vorhersage benutzt. */
 export function integrate(map: LevelMap, gates: Gate[], a: Pick<Actor, 'x' | 'z' | 'vx' | 'vz' | 'kx' | 'kz' | 'radius'>, dt: number) {
   const dx = (a.vx + a.kx) * dt, dz = (a.vz + a.kz) * dt, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.35));
-  for (let i = 0; i < n; i++) { const p = resolveCircle(map, gates, a.x + dx / n, a.z + dz / n, a.radius); a.x = p.x; a.z = p.z; }
+  for (let i = 0; i < n; i++) { const p = resolveAt(map, gates, a.x + dx / n, a.z + dz / n, a.radius); a.x = p.x; a.z = p.z; }
   const f = Math.exp(-6 * dt); a.kx *= f; a.kz *= f; if (Math.abs(a.kx) + Math.abs(a.kz) < 0.05) a.kx = a.kz = 0;
 }
 export const face = (a: Actor, dir: number, rate: number, dt: number) => { a.facing = turnTowards(a.facing, dir, rate * dt); };

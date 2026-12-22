@@ -1,0 +1,107 @@
+/**
+ * Leistungsmessung auf dem Hauptfaden, etwa eine Minute: Rechenzeit je Bild und Teil, lange Aufgaben samt Ursache, Speichermüll, Stil/Layout/Malen, Ebenen.
+ * npx vite build && node e2e/perf.mjs [--dist dist] [--drossel 4] [--sek 4] [--szenen woods,boss,hub,boni] [--quer] [--json ziel.json] [--jedes 6] [--profil woods --ziel ordner] [--bild ordner]
+ * Zeichenaufrufe sind stillgelegt: Ohne Grafikkarte sagten sie nichts über ein Telefon und verdeckten den Rest. `bild` bleibt darum die reine Rechenzeit des Zeichenteils.
+ * Gezeichnet wird nur jedes sechste Bild (`--jedes 1` für alle): Hier geht es um Simulation, Oberfläche, Ton und Speichern.
+ * Auf belegten Rechnern mehrmals laufen lassen und den Median nehmen; gezählte Größen (Müll, Schreibzugriffe, erzwungene Layouts) sind stabiler als Zeiten.
+ */
+import { chromium } from '@playwright/test';
+import { createServer } from 'node:http';
+import { readFile, writeFile } from 'node:fs/promises';
+import { extname, join, resolve } from 'node:path';
+
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
+const dist = resolve(opt('dist', 'dist')), SLOW = +opt('drossel', '4'), SEC = +opt('sek', '4'), ALL = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'boss', 'hub', 'boni'], scenes = opt('szenen', ALL.join()).split(','), profile = opt('profil', ''), shots = opt('bild', '');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/json' };
+const server = createServer(async (q, r) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); try { const f = join(dist, p === '/' ? 'index.html' : p); if (!f.startsWith(dist)) throw 0; const b = await readFile(f); r.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream' }).end(b); } catch { r.writeHead(404).end(); } });
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+
+/** Läuft in der Seite vor dem Spiel. */
+function probe() {
+  for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {};
+  const P = (window.__probe = { on: false, frames: [], cur: null, writes: 0, decodes: 0, decoded: 0 });
+  const setItem = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (P.on) P.writes += v.length; return setItem.call(this, k, v); };
+  const decode = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...x) { const p = decode.apply(this, x); if (P.on) { P.decodes++; void p.then((b) => { P.decoded += b.length * b.numberOfChannels * 4; }, () => {}); } return p; };
+  /** Zeit eines Teils dem laufenden Bild zuschlagen; Verschachteltes zählt nur innen */
+  let open = 0; const timed = (o, name, part) => { const f = o[name].bind(o); o[name] = (...x) => { const outer = open, t = performance.now(); open = 0; try { return f(...x); } finally { const d = performance.now() - t; if (P.on) { const c = (P.cur ??= {}); c[part] = (c[part] ?? 0) + d - open; } open = outer + d; } }; };
+  P.session = () => { const s = window.__app.session; if (!s || s.__timed) return; s.__timed = true; timed(s, 'update', 'sim'); const up = s.update; let n = 0; s.update = (dt, i) => { P.act?.(s, i, n++); up(dt, i); }; };
+  P.arm = (thin) => {
+    const app = window.__app, draw = app.render.frame.bind(app.render); let n = 0; if (thin > 1) app.render.frame = (s, dt) => { if (n++ % thin === 0) draw(s, dt); };
+    timed(app.render, 'frame', 'bild'); timed(app.render, 'handle', 'bild'); timed(app.audio, 'update', 'ton'); timed(app.audio, 'handle', 'ton'); timed(app.input, 'sample', 'eingabe'); timed(app, 'emit', 'anzeige'); timed(app, 'save', 'speichern'); timed(app, 'watchRun', 'sonst'); timed(app.store, 'save', 'speichern'); timed(app.render, 'setLevel', 'welt');
+    const frame = app.frame.bind(app); app.frame = (dt) => { P.session(); const t = performance.now(); if (P.on) P.cur = {}; frame(dt); if (P.on && P.cur) { P.frames.push({ t, ms: performance.now() - t, ...P.cur }); P.cur = null; } };
+  };
+}
+/** Spielstand eines langen Spielers: drei Charaktere mit vollem Gepäck */
+function veteran() {
+  const app = window.__app; for (const [n, c] of [['Torvald', 'guardian'], ['Elowen', 'arcanist'], ['Nyxa', 'shade']]) app.createCharacter(n, c); const p = app.profile; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
+  for (const c of p.characters) { c.level = 16; for (let i = 0; i < 90; i++) c.inventory.push({ id: `${c.id}-${i}`, base: 'g_plate', slot: ['weapon', 'chest', 'ring'][i % 3], name: `Beinernes Erbstück der Dämmerung ${i}`, rarity: 'rare', itemLevel: 14, icon: 'ring', affixes: [{ id: 'crit', stat: 'critChance', value: 0.034 }, { id: 'hp', stat: 'maxHp', value: 41 }, { id: 'power', stat: 'power', value: 7.2 }, { id: 'cdr', stat: 'cdr', value: 0.05 }], upgrade: 2, value: 140, locked: false }); }
+  p.activeCharacter = p.characters[0].id;
+}
+/** Dichter Kampf: hält die Gegnerzahl und spielt die Figur */
+function fight(o) {
+  const P = window.__probe, s = window.__app.session, w = s.world; P.session(); const ids = o.foes; let k = 0; w.state.mood.danger = 1;
+  if (o.boss) { const me = w.actor(s.localId), b = w.spawnEnemy(o.boss, me.x, me.z - 5, { level: 14 }); b.stats.maxHp *= 40; b.hp *= 40; w.state.run.bossId = b.id; b.mem.alert = true; }
+  P.act = (_, i, n) => {
+    if (n % 90 === 45) { window.__app.dirty = true; window.__app.saveIn = 0.001; } // sonst nur alle 15 s, hier oft genug zum Messen
+    const me = w.actor(s.localId); if (!me) return; for (const h of w.state.actors) if (h.team === 'heroes') { h.hp = h.stats.maxHp; h.downed = false; } const foes = w.state.actors.filter((x) => x.team === 'foes' && !x.dead);
+    if (!o.boss && n % 12 === 0) for (let c = foes.length; c < 22; c++) { const an = k * 2.4; w.spawnEnemy(ids[k++ % ids.length], me.x + Math.sin(an) * 6, me.z + Math.cos(an) * 6, { level: 14, elite: k % 7 ? [] : undefined }).mem.alert = true; }
+    let t = null, bd = 1e9; for (const f of foes) { const d = Math.hypot(f.x - me.x, f.z - me.z); if (d < bd) { bd = d; t = f; } } if (t) { i.aimX = t.x; i.aimZ = t.z; i.targetId = t.id; } i.mx = Math.sin(n / 45) * 0.8; i.mz = Math.cos(n / 45) * 0.8; i.buttons = [1, 1, 0, 16, 1, 32, 0, 64, 1, 128, 256, 4][Math.floor(n / 9) % 12];
+  };
+}
+/** Aufstieg und Segenwahl im Wechsel; die Karte wird nach einer Sekunde angetippt */
+function boons() {
+  const s = window.__app.session, w = s.world, step = w.step.bind(w); let n = 0, id = '';
+  const list = [['Glut', 'fire'], ['Frost', 'ice'], ['Schatten', 'shadow']].map(([label, tone]) => ({ id: tone, label, tone, icon: tone, desc: 'Deine Treffer hinterlassen für vier Sekunden eine Spur.' }));
+  // Allein hält die Welt während der Wahl an, darum schließt eine Uhr und nicht der nächste Schritt
+  const close = () => { document.querySelector('.gift')?.click(); setTimeout(() => s.out.push({ type: 'dialogClose', playerId: s.localId, id }), 300); };
+  w.step = (dt) => { step(dt); if (++n % 100 !== 30) return; w.emit({ type: 'levelup', actorId: s.localId, level: 17 }); w.emit({ type: 'dialog', playerId: s.localId, dialog: { id: (id = `boon_mess${n}`), kind: 'boon', title: 'Ein Segen antwortet', text: 'Wähle, was euch weiterträgt.', options: list } }); setTimeout(close, 900); };
+}
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const wide = a.includes('--quer'), page = await browser.newPage({ viewport: wide ? { width: 852, height: 393 } : { width: 393, height: 800 }, hasTouch: true, isMobile: true }), cdp = await page.context().newCDPSession(page), errors = [];
+page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
+await page.addInitScript(probe); await page.goto(`http://127.0.0.1:${server.address().port}/?debug`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
+await page.evaluate(() => { const r = window.__app.render; window.__app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); r.gov.frame = () => 'none'; r.gov.scale = 0.5; r.resize(); }); await page.evaluate(veteran); await page.mouse.click(5, 5); await page.evaluate((n) => window.__probe.arm(n), +opt('jedes', '6'));
+
+// ---- Aufzeichnung
+const EVENTS = { UpdateLayoutTree: 'stil', Layout: 'layout', PrePaint: 'malen', Paint: 'malen', Layerize: 'malen', Commit: 'malen', MinorGC: 'gc', MajorGC: 'gc' };
+async function trace(work) {
+  const list = []; const add = (e) => list.push(...e.value); cdp.on('Tracing.dataCollected', add); await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['-*', 'devtools.timeline', 'v8', 'blink.user_timing', 'disabled-by-default-devtools.timeline'] } });
+  await work(); const end = new Promise((ok) => cdp.once('Tracing.tracingComplete', ok)); await cdp.send('Tracing.end'); await end; cdp.off('Tracing.dataCollected', add); return list;
+}
+const q = (l, p) => { const s = [...l].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * p))] : 0; }, r1 = (v) => Math.round(v * 10) / 10, sum = (l) => l.reduce((x, y) => x + y, 0);
+async function measure(name) {
+  await page.waitForTimeout(+opt('vorlauf', '2') * 1000); await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW }); await page.waitForTimeout(1200);
+  if (profile === name) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 8192, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); }
+  const ev = await trace(async () => { await page.evaluate(() => { const P = window.__probe; P.frames = []; P.writes = P.decodes = P.decoded = 0; P.on = true; performance.mark('messung', { detail: P.zero = performance.now(), startTime: P.zero }); }); await page.waitForTimeout(SEC * 1000); await page.evaluate(() => { window.__probe.on = false; }); });
+  if (profile === name) { await writeFile(opt('ziel', '.') + `/${name}.cpuprofile`, JSON.stringify((await cdp.send('Profiler.stop')).profile)); await writeFile(opt('ziel', '.') + `/${name}.heapprofile`, JSON.stringify((await cdp.send('HeapProfiler.stopSampling')).profile)); }
+  const d = await page.evaluate(() => { const { frames, writes, zero, decodes, decoded } = window.__probe; return { frames, writes, zero, decodes, decoded }; }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  // Rechenzeit des Fadens (`tdur`) statt Uhrzeit: Fremde Last auf dem Rechner zählt dann nicht mit
+  const mark = ev.find((e) => e.name === 'messung'), tid = mark.tid, near = ev.filter((e) => e.tid === tid && e.pid === mark.pid && e.ph === 'X').sort((x, y) => x.ts - y.ts), cost = (e) => (e.tdur ?? e.dur) / 1000, clock = (e) => (e.ts - mark.ts) / 1000 + d.zero;
+  const per = {}, gc = [], n = d.frames.length || 1, js = near.filter((e) => e.name === 'FireAnimationFrame'), all = js.map(cost).filter((v) => v > 0.05); let forced = 0, garbage = 0, last = 0, layouts = 0, k = 0;
+  for (const e of near) {
+    const part = EVENTS[e.name]; if (!part) continue; per[part] = (per[part] ?? 0) + cost(e);
+    if (e.name === 'Layout') { layouts++; while (k < js.length && js[k].ts + js[k].dur < e.ts) k++; if (js[k] && e.ts >= js[k].ts) forced++; }
+    if (part === 'gc') { gc.push(cost(e)); const b = e.args?.usedHeapSizeBefore; if (last && b > last) garbage += b - last; last = e.args?.usedHeapSizeAfter ?? last; }
+  }
+  const parts = {}; for (const f of d.frames) for (const k in f) if (k !== 't' && k !== 'ms') (parts[k] ??= []).push(f[k]);
+  const own = d.frames.map((f) => f.ms - (f.bild ?? 0)), tasks = near.filter((e) => e.name === 'RunTask' && cost(e) > 50).sort((x, y) => cost(y) - cost(x));
+  const why = (e) => { const t = clock(e), f = d.frames.find((x) => x.t >= t - 0.5 && x.t < t + e.dur / 1000), inner = {}; for (const x of near) if (x.ts >= e.ts && x.ts < e.ts + e.dur && x !== e && cost(x) > 8 && !/RunTask|FireAnimationFrame|FunctionCall/.test(x.name)) inner[x.name] = Math.round((inner[x.name] ?? 0) + cost(x)); return { ms: Math.round(cost(e)), ...(f ? Object.fromEntries(Object.entries(f).filter(([k, v]) => k !== 't' && k !== 'ms' && v > 6).map(([k, v]) => [k, Math.round(v)])) : { außerhalb: true }), ...inner }; };
+  const out = { szene: name, bilder: n, rechenzeit: { p50: r1(q(all, 0.5)), p95: r1(q(all, 0.95)), p99: r1(q(all, 0.99)), max: r1(Math.max(0, ...all)) }, ohneBild: { p50: r1(q(own, 0.5)), p95: r1(q(own, 0.95)), p99: r1(q(own, 0.99)), max: r1(Math.max(0, ...own)) },
+    teile: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, { mittel: +(sum(v) / n).toFixed(2), p99: r1(q([...v, ...Array(Math.max(0, n - v.length)).fill(0)], 0.99)), max: r1(Math.max(...v)) }])),
+    jeBild: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, +(v / n).toFixed(2)])), layouts: +(layouts / n).toFixed(2), erzwungen: +(forced / n).toFixed(2), muellMBjeS: r1(garbage / SEC / 1e6), sammelpausen: { zahl: gc.length, max: r1(Math.max(0, ...gc)) }, geschriebenKB: r1(d.writes / 1024), klaengeDekodiert: { zahl: d.decodes, MB: r1(d.decoded / 1e6) }, lang: { zahl: tasks.length, ursachen: tasks.slice(0, 6).map(why) } };
+  if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); out.ebenen = await layers(); return out;
+}
+/** Fläche der zusammengesetzten Ebenen über dem Spielbild, in Bildschirmgrößen */
+async function layers() {
+  let list = []; const on = (e) => { if (e.layers) list = e.layers; }; cdp.on('LayerTree.layerTreeDidChange', on); await cdp.send('LayerTree.enable'); await page.waitForTimeout(250); await cdp.send('LayerTree.disable'); cdp.off('LayerTree.layerTreeDidChange', on);
+  const v = page.viewportSize(), area = v.width * v.height, l = list.filter((x) => x.drawsContent && !x.invisible); return { zahl: l.length, flaeche: +(sum(l.map((x) => x.width * x.height)) / area).toFixed(2) };
+}
+const enter = async (region) => { await page.evaluate((r) => { window.__probe.act = null; const t = performance.now(); r === 'hub' ? window.__app.enterHub() : window.__app.startExpedition(r, 'wanderer'); window.__entered = performance.now() - t; }, region); await page.waitForTimeout(1500); };
+const FOES = { woods: ['lost', 'thorn_beast', 'shadow_hunter', 'mist_witch'], valtheris: ['lost', 'cursed_knight', 'ruin_archer', 'soul_eater', 'colossus'], sanctum: ['drowned', 'tide_priest', 'soul_eater', 'mist_witch', 'colossus'], ashlands: ['ember_fiend', 'ash_shaman', 'cursed_knight', 'thorn_beast', 'colossus'], citadel: ['eclipse_acolyte', 'shadow_hunter', 'cursed_knight', 'soul_eater', 'colossus'] };
+const BOSS = 'hollow_stag', results = [], from = Date.now();
+for (const s of scenes) {
+  await enter(s === 'boss' || s === 'boni' ? 'woods' : s); if (s !== 'hub') await page.evaluate(fight, { boss: s === 'boss' ? BOSS : null, foes: FOES[s] ?? FOES.woods }); if (s === 'boni') await page.evaluate(boons);
+  const r = await measure(s); results.push(r); console.log(JSON.stringify(r));
+}
+if (errors.length) console.log('Fehler:', errors); console.log(`${Math.round((Date.now() - from) / 1000)} s, Drossel ${SLOW}`); if (opt('json')) await writeFile(opt('json'), JSON.stringify(results, null, 1));
+await browser.close(); server.close(); process.exit(errors.length ? 1 : 0);

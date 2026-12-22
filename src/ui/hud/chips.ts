@@ -18,14 +18,15 @@ export class StatusRow {
     if (this.o.tips) attachTip(this.ui, el, () => { const s = own.st, d = s && Statuses.find(s.id); return h('div', h('b', d?.name ?? ''), h('p.dim', d?.desc ?? ''), s ? h('p.faint', `Noch ${Math.ceil(s.t)} s${s.stacks > 1 ? ` · ${s.stacks} Stapel` : ''}`) : null); });
     this.el.append(el); return c;
   }
-  update(list: readonly StatusInstance[]) {
+  /** Liefert die Zahl der sichtbaren Marken; nur sie bestimmt den Platzbedarf der Reihe. */
+  update(list: readonly StatusInstance[]): number {
     let n = 0;
     for (const s of list) {
       if (n >= this.o.max) break; const d = Statuses.find(s.id); if (!d) continue; const c = this.chip(n++); c.st = s;
       if (c.id !== s.id) { c.id = s.id; c.icon.innerHTML = iconSvg(d.icon, d.element); c.el.style.setProperty('--e', ELEMENT_COLOR[d.element]); c.el.className = `st ${d.good ? 'good' : 'bad'}`; }
       setText(c.count, s.stacks > 1 ? String(s.stacks) : ''); setText(c.time, s.dur < 90 && s.t > 0 ? String(Math.ceil(s.t)) : ''); setStyle(c.bar, 'transform', `scaleX(${(s.dur > 0 ? Math.min(1, s.t / s.dur) : 1).toFixed(2)})`); setStyle(c.el, 'display', '');
     }
-    for (let i = n; i < this.chips.length; i++) setStyle(this.chips[i]!.el, 'display', 'none');
+    for (let i = n; i < this.chips.length; i++) setStyle(this.chips[i]!.el, 'display', 'none'); return n;
   }
 }
 

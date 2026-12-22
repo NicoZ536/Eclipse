@@ -165,3 +165,15 @@ describe('Dauerhafter Speicher des Browsers', () => {
     const s = createSaveStore([disk()]); browser({}, { standalone: false }); expect(s.storage.mayExpire).toBe(true); browser({}, { standalone: true }); expect(s.storage.mayExpire).toBe(false); browser({}); expect(s.storage.mayExpire).toBe(false);
   });
 });
+
+describe('Speichern im Spiel bleibt billig', () => {
+  const twin = (): [Backend, Backend & { entries: Record<string, string> }] => { const m = memoryBackend(); return [m, m]; };
+  it('zerlegt unveränderte Stände und Sicherungen nicht bei jedem Speichern erneut', async () => {
+    let now = 1.7e12; vi.spyOn(Date, 'now').mockImplementation(() => now); const [b, m] = twin(), s = createSaveStore([b]), p = gold(1); await s.load(); for (let i = 0; i < 12; i++) { now += 11 * 60_000 * (i + 1); p.resources.gold = i; await s.save(p); } expect(Object.keys(m.entries)).toEqual(expect.arrayContaining(['main', 'backup1', 'backup2']));
+    const parse = vi.spyOn(JSON, 'parse'); for (let i = 0; i < 5; i++) { now += 15_000; p.resources.gold = 100 + i; await s.save(p); } expect(parse).not.toHaveBeenCalled(); parse.mockRestore(); expect(goldIn(m.entries.main)).toBe(104); vi.restoreAllMocks();
+  });
+  it('bemerkt trotzdem jeden von außen veränderten Hauptstand', async () => {
+    const [b, m] = twin(), s = createSaveStore([b]); await s.load(); await s.save(gold(1)); await s.save(gold(2)); const hurt = (m.entries.main = damage(m.entries.main!)); await s.save(gold(3)); expect(m.entries.broken).toBe(hurt); expect(goldIn(m.entries.main)).toBe(3);
+    const other = seal(gold(77), Date.now() + 1e6, 'fremd', Date.now()); m.entries.main = other; await s.save(gold(4)); expect(m.entries.conflict).toBe(other); expect(goldIn(m.entries.main)).toBe(4); expect((open(m.entries.main) as any).env.rev).toBeGreaterThan((open(other) as any).env.rev);
+  });
+});

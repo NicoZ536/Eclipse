@@ -3,7 +3,7 @@ import type { ProfileSave } from '../contracts/meta';
 import type { AccountInfo, RunReceipt, SaveBrief } from '../contracts/net';
 import { StaleSaveError, type SaveStore } from '../meta/save';
 import { briefOf, contentSum, meantFor, ownerMark } from '../meta/saving/compare';
-import { NewerSaveError, checksum, importText, open, seal } from '../meta/saving/envelope';
+import { NewerSaveError, checksum, importText, open, seal, wrap } from '../meta/saving/envelope';
 import { ApiFault, type ApiClient, OFFLINE } from '../net/api';
 import type { RoomSave } from './roomSave';
 
@@ -37,7 +37,7 @@ export interface AccountDeps {
  * Passt `local` nicht zum gefundenen Stand (anderes Fenster, abgebrochenes Schreiben), gilt die Herkunft als unbekannt und nichts wird überschrieben.
  */
 interface Note { base: number; sum: string; local: string; at: number; /** Inhalte, die unterwegs waren und deren Antwort fehlt: Liegt einer davon auf dem Server, stammt er von hier */ sent?: string[]; /** Kennzeichen der Datenbank, der `base` entstammt (AccountInfo.line) */ line?: string; /** davon der Inhalt einer Fassung, die zurückgeholt werden sollte */ back?: string; /** Das Löschen des Kontos ging hinaus, die Antwort fehlt */ erased?: boolean; /** Gaststand wurde schon angeboten */ asked?: boolean }
-interface Snap { text: string; sum: string; full: string }
+interface Snap { readonly text: string; sum: string; full: string }
 const NOTE = 'rogue-duo-eclipse-sync:', WHO = 'rogue-duo-eclipse-konto', BYE = 'rogue-duo-eclipse-abmelden', MOVE = 'rogue-duo-eclipse-umzug', LEFT = 'rogue-duo-eclipse-verwaist';
 /** So viele unbestätigte Übertragungen merkt sich ein Gerät; bei einem Versuch je halbe Minute über anderthalb Stunden */ const SENT_MAX = 200;
 /** wie der Server Namen vergleicht (server/auth/names.ts) */ const nameKey = (n: string) => n.trim().normalize('NFC').toLowerCase().replace(/ß/g, 'ss'); const ID = /^[\w-]{4,64}$/;
@@ -330,4 +330,8 @@ export class Account implements AccountApi, RoomSave {
   private writeNote() { if (this.owner) this.write(NOTE + this.owner, JSON.stringify(this.note)); }
 }
 /** Zum Übertragen: ohne laufende Expedition, die rechnet nur das Gerät ab, auf dem sie begann */
-const snap = ({ openRun: _, ...p }: ProfileSave, sum: string, owner: string | null): Snap => { const text = seal(p, 1, owner ? ownerMark(owner) : 'gast', p.updatedAt); return { text, sum, full: checksum(JSON.stringify({ ...p, updatedAt: 0 })) }; };
+/** Hält den Inhalt sofort fest, denn das Profil ändert sich weiter; die Hülle entsteht erst, wenn sie gebraucht wird (beim Speichern im Kampf meist gar nicht). */
+const snap = ({ openRun: _, updatedAt, ...rest }: ProfileSave, sum: string, owner: string | null): Snap => {
+  const body = JSON.stringify(rest); let text = '';
+  return { sum, full: checksum(body), get text() { return text ||= wrap(`${body.slice(0, -1)},"updatedAt":${JSON.stringify(updatedAt)}}`, rest.version, 1, owner ? ownerMark(owner) : 'gast', updatedAt).text; } };
+};

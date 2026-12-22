@@ -40,6 +40,8 @@ export class Player {
   /** Solange jemand spricht, treten Beiwerk und Normales zurück. Eigenes, Boss, Warnung und Parade bleiben voll. */
   talk(on: boolean) { if (on === this.talking) return; this.talking = on; this.under.gain.setTargetAtTime(on ? TALK_DUCK : 1, this.ctx.currentTime, on ? 0.08 : 0.35); }
 
+  /** Holt nur die Dateien. Der Ersatzklang entsteht erst, wenn er wirklich gebraucht wird; für eine ganze Ausrüstung auf einmal stünde das Bild. */
+  load(name: string) { for (const f of MANIFEST.sfx[name] ?? []) if (!this.cache.has(f)) void this.cache.load(f); }
   /** Zufällige geladene Variante; fehlende werden nachgeladen. Ohne Datei der prozedurale Klang. */
   buffer(name: string): AudioBuffer | null {
     const files = MANIFEST.sfx[name];

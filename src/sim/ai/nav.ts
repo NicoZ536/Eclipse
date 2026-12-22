@@ -4,7 +4,7 @@
  */
 import type { Actor, Gate, LevelMap } from '../../contracts/sim';
 import type { World } from '../World';
-import { resolveCircle } from '../movement';
+import { resolveAt } from '../movement';
 import { allBodies, bodiesNear, bodyDist, type Body } from '../colliders';
 
 const INF = 65535;
@@ -56,14 +56,14 @@ export class Nav {
   private spot: Uint8Array; private spotSlim: Uint8Array;
   private sig = ''; private version = 0;
   private fields: Field[] = []; private buckets: number[][] = Array.from({ length: 16 }, () => []);
-  private gates: Gate[] = [];
+  private gates: Gate[] = []; /** Zwischenspeicher eines Flussfelds */ private pass: Uint8Array;
   private tick = -1; private built = 0; /** Tick des letzten Umwegs */ private searched = -99;
   /** Zähler für Tests und Leistungsmessung */ rebuilds = 0;
   /** Suchweite in Metern; Fernziele (Testspieler) dürfen sie erhöhen */ reach = REACH;
 
   constructor(private map: LevelMap) {
     this.w = map.w; this.h = map.h;
-    const n = this.w * this.h, done = prepared.get(map); this.clear = new Float32Array(n); this.wide = new Float32Array(n); this.slim = new Float32Array(n);
+    const n = this.w * this.h, done = prepared.get(map); this.clear = new Float32Array(n); this.wide = new Float32Array(n); this.slim = new Float32Array(n); this.pass = new Uint8Array(n);
     this.ground = done?.base.length === n ? done : { base: new Float32Array(n), baseWide: new Float32Array(n), baseSlim: new Float32Array(n), jam: new Uint8Array(n), jamMid: new Uint8Array(n), spot: new Uint8Array(n), spotSlim: new Uint8Array(n) };
     ({ base: this.base, baseWide: this.baseWide, baseSlim: this.baseSlim, jam: this.jam, jamMid: this.jamMid, spot: this.spot, spotSlim: this.spotSlim } = this.ground);
     if (this.ground !== done) this.computeBase();
@@ -72,15 +72,13 @@ export class Nav {
   // ------------------------------------------------------------ Freiraum
   private computeBase() {
     const { w, h, base, map } = this;
+    const away: number[] = []; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) away.push(Math.hypot(Math.max(0, Math.abs(dx) - 0.5), Math.max(0, Math.abs(dz) - 0.5)));
     for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
       const i = z * w + x;
       if (map.solid[i] === 1) { base[i] = -1; continue; }
       let best = 2;
-      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
-        const nx = x + dx, nz = z + dz;
-        if (nx >= 0 && nz >= 0 && nx < w && nz < h && map.solid[nz * w + nx] !== 1) continue;
-        const ex = Math.max(0, Math.abs(dx) - 0.5), ez = Math.max(0, Math.abs(dz) - 0.5), d = Math.hypot(ex, ez);
-        if (d < best) best = d;
+      for (let dz = -2, k = 0; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++, k++) {
+        const nx = x + dx, nz = z + dz; if (away[k]! >= best || (nx >= 0 && nz >= 0 && nx < w && nz < h && map.solid[nz * w + nx] !== 1)) continue; best = away[k]!;
       }
       base[i] = best;
     }
@@ -108,9 +106,9 @@ export class Nav {
     const { w, h, map } = this; let best = 2;
     for (let cz = Math.floor(z - 1); cz <= Math.floor(z + 1); cz++) for (let cx = Math.floor(x - 1); cx <= Math.floor(x + 1); cx++) {
       if (cx >= 0 && cz >= 0 && cx < w && cz < h && map.solid[cz * w + cx] !== 1) continue;
-      best = Math.min(best, Math.hypot(Math.max(cx - x, 0, x - cx - 1), Math.max(cz - z, 0, z - cz - 1)));
+      const ex = x < cx ? cx - x : x > cx + 1 ? x - cx - 1 : 0, ez = z < cz ? cz - z : z > cz + 1 ? z - cz - 1 : 0; if (ex >= best || ez >= best) continue; best = Math.min(best, Math.hypot(ex, ez));
     }
-    for (const p of props) best = Math.min(best, bodyDist(p, x, z)); return best;
+    for (let i = 0; i < props.length; i++) best = Math.min(best, bodyDist(props[i]!, x, z)); return best;
   }
   private carve(out: Float32Array, x: number, z: number, r: number, d: (x: number, z: number) => number) {
     const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(this.w - 1, Math.floor(x + r)), z0 = Math.max(0, Math.floor(z - r)), z1 = Math.min(this.h - 1, Math.floor(z + r));
@@ -169,17 +167,24 @@ export class Nav {
   private flood(f: Field) {
     const { w, h, clear, buckets } = this, need = CLASSES[f.cls]!, cost = f.cost, max = this.reach * 10; cost.fill(INF); for (const b of buckets) b.length = 0;
     // Zielumgebung großzügig: Ein Held an der Wand bleibt auch für große Gegner erreichbar.
-    const room = isMid(f.cls) ? this.wide : f.cls === 0 ? this.slim : clear, lax = isMid(f.cls) ? 1 : 2, open = (i: number) => room[i]! >= need || (clear[i]! >= 0.25 && Math.abs((i % w) - f.gx) <= lax && Math.abs(Math.floor(i / w) - f.gz) <= lax);
-    const jam = this.jamFor(f.cls); cost[f.goal] = 0; buckets[0]!.push(f.goal); let left = 1;
+    const room = isMid(f.cls) ? this.wide : f.cls === 0 ? this.slim : clear, lax = isMid(f.cls) ? 1 : 2, jam = this.jamFor(f.cls), pass = this.pass.fill(0);
+    /** 2 = offen, 1 = zu; jede Zelle wird höchstens einmal bewertet */
+    const { gx, gz } = f, open = (i: number) => (pass[i] ||= room[i]! >= need || (clear[i]! >= 0.25 && Math.abs((i % w) - gx) <= lax && Math.abs(((i / w) | 0) - gz) <= lax) ? 2 : 1) === 2;
+    cost[f.goal] = 0; buckets[0]!.push(f.goal); let left = 1;
     const spread = (from: number) => { for (let c = from; left > 0 && c < max; c++) {
-      const b = buckets[c & 15]!;
+      const b = buckets[c & 15]!, near = c + 10, far = c + 14, bn = buckets[near & 15]!, bf = buckets[far & 15]!;
       for (let n = 0; n < b.length; n++) {
-        const i = b[n]!; left--; if (cost[i] !== c) continue; const x = i % w, z = (i / w) | 0;
-        for (let d = 0; d < 8; d++) {
-          const nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-          const j = nz * w + nx; if (!open(j)) continue; if (d > 3 && !(open(z * w + nx) && open(nz * w + x))) continue; if (jam && jam[i]! & (1 << d)) continue;
-          const nc = c + (d > 3 ? 14 : 10); if (nc < cost[j]!) { cost[j] = nc; buckets[nc & 15]!.push(j); left++; }
-        }
+        const i = b[n]!; left--; if (cost[i] !== c) continue; const x = i % w, shut = jam ? jam[i]! : 0;
+        const e = x < w - 1 && open(i + 1), o = x > 0 && open(i - 1), s = i + w < cost.length && open(i + w), u = i >= w && open(i - w);
+        if (e && !(shut & 1) && near < cost[i + 1]!) { cost[i + 1] = near; bn.push(i + 1); left++; }
+        if (o && !(shut & 2) && near < cost[i - 1]!) { cost[i - 1] = near; bn.push(i - 1); left++; }
+        if (s && !(shut & 4) && near < cost[i + w]!) { cost[i + w] = near; bn.push(i + w); left++; }
+        if (u && !(shut & 8) && near < cost[i - w]!) { cost[i - w] = near; bn.push(i - w); left++; }
+        // Schräg nur, wo beide geraden Nachbarn offen sind
+        if (e && s && !(shut & 16) && far < cost[i + w + 1]! && open(i + w + 1)) { cost[i + w + 1] = far; bf.push(i + w + 1); left++; }
+        if (e && u && !(shut & 32) && far < cost[i - w + 1]! && open(i - w + 1)) { cost[i - w + 1] = far; bf.push(i - w + 1); left++; }
+        if (o && s && !(shut & 64) && far < cost[i + w - 1]! && open(i + w - 1)) { cost[i + w - 1] = far; bf.push(i + w - 1); left++; }
+        if (o && u && !(shut & 128) && far < cost[i - w - 1]! && open(i - w - 1)) { cost[i - w - 1] = far; bf.push(i - w - 1); left++; }
       }
       b.length = 0;
     } }; spread(0);
@@ -260,7 +265,7 @@ export class Nav {
       const gx = k % S, gz = (k / S) | 0;
       for (let d = 0; d < 4; d++) {
         const nx = gx + DX[d]!, nz = gz + DZ[d]!, j = nz * S + nx; if (nx < 0 || nz < 0 || nx >= S || nz >= S || from[j] !== -1) continue;
-        const m = at(j), c = resolveCircle(this.map, this.gates, m.x, m.z, radius); if (Math.hypot(c.x - m.x, c.z - m.z) > GRAZE) continue; from[j] = k; todo.push(j);
+        const m = at(j), c = resolveAt(this.map, this.gates, m.x, m.z, radius); if (Math.hypot(c.x - m.x, c.z - m.z) > GRAZE) continue; from[j] = k; todo.push(j);
       }
     }
     return null;
@@ -281,7 +286,7 @@ export class Nav {
       for (let d = 0; d < 4; d++) {
         const nx = gx + DX[d]!, nz = gz + DZ[d]!, j = nz * S + nx; if (nx < 0 || nz < 0 || nx >= S || nz >= S || from[j] !== -1) continue;
         // Gleich am Anfang darf er etwas tiefer stecken: Vielleicht klemmt er gerade
-        const m = at(j), q = resolveCircle(this.map, this.gates, m.x, m.z, radius); if (Math.hypot(q.x - m.x, q.z - m.z) > (w < 4 ? 0.15 : GRAZE)) continue; from[j] = k; walk[j] = w + 1; todo.push(j);
+        const m = at(j), q = resolveAt(this.map, this.gates, m.x, m.z, radius); if (Math.hypot(q.x - m.x, q.z - m.z) > (w < 4 ? 0.15 : GRAZE)) continue; from[j] = k; walk[j] = w + 1; todo.push(j);
       }
     }
     if (best < 0) return null; const line = [best]; while (from[line[0]!] !== line[0]) line.unshift(from[line[0]!]!);
@@ -303,7 +308,7 @@ export class Nav {
   private sweep(ax: number, az: number, bx: number, bz: number, radius: number, graze = 0, step = 0.3): boolean {
     const d = Math.hypot(bx - ax, bz - az), n = Math.min(24, Math.ceil(d / step)), dx = (bx - ax) / (d || 1), dz = (bz - az) / (d || 1);
     for (let i = 1; i <= n; i++) {
-      const t = Math.min(d, i * step), x = ax + dx * t, z = az + dz * t, p = resolveCircle(this.map, this.gates, x, z, radius);
+      const t = Math.min(d, i * step), x = ax + dx * t, z = az + dz * t, p = resolveAt(this.map, this.gates, x, z, radius);
       // Zwischen zwei Körpern heben sich die Schübe auf, deshalb zählt auch der Abstand zu jedem einzelnen
       if (p.hit && (Math.hypot(p.x - x, p.z - z) > (graze || 0.07) || bodiesNear(this.map, x, z).some((b) => bodyDist(b, x, z) < radius - (graze || 0.07)))) return !graze && t > d - radius - 0.4;
     }

@@ -15,9 +15,11 @@ export function checksum(s: string): string {
   a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
-export function seal(p: ProfileSave, rev: number, writer: string, now: number): string {
-  const data = JSON.stringify(p), e: Envelope = { format: FORMAT, version: p.version, rev, savedAt: now, writer, checksum: checksum(data), data }; return JSON.stringify(e);
+/** Hülle um einen schon geschriebenen Inhalt */
+export function wrap(data: string, version: number, rev: number, writer: string, now: number): { env: Envelope; text: string } {
+  const env: Envelope = { format: FORMAT, version, rev, savedAt: now, writer, checksum: checksum(data), data }; return { env, text: JSON.stringify(env) };
 }
+export const seal = (p: ProfileSave, rev: number, writer: string, now: number): string => wrap(JSON.stringify(p), p.version, rev, writer, now).text;
 
 /** Der Spielstand stammt aus einer neueren Spielversion und darf nicht überschrieben werden. */
 export class NewerSaveError extends Error { constructor() { super('Dieser Spielstand stammt aus einer neueren Version des Spiels. Bitte lade die Seite neu.'); this.name = 'NewerSaveError'; } }
