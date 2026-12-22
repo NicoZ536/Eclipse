@@ -55,9 +55,9 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
  * sightInk: Stichlinien der Koordinate c, die mit der Ausdünnung m stetig aus der vollen Fläche hervorgehen; Lücken unter etwa einem Pixel bleiben zu, sonst zerfielen sie in Punkte.
  */
 export const SIGHT_GLSL = /* glsl */`
-uniform vec4 uWinA[${SIGHT_MAX}],uWinB[${SIGHT_MAX}]; vec4 sightB=vec4(0.); float sightR=.5;
+uniform vec4 uWinA[${SIGHT_MAX}],uWinB[${SIGHT_MAX}]; vec4 sightB=vec4(0.);
 vec2 sightAt(vec2 t,vec3 p){ vec2 r=vec2(-9.,0.); float best=-1.;
- for(int i=0;i<${SIGHT_MAX};i++){ vec4 b=uWinB[i]; if(b.w<=0.) break; vec4 a=uWinA[i]; float s=dot(p.xz,b.xy)-b.z+.5*max(0.,p.y-1.),e=min(1.-length((t-a.xy)*a.zw),s*4.),k=max(e+.2,0.)*b.w; if(k>best){ best=k; r=vec2(e,b.w); sightB=b; sightR=a.z; } }
+ for(int i=0;i<${SIGHT_MAX};i++){ vec4 b=uWinB[i]; if(b.w<=0.) break; vec4 a=uWinA[i]; float s=dot(p.xz,b.xy)-b.z+.5*max(0.,p.y-1.),e=min(1.-length((t-a.xy)*a.zw),s*4.),k=smoothstep(-.04,.44,e)*b.w; if(k>best||(k==best&&e>r.x)){ best=k; r=vec2(e,b.w); sightB=b; } }
  return r; }
 `;
 export const SIGHT_INK = 'float sightInk(float c,float m){ return max(engLines(c,1.-m),1.-smoothstep(.06,.2,m)); }';
@@ -71,7 +71,7 @@ export const sightPattern = (fine: boolean) => /* glsl */`
 ${SIGHT_INK}
 float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,out float m){ vec2 w=sightAt(t,p);
  ep+=.035*sin(ep.yzx*5.3+1.7)+.012*sin(ep.zxy*17.); vec3 a=abs(en.y)>.72?vec3(.8244,.1206,.5529):vec3(.2125,.9659,.1545); float c=dot(ep,a);
- float n=.09*sin(p.x*2.1+1.6*sin(p.z*1.3+p.y*.7))+.07*sin(p.y*2.9-p.z*2.3+1.3*sin(p.x*1.7));
+ float n=.13*sin(p.x*2.1+1.6*sin(p.z*1.3+p.y*.7))+.1*sin(p.y*2.9-p.z*2.3+1.3*sin(p.x*1.7));
  ${fine ? 'float al=dot(ep,cross(a,en)); n+=.05*sin(c*9.3+1.3*sin(al*.9))+.05*sin(c*23.7+2.1*sin(al*1.7+2.));' : ''}
  m=w.y*smoothstep(-.04,${fine ? '.44' : '.3'},w.x+n*smoothstep(.75,.3,w.x))*smoothstep(.4,.75,p.y+n*.5); float k=sightInk(c*.5,${fine ? 'm' : 'm>.7?1.:m'});
  return k*(gl_FrontFacing?1.:1.-smoothstep(.05,.25,m)); }
@@ -119,7 +119,7 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
  ${o.ground ? 'if(uShadeK>0.) lit*=1.-uShadeK*texture2D(uShadeMap,vWPos.xz*uMapInv).r; lit+=uMoonCol*sickle*.75;' : ''}
  outgoingLight=inkPrint(alb,lit,loc,toneK,inkK,hatchK,glowAdd,vWPos,vEng,normalize(vEngN));
  ${o.hole ? `float seen=1.;
- if(uWinB[0].w>0.){ float thin; float k=sightKeep(-vViewPosition.xy/vViewPosition.z,vWPos,vEng,normalize(vEngN),thin); outgoingLight=mix(outgoingLight,uInk,.55*smoothstep(.4,.9,thin)); /* Alpha > 1 kennzeichnet ausgedünnte Flächen für den Kantenpass (post.ts), darunter ist es Deckung */ float tag=1.+8.*smoothstep(.02,.14,thin);
+ if(uWinB[0].w>0.){ float thin; float k=sightKeep(-vViewPosition.xy/vViewPosition.z,vWPos,vEng,normalize(vEngN),thin); outgoingLight=mix(outgoingLight,uInk,(vSurf.y>0.?.25:.55)*smoothstep(.4,.9,thin)); /* Alpha > 1 kennzeichnet ausgedünnte Flächen für den Kantenpass (post.ts), darunter ist es Deckung */ float tag=1.+32.*smoothstep(.06,.12,thin);
 #ifdef ALPHA_TO_COVERAGE
  if(k<.02) discard; seen=k<.98?k:tag;
 #else

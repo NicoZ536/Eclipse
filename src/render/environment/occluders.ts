@@ -33,7 +33,7 @@ function through(geo: THREE.BufferGeometry, inv: THREE.Matrix4, o: THREE.Vector3
 export interface Shape { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }
 
 export class Occluders {
-  private items: Item[] = []; private near: Item[] = []; private cand: Item[] = []; private live = new Map<THREE.Mesh, { z: number }>(); private shown = new Set<THREE.BufferGeometry>(); private fx = 1e9; private fz = 1e9;
+  private items: Item[] = []; private near: Item[] = []; private cand: Item[] = []; private live = new Map<THREE.Mesh, { z: number }>(); private shown = new Set<THREE.BufferGeometry>(); /** Halbmesser des zuletzt getroffenen Dings (0 = bewegtes Netz) */ hitR = 0; private fx = 1e9; private fz = 1e9;
   /** feststehendes Modell */ add(geo: THREE.BufferGeometry, m: THREE.Matrix4, name = '') { if (!geo.boundingBox) geo.computeBoundingBox(); const box = geo.boundingBox!.clone().applyMatrix4(m); this.items.push({ geo, matrix: m.clone(), inv: m.clone().invert(), box, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, r: Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2, name }); this.fx = 1e9; }
   /** Gitter vorab bauen: beim Laden, sonst ruckelt die erste Verdeckung */ prepare() { for (const i of this.items) gridOf(i.geo); }
   /** bewegtes Netz, Lage aus matrixWorld; solange es noch aus dem Boden wächst (grown.z < 1), verdeckt es nichts */ track(m: THREE.Mesh, grown = { z: 1 }) { gridOf(m.geometry); this.live.set(m, grown); }
@@ -45,7 +45,8 @@ export class Occluders {
   blocked(o: THREE.Vector3, d: THREE.Vector3): boolean {
     RAY.origin.copy(o); RAY.direction.copy(d); const to = Math.min(REACH, (TOP - o.y) / Math.max(0.2, d.y));
     const hit = (box: THREE.Box3, geo: THREE.BufferGeometry, inv: () => THREE.Matrix4) => { const inside = box.containsPoint(o); if (!inside && !RAY.intersectBox(box, HIT)) return false; const t0 = inside ? 0 : HIT.distanceTo(o); return t0 <= to && through(geo, inv(), o, d, Math.max(NEAR, t0), Math.min(to, t0 + 14)); };
-    for (const i of this.cand) if (hit(i.box, i.geo, () => i.inv)) return true;
+    for (const i of this.cand) if (hit(i.box, i.geo, () => i.inv)) { this.hitR = i.r; return true; }
+    this.hitR = 0;
     for (const [m, grown] of this.live) { if (grown.z < 1 || !m.visible || !m.parent?.visible) continue; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (hit(BOX.copy(g.boundingBox!).applyMatrix4(m.matrixWorld), g, () => INV.copy(m.matrixWorld).invert())) return true; }
     return false;
   }
