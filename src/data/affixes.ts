@@ -69,7 +69,7 @@ export const formatStat = (stat: AffixStat, v: number): string => `${v < 0 ? '�
 
 const PRIMARY: Record<ClassId, AttributeId> = { guardian: 'strength', shade: 'dexterity', arcanist: 'intelligence', soulcaller: 'intelligence' };
 const ELEMENT_FOCUS: Record<ClassId, Element[]> = {
-  guardian: ['physical', 'fire', 'arcane'], shade: ['physical', 'shadow', 'poison'], arcanist: ['arcane', 'fire', 'ice', 'lightning', 'shadow'], soulcaller: ['spirit', 'shadow', 'lightning'],
+  guardian: ['physical', 'fire'], shade: ['physical', 'shadow', 'poison'], arcanist: ['arcane', 'fire', 'ice', 'lightning', 'shadow'], soulcaller: ['spirit', 'shadow', 'lightning'],
 };
 /** Gewicht eines Affixes für eine Klasse: passende Werte erscheinen häufiger, unpassende bleiben möglich. */
 export function affixWeight(a: AffixDef, classId: ClassId): number {

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import './meta.helpers';
-import { setupFor, world } from './helpers';
+import { run, setupFor, world } from './helpers';
 import { CLASS_IDS, CLASS_WEAPONS, RARITIES, REGION_RESOURCE, type Rarity } from '../src/contracts/ids';
 import type { ItemInstance } from '../src/contracts/meta';
 import { Rng } from '../src/core/rng';
 import { AFFIXES } from '../src/data/affixes';
 import { ITEM_BASES, ITEM_SLOT_TYPES, RARITY_DEF, affixRange, findBase, generateItem, rank, rollRarity } from '../src/data/items';
 import { inflect } from '../src/data/items/names';
-import { SETS, countSets, setEffects } from '../src/data/legendaries';
+import { LEGENDARY_CLASSES, SETS, countSets, setEffects } from '../src/data/legendaries';
 import { LEGENDARIES } from '../src/data/legendaryIds';
 import type { World } from '../src/sim/World';
 import { PITY_HARD, dropLevel, rollChest, rollDrops, rollItem, updatePickups } from '../src/sim/loot';
@@ -39,7 +39,8 @@ describe('Gegenstände', () => {
   it('bringt jeden legendären, mythischen und Set-Gegenstand hervor – für jede Klasse', () => {
     for (const classId of CLASS_IDS) { for (const l of LEGENDARIES) { const it = generateItem(new Rng(1), { itemLevel: 30, classId, legendary: l.id }); expect(it).toMatchObject({ name: l.item, slot: l.slot, rarity: l.mythic ? 'mythic' : 'legendary' }); expect(it.legendary!.id).toBe(l.id); expect(it.legendary!.value).toBeGreaterThanOrEqual(Math.floor(l.value * 0.9)); }
       for (const s of SETS) for (const p of s.pieces) expect(generateItem(new Rng(2), { itemLevel: 30, classId, set: s.id, slot: p.slot })).toMatchObject({ name: p.name, setId: s.id, slot: p.slot, rarity: 'legendary' }); }
-    const seen = new Set<string>(), rng = new Rng(4); for (let i = 0; i < 4000; i++) { const it = generateItem(rng, { itemLevel: 40, classId: 'shade', min: 'legendary' }); seen.add(it.legendary?.id ?? `${it.setId}:${it.slot}`); } expect(seen.size).toBe(LEGENDARIES.length + SETS.reduce((n, s) => n + s.pieces.length, 0));
+    const seen = new Set<string>(), rng = new Rng(4); for (let i = 0; i < 6000; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: 'legendary' }); seen.add(it.legendary?.id ?? `${it.setId}:${it.slot}`); } expect(seen.size).toBe(LEGENDARIES.length + SETS.reduce((n, s) => n + s.pieces.length, 0));
+    for (const [id, classes] of Object.entries(LEGENDARY_CLASSES)) { const l = LEGENDARIES.find((x) => x.id === id)!; for (const classId of CLASS_IDS) { let n = 0; for (let i = 0; i < 300; i++) if (generateItem(rng, { itemLevel: 30, classId, slot: l.slot, rarity: 'legendary' }).legendary?.id === id) n++; expect(n > 0).toBe(classes.includes(classId)); } }
   });
 });
 
@@ -48,6 +49,8 @@ describe('Set-Boni', () => {
   it('zählen verschiedene Teile und schalten bei zwei und vier', () => { for (const s of SETS) { expect(setEffects(worn(s.id, 1))).toEqual([]); expect(setEffects(worn(s.id, 3)).map((e) => e.id)).toEqual([`set_${s.id}_2`]); expect(setEffects(worn(s.id, 4))).toHaveLength(2); for (const b of s.bonuses) expect(Effects.find(b.effect.id)).toBeDefined(); } const r = worn('ash_voices', 4)[3]!; expect(countSets([r, { ...r, uid: 'x' }]).get('ash_voices')).toBe(1); });
   it('wirken im Lauf', () => {
     const oath = world({ empty: true, setup: { effects: setEffects(worn('last_oath', 4)) } }), plain = world({ empty: true }); expect(oath.p.stats.maxHp).toBeCloseTo(plain.p.stats.maxHp * 1.12); oath.w.damage(null, oath.p, { amount: oath.p.stats.maxHp * 0.7, flat: true, element: 'arcane' }); expect(oath.p.shield).toBeGreaterThan(oath.p.stats.maxHp * 0.1);
+    oath.w.state.time += 20; oath.p.shield = 0; oath.p.mem.shieldT = 0.2; oath.w.damage(null, oath.p, { amount: 5, flat: true, element: 'arcane' }); const full = oath.p.shield; run(oath.w, 3); expect(full).toBeGreaterThan(0); expect(oath.p.shield).toBe(full); run(oath.w, 9); expect(oath.p.shield).toBe(0);
+    const pilgrim = world({ empty: true, setup: { effects: [{ id: 'lg_pilgrims_burden', value: 20 }] } }), hit = () => { pilgrim.w.grid.rebuild(pilgrim.w.state.actors); return Effects.get('lg_pilgrims_burden').incoming!({ w: pilgrim.w, a: pilgrim.p, value: 20, source: null, element: 'physical' }); }; expect(hit()).toBe(1); for (let i = 0; i < 6; i++) pilgrim.w.spawnEnemy('lost', pilgrim.p.x + 1 + i * 0.3, pilgrim.p.z); expect(hit()).toBeCloseTo(0.8);
     const hunt = world({ empty: true, setup: { effects: setEffects(worn('moonless_hunt', 4)) } }); for (const e of [0, 1]) { void e; Effects.get('set_moonless_hunt_4').onDodge!({ w: hunt.w, a: hunt.p, value: 3 }); } expect(hunt.w.has(hunt.p, 'empower')).toBe(true);
     const ash = world({ empty: true }), foe = ash.w.spawnEnemy('colossus', ash.p.x + 2.5, ash.p.z), hp = foe.hp; ash.w.grid.rebuild(ash.w.state.actors); const ability = { slot: 'active' } as any; for (let i = 0; i < 3; i++) Effects.get('set_ash_voices_4').onCast!({ w: ash.w, a: ash.p, value: 160, ability }); expect(foe.hp).toBe(hp); Effects.get('set_ash_voices_4').onCast!({ w: ash.w, a: ash.p, value: 160, ability }); expect(foe.hp).toBeLessThan(hp);
   });
