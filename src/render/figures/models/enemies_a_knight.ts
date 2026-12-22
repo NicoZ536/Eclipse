@@ -1,14 +1,15 @@
 /** Verfluchter Ritter: dunkle Schieferplatte mit Altgold, Kammhelm mit Knochenschnabel, geborstener Wappenschild, Flügelkolben; in den Brüchen glüht der Fluch. */
-import { bipedRig, body, type V3 } from '../core/rig';
+import { Quaternion, Vector3 } from 'three';
+import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, noise3, type Paint, type Skin } from '../core/sculpt';
 import type { ClipSet } from '../anim/clips';
-import type { FigureModel } from '../model';
+import type { ExtraCtx, FigureModel } from '../model';
 import { knightHelm, knightMace, knightShield } from './enemies_a_knight_gear';
 import { armFrame, bone, boot, cloth, foreFrame, glow, handFrame, leather, metal } from '../parts/body';
 import { capeChains, chainSkin, skirtChains } from '../parts/gear';
 import { PI, bump, lerp, limb, profile, rift, ropeRing, surface, tatter, type Surf } from './enemies_a_util';
 
-/** Eigene Bewegungen: der Schild schlägt beim Stoß, beim Urteil und Taumeln steht er frei neben dem Körper. */
+/** Eigene Bewegungen: der Schild schlägt beim Stoß, beim Urteil und Taumeln steht er frei neben dem Körper, im Tod klappt er nach außen und bleibt neben der Hand liegen. */
 const CLIPS: ClipSet = {
   thrust: { k: [
     { u: 0.7, L: [-0.12, -0.36, 0.42], dL: [-0.35, 0.3, 0.9], R: [-0.5, -0.62, -0.2], dR: [-0.3, 0.45, 0.8], hip: [-0.02, -0.14, -0.12], hipR: [0.06, 0.3, 0], spine: [0.1, 0.2, 0], chest: [0.04, 0.3, 0], head: [-0.15, -0.7, 0], fR: [-0.05, 0, -0.28, 0], fL: [0.04, 0.02, 0.04, -0.12] },
@@ -28,7 +29,21 @@ const CLIPS: ClipSet = {
     { u: 0.35, hip: [-0.05, -0.28, -0.1], hipR: [0.26, 0.1, 0.05], spine: [0.3, 0, 0.08], chest: [0.26, -0.1, 0.1], head: [0.1, 0, 0.1], R: [-0.5, -0.66, 0.4], dR: [-0.4, 0, 0.9], L: [0.52, -0.4, 0.38], dL: [0.85, 0.42, 0.35], fR: [-0.08, 0, -0.35, 0.5], fL: [0.08, 0, 0.2] },
     { u: 0.72, hip: [0.02, -0.25, -0.06], hipR: [0.26, 0, -0.03], spine: [0.3, 0, -0.05], chest: [0.24, 0.05, -0.06], head: [0.02, 0, -0.08], R: [-0.48, -0.66, 0.4], dR: [-0.35, 0.05, 0.9], L: [0.5, -0.42, 0.38], dL: [0.85, 0.4, 0.4], fR: [-0.08, 0, -0.32, 0.45], fL: [0.08, 0, 0.2] },
   ] },
+  death: { o: { phased: false, dur: 1.2, hold: true, fullBody: true, blend: 0.06 }, k: [
+    { u: 0.12, hip: [0, -0.08, -0.12], hipR: [-0.2, 0.2, 0], spine: [-0.26, 0.2, 0.05], chest: [-0.36, 0.25, 0.1], head: [0.4, 0, 0], R: [-0.8, -0.1, 0.1], dR: [-0.7, 0.5, 0.2], L: [0.85, 0, 0.15], dL: [0.75, 0.25, 0.6], fR: [-0.05, 0, -0.3, 0.2], fL: [0.05, 0.03, 0.1], root: [0, 0, 0, 0, 0] },
+    { u: 0.42, hip: [0, -0.42, -0.05], hipR: [0.15, 0.25, 0.08], spine: [0.4, 0.1, 0.1], chest: [0.4, 0.05, 0.1], head: [0.6, 0, 0.1], R: [-0.5, -0.75, 0.3], dR: [-0.5, -0.2, 0.8], L: [0.8, -0.2, 0.3], dL: [0.95, -0.05, 0.25], fR: [-0.1, 0.03, -0.42, 1.3], fL: [0.1, 0.02, -0.3, 1.2], root: [0, 0, 0, 0, 0] },
+    { u: 0.62, hip: [0, -0.46, -0.02], hipR: [0.2, 0.25, 0.1], spine: [0.45, 0.1, 0.1], chest: [0.4, 0, 0.12], head: [0.65, 0, 0.1], L: [0.8, -0.1, 0.3], dL: [1, 0, 0], fR: [-0.1, 0.03, -0.44, 1.4], fL: [0.1, 0.02, -0.36, 1.3], root: [0.1, 0.1, 0.05, 0, 0] },
+    { u: 0.8, L: [0.85, 0.05, 0.2], dL: [0.85, 0.05, -0.5], fR: [-0.12, 0.05, -0.3, 1.2], fL: [0.12, 0.06, -0.2, 1.1] },
+    { u: 1, hip: [0, -0.015, 0], hipR: [-0.02, 0, 0], spine: [0.03, -0.05, 0], chest: [-0.02, -0.08, 0.05], head: [0.05, 0.6, 0.1], R: [-0.78, 0.32, 0.4], dR: [-0.5, 0.86, -0.06], L: [0.76, 0.34, 0.2], dL: [-0.07, 0.12, -0.98], fR: [-0.12, -0.08, 0.0, 1.0], fL: [0.14, -0.06, 0.0, 1.0], root: [0.2, 1.5, 0, 0.2, 0] } ] },
 };
+
+/** Weg des Schilds im Tod relativ zur Hand (Brustsystem, z = zum Boden) und Drehung um die eigene Achse */
+const SLIP = new Vector3(0.36, -0.1, 0.005), TWIST = -0.32, slip = new Vector3(), twist = new Quaternion(), FACE = new Vector3(0, 0, 1);
+/** Tod: beim Aufschlag rutscht der Schild aus der Hand und bleibt flach neben ihr liegen. */
+function dropShield(c: ExtraCtx) {
+  if (c.clip !== 'death' || c.u < 0.72) return; const k = Math.min(1, (c.u - 0.72) / 0.28), e = k * k * (3 - 2 * k), w = B.wpnL;
+  c.S.p[w]!.add(slip.copy(SLIP).multiplyScalar(e).applyQuaternion(c.S.q[B.chest]!)); c.S.q[w]!.multiply(twist.setFromAxisAngle(FACE, TWIST * e));
+}
 
 export function cursedKnight(detail: number): FigureModel {
   const rig = bipedRig(body({ shW: 0.245, hipW: 0.12, neckH: 0.2, neck: 0.07, head: 0.24, armU: 0.3, armL: 0.28, legU: 0.42, legL: 0.42 })), H = rig.body.hipH, sh = rig.at('armL')[1];
@@ -82,5 +97,6 @@ export function cursedKnight(detail: number): FigureModel {
     key: 'cursed_knight', geometry: s.finish(), rig, style: 'shield', height: 2, clips: CLIPS,
     stance: { hip: [0, -0.08, 0], hipR: [0.05, -0.3, 0], spine: [0.15, 0.08, 0], chest: [0.12, 0.12, 0], head: [-0.24, 0.05, 0.03], R: [-0.44, -0.72, 0.2], dR: [-0.25, 0.3, 0.9], L: [0.2, -0.56, 0.58], dL: [0.2, 0.42, 0.9] },
     gait: { swingR: 0.35, swing: 0.2, sway: 1.1, bob: 1.5, lift: 0.8, stride: 0.9 }, opts: { handL: 'up', wide: 0.05, reach: 1.3 }, tip: [0, 0, 1.0], // reach: der Kolbenkopf ist dick, er soll aufliegen statt einsinken
+    extra: dropShield,
   };
 }

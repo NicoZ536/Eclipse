@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
-import { figureModel } from '../src/render/figures/index';
+import type { Actor } from '../src/contracts/sim';
+import { IDLE_ACTOR, type RiggedFigure } from '../src/render/figures/figure';
+import { createFigure, figureModel } from '../src/render/figures/index';
+import { qualityFor } from '../src/render/quality';
 
 const area = (g: BufferGeometry, n: number) => { const p = g.getAttribute('position'), x = g.index!; let A = 0; for (let i = 0; i < n; i += 3) { const [a, b, c] = [x.getX(i), x.getX(i + 1), x.getX(i + 2)] as [number, number, number], e = [p.getX(b) - p.getX(a), p.getY(b) - p.getY(a), p.getZ(b) - p.getZ(a)] as const, f = [p.getX(c) - p.getX(a), p.getY(c) - p.getY(a), p.getZ(c) - p.getZ(a)] as const; A += Math.hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]) / 2; } return A; };
 const body = (g: BufferGeometry) => g.userData.body as number;
@@ -17,5 +20,21 @@ describe('Vereinfachte Figurennetze', () => {
       expect(g.boundingBox!.min.distanceTo(full.boundingBox!.min)).toBeLessThan(0.12); expect(g.boundingBox!.max.distanceTo(full.boundingBox!.max)).toBeLessThan(0.12);
     }
   });
+  it('Gesichter behalten Brauen und Lippen, Nahtpunkte ihren Knochen', () => {
+    for (const id of ['npc_veyra', 'npc_talla', 'eclipse_heart', 'fallen_guardian', 'cursed_knight']) {
+      const m = figureModel(id, null, 0.78), head = m.rig.id('head'), points = (g: BufferGeometry) => { const p = g.getAttribute('position'), c = g.getAttribute('color'), b = g.getAttribute('skinIndex'), x = g.index!, used = new Set<number>(); for (let i = 0; i < body(g); i++) if (b.getX(x.getX(i)) === head) used.add(x.getX(i)); return [...used].map((i) => [p.getX(i), p.getY(i), p.getZ(i), c.getX(i), c.getY(i), c.getZ(i)]); };
+      const thin = points(m.geometry), lost = points(m.solid!).filter((a) => !thin.some((b) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) < 0.05 && Math.abs(a[3]! - b[3]!) + Math.abs(a[4]! - b[4]!) + Math.abs(a[5]! - b[5]!) < 0.15)); expect(lost.length, `${id}: Kopfpunkte ohne Entsprechung gleicher Farbe`).toBe(0);
+      const bones = (g: BufferGeometry) => { const b = g.getAttribute('skinIndex'), s = new Set<number>(); for (let i = 0; i < b.count; i++) s.add(b.getX(i)); return s.size; }; expect(bones(m.geometry), id).toBe(bones(m.solid!));
+    }
+  });
   it('hohe Stufe und Menüvorschau behalten das volle Netz', () => { const m = figureModel('lost', null, 1); expect(m.far).toBeUndefined(); expect(m.solid).toBeUndefined(); });
+});
+
+describe('Unsichtbarkeit', () => {
+  const run = (team: string, defId: string, statuses: string[]) => { const f = createFigure({ ...IDLE_ACTOR, team, defId, kind: team === 'foes' ? 'enemy' : 'companion', stats: { maxHp: 1 } } as unknown as Actor, qualityFor('medium')) as RiggedFigure, set = (ids: string[], t: number) => { const a = { ...IDLE_ACTOR, team, defId, stats: { maxHp: 1 }, statuses: ids.map((id) => ({ id })) } as unknown as Actor; for (let i = 0; i < t * 60; i++) f.update(a, 1 / 60, null); }; set([], 0.3); set(statuses, 0.35); return { f, set }; };
+  it('Gegner verschwinden binnen 0,35 s ganz und tauchen zügig wieder auf', () => {
+    const { f, set } = run('foes', 'hollow_stag', ['invisible', 'invulnerable', 'burn']); expect(f.mesh.visible).toBe(false); expect(f.root.children.filter((c) => c.visible)).toHaveLength(0); expect(f.mat.u.uLine.value.w).toBeLessThan(0.03);
+    set([], 0.25); expect(f.mesh.visible).toBe(true); expect(f.mat.u.uFade.value).toBeGreaterThan(0.9);
+  });
+  it('Helden bleiben im Schleier schemenhaft sichtbar', () => { const { f, set } = run('heroes', 'c_hunter', ['invisible']); set(['invisible'], 1); expect(f.mesh.visible).toBe(true); expect(f.mat.u.uFade.value).toBeCloseTo(0.32, 1); });
 });

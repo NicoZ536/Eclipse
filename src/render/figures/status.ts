@@ -42,15 +42,16 @@ export class StatusVisuals {
       if (k === 'shield') { m.position.y = M.height * 0.5; m.scale.set(r * 1.45, M.height * 0.57, r * 1.45); } else if (k === 'flame') m.scale.set(r * 0.95, M.height * 0.95, r * 0.95); else m.scale.set(r * 1.05, M.height * 0.5, r * 1.05); this.f.root.add(m); o = { m, a: 0 }; this.overlays.set(k, o); }
     o.a = damp(o.a, on, 9, dt); const mat = o.m.material as THREE.ShaderMaterial; o.m.visible = o.a > 0.02; mat.uniforms.uA!.value = o.a; mat.uniforms.uT!.value = t; if (on) (mat.uniforms.uC!.value as THREE.Color).set(color);
   }
-  update(a: Actor, dt: number, t: number) {
+  /** `gone`: unsichtbarer Gegner, weder Umriss noch Flammen, Schild und Eis dürfen ihn verraten */
+  update(a: Actor, dt: number, t: number, gone = false) {
     const u = this.f.mat.u; let wash: [string, number] | null = null, rim: [string, number] | null = null, burn = 0, ice = 0;
-    for (const s of a.statuses) { wash = WASH[s.id] ?? wash; rim = RIM[s.id] ?? rim; if (s.id === 'burn') burn = 1; else if (s.id === 'freeze') ice = 1; }
+    for (const s of a.statuses) { wash = WASH[s.id] ?? wash; rim = RIM[s.id] ?? rim; if (s.id === 'burn') burn = 1; else if (s.id === 'freeze') ice = 1; } if (gone) { rim = null; burn = ice = 0; }
     const w = u.uWash.value, k = wash ? wash[1] : 0; if (wash) { this.c.set(wash[0]); w.x = this.c.r; w.y = this.c.g; w.z = this.c.b; } w.w = damp(w.w, k, 8, dt); u.uIce.value = damp(u.uIce.value, ice, ice ? 18 : 6, dt);
-    const el = a.elite?.length ? eliteColor(a.elite[Math.floor(t * 0.5) % a.elite.length]!) : null; const flick = rim?.[0] === '#cfd8ff' ? (Math.sin(t * 47) > 0.2 ? 1 : 0.3) : 1;
-    const L = u.uLine.value, line = rim ? this.c.set(rim[0]) : el ? this.c.set(el) : this.base; // Umriss wechselt von Tusche zur Bedeutungsfarbe
+    const el = a.elite?.length && !gone ? eliteColor(a.elite[Math.floor(t * 0.5) % a.elite.length]!) : null; const flick = rim?.[0] === '#cfd8ff' ? (Math.sin(t * 47) > 0.2 ? 1 : 0.3) : 1;
+    const L = u.uLine.value, line = rim ? this.c.set(rim[0]) : el ? this.c.set(el) : gone ? null : this.base; // Umriss wechselt von Tusche zur Bedeutungsfarbe
     if (line) { const q = L.w < 0.05 ? 1 : Math.min(1, dt * 9); L.x += (line.r - L.x) * q; L.y += (line.g - L.y) * q; L.z += (line.b - L.z) * q; } L.w = damp(L.w, line ? flick : 0, 12, dt);
     u.uLineW.value = damp(u.uLineW.value, rim ? rim[1] : el ? 1.9 + 0.3 * Math.sin(t * 3.2) : this.base ? 1.05 : 1, 10, dt);
-    const alive = a.dead ? 0 : 1; this.overlay('flame', burn * alive, '#ff6a1c', dt, t); this.overlay('shield', a.shield > 0 ? alive * 0.9 : 0, '#6fb4ff', dt, t); this.overlay('ice', ice * alive, '#a8e4ff', dt, t);
+    const alive = a.dead || gone ? 0 : 1; this.overlay('flame', burn * alive, '#ff6a1c', dt, t); this.overlay('shield', a.shield > 0 ? alive * 0.9 : 0, '#6fb4ff', dt, t); this.overlay('ice', ice * alive, '#a8e4ff', dt, t);
   }
   dispose() { for (const o of this.overlays.values()) (o.m.material as THREE.Material).dispose(); this.overlays.clear(); }
 }
