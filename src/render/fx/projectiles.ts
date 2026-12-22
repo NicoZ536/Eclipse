@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Element } from '../../contracts/ids';
 import type { Projectile } from '../../contracts/sim';
 import { lerp } from '../../core/math';
+import { ELEM, TINT } from './palette';
 import { drawMaterial, InstMesh, palHex, palIndex, SolidBatch, unitQuad, zoneUniforms, type Pal } from './zonesGl';
 import { SHOT, shotGeometries } from './projectilesModels';
 import { HEAD, HEAD_FRAG, HEAD_VERT, TRAIL_FRAG, TRAIL_VERT, type HeadStyle } from './projectilesShader';
@@ -19,17 +20,26 @@ const L: Record<string, Look> = {
   ice: { pal: 'ice', body: 'ice', roll: 0.8, head: 'aura', size: 0.95, trail: 0, width: 0.24, len: 1.9, light: 7, spark: SPR.shard }, water: { pal: 'water', body: 'lance', roll: -1.6, head: 'aura', size: 1, trail: 2, width: 0.24, len: 1.9, light: 5 },
   fire: { pal: 'fire', head: 'fire', size: 0.92, trail: 1, width: 0.2, len: 1.7, light: 14, spark: SPR.streak }, shadow: { pal: 'shadow', head: 'shadow', size: 0.95, trail: 2, width: 0.3, len: 2, light: 9 }, arcane: { pal: 'arcane', head: 'arcane', size: 0.62, trail: 2, width: 0.17, len: 2.2, light: 9 },
   lightning: { pal: 'lightning', head: 'bolt', size: 1.25, trail: 3, width: 0.36, len: 3, light: 16 }, spirit: { pal: 'spirit', head: 'spirit', size: 0.85, trail: 2, width: 0.2, len: 1.8, light: 8 }, poison: { pal: 'poison', head: 'poison', size: 0.85, trail: 1, width: 0.15, len: 1.3, light: 5 },
-  orb: { pal: 'eclipse', head: 'orb', size: 1, trail: 2, width: 0.34, len: 1.6, light: 16 }, crescent: { pal: 'physical', head: 'crescent', size: 1.1, trail: 0, width: 0.8, len: 1.4, light: 6 }, physical: { pal: 'physical', body: 'dagger', trail: 0, width: 0.18, len: 1.6, light: 0 },
+  comet: { pal: 'arcane', head: 'comet', size: 1, trail: 2, width: 0.26, len: 2.4, light: 14 }, orb: { pal: 'eclipse', head: 'orb', size: 1, trail: 2, width: 0.34, len: 1.6, light: 16 }, crescent: { pal: 'physical', head: 'crescent', size: 1.1, trail: 0, width: 0.8, len: 1.4, light: 6 }, physical: { pal: 'physical', body: 'dagger', trail: 0, width: 0.18, len: 1.6, light: 0 },
 };
-const RULES: [RegExp, string][] = [[/heavy_?arrow|ballista|bolt_heavy/, 'heavy_arrow'], [/arrow|quarrel/, 'arrow'], [/thorn|spine|needle/, 'thorn'], [/bone|skull/, 'bone'], [/boulder|rock|stone/, 'boulder'], [/orb|sphere|comet|moon/, 'orb'], [/wave|crescent|slash|arc$/, 'crescent'], [/dagger|knife|shuriken|star$/, 'dagger'], [/blade|sword|axe/, 'blade'],
-  [/water|tide|salt/, 'water'], [/ice|frost|shard|crystal/, 'ice'], [/fire|flame|ember|meteor/, 'fire'], [/lightning|spark|thunder/, 'lightning'], [/poison|venom|acid/, 'poison'], [/spirit|soul|ghost/, 'spirit'], [/shadow|void|dark|curse/, 'shadow'], [/arcane|missile|rune/, 'arcane']];
+/** Namen, die ein Wortteil in die falsche Schublade stecken würde. Die Finsterniskugel `orb` gehört allein den Gegnern. */
+const FIXED: Record<string, string> = { arcane_bolt: 'arcane', arcane_lance: 'arcane', arcane_missile: 'arcane', cursed_page: 'shadow', fire_bolt: 'fire', lightning_bolt: 'lightning', shadow_bolt: 'shadow', shadow_clone: 'shadow', spirit_bolt: 'spirit', soul_ray: 'spirit', echo_stag: 'spirit', water_bolt: 'water', oracle_tear: 'water', echo_tear: 'orb', heart_orb: 'orb', eclipse_orb: 'orb', echo_wave: 'crescent', ground_wave: 'crescent', eclipse_wave: 'crescent', venom_dagger: 'dagger', soul_spark: 'spirit', rune_spark: 'arcane', arcane_comet: 'comet', crystal_charge: 'arcane', crystal_prism: 'comet', forge_spark: 'fire', verse_star: 'arcane', shadow_scythe: 'crescent', void_thorn: 'thorn' };
+const RULES: [RegExp, string][] = [[/heavy_?arrow|ballista|bolt_heavy/, 'heavy_arrow'], [/arrow|quarrel/, 'arrow'], [/thorn|spine|needle/, 'thorn'], [/bone|skull/, 'bone'], [/boulder|rock|stone/, 'boulder'], [/orb|sphere/, 'orb'], [/comet|moon/, 'comet'], [/wave|crescent|slash|arc$/, 'crescent'], [/dagger|knife|shuriken|star$/, 'dagger'], [/blade|sword|axe/, 'blade'],
+  [/water|tide|salt/, 'water'], [/ice|frost|shard|crystal/, 'ice'], [/fire|flame|ember|meteor/, 'fire'], [/spirit|soul|ghost/, 'spirit'], [/arcane|missile|rune/, 'arcane'], [/lightning|spark|thunder/, 'lightning'], [/poison|venom|acid/, 'poison'], [/shadow|void|dark|curse/, 'shadow']];
 const TINTED = new Set(['orb', 'crescent', 'arrow', 'thorn', 'dagger', 'blade', 'heavy_arrow', 'bone']), cache = new Map<string, Look>();
+/** eigene Zuordnung vorhanden? */
+export const hasShotLook = (look: string) => look in FIXED || look in L;
 function lookOf(look: string, el: Element): Look {
-  const key = look + '|' + el; let l = cache.get(key); if (l) return l; const name = L[look] ? look : RULES.find(([r]) => r.test(look))?.[1] ?? el; l = L[name] ?? L.physical!;
+  const key = look + '|' + el; let l = cache.get(key); if (l) return l; const name = FIXED[look] ?? (L[look] ? look : RULES.find(([r]) => r.test(look))?.[1] ?? el); l = L[name] ?? L.physical!;
   // Formen ohne eigenes Element übernehmen dessen Farbe (vergiftete Pfeile, Frostkugeln)
   if (TINTED.has(name) && el !== 'physical' && !(look.startsWith('eclipse') || (name === 'orb' && el === 'arcane'))) l = { ...l, pal: el, light: Math.max(4, l.light) }; else if (look.startsWith('eclipse')) l = { ...l, pal: 'eclipse' };
   cache.set(key, l); return l;
 }
+/** Wurfkörper ohne Projektil in der Simulation: Felswurf (fx „boulder“) und fallende Sterne (Zonen vor dem Scharfwerden) */
+const LOB: Record<'boulder' | 'meteor' | 'slab', Look> = { slab: { pal: 'smoke', body: 'boulder', tumble: 0.9, trail: 0, width: 0.02, len: 1, light: 0 }, boulder: { pal: 'smoke', body: 'boulder', tumble: 0.7, trail: 0, width: 0.3, len: 2, light: 0 }, meteor: { pal: 'fire', body: 'meteor', tumble: 0.45, trail: 1, width: 0.62, len: 5, light: 22 } };
+/** Einflug von links oben im Bild (die Kamera dreht sich nie), je Meter Höhe */
+const FROM = [-0.5, 0.28] as const, FALL = 0.62, HIGH = 13, isMeteor = (look: string) => look === 'meteor' || look === 'ash_meteor';
+interface Lob { v: Vis; x: number; z: number; x2: number; z2: number; t: number; dur: number; seen: number; /** Starthöhe, Scheitel, Schattenradius */ from: number; arc: number; blot: number }
 const N = 13, CAP = 72, FADE = 0.22;
 interface Vis { id: number; l: Look; pts: Float32Array; n: number; x: number; y: number; z: number; dir: number; age: number; out: number; seen: number; seed: number; foe: boolean; scale: number; emit: number }
 
@@ -43,7 +53,7 @@ export function createProjectiles(kit: FxKit): FxModule {
 
   const head = (v: Vis, style: number, x: number, y: number, z: number, size: number, a: number) => { const o = heads.push(); if (o < 0) return; H[o] = x; H[o + 1] = y; H[o + 2] = z; H[o + 3] = style; H[o + 4] = Math.sin(v.dir); H[o + 5] = Math.cos(v.dir); H[o + 6] = size; H[o + 7] = v.seed; H[o + 8] = palIndex(v.l.pal); H[o + 9] = v.age; H[o + 10] = v.foe ? 1 : 0; H[o + 11] = a; };
   function ribbon(v: Vis) {
-    if (ribbons >= CAP || v.n < 1) return; const base = ribbons++ * N * 2, k = v.out < 0 ? 1 : 1 - v.out / FADE, P = v.pts, seg = v.l.len / (N - 2), tip = v.out < 0 ? Math.min(1, Math.hypot(v.x - P[0]!, v.z - P[2]!) / seg) : 1, code = v.l.trail * 32 + palIndex(v.l.pal), wid = v.l.width * v.scale;
+    if (ribbons >= CAP || v.n < 1) return; const base = ribbons++ * N * 2, k = v.out < 0 ? 1 : 1 - v.out / FADE, P = v.pts, seg = v.l.len / (N - 2), tip = v.out < 0 ? Math.min(1, Math.hypot(v.x - P[0]!, v.y - P[1]!, v.z - P[2]!) / seg) : 1, code = v.l.trail * 32 + palIndex(v.l.pal), wid = v.l.width * v.scale;
     for (let i = 0; i < N; i++) {
       // Punkt 0 = Kopf, danach die Stützpunkte der Bahn; fehlende fallen auf den letzten
       const j = Math.min(i - 1, v.n - 1) * 3, x = i ? P[j]! : v.x, y = i ? P[j + 1]! : v.y, z = i ? P[j + 2]! : v.z, q = Math.min(i, v.n - 1) * 3, nx = P[q]!, ny = P[q + 1]!, nz = P[q + 2]!; let tx = x - nx, ty = y - ny, tz = z - nz; if (tx * tx + ty * ty + tz * tz < 1e-6) { tx = Math.sin(v.dir); ty = 0; tz = Math.cos(v.dir); }
@@ -51,15 +61,31 @@ export function createProjectiles(kit: FxKit): FxModule {
       for (let s = 0; s < 2; s++) { const o = (base + i * 2 + s) * 4; pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = s ? 1 : -1; tan[o] = tx; tan[o + 1] = ty; tan[o + 2] = tz; tan[o + 3] = wid; st[o] = code; st[o + 1] = full; st[o + 2] = v.seed; st[o + 3] = k; }
     }
   }
+  const lobs: Lob[] = [], stars = new Map<number, Lob>(); let lobId = -1;
+  const make = (l: Look, dir: number, seed: number, foe: boolean, scale: number): Vis => { const v = free.pop() ?? ({ pts: new Float32Array(N * 3) } as Vis); v.id = lobId--; v.l = l; v.n = 0; v.dir = dir; v.age = 0; v.out = -1; v.seed = seed; v.foe = foe; v.emit = 0; v.scale = scale; live.set(v.id, v); return v; };
+  /** Körper in der Luft: Modell, Schweif, Bodenschatten (k = 0 oben … 1 Aufprall), Staub oder Flammen im Flug */
+  function air(v: Vis, gx: number, gz: number, k: number, r: number, dt: number) {
+    const l = v.l, t = v.age * Math.PI * 2; v.age += dt; v.seen = tick; track(v); bodies.put(SHOT[l.body!], v.x, v.y, v.z, v.dir, (l.tumble ?? 0) * t, 0.35 * t, v.scale, white); head(v, HEAD.blot, gx, ctx.heightAt(gx, gz) + 0.06, gz, r * (0.45 + 0.55 * k), 0.25 + 0.65 * k); if (l.light) ctx.lights.hold(v.x, v.y, v.z, palHex(l.pal)[1], l.light, 9);
+    if ((v.emit -= dt) > 0) return; v.emit = 0.035; if (l.trail === 1) { kit.emit({ sprite: SPR.flame, n: 1, x: v.x, y: v.y + 0.5, z: v.z, r: 0.35, up: [1.5, 3], life: [0.2, 0.35], size: [0.7, 1.1], grow: 0.4, color: ELEM.fire.main, color2: ELEM.fire.dark, hdr: 1.25 }); kit.emit({ sprite: SPR.streak, n: 1, x: v.x, y: v.y, z: v.z, r: 0.3, up: [1, 4], life: [0.3, 0.5], size: [0.14, 0.26], stretch: 1.4, color: '#ffb040', hdr: 1.8 }); }
+    else kit.emit({ sprite: SPR.smoke, n: 1, x: v.x, y: v.y, z: v.z, r: 0.2, life: [0.3, 0.45], size: [0.4, 0.65], grow: 1.5, color: TINT.dust, color2: TINT.dustLo, alpha: 0.8 });
+  }
   function start(p: Projectile): Vis {
-    const v = free.pop() ?? ({ pts: new Float32Array(N * 3) } as Vis), l = lookOf(p.look, p.element); v.id = p.id; v.l = l; v.n = 0; v.dir = p.dir; v.age = 0; v.out = -1; v.seed = (p.id * 0.618) % 1; v.foe = p.team === 'foes'; v.emit = 0; v.scale = Math.min(1.7, Math.max(0.8, l.head === 'orb' || l.head === 'crescent' ? p.radius / 0.5 : 0.75 + p.radius * 0.72)); live.set(p.id, v); return v;
+    const v = free.pop() ?? ({ pts: new Float32Array(N * 3) } as Vis), l = lookOf(p.look, p.element); v.id = p.id; v.l = l; v.n = 0; v.dir = p.dir; v.age = 0; v.out = -1; v.seed = (p.id * 0.618) % 1; v.foe = p.team === 'foes'; v.emit = 0; v.scale = Math.min(1.7, Math.max(0.8, l.head === 'orb' || l.head === 'comet' || l.head === 'crescent' ? p.radius / 0.5 : 0.75 + p.radius * 0.72)); live.set(p.id, v); return v;
   }
   function track(v: Vis) {
     const P = v.pts, seg = v.l.len / (N - 2); if (!v.n) { P[0] = v.x; P[1] = v.y; P[2] = v.z; v.n = 1; return; }
-    let d = Math.hypot(v.x - P[0]!, v.z - P[2]!); if (d > 4) { v.n = 0; return track(v); }
+    let d = Math.hypot(v.x - P[0]!, v.y - P[1]!, v.z - P[2]!); if (d > 4) { v.n = 0; return track(v); }
     while (d >= seg) { P.copyWithin(3, 0, (N - 1) * 3); const k = seg / d; P[0] = P[3]! + (v.x - P[3]!) * k; P[1] = P[4]! + (v.y - P[4]!) * k; P[2] = P[5]! + (v.z - P[5]!) * k; v.n = Math.min(N, v.n + 1); d -= seg; }
   }
   return {
+    handle(e) {
+      if (e.type !== 'fx') return;
+      if (e.fx === 'syn_landslide') { // Schollen kippen aus dem Boden und rutschen nach außen
+        for (let i = 0; i < 9 && lobs.length < 24; i++) { const a = (i / 9) * 6.283 + Math.random() * 0.4, r0 = e.r * (0.25 + 0.2 * Math.random()), r1 = e.r * (0.7 + 0.3 * Math.random()), s = Math.sin(a), c = Math.cos(a); lobs.push({ v: make(LOB.slab, a, Math.random(), false, 0.45 + 0.4 * Math.random()), x: e.x + s * r0, z: e.z + c * r0, x2: e.x + s * r1, z2: e.z + c * r1, t: 0, dur: 0.42 + 0.2 * Math.random(), seen: 0, from: 0, arc: 0.9 + 0.8 * Math.random(), blot: 0.5 }); }
+        return;
+      }
+      if (e.fx !== 'boulder' || e.x2 === undefined || e.z2 === undefined || lobs.length > 24) return; const v = make(LOB.boulder, Math.atan2(e.x2 - e.x, e.z2 - e.z), Math.random(), true, 1.05); lobs.push({ v, x: e.x, z: e.z, x2: e.x2, z2: e.z2, t: 0, dur: 0.95, seen: 0, from: 3.1, arc: 2.6, blot: 0.95 });
+    },
     update(dt, s) {
       time.value = (time.value + dt) % 3600; tick++; heads.begin(); bodies.begin(); ribbons = 0;
       if (s) for (const p of s.state.projectiles) {
@@ -71,10 +97,19 @@ export function createProjectiles(kit: FxKit): FxModule {
         if (l.light) ctx.lights.hold(x, v.y, z, palHex(l.pal)[1], l.light, 6);
         if (l.spark !== undefined && (v.emit -= dt) <= 0) { v.emit = 0.05; const c = palHex(l.pal); kit.emit({ sprite: l.spark, n: 1, x, y: v.y, z, r: 0.12, dir: p.dir + Math.PI, spread: 0.7, speed: [0.5, 2], up: [-0.4, 1], gravity: 4, life: [0.25, 0.5], size: [0.05, 0.12], color: c[0], color2: c[1], hdr: 1.8, stretch: 1.5, spin: 3 }); }
       }
+      // Felswurf: Bogen von der Schulter des Werfers bis zum Einschlag der Zone
+      for (let i = 0; i < lobs.length; ) { const q = lobs[i]!; q.t += dt; const k = q.t / q.dur; if (k >= 1) { lobs[i] = lobs[lobs.length - 1]!; lobs.pop(); continue; } const x = lerp(q.x, q.x2, k), z = lerp(q.z, q.z2, k), g0 = ctx.heightAt(x, z); q.v.x = x; q.v.z = z; q.v.y = g0 + lerp(q.from, q.from ? 0.4 : 0.05, k) + 4 * q.arc * k * (1 - k); air(q.v, x, z, k * k, q.blot, dt); i++; }
+      // Sterne: der Bodenschatten wächst über die ganze Ankündigung, der Brocken stürzt am Ende schräg von links oben herein
+      if (s) for (const z of s.state.zones) {
+        if (!isMeteor(z.look) || z.t >= z.arm || z.shape.k !== 'circle') continue; const left = z.arm - z.t, k = 1 - Math.min(1, left / FALL), g0 = ctx.heightAt(z.x, z.z); let q = stars.get(z.id);
+        if (left > FALL) { const dummy = { dir: 0, seed: (z.id * 0.618) % 1, l: LOB.meteor, age: 0, foe: false } as Vis; head(dummy, HEAD.blot, z.x, g0 + 0.06, z.z, z.shape.r * 0.42 * (z.t / z.arm + 0.2), 0.5 * Math.min(1, z.t * 4)); continue; }
+        if (!q) stars.set(z.id, (q = { v: make(LOB.meteor, z.id, (z.id * 0.618) % 1, z.team === 'foes', 0.62 + z.shape.r * 0.2), x: z.x, z: z.z, x2: 0, z2: 0, t: 0, dur: 0, seen: 0, from: 0, arc: 0, blot: 0 })); q.seen = tick; const off = (1 - k) * HIGH; q.v.x = z.x + off * FROM[0]; q.v.z = z.z + off * FROM[1]; q.v.y = g0 + 0.3 + off; air(q.v, z.x, z.z, k, z.shape.r * 0.42, dt);
+      }
+      for (const [id, q] of stars) if (q.seen !== tick) stars.delete(id);
       for (const v of live.values()) { if (v.seen !== tick) { v.out = v.out < 0 ? 0 : v.out + dt; if (v.out >= FADE) { live.delete(v.id); if (free.length < 48) free.push(v); continue; } } ribbon(v); }
       heads.end(); bodies.end(); trail.visible = ribbons > 0; geo.setDrawRange(0, ribbons * (N - 1) * 6); if (ribbons) for (const a of at) { a.clearUpdateRanges(); a.addUpdateRange(0, ribbons * N * 8); a.needsUpdate = true; }
     },
-    reset() { live.clear(); heads.begin(); heads.end(); bodies.begin(); bodies.end(); trail.visible = false; },
+    reset() { live.clear(); lobs.length = 0; stars.clear(); heads.begin(); heads.end(); bodies.begin(); bodies.end(); trail.visible = false; },
     dispose() { live.clear(); heads.dispose(); bodies.dispose(); ctx.scene.remove(trail); geo.dispose(); tmat.dispose(); },
   };
 }

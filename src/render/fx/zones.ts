@@ -1,12 +1,15 @@
+import { ZoneMotion } from './zoneMotion';
 /** Bodenzonen: gezeichnete Flächen je Aussehen, dazu Flammen, Kristalle, Kuppeln, Licht und Partikel; klingen nach dem Ende aus. */
 import * as THREE from 'three';
 import type { Shape, Zone } from '../../contracts/sim';
 import { lerp } from '../../core/math';
 import { AREA_VERT, areaReach, drawMaterial, InstMesh, palHex, palIndex, SolidBatch, unitQuad, writeShape, zoneUniforms } from './zonesGl';
 import { GROUND_FRAG, GROUND_STYLE } from './zonesGround';
+import { TINT } from './palette';
 import { zoneLook, type ZoneLook } from './zonesLooks';
 import { ZONE_SOLID, zoneGeometries } from './zonesModels';
 import { DOME_FRAG, DOME_VERT, domeGeometry, UPRIGHT, UPRIGHT_FRAG, UPRIGHT_VERT } from './zonesUpright';
+import { reportDanger } from './telegraphs';
 import { SPR, type FxKit, type FxModule } from './types';
 
 /** Ein aufgestellter Teil: Ort relativ zur Zone, Größe, Zufall */
@@ -36,7 +39,8 @@ export function createZones(kit: FxKit): FxModule {
   const upright = (kind: number, x: number, y: number, z: number, w: number, h: number, seed: number, a: number, pal: number, phase = 0, lean = 0, hdr = 1) => { const o = ups.push(); if (o < 0) return; U[o] = x; U[o + 1] = y; U[o + 2] = z; U[o + 3] = kind; U[o + 4] = w; U[o + 5] = h; U[o + 6] = seed; U[o + 7] = a; U[o + 8] = pal; U[o + 9] = phase; U[o + 10] = lean; U[o + 11] = hdr; };
   function plan(v: Vis) {
     const l = v.look, add = (n: number, up: boolean, rim: boolean) => { for (let i = 0; i < n; i++) { const [x, z] = inShape(v.shape, frac(i * 0.618 + v.seed), rnd(i + v.seed * 9, 1.7), rim), k = rnd(i, v.seed + 3); v.bits.push({ x, z, s: 0.55 + 0.8 * rnd(i + 5, v.seed), k, rot: k * 6.283, tilt: (rnd(i + 2, v.seed + 7) - 0.5) * 0.6, up, kind: i }); } };
-    if (l.up) { const n = Math.min(v.burst ? 16 : 26, Math.max(3, Math.round(v.area * (l.upN ?? 1) * dense))); add(n, true, !!l.upRim); }
+    const ring = l.ground === 'fire' && !v.foe && v.shape.k !== 'rect'; // eigenes Feuer brennt nur am Rand
+    if (l.up) { const n = ring ? Math.max(5, Math.round(v.reach * 4.4 * dense)) : Math.min(v.burst ? 14 : 20, Math.max(3, Math.round(v.area * (l.upN ?? 1) * (l.ground === 'fire' ? 0.6 : 1) * dense))); add(n, true, ring || !!l.upRim); }
     if (l.solid === 'jaw') v.bits.push({ x: 0, z: 0, s: 1.15, k: 0, rot: 0, tilt: 0, up: false, kind: 0 }); else if (l.solid) add(Math.min(22, Math.max(3, Math.round(v.area * (l.solidN ?? 1) * (0.6 + 0.4 * dense)))), false, l.solid === 'ice');
   }
   function begin(z: Zone): Vis {
@@ -46,7 +50,7 @@ export function createZones(kit: FxKit): FxModule {
   /** Partikel beim Einschlag kurzer Zonen */
   function impact(v: Vis) {
     const [core, main, dark] = palHex(v.look.pal), s = v.shape, off = s.k === 'rect' ? (s.offset ?? 0) + s.l / 2 : s.k === 'circle' ? s.offset ?? 0 : 0, x = v.x + Math.sin(v.rot) * off, z = v.z + Math.cos(v.rot) * off, r = s.k === 'rect' ? Math.min(s.l, s.w) * 0.5 : s.r, g = v.look.ground, n = Math.min(26, 8 + v.area * 0.8);
-    if (g === 'fire') { kit.emit({ sprite: SPR.streak, n, x, y: v.y + 0.3, z, r: r * 0.4, speed: [2, r * 3], up: [3, 7], gravity: 9, drag: 1.5, life: [0.35, 0.8], size: [0.12, 0.24], color: core, color2: main, hdr: 2.2, stretch: 3 }); kit.emit({ sprite: SPR.smoke, n: 6, x, y: v.y + 0.5, z, r: r * 0.6, speed: [0.3, 1], up: [0.8, 1.8], life: [0.7, 1.2], size: [0.7, 1.2], grow: 1.6, color: '#4a3a3c', alpha: 0.5 }); }
+    if (g === 'fire') { kit.emit({ sprite: SPR.streak, n, x, y: v.y + 0.3, z, r: r * 0.4, speed: [2, r * 3], up: [3, 7], gravity: 9, drag: 1.5, life: [0.35, 0.8], size: [0.12, 0.24], color: core, color2: main, hdr: 2.2, stretch: 3 }); kit.emit({ sprite: SPR.smoke, n: 6, x, y: v.y + 0.5, z, r: r * 0.6, speed: [0.3, 1], up: [0.8, 1.8], life: [0.7, 1.2], size: [0.7, 1.2], grow: 1.6, color: TINT.smoke, color2: TINT.smokeLo, alpha: 0.5 }); }
     else if (g === 'quake' || g === 'plain') { kit.emit({ sprite: SPR.shard, n, x, y: v.y + 0.15, z, r: r * 0.7, speed: [1, 3.5], up: [2.5, 6], gravity: 14, life: [0.4, 0.8], size: [0.08, 0.2], color: '#cfc6b8', color2: '#6a6472', spin: 6 }); kit.emit({ sprite: SPR.smoke, n: 7, x, y: v.y + 0.2, z, r, speed: [0.5, 1.6], up: [0.3, 0.9], drag: 2, life: [0.5, 1], size: [0.6, 1.1], grow: 1.7, color: '#b3a99b', alpha: 0.45 }); }
     else if (g === 'frost') kit.emit({ sprite: SPR.shard, n, x, y: v.y + 0.3, z, r: r * 0.6, speed: [1.5, 4], up: [2, 5], gravity: 11, life: [0.35, 0.8], size: [0.09, 0.2], color: core, color2: main, hdr: 1.4, spin: 5 });
     else kit.emit({ sprite: SPR.streak, n, x, y: v.y + 0.3, z, r: r * 0.5, speed: [1.5, 5], up: [1.5, 5], gravity: 4, drag: 2, life: [0.3, 0.7], size: [0.1, 0.2], color: core, color2: g === 'storm' ? main : dark, hdr: 1.9, stretch: 2.5 });
@@ -70,7 +74,7 @@ export function createZones(kit: FxKit): FxModule {
     for (const b of v.bits) {
       const x = v.x + cs * b.x + sn * b.z, z = v.z - sn * b.x + cs * b.z, far = Math.hypot(b.x, b.z) / Math.max(0.5, v.reach), grow = outBack((v.age - far * 0.16) / 0.26);
       if (b.up) {
-        const [w, h] = l.upSize ?? [0.7, 1]; if (l.up === 'curl') { const ph = frac(time.value * 0.22 + b.k), a = Math.min(1, ph * 5) * env; upright(UPRIGHT.curl, x + Math.sin(b.rot) * ph * 0.5, v.y - 0.35 + ph * 0.75, z + Math.cos(b.rot) * ph * 0.5, w * b.s * (0.6 + ph * 0.7), h * b.s * (0.6 + ph * 0.7), b.k, a * 0.92, pal, ph); }
+        const small = l.ground === 'fire' ? Math.min(1, 0.35 + v.reach * 0.24) : 1, w = (l.upSize?.[0] ?? 0.7) * small, h = (l.upSize?.[1] ?? 1) * small; if (l.up === 'curl') { const ph = frac(time.value * 0.22 + b.k), a = Math.min(1, ph * 5) * env; upright(UPRIGHT.curl, x + Math.sin(b.rot) * ph * 0.5, v.y - 0.35 + ph * 0.75, z + Math.cos(b.rot) * ph * 0.5, w * b.s * (0.6 + ph * 0.7), h * b.s * (0.6 + ph * 0.7), b.k, a * 0.92, pal, ph); }
         else { const k = v.burst ? Math.min(1, v.age * 9) * Math.max(0, 1 - v.age / BURST) * 1.5 : grow * (0.25 + 0.75 * env) * (env <= 0 ? 0 : 1), bob = l.up === 'wisp' ? 0.25 + 0.2 * Math.sin(time.value * 1.6 + b.rot) : 0; if (k > 0.02) upright(UPRIGHT[l.up!], x, v.y + bob, z, w * b.s * (0.5 + 0.5 * k), h * b.s * k * (1.12 - 0.4 * far), b.k, Math.min(1, env * 2.2), pal, 0, b.tilt * 0.25, v.burst ? 1.2 : 1); }
       } else if (l.solid === 'arrow') { // fällt schräg ein, steckt, verschwindet
         const cyc = v.burst ? v.age / 0.6 : time.value * 0.95 + b.k * 3, ph = v.burst ? Math.min(1, cyc) : frac(cyc), n = Math.floor(cyc), rx = frac(b.k * 13.7 + n * 0.37), rz = frac(b.k * 5.1 + n * 0.71), [ax, az] = inShape(v.shape, rx, rz, false), X = v.x + cs * ax + sn * az, Z = v.z - sn * ax + cs * az, fall = Math.min(1, ph / 0.22), hgt = (1 - fall) * 9; if (dying && ph < 0.22) continue;
@@ -85,19 +89,20 @@ export function createZones(kit: FxKit): FxModule {
     const li = l.light ?? 0; if (li && !(v.shape.k === 'ring' && v.shape.r > 9)) { const fl = l.ground === 'fire' ? 0.8 + 0.2 * Math.sin(time.value * 13 + v.seed) * Math.sin(time.value * 7.7) : l.ground === 'storm' ? 0.4 + 0.6 * rnd(Math.floor(time.value * 14), v.seed) : 1, gain = l.ground === 'seal' ? 0.4 + 2 * Math.max(0, v.progress) : 1; ctx.lights.hold(v.x + sn * (v.shape.k === 'rect' ? v.shape.l / 2 : 0), v.y + 1, v.z + cs * (v.shape.k === 'rect' ? v.shape.l / 2 : 0), palHex(l.pal)[1], li * fl * gain * env, 3.5 + v.reach * 1.6); }
     if (!v.burst && !dying) { v.emit -= dt; if (v.emit <= 0) { v.emit = 0.11 / Math.min(1.6, 0.6 + v.area * 0.05); stream(v); } }
   }
+  const motion = new ZoneMotion();
   return {
     update(dt, s) {
       time.value = (time.value + dt) % 3600; tick++; ground.begin(); ups.begin(); domes.begin(); solids.begin();
       if (s) for (const z of s.state.zones) {
-        if (z.t < z.arm) continue; let v = live.get(z.id); if (!v) live.set(z.id, (v = begin(z)));
-        v.seen = tick; v.shape = z.shape; v.rot = z.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? s.state.actors.find((a) => a.id === z.followId) : undefined;
-        v.x = f ? lerp(f.px, f.x, s.alpha) : z.x; v.z = f ? lerp(f.pz, f.z, s.alpha) : z.z; if (f) v.y = ctx.heightAt(v.x, v.z);
+        if (z.t < z.arm) continue; if (z.team === 'foes' && z.progress === undefined) reportDanger(kit, z.x, z.z, z.rot, z.shape); let v = live.get(z.id); if (!v) live.set(z.id, (v = begin(z)));
+        v.seen = tick; v.shape = z.shape; const m = motion.at(z, s.state.tick, s.alpha); v.rot = m.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? s.state.actors.find((a) => a.id === z.followId) : undefined;
+        v.x = f ? lerp(f.px, f.x, s.alpha) : m.x; v.z = f ? lerp(f.pz, f.z, s.alpha) : m.z; if (f) v.y = ctx.heightAt(v.x, v.z);
       }
       // Dauerflächen unten, Einschläge zuletzt (liegen oben)
       for (const burst of [false, true]) for (const v of live.values()) { if (v.burst !== burst) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= FADE) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
       ground.end(); ups.end(); domes.end(); solids.end();
     },
-    reset() { live.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },
+    reset() { motion.clear(); live.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },
     dispose() { live.clear(); for (const m of [ground, ups, domes, solids]) m.dispose(); },
   };
 }

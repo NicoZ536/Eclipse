@@ -23,28 +23,28 @@ export function onHit(st: Stage, e: Ev<'hit'>) {
   const p = e.crit ? (e.heavy ? 2.4 : 1.9) : e.heavy ? 1.65 : 0.85; strike(st, e.element, x, y, z, e.dir, p);
   if (e.element === 'physical' && a && a.team === 'heroes') k.emit({ sprite: SPR.splat, n: 4, x, y, z, dir: e.dir, spread: 0.8, speed: [1.5, 4], up: [0.5, 2.4], gravity: 12, life: [0.3, 0.5], size: [0.12, 0.24], color: TINT.blood });
   if (e.crit) { // Stern über der Trefferstelle, Schnittlinie quer zur Schlagrichtung
-    k.emit({ sprite: SPR.star, n: 1, x, y: y + 0.1, z, life: 0.26, size: 2.7, grow: 0.5, spin: 0, color: e.element === 'physical' ? '#ffe2a0' : c.main, hdr: 2.2 }); k.emit({ sprite: SPR.impact, n: 1, x, y, z, life: 0.22, size: 1.7, grow: 1.6, color: e.element === 'physical' ? TINT.gold : c.main, hdr: 1.7 });
+    k.emit({ sprite: SPR.star, n: 1, x, y: y + 0.1, z, life: 0.16, size: 1.9, grow: 0.5, spin: 0, color: e.element === 'physical' ? '#ffe2a0' : c.main, hdr: 2.2 }); k.emit({ sprite: SPR.impact, n: 1, x, y, z, life: 0.16, size: 1.4, grow: 1.5, color: e.element === 'physical' ? TINT.gold : c.main, hdr: 1.7 });
     k.lance(x - sx * 1.1, y, z - sz * 1.1, e.dir, 3.4, 0.16, e.element === 'physical' ? '#ffe2a0' : c.core, 0.22, 1.8);
   }
   if (e.heavy) { k.decal({ sprite: SPR.ring, x, z, r: 1.35 * Math.sqrt(p), color: c.main, life: 0.36, hdr: 1.5, from: 0.25 }); dust(k, x, z, 0.55, 5, 0.5); chips(k, x, z, 0.8, 5, 4.5, e.element === 'physical' ? TINT.stone : c.main); if (e.crit) mark(k, e.element, x, z, 1.3, 1.3); }
   if (p > 1) st.light(x, y + 0.3, z, c.main, 8 * p, 7, 0.22);
-  if (mine) { k.ctx.kick(e.dir, e.heavy ? 0.2 : e.crit ? 0.13 : 0.045); } else if (me) { k.ctx.kick(e.dir, e.heavy ? 0.3 : 0.14); if (e.heavy) { k.ctx.flash('#ff2a2a', 0.16, 0.25); k.ctx.shake(x, z, 0.3); } }
+  if (mine) { k.ctx.kick(e.dir, e.heavy ? 0.2 : e.crit ? 0.13 : 0.045); } else if (me) { k.ctx.kick(e.dir, e.heavy ? 0.3 : 0.14); if (e.heavy) { st.flash('#ff2f14', 0.08); k.ctx.shake(x, z, 0.3); } }
   if ((mine || me) && (e.heavy || e.crit)) { pair[0] = e.srcId; pair[1] = e.dstId; k.ctx.hitstop(pair, e.heavy && e.crit ? 0.1 : e.heavy ? 0.08 : 0.055); }
 }
 
 export function onHeal(st: Stage, e: Ev<'heal'>) {
   const a = st.actor(e.dstId), k = st.k; if (!a || e.amount < 1) return; const big = Math.min(1, e.amount / Math.max(1, a.stats.maxHp * 0.15)), h = tall(a);
-  if (big < 0.25) { k.emit({ sprite: SPR.glow, n: 1, x: a.x, y: h * 0.5, z: a.z, r: 0.45, rim: true, up: [0.8, 1.4], life: 0.6, size: 0.2, grow: 0.3, color: '#6fe8a0', hdr: 2 }); return; }
-  k.pillar(a.x, a.z, h * 2.4, 0.7, '#58e89a', 0.75 + big * 0.2, 1.5); k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 1.5, color: '#58e89a', life: 0.5, hdr: 1.6 });
-  k.emit({ sprite: SPR.leaf, n: 5 + 5 * big, x: a.x, y: 0.4, z: a.z, r: 0.65, rim: true, dir: undefined, speed: 0.2, up: [1.4, 2.6], drag: 0.7, life: [0.6, 1], size: [0.18, 0.32], color: '#a8f0b0', color2: '#2a9a60', hdr: 1.5, spin: 2 }); motes(k, a.x, a.z, 0.7, 6 * big, '#8affb8');
+  if (big < 0.25) { k.emit({ sprite: SPR.glow, n: 1, x: a.x, y: h * 0.5, z: a.z, r: 0.45, rim: true, up: [0.8, 1.4], life: 0.6, size: 0.2, grow: 0.3, color: TINT.heal, hdr: 2 }); return; }
+  k.pillar(a.x, a.z, h * 2.4, 0.7, TINT.heal, 0.75 + big * 0.2, 1.5); k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 1.5, color: TINT.heal, life: 0.5, hdr: 1.6 });
+  k.emit({ sprite: SPR.leaf, n: 5 + 5 * big, x: a.x, y: 0.4, z: a.z, r: 0.65, rim: true, dir: undefined, speed: 0.2, up: [1.4, 2.6], drag: 0.7, life: [0.6, 1], size: [0.18, 0.32], color: '#b4f08a', color2: '#2f5a2c', hdr: 1.5, spin: 2 }); motes(k, a.x, a.z, 0.7, 6 * big, TINT.heal);
 }
 
 export function onParry(st: Stage, e: Ev<'parry'>) {
   const k = st.k, a = st.actor(e.dstId), b = st.actor(e.srcId), y = a ? chest(a) + 0.15 : 1.3, x = a && b ? a.x + (b.x - a.x) * 0.35 : e.x, z = a && b ? a.z + (b.z - a.z) * 0.35 : e.z;
-  k.emit({ sprite: SPR.star, n: 1, x, y, z, life: 0.34, size: 4, grow: 0.5, spin: 0, color: '#fff6dc', hdr: 3 }); k.emit({ sprite: SPR.impact, n: 1, x, y, z, life: 0.28, size: 2.3, grow: 1.7, color: TINT.gold, hdr: 2.6 });
+  k.emit({ sprite: SPR.star, n: 1, x, y, z, life: 0.18, size: 2.6, grow: 0.5, spin: 0, color: '#fff6dc', hdr: 3 }); k.emit({ sprite: SPR.impact, n: 1, x, y, z, life: 0.18, size: 1.8, grow: 1.5, color: TINT.gold, hdr: 2.6 });
   k.emit({ sprite: SPR.streak, n: 26, x, y, z, speed: [4, 12], up: [0, 6], gravity: 12, drag: 1.6, life: [0.25, 0.6], size: [0.25, 0.5], stretch: 1.1, color: '#ffe09a', color2: '#e0601a', hdr: 3 });
-  k.emit({ sprite: SPR.ring, n: 1, x, y, z, life: 0.3, size: 0.8, grow: 4, color: '#bcd8ff', hdr: 2.2 }); k.decal({ sprite: SPR.ring, x, z, r: 3, color: '#ffe0a0', life: 0.5, hdr: 2 });
-  st.light(x, y, z, '#ffe6b0', 45, 11, 0.35); if (st.local(e.srcId) || st.local(e.dstId)) { k.ctx.flash('#fff0d0', 0.14, 0.16); pair[0] = e.srcId; pair[1] = e.dstId; k.ctx.hitstop(pair, 0.1); } k.ctx.shock(x, z, 0.5); k.ctx.shake(x, z, 0.3);
+  k.emit({ sprite: SPR.ring, n: 1, x, y, z, life: 0.3, size: 0.8, grow: 4, color: '#bcd8ff', hdr: 2.2 }); k.decal({ sprite: SPR.ring, x, z, r: 2.2, color: '#ffe0a0', life: 0.4, hdr: 1.6 });
+  st.light(x, y, z, '#ffe6b0', 45, 11, 0.35); if (st.local(e.srcId) || st.local(e.dstId)) { st.flash('#fff0d0'); pair[0] = e.srcId; pair[1] = e.dstId; k.ctx.hitstop(pair, 0.1); } k.ctx.shock(x, z, 0.5); k.ctx.shake(x, z, 0.3);
 }
 
 export function onMiss(st: Stage, e: Ev<'miss'>) {

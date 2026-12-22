@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
-import type { Actor } from '../contracts/sim';
+import type { Actor, FigureLook } from '../contracts/sim';
 import type { RegionId } from '../contracts/ids';
 import { lerp, lerpAngle } from '../core/math';
 import { Companions, Regions, Summons } from '../sim/registry';
@@ -22,7 +22,7 @@ export class FigureStage {
   clear() { for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.stops.clear(); this.queue = null; }
   /** Modelle der Region nach und nach bauen: häufige Gegner zuerst, dann Beschwörungen, Boss, Begleiter */
   preload(region: RegionId) {
-    const r = Regions.find(region), ids: string[] = [...(r?.enemies ?? [])].sort((a, b) => b.w - a.w).map((e) => e.id); ids.push(...Summons.all().map((s) => s.id)); if (r?.boss) ids.push(r.boss); ids.push(...Companions.all().map((c) => c.id)); if (region === 'hub') ids.unshift('training_dummy');
+    const r = Regions.find(region), ids: (string | { id: string; look: FigureLook })[] = [...(r?.enemies ?? [])].sort((a, b) => b.w - a.w).map((e) => e.id); ids.push(...Summons.all().map((s) => s.id)); if (r?.boss) ids.push(r.boss); ids.push(...Companions.all().map((c) => (c.look ? { id: c.id, look: c.look } : c.id))); if (region === 'hub') ids.unshift('training_dummy');
     this.queue = prewarmFigures(ids, this.q()); this.tick = 0;
   }
   /** Höchstens ein teurer Modellbau alle vier Bilder; bereits Gebautes wird übersprungen */
