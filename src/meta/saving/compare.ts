@@ -20,8 +20,9 @@ function sorted(v: unknown): unknown { if (Array.isArray(v)) return v.map(sorted
 /** Was nie rückwärts laufen sollte (docs/befunde/speicherabgleich.md, E): nur Warnzeichen, nie Grund zum Ablehnen. */
 export function setbacks(before: ProfileSave, after: ProfileSave): number {
   let n = 0; const less = (a: number | undefined, b: number | undefined) => { if ((b ?? 0) < (a ?? 0)) n++; };
-  for (const c of before.characters) { const d = after.characters.find((x) => x.id === c.id); if (!d) continue; less(c.level, d.level); for (const k in c.stats) less(c.stats[k as 'kills'], d.stats[k as 'kills']); }
+  // Nachschlagen statt suchen: Der Server vergleicht fremde Stände, in denen tausende Einträge stehen können
+  const now = new Map(after.characters.map((c) => [c.id, c])); for (const c of before.characters) { const d = now.get(c.id); if (!d) continue; less(c.level, d.level); for (const k in c.stats) less(c.stats[k as 'kills'], d.stats[k as 'kills']); }
   for (const b in before.hub.buildings) less(before.hub.buildings[b as 'smithy'], after.hub.buildings[b as 'smithy']);
-  for (const [a, b] of [[Object.keys(before.story.bosses), Object.keys(after.story.bosses)], [before.story.unlockedRegions, after.story.unlockedRegions], [before.story.unlockedDifficulties, after.story.unlockedDifficulties], [before.story.goals, after.story.goals], [before.story.lore, after.story.lore]] as string[][][]) if (a!.some((x) => !b!.includes(x))) n++;
+  for (const [a, b] of [[Object.keys(before.story.bosses), Object.keys(after.story.bosses)], [before.story.unlockedRegions, after.story.unlockedRegions], [before.story.unlockedDifficulties, after.story.unlockedDifficulties], [before.story.goals, after.story.goals], [before.story.lore, after.story.lore]] as string[][][]) { const have = new Set(b); if (a!.some((x) => !have.has(x))) n++; }
   return n;
 }

@@ -248,15 +248,15 @@ JSON unter `api/`, relativ zur Spielseite. Fehler: passender HTTP-Status und `{e
 - **Passwort ändern** beendet alle anderen Sitzungen. **Überall abmelden** ebenso. **Konto löschen** verlangt das Passwort und lässt den Stand auf dem Gerät.
 - **Ursprung:** Jeder Zugriff außer `GET` und jeder WebSocket verlangt ein `Origin`, das genau einem Eintrag in `ECLIPSE_ORIGIN` entspricht. Fehlt es oder weicht es ab: 403 `bad_origin`. CORS-Freigaben gibt es nicht.
 
-| Drosselung | je Konto | je Adresse (IPv6: /64) |
+| Drosselung | je Name | je Adresse (IPv6: /64) |
 |---|---|---|
-| Anmelden, Passwortabfrage | nach 5 Fehlern Wartezeit 30 s, verdoppelt bis 15 min | 20 Fehler je 15 min |
-| Wiederherstellen | 5 je Stunde | 10 je Stunde |
+| Anmelden, Passwortabfrage | von derselben Adresse nach 5 Fehlern Wartezeit 30 s, verdoppelt bis 15 min; von allen Adressen zusammen 60 Fehler je Stunde, ausgenommen Adressen, die sich mit diesem Namen schon angemeldet haben | 20 Fehler je 15 min |
+| Wiederherstellen | – | 10 je Stunde |
 | Registrieren | – | 5 je Stunde |
 | Spielstand schreiben | 20 je Minute | – |
 | übrige Zugriffe | – | 300 je Minute |
 
-Die Wartezeit je Konto sperrt nur neue Anmeldungen; bestehende Sitzungen spielen weiter. Zähler liegen im Speicher und sind nach einem Neustart leer.
+Namen sind in Räumen für alle sichtbar. Eine Wartezeit allein je Name ließe Fremde den Besitzer aussperren, mit einem Fehlversuch je Viertelstunde auf Dauer; darum gilt sie je Name und Adresse. Der Wiederherstellungscode hat 100 Bit und braucht keine Grenze je Name. Bestehende Sitzungen spielen immer weiter, ihre Passwortabfragen zählen getrennt von fremden Anmeldeversuchen. Zähler liegen im Speicher und sind nach einem Neustart leer.
 
 **Protokoll:** Zeit, Vorgang, Kontonummer, Ergebnis, Dauer. Nie Passwort, Code, Cookie, Anfragekörper oder eingegebener Name. Ein Passwort im Namensfeld ist ein häufiges Versehen, darum wird auch bei Fehlversuchen kein Name geschrieben. Adressen erscheinen nur gekürzt bei Drosselung.
 
@@ -295,7 +295,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 
 **Abmelden** lädt Offenes hoch und zeigt danach den Gaststand. Der Kontostand bleibt auf dem Gerät, bis sich dort jemand mit diesem Konto anmeldet; „Konto von diesem Gerät entfernen“ löscht ihn nach Rückfrage.
 
-**Fassungen auf dem Server:** die aktuelle, dazu je eine, die mindestens 10 Minuten, 1 Stunde, 1 Tag und 1 Woche alt ist; jede Fassung unmittelbar vor einer Laufabrechnung 7 Tage; Konfliktstände, vor einer Wiederherstellung und vor einer Übernahme abgelöste Stände 30 Tage (höchstens fünf). Wiederherstellen erzeugt eine neue Fassung, es dreht nie zurück.
+**Fassungen auf dem Server:** die aktuelle, dazu je eine, die mindestens 10 Minuten, 1 Stunde, 1 Tag und 1 Woche alt ist; jede Fassung unmittelbar vor einer Laufabrechnung 7 Tage; Konfliktstände, vor einer Wiederherstellung und vor einer Übernahme abgelöste Stände 30 Tage (höchstens fünf). Alle Fassungen eines Kontos belegen gepackt höchstens 4 MB (üblich sind unter 2 MB); darüber weichen die ältesten, die aktuelle nie. Wiederherstellen erzeugt eine neue Fassung, es dreht nie zurück.
 
 ### 2.5 Abrechnung von Mehrspielerläufen
 
@@ -304,7 +304,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 3. In **einer** Transaktion: aktuellen Stand lesen, `restoreRaw`, Geschichten und Funde eintragen, `applyRunResult`, neue Fassung mit Quelle `run`, Eintrag auf `booked` mit Zusammenfassung. Ein zweiter Versuch findet `booked` und liefert dieselbe Zusammenfassung.
 4. `booked` geht an den Browser. Er übernimmt die Fassung, bevor er wieder speichert, und zeigt die Zusammenfassung des Servers. Er rechnet selbst nicht ab.
 5. Lädt der Browser danach noch einen Stand mit alter Basis hoch, ist das ein gewöhnlicher Konflikt. War darin nichts Eigenes offen, löst er sich still.
-6. Scheitert die Buchung (etwa `save_newer` nach einem Rückrollen), bleibt der Eintrag offen und wird bei nächster Gelegenheit nachgeholt.
+6. Scheitert die Buchung (etwa `save_newer` nach einem Rückrollen), bleibt der Eintrag mit dem vollen Endstand offen. Nachgeholt wird er beim nächsten `GET account` dieses Kontos oder beim Start des Dienstes.
 
 In der Zuflucht eines Raums handelt, schmiedet und lernt der Browser wie im Solo; `MetaAction` sind Funktionen und lassen sich nicht verschicken. Der Server sieht das Ergebnis als neue Fassung.
 
@@ -313,6 +313,7 @@ In der Zuflucht eines Raums handelt, schmiedet und lernt der Browser wie im Solo
 | Schritt | Bei Verstoß |
 |---|---|
 | Größe gepackt und entpackt höchstens 1 MB (Entpacken bricht dort ab) | 413 |
+| Vor dem Aufbauen: höchstens 150 000 Werte und 500 Zahlen als Schlüssel, danach höchstens 100 Charaktere (ein voller Stand mit sechs hat 33 000 Werte, keine solchen Schlüssel) | 422 `save_invalid` |
 | Hülle lesbar, `format` stimmt, Prüfsumme über `data` stimmt | 422 `save_invalid` |
 | `version` nicht höher als bekannt | 422 `save_newer` |
 | `restoreRaw` läuft durch | 422 `save_invalid` |
@@ -641,7 +642,7 @@ Das Paket entsteht auf dem Entwicklungsrechner oder in der CI: `npm ci && npm ru
 - War der Dienst um 4:17 Uhr aus, holt er es beim Start nach. Schlägt eine Sicherung fehl, bleiben die alten liegen, der Dienst versucht es stündlich erneut und `eclipse status` meldet es.
 - Unter 500 MB freiem Platz bleibt nur noch die jüngste Sicherung; unter 100 MB nimmt der Dienst keine Registrierungen mehr an, Spielstände weiterhin.
 - Die Sicherungen liegen auf demselben Rechner. Gegen einen Plattenschaden hilft nur eine Kopie nach außerhalb; der Ordner `sicherungen/taeglich` ist dafür in sich vollständig. Er enthält Passworthashes und gehört verschlüsselt oder unter Verschluss.
-- **Wiederherstellen:** `eclipse wiederherstellen <datei>` prüft die Sicherung, hält an, legt die jetzige Datenbank in `daten/` beiseite, setzt ein und startet. Geräte mit neuerem Stand erkennen den Rückschritt daran, dass ihre Fassung größer ist als die des Servers. Das gilt als Konflikt, der Spieler wählt.
+- **Wiederherstellen:** `eclipse wiederherstellen <datei>` prüft die Sicherung, hält an, legt die jetzige Datenbank in `daten/` beiseite, setzt ein und startet. Geräte mit neuerem Stand erkennen den Rückschritt daran, dass ihre Fassung größer ist als die des Servers. Das gilt als Konflikt, der Spieler wählt. Neue Fassungen zählen danach ab der Uhrzeit weiter (`meta.rev_floor`), damit keine Nummer zweimal vorkommt. Alle Geräte melden sich neu an, denn eine alte Sicherung würde sonst inzwischen abgemeldete wieder einlassen.
 
 ### 4.9 Umzug von der bisherigen Seite
 
