@@ -1,0 +1,18 @@
+/**
+ * Dauerhafte Eigenschaften von Gegnern: Elementwiderstände, Elite-Haken und Bossregeln.
+ * Nutzt die Effekthaken des Kampfsystems (`effectsOf` liest `actor.mem.fx`), damit Schaden an einer Stelle berechnet wird.
+ */
+import type { Actor } from '../../contracts/sim';
+import type { EffectDef } from '../../contracts/defs';
+import type { World } from '../World';
+import { EliteMods, Enemies } from '../registry';
+
+const resist: EffectDef = { id: 'ai_resist', incoming: ({ a, element }) => 1 - (Enemies.find(a.defId)?.resist?.[element] ?? 0) };
+const elite: EffectDef = { id: 'ai_elite', onHit: ({ w, a, target }) => { for (const id of a.elite) EliteMods.find(id)?.onHit?.(w, a, target); } };
+/** Verwundbarkeitsfenster und Schutzphasen der Bosse: mem.taken ist ein Schadensfaktor. */
+const bossGuard: EffectDef = { id: 'ai_boss', incoming: ({ a }) => a.mem.taken ?? 1 };
+
+export function attachPassives(_w: World, a: Actor) {
+  const l: { def: EffectDef; value: number }[] = []; if (Enemies.find(a.defId)?.resist) l.push({ def: resist, value: 1 });
+  if (a.elite.length) l.push({ def: elite, value: 1 }); if (a.boss) l.push({ def: bossGuard, value: 1 }); a.mem.fx = l;
+}
