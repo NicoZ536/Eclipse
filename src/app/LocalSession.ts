@@ -3,6 +3,7 @@ import type { GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent } from '.
 import { TICK } from '../contracts/sim';
 import type { CompanionId } from '../contracts/ids';
 import { World } from '../sim/World';
+import { adoptNav, prepareNav } from '../sim/ai/nav';
 import { newId } from '../meta/common';
 
 /** Lokal simulierte Welt: Solo mit KI-Begleiter. */
@@ -11,7 +12,8 @@ export class LocalSession implements GameSession {
   /** Kennung des Laufs für den Zwischenstand im Spielstand */ readonly runId = newId();
   alpha = 0; private acc = 0; private out: SimEvent[] = [];
   constructor(spec: MapSpec, setup: PlayerSetup, companion: CompanionId | null) {
-    this.world = new World(spec); this.localId = this.world.addPlayer(setup).id;
+    this.world = new World(spec); adoptNav(this.world.map, prepareNav(this.world.map)); // beim Betreten der Welt, sonst stünde das erste gezeigte Bild rund eine Zehntelsekunde
+    this.localId = this.world.addPlayer(setup).id;
     if (companion) this.world.addCompanion(this.localId, companion, setup.level);
     this.out.push(...this.world.drain());
   }

@@ -111,6 +111,14 @@ describe('Klangdateien', () => {
     h.setup = { abilities: ['neu'], ultimate: 'none' }; await frames(a, session(h), 'game', 3); expect(fetches).toEqual(['bash.mp3', 'neu.mp3']);
     const b = createAudio(), g = session(); (g.state as any).actors = []; fetches = []; await tap(b); await frames(b, g, 'game', 3); expect(fetches).toEqual([]); g.state.actors.push(hero({ setup: null }) as any); await frames(b, g, 'game', 3); expect(fetches).toEqual(['bash.mp3']);
   });
+  it('rechnet Ersatzklänge erst, wenn sie erklingen, nicht für die ganze Ausrüstung beim Betreten', async () => {
+    MANIFEST.sfx.ab_shield_bash = ['bash.mp3']; for (const n of ['click', 'hit', 'swing_light', 'dodge']) MANIFEST.sfx[n] = [`${n}.mp3`]; net['bash.mp3'] = new Promise(() => {});
+    const a = createAudio(), g = session(); await tap(a); const made = vi.spyOn(ctx, 'createBuffer'); await frames(a, g, 'game', 3); expect(made).not.toHaveBeenCalled(); expect(fetches).toContain('bash.mp3');
+    a.handle(cast, g); expect(made).toHaveBeenCalledTimes(1); ctx.currentTime += 1; a.handle(cast, g); expect(made).toHaveBeenCalledTimes(1); expect(started).toHaveLength(2);
+  });
+  it('lädt seltene lange Klänge zuletzt vor', async () => {
+    MANIFEST.sfx.levelup = ['levelup.mp3']; MANIFEST.sfx.hit = ['hit.mp3']; const a = createAudio(); await tap(a); fetches = []; await frames(a, session(), 'game', 5); expect(fetches.at(-1)).toBe('levelup.mp3');
+  });
   it('bleibt bei 404 einer Fähigkeitsdatei hörbar', async () => {
     MANIFEST.sfx.ab_shield_bash = ['bash.mp3']; net['bash.mp3'] = 404; const g = session(), a = createAudio(); await tap(a); for (let i = 0; i < 5; i++) { ctx.currentTime += 1; a.handle(cast, g); await flush(); } expect(started).toHaveLength(5);
   });
@@ -174,4 +182,15 @@ it.each([16000, 22050, 24000, 32000, 44100, 48000])('Alle Rezepte sind bei %i Hz
       let bad = 0, loud = 0; for (const v of d) { if (!Number.isFinite(v)) bad++; else if (Math.abs(v) > 0.99) loud++; } expect(bad, name).toBe(0); expect(loud / n, name).toBeLessThan(0.01);
     }
   } finally { Math.random = random; }
+});
+
+it('Ein reiner Tonklang entspricht Wert für Wert der ausgeschriebenen Rechnung', () => {
+  for (const name of ['levelup', 'shrine', 'downed', 'gold']) {
+    const r = RECIPES[name]!, sr = 48000, n = Math.ceil(r.dur * sr), d = new Float32Array(n); renderRecipe({ sampleRate: sr, createBuffer: () => ({ getChannelData: () => d }) } as any, r); const ph = r.tones!.map(() => 0); let off = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr, k = t / r.dur, env = Math.min(1, t / Math.max(0.003, r.attack ?? 0.004)) * Math.pow(1 - k, 2.2); let v = 0;
+      r.tones!.forEach(([w, a, b, g], j) => { ph[j] = (ph[j]! + (a * Math.pow(b / a, k)) / sr) % 1; const p = ph[j]!; v += g * (w === 'sine' ? Math.sin(p * 6.2832) : 1 - 4 * Math.abs(p - 0.5)); }); off = Math.max(off, Math.abs(d[i]! - Math.tanh(v * env * 1.2)));
+    }
+    expect(off, name).toBeLessThan(0.001);
+  }
 });

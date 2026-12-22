@@ -70,3 +70,10 @@ Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nac
 - **Zwei Fenster:** `createSaveStore` hält mit `onConflict` an, statt einen neueren Stand zu ersetzen. Neuer heißt: unbekannt und mit höherem Zähler als der geladene. Ein älterer stammt aus einer Ablage, die beim Laden schwieg, und kommt ohne Frage nach `conflictOld`. `App.system.conflict` steht dann bis „Neu laden“ oder „Hier weiterspielen“.
 - **Anzeige:** Alle Störungen stehen in `AppApi.system`; `src/ui/system.ts` zeigt sie über allem anderen. Startfehler vor dem Programm behandelt das Skript in `index.html`.
 - Prüfung: `tests/app.recovery.test.ts`, `npx vite build && node e2e/outage.mjs [Bildordner]`.
+
+## Hauptfaden ohne Hänger
+- **Messen:** `npx vite build && node e2e/perf.mjs` (gut eine Minute, gedrosselt) zeigt je Szene Rechenzeit, Teile, lange Aufgaben samt Ursache, erzwungene Layouts, Müll und Schreibmengen. Zeiten schwanken auf belegten Rechnern stark, gezählte Größen kaum.
+- **Ersatzklänge** (`synth.ts`) entstehen erst, wenn sie erklingen, und einzeln. Vorladen (`Player.load`) holt nur Dateien; seltene lange Klänge wie der Aufstieg stehen am Ende der Liste (`RARE`).
+- **Speichern:** `planSave` merkt sich je Text dessen Kopf und zerlegt nur, was es noch nicht kennt. Die Hülle für den Server entsteht erst beim Übertragen.
+- **Anzeige:** Je Bild erst alles schreiben, dann gesammelt messen, und nur, was seine Größe geändert hat (`plates.ts`).
+- **Simulation:** `resolveAt` und die Flussfelder sind auf Tempo geschrieben und müssen bitgenau dasselbe liefern wie die einfache Fassung (`tests/sim.speed.test.ts`). `LocalSession` rechnet das Wegenetz beim Betreten der Welt.

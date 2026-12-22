@@ -5,7 +5,7 @@ import { cuesFor } from './cues';
 import { DeckBus } from './decks';
 import { MANIFEST } from './manifest';
 import { PRIO, Player, type Cue } from './player';
-import { CORE, Preloader, bossSounds, kitSounds, regionSounds } from './preload';
+import { CORE, Preloader, RARE, bossSounds, kitSounds, regionSounds } from './preload';
 import { Speech } from './speech';
 import { Steps } from './steps';
 import { ZoneWatch } from './zones';
@@ -37,7 +37,7 @@ class AudioEngine implements AudioApi {
     this.ctx = c; const g = () => c.createGain(), comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5;
     this.bus = { master: g(), music: g(), sfx: g(), voice: g(), ambience: g() }; for (const k of ['music', 'sfx', 'voice', 'ambience'] as const) this.bus[k].connect(this.bus.master); this.bus.master.connect(comp).connect(c.destination);
     this.player = new Player(c, this.bus.sfx, BASE, () => this.yaw?.() ?? BASE_YAW + (this.s?.cameraYaw ?? 0)); this.speech = new Speech(c, this.bus.voice, BASE); this.preload = new Preloader(this.player.cache);
-    if (this.s) this.applySettings(this.s); for (const k of ['click', 'hit', 'swing_light', 'dodge']) this.player.buffer(k);
+    if (this.s) this.applySettings(this.s); for (const k of ['click', 'hit', 'swing_light', 'dodge']) this.player.load(k);
     const back = () => { if (document.hidden) return; this.wake(); this.eachDeck((d) => d.resume()); };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) return back(); c.suspend().catch(() => {}); this.eachDeck((d) => d.pause()); });
     window.addEventListener('pageshow', back); window.addEventListener('focus', back);
@@ -63,8 +63,8 @@ class AudioEngine implements AudioApi {
   private hear(a: { x: number; z: number }) { this.player.ear.x = a.x; this.player.ear.z = a.z; }
   /** Eigene Fähigkeiten sofort (auch nach einem Wechsel im Lager), Häufiges und das Gebiet danach im Hintergrund. */
   private prepare(g: GameSession | null, a: Actor | undefined, boss: Actor | null) {
-    if (a) { const key = a.setup ?? a.defId; if (key !== this.kit) { this.kit = key; for (const n of kitSounds(a)) if (MANIFEST.sfx[n]) this.player.buffer(n); } }
-    const region = g?.state.spec.regionId, id = boss?.boss?.id; this.preload.want(`${region ?? ''}/${id ?? ''}`, () => [...(id ? bossSounds(id) : []), ...CORE, ...(region ? regionSounds(region) : [])]);
+    if (a) { const key = a.setup ?? a.defId; if (key !== this.kit) { this.kit = key; for (const n of kitSounds(a)) this.player.load(n); } }
+    const region = g?.state.spec.regionId, id = boss?.boss?.id; this.preload.want(`${region ?? ''}/${id ?? ''}`, () => [...(id ? bossSounds(id) : []), ...CORE, ...(region ? regionSounds(region) : []), ...RARE]);
     if (this.ctx!.state === 'running') this.preload.pump();
   }
   ui(n: Parameters<AudioApi['ui']>[0]) { if (this.ctx) this.play({ name: n, vol: 1, prio: PRIO.own, fallback: n === 'forge' ? 'equip' : n === 'trade' ? 'gold' : undefined }); }
