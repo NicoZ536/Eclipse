@@ -1,9 +1,133 @@
-import type { AppApi, AudioApi, InputApi, RenderApi } from '../contracts/app';
-/** Minimale Oberfläche zum Entwickeln; Paket „UI & Eingabe“ ersetzt sie vollständig. */
-export function mountUI(root: HTMLElement, app: AppApi, _input: InputApi, _render: RenderApi, _audio: AudioApi) {
-  const el = document.createElement('div'); el.style.cssText = 'position:absolute;inset:0;font:14px sans-serif;padding:12px'; root.append(el);
-  const btn = (t: string, f: () => void) => { const b = document.createElement('button'); b.textContent = t; b.style.pointerEvents = 'auto'; b.onclick = f; el.append(b); };
-  const draw = () => { el.innerHTML = ''; if (app.screen === 'title') { btn('Neues Spiel', () => { app.createCharacter('Test', 'guardian'); app.enterHub(); }); btn('Wälder', () => { if (!app.character) app.createCharacter('Test', 'guardian'); app.startExpedition('woods', 'wanderer'); }); } if (app.screen === 'result') btn('Zur Basis', () => app.returnToHub()); if (app.screen === 'game') { const p = document.createElement('pre'); p.id = 'hud'; el.append(p); } };
-  app.on('screen', draw); app.on('panel', (p) => { if (p === 'portal') app.startExpedition('woods', 'wanderer'); });
-  app.on('frame', () => { const p = document.getElementById('hud'), s = app.session; if (!p || !s) return; const a = s.state.actors.find((x) => x.id === s.localId); p.textContent = a ? `LP ${a.hp | 0}/${a.stats.maxHp | 0}  Ausdauer ${a.stamina | 0}  Gegner ${s.state.run.enemiesLeft}` : ''; });
+import type { AppApi, AudioApi, InputApi, RenderApi, ScreenId } from '../contracts/app';
+import type { ActionResult, MetaAction } from '../contracts/meta';
+import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
+import { h } from './core/dom';
+import { btn } from './core/widgets';
+import { installFocusNav } from './core/focusnav';
+import { titleScreen } from './screens/title';
+import { selectScreen } from './screens/select';
+import { createScreen } from './screens/create';
+import { lobbyScreen } from './screens/lobby';
+import { resultScreen } from './screens/result';
+import { createHud } from './hud/hud';
+import { createPanel } from './panels';
+import { dialogView } from './panels/dialog';
+import type { DialogSpec } from '../contracts/sim';
+import { hideTip } from './core/tip';
+import './styles/base.css';
+import './styles/screens.css';
+import './styles/hud.css';
+import './styles/touch.css';
+import './styles/panels.css';
+import './styles/buildings.css';
+import './styles/talk.css';
+
+const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, lobby: lobbyScreen, result: resultScreen };
+
+/** Verwaltet Bildschirme, Fenster, Dialoge und Meldungen. */
+class UiShell implements Ui {
+  phone = false; portrait = false; panel: PanelName | null = null;
+  private screenLayer = h('div.layer.layer-screen'); private hudLayer = h('div.layer.layer-hud'); private panelLayer = h('div.layer.layer-panel'); private modalLayer = h('div.layer.layer-modal'); private toastBox = h('div.toasts', { role: 'status', 'aria-live': 'polite' });
+  private screen: View | null = null; private hud: View | null = null; private panelView: View | null = null; private dialog: { view: View; id: string } | null = null; private asking: ((v: boolean) => void) | null = null;
+  /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen) */ private stack: { name: PanelName; arg?: string }[] = [];
+
+  constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
+    root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, h('div.layer.layer-toast', this.toastBox));
+    this.measure(); this.applySettings();
+    addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
+    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { this.closeAll(); this.dropDialog(); this.mountHud(); });
+    app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
+    app.on('profile', () => this.refresh()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
+    app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
+    app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') { this.closeAll(); this.dropDialog(); } });
+    app.on('frame', ({ dt }) => { this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
+    input.onAction((a) => this.action(a));
+    installFocusNav(this, () => this.back());
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.app.screen !== 'game') this.back(); });
+  }
+
+  // ---- Bildschirme
+  private showScreen(s: ScreenId) {
+    this.screen?.dispose?.(); this.screen = null; this.closeAll(); this.dropDialog();
+    const make = SCREENS[s]; this.screen = make ? make(this) : null; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
+    this.mountHud(); this.syncInput();
+  }
+  private mountHud() {
+    const want = this.app.screen === 'game' && !!this.app.session; this.hud?.dispose?.(); this.hud = want ? createHud(this) : null;
+    this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : []));
+  }
+  private refresh() { hideTip(); this.screen?.update?.(); this.panelView?.update?.(); this.hud?.update?.(); }
+
+  // ---- Fenster
+  open(name: PanelName, arg?: string) {
+    if (this.panel === name && !arg) return; if (this.panel) { if (name === 'settings' || name === 'guide') this.stack.push({ name: this.panel }); else this.stack = []; } else this.audio.ui('open');
+    this.mountPanel(name, arg);
+  }
+  private mountPanel(name: PanelName, arg?: string) {
+    hideTip(); this.panelView?.dispose?.(); this.panel = name; this.panelView = createPanel(this, name, arg);
+    this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput();
+  }
+  close() {
+    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui('close'); if (prev) return this.mountPanel(prev.name, prev.arg); this.dropPanel();
+  }
+  closeAll() { this.stack = []; if (this.panel) this.dropPanel(); }
+  private dropPanel() { hideTip(); this.panelView?.dispose?.(); this.panelView = null; this.panel = null; this.panelLayer.replaceChildren(); this.syncInput(); }
+  private showDialog(spec: DialogSpec) {
+    this.closeAll(); this.dropDialog(); this.audio.ui('open');
+    const view = dialogView(this, spec); this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
+  }
+  private dropDialog() { if (!this.dialog) return; this.dialog.view.dispose?.(); this.dialog = null; this.modalLayer.replaceChildren(); this.syncInput(); }
+  /** Spielsteuerung ruht und die Solo-Welt hält an, solange etwas offen ist. */
+  private syncInput() {
+    const busy = !!(this.panel || this.dialog || this.asking), game = this.app.screen === 'game';
+    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game);
+    if (game) this.app.setPaused(busy);
+  }
+  private action(a: 'inventory' | 'character' | 'map' | 'menu') {
+    if (this.app.screen !== 'game' || this.asking) return; if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
+    if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) this.closeAll(); else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a);
+  }
+  private back() {
+    if (this.asking) return this.answer(false); if (this.dialog) return void this.dialog.view.back?.();
+    if (this.panel) { if (!this.panelView?.back?.()) this.close(); return; } this.screen?.back?.();
+  }
+
+  // ---- Dienste für Ansichten
+  toast(text: string, tone: Tone = 'info') {
+    const last = this.toastBox.lastElementChild as HTMLElement | null; if (last?.dataset.t === text && !last.classList.contains('out')) return;
+    const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); while (this.toastBox.children.length > 4) this.toastBox.firstElementChild!.remove();
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 450); }, tone === 'epic' ? 4200 : 2600);
+  }
+  confirm(spec: ConfirmSpec): Promise<boolean> {
+    this.asking?.(false);
+    const yes = btn(this, spec.yes, () => this.answer(true), { tone: spec.danger ? 'danger' : 'primary' });
+    this.askHost?.remove(); this.askHost = h('div.layer.veil.ask-veil', h('div.ask', { role: 'alertdialog', 'aria-label': spec.title }, h('h3', spec.title), h('p', spec.text), h('div.row', btn(this, spec.no ?? 'Abbrechen', () => this.answer(false)), yes)));
+    this.root.append(this.askHost); yes.focus({ preventScroll: true });
+    return new Promise((res) => { this.asking = res; this.syncInput(); });
+  }
+  private askHost: HTMLElement | null = null;
+  private answer(v: boolean) { const f = this.asking; this.asking = null; this.askHost?.remove(); this.askHost = null; this.syncInput(); f?.(v); }
+  act(action: MetaAction, success?: string, sound: Parameters<AudioApi['ui']>[0] = 'success'): ActionResult {
+    const r = this.app.act(action); this.audio.ui(r.ok ? sound : 'error');
+    if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else if (success || r.message) this.toast(success ?? r.message!, 'good'); return r;
+  }
+  click() { this.audio.ui('click'); }
+  async copy(text: string, done: string) {
+    try { await navigator.clipboard.writeText(text); this.toast(done, 'good'); }
+    catch { const t = h<HTMLTextAreaElement>('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); this.toast(ok ? done : 'Kopieren nicht möglich – bitte von Hand markieren.', ok ? 'good' : 'bad'); }
+  }
+
+  // ---- Größe und Darstellung
+  private measure() {
+    const w = innerWidth, ht = innerHeight, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
+    const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
+    this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${(base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;
+    for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait]] as const) this.root.classList.toggle(c, on);
+    if (was !== `${phone}${portrait}`) this.refresh();
+  }
+  private applySettings() {
+    const s = this.app.settings; this.root.classList.toggle('reduced', s.reducedMotion); this.root.classList.toggle('contrast', !!s.highContrast); this.root.classList.toggle('mirrored', s.touch.mirrored); this.root.classList.toggle('touch', this.input.touch); this.measure();
+  }
 }
+
+export function mountUI(root: HTMLElement, app: AppApi, input: InputApi, render: RenderApi, audio: AudioApi) { new UiShell(root, app, input, render, audio); }
