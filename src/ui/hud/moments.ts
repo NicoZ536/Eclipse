@@ -13,6 +13,9 @@ import { roman, roomTitle } from './logic';
 import { progressRing, sunburst } from './svg';
 import type { XpTally } from './xp';
 
+/** Zuletzt verlassener Ort, über den Neuaufbau der Anzeige hinweg */
+const left = { region: '', at: -1e9 };
+
 /** Zeigt Titel nacheinander; wichtige verdrängen gewöhnliche. */
 export class Titles implements HudPart {
   readonly el = h('div.titles', { 'aria-live': 'polite' }); private queue: { el: HTMLElement; time: number; rank: number }[] = []; private cur: { el: HTMLElement; time: number; rank: number } | null = null; private t = 0; private rooms = 0;
@@ -20,10 +23,15 @@ export class Titles implements HudPart {
     const item = { el: h('div.zone', { class: cls }, ...body), time, rank }; if (this.cur && rank > this.cur.rank) { this.queue = this.queue.filter((q) => q.rank >= rank); this.t = Math.max(this.t, this.cur.time - 0.35); }
     this.queue.push(item); if (this.queue.length > 3) this.queue.shift();
   }
-  region(f: HudFrame) {
-    const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return; const again = run.time > 20;
-    if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length;
+  /** Ortsname, Bossfall oder Phasenwechsel im Bild oder gleich dran */
+  get big() { return (this.cur?.rank ?? -1) >= 2 || this.queue.some((q) => q.rank >= 2); }
+  /** Liefert false, wenn dieselbe Zuflucht nur neu aufgebaut wurde (Ausbau, anderer Begleiter): Dann entfällt der Titel. */
+  region(f: HudFrame): boolean {
+    const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && run.phase === 'hub' && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
+    if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
   }
+  private here = '';
+  dispose() { left.region = this.here; left.at = performance.now(); }
   frame(f: HudFrame) {
     if (this.cur) { this.t += f.dt; if (this.t > this.cur.time - 0.35) setClass(this.cur.el, 'out', true); if (this.t < this.cur.time) return; this.cur.el.remove(); this.cur = null; }
     const n = this.queue.shift(); if (n) { this.cur = n; this.t = 0; this.el.append(n.el); }

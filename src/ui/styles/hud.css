@@ -324,3 +324,6 @@
 .phone.land:not(.touch) .hint{bottom:auto;top:calc(var(--st) + 4.3rem)}
 .phone:not(.touch) .fps{margin:0;bottom:1.7rem}
 .contrast .hud{--pl:#0b0a10ee;--pl-2:#0b0a10fa;--fine:#ffdf9f}
+
+/* Nacheinander statt übereinander: Während eines großen Titels tritt die Zielzeile zurück. */
+.hud .objective{transition:opacity .2s}.hud.stage .objective{opacity:0}
