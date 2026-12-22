@@ -125,7 +125,7 @@ export class RoomClient {
     this.want = { t: 'join', code }; this.set({ role: 'client', status: 'connecting', players: [], phase: null }); void this.h.prepare().then((r) => { if ('error' in r) this.fail(r.error); else if (this.up) this.send({ t: 'join', code, characterId: this.h.hero().characterId, companion }); });
   }
   private update(r: RoomState) {
-    const first = !this.room, inside = !!this.room && this.room.phase !== 'lobby'; this.room = r; this.want = null; this.lostAt = 0; this.remember(r.code); if (r.phase === 'lobby') this.world = null;
+    const first = !this.room, inside = this.room?.code === r.code && this.room.phase !== 'lobby'; this.room = r; this.want = null; this.lostAt = 0; this.remember(r.code); if (r.phase === 'lobby') this.world = null;
     const me = r.seats.find((s) => s.slot === r.you), players = r.seats.map((s): LobbyPlayer => ({ name: s.name, classId: s.classId, level: s.level, ready: s.ready, host: s.slot === r.leader, local: s.slot === r.you, connected: s.online, slot: s.slot, account: s.account, inWorld: s.inWorld }));
     this.set({ status: players.length > 1 ? 'connected' : 'waiting', role: r.you === r.leader ? 'host' : 'client', code: r.code, link: `${this.env.page}?koop=${r.code}`, error: null, note: null, needClass: null, players, phase: r.phase, draining: r.draining });
     if (first && this.wantReady && !me?.ready) this.setReady(true);
@@ -139,7 +139,7 @@ export class RoomClient {
   private refused(code: RoomErrorCode, message: string, taken?: ClassId[]) {
     if (code === 'outdated') { if (this.lobby.code) this.remember(this.lobby.code); if (!this.h.outdated()) { if (this.room) this.vanish(message); else this.fail(message); } return; }
     if (code === 'unauthorized') return this.room ? this.vanish(message) : this.fail(message);
-    if (this.room && !this.want) { if (code === 'class_taken' || code === 'no_character') this.h.heroRefused(); return this.h.toast(message, 'bad'); }
+    if (this.room && !this.want) { if (code === 'class_taken' || code === 'no_character' || code === 'in_run') this.h.heroRefused(); return this.h.toast(message, 'bad'); }
     if (code === 'class_taken') { this.want = null; this.stop(); return this.set({ status: 'connecting', note: message, needClass: { taken: taken ?? [] } }); }
     if (code === 'too_fast' && !this.want) return; this.fail(message);
   }

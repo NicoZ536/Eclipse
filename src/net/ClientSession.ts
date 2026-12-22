@@ -15,6 +15,8 @@ type Tick = Extract<HostMsg, { t: 'tick' }>; type End = Extract<HostMsg, { t: 'e
 const FLEETING = new Set<SimEvent['type']>(['hit', 'heal', 'miss', 'parry', 'cast', 'dodge', 'step', 'status', 'stagger', 'spawn', 'fx', 'synergy', 'bark', 'shake', 'ping', 'denied']), /** ältere (Schritte) entfallen */ STALE = 120;
 /** So viele Ticks darf der Server einen Tastendruck puffern, bevor er ihn ausführt oder ablehnt (Eingabepuffer in combat/control, aufgerundet). */
 const HOLD = 20;
+/** Sekunden ohne Schnappschuss, ab denen die eigene Figur ausläuft: Der Server hält sie dann auch an, sonst spränge sie danach um Meter zurück. */
+const FADE = 0.4;
 
 /**
  * Welt eines Raums: Alles Fremde wird mit kleiner Verzögerung interpoliert, die eigene Figur sofort vorhergesagt.
@@ -28,16 +30,16 @@ export class ClientSession implements GameSession {
   /** vorhergesagte Einsätze und Ablehnungen, die der Server noch bestätigen muss */ private expect: { key: string; seq: number }[] = []; private refused: { reason: string; at: number }[] = [];
   /** Eingabe, mit der eine Abklingzeit lokal begann; bis zur Antwort des Servers gilt die Vorhersage */ private cdSeq = new Map<string, number>();
   private flags = new Set<string>(); private dialogs = new Set<string>(); private closed = new Set<string>();
-  private w = new Writer(); private lastSnapAt = 0; private entered = false; private boons = '';
+  private w = new Writer(); private lastSnapAt = 0; private entered = false; /** Der Spieler will hinein; die Meldung geht hinaus, sobald eine Leitung steht */ private wanted = false; private boons = '';
   constructor(readonly sessionNo: number, spec: MapSpec, readonly localId: number, setup: PlayerSetup, private transport: Transport | null) {
     this.pred = new World(spec); this.map = this.pred.map; this.state = emptyState(spec);
     this.pred.state.interactables = []; this.me = this.pred.addPlayer(setup); this.pred.drain();
   }
-  attach(t: Transport) { this.transport = t; this.snaps = []; this.msgs = []; this.expect = []; this.refused = []; this.cdSeq.clear(); this.offset = null; const was = this.entered; this.entered = false; if (was) this.enter(); }
+  attach(t: Transport) { this.transport = t; this.snaps = []; this.msgs = []; this.expect = []; this.refused = []; this.cdSeq.clear(); this.offset = null; this.entered = false; if (this.wanted) this.enter(); }
   detach() { this.transport = null; }
   private send(m: RoomClientMsg) { this.transport?.sendReliable(JSON.stringify(m)); }
   /** Meldet dem Server, dass der Spieler die Welt wirklich sieht; vorher ist seine Figur geschützt. */
-  enter() { if (this.transport && !this.entered) { this.entered = true; this.send({ t: 'entered', session: this.sessionNo }); } }
+  enter() { this.wanted = true; if (this.transport && !this.entered) { this.entered = true; this.send({ t: 'entered', session: this.sessionNo }); } }
   /** Schritt des neuesten Schnappschusses */ get seen() { return this.snaps[this.snaps.length - 1]?.tick ?? 0; }
   /** Sekunden seit dem letzten Schnappschuss (Verbindungsanzeige) */ get silence() { return this.clock - this.lastSnapAt; }
 
@@ -88,7 +90,7 @@ export class ClientSession implements GameSession {
     this.alpha = this.acc / TICK; const k = Math.exp(-12 * dt); this.offX *= k; this.offZ *= k; this.publish();
   }
   private predict(input: PlayerInput) {
-    const m = this.me, i = { ...input, seq: ++this.seq }; this.pred.inputs.set(m.id, i); const before = m.action, cds = { ...m.cooldowns };
+    const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), i = { ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }; this.pred.inputs.set(m.id, i); const before = m.action, cds = { ...m.cooldowns };
     this.pred.state.time = this.clock + (this.offset ?? 0);
     try { this.pred.stepPredicted(); } catch (e) { console.warn('Vorhersage übersprungen', e); }
     const cast = m.action !== before && !!m.action; this.hist.push({ seq: i.seq, x: m.x, z: m.z, cast }); if (this.hist.length > 180) this.hist.shift();

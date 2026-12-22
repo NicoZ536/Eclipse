@@ -49,7 +49,7 @@ export class WorldDiff {
   private d = new Differ(); private lastRun = ''; private lastMood = '';
   patch(s: WorldState): SlowPatch | null {
     const { d } = this; d.begin();
-    for (const a of s.actors) d.put('actors', a.id, slowActor(a, s.time), () => ({ at: [round(a.x), round(a.z), round(a.facing)], hp: a.hp }));
+    for (const a of s.actors) d.put('actors', a.id, slowActor(a, s.time), () => ({ at: [round(a.x), round(a.z), round(a.facing)], hp: a.hp, ...(a.dead ? { deadT: round(a.deadT) } : null) }));
     for (const q of s.projectiles) { const { mem, x, z, px, pz, dir, speed, life, targetId, homing, pierce, ...r } = q; d.put('projectiles', q.id, r, () => ({ x, z, px: x, pz: z, dir, speed })); }
     for (const z of s.zones) { const { t, ...r } = strip(z); if (z.followId) { delete r.x; delete r.z; } else { r.x = round(r.x); r.z = round(r.z); } d.put('zones', z.id, { ...r, start: round(s.time - z.t, 20) }, () => ({ x: z.x, z: z.z })); }
     for (const q of s.pickups) if (!q.ownerId) putPickup(d, q);
@@ -142,16 +142,18 @@ export function applyPatch(s: WorldState, p: SlowPatch) {
   if (p.run) Object.assign(s.run, p.run as RunState); if (p.mood) s.mood = p.mood;
 }
 function setActor(s: WorldState, cur: Actor | undefined, o: any) {
-  const { st, ac, cd, bo, at, stats, hp, ...r } = o;
+  const { st, ac, cd, bo, at, stats, hp, deadT, ...r } = o;
   const a: Actor = cur ?? ({ x: at?.[0] ?? 0, z: at?.[1] ?? 0, px: at?.[0] ?? 0, pz: at?.[1] ?? 0, facing: at?.[2] ?? 0, pf: at?.[2] ?? 0, vx: 0, vz: 0, kx: 0, kz: 0, y: 0, hp: hp ?? 1, shield: 0, energy: 0, stamina: 0, ult: 0, poise: 1, revive: 0, bleedout: 0, deadT: 0, guarding: false, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, statuses: [], action: null, cooldowns: {}, setup: null, stats: blankStats(), intent: emptyIntent(), mem: {} } as unknown as Actor);
-  Object.assign(a, r); Object.assign(a.stats, stats); if (r.dead === false) a.mem.wasDead = false; else if (r.dead && !a.mem.wasDead) { a.mem.wasDead = true; a.deadT = 0; }
+  Object.assign(a, r); Object.assign(a.stats, stats); if (r.dead === false) a.mem.wasDead = false; else if (r.dead && !a.mem.wasDead) { a.mem.wasDead = true; a.deadT = deadT ?? 0; }
   if (st) a.mem.st = st; if (ac !== undefined) a.mem.ac = ac; if (cd) a.mem.cd = cd; if (bo !== undefined) a.bleedout = bo;
   if (!cur) s.actors.push(a);
 }
 /** Leitet laufende Zeiten für den aktuellen Darstellungszeitpunkt ab. */
 export function tickDerived(s: WorldState, dt: number, localId: number) {
   for (const a of s.actors) {
-    if (a.dead) a.deadT += dt; if (a.downed) a.bleedout = Math.max(0, a.bleedout - dt);
+    if (a.dead) a.deadT += dt;
+    // Beim Aufrichten ruht die Blutungszeit auf dem Server. Der Fortschritt kommt in Stufen, darum gilt er kurz nach.
+    if (a.downed) { const up = a.revive - (a.mem.rv ?? 0); a.mem.rv = a.revive; a.mem.held = up > 0 ? 0.2 : up < 0 ? 0 : (a.mem.held ?? 0) - dt; if (a.mem.held <= 0) a.bleedout = Math.max(0, a.bleedout - dt); }
     a.statuses = (a.mem.st ?? []).map((x: any) => ({ ...x, t: x.end - s.time })).filter((x: any) => x.t > -0.3);
     if (a.id !== localId) { const ac = a.mem.ac; if (!ac) a.action = null; else { const t = s.time - ac.start, total = ac.windup + ac.active + ac.recover; a.action = t > total + 0.3 ? null : { ...ac, t: Math.max(0, t), hit: 0, phase: t < ac.windup ? 'windup' : t < ac.windup + ac.active ? 'active' : 'recover' }; } }
   }

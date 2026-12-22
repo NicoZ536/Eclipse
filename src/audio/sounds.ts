@@ -8,10 +8,22 @@ export class Retry {
   clear(url: string) { this.map.delete(url); }
 }
 
-/** Lädt und dekodiert Klangdateien. Gleichzeitige Anfragen teilen sich einen Abruf; `limit` begrenzt den Speicher (zuletzt benutzte bleiben). */
+/** Dekodierte Größe: 32-Bit-Werte je Kanal */
+const bytesOf = (b: AudioBuffer) => (b.length || 0) * (b.numberOfChannels || 1) * 4;
+const starts = new WeakMap<AudioBuffer, number>();
+/** Sekunden Stille am Anfang. MP3 bringt rund 25 ms Vorlauf mit, den nicht jeder Browser entfernt; Treffer kämen sonst hörbar zu spät. */
+export const onset = (b: AudioBuffer) => starts.get(b) ?? 0;
+function findOnset(b: AudioBuffer): number {
+  if (!b.length || !b.getChannelData) return 0; const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.08));
+  for (let i = 0; i < n; i++) if (Math.abs(d[i]!) > 0.004) return Math.max(0, i / b.sampleRate - 0.002); return 0;
+}
+
+/** Lädt und dekodiert Klangdateien. Gleichzeitige Anfragen teilen sich einen Abruf; `limit` (Anzahl) und `maxBytes` begrenzen den Speicher (zuletzt benutzte bleiben). */
 export class SoundCache {
   private ready = new Map<string, AudioBuffer>(); private pending = new Map<string, Promise<AudioBuffer | null>>(); private retry = new Retry();
-  constructor(private base: string, private ctx: BaseAudioContext, private limit = Infinity) {}
+  /** belegter Speicher in Byte */ bytes = 0;
+  constructor(private base: string, private ctx: BaseAudioContext, private limit = Infinity, private maxBytes = Infinity) {}
+  has(url: string) { return this.ready.has(url); }
   get(url: string): AudioBuffer | null { const b = this.ready.get(url); if (!b) return null; this.ready.delete(url); this.ready.set(url, b); return b; }
   /** null = nicht verfügbar (fehlt, unbrauchbar oder Wartezeit nach Netzfehler) */
   load(url: string): Promise<AudioBuffer | null> {
@@ -24,9 +36,10 @@ export class SoundCache {
     try {
       const r = await fetch(this.base + url); if (!r.ok) { forever = r.status < 500 && r.status !== 408 && r.status !== 429; throw new Error(String(r.status)); }
       const raw = await r.arrayBuffer(); forever = true; // ab hier liegt der Fehler an der Datei, nicht am Netz
-      const b = await this.ctx.decodeAudioData(raw); this.retry.clear(url); this.ready.set(url, b);
-      for (const k of this.ready.keys()) { if (this.ready.size <= this.limit) break; this.ready.delete(k); }
+      const b = await this.ctx.decodeAudioData(raw); this.retry.clear(url); starts.set(b, findOnset(b)); this.ready.set(url, b); this.bytes += bytesOf(b); this.trim();
       return b;
     } catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, forever); return null; }
   }
+  /** Ältestes zuerst; die eben geladene Datei bleibt auch dann, wenn sie allein das Maß sprengt. */
+  private trim() { for (const [k, b] of this.ready) { if (this.ready.size < 2 || (this.ready.size <= this.limit && this.bytes <= this.maxBytes)) break; this.ready.delete(k); this.bytes -= bytesOf(b); } }
 }

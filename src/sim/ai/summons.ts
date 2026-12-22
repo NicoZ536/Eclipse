@@ -7,7 +7,7 @@ import { navOf, walkTo } from './nav';
 import { seen } from './senses';
 
 Brains.add('summon_melee', (w, a) => {
-  const o = w.actor(a.ownerId), m = a.mem, i = a.intent, now = w.state.time; if (a.action) return;
+  const o = w.actor(a.ownerId), m = a.mem, i = a.intent, now = w.state.time; if (!o && w.mem.ghostsFade) { m.life = 0; return; } if (a.action) return; // Rufer hat die Gruppe verlassen
   const toOwner = () => { const p = w.freeSpot(o!.x, o!.z, a.radius); a.x = a.px = p.x; a.z = a.pz = p.z; m.navUntil = 0; };
   if (now >= (m.thinkAt ?? 0)) {
     m.thinkAt = now + 0.3; const focus = o ? leaderFocus(w, o) : null, cx = o?.x ?? a.x, cz = o?.z ?? a.z;

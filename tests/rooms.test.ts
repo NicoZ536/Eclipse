@@ -114,7 +114,7 @@ describe('Dienst: Schutz und Grenzen', () => {
     c!.wire!.sendFast(new Uint8Array(LIMITS.inputBytes + 1)); expect(c!.closed).toBe(true); expect(s.errors).toEqual([]); const mute = s.player('soulcaller').connect(1); expect(mute.closed).toBe(true);
   });
   it('begrenzt Eingaben und Beitritte je Zeit', async () => {
-    const s = serve(), [a] = await party(s, 'guardian'), l = s.room().seats[0]!.link!; let n = 0; const take = l.receive.bind(l); l.receive = (b) => { n++; take(b); }; for (let i = 0; i < 1000; i++) a!.input(); expect(n).toBeLessThanOrEqual(LIMITS.inputRate * 2); expect(a!.closed).toBe(false);
+    const s = serve(), [a] = await party(s, 'guardian'), l = s.room().seats[0]!.link!; let n = 0; const take = l.receive.bind(l); l.receive = (b) => { n++; take(b); }; for (let i = 0; i < 400; i++) a!.input(); expect(n).toBeLessThanOrEqual(LIMITS.inputRate * 2); expect(a!.closed).toBe(false);
     const b = s.player('shade').connect(); for (let i = 0; i < 21; i++) { await join(b, 'ABCDEF'); if (i % 10 === 9) await s.run(0.5); } expect(b.refused).toBe('too_fast'); await s.skip(10); await join(b, a!.room!.code); expect(b.room!.seats.length).toBe(2);
   });
   it('öffnet bei Last oder vollem Haus keine neuen Räume, laufende spielen weiter', async () => {

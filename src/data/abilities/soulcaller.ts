@@ -7,7 +7,7 @@ import { applyHit } from '../../sim/combat/actions';
 import { stagger } from '../../sim/combat/damage';
 import { reviveActor } from '../../sim/combat/downed';
 import { fv, mulEffects } from '../../sim/combat/effects';
-import { alliesNear, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, pickAlly, woundedMate, pickFoe, spiritsOf, foesNear } from '../../sim/combat/kit';
+import { alliesNear, away, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, pickAlly, woundedMate, pickFoe, spiritsOf, foesNear } from '../../sim/combat/kit';
 import { Abilities, reg } from '../../sim/registry';
 import { ability, circle, cone, grow, hit, shoot, st, ultimate } from './build';
 
@@ -34,9 +34,9 @@ function due(z: Zone, every: number): boolean {
 }
 const beam = (w: World, fx: string, a: Actor, b: Actor) => w.emit({ type: 'fx', fx, x: a.x, z: a.z, x2: b.x, z2: b.z, r: 1, element: 'spirit' });
 const around = (i: number, n: number, r: number, x: number, z: number, rot = 0) => ({ x: x + Math.sin(rot + (i / n) * Math.PI * 2) * r, z: z + Math.cos(rot + (i / n) * Math.PI * 2) * r });
-/** Nächster gefallener Held in Reichweite. */
+/** Nächster gefallener Held in Reichweite, Anwesende vor Getrennten. */
 const fallen = (w: World, a: Actor, r: number) =>
-  w.heroes.filter((h) => h.id !== a.id && h.downed && !h.dead && dist(a.x, a.z, h.x, h.z) <= r).sort((x, y) => dist2(a.x, a.z, x.x, x.z) - dist2(a.x, a.z, y.x, y.z))[0];
+  w.heroes.filter((h) => h.id !== a.id && h.downed && !h.dead && dist(a.x, a.z, h.x, h.z) <= r).sort((x, y) => Number(!!x.mem.absent) - Number(!!y.mem.absent) || dist2(a.x, a.z, x.x, x.z) - dist2(a.x, a.z, y.x, y.z))[0];
 
 /** Hält den Fortschritt einer Wiederbelebung, der sonst sofort verfiele. */
 function holdRevive(w: World, a: Actor, t: Actor) {
@@ -58,7 +58,7 @@ function lifeReturn(c: AbilityCtx) {
   const t = pickAlly(c), amount = (h: Actor) => h.stats.maxHp * 0.22 + a.stats.power * 1.2, leap = fv(a, 'c_return_leap') / 100;
   beam(w, 'life_return', a, t); mend(w, a, t, amount(t));
   if (!leap) return;
-  const next = alliesNear(w, a, a.x, a.z, c.def.range).filter((h) => h.id !== t.id && h.hp < h.stats.maxHp).sort((x, y) => x.hp / x.stats.maxHp - y.hp / y.stats.maxHp)[0];
+  const next = alliesNear(w, a, a.x, a.z, c.def.range).filter((h) => h.id !== t.id && h.hp < h.stats.maxHp && !away(w, h)).sort((x, y) => x.hp / x.stats.maxHp - y.hp / y.stats.maxHp)[0];
   if (next) { beam(w, 'life_return', t, next); mend(w, a, next, amount(next) * leap); }
 }
 

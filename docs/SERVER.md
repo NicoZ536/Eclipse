@@ -97,7 +97,7 @@ Eingestellt sind ab Werk **100 % und 4 Räume**, unabhängig vom Rechner: Er tr�
 - **Code:** sechs Zeichen aus `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, kryptografisch gewürfelt. Link: `<Spielseite>?koop=CODE`.
 - **Plätze:** vier, nummeriert 0–3. Ein Platz gehört einem Konto, nicht einer Verbindung. Er bestimmt Farbe und Reihenfolge und ändert sich nicht.
 - **Klasse:** Der Server vergibt sie beim Beitritt nach dem **gespeicherten** Charakter. Ist sie belegt, antwortet er `refuse class_taken` mit den belegten Klassen; der Spieler wählt einen anderen Charakter. Auch ein getrennter Spieler behält Platz und Klasse bis zum Ablauf seiner Frist.
-- **Raumleitung:** wer den Raum öffnet. Sie öffnet das Portal, bricht ab und kann Spieler entfernen (nicht im Lauf). Geht sie oder läuft ihre Frist ab, übernimmt der Anwesende, der am längsten im Raum ist. Gibt es keinen Anwesenden, wartet die Leitung auf den ersten Rückkehrer. Eine kurze Trennung wechselt die Leitung nicht; wer zurückkehrt, nachdem gewechselt wurde, bleibt einfacher Teilnehmer.
+- **Raumleitung:** wer den Raum öffnet. Sie öffnet das Portal, bricht ab und kann Spieler entfernen (nicht im Lauf). Geht sie oder läuft ihre Frist ab, übernimmt der Anwesende, der am längsten im Raum ist; während einer Expedition jemand, der mitspielt. Gibt es keinen Anwesenden, wartet die Leitung auf den ersten Rückkehrer. Eine kurze Trennung wechselt die Leitung nicht; wer zurückkehrt, nachdem gewechselt wurde, bleibt einfacher Teilnehmer.
 - **Von der Leitung stammen** Ausbau der Zuflucht, freigeschaltete Gebiete und Grade. Alles andere gehört jedem selbst. Wechselt die Leitung, gilt ihr Ausbau ab der nächsten Welt.
 
 | Phase | Bedeutung | Übergang |
@@ -116,7 +116,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 |---|---|---|
 | `hello {v, build}` | erste Nachricht, binnen 5 s | andere Fassung → `refuse outdated`, Seite lädt neu |
 | `open`, `join {code}` mit `characterId`, `companion` | Lobby | Charakter muss im gespeicherten Stand liegen; Klasse frei; 20 Beitritte je Minute und Konto |
-| `hero {characterId, companion, rev}` | nach jedem Hochladen, das den Charakter ändert | Server rechnet `buildSetup` aus Fassung `rev`; Charakterwechsel nur außerhalb des Laufs |
+| `hero {characterId, companion, rev}` | nach jedem Hochladen, das den Charakter ändert | Server rechnet `buildSetup` aus Fassung `rev`; Charakterwechsel nur außerhalb des Laufs, auch nicht mehr während des Aufbruchs. Fünfmal sofort, dann alle 2 s; es zählt die neueste Nachricht |
 | `ready {v}` | Lobby | |
 | `hub`, `start {region, difficulty}`, `abandon`, `kick {slot}` | Leitung | sonst `not_leader`; `start` prüft `canEnter` am Stand der Leitung |
 | `entered {session}` | Karte ist gebaut | bis dahin ist die Figur geschützt |
@@ -133,7 +133,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | `booked {receipt}` | Lauf ist verbucht: Abrechnung und neue Fassung des Spielstands |
 | Binär | Schnappschuss, 20-mal je Sekunde |
 
-Grenzen: Text 8 KB, Eingabepaket 1 KB, 30 Textnachrichten je Sekunde (`LIMITS`). Wer sie überschreitet, wird getrennt und darf zurückkehren. Unbekannte Nachrichten werden verworfen. `permessage-deflate` bleibt aus (Speicher und Rechenzeit je Verbindung).
+Grenzen: Text 8 KB, Eingabepaket 1 KB, 30 Textnachrichten je Sekunde (`LIMITS`). Wer sie überschreitet, wird getrennt und darf zurückkehren. Unbekannte Nachrichten werden verworfen. Eingabepakete über der Grenze entfallen; mehr als 300 davon auf einmal gelten als Flut, dann ist das Konto 30 s gesperrt. Je Konto stehen höchstens zwei Verbindungen offen, die sich noch nicht gemeldet haben, je Anschluss 40, insgesamt 200. Löst eine Nachricht einen Fehler aus, endet nur ihre Verbindung; scheitert ein Raum, endet nur dieser, und es zählt der letzte Zwischenstand. `permessage-deflate` bleibt aus (Speicher und Rechenzeit je Verbindung).
 
 **Anmeldung der Verbindung:** Sitzungscookie und `Origin` werden beim Aufbau geprüft, vor `101`. Je Konto gibt es eine Raumverbindung; eine zweite übernimmt den Platz, die erste erhält `left replaced`. Abmelden, Passwortwechsel und Löschen trennen offene Verbindungen des betroffenen Geräts.
 
@@ -169,18 +169,21 @@ Ein laufender Raum wird nie wegen Last beendet. Kontozugriff und Solo sind davon
 | Fall | Verhalten |
 |---|---|
 | Verbindung weg | Figur bleibt stehen, ist geschützt und zählt für Mechaniken nicht (`mem.absent`). Frist: 180 s im Lauf, 120 s sonst. Der Browser verbindet sich von selbst neu, auch nach Neuladen der Seite; das Konto genügt, um den Platz wiederzufinden. |
+| Verbindung steht, aber es kommt nichts | In einer Welt gilt der Spieler nach 8 s als fort. In der Lobby zählt auch die Antwort des Browsers auf das Lebenszeichen des Dienstes (alle 20 s): Verdeckte Reiter bleiben am Platz, erst nach 45 s ohne sie gilt er als fort. |
+| Expedition nie betreten | Nach 90 s beginnt trotz bestehender Verbindung die Frist von 180 s. |
 | Rückkehr | voller Zustand, dieselbe Figur. Verpasste Geschichten und geschlossene Gespräche werden nachgereicht. |
 | Frist abgelaufen im Lauf | Platz frei, Figur verschwindet. Abrechnung „getrennt“: Alles Gefundene bleibt, kein Siegbonus, keine Niederlage. |
 | Selbst gegangen im Lauf | zählt wie ein Abbruch: Anteil nach `keepShare`. |
 | Alle getrennt | Die Welt steht still. Nach 180 s endet der Lauf für alle als „getrennt“. |
-| Alle getrennt, keine Expedition | Der Raum wartet 30 Minuten: Wer den Link verschickt, sitzt oft lange im Messenger. Die Fristen der Übrigen beginnen erst, wenn der Erste zurück ist. |
-| 20 Minuten keine Eingabe von irgendwem | wie „alle getrennt“ |
+| Alle getrennt, keine Expedition | Der Raum wartet 30 Minuten: Wer den Link verschickt, sitzt oft lange im Messenger. Die Fristen der Übrigen ruhen so lange. |
+| Alle Räume belegt | Eine Lobby, in der seit 10 Minuten nichts geschah, weicht einem neuen Raum. |
+| 20 Minuten keine Eingabe von irgendwem (andere Nachrichten zählen nicht) | wie „alle getrennt“ |
 | Lauf endet, während jemand getrennt ist | Der Server verbucht für ihn mit; die Abrechnung wartet im Konto (`runs/unseen`). |
 | Letzter verlässt den Raum | Raum wird geschlossen, Code verfällt |
 
 ### 1.10 Anhalten und Erneuern
 
-1. **Leerlaufen.** Der Dienst kündigt die Erneuerung an (`draining`). Laufende Expeditionen spielen zu Ende, neue Expeditionen und Räume sind gesperrt, Zuflucht, Konto und Solo gehen weiter.
+1. **Leerlaufen.** Der Dienst kündigt die Erneuerung an (`draining`). Laufende Expeditionen spielen zu Ende, ein Aufbruch, dessen Karte noch entsteht, unterbleibt, neue Expeditionen und Räume sind gesperrt, Zuflucht, Konto und Solo gehen weiter.
 2. Sobald kein Lauf mehr offen ist, schreibt der Dienst die Räume (Code, Leitung, Konten, Plätze) in die Datenbank und beendet sich.
 3. Die neue Fassung stellt diese Räume für fünf Minuten wieder her. Browser verbinden sich neu und finden ihren Platz; wer in der gemeinsamen Welt stand, meldet sich von selbst bereit, sodass alle wieder in der Zuflucht zusammenkommen. Hat sich die Seite geändert, lädt sie sich vorher neu.
 
@@ -245,15 +248,15 @@ JSON unter `api/`, relativ zur Spielseite. Fehler: passender HTTP-Status und `{e
 - **Passwort ändern** beendet alle anderen Sitzungen. **Überall abmelden** ebenso. **Konto löschen** verlangt das Passwort und lässt den Stand auf dem Gerät.
 - **Ursprung:** Jeder Zugriff außer `GET` und jeder WebSocket verlangt ein `Origin`, das genau einem Eintrag in `ECLIPSE_ORIGIN` entspricht. Fehlt es oder weicht es ab: 403 `bad_origin`. CORS-Freigaben gibt es nicht.
 
-| Drosselung | je Konto | je Adresse (IPv6: /64) |
+| Drosselung | je Name | je Adresse (IPv6: /64) |
 |---|---|---|
-| Anmelden, Passwortabfrage | nach 5 Fehlern Wartezeit 30 s, verdoppelt bis 15 min | 20 Fehler je 15 min |
-| Wiederherstellen | 5 je Stunde | 10 je Stunde |
+| Anmelden, Passwortabfrage | von derselben Adresse nach 5 Fehlern Wartezeit 30 s, verdoppelt bis 15 min; von allen Adressen zusammen 60 Fehler je Stunde, ausgenommen Adressen, die sich mit diesem Namen schon angemeldet haben | 20 Fehler je 15 min |
+| Wiederherstellen | – | 10 je Stunde |
 | Registrieren | – | 5 je Stunde |
 | Spielstand schreiben | 20 je Minute | – |
 | übrige Zugriffe | – | 300 je Minute |
 
-Die Wartezeit je Konto sperrt nur neue Anmeldungen; bestehende Sitzungen spielen weiter. Zähler liegen im Speicher und sind nach einem Neustart leer.
+Namen sind in Räumen für alle sichtbar. Eine Wartezeit allein je Name ließe Fremde den Besitzer aussperren, mit einem Fehlversuch je Viertelstunde auf Dauer; darum gilt sie je Name und Adresse. Der Wiederherstellungscode hat 100 Bit und braucht keine Grenze je Name. Bestehende Sitzungen spielen immer weiter, ihre Passwortabfragen zählen getrennt von fremden Anmeldeversuchen. Zähler liegen im Speicher und sind nach einem Neustart leer.
 
 **Protokoll:** Zeit, Vorgang, Kontonummer, Ergebnis, Dauer. Nie Passwort, Code, Cookie, Anfragekörper oder eingegebener Name. Ein Passwort im Namensfeld ist ein häufiges Versehen, darum wird auch bei Fehlversuchen kein Name geschrieben. Adressen erscheinen nur gekürzt bei Drosselung.
 
@@ -292,7 +295,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 
 **Abmelden** lädt Offenes hoch und zeigt danach den Gaststand. Der Kontostand bleibt auf dem Gerät, bis sich dort jemand mit diesem Konto anmeldet; „Konto von diesem Gerät entfernen“ löscht ihn nach Rückfrage.
 
-**Fassungen auf dem Server:** die aktuelle, dazu je eine, die mindestens 10 Minuten, 1 Stunde, 1 Tag und 1 Woche alt ist; jede Fassung unmittelbar vor einer Laufabrechnung 7 Tage; Konfliktstände, vor einer Wiederherstellung und vor einer Übernahme abgelöste Stände 30 Tage (höchstens fünf). Wiederherstellen erzeugt eine neue Fassung, es dreht nie zurück.
+**Fassungen auf dem Server:** die aktuelle, dazu je eine, die mindestens 10 Minuten, 1 Stunde, 1 Tag und 1 Woche alt ist; jede Fassung unmittelbar vor einer Laufabrechnung 7 Tage; Konfliktstände, vor einer Wiederherstellung und vor einer Übernahme abgelöste Stände 30 Tage (höchstens fünf). Alle Fassungen eines Kontos belegen gepackt höchstens 4 MB (üblich sind unter 2 MB); darüber weichen die ältesten, die aktuelle nie. Wiederherstellen erzeugt eine neue Fassung, es dreht nie zurück.
 
 ### 2.5 Abrechnung von Mehrspielerläufen
 
@@ -301,7 +304,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 3. In **einer** Transaktion: aktuellen Stand lesen, `restoreRaw`, Geschichten und Funde eintragen, `applyRunResult`, neue Fassung mit Quelle `run`, Eintrag auf `booked` mit Zusammenfassung. Ein zweiter Versuch findet `booked` und liefert dieselbe Zusammenfassung.
 4. `booked` geht an den Browser. Er übernimmt die Fassung, bevor er wieder speichert, und zeigt die Zusammenfassung des Servers. Er rechnet selbst nicht ab.
 5. Lädt der Browser danach noch einen Stand mit alter Basis hoch, ist das ein gewöhnlicher Konflikt. War darin nichts Eigenes offen, löst er sich still.
-6. Scheitert die Buchung (etwa `save_newer` nach einem Rückrollen), bleibt der Eintrag offen und wird bei nächster Gelegenheit nachgeholt.
+6. Scheitert die Buchung (etwa `save_newer` nach einem Rückrollen), bleibt der Eintrag mit dem vollen Endstand offen. Nachgeholt wird er beim nächsten `GET account` dieses Kontos oder beim Start des Dienstes.
 
 In der Zuflucht eines Raums handelt, schmiedet und lernt der Browser wie im Solo; `MetaAction` sind Funktionen und lassen sich nicht verschicken. Der Server sieht das Ergebnis als neue Fassung.
 
@@ -310,6 +313,7 @@ In der Zuflucht eines Raums handelt, schmiedet und lernt der Browser wie im Solo
 | Schritt | Bei Verstoß |
 |---|---|
 | Größe gepackt und entpackt höchstens 1 MB (Entpacken bricht dort ab) | 413 |
+| Vor dem Aufbauen: höchstens 150 000 Werte und 500 Zahlen als Schlüssel, danach höchstens 100 Charaktere (ein voller Stand mit sechs hat 33 000 Werte, keine solchen Schlüssel) | 422 `save_invalid` |
 | Hülle lesbar, `format` stimmt, Prüfsumme über `data` stimmt | 422 `save_invalid` |
 | `version` nicht höher als bekannt | 422 `save_newer` |
 | `restoreRaw` läuft durch | 422 `save_invalid` |
@@ -576,7 +580,7 @@ Verzeichnisse 0700, Dateien 0600. Der Ordner gehört außerhalb dessen, was der 
 
 Die Unit steht in `server/deploy/eclipse.service`. **Wird es auf dem Rechner eng, weicht zuerst dieser Dienst:** `Nice=10`, `CPUWeight=20`, niedrigste Plattenpriorität, feste Obergrenzen für Rechenzeit und Speicher, kein Auslagern, `OOMScoreAdjust=900`. Gemessen braucht er im Leerlauf rund 115 MB. Stürzt er fünfmal in fünf Minuten ab, bleibt er aus. Nutzerdienste erhalten vom System üblicherweise nur die Regler für Rechenzeit, Speicher und Prozesszahl; `IOWeight` bleibt dann ohne Wirkung, `IOSchedulingClass` gilt trotzdem. `eclipse status` zeigt, was greift.
 
-**Absicherung:** Weil unter demselben Nutzer anderes liegt, startet Node mit `--permission`: Es liest nur den eigenen Ordner, schreibt nur in `daten`, `sicherungen`, `logs` und `lauf` und kann keine Programme starten. Dazu `NoNewPrivileges` und eingeschränkte Adressfamilien. Eine Lücke im Spiel reicht damit nicht an die übrigen Dateien des Nutzers. Unter `--permission` ist `fsync` gesperrt; Sicherungen schreiben deshalb mit `O_SYNC`, SQLite ist nicht betroffen.
+**Absicherung:** Weil unter demselben Nutzer anderes liegt, startet Node mit `--permission`: Es liest nur den eigenen Ordner, schreibt nur in `daten`, `sicherungen`, `logs` und `lauf` und kann keine Programme starten. Das allein genügt nicht. Ein Arbeitsfaden mit leerem `execArgv` läuft in Node ohne jede Beschränkung, und das Netzrecht gilt auch für den D-Bus des Nutzers, über den systemd Programme außerhalb aller Grenzen startet. Darum lädt `bin/start` zuerst `deploy/schranke.mjs`: Sobald der Helfer läuft und der Steuersockel offen ist, gibt der Dienst das Recht auf weitere Arbeitsfäden und auf neue Verbindungen unwiderruflich ab. **Folge für den Code:** genau ein Arbeitsfaden, und nach dem Start weder `fetch` noch ein weiterer Port; angenommene Verbindungen sind nicht betroffen. Nur das mitgelieferte Node kann Rechte abgeben, mit einem fremden (`--ohne-node`) fehlt dieser Teil. Dazu kommen `NoNewPrivileges`, eingeschränkte Adressfamilien und ein Filter für Systemaufrufe, der Signale an andere Prozesse des Nutzers verwehrt. Belegt wird das in der CI: `server/deploy/pruefung/nachweis.mjs` läuft unter derselben Unit und versucht jeden dieser Wege. Unter `--permission` ist `fsync` gesperrt; Sicherungen schreiben deshalb mit `O_SYNC`, SQLite ist nicht betroffen.
 
 ### 4.5 Webserver davor
 
@@ -588,7 +592,7 @@ Der Dienst spricht nur HTTP auf `127.0.0.1`; HTTPS macht der vorhandene Webserve
 | `htaccess`, `htaccess-klein` | nur, wenn die Seite Dateien aus einem Ordner ausliefert und `AllowOverride FileInfo` gilt | wer in diesen Ordner schreiben darf |
 
 - **Stelle im vHost:** nach vorhandenen Sperrregeln, damit sie auch für das Spiel gelten, und vor jeder Sammelregel. Verwendet wird `RewriteRule … [P]` und nicht `ProxyPass`: `ProxyPass` kommt erst nach allen Rewrite-Regeln an die Reihe und bliebe hinter einer Sammelregel wirkungslos.
-- **Unterpfad:** `/Eclipse` und jede andere Schreibweise führen nach `/Eclipse/`; ein Einladungscode in der Adresse bleibt erhalten. Ob der Webserver den Unterpfad mitgibt oder abschneidet, ist gleichgültig. Die Seite selbst ruft alles relativ auf und kennt den Unterpfad nicht.
+- **Unterpfad:** `/Eclipse` und jede andere Schreibweise führen nach `/Eclipse/`; ein Einladungscode in der Adresse bleibt erhalten. Die Umleitung kommt vom Dienst und nennt nur den Pfad, damit sie auch hinter einem weiteren Webserver stimmt. Ob der Webserver den Unterpfad mitgibt oder abschneidet, ist gleichgültig. Die Seite selbst ruft alles relativ auf und kennt den Unterpfad nicht.
 - **Leerlauf:** Viele Webserver trennen nach 60 s Stille. Der Dienst sendet alle 20 s ein Lebenszeichen.
 - **Geteilter Ursprung:** Unter einem Unterpfad gehört das Spiel zum selben Ursprung wie die übrige Webseite. Cookie und Speicher haben eindeutige Namen und stören sich nicht. Eine Lücke auf der übrigen Seite, die fremde Skripte ausführt, erreichte aber auch angemeldete Spielkonten. Eine eigene Unterdomain vermeidet das: `ECLIPSE_BASE=/` und `ECLIPSE_ORIGIN` ändern genügt, Spielstände auf Geräten ziehen über das Konto um.
 - Andere Webserver: `/Eclipse/` an `http://127.0.0.1:8790` weiterleiten, dabei `Upgrade` und `X-Forwarded-For` mitgeben.
@@ -630,7 +634,9 @@ Schlägt 1 bis 4 fehl, läuft die alte Fassung unbemerkt weiter. Bis zu drei Fas
 
 Wurde dagegen verstoßen, scheitert die Probe mit Begründung und nichts ändert sich. Eine Sicherung einzuspielen verlöre alles seitdem Gespielte und geschieht nur ausdrücklich.
 
-Das Paket entsteht auf dem Entwicklungsrechner oder in der CI: `npm ci && npm run paket` legt `paket/eclipse-<bau>.tar.gz` ab (rund 55 MB). Auf dem Server wird nichts gebaut und nichts nachgeladen.
+Das Paket entsteht auf dem Entwicklungsrechner (Linux oder macOS, Node ab 22.16) oder in der CI: `npm ci && npm run paket` legt `paket/eclipse-<bau>.tar.gz` ab (rund 113 MB; entpackt 219 MB, davon 154 MB Node). Auf dem Server wird nichts gebaut und nichts nachgeladen.
+
+**Inhaltssumme:** Der Bau nennt am Ende eine Summe über den Inhalt ohne Bauzeit und vorgepackte Dateien. Derselbe Quellstand ergibt auf jedem Rechner dieselbe; ihre ersten acht Zeichen stehen im Namen des Baus. Am entpackten Paket: `grep -vE '\.(br|gz)$|  \./VERSION$' PRUEFSUMMEN | sha256sum`. Werte wie `VITE_MOVED_TO` gehen in den Bau und damit in die Summe ein.
 
 ### 4.8 Sicherung
 
@@ -638,7 +644,7 @@ Das Paket entsteht auf dem Entwicklungsrechner oder in der CI: `npm ci && npm ru
 - War der Dienst um 4:17 Uhr aus, holt er es beim Start nach. Schlägt eine Sicherung fehl, bleiben die alten liegen, der Dienst versucht es stündlich erneut und `eclipse status` meldet es.
 - Unter 500 MB freiem Platz bleibt nur noch die jüngste Sicherung; unter 100 MB nimmt der Dienst keine Registrierungen mehr an, Spielstände weiterhin.
 - Die Sicherungen liegen auf demselben Rechner. Gegen einen Plattenschaden hilft nur eine Kopie nach außerhalb; der Ordner `sicherungen/taeglich` ist dafür in sich vollständig. Er enthält Passworthashes und gehört verschlüsselt oder unter Verschluss.
-- **Wiederherstellen:** `eclipse wiederherstellen <datei>` prüft die Sicherung, hält an, legt die jetzige Datenbank in `daten/` beiseite, setzt ein und startet. Geräte mit neuerem Stand erkennen den Rückschritt daran, dass ihre Fassung größer ist als die des Servers. Das gilt als Konflikt, der Spieler wählt.
+- **Wiederherstellen:** `eclipse wiederherstellen <datei>` prüft die Sicherung, hält an, legt die jetzige Datenbank in `daten/` beiseite, setzt ein und startet. Geräte mit neuerem Stand erkennen den Rückschritt daran, dass ihre Fassung größer ist als die des Servers. Das gilt als Konflikt, der Spieler wählt. Neue Fassungen zählen danach ab der Uhrzeit weiter (`meta.rev_floor`), damit keine Nummer zweimal vorkommt. Alle Geräte melden sich neu an, denn eine alte Sicherung würde sonst inzwischen abgemeldete wieder einlassen.
 
 ### 4.9 Umzug von der bisherigen Seite
 
@@ -660,6 +666,7 @@ npm run dev                                       # reicht /api an den Dienst we
 | `tests/server.process.test.ts` | gebauter Dienst als Prozess: `SIGKILL` beim Schreiben, belegter Port, Steuerung |
 | `tests/server.deploy.test.ts` | Skripte unter einem gewöhnlichen Nutzer in einem bewohnten Heimverzeichnis; Vergleich davor und danach. `systemctl` ist ein Stellvertreter |
 | `APACHE_ROOT=… npx vitest run tests/server.webserver.test.ts` | Vorlagen gegen ein echtes Apache; ohne eines übersprungen |
+| CI „Serverpaket“ (`.github/workflows/serverpaket.yml`) | Bau auf macOS und Linux mit gleicher Inhaltssumme; der macOS-Bau auf einem frischen Linux mit echtem systemd und Apache: einrichten, Grenzen, Abschirmung, aktualisieren, zurückrollen, sichern, 503, entfernen |
 | `tests/app.account.test.ts` | Konto und Abgleich im Browserteil gegen den echten Dienst, jeder Fall aus 2.4 |
 | `tests/server.socket.test.ts` | Räume im echten Dienst über WebSocket: Anmeldung, Abrechnung im Konto, Abmelden, Anhalten und Neustart |
 | `tests/rooms.test.ts`, `tests/app.test.ts` | Räume mit gestellter Uhr, ganze Apps darin; Konten nachgebildet (`tests/rooms.memory.ts`) |

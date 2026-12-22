@@ -34,7 +34,11 @@ function bleedOut(w: World, a: Actor) {
 }
 /** Wer gerade zuschlägt, zaubert, ausweicht oder betäubt ist, hilft in diesem Moment nicht. */
 const isReviving = (w: World, h: Actor, a: Actor) => h !== a && w.isAlive(h) && dist(h.x, h.z, a.x, a.z) < REVIVE_RANGE
-  && (h.kind === 'player' ? !h.action && !w.has(h, 'stun') && !w.has(h, 'freeze') && !!((w.inputs.get(h.id)?.buttons ?? 0) & BTN.interact) : h.mem.reviving === a.id);
+  && (h.kind === 'player' ? !h.action && !w.has(h, 'stun') && !w.has(h, 'freeze') && !!((w.inputs.get(h.id)?.buttons ?? 0) & BTN.interact) && (!isGroup(w) || closestFallen(w, h) === a) : h.mem.reviving === a.id);
+/** Liegen in der Gruppe zwei nebeneinander, gilt die Hilfe dem näheren, den auch die Anzeige nennt: Zwei Hände richten nicht zwei auf einmal auf. */
+function closestFallen(w: World, h: Actor): Actor | null {
+  let best: Actor | null = null, bd = Infinity; for (const a of w.heroes) { if (!a.downed || a.dead) continue; const d = dist(h.x, h.z, a.x, a.z); if (d < bd) { bd = d; best = a; } } return best;
+}
 
 /** Wiederbelebung: Spieler halten Interagieren, Begleiter setzen `mem.reviving = zielId`. Die Blutungszeit ruht währenddessen. */
 export function updateDowned(w: World, dt: number) {
@@ -42,7 +46,7 @@ export function updateDowned(w: World, dt: number) {
   const heroes = w.heroes;
   for (const a of heroes) {
     if (!a.downed || a.dead) continue;
-    const helpers = heroes.filter((h) => isReviving(w, h, a)), by = helpers[0];
+    const helpers = heroes.filter((h) => isReviving(w, h, a)), hand = (h: Actor) => fv(h, 'revive_hp'), by = helpers.reduce<Actor | undefined>((b, h) => (b && hand(b) >= hand(h) ? b : h), undefined); // die geschickteste Hand gibt das Leben
     if (by) { a.revive += (dt / REVIVE_TIME) * (1 + Math.max(...helpers.map((h) => fv(h, 'revive_speed'))) / 100) * REVIVE_SPEED[Math.min(3, helpers.length) as 1 | 2 | 3]; if (a.revive >= 1) reviveActor(w, a, by.id); continue; }
     a.revive = Math.max(0, a.revive - dt * 0.5); a.bleedout -= dt;
     if (a.kind === 'player') { if (a.bleedout <= 0) bleedOut(w, a); } else if (a.bleedout < BLEEDOUT - COMPANION_RISE) reviveActor(w, a, 0, 0.5);

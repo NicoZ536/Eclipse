@@ -15,7 +15,7 @@ export const LIMITS = {
   /** Raum ohne Anwesende und ohne laufende Expedition: Wer den Link verschickt, sitzt oft minutenlang im Messenger */ emptyRoom: 1800,
   /** ohne Eingabe aller Spieler endet der Lauf wie bei einer Trennung */ idleRun: 1200,
   /** geordnete Nachricht vom Browser, Bytes */ textBytes: 8192, /** Eingabepaket, Bytes */ inputBytes: 1024, /** geordnete Nachrichten je Sekunde */ textRate: 30, /** Eingabepakete je Sekunde, im Mittel */ inputRate: 60,
-  /** Lebenszeichen des Dienstes; Webserver trennen stille Verbindungen nach rund 60 s */ heartbeat: 20, /** Stille, ab der ein Spieler als abwesend gilt; meldet er sich wieder, geht es auf derselben Verbindung weiter */ silence: 8, /** Stille, nach der die Verbindung geschlossen wird */ dead: 60,
+  /** Lebenszeichen des Dienstes; Webserver trennen stille Verbindungen nach rund 60 s */ heartbeat: 20, /** Stille, ab der ein Spieler als abwesend gilt; meldet er sich wieder, geht es auf derselben Verbindung weiter */ silence: 8, /** dasselbe ohne Welt: Dort zählt auch die Antwort des Browsers auf `heartbeat`, denn verdeckte Reiter weckt er nur einmal je Minute */ silenceLobby: 45, /** Stille, nach der die Verbindung geschlossen wird */ dead: 60,
 } as const;
 /** Erlaubte Kontonamen. Verglichen wird ohne Groß/Klein-Unterschied, ß zählt als ss. */
 export const NAME_PATTERN = /^[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9_-]{2,15}$/;

@@ -6,6 +6,8 @@ export interface Transport {
   /** noch nicht abgenommene Bytes */ readonly backlog?: number;
   onOpen: (() => void) | null; onReliable: ((text: string) => void) | null; onFast: ((data: Uint8Array) => void) | null; onClose: ((reason: string) => void) | null;
   close(): void;
+  /** Trennt sofort, ohne auf die Gegenseite zu warten */ cut?(): void;
+  /** Steuerrahmen der Gegenseite; true = Antwort auf unser Lebenszeichen. Der Browser gibt sie auch, wenn er seine Zeitgeber drosselt. */ onControl?: ((pong: boolean) => void) | null;
 }
 
 /** Direkt verbundenes Paar für Tests, mit einstellbarer Latenz, Schwankung und Verlust. Zeit wird von außen vorangetrieben. */

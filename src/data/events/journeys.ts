@@ -34,9 +34,9 @@ const VIGIL = 14, GLOW = 4.2, TRIES = 2, BURN = 12;
 const PROWL = [0.3, 0.6];
 const WHISPERS = ['„Sie standen ganz nah beieinander.“', '„Es war warm dahinter. Dann war es dunkel. Dann war es still.“', '„Niemand fragte sie, ob sie müde sind.“'];
 const PEACEFUL = ['dodge', 'hit', 'stagger', 'interact', 'spawn'];
-interface Vigil { t?: number; said?: number; /** Warten auf alle */ wait?: number; foes?: number[]; sent?: number; /** abgebrochene Wachen, bleibt über Versuche erhalten */ broken?: number }
+interface Vigil { t?: number; said?: number; /** Warten auf alle */ wait?: number; foes?: number[]; sent?: number; /** abgebrochene Wachen, bleibt über Versuche erhalten */ broken?: number; /** in der Gruppe: wer am Feuer stand, als die Wache begann */ who?: number[] }
 const fireDeals = ({ w, a, i }: Ctx): Deal[] => [
-  { id: 'vigil', label: 'Wache halten', tone: 'fire', desc: `Bleibt alle ${VIGIL} Sekunden im Feuerschein, ohne die Waffe zu heben. Schattlinge kommen: nur ausweichen. Lohn: ein Segen für jeden. Danach oder beim ${TRIES}. Abbruch erlischt das Feuer.`, block: () => (i.state === 0 ? null : 'die Wache läuft schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Vigil>(w, i), { t: 0, said: 0, wait: 0, foes: [], sent: 0 }); for (const p of w.players) w.toast(p.id, 'Tretet ans Feuer. Lasst die Waffen ruhen. Hört zu.', 'info'); } },
+  { id: 'vigil', label: 'Wache halten', tone: 'fire', desc: `Bleibt alle ${VIGIL} Sekunden im Feuerschein, ohne die Waffe zu heben. Schattlinge kommen: nur ausweichen. Lohn: ein Segen für jeden. Danach oder beim ${TRIES}. Abbruch erlischt das Feuer.`, block: () => (i.state === 0 ? null : 'die Wache läuft schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Vigil>(w, i), { t: 0, said: 0, wait: 0, foes: [], sent: 0, who: undefined }); for (const p of w.players) w.toast(p.id, 'Tretet ans Feuer. Lasst die Waffen ruhen. Hört zu.', 'info'); } },
   { id: 'burden', label: 'Eine Last verbrennen', desc: `Preis: ${scaled(w, BURN)} Seelenessenz, nur einmal. Alle Nachteile, die du in diesem Lauf auf dich genommen hast, vergehen.`, block: (c) => (memo(w, i, a.id).burned ? 'das Feuer nimmt nur eine Last' : c.a.mem.runFx?.some((e: { id: string }) => LOADS.includes(e.id as never)) ? lacks.essence(scaled(w, BURN))(c) : 'du trägst keine Last'), run: () => { memo(w, i, a.id).burned = true; payRes(w, a, 'essence', scaled(w, BURN)); clearRunEffects(w, a, [...LOADS]); fx(w, i, 'cleanse', 'fire'); w.toast(a.id, 'Es brennt schlecht. Aber es brennt.', 'good'); } },
 ];
 /** Bricht die Wache ab. Ein Versuch zählt erst, wenn alle schon am Feuer standen. */
@@ -53,10 +53,11 @@ addEvent({
   use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Namen im Stein, sorgfältig gemeißelt. Zwei Zeilen sind glatt geschliffen, sauber und ohne Zorn. Die Glut riecht nach Zuhause.', deals: fireDeals(c), decline: 'Die Toten lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, fireDeals); },
   tick(w, i, dt) {
-    if (i.state !== 1) return; const m = memo<Vigil>(w, i) as Required<Vigil>, up = w.players.filter((p) => w.isAlive(p) && !(isGroup(w) && p.mem.absent)), inside = up.filter((p) => dist(p.x, p.z, i.x, i.z) < GLOW);
+    if (i.state !== 1) return; const m = memo<Vigil>(w, i) as Required<Vigil>, up = w.players.filter((p) => w.isAlive(p) && !(isGroup(w) && (p.mem.absent || (m.who && !m.who.includes(p.id))))), inside = up.filter((p) => dist(p.x, p.z, i.x, i.z) < GLOW);
     const armed = up.some((p) => p.action && !PEACEFUL.includes(p.action.id)), begun = m.t > 0, all = inside.length === up.length; if (!begun) m.wait += dt;
     if (!up.length || (begun ? armed || !all : m.wait > 20)) return breakVigil(w, i, begun);
     if (!all || armed) return; // noch nicht alle da und still
+    if (!begun && isGroup(w)) m.who = up.map((p) => p.id); // wer erst später zurückkehrt, bricht die Wache nicht
     m.t += dt; i.progress = Math.min(0.99, m.t / VIGIL);
     if (m.sent < PROWL.length && m.t > PROWL[m.sent]! * VIGIL) { m.sent++; m.foes.push(...stalk(w, i, 'shadeling', 1, 6.5, i.roomId)); }
     if (m.said < WHISPERS.length && m.t > ((m.said + 1) * VIGIL) / 4) { for (const p of w.players) w.toast(p.id, WHISPERS[m.said]!, 'info'); m.said++; }
