@@ -88,7 +88,7 @@ export class Hits {
   }
   private suffer(m: NonNullable<Hits['mine']>, s: Scene, desk: Desk) {
     const me = s.me, tired = me ? 1 - me.stamina / Math.max(1, me.stats.maxStamina) : 0;
-    if (m.hurt) desk.play({ name: m.hard ? 'hurt_heavy' : 'hurt_body', bus: 'own', prio: PRIO.key, db: 1, limits: NOW }); else if (m.blocked) desk.play({ name: 'guard_hit', bus: 'own', prio: PRIO.key, rate: 1 - 0.08 * tired, db: m.hard ? 2 : 0, limits: NOW });
+    if (m.hurt) desk.play({ name: m.hard ? 'hurt_heavy' : 'hurt_body', bus: 'own', prio: PRIO.key, db: m.hard ? 2 : 3.5, limits: NOW }); /* gegen Gefahr, die weiterklingt */ else if (m.blocked) desk.play({ name: 'guard_hit', bus: 'own', prio: PRIO.key, rate: 1 - 0.08 * tired, db: m.hard ? 2 : 0, limits: NOW });
     if (m.shield) desk.play({ name: 'sh_absorb', bus: 'own', prio: PRIO.own, db: m.hurt ? -4 : 0, limits: ABSORB });
   }
 }

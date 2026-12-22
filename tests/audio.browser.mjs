@@ -28,10 +28,12 @@ async function pruefen(flag, ios) {
       const play = HTMLMediaElement.prototype.play, free = new WeakSet();
       HTMLMediaElement.prototype.play = function () { const e = window.event; if (e?.isTrusted && ['touchend', 'click', 'keydown'].includes(e.type)) free.add(this); return free.has(this) ? play.call(this) : Promise.reject(new DOMException('Geste fehlt', 'NotAllowedError')); };
     });
-    await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 180000 });
+    await p.goto(url, { timeout: 180000 }); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 180000 });
     await p.evaluate(async () => { const { MANIFEST: m } = await import('/src/audio/manifest.ts'); Object.assign(m.music, { title: 'title.wav', hub: 'hub.wav', woods: 'woods.wav' }); m.ambience.woods = 'wind.wav'; m.sfx.ab_shield_bash = ['fehlt.wav']; });
     const hear = (n, what) => p.waitForFunction((hz) => window.__db(hz) > -60, HZ[n], { timeout: 60000 }).then(() => ok(`${policy}: ${what}`), () => { throw new Error(`${what}: ${n} nicht hörbar`); });
-    const silent = (n, what) => p.waitForFunction((hz) => window.__db(hz) < -90, HZ[n], { timeout: 60000 }).then(() => ok(`${policy}: ${what}`), () => { throw new Error(`${what}: ${n} noch hörbar`); });
+    /** Spielklänge enthalten dieselben Frequenzen: Für diese Messung schweigen alle Regler außer der Musik. */
+    const others = (v) => p.evaluate((x) => { const app = window.__app, was = { ...app.profile.settings.volume }; app.updateSettings((s) => Object.assign(s.volume, x)); return { sfx: was.sfx, voice: was.voice, ambience: was.ambience }; }, v);
+    const silent = async (n, what) => { const was = await others({ sfx: 0, voice: 0, ambience: 0 }); await p.waitForFunction((hz) => window.__db(hz) < -90, HZ[n], { timeout: 60000 }).then(() => ok(`${policy}: ${what}`), () => { throw new Error(`${what}: ${n} noch hörbar`); }); await others(was); };
     await p.waitForTimeout(500); assert.equal(await p.evaluate(() => window.__db(440)), -200); ok(`${policy}: vor der ersten Berührung still`);
     await p.touchscreen.tap(3, 3); await hear('title', 'Titelmusik nach einer einzigen Berührung');
     await p.evaluate(() => { window.__app.createCharacter('Test', 'guardian'); window.__app.startExpedition('woods', 'wanderer'); }); await hear('woods', 'Musikwechsel ohne weitere Geste'); await hear('wind', 'Ambiente ohne weitere Geste'); await silent('title', 'alter Titel ausgeblendet');
@@ -48,6 +50,8 @@ async function pruefen(flag, ios) {
     await p.evaluate(() => { window.__els.forEach((e) => e.pause()); return window.__out.ctx.suspend(); }); await hear('woods', 'nach nachgestellter Unterbrechung zurück'); await hear('wind', 'Ambiente ebenso');
     // nur das Element angehalten (Kopfhörertaste): nächste Berührung
     await p.evaluate(() => window.__els.forEach((e) => e.pause())); await p.touchscreen.tap(3, 3); await hear('woods', 'angehaltenes Element läuft nach Berührung weiter');
+    // Die Vorladeliste kommt auf ausgelasteten Rechnern erst spät bei der fehlenden Datei an
+    for (let i = 0; i < 180 && !asked.includes('fehlt'); i++) await p.waitForTimeout(1000);
     await p.evaluate(() => window.__app.quitToTitle()); await hear('title', 'zurück im Titel');
     assert.equal(asked.filter((n) => n === 'fehlt').length, 1); ok(`${policy}: fehlende Datei nur einmal abgefragt`); assert.deepEqual(errors, []);
   } finally { await browser.close(); }

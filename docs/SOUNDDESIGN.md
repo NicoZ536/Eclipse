@@ -286,7 +286,7 @@ Je Bus gilt die **stärkste** Absenkung, keine Summe. Boden −14 dB. Eigenes se
 ### 5.6 Handy und Kopfhörer
 Safari verrät nicht verlässlich, was angeschlossen ist. Darum Einstellung „Ausgabe“: Handy (Vorgabe auf Touchgeräten) oder Kopfhörer.
 - **Handy:** Hochpass 120 Hz auf Kampf und Welt, Hall −3 dB, Anriss +1 dB, `bd_low` nicht laden.
-- **Kopfhörer:** volle Tiefe mit `bd_low`, Laufzeitunterschied bis 0,35 ms für Eigenes und Quellen.
+- **Kopfhörer:** volle Tiefe mit `bd_low`.
 - Obertöne für Tiefen entstehen **in der Fertigung** (sanfte Sättigung 80–250 Hz), nicht zur Laufzeit.
 - Panorama höchstens ±0,7, nur Material bis ±0,8. Keine Spielinformation hängt allein an links und rechts; das Bild zeigt sie ebenfalls.
 
@@ -480,23 +480,24 @@ Ziel: höchstens 4 von 10 elektronisch, Artefakte höchstens 3 [H]. **Für Gebie
 ## 9. Technische Grenzen
 
 ### 9.1 Dekodierter Speicher: höchstens 60 MB (57 MiB) gesamt
-| Posten | Lauf, Koop | Bosskampf, Koop |
-|---|---|---|
-| Kern samt weitergenutztem Bestand | 14,1 | 14,1 |
-| eigene Klasse | 3,9 | 3,9 |
-| Zeichen eines Partners | 2,1 | 2,1 |
-| Gegner | 5,4 | 0,7 |
-| Boss | 0,0 | 3,6 |
-| Welt sofort (Schritte, Tore) | 1,2 | 1,3 |
-| Oberfläche | 0,6 | 0,6 |
-| Schleifen (Deckel) | 7,0 | 7,0 |
-| Bedarf (Deckel) | 5,0 | 5,0 |
-| Hall (Deckel) | 3,0 | 3,0 |
-| Stimme (Deckel) | 3,0 | 3,0 |
-| Musik (Deckel) | 10,0 | 7,0 |
-| **Summe MiB** | **55,2** | **51,2** |
+Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`node e2e/audio.mjs speicher`):
 
-Ungünstigste Klassenpaarung, gerechnet aus den Zieldauern der Listen. Allein sind es rund 2 MiB weniger. Kurzzeitig kommt beim Wechsel zum Boss das neue Stück hinzu (rund 3 MiB); darum gibt das Gebiet seine Musik und Gegnerklänge **vorher** frei.
+| Posten | unterwegs | am Bosstor | Bosskampf | Deckel |
+|---|---|---|---|---|
+| Kern | 12,7 | 13,0 | 12,8 | 13,3 |
+| eigene Klasse | 3,2 | 3,2 | 3,2 | 3,7 |
+| Zeichen der Partner | 3,0 | 3,0 | 3,0 | 3,1 |
+| Gegner | 4,7 | 3,2 | 1,2 | 5,0 |
+| Boss | – | 4,3 | 4,3 | 4,5 |
+| Welt sofort (Schritte, Tore) | 2,2 | 2,2 | 2,2 | 2,4 |
+| Oberfläche (im Lager 3,4) | 1,2 | 1,2 | 1,2 | 4,4 |
+| Schleifen | 4,7 | 7,1 | 6,4 | 7,4 |
+| Bedarf | 4,9 | 6,6 | 5,9 | 7,2 |
+| Zufallsklänge | Rest | Rest | Rest | 1,6 |
+| **alle Klänge zusammen** | **35,6** | **41,1** | **37,6** | **41,2** |
+| Hall, Stimme, Musik | | | | 3 + 3 + 10 |
+
+Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. Wird es zu viel, weichen zuerst Zufallsklänge, dann Gegner. Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner entfallen dort, der Tod klingt allgemein.
 
 **Drei Ladearten** (Feld `ladeart`):
 1. `sofort`: dekodiert im Speicher, alles, was ohne Verzögerung antworten muss.
@@ -653,18 +654,37 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 
 ## 14. Stand und Offenes
 
-**Umgesetzt:** Block A (A1–A9), Block C (C1–C6), E1 und E3. Die Blöcke B und D bauen darauf auf; welche Klänge noch keinen Auslöser haben, steht nach Block getrennt in `tools/audio/offen.json`.
+**Umgesetzt:** Blöcke A bis E. Jeder Klang der Listen hat einen Auslöser, `tools/audio/offen.json` ist leer. 64 ersetzte Altklänge (135 Dateien) sind entfernt, dazu 5 Musik- und 6 Umgebungsdateien.
 
-**Gemessen** (`node e2e/audio.mjs`, Chromium, sieben nachgestellte Kämpfe mit Musik, Hall und einer Sprechzeile)
+**Gemessen im Messstand** (`node e2e/audio.mjs`, Chromium; sieben nachgestellte Kämpfe mit Musik, Hall und einer Sprechzeile, jeweils Kopfhörer / Handy)
+| Prüfung | Ziel | Ergebnis |
+|---|---|---|
+| Spitze am Ausgang | ≤ −1 dBTP | ≤ −2,7 |
+| Anschläge je Sekunde | ≤ 25 | 19,6–23,1 / 18,3–22,2 |
+| eigene Treffer stumm; vor 80 ms verdrängt | 0; 0 | 0 von 463; 0 |
+| Bossangriffe ohne Ansage | 0 | 0 von 57 (harmloses Ausweichen zählt nicht) |
+| Gefahr / „jetzt“ über der Mischung | ≥ 3 dB | 8,5 und 12,0 / 9,5 und 12,5 dB |
+| schwerer Treffer / Schaden an mir über der Mischung | ≥ 3 dB | 12,6 und 9,9 / 13,1 und 10,0 dB |
+| leichter Treffer, alle Schichten | −20 LUFS | −19,3; schwer +4,6, tödlich +5,9 dB |
+| Einzelpegel, 961 Fassungen | ±1,5 dB | kein Ausreißer |
+| eingestimmte Töne, 115 | ≤ 10 Cent | höchstens 4 |
+| dekodierter Speicher, teuerster Fall | ≤ 60 MB | 59,9, also ohne Luft: Neues im Kern sprengt ihn |
+| Klangregie je Bild | – | im Mittel 0,1 ms, einzelne Bilder bis 10,4 ms auf ausgelastetem Rechner |
+
+Die Abhebung ist das Mittel der Szenenmediane. Einzelne Klänge gehen unter: zu viert mit 18 Gegnern liegen 42 % der Schadensklänge unter 3 dB (Median 5,3), je nach Zufall des Laufs.
+
+Die Abhebung vergleicht in den lautesten 50 ms des Klangs seine Leistung über 350 Hz mit allem anderen zur selben Zeit. Sie sagt, ob er sich durchsetzt, nicht, ob er gut klingt.
+
+**Gemessen im laufenden Spiel** (`node e2e/audio.spiel.mjs`, Chromium ohne Grafikkarte)
 | Prüfung | Ergebnis |
 |---|---|
-| Spitze am Ausgang | höchstens −3,0 dBTP; vor Begrenzer und Kappung bis +0,8 dBTP |
-| leichter Treffer einzeln | höchstens 0,4 dB neben dem Ziel |
-| alle Einzelklänge | 1.066 Fassungen: alle auf ±1,5 dB, bis auf rund 65 sehr laute, die der Verdichter 1,5 bis 4,2 dB darunter hält |
-| Absenktabelle | 76 Werte, Abweichung unter 0,01 dB, Zeiten auf 4 ms |
-| Nachhall je Band | höchstens 9,3 % neben dem Ziel, Kanalkorrelation 0,05 bis 0,25 |
-| Hauptfaden | Vergabe im Mittel unter 0,1 ms je Bild, einzelne Bilder bis 5 ms auf einem ausgelasteten Rechner |
-| dekodierter Speicher | Wald mit gebrochenen Siegeln: 21 MiB im laufenden Spiel; alle Gebiete, Klassen und Waffen samt Boss liegen gerechnet unter den Deckeln |
+| Ablauf | Menü, Basis, je Gebiet ein Kampf, Hohler Hirsch; am Handy Menü, Basis, Wald, Hohler Hirsch. Ein Bot spielt, seine Lebenspunkte werden gestützt |
+| Konsole, fehlende Dateien | 0 Fehler, 0 fehlen; Anfragen an den Spielserver beantwortet die Prüfung selbst |
+| dekodiert im Kampf | 0 Klänge; 4 bis 6 Musikabschnitte in rund 8 s |
+| Speicher | Menü 2,6, Basis 16,5, Kampf 42,4 bis 44,2, Boss 42,4 MB; Handy Boss 40,1 MB; jeder Posten unter seinem Deckel |
+| Pausenmenü | Welt −12, Musik −9 dB, danach wieder 0 |
+
+Ohne Grafikkarte läuft das Spiel dort mit wenigen Bildern je Sekunde. Über Ruckeln und Ladezeiten auf echten Geräten sagt das nichts; das Vorladen in der Handy-Ansicht dauerte dabei je Karte bis zu vier Minuten.
 
 **Gemessen, Welt (Block C)** (`npx vitest run tests/audio.places tests/audio.finds`, `node e2e/audio.welt.mjs`; Chromium, ausgelasteter Rechner)
 | Prüfung | Ergebnis |
@@ -680,11 +700,16 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Dekodieren im Kampf | 0 Klänge, auch beim Bossbeginn nach gebrochenem Siegel; Musikabschnitte und Zurufe wie geplant |
 
 **Abweichungen vom Plan**
-- Posten im Speicher: Oberfläche 4,8 MiB (der Hub hält alle Klänge der Gebäude), Welt 2,4 (alle Böden liegen immer bereit), Bedarf 4,8, neu Zufallsklänge 1,6. Die Obergrenze aller Posten bleibt 41 MiB.
 - Einige Zufallsklänge haben nur eine Fassung (`far_*`, `sig_ravens`, `sig_pages`, drei ferne Schichten). Sie folgen nie direkt aufeinander, kehren aber innerhalb ihrer Schicht wieder.
 - Ersatz statt eigener Aufnahme: tiefe Glocke des Heiligtums ist `sc_valtheris_far` verlangsamt, der Tropfen auf Stufe 0 `sc_sanctum_near`, die klappernde Plane `sc_hub_mid`.
 - Legendäres und Mythisches senken die Mischung beim Fund ab, nicht erst beim Aufheben.
-- Absenkung bei offenem Fenster und Pause (`window`, `pause`) ist noch nicht verdrahtet.
+- Gespräche und die Einstellungen senken nichts ab: Dort will man die Stimme hören und das, was man regelt. Fenster −6/−3 dB, Pausenmenü −12/−9 dB.
+- Schaden an mir senkt auch ohne schweren Treffer kurz ab (neue Zeile in 5.4), sonst ging er zu viert unter.
+- Über 22 Anschlägen je Sekunde (ruhige Klangdichte: 13) schweigen Gegner und Partner; Eigenes, Gefahr und Boss nie.
+- Von Partnern klingen nur die Zeichen ihrer Fähigkeiten, nicht Anriss, Ansage und Nachklang. Was ein Koop-Partner Unbekanntes wirkt, klingt beim ersten Mal nur nach seinem Element und lädt nach dem Kampf.
+- Eingestimmt sind nur Klänge mit klarem Ton (`SINGS` in `tuning.ts`); sie wandern dabei höchstens 3,5 Halbtöne.
+- Kein Laufzeitunterschied zwischen den Ohren: Er kostete einen weiteren Knoten je Stimme.
+- Musikabschnitte (je 3 s) und Zurufe werden auch im Kampf dekodiert, neben dem Hauptfaden. Ganz im Voraus läge ein Stück mit rund 50 MB im Speicher.
 - Die Verbreiterung von Gegner, Partner und Hall sitzt vor statt hinter Verdichter 2.
 - Je Karte liegen höchstens drei Hallräume bereit (Arena und die zwei häufigsten); andere Räume nehmen den ähnlichsten. Auf Touchgeräten ist der Hall mono und 0,8 s lang.
 - Sehr laute Klänge erreichen ihren Zielpegel nicht ganz: Verdichter und Begrenzer halten sie bis zu 4,5 dB darunter.
@@ -692,7 +717,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 
 **Offen**
 - **Gehört hat das niemand.** Blindprobe, Hallanteile, Schritttakt, Verstummen bei Gefahr und die als elektronisch gemeldeten Stücke brauchen Menschen mit einem iPhone.
-- Speicher, Dekodierzeit, Verdichterverhalten und Stummschalter auf echten iPhones sind ungemessen.
+- **iPhone:** Speicher, Dekodierzeit, Verdichterverhalten, Anruf und Rückkehr aus dem Hintergrund sind auf echten Geräten ungeprüft, nur nachgestellt. Alle Schichten eines Stücks hängen an einem Zähler und setzen darum an derselben Stelle fort. Stummschalter: Safari behandelt reines Web Audio als Umgebungston, der Schalter bringt das Spiel zum Schweigen. Das bleibt so (`navigator.audioSession` wird nicht gesetzt); die Einstellungen sagen es.
 - Akzente: Segen und Elite, Siegel und letztes Siegel, Gefallen und Aufgerichtet liegen im Mel-Abstand nur bei 3,6–5 dB.
 - Gefahrenzeichen untereinander: `dg_charge`/`dg_beam` 7,1, `dg_shot`/`dg_pull` 7,6, `dg_shot`/`dg_beam` 7,8 statt 8. `dg_magic_2` hebt sich im Getümmel um 2,8 statt 3 dB ab, `dg_fuse` nur während der Ticks.
 - Klänge mit `vorlaeufig` in den Listen sind Ableitungen aus Vorhandenem und sollen durch eigene Aufnahmen ersetzt werden.
