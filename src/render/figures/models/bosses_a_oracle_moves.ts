@@ -5,6 +5,7 @@
 import type { MoveSet } from '../anim/clips';
 import { C, type Key, type Pose } from '../anim/pose';
 import type { ExtraCtx } from '../model';
+import { gesture } from './bosses_gesture';
 import type { V3 } from '../core/rig';
 
 const sway = (p: Pose, u: number, at: number, c: number, a: number, w = 7, d = 2) => { if (u > at) p[c]! += a * Math.sin((u - at) * w) * Math.exp(-(u - at) * d); };
@@ -128,6 +129,8 @@ export const ORACLE_DEATH: Key[] = [
 export function oracleLife(c: ExtraCtx) {
   const P = c.P, t = c.t, k = c.act ? 0.35 : 1, a = Math.sin(t * 1.25), b = Math.sin(t * 1.25 - 0.8), d = Math.sin(t * 1.25 - 1.6), s = Math.sin(t * 0.6);
   if (c.clip !== 'death') { P[C.hip + 1]! += 0.12 * a * k; P[C.hip]! += 0.05 * s * k; P[C.hipR + 2]! += 0.05 * s * k; P[C.spine]! += 0.04 * b * k; P[C.chest]! += 0.05 * d * k; P[C.chest + 2]! -= 0.05 * Math.sin(t * 0.6 - 0.8) * k; P[C.R + 1]! -= 0.12 * b * k; P[C.L + 1]! -= 0.12 * d * k; P[C.R]! -= 0.06 * d * k; P[C.L]! += 0.06 * b * k; P[C.head]! -= 0.05 * d * k; P[C.head + 2]! += (0.07 * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 0.37)) * k; }
+  const g = gesture(c, 5.2, 2), w = g.u * Math.PI * 2; // kreuzt langsam die Arme und legt das Haupt schief, als lausche sie
+  P[C.R]! += 0.5 * g.k; P[C.L]! -= 0.5 * g.k; P[C.R + 1]! += 0.42 * g.k; P[C.L + 1]! += 0.34 * g.k; P[C.R + 2]! += 0.24 * g.k; P[C.L + 2]! += 0.24 * g.k; P[C.head + 2]! += (g.n % 2 ? 0.42 : -0.42) * g.k; P[C.head + 1]! += 0.18 * Math.sin(w) * g.k; P[C.chest]! += 0.12 * g.k; P[C.hip + 1]! += 0.14 * g.k;
   // Neigung im Lauf: der Leib legt sich in die Strömung
   P[C.hipR]! += 0.24 * c.speed * k; P[C.R + 2]! -= 0.45 * c.speed * k; P[C.L + 2]! -= 0.45 * c.speed * k;
   if (c.act === 'do_gaze' && c.sig && Number.isFinite(c.sig)) { const e = c.u < 1 ? 0 : c.u < 2 ? Math.min(1, (c.u - 1) * 18) : Math.max(0, 1 - (c.u - 2) * 3); P[C.root]! += c.sig * e * e * (3 - 2 * e); }

@@ -5,6 +5,7 @@
 import type { MoveSet } from '../anim/clips';
 import { C, type Key, type Pose } from '../anim/pose';
 import type { ExtraCtx } from '../model';
+import { gesture } from './bosses_gesture';
 
 const ring = (p: Pose, u: number, at: number, c: number, a: number, w = 13, d = 3.2) => { if (u > at) p[c]! += a * Math.sin((u - at) * w) * Math.exp(-(u - at) * d); };
 const strain = (p: Pose, t: number, u: number, a = 0.012) => { const k = u < 1 ? u * u : 0; p[C.chest + 1]! += Math.sin(t * 57) * a * k; p[C.head + 2]! += Math.sin(t * 43) * a * 1.6 * k; };
@@ -121,7 +122,7 @@ export const GUARD_MOVES: MoveSet = {
     { u: 0.86, ...PLANT, hip: [0, -0.64, 0.04], hipR: [0.2, 0, 0], spine: [0.28, 0, 0], chest: [0.2, 0, 0], head: [-0.36, 0, 0], fR: [-0.14, 0, -0.5, 1], fL: [0.14, 0, 0.36], two: 1 },
     { u: 0.95, R: [-0.2, -0.5, 0.4], dR: [-0.5, -0.7, 0], hip: [0, -0.2, 0], hipR: [0.02, -0.2, 0], spine: [0, 0, 0], chest: [-0.05, 0, 0], head: [0, 0.1, 0], two: 0 }] },
   // Taumeln: Rückstoß, sackt aufs Knie, stützt sich auf die Klinge, der Kopf hängt; stemmt sich wieder hoch
-  stagger: { o: { phased: false, dur: 3.6, fullBody: true, blend: 0.08, add: (p, t, u) => { const k = u > 0.2 && u < 0.8 ? 1 : 0; p[C.chest]! += Math.sin(t * 3.6) * 0.05 * k; p[C.hip + 1]! += Math.sin(t * 3.6 + 0.5) * 0.02 * k; p[C.head]! += Math.sin(t * 3.6 - 0.6) * 0.04 * k; } }, k: [
+  stagger: { o: { phased: false, dur: 3.6, fullBody: true, blend: 0.08, add: (p, t, u) => { if (u > 0.2 && u < 0.86) { const e = Math.sin(Math.min(1, Math.max(0, (u - 0.5) / 0.2)) * Math.PI); p[C.chest]! += Math.sin(t * 2.7) * 0.09 - 0.16 * e; p[C.head]! += Math.sin(t * 2.7 - 0.7) * 0.1 - 0.3 * e; p[C.hip + 1]! += 0.26 * e; p[C.chest + 2]! += Math.sin(t * 31) * 0.03 * e; } /* schwerer Atem, ein vergeblicher Versuch aufzustehen */ const k = u > 0.2 && u < 0.8 ? 1 : 0; p[C.chest]! += Math.sin(t * 3.6) * 0.05 * k; p[C.hip + 1]! += Math.sin(t * 3.6 + 0.5) * 0.02 * k; p[C.head]! += Math.sin(t * 3.6 - 0.6) * 0.04 * k; } }, k: [
     { u: 0.035, R: [-0.8, 0.1, -0.1], dR: [-0.7, 0.5, -0.4], L: [0.8, 0.2, 0.2], hip: [0, 0, -0.26], hipR: [-0.24, 0.2, 0], spine: [-0.26, 0.1, 0], chest: [-0.36, 0.16, 0.05], head: [-0.5, 0, 0.1], jaw: 1, fR: [-0.1, 0, -0.46, 0.4], fL: [0.12, 0.05, 0.1, -0.3], root: [0, 0, 0, 0, 0] },
     { u: 0.12, R: [-0.05, -0.4, 0.72], dR: [0.05, -0.98, 0.16], L: [0.6, -0.6, 0.3], hip: [0, -0.66, 0], hipR: [0.26, 0.05, 0], spine: [0.4, 0, 0.06], chest: [0.36, 0, 0.06], head: [0.35, 0, 0.1], jaw: 0.4, fR: [-0.14, 0.02, -0.52, 1.1], fL: [0.14, 0, 0.36] },
     { u: 0.2, R: [-0.02, -0.34, 0.74], dR: [0.05, -0.98, 0.16], L: [0.44, -0.86, 0.3], hip: [0, -0.74, 0], hipR: [0.26, 0.05, 0], spine: [0.46, 0, 0.1], chest: [0.42, 0, 0.1], head: [0.62, 0, 0.14], jaw: 0.4, fR: [-0.14, 0.02, -0.54, 1.15], fL: [0.14, 0, 0.36] },
@@ -143,4 +144,7 @@ export function guardLife(c: ExtraCtx) {
   P[C.chest]! += (0.05 * br - 0.02) * calm * rage; P[C.spine]! += 0.025 * Math.sin(t * 1.7 - 0.5) * calm; P[C.hip + 1]! += 0.012 * br * calm; P[C.R + 1]! += 0.03 * br * calm; P[C.L + 1]! += 0.05 * br * calm;
   P[C.hip]! += 0.05 * slow * rest; P[C.hipR + 2]! += 0.04 * slow * rest; P[C.chest + 2]! -= 0.05 * slow * rest; P[C.head]! -= 0.05 * br * calm;
   const look = Math.sin(t * 0.37) > 0.55 ? 0.35 : Math.sin(t * 0.37) < -0.7 ? -0.3 : 0; P[C.head + 1]! += look * rest * 0.6; const tw = Math.sin(t * 0.71 + 2) > 0.94 ? Math.sin(t * 40) * 0.06 : 0; P[C.head + 2]! += tw * rest; P[C.L]! += tw * 0.4 * rest; P[C.L + 2]! += 0.06 * slow * rest;
+  const g = gesture(c, 5, 1.7), w = g.u * Math.PI * 2; // abwechselnd: Schwert umgreifen, Schultern rollen
+  if (g.n % 2) { P[C.R + 1]! += 0.34 * g.k; P[C.R + 2]! += 0.4 * g.k; P[C.R]! += 0.2 * g.k; P[C.dR + 1]! += 0.75 * g.k; P[C.dR + 2]! += 0.3 * Math.sin(w * 2) * g.k; P[C.L]! -= 0.5 * g.k; P[C.L + 1]! += 0.42 * g.k; P[C.L + 2]! += 0.5 * g.k; P[C.head]! += 0.24 * g.k; P[C.chest]! += 0.08 * g.k; }
+  else { P[C.chest + 2]! += 0.16 * Math.sin(w) * g.k; P[C.chest + 1]! += 0.2 * Math.sin(w + 0.9) * g.k; P[C.head + 2]! -= 0.3 * Math.sin(w - 0.5) * g.k; P[C.hip + 1]! -= 0.05 * g.k; P[C.L + 1]! += 0.2 * g.k; P[C.chest]! -= 0.14 * g.k; }
 }

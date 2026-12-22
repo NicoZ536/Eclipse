@@ -10,7 +10,7 @@ import { ZONE_SOLID } from './zonesModels';
 export type FormKind = keyof typeof FORM;
 export type SolidKind = keyof typeof ZONE_SOLID;
 /** Aufrechte Zeichnung: w, h in Metern, yaw = Blickrichtung der Fläche (Wand, Sichel, Staub, Schwade), Strahl: Länge h und Gefälle drop */
-export interface Form { kind: FormKind; x: number; y?: number; z: number; w: number; h: number; yaw?: number; pal: Pal; life: number; delay?: number; /** Zeit bis zur vollen Größe */ rise?: number; /** waagrechte Geschwindigkeit */ vx?: number; vz?: number; /** Endgröße als Faktor */ grow?: number; /** Endbreite als Faktor, gleichmäßig mit der Zeit (Ringstücke bleiben geschlossen) */ spread?: number; hdr?: number; alpha?: number; drop?: number; /** Ringstück einer Welle: laufende Nummer, damit das Muster über die Fugen hinweg weiterläuft */ arc?: number }
+export interface Form { kind: FormKind; x: number; y?: number; z: number; w: number; h: number; yaw?: number; pal: Pal; life: number; delay?: number; /** Zeit bis zur vollen Größe */ rise?: number; /** waagrechte Geschwindigkeit */ vx?: number; vz?: number; /** Endgröße als Faktor */ grow?: number; /** Endbreite als Faktor, gleichmäßig mit der Zeit (Ringstücke bleiben geschlossen) */ spread?: number; hdr?: number; alpha?: number; drop?: number; /* Welle: freies Ende links 1, rechts 2, beide 3 */ /** Ringstück einer Welle: laufende Nummer, damit das Muster über die Fugen hinweg weiterläuft */ arc?: number }
 /** Körper im Modellstapel: schießt hoch, bleibt, sinkt zurück */
 export interface Rise { kind: SolidKind; x: number; y?: number; z: number; yaw?: number; /** Neigung nach vorn (yaw) */ tilt?: number; /** Anfangsneigung, aus der er aufklappt */ from?: number; s: number; sy?: number; life: number; delay?: number; rise?: number }
 
@@ -29,6 +29,8 @@ export class Forms {
     this.nd = 0; if (zones) for (const z of zones) { if (z.team !== 'foes' || z.t >= z.arm || this.nd >= 48) continue; const o = this.nd++ * 6, s = z.shape, c = s.k === 'rect' ? (s.offset ?? 0) + s.l / 2 : s.k === 'circle' ? s.offset ?? 0 : 0; D[o] = z.x + Math.sin(z.rot) * c; D[o + 1] = z.z + Math.cos(z.rot) * c; D[o + 2] = Math.sin(z.rot); D[o + 3] = Math.cos(z.rot); D[o + 4] = s.k === 'rect' ? s.w / 2 : s.r; D[o + 5] = s.k === 'rect' ? s.l / 2 : 0; }
   }
   private room(x: number, z: number, mist: boolean) { const H = this.heroes; let d = 9; for (let i = 0, n = mist ? this.all : this.seen; i < n; i++) d = Math.min(d, Math.hypot(x - H[i * 2]!, z - H[i * 2 + 1]!)); return Math.min(1, Math.max(0, (d - 1.5) / 1.4)); }
+  /** Steht hier ein Held oder gewöhnlicher Gegner? */
+  crowded(x: number, z: number, r: number) { const H = this.heroes; for (let i = 0; i < this.all; i++) { const dx = x - H[i * 2]!, dz = z - H[i * 2 + 1]!; if (dx * dx + dz * dz < r * r) return true; } return false; }
   /** Lädt hier eine Gefahrenfläche? Dann bleibt alles am Boden, die Warnung ist wichtiger */
   private warned(x: number, z: number) { const D = this.danger; for (let i = 0; i < this.nd; i++) { const o = i * 6, dx = x - D[o]!, dz = z - D[o + 1]!, w = D[o + 4]!, l = D[o + 5]!; if (l > 0 ? Math.abs(dx * D[o + 3]! - dz * D[o + 2]!) < w + 0.6 && Math.abs(dx * D[o + 2]! + dz * D[o + 3]!) < l + 0.6 : dx * dx + dz * dz < (w + 0.6) * (w + 0.6)) return true; } return false; }
   /** laufende Einträge (Prüfungen, Messung) */ get count() { let c = 0; for (const s of this.slots) if (s.on) c++; return c; }
@@ -45,8 +47,8 @@ export class Forms {
       if (!s.on) continue; s.t += dt; if (s.t < 0) continue; const k = s.t / s.life; if (k >= 1) { s.on = false; continue; }
       if (s.solid) { const up = outBack(s.t / s.rise), sink = Math.min(1, (1 - k) * 3.2), q = Math.min(1, s.t / (s.rise * 1.6)), tilt = s.from + (s.tilt - s.from) * outBack(q), low = this.warned(s.x, s.z) ? 0.5 : 1; put(s.kind, s.x, s.y - 0.05 - (1 - sink) * 0.5 * s.h, s.z, s.yaw, tilt * low, (s.seed - 0.5) * 0.24, s.w * low * (0.7 + 0.3 * sink), s.h * low * Math.max(0.02, up * (0.25 + 0.75 * sink))); continue; }
       const up = s.rise > 0 ? outBack(s.t / s.rise) : 1, g = 1 + (s.grow - 1) * (1 - (1 - k) * (1 - k)); s.x += s.vx * dt; s.z += s.vz * dt;
-      const wall = s.kind === FORM.wave, mist = s.kind === FORM.swath, soft = mist || wall || s.kind === FORM.crest, free = soft ? this.room(s.x, s.z, mist) * (this.warned(s.x, s.z) ? 0.2 : 1) : 1, w = s.w * g * (1 + (s.spread - 1) * k) * (0.5 + 0.5 * Math.min(1, up)), low = soft && free < 0.25 && !wall ? 0.35 + 2.6 * free : 1;
-      draw(s.kind, s.x, s.y, s.z, w, s.h * g * Math.max(0.02, up) * (0.3 + 0.7 * free), s.arc >= 0 ? s.arc * w : s.seed, s.alpha * (mist ? 0.15 + 0.85 * free : low) * Math.min(1, (1 - k) * 6), s.pal, s.kind === FORM.ray ? s.tilt : wall ? 0 : k, s.yaw, s.hdr);
+      const wall = s.kind === FORM.wave, mist = s.kind === FORM.swath, soft = mist || wall || s.kind === FORM.crest, free = soft ? this.room(s.x, s.z, mist) * (this.warned(s.x, s.z) ? 0.2 : 1) : 1, w = s.w * (1 + (s.spread - 1) * k) * (s.arc >= 0 ? 1.05 : g * (0.5 + 0.5 * Math.min(1, up))), low = soft && free < 0.25 && !wall ? 0.35 + 2.6 * free : 1;
+      draw(s.kind, s.x, s.y, s.z, w, s.h * g * Math.max(0.02, up) * (0.3 + 0.7 * free), s.arc >= 0 ? s.arc * w : s.seed, s.alpha * (mist ? 0.15 + 0.85 * free : low) * Math.min(1, (1 - k) * 6), s.pal, s.kind === FORM.ray ? s.tilt : wall ? s.tilt : k, s.yaw, s.hdr);
     }
   }
   clear() { for (const s of this.slots) s.on = false; }

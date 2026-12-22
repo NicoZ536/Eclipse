@@ -10,6 +10,9 @@ import { Steps } from '../src/render/fx/recipes/steps';
 import * as THREE from 'three';
 import { FxPool } from '../src/render/fx/pool';
 import { createZones } from '../src/render/fx/zones';
+import { Forms } from '../src/render/fx/forms';
+import { SolidBatch } from '../src/render/fx/zonesGl';
+import { briarGeometry, ZONE_SOLID, zoneGeometries } from '../src/render/fx/zonesModels';
 import { createWorldUniforms } from '../src/render/core/world';
 import { qualityFor } from '../src/render/quality';
 import { MATE_COLORS, mateIndex } from '../src/render/fx/rings';
@@ -82,6 +85,16 @@ describe('Voller Ringpuffer', () => {
     for (let i = 0; i < 2000; i++) { now += 1 / 30; for (const [o, e] of live) if (e.until <= now - 1 / 30) live.delete(o); for (let k = Math.floor(rnd() * 8); k > 0; k--) { const o = p.next(now + 0.2 + rnd()), old = live.get(o); if (old) { full++; expect(live.size).toBe(60); expect(old.n).toBe(Math.min(...[...live.values()].map((e) => e.n))); } live.set(o, { until: Math.fround(now + 0.2), n: ++n }); live.get(o)!.until = (p as unknown as { until: Float32Array }).until[o / 4]!; } p.flush(now); }
     expect(full).toBeGreaterThan(100);
   });
+});
+describe('Vorrat der Bodenkörper', () => {
+  it('21 Dornenspuren, Wurzelfeld und Ring zugleich: jede Fläche zeigt Dornen, nichts geht verloren', () => {
+    const scene = new THREE.Scene(), tex = { texture: new THREE.Texture() }, noop = () => {}, m = createZones({ ctx: { scene, u: createWorldUniforms(), q: qualityFor('medium'), tex: { sprites: tex, detail: tex }, heightAt: () => 0, figure: () => null, shake: noop, lights: { hold: noop, flash: noop } }, forms: new Forms(() => 0), emit: noop, decal: noop, debris: noop, rise: noop, beam: noop, slash: noop, lance: noop, pillar: noop, danger: noop, link: noop } as never);
+    const zone = (id: number, look: string, shape: object, x: number) => ({ id, x, z: (id % 5) * 3, rot: id, t: 4, arm: 3.2, life: 14, team: 'foes', element: 'poison', look, tags: [], shape }) as unknown as Zone, zones = [...Array.from({ length: 21 }, (_, i) => zone(i + 1, 'thorn_trail', { k: 'rect', l: 3, w: 1.8 }, i * 2)), zone(40, 'antler_roots', { k: 'rect', l: 10, w: 2.4 }, 0), zone(41, 'antler_roots', { k: 'rect', l: 10, w: 2.4 }, 5), zone(42, 'thorn_ring', { k: 'ring', r: 5, inner: 3 }, 0)];
+    let lost = 0; const at: { x: number; z: number }[] = [], P = SolidBatch.prototype, { end, put } = P; P.end = function () { lost += this.dropped; end.call(this); }; P.put = function (...a) { at.push({ x: a[1], z: a[3] }); put.apply(this, a); };
+    try { for (let i = 0; i < 60; i++) { at.length = 0; for (const z of zones) z.t += 1 / 60; m.update!(1 / 60, { state: { zones, actors: [], tick: i }, alpha: 1, localId: 0 } as never, new THREE.PerspectiveCamera()); } } finally { P.end = end; P.put = put; }
+    expect(lost).toBe(0); for (const z of zones.slice(0, 21)) expect(at.filter((q) => Math.hypot(q.x - z.x, q.z - z.z) < 3.4).length, `Spur ${z.id}`).toBeGreaterThanOrEqual(3);
+  });
+  it('ein leichter Dorn kostet höchstens ein Drittel der vollen Form', () => { const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.attributes.position!.count) / 3, light = tris(briarGeometry()), full = tris(zoneGeometries()[ZONE_SOLID.thorn]!); expect(light).toBeLessThan(60); expect(light * 3).toBeLessThan(full); });
 });
 describe('Überlagerte Schutzkuppeln', () => {
   /** Kuppeln in echten Zonen zeichnen und die Abschwächung je Kuppel auslesen */

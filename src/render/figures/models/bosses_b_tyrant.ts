@@ -3,7 +3,8 @@ import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, noise3, type Skin } from '../core/sculpt';
 import { C } from '../anim/pose';
 import type { ExtraCtx, FigureModel } from '../model';
-import { arm, armFrame, boot, cloth, fist, foreFrame, leather, leg } from '../parts/body';
+import { gesture } from './bosses_gesture';
+import { arm, armFrame, boot, cloth, fist, foreFrame, glow, leather, leg } from '../parts/body';
 import { capeChains, gauntlet, greave, sash, vambrace } from '../parts/gear';
 import { heavyClips } from './bosses_b_clips';
 import { TYRANT_CLIPS, TYRANT_MOVES, hammerDown } from './bosses_b_tyrant_clips';
@@ -22,6 +23,10 @@ const PILLARS: [V3, V3, number, number, number, number, number][] = [
 /** Ecken der Schlagfläche und Keilspitze im Waffenrahmen */
 const HAMMER_FACE: V3[] = [[0.2, -0.52, 1.14], [-0.2, -0.52, 1.14], [0.2, -0.52, 1.56], [-0.2, -0.52, 1.56], [0.22, -0.3, 1.58], [-0.22, -0.3, 1.58], [0, 0.76, 1.6], [0, 0.66, 1.46]];
 
+const FORGED = glow('#d9882a', 0.42, '#f2b050'), WHITE = glow('#ffe2a0', 0.7, '#fff0c8');
+/** Sitz der Schmiedeplatten: springen in 0,12 s auf den Leib, fliegen in 0,3 s davon */
+const seats = new WeakMap<object, number[]>();
+function plateK(c: ExtraCtx, i: number, on: number) { let k = seats.get(c.S); if (!k) seats.set(c.S, (k = [0, 0, 0, 0])); k[i] = on ? Math.min(1, k[i]! + c.dt / 0.12) : Math.max(0, k[i]! - c.dt / 0.3); return k[i]!; }
 interface Mood { press: number; heat: number; breath: number; at: number }
 const moods = new WeakMap<object, Mood>();
 /** Hitze der Esse je Aktion: steigt beim Ausholen, entlädt sich danach */
@@ -47,6 +52,7 @@ export function ashTyrant(detail: number): FigureModel {
   const F: V3 = [0, Y(0.42), 0.02];
   const gd: V3[] = [[-0.6, 0.8, -0.2], [0, 1, -0.3], [0.6, 0.8, -0.2], [-0.5, 0.4, -0.8], [0, 0.4, -0.9], [0.5, 0.4, -0.8]], ridge = gd.map((_, i) => rig.bone('x_saeule' + i, 'chest', F));
   const FC: V3 = [0, Y(0.62), 0.33], xBed = rig.bone('x_glut', 'chest', FC), xSeam = rig.bone('x_fugen', 'chest', F), xVein = rig.bone('x_adern', 'chest', [0, Y(0.4), 0]), doorL = rig.bone('x_torL', 'chest', [0.23, FC[1], FC[2] - 0.05]), doorR = rig.bone('x_torR', 'chest', [-0.23, FC[1], FC[2] - 0.05]), jaw = rig.bone('x_kiefer', 'head', [0, hd[1] + 0.06, hd[2] + 0.02]);
+  const PLATES: V3[] = [[0.47, sh + 0.1, 0.12], [-0.47, sh + 0.1, 0.12], [0.31, Y(0.5), 0.36], [-0.31, Y(0.5), 0.36]], plate = PLATES.map((p, i) => rig.bone('x_platte' + i, 'chest', p));
   const flame = [0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * 2 * PI + 0.2; return rig.bone('x_flamme' + i, 'head', [Math.sin(a) * 0.105, hd[1] + 0.29, hd[2] + 0.01 + Math.cos(a) * 0.12]); });
   const s = new Sculpt(rig, detail), from: V3 = [0, Y(0.5), 0];
 
@@ -78,6 +84,8 @@ export function ashTyrant(detail: number): FigureModel {
   s.right(() => { vambrace(s, IRON, { trim: RIM, k: 2.15 }); gauntlet(s, IRON, { trim: RIM, k: 2.0 }); foreFrame(s, () => { for (const [y, l] of [[-0.1, 0.15], [-0.23, 0.11]] as const) s.horn([[0.1, y, -0.02], [0.2, y + 0.02, -0.03], [0.2 + l * 0.4, y + l, -0.03]], 0.042, IRON, { skin: 'foreL', seg: 5, steps: 3, crease: 20 }); }); });
   foreFrame(s, () => { for (let i = 0; i < 3; i++) relic(s, (u, v) => { const a = lerp(-1.3, 1.3, u), r = 0.128 - i * 0.012; return [Math.cos(a) * r, -0.05 - i * 0.12 - v * 0.13, Math.sin(a) * r * 1.08]; }, CAP, { skin: 'foreL', from: [0, -0.1 - i * 0.12, 0], nu: 4, nv: 2, edge: BASALT, thick: 0.03, cut: { v1: jag(i * 5 + 2, 0.3, 4), u0: jag(i + 7, 0.2, 3) } }); chainLinks(s, (t) => [Math.cos(t * 13) * 0.135, -0.1 - t * 0.24, Math.sin(t * 13) * 0.14], 11, 0.034, RUST, 'foreL'); });
 
+  // Weißglut: vier frisch geschmiedete Platten über Schultern und Brust; je Viertel Schild springt eine ab
+  PLATES.forEach((p, i) => { const sd = i % 2 ? -1 : 1, top = i < 2; relic(s, (u, v) => { const a = lerp(-1, 1, sd > 0 ? u : 1 - u), h = lerp(1, -1, v); return top ? [p[0] + a * 0.21, p[1] + 0.15 * Math.cos(a * 1.15) - 0.05 * h, p[2] + 0.02 - h * 0.21] : [p[0] + a * 0.17 * (1 - 0.18 * v), p[1] + h * 0.24, p[2] + 0.1 * Math.cos(a * 1.2) - Math.abs(p[0] + a * 0.17) * 0.22]; }, FORGED, { skin: 'x_platte' + i, from: [p[0] * 0.6, p[1] - (top ? 0.2 : 0), p[2] - (top ? 0 : 0.2)], nu: 4, nv: 3, edge: HOT, trim: WHITE, trimW: 0.2, sides: ['v0', 'v1'], thick: 0.04 }); });
   tyrantHead(s, 'x_kiefer');
   flame.forEach((_, i) => { const n = 'x_flamme' + i, o = rig.at(n), dx = o[0], dz = o[2] - hd[2] - 0.01, l = [0.42, 0.34, 0.5, 0.56, 0.4, 0.46][i]!; for (const [k, p, z] of [[1, GLUT, 0], [0.6, HOT, 0.03]] as const) s.horn([[o[0], o[1] - 0.03, o[2] + z], [o[0] + dx * 0.6 + 0.03, o[1] + l * 0.35 * k, o[2] + dz * 0.6 + z], [o[0] + dx * 0.5 - 0.03, o[1] + l * 0.7 * k, o[2] + dz * 0.5 + z], [o[0] + dx * 0.9 + 0.02, o[1] + l * k, o[2] + dz * 0.8 + z]], 0.075 * k, p, { skin: n, seg: 5, steps: 6, flat: 0.6, noOcc: true, taper: 1.5 }); });
 
@@ -90,11 +98,12 @@ export function ashTyrant(detail: number): FigureModel {
   tatters(s, cn, MANTLE, { ...capeS, hem: EMBER, hemW: 0.035, strips: [[0, 0.26, 0.74], [0.26, 0.52, 1], [0.52, 0.76, 0.84], [0.76, 1, 0.95]], gap: 0.07, wear: 0.24, folds: 1.3, wrap: 0.24 });
   let tip = 0; s.weapon('R', (k) => { tip = forgeHammer(s, k); });
 
-  const head = rig.id('head'), extra = (cx: ExtraCtx) => {
+  const head = rig.id('head'), chestB = rig.id('chest'), extra = (cx: ExtraCtx) => {
     const m = mood(cx); restHead(cx, HAMMER_FACE, m.press); const p = phases(cx), S = cx.S, t = cx.t, br = 0.5 + 0.5 * m.breath, hot = m.heat, dead = cx.clip === 'death' ? dying(cx.u) : 1, burst = cx.pt < 9 ? Math.exp(-(((cx.pt - 1.55) / 0.3) ** 2)) : 0, open = (p.a * 0.07 + p.b * 0.12 + hot * 0.05 + burst * 0.16 + br * 0.012) * dead;
     for (let i = 0; i < ridge.length; i++) { const d = gd[i]!, w = open * (1 + 0.25 * swell(t, 1.4, i * 1.7)); pose(S, ridge[i]!, d[0] * w, d[1] * w, d[2] * w, d[2] * open * 0.7, 0, -d[0] * open * 0.7, 1 + open * 0.3); }
     S.s[xSeam] = lerp(0.74, 0.98, p.b * 0.7 + p.a * 0.3) * (0.7 + 0.3 * dead); S.s[xVein] = lerp(0.8, 1, p.a * 0.6 + p.b * 0.4) * (0.75 + 0.25 * dead); pose(S, xBed, 0, 0, (0.02 * p.a + 0.015 * br) * dead, 0, 0, 0, (0.84 + 0.1 * p.a + 0.05 * p.b + 0.12 * br + 0.22 * hot + 0.3 * burst) * dead);
     const gate = (0.3 + 0.16 * br + p.a * 1.0 + p.b * 0.3 + hot * 0.9 + burst * 0.5) * Math.min(1, dead + 0.3); pose(S, doorL, 0.02 * p.a, 0, 0, -0.25 * p.a, gate, 0); pose(S, doorR, -0.02 * p.a, 0, 0, -0.25 * p.a, -gate * 0.88, 0.1 * p.b);
+    const ward = cx.shield ?? 0; for (let i = 0; i < 4; i++) { const on = ward > i * 0.25 ? 1 : 0, w = (S.s[plate[i]!] = 1, plateK(cx, i, on)); if (w < 0.02) { tuck(S, plate[i]!, chestB); continue; } const off = on ? 0 : 1 - w; pose(S, plate[i]!, (i % 2 ? -1 : 1) * 0.7 * off, 0.35 * off, 0.4 * off, 2 * off, 0, (i % 2 ? 1 : -1) * 2.4 * off, on ? w * (1 + 0.015 * m.breath) : Math.min(1, w * 1.6)); }
     pose(S, jaw, 0, -0.01 * cx.P[43]!, 0, 0.45 * cx.P[43]! + 0.04 * br);
     for (let i = 0; i < flame.length; i++) { const k = (p.a * 0.62 + p.b * 0.55 + hot * 0.35 + burst * 0.5) * dead; if (k < 0.02) { tuck(S, flame[i]!, head); continue; } pose(S, flame[i]!, 0, 0, 0, -0.08 + 0.1 * swell(t, 5.3, i), swell(t, 3, i * 2) * 0.4, 0.12 * swell(t, 6.1, i * 1.6), k * (1 + 0.14 * swell(t, 9, i * 2.1))); }
   };
@@ -104,7 +113,10 @@ export function ashTyrant(detail: number): FigureModel {
     const w = Math.min(1, c.speed * 2.6), sway = Math.sin(t * 0.8) * (1 - w); P[C.chest]! += -0.12 * m.breath; P[C.spine]! += 0.05 * m.breath + 0.07 * w; P[C.R + 1]! += 0.05 * m.breath; P[C.L + 1]! += 0.06 * m.breath; P[C.head]! += 0.05 * Math.sin(t * 1.9 - 0.8);
     P[C.hip]! += 0.1 * sway; P[C.hipR + 2]! += 0.08 * sway; P[C.hipR + 1]! += 0.12 * Math.sin(t * 0.8 + 0.6) * (1 - w); P[C.spine + 2]! -= 0.06 * sway; P[C.hip + 1]! -= 0.03 * (1 + m.breath) * (1 - w);
     P[C.R]! += 0.1 * w; P[C.R + 1]! += 0.0; P[C.R + 2]! -= 0.62 * w; P[C.dR]! += 0.42 * w; P[C.dR + 2]! -= 0.86 * w; P[C.chest + 1]! -= 0.14 * w;
+    const g = gesture(c, 5.4, 1.9), v = g.u * PI * 2; // abwechselnd: Asche abschnauben, den Nacken knacken lassen
+    if (g.n % 2) { P[C.chest]! += (-0.3 * Math.sin(v) - 0.06) * g.k; P[C.head]! -= 0.4 * Math.sin(v) * g.k; P[C.jaw]! += 0.7 * g.k; P[C.L + 1]! += 0.22 * g.k; P[C.L]! += 0.16 * g.k; P[C.hip + 1]! -= 0.05 * g.k; }
+    else { P[C.head + 2]! += 0.42 * Math.sin(v) * g.k; P[C.head + 1]! += 0.3 * Math.sin(v + 1) * g.k; P[C.chest + 1]! += 0.18 * Math.sin(v) * g.k; P[C.L + 1]! += 0.3 * g.k; P[C.L + 2]! += 0.36 * g.k; P[C.chest + 2]! += 0.12 * Math.sin(v) * g.k; }
   };
-  return { key: 'ash_tyrant', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.06, bound: 2.9, tip: [0, 0, tip], extra, life, moves: TYRANT_MOVES, armour: '#ff7a20', dissolve: '#ff8a2a', wind: 0.9, clips: { ...heavyClips({ roarR: [-0.75, -0.5, 0.15], roarD: [-0.55, 0.75, 0.2], roarL: [0.82, -0.3, 0.2] }), ...TYRANT_CLIPS }, gait: { swing: 0.16, swingR: 0.06, sway: 1.7, bob: 1.9, stride: 0.82, lean: 0.7, lift: 1.05 }, opts: { grip2: -0.36, wide: 0.13, toeOut: 0.36 },
+  return { key: 'ash_tyrant', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.06, bound: 2.9, tip: [0, 0, tip], extra, life, moves: TYRANT_MOVES, armour: '#ffe0a8', dissolve: '#ff8a2a', wind: 0.9, clips: { ...heavyClips({ roarR: [-0.75, -0.5, 0.15], roarD: [-0.55, 0.75, 0.2], roarL: [0.82, -0.3, 0.2] }), ...TYRANT_CLIPS }, gait: { swing: 0.16, swingR: 0.06, sway: 1.7, bob: 1.9, stride: 0.82, lean: 0.7, lift: 1.05 }, opts: { grip2: -0.36, wide: 0.13, toeOut: 0.36 },
     stance: { hip: [0, -0.07, 0], hipR: [-0.02, -0.12, 0], spine: [0.02, 0.02, 0], chest: [0.03, 0.05, 0], head: [-0.2, 0.05, 0], R: [-0.56, -0.56, 0.3], dR: [-0.86, -0.5, 0.12], L: [0.52, -0.74, 0.3], dL: [0, 0, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.05, 0, 0.18] } };
 }

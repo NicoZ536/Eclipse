@@ -42,13 +42,27 @@ function counter() {
 describe('Bosse A: Effekte', () => {
   it('jede Aktion hat ein Rezept, das beim Ausholen oder beim Treffer zeichnet', () => {
     expect(abilities.filter(([, id]) => !hasBossRecipe(id))).toEqual([]);
-    for (const [boss, id] of abilities) { const c = counter(), a = actor(boss, id); c.st.s = { state: { actors: [a], zones: [], run: { bossId: 1 } } } as never; for (const ph of ['windup', 'active'] as const) { bossCast(c.st, a, id, ph); for (let i = 0; i < 90; i++) c.st.update(1 / 30); } expect(c.count(), `${boss}/${id}`).toBeGreaterThanOrEqual(2); expect(c.forms.count).toBeLessThanOrEqual(c.forms.cap); }
+    for (const [boss, id] of abilities) { const c = counter(), a = actor(boss, id); c.st.s = { state: { actors: [a], zones: [], run: { bossId: 1 } } } as never; for (const ph of ['windup', 'active'] as const) { a.action!.t = ph === 'windup' ? 0 : a.action!.windup; a.action!.phase = ph; bossCast(c.st, a, id, ph); for (let i = 0; i < 90; i++) { a.action!.t += 1 / 30; c.st.update(1 / 30); } } expect(c.count(), `${boss}/${id}`).toBeGreaterThanOrEqual(2); expect(c.forms.count).toBeLessThanOrEqual(c.forms.cap); }
   });
   it('Auftritt, Phasenwechsel, Taumeln und Tod sind eigene Szenen, fremde Bosse bleiben unberührt', () => {
     for (const boss of BOSSES_A) for (const [n, run] of [['Auftritt', (s: Stage, a: Actor) => bossIntro(s, a)], ['Phase', (s: Stage, a: Actor) => bossPhase(s, a, 2)], ['Taumeln', (s: Stage, a: Actor) => bossStagger(s, a)], ['Tod', (s: Stage, a: Actor) => bossDown(s, a.defId, 0, 0, a.scale)]] as const) {
-      const c = counter(), a = actor(boss); a.anim = { ...a.anim, dur: 3 }; if (n === 'Taumeln') a.action = { id: 'stagger', phase: 'recover', t: 0, windup: 0, active: 0, recover: 3 } as Actor['action']; c.st.s = { state: { actors: [a], zones: [], run: { bossId: 1 } } } as never; expect(run(c.st, a), `${boss} ${n}`).toBe(true); for (let i = 0; i < 90; i++) c.st.update(1 / 30); expect(c.count(), `${boss} ${n}`).toBeGreaterThan(5);
+      const c = counter(), a = actor(boss); a.anim = { ...a.anim, dur: 3 }; if (n === 'Taumeln') a.action = { id: 'stagger', phase: 'recover', t: 0, windup: 0, active: 0, recover: 3 } as Actor['action']; c.st.s = { state: { actors: [a], zones: [], run: { bossId: 1 } } } as never; expect(run(c.st, a), `${boss} ${n}`).toBe(true); for (let i = 0; i < 90; i++) { if (a.action) a.action.t += 1 / 30; c.st.update(1 / 30); } expect(c.count(), `${boss} ${n}`).toBeGreaterThan(5);
     }
     const c = counter(); expect(bossIntro(c.st, actor('ash_tyrant')) || bossDown(c.st, 'eclipse_heart', 0, 0, 1)).toBe(false);
+  });
+  it('Abbruch mitten im Ausholen: danach zeichnet keine Folge der abgebrochenen Aktion mehr', () => {
+    for (const [boss, id] of abilities) for (const how of ['stagger', 'phase', 'weg', 'neu'] as const) {
+      const c = counter(), a = actor(boss, id), w = a.action!.windup, actors = [a]; c.st.s = { state: { actors, zones: [], run: { bossId: 1 } } } as never; bossCast(c.st, a, id, 'windup'); while (a.action!.t < w * 0.4) { a.action!.t += 1 / 60; c.st.update(1 / 60); }
+      if (how === 'weg') actors.length = 0; else if (how === 'neu') a.action!.t = 0; else a.action = { ...a.action!, id: how, t: 0, windup: 0, recover: 3, phase: 'recover' }; c.st.update(1 / 60); for (let i = 0; i < 15; i++) c.st.update(1 / 60); c.zero(); for (let i = 0; i < 180; i++) { if (a.action) a.action.t += 1 / 60; c.st.update(1 / 60); } expect(c.count(), `${boss}/${id} ${how}`).toBe(0);
+    }
+  });
+  it('Kälte verlangsamt die Folgeeffekte mit: Bei halber Zeit kommt nichts vor seiner Stelle in der Bewegung', () => {
+    const at = (rate: number) => { const c = counter(), a = actor('hollow_stag', 'hs_charge'); c.st.s = { state: { actors: [a], zones: [], run: { bossId: 1 } } } as never; bossCast(c.st, a, 'hs_charge', 'windup'); c.zero(); for (let i = 0; i < 400; i++) { a.action!.t += rate / 60; c.st.update(1 / 60); if (c.count()) return a.action!.t; } return -1; };
+    expect(at(1)).toBeCloseTo(0.315, 1); expect(at(0.4)).toBeCloseTo(at(1), 1);
+  });
+  it('über einer ladenden Gefahrenfläche bleiben Staub und Platten flach', () => {
+    const f = new Forms(() => 0), run = (arming: boolean) => { f.clear(); f.add({ kind: 'crest', x: 1, z: 4, w: 3, h: 2, pal: 'dust', life: 1 }); f.solid({ kind: 'slab', x: 1, z: 4, tilt: -1, s: 1, life: 1 }); f.spare([], [{ team: 'foes', t: arming ? 0.2 : 2, arm: 1, x: 0, z: 0, rot: 0, shape: { k: 'rect', l: 8, w: 3 } }]); let crest = 0, slab = 0; f.update(0.4, (_k, _x, _y, _z, _w, h) => { crest = h; }, (_k, _x, _y, _z, _ry, _rx, _rz, _s, sy) => { slab = sy ?? 0; }); return [crest, slab]; };
+    const free = run(false), warn = run(true); expect(warn[0]!).toBeLessThan(free[0]! * 0.5); expect(warn[1]!).toBeLessThan(free[1]! * 0.6);
   });
   it('der Vorrat großer Formen ist begrenzt, läuft leer und hält Helden frei', () => {
     const f = new Forms(() => 0), drawn: number[] = []; for (let i = 0; i < 400; i++) f.add({ kind: 'swath', x: 0, z: 0, w: 3, h: 1, pal: 'spirit', life: 1 }); expect(f.count).toBe(f.cap);

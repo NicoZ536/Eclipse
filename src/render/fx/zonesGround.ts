@@ -41,7 +41,7 @@ void sShadow(){
  lay(vec3(0.,0.,.012),inside(rr-R*.2)*.95); lay(cM*1.3,ln(rr-R*.2-.03*sin(a*TAU*7.+T*3.),.022)); lay(cM*.9,ln(e+.04,.02)); }
 void sVortex(){
  float r=max(rr/R,.02),a=pol(C); wash(vec3(.015,.006,.035),inside(D_)*mix(.93,.45,r)); float lr=log(r);
- for(int k=0;k<3;k++){ float m=k==0?5.:k==1?9.:14.; float x=a*m-lr*(k==0?2.4:k==1?3.2:4.4)-T*(k==0?1.5:2.1)+float(k)*.31; float x2=(a<0.?a+1.:a)*m-lr*(k==0?2.4:k==1?3.2:4.4)-T*(k==0?1.5:2.1)+float(k)*.31; float fw=min(fwidth(x),fwidth(x2)); float id=mod(floor(x),m); float br=k==0?1.:step(.35,fract(lr*1.7+T*.9+h1(id)*7.)); float w=(vSt.z>.5?1.:.68)*(k==0?.2:.1)*smoothstep(1.02,.55,r)*smoothstep(.1,.3,r); lay(k==0?cM*1.05:k==1?cM*.7:cK*.95,iso(x,fw,w)*step(.004,w)*br*inside(D_)*(k==2?.7:1.)); if(k==0) lay(cK*1.3,iso(x+.06,fw,w*.22)*step(.02,w)*inside(D_)); }
+ for(int k=0;k<3;k++){ float m=k==0?5.:k==1?9.:14.; float x=a*m-lr*(k==0?2.4:k==1?3.2:4.4)-T*(k==0?1.5:2.1)+float(k)*.31; float x2=(a<0.?a+1.:a)*m-lr*(k==0?2.4:k==1?3.2:4.4)-T*(k==0?1.5:2.1)+float(k)*.31; float fw=min(fwidth(x),fwidth(x2)); float id=mod(floor(x),m); float br=k==0?1.:step(.35,fract(lr*1.7+T*.9+h1(id)*7.)); float w=(vSt.z>.5?1.:.68)*(k==0?.2:.1)*smoothstep(1.02,.55,r)*smoothstep(.1,.3,r); if(k==0) lay(uInk,iso(x-.05,fw,w*1.5)*step(.004,w)*inside(D_)*.75); lay(k==0?cM*.92:k==1?cM*.62:cK*.9,iso(x,fw,w*(k==0?.72:1.))*step(.004,w)*br*inside(D_)*(k==2?.7:1.)); if(k==0){ lay(cD*1.1,iso(x*3.+.3,fw*3.,.16)*iso(x,fw,w*.72)*step(.02,w)*inside(D_)*.8); lay(cK*1.1,iso(x+.06,fw,w*.2)*step(.02,w)*inside(D_)); } }
  float hole=R*(.15+.015*sin(T*5.)); lay(vec3(0.),inside(rr-hole)); lay(cK*1.7,ln(rr-hole,.035)); lay(cM*1.2,ln(rr-hole-.1,.016)); }
 void sRune(){
  float s=min(.34,R*.13); wash(cD*.55,inside(D_)*.46); lay(cD*.4,engLines(C.x*.7+C.y*.7,.2)*inside(D_)*.5);
@@ -88,9 +88,9 @@ void sRain(){
  lay(vec3(.06,.05,.07),inside(D_)*.3); lay(uInk,engLines(C.x*.8+C.y*.6,.22)*inside(D_)*.55); for(int k=0;k<2;k++){ float s=.95-float(k)*.22; vec2 g=C/s+float(k)*4.1+vEx.z,id=floor(g); float h=h2(id),ph=fract(T*1.6+h); vec2 f=(fract(g)-.5-(vec2(h2(id+2.),h2(id+6.))-.5)*.5)*s; vec2 cw=C-f; float ok=step(length(cw),R-.2); float l=length(f); lay(uPaper,ln(l-ph*.34,.022*(1.-ph))*ok*step(ph,.95)); lay(uPaper*.9,ln(spoke(f,7.,h),.018*(1.-ph))*step(ph*.2,l)*step(l,ph*.4)*ok); } }
 void sSnare(){
  lay(vec3(.06,.055,.08),inside(D_)*.35); float l=max(ln(rr-R*.94,.03),ln(rr-R*.8,.016)); float a=pol(C)*20.; float f=abs(fract(a)-.5)*2.; float y=(rr-R*.8)/(R*.14); lay(uPaper*.95,inside((y-1.+f)*R*.14)*step(0.,y)*.9); lay(cM*1.1,l); lay(uPaper*.8,ln(spoke(C,4.,.5),.018)*step(rr,R*.8)*step(R*.22,rr)); }
-// Wolkenschatten eines aufgerissenen Himmels: drei Tuscharme drehen sich, darin zuckt gemächlich eine Ader
+// Regenschatten eines aufgerissenen Himmels: eine einzige Schraffur, zum Rand hin auslaufend, darin zuckt gemächlich eine Ader
 void sSky(){
- float n=nz(C*.55+vec2(T*.12,-T*.09)+vEx.z),a=pol(C)*3.+rr/R*1.25-T*.2+n*.35,f=abs(fract(a)-.5)*2.,arm=smoothstep(.3,.42,f)*inside(D_+.3*n)*smoothstep(R*.1,R*.24,rr); lay(vec3(.035,.03,.08),arm*.5); lay(uInk,engLines(C.x*.7+C.y*.7,.34)*arm*.7); lay(uInk,ln((f-.36)*rr*.35,.03)*inside(D_+.3*n)*step(R*.2,rr)*.9);
+ float in_=inside(D_),f=smoothstep(1.,.25,rr/R); lay(vec3(.05,.045,.11),in_*(.07+.2*f)); lay(uInk,engLines(C.x*.62+C.y*.62+.12*sin(C.x*.7-C.y*.5+T*.3),.1+.2*f)*in_*(.2+.32*f));
  float tk=floor(T*1.7),ph=fract(T*1.7); for(int k=0;k<2;k++){ float s=tk*7.7+float(k)*3.1+vEx.z,an=h1(s)*TAU; vec2 q=vec2(sin(an),cos(an)); float u=dot(C,q),st=R*.13,i=floor(u/st),j=mix(h1(i+s)-.5,h1(i+1.+s)-.5,fract(u/st))*R*.2,v=dot(C,vec2(q.y,-q.x))-j,on=step(R*.2,u)*step(u,R*(.6+.35*h1(s+2.))*min(1.,ph*4.))*(1.-smoothstep(.35,.6,ph)); lay(cM*1.1,ln(v,.1)*on*.8); lay(cK*1.3,ln(v,.035)*on); }
  lay(uInk,ln(D_+.05,.07)*.8); lay(cM,ln(D_+.12,.03)); }
 void sPlain(){ wash(cD*.6,inside(D_)*.4); lay(cM*.8,engLines(C.x*.7+C.y*.7,.3)*inside(D_)*.8); }
@@ -112,7 +112,7 @@ void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.7
  else if(dark){ lay(vec3(.02,.006,.045),inside(torn)*.8*min(1.,f*1.7)); lay(cM*.9,iso(n*3.8+m*.4,.02+.04*f)*inside(torn+.12)*f); }
  else if(cold){ lay(mix(cM,uPaper,.6)*.9,inside(torn)*.5*f); }
  else lay(uInk,engLines(vP.x*.8+vP.y*.6,.3*f)*inside(torn)*.6);
- float fl=max(0.,1.-b*7.); if(fl>0.){ float e=D_+.05+(m-.35)*1.1*min(1.,H)+(1.-fl)*H*.7; lay(uInk,inside(e-.07)*fl); lay(cM*1.35,inside(e)*min(1.,fl*2.)); lay(cK*1.35,inside(e+.16*min(1.,H))*min(1.,fl*1.7)); }
+ float fl=max(0.,1.-b*7.); if(fl>0.){ float e=D_+.05+(m-.35)*1.1*min(1.,H)+(1.-fl)*H*.7; lay(uInk,inside(e-.07)*fl); float c_=hot?max(e,(q-.3-.24*(m-.4))*R):e+.16*min(1.,H); if(hot){ lay(cD*1.1,inside(e)*min(1.,fl*2.)*.8); lay(cM*1.3,iso(n*4.4,.09)*inside(e+.1)*min(1.,fl*2.)); } else lay(cM*1.35,inside(e)*min(1.,fl*2.)); lay(cK*1.35,inside(c_)*min(1.,fl*1.7)); }
  float o=1.-pow(1.-min(1.,b*2.2),2.4),d=(q-o)*(int(vShp.x+.5)==2?vShp.y:R),gap=smoothstep(.3,.42,m)*step(q,1.02)*inside(D_); f=max(0.,1.-b*2.2); lay(uInk,ln(d,.13*f)*gap*step(.02,f)); lay(cK*1.2,ln(d+.03,.05*f)*gap*step(.02,f)); }
 void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; C=vP-areaC(); R=areaR(); rr=length(C); T=uFxT; cK=pal(vEx.y,0); cM=pal(vEx.y,1); cD=pal(vEx.y,2); int s=int(st+.5);
  // Aufwachsen von innen; Ausklang löst die Zeichnung fleckig auf

@@ -77,9 +77,9 @@ export function createStatusAura(st: Stage) {
     }
   };
   /** Ein einziges ruhiges Zeichen über dem Kopf, das wichtigste gewinnt; es hängt jedes Bild an der Figur */
-  const sign = (a: Actor) => {
+  const sign = (a: Actor, al: number) => {
     if (a.boss || hidden(a)) return; let top: StatusId | '' = '', rank = 0; for (const q of a.statuses) { const r = SIGN[q.id] ?? 0; if (r > rank) { rank = r; top = q.id; } } if (!top) return;
-    const s = Math.sqrt(a.scale), x = a.x, z = a.z, y = tall(a) + a.y + 0.28, t = st.time, bob = Math.sin(t * 3 + a.id) * 0.04;
+    const s = Math.sqrt(a.scale), x = a.px + (a.x - a.px) * al, z = a.pz + (a.z - a.pz) * al, y = tall(a) + a.y + 0.28, t = st.time, bob = Math.sin(t * 3 + a.id) * 0.04;
     if (top === 'stun') { for (let i = 0; i < 3; i++) { const g = t * 5 + (i / 3) * TAU; k.hold({ sprite: SPR.star, x: x + Math.sin(g) * 0.42 * s, y: y + Math.cos(g * 0.5) * 0.03, z: z + Math.cos(g) * 0.42 * s, size: (0.36 + 0.08 * Math.cos(g + 0.8)) * s, rot: t * 2 + i, color: TINT.gold, hdr: 1.8 }); } return; }
     if (top === 'mark') { k.hold({ sprite: SPR.splat, x, y: y + 0.2 + bob, z, size: 0.75 * s, color: TINT.ink, alpha: 0.7 }); k.hold({ sprite: SPR.rune, x, y: y + 0.2 + bob, z, size: 0.8 * s, rot: t * 0.8, color: '#d070ff', hdr: 1.9 }); return; }
     if (top === 'silence') { k.hold({ sprite: SPR.ring, x, y: y + bob, z, size: 0.55 * s, color: TINT.eclipse, hdr: 1.5 }); k.hold({ sprite: SPR.streak, x, y: y + bob, z, size: 0.55 * s, rot: 0.8, color: TINT.eclipse, hdr: 1.6 }); return; }
@@ -95,7 +95,7 @@ export function createStatusAura(st: Stage) {
       const actors = s.state.actors; let step = false; acc += dt; if (acc >= 0.1) { acc = Math.min(acc - 0.1, 0.1); beat = (beat + 1) % 5040; step = true; }
       for (const a of actors) {
         if (a.dead || !a.statuses.length || Math.abs(a.x - f.x) > 24 || Math.abs(a.z - f.z) > 24) continue;
-        sign(a); for (const q of a.statuses) {
+        sign(a, s.alpha); for (const q of a.statuses) {
           if (q.id === 'soulbind' && q.linkId && (a.id < q.linkId || !bound(st.actor(q.linkId)))) { const b = st.actor(q.linkId); if (b && !b.dead) { k.link(a.x, chest(a), a.z, b.x, chest(b), b.z, ELEM.spirit.main, 0.1, (a.id % 10) / 10); if (step && due(a, 4, 0)) { const t = Math.random(); k.emit({ sprite: SPR.glow, n: 1, x: a.x + (b.x - a.x) * t, y: 1.1, z: a.z + (b.z - a.z) * t, up: [0.4, 0.9], life: 0.5, size: 0.2, grow: 0.3, color: ELEM.spirit.main, hdr: 2.2 }); } } }
           if (step) aura(a, q.id, q.stacks);
         }

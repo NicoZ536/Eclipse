@@ -46,7 +46,7 @@ export class StatusVisuals {
   update(a: Actor, dt: number, t: number, gone = false) {
     const u = this.f.mat.u; let wash: [string, number] | null = null, rim: [string, number] | null = null, burn = 0, ice = 0;
     for (const s of a.statuses) { wash = WASH[s.id] ?? wash; rim = RIM[s.id] ?? rim; if (s.id === 'burn') burn = 1; else if (s.id === 'freeze') ice = 1; } if (gone) { rim = null; burn = ice = 0; }
-    const armour = this.f.model.armour && a.shield > 0 && !gone && !a.dead ? this.f.model.armour : null; if (armour) { wash = [armour, 0.5]; rim = [armour, 2.6]; }
+    const armour = this.f.model.armour && a.shield > 0 && !gone && !a.dead ? this.f.model.armour : null; if (armour) { wash = [armour, 0.12]; rim = [armour, 2.6]; }
     const w = u.uWash.value, k = wash ? wash[1] : 0; if (wash) { this.c.set(wash[0]); w.x = this.c.r; w.y = this.c.g; w.z = this.c.b; } w.w = damp(w.w, k, 8, dt); u.uIce.value = damp(u.uIce.value, ice, ice ? 18 : 6, dt);
     const el = a.elite?.length && !gone ? eliteColor(a.elite[Math.floor(t * 0.5) % a.elite.length]!) : null; const flick = rim?.[0] === '#cfd8ff' ? (Math.sin(t * 47) > 0.2 ? 1 : 0.3) : 1;
     const L = u.uLine.value, line = rim ? this.c.set(rim[0]) : el ? this.c.set(el) : gone ? null : this.base; // Umriss wechselt von Tusche zur Bedeutungsfarbe

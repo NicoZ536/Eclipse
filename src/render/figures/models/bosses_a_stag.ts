@@ -1,6 +1,7 @@
 /** Der Hohle Hirsch: Schaufelkrone, Blättermantel über mächtigem Bug, offener Brustkorb als Laterne um einen fahlen Kern. */
 import * as THREE from 'three';
 import type { ExtraCtx, FigureModel } from '../model';
+import { gesture } from './bosses_gesture';
 import type { ClipSet } from '../anim/clips';
 import { C } from '../anim/pose';
 import { quadRig, type QuadSpec } from '../anim/quad';
@@ -164,6 +165,9 @@ function life(c: ExtraCtx) {
   p[C.hip + 1]! += 0.022 * br * q; p[C.spine]! -= 0.05 * br * q; p[C.hip]! += 0.055 * sway * q; p[C.hipR + 2]! += 0.05 * sway * q; p[C.hipR + 1]! += 0.05 * slow * q; p[C.chest]! += (0.075 * Math.sin(t * 1.55 - 0.7) + 0.2 * sniff) * q;
   p[C.chest + 1]! += 0.14 * slow * q; p[C.head + 1]! += (0.12 * Math.sin(t * 0.83) + 0.1 * twitch) * q; p[C.head]! += (0.05 * Math.sin(t * 1.55 - 1.2) + 0.12 * sniff + 0.05 * sniff * Math.sin(t * 16)) * q; p[C.head + 2]! += (0.07 * sway + 0.22 * twitch) * q; p[C.jaw]! += (0.12 + 0.12 * br) * q;
   const lift = Math.max(0, Math.sin(t * 0.62 + 0.6)) ** 10 * q; p[C.fR + 1]! += 0.16 * lift; p[C.fR + 2]! += 0.06 * lift; // ein Vorderhuf setzt um
+  const g = gesture(c, 4.6, 1.5), w = g.u * Math.PI * 2; // abwechselnd: Geweih schütteln, Boden scharren
+  if (g.n % 2) { p[C.head + 2]! += 0.34 * Math.sin(w * 3) * g.k; p[C.head + 1]! += 0.22 * Math.sin(w * 3 + 0.7) * g.k; p[C.chest + 1]! += 0.09 * Math.sin(w * 3 - 0.6) * g.k; p[C.head]! += 0.16 * g.k; p[C.chest]! += 0.1 * g.k; }
+  else { const h = Math.max(0, Math.sin(w * 2)); p[C.fR + 1]! += 0.42 * h * g.k; p[C.fR + 2]! += 0.34 * Math.cos(w * 2) * g.k; p[C.chest]! += 0.24 * g.k; p[C.head]! += 0.2 * g.k; p[C.hip]! -= 0.05 * g.k; }
 }
 
 export function hollowStag(_l: unknown, detail: number): FigureModel {

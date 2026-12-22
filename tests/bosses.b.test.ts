@@ -8,6 +8,7 @@ import { qualityFor } from '../src/render/quality';
 import { createFigure, figureModel } from '../src/render/figures';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
 import { BOSSES_B, CAST_FX } from '../src/render/fx/recipes/bossesB';
+import { Stage } from '../src/render/fx/recipes/util';
 
 const IDS = ['ash_tyrant', 'eclipse_heart'] as const, abilities = (id: string) => Enemies.get(id as never)!.abilities.map((x) => Abilities.get(x)!);
 /** Spielt eine Aktion in Echtzeit und liefert je Bild die Lage von Waffenspitze, Händen und Kopf */
@@ -22,6 +23,13 @@ function play(id: string, ability: string) {
 const speed = (p: THREE.Vector3[]) => p.map((v, i) => (i ? v.distanceTo(p[i - 1]!) * 60 : 0));
 
 describe('Bosse Teil B', () => {
+  it('Taumeln, Phasenwechsel oder Verschwinden bei 40 % des Ausholens: kein Bogen und kein Einschlag danach', () => {
+    for (const id of IDS) for (const d of abilities(id)) for (const how of ['stagger', 'phase', 'weg'] as const) {
+      let n = 0; const any = (): unknown => new Proxy(() => {}, { get: (_t, p) => (p === Symbol.toPrimitive ? () => 0 : p === 'figure' ? () => null : p === 'heightAt' ? () => 0 : p === 'state' ? undefined : any()), apply: () => { n++; return 0; } }), st = new Stage(any() as never), a = { ...IDLE_ACTOR, id: 1, kind: 'enemy', team: 'foes', defId: id, stats: { maxHp: 100 }, hp: 100, boss: { id, phase: 3, phases: 3, transition: 0 }, action: { id: d.id, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } } as unknown as Actor, actors = [a];
+      st.s = { state: { actors, zones: [], projectiles: [], run: {} } } as never; const f = any() as never, c = { st, k: st.k, f, a, aim: 0, on: st.during(a) }, r = CAST_FX[d.id]!; r.windup?.(c, d.windup); while (a.action!.t < d.windup * 0.4) { a.action!.t += 1 / 60; st.update(1 / 60); }
+      if (how === 'weg') actors.length = 0; else a.action = { ...a.action!, id: how, phase: 'recover', t: 0, windup: 0, recover: 3 }; for (let i = 0; i < 20; i++) st.update(1 / 60); n = 0; for (let i = 0; i < Math.ceil((d.windup + d.active + 1) * 60); i++) { if (a.action) a.action.t += 1 / 60; st.update(1 / 60); } expect(n, `${d.id} ${how}`).toBe(0);
+    }
+  });
   for (const id of IDS) {
     it(`${id}: jede Aktion hat eigene Bewegung und Effektrezept`, () => {
       const m = figureModel(id, null, 1).moves!; expect(BOSSES_B.has(id)).toBe(true); const ids = abilities(id).map((d) => d.id); expect(ids.length).toBeGreaterThan(9);

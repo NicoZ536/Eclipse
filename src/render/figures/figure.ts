@@ -80,7 +80,7 @@ export class RiggedFigure implements Figure {
     applyRoot(S, this.P, this.LL, S.n); if (this.opts.reach) groundWeapon(S, this.opts.reach); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.dirty = true;
   }
   /** Lage für figureneigene Bewegung */
-  private context(a: Actor, dt: number, s: GameSession | null): ExtraCtx { const c = this.xc; c.t = this.time; c.dt = dt; c.speed = clamp01(this.vel.length() / 5); c.phase = this.phase; c.clip = this.clip ? this.clipName : ''; c.u = this.u; c.act = a.action?.id ?? ''; c.at = a.action?.t ?? 0; c.pt = this.phaseT; c.clock = s?.state.time ?? this.time; c.sig = s && this.model.sense ? this.model.sense(a, s) : Infinity; return c; }
+  private context(a: Actor, dt: number, s: GameSession | null): ExtraCtx { const c = this.xc; c.t = this.time; c.dt = dt; c.speed = clamp01(this.vel.length() / 5); c.phase = this.phase; c.clip = this.clip ? this.clipName : ''; c.u = this.u; c.act = a.action?.id ?? ''; c.at = a.action?.t ?? 0; c.pt = this.phaseT; c.clock = s?.state.time ?? this.time; this.ward = a.shield > 0 ? Math.max(this.ward, a.shield) : 0; c.shield = this.ward > 0 && !a.dead ? a.shield / this.ward : 0; c.sig = s && this.model.sense ? this.model.sense(a, s) : Infinity; return c; }
   private get xc(): ExtraCtx { return (this._xc ??= { S: this.S, P: this.P, t: 0, dt: 0, speed: 0, phase: 1, clip: '', u: 0, rig: this.model.rig, act: '', at: 0, pt: 99, clock: 0, sig: 0, view: new THREE.Vector3(0, 0.82, 0.57) }); }
   private pre: THREE.SkinnedMesh | null = null; private casts = false; private shadow: THREE.SkinnedMesh | null = null; private shadowFar = 30; private _xc?: ExtraCtx; private u = 0; private phaseT = 99; private wasPhase = 0;
 
@@ -122,7 +122,7 @@ export class RiggedFigure implements Figure {
       else if (!c) { T[C.head + 1]! += Math.sin(t * 0.6) * 0.2 * i; T[C.head]! += 0.05 * ho * i; T[C.chest]! += 0.045 * br; T[C.hip + 1]! += -0.012 * (1 + br) * i; T[C.hip]! += sw * 0.02 * i; }
     }
     this.aim(a, dt, T, !!c); this.recoil(a, dt, T);
-    this.blendT += dt; const k = this.blendD > 0 ? smoothstep(this.blendT / this.blendD) : 1; if (k < 1) mixPose(this.from, T, k, this.P); else this.P.set(T); void this.K; if (this.model.life) this.model.life(this.context(a, dt, s));
+    this.blendT += dt; const k = this.blendD > 0 ? smoothstep(this.blendT / this.blendD) : 1; if (k < 1) mixPose(this.from, T, k, this.P); else this.P.set(T); if (this.model.life) this.model.life(this.context(a, dt, s));
   }
   /** Kopf und Oberkörper wenden sich dem Ziel zu. */
   private aim(a: Actor, dt: number, T: Float32Array, busy: boolean) {
@@ -131,7 +131,7 @@ export class RiggedFigure implements Figure {
   }
   /** Gerichteter Ruck eines schweren Treffers; Bosse spüren ihn höchstens alle 0,25 s, sonst zittern sie im Dauerfeuer */
   jolt(dir: number, power = 1) { if (this.time - this.joltAt < 0.25) return; this.joltAt = this.time; const d = angleDiff(this.root.rotation.y, dir), k = 12 * power; this.kickV.y += Math.cos(d) * k; this.kickV.x += Math.sin(d) * k; }
-  private joltAt = -9;
+  private joltAt = -9; private ward = 0;
   /** Trefferrückstoß als gedämpfte Feder über jeder Animation */
   private recoil(a: Actor, dt: number, T: Float32Array) {
     const h = Math.min(dt, 0.033); this.kickV.addScaledVector(this.kick, -420 * h).multiplyScalar(Math.exp(-17 * h)); this.kick.addScaledVector(this.kickV, h); const k = a.boss ? 0.4 : 1; T[C.chest]! += this.kick.y * k; T[C.spine]! += this.kick.y * 0.6 * k; T[C.chest + 1]! += this.kick.x * k; T[C.chest + 2]! -= this.kick.x * 0.5 * k; T[C.head]! += this.kick.y * 0.7 * k; T[C.head + 2]! -= this.kick.x * 0.6 * k; T[C.hip + 2]! += this.kick.y * 0.22 * k; if (this.quad) T[C.hipR + 2]! -= this.kick.x * 0.4 * k;
@@ -139,11 +139,11 @@ export class RiggedFigure implements Figure {
   /** Material: Trefferblitz, Zustände, Auflösen, Auftauchen */
   private effects(a: Actor, dt: number) {
     const u = this.mat.u, m = this.model; u.uTime.value = this.time; const total = a.hp + a.shield; if (Number.isNaN(this.hp)) { this.hp = total; if (a.anim.clip === 'spawn' || a.action?.id === 'spawn') this.spawnT = 0; }
-    if (total < this.hp - 0.01 && !a.dead) { const loss = (this.hp - total) / Math.max(1, a.stats?.maxHp ?? 100), big = clamp01(loss * 6 + 0.25); if (loss > 0.004) { this.flash = Math.max(this.flash, 0.5 + 0.5 * big); if (!a.boss) { this.kickV.y -= 5.5 * big; this.kickV.x += (Math.random() - 0.5) * 9 * big; } } } this.hp = total;
-    this.flash = Math.max(0, this.flash - dt * 17); u.uFlash.value.set(1, 0.93, 0.86, this.flash * 0.75); this.phase = a.boss?.phase ?? 1;
+    if (total < this.hp - 0.01 && !a.dead) { const loss = (this.hp - total) / Math.max(1, a.stats?.maxHp ?? 100), big = clamp01(loss * 6 + 0.25); if (loss > 0.004) { this.flash = Math.max(this.flash, 0.5 + 0.5 * big); if (!a.boss) { this.kickV.y -= 5.5 * big; this.kickV.x += (Math.random() - 0.5) * 9 * big; } } else if (a.boss && loss > 0) this.flash = Math.max(this.flash, 0.6); } this.hp = total;
+    this.flash = Math.max(0, this.flash - dt * 17); u.uFlash.value.set(1, 0.93, 0.86, this.flash * (a.boss ? 0.2 : 0.75)); this.phase = a.boss?.phase ?? 1;
     this.spawnT = Math.min(1, this.spawnT + dt / 0.8); const dieT = m.key === 'training_dummy' ? 0 : clamp01((a.deadT - (m.decay?.[0] ?? (a.boss ? 3 : 0.95))) / (m.decay?.[1] ?? (a.boss ? 3.2 : 1.35))); u.uDissolve.value = a.dead && a.kind !== 'player' ? Math.max(dieT, 0.0001) : this.spawnT < 1 ? 1 - this.spawnT : 0;
     // Helden im Schleier bleiben schemenhaft sichtbar, Gegner verschwinden ganz samt Schatten, Umriss und Hüllen
-    const inv = a.statuses.some((x) => x.id === 'invisible'), foe = a.team === 'foes', gone = inv && foe; this.hidden = damp(this.hidden, gone ? 0 : inv ? 0.32 : 1, foe ? 16 : 9, dt); u.uFade.value = this.hidden > 0.985 ? 1 : this.hidden; const seen = this.hidden > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = this.hidden > 0.5 || !foe;
+    const inv = a.statuses.some((x) => x.id === 'invisible'), foe = a.team === 'foes', gone = inv && foe; this.hidden = damp(this.hidden, gone ? 0 : inv ? 0.32 : 1, foe ? 16 : 9, dt); const veil = this.model.veil && a.action && !a.dead ? this.model.veil(a.action.id, this.u) : 1; u.uFade.value = this.hidden * veil > 0.985 ? 1 : this.hidden * veil; const seen = this.hidden * veil > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = this.hidden > 0.5 || !foe;
     if (this.pre) this.pre.visible = seen && u.uDissolve.value === 0 && u.uFade.value >= 1; this.status.update(a, dt, this.time, gone);
   }
   boneWorld(i: number, out: THREE.Vector3, off?: readonly [number, number, number]) { const S = this.S; if (off) out.set(off[0], off[1], off[2]).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }
