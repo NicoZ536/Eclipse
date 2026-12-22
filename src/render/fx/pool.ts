@@ -41,7 +41,7 @@ vec3 fxHot(vec3 c, float k){ float m = max(c.r, max(c.g, c.b)), w = smoothstep(.
 export function fxMaterial(u: FxUniforms, vertexShader: string, fragmentShader: string, o: Partial<THREE.ShaderMaterialParameters> = {}): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: u, vertexShader: FX_PULL + vertexShader, fragmentShader: FX_OUT.trimStart() + fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, premultipliedAlpha: true,
-    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, ...o,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, /* Ziel-Alpha gehört der Kennung des Sichtfensters */ blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...o,
   });
 }
 

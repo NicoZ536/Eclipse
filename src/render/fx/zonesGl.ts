@@ -93,7 +93,7 @@ export function writeShape(d: Float32Array, o: number, s: Shape) {
 
 export function drawMaterial(u: Record<string, THREE.IUniform>, vertexShader: string, fragmentShader: string, o: Partial<THREE.ShaderMaterialParameters> = {}): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader: DRAW_GLSL + fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, premultipliedAlpha: true,
-    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, ...o });
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, /* Ziel-Alpha gehört der Kennung des Sichtfensters */ blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...o });
 }
 /** Einheitsfläche 0..1 in x/y */
 export function unitQuad(): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; }

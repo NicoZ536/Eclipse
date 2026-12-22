@@ -17,7 +17,7 @@ function createGate(ctx: EnvCtx, M: Materials, geos: Map<string, THREE.BufferGeo
   if (g.look === 'thorns') { // Ranken schieben sich versetzt aus dem Boden und sinken wieder ein
     const m = solid(), mv = mesh('m', m)!; mesh('f', solid()); return { ...base, draw(c, dt, t) { v = damp(v, c ? 1 : 0, c ? 3.2 : 2, dt); if (Math.abs(v - (c ? 1 : 0)) < 0.004) v = c ? 1 : 0; mv.visible = v > 0.01; m.k.z = v >= 1 ? 1 : v * 0.999; mv.castShadow = ctx.q.shadows && v > 0.75; mv.scale.set(1, 0.85 + 0.15 * v, 1); mv.rotation.z = Math.sin(t * 0.8) * 0.006; m.k.x = 0.6 + 0.5 * v; } };
   }
-  if (g.look === 'portcullis') { // Gitter schnellt aus dem Schlitz der Schwelle, federt nach und sinkt offen ganz in den Boden: über der Durchfahrt hängt nichts
+  if (g.look === 'portcullis') { // Gitter schnellt aus den Löchern der Trittplatten, federt nach und sinkt offen ganz in den Boden: über der Durchfahrt hängt nichts
     const m = solid(), mv = mesh('m', solid())!; mesh('f', m); let y = start ? 0 : 1; return { ...base, draw(c, dt, t) { if (c) { vel += dt * 7; y -= vel * dt; if (y <= 0) { y = 0; if (vel > 0.8) shake = 1; vel = vel > 0.8 ? -vel * 0.22 : 0; } } else { vel = 0; y = Math.min(1, y + dt * 0.8); } shake = Math.max(0, shake - dt * 4); mv.position.set(!c && y < 1 ? Math.sin(t * 40) * 0.008 : 0, -y * (GATE_H + 0.15) + Math.sin(t * 70) * shake * 0.03, 0); mv.visible = y < 0.999; m.k.x = damp(m.k.x, c ? 1.2 : 0.25, 3, dt); } };
   }
   // Flammen und Schleier: kurze, zur Kamera gedrehte Bahnen entlang der Schwelle, dazu ein gefülltes Bodenband. So bleibt die Sperre aus jeder Richtung sichtbar.

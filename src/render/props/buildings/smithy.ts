@@ -2,7 +2,7 @@ import { SURF } from '../../geo/Geo';
 import { ico, lathe, Part, plate, tube } from '../../geo/Part';
 import type { Kit } from '../kit';
 import { bannerRow, frameWall, yard } from './walls';
-import { banner, barrel, beam, coals, DYE, emblem, fire, gable, group, ivy, lantern, palette, pole, post, shield, slab, stack, tinted, weaponRack, weeds, type Pal } from './parts';
+import { banner, barrel, beam, coals, DYE, emblem, fire, gable, group, ivy, lantern, palette, pole, post, shield, slab, stack, tinted, weaponRack, weeds, threshold, type Pal } from './parts';
 import { awning } from './surface';
 
 /** Amboss auf Klotz */
@@ -27,7 +27,7 @@ const ROOF = ['#72695f', '#6a5e52', '#605246', DYE.shingle];
 
 export function buildSmithy(k: Kit, v: number) {
   const pal = palette(k, v), tile = tinted(ROOF[v]!, '#372c26', SURF.wood), fx = -1.45, fz = -1.15, top = [2.7, 4.2, 4.9, 5.5][v]!;
-  yard(k, pal, v, 2.95, 2.35);
+  yard(k, pal, v, 2.95, 2.35); threshold(k, 1.2, 3.4, 0, 'anvil', pal, v);
   // ---- Esse: Herdblock, Rückwand, Haube, Schornstein
   stack(k, pal.stoneB, { x: fx, z: fz, y0: 0, y1: 1.02, w: 2.3, d: 1.9, rows: 2, len: 0.8, depth: 0.08, hole: (s, u, y) => s === 0 && Math.abs(u) < 0.45 && y < 0.5 });
   slab(k, 0.75, 0.62, 0.1, fx, 0, fz + 0.72, v > 0 ? k.glow('#b03a10', 0.9, { flicker: true }) : { c: '#4a4442', lo: '#1c1a1c' });

@@ -23,12 +23,12 @@ float hash(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return f
 const TAIL = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 /** Wasser: drei flache Töne, uferparallele Stichlinien wie auf alten Seekarten, draußen gebrochene Wellenstriche; darin spiegelt sich die schwarze Sonne. */
-const WATER = HEAD + /* glsl */`uniform vec3 uSunRef; uniform float uSunOn;
+const WATER = HEAD + /* glsl */`uniform vec3 uSunRef; uniform float uSunOn; uniform sampler2D uEdgeMap;
 void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(P*.117-t*vec2(.011,.005)), c=nz(P*.29+t*vec2(.013,.02));
- float s=max(vSd-.08,0.), q=max(s-.17,0.)+(a-.5)*1.5+(b-.5)*.5, qw=fwidth(q)+.01;
+ /* kleine Becken: weniger Ringe, ruhige Stufen, die Mitte immer tief */ float big=smoothstep(4.5,8.,vSize); float s=max(vSd-.08,0.), q=max(s-.17,0.)+(a-.5)*mix(.5,1.5,big)+(b-.5)*mix(.3,.5,big), qw=fwidth(q)+.01;
  vec3 loc=worldLight(vec3(P.x,0.,P.y),vec3(0.,1.,0.)); float ll=dot(loc,vec3(.33));
- /* kleine Becken: weniger Ringe, früher tief */ float big=smoothstep(4.5,8.,vSize),dp=mix(1.75,2.9,big);
- vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(.95-qw,.95+qw,q)); col=mix(col,uDeep,smoothstep(dp-qw,dp+qw,q));
+ float dp=mix(clamp(vSize*.55,.5,1.75),2.9,big),md=min(.95,dp*.5); /* Flachwasser davor (ground.ts): dort kein Ufersaum */ float shoal=smoothstep(-.1,.4,(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.);
+ vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(md-qw,md+qw,q)); col=mix(col,uDeep,smoothstep(dp-qw,dp+qw,q));
  // Küstenlinien: Abstand wächst seewärts, Strich schwillt an und reißt ab
  float near=1.-smoothstep(mix(.55,2.4,big),mix(1.15,5.6,big),q); float shore=inkLine(pow(max(q,0.)+.05,.7)*3.4-t*.1,(.08+.36*smoothstep(.36,.72,c))*near);
  // Wellenstriche, im Bild annähernd waagerecht (Kamera dreht nie)
@@ -39,13 +39,14 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(
  vec3 mc=mix(vec3(dot(uMoonCol,vec3(.3,.59,.11))),uMoonCol,.2),pc=mix(vec3(dot(uPaper,vec3(.3,.59,.11))),uPaper,.3); vec3 lit=(mc*.62+.12+loc*.6); vec3 o=col*lit*pc; vec3 hi=mix(pc,uShallow*1.6,.45)*(mc*.75+loc*.5);
  // Spiegelung der verfinsterten Sonne, von den Wellen in Streifen zerlegt
  vec3 D=normalize(vW-cameraPosition), R=normalize(vec3(D.x+(b-.5)*.05+sin(ph*6.283)*.007,-D.y,D.z+(c-.5)*.03)); vec3 sun=blackSun(R,uSunRef,.076,2.4)*smoothstep(.7,1.5,q)*uSunOn;
- o=mix(o,uInk*1.3,sun.x*.92); float ink=max(shore*.85,wave*.75)*uHatch; o=mix(o,uInk*(1.+ll*.3),ink*.85*(1.-sun.y)); o=mix(o,hi*.85,crest*.6*(1.-sun.x*.6)); o=mix(o,GOLD*uMoonCol*1.15,sun.y*.85*(1.-crest*.5));
+ /* kleine Becken spiegeln das ferne Ufer: dunkler Streifen aus waagerechten Strichen */ float bank=(1.-big)*smoothstep(.35,-.2,(texture2D(uEdgeMap,(P-vec2(.9))*uMapInv).b-.5)*8.+(b-.5)*.8)*(1.-shoal); o*=1.-.3*bank;
+ o=mix(o,uInk*1.3,sun.x*.92); float ink=max(max(shore*.85,wave*.75),inkLine(ph*2.2,.42*bank)*.8)*uHatch; o=mix(o,uInk*(1.+ll*.3),ink*.85*(1.-sun.y)); o=mix(o,hi*.85,max(crest*.6,inkLine(ph*.5+.3,.13*smoothstep(.42,.62,brk)*(1.-big)*smoothstep(.3,.8,q))*.8)*(1.-bank)*(1.-sun.x*.6)); o=mix(o,GOLD*uMoonCol*1.15,sun.y*.85*(1.-crest*.5));
 #ifndef LOW
  // Lichtspiegelung: gestreckte Farbstriche unter nahen Lampen
- vec3 rl=worldLight(vec3(P.x+(b-.5)*3.,0.,P.y+(c-.5)*3.),vec3(0.,1.,0.)); o+=max(rl-.12,0.)*inkLine(ph*1.5+b*2.,.32)*.4;
+ vec3 rl=worldLight(vec3(P.x+(b-.5)*3.,0.,P.y+(c-.5)*3.),vec3(0.,1.,0.)); float rm=max(rl.r,max(rl.g,rl.b)); /* entsättigt: sonst stehen rote Striche im Wasser */ o+=mix(vec3(rm*.8),rl,.45)*smoothstep(.1,.35,rm)*inkLine(ph*1.5+b*2.,.32)*.4;
 #endif
  // Ufersaum: heller, gezackter Streifen mit Tuschekante
- float f=s+(c-.5)*.55+sin(t*.8+a*9.)*.06; float fw=fwidth(f)+.01; float g=vSd-.08+(c-.5)*.4+(b-.5)*.3; /* landseitig nur noch dünner, getönter Film */ o=mix(o,hi,(1.-smoothstep(.16-fw,.16+fw,f))*mix(.22,.7,smoothstep(-.1-fw,-.1+fw,g))); o=mix(o,uInk,(1.-smoothstep(.0,fw*1.6+.012,abs(f-.19)))*.8);
+ float f=s+(c-.5)*.55+sin(t*.8+a*9.)*.06; float fw=fwidth(f)+.01; float g=vSd-.08+(c-.5)*.4+(b-.5)*.3; if(g<-.03) discard; /* sonst endet der Saum an den geraden Zellkanten des Netzes */ o=mix(o,hi,(1.-smoothstep(.16-fw,.16+fw,f))*.7*(1.-shoal)); o=mix(o,uInk,(1.-smoothstep(.0,fw*1.6+.012,abs(f-.19)))*.8*(1.-shoal*.75));
  o+=uAccent*uMood.x*crest*.35; o=mix(o,uFogDeep*1.2,smoothstep(12.,20.,vSd)*.6);
  gl_FragColor=vec4(worldFog(o,vec3(P.x,-.1,P.y)),1.);${TAIL}}`;
 
@@ -88,7 +89,7 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
   float cr=inkLine(w.x*9.+f*2.,.05*smoothstep(.55,.7,w.y)); o+=uGlow*cr*(.8+uMood.x*1.4); o=mix(o,uInk*.35,sun.x); o=mix(o,gold*1.25,sun.y); o=mix(uFogDeep*.7,o,edge*.97); gl_FragColor=vec4(worldFog(o,vec3(P.x,-.1,P.y)),1.); }${TAIL}}`;
 
 /** Wassertöne je Region, gedämpft (Umgebung bleibt unter 25 % Sättigung) */
-const DEEP: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#2f3f6c', '#8190b6'], woods: ['#3a526a', '#879fa8'], valtheris: ['#2f3560', '#7f86ae'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'] };
+export const WATER_TONE: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#2f3f6c', '#8190b6'], woods: ['#3a526a', '#879fa8'], valtheris: ['#2f3560', '#7f86ae'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'] };
 const CRUST = '#6a5c5e';
 /** Überstand über den Kartenrand wie beim Gelände */ const PAD = 8;
 /** Abgrund: weiter, weil die tiefe Fläche schräg eingesehen wird */ const PAD_VOID = 32;
@@ -121,7 +122,7 @@ export const inSunSpot = (c: EnvCtx, x: number, z: number, pad = 0) => c.map.roo
 
 /** Flüssigkeitsflächen je Füllung in 16-m-Kacheln bis zur Sichtgrenze der Ränder; Wasser reicht zwei Zellen unter das Ufer. */
 export function createLiquids(c: EnvCtx): EnvModule {
-  const { w, h, sd, near } = c.field, T = 16, geos: THREE.BufferGeometry[] = [], mats: THREE.ShaderMaterial[] = [], group = new THREE.Group(), low = c.q.tier === 'low', C = (s: string) => ({ value: new THREE.Color(s) }), [deep, shallow] = DEEP[c.theme.id]; c.root.add(group);
+  const { w, h, sd, near } = c.field, T = 16, geos: THREE.BufferGeometry[] = [], mats: THREE.ShaderMaterial[] = [], group = new THREE.Group(), low = c.q.tier === 'low', C = (s: string) => ({ value: new THREE.Color(s) }), [deep, shallow] = WATER_TONE[c.theme.id]; c.root.add(group);
   const mat = (frag: string, u: Record<string, THREE.IUniform>, o: THREE.ShaderMaterialParameters = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: (low ? '#define LOW\n' : '') + frag, uniforms: Object.assign({}, c.u, engraveUniforms, u), ...o }); mats.push(m); return m; };
   /** Gewässergröße je Zelle, zwei Zellen über das Ufer hinaus; der Saum taucht unter das Gelände */
   const spread = (s: Shore, never: number) => { let m = s.size.map((v, i) => (s.wet[i] ? Math.max(0.01, v) : 0)); for (let p = 0; p < 2; p++) { const o = m.slice(); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; if (m[i] || near[i] === SOLID.void || near[i] === never) continue; let q = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < w && Z < h) q = Math.max(q, m[Z * w + X]!); } o[i] = q; } m = o; } return m; };
