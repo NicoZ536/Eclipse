@@ -1,9 +1,9 @@
 /** Gemeinsame Werkzeuge der Kampftests. */
 import type { Actor, EffectRef, SimEvent } from '../src/contracts/sim';
-import type { ClassId, WeaponType } from '../src/contracts/ids';
+import type { ClassId, EnemyId, WeaponType } from '../src/contracts/ids';
 import { BTN } from '../src/contracts/sim';
 import type { World } from '../src/sim/World';
-import { Abilities, Classes } from '../src/sim/registry';
+import { Abilities, Brains, Classes, Enemies } from '../src/sim/registry';
 import { tryCast } from '../src/sim/combat/actions';
 import { stagger } from '../src/sim/combat/damage';
 import { input, run, setupFor, world } from './helpers';
@@ -16,9 +16,10 @@ export function arena(cls: ClassId, o: { effects?: EffectRef[]; weapon?: WeaponT
   p.facing = Math.PI / 2; w.step(); w.drain();
   return { w, p };
 }
+const still = Enemies.get('lost'); if (!Enemies.find('test_foe')) { Brains.add('test_still', () => {}); Enemies.add('test_foe', { ...still, brain: 'test_still', resist: undefined }); }
 /** Regloser Gegner mit viel Leben, `dx`/`dz` relativ zum Spieler, Blick zum Spieler. */
 export function foe(w: World, p: Actor, dx = 2, dz = 0, hp = 1e5): Actor {
-  const e = w.spawnEnemy('lost', p.x + dx, p.z + dz);
+  const e = w.spawnEnemy('test_foe' as EnemyId, p.x + dx, p.z + dz);
   Object.assign(e, { x: p.x + dx, z: p.z + dz, px: p.x + dx, pz: p.z + dz, facing: Math.atan2(-dx, -dz) });
   e.stats.moveSpeed = 0; e.stats.maxHp = e.hp = hp; e.stats.armor = 0; e.maxPoise = e.poise = 1e6; e.mem.next = 1e9;
   w.grid.rebuild(w.state.actors); return e;
@@ -41,13 +42,18 @@ export const has = (e: Actor, id: string) => e.statuses.some((s) => s.id === id)
  * Liefert einen Fingerabdruck; unterscheidet er sich mit/ohne Effekt nicht, ist der Effekt wirkungslos.
  */
 export function script(cls: ClassId, effects: EffectRef[], o: { weapon?: WeaponType; seed?: number } = {}): string {
+  const key = JSON.stringify([cls, effects, o]), known = played.get(key) ?? play(cls, effects, o); played.set(key, known); return known;
+}
+/** Die Simulation ist deterministisch: gleiche Vorgaben müssen nur einmal laufen. */
+const played = new Map<string, string>();
+function play(cls: ClassId, effects: EffectRef[], o: { weapon?: WeaponType; seed?: number }): string {
   const { w, p } = arena(cls, { effects, weapon: o.weapon, seed: o.seed }), b = buddy(w, 'soulcaller'), def = Classes.get(cls), log: string[] = [];
   const weapon = def.weapons.find((x) => x.type === (o.weapon ?? def.weapons[0]!.type))!;
-  const note = () => log.push([p.hp, p.shield, p.energy, p.stamina, p.ult, b.hp, b.shield, b.energy, w.state.actors.length, ...w.state.actors.filter((a) => a.team === 'foes').map((a) => a.hp)].map((v) => Math.round(v * 100) / 100).join(','));
+  const note = () => log.push([p.hp, p.shield, p.energy, p.stamina, p.ult, b.hp, b.shield, b.energy, w.state.actors.length, w.state.zones.length, ...w.state.actors.filter((a) => a.team === 'foes').flatMap((a) => [a.hp, ...a.statuses.flatMap((s) => [s.stacks, s.dur])])].map((v) => Math.round(v * 100) / 100).join(','));
   const pack = () => [foe(w, p, 2), foe(w, p, 3, 1.4), foe(w, p, 2.6, -1.8), foe(w, p, 1.8, 2.6, 60)];
   const all = [...def.abilities.map((x) => x.id), ...def.ultimates.map((x) => x.id)];
   let foes = pack();
-  const chain = () => { let id: string | undefined = weapon.light; const seen = new Set<string>(); while (id && !seen.has(id)) { seen.add(id); cast(w, p, id, foes[0]!, 0.5); id = Abilities.get(id).next; } cast(w, p, weapon.heavy, foes[0]!, 0.9); };
+  const chain = () => { let id: string | undefined = weapon.light; const seen = new Set<string>(); while (id && !seen.has(id)) { seen.add(id); cast(w, p, id, foes[0]!, 0.5); id = Abilities.get(id).next; } for (const f of foes) w.status(f, 'freeze', 2, { src: p }); cast(w, p, weapon.heavy, foes[0]!, 0.9); };
   for (const id of all) {
     p.hp = p.stats.maxHp * 0.6; b.hp = b.stats.maxHp * 0.4;
     cast(w, p, id, foes[0]!, 1.2); note(); chain(); note();

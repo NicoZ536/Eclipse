@@ -104,6 +104,10 @@ describe('Steuerung', () => {
     const { w, p } = arena('guardian'), e = foe(w, p); input(w, p.id, { aimX: e.x, aimZ: e.z, buttons: BTN.heavy }); run(w, 0.3); input(w, p.id, { aimX: e.x, aimZ: e.z, buttons: BTN.attack }); run(w, 0.05); input(w, p.id, { aimX: e.x, aimZ: e.z }); const ev = run(w, 0.4); expect(ev.some((x) => x.type === 'cast' && x.ability === 'sword_shield_l1')).toBe(true);
     input(w, p.id, { buttons: BTN.ult }); p.ult = 0; expect(run(w, 0.1).some((x) => x.type === 'denied')).toBe(true);
   });
+  it('hektisches Klicken verschluckt keine Fähigkeit', () => {
+    const { w, p } = arena('guardian'), e = foe(w, p), aim = { aimX: e.x, aimZ: e.z }; input(w, p.id, { ...aim, buttons: BTN.attack }); run(w, 0.05); input(w, p.id, { ...aim, buttons: BTN.a1 }); run(w, 0.02);
+    const ev = []; for (let i = 0; i < 6; i++) { input(w, p.id, { ...aim, buttons: i % 2 ? 0 : BTN.attack }); ev.push(...run(w, 0.05)); } expect(ev.some((x) => x.type === 'cast' && x.ability === 'shield_bash')).toBe(true);
+  });
   it('Spezialgegenstände wirken und haben eine Abklingzeit', () => {
     for (const id of ['sp_firebomb', 'sp_smoke', 'sp_ward', 'sp_frostflask', 'sp_soulbell']) {
       const { w, p } = arena('guardian'), e = foe(w, p, 3); p.setup!.special = id; p.hp = p.stats.maxHp / 2; const h = p.hp; input(w, p.id, { aimX: p.x + 1, aimZ: p.z, buttons: BTN.special }); run(w, 0.9);

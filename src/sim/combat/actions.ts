@@ -13,7 +13,7 @@ export { hitShape, shapeHits } from './shapes';
 export function playAnim(a: Actor, clip: AnimClip, dur = 0) { a.anim.clip = clip; a.anim.t = 0; a.anim.dur = dur; a.anim.seq = (a.anim.seq + 1) & 0xffff; }
 export function setAction(a: Actor, id: string, windup: number, active: number, recover: number, clip: AnimClip, aim = a.facing) {
   a.action = { id, phase: windup > 0 ? 'windup' : active > 0 ? 'active' : 'recover', t: 0, windup, active, recover, aim, aimX: a.x + Math.sin(aim) * 3, aimZ: a.z + Math.cos(aim) * 3, targetId: 0, hit: 0 };
-  a.mem.armored = false; a.mem.cost = undefined; a.mem.dash = undefined; playAnim(a, clip, windup + active + recover);
+  a.mem.armored = false; a.mem.cost = undefined; endDash(a); playAnim(a, clip, windup + active + recover);
 }
 
 // ------------------------------------------------------------ Fähigkeiten starten
@@ -22,7 +22,8 @@ export function cooldownOf(a: Actor, d: AbilityDef) { return d.cooldown * (1 - c
 export function energyOf(a: Actor, d: AbilityDef) { return (d.energy ?? 0) * (1 - clamp(fv(a, `en_${d.id}`) + fv(a, 'st_thrift'), 0, 80) / 100); }
 export function canCast(w: World, a: Actor, d: AbilityDef): 'ok' | 'cooldown' | 'energy' | 'stamina' | 'none' {
   if (a.dead || a.downed || w.has(a, 'stun') || w.has(a, 'freeze')) return 'none';
-  if (w.has(a, 'silence') && (d.slot === 'active' || d.slot === 'ultimate')) return 'none';
+  // Verstummt: Helden ohne Fähigkeiten, Gegner ohne Magie. Körperliche Hiebe bleiben.
+  if (w.has(a, 'silence') && (d.slot === 'active' || d.slot === 'ultimate' || (d.slot === 'enemy' && d.element !== 'physical'))) return 'none';
   if ((a.cooldowns[d.id] ?? 0) > 0) return 'cooldown';
   if (d.slot === 'ultimate' && a.kind === 'player' && a.ult < 100) return 'energy';
   if (d.energy && a.energy < energyOf(a, d)) return 'energy';
@@ -114,7 +115,8 @@ export function startDodge(w: World, a: Actor, dir: number): boolean {
 const tempo = (w: World, a: Actor) => (w.has(a, 'chill') ? 0.85 : 1) * (w.has(a, 'haste') ? 1.12 : 1);
 
 function advance(w: World, a: Actor, act: ActionState, dt: number) {
-  act.t += act.id === 'stagger' || act.id === 'hit' || act.id === 'dodge' ? dt : dt * tempo(w, a);
+  if (act.id !== 'stagger' && act.id !== 'hit' && act.id !== 'dodge') dt *= tempo(w, a);
+  act.t += dt;
   const d = Abilities.find(act.id);
   if (d && act.phase === 'windup') {
     if (d.turn) {

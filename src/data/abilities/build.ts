@@ -19,8 +19,6 @@ export const st = (id: StatusApply['id'], dur: number, stacks?: number, o: Parti
 export const shoot = (c: AbilityCtx, o: Omit<BoltOpts, 'element'> & Partial<Pick<BoltOpts, 'element'>>) =>
   bolt(c.w, c.a, { element: c.def.element, dir: c.aim, targetId: c.target && c.target.team !== c.a.team ? c.target.id : 0, tags: c.def.tags, ability: c.def.id, ...o });
 
-/** Führt `fn` zu festen Zeitpunkten der aktiven Phase aus (t und dt kommen aus onTick). */
-export const at = (t: number, dt: number, when: number) => t >= when && t - dt < when;
 /** Zählt gleichmäßig verteilte Impulse: liefert true, wenn in diesem Tick der nächste von `n` Impulsen fällig ist. */
 export function pulse(c: AbilityCtx, t: number, n: number, span: number): boolean {
   const act = c.a.action!; act.hit = act.hit || 0;
