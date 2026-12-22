@@ -10,7 +10,7 @@ import { TAU, clamp } from '../../../core/math';
 import { Rng } from '../../../core/rng';
 import { GROUND as G, MapCanvas, SOLID, sdCircle, type Pt } from './canvas';
 import { furnish } from './hub_dress';
-import { floors, land, lanes, nature, pond } from './hub_land';
+import { floors, land, lanes, nature, pond, tidy } from './hub_land';
 import { F, H, NOOKS, Q, SEED, SITES, W, at, entry, host, type XZ } from './hub_sites';
 
 export function generateHub(spec: MapSpec): LevelMap {
@@ -18,14 +18,14 @@ export function generateHub(spec: MapSpec): LevelMap {
   /** Der Platz lebt vom Ausbau aller Gebäude. */
   const plaza = Math.floor(SITES.reduce((n, s) => n + level(s.id), 0) / SITES.length), map = rooms();
   c.stages = map; // Bühnenregel: vorn in jedem Ort nur Niedriges
-  land(c); lanes(c); pond(c); place(c, level); nature(c); floors(c, level, plaza); furnish(c, level, plaza);
+  land(c); lanes(c); pond(c); place(c, level); nature(c); floors(c, level, plaza); furnish(c, level, plaza); tidy(c);
   const start = { x: F.x + 4.35, z: F.z + 4.35 }; sealPockets(c, start); c.tone('#ffb45e', '#9a86ff');
   return { regionId: 'hub', seed: spec.seed, w: W, h: H, solid: c.solid, fill: c.fill, ground: c.ground, rooms: map, props: c.props, lights: c.lights, interactables: c.interactables, gates: [], spawn: { ...start, facing: -Math.PI + Q }, arena: null };
 }
 
 // ---------------------------------------------------------------- Feste Objekte
 function place(c: MapCanvas, level: (b: BuildingId) => number) {
-  c.prop('campfire', F.x, F.z, { rot: 0, scale: 2.1, variant: 0, onLane: true });
+  c.prop('campfire', F.x, F.z, { rot: Math.PI, scale: 2.1, variant: 0, onLane: true }); // Sitzstamm des Modells hinter dem Feuer
   c.thing('campfire', F.x, F.z, { prompt: 'In die Glut blicken', hold: 0.6, radius: 1.6, roomId: 0, data: { prop: true, hub: true } });
   SITES.forEach((s, i) => {
     const b = at(...s.pos), e = entry(s), h = host(s), l = level(s.id), roomId = i + 1;

@@ -1,10 +1,11 @@
 /** Der Tempel unter dem Wald: überwachsene Reste, durchgehende Pflasterwege und Lichtmaß. Vorn (+z) liegt immer die Raummitte. */
 import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type Pt } from '../canvas';
+import type { PropKind } from '../../../../contracts/ids';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
 import { landmark, wall } from './shared';
-import type { Track } from './woods_scenes';
+import { depthOf, type Track } from './woods_scenes';
 
 const G = GROUND;
 /** Pfeiler, wie die Zeit ihn übrig ließ: aufrecht, gestürzt oder nur noch eine Lücke */
@@ -30,6 +31,15 @@ export function backdrop(x: RoomCtx, n: number) {
   }
 }
 
+/** Bäume vor einer Wand, die zur Kamera hin liegt, würden Weg und Lichtung verdecken: Dort bleibt nur Unterholz. */
+export function lowNear(c: MapCanvas) {
+  const wood: Partial<Record<PropKind, PropKind>> = { tree_pine: 'bush', tree_twisted: 'bush', tree_dead: 'stump' }, shut = (x: number, z: number) => !c.open(x, z);
+  for (const q of c.props) {
+    const low = wood[q.kind]; if (!low || shut(q.x, q.z) || shut(q.x - 2, q.z - 2) || ![1.2, 2.2, 3].some((d) => shut(q.x + d, q.z + d))) continue;
+    q.kind = low; q.scale = Math.min(1.2, q.scale); q.collide = q.collide && (low === 'bush' ? 0 : 0.5) * q.scale;
+  }
+}
+
 // ------------------------------------------------------------ Tempelreste als Szenen
 
 /** Freitreppe zu einem Tor, hinter dem nur noch Wald liegt */
@@ -52,13 +62,19 @@ export const colonnade = (s: Stage) => {
 export const sidePortal = (s: Stage) => { s.paint(2.5, G.stone, 1.4, 0, 0.3); s.put('arch_broken', 0, -1.1, 0.12, { inSolid: true }); s.put('wall_ruin', -3.7, -1.3, 0.15, { inSolid: true }); s.put('statue_broken', 3.4, -0.6, -0.4); s.put('lantern', 2.1, 0.7); s.put('rubble', -2.4, 0.5); s.put('fern', 0.7, -0.4); s.put('vines', -1.7, -0.4); };
 /** Altes Baumgesicht, das eine Säule verschluckt; vor seinem Mund brennen Kerzen */
 export const faceTree = (s: Stage) => {
-  s.paint(3.8, G.moss, 1.4, 0, 1); landmark(s, 'tree_giant', -0.6, 2, { scale: 1.2, ground: G.moss }); s.ring('roots', 6, 3, { from: -1.5, to: 1.5 }); s.put('pillar_broken', -3.3, 0.2, 0.5); shaft(s, 3.5, -0.6, 0.7); s.put('stairs', 3.6, 1.7, -0.7, { collide: 0.9, scale: 0.7, variant: 1 });
+  s.paint(3.8, G.moss, 1.4, 0, 1); landmark(s, 'tree_giant', -0.6, 2, { scale: depthOf(s) > 0.5 ? 1.2 : 0.95, ground: G.moss }); s.ring('roots', 6, 3, { from: -1.5, to: 1.5 }); s.put('pillar_broken', -3.3, 0.2, 0.5); shaft(s, 3.5, -0.6, 0.7); s.put('stairs', 3.6, 1.7, -0.7, { collide: 0.9, scale: 0.7, variant: 1 });
   s.put('candles', 0.4, 2.3); s.put('mushroom_glow', -2, 2.1); s.put('mushroom_glow', -2.7, 1.5, 0, { light: false }); s.put('skull_pile', 1.2, 2.2);
+};
+/** Galgenbaum: steht hinten am Rand, davor im Halbkreis die Käfige, die einmal an ihm hingen. Der Platz vor ihnen bleibt leer. */
+export const hangTree = (s: Stage) => {
+  s.paint(4.4, G.corrupted, 1.3, 0, 1.8); landmark(s, 'tree_giant', -1.4, 2, { scale: depthOf(s) > 0.5 ? 1.25 : 1, ground: G.moss }); s.ring('roots', 7, 3.3, { from: -1.6, to: 1.6, collide: 0 }); const m = s.w(0, 1.6); s.c.light(m.x, m.z, '#b06bff', 15, 11, 2.4, 0.12);
+  for (const [x, z, a] of [[-4.9, 1.6, 0.6], [-2.7, 3.6, 0.25], [2.9, 3.4, -0.3], [5.1, 1.3, -0.6]] as const) s.put('cage', x, z, a); for (const k of [-1, 1]) s.put('chain_pillar', k * 6.9, -0.3, -k * 0.5, { scale: 0.85, variant: k < 0 ? 0 : 1 });
+  s.put('skull_pile', 0.2, 2.9); s.put('candles', -1.2, 3); s.put('candles', 1.4, 2.7, 0, { light: false }); s.put('bones', -0.6, 4.6); s.put('bones', 4.2, 3.4);
 };
 /** Kirchenschiff: zwei ungleiche Pfeilerreihen, Außenmauern mit Lücken. `half` = halbe Länge. */
 export function nave(s: Stage, half: number) {
   for (const k of [-1, 1]) {
-    for (let z = -half + 2.6, i = 0; z <= half - 2; z += 3.3, i++) { if (s.rng.chance(k > 0 ? 0.72 : 0.9)) shaft(s, k * 5.2, z, k > 0 ? 0.3 : 0.65); if (i % 2 === (k > 0 ? 0 : 1)) s.put('wall_ruin', k * 7.9, z + 1.4, 1.57 + s.rng.range(-0.1, 0.1)); }
+    for (let z = -half + 2.6, i = 0; z <= half - 2; z += 3.3, i++) { if (s.rng.chance(k > 0 ? 0.72 : 0.9)) shaft(s, k * 5.2, z, k > 0 ? 0.3 : 0.65); if (i % 2 === (k > 0 ? 0 : 1)) s.put('wall_ruin', k * 7.9, z + 1.4, -k * 1.57 + s.rng.range(-0.1, 0.1)); }
     s.put('vines', k * 5.8, k * 2.7); s.put('roots', k * 6.4, -k * 3.6);
   }
 }
