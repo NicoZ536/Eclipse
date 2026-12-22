@@ -2,6 +2,9 @@ import type { CharacterSave, ProfileSave, SettingsSave } from '../contracts/meta
 import { SAVE_VERSION } from '../contracts/meta';
 import type { ClassId } from '../contracts/ids';
 import { Classes } from '../sim/registry';
+import { generateItem } from '../data/items';
+import { Rng, hashString } from '../core/rng';
+import { newId } from './common';
 
 export const defaultSettings = (): SettingsSave => ({
   quality: 'auto', showFps: false, volume: { master: 0.8, music: 0.6, sfx: 0.8, voice: 0.9 }, muted: false,
@@ -14,7 +17,12 @@ export const newProfile = (): ProfileSave => ({
   hub: { buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 }, sanctuary: {}, market: { seed: 1, items: [] } },
   story: { flags: {}, lore: [], bosses: {}, unlockedRegions: ['woods'], unlockedDifficulties: ['wanderer'], goals: [] }, settings: defaultSettings(),
 });
+/** Neuer Charakter mit gewöhnlicher, je Klasse fester Startwaffe; die vier Startfähigkeiten sind sofort nutzbar. */
 export function newCharacter(name: string, classId: ClassId): CharacterSave {
-  const c = Classes.get(classId);
-  return { id: crypto.randomUUID(), name, classId, createdAt: Date.now(), playTime: 0, level: 1, xp: 0, attributes: { ...c.startAttributes }, attributePoints: 0, talents: {}, talentPoints: 0, unlockedAbilities: c.abilities.filter((a) => a.level <= 1).map((a) => a.id).concat(c.ultimate), loadout: { abilities: [...c.startAbilities], ultimate: c.ultimate, special: null }, equipment: {}, inventory: [], tint: c.color, stats: { kills: 0, bosses: 0, runs: 0, victories: 0, deaths: 0 } };
+  const c = Classes.get(classId), weapon = generateItem(new Rng(hashString(classId)), { itemLevel: 1, classId, slot: 'weapon', weapon: c.weapons[0]!.type, rarity: 'common' }); weapon.isNew = false; weapon.uid = newId();
+  const unlockedAbilities = [...new Set([...c.startAbilities, ...c.abilities.filter((a) => a.level <= 1).map((a) => a.id), c.ultimate])];
+  return {
+    id: newId(), name, classId, createdAt: Date.now(), playTime: 0, level: 1, xp: 0, attributes: { ...c.startAttributes }, attributePoints: 0, talents: {}, talentPoints: 0, unlockedAbilities,
+    loadout: { abilities: [...c.startAbilities], ultimate: c.ultimate, special: null }, equipment: { weapon }, inventory: [], tint: c.color, stats: { kills: 0, bosses: 0, runs: 0, victories: 0, deaths: 0 }, pity: 0,
+  };
 }
