@@ -2,25 +2,23 @@
 .layer-account{z-index:40}
 .acc-swap{display:contents}
 
-/* ---- Zugang auf dem Titel */
-.acc-access{position:absolute;z-index:1;left:max(2.2rem,calc(var(--sl) + .6rem));top:max(1.4rem,var(--st));margin-left:min(5vw,5rem);max-width:24rem;color:var(--mist);line-height:1.3;text-wrap:balance}
-.acc-access:empty{display:none}
-.acc-access[data-kind=expired]{display:flex;flex-direction:column;align-items:flex-start}
-.acc-door{display:flex!important;align-items:center;gap:.6rem;min-height:44px;padding:.2rem .6rem .2rem .4rem!important;margin-left:-.4rem;color:var(--moon);font:500 1.08rem/1.15 var(--text);text-align:left;transition:color .15s}
-.acc-door .icon{width:1.3rem;height:1.3rem;color:var(--edge-hi)}
+/* ---- Zugang auf dem Titel: eigener Platz im Raster (title.css), auch leer 44 px hoch, damit beim Laden nichts rückt */
+.acc-access{grid-area:access;position:relative;align-self:start;display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:24rem;min-height:44px;color:var(--mist);line-height:1.3}
+.acc-door{display:flex!important;align-items:center;gap:.6rem;min-height:44px;max-width:100%;padding:.2rem .6rem .2rem .15rem!important;margin-left:-.15rem;color:var(--moon);font:500 1.08rem/1.15 var(--text);text-align:left;transition:color .15s}
+.acc-door>.icon{width:1.3rem;height:1.3rem;color:var(--edge-hi)}.acc-door>span{min-width:0}
 .acc-door:not(.own)>span{border-bottom:1px solid var(--edge-hi);padding-bottom:.08em}
-.acc-door b{display:block;font-weight:700}.acc-door small{display:block;color:var(--mist)}
+.acc-door b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.acc-door small{display:block;font-size:max(12px,.84em);color:var(--mist)}
 @media(hover:hover){.acc-door:hover{color:var(--gold)}}
 .acc-sync{display:grid;place-items:center;width:1.45rem;height:1.45rem;flex:none;border:1px solid var(--edge);color:var(--mist);transform:rotate(45deg) scale(.86)}
 .acc-sync .icon{width:.9rem;height:.9rem;color:inherit;transform:rotate(-45deg)}
 .acc-sync.calm{color:var(--gold);border-color:var(--edge-hi)}
 .acc-sync.call{color:var(--ink);background:var(--gold);border-color:var(--gold)}
-.acc-checking{color:var(--faint);min-height:44px;display:flex;align-items:center;animation:acc-in .4s both}
+/* Erklärung unter dem Knopf, bündig mit seinem Wort */
+.acc-gone{margin:-.35rem 0 0 1.9rem!important;font-size:max(12px,.94rem);line-height:1.25;text-wrap:balance}
+.acc-checking{color:var(--mist);min-height:44px;display:flex;align-items:center;animation:acc-in .4s both}
 @keyframes acc-in{from{opacity:0}}
-.phone .acc-access{left:max(1rem,var(--sl));top:max(.6rem,var(--st));margin-left:0;max-width:min(22rem,46vw);font-size:.98rem}
-.phone.land .acc-access{margin-left:max(0rem,2vw - .5rem)}
-.phone.port .acc-access{max-width:none;right:1rem}
-.menu-entry.acc-locked{opacity:.62}.menu-entry.acc-locked:hover,.menu-entry.acc-locked:hover .icon{color:var(--mist)}
+/* Gesperrt: Der Eintrag tritt zurück, der Grund bleibt lesbar */
+.menu-entry.acc-locked>.icon,.menu-entry.acc-locked b{opacity:.5}.menu-entry.acc-locked:hover,.menu-entry.acc-locked:hover .icon{color:var(--mist)}
 /* Im Spiel meldet nur dieses Zeichen einen offenen Stand: am Menüknopf, in der Pause an den Einstellungen, dort am Reiter. */
 :is(.rest-entry[data-fk=rest-settings],.folio-tab[data-fk=page-account]){position:relative}
 #ui[data-sync=call] .hud-btn[data-id=menu]::after,#ui[data-sync=call] :is(.rest-entry[data-fk=rest-settings],.folio-tab[data-fk=page-account])::before{content:'';position:absolute;z-index:1;width:.72rem;height:.72rem;transform:rotate(45deg);background:var(--gold);border:2px solid var(--ink)}
@@ -66,14 +64,16 @@
 /* Telefon quer: Felder links, Handeln rechts. So bleibt der Knopf auch über der Bildschirmtastatur stehen. */
 .phone.land .acc-form{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.6rem;overflow:hidden;padding:0}
 .phone.land .acc-fields{overflow:auto;min-height:0;gap:.6rem;padding:.1rem .3rem .4rem .1rem}
-.phone.land .acc-side{min-height:0;overflow:auto;justify-content:safe center;border-left:1px solid var(--edge);padding-left:1.6rem}
+/* Der Knopf steht auf Höhe des ersten Felds, mit und ohne Tastatur an derselben Stelle. */
+.phone.land .acc-side{--first:calc(1.63rem + 1px);min-height:0;overflow:auto;border-left:1px solid var(--edge);padding:var(--first) 0 0 1.6rem}
+.phone.land .acc-form:has(.acc-why) .acc-side{--first:calc(3.6rem + 1px)}.phone.land .acc-delete .acc-side{--first:0;justify-content:safe center}
 .phone.land .acc-submit{width:100%;min-width:0}
 .phone.land .acc-hint,.phone.land .acc-plain{font-size:.96rem;line-height:1.28}
 .phone.land .acc-veil.tight .window-head,.acc-veil.tight .acc-plain,.acc-veil.tight .acc-why,.acc-veil.tight .acc-calm,.acc-veil.tight .acc-side .acc-link,.acc-veil.tight .acc-stay{display:none}
 .phone .acc-veil.tight .window{padding-top:max(.3rem,var(--st));padding-bottom:.3rem}
-.phone .acc-veil.typing .window{padding-bottom:.5rem}
+.phone .acc-veil.typing .window{padding-bottom:.5rem}/* Fährt die Tastatur ein oder aus, blitzt darunter nicht die Seite dahinter auf. */.phone .acc-veil.typing{box-shadow:0 100vh 0 var(--night)}
 .phone.land .acc-veil.tight .window-body{padding-top:0}
-.phone.land .acc-veil.tight .acc-side{justify-content:flex-start;padding-top:1.7rem}
+.phone.land .acc-veil.tight .acc-side{--first:calc(1.63rem + 1px)!important;justify-content:flex-start}
 .phone.port .acc-submit{width:100%}
 
 .window.acc-signin{width:min(100%,36rem)}
@@ -126,13 +126,14 @@
 .phone.land .acc-choose{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) auto;gap:.35rem 1rem;align-items:center}.phone.land .acc-choose>.acc-lead{grid-area:1/1;text-align:left;font-size:.98rem;line-height:1.2}.phone.land .acc-foot{grid-area:1/2;margin:-.3rem 0}.phone.land .acc-foot .btn{padding:0 .8rem}.phone.land .acc-choose>.acc-note{grid-area:2/1/3/3;margin:0!important}
 .phone.land .acc-cards{grid-area:3/1/4/3;align-self:stretch;gap:.8rem}.phone.land .acc-card{padding:.4rem .8rem .5rem;gap:.25rem}.phone.land .acc-card h3{font-size:1.04rem}.phone.land .acc-card header p{margin:0;font-size:.95rem;line-height:1.2}.phone.land .acc-sum{padding-top:.2rem;font-size:.95rem;line-height:1.2}
 .phone.land .acc-heroes li{min-height:1.7rem}.phone.land .acc-heroes .icon{width:1.45rem;height:1.45rem}
-.phone.port .acc-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}
+.phone.port .acc-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}.phone.port .acc-cards.one{flex:0 1 auto;grid-auto-rows:minmax(0,auto)}
 
 /* ---- Einstellungen, Reiter Konto */
 .acc-away{display:flex;flex-direction:column;align-items:center;gap:.6rem;max-width:30rem;margin:2.2rem auto 0;text-align:center;color:var(--mist);text-wrap:pretty}
 .acc-away>.icon{width:2.8rem;height:2.8rem;color:var(--edge-hi)}.acc-away h3{font-size:1.4rem;color:var(--moon)}.acc-away .btn{margin-top:.6rem}
 .phone.land .acc-away{margin-top:.6rem}
-.acc-head h3{font-size:1.75rem;overflow-wrap:anywhere}
+/* Der Name steht in einer Zeile: Ein langer wird kleiner, statt mitten im Wort zu brechen. */
+.acc-head{container-type:inline-size}.acc-head h3{font-size:1.4rem;font-size:clamp(1rem,120cqi/var(--len,8),1.75rem);overflow-wrap:anywhere}
 .acc-state{display:flex;align-items:center;gap:.7rem;margin-top:.45rem}.acc-word{line-height:1.3}
 .acc-acts:not(:empty){margin-top:.8rem}
 .acc-list-acts{display:flex;flex-direction:column;border-top:1px solid var(--edge)}
@@ -147,4 +148,4 @@
 .acc-first{color:var(--gold);padding:.2rem 0 .5rem}
 .acc-now{color:var(--gold);padding-right:.4rem}
 .acc-list-acts.more{border-top:0}
-.phone .acc-list .btn{padding:.2rem .8rem;font-size:.92rem}
+.phone .acc-list .btn{padding:.2rem .8rem;font-size:max(12px,.92rem)}

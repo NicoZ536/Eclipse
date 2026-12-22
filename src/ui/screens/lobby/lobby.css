@@ -65,7 +65,7 @@
 .phone .lobby-lost h2{font-size:1.25rem}.phone .lobby-pick h2{font-size:1.2rem}.phone .lobby-pick h3{font-size:1rem;margin-bottom:.35rem}.phone .lobby-band{padding:.15rem .8rem;font-size:max(12px,.95rem)}
 .phone .lobby-seats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}.phone .lobby-seat{border-top-width:1px;border-left:3px solid var(--c);text-align:left}.phone .lobby-seat.free{border-left-width:1px}
 .phone .lobby-seat b,.phone .lobby-seat .lobby-kind{justify-content:flex-start}.phone .lobby-seat b{font-size:1.1rem}.phone .lobby-menu{align-items:flex-start;gap:.3rem}.phone .lobby-seat.has-menu>div:not(.lobby-menu)>b{padding-right:1.6rem}
-.phone .lobby-classes b{font-size:max(12px,.92rem)}.phone .lobby-classes small{font-size:max(11.5px,.84rem)}
+.phone .lobby-classes b{font-size:max(12px,.92rem)}.phone .lobby-classes small{font-size:max(12px,.84rem)}
 .phone.land .lobby .screen-head{min-height:44px}.phone.land .lobby-body{gap:.4rem}
 .phone.land .lobby-card{min-height:0;padding:0 .3rem;gap:.35rem;border-width:22px;border-image-width:22px}.phone.land .lobby-card>.icon{position:absolute;right:.2rem;top:-.25rem;display:grid;width:1.8rem;height:1.8rem}.phone.land .lobby-card h2{font-size:1.18rem;padding-right:2.1rem}.phone.land .lobby-cards{align-items:stretch;gap:.8rem}
 .phone.land .lobby-lost{padding:.8rem 1.4rem}.phone.land .lobby-lost>.icon{display:none}

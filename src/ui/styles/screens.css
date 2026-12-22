@@ -2,33 +2,10 @@
 .phone .layer-screen .screen{padding:max(.7rem,var(--st)) max(1rem,var(--sr)) max(.8rem,var(--sb)) max(1rem,var(--sl))}
 .screen-head{display:flex;align-items:center;gap:.6rem}
 .screen-head h1{font-size:1.9rem}.phone .screen-head h1{font-size:1.25rem}
-.eyebrow{font:500 max(11.5px,.88rem)/1.1 var(--display);color:var(--c,var(--ember))}
+.eyebrow{font:500 max(12px,.88rem)/1.1 var(--display);color:var(--c,var(--ember))}
 .crest{position:relative;display:grid;place-items:center;width:3rem;height:3rem;flex:none;color:var(--c,var(--moon))}
 .crest::before{content:'';position:absolute;inset:0;transform:rotate(45deg) scale(.74);border:1px solid var(--c,var(--edge-hi));background:#1d1928e6;box-shadow:inset 0 0 0 2px #1d1928,inset 0 0 0 3px color-mix(in srgb,var(--c,#9d937a) 45%,#1d1928)}
 .crest .icon{position:relative;width:1.65rem;height:1.65rem}
-
-/* Titel: Aufbau; das Aussehen steht in talk.css */
-.title-left{display:flex;flex-direction:column;justify-content:center;height:100%;gap:2.4rem;margin-left:min(5vw,5rem)}
-.wordmark{position:relative;font-family:var(--display)}
-.wordmark span{display:block}
-.wm-top{font-weight:500}
-.wm-main{font-weight:700;color:transparent;background:var(--wordmark) 0 0/8px 100%;-webkit-background-clip:text;background-clip:text}
-.menu{display:flex;flex-direction:column}
-.menu-entry{display:flex;align-items:center;gap:.9rem;text-align:left;color:var(--mist)}
-.menu-entry .icon{color:var(--edge-hi);transition:color .15s}
-.menu-entry b{display:block;font:500 1.3rem/1.1 var(--display)}
-.menu-entry small{display:block;font-size:.95rem}
-.menu-entry.main{color:var(--moon)}.menu-entry.main b{font-weight:700}.menu-entry.main .icon{color:var(--ember)}
-@media(hover:hover){.menu-entry:hover .icon{color:var(--ember)}}
-.menu-entry:focus-visible{color:#fff}
-.farewell h2{margin-bottom:.4rem}.farewell .btn{margin-top:1.2rem}
-.phone.land .title-left{flex-direction:row;margin:0;align-items:center;justify-content:space-between}
-.phone.land .menu{flex:none}
-.phone.land .menu-entry{padding:.28rem .4rem;min-height:44px}.phone.land .menu-entry small{line-height:1.1}
-.phone.port .title-left{margin:0;width:100%;justify-content:flex-end;padding-bottom:1rem}.phone.port .menu-entry{min-height:50px}
-
-/* Niedriges Querformat: Ein Hinweis unter der Wortmarke nimmt der Zierlinie den Platz, nicht dem Titel. */
-@media(max-height:350px){.phone.land .title-mark:has(.title-tip){gap:.35rem}.phone.land .title-mark:has(.title-tip) .wm-rule{display:none}}
 
 /* Auswahl und Erschaffung: Mitte bleibt frei für die Figur */
 .select,.create{display:grid;gap:1rem 1.4rem;grid-template:auto minmax(0,1fr)/19rem minmax(0,1fr) 25rem;background:linear-gradient(90deg,#0b0a10d0,transparent 38% 55%,#0b0a10dc 78%)}
@@ -72,10 +49,10 @@
 .phone.port .class-list{flex-direction:row;align-self:stretch;margin-top:auto;gap:.3rem}
 .phone.port .class-row{flex:1;flex-direction:column;gap:.1rem;padding:.35rem .1rem;border-left:0;border-bottom:2px solid var(--edge);text-align:center;min-width:0}
 .phone.port .class-row[aria-checked=true]{border-bottom-color:var(--c)}
-.phone.port .class-row b{font-size:max(11.5px,.78rem);line-height:1.05}.phone.port .class-row small{display:none}
+.phone.port .class-row b{font-size:max(12px,.78rem);line-height:1.05}.phone.port .class-row small{display:none}
 .phone.port .class-card{align-self:stretch;flex:0 1 43%;min-height:0}.phone.port .class-info{flex:1;min-height:0}
 .phone.port .class-card h2,.phone.port .char-card h2{font-size:1.45rem}
 .phone.port .select-list{order:3;align-self:stretch;max-height:30%}.phone.port .char-card{order:2;margin-top:auto;align-self:stretch}
 .port:not(.phone) .select,.port:not(.phone) .create{grid-template-columns:17rem minmax(0,1fr) 21rem}
 
-/* Lobby: screens/lobby/lobby.css, Ergebnis: talk.css */
+/* Titel: title.css, Lobby: screens/lobby/lobby.css, Ergebnis: talk.css */

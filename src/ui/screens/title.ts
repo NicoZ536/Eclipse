@@ -1,12 +1,15 @@
+import type { AccountStatus } from '../../contracts/app';
+import type { ClassId } from '../../contracts/ids';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw } from '../core/dom';
 import { btn, iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { swell } from '../icons/engraving';
 import { Classes } from '../../sim/registry';
-import { KEEP, env, inIphoneTab, markTip, tipSeen, titleTip } from '../panels/settings/keep';
+import { env, inIphoneTab, markTip, tipSeen, tipText, titleTip } from '../panels/settings/keep';
 import { createFrom } from './create';
-import { accessArea, gated, together } from '../account/access';
+import { accessArea, together } from '../account/access';
+import { NO_SERVER } from '../account/logic';
 
 /** Wortmarke; die Linie darunter trägt das Leitmotiv, damit es auch vor der 3D-Szene erscheint. */
 export const wordmark = () => h('div.wordmark', { 'aria-label': 'Rogue Duo: Eclipse', role: 'img' }, h('span.wm-top', 'Rogue Duo'), h('span.wm-main', 'Eclipse'), h('div.wm-rule', { html: sunMark() }));
@@ -85,6 +88,25 @@ export function eclipseEmblem(cls = ''): HTMLElement {
   return h('div.eclipse-emblem', { html: emblem, class: cls, 'aria-hidden': 'true' });
 }
 
+// ---- Einträge des Menüs (reine Logik, geprüft in tests/ui.menu.test.ts)
+export type EntryId = 'invite' | 'resume' | 'new' | 'coop' | 'load' | 'heroes' | 'settings' | 'guide';
+/** `hero`: Name des Wanderers vor `sub`; nur er darf bei Platzmangel gekürzt werden */
+export interface Entry { id: EntryId; label: string; glyph: string; sub: string; hero?: string; main?: boolean; closed?: boolean }
+export interface MenuState { hero: { name: string; classId: ClassId; level: number } | null; count: number; invite: string | null; status: AccountStatus; /** vom Home-Bildschirm gestartet */ app: boolean }
+/** Oben stehen immer zwei oder drei Einträge, unten eine Zeile mit zwei oder drei: So bleibt der Aufbau in jeder Lage derselbe. */
+export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
+  const closed = s.status === 'unavailable', invited = !!s.invite && !closed, c = s.hero, big: Entry[] = [], small: Entry[] = [];
+  if (invited) big.push({ id: 'invite', label: 'Einladung annehmen', glyph: 'duo', sub: `Code ${s.invite}. ${s.count ? 'Wähle' : 'Wecke'} deinen Wanderer.`, main: true });
+  if (c) big.push({ id: 'resume', label: 'Fortsetzen', glyph: 'campfire', hero: c.name, sub: `${(Classes.find(c.classId)?.name ?? '').replace(/^(Der|Die|Das) /, '')} · Level\u00a0${c.level}`, main: !invited });
+  big.push({ id: 'new', label: 'Neues Spiel', glyph: 'star', sub: s.count ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', main: !c && !invited });
+  if (!invited) big.push({ id: 'coop', label: 'Gemeinsam', glyph: 'duo', sub: closed ? NO_SERVER : 'Bis zu vier Wanderer an einem Feuer', closed });
+  // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn in Safari schon ein Wanderer wartet.
+  if (s.app && !s.count) big.push({ id: 'load', label: 'Spielstand laden', glyph: 'save', sub: 'Kopierten Stand aus Safari einfügen' });
+  if (s.count) small.push({ id: 'heroes', label: 'Wanderer', glyph: 'character', sub: '' });
+  small.push({ id: 'settings', label: 'Einstellungen', glyph: 'gear', sub: '' }, { id: 'guide', label: 'Wegweiser', glyph: 'book', sub: '' });
+  return { big, small };
+}
+
 /** Ab so vielen Zeichenaufrufen steht hinter dem Menü eine echte 3D-Szene; dann räumt das Titelkupfer die Bühne. */
 const SCENE_CALLS = 6;
 /** Von Hand weggetippt: Bis zum nächsten Start erscheint kein weiterer Hinweis. An derselben Stelle sähe er aus wie ein Kreuz ohne Wirkung. */
@@ -92,38 +114,36 @@ let tipsClosed = false;
 /** Erst so lange sichtbar gilt der Hinweis beim Weitergehen als gelesen; beim Start führt der Weg oft sofort in den Raum zurück. */
 const TIP_READ_MS = 1500;
 
+/** Zugang, Wortmarke und Hinweis behalten ihr Element; nur das Menü wird neu gezeichnet, und auch das nur, wenn sich etwas darin ändert. */
 export function titleScreen(ui: Ui): View {
-  const { app } = ui, body = h('div.title-left'), art = titleArt(), slot = h('div.title-slot'), access = accessArea(ui), el = h('div.screen.title', art, body, access.el), here = env(); let left = false, seen = 0;
+  const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), slot = h('div.title-slot'), here = env();
+  const el = h('div.screen.title', titleArt(), h('div.title-body', access.el, h('div.title-mark', wordmark()), nav, slot)); let seen = 0;
   ui.render.setBackdrop({ kind: 'title' });
-  const entry = (label: string, sub: string, glyph: string, fn: () => void, main = false) => h('button.menu-entry', { type: 'button', class: main ? 'main' : '', 'data-autofocus': main, 'data-fk': label, onclick: () => { ui.click(); fn(); } }, icon(glyph), h('span', h('b', label), sub ? h('small', sub) : null));
   const coop = () => { if (!app.character) { ui.toast('Wecke zuerst deinen Wanderer.'); createFrom(app, 'coop'); } else app.go('lobby'); };
-  /** Mit Einladung: erst den Wanderer wählen oder wecken, dann führt jene Ansicht in die Lobby. */
-  const follow = () => app.go(app.profile.characters.length ? 'select' : 'create');
-  // ---- Einmaliger Hinweis: Er gilt als gelesen, sobald er weggetippt oder das Titelblatt verlassen wird.
-  let tip: ReturnType<typeof titleTip> = null, gone = false, tipAt = 0;
-  const drawTip = () => {
-    const next = left || gone || tipsClosed ? null : titleTip({ iphoneTab: inIphoneTab(here), tall: ui.phone && ui.portrait && ui.input.touch, hints: app.settings.hints !== false, seen: (id) => tipSeen(app, id) }); if (next === tip) return; const was = tip; tip = next; tipAt = performance.now();
-    if (was === 'tip_turn') markTip(app, was); // gedreht: erledigt
-    const saved = !!app.character, close = () => { tipsClosed = true; if (tip) markTip(app, tip); drawTip(); };
-    slot.replaceChildren(...(!next ? [] : [h('aside.title-tip', { class: next, role: 'note' }, icon(next === 'tip_turn' ? 'refresh' : 'share'), next === 'tip_turn' ? h('p', KEEP.turn) : h('p', KEEP.install, ' ', saved ? KEEP.installSave : KEEP.installNew),
-      next === 'tip_install' && saved ? btn(ui, 'Stand kopieren', () => void ui.copy(app.exportSave(), 'Spielstand kopiert.'), { icon: 'copy', cls: 'quiet' }) : null, iconBtn(ui, 'close', 'Hinweis schließen', close))]));
+  const act: Record<EntryId, () => void> = {
+    /** Mit Einladung: erst den Wanderer wählen oder wecken, dann führt jene Ansicht in die Lobby. */
+    invite: () => void together(ui, () => app.go(app.profile.characters.length ? 'select' : 'create')), coop: () => void together(ui, coop),
+    resume: () => app.enterHub(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
   };
+  const entry = (e: Entry) => h('button.menu-entry', { type: 'button', class: `${e.main ? 'main' : ''}${e.closed ? ' acc-locked' : ''}`, disabled: e.closed, 'data-autofocus': !!e.main, 'data-fk': e.label, onclick: () => { ui.click(); act[e.id](); } },
+    icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null));
+  // ---- Einmaliger Hinweis: Er gilt als gelesen, sobald er weggetippt oder das Titelblatt verlassen wird.
+  let tip: ReturnType<typeof titleTip> = null, tipKey = '', gone = false, tipAt = 0;
+  const drawTip = () => {
+    const status = app.account.state.status, next = gone || tipsClosed ? null : titleTip({ iphoneTab: inIphoneTab(here), tall: ui.phone && ui.portrait && ui.input.touch, hints: app.settings.hints !== false, seen: (id) => tipSeen(app, id), status });
+    const text = next ? tipText(next, status, !!app.character) : null, key = JSON.stringify([next, text]); if (key === tipKey) return; const was = tip; tipKey = key; tip = next; if (was !== next) tipAt = performance.now();
+    if (was === 'tip_turn' && next !== was) markTip(app, was); // gedreht: erledigt
+    slot.replaceChildren(...(!next || !text ? [] : [h('aside.title-tip', { class: next, role: 'note' }, icon(next === 'tip_turn' ? 'refresh' : 'share'), h('p', text.lines.map((l) => h('span', l))),
+      text.copy ? btn(ui, 'Stand kopieren', () => void ui.copy(app.exportSave(), 'Spielstand kopiert.'), { icon: 'copy', cls: 'quiet' }) : null, iconBtn(ui, 'close', 'Hinweis schließen', () => { tipsClosed = true; if (tip) markTip(app, tip); drawTip(); }))]));
+  };
+  let drawn = '';
   const draw = () => {
-    drawTip(); const c = app.character, count = app.profile.characters.length, invited = !!app.invite && app.account.state.status !== 'unavailable', ready = app.account.state.status === 'active'; access.el.hidden = left;
-    if (left) return redraw(body, [wordmark(), h('div.farewell', h('h2', 'Das Feuer brennt weiter'), h('p.dim', 'Dein Spielstand ist gesichert. Du kannst dieses Fenster jetzt schließen.'), btn(ui, 'Zurück zum Feuer', () => { left = false; draw(); }))]);
-    redraw(body, [h('div.title-mark', wordmark(), slot), h('nav.menu', { 'aria-label': 'Hauptmenü' },
-      invited ? entry('Einladung annehmen', `Code ${app.invite}. ${count ? 'Wähle, wer dich begleitet.' : 'Wecke deinen Wanderer.'}`, 'duo', () => void together(ui, follow), true) : null,
-      c ? entry('Fortsetzen', `${c.name} · ${Classes.find(c.classId)?.name ?? ''} · Level ${c.level}`, 'campfire', () => app.enterHub(), !invited) : null,
-      invited && !count && ready ? null : entry('Neues Spiel', count ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c && !invited),
-      invited ? null : gated(ui, entry('Gemeinsam', 'Bis zu vier Wanderer an einem Feuer', 'duo', () => void together(ui, coop))),
-      // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn in Safari schon ein Wanderer wartet.
-      here.app && !count ? entry('Spielstand laden', 'Den kopierten Stand aus Safari einfügen', 'save', () => ui.open('settings', 'save')) : null,
-      h('div.menu-minor', count ? entry('Wanderer', '', 'character', () => app.go('select')) : null, entry('Einstellungen', '', 'gear', () => ui.open('settings')), entry('Wegweiser', '', 'book', () => ui.open('guide')),
-        entry('Spiel verlassen', '', 'door', () => { app.quitToTitle(); window.close(); left = true; draw(); })))]);
+    drawTip(); const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: here.app }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
+    redraw(nav, [...m.big.map(entry), h('div.menu-minor', m.small.map(entry))]);
   };
   draw();
   return {
-    el, update: () => { draw(); access.update(); }, back: () => { if (left) { left = false; draw(); } return true; },
+    el, update: () => { draw(); access.update(); }, back: () => true,
     dispose: () => { gone = true; access.dispose(); if (tip && performance.now() - tipAt > TIP_READ_MS) markTip(app, tip); },
     frame: () => { if (seen < 0) return; seen = ui.render.perf.drawCalls >= SCENE_CALLS ? seen + 1 : 0; if (seen > 20) { seen = -1; el.classList.add('has-scene'); } },
   };

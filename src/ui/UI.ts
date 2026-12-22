@@ -7,13 +7,14 @@ import { initialFocus, installFocusNav, markFocus, restoreFocus, topLayer, type 
 import { PressGuard } from './core/guard';
 import { ScrollEdges } from './core/edges';
 import { worldRests } from './core/room';
+import { warmFonts } from './core/fonts';
 import { titleScreen } from './screens/title';
 import { selectScreen } from './screens/select';
 import { createScreen } from './screens/create';
 import { lobbyKey, lobbyScreen } from './screens/lobby';
-import { leaderKey, leaderNote } from './screens/lobby/seats';
 import { resultScreen } from './screens/result';
 import { createHud } from './hud/hud';
+import { followRoom } from './hud/link';
 import { createPanel } from './panels';
 import { dialogView } from './panels/dialog';
 import type { DialogSpec } from '../contracts/sim';
@@ -29,9 +30,11 @@ import './styles/panels.css';
 import './styles/buildings.css';
 import './styles/talk.css';
 import './styles/account.css';
+import './core/shell.css';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, lobby: lobbyScreen, result: resultScreen };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
+warmFonts();
 /** Fließtext wird auch bei kleinster Größe nicht kleiner. */ const MIN_REM = 12;
 
 /** Verwaltet Bildschirme, Fenster, Dialoge und Meldungen. */
@@ -41,16 +44,18 @@ class UiShell implements Ui {
   private screen: View | null = null; private hud: View | null = null; private panelView: View | null = null; private dialog: { view: View; id: string } | null = null; private asking: ((v: boolean) => void) | null = null;
   /** Störungen: liegen über allem, auch über Rückfragen */ private system: SystemLayer;
   /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen), samt Fokus darin */ private stack: { name: PanelName; arg?: string; focus: FocusMark | null }[] = [];
-  /** Fokus unter dem Fenster und unter der Rückfrage */ private below: { panel: FocusMark | null; ask: FocusMark | null } = { panel: null, ask: null };
-  private guard: PressGuard; private lobbySeen = ''; private leader: string | null = null; private hudFor: GameSession | null = null;
+  /** Fokus unter dem Fenster, unter der Rückfrage und unter einer Störung */ private below: Record<'panel' | 'ask' | 'system', FocusMark | null> = { panel: null, ask: null, system: null };
+  private guard: PressGuard; private lobbySeen = ''; private hudFor: GameSession | null = null;
   /** Blätter rund ums Konto, über Fenstern und Dialogen */ private desk: Desk;
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
-    installEngraving(root); this.desk = new Desk(this, () => this.syncInput()); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer, h('div.layer.layer-toast', this.toastBox));
-    this.system = new SystemLayer(this, () => this.syncInput()); root.append(this.system.el); this.system.sync();
-    this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); this.lobbySeen = lobbyKey(app.lobby); this.leader = leaderKey(app.lobby);
+    installEngraving(root); this.desk = new Desk(this, () => { this.guard?.cover(); this.syncInput(); }); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer, h('div.layer.layer-toast', this.toastBox));
+    this.system = new SystemLayer(this, () => this.disturbed()); this.system.el.addEventListener('focusin', (e) => { const from = e.relatedTarget; if (from instanceof HTMLElement && !this.system.el.contains(from)) this.below.system = markFocus(root, from); }); root.append(this.system.el); this.system.sync();
+    this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); this.lobbySeen = lobbyKey(app.lobby); followRoom(this);
     const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer]) edges.watch(l);
     // Beim Drehen meldet iOS die Größe in mehreren Schritten, teils zu früh. Maßgeblich ist, was die Oberfläche wirklich einnimmt.
     const sized = () => this.measure(); new ResizeObserver(sized).observe(root); addEventListener('resize', sized); addEventListener('orientationchange', () => setTimeout(sized, 250)); visualViewport?.addEventListener('resize', sized);
+    // Zurück aus dem Seitenspeicher des Browsers: Inzwischen kann das Gerät gedreht worden sein, und die Seite liegt mitunter verschoben.
+    addEventListener('pageshow', (e) => { if (e.persisted) { this.size = ''; sized(); this.refresh(); } });
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
     app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
@@ -73,7 +78,7 @@ class UiShell implements Ui {
   private acting = false; private rebuilt = false;
   private showScreen(s: ScreenId) {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
-    this.rebuilt = false;
+    this.rebuilt = false; this.guard.cover();
     this.screen?.dispose?.(); this.screen = null; this.clear();
     const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput(); if (this.screen) this.startFocus(this.screen);
@@ -85,9 +90,7 @@ class UiShell implements Ui {
     this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : []));
   }
   /** Der Ping ändert sich jede Sekunde und betrifft nur die Lobby; ein voller Neuaufbau risse Fingern und Kurzinfos den Boden weg. */
-  private lobbyChanged() { const k = lobbyKey(this.app.lobby); if (k === this.lobbySeen) { if (this.app.screen === 'lobby') this.screen?.update?.(); return; } this.lobbySeen = k; this.noteLeader(); this.refresh(); }
-  /** Die Leitung wechselt auch mitten in Zuflucht und Lauf; ab da bedient jemand anderes Portal und Abbruch. Solange der Raum besteht, zählt der zuletzt bekannte Stand. */
-  private noteLeader() { const l = this.app.lobby, turn = leaderNote(this.leader, l); this.leader = leaderKey(l) ?? (l.status !== 'offline' ? this.leader : null); if (turn) this.toast(turn); }
+  private lobbyChanged() { const k = lobbyKey(this.app.lobby); if (k === this.lobbySeen) { if (this.app.screen === 'lobby') this.screen?.update?.(); return; } this.lobbySeen = k; this.refresh(); }
   private refresh() { hideTip(); this.screen?.update?.(); this.panelView?.update?.(); this.hud?.update?.(); }
 
   // ---- Fenster
@@ -96,7 +99,7 @@ class UiShell implements Ui {
     this.mountPanel(name, arg);
   }
   private mountPanel(name: PanelName, arg?: string, focus: FocusMark | null = null) {
-    hideTip(); this.panelView?.dispose?.(); this.panel = name; this.panelView = createPanel(this, name, arg); this.panelView.el.dataset.panel = name;
+    hideTip(); this.guard.cover(); this.panelView?.dispose?.(); this.panel = name; this.panelView = createPanel(this, name, arg); this.panelView.el.dataset.panel = name;
     this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput(); this.startFocus(this.panelView, focus);
   }
   close() {
@@ -104,7 +107,7 @@ class UiShell implements Ui {
   }
   closeAll() { this.stack = []; if (this.panel) { this.dropPanel(); this.uncover(); } }
   /** Schloss ein Tipp das letzte Fenster, ruht seine Stelle kurz: Der zweite eines Doppeltipps träfe sonst, was darunter lag. */
-  private uncover() { if (!this.panel && !this.dialog) this.guard.settle(300, 80); }
+  private uncover() { if (!this.panel && !this.dialog) this.guard.cover(); }
   private dropPanel() { hideTip(); this.panelView?.dispose?.(); this.panelView = null; this.panel = null; this.panelLayer.replaceChildren(); this.syncInput(); }
   /** Alles schließen, was sich auf die bisherige Lage bezog, auch offene Rückfragen. */
   private clear() { if (this.asking) this.answer(false); this.closeAll(); this.dropDialog(); }
@@ -134,8 +137,13 @@ class UiShell implements Ui {
   }
   /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */
   private seal() {
-    const top = this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
-    const rule: [HTMLElement | null, boolean][] = [[touch, top > 1], [this.hudLayer, top > 1], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3], [this.desk.layer, !!this.asking]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
+    const lost = !!this.system?.window, top = lost ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
+    const rule: [HTMLElement | null, boolean][] = [[touch, top > 1], [this.hudLayer, top > 1], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3], [this.desk.layer, lost || !!this.asking], [this.askLayer, lost]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
+  }
+  /** Eine Störung kam oder ging. Danach steht der Fokus wieder dort, wo er vorher war; vom Finger bedient braucht es keinen. */
+  private disturbed() {
+    this.syncInput(); if (this.system.window) return; const mark = this.below.system; this.below.system = null; if (this.input.device === 'touch' || !(this.asking || this.desk.open || this.panel || this.dialog || this.screen) || restoreFocus(this.root, mark)) return;
+    const top = topLayer(this.root); if (top) initialFocus(top)?.focus({ preventScroll: true });
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
     if (this.app.screen !== 'game' || this.system.window) return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.desk.open) { if (a === 'menu') this.desk.back(); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
