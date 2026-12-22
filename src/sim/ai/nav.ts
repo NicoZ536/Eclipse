@@ -229,8 +229,28 @@ export class Nav {
     const cx = Math.floor(ax), cz = Math.floor(az); for (let z = Math.max(0, cz - 1); z <= Math.min(h - 1, cz + 1); z++) for (let x = Math.max(0, cx - 1); x <= Math.min(w - 1, cx + 1); x++) if (cost[z * w + x]! < INF) add(z * w + x);
     list.sort((p, q) => p.v - q.v);
     for (const p of list) { if (p.v > here) return first ?? list[0]!; /* schon am besten Platz: weiter, notfalls streifend, nie zurück */ if (this.sweep(ax, az, p.x, p.z, radius, f.cls < TIGHT ? GRAZE : 0)) return { x: p.x, z: p.z }; }
+    if (cost[cz * w + cx] === INF) { const out = this.escape(f, ax, az, radius); if (out) return out; }
     for (const p of list) if (this.sweep(ax, az, p.x, p.z, radius)) return { x: p.x, z: p.z };
     return first ?? { x: bx, z: bz };
+  }
+  /**
+   * Nische zwischen Requisiten, die das Zellnetz nicht kennt: tastet die Umgebung in 20-cm-Schritten nach dem nächsten Standpunkt im Netz ab.
+   * Liefert den weitesten Punkt dieses Weges, der in gerader Linie frei ist. Selten nötig, deshalb darf es etwas kosten.
+   */
+  private escape(f: Field, ax: number, az: number, radius: number): { x: number; z: number } | null {
+    const step = 0.2, N = 17, S = N * 2 + 1, from = new Int16Array(S * S).fill(-1), todo = [N * S + N], at = (k: number) => ({ x: ax + ((k % S) - N) * step, z: az + (((k / S) | 0) - N) * step }); from[todo[0]!] = todo[0]!;
+    for (const k of todo) {
+      const p = at(k), cx = Math.floor(p.x), cz = Math.floor(p.z);
+      if (cx >= 0 && cz >= 0 && cx < this.w && cz < this.h && f.cost[cz * this.w + cx]! < INF) {
+        const q = this.stand(cx, cz, f.cls); if (Math.hypot(q.x - p.x, q.z - p.z) < step && this.sweep(p.x, p.z, q.x, q.z, radius, GRAZE)) { let n = k; while (from[n] !== n) { const m = at(n); if (this.sweep(ax, az, m.x, m.z, radius, GRAZE)) return m; n = from[n]!; } return q; }
+      }
+      const gx = k % S, gz = (k / S) | 0;
+      for (let d = 0; d < 4; d++) {
+        const nx = gx + DX[d]!, nz = gz + DZ[d]!, j = nz * S + nx; if (nx < 0 || nz < 0 || nx >= S || nz >= S || from[j] !== -1) continue;
+        const m = at(j), c = resolveCircle(this.map, this.gates, m.x, m.z, radius); if (Math.hypot(c.x - m.x, c.z - m.z) > GRAZE) continue; from[j] = k; todo.push(j);
+      }
+    }
+    return null;
   }
   /** Nachbarzelle mit dem kürzesten Restweg, -1 = keine */
   private next(f: Field, i: number): number {
