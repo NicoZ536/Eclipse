@@ -51,35 +51,42 @@ export function fxMaterial(u: FxUniforms, vertexShader: string, fragmentShader: 
  * Die ersten `held` Plätze sind für Einträge reserviert, die jedes Bild neu geschrieben werden.
  */
 export class FxPool {
-  readonly data: Float32Array; readonly mesh: THREE.Mesh; private buf: THREE.InstancedInterleavedBuffer; private geo: THREE.InstancedBufferGeometry;
-  private head: number; private high: number; private from = -1; private end = 0; private warm = 3; private heldNow = 0; private heldLast = 0;
+  readonly data: Float32Array; readonly mesh: THREE.Mesh; /** Ablaufzeit und laufende Nummer je Platz */ private until: Float32Array; private born: Float64Array; private n = 0; private buf: THREE.InstancedInterleavedBuffer; private geo: THREE.InstancedBufferGeometry;
+  private head: number; private high: number; private from = -1; private end = 0; /** Zeit des letzten Bilds */ private now = 0; private warm = 3; private heldNow = 0; private heldLast = 0;
   constructor(private scene: THREE.Object3D, base: THREE.BufferGeometry, readonly mat: THREE.Material, readonly cap: number, readonly stride: number, names: string[], order: number, private held = 0) {
-    this.data = new Float32Array(cap * stride); this.buf = new THREE.InstancedInterleavedBuffer(this.data, stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
+    this.data = new Float32Array(cap * stride); this.until = new Float32Array(cap); this.born = new Float64Array(cap); this.buf = new THREE.InstancedInterleavedBuffer(this.data, stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
     this.geo = new THREE.InstancedBufferGeometry(); this.geo.index = base.index; for (const k in base.attributes) this.geo.setAttribute(k, base.attributes[k]!);
     names.forEach((n, i) => this.geo.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
     this.head = this.high = held; this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.matrixAutoUpdate = false; this.clear(); scene.add(this.mesh);
   }
   /** Belegt den nächsten Platz und liefert den Schreibversatz; `until` = Ablaufzeit. */
   next(until: number): number {
+    // Trifft ein vorn neu begonnener Ring auf noch laufende Einträge, geht es hinter ihnen weiter, am Ende des Puffers mit der nächsten Lücke; erst wenn alles läuft, wird das Älteste überschrieben
+    if (this.head < this.high && this.until[this.head]! > this.now) { const to = this.high < this.cap ? this.high : this.spare(); if (to !== this.head) { if (this.from >= 0) this.range(this.from, this.head); this.from = -1; this.head = to; } }
     if (this.from < 0) this.from = this.head;
-    const i = this.head; this.head++; if (this.head > this.high) this.high = this.head; if (until > this.end) this.end = until;
+    const i = this.head; this.head++; this.until[i] = until; this.born[i] = ++this.n; if (this.head > this.high) this.high = this.head; if (until > this.end) this.end = until;
     if (this.head >= this.cap) { this.range(this.from, this.cap); this.head = this.held; this.from = this.held; }
     return i * this.stride;
   }
+  /** Bei vollem Puffer: nächster abgelaufener Platz ab hier, sonst der älteste Eintrag */
+  private spare(): number { const { held, cap, until, born, now } = this; let i = this.head, old = i; for (let k = held; k < cap; k++) { if (until[i]! <= now) return i; if (born[i]! < born[old]!) old = i; if (++i >= cap) i = held; } return old; }
   /** Platz, der nur für das laufende Bild gilt; -1 wenn keiner frei ist. */
   hold(): number { return this.heldNow < this.held ? this.heldNow++ * this.stride : -1; }
   private range(a: number, b: number) { if (b > a) { this.buf.addUpdateRange(a * this.stride, (b - a) * this.stride); this.buf.needsUpdate = true; } }
   /** Vor dem Zeichnen: Änderungen anmelden, Sichtbarkeit und Anzahl setzen. */
   flush(now: number) {
-    if (this.from >= 0) { this.range(this.from, this.head); this.from = -1; }
+    this.now = now; if (this.from >= 0) { this.range(this.from, this.head); this.from = -1; }
     if (this.held) { for (let i = this.heldNow; i < this.heldLast; i++) this.data[i * this.stride + 3] = -1e6; this.range(0, Math.max(this.heldNow, this.heldLast)); this.heldLast = this.heldNow; }
-    const live = now < this.end; if (!live) this.head = this.high = this.held;
+    const live = now < this.end, { held, until } = this; if (!live) this.head = this.high = held;
+    else { // Im Dauerkampf läuft der Ring nie leer: abgelaufene Plätze am Ende nicht mehr zeichnen, und vorn neu beginnen, sobald dort genug frei ist
+      while (this.high > this.head && until[this.high - 1]! <= now) this.high--; const room = Math.max(8, (this.head - held) >> 1); if (this.head === this.high && this.head - held >= room) { let i = held; const n = held + room; while (i < n && until[i]! <= now) i++; if (i === n) this.head = held; }
+    }
     this.geo.instanceCount = live ? this.high : this.heldNow; this.mesh.visible = live || this.heldNow > 0; this.heldNow = 0;
     // Shader in den ersten Bildern mit einem toten Eintrag vorwärmen, damit der erste Treffer nicht ruckelt
     if (this.warm > 0) { this.warm--; if (!this.mesh.visible) { this.geo.instanceCount = 1; this.mesh.visible = true; } }
   }
   get count() { return this.mesh.visible ? this.geo.instanceCount : 0; }
-  clear() { for (let i = 0; i < this.cap; i++) this.data[i * this.stride + 3] = -1e6; this.buf.clearUpdateRanges(); this.range(0, this.cap); /* ausdrücklich alles anmelden: das Netz ist jetzt unsichtbar, spätere Teiluploads ließen sonst alte Plätze stehen */ this.head = this.high = this.held; this.from = -1; this.end = 0; this.heldNow = this.heldLast = 0; this.mesh.visible = false; this.geo.instanceCount = 0; }
+  clear() { for (let i = 0; i < this.cap; i++) this.data[i * this.stride + 3] = -1e6; this.buf.clearUpdateRanges(); this.range(0, this.cap); /* ausdrücklich alles anmelden: das Netz ist jetzt unsichtbar, spätere Teiluploads ließen sonst alte Plätze stehen */ this.head = this.high = this.held; this.from = -1; this.end = this.now = 0; this.until.fill(0); this.heldNow = this.heldLast = 0; this.mesh.visible = false; this.geo.instanceCount = 0; }
   dispose() { this.scene.remove(this.mesh); this.geo.dispose(); this.mat.dispose(); }
 }
 

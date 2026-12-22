@@ -45,6 +45,10 @@ describe('Sichtfenster', () => {
     expect(open().length).toBe(SIGHT_MAX); expect(open()).toContain(10); expect(open()).toContain(9); expect(open()).not.toContain(2);
     let last = t.sum(), drop = 0; t.pose(1); for (let i = 0; i < 90; i++) { t.step(1); drop = Math.max(drop, last - t.sum()); last = t.sum(); } expect(drop).toBeLessThan(0.3); expect(open()[0]).toBe(1);
   });
+  it('gibt zu viert jedem Helden ein Fenster, auch im Gedränge, aber keinem außerhalb des Bilds', () => {
+    const t = setup(9); for (const a of t.actors.slice(6)) { a.kind = 'player'; a.team = 'heroes'; } t.actors.slice(1, 6).forEach((a, i) => { a.x = 10 + i * 0.2; }); t.step(60); expect(t.ranks()[0]).toBe(1); for (const id of [7, 8, 9, 10]) expect(t.ranks()).toContain(id);
+    t.actors[9]!.x = 60; t.step(60); expect(t.ranks()).not.toContain(10); expect(t.ranks().length).toBe(SIGHT_MAX);
+  });
   it('begrenzt die Zahl der Fenster, der Held behält Vorrang', () => { const t = setup(12); t.step(60); expect(t.u.uWinB.value.every((b) => b.w === 1)).toBe(true); expect(t.u.uWinB.value.length).toBe(SIGHT_MAX); });
   it('schließt für gefallene Gegner und liefert nie ungültige Werte', () => { const t = setup(2); t.step(30); expect(t.open(2)).toBe(1); t.actors[1]!.dead = t.actors[2]!.dead = true; t.step(40); expect(t.open(0)).toBe(1); expect(t.open(1)).toBe(0); for (const v of [...t.u.uWinA.value, ...t.u.uWinB.value]) expect(v.toArray().every(Number.isFinite)).toBe(true); });
 });

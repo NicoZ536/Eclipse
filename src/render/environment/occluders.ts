@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * Dreiecken; Durchgänge und Lücken zwischen Ästen bleiben dadurch offen. Entscheidet nur über Auf und Zu, das Bild selbst rechnet der Shader.
  */
 interface Grid { x: number; y: number; z: number; nx: number; ny: number; nz: number; cell: number; full: Uint8Array }
-interface Item extends Shape { inv: THREE.Matrix4; box: THREE.Box3; /** Mitte und Halbmesser am Boden */ x: number; z: number; r: number; /** nur für Werkzeuge */ name: string }
+interface Item extends Shape { inv: THREE.Matrix4; box: THREE.Box3; /** Mitte und Halbmesser am Boden */ x: number; z: number; r: number; /** nur für Werkzeuge */ name: string; /** aus dem Stapel nehmen bzw. zurückgeben */ lift?: (out: boolean) => void }
 
 const grids = new WeakMap<THREE.BufferGeometry, Grid>(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), HIT = new THREE.Vector3(), RAY = new THREE.Ray(), INV = new THREE.Matrix4(), BOX = new THREE.Box3(), BOX2 = new THREE.Box3();
 const STEP = 0.2, /** ab hier zählt etwas als vor der Figur */ NEAR = 0.45, /** höchster Punkt, der noch geprüft wird */ TOP = 15, REACH = 18;
@@ -34,7 +34,15 @@ export interface Shape { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }
 
 export class Occluders {
   private items: Item[] = []; private near: Item[] = []; private cand: Item[] = []; private live = new Map<THREE.Mesh, { z: number }>(); private shown = new Set<THREE.BufferGeometry>(); /** Halbmesser des zuletzt getroffenen Dings (0 = bewegtes Netz) */ hitR = 0; private fx = 1e9; private fz = 1e9;
-  /** feststehendes Modell */ add(geo: THREE.BufferGeometry, m: THREE.Matrix4, name = '') { if (!geo.boundingBox) geo.computeBoundingBox(); const box = geo.boundingBox!.clone().applyMatrix4(m); this.items.push({ geo, matrix: m.clone(), inv: m.clone().invert(), box, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, r: Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2, name }); this.fx = 1e9; }
+  /** feststehendes Modell */ add(geo: THREE.BufferGeometry, m: THREE.Matrix4, name = '', lift?: Item['lift']) { if (!geo.boundingBox) geo.computeBoundingBox(); const box = geo.boundingBox!.clone().applyMatrix4(m); this.items.push({ geo, matrix: m.clone(), inv: m.clone().invert(), box, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, r: Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2, name, lift }); this.fx = 1e9; }
+  private lifted = new Set<Item>(); private pool: THREE.Mesh[] = [];
+  /** Netze, die Dinge mit offenem Fenster einzeln zeichnen; der große Stapel bleibt dadurch frei von `discard` */ use(pool: THREE.Mesh[]) { this.pool = pool; }
+  /** Was in den offenen Fenstern steht, wandert aus dem Stapel in einzelne Netze mit Fenstermaterial und danach zurück. */
+  cut(shapes: readonly Shape[]) {
+    const now = shapes.filter((s): s is Item => !!(s as Item).lift).slice(0, this.pool.length); if (!now.length && !this.lifted.size) return;
+    for (const i of this.lifted) if (!now.includes(i)) { i.lift!(false); this.lifted.delete(i); } for (const i of now) if (!this.lifted.has(i)) { i.lift!(true); this.lifted.add(i); this.shown.add(i.geo); }
+    this.pool.forEach((m, k) => { const i = now[k]; m.visible = !!i; if (i) { m.geometry = i.geo; m.matrixWorld = i.matrix; } });
+  }
   /** Gitter vorab bauen: beim Laden, sonst ruckelt die erste Verdeckung */ prepare() { for (const i of this.items) gridOf(i.geo); }
   /** bewegtes Netz, Lage aus matrixWorld; solange es noch aus dem Boden wächst (grown.z < 1), verdeckt es nichts */ track(m: THREE.Mesh, grown = { z: 1 }) { gridOf(m.geometry); this.live.set(m, grown); }
   untrack(m: THREE.Mesh) { this.live.delete(m); }
@@ -56,5 +64,5 @@ export class Occluders {
     for (const [m, grown] of this.live) if (out.length < max && grown.z >= 1 && m.visible && m.parent?.visible && !out.some((q) => q.matrix === m.matrixWorld)) { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (meets(BOX.copy(g.boundingBox!).applyMatrix4(m.matrixWorld))) out.push({ geo: g, matrix: m.matrixWorld }); }
     for (const i of this.cand) if (out.length < max && !out.includes(i) && meets(i.box)) { out.push(i); this.shown.add(i.geo); }
   }
-  /** Einzeln hochgeladene Netze der Kontur freigeben */ dispose() { for (const g of this.shown) g.dispose(); this.shown.clear(); this.items = []; this.near = []; this.live.clear(); }
+  /** Einzeln hochgeladene Netze der Kontur freigeben */ dispose() { for (const g of this.shown) g.dispose(); this.shown.clear(); this.items = []; this.near = []; this.cand = []; this.live.clear(); this.lifted.clear(); this.pool = []; }
 }

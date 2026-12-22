@@ -29,7 +29,8 @@ Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; ein
 - Ausgelegt und abgenommen wird auf 852 × 393 Punkten mit dreifacher Pixeldichte.
 - Tusche `#160f24`; Umgebung unter 25 %, Figuren unter 65 % Sättigung; höchstens zwei Leuchtfarben je Raum (eine kühle, eine warme).
 - Rot `#ff2f14` ausschließlich für gegnerische Angriffe. Keine rote Dekoration, keine roten Knöpfe am Boden, keine roten Eigenfähigkeiten.
-- Bodenringe: eigener Held Koronagold gezackt, Partner und Begleiter Seelentürkis, Gegner dünn rot, Elite und Bosse Runenkreis.
+- Bodenringe: eigener Held Koronagold gezackt, Partner und Begleiter Seelentürkis, Gegner dünn rot, Elite und Bosse Runenkreis. Zu dritt und zu viert tragen die Mitspieler Türkis, Mondblau `#9dbdf0` und Flieder `#cda4f4`, dieselben Farben wie in der Gruppenanzeige, nach dem Platz im Raum. Die Ringe der Spieler liegen über Zonen und Kuppeln.
+- Kamera zu mehreren: Gefährten und Boss ziehen den Ausschnitt, aber nur so weit, dass der eigene Held im freien Bildteil bleibt (nie am Rand, auf dem Telefon nicht unter Tasten und Stick). Der Zug gilt sofort; nur sein Sprung, wenn jemand fällt, dazukommt oder die Sicht wechselt, klingt aus.
 - **Abweichung von „Sichtfreiheit“ (Wunsch des Auftraggebers nach dem Spielen):** Nichts schrumpft oder rückt mehr. Bäume, Säulen, Bögen, Mauern, Häuser und Tore behalten immer Form, Größe und Platz. Nur wo sie Held, Mitspieler oder nahe Gegner verdecken, öffnet sich weich ein Sichtfenster: Die Fläche dünnt zur Mitte auf Stichlinien in Schraffurrichtung aus, Fuß, Tuschekontur und Schatten bleiben stehen. Keine Transparenz.
 - Schriften: Cinzel (Überschriften), Alegreya Sans (Text), lokal gebündelt, Lizenzdatei beilegen.
 

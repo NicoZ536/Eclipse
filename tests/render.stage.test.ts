@@ -1,0 +1,31 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import type { GameSession } from '../src/contracts/app';
+import type { Actor } from '../src/contracts/sim';
+import { createWorldUniforms } from '../src/render/core/world';
+import { createFigure } from '../src/render/figures';
+import type { RiggedFigure } from '../src/render/figures/figure';
+import { qualityFor } from '../src/render/quality';
+import { FigureStage, FINE_PARTY, makeFigure } from '../src/render/stage';
+import { setupFor, world } from './helpers';
+
+const tris = (g: THREE.BufferGeometry) => g.index!.count / 3;
+function party(heroes: number, foes = 18) {
+  const { w, p } = world({ empty: true }); for (const c of (['shade', 'arcanist', 'soulcaller'] as const).slice(0, heroes - 1)) w.addPlayer(setupFor(c)); w.players.forEach((a, i) => { a.x = a.px = p.x + i * 1.5; a.z = a.pz = p.z; });
+  for (let i = 0; i < foes; i++) { const a = w.spawnEnemy(i % 2 ? 'lost' : 'mist_witch', p.x, p.z, { level: 5, roomId: -1 }); a.x = a.px = p.x + Math.sin(i) * (3 + i * 0.3); a.z = a.pz = p.z + Math.cos(i) * (3 + i * 0.3); }
+  const q = qualityFor('medium'), stage = new FigureStage(new THREE.Scene(), createWorldUniforms(), () => q), s = { localId: p.id, state: w.state, map: w.map, alpha: 1 } as unknown as GameSession;
+  const step = (n = 1) => { for (let i = 0; i < n; i++) { w.state.tick++; stage.sync(s, 1 / 30); } }, fig = (a: Actor) => stage.figs.get(a.id) as RiggedFigure, fine = () => w.state.actors.filter((a) => fig(a).mesh.geometry === fig(a).model.geometry); return { w, p, stage, step, fig, fine };
+}
+describe('Figuren in der Gruppe', () => {
+  it('zu viert teilen sich alle ein kleines Kontingent feiner Netze; der eigene Held gehört immer dazu', () => {
+    const t = party(4); t.step(30); expect(t.fine().length).toBeLessThanOrEqual(FINE_PARTY); expect(t.fine()).toContain(t.p); const sum = t.w.state.actors.reduce((n, a) => n + tris(t.fig(a).mesh.geometry), 0), full = t.w.state.actors.reduce((n, a) => n + tris(t.fig(a).model.geometry), 0); expect(sum / full).toBeLessThan(0.82);
+  });
+  it('allein und zu zweit bleibt es bei der Staffelung der Figuren', () => { for (const n of [1, 2]) { const t = party(n, 4); t.step(12); expect(t.fine().length).toBe(n + 4); } });
+  it('gleich weit entfernte Figuren wechseln das Netz nicht hin und her', () => {
+    const t = party(4), foe = t.w.state.actors.filter((a) => a.kind === 'enemy').slice(0, 4); foe.forEach((a, i) => { a.x = a.px = t.p.x; a.z = a.pz = t.p.z + (i % 2 ? 1.2 : -1.2); }); t.step(30); let flips = 0, last = t.fine().map((a) => a.id).join(); for (let i = 0; i < 40; i++) { for (const a of foe) a.z = a.pz = a.z + (i % 2 ? 0.1 : -0.1) * (a.id % 2 ? 1 : -1); t.step(); const now = t.fine().map((a) => a.id).join(); if (now !== last) flips++; last = now; } expect(flips).toBeLessThanOrEqual(1);
+  });
+  it('ganz zerfallene Figuren zeichnen nichts mehr', () => { const t = party(1, 1), a = t.w.state.actors[1]!; t.step(40); expect(t.fig(a).root.visible).toBe(true); a.dead = true; a.deadT = 1; t.step(); expect(t.fig(a).root.visible).toBe(true); a.deadT = 2.5; t.step(); expect(t.fig(a).root.visible).toBe(false); });
+  it('Geister sind auf Mittel und Niedrig vereinfacht, auf Hoch unverändert', () => {
+    for (const id of ['shadow_clone', 'spirit_guard', 'lost_soul'] as const) { const a = { kind: 'summon', defId: id } as Actor, raw = tris((createFigure(a, qualityFor('high')) as RiggedFigure).model.geometry); expect(tris((makeFigure(a, qualityFor('high')) as RiggedFigure).model.geometry)).toBe(raw); const before = tris((createFigure(a, qualityFor('medium')) as RiggedFigure).model.geometry), after = tris((makeFigure(a, qualityFor('medium')) as RiggedFigure).model.geometry); expect(after).toBeLessThan(before * 0.7); expect(after).toBeGreaterThan(before * 0.35); expect(tris((makeFigure(a, qualityFor('medium')) as RiggedFigure).model.geometry)).toBe(after); }
+  });
+});
