@@ -70,6 +70,14 @@ describe('Speicher', () => {
     const id = (open(b.entries.beforeImport) as any).env.checksum; expect((await s.backups()).some((x) => x.id === id)).toBe(true); const back = await s.restore(id, cur); expect(back.resources.gold).toBe(4321);
   });
   it('behält den eigenen Stand auch bei zwei Importen ohne Angabe des laufenden', async () => { const b = memoryBackend(), s = createSaveStore([b]); await s.save(gold(1)); await s.save(gold(9100)); for (const n of [1, 2]) await s.save(s.importText(exportText(gold(n)))); expect([goldIn(b.entries.main), goldIn(b.entries.beforeImport)]).toEqual([2, 9100]); });
+  it('erkennt fremde Stände bei stehender und springender Uhr', async () => {
+    let r = 11; const rnd = (n: number) => (r = (r * 48271) % 2147483647) % n;
+    for (let i = 0; i < 300; i++) {
+      vi.useFakeTimers({ now: 1e12, toFake: ['Date'] }); const b = memoryBackend(), pre = createSaveStore([b]); for (let k = rnd(5); k >= 0; k--) await pre.save(gold(1));
+      const one = createSaveStore([b]), two = createSaveStore([b]); await one.load(); for (let k = rnd(4); k > 0; k--) await one.save(gold(50)); await two.load(); for (let k = rnd(3); k >= 0; k--) { if (!rnd(3)) vi.setSystemTime(Date.now() + rnd(3) - 1); await one.save(gold(777)); }
+      await two.save(gold(3)); vi.useRealTimers(); expect([goldIn(b.entries.main), goldIn(b.entries.conflict)]).toEqual([3, 777]);
+    }
+  });
   it('verkraftet eine zurückgestellte Uhr', async () => {
     const b = memoryBackend(), day = 24 * 3600_000; vi.useFakeTimers({ now: 1e12 + day }); await createSaveStore([b]).save(gold(1)); vi.setSystemTime(1e12); const one = createSaveStore([b]), two = createSaveStore([b]); await one.load(); await two.load(); for (let i = 0; i < 45; i++) { vi.advanceTimersByTime(15_000); await one.save(gold(1000 + i)); } for (let i = 0; i < 28; i++) { vi.advanceTimersByTime(15_000); await two.save(gold(5000 + i)); }
     const n = createSaveStore([b]), p = await n.load(); vi.useRealTimers(); expect(p.resources.gold).toBe(5027); expect(n.report.source).toBe('main'); expect(goldIn(b.entries.conflict)).toBe(1044);
