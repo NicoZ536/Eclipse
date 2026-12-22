@@ -233,12 +233,22 @@ export class World {
 
   // ------------------------------------------------------------ Dialoge, Befehle, Beute
   openDialog(playerId: number, dialog: DialogSpec, handler: string, data: any = {}) {
-    (this.mem.dialogs ??= {})[`${playerId}:${dialog.id}`] = { handler, data, options: dialog.options.filter((o) => !o.disabled).map((o) => o.id) };
+    (this.mem.dialogs ??= {})[`${playerId}:${dialog.id}`] = { playerId, dialog, handler, data, options: dialog.options.filter((o) => !o.disabled).map((o) => o.id) };
     this.emit({ type: 'dialog', playerId, dialog });
+  }
+  /** Stellt noch unbeantwortete Dialoge erneut zu (Mitspieler nach Wiederverbindung). */
+  reopenDialogs(playerId: number) {
+    const p = this.state.run.phase; if (p === 'victory' || p === 'failed') return;
+    for (const d of Object.values<any>(this.mem.dialogs ?? {})) if (d.playerId === playerId) this.emit({ type: 'dialog', playerId, dialog: d.dialog });
   }
   command(playerId: number, c: GameCommand) {
     if (c.cmd === 'setup') this.updateSetup(playerId, c.setup);
-    else if (c.cmd === 'ping') this.emit({ type: 'ping', playerId, x: c.x, z: c.z });
+    else if (c.cmd === 'ping') {
+      // Kommt ungeprüft vom Mitspieler: nur echte Zahlen, innerhalb der Karte, höchstens alle 0,3 s.
+      if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) return;
+      const last = (this.mem.pings ??= {}) as Record<number, number>, now = this.state.time; if (now - (last[playerId] ?? -1) < 0.3) return; last[playerId] = now;
+      this.emit({ type: 'ping', playerId, x: clamp(c.x, 0, this.map.w), z: clamp(c.z, 0, this.map.h) });
+    }
     else if (c.cmd === 'abandon') this.endRun(false);
     else {
       const key = `${playerId}:${c.dialogId}`; const d = this.mem.dialogs?.[key];

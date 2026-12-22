@@ -1,11 +1,14 @@
 import type { AnimClip } from '../contracts/ids';
 import type { LobbyPlayer } from '../contracts/app';
-import type { GameCommand, MapSpec, PlayerInput, PlayerSetup, RunPlayerLoot, SimEvent } from '../contracts/sim';
+import type { GameCommand, MapSpec, PlayerInput, PlayerSetup, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
 import type { SlowPatch } from './replicate';
 
-export const PROTOCOL = 1;
+/** 2: Beute als replizierter Zustand, 'end' mit Phase und Laufdaten */ export const PROTOCOL = 2;
 /** Snapshot alle N Simulationsticks (3 = 20 Hz) */ export const SNAP_EVERY = 3;
 /** Sekunden, die der Platz eines getrennten Spielers frei gehalten wird */ export const REJOIN_WINDOW = 60;
+
+/** Kurzdaten eines beendeten Laufs: alles, was `applyRunResult` außer der Beute braucht. */
+export type RunBrief = Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets'>;
 
 export type ClientMsg =
   | { t: 'hello'; v: number; token: string | null; setup: PlayerSetup; ready: boolean }
@@ -14,8 +17,9 @@ export type HostMsg =
   | { t: 'welcome'; token: string } | { t: 'refuse'; reason: string }
   | { t: 'lobby'; players: LobbyPlayer[] }
   | { t: 'start'; session: number; spec: MapSpec; playerId: number }
-  | { t: 'tick'; session: number; tick: number; patch: SlowPatch | null; ev: SimEvent[] }
-  | { t: 'end'; session: number; loot: RunPlayerLoot }
+  | { t: 'tick'; session: number; tick: number; patch: SlowPatch | null; ev: SimEvent[]; /** letzte vom Host verarbeitete Eingabe */ ack?: number }
+  /** Abschluss des Laufs. `tick`: Reihenfolge gegenüber 'tick'-Nachrichten; `story`: alle Geschichts-Flags des Mitspielers aus dieser Welt */
+  | { t: 'end'; session: number; phase: 'victory' | 'failed'; run: RunBrief; loot: RunPlayerLoot; tick?: number; story?: string[] }
   | { t: 'pong'; at: number } | { t: 'bye' };
 
 // Vollständigkeit wird vom Compiler erzwungen, sobald neue Clips hinzukommen.
