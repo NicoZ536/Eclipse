@@ -18,7 +18,10 @@ export function setAction(a: Actor, id: string, windup: number, active: number, 
 
 // ------------------------------------------------------------ Fähigkeiten starten
 /** Abklingzeit nach Werten und Talenten (`cd_<id>` = Verkürzung in Prozent). */
-export function cooldownOf(a: Actor, d: AbilityDef) { return d.cooldown * (1 - clamp(a.stats.cdr, 0, 0.5)) * (1 - clamp(fv(a, `cd_${d.id}`), 0, 80) / 100); }
+export function cooldownOf(a: Actor, d: AbilityDef) {
+  // Zusammen höchstens 55 % Verkürzung, sonst werden Schutzfähigkeiten zum Dauerzustand.
+  return d.cooldown * Math.max(0.45, (1 - clamp(a.stats.cdr, 0, 0.5)) * (1 - clamp(fv(a, `cd_${d.id}`), 0, 80) / 100));
+}
 export function energyOf(a: Actor, d: AbilityDef) { return (d.energy ?? 0) * (1 - clamp(fv(a, `en_${d.id}`) + fv(a, 'st_thrift'), 0, 80) / 100); }
 export function canCast(w: World, a: Actor, d: AbilityDef): 'ok' | 'cooldown' | 'energy' | 'stamina' | 'none' {
   if (a.dead || a.downed || w.has(a, 'stun') || w.has(a, 'freeze')) return 'none';

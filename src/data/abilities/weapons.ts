@@ -36,9 +36,9 @@ const TOTEM = { life: 3, times: 3 };
 reg(Abilities,
   // ---------------------------------------------------------- Wächter
   ...weapon({ type: 'sword_shield', cls: 'guardian', range: 2.6, chain: [
-    { t: [0.13, 0.1, 0.22], anim: 'attack1', lunge: 0.7, hits: [hit({ shape: cone(2.7, 2), damage: 0.75, knockback: 0.25, poise: 14 })] },
-    { t: [0.12, 0.1, 0.22], anim: 'attack2', lunge: 0.7, hits: [hit({ shape: cone(2.7, 2), damage: 0.8, knockback: 0.25, poise: 14 })] },
-    { t: [0.18, 0.12, 0.3], anim: 'thrust', lunge: 1.2, hits: [hit({ shape: rect(3.4, 1.4), damage: 1.3, knockback: 0.9, poise: 26 })] },
+    { t: [0.13, 0.1, 0.22], anim: 'attack1', lunge: 0.7, hits: [hit({ shape: cone(2.8, 2.3), damage: 0.75, knockback: 0.25, poise: 14 })] },
+    { t: [0.12, 0.1, 0.22], anim: 'attack2', lunge: 0.7, hits: [hit({ shape: cone(2.8, 2.3), damage: 0.8, knockback: 0.25, poise: 14 })] },
+    { t: [0.18, 0.12, 0.3], anim: 'thrust', lunge: 1.2, hits: [hit({ shape: rect(3.5, 1.7), damage: 1.3, knockback: 0.9, poise: 26 })] },
   ], heavy: { name: 'Eidschlag', desc: 'Wuchtiger Hieb hinter dem Schild hervor: 220 % Schaden, kaum zu unterbrechen.', t: [0.32, 0.14, 0.34], anim: 'heavy', lunge: 1.2, armored: true, hits: [hit({ shape: cone(3.2, 1.9), damage: 2.2, heavy: true, knockback: 1.4, poise: 46 })] } }),
   ...weapon({ type: 'hammer', cls: 'guardian', range: 2.9, chain: [
     { t: [0.24, 0.12, 0.3], anim: 'sweep', lunge: 0.8, hits: [hit({ shape: cone(3, 2.2), damage: 1.2, knockback: 0.7, poise: 28 })] },
@@ -52,10 +52,10 @@ reg(Abilities,
   ], heavy: { name: 'Schneisenhieb', desc: 'Weiter Ausfallschritt mit langem Schnitt durch alles vor dir: 260 % Schaden und 2 Stapel Blutung für 4 s.', t: [0.36, 0.16, 0.36], anim: 'thrust', lunge: 2.6, stamina: 24, hits: [hit({ at: 0.06, shape: rect(4.4, 1.9), damage: 2.6, heavy: true, knockback: 1, poise: 44, status: [st('bleed', 4, 2)] })] } }),
   // ---------------------------------------------------------- Schattenläufer
   ...weapon({ type: 'daggers', cls: 'shade', range: 2, chain: [
-    { t: [0.07, 0.07, 0.16], anim: 'attack1', lunge: 0.8, move: 0.4, hits: [hit({ shape: cone(2.1, 1.9), damage: 0.44, knockback: 0.05, poise: 7 })] },
-    { t: [0.07, 0.07, 0.16], anim: 'attack2', lunge: 0.7, move: 0.4, hits: [hit({ shape: cone(2.1, 1.9), damage: 0.44, knockback: 0.05, poise: 7 })] },
-    { t: [0.08, 0.12, 0.18], anim: 'attack3', lunge: 0.8, move: 0.4, hits: [hit({ shape: cone(2.1, 1.9), damage: 0.32, poise: 6 }), hit({ at: 0.08, shape: cone(2.1, 1.9), damage: 0.36, poise: 6 })] },
-    { t: [0.12, 0.09, 0.24], anim: 'thrust', lunge: 1.4, hits: [hit({ shape: cone(2.4, 1.6), damage: 0.9, knockback: 0.4, poise: 16, status: [st('bleed', 4)] })] },
+    { t: [0.07, 0.07, 0.16], anim: 'attack1', lunge: 0.8, move: 0.4, hits: [hit({ shape: cone(2.4, 2.2), damage: 0.44, knockback: 0.05, poise: 7 })] },
+    { t: [0.07, 0.07, 0.16], anim: 'attack2', lunge: 0.7, move: 0.4, hits: [hit({ shape: cone(2.4, 2.2), damage: 0.44, knockback: 0.05, poise: 7 })] },
+    { t: [0.08, 0.12, 0.18], anim: 'attack3', lunge: 0.8, move: 0.4, hits: [hit({ shape: cone(2.4, 2.2), damage: 0.32, poise: 6 }), hit({ at: 0.08, shape: cone(2.4, 2.2), damage: 0.36, poise: 6 })] },
+    { t: [0.12, 0.09, 0.24], anim: 'thrust', lunge: 1.4, hits: [hit({ shape: cone(2.6, 1.8), damage: 0.9, knockback: 0.4, poise: 16, status: [st('bleed', 4)] })] },
   ], heavy: { name: 'Zwillingsfang', desc: 'Sprungstich mit beiden Dolchen: 90 % und 100 % Schaden, dazu 2 Stapel Blutung für 5 s.', t: [0.2, 0.16, 0.26], anim: 'leap', lunge: 2.4, stamina: 18, tags: ['assassin'], hits: [hit({ at: 0.08, shape: cone(2.5, 1.6), damage: 0.9, heavy: true, poise: 16 }), hit({ at: 0.15, shape: cone(2.5, 1.6), damage: 1, heavy: true, knockback: 0.5, poise: 18, status: [st('bleed', 5, 2)] })] } }),
   ...weapon({ type: 'shortsword', cls: 'shade', range: 2.6, chain: [
     { t: [0.1, 0.08, 0.2], anim: 'thrust', lunge: 1, move: 0.35, hits: [hit({ shape: rect(3, 1.1), damage: 0.65, knockback: 0.15, poise: 10 })] },
@@ -66,12 +66,12 @@ reg(Abilities,
     { t: [0.09, 0.08, 0.18], anim: 'attack1', lunge: 0.6, move: 0.4, hits: [hit({ shape: cone(3.2, 1.9), damage: 0.55, poise: 8 })] },
     { t: [0.09, 0.08, 0.18], anim: 'attack2', lunge: 0.6, move: 0.4, hits: [hit({ shape: cone(3.2, 1.9), damage: 0.55, poise: 8 })] },
     { t: [0.1, 0.08, 0.18], anim: 'sweep', lunge: 0.6, move: 0.4, hits: [hit({ shape: cone(3.2, 2.4), damage: 0.6, poise: 9 })] },
-    { t: [0.14, 0.12, 0.26], anim: 'spin', move: 0.5, tags: ['aoe'], hits: [hit({ shape: circle(3.2), damage: 0.95, knockback: 0.4, poise: 16 })] },
+    { t: [0.14, 0.12, 0.26], anim: 'spin', move: 0.5, tags: ['aoe'], hits: [hit({ shape: circle(3.1), damage: 0.85, knockback: 0.4, poise: 16 })] },
   ], heavy: { name: 'Schattensichel', desc: 'Zwei Sicheln aus Schatten durchschneiden Gegner in einer Linie: je 95 % Schaden, geschwächt für 4 s.', t: [0.24, 0.12, 0.28], anim: 'throw', range: 9, stamina: 20, fire: (c) => { for (const s of [-0.45, 0.45]) shoot(c, { look: 'shadow_scythe', amount: 0.95, heavy: true, side: s, speed: 16, range: 9, radius: 0.55, pierce: 9, homing: 0, poise: 20, status: [st('weaken', 4)] }); } } }),
   // ---------------------------------------------------------- Arkanist
   ...weapon({ type: 'staff', cls: 'arcanist', range: 11, element: 'arcane', ranged: true, chain: [
-    { t: [0.14, 0.06, 0.18], anim: 'attack1', fire: (c) => shoot(c, { look: 'arcane_bolt', amount: 0.7, speed: 19, range: 12, poise: 9 }) },
-    { t: [0.14, 0.06, 0.18], anim: 'attack2', fire: (c) => shoot(c, { look: 'arcane_bolt', amount: 0.7, speed: 19, range: 12, poise: 9 }) },
+    { t: [0.14, 0.06, 0.18], anim: 'attack1', fire: (c) => shoot(c, { look: 'arcane_bolt', amount: 0.7, speed: 19, range: 12, radius: 0.45, pierce: 1, poise: 9 }) },
+    { t: [0.14, 0.06, 0.18], anim: 'attack2', fire: (c) => shoot(c, { look: 'arcane_bolt', amount: 0.7, speed: 19, range: 12, radius: 0.45, pierce: 1, poise: 9 }) },
     { t: [0.22, 0.08, 0.26], anim: 'castUp', fire: (c) => shoot(c, { look: 'arcane_lance', amount: 1.3, speed: 22, range: 13, radius: 0.5, pierce: 3, knockback: 0.7, poise: 20 }) },
   ], heavy: { name: 'Arkaner Strahl', desc: 'Durchdringender Strahl über 11 m: 230 % Schaden.', t: [0.4, 0.14, 0.32], anim: 'cast', range: 10, stamina: 20, move: 0.1, hits: [hit({ shape: rect(11, 1.5), damage: 2.3, heavy: true, knockback: 0.8, poise: 38, fx: 'arcane_beam' })] } }),
   ...weapon({ type: 'runefocus', cls: 'arcanist', range: 9, element: 'lightning', ranged: true, chain: [1, 2, 3].map((i): Swing => (
@@ -85,15 +85,15 @@ reg(Abilities,
   ], heavy: { name: 'Splitterwurf', desc: 'Lässt am Zielpunkt einen Kristall wachsen, der nach 0,45 s zerspringt: 250 % Schaden im Umkreis von 3 m.', t: [0.3, 0.1, 0.32], anim: 'throw', range: 10, stamina: 22, aim: 'point', tags: ['aoe'], fire: ({ w, a, aimX, aimZ, def }) => { field(w, a, { look: 'crystal_mine', element: 'arcane', x: aimX, z: aimZ, r: 3, arm: 0.45, life: 0.1, spec: { amount: 2.5, element: 'arcane', heavy: true, knockback: 1.2, poise: 44, tags: def.tags, ability: def.id } }); } } }),
   // ---------------------------------------------------------- Seelenrufer
   ...weapon({ type: 'soulstaff', cls: 'soulcaller', range: 10, element: 'spirit', ranged: true, chain: [
-    { t: [0.13, 0.05, 0.18], anim: 'attack1', move: 0.5, fire: (c) => shoot(c, { look: 'soul_ray', amount: 0.7, speed: 26, range: 11, radius: 0.28, poise: 8 }) },
-    { t: [0.13, 0.05, 0.18], anim: 'attack2', move: 0.5, fire: (c) => shoot(c, { look: 'soul_ray', amount: 0.7, speed: 26, range: 11, radius: 0.28, poise: 8 }) },
+    { t: [0.13, 0.05, 0.18], anim: 'attack1', move: 0.5, fire: (c) => shoot(c, { look: 'soul_ray', amount: 0.7, speed: 26, range: 11, radius: 0.35, pierce: 1, poise: 8 }) },
+    { t: [0.13, 0.05, 0.18], anim: 'attack2', move: 0.5, fire: (c) => shoot(c, { look: 'soul_ray', amount: 0.7, speed: 26, range: 11, radius: 0.35, pierce: 1, poise: 8 }) },
     { t: [0.18, 0.08, 0.24], anim: 'castUp', fire: (c) => { for (const s of [-0.5, 0.5]) shoot(c, { look: 'soul_ray', amount: 0.6, side: s, speed: 26, range: 11, radius: 0.32, poise: 12, pierce: 1 }); } },
   ], heavy: { name: 'Seelenwoge', desc: 'Woge aus Geisterlicht (6,5 m): 175 % Schaden an Gegnern, Verbündete vor dir heilt sie um 80 % deiner Kraft.', t: [0.34, 0.12, 0.3], anim: 'cast', range: 6, stamina: 20, tags: ['aoe'], hits: [hit({ shape: cone(6.5, 1.3), damage: 1.75, heavy: true, knockback: 1.2, poise: 34, fx: 'soul_wave' })],
     fire: ({ w, a, aim }) => { for (const h of alliesNear(w, a, a.x + Math.sin(aim) * 3.2, a.z + Math.cos(aim) * 3.2, 3.4, false)) w.heal(a, h, a.stats.power * 0.8); } } }),
   ...weapon({ type: 'totem', cls: 'soulcaller', range: 2.7, element: 'spirit', chain: [
     { t: [0.15, 0.1, 0.22], anim: 'attack1', lunge: 0.7, hits: [hit({ shape: cone(2.9, 2), damage: 0.75, knockback: 0.3, poise: 14 })] },
     { t: [0.15, 0.1, 0.22], anim: 'attack2', lunge: 0.7, hits: [hit({ shape: cone(2.9, 2), damage: 0.8, knockback: 0.3, poise: 14 })] },
-    { t: [0.22, 0.12, 0.32], anim: 'slam', lunge: 0.8, tags: ['aoe'], hits: [hit({ shape: circle(2.4, 1.6), damage: 1.35, knockback: 0.7, poise: 26 })] },
+    { t: [0.22, 0.12, 0.32], anim: 'slam', lunge: 0.8, tags: ['aoe'], hits: [hit({ shape: circle(2.3, 1.6), damage: 1.2, knockback: 0.7, poise: 26 })] },
   ], heavy: { name: 'Ruf des Totems', desc: 'Rammt den Fokus in den Boden: 200 % Schaden im Umkreis von 3,4 m. Deine Geister bleiben 3 s länger (je Geist höchstens dreimal) und sind 4 s in Raserei und Eile.', t: [0.34, 0.12, 0.34], anim: 'castGround', range: 3, stamina: 22, tags: ['aoe'], hits: [hit({ shape: circle(3.4), damage: 2, heavy: true, knockback: 1, poise: 42, fx: 'totem_slam' })],
     fire: ({ w, a }) => { for (const s of spiritsOf(w, a)) { if ((s.mem.totem = (s.mem.totem ?? 0) + 1) <= TOTEM.times) s.mem.life += TOTEM.life; w.status(s, 'enrage', 4, { src: a }); w.status(s, 'haste', 4, { src: a }); } } } }),
   ...weapon({ type: 'cursedbook', cls: 'soulcaller', range: 9, element: 'shadow', ranged: true, chain: [

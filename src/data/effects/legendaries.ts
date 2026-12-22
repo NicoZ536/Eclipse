@@ -54,7 +54,7 @@ effect(
   { id: 'lg_eclipse_eye',
     onHit: ({ w, a, value, target, element }) => {
       if (element === 'physical' || (a.mem.lgEye ?? -1) >= w.state.time || !w.rng.chance(0.2)) return;
-      gate(w, a, 'lgEye', 1); burst(w, a, target.x, target.z, 2.3, { amount: value / 100, element: 'shadow', secondary: true, poise: 16 }, 'eclipse_eye');
+      gate(w, a, 'lgEye', 1); burst(w, a, target.x, target.z, 2, { amount: value / 100, element: 'shadow', secondary: true, poise: 16 }, 'eclipse_eye');
     } },
   { id: 'lg_soul_anchor', healing: ({ a, value, target }) => (target.id !== a.id && target.kind !== 'summon' ? 1 + value / 100 : 1) },
   { id: 'lg_ember_oath',

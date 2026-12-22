@@ -2,6 +2,7 @@ import type { Element } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
+import { Abilities } from '../registry';
 import { angleDiff, angleTo, clamp } from '../../core/math';
 import { setAction, playAnim, refundCast } from './actions';
 import { runEffects, mulEffects, critBonus, preventDeath, fv } from './effects';
@@ -95,7 +96,7 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
   v *= mulEffects(w, t, 'incoming', { source: src, element: s.element });
   if (blocked) {
     const g = guardOf(t);
-    t.stamina -= Math.min(50, ((v * g.cost) / t.stats.maxHp) * 220 + (s.heavy ? 12 : 5)); v *= g.leak;
+    t.stamina -= Math.min(50, ((v * g.cost) / t.stats.maxHp) * 220 + (s.heavy ? 12 : 5) * g.effort); v *= g.leak;
     if (t.stamina <= 0) { t.stamina = 0; t.guarding = false; stagger(w, t); }
   }
   if (!s.dot) v *= w.rng.range(0.94, 1.06);
@@ -126,6 +127,13 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
   return amount;
 }
 
+/** Ladung folgt der Schadensleistung relativ zur eigenen Kraft. Je Tick gedeckelt, damit Fläche nicht explodiert; Ultimates laden sich nicht selbst. */
+const ULT_PER_TICK = 1.8;
+function chargeUlt(w: World, a: Actor, v: number) {
+  if (a.mem.ultTick !== w.state.tick) { a.mem.ultTick = w.state.tick; a.mem.ultGain = 0; }
+  const gain = Math.min(v, ULT_PER_TICK - a.mem.ultGain); if (gain <= 0) return;
+  a.mem.ultGain += gain; giveUlt(a, gain);
+}
 /** Statistik, Bedrohung, Lebensraub und Ultimate-Ladung. */
 function credit(w: World, src: Actor, t: Actor, s: DamageSpec, amount: number) {
   const owner = ownerOf(w, src);
@@ -133,8 +141,7 @@ function credit(w: World, src: Actor, t: Actor, s: DamageSpec, amount: number) {
   if (src.team === t.team) return;
   (t.mem.threat ??= {})[src.id] = (t.mem.threat[src.id] ?? 0) + amount * (1 + fv(src, 'threat') / 100); t.mem.alert = true;
   if (!s.dot && src.stats.lifesteal > 0) healActor(w, src, src, amount * src.stats.lifesteal, true);
-  // Ladung folgt der Schadensleistung relativ zur eigenen Kraft; je Treffer gedeckelt, damit Fläche nicht explodiert.
-  if (owner.kind === 'player') giveUlt(owner, Math.min(2.2, (amount / Math.max(1, owner.stats.power)) * (s.dot || src !== owner ? 0.3 : 0.6)));
+  if (owner.kind === 'player' && !(s.ability && Abilities.find(s.ability)?.slot === 'ultimate')) chargeUlt(w, owner, (amount / Math.max(1, owner.stats.power)) * (s.dot || s.secondary || src !== owner ? 0.25 : 0.55));
 }
 
 /** Greift `src` das Ziel von hinten an? */

@@ -25,19 +25,19 @@ function veil(w: World, a: Actor, t: Actor) {
 }
 
 reg(Abilities,
-  special({ id: 'sp_firebomb', name: 'Brandphiole', desc: 'Zerplatzt am Zielpunkt: 220 % Feuerschaden, 3 Stapel Verbrennung für 5 s und 4 s brennender Boden (alle 0,5 s 20 %).', element: 'fire', cooldown: 16, tags: ['aoe', 'fire'],
+  special({ id: 'sp_firebomb', name: 'Feuerflasche', desc: 'Zerplatzt am Zielpunkt: 220 % Feuerschaden, 3 Stapel Verbrennung für 5 s und 4 s brennender Boden (alle 0,5 s 20 %).', element: 'fire', cooldown: 16, tags: ['aoe', 'fire'],
     onActive: ({ w, a, def, aimX, aimZ }) => {
       field(w, a, { look: 'firebomb', element: 'fire', x: aimX, z: aimZ, r: 2.9, arm: 0.3, life: 0.1, spec: { amount: 2.2, element: 'fire', heavy: true, knockback: 0.8, tags: def.tags, ability: def.id, status: [st('burn', 5, 3)] } });
       field(w, a, { look: 'burning_ground', element: 'fire', x: aimX, z: aimZ, r: 2.6, arm: 0.35, life: 4, every: 0.5, tags: ['fire'], spec: { amount: 0.2, element: 'fire', poise: 2, tags: ['fire'], ability: def.id } });
     } }),
-  special({ id: 'sp_smoke', name: 'Rauchbeutel', desc: 'Dichter Rauch für 4 s: Verbündete darin sind unsichtbar, nach einem eigenen Treffer für 1,5 s nicht. Gegner sind geschwächt und verlangsamt.', element: 'shadow', cooldown: 22, tags: ['mist'],
+  special({ id: 'sp_smoke', name: 'Rauchphiole', desc: 'Dichter Rauch für 4 s: Verbündete darin sind unsichtbar, nach einem eigenen Treffer für 1,5 s nicht. Gegner sind geschwächt und verlangsamt.', element: 'shadow', cooldown: 22, tags: ['mist'],
     onActive: ({ w, a, aimX, aimZ }) => {
       field(w, a, { look: 'smoke', element: 'shadow', x: aimX, z: aimZ, r: 3.6, arm: 0.2, life: 4, tags: ['mist'],
         allies: (w2, _z, t) => veil(w2, a, t), onTick: mire(a, [['weaken', 1.5], ['slow', 0.8]]) });
     } }),
-  special({ id: 'sp_ward', name: 'Schutzsiegel', desc: 'Du und Verbündete im Umkreis von 7 m erhalten 6 s lang einen Schild über 20 % des maximalen Lebens.', element: 'arcane', cooldown: 24, aim: 'self', range: 7, anim: 'castUp', tags: ['protect'],
+  special({ id: 'sp_ward', name: 'Schutzamulett', desc: 'Du und Verbündete im Umkreis von 7 m erhalten 6 s lang einen Schild über 20 % des maximalen Lebens.', element: 'arcane', cooldown: 24, aim: 'self', range: 7, anim: 'castUp', tags: ['protect'],
     onActive: ({ w, a }) => { w.emit({ type: 'fx', fx: 'ward', x: a.x, z: a.z, r: 7, element: 'arcane' }); for (const h of alliesNear(w, a, a.x, a.z, 7)) grantShield(w, a, h, h.stats.maxHp * 0.2, 6); } }),
-  special({ id: 'sp_frostflask', name: 'Frostflasche', desc: 'Durchnässt und unterkühlt alle Gegner am Zielpunkt schlagartig (100 % Frostschaden) und hinterlässt 4 s glattes Eis, das verlangsamt.', element: 'ice', cooldown: 18, tags: ['aoe', 'frost'],
+  special({ id: 'sp_frostflask', name: 'Frostphiole', desc: 'Durchnässt und unterkühlt alle Gegner am Zielpunkt schlagartig (100 % Frostschaden) und hinterlässt 4 s glattes Eis, das verlangsamt.', element: 'ice', cooldown: 18, tags: ['aoe', 'frost'],
     onActive: ({ w, a, def, aimX, aimZ }) => {
       field(w, a, { look: 'frostflask', element: 'ice', x: aimX, z: aimZ, r: 3.2, arm: 0.3, life: 0.1, spec: { amount: 1, element: 'ice', tags: def.tags, ability: def.id, status: [st('wet', 5), st('chill', 4, 2)] } });
       field(w, a, { look: 'ice_ground', element: 'ice', x: aimX, z: aimZ, r: 3, arm: 0.35, life: 4, tags: ['frost'], onTick: mire(a, [['slow', 0.8]]) });

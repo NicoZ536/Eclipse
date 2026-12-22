@@ -45,7 +45,7 @@ reg(Boons, ...([
     text: 'Jeder sechste Treffer ruft einen Kettenblitz: {0} % Schaden am Ziel und an bis zu 2 weiteren Gegnern. Gleichzeitige Treffer zählen als einer, höchstens ein Blitz alle 1,5 s.' },
   { id: 'b_bursting_husks', name: 'Berstende Hüllen', element: 'shadow', rarity: 'rare', fx: [['b_bursting_husks', [80, 115, 150]]],
     text: 'Von dir getötete Gegner zerbersten und richten im Umkreis von 3 m {0} % Schaden an.' },
-  { id: 'b_perfect_moment', name: 'Zwischen zwei Herzschlägen', element: 'arcane', rarity: 'rare', fx: [['b_perfect_moment', [1.5, 2.5]]],
+  { id: 'b_perfect_moment', name: 'Zwischen zwei Herzschlägen', element: 'arcane', rarity: 'rare', fx: [['b_perfect_moment', [1.2, 2]]],
     text: 'Weichst du im letzten Moment aus oder parierst du, verkürzen sich alle deine laufenden Abklingzeiten um {0} s.' },
   { id: 'b_woven_stars', name: 'Verwobene Sterne', element: 'arcane', rarity: 'rare', fx: [['syn_all', [30, 45, 60]]],
     text: 'Synergien (Kombinationen zweier Fähigkeiten), an denen du beteiligt bist, wirken {0} % stärker.' },
@@ -56,9 +56,9 @@ reg(Boons, ...([
   // ---------------------------------------------------------- Episch
   { id: 'b_last_ember', name: 'Die letzte Glut', element: 'fire', rarity: 'epic', fx: [['b_last_ember', [35]]],
     text: 'Einmal je Lauf: Tödlicher Schaden lässt dich mit {0} % Leben zurück, macht dich 1,5 s unverwundbar und entfesselt 200 % Feuerschaden im Umkreis von 5 m.' },
-  { id: 'b_blood_price', name: 'Blutpreis', element: 'physical', rarity: 'epic', fx: [['st_power', [25]], ['st_hp', [-20]]],
+  { id: 'b_blood_price', name: 'Blutpreis', element: 'physical', rarity: 'epic', fx: [['st_power', [22]], ['st_hp', [-18]]],
     text: 'Du verursachst {0} % mehr Schaden, verlierst aber {1} % deines maximalen Lebens.' },
-  { id: 'b_hollow_pact', name: 'Hohler Pakt', element: 'arcane', rarity: 'epic', fx: [['st_cdr', [30]], ['dmg_taken', [-10]]],
+  { id: 'b_hollow_pact', name: 'Hohler Pakt', element: 'arcane', rarity: 'epic', fx: [['st_cdr', [25]], ['dmg_taken', [-10]]],
     text: '+{0} % Abklingzeitverkürzung (insgesamt höchstens 50 %), doch du erleidest {1} % mehr Schaden.' },
 
   // ---------------------------------------------------------- Wächter
@@ -76,10 +76,10 @@ reg(Boons, ...([
   { id: 'b_twin_shades', name: 'Geborgte Schatten', element: 'shadow', rarity: 'epic', classId: 'shade', fx: [['b_twin_shades', [70, 100]]],
     text: 'Aus jedem von dir getöteten Gegner erhebt sich für 6 s ein Schattenbild, das mit {0} % Stärke für dich kämpft (höchstens zwei).' },
   // ---------------------------------------------------------- Arkanist
-  { id: 'b_deep_winter', name: 'Tiefer Winter', element: 'ice', rarity: 'common', classId: 'arcanist', fx: [['b_deep_winter', [50, 75, 100]], ['dur_freeze', [30, 45, 60]]],
-    text: 'Eingefrorene Gegner erleiden {0} % mehr Schaden von dir, dein Einfrieren hält {1} % länger. Bosse frieren nicht ein: Bei ihnen genügt Unterkühlung.' },
-  { id: 'b_prism_tear', name: 'Prismenriss', element: 'arcane', rarity: 'rare', classId: 'arcanist', fx: [['b_prism_tear', [45, 70]]],
-    text: 'Triffst du mit einem anderen Element als zuvor, reißt am Ziel ein Spalt auf: {0} % Schaden im Umkreis von 2,2 m (höchstens alle 0,5 s).' },
+  { id: 'b_deep_winter', name: 'Tiefer Winter', element: 'ice', rarity: 'common', classId: 'arcanist', fx: [['b_deep_winter', [15, 25, 35]], ['dur_freeze', [20, 35, 50]]],
+    text: 'Eingefrorene Gegner erleiden {0} % mehr Schaden von dir, auch noch 3 s nach dem Auftauen. Dein Einfrieren hält {1} % länger. Bosse frieren nicht ein, bei ihnen zählt Unterkühlung.' },
+  { id: 'b_prism_tear', name: 'Prismenriss', element: 'arcane', rarity: 'rare', classId: 'arcanist', fx: [['b_prism_tear', [40, 60]]],
+    text: 'Triffst du mit einem anderen Element als zuvor, reißt am Ziel ein Spalt auf: {0} % Schaden im Umkreis von 2,2 m (höchstens alle 0,7 s).' },
   { id: 'b_third_verse', name: 'Der dritte Vers', element: 'arcane', rarity: 'epic', classId: 'arcanist', fx: [['b_third_verse', [110, 160]]],
     text: 'Jede dritte Fähigkeit lässt drei suchende Sterne auf Gegner bis 10 m los, je {0} % Schaden.' },
   // ---------------------------------------------------------- Seelenrufer

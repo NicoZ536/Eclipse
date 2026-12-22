@@ -1,11 +1,13 @@
 /** Verhalten der Segen (Präfix b_). Reine Werte kommen aus stats.ts; Zahlen und Texte stehen in data/boons.ts. */
 import { isBehind } from '../../sim/combat/damage';
 import { bolt, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, reduceCooldowns, spiritsOf } from '../../sim/combat/kit';
+import type { Actor } from '../../contracts/sim';
 import { angleTo, dist2 } from '../../core/math';
 import { effect } from './build';
 import { announce, bindCharge, chainBolt, charge, countHits, gate, partnerNear, performed, spendCharge } from './procs';
 
 const CLOSE = 8;
+const frozen = (t: Actor) => (t.boss ? 'chill' : 'freeze');
 
 effect(
   // ---------------------------------------------------------- Allgemein
@@ -69,9 +71,11 @@ effect(
   { id: 'b_prism_tear',
     onHit: ({ w, a, value, target, element }) => {
       const last = a.mem.bPrism; a.mem.bPrism = element;
-      if (last && last !== element && gate(w, a, 'bPrismT', 0.5)) burst(w, a, target.x, target.z, 2.2, { amount: value / 100, element: 'arcane', secondary: true, poise: 10 }, 'prism_tear');
+      if (last && last !== element && gate(w, a, 'bPrismT', 0.7)) burst(w, a, target.x, target.z, 2.2, { amount: value / 100, element: 'arcane', secondary: true, poise: 10 }, 'prism_tear');
     } },
-  { id: 'b_deep_winter', outgoing: ({ w, value, target }) => (w.has(target, target.boss ? 'chill' : 'freeze') ? 1 + value / 100 : 1) },
+  { id: 'b_deep_winter', // Bosse werden nur unterkühlt; mem.thaw = so lange wirkt die Kälte nach
+    onTick: ({ w, a }) => { for (const t of w.state.actors) if (t.team !== a.team && t.statuses.length && w.has(t, frozen(t))) t.mem.thaw = w.state.time + 3; },
+    outgoing: ({ w, value, target }) => (w.has(target, frozen(target)) || (target.mem.thaw ?? -1) >= w.state.time ? 1 + value / 100 : 1) },
   { id: 'b_third_verse',
     onCast: ({ a, ability }) => { if (ability.slot === 'active') announce(a, 'bVerse', ability); },
     onTick: ({ w, a, value }) => {

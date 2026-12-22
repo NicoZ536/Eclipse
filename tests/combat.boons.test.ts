@@ -123,8 +123,8 @@ describe('Seltene Segen', () => {
     for (let i = 0; i < 20; i++) foe(w, p, 3 + (i % 5) * 0.5, -1 + Math.floor(i / 5) * 0.5, 1); slay(w, p, foe(w, p, 3)); expect(w.state.actors.filter((a) => a.team === 'foes' && a.dead).length).toBeGreaterThan(5);
   });
   it('Zwischen zwei Herzschlägen: perfekte Rolle und Parade, nicht die späte Rolle', () => {
-    const go = (at: number) => { const { w, p } = blessed('b_perfect_moment', 1); p.cooldowns.probe = 9; roll(w, p, at, at); return p.cooldowns.probe!; }; expect(go(0.05)).toBeCloseTo(9 - 0.05 - 1.5, 1); expect(go(0.25)).toBeCloseTo(8.75, 1);
-    const { w, p } = blessed('b_perfect_moment', 2), e = foe(w, p); p.cooldowns.probe = 9; parry(w, p, e); expect(p.cooldowns.probe).toBeCloseTo(9 - 0.55 - 2.5, 1);
+    const v = val('b_perfect_moment'), go = (at: number) => { const { w, p } = blessed('b_perfect_moment', 1); p.cooldowns.probe = 9; roll(w, p, at, at); return p.cooldowns.probe!; }; expect(go(0.05)).toBeCloseTo(9 - 0.05 - v, 1); expect(go(0.25)).toBeCloseTo(8.75, 1);
+    const { w, p } = blessed('b_perfect_moment', 2), e = foe(w, p); p.cooldowns.probe = 9; parry(w, p, e); expect(p.cooldowns.probe).toBeCloseTo(9 - 0.55 - val('b_perfect_moment', 2), 1);
   });
   const shatter = (w: World, p: Actor, e: Actor) => { w.status(e, 'freeze', 5, { src: p }); strike(w, p, e, 0.001, { heavy: true }); };
   it('Verwobene Sterne: Synergien stärker, auch als Vorbereiter', () => {
@@ -171,9 +171,10 @@ describe('Klassensegen', () => {
   });
   it('Tiefer Winter: Gefrorene erleiden mehr, Frost hält länger', () => { const go = (r: number) => { const { w, p } = blessed('b_deep_winter', r), e = foe(w, p); w.status(e, 'freeze', 2, { src: p }); return { t: e.statuses[0]!.dur, d: strike(w, p, e) }; }; const a = go(2), b = go(0); near(a.t / b.t, 1 + pct('b_deep_winter', 2, 1)); about(a.d / b.d, 1 + pct('b_deep_winter', 2), 0.13);
     const { w, p } = blessed('b_deep_winter', 2), boss = w.spawnEnemy('hollow_stag', p.x + 4, p.z); boss.stats.armor = 0; boss.hp = boss.stats.maxHp = 1e5; const plain = strike(w, p, boss); w.status(boss, 'freeze', 2, { src: p }); about(strike(w, p, boss) / plain, 1 + pct('b_deep_winter', 2), 0.13);
+    const q = blessed('b_deep_winter', 2), e = foe(q.w, q.p), k = 1 + pct('b_deep_winter', 2); q.w.status(e, 'freeze', 0.2, { src: q.p }); run(q.w, 0.4); expect(has(e, 'freeze')).toBe(false); about(strike(q.w, q.p, e), k); run(q.w, 3); about(strike(q.w, q.p, e), 1); // wirkt 3 s nach
   });
-  it('Prismenriss: nur bei Elementwechsel, höchstens alle 0,5 s', () => {
-    const { w, p } = blessed('b_prism_tear', 1), e = foe(w, p), o = foe(w, p, 3.5); strike(w, p, e, 1, { element: 'fire' }); strike(w, p, e, 1, { element: 'fire' }); expect(dealt(o)).toBe(0); strike(w, p, e, 1, { element: 'arcane' }); about(dealt(o) / p.stats.power, 0.45); const d = dealt(o); strike(w, p, e, 1, { element: 'fire' }); expect(dealt(o)).toBe(d); run(w, 0.55); strike(w, p, e, 1, { element: 'arcane' }); expect(dealt(o)).toBeGreaterThan(d);
+  it('Prismenriss: nur bei Elementwechsel, höchstens alle 0,7 s', () => {
+    const { w, p } = blessed('b_prism_tear', 1), e = foe(w, p), o = foe(w, p, 3.5); strike(w, p, e, 1, { element: 'fire' }); strike(w, p, e, 1, { element: 'fire' }); expect(dealt(o)).toBe(0); strike(w, p, e, 1, { element: 'arcane' }); about(dealt(o) / p.stats.power, pct('b_prism_tear')); const d = dealt(o); strike(w, p, e, 1, { element: 'fire' }); expect(dealt(o)).toBe(d); run(w, 0.75); strike(w, p, e, 1, { element: 'arcane' }); expect(dealt(o)).toBeGreaterThan(d);
   });
   it('Der dritte Vers: jede dritte Fähigkeit schickt drei Sterne los', () => {
     const { w, p } = blessed('b_third_verse', 1), stars: number[] = []; const e = foe(w, p, 7); for (let i = 0; i < 6; i++) { p.mem.bVerse = undefined; let n = 0; cast(w, p, 'phase_step', { x: p.x, z: p.z + (i % 2 ? 3 : -3) }, 0.01); for (let k = 0; k < 40; k++) { run(w, 1 / 60); n = Math.max(n, w.state.projectiles.filter((x) => x.look === 'verse_star').length); } stars.push(n); } expect(stars).toEqual([0, 0, 3, 0, 0, 3]);

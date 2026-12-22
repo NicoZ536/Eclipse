@@ -170,7 +170,7 @@ describe('Wächter: Talente im Einzelnen', () => {
   });
   it('Wacher Blick verlängert das Parierfenster und verbilligt das Blocken', () => {
     const go = (e: EffectRef[], hold: number) => { const { w, p } = pit(e), f = foe(w, p, 2); run(w, 0.5); p.stats.staminaRegen = 0; input(w, p.id, { aimX: f.x, aimZ: f.z, buttons: BTN.guard }); run(w, hold); w.damage(f, p, { amount: 40, flat: true, element: 'fire', canCrit: false }); return { parry: w.drain().some((x) => x.type === 'parry'), cost: p.stats.maxStamina - p.stamina }; };
-    expect(go([], 0.3).parry).toBe(false); expect(go(fx('g_bw_parry'), 0.3).parry).toBe(true); near((go(fx('g_bw_parry'), 0.6).cost - 5) / (go([], 0.6).cost - 5), 0.85, 0.02);
+    expect(go([], 0.3).parry).toBe(false); expect(go(fx('g_bw_parry'), 0.3).parry).toBe(true); near(go(fx('g_bw_parry'), 0.6).cost / go([], 0.6).cost, 0.85, 0.02);
     const heal = (e: EffectRef[]) => { const { w, p } = pit(e), f = foe(w, p, 2); run(w, 0.5); p.hp = 100; input(w, p.id, { aimX: f.x, aimZ: f.z, buttons: BTN.guard }); run(w, 0.05); w.damage(f, p, { amount: 40, flat: true, element: 'fire' }); return (p.hp - 100) / p.stats.maxHp; }; expect(heal([])).toBeCloseTo(0.04, 3); expect(heal(fx('g_bw_parry'))).toBeCloseTo(0.07, 3);
   });
   it('Eherner Wille und Geteilter Schutz', () => {

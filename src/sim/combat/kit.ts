@@ -5,6 +5,7 @@ import type { AbilityCtx, StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { lineClear } from '../movement';
+import { wallBetween } from './shapes';
 import { fv } from './effects';
 import type { DamageSpec } from './damage';
 
@@ -20,7 +21,7 @@ export const alliesNear = (w: World, a: Actor, x: number, z: number, r: number, 
 
 /** Bestes gegnerisches Ziel: gewähltes Ziel, sonst nahe am Zielpunkt, sonst das nächste in Blickrichtung. */
 export function pickFoe(c: AbilityCtx, range = c.def.range): Actor | null {
-  const { w, a, target } = c, hostile = (b: Actor) => b.team !== a.team;
+  const { w, a, target } = c, hostile = (b: Actor) => b.team !== a.team && !wallBetween(w, a.x, a.z, b.x, b.z);
   if (target && w.isAlive(target) && hostile(target) && dist(a.x, a.z, target.x, target.z) <= range + target.radius + 1) return target;
   const inRange = (b: Actor) => hostile(b) && dist(a.x, a.z, b.x, b.z) <= range + b.radius;
   return w.nearest(c.aimX, c.aimZ, 3, inRange)
@@ -58,7 +59,7 @@ export function blink(w: World, a: Actor, x: number, z: number): boolean {
 /** Flächentreffer um einen Punkt. */
 export function burst(w: World, src: Actor, x: number, z: number, r: number, spec: DamageSpec, fx?: string, except = 0): Actor[] {
   if (fx) w.emit({ type: 'fx', fx, x, z, r, element: spec.element });
-  const list = w.query(x, z, r, (b) => b.team !== src.team && b.id !== except);
+  const list = w.query(x, z, r, (b) => b.team !== src.team && b.id !== except && !wallBetween(w, x, z, b.x, b.z));
   for (const t of list) w.damage(src, t, { ...spec, x, z });
   return list;
 }

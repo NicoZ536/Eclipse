@@ -26,7 +26,8 @@ flags(
 
 /** Hängt einem Akteur ohne eigene Effekte (Geist, Gegner) ein Modul an, höchstens einmal. */
 function attach(w: World, t: Actor, def: EffectDef, value: number) {
-  const list = effectsOf(w, t); if (!list.some((e) => e.def === def)) list.push({ def, value });
+  const list = effectsOf(w, t), cur = list.find((e) => e.def === def); if (cur) return cur;
+  const e = { def, value }; list.push(e); return e;
 }
 const cursed = (w: World, t: Actor) => w.has(t, 'curse') && w.has(t, 'weaken');
 
@@ -89,5 +90,7 @@ effect(
       w.damage(a, t, { amount: value / 100, element: 'shadow', secondary: true, poise: 8, x: target.x, z: target.z, status: [{ id: 'curse', dur: 5 }] });
     }
   } },
-  { id: 'c_verdict', onTick: ({ w, a }: EffectCtx) => { for (const t of w.state.actors) if (t.team === 'foes' && !t.dead && t.statuses.length > 1 && cursed(w, t)) attach(w, t, verdict, a.id); } },
+  { id: 'c_verdict', onTick: ({ w, a }: EffectCtx) => { for (const t of w.state.actors) if (t.team === 'foes' && !t.dead && t.statuses.length > 1 && cursed(w, t)) {
+    const m = attach(w, t, verdict, a.id); if (!fv(w.actor(m.value), 'c_verdict')) m.value = a.id; // erster Rufer hat die Partie verlassen
+  } } },
 );

@@ -5,8 +5,8 @@ import { armorFactor } from '../src/sim/combat/damage';
 import { bolt, burst, callSpirit, field, grantShield, partnerOf } from '../src/sim/combat/kit';
 import { grantBoon } from '../src/sim/combat/boons';
 import { World } from '../src/sim/World';
-import { solidAt } from '../src/sim/movement';
-import { shapeHits } from '../src/sim/combat/shapes';
+import { resolveCircle, solidAt } from '../src/sim/movement';
+import { shapeHits, wallBetween } from '../src/sim/combat/shapes';
 import { tryCast } from '../src/sim/combat/actions';
 import { Abilities, Classes, Statuses, Synergies } from '../src/sim/registry';
 import { arena, buddy, cast, dealt, foe, has, input, run } from './combat.kit';
@@ -119,6 +119,24 @@ describe('Steuerung', () => {
     }
   });
   it('Tränke heilen und sind begrenzt', () => { const { w, p } = arena('guardian'); p.hp = 50; const n = p.potions; input(w, p.id, { buttons: BTN.potion }); run(w, 0.05); expect(p.hp).toBeGreaterThan(130); expect(p.potions).toBe(n - 1); });
+});
+
+describe('Wände und Ultimate-Ladung', () => {
+  it('Schläge, Explosionen und Zielsuche enden an Wand und geschlossenem Tor', () => {
+    const { w, p } = arena('guardian'), e = foe(w, p, 2), near = () => { const h = dealt(e); burst(w, p, p.x, p.z, 4, { amount: 1, element: 'fire' }); cast(w, p, 'sword_shield_l1', e, 0.5); return dealt(e) - h; };
+    e.maxPoise = e.poise = 400; expect(near()).toBeGreaterThan(0);
+    w.state.gates = [{ id: 1, x: p.x + 1.2, z: p.z, rot: Math.PI / 2, len: 6, closed: true, look: 'thorns' }]; expect(wallBetween(w, p.x, p.z, e.x, e.z)).toBe(true); expect(near()).toBe(0); w.state.gates[0]!.closed = false; expect(near()).toBeGreaterThan(0); w.state.gates = [];
+    const x = Math.floor(e.x) + 2, q = foe(w, p, 0); q.x = x + 1.7; q.z = p.z; for (let z = Math.floor(p.z) - 3; z < p.z + 3; z++) { w.map.solid[z * w.map.w + x] = 1; w.map.fill[z * w.map.w + x] = 3; }
+    expect(wallBetween(w, p.x, p.z, q.x, q.z)).toBe(true); for (let z = Math.floor(p.z) - 3; z < p.z + 3; z++) w.map.fill[z * w.map.w + x] = 5; expect(wallBetween(w, p.x, p.z, q.x, q.z)).toBe(false);
+  });
+  it('in Innenecken gedrückte Akteure kommen frei', () => {
+    const { w, p } = arena('guardian'), m = w.map, cx = Math.floor(p.x) + 6, cz = Math.floor(p.z); for (const [x, z] of [[0, 0], [1, 0], [0, 1]] as const) m.solid[(cz + z) * m.w + cx + x] = 1;
+    for (const [dx, dz] of [[0.9, 0.5], [0.5, 0.9], [0.95, 0.95]] as const) { const r = resolveCircle(m, [], cx + dx, cz + dz, 0.35); expect(solidAt(m, r.x, r.z)).toBe(false); }
+  });
+  it('Ladung ist je Tick gedeckelt und Ultimates laden sich nicht selbst', () => {
+    const { w, p } = arena('guardian'), es = [0, 1, 2, 3].map((i) => foe(w, p, 2, i - 1.5)); p.ult = 0; for (const e of es) w.damage(p, e, { amount: 5, element: 'fire' }); expect(p.ult).toBeCloseTo(1.8, 5); w.step();
+    p.ult = 0; for (const e of es) w.damage(p, e, { amount: 5, element: 'fire', ability: 'bulwark' }); expect(p.ult).toBe(0);
+  });
 });
 
 describe('Synergien', () => {

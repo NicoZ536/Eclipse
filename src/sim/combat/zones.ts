@@ -1,7 +1,7 @@
 import type { Zone } from '../../contracts/sim';
 import type { DamageSpec } from './damage';
 import type { World } from '../World';
-import { shapeHits, shapeReach } from './shapes';
+import { shapeHits, shapeReach, wallBetween } from './shapes';
 
 /**
  * mem.spec: DamageSpec – einmalig beim Scharfwerden (mem.every fehlt) oder ab da alle mem.every Sekunden (4 s bei 0,5 s = acht Impulse).
@@ -33,4 +33,4 @@ export function updateZones(w: World, dt: number) {
   s.zones = s.zones.filter((z) => z.t < z.arm + z.life);
 }
 /** Lebende Akteure in der Zone: Verbündete oder Gegner des Besitzers. */
-export const inside = (w: World, z: Zone, allies: boolean) => w.query(z.x, z.z, shapeReach(z.shape), (a) => (a.team === z.team) === allies && shapeHits(z.shape, z.x, z.z, z.rot, a.x, a.z, a.radius));
+export const inside = (w: World, z: Zone, allies: boolean) => w.query(z.x, z.z, shapeReach(z.shape), (a) => (a.team === z.team) === allies && shapeHits(z.shape, z.x, z.z, z.rot, a.x, a.z, a.radius) && (allies || !wallBetween(w, z.x, z.z, a.x, a.z)));

@@ -51,11 +51,11 @@ export function checkSynergies(w: World, src: Actor, t: Actor, s: DamageSpec, am
   }
 }
 
-/** Zu zweit volle Wirkung, allein 60 %. Boni beider Beteiligten zählen, der höhere gewinnt. */
+/** Zu zweit gut doppelte Wirkung. Boni beider Beteiligten zählen, der höhere gewinnt. */
 function synergyPower(w: World, by: Actor, other: Actor | null, id: string): number {
   const own = (1 + fv(by, `syn_${id}`) / 100) * mulEffects(w, by, 'synergy', { id });
   const their = other ? (1 + fv(other, `syn_${id}`) / 100) * mulEffects(w, other, 'synergy', { id }) : 0;
-  return Math.max(own, their) * (other ? 1 : 0.6);
+  return Math.max(own, their) * (other ? 1.7 : 0.8);
 }
 /** Schadensfaktor der gerade ausgelösten Synergie, für `SynergyDef.apply`. */
 export const synPower = (w: World): number => w.mem.synPower ?? 1;
