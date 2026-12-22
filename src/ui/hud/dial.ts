@@ -32,7 +32,7 @@ class Medal {
   shake() { shake(this.el); }
   press(on: boolean) { setClass(this.el, 'pressed', on); }
 }
-const shake = (el: Element) => { el.animate([0, -5, 4, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 260 }); };
+const shake = (el: Element) => { if (!el.closest('.reduced')) el.animate([0, -5, 4, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 260 }); };
 
 /** Schwinge mit Füllung, Spur und Zahl. */
 function wing(cls: string) {

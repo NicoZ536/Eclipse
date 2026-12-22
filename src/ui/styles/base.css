@@ -88,13 +88,13 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 .meter i{position:absolute;inset:0;background:var(--ember);transform-origin:0 50%}
 
 /* ---- Fenster */
-.veil{background:radial-gradient(120% 90% at 50% 45%,#0b0a10b0,#0b0a10f2);pointer-events:auto!important;display:grid;place-items:center;padding:max(1.2rem,var(--st)) max(1.2rem,var(--sr)) max(1.2rem,var(--sb)) max(1.2rem,var(--sl))}
+.veil{grid-template-columns:minmax(0,1fr);background:radial-gradient(120% 90% at 50% 45%,#0b0a10b0,#0b0a10f2);pointer-events:auto!important;display:grid;place-items:center;padding:max(1.2rem,var(--st)) max(1.2rem,var(--sr)) max(1.2rem,var(--sb)) max(1.2rem,var(--sl))}
 .window{position:relative;display:flex;flex-direction:column;width:min(100%,74rem);height:min(100%,46rem);min-height:0;background:var(--night);border:28px solid transparent;border-image:var(--frame-plate) 28/28px/0 stretch;clip-path:inset(3px);isolation:isolate}
 .window::after{content:'';position:absolute;inset:-12px;z-index:-1;pointer-events:none;background:var(--hatch-paper);-webkit-mask:radial-gradient(130% 120% at 45% 35%,transparent 55%,#000);mask:radial-gradient(130% 120% at 45% 35%,transparent 55%,#000)}
 .window>*{position:relative}
 .window-head{display:flex;align-items:center;gap:1rem;padding:0 .2rem .5rem;border-bottom:1px solid var(--edge);min-height:2.9rem;flex:none}
 .window-title{display:flex;align-items:center;gap:.6rem}
-.window-title h2{font-size:1.75rem;font-weight:500;white-space:nowrap}
+.window-title h2{font-size:1.45rem;font-weight:500;white-space:nowrap}
 .window-title .icon{width:1.6rem;height:1.6rem;color:var(--ember)}
 .window-tools{display:flex;align-items:center;gap:.7rem;margin-left:auto}
 .window-body{flex:1;min-height:0;display:flex;padding-top:.8rem}
@@ -104,13 +104,13 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 .phone .window::after{inset:0}
 .phone .window{width:100%;height:100%;border:0;border-image:none;clip-path:none;padding:max(.35rem,var(--st)) max(.9rem,var(--sr)) max(.5rem,var(--sb)) max(.9rem,var(--sl))}
 .phone .window-head{padding-bottom:.2rem;gap:.6rem}
-.phone .window-title h2{font-size:1.35rem}
+.phone .window-title h2{font-size:1.15rem}
 .phone .window-body{padding-top:.55rem}
 .phone.port .window-head{flex-wrap:wrap}.phone.port .window-head .tabs{order:3;width:100%}
 .tabs{display:flex;gap:.2rem;align-self:stretch;margin-bottom:calc(-.5rem - 1px);overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
 .phone .tabs{margin-bottom:calc(-.2rem - 1px)}
-.tab{position:relative;display:flex!important;align-items:center;gap:.45rem;padding:.3rem .85rem;color:var(--faint);font:500 1.1rem/1 var(--display);border-bottom:2px solid transparent!important;white-space:nowrap;min-height:2.4rem}
-.phone .tab{min-height:42px;padding:.3rem .65rem;font-size:1rem}
+.tab{position:relative;display:flex!important;align-items:center;gap:.45rem;padding:.3rem .85rem;color:var(--faint);font:500 .92rem/1 var(--display);border-bottom:2px solid transparent!important;white-space:nowrap;min-height:2.4rem}
+.phone .tab{min-height:44px;padding:.3rem .6rem;font-size:.82rem}
 .phone.port .tab{flex:1;justify-content:center}
 .tab[aria-selected=true]{color:var(--moon);border-bottom-color:var(--ember)}
 .tab[aria-selected=true] .icon{color:var(--ember)}
@@ -140,7 +140,7 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 .cell .icon{width:62%;height:62%}.cell.big{width:3.9rem;height:3.9rem}
 .phone .cell{min-width:44px;min-height:44px}
 .slot-grid{display:flex;flex-wrap:wrap;gap:.45rem}
-.item-head{display:flex;gap:.8rem;align-items:center}.item-head h3{color:var(--r);font-size:1.35rem}.item-head .rar{color:var(--r)}
+.item-head{display:flex;gap:.8rem;align-items:center}.item-head h3{color:var(--r);font-size:1.12rem}.item-head .rar{color:var(--r)}
 .stat-lines{margin:.6rem 0!important}.stat-lines li{padding:.1rem 0;color:var(--mist)}.stat-lines b{display:inline-block;min-width:4.4rem;color:var(--moon)}.stat-lines .base b{font-size:1.2rem}
 .legend{display:flex;gap:.55rem;padding:.55rem .7rem!important;background:color-mix(in srgb,var(--r) 14%,transparent);border-left:2px solid var(--r)}.legend .icon{color:var(--r);margin-top:.1em}
 .diff li b{display:inline-block;min-width:4.4rem}.tip-cmp{margin-top:.6rem;padding-top:.5rem;border-top:1px solid var(--edge)}
@@ -150,3 +150,5 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 .sheet{position:relative;isolation:isolate;border:28px solid transparent;border-image:var(--frame-paper) 28/28px/0 stretch;clip-path:inset(3px)}
 .sheet::after{content:'';position:absolute;inset:-13px;z-index:-1;pointer-events:none;background:var(--hatch-ink);-webkit-mask:radial-gradient(120% 115% at 45% 40%,transparent 60%,#000);mask:radial-gradient(120% 115% at 45% 40%,transparent 60%,#000)}
 .paper .btn:not(.primary):not(.danger){background:var(--ink)}.paper .btn:not(.primary):not(.danger):not(.ghost)::before{background:var(--paper)}.paper .btn:not(.primary):not(.danger)::after{background:var(--hatch-ink)}.paper .btn.ghost{background:none}.paper .btn.primary{background:var(--ink)}
+/* Solange Fenster oder Dialoge offen sind, ruht die Kampfanzeige. */
+.busy .layer-hud{visibility:hidden}

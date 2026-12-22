@@ -71,7 +71,9 @@ export class MapSheet {
       const f = new Float32Array(w * h); for (let i = 0; i < f.length; i++) f[i] = Math.max(0, Math.min(1, 0.52 + (at - dist[i]!) * 0.5));
       for (const line of traceContours(f, w, h, 1)) {
         const l = this.toSheet(line); let pen: Path2D | null = null;
-        for (let i = 0; i < l.length; i += 2) { const x = Math.floor(line[i]!), z = Math.floor(line[i + 1]!), k = x >= 0 && z >= 0 && x < w && z < h && solid[z * w + x] ? fill[z * w + x] : 0, next = k === SOLID.water ? this.rim.water : k === SOLID.lava ? this.rim.lava : null, skip = gap && (i / 2) % 23 < gap; if (!next || skip) { pen = null; continue; } if (pen === next) pen.lineTo(l[i]!, l[i + 1]!); else (pen = next).moveTo(l[i]!, l[i + 1]!); }
+        for (let i = 0; i < l.length; i += 2) {
+          const x = Math.floor(line[i]!), z = Math.floor(line[i + 1]!), k = x >= 0 && z >= 0 && x < w && z < h && solid[z * w + x] ? fill[z * w + x] : 0, next = k === SOLID.water ? this.rim.water : k === SOLID.lava ? this.rim.lava : null, skip = gap && (i / 2) % 23 < gap; 
+          if (!next || skip) { pen = null; continue; } if (pen === next) pen.lineTo(l[i]!, l[i + 1]!); else (pen = next).moveTo(l[i]!, l[i + 1]!); }
       }
     }
   }

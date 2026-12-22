@@ -77,6 +77,8 @@ class UiShell implements Ui {
     this.closeAll(); this.dropDialog(); this.audio.ui('open');
     const view = dialogView(this, spec); this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
   }
+  /** Notausgang für Dialoge, deren Bestätigung nie eintrifft (z. B. nach einem Verbindungsabbruch). */
+  dismissDialog() { this.dropDialog(); }
   private dropDialog() { if (!this.dialog) return; this.dialog.view.dispose?.(); this.dialog = null; this.modalLayer.replaceChildren(); this.syncInput(); }
   /** Spielsteuerung ruht und die Solo-Welt hält an, solange etwas offen ist. */
   private syncInput() {
@@ -85,7 +87,7 @@ class UiShell implements Ui {
     if (game) this.app.setPaused(busy);
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
-    if (this.app.screen !== 'game' || this.asking) return; if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
+    if (this.app.screen !== 'game') return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
     if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) this.closeAll(); else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a);
   }
   private back() {

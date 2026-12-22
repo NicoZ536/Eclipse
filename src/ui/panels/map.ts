@@ -16,7 +16,9 @@ const ROOM: Partial<Record<RoomType, [glyph: string, label: string]>> = {
   start: ['door', 'Ankunft'], combat: ['daggers', 'Kampfplatz'], elite: ['skull', 'Starker Feind'], camp: ['campfire', 'Lager'], treasure: ['chestbox', 'Schatz'], shrine: ['sanctuary', 'Schrein'], merchant: ['market', 'Händler'], event: ['star', 'Begebenheit'], puzzle: ['runefocus', 'Rätsel'], secret: ['eye', 'Verborgenes'], boss: ['crown', 'Herrscher'],
 };
 /** Einzelne Fundorte auf der Karte; alles andere bliebe Kleinkram. */
-const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]>> = { chest: ['chestbox', 'Truhe'], shrine: ['sanctuary', 'Schrein'], cursed_shrine: ['curse', 'Verfluchter Schrein'], merchant: ['market', 'Händler'], lost_soul: ['spirit', 'Verlorene Seele'], blood_altar: ['bleed', 'Blutaltar'], sealed_gate: ['lock', 'Siegel'], campfire: ['campfire', 'Lagerfeuer'], lore: ['scroll', 'Aufzeichnung'], resource: ['shards', 'Rohstoff'], npc: ['person', 'Gefährte'], exit_portal: ['portal', 'Heimweg'] };
+const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]>> = { chest: ['chestbox', 'Truhe'], shrine: ['sanctuary', 'Schrein'],
+  cursed_shrine: ['curse', 'Verfluchter Schrein'], merchant: ['market', 'Händler'], lost_soul: ['spirit', 'Verlorene Seele'], blood_altar: ['bleed', 'Blutaltar'], sealed_gate: ['lock', 'Siegel'], campfire: ['campfire', 'Lagerfeuer'],
+  lore: ['scroll', 'Aufzeichnung'], resource: ['shards', 'Rohstoff'], npc: ['person', 'Gefährte'], exit_portal: ['portal', 'Heimweg'] };
 const TAP = 9, MAX_ZOOM = 15;
 
 interface Pin { el: HTMLElement; u: number; v: number; w: number; rank: number; label: HTMLElement | null }
@@ -34,19 +36,24 @@ export function mapPanel(ui: Ui): View {
   const paint = () => {
     if (!view.w) return; const p = px(), W = Math.round(view.w * p), H = Math.round(view.h * p), g = cv.getContext('2d')!; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; painted = null; }
     if (moving > 0 && painted && shot) {
-      const f = view.k / painted.k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); if (overview) { const o = overview, q = (view.k * p) / o.scale; g.globalAlpha = 1; g.drawImage(o.img, W / 2 + (o.u0 - view.u) * view.k * p, H / 2 + (o.v0 - view.v) * view.k * p, o.img.width * q, o.img.height * q); const x = W / 2 + (painted.u - view.u) * view.k * p - (W * f) / 2, y = H / 2 + (painted.v - view.v) * view.k * p - (H * f) / 2; g.clearRect(x, y, W * f, H * f); }
+      const f = view.k / painted.k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+      if (overview) { const o = overview, q = (view.k * p) / o.scale; g.globalAlpha = 1; g.drawImage(o.img, W / 2 + (o.u0 - view.u) * view.k * p, H / 2 + (o.v0 - view.v) * view.k * p, o.img.width * q, o.img.height * q);
+        const x = W / 2 + (painted.u - view.u) * view.k * p - (W * f) / 2, y = H / 2 + (painted.v - view.v) * view.k * p - (H * f) / 2; g.clearRect(x, y, W * f, H * f); }
       g.drawImage(shot, W / 2 + (painted.u - view.u) * view.k * p - (W * f) / 2, H / 2 + (painted.v - view.v) * view.k * p - (H * f) / 2, W * f, H * f); return;
     }
     sheet.paint(g, view, p); painted = { ...view }; shot ??= document.createElement('canvas'); shot.width = W; shot.height = H; shot.getContext('2d')!.drawImage(cv, 0, 0);
   };
   /** Gesamtblatt in kleinem Maßstab: füllt beim Schieben die Ränder, bis neu gestochen wird. */
   let overview: { img: HTMLCanvasElement; u0: number; v0: number; scale: number } | null = null;
-  const prepare = () => { stale = false; const b = sheet.bounds, pad = 14, w = b.u1 - b.u0 + pad * 2, ht = b.v1 - b.v0 + pad * 2, k = Math.min(7, 1700 / Math.max(w, ht)), img = document.createElement('canvas'); img.width = Math.ceil(w * k); img.height = Math.ceil(ht * k); sheet.paint(img.getContext('2d')!, { u: b.u0 - pad + w / 2, v: b.v0 - pad + ht / 2, k, w, h: ht }, 1); overview = { img, u0: b.u0 - pad, v0: b.v0 - pad, scale: k }; };
+  const prepare = () => {
+    stale = false; const b = sheet.bounds, pad = 14, w = b.u1 - b.u0 + pad * 2, ht = b.v1 - b.v0 + pad * 2, k = Math.min(7, 1700 / Math.max(w, ht)), img = document.createElement('canvas');
+    img.width = Math.ceil(w * k); img.height = Math.ceil(ht * k); sheet.paint(img.getContext('2d')!, { u: b.u0 - pad + w / 2, v: b.v0 - pad + ht / 2, k, w, h: ht }, 1); overview = { img, u0: b.u0 - pad, v0: b.v0 - pad, scale: k };
+  };
 
   // ---- Orte und Markierungen
-  let list: Pin[] = []; const at = (x: number, z: number) => sheet.uv(x, z);
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, half = rem * 0.95; let list: Pin[] = []; const at = (x: number, z: number) => sheet.uv(x, z);
   const pin = (x: number, z: number, cls: string, glyph: string, name: string, rank: number, big = false): Pin => {
-    const p = at(x, z), label = name ? h('span.pin-t', name) : null, el = h('div.pin', { class: cls }, h('i.icon.pin-i', { html: big ? engravedSvg(glyph) : iconSvg(glyph) }), label); return { el, u: p.x, v: p.y, w: name.length * 7.4 + 10, rank, label };
+    const p = at(x, z), label = name ? h('span.pin-t', name) : null, el = h('div.pin', { class: cls }, h('i.icon.pin-i', { html: big ? engravedSvg(glyph) : iconSvg(glyph) }), label); return { el, u: p.x, v: p.y, w: name.length * rem * (rank > 4 ? 0.6 : 0.54) + 8, rank, label };
   };
   const build = () => {
     list = []; const seen = new Set(run.discovered), cleared = new Set(run.cleared);
@@ -67,9 +74,9 @@ export function mapPanel(ui: Ui): View {
   const place = () => {
     const taken: number[][] = [], X = (u: number) => view.w / 2 + (u - view.u) * view.k, Y = (v: number) => view.h / 2 + (v - view.v) * view.k;
     const free = (r: number[]) => !taken.some((t) => r[0]! < t[2]! && r[2]! > t[0]! && r[1]! < t[3]! && r[3]! > t[1]!), claim = (r: number[]) => { const ok = free(r); if (ok) taken.push(r); return ok; };
-    for (const p of list) { put(p.el, p.u, p.v); if (p.rank !== 2) taken.push([X(p.u) - 15, Y(p.v) - 15, X(p.u) + 15, Y(p.v) + 15]); }
-    const sorted = [...list].sort((a, b) => b.rank - a.rank); for (const p of sorted) if (p.label && p.rank !== 2) { const cx = X(p.u), y = Y(p.v), x = cx < 0 || cx > view.w ? cx : Math.max(p.w / 2 + 4, Math.min(view.w - p.w / 2 - 4, cx)); setStyle(p.label, 'transform', `translateX(${Math.round(x - cx)}px)`); setClass(p.label, 'off', !claim([x - p.w / 2, y + 16, x + p.w / 2, y + 33])); }
-    for (const p of sorted) if (p.rank === 2) { const x = X(p.u), y = Y(p.v); setClass(p.el, 'off', !claim([x - 10, y - 10, x + 10, y + 10])); }
+    for (const p of list) { put(p.el, p.u, p.v); if (p.rank !== 2) taken.push([X(p.u) - half, Y(p.v) - half, X(p.u) + half, Y(p.v) + half]); }
+    const sorted = [...list].sort((a, b) => b.rank - a.rank); for (const p of sorted) if (p.label && p.rank !== 2) { const cx = X(p.u), y = Y(p.v), x = cx < 0 || cx > view.w ? cx : Math.max(p.w / 2 + 4, Math.min(view.w - p.w / 2 - 4, cx)); setStyle(p.label, 'transform', `translateX(${Math.round(x - cx)}px)`); setClass(p.label, 'off', !claim([x - p.w / 2, y + rem, x + p.w / 2, y + rem * 2.15])); }
+    for (const p of sorted) if (p.rank === 2) { const x = X(p.u), y = Y(p.v); setClass(p.el, 'off', !claim([x - half * 0.7, y - half * 0.7, x + half * 0.7, y + half * 0.7])); }
     for (const f of flags) put(f.el, f.u, f.v); setStyle(scale.firstElementChild as HTMLElement, 'width', `${Math.round(view.k * 20)}px`);
   };
   const moveLive = () => {

@@ -46,6 +46,8 @@ export default {
   hudPad: async (p) => { await fight(p); await p.evaluate(() => { Object.defineProperty(window.__app.input, 'device', { configurable: true, get: () => 'gamepad', set() {} }); window.__app.updateSettings((s) => { s.showFps = true; }); }); await p.waitForTimeout(3800); },
   /** gespiegelte Tasten, hoher Kontrast, Meldungen */
   hudMirror: async (p) => { await fight(p); await p.evaluate(() => { const a = window.__app; a.updateSettings((s) => { s.touch.mirrored = true; s.highContrast = true; }); }); await p.waitForTimeout(5000); await p.evaluate(() => { const a = window.__app; a.emit('toast', { text: 'Das Tor ist noch versiegelt.', tone: 'bad' }); a.emit('toast', { text: 'Ziel erreicht: Erste Schritte', tone: 'epic' }); }); await p.waitForTimeout(400); },
+  /** Kurzinfo eines Segens unter der Maus */
+  hudTip: async (p) => { await fight(p); await quiet(p); await p.waitForTimeout(5000); await p.locator('.boon').nth(2).hover(); await p.waitForTimeout(300); },
   hudHub: async (p) => { await samples(p); await play(p, 'hub'); await clean(p); await p.waitForTimeout(1500); },
   hudDown: async (p) => { await fight(p); await quiet(p); await sim(p, (w, me) => { me.downed = true; me.hp = 0; me.bleedout = 31; me.shield = 0; me.statuses = []; const c = w.state.actors.find((a) => a.kind === 'companion'); c.x = c.px = me.x + 1.6; }); await p.waitForTimeout(700); },
   /** Aktionsanzeige, Zielmarke und Zielfläche: Ziel und Zielen kommen sonst von der Eingabe */
@@ -59,7 +61,8 @@ export default {
   /** Karte in der Expedition: einige Räume entdeckt, Partner und Ziel sichtbar */
   map: async (p) => { await samples(p); await play(p); await clean(p); await sim(p, (w, me) => {
     w.step = () => {}; const r = w.state.run, by = [...w.map.rooms].sort((a, b) => a.depth - b.depth), seen = by.slice(0, Math.ceil(by.length * 0.55)); r.discovered = seen.map((x) => x.id); r.cleared = seen.slice(1, 5).map((x) => x.id); r.time = 412; r.secrets = 1; r.objective = 'Brich die drei Siegel der Lichtung (1/3)';
-    const at = seen[Math.min(4, seen.length - 1)]; me.x = me.px = at.x; me.z = me.pz = at.z; r.goal = { x: seen[seen.length - 1].x, z: seen[seen.length - 1].z }; const c = w.state.actors.find((a) => a.kind === 'companion'); if (c) { c.x = c.px = at.x + 5; c.z = c.pz = at.z + 4; }
+    const at = seen[Math.min(4, seen.length - 1)]; me.x = me.px = at.x; me.z = me.pz = at.z;
+    r.goal = { x: seen[seen.length - 1].x, z: seen[seen.length - 1].z }; const c = w.state.actors.find((a) => a.kind === 'companion'); if (c) { c.x = c.px = at.x + 5; c.z = c.pz = at.z + 4; }
   }); await p.evaluate(() => window.__app.emit('panel', 'map')); await p.waitForTimeout(900); },
   mapZoom: async (p, v) => { await (await import('./hud.mjs')).default.map(p, v); const b = await p.locator('.map-view').boundingBox(); await p.locator('.map-tools button').nth(2).click(); await p.locator('.map-tools button').nth(0).click(); await p.waitForTimeout(500); await p.mouse.click(b.x + b.width * 0.4, b.y + b.height * 0.4); await p.waitForTimeout(400); },
   mapHub: async (p) => { await play(p, 'hub'); await clean(p); await p.evaluate(() => window.__app.emit('panel', 'map')); await p.waitForTimeout(900); },
