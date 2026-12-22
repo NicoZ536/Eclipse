@@ -63,6 +63,8 @@ export class Sculpt {
     this.stack.push(this.m.clone()); this.m.premultiply(new THREE.Matrix4().makeScale(-1, 1, 1)); this.flip = !this.flip; this.swap = !this.swap;
     fn(); this.m = this.stack.pop()!; this.flip = !this.flip; this.swap = !this.swap;
   }
+  /** Zwei Hälften links und rechts der Ebene x = cx (z. B. Paarhufe), Knochen bleiben gleich. */
+  both2(fn: () => void, cx = 0) { fn(); this.stack.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().makeTranslation(cx, 0, 0)).multiply(new THREE.Matrix4().makeScale(-1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(-cx, 0, 0)); this.flip = !this.flip; fn(); this.m = this.stack.pop()!; this.flip = !this.flip; }
   private boneId(n: string) { return this.rig.id(this.swap ? n.replace(/L(\d*)$/, 'R$1') : n); }
 
   private weights(skin: Skin, x: number, y: number, z: number, u: number, v: number): void {

@@ -24,7 +24,7 @@ class FlatSkeleton extends THREE.Skeleton {
   constructor(n: number) { super([], []); const size = Math.max(4, Math.ceil(Math.sqrt(n * 4) / 4) * 4), data = new Float32Array(size * size * 4); this.boneMatrices = data; const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; this.boneTexture = t; }
   override update() { if (this.dirty && this.boneTexture) { this.boneTexture.needsUpdate = true; this.dirty = false; } }
 }
-const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.085 }, { a: B.legR, b: B.shinR, r: 0.085 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }]; };
+const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }]; };
 
 // Blickpunkt (lokaler Spieler) je Bild einmal bestimmen, für die Staffelung ferner Figuren
 let lodTick = -1, lodX = 0, lodZ = 0, lodKey: GameSession | null = null;

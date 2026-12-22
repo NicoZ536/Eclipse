@@ -80,8 +80,8 @@ export function solveQuad(S: BoneState, P: Pose, o: QuadOpts) {
   S.follow(1); S.q[1]!.multiply(euler(P, C.spine, q1)); S.follow(2); S.q[2]!.multiply(euler(P, C.spine, q1, 0.6)); S.follow(3); S.q[3]!.multiply(euler(P, C.chest, q1, 0.5)); S.follow(4); S.q[4]!.multiply(euler(P, C.chest, q1, 0.5)); S.follow(5); S.q[5]!.multiply(euler(P, C.head, q1)); S.follow(6); S.q[6]!.multiply(q1.setFromEuler(e.set(P[C.jaw]! * 0.6, 0, 0)));
   for (const [i, ch, front] of [[Q4.FL, C.fL, 1], [Q4.FR, C.fR, 1], [Q4.BL, C.dL, 0], [Q4.BR, C.dR, 0]] as const) {
     const L = front ? q.front : q.back; S.follow(i); const y = P[ch + 1]!, lifted = clamp01(y * 4), hoof = L[2]; // Mittelfuß steht schräg, klappt beim Heben ein
-    const pitch = front ? -0.12 + lifted * 1.2 : 0.42 + lifted * 0.7; tgt.copy(S.rest[i]!); tgt.x += P[ch]! * LL; tgt.z += P[ch + 2]! * LL + (front ? 0.02 : -0.04 * LL); tgt.y = y * LL; // Hufspitze
-    tgt.y += Math.cos(pitch) * hoof; tgt.z -= Math.sin(pitch) * hoof * (front ? 1 : 1); if (front) pole.set(0, 0.15, -1); else pole.set(0, 0.1, 1);
-    twoBone(S, i, i + 1, i + 2, L[0], L[1], tgt, pole, front ? 1 : -1, I); S.q[i + 2]!.setFromEuler(e.set(pitch, 0, 0)); // -Y des Fußes zeigt zur Hufspitze (vorn)
+    const pitch = front ? 0.1 - lifted * 1.1 : 0.42 - lifted * 1.0; tgt.copy(S.rest[i]!); tgt.x += P[ch]! * LL; tgt.z += P[ch + 2]! * LL + (front ? 0.02 : 0.02 * LL); tgt.y = y * LL; // Hufspitze
+    tgt.y += Math.cos(pitch) * hoof; tgt.z -= Math.sin(pitch) * hoof; if (front) pole.set(0, 0.15, -1); else pole.set(0, 0.1, 1);
+    twoBone(S, i, i + 1, i + 2, L[0], L[1], tgt, pole, front ? 1 : -1, I); S.q[i + 2]!.setFromEuler(e.set(-pitch, 0, 0)); // -Y des Fußes zeigt zur Hufspitze
   }
 }

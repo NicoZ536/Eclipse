@@ -23,22 +23,30 @@ export class ChainSim {
     for (const s of this.sims) {
       const n = s.def.count; this.restPoint(s, 0, a).applyMatrix4(world); s.x[0]!.copy(a);
       if (this.fresh) { for (let i = 1; i <= n; i++) { this.restPoint(s, i, s.x[i]!).applyMatrix4(world); s.o[i]!.copy(s.x[i]!); } continue; }
-      const damp = Math.exp(-s.def.drag * h), stiff = 1 - (1 - s.def.stiff) ** f;
+      const damp = Math.exp(-s.def.drag * h), stiff = 1 - (1 - s.def.stiff) ** f, rad0 = s.def.radial, tang = rad0 ? 1 - (rad0[2] <= -1 ? 0.94 : 0.6) ** f : 0; if (rad0) d.set(...rad0).applyQuaternion(S.q[s.def.parent]!).transformDirection(world);
       for (let i = 1; i <= n; i++) {
         const x = s.x[i]!, o = s.o[i]!; b.copy(x).sub(o).multiplyScalar(damp); o.copy(x); const lim = 0.35 * scale; if (b.lengthSq() > lim * lim) b.setLength(lim); x.add(b); x.y -= s.def.gravity * h * h;
         const g = Math.sin(this.t * 1.7 + s.def.first * 0.7 + i * 0.8) * 0.6 + Math.sin(this.t * 3.1 + i) * 0.3; x.x += g * this.wind * h * h; x.z += g * 0.6 * this.wind * h * h;
         this.restPoint(s, i, a).applyMatrix4(world); x.lerp(a, stiff * (1 - (0.35 * (i - 1)) / n));
+        if (tang) { c.copy(x).sub(a); c.y = 0; c.addScaledVector(d, -c.dot(d)); x.addScaledVector(c, -tang); } // Bahnen wandern nicht seitlich aus
       }
     }
     if (this.fresh) { this.fresh = false; this.write(world); return; }
-    // Kollision mit Körperkapseln in Weltkoordinaten, danach Längen
     for (const s of this.sims) {
-      const n = s.def.count; if (s.def.collide) for (const k of this.caps) {
-        a.copy(S.p[k.a]!).applyMatrix4(world); b.copy(S.p[k.b]!).applyMatrix4(world).sub(a); const l2 = b.lengthSq() || 1, r = (k.r + s.def.pad) * scale;
-        for (let i = 1; i <= n; i++) { const x = s.x[i]!; c.copy(x).sub(a); const t = Math.min(1, Math.max(0, c.dot(b) / l2)); c.addScaledVector(b, -t); const l = c.length(); if (l < r && l > 1e-4) x.addScaledVector(c, (r - l) / l); }
-      }
-      for (let i = 1; i <= n; i++) { const x = s.x[i]!, p = s.x[i - 1]!; if (x.y < floor) x.y = floor; c.copy(x).sub(p); const l = c.length() || 1; x.copy(p).addScaledVector(c, (s.len[i - 1]! * scale) / l); }
+      const n = s.def.count; for (let i = 1; i <= n; i++) { const x = s.x[i]!, p = s.x[i - 1]!; if (x.y < floor) x.y = floor; c.copy(x).sub(p); const l = c.length() || 1; x.copy(p).addScaledVector(c, (s.len[i - 1]! * scale) / l); }
       if (s.def.side >= 0) { const o = this.sims[s.def.side]!; for (let i = 1; i <= Math.min(n, o.def.count); i++) { this.restPoint(s, i, a); this.restPoint(o, i, b); const want = a.distanceTo(b) * scale; c.copy(s.x[i]!).sub(o.x[i]!); const l = c.length() || 1, k = l > want * 1.12 ? want * 1.12 : l < want * 0.7 ? want * 0.7 : 0; if (k) { c.multiplyScalar(((l - k) / l) * 0.5); s.x[i]!.sub(c); o.x[i]!.add(c); } } }
+    }
+    // Kollision zuletzt: Kapseln in Weltkoordinaten; mit Außenrichtung wird immer nach außen geschoben
+    for (const s of this.sims) { if (!s.def.collide) continue; const n = s.def.count, rad = s.def.radial;
+      if (rad) d.set(...rad).applyQuaternion(S.q[s.def.parent]!).transformDirection(world);
+      for (const k of this.caps) {
+        a.copy(S.p[k.a]!).applyMatrix4(world); b.copy(S.p[k.b]!).applyMatrix4(world).sub(a); const l2 = b.lengthSq() || 1, r = (k.r + s.def.pad) * scale;
+        for (let i = 1; i <= n; i++) { const x = s.x[i]!; c.copy(x).sub(a);
+          if (rad) { // nächster Kapselpunkt auf gleicher Höhe, seitlicher Abstand quer zur Außenrichtung
+            const t = Math.min(1.05, Math.max(-0.05, Math.abs(b.y) > 1e-3 * scale ? c.y / b.y : 0)); if ((t <= -0.05 || t >= 1.05) && Math.abs(c.y - b.y * t) > r) continue; c.addScaledVector(b, -t); const out = c.dot(d); c.addScaledVector(d, -out); c.y *= 0.4; const lat = c.length() / (r * 2.3); if (lat >= 1) continue; const need = r * Math.sqrt(1 - lat * lat); if (out < need && out > -4 * r) x.addScaledVector(d, need - out); continue;
+          }
+          const t = Math.min(1, Math.max(0, c.dot(b) / l2)); c.addScaledVector(b, -t); const l = c.length(); if (l < r && l > 1e-4) x.addScaledVector(c, (r - l) / l); }
+      } for (let i = 1; i <= n; i++) if (s.x[i]!.y < floor) s.x[i]!.y = floor;
     }
     this.write(world);
   }

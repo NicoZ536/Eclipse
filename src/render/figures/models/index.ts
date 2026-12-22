@@ -1,8 +1,20 @@
 /** Zuordnung ID → Modellbau. Modelle entstehen bei Bedarf und werden je Variante geteilt. */
 import type { FigureLook } from '../../../contracts/sim';
 import type { FigureModel } from '../model';
+import { ARCANIST } from './arcanist';
+import { BOSSES_A } from './bosses_a';
+import { BOSSES_B } from './bosses_b';
+import { COMPANIONS } from './companions';
+import { ENEMIES_A } from './enemies_a';
+import { ENEMIES_B } from './enemies_b';
 import { guardian } from './guardian';
+import { NPCS } from './npcs';
+import { SHADE } from './shade';
+import { SOULCALLER } from './soulcaller';
+import { SUMMONS } from './summons';
 
+/** look: Waffe, Stufen (nur Helden und Begleiter ausgewertet); detail: 1 = volle Unterteilung */
 export type Builder = (look: FigureLook, detail: number) => FigureModel;
-export const HERO_MODELS: Record<string, Builder> = { guardian };
-export const MODELS: Record<string, Builder> = {};
+/** Figuren, deren Aussehen von Waffe und Stufen abhängt (eigener Zwischenspeicherschlüssel). */
+export const HERO_MODELS: Record<string, Builder> = { guardian, ...SHADE, ...ARCANIST, ...SOULCALLER, ...COMPANIONS };
+export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...BOSSES_A, ...BOSSES_B, ...NPCS, ...SUMMONS };

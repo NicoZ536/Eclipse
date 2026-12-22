@@ -18,7 +18,7 @@ export interface CapeShape { /** halbe Breite oben/unten */ w0?: number; w1?: nu
 /** Legt die Ketten eines Umhangs an. Vor dem Zeichnen aufrufen. */
 export function capeChains(rig: Rig, o: CapeShape & ChainOpt = {}): string[] {
   const b = rig.body, n = o.cols ?? 3, segs = o.segs ?? 4, nm = o.name ?? 'cape', top = o.y0 ?? rig.at('armL')[1] + 0.02, bot = o.y1 ?? 0.16, w0 = o.w0 ?? b.shW * 0.95, w1 = o.w1 ?? b.shW * 1.45, z0 = o.z0 ?? -0.15, z1 = o.z1 ?? -0.3, out: string[] = [];
-  for (let i = 0; i < n; i++) { const u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1, pts: V3[] = []; for (let k = 0; k <= segs; k++) { const v = k / segs; pts.push([lerp(w0, w1, v) * u * 0.92, lerp(top, bot, v), lerp(z0, z1, v ** 0.8) + Math.abs(u) * 0.05 * (1 - v)]); } const name = nm + String.fromCharCode(97 + i); rig.chain(name, o.parent ?? 'chest', pts, { stiff: 0.035, gravity: 7, drag: 2.2, pad: 0.05, ...o, ...(i ? { side: out[i - 1]! } : {}) }); out.push(name); }
+  for (let i = 0; i < n; i++) { const u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1, pts: V3[] = []; for (let k = 0; k <= segs; k++) { const v = k / segs; pts.push([lerp(w0, w1, v) * u * 0.92, lerp(top, bot, v), lerp(z0, z1, v ** 0.8) + Math.abs(u) * 0.05 * (1 - v)]); } const name = nm + String.fromCharCode(97 + i); rig.chain(name, o.parent ?? 'chest', pts, { stiff: 0.035, gravity: 7, drag: 2.2, pad: 0.05, radial: [0, 0, -1], ...o, ...(i ? { side: out[i - 1]! } : {}) }); out.push(name); }
   return out;
 }
 export function cape(s: Sculpt, names: string[], p: Paint, o: CapeShape & { hem?: Paint; edge?: Paint; wear?: number; folds?: number; nu?: number; nv?: number; wrap?: number } = {}) {
@@ -32,7 +32,7 @@ export interface SkirtShape { y0?: number; y1?: number; r0?: [number, number]; r
 const skirtDefaults = (rig: Rig, o: SkirtShape) => ({ y0: o.y0 ?? rig.body.hipH + 0.03, y1: o.y1 ?? 0.08, r0: o.r0 ?? [0.155, 0.125], r1: o.r1 ?? [0.33, 0.33], n: o.n ?? 8, segs: o.segs ?? 3, nm: o.name ?? 'robe', closed: !o.az, az: o.az ?? [0, 2 * PI] });
 export function skirtChains(rig: Rig, o: SkirtShape & ChainOpt = {}): string[] {
   const d = skirtDefaults(rig, o), out: string[] = [];
-  for (let i = 0; i < d.n; i++) { const a = d.closed ? (i / d.n) * 2 * PI : lerp(d.az[0]!, d.az[1]!, d.n === 1 ? 0.5 : i / (d.n - 1)), pts: V3[] = []; for (let k = 0; k <= d.segs; k++) { const v = k / d.segs; pts.push([Math.sin(a) * lerp(d.r0[0]!, d.r1[0]!, v), lerp(d.y0, d.y1, v), Math.cos(a) * lerp(d.r0[1]!, d.r1[1]!, v)]); } const name = d.nm + String.fromCharCode(97 + i); rig.chain(name, o.parent ?? 'hips', pts, { stiff: 0.09, gravity: 6, drag: 4, pad: 0.035, ...o, ...(i ? { side: out[i - 1]! } : {}) }); out.push(name); }
+  for (let i = 0; i < d.n; i++) { const a = d.closed ? (i / d.n) * 2 * PI : lerp(d.az[0]!, d.az[1]!, d.n === 1 ? 0.5 : i / (d.n - 1)), pts: V3[] = []; for (let k = 0; k <= d.segs; k++) { const v = k / d.segs; pts.push([Math.sin(a) * lerp(d.r0[0]!, d.r1[0]!, v), lerp(d.y0, d.y1, v), Math.cos(a) * lerp(d.r0[1]!, d.r1[1]!, v)]); } const name = d.nm + String.fromCharCode(97 + i); rig.chain(name, o.parent ?? 'hips', pts, { stiff: 0.09, gravity: 6, drag: 4, pad: 0.03, radial: [Math.sin(a), 0, Math.cos(a)], ...o, ...(i ? { side: out[i - 1]! } : {}) }); out.push(name); }
   return out;
 }
 /** Rock, Waffenrock oder Robe auf den Ketten aus skirtChains (gleiche Formangaben übergeben). */
@@ -54,11 +54,14 @@ export function hood(s: Sculpt, p: Paint, o: HoodOpt = {}) {
   const H = s.rig.body.head, c = s.rig.at('head'), r = o.r ?? 1, cy = c[1] + H * 0.42, br = o.brim ?? 0.14, pk = o.peak ?? 0.2, sk = o.skin ?? 'head';
   // u: Bogen von links unten über den Scheitel nach rechts unten, v: vorn → hinten
   const fn = (grow: number) => (u: number, v: number): V3 => {
-    const a = (u - 0.5) * 2 * 2.35, m = v * PI * 0.56, w = Math.cos(m * 0.86) * 0.5 + 0.5, k = (1 - 0.95 * v ** 2.6) * grow, x = Math.sin(a) * 0.5 * H * r * (k * 0.98 + 0.02), top = Math.max(0, Math.cos(a)), y = Math.cos(a) * 0.66 * H * r * k + top * pk * H * v * v * 0.9 - (1 - top) * v * 0.18 * H;
-    const beak = Math.exp(-((a / 0.5) ** 2)) * (1 - v) ** 3; return [x, cy + y - beak * 0.05 * H + v * 0.02, c[2] + ((0.52 + br) - v * (1.18 + pk * 0.9)) * H * r + 0.03 * H + beak * 0.13 * H - (1 - w) * 0.02 - (1 - top) * (1 - v) * 0.14 * H]; };
+    const a = (u - 0.5) * 2 * 2.3, top = Math.max(0, Math.cos(a)), low = 1 - top, k = Math.max(0.03, Math.sqrt(Math.max(0, 1 - v ** 2.7))) * (0.92 + 0.12 * Math.sin(Math.min(1, v * 2) * PI * 0.5)) * grow, beak = Math.exp(-((a / 0.55) ** 2)) * (1 - v) ** 3;
+    const x = Math.sin(a) * 0.52 * H * r * k, y = Math.cos(a) * 0.66 * H * r * k + top * pk * H * Math.sin(Math.min(1, v * 1.15) * PI) * 0.55 - low * v * 0.12 * H - v * v * 0.12 * H, z = c[2] + ((0.5 + br) * (1 - v) - (0.6 + pk * 0.5) * v) * H * r - low * (1 - v) * 0.16 * H + beak * 0.13 * H;
+    return [x, cy + y - beak * 0.05 * H, z]; };
   s.cloth(fn(1), p, { skin: sk, nu: 16, nv: 9, from: [0, cy, c[2] - H * 0.1], thick: 0.02, crease: 65, shade: (u, v) => 1 + 0.1 * Math.sin(u * 24 + v * 3) * v });
   if (o.edge) { const f = fn(1.0), pts: V3[] = []; for (let i = 0; i <= 14; i++) pts.push(f(i / 14, 0)); s.tube(pts, 0.012, o.edge, { skin: sk, seg: 5, steps: 14 }); }
   if (o.face !== null) { const f = fn(0.84), part = s.begin({ skin: sk, noOcc: true }), pa = o.face ?? { c: '#07070c', rough: 1, ao: false, noise: 0 }, mid = s.vert([0, cy - H * 0.05, c[2] + H * 0.12], pa, sk); let prev = -1; const n = 12; for (let i = 0; i <= n; i++) { const q = f(i / n, 0.16), v = s.vert(q, pa, sk); if (prev >= 0) s.tri(mid, v, prev); prev = v; } const a = s.vert(f(0, 0.16), pa, sk), b = s.vert(f(1, 0.16), pa, sk); s.tri(mid, a, b); s.end(part); }
+  // Nackentuch verbindet Kapuze und Schultern
+  s.cloth(mantle(cy - 0.02 * H, s.rig.at('neck')[1] - 0.03, (v, a) => [lerp(0.47 * H * r, s.rig.body.shW * 0.8, v ** 1.6), lerp(0.52 * H * r * (Math.cos(a) < 0 ? 1.05 : 0.8), 0.135, v)], 0.75, 2 * PI - 0.75, [0, c[2] - 0.05 * H]), p, { skin: ['head', 'neck', 'chest'], nu: 14, nv: 5, from: [0, cy, c[2]], thick: 0.012, shade: (u, v) => 0.92 + 0.12 * Math.sin(u * 30 + v * 3) });
   if (o.collar !== false) cowl(s, p);
 }
 /** Kragen / Kapuzenansatz auf den Schultern */

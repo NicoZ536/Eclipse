@@ -30,13 +30,13 @@ export function torso(s: Sculpt, p: Paint, o: TorsoShape = {}) {
   s.loft([
     { p: [0, y(-0.24), 0], r: [0.1 * hp, 0.085 * d], n: 2.3 }, { p: [0, y(-0.1), -0.005], r: [0.152 * hp, 0.105 * d], back: 0.118 * d, n: 2.3 }, { p: [0, y(0.06), 0], r: [0.147 * hp, 0.1 * d + belly * 0.05], back: 0.106 * d },
     { p: [0, y(0.26), 0.006], r: [0.122 * w * (1 - g * 0.18), 0.09 * d + belly * 0.1], back: 0.084 * d * (1 - g * 0.15), f: rib(0.5) }, { p: [0, y(0.45), 0.004], r: [0.138 * c, 0.105 * d + belly * 0.06], back: 0.098 * d, f: rib(1) },
-    { p: [0, y(0.66), 0.004], r: [0.168 * c, 0.122 * d], back: 0.115 * d, n: 2.2, f: pec }, { p: [0, y(0.84), -0.004], r: [0.182 * c, 0.115 * d], back: 0.114 * d, n: 2.4, f: pec }, { p: [0, y(0.98), -0.01], r: [0.158 * c, 0.082 * d], back: 0.092 * d, n: 2.3 },
-    { p: [0, y(1.07), -0.014], r: [0.085 * c, 0.062 * d] }, { p: [0, y(1.15), -0.012], r: [0.055, 0.055] }], p, { skin: ['hips', 'spine', 'chest'], seg: 14, crease: 50, flat: true });
+    { p: [0, y(0.66), 0.004], r: [0.168 * c, 0.122 * d], back: 0.115 * d, n: 2.2, f: pec }, { p: [0, y(0.84), -0.004], r: [0.182 * c, 0.115 * d], back: 0.114 * d, n: 2.4, f: pec }, { p: [0, y(0.97), -0.01], r: [0.176 * c, 0.088 * d], back: 0.096 * d, n: 2.4 },
+    { p: [0, y(1.05), -0.014], r: [0.125 * c, 0.068 * d], n: 2.1 }, { p: [0, y(1.13), -0.012], r: [0.068, 0.058] }, { p: [0, y(1.2), -0.01], r: [0.052, 0.052] }], p, { skin: ['hips', 'spine', 'chest'], seg: 14, crease: 50, flat: true });
 }
 /** Arm von der Schulter bis zum Handgelenk (links; über s.both spiegeln). */
 export function arm(s: Sculpt, p: Paint, o: { r?: number; sleeve?: number; from?: number; to?: number; muscle?: number } = {}) {
-  const b = s.rig.body, U = b.armU, L = U + b.armL, r = o.r ?? 1, m = o.muscle ?? 1, sl = o.sleeve ?? 0, prof: [number, number][] = [[-0.1, 0.05], [0.02, 0.064], [0.14, 0.066 * m], [0.32, 0.056 * m], [0.47, 0.045], [0.53, 0.046], [0.64, 0.052 * m], [0.8, 0.043], [1, 0.032]];
-  armFrame(s, () => s.loft(prof.filter(([t]) => t >= (o.from ?? -1) && t <= (o.to ?? 1)).map(([t, q]): Ring => ({ p: [t < 0 ? -0.02 : 0, -t * L, 0], r: [q * r * (1 + sl * 0.3), q * r * (1 + sl * 0.45)] })), p, { skin: ['armL', 'foreL'], seg: 9, crease: 55, caps: true }));
+  const b = s.rig.body, U = b.armU, L = U + b.armL, r = o.r ?? 1, m = o.muscle ?? 1, sl = o.sleeve ?? 0, prof: [number, number][] = [[-0.2, 0.034], [-0.1, 0.058], [0.02, 0.067], [0.14, 0.066 * m], [0.32, 0.056 * m], [0.47, 0.045], [0.53, 0.046], [0.64, 0.052 * m], [0.8, 0.043], [1, 0.032]];
+  armFrame(s, () => s.loft(prof.filter(([t]) => t >= (o.from ?? -1) && t <= (o.to ?? 1)).map(([t, q]): Ring => ({ p: t < 0 ? [t * 0.36, 0.028 + t * 0.09, 0] : [0, -t * L, 0], r: [q * r * (1 + sl * 0.3), q * r * (1 + sl * 0.45)] })), p, { skin: ['shL', 'armL', 'foreL'], seg: 9, crease: 55, caps: true }));
 }
 /** Bein von der Hüfte bis zum Knöchel (links). */
 export function leg(s: Sculpt, p: Paint, o: { r?: number; muscle?: number; baggy?: number; to?: number } = {}) {
@@ -71,10 +71,10 @@ export function headShape(s: Sculpt, o: HeadOpt = {}) {
   const cy = c[1] + H * 0.46, lg = o.long ?? 1;
   return (u: number, v: number): V3 => { // u: Azimut 0..1 ab hinten über +X, v: 0 unten .. 1 oben
     const a = u * 2 * PI - PI, e = (v - 0.5) * PI, ca = Math.cos(e), x = Math.sin(a) * ca, y = Math.sin(e), z = Math.cos(a) * ca, ax = Math.abs(x), f = Math.max(0, z);
-    let rx = 0.36, rz = 0.44, ry = 0.54 * lg; const low = Math.max(0, -y); rx *= 1 - 0.3 * low * (1.4 - jaw * 0.6); const back = z < 0 ? 1.06 : 1; rz *= back * (1 - 0.18 * low * (z < 0 ? 1.6 : 0.3));
+    let rx = 0.36, rz = 0.44, ry = 0.54 * lg; const low = Math.max(0, -y); rx *= 1 - 0.2 * low * low * (1.6 - jaw * 0.6); const back = z < 0 ? 1.06 : 1; rz *= back * (1 - 0.18 * low * (z < 0 ? 1.6 : 0.3));
     let px = x * rx, py = y * ry, pz = z * rz + 0.02; if (y < -0.2 && z < 0.2) py = py * 0.86;
     const fx = ax, k = f > 0.15 ? 1 : 0;
-    pz += k * (0.17 * (o.nose ?? 1) * g(fx, y, 0, -0.14, 0.1, 0.15) + 0.08 * (o.nose ?? 1) * g(fx, y, 0, 0.04, 0.09, 0.16) + 0.05 * (o.browRidge ?? 1) * g(fx, y, 0.26, 0.2, 0.26, 0.07) - 0.085 * g(fx, y, 0.32, 0.04, 0.15, 0.1) + 0.035 * (o.cheek ?? 1) * g(fx, y, 0.5, -0.16, 0.16, 0.13) - 0.05 * (o.gaunt ?? 0) * g(fx, y, 0.46, -0.42, 0.16, 0.16) + 0.03 * g(fx, y, 0, -0.44, 0.16, 0.05) + 0.028 * g(fx, y, 0, -0.55, 0.16, 0.05) - 0.03 * g(fx, y, 0, -0.495, 0.2, 0.025) + 0.07 * jaw * g(fx, y, 0, -0.82, 0.24, 0.13));
+    pz += k * (0.12 * (o.nose ?? 1) * g(fx, y, 0, -0.17, 0.11, 0.1) + 0.05 * (o.nose ?? 1) * g(fx, y, 0, 0, 0.085, 0.15) + 0.05 * (o.browRidge ?? 1) * g(fx, y, 0.26, 0.2, 0.26, 0.07) - 0.085 * g(fx, y, 0.32, 0.04, 0.15, 0.1) + 0.035 * (o.cheek ?? 1) * g(fx, y, 0.5, -0.16, 0.16, 0.13) - 0.05 * (o.gaunt ?? 0) * g(fx, y, 0.46, -0.42, 0.16, 0.16) + 0.03 * g(fx, y, 0, -0.44, 0.16, 0.05) + 0.028 * g(fx, y, 0, -0.55, 0.16, 0.05) - 0.03 * g(fx, y, 0, -0.495, 0.2, 0.025) + 0.06 * jaw * g(fx, y, 0, -0.78, 0.3, 0.16));
     px *= 1 + 0.06 * (o.cheek ?? 1) * g(y, 0, -0.12, 0, 0.16, 1) - 0.08 * (o.gaunt ?? 0) * g(y, 0, -0.45, 0, 0.2, 1);
     return [c[0] + px * H, cy + py * H, c[2] + pz * H];
   };
@@ -85,13 +85,14 @@ export function head(s: Sculpt, p: Paint, o: HeadOpt = {}) {
       const sh = z > 0 ? 1 - 0.5 * G(x, y, 0.32, 0.05, 0.15, 0.1) - 0.22 * G(x, y, 0, -0.495, 0.2, 0.03) + 0.1 * G(x, y, 0, -0.1, 0.07, 0.2) - 0.12 * (o.age ?? 0) * G(x, y, 0.4, -0.4, 0.14, 0.2) : 1; row.push(s.vert(fn(u, v), p, 'head', u, 1 - v, sh)); } id.push(row); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(part);
   const ey = c[1] + H * (0.46 + 0.54 * 0.06), ez = c[2] + H * 0.375;
-  s.both(() => {
-    s.ball([H * 0.118, ey, ez - H * 0.03], [H * 0.056, H * 0.038, H * 0.045], { c: '#d8d4c8', rough: 0.3, ao: false, noise: 0 }, { skin: 'head', seg: 6, rows: 4, noOcc: true });
-    s.ball([H * 0.114, ey, ez + H * 0.006], [H * 0.025, H * 0.028, H * 0.014], o.eyes ?? { c: '#1c2230', rough: 0.2, ao: false }, { skin: 'head', seg: 6, rows: 3, noOcc: true });
-    s.tube([[H * 0.045, ey + H * 0.075, ez + H * 0.05], [H * 0.12, ey + H * 0.1, ez + H * 0.032], [H * 0.2, ey + H * 0.075, ez - H * 0.03]], (t) => H * 0.018 * (1 - t * 0.5), o.brow ?? { c: '#2b2018' }, { skin: 'head', seg: 4, steps: 3, noOcc: true });
+  s.both(() => { // Augapfel, Iris, Lid, Braue
+    s.ball([H * 0.125, ey, ez - H * 0.022], [H * 0.066, H * 0.046, H * 0.05], { c: '#cfcabd', rough: 0.3, ao: false, noise: 0 }, { skin: 'head', seg: 7, rows: 5, noOcc: true });
+    s.ball([H * 0.12, ey - H * 0.002, ez + H * 0.02], [H * 0.032, H * 0.036, H * 0.014], o.eyes ?? { c: '#141a26', rough: 0.2, ao: false }, { skin: 'head', seg: 7, rows: 3, noOcc: true });
+    s.tube([[H * 0.055, ey + H * 0.026, ez + H * 0.022], [H * 0.125, ey + H * 0.05, ez + H * 0.03], [H * 0.2, ey + H * 0.024, ez - H * 0.025]], (t) => H * 0.013 * (1 - t * 0.3), { ...p, c: typeof p.c === 'string' ? p.c : p.c, ao: true }, { skin: 'head', seg: 4, steps: 4, noOcc: true });
+    s.tube([[H * 0.045, ey + H * 0.09, ez + H * 0.062], [H * 0.12, ey + H * 0.115, ez + H * 0.05], [H * 0.21, ey + H * 0.085, ez - H * 0.02]], (t) => H * 0.02 * (1 - t * 0.55), o.brow ?? { c: '#2b2018' }, { skin: 'head', seg: 4, steps: 4, noOcc: true });
     if (o.ears !== false) s.loft([{ p: [H * 0.34, c[1] + H * 0.36, c[2] + H * 0.0], r: [H * 0.02, H * 0.035] }, { p: [H * 0.38, c[1] + H * 0.45, c[2] - H * 0.02], r: [H * 0.03, H * 0.06] }, { p: [H * (0.385 + (o.earPoint ?? 0) * 0.12), c[1] + H * (0.55 + (o.earPoint ?? 0) * 0.16), c[2] - H * (0.04 + (o.earPoint ?? 0) * 0.08)], r: [H * 0.014, H * 0.03] }], p, { skin: 'head', seg: 6, caps: true });
   });
-  if (o.lips) s.tube([[-H * 0.07, c[1] + H * 0.19, c[2] + H * 0.4], [0, c[1] + H * 0.186, c[2] + H * 0.445], [H * 0.07, c[1] + H * 0.19, c[2] + H * 0.4]], H * 0.018, { c: o.lips, rough: 0.5 }, { skin: 'head', seg: 4, steps: 4 });
+  if (o.lips) s.tube([[-H * 0.07, c[1] + H * 0.19, c[2] + H * 0.4], [0, c[1] + H * 0.186, c[2] + H * 0.44], [H * 0.07, c[1] + H * 0.19, c[2] + H * 0.4]], H * 0.015, { c: o.lips, rough: 0.5 }, { skin: 'head', seg: 4, steps: 4 });
   neck(s, o.neck ?? p);
 }
 export function neck(s: Sculpt, p: Paint, r = 1) { const n = s.rig.at('neck'), h = s.rig.at('head'); s.loft([{ p: [0, n[1] - 0.05, n[2] - 0.008], r: 0.06 * r }, { p: [0, (n[1] + h[1]) / 2, (n[2] + h[2]) / 2 - 0.006], r: 0.05 * r }, { p: [0, h[1] + 0.035, h[2] - 0.004], r: 0.056 * r }], p, { skin: ['neck', 'head', 'chest'], seg: 9, flat: true }); }
@@ -101,7 +102,7 @@ export function strands(s: Sculpt, p: Paint, list: { pts: V3[]; r: number; flat?
 /** Haarkappe über dem Schädel; `front` hebt den Haaransatz. */
 export function hairCap(s: Sculpt, p: Paint, o: { r?: number; front?: number; back?: number; part?: number } = {}) {
   const H = s.rig.body.head, c = s.rig.at('head'), r = o.r ?? 1.08, cy = c[1] + H * 0.46, part = s.begin({ skin: 'head', crease: 34 }), nu = s.seg(20, 10), nv = s.seg(7, 4), id: number[][] = [];
-  for (let j = 0; j <= nv; j++) { const row: number[] = []; for (let i = 0; i < nu; i++) { const a = (i / nu) * 2 * PI, f = 0.5 + 0.5 * Math.cos(a), lowE = -0.5 * (o.back ?? 1) + (0.98 + (o.front ?? 0)) * f ** 2.2 + 0.1 * Math.sin(a * 5) * (1 - f), e = PI / 2 + (lowE - PI / 2) * (j / nv), q = r + 0.05 * (i % 2) * (j / nv) + (j === nv ? -0.05 : 0); row.push(s.vert([c[0] + Math.sin(a) * Math.cos(e) * 0.37 * H * q, cy + Math.sin(e) * 0.55 * H * q, c[2] + (Math.cos(a) * Math.cos(e) * 0.45 + 0.01) * H * q], p, 'head', i / nu, j / nv, i % 2 ? 1.12 : 0.88)); } id.push(row); }
+  for (let j = 0; j <= nv; j++) { const row: number[] = []; for (let i = 0; i < nu; i++) { const a = (i / nu) * 2 * PI, f = 0.5 + 0.5 * Math.cos(a), lowE = -0.5 * (o.back ?? 1) + (1.12 + (o.front ?? 0)) * f ** 2.2 + 0.1 * Math.sin(a * 5) * (1 - f), e = PI / 2 + (lowE - PI / 2) * (j / nv), q = r + 0.05 * (i % 2) * (j / nv) + (j === nv ? -0.05 : 0); row.push(s.vert([c[0] + Math.sin(a) * Math.cos(e) * 0.37 * H * q, cy + Math.sin(e) * 0.55 * H * q, c[2] + (Math.cos(a) * Math.cos(e) * 0.45 + 0.01) * H * q], p, 'head', i / nu, j / nv, i % 2 ? 1.12 : 0.88)); } id.push(row); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = (i + 1) % nu; s.quad(id[j]![i]!, id[j + 1]![i]!, id[j + 1]![k]!, id[j]![k]!); } s.end(part);
 }
 export { curve };
