@@ -9,7 +9,7 @@ import type { Theme } from './theme';
 const HEAD = /* glsl */`
 uniform highp sampler2DArray uGround; uniform highp sampler2D uKind; uniform sampler2D uEdge; uniform vec3 uLo[11],uHi[11],uGap[11],uGapRaw[11]; uniform float uGapGlow[11]; uniform vec3 uRock,uRockLo; uniform float uSickle; float sickle=0.;
 struct GS{ vec3 c; vec2 n; vec3 g; float t; float gl; float w; };
-GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac){ float a=float(k)*1.1; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); if(k==6||k==10) r=mat2(1.); vec4 t=textureGrad(uGround,vec3(r*p/6.,float(k)),r*dx/6.,r*dy/6.);
+GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac){ float a=float(k)*1.1; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); if(k==10) r=mat2(1.); vec4 t=textureGrad(uGround,vec3(r*p/6.,float(k)),r*dx/6.,r*dy/6.);
  GS s; float to=clamp(t.b+(mac-.5)*.35,0.,1.); s.c=mix(uLo[k],uHi[k],smoothstep(.1,.8,to)); s.c=mix(s.c,uGap[k],t.a*(uGapGlow[k]>0.?.4:.7)); s.n=(t.rg*2.-1.)*r; s.t=t.b; s.gl=uGapGlow[k]*t.a; s.g=uGapRaw[k]*s.gl*(uGapGlow[k]>1.?2.2:1.1); s.w=k==4?1.:0.; return s; }
 `;
 const FRAG = /* glsl */`
@@ -35,7 +35,7 @@ export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   const { w, h } = m, kind = new Uint8Array(f.kind), edge = new Uint8Array(w * h);
   for (let i = 0; i < edge.length; i++) edge[i] = Math.max(0, Math.min(255, Math.round((f.sd[i]! / 16 + 0.5) * 255)));
   const kt = new THREE.DataTexture(kind, w, h, THREE.RedFormat); kt.unpackAlignment = 1; kt.needsUpdate = true;
-  const et = new THREE.DataTexture(edge, w, h, THREE.RedFormat); et.unpackAlignment = 1; et.minFilter = et.magFilter = THREE.LinearFilter; et.needsUpdate = true;
+  const et = new THREE.DataTexture(edge, w, h, THREE.RedFormat); et.unpackAlignment = 1; et.minFilter = et.magFilter = THREE.LinearFilter; et.needsUpdate = true; u.uEdgeMap.value = et;
   const W = (h: string) => new THREE.Color(...washColor(h)), C = (i: 0 | 1 | 2) => t.ground.map((g) => W(g[i])), extra = { uGround: { value: layers }, uKind: { value: kt }, uEdge: { value: et }, uLo: { value: C(0) }, uHi: { value: C(1) }, uGap: { value: C(2) }, uGapRaw: { value: t.ground.map((g) => new THREE.Color(g[2])) }, uGapGlow: { value: t.ground.map((g) => g[3]) }, uSickle: { value: t.sickles }, uRock: { value: W(t.rock) }, uRockLo: { value: W(t.rockLo) } };
   const mat = worldMaterial(u, skip, { ground: true, hatch: 0.5, head: HEAD, fragColor: FRAG, key: 'ground' }), prev = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { prev.call(mat, s, r); Object.assign(s.uniforms, extra); };
   // Gelände in Kacheln, 0,5-m-Raster nahe Rändern, sonst 1 m

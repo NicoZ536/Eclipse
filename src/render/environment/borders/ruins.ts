@@ -5,7 +5,7 @@ import { SURF } from '../../geo/Geo';
 import { SOLID } from '../../../contracts/ids';
 import { fbm2, noise2 } from '../../core/noise';
 import { along, runsOf, Spacing, type BorderKit, type Contour } from './common';
-import { shade } from './shapes';
+import { hang, shade } from './shapes';
 
 const drum = (k: Kit, r: number, h: number, s: number) => lathe([[r * 1.02, 0], [r, 0.05], [r * 0.95, h - 0.05], [r * 0.9, h]], 12, 0.1).rough(0.02, 3, s);
 /** Säulenreste: Stumpf, Paar mit Gebälk, umgestürzter Schaft, Kapitell im Schutt */
@@ -20,13 +20,13 @@ ExtraDefs.bh_column = { n: 5, tall: true, build(k, v) {
 ExtraDefs.bh_heap = { n: 4, build(k, v) {
   k.add(rock(1.25, 0.5, 1, v * 5 + 2, 1, 5).move(0, 0.02, 0), { c: shade(k.t.stone, -0.2), lo: k.t.stoneLo, top: k.t.moss, topAmt: k.t.mossAmt, edge: 0.4, surf: SURF.stone });
   for (let i = 0; i < 8; i++) { const a = i * 2.4 + v, d = 0.15 + i * 0.13, s = k.rnd(0.26, 0.5); k.add(box(s * k.rnd(1, 1.9), s * 0.8, s, 0.05).rough(0.03, 3, i).rotX(k.rnd(-0.5, 0.5)).rotZ(k.rnd(-0.5, 0.5)).rotY(a * 2).move(Math.sin(a) * d * 1.1, 0.38 - d * 0.32, Math.cos(a) * d * 0.95), k.stone({ topAmt: 0.45 })); }
-  if (v % 2) for (let i = 0; i < 2; i++) k.add(box(0.17, 2, 0.17, 0.02).rotZ(0.75 + i * 0.35).rotY(i * 1.9 + v).move(0.2, 0.15, 0.1), k.wood()); else k.vine(0.4, 0.62, 0.55, 0.7);
+  if (v % 2) for (let i = 0; i < 2; i++) k.add(box(0.17, 2, 0.17, 0.02).rotZ(0.75 + i * 0.35).rotY(i * 1.9 + v).move(0.2, 0.15, 0.1), k.wood()); else hang(k, 0.4, 0.62, 0.55, 0.7);
 } };
 /** halb verschütteter Bogenrest */
 ExtraDefs.bh_arch = { n: 2, tall: true, build(k, v) {
   const n = 9, R = 1.3; k.masonry(0.86, 2, 0.8, k.stone(), { x: -R - 0.3, bh: 0.5, bw: 0.86 }); k.masonry(0.86, v ? 1.2 : 1.9, 0.8, k.stone(), { x: R + 0.3, bh: 0.5, bw: 0.86 });
   for (let i = 0; i < n; i++) { if (v ? i > 4 : i === 7) continue; const a = Math.PI - ((i + 0.5) / n) * Math.PI; k.add(box(0.44, 0.56, 0.74, 0.05).move(0, -0.28, 0).rotZ(a - Math.PI / 2).move(Math.cos(a) * (R + 0.18), 1.9 + Math.sin(a) * (R + 0.18), k.rnd(-0.02, 0.02)), k.stone({ c: shade(k.t.stone, 0.1) })); }
-  k.debris(8, 1.3, k.stone(), 0.18, 0.44, v ? 0.8 : 0.2, 0.2); k.add(tube([[-R, 2.4, 0.4], [-R + 0.2, 1.6, 0.46], [-R + 0.1, 0.7, 0.48]], [0.05, 0.04, 0.02], 4), k.bark()); k.vine(-R + 0.15, 2.2, 0.48, 1.5);
+  k.debris(8, 1.3, k.stone(), 0.18, 0.44, v ? 0.8 : 0.2, 0.2); k.add(tube([[-R, 2.4, 0.4], [-R + 0.2, 1.6, 0.46], [-R + 0.1, 0.7, 0.48]], [0.05, 0.04, 0.02], 4), k.bark()); hang(k, -R + 0.15, 2.2, 0.48, 1.5);
 } };
 
 /** Ruinensaum: niedrige Mauerreste entlang des Rands, dahinter Säulen, Bögen und Schutthügel, überwachsen. */

@@ -4,7 +4,7 @@ import { rock } from '../../geo/Part';
 import { SOLID } from '../../../contracts/ids';
 import { fbm2, noise2 } from '../../core/noise';
 import { along, runsOf, Spacing, type BorderKit, type Contour } from './common';
-import { boulder, hexColumn, shade, strata, type Layer } from './shapes';
+import { hang, boulder, hexColumn, shade, strata, type Layer } from './shapes';
 
 /** Gemeinsame Schichthöhen: Bänke laufen dadurch über Modulgrenzen hinweg weiter. */
 const BEDS: [number, number, number][] = [[-0.5, 0.42, 0.3], [0.42, 0.62, 0.02], [0.62, 1.34, 0.2], [1.34, 1.5, -0.12], [1.5, 2.2, 0.12], [2.2, 2.36, 0.24], [2.36, 2.95, -0.1], [2.95, 3.4, -0.32]];
@@ -24,7 +24,7 @@ ExtraDefs.bc_wall = { n: 6, tall: true, build(k, v) {
   else { const s = v * 13 + 4; strata(k, cliffLayers(k, beds, 0.13), { w, depth: 1.7, bow: 0.5, amp: 0.4, seed: s, block: [0.85, 1.9], top: (x, i) => (i >= beds - 2 ? Math.max(0, noise2(x * 1.1 + s, i, 7) - 0.45) * 1.1 : 0) }); }
   // Absturzschutt am Fuß
   for (let i = 0; i < 4; i++) boulder(k, k.rnd(-1.4, 1.4), 0, k.rnd(0.35, 0.85), k.rnd(0.16, 0.36), v * 10 + i, k.rock({ topAmt: 0.3 }));
-  if (v % 3 === 0 && k.t.leafB && k.t.id !== 'ashlands' && k.t.id !== 'citadel') { k.vine(-0.7, BEDS[beds - 1]![1] - 0.05, 0.3, 1.5, k.leaf({ sway: 0, c: k.t.leafB })); k.vine(-0.45, BEDS[beds - 1]![1] - 0.1, 0.34, 1, k.leaf({ sway: 0, c: k.t.leafA })); k.vine(0.9, BEDS[beds - 1]![1] - 0.1, 0.16, 1.2, k.leaf({ sway: 0 })); }
+  if (v % 3 === 0 && k.t.leafB && k.t.id !== 'ashlands' && k.t.id !== 'citadel') { hang(k, -0.7, BEDS[beds - 1]![1] - 0.05, 0.3, 1.5, k.t.leafB); hang(k, -0.45, BEDS[beds - 1]![1] - 0.1, 0.34, 1, k.t.leafA); hang(k, 0.9, BEDS[beds - 1]![1] - 0.1, 0.16, 1.2); }
 } };
 /** Felsnadeln und freistehende Schichttürme für den oberen Rand */
 ExtraDefs.bc_crag = { n: 3, tall: true, build(k, v) {

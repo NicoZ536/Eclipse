@@ -4,7 +4,7 @@ import { blade, lathe, Part, tube } from '../../geo/Part';
 import { SOLID } from '../../../contracts/ids';
 import { fbm2, noise3 } from '../../core/noise';
 import { along, runsOf, Spacing, type BorderKit, type Contour } from './common';
-import { boulder, shade, strata } from './shapes';
+import { hang, boulder, shade, strata } from './shapes';
 
 /** Uferstein: flach gelagerte, vom Wasser gerundete Bänke */
 ExtraDefs.bs_shore = { n: 5, build(k, v) {
@@ -21,9 +21,9 @@ ExtraDefs.bs_lily = { n: 4, build(k, v) {
 ExtraDefs.bs_sunken = { n: 4, tall: true, build(k, v) {
   const st = (d = 0.08) => k.stone({ c: shade(k.t.stone, d), topAmt: 0.55, y0: -0.6 }), col = (h: number, s: number) => lathe([[0.36, -1.6], [0.34, h * 0.5], [0.3, h - 0.3], [0.32, h - 0.26], [0.32, h]], 12, 0.1).breakTop(h - 0.2, 0.35, 2, s);
   if (v === 0) { k.add(col(1.9, 1).rotZ(0.16).move(-0.9, 0, 0), st()); k.add(col(1, 2).rotZ(-0.1).rotX(0.1).move(0.9, 0, 0.3), st()); k.add(lathe([[0.34, 0], [0.33, 1.8]], 12, 0.1).rotX(1.35).rotY(0.7).move(0.2, -0.05, 0.7), st()); }
-  else if (v === 1) { for (const x of [-1.25, 1.25]) { k.block(0.72, 3, 0.72, x, -1.3, 0, st(), { bevel: 0.07, segs: 3, rough: 0.03 }); k.block(0.95, 0.2, 0.95, x, 1.65, 0, st(0.16), { bevel: 0.05 }); } for (let i = 0; i < 9; i++) { if (i === 6) continue; const a = Math.PI - ((i + 0.5) / 9) * Math.PI; k.block(0.44, 0.52, 0.66, Math.cos(a) * 1.3, 1.62 + Math.sin(a) * 1.3, 0, st(0.1), { rz: a - Math.PI / 2, bevel: 0.05 }); } for (let i = 0; i < 4; i++) k.vine(-0.5 + i * 0.34, 2.75 - Math.abs(i - 1.5) * 0.16, 0.36, k.rnd(0.6, 1.4)); }
+  else if (v === 1) { for (const x of [-1.25, 1.25]) { k.block(0.72, 3, 0.72, x, -1.3, 0, st(), { bevel: 0.07, segs: 3, rough: 0.03 }); k.block(0.95, 0.2, 0.95, x, 1.65, 0, st(0.16), { bevel: 0.05 }); } for (let i = 0; i < 9; i++) { if (i === 6) continue; const a = Math.PI - ((i + 0.5) / 9) * Math.PI; k.block(0.44, 0.52, 0.66, Math.cos(a) * 1.3, 1.62 + Math.sin(a) * 1.3, 0, st(0.1), { rz: a - Math.PI / 2, bevel: 0.05 }); } for (let i = 0; i < 4; i++) hang(k, -0.5 + i * 0.34, 2.75 - Math.abs(i - 1.5) * 0.16, 0.36, k.rnd(0.6, 1.4)); }
   else if (v === 2) { for (let i = 0; i < 5; i++) k.block(2.6 - i * 0.1, 0.3, 0.55, 0, -0.55 + i * 0.24, 0.9 - i * 0.48, st(i % 2 ? 0.02 : 0.12), { bevel: 0.05, segs: 3, rough: 0.03 }); k.add(col(1.5, 4).move(-1.5, 0, -0.8), st()); k.add(col(0.7, 5).move(1.5, 0, -0.8), st()); }
-  else { k.block(1.7, 1.5, 1.7, 0, -1.2, 0, st(), { bevel: 0.1, rough: 0.03 }); k.add(lathe([[0.5, 0], [0.42, 0.4], [0.56, 1], [0.7, 1.3], [0.36, 1.5], [0.24, 1.62], [0.3, 1.8], [0.27, 2.05], [0.05, 2.2]], 9, 0.06).rough(0.03, 3, 2).rotZ(0.09).move(0, 0.26, 0), st(0.14)); k.add(tube([[0.45, 1.5, 0], [0.85, 1.2, 0.25], [0.8, 0.75, 0.6]], [0.17, 0.14, 0.1], 6), st(0.14)); k.vine(-0.5, 1.5, 0.35, 1.2); }
+  else { k.block(1.7, 1.5, 1.7, 0, -1.2, 0, st(), { bevel: 0.1, rough: 0.03 }); k.add(lathe([[0.5, 0], [0.42, 0.4], [0.56, 1], [0.7, 1.3], [0.36, 1.5], [0.24, 1.62], [0.3, 1.8], [0.27, 2.05], [0.05, 2.2]], 9, 0.06).rough(0.03, 3, 2).rotZ(0.09).move(0, 0.26, 0), st(0.14)); k.add(tube([[0.45, 1.5, 0], [0.85, 1.2, 0.25], [0.8, 0.75, 0.6]], [0.17, 0.14, 0.1], 6), st(0.14)); hang(k, -0.5, 1.5, 0.35, 1.2); }
 } };
 
 export function buildWaterEdge(b: BorderKit, lines: Contour[]) {

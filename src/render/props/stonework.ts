@@ -146,13 +146,13 @@ export const rope = (a: V3, b: V3, sag: number, r = 0.022): Part => { const pts:
  * damit Falten und Fugen auch in der flachen Schattenlasur lesbar sind; danach den Tonwert senkrechter Flächen anheben.
  */
 export function relight(k: Kit, side = 1.65) {
-  const { tone, nor, col, mat } = k.g; let sum = 0, n = 0; for (let i = 0; i < tone.length; i++) if (mat[i * 4]! < 0.5) { sum += tone[i]!; n++; } const mean = sum / Math.max(1, n);
-  for (let i = 0; i < tone.length; i++) { if (mat[i * 4]! >= 0.5) continue; const t = Math.min(1, Math.max(0, (0.8 - Math.abs(nor[i * 3 + 1]!)) * 2.5)), f = Math.min(1.45, Math.max(0.3, (tone[i]! / mean) ** 2.4)), q = 1 + (f - 1) * t * 0.85; for (let c = 0; c < 3; c++) col[i * 3 + c] = Math.min(1, col[i * 3 + c]! * q); tone[i]! *= 1 + (side - 1) * t; }
+  const { tone, nor, col, mat } = k.g; let sum = 0, n = 0; for (let i = 0; i < tone.length; i++) if (mat[i * 4]! < 0.5 && Math.abs(nor[i * 3 + 1]!) < 0.6) { sum += tone[i]!; n++; } const mean = sum / Math.max(1, n);
+  for (let i = 0; i < tone.length; i++) { if (mat[i * 4]! >= 0.5) continue; const t = Math.min(1, Math.max(0, (0.8 - Math.abs(nor[i * 3 + 1]!)) * 2.5)), f = Math.min(1.75, Math.max(0.62, 1.4 * (tone[i]! / mean) ** 2)), q = 1 + (f - 1) * t; for (let c = 0; c < 3; c++) col[i * 3 + c] = Math.min(1, col[i * 3 + c]! * q); tone[i]! *= 1 + (side - 1) * t; }
 }
 /** Efeuteppich an einer Wand (Vorderseite +z): dicht an der Kante, in Zungen auslaufend */
 export function creeper(k: Kit, w: number, h: number, n: number, xf: (p: Part) => Part) {
   const p = new Part(), sd = k.r.int(0, 99); for (let i = 0; i < n * 0.62; i++) { const u = k.rnd(-0.5, 0.5), L = h * (0.25 + 0.75 * noise3(u * 4.5, sd, 1, sd)), y = -(k.r.next() ** 1.3) * L, s = k.rnd(0.19, 0.29) * (1 + y / h * 0.3), a = k.rnd(-0.6, 0.6), q = new Part(); q.vert(0, 0, 0.05); q.vert(s * 0.62, -s * 0.5, 0.11); q.vert(0, -s * 1.25, 0.15); q.vert(-s * 0.62, -s * 0.5, 0.11); p.add(q.quad(0, 3, 2, 1).rotZ(a).move(u * w, y, k.rnd(0, 0.05))); }
-  k.add(xf(p), k.leaf({ sway: 0, c: mix(k.t.leafA, k.t.leafB, 0.5), lo: k.t.leafA, vary: 0.3 }));
+  k.add(xf(p), k.leaf({ sway: 0, c: mix(k.t.leafB, '#ffffff', 0.15), lo: k.t.leafB, vary: 0.2 }));
 }
 /** Schutthaufen aus gestaffelten Quadern; größere Brocken innen */
 export function heap(k: Kit, n: number, r: number, s: number, x: number, z: number, paint: Paint) { for (let i = 0; i < n; i++) { const t = i / n, a = i * 2.39996 + k.rnd(-0.4, 0.4), d = Math.sqrt(t) * r, q = s * (1.15 - t * 0.6) * k.rnd(0.75, 1.25); k.add(box(q * k.rnd(1.1, 1.7), q * k.rnd(0.7, 1), q, i < n * 0.6 ? q * 0.13 : 0).rough(q * 0.09, 3, i).rotX(k.rnd(-0.45, 0.45)).rotZ(k.rnd(-0.45, 0.45)).rotY(k.rnd(0, 6.28)).move(x + Math.sin(a) * d, (1 - t) * s * 0.7 - q * 0.25, z + Math.cos(a) * d), paint); } }

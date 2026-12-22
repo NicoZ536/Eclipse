@@ -5,7 +5,7 @@ import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 export function createWorldUniforms() {
   return {
     uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFocus: { value: new THREE.Vector3() },
-    uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null },
+    uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null }, /** Randabstand: (r-0.5)*16 m, positiv = Füllung */ uEdgeMap: { value: null as THREE.Texture | null },
     uFogCol: { value: new THREE.Color() }, uFogDeep: { value: new THREE.Color() }, /** nah, fern, Bodennebel, Nässe */ uFogP: { value: new THREE.Vector4(24, 46, 0.3, 0) },
     /** eclipse, danger, arena, Wind */ uMood: { value: new THREE.Vector4(0, 0, 0, 1) }, uArena: { value: new THREE.Vector4(-1e4, -1e4, 1, 0) }, uAccent: { value: new THREE.Color() },
     uHeroGlow: { value: new THREE.Color(0.25, 0.32, 0.5) }, uRim: { value: new THREE.Color(0.2, 0.3, 0.5) }, uMoon: { value: new THREE.Vector3(0.4, 0.8, -0.3) }, uMoonCol: { value: new THREE.Color(1, 1, 1) }, /** 1 = Randlinien aus dem Blickwinkel, wenn kein Kantenpass läuft (Niedrig) */ uRimInk: { value: 0 },
@@ -36,7 +36,7 @@ float inkDots=0.; /* 1 = punktieren statt schraffieren */
 /** Druckbild: zwei harte Lichtstufen (Licht, Halbton, Schatten), am Übergang und im Schatten gravierte Linien, Schatten als violettblaue Lasur. */
 vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec3 glow,vec3 wp,vec3 ep,vec3 en){
  lit+=loc; float l=dot(lit,vec3(.299,.587,.114)); vec3 tint=lit/max(max(lit.r,max(lit.g,lit.b)),.001);
- float t=clamp((1.-exp(-l*1.35))*1.1*toneK,0.,1.),e=clamp(fwidth(t)*.7,.006,.05); float hi=smoothstep(.62-e,.62+e,t),mid=smoothstep(.36-e,.36+e,t);
+ float t=clamp((1.-exp(-l*1.35))*1.1*toneK,0.,1.),e=clamp(fwidth(t)*.7,.006,.05); float hi=smoothstep(.62-e,.62+e,t),mid=smoothstep(.31-e,.31+e,t);
  float g=clamp(dot(glow,vec3(.5)),0.,1.),fog=clamp(smoothstep(uFogP.x,uFogP.y,distance(wp.xz,uFocus.xz)),0.,1.);
  float th=clamp(t+hi*.2-(1.-mid)*.04,0.,1.); float h=inkDots>.5?engDots(ep,en,th):engHatchAt(ep,en,vec3(0.),th);
  float ink=max(h*hatchK*mix(.92,.8,mid),inkK*mix(1.,.75,hi))*uHatch*(1.-g*.9)*(1.-fog*.6);
@@ -59,7 +59,7 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
   const m = new THREE.MeshLambertMaterial({ side: o.side ?? THREE.FrontSide, fog: false, transparent: !!o.transparent });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, engraveUniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN; uniform float uTime; uniform vec4 uMood;\n${o.hole ? RETRACT : ''}${o.vhead ?? ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN; uniform float uTime; uniform vec4 uMood; ${o.ground || o.hole ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.hole ? RETRACT : ''}${o.vhead ?? ''}`)
       .replace('#include <project_vertex>', `vec4 wP=vec4(transformed,1.); vec3 wN=objectNormal; vec3 wA=vec3(0.);
 #ifdef USE_BATCHING
  wP=batchingMatrix*wP; wN=mat3(batchingMatrix)*wN; wA=batchingMatrix[3].xyz;
@@ -76,6 +76,7 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
  hs=getBatchingColor(getIndirectIndex(gl_DrawID)).xy;
 #endif
  float rt=max(retract(wA.xz,uHero.xz,hs.x,hs.y),retract(wA.xz,uHero2.xz,hs.x,hs.y)); wP.y=wA.y+(wP.y-wA.y)*(1.-rt*(1.-.45/max(hs.x,.6))); wP.xz=wA.xz+(wP.xz-wA.xz)*(1.-.3*rt);` : ''}
+ ${o.ground || o.hole ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
  ${o.vertex ?? ''}
  vWPos=wP.xyz; vWNor=wN; vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN;\n${WORLD_GLSL}${INK_GLSL}${o.head ?? ''}`)

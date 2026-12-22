@@ -2,6 +2,7 @@ import type { Paint } from '../../geo/Geo';
 import { noise3 } from '../../core/noise';
 import { Part, rock } from '../../geo/Part';
 import type { Kit } from '../../props/kit';
+import { leafString } from '../../props/foliage';
 
 /** Farbe aufhellen (k > 0) oder abdunkeln (k < 0) */
 export function shade(hex: string, k: number): string {
@@ -52,3 +53,5 @@ export function spike(r: number, h: number, sides: number, lean: number, seed: n
 }
 /** kleiner Findling */
 export function boulder(k: Kit, x: number, y: number, z: number, s: number, seed: number, paint: Paint, flat = 0.75) { k.add(rock(s, s * flat, s * 0.85, seed, 1, 6).rotY(seed * 1.7).move(x, y, z), paint); }
+/** hängende Blattranke vor einer Fläche */
+export function hang(k: Kit, x: number, y: number, z: number, len: number, c = k.t.leafB) { k.add(leafString([[x, y, z - 0.12], [x + 0.05, y - 0.06, z + 0.04], [x + k.rnd(-0.12, 0.12), y - len * 0.55, z + 0.05], [x + k.rnd(-0.15, 0.15), y - len, z + 0.03]], 0.24, 0.27, () => k.r.next(), 0.7), k.leaf({ sway: 0, c })); }

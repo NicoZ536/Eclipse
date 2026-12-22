@@ -51,9 +51,9 @@ const MV = /* glsl */`
 attribute vec4 aSeed; uniform float uTime; uniform vec3 uFocus,uHero,uHero2; uniform vec4 uMood; varying vec2 vP; varying vec3 vW; varying float vA,vR;
 void main(){ vP=position.xy; float s=aSeed.w, B=46.; vec2 o=uFocus.xz-B*.5+vec2(0.,3.); vec2 c=o+mod(aSeed.xz*B+uTime*vec2(.16,.07)*(.6+s)*uMood.w-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-3.)); vA=smoothstep(B*.5,B*.5-6.,edge)*(.65+.35*sin(uTime*.13+s*40.)); float a=.55+(aSeed.y-.5)*.5; vec2 e=vec2(cos(a),-sin(a)); vec2 p=vP*vec2(5.4+3.6*s,1.5+1.1*aSeed.y); vec3 w=vec3(c.x+e.x*p.x-e.y*p.y,.22+.55*aSeed.y,c.y+e.y*p.x+e.x*p.y); w.y+=.18*sin(vP.x*3.+s*20.); vR=s*31.; vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const MF = /* glsl */`
-uniform sampler2D uDetail; uniform float uTime,uLinePx,uAmt; uniform vec3 uFogCol,uHero,uHero2,uInkM; varying vec2 vP; varying vec3 vW; varying float vA,vR;
+uniform sampler2D uDetail,uEdgeMap; uniform vec2 uMapInv; uniform float uTime,uLinePx,uAmt; uniform vec3 uFogCol,uHero,uHero2,uInkM; varying vec2 vP; varying vec3 vW; varying float vA,vR;
 ${ENGRAVE_GLSL}
-void main(){ float n=texture2D(uDetail,vP*vec2(.16,.07)+vec2(vR+uTime*.004,vR*.37)).a, n2=texture2D(uDetail,vP*vec2(.34,.2)-vec2(uTime*.007,vR)).a; float env=(1.-vP.x*vP.x)*(1.-pow(min(1.,abs(vP.y*1.12+(n-.5)*1.1+sin(vP.x*3.1+vR)*.24)),2.)); env=smoothstep(.12,.8,env*(.45+1.1*n)); float open=smoothstep(1.8,5.,distance(vW.xz,uHero.xz))*smoothstep(1.8,5.,distance(vW.xz,uHero2.xz)); float k=env*vA*open*uAmt; if(k<.006) discard;
+void main(){ float n=texture2D(uDetail,vP*vec2(.16,.07)+vec2(vR+uTime*.004,vR*.37)).a, n2=texture2D(uDetail,vP*vec2(.34,.2)-vec2(uTime*.007,vR)).a; float env=(1.-vP.x*vP.x)*(1.-pow(min(1.,abs(vP.y*1.12+(n-.5)*1.1+sin(vP.x*3.1+vR)*.24)),2.)); env=smoothstep(.12,.8,env*(.45+1.1*n)); float open=smoothstep(1.8,5.,distance(vW.xz,uHero.xz))*smoothstep(1.8,5.,distance(vW.xz,uHero2.xz)); float solid=(texture2D(uEdgeMap,vW.xz*uMapInv).r-.5)*16.; /* Nebel nur jenseits des Spielfelds */ float k=env*vA*open*uAmt*smoothstep(.3,2.6,solid); if(k<.006) discard;
  float y=vP.y*1.7+sin(vP.x*3.1+vR+n*4.)*.3+sin(vP.x*7.3-vR)*.06+(n2-.5)*.55; float ln=engLines(y,clamp(.62*env*(.35+.9*n2),0.,.6)); float a=k*(.13+.95*ln); gl_FragColor=vec4(uInkM,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -82,7 +82,7 @@ export function createWeather(ctx: EnvCtx): EnvModule {
   if (total) { const modes = new Float32Array(total); let i = 0; for (const [m, c] of mix) for (let k = 0; k < c; k++) modes[i++] = m;
     const glow = C(id === 'hub' ? '#ffc070' : t.glow), wet = kind === 'rain', flake = wet ? C('#a8d8dc').multiplyScalar(0.8) : C('#a89a92').multiplyScalar(0.55);
     add(total, PV, PF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMood: u.uMood, uInk: engraveUniforms.uInk, uGlow: { value: glow }, uLeafA: { value: C('#b58a46').multiplyScalar(0.75) }, uLeafB: { value: C('#8f9a58').multiplyScalar(0.7) }, uFlake: { value: flake }, uEmber: { value: C('#ff6a1e') } }, 6, modes); }
-  const [mn, amt] = MIST[id], fogs = Math.round(mn * (0.4 + 0.6 * q.particles)); add(fogs, MV, MF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uHero2: u.uHero2, uMood: u.uMood, uDetail: u.uDetail, uFogCol: u.uFogCol, uLinePx: engraveUniforms.uLinePx, uAmt: { value: amt }, uInkM: { value: pale } }, 4);
+  const [mn, amt] = MIST[id], fogs = Math.round(mn * (0.4 + 0.6 * q.particles)); add(fogs, MV, MF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uHero2: u.uHero2, uMood: u.uMood, uDetail: u.uDetail, uEdgeMap: u.uEdgeMap, uMapInv: u.uMapInv, uFogCol: u.uFogCol, uLinePx: engraveUniforms.uLinePx, uAmt: { value: amt }, uInkM: { value: pale } }, 4);
   if (q.tier !== 'low' && (id === 'woods' || id === 'hub')) add(id === 'woods' ? 9 : 5, SV, SF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMoon: u.uMoon, uMoonCol: u.uMoonCol, uDetail: u.uDetail, uLinePx: engraveUniforms.uLinePx }, 5);
   return { dispose() { for (const { g, m, o } of quads) { root.remove(o); g.dispose(); m.dispose(); } } };
 }

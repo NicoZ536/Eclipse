@@ -28,8 +28,8 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(
  vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(.95-qw,.95+qw,q)); col=mix(col,uDeep,smoothstep(2.9-qw,2.9+qw,q));
  // Küstenlinien: Abstand wächst seewärts, Strich schwillt an und reißt ab
  float near=1.-smoothstep(2.4,5.6,q); float shore=inkLine(pow(max(q,0.)+.05,.7)*3.4-t*.1,(.08+.36*smoothstep(.36,.72,c))*near);
- // Wellenstriche quer zum Wind
- vec2 w=vec2(dot(P,vec2(.86,.51)),dot(P,vec2(-.51,.86))); float ph=w.y*1.5+sin(w.x*.55+b*4.+t*.5)*.25+(a-.5)*2.6+t*.12;
+ // Wellenstriche, im Bild annähernd waagerecht (Kamera dreht nie)
+ vec2 w=vec2(dot(P,vec2(.77,-.64)),dot(P,vec2(.64,.77))); float ph=w.y*1.5+sin(w.x*.55+b*4.+t*.5)*.22+(a-.5)*1.3+t*.12;
  float brk=nz(vec2(w.x*.035,w.y*.11)+t*vec2(.006,0.)); float wave=inkLine(ph,.42*smoothstep(.46,.68,brk)*(1.-near*.85));
  float crest=inkLine(ph+.36,.26*smoothstep(.54,.72,brk)*(1.-near*.7));
  vec3 lit=(uMoonCol*.62+.12+loc*.6); vec3 o=col*lit*uPaper; vec3 hi=mix(uPaper,uShallow*1.6,.45)*(uMoonCol*.75+loc*.5);
@@ -57,14 +57,14 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.04+t*vec2(.0035,.002)), b=nz(P
 #else
  vec3 v=plates(F*.62+(vec2(b,c)-.5)*.5);
 #endif
- float open=smoothstep(.6,.76,a+.12*(b-.5))*.26+(1.-smoothstep(.1,1.1,s))*.2; float gap=v.x-(.035+open+(c-.5)*.07); float fw=fwidth(gap)+.004;
+ float open=smoothstep(.62,.8,a+.12*(b-.5))*.17+(1.-smoothstep(.1,1.1,s))*.2; float gap=v.x-(.035+open+(c-.5)*.07); float fw=fwidth(gap)+.004;
  float melt=1.-smoothstep(-fw,fw,gap);
  // Kruste
  vec3 loc=worldLight(vec3(P.x,0.,P.y),vec3(0.,1.,0.)); float tone=clamp(.3+.55*c+v.y*.25,0.,1.); vec3 cr=uDeep*(.75+.5*v.y)*(uMoonCol*.6+loc*.35)*uPaper;
  float ink=max(engHatchAt(vec3(F.x,c*.6,F.y),vec3(0.,1.,0.),vec3(0.),tone*.72)*.8,inkLine(v.x*5.5+v.y*3.+c*.8,.24*smoothstep(.12,.3,v.x))*.7)*uHatch; cr=mix(cr,uInk,ink*.85);
  cr+=vec3(1.,.2,.03)*exp(-max(gap,0.)*16.)*1.1*pulse; cr=mix(cr,uInk*.6,(1.-smoothstep(fw,fw*3.,abs(gap-fw*1.5)))*.75);
  // Schmelze: goldener Kern, rote Strömungslinien
- float dep=clamp(-gap*7.,0.,1.); float fl=inkLine(dot(F,vec2(.7,.7))*1.3+b*5.+a*4.+t*.2,.34+.2*(c-.5)); vec3 hot=mix(vec3(1.,.24,.035),vec3(1.,.66,.2),dep); hot=mix(hot*1.75,vec3(.9,.13,.02)*1.05,fl*.8*smoothstep(.02,.3,dep)); hot=mix(hot,vec3(2.1,1.55,.75),smoothstep(.62,.95,dep)*(1.-fl)*.6);
+ float dep=clamp(-gap*7.,0.,1.); float fl=inkLine(dot(F,vec2(.7,.7))*1.3+b*5.+a*4.+t*.2,.34+.2*(c-.5)); vec3 hot=mix(vec3(1.,.24,.035),vec3(1.,.66,.2),dep); hot=mix(hot*1.3,vec3(.8,.12,.02),fl*.8*smoothstep(.02,.3,dep)); hot=mix(hot,vec3(1.6,1.05,.42),smoothstep(.62,.95,dep)*(1.-fl)*.6);
  vec3 o=mix(cr,hot*pulse,melt);
  float rim=(1.-smoothstep(.0,.32,s+(c-.5)*.5)); o=mix(o,vec3(1.9,.85,.22)*pulse,rim*.85); o=mix(o,uFogDeep,smoothstep(9.,18.,vSd)*.55);
  gl_FragColor=vec4(worldFog(o,vec3(P.x,-.1,P.y)),1.);${TAIL}}`;
@@ -75,16 +75,16 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
  float k=f+g*.18, body=smoothstep(.42,.7,m+(f-.5)*.5), sw=smoothstep(.3,.75,g), bk=body+(g-.5)*.3, bw=fwidth(bk)+.01; float bank=smoothstep(.5-bw,.5+bw,bk);
  float ln=inkLine(k*13.,(.08+.34*sw)*body), edge=smoothstep(.4,3.4,vSd);
  vec3 D=normalize(vW-cameraPosition), S=normalize(vec3(-.608,-.731,-.31)); float ds=dot(D,S), glow=smoothstep(.72,1.,ds); vec3 gold=GOLD*(1.+.12*sin(uTime*.6));
- if(uLayer>.5){ vec3 tint=mix(uShallow*.55,gold*.8,glow*.8)+uGlow*uMood.x*.5; float al=clamp(ln*.55+bank*.16,0.,1.)*edge; gl_FragColor=vec4(worldFog(tint,vec3(P.x/1.25,-.1,P.y/1.25)),al); }
+ if(uLayer>.5){ vec3 tint=mix(uShallow*.38,gold*.5,glow*.8)+uGlow*uMood.x*.5; float al=clamp(ln*.5+bank*.12,0.,1.)*edge; gl_FragColor=vec4(worldFog(tint,vec3(P.x/1.25,-.1,P.y/1.25)),al); }
  else {
   // Himmel unter dem Boden: abgestufte Höfe um die Sonne, darin Strahlenlinien
   vec3 sun=blackSun(normalize(D+vec3((g-.5)*.006)),S,.088,3.6); float hs=ds+(g-.5)*.012,hw=fwidth(hs)+.0006; float halo=smoothstep(.965-hw,.965+hw,hs)*.5+smoothstep(.91-hw,.91+hw,hs)*.3+smoothstep(.8-hw,.8+hw,hs)*.2;
-  vec3 o=mix(uDeep,mix(uDeep*1.7,gold*.34,.55),halo); vec3 a=normalize(cross(S,vec3(0.,1.,0.))),b=cross(a,S); vec2 sp=vec2(dot(D,a),dot(D,b)); float an=atan(sp.y,sp.x)/6.2832+.5; float rays=inkLine(an*90.,.3*smoothstep(.86,.985,ds)*smoothstep(.35,.6,nz(vec2(an*2.,length(sp)*.7-t*.01))));
-  o=mix(o,gold*.62,rays*.7); o=mix(o,mix(uShallow*.3,gold*.4,glow*.6),bank*.55); o=mix(o,uInk*.8,inkLine(k*13.+.5,.3*bank)*.75); o+=mix(uShallow*.4,gold*.55,glow)*ln*.7;
+  vec3 o=mix(uDeep,mix(uDeep*1.5,gold*.2,.5),halo); vec3 a=normalize(cross(S,vec3(0.,1.,0.))),b=cross(a,S); vec2 sp=vec2(dot(D,a),dot(D,b)); float an=atan(sp.y,sp.x)/6.2832+.5; float rays=inkLine(an*90.,.3*smoothstep(.86,.985,ds)*smoothstep(.35,.6,nz(vec2(an*2.,length(sp)*.7-t*.01))));
+  o=mix(o,gold*.45,rays*.65); o=mix(o,mix(uShallow*.17,gold*.2,glow*.6),bank*.55); o=mix(o,uInk*.8,inkLine(k*13.+.5,.3*bank)*.75); o+=mix(uShallow*.26,gold*.36,glow)*ln*.7;
   float cr=inkLine(w.x*9.+f*2.,.05*smoothstep(.55,.7,w.y)); o+=uGlow*cr*(.8+uMood.x*1.4); o=mix(o,uInk*.35,sun.x); o=mix(o,gold*1.25,sun.y); o=mix(uFogDeep*.7,o,edge*.97); gl_FragColor=vec4(worldFog(o,vec3(P.x,-.1,P.y)),1.); }${TAIL}}`;
 
 /** Wassertöne je Region, gedämpft (Umgebung bleibt unter 25 % Sättigung) */
-const DEEP: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#4a4a66', '#9a98a4'], woods: ['#46565c', '#98a496'], valtheris: ['#48445e', '#a09aa8'], sanctum: ['#3a5c6a', '#8fb0a8'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'] };
+const DEEP: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#4a4a66', '#9a98a4'], woods: ['#44526a', '#8f9ea4'], valtheris: ['#48445e', '#a09aa8'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'] };
 const CRUST = '#6a5c5e';
 /** Überstand über den Kartenrand wie beim Gelände */ const PAD = 8;
 
@@ -103,6 +103,6 @@ export function createLiquids(c: EnvCtx): EnvModule {
   const base = { uDeep: C(deep), uShallow: C(shallow), uGlow: C(c.theme.glow) };
   if (has.has(SOLID.water)) surface(SOLID.water, -0.18, -0.6, mat(WATER, base));
   if (has.has(SOLID.lava)) surface(SOLID.lava, -0.2, -0.6, mat(LAVA, { ...base, uDeep: C(CRUST) }));
-  if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : '#9a8cc0'), uGlow: C(c.theme.glow) }; surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) surface(SOLID.void, -3.4, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
+  if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : '#9a8cc0'), uGlow: C(c.theme.glow) }; surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
   return { dispose() { c.root.remove(group); for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); } };
 }

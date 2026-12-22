@@ -7,6 +7,7 @@ import { worldMaterial, type WorldMatOpts, type WorldUniforms } from '../core/wo
 import { bakeLightMap, type LightPool } from '../core/lights';
 import { damp } from '../../core/math';
 import { clearPropCache } from '../props';
+import { buildingLights } from '../props/buildings';
 import { buildField, type Field } from './field';
 import { createGround } from './ground';
 import { createPropField } from './propField';
@@ -30,7 +31,8 @@ export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
   const { scene, u, q } = d, theme = THEMES[map.regionId], field = buildField(map), root = new THREE.Group(), mats = new Map<string, THREE.MeshLambertMaterial>(), placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(); scene.add(root); clearPropCache([map.regionId, 'hub']);
   const ctx: EnvCtx = { root, map, field, theme, q, u, tex: d.tex, place: (p) => placed.push(p), light: (l) => lights.push(l),
     material(o: WorldMatOpts = {}) { const k = JSON.stringify([o.hole, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
-  for (const p of map.props) { placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: p.kind.startsWith('b_') ? 0 : undefined }); const l = propLight(p, theme); if (l && !lights.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.8)) lights.push(l); }
+  for (const p of map.props) { placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: p.kind.startsWith('b_') ? 0 : undefined }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }
+    const l = propLight(p, theme); if (l && !lights.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.8)) lights.push(l); }
   const mods: EnvModule[] = [createBorders(ctx), createLiquids(ctx), createInteractables(ctx), createGates(ctx)];
   const lm = bakeLightMap(map, lights); d.lights.map = lights;
   const C = (h: string) => new THREE.Color(h), base = { fog: C(theme.fog), deep: C(theme.fogDeep), moon: C(theme.moon), sky: C(theme.ambSky), ground: C(theme.ambGround), rim: C(theme.rim) }, ecl = { fog: C('#1c0a38'), moon: C('#c07bff'), sky: C('#5a35a8') };

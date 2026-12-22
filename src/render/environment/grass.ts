@@ -46,7 +46,7 @@ function models(t: Theme): THREE.BufferGeometry[] {
 
 export function createGrass(ctx: EnvCtx): EnvModule {
   const { map, field, theme: t, q } = ctx, R = q.tier === 'high' ? 19 : q.tier === 'medium' ? 17 : 14, seed = map.seed % 997, geos = models(t), dens = t.grass, stone = new Set<number>([GROUND.path, GROUND.stone, GROUND.tile, GROUND.dirt, GROUND.ash]);
-  const mat = ctx.material({ side: THREE.DoubleSide, hatch: 0.5, key: 'grass', vhead: 'attribute vec2 aTint; uniform vec3 uHero,uHero2,uFocus; varying vec2 vRoot;',
+  const mat = ctx.material({ side: THREE.DoubleSide, hatch: 0.5, key: 'grass', vhead: 'attribute vec2 aTint; varying vec2 vRoot;',
     vertex: /* glsl */`
  { float hy=max(0.,wP.y-wA.y); vec2 d=wA.xz-uHero.xz; float e=length(d), k=smoothstep(1.05,.15,e); vec2 d2=wA.xz-uHero2.xz; float e2=length(d2), k2=smoothstep(1.05,.15,e2);
   wP.xz+=(d/max(e,.05)*k+d2/max(e2,.05)*k2)*hy*1.15; wP.y-=hy*(k+k2)*.62; float g=smoothstep(${R.toFixed(1)},${(R - 4).toFixed(1)},distance(wA.xz,uFocus.xz)); wP.xyz=wA+(wP.xyz-wA)*g; }

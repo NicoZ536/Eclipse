@@ -1,5 +1,5 @@
 import { SURF } from '../../geo/Geo';
-import { ico, lathe, Part, tube, type V3 } from '../../geo/Part';
+import { ico, lathe, tube, type V3 } from '../../geo/Part';
 import type { Kit } from '../kit';
 import { barrel, beam, coals, dais, fire, group, ivy, palette, pole, post, shield, slab, stack, standard, tinted, weaponRack, weeds, type Pal } from './parts';
 import { shingles, spun } from './surface';
