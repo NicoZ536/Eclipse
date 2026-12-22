@@ -26,7 +26,9 @@ export function controlPlayers(w: World, _dt: number) {
 
     let want: string | null = null;
     for (const [bit, get] of SLOTS) if (down & bit) { want = get(a); if (!want) w.emit({ type: 'denied', playerId: a.id, reason: 'none' }); break; }
-    if (want) { a.mem.buf = want; a.mem.bufT = w.state.time; }
+    // Schnelles Klicken auf Angriff verdrängt keine bereits gepufferte Fähigkeit oder Rolle.
+    const kept = want === 'light' && a.mem.buf && a.mem.buf !== 'light' && w.state.time - a.mem.bufT <= BUFFER;
+    if (want && !kept) { a.mem.buf = want; a.mem.bufT = w.state.time; }
     if (down & BTN.potion) drinkPotion(w, a);
     // Gehaltene Angriffstaste führt die Kette von selbst fort.
     if (!a.mem.buf && b & BTN.attack && !i.guard && (!a.action || a.action.phase === 'recover')) { a.mem.buf = 'light'; a.mem.bufT = w.state.time; }
