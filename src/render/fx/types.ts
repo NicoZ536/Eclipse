@@ -27,8 +27,8 @@ export type Range = number | [number, number];
  * Atlaskanäle: a = Form, r = Kernglut, g = Tuschelinie, b = Ätzrauschen. Tusche bleibt auch bei add = 1 deckend, Formen lösen sich am Ende auf.
  * `size` = Durchmesser. Flamme, Rune, Ring, Blase, Blitz stehen ohne `spin` aufrecht, alles andere beliebig gedreht; `spin: 0` = aufrecht.
  * Farbe mit hdr ≥ ~2 leuchtet (Bloom); Dunkles (Schatten, Rauch) mit add 0 und hdr 1.
+ * Partikelstoß. Alle Angaben in Metern/Sekunden/Radiant; Bewegung wird vollständig im Vertexshader berechnet.
  */
-/** Partikelstoß. Alle Angaben in Metern/Sekunden/Radiant; Bewegung wird vollständig im Vertexshader berechnet. */
 export interface Burst {
   sprite: number; n: number; x: number; y: number; z: number; /** Streuradius am Start */ r?: number; /** true = nur auf dem Kreisrand starten */ rim?: boolean;
   /** Hauptrichtung (Gierwinkel) und halber Öffnungswinkel; ohne dir rundum */ dir?: number; spread?: number;

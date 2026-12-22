@@ -75,7 +75,7 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
  float k=f+g*.18, body=smoothstep(.42,.7,m+(f-.5)*.5), sw=smoothstep(.3,.75,g), bk=body+(g-.5)*.3, bw=fwidth(bk)+.01; float bank=smoothstep(.5-bw,.5+bw,bk);
  float ln=inkLine(k*13.,(.08+.34*sw)*body), edge=smoothstep(.4,3.4,vSd);
  vec3 D=normalize(vW-cameraPosition), S=normalize(vec3(-.608,-.731,-.31)); float ds=dot(D,S), glow=smoothstep(.72,1.,ds); vec3 gold=GOLD*(1.+.12*sin(uTime*.6));
- if(uLayer>.5){ vec3 tint=mix(uShallow*.38,gold*.5,glow*.8)+uGlow*uMood.x*.5; float al=clamp(ln*.5+bank*.12,0.,1.)*edge; gl_FragColor=vec4(worldFog(tint,vec3(P.x/1.25,-.1,P.y/1.25)),al); }
+ if(uLayer>.5){ vec3 tint=mix(uShallow*.38,gold*.5,glow*.8)+uGlow*uMood.x*.5; float al=clamp(ln*.5+bank*.12,0.,1.)*edge*(1.-.9*blackSun(D,S,.088,1.5).x); gl_FragColor=vec4(worldFog(tint,vec3(P.x/1.25,-.1,P.y/1.25)),al); }
  else {
   // Himmel unter dem Boden: abgestufte Höfe um die Sonne, darin Strahlenlinien
   vec3 sun=blackSun(normalize(D+vec3((g-.5)*.006)),S,.088,3.6); float hs=ds+(g-.5)*.012,hw=fwidth(hs)+.0006; float halo=smoothstep(.965-hw,.965+hw,hs)*.5+smoothstep(.91-hw,.91+hw,hs)*.3+smoothstep(.8-hw,.8+hw,hs)*.2;
@@ -87,15 +87,16 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
 const DEEP: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#4a4a66', '#9a98a4'], woods: ['#44526a', '#8f9ea4'], valtheris: ['#48445e', '#a09aa8'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'] };
 const CRUST = '#6a5c5e';
 /** Überstand über den Kartenrand wie beim Gelände */ const PAD = 8;
+/** Abgrund: weiter, weil die tiefe Fläche schräg eingesehen wird */ const PAD_VOID = 32;
 
 /** Flüssigkeitsflächen je Füllung in 16-m-Kacheln; nur Zellen dieser Füllung bis zur Sichtgrenze der Ränder. */
 export function createLiquids(c: EnvCtx): EnvModule {
   const { w, h, sd, near } = c.field, T = 16, geos: THREE.BufferGeometry[] = [], mats: THREE.ShaderMaterial[] = [], group = new THREE.Group(), low = c.q.tier === 'low', C = (s: string) => ({ value: new THREE.Color(s) }), [deep, shallow] = DEEP[c.theme.id]; c.root.add(group);
   const mat = (frag: string, u: Record<string, THREE.IUniform>, o: THREE.ShaderMaterialParameters = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: (low ? '#define LOW\n' : '') + frag, uniforms: Object.assign({}, c.u, engraveUniforms, u), ...o }); mats.push(m); return m; };
-  const surface = (fill: number, y: number, from: number, m: THREE.ShaderMaterial, order = 0) => {
-    for (let tz = -PAD; tz < h + PAD; tz += T) for (let tx = -PAD; tx < w + PAD; tx += T) {
-      const pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(); const v = (x: number, z: number) => { const k = (z + PAD) * (w + PAD * 2 + 1) + x + PAD; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length)); pos.push(x, y, z); as.push(c.field.sdAt(x, z)); } return i; };
-      for (let z = tz; z < Math.min(h + PAD, tz + T); z++) for (let x = tx; x < Math.min(w + PAD, tx + T); x++) { const i = Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x)); if (near[i] !== fill || sd[i]! < from || sd[i]! > 24) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
+  const surface = (fill: number, y: number, from: number, m: THREE.ShaderMaterial, order = 0) => { const pad = fill === SOLID.void ? PAD_VOID : PAD, far = fill === SOLID.void ? 99 : 24;
+    for (let tz = -pad; tz < h + pad; tz += T) for (let tx = -pad; tx < w + pad; tx += T) {
+      const pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(); const v = (x: number, z: number) => { const k = (z + pad) * (w + pad * 2 + 1) + x + pad; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length)); pos.push(x, y, z); as.push(c.field.sdAt(x, z)); } return i; };
+      for (let z = tz; z < Math.min(h + pad, tz + T); z++) for (let x = tx; x < Math.min(w + pad, tx + T); x++) { const i = Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x)); if (near[i] !== fill || sd[i]! < from || sd[i]! > far) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
       if (!idx.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSd', new THREE.Float32BufferAttribute(as, 1)); g.setIndex(idx); g.computeBoundingSphere(); geos.push(g); const mesh = new THREE.Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.renderOrder = order; group.add(mesh);
     }
   };
