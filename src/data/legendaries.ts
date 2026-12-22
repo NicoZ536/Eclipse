@@ -1,5 +1,6 @@
 /** Set-Gegenstände: Definitionen und Verhalten der Set-Boni. Legendäre Einzeleffekte stehen in legendaryIds.ts (Verhalten: Paket „Kampf“). */
 import type { EffectDef } from '../contracts/defs';
+import type { ClassId } from '../contracts/ids';
 import type { EffectRef } from '../contracts/sim';
 import type { ItemInstance, ItemSlotType } from '../contracts/meta';
 import { Effects, reg } from '../sim/registry';
@@ -15,7 +16,7 @@ export const SETS: readonly SetDef[] = [
     pieces: [{ slot: 'helm', name: 'Stirn der Letzten Mauer', weight: 'heavy' }, { slot: 'chest', name: 'Herzplatte der Letzten Mauer', weight: 'heavy' }, { slot: 'gloves', name: 'Fäuste der Letzten Mauer', weight: 'heavy' }, { slot: 'boots', name: 'Stand der Letzten Mauer', weight: 'heavy' }],
     bonuses: [
       { count: 2, effect: { id: 'set_last_oath_2', value: 12 }, text: '+12 % Lebenspunkte und Rüstung.' },
-      { count: 4, effect: { id: 'set_last_oath_4', value: 18 }, text: 'Fällst du unter 50 % Leben oder parierst du, schützt dich ein Schild über 18 % deiner Lebenspunkte (alle 12 s).' },
+      { count: 4, effect: { id: 'set_last_oath_4', value: 18 }, text: 'Fällst du unter 50 % Leben oder parierst du, schützt dich 6 s lang ein Schild über 18 % deiner Lebenspunkte (alle 12 s).' },
     ],
   },
   {
@@ -35,6 +36,8 @@ export const SETS: readonly SetDef[] = [
     ],
   },
 ];
+/** Effekte, die nur für bestimmte Klassen Sinn ergeben, erscheinen nur bei ihnen als Zufallsfund. */
+export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'] };
 export const findSet = (id: string | undefined): SetDef | undefined => id ? SETS.find((s) => s.id === id) : undefined;
 
 /** Anzahl getragener Teile je Set (verschiedene Slots; zwei gleiche Ringe zählen einmal). */
@@ -54,12 +57,16 @@ const pct = (v: number) => 1 + v / 100;
 const ready = (c: { w: { state: { time: number } }; a: { mem: Record<string, any> } }, key: string, cooldown: number): boolean => {
   const now = c.w.state.time; if (now < (c.a.mem[key] ?? 0)) return false; c.a.mem[key] = now + cooldown; return true;
 };
+const OATH_TIME = 6;
 const oathShield: NonNullable<EffectDef['onDodge']> = (c) => {
   if (!ready(c, 'setOath', 12)) return;
   c.a.shield = Math.max(c.a.shield, (c.a.stats.maxHp * c.value) / 100);
+  c.a.mem.shieldT = Math.max(c.a.mem.shieldT ?? 0, OATH_TIME); // Laufzeit wie bei jedem Schild, sonst zerfiele er mit einem älteren
   c.w.emit({ type: 'fx', fx: 'set_last_oath', x: c.a.x, z: c.a.z, r: 1.6, element: 'arcane' });
 };
 reg(Effects,
+  // Klassenneutrales Beinteil aus legendaryIds; das Verhalten der übrigen liefert Paket „Kampf“
+  { id: 'lg_pilgrims_burden', incoming(c) { let n = 0; c.w.grid.each(c.a.x, c.a.z, 6, (b) => { if (b.team !== c.a.team && !b.dead && Math.hypot(b.x - c.a.x, b.z - c.a.z) <= 6 + b.radius) n++; }); return 1 - (c.value / 100) * Math.min(1, n / 5); } },
   { id: 'set_last_oath_2', stats(s, v) { s.maxHp *= pct(v); s.armor *= pct(v); } },
   { id: 'set_last_oath_4', onHurt(c) { if (c.a.hp > 0 && c.a.hp < c.a.stats.maxHp * 0.5) oathShield(c); }, onParry: oathShield },
   { id: 'set_moonless_hunt_2', stats(s, v) { s.critChance += v / 100; s.moveSpeed *= 1.05; } },

@@ -2,11 +2,11 @@
 import type { BuildingId, Rarity, ResourceId, WeaponType } from '../contracts/ids';
 import { BUILDING_IDS, CLASS_WEAPONS, EXPEDITION_REGIONS, RARITIES, RARITY_NAME, REGION_RESOURCE, RESOURCE_IDS, RESOURCE_NAME } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, MetaAction, ProfileSave } from '../contracts/meta';
-import { Rng, hash2 } from '../core/rng';
+import { Rng, hash2, hashString } from '../core/rng';
 import { ITEM_SLOT_TYPES, MAX_UPGRADE, findBase, generateItem, rank, rollAffix } from '../data/items';
 import { formatStat } from '../data/affixes';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
-import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, pay } from './common';
+import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
 import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
 
 // ---------------------------------------------------------------- Gebäude
@@ -24,16 +24,16 @@ const BUILDING_COST: Record<BuildingId, [Cost, Cost, Cost]> = {
 export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string]> = {
   smithy: ['Zerlegen, aufwerten bis +3, Ungewöhnliches herstellen.', 'Aufwerten bis +5, Affixe neu würfeln, Seltenes herstellen.', 'Aufwerten bis +8, Episches herstellen.', 'Aufwerten bis +10, Legendäres herstellen.'],
   archive: ['Fähigkeiten bis Level 8 erlernen.', 'Fähigkeiten bis Level 14 und weitere Ultimates, 10 % günstiger, +3 % Erfahrung.', 'Alle Fähigkeiten, 20 % günstiger, +6 % Erfahrung.', '30 % günstiger, +9 % Erfahrung.'],
-  sanctuary: ['Erste Verbesserungen und Tausch mit hohem Verlust.', 'Verbesserungen bis Rang 3, besserer Tausch.', 'Verbesserungen bis Rang 4, Gelübde, besserer Tausch.', 'Alle Verbesserungen, bester Tausch.'],
+  sanctuary: ['Erste Verbesserungen und Tausch mit hohem Verlust.', 'Weitere Ränge der Verbesserungen, besserer Tausch.', 'Höhere Ränge, Gelübde, besserer Tausch.', 'Alle Verbesserungen, bester Tausch.'],
   market: ['4 Angebote bis Selten.', '6 Angebote bis Episch.', '8 Angebote, 10 % günstiger.', '10 Angebote bis Legendär, 20 % günstiger.'],
   training: ['Klasse und Begleiter wählen.', '+5 % Erfahrung, Zurücksetzen zum halben Preis.', '+10 % Erfahrung, Zurücksetzen kostenlos.', '+15 % Erfahrung.'],
   portal: ['Reise in freigeschaltete Gebiete.', '+5 % Rohstoffe aus Siegen, +7 % Rettung bei Niederlage.', '+10 % Rohstoffe aus Siegen, +14 % Rettung bei Niederlage.', '+15 % Rohstoffe aus Siegen, +21 % Rettung bei Niederlage.'],
 };
 export const buildingCost = (p: ProfileSave, id: BuildingId): Cost | null => BUILDING_COST[id][p.hub.buildings[id]] ?? null;
 export const buildingInfo = (p: ProfileSave, id: BuildingId) => { const level = p.hub.buildings[id]; return { id, name: BUILDING_NAME[id], level, max: MAX_BUILDING, cost: buildingCost(p, id), current: BUILDING_EFFECT[id][level]!, next: BUILDING_EFFECT[id][level + 1] ?? null }; };
-export const upgradeBuilding = (id: BuildingId): MetaAction => (p) => {
+export const upgradeBuilding = (id: BuildingId): MetaAction => (p, c) => {
   if (!BUILDING_IDS.includes(id)) return fail('Unbekanntes Gebäude'); const cost = buildingCost(p, id); if (!cost) return fail('Vollständig ausgebaut');
-  const no = pay(p, cost); if (no) return no; p.hub.buildings[id]++; return done(`${BUILDING_NAME[id]} auf Stufe ${p.hub.buildings[id]} ausgebaut`);
+  const no = pay(p, cost); if (no) return no; p.hub.buildings[id]++; if (id === 'market') restockMarket(p, c); return done(`${BUILDING_NAME[id]} auf Stufe ${p.hub.buildings[id]} ausgebaut`);
 };
 
 // ---------------------------------------------------------------- Schmiede
@@ -41,7 +41,7 @@ const MAX_FORGE = [3, 5, 8, MAX_UPGRADE], CRAFT_MAX: Rarity[] = ['uncommon', 'ra
 export const maxUpgrade = (p: ProfileSave): number => MAX_FORGE[p.hub.buildings.smithy]!;
 export const maxCraftRarity = (p: ProfileSave): Rarity => CRAFT_MAX[p.hub.buildings.smithy]!;
 export function itemUpgradeCost(p: ProfileSave, it: ItemInstance): Cost | null {
-  return it.upgrade >= maxUpgrade(p) ? null : upgradeStepCost(it, it.upgrade + 1);
+  return it.upgrade >= maxUpgrade(p) ? null : upgradeStepCost(it, it.upgrade + 1, p);
 }
 export const upgradeItem = (uid: string): MetaAction => (p, c) => {
   const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); if (at.item.upgrade >= MAX_UPGRADE) return fail('Höchste Schmiedestufe erreicht');
@@ -67,7 +67,7 @@ const CRAFT_REGIONAL: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 6
 export const craftLevel = (p: ProfileSave, c: CharacterSave | null): number => (c?.level ?? 1) + p.hub.buildings.smithy;
 export function craftCost(p: ProfileSave, r: Rarity): Cost | null {
   const base = CRAFT_BASE[r]; if (!base || rank(r) > rank(maxCraftRarity(p))) return null; const level = craftLevel(p, activeCharacter(p)), f = 1 + level * 0.05;
-  const out: Cost = { gold: Math.round(base.gold! * f), essence: Math.round(base.essence! * f) }; if (base.shards) out.shards = base.shards; if (CRAFT_REGIONAL[r]) out[regionalFor(level)] = CRAFT_REGIONAL[r]; return out;
+  const out: Cost = { gold: Math.round(base.gold! * f), essence: Math.round(base.essence! * f) }; if (base.shards) out.shards = base.shards; if (CRAFT_REGIONAL[r]) out[regionalFor(level, p)] = CRAFT_REGIONAL[r]; return out;
 }
 export const craftItem = (o: { slot: ItemInstance['slot']; weapon?: WeaponType; rarity: Rarity }): MetaAction => (p, c) => {
   if (!ITEM_SLOT_TYPES.includes(o.slot) || !RARITIES.includes(o.rarity)) return fail('Ungültige Auswahl');
@@ -90,12 +90,15 @@ function rollMarket(p: ProfileSave, c: CharacterSave, seed: number): MarketOffer
   return Array.from({ length: OFFERS[b]! }, (_, i) => { const item = generateItem(rng, { itemLevel: Math.max(1, c.level + rng.int(-1, 1 + b)), classId: c.classId, luck: 0.3 + b * 0.35, min: i === 0 ? 'rare' : 'uncommon', max: MARKET_MAX[b], prefer: weapon }); return { item, price: Math.round(buyPrice(item) * DISCOUNT[b]!), sold: false }; });
 }
 /** Aktuelles Angebot. Solange nichts gekauft wurde, entsteht es deterministisch aus dem Startwert – die UI liest immer hierüber. */
-export const marketOffers = (p: ProfileSave, c: CharacterSave): MarketOffer[] => (p.hub.market.items.length ? p.hub.market.items : rollMarket(p, c, p.hub.market.seed));
+export function marketOffers(p: ProfileSave, c: CharacterSave): MarketOffer[] {
+  const m = p.hub.market; if (m.items.length && (m.owner ?? c.id) === c.id) return m.items;
+  return rollMarket(p, c, m.items.length ? hash2(m.seed, hashString(c.id)) : m.seed); // anderer Charakter: eigenes, festes Angebot
+}
 /** Neues Angebot (nach jedem Lauf und beim Erneuern). */
-export function restockMarket(p: ProfileSave, c: CharacterSave) { p.hub.market.seed = metaRng().int(1, 2 ** 31); p.hub.market.items = rollMarket(p, c, p.hub.market.seed); }
+export function restockMarket(p: ProfileSave, c: CharacterSave) { p.hub.market.seed = metaRng().int(1, 2 ** 31); p.hub.market.items = rollMarket(p, c, p.hub.market.seed); p.hub.market.owner = c.id; }
 export const buyMarketItem = (index: number): MetaAction => (p, c) => {
-  const list = marketOffers(p, c), o = list[index]; if (!o) return fail('Angebot nicht gefunden'); if (o.sold) return fail('Bereits verkauft'); if (c.inventory.length >= INVENTORY_CAP) return fail('Gepäck ist voll');
-  const no = pay(p, { gold: o.price }); if (no) return no; p.hub.market.items = list; o.sold = true; c.inventory.push({ ...structuredClone(o.item), isNew: true }); count(p, 'bought'); return done(`${o.item.name} gekauft`);
+  const list = marketOffers(p, c), o = list[index]; if (!o) return fail('Angebot nicht gefunden'); if (o.sold) return fail('Bereits verkauft'); if (!canEquip(c, o.item)) return fail('Passt nicht zu deiner Klasse'); if (c.inventory.length >= INVENTORY_CAP) return fail('Gepäck ist voll');
+  const no = pay(p, { gold: o.price }); if (no) return no; p.hub.market.items = list; p.hub.market.owner = c.id; o.sold = true; c.inventory.push({ ...structuredClone(o.item), uid: findItem(c, o.item.uid) ? newId() : o.item.uid, isNew: true }); count(p, 'bought'); return done(`${o.item.name} gekauft`);
 };
 export const marketRefreshCost = (p: ProfileSave): Cost => ({ gold: 40 + 14 * (activeCharacter(p)?.level ?? 1) });
 export const refreshMarket = (): MetaAction => (p, c) => { const no = pay(p, marketRefreshCost(p)); if (no) return no; restockMarket(p, c); return done('Neue Waren eingetroffen'); };

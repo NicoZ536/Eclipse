@@ -42,7 +42,7 @@ export interface CharacterSave {
 export interface HubSave {
   buildings: Record<BuildingId, number>;
   /** Dauerhafte Heiligtum-Verbesserungen: ID -> Rang */ sanctuary: Record<string, number>;
-  /** Aktuelles Händlerangebot */ market: { seed: number; items: { item: ItemInstance; price: number; sold: boolean }[] };
+  /** Aktuelles Händlerangebot */ market: { seed: number; /** Charakter, für den das Angebot gilt */ owner?: string; items: { item: ItemInstance; price: number; sold: boolean }[] };
 }
 
 export interface StorySave {
@@ -92,6 +92,7 @@ export interface RunSummary {
   kept: Partial<Record<ResourceId, number>>; lost: Partial<Record<ResourceId, number>>;
   itemsKept: ItemInstance[]; itemsLost: number;
   /** fertige Anzeigetexte: Regionen, Schwierigkeitsgrade, Erlernbares, Ziele (Aufstiege: levelsGained) */ unlocked: string[];
+  /** Lauf endete ohne eigenes Zutun (Verbindung zum Host verloren): keine Niederlage */ disconnected?: boolean;
   /** wegen vollem Gepäck automatisch zerlegte Funde */ autoSalvaged?: number;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
 }
