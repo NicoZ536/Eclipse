@@ -14,7 +14,7 @@ type Seen = Pick<Ui, 'app'>;
  */
 export const inCoop = (ui: Seen): boolean => { const { session: s, lobby: l } = ui.app; return s?.role === 'client' || l.role === 'client' && ['connected', 'reconnecting'].includes(l.status) || l.players.some((p) => !p.local) || !!s?.state.actors.some((a) => a.kind === 'player' && a.id !== s.localId); };
 /** Nur der Gastgeber bestimmt das Ziel. */
-export const isGuest = (ui: Seen): boolean => ui.app.session?.role === 'client' || ui.app.lobby.role === 'client';
+export const isGuest = (ui: Seen): boolean => ui.app.lobby.role === 'client';
 
 export interface Fellow { name: string; classId: ClassId; level: number; color: string; connected: boolean }
 /** Alle Mitspieler in fester Reihenfolge und Farbe. Die Welt weiß, wer hier steht; nur wer ihr fehlt, kommt aus der Lobby dazu. */

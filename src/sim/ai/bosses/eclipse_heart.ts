@@ -9,6 +9,7 @@ import { placeSeals, removeSeals, tickSeals } from './seals';
 import { area, bark } from '../kit';
 import { clearOrder, currentOrder, giveOrder } from '../orders';
 import { activeHeroes, aliveHeroes } from '../util';
+import { isGroup } from '../../party';
 
 const ID = 'eclipse_heart', own = (w: World, a: Actor, tag: string) => w.state.zones.filter((z) => z.ownerId === a.id && z.tags.includes(tag));
 const drop = (w: World, a: Actor, tag: string) => { w.state.zones = w.state.zones.filter((z) => z.ownerId !== a.id || !z.tags.includes(tag)); };
@@ -36,7 +37,8 @@ function endNight(b: Boss) { if (!b.m.night) return; b.m.night = undefined; drop
 function startNight(b: Boss) {
   const { w, a, m, arena, now } = b, life = activeHeroes(w).length > 1 ? DUSK : LONE; endNight(b); m.night = { at: now + WARN, until: now + WARN + life, mode: '', took: {} } satisfies Night;
   w.spawnZone({ look: 'eclipse_dark', element: 'shadow', team: 'foes', ownerId: a.id, x: arena.x, z: arena.z, shape: { k: 'circle', r: arena.r + 7 }, arm: WARN, life, tags: ['global', 'dusk'] });
-  bark(w, a, NIGHTFALL[activeHeroes(w).length > 1 ? 0 : 1]![(m.nights ??= 0) % 3]!, 0, ID); m.nights++;
+  // „Nur für zwei“ führte die Gruppe in die Irre: Bei dreien muss auch der Dritte dazu.
+  const lines = NIGHTFALL[activeHeroes(w).length > 1 ? 0 : 1]!, l = isGroup(w) && lines === NIGHTFALL[0] ? lines.slice(1) : lines; bark(w, a, l[(m.nights ??= 0) % l.length]!, 0, ID); m.nights++;
 }
 const lamp = (b: Boss, p: { x: number; z: number }, look: string, r: number, follow = 0): Zone => b.w.spawnZone({ look, element: 'spirit', team: 'heroes', ownerId: b.a.id, x: p.x, z: p.z, shape: { k: 'circle', r }, arm: 0, life: b.m.night.until - b.now, followId: follow, tags: ['light'], progress: 1 });
 /** Neuer Lichtkreis, ein Stück entfernt von allen Helden und anderen Lichtern */
@@ -52,6 +54,11 @@ function tickNight(b: Boss) {
     n.mode = mode; drop(w, a, 'light');
     if (mode === 'shared') { for (const p of alive) if (p.kind === 'player') lamp(b, p, 'shared_light', LIGHT, p.id); giveOrder(w, { kind: 'near', points: [], r: LIGHT, dur: n.until - now, by: a.id }); }
     else { for (const h of down) lamp(b, h, 'fallen_light', LAMP + 0.6); for (let i = 0; i < 2; i++) lamp(b, lampSpot(b), 'lone_light', LAMP); }
+  }
+  // In der Gruppe geht die Nacht geteilt weiter, wenn einer fällt, getrennt wird oder zurückkehrt: Licht trägt genau, wer auch schützt.
+  if (mode === 'shared' && isGroup(w)) {
+    w.state.zones = w.state.zones.filter((z) => z.look !== 'shared_light' || z.ownerId !== a.id || alive.some((h) => h.id === z.followId));
+    for (const p of alive) if (p.kind === 'player' && !own(w, a, 'light').some((z) => z.followId === p.id)) lamp(b, p, 'shared_light', LIGHT, p.id);
   }
   const lights = own(w, a, 'light'), partner = (h: Actor) => Math.min(...alive.filter((o) => o !== h).map((o) => dist(o.x, o.z, h.x, h.z)));
   if (mode === 'shared') for (const z of lights) { const p = w.actor(z.followId); if (p) z.progress = clamp01((LIGHT - partner(p)) / 3); }
@@ -104,7 +111,7 @@ defineBoss({
   keep: 1.7, rest: [[1, 1.6], [0.75, 1.25], [0.45, 0.9]], speed: [1, 1.15, 1.25], arena: [0, 1, 2], eclipse: [0.6, 1, 1],
   moves: [
     { id: 'eh_lash', w: 4, then: (b) => (b.phase > 1 && b.w.rng.chance(0.4) ? ['eh_thorns'] : []) }, { id: 'eh_thorns', w: 2.5 }, { id: 'eh_nova', w: 2.6 }, { id: 'eh_spiral', w: 2.2 }, { id: 'eh_rifts', w: 2.6 },
-    { id: 'eh_fold', w: 3, when: (b) => !own(b.w, b.a, 'beam').length && aliveHeroes(b.w).some((h) => dist(h.x, h.z, b.a.x, b.a.z) > 6), then: (b) => (b.phase === 3 ? ['eh_lash'] : []) }, { id: 'eh_beams', w: 5, phases: [3] }, ...Object.keys(ECHOES).map(echo),
+    { id: 'eh_fold', w: 3, when: (b) => !own(b.w, b.a, 'beam').length && (isGroup(b.w) ? activeHeroes : aliveHeroes)(b.w).some((h) => dist(h.x, h.z, b.a.x, b.a.z) > 6), then: (b) => (b.phase === 3 ? ['eh_lash'] : []) }, { id: 'eh_beams', w: 5, phases: [3] }, ...Object.keys(ECHOES).map(echo),
   ],
   onPhase(b) { b.m.night = undefined; b.m.duskAt = 0; b.m.ev_dusk = b.now + 4.4; },
   onSettle(b) { b.m.ev_shadows = b.now + 5; if (b.phase === 3) b.m.ev_dusk = b.now + 9999; },

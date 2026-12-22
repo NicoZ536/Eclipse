@@ -13,11 +13,16 @@ export function walkMask(m: Pick<MapCanvas, 'w' | 'h' | 'solid' | 'props'>, r: n
       const px = (i + 0.5) / RES, pz = (j + 0.5) / RES, dx = Math.max(x - px, 0, px - x - 1), dz = Math.max(z - pz, 0, pz - z - 1); if (dx * dx + dz * dz < r * r) b[j * W + i] = 1;
     }
   }
-  const stamp = (cx: number, cz: number, reach: number, hit: (x: number, z: number) => boolean) => {
-    for (let j = Math.max(0, Math.floor((cz - reach) * RES)); j <= Math.min(H - 1, Math.ceil((cz + reach) * RES)); j++) for (let i = Math.max(0, Math.floor((cx - reach) * RES)); i <= Math.min(W - 1, Math.ceil((cx + reach) * RES)); i++) if (hit((i + 0.5) / RES, (j + 0.5) / RES)) b[j * W + i] = 1;
-  };
-  for (const p of m.props) if (p.collide > 0) stamp(p.x, p.z, p.collide + r, (x, z) => Math.hypot(x - p.x, z - p.z) < p.collide + r);
-  for (const g of gates) { const ux = Math.cos(g.rot), uz = -Math.sin(g.rot); stamp(g.x, g.z, g.len / 2 + 1, (x, z) => { const dx = x - g.x, dz = z - g.z, a = dx * ux + dz * uz; return Math.abs(a) <= g.len / 2 + r && Math.abs(dx * uz - dz * ux) < 0.3 + r; }); }
+  for (const p of m.props) if (p.collide > 0) stamp(b, m, p.x, p.z, p.collide + r, (x, z) => Math.hypot(x - p.x, z - p.z) < p.collide + r);
+  return stampGates(b, m, r, gates);
+}
+function stamp(b: Uint8Array, m: { w: number; h: number }, cx: number, cz: number, reach: number, hit: (x: number, z: number) => boolean) {
+  const W = m.w * RES, H = m.h * RES;
+  for (let j = Math.max(0, Math.floor((cz - reach) * RES)); j <= Math.min(H - 1, Math.ceil((cz + reach) * RES)); j++) for (let i = Math.max(0, Math.floor((cx - reach) * RES)); i <= Math.min(W - 1, Math.ceil((cx + reach) * RES)); i++) if (hit((i + 0.5) / RES, (j + 0.5) / RES)) b[j * W + i] = 1;
+}
+/** Trägt geschlossene Tore in eine fertige Maske ein (verändert sie). So muss für ein Tor nicht die ganze Karte neu gerechnet werden. */
+export function stampGates(b: Uint8Array, m: { w: number; h: number }, r: number, gates: Pick<Gate, 'x' | 'z' | 'rot' | 'len'>[]): Uint8Array {
+  for (const g of gates) { const ux = Math.cos(g.rot), uz = -Math.sin(g.rot); stamp(b, m, g.x, g.z, g.len / 2 + 1, (x, z) => { const dx = x - g.x, dz = z - g.z, a = dx * ux + dz * uz; return Math.abs(a) <= g.len / 2 + r && Math.abs(dx * uz - dz * ux) < 0.3 + r; }); }
   return b;
 }
 export function flood(mask: Uint8Array, W: number, x: number, z: number): Uint8Array {

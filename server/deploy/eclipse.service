@@ -37,6 +37,10 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 RestrictRealtime=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# Keine Signale an andere Prozesse desselben Nutzers, kein Mitlesen in ihnen
+SystemCallArchitectures=native
+SystemCallFilter=~kill tkill pidfd_send_signal process_vm_readv process_vm_writev @debug @module @mount @obsolete @raw-io @reboot @swap
+SystemCallErrorNumber=EPERM
 UMask=0077
 
 [Install]

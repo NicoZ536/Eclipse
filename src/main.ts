@@ -28,7 +28,9 @@ async function boot() {
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; app.frame(dt); };
   const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app) }, browserEnv());
-  document.getElementById('boot')?.remove(); app.go('title'); app.resumeCoop(); requestAnimationFrame(loop); void account.connect();
+  document.getElementById('boot')?.remove(); app.go('title'); requestAnimationFrame(loop);
+  // Erst anmelden, dann zurück in den Raum: Ohne Konto gibt es dort keinen Platz.
+  void account.connect().finally(() => app.resumeCoop());
   setInterval(() => { if (!document.hidden) { void updater.tick(); void account.wake(); } }, 1000);
   // Die App sichert beim Verdecken zuerst aufs Gerät (ihr Empfänger ist früher angemeldet), danach geht der Stand hinüber
   document.addEventListener('visibilitychange', () => { if (document.hidden) return account.leaving(); updater.wake(); void account.wake(true); }); addEventListener('pagehide', () => account.leaving());

@@ -5,7 +5,7 @@ import { area, blink, fan, shot } from '../../sim/ai/kit';
 import { aliveHeroes } from '../../sim/ai/util';
 import { arenaOf, arenaPoint } from '../../sim/ai/bosses/core';
 import { crossTide, drown, DROWN, GAZE, gaze, mirrors, surge, visibleHeroes } from '../../sim/ai/bosses/drowned_oracle';
-import { inTurn } from '../../sim/party';
+import { inTurn, isGroup } from '../../sim/party';
 import { bossDef, heavy } from './kit';
 
 const ice = { element: 'ice' as const, anim: 'cast' as const }, channel = { element: 'ice' as const, anim: 'channel' as const, aim: 'self' as const, turn: 0, telegraph: null, unblockable: true, tags: ['heavy', 'mechanic'] };
@@ -13,7 +13,8 @@ const wet = (dur: number) => ({ id: 'wet' as const, dur });
 reg(Abilities,
   // Tränen: langsam und zielsuchend, abwechselnd auf alle Helden verteilt
   heavy('do_tears', 'Tränen', 16, 0.8, 4, { ...ice, telegraph: null, recover: 0.6, onActive: ({ w, a, aim }) => {
-    const hs = visibleHeroes(w, a), n = a.boss!.phase + 2; for (let i = 0; i < n; i++) shot(w, a, { look: 'oracle_tear', element: 'ice', dir: aim + (i - (n - 1) / 2) * 0.55, speed: 4.3 + i * 0.25, radius: 0.42, life: 5.5, homing: 1.15, targetId: hs.length ? hs[i % hs.length]!.id : 0, dmg: 0.62, status: [wet(6)] });
+    const hs = visibleHeroes(w, a), n = a.boss!.phase + 2, group = isGroup(w); // in der Gruppe reihum über die Würfe hinweg: Drei Tränen reichen nicht für vier
+    for (let i = 0; i < n; i++) shot(w, a, { look: 'oracle_tear', element: 'ice', dir: aim + (i - (n - 1) / 2) * 0.55, speed: 4.3 + i * 0.25, radius: 0.42, life: 5.5, homing: 1.15, targetId: hs.length ? (group ? inTurn(a, 'tear', hs, 1)[0]! : hs[i % hs.length]!).id : 0, dmg: 0.62, status: [wet(6)] });
   } }),
   heavy('do_lash', 'Gezeitenpeitsche', 5, 0.85, 3, { ...ice, anim: 'sweep', turn: 2.4, hits: [{ at: 0.04, shape: { k: 'cone', r: 5.2, arc: 2 }, damage: 1.2, heavy: true, knockback: 2.8, status: [wet(6)], fx: 'water_lash' }] }),
   // Geysire: unter jedem Helden, dann dort, wo er gleich sein wird

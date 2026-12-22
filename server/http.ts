@@ -8,6 +8,7 @@ import { FAULT, Fault } from './fault';
 import { type Log, shortIp } from './log';
 import type { Login, RoomPort } from './ports';
 import { locate } from './route';
+import { reject } from './socket';
 import type { Site } from './static';
 import type { Helper } from './worker/jobs';
 
@@ -81,7 +82,7 @@ export function createHttp(d: HttpDeps): Server {
   server.maxConnections = 400; server.on('clientError', (e: NodeJS.ErrnoException, s) => { if (s.writable) s.end(`HTTP/1.1 ${e.code === 'HPE_HEADER_OVERFLOW' ? '431 Request Header Fields Too Large' : '400 Bad Request'}\r\nConnection: close\r\n\r\n`); else s.destroy(); });
   /** WebSocket: Pfad, Ursprung und Sitzung werden geprüft, bevor der Raumteil die Verbindung annimmt. */
   server.on('upgrade', async (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-    socket.on('error', () => socket.destroy()); const deny = (s: string) => { socket.end(`HTTP/1.1 ${s}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); };
+    socket.on('error', () => socket.destroy()); const deny = (s: string) => reject(socket, s);
     try {
       const p = locate(req.url, config.base), ip = clientIp(req, config.proxies), from = sender(ip); if (p.kind !== 'path' || p.path !== SOCKET_PATH || req.headers.upgrade?.toLowerCase() !== 'websocket') return deny('404 Not Found');
       if (!fromPage(req)) return deny('403 Forbidden'); if (general.wait(from)) return deny('429 Too Many Requests'); general.hit(from); const s = await who(req); if (!s.login) return deny('401 Unauthorized'); if (socket.destroyed) return; d.rooms().upgrade(req, socket, head, s.login, ip);

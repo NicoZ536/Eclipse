@@ -95,16 +95,11 @@ export interface FeedEntry { key: string; amount: number; t: number }
 export const feedMerges = (last: FeedEntry | undefined, key: string, now: number, window = 2.5) => !!last && !!key && last.key === key && now - last.t < window;
 
 // ---------------------------------------------------------------- Verbindung
-const has = (n: number) => (n > 1 ? 'haben' : 'hat');
-/** Verbindungshinweis oder null, solange alles steht. `known`: Name des Mitspielers aus der Welt, falls die Lobby ihn gerade nicht führt. */
-export function linkNote(role: SessionRole, l: Pick<LobbyState, 'status' | 'players'>, known = ''): string | null {
+/** Verbindungshinweis oder null, solange alles steht. Unterbrochen ist immer die eigene Leitung zum Spielserver; fehlt ein anderer, sagt das sein Platz. */
+export function linkNote(role: SessionRole, l: Pick<LobbyState, 'status' | 'players'>): string | null {
   if (role === 'solo') return null; if (l.status === 'failed' || l.status === 'offline') return 'Die Verbindung ist abgebrochen';
-  const all = mates(l), gone = all.filter((p) => !p.connected).map((p) => p.name), one = all.length > 1 ? '' : all[0]?.name ?? known;
-  if (l.status === 'reconnecting' || (role === 'client' && l.status === 'connecting')) {
-    if (role === 'client') return one ? `Verbindung zu ${one} wird wiederhergestellt\u00a0…` : 'Die Verbindung wird wiederhergestellt\u00a0…';
-    const who = gone.length ? gone : one ? [one] : []; return who.length ? `${names(who)} ${has(who.length)} die Verbindung verloren. ${who.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} frei\u00a0…` : 'Die Verbindung wird wiederhergestellt\u00a0…';
-  }
-  return gone.length ? `Warte auf ${names(gone)}\u00a0…` : null;
+  if (l.status === 'reconnecting' || l.status === 'connecting') return 'Die Verbindung wird wiederhergestellt\u00a0…';
+  const gone = mates(l).filter((p) => !p.connected).map((p) => p.name); return gone.length ? `Warte auf ${names(gone)}\u00a0…` : null;
 }
 
 // ---------------------------------------------------------------- Gruppe

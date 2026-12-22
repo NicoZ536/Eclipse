@@ -5,9 +5,10 @@ import type { Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { angleTo, dist } from '../../core/math';
 import { armorFactor, healActor } from '../../sim/combat/damage';
-import { mulEffects } from '../../sim/combat/effects';
+import { fv, mulEffects } from '../../sim/combat/effects';
 import { burst, callSpirit, field, reduceCooldowns, spiritsOf, foesNear } from '../../sim/combat/kit';
 import { hitShape } from '../../sim/combat/shapes';
+import { isGroup } from '../../sim/party';
 import { effect } from './build';
 import { announce, bindCharge, chainBolt, charge, countHits, gate, lendAura, partnerNear, performed, spendCharge } from './procs';
 
@@ -31,8 +32,20 @@ function beforeDefense(w: World, a: Actor, t: Actor, amount: number, el: Element
   return amount / Math.max(0.05, k * mulEffects(w, t, 'incoming', { source: a, element: el }));
 }
 
-/** Zwillingsschicksal wirkt über diese Aura auch auf den Partner; sie erlischt, sobald der Träger sie nicht mehr erneuert. */
-const twinAura: EffectDef = { id: 'lg_twin_fates_aura', outgoing: ({ w, a, value }) => ((a.mem.lgTwin ?? -1) >= w.state.time ? 1 + value / 100 : 1) };
+// ------------------------------------------------------------ Zwillingsschicksal
+interface Twin { until: number; value: number; by: number }
+/** Wirkt über diese Aura auch auf den Gefährten; sie erlischt, sobald der Träger sie nicht mehr erneuert. In der Gruppe stapelt sie sich nicht mit dem eigenen Amulett. */
+const twinAura: EffectDef = { id: 'lg_twin_fates_aura', outgoing: ({ w, a }) => {
+  const m = a.mem.lgTwin as Twin | undefined; if (!m || m.until < w.state.time) return 1;
+  const own = isGroup(w) && partnerNear(w, a, TWIN_RANGE) ? fv(a, 'lg_twin_fates') : 0;
+  return (1 + Math.max(own, m.value) / 100) / (1 + own / 100);
+} };
+/** Von mehreren Trägern zählt der stärkste. */
+function lendTwin(w: World, a: Actor, b: Actor, value: number, dur: number) {
+  const now = w.state.time, m = b.mem.lgTwin as Twin | undefined;
+  if (!m || m.until < now || m.by === a.id || m.value <= value) b.mem.lgTwin = { until: now + dur, value, by: a.id } satisfies Twin;
+  lendAura(w, b, twinAura, value);
+}
 
 effect(
   { id: 'lg_fallen_king', // eine Schockwelle je Angriff, auch wenn er mehrere Gegner oder mehrfach trifft
@@ -104,7 +117,7 @@ effect(
     } },
   { id: 'lg_twin_fates',
     outgoing: ({ w, a, value }) => (partnerNear(w, a, TWIN_RANGE) ? 1 + value / 100 : 1),
-    onTick: ({ w, a, value }, dt) => { const b = partnerNear(w, a, TWIN_RANGE); if (b) { b.mem.lgTwin = w.state.time + dt * 1.5; lendAura(w, b, twinAura, value); } } },
+    onTick: ({ w, a, value }, dt) => { const b = partnerNear(w, a, TWIN_RANGE); if (b) lendTwin(w, a, b, value, dt * 1.5); } },
   { id: 'lg_kingbreaker', outgoing: ({ value, target }) => (target.boss || target.action?.id === 'stagger' ? 1 + value / 100 : 1) },
   { id: 'lg_hunger', // jeder Kill läuft für sich ab
     onKill: ({ w, a }) => { a.mem.lgHunger = [...((a.mem.lgHunger as number[] | undefined) ?? []), w.state.time + HUNGER_TIME].slice(-HUNGER_MAX); w.emit({ type: 'fx', fx: 'hunger', x: a.x, z: a.z, r: 1, element: 'shadow' }); },

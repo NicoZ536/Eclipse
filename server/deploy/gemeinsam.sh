@@ -46,8 +46,8 @@ paket_pruefen() { # entpackter Ordner: vollständig und unverändert
 }
 fassung_ablegen() { # entpackter Ordner → fassungen/<bau>; gibt den Pfad aus
   local von=$1 bau ziel v; bau=$(cat "$von/VERSION"); ziel="$ORDNER/fassungen/$bau"; mkdir -p "$ORDNER/fassungen" "$ORDNER/node"
-  if [ -f "$von/node/node" ]; then v=$(cat "$von/NODE"); case "$v" in v[0-9]*) ;; *) ende 'Unlesbare Node-Fassung.' ;; esac
-    if [ ! -x "$ORDNER/node/$v/node" ]; then rm -rf "$ORDNER/node/.neu"; mkdir "$ORDNER/node/.neu"; cp "$von/node/node" "$von/node/LICENSE" "$ORDNER/node/.neu/"; chmod 700 "$ORDNER/node/.neu/node"; "$ORDNER/node/.neu/node" --version >/dev/null || ende 'Das mitgelieferte Node läuft hier nicht.'; mv -T "$ORDNER/node/.neu" "$ORDNER/node/$v"; fi; fi
+  if [ -f "$von/laufzeit/node" ]; then v=$(cat "$von/NODE"); case "$v" in v[0-9]*) ;; *) ende 'Unlesbare Node-Fassung.' ;; esac
+    if [ ! -x "$ORDNER/node/$v/node" ]; then rm -rf "$ORDNER/node/.neu"; mkdir "$ORDNER/node/.neu"; cp "$von/laufzeit/node" "$von/laufzeit/LICENSE" "$ORDNER/node/.neu/"; chmod 700 "$ORDNER/node/.neu/node"; "$ORDNER/node/.neu/node" --version >/dev/null || ende 'Das mitgelieferte Node läuft hier nicht.'; mv -T "$ORDNER/node/.neu" "$ORDNER/node/$v"; fi; fi
   if [ ! -d "$ziel" ]; then rm -rf "$ziel.neu"; mkdir "$ziel.neu"; cp -R "$von/web" "$von/server" "$von/deploy" "$von/VERSION" "$von/PRUEFSUMMEN" "$ziel.neu/"; if [ -f "$von/NODE" ]; then cp "$von/NODE" "$ziel.neu/"; fi; mv -T "$ziel.neu" "$ziel"; fi; printf '%s' "$ziel"
 }
 verweis() { # Name Fassung: unteilbar umsetzen

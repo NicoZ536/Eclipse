@@ -7,7 +7,7 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 |---|---|---|---|
 | `sfx/<name>_<n>.mp3` | 340 Dateien zu 168 Klängen | mono, 44,1 kHz, 96 kbit/s | ElevenLabs, Soundeffekte |
 | `ambience/<region>.mp3` | 6 Schleifen zu 25,3 s | stereo, 112 kbit/s | ElevenLabs, Soundeffekte |
-| `voice/<Schlüssel>.mp3` | 524 Zeilen, rund 65 Minuten | mono, 44,1 kHz, 56 kbit/s, −18 LUFS | ElevenLabs, Sprache |
+| `voice/<Schlüssel>.mp3` | 525 Zeilen, rund 65 Minuten | mono, 44,1 kHz, 56 kbit/s, −18 LUFS | ElevenLabs, Sprache |
 | `music/<name>.mp3` | noch leer | – | Suno, wird getrennt geliefert |
 
 `src/audio/manifest.ts` verzeichnet den Bestand und wird erzeugt: `node tools/audiomanifest.mjs`. Nach jeder neuen, umbenannten oder gelöschten Datei ausführen; ein Test vergleicht beides.

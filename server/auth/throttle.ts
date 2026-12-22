@@ -14,12 +14,16 @@ export class Window {
   wait(k: string): number { const e = this.at(k), gone = this.now() - e.from; return e.n + e.before * (1 - gone / this.span) < this.limit ? 0 : Math.max(1, Math.ceil((this.span - gone) / 1000)); }
   hit(k: string) { const e = this.at(k); this.seen.set(k, { ...e, n: e.n + 1 }); }
   undo(k: string) { const e = this.seen.get(k); if (e && e.n > 0) e.n--; }
+  clear(k: string) { this.seen.delete(k); }
 }
+/** Merkt sich, was sich schon einmal bewährt hat; bei vollem Speicher weicht das Älteste. */
+export class Known { private seen = new Counters<true>(); add(k: string) { this.seen.set(k, true); } has(k: string) { return !!this.seen.get(k); } }
 /** Nach `free` Fehlern Wartezeit, die sich mit jedem weiteren verdoppelt. Ein Tag Ruhe oder ein Erfolg setzt zurück. */
 export class Backoff {
   private seen = new Counters<{ n: number; until: number; last: number }>(); constructor(private free = 5, private first = 30_000, private most = 15 * 60_000, private now: Clock = Date.now) {}
   wait(k: string): number { const e = this.seen.get(k); return e ? Math.max(0, Math.ceil((e.until - this.now()) / 1000)) : 0; }
   hit(k: string) { const t = this.now(), e = this.seen.get(k), n = (e && t - e.last < 864e5 ? e.n : 0) + 1; this.seen.set(k, { n, last: t, until: n >= this.free ? t + Math.min(this.most, this.first * 2 ** Math.min(20, n - this.free)) : 0 }); }
+  /** Der Versuch kam gar nicht zur Prüfung */ undo(k: string) { const e = this.seen.get(k); if (e) this.seen.set(k, { ...e, n: Math.max(0, e.n - 1), until: 0 }); }
   clear(k: string) { this.seen.delete(k); }
 }
 /** Ein Anschluss hat bei IPv6 meist ein ganzes /64. */
