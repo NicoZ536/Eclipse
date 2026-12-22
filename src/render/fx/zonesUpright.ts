@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PULL_GLSL } from './zonesGl';
 
-export const UPRIGHT = { flame: 0, bolt: 1, curl: 2, rays: 3, wisp: 4 } as const;
+export const UPRIGHT = { flame: 0, bolt: 1, curl: 2, rays: 3, wisp: 4, /** Wassersäule: Phase = Alter 0..1 */ column: 5, /** Stück einer Wellenwand */ crest: 6 } as const;
 /** iPos: Fußpunkt + Art · iSz: Breite, Höhe, Zufall, Deckung · iEx: Farbe, Phase, Neigung, Helligkeit */
 export const UPRIGHT_VERT = PULL_GLSL + /* glsl */`
 attribute vec4 iPos,iSz,iEx; varying vec2 vU; flat varying vec4 vSz,vEx; flat varying float vK;
@@ -26,7 +26,13 @@ void curl(){ vec2 u=vec2(vU.x,vU.y*2.-1.); metric(u); float ph=vEx.y,sd=vSz.z*20
  float in_=inside(d); lay(pc*.95,in_*.8); lay(cD,inside(-sh)*in_*engLines(u.x*vSz.x*.35-u.y*vSz.y*.35,.5)*.8); lay(cD*.8,ln(sh,.012)*in_*.8); lay(uInk,ln(d+.02,.026)*.9);
  float r=length(u-vec2(.05,-.02)),an=pol(u-vec2(.05,-.02)); float sp=r/.3*1.1-an; lay(cD*.7,iso(sp,min(fwidth(sp),length(fwidth(u))/.3),.05)*step(.09,r)*step(r,.32)*.85); L*=1.-smoothstep(.55,1.,ph); }
 void rays(){ float n=11.; float x=vU.x*n*.5+vSz.z*9.; float id=floor(x); float h=h1(id+vSz.z*40.); float yy=vU.y; float top=.35+.65*h; float rise=fract(T*(.5+.5*h)+h*7.); float w=.2*(1.-yy/top); float s=abs(fract(x)-.5); float aa=fwidth(x); float l=(1.-smoothstep(w-aa,w+aa,s))*step(yy,top)*step(.02,w); lay(cM*1.25,l*.8*(1.-yy)); float dash=step(abs(yy-rise*top),.1); lay(cK*1.8,(1.-smoothstep(w*.5-aa,w*.5+aa,s))*dash*step(yy,top)*(1.-rise)); L*=1.-vU.x*vU.x; }
-void main(){ T=uFxT+vSz.z*13.; cK=pal(vEx.x,0)*vEx.w; cM=pal(vEx.x,1)*vEx.w; cD=pal(vEx.x,2); int k=int(vK+.5); if(k==0) flame(); else if(k==1) bolt(); else if(k==2) curl(); else if(k==3) rays(); else wisp(); L*=vSz.w; outFx(); }`;
+// Wassersäule: schießt schlank hoch, Krone reißt auf, sackt in Fetzen zusammen
+void column(){ float y=vU.y,p=vEx.y,sd=vSz.z*31.; metric(vec2(vU.x*vSz.x*.5,y*vSz.y)); float open_=smoothstep(.08,.5,p); float w=mix(.52,.4,smoothstep(0.,.45,y))+smoothstep(.55,1.,y)*(.12+.46*open_)-.06*sin(y*9.-T*11.+sd); w+=.16*smoothstep(.16,0.,y);
+ float n=nz(vec2(vU.x*.22+sd,y*.34-T*.55)),m=nz(vec2(vU.x*.5+sd*2.,y*.2-T*.4)); float top=.93-.5*smoothstep(.3,1.,p)-.26*abs(sin(vU.x*7.+sd))*(.4+open_)-.14*n; float d=max((abs(vU.x)-w)*vSz.x*.5,(y-top)*vSz.y); float hole=(.24+.75*smoothstep(.35,1.,p)-n)*.9; d=max(d,(hole-.12)*.5*step(.05,y));
+ float in_=inside(d); if(in_<=0.) return; lay(cM*.95,in_); float x=vU.x/max(w,.05); lay(cD*1.7,in_*inside(.42-x+.2*(m-.5))*.8); float st=abs(fract(x*4.5+.35*(n-.5)+sd)-.5); lay(cD*1.2,in_*step(st,.13)*step(.25,m)*.75); lay(cK*1.12,in_*inside(x+.42+.3*(m-.5))); lay(cK*1.2,in_*step(top-.13-.1*m,y)); lay(uInk,ln(d,.045)*in_); L*=1.-smoothstep(.86,1.,p); }
+// Wellenwand: gekrümmter Kamm mit Schaumzähnen, senkrechte Strichlagen im Leib
+void crest(){ float y=vU.y,sd=vSz.z*31.; metric(vec2(vU.x*vSz.x*.5,y*vSz.y)); float n=nz(vec2(vU.x*.3+sd,y*.3-T*.3)); float top=.8+.08*sin(vU.x*3.+T*4.+sd)+.1*(n-.5)-.05*abs(sin(vU.x*11.+T*3.)); float d=max((y-top)*vSz.y,(abs(vU.x)-.98)*vSz.x*.5); float in_=inside(d); lay(cM*mix(.55,1.,y),in_); float x=vU.x*5.+sin(y*4.-T*3.)*.3+n; lay(cD*1.3,in_*step(abs(fract(x)-.5),.17*(1.-y*.8))*.85); lay(cK*.95,in_*step(abs(fract(x+.5)-.5),.05*(.4+y))); float foam=top-.16-.07*sin(vU.x*9.-T*6.+sd)-.08*n; lay(cK*1.15,in_*smoothstep(foam-.01,foam+.01,y)); lay(uInk,ln((y-foam)*vSz.y,.018)*in_*.8); lay(uInk,ln((y-top)*vSz.y,.05)*in_); L*=smoothstep(1.,.86,abs(vU.x)); }
+void main(){ T=uFxT+vSz.z*13.; cK=pal(vEx.x,0)*vEx.w; cM=pal(vEx.x,1)*vEx.w; cD=pal(vEx.x,2); int k=int(vK+.5); if(k==0) flame(); else if(k==1) bolt(); else if(k==2) curl(); else if(k==3) rays(); else if(k==4) wisp(); else if(k==5) column(); else crest(); L*=vSz.w; outFx(); }`;
 
 /** Kuppel: iPos xyz + Radius · iSt Farbe, Deckung, Zufall, Alter */
 export const DOME_VERT = PULL_GLSL + /* glsl */`

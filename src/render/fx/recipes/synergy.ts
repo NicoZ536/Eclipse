@@ -1,7 +1,7 @@
 /** Kombinationen zweier Fähigkeiten: je Synergie eine Geste aus gezeichneter Materie. Gezeichnet wird beim fx-Ereignis `syn_<id>` (kennt Ort und Radius), das synergy-Ereignis verbindet nur die beiden Helden. */
 import type { SimEvent } from '../../../contracts/sim';
 import { Synergies } from '../../../sim/registry';
-import { ELEM, TINT } from '../palette';
+import { ELEM, MATTER, TINT } from '../palette';
 import { SPR } from '../types';
 import { chips, dust, embers, matter, motes, spikes, strike } from './elements';
 import { collapse, steam } from './named';
@@ -17,11 +17,11 @@ export function bolt(st: Stage, x: number, z: number, color: string, s = 1) { co
 
 export const SYNERGY: Record<string, Gesture> = {
   shatter(st, x, z, r) { // Eis zerspringt in große Facetten
-    const k = st.k; edge(st, x, z, r, '#7ad4ff'); k.emit({ sprite: SPR.shard, n: 26, x, y: 1, z, r: 0.5, rim: true, speed: [4, 10], up: [2, 7], gravity: 16, drag: 1, life: [0.6, 1], size: [0.3, 0.9], color: '#a8e4ff', color2: ELEM.ice.dark, hdr: 1.4, spin: 6 }); spikes(k, x, z, r * 0.75, 12, 1.4); k.decal({ sprite: SPR.cracks, x, z, r, color: '#7ad4ff', life: 1.8, hdr: 1.8, from: 1 }); },
+    const k = st.k; edge(st, x, z, r, '#7ad4ff'); k.debris({ shape: 'crystal', n: 24, x, y: 1, z, r: 0.5, rim: true, speed: [3, 8], up: [3, 8], gravity: 16, life: [0.8, 1.3], size: [0.12, 0.36], color: MATTER.ice.color, lo: MATTER.ice.lo }); spikes(k, x, z, r * 0.75, 12, 1.4); k.decal({ sprite: SPR.cracks, x, z, r, color: '#7ad4ff', life: 1.8, hdr: 1.8, from: 1 }); },
   shadowburn(st, x, z, r) { // schwarze Flammen mit Glutrand
     const k = st.k; edge(st, x, z, r, '#a24bff'); for (let i = 0; i < 2; i++) k.emit({ sprite: SPR.flame, n: 13, x, y: 0.7, z, r: r * (0.35 + i * 0.35), rim: true, speed: [0.4, 1.6], up: [1.5, 3.2], drag: 1.6, delay: i * 0.08, life: [0.4, 0.7], size: [0.8, 1.45], grow: 0.6, color: i ? '#3a1060' : ELEM.fire.main, color2: i ? '#0d0418' : '#3a1060', hdr: 1.2 }); embers(k, x, z, r, 16, '#ffb040'); k.decal({ sprite: SPR.cracks, x, z, r: r * 0.9, color: ELEM.fire.main, life: 1.6, from: 1, hdr: 1.25 }); },
   charged_bulwark(st, x, z, r) { // Schildplatten aus Gold, dazwischen zündende Runen
-    const k = st.k; edge(st, x, z, r, '#ffd070'); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, px = x + Math.sin(a) * r * 0.9, pz = z + Math.cos(a) * r * 0.9; st.later(i * 0.03, () => { k.emit({ sprite: SPR.shard, n: 1, x: px, y: 0.8, z: pz, up: 0.8, drag: 4, life: 0.5, size: 1.5, spin: 0, color: '#ffe2a0', color2: '#7a4a12', hdr: 1.3 }); k.emit({ sprite: SPR.rune, n: 1, x: px, y: 1.5, z: pz, dir: a, spread: 0, speed: 1.4, life: 0.5, size: 0.7, spin: 1, color: ELEM.arcane.main, hdr: 1.7 }); }); } matter(k, 'arcane', x, z, r, 14); },
+    const k = st.k; edge(st, x, z, r, '#ffd070'); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, px = x + Math.sin(a) * r * 0.9, pz = z + Math.cos(a) * r * 0.9; st.later(i * 0.03, () => { k.rise({ shape: 'crystal', n: 1, x: px, z: pz, dir: a, lean: 0.12, time: 0.1, life: 1, size: 1.6, width: 0.3, color: '#f2c25e', lo: '#7a4a12', hdr: 1.1 }); k.emit({ sprite: SPR.rune, n: 1, x: px, y: 1.5, z: pz, dir: a, spread: 0, speed: 1.4, life: 0.5, size: 0.7, spin: 1, color: ELEM.arcane.main, hdr: 1.7 }); }); } matter(k, 'arcane', x, z, r, 14); },
   collapse(st, x, z, r) { collapse(st, x, z, r, '#a24bff', 'arcane'); },
   soulstorm(st, x, z, r) { // Seelen kreisen, Blitze springen dazwischen
     const k = st.k; edge(st, x, z, r, TINT.soul); k.emit({ sprite: SPR.flame, n: 10, x, y: 1, z, r, rim: true, speed: [-1.2, 0.4], up: [1, 2.4], life: [0.5, 0.8], size: [0.55, 0.95], grow: 0.5, color: TINT.soul, color2: ELEM.spirit.dark, hdr: 1.5 }); st.repeat(5, 0.07, (i) => { const a = i * 2.3, b = a + 2.1; k.beam(x + Math.sin(a) * r, 1.4, z + Math.cos(a) * r, x + Math.sin(b) * r, 1, z + Math.cos(b) * r, i % 2 ? '#8fb8ff' : TINT.soul, 0.12, 0.22, 0.8); }); },
@@ -38,7 +38,7 @@ export const SYNERGY: Record<string, Gesture> = {
   soul_harvest(st, x, z, r) { // Sense mäht, geerntete Seelen steigen auf
     scythe(st, x, z, Math.max(2, r * 1.3), TINT.soul, '#e8fff6'); st.k.emit({ sprite: SPR.flame, n: 8, x, y: 0.8, z, r: r * 0.6, rim: true, delay: [0.08, 0.2], up: [2.2, 4.2], drag: 0.8, life: [0.5, 0.8], size: [0.4, 0.7], grow: 0.4, color: TINT.soul, color2: ELEM.spirit.dark, hdr: 1.5 }); motes(st.k, x, z, r, 10, TINT.soul); },
   landslide(st, x, z, r) { // Boden bricht auf; die Schollen selbst sind Körper und fliegen in projectiles.ts
-    const k = st.k; k.decal({ sprite: SPR.cracks, x, z, r, color: '#ffb04a', life: 2, hdr: 1.3, from: 1 }); for (let i = 0; i < 2; i++) st.later(i * 0.08, () => { const q = r * (0.4 + i * 0.35); k.emit({ sprite: SPR.shard, n: 6 + i * 3, x, y: 0.2, z, r: q, rim: true, speed: [1.2, 2.6], up: [2.4, 4], gravity: 13, drag: 0.6, life: [0.5, 0.75], size: [0.3, 0.6], color: i ? '#6a6374' : '#8a8494', color2: '#3a3440', spin: 3 }); dust(k, x, z, q, 9 + i * 4, 1, TINT.dust); }); chips(k, x, z, r * 0.8, 18, 7); },
+    const k = st.k; k.decal({ sprite: SPR.cracks, x, z, r, color: '#ffb04a', life: 2, hdr: 1.3, from: 1 }); for (let i = 0; i < 2; i++) st.later(i * 0.08, () => { const q = r * (0.4 + i * 0.35); k.rise({ shape: 'slab', n: 6 + i * 3, x, z, r: q, rim: true, lean: [0.5, 1], time: 0.12, life: [1, 1.5], size: [0.35, 0.6], color: MATTER.physical.color, lo: MATTER.physical.lo }); dust(k, x, z, q, 9 + i * 4, 1, TINT.dust); }); chips(k, x, z, r * 0.8, 18, 7); },
   pincer(st, x, z) { // zwei Klauen schließen sich von beiden Seiten
     const k = st.k, d = rnd(0, TAU); for (const s of [1, -1]) { const a = d + (s > 0 ? 0 : Math.PI); for (let i = 0; i < 3; i++) k.slash(x - Math.sin(a) * (1.5 - i * 0.12), 1.35 - i * 0.28, z - Math.cos(a) * (1.5 - i * 0.12), a, 2 - i * 0.12, 1.8, i % 2 ? '#fff4dc' : TINT.gold, 0.34, { side: s, tilt: 0.3, width: 0.24, hdr: 1.6 }); } st.later(0.17, () => { strike(st, 'physical', x, 1.1, z, d + 1.57, 1); chips(k, x, z, 0.7, 6, 4); }); },
   firestorm(st, x, z, r) { // Feuerwelle rollt als geschlossener Kamm nach außen

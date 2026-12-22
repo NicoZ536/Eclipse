@@ -45,6 +45,7 @@ function lodDistance(a: Actor, s: GameSession | null): number {
   }
   return Math.hypot(a.x - lodX, a.z - lodZ);
 }
+const VARIED: ReadonlySet<string> = new Set(['hit', 'stagger', 'stun']), SIDEWAYS = [C.hip, C.hipR + 1, C.hipR + 2, C.spine + 1, C.spine + 2, C.chest + 1, C.chest + 2, C.head + 1, C.head + 2];
 export class RiggedFigure implements Figure {
   readonly root = new THREE.Group(); readonly mesh: THREE.SkinnedMesh; readonly mat: FigureMaterial; readonly S: BoneState;
   private skel: FlatSkeleton; private chains: ChainSim; private P = newPose(); private T = newPose(); private from = newPose(); private K = newPose(); private stance: Float32Array;
@@ -97,14 +98,18 @@ export class RiggedFigure implements Figure {
     if (c) {
       let u: number; if (c.phased) { const x = a.action; if (x) { const t = this.animT, w = x.windup, ac = x.active; u = t < w ? t / w : t < w + ac ? 1 + (t - w) / ac : 2 + Math.min(1, (t - w - ac) / Math.max(0.01, x.recover)); active = t > w * 0.9 && t < w + ac ? 1 : 0; } else { const d = a.anim.dur || 0.8; u = (this.animT / d) * 3; if (u > 3) c = null; } u = Math.min(3, u); }
       else { const d = a.anim.dur || c.dur; u = this.animT / d; if (c.loop) u = u % 1; else if (u > 1 && !c.hold && a.anim.clip === this.clipName && !a.action) { c = null; } u = Math.min(1, u); }
-      if (c) { sampleClip(c, u, T); c.add?.(T, this.animT, u); this.u = u; } else this.u = 0;
+      if (c) { const loose = VARIED.has(this.clipName), odd = (a.id * 7) % 5; if (loose && !c.loop) u = Math.pow(u, 0.86 + odd * 0.07); sampleClip(c, u, T); if (loose && odd % 2) for (const o of SIDEWAYS) T[o] = 2 * this.stance[o]! - T[o]!; /* Gruppen taumeln nicht im Gleichschritt */ c.add?.(T, this.animT, u); this.u = u; } else this.u = 0;
     }
     const speed = this.vel.length(), lx = speed > 0.05 ? this.vel.x / speed : 0, lz = speed > 0.05 ? this.vel.y / speed : 1, wantLegs = !c ? 1 : c.fullBody || active ? 0 : clamp01((speed - 0.7) / 1.1); this.legW = damp(this.legW, wantLegs, wantLegs < this.legW ? 30 : 12, dt);
     const upper = c ? 0.2 : 1, sp = c && !c.fullBody && c.loop ? Math.max(speed, 0) : speed;
     if (this.quad) this.gait4.apply(T, this.model.quad!, sp, lx, lz, this.turn, dt, upper, this.legW); else if (!this.opts.hover) this.loco.apply(T, this.gait, this.LL, sp, lx, lz, this.turn, dt, upper, this.legW);
     else { const k = clamp01(speed / 4) * (c ? 0.4 : 1); T[C.hipR]! += 0.4 * k * lz; T[C.hipR + 2]! -= 0.3 * k * lx; T[C.head]! -= 0.3 * k * lz; T[C.hip + 1]! += Math.sin(this.time * 1.7) * 0.035; T[C.fR]! += 0; T[C.fR + 2]! -= 0.25 * k; T[C.fL + 2]! -= 0.32 * k; }
-    // Atmen, Gewichtsverlagerung
-    if (!a.dead) { const t = this.time, i = 1 - clamp01(speed / 2), br = Math.sin(t * 1.9); T[C.chest]! += -0.018 - 0.022 * br; T[C.spine]! += 0.012 * br; if (!c && !this.quad) { T[C.R + 1]! += 0.016 * br; T[C.L + 1]! += 0.016 * br; T[C.hip]! += Math.sin(t * 0.55) * 0.018 * i; T[C.hipR + 2]! += Math.sin(t * 0.55) * 0.02 * i; T[C.hip + 1]! += -0.006 * (1 + br) * i; T[C.head + 1]! += (Math.sin(t * 0.37) + Math.sin(t * 0.83)) * 0.09 * i; } else if (!c) { T[C.head + 1]! += Math.sin(t * 0.6) * 0.16 * i; T[C.chest]! += 0.03 * br; } }
+    // Atmen, Gewichtsverlagerung: Brust hebt sich sichtbar, das Gewicht wandert von Bein zu Bein, der Blick schweift; große Körper atmen langsamer
+    if (!a.dead) {
+      const t = this.time, i = 1 - clamp01(speed / 2), q = 1 / Math.sqrt(Math.max(1, this.root.scale.x)), br = Math.sin(t * 2.1 * q), ho = Math.sin(t * 2.1 * q - 0.7), sw = Math.sin(t * 0.62 * q) + 0.35 * Math.sin(t * 1.13 * q); T[C.chest]! += -0.02 - 0.034 * br * (0.4 + 0.6 * i); T[C.spine]! += 0.016 * br;
+      if (!c && !this.quad) { T[C.R + 1]! += 0.03 * ho; T[C.L + 1]! += 0.034 * ho; T[C.R + 2]! += 0.022 * sw * i; T[C.L]! += 0.016 * ho; T[C.hip]! += sw * 0.036 * i; T[C.hipR + 2]! += sw * 0.036 * i; T[C.chest + 2]! -= sw * 0.03 * i; T[C.hipR + 1]! += sw * 0.03 * i; T[C.hip + 1]! += -0.013 * (1 + br) * i; T[C.head]! += 0.02 * ho; T[C.head + 1]! += (Math.sin(t * 0.37) + Math.sin(t * 0.83)) * 0.13 * i; }
+      else if (!c) { T[C.head + 1]! += Math.sin(t * 0.6) * 0.2 * i; T[C.head]! += 0.05 * ho * i; T[C.chest]! += 0.045 * br; T[C.hip + 1]! += -0.012 * (1 + br) * i; T[C.hip]! += sw * 0.02 * i; }
+    }
     this.aim(a, dt, T, !!c); this.recoil(a, dt, T);
     this.blendT += dt; const k = this.blendD > 0 ? smoothstep(this.blendT / this.blendD) : 1; if (k < 1) mixPose(this.from, T, k, this.P); else this.P.set(T); void this.K;
   }
@@ -113,15 +118,18 @@ export class RiggedFigure implements Figure {
     let yaw = 0; if (!a.dead && !a.downed) { if (a.action && a.action.id !== 'dodge') yaw = angleDiff(this.root.rotation.y, a.action.aim); else if (a.intent && (a.intent.targetId || a.kind === 'player')) { const dx = a.intent.aimX - this.root.position.x, dz = a.intent.aimZ - this.root.position.z; if (dx * dx + dz * dz > 0.25 && (a.intent.aimX || a.intent.aimZ)) yaw = angleDiff(this.root.rotation.y, Math.atan2(dx, dz)); } }
     if (Math.abs(yaw) > 2.3) yaw = 0; yaw = clamp(yaw, -1.05, 1.05); this.look.x = damp(this.look.x, yaw, 9, dt); const y = this.look.x; if (this.quad) { T[C.chest + 1]! += y * 0.4; T[C.head + 1]! += y * 0.3; return; } T[C.head + 1]! += y * (busy ? 0.3 : 0.6); T[C.chest + 1]! += y * 0.22; T[C.spine + 1]! += y * 0.12;
   }
+  /** Gerichteter Ruck eines schweren Treffers; Bosse spüren ihn höchstens alle 0,25 s, sonst zittern sie im Dauerfeuer */
+  jolt(dir: number, power = 1) { if (this.time - this.joltAt < 0.25) return; this.joltAt = this.time; const d = angleDiff(this.root.rotation.y, dir), k = 12 * power; this.kickV.y += Math.cos(d) * k; this.kickV.x += Math.sin(d) * k; }
+  private joltAt = -9;
   /** Trefferrückstoß als gedämpfte Feder über jeder Animation */
   private recoil(a: Actor, dt: number, T: Float32Array) {
-    const h = Math.min(dt, 0.033); this.kickV.addScaledVector(this.kick, -420 * h).multiplyScalar(Math.exp(-17 * h)); this.kick.addScaledVector(this.kickV, h); const k = a.boss ? 0.35 : 1; T[C.chest]! += this.kick.y * k; T[C.spine]! += this.kick.y * 0.6 * k; T[C.chest + 1]! += this.kick.x * k; T[C.head]! -= this.kick.y * 0.8 * k; if (this.quad) T[C.hipR + 2]! += this.kick.x * 0.4 * k;
+    const h = Math.min(dt, 0.033); this.kickV.addScaledVector(this.kick, -420 * h).multiplyScalar(Math.exp(-17 * h)); this.kick.addScaledVector(this.kickV, h); const k = a.boss ? 0.4 : 1; T[C.chest]! += this.kick.y * k; T[C.spine]! += this.kick.y * 0.6 * k; T[C.chest + 1]! += this.kick.x * k; T[C.chest + 2]! -= this.kick.x * 0.5 * k; T[C.head]! += this.kick.y * 0.7 * k; T[C.head + 2]! -= this.kick.x * 0.6 * k; T[C.hip + 2]! += this.kick.y * 0.22 * k; if (this.quad) T[C.hipR + 2]! -= this.kick.x * 0.4 * k;
   }
   /** Material: Trefferblitz, Zustände, Auflösen, Auftauchen */
   private effects(a: Actor, dt: number) {
     const u = this.mat.u, m = this.model; u.uTime.value = this.time; const total = a.hp + a.shield; if (Number.isNaN(this.hp)) { this.hp = total; if (a.anim.clip === 'spawn' || a.action?.id === 'spawn') this.spawnT = 0; }
-    if (total < this.hp - 0.01 && !a.dead) { const loss = (this.hp - total) / Math.max(1, a.stats?.maxHp ?? 100), big = clamp01(loss * 6 + 0.25); if (loss > 0.004) { this.flash = Math.max(this.flash, 0.5 + 0.5 * big); this.kickV.y -= 5.5 * big; this.kickV.x += (Math.random() - 0.5) * 9 * big; } } this.hp = total;
-    this.flash = Math.max(0, this.flash - dt * 8.5); u.uFlash.value.set(1, 0.93, 0.86, this.flash * 0.75); this.phase = a.boss?.phase ?? 1;
+    if (total < this.hp - 0.01 && !a.dead) { const loss = (this.hp - total) / Math.max(1, a.stats?.maxHp ?? 100), big = clamp01(loss * 6 + 0.25); if (loss > 0.004) { this.flash = Math.max(this.flash, 0.5 + 0.5 * big); if (!a.boss) { this.kickV.y -= 5.5 * big; this.kickV.x += (Math.random() - 0.5) * 9 * big; } } } this.hp = total;
+    this.flash = Math.max(0, this.flash - dt * 17); u.uFlash.value.set(1, 0.93, 0.86, this.flash * 0.75); this.phase = a.boss?.phase ?? 1;
     this.spawnT = Math.min(1, this.spawnT + dt / 0.8); const dieT = m.key === 'training_dummy' ? 0 : clamp01((a.deadT - (a.boss ? 3 : 0.95)) / (a.boss ? 3.2 : 1.35)); u.uDissolve.value = a.dead && a.kind !== 'player' ? Math.max(dieT, 0.0001) : this.spawnT < 1 ? 1 - this.spawnT : 0;
     // Helden im Schleier bleiben schemenhaft sichtbar, Gegner verschwinden ganz samt Schatten, Umriss und Hüllen
     const inv = a.statuses.some((x) => x.id === 'invisible'), foe = a.team === 'foes', gone = inv && foe; this.hidden = damp(this.hidden, gone ? 0 : inv ? 0.32 : 1, foe ? 16 : 9, dt); u.uFade.value = this.hidden > 0.985 ? 1 : this.hidden; const seen = this.hidden > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = this.hidden > 0.5 || !foe;

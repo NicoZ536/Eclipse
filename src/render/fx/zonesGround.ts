@@ -87,16 +87,22 @@ void sRain(){
 void sSnare(){
  lay(vec3(.06,.055,.08),inside(D_)*.35); float l=max(ln(rr-R*.94,.03),ln(rr-R*.8,.016)); float a=pol(C)*20.; float f=abs(fract(a)-.5)*2.; float y=(rr-R*.8)/(R*.14); lay(uPaper*.95,inside((y-1.+f)*R*.14)*step(0.,y)*.9); lay(cM*1.1,l); lay(uPaper*.8,ln(spoke(C,4.,.5),.018)*step(rr,R*.8)*step(R*.22,rr)); }
 void sPlain(){ wash(cD*.6,inside(D_)*.4); lay(cM*.8,engLines(C.x*.7+C.y*.7,.3)*inside(D_)*.8); }
-// Einschlag: Strahlenkranz mit auslaufenden Strichen und springendem Ring
-void burst(float b){ if(int(vShp.x+.5)==2){ C*=R/vec2(vShp.z,vShp.y)*1.7; rr=length(C); metric(C); } float o=1.-pow(1.-b,2.6),f=1.-b; float a=pol(C); 
- for(int k=0;k<2;k++){ float n=k==0?17.:29.; float x=a*n+float(k)*.4; float id=mod(floor(x),n)+vEx.z+float(k)*31.; float hh=h1(id); float s=(fract(x)-.5+(hh-.5)*.62)/n*TAU*rr; float r0=R*o*(.08+.45*hh)+R*.5*b*b,r1=R*(.5+.66*h1(id+4.))*min(1.,o*1.25); float u=(rr-r0)/max(.01,r1-r0); float w=(k==0?.13:.06)*(.35+1.3*h1(id+9.))*R*.4*f*(1.-u)*smoothstep(0.,.14,u); if(u>0.&&u<1.){ lay(uInk*.6,ln(s,w+.03)*f*.5); lay(k==0?cM*1.7:cK*1.7,ln(s,w)*min(1.,f*2.)); } }
- lay(cK*2.,ln(rr-R*o,.07*f)*min(1.,f*2.5)); lay(cM*1.4,ln(rr-R*o*.82,.035*f)*min(1.,f*2.)); float fl=max(0.,1.-b*6.5); if(fl>0.){ float x=a*15.; float sp=abs(fract(x)-.5)*2.; float hh=h1(mod(floor(x),15.)+vEx.z); float e=rr-R*(.24+b*1.6)*(1.+(.6+.7*hh)*pow(1.-sp,2.2)); lay(cM*1.5,inside(e-.05*R)*fl); lay(cK*2.2,inside(e)*min(1.,fl*1.6)); } }
+// Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
+void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.75+vEx.z*3.); float H=areaH();
+ bool wet=s==14,hot=s==0,dark=s==3||s==4||s==13||s==15,cold=s==1; float torn=D_+.04+(n-.42)*.7*min(1.,H);
+ if(hot){ lay(vec3(.05,.03,.035),inside(torn)*.78*min(1.,f*2.)); lay(cM*1.1,iso(n*4.4,.03+.05*f)*inside(torn+.15)*f); }
+ else if(wet){ lay(cD*.8,inside(torn)*.62*min(1.,f*1.8)); float w=(q-b*1.1)*3.2; lay(cK*.95,ln(fract(w)-.5,.05*f)*step(q,b*1.15)*inside(torn+.1)*step(.35,m)); }
+ else if(dark){ lay(vec3(.02,.006,.045),inside(torn)*.8*min(1.,f*1.7)); lay(cM*.9,iso(n*3.8+m*.4,.02+.04*f)*inside(torn+.12)*f); }
+ else if(cold){ lay(mix(cM,uPaper,.6)*.9,inside(torn)*.5*f); }
+ else lay(uInk,engLines(vP.x*.8+vP.y*.6,.3*f)*inside(torn)*.6);
+ float fl=max(0.,1.-b*7.); if(fl>0.){ float e=D_+.05+(m-.35)*1.1*min(1.,H)+(1.-fl)*H*.7; lay(uInk,inside(e-.07)*fl); lay(cM*1.35,inside(e)*min(1.,fl*2.)); lay(cK*1.35,inside(e+.16*min(1.,H))*min(1.,fl*1.7)); }
+ float o=1.-pow(1.-min(1.,b*2.2),2.4),d=(q-o)*(int(vShp.x+.5)==2?vShp.y:R),gap=smoothstep(.3,.42,m)*step(q,1.02)*inside(D_); f=max(0.,1.-b*2.2); lay(uInk,ln(d,.13*f)*gap*step(.02,f)); lay(cK*1.2,ln(d+.03,.05*f)*gap*step(.02,f)); }
 void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; C=vP-areaC(); R=areaR(); rr=length(C); T=uFxT; cK=pal(vEx.y,0); cM=pal(vEx.y,1); cD=pal(vEx.y,2); int s=int(st+.5);
  // Aufwachsen von innen; Ausklang löst die Zeichnung fleckig auf
  float env=vSt.x; float q=areaQ(vP); float mask=1.; if(age<.3) mask=smoothstep(0.,.18,age*4.4-q+.1); float nn=nz(vP*.21+vEx.z); mask*=smoothstep(-.12,.12,env*1.24-.12-nn);
  if(s==0) sFire(); else if(s==1) sFrost(); else if(s==2) sPoison(); else if(s==3) sShadow(); else if(s==4) sVortex(); else if(s==5) sRune(); else if(s==6) sStorm(); else if(s==7) sSoul(); else if(s==8) sWard(); else if(s==9) sHeal(); else if(s==10) sSmoke(); else if(s==11) sQuake(); else if(s==12) sSeal(); else if(s==13) sVoid(); else if(s==14) sWater(); else if(s==15) sWave(); else if(s==16) sRain(); else if(s==17) sSnare(); else sPlain();
  L*=mask; float ea=min(1.,env*1.6);
- if(b>=0.) burst(b);
+ if(b>=0.) burst(b,s);
  else if(s!=12){ float k=clamp(areaH()/.8,.4,1.);
   if(vSt.z>.5){ // feindlich: Tusche-Warnrot-Tusche mit einwärts gerichteten Zähnen
    vec3 wr=vec3(1.45,.2,.06); float beat=.5+.5*sin(T*5.); float ed=D_+.05; float per=(s==13||int(vShp.x+.5)==0)?abs(fract(pol(C)*floor(R*11.))-.5)*2.:abs(fract((vP.x+vP.y)*2.2)-.5)*2.; float th=-D_-.09-.17*k*(1.-per*1.25); lay(vec3(.09,.01,.012),ln(ed,.085*k)*ea*.85); lay(wr*(.62+.2*beat),inside(th)*step(.09,-D_)*ea*.85); lay(mix(wr,vec3(1.9,.62,.2),beat*.5),ln(ed,.045*k)*ea); }

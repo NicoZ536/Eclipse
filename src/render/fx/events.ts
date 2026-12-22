@@ -1,7 +1,7 @@
 import { onCast } from './recipes/casts';
 import { updateCharges } from './recipes/charge';
 import { onHeal, onHit, onMiss, onParry } from './recipes/hits';
-import { onBoon, onBossDown, onBossIntro, onBossPhase, onCleared, onDeath, onDodge, onDowned, onGate, onInteract, onPickup, onPing, onReward, onRevived, onSpawn, onStagger, onStep } from './recipes/moments';
+import { onBoon, onBossDown, onBossIntro, onBossPhase, onCleared, onDeath, onDodge, onDowned, onGate, onInteract, onLevel, onPickup, onPing, onReward, onRevived, onSpawn, onStagger, onStep } from './recipes/moments';
 import { onFx } from './recipes/named';
 import { createStatusAura, hidden, onStatus } from './recipes/status';
 import { Steps } from './recipes/steps';
@@ -38,6 +38,6 @@ export function createEventFx(k: FxKit): FxModule {
       }
     },
     update(dt, s) { st.s = s; st.update(dt); if (!s) return; aura.update(dt, s); updateCharges(st, s); steps.update(s, k.ctx.u.uFocus.value, hidden, (a) => onStep(st, a)); const b = s.state.run.bossId ? st.actor(s.state.run.bossId) : undefined; if (b) { boss.x = b.x; boss.z = b.z; boss.scale = b.scale; } },
-    reset() { st.reset(); steps.reset(); st.s = null; }, dispose() { st.reset(); st.s = null; },
+    levelUp(id) { const a = st.actor(id); if (a) onLevel(st, a); }, reset() { st.reset(); steps.reset(); st.s = null; }, dispose() { st.reset(); st.s = null; },
   };
 }

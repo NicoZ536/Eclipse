@@ -19,7 +19,7 @@ export interface FxCtx {
   heightAt(x: number, z: number): number;
   /** Spieler im Raum mit ihren festen Plätzen; leer ohne Raum */ seats?(): readonly LobbyPlayer[];
 }
-export interface Fx { handle(e: SimEvent, s: GameSession): void; update(dt: number, s: GameSession | null, cam: THREE.Camera): void; /** Karte gewechselt: alles leeren */ reset(): void; dispose(): void }
+export interface Fx { handle(e: SimEvent, s: GameSession): void; update(dt: number, s: GameSession | null, cam: THREE.Camera): void; /** Karte gewechselt: alles leeren */ reset(): void; dispose(): void; /** Aufstieg eines Helden: die Oberfläche kennt den Zeitpunkt, die Simulation nicht */ levelUp?(actorId: number): void }
 
 /** Felder des 4×4-Sprite-Atlas (core/textures.ts, SPRITE) */
 export const SPR = { glow: 0, smoke: 1, streak: 2, star: 3, ring: 4, leaf: 5, shard: 6, flame: 7, impact: 8, bolt: 9, rune: 10, splat: 11, bubble: 12, ash: 13, soft: 14, cracks: 15, /** nur am Boden: Riss entlang einer Bahn, Schallfächer, Schlagkeil */ fissure: 16, fan: 17, wedge: 18 } as const;
@@ -59,4 +59,4 @@ export interface FxKit {
   /** laufende Gegnerfläche dieses Bildes melden (Strecke und Radius): Bodenabdrücke darunter treten zurück */ danger(x1: number, z1: number, x2: number, z2: number, r: number): void;
   /** ruhiger Verbindungsfaden, gilt nur für das laufende Bild (jedes Bild neu melden, höchstens 16) */ link(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: string, width: number, seed?: number): void;
 }
-export interface FxModule { handle?(e: SimEvent, s: GameSession): void; update?(dt: number, s: GameSession | null, cam: THREE.Camera): void; reset?(): void; dispose(): void }
+export interface FxModule { handle?(e: SimEvent, s: GameSession): void; update?(dt: number, s: GameSession | null, cam: THREE.Camera): void; reset?(): void; dispose(): void; levelUp?(actorId: number): void }

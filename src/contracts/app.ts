@@ -116,7 +116,7 @@ export interface RenderApi {
   setLevel(map: LevelMap | null): void;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
   frame(session: GameSession | null, dt: number): void;
-  handle(ev: SimEvent, session: GameSession): void;
+  handle(ev: SimEvent, session: GameSession): void; /** Aufstieg des Helden in der Welt zeigen */ levelUp?(actorId: number): void;
   applySettings(s: SettingsSave): void;
   resize(): void;
   screenToGround(px: number, py: number): { x: number; z: number };

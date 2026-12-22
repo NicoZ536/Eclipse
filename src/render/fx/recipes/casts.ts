@@ -11,7 +11,7 @@ import { chest, rnd, tall, TAU, type Stage } from './util';
 /** Stahl der Helden: kühl, damit sich der Schnitt vom warmen Boden abhebt */
 const STEEL = '#cfdcf4';
 /** Schwungrichtung je Clip: Seite, Neigung */
-const SWING: Record<string, [number, number]> = { attack1: [1, 0.22], attack2: [-1, -0.2], attack3: [1, 0.7], heavy: [1, 0.95], slam: [1, 1.35], sweep: [1, 0.06], spin: [1, 0], thrust: [1, 0], leap: [1, 1.2] };
+const SWING: Record<string, [number, number]> = { attack1: [1, 0.22], attack2: [-1, -0.2], attack3: [1, 0.7], heavy: [1, 0.95], slam: [1, 0.85], sweep: [1, 0.06], spin: [1, 0], thrust: [1, 0], leap: [1, 1.2] };
 const cur = (st: Stage, id: number) => { const a = st.actor(id); return a && !a.dead ? a : null; };
 
 export function onCast(st: Stage, e: Extract<SimEvent, { type: 'cast' }>) {
@@ -55,7 +55,7 @@ function drawHit(st: Stage, a: Actor, d: AbilityDef, h: HitSpec, i: number, aim:
       const series = d.hits!.length > 2; k.slash(a.x, y * 0.9, a.z, aim + i * 2.4, s.r, series ? 3.5 : TAU, col, series ? 0.2 : 0.3, { side: series ? sd : side, tilt: 0.08 * side, width: series ? 0.24 : 0.4, hdr: foe ? 1.6 : 1.8 }); if (i === 0) dust(k, a.x, a.z, s.r * 0.5, 9, 0.6); if (el !== 'physical') trail(st, a, aim, s.r, TAU, side, el); return; }
     if (h.fx) return; // eigenes fx-Ereignis zeichnet
     if (d.slot === 'ultimate') return nova(st, el, x, z, s.r, 1.2);
-    if (d.anim === 'slam' || d.anim === 'leap' || (el === 'physical' && heavy)) { k.slash(a.x, y, a.z, aim, Math.max(1.8, off + 0.6), 2.4, col, 0.22, { side: 1, tilt: 1.35, width: 0.42 }); ground(st, x, z, s.r, el, heavy, a.scale > 1.5); return; }
+    if (d.anim === 'slam' || d.anim === 'leap' || (el === 'physical' && heavy)) { k.slash(a.x, y, a.z, aim, Math.max(1.9, off + 0.7), 2.1, col, 0.22, { side: 1, tilt: 0.85, width: 0.36, hdr: 1.6 }); ground(st, x, z, s.r, el, heavy, a.scale > 1.5); return; }
     nova(st, el, x, z, s.r, heavy ? 1.2 : 0.8);
   }
 }

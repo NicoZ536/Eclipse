@@ -1,11 +1,12 @@
 import { ZoneMotion } from './zoneMotion';
 /** Bodenzonen: gezeichnete Flächen je Aussehen, dazu Flammen, Kristalle, Kuppeln, Licht und Partikel; klingen nach dem Ende aus. */
 import * as THREE from 'three';
-import type { Shape, Zone } from '../../contracts/sim';
+import type { Actor, Shape, Zone } from '../../contracts/sim';
 import { damp, lerp } from '../../core/math';
 import { AREA_VERT, areaReach, drawMaterial, InstMesh, palHex, palIndex, SolidBatch, unitQuad, writeShape, zoneUniforms } from './zonesGl';
 import { GROUND_FRAG, GROUND_STYLE } from './zonesGround';
 import { TINT } from './palette';
+import { createRelease, hasColumn, releaseOf, spot } from './zonesRelease';
 import { zoneLook, type ZoneLook } from './zonesLooks';
 import { ZONE_SOLID, zoneGeometries } from './zonesModels';
 import { DOME_FRAG, DOME_VERT, domeGeometry, UPRIGHT, UPRIGHT_FRAG, UPRIGHT_VERT } from './zonesUpright';
@@ -15,7 +16,7 @@ import { SPR, type FxKit, type FxModule } from './types';
 /** Ein aufgestellter Teil: Ort relativ zur Zone, Größe, Zufall */
 interface Bit { x: number; z: number; s: number; k: number; rot: number; tilt: number; up: boolean; kind: number }
 interface Vis {
-  id: number; look: ZoneLook; shape: Shape; x: number; y: number; z: number; rot: number; foe: boolean; seed: number; bits: Bit[];
+  id: number; look: ZoneLook; shape: Shape; x: number; y: number; z: number; rot: number; foe: boolean; owner: number; seed: number; bits: Bit[];
   /** Zeit seit dem Scharfwerden */ age: number; /** Einschlag statt Dauerfläche */ burst: boolean; /** Ausklang: Zeit seit dem Ende, -1 = lebt */ out: number; /** Restzeit laut Simulation */ left: number; progress: number; seen: number; /** Abschwächung in einer größeren Kuppel 0..1, weich nachgeführt; -1 = noch nie gezeichnet */ over: number; emit: number; area: number; reach: number;
 }
 const BURST = 0.7, FADE = 0.55, SNAP = 0.45, tint = new THREE.Color(1, 1, 1);
@@ -34,9 +35,10 @@ export function createZones(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), sc = ctx.scene, dense = 0.45 + 0.55 * ctx.q.particles;
   const ground = new InstMesh(sc, unitQuad(), drawMaterial(u, AREA_VERT, GROUND_FRAG), 72, ['iPos', 'iShp', 'iSt', 'iEx'], 2), G = ground.data, ups = new InstMesh(sc, unitQuad(), drawMaterial(u, UPRIGHT_VERT, UPRIGHT_FRAG), 260, ['iPos', 'iSz', 'iEx'], 7), U = ups.data;
   const domes = new InstMesh(sc, domeGeometry(), drawMaterial(u, DOME_VERT, DOME_FRAG, { side: THREE.FrontSide }), 10, ['iPos', 'iSt'], 8), O = domes.data, solids = new SolidBatch(ctx, zoneGeometries(), 180);
-  const live = new Map<number, Vis>(); let tick = 0;
+  const live = new Map<number, Vis>(), release = createRelease(kit); let tick = 0;
 
   const upright = (kind: number, x: number, y: number, z: number, w: number, h: number, seed: number, a: number, pal: number, phase = 0, lean = 0, hdr = 1) => { const o = ups.push(); if (o < 0) return; U[o] = x; U[o + 1] = y; U[o + 2] = z; U[o + 3] = kind; U[o + 4] = w; U[o + 5] = h; U[o + 6] = seed; U[o + 7] = a; U[o + 8] = pal; U[o + 9] = phase; U[o + 10] = lean; U[o + 11] = hdr; };
+  let actors: readonly Actor[] | null = null;
   function plan(v: Vis) {
     const l = v.look, add = (n: number, up: boolean, rim: boolean) => { for (let i = 0; i < n; i++) { const [x, z] = inShape(v.shape, frac(i * 0.618 + v.seed), rnd(i + v.seed * 9, 1.7), rim), k = rnd(i, v.seed + 3); v.bits.push({ x, z, s: 0.55 + 0.8 * rnd(i + 5, v.seed), k, rot: k * 6.283, tilt: (rnd(i + 2, v.seed + 7) - 0.5) * 0.6, up, kind: i }); } };
     const ring = l.ground === 'fire' && !v.foe && v.shape.k !== 'rect'; // eigenes Feuer brennt nur am Rand
@@ -44,20 +46,12 @@ export function createZones(kit: FxKit): FxModule {
     if (l.solid === 'jaw') v.bits.push({ x: 0, z: 0, s: 1.15, k: 0, rot: 0, tilt: 0, up: false, kind: 0 }); else if (l.solid) add(Math.min(22, Math.max(3, Math.round(v.area * (l.solidN ?? 1) * (0.6 + 0.4 * dense)))), false, l.solid === 'ice');
   }
   function begin(z: Zone): Vis {
-    const look = zoneLook(z), burst = z.life <= SNAP && z.progress === undefined, v: Vis = { id: z.id, look, shape: z.shape, x: z.x, y: ctx.heightAt(z.x, z.z), z: z.z, rot: z.rot, foe: z.team === 'foes', seed: frac(z.id * 0.7548) * 7, bits: [], age: Math.max(0, z.t - z.arm), burst, out: -1, left: 1, progress: z.progress ?? -1, seen: tick, over: -1, emit: 0, area: areaOf(z.shape), reach: areaReach(z.shape) };
-    plan(v); if (burst) impact(v); return v;
-  }
-  /** Partikel beim Einschlag kurzer Zonen */
-  function impact(v: Vis) {
-    const [core, main, dark] = palHex(v.look.pal), s = v.shape, off = s.k === 'rect' ? (s.offset ?? 0) + s.l / 2 : s.k === 'circle' ? s.offset ?? 0 : 0, x = v.x + Math.sin(v.rot) * off, z = v.z + Math.cos(v.rot) * off, r = s.k === 'rect' ? Math.min(s.l, s.w) * 0.5 : s.r, g = v.look.ground, n = Math.min(26, 8 + v.area * 0.8);
-    if (g === 'fire') { kit.emit({ sprite: SPR.streak, n, x, y: v.y + 0.3, z, r: r * 0.4, speed: [2, r * 3], up: [3, 7], gravity: 9, drag: 1.5, life: [0.35, 0.8], size: [0.12, 0.24], color: core, color2: main, hdr: 2.2, stretch: 3 }); kit.emit({ sprite: SPR.smoke, n: 6, x, y: v.y + 0.5, z, r: r * 0.6, speed: [0.3, 1], up: [0.8, 1.8], life: [0.7, 1.2], size: [0.7, 1.2], grow: 1.6, color: TINT.smoke, color2: TINT.smokeLo, alpha: 0.5 }); }
-    else if (g === 'quake' || g === 'plain') { kit.emit({ sprite: SPR.shard, n, x, y: v.y + 0.15, z, r: r * 0.7, speed: [1, 3.5], up: [2.5, 6], gravity: 14, life: [0.4, 0.8], size: [0.08, 0.2], color: '#cfc6b8', color2: '#6a6472', spin: 6 }); kit.emit({ sprite: SPR.smoke, n: 7, x, y: v.y + 0.2, z, r, speed: [0.5, 1.6], up: [0.3, 0.9], drag: 2, life: [0.5, 1], size: [0.6, 1.1], grow: 1.7, color: '#b3a99b', alpha: 0.45 }); }
-    else if (g === 'frost') kit.emit({ sprite: SPR.shard, n, x, y: v.y + 0.3, z, r: r * 0.6, speed: [1.5, 4], up: [2, 5], gravity: 11, life: [0.35, 0.8], size: [0.09, 0.2], color: core, color2: main, hdr: 1.4, spin: 5 });
-    else kit.emit({ sprite: SPR.streak, n, x, y: v.y + 0.3, z, r: r * 0.5, speed: [1.5, 5], up: [1.5, 5], gravity: 4, drag: 2, life: [0.3, 0.7], size: [0.1, 0.2], color: core, color2: g === 'storm' ? main : dark, hdr: 1.9, stretch: 2.5 });
+    const look = zoneLook(z), burst = z.life <= SNAP && z.progress === undefined, v: Vis = { id: z.id, look, shape: z.shape, x: z.x, y: ctx.heightAt(z.x, z.z), z: z.z, rot: z.rot, foe: z.team === 'foes', owner: z.ownerId, seed: frac(z.id * 0.7548) * 7, bits: [], age: Math.max(0, z.t - z.arm), burst, out: -1, left: 1, progress: z.progress ?? -1, seen: tick, over: -1, emit: 0, area: areaOf(z.shape), reach: areaReach(z.shape) };
+    if (burst && (look.solid === 'ice' || look.solid === 'rock' || look.solid === 'shade')) v.look = { ...look, solid: undefined }; /* Einschläge werfen ihren Stoff selbst auf */ plan(v); if (burst || (v.age < 0.12 && z.progress === undefined && v.foe)) release(v, look, time.value, burst); return v;
   }
   /** sparsamer Dauerstrom, etwa jede Zehntelsekunde ein Stoß */
   function stream(v: Vis) {
-    const [core, main] = palHex(v.look.pal), s = v.shape, r = s.k === 'rect' ? Math.min(s.l, s.w) * 0.5 : s.r, off = s.k === 'rect' ? (s.offset ?? 0) + s.l / 2 : s.k === 'circle' ? s.offset ?? 0 : 0, x = v.x + Math.sin(v.rot) * off, z = v.z + Math.cos(v.rot) * off, y = v.y + 0.12; if (s.k === 'ring' && s.r > 9) return;
+    const [core, main] = palHex(v.look.pal), s = v.shape, r = s.k === 'rect' ? Math.min(s.l, s.w) * 0.5 : s.r, off = s.k === 'rect' ? (s.offset ?? 0) + s.l / 2 : s.k === 'circle' ? s.offset ?? 0 : 0, x = v.x + Math.sin(v.rot) * off, z = v.z + Math.cos(v.rot) * off, y = v.y + 0.12; if (v.look.ground === 'wave') return front(v); if (s.k === 'ring' && s.r > 9) return;
     switch (v.look.ground) {
       case 'fire': kit.emit({ sprite: SPR.streak, n: 2, x, y, z, r: r * 0.8, speed: [0, 0.5], up: [1.4, 3], life: [0.6, 1.2], size: [0.05, 0.11], color: core, color2: main, hdr: 2, stretch: 1.6 }); break;
       case 'vortex': kit.emit({ sprite: SPR.streak, n: 3, x, y: y + 0.25, z, r: r * 0.95, rim: true, speed: [-r * 1.5, -r * 1.1], up: [0, 0.4], life: [0.5, 0.7], size: [0.09, 0.17], color: main, color2: core, hdr: 1.6, stretch: 3 }); break;
@@ -68,9 +62,25 @@ export function createZones(kit: FxKit): FxModule {
       case 'seal': if (v.progress > 0) kit.emit({ sprite: SPR.glow, n: v.progress >= 1 ? 3 : 1, x, y, z, r: r * 0.9, rim: true, speed: [-0.6, -0.1], up: [0.7, 1.8], life: [0.7, 1.2], size: [0.07, 0.15], color: core, color2: main, hdr: 2 }); break;
     }
   }
+  /** Laufende Welle: an der Front brechen Schollen, Zacken oder Gischt auf */
+  function front(v: Vis) {
+    const s = v.shape, kind = releaseOf(v.look), n = Math.min(5, 2 + v.area * 0.08); for (let i = 0; i < n; i++) { const q = spot(v, Math.floor(rnd(time.value * 60, i) * 97), 97, 0.35); if (kind === 'water') { kit.debris({ shape: 'drop', n: 1, x: q.x, y: 1.1, z: q.z, dir: v.rot, spread: 0.7, speed: [1, 4], up: [2, 5], life: [0.5, 0.8], size: [0.1, 0.24], color: '#a8def0', lo: '#2d5f78' }); continue; }
+      const stone = kind === 'stone'; kit.rise({ shape: stone ? 'slab' : 'spike', n: 1, x: q.x, z: q.z, dir: s.k === 'rect' ? v.rot : undefined, lean: stone ? [0.4, 0.9] : [0.1, 0.4], time: 0.07, life: [0.45, 0.7], size: stone ? [0.3, 0.5] : [0.6, 1.1], width: 0.16, color: stone ? '#b8aeb8' : kind === 'fire' ? '#d8743a' : '#7440b4', lo: stone ? '#4a4456' : kind === 'fire' ? '#2a1414' : '#120620' }); kit.emit({ sprite: SPR.smoke, n: 1, x: q.x, y: 0.3, z: q.z, r: 0.2, up: [0.4, 1], life: [0.4, 0.7], size: [0.45, 0.8], grow: 1.5, color: stone ? TINT.dust : '#2a0f48', color2: stone ? TINT.dustLo : TINT.ink, alpha: 0.85 }); }
+  }
+  /** Aufrechte Körper aus einem Stück: Wassersäule, Wellenwand, Strahl vom Wirkenden über die Bahn */
+  function bodies(v: Vis, env: number, pal: number, sn: number, cs: number, o: Actor | undefined) {
+    const s = v.shape, l = v.look; if (v.burst && hasColumn(l)) { const p = v.age / BURST, up = outBack(v.age / 0.13), m = s.k === 'rect' ? Math.max(1, Math.round(s.l / Math.max(1.4, s.w))) : 1; for (let i = 0; i < m; i++) { const q = m === 1 ? spot(v, 0, 1, 0) : spot(v, i, m, s.k === 'rect' ? s.w / 2 : 0), w = Math.min(3.2, s.k === 'rect' ? s.w * 1.3 : s.k === 'ring' ? 1.6 : s.r * 1.55); upright(UPRIGHT.column, q.x, v.y - 0.1, q.z, w, (1.9 + w * 0.8) * up, frac(v.seed + i * 0.37), 1, pal, p); } }
+    else if (l.ground === 'wave' && s.k === 'rect' && l.pal === 'water') { const m = Math.max(1, Math.round(s.w / 1.6)), w = (s.w / m) * 1.7, mid = (s.offset ?? 0) + s.l * 0.6; for (let i = 0; i < m; i++) { const q = ((i + 0.5) / m - 0.5) * s.w; upright(UPRIGHT.crest, v.x + cs * q + sn * mid, v.y - 0.1, v.z - sn * q + cs * mid, w, 2.1 * Math.min(1, v.age * 5) * env, frac(v.seed + i * 0.61), Math.min(1, env * 2), pal, v.rot); } }
+    else if (l.beam && s.k === 'rect' && env > 0.1) { // schwarzer Mantel, farbiger Leib, heller Kern: aus dem Auge oder Herzen bis ans Ende der Bahn
+      const h = o ? 1.8 * o.scale * (l.beam === 'eye' ? 0.86 : 0.55) + o.y : 1.4, x0 = o ? o.x : v.x, z0 = o ? o.z : v.z, end = (s.offset ?? 0) + s.l, near = l.beam === 'eye' ? Math.min(end, 2.6) : end, [core, main] = palHex(l.pal), k = env * (0.9 + 0.1 * Math.sin(time.value * 31)), w = s.w * 0.34 * k, ax = v.x + sn * near, az = v.z + cs * near, bx = v.x + sn * end, bz = v.z + cs * end;
+      const run = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number) => { kit.link(x1, y1, z1, x2, y2, z2, TINT.ink, w * 1.3, 0.3); kit.link(x1, y1, z1, x2, y2, z2, main, w, 0.3); kit.link(x1, y1 + 0.02, z1, x2, y2 + 0.02, z2, core, w * 0.42, 0.6); };
+      if (l.beam === 'eye') { run(x0, h, z0, ax, v.y + 0.35, az); run(ax, v.y + 0.35, az, bx, v.y + 0.3, bz); } else run(x0 + sn * 0.6, h, z0 + cs * 0.6, bx, v.y + 0.6, bz);
+    }
+  }
   function draw(v: Vis, dt: number) {
     const l = v.look, dying = v.out >= 0, total = v.burst ? BURST : 0, env = v.burst ? Math.max(0, 1 - Math.max(0, v.age - 0.12) / (total - 0.12)) : dying ? Math.max(0, 1 - v.out / FADE) : 1, pal = palIndex(l.pal), sn = Math.sin(v.rot), cs = Math.cos(v.rot);
     const o = ground.push(); if (o >= 0) { G[o] = v.x; G[o + 1] = v.y + 0.04; G[o + 2] = v.z; G[o + 3] = v.rot; writeShape(G, o + 4, v.shape); G[o + 8] = env; G[o + 9] = v.burst ? Math.min(1, v.age / BURST) : -1; G[o + 10] = v.foe && l.ground !== 'seal' ? 1 : 0; G[o + 11] = Math.max(0, v.progress); G[o + 12] = GROUND_STYLE[l.ground]; G[o + 13] = pal; G[o + 14] = v.seed; G[o + 15] = v.age; }
+    bodies(v, env, pal, sn, cs, l.beam ? actors?.find((a) => a.id === v.owner) : undefined);
     for (const b of v.bits) {
       const x = v.x + cs * b.x + sn * b.z, z = v.z - sn * b.x + cs * b.z, far = Math.hypot(b.x, b.z) / Math.max(0.5, v.reach), grow = outBack((v.age - far * 0.16) / 0.26);
       if (b.up) {
@@ -92,7 +102,7 @@ export function createZones(kit: FxKit): FxModule {
   const motion = new ZoneMotion();
   return {
     update(dt, s) {
-      time.value = (time.value + dt) % 3600; tick++; ground.begin(); ups.begin(); domes.begin(); solids.begin();
+      time.value = (time.value + dt) % 3600; tick++; ground.begin(); ups.begin(); domes.begin(); solids.begin(); actors = s?.state.actors ?? null;
       if (s) for (const z of s.state.zones) {
         if (z.t < z.arm) continue; if (z.team === 'foes' && z.progress === undefined) reportDanger(kit, z.x, z.z, z.rot, z.shape); let v = live.get(z.id); if (!v) live.set(z.id, (v = begin(z)));
         v.seen = tick; v.shape = z.shape; const m = motion.at(z, s.state.tick, s.alpha); v.rot = m.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? s.state.actors.find((a) => a.id === z.followId) : undefined;

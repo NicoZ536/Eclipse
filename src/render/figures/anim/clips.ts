@@ -22,8 +22,8 @@ export const STANCE: Record<StyleId, Base> = {
 
 // ---------------------------------------------------------------- Schwungbausteine
 const step = (k: number, back = 1): [Key, Key, Key] => [
-  { u: 0.7, hip: [-0.02, -0.1, -0.1 * back], fR: [-0.05, 0, -0.26, 0], fL: [0.04, 0.02, 0.06, -0.12] },
-  { u: 1.2, hip: [0.03, -0.12 - 0.04 * k, 0.16 * k], fR: [-0.04, 0, -0.36, 0.55], fL: [0.05, 0, 0.36 * k] },
+  { u: 0.7, hip: [-0.03, -0.13, -0.14 * back], fR: [-0.05, 0, -0.26, 0], fL: [0.04, 0.05, 0.04, -0.2] }, // Gewicht aufs hintere Bein, vorderer Fuß löst sich
+  { u: 1.2, hip: [0.03, -0.16 - 0.06 * k, 0.2 * k], fR: [-0.04, 0, -0.36, 0.55], fL: [0.05, 0, 0.36 * k] },
   { u: 2.1, hip: [0.02, -0.13 - 0.03 * k, 0.15 * k], fR: [-0.04, 0, -0.34, 0.5], fL: [0.05, 0, 0.36 * k] },
 ];
 /** Führt Schlüssel gleicher Zeit zusammen. */
@@ -31,11 +31,12 @@ const join = (...l: Key[][]): Key[] => { const m = new Map<number, Key>(); for (
 interface Sw { from: V3; dFrom: V3; pre?: V3; dPre?: V3; mid: V3; dMid: V3; to: V3; dTo: V3; /** Rumpfdrehung: + = nach links */ twist: number; pitch?: number; roll?: number; drive?: number }
 function swing(s: Sw): Key[] {
   const t = s.twist, p = s.pitch ?? 0.1, r = s.roll ?? 0, a: Key[] = [
-    { u: 0.68, R: s.from, dR: s.dFrom, hipR: [0.02, -0.34 * t - 0.05, 0], spine: [0.04 - p * 0.4, -0.3 * t, r * 0.4], chest: [-p * 0.6, -0.36 * t, r * 0.6], head: [0, 0.6 * t, 0] },
-    { u: 0.88, R: s.from.map((v) => v * 1.03) as V3, dR: s.dFrom, hipR: [0.02, -0.38 * t - 0.05, 0], spine: [0.04 - p * 0.5, -0.34 * t, r * 0.4], chest: [-p * 0.7, -0.4 * t, r * 0.6], head: [0, 0.68 * t, 0] },
-    { u: 1.18, R: s.mid, dR: s.dMid, hipR: [0.08, 0.16 * t, 0], spine: [0.1 + p * 0.5, 0.12 * t, -r * 0.3], chest: [0.05 + p, 0.12 * t, -r * 0.4], head: [-p * 0.6, -0.3 * t, 0] },
-    { u: 1.55, R: s.to, dR: s.dTo, hipR: [0.08, 0.34 * t, 0], spine: [0.1 + p * 0.6, 0.3 * t, -r * 0.4], chest: [0.05 + p, 0.4 * t, -r * 0.5], head: [-p * 0.6, -0.7 * t, 0] },
-    { u: 2.05, R: s.to.map((v) => v * 0.97) as V3, dR: s.dTo, hipR: [0.08, 0.32 * t, 0], spine: [0.1 + p * 0.5, 0.27 * t, -r * 0.3], chest: [0.05 + p * 0.8, 0.35 * t, -r * 0.4], head: [-p * 0.4, -0.6 * t, 0] },
+    { u: 0.62, R: s.from, dR: s.dFrom, hipR: [0.02, -0.4 * t - 0.05, 0], spine: [0.04 - p * 0.45, -0.32 * t, r * 0.4], chest: [-p * 0.7, -0.4 * t, r * 0.6], head: [0, 0.68 * t, 0] },
+    { u: 0.88, R: s.from.map((v) => v * 1.05) as V3, dR: s.dFrom, hipR: [0.02, -0.5 * t - 0.05, 0], spine: [0.04 - p * 0.6, -0.4 * t, r * 0.5], chest: [-p * 0.95, -0.48 * t, r * 0.8], head: [0, 0.84 * t, 0] }, // letzte Spannung vor dem Schlag
+    { u: 1.18, R: s.mid, dR: s.dMid, hipR: [0.1, 0.24 * t, 0], spine: [0.12 + p * 0.6, 0.14 * t, -r * 0.3], chest: [0.06 + p * 1.1, 0.12 * t, -r * 0.4], head: [-p * 0.6, -0.34 * t, 0] },
+    { u: 1.55, R: s.to.map((v) => v * 1.04) as V3, dR: s.dTo, hipR: [0.1, 0.48 * t, 0], spine: [0.12 + p * 0.8, 0.38 * t, -r * 0.5], chest: [0.06 + p * 1.25, 0.52 * t, -r * 0.7], head: [-p * 0.7, -0.9 * t, 0] }, // überschwingen
+    { u: 1.8, R: s.to.map((v) => v * 0.98) as V3, dR: s.dTo, hipR: [0.08, 0.34 * t, 0], spine: [0.1 + p * 0.55, 0.28 * t, -r * 0.3], chest: [0.05 + p * 0.85, 0.36 * t, -r * 0.4], head: [-p * 0.45, -0.62 * t, 0] },
+    { u: 2.15, R: s.to.map((v) => v * 0.97) as V3, dR: s.dTo, hipR: [0.08, 0.32 * t, 0], spine: [0.1 + p * 0.5, 0.27 * t, -r * 0.3], chest: [0.05 + p * 0.8, 0.35 * t, -r * 0.4], head: [-p * 0.4, -0.6 * t, 0] },
   ];
   if (s.pre) a.splice(2, 0, { u: 1.02, R: s.pre, dR: s.dPre! }); return join(a, step(s.drive ?? 1));
 }
@@ -43,6 +44,9 @@ const RL: Sw = { from: [-0.72, 0.12, -0.42], dFrom: [-0.35, 0.55, -0.76], pre: [
 const LR: Sw = { from: [0.62, 0.02, 0.42], dFrom: [0.78, 0.5, -0.4], pre: [0.4, -0.1, 0.8], dPre: [0.9, 0.05, 0.42], mid: [-0.2, -0.18, 0.95], dMid: [-0.1, 0, 1], to: [-0.9, -0.25, 0.1], dTo: [-0.8, -0.1, -0.55], twist: -0.9, drive: 0.8 };
 const UP: Sw = { from: [-0.1, 0.78, -0.25], dFrom: [0.05, 0.25, -0.96], pre: [-0.1, 0.92, 0.25], dPre: [0, 0.95, 0.3], mid: [0.05, 0.05, 0.96], dMid: [0, -0.1, 1], to: [0.16, -0.68, 0.62], dTo: [0.14, -0.62, 0.77], twist: 0.35, pitch: 0.34, drive: 1.15 };
 const DIAG: Sw = { from: [-0.45, 0.72, -0.35], dFrom: [-0.2, 0.4, -0.9], pre: [-0.6, 0.62, 0.35], dPre: [-0.6, 0.8, 0.1], mid: [0, -0.1, 0.97], dMid: [0.05, -0.05, 1], to: [0.6, -0.66, 0.4], dTo: [0.7, -0.6, 0.1], twist: 0.9, pitch: 0.24, roll: 0.14, drive: 1.15 };
+/** Der Schlag sitzt auf der Auslösung: die Waffe geht bei u = 1,00–1,04 durchs Ziel, danach federt sie aus. Schlüssel bei 1,2 landen so auf 1,04, bei 1,55 auf 1,2. */
+export const snapU = (u: number) => (u <= 0.92 || u >= 2.1 ? u : u <= 1.2 ? 0.92 + ((u - 0.92) / 0.28) * 0.12 : u <= 1.55 ? 1.04 + ((u - 1.2) / 0.35) * 0.18 : 1.22 + ((u - 1.55) / 0.55) * 0.88);
+const STRIKES: ReadonlySet<AnimClip> = new Set<AnimClip>(['attack1', 'attack2', 'attack3', 'heavy', 'thrust', 'sweep', 'slam', 'cast', 'castUp', 'castGround', 'throw', 'summon', 'shout', 'parry']);
 const mirrorV = (v: V3): V3 => [-v[0], v[1], v[2]];
 const thrust = (reach = 1): Key[] => join([
   { u: 0.7, R: [-0.5, -0.32, -0.42], dR: [0.1, 0.06, 1], hipR: [0.02, -0.5, 0], spine: [0, -0.25, 0], chest: [0, -0.3, 0], head: [0, 0.9, 0] }, { u: 0.9, R: [-0.52, -0.3, -0.48], dR: [0.1, 0.05, 1], chest: [0, -0.36, 0] },
@@ -52,7 +56,8 @@ const slam = (o: { lift?: number } = {}): Key[] => [
   { u: 0.6, R: [0.02, 0.9, -0.12], dR: [0, 0.45, -0.9], L: [-0.02, 0.9, -0.12], hip: [0, 0.02, -0.08], hipR: [-0.1, 0, 0], spine: [-0.16, 0, 0], chest: [-0.2, 0, 0], head: [0.1, 0, 0], fR: [-0.05, 0, -0.18, 0.35], fL: [0.05, 0, 0.1, 0.3], root: [0, 0, 0, 0, 0] },
   { u: 0.88, R: [0.02, 0.94, -0.22], dR: [0, 0.3, -0.96], L: [-0.02, 0.94, -0.2], hip: [0, 0.05, -0.06], hipR: [-0.14, 0, 0], spine: [-0.2, 0, 0], chest: [-0.24, 0, 0], fR: [-0.05, 0, -0.18, 0.5], fL: [0.05, 0, 0.1, 0.45], root: [0, 0, 0, o.lift ?? 0.05, 0] },
   { u: 1.12, R: [0.05, -0.25, 0.92], dR: [0, -0.3, 1], L: [-0.05, -0.25, 0.92], hip: [0, -0.22, 0.08], hipR: [0.3, 0, 0], spine: [0.3, 0, 0], chest: [0.26, 0, 0], head: [-0.35, 0, 0], fR: [-0.1, 0, -0.26, 0.4], fL: [0.1, 0, 0.34], root: [0, 0, 0, 0, 0] },
-  { u: 1.35, R: [0.05, -0.7, 0.62], dR: [0, -0.5, 0.86], L: [-0.05, -0.7, 0.62], hip: [0, -0.3, 0.08], hipR: [0.36, 0, 0], spine: [0.34, 0, 0], chest: [0.3, 0, 0], head: [-0.45, 0, 0], fR: [-0.1, 0, -0.26, 0.5], fL: [0.1, 0, 0.34] },
+  { u: 1.35, R: [0.05, -0.7, 0.62], dR: [0, -0.5, 0.86], L: [-0.05, -0.7, 0.62], hip: [0, -0.34, 0.1], hipR: [0.42, 0, 0], spine: [0.4, 0, 0], chest: [0.36, 0, 0], head: [-0.5, 0, 0], fR: [-0.1, 0, -0.26, 0.5], fL: [0.1, 0, 0.34] },
+  { u: 1.6, hip: [0, -0.24, 0.06], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [-0.36, 0, 0] }, // der Rückstoß hebt den Körper kurz an
   { u: 2.2, R: [0.05, -0.68, 0.62], dR: [0, -0.45, 0.88], L: [-0.05, -0.68, 0.62], hip: [0, -0.27, 0.08], hipR: [0.32, 0, 0], spine: [0.3, 0, 0], chest: [0.26, 0, 0], head: [-0.4, 0, 0], fR: [-0.1, 0, -0.26, 0.45], fL: [0.1, 0, 0.34] },
 ];
 const TAU = Math.PI * 2;
@@ -192,6 +197,7 @@ export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base, o
   if (clip === 'idle' || clip === 'walk' || clip === 'run' || clip === 'sprint') return null;
   const k = `${style}|${key}|${clip}`; let c = cache.get(k); if (c) return c;
   const base = { ...STANCE[style], ...over }, d = own?.[clip] ?? SPECIAL[style]?.[clip] ?? common(base)[clip] ?? (clip === 'roar' ? common(base).shout : undefined); if (!d) return null;
-  c = bakeClip(stancePose(style, key, over), d.k, d.o); cache.set(k, c); return c;
+  const snap = !own?.[clip] && style !== 'bow' && (STRIKES.has(clip) || clip === 'roar') && d.o?.phased !== false;
+  c = bakeClip(stancePose(style, key, over), snap ? d.k.map((q) => ({ ...q, u: snapU(q.u) })) : d.k, d.o); cache.set(k, c); return c;
 }
 export type { Base as StanceOverride, Set1 as ClipSet };
