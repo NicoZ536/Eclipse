@@ -1,6 +1,6 @@
 /** Händler: Angebote mit Vergleich, Verkauf, neue Ware. */
 import type { ItemInstance } from '../../contracts/meta';
-import { buyMarketItem, compareItem, equip, describeItem, INVENTORY_CAP, marketOffers, marketRefreshCost, refreshMarket, sell, sellValue, canAfford, type MarketOffer } from '../../meta/actions';
+import { buyMarketItem, compareItem, equip, INVENTORY_CAP, marketOffers, marketRefreshCost, refreshMarket, sell, sellValue, canAfford, type MarketOffer } from '../../meta/actions';
 import type { Ui, View } from '../core/ctx';
 import { h } from '../core/dom';
 import { num, num1 } from '../core/format';
@@ -8,7 +8,7 @@ import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { actBar, buildingView, costLine, detail, hush, split, yields, type BuildingView } from './buildings/shared';
 import { bulkPane } from './buildings/bulk';
-import { compareVerdict, itemBody, itemCell, itemHead, itemTitle, rarityStyle } from './itemview';
+import { compareVerdict, itemBody, itemCell, itemHead, itemKind, itemTitle, rarityStyle } from './itemview';
 
 export function marketPanel(ui: Ui, arg?: string): View {
   const { app } = ui; let picked = -1; /** zuletzt Gekauftes: liegt im Gepäck und lässt sich gleich anlegen */ const bought = (uid: string) => app.character?.inventory.find((i) => i.uid === uid);
@@ -21,7 +21,7 @@ export function marketPanel(ui: Ui, arg?: string): View {
   const stall = () => {
     const p = app.profile, c = app.character!, offers = marketOffers(p, c); if (picked >= offers.length) picked = -1; const o: MarketOffer | undefined = offers[picked], refresh = marketRefreshCost(p);
     const list = [h('div.bl-grid.scroll', { 'data-keep': 'wares' }, h('div.bl-wares', offers.map((x, i) => h('div.bl-ware', { class: `${x.sold ? 'sold' : ''}${i === picked ? ' sel' : ''}`, style: rarityStyle(x.item) }, itemCell(ui, x.item, { selected: false, fk: 'cell' + i, onclick: () => { ui.click(); picked = i; view.redraw(); } }),
-      h('button.bl-ware-text', { type: 'button', 'aria-pressed': String(i === picked), 'data-fk': 'ware' + i, onclick: () => { ui.click(); picked = i; view.redraw(); } }, h('b', itemTitle(x.item)), h('small.dim', describeItem(x.item).kind), x.sold ? h('small.sold-mark', 'Verkauft') : verdict(x.item)), x.sold ? null : h('span.bl-price', { class: p.resources.gold < x.price ? 'lack' : '' }, icon('gold'), num(x.price)))))),
+      h('button.bl-ware-text', { type: 'button', 'aria-pressed': String(i === picked), 'data-fk': 'ware' + i, onclick: () => { ui.click(); picked = i; view.redraw(); } }, h('b', itemTitle(x.item)), h('small.dim', itemKind(x.item)), x.sold ? h('small.sold-mark', 'Verkauft') : verdict(x.item)), x.sold ? null : h('span.bl-price', { class: p.resources.gold < x.price ? 'lack' : '' }, icon('gold'), num(x.price)))))),
       h('div.bl-refresh', h('p.dim.small', 'Nach jeder Expedition liegt neue Ware aus.'), costLine(ui, refresh), btn(ui, 'Neue Ware', () => { if (ui.act(refreshMarket(), undefined, 'trade').ok) { picked = -1; view.redraw(); } }, { icon: 'refresh', disabled: !canAfford(p, refresh), fk: 'refresh', sound: false, cls: 'quiet' }))];
     if (!o) return split(list, hush('market', 'Greif zu, bevor es ein anderer tut.', 'Wähle ein Stück, um es mit deinem zu vergleichen.'), 'market');
     const cmp = o.sold ? null : compareItem(p, c, o.item);
