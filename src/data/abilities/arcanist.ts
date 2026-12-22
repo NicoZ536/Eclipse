@@ -5,6 +5,7 @@ import type { World } from '../../sim/World';
 import { angleTo, clamp, dist, dist2 } from '../../core/math';
 import { Abilities, reg } from '../../sim/registry';
 import { cooldownOf } from '../../sim/combat/actions';
+import { spendCharge } from '../../sim/combat/charges';
 import type { DamageSpec } from '../../sim/combat/damage';
 import { fv } from '../../sim/combat/effects';
 import { blink, burst, field, pickFoe, foesNear } from '../../sim/combat/kit';
@@ -88,16 +89,11 @@ function chainBolt(c: AbilityCtx) {
 
 // ------------------------------------------------------------ Phasenschritt
 function phaseStep(c: AbilityCtx) {
-  const { w, a } = c, i = a.intent, dir = Math.hypot(i.mx, i.mz) > 0.1 ? Math.atan2(i.mx, i.mz) : c.aim, r = 2.8 * grow(c);
+  const { w, a, def } = c, i = a.intent, dir = Math.hypot(i.mx, i.mz) > 0.1 ? Math.atan2(i.mx, i.mz) : c.aim, r = 2.8 * grow(c);
   w.status(a, 'invulnerable', 0.3, { src: a });
   burst(w, a, a.x, a.z, r, dmg(c, 1.8, { knockback: 0.9, poise: 26 }), 'phase_burst');
   blink(w, a, a.x + Math.sin(dir) * 6.5, a.z + Math.cos(dir) * 6.5);
-  if (fv(a, 'a_twin_step')) spendCharge(c);
-}
-/** Zwei Ladungen, eine Aufladung nach der anderen. mem.a_step = Restzeit der laufenden Aufladung (siehe Effekt a_twin_step). */
-function spendCharge({ a, def }: AbilityCtx) {
-  if (a.mem.a_step === undefined) { a.mem.a_step = cooldownOf(a, def); delete a.cooldowns[def.id]; }
-  else { a.cooldowns[def.id] = a.mem.a_step; a.mem.a_stepEmpty = true; }
+  spendCharge(a, def.id, cooldownOf(a, def));
 }
 
 // ------------------------------------------------------------ Himmelsriss
