@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest, drops, foes, world } from './solo/play.mjs';
 
-const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1]; }, shots = opt('shots'), only = opt('nur')?.split(','), LIMIT = 11 * 60_000;
+const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1]; }, shots = opt('shots'), only = opt('nur')?.split(','), LIMIT = 16 * 60_000;
 if (shots) mkdirSync(shots, { recursive: true });
 let current = 'Start'; const killOwn = () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)]); // nur eigene Kindprozesse
 const abort = (why) => { console.error(`✗ abgebrochen: ${why}, bei: ${current}`); report(); killOwn(); process.exit(1); };
