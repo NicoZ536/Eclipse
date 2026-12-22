@@ -23,7 +23,8 @@ export class CameraRig {
       // Partner und Boss ziehen den Ausschnitt zu sich; jenseits der Sichtweite blendet der Zug stetig aus, damit nichts springt
       const pull = (x: Actor, share: number, most: number, zoom: (d: number) => number) => { this.pos(x, s.alpha, b); const d = b.distanceTo(a), w = 1 - smoothstep((d - 17) / 9), k = (Math.min(most, d * share) * w) / Math.max(d, 0.01); tx += (b.x - a.x) * k; tz += (b.y - a.y) * k; wide = Math.max(wide, zoom(d) * w); };
       if (mate) pull(mate, 0.5, 5.5, (d) => clamp((d - 9) / 14, 0, 1) * 0.3); if (boss) pull(boss, 0.32, 4, (d) => 0.2 + clamp((d - 8) / 16, 0, 1) * 0.14);
-      if (Math.hypot(tx - this.focus.x, tz - this.focus.z) > 25) this.snap(tx, tz); this.focus.x = damp(this.focus.x, tx, 7, dt); this.focus.z = damp(this.focus.z, tz, 7, dt);
+      if (!Number.isFinite(tx + tz)) { tx = Number.isFinite(this.focus.x) ? this.focus.x : 0; tz = Number.isFinite(this.focus.z) ? this.focus.z : 0; this.look.set(0, 0); } // ungültige Lage (z. B. defektes Netzpaket) darf die Kamera nicht dauerhaft verlieren
+      if (!(Math.hypot(tx - this.focus.x, tz - this.focus.z) <= 25)) this.snap(tx, tz); this.focus.x = damp(this.focus.x, tx, 7, dt); this.focus.z = damp(this.focus.z, tz, 7, dt);
     }
     this.wide = damp(this.wide, wide, 1.6, dt); this.vzoom = damp(this.vzoom, this.zoom, 8, dt); this.trauma = Math.max(0, this.trauma - dt * 1.7); this.kx = damp(this.kx, 0, 11, dt); this.kz = damp(this.kz, 0, 11, dt);
     const asp = this.cam.aspect, d = 21 * this.vzoom * (1 + this.wide) * (asp < 1.25 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1), p = (55 / 180) * Math.PI, q = this.trauma ** 2 * this.shakeScale * (this.reduced ? 0.25 : 1), n = (f: number, o: number) => Math.sin(this.t * f + o) * 0.6 + Math.sin(this.t * f * 1.73 + o * 2.1) * 0.4;
