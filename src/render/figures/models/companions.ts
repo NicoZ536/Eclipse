@@ -34,14 +34,14 @@ const aldric: Builder = (look, detail) => {
     arm(s, mail, { r: 1.14, muscle: 1.1 }); leg(s, lth, { r: 1.16 }); fist(s, lth, { size: 1.14 }); boot(s, lth, { sole: leather('#2b211b'), shaft: 0.5, size: 1.2, cuff: pale });
     if (sd < 0) gauntlet(s, st, { trim: tr, k: 1.14 }); vambrace(s, sd < 0 ? st : lth, { trim: tr, k: 1.16, elbow: sd < 0 }); greave(s, worn, { trim: tr, k: 1.16, thigh: false });
   });
-  cuirass(s, st, { trim: tr, k: 1.04, depth: 1.18, belly: false }); tassets(s, worn, { trim: tr, len: 0.25, k: 1.16 });
+  cuirass(s, st, { trim: tr, k: 1.04, depth: 1.18, belly: false, back: false }); tassets(s, worn, { trim: tr, len: 0.25, k: 1.16 });
   // breiter Gurt, daran links das Horn der alten Wache
   belt(s, lth, { buckle: tr, pouch: leather('#6b513c', '#49382b'), pouches: 1, r: [0.172, 0.15], h: 0.04 }); s.horn([[-0.2, hip + 0.02, -0.05], [-0.25, hip - 0.1, -0.03], [-0.22, hip - 0.2, 0.05], [-0.15, hip - 0.22, 0.13]], 0.042, bone(), { skin: 'hips', seg: 7, steps: 8, ribs: 0.05, tip: 0.3 });
   // Schwertseite trägt die schwere Platte, die Schildseite nur Pelz und Tuch
-  s.right(() => pauldron(s, st, { trim: tr, size: 1.42 + t * 0.02, layers: 4, flare: 0.36, cap: worn })); pauldron(s, lth, { trim: tr, size: 1.04, layers: 2, flare: 0.14 });
+  s.right(() => pauldron(s, st, { trim: tr, size: 1.42 + t * 0.02, layers: 4, flare: 0.36, cap: worn })); pauldron(s, lth, { trim: tr, size: 1.04, layers: 1, flare: 0.14 }); // Rücken und linke Schulter liegen unter dem Fell: sparsam gebaut
   gorget(s, st, { trim: tr, k: 1.12 }); // Bärenfell: schwerer Zottelkranz über beiden Schultern, dahinter das Fell mit zerklüftetem Rand; der Schädel ruht auf der Schildschulter
-  fur(s, tipFur, { n: 24, len: 0.23, r: 1.62, y: rig.at('neck')[1] - 0.02, rows: 3, thick: 1.5 }); bearHead(s, pelt, tipFur);
-  cape(s, cn, pelt, { ...shape, hem: tipFur, wear: 0.42, folds: 1.5, nv: 9, nu: 18 }); banner(s, 'rock', tab, front, { w0: 0.12, w1: 0.13, hem: pale, edge: pale, wear: 0.1, folds: 0.5 });
+  fur(s, tipFur, { n: 18, len: 0.23, r: 1.62, y: rig.at('neck')[1] - 0.02, rows: 3, thick: 1.5 }); bearHead(s, pelt, tipFur);
+  cape(s, cn, pelt, { ...shape, hem: tipFur, wear: 0.42, folds: 1.5, nv: 8, nu: 17 }); banner(s, 'rock', tab, front, { w0: 0.12, w1: 0.13, hem: pale, edge: pale, wear: 0.1, folds: 0.5, nu: 5, nv: 6 });
   head(s, faceSkin('#bd937a', '#a07864'), { neck: flesh, age: 1, browRidge: 1.5, brow: { c: '#e4e0d6' }, nose: 1.35, jaw: 1.1, cheek: 1.2, eyes: { c: '#274a6e', ao: false, raw: true } }); hairCap(s, grey, { r: 1.03, front: -0.34, back: 0.75 }); sweptHair(s, grey, lth); beard(s, grey, 0.32);
   const c = rig.at('head'), H = rig.body.head; s.both(() => s.horn([[H * 0.03, c[1] + H * 0.585, c[2] + H * 0.47], [H * 0.12, c[1] + H * 0.62, c[2] + H * 0.46], [H * 0.25, c[1] + H * 0.57, c[2] + H * 0.37]], 0.014, grey, { skin: 'head', seg: 5, steps: 3, taper: 1.6, noOcc: true })); // buschige Brauen
   let tip = 1; s.weapon('R', (k) => { tip = sword(s, k, wt, { len: 0.84, w: 0.056 }); });
@@ -49,12 +49,12 @@ const aldric: Builder = (look, detail) => {
   return { key: keyOf('c_guardian', look), geometry: s.finish(), rig, style: 'shield', tint: '#b8803a', height: 1.85, size: 1.02, tip: [0, 0, tip], gait: { swingR: 0.35, swing: 0.25, sway: 1.15, bob: 1.2, lift: 0.8, stride: 0.92 }, stance: { spine: [0.13, 0.08, 0], chest: [0.12, 0.12, 0], head: [-0.16, 0, 0], L: [0.26, -0.42, 0.56], dL: [0.5, 0.5, 0.72] }, opts: { handL: 'up', wide: 0.04 } };
 };
 
-/** Renn: drahtiger Waldläufer; breiter Hut mit langer Feder, Köcher über der rechten Schulter, mannshoher Bogen. */
+/** Renn: drahtiger Waldläufer; spitzer Hut mit hochgeschlagener Krempe, Köcher über der rechten Schulter, mannshoher Bogen. */
 const renn: Builder = (look, detail) => {
   const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.192, hipW: 0.1, head: 0.23, armU: 0.292, armL: 0.27, legU: 0.46, legL: 0.45 })), hip = rig.body.hipH;
   const shape = { y1: 0.6, w0: 0.17, w1: 0.28, z0: -0.15, z1: -0.27, cols: 3, segs: 3 }, cn = capeChains(rig, shape), sk = { y1: hip - 0.27, r0: [0.15, 0.12] as [number, number], r1: [0.215, 0.195] as [number, number], n: 6, segs: 2, name: 'tun' }, tn = skirtChains(rig, { ...sk, pad: 0.05, stiff: 0.12 });
   { const p = rig.at('wpnL'), r = rig.at('wpnR'); rig.bone('x_nock', 'wpnL', [p[0], p[1] + 0.12, p[2]]); rig.bone('x_arrow', 'wpnR', r); }
-  const s = new Sculpt(rig, detail), tr = edge(Math.min(t, 3)), green = cloth('#4c5a3c', '#66744c'), jerkin = leather('#6e4e35', '#4c3524'), dark = leather('#5a4333', '#3f2f25'), trous = cloth('#7f7460', '#5f5648'), shirt = cloth('#d6caa8', '#a89b7c'), tab = tinted('#a2a2a8', '#5b5b64'), flesh = skin('#c99b7d', '#a5785c'), hair = cloth('#7a5638', '#56402b'), f1 = cloth('#efe6cd', '#c9b98f', { noise: 0.05 }), f2 = cloth('#c39a4e', '#8b7a45', { noise: 0.05 });
+  const s = new Sculpt(rig, detail), tr = edge(Math.min(t, 3)), green = cloth('#50593f', '#69724f'), jerkin = leather('#6e4e35', '#4c3524'), dark = leather('#5a4333', '#3f2f25'), trous = cloth('#7f7460', '#5f5648'), shirt = cloth('#d6caa8', '#a89b7c'), tab = tinted('#a6a49c', '#63615c', 0.8), flesh = skin('#c99b7d', '#a5785c'), hair = cloth('#7a5638', '#56402b'), f1 = cloth('#efe6cd', '#c9b98f', { noise: 0.05 }), f2 = cloth('#c39a4e', '#8b7a45', { noise: 0.05 });
   torso(s, green, { chest: 0.98, waist: 0.92 });
   s.both((sd) => { arm(s, shirt, { r: 1.04, sleeve: 0.35, to: 0.58 }); arm(s, shirt, { r: 0.94, from: 0.5 }); leg(s, trous, { r: 1.02, baggy: 0.08 }); fist(s, sd > 0 ? flesh : dark, { size: 1.02 }); boot(s, dark, { sole: leather('#2c221b'), shaft: 0.74, cuff: jerkin, size: 1.04 }); vambrace(s, sd > 0 ? jerkin : dark, { trim: tr, k: sd > 0 ? 1.18 : 0.95, elbow: false }); });
   robe(s, tn, green, { ...sk, hem: jerkin, wear: 0.16, folds: 1.1, n: 8, nu: 24, dark: 0.7 }); hipPetals(s, [jerkin, leather('#8f6f4c', '#6a4d35')], tn, { n: 7, len: 0.2, w: 0.062, r: [0.16, 0.13] });
@@ -70,12 +70,12 @@ const renn: Builder = (look, detail) => {
   head(s, faceSkin('#c49672', '#a87c5c'), { neck: flesh, brow: { c: '#4a3524' }, eyes: { c: '#33502e', ao: false, raw: true }, jaw: 1.05, nose: 1.15, browRidge: 1.1 }); hairCap(s, hair, { r: 1.05, front: -0.05, back: 1.05 }); const c = rig.at('head'), H = rig.body.head;
   s.both(() => { strands(s, hair, [{ pts: [[H * 0.36, c[1] + H * 0.62, c[2] + H * 0.14], [H * 0.42, c[1] + H * 0.35, c[2] + H * 0.16], [H * 0.38, c[1] + H * 0.08, c[2] + H * 0.2]], r: 0.024 }, { pts: [[H * 0.3, c[1] + H * 0.5, c[2] - H * 0.32], [H * 0.36, c[1] + H * 0.12, c[2] - H * 0.42], [H * 0.3, c[1] - H * 0.12, c[2] - H * 0.5]], r: 0.034 }]); s.horn([[0.004, c[1] + H * 0.265, c[2] + H * 0.45], [0.03, c[1] + H * 0.245, c[2] + H * 0.43], [0.056, c[1] + H * 0.18, c[2] + H * 0.36]], 0.013, hair, { skin: 'head', seg: 4, steps: 3 }); });
   s.horn([[0, c[1] + H * 0.06, c[2] + H * 0.36], [0, c[1] - H * 0.1, c[2] + H * 0.41], [0, c[1] - H * 0.26, c[2] + H * 0.36]], 0.03, hair, { skin: 'head', seg: 5, steps: 3 });
-  hat(s, leather('#737a53', '#4c5238'), dark, [f1, f2]);
+  hat(s, leather('#65654f', '#484838'), dark, leather('#a98a62'), f1);
   s.weapon('L', (k) => longbow(s, k, wt, 'x_nock', tab));
   // Pfeil in der Zughand: nur beim Spannen sichtbar
   s.at(rig.at('x_arrow'), [PI / 2, 0, 0], 1, () => { const o = { skin: 'x_arrow', noOcc: true }; s.tube([[0, 0, 0], [0, 0.72, 0]], 0.009, bone('#c9b48a'), { ...o, seg: 4, steps: 1 }); s.blade([{ y: 0.7, w: 0.004 }, { y: 0.72, w: 0.028 }, { y: 0.84, w: 0.001 }], metal('#9aa4b4'), wt >= 2 ? glow(TIER_GLOW[wt]!, 0.7) : metal('#dfe6f2'), o); s.both2(() => s.blade([{ y: 0.02, w: 0.004, x: 0.004 }, { y: 0.05, w: 0.018, x: 0.018 }, { y: 0.14, w: 0.003, x: 0.004 }], f1, f1, { ...o, line: false })); });
   const nock = rig.id('x_nock'), arrow = rig.id('x_arrow');
-  return { key: keyOf('c_hunter', look), geometry: s.finish(), rig, style: 'bow', tint: '#6f8a3e', height: 1.95, gait: { swing: 0.25, swingR: 0.9, sway: 0.9, bob: 1 }, stance: { spine: [0.08, 0.1, 0], head: [-0.08, 0, 0], L: [0.42, -0.6, 0.42], dL: [0.2, 0.9, 0.36] }, opts: { wide: 0.02 }, extra: (x) => drawBow(x, nock, arrow) };
+  return { key: keyOf('c_hunter', look), geometry: s.finish(), rig, style: 'bow', tint: '#6a864a', height: 1.95, gait: { swing: 0.25, swingR: 0.9, sway: 0.9, bob: 1 }, stance: { spine: [0.08, 0.1, 0], head: [-0.08, 0, 0], L: [0.42, -0.6, 0.42], dL: [0.2, 0.9, 0.36] }, opts: { wide: 0.02 }, extra: (x) => drawBow(x, nock, arrow) };
 };
 const va = new THREE.Vector3(), vb = new THREE.Vector3(), FWD = new THREE.Vector3(0, 0, 1), BOWS = new Set(['bow', 'attack1', 'attack2', 'attack3', 'heavy', 'cast']);
 /** Sehne und Pfeil folgen der Zughand, beim Lösen schnellt die Sehne zurück. */

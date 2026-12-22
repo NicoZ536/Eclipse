@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import type { V3 } from '../core/rig';
 import { type Paint, type Sculpt, type Skin } from '../core/sculpt';
 import type { BoneState } from '../anim/biped';
+import { C } from '../anim/pose';
+import { B } from '../core/rig';
 import type { ExtraCtx } from '../model';
 import { chainSkin, type CapeShape } from '../parts/gear';
 
@@ -65,7 +67,7 @@ export function eclipseRing(s: Sculpt, c: V3, R: number, o: { skin: Skin; body: 
   const w = o.w ?? R * 0.1, at = (a: number, r: number, z = 0): V3 => [c[0] + Math.sin(a) * r, c[1] + Math.cos(a) * r, c[2] + z], n = o.n ?? 24;
   for (const [a0, a1] of o.arcs) { const m = Math.max(3, Math.round((a1 - a0) * 3.4)), pts: V3[] = []; for (let i = 0; i <= m; i++) pts.push(at(lerp(a0, a1, i / m), R));
     s.tube(pts, (t) => w * (0.5 + 0.55 * Math.min(1, Math.sin(Math.min(1, Math.max(0, t)) * PI) * 2.2)) * (0.9 + 0.2 * hash(Math.round(t * 9) + a0)), o.body, { skin: o.skin, seg: 6, steps: m * 2, flat: 0.42, crease: 32, noOcc: true });
-    if (o.seam) s.tube(pts.map((_, i) => at(lerp(a0 + 0.08, a1 - 0.08, i / m), R - w * 0.62, w * 0.36)), w * 0.2, o.seam, { skin: o.skin, seg: 4, steps: m * 2, noOcc: true }); }
+    if (o.seam) for (const sd of [1, -1]) s.tube(pts.map((_, i) => at(lerp(a0 + 0.08, a1 - 0.08, i / m), R - w * (sd > 0 ? 0.62 : 0.1), sd * w * 0.36)), w * 0.2, o.seam, { skin: o.skin, seg: 4, steps: m * 2, noOcc: true }); } // Glutnaht vorn am Innenrand, hinten mitten auf dem Reif
   for (let i = 0; i < n; i++) { const a = (i / n) * 2 * PI + (hash(i) - 0.5) * 0.1; if (!o.arcs.some(([x, y]) => (a > x + 0.05 && a < y - 0.05) || (a + 2 * PI > x + 0.05 && a + 2 * PI < y - 0.05))) continue; const l = (o.ray ?? R * 0.4) * (i % 3 ? 0.35 + 0.35 * hash(i * 1.7) : 0.85 + 0.35 * hash(i)), b = a + 0.12 * (hash(i + 40) - 0.3);
     s.horn([at(a, R + w * 0.5), at((a + b) / 2, R + w * 0.5 + l * 0.5), at(b, R + w * 0.5 + l)], w * (i % 3 ? 0.3 : 0.42), o.rays[i % 3 ? 1 % o.rays.length : 0]!, { skin: o.skin, seg: 4, steps: 2, flat: 0.45, noOcc: true }); }
 }
@@ -84,3 +86,14 @@ export function pose(S: BoneState, i: number, x: number, y: number, z: number, r
 /** Verborgen: winzig im Körperinneren, damit auch der Tuscherand nicht punktet. */
 export function tuck(S: BoneState, i: number, host: number) { S.p[i]!.copy(S.p[host]!); S.s[i] = 0.001; }
 export const swell = (t: number, f: number, ph = 0) => Math.sin(t * f + ph);
+
+const up = new THREE.Vector3(), rootQ = new THREE.Quaternion(), arm = new THREE.Vector3(), axis = new THREE.Vector3(), lift = new THREE.Quaternion(), pt = new THREE.Vector3();
+/** Schwerer Waffenkopf ruht auf dem Boden statt darin: hebt die Waffe um die Faust, bis keiner der Punkte (Waffenrahmen: +Z Schaft, −Y Schneide) unter y = 0 liegt. Berücksichtigt Sturz und Drehung der ganzen Figur. `press` 0..1 drückt sie umgekehrt bis auf den Boden (Einschlag). */
+export function restHead(c: ExtraCtx, pts: readonly V3[], press = 0) {
+  const S = c.S, P = c.P, q = S.q[B.wpnR]!, p = S.p[B.wpnR]!, LL = c.rig.body.legU + c.rig.body.legL, o = C.root, py = P[o + 4]! * LL;
+  rootQ.setFromEuler(ee.set(P[o + 1]!, P[o]!, P[o + 2]!)).invert(); up.set(0, 1, 0).applyQuaternion(rootQ); const high = (v: THREE.Vector3) => up.dot(v) - up.y * py + py + P[o + 3]! * LL;
+  for (let i = 0; i < 3; i++) {
+    let low = press > 0 ? 9 : 0, k = -1; pts.forEach((a, j) => { const y = high(pt.set(...a).applyQuaternion(q).add(p)); if (y < low) { low = y; k = j; } }); if (k < 0) return;
+    arm.set(...pts[k]!).applyQuaternion(q); axis.crossVectors(arm, up); const r = axis.length(); if (r < 0.05) return; q.premultiply(lift.setFromAxisAngle(axis.divideScalar(r), Math.max(-0.4, Math.min(0.5, (low > 0 ? press : 1) * (0.004 - low) / r))));
+  }
+}

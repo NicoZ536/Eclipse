@@ -8,7 +8,9 @@ const PI = Math.PI, SKULL = 1.55;
 export const BONE: Paint = bone('#efe6cf', '#cbbd9d'), DARK: Paint = { c: '#17131f', noise: 0, ao: false }, TOOTH: Paint = bone('#f0e7cf');
 export const FUR: Paint = cloth('#4a4238', '#2f2b2a', { noise: 0.35, stipple: true }), MOSS: Paint = cloth('#55673a', '#8d8d4a', { noise: 0.3, stipple: true }), MOSS2: Paint = cloth('#33432f', '#5f6b3c', { noise: 0.3, stipple: true }), GOLD: Paint = cloth('#8a7a3c', '#c79f54', { noise: 0.25 });
 const ANT: Paint = bone('#77684f', '#d9caa6', { noise: 0.3 }), PALM: Paint = bone('#8d7c5e', '#c9b98f', { noise: 0.3 }), BEAD: Paint = leather('#c9b98f');
-export const SOUL = glow('#a8f0d8', 0.8), EYE = glow('#c4ffe8', 1), BLAZE = glow('#9fe6cd', 0.72);
+/** Blätterkleid: ein ruhiger Verlauf von Moos (Rücken) nach Ocker (Brust, Säume) */
+export const COAT: Paint = cloth('#3d5136', '#b18f4c', { noise: 0.1, stipple: true });
+export const SOUL = glow('#58b89e', 0.6), EYE = glow('#c4ffe8', 1), BLAZE = glow('#3f9c88', 0.5, '#6cc4ae');
 
 export function skull(s: Sculpt) {
   const h = s.rig.at('head'), sk = 'head', K = SKULL;
@@ -70,19 +72,19 @@ export function antlers(s: Sculpt) {
       if (q.t > end) return; const a = along(B0, q.t, q.x), k = L ? 1 : 0.88 + 0.2 * Math.sin(i * 2.3), pts: V3[] = [add(a, q.d[0]!, -0.25), a, ...q.d.map((d) => add(a, d, k))], cut = !L && i === 2;
       s.horn(cut ? pts.slice(0, 4) : pts, q.r, ANT, { skin: sk, seg: 6, steps: 7, taper: 1.8, flat: 0.8, ...(cut ? { tip: 0.55 } : {}) });
       if (i > 1) { const c = along(B0, Math.max(0.36, q.t - 0.3), q.x * 0.35), m = along(B0, q.t - 0.1, q.x * 0.62); s.tube([add(c, [-0.005, 0.02, 0]), add(m, [-0.012, 0.018, 0]), add(a, q.d[0]!, 0.25)], (t) => 0.02 + 0.014 * t, ANT, { skin: sk, seg: 5, steps: 4, caps: false, noOcc: true }); } // Rippen der Schaufel laufen in die Sprossen aus
-      if (cut) return; // Glut der dritten Phase: Hülle um die äußere Hälfte der Sprosse
-      const g = [0.36, 0.55, 0.78, 1].map((t, j) => add(curve(pts, t), [-0.004, 0.008, 0.008], 1.4 - j * 0.4)); g.push(add(add(g[3]!, add(g[3]!, g[2]!, -1), 0.2), [0, 0.02, 0])); vapor(s, g, q.r * 0.8, BLAZE, 'x_blaze', { steps: 8, flat: 0.9, peak: 0.45 });
+      if (cut) return; // Glut der dritten Phase: schmale, dunkle Hülle mit Tuscherand um die Sprossenspitze, damit das Herz am hellsten bleibt
+      const g = [0.36, 0.55, 0.78, 1].map((t, j) => add(curve(pts, t), [-0.004, 0.008, 0.008], 1.4 - j * 0.4)); vapor(s, g.slice(1), q.r * 0.62, BLAZE, 'x_blaze', { steps: 6, flat: 0.9, peak: 0.4, line: true });
     });
     if (!L) for (const x of [-0.75, -0.2, 0.45]) { const b = along(B, 1, x); s.horn([add(b, [-0.05, -0.06, 0]), add(b, [0.02, 0.03, 0]), add(b, [0.05, 0.11 + 0.05 * x, 0.02 * x])], 0.04, ANT, { skin: sk, seg: 4, steps: 3, flat: 0.5 }); }
     // Glutadern über der Schaufel
-    for (const [x0, x1] of [[0.1, 0.65], [-0.1, -0.6], [0, 0.05]] as const) { const pts = [0.08, 0.3, 0.55, 0.78, 0.95].filter((t) => t <= end + 0.1).map((t) => add(along(B0, Math.min(end, t), lerp(0, x0 + x1, t)), [-0.018, 0.034, 0])); vapor(s, pts, 0.022, BLAZE, 'x_blaze', { seg: 4, steps: 9, flat: 1 }); }
+    for (const [x0, x1] of [[0.1, 0.6], [-0.1, -0.5]] as const) { const pts = [0.08, 0.3, 0.55, 0.78, 0.95].filter((t) => t <= end + 0.1).map((t) => add(along(B0, Math.min(end, t), lerp(0, x0 + x1, t)), [-0.018, 0.034, 0])); vapor(s, pts, 0.017, BLAZE, 'x_blaze', { seg: 4, steps: 9, flat: 1, line: true }); }
     // Moospolster, wo die Stange in die Schaufel übergeht
     for (const [t, l, r] of [[0.42, 0.13, 0.1], [0.62, 0.16, 0.16]] as const) shag(s, t > 0.5 ? MOSS2 : MOSS, 4, (q) => add(along(B0, t + (q - 0.5) * 0.22, -0.2), [0, 0.045, 0]), () => [0.02, -l * 0.4, -r], () => [0, 1, 0.2], { skin: sk, seed: t * 20 + sd, puff: 0.03, back: true });
   });
   for (const c of CURTAINS) {
     const def = s.rig.chains.find((x) => x.name === c.n)!, pts: V3[] = [s.rig.at(c.n + '0'), s.rig.at(c.n + '1'), def.tip], sk: Skin = (_x, y) => { const k = Math.min(1, Math.max(0, ((pts[0]![1] - y) / c.l) * 2 - 0.5)); return [c.n + '0', 1 - k, c.n + '1', k]; };
-    ribbon(s, c.n, MOSS2, pts, [0.4, 0, 1], (v) => c.w * (0.75 + 0.4 * Math.sin(v * 2.4)) * (1 - 0.6 * v), [0, pts[1]![1], pts[1]![2]], { nu: 6, nv: 6, wear: 0.4, folds: 1.5, skin: sk });
-    for (let j = 0; j < 3; j++) leaves(s, j % 2 ? MOSS : GOLD, 4, (q) => { const v = 0.05 + j * 0.25, x = (q - 0.5) * 1.7 * c.w; return [add(curve(pts, v), [0.4 * x + Math.sign(c.p[0]) * 0.03, 0, x]), [0, -c.l * 0.3, 0], [Math.sign(c.p[0]), 0.2, q - 0.5]]; }, { skin: sk, w: c.w * 0.34, seed: j + c.l * 9 });
+    ribbon(s, c.n, COAT, pts, [0.4, 0, 1], (v) => c.w * (0.75 + 0.4 * Math.sin(v * 2.4)) * (1 - 0.6 * v), [0, pts[1]![1], pts[1]![2]], { nu: 6, nv: 6, wear: 0.4, folds: 1.5, skin: sk });
+    for (let j = 0; j < 3; j++) leaves(s, COAT, 3, (q) => { const v = 0.05 + j * 0.25, x = (q - 0.5) * 1.7 * c.w; return [add(curve(pts, v), [0.4 * x + Math.sign(c.p[0]) * 0.03, 0, x]), [0, -c.l * 0.3, 0], [Math.sign(c.p[0]), 0.2, q - 0.5]]; }, { skin: sk, w: c.w * 0.42, seed: j + c.l * 9, v: 0.1 + j * 0.28, spread: 0.5 });
     s.gem(add(def.tip, [0, -0.02, 0]), 0.026, 0.045, BEAD, { skin: c.n + '1', noOcc: true, seg: 5 });
   }
 }

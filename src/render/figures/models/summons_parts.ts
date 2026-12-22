@@ -6,10 +6,10 @@ import type { V3 } from '../core/rig';
 import type { Paint, Sculpt } from '../core/sculpt';
 
 const PI = Math.PI;
-/** durchsichtiger Stoff, kräftige Kante, dichte Platte */
-export const VEIL: Paint = { c: '#f0ece0', c2: '#c4c4c0', noise: 0.1 };
+/** Stoff, kräftige Kante, dichte Platte. Mittlere Tonwerte: auch lichtzugewandte Flächen behalten Deckung und werden nicht zur Bodenfarbe. */
+export const VEIL: Paint = { c: '#a3a19b', c2: '#8a8a8a', noise: 0.1, raw: true };
 export const EDGE: Paint = { c: '#34323a', noise: 0.05, ao: false };
-export const PLATE: Paint = { c: '#eceade', c2: '#b9b8b6', noise: 0.12, metal: 0.3 };
+export const PLATE: Paint = { c: '#a8a69f', c2: '#949492', noise: 0.12, metal: 0.15, raw: true };
 /** bleicher Knochen, leuchtet matt */
 export const PALE: Paint = { c: '#e4d8ba', glow: 0.55, noise: 0.05, ao: false };
 
