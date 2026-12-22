@@ -26,15 +26,16 @@ export interface ApiClient {
 }
 export function createApi(base: () => string = pageBase, send: typeof fetch = (...a) => fetch(...a), timeout = 20_000): ApiClient {
   async function ask(method: string, path: string, init: RequestInit = {}): Promise<Response> {
-    let r: Response; const stop = new AbortController(), t = setTimeout(() => stop.abort(), timeout);
-    try { r = await send(new URL(API_BASE + path, base()), { ...init, method, cache: 'no-store', credentials: 'same-origin', signal: stop.signal }); } catch { clearTimeout(t); throw new ApiFault('offline', OFFLINE); }
+    // Die Frist zählt in Takten: Steht die Seite still (Start auf einem schwachen Gerät), zählt das als einer. Sonst verfiele eine Antwort, die längst da ist.
+    let r: Response, left = 20; const stop = new AbortController(), t = setInterval(() => { if (--left <= 0) stop.abort(); }, timeout / 20);
+    try { r = await send(new URL(API_BASE + path, base()), { ...init, method, cache: 'no-store', credentials: 'same-origin', signal: stop.signal }); } catch { clearInterval(t); throw new ApiFault('offline', OFFLINE); }
     try {
       if (r.ok) { if (r.status !== 204 && path !== 'save' && !path.startsWith('save?') && !/json/.test(r.headers.get('content-type') ?? '')) throw new ApiFault('offline', OFFLINE); // eine fremde Seite, etwa die alte ohne Server
         // Der Rumpf gehört noch zur Frist
         const b = await r.arrayBuffer(); return new Response(r.status === 204 ? null : b, { status: r.status, headers: r.headers }); }
       let e: Partial<ApiError> = {}; try { e = (await r.json()) as ApiError; } catch { /* Antwort des Webservers davor */ }
       throw typeof e?.error === 'string' && typeof e.message === 'string' ? new ApiFault(e.error, e.message, e.retryAfter, e.server) : new ApiFault('offline', OFFLINE);
-    } catch (e) { throw e instanceof ApiFault ? e : new ApiFault('offline', OFFLINE); } finally { clearTimeout(t); }
+    } catch (e) { throw e instanceof ApiFault ? e : new ApiFault('offline', OFFLINE); } finally { clearInterval(t); }
   }
   async function upload(method: string, path: string, text: string, headers: Record<string, string>, leaving = false) {
     const packed = await gzip(text), size = packed?.byteLength ?? text.length; const r = await ask(method, path, { body: packed ?? text, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...(packed ? { 'Content-Encoding': 'gzip' } : {}), ...headers }, keepalive: leaving && size < KEEPALIVE }); return (await r.json()) as { rev: number };

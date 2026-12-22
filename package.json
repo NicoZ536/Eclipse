@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "server:build": "vite build -c vite.server.config.ts",
+    "server": "npm run server:build && node dist-server/main.mjs",
     "paket": "node server/deploy/paket.mjs",
     "signal": "node server/signaling.mjs"
   },

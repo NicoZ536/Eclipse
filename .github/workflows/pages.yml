@@ -16,6 +16,8 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
+          # Umzug: Adresse der neuen Spielseite (Repository-Variable). Gesetzt zeigt die alte Seite „Stand mitnehmen“, siehe docs/SERVER.md 4.9
+          VITE_MOVED_TO: ${{ vars.MOVED_TO }}
           # optional: Repository-Variable mit der wss://-Adresse des Signalisierungsservers
           VITE_SIGNALING_URL: ${{ vars.SIGNALING_URL }}
           # optional: Adresse, die Relay-Zugänge (TURN) liefert, siehe docs/DEPLOYMENT.md

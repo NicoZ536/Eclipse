@@ -4,7 +4,7 @@ Ein einziger Node-Dienst liefert die Spielseite, die Konto-Schnittstelle und den
 
 Dieses Dokument legt Aufbau, Verträge, Spielregeln für 1 bis 4 Spieler und Betrieb fest. Typen: `src/contracts/net.ts` (Leitung), `src/contracts/app.ts` (`AccountApi`, `LobbyState`), `src/sim/party.ts` (Skalierung). Wo Text und Typ sich widersprechen, gilt der Typ.
 
-**Stand:** Konzept und Verträge. Der Dienst selbst ist noch nicht gebaut; Abschnitt 6 nennt die Reihenfolge.
+**Stand:** Konten, Spielstände, Datenbank, Auslieferung und Betrieb (Abschnitte 2 und 4) sind gebaut. Räume setzen bei `server/ports.ts` an: `server/rooms/index.ts` ist bis dahin ein Platzhalter. Abschnitt 6 nennt die Reihenfolge.
 
 Inhalt: 1 Dienst und Räume · 2 Konten und Spielstände · 3 Ein bis vier Spieler · 4 Betrieb · 5 Oberfläche · 6 Umbau
 
@@ -26,15 +26,18 @@ Der Hauptfaden spricht mit dem Helfer nur in Aufträgen mit Antwort (`{id, job, 
 
 ```
 server/
-  main.ts            Start, Einstellungen, Port, geordnetes Ende
-  config.ts          einstellungen.env lesen und prüfen
-  http.ts            Verteiler, Kopfzeilen, Ursprungsprüfung, statische Dateien
-  api/               account.ts, save.ts, runs.ts, status.ts
-  auth/              password.ts (scrypt), session.ts, throttle.ts
-  rooms/             Rooms.ts (Codes, Grenzen), Room.ts (Plätze, Phasen), RoomWorld.ts (Welt + Verbindungen), clock.ts (Takt, Last)
-  socket.ts          WebSocket-Anmeldung, Nachrichtengrenzen, Transport
-  worker/            main.ts, db.ts, migrations.ts, accounts.ts, saves.ts, booking.ts, maps.ts, backup.ts
-  admin.ts           örtlicher Steuersockel (Abschnitt 4.6)
+  main.ts            Start, Port, geordnetes Ende
+  config.ts          Einstellungen lesen und prüfen
+  service.ts         setzt alles zusammen; auch Tests und Selbstprüfung starten ihn
+  http.ts            Verteiler, Kopfzeilen, Ursprungsprüfung, Drosselung, Prüfung vor dem WebSocket
+  route.ts static.ts Unterpfad und Umleitungen, Spielseite mit Zwischenspeicherregeln
+  api/               account.ts, save.ts
+  auth/              names.ts, password.ts (scrypt, Codes), throttle.ts
+  ports.ts           Grenze zum Raumteil: RoomDeps, RoomPort
+  rooms/             Räume
+  worker/            main.ts (Faden), helper.ts, jobs.ts, db.ts, migrations.ts, accounts.ts, saves.ts, booking.ts, backup.ts
+  admin.ts           örtlicher Steuersockel · steuerung.ts: Werkzeug dahinter · selbsttest.ts: Probe vor dem Umschalten
+  deploy/            Skripte, Unit, Webserver-Vorlagen, Paketbau (Abschnitt 4)
 ```
 
 Gebaut wird mit `vite build --ssr`. `ws` wird eingebündelt, der ausgelieferte Dienst braucht kein `node_modules`. Als Datenbank dient `node:sqlite` (kein natives Zusatzpaket; Stufe „Release Candidate“ in Node 24 und 26, Sicherung über `backup()` vorhanden). Alle Zugriffe laufen über `worker/db.ts`; ein Wechsel beträfe nur diese Datei.
@@ -59,17 +62,17 @@ Gemessen mit Bots auf der echten Simulation samt Netzseite (`Replicator` + `enco
 - 99 % der Schritte blieben unter 6 ms bei 16,7 ms Budget; einzelne Ausreißer bis 28 ms stammen aus Speicherbereinigung und Fremdlast und werden aufgeholt.
 - Speicher: 1,4 MB je Welt, 60 MB Grundlast. Speicher begrenzt die Raumzahl nicht.
 - Karte erzeugen: Zuflucht 11–80 ms, Expedition 75–350 ms. Eine fertige Karte übersteht `structuredClone` (1 ms), `new World(spec, map)` kostet damit 0,1 ms.
-- Nicht enthalten: Betriebssystem und Socket-Arbeit, Eingaben (30 Pakete je Sekunde und Spieler), Verschlüsselung bei eigenem Zertifikat.
+- Nicht enthalten: Betriebssystem und Socket-Arbeit, Eingaben (30 Pakete je Sekunde und Spieler), Verschlüsselung im Webserver davor.
 
 **Ableitung.** Schwerster gemessener Raum 3,8 % eines Kerns, Aufschlag ein Drittel für das nicht Gemessene ergibt 5 %. Ein halb so schneller Rechner macht daraus 10 %. Bei höchstens 80 % eines Kerns für Räume sind das **8 Räume, also 32 Spieler**, rund 1,4 MB/s im schlimmsten und 0,45 MB/s im üblichen Fall.
 
-| Kerne des Servers | `CPU_QUOTA` | `MAX_ROOMS` |
+| Kerne des Servers | `ECLIPSE_CPU_QUOTA` | `ECLIPSE_MAX_ROOMS` höchstens |
 |---|---|---|
 | 1 | 60 % | 4 |
 | 2 | 100 % | 6 |
 | ab 4 | 150 % | 8 |
 
-Die Einrichtung schlägt diese Werte vor. `MAX_ROOMS` ist die feste Grenze, die Lastmessung (1.8) greift früher, wenn der Rechner anderweitig beschäftigt ist.
+Eingestellt sind ab Werk **100 % und 4 Räume**, unabhängig vom Rechner: Er trägt anderen, wichtigeren Betrieb. Die Tabelle nennt, wie weit sich das erhöhen lässt, wenn die Messung am Ziel es erlaubt. `ECLIPSE_MAX_ROOMS` ist die feste Grenze, die Lastmessung (1.8) greift früher, wenn der Rechner anderweitig beschäftigt ist.
 
 ### 1.3 Mehrere Welten in einem Prozess
 
@@ -154,7 +157,7 @@ Gegenüber der Direktverbindung entfällt der Heimvorteil des Hosts; auch die Ra
 |---|---|
 | Hauptfaden über 30 s zu mehr als 70 % beschäftigt | keine neuen Räume (`server_full`), Expeditionen laufen und starten weiter |
 | mehr als 85 % | Schnappschüsse 20 → 15 → 10 je Sekunde, bis die Last unter 60 % fällt |
-| `MAX_ROOMS` erreicht | `server_full` |
+| `ECLIPSE_MAX_ROOMS` erreicht | `server_full` |
 | Empfänger nimmt 10 s nichts ab oder mehr als 1 MB warten | Verbindung trennen, Platz bleibt |
 | Warteschlange der Passwortprüfung voll | `busy` mit `retryAfter` |
 
@@ -194,7 +197,7 @@ SQLite, eine Datei, `journal_mode=WAL`, `synchronous=FULL`, `foreign_keys=ON`, `
 | `meta` | `key` PK, `value` – darunter `min_reader`: älteste Fassung des Dienstes, die dieses Schema noch bedienen darf |
 | `accounts` | `id` PK, `public_id` eindeutig (zufällig), `name`, `name_key` eindeutig, `pw_hash`, `recovery_hash`, `created_at`, `pw_changed_at`, `last_seen_at`, `save_rev` |
 | `sessions` | `id` PK, `token_hash` eindeutig (SHA-256), `account_id` →, `device`, `created_at`, `last_seen_at`, `expires_at` |
-| `saves` | (`account_id` →, `rev`) PK, `envelope` BLOB (Hülle bytegenau, gzip), `bytes`, `format`, `source`, `device`, `brief` JSON, `issues` JSON, `saved_at`, `keep_until` |
+| `saves` | (`account_id` →, `rev`) PK, `envelope` BLOB (Hülle bytegenau, gzip), `bytes`, `format`, `source`, `device`, `brief` JSON, `issues` JSON, `saved_at`, `keep_until`, `keep_for` (Grund) |
 | `runs` | `id` PK, `region`, `difficulty`, `seed`, `party`, `started_at`, `ended_at`, `outcome` |
 | `run_results` | (`run_id` →, `account_id` →) PK, `character_id`, `state` (`open`, `booked`), `payload` JSON, `summary` JSON, `rev`, `seen` |
 | `rooms` | `code` PK, `data` JSON, `until` – nur über eine Erneuerung hinweg |
@@ -235,10 +238,10 @@ JSON unter `api/`, relativ zur Spielseite. Fehler: passender HTTP-Status und `{e
 - **Passwort:** 8–128 Zeichen, NFKC. Abgelehnt werden der eigene Name und eine kurze Liste häufigster Passwörter. Keine Zeichenregeln.
 - **Ablage:** scrypt mit N = 2¹⁵, r = 8, p = 3, 16 Byte Salz (gemessen rund 250 ms, 32 MB). Die Werte stehen im Hash; stärkere greifen beim nächsten Anmelden.
 - **Gleiche Antwort:** Ein unbekannter Name durchläuft dieselbe Berechnung gegen einen Scheinhash. Text, Status und Aufwand sind gleich. Beim Registrieren lässt sich nicht verbergen, dass ein Name vergeben ist; dort begrenzt nur die Drosselung das Durchprobieren.
-- **Sitzung:** 32 zufällige Bytes im Cookie, in der Datenbank nur deren SHA-256. `HttpOnly; Secure; SameSite=Strict; Path=/`, Name `__Host-eclipse`. Gültig 90 Tage ab letzter Nutzung. Höchstens zehn Geräte, das älteste fällt heraus. In einem Unterverzeichnis heißt das Cookie `__Secure-eclipse` mit passendem `Path`.
+- **Sitzung:** 32 zufällige Bytes im Cookie, in der Datenbank nur deren SHA-256. `HttpOnly; Secure; SameSite=Strict`, `Path` ist der Unterpfad. Name `__Secure-rogue-duo-eclipse`, an der Wurzel `__Host-rogue-duo-eclipse`. Gültig 90 Tage ab letzter Nutzung. Höchstens zehn Geräte, das älteste fällt heraus.
 - **Wiederherstellungscode:** 20 Zeichen in vier Gruppen, 100 Bit, einmal angezeigt, nur als SHA-256 gespeichert. Einlösen setzt ein neues Passwort, beendet alle Sitzungen und liefert einen neuen Code. Wer Passwort **und** Code verliert, kann nur noch vom Betreiber einen neuen Code erhalten (4.6).
 - **Passwort ändern** beendet alle anderen Sitzungen. **Überall abmelden** ebenso. **Konto löschen** verlangt das Passwort und lässt den Stand auf dem Gerät.
-- **Ursprung:** Jeder Zugriff außer `GET` und jeder WebSocket verlangt ein `Origin`, das genau `PUBLIC_ORIGIN` entspricht. Fehlt es oder weicht es ab: 403 `bad_origin`. CORS-Freigaben gibt es nicht.
+- **Ursprung:** Jeder Zugriff außer `GET` und jeder WebSocket verlangt ein `Origin`, das genau einem Eintrag in `ECLIPSE_ORIGIN` entspricht. Fehlt es oder weicht es ab: 403 `bad_origin`. CORS-Freigaben gibt es nicht.
 
 | Drosselung | je Konto | je Adresse (IPv6: /64) |
 |---|---|---|
@@ -254,11 +257,13 @@ Die Wartezeit je Konto sperrt nur neue Anmeldungen; bestehende Sitzungen spielen
 
 ### 2.4 Abgleich
 
-**Auf dem Gerät.** Die Ablage wird nach Besitzer getrennt: Der bisherige Ort gehört dem Gast, jedes Konto erhält einen eigenen mit seiner öffentlichen Kennung (`rogue-duo-eclipse:<id>`, für IndexedDB und localStorage). Daneben, außerhalb der Hülle, liegt ein Merkzettel `{accountId, baseRev, dirty, syncedAt}`.
+**Auf dem Gerät.** Die Ablage wird nach Besitzer getrennt: Der bisherige Ort gehört dem Gast, jedes Konto erhält einen eigenen mit seiner öffentlichen Kennung (`rogue-duo-eclipse:<id>`, für IndexedDB und localStorage). Daneben, außerhalb der Hülle, liegt ein Merkzettel (`rogue-duo-eclipse-sync:<id>`): die Fassung des Servers, auf der der Stand beruht, eine Prüfsumme über dessen Inhalt und eine über den zuletzt örtlich gespeicherten.
+
+Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Merker ginge verloren, wenn der Browser zwischen zwei Schreibvorgängen endet oder den Speicher räumt; eine Summe, die nicht zum vorgefundenen Stand passt, führt dagegen zur Rückfrage und nie zum stillen Überschreiben. In die Summe gehen `updatedAt`, Einstellungen, aktiver Charakter und Spielzeit nicht ein: Allein ihretwegen fragt niemand.
 
 **Schreiben.**
 
-1. Immer zuerst lokal, wie bisher. Dann `dirty` setzen.
+1. Immer zuerst lokal, wie bisher.
 2. Hochladen frühestens 20 s nach dem letzten Mal; sofort nach Anlegen oder Löschen eines Charakters, nach einer Solo-Abrechnung, vor dem Abmelden, vor dem Betreten eines Raums und bei jeder Änderung des Charakters im Raum (dort gebündelt auf 1 s).
 3. Höchstens ein Vorgang gleichzeitig; wartet schon einer, ersetzt ihn der neueste.
 4. Beim Verdecken der Seite gzip und `keepalive`. Sechs volle Charaktere sind 197 bis 296 KB, gepackt um 20 KB, und passen damit unter die Grenze von 64 KB. Gelingt es nicht, holt es der nächste Start nach.
@@ -270,7 +275,9 @@ Die Wartezeit je Konto sperrt nur neue Anmeldungen; bestehende Sitzungen spielen
 |---|---|---|
 | nichts offen | gleiche oder neuere Fassung | Serverstand gilt; der lokale wird vorher ins Fach `beforeImport` gelegt |
 | offen, `baseRev` = Serverfassung | – | hochladen |
-| offen, `baseRev` älter | inhaltlich gleich (Vergleich mit `updatedAt: 0`) | nur Fassung übernehmen |
+| offen, `baseRev` älter | inhaltlich gleich | nur Fassung übernehmen |
+| offen, `baseRev` älter | noch der Inhalt, auf dem dieser Stand beruht | hochladen |
+| beliebig, `baseRev` höher als der Server | Sicherung zurückgespielt, verschieden | **Konflikt** |
 | offen, `baseRev` älter | verschieden | **Konflikt** |
 | Server nicht erreichbar | – | lokal weiterspielen, Vermerk `offline` |
 | Hülle neuer als die Seite | – | `save_newer`: nichts schreiben, Seite neu laden |
@@ -328,12 +335,12 @@ Folge: Räume sind für Leute gedacht, die einander einen Code geben. Ranglisten
 |---|---|
 | A Nie ein leeres Profil hochladen | `report.source` `new` lädt nie hoch; `backup` und `repaired` erst nach Rückfrage. Zusätzlich behält der Server die vorige Fassung |
 | A Neue Adresse, leerer Speicher | Umzug über `#umzug=`, Datei oder Text; alte Seite bleibt |
-| A Ablage nicht nach Konto getrennt | eigener Ort je Konto, Merkzettel außerhalb der Hülle, erster Stand nur nach Rückfrage |
+| A Ablage nicht nach Konto getrennt | eigener Ort je Konto, Merkzettel mit Summen außerhalb der Hülle, erster Stand nur nach Rückfrage |
 | A Vor Serverstand lokal sichern | Fach `beforeImport` |
 | B Gerätezeit unzuverlässig | Serverzähler je Konto, `If-Match`, 409, der Spieler wählt; Zeiten dienen nur der Anzeige |
 | B Höheres Format | ablehnen, nie zurückstufen |
 | B Server vor Client | ein Paket liefert beide; Hülle bleibt unverändert |
-| C Hülle als Text, Prüfsumme | bytegenau, gzip nur als Verpackung; Gleichheit über `updatedAt: 0` |
+| C Hülle als Text, Prüfsumme | bytegenau, gzip nur als Verpackung; Gleichheit über eine Summe ohne Zeit, Einstellungen und Spielzeit |
 | D Inhalte vor `restoreRaw` laden | im Helfer erste Zeile |
 | D Migrationen nur anhängen, Unbekanntes erhalten | gilt weiter; der Server schreibt nur nach einer Buchung neu und behält dabei unbekannte Felder |
 | D Gleiche Spieldaten auf beiden Seiten | Kennung des Baus in `hello`; Abweichung lädt die Seite neu. Hochladen aus einem älteren offenen Tab bleibt erlaubt, solange das Format passt |
@@ -344,11 +351,11 @@ Folge: Räume sind für Leute gedacht, die einander einen Code geben. Ranglisten
 | F Vorabbuchung in `saveNow()` | bleibt für Solo: Die Vorabkopie wird nur lokal geschrieben, hochgeladen wird erst nach der regulären Abrechnung oder beim nächsten Start. Für Räume entfällt sie |
 | F Fassung nach Lauf übernehmen | `booked` vor jedem weiteren Speichern |
 | F Erstsieg-Beute nur einmal würfeln | Mehrspieler: Server; Solo: Browser |
-| G 64 KB, zuerst lokal, nachholen | gzip mit `keepalive`, Merkzettel `dirty` |
+| G 64 KB, zuerst lokal, nachholen | gzip mit `keepalive`, Merkzettel |
 | G Gedrosselt, ein Vorgang, neuester gewinnt | ja; Serverfehler berühren das lokale Speichern nicht |
 | H Geräteeinstellungen behalten | beim Übernehmen eines Serverstands bleibt `settings` des Geräts; nur ein Gerät ohne eigene erhält die gespeicherten |
 | H Mehrere ältere Fassungen | gestaffelt wie lokal, dazu 1 Woche |
-| H Name und Passwort nie in Profil, Hülle, Export | der Kontoname steht nur in `AccountState` und im Merkzettel nur die Kennung |
+| H Name und Passwort nie in Profil, Hülle, Export | der Kontoname steht nur in `AccountState` und in einem Hinweis neben dem Merkzettel, damit die Seite ohne Netz sagen kann, wessen Stand sie zeigt; Passwort und Code nirgends |
 
 ---
 
@@ -501,208 +508,154 @@ Beschreibungstexte und Wirkung müssen zusammen geändert werden.
 
 ## 4. Betrieb
 
-Leitlinie: Alles liegt im Heimverzeichnis eines eigenen Nutzers ohne `sudo`. Vorhandene Webserver, Firewall und Dienste werden **nicht** angefasst. Was Verwalterrechte braucht, steht in 4.2 vollständig und wird einzeln von Hand ausgeführt; kein Skript ruft `sudo` auf.
+Leitlinie: Der Dienst läuft unter einem **vorhandenen gewöhnlichen Nutzer** ohne Verwalterrechte, der auch andere wichtige Dienste betreiben darf. Er besitzt genau zwei Dinge: einen Ordner (Vorgabe `~/eclipse`) und eine Unit (`rogue-duo-eclipse.service`). Beide tragen eine Kennmarke; ohne sie ändert oder löscht kein Skript etwas. Die Skripte rufen nie `sudo` auf, lesen und schreiben keine `crontab`, beenden nichts nach Nutzer, Prozessname oder Port und legen keinen Nutzer an. Webserver, Firewall und Zertifikate fasst nur der Verwalter an (4.5).
 
 ### 4.1 Voraussetzungen
 
-Linux x64 oder arm64 mit glibc ≥ 2.28 und Kernel ≥ 4.18 (Debian 10, Ubuntu 20.04, RHEL 8 oder neuer), systemd mit Nutzerdiensten, 700 MB Platz, 512 MB freier Speicher. Node wird mitgebracht: **26.15.1 LTS**, fest eingetragen samt Prüfsumme; ein vorhandenes Node bleibt unberührt. Die Einrichtung prüft all das zuerst und bricht mit Begründung ab, bevor sie etwas anlegt.
+Linux x64 mit glibc ≥ 2.28 und systemd mit Nutzerdiensten, 700 MB Platz, 700 MB freier Arbeitsspeicher, davor ein Webserver mit HTTPS. Die Einrichtung prüft all das und bricht mit Begründung ab, bevor sie etwas anlegt.
 
-### 4.2 Einmalig als Verwalter
+**Node wird mitgeliefert** (26.15.1 LTS, Prüfsumme in `server/deploy/paket.mjs`), auch wenn der Rechner eines hat. Gründe: Eine Aktualisierung des Systems tauschte es sonst unter dem laufenden Dienst aus; in Node 22 gilt `node:sqlite` noch als Versuch, und seine Pflege endet im April 2027. Preis: 150 MB Platz, kein zusätzlicher Speicher im Betrieb. `npm run paket -- --ohne-node` lässt es weg; dann genügt ein vorhandenes ab 22.16 (die Tests laufen mit 22.24). Für arm64 gilt nur dieser Weg.
 
-```sh
-sudo useradd --create-home --shell /bin/bash eclipse     # eigener Nutzer, keine Gruppe mit Rechten
-sudo passwd --lock eclipse                               # keine Anmeldung mit Passwort
-sudo loginctl enable-linger eclipse                      # Dienst startet ohne Anmeldung
-```
+### 4.2 Einmalig
 
-Empfohlen, weil Nutzerdienste CPU-Grenzen erst ab systemd 252 selbst setzen dürfen. Die Datei gilt **nur für diesen Nutzer** (`id -u eclipse` einsetzen):
+Damit der Dienst ohne Anmeldung läuft und mit dem Rechner startet, braucht der Nutzer „linger“: `loginctl enable-linger <nutzer>`. Je nach System darf er das selbst, sonst führt es der Verwalter aus. Die Einrichtung prüft es und weist darauf hin, ändert es aber nicht: Es betrifft auch andere Dienste dieses Nutzers. Aus demselben Grund nimmt das Entfernen es nicht zurück.
 
-```ini
-# /etc/systemd/system/user-<UID>.slice.d/50-eclipse.conf    danach: sudo systemctl daemon-reload
-[Slice]
-CPUQuota=150%
-CPUWeight=20
-MemoryHigh=640M
-MemoryMax=768M
-TasksMax=128
-```
-
-Fehlt sie auf einem älteren System, bleiben niedrige Priorität, Heap-Grenze und die eigene Lastmessung. `eclipse status` sagt, welche Grenzen tatsächlich wirken.
-
-### 4.3 Einrichten als Nutzer `eclipse`
+### 4.3 Einrichten
 
 ```sh
-sudo -iu eclipse
-export XDG_RUNTIME_DIR=/run/user/$(id -u)
-tar xzf rogue-duo-<bau>.tar.gz && rogue-duo-<bau>/einrichten.sh
+tar xzf eclipse-<bau>.tar.gz
+eclipse-<bau>/deploy/einrichten.sh          # fragt Adresse, Unterpfad und Port
+# oder ohne Rückfragen:
+eclipse-<bau>/deploy/einrichten.sh --ordner ~/eclipse --port 8790 --basis /Eclipse/ --ursprung https://spiel.example.org --ja
 ```
 
-`einrichten.sh` weigert sich, als root oder in einem Heimverzeichnis eines anderen zu laufen. Es prüft Voraussetzungen, fragt Port (Vorgabe 8787), öffentliche Adresse und Betriebsart (4.5), legt den Dateibaum an, lädt Node von nodejs.org und vergleicht die Prüfsumme, schreibt Einstellungen und Dienst und startet. Ein zweiter Aufruf ändert nichts Vorhandenes.
+Direkt als dieser Nutzer anmelden, nicht über `su`: Sonst fehlt die Verbindung zu seinen Diensten. Ablauf: alles prüfen, Ordner anlegen, Selbstprüfung auf einem freien örtlichen Port, Unit schreiben, starten, auf Antwort warten. Scheitert es vor dem Start, verschwindet alles wieder. Ein zweiter Aufruf ändert nichts.
 
-**Port belegt:** Die Einrichtung prüft vorher, der Dienst beim Start. In beiden Fällen Abbruch mit klarer Meldung und Status 78; der Dienst versucht es nicht erneut und weicht nicht auf einen anderen Port aus.
+**Port belegt:** Einrichtung und Dienst brechen mit klarer Meldung ab (Status 78). Der Dienst versucht es nicht erneut und weicht nicht aus. Geprüft wird vor dem Öffnen der Datenbank.
 
 ```
-~/rogue-duo/
-  bin/eclipse                 Steuerung (4.6)
-  node/v26.15.1/              eigene Laufzeit, node/aktuell → …
-  fassungen/<bau>/            web/, server/, VERSION, PRUEFSUMMEN
+~/eclipse/
+  .rogue-duo-eclipse          Kennmarke
+  bin/eclipse                 Steuerung (4.6) · bin/start: Aufruf von Node
+  node/v26.15.1/              eigene Laufzeit
+  fassungen/<bau>/            web/, server/, deploy/, VERSION, PRUEFSUMMEN
   aktuell → fassungen/<bau>   vorige → fassungen/<bau>
   daten/spiel.db              Datenbank mit -wal und -shm
   sicherungen/taeglich/       sicherungen/vor-update/
   logs/dienst.log             5 Dateien zu 5 MB
   lauf/steuerung.sock
+  webserver/                  fertige Vorlagen mit Port und Unterpfad
   einstellungen.env
-~/.config/systemd/user/rogue-duo.service
+~/.config/systemd/user/rogue-duo-eclipse.service
 ```
 
-Verzeichnisse 0700, Daten und Einstellungen 0600.
+Verzeichnisse 0700, Dateien 0600. Der Ordner gehört außerhalb dessen, was der Webserver ausliefert.
 
 | `einstellungen.env` | Vorgabe | Bedeutung |
 |---|---|---|
-| `PORT`, `BIND` | 8787, `127.0.0.1` | nur örtlich erreichbar, solange kein eigenes Zertifikat gesetzt ist |
-| `PUBLIC_ORIGIN` | – | Pflicht, z. B. `https://spiel.example.org` |
-| `BASE_PATH` | `/` | Unterverzeichnis hinter einem Webserver |
-| `TRUST_PROXY` | `1` | Zahl vertrauter Weiterleitungen; `X-Forwarded-For` zählt nur von `127.0.0.1`, von rechts gelesen |
-| `TLS_CERT`, `TLS_KEY` | leer | eigenes Zertifikat |
-| `REGISTRATION` | `open` | `closed` lässt nur bestehende Konten zu |
-| `MAX_ROOMS` | nach Kernen | Abschnitt 1.2 |
-| `BACKUP_DAYS` | 14 | Tagessicherungen |
+| `ECLIPSE_PORT` | 8790 | gelauscht wird nur auf `127.0.0.1` |
+| `ECLIPSE_BASE` | `/` (Einrichtung schlägt `/Eclipse/` vor) | Unterpfad der Webseite |
+| `ECLIPSE_ORIGIN` | – | Pflicht: erlaubte Ursprünge mit `https://`, durch Komma getrennt |
+| `ECLIPSE_REGISTRATION` | `open` | `closed` lässt nur bestehende Konten zu |
+| `ECLIPSE_MAX_ROOMS` | 4 | gleichzeitige Räume. Bewusst klein; nach Messung am Ziel (1.2) erhöhen |
+| `ECLIPSE_BACKUP_DAYS` | 14 | Tagessicherungen |
+| `ECLIPSE_PROXIES` | 1 | eigene Weiterleiter davor; `X-Forwarded-For` zählt nur von `127.0.0.1`, von rechts gelesen |
+| `ECLIPSE_CPU_QUOTA` | `100%` | Obergrenze Rechenzeit, 100 % = ein Kern |
+| `ECLIPSE_MEMORY_HIGH`, `ECLIPSE_MEMORY_MAX` | `448M`, `576M` | ab hier wird gebremst, ab hier beendet |
+| `ECLIPSE_HEAP_MB` | 256 | Speicher von Node für Objekte |
 
-Ohne HTTPS nimmt der Dienst außerhalb von `localhost` keine Verbindungen an: Passwörter gingen sonst lesbar über die Leitung, und Browser verwerfen `Secure`-Cookies.
+Änderungen übernimmt `eclipse einstellen`.
 
 ### 4.4 Dienst
 
-```ini
-# ~/.config/systemd/user/rogue-duo.service
-[Unit]
-Description=Rogue Duo – Eclipse
-StartLimitIntervalSec=300
-StartLimitBurst=5
+Die Unit steht in `server/deploy/eclipse.service`. **Wird es auf dem Rechner eng, weicht zuerst dieser Dienst:** `Nice=10`, `CPUWeight=20`, niedrigste Plattenpriorität, feste Obergrenzen für Rechenzeit und Speicher, kein Auslagern, `OOMScoreAdjust=900`. Gemessen braucht er im Leerlauf rund 115 MB. Stürzt er fünfmal in fünf Minuten ab, bleibt er aus. Nutzerdienste erhalten vom System üblicherweise nur die Regler für Rechenzeit, Speicher und Prozesszahl; `IOWeight` bleibt dann ohne Wirkung, `IOSchedulingClass` gilt trotzdem. `eclipse status` zeigt, was greift.
 
-[Service]
-WorkingDirectory=%h/rogue-duo
-EnvironmentFile=%h/rogue-duo/einstellungen.env
-ExecStart=%h/rogue-duo/node/aktuell/bin/node --max-old-space-size=384 aktuell/server/main.mjs
-Restart=always
-RestartSec=3
-RestartPreventExitStatus=78
-TimeoutStopSec=60
-Nice=10
-IOSchedulingClass=best-effort
-IOSchedulingPriority=7
-CPUQuota=150%
-CPUWeight=20
-MemoryHigh=640M
-MemoryMax=768M
-TasksMax=64
-LimitNOFILE=4096
-NoNewPrivileges=yes
-UMask=0077
+**Absicherung:** Weil unter demselben Nutzer anderes liegt, startet Node mit `--permission`: Es liest nur den eigenen Ordner, schreibt nur in `daten`, `sicherungen`, `logs` und `lauf` und kann keine Programme starten. Dazu `NoNewPrivileges` und eingeschränkte Adressfamilien. Eine Lücke im Spiel reicht damit nicht an die übrigen Dateien des Nutzers. Unter `--permission` ist `fsync` gesperrt; Sicherungen schreiben deshalb mit `O_SYNC`, SQLite ist nicht betroffen.
 
-[Install]
-WantedBy=default.target
-```
+### 4.5 Webserver davor
 
-`Nice=10` lässt dem übrigen Betrieb den Vortritt, sobald Prozessorzeit knapp wird; frei steht sie dem Spiel zu. Wird die CPU dauerhaft knapp, greift 1.8.
+Der Dienst spricht nur HTTP auf `127.0.0.1`; HTTPS macht der vorhandene Webserver. `~/eclipse/webserver/` enthält zwei fertige Vorlagen für Apache 2.4. Beide sind gegen ein echtes Apache geprüft (`tests/server.webserver.test.ts`), samt WebSocket, HTTP/2 und Umleitungen.
 
-### 4.5 HTTPS
+| Vorlage | Wann | Wer |
+|---|---|---|
+| `vhost.conf` | immer möglich, **nötig**, wenn die Seite schon alles an ein anderes Programm weiterleitet | Verwalter: einfügen, `apachectl configtest`, neu laden |
+| `htaccess`, `htaccess-klein` | nur, wenn die Seite Dateien aus einem Ordner ausliefert und `AllowOverride FileInfo` gilt | wer in diesen Ordner schreiben darf |
 
-**A. Vorhandener Webserver leitet weiter (empfohlen).** Eigene Unterdomain, Zertifikat wie bei den übrigen Seiten. Die Einrichtung gibt den fertigen Schnipsel nur aus. Eintragen, prüfen und neu laden ist Sache des Verwalters.
-
-```nginx
-server {
-  listen 443 ssl;
-  server_name spiel.example.org;
-  ssl_certificate     /pfad/fullchain.pem;
-  ssl_certificate_key /pfad/privkey.pem;
-  client_max_body_size 2m;
-
-  location / {
-    proxy_pass http://127.0.0.1:8787;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-  }
-  location /api/raum {
-    proxy_pass http://127.0.0.1:8787;
-    proxy_http_version 1.1;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection "upgrade";
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_read_timeout 90s;
-    proxy_buffering off;
-  }
-}
-```
-
-```apache
-# Apache ab 2.4.47, Module ssl, proxy, proxy_http
-<VirtualHost *:443>
-  ServerName spiel.example.org
-  SSLEngine on
-  SSLCertificateFile /pfad/fullchain.pem
-  SSLCertificateKeyFile /pfad/privkey.pem
-  ProxyPreserveHost On
-  ProxyPass / http://127.0.0.1:8787/ upgrade=websocket timeout=90
-</VirtualHost>
-```
-
-```
-# Caddy
-spiel.example.org {
-  reverse_proxy 127.0.0.1:8787
-}
-```
-
-Ein Unterverzeichnis (`BASE_PATH=/eclipse/`) geht auch, teilt aber den Ursprung mit allem anderen auf dieser Domain: Eine Schwachstelle dort erreichte auch die Spielkonten.
-
-**B. Eigener Port mit Zertifikat.** `BIND=0.0.0.0`, `PORT=8443`, `TLS_CERT` und `TLS_KEY` gesetzt. Der Verwalter muss den Port in der Firewall freigeben und dafür sorgen, dass der Nutzer ein gültiges Zertifikat lesen kann, etwa als Kopie nach jeder Erneuerung oder über eine DNS-Prüfung im Heimverzeichnis (die übliche HTTP-Prüfung braucht Port 80, den hat der vorhandene Webserver). Der Dienst bemerkt neue Dateien und tauscht das Zertifikat ohne Neustart. Selbst ausgestellte Zertifikate reichen nicht, iPhones verweigern damit WebSockets.
-
-Ohne A oder B ist nur Probebetrieb über einen SSH-Tunnel möglich.
+- **Stelle im vHost:** nach vorhandenen Sperrregeln, damit sie auch für das Spiel gelten, und vor jeder Sammelregel. Verwendet wird `RewriteRule … [P]` und nicht `ProxyPass`: `ProxyPass` kommt erst nach allen Rewrite-Regeln an die Reihe und bliebe hinter einer Sammelregel wirkungslos.
+- **Unterpfad:** `/Eclipse` und jede andere Schreibweise führen nach `/Eclipse/`; ein Einladungscode in der Adresse bleibt erhalten. Ob der Webserver den Unterpfad mitgibt oder abschneidet, ist gleichgültig. Die Seite selbst ruft alles relativ auf und kennt den Unterpfad nicht.
+- **Leerlauf:** Viele Webserver trennen nach 60 s Stille. Der Dienst sendet alle 20 s ein Lebenszeichen.
+- **Geteilter Ursprung:** Unter einem Unterpfad gehört das Spiel zum selben Ursprung wie die übrige Webseite. Cookie und Speicher haben eindeutige Namen und stören sich nicht. Eine Lücke auf der übrigen Seite, die fremde Skripte ausführt, erreichte aber auch angemeldete Spielkonten. Eine eigene Unterdomain vermeidet das: `ECLIPSE_BASE=/` und `ECLIPSE_ORIGIN` ändern genügt, Spielstände auf Geräten ziehen über das Konto um.
+- Andere Webserver: `/Eclipse/` an `http://127.0.0.1:8790` weiterleiten, dabei `Upgrade` und `X-Forwarded-For` mitgeben.
 
 **Auslieferung der Seite:** `index.html` mit `no-cache` und `ETag`, Dateien mit Prüfsumme im Namen ein Jahr unveränderlich, gzip und Brotli vorab gebaut. Teilabrufe (`Range`) sind Pflicht, Safari spielt Musik sonst nicht. Die Dateien der vorigen Fassung bleiben abrufbar, damit offene Seiten nach einer Aktualisierung nichts vermissen. Die Selbstaktualisierung (`src/app/update.ts`) funktioniert so unverändert. Kopfzeilen: `Content-Security-Policy` auf den eigenen Ursprung, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`.
 
 ### 4.6 Steuerung
 
-`eclipse` spricht mit dem Dienst über `lauf/steuerung.sock` (nur für den Nutzer lesbar).
+`~/eclipse/bin/eclipse` spricht mit dem Dienst über `lauf/steuerung.sock` (nur für den Nutzer erreichbar).
 
 | Befehl | Wirkung |
 |---|---|
-| `eclipse status` | Fassung, Räume, Spieler, Last, wirksame Grenzen, letzte Sicherung |
-| `eclipse aktualisieren <paket>` | 4.7 |
-| `eclipse zurueck` | 4.7 |
-| `eclipse sichern`, `eclipse wiederherstellen <datei>` | 4.8 |
-| `eclipse code <name>` | neuer Wiederherstellungscode für ein Konto; beendet dessen Sitzungen nicht |
-| `eclipse anhalten`, `eclipse starten` | mit Leerlaufen; `--sofort` verbucht laufende Expeditionen als „getrennt“ |
-| `eclipse entfernen` | Dienst und Dateien löschen, Sicherungen bleiben nach Rückfrage. Der Nutzer selbst wird vom Verwalter gelöscht |
+| `status` | Fassung, Räume, Spieler, Speicher, wirksame Grenzen, letzte Sicherung |
+| `aktualisieren <paket>`, `zurueck` | 4.7 |
+| `sichern`, `wiederherstellen <datei>` | 4.8 |
+| `code <name>` | neuer Wiederherstellungscode für ein Konto; beendet dessen Sitzungen nicht |
+| `einstellen` | `einstellungen.env` übernehmen, Vorlagen für den Webserver neu schreiben |
+| `anhalten`, `starten`, `neustart` | mit Warten auf laufende Expeditionen |
+| `protokoll [-f]` | letzte Zeilen von Dienst und Unit |
+| `entfernen [--alles]` | Dienst, Unit und Ordner löschen. Ohne `--alles` bleiben die Sicherungen liegen |
+
+`--sofort` wartet nicht: Laufende Expeditionen enden wie bei einer Trennung, Funde bleiben. `--ja` beantwortet Rückfragen.
 
 ### 4.7 Aktualisieren und Zurückrollen
 
-1. Paket entpacken, Prüfsummen vergleichen, falls nötig neue Node-Fassung holen.
-2. **Probe:** neue Fassung auf einer Kopie der Datenbank und einem freien örtlichen Port starten, Selbstprüfung (Migration, Anmeldung, Raum mit Bot über zehn Sekunden).
-3. Sicherung nach `vor-update/`.
-4. Bis zu 30 Minuten auf einen Moment ohne Expedition warten, ohne jemanden einzuschränken. Kommt er nicht, Leerlaufen (1.10).
-5. `vorige` und `aktuell` umsetzen, neu starten.
-6. Antwortet `api/status` nicht binnen 30 s mit der neuen Kennung, zurück auf `vorige`. Beide Vorgänge stehen im Protokoll.
+1. Paket entpacken, Prüfsummen vergleichen; überzählige Dateien und Verweise führen zum Abbruch.
+2. Sicherung nach `vor-update/`.
+3. **Probe:** neue Fassung auf einer Kopie dieser Sicherung und einem freien örtlichen Port: Migration, Startseite samt Dateien, Konto anlegen, Stand speichern und bytegleich zurücklesen, Konflikt, Sicherung.
+4. Bis zu 30 Minuten auf einen Moment ohne Expedition warten, ohne jemanden einzuschränken. Kommt er nicht, Leerlaufen (1.10) bis zu zwei Stunden; danach Abbruch ohne Änderung.
+5. `vorige` und `aktuell` unteilbar umsetzen, Unit erneuern, neu starten.
+6. Meldet sich nicht binnen 30 s genau diese Fassung, von selbst zurück auf die vorige.
 
-Schlägt 1 bis 3 fehl, läuft die alte Fassung unbemerkt weiter. Drei Fassungen bleiben liegen.
+Schlägt 1 bis 4 fehl, läuft die alte Fassung unbemerkt weiter. Bis zu drei Fassungen bleiben liegen.
 
-**Zurückrollen** ist Schritt 4 bis 6 rückwärts und behält alle Daten. Zwei Regeln machen das möglich:
+**Zurückrollen** geht durch dieselben Schritte und behält alle Daten. Zwei Regeln machen das möglich:
 
 - Datenbankmigrationen ergänzen nur (2.1).
 - **Lesen vor Schreiben:** Ein neues Spielstandsformat (`SAVE_VERSION`) wird zuerst in einer Fassung ausgeliefert, die es lesen kann, und erst in der nächsten geschrieben.
 
-Wurde dagegen verstoßen, verweigert `eclipse zurueck` mit Begründung (`min_reader`). Eine Sicherung einzuspielen verlöre alles seitdem Gespielte und geschieht nur ausdrücklich.
+Wurde dagegen verstoßen, scheitert die Probe mit Begründung und nichts ändert sich. Eine Sicherung einzuspielen verlöre alles seitdem Gespielte und geschieht nur ausdrücklich.
 
-Das Paket entsteht auf dem Entwicklungsrechner oder in der CI (`npm run paket`). Auf dem Server wird nicht gebaut.
+Das Paket entsteht auf dem Entwicklungsrechner oder in der CI: `npm ci && npm run paket` legt `paket/eclipse-<bau>.tar.gz` ab (rund 55 MB). Auf dem Server wird nichts gebaut und nichts nachgeladen.
 
 ### 4.8 Sicherung
 
-- Täglich um 4:17 Uhr und vor jeder Aktualisierung über die Sicherungsfunktion von SQLite, im laufenden Betrieb. Danach `PRAGMA integrity_check` auf der Kopie, dann gzip. Aufbewahrt: 14 Tage, dazu 8 Wochenstände, 3 vor Aktualisierungen.
-- War der Dienst um 4:17 Uhr aus, holt er es beim Start nach. Schlägt eine Sicherung fehl, bleiben die alten liegen, und `eclipse status` meldet es.
-- Unter 500 MB freiem Platz wird nur noch eine Sicherung geschrieben und gewarnt; unter 100 MB nimmt der Dienst keine Registrierungen mehr an, Spielstände weiterhin.
+- Täglich um 4:17 Uhr und vor jeder Aktualisierung über die Sicherungsfunktion von SQLite, im laufenden Betrieb und durch den Dienst selbst. Danach `PRAGMA integrity_check` auf der Kopie, dann gzip. Aufbewahrt: 14 Tage, dazu 8 Wochenstände, 3 vor Aktualisierungen.
+- War der Dienst um 4:17 Uhr aus, holt er es beim Start nach. Schlägt eine Sicherung fehl, bleiben die alten liegen, der Dienst versucht es stündlich erneut und `eclipse status` meldet es.
+- Unter 500 MB freiem Platz bleibt nur noch die jüngste Sicherung; unter 100 MB nimmt der Dienst keine Registrierungen mehr an, Spielstände weiterhin.
 - Die Sicherungen liegen auf demselben Rechner. Gegen einen Plattenschaden hilft nur eine Kopie nach außerhalb; der Ordner `sicherungen/taeglich` ist dafür in sich vollständig. Er enthält Passworthashes und gehört verschlüsselt oder unter Verschluss.
-- **Wiederherstellen:** Dienst anhalten, jetzige Datenbank beiseitelegen, Sicherung prüfen und einsetzen, starten. Geräte mit neuerem Stand erkennen den Rückschritt daran, dass ihre `baseRev` größer ist als die Fassung des Servers. Das gilt als Konflikt, der Spieler wählt.
+- **Wiederherstellen:** `eclipse wiederherstellen <datei>` prüft die Sicherung, hält an, legt die jetzige Datenbank in `daten/` beiseite, setzt ein und startet. Geräte mit neuerem Stand erkennen den Rückschritt daran, dass ihre Fassung größer ist als die des Servers. Das gilt als Konflikt, der Spieler wählt.
+
+### 4.9 Umzug von der bisherigen Seite
+
+1. Dienst einrichten, Webserver einrichten, selbst ein Konto anlegen und spielen.
+2. Repository-Variable `MOVED_TO` auf die neue Adresse setzen und die alte Seite noch einmal veröffentlichen. In Einstellungen, Spielstand erscheint dort „Stand mitnehmen“ (2.4).
+3. Die alte Seite stehen lassen. Sie löscht nichts; wer später kommt, kann seinen Stand immer noch mitnehmen.
+
+### 4.10 Entwickeln und prüfen
+
+```sh
+npm run build                                     # einmal, damit dist/ da ist
+ECLIPSE_HOME=.eclipse.local ECLIPSE_WEB=dist ECLIPSE_ORIGIN=http://localhost:5173 npm run server
+npm run dev                                       # reicht /api an den Dienst weiter
+```
+
+| Prüfung | Was sie zeigt |
+|---|---|
+| `tests/server.accounts.test.ts`, `server.saves.test.ts` | echter Dienst, echte Datenbankdatei: Konten, Drosselung, Ursprung, Pfadausbruch, Größen, zwei Geräte, Buchung, Sicherung |
+| `tests/server.process.test.ts` | gebauter Dienst als Prozess: `SIGKILL` beim Schreiben, belegter Port, Steuerung |
+| `tests/server.deploy.test.ts` | Skripte unter einem gewöhnlichen Nutzer in einem bewohnten Heimverzeichnis; Vergleich davor und danach. `systemctl` ist ein Stellvertreter |
+| `APACHE_ROOT=… npx vitest run tests/server.webserver.test.ts` | Vorlagen gegen ein echtes Apache; ohne eines übersprungen |
+| `tests/app.account.test.ts` | Konto und Abgleich im Browserteil gegen den echten Dienst, jeder Fall aus 2.4 |
+| `node e2e/konto.mjs` | fertiger Build im Browser unter `/Eclipse/`, samt Selbstaktualisierung |
 
 ---
 
@@ -826,8 +779,8 @@ Tastatur und Bildschirmleser durch jedes Formular; Telefon hoch und quer mit off
 ### 6.3 Nachweise vor der ersten Freigabe
 
 - Vier Bots spielen jedes Gebiet bis zum Boss, mit Trennung, Rückkehr, Verlassen und Leitungswechsel.
-- Acht volle Räume eine Stunde lang bei `CPU_QUOTA`, Takt und Antwortzeiten im Protokoll.
+- Acht volle Räume eine Stunde lang bei `ECLIPSE_CPU_QUOTA`, Takt und Antwortzeiten im Protokoll.
 - Zwei Geräte, ein Konto: jeder Fall aus 2.4.
 - Absturz (`SIGKILL`) in jeder Phase der Abrechnung: nichts doppelt, nichts verloren.
-- Einrichten, Aktualisieren, misslungenes Aktualisieren, Zurückrollen, Wiederherstellen in einem frischen Linux; danach Vergleich, dass außerhalb des Heimverzeichnisses nur die Dateien aus 4.2 neu sind.
+- Einrichten, Aktualisieren, misslungenes Aktualisieren, Zurückrollen, Wiederherstellen in einem frischen Linux; danach Vergleich, dass außerhalb des eigenen Ordners und der eigenen Unit nichts neu ist (mit Stellvertreter für `systemctl` in `tests/server.deploy.test.ts`; auf dem Zielrechner einmal wiederholen).
 - iPhone: vier Helden und 18 Gegner bei gleichmäßiger Bildfolge.

@@ -9,4 +9,4 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=302,L]
 # Raumverbindung (WebSocket); der Dienst sendet alle 20 s ein Lebenszeichen
 RewriteCond %{HTTP:Upgrade} =websocket [NC]
 RewriteRule ^(api/raum)$ ws://127.0.0.1:@PORT@@BASIS@/$1 [P,L]
-RewriteRule ^(.*)$ http://127.0.0.1:@PORT@@BASIS@/$1 [P,B,L]
+RewriteRule ^(.*)$ http://127.0.0.1:@PORT@@BASIS@/$1 [P,L]

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { askAdmin } from './admin';
 import { cleanBase } from './config';
-import { probe } from './probe';
+import { probe } from './selbsttest';
 import { unpack } from './worker/backup';
 import { inlineHelper } from './worker/helper';
 import { paths } from './worker/jobs';

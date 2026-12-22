@@ -23,10 +23,10 @@ export function site(dir: string, mark = 'aaaaaaaa'): string {
   writeFileSync(join(dir, 'index.html'), `<!doctype html><title>Probe</title><script type="module" src="./assets/index-${mark}.js"></script>`); writeFileSync(join(dir, 'lied.mp3'), Buffer.alloc(1000, 7)); return dir;
 }
 /** Echter Dienst mit echter Datenbankdatei auf einem freien Port; die Uhr lässt sich vorstellen. */
-export async function serve(o: Partial<Config> & { home?: string; perMinute?: number } = {}) {
-  const home = o.home ?? folder(), clock = { ahead: 0 }, now = () => Date.now() + clock.ahead, at = paths(home), web = o.web ?? site(join(home, 'web')), { perMinute, ...rest } = o;
+export async function serve(o: Partial<Config> & { home?: string; perMinute?: number; rooms?: Partial<RoomPort> } = {}) {
+  const home = o.home ?? folder(), clock = { ahead: 0 }, now = () => Date.now() + clock.ahead, at = paths(home), web = o.web ?? site(join(home, 'web')), { perMinute, rooms: own, ...rest } = o;
   const config: Config = { home, port: 0, base: '/Eclipse/', origins: [ORIGIN], web, oldWeb: [], registration: 'open', maxRooms: 4, backupDays: 14, proxies: 1, secure: true, cookie: '__Secure-rogue-duo-eclipse', ...rest };
-  const joined: Login[] = [], ended: number[] = [], rooms: RoomPort = { upgrade: (_q, s, _h, who) => { joined.push(who); s.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'); }, sessionsEnded: (l) => { ended.push(...l); }, status: () => ({ open: 1, max: 4, players: 2, runs: 0 }), drain: () => {}, stop: async () => {} };
+  const joined: Login[] = [], ended: number[] = [], rooms: RoomPort = { upgrade: (_q, s, _h, who) => { joined.push(who); s.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'); }, sessionsEnded: (l) => { ended.push(...l); }, status: () => ({ open: 1, max: 4, players: 2, runs: 0 }), drain: () => {}, stop: async () => {}, ...own };
   const helper = inlineHelper({ db: at.db, backups: at.backups, backupDays: 14, now }), s = await startService({ config, helper, log: fileLog(at.log), createRooms: () => rooms, now, perMinute: perMinute ?? 100_000 }); let stopped = false; const stop = async () => { if (!stopped) { stopped = true; await s.stop(); } }; open.push(stop);
   return { ...s, home, at, helper, clock, joined, ended, stop, url: `http://127.0.0.1:${s.port}${config.base}` };
 }
