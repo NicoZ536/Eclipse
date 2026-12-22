@@ -23,9 +23,9 @@ class FakeCtx extends EventTarget {
   async decodeAudioData(raw: any) { if (raw === 'kaputt') throw new Error('EncodingError'); return { file: raw }; }
 }
 class FakeAudio extends EventTarget {
-  paused = true; ended = false; loop = false; preload = ''; currentTime = 0; readyState = 4; error: any = null; allowed = false; plays = 0; src: string;
+  paused = true; ended = false; loop = false; preload = ''; currentTime = 0; readyState = 4; error: any = null; allowed = false; busy = false; plays = 0; src: string;
   constructor(src = '') { super(); this.src = src; els.push(this); }
-  async play() { this.plays++; if (!this.allowed && !gesture) throw new DOMException('', 'NotAllowedError'); this.allowed = true; this.paused = false; } pause() { this.paused = true; }
+  async play() { this.plays++; if (this.busy || (!this.allowed && !gesture)) throw new DOMException('', 'NotAllowedError'); this.allowed = true; this.paused = false; } pause() { this.paused = true; }
   removeAttribute() { this.src = ''; } load() {}
 }
 let doc: EventTarget & { hidden: boolean };
@@ -69,6 +69,10 @@ describe('Musik und Ambiente (iOS-Regel: Geste je Element)', () => {
     const a = createAudio(); await tap(a); await frames(a, null, 'title', 3); els.forEach((e) => e.pause()); ctx.refuse = true; ctx.set('interrupted'); await frames(a, null, 'title', 40); expect(ctx.state).toBe('interrupted'); expect(ctx.resumes).toBeLessThan(6);
     ctx.refuse = false; await frames(a, null, 'title', 20); expect(ctx.state).toBe('running'); expect(playing()).toEqual(['title.mp3']);
   });
+  it('kehrt auch zurück, wenn die Elemente nach dem Anruf später frei werden als der Kontext', async () => {
+    const a = createAudio(); await tap(a); await frames(a, null, 'title', 3); els.forEach((e) => { e.pause(); e.busy = true; }); ctx.set('interrupted'); ctx.set('running'); await frames(a, null, 'title', 5); expect(playing()).toEqual([]);
+    els.forEach((e) => (e.busy = false)); await frames(a, null, 'title', 20); expect(playing()).toEqual(['title.mp3']); els.forEach((e) => e.pause()); await frames(a, null, 'title', 40); expect(playing()).toEqual([]); // vom Nutzer angehalten
+  });
   it('stößt einen Kontext mit stehender Uhr neu an', async () => {
     const a = createAudio(); await tap(a); await frames(a, null, 'title', 20); const n = ctx.resumes; for (let i = 0; i < 40; i++) a.update(null, 'title', 0.1); await flush(); expect(ctx.resumes).toBeGreaterThan(n); expect(ctx.state).toBe('running');
   });
@@ -100,6 +104,11 @@ describe('Klangdateien', () => {
     MANIFEST.sfx.ab_shield_bash = ['bash.mp3']; let go!: () => void; net['bash.mp3'] = new Promise((r) => (go = r)); const g = session(), a = createAudio(); await tap(a);
     await frames(a, g, 'game', 1); expect(fetches).toContain('bash.mp3'); // beim Betreten der Welt vorgeladen
     a.handle(cast, g); expect(started.map((s) => s.file)).toEqual(['synth']); go(); await flush(); ctx.currentTime += 1; a.handle(cast, g); expect(files()).toEqual(['bash.mp3']);
+  });
+  it('lädt Fähigkeitsklänge auch nach einem Wechsel im Lager und beim Koop-Gast vor', async () => {
+    MANIFEST.sfx.ab_shield_bash = ['bash.mp3']; MANIFEST.sfx.ab_neu = ['neu.mp3']; const h = hero(), a = createAudio(); await tap(a); await frames(a, session(h), 'game', 3); expect(fetches).toEqual(['bash.mp3']);
+    h.setup = { abilities: ['neu'], ultimate: 'none' }; await frames(a, session(h), 'game', 3); expect(fetches).toEqual(['bash.mp3', 'neu.mp3']);
+    const b = createAudio(), g = session(); (g.state as any).actors = []; fetches = []; await tap(b); await frames(b, g, 'game', 3); expect(fetches).toEqual([]); g.state.actors.push(hero({ setup: null }) as any); await frames(b, g, 'game', 3); expect(fetches).toEqual(['bash.mp3']);
   });
   it('bleibt bei 404 einer Fähigkeitsdatei hörbar', async () => {
     MANIFEST.sfx.ab_shield_bash = ['bash.mp3']; net['bash.mp3'] = 404; const g = session(), a = createAudio(); await tap(a); for (let i = 0; i < 5; i++) { ctx.currentTime += 1; a.handle(cast, g); await flush(); } expect(started).toHaveLength(5);

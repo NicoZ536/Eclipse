@@ -3,7 +3,7 @@ import type { Element } from '../contracts/ids';
 import type { SettingsSave } from '../contracts/meta';
 import type { Actor, SimEvent } from '../contracts/sim';
 import { hashString } from '../core/rng';
-import { Abilities } from '../sim/registry';
+import { Abilities, Classes } from '../sim/registry';
 import { MANIFEST } from './manifest';
 import { DeckBus } from './decks';
 import { SoundCache } from './sounds';
@@ -22,6 +22,7 @@ class AudioEngine implements AudioApi {
   private sfx!: SoundCache; private speech!: SoundCache; private synth = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private voices = 0;
   private decks: { music?: DeckBus; ambience?: DeckBus } = {}; private ear = { x: 0, z: 0 }; private duck = 1; private prevLevel = 0; private stepT = 0;
   /** zuletzt gesehene Sitzung und Position des Helden darin */ private seen: GameSession | null = null; private pos: { x: number; z: number } | null = null;
+  /** wofür zuletzt vorgeladen wurde */ private loaded: Actor['setup'] | string = null;
   /** Nummer der jüngsten Sprachanfrage; ältere werden nach dem Laden verworfen */ private speechId = 0; private speaking: AudioBufferSourceNode | null = null;
   /** ID des Dialogs, dessen Stimme lädt oder läuft */ private talk: string | null = null;
   /** Kontext lief schon einmal */ private ran = false; private pulse = 0; private clock = -1;
@@ -49,7 +50,7 @@ class AudioEngine implements AudioApi {
   /** Prüft regelmäßig, ob der Ton nach Anruf oder Gerätewechsel wieder läuft. Ein "laufender" Kontext mit stehender Uhr wird neu angestoßen. */
   private watch(dt: number) {
     if (!this.ran || document.hidden || (this.pulse += dt) < 1.5) return; this.pulse = 0; const c = this.ctx!, stuck = c.state === 'running' && c.currentTime === this.clock; this.clock = c.currentTime;
-    if (stuck) c.suspend().then(() => { if (!document.hidden) this.wake(); }, () => {}); else this.wake();
+    if (stuck) c.suspend().then(() => { if (!document.hidden) this.wake(); }, () => {}); else { this.wake(); this.eachDeck((d) => d.retryDenied()); }
   }
   applySettings(s: SettingsSave) { this.s = s; if (!this.ctx) return; const v = s.volume, set = (g: GainNode, x: number) => g.gain.setTargetAtTime(x, this.ctx!.currentTime, 0.05), sq = (x: number) => x * x; set(this.bus.master, s.muted ? 0 : sq(v.master)); set(this.bus.music, sq(v.music) * 0.7); set(this.bus.ambience, sq(v.sfx) * 0.5); set(this.bus.sfx, sq(v.sfx)); set(this.bus.voice, sq(v.voice) * 1.2); }
 
@@ -76,7 +77,13 @@ class AudioEngine implements AudioApi {
   /** Sitzungswechsel erkennen; auch vor Ereignissen nötig, da diese im selben Bild vor update() eintreffen. */
   private sync(g: GameSession | null) {
     if (g === this.seen) return; this.seen = g; this.pos = null; this.stopSpeech(); const a = g?.state.actors.find((x) => x.id === g.localId); if (!a) return;
-    this.ear.x = a.x; this.ear.z = a.z; for (const id of a.setup ? [...a.setup.abilities, a.setup.ultimate] : []) this.buffer(`ab_${id}`); // eigene Fähigkeitsklänge vorladen
+    this.ear.x = a.x; this.ear.z = a.z;
+  }
+  /** Lädt eigene Fähigkeitsklänge vor, auch nach einem Wechsel im Lager. Beim Koop-Gast fehlt setup (nicht übertragen) und der Held erscheint erst mit dem ersten Paket; dort gelten alle freigeschalteten der Klasse. */
+  private preload(a: Actor) {
+    const key = a.setup ?? a.defId; if (key === this.loaded) return; this.loaded = key;
+    const c = Classes.find(a.defId);
+    for (const id of a.setup ? [...a.setup.abilities, a.setup.ultimate] : c ? [...c.abilities, ...c.ultimates].filter((x) => x.level <= a.level).map((x) => x.id) : []) this.buffer(`ab_${id}`);
   }
   ui(n: Parameters<AudioApi['ui']>[0]) { this.play(n, 0.6); }
 
@@ -97,7 +104,7 @@ class AudioEngine implements AudioApi {
     if (!this.ctx) return; this.sync(g); this.watch(dt); let music = screen === 'loading' ? '' : 'title', amb = ''; const s = g?.state;
     if (screen === 'title') this.prevLevel = 0; // nur über den Titel lässt sich der Charakter wechseln; Lauf -> Hub behält die Fanfare
     if (g && s && screen === 'game') {
-      const a = s.actors.find((x) => x.id === g.localId); if (a) { this.ear.x = a.x; this.ear.z = a.z; if (this.prevLevel && a.level > this.prevLevel) this.play('levelup', 0.9); this.prevLevel = a.level; this.steps(a); }
+      const a = s.actors.find((x) => x.id === g.localId); if (a) { this.ear.x = a.x; this.ear.z = a.z; if (this.prevLevel && a.level > this.prevLevel) this.play('levelup', 0.9); this.prevLevel = a.level; this.preload(a); this.steps(a); }
       const boss = s.run.bossId ? s.actors.find((x) => x.id === s.run.bossId && !x.dead) : null; music = s.run.phase === 'victory' ? 'victory' : s.run.phase === 'failed' ? 'defeat' : boss ? `boss_${boss.defId}` : s.spec.regionId; amb = s.spec.regionId; if (boss && !this.decks.music?.usable(MANIFEST.music[music])) music = 'boss';
     } else if (screen === 'result') music = 'hub';
     this.duck += ((this.speaking ? 0.45 : 1) - this.duck) * Math.min(1, dt * 5);

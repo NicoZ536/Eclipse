@@ -7,7 +7,7 @@ function silentWav(): string {
   return 'data:audio/wav;base64,' + btoa(String.fromCharCode(...b));
 }
 
-interface Deck { el: HTMLAudioElement; gain: GainNode; /** laufende Datei, leer = frei */ file: string; /** Blende 0..1 */ level: number; /** play() hat schon einmal geklappt */ ok: boolean }
+interface Deck { el: HTMLAudioElement; gain: GainNode; /** laufende Datei, leer = frei */ file: string; /** Blende 0..1 */ level: number; /** play() hat schon einmal geklappt */ ok: boolean; /** letztes play() wurde abgelehnt */ denied: boolean }
 
 /**
  * Musik- oder Ambientespur: zwei feste Audio-Elemente im Wechsel. iOS erlaubt play() je Element erst nach einer Geste;
@@ -19,7 +19,7 @@ export class DeckBus {
   constructor(private ctx: AudioContext, out: AudioNode, private base: string) {
     this.decks = [0, 1].map(() => {
       const el = new window.Audio(this.silence), gain = ctx.createGain(); el.preload = 'auto'; gain.gain.value = 0; ctx.createMediaElementSource(el).connect(gain).connect(out);
-      const d: Deck = { el, gain, file: '', level: 0, ok: false };
+      const d: Deck = { el, gain, file: '', level: 0, ok: false, denied: false };
       el.addEventListener('error', () => { if (!d.file || !el.error) return; console.warn('Audio fehlt:', d.file, el.error.message); this.retry.fail(d.file, false); this.free(d); });
       return d;
     });
@@ -28,6 +28,8 @@ export class DeckBus {
   /** Synchron in einer Nutzergeste aufrufen: schaltet freie Elemente frei und setzt angehaltene Titel fort. */
   arm() { for (const d of this.decks) if (!d.file && !d.ok) this.start(d); this.resume(); }
   resume() { for (const d of this.decks) if (d.file && d.el.paused && !d.el.ended) this.start(d); }
+  /** Vom Zeitgeber: abgelehnte Titel erneut versuchen, etwa wenn iOS nach einem Anruf den Kontext vor den Elementen freigibt. Vom Nutzer Angehaltenes bleibt stehen. */
+  retryDenied() { for (const d of this.decks) if (d.denied && d.file && d.el.paused && !d.el.ended) this.start(d); }
   pause() { for (const d of this.decks) d.el.pause(); }
   /** Je Bild: zum gewünschten Titel überblenden. duck senkt für Sprache ab. */
   want(file: string | undefined, loop: boolean, duck: number, dt: number) {
@@ -46,7 +48,7 @@ export class DeckBus {
   }
   private free(d: Deck) { d.file = ''; d.level = 0; d.gain.gain.value = 0; d.el.pause(); d.el.loop = false; d.el.src = this.silence; }
   private start(d: Deck) {
-    // Ablehnung (keine Geste, Anruf, Titelwechsel) ist erwartbar: ok bzw. paused bleiben stehen, die nächste Geste versucht es erneut
-    d.el.play().then(() => { d.ok = true; if (document.hidden) d.el.pause(); }, () => {});
+    // Ablehnung (keine Geste, Anruf, Titelwechsel) ist erwartbar: ok bzw. paused bleiben stehen, die nächste Geste oder retryDenied() versucht es erneut
+    d.el.play().then(() => { d.ok = true; d.denied = false; if (document.hidden) d.el.pause(); }, () => { d.denied = true; });
   }
 }
