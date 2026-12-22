@@ -1,22 +1,8 @@
-import type { Actor, Gate, LevelMap, PropPlacement } from '../contracts/sim';
+import type { Actor, Gate, LevelMap } from '../contracts/sim';
 import type { World } from './World';
 import { clamp, turnTowards } from '../core/math';
 import { Enemies } from './registry';
-
-const BUCKET = 4;
-const propIndex = new WeakMap<LevelMap, Map<number, PropPlacement[]>>();
-function propsNear(map: LevelMap, x: number, z: number): PropPlacement[] {
-  let idx = propIndex.get(map);
-  if (!idx) {
-    idx = new Map();
-    for (const p of map.props) if (p.collide > 0) {
-      const x0 = Math.floor((p.x - p.collide - 1.5) / BUCKET), x1 = Math.floor((p.x + p.collide + 1.5) / BUCKET), z0 = Math.floor((p.z - p.collide - 1.5) / BUCKET), z1 = Math.floor((p.z + p.collide + 1.5) / BUCKET);
-      for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = cx * 4096 + cz; let l = idx.get(k); if (!l) idx.set(k, (l = [])); l.push(p); }
-    }
-    propIndex.set(map, idx);
-  }
-  return idx.get(Math.floor(x / BUCKET) * 4096 + Math.floor(z / BUCKET)) ?? [];
-}
+import { bodiesNear, bodyAt, bodyDist } from './colliders';
 
 export function solidAt(map: LevelMap, x: number, z: number): boolean {
   const cx = Math.floor(x), cz = Math.floor(z);
@@ -26,8 +12,8 @@ export function solidAt(map: LevelMap, x: number, z: number): boolean {
 /** Schiebt einen Kreis aus Wänden, Hindernissen und geschlossenen Toren. */
 export function resolveCircle(map: LevelMap, gates: Gate[], x: number, z: number, r: number): { x: number; z: number; hit: boolean } {
   let hit = false;
-  for (let it = 0; it < 2; it++) {
-    const x0 = Math.floor(x - r), x1 = Math.floor(x + r), z0 = Math.floor(z - r), z1 = Math.floor(z + r);
+  for (let it = 0; it < 4; it++) { // mehrere Durchgänge für Winkel zwischen zwei Körpern
+    const ox = x, oz = z, x0 = Math.floor(x - r), x1 = Math.floor(x + r), z0 = Math.floor(z - r), z1 = Math.floor(z + r);
     for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
       if (!solidAt(map, cx + 0.5, cz + 0.5)) continue;
       const nx = clamp(x, cx, cx + 1), nz = clamp(z, cz, cz + 1); let dx = x - nx, dz = z - nz; const d = Math.hypot(dx, dz);
@@ -41,12 +27,13 @@ export function resolveCircle(map: LevelMap, gates: Gate[], x: number, z: number
         if (m === l) x = cx - r; else if (m === ri) x = cx + 1 + r; else if (m === t) z = cz - r; else z = cz + 1 + r;
       }
     }
-    for (const p of propsNear(map, x, z)) { const dx = x - p.x, dz = z - p.z, rr = r + p.collide, d = Math.hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? p.x + dx * k : p.x + rr; z = k ? p.z + dz * k : p.z; } }
+    for (const b of bodiesNear(map, x, z)) { const t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r, d = Math.hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
     for (const g of gates) if (g.closed) {
       const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, along = clamp(dx * ux + dz * uz, -g.len / 2, g.len / 2);
       const nx = g.x + ux * along, nz = g.z + uz * along, ex = x - nx, ez = z - nz, d = Math.hypot(ex, ez), rr = r + 0.3;
       if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 1; x = nx + ex * k; z = nz + ez * k; }
     }
+    if (x === ox && z === oz) break;
   }
   return { x, z, hit };
 }
@@ -74,7 +61,7 @@ export function blocksShot(w: World, x: number, z: number, r = 0.1): boolean {
   const cx = Math.floor(x), cz = Math.floor(z), m = w.map;
   if (cx < 0 || cz < 0 || cx >= m.w || cz >= m.h) return true;
   const i = cz * m.w + cx; if (m.solid[i] === 1) { const f = m.fill[i]; if (f !== 1 && f !== 5 && f !== 6) return true; }
-  for (const p of propsNear(m, x, z)) if (p.collide >= 0.35 && Math.hypot(p.x - x, p.z - z) < p.collide + r) return true;
+  for (const b of bodiesNear(m, x, z)) if (b.cover && bodyDist(b, x, z) < r) return true;
   for (const g of w.state.gates) if (g.closed) { const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, al = dx * ux + dz * uz; if (Math.abs(al) < g.len / 2 && Math.abs(dx * uz - dz * ux) < 0.4) return true; }
   return false;
 }
@@ -90,9 +77,9 @@ export function moveActors(w: World, dt: number) {
   }
   // Weiche Trennung: Akteure überlappen nicht, Spieler werden von Gegnern nicht geschoben, Verbündete weichen aus.
   for (const a of list) {
-    if (a.dead || a.downed || a.y > 1) continue;
+    if (a.dead || a.downed || a.y > 1 || veiled(a)) continue;
     w.grid.each(a.x, a.z, a.radius + 2, (b) => {
-      if (b.id <= a.id || b.dead || b.downed || b.y > 1) return;
+      if (b.id <= a.id || b.dead || b.downed || b.y > 1 || veiled(b)) return;
       const dx = b.x - a.x, dz = b.z - a.z, rr = (a.radius + b.radius) * 0.95, d2 = dx * dx + dz * dz; if (d2 >= rr * rr) return;
       const dodge = a.action?.id === 'dodge' || b.action?.id === 'dodge';
       // Rollen gehen durch jeden Gegner. Unter Verbündeten weichen Begleiter und Beschwörungen trotzdem aus.
@@ -102,6 +89,8 @@ export function moveActors(w: World, dt: number) {
     });
   }
 }
+/** Unsichtbare Gegner sind auch nicht im Weg, sonst liefe man gegen Luft. */
+const veiled = (a: Actor) => a.team === 'foes' && a.statuses.some((s) => s.id === 'invisible');
 const yields = (a: Actor) => a.kind === 'companion' || a.kind === 'summon';
 /** Akteure mit Grundgeschwindigkeit 0 (Trainingspuppe) sind unverrückbar. Status wie Betäubung zählt nicht. */
 const fixed = (a: Actor) => a.kind === 'enemy' && Enemies.find(a.defId)?.speed === 0;

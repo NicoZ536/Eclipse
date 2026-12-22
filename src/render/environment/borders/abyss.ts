@@ -35,7 +35,7 @@ ExtraDefs.be_ruin = { n: 4, tall: true, build(k, v) {
 
 export function buildAbyss(b: BorderKit, lines: Contour[]) {
   const { c, r } = b, F = SOLID.void, id = c.theme.id, sp = new Spacing(4), grand = id === 'citadel' ? 0.05 : id === 'valtheris' ? 0.03 : 0.008;
-  for (const line of lines) for (const run of runsOf(c, line, F)) for (const p of along(run, () => 2)) { const [nx, nz] = b.grad(p.x, p.z), x = p.x + nx * 0.1, z = p.z + nz * 0.1; b.place('be_edge', x, z, { rot: Math.atan2(nx, nz) + r.range(-0.08, 0.08), y: r.range(-0.03, 0), scale: r.range(0.96, 1.08) }); }
+  for (const line of lines) for (const run of runsOf(c, line, F)) for (const p of along(run, () => 2)) { const [nx, nz] = b.grad(p.x, p.z), x = p.x - nx * 0.25, z = p.z - nz * 0.25; /* Stirn auf der Zellkante, die Platte liegt auf begehbarem Grund */ b.place('be_edge', x, z, { rot: Math.atan2(nx, nz) + r.range(-0.08, 0.08), y: r.range(-0.03, 0), scale: r.range(0.96, 1.08) }); }
   b.scatter(b.cells(F, 5, 11.5), sp, () => 3, grand, (x, z, s) => { b.place('be_ruin', x, z, { y: -2.4 - s * 0.35 - r.next() * 1.6, scale: r.range(0.75, 1.15), tx: r.range(-0.14, 0.14), tz: r.range(-0.16, 0.16) }); return true; });
   // Brocken in Gruppen: ein großer, ein bis zwei kleine daneben, dazwischen weite leere Zonen
   b.scatter(b.cells(F, 2.4, 10.5), sp, () => 3.1, 0.2, (x, z, s) => {

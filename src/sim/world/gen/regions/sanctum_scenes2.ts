@@ -82,7 +82,7 @@ export const offerings = (s: Stage) => { s.put('table', 0, -1.4); for (const i o
 
 /** Szenen auf den Rastplattformen der Stege. z = Laufrichtung; Hohes steht auf der hinteren Seite, vorn bleibt es niedrig. */
 export const PLAZAS: ((s: Stage, r: number) => void)[] = [
-  (s, r) => { const k = rear(s); s.put('arch', 0, 0, 0, { onLane: true }); s.put('chain_pillar', k * (r - 0.9), 1.2); s.put('candles', k * (r - 1.6), -1.6); s.put('rubble', -k * (r - 0.7), 1, 0, { scale: 0.65 }); },
+  (s, r) => { const k = rear(s); s.put('arch', 0, 0, 0, { onLane: true, scale: 1.4 }); s.put('chain_pillar', k * (r - 0.9), 1.2); s.put('candles', k * (r - 1.6), -1.6); s.put('rubble', -k * (r - 0.7), 1, 0, { scale: 0.65 }); },
   (s, r) => { const k = rear(s); s.put('statue', k * (r - 1.2), 0, -k * 1.57, { scale: 1.15 }); s.put('urn', k * (r - 1.6), 1.7); s.put('urn', k * (r - 1.3), 2.4); s.put('lantern', k * (r - 1.4), -2); s.put('vines', -k * (r - 1.1), 0.8); },
   (s, r) => { const k = rear(s); s.put('pillar', k * (r - 1.3), -1.9); s.put('pillar_broken', k * (r - 1.2), 1.6); s.put('rubble', -k * (r - 0.8), -1.1, 0.5, { scale: 0.7 }); s.put('brazier', k * (r - 1.1), 0); },
   (s, r) => { const k = rear(s); s.put('coral', k * (r - 1.1), 0.4, 0, { scale: 1.2 }); s.put('coral', k * (r - 1.8), 1.8, 0, { scale: 0.7 }); s.put('crystal_blue', k * (r - 1.3), -1.3); s.put('reeds', -k * (r - 1.3), 1.7); s.put('reeds', -k * (r - 1.5), -1.7); },
