@@ -1,5 +1,6 @@
 import type { Actor, Shape } from '../../contracts/sim';
 import type { World } from '../World';
+import { SOLID } from '../../contracts/ids';
 import { angleDiff, clamp } from '../../core/math';
 
 /** Trifft eine Form (verankert bei x/z, Richtung rot) einen Kreis? */
@@ -17,10 +18,32 @@ export function shapeHits(s: Shape, x: number, z: number, rot: number, tx: numbe
   return f >= -tr && f <= s.l + tr && side <= s.w / 2 + tr;
 }
 
+/**
+ * Steht eine Wand oder ein geschlossenes Tor zwischen zwei Punkten? Säulen und Deko zählen nicht, Wasser, Lava und Leere lassen Schläge durch.
+ * Liegt der Ausgangspunkt selbst im Fels (Zielpunkt daneben gesetzt), wird nicht geprüft.
+ */
+export function wallBetween(w: World, ax: number, az: number, bx: number, bz: number): boolean {
+  const m = w.map, d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.4);
+  const rock = (x: number, z: number) => {
+    const cx = Math.floor(x), cz = Math.floor(z); if (cx < 0 || cz < 0 || cx >= m.w || cz >= m.h) return true;
+    const i = cz * m.w + cx, f = m.fill[i]; return m.solid[i] === 1 && f !== SOLID.void && f !== SOLID.water && f !== SOLID.lava;
+  };
+  if (rock(ax, az)) return false;
+  for (let i = 1; i < n; i++) { const t = i / n; if (rock(ax + (bx - ax) * t, az + (bz - az) * t)) return true; }
+  for (const g of w.state.gates) {
+    if (!g.closed) continue;
+    const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), sideA = (ax - g.x) * uz - (az - g.z) * ux, sideB = (bx - g.x) * uz - (bz - g.z) * ux;
+    if (sideA * sideB >= 0) continue;
+    const t = sideA / (sideA - sideB), x = ax + (bx - ax) * t - g.x, z = az + (bz - az) * t - g.z;
+    if (Math.abs(x * ux + z * uz) <= g.len / 2 + 0.3) return true;
+  }
+  return false;
+}
+
 /** Größte Entfernung vom Anker, die eine Form erreicht. */
 export const shapeReach = (s: Shape) => (s.k === 'rect' ? s.l + s.w + (s.offset ?? 0) : s.r + (s.k === 'circle' ? s.offset ?? 0 : 0));
 
-/** Alle lebenden Gegner von `a` innerhalb der Form. */
+/** Alle lebenden Gegner von `a` innerhalb der Form, die nicht hinter einer Wand stehen. */
 export function hitShape(w: World, a: Actor, s: Shape, x: number, z: number, rot: number): Actor[] {
-  return w.query(x, z, shapeReach(s), (b) => b.team !== a.team && shapeHits(s, x, z, rot, b.x, b.z, b.radius));
+  return w.query(x, z, shapeReach(s), (b) => b.team !== a.team && shapeHits(s, x, z, rot, b.x, b.z, b.radius) && !wallBetween(w, x, z, b.x, b.z));
 }

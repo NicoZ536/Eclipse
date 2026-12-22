@@ -2,7 +2,7 @@ import { BTN } from '../../contracts/sim';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { Abilities, Classes } from '../registry';
-import { canCast } from './actions';
+import { canCast, canDodge } from './actions';
 
 /** So lange merkt sich die Steuerung einen zu frühen Tastendruck. */
 const BUFFER = 0.28, POTION_COOLDOWN = 1;
@@ -45,10 +45,13 @@ function drinkPotion(w: World, a: Actor) {
 /** Löst den gepufferten Befehl aus, sobald die laufende Aktion es zulässt. */
 function consume(w: World, a: Actor) {
   const i = a.intent, act = a.action, def = act ? Abilities.find(act.id) : undefined;
+  if (w.has(a, 'stun') || w.has(a, 'freeze')) return; // der Druck kurz vor Ende der Betäubung zählt noch
   if (a.mem.buf === 'dodge') {
     if (act?.id === 'stagger' || act?.id === 'dodge') return;
     if (act?.phase === 'active' && !def?.dodgeCancel) return;
-    i.dodge = true; a.mem.buf = null; return;
+    const why = canDodge(w, a); a.mem.buf = null;
+    if (why === 'ok') i.dodge = true; else w.emit({ type: 'denied', playerId: a.id, reason: why });
+    return;
   }
   if (act) {
     if (act.phase !== 'recover' || act.id === 'stagger' || act.id === 'hit') return;

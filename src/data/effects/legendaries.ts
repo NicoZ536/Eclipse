@@ -9,9 +9,9 @@ import { mulEffects } from '../../sim/combat/effects';
 import { burst, callSpirit, field, reduceCooldowns, spiritsOf } from '../../sim/combat/kit';
 import { hitShape } from '../../sim/combat/shapes';
 import { effect } from './build';
-import { announce, bindCharge, chainBolt, charge, gate, lendAura, partnerNear, performed, spendCharge } from './procs';
+import { announce, bindCharge, chainBolt, charge, countHits, gate, lendAura, partnerNear, performed, spendCharge } from './procs';
 
-const TWIN_RANGE = 8, WATCH_LOCK = 90, HUNGER_TIME = 10, HUNGER_MAX = 5, CHOIR_MAX = 4;
+const TWIN_RANGE = 6, WATCH_LOCK = 90, HUNGER_TIME = 10, HUNGER_MAX = 5, CHOIR_MAX = 6;
 
 // ------------------------------------------------------------ Glutschwur
 /** Verbrennung springt vom Toten auf alle Gegner im Umkreis über, je Leiche nur einmal. */
@@ -40,11 +40,13 @@ effect(
     onHit: ({ w, a, value, target, heavy }) => {
       if (!heavy || !a.mem.lgKing) return;
       a.mem.lgKing = false; w.emit({ type: 'shake', x: target.x, z: target.z, power: 0.35 });
-      burst(w, a, target.x, target.z, 3.2, { amount: value / 100, element: 'physical', secondary: true, knockback: 0.8, poise: 18 }, 'king_shockwave');
+      burst(w, a, target.x, target.z, 3.2, { amount: value / 100, element: 'physical', secondary: true, knockback: 0.3, poise: 18 }, 'king_shockwave');
     } },
-  { id: 'lg_thousand_shadows', // Schatten bleibt am Absprungort und springt den nächsten Gegner an
-    onDodge: ({ w, a, value }) => { field(w, a, { look: 'shadow_echo', element: 'shadow', x: a.x, z: a.z, r: 1.6, arm: 0.35, life: 0.25,
-      onArm: (w2, zone) => {
+  { id: 'lg_thousand_shadows', // Schatten bleibt am Absprungort und springt dreimal im Sekundentakt den nächsten Gegner an
+    onDodge: ({ w, a, value }) => { field(w, a, { look: 'shadow_echo', element: 'shadow', x: a.x, z: a.z, r: 1.6, arm: 0.35, life: 2.2,
+      onTick: (w2, zone) => {
+        if (zone.t < (zone.mem.next ?? 0)) return;
+        zone.mem.next = zone.t + 1;
         const t = w2.nearest(zone.x, zone.z, 5, (b) => b.team !== a.team); if (!t) return;
         w2.emit({ type: 'fx', fx: 'shadow_echo_leap', x: zone.x, z: zone.z, x2: t.x, z2: t.z, r: 1.6, element: 'shadow', dir: angleTo(zone.x, zone.z, t.x, t.z) });
         zone.x = t.x; zone.z = t.z; burst(w2, a, t.x, t.z, 1.6, { amount: value / 100, element: 'shadow', secondary: true, poise: 12 }, 'shadow_echo_strike');
@@ -52,7 +54,7 @@ effect(
   { id: 'lg_eclipse_eye',
     onHit: ({ w, a, value, target, element }) => {
       if (element === 'physical' || (a.mem.lgEye ?? -1) >= w.state.time || !w.rng.chance(0.2)) return;
-      gate(w, a, 'lgEye', 0.8); burst(w, a, target.x, target.z, 2.8, { amount: value / 100, element: 'shadow', secondary: true, poise: 16 }, 'eclipse_eye');
+      gate(w, a, 'lgEye', 1); burst(w, a, target.x, target.z, 2, { amount: value / 100, element: 'shadow', secondary: true, poise: 16 }, 'eclipse_eye');
     } },
   { id: 'lg_soul_anchor', healing: ({ a, value, target }) => (target.id !== a.id && target.kind !== 'summon' ? 1 + value / 100 : 1) },
   { id: 'lg_ember_oath',
@@ -69,11 +71,10 @@ effect(
         if (s) t.mem.lgEmber = { by: a.id, stacks: s.stacks, tick };
       }
     } },
-  { id: 'lg_winters_grip', outgoing: ({ w, value, target }) => (w.has(target, 'freeze') ? 1 + value / 100 : 1), onHit: ({ w, a, target, crit }) => { if (crit) w.status(target, 'chill', 3, { src: a }); } },
-  { id: 'lg_storm_crown',
+  { id: 'lg_winters_grip', outgoing: ({ w, value, target }) => (w.has(target, 'freeze') ? 1 + value / 100 : 1), onHit: ({ w, a, target, crit }) => { if (crit) w.status(target, 'chill', 4, { src: a, stacks: 2 }); } },
+  { id: 'lg_storm_crown', // springt auf zwei weitere Gegner, je Sprung halb so stark
     onHit: ({ w, a, value, target }) => {
-      if ((a.mem.lgStorm = (a.mem.lgStorm ?? 0) + 1) < 5 || !gate(w, a, 'lgStormT')) return;
-      a.mem.lgStorm = 0; chainBolt(w, a, target, value / 100, 3);
+      if (countHits(w, a, 'lgStorm') >= 5) { a.mem.lgStorm = 0; chainBolt(w, a, target, value / 100, 2, 0.5); }
     } },
   { id: 'lg_mirror_bulwark',
     onParry: ({ w, a, value, source }) => {
@@ -84,14 +85,14 @@ effect(
   { id: 'lg_wanderer_boots',
     onDodge: ({ w, a }) => charge(w, a, 'lgBoots', 4),
     onCast: ({ w, a, ability }) => bindCharge(w, a, 'lgBoots', ability),
-    outgoing: ({ w, a, value }) => (spendCharge(w, a, 'lgBoots') ? 1 + value / 100 : 1) },
-  { id: 'lg_blood_moon', // stiehlt 10 % des Schadens als Leben
+    outgoing: ({ w, a, value, tags }) => (spendCharge(w, a, 'lgBoots', tags) ? 1 + value / 100 : 1) },
+  { id: 'lg_blood_moon', // stiehlt 5 % des Schadens als Leben
     outgoing: ({ a, value }) => (a.hp < a.stats.maxHp * 0.5 ? 1 + value / 100 : 1),
-    onHit: ({ w, a, amount }) => { if (a.hp < a.stats.maxHp * 0.5) healActor(w, a, a, amount * 0.1, true); } },
+    onHit: ({ w, a, amount }) => { if (a.hp < a.stats.maxHp * 0.5) healActor(w, a, a, amount * 0.05, true); } },
   { id: 'lg_grave_choir', // zählt nur eigene Chorseelen, damit Beschwörungen des Seelenrufers nicht weichen
     onKill: ({ w, a, value, target }) => {
       const choir = spiritsOf(w, a).filter((s) => s.mem.choir && s.mem.life > 0); if (choir.length >= CHOIR_MAX) choir[0]!.mem.life = 0;
-      callSpirit(w, a, 'lost_soul', target.x, target.z, { life: 8, power: value / 100 }).mem.choir = true;
+      callSpirit(w, a, 'lost_soul', target.x, target.z, { life: 10, power: value / 100 }).mem.choir = true;
       w.emit({ type: 'fx', fx: 'grave_choir', x: target.x, z: target.z, r: 1.4, element: 'spirit' });
     } },
   { id: 'lg_plague_thread', grants: (value) => [{ id: 'pow_poison', value }, { id: 'add_poison', value: 1 }] },
@@ -106,7 +107,7 @@ effect(
     onTick: ({ w, a, value }, dt) => { const b = partnerNear(w, a, TWIN_RANGE); if (b) { b.mem.lgTwin = w.state.time + dt * 1.5; lendAura(w, b, twinAura, value); } } },
   { id: 'lg_kingbreaker', outgoing: ({ value, target }) => (target.boss || target.action?.id === 'stagger' ? 1 + value / 100 : 1) },
   { id: 'lg_hunger', // jeder Kill läuft für sich ab
-    onKill: ({ w, a }) => { a.mem.lgHunger = [...((a.mem.lgHunger as number[] | undefined) ?? []), w.state.time + HUNGER_TIME].slice(-HUNGER_MAX); },
+    onKill: ({ w, a }) => { a.mem.lgHunger = [...((a.mem.lgHunger as number[] | undefined) ?? []), w.state.time + HUNGER_TIME].slice(-HUNGER_MAX); w.emit({ type: 'fx', fx: 'hunger', x: a.x, z: a.z, r: 1, element: 'shadow' }); },
     outgoing: ({ w, a, value }) => 1 + (((a.mem.lgHunger as number[] | undefined) ?? []).filter((t) => t > w.state.time).length * value) / 100 },
   { id: 'lg_echo_blade',
     onHit: ({ w, a, value, target, amount, element, tags }) => {
@@ -128,7 +129,7 @@ effect(
       field(w, a, { look: 'void_heart', element: 'arcane', x: a.x, z: a.z, r: 7, life: Math.max(1.4, act!.active + 0.8), followId: a.id, tags: ['pull'], pull: 5,
         onEnd: (w2, z) => {
           w2.emit({ type: 'shake', x: z.x, z: z.z, power: 0.7 });
-          burst(w2, a, z.x, z.z, 5, { amount: value / 100, element: 'arcane', heavy: true, secondary: true, knockback: 1.2, poise: 60 }, 'void_implosion');
+          burst(w2, a, z.x, z.z, 7, { amount: value / 100, element: 'arcane', heavy: true, secondary: true, knockback: 1.2, poise: 60 }, 'void_implosion');
         } });
     } },
   { id: 'lg_unbroken_sun', synergy: ({ value }) => 1 + value / 100, onSynergy: ({ w, a }) => { if (gate(w, a, 'lgSun')) reduceCooldowns(a, 1); } },
@@ -138,5 +139,5 @@ effect(
       a.mem.lgFirst = w.state.time + 3; w.emit({ type: 'fx', fx: 'first_shadow', x: a.x, z: a.z, r: 5, element: 'shadow' });
       for (const t of w.enemiesOf(a, a.x, a.z, 5)) w.status(t, 'slow', 3, { src: a });
     },
-    crit: ({ w, a, value }) => ((a.mem.lgFirst ?? -1) > w.state.time ? value / 100 : 0) },
+    crit: ({ w, a }) => ((a.mem.lgFirst ?? -1) > w.state.time ? 1 : 0) } // „garantiert“, auch wenn der Fund unter 100 % gewürfelt ist,
 );
