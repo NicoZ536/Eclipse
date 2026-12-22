@@ -4,6 +4,7 @@ import { Brains, Companions, EliteMods, Enemies, Summons } from '../registry';
 import { attachPassives } from './passives';
 import { navOf } from './nav';
 import { AFTERMATH } from './enemies';
+import { holdOutside } from './tactics';
 import './companions';
 import './summons';
 import './bosses';
@@ -25,6 +26,7 @@ export function runAI(w: World, dt: number) {
     }
     const id = a.kind === 'enemy' ? Enemies.get(a.defId).brain : a.kind === 'companion' ? Companions.get(a.defId).brain : Summons.get(a.defId).brain;
     Brains.get(id)(w, a, dt);
+    if (a.kind === 'enemy') holdOutside(w, a);
   }
 }
 /**
