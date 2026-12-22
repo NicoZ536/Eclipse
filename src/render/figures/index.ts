@@ -1,21 +1,34 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import type { Actor, FigureLook } from '../../contracts/sim';
 import type { ClassId } from '../../contracts/ids';
 import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
-import { addOutlineNormals, engravedMaterial, outlineMaterial } from '../style/engraving';
+import { RiggedFigure } from './figure';
+import { HERO_MODELS, MODELS } from './models';
+import type { FigureModel } from './model';
 
 export interface Figure {
   /** Ursprung am Boden, Blick nach +Z. Position/Drehung setzt der Renderer. */ root: THREE.Object3D;
-  update(a: Actor, dt: number, s: GameSession): void;
+  update(a: Actor, dt: number, s: GameSession | null): void;
+  /** Aktualisierung ohne Simulation (Menüs, NPCs); `a` überschreibt einzelne Felder, z. B. anim */ tick(dt: number, a?: Partial<Actor>): void;
   /** Weltposition von Waffe/Hand für Effekte */ socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3;
   dispose(): void;
 }
-/** Platzhalterfigur. Paket „Figuren“ ersetzt sie. */
-export function createFigure(a: Actor, _q: QualitySettings): Figure {
-  const root = new THREE.Group(), c = a.kind === 'player' ? 0x6f8fd8 : a.team === 'heroes' ? 0x55cc99 : 0xaa3355, m = engravedMaterial({ color: c, vertexColors: false }), b = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 1, 4, 10), m), n = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.9), m);
-  b.position.y = 0.85; b.castShadow = true; n.position.set(0.35, 1, 0.5); addOutlineNormals(b.geometry); b.add(new THREE.Mesh(b.geometry, outlineMaterial())); root.add(b, n); root.scale.setScalar(a.scale);
-  return { root, update(x) { b.rotation.x = x.dead ? -1.5 : x.action ? 0.4 * Math.sin(Math.min(1, x.anim.t / (x.anim.dur || 1)) * 3.14) : 0; }, socket: (_n, o) => root.localToWorld(o.set(0, 1.1, 0.5)), dispose() { m.dispose(); } };
+const DEFAULT_LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' };
+const cache = new Map<string, FigureModel>();
+/** Liefert das geteilte Modell einer Figur; `id` ist ClassId, CompanionId, EnemyId, SummonId oder NPC-ID. */
+export function figureModel(id: string, look: FigureLook | null, detail = 1): FigureModel {
+  const hero = HERO_MODELS[id], l = look ?? DEFAULT_LOOK, k = `${id}|${detail}` + (id in HERO_MODELS ? `|${l.weapon}|${l.armorTier}|${l.weaponTier}` : ''); let m = cache.get(k); if (m) return m;
+  const b = [hero, MODELS[id], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!; m = b(l, detail); cache.set(k, m); return m;
+}
+const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.75 : 1) : q.tier === 'low' ? 0.6 : q.tier === 'medium' ? 0.8 : 1);
+export function createFigure(a: Actor, q: QualitySettings): Figure {
+  const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; return new RiggedFigure(figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss)), q, look?.tint);
 }
 /** Vorschaufigur für Menüs. */
-export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return createFigure({ kind: 'player', team: 'heroes', defId: classId, look, scale: 1 } as Actor, q); }
+export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
+/** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
+export function createNpcFigure(npcId: string, q: QualitySettings): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(id in MODELS ? id : npcId, null, detailFor(q, true)), q); }
+/** Baut Modelle vorab (ein Modell je Schritt, ca. 20–100 ms), damit beim ersten Auftauchen nichts ruckelt: `for (const _ of prewarmFigures(ids, q)) await naechstesBild()`. */
+export function* prewarmFigures(ids: Iterable<string>, q: QualitySettings): Generator<string> { for (const id of ids) { figureModel(id, null, detailFor(q, id.startsWith('npc_') || id in BOSS)); yield id; } }
+const BOSS: Record<string, true> = { hollow_stag: true, fallen_guardian: true, drowned_oracle: true, ash_tyrant: true, eclipse_heart: true };

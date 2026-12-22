@@ -97,7 +97,11 @@ export class App implements AppApi {
     this.render.handle(e, s); this.audio.handle(e, s); this.emit('sim', e);
     if ('playerId' in e && e.playerId !== s.localId) return;
     if (e.type === 'dialog') this.emit('dialog', e.dialog); else if (e.type === 'panel') this.emit('panel', e.panel); else if (e.type === 'toast') this.emit('toast', e);
-    else if (e.type === 'story') { this.profile.story.flags[e.flag] = (this.profile.story.flags[e.flag] ?? 0) + 1; this.touch(); }
+    else if (e.type === 'story') {
+      const st = this.profile.story; st.flags[e.flag] = (st.flags[e.flag] ?? 0) + 1;
+      if (e.flag.startsWith('lore_')) { const id = e.flag.slice(5); if (!st.lore.includes(id)) st.lore.push(id); }
+      this.touch();
+    }
   }
   private finishRun(s: GameSession) { if (s.state.run.phase === 'hub') return; const c = this.character!; const r = s.state.run, loot = r.loot[s.localId]; this.summary = applyRunResult(this.profile, c, r, loot ?? { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }, r.phase === 'victory'); this.touch(); this.save(); this.go('result'); }
 }

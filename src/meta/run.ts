@@ -33,6 +33,7 @@ export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string 
 export function updateUnlocks(p: ProfileSave): string[] {
   const out: string[] = [], s = p.story;
   EXPEDITION_REGIONS.forEach((r, i) => { const prev = EXPEDITION_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer')))) { s.unlockedRegions.push(r); out.push(`Neue Region: ${Regions.get(r).name}`); } });
+  s.unlockedRegions.sort((a, b) => EXPEDITION_REGIONS.indexOf(a) - EXPEDITION_REGIONS.indexOf(b));
   for (const d of DIFFICULTY_IDS) if (d !== 'wanderer' && !s.unlockedDifficulties.includes(d) && beaten(p, DIFFICULTY_GATE[d].boss, DIFFICULTY_GATE[d].on)) { s.unlockedDifficulties.push(d); out.push(`Neue Schwierigkeit: ${DIFFICULTY_NAME[d]}`); }
   return out;
 }
@@ -90,7 +91,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   } else { c.stats.deaths++; count(p, failedKey); }
 
   const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained);
-  if (xp.levels) unlocked.unshift(`Level ${c.level} erreicht`); for (const id of xp.learnable) unlocked.push(`Im Archiv erlernbar: ${findSpecial(id)?.name ?? Abilities.find(id)?.name ?? id}`);
+  for (const id of xp.learnable) unlocked.push(`Im Archiv erlernbar: ${findSpecial(id)?.name ?? Abilities.find(id)?.name ?? id}`);
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   restockMarket(p, c);
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);

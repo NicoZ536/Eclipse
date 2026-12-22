@@ -16,20 +16,20 @@ import { bark } from './kit';
 
 export interface Duo { w: World; a: Actor; /** Anführer (Besitzer) */ o: Actor; t: Actor | null; now: number; dt: number; dangers: Danger[] }
 
+/** Nur wache Gegner zählen: Verbündete wecken keine schlafenden Gruppen und beginnen keinen Bosskampf. */
+export const engaged = (b: Actor) => (b.boss ? !!b.mem.introAt : !!b.mem.alert || !!b.mem.threat);
 /** Worauf kämpft der Spieler gerade? Gewähltes Ziel, sonst das zuletzt beschädigte in seiner Nähe. */
 export function leaderFocus(w: World, o: Actor): Actor | null {
-  const sel = o.intent.targetId ? w.actor(o.intent.targetId) : undefined; if (w.isAlive(sel) && sel.team !== o.team) return sel;
+  const sel = o.intent.targetId ? w.actor(o.intent.targetId) : undefined; if (w.isAlive(sel) && sel.team !== o.team && (engaged(sel) || sel.mem.threat?.[o.id])) return sel;
   let best: Actor | null = null, bs = 0; for (const b of w.state.actors) { if (b.team === o.team || !w.isAlive(b) || b.defId === 'training_dummy') continue; const d = dist(b.x, b.z, o.x, o.z); if (d > 14) continue; const s = (b.mem.threat?.[o.id] ?? 0) / b.stats.maxHp + (b.mem.target === o.id ? 0.4 : 0) - d * 0.02; if (s > bs) { bs = s; best = b; } }
   return best;
 }
-/** Nur Gegner, die wach sind, zählen: Begleiter wecken keine schlafenden Gruppen. */
-const engaged = (w: World, b: Actor) => !!b.mem.alert || !!b.mem.threat || b.boss !== null;
 function chooseTarget(d: Duo): Actor | null {
   const { w, a, o } = d, m = a.mem; const cur = m.target ? w.actor(m.target) : undefined;
   if (d.now < (m.thinkAt ?? 0) && w.isAlive(cur) && seen(w, a, cur)) return cur; m.thinkAt = d.now + 0.3;
   const focus = leaderFocus(w, o); let best: Actor | null = null, bs = -Infinity;
   for (const b of w.state.actors) {
-    if (b.team === a.team || !seen(w, a, b) || b.defId === 'training_dummy' || !(engaged(w, b) || b === focus)) continue; const dl = dist(b.x, b.z, o.x, o.z); if (dl > 18) continue;
+    if (b.team === a.team || !seen(w, a, b) || b.defId === 'training_dummy' || !(engaged(b) || b === focus) || (m.skipId === b.id && d.now < m.skipUntil)) continue; const dl = dist(b.x, b.z, o.x, o.z); if (dl > 18) continue;
     const s = (b === focus ? 6 : 0) + (b === cur ? 1.5 : 0) - dist(b.x, b.z, a.x, a.z) * 0.22 - dl * 0.1 + (b.mem.target === o.id && dl < 4 ? 1.5 : 0) + (1 - b.hp / b.stats.maxHp) * 1.5;
     if (s > bs) { bs = s; best = b; }
   }
@@ -45,12 +45,16 @@ export function cast(d: Duo, id: string, t: Actor, aim?: { x: number; z: number 
 const off = (d: Duo, id: string) => (d.a.cooldowns[id] ?? 0) <= 0;
 /** Mitte der dichtesten Gegnergruppe um das Ziel */
 function cluster(d: Duo, t: Actor, r: number): { x: number; z: number; n: number } {
-  let x = 0, z = 0, n = 0; for (const b of d.w.query(t.x, t.z, r, (e) => e.team !== d.a.team && engaged(d.w, e))) { x += b.x; z += b.z; n++; } return n ? { x: x / n, z: z / n, n } : { x: t.x, z: t.z, n: 1 };
+  let x = 0, z = 0, n = 0; for (const b of d.w.query(t.x, t.z, r, (e) => e.team !== d.a.team && engaged(e))) { x += b.x; z += b.z; n++; } return n ? { x: x / n, z: z / n, n } : { x: t.x, z: t.z, n: 1 };
 }
 
 // ---------------------------------------------------------------- Überleben
 function evade(d: Duo): boolean {
-  const { w, a } = d, m = a.mem, hit = threatAt(d.dangers, a.x, a.z, a.radius + 0.15, 1.5);
+  const { w, a } = d, m = a.mem, frac = a.hp / a.stats.maxHp, saving = !!m.reviving, tough = a.defId === 'c_guardian' && frac > 0.3;
+  // Am Gefallenen zählen nur wirklich gefährliche Treffer und nur im letzten Moment; Aldric nimmt blockbare Hiebe mit dem Schild.
+  const care = saving && frac > 0.4 ? (h: Danger) => h.heavy : tough ? (h: Danger) => h.zone || h.unblockable || (h.heavy && !statusOf(a, 'fortify')) : undefined;
+  const horizon = saving ? 0.6 : 1.5, hit = threatAt(d.dangers, a.x, a.z, a.radius + 0.15, horizon, care);
+  if (!hit && tough && !saving && !a.action && a.stamina > 25) { const blow = threatAt(d.dangers, a.x, a.z, a.radius, 0.35, (h) => !h.zone && !h.unblockable), src = blow ? w.actor(blow.srcId) : undefined; if (src) { a.intent.guard = true; a.intent.face = angleTo(a.x, a.z, src.x, src.z); return true; } }
   if (!hit) { m.sawAt = undefined; const p = !a.action && a.stamina > 55 && (m.dodgeAt ?? 0) < d.now ? projectileThreat(w, a, 0.32) : null; if (p !== null) { m.dodgeAt = d.now + 2.4; if (w.rng.chance(0.55)) { a.intent.mx = Math.sin(p); a.intent.mz = Math.cos(p); a.intent.dodge = true; return true; } } return false; }
   m.sawAt ??= d.now; if (d.now - m.sawAt < 0.16) return false; // Reaktionszeit
   if (m.fleeTo === undefined || d.now > m.fleeEnd || threatAt(d.dangers, m.fleeTo.x, m.fleeTo.z, a.radius, 1.5)) { m.fleeTo = safeSpot(w, a, d.dangers, d.o, 1.5) ?? undefined; m.fleeEnd = d.now + 0.5; }
@@ -79,7 +83,7 @@ function rescue(d: Duo): boolean {
   for (const h of w.heroes) if (h !== a && h.downed && !h.dead) { const k = dist(h.x, h.z, a.x, a.z) - (h.kind === 'player' ? 12 : 0); if (k < bd) { bd = k; t = h; } }
   a.mem.reviving = 0; if (!t) return false; if (!a.mem.rescueBark) { a.mem.rescueBark = true; bark(w, a, 'Halte durch. Ich bin bei dir!'); }
   if (a.defId === 'c_guardian' && dist(a.x, a.z, t.x, t.z) < 5 && cast(d, 'cg_challenge', a)) return true;
-  if (dist(a.x, a.z, t.x, t.z) > 1.5) walkTo(w, a, t.x, t.z, 1.15, t.id); else a.intent.face = angleTo(a.x, a.z, t.x, t.z);
+  if (dist(a.x, a.z, t.x, t.z) > 1.5) { if (!walkTo(w, a, t.x, t.z, 1.15, t.id)) return false; } else a.intent.face = angleTo(a.x, a.z, t.x, t.z);
   if (dist(a.x, a.z, t.x, t.z) < 2.1) a.mem.reviving = t.id; return true;
 }
 // ---------------------------------------------------------------- Folgen
@@ -92,9 +96,10 @@ function follow(d: Duo): boolean {
   m.following = true; walkTo(w, a, dl > 8 ? o.x : x, dl > 8 ? o.z : z, dl > 7 ? 1.3 : dl > 3.5 ? 1.05 : 0.8, dl > 8 ? o.id : 0); return true;
 }
 function catchUp(d: Duo): boolean {
-  const { w, a, o } = d, m = a.mem, dl = dist(a.x, a.z, o.x, o.z); if (dl < 12) { m.lostT = 0; return false; }
-  const n = navOf(w), reach = dl < 24 && n.waypoint(a.x, a.z, o.x, o.z, a.radius, o.id) !== null; m.lostT = (m.lostT ?? 0) + d.dt * (reach ? (dl > 16 ? 1 : 0.3) : 3);
-  if (dl < 26 && m.lostT < 3) return false;
+  const { w, a, o } = d, m = a.mem, dl = dist(a.x, a.z, o.x, o.z), n = navOf(w);
+  if (d.now > (m.reachAt ?? 0)) { m.reachAt = d.now + 0.25; m.reach = dl < 24 && n.waypoint(a.x, a.z, o.x, o.z, a.radius, o.id) !== null; }
+  if (dl < 12 && m.reach) { m.lostT = 0; return false; }
+  m.lostT = (m.lostT ?? 0) + d.dt * (m.reach ? (dl > 16 ? 1 : 0.3) : 2.5); if (dl < 26 && m.lostT < 3) return false;
   for (const k of [Math.PI, 2.4, -2.4, 1.6, -1.6, 0.8, -0.8, 0]) for (const r of [2, 1.2]) { const x = o.x + Math.sin(o.facing + k) * r, z = o.z + Math.cos(o.facing + k) * r; if (!n.fits(x, z, a.radius) || !n.walkable(o.x, o.z, x, z, a.radius)) continue; w.emit({ type: 'fx', fx: 'companion_step', x: a.x, z: a.z, r: 1, element: 'spirit', x2: x, z2: z }); a.x = a.px = x; a.z = a.pz = z; a.vx = a.vz = 0; m.navUntil = 0; m.lostT = 0; m.target = 0; return true; }
   const p = w.freeSpot(o.x, o.z, a.radius); a.x = a.px = p.x; a.z = a.pz = p.z; m.lostT = 0; return true;
 }
@@ -129,16 +134,17 @@ function brain(id: string, act: (d: Duo) => boolean, place: (d: Duo, t: Actor) =
     if (obey(d)) return; if (rescue(d)) return; if (catchUp(d)) return;
     d.t = chooseTarget(d); if (act(d)) return; const t = d.t; if (!t) { follow(d); return; }
     const ord = currentOrder(w); if (ord && ord.kind !== 'near' && ord.kind !== 'apart' && d.now - (a.mem.holding ?? -9) < 0.3) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; }
-    place(d, t);
+    place(d, t); if (a.mem.navOk === false && !a.intent.cast && !lineClear(w, a.x, a.z, t.x, t.z)) { a.mem.skipId = t.id; a.mem.skipUntil = d.now + 4; a.mem.target = 0; follow(d); }
   });
 }
 const lowest = (d: Duo, max: number): Actor | null => { let b: Actor | null = null, bf = max; for (const h of d.w.heroes) { if (!d.w.isAlive(h)) continue; const f = h.hp / h.stats.maxHp; if (f < bf) { bf = f; b = h; } } return b; };
-const chance = (d: Duo, p: number) => d.w.rng.chance(p);
+/** Wirkung ohne Vorbereitung erst, wenn die Fähigkeit schon `sec` Sekunden bereitsteht: Bis dahin wartet sie auf eine Kombination. */
+function idle(d: Duo, id: string, sec: number): boolean { const r = (d.a.mem.readyAt ??= {}) as Record<string, number>; if (!off(d, id)) { delete r[id]; return false; } r[id] ??= d.now; return d.now - r[id]! >= sec; }
 
 brain('c_guardian', (d) => {
-  const { w, a, o, t } = d; const hurt = lowest(d, 0.5); if (hurt && cast(d, 'cg_ward', hurt)) return true; if (!t) return false;
-  const near = w.enemiesOf(a, a.x, a.z, 6.5).filter((b) => engaged(w, b)); if (off(d, 'cg_challenge') && (near.length >= 3 || near.some((b) => b.mem.target === o.id && (b.elite.length > 0 || o.hp < o.stats.maxHp * 0.6))) && a.hp > a.stats.maxHp * 0.3 && cast(d, 'cg_challenge', a)) return true;
-  if ((statusOf(t, 'freeze') || t.action?.id === 'stagger' || chance(d, 0.05)) && cast(d, 'cg_crush', t)) return true;
+  const { w, a, o, t } = d; const hurt = lowest(d, 0.6); if (hurt && cast(d, 'cg_ward', hurt)) return true; if (!t) return false;
+  const near = w.enemiesOf(a, a.x, a.z, 6.5).filter(engaged); if (off(d, 'cg_challenge') && (near.length >= 3 || near.some((b) => b.mem.target === o.id && (b.elite.length > 0 || o.hp < o.stats.maxHp * 0.6))) && a.hp > a.stats.maxHp * 0.3 && cast(d, 'cg_challenge', a)) return true;
+  if ((statusOf(t, 'freeze') || t.action?.id === 'stagger' || idle(d, 'cg_crush', statusOf(t, 'chill') ? 7 : 3)) && cast(d, 'cg_crush', t)) return true;
   if ((t.action?.phase === 'windup' || w.enemiesOf(a, a.x, a.z, 3).length > 2) && !t.boss && cast(d, 'cg_bash', t)) return true; return cast(d, 'cg_strike', t);
 }, meleeSpot);
 brain('c_arcanist', (d) => {
@@ -147,13 +153,13 @@ brain('c_arcanist', (d) => {
   if (c.n >= 3 && off(d, 'ca_rift') && cast(d, 'ca_rift', t, c)) return true;
   if ((statusOf(t, 'mark') || statusOf(t, 'poison') || c.n >= 2 || t.boss) && !statusOf(t, 'chill') && cast(d, 'ca_fire', t, c.n > 1 ? c : undefined)) return true;
   if ((c.n >= 2 || t.elite.length > 0 || t.boss) && cast(d, 'ca_frost', t, c.n > 1 ? c : undefined)) return true;
-  if (chance(d, 0.05) && cast(d, 'ca_chain', t)) return true; return cast(d, 'ca_bolt', t);
+  if (idle(d, 'ca_chain', 4) && cast(d, 'ca_chain', t)) return true; return cast(d, 'ca_bolt', t);
 }, (d, t) => rangedSpot(d, t, 7.5));
 brain('c_hunter', (d) => {
-  const { w, a, t } = d; if (!t) return false; const close = w.nearest(a.x, a.z, 3, (b) => b.team !== a.team && engaged(w, b) && !b.boss);
+  const { w, a, t } = d; if (!t) return false; const close = w.nearest(a.x, a.z, 3, (b) => b.team !== a.team && engaged(b) && !b.boss);
   if (close && cast(d, 'ch_trap', close)) return true;
   if ((t.boss || t.elite.length > 0 || t.hp > t.stats.maxHp * 0.6) && !statusOf(t, 'mark') && cast(d, 'ch_mark', t)) return true;
-  if ((statusOf(t, 'freeze') || statusOf(t, 'mark') || chance(d, 0.04)) && cast(d, 'ch_pierce', t)) return true; if (chance(d, 0.05) && cast(d, 'ch_venom', t)) return true; return cast(d, 'ch_arrow', t);
+  if ((statusOf(t, 'freeze') || statusOf(t, 'mark') || idle(d, 'ch_pierce', 4)) && cast(d, 'ch_pierce', t)) return true; if (idle(d, 'ch_venom', 1.5) && cast(d, 'ch_venom', t)) return true; return cast(d, 'ch_arrow', t);
 }, (d, t) => rangedSpot(d, t, 8.5));
 brain('c_healer', (d) => {
   const { w, a, o, t } = d, hurt = lowest(d, 0.68); if (hurt && cast(d, 'he_heal', hurt)) return true;

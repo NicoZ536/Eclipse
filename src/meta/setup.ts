@@ -8,11 +8,12 @@ import { clamp } from '../core/math';
 import { Abilities, Classes, Effects, Talents } from '../sim/registry';
 import { itemStats } from '../data/items';
 import { setEffects } from '../data/legendaries';
+import { COUNTER } from './common';
 import { SANCTUARY, sanctuaryPerk } from '../data/sanctuary';
 
 /** Wirkung eines Attributpunkts. Das Hauptattribut der Klasse erhöht zusätzlich die Kraft. */
 export const ATTRIBUTE_EFFECT = {
-  primaryPower: 0.004, strengthArmor: 1.5, dexterityCrit: 0.001, dexterityCritDamage: 0.002, dexteritySpeed: 0.0008,
+  primaryPower: 0.004, strengthArmor: 1.5, dexterityCrit: 0.0005, dexterityCritDamage: 0.001, dexteritySpeed: 0.0004,
   intelligenceEnergy: 1, intelligenceRegen: 0.02, intelligenceHeal: 0.002, vitalityHp: 7, vitalityRegen: 0.03,
 } as const;
 /** Obergrenzen der fertigen Werte. */
@@ -27,7 +28,7 @@ export function totalAttributes(c: CharacterSave): Record<AttributeId, number> {
 function addAttributes(s: StatBlock, a: Record<AttributeId, number>, classId: ClassId) {
   const E = ATTRIBUTE_EFFECT;
   s.armor += a.strength * E.strengthArmor;
-  s.critChance += a.dexterity * E.dexterityCrit; s.critDamage += a.dexterity * E.dexterityCritDamage; s.attackSpeed *= 1 + a.dexterity * E.dexteritySpeed;
+  s.critChance += a.dexterity * E.dexterityCrit; s.critDamage += a.dexterity * E.dexterityCritDamage; s.attackSpeed += a.dexterity * E.dexteritySpeed;
   s.maxEnergy += a.intelligence * E.intelligenceEnergy; s.energyRegen += a.intelligence * E.intelligenceRegen; s.healPower += a.intelligence * E.intelligenceHeal;
   s.maxHp += a.vitality * E.vitalityHp; s.hpRegen += a.vitality * E.vitalityRegen;
   s.power *= pctStat(a[Classes.get(classId).primary] * E.primaryPower);
@@ -35,9 +36,8 @@ function addAttributes(s: StatBlock, a: Record<AttributeId, number>, classId: Cl
 function addItemStat(s: StatBlock, stat: AffixStat, v: number) {
   if (stat.startsWith('elem_')) { s.elem[stat.slice(5) as Element] += v; return; }
   switch (stat) {
-    case 'attackSpeed': s.attackSpeed *= 1 + v; break;
     case 'moveSpeed': s.moveSpeed *= 1 + v; break;
-    case 'power': case 'armor': case 'maxHp': case 'maxEnergy': case 'hpRegen': case 'energyRegen': case 'critChance': case 'critDamage': case 'cdr': case 'healPower': case 'lifesteal': case 'resist': s[stat] += v; break;
+    case 'attackSpeed': case 'power': case 'armor': case 'maxHp': case 'maxEnergy': case 'hpRegen': case 'energyRegen': case 'critChance': case 'critDamage': case 'cdr': case 'healPower': case 'lifesteal': case 'resist': s[stat] += v; break;
     default: break; // Attribute laufen über addAttributes
   }
 }
@@ -50,6 +50,8 @@ export function collectEffects(c: CharacterSave): EffectRef[] {
   for (const [id, value] of best) out.push({ id, value });
   out.push(...setEffects(items)); return out;
 }
+/** Geschichts-Flags für NPC-Dialoge und Fundstücke; Zählwerke der Ziele (n_…) bleiben außen vor. */
+const storyFlags = (p: ProfileSave): string[] => Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER));
 const tierOf = (it?: ItemInstance) => Math.max(0, RARITIES.indexOf(it?.rarity ?? 'common'));
 
 /** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. */
@@ -68,7 +70,7 @@ export function buildSetup(p: ProfileSave, c: CharacterSave): PlayerSetup {
     name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
     potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
     look: { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint },
-    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0,
+    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, story: storyFlags(p),
   };
 }
 /** Werte wie im Lauf: Setup plus reine Zahlen-Effekte (Talente, Sets, Legendäre). */

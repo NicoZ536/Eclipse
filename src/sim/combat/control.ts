@@ -1,37 +1,73 @@
 import { BTN } from '../../contracts/sim';
+import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { Abilities, Classes } from '../registry';
 import { canCast } from './actions';
 
-const BUFFER = 0.22;
+/** So lange merkt sich die Steuerung einen zu frühen Tastendruck. */
+const BUFFER = 0.28, POTION_COOLDOWN = 1;
+
+const SLOTS: [number, (a: Actor) => string | null][] = [
+  [BTN.dodge, () => 'dodge'], [BTN.ult, (a) => a.setup!.ultimate],
+  [BTN.a1, (a) => a.setup!.abilities[0]], [BTN.a2, (a) => a.setup!.abilities[1]], [BTN.a3, (a) => a.setup!.abilities[2]], [BTN.a4, (a) => a.setup!.abilities[3]],
+  [BTN.special, (a) => a.setup!.special], [BTN.heavy, () => 'heavy'], [BTN.attack, () => 'light'],
+];
+
 /** Übersetzt Spielereingaben in Absichten: Flankenerkennung, Eingabepuffer, Angriffsketten. */
 export function controlPlayers(w: World, _dt: number) {
   for (const a of w.state.actors) {
     if (a.kind !== 'player') continue;
-    const inp = w.inputs.get(a.id); const i = a.intent; i.cast = null; i.dodge = false;
-    if (!inp || a.dead || a.downed) { i.mx = i.mz = 0; i.guard = i.sprint = false; a.mem.prev = inp?.buttons ?? 0; continue; }
-    const prev: number = a.mem.prev ?? 0, b = inp.buttons, down = b & ~prev; a.mem.prev = b;
+    const inp = w.inputs.get(a.id), i = a.intent; i.cast = null; i.dodge = false;
+    if (!inp || a.dead || a.downed) { i.mx = i.mz = 0; i.guard = i.sprint = false; a.mem.prev = inp?.buttons ?? 0; a.mem.buf = null; continue; }
+    const b = inp.buttons, down = b & ~(a.mem.prev ?? 0); a.mem.prev = b;
     const l = Math.hypot(inp.mx, inp.mz), n = l > 1 ? 1 / l : 1;
     i.mx = inp.mx * n; i.mz = inp.mz * n; i.speed = 1; i.face = null; i.aimX = inp.aimX; i.aimZ = inp.aimZ; i.targetId = inp.targetId;
     i.sprint = !!(b & BTN.sprint); i.guard = !!(b & BTN.guard);
-    const su = a.setup!, wp = Classes.get(su.classId).weapons.find((x) => x.type === su.weapon) ?? Classes.get(su.classId).weapons[0]!;
+
     let want: string | null = null;
-    if (down & BTN.dodge) want = 'dodge';
-    else if (down & BTN.ult) want = su.ultimate;
-    else if (down & BTN.a1) want = su.abilities[0]; else if (down & BTN.a2) want = su.abilities[1]; else if (down & BTN.a3) want = su.abilities[2]; else if (down & BTN.a4) want = su.abilities[3];
-    else if (down & BTN.heavy) want = wp.heavy;
-    else if (down & BTN.attack || (b & BTN.attack && !a.action)) want = 'light';
-    if (want) { a.mem.buf = want; a.mem.bufT = w.state.time; }
-    if ((down & BTN.potion) && a.potions > 0 && a.hp < a.stats.maxHp) { a.potions--; w.heal(a, a, a.stats.maxHp * 0.4); w.emit({ type: 'fx', fx: 'potion', x: a.x, z: a.z, r: 1, element: 'spirit' }); }
-    if (!a.mem.buf || w.state.time - a.mem.bufT > BUFFER) { a.mem.buf = null; continue; }
-    const act = a.action;
-    if (a.mem.buf === 'dodge') { if (!act || act.phase !== 'active' || act.id === 'hit') { i.dodge = true; a.mem.buf = null; } continue; }
-    if (act && (act.phase !== 'recover' || act.id === 'stagger' || act.id === 'dodge')) continue;
-    let id: string = a.mem.buf;
-    if (id === 'light') { const cur = act ? Abilities.find(act.id) : a.mem.lastLight && w.state.time - a.mem.lastLightT < 0.5 ? Abilities.find(a.mem.lastLight) : undefined; id = cur?.slot === 'light' && cur.next ? cur.next : wp.light; }
-    const why = canCast(w, a, Abilities.get(id)); a.mem.buf = null;
-    if (why !== 'ok') { w.emit({ type: 'denied', playerId: a.id, reason: why }); continue; }
-    if (Abilities.get(id).slot === 'light') { a.mem.lastLight = id; a.mem.lastLightT = w.state.time + Abilities.get(id).windup + Abilities.get(id).active; }
-    i.cast = id;
+    for (const [bit, get] of SLOTS) if (down & bit) { want = get(a); if (!want) w.emit({ type: 'denied', playerId: a.id, reason: 'none' }); break; }
+    // Schnelles Klicken auf Angriff verdrängt keine bereits gepufferte Fähigkeit oder Rolle.
+    const kept = want === 'light' && a.mem.buf && a.mem.buf !== 'light' && w.state.time - a.mem.bufT <= BUFFER;
+    if (want && !kept) { a.mem.buf = want; a.mem.bufT = w.state.time; }
+    if (down & BTN.potion) drinkPotion(w, a);
+    // Gehaltene Angriffstaste führt die Kette von selbst fort.
+    if (!a.mem.buf && b & BTN.attack && !i.guard && (!a.action || a.action.phase === 'recover')) { a.mem.buf = 'light'; a.mem.bufT = w.state.time; }
+    if (a.mem.buf && w.state.time - a.mem.bufT > BUFFER) a.mem.buf = null;
+    if (a.mem.buf) consume(w, a);
   }
+}
+
+function drinkPotion(w: World, a: Actor) {
+  if (a.potions <= 0 || a.hp >= a.stats.maxHp || a.cooldowns.potion) { w.emit({ type: 'denied', playerId: a.id, reason: a.cooldowns.potion ? 'cooldown' : 'none' }); return; }
+  a.potions--; a.cooldowns.potion = POTION_COOLDOWN; w.heal(a, a, a.stats.maxHp * 0.4); w.emit({ type: 'fx', fx: 'potion', x: a.x, z: a.z, r: 1, element: 'spirit' });
+}
+
+/** Löst den gepufferten Befehl aus, sobald die laufende Aktion es zulässt. */
+function consume(w: World, a: Actor) {
+  const i = a.intent, act = a.action, def = act ? Abilities.find(act.id) : undefined;
+  if (a.mem.buf === 'dodge') {
+    if (act?.id === 'stagger' || act?.id === 'dodge') return;
+    if (act?.phase === 'active' && !def?.dodgeCancel) return;
+    i.dodge = true; a.mem.buf = null; return;
+  }
+  if (act) {
+    if (act.phase !== 'recover' || act.id === 'stagger' || act.id === 'hit') return;
+    if (def?.commit && act.t - act.windup - act.active < def.commit / (def.hasted ? a.stats.attackSpeed : 1)) return;
+  }
+  const id = resolve(w, a, def?.slot === 'light' ? def.id : null), d = Abilities.get(id), why = canCast(w, a, d);
+  // Kurz vor Ablauf der Abklingzeit wartet der Puffer, statt abzulehnen.
+  if (why === 'cooldown' && a.cooldowns[id]! < BUFFER - (w.state.time - a.mem.bufT)) return;
+  const silent = a.mem.buf === 'light'; a.mem.buf = null;
+  if (why !== 'ok') { if (!silent) w.emit({ type: 'denied', playerId: a.id, reason: why }); return; }
+  if (d.slot === 'light') { a.mem.lastLight = id; a.mem.lastLightT = w.state.time + d.windup + d.active + d.recover; }
+  i.cast = id;
+}
+
+/** Setzt 'light'/'heavy' in die Fähigkeit der Waffe um; leichte Ketten laufen auch nach kurzer Pause oder Rolle weiter. */
+function resolve(w: World, a: Actor, running: string | null): string {
+  const su = a.setup!, weapons = Classes.get(su.classId).weapons, wp = weapons.find((x) => x.type === su.weapon) ?? weapons[0]!;
+  if (a.mem.buf === 'heavy') return wp.heavy;
+  if (a.mem.buf !== 'light') return a.mem.buf;
+  const last = running ?? (a.mem.lastLight && w.state.time - a.mem.lastLightT < 0.45 ? a.mem.lastLight : null), cur = last ? Abilities.find(last) : undefined;
+  return cur?.slot === 'light' && cur.next ? cur.next : wp.light;
 }

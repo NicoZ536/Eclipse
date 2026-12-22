@@ -1,13 +1,13 @@
 /** Gemeinsame Taktik der Gegner: Angriffsplätze, Umkreisen, Abstand, Flanken, Rückzug, Fähigkeitswahl. */
 import type { Actor } from '../../contracts/sim';
-import type { EnemyDef } from '../../contracts/defs';
+import type { AbilityDef, EnemyDef } from '../../contracts/defs';
 import type { World } from '../World';
 import { Abilities, Enemies } from '../registry';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { canCast, setAction } from '../combat/actions';
 import { lineClear } from '../movement';
 import { heading, navOf, walkTo } from './nav';
-import { pickTarget } from './senses';
+import { pickTarget, statusOf } from './senses';
 import { dangersFor, safeSpot, threatAt } from './danger';
 
 /** Situation eines Gegners in diesem Tick */
@@ -15,26 +15,35 @@ export interface Ctx { w: World; a: Actor; def: EnemyDef; t: Actor; /** Abstand 
 
 // ---------------------------------------------------------------- Angriffsplätze
 /** So viele Angreifer dürfen gleichzeitig auf ein Ziel losgehen; der Rest umkreist es. */
-const MELEE_CAP = { wanderer: 2, veteran: 2.5, nightmare: 3, eclipse: 3.5 } as const, RANGED_CAP = { wanderer: 1.5, veteran: 2, nightmare: 2.5, eclipse: 3 } as const;
+const MELEE_CAP = { wanderer: 2.4, veteran: 3.2, nightmare: 4, eclipse: 4.8 } as const, RANGED_CAP = { wanderer: 2, veteran: 3, nightmare: 3.6, eclipse: 4 } as const;
 const slotCost = (d: EnemyDef, a: Actor) => (d.role === 'swarm' ? (d.hp < 40 ? 0.5 : 0.8) : d.role === 'tank' || d.role === 'bruiser' ? 1.4 : 1) * (a.elite.length ? 1.2 : 1);
+/** Globaler Taktgeber für Atempausen normaler Gegner */
+const REST = 0.7;
 export const holdsSlot = (c: Ctx) => c.a.mem.slotOn === c.t.id && c.a.mem.slotUntil > c.now;
-export function requestSlot(c: Ctx, ranged = false, hold = 2.6): boolean {
+/** `force`: Schwergewichte warten nicht, belegen aber ihren Anteil, sodass andere zurückstehen. */
+export function requestSlot(c: Ctx, ranged = false, hold = 2.6, force = false): boolean {
   const { w, a, t, now } = c, m = a.mem; if (a.mem.freeSlots || holdsSlot(c)) return true; if ((m.next ?? 0) > now) return false;
   let used = 0; for (const b of w.state.actors) if (b !== a && !b.dead && b.mem.slotOn === t.id && b.mem.slotUntil > now && !!b.mem.slotRanged === ranged) used += b.mem.slotCost;
-  const cost = slotCost(c.def, a), cap = (ranged ? RANGED_CAP : MELEE_CAP)[w.state.spec.difficulty]; if (used > 0 && used + cost > cap + 0.01) return false;
+  const cost = slotCost(c.def, a), cap = (ranged ? RANGED_CAP : MELEE_CAP)[w.state.spec.difficulty]; if (!force && used > 0 && used + cost > cap + 0.01) return false;
   m.slotOn = t.id; m.slotUntil = now + hold; m.slotCost = cost; m.slotRanged = ranged; return true;
 }
 export function releaseSlot(a: Actor) { a.mem.slotUntil = 0; }
 
 /** Startet eine Fähigkeit, wenn Reichweite, Abklingzeit und Sicht passen. Setzt die Atempause danach. */
+const SPELL_ANIMS = ['cast', 'castUp', 'castGround', 'channel', 'summon', 'shout'];
+/** Festgesetzte stürmen und springen nicht, Verstummte zaubern nicht. */
+function hindered(a: Actor, d: AbilityDef): boolean {
+  if (((d.lunge ?? 0) > 1 || d.tags.includes('blink')) && statusOf(a, 'root')) return true;
+  return d.element !== 'physical' && SPELL_ANIMS.includes(d.anim) && !!statusOf(a, 'silence');
+}
 export function use(c: Ctx, id: string, rest: [number, number] = [0.8, 1.6], o: { min?: number; sight?: boolean; aim?: { x: number; z: number }; target?: Actor } = {}): boolean {
   const { w, a, now } = c, d = Abilities.get(id), t = o.target ?? c.t, gap = o.target ? Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius) : c.gap;
-  if (a.action || (a.mem.next ?? 0) > now || gap + a.radius > d.range || (o.min && gap < o.min) || canCast(w, a, d) !== 'ok') return false;
-  if ((o.sight ?? d.range > 4) && !lineClear(w, a.x, a.z, t.x, t.z)) return false;
+  if (a.action || (a.mem.next ?? 0) > now || gap + a.radius > d.range || (o.min && gap < o.min) || canCast(w, a, d) !== 'ok' || hindered(a, d)) return false;
+  if ((o.sight ?? true) && !lineClear(w, a.x, a.z, t.x, t.z)) return false;
   // Erst ausrichten, dann zuschlagen: kein Angriff aus dem Rücken heraus.
-  const dir = angleTo(a.x, a.z, t.x, t.z); if (t !== a && d.aim !== 'self' && Math.abs(angleDiff(a.facing, dir)) > 0.9) { a.intent.face = dir; return false; }
+  const dir = angleTo(a.x, a.z, t.x, t.z); if (t.team !== a.team && d.aim !== 'self' && Math.abs(angleDiff(a.facing, dir)) > 0.9) { a.intent.face = dir; return false; }
   const i = a.intent; i.cast = id; i.targetId = t.id; i.aimX = o.aim?.x ?? t.x; i.aimZ = o.aim?.z ?? t.z; i.mx = i.mz = 0; i.face = null; i.guard = false;
-  const len = d.windup + d.active + d.recover; a.mem.next = now + len + w.rng.range(rest[0], rest[1]) * (a.mem.tempo ?? 1); a.mem.slotUntil = Math.min(a.mem.slotUntil ?? 0, now + len + 0.1); a.mem.lastCast = id; return true;
+  const len = d.windup + d.active + d.recover; a.mem.next = now + len + w.rng.range(rest[0], rest[1]) * REST * (a.mem.tempo ?? 1); if ((a.mem.slotUntil ?? 0) > now) a.mem.slotUntil = now + len + 0.1; a.mem.lastCast = id; return true;
 }
 export const ready = (c: Ctx, id: string) => (c.a.cooldowns[id] ?? 0) <= 0 && (c.a.mem.next ?? 0) <= c.now;
 
@@ -46,7 +55,12 @@ export function spread(c: Ctx, r = 1.5) {
   w.grid.each(a.x, a.z, r + a.radius, (b) => { if (b === a || b.dead || b.team !== a.team) return; const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz) || 0.01, rr = r + (a.radius + b.radius) * 0.5; if (d < rr) { sx += (dx / d) * (1 - d / rr); sz += (dz / d) * (1 - d / rr); } });
   if (!sx && !sz) return; i.mx += sx * 0.8; i.mz += sz * 0.8; const l = Math.hypot(i.mx, i.mz); if (l > 1) { i.mx /= l; i.mz /= l; }
 }
-export function approach(c: Ctx, speed = 1) { walkTo(c.w, c.a, c.t.x, c.t.z, speed, c.t.id); if (c.gap < 5) faceTarget(c); spread(c, 1); }
+export function approach(c: Ctx, speed = 1) {
+  const m = c.a.mem;
+  if (walkTo(c.w, c.a, c.t.x, c.t.z, speed, c.t.id)) m.shutOut = 0;
+  else if ((m.shutOut = (m.shutOut ?? 0) + c.dt) > 2.5) { m.shutOut = 0; m.skipId = c.t.id; m.skipUntil = c.now + 6; m.target = 0; } // ausgesperrt: anderes Ziel oder Suche
+  if (c.gap < 5) faceTarget(c); spread(c, 1);
+}
 /** Umkreist das Ziel im gewünschten Abstand und wechselt gelegentlich die Richtung. */
 export function orbit(c: Ctx, r: number, speed = 0.6) {
   const { w, a, now } = c, m = a.mem; if (c.gap > r + 4) return approach(c, 1);
@@ -61,7 +75,7 @@ function stepSafely(c: Ctx, vx: number, vz: number, speed: number, blocked: () =
 }
 /** Hält Schussabstand und Sichtlinie. Liefert true, wenn die Stellung taugt. */
 export function keepDistance(c: Ctx, keep = c.def.keep, speed = 1): boolean {
-  const { w, a } = c, sight = lineClear(w, a.x, a.z, c.t.x, c.t.z); if (!sight || c.gap > keep * 1.25) { approach(c, speed); return sight; }
+  const { w, a } = c, sight = lineClear(w, a.x, a.z, c.t.x, c.t.z); if (!sight) c.a.mem.closeUntil = c.now + 0.5; if (c.a.mem.closeUntil > c.now || c.gap > keep * 1.25) { approach(c, speed); return sight; }
   if (c.gap < keep * 0.6) { retreat(c, speed); return true; }
   orbit(c, keep * 0.95, 0.5 * speed); return true;
 }
@@ -97,7 +111,8 @@ export function begin(w: World, a: Actor, dt: number): Ctx | null {
   const m = a.mem, now = w.state.time, def = Enemies.get(a.defId);
   a.stamina = Math.min(a.stats.maxStamina, a.stamina + (a.guarding ? 0 : 14) * dt);
   if (!m.born) { m.born = now || 1e-3; if (w.state.time > 1 && w.nearest(a.x, a.z, 20, (b) => b.team !== a.team)) setAction(a, 'spawn', 0, 0, a.ownerId ? 0.5 : 0.7, 'spawn'); m.next = now + w.rng.range(0.5, 1.3); return null; }
-  if (!m.alert && !m.alarmAt) { if ((w.state.tick + a.id) % 12) { stroll(w, a, now); return null; } }
+  if (!m.alert) a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * 0.08 * dt);
+  if (!m.alert && !m.alarmAt && !statusOf(a, 'taunt')) { if ((w.state.tick + a.id) % 12) { stroll(w, a, now); return null; } }
   if (a.action) { const t = m.target ? w.actor(m.target) : undefined; if (t && a.action.phase === 'windup') { const h = angleTo(a.x, a.z, t.x, t.z); a.intent.mx = Math.sin(h); a.intent.mz = Math.cos(h); } return null; }
   const t = pickTarget(w, a, def);
   if (!t) { if (m.alert) search(w, a, dt, now); else stroll(w, a, now); return null; }
@@ -114,5 +129,5 @@ function search(w: World, a: Actor, dt: number, now: number) {
 function stroll(w: World, a: Actor, now: number) {
   const m = a.mem; if ((w.state.tick + a.id) % 30 === 0) m.near = w.state.actors.some((h) => h.kind === 'player' && dist(h.x, h.z, a.x, a.z) < 38); if (!m.near) return;
   if (m.strollAt === undefined || now > m.strollAt) { m.strollAt = now + w.rng.range(2.5, 6); m.strolling = w.rng.chance(0.55); const an = w.rng.range(0, 6.283), r = w.rng.range(0.5, 3); m.strollX = m.homeX + Math.sin(an) * r; m.strollZ = m.homeZ + Math.cos(an) * r; }
-  if (m.strolling && dist(a.x, a.z, m.strollX, m.strollZ) > 0.5) { const h = heading(w, a, m.strollX, m.strollZ); if (h !== null) { a.intent.mx = Math.sin(h); a.intent.mz = Math.cos(h); a.intent.speed = 0.35; } }
+  if (m.strolling && dist(a.x, a.z, m.strollX, m.strollZ) > 0.5) { const h = heading(w, a, m.strollX, m.strollZ); if (h) { a.intent.mx = Math.sin(h); a.intent.mz = Math.cos(h); a.intent.speed = 0.35; } }
 }

@@ -1,25 +1,59 @@
-import type { LevelMap, MapRoom, MapSpec, PropPlacement } from '../../contracts/sim';
-import { GROUND, SOLID, BUILDING_IDS } from '../../contracts/ids';
-import type { PropKind } from '../../contracts/ids';
-import { Rng } from '../../core/rng';
+/**
+ * Kartengenerator. `generateLevel` ist deterministisch: gleiche MapSpec -> gleiche Karte auf jedem Gerät.
+ * Ablauf: Grundriss (gen/layouts) -> Raumplan und Wege (gen/plan) -> Gelände und Szenen je Region (gen/regions) -> Objekte (gen/populate) -> Nachweis (gen/validate).
+ */
+import type { LevelMap, MapSpec } from '../../contracts/sim';
+import { Rng, hash2 } from '../../core/rng';
+import { MapCanvas, sdCircle } from './gen/canvas';
+import { generateHub } from './gen/hub';
+import { LAYOUTS } from './gen/layouts';
+import { makePlan, type GenRoom } from './gen/plan';
+import { carveVault, planSides, populate, sprinkle } from './gen/populate';
+import { REGION_GENS } from './gen/regions';
+import type { RoomModule } from './gen/regions/types';
+import { RoomCtx, Stage } from './gen/stage';
+import { finalize } from './gen/validate';
 
-/** Platzhalter-Generator (Raumkette bzw. Lichtung). Das Paket „Welt“ ersetzt ihn; Signatur und Determinismus bleiben. */
 export function generateLevel(spec: MapSpec): LevelMap {
-  const rng = new Rng(spec.seed), hub = spec.regionId === 'hub', w = hub ? 64 : 150, h = hub ? 64 : 70;
-  const m: LevelMap = { regionId: spec.regionId, seed: spec.seed, w, h, solid: new Uint8Array(w * h).fill(1), fill: new Uint8Array(w * h).fill(SOLID.forest), ground: new Uint8Array(w * h).fill(GROUND.grass), rooms: [], props: [], lights: [], spawn: { x: 32, z: 40, facing: Math.PI }, interactables: [], gates: [], arena: null };
-  const carve = (x: number, z: number, r: number, g: number) => { for (let cz = Math.floor(z - r); cz <= z + r; cz++) for (let cx = Math.floor(x - r); cx <= x + r; cx++) if (cx > 1 && cz > 1 && cx < w - 2 && cz < h - 2 && Math.hypot(cx + 0.5 - x, cz + 0.5 - z) <= r) { const i = cz * w + cx; m.solid[i] = 0; m.fill[i] = 0; m.ground[i] = g; } };
-  const prop = (kind: PropKind, x: number, z: number, collide = 0, scale = 1, variant = 0) => { const p: PropPlacement = { kind, x, z, rot: rng.range(0, 6.28), scale, variant, collide }; m.props.push(p); return p; };
-  if (hub) {
-    carve(32, 32, 24, GROUND.grass); carve(32, 32, 8, GROUND.stone); m.rooms.push({ id: 0, type: 'hub', x: 32, z: 32, r: 24, name: 'Die Letzte Glut', links: [], depth: 0, tags: [] });
-    prop('campfire', 32, 32, 0.8); m.lights.push({ x: 32, z: 32, y: 1.4, color: '#ff9a4a', intensity: 30, range: 16, flicker: 0.3 });
-    const kinds = { smithy: 'b_smithy', archive: 'b_archive', sanctuary: 'b_sanctuary', market: 'b_market', training: 'b_training', portal: 'b_portal' } as const, names = { smithy: 'Schmiede', archive: 'Archiv', sanctuary: 'Heiligtum', market: 'Händlerplatz', training: 'Trainingsplatz', portal: 'Expeditionsportal' };
-    BUILDING_IDS.forEach((b, i) => { const a = (i / 6) * Math.PI * 2 + 0.5, x = 32 + Math.sin(a) * 17, z = 32 + Math.cos(a) * 17; const p = prop(kinds[b], x, z, 3, 1, spec.buildings[b]); p.rot = a + Math.PI; m.interactables.push({ kind: 'building', x, z, rot: p.rot, radius: 3, state: 0, prompt: `${names[b]} betreten`, hold: 0, roomId: 0, data: { building: b, level: spec.buildings[b] } }); });
-    return m;
+  if (spec.regionId === 'hub') return generateHub(spec);
+  const region = spec.regionId, g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d));
+  const plan = makePlan(rng.pick(LAYOUTS[region]), rng, g.route), c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
+  const sides = planSides(c, plan, region);
+  const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
+
+  // Gelände
+  g.land(c, plan);
+  for (const r of plan.rooms) g.room(c, r, ctx.get(r.id)!);
+  for (const l of plan.links) g.link(c, l);
+  for (const [id, s] of sides) if (s.vault) carveVault(c, plan.rooms[id]!, s.vault.ang, g.ground);
+
+  // Raumbausteine ziehen, ohne Wiederholung innerhalb eines Laufs
+  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, fight = deck(g.fights), key = deck(g.keys), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!)]));
+  const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight() : r.slot === 'key' ? key() : r.slot === 'side' ? side.get(r.type)!() : g[r.slot];
+  const mods = new Map(plan.rooms.map((r) => { const m = pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
+
+  // Laufwege freihalten: Verbindungen bis zur Raummitte, Ring um Wahrzeichen, freie Kampffläche
+  for (const l of plan.links) c.keepPath(l.pts, l.kind === 'secret' ? 1.2 : 1.6);
+  for (const r of plan.rooms) {
+    if (r.core) { c.keep(sdCircle(r.x, r.z, r.core + 2.4), r, r.core + 4); c.keep(sdCircle(r.x, r.z, r.core + 0.2), r, r.core + 2, 0); }
+    else c.keep(sdCircle(r.x, r.z, r.slot === 'boss' ? r.r * 0.74 : r.slot === 'start' ? r.r * 0.72 : r.r * 0.4), r, r.r);
   }
-  const types: MapRoom['type'][] = ['start', 'combat', 'combat', 'elite', 'treasure', 'combat', 'boss']; let x = 14, z = 35;
-  types.forEach((type, id) => { const r = type === 'boss' ? 14 : type === 'start' ? 7 : 9; m.rooms.push({ id, type, x, z, r, name: type, links: [id - 1, id + 1].filter((l) => l >= 0 && l < types.length), depth: id / 6, tags: [] }); carve(x, z, r, type === 'boss' ? GROUND.stone : GROUND.grass);
-    if (type === 'treasure') m.interactables.push({ kind: 'chest', x, z, rot: 0, radius: 0.8, state: 0, prompt: 'Truhe öffnen', hold: 0.6, roomId: id, data: { tier: 1 } });
-    for (let i = 0; i < 10; i++) { const a = rng.range(0, 6.28); prop(rng.pick(['tree_dead', 'rock', 'bush', 'pillar_broken'] as PropKind[]), x + Math.sin(a) * r * 0.9, z + Math.cos(a) * r * 0.9, 0.5); }
-    if (id < 6) { const nx = x + 19, nz = Math.max(18, Math.min(52, z + rng.range(-12, 12))); for (let t = 0; t <= 1; t += 0.05) carve(x + (nx - x) * t, z + (nz - z) * t, 3, GROUND.path); x = nx; z = nz; } });
-  m.spawn = { x: 14, z: 35, facing: Math.PI / 2 }; const b = m.rooms[6]!; m.arena = { x: b.x, z: b.z, r: b.r }; return m;
+  for (const r of plan.rooms) mods.get(r.id)!.shape?.(ctx.get(r.id)!);
+  for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), region);
+  for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
+  for (const l of plan.links) for (let i = 3, n = 0; i < l.pts.length - 3; i += 3, n++) {
+    const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue;
+    const s = new Stage(c, c.rng, p.x, p.z, Math.atan2(b.x - a.x, b.z - a.z)); for (const side of [-1, 1]) g.wayside(s, l, n, side, l.width / 2);
+  }
+  sprinkle(c, plan, ctx, region);
+  g.finish(c, plan);
+  finalize(c, plan, g.gate, g.base);
+
+  const s = plan.start, b = plan.boss, first = plan.rooms[s.links[0]!]!;
+  return {
+    regionId: region, seed: spec.seed, w: plan.w, h: plan.h, solid: c.solid, fill: c.fill, ground: c.ground,
+    rooms: plan.rooms.map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z, r: r.r, name: r.name, links: r.links, depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' ? ['key'] : [])] })),
+    props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates,
+    spawn: { x: s.x, z: s.z, facing: Math.atan2(first.x - s.x, first.z - s.z) }, arena: { x: b.x, z: b.z, r: b.r },
+  };
 }

@@ -30,9 +30,10 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - **3D-Modelle sind prozedural** (kein Lizenzrisiko, wenige Kilobyte Download).
 
 ## Bildstil: handkolorierter Kupferstich (Vorgabe des Auftraggebers)
+**Verbindlich: `docs/GRAFIKSTIL.md` (Vorgabe) und `docs/GRAFIKSTIL-UMSETZUNG.md` (Zuordnung, feste Werte). Sie gehen den folgenden Kurzregeln vor.**
 3D, aber wie gezeichnet. Tonwerte entstehen aus Tuschelinien, nicht aus Verläufen.
 - Alle Oberflächen nutzen `src/render/style/engraving.ts` (`engravedMaterial`, `engrave`, `outlineMaterial`, `addOutlineNormals`). Linien hängen am Objekt bzw. an der Welt und sind in der Dichte stabilisiert.
 - Albedo hell und entsättigt anlegen (Pergament, Knochen, verwaschene Tinte, Moosgrau); die Dunkelheit liefert die Schraffur. Zu dunkle Grundfarben verschlucken die Linien.
-- Kräftige Farbe nur als Bedeutungsträger: Mondblau, Eclipse-Violett, Glut-Gold, Warnrot, Seltenheiten. Magie und Feuer leuchten emissiv und unschraffiert.
+- Kräftige Farbe nur als Bedeutungsträger nach der Farbtabelle der Vorgabe; Rot nur für gegnerische Angriffe. Magie und Feuer leuchten emissiv und unschraffiert.
 - Boden ruhiger (`hatch` ≈ 0.4–0.6), Figuren voll schraffiert mit Umriss: Lesbarkeit im Kampf geht vor.
 - UI im selben Geist: gestochene Rahmen, Strichicons, alte Landkarte.

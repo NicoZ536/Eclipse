@@ -7,7 +7,7 @@ import { dist } from '../../../core/math';
 const CHANNEL = 11;
 /** Der Wächter zieht sich in die Mitte zurück; zwei Siegel müssen gleichzeitig gehalten werden. */
 function oath(b: Boss) {
-  const { w, a } = b; if (!toCenter(b)) return; force(b, 'fg_judgement'); w.status(a, 'invulnerable', CHANNEL); const base = w.rng.range(0, Math.PI), r = Math.min(b.arena.r * 0.55, 8);
+  const { w, a } = b; toCenter(b); force(b, 'fg_judgement'); w.status(a, 'invulnerable', CHANNEL); const base = w.rng.range(0, Math.PI), r = Math.min(b.arena.r * 0.55, 8);
   placeSeals(w, a, [arenaPoint(b, base, r), arenaPoint(b, base + Math.PI, r)], aliveHeroes(w).length > 1 ? 3 : 2.4, CHANNEL); bark(w, a, 'Zwei Siegel. Zwei Seelen. Beweist, was ich nicht konnte!');
 }
 defineBoss({
@@ -15,9 +15,9 @@ defineBoss({
   keep: 1.6, rest: [[1.1, 1.8], [0.7, 1.2], [0.6, 1.1]], speed: [1, 1.35, 1.35], arena: [0, 1, 2], eclipse: [0.2, 0.5, 0.9],
   moves: [
     { id: 'fg_cleave', w: 4, then: (b) => (b.phase === 1 ? [] : b.w.rng.chance(0.6) ? ['fg_backswing'] : ['fg_backswing', 'fg_overhead']) },
-    { id: 'fg_overhead', w: 2.5 }, { id: 'fg_wave', w: 3, min: 1.5 },
-    { id: 'fg_shadowrush', w: 3.5, phases: [2, 3], min: 3, then: ['fg_backswing'] }, { id: 'fg_pools', w: 2.5, phases: [2, 3] },
-    { id: 'fg_rings', w: 3, phases: [3], max: 7 }, { id: 'fg_crescent', w: 3, phases: [3], min: 2 },
+    { id: 'fg_overhead', w: 2.5 }, { id: 'fg_wave', w: 3 },
+    { id: 'fg_shadowrush', w: 5, phases: [2, 3], min: 3, then: ['fg_backswing'] }, { id: 'fg_fade', w: 4, phases: [2, 3], max: 3.5, then: (b) => (b.phase === 3 && b.w.rng.chance(0.5) ? ['fg_crescent', 'fg_wave'] : ['fg_shadowrush', 'fg_backswing']) }, { id: 'fg_pools', w: 2.5, phases: [2, 3] },
+    { id: 'fg_rings', w: 3, phases: [3], max: 7 }, { id: 'fg_crescent', w: 3, phases: [3] },
   ],
   onSettle(b) {
     if (b.phase !== 3) return; // Arena schrumpft: Der Rand gehört der Leere.
@@ -30,6 +30,6 @@ defineBoss({
       else if (every(b, 'rain', 1.7, 2.5)) for (const h of aliveHeroes(w)) if (!w.state.zones.some((z) => z.tags.includes('seal') && dist(z.x, z.z, h.x, h.z) < 3.2)) area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: 1.8 }, look: 'eclipse_burst', element: 'arcane', arm: 1, dmg: 0.7 });
       return true;
     }
-    removeSeals(w, a); if (!a.action && !b.m.queue.length && every(b, 'oath', 34)) { oath(b); return true; } return;
+    if (b.m.seals) { removeSeals(w, a); w.clearStatus(a, 'invulnerable'); } if (!a.action && !b.m.queue.length && every(b, 'oath', 34)) { oath(b); return true; } return;
   },
 });

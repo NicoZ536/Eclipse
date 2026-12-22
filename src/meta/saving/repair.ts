@@ -1,0 +1,110 @@
+/**
+ * Prüft einen Spielstand Feld für Feld. Brauchbares bleibt, Unmögliches wird begrenzt oder ersetzt, Unbekanntes (Felder späterer
+ * Ergänzungen) bleibt unangetastet. Wirft nur, wenn die Daten gar kein Spielstand sind.
+ */
+import type { ClassId, EquipSlot, Rarity } from '../../contracts/ids';
+import { BOSS_IDS, BUILDING_IDS, CLASS_IDS, CLASS_WEAPONS, COMPANION_IDS, DIFFICULTY_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, RARITIES, RESOURCE_IDS } from '../../contracts/ids';
+import type { CharacterSave, ItemInstance, ProfileSave, SettingsSave } from '../../contracts/meta';
+import { ATTRIBUTE_IDS, SAVE_VERSION } from '../../contracts/meta';
+import { isAffixStat, statUnit } from '../../data/affixes';
+import { ITEM_SLOT_TYPES, MAX_ITEM_LEVEL, MAX_UPGRADE, SLOT_NAME, findBase } from '../../data/items';
+import { findSet } from '../../data/legendaries';
+import { LEGENDARIES } from '../../data/legendaryIds';
+import { SANCTUARY } from '../../data/sanctuary';
+import { Classes, Talents } from '../../sim/registry';
+import { RESOURCE_CAP, newId } from '../common';
+import { slotsFor } from '../inventory';
+import { defaultSettings, newProfile } from '../profile';
+import { AFTERGLOW_XP, MAX_LEVEL, attributePointsAt, learnables, talentPointsAt, xpForLevel } from '../progress';
+import { updateUnlocks } from '../run';
+
+export interface Repaired { profile: ProfileSave; /** verständliche Hinweise auf Korrekturen */ issues: string[] }
+type Raw = Record<string, any>;
+const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
+const obj = (v: unknown): Raw => (isObj(v) ? v : {});
+const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+const num = (v: unknown, lo: number, hi: number, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+const int = (v: unknown, lo: number, hi: number, d: number): number => Math.floor(num(v, lo, hi, d));
+const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
+const strings = (v: unknown): string[] => [...new Set(list(v).filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length < 200))];
+
+/** null = kein brauchbarer Gegenstand */
+export function repairItem(raw: unknown): ItemInstance | null {
+  if (!isObj(raw) || !ITEM_SLOT_TYPES.includes(raw.slot) || !RARITIES.includes(raw.rarity)) return null;
+  const base = findBase(String(raw.baseId)), slot = raw.slot as ItemInstance['slot'], itemLevel = int(raw.itemLevel, 1, MAX_ITEM_LEVEL, 1), set = findSet(raw.setId);
+  const classId = base ? base.classId : CLASS_IDS.includes(raw.classId) ? (raw.classId as ClassId) : null, weapon = base?.weapon ?? (classId && CLASS_WEAPONS[classId].includes(raw.weapon) ? raw.weapon : undefined);
+  if (slot === 'weapon' && !weapon) return null; if (base && base.slot !== slot) return null;
+  const values = (v: unknown) => list(v).filter((x) => isObj(x) && isAffixStat(x.stat) && Number.isFinite(x.value) && x.value > 0).slice(0, 8).map((x) => ({ stat: x.stat, value: Math.min(x.value, statUnit(x.stat, MAX_ITEM_LEVEL, slot === 'weapon') * 4) }));
+  const spec = LEGENDARIES.find((l) => l.id === raw.legendary?.id), out: ItemInstance = {
+    ...(raw as ItemInstance), uid: typeof raw.uid === 'string' && raw.uid ? raw.uid : newId(), baseId: String(raw.baseId ?? ''), name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.slice(0, 80) : base?.name ?? SLOT_NAME[slot], slot, rarity: raw.rarity as Rarity, itemLevel, classId,
+    base: values(raw.base), affixes: values(raw.affixes), legendary: spec ? { id: spec.id, value: num(raw.legendary.value, spec.value * 0.5, spec.value * 1.5, spec.value) } : null,
+    upgrade: int(raw.upgrade, 0, MAX_UPGRADE, 0), locked: raw.locked === true, isNew: raw.isNew === true,
+  };
+  if (weapon) out.weapon = weapon; else delete out.weapon; if (set) out.setId = set.id; else delete out.setId; if (raw.rerolls !== undefined) out.rerolls = int(raw.rerolls, 0, 1e6, 0); return out;
+}
+
+function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uids: Set<string>): CharacterSave | null {
+  if (!isObj(raw) || !CLASS_IDS.includes(raw.classId) || !Classes.find(raw.classId)) { issues.push('Ein Charakter war nicht lesbar.'); return null; }
+  const classId = raw.classId as ClassId, cls = Classes.get(classId), name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 16) : 'Wanderer', note = (t: string) => issues.push(`${name}: ${t}`);
+  let id = typeof raw.id === 'string' && raw.id ? raw.id : newId(); if (ids.has(id)) id = newId(); ids.add(id);
+  const level = int(raw.level, 1, MAX_LEVEL, 1), earned = attributePointsAt(level), st = obj(raw.stats), lo = obj(raw.loadout);
+
+  // Attribute und Talente: Summe darf nie über dem Verdienten liegen, Fehlendes kommt als freier Punkt zurück
+  let attributes = Object.fromEntries(ATTRIBUTE_IDS.map((a) => [a, int(obj(raw.attributes)[a], cls.startAttributes[a], 9999, cls.startAttributes[a])])) as CharacterSave['attributes'];
+  let spent = ATTRIBUTE_IDS.reduce((s, a) => s + attributes[a] - cls.startAttributes[a], 0); if (spent > earned) { note('Attributpunkte zurückgesetzt.'); attributes = { ...cls.startAttributes }; spent = 0; }
+  let talents: Record<string, number> = {}; const known = Talents.all().length > 0;
+  for (const [k, v] of Object.entries(obj(raw.talents))) { const t = Talents.find(k), r = int(v, 0, t?.maxRank ?? 10, 0); if (r > 0 && (!known || t?.classId === classId)) talents[k] = r; }
+  let ranks = Object.values(talents).reduce((a, b) => a + b, 0); if (ranks > talentPointsAt(level)) { note('Talente zurückgesetzt.'); talents = {}; ranks = 0; }
+
+  // Gegenstände
+  let dropped = 0; const accept = (r: unknown): ItemInstance | null => { const it = repairItem(r); if (!it) { dropped++; return null; } if (uids.has(it.uid)) it.uid = newId(); uids.add(it.uid); return it; };
+  const equipment: CharacterSave['equipment'] = {}, inventory: ItemInstance[] = [];
+  for (const [slot, r] of Object.entries(obj(raw.equipment))) { if (!r) continue; const it = accept(r); if (!it) continue; if (EQUIP_SLOTS.includes(slot as EquipSlot) && slotsFor(it).includes(slot as EquipSlot) && (!it.classId || it.classId === classId)) equipment[slot as EquipSlot] = it; else inventory.push(it); }
+  for (const r of list(raw.inventory)) { const it = accept(r); if (it) inventory.push(it); }
+  if (dropped) note(`${dropped} unlesbare Gegenstände entfernt.`);
+
+  // Fähigkeiten und Belegung
+  const own = { id, name, classId, unlockedAbilities: [] } as unknown as CharacterSave, all = learnables(own), can = new Set(all.map((l) => l.id));
+  const unlockedAbilities = [...new Set([...cls.startAbilities, cls.ultimate, ...strings(raw.unlockedAbilities).filter((a) => can.has(a))])], has = (a: unknown, kind: string) => typeof a === 'string' && unlockedAbilities.includes(a) && all.some((l) => l.id === a && l.kind === kind);
+  const picked: string[] = [0, 1, 2, 3].map((i) => list(lo.abilities)[i]).map((a, i, l) => (has(a, 'ability') && l.indexOf(a) === i ? a : '')), rest = [...cls.startAbilities, ...unlockedAbilities.filter((a) => has(a, 'ability'))].filter((a) => !picked.includes(a));
+  const abilities = picked.map((a) => a || rest.shift()!) as CharacterSave['loadout']['abilities'];
+  return {
+    ...(raw as CharacterSave), id, name, classId, createdAt: num(raw.createdAt, 0, 1e15, Date.now()), playTime: num(raw.playTime, 0, 1e10, 0), level, xp: int(raw.xp, 0, (level >= MAX_LEVEL ? AFTERGLOW_XP : xpForLevel(level)) - 1, 0),
+    attributes, attributePoints: earned - spent, talents, talentPoints: talentPointsAt(level) - ranks, unlockedAbilities,
+    loadout: { ...lo, abilities, ultimate: has(lo.ultimate, 'ultimate') ? lo.ultimate : cls.ultimate, special: has(lo.special, 'special') ? lo.special : null }, equipment, inventory,
+    tint: /^#[0-9a-f]{6}$/i.test(raw.tint) ? raw.tint : cls.color, stats: { ...st, kills: int(st.kills, 0, 1e9, 0), bosses: int(st.bosses, 0, 1e9, 0), runs: int(st.runs, 0, 1e9, 0), victories: int(st.victories, 0, 1e9, 0), deaths: int(st.deaths, 0, 1e9, 0) }, pity: int(raw.pity, 0, 1e6, 0),
+  };
+}
+
+/** Übernimmt vorhandene Einstellungen, deren Typ zum Standard passt; Unbekanntes bleibt erhalten. */
+function repairSettings(raw: unknown): SettingsSave {
+  const merge = (d: any, r: unknown): any => { if (!isObj(d)) return typeof r === typeof d && (typeof r !== 'number' || Number.isFinite(r)) ? r : d; const src = obj(r), out: Raw = { ...src }; for (const k in d) out[k] = merge(d[k], src[k]); return out; };
+  const d = defaultSettings(), s = merge(d, raw) as SettingsSave; for (const k in s.volume) { const v = k as keyof SettingsSave['volume']; s.volume[v] = num(s.volume[v], 0, 1, d.volume[v] ?? 0.8); }
+  s.quality = oneOf(s.quality, ['auto', 'low', 'medium', 'high'], 'auto'); s.targetMode = oneOf(s.targetMode, ['smart', 'nearest', 'facing', 'weakest', 'manual'], 'smart'); s.companion = oneOf(s.companion, COMPANION_IDS, d.companion);
+  s.shake = num(s.shake, 0, 2, 1); s.cameraZoom = num(s.cameraZoom, 0.3, 3, 1); s.touch.scale = num(s.touch.scale, 0.5, 2, 1); s.touch.opacity = num(s.touch.opacity, 0.1, 1, d.touch.opacity);
+  // Freiwillige Felder: gültig begrenzen, Ungültiges entfernen (dann greift der Standard der Oberfläche)
+  const optional = <T extends object, K extends keyof T>(o: T, k: K, fix: (v: unknown) => T[K] | undefined) => { if (o[k] === undefined) return; const v = fix(o[k]); if (v === undefined) delete o[k]; else o[k] = v; };
+  const limit = (lo: number, hi: number) => (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined), flag = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
+  optional(s, 'uiScale', limit(0.6, 1.8)); optional(s, 'seenHints', (v) => (Array.isArray(v) ? strings(v) : undefined)); for (const k of ['highContrast', 'toggleGuard', 'toggleSprint', 'hints'] as const) optional(s, k, flag);
+  optional(s.touch, 'offsetX', limit(-400, 400)); optional(s.touch, 'offsetY', limit(-400, 400)); optional(s.touch, 'attackHold', (v) => (v === 'heavy' || v === 'repeat' ? v : undefined)); return s;
+}
+
+/** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */
+export function assertSave(raw: unknown): asserts raw is Raw { if (!isObj(raw) || (!Array.isArray(raw.characters) && !isObj(raw.resources))) throw new Error('Das ist kein Spielstand von Rogue Duo: Eclipse.'); }
+export function repairProfile(raw: unknown): Repaired {
+  assertSave(raw);
+  const issues: string[] = [], d = newProfile(), hub = obj(raw.hub), story = obj(raw.story), market = obj(hub.market), sanct = obj(hub.sanctuary), ids = new Set<string>(), uids = new Set<string>();
+  const characters = list(raw.characters).map((c) => repairCharacter(c, issues, ids, uids)).filter((c) => c !== null);
+  const sanctuary: Record<string, number> = {}; let vow = false; for (const s of SANCTUARY) { const r = int(sanct[s.id], 0, s.maxRank, 0); if (r && !(s.group && vow)) { sanctuary[s.id] = r; vow ||= !!s.group; } }
+  const bosses: ProfileSave['story']['bosses'] = {}; for (const b of BOSS_IDS) if (DIFFICULTY_IDS.includes(obj(story.bosses)[b])) bosses[b] = obj(story.bosses)[b];
+  const flags: Record<string, number> = {}; for (const [k, v] of Object.entries(obj(story.flags))) if (typeof v === 'number' && Number.isFinite(v)) flags[k] = v; else if (v === true) flags[k] = 1;
+  const profile: ProfileSave = {
+    ...(raw as ProfileSave), version: SAVE_VERSION, createdAt: num(raw.createdAt, 0, 1e15, d.createdAt), updatedAt: num(raw.updatedAt, 0, 1e15, d.updatedAt), characters, activeCharacter: characters.some((c) => c.id === raw.activeCharacter) ? raw.activeCharacter : characters[0]?.id ?? null,
+    resources: Object.fromEntries(RESOURCE_IDS.map((r) => [r, int(obj(raw.resources)[r], 0, RESOURCE_CAP, 0)])) as ProfileSave['resources'],
+    hub: { ...hub, buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, int(obj(hub.buildings)[b], 0, 3, 0)])) as ProfileSave['hub']['buildings'], sanctuary,
+      market: { ...market, seed: int(market.seed, 1, 2 ** 32, 1), items: list(market.items).flatMap((o) => { const item = repairItem(o?.item); return item && Number.isFinite(o.price) && o.price >= 0 ? [{ ...o, item, price: Math.round(o.price), sold: o.sold === true }] : []; }) } },
+    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals) },
+    settings: repairSettings(raw.settings),
+  };
+  updateUnlocks(profile); return { profile, issues };
+}
