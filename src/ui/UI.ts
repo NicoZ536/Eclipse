@@ -36,7 +36,7 @@ class UiShell implements Ui {
     installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, h('div.layer.layer-toast', this.toastBox));
     this.measure(); this.applySettings();
     addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
-    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { this.closeAll(); this.dropDialog(); this.mountHud(); });
+    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else { this.closeAll(); this.dropDialog(); } this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
     app.on('profile', () => this.refresh()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
@@ -48,7 +48,11 @@ class UiShell implements Ui {
   }
 
   // ---- Bildschirme
+  /** Ein Ausbau baut die Zuflucht mitten in einer Aktion neu auf; das Fenster, aus dem er kam, bleibt dann offen. */
+  private acting = false; private rebuilt = false;
   private showScreen(s: ScreenId) {
+    if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
+    this.rebuilt = false;
     this.screen?.dispose?.(); this.screen = null; this.closeAll(); this.dropDialog();
     const make = SCREENS[s]; this.screen = make ? make(this) : null; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput();
@@ -111,7 +115,7 @@ class UiShell implements Ui {
   private askHost: HTMLElement | null = null;
   private answer(v: boolean) { const f = this.asking; this.asking = null; this.askHost?.remove(); this.askHost = null; this.syncInput(); f?.(v); }
   act(action: MetaAction, success?: string, sound: Parameters<AudioApi['ui']>[0] = 'success'): ActionResult {
-    const r = this.app.act(action); this.audio.ui(r.ok ? sound : 'error');
+    this.acting = true; let r: ActionResult; try { r = this.app.act(action); } finally { this.acting = false; } this.audio.ui(r.ok ? sound : 'error');
     if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else {
       // Erreichte Ziele hängen an der Meldung der Aktion; auf dem Telefon wird daraus sonst ein Textblock.
       const [own = '', ...goals] = (r.message ?? '').split(/(?: · |^)Ziel erreicht: /); const text = success ?? own;
