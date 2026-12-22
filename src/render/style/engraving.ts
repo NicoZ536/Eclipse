@@ -36,23 +36,26 @@ float engLines(float c, float width) {
   float ink = max(1.0 - smoothstep(we - aa, we + aa, even), (1.0 - smoothstep(wo - aa, wo + aa, odd)) * smoothstep(0.0, 0.08, wo));
   return ink * smoothstep(0.0, 0.12, width);
 }
+// Unruhe der Hand: 0..1, fest am Ort. Strichstärke schwillt damit an und ab, helle Striche brechen ab.
+float engWaver(vec3 p) { return 0.5 + 0.28 * sin(p.x * 2.3 + 1.9 * sin(p.z * 1.7 + p.y)) + 0.22 * sin(p.z * 3.1 - p.y * 2.7 + 1.6 * sin(p.x * 2.9)); }
 // Punktierung (Stein, Moos, Laub): Schnittpunkte zweier Linienscharen.
 float engDots(vec3 p, vec3 n, float tone) {
   p += 0.05 * sin(p.yzx * 4.1 + 0.7) + 0.02 * sin(p.zxy * 13.0);
   bool flat_ = abs(n.y) > 0.72;
   vec3 a = flat_ ? vec3(0.8244, 0.1206, 0.5529) : vec3(0.4983, 0.8305, 0.2491), b = flat_ ? vec3(-0.4989, 0.1197, 0.8584) : vec3(0.5872, -0.6992, -0.4078);
-  float w = clamp((1.0 - tone) * 1.05 - 0.06, 0.0, 0.92);
+  float w = clamp((1.0 - tone) * 0.95 - 0.06, 0.0, 0.6) * (0.75 + 0.5 * engWaver(p));
   return min(engLines(dot(p, a), w), engLines(dot(p, b), w));
 }
 // Schraffur an Punkt p (Ruhe- oder Weltlage) mit Normale n; a0 = Vorzugsrichtung (0 = nach Lage der Fläche).
 float engHatchAt(vec3 p, vec3 n, vec3 a0, float tone) {
   p += 0.035 * sin(p.yzx * 5.3 + 1.7) + 0.012 * sin(p.zxy * 17.0); // ruhige Hand, keine Maschine
   bool flat_ = abs(n.y) > 0.72;
-  vec3 a = flat_ ? vec3(0.8244, 0.1206, 0.5529) : vec3(0.2125, 0.9659, 0.1545), b = flat_ ? vec3(-0.4989, 0.1197, 0.8584) : vec3(0.6502, 0.5375, -0.5375);
+  vec3 a = flat_ ? vec3(0.8244, 0.1206, 0.5529) : vec3(0.2125, 0.9659, 0.1545), b = flat_ ? vec3(0.1700, 0.1200, 0.9781) : vec3(0.5931, 0.7415, -0.3138);
   if (dot(a0, a0) > 0.1) { a = normalize(a0); b = normalize(cross(a, n) + a * 0.45); }
   float dark = 1.0 - tone;
-  float h = engLines(dot(p, a), clamp((dark - 0.16) * 0.95, 0.0, 0.8));
-  h = max(h, engLines(dot(p, b), clamp((dark - 0.56) * 1.25, 0.0, 0.62)));
+  float v = engWaver(p), v2 = engWaver(p.zxy * 1.3 + 4.0);
+  float h = engLines(dot(p, a), clamp((dark - 0.16) * 0.95, 0.0, 0.72) * (0.62 + 0.76 * v)) * smoothstep(0.02, 0.2, v + dark * 1.1 - 0.45);
+  h = max(h, engLines(dot(p, b), clamp((dark - 0.68) * 1.5, 0.0, 0.5) * (0.5 + v2)) * smoothstep(0.25, 0.5, v2));
   return h;
 }
 `;

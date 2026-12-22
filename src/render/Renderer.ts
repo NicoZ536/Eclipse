@@ -14,7 +14,7 @@ import { createTextures, type BakedTextures } from './core/textures';
 import { createWorldUniforms } from './core/world';
 import { Post } from './post';
 import { engraveUniforms } from './style/engraving';
-import { deviceInfo, Governor, guessTier, qualityFor, type QualitySettings, type Tier } from './quality';
+import { deviceInfo, Governor, guessTier, pixelScale, qualityFor, type QualitySettings, type Tier } from './quality';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte und Nachbearbeitung. */
 class Renderer implements RenderApi {
@@ -44,7 +44,7 @@ class Renderer implements RenderApi {
   setBackdrop(b: Backdrop | null) { this.back?.dispose(); this.back = null; this.backSpec = b; if (b) { this.back = createBackdrop(b, { q: this.q, u: this.u, tex: this.tex, lights: this.lights }); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back) this.post?.warm(this.gl, this.back.scene, this.back.camera); this.gov.rest(3); } else if (this.env) this.post?.theme(this.env.theme); }
   applySettings(s: SettingsSave) { this.rig.zoom = s.cameraZoom; this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion;
     if (s.quality !== this.choice) { this.choice = s.quality; const t = s.quality === 'auto' ? this.device : s.quality; this.gov = new Governor(s.quality === 'auto', t); this.setTier(t); this.resize(); } }
-  resize() { const w = innerWidth, h = innerHeight, base = Math.min(devicePixelRatio, 2) * this.q.renderScale, r = base * this.gov.scale, c = this.post ? base : r; if (this.gl.getPixelRatio() !== c) this.gl.setPixelRatio(c); this.gl.setSize(w, h, false); this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r; engraveUniforms.uResolution.value.set(w * r, h * r); engraveUniforms.uLinePx.value = Math.max(4.4, 4.6 * r); engraveUniforms.uOutlinePx.value = Math.max(1.1, 1.25 * r); }
+  resize() { const w = innerWidth, h = innerHeight, p = pixelScale(w, h, devicePixelRatio, this.q, this.gov.scale), r = p.ratio, c = this.post ? p.base : r; this.gov.min = p.min; if (this.gl.getPixelRatio() !== c) this.gl.setPixelRatio(c); this.gl.setSize(w, h, false); this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r; engraveUniforms.uResolution.value.set(w * r, h * r); engraveUniforms.uLinePx.value = Math.max(4.4, 4.6 * r); engraveUniforms.uOutlinePx.value = Math.max(1.1, 1.25 * r); }
   /** Die Stilvorgabe legt die Blickrichtung fest */ rotateCamera(_d: number) {} zoomCamera(d: number) { this.rig.zoomBy(d); }
   handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); }
   frame(s: GameSession | null, dt: number) {
