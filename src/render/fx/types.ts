@@ -1,0 +1,42 @@
+import type * as THREE from 'three';
+import type { GameSession } from '../../contracts/app';
+import type { SimEvent } from '../../contracts/sim';
+import type { LightPool } from '../core/lights';
+import type { BakedTextures } from '../core/textures';
+import type { WorldUniforms } from '../core/world';
+import type { Figure } from '../figures';
+import type { QualitySettings } from '../quality';
+
+/** Was Effekte vom Renderer benutzen dürfen. */
+export interface FxCtx {
+  scene: THREE.Scene; q: QualitySettings; u: WorldUniforms; tex: BakedTextures; lights: LightPool;
+  figure(id: number): Figure | undefined;
+  /** Kameraerschütterung 0..1, mit Entfernung abnehmend */ shake(x: number, z: number, power: number): void;
+  /** gerichteter Kamerastoß in Metern */ kick(dir: number, amount: number): void;
+  /** Bildschirmblitz */ flash(color: string, strength: number, dur: number): void;
+  /** Druckwelle als Bildverzerrung */ shock(x: number, z: number, strength: number): void;
+  /** Trefferstopp der Darstellung für Akteure in Sekunden */ hitstop(ids: number[], sec: number): void;
+  heightAt(x: number, z: number): number;
+}
+export interface Fx { handle(e: SimEvent, s: GameSession): void; update(dt: number, s: GameSession | null, cam: THREE.Camera): void; /** Karte gewechselt: alles leeren */ reset(): void; dispose(): void }
+
+/** Felder des 4×4-Sprite-Atlas (core/textures.ts, SPRITE) */
+export const SPR = { glow: 0, smoke: 1, streak: 2, star: 3, ring: 4, leaf: 5, shard: 6, flame: 7, impact: 8, bolt: 9, rune: 10, splat: 11, bubble: 12, ash: 13, soft: 14, cracks: 15 } as const;
+export type Range = number | [number, number];
+/** Partikelstoß. Alle Angaben in Metern/Sekunden/Radiant; Bewegung wird vollständig im Vertexshader berechnet. */
+export interface Burst {
+  sprite: number; n: number; x: number; y: number; z: number; /** Streuradius am Start */ r?: number; /** true = nur auf dem Kreisrand starten */ rim?: boolean;
+  /** Hauptrichtung (Gierwinkel) und halber Öffnungswinkel; ohne dir rundum */ dir?: number; spread?: number;
+  /** waagerechte Geschwindigkeit; negativ = nach innen */ speed?: Range; /** senkrechte Geschwindigkeit */ up?: Range; gravity?: number; drag?: number;
+  life: Range; delay?: Range; size: Range; /** Endgröße als Faktor */ grow?: number; color: string; /** Farbe am Ende */ color2?: string; alpha?: number;
+  /** 0 = deckend, 1 = additiv */ add?: number; /** Helligkeit > 1 löst Bloom aus */ hdr?: number; /** Streckung entlang der Geschwindigkeit */ stretch?: number; spin?: number;
+}
+export interface Decal { sprite: number; x: number; z: number; r: number; rot?: number; color: string; life: number; /** Startgröße als Faktor von r */ from?: number; alpha?: number; add?: number; hdr?: number }
+/** Gemeinsame Zeichenwerkzeuge aller Effektmodule (Mengen werden intern mit q.particles skaliert). */
+export interface FxKit {
+  ctx: FxCtx; emit(b: Burst): void;
+  /** Bodenabdruck: Risse, Brandfleck, Ring, Runenkreis */ decal(d: Decal): void;
+  /** Blitz/Strahl zwischen zwei Punkten */ beam(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: string, width: number, life: number, jag?: number): void;
+  /** Schwungspur: Bogen um (x,z), Richtung dir, Gesamtwinkel arc, tilt neigt die Ebene; side ±1 = Schlagrichtung */ slash(x: number, y: number, z: number, dir: number, r: number, arc: number, color: string, life: number, o?: { side?: number; tilt?: number; width?: number; hdr?: number }): void;
+}
+export interface FxModule { handle?(e: SimEvent, s: GameSession): void; update?(dt: number, s: GameSession | null, cam: THREE.Camera): void; reset?(): void; dispose(): void }

@@ -1,0 +1,18 @@
+/**
+ * Bilder der Umgebungs-Testszene ohne Echtzeit (jedes Bild wird gerechnet, nicht abgewartet):
+ * node src/render/dev/shot.mjs <zielordner> [--region woods] [--real] [--seed 7] [--size 1280x720] [--eval "js nach dem Laden"] <ansicht>...
+ * Ansicht: name[:zoom[:yaw[:bilder]]] mit name = PropKind | g_<bodenart> | s_<randfüllung> | "x,z". Beispiel: tree_pine:0.7 s_cliff:1:0.8 g_path
+ * --js "code" je Ansicht nach dem Rechnen ausführen (z. B. "__dev.emit({...}); __dev.step(4)").
+ */
+import { chromium } from '@playwright/test';
+import { createServer } from 'vite';
+import { mkdirSync } from 'node:fs';
+const a = process.argv.slice(2), take = (n, d) => { const i = a.indexOf('--' + n); if (i < 0) return d; return a.splice(i, 2)[1]; }, flag = (n) => { const i = a.indexOf('--' + n); if (i < 0) return false; a.splice(i, 1); return true; };
+const region = take('region', 'woods'), seed = take('seed', '7'), real = flag('real'), [width, height] = take('size', '1280x720').split('x').map(Number), ev = take('eval', ''), js = take('js', ''), out = a.shift(); mkdirSync(out, { recursive: true });
+const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir: `node_modules/.vite-dev-${process.pid}`, logLevel: 'error' }); await server.listen();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await browser.newPage({ viewport: { width, height } }), errors = [];
+page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 1500)); });
+await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/environment.html?region=${region}&seed=${seed}${real ? '&real' : ''}`); let ok = true; await page.waitForFunction(() => window.__dev, null, { timeout: 120000 }).catch(() => (ok = false));
+if (ok) { console.log('Aufbau ms:', Math.round(await page.evaluate(() => __dev.buildMs))); if (ev) console.log('eval:', JSON.stringify(await page.evaluate(ev)));
+  for (const v of a) { const [n, z = '1', y = '0', f = '12'] = v.split(':'), at = n.includes(',') ? n.split(',').map(Number) : n, perf = await page.evaluate(([q, zz, yy, ff]) => ({ ...__dev.look(q, zz, yy, ff) }), [at, +z, +y, +f]); if (js) await page.evaluate(js); const file = `${out}/${region}_${v.replace(/[:,]/g, '-')}.png`; await page.evaluate(() => __dev.step(1)); await page.screenshot({ path: file }); console.log(file, `Drawcalls ${perf.drawCalls}, Dreiecke ${perf.triangles}`); } }
+const uniq = [...new Set(errors)].filter((e) => !/GPU stall|GL Driver Message/.test(e)); console.log('Fehler:', uniq.length ? uniq.join('\n') : 'keine'); await browser.close(); await server.close(); (await import('node:fs')).rmSync(`node_modules/.vite-dev-${process.pid}`, { recursive: true, force: true }); process.exit(uniq.length ? 1 : 0);

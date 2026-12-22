@@ -1,7 +1,13 @@
-import type * as THREE from 'three';
-import type { GameSession } from '../../contracts/app';
-import type { SimEvent } from '../../contracts/sim';
-import type { QualitySettings } from '../quality';
-/** Projektile, Zonen, Telegraphen, Partikel, Beute, Schadenszahlen-Anker. Paket „Umgebung, Effekte & Performance“. */
-export interface Fx { handle(e: SimEvent, s: GameSession): void; update(dt: number, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }
-export function createFx(_scene: THREE.Scene, _q: QualitySettings): Fx { return { handle() {}, update() {}, dispose() {} }; }
+import type { Fx, FxCtx, FxModule } from './types';
+import { createKit } from './kit';
+import { createEventFx } from './events';
+import { createTelegraphs } from './telegraphs';
+import { createZones } from './zones';
+import { createProjectiles } from './projectiles';
+import { createLoot } from './loot';
+export type { Fx, FxCtx } from './types';
+/** Projektile, Zonen, Telegraphen, Partikel, Beute: setzt die Effektmodule auf gemeinsamen Zeichenwerkzeugen zusammen. */
+export function createFx(ctx: FxCtx): Fx {
+  const k = createKit(ctx), mods: FxModule[] = [createEventFx(k), createTelegraphs(k), createZones(k), createProjectiles(k), createLoot(k)];
+  return { handle(e, s) { for (const m of mods) m.handle?.(e, s); }, update(dt, s, cam) { for (const m of mods) m.update?.(dt, s, cam); k.update(dt, cam); }, reset() { for (const m of mods) m.reset?.(); k.reset(); }, dispose() { for (const m of mods) m.dispose(); k.dispose(); } };
+}

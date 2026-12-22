@@ -1,0 +1,42 @@
+import * as THREE from 'three';
+import type { Theme } from './environment/theme';
+
+const VERT = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
+const DOWN = `varying vec2 vUv; uniform sampler2D tex; uniform vec2 px; uniform float first; void main(){ vec3 a=texture2D(tex,vUv+px*vec2(-1.,-1.)).rgb,b=texture2D(tex,vUv+px*vec2(1.,-1.)).rgb,c=texture2D(tex,vUv+px*vec2(-1.,1.)).rgb,d=texture2D(tex,vUv+px*vec2(1.,1.)).rgb;
+ if(first>.5){ vec4 w=1./(1.+vec4(max(a.r,max(a.g,a.b)),max(b.r,max(b.g,b.b)),max(c.r,max(c.g,c.b)),max(d.r,max(d.g,d.b)))); vec3 s=(a*w.x+b*w.y+c*w.z+d*w.w)/dot(w,vec4(1.)); float l=max(s.r,max(s.g,s.b)); s*=smoothstep(.75,1.9,l); gl_FragColor=vec4(min(s,vec3(24.)),1.); } else gl_FragColor=vec4((a+b+c+d)*.25,1.); }`;
+const UP = `varying vec2 vUv; uniform sampler2D tex; uniform vec2 px; uniform float k; void main(){ vec3 s=texture2D(tex,vUv).rgb*4.; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i&1)==0?-1.:1.); s+=texture2D(tex,vUv+px*o).rgb*2.; s+=texture2D(tex,vUv+px*(i<2?vec2(o.x*1.4,0.)*(o.y):vec2(0.,o.y*1.4))).rgb; } gl_FragColor=vec4(s/16.*k,1.); }`;
+const FINAL = `varying vec2 vUv; uniform sampler2D tex,bloom; uniform float bloomK,sat,vig,danger,time,flashK; uniform vec3 lo,hi,flash; uniform vec4 shock; uniform float aspect;
+void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*vec2(aspect,1.); float r=length(d); float w=smoothstep(.09,0.,abs(r-shock.z)); uv-=normalize(d+1e-5)*w*shock.w*.035/vec2(aspect,1.); }
+ vec3 c=texture2D(tex,uv).rgb+texture2D(bloom,uv).rgb*bloomK; c+=flash*flashK; gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ vec3 g=gl_FragColor.rgb; float l=dot(g,vec3(.25,.6,.15)); g=mix(vec3(l),g,sat); g=g*mix(vec3(1.),hi,smoothstep(.25,.95,l))+lo*(1.-smoothstep(0.,.5,l))*.32; g=mix(g,g*g*(3.-2.*g),.22);
+ vec2 q=(vUv-.5)*vec2(min(aspect,1.8)/1.6,1.); float v=smoothstep(.38,.95,length(q)*1.15); g*=1.-v*vig; g=mix(g,g*vec3(1.05,.42,.5),v*danger*.55);
+ g+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453)-.5)*.016; gl_FragColor=vec4(g,1.); }`;
+
+/** Schlanke Nachbearbeitung: HDR-Szene → Bloom-Pyramide → Tonemapping, Farbkorrektur, Vignette, Druckwelle. */
+export class Post {
+  private rt: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private scene = new THREE.Scene(); private cam = new THREE.Camera(); private quad: THREE.Mesh; private down: THREE.ShaderMaterial; private up: THREE.ShaderMaterial; private fin: THREE.ShaderMaterial;
+  private flashT = 0; private flashD = 1; private flashS = 0; private shockT = 9; private shockS = 0;
+  constructor(samples: number) {
+    const o = { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: true, samples }); for (let i = 0; i < 5; i++) this.mips.push(new THREE.WebGLRenderTarget(4, 4, o));
+    const M = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, toneMapped = false, blending: THREE.Blending = THREE.NoBlending) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped, blending });
+    this.down = M(DOWN, { tex: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } }); this.up = M(UP, { tex: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.9 } }, false, THREE.AdditiveBlending);
+    this.fin = M(FINAL, { tex: { value: null }, bloom: { value: null }, bloomK: { value: 0.55 }, sat: { value: 1 }, vig: { value: 0.55 }, danger: { value: 0 }, time: { value: 0 }, flashK: { value: 0 }, lo: { value: new THREE.Color() }, hi: { value: new THREE.Color(1, 1, 1) }, flash: { value: new THREE.Color() }, shock: { value: new THREE.Vector4() }, aspect: { value: 1 } }, true);
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.fin); this.quad.frustumCulled = false; this.scene.add(this.quad);
+  }
+  setSize(w: number, h: number) { this.rt.setSize(w, h); this.mips.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.fin.uniforms.aspect!.value = w / h; }
+  /** Tönung im Anzeigefarbraum */ theme(t: Theme) { const u = this.fin.uniforms; u.lo!.value.set(t.gradeLo).convertLinearToSRGB(); u.hi!.value.set(t.gradeHi).convertLinearToSRGB(); u.sat!.value = t.sat; }
+  flash(c: string, s: number, d: number) { this.fin.uniforms.flash!.value.set(c); this.flashS = s; this.flashD = d; this.flashT = d; }
+  shock(x: number, y: number, s: number) { const v = this.fin.uniforms.shock!.value; v.x = x; v.y = y; this.shockT = 0; this.shockS = s; }
+  render(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, dt: number, danger: number) {
+    const u = this.fin.uniforms, pass = (m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) => { this.quad.material = m; gl.setRenderTarget(to); gl.render(this.scene, this.cam); };
+    this.flashT = Math.max(0, this.flashT - dt); u.flashK!.value = this.flashS * (this.flashT / this.flashD) ** 2; this.shockT += dt * 1.9; u.shock!.value.z = this.shockT * 0.9; u.shock!.value.w = this.shockS * Math.max(0, 1 - this.shockT); u.time!.value = (u.time!.value + dt * 60) % 997; u.danger!.value = danger;
+    gl.setRenderTarget(this.rt); gl.clear(); gl.render(scene, cam); const calls = gl.info.render.calls, tris = gl.info.render.triangles, ac = gl.autoClear; gl.autoClear = false;
+    let src = this.rt; this.mips.forEach((m, i) => { this.down.uniforms.tex!.value = src.texture; this.down.uniforms.px!.value.set(0.5 / m.width, 0.5 / m.height); this.down.uniforms.first!.value = i ? 0 : 1; pass(this.down, m); src = m; });
+    for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]!; this.up.uniforms.tex!.value = m.texture; this.up.uniforms.px!.value.set(1 / m.width, 1 / m.height); pass(this.up, this.mips[i - 1]!); }
+    u.tex!.value = this.rt.texture; u.bloom!.value = this.mips[0]!.texture; pass(this.fin, null); gl.autoClear = ac; return { calls: calls + 10, tris };
+  }
+  dispose() { this.rt.dispose(); for (const m of this.mips) m.dispose(); this.down.dispose(); this.up.dispose(); this.fin.dispose(); this.quad.geometry.dispose(); }
+}
