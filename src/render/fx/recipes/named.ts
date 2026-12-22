@@ -58,7 +58,13 @@ const blink: Draw = (st, e, c) => {
 /** Strahl zwischen zwei Akteuren mit wandernden Funken; Richtung = Fluss von → nach. Ohne Ziel sammelt sich dieselbe Kraft am Ort. */
 const flow = (color: string, core: string, jag = 0, el: Element = 'spirit'): Draw => (st, e) => {
   const k = st.k; if (e.x2 === undefined || e.z2 === undefined) { gather(k, el, e.x, 1.1, e.z, Math.max(1, e.r * 0.7), 0.4, 16); motes(k, e.x, e.z, e.r * 0.5, 8, color); return; }
-  const L = Math.hypot(e.x2 - e.x, e.z2 - e.z), an = Math.atan2(e.x2 - e.x, e.z2 - e.z); k.beam(e.x, 1.15, e.z, e.x2, 1.15, e.z2, color, 0.13, 0.5, jag); k.beam(e.x, 1.1, e.z, e.x2, 1.1, e.z2, core, 0.05, 0.36, jag);
+  const L = Math.hypot(e.x2 - e.x, e.z2 - e.z), an = Math.atan2(e.x2 - e.x, e.z2 - e.z);
+  if (L < 0.7) { // auf sich selbst: Blütenkranz geht am Boden auf, Blätter steigen in zwei Bahnen um den Leib
+    k.decal({ sprite: SPR.rune, x: e.x, z: e.z, r: 1.9, color, life: 0.8, hdr: 1.4, from: 0.3 }); k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: 2.1, color: core, life: 0.5, hdr: 1.5, from: 0.2 }); k.pillar(e.x, e.z, 3.4, 0.8, color, 0.55, 1.4);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU * 1.5; k.emit({ sprite: SPR.leaf, n: 1, x: e.x + Math.sin(a) * 0.8, y: 0.2 + i * 0.05, z: e.z + Math.cos(a) * 0.8, dir: a + 1.9, spread: 0.1, speed: 2.2, up: [1.6, 2.6], drag: 1.1, delay: i * 0.025, life: [0.7, 1], size: [0.24, 0.38], color: core, color2: el === 'shadow' ? '#2a0f48' : '#2f5a2c', hdr: 1.3, spin: 2 }); }
+    motes(k, e.x, e.z, 0.9, 8, color); return;
+  }
+  k.beam(e.x, 1.15, e.z, e.x2, 1.15, e.z2, color, 0.13, 0.5, jag); k.beam(e.x, 1.1, e.z, e.x2, 1.1, e.z2, core, 0.05, 0.36, jag);
   k.emit({ sprite: SPR.glow, n: 5 + L, x: e.x, y: 1.1, z: e.z, r: 0.2, dir: an, spread: 0.03, speed: L / 0.42, delay: [0, 0.22], life: 0.42, size: [0.16, 0.3], grow: 0.6, color, hdr: 1.8 }); k.emit({ sprite: SPR.ring, n: 1, x: e.x2, y: 1.1, z: e.z2, life: 0.3, delay: 0.25, size: 0.6, grow: 2, color, hdr: 1.6 });
 };
 /** Funke springt über: gezackter Faden, Treffer am Ziel */
