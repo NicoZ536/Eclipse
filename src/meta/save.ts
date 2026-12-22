@@ -28,8 +28,8 @@ export interface SaveStore {
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR, STEP = [10 * MINUTE, HOUR, DAY] as const;
 const BACKUPS = ['backup1', 'backup2', 'backup3'] as const;
-/** Stände außerhalb der Staffelung: anderes Fenster (aktuell, früher) und vor dem letzten Import */
-const EXTRA = ['conflict', 'conflictOld', 'beforeImport'] as const;
+/** Stände außerhalb der Staffelung: andere Fenster (gemeldet wird `conflict`, `conflict2` wartet, `conflictOld` ist gemeldet) und vor dem letzten Import */
+const EXTRA = ['conflict', 'conflict2', 'conflictOld', 'beforeImport'] as const;
 const MAIN: unique symbol = Symbol('Hauptstand');
 /** Vergleichbarer Inhalt ohne Zeitstempel des Speicherns */
 const content = (p: unknown): string => JSON.stringify({ ...(p as ProfileSave), updatedAt: 0 });
@@ -37,9 +37,9 @@ type Good = Extract<Head, { raw: unknown }>;
 const intact = (t: string | undefined): Good | null => { const h = open(t); return h.state === 'ok' ? h : null; };
 
 interface SaveContext {
-  writer: string; seen: number; time: number;
+  writer: string; /** Prüfsummen der beim Laden gelesenen Hauptstände: alles andere von fremder Hand kam danach */ known: ReadonlySet<string>; /** davon der tatsächlich geladene */ loaded?: string; time: number;
   /** Stand vor einem Import, eigenes Fach; `MAIN` = der bisherige Hauptstand */ keep?: string | typeof MAIN | null;
-  /** Inhalt des letzten Imports: wird nicht selbst als „vorher“ abgelegt */ imported?: string | null;
+  /** Inhalte dieser Sitzung, die aus Importen stammen: werden nicht selbst als „vorher“ abgelegt */ imported?: ReadonlySet<string>;
   /** gemeldeten Konflikt ablegen */ settled?: boolean;
   /** bei fremdem Stand anhalten */ guard?: boolean
 }
@@ -49,12 +49,20 @@ interface SaveContext {
  */
 export function planSave(now: Entries, text: string, o: SaveContext): Changes {
   const out: Changes = { main: text }; if (o.keep && o.keep !== MAIN) out.beforeImport = o.keep;
-  if (o.settled && now.conflict !== undefined) { out.conflictOld = now.conflict; out.conflict = null; }
+  if (o.settled && now.conflict !== undefined) { out.conflictOld = now.conflict; out.conflict = now.conflict2 ?? null; if (now.conflict2 !== undefined) out.conflict2 = null; }
   if (now.main === undefined) return out;
   const main = intact(now.main); if (!main) return { ...out, broken: now.main };
-  if (o.keep === MAIN && content(main.raw) !== o.imported) out.beforeImport = now.main;
+  if (o.keep === MAIN && !o.imported?.has(content(main.raw))) out.beforeImport = now.main;
   if (main.env.version > SAVE_VERSION) throw new NewerSaveError();
-  if (main.env.writer !== o.writer && main.env.rev > o.seen) { if (o.guard) throw new StaleSaveError(); out.conflict = now.main; }
+  // Der Zähler steigt über den vorgefundenen Stand hinaus, auch wenn die Uhr zurückgestellt wurde
+  const own = JSON.parse(text) as { rev: number }; if (own.rev <= main.env.rev) out.main = JSON.stringify({ ...own, rev: main.env.rev + 1 });
+  if (main.env.writer !== o.writer) {
+    if (!o.known.has(main.env.checksum)) {
+      if (o.guard) throw new StaleSaveError();
+      const waiting = o.settled ? null : intact(now.conflict); if (waiting && waiting.env.writer !== main.env.writer && waiting.env.writer !== o.writer) out.conflict2 = now.conflict!; // drittes Fenster
+      out.conflict = now.main;
+    } else if (o.loaded && main.env.checksum !== o.loaded) out.conflictOld ??= now.main; // die andere Ablage hatte einen neueren Stand
+  }
   const b = BACKUPS.map((k) => ({ text: now[k], t: intact(now[k])?.env.savedAt ?? null })), age = (a: number, c: number) => Math.abs(a - c);
   if (b[0]!.t === null || age(o.time, b[0]!.t) >= STEP[0]) {
     if (b[0]!.t !== null && (b[1]!.t === null || age(b[0]!.t, b[1]!.t) >= STEP[1])) {
@@ -70,8 +78,7 @@ const summary = (raw: unknown): string => { const l = (raw as ProfileSave | null
 
 export function createSaveStore(backends: Backend[] = browserBackends(), options: SaveOptions = {}): SaveStore {
   const stores = backends.length ? backends : [memoryBackend()], writer = newId();
-  /** höchster Zählerstand beim Laden: Alles Neuere von fremder Hand stammt aus einem gleichzeitig offenen Fenster */
-  let loadedRev = 0, rev = 0, keep: string | typeof MAIN | null = null, imported: string | null = null, settled = false, guard = !!options.onConflict, report: LoadReport = { source: 'new', savedAt: 0, issues: [], message: null };
+  let known: ReadonlySet<string> = new Set(), loaded: string | undefined, rev = 0, keep: string | typeof MAIN | null = null, settled = false, guard = !!options.onConflict, report: LoadReport = { source: 'new', savedAt: 0, issues: [], message: null };
 
   /** Liest alle Ablagen, jede mit einem zweiten Versuch. */
   async function readAll(): Promise<{ entries: Entries[]; failed: boolean }> {
@@ -84,7 +91,7 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
     const newest = (l: Head[], state: 'ok' | 'damaged') => (l.filter((h) => h.state === state) as Good[]).sort((a, b) => b.env.rev - a.env.rev || b.env.savedAt - a.env.savedAt);
     const mains = heads(['main']), backups = heads(BACKUPS), extra = heads(EXTRA), conflict = heads(['conflict']), all = [...mains, ...backups, ...extra];
     settled = false; if ([...mains, ...backups].some((h) => h.state === 'ok' && h.env.version > SAVE_VERSION)) throw new NewerSaveError();
-    rev = loadedRev = Math.max(0, ...newest(all, 'ok').map((h) => h.env.rev));
+    known = new Set([...newest(mains, 'ok'), ...newest(mains, 'damaged')].map((h) => h.env.checksum)); rev = Math.max(0, ...newest(all, 'ok').map((h) => h.env.rev));
     const from = (l: Good[], source: LoadReport['source']) => l.map((h) => ({ h, source }));
     // Der neueste heile Stand gewinnt; Stände anderer Fenster zählen nur, wenn kein Hauptstand heil ist
     const good = [...from(newest(mains, 'ok'), 'main'), ...from(newest(newest(mains, 'ok').length ? backups : [...backups, ...extra], 'ok'), 'backup')].sort((a, b) => b.h.env.rev - a.h.env.rev || b.h.env.savedAt - a.h.env.savedAt);
@@ -94,7 +101,7 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
         const { profile, issues } = restoreRaw(h.raw, h.env.version), when = new Date(h.env.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
         const other = source === 'main' && newest(conflict, 'ok').find((x) => x.env.checksum !== h.env.checksum); settled = !!other;
         const message = source === 'backup' ? `Der letzte Spielstand war beschädigt. Geladen wurde die Sicherung vom ${when}.` : source === 'repaired' ? 'Dein Spielstand war beschädigt und wurde so weit wie möglich repariert.' : other ? `In einem anderen Fenster gab es einen eigenen Spielstand: ${summary(other.raw)}. Er liegt bei den Sicherungen.` : issues.length ? `Spielstand geprüft: ${issues.join(' ')}` : null;
-        report = { source, savedAt: h.env.savedAt, issues, message }; return profile;
+        loaded = h.env.checksum; report = { source, savedAt: h.env.savedAt, issues, message }; return profile;
       } catch (e) { console.warn('Spielstand nicht verwendbar', e); }
     }
     report = { source: 'new', savedAt: 0, issues: [], message: !backends.length ? 'Dieser Browser speichert nichts. Sichere deinen Spielstand über den Export in den Einstellungen.' : all.length ? 'Der vorhandene Spielstand ist unlesbar. Eine Kopie bleibt erhalten.' : failed ? 'Der Speicher des Browsers antwortet nicht. Lade die Seite neu, falls dein Spielstand fehlt.' : null };
@@ -113,17 +120,21 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
   });
   /** Merkt den laufenden Stand vor, bevor Import oder Wiederherstellung ihn ersetzen. Mehrere Importe nacheinander behalten den ersten. */
   function replaceBy(next: ProfileSave, current?: ProfileSave): ProfileSave {
-    if (!keep) keep = !current ? MAIN : content(current) === imported ? null : seal(current, rev, writer, Date.now());
-    imported = content(next); return next;
+    if (!keep) keep = !current ? MAIN : imported.has(content(current)) ? null : seal(current, rev, writer, Date.now());
+    imported.add(content(next)); return next;
   }
   /** Sichert den Stand in allen Ablagen; Erfolg, sobald mindestens eine ihn bestätigt. */
+  const imported = new Set<string>();
   let asked = backends.every((b) => b.name === 'memory');
   async function save(p: ProfileSave): Promise<void> {
     // Ab dem ersten Charakter darum bitten, dass der Browser den Speicher nicht von sich aus räumt
     if (!asked && p.characters.length) { asked = true; void globalThis.navigator?.storage?.persist?.().catch(() => false); }
     const time = Date.now(); rev = Math.max(rev + 1, time); // fensterübergreifend steigend
-    const text = seal(p, rev, writer, time), o: SaveContext = { writer, seen: loadedRev, time, keep, imported, settled, guard }; // sofort festhalten: das Profil ändert sich weiter
-    const results = await Promise.allSettled(lanes.map((write) => write((now) => planSave(now, text, o))));
+    const text = seal(p, rev, writer, time), o: SaveContext = { writer, known, loaded, time, keep, imported, settled, guard }; // sofort festhalten: das Profil ändert sich weiter
+    const plan = (now: Entries) => planSave(now, text, o), first = guard ? stores.findIndex((s) => s.name === 'localstorage') : -1;
+    // Mit `onConflict` entscheidet zuerst localStorage (sofort): Hält es an, schreibt auch keine andere Ablage
+    const results: PromiseSettledResult<void>[] = []; if (first >= 0) { const [r] = await Promise.allSettled([lanes[first]!(plan)]); if (r!.status === 'rejected' && r!.reason instanceof StaleSaveError) { options.onConflict?.(r!.reason.message); throw r!.reason; } results[first] = r!; }
+    await Promise.all(lanes.map(async (write, i) => { if (i !== first) results[i] = (await Promise.allSettled([write(plan)]))[0]!; }));
     const bad = results.flatMap((r, i) => (r.status === 'rejected' ? [{ name: stores[i]!.name, reason: r.reason as unknown }] : [])), stop = bad.find((b) => b.reason instanceof NewerSaveError || b.reason instanceof StaleSaveError);
     if (stop) { if (stop.reason instanceof StaleSaveError) options.onConflict?.(stop.reason.message); throw stop.reason; } if (bad.length === stores.length) throw bad[0]!.reason;
     if (keep === o.keep) keep = null; settled = false; for (const b of bad) console.warn(`Speicher ${b.name} nicht beschreibbar`, b.reason);
