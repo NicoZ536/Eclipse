@@ -1,0 +1,120 @@
+/** Die „Eclipse-Scheibe“ für Tastatur, Maus und Gamepad: Ultimate im Zentrum, Leben und Energie als Schwingen, Fähigkeiten darunter. */
+import type { ActionId } from '../../contracts/meta';
+import type { AbilityDef } from '../../contracts/defs';
+import type { Actor, SimEvent } from '../../contracts/sim';
+import { Abilities } from '../../sim/registry';
+import { SPECIALS, MAX_LEVEL } from '../../meta/actions';
+import type { Ui } from '../core/ctx';
+import { h, setClass, setStyle, setText } from '../core/dom';
+import { num, num1 } from '../core/format';
+import { attachTip } from '../core/tip';
+import { ELEMENT_COLOR, engravedSvg } from '../icons/icon';
+import { BoonRow, StatusRow, fill, part } from './chips';
+import { alive, keyFor, type HudFrame, type HudPart, type Kit } from './frame';
+import { CooldownTrack, DamageTrail, cooldownText, litRays } from './logic';
+import { corona, discRim, wingLine } from './svg';
+import type { XpTally } from './xp';
+
+/** Eine runde Fähigkeit mit Taste, Abklingzeiger und Zuständen. */
+class Medal {
+  readonly el: HTMLElement; private icon = h('span.m-ic'); private sweep = h('i.m-cd'); private time = h('b.m-t'); private count = h('b.m-n'); private key = h('kbd');
+  private track = new CooldownTrack(); private was = 0; private shown = '';
+  constructor(readonly action: ActionId, cls: string) { this.el = h('div.medal', { class: cls }, h('span.m-plate'), this.icon, this.sweep, this.time, this.count, this.key); }
+  label(ui: Ui) { setText(this.key, keyFor(ui, this.action)); }
+  glyph(id: string, color: string, el?: AbilityDef['element']) { if (this.shown === id) return; this.shown = id; this.icon.innerHTML = engravedSvg(id, el); this.el.style.setProperty('--e', color); }
+  /** Abklingzeit in Sekunden; meldet das Ende mit einem kurzen Aufleuchten. */
+  cooldown(rest: number) {
+    const f = this.track.step(rest); part(this.sweep, Math.ceil(f * 90) / 90); setText(this.time, cooldownText(rest)); setClass(this.el, 'cooling', rest > 0);
+    if (this.was > 0 && rest <= 0) this.flash(); this.was = rest;
+  }
+  amount(v: string) { setText(this.count, v); }
+  flash() { this.el.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: 420, easing: 'ease-out' }); }
+  shake() { shake(this.el); }
+  press(on: boolean) { setClass(this.el, 'pressed', on); }
+}
+const shake = (el: Element) => { el.animate([0, -5, 4, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 260 }); };
+
+/** Schwinge mit Füllung, Spur und Zahl. */
+function wing(cls: string) {
+  const trail = h('i.trail'), body = h('i.fill'), over = h('i.over'), text = h('span.num.tnum');
+  return { el: h('div.wing', { class: cls }, h('div.wing-in', cls === 'life' ? trail : null, body, cls === 'life' ? over : null, h('i.engrave')), h('span.wing-out', { html: wingLine() }), text), trail, body, over, text };
+}
+
+const SLOTS: ActionId[] = ['ability1', 'ability2', 'ability3', 'ability4'];
+export class Dial implements HudPart {
+  readonly el: HTMLElement;
+  private life = wing('life'); private energy = wing('energy'); private stamina = h('i.fill'); private trail = new DamageTrail();
+  private disc = h('div.disc'); private rays: SVGPathElement[]; private ultIcon = h('span.ult-ic'); private ultKey = h('kbd'); private lit = -1; private ultId = '';
+  private medals = SLOTS.map((a) => new Medal(a, 'round')); private potion = new Medal('potion', 'gem potion'); private special = new Medal('special', 'gem special');
+  private statuses: StatusRow; private boons: BoonRow; private xpFill = h('i'); private level = h('b'); private xpEl = h('div.xpline'); private off: () => void; private pressed: ActionId | null = null; private me: Actor | null = null; private kit: Kit | null = null;
+
+  constructor(private ui: Ui, private xp: XpTally) {
+    this.statuses = new StatusRow(ui, { max: 9, tips: true, cls: 'hero' }); this.boons = new BoonRow(ui, 9);
+    this.disc.innerHTML = corona() + discRim(); this.disc.append(this.ultIcon, this.ultKey); this.rays = [...this.disc.querySelectorAll<SVGPathElement>('.corona path')];
+    this.potion.glyph('potion', '#ff8a94');
+    this.xpEl.append(this.xpFill); const low = h('div.xpfoot', h('span', 'Stufe ', this.level), this.xpEl);
+    this.el = h('div.dial-box', h('div.dial', h('div.dial-top', this.statuses.el, this.boons.el), h('div.wings', this.life.el, this.energy.el), h('div.stamina', this.stamina), h('div.medals', this.potion.el, this.medals[0]!.el, this.medals[1]!.el, h('span.gap'), this.medals[2]!.el, this.medals[3]!.el, this.special.el), this.disc), low);
+    this.tips(); this.off = this.listenKeys(); this.refresh();
+  }
+  private tips() {
+    const text = (d: AbilityDef | undefined) => () => describe(d, this.me);
+    this.medals.forEach((m, i) => attachTip(this.ui, m.el, () => text(this.ability(i))()));
+    attachTip(this.ui, this.disc, () => h('div', describe(Abilities.find(this.kit?.ultimate ?? ''), this.me), h('p.faint', `Ladung ${Math.floor(this.me?.ult ?? 0)} %`)));
+    attachTip(this.ui, this.potion.el, () => h('div', h('b', 'Heiltrank'), h('p.dim', 'Heilt sofort einen großen Teil des Lebens.'), h('p.faint', `Noch ${this.me?.potions ?? 0}`)));
+    attachTip(this.ui, this.special.el, () => { const s = SPECIALS.find((x) => x.id === this.kit?.special); return h('div', h('b', s?.name ?? 'Kein Spezialgegenstand'), h('p.dim', s?.desc ?? 'Im Archiv lassen sich Spezialgegenstände freischalten.')); });
+  }
+  private ability = (i: number) => Abilities.find(this.kit?.abilities[i] ?? '');
+  /** Tastendruck am HUD spiegeln: zeigt, welche Fähigkeit abgelehnt wurde. */
+  private listenKeys() {
+    const slot = (code: string) => { const k = this.ui.app.settings.keys; return ([...SLOTS, 'potion', 'special', 'ultimate'] as ActionId[]).find((a) => k[a] === code) ?? null; };
+    const set = (a: ActionId | null, on: boolean) => { if (!a) return; if (on) this.pressed = a; this.medal(a)?.press(on); if (a === 'ultimate') setClass(this.disc, 'pressed', on); };
+    const kd = (e: KeyboardEvent) => { if (!e.repeat) set(slot(e.code), true); }, ku = (e: KeyboardEvent) => set(slot(e.code), false), md = (e: PointerEvent) => set(slot('Mouse' + e.button), true), mu = (e: PointerEvent) => set(slot('Mouse' + e.button), false);
+    addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('pointerdown', md); addEventListener('pointerup', mu);
+    return () => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('pointerdown', md); removeEventListener('pointerup', mu); };
+  }
+  private medal(a: ActionId) { return a === 'potion' ? this.potion : a === 'special' ? this.special : this.medals[SLOTS.indexOf(a)]; }
+
+  refresh() { for (const m of [...this.medals, this.potion, this.special]) m.label(this.ui); setText(this.ultKey, keyFor(this.ui, 'ultimate')); }
+  frame(f: HudFrame) {
+    this.kit = f.kit; const a = (this.me = f.me), st = a.stats, hp = a.hp / st.maxHp, en = a.energy / (st.maxEnergy || 1);
+    fill(this.life.body, hp); fill(this.life.trail, this.trail.step(hp, f.dt)); fill(this.life.over, a.shield / st.maxHp); fill(this.energy.body, en); fill(this.stamina, a.stamina / (st.maxStamina || 1));
+    setText(this.life.text, a.shield >= 1 ? `${num(Math.ceil(a.hp))} + ${num(a.shield)}` : `${num(Math.ceil(a.hp))} / ${num(st.maxHp)}`); setText(this.energy.text, `${num(Math.floor(a.energy))} / ${num(st.maxEnergy)}`);
+    setClass(this.life.el, 'low', hp < 0.3 && alive(a)); setClass(this.stamina.parentElement!, 'spent', a.stamina < 17);
+    const sealed = a.statuses.some((s) => s.id === 'silence' || s.id === 'stun' || s.id === 'freeze') || a.downed;
+    for (let i = 0; i < 4; i++) {
+      const m = this.medals[i]!, d = this.ability(i); setClass(m.el, 'none', !d); if (!d) continue;
+      m.glyph(d.icon || d.id, ELEMENT_COLOR[d.element], d.element); m.cooldown(a.cooldowns[d.id] ?? 0); setClass(m.el, 'poor', a.energy < (d.energy ?? 0)); setClass(m.el, 'sealed', sealed);
+    }
+    this.potion.amount(String(a.potions)); setClass(this.potion.el, 'poor', a.potions < 1); setClass(this.potion.el, 'urgent', a.potions > 0 && hp < 0.35 && alive(a));
+    const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setClass(this.special.el, 'none', !sp);
+    if (sp) { this.special.glyph(sp.icon, '#ffcf8a', sd?.element); const c = charges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setClass(this.special.el, 'poor', c.left < 1); }
+    this.ultimate(a);
+  }
+  private ultimate(a: Actor) {
+    const d = Abilities.find(this.kit?.ultimate ?? ''), id = d?.icon || d?.id || 'eclipse'; if (id !== this.ultId) { this.ultId = id; this.ultIcon.innerHTML = engravedSvg(id, d?.element); }
+    const n = litRays(a.ult, this.rays.length); if (n === this.lit) return; const ready = n === this.rays.length;
+    this.rays.forEach((r, i) => setClass(r, 'on', i < n)); setClass(this.disc, 'ready', ready);
+    if (ready && this.lit >= 0) this.disc.animate([{ filter: 'brightness(2.6)', transform: 'scale(1.12)' }, { filter: 'none', transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.3,1)' }); this.lit = n;
+  }
+  slow(f: HudFrame) {
+    this.statuses.update(f.me.statuses); this.boons.update(f.s.state.run.boons[f.me.id] ?? []);
+    const x = this.xp.now(); setText(this.level, String(x.level)); setStyle(this.xpFill, 'transform', `scaleX(${(x.level >= MAX_LEVEL ? 1 : x.frac).toFixed(3)})`);
+  }
+  event(e: SimEvent, f: HudFrame) {
+    if (e.type === 'boon' && e.playerId === f.me.id) this.boons.flash();
+    if (e.type !== 'denied' || e.playerId !== f.me.id) return;
+    if (e.reason === 'stamina') return shake(this.stamina.parentElement!);
+    const a = this.pressed; if (a === 'ultimate') return shake(this.disc); if (e.reason === 'energy') shake(this.energy.el);
+    const m = a && this.medal(a); if (m) m.shake(); else if (e.reason === 'cooldown') this.medals.forEach((x, i) => { if (f.me.cooldowns[this.ability(i)?.id ?? '']) x.shake(); });
+  }
+  dispose() { this.off(); }
+}
+/** Ladungen eines Spezialgegenstands: ohne Angabe eine; laufende Abklingzeit verteilt sich auf fehlende Ladungen. */
+function charges(a: Actor, d: (AbilityDef & { charges?: number }) | undefined) {
+  const cd = d ? a.cooldowns[d.id] ?? 0 : 0, max = Math.max(1, d?.charges ?? 1), per = d?.cooldown || 1, gone = Math.min(max, Math.ceil(cd / per - 1e-3)); return { max, left: max - gone, next: gone ? cd - (gone - 1) * per : 0 };
+}
+export function describe(d: AbilityDef | undefined, a: Actor | null): HTMLElement {
+  if (!d) return h('div', h('b', 'Leerer Platz'), h('p.dim', 'Lege im Charakterfenster eine Fähigkeit hinein.'));
+  const cost = [d.energy ? `${num(d.energy)} Energie` : '', d.cooldown && d.slot !== 'ultimate' ? `${num1(d.cooldown * (1 - (a?.stats.cdr ?? 0)))} s Abklingzeit` : ''].filter(Boolean).join(' · ');
+  return h('div', { style: `--e:${ELEMENT_COLOR[d.element]}` }, h('b.tip-name', d.name), h('p.dim', d.desc), cost ? h('p.faint', cost) : null);
+}

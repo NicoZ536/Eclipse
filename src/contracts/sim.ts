@@ -207,8 +207,9 @@ export interface RunState {
   enemiesLeft: number;
   loot: Record<number, RunPlayerLoot>;
   /** Segen je Spieler (nur für diesen Lauf) */ boons: Record<number, BoonRef[]>;
-  bossId: number; /** Gebietsboss besiegt; gilt auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
-  secrets: number;
+  bossId: number;
+  /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
+  /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
 }
 
 /** Stimmung, die die Umgebung live umsetzt (Bossphasen, Ereignisse). */

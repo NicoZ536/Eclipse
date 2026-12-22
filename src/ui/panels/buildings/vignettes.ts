@@ -1,0 +1,121 @@
+/** Gestochene Ansichten der Regionen. Ursprung = Mitte der Grundlinie, Ausdehnung etwa ±100 × 150. */
+import type { RegionId } from '../../../contracts/ids';
+import { bareTree, box, move, noise, oval, pine, Plate, ripples, smooth, type Pt } from './engrave';
+
+const EMBER = '#c9541f', VIOLET = '#6d3fc0';
+/** Aquarellfleck unter der Zeichnung */
+const wash = (pl: Plate, color: string, rx: number, ry: number, y = 0, seed = 1) => {
+  const blot = (k: number) => smooth(oval(0, y, rx * k, ry * k, 0, 360, 11).map(([a, b], i) => [a * (0.9 + noise(seed + i) * 0.2), y + (b - y) * (0.88 + noise(seed + i * 3) * 0.24)] as Pt), true);
+  return pl.shape(blot(1), color, 0).raw('').shape(blot(0.8), color, 0);
+};
+/** Mauerblock mit Licht von links */
+function block(pl: Plate, p: Pt[], tint: string, o: { dense?: number; seed?: number } = {}) {
+  pl.shape(p, tint, 1.4); const xs = p.map((q) => q[0]), x0 = Math.min(...xs), w = Math.max(...xs) - x0;
+  pl.hatch(p.map(([x, y]) => [Math.max(x, x0 + w * 0.52), y] as Pt), { a: 90, s: o.dense ?? 2.8, w0: 0.8, w1: 1.5, seed: o.seed });
+  return pl.hatch(p, { a: 0, s: 7, w0: 0.2, w1: 0.8, loose: 0.7, seed: o.seed });
+}
+const column = (pl: Plate, x: number, y: number, h: number, w: number, tint: string, broken = false) => {
+  const top: Pt[] = broken ? [[x - w / 2, y - h * 0.86], [x - w * 0.1, y - h], [x + w * 0.15, y - h * 0.84], [x + w / 2, y - h * 0.93]] : [[x - w / 2, y - h], [x + w / 2, y - h]];
+  pl.shape([...top, [x + w / 2, y], [x - w / 2, y]], tint, 1.1).hatch([[x, y - h * 0.84], [x + w / 2, y - h * 0.84], [x + w / 2, y], [x, y]], { a: 90, s: 1.7, w0: 0.7, w1: 1 });
+  if (!broken) pl.shape(box(x - w * 0.8, y - h - 3, w * 1.6, 4), tint, 1); return pl.shape(box(x - w * 0.8, y - 3, w * 1.6, 4), tint, 1);
+};
+const slab = (x0: number, x1: number, y: number, h: number): Pt[] => [[x0, y - h], [x1, y - h], [x1, y], [x0, y]];
+
+function woods() {
+  const pl = new Plate(), T = '#c3cfae'; wash(pl, '#8fae8455', 108, 30, -6, 4);
+  // Mond hinter dem alten Baum
+  const moon = oval(14, -104, 27); pl.shape(moon, '#fbf4e0', 1.4).hatch(oval(20, -100, 22).map(([x, y]) => [Math.max(x, 19 + Math.abs(y + 100) * 0.2), y] as Pt), { a: 90, s: 2.2, w0: 0.3, w1: 0.7 });
+  for (const [x, h, s] of [[-78, 56, 3], [-56, 70, 5], [-38, 58, 7], [44, 62, 11], [62, 74, 13], [84, 54, 17]] as const) pine(pl, x, -14, h, '#dcdfc6', s);
+  pl.strokes([[-96, -22, 0, -20, 0.2, 1], [0, -20, 98, -23, 1, 0.2], [-70, -27, 10, -26, 0.2, 0.8], [10, -26, 70, -28, 0.8, 0.2]]);
+  // der alte Baum mit hohlem Stamm
+  bareTree(pl, 2, -4, 112, -0.05, 8.3); const trunk: Pt[] = smooth([[-12, 3], [-7, -14], [-6, -44], [6, -46], [8, -14], [15, 3]]); pl.shape(trunk, pl.ink, 1); pl.shape(oval(1, -20, 3.4, 7), '#f1c98a', 0);
+  for (const [x, h, s] of [[-92, 62, 21], [-64, 50, 23], [-34, 44, 27], [32, 46, 29], [58, 58, 31], [92, 66, 37]] as const) pine(pl, x, 4 + noise(s) * 5, h, T, s);
+  return ripples(pl, 0, 10, 150, 3, 4, 5);
+}
+
+function valtheris() {
+  const pl = new Plate(), S = '#e6dbdf', D = '#cfc3d6'; wash(pl, '#9a84b055', 110, 28, -6, 9);
+  const spire = (x: number, w: number, h: number, seed: number, cut: number) => block(pl, [[x - w / 2, -6], [x - w / 2, -h * 0.86], [x - w * 0.18, -h + cut], [x, -h * 0.9], [x + w * 0.22, -h], [x + w / 2, -h * 0.82], [x + w / 2, -6]], D, { seed, dense: 2.4 });
+  spire(-74, 24, 84, 2, 6); spire(76, 26, 98, 4, 10); spire(48, 17, 118, 6, 4);
+  // zerbrochene Kuppel des Königshofs
+  const dome: Pt[] = [...oval(-8, -56, 36, 40, 180, 262, 10), [-8, -84], [0, -90], [4, -78], ...oval(-8, -56, 36, 40, 300, 360, 7)]; pl.shape(dome, S, 1.5).hatch(dome.map(([x, y]) => [Math.max(x, -4), y] as Pt), { a: 72, s: 2.6, w0: 0.5, w1: 1.4 });
+  for (const x of [-32, -20, 12]) pl.line(smooth([[x, -56], [x * 0.7 - 3, -78], [x * 0.35 - 6, -92]]), 0.8);
+  block(pl, slab(-48, 32, -36, 20), S, { seed: 3 }); for (let i = 0; i < 6; i++) pl.shape([...oval(-38 + i * 12, -46, 3, 4, 180, 360, 6), [-35 + i * 12, -39], [-41 + i * 12, -39]], pl.ink, 0);
+  // Stadtmauer mit offenem Tor
+  const wall: Pt[] = [[-96, 2]]; for (let i = 0; i < 12; i++) { const x = -96 + i * 16, b = noise(i * 5) > 0.72 ? 9 : 0; wall.push([x, -30 + b], [x, -37 + b], [x + 9, -37 + b * 1.4], [x + 9, -30 + b]); } wall.push([96, -30], [96, 2]);
+  pl.shape(wall, S, 1.4).hatch(wall, { a: 0, s: 5.5, w0: 0.4, w1: 1, loose: 0.55 }).hatch(slab(26, 96, 2, 32), { a: 62, s: 3, w0: 0.4, w1: 1.1 });
+  pl.shape([...oval(-4, -20, 14, 17, 180, 360, 12), [10, 3], [-18, 3]], S, 1.5).shape([...oval(-4, -19, 9.5, 12, 180, 360, 12), [5.500, 3], [-13.500, 3]], pl.ink, 0);
+  // Schwertdenkmal des Wächters
+  pl.shape([[-57, -86], [-47, -86], [-47, -16], [-52, -2], [-57, -16]], '#f7f0de', 1.3).hatch([[-52, -86], [-47, -86], [-47, -16], [-52, -4]], { a: 90, s: 1.6, w0: 0.7, w1: 1 });
+  pl.shape([[-68, -90], [-36, -90], [-38, -85], [-66, -85]], pl.ink, 0).shape(box(-54, -104, 4, 15), pl.ink, 0).shape(oval(-52, -106, 4), S, 1.4);
+  column(pl, -82, 10, 42, 9, S); column(pl, -30, 14, 24, 8, S, true); column(pl, 34, 13, 34, 9, S, true); column(pl, 66, 12, 46, 9, S); pl.shape(slab(27, 74, -36, 0), S, 0);
+  pl.shape(move(oval(0, 0, 8, 4.500), 8, 12), S, 1).shape(move(oval(0, 0, 5, 3), 48, 15), S, 1); return pl.strokes([[-104, 12, -40, 16, 0.2, 1.2], [-10, 19, 84, 15, 1.2, 0.2]]);
+}
+
+function sanctum() {
+  const pl = new Plate(), S = '#e2ead9', W = '#a9d2ca'; wash(pl, '#5fa9a255', 112, 32, -4, 13);
+  // ferne Glockentürme, halb versunken
+  for (const [x, w, h] of [[-78, 18, 74], [80, 16, 62]] as const) { block(pl, slab(x - w / 2, x + w / 2, -4, h), S, { dense: 2.2 }); pl.shape([...oval(x, -4 - h, w * 0.62, w * 0.8, 180, 360, 10)], '#8fc3ba', 1.3).hatch(oval(x, -4 - h, w * 0.62, w * 0.8, 270, 360, 8).concat([[x, -4 - h]]), { a: 60, s: 1.9, w1: 1.1 }); pl.shape([...oval(x, -h + 10, w * 0.24, w * 0.36, 180, 360, 8), [x + w * 0.24, -h + 24], [x - w * 0.24, -h + 24]], pl.ink, 0).line([[x, -h - 19], [x, -h - 28]], 1.3); }
+  // Tempel, zur Seite gesunken
+  const t = new Plate(pl.ink, pl.paper), dome = oval(0, -78, 33, 33, 180, 360, 20); t.shape(dome, '#8fc3ba', 1.6).hatch(dome.map(([x, y]) => [Math.max(x, 5), y] as Pt), { a: 70, s: 2.4, w0: 0.5, w1: 1.5 });
+  for (const k of [-0.7, -0.25, 0.25, 0.7]) t.line(smooth([[k * 33, -78], [k * 27, -98], [k * 6, -110]]), 0.8);
+  t.shape(oval(0, -115, 5), S, 1.3).shape([[0, -134], [2.600, -122], [0, -119], [-2.600, -122]], '#f7e3ad', 1.1);
+  t.shape(slab(-40, 40, -72, 7), S, 1.3);
+  t.shape([[-56, -58], [0, -82], [56, -58]], S, 1.6).hatch([[0, -78], [46, -59], [0, -59]], { a: 25, s: 2.6, w0: 0.4, w1: 1.1 }).shape(oval(0, -66, 5), '#f7e3ad', 1.2);
+  t.shape(slab(-56, 56, -50, 8), S, 1.5).hatch(slab(-56, 56, -50, 8), { a: 90, s: 3.4, w0: 0.5, w1: 0.9 }); t.shape(slab(-48, 48, 6, 56), '#2a3338', 0).hatch(slab(-48, 48, 6, 56), { a: 90, s: 3, w0: 0.7, w1: 0.7 }, '#7faea6');
+  for (const x of [-46, -28, -10, 10, 28, 46]) column(t, x, 6, 53, 9, S); pl.raw(`<g transform="rotate(-6 0 0) translate(-2 6)">${t.svg}</g>`);
+  // Wasserlinie deckt den Sockel, Wellen darüber
+  const sea = smooth([[-106, 2], [-78, -6], [-50, 0], [-24, -7], [4, -2], [30, -9], [58, -2], [84, -7], [106, 1], [92, 24], [40, 32], [-30, 33], [-88, 24]], true); pl.shape(sea, W, 0);
+  for (let i = 0; i < 9; i++) pl.line(smooth(Array.from({ length: 9 }, (_, k) => [-98 + i * 3 + k * (24.500 - i * 0.7), -2 + i * 3.7 + (k % 2 ? -2.6 : 1.4)] as Pt)), 1.5 - i * 0.1);
+  return ripples(pl, 0, 33, 160, 2, 4, 3);
+}
+
+function ashlands() {
+  const pl = new Plate(), R = '#dfb594', D = '#c79a80'; wash(pl, '#d0693a4d', 112, 30, -4, 17);
+  // Rauchfahne aus Ballen
+  const puffs = [[2, -108, 11], [-9, -120, 13], [6, -130, 15], [24, -138, 17], [44, -140, 15], [62, -146, 12], [78, -146, 8]] as const;
+  for (const [x, y, r] of [...puffs].reverse()) pl.shape(oval(x, y, r, r * 0.86), '#efe3cc', 1.3).hatch(oval(x + r * 0.2, y + r * 0.2, r * 0.75, r * 0.62), { a: 35, s: 2.2, w0: 0.2, w1: 1, loose: 0.4 });
+  for (const [x, y, r] of puffs) pl.shape(oval(x - r * 0.15, y - r * 0.1, r * 0.6, r * 0.5), '#efe3cc', 0).line(smooth([[x - r * 0.5, y + r * 0.1], [x - r * 0.1, y - r * 0.35], [x + r * 0.35, y]]), 0.9);
+  // Berg mit Krater
+  const cone: Pt[] = [...smooth([[-104, 4], [-72, -22], [-44, -58], [-20, -98]]), [-9, -92], [4, -97], [16, -91], [23, -96], ...smooth([[24, -96], [46, -60], [70, -26], [104, 4]])]; pl.shape(cone, R, 1.7);
+  pl.hatch([[8, -94], [23, -96], [46, -60], [70, -26], [104, 4], [26, 4], [18, -40]], { a: 62, s: 3, w0: 0.6, w1: 1.9 }); pl.hatch([[-20, -96], [-44, -58], [-72, -22], [-104, 4], [-30, 4], [-14, -50]], { a: 118, s: 5, w0: 0.3, w1: 1, loose: 0.45 });
+  const lava = (p: Pt[], w: number) => pl.line(smooth(p), w + 2.4).line(smooth(p), w, EMBER).line(smooth(p), w * 0.35, '#ffcf83');
+  lava([[-2, -93], [2, -72], [-8, -52], [0, -30], [-6, -6]], 3.6); lava([[-7, -54], [-24, -34], [-28, -14]], 2.4); lava([[1, -34], [18, -20], [24, -2]], 2.4);
+  pl.shape(oval(1, -95, 21, 5), pl.ink, 0).shape(oval(1, -94, 15, 2.800), EMBER, 0);
+  // Obsidiannadeln und die Esse des Königs ohne Reich
+  for (const [x, h, w, k] of [[-86, 44, 13, -5], [-70, 28, 11, 3], [70, 36, 13, 4], [86, 54, 15, 7], [98, 26, 10, 2]] as const) { const p: Pt[] = [[x - w / 2, 10], [x - w * 0.36, 10 - h * 0.6], [x + k, 10 - h], [x + w * 0.42, 10 - h * 0.52], [x + w / 2, 10]]; pl.shape(p, D, 1.2).hatch([[x + k, 10 - h], [x + w * 0.42, 10 - h * 0.52], [x + w / 2, 10], [x, 10]], { a: 90, s: 1.7, w0: 1, w1: 1.4 }); }
+  block(pl, [[-54, 12], [-52, -14], [-49, -20], [-49, -44], [-37, -44], [-37, -22], [-30, -16], [-28, 12]], D, { dense: 2 }); pl.shape([...oval(-41, 2, 7, 9, 180, 360, 10), [-34, 12], [-48, 12]], pl.ink, 0).shape([...oval(-41, 5, 4.500, 6, 180, 360, 8), [-36.500, 12], [-45.500, 12]], EMBER, 0);
+  pl.line(smooth([[-20, 14], [-4, 9], [8, 15], [26, 10], [44, 16]]), 3).line(smooth([[-20, 14], [-4, 9], [8, 15], [26, 10], [44, 16]]), 1.4, EMBER); return pl.strokes([[-106, 14, -60, 17, 0.2, 1.2], [44, 19, 104, 14, 1.2, 0.2]]);
+}
+
+function citadel() {
+  const pl = new Plate(), S = '#dccfe8', D = '#bda8d6', sx = 0, sy = -100; wash(pl, '#8a5cd040', 108, 30, -2, 23);
+  // die Sonne, die keine ist
+  const rays: [number, number, number, number, number, number][] = []; for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, l = i % 5 ? 52 + noise(i) * 9 : 74, r = 36; rays.push([sx + Math.cos(a) * r, sy + Math.sin(a) * r, sx + Math.cos(a) * l, sy + Math.sin(a) * l, 1.9, 0.15]); }
+  pl.shape(oval(sx, sy, 36), '#f0dcae', 0).strokes(rays, VIOLET).shape(oval(sx, sy, 33), '#fff3d0', 1.2).shape(oval(sx, sy, 29.500), pl.ink, 0); pl.hatch(oval(sx, sy, 29), { a: 35, s: 3.2, w0: 0.1, w1: 0.9 }, '#6d5a94');
+  // schwebender Fels
+  const rock: Pt[] = [[-66, -18], [-30, -24], [20, -22], [64, -19], [52, -6], [38, 2], [30, 20], [16, 12], [6, 34], [-8, 16], [-20, 24], [-32, 6], [-50, 0]]; pl.shape(rock, S, 1.6).hatch(rock.map(([x, y]) => [x < 0 ? x * 0.25 : x, y] as Pt), { a: 98, s: 2.6, w0: 0.5, w1: 1.7 }).hatch(rock, { a: 76, s: 5, w0: 0.3, w1: 1, loose: 0.4 });
+  const tower = (x: number, w: number, h: number, roof: number) => { block(pl, slab(x - w / 2, x + w / 2, -18, h), S, { dense: 2, seed: x }); const y = -18 - h; pl.shape([[x - w * 0.72, y], [x, y - roof], [x + w * 0.72, y]], D, 1.3).hatch([[x, y - roof], [x + w * 0.72, y], [x, y]], { a: 80, s: 1.6, w0: 0.6, w1: 1.3 }).line([[x, y - roof], [x, y - roof - 6]], 1.2); for (let i = 0; i < 3; i++) if (h > 22 + i * 14) pl.shape([...oval(x, y + 9 + i * 14, 1.7, 2.6, 180, 360, 6), [x + 1.7, y + 14 + i * 14], [x - 1.7, y + 14 + i * 14]], pl.ink, 0); };
+  tower(-46, 12, 24, 20); tower(46, 12, 28, 22); tower(-27, 14, 42, 28); tower(27, 13, 38, 26); tower(0, 20, 58, 44);
+  for (const s of [-1, 1]) pl.line(smooth([[s * 10, -44], [s * 16, -52], [s * 21, -44]]), 1.5).line(smooth([[s * 33, -34], [s * 37, -40], [s * 41, -34]]), 1.3);
+  pl.shape([...oval(0, -28, 5, 8, 180, 360, 10), [5, -18], [-5, -18]], pl.ink, 0).shape(oval(0, -56, 3.600), VIOLET, 1);
+  // Trümmer und Ketten
+  for (const [x, y, k] of [[-86, -34, 1], [-78, 4, 0.7], [84, -30, 0.9], [74, 6, 0.65], [96, -56, 0.5], [-98, -62, 0.45]] as const) { const p = move([[-12, -6], [-2, -10], [11, -6], [6, 3], [1, 13], [-6, 4]], x, y, k); pl.shape(p, D, 1.2).hatch(p.map(([a, b]) => [Math.max(a, x), b] as Pt), { a: 95, s: 2, w0: 0.7, w1: 1.3 }); }
+  pl.line([[-75, -34], [-62, -22]], 1.8, pl.ink, 'stroke-dasharray="3.5 2.4"').line([[74, -30], [60, -20]], 1.8, pl.ink, 'stroke-dasharray="3.5 2.4"'); return pl;
+}
+
+/** Zuflucht: Hof mit Feuer, kleiner als die Regionen */
+function hub() {
+  const pl = new Plate(), S = '#ecdcb9'; wash(pl, '#e0a24a55', 60, 20, -2, 31);
+  pl.shape([[-46, 4], [-46, -26], [-38, -34], [-30, -24], [-30, 4]], S, 1.4).hatch([[-38, -32], [-30, -24], [-30, 4], [-38, 4]], { a: 90, s: 2.2 });
+  pl.shape([[14, 4], [14, -24], [32, -44], [50, -24], [50, 4]], S, 1.4).hatch([[32, -42], [50, -24], [50, 4], [34, 4]], { a: 90, s: 2.4, w1: 1.4 }).line([[10, -20], [32, -45], [54, -20]], 2.6).shape([...oval(26, -10, 4, 5, 180, 360, 8), [30, 4], [22, 4]], pl.ink, 0);
+  const flame = smooth([[-9, 2], [-12, -10], [-5, -18], [-5, -30], [3, -20], [5, -26], [10, -12], [7, 2]], true); pl.shape(flame, '#f0a24a', 1.3).shape(move(flame, 0, 1, 0.55), '#fff0c4', 0).line([[-14, 5], [10, 0]], 3).line([[-10, 0], [13, 5]], 3);
+  pl.line(smooth([[-1, -34], [-7, -46], [2, -56], [-4, -68], [6, -80]]), 1.1).line(smooth([[4, -36], [0, -47], [8, -57], [3, -68]]), 0.8); return pl.strokes([[-60, 8, 0, 11, 0.2, 1.2], [0, 11, 60, 8, 1.2, 0.2]]);
+}
+
+const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel };
+const cache = new Map<RegionId, Plate>();
+/** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
+export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }
+/** Eigenständiges Bild für Kopfzeilen und Listen */
+export const vignetteSvg = (id: RegionId) => `<svg class="vig" viewBox="-116 -178 232 222" aria-hidden="true">${vignette(id).svg}</svg>`;
