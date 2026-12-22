@@ -33,7 +33,7 @@ export class FigureStage {
   /** Zwei nächste Gegner für den Rückzug verdeckender Dinge; Wechsel blenden, damit nichts zuckt */
   private slot = [{ id: 0, w: 0 }, { id: 0, w: 0 }];
   private foes(s: GameSession, dt: number) {
-    const h = this.u.uHero.value, near = (skip: number) => { let best: Actor | undefined, bd = 13; for (const a of s.state.actors) { if (a.team !== 'foes' || a.dead || a.id === skip) continue; const d = Math.hypot(a.x - h.x, a.z - h.z); if (d < bd) { bd = d; best = a; } } return best; };
+    const h = this.u.uHero.value, near = (skip: number) => { let best: Actor | undefined, bd = 13; for (const a of s.state.actors) { if (a.team !== 'foes' || a.dead || a.id === skip) continue; const d = Math.hypot(a.x - h.x, a.z - h.z) - (a.boss ? 8 : 0); if (d < bd) { bd = d; best = a; } } return best; };
     const first = near(0), second = first && near(first.id);
     this.slot.forEach((q, i) => { const keep = q.id !== 0 && (q.id === first?.id || q.id === second?.id); q.w = Math.min(1, Math.max(0, q.w + (keep ? dt : -dt) * 3)); const o = this.slot[1 - i]!; if (!keep && q.w <= 0) q.id = [first, second].find((a) => a && a.id !== o.id)?.id ?? 0; const v = this.u.uFoe.value[i]!, a = q.id ? s.state.actors.find((x) => x.id === q.id) : undefined; if (a) { v.x = a.x; v.y = a.z; } v.z = a || q.w > 0 ? q.w : 0; });
   }
