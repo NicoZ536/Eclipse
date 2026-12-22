@@ -29,6 +29,7 @@ export interface AppApi {
   readonly screen: ScreenId; readonly profile: ProfileSave; readonly character: CharacterSave | null;
   readonly session: GameSession | null; readonly lobby: LobbyState; readonly summary: RunSummary | null; readonly settings: SettingsSave;
   readonly paused: boolean;
+  /** Einladungscode aus dem aufgerufenen Link; joinCoop() löscht ihn */ readonly invite: string | null;
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
   /** Betritt die Heimatbasis mit dem aktiven Charakter (solo oder als Host) */ enterHub(): void;

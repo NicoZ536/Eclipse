@@ -21,6 +21,8 @@ export interface ItemInstance {
   /** legendärer/mythischer Effekt */ legendary: EffectRef | null;
   /** Schmiedestufe 0..10 */ upgrade: number;
   locked: boolean; isNew: boolean;
+  /** Zugehörigkeit zu einem Set aus data/legendaries */ setId?: string;
+  /** Anzahl neu gewürfelter Affixe (verteuert weitere) */ rerolls?: number;
 }
 
 export interface CharacterSave {
@@ -34,6 +36,7 @@ export interface CharacterSave {
   inventory: ItemInstance[];
   tint: string;
   stats: { kills: number; bosses: number; runs: number; victories: number; deaths: number };
+  /** Funde seit dem letzten legendären Gegenstand (Pechschutz) */ pity?: number;
 }
 
 export interface HubSave {
@@ -85,5 +88,7 @@ export interface RunSummary {
   xpGained: number; levelsGained: number;
   kept: Partial<Record<ResourceId, number>>; lost: Partial<Record<ResourceId, number>>;
   itemsKept: ItemInstance[]; itemsLost: number;
-  unlocked: string[];
+  /** fertige Anzeigetexte: Level, Regionen, Schwierigkeitsgrade, Ziele */ unlocked: string[];
+  /** wegen vollem Gepäck automatisch zerlegte Funde */ autoSalvaged?: number;
+  /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
 }

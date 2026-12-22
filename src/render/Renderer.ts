@@ -13,6 +13,7 @@ import { LightPool } from './core/lights';
 import { createTextures, type BakedTextures } from './core/textures';
 import { createWorldUniforms } from './core/world';
 import { Post } from './post';
+import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessTier, qualityFor, type QualitySettings, type Tier } from './quality';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte und Nachbearbeitung. */
@@ -21,7 +22,7 @@ class Renderer implements RenderApi {
   private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private q: QualitySettings; private u = createWorldUniforms(); private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private back: BackdropScene | null = null; private backSpec: Backdrop | null = null; private gov: Governor; private device: Tier; private choice: SettingsSave['quality'] | null = null; private lastNow = 0; private lost = false; private ray = new THREE.Raycaster(); private v = new THREE.Vector3();
   perf: PerfInfo = { fps: 60, frameMs: 16, tier: 'medium', drawCalls: 0, triangles: 0, pixelRatio: 1, memoryMb: 0 };
   constructor(private canvas: HTMLCanvasElement) {
-    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1;
+    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NeutralToneMapping;
     this.device = guessTier(deviceInfo(gl.getContext())); this.gov = new Governor(true, this.device); this.q = qualityFor(this.device);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.tex.bake(gl); this.lost = false; this.gov.rest(3); this.resize(); });
@@ -43,7 +44,7 @@ class Renderer implements RenderApi {
   setBackdrop(b: Backdrop | null) { this.back?.dispose(); this.back = null; this.backSpec = b; if (b) { this.back = createBackdrop(b, { q: this.q, u: this.u, tex: this.tex, lights: this.lights }); this.post?.theme(this.back?.theme ?? THEMES.hub); } else if (this.env) this.post?.theme(this.env.theme); }
   applySettings(s: SettingsSave) { this.rig.zoom = s.cameraZoom; this.rig.yaw = Math.PI * 1.25 + s.cameraYaw; this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion;
     if (s.quality !== this.choice) { this.choice = s.quality; const t = s.quality === 'auto' ? this.device : s.quality; this.gov = new Governor(s.quality === 'auto', t); this.setTier(t); this.resize(); } }
-  resize() { const w = innerWidth, h = innerHeight, base = Math.min(devicePixelRatio, 2) * this.q.renderScale, r = base * this.gov.scale, c = this.post ? base : r; if (this.gl.getPixelRatio() !== c) this.gl.setPixelRatio(c); this.gl.setSize(w, h, false); this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r; }
+  resize() { const w = innerWidth, h = innerHeight, base = Math.min(devicePixelRatio, 2) * this.q.renderScale, r = base * this.gov.scale, c = this.post ? base : r; if (this.gl.getPixelRatio() !== c) this.gl.setPixelRatio(c); this.gl.setSize(w, h, false); this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r; engraveUniforms.uResolution.value.set(w * r, h * r); engraveUniforms.uLinePx.value = Math.max(4.4, 4.6 * r); engraveUniforms.uOutlinePx.value = Math.max(1.1, 1.25 * r); }
   rotateCamera(d: number) { this.rig.rotate(d); } zoomCamera(d: number) { this.rig.zoomBy(d); }
   handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); }
   frame(s: GameSession | null, dt: number) {

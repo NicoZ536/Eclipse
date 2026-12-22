@@ -27,7 +27,7 @@ export interface EnvDeps { scene: THREE.Scene; q: QualitySettings; u: WorldUnifo
 export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
   const { scene, u, q } = d, theme = THEMES[map.regionId], field = buildField(map), root = new THREE.Group(), mats = new Map<string, THREE.MeshLambertMaterial>(), placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(); scene.add(root); clearPropCache([map.regionId, 'hub']);
   const ctx: EnvCtx = { root, map, field, theme, q, u, tex: d.tex, place: (p) => placed.push(p), light: (l) => lights.push(l),
-    material(o: WorldMatOpts = {}) { const k = JSON.stringify([o.hole, o.side, o.key, o.transparent]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
+    material(o: WorldMatOpts = {}) { const k = JSON.stringify([o.hole, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
   for (const p of map.props) { placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: p.kind.startsWith('b_') ? 0 : undefined }); const l = propLight(p, theme); if (l && !lights.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.8)) lights.push(l); }
   const mods: EnvModule[] = [createBorders(ctx), createLiquids(ctx), createInteractables(ctx), createGates(ctx)];
   const lm = bakeLightMap(map, lights); d.lights.map = lights;

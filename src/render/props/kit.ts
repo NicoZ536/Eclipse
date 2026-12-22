@@ -14,7 +14,7 @@ export class Kit {
   wood(o: Partial<Paint> = {}): Paint { return { c: this.t.wood, lo: this.t.woodLo, vary: 0.22, edge: 0.4, surf: SURF.wood, ...o }; }
   bark(o: Partial<Paint> = {}): Paint { return { c: this.t.bark, lo: this.t.barkLo, top: this.t.moss, topAmt: this.t.mossAmt * 0.6, vary: 0.2, edge: 0.55, surf: SURF.wood, ...o }; }
   metal(o: Partial<Paint> = {}): Paint { return { c: this.t.metal, lo: '#1d1f26', vary: 0.12, edge: 0.8, surf: SURF.metal, ...o }; }
-  cloth(o: Partial<Paint> = {}): Paint { return { c: this.t.cloth, lo: '#120f1c', vary: 0.1, edge: 0.2, surf: SURF.cloth, ...o }; }
+  cloth(o: Partial<Paint> = {}): Paint { return { c: this.t.cloth, lo: '#120f1c', vary: 0.1, edge: 0.2, surf: SURF.cloth, vivid: true, ...o }; }
   leaf(o: Partial<Paint> = {}): Paint { return { c: this.t.leafB, lo: this.t.leafLo, vary: 0.35, edge: 0, surf: SURF.leaf, noAo: true, gloss: 0.12, sway: 0.035, ...o }; }
   glow(c = this.t.glow, k = 1, o: Partial<Paint> = {}): Paint { return { c, lo: c, vary: 0.1, edge: 0, glow: k, ...o }; }
   bone(o: Partial<Paint> = {}): Paint { return { c: this.t.bone, lo: '#4a4132', vary: 0.12, edge: 0.4, surf: SURF.stone, ...o }; }

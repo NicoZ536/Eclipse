@@ -44,7 +44,8 @@ export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash
 export const BOSS_IDS: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
 
 /** Beschworene Verbündete. */
-export type SummonId = 'spirit_guard' | 'lost_soul' | 'shadow_clone';
+export type SummonId = 'spirit_guard' | 'lost_soul' | 'shadow_clone'
+  /** Spiegelbild des Ertrunkenen Orakels (gegnerisch, verblasste Kopie des Bosses) */ | 'mirror_image';
 
 export type StatusId =
   | 'burn' | 'chill' | 'freeze' | 'shock' | 'wet' | 'weaken' | 'mark' | 'poison' | 'bleed'

@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import type { LevelMap } from '../../contracts/sim';
 import type { WorldUniforms } from '../core/world';
 import { worldMaterial } from '../core/world';
+import { washColor } from '../geo/Geo';
 import type { Field } from './field';
 import type { Theme } from './theme';
 
 const HEAD = /* glsl */`
-uniform highp sampler2DArray uGround; uniform highp sampler2D uKind; uniform sampler2D uEdge; uniform vec3 uLo[11],uHi[11],uGap[11]; uniform float uGapGlow[11]; uniform vec3 uRock,uRockLo;
-struct GS{ vec3 c; vec2 n; float g; float t; float gl; float w; };
+uniform highp sampler2DArray uGround; uniform highp sampler2D uKind; uniform sampler2D uEdge; uniform vec3 uLo[11],uHi[11],uGap[11],uGapRaw[11]; uniform float uGapGlow[11]; uniform vec3 uRock,uRockLo;
+struct GS{ vec3 c; vec2 n; vec3 g; float t; float gl; float w; };
 GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac){ float a=float(k)*1.1; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); if(k==6||k==10) r=mat2(1.); vec4 t=textureGrad(uGround,vec3(r*p/6.,float(k)),r*dx/6.,r*dy/6.);
- GS s; float to=clamp(t.b+(mac-.5)*.35,0.,1.); s.c=mix(uLo[k],uHi[k],to*to*(1.6-.6*to)); s.c=mix(s.c,uGap[k],t.a*(uGapGlow[k]>0.?1.:.75)); s.n=(t.rg*2.-1.)*r; s.g=t.b; s.t=t.b; s.gl=uGapGlow[k]*t.a; s.w=k==4?1.:0.; return s; }
+ GS s; float to=clamp(t.b+(mac-.5)*.35,0.,1.); s.c=mix(uLo[k],uHi[k],smoothstep(.1,.8,to)); s.c=mix(s.c,uGap[k],t.a*(uGapGlow[k]>0.?.4:.7)); s.n=(t.rg*2.-1.)*r; s.t=t.b; s.gl=uGapGlow[k]*t.a; s.g=uGapRaw[k]*s.gl*(uGapGlow[k]>1.?2.2:1.1); s.w=k==4?1.:0.; return s; }
 `;
 const FRAG = /* glsl */`
  vec2 P=vWPos.xz, dx=dFdx(P), dy=dFdy(P); vec4 nA=texture2D(uDetail,P*.021), nB=texture2D(uDetail,P*.087+.3), nC=texture2D(uDetail,P*.31);
@@ -17,15 +18,15 @@ const FRAG = /* glsl */`
  int k0=int(texelFetch(uKind,clamp(b,ivec2(0),mx),0).r*255.+.5),k1=int(texelFetch(uKind,clamp(b+ivec2(1,0),ivec2(0),mx),0).r*255.+.5),k2=int(texelFetch(uKind,clamp(b+ivec2(0,1),ivec2(0),mx),0).r*255.+.5),k3=int(texelFetch(uKind,clamp(b+ivec2(1),ivec2(0),mx),0).r*255.+.5);
  GS S=layer(k0,P,dx,dy,nA.a); 
  if(k0!=k1||k0!=k2||k0!=k3){ GS A=layer(k1,P,dx,dy,nA.a),B=layer(k2,P,dx,dy,nA.a),C=layer(k3,P,dx,dy,nA.a); vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); vec4 hh=w+vec4(S.t,A.t,B.t,C.t)*.55*step(.001,w); float m=max(max(hh.x,hh.y),max(hh.z,hh.w))-.22; w=max(hh-m,0.)*step(.001,w); w/=dot(w,vec4(1.));
-  S.c=S.c*w.x+A.c*w.y+B.c*w.z+C.c*w.w; S.n=S.n*w.x+A.n*w.y+B.n*w.z+C.n*w.w; S.gl=S.gl*w.x+A.gl*w.y+B.gl*w.z+C.gl*w.w; S.w=S.w*w.x+A.w*w.y+B.w*w.z+C.w*w.w; S.t=dot(vec4(S.t,A.t,B.t,C.t),w); }
- vec3 col=S.c*(.66+.68*nA.a)*(.85+.3*nC.r); vec3 gn=wNor; vec2 nd=S.n;
- float steep=smoothstep(.86,.62,wNor.y); if(steep>0.){ vec2 suv=abs(wNor.x)>abs(wNor.z)?vWPos.zy:vWPos.xy; vec4 r1=texture2D(uDetail,suv*.16),r2=texture2D(uDetail,suv*vec2(.05,.4)); float t=clamp(r1.r*.75+r2.b*.45-.15,0.,1.)*(1.-.5*r1.g); vec3 rc=mix(uRockLo,uRock,t); col=mix(col,rc,steep); S.gl*=1.-steep; S.w*=1.-steep; nd*=1.-steep; }
- float ao=mix(.5,1.,smoothstep(.4,-2.2,edge)); ao*=mix(1.,.38,smoothstep(3.,13.,edge)); col*=ao;
- S.w*=smoothstep(-.45,-.08,vWPos.y); if(S.w>.02){ float sw=S.w; vec2 r=vec2(texture2D(uDetail,P*.16+uTime*vec2(.012,.02)).a-texture2D(uDetail,P*.16+vec2(.03,0.)+uTime*vec2(.012,.02)).a,texture2D(uDetail,P*.19-uTime*vec2(.017,.008)).a-texture2D(uDetail,P*.19+vec2(0.,.03)-uTime*vec2(.017,.008)).a)*1.3; nd=mix(nd,nd*.35+r,sw); float ca=texture2D(uDetail,P*.12+r*.25+uTime*.013).g; col=mix(col,col*vec3(.42,.62,.7),sw)+uMoonCol*ca*sw*.05; glossK=max(glossK,sw*.75); }
+  S.c=S.c*w.x+A.c*w.y+B.c*w.z+C.c*w.w; S.n=S.n*w.x+A.n*w.y+B.n*w.z+C.n*w.w; S.g=S.g*w.x+A.g*w.y+B.g*w.z+C.g*w.w; S.w=S.w*w.x+A.w*w.y+B.w*w.z+C.w*w.w; S.t=dot(vec4(S.t,A.t,B.t,C.t),w); }
+ vec3 col=S.c*(.86+.28*nA.a); toneK=(.62+.62*nA.a)*mix(.78,1.12,smoothstep(.1,.75,S.t)); inkK=smoothstep(.36,.14,S.t)*.62; vec3 gn=wNor; vec2 nd=S.n;
+ float steep=smoothstep(.86,.62,wNor.y); if(steep>0.){ vec2 suv=abs(wNor.x)>abs(wNor.z)?vWPos.zy:vWPos.xy; vec4 r1=texture2D(uDetail,suv*.16),r2=texture2D(uDetail,suv*vec2(.05,.4)); float t=clamp(r1.r*.75+r2.b*.45-.15,0.,1.); vec3 rc=mix(uRockLo,uRock,t); col=mix(col,rc,steep); toneK=mix(toneK,.55+.75*t,steep); inkK=mix(inkK,max(r1.g*.8,smoothstep(.36,.2,r2.b)*.5),steep); hatchK=mix(hatchK,1.,steep); S.g*=1.-steep; S.w*=1.-steep; nd*=1.-steep; }
+ float ao=mix(.5,1.,smoothstep(.4,-2.2,edge)); ao*=mix(1.,.38,smoothstep(3.,13.,edge)); toneK*=ao;
+ S.w*=smoothstep(-.45,-.08,vWPos.y); if(S.w>.02){ float sw=S.w; vec2 r=vec2(texture2D(uDetail,P*.16+uTime*vec2(.012,.02)).a-texture2D(uDetail,P*.16+vec2(.03,0.)+uTime*vec2(.012,.02)).a,texture2D(uDetail,P*.19-uTime*vec2(.017,.008)).a-texture2D(uDetail,P*.19+vec2(0.,.03)-uTime*vec2(.017,.008)).a)*1.3; nd=mix(nd,nd*.35+r,sw); float ca=texture2D(uDetail,P*.12+r*.25+uTime*.013).g; col=mix(col,col*vec3(.62,.82,.92),sw); toneK=mix(toneK,toneK*.8+ca*.5,sw); inkK=mix(inkK,inkK*.5+smoothstep(.012,.03,abs(r.x+r.y)*.5)*.25,sw); glossK=max(glossK,sw*.75); }
  glossK=max(glossK,uFogP.w*(.25+.75*smoothstep(.55,.3,S.t))*smoothstep(.45,.6,nA.a+.1));
  gn=normalize(gn+vec3(nd.x,0.,nd.y)*.85); wNor=gn;
- float ec=uMood.x*smoothstep(.35,.8,nA.a+uMood.x*.3)+uMood.z*smoothstep(uArena.z*1.1,uArena.z*.55,distance(P,uArena.xy)); if(ec>.01){ float cr=texture2D(uDetail,P*.055+.2).g+texture2D(uDetail,P*.13).g*.5; float pl=.6+.4*sin(uTime*2.-distance(P,uArena.xy)*.55); glowAdd+=uAccent*cr*cr*ec*pl*2.6; col*=1.-.35*min(1.,ec); }
- float pu=.75+.25*sin(uTime*.9+nB.a*9.); glowAdd+=S.gl>0.?S.c*S.gl*pu*(S.gl>1.?2.2:1.1):vec3(0.); diffuseColor.rgb=col;
+ float ec=uMood.x*smoothstep(.35,.8,nA.a+uMood.x*.3)+uMood.z*smoothstep(uArena.z*1.1,uArena.z*.55,distance(P,uArena.xy)); if(ec>.01){ float cr=texture2D(uDetail,P*.055+.2).g+texture2D(uDetail,P*.13).g*.5; float pl=.6+.4*sin(uTime*2.-distance(P,uArena.xy)*.55); glowAdd+=uAccent*cr*cr*ec*pl*2.6; toneK*=1.-.35*min(1.,ec); }
+ float pu=.75+.25*sin(uTime*.9+nB.a*9.); glowAdd+=S.g*pu; alb=col; diffuseColor.rgb=vec3(1.);
 `;
 
 export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, skip: { value: number }, layers: THREE.Texture) {
@@ -33,8 +34,8 @@ export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   for (let i = 0; i < edge.length; i++) edge[i] = Math.max(0, Math.min(255, Math.round((f.sd[i]! / 16 + 0.5) * 255)));
   const kt = new THREE.DataTexture(kind, w, h, THREE.RedFormat); kt.unpackAlignment = 1; kt.needsUpdate = true;
   const et = new THREE.DataTexture(edge, w, h, THREE.RedFormat); et.unpackAlignment = 1; et.minFilter = et.magFilter = THREE.LinearFilter; et.needsUpdate = true;
-  const C = (i: 0 | 1 | 2) => t.ground.map((g) => new THREE.Color(g[i])), extra = { uGround: { value: layers }, uKind: { value: kt }, uEdge: { value: et }, uLo: { value: C(0) }, uHi: { value: C(1) }, uGap: { value: C(2) }, uGapGlow: { value: t.ground.map((g) => g[3]) }, uRock: { value: new THREE.Color(t.rock) }, uRockLo: { value: new THREE.Color(t.rockLo) } };
-  const mat = worldMaterial(u, skip, { ground: true, head: HEAD, fragColor: FRAG, key: 'ground' }), prev = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { prev.call(mat, s, r); Object.assign(s.uniforms, extra); };
+  const W = (h: string) => new THREE.Color(...washColor(h)), C = (i: 0 | 1 | 2) => t.ground.map((g) => W(g[i])), extra = { uGround: { value: layers }, uKind: { value: kt }, uEdge: { value: et }, uLo: { value: C(0) }, uHi: { value: C(1) }, uGap: { value: C(2) }, uGapRaw: { value: t.ground.map((g) => new THREE.Color(g[2])) }, uGapGlow: { value: t.ground.map((g) => g[3]) }, uRock: { value: W(t.rock) }, uRockLo: { value: W(t.rockLo) } };
+  const mat = worldMaterial(u, skip, { ground: true, hatch: 0.5, head: HEAD, fragColor: FRAG, key: 'ground' }), prev = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { prev.call(mat, s, r); Object.assign(s.uniforms, extra); };
   // Gelände in Kacheln, 0,5-m-Raster nahe Rändern, sonst 1 m
   const group = new THREE.Group(), T = 20, pad = 8;
   for (let cz = -pad; cz < h + pad; cz += T) for (let cx = -pad; cx < w + pad; cx += T) {
