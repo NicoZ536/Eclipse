@@ -31,8 +31,8 @@ export class HostLink {
     if (this.queue.length > 30) this.queue.splice(0, this.queue.length - 30);
   }
   private beforeTick() {
-    const w = this.host.world, a = this.player;
-    if (!this.entered || !this.connected) { this.last = { ...emptyInput(), aimX: a.x, aimZ: a.z }; w.inputs.set(a.id, this.last); if (w.state.run.phase === 'active' && w.state.tick % 30 === 0 && w.isAlive(a)) w.status(a, 'invulnerable', 0.8); return; }
+    const w = this.host.world, a = this.player; a.mem.absent = !this.entered || !this.connected; // solange zählen Siegel ihn nicht mit
+    if (a.mem.absent) { this.last = { ...emptyInput(), aimX: a.x, aimZ: a.z }; w.inputs.set(a.id, this.last); if (w.state.run.phase === 'active' && w.state.tick % 30 === 0 && w.isAlive(a)) w.status(a, 'invulnerable', 0.8); return; }
     let i = this.queue.shift();
     if (i) { this.starved = 0; while (this.queue.length > 5) { const n = this.queue.shift()!; i = { ...n, buttons: n.buttons | i.buttons }; } // Rückstau abbauen, Tastendrücke behalten
       this.consumed = i.seq; this.last = sanitizeInput(i, a.x, a.z);

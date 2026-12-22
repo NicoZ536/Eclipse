@@ -105,6 +105,12 @@ export function sidestep(c: Ctx, useDodge: boolean): boolean {
   const an = angleTo(a.x, a.z, p.x, p.z); a.intent.mx = Math.sin(an); a.intent.mz = Math.cos(an); a.intent.speed = 1; a.intent.face = useDodge ? null : c.dir;
   if (useDodge && hit.in > 0 && hit.in < 0.3 && (a.mem.dodgeAt ?? 0) < c.now) { a.intent.dodge = true; a.mem.dodgeAt = c.now + w.rng.range(3.5, 5.5); } return true;
 }
+/** Wer gerade ausgewichen ist, wartet vor der Fläche, statt vor dem Einschlag wieder hineinzulaufen. */
+export function holdOutside(w: World, a: Actor) {
+  const m = a.mem, i = a.intent, l = Math.hypot(i.mx, i.mz); if (!m.evade || l < 0.05 || i.dodge || w.state.time - (m.evadeAt ?? -9) > 1.5) return;
+  const list = dangersFor(w, a.team), k = (a.radius + 0.3) / l; if (!list.length || threatAt(list, a.x, a.z, a.radius, EVADE_AHEAD)) return;
+  if (threatAt(list, a.x + i.mx * k, a.z + i.mz * k, a.radius, EVADE_AHEAD)) i.mx = i.mz = 0;
+}
 /** Gefährte im Umkreis, der die Bedingung erfüllt; der mit dem kleinsten Lebensanteil zuerst */
 export function weakestAlly(c: Ctx, r: number, max: number): Actor | null {
   let best: Actor | null = null, bf = max; for (const b of c.w.query(c.a.x, c.a.z, r, (x) => x.team === c.a.team && x !== c.a && !x.boss)) { const f = b.hp / b.stats.maxHp; if (f < bf) { bf = f; best = b; } } return best;
