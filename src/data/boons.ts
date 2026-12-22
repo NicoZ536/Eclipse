@@ -33,7 +33,7 @@ reg(Boons, ...([
   { id: 'b_frost_trail', name: 'Raureifspur', element: 'ice', rarity: 'common', fx: [['b_frost_trail', [30, 45, 60]]],
     text: 'Ausweichen hinterlässt für 3 s eine Frostwolke von 2,4 m Umkreis: Sie fügt Gegnern jede Sekunde {0} % Schaden zu und unterkühlt sie (langsamer, bei vier Stapeln eingefroren).' },
   { id: 'b_close_ranks', name: 'Schulter an Schulter', element: 'spirit', rarity: 'common', fx: [['b_close_ranks', [7, 11, 15]], ['b_close_ranks_guard', [5, 8, 11]]],
-    text: 'Ist dein Partner höchstens 8 m entfernt, verursachst du {0} % mehr und erleidest {1} % weniger Schaden.' },
+    text: 'Ist ein Gefährte höchstens 8 m entfernt, verursachst du {0} % mehr und erleidest {1} % weniger Schaden.' },
   { id: 'b_dusk_harvest', name: 'Abendernte', element: 'shadow', rarity: 'common', fx: [['dmg_low', [20, 32, 44]], ['b_dusk_harvest', [6, 9, 12]]],
     text: 'Gegner unter 35 % Leben erleiden {0} % mehr Schaden von dir. Jeder getötete Gegner gibt dir {1} Energie.' },
   // ---------------------------------------------------------- Selten
@@ -50,7 +50,7 @@ reg(Boons, ...([
   { id: 'b_woven_stars', name: 'Verwobene Sterne', element: 'arcane', rarity: 'rare', fx: [['syn_all', [30, 45, 60]]],
     text: 'Synergien (Kombinationen zweier Fähigkeiten), an denen du beteiligt bist, wirken {0} % stärker.' },
   { id: 'b_accord', name: 'Einklang', element: 'spirit', rarity: 'rare', fx: [['b_accord', [5, 8]]],
-    text: 'Jede Synergie (Kombination zweier Fähigkeiten), an der du beteiligt bist, heilt dich und deinen Partner um {0} % des Lebens, höchstens einmal je Sekunde.' },
+    text: 'Jede Synergie (Kombination zweier Fähigkeiten), an der du beteiligt bist, heilt dich und einen Gefährten um {0} % des Lebens, höchstens einmal je Sekunde.' },
   { id: 'b_black_sun', name: 'Schwarze Sonne', element: 'shadow', rarity: 'rare', fx: [['st_ult', [15, 20]], ['b_black_sun', [4, 5]]],
     text: 'Deine Ultimate lädt sich {0} % schneller auf. Hast du sie gewirkt, verursachst du {1} s lang 30 % mehr Schaden.' },
   // ---------------------------------------------------------- Episch
@@ -88,5 +88,5 @@ reg(Boons, ...([
   { id: 'b_open_gate', name: 'Offene Pforte', element: 'spirit', rarity: 'epic', classId: 'soulcaller', fx: [['b_open_gate', [60, 90]]],
     text: 'Von dir getötete Gegner kehren mit {0} % Chance für 12 s als Verlorene Seele zurück und kämpfen für dich (höchstens fünf).' },
   { id: 'b_soul_tide', name: 'Überfließende Seele', element: 'spirit', rarity: 'rare', classId: 'soulcaller', fx: [['b_soul_tide', [40, 65]]],
-    text: 'Heilst du dich oder deinen Partner, bleibt für 6 s ein Schild über {0} % der geheilten Menge.' },
+    text: 'Heilst du dich oder einen Gefährten, bleibt für 6 s ein Schild über {0} % der geheilten Menge.' },
 ] satisfies Row[]).map(boon));

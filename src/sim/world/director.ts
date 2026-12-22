@@ -5,7 +5,8 @@ import type { World } from '../World';
 import { damp } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
-import { reviveActor } from '../combat/downed';
+import { raiseFallen, reviveActor } from '../combat/downed';
+import { leadPlayer, partyOf, isGroup } from '../party';
 import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
@@ -20,9 +21,10 @@ export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: n
   nightmare: { name: 'Albtraum', hp: 2.3, dmg: 1.8, level: 14, reward: 2.2 }, eclipse: { name: 'Eclipse', hp: 3.4, dmg: 2.4, level: 24, reward: 3.2 },
 };
 export function scaleEnemy(w: World, a: Actor) {
-  const d = DIFFICULTY[w.state.spec.difficulty], k = 1 + (a.level - 1) * 0.12, coop = w.players.length > 1 ? 1.6 : 1.25, el = a.elite.length ? 2.6 : 1;
-  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * coop * el); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.armor *= k;
+  const d = DIFFICULTY[w.state.spec.difficulty], k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1;
+  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
+  a.mem.partyHp = party.foeHp; a.mem.steady = a.boss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
 }
 
 const isKey = (r: MapRoom) => r.tags.includes('key');
@@ -76,11 +78,11 @@ const near = (w: World, r: MapRoom, pad: number) => w.players.some((p) => inRoom
 const hash = (w: World, id: number) => ((w.state.spec.seed * 31 + id * 7919) % 997) / 997;
 
 function keyFight(w: World, r: MapRoom) {
-  const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 1.15), r.depth, w.players.length > 1 ? 2 : 1)];
+  const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 1.15), r.depth, partyOf(w).keyElites)];
   startFight(w, r.id, {
     kind: 'key', lock: true, waves,
     onDone: () => {
-      w.mem.keysLeft--; spawnChest(w, r.id, r.x, r.z + 2.5, 2); healOrb(w, r.x, r.z, 0.3); const t = REGION_TEXT[w.state.spec.regionId]!;
+      w.mem.keysLeft--; spawnChest(w, r.id, r.x, r.z + 2.5, 2); healOrb(w, r.x, r.z, 0.3); raiseFallen(w, r); const t = REGION_TEXT[w.state.spec.regionId]!;
       w.emit({ type: 'fx', fx: 'seal_break', x: r.x, z: r.z, r: 6, element: 'arcane' }); w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.7 });
       for (const p of w.players) { w.toast(p.id, w.mem.keysLeft > 0 ? t.sealBroken : t.bossOpen, 'epic'); offerBoons(w, p.id, { title: 'Das Siegel bricht' }); }
       if (w.mem.keysLeft <= 0) { const b = bossRoom(w); if (b) setRoomGates(w, b.id, false); } updateObjective(w);
@@ -91,7 +93,7 @@ function keyFight(w: World, r: MapRoom) {
 // ---------------------------------------------------------------- Boss
 function enterBoss(w: World, r: MapRoom) {
   const id = Regions.get(w.state.spec.regionId).boss; if (!id) return;
-  const boss = w.spawnEnemy(id, r.x, r.z, { level: w.mem.level, look: 'emerge', roomId: r.id }), p = w.players.find((o) => w.isAlive(o))!; boss.facing = boss.pf = Math.atan2(p.x - boss.x, p.z - boss.z);
+  const boss = w.spawnEnemy(id, r.x, r.z, { level: w.mem.level, look: 'emerge', roomId: r.id }), p = leadPlayer(w, [boss])!; boss.facing = boss.pf = Math.atan2(p.x - boss.x, p.z - boss.z);
   w.mem.spawned[r.id] = true; w.state.run.bossId = boss.id; w.mem.introT = 0; w.mem.intro = false; w.mem.bossPhase = 1; lockRoom(w, r.id); updateObjective(w);
 }
 function updateBoss(w: World, dt: number) {
@@ -108,7 +110,7 @@ function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   w.emit({ type: 'bossDown', bossId: def.id }); storyAll(w, `boss_${def.id}`); s.mood.arena = 0;
   for (const a of [...s.actors]) if (a.team === 'foes' && !a.dead && a.mem.roomId !== undefined && room && inRoom(room, a, 4)) w.damage(null, a, { amount: 1e9, flat: true, element: 'arcane', secondary: true });
   s.zones = s.zones.filter((q) => q.team !== 'foes'); s.projectiles = s.projectiles.filter((q) => q.team !== 'foes');
-  for (const p of w.players) { if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4); w.toast(p.id, REGION_TEXT[s.spec.regionId]!.bossDown, 'epic'); }
+  raiseFallen(w, room ?? { x, z }); for (const p of w.players) { if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4); w.toast(p.id, REGION_TEXT[s.spec.regionId]!.bossDown, 'epic'); }
   if (room) { setRoomGates(w, room.id, false); if (!s.run.cleared.includes(room.id)) s.run.cleared.push(room.id); w.emit({ type: 'room', roomId: room.id, what: 'cleared' }); }
   spawnChest(w, room?.id ?? -1, x - 2.5, z + 1, 4); const p = w.freeSpot(x + 2.5, z + 1, 1);
   w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: room?.id ?? -1, data: {} }); healOrb(w, x, z + 3, 0.5); w.mem.bossDown = s.run.bossDown = true; if (def.id === 'eclipse_heart') w.mem.endingT = 6; updateObjective(w);
@@ -121,7 +123,7 @@ function readEvents(w: World) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId) continue; // Beschwörungen zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
-    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1)); rollDrops(w, e.defId, e.x, e.z, e.boss ? 'boss' : e.elite ? 'elite' : 'normal'); }
+    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss ? 1 : partyOf(w).reward)); rollDrops(w, e.defId, e.x, e.z, e.boss ? 'boss' : e.elite ? 'elite' : 'normal'); }
     if (e.boss && d.boss) bossFallen(w, e);
   }
 }
@@ -139,7 +141,8 @@ export function nextRoom(w: World, from: number, targets: number[]): MapRoom | n
 }
 function updateObjective(w: World) {
   const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active') return; const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = keys.filter((r) => !run.cleared.includes(r.id));
-  const p = w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;
+  const aim = w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
+  const p = (isGroup(w) ? leadPlayer(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;
   const point = (targets: number[]) => { const r = nextRoom(w, from, targets); return r ? { x: r.x, z: r.z } : null; };
   const fight = fightsOf(w).find((f) => f.locked && !f.done);
   if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }

@@ -3,7 +3,8 @@ import type { Actor, Interactable, InteractableKind } from '../../contracts/sim'
 import type { World } from '../World';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { Abilities, InteractableHandlers, type InteractableHandler } from '../registry';
-import { reviveActor } from '../combat/downed';
+import { raiseFallen, reviveActor } from '../combat/downed';
+import { presentPlayers } from '../party';
 import { calm, dropForAll, giveXp, healOrb, openChest, runEffect, type RunEffectId } from './api';
 import { pendingDialogs } from './dialogs';
 import { easeRunEffects } from './effects';
@@ -40,7 +41,7 @@ on('campfire', {
   canUse: (w, i) => !!i.data.hub || (i.state === 0 && calm(w, i.roomId)),
   use(w, i, by) {
     if (i.data.hub) return openVision(w, by.id);
-    i.state = 2; // Rast: einmal je Lauf
+    i.state = 2; raiseFallen(w, i); // Rast: einmal je Lauf
     for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, by.id, 0.6); w.heal(null, h, h.stats.maxHp * 0.7); if (h.kind !== 'player') continue; h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; const max = h.setup?.potions ?? 3; if (h.potions < max) h.potions = Math.min(max, h.potions + 2); const eased = easeRunEffects(w, h, ['w_weary', 'w_brittle']); w.toast(h.id, eased ? 'Ihr rastet. Was an euch zehrt, wiegt nur noch halb.' : 'Ihr rastet. Das Feuer kennt euch.', 'good'); }
     w.emit({ type: 'fx', fx: 'rest', x: i.x, z: i.z, r: 5, element: 'fire' });
   },
@@ -48,7 +49,7 @@ on('campfire', {
 
 on('lore', {
   canUse: (w, i, by) => !w.mem.loreRead?.[i.id]?.includes(by.id),
-  use(w, i, by) { const l = ((w.mem.loreRead ??= {})[i.id] ??= []) as number[]; l.push(by.id); if (w.players.every((p) => l.includes(p.id))) i.state = 2; if (readLore(w, by.id, i.data.region)) giveXp(w, by.id, 15); },
+  use(w, i, by) { const l = ((w.mem.loreRead ??= {})[i.id] ??= []) as number[]; l.push(by.id); if (presentPlayers(w).every((p) => l.includes(p.id))) i.state = 2; if (readLore(w, by.id, i.data.region)) giveXp(w, by.id, 15); },
 });
 on('resource', { canUse: (w, i) => i.state === 0 && calm(w, i.roomId), use(w, i) { i.state = 2; dropForAll(w, i.data.resource, i.data.amount, i.x, i.z); w.emit({ type: 'fx', fx: 'harvest', x: i.x, z: i.z, r: 1, element: 'arcane' }); } });
 on('secret_wall', {

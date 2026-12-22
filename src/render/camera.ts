@@ -26,12 +26,13 @@ export class CameraRig {
   update(s: GameSession | null, dt: number) {
     this.t += dt; const { a, b } = this, me = s ? viewActor(s) : undefined; let wide = 0;
     if (s && me) {
-      this.pos(me, s.alpha, a); let tx = a.x, tz = a.y, mate: Actor | undefined, boss: Actor | undefined; const sp = me.dead || me.downed ? 0 : 0.22;
-      for (const x of s.state.actors) { if (x.dead) continue; if (x.kind === 'player' && x.id !== me.id) mate ??= x; if (x.id === s.state.run.bossId) boss = x; }
+      this.pos(me, s.alpha, a); let tx = a.x, tz = a.y, boss: Actor | undefined, mx = 0, mz = 0, mw = 0; const sp = me.dead || me.downed ? 0 : 0.22;
+      for (const x of s.state.actors) { if (x.dead) continue; if (x.id === s.state.run.bossId) boss = x; if (x.kind !== 'player' || x.id === me.id) continue;
+        this.pos(x, s.alpha, b); const d = b.distanceTo(a), w = 1 - smoothstep((d - 17) / 9); mx += (b.x - a.x) * w; mz += (b.y - a.y) * w; mw += w; wide = Math.max(wide, clamp((d - 9) / 14, 0, 1) * 0.3 * w); }
       this.look.x = damp(this.look.x, clamp(me.vx * sp, -1.6, 1.6), 2.4, dt); this.look.y = damp(this.look.y, clamp(me.vz * sp, -1.6, 1.6), 2.4, dt); tx += this.look.x; tz += this.look.y;
-      // Partner und Boss ziehen den Ausschnitt zu sich; jenseits der Sichtweite blendet der Zug stetig aus, damit nichts springt
+      // Die Gefährten (ihr Schwerpunkt, nach Nähe gewichtet) und der Boss ziehen den Ausschnitt zu sich; jenseits der Sichtweite blendet der Zug stetig aus, damit nichts springt
       const pull = (x: Actor, share: number, most: number, zoom: (d: number) => number) => { this.pos(x, s.alpha, b); const d = b.distanceTo(a), w = 1 - smoothstep((d - 17) / 9), k = (Math.min(most, d * share) * w) / Math.max(d, 0.01); tx += (b.x - a.x) * k; tz += (b.y - a.y) * k; wide = Math.max(wide, zoom(d) * w); };
-      if (mate) pull(mate, 0.5, 5.5, (d) => clamp((d - 9) / 14, 0, 1) * 0.3); if (boss) { pull(boss, 0.32, 4, (d) => 0.2 + clamp((d - 8) / 16, 0, 1) * 0.14); this.frameBoss(boss, a, s.alpha, dt); const d = b.distanceTo(a), k = (this.lift * 3.4) / Math.max(d, 0.01); tx += (b.x - a.x) * k; tz += (b.y - a.y) * k; wide += this.lift * 0.54; } else this.lift = damp(this.lift, 0, 1.5, dt);
+      if (mw > 0) { const x = mx / mw, z = mz / mw, d = Math.hypot(x, z), k = (Math.min(5.5, d * 0.5) * Math.min(1, mw)) / Math.max(d, 0.01); tx += x * k; tz += z * k; } if (boss) { pull(boss, 0.32, 4, (d) => 0.2 + clamp((d - 8) / 16, 0, 1) * 0.14); this.frameBoss(boss, a, s.alpha, dt); const d = b.distanceTo(a), k = (this.lift * 3.4) / Math.max(d, 0.01); tx += (b.x - a.x) * k; tz += (b.y - a.y) * k; wide += this.lift * 0.54; } else this.lift = damp(this.lift, 0, 1.5, dt);
       if (!Number.isFinite(tx + tz)) { tx = Number.isFinite(this.focus.x) ? this.focus.x : 0; tz = Number.isFinite(this.focus.z) ? this.focus.z : 0; this.look.set(0, 0); } // ungültige Lage (z. B. defektes Netzpaket) darf die Kamera nicht dauerhaft verlieren
       if (!(Math.hypot(tx - this.focus.x, tz - this.focus.z) <= 25)) this.snap(tx, tz); this.focus.x = damp(this.focus.x, tx, 7, dt); this.focus.z = damp(this.focus.z, tz, 7, dt);
     }

@@ -13,6 +13,7 @@ import { navOf } from '../nav';
 import { clearOrder, giveOrder, type OrderPoint } from '../orders';
 import { visibleHeroes } from '../senses';
 import { aliveHeroes, heroNear } from '../util';
+import { isGroup } from '../../party';
 import { arenaOf, arenaPoint, defineBoss, every, expose, force, stalk, toCenter, type Boss } from './core';
 
 /** Unsichtbare sieht auch sie nicht: Tränen, Geysire und Abbilder zielen nur auf sichtbare Helden. */
@@ -42,9 +43,10 @@ export function tide(w: World, a: Actor, o: { d: number; g: number; h?: number; 
   w.spawnZone({ look: 'tide_gap', element: 'spirit', team: 'heroes', ownerId: a.id, x: c.x - fx * R + fz * o.g, z: c.z - fz * R - fx * o.g, rot: o.d, shape: { k: 'rect', l: 2 * R, w: h * 2 }, arm: 0, life: total, tags: ['tide', 'global'] });
   const now = w.state.time; (a.mem.tides ??= []).push({ d: o.d, g: o.g, h, v, t0: now + warn, end: now + total, from: o.from ?? -0.7, to: o.to ?? 0.7 } satisfies Tide);
 }
-/** Lücke in erreichbarer Nähe der Helden; stehen sie weit auseinander, rückt sie zwischen beide. */
+/** Lücke in erreichbarer Nähe der Helden; stehen sie weit auseinander, rückt sie zwischen beide, in der Gruppe in den Schwerpunkt. */
 export function gapFor(w: World, a: Actor, d: number, spread: number): number {
   const c = arenaOf(w, a), sides = aliveHeroes(w).map((h) => offsets(c, d, h.x, h.z).side), lo = Math.max(-c.r, Math.min(c.r, ...sides)), hi = Math.min(c.r, Math.max(-c.r, ...sides)), mid = (lo + hi) / 2, max = c.r * 0.6, free = Math.max(0, Math.min(spread, 7.5 - (hi - lo) / 2));
+  if (isGroup(w) && sides.length) { const m = sides.reduce((n, s) => n + s, 0) / sides.length, edge = Math.min(max, c.r - 4); return Math.max(-edge, Math.min(edge, m + w.rng.range(-free, free))); }
   return Math.max(-max, Math.min(max, mid + w.rng.range(-free, free)));
 }
 /** Zusätzliche Vorwarnzeit, wenn ein Held in einer großen Arena weit bis zur Gasse laufen muss */
@@ -64,7 +66,7 @@ const frontOf = (t: Tide, R: number, now: number) => -R + t.v * (now - t.t0);
 const IMAGE_LIFE = 20, IMAGE_HP = 0.011;
 /** Orakel und Abbilder tauchen auf zufällig vertauschten Plätzen im Kreis auf. */
 export function mirrors(w: World, a: Actor) {
-  const c = arenaOf(w, a), n = aliveHeroes(w).length > 1 ? 3 : 2, base = w.rng.range(0, 6.283), real = w.rng.int(0, n), at = Array.from({ length: n + 1 }, (_, i) => arenaPoint({ w, arena: c }, base + (i / (n + 1)) * Math.PI * 2, c.r * 0.55, a.radius));
+  const c = arenaOf(w, a), up = aliveHeroes(w).length, n = Math.max(2, up === 2 ? 3 : Math.min(4, up)), base = w.rng.range(0, 6.283), real = w.rng.int(0, n), at = Array.from({ length: n + 1 }, (_, i) => arenaPoint({ w, arena: c }, base + (i / (n + 1)) * Math.PI * 2, c.r * 0.55, a.radius));
   blink(w, a, at[real]!.x, at[real]!.z, c, 'tide_step', 'ice'); a.facing = angleTo(a.x, a.z, c.x, c.z);
   a.mem.images = at.filter((_, i) => i !== real).map((p) => { const s = w.spawnSummon('mirror_image', a, p.x, p.z, IMAGE_LIFE); s.facing = angleTo(p.x, p.z, c.x, c.z); s.stats.maxHp = s.hp = Math.round(a.stats.maxHp * IMAGE_HP); s.mem.alert = true; w.emit({ type: 'fx', fx: 'mirror_rise', x: p.x, z: p.z, r: 1.4, element: 'ice' }); return s.id; }); a.mem.faded = 0; a.mem.hpSeen = 0; a.mem.due = undefined;
 }
@@ -93,7 +95,7 @@ export const DROWN = 3.6;
 const BUBBLE = 2;
 /** Flutet die Arena; nur in den Luftblasen lässt sich atmen. */
 export function drown(w: World, a: Actor) {
-  const c = arenaOf(w, a), n = c.r > 15 ? 3 : Math.min(3, aliveHeroes(w).length + 1), range = c.r + 3, base = w.rng.range(0, 6.283), pts = Array.from({ length: n }, (_, i) => ({ ...arenaPoint({ w, arena: c }, base + (i / n) * Math.PI * 2, c.r * 0.52), r: BUBBLE }));
+  const c = arenaOf(w, a), up = aliveHeroes(w).length, n = up > 2 ? 4 : c.r > 15 ? 3 : Math.min(3, up + 1), range = c.r + 3, base = w.rng.range(0, 6.283), pts = Array.from({ length: n }, (_, i) => ({ ...arenaPoint({ w, arena: c }, base + (i / n) * Math.PI * 2, c.r * 0.52), r: BUBBLE }));
   w.state.zones = w.state.zones.filter((z) => !(z.ownerId === a.id && z.mem.spec && z.shape.k === 'circle' && pts.some((p) => dist(p.x, p.z, z.x, z.z) < BUBBLE + (z.shape as { r: number }).r))); // keine Quelle in einer Blase
   for (const p of pts) w.spawnZone({ look: 'safe_bubble', element: 'spirit', team: 'heroes', ownerId: a.id, x: p.x, z: p.z, shape: { k: 'circle', r: BUBBLE }, arm: 0, life: DROWN + 0.5, tags: ['bubble'] });
   giveOrder(w, { kind: 'safe', points: pts, r: BUBBLE, dur: DROWN + 0.2, by: a.id });

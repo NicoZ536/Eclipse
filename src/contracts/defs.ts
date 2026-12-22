@@ -78,7 +78,7 @@ export interface EffectDef {
   onDodge?(c: EffectCtx): void;
   /** Ein Angriff ging wegen der Ausweichrolle ins Leere; perfect = im letzten Moment */ onEvade?(c: EffectCtx & { source: Actor | null; perfect: boolean }): void;
   /** Tödlicher Treffer; true = abgewendet (der Haken setzt das Leben selbst) */ onLethal?(c: EffectCtx & { source: Actor | null }): boolean;
-  /** Eigene Beteiligung an einer Synergie (als Auslöser oder Vorbereiter) */ onSynergy?(c: EffectCtx & { id: string; target: Actor }): void;
+  /** Eigene Beteiligung an einer Synergie (als Auslöser oder Vorbereiter) */ onSynergy?(c: EffectCtx & { id: string; target: Actor; /** der andere Beteiligte, 0 = allein */ mateId?: number }): void;
   onParry?(c: EffectCtx & { source: Actor }): void;
   onHeal?(c: EffectCtx & { target: Actor; amount: number }): void;
   onTick?(c: EffectCtx, dt: number): void;

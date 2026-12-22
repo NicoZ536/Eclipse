@@ -306,3 +306,21 @@ describe('Regionale Ereignisse', () => {
 });
 
 it('läuft mit gleichem Startwert gleich ab', () => { const go = () => { const s = scene('blood_altar'); choose(s, s.p, 'begin'); run(s.w, 4); return JSON.stringify(s.w.state.actors.map((a) => [a.defId, a.x, a.z, a.hp])); }; expect(go()).toBe(go()); });
+
+// ------------------------------------------------------------ Drei und vier Spieler
+describe('Ereignisse in der Gruppe', () => {
+  const crowd = (id: string, n: number) => { const s = scene(id), all = [s.p, s.q]; for (const c of (['shade', 'soulcaller'] as const).slice(0, n - 2)) { const h = s.w.addPlayer(setupFor(c, { story: MET })); put(s.w, h, s.i.x, s.i.z); all.push(h); } s.w.drain(); return { ...s, all }; };
+  it.each([[3, 'Drei Schatten'], [4, 'Vier Schatten']] as const)('Spiegel zu %i: je Held ein Schatten, zwei davon Elite, Angebot nennt die Zahl', (n, text) => {
+    const s = crowd('empty_mirror', n); s.all.forEach((h, k) => { h.name = `Held ${k}`; }); const d = use(s, s.p)!; expect(d.options.find((o) => o.id === 'face')!.desc).toContain(text); pick(s, s.p, d, 'face'); const f = s.w.state.actors.filter((a) => a.defId === 'shadow_hunter'); expect(f).toHaveLength(n); expect(f.filter((a) => a.elite.length)).toHaveLength(2); expect(new Set(f.map((a) => a.name)).size).toBe(n);
+    const plain = s.w.spawnEnemy('shadow_hunter', s.i.x, s.i.z, { level: s.w.mem.level }), low = f.find((a) => !a.elite.length)!; expect(low.stats.maxHp / plain.stats.maxHp).toBeCloseTo(2.5, 3); expect(low.hp).toBe(low.stats.maxHp); plain.dead = true; win(s); for (const h of s.all) expect(fxOf(h, 'w_might')).toBeCloseTo(0.1);
+  });
+  it.each([[3, 9], [4, 11]])('Irrlicht zu %i: %i Fänge, geht jemand, genügen weniger', (n, need) => { const s = crowd('will_o_wisp', n); InteractableHandlers.get(s.i.kind).use(s.w, s.i, s.p); expect(s.i.data.need).toBe(need); s.w.removeActor(s.all.at(-1)!.id); step(s, 0.1); expect(s.i.data.need).toBe(need - 2); });
+  it('Echo: „beieinander“ verlangt alle Anwesenden, nicht nur irgendwen', () => {
+    const s = crowd('echo_of_two', 4), off = () => use(s, s.p)!.options.find((o) => o.id === 'together')!.disabled; s.all[3]!.x += 40; expect(off()).toBe(true); s.all[3]!.mem.absent = true; expect(off()).toBeFalsy(); s.all[3]!.mem.absent = false; s.all[3]!.x -= 40; for (const h of s.all) h.hp = 9; choose(s, s.p, 'together'); for (const h of s.all) { expect(h.hp).toBe(h.stats.maxHp); expect(fxOf(h, 'w_vigor')).toBeCloseTo(0.1); }
+  });
+  it.each([[3, 47], [4, 58]])('Riss zu %i: höchstens %i Schattlinge, nie mehr als neun zugleich', (n, most) => {
+    const s = crowd('open_rift', n), foes = new Set<number>(); let live = 0, k = 0; const tick = () => { for (const h of s.all) { h.hp = h.stats.maxHp; put(s.w, h, s.i.x + 1.5, s.i.z); } const l = s.w.state.actors.filter((a) => a.defId === 'shadeling' && !a.dead); live = Math.max(live, l.length); for (const a of l) foes.add(a.id); if (++k % 90 === 0) for (const a of l) s.w.damage(s.p, a, { amount: 1e6, flat: true, element: 'physical', secondary: true }); };
+    input(s.w, s.p.id, { buttons: BTN.interact }); step(s, 0.2, tick); input(s.w, s.p.id, {}); step(s, 60, tick); expect(foes.size).toBeLessThanOrEqual(most); expect(foes.size).toBeGreaterThan(20); expect(live).toBeLessThanOrEqual(12);
+  });
+  it('gemeinsame Angebote gelten auch zu viert genau einmal', () => { for (const id of ['caged_messenger', 'empty_mirror'] as const) { const s = crowd(id, 4), ds = s.all.map((h) => use(s, h)!); s.all.forEach((h, k) => pick(s, h, ds[k]!, ds[k]!.options[0]!.id)); expect(s.w.mem.fights.filter((f: { roomId: number }) => f.roomId === s.i.roomId)).toHaveLength(1); } });
+});

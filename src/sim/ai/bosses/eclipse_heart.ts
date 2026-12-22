@@ -47,11 +47,11 @@ function lampSpot(b: Boss) {
 /** Zu zweit trägt jeder Spieler ein Licht, das den Partner decken muss. Wer allein steht, wandert zwischen verglimmenden Lichtkreisen. */
 function tickNight(b: Boss) {
   const { w, a, m, now } = b, n = m.night as Night | undefined; if (!n) return; if (now >= n.until) { endNight(b); return; }
-  const alive = activeHeroes(w), mode = alive.length > 1 ? 'shared' : 'lone', fallen = w.heroes.find((h) => h.downed && !h.dead); if (!alive.length) return;
+  const alive = activeHeroes(w), mode = alive.length > 1 ? 'shared' : 'lone', down = w.heroes.filter((h) => h.downed && !h.dead), fallen = down[0]; if (!alive.length) return;
   if (mode !== n.mode) {
     n.mode = mode; drop(w, a, 'light');
     if (mode === 'shared') { for (const p of alive) if (p.kind === 'player') lamp(b, p, 'shared_light', LIGHT, p.id); giveOrder(w, { kind: 'near', points: [], r: LIGHT, dur: n.until - now, by: a.id }); }
-    else { if (fallen) lamp(b, fallen, 'fallen_light', LAMP + 0.6); for (let i = 0; i < 2; i++) lamp(b, lampSpot(b), 'lone_light', LAMP); }
+    else { for (const h of down) lamp(b, h, 'fallen_light', LAMP + 0.6); for (let i = 0; i < 2; i++) lamp(b, lampSpot(b), 'lone_light', LAMP); }
   }
   const lights = own(w, a, 'light'), partner = (h: Actor) => Math.min(...alive.filter((o) => o !== h).map((o) => dist(o.x, o.z, h.x, h.z)));
   if (mode === 'shared') for (const z of lights) { const p = w.actor(z.followId); if (p) z.progress = clamp01((LIGHT - partner(p)) / 3); }

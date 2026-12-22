@@ -3,18 +3,32 @@ import type { Element, SummonId } from '../../contracts/ids';
 import type { Actor, Projectile, Zone } from '../../contracts/sim';
 import type { AbilityCtx, StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
-import { angleDiff, angleTo, dist } from '../../core/math';
+import { angleDiff, angleTo, dist, dist2 } from '../../core/math';
 import { lineClear } from '../movement';
 import { wallBetween } from './shapes';
 import { fv } from './effects';
 import type { DamageSpec } from './damage';
 
-/** Der andere Held: Mitspieler vor Begleiter, auch gefallen, aber nicht endgültig tot. Läuft je Treffer, daher ohne Zwischenlisten. */
+/** Der nächste Mitstreiter: kampffähige Mitspieler vor Gefallenen und Getrennten, Mitspieler vor Begleiter; nie endgültig Tote. Läuft je Treffer, daher ohne Zwischenlisten. */
 export function partnerOf(w: World, a: Actor): Actor | null {
-  let mate: Actor | null = null;
-  for (const h of w.state.actors) { if (h.id === a.id || h.dead) continue; if (h.kind === 'player') return h; if (h.kind === 'companion') mate ??= h; }
-  return mate;
+  let mate: Actor | null = null, helper: Actor | null = null, bd = Infinity;
+  for (const h of w.state.actors) {
+    if (h.id === a.id || h.dead) continue; if (h.kind === 'companion') { helper ??= h; continue; } if (h.kind !== 'player') continue;
+    const d = dist2(a.x, a.z, h.x, h.z) + (h.downed || h.mem.absent ? 1e8 : 0); if (d < bd) { bd = d; mate = h; }
+  }
+  return mate ?? helper;
 }
+/** Der am stärksten verletzte kampffähige Mitstreiter in Reichweite, bei Gleichstand der nächste. */
+export function woundedMate(w: World, a: Actor, r: number): Actor | null {
+  let best: Actor | null = null, bf = Infinity, bd = Infinity;
+  for (const h of w.state.actors) {
+    if (h.kind !== 'player' || h.id === a.id || !w.isAlive(h)) continue; const d = dist(a.x, a.z, h.x, h.z), f = h.hp / h.stats.maxHp; if (d > r) continue;
+    if (f < bf - 1e-6 || (f <= bf + 1e-6 && d < bd)) { best = h; bf = f; bd = d; }
+  }
+  if (best) return best; const p = partnerOf(w, a); return p?.kind === 'companion' && w.isAlive(p) && dist(a.x, a.z, p.x, p.z) <= r ? p : null;
+}
+/** Anteil je Kopf, wenn eine Wirkung alle Helden im Umkreis erreicht: Sie ist für zwei bemessen. */
+export const perHead = (receivers: Actor[]) => (receivers.length > 2 ? 2 / 3 : 1);
 /** Lebende Helden im Umkreis, auf Wunsch ohne `a`. */
 export const alliesNear = (w: World, a: Actor, x: number, z: number, r: number, self = true) =>
   w.query(x, z, r, (b) => b.team === a.team && (b.kind === 'player' || b.kind === 'companion') && (self || b.id !== a.id));
