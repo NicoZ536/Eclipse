@@ -11,6 +11,7 @@ import { Rng } from '../../../core/rng';
 import { GROUND as G, MapCanvas, SOLID, sdCircle, type Pt } from './canvas';
 import { furnish } from './hub_dress';
 import { floors, land, lanes, nature, pond, tidy } from './hub_land';
+import { settle, sink } from './validate';
 import { F, H, NOOKS, Q, SEED, SITES, W, at, entry, host, type XZ } from './hub_sites';
 
 export function generateHub(spec: MapSpec): LevelMap {
@@ -18,7 +19,7 @@ export function generateHub(spec: MapSpec): LevelMap {
   /** Der Platz lebt vom Ausbau aller Gebäude. */
   const plaza = Math.floor(SITES.reduce((n, s) => n + level(s.id), 0) / SITES.length), map = rooms();
   c.stages = map; // Bühnenregel: vorn in jedem Ort nur Niedriges
-  land(c); lanes(c); pond(c); place(c, level); nature(c); floors(c, level, plaza); furnish(c, level, plaza); tidy(c);
+  land(c); lanes(c); pond(c); place(c, level); nature(c); floors(c, level, plaza); furnish(c, level, plaza); tidy(c); settle(c); sink(c);
   const start = { x: F.x + 4.35, z: F.z + 4.35 }; sealPockets(c, start); c.tone('#ffb45e', '#9a86ff');
   return { regionId: 'hub', seed: spec.seed, w: W, h: H, solid: c.solid, fill: c.fill, ground: c.ground, rooms: map, props: c.props, lights: c.lights, interactables: c.interactables, gates: [], spawn: { ...start, facing: -Math.PI + Q }, arena: null };
 }

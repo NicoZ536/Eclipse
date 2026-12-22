@@ -24,6 +24,7 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 ## Entscheidungen
 - **Eine Aktionslogik für alle.** Spieler, Begleiter, Gegner und Bosse schreiben eine `Intent`; Angriffe sind immer `AbilityDef`. Telegraphen entstehen aus `actor.action` + `AbilityDef.telegraph` und benötigen keine eigenen Netzdaten.
 - **Effektmodule** (`EffectDef`) tragen das Verhalten von Talenten, Legendären, Segen und Heiligtum. Gegenstände und Talente verweisen nur per ID.
+- **Man stößt nur an, wo man etwas sieht.** `PropPlacement.collide` ist der Platzbedarf beim Aufstellen; die festen Körper (Kreise und Kapseln in `src/data/colliders.ts`) leitet `tools/colliders.ts` aus den Modellen ab, `src/sim/colliders.ts` stellt sie bereit. Bewuchs und Flaches (`SOFT` in `environment/cover.ts`) sperrt nie, Bögen und Palisaden (`OPENWORK` in `gen/canvas.ts`) nur an ihren Pfeilern. Kartenränder schließt zuletzt `borders/seal.ts`. Nach Änderungen an einem Modell die Tabelle neu erzeugen; `tests/world.colliders.test.ts` wacht darüber.
 - **Karte statt Kartendaten:** `generateLevel(MapSpec)` ist deterministisch, über das Netz geht nur `MapSpec`.
 - **Einheiten:** Meter, Sekunden, Radiant. Vorwärts = `(sin f, cos f)`; Modelle blicken nach +Z. Boden liegt bei y = 0, Höhen sind rein optisch.
 - **`actor.mem`, `zone.mem`, `projectile.mem`** sind privat und werden nicht synchronisiert. Was der Client sehen muss, gehört in Vertragsfelder oder ein `SimEvent`.

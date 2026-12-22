@@ -1,4 +1,4 @@
-import type { LevelMap } from '../../contracts/sim';
+import type { LevelMap, PropPlacement } from '../../contracts/sim';
 import { GROUND, SOLID } from '../../contracts/ids';
 import { fbm2, noise2, ridge3 } from '../core/noise';
 
@@ -9,6 +9,8 @@ export interface Field {
   sdAt(x: number, z: number): number; heightAt(x: number, z: number): number; fillAt(x: number, z: number): number; solidAt(x: number, z: number): boolean;
 }
 const FILL_KIND: Record<number, number> = { [SOLID.void]: GROUND.stone, [SOLID.cliff]: GROUND.moss, [SOLID.forest]: GROUND.moss, [SOLID.water]: GROUND.shallow, [SOLID.lava]: GROUND.stone, [SOLID.ruin]: GROUND.dirt };
+/** Mindestabstand der Randzellen zur gezeichneten Kante */
+const EDGE = 0.25;
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export function buildField(m: LevelMap): Field {
@@ -29,12 +31,14 @@ export function buildField(m: LevelMap): Field {
   // Schmale Füllungsstreifen tief im Abgrund (fern vom Weg) gehören zum Abgrund, sonst durchstoßen sie ihn als Rippe
   if (near.includes(SOLID.void)) { const toVoid = dist((i) => near[i] === SOLID.void).d; for (let i = 0; i < n; i++) if (m.solid[i] && sd[i]! > 5 && toVoid[i]! < 7) near[i] = SOLID.void; }
   const blur = (a: Float32Array) => { const o = new Float32Array(n); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = (dx ? 1 : 2) * (dz ? 1 : 2); s += a[Z * w + X]! * k; c += k; } o[z * w + x] = s / c; } return o; };
-  const smooth = blur(blur(sd)); sd.set(smooth);
+  const smooth = blur(blur(sd));
+  // Glatt, aber nie auf der falschen Seite: Die gezeichnete Kante bleibt höchstens eine Handbreit neben der Zellkante, an der man anstößt
+  for (let i = 0; i < n; i++) sd[i] = m.solid[i] ? Math.max(EDGE, smooth[i]!) : Math.min(-EDGE, smooth[i]!);
   const hc = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const s = sd[i]!, x = (i % w) + 0.5, z = ((i / w) | 0) + 0.5, f = near[i]!; if (s < -1.5) continue; const b = fbm2(x * 0.16, z * 0.16, 3, 5), t = Math.max(0, s);
     hc[i] = f === SOLID.forest ? ss(0, 5, t) * (0.75 + b * 0.9) + ss(6, 16, t) * 1.2 : f === SOLID.cliff ? ss(1, 2.2, t) * (2.35 + b * 0.5) + ss(3.6, 5, t) * (1.9 + b * 0.6) + ss(7, 9, t) * 2.2
-      : f === SOLID.void ? -ss(0.1, 2, t) * 7 - ss(1.2, 6, t) * 12 : f === SOLID.water ? -ss(-0.2, 2.6, t) * 1.7 : f === SOLID.lava ? -ss(-0.1, 1.6, t) * 1.3
+      : f === SOLID.void ? -ss(0, 0.45, t) - ss(0.1, 2, t) * 6 - ss(1.2, 6, t) * 12 : f === SOLID.water ? -ss(-0.1, 0.5, t) * 0.65 - ss(0.4, 2.6, t) * 1.05 : f === SOLID.lava ? -ss(-0.1, 0.5, t) * 0.6 - ss(0.4, 1.8, t) * 0.7
         : f === SOLID.ruin ? ss(0, 2.5, t) * (0.5 + b * 0.7) + ss(3, 9, t) * (0.6 + b) : ss(1.2, 3, t) * (b * 0.5 - 0.1) - ss(4, 10, t) * 1.4;
   }
   // Die Kamera steht fest im Südosten (+x+z): was vor der begehbaren Fläche liegt, darf sie nicht verdecken
@@ -46,4 +50,9 @@ export function buildField(m: LevelMap): Field {
       const s = at(sd, x, z), f = near[cell(x, z)]!, flat = (noise2(x * 0.7, z * 0.7, 3) - 0.5) * 0.07 * ss(-1.9, -1.1, s); if (s < -0.6) return flat;
       const k = ss(-0.5, 0.5, s); let y = at(H, x, z) * k + flat; if (f === SOLID.cliff) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 0.9 * k * ss(1.6, 3.4, s); else if (f === SOLID.void) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 1.5 * k * ss(0, 1.2, s); else y += (noise2(x * 1.1, z * 1.1, 8) - 0.5) * 0.25 * k; return y;
     } };
+}
+/** Standhöhe einer Requisite: Gebäude auf Null. Festes versinkt nie an einer Kante, an der man noch dagegenläuft: auf Grund bleibt es oben, in Ufernähe steht der Sockel knapp unter dem Spiegel. */
+export function propY(f: Field, p: PropPlacement): number {
+  if (p.kind.startsWith('b_')) return 0; const y = f.heightAt(p.x, p.z), firm = p.collide > 0 && f.sdAt(p.x, p.z) < 4.6;
+  return (firm ? Math.max(f.solidAt(p.x, p.z) ? -0.27 : -0.05, y) : y) - 0.03;
 }

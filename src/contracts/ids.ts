@@ -97,7 +97,7 @@ export const SOLID = { none: 0, void: 1, cliff: 2, wall: 3, forest: 4, water: 5,
 
 export type PropKind =
   // Natur
-  | 'tree_dead' | 'tree_pine' | 'tree_twisted' | 'tree_giant' | 'stump' | 'log' | 'bush' | 'fern' | 'mushroom_glow' | 'rock' | 'rock_large' | 'roots' | 'reeds' | 'coral' | 'vines'
+  | 'tree_dead' | 'tree_pine' | 'tree_twisted' | 'tree_giant' | 'stump' | 'log' | 'bush' | 'fern' | 'mushroom_glow' | 'rock' | 'rock_large' | 'roots' | 'reeds' | 'coral' | 'vines' | 'thorns'
   // Ruinen und Bauwerke
   | 'pillar' | 'pillar_broken' | 'wall_ruin' | 'arch' | 'arch_broken' | 'statue' | 'statue_broken' | 'statue_giant' | 'stairs' | 'obelisk' | 'rubble' | 'gravestone' | 'coffin' | 'altar' | 'well' | 'fence' | 'gatehouse' | 'tower_ruin' | 'house_ruin' | 'bridge_rail'
   // Lager und Kleinteile

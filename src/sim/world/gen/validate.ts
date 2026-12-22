@@ -1,6 +1,7 @@
 /** Nachweis der Begehbarkeit und Tore, die Räume wirklich abschließen. */
-import type { Gate } from '../../../contracts/sim';
-import { SOLID, type MapCanvas } from './canvas';
+import type { Gate, PropPlacement } from '../../../contracts/sim';
+import { OPENWORK, SOLID, type MapCanvas } from './canvas';
+import { bodiesOf, bodyDist } from '../../colliders';
 import type { GenLink, GenRoom, Plan } from './plan';
 
 const RES = 2; // Halbmeterraster
@@ -13,7 +14,7 @@ export function walkMask(m: Pick<MapCanvas, 'w' | 'h' | 'solid' | 'props'>, r: n
       const px = (i + 0.5) / RES, pz = (j + 0.5) / RES, dx = Math.max(x - px, 0, px - x - 1), dz = Math.max(z - pz, 0, pz - z - 1); if (dx * dx + dz * dz < r * r) b[j * W + i] = 1;
     }
   }
-  for (const p of m.props) if (p.collide > 0) stamp(b, m, p.x, p.z, p.collide + r, (x, z) => Math.hypot(x - p.x, z - p.z) < p.collide + r);
+  for (const p of m.props) for (const q of bodiesOf(p)) stamp(b, m, q.x + q.dx / 2, q.z + q.dz / 2, q.r + r + Math.hypot(q.dx, q.dz) / 2, (x, z) => bodyDist(q, x, z) < r);
   return stampGates(b, m, r, gates);
 }
 function stamp(b: Uint8Array, m: { w: number; h: number }, cx: number, cz: number, reach: number, hit: (x: number, z: number) => boolean) {
@@ -56,8 +57,35 @@ export function gateOn(c: MapCanvas, l: GenLink, room: GenRoom, look: Gate['look
   return best;
 }
 
+/**
+ * Bringt das Gelände auf Formen, die man auch sieht: Zacken von einer Zelle und winzige Inseln werden begehbar, statt als unsichtbare Klötze im Weg zu stehen.
+ * Geöffnet wird nur, wo dadurch keine zwei Flächen zusammenwachsen (Trennwände bleiben dicht).
+ */
+export function settle(c: MapCanvas) {
+  const { w, h, solid } = c, ring = [-w, 1 - w, 1, w + 1, w, w - 1, -1, -w - 1];
+  const open = (i: number) => { const from = ring.map((d) => i + d).find((j) => !solid[j]); solid[i] = 0; c.fill[i] = SOLID.none; if (from !== undefined) c.ground[i] = c.ground[from]!; };
+  // Nur die Spitze selbst, sonst fräße sich das durch jede schmale Hecke
+  const tips: number[] = [], done = new Set<number>(); for (let z = 3; z < h - 3; z++) for (let x = 3; x < w - 3; x++) { const i = z * w + x; if (solid[i] && ring.filter((d, k) => !(k % 2) && !solid[i + d]).length > 2) tips.push(i); }
+  for (const i of tips) if (!ring.some((d) => done.has(i + d)) && ring.filter((d, k) => solid[i + d] && !solid[i + ring[(k + 1) % 8]!]).length < 2) { done.add(i); open(i); }
+  const seen = new Uint8Array(solid.length);
+  for (let z = 3; z < h - 3; z++) for (let x = 3; x < w - 3; x++) {
+    const s = z * w + x; if (!solid[s] || seen[s]) continue; const part = [s]; seen[s] = 1;
+    for (let k = 0; k < part.length; k++) { const i = part[k]!, X = i % w, Z = (i / w) | 0; if (X < 1 || Z < 1 || X >= w - 1 || Z >= h - 1) continue; for (const d of ring) if (solid[i + d] && !seen[i + d]) { seen[i + d] = 1; part.push(i + d); } }
+    if (part.length < 5) part.forEach(open);
+  }
+}
+/** Niedriges, das im seichten Wasser schon untergeht */
+const LOW = new Set<string>(['rock', 'rubble', 'log', 'crate', 'barrel', 'coffin', 'gravestone', 'stump', 'lava_vent', 'obsidian', 'fence', 'table', 'campfire', 'urn', 'pillar_broken', 'coral']);
+/** Was in Abgrund oder Wasser versinkt, hält niemanden auf: Dort sperrt schon das Gelände, der Körper ragte nur unsichtbar über die Kante. Hohes bleibt Deckung. */
+export function sink(c: MapCanvas) {
+  // Bögen mitten im Wasser erreicht niemand: Sie behalten ihren Stand auf dem Grund
+  const ashore = (p: PropPlacement) => bodiesOf(p).some((b) => { const d = b.r + 1; for (let z = Math.floor(b.z - d); z <= b.z + d; z++) for (let x = Math.floor(b.x - d); x <= b.x + d; x++) if (c.open(x, z)) return true; return false; });
+  for (const p of c.props) { const i = c.idx(p.x, p.z), f = c.fill[i], wet = f === SOLID.water || f === SOLID.lava; if (p.collide > 0 && c.solid[i] && (f === SOLID.void || (wet && (LOW.has(p.kind) || (p.kind in OPENWORK && !ashore(p)))))) p.collide = 0; }
+}
+
 /** Füllt abgeschnittene Taschen, setzt Raumtore und entfernt Hindernisse, die etwas Wichtiges versperren. */
 export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number) {
+  settle(c); sink(c);
   // Schnürt das Gelände selbst einen Weg ein, wird er auf Laufbreite geöffnet (vor den Toren, die sich an der Öffnung ausrichten)
   const wide = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.8), c.w, p.start.x, p.start.z);
   for (const r of p.rooms) if (!reached(wide, c.w, r.x, r.z, r.core + 3)) for (const l of p.links) if (l.a === r || l.b === r) c.carvePath(l.pts, 1.6, c.ground[c.idx(r.x, r.z)]!);
@@ -79,11 +107,17 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
     const out = p.rooms.find((o) => o !== r && o.slot !== 'secret' && reached(seen, c.w, o.x, o.z, 1));
     if (gates.every((g) => g) && !out) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
   }
-  // Alle Räume und Objekte müssen erreichbar sein (Tore offen gedacht); notfalls weichen Hindernisse.
-  const goals = [...p.rooms.map((r) => ({ x: r.x, z: r.z, d: r.core + 3 })), ...c.interactables.map((i) => ({ x: i.x, z: i.z, d: i.radius + 0.9 }))];
-  for (let t = 0; t < 4; t++) {
-    const seen = flood(walkMask(c, 0.6), c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) return;
+  // Alle Räume und Objekte müssen erreichbar sein: einmal mit offenen Toren, einmal ohne den Umweg durch Boss- und Geheimtore; notfalls weichen Hindernisse.
+  const goal = (i: { x: number; z: number; radius: number }) => ({ x: i.x, z: i.z, d: i.radius + 0.9 }), room = (r: GenRoom) => ({ x: r.x, z: r.z, d: r.core + 3 }), early = new Set(['rune_plate', 'secret_wall', 'sealed_gate']);
+  const passes = [{ gates: [] as MapCanvas['gates'], goals: [...p.rooms.map(room), ...c.interactables.map(goal)] }, { gates: c.gates.filter((g) => g.closed), goals: [...p.rooms.filter((r) => r.slot !== 'boss' && r.slot !== 'secret').map(room), ...c.interactables.filter((i) => early.has(i.kind)).map(goal)] }];
+  // Lange Modelle ragen über ihren Platzbedarf hinaus: nie in den Startplatz
+  c.removeProps((q) => bodiesOf(q).some((b) => bodyDist(b, p.start.x, p.start.z) < 5.6));
+  for (const { gates, goals } of passes) for (let t = 0; t < 8; t++) {
+    const mask = walkMask(c, 0.6, gates), seen = flood(mask, c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) break;
     const shown = (q: { x: number; z: number }) => c.interactables.some((i) => i.kind === 'event' && Math.hypot(i.x - q.x, i.z - q.z) < 0.3); // die Requisite IST das Ereignis
-    c.removeProps((q) => q.collide > 0 && !shown(q) && bad.some((g) => Math.hypot(q.x - g.x, q.z - g.z) < 4 + t * 3));
+    // Zuerst nur, was wirklich wie ein Riegel zwischen erreichtem und abgeschnittenem Gelände steht
+    if (t < 4) { let cut = 0; const lost: Uint8Array[] = []; for (const g of bad) if (!lost.some((m) => reached(m, c.w, g.x, g.z, 1))) { const m = flood(mask, c.w, g.x, g.z); if (!m.some((v, i) => v && seen[i])) lost.push(m); }
+      const side = (m: Uint8Array, q: PropPlacement) => bodiesOf(q).some((b) => [0, 0.5, 1].some((u) => reached(m, c.w, b.x + b.dx * u, b.z + b.dz * u, b.r + 1.4))); if (lost.length) c.removeProps((q) => { const hit = q.collide > 0 && !shown(q) && side(seen, q) && lost.some((m) => side(m, q)); if (hit) cut++; return hit; }); if (cut) continue; }
+    c.removeProps((q) => q.collide > 0 && !shown(q) && bad.some((g) => Math.hypot(q.x - g.x, q.z - g.z) < 4 + (t % 4) * 3));
   }
 }

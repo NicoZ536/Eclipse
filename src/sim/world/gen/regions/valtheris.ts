@@ -14,6 +14,7 @@ import { bends, built, grown, octDist, street, ways } from './valtheris_scenes2'
 
 const G = GROUND;
 /** Achteck mit gleich langen Seiten */ const OCT = 0.586;
+/** An Straßen liegt nur das Haupt der gestürzten Statue am Sockel: lange Trümmer lägen im Weg */ const HEAD_ONLY = { variant: 0 };
 /** Fackeln, Banner oder Ranken an den Wänden */
 const hang = (h: Court, step: number, margin: number, kinds: ('torch' | 'banner' | 'banner_torn' | 'brazier' | 'pillar' | 'pillar_broken' | 'vines' | 'wall_ruin')[], walls: number[] = REAR) => h.run(step, 0.7, margin, (s, i, k) => { if (!s.rng.chance(0.15)) s.put(kinds[(i + k) % kinds.length]!, s.rng.range(-0.3, 0.3), 0); }, walls);
 
@@ -342,7 +343,7 @@ export const valtheris: RegionGen = {
     if (!f) return; // Einmündung: Kreuzungen bleiben offen
     // Häuserzeile: hinten stehen die Fassaden dicht an der Straße, vorn liegt nur Niedriges
     const x = side * (half - 0.9), house = !front && f !== SOLID.forest && i % 4 !== 3 && row(c, s.w(side * (half + 2.7), 0)) ? s.put('house_ruin', side * (half + 2.35), s.rng.range(-0.2, 0.2), face, { inSolid: true, scale: s.rng.range(0.9, 1.05) }) : null;
-    if (l.kind === 'main') { if (front) s.put((['pillar_broken', 'urn', 'brazier', 'statue_broken', 'rubble', 'urn'] as const)[i % 6]!, x, 0, face, i % 6 === 4 ? { scale: 0.7 } : {}); else s.put((['statue', 'brazier', 'pillar', 'statue_broken', 'pillar', 'pillar'] as const)[i % 6]!, x, house ? 3 : 0, face, { scale: i % 6 ? 1 : 1.15 }); return; }
+    if (l.kind === 'main') { if (front) s.put((['pillar_broken', 'urn', 'brazier', 'statue_broken', 'rubble', 'urn'] as const)[i % 6]!, x, 0, face, i % 6 === 4 ? { scale: 0.7 } : i % 6 === 3 ? HEAD_ONLY : {}); else s.put((['statue', 'brazier', 'pillar', 'statue_broken', 'pillar', 'pillar'] as const)[i % 6]!, x, house ? 3 : 0, face, i % 6 === 3 ? HEAD_ONLY : { scale: i % 6 ? 1 : 1.15 }); return; }
     const z = house ? 2.9 : 0, q = side * (half - 0.45);
     if (front) s.put((['barrel', 'urn', 'fence', 'crate'] as const)[(i * 3 + l.a.id) % 4]!, q, 0, face); else if (i % 3 === 0) s.put('torch', q, z, face); else s.put(i % 3 === 1 ? 'banner_torn' : 'barrel', q, z, face);
   },

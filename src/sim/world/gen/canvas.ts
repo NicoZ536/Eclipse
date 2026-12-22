@@ -24,15 +24,18 @@ export const sdBox = (cx: number, cz: number, hw: number, hd: number, rot = 0, c
 };
 
 /** Kollisionsradius (bei scale 1) und Platzbedarf der Requisiten. */
-const COLLIDE: Partial<Record<PropKind, number>> = {
-  tree_dead: 0.4, tree_pine: 0.45, tree_twisted: 0.55, tree_giant: 2, stump: 0.5, log: 0.7, rock: 0.55, rock_large: 1.4, coral: 0.5,
-  pillar: 0.6, pillar_broken: 0.6, wall_ruin: 0.9, arch: 0, arch_broken: 0, statue: 0.8, statue_broken: 0.8, statue_giant: 2.4, obelisk: 0.7, rubble: 0.6,
+export const COLLIDE: Partial<Record<PropKind, number>> = {
+  thorns: 0.55, tree_dead: 0.4, tree_pine: 0.45, tree_twisted: 0.55, tree_giant: 2, stump: 0.5, log: 0.7, rock: 0.55, rock_large: 1.4, coral: 0.5,
+  pillar: 0.6, pillar_broken: 0.6, wall_ruin: 0.9, statue: 0.8, statue_broken: 0.8, statue_giant: 2.4, obelisk: 0.7, rubble: 0.6,
   gravestone: 0.35, coffin: 0.7, altar: 0.9, well: 1.1, fence: 0.3, gatehouse: 2.2, tower_ruin: 2.6, house_ruin: 2.8, bridge_rail: 0,
   tent: 1.3, crate: 0.5, barrel: 0.4, cart: 1.1, banner: 0.2, banner_torn: 0.2, cage: 0.8, weapon_rack: 0.6, bookshelf: 0.8, table: 0.8, urn: 0.25,
   campfire: 0.7, torch: 0.2, brazier: 0.4, lantern: 0.2, crystal_blue: 0.5, crystal_violet: 0.5, rune_stone: 0.5, monolith: 1.1, chain_pillar: 0.8, eclipse_shard: 0.7,
   lava_vent: 0.7, charred_tree: 0.4, obsidian: 0.7, giant_ribs: 1, forge_ruin: 2.4,
-  b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_training: 0, b_portal: 2.2,
+  b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
 };
+
+/** Durchgehbares: braucht beim Aufstellen keinen Platz, an Pfeilern und Palisade stößt man trotzdem an (Formen in data/colliders). */
+export const OPENWORK: Partial<Record<PropKind, number>> = { arch: 0.5, arch_broken: 0.5, b_training: 0.5 };
 
 const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   campfire: { y: 1, color: '#ff9446', intensity: 26, range: 13, flicker: 0.35 }, torch: { y: 1.9, color: '#ffa04e', intensity: 13, range: 9, flicker: 0.3 },
@@ -159,7 +162,7 @@ export class MapCanvas {
     const scale = o.scale ?? 1, collide = o.collide ?? (COLLIDE[kind] ?? 0) * scale;
     if (collide > 0) { if (!this.clear(x, z, collide + 0.05, { lane: o.onLane, solid: o.inSolid })) return null; }
     else if (!this.inside(x, z) || (!o.inSolid && this.solid[this.idx(x, z)])) return null;
-    const p: PropPlacement = { kind, x, z, rot: o.rot ?? this.rng.range(0, Math.PI * 2), scale, variant: o.variant ?? this.rng.int(0, 3), collide };
+    const p: PropPlacement = { kind, x, z, rot: o.rot ?? this.rng.range(0, Math.PI * 2), scale, variant: o.variant ?? this.rng.int(0, 3), collide: collide || (OPENWORK[kind] ?? 0) * scale };
     this.props.push(p); if (collide > 0) this.index(p);
     const l = LIGHT[kind]; if (l && o.light !== false) this.lights.push({ ...l, x, z, color: o.light || l.color, range: l.range * Math.sqrt(scale), intensity: l.intensity * scale });
     return p;
@@ -167,9 +170,9 @@ export class MapCanvas {
   /** Liegt der Punkt im vorderen Drittel eines Raums (zur Kamera hin)? */
   isFront(x: number, z: number): boolean { for (const s of this.stages) { const dx = x - s.x, dz = z - s.z; if (Math.hypot(dx, dz) < s.r + 3) return (dx + dz) * 0.7071 > s.r * 0.35; } return false; }
   /** Steht zwischen diesem Punkt und der Kamera (+x,+z) etwas Hohes? */
-  hidden(x: number, z: number): boolean { return this.props.some((p) => { if (!(p.kind in LOW) || p.collide <= 0) return false; const dx = p.x - x, dz = p.z - z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071; return along > -0.3 && along < 4 && side < p.collide + 0.9; }); }
+  hidden(x: number, z: number): boolean { return this.props.some((p) => { if (!(p.kind in LOW) || p.kind in OPENWORK || p.collide <= 0) return false; const dx = p.x - x, dz = p.z - z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071; return along > -0.3 && along < 4 && side < p.collide + 0.9; }); }
   removeProps(filter: (p: PropPlacement) => boolean) {
-    this.props = this.props.filter((p) => !filter(p)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0) this.index(p);
+    this.props = this.props.filter((p) => !filter(p)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0 && !(p.kind in OPENWORK)) this.index(p);
   }
   light(x: number, z: number, color: string, intensity = 14, range = 10, y = 2, flicker = 0.05) { this.lights.push({ x, z, y, color, intensity, range, flicker }); }
 

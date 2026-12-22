@@ -61,7 +61,7 @@ Gemessen mit Bots auf der echten Simulation samt Netzseite (damals `Replicator` 
 
 - Die Simulation ist billig, **das Senden bestimmt die Kosten**: Es wächst mit Empfängern mal Figuren, weil jeder Empfänger seinen eigenen Vergleich rechnet. Falls nötig, halbiert ein gemeinsamer Zwischenspeicher der unveränderten Figuren je Takt diesen Anteil. Zum Start braucht es das nicht.
 - 99 % der Schritte blieben unter 6 ms bei 16,7 ms Budget; einzelne Ausreißer bis 28 ms stammen aus Speicherbereinigung und Fremdlast und werden aufgeholt.
-- Speicher: 1,4 MB je Welt, 60 MB Grundlast. Speicher begrenzt die Raumzahl nicht.
+- Speicher: 1,4 MB je Welt, 60 MB Grundlast. Das fertige Paket mit mitgeliefertem Node und den Startregeln belegt leer 122 MB, mit vier Räumen und 16 Verbindungen in der Expedition 162 MB. Speicher begrenzt die Raumzahl nicht.
 - Karte erzeugen: Zuflucht 11–80 ms, Expedition 75–350 ms. Eine fertige Karte übersteht `structuredClone` (1 ms), `new World(spec, map)` kostet damit 0,1 ms.
 - Nicht enthalten: Betriebssystem und Socket-Arbeit, Eingaben (30 Pakete je Sekunde und Spieler), Verschlüsselung im Webserver davor.
 
@@ -469,7 +469,7 @@ Spalte „1 und 2“ ist heutiges Verhalten und bleibt.
 | Ertrunkenes Orakel: Luftblasen | je Held + 1, höchstens 3 | höchstens 4; der Radius muss zwei Helden fassen, also ist immer Platz für alle |
 | Ertrunkenes Orakel: Flut | Lücke zwischen den beiden | Lücke im Schwerpunkt der Anwesenden, mindestens 4 m vom Rand |
 | Ertrunkenes Orakel: Tränen, Geysire | reihum; je Held | Tränen reihum; Geysire je Held, höchstens 3 je Wurf |
-| Aschefürst: Glutschild | 4,7 % / 7 % | `glow(n)` rechnet schon weiter: 8,5 % / 10 %; sinkt, wenn jemand geht |
+| Aschefürst: Glutschild | 4,7 % / 7 % | 6,3 % / 6,1 % des höheren Bosslebens: je Held so viel Schild wie zu zweit; sinkt, wenn jemand geht oder fällt |
 | Aschefürst: Jagende Spalten | zwei Helden | bleibt bei zwei zugleich, reihum gewählt statt immer der ersten zwei |
 | Aschefürst: Ruf | 1 / 2 | 3 → 2, 4 → 3 |
 | Aschefürst: Ascheregen, Glut | je sichtbarem Helden | je Held, Abstand der Würfe ×1,25 / ×1,5, damit die Arena begehbar bleibt |

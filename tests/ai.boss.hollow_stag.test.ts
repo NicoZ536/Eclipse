@@ -6,6 +6,7 @@ import { Abilities, Enemies } from '../src/sim/registry';
 import { fight, arenaWorld, hero, type FightResult } from './ai.bot';
 import { knockDown } from '../src/sim/combat/downed';
 import { input, run } from './helpers';
+import { moveActors } from '../src/sim/movement';
 
 const CX = 40, CZ = 35, R = 14;
 /** Arena mit wachem Hirsch; `boost` macht den Helden zum zähen Versuchstier. */
@@ -134,5 +135,9 @@ describe('Boss: Der Hohle Hirsch', () => {
       const k = lair({ hp: 1e5 }); toPhase(k.w, k.b, phase); until(k.w, 40, () => !!k.b.mem[key]); run(k.w, at); k.w.clearStatus(k.b, 'invulnerable'); k.w.damage(k.p, k.b, { amount: 1e6, element: 'physical' }); expect(k.b.dead).toBe(true); run(k.w, 0.05);
       expect(k.w.state.zones.filter((z) => z.team === 'foes')).toHaveLength(0); expect(k.w.state.mood.arena).toBe(0); expect(k.b.statuses).toHaveLength(0);
     }
+  });
+  it('steht unsichtbar niemandem im Weg', () => {
+    const cross = (hidden: boolean) => { const { w, p, b } = lair({ hp: 1e5 }); b.action = null; p.x = p.px = CX - 3; p.z = p.pz = CZ; for (let i = 0; i < 60; i++) { b.x = b.px = CX; b.z = b.pz = CZ; b.vx = b.vz = 0; b.action = null; if (hidden) w.status(b, 'invisible', 1); else w.clearStatus(b, 'invisible'); p.px = p.x; p.pz = p.z; p.vx = 6; p.vz = 0; w.grid.rebuild(w.state.actors); moveActors(w, 1 / 60); } return p.x - CX; };
+    expect(cross(true)).toBeGreaterThan(2.5); expect(cross(false)).toBeLessThan(2.5);
   });
 });
