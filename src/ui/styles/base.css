@@ -1,5 +1,6 @@
-@font-face{font-family:Grenze;font-weight:500;font-display:block;src:url(../fonts/grenze-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:Grenze;font-weight:700;font-display:block;src:url(../fonts/grenze-latin-700-normal.woff2) format('woff2')}
+/* Überschriften: IM Fell DW Pica (Druckschrift des 17. Jh.), Ziffern aus Caudex, weil Fell nur Mediävalziffern kennt ("1" sähe aus wie "I") */
+@font-face{font-family:Folio;font-weight:400 700;font-display:block;src:url(../fonts/im-fell-dw-pica-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Folio;font-weight:400 700;font-display:block;src:url(../fonts/caudex-latin-700-normal.woff2) format('woff2');unicode-range:U+25,U+2B,U+30-39}
 @font-face{font-family:'Alegreya Sans';font-weight:400;font-display:swap;src:url(../fonts/alegreya-sans-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(../fonts/alegreya-sans-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(../fonts/alegreya-sans-latin-700-normal.woff2) format('woff2')}
@@ -9,7 +10,7 @@
   --moon:#f1e6cf;--mist:#bdb5a3;--faint:#8b8577;
   --paper:#eee2c8;--paper-2:#dccba6;--ink:#15172a;--ink-2:#4b4438;--ink-3:#776c58;
   --ember:#ffb45e;--ember-2:#b2581f;--violet:#b08cff;--blue:#8fb8ff;--blood:#e4485c;--life:#cf3f55;--shield:#bcdcf2;--good:#9fd08a;
-  --display:Grenze,Georgia,serif;--text:'Alegreya Sans',system-ui,sans-serif;
+  --display:Folio,Georgia,serif;--text:'Alegreya Sans',system-ui,sans-serif;
   --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
   --cut:polygon(.7rem 0,100% 0,100% calc(100% - .7rem),calc(100% - .7rem) 100%,0 100%,0 .7rem);
   --hex:polygon(.7em 0,calc(100% - .7em) 0,100% 50%,calc(100% - .7em) 100%,.7em 100%,0 50%);
