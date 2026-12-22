@@ -15,7 +15,7 @@ import { threadHelper } from './worker/helper';
  * liest zurück, prüft Startseite und Sicherung. Der laufende Dienst und seine Daten bleiben unberührt.
  */
 export async function probe(web: string, copyOf: string | null, dir: string): Promise<string> {
-  rmSync(dir, { recursive: true, force: true }); const db = join(dir, 'daten', 'spiel.db'), origin = 'http://localhost', config: Config = { home: dir, port: 0, base: '/probe/', origins: [origin], web, oldWeb: [], registration: 'open', maxRooms: 1, backupDays: 1, proxies: 0, secure: false, cookie: 'rogue-duo-eclipse-lokal' };
+  rmSync(dir, { recursive: true, force: true }); const db = join(dir, 'daten', 'spiel.db'), origin = 'http://localhost', config: Config = { home: dir, port: 0, base: '/probe/', origins: [origin], web, oldWeb: [], registration: 'open', newAccounts: 10, maxRooms: 1, roomsPerAddress: 1, storageMb: 1_000_000, backupDays: 1, proxies: 0, secure: false, cookie: 'rogue-duo-eclipse-lokal' };
   const { mkdirSync } = await import('node:fs'); mkdirSync(join(dir, 'daten'), { recursive: true, mode: 0o700 }); if (copyOf) await unpack(copyOf, db);
   const helper = await threadHelper(new URL('./worker.mjs', import.meta.url), { db, backups: join(dir, 'sicherungen'), backupDays: 1 }, (e) => { console.error(e); }), before = await helper.stats(); if (before.format > SAVE_VERSION) { await helper.close(); throw new Error(`In der Datenbank liegen Spielstände der Fassung ${before.format}, dieser Dienst kennt nur ${SAVE_VERSION}.`); }
   const s = await startService({ config, helper, log: fileLog(join(dir, 'probe.log')), createRooms }), at = `http://127.0.0.1:${s.port}/probe/`; let cookie = '';

@@ -35,8 +35,17 @@ node_von() {
   local v; v=$(cat "$1/NODE" 2>/dev/null || true); if [ -n "$v" ] && [ -x "$ORDNER/node/$v/node" ]; then printf '%s' "$ORDNER/node/$v/node"; return; fi
   v=$(command -v node || true); [ -n "$v" ] && "$v" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22&&a!==23||a===22&&b>=16?0:1)' || ende 'Kein brauchbares Node: Das Paket enthält keines, und vorhanden ist keines ab 22.16.'; printf '%s' "$v"
 }
+platz_pruefen() { # MB Platte, MB Arbeitsspeicher
+  local frei speicher; frei=$(df -Pm "$HOME" | awk 'NR==2{print $4}'); [ "$frei" -ge "$1" ] || ende "Zu wenig Platz: $frei MB frei, $1 MB nötig. Nichts wurde verändert."
+  speicher=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo); [ "$speicher" -ge "$2" ] || ende "Zu wenig freier Arbeitsspeicher: $speicher MB, $2 MB nötig. Nichts wurde verändert."
+}
+platz_fuer_wechsel() { # Paket entpackt und abgelegt, dazu Sicherung und Kopie der Datenbank für die Probe
+  local db; db=$(du -cm "$ORDNER/daten/spiel.db" "$ORDNER/daten/spiel.db-wal" 2>/dev/null | tail -n 1 | cut -f1 || true); platz_pruefen "$((400 + 4 * ${db:-0}))" 400
+}
+# Läuft außerhalb der Unit, also ohne deren Grenzen. Wird der Speicher knapp, trifft es trotzdem zuerst dieses Werkzeug und keinen anderen Dienst.
 werkzeug() { # Fassung Befehl …
-  local f=$1; shift; NODE_NO_WARNINGS=1 ECLIPSE_HOME="$ORDNER" ECLIPSE_BACKUP_DAYS="$(einstellung ECLIPSE_BACKUP_DAYS 14)" nice -n 10 "$(node_von "$f")" --max-old-space-size=256 "$f/server/steuerung.mjs" "$@"
+  local f=$1 node tage platz; shift; node=$(node_von "$f"); tage=$(einstellung ECLIPSE_BACKUP_DAYS 14); platz=$(einstellung ECLIPSE_MAX_STORAGE_MB 2048)
+  (echo 900 > /proc/self/oom_score_adj 2>/dev/null || true; export NODE_NO_WARNINGS=1 ECLIPSE_HOME="$ORDNER" ECLIPSE_BACKUP_DAYS="$tage" ECLIPSE_MAX_STORAGE_MB="$platz"; exec nice -n 10 "$node" --max-old-space-size=256 "$f/server/steuerung.mjs" "$@")
 }
 paket_pruefen() { # entpackter Ordner: vollständig und unverändert
   [ -f "$1/VERSION" ] && [ -f "$1/PRUEFSUMMEN" ] && [ -f "$1/server/main.mjs" ] && [ -f "$1/web/index.html" ] || ende "$1 ist kein vollständiges Paket."

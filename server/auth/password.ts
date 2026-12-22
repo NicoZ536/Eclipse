@@ -25,6 +25,16 @@ export class Gate {
   }
 }
 
+/** Zählt, was gleichzeitig Speicher hält: insgesamt höchstens `most`, je Absender `perSender`. Wer keinen Platz bekommt, wartet nicht, sondern kommt später wieder. */
+export class Slots {
+  private all = 0; private by = new Map<string, number>(); constructor(private most: number, private perSender: number) {}
+  /** Liefert die Rückgabe; sie wirkt nur einmal. */
+  take(sender: string): () => void {
+    const mine = this.by.get(sender) ?? 0; if (this.all >= this.most || mine >= this.perSender) throw FAULT.busy(); this.all++; this.by.set(sender, mine + 1); let open = true;
+    return () => { if (!open) return; open = false; this.all--; const n = this.by.get(sender)! - 1; if (n > 0) this.by.set(sender, n); else this.by.delete(sender); };
+  }
+}
+
 // ---------------------------------------------------------------- Sitzungsschlüssel und Wiederherstellungscode
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 export const newToken = () => randomBytes(32).toString('base64url');

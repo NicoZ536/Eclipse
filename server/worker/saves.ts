@@ -12,7 +12,7 @@ const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR, /** Staffelung der ältere
 /** Nach einer Wahl abgelöste Stände: 30 Tage, höchstens fünf. Vor jeder Laufabrechnung: 7 Tage, höchstens zwanzig. */
 const KEEP = { choice: { ms: 30 * DAY, most: 5 }, run: { ms: 7 * DAY, most: 20 } } as const;
 type KeepFor = keyof typeof KEEP;
-/** Gepackt je Konto. Übliche Stände packen sich auf 20 bis 60 KB, alle Fassungen zusammen auf höchstens 2 MB; die Grenze trifft nur Unpackbares */ const ROOM = 4_000_000;
+/** Gepackt je Konto. Übliche Stände packen sich auf 20 bis 60 KB, alle Fassungen zusammen auf höchstens 2 MB; die Grenze trifft nur Unpackbares */ const ROOM = 4_000_000, /** dasselbe, wenn der Platz knapp ist */ TIGHT = 1_000_000;
 /** weit über allem, was jemand spielt */ const MOST_HEROES = 100;
 interface Row { rev: number; envelope: Uint8Array; source: SaveSource; device: string | null; brief: string; issues: string; saved_at: number; keep_until: number; keep_for: string }
 export interface Checked { text: string; writer: string; format: number; profile: ProfileSave; issues: string[] }
@@ -44,7 +44,7 @@ export function checkEnvelope(bytes: Uint8Array): Checked {
 }
 
 export class Saves {
-  /** Stände, in denen etwas rückwärts lief: nur Anzeige für den Betreiber */ setbacks = 0;
+  /** Stände, in denen etwas rückwärts lief: nur Anzeige für den Betreiber */ setbacks = 0; /** Platz ist knapp: je Konto weniger ältere Fassungen */ tight = false;
   constructor(private db: Db, private now: () => number = Date.now) {}
   rev(accountId: number): number { const a = this.db.get<{ save_rev: number }>('SELECT save_rev FROM accounts WHERE id=?', accountId); if (!a) throw FAULT.login(); return a.save_rev; }
   /** Vermerk für Hüllen, die der Server selbst schreibt */ mark(accountId: number) { return ownerMark(this.publicId(accountId)); }
@@ -99,7 +99,7 @@ export class Saves {
     const plain = rows.filter((r) => r.rev !== current && r.keep_for !== 'choice');
     for (const span of TIERS) { const slot = Math.floor(t / span); for (const b of [slot, slot - 1]) { const l = plain.filter((r) => Math.floor(r.saved_at / span) === b).at(-1); if (l) stay.add(l.rev); } const old = plain.find((r) => t - r.saved_at >= span); if (old) stay.add(old.rev); }
     // Zu groß geworden: erst die ältesten gewöhnlichen Fassungen, zuletzt die nach einer Wahl abgelösten; die aktuelle bleibt immer
-    const order = [...rows].reverse().filter((r) => r.rev !== current && stay.has(r.rev)).sort((a, b) => Number(a.keep_for === 'choice') - Number(b.keep_for === 'choice')); let size = rows.reduce((n, r) => n + (stay.has(r.rev) ? r.size : 0), 0); for (const r of order) { if (size <= ROOM) break; size -= r.size; stay.delete(r.rev); }
+    const order = [...rows].reverse().filter((r) => r.rev !== current && stay.has(r.rev)).sort((a, b) => Number(a.keep_for === 'choice') - Number(b.keep_for === 'choice')); let size = rows.reduce((n, r) => n + (stay.has(r.rev) ? r.size : 0), 0); for (const r of order) { if (size <= (this.tight ? TIGHT : ROOM)) break; size -= r.size; stay.delete(r.rev); }
     for (const r of rows) if (!stay.has(r.rev)) this.db.run('DELETE FROM saves WHERE account_id=? AND rev=?', accountId, r.rev);
   }
 }
