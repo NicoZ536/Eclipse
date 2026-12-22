@@ -12,6 +12,7 @@ const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR, /** Staffelung der ältere
 /** Nach einer Wahl abgelöste Stände: 30 Tage, höchstens fünf. Vor jeder Laufabrechnung: 7 Tage, höchstens zwanzig. */
 const KEEP = { choice: { ms: 30 * DAY, most: 5 }, run: { ms: 7 * DAY, most: 20 } } as const;
 type KeepFor = keyof typeof KEEP;
+/** weit über allem, was jemand spielt */ const MOST_HEROES = 100;
 interface Row { rev: number; envelope: Uint8Array; source: SaveSource; device: string | null; brief: string; issues: string; saved_at: number; keep_until: number; keep_for: string }
 export interface Checked { text: string; format: number; profile: ProfileSave; issues: string[] }
 
@@ -19,6 +20,8 @@ export interface Checked { text: string; format: number; profile: ProfileSave; i
 export function checkEnvelope(bytes: Uint8Array): Checked {
   if (bytes.byteLength > LIMITS.saveBytes) throw FAULT.large(); let text: string; try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); } catch { throw FAULT.invalid(); }
   const h = open(text); if (h.state === 'broken') throw FAULT.invalid(); if (h.env.version > SAVE_VERSION) throw FAULT.newer(); if (h.state !== 'ok') throw FAULT.invalid();
+  // Vor dem Prüfen: Jeder Eintrag wird dabei zu einem vollen Charakter, ein kleiner Stand könnte sonst Rechenzeit und Speicher aller anderen belegen
+  const heroes = (h.raw as { characters?: unknown } | null)?.characters; if (Array.isArray(heroes) && heroes.length > MOST_HEROES) throw FAULT.invalid();
   try { const { profile, issues } = restoreRaw(h.raw, h.env.version); return { text, format: h.env.version, profile, issues }; } catch (e) { throw e instanceof NewerSaveError ? FAULT.newer() : FAULT.invalid(); }
 }
 
@@ -51,7 +54,8 @@ export class Saves {
     const rev = this.insert(accountId, c, source, device, t, 0, ''); this.db.run('UPDATE accounts SET save_rev=?, last_seen_at=? WHERE id=?', rev, t, accountId); this.prune(accountId, rev); return rev;
   }
   private insert(accountId: number, c: Checked, source: SaveSource, device: string | null, t: number, until: number, keepFor: string): number {
-    const rev = Math.max(this.rev(accountId), this.db.get<{ m: number | null }>('SELECT max(rev) m FROM saves WHERE account_id=?', accountId)!.m ?? 0) + 1, raw = Buffer.from(c.text);
+    // Nach dem Zurückspielen einer Sicherung liegt `rev_floor` über allem, was je vergeben wurde (backup.ts)
+    const rev = Math.max(this.rev(accountId), this.db.get<{ m: number | null }>('SELECT max(rev) m FROM saves WHERE account_id=?', accountId)!.m ?? 0, Number(this.db.get<{ value: string }>("SELECT value FROM meta WHERE key='rev_floor'")?.value ?? 0)) + 1, raw = Buffer.from(c.text);
     this.db.run('INSERT INTO saves (account_id,rev,envelope,bytes,format,source,device,brief,issues,saved_at,keep_until,keep_for) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', accountId, rev, gzipSync(raw), raw.byteLength, c.format, source, device, JSON.stringify(briefOf(c.profile, { rev, savedAt: t, device })), JSON.stringify(c.issues.slice(0, 50)), t, until, keepFor); return rev;
   }
   /** Der bei einem Konflikt nicht gewählte Stand: als ältere Fassung aufheben, die aktuelle bleibt. */

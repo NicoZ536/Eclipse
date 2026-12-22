@@ -632,7 +632,7 @@ Das Paket entsteht auf dem Entwicklungsrechner oder in der CI: `npm ci && npm ru
 - War der Dienst um 4:17 Uhr aus, holt er es beim Start nach. Schlägt eine Sicherung fehl, bleiben die alten liegen, der Dienst versucht es stündlich erneut und `eclipse status` meldet es.
 - Unter 500 MB freiem Platz bleibt nur noch die jüngste Sicherung; unter 100 MB nimmt der Dienst keine Registrierungen mehr an, Spielstände weiterhin.
 - Die Sicherungen liegen auf demselben Rechner. Gegen einen Plattenschaden hilft nur eine Kopie nach außerhalb; der Ordner `sicherungen/taeglich` ist dafür in sich vollständig. Er enthält Passworthashes und gehört verschlüsselt oder unter Verschluss.
-- **Wiederherstellen:** `eclipse wiederherstellen <datei>` prüft die Sicherung, hält an, legt die jetzige Datenbank in `daten/` beiseite, setzt ein und startet. Geräte mit neuerem Stand erkennen den Rückschritt daran, dass ihre Fassung größer ist als die des Servers. Das gilt als Konflikt, der Spieler wählt.
+- **Wiederherstellen:** `eclipse wiederherstellen <datei>` prüft die Sicherung, hält an, legt die jetzige Datenbank in `daten/` beiseite, setzt ein und startet. Geräte mit neuerem Stand erkennen den Rückschritt daran, dass ihre Fassung größer ist als die des Servers. Das gilt als Konflikt, der Spieler wählt. Neue Fassungen zählen danach ab der Uhrzeit weiter (`meta.rev_floor`), damit keine Nummer zweimal vorkommt. Alle Geräte melden sich neu an, denn eine alte Sicherung würde sonst inzwischen abgemeldete wieder einlassen.
 
 ### 4.9 Umzug von der bisherigen Seite
 
