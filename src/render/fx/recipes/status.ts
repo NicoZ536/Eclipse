@@ -8,7 +8,10 @@ import { chest, rnd, tall, type Stage } from './util';
 
 /** Aufleuchten beim Beginn eines Status: Farbe und Zeichen über dem Kopf */
 const ON: Partial<Record<StatusId, [string, number]>> = { burn: [ELEM.fire.main, SPR.flame], chill: [ELEM.ice.main, SPR.shard], shock: [ELEM.lightning.main, SPR.bolt], wet: [TINT.water, SPR.splat], poison: [ELEM.poison.main, SPR.bubble], bleed: [TINT.blood, SPR.splat], stun: [TINT.gold, SPR.star], root: ['#8aa05a', SPR.leaf], silence: [TINT.eclipse, SPR.ring], vulnerable: [TINT.gold, SPR.shard], curse: ['#8a35e8', SPR.rune], weaken: ['#7a4ab0', SPR.ash], taunt: ['#ffb060', SPR.impact], haste: [TINT.moon, SPR.streak], empower: ['#ffc04a', SPR.flame], enrage: ['#ffb040', SPR.flame] };
+/** Unsichtbare Gegner dürfen sich durch keinen Effekt verraten */
+const hidden = (a: Actor) => a.team === 'foes' && a.statuses.some((q) => q.id === 'invisible');
 export function onStatus(st: Stage, a: Actor, id: StatusId, on: boolean) {
+  if (id !== 'invisible' && hidden(a)) return;
   const k = st.k, y = chest(a), s = a.scale;
   if (id === 'freeze') {
     if (on) { k.emit({ sprite: SPR.shard, n: 9, x: a.x, y: 0.25 * s, z: a.z, r: 0.75 * s, rim: true, up: [0.3, 0.8], drag: 6, life: [0.5, 0.8], size: [0.45 * s, 0.8 * s], spin: 0, color: '#a8e0ff', color2: ELEM.ice.dark, hdr: 1.5 }); k.decal({ sprite: SPR.cracks, x: a.x, z: a.z, r: 1.3 * s, color: ELEM.ice.main, life: 1.4, hdr: 1.9, from: 1 }); k.emit({ sprite: SPR.star, n: 1, x: a.x, y, z: a.z, life: 0.15, size: 1.2 * s, grow: 0.6, color: ELEM.ice.main, hdr: 1.8 }); }
@@ -28,6 +31,7 @@ export function createStatusAura(st: Stage) {
   let acc = 0, beat = 0; const k = st.k, f = k.ctx.u.uFocus.value;
   const due = (a: Actor, every: number, salt: number) => (beat + a.id * 5 + salt) % every === 0;
   const aura = (a: Actor, id: StatusId, stacks: number) => {
+    if (hidden(a)) return;
     const s = a.scale, x = a.x, z = a.z, y = chest(a), R = 0.42 * s;
     switch (id) {
       case 'burn': if (due(a, 2, 0)) k.emit({ keep: true, sprite: SPR.flame, n: 1 + (stacks > 1 ? 1 : 0), x, y: y * rnd(0.5, 1.3), z, r: R, up: [0.9, 1.7], life: [0.35, 0.6], size: [0.5 * s, 0.95 * s], grow: 0.5, color: ELEM.fire.main, color2: ELEM.fire.dark, hdr: 2.1 }); if (due(a, 6, 1)) k.emit({ keep: true, sprite: SPR.streak, n: 1, x, y: y * 1.4, z, r: R, up: [1.5, 2.6], life: 0.6, size: 0.18, stretch: 1, color: '#ffb040', hdr: 2.6 }); break;

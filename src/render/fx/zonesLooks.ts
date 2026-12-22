@@ -16,12 +16,25 @@ const FIRE: ZoneLook = { ground: 'fire', pal: 'fire', up: 'flame', upN: 1.1, upS
   SMOKE: ZoneLook = { ground: 'smoke', pal: 'smoke', up: 'curl', upN: 0.85, upSize: [2.1, 1.6] }, QUAKE: ZoneLook = { ground: 'quake', pal: 'physical', solid: 'rock', solidN: 0.9 }, WATER: ZoneLook = { ground: 'water', pal: 'water', light: 3 }, PLAIN: ZoneLook = { ground: 'plain', pal: 'physical' };
 const ECLIPSE: ZoneLook = { ground: 'rune', pal: 'eclipse', light: 12 }, VOID: ZoneLook = { ground: 'void', pal: 'eclipse' };
 
+const RIFT: ZoneLook = { ...SHADOW, up: undefined, solid: 'shade', solidN: 1.2, light: 14 }, OATH: ZoneLook = { ...RUNE, pal: 'gold' };
 const NAMED: Record<string, ZoneLook> = {
   fire_pool: FIRE, fire_burst: { ...FIRE, light: 26 }, volatile: { ...FIRE, light: 34 }, frost_field: FROST, ice_burst: { ...FROST, solidN: 1.4 }, poison_pool: POISON, shadow_pool: SHADOW, void_rift: VORTEX,
-  rift: { ...SHADOW, up: undefined, solid: 'shade', solidN: 1.2, light: 14 }, hex: { ...RUNE, pal: 'shadow', light: 14 }, quake: QUAKE, boulder: { ...QUAKE, solidN: 1.1 }, ground_wave: { ...QUAKE, solidN: 0.8 },
+  rift: RIFT, hex: { ...RUNE, pal: 'shadow', light: 14 }, quake: QUAKE, boulder: { ...QUAKE, solidN: 1.1 }, ground_wave: { ...QUAKE, solidN: 0.8 },
   eclipse_wave: { ground: 'wave', pal: 'eclipse', light: 12 }, eclipse_ring: ECLIPSE, eclipse_burst: { ...ECLIPSE, light: 22 }, eclipse_void: VOID, lightning_strike: { ...STORM, bolt: true, light: 40 }, arrow_rain: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 1.5 },
   snare: { ground: 'snare', pal: 'gold', solid: 'jaw' }, shadow_snare: { ground: 'snare', pal: 'shadow', solid: 'jaw' }, protect_field: WARD, seal: { ground: 'seal', pal: 'eclipse', light: 5 },
+  // Klassen, Segen, Legendäre, Spezialgegenstände
+  burning_ground: FIRE, flame_circle: FIRE, flame_mantle: FIRE, fire_trail: FIRE, firebomb: { ...FIRE, light: 26 }, meteor: { ...FIRE, light: 34 }, blizzard: { ...FROST, solidN: 0.5 }, frostflask: FROST, ice_ground: FROST, frost_trail: FROST, frost_echo: FROST, venom_wake: POISON,
+  crystal_mine: { ...RUNE, pal: 'ice' }, sky_tear: { ...RUNE, light: 26 }, smoke: SMOKE, shade_mist: SMOKE, shadow_echo: SHADOW, prey_mark: { ...RUNE, pal: 'shadow' }, void_heart: VORTEX, maw: { ...QUAKE, solidN: 0.6 }, oath_ring: OATH, wrath_aura: OATH, judgement_mark: { ...OATH, light: 20 }, judgement_pull: { ...VORTEX, pal: 'gold' },
+  stone_calm: { ground: 'ward', pal: 'gold', light: 4 }, warding_banner: WARD, bulwark: WARD, life_thread: HEAL, grave_hands: SOUL, open_graves: SOUL, soul_well: { ...VORTEX, pal: 'spirit' },
+  // Bosse
+  aftershock: QUAKE, leap_landing: QUAKE, hoof_ring: { ground: 'wave', pal: 'physical' }, antler_roots: { ...QUAKE, pal: 'poison' }, thorn_ring: { ...QUAKE, pal: 'poison' }, thorn_trail: { ...QUAKE, pal: 'poison', solidN: 0.6 }, hunting_fissure: RIFT, void_rift_line: RIFT, fold_scar: RIFT, fold_exit: { ...RIFT, light: 20 },
+  geyser: { ...WATER, light: 10 }, cold_spring: WATER, drowning_flood: WATER, undertow: { ...VORTEX, pal: 'water' }, tidal_wave: { ground: 'wave', pal: 'water', light: 5 }, tide_gap: { ground: 'ward', pal: 'water', light: 6 }, safe_bubble: { ...WARD, pal: 'water' }, mirror_burst: { ...FROST, pal: 'water' }, gaze_beam: { ground: 'rune', pal: 'water', light: 16 },
+  lava_fissure: FIRE, lava_flood: FIRE, ember_pool: FIRE, ember_burst: { ...FIRE, light: 26 }, forge_embers: FIRE, ash_meteor: { ...FIRE, light: 34 }, ash_ring: { ground: 'wave', pal: 'fire', light: 12 },
+  void_beam: { ...VOID, light: 18 }, void_beam_lead: VOID, void_thorn: { ...RIFT, solidN: 1.6 }, wandering_void: VORTEX, eclipse_dark: VOID, heart_ring: ECLIPSE, heart_counter_ring: { ground: 'wave', pal: 'eclipse', light: 12 },
+  echo_embers: { ...FIRE, pal: 'eclipse' }, echo_flood: { ...WATER, pal: 'eclipse' }, echo_hammer: { ...QUAKE, pal: 'eclipse' }, echo_shockring: { ground: 'wave', pal: 'eclipse', light: 8 }, echo_stag_lane: { ...SHADOW, pal: 'eclipse' },
 };
+/** eigene Zuordnung vorhanden (kein Rückfall auf Wortbestandteile oder Element)? */
+export const hasZoneLook = (look: string) => look in NAMED;
 const RULES: [RegExp, ZoneLook][] = [
   [/seal/, NAMED.seal!], [/heal|sanct|regen|bless|bloom|grove/, HEAL], [/protect|ward|shield|barrier|dome|aegis|bulwark/, WARD], [/smoke|fog|mist|veil|cloud|haze/, SMOKE], [/vortex|pull|gravity|void_?rift|singularity|black_?hole|maelstrom|suck/, VORTEX],
   [/eclipse/, ECLIPSE], [/meteor|fire|flame|burn|lava|ember|magma|ash|inferno/, FIRE], [/frost|ice|blizzard|snow|freez|glaci/, FROST], [/poison|venom|toxic|acid|plague|spore/, POISON], [/lightning|storm|thunder|shock|static/, STORM],

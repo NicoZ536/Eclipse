@@ -6,6 +6,7 @@ import type { Actor, Shape, Zone } from '../../contracts/sim';
 import { lerp, lerpAngle } from '../../core/math';
 import { Abilities } from '../../sim/registry';
 import { AREA_GLSL, AREA_VERT, drawMaterial, InstMesh, palIndex, unitQuad, writeShape, zoneUniforms } from './zonesGl';
+import { ZoneMotion } from './zoneMotion';
 import { zoneLook } from './zonesLooks';
 import type { FxKit, FxModule } from './types';
 
@@ -73,6 +74,7 @@ export function createTelegraphs(kit: FxKit): FxModule {
       reportDanger(kit, X, Z, rot, s.shape); put(X, y, Z, rot, s.shape, Math.min(1, act.t / Math.max(0.01, end)), 0, red, Math.min(1, act.t / 0.1 + 0.25));
     }
   };
+  const motion = new ZoneMotion();
   return {
     update(dt, s) {
       time.value = (time.value + dt) % 3600; tick++; mesh.begin();
@@ -80,7 +82,7 @@ export function createTelegraphs(kit: FxKit): FxModule {
         for (const a of s.state.actors) if (a.team === 'foes') warn(a, s.alpha);
         for (const z of s.state.zones) {
           const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; const y = ctx.heightAt(z.x, z.z) + 0.05, red = own ? 2 + palIndex(zoneLook(z).pal) : isHeavyZone(z) ? 1 : 0;
-          if (z.t < z.arm) { zones.set(z.id, tick); if (!own) reportDanger(kit, z.x, z.z, z.rot, z.shape); put(z.x, y, z.z, z.rot, z.shape, z.t / z.arm, 0, red, Math.min(1, z.t / 0.1 + 0.25)); }
+          if (z.t < z.arm) { zones.set(z.id, tick); if (!own) reportDanger(kit, z.x, z.z, z.rot, z.shape); const m = motion.at(z, s.state.tick, s.alpha); put(m.x, y, m.z, m.rot, z.shape, z.t / z.arm, 0, red, Math.min(1, z.t / 0.1 + 0.25)); }
           else if (zones.delete(z.id) && !own) fire(z.x, y, z.z, z.rot, z.shape, red);
         }
         if (tick % 120 === 0) { for (const [id, w] of watch) if (tick - w.seen > 120) watch.delete(id); for (const [id, t] of zones) if (tick - t > 120) zones.delete(id); }
@@ -88,7 +90,7 @@ export function createTelegraphs(kit: FxKit): FxModule {
       if (flashes.length) { let live = false; for (const f of flashes) { f.t += dt; if (f.t < FLASH) { live = true; put(f.x, f.y, f.z, f.rot, f.shape, 1, (1 - f.t / FLASH) ** 1.5, f.red, 1 - (f.t / FLASH) ** 2); } } if (!live) flashes = []; }
       mesh.end();
     },
-    reset() { flashes = []; watch.clear(); zones.clear(); mesh.begin(); mesh.end(); },
+    reset() { motion.clear(); flashes = []; watch.clear(); zones.clear(); mesh.begin(); mesh.end(); },
     dispose() { mesh.dispose(); },
   };
 }

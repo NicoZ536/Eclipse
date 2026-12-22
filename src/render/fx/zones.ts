@@ -1,3 +1,4 @@
+import { ZoneMotion } from './zoneMotion';
 /** Bodenzonen: gezeichnete Flächen je Aussehen, dazu Flammen, Kristalle, Kuppeln, Licht und Partikel; klingen nach dem Ende aus. */
 import * as THREE from 'three';
 import type { Shape, Zone } from '../../contracts/sim';
@@ -88,19 +89,20 @@ export function createZones(kit: FxKit): FxModule {
     const li = l.light ?? 0; if (li && !(v.shape.k === 'ring' && v.shape.r > 9)) { const fl = l.ground === 'fire' ? 0.8 + 0.2 * Math.sin(time.value * 13 + v.seed) * Math.sin(time.value * 7.7) : l.ground === 'storm' ? 0.4 + 0.6 * rnd(Math.floor(time.value * 14), v.seed) : 1, gain = l.ground === 'seal' ? 0.4 + 2 * Math.max(0, v.progress) : 1; ctx.lights.hold(v.x + sn * (v.shape.k === 'rect' ? v.shape.l / 2 : 0), v.y + 1, v.z + cs * (v.shape.k === 'rect' ? v.shape.l / 2 : 0), palHex(l.pal)[1], li * fl * gain * env, 3.5 + v.reach * 1.6); }
     if (!v.burst && !dying) { v.emit -= dt; if (v.emit <= 0) { v.emit = 0.11 / Math.min(1.6, 0.6 + v.area * 0.05); stream(v); } }
   }
+  const motion = new ZoneMotion();
   return {
     update(dt, s) {
       time.value = (time.value + dt) % 3600; tick++; ground.begin(); ups.begin(); domes.begin(); solids.begin();
       if (s) for (const z of s.state.zones) {
         if (z.t < z.arm) continue; if (z.team === 'foes' && z.progress === undefined) reportDanger(kit, z.x, z.z, z.rot, z.shape); let v = live.get(z.id); if (!v) live.set(z.id, (v = begin(z)));
-        v.seen = tick; v.shape = z.shape; v.rot = z.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? s.state.actors.find((a) => a.id === z.followId) : undefined;
-        v.x = f ? lerp(f.px, f.x, s.alpha) : z.x; v.z = f ? lerp(f.pz, f.z, s.alpha) : z.z; if (f) v.y = ctx.heightAt(v.x, v.z);
+        v.seen = tick; v.shape = z.shape; const m = motion.at(z, s.state.tick, s.alpha); v.rot = m.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? s.state.actors.find((a) => a.id === z.followId) : undefined;
+        v.x = f ? lerp(f.px, f.x, s.alpha) : m.x; v.z = f ? lerp(f.pz, f.z, s.alpha) : m.z; if (f) v.y = ctx.heightAt(v.x, v.z);
       }
       // Dauerflächen unten, Einschläge zuletzt (liegen oben)
       for (const burst of [false, true]) for (const v of live.values()) { if (v.burst !== burst) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= FADE) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
       ground.end(); ups.end(); domes.end(); solids.end();
     },
-    reset() { live.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },
+    reset() { motion.clear(); live.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },
     dispose() { live.clear(); for (const m of [ground, ups, domes, solids]) m.dispose(); },
   };
 }
