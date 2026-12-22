@@ -37,7 +37,8 @@ export function tickRunes(w: World, lever: Interactable, dt: number) {
   const g = lever.data.group as string, r = runes(w)[g]; if (!r || r.phase === 'done') return; const plates = group(w, g, 'rune_plate'), plate = (k: number) => plates.find((p) => p.data.rune === k)!;
   if (r.phase === 'show') {
     if ((r.t -= dt) > 0) return; if (r.show >= 0) plate(r.order[r.show]!).state = 0; r.show++; r.t = 0.75;
-    if (r.show >= r.order.length) { r.phase = 'input'; for (const p of w.players) w.toast(p.id, 'Betretet die Runen in dieser Folge.', 'info'); return; }
+    if (r.show >= r.order.length) { r.phase = 'input'; for (const p of plates) if (w.players.some((a) => w.isAlive(a) && dist(a.x, a.z, p.x, p.z) < p.radius * 0.8)) r.over.add(p.data.rune); // wer schon steht, zählt erst nach dem Verlassen
+      for (const p of w.players) w.toast(p.id, 'Betretet die Runen in dieser Folge.', 'info'); return; }
     const p = plate(r.order[r.show]!); p.state = 1; w.emit({ type: 'fx', fx: 'rune_on', x: p.x, z: p.z, r: 1.2, element: 'arcane' }); return;
   }
   for (const p of plates) {

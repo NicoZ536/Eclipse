@@ -1,12 +1,14 @@
 /** Gemeinsames Handwerkszeug der Ereignisse: Angebote mit Preis und Prüfung, Merker je Spieler, Kosten, Requisiten. */
-import type { EnemyId, PropKind, ResourceId } from '../../contracts/ids';
+import type { Element, EnemyId, PropKind, ResourceId } from '../../contracts/ids';
 import type { Actor, DialogOption, DialogSpec, Interactable } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';
 import type { World } from '../../sim/World';
 import { lineClear } from '../../sim/movement';
 import { ask, calm, drawBoons, offerBoons, rewardScale, roomById, runEffect, type RunEffectId } from '../../sim/world/api';
+import { inRoom } from '../../sim/world/encounters';
 import type { PropOpts } from '../../sim/world/gen/canvas';
 import type { Stage } from '../../sim/world/gen/stage';
+import { hasNews, openTalk } from '../../sim/world/talk';
 
 /** Wer handelt an welchem Objekt? */
 export interface Ctx { w: World; a: Actor; i: Interactable }
@@ -18,7 +20,7 @@ export interface Deal {
 }
 export interface Talk { text: string; speaker?: string; title?: string; deals: Deal[]; decline?: string; kind?: DialogSpec['kind'] }
 
-/** Reichweite, in der ein begonnenes Gespräch noch gilt. */
+/** Reichweite, in der ein begonnenes Gespräch auch außerhalb des Raums noch gilt. */
 const TALK_RANGE = 7;
 
 /** Öffnet den Dialog; unbezahlbare Angebote bleiben sichtbar, nennen aber den Grund. */
@@ -30,15 +32,22 @@ export function offer({ w, a, i }: Ctx, t: Talk) {
 /** Löst eine Antwort ein. Prüft alles erneut: Zeit ist vergangen, der andere kann schneller gewesen sein. */
 export function settle(w: World, playerId: number, option: string, i: Interactable, deals: (c: Ctx) => Deal[]): boolean {
   if (option === 'close') return false;
-  const a = w.actor(playerId); if (!a || !w.isAlive(a) || w.state.run.phase !== 'active') return false;
+  const a = w.actor(playerId); if (!a || w.state.run.phase !== 'active') return false;
   const no = (text: string) => { w.toast(playerId, text, 'bad'); return false; };
+  if (!w.isAlive(a)) return no('Nicht, solange du am Boden liegst.');
   if (i.state === 2) return no('Zu spät. Es ist schon entschieden.');
   if (memo(w, i, playerId).done) return no('Du hast dich schon entschieden.');
   if (!calm(w, i.roomId)) return no('Nicht, solange gekämpft wird.');
-  if (dist(a.x, a.z, i.x, i.z) > TALK_RANGE) return no('Ihr seid zu weit fort.');
-  const c = { w, a, i }, d = deals(c).find((o) => o.id === option); if (!d) return false;
+  const room = roomById(w, i.roomId); if (dist(a.x, a.z, i.x, i.z) > TALK_RANGE && !(room && inRoom(room, a))) return no('Du bist zu weit fort.');
+  const c = { w, a, i }, d = deals(c).find((o) => o.id === option); if (!d) return no('Das Angebot hat sich geändert.');
   const why = d.block?.(c); if (why) return no(why);
   d.run(c); return true;
+}
+
+/** Wer auf der Reise etwas Neues zu erzählen hat, erzählt es zuerst; das Angebot folgt beim nächsten Ansprechen. */
+export function greet({ w, a, i }: Ctx, npcId: string): boolean {
+  const m = memo(w, i, a.id); if (m.met || !hasNews(w, a.id, npcId)) return false;
+  m.met = true; openTalk(w, a.id, npcId, i); return true;
 }
 
 // ------------------------------------------------------------ Merker je Ereignis und Spieler
@@ -50,21 +59,27 @@ export function finish({ w, a, i }: Ctx) { memo(w, i, a.id).done = true; if (w.p
 export function spent({ w, a, i }: Ctx, text = 'Für dich ist hier nichts mehr.'): boolean { if (!memo(w, i, a.id).done) return false; w.toast(a.id, text, 'info'); return true; }
 
 // ------------------------------------------------------------ Preise
-/** Goldpreis: wächst mit der Schwierigkeit, aber langsamer als die Beute. */
-export const price = (w: World, base: number) => Math.round((base * Math.sqrt(rewardScale(w))) / 5) * 5;
+/** Goldpreis: wächst mit dem Gebiet wie die Beute, mit der Schwierigkeit langsamer. */
+export const price = (w: World, base: number) => Math.round((base * (1 + (w.mem.level - 1) * 0.07) * Math.sqrt(rewardScale(w))) / 5) * 5;
+/** Menge mit Schwierigkeit, gleich gerechnet wie `dropForAll` und `giveXp`: dieselbe Zahl für Text und Auszahlung. */
+export const scaled = (w: World, n: number) => Math.max(1, Math.round(n * rewardScale(w)));
 const have = (w: World, a: Actor, res: ResourceId) => w.lootOf(a.id).resources[res] ?? 0;
 export const lacks = {
   gold: (n: number) => ({ w, a }: Ctx) => (have(w, a, 'gold') < n ? `du hast nur ${have(w, a, 'gold')} Gold` : null),
   essence: (n: number) => ({ w, a }: Ctx) => (have(w, a, 'essence') < n ? `du hast nur ${have(w, a, 'essence')} Seelenessenz` : null),
   potion: ({ a }: Ctx) => (a.potions < 1 ? 'du hast keinen Trank' : null),
   /** Blutpreis als Anteil des Höchstlebens; muss überlebt werden */ blood: (frac: number) => ({ a }: Ctx) => (a.hp <= a.stats.maxHp * frac + 1 ? 'dein Leben reicht nicht' : null),
-  memory: ({ w, a }: Ctx) => (w.lootOf(a.id).xp < MIN_MEMORY ? 'du hast hier noch zu wenig erlebt' : null),
+  memory: ({ w, a }: Ctx) => (w.lootOf(a.id).xp < minMemory(w) ? 'du hast hier noch zu wenig erlebt' : null),
 };
-export const MIN_MEMORY = 40;
+/** Mindestpreis einer Erinnerung: wächst mit Gebiet und Schwierigkeit wie die Erfahrung selbst. */
+export const minMemory = (w: World) => Math.round((120 * (1 + (w.mem.level - 1) * 0.14) * rewardScale(w)) / 10) * 10;
+/** Preis in Erfahrung: ein Anteil dieses Laufs, aber nie weniger als der Mindestpreis. */
+export const memoryCost = ({ w, a }: Ctx, frac: number) => Math.max(minMemory(w), Math.round(w.lootOf(a.id).xp * frac));
+export const memoryText = (c: Ctx, frac: number) => `${memoryCost(c, frac)} Erfahrung (${Math.round(frac * 100)} % dieses Laufs, mindestens ${minMemory(c.w)})`;
 export function payRes(w: World, a: Actor, res: ResourceId, n: number) { const r = w.lootOf(a.id).resources; r[res] = Math.max(0, (r[res] ?? 0) - n); }
 export function gain(w: World, a: Actor, res: ResourceId, n: number) { const r = w.lootOf(a.id).resources; r[res] = (r[res] ?? 0) + n; w.emit({ type: 'pickup', playerId: a.id, kind: 'resource', resource: res, amount: n }); }
-/** Vergisst einen Anteil der Erfahrung dieses Laufs. */
-export function forget(w: World, a: Actor, frac: number) { const l = w.lootOf(a.id); l.xp -= Math.round(l.xp * frac); }
+/** Bezahlt mit Erfahrung dieses Laufs. */
+export function forget(c: Ctx, frac: number) { const l = c.w.lootOf(c.a.id); l.xp = Math.max(0, l.xp - memoryCost(c, frac)); }
 /** Nimmt Leben, tötet aber nie. */
 export function bleed(w: World, a: Actor, frac: number) {
   const v = Math.min(a.hp - 1, a.stats.maxHp * frac); if (v <= 0) return; a.hp -= v;
@@ -80,11 +95,13 @@ export const everyone = (w: World, fn: (a: Actor) => void) => { for (const p of 
 export const depthOf = (w: World, i: Interactable) => roomById(w, i.roomId)?.depth ?? 0.5;
 export const fx = (w: World, i: { x: number; z: number }, name: string, element: Parameters<World['spawnZone']>[0]['element'], r = 3) => w.emit({ type: 'fx', fx: name, x: i.x, z: i.z, r, element });
 
+/** Zusatz für `w_weary` und `w_brittle`: Diese beiden Nachteile lindert jede Rast. */
+export const EASED = '(eine Rast halbiert es)';
 /** Nachteile bis zum Laufende, immer mit klarem Wortlaut. */
 export interface Bane { id: RunEffectId; value: number; text: string }
 export const BANES: Bane[] = [
-  { id: 'w_frail', value: 0.15, text: '−15 % Höchstleben' }, { id: 'w_brittle', value: 0.12, text: '+12 % erlittener Schaden' },
-  { id: 'w_weary', value: 0.25, text: '−25 % Erholung von Ausdauer und Energie' }, { id: 'w_dull', value: 0.1, text: '−10 % Schaden' },
+  { id: 'w_frail', value: 0.15, text: '−15 % Höchstleben' }, { id: 'w_brittle', value: 0.12, text: `+12 % erlittener Schaden ${EASED}` },
+  { id: 'w_weary', value: 0.25, text: `−25 % Erholung von Ausdauer und Energie ${EASED}` }, { id: 'w_dull', value: 0.1, text: '−10 % Schaden' },
 ];
 
 /** Gegner tauchen in Sichtweite um einen Helden auf, nie direkt auf ihm. */
@@ -100,6 +117,9 @@ export function stalk(w: World, a: { x: number; z: number }, id: EnemyId, n: num
 }
 export const foesLeft = (w: World, ids: number[]) => ids.filter((id) => { const a = w.actor(id); return !!a && !a.dead; });
 
+/** Gerufene Gegner vergehen, sobald das Ereignis endet. */
+export const banish = (w: World, ids: number[], element: Element) => { for (const id of foesLeft(w, ids)) w.damage(null, w.actor(id)!, { amount: 1e6, flat: true, element, secondary: true }); };
+
 // ------------------------------------------------------------ Aufbau
-/** Requisite als sichtbarer Körper des Ereignisses; steht auch dann, wenn der Platz eng ist. */
-export function centerpiece(s: Stage, kind: PropKind, rot = 0, o: PropOpts = {}) { return s.put(kind, 0, 0, rot, { ...o, onLane: true }) ?? s.put(kind, 0, 0, rot, { ...o, collide: 0, inSolid: true }); }
+/** Requisite als sichtbarer Körper des Ereignisses; steht in voller Höhe und auch dann, wenn der Platz eng ist. */
+export function centerpiece(s: Stage, kind: PropKind, rot = 0, o: PropOpts = {}) { return s.put(kind, 0, 0, rot, { ...o, tall: true, onLane: true }) ?? s.put(kind, 0, 0, rot, { ...o, tall: true, collide: 0, inSolid: true }); }

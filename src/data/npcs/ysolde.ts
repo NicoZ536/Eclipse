@@ -30,9 +30,19 @@ export const ysolde: NpcDef = {
     talk('talk_ysolde_tyrant', { needs: [B.tyrant] }, {
       a: { text: 'Eine Berichtigung zum Aschefürsten. Er nennt euch sein Werk. Falsch. Ein Schatten gehört dem, der steht, nicht dem, der das Licht verstellt.', options: [['Du wusstest es vom ersten Tag an.', 'shelf'], ['Dann sag uns die Namen.', 'names']] },
       shelf: { text: 'Seit ihr hereinkamt und links um das Regal herumgegangen seid. Da steht seit achtzig Jahren keines mehr. Die Zwei sind früher ständig dagegengelaufen.', options: [['Das ist dein Beleg?', 'page']] },
-      names: { text: 'Ich bin der letzte Ort, an dem sie stehen. Fragt noch einmal, und ich sage sie euch. Aber dann hört man es oben auch, und sie lassen los, weil jemand ruft. Nicht, weil sie es dürfen.', options: [['Behalte sie.', 'page'], ['Dann fragen wir ein andermal.', 'page']] },
+      names: { text: 'Nein. Ich bin der letzte Ort, an dem sie stehen, und ich habe Schweigen versprochen, bis die beiden selbst mich davon entbinden. Ihr geht doch hinauf. Fragt sie.', options: [['Behalte sie.', 'page'], ['Dann fragen wir sie selbst.', 'page']] },
       page: { text: 'Ihr habt etwas, das ihnen fehlt: Ihr dürft euch selbst nennen, wie ihr wollt. Dazu gibt es keine Quelle. Ich halte euch eine Seite frei.', options: [['Eine ganze Seite?', 'two'], ['Danke.']] },
       two: { text: 'Vorder- und Rückseite. Ihr seid schließlich zwei.', options: [['Danke, Ysolde.']] },
+    }),
+    talk('talk_ysolde_oath', { needs: ['event_oathstone'] }, {
+      a: { text: 'Ihr habt am Schwurstein in Valtheris etwas versprochen. Den Wortlaut, bitte. Schwüre gehören ins Register, sonst weiß es hinterher jeder besser.', options: [['Wozu ein Register?', 'register'], ['Hast du selbst einmal geschworen?', 'self']] },
+      register: { text: 'Damit jemand nachsehen kann, wann es genug ist. Am Königstor schwor einer „bis sie zurückkehren“. Ohne Datum. Das hätte ich ihm nicht durchgehen lassen.', options: [['Unserer war kürzer.']] },
+      self: { text: 'Einmal. Ebenfalls ohne Datum. Ich war jung und hatte noch kein Register.', options: [['Und du hältst dich daran.']] },
+    }),
+    talk('talk_ysolde_vigil', { needs: ['event_vigil'] }, {
+      a: { text: 'Ihr habt am Gedenkfeuer gewacht und Stimmen gehört. Nicht ausschmücken, bitte. Nur, was gesagt wurde.', options: [['„Sie standen ganz nah beieinander.“', 'near'], ['„Niemand fragte sie, ob sie müde sind.“', 'tired']] },
+      near: { text: 'Das deckt sich mit elf anderen Aussagen. Elf Tote, die einander nie begegnet sind. So gut belegt ist sonst nur schlechtes Wetter.', options: [['Schreib es auf.']] },
+      tired: { text: '„Das steht in keinem meiner Bücher.“ Ysolde legt die Feder hin. „Ich habe es sie auch nicht gefragt. … Streicht den letzten Satz.“', options: [['Welchen Satz?']] },
     }),
     talk('talk_ysolde_heart', { needs: [B.heart] }, {
       a: { text: 'Auf Ysoldes Pult liegt ein neues Buch, leer bis auf zwei Wörter. „Erster Tag. Ich habe es viermal geschrieben, um sicherzugehen.“', options: [['Was kommt hinein?', 'bread'], ['Darfst du die Namen jetzt eintragen?', 'names']] },

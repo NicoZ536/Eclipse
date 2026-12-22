@@ -11,6 +11,7 @@ import { REST, VISIONS, VISION_TITLE } from '../../data/story/visions';
 import { DialogHandlers } from '../registry';
 import type { World } from '../World';
 import { story, storyOf } from './api';
+import { showDialog } from './dialogs';
 
 const TALKS = new Map<string, TalkDef>([...NPCS.flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN].map((t) => [t.id, t]));
 /** Zustand eines laufenden Gesprächs; `marks` sind Antworten, die erst mit dem Kern gelten. */
@@ -31,17 +32,17 @@ function turn<T>(w: World, playerId: number, key: string, list: T[]): T {
   m[k] = n + 1; return list[n % list.length]!;
 }
 function say(w: World, playerId: number, name: string, d: Omit<DialogSpec, 'id' | 'options'>, bye: string) {
-  w.openDialog(playerId, { id: dialogId(w, name), ...d, options: [{ id: 'end', label: bye }] }, 'story_line');
+  showDialog(w, playerId, { id: dialogId(w, name), ...d, options: [{ id: 'end', label: bye }] }, 'story_line');
 }
 DialogHandlers.add('story_line', () => {});
 
 // ------------------------------------------------------------ Mehrstufige Gespräche
 function openStep(w: World, playerId: number, data: TalkData) {
   const s = TALKS.get(data.talk)!.steps[data.step]!, known = storyOf(w, playerId);
-  w.openDialog(playerId, {
+  showDialog(w, playerId, {
     id: dialogId(w, data.talk), kind: 'talk', title: data.title, speaker: (s.who ?? data.speaker) || undefined, text: s.alt?.find((a) => known.has(a[0]))?.[1] ?? s.text,
     options: s.options.map(([label, to], k) => ({ id: to === 'close' ? 'close' : `o${k}`, label })),
-  }, 'story_talk', data);
+  }, 'story_talk', data, data.talk === ENDING.id || data.talk === ENDING_AGAIN.id);
 }
 const begin = (w: World, playerId: number, t: TalkDef, title: string, speaker?: string) => openStep(w, playerId, { talk: t.id, step: t.start, title, speaker, marks: [], read: false });
 DialogHandlers.add('story_talk', (w, playerId, option, raw) => {

@@ -43,7 +43,15 @@ const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   lava_vent: { y: 0.6, color: '#ff5a1e', intensity: 14, range: 9, flicker: 0.25 }, forge_ruin: { y: 1.4, color: '#ff6a22', intensity: 20, range: 12, flicker: 0.25 },
 };
 
-export interface PropOpts { rot?: number; scale?: number; variant?: number; /** Standard: nach Art */ collide?: number; /** Licht unterdrücken oder umfärben */ light?: false | string; /** auch auf Wegen erlaubt (z. B. Torbögen) */ onLane?: boolean; /** darf in Wänden/Wasser stehen */ inSolid?: boolean }
+/** Richtung zum oberen Bildrand. Die Kamera blickt immer entlang (-x, -z); vorn im Bild liegt (+x, +z). */
+export const BACK = Math.atan2(-1, -1);
+/** Hohes vorn im Raum würde die Bühne verdecken: Dort steht stattdessen die niedrige Fassung (null = nichts). */
+const LOW: Partial<Record<PropKind, PropKind | null>> = {
+  tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
+  house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
+};
+
+export interface PropOpts { /** steht auch vorn im Raum in voller Höhe (Körper eines Ereignisses, Wahrzeichen) */ tall?: boolean; rot?: number; scale?: number; variant?: number; /** Standard: nach Art */ collide?: number; /** Licht unterdrücken oder umfärben */ light?: false | string; /** auch auf Wegen erlaubt (z. B. Torbögen) */ onLane?: boolean; /** darf in Wänden/Wasser stehen */ inSolid?: boolean }
 
 export class MapCanvas {
   solid: Uint8Array; fill: Uint8Array; ground: Uint8Array;
@@ -51,6 +59,7 @@ export class MapCanvas {
   /** Raum-ID + 1 je Zelle, 0 = keiner */ owner: Uint8Array;
   props: PropPlacement[] = []; lights: LightPlacement[] = [];
   interactables: Omit<Interactable, 'id' | 'progress'>[] = []; gates: Omit<Gate, 'id'>[] = [];
+  /** Räume für die Bühnenregel (vorn niedrig); leer = Regel aus */ stages: (Pt & { r: number })[] = [];
   private buckets = new Map<number, PropPlacement[]>();
   private nseed: number; private roughCache: Float32Array;
 
@@ -146,6 +155,7 @@ export class MapCanvas {
   }
   /** Setzt eine Requisite, sofern Platz ist. Hindernisse blockieren nie einen Weg. */
   prop(kind: PropKind, x: number, z: number, o: PropOpts = {}): PropPlacement | null {
+    if (!o.tall && kind in LOW && this.isFront(x, z)) { const low = LOW[kind]; if (!low || o.onLane) return null; /* niedrige Fassung eines Bogens läge als Schutt im Weg */ return this.prop(low, x, z, { ...o, collide: undefined, tall: true, scale: Math.min(1.1, o.scale ?? 1) }); }
     const scale = o.scale ?? 1, collide = o.collide ?? (COLLIDE[kind] ?? 0) * scale;
     if (collide > 0) { if (!this.clear(x, z, collide + 0.05, { lane: o.onLane, solid: o.inSolid })) return null; }
     else if (!this.inside(x, z) || (!o.inSolid && this.solid[this.idx(x, z)])) return null;
@@ -154,10 +164,15 @@ export class MapCanvas {
     const l = LIGHT[kind]; if (l && o.light !== false) this.lights.push({ ...l, x, z, color: o.light || l.color, range: l.range * Math.sqrt(scale), intensity: l.intensity * scale });
     return p;
   }
+  /** Liegt der Punkt im vorderen Drittel eines Raums (zur Kamera hin)? */
+  isFront(x: number, z: number): boolean { for (const s of this.stages) { const dx = x - s.x, dz = z - s.z; if (Math.hypot(dx, dz) < s.r + 3) return (dx + dz) * 0.7071 > s.r * 0.35; } return false; }
   removeProps(filter: (p: PropPlacement) => boolean) {
     this.props = this.props.filter((p) => !filter(p)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0) this.index(p);
   }
   light(x: number, z: number, color: string, intensity = 14, range = 10, y = 2, flicker = 0.05) { this.lights.push({ x, z, y, color, intensity, range, flicker }); }
+
+  /** Vereinheitlicht alle Lichter auf eine warme und eine kühle Leuchtfarbe (Stilvorgabe: höchstens zwei je Raum). */
+  tone(warm: string, cool: string) { for (const l of this.lights) { const n = parseInt(l.color.slice(1), 16); l.color = n >> 16 > (n & 255) ? warm : cool; } }
 
   /** Interaktionsobjekt; der Platz davor bleibt frei. */
   thing(kind: InteractableKind, x: number, z: number, o: Partial<Omit<Interactable, 'id' | 'kind' | 'x' | 'z'>> = {}) {

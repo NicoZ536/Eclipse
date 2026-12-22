@@ -4,31 +4,32 @@ import type { World } from '../../sim/World';
 import { dist } from '../../core/math';
 import { dropForAll, giveXp, runEffect, story, storyAll } from '../../sim/world/api';
 import { addEvent } from '../../sim/world/events/registry';
-import { bleed, blessing, centerpiece, everyone, finish, fx, gain, lacks, memo, offer, settle, spent, stalk, type Ctx, type Deal } from './kit';
+import { EASED, bleed, blessing, centerpiece, everyone, finish, fx, gain, lacks, memo, offer, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
 
 // ---------------------------------------------------------------- Valtheris: der Schwurstein
 type Oath = 'stand' | 'thirst' | 'haste';
 interface Sworn { oath?: Oath; from?: number; downs?: number; potions?: number; until?: number; done?: boolean }
-const HASTE = 120;
+const HASTE = 75;
 const OATHS: Record<Oath, { label: string; vow: string; rooms: number; extra: number; gift: string }> = {
-  stand: { label: 'Schwur des Stehens', vow: 'Geh nicht zu Boden, bis zwei weitere Räume geräumt sind.', rooms: 2, extra: 0, gift: 'ein Segen' },
-  thirst: { label: 'Schwur des Durstes', vow: 'Gib keinen Trank her, bis zwei weitere Räume geräumt sind.', rooms: 2, extra: 0, gift: 'ein Segen und 1 Trank' },
-  haste: { label: 'Schwur der Eile', vow: `Räumt binnen ${HASTE} Sekunden einen weiteren Raum.`, rooms: 1, extra: 1, gift: 'ein Segen mit einem Rang mehr' },
+  stand: { label: 'Schwur des Stehens', vow: 'Geh nicht zu Boden, bis zwei weitere Kampfräume geräumt sind.', rooms: 2, extra: 1, gift: 'ein Segen mit einem Rang mehr' },
+  thirst: { label: 'Schwur des Durstes', vow: 'Gib keinen Trank her, bis zwei weitere Kampfräume geräumt sind.', rooms: 2, extra: 0, gift: 'ein Segen und 1 Trank' },
+  haste: { label: 'Schwur der Eile', vow: `Räumt binnen ${HASTE} Sekunden einen weiteren Kampfraum.`, rooms: 1, extra: 0, gift: 'ein Segen' },
 };
-const roomsLeft = (w: World) => w.map.rooms.filter((r) => (r.type === 'combat' || r.type === 'elite' || r.type === 'boss' || r.tags.includes('guarded')) && !w.state.run.cleared.includes(r.id)).length;
+/** Nur echte Kampfräume zählen für Schwüre, nicht Kämpfe aus Ereignissen und Rätseln. */
+const fightRooms = (w: World, cleared: boolean) => w.map.rooms.filter((r) => (r.type === 'combat' || r.type === 'elite' || r.type === 'boss' || r.tags.includes('guarded')) && w.state.run.cleared.includes(r.id) === cleared).length;
 const oathDeals = ({ w }: Ctx): Deal[] => (Object.keys(OATHS) as Oath[]).map((id): Deal => { const o = OATHS[id]; return {
-  id, label: o.label, tone: 'physical', desc: `${o.vow} Lohn: ${o.gift}. Bruch: +8 % erlittener Schaden bis Laufende.`, block: () => (roomsLeft(w) < o.rooms ? 'zu wenig Feinde übrig' : null),
-  run: ({ a, i }) => { Object.assign(memo<Sworn>(w, i, a.id), { done: true, oath: id, from: w.state.run.cleared.length, downs: w.lootOf(a.id).downs, potions: a.potions, until: w.state.time + HASTE }); fx(w, i, 'oath', 'arcane'); w.toast(a.id, o.vow, 'info'); story(w, a.id, 'event_oathstone'); },
+  id, label: o.label, tone: 'physical', desc: `${o.vow} Lohn: ${o.gift}. Bruch: bis Laufende +8 % erlittener Schaden ${EASED}.`, block: () => (fightRooms(w, false) < o.rooms ? 'zu wenig Feinde übrig' : null),
+  run: ({ a, i }) => { Object.assign(memo<Sworn>(w, i, a.id), { done: true, oath: id, from: fightRooms(w, true), downs: w.lootOf(a.id).downs, potions: a.potions, until: w.state.time + HASTE }); fx(w, i, 'oath', 'arcane'); w.toast(a.id, o.vow, 'info'); story(w, a.id, 'event_oathstone'); },
 }; });
 addEvent({
   id: 'oathstone', name: 'Der Schwurstein', room: 'event', weight: 5, regions: ['valtheris'],
   place(s) { s.paint(3, GROUND.tile, 0.4); centerpiece(s, 'statue'); s.thing('event', 0, 0, { prompt: 'Die Hand auf den Schwurstein legen', hold: 0.6, radius: 1, data: { event: 'oathstone' } }); s.put('banner', -1.9, -0.8); s.put('banner', 1.9, -0.8); s.put('candles', -1.1, 0.9); s.put('candles', 1.1, 0.9); s.put('weapon_rack', 0, -2.1); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geschworen. Ein zweites Mal hört der Stein nicht zu.')) offer(c, { text: 'Vor diesem Stein schwor Valtheris’ Garde. Ein Name ist tiefer gemeißelt als die anderen: „Ich halte das Tor, bis die Zwei zurückkehren.“ Darunter ist Platz.', deals: oathDeals(c), decline: 'Nichts versprechen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geschworen. Ein zweites Mal hört der Stein nicht zu.')) offer(c, { text: 'Vor diesem Stein schwor die Garde von Valtheris. Ein Name ist tiefer gemeißelt als die anderen: „Ich halte das Tor, bis die Zwei zurückkehren.“ Darunter ist Platz.', deals: oathDeals(c), decline: 'Nichts versprechen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, oathDeals); },
   tick(w, i) {
-    if (i.state === 2) return; let open = 0, sworn = 0;
+    if (i.state === 2) return; let open = 0, sworn = 0; const cleared = fightRooms(w, true);
     for (const a of w.players) {
-      const m = memo<Sworn>(w, i, a.id); if (m.done) sworn++; if (!m.oath) continue; const o = OATHS[m.oath], kept = w.state.run.cleared.length - m.from! >= o.rooms;
+      const m = memo<Sworn>(w, i, a.id); if (m.done) sworn++; if (!m.oath) continue; const o = OATHS[m.oath], kept = cleared - m.from! >= o.rooms;
       const broken = m.oath === 'stand' ? a.downed || a.dead || w.lootOf(a.id).downs > m.downs! : m.oath === 'thirst' ? a.potions < m.potions! : !kept && w.state.time > m.until!; if (m.oath === 'thirst') m.potions = Math.max(m.potions!, a.potions);
       if (broken) { m.oath = undefined; runEffect(w, a, 'w_brittle', 0.08); w.toast(a.id, 'Der Schwur ist gebrochen. +8 % erlittener Schaden.', 'bad'); }
       else if (kept && w.isAlive(a)) { m.oath = undefined; if (o.gift.includes('Trank')) a.potions++; giveXp(w, a.id, 60); w.toast(a.id, 'Der Schwur ist gehalten.', 'epic'); blessing(w, a, { extra: o.extra, title: 'Gehaltenes Wort' }); }
@@ -42,12 +43,12 @@ addEvent({
 const DIVES = [
   { cost: 0.08, pearls: 2, risk: 0, sight: 'Unten liegt eine Treppe. Sie führt weiter hinab.' },
   { cost: 0.14, pearls: 4, risk: 0.25, sight: 'Eine Stimme zählt eure Atemzüge und kommt nur bis null.' },
-  { cost: 0.2, pearls: 6, risk: 0.4, sight: 'Ihr seht die Sonne. Sie ist nicht erloschen. Etwas liegt auf ihr wie eine Hand.' },
+  { cost: 0.2, pearls: 6, risk: 0.4, sight: 'Ganz unten liegt die Sonne, klein wie eine Münze. Etwas ruht darauf wie eine Hand.' },
 ];
 const diveDeals = ({ w, a, i }: Ctx): Deal[] => {
   const n = (memo(w, i, a.id).depth ?? 0) as number, d = DIVES[n]; if (!d) return [];
-  return [{ id: `dive${n}`, label: ['Hineingreifen', 'Tiefer tauchen', 'Bis auf den Grund'][n]!, tone: 'ice', desc: `Preis: ${Math.round(d.cost * 100)} % deines Lebens. Dafür: ${d.pearls} Gezeitenperlen${n === 2 ? ' und ein Segen' : ''}.${d.risk ? ` ${Math.round(d.risk * 100)} %: Zwei Ertrunkene folgen dir herauf.` : ''}`, block: lacks.blood(d.cost), run: (c) => {
-    memo(w, i, a.id).depth = n + 1; bleed(w, c.a, d.cost); gain(w, c.a, 'tidepearl', d.pearls); w.status(c.a, 'wet', 6); fx(w, i, 'splash', 'ice', 2); w.toast(c.a.id, d.sight, n === 2 ? 'epic' : 'info');
+  return [{ id: `dive${n}`, label: ['Hineingreifen', 'Tiefer tauchen', 'Bis auf den Grund'][n]!, tone: 'ice', desc: `Preis: ${Math.round(d.cost * 100)} % deines Höchstlebens. Dafür: ${scaled(w, d.pearls)} Gezeitenperlen${n === 2 ? ' und ein Segen' : ''}.${d.risk ? ` ${Math.round(d.risk * 100)} %: Zwei Ertrunkene folgen dir herauf.` : ''}`, block: lacks.blood(d.cost), run: (c) => {
+    memo(w, i, a.id).depth = n + 1; bleed(w, c.a, d.cost); gain(w, c.a, 'tidepearl', scaled(w, d.pearls)); w.status(c.a, 'wet', 6); fx(w, i, 'splash', 'ice', 2); w.toast(c.a.id, d.sight, n === 2 ? 'epic' : 'info');
     if (w.rng.chance(d.risk)) stalk(w, i, 'drowned', 2, 4.5, i.roomId); if (n < 2) return;
     finish(c); story(w, c.a.id, 'event_tide_vision'); blessing(w, c.a, { title: 'Was das Wasser bewahrt' });
   } }];
@@ -64,8 +65,8 @@ addEvent({
 const PULL = 8, SEAR = 0.025;
 interface Chain { p?: number; heat?: number }
 const chainDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'pull', label: 'Das Glied herausziehen', tone: 'fire', desc: `Haltet die Kette ${PULL} Sekunden, zu zweit halb so lang. Sie verbrennt euch dabei, tötet aber nicht. Lohn für jeden: 6 Glutglas und +10 % Schaden bis Laufende.`, block: () => (i.state === 0 ? null : 'die Kette bewegt sich schon'), run: () => { i.state = 1; i.hold = PULL; i.prompt = 'Kette ziehen'; Object.assign(memo<Chain>(w, i), { p: 0, heat: 0 }); for (const p of w.players) w.toast(p.id, 'Haltet fest. Nicht loslassen.', 'info'); } },
-  { id: 'quench', label: 'Das Glied löschen', tone: 'ice', desc: 'Preis: 1 Trank. Dafür erhält jeder bis Laufende: +24 % Rüstung, +6 % Widerstand.', block: (c) => (i.state === 0 ? lacks.potion(c) : 'zu spät zum Löschen'), run: ({ a }) => { a.potions--; i.state = 2; fx(w, i, 'steam', 'ice', 3); storyAll(w, 'event_chain_link'); everyone(w, (p) => { runEffect(w, p, 'w_ward', 0.12); w.toast(p.id, 'Es zischt wie ein sehr langer Seufzer. Der Stahl kennt euch jetzt.', 'good'); }); } },
+  { id: 'pull', label: 'Das Glied herausziehen', tone: 'fire', desc: `Haltet die Kette ${PULL} Sekunden, zu zweit halb so lang. Wer zieht, verliert bis zu ${Math.round(PULL * SEAR * 200)} % Höchstleben, zu zweit die Hälfte, stirbt aber nicht. Lohn für jeden: ${scaled(w, 6)} Glutglas und +10 % Schaden bis Laufende.`, block: () => (i.state === 0 ? null : 'die Kette bewegt sich schon'), run: () => { i.state = 1; i.hold = PULL; i.prompt = 'Kette ziehen'; Object.assign(memo<Chain>(w, i), { p: 0, heat: 0 }); for (const p of w.players) w.toast(p.id, 'Haltet fest. Nicht loslassen.', 'info'); } },
+  { id: 'quench', label: 'Das Glied löschen', tone: 'ice', desc: 'Preis: 1 Trank. Dafür erhält jeder bis Laufende: +24 % Rüstung, +6 % Widerstand.', block: (c) => (i.state === 0 ? lacks.potion(c) : 'zu spät zum Löschen'), run: ({ a }) => { a.potions--; i.state = 2; fx(w, i, 'steam', 'ice', 3); storyAll(w, 'event_chain_link'); everyone(w, (p) => { runEffect(w, p, 'w_ward', 0.12); w.toast(p.id, 'Das Eisen zischt und wird schwarz. Etwas von seiner Härte bleibt an euch.', 'good'); }); } },
 ];
 addEvent({
   id: 'glowing_link', name: 'Das glühende Kettenglied', room: 'event', weight: 5, regions: ['ashlands'],
@@ -85,7 +86,7 @@ addEvent({
 
 // ---------------------------------------------------------------- Zitadelle: das Echo der Zwei
 const echoDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'hold', label: '„Wir halten.“', tone: 'shadow', desc: 'Du allein, bis Laufende: +36 % Rüstung, +9 % Widerstand, aber −20 % Erholung von Ausdauer und Energie.', run: (c) => { finish(c); runEffect(w, c.a, 'w_ward', 0.18); runEffect(w, c.a, 'w_weary', 0.2); story(w, c.a.id, 'event_echo_hold'); w.toast(c.a.id, '„Ja. So. Noch ein bisschen. Noch hundert Jahre.“', 'bad'); } },
+  { id: 'hold', label: '„Wir halten.“', tone: 'shadow', desc: `Du allein, bis Laufende: +36 % Rüstung, +9 % Widerstand, aber −20 % Erholung von Ausdauer und Energie ${EASED}.`, run: (c) => { finish(c); runEffect(w, c.a, 'w_ward', 0.18); runEffect(w, c.a, 'w_weary', 0.2); story(w, c.a.id, 'event_echo_hold'); w.toast(c.a.id, '„Ja. So. Noch ein bisschen. Noch hundert Jahre.“', 'bad'); } },
   { id: 'release', label: '„Wir lassen los.“', tone: 'spirit', desc: 'Du allein: Gib alle deine Tränke her (mindestens 1). Dafür: ein Segen mit einem Rang mehr.', block: lacks.potion, run: (c) => { finish(c); c.a.potions = 0; story(w, c.a.id, 'event_echo_release'); blessing(w, c.a, { extra: 1, title: 'Leere Hände' }); } },
   { id: 'together', label: 'Schweigend beieinander stehen', tone: 'good', desc: 'Euer Gefährte muss nah bei dir sein. Alle werden voll geheilt, jeder erhält +10 % Höchstleben bis Laufende. Nur einmal, und das Echo verstummt.', block: ({ a }) => (w.heroes.some((h) => h !== a && w.isAlive(h) && dist(h.x, h.z, a.x, a.z) < 5) || w.heroes.length === 1 ? null : 'dein Gefährte ist zu weit fort'), run: () => {
     i.state = 2; for (const p of w.players) runEffect(w, p, 'w_vigor', 0.1); for (const h of w.heroes) if (w.isAlive(h)) w.heal(null, h, h.stats.maxHp); storyAll(w, 'event_echo_together'); fx(w, i, 'echo_rest', 'spirit', 6); for (const p of w.players) w.toast(p.id, 'Das Echo atmet aus. Es hatte vergessen, dass man das darf.', 'epic');
@@ -94,6 +95,6 @@ const echoDeals = ({ w, i }: Ctx): Deal[] => [
 addEvent({
   id: 'echo_of_two', name: 'Das Echo der Zwei', room: 'event', weight: 5, regions: ['citadel'],
   place(s) { s.paint(3.2, GROUND.corrupted, 0.8); centerpiece(s, 'eclipse_shard', 0, { scale: 1.3 }); s.thing('event', 0, 0, { prompt: 'Den Stimmen antworten', hold: 0.6, radius: 1, data: { event: 'echo_of_two' } }); s.put('statue_broken', -2.1, -1.1, 0.5); s.put('statue_broken', 2.1, -1.1, -0.5); s.put('crystal_violet', 0, -2.4); s.put('candles', -1.1, 1); s.put('candles', 1.1, 1); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geantwortet. Die Stimmen warten auf die andere.')) offer(c, { speaker: 'Eure eigenen Stimmen', text: '„Halt fest.“ – „Ich halte.“ – „Bist du noch da?“ – „Ich bin da.“ Es sind eure Stimmen, müde, hundert Jahre älter. Dann bemerken sie euch. „Und ihr? Haltet ihr noch?“', deals: echoDeals(c), decline: 'Nicht antworten' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geantwortet. Die Stimmen warten auf deinen Gefährten.')) offer(c, { speaker: 'Eure eigenen Stimmen', text: '„Halt fest.“ – „Ich halte.“ – „Bist du noch da?“ – „Ich bin da.“ Es sind eure Stimmen, müde, hundert Jahre älter. Dann bemerken sie euch. „Und ihr? Haltet ihr noch?“', deals: echoDeals(c), decline: 'Nicht antworten' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, echoDeals); },
 });

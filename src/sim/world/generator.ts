@@ -2,6 +2,7 @@
  * Kartengenerator. `generateLevel` ist deterministisch: gleiche MapSpec -> gleiche Karte auf jedem Gerät.
  * Ablauf: Grundriss (gen/layouts) -> Raumplan und Wege (gen/plan) -> Gelände und Szenen je Region (gen/regions) -> Objekte (gen/populate) -> Nachweis (gen/validate).
  */
+import type { RegionId } from '../../contracts/ids';
 import type { LevelMap, MapSpec } from '../../contracts/sim';
 import { Rng, hash2 } from '../../core/rng';
 import { MapCanvas, sdCircle } from './gen/canvas';
@@ -16,9 +17,14 @@ import { finalize } from './gen/validate';
 
 export function generateLevel(spec: MapSpec): LevelMap {
   if (spec.regionId === 'hub') return generateHub(spec);
-  const region = spec.regionId, g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d));
+  // Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen.
+  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite'))) break; }
+  return map;
+}
+function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
+  const g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
   const plan = makePlan(rng.pick(LAYOUTS[region]), rng, g.route), c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
-  const sides = planSides(c, plan, region);
+  c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 
   // Gelände
@@ -47,7 +53,7 @@ export function generateLevel(spec: MapSpec): LevelMap {
   }
   sprinkle(c, plan, ctx, region);
   g.finish(c, plan);
-  finalize(c, plan, g.gate, g.base);
+  finalize(c, plan, g.gate, g.base); c.tone(...g.glow);
 
   const s = plan.start, b = plan.boss, first = plan.rooms[s.links[0]!]!;
   return {

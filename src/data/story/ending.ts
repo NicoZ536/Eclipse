@@ -3,7 +3,7 @@ import { talk } from './types';
 const NOBODY = '', TWO = 'Die Zwei';
 export const ENDING = talk('story_ending', { title: 'Das Herz der Eclipse' }, {
   a: { who: NOBODY, text: 'Die Finsternis liegt offen wie ein Mantel. Darin stehen zwei, Rücken an Rücken, die Hände ineinander verwachsen. Sie haben eure Gesichter, nur hundert Jahre müder.', options: [['Näher treten.', 'stop']] },
-  stop: { who: TWO, text: '„Nicht näher“, sagt die eine Stimme. „Sie ist noch heiß“, sagt die andere. „Wenn wir loslassen, brennt alles wieder.“', options: [['Sie ist geheilt. Seit vielen Jahren.', 'healed'], ['Ihr habt genug gehalten.', 'enough']] },
+  stop: { who: TWO, text: '„Nicht näher“, sagt die eine Stimme. „Sie ist noch heiß“, sagt die andere. „Wenn wir loslassen, brennt alles wieder.“', options: [['Sie ist geheilt. Seit vierzig Jahren.', 'healed'], ['Ihr habt genug gehalten.', 'enough']] },
   healed: { who: TWO, text: '„Das hat schon einmal jemand heraufgerufen. Wir dachten, es sei nur unser Wunsch, der da ruft.“ Eine Pause, lang wie ein Winter. „Und das Kind mit der Glut?“', options: [['Es hält sie noch immer warm.', 'shadow']] },
   enough: { who: TWO, text: '„Genug“, wiederholt die eine Stimme, als wäre es ein fremdes Wort. „Und das Kind?“, fragt die andere. „Wir haben ihm gesagt: bald.“', options: [['Es hält die Glut noch immer warm.', 'shadow']] },
   shadow: { who: TWO, text: '„Dann seid ihr unser Schatten.“ Zwei Köpfe wenden sich, zum ersten Mal, nicht ganz bis zu euch. „Wenn wir beiseitetreten: Was wird aus euch?“', options: [['Dann vergehen wir eben.', 'stubborn'], ['Wo Licht ist, gibt es Schatten.', 'laugh']] },
@@ -15,7 +15,7 @@ export const ENDING = talk('story_ending', { title: 'Das Herz der Eclipse' }, {
 });
 /** Spätere Siege: Ein Griff, der hundert Jahre hielt, öffnet sich nicht beim ersten Mal. */
 export const ENDING_AGAIN = talk('ending_again', { title: 'Das Herz der Eclipse' }, {
-  a: { who: TWO, text: 'Ihre Hände haben sich im Schlaf wiedergefunden, so fest wie am ersten Tag. „Schon wieder ihr“, sagt die eine Stimme. „Schon wieder wir“, sagt die andere.', options: [['„Jetzt.“', 'light'], ['Schlecht geträumt?', 'dream']] },
+  a: { who: TWO, text: 'Ihre Hände haben sich im Schlaf wiedergefunden, so fest wie am ersten Tag. „Heute wollten wir allein aufwachen“, sagt die eine Stimme. „Das wollten wir gestern auch“, sagt die andere.', options: [['„Jetzt.“', 'light'], ['Schlecht geträumt?', 'dream']] },
   dream: { who: TWO, text: '„Immer dasselbe. Es brennt, und wir sind nicht da.“ Schon beim Erzählen lockern sich die Finger.', options: [['„Jetzt.“', 'light']] },
   light: { who: NOBODY, text: 'Licht. Ein Griff, der hundert Jahre hielt, öffnet sich nicht beim ersten Mal. Aber diesmal haben sie kürzer gezögert.', options: [['Heimgehen.']] },
 });
