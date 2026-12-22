@@ -133,7 +133,7 @@ const keys: RoomModule[] = [
     shape: (x) => { W.apse(x, 3, 4, G.stone); grown(G.moss, G.dirt, 3)(x); W.plaza(x, 4.4, G.stone); },
     dress: (x) => {
       const h = new Court(x), { s } = W.focus(x, 1.8); x.mid(QUARTER * x.rng.int(0, 3)).put('altar', 0, 0, 0, { scale: 1.1 }); x.mid(0.6).ring('candles', 3, 1.7, { collide: 0, light: VIOLET }); W.oathTomb(s);
-      h.corners(V.crypts, V.crypts, V.openedGrave); h.run(4, 0.9, 9, (t, i) => t.put(i % 2 ? 'brazier' : 'pillar', 0, 0, 0, { light: VIOLET }), REAR);
+      h.corners(V.crypts, V.crypts, V.openedGrave); h.run(4, 0.9, 9, (t, i) => t.put(i % 2 ? 'brazier' : 'pillar', 0, 0), REAR);
     },
   },
 ];
@@ -149,7 +149,7 @@ const boss: RoomModule = {
   },
   dress: (x) => {
     const r = x.room.r, t = x.at(THRONE, r + 1.7); t.put('statue_giant', 0, 0, 0, { scale: 1.15 }) ?? x.at(THRONE, r - 0.8).put('statue_giant', 0, 0, 0, { inSolid: true });
-    for (const m of [-1, 1]) { t.put('banner', m * 3.5, -0.3, 0, { scale: 1.5 }); t.put('brazier', m * 3.6, 2.7, 0, { scale: 1.3, light: VIOLET }); } t.put('stairs', 0, 4.5, 0, { scale: 0.9 });
+    for (const m of [-1, 1]) { t.put('banner', m * 3.5, -0.3, 0, { scale: 1.5 }); t.put('brazier', m * 3.6, 2.7, 0, { scale: 1.3 }); } t.put('stairs', 0, 4.5, 0, { scale: 0.9 });
     const gap = (a: number, c: number) => x.exits.every((e) => Math.cos(e - a) < c), dark = x.rng.pick([0, 1]);
     // Kettenpfeiler halten, was unter dem Hof liegt; zwei sind schon gerissen
     for (let i = 0; i < 8; i++) { const a = (i + 0.5) * (TAU / 8); if (Math.cos(a - THRONE) > 0.95 || !gap(a, 0.94)) continue; const s = x.at(a, r - 1.1); s.put(i % 4 === dark ? 'rubble' : 'chain_pillar', 0, 0, x.rng.range(-0.15, 0.15), { scale: 1.2 }); s.put('banner_torn', i % 2 ? 1.9 : -1.9, -0.2, 0, { scale: 1.2 }); }

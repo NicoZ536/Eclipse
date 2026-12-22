@@ -87,12 +87,12 @@ export function block(x: RoomCtx, sx: number, sz: number, w: number, d: number, 
 export function focus(x: RoomCtx, inset: number): { s: Stage; corner: boolean } { const h = new Court(x), s = h.head(inset); return s ? { s, corner: false } : { s: x.at(Math.PI * 1.25, Math.min(h.hw, h.hd) * 1.414 - inset - 1.8), corner: true }; }
 /** ein großes Stück, zwei Lichter, ungleiche Begleiter */
 export const bench = (s: Stage, corner: boolean) => { // Richterbank unter dem Standbild mit verbundenen Augen
-  s.put('statue_giant', 0, 0.4, 0, { scale: 0.85 }); for (const k of [-1, 1]) { s.put('banner', k * 2.9, -0.4, 0, { scale: 1.3 }); s.put('table', k * 3.1, 4.3, Math.PI - k * 0.12); s.put('brazier', k * 4.1, 2, 0, { light: VIOLET, scale: 1.1 }); }
+  s.put('statue_giant', 0, 0.4, 0, { scale: 0.85 }); for (const k of [-1, 1]) { s.put('banner', k * 2.9, -0.4, 0, { scale: 1.3 }); s.put('table', k * 3.1, 4.3, Math.PI - k * 0.12); s.put('brazier', k * 4.1, 2, 0, { scale: 1.1 }); }
   s.put('stairs', 0, 3.7); if (!corner) { s.put('statue', -6.1, 4.6, 0.35); s.put('statue_broken', 6.2, 4.7, -0.5); } s.put('candles', -1.9, 5.3, 0, { light: false });
 };
 /** Der Sternenpfeiler, an dem der Astronom den Tag der Finsternis errechnete */
 export const starPillar = (s: Stage) => { s.put('monolith', 0, 0, 0, { inSolid: true, scale: 1.6 }); for (const k of [-1, 1]) s.put('chain_pillar', k * 2.6, 0.7, 0, { scale: k < 0 ? 1.15 : 0.95 }); s.put('eclipse_shard', 1.9, 2.4); s.put('rune_stone', -2, 2.5, 0.3); s.put('candles', 0.2, 2.2); };
-export const oathTomb = (s: Stage) => { s.put('statue', 0, -0.2, 0, { scale: 1.55 }); for (const k of [-1, 1]) { s.put('coffin', k * 2.1, 0.6, QUARTER + k * 0.06); s.put('brazier', k * 2, 2.5, 0, { light: VIOLET }); } s.put('urn', -1.1, 1.3); s.put('skull_pile', 1.2, 1.7); };
+export const oathTomb = (s: Stage) => { s.put('statue', 0, -0.2, 0, { scale: 1.55 }); for (const k of [-1, 1]) { s.put('coffin', k * 2.1, 0.6, QUARTER + k * 0.06); s.put('brazier', k * 2, 2.5); } s.put('urn', -1.1, 1.3); s.put('skull_pile', 1.2, 1.7); };
 /** Gerippe eines Kolosses, der die Stadt nie verließ: Rückgrat längs der Wand, Schädel im Hof */
 export const colossus: Scene = (s, o) => {
   s.paint(5, G.ash, 2); s.put('giant_ribs', o * 1.4, -1.5, -o * 0.9, { inSolid: true, scale: 1.4, variant: 1 }); s.put('skull_pile', -o * 2.6, 1.9, 0, { scale: 1.3 }); s.put('skull_pile', o * 3, 2.3); s.put('bones', -o * 1, 2.8, 0, { scale: 1.3 }); s.put('banner_torn', o * 3.3, -3.2, 0.2, { scale: 1.2 }); s.put('candles', -o * 2, 2.9);

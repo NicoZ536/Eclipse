@@ -87,7 +87,9 @@ export function lavaRelics(c: MapCanvas) {
     const lava = (dx: number, dz: number) => { const i = c.idx(px + dx, pz + dz); return !!c.solid[i] && c.fill[i] === SOLID.lava; };
     const shore = [0, 1, 2, 3, 4, 5, 6, 7].some((k) => c.open(px + Math.sin(k * 0.785) * 8, pz + Math.cos(k * 0.785) * 8));
     if (!shore || !lava(0, 0) || !lava(2, 0) || !lava(-2, 0) || !lava(0, 2) || !lava(0, -2) || !c.rng.chance(0.55)) continue;
-    const kind = c.rng.pick<PropKind>(['obsidian', 'obsidian', 'obsidian', 'rock', 'giant_ribs', 'chain_pillar']);
+    const drawn = c.rng.pick<PropKind>(['obsidian', 'obsidian', 'obsidian', 'rock', 'giant_ribs', 'chain_pillar']);
+    // Höchstens drei Gerippe je Raum, sonst verlieren sie ihre Wirkung
+    const full = c.stages.some((r) => dist(px, pz, r.x, r.z) < r.r + 6 && c.props.filter((p) => p.kind === 'giant_ribs' && dist(p.x, p.z, r.x, r.z) < r.r + 6).length >= 3), kind = drawn === 'giant_ribs' && full ? 'obsidian' : drawn;
     c.prop(kind, px, pz, { inSolid: true, scale: kind === 'giant_ribs' ? c.rng.range(1.3, 1.8) : c.rng.range(0.9, 1.4) });
   }
 }
