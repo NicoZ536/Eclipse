@@ -25,6 +25,9 @@ export class Charts {
   }
   /** Startwert eines vorbereiteten oder begonnenen Gebiets, sonst ein frischer */
   seed(region: RegionId): number { for (const r of this.ready.values()) if (r.spec.regionId === region) return r.spec.seed; return this.busy?.regionId === region ? this.busy.seed : (Math.random() * 2 ** 31) | 0; }
+  /** Blick auf eine fertige Karte, ohne sie auszugeben */
+  peek(region: RegionId) { if (!this.busy) for (const r of this.ready.values()) if (r.spec.regionId === region) return r.e.data.map; return null; }
+  /** kein Helfer verfügbar */ get off() { return this.broken; }
   /** Karte zu dieser Welt oder `null`. Ein Gebiet wird nur einmal ausgegeben, die Zuflucht jedes Mal als eigene Fassung. */
   take(spec: MapSpec): Chart | null {
     const k = keyOf(spec), r = this.ready.get(k); if (!r) return null; if (spec.regionId === 'hub') return structuredClone(r.e.data); this.ready.delete(k); return r.e.data;

@@ -13,7 +13,7 @@ import './buildings';
 /** Zusätzliche, nicht im Vertrag stehende Modelle (Randmauern, Klippen, Interaktionsobjekte …). */
 export const ExtraDefs: Record<string, PropDef> = {};
 export const findDef = (kind: string): PropDef | undefined => (PropDefs as Record<string, PropDef>)[kind] ?? ExtraDefs[kind];
-const cache = new Map<string, THREE.BufferGeometry>();
+/** `Region/Art/Variante` → Modell; `ahead.ts` legt hier ab, was ein Helfer schon gebaut hat */ export const propCache = new Map<string, THREE.BufferGeometry>(); const cache = propCache;
 /** Modellgeometrie je Region, Art und Variante; wird über Kartenwechsel hinweg behalten. */
 export function propGeometry(kind: string, variant: number, t: Theme): THREE.BufferGeometry {
   const d = findDef(kind); if (!d) throw new Error(`Unbekanntes Modell: ${kind}`);
@@ -22,7 +22,7 @@ export function propGeometry(kind: string, variant: number, t: Theme): THREE.Buf
   return g;
 }
 /** Nebenmodelle je Requisite: Schatten bzw. vereinfachte Fassung, nach Körnung zwischengespeichert */
-const derived = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry>>();
+export const propDerived = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry>>(); const derived = propDerived;
 const derive = (g: THREE.BufferGeometry, key: string, make: () => THREE.BufferGeometry) => { let m = derived.get(g); if (!m) derived.set(g, (m = new Map())); let d = m.get(key); if (!d) m.set(key, (d = make())); return d; };
 /** ohne Details unter `cell` Metern */
 export const propLod = (g: THREE.BufferGeometry, cell: number) => derive(g, 'd' + cell, () => detailLod(g, cell));

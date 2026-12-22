@@ -13,6 +13,7 @@ import { recordStory } from '../meta/story';
 import { LocalSession } from './LocalSession';
 import { settleChart } from './chart';
 import { charts } from './charts';
+import { PropsAhead } from './props';
 import { RoomClient, browserRoomEnv, cleanCode, type RoomEnv } from '../net/RoomClient';
 import { ClientSession } from '../net/ClientSession';
 import { noAccount } from './account';
@@ -82,11 +83,19 @@ export class App implements AppApi {
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden. Expeditionen eines Raums würfelt der Server, dort lohnt nur die Zuflucht. */
   private scout() {
-    const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) return charts.plan([hub]);
-    if (s.state.run.phase === 'hub' && !this.coop.active) charts.plan(this.open.map((r) => this.specOf(r, 'wanderer', charts.seed(r))));
+    const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { charts.plan([hub]); return this.furnish(this.hubSeen ? [] : ['hub']); }
+    if (s.state.run.phase === 'hub' && !this.coop.active) { charts.plan(this.open.map((r) => this.specOf(r, 'wanderer', charts.seed(r)))); this.furnish([...new Set([this.open[0]!, ...(this.lastRegion && this.open.includes(this.lastRegion) ? [this.lastRegion] : [])])]); }
+  }
+  /** Danach die Requisiten: höchstens zwei Gebiete (das neueste und das zuletzt besuchte), sie belegen je rund 30 MB */
+  private props = new PropsAhead(); private hubSeen = false; private lastRegion: RegionId | null = null;
+  private furnish(regions: RegionId[]) {
+    const left = regions.filter((r) => !this.props.has(r)); if (!left.length || charts.off || this.props.off) return; const map = this.props.busy ? null : charts.peek(left[0]!), tier = this.render.perf.tier; if (map) this.props.build({ map, q: { tier, shadows: tier !== 'low' } }); this.scoutIn = 1;
   }
   // ---- Sitzungen
-  private setSession(s: GameSession | null) { this.session?.dispose(); this.session = s; this.render.setLevel(s?.map ?? null); this.emit('session', s); }
+  private setSession(s: GameSession | null) {
+    this.session?.dispose(); this.session = s; if (s) { const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else this.lastRegion = r; }
+    this.render.setLevel(s?.map ?? null); this.emit('session', s);
+  }
   /** Allein in die eigene Zuflucht; als Raumleitung alle Bereiten in die gemeinsame. */
   enterHub() {
     if (this.lobby.needClass) { this.coop.again(); return this.go('lobby'); }
