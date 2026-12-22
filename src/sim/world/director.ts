@@ -99,7 +99,7 @@ function updateBoss(w: World, dt: number) {
   // Das Hirn inszeniert Auftritt und Kampfrufe; bleibt der Auftritt aus, übernimmt die Regie. Die Geschichte antwortet versetzt.
   w.mem.introT += dt; if (!w.mem.intro && w.mem.introT > 0.25) { w.mem.intro = true; w.emit({ type: 'bossIntro', actorId: b.id, bossId: b.boss.id }); }
   if (w.mem.intro && !w.mem.introLine) { w.mem.introLine = true; say(w, b, 'intro', 4.2); }
-  if (b.boss.phase > w.mem.bossPhase) { w.mem.bossPhase = b.boss.phase; say(w, b, b.boss.phase === 2 ? 'phase2' : 'phase3', 4); }
+  if (b.boss.phase > w.mem.bossPhase) { w.mem.bossPhase = b.boss.phase; say(w, b, b.boss.phase === 2 ? 'phase2' : 'phase3', b.boss.phase === 2 ? 4.5 : 8); }
 }
 function say(w: World, b: Actor, when: BossMoment, delay: number) { const text = bossLine(w, b.boss!.id, when); if (text) (w.mem.lines ??= []).push({ t: delay, actorId: b.id, text, voice: b.boss!.id }); }
 function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {

@@ -4,8 +4,9 @@ import type { World } from '../World';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { Abilities, InteractableHandlers, type InteractableHandler } from '../registry';
 import { reviveActor } from '../combat/downed';
-import { calm, clearRunEffects, dropForAll, giveXp, healOrb, openChest, runEffect, type RunEffectId } from './api';
+import { calm, dropForAll, giveXp, healOrb, openChest, runEffect, type RunEffectId } from './api';
 import { pendingDialogs } from './dialogs';
+import { easeRunEffects } from './effects';
 import { eventDef } from './events/registry';
 import { openGate } from './puzzles';
 import { openTalk, openVision, readLore } from './talk';
@@ -40,7 +41,7 @@ on('campfire', {
   use(w, i, by) {
     if (i.data.hub) return openVision(w, by.id);
     i.state = 2; // Rast: einmal je Lauf
-    for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, by.id, 0.6); w.heal(null, h, h.stats.maxHp * 0.7); if (h.kind !== 'player') continue; h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; const max = h.setup?.potions ?? 3; if (h.potions < max) h.potions = Math.min(max, h.potions + 2); const eased = clearRunEffects(w, h, ['w_weary', 'w_brittle']); w.toast(h.id, eased ? 'Ihr rastet. Was an euch zehrte, lässt los.' : 'Ihr rastet. Das Feuer kennt euch.', 'good'); }
+    for (const h of w.heroes) { if (h.dead) continue; if (h.downed) reviveActor(w, h, by.id, 0.6); w.heal(null, h, h.stats.maxHp * 0.7); if (h.kind !== 'player') continue; h.energy = h.stats.maxEnergy; h.stamina = h.stats.maxStamina; const max = h.setup?.potions ?? 3; if (h.potions < max) h.potions = Math.min(max, h.potions + 2); const eased = easeRunEffects(w, h, ['w_weary', 'w_brittle']); w.toast(h.id, eased ? 'Ihr rastet. Was an euch zehrt, wiegt nur noch halb.' : 'Ihr rastet. Das Feuer kennt euch.', 'good'); }
     w.emit({ type: 'fx', fx: 'rest', x: i.x, z: i.z, r: 5, element: 'fire' });
   },
 });

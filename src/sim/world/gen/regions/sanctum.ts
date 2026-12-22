@@ -23,9 +23,9 @@ const fights: RoomModule[] = [
   { name: 'Garten der Blauen Korallen',
     shape: (x) => { T.band(x, 0, 99, G.moss); T.band(x, 0, 1.2, G.stone); T.avenues(x, 1.5, G.stone); },
     dress: (x) => { x.scenes(x.room.r - 3.2, T.coralBed, T.coralBed, T.reedBank, T.coralBed); x.rim(9, x.room.r - 1.2, (s, i) => s.put(i % 3 ? 'coral' : 'rock', 0, 0, 0, { scale: 0.8 })); } },
-  { name: 'Waschhaus der Pilger',
-    shape: (x) => { for (const a of T.sym(x, 4, 0.5)) T.basin(x.at(a, x.room.r * 0.62), 2.6, 1.8); T.ring(x, 2.2, 3, G.stone); },
-    dress: (x) => { T.around(x, 4, x.room.r * 0.62, (s, i) => { s.put('statue', 0, -3); for (const k of [-1, 1]) { s.put('pillar', k * 3.4, -2.1); s.put('urn', k * 1.3, -2.8); } s.put(i % 2 ? 'table' : 'urn', 3.5, 0.6, 1.57); s.put('candles', -3.3, 1.6); }, 0.5); } },
+  { name: 'Waschhaus der Pilger', core: 2,
+    shape: (x) => { for (const a of T.sym(x, 4, 0.5)) T.basin(x.at(a, x.room.r * 0.62), 2.6, 1.8); T.ring(x, 2.2, 3, G.stone); T.ring(x, 3, 4, G.shallow); T.band(x, 1.4, 2.4, G.moss, 0.5); T.avenues(x, 1.6, G.tile); },
+    dress: (x) => { T.around(x, 4, x.room.r * 0.62, (s, i) => { s.put('statue', 0, -3); for (const k of [-1, 1]) { s.put('pillar', k * 3.4, -2.1); s.put('urn', k * 1.3, -2.8); } s.put(i % 2 ? 'table' : 'urn', 3.5, 0.6, 1.57); s.put('candles', -3.3, 1.6); }, 0.5); x.mid().put('well', 0, 0, 0, { scale: 1.1 }); x.mid().ring('candles', 6, 2, { light: false }); x.rim(12, x.room.r - 1.2, (s, i) => { if (i % 3) s.put('pillar', 0, 0); else { s.put('banner_torn', 0, 0); s.put('urn', 1, 0.3); } }, 0.24); } },
   { name: 'Das Gezeitenrad', core: 1.5,
     shape: (x) => { const r = x.room.r; T.ring(x, 3.9, 5.6, G.shallow); T.ring(x, 7, r - 1.9, G.shallow); for (let i = 0; i < 8; i++) { const s = x.at((i / 8) * TAU, 7); x.c.paint(sdBox(s.x, s.z, 0.6, 4.4, s.rot), s, 6, G.tile); } T.avenues(x, 1.6, G.tile); x.mid().paint(3, G.stone, 0); },
     dress: (x) => { x.mid().put('obelisk', 0, 0, 0, { scale: 1.4 }); for (let i = 0; i < 8; i++) { const s = x.at((i / 8) * TAU, x.room.r - 1.8); s.put('rune_stone', 0, 0); if (i % 2) s.put('candles', 0.9, 0.7); } T.around(x, 8, x.room.r - 4, (s, i) => i % 2 ? s.put('coral', 0, 0, 0, { scale: 0.7 }) : s.put('crystal_blue', 0, 0)); } },
@@ -36,8 +36,8 @@ const fights: RoomModule[] = [
     shape: (x) => { T.band(x, 0, 2.4, G.wood); T.avenues(x, 1.5, G.stone); },
     dress: (x) => { x.scenes(x.room.r - 3.4, T.ferry, S.sunkenBoats, T.ferry); x.rim(12, x.room.r - 0.9, (s, i) => s.put(i % 4 ? 'barrel' : 'lantern', 0, 0)); } },
   { name: 'Allee der Kopflosen Heiligen',
-    shape: (x) => { const s = x.mid(x.exits[0]!), r = x.room.r; x.c.paint(sdBox(s.x, s.z, 2.6, r - 1.8, s.rot), s, r + 3, G.stone); x.c.paint(sdBox(s.x, s.z, 1.5, r - 1.8, s.rot), s, r + 3, G.moss); },
-    dress: (x) => { const s = x.mid(x.exits[0]!), n = Math.floor((x.room.r - 2.5) / 3.2); for (let i = -n; i <= n; i++) for (const k of [-1, 1]) if (Math.abs(i) !== 0) { s.put(i * k % 2 ? 'statue_broken' : 'statue', k * 4.9, i * 3.2, -k * 1.57); s.put('candles', k * 3.7, i * 3.2, 0, { light: i % 2 ? undefined : false }); } x.scenes(x.room.r - 2.8, T.drownedAltar, T.fallenColonnade, T.lastPrayer); } },
+    shape: (x) => { const s = x.mid(T.nave(x)), r = x.room.r; x.c.paint(sdBox(s.x, s.z, 2.6, r - 1.8, s.rot), s, r + 3, G.stone); x.c.paint(sdBox(s.x, s.z, 1.5, r - 1.8, s.rot), s, r + 3, G.moss); },
+    dress: (x) => { const s = x.mid(T.nave(x)), n = Math.floor((x.room.r - 2.5) / 3.2); for (let i = -n; i <= n; i++) for (const k of [-1, 1]) if (Math.abs(i) !== 0) { s.put(i * k % 2 ? 'statue_broken' : 'statue', k * 4.9, i * 3.2, -k * 1.57); s.put('candles', k * 3.7, i * 3.2, 0, { light: i % 2 ? undefined : false }); } x.scenes(x.room.r - 2.8, T.drownedAltar, T.fallenColonnade, T.lastPrayer); x.rim(14, x.room.r - 1.2, (p, i) => p.put(i % 3 ? 'pillar_broken' : 'chain_pillar', 0, 0), 0.24); } },
 ];
 const keys: RoomModule[] = [
   { name: 'Kapelle der Tausend Kerzen',

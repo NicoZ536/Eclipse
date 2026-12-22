@@ -57,6 +57,8 @@ export function sym(x: RoomCtx, n: number, gap = 0.36): number[] {
   let best = at(0), score = -1; for (let k = 0; k < 12; k++) { const l = at(((k / 12) * TAU) / n), s = Math.min(...l.map((a) => gapTo(x, a))) + l.filter((a) => gapTo(x, a) > gap).length; if (s > score + 1e-6) { score = s; best = l; } }
   return best.filter((a) => gapTo(x, a) > gap);
 }
+/** Achse einer Statuenallee: ein Zugang, neben dem beide Reihen am wenigsten andere Wege kreuzen. */
+export const nave = (x: RoomCtx) => { const score = (e: number) => x.exits.reduce((n, o) => { const d = Math.abs(Math.sin(wrapAngle(o - e))); return n + (d > 0.3 ? 1 : 0); }, 0); return x.exits.reduce((a, b) => (score(b) < score(a) ? b : a)); };
 export const around = (x: RoomCtx, n: number, d: number, fn: (s: Stage, i: number) => void, gap?: number) => sym(x, n, gap).forEach((a, i) => fn(x.at(a, d), i));
 /** Torbögen über jedem Zugang */
 export const portals = (x: RoomCtx, kind: PropKind = 'arch') => { for (const e of x.exits) x.at(e, x.room.r + 0.4).put(kind, 0, 0, 0, { onLane: true, inSolid: true }); };

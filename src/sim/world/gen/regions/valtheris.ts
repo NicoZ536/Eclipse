@@ -315,7 +315,7 @@ export const valtheris: RegionGen = {
       { name: 'Der Alte Richtplatz', shape: yard(G.dirt), dress: (x) => { const h = new Court(x); h.corners(V.dungeonCages, V.watchPost, V.dungeonCages); hang(h, 4, 2.5, ['banner_torn', 'torch']); } },
     ],
     merchant: [{ name: 'Karawanenhof', shape: yard(G.stone), dress: (x) => { const h = new Court(x); h.corners(V.strandedCart, V.clothStall, V.wineStall); hang(h, 4, 2.2, ['banner', 'torch']); } }],
-    puzzle: [{ name: 'Halle der Zählsteine', shape: (x) => new Court(x).pave((u, v) => (octDist(u, v) < 5 ? G.tile : G.stone)), dress: (x) => { x.rim(8, x.room.r - 1.2, (s, i) => s.put(i % 2 ? 'pillar' : 'rune_stone', 0, 0)); x.rim(5, x.room.r - 1.4, (s) => s.put('torch', 0, 0, 0, { light: VIOLET })); x.scenes(x.room.r - 2.2, S.crypt); } }],
+    puzzle: [{ name: 'Halle der Zählsteine', shape: (x) => new Court(x).pave((u, v) => (octDist(u, v) < 5 ? G.tile : G.stone)), dress: (x) => { x.rim(8, x.room.r - 1.2, (s, i) => s.put(i % 2 ? 'pillar' : 'rune_stone', 0, 0)); x.rim(5, x.room.r - 1.4, (s) => s.put('torch', 0, 0, 0, { light: VIOLET })); x.scenes(x.room.r - 3.6, S.crypt); } }],
   },
   wayside(s, l, i, side, half) {
     const wing = s.w(side * (half + 1.5), 0), curb = s.w(side * (half + 0.5), 0), f = !s.c.open(curb.x, curb.z) && s.c.solid[s.c.idx(wing.x, wing.z)] ? s.c.fill[s.c.idx(wing.x, wing.z)]! : 0, face = -side * QUARTER;
