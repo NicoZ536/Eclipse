@@ -1,11 +1,10 @@
 import type { GameSession, InputApi, RenderApi } from '../contracts/app';
 import type { SettingsSave } from '../contracts/meta';
 import { BTN, type Actor, type PlayerInput } from '../contracts/sim';
-import type { AbilityDef } from '../contracts/defs';
-import { Abilities } from '../sim/registry';
 import { toWorld, type Deck, type Device, type MenuAction } from './deck';
 import { KeyMouse } from './keyboard';
 import { ButtonLatch } from './latch';
+import { abilityIn, kitOf, type Kit } from './kit';
 import { PadReader, currentPad } from './gamepad';
 import { guardPage } from './pageguard';
 import { aimAhead, autoAim, dragAim, nearestToPoint, type AimPoint, type TargetQuery } from './targeting';
@@ -22,7 +21,7 @@ class GameInput implements InputApi, Deck {
   aiming: InputApi['aiming'] = null;
   private subs: ((a: MenuAction) => void)[] = []; private latch = new ButtonLatch(); private keys: KeyMouse; private pad: PadReader; private touchUi: TouchControls; private tracker = new TargetTracker();
   private guardOn = false; private sprintOn = false; private still = 0; private seq = 0; private last = 0; private prevBits = 0; private pings: ([number, number] | null)[] = []; private session: GameSession | null = null;
-  private memory: { point: AimPoint; ability: string; until: number } | null = null; private polling = 0;
+  private memory: { point: AimPoint; ability: string; until: number } | null = null; private polling = 0; private reported: Kit | null = null; private kit: Kit | null = null;
 
   constructor(canvas: HTMLCanvasElement, private ui: HTMLElement) {
     this.touch = matchMedia('(pointer: coarse)').matches; this.device = this.touch ? 'touch' : 'mouse';
@@ -38,6 +37,8 @@ class GameInput implements InputApi, Deck {
   onAction(fn: (a: MenuAction) => void) { this.subs.push(fn); }
   applySettings(s: SettingsSave) { this.settings = s; this.touchUi.applySettings(s); if (!s.toggleGuard) this.setToggle('guard', false); if (!s.toggleSprint) this.setToggle('sprint', false); }
   captureKey(fn: (code: string | null) => void) { this.keys.captureKey(fn); }
+  /** Belegung des Mitspielers melden, solange dem übertragenen Akteur `setup` fehlt; eine vorhandene `setup` geht immer vor. */
+  setKit(kit: Kit | null) { this.reported = kit; }
   setEnabled(v: boolean) {
     if (v === this.enabled) return; this.enabled = v; this.dropAll();
     if (v) { this.keys.resume(); const f = document.activeElement; if (f instanceof HTMLElement && this.ui.contains(f)) f.blur(); } else this.pollWhileDisabled();
@@ -73,14 +74,14 @@ class GameInput implements InputApi, Deck {
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; if (g !== this.session) { this.session = g; this.tracker.reset(); this.dropAll(); }
     const me = g.state.actors.find((a) => a.id === g.localId), idle: PlayerInput = { seq: ++this.seq, mx: 0, mz: 0, aimX: 0, aimZ: 0, buttons: 0, targetId: 0 }; if (!me) return idle;
     const pad = currentPad(); if (pad) this.pad.read(pad); else this.pad.idle();
-    this.camera(r, dt);
+    this.kit = kitOf(me, this.reported); this.zoom(r, dt);
     // Bewegung: stärkste Quelle gewinnt
     const key = this.keys.axis(), st = this.touchUi.stick, pm = this.pad.move; let m = { x: key.x, y: key.y }; if (pm.len > Math.hypot(m.x, m.y)) m = pm; if (st.len > Math.hypot(m.x, m.y)) m = st;
     const mv = this.enabled ? toWorld(m.x, m.y, r.yaw) : { x: 0, z: 0 }, len = Math.hypot(mv.x, mv.z); this.sprinting(st.sprint, len, dt);
     // Ziel und Zielpunkt
     const steer = this.pad.aim.len ? toWorld(this.pad.aim.x, this.pad.aim.y, r.yaw) : mv, q = this.query(g, me, steer); this.taps(g, me, r); const aim = this.aim(g, me, r, q, now);
     // Autoziel bzw. gezogene Richtung einer Fähigkeit gilt genau für diesen Einsatz
-    const drag = this.touchUi.aiming; this.aiming = drag ? this.preview(drag, me, r, q) : null; this.touchUi.frame(g, me, now);
+    const drag = this.touchUi.aiming; this.aiming = drag ? this.preview(drag, me, r, q) : null; this.touchUi.frame(g, me, this.kit, now);
     const bits = this.enabled ? this.latch.sample(now) : 0, fresh = bits & ~this.prevBits; this.prevBits = bits; if (fresh) this.remember(fresh, me, r, q, now);
     const mem = this.memory; if (mem && (now > mem.until || me.action?.id === mem.ability)) this.memory = null; const p = this.memory?.point ?? aim;
     this.sendPings(g, r, p);
@@ -89,10 +90,8 @@ class GameInput implements InputApi, Deck {
   private query(g: GameSession, me: Actor, dir: { x: number; z: number }): TargetQuery {
     return { actors: g.state.actors, me, mode: this.settings?.targetMode ?? 'smart', map: g.map, gates: g.state.gates, dirX: dir.x, dirZ: dir.z, current: this.tracker.id, ...(this.pad.aim.len ? { mode: 'facing' as const, cone: 0.7 } : {}) };
   }
-  private camera(r: RenderApi, dt: number) {
-    const k = this.keys, s = this.touchUi.surface, c = this.pad.cam, turn = k.rotate + s.rotate + (this.enabled ? k.keyRotation(dt) : 0) + c.x * 2.4 * dt, zoom = k.zoom + s.zoom - c.y * 0.8 * dt;
-    k.rotate = k.zoom = s.rotate = s.zoom = 0; if (turn) r.rotateCamera(turn); if (zoom) r.zoomCamera(zoom);
-  }
+  /** Der Blickwinkel steht fest; verändern lässt sich nur der Abstand. */
+  private zoom(r: RenderApi, dt: number) { const k = this.keys, s = this.touchUi.surface, d = k.zoom + s.zoom - this.pad.zoom * 0.8 * dt; k.zoom = s.zoom = 0; if (d) r.zoomCamera(d); }
   private sprinting(push: boolean, len: number, dt: number) {
     if (push && this.settings?.toggleSprint) { if (!this.sprintOn) this.setToggle('sprint', true); } else if (push) this.latch.press(BTN.sprint, 'touch:stick'); else this.latch.release(BTN.sprint, 'touch:stick');
     if (this.sprintOn) { this.still = len < 0.25 ? this.still + dt : 0; if (this.still > 0.25) this.setToggle('sprint', false); }
@@ -107,21 +106,20 @@ class GameInput implements InputApi, Deck {
     t.update(q, now); const a = t.target; if (a && (t.lockedId || this.settings?.autoAim !== false || !this.pad.aim.len)) return { x: a.x, z: a.z, targetId: a.id };
     return aimAhead(me, q.dirX, q.dirZ);
   }
-  private slot(me: Actor, d: TouchAim['slot']): AbilityDef | undefined { const s = me.setup; if (!s) return undefined; const id = d === 'ult' ? s.ultimate : d === 'special' ? s.special : s.abilities[+d[1]! - 1]; return id ? Abilities.find(id) : undefined; }
   private preview(d: TouchAim, me: Actor, r: RenderApi, q: TargetQuery): InputApi['aiming'] {
-    const def = this.slot(me, d.slot); if (!def) return null; const v = toWorld(d.x, d.y, r.yaw), p = dragAim(def, me, v.x, v.z, d.k, q); return { ability: def.id, x: p.x, z: p.z, cancel: d.cancel };
+    const def = abilityIn(this.kit, d.slot); if (!def) return null; const v = toWorld(d.x, d.y, r.yaw), p = dragAim(def, me, v.x, v.z, d.k, q); return { ability: def.id, x: p.x, z: p.z, cancel: d.cancel };
   }
   /** Neu gedrückte Fähigkeit: Zielpunkt festhalten, bis die Simulation sie ausführt. */
   private remember(fresh: number, me: Actor, r: RenderApi, q: TargetQuery, now: number) {
     // Reihenfolge wie in der Simulation, falls zwei Tasten im selben Bild fallen
     const slot = fresh & BTN.ult ? 'ult' : fresh & BTN.a1 ? 'a1' : fresh & BTN.a2 ? 'a2' : fresh & BTN.a3 ? 'a3' : fresh & BTN.a4 ? 'a4' : fresh & BTN.special ? 'special' : null;
     if (!slot) { if (fresh & (BTN.attack | BTN.heavy)) this.memory = null; return; }
-    const def = this.slot(me, slot), fired = this.touchUi.fired?.slot === slot ? this.touchUi.fired : null; if (fired) this.touchUi.fired = null; if (!def) return;
+    const def = abilityIn(this.kit, slot), fired = this.touchUi.fired?.slot === slot ? this.touchUi.fired : null; if (fired) this.touchUi.fired = null; if (!def && !fired) return;
     let point: AimPoint; if (fired) { const v = toWorld(fired.x, fired.y, r.yaw); point = dragAim(def, me, v.x, v.z, fired.k, q); }
     else if (this.device === 'mouse' && this.keys.seen) return; // Mauszeiger bleibt maßgeblich
-    else if (this.pad.aim.len && !this.tracker.lockedId) point = this.tracker.target ? autoAim(def, me, this.tracker.target, false, q) : aimAhead(me, q.dirX, q.dirZ, def.range);
+    else if (this.pad.aim.len && !this.tracker.lockedId) point = this.tracker.target ? autoAim(def, me, this.tracker.target, false, q) : aimAhead(me, q.dirX, q.dirZ, def!.range);
     else point = autoAim(def, me, this.tracker.target, this.targetLocked, q);
-    this.memory = { point, ability: def.id, until: now + AIM_MEMORY };
+    this.memory = { point, ability: def?.id ?? '', until: now + AIM_MEMORY };
   }
 
   /** Antippen eines Gegners legt ihn als Ziel fest; erneutes Antippen oder ein Tipp ins Leere löst ihn. */
@@ -136,4 +134,5 @@ class GameInput implements InputApi, Deck {
   private sendPings(g: GameSession, r: RenderApi, aim: AimPoint) { for (const p of this.pings) { const at = p ? r.screenToGround(p[0], p[1]) : { x: aim.x, z: aim.z }; g.command({ cmd: 'ping', x: at.x, z: at.z }); } this.pings.length = 0; }
 }
 
-export const createInput = (canvas: HTMLCanvasElement, ui: HTMLElement): InputApi => new GameInput(canvas, ui);
+/** Neben `InputApi` nimmt das Objekt über `setKit` die Belegung des Mitspielers entgegen. */
+export const createInput = (canvas: HTMLCanvasElement, ui: HTMLElement): InputApi & Pick<GameInput, 'setKit'> => new GameInput(canvas, ui);

@@ -17,19 +17,19 @@ const BASE: Row[] = [['#4a4c2c', '#9c9a68', '#5f6038'], ['#6a5a44', '#c2b08e', '
 const base: Omit<Theme, 'id'> = {
   stone: '#aaa290', stoneLo: '#4c4650', moss: '#74783e', mossAmt: 0.6, wood: '#8a6a48', woodLo: '#3a2a20', bark: '#7a6852', barkLo: '#342a2a', leafA: '#666c3a', leafB: '#94904e', leafLo: '#34381f',
   metal: '#8c8a90', cloth: '#4a3a78', clothB: '#8a6a30', glow: '#44e6cf', warm: '#ffb04a', rock: '#8e8878', rockLo: '#3e3a42', bone: '#e4d8ba', ground: G({}, BASE),
-  sky: '#1d1928', ambSky: '#a59ad0', ambGround: '#6a5e6a', ambI: 1.0, moon: '#fff3e2', moonI: 3.0, fog: '#4a4258', fogDeep: '#1d1630', fogNear: 24, fogFar: 46, mist: 0, wet: 0, rim: '#ffd58a', heroGlow: '#5a5048', exposure: 1, gradeLo: '#160f24', gradeHi: '#fff4e0', sat: 1.02,
+  sky: '#1d1928', ambSky: '#a19fc8', ambGround: '#6a5e6a', ambI: 1.0, moon: '#fff3e2', moonI: 3.0, fog: '#4a4258', fogDeep: '#1d1630', fogNear: 24, fogFar: 46, mist: 0, wet: 0, rim: '#ffd58a', heroGlow: '#5a5048', exposure: 1, gradeLo: '#160f24', gradeHi: '#fff4e0', sat: 1.02,
   grass: 1, grassCol: ['#4a4e2a', '#a09c62'], fern: 1, sickles: 1,
 };
 export const THEMES: Record<RegionId, Theme> = {
   /** Der flüsternde Wald: Oliv, Umbra, Knochengrau; türkise Pilze, Bernsteinlaternen */
   woods: { ...base, id: 'woods' },
   /** „Letztes Licht": warmes Pflaster, violetter Abend; Feuer und Laternen */
-  hub: { ...base, id: 'hub', stone: '#b0967a', stoneLo: '#54444e', ambSky: '#a48ad8', ambGround: '#7a5a5a', ambI: 0.95, moon: '#ffe4c6', moonI: 2.6, fog: '#4c3c5e', fogDeep: '#1f1532', warm: '#ff9a3c', glow: '#8fa8ff', grass: 0.7, grassCol: ['#50502e', '#a89c62'], sickles: 0.5,
+  hub: { ...base, id: 'hub', stone: '#b0967a', stoneLo: '#54444e', ambSky: '#9d97c4', ambGround: '#74625c', ambI: 0.95, moon: '#ffe4c6', moonI: 2.6, fog: '#4c3c5e', fogDeep: '#1f1532', warm: '#ff9a3c', glow: '#8fa8ff', grass: 0.7, grassCol: ['#50502e', '#a89c62'], sickles: 0.5,
     ground: G({ 0: ['#56502f', '#a8986a', '#6a6038'], 1: ['#745c46', '#cdb18c', '#dcc8a4'], 2: ['#70594a', '#ceb090', '#6a5a40'], 6: ['#6c5650', '#ccae92', '#584650'] }, BASE) },
   /** Reich der Finsternis: Knochen, Schiefer, Altgold, Weinrot; Koronagold und Violett */
   valtheris: { ...base, id: 'valtheris', stone: '#9a94a0', stoneLo: '#443c4c', moss: '#8a7c58', mossAmt: 0.25, bark: '#6c6060', barkLo: '#2e262c', leafA: '#6e6450', leafB: '#9a8a68', leafLo: '#3a3230', metal: '#a08a54', cloth: '#6a2440', clothB: '#a8863c', glow: '#a05cff', warm: '#ffd58a', rock: '#7e7884', rockLo: '#38323e',
     ground: G({ 0: ['#524c48', '#a0968a', '#6a6050'], 1: ['#645a56', '#bcb0a0', '#d0c4ac'], 2: ['#565260', '#aaa4ac', '#5a5460'], 6: ['#5c5460', '#beb4ae', '#4a4254'], 8: ['#545040', '#9c9474', '#b0a684'] }, BASE),
-    ambSky: '#a090d0', ambGround: '#645868', moon: '#ffe6c0', fog: '#443a56', fogDeep: '#1a1230', grass: 0.35, grassCol: ['#565040', '#aa9c78'], fern: 0.2, sickles: 0.35 },
+    ambSky: '#9e98c6', ambGround: '#645868', moon: '#ffe6c0', fog: '#443a56', fogDeep: '#1a1230', grass: 0.35, grassCol: ['#565040', '#aa9c78'], fern: 0.2, sickles: 0.35 },
   /** Das versunkene Königreich: Kalkgrau, Petrol, Grünspan, Koralle; Meerblau und Messinglampen */
   sanctum: { ...base, id: 'sanctum', stone: '#aeaca0', stoneLo: '#3e5058', moss: '#5e9a84', mossAmt: 0.7, bark: '#6a7470', leafA: '#3e7a70', leafB: '#7aaa92', leafLo: '#1e4444', metal: '#a88c50', cloth: '#1e5a6a', clothB: '#c8806c', glow: '#3fa4ff', warm: '#ffc060', rock: '#7e8c8a', rockLo: '#30424a',
     ground: G({ 0: ['#3c5850', '#8aa694', '#527a6a'], 1: ['#5a645e', '#b2b4a4', '#c6c6b2'], 2: ['#4e5e5e', '#a8b0a4', '#3e7066'], 6: ['#506064', '#b2b6aa', '#3a6a6c'], 4: ['#3a5c62', '#86a8a4', '#a6bcae'], 8: ['#34584e', '#80a890', '#98bca0'] }, BASE),
@@ -37,9 +37,9 @@ export const THEMES: Record<RegionId, Theme> = {
   /** Aschelande: Aschgrau, Basalt, Ziegel, Ocker; Glutorange */
   ashlands: { ...base, id: 'ashlands', stone: '#968a82', stoneLo: '#3a302e', moss: '#a49a90', mossAmt: 0.45, wood: '#6e5a4c', bark: '#544a46', barkLo: '#221c1c', leafA: '#7a5a3e', leafB: '#a87c4a', leafLo: '#3e2c22', cloth: '#7a4a2c', clothB: '#a8803c', glow: '#ff8a2a', warm: '#ff6a14', rock: '#6e6460', rockLo: '#2c2526', metal: '#8a7c70',
     ground: G({ 0: ['#544a44', '#a2968a', '#726860'], 1: ['#665648', '#b8a288', '#c8b49a'], 2: ['#524845', '#a8998e', '#3e3432'], 3: ['#5a4434', '#a88a68', '#84684c'], 6: ['#584a46', '#b0a094', '#3a302e'], 8: ['#5e5240', '#a89672', '#b8a680'] }, BASE),
-    ambSky: '#a890b8', ambGround: '#785046', moon: '#ffe0bc', moonI: 2.8, fog: '#54403f', fogDeep: '#3a1c14', grass: 0.12, grassCol: ['#5a4c40', '#ae9a80'], fern: 0, sickles: 0.15 },
+    ambSky: '#a096b4', ambGround: '#725a50', moon: '#ffe0bc', moonI: 2.8, fog: '#54403f', fogDeep: '#3a1c14', grass: 0.12, grassCol: ['#5a4c40', '#ae9a80'], fern: 0, sickles: 0.15 },
   /** Der Abgrund: Violettgrau, bleicher Palaststein; Gold strahlt von unten, Magenta in Rissen */
   citadel: { ...base, id: 'citadel', stone: '#b4aaa6', stoneLo: '#4c4262', moss: '#8a7ca0', mossAmt: 0.25, wood: '#6a5a6c', bark: '#5e5470', barkLo: '#2a2238', leafA: '#6e5a8c', leafB: '#9c86b4', leafLo: '#382c50', cloth: '#4a2a78', clothB: '#b0904a', glow: '#e04bd0', warm: '#ffd58a', rock: '#7c728e', rockLo: '#362e48', metal: '#a8925c',
     ground: G({ 0: ['#4e4660', '#988eaa', '#6a5e80'], 1: ['#5e566a', '#b2a8b4', '#c8bcc0'], 2: ['#564e68', '#aea4b2', '#403654'], 3: ['#4c4458', '#968aa0', '#6e6280'], 6: ['#5a5068', '#c2b6b4', '#463a5c'], 7: ['#342a44', '#7a6a90', '#e04bd0', 1], 8: ['#4c4460', '#988cac', '#aa9cba'] }, BASE),
-    ambSky: '#a08cdc', ambGround: '#8a6e62', ambI: 1.1, moon: '#ffe8c4', moonI: 2.7, fog: '#40345c', fogDeep: '#2a1a3e', grass: 0.08, grassCol: ['#4c4262', '#a294b8'], fern: 0, sickles: 0 },
+    ambSky: '#9c92cc', ambGround: '#84706a', ambI: 1.1, moon: '#ffe8c4', moonI: 2.7, fog: '#40345c', fogDeep: '#2a1a3e', grass: 0.08, grassCol: ['#4c4262', '#a294b8'], fern: 0, sickles: 0 },
 };

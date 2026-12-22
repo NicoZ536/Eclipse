@@ -9,7 +9,7 @@ export const KEEPER: Record<BuildingId, Keeper> = {
   sanctuary: { npc: 'maera', name: 'Maera', role: 'Priesterin', lines: ['Die Toten geben gern. Sie brauchen es ja nicht mehr.', 'Knie nicht. Bleib stehen und hör zu.', 'Zwölf Lichter brannten hier. Eines davon warst du.', 'Bitte um wenig. Sie erfüllen es wörtlich.'] },
   market: { npc: 'corvin', name: 'Corvin', role: 'Händler', lines: ['Alles ehrlich gefunden. Meistens sogar von mir.', 'Der Vorbesitzer braucht es nicht mehr, Ehrenwort.', 'Anfassen kostet nichts. Mitnehmen schon.', 'Für dich ein Freundschaftspreis. Frag nicht nach dem anderen.'] },
   training: { npc: 'talla', name: 'Talla', role: 'Ausbilderin', lines: ['Du fällst zu laut. Steh auf und versuch es leiser.', 'Allein bist du schnell. Zu zweit bist du morgen noch da.', 'Die Puppe schlägt nicht zurück. Alles andere da draußen schon.', 'Zeig mir deinen Stand. Nein. Noch einmal.'] },
-  portal: { npc: 'veyra', name: 'Veyra', role: 'Hüterin des Portals', lines: ['Die Karte zeigt nur, was sich noch erinnert, ein Ort zu sein.', 'Hinaus kommt jeder. Ich warte auf die, die zurückfinden.', 'Hinter dem Portal ist es immer dieselbe Nacht.', 'Wähl dein Ziel. Der Weg wählt dich.'] },
+  portal: { npc: 'veyra', name: 'Veyra', role: 'Portalwächterin', lines: ['Die Karte zeigt nur, was sich noch erinnert, ein Ort zu sein.', 'Hinaus kommt jeder. Ich warte auf die, die zurückfinden.', 'Hinter dem Portal ist es immer dieselbe Nacht.', 'Wähl dein Ziel. Der Weg wählt dich.'] },
 };
 /** Eine Zeile je Besuch; wechselt mit jedem Öffnen. */
 let visits = Math.floor(Math.random() * 12);
@@ -17,7 +17,8 @@ export const greeting = (id: BuildingId): string => { const l = KEEPER[id].lines
 
 // ---------------------------------------------------------------- Scherenschnitte, Blick nach rechts, Feld 100 × 120
 type Look = { face: Pt[]; draw(pl: Plate): void; extra(pl: Plate): void };
-const P = '#f3e8cf';
+/** Lichtlinie auf der Tuschefigur */
+const P = '#d9b36a';
 /** Gesichtslinie von der Stirn bis zum Hals */
 const FACE: Pt[] = [[58, 26], [63.500, 33], [65, 39], [63.500, 42.500], [66.500, 47], [71, 53], [69.500, 55.500], [65.500, 56], [68, 59.500], [66, 61.500], [67.300, 64.500], [64.800, 67], [66, 72], [63, 76], [56, 77.500], [53.500, 82]];
 const bust = (back: Pt[], shoulders: Pt[]): Pt[] => [...FACE, ...shoulders, ...back];
@@ -67,7 +68,7 @@ const cache = new Map<BuildingId, string>();
 /** Bildnis als eigenständiges SVG */
 export function cameo(id: BuildingId): string {
   let s = cache.get(id); if (s) return s; const back = new Plate(), pl = new Plate(), field = oval(50, 58, 46, 60, 0, 360, 48), l = LOOK[id];
-  back.shape(field, '#efe3c8', 0).raw(`<path d="${hatchLines(field, { a: 0, s: 3.4, w0: 1.5, w1: 0.2, seed: 3 })}" fill="#15172a" opacity=".55"/>`); l.extra(pl); l.draw(pl);
-  s = `<svg class="cameo" viewBox="-6 -10 112 136" aria-hidden="true"><defs><clipPath id="cam-${id}"><ellipse cx="50" cy="58" rx="46" ry="60"/></clipPath></defs><g clip-path="url(#cam-${id})">${back.svg}${pl.svg}</g><ellipse cx="50" cy="58" rx="46" ry="60" fill="none" stroke="#15172a" stroke-width="2"/><ellipse cx="50" cy="58" rx="49.500" ry="63.500" fill="none" stroke="#cbbf9f" stroke-width="2.4"/><ellipse cx="50" cy="58" rx="53" ry="67" fill="none" stroke="#7d7768" stroke-width=".9"/></svg>`;
+  back.shape(field, '#4b4062', 0).raw(`<path d="${hatchLines(field, { a: 0, s: 3.4, w0: 0.2, w1: 1.5, seed: 3 })}" fill="#1d1928"/>`); l.extra(pl); l.draw(pl);
+  s = `<svg class="cameo" viewBox="-6 -10 112 136" aria-hidden="true"><defs><clipPath id="cam-${id}"><ellipse cx="50" cy="58" rx="46" ry="60"/></clipPath></defs><g clip-path="url(#cam-${id})">${back.svg}${pl.svg}</g><ellipse cx="50" cy="58" rx="46" ry="60" fill="none" stroke="#0b0a10" stroke-width="2"/><ellipse cx="50" cy="58" rx="49.500" ry="63.500" fill="none" stroke="#d9b36a" stroke-width="2"/><ellipse cx="50" cy="58" rx="53" ry="67" fill="none" stroke="#8a7044" stroke-width=".9"/></svg>`;
   cache.set(id, s); return s;
 }

@@ -16,9 +16,9 @@ export function selectScreen(ui: Ui): View {
       h('header.screen-head', iconBtn(ui, 'back', 'Zurück', () => app.go('title')), h('h1', 'Wanderer am Feuer')),
       h('div.select-list.scroll', { 'data-keep': 'list' }, app.profile.characters.map((x) => h('button.char-row', { type: 'button', 'aria-pressed': String(x.id === c.id), 'data-fk': x.id, style: `--c:${Classes.get(x.classId).color}`, onclick: () => { ui.click(); app.selectCharacter(x.id); } }, h('span.crest', engraved(x.classId)), h('span', h('b', x.name), h('small', `${Classes.get(x.classId).name}`)), h('span.lvl', x.level))),
         h('button.char-row.new', { type: 'button', onclick: () => { ui.click(); app.go('create'); } }, h('span.crest', icon('plus')), h('span', h('b', 'Neuer Wanderer')))),
-      h('aside.char-card', { style: `--c:${cls.color}` }, h('div.eyebrow', cls.title), h('h2', c.name), h('p.dim', `${cls.name}, Stufe ${c.level}`), rule(),
+      h('aside.char-card', { style: `--c:${cls.color}` }, h('div.eyebrow', cls.title), h('h2', c.name), h('p.dim', `${cls.name}, Level ${c.level}`), rule(),
         h('dl.facts', [['Spielzeit', playtime(c.playTime)], ['Expeditionen', c.stats.runs], ['Siege', c.stats.victories], ['Bosse besiegt', c.stats.bosses], ['Gegner besiegt', c.stats.kills]].map(([k, v]) => [h('dt', k as string), h('dd', v as string)])),
-        h('div.actions', btn(ui, 'Ans Feuer', () => app.enterHub(), { tone: 'primary', icon: 'campfire' }), btn(ui, 'Koop', () => app.go('lobby'), { icon: 'duo' }),
+        h('div.actions', btn(ui, 'Ans Feuer', () => app.enterHub(), { tone: 'primary', icon: 'campfire' }), btn(ui, app.invite ? 'Einladung annehmen' : 'Koop', () => { if (app.invite) app.joinCoop(app.invite); app.go('lobby'); }, { icon: 'duo' }),
           btn(ui, 'Verabschieden', () => void ui.confirm({ title: `${c.name} verabschieden?`, text: 'Dieser Wanderer verlässt das Feuer für immer. Ausrüstung und Stufe gehen verloren, Basis und Vorräte bleiben.', yes: 'Verabschieden', danger: true }).then((ok) => { if (!ok) return; app.deleteCharacter(c.id); if (!app.profile.characters.length) app.go('title'); }), { tone: 'ghost' }))),
     ]);
   };

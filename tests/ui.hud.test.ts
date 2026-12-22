@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelMap, MapRoom } from '../src/contracts/sim';
-import { CooldownTrack, DamageTrail, clampToEdge, cooldownText, feedMerges, fromView, hitLabel, litRays, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView } from '../src/ui/hud/logic';
+import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, hitLabel, linkNote, litRays, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView } from '../src/ui/hud/logic';
+import { Space } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
 import { traceContours, walkField } from '../src/ui/hud/contour';
 import { Fog } from '../src/ui/hud/fog';
@@ -19,11 +20,33 @@ describe('HUD: Richtungen', () => {
     }
   });
   it('fromView kehrt toView um', () => { const v = toView(3, -7, 2.1), w = fromView(v.x, v.y, 2.1); expect(w.x).toBeCloseTo(3); expect(w.z).toBeCloseTo(-7); });
-  it('Randpfeile bleiben auf dem Rahmen und zeigen nach außen', () => {
-    const b = { x0: 0, y0: 0, x1: 200, y1: 100 }, o = { x: 0, y: 0, angle: 0, inside: false };
-    clampToEdge(1100, 50, b, o); expect(o).toMatchObject({ x: 200, y: 50, angle: 0, inside: false });
-    clampToEdge(100, -950, b, o); expect(o.y).toBeCloseTo(0); expect(o.x).toBeCloseTo(100); expect(o.angle).toBeCloseTo(-Math.PI / 2);
-    clampToEdge(60, 40, b, o); expect(o).toMatchObject({ x: 60, y: 40, inside: true });
+});
+
+describe('HUD: Platzordnung', () => {
+  const space = () => { const s = new Space(); s.w = 852; s.h = 393; s.rects.push({ x0: 0, y0: 0, x1: 200, y1: 60 }); s.discs.push({ x: 760, y: 300, r: 90 }); return s; };
+  it('Randpfeile sitzen am freien Rand und nie unter Tasten oder Leisten', () => {
+    const s = space(), o = { x: 0, y: 0 };
+    s.edge(o, 426, 196, -1, 0, 17); expect(o.x).toBeCloseTo(23); expect(o.y).toBeCloseTo(196);
+    s.edge(o, 426, 196, 0, 0, 17); expect(Number.isFinite(o.x + o.y)).toBe(true);
+    for (let a = 0; a < 6.28; a += 0.1) { s.edge(o, 426, 196, Math.cos(a), Math.sin(a), 17); expect(s.blocked(o.x, o.y + 17, 34, 34)).toBe(false); s.begin(); expect(o.x).toBeGreaterThan(20); expect(o.x).toBeLessThan(832); expect(o.y).toBeGreaterThan(20); expect(o.y).toBeLessThan(373); }
+  });
+  it('zwei Pfeile in dieselbe Richtung liegen nicht aufeinander', () => { const s = space(), a = { x: 0, y: 0 }, b = { x: 0, y: 0 }; s.begin(); s.edge(a, 426, 196, 0, -1, 17); s.edge(b, 426, 196, 0, -1, 17); expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(34); });
+  it('Namen weichen ein kurzes Stück und treten sonst zurück', () => {
+    const s = space(), near = { x: 190, y: 75 }, deep = { x: 760, y: 310 };
+    expect(s.fit(near, 80, 20, 40)).toBe(true); expect(s.blocked(near.x, near.y, 80, 20)).toBe(false); expect(s.fit(deep, 80, 20, 40)).toBe(false);
+    const free = { x: 426, y: 200 }; expect(s.fit(free, 80, 20, 0)).toBe(true); expect(free).toEqual({ x: 426, y: 200 });
+  });
+  it('Rufe überdecken einander nicht und bleiben im Bild', () => {
+    const s = space(); s.begin(); const a = { x: 400, y: 200 }, b = { x: 410, y: 195 }, c = { x: 840, y: 20 }; s.fit(a, 160, 40, 1e4, true); s.claim(a.x, a.y, 160, 40); expect(s.fit(b, 160, 40, 1e4, true)).toBe(true); expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(40);
+    s.fit(c, 160, 40, 1e4, true); expect(c.x + 80).toBeLessThanOrEqual(846); expect(c.y - 40).toBeGreaterThanOrEqual(6); s.begin(); const d = { x: 400, y: 200 }; expect(s.fit(d, 160, 40, 0, true)).toBe(true);
+  });
+});
+
+describe('HUD: Verbindung', () => {
+  const me = { name: 'Torvald', classId: 'guardian' as const, level: 3, ready: true, host: false, local: true, connected: true }, mate = { ...me, name: 'Nyx', host: true, local: false };
+  it('schweigt allein und bei stehender Verbindung, meldet sonst Partner und Zustand', () => {
+    expect(linkNote('solo', { status: 'offline', players: [] })).toBe(null); expect(linkNote('client', { status: 'connected', players: [me, mate] })).toBe(null);
+    expect(linkNote('client', { status: 'reconnecting', players: [me, mate] })).toContain('Nyx'); expect(linkNote('host', { status: 'waiting', players: [me, { ...mate, connected: false }] })).toContain('Nyx'); expect(linkNote('host', { status: 'failed', players: [] })).toBeTruthy();
   });
 });
 
@@ -43,7 +66,7 @@ describe('HUD: Werte', () => {
   it('Phasenmarken absteigend, ohne Ränder', () => { expect(phaseNotches([0.3, 0.7, 0, 1])).toEqual([0.7, 0.3]); expect(phaseNotches(undefined)).toEqual([]); });
   it('Schadenszahlen: Wörter, Vorzeichen, Zusammenfassung', () => {
     const e = { amount: 42, crit: true, blocked: false, shielded: false, heavy: false, dot: false }, f = String;
-    expect(hitLabel(e, false, f)).toMatchObject({ text: '42!', cls: 'crit' }); expect(hitLabel(e, true, f).text).toBe('−42');
+    expect(hitLabel(e, false, f)).toMatchObject({ text: '42', cls: 'crit' }); expect(hitLabel(e, true, f).text).toBe('−42');
     expect(hitLabel({ ...e, amount: 0, blocked: true }, false, f).text).toBe('Geblockt'); expect(hitLabel({ ...e, amount: 0 }, false, f).text).toBe('Immun');
     expect(mergeable({ key: 'a', age: 0.5, dot: true }, 'a', true)).toBe(true); expect(mergeable({ key: 'a', age: 0.5, dot: false }, 'a', false)).toBe(false);
   });

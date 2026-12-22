@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Governor, guessTier, qualityFor } from '../src/render/quality';
+import { Governor, guessTier, pixelScale, qualityFor } from '../src/render/quality';
 const run = (g: Governor, ms: number, sec: number) => { const out: string[] = []; for (let t = 0; t < sec; t += ms / 1000) { const r = g.frame(ms); if (r !== 'none') out.push(r); } return out; };
 describe('Qualitätsautomatik', () => {
   it('stuft Geräte plausibel ein', () => {
@@ -15,5 +15,12 @@ describe('Qualitätsautomatik', () => {
     run(g, 40, 30); expect(g.tier).not.toBe('high'); run(g, 16.6, 200); g.onLevel(); expect(g.tier).not.toBe('high');
   });
   it('ignoriert Ladepausen', () => { const g = new Governor(true, 'high'); for (let i = 0; i < 50; i++) g.frame(900); expect(g.scale).toBe(1); });
+  it('hält eine Mindestauflösung: Handy nie unter 1 Pixel je Punkt, große Fenster mindestens 600 000 Pixel', () => {
+    for (const t of ['low', 'medium', 'high'] as const) for (const s of [0.6, 1]) {
+      expect(pixelScale(852, 393, 1, qualityFor(t), s).ratio).toBe(1); expect(pixelScale(852, 393, 3, qualityFor(t), s).ratio).toBeGreaterThanOrEqual(1.1);
+      const r = pixelScale(1920, 1080, 1, qualityFor(t), s).ratio; expect(1920 * 1080 * r * r).toBeGreaterThan(5.9e5); expect(r).toBeLessThanOrEqual(1); expect(pixelScale(2560, 1440, 2, qualityFor(t), s).ratio ** 2 * 2560 * 1440).toBeLessThan(4.3e6);
+    }
+  });
+  it('senkt die Stufe sofort, wenn die Auflösung schon an der Grenze liegt', () => { const g = new Governor(true, 'high'); g.min = 1; const r = run(g, 33, 8); expect(r[0]).toBe('tier'); });
   it('liefert unabhängige Voreinstellungen', () => { const a = qualityFor('low'); a.particles = 9; expect(qualityFor('low').particles).toBe(0.35); });
 });

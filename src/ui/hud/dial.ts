@@ -10,7 +10,7 @@ import { num, num1 } from '../core/format';
 import { attachTip } from '../core/tip';
 import { ELEMENT_COLOR, engravedSvg } from '../icons/icon';
 import { BoonRow, StatusRow, fill, part } from './chips';
-import { alive, keyFor, type HudFrame, type HudPart, type Kit } from './frame';
+import { alive, dip, keyFor, type HudFrame, type HudPart, type Kit } from './frame';
 import { CooldownTrack, DamageTrail, cooldownText, litRays } from './logic';
 import { corona, discRim, wingLine } from './svg';
 import type { XpTally } from './xp';
@@ -28,11 +28,10 @@ class Medal {
     if (this.was > 0 && rest <= 0) this.flash(); this.was = rest;
   }
   amount(v: string) { setText(this.count, v); }
-  flash() { this.el.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: 420, easing: 'ease-out' }); }
-  shake() { shake(this.el); }
+  flash() { dip(this.el); }
+  shake() { dip(this.el, 160); }
   press(on: boolean) { setClass(this.el, 'pressed', on); }
 }
-const shake = (el: Element) => { el.animate([0, -5, 4, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 260 }); };
 
 /** Schwinge mit Füllung, Spur und Zahl. */
 function wing(cls: string) {
@@ -51,8 +50,8 @@ export class Dial implements HudPart {
   constructor(private ui: Ui, private xp: XpTally) {
     this.statuses = new StatusRow(ui, { max: 9, tips: true, cls: 'hero' }); this.boons = new BoonRow(ui, 9);
     this.disc.innerHTML = corona() + discRim(); this.disc.append(this.ultIcon, this.ultKey); this.rays = [...this.disc.querySelectorAll<SVGPathElement>('.corona path')];
-    this.potion.glyph('potion', '#ff8a94');
-    this.xpEl.append(this.xpFill); const low = h('div.xpfoot', h('span', 'Stufe ', this.level), this.xpEl);
+    this.potion.glyph('potion', 'var(--blood)');
+    this.xpEl.append(this.xpFill); const low = h('div.xpfoot', h('span', 'Level ', this.level), this.xpEl);
     this.el = h('div.dial-box', h('div.dial', h('div.dial-top', this.statuses.el, this.boons.el), h('div.wings', this.life.el, this.energy.el), h('div.stamina', this.stamina), h('div.medals', this.potion.el, this.medals[0]!.el, this.medals[1]!.el, h('span.gap'), this.medals[2]!.el, this.medals[3]!.el, this.special.el), this.disc), low);
     this.tips(); this.off = this.listenKeys(); this.refresh();
   }
@@ -87,14 +86,14 @@ export class Dial implements HudPart {
     }
     this.potion.amount(String(a.potions)); setClass(this.potion.el, 'poor', a.potions < 1); setClass(this.potion.el, 'urgent', a.potions > 0 && hp < 0.35 && alive(a));
     const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setClass(this.special.el, 'none', !sp);
-    if (sp) { this.special.glyph(sp.icon, '#ffcf8a', sd?.element); const c = charges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setClass(this.special.el, 'poor', c.left < 1); }
+    if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = charges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setClass(this.special.el, 'poor', c.left < 1); }
     this.ultimate(a);
   }
   private ultimate(a: Actor) {
     const d = Abilities.find(this.kit?.ultimate ?? ''), id = d?.icon || d?.id || 'eclipse'; if (id !== this.ultId) { this.ultId = id; this.ultIcon.innerHTML = engravedSvg(id, d?.element); }
     const n = litRays(a.ult, this.rays.length); if (n === this.lit) return; const ready = n === this.rays.length;
     this.rays.forEach((r, i) => setClass(r, 'on', i < n)); setClass(this.disc, 'ready', ready);
-    if (ready && this.lit >= 0) this.disc.animate([{ filter: 'brightness(2.6)', transform: 'scale(1.12)' }, { filter: 'none', transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.3,1)' }); this.lit = n;
+    if (ready && this.lit >= 0) dip(this.disc); this.lit = n;
   }
   slow(f: HudFrame) {
     this.statuses.update(f.me.statuses); this.boons.update(f.s.state.run.boons[f.me.id] ?? []);
@@ -103,8 +102,8 @@ export class Dial implements HudPart {
   event(e: SimEvent, f: HudFrame) {
     if (e.type === 'boon' && e.playerId === f.me.id) this.boons.flash();
     if (e.type !== 'denied' || e.playerId !== f.me.id) return;
-    if (e.reason === 'stamina') return shake(this.stamina.parentElement!);
-    const a = this.pressed; if (a === 'ultimate') return shake(this.disc); if (e.reason === 'energy') shake(this.energy.el);
+    if (e.reason === 'stamina') return void dip(this.stamina.parentElement!, 160);
+    const a = this.pressed; if (a === 'ultimate') return void dip(this.disc, 160); if (e.reason === 'energy') dip(this.energy.el, 160);
     const m = a && this.medal(a); if (m) m.shake(); else if (e.reason === 'cooldown') this.medals.forEach((x, i) => { if (f.me.cooldowns[this.ability(i)?.id ?? '']) x.shake(); });
   }
   dispose() { this.off(); }

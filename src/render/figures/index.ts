@@ -23,7 +23,7 @@ export function figureModel(id: string, look: FigureLook | null, detail = 1): Fi
 }
 const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.75 : 1) : q.tier === 'low' ? 0.6 : q.tier === 'medium' ? 0.8 : 1);
 export function createFigure(a: Actor, q: QualitySettings): Figure {
-  const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; return new RiggedFigure(figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss)), q, look?.tint);
+  const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }
 /** Vorschaufigur für Menüs. */
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }

@@ -15,7 +15,7 @@ export function createScreen(ui: Ui): View {
   const suggest = () => { const l = NAMES[id].filter((n) => n !== suggestion); suggestion = l[Math.floor(Math.random() * l.length)]!; };
   const input = h<HTMLInputElement>('input.field', { type: 'text', maxlength: 16, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Name', oninput: () => { name = input.value; }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') input.blur(); } });
   const choose = (c: ClassId) => { id = c; suggest(); input.placeholder = suggestion; ui.render.setBackdrop({ kind: 'select', classId: c, look: buildSetup(app.profile, newCharacter('', c)).look }); draw(); };
-  const start = () => { app.createCharacter(name.trim() || suggestion, id); app.enterHub(); };
+  const start = () => { app.createCharacter(name.trim() || suggestion, id); const code = app.invite; if (code) { app.joinCoop(code); app.go('lobby'); } else app.enterHub(); };
   const draw = () => {
     const c = Classes.get(id), specs = Specs.all().filter((s) => s.classId === id), kit = [...c.startAbilities, c.ultimate].map((a) => Abilities.get(a));
     redraw(el, [

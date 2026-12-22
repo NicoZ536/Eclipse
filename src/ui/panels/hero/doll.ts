@@ -21,5 +21,5 @@ export function doll(ui: Ui, active: EquipSlot | null, pick: (s: EquipSlot, e: M
   const stat = (id: string, label: string) => { const r = val(id); return r ? h('div', { title: r.hint }, h('small', label), h('b', r.text)) : null; };
   return h('div.doll', { style: `--c:${cls.color}` },
     h('div.doll-slots', h('div.doll-figure', heroFigure(c.classId, c.equipment.weapon?.weapon ?? cls.weapons[0]!.type, cls.color, c.tint)), EQUIP_SLOTS.map(place)),
-    h('div.doll-foot', h('p.doll-name', h('b', c.name), h('span', `Level ${c.level} · ${cls.name.replace(/^(Der|Die) /, '')}`)), h('div.doll-stats', stat('damage', 'Angriff'), stat('toughness', 'Zähigkeit'))));
+    h('div.doll-foot', h('p.doll-name', h('b', c.name), h('span', `Level ${c.level}`, h('i', ` · ${cls.name.replace(/^(Der|Die) /, '')}`))), h('div.doll-stats', stat('damage', 'Angriff'), stat('toughness', 'Zähigkeit'))));
 }

@@ -52,7 +52,7 @@ export function hatchLines(poly: readonly Pt[], o: HatchOpts = {}): string {
 /** Eine Druckplatte: sammelt Formen in Malreihenfolge. */
 export class Plate {
   private out = '';
-  constructor(readonly ink = INK, readonly paper = '#f5ead1') {}
+  constructor(readonly ink = INK, readonly paper = '#d2c49c') {}
   /** gefüllte Form mit Umriss */
   shape(p: readonly Pt[], fill: string = this.paper, w = 1.5): this { this.out += `<path d="${pathOf(p)}" fill="${fill}" stroke="${w ? this.ink : 'none'}" stroke-width="${w}" stroke-linejoin="round"/>`; return this; }
   hatch(p: readonly Pt[], o?: HatchOpts, color = this.ink): this { this.out += `<path d="${hatchLines(p, o)}" fill="${color}"/>`; return this; }
