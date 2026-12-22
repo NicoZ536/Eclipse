@@ -84,13 +84,15 @@ export function fallenGuardian(detail: number): FigureModel {
     const i = j % 5, m = j < 5 ? 1 : -1, n = `x_wing${i}${m > 0 ? 'L' : 'R'}`, o = rig.at(n), a = 0.98 - i * 0.4, l = [1.05, 1.3, 1.22, 0.98, 0.7][i]!;
     // Mittellinie der Feder, x quer dazu; die Fahne ist beidseits bis zum Kiel eingerissen
     const vane = (v: number, x: number, h = 0): V3 => { const d = v * l, b = a - v * v * 0.6; return [o[0] + m * (Math.cos(b) * d - Math.sin(b) * x), o[1] + Math.sin(a) * d - v * v * l * 0.32 + Math.cos(b) * x, o[2] - d * 0.36 - i * 0.02 - h]; };
-    const part = s.begin({ skin: n, crease: 20, noOcc: true }), N = 9, wide = (v: number) => (0.05 + 0.16 * Math.sin(Math.min(1, v * 1.2) * PI * 0.74)) * (1 - v ** 4);
-    for (const sd of [1, -1]) for (let k = 0; k < N; k++) { // Äste: jeder steht am Ende über den nächsten hinaus, einzelne sind ausgerissen
-      const v0 = k / N, v1 = (k + 1) / N, torn = hash(j * 11 + k * 3 + sd) > 0.78 ? 0.45 : 1, w0 = sd * wide(v0) * 0.66 * torn, w1 = sd * wide(v1 * 0.98) * (0.9 + 0.3 * hash(j + k * 7 + sd)) * torn, tip = Math.min(1.04, v1 + 0.045);
-      const P = [vane(v0, 0, 0.05), vane(v1, 0, 0.05), vane(tip, w1), vane(v0, w0)];
-      for (const back of [true, false]) { const sh = (back ? 1.12 : 0.95) * (0.9 + 0.2 * hash(j * 5 + k * 13)), q = P.map((p, c) => s.vert([p[0], p[1], p[2] + (back ? 0 : 0.012)], WING, n, c > 1 ? 1 : 0, c === 1 || c === 2 ? v1 : v0, sh, [c > 1 ? Math.abs(w1) : 0, (c === 1 || c === 2 ? v1 : v0) * l, 0.75])) as [number, number, number, number]; if ((sd * m > 0) === back) s.quad(q[0], q[3], q[2], q[1]); else s.quad(...q); }
-    }
-    s.end(part);
+    s.later(() => {
+      const part = s.begin({ skin: n, crease: 20, noOcc: true }), N = 9, wide = (v: number) => (0.05 + 0.16 * Math.sin(Math.min(1, v * 1.2) * PI * 0.74)) * (1 - v ** 4);
+      for (const sd of [1, -1]) for (let k = 0; k < N; k++) { // Äste: jeder steht am Ende über den nächsten hinaus, einzelne sind ausgerissen
+        const v0 = k / N, v1 = (k + 1) / N, torn = hash(j * 11 + k * 3 + sd) > 0.78 ? 0.45 : 1, w0 = sd * wide(v0) * 0.66 * torn, w1 = sd * wide(v1 * 0.98) * (0.9 + 0.3 * hash(j + k * 7 + sd)) * torn, tip = Math.min(1.04, v1 + 0.045);
+        const P = [vane(v0, 0, 0.05), vane(v1, 0, 0.05), vane(tip, w1), vane(v0, w0)];
+        for (const back of [true, false]) { const sh = (back ? 1.12 : 0.95) * (0.9 + 0.2 * hash(j * 5 + k * 13)), q = P.map((p, c) => s.vert([p[0], p[1], p[2] + (back ? 0 : 0.012)], WING, n, c > 1 ? 1 : 0, c === 1 || c === 2 ? v1 : v0, sh, [c > 1 ? Math.abs(w1) : 0, (c === 1 || c === 2 ? v1 : v0) * l, 0.75])) as [number, number, number, number]; if ((sd * m > 0) === back) s.quad(q[0], q[3], q[2], q[1]); else s.quad(...q); }
+      }
+      s.end(part);
+    });
     for (const h of [0.062, -0.016]) s.horn([vane(0, 0, h), vane(0.35, 0, h), vane(0.7, 0, h), vane(1.03, 0, h * 0.4)], 0.02, QUILL, { skin: n, seg: 3, steps: 4, taper: 1.5, noOcc: true }); // heller Kiel auf beiden Seiten
   });
 

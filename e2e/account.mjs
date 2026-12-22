@@ -1,6 +1,6 @@
 /**
  * Konto auf dem Telefon, bedient mit dem Finger, gegen den echten Dienst unter /Eclipse/: Zugang, zwei Geräte, Störungen, Verlustpfade, Seite ohne Server.
- * npm run build && npm run server:build && node e2e/account.mjs [Bilderordner] [Teile, z. B. 1,3]   (die 3D-Welt wird gerechnet, aber nicht gezeichnet; gesamt 2 bis 3 Minuten)
+ * npm run build && npm run server:build && node e2e/account.mjs [Bilderordner] [Teile, z. B. 1,3]   (die 3D-Welt wird gerechnet, aber nicht gezeichnet; gesamt gut 3 Minuten)
  */
 import { chromium, request as playwright } from 'playwright';
 import { spawn } from 'node:child_process';

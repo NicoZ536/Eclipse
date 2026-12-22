@@ -18,13 +18,15 @@ const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l,
 
 /** Einseitige Fläche mit freier Verschattung je Punkt; `from` = Punkt im Inneren. */
 export function surface(s: Sculpt, fn: Surf, p: Paint, o: PartOpt & { nu: number; nv: number; from?: V3; flip?: boolean; shade?: (u: number, v: number) => number; min?: number }) {
-  const nu = s.seg(o.nu, o.min ?? 4), nv = s.seg(o.nv, 2), part = s.begin({ crease: 55, ...o }), id: number[][] = []; let SU = 0, SV = 0;
-  for (let i = 0; i < 8; i++) { SU += Math.hypot(...sub(fn((i + 1) / 8, 0.5), fn(i / 8, 0.5))); SV += Math.hypot(...sub(fn(0.5, (i + 1) / 8), fn(0.5, i / 8))); }
-  for (let j = 0; j <= nv; j++) { const r: number[] = []; for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv; r.push(s.vert(fn(u, v), p, o.skin, u, v, o.shade ? o.shade(u, v) : 1, [u * SU, v * SV, o.hatch ?? 1.4])); } id.push(r); }
-  let out = true; if (o.from) { let k = 0; for (const [u, v] of [[0.5, 0.5], [0.3, 0.6], [0.7, 0.4]] as const) { const n = cross(sub(fn(u + 0.04, v), fn(u - 0.04, v)), sub(fn(u, v + 0.04), fn(u, v - 0.04))); k += dot(unit(n), unit(sub(fn(u, v), o.from))); } out = k >= 0; }
-  if (o.flip) out = !out;
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = id[j]![i]!, b = id[j]![i + 1]!, c = id[j + 1]![i + 1]!, d = id[j + 1]![i]!; if (out) s.quad(a, b, c, d); else s.quad(a, d, c, b); }
-  s.end(part);
+  s.later(() => {
+    const nu = s.seg(o.nu, o.min ?? 4), nv = s.seg(o.nv, 2), part = s.begin({ crease: 55, ...o }), id: number[][] = []; let SU = 0, SV = 0;
+    for (let i = 0; i < 8; i++) { SU += Math.hypot(...sub(fn((i + 1) / 8, 0.5), fn(i / 8, 0.5))); SV += Math.hypot(...sub(fn(0.5, (i + 1) / 8), fn(0.5, i / 8))); }
+    for (let j = 0; j <= nv; j++) { const r: number[] = []; for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv; r.push(s.vert(fn(u, v), p, o.skin, u, v, o.shade ? o.shade(u, v) : 1, [u * SU, v * SV, o.hatch ?? 1.4])); } id.push(r); }
+    let out = true; if (o.from) { let k = 0; for (const [u, v] of [[0.5, 0.5], [0.3, 0.6], [0.7, 0.4]] as const) { const n = cross(sub(fn(u + 0.04, v), fn(u - 0.04, v)), sub(fn(u, v + 0.04), fn(u, v - 0.04))); k += dot(unit(n), unit(sub(fn(u, v), o.from))); } out = k >= 0; }
+    if (o.flip) out = !out;
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = id[j]![i]!, b = id[j]![i + 1]!, c = id[j + 1]![i + 1]!, d = id[j + 1]![i]!; if (out) s.quad(a, b, c, d); else s.quad(a, d, c, b); }
+    s.end(part);
+  });
 }
 
 /** Körperprofil aus Höhenlinien [y, halbe Breite, vorn, hinten, z-Mitte], aufsteigend; liefert (Azimut ab +Z nach +X, Höhe, Zuwachs) → Punkt. */
@@ -69,17 +71,19 @@ export function clawHand(s: Sculpt, p: Paint, o: { len?: number; k?: number; n?:
 
 /** Behauener Steinblock um den lokalen Ursprung: gefaste Kanten, leicht verzogene Ecken, einzelne Bruchkanten. */
 export function block(s: Sculpt, size: V3, p: Paint, o: PartOpt & { seed?: number; bevel?: number; jitter?: number; chip?: number; /** eigene, hellere Farbe der abgekanteten Grate */ edge?: Paint; /** wie weit Bruchecken stehen bleiben */ keep?: number }) {
-  const sd = o.seed ?? 1, [X, Y, Z] = size, b = (o.bevel ?? 0.16) * Math.min(X, Y, Z), J = o.jitter ?? 0.1, part = s.begin({ crease: 14, ...o });
-  // jede der acht Ecken wandert ein wenig; Bruchecken rücken weit nach innen
-  const corner = (x: number, y: number, z: number): V3 => { const h = (q: number) => noise3(x * 1.9 + sd * 3.1 + 5, y * 1.7 + q * 2.3 + 5, z * 1.3 + sd + 5) - 0.5, ch = noise3(x + sd * 1.7, y * 2 + sd, z * 3) > 1 - (o.chip ?? 0.25) ? (o.keep ?? 0.72) : 1; return [x * X * ch * (1 + J * h(1) * 2), y * Y * ch * (1 + J * h(2) * 2), z * Z * ch * (1 + J * h(3) * 2)]; };
-  const axes: [V3, V3, V3][] = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]]];
-  const pt = (n: V3, u: V3, w: V3, sn: number, a: number, c: number): V3 => { const q = corner(n[0] * sn + u[0] * a + w[0] * c, n[1] * sn + u[1] * a + w[1] * c, n[2] * sn + u[2] * a + w[2] * c); return [q[0] - (u[0] * a + w[0] * c) * b, q[1] - (u[1] * a + w[1] * c) * b, q[2] - (u[2] * a + w[2] * c) * b]; };
-  const put = (list: V3[], n: V3, sh: number, pa = p) => { const c = list.reduce<V3>((a, q) => [a[0] + q[0] / list.length, a[1] + q[1] / list.length, a[2] + q[2] / list.length], [0, 0, 0]), e = unit(sub(list[1]!, list[0]!)), t = unit(cross(n, e)), id = list.map((q) => s.vert(q, pa, o.skin, 0, clamp01(0.5 - q[1] / Y / 2), sh, [dot(sub(q, c), e) + sd, dot(sub(q, c), t), o.hatch ?? 0.7])), nn = cross(sub(list[1]!, list[0]!), sub(list[2]!, list[0]!)), pos = dot(nn, n) > 0; for (let i = 1; i + 1 < id.length; i++) if (pos) s.tri(id[0]!, id[i]!, id[i + 1]!); else s.tri(id[0]!, id[i + 1]!, id[i]!); };
-  for (const [n, u, w] of axes) for (const sn of [1, -1]) put([pt(n, u, w, sn, -1, -1), pt(n, u, w, sn, 1, -1), pt(n, u, w, sn, 1, 1), pt(n, u, w, sn, -1, 1)], [n[0] * sn, n[1] * sn, n[2] * sn], sn * n[1]! > 0 ? 1.15 : 1);
-  // Fasen entlang der zwölf Kanten und acht Ecken
-  for (const [n, u, w] of axes) for (const sn of [1, -1]) for (const su of [1, -1]) put([pt(n, u, w, sn, su, -1), pt(n, u, w, sn, su, 1), pt(u, w, n, su, 1, sn), pt(u, w, n, su, -1, sn)], [n[0] * sn + u[0] * su, n[1] * sn + u[1] * su, n[2] * sn + u[2] * su], 1.3, o.edge);
-  const [n, u, w] = axes[0]!; for (const a of [1, -1]) for (const c of [1, -1]) for (const d of [1, -1]) put([pt(n, u, w, a, c, d), pt(u, w, n, c, d, a), pt(w, n, u, d, a, c)], [a, c, d], 1.3, o.edge);
-  s.end(part);
+  s.later(() => {
+    const sd = o.seed ?? 1, [X, Y, Z] = size, b = (o.bevel ?? 0.16) * Math.min(X, Y, Z), J = o.jitter ?? 0.1, part = s.begin({ crease: 14, ...o });
+    // jede der acht Ecken wandert ein wenig; Bruchecken rücken weit nach innen
+    const corner = (x: number, y: number, z: number): V3 => { const h = (q: number) => noise3(x * 1.9 + sd * 3.1 + 5, y * 1.7 + q * 2.3 + 5, z * 1.3 + sd + 5) - 0.5, ch = noise3(x + sd * 1.7, y * 2 + sd, z * 3) > 1 - (o.chip ?? 0.25) ? (o.keep ?? 0.72) : 1; return [x * X * ch * (1 + J * h(1) * 2), y * Y * ch * (1 + J * h(2) * 2), z * Z * ch * (1 + J * h(3) * 2)]; };
+    const axes: [V3, V3, V3][] = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]]];
+    const pt = (n: V3, u: V3, w: V3, sn: number, a: number, c: number): V3 => { const q = corner(n[0] * sn + u[0] * a + w[0] * c, n[1] * sn + u[1] * a + w[1] * c, n[2] * sn + u[2] * a + w[2] * c); return [q[0] - (u[0] * a + w[0] * c) * b, q[1] - (u[1] * a + w[1] * c) * b, q[2] - (u[2] * a + w[2] * c) * b]; };
+    const put = (list: V3[], n: V3, sh: number, pa = p) => { const c = list.reduce<V3>((a, q) => [a[0] + q[0] / list.length, a[1] + q[1] / list.length, a[2] + q[2] / list.length], [0, 0, 0]), e = unit(sub(list[1]!, list[0]!)), t = unit(cross(n, e)), id = list.map((q) => s.vert(q, pa, o.skin, 0, clamp01(0.5 - q[1] / Y / 2), sh, [dot(sub(q, c), e) + sd, dot(sub(q, c), t), o.hatch ?? 0.7])), nn = cross(sub(list[1]!, list[0]!), sub(list[2]!, list[0]!)), pos = dot(nn, n) > 0; for (let i = 1; i + 1 < id.length; i++) if (pos) s.tri(id[0]!, id[i]!, id[i + 1]!); else s.tri(id[0]!, id[i + 1]!, id[i]!); };
+    for (const [n, u, w] of axes) for (const sn of [1, -1]) put([pt(n, u, w, sn, -1, -1), pt(n, u, w, sn, 1, -1), pt(n, u, w, sn, 1, 1), pt(n, u, w, sn, -1, 1)], [n[0] * sn, n[1] * sn, n[2] * sn], sn * n[1]! > 0 ? 1.15 : 1);
+    // Fasen entlang der zwölf Kanten und acht Ecken
+    for (const [n, u, w] of axes) for (const sn of [1, -1]) for (const su of [1, -1]) put([pt(n, u, w, sn, su, -1), pt(n, u, w, sn, su, 1), pt(u, w, n, su, 1, sn), pt(u, w, n, su, -1, sn)], [n[0] * sn + u[0] * su, n[1] * sn + u[1] * su, n[2] * sn + u[2] * su], 1.3, o.edge);
+    const [n, u, w] = axes[0]!; for (const a of [1, -1]) for (const c of [1, -1]) for (const d of [1, -1]) put([pt(n, u, w, a, c, d), pt(u, w, n, c, d, a), pt(w, n, u, d, a, c)], [a, c, d], 1.3, o.edge);
+    s.end(part);
+  });
 }
 
 /** Findling: unregelmäßig abgeflachter, facettierter Stein mit den Halbmaßen `size` um den lokalen Ursprung. */

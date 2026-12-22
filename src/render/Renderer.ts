@@ -10,6 +10,7 @@ import { createBackdrop, type BackdropScene } from './backdrop';
 import { CameraRig } from './camera';
 import { LightPool } from './core/lights';
 import { installShadowOnly } from './core/shadowOnly';
+import { flushUploads } from './core/uploads';
 import { createTextures, type BakedTextures } from './core/textures';
 import { CALM, createWorldUniforms } from './core/world';
 import { Post } from './post';
@@ -32,7 +33,7 @@ class Renderer implements RenderApi {
 
   constructor(canvas: HTMLCanvasElement) {
     // Schatten entstehen in jedem Bild: Mit halber Rate ziehen sie Laufenden sichtbar nach, gespart wären nur 3 bis 10 Aufrufe
-    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; installShadowOnly(gl); gl.toneMapping = THREE.NeutralToneMapping;
+    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; installShadowOnly(gl); this.scene.matrixAutoUpdate = false; gl.toneMapping = THREE.NeutralToneMapping;
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
     const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = new Governor(true, this.device, this.top); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
@@ -110,16 +111,17 @@ class Renderer implements RenderApi {
       if (s) { this.stage.sync(s, dt); danger = s.state.mood.danger; }
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus);
     }
-    if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); gl.info.reset(); }
+    flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); gl.info.reset(); }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
     this.programs.keep(scene); this.cpu = performance.now() - now; this.measure(ms);
   }
   /** Fenster, Gespräch oder Rückfrage offen: Die Oberfläche baut um, allein steht dazu die Welt. Beides sagt nichts über die Grafiklast. */
   calm(on: boolean) { this.quiet = on; this.gov.still(2.5); this.resize(); }
   load(ms: number) { this.spent = ms; }
+  private seen = 0; /** Speicherstand nur einmal je Sekunde: Die Abfrage selbst kostet Chrome bis zu 2 ms */
   private measure(ms: number) {
     const p = this.perf, r = this.gl.info.render; p.drawCalls = r.calls; p.triangles = r.triangles;
-    if (ms < 250) p.frameMs = lerp(p.frameMs, ms, 0.05); p.fps = 1000 / p.frameMs; p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
+    if (ms < 250) p.frameMs = lerp(p.frameMs, ms, 0.05); p.fps = 1000 / p.frameMs; if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
   }
   screenToGround(px: number, py: number) { this.ray.setFromCamera(this.ndc.set((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1), this.rig.cam); const o = this.ray.ray, t = -(o.origin.y - 0.9) / o.direction.y; return { x: o.origin.x + o.direction.x * t, z: o.origin.z + o.direction.z * t }; }
   worldToScreen(x: number, y: number, z: number) { const v = this.v.set(x, y, z).project(this.rig.cam); return { x: ((v.x + 1) / 2) * this.w, y: ((1 - v.y) / 2) * this.h, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 }; }

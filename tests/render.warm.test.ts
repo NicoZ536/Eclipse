@@ -21,7 +21,7 @@ describe('Nichts entsteht erst mitten im Spiel', () => {
     } finally { for (const f of put) f(); }
   });
   it('Effektflächen der Objekte werden ohne Normalen vorgewärmt, so wie sie später gezeichnet werden', () => {
-    const u = createWorldUniforms(), M = createMaterials({ u, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx), fx = (M.warm.children as THREE.Mesh[]).filter((m) => (m.material as THREE.ShaderMaterial).isShaderMaterial);
+    const u = createWorldUniforms(), M = createMaterials({ u, q: { shadows: true }, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx), fx = (M.warm.children as THREE.Mesh[]).filter((m) => (m.material as THREE.ShaderMaterial).isShaderMaterial);
     expect(fx.length).toBe(6); for (const m of fx) expect(m.geometry.hasAttribute('normal')).toBe(false); expect((M.fx('bed', '#fff', '#fff') as FxMat).mat).toBe(fx.at(-1)!.material);
   });
 });

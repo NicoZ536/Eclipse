@@ -3,51 +3,100 @@
  * Punkte am selben Ort und Knochen (Farb- und Kantennähte) wandern immer gemeinsam: es entstehen keine Risse. Leuchtende Teile, der Kopf und dünne Einzelteile werden feiner gerastert.
  */
 import * as THREE from 'three';
+import { finishSteps, hypot3, KeyTable, pickPoints, type Steps } from './tables';
 
 export interface ThinOpts { /** Rasterweite des Körpers in Metern; 0 = unverändert */ body: number; /** Rasterweite der Umrisshülle */ hull: number; /** Anteil der Fläche, den jedes Einzelteil behalten muss */ keep: number; /** Einzelteile mit weniger Oberfläche (m²) entfallen, sofern sie nicht leuchten oder an einem feinen Knochen sitzen (Brauen, Lippen) */ drop?: number; /** Knochen mit halber Rasterweite */ fine?: Set<number> }
 const COPY = ['normal', 'color', 'hatchDir', 'aMat', 'skinIndex', 'skinWeight'] as const;
+/** Rasterstufen: verliert ein Teil zu viel Fläche, wird es feiner gerastert, zuletzt gar nicht */
+const LEVELS = [1, 0.6, 0.35, 0], EXACT = [0];
+const r = Math.round, key3 = (x: number, y: number, z: number, bits: number) => ((x + bits / 2) * bits + y + bits / 2) * bits + z + bits / 2; // Ganzzahlschlüssel, unter 2^53
+const c16 = (x: number) => { const v = r(x * 9); return v < 0 ? 0 : v > 15 ? 15 : v; };
+/** doppelte Fläche des Dreiecks aus drei Punkten in `Q` */
+function area2(Q: Float32Array | Float64Array, a: number, b: number, c: number): number { const x = Q[a]!, y = Q[a + 1]!, z = Q[a + 2]!, ax = Q[b]! - x, ay = Q[b + 1]! - y, az = Q[b + 2]! - z, bx = Q[c]! - x, by = Q[c + 1]! - y, bz = Q[c + 2]! - z; return hypot3(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx); }
 
-export function thinGeometry(g: THREE.BufferGeometry, o: ThinOpts): THREE.BufferGeometry {
-  const src = g.index!.array, body = (g.userData.body as number | undefined) ?? src.length, P = g.getAttribute('position').array, N = g.getAttribute('normal').array, C = g.getAttribute('color').array, H = g.getAttribute('hatchDir').array, M = g.getAttribute('aMat').array, B = g.getAttribute('skinIndex').array;
-  const from: number[] = [], pos: number[] = [], index: number[] = [];
-  const r = Math.round, X = new Float64Array(9), key3 = (x: number, y: number, z: number, bits: number) => ((x + bits / 2) * bits + y + bits / 2) * bits + z + bits / 2; // Ganzzahlschlüssel, unter 2^53
-  const part = (a: number, b: number, cell: number, keep: number) => {
-    // 1. Punkte am selben Ort und Hauptknochen verschweißen (getrennt bewegte Teile können in der Ruhelage aufeinanderliegen)
-    const spot = new Map<number, number>(), spotOf = new Int32Array(P.length / 3).fill(-1), first: number[] = [], glow: number[] = [];
-    for (let i = a; i < b; i++) { const v = src[i]!; if (spotOf[v]! >= 0) continue; const k = key3(r(P[v * 3]! * 2000), r(P[v * 3 + 1]! * 2000), r(P[v * 3 + 2]! * 2000), 32768) * 256 + B[v * 4]!; let s = spot.get(k); if (s === undefined) { spot.set(k, (s = first.length)); first.push(v); glow.push(0); } spotOf[v] = s; if (M[v * 4 + 2]! > 40) glow[s] = 1; }
-    // 2. zusammenhängende Einzelteile finden, damit jedes Teil seine eigene Rasterweite bekommt
-    const up = first.map((_, s) => s), root = (s: number) => { while (up[s] !== s) s = up[s] = up[up[s]!]!; return s; }, S = (i: number) => spotOf[src[i]!]!;
-    for (let i = a; i < b; i += 3) { const q = root(S(i)); up[root(S(i + 1))] = q; up[root(S(i + 2))] = q; }
-    const parts = new Map<number, { spots: number[]; tris: number[] }>(), of = (s: number) => { const q = root(s); let t = parts.get(q); if (!t) parts.set(q, (t = { spots: [], tris: [] })); return t; };
-    first.forEach((_, s) => of(s).spots.push(s)); for (let i = a; i < b; i += 3) of(S(i)).tris.push(i);
-    // 3. Orte je Zelle und Hauptknochen zusammenfassen; verliert ein Teil dabei zu viel Fläche (dünne Glieder, Sehnen, Risse), wird es feiner gerastert
-    const cellOf = new Int32Array(first.length), sum: number[] = [], triArea = () => { const ax = X[3]! - X[0]!, ay = X[4]! - X[1]!, az = X[5]! - X[2]!, bx = X[6]! - X[0]!, by = X[7]! - X[1]!, bz = X[8]! - X[2]!; return Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx); };
-    for (const { spots, tris } of parts.values()) {
-      const base = sum.length; let full = 0; for (const i of tris) { for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) X[c * 3 + k] = P[src[i + c]! * 3 + k]!; full += triArea(); }
-      if (full < (o.drop ?? 0) * 2 && !spots.some((s) => glow[s] || o.fine?.has(B[first[s]! * 4]!))) { for (const s of spots) cellOf[s] = -1; continue; }
-      for (const f of cell > 0 ? [1, 0.6, 0.35, 0] : [0]) {
-        const cells = new Map<number, number>(); sum.length = base;
-        for (const s of spots) {
-          const v = first[s]!, bone = B[v * 4]!, c = cell * f * (glow[s] || o.fine?.has(bone) ? 0.5 : 1), k = c > 0 ? (key3(r(P[v * 3]! / c), r(P[v * 3 + 1]! / c), r(P[v * 3 + 2]! / c), 8192) * 256 + bone) * 2 + glow[s]! : s;
-          let q = cells.get(k); if (q === undefined) { cells.set(k, (q = sum.length / 4)); sum.push(0, 0, 0, 0); } for (let i = 0; i < 3; i++) sum[q * 4 + i]! += P[v * 3 + i]!; sum[q * 4 + 3]!++; cellOf[s] = q;
-        }
-        if (!f) break; let left = 0; for (const i of tris) { for (let c = 0; c < 3; c++) { const q = cellOf[S(i + c)]! * 4; for (let k = 0; k < 3; k++) X[c * 3 + k] = sum[q + k]! / sum[q + 3]!; } left += triArea(); } if (left >= full * keep) break;
-      }
-    }
-    // 4. Punkte zusammenlegen, wenn auch Knochen, Richtung, Farbe und Schraffurlage zueinander passen (sonst verschmieren Kanten und Nähte)
-    const ids = new Map<number, number>(), w = cell > 0 ? 1 / (cell * 2.5) : 0, c16 = (x: number) => Math.min(15, Math.max(0, r(x * 9))), at = (v: number) => {
-      const q = cellOf[spotOf[v]!]!; let k = v;
-      if (cell > 0) { const h = Math.imul(r(H[v * 3]! * w), 73856093) ^ Math.imul(r(H[v * 3 + 1]! * w), 19349663) ^ Math.imul(r(H[v * 3 + 2]! * 1.5), 83492791) ^ Math.imul(B[v * 4]! + 1, 1640531527); k = q; for (let i = 0; i < 3; i++) k = k * 3 + r(N[v * 3 + i]! * 1.3) + 1; for (let i = 0; i < 3; i++) k = k * 16 + c16(C[v * 3 + i]!); k = (k * 4 + r(M[v * 4]! * 0.01)) * 524288 + ((h >>> 13) & 524287); }
-      let id = ids.get(k); if (id === undefined) { ids.set(k, (id = from.length)); from.push(v); const n = sum[q * 4 + 3]!; pos.push(sum[q * 4]! / n, sum[q * 4 + 1]! / n, sum[q * 4 + 2]! / n); } return id;
-    };
-    const seen = new Set<number>(), Q = sum.length / 4;
-    for (let i = a; i < b; i += 3) {
-      const x = cellOf[S(i)]!, y = cellOf[S(i + 1)]!, z = cellOf[S(i + 2)]!; if (x < 0 || x === y || y === z || x === z) continue;
-      const k = x < y && x < z ? (x * Q + y) * Q + z : y < z ? (y * Q + z) * Q + x : (z * Q + x) * Q + y; if (seen.has(k)) continue; seen.add(k); index.push(at(src[i]!), at(src[i + 1]!), at(src[i + 2]!)); // gleiche Fläche gleicher Drehrichtung zählt einmal
-    }
-  };
-  part(0, body, o.body, o.keep); const nb = index.length; if (body < src.length) part(body, src.length, o.hull, 0.3);
-  const out = new THREE.BufferGeometry(), n = from.length; out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
-  for (const name of COPY) { const at = g.getAttribute(name) as THREE.BufferAttribute, s = at.itemSize, A = new (at.array.constructor as new (n: number) => Float32Array)(n * s); from.forEach((v, i) => { for (let k = 0; k < s; k++) A[i * s + k] = at.array[v * s + k]!; }); out.setAttribute(name, new THREE.BufferAttribute(A, s, at.normalized)); }
-  out.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1)); out.userData.body = nb; return out;
+/** Vorlage und entstehendes Netz */
+class Thinner {
+  readonly src: Uint16Array; readonly P: Float32Array; readonly N: Float32Array; readonly C: Float32Array; readonly H: Float32Array; readonly M: Uint8Array; readonly B: Uint8Array; readonly nv: number;
+  /** je neuem Punkt seine Vorlage und Lage; je Punkt der Vorlage sein neuer Punkt */ readonly from: Int32Array; readonly pos: Float32Array; readonly idOf: Int32Array; readonly index: Int32Array; n = 0; ni = 0;
+  constructor(readonly g: THREE.BufferGeometry) {
+    const arr = <T>(n: string) => g.getAttribute(n).array as unknown as T; this.src = g.index!.array as Uint16Array; this.P = arr('position'); this.N = arr('normal'); this.C = arr('color'); this.H = arr('hatchDir'); this.M = arr('aMat'); this.B = arr('skinIndex');
+    const nv = (this.nv = this.P.length / 3); this.from = new Int32Array(nv); this.pos = new Float32Array(nv * 3); this.idOf = new Int32Array(nv).fill(-1); this.index = new Int32Array(this.src.length);
+  }
+  result(body: number): THREE.BufferGeometry {
+    const { n, from } = this, out = new THREE.BufferGeometry(), ix = this.index.subarray(0, this.ni); out.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, n * 3), 3));
+    for (const name of COPY) out.setAttribute(name, pick(this.g.getAttribute(name) as THREE.BufferAttribute, from, n)); out.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), 1)); out.userData.body = body; return out;
+  }
 }
+/** Ein Abschnitt a..b des Index (Körper oder Hülle) mit eigener Rasterweite */
+class Section {
+  /** je Dreiecksecke und je Punkt der Ort; je Ort ein Punkt und ob er leuchtet */ private corner: Int32Array; private spotOf: Int32Array; private first: Int32Array; private glow: Uint8Array; private ns = 0;
+  /** Einzelteile: Orte und Dreiecke von Teil p stehen in list[start[p]..start[p + 1]) */ pieces = 0; spotStart!: Int32Array; private spotList!: Int32Array; private triStart!: Int32Array; private triList!: Int32Array;
+  /** Zelle je Ort (-1 = entfallen), Mittelpunkt und Zahl der Orte je Zelle */ private cellOf!: Int32Array; private mid!: Float64Array; private hits!: Int32Array; private cells = 0; private table: KeyTable;
+  constructor(private t: Thinner, private a: number, readonly nc: number, private cell: number, private keep: number, private drop: number, private fine: Set<number> | undefined) { const m = Math.min(t.nv, nc); this.table = new KeyTable(m); this.corner = new Int32Array(nc); this.spotOf = new Int32Array(t.nv).fill(-1); this.first = new Int32Array(m); this.glow = new Uint8Array(m); }
+  /** 1. Punkte am selben Ort und Hauptknochen verschweißen (getrennt bewegte Teile können in der Ruhelage aufeinanderliegen) */
+  weld(from: number, to: number) {
+    const { t: { src, P, M, B }, a, corner, first, glow, table, spotOf } = this; let { ns } = this;
+    for (let i = from; i < to; i++) { const v = src[a + i]!; let s = spotOf[v]!; if (s < 0) { spotOf[v] = s = table.id(key3(r(P[v * 3]! * 2000), r(P[v * 3 + 1]! * 2000), r(P[v * 3 + 2]! * 2000), 32768) * 256 + B[v * 4]!); if (s === ns) first[ns++] = v; if (M[v * 4 + 2]! > 40) glow[s] = 1; } corner[i] = s; } this.ns = ns;
+  }
+  /** 2. zusammenhängende Einzelteile finden, damit jedes Teil seine eigene Rasterweite bekommt */
+  split() {
+    const { corner, nc, ns } = this, up = new Int32Array(ns), pieceOf = new Int32Array(ns), named = new Int32Array(ns).fill(-1); for (let s = 0; s < ns; s++) up[s] = s; let np = 0;
+    for (let i = 0; i < nc; i += 3) { const q = root(up, corner[i]!); up[root(up, corner[i + 1]!)] = q; up[root(up, corner[i + 2]!)] = q; }
+    for (let s = 0; s < ns; s++) { const q = root(up, s); if (named[q]! < 0) named[q] = np++; pieceOf[s] = named[q]!; } this.pieces = np;
+    const ss = (this.spotStart = new Int32Array(np + 1)), ts = (this.triStart = new Int32Array(np + 1)), sl = (this.spotList = new Int32Array(ns)), tl = (this.triList = new Int32Array(nc / 3));
+    for (let s = 0; s < ns; s++) ss[pieceOf[s]! + 1]!++; for (let i = 0; i < nc; i += 3) ts[pieceOf[corner[i]!]! + 1]!++; for (let p = 0; p < np; p++) { ss[p + 1]! += ss[p]!; ts[p + 1]! += ts[p]!; }
+    const sa = ss.slice(), ta = ts.slice(); for (let s = 0; s < ns; s++) sl[sa[pieceOf[s]!]!++] = s; for (let i = 0; i < nc; i += 3) tl[ta[pieceOf[corner[i]!]!]!++] = i;
+    this.cellOf = new Int32Array(ns); this.mid = new Float64Array(ns * 3); this.hits = new Int32Array(ns);
+  }
+  /** Leuchtende Orte und feine Knochen: halbe Rasterweite, fallen nie weg */
+  private special(s: number) { return this.glow[s] === 1 || (this.fine !== undefined && this.fine.has(this.t.B[this.first[s]! * 4]!)); }
+  /** 3. Orte eines Teils je Zelle und Hauptknochen zusammenfassen; verliert es dabei zu viel Fläche (dünne Glieder, Sehnen, Risse), wird es feiner gerastert */
+  gather(p: number) {
+    const { t: { src, P }, a, cell, spotList, triList, cellOf } = this, base = this.cells, s0 = this.spotStart[p]!, s1 = this.spotStart[p + 1]!, t0 = this.triStart[p]!, t1 = this.triStart[p + 1]!; let full = 0;
+    for (let j = t0; j < t1; j++) { const i = a + triList[j]!; full += area2(P, src[i]! * 3, src[i + 1]! * 3, src[i + 2]! * 3); }
+    if (full < this.drop * 2) { let some = false; for (let j = s0; j < s1 && !some; j++) some = this.special(spotList[j]!); if (!some) { for (let j = s0; j < s1; j++) cellOf[spotList[j]!] = -1; return; } }
+    for (const f of cell > 0 ? LEVELS : EXACT) { this.cells = this.fill(base, s0, s1, cell * f); if (!f || this.area(t0, t1) >= full * this.keep) break; }
+  }
+  /** Orte auf Zellen der Weite c verteilen und deren Mittelpunkte bilden; c = 0: jeder Ort bleibt für sich */
+  private fill(base: number, s0: number, s1: number, c: number): number {
+    const { t: { P, B }, first, glow, spotList, cellOf, mid, hits, table } = this; let cells = base; table.clear();
+    for (let j = s0; j < s1; j++) {
+      const s = spotList[j]!, v = first[s]!, x = P[v * 3]!, y = P[v * 3 + 1]!, z = P[v * 3 + 2]!; let q = cells; if (c > 0) { const w = c * (this.special(s) ? 0.5 : 1); q = base + table.id((key3(r(x / w), r(y / w), r(z / w), 8192) * 256 + B[v * 4]!) * 2 + glow[s]!); }
+      if (q === cells) { cells++; mid[q * 3] = x; mid[q * 3 + 1] = y; mid[q * 3 + 2] = z; hits[q] = 1; } else { mid[q * 3]! += x; mid[q * 3 + 1]! += y; mid[q * 3 + 2]! += z; hits[q]!++; } cellOf[s] = q;
+    }
+    for (let q = base; q < cells; q++) { const h = hits[q]!; if (h > 1) { mid[q * 3]! /= h; mid[q * 3 + 1]! /= h; mid[q * 3 + 2]! /= h; } } return cells;
+  }
+  private area(t0: number, t1: number): number { const { triList, corner, cellOf, mid } = this; let sum = 0; for (let j = t0; j < t1; j++) { const i = triList[j]!; sum += area2(mid, cellOf[corner[i]!]! * 3, cellOf[corner[i + 1]!]! * 3, cellOf[corner[i + 2]!]! * 3); } return sum; }
+  private seen!: KeyTable; private base = 0;
+  /** 4. Punkte zusammenlegen, wenn auch Knochen, Richtung, Farbe und Schraffurlage zueinander passen (sonst verschmieren Kanten und Nähte) */
+  merge(from: number, to: number) {
+    const t = this.t, { a, corner, cellOf } = this, { src, index, idOf } = t, Q = this.cells; if (!from) { this.table.clear(); this.seen = new KeyTable(this.nc / 3); this.base = t.n; } const seen = this.seen; let ni = t.ni;
+    for (let i = from; i < to; i += 3) {
+      const x = cellOf[corner[i]!]!, y = cellOf[corner[i + 1]!]!, z = cellOf[corner[i + 2]!]!; if (x < 0 || x === y || y === z || x === z) continue;
+      const k = x < y && x < z ? (x * Q + y) * Q + z : y < z ? (y * Q + z) * Q + x : (z * Q + x) * Q + y, known = seen.size; if (seen.id(k) !== known) continue; // gleiche Fläche gleicher Drehrichtung zählt einmal
+      const u = src[a + i]!, v = src[a + i + 1]!, w = src[a + i + 2]!; index[ni] = idOf[u]! < 0 ? this.point(u, x) : idOf[u]!; index[ni + 1] = idOf[v]! < 0 ? this.point(v, y) : idOf[v]!; index[ni + 2] = idOf[w]! < 0 ? this.point(w, z) : idOf[w]!; ni += 3;
+    } t.ni = ni;
+  }
+  /** neuer Punkt für Punkt v der Vorlage in Zelle q */
+  private point(v: number, q: number): number {
+    const { t, cell, mid } = this, { N, C, H, M, B, pos } = t, a = v * 3, b = v * 4, w = 1 / (cell * 2.5); let k = v;
+    if (cell > 0) {
+      const h = Math.imul(r(H[a]! * w), 73856093) ^ Math.imul(r(H[a + 1]! * w), 19349663) ^ Math.imul(r(H[a + 2]! * 1.5), 83492791) ^ Math.imul(B[b]! + 1, 1640531527);
+      k = ((q * 3 + r(N[a]! * 1.3) + 1) * 3 + r(N[a + 1]! * 1.3) + 1) * 3 + r(N[a + 2]! * 1.3) + 1; k = ((k * 16 + c16(C[a]!)) * 16 + c16(C[a + 1]!)) * 16 + c16(C[a + 2]!); k = (k * 4 + r(M[b]! * 0.01)) * 524288 + ((h >>> 13) & 524287);
+    }
+    const id = this.base + this.table.id(k); if (id === t.n) { t.from[id] = v; pos[id * 3] = mid[q * 3]!; pos[id * 3 + 1] = mid[q * 3 + 1]!; pos[id * 3 + 2] = mid[q * 3 + 2]!; t.n++; } return (t.idOf[v] = id);
+  }
+  *steps(): Steps {
+    for (let i = 0; i < this.nc; i += 6000) { this.weld(i, Math.min(this.nc, i + 6000)); yield; } this.split(); yield; let work = 0; for (let p = 0; p < this.pieces; p++) { this.gather(p); if ((work += this.spotStart[p + 1]! - this.spotStart[p]!) > 600) { work = 0; yield; } }
+    for (let i = 0; i < this.nc; i += 3000) { this.merge(i, Math.min(this.nc, i + 3000)); yield; }
+  }
+}
+function root(up: Int32Array, s: number): number { while (up[s] !== s) s = up[s] = up[up[s]!]!; return s; }
+
+export function* thinSteps(g: THREE.BufferGeometry, o: ThinOpts): Steps<THREE.BufferGeometry> {
+  const t = new Thinner(g), all = t.src.length, body = (g.userData.body as number | undefined) ?? all, drop = o.drop ?? 0;
+  yield* new Section(t, 0, body, o.body, o.keep, drop, o.fine).steps(); const nb = t.ni; if (body < all) yield* new Section(t, body, all - body, o.hull, 0.3, drop, o.fine).steps(); return t.result(nb);
+}
+/** Neues Attribut aus den Punkten from[0..n) */
+export const pick = (at: THREE.BufferAttribute, from: Int32Array, n: number) => new THREE.BufferAttribute(pickPoints(at.array as Float32Array, at.itemSize, from, n), at.itemSize, at.normalized);
+export const thinGeometry = (g: THREE.BufferGeometry, o: ThinOpts): THREE.BufferGeometry => finishSteps(thinSteps(g, o));

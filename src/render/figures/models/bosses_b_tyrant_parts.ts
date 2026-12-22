@@ -15,24 +15,26 @@ export interface Pillar { r: number; y0: number; y1: number; /** Ecken 4..7 */ s
 type P2 = [number, number];
 /** Basaltsäule entlang +Y: unregelmäßiger Querschnitt, versetzte Trommeln, oben entlang einer Bruchlinie gestuft und schräg gespalten. */
 export function pillar(s: Sculpt, skin: Skin, o: Pillar) {
-  const { r, seed, sides: N } = o, h = (k: number) => hash(seed * 3.7 + k), step = o.step ?? r * 0.7, drums = o.drums ?? 1;
-  const poly = Array.from({ length: N }, (_, i): P2 => { const a = ((i + 0.55 * (h(i) - 0.5)) / N) * 2 * PI, q = r * (0.8 + 0.36 * h(i + 9)); return [Math.cos(a) * q, Math.sin(a) * q]; });
-  const slope = (k: number): ((p: P2) => number) => { const x = (h(k) - 0.5) * 0.75, z = (h(k + 1) - 0.5) * 0.75; return (p) => p[0] * x + p[1] * z; }, hiTop = slope(20), loTop = slope(24), base = o.y1 - step - r * 0.55;
-  const part = s.begin({ skin, crease: 14 }), wall = (a: P2, b: P2, ya: number, yb: number, za: number, zb: number, k: number, c: number) => {
-    const sh = 0.7 + 0.42 * h(c + 30), hat = 0.06 + 0.12 * h(c + 40), v = (p: P2, y: number, u: number, q: number, t: number) => s.vert([p[0] * q, y, p[1] * q], BASALT, skin, u, t, sh, [(c + u) * r, y, hat]);
-    s.quad(v(a, ya, 0, k, 0.1), v(a, za, 0, k, 0.8), v(b, zb, 1, k, 0.8), v(b, yb, 1, k, 0.1)); };
-  // Trommeln: leicht verschieden dick, darum bleibt an jeder Fuge ein Absatz
-  for (let d = 0; d < drums; d++) { const k = 0.9 + 0.13 * h(d + 50), y = (q: number) => o.y0 + ((base - o.y0) * q) / drums, k1 = d + 1 < drums ? 0.9 + 0.13 * h(d + 51) : 1; poly.forEach((a, i) => { const b = poly[(i + 1) % N]!; wall(a, b, y(d), y(d), y(d + 1), y(d + 1), k, i + d * 3); const v = (p: P2, q: number) => s.vert([p[0] * q, y(d + 1), p[1] * q], CAP, skin, 0, 0, 0.8, [p[0], p[1], 0.8]); s.quad(v(a, k), v(a, k1), v(b, k1), v(b, k)); }); }
-  // Bruchlinie teilt die Kuppe in eine hohe und eine tiefe Hälfte
-  const m = Math.max(2, Math.floor(N / 2)), p0 = poly[0]!, pm = poly[m]!, mid: P2 = [(p0[0] + pm[0]) / 2 + (h(60) - 0.5) * r * 0.5, (p0[1] + pm[1]) / 2 + (h(61) - 0.5) * r * 0.5], halves: [P2[], (p: P2) => number, boolean][] = [[[...poly.slice(0, m + 1), mid], (p) => o.y1 + hiTop(p), true], [[...poly.slice(m), p0, mid], (p) => o.y1 - step + loTop(p), false]];
-  for (const [ring, top, high] of halves) {
-    const n = ring.length, c: P2 = [ring.reduce((q, p) => q + p[0], 0) / n, ring.reduce((q, p) => q + p[1], 0) / n], bev = r * 0.16, inn = ring.map((p): P2 => [lerp(c[0], p[0], 0.86), lerp(c[1], p[1], 0.86)]);
-    ring.forEach((a, i) => { const j = (i + 1) % n, b = ring[j]!, cut = i >= n - 2, e = inn[i]!, f = inn[j]!, sh = 0.95 + 0.2 * h(i + 70);
-      if (!cut) wall(a, b, base, base, top(a) - bev, top(b) - bev, 1, i + (high ? 0 : m)); else if (high) wall(a, b, base, base, top(a) - bev, top(b) - bev, 1, i + 5);
-      const v = (p: P2, y: number, t: number, q: number) => s.vert([p[0], y, p[1]], CAP, skin, 0, t, q, [p[0], p[1], 0.8]); s.quad(v(a, top(a) - bev, 0, 0.85), v(e, top(e), 0.6, sh), v(f, top(f), 0.6, sh), v(b, top(b) - bev, 0, 0.85)); s.tri(v(c, top(c) + r * 0.05, 1, 1.12), v(f, top(f), 0.8, 1.05), v(e, top(e), 0.8, 1.05)); });
-  }
-  s.end(part);
-  if (o.crack) for (const [pa, up] of [[[[0.1, 0.62], [0.36, 0.5], [0.52, 0.66], [0.84, 0.52]], 0], [[[0.36, 0.5], [0.3, 0.3], [0.42, 0.14]], 0]] as [P2[], number][]) { const [ring, top] = halves[0]!, c: P2 = [ring.reduce((q, p) => q + p[0], 0) / ring.length, ring.reduce((q, p) => q + p[1], 0) / ring.length], ax = Math.atan2(pm[1] - p0[1], pm[0] - p0[0]), at: Fn = (u, v) => { const x = (u - 0.5) * r * 1.5, z = (v - 0.5) * r * 0.9, p: P2 = [c[0] + Math.cos(ax) * x - Math.sin(ax) * z, c[1] + Math.sin(ax) * x + Math.cos(ax) * z]; return [p[0], top(p), p[1]]; }; s.crack(at, pa, r * 0.07, o.crack, { skin, side: -1, lift: r * 0.05 + 0.004 + up }); }
+  s.later(() => {
+    const { r, seed, sides: N } = o, h = (k: number) => hash(seed * 3.7 + k), step = o.step ?? r * 0.7, drums = o.drums ?? 1;
+    const poly = Array.from({ length: N }, (_, i): P2 => { const a = ((i + 0.55 * (h(i) - 0.5)) / N) * 2 * PI, q = r * (0.8 + 0.36 * h(i + 9)); return [Math.cos(a) * q, Math.sin(a) * q]; });
+    const slope = (k: number): ((p: P2) => number) => { const x = (h(k) - 0.5) * 0.75, z = (h(k + 1) - 0.5) * 0.75; return (p) => p[0] * x + p[1] * z; }, hiTop = slope(20), loTop = slope(24), base = o.y1 - step - r * 0.55;
+    const part = s.begin({ skin, crease: 14 }), wall = (a: P2, b: P2, ya: number, yb: number, za: number, zb: number, k: number, c: number) => {
+      const sh = 0.7 + 0.42 * h(c + 30), hat = 0.06 + 0.12 * h(c + 40), v = (p: P2, y: number, u: number, q: number, t: number) => s.vert([p[0] * q, y, p[1] * q], BASALT, skin, u, t, sh, [(c + u) * r, y, hat]);
+      s.quad(v(a, ya, 0, k, 0.1), v(a, za, 0, k, 0.8), v(b, zb, 1, k, 0.8), v(b, yb, 1, k, 0.1)); };
+    // Trommeln: leicht verschieden dick, darum bleibt an jeder Fuge ein Absatz
+    for (let d = 0; d < drums; d++) { const k = 0.9 + 0.13 * h(d + 50), y = (q: number) => o.y0 + ((base - o.y0) * q) / drums, k1 = d + 1 < drums ? 0.9 + 0.13 * h(d + 51) : 1; poly.forEach((a, i) => { const b = poly[(i + 1) % N]!; wall(a, b, y(d), y(d), y(d + 1), y(d + 1), k, i + d * 3); const v = (p: P2, q: number) => s.vert([p[0] * q, y(d + 1), p[1] * q], CAP, skin, 0, 0, 0.8, [p[0], p[1], 0.8]); s.quad(v(a, k), v(a, k1), v(b, k1), v(b, k)); }); }
+    // Bruchlinie teilt die Kuppe in eine hohe und eine tiefe Hälfte
+    const m = Math.max(2, Math.floor(N / 2)), p0 = poly[0]!, pm = poly[m]!, mid: P2 = [(p0[0] + pm[0]) / 2 + (h(60) - 0.5) * r * 0.5, (p0[1] + pm[1]) / 2 + (h(61) - 0.5) * r * 0.5], halves: [P2[], (p: P2) => number, boolean][] = [[[...poly.slice(0, m + 1), mid], (p) => o.y1 + hiTop(p), true], [[...poly.slice(m), p0, mid], (p) => o.y1 - step + loTop(p), false]];
+    for (const [ring, top, high] of halves) {
+      const n = ring.length, c: P2 = [ring.reduce((q, p) => q + p[0], 0) / n, ring.reduce((q, p) => q + p[1], 0) / n], bev = r * 0.16, inn = ring.map((p): P2 => [lerp(c[0], p[0], 0.86), lerp(c[1], p[1], 0.86)]);
+      ring.forEach((a, i) => { const j = (i + 1) % n, b = ring[j]!, cut = i >= n - 2, e = inn[i]!, f = inn[j]!, sh = 0.95 + 0.2 * h(i + 70);
+        if (!cut) wall(a, b, base, base, top(a) - bev, top(b) - bev, 1, i + (high ? 0 : m)); else if (high) wall(a, b, base, base, top(a) - bev, top(b) - bev, 1, i + 5);
+        const v = (p: P2, y: number, t: number, q: number) => s.vert([p[0], y, p[1]], CAP, skin, 0, t, q, [p[0], p[1], 0.8]); s.quad(v(a, top(a) - bev, 0, 0.85), v(e, top(e), 0.6, sh), v(f, top(f), 0.6, sh), v(b, top(b) - bev, 0, 0.85)); s.tri(v(c, top(c) + r * 0.05, 1, 1.12), v(f, top(f), 0.8, 1.05), v(e, top(e), 0.8, 1.05)); });
+    }
+    s.end(part);
+    if (o.crack) for (const [pa, up] of [[[[0.1, 0.62], [0.36, 0.5], [0.52, 0.66], [0.84, 0.52]], 0], [[[0.36, 0.5], [0.3, 0.3], [0.42, 0.14]], 0]] as [P2[], number][]) { const [ring, top] = halves[0]!, c: P2 = [ring.reduce((q, p) => q + p[0], 0) / ring.length, ring.reduce((q, p) => q + p[1], 0) / ring.length], ax = Math.atan2(pm[1] - p0[1], pm[0] - p0[0]), at: Fn = (u, v) => { const x = (u - 0.5) * r * 1.5, z = (v - 0.5) * r * 0.9, p: P2 = [c[0] + Math.cos(ax) * x - Math.sin(ax) * z, c[1] + Math.sin(ax) * x + Math.cos(ax) * z]; return [p[0], top(p), p[1]]; }; s.crack(at, pa, r * 0.07, o.crack, { skin, side: -1, lift: r * 0.05 + 0.004 + up }); }
+  });
 }
 
 /** Glutbett unter dem Säulenkamm: dunkle Glut mit heißen Adern, darin halb versunkene Schlackebrocken. Wird sichtbar, wo sich die Säulen heben. */

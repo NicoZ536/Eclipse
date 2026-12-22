@@ -63,7 +63,7 @@ export class Account implements AccountApi, RoomSave {
   /** Gaststand dieses Geräts, solange ein Konto gilt */ private guest: ProfileSave | null = null; /** Stand von der bisherigen Seite */ private moved: string | null = null;
   /** Stand des Servers, über den gerade entschieden wird */ private rival: { rev: number; text: string } | null = null; private room = false;
   /** steigt mit jedem An- und Abmelden: Antworten von davor gelten nicht mehr */ private turn = 0; /** Kennzeichen der Datenbank laut letzter Auskunft */ private line = ''; /** Ablage eines erloschenen Kontos, in der der Gaststand wohnt, solange er sich am eigenen Ort nicht schreiben lässt */ private left: string | null = null;
-  /** letztes Schreiben aufs Gerät */ private saving: Promise<void> = Promise.resolve(); /** ein anderes Fenster hat den neueren Stand: nichts übertragen */ private stale = false;
+  /** letztes Schreiben aufs Gerät */ private saving: Promise<void> = Promise.resolve(); /** ein anderes Fenster hat den neueren Stand: nichts übertragen */ private stale = false; /** läuft gerade: den Stand eines gelöschten Kontos umziehen */ private erasing: Promise<void> | null = null;
   constructor(private d: AccountDeps) { const who = this.readJson<{ id: string; name: string }>(WHO); this.owner = typeof who?.id === 'string' && ID.test(who.id) ? who.id : null; this.s.name = this.owner ? String(who!.name) : null; const left = this.read(LEFT); this.left = left && ID.test(left) ? left : null; this.store_ = d.stores(this.owner ?? this.left); }
   get state(): AccountState { return this.s; }
   /** Fassung, auf der der Stand dieses Geräts beruht */ get rev() { return this.note.base; }
@@ -115,7 +115,7 @@ export class Account implements AccountApi, RoomSave {
     if (this.later && this.host?.idle) { const f = this.later; this.later = null; await f().catch((e) => console.error('Konto', e)); return; }
     const gap = Date.now() - this.lastCheck; if (this.busy || this.s.status === 'checking' || gap < (now ? 5_000 : 60_000)) return; if (this.s.status === 'unavailable' || (this.s.status === 'active' && !this.settled)) return this.connect();
     if (this.s.status !== 'active' || !now || this.s.choice || this.room || !this.host?.idle) return; this.lastCheck = Date.now();
-    try { const a = await this.d.api.call('GET account'), owner = this.owner; if (owner && a.id !== owner) throw FOREIGN(); if ((a.saveRev !== this.note.base || (a.line ?? '') !== (this.note.line ?? '')) && this.host.idle) await this.exclusive(() => this.compare(a)); } catch (e) { this.trouble(e); }
+    try { const a = await this.whoami(), owner = this.owner; if (owner && a.id !== owner) throw FOREIGN(); if ((a.saveRev !== this.note.base || (a.line ?? '') !== (this.note.line ?? '')) && this.host.idle) await this.exclusive(() => this.compare(a)); } catch (e) { this.trouble(e); }
   }
   /** Seite wird verdeckt oder geschlossen: das Letzte noch hinüberreichen. Gelingt es nicht, holt es der nächste Start nach. */
   leaving() { if (this.owner && !this.busy && this.canSend && this.open(this.latest)) void this.exclusive(() => this.send('client', true)).catch(() => {}); }
@@ -131,12 +131,14 @@ export class Account implements AccountApi, RoomSave {
         if (gone) await this.drop(was!, kept); if (this.store_.report.message) h.toast(this.store_.report.message, 'info');
       }
       if (this.guest === null) { const g = this.d.stores(this.left), p = await g.load().catch(() => null); this.guest = p; }
-      this.write(WHO, JSON.stringify({ id: a.id, name: a.name })); this.s.name = a.name; this.set({ status: 'active' }); await this.compare(a, quiet);
+      this.write(WHO, JSON.stringify({ id: a.id, name: a.name })); this.s.name = a.name; this.set({ status: 'active', sync: 'pending' }); /* gesichert heißt es erst nach dem Abgleich */ await this.compare(a, quiet);
     });
     if (!this.s.choice) this.offerMoved(); if (!this.s.choice && !this.note.asked) this.offerLocal();
   }
   /** Schreibt den laufenden Stand als Gaststand; der frühere liegt danach bei den Sicherungen. false = nicht sicher auf dem Gerät */
   private async asGuest(p: ProfileSave): Promise<boolean> { try { const g = this.d.stores(this.left), old = await g.load(); await g.save(g.importText(g.exportText(p), old)); return true; } catch (e) { console.error('Gaststand', e); return false; } }
+  /** Der laufende Stand soll ohne Konto weiter gelten; nach dem nächsten Anmelden wird er wieder angeboten. Fail = nicht sicher geschrieben, alles bleibt, wie es ist */
+  private async copyToGuest(): Promise<Fail | null> { if (!(await this.asGuest(this.host!.profile))) return { ok: false, code: 'internal', message: 'Dein Spielstand lässt sich gerade nicht vom Konto lösen. Es bleibt alles, wie es ist.' }; this.note.asked = false; this.writeNote(); return null; }
   /** Das Konto `id` gibt es nicht mehr, sein Stand wird Gaststand. Lässt er sich nicht schreiben, wohnt der Gaststand vorerst in der Ablage des Kontos; der Zettel führt auch nach dem Neuladen dorthin. */
   private async inherit(id: string): Promise<boolean> { const kept = await this.asGuest(this.host!.profile); if (!kept) { this.left = id; this.write(LEFT, id); } return kept; }
   private async drop(id: string, kept: boolean) { this.write(NOTE + id, null); if (kept) await this.d.forget(id); }
@@ -153,7 +155,7 @@ export class Account implements AccountApi, RoomSave {
   /** Start und Rückkehr: Tabelle aus docs/SERVER.md 2.4 */
   private async compare(a: AccountInfo, quiet = false): Promise<void> { try { await this.match(a, quiet); } catch (e) { this.settled = false; throw e; } } // nicht abgeglichen: `wake` und „Jetzt sichern“ holen es nach
   private async match(a: AccountInfo, quiet: boolean): Promise<void> {
-    const h = this.host!, p = h.profile, rev = a.saveRev; this.settled = true; this.line = a.line ?? ''; if (this.note.erased) { this.note.erased = undefined; this.writeNote(); } // das Konto lebt
+    const h = this.host!, p = h.profile, rev = a.saveRev; this.settled = true; this.line = a.line ?? ''; this.lives();
     if (rev === 0) { this.note.base = 0; this.note.sum = ''; this.note.line = this.line; this.trusted = true; this.writeNote(); this.latest = this.snap(p, contentSum(p)); if (p.characters.length) await this.send('client'); else this.set({ sync: 'saved' }); return; }
     if (this.trusted && rev === this.note.base) { if ((this.note.line ?? '') !== this.line) { this.note.line = this.line; this.writeNote(); } /* Nummern kehren nie wieder: Dieselbe Fassung ist auch in der Sicherung dieselbe */ this.latest = this.snap(p, contentSum(p)); if (this.dirty) await this.send('client'); else { this.sentFull = this.latest.full; this.set({ sync: 'saved' }); } return; }
     await this.meet(a.save, quiet);
@@ -204,7 +206,7 @@ export class Account implements AccountApi, RoomSave {
   private async send(reason: 'client' | 'adopt' | 'resolve', leaving = false, again = false): Promise<Fail | null> {
     this.halt(); if (!leaving) await this.saving; let s = this.latest; if (leaving && s && s.sum === this.packed?.sum) s = this.packed; if (!this.canSend) return this.s.choice ? CONFLICT : this.s.sync === 'blocked' ? { ok: false, code: 'save_invalid', message: 'Der Server nimmt diesen Stand nicht an.' } : { ok: false, code: 'offline', message: OFFLINE }; if (!s || !this.open(s)) { this.set({ sync: 'saved' }); return null; }
     this.set({ sync: 'sending' }); this.lastSend = Date.now(); const why = this.replaced && reason === 'client' ? 'adopt' : reason;
-    this.sending(s.sum); try { const { rev } = await this.d.api.store(this.note.base, why, s.text, leaving); this.replaced = false; this.confirmed(rev, s); return null; }
+    this.sending(s.sum); const doubt = this.note.erased; try { const { rev } = await this.d.api.store(this.note.base, why, s.text, leaving); this.replaced = false; if (doubt) this.lives(); this.confirmed(rev, s); return null; }
     catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { try { await this.meet(e.server ?? null); } catch (e2) { return this.trouble(e2); } if (this.s.choice) return CONFLICT; return !again && this.canSend && this.open(this.latest) ? this.send(reason, leaving, true) : null; } return this.trouble(e); }
   }
   private sending(sum: string) { this.note.sent = [...(this.note.sent ?? []).filter((x) => x !== sum), sum].slice(-SENT_MAX); this.writeNote(); }
@@ -231,7 +233,7 @@ export class Account implements AccountApi, RoomSave {
   async catchUp(rev?: number): Promise<AccountResult> {
     try { await this.exclusive(async () => { const now = rev ?? (await this.d.api.call('GET account')).saveRev; if (this.note.base >= now && this.trusted) return; await this.meet(null, true); }); } catch (e) { return this.trouble(e); } return this.s.choice ? CONFLICT : { ok: true };
   }
-  async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { const a = await this.d.api.call('GET account'); return !this.owner || a.id === this.owner ? 'ok' : 'unauthorized'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
+  async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { const a = await this.whoami(); return !this.owner || a.id === this.owner ? 'ok' : 'unauthorized'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
   async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }
   async seenRuns(runIds: string[]): Promise<void> { try { if (runIds.length) await this.mine(() => this.d.api.call('POST runs/seen', { runIds })); } catch { /* kommt beim nächsten Start noch einmal */ } }
 
@@ -244,14 +246,19 @@ export class Account implements AccountApi, RoomSave {
   login(name: string, password: string): Promise<AccountResult> { return this.sign(() => this.d.api.call('POST login', { name, password })); }
   recover(name: string, code: string, password: string) { return this.sign(() => this.d.api.call('POST recover', { name, code, password })); }
   async logout(force = false): Promise<AccountResult> {
-    if (!this.owner) return { ok: true }; this.host?.leave?.(); /* die Beute einer laufenden Reise gehört noch in dieses Konto */ if (this.s.status !== 'expired') { const r: AccountResult = this.trusted && !this.dirty ? { ok: true } : await this.syncNow(); if (!r.ok && !force) return r.code === 'save_conflict' ? r : { ...r, code: 'offline' }; } else if (!force && this.dirty) return { ok: false, code: 'offline', message: 'Noch nicht alles ist gesichert.' };
+    const id = this.owner; if (!id) return { ok: true }; this.host?.leave?.(); // die Beute einer laufenden Reise gehört noch in dieses Konto
+    const r: AccountResult = this.trusted && !this.dirty ? { ok: true } : this.s.status !== 'expired' ? await this.syncNow() : this.dirty ? { ok: false, code: 'offline', message: 'Noch nicht alles ist gesichert.' } : { ok: true };
+    // Vielleicht ist das Konto gelöscht. Dann läge sein Stand nach dem Abmelden nur noch in einer Ablage, zu der nichts mehr führt
+    if (this.note.erased && (this.state.status === 'expired' || (await this.check()) === 'unauthorized') && this.owner === id) await this.bury(id);
+    if (this.owner !== id) return { ok: true }; if (!r.ok && !force) return r.code === 'save_conflict' ? r : { ...r, code: 'offline' };
+    const own = !!this.note.erased && this.hasHeroes; if (own) { const f = await this.copyToGuest(); if (f) return f; this.host!.toast('Dein Spielstand bleibt als Gast auf diesem Gerät.', 'info'); } // weiter offen: sicherheitshalber beides behalten
     // Das Cookie kann nur der Server löschen. Ist er nicht erreichbar, holt es der nächste Start nach.
-    try { await this.d.api.call('POST logout'); } catch { this.write(BYE, '1'); } await this.toGuest(); return { ok: true };
+    try { await this.d.api.call('POST logout'); } catch { this.write(BYE, '1'); } await this.toGuest(own); return { ok: true };
   }
   /** Erloschene Anmeldung: ohne Konto weiterspielen. Der Stand wird Gaststand, der frühere liegt bei den Sicherungen. Die Ablage des Kontos bleibt, falls es das Konto noch gibt. */
   async playAsGuest(): Promise<AccountResult> {
     const id = this.owner, h = this.host; if (!id || !h) return { ok: true }; if (this.s.status !== 'expired') return { ok: false, code: 'invalid_request', message: 'Du bist noch angemeldet. Melde dich zuerst ab.' }; h.leave?.(); await h.flush();
-    if (h.profile.characters.length) { if (!(await this.asGuest(h.profile))) return { ok: false, code: 'internal', message: 'Dein Spielstand lässt sich gerade nicht vom Konto lösen. Es bleibt alles, wie es ist.' }; this.note.asked = false; this.writeNote(); /* beim nächsten Anmelden wieder anbieten */ await this.toGuest(true); } else await this.toGuest(); return { ok: true };
+    const own = this.hasHeroes, f = own ? await this.copyToGuest() : null; if (f) return f; await this.toGuest(own); return { ok: true };
   }
   /** `own`: Der laufende Stand ist der Gaststand (schon geschrieben, siehe `asGuest`); sonst gilt der, der auf dem Gerät liegt */
   private async toGuest(own = false): Promise<void> {
@@ -265,20 +272,28 @@ export class Account implements AccountApi, RoomSave {
     const id = this.owner; if (!id || !this.host) return { ok: false, code: 'unauthorized', message: 'Du bist nicht angemeldet.' }; await this.host.flush();
     // Ging die Antwort auf einen früheren Versuch verloren, war er erfolgreich: Die Anmeldung gilt danach nicht mehr. Der Vermerk übersteht auch das Neuladen.
     try { await this.mine(() => { this.note.erased = true; this.writeNote(); return this.d.api.call('POST delete-account', { password }); }); }
-    catch (e) { const { code } = failed(e); if (code !== 'unauthorized' || !this.note.erased) { if (code !== 'offline') { this.note.erased = undefined; this.writeNote(); } return this.asked(e); } }
+    catch (e) { const { code } = failed(e); if (code !== 'unauthorized' || !this.note.erased) { if (code !== 'offline') this.lives(); return this.asked(e); } }
     if (this.owner === id) await this.erase(id); return { ok: true };
   }
   /** Das Konto ist gelöscht. Seine Ablage weicht erst, wenn der Gaststand sicher geschrieben ist; ein früherer Gaststand liegt danach bei den Sicherungen. */
-  private async erase(id: string) { const h = this.host!; h.leave?.(); await h.flush(); const own = h.profile.characters.length > 0, kept = !own || (await this.inherit(id)); await this.toGuest(own); await this.drop(id, kept); }
+  private erase(id: string): Promise<void> {
+    return this.erasing ??= (async () => { const h = this.host!; h.leave?.(); await h.flush(); const own = this.hasHeroes, kept = !own || (await this.inherit(id)); await this.toGuest(own); await this.drop(id, kept); })().finally(() => { this.erasing = null; });
+  }
+  /** Erst jetzt ist klar, dass das Löschen gelang. */
+  private async bury(id: string) { await this.erase(id); this.host!.toast('Dein Konto ist gelöscht. Der Spielstand auf diesem Gerät bleibt.', 'info'); }
+  /** Der Server hat nach dem Löschversuch noch für dieses Konto geantwortet: Es besteht. */
+  private lives() { if (!this.note.erased) return; this.note.erased = undefined; if (!this.stale) this.writeNote(); }
+  /** Wer ist angemeldet? Eine Antwort auf eine Frage von vor dem Löschversuch sagt über ihn nichts. */
+  private async whoami(): Promise<AccountInfo> { const doubt = this.note.erased, a = await this.d.api.call('GET account'); if (doubt && a.id === this.owner) this.lives(); return a; }
   /** Die Anmeldung gilt nicht mehr. Fehlt noch die Antwort auf das Löschen, ist damit klar: Es gelang. */
   private async lapsed() {
     this.set({ status: 'expired', sync: 'offline' }); const id = this.owner; if (!id || !this.note.erased) return;
-    const work = async () => { if (this.owner !== id || this.s.status !== 'expired') return; await this.erase(id); this.host!.toast('Dein Konto ist gelöscht. Der Spielstand auf diesem Gerät bleibt.', 'info'); }; if (this.host!.idle) await work().catch((e) => console.error('Konto', e)); else this.later = work;
+    const work = async () => { if (this.owner !== id || this.s.status !== 'expired') return; await this.bury(id); }; if (this.host!.idle) await work().catch((e) => console.error('Konto', e)); else this.later = work;
   }
-  /** Meldet ab und löscht den Stand dieses Kontos vom Gerät; im Konto bleibt er. */
-  async forgetDevice(): Promise<AccountResult> { const id = this.owner; if (!id) return { ok: true }; const r = await this.logout(); if (!r.ok) return r; this.write(NOTE + id, null); await this.d.forget(id); return { ok: true }; }
+  /** Meldet ab und löscht den Stand dieses Kontos vom Gerät; im Konto bleibt er. Ist das Konto gelöscht oder das noch offen, bleibt er als Gaststand; wohnt der in der Ablage des Kontos (siehe `inherit`), bleibt sie. */
+  async forgetDevice(): Promise<AccountResult> { const id = this.owner; if (!id) return { ok: true }; const r = await this.logout(); if (!r.ok) return r; if (this.left !== id) { this.write(NOTE + id, null); await this.d.forget(id); } return { ok: true }; }
   /** Kontoaktion nur, wenn die gemeinsame Anmeldung noch zu diesem Fenster gehört: sonst träfe sie das Konto eines anderen */
-  private async mine<T>(work: () => Promise<T>): Promise<T> { if (this.owner && (await this.d.api.call('GET account')).id !== this.owner) throw FOREIGN(); return work(); }
+  private async mine<T>(work: () => Promise<T>): Promise<T> { if (this.owner && (await this.whoami()).id !== this.owner) throw FOREIGN(); return work(); }
   private asked(e: unknown): Fail { const f = failed(e); if (f.code === 'unauthorized') void this.lapsed(); return f; }
   async devices() { try { return { ok: true as const, devices: await this.mine(() => this.d.api.call('GET devices')) }; } catch (e) { return this.asked(e); } }
   async versions() { try { return { ok: true as const, versions: await this.mine(() => this.d.api.call('GET saves')) }; } catch (e) { return this.asked(e); } }

@@ -3,6 +3,8 @@ import { lerp } from '../../core/math';
 import { EliteMods } from '../../sim/registry';
 import type { LobbyPlayer } from '../../contracts/app';
 import type { Actor } from '../../contracts/sim';
+import { hasStatus } from '../figures/status';
+import { InstMesh } from './zonesGl';
 import type { FxKit, FxModule } from './types';
 
 /** Farben der Mitspieler nach ihrem Platz im Raum, dieselben wie in der Anzeige (ui/core/party.ts): einer allein bleibt Seelentürkis */
@@ -40,21 +42,20 @@ export function createRings(k: FxKit): FxModule {
     update(dt, s, cam) { low.update(dt, s, cam); top.update(dt, s, cam); }, reset() { low.reset(); top.reset(); }, dispose() { low.dispose(); top.dispose(); } };
 }
 function ringLayer(k: FxKit, order: number, players: boolean): Required<Pick<FxModule, 'update' | 'reset'>> & FxModule {
-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-  const buf = (n: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }, pos = buf(4), col = buf(4), style = buf(2); g.setAttribute('aPos', pos); g.setAttribute('aCol', col); g.setAttribute('aStyle', style); g.instanceCount = 0;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime: k.ctx.u.uTime, uInk: { value: new THREE.Color('#160f24') } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.visible = false; k.ctx.scene.add(mesh); const fade = new Map<number, number>(), tmp = new THREE.Color(), elite = new Map<string, THREE.Color>();
+  const mesh = new InstMesh(k.ctx.scene, g, m, MAX, ['aPos', 'aCol', 'aStyle'], order), D = mesh.data, fade = new Map<number, { f: number }>(), elite = new Map<string, THREE.Color>();
   const eliteColor = (a: Actor) => { const id = a.elite[0]; if (!id) return VIOLET; let c = elite.get(id); if (!c) elite.set(id, (c = new THREE.Color(EliteMods.find(id)?.color ?? '#b04bff'))); return c; };
   return {
     update(dt, s, cam) {
-      let n = 0; if (s) for (const a of s.state.actors) {
-        if ((a.kind === 'player') !== players || n >= MAX || a.defId === 'training_dummy') continue; const hidden = a.dead || a.y > 2.5 || a.statuses.some((q) => q.id === 'invisible' && a.team === 'foes'); let f = fade.get(a.id) ?? 0; f = Math.max(0, Math.min(1, f + (hidden ? -dt * 3 : dt * 4))); fade.set(a.id, f); if (f <= 0) continue;
-        const x = lerp(a.px, a.x, s.alpha), z = lerp(a.pz, a.z, s.alpha); if (Math.hypot(x - cam.position.x, z - cam.position.z) > 46) continue;
+      mesh.begin(); if (s) for (const a of s.state.actors) {
+        if ((a.kind === 'player') !== players || mesh.n >= MAX || a.defId === 'training_dummy') continue; const hidden = a.dead || a.y > 2.5 || (a.team === 'foes' && hasStatus(a, 'invisible')); let e = fade.get(a.id); if (!e) fade.set(a.id, (e = { f: 0 })); const f = (e.f = Math.max(0, Math.min(1, e.f + (hidden ? -dt * 3 : dt * 4)))); if (f <= 0) continue;
+        const x = lerp(a.px, a.x, s.alpha), z = lerp(a.pz, a.z, s.alpha); if ((x - cam.position.x) ** 2 + (z - cam.position.z) ** 2 > 46 * 46) continue;
         const me = a.id === s.localId, foe = a.team === 'foes', big = foe && (!!a.boss || a.elite.length > 0), st = me ? 0 : !foe ? 1 : big ? 3 : 2, c = me ? GOLD : a.kind === 'player' ? MATES[mateIndex(s.state.actors, s.localId, a, k.ctx.seats?.()) % MATES.length]! : !foe ? TEAL : a.boss ? VIOLET : big ? eliteColor(a) : RED, r = me ? 0.86 : !foe ? (a.kind === 'summon' ? 0.55 : 0.72) : big ? a.radius * 1.35 + 0.35 : a.radius * 1.15 + 0.22;
-        tmp.copy(c); pos.setXYZW(n, x, k.ctx.heightAt(x, z) + 0.05, z, r); col.setXYZW(n, tmp.r, tmp.g, tmp.b, f * (me ? 0.95 : a.kind === 'summon' ? 0.5 : foe && !big ? 0.7 : 0.85) * (a.downed ? 0.5 : 1)); style.setXY(n, st, a.id % 17); n++;
+        const o = mesh.push(); D[o] = x; D[o + 1] = k.ctx.heightAt(x, z) + 0.05; D[o + 2] = z; D[o + 3] = r; D[o + 4] = c.r; D[o + 5] = c.g; D[o + 6] = c.b; D[o + 7] = f * (me ? 0.95 : a.kind === 'summon' ? 0.5 : foe && !big ? 0.7 : 0.85) * (a.downed ? 0.5 : 1); D[o + 8] = st; D[o + 9] = a.id % 17;
       }
-      g.instanceCount = n; mesh.visible = n > 0; if (n) { pos.needsUpdate = col.needsUpdate = style.needsUpdate = true; } if (fade.size > 200) fade.clear();
+      mesh.end(); if (fade.size > 200) fade.clear();
     },
-    reset() { fade.clear(); g.instanceCount = 0; mesh.visible = false; }, dispose() { k.ctx.scene.remove(mesh); g.dispose(); m.dispose(); },
+    reset() { fade.clear(); mesh.begin(); mesh.end(); }, dispose() { mesh.dispose(); },
   };
 }

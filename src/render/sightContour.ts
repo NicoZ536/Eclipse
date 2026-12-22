@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MOVE_GLSL } from './core/move';
 import { SIGHT_GLSL, WIND_GLSL, type WorldUniforms } from './core/world';
 import type { Shape } from './environment/occluders';
+import { primerGeometry } from './geo/primer';
 import { engraveUniforms } from './style/engraving';
 
 const SLOTS = 8, /** Dreiecke, bis zu denen der Umriss viermal versetzt gezeichnet wird */ SLIM = 1600;
@@ -27,18 +28,19 @@ const LINE = `uniform vec3 uInk; varying vec3 vP,vT; ${SIGHT_GLSL} void main(){ 
  * Läuft im normalen Durchgang mit und zeichnet nur die wenigen Objekte vor der Figur; geschlossen kostet es nichts.
  */
 export class SightContour {
-  private masks: THREE.Mesh[] = []; private lines: THREE.Mesh[] = []; private home = new THREE.Matrix4(); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material;
+  private masks: THREE.Mesh[] = []; private lines: THREE.InstancedMesh[] = []; private home = new THREE.Matrix4(); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material;
   constructor(scene: THREE.Scene, u: WorldUniforms) {
-    const none = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['aMat', 4], ['aUv', 2], ['aMove', 4]] as const) none.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
+    const none = primerGeometry(['position', 'normal', 'aMat', 'aUv', 'aMove']);
     const uniforms = { uTime: u.uTime, uMotion: u.uMotion, uMood: u.uMood, uWinA: u.uWinA, uWinB: u.uWinB, uInk: engraveUniforms.uInk, uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution }, base = { uniforms, side: THREE.DoubleSide, depthWrite: false, stencilWrite: true, stencilRef: 1, toneMapped: false };
     const mask = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(false), fragmentShader: MASK, depthTest: false, colorWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
     const line = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
     this.push = line; this.turn = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true, true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
-    for (let i = 0; i < SLOTS; i++) for (const [list, mat, order] of [[this.masks, mask, 1], [this.lines, line, 1.5]] as const) { const m = mat === line ? new THREE.InstancedMesh(none, mat, 4) : new THREE.Mesh(none, mat); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.visible = false; m.renderOrder = order; list.push(m); scene.add(m); }
+    const add = (m: THREE.Mesh, order: number) => { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.visible = false; m.renderOrder = order; scene.add(m); };
+    for (let i = 0; i < SLOTS; i++) { const a = new THREE.Mesh(none, mask), b = new THREE.InstancedMesh(none, line, 4); this.masks.push(a); this.lines.push(b); add(a, 1); add(b, 1.5); }
     const spare = new THREE.InstancedMesh(none, this.turn, 1); spare.visible = false; scene.add(spare); /* nie gezeigt: so kennt das Vorwärmen (warm.ts) auch die zweite Fassung der Linie */
   }
   /** Lage als Verweis: bewegte Netze rechnen ihre Matrix erst beim Zeichnen neu */
   show(shapes: readonly Shape[]) {
-    for (let i = 0; i < SLOTS; i++) { const s = shapes[i]; for (const m of [this.masks[i]!, this.lines[i]!]) { m.visible = !!s; m.matrixWorld = s?.matrix ?? this.home; if (s) m.geometry = s.geo; if (s && m instanceof THREE.InstancedMesh) { const slim = (s.geo.index?.count ?? 1e9) < SLIM * 3; m.material = slim ? this.turn : this.push; m.count = slim ? 4 : 1; } } }
+    for (let i = 0; i < SLOTS; i++) { const s = shapes[i], a = this.masks[i]!, b = this.lines[i]!; a.visible = b.visible = !!s; if (!s) { a.matrixWorld = b.matrixWorld = this.home; continue; } a.matrixWorld = b.matrixWorld = s.matrix; a.geometry = b.geometry = s.geo; const slim = (s.geo.index?.count ?? 1e9) < SLIM * 3; b.material = slim ? this.turn : this.push; b.count = slim ? 4 : 1; }
   }
 }

@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { SIGHT_GLSL, SIGHT_INK, type WorldMatOpts } from '../../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../../style/engraving';
+import { primerGeometry } from '../../geo/primer';
 import type { EnvCtx } from '../types';
 
 /**
  * Stoffe beweglicher Objekte. `solid` ist das Weltmaterial mit eigenem Zustand je Objekt (Leuchten, Verkohlen, Schimmer, Versinken);
  * alle teilen ein Programm und werden wiederverwendet. Effektstoffe zeichnen Flammen, Strahlen, Portal und Schleier als Linienzüge.
  */
-export interface Solid { mat: THREE.MeshLambertMaterial; /** Leuchtfaktor, Schimmer 0..1, Wuchs 0..1, Tonwertfaktor */ k: THREE.Vector4; /** Schimmerfarbe */ hi: THREE.Color }
+export interface Solid { mat: THREE.MeshLambertMaterial; /** nur bei Hohem: Fassung mit Sichtfenster. Sie enthält `discard` und gilt darum nur, solange eines im Objekt offen steht (Occluders.track) */ window?: THREE.MeshLambertMaterial; /** Leuchtfaktor, Schimmer 0..1, Wuchs 0..1, Tonwertfaktor */ k: THREE.Vector4; /** Schimmerfarbe */ hi: THREE.Color }
 export interface SolidOpts { hatch?: number; tall?: boolean }
 export type FxKind = 'flame' | 'rays' | 'portal' | 'veil' | 'firewall' | 'bed';
 export interface FxMat { mat: THREE.ShaderMaterial; /** Deckung, Phase, Breite, Länge */ k: THREE.Vector4; a: THREE.Color; b: THREE.Color }
@@ -68,20 +69,21 @@ const FRAG: Record<FxKind, string> = {
    c=mix(c,uInk,1.-smoothstep(.03-aa,.03+aa,d)); done(c,.94*smoothstep(0.,.1,uK.x)); }`,
 };
 export interface Materials { /** tall: hoch genug, um Figuren zu verdecken (Sichtfenster) */ solid(o?: SolidOpts): Solid; free(m: Solid | FxMat): void; fx(kind: FxKind, a: string, b: string): FxMat; /** unsichtbare Netze zum Vorübersetzen */ warm: THREE.Group; dispose(): void }
+/** Meldet ein Netz samt Fensterwechsel bei den Verdeckungen an */
+export const trackSolid = (ctx: EnvCtx, mesh: THREE.Mesh, m: Solid) => ctx.occluders.track(mesh, m.k, (open) => { mesh.material = open ? m.window! : m.mat; });
 
 export function createMaterials(ctx: EnvCtx): Materials {
-  const pool = new Map<string, Solid[]>(), fxPool = new Map<FxKind, FxMat[]>(), all: THREE.Material[] = [], keyOf = new Map<Solid | FxMat, string>(), warm = new THREE.Group(), dot = new THREE.BufferGeometry(); warm.visible = false;
   // Three.js übersetzt für Netze mit und ohne Normalen zwei Fassungen, prüft beim Wechsel des Netzes aber nicht darauf. Effektflächen haben deshalb nirgends Normalen: Sonst blieb hier eine Fassung ungenutzt und kam erst im Kampf dran.
-  const flat = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 4], ['aMat', 4], ['aMove', 4], ['aUv', 2], ['aC', 4]] as const) { const a = new THREE.BufferAttribute(new Float32Array(c * 3), c); dot.setAttribute(n, a); if (n !== 'normal') flat.setAttribute(n, a); }
+  const pool = new Map<string, Solid[]>(), fxPool = new Map<FxKind, FxMat[]>(), all: THREE.Material[] = [], keyOf = new Map<Solid | FxMat, string>(), warm = new THREE.Group(), dot = primerGeometry(), flat = primerGeometry(['position', 'uv']), strip = primerGeometry(['position', 'uv', 'aC']); warm.visible = false;
   const M: Materials = {
     warm,
     solid(o = {}) {
       const key = `${o.hatch ?? 1}${o.tall ? 't' : ''}`, f = pool.get(key)?.pop(); if (f) return f;
-      const w: WorldMatOpts = { local: true, side: THREE.DoubleSide, hatch: o.hatch, hole: o.tall, key: 'live', head: 'uniform vec4 uK; uniform vec3 uHi;', vhead: 'uniform vec4 uK;',
+      const w: WorldMatOpts = { local: true, side: THREE.DoubleSide, hatch: o.hatch, firm: o.tall, key: 'live', head: 'uniform vec4 uK; uniform vec3 uHi;', vhead: 'uniform vec4 uK;',
         vertex: 'if(uK.z<1.){ float gx=fract(sin(floor(position.x*1.9)*41.3)*91.7); wP.y-=(1.-smoothstep(gx*.35,.65+gx*.35,uK.z))*2.9; }',
         fragColor: `float lit0=smoothstep(.5,.56,vSurf.x); glowAdd*=uK.x; alb=mix(alb,vec3(dot(alb,vec3(.33)))*.55+.08,max(lit0,vSurf.x)*(1.-min(uK.x,1.))); toneK*=uK.w; float shn=fract(dot(vWPos,vec3(.1,.22,.06))-uTime*.26),shw=fwidth(shn)+1e-5; glowAdd+=uHi*uK.y*(1.-lit0)*.5*((1.-smoothstep(.0045,.0045+shw,abs(shn-.05)))+(1.-smoothstep(.002,.002+shw,abs(shn-.064))));` };
-      const base = ctx.material(w), mat = base.clone(), k = new THREE.Vector4(1, 0, 1, 1), hi = new THREE.Color(1, 1, 1);
-      mat.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uK = { value: k }; s.uniforms.uHi = { value: hi }; }; mat.customProgramCacheKey = () => base.customProgramCacheKey(); all.push(mat); const q = { mat, k, hi }; keyOf.set(q, key); return q;
+      const k = new THREE.Vector4(1, 0, 1, 1), hi = new THREE.Color(1, 1, 1), own = (w: WorldMatOpts) => { const base = ctx.material(w), mat = base.clone(); mat.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uK = { value: k }; s.uniforms.uHi = { value: hi }; }; mat.customProgramCacheKey = () => base.customProgramCacheKey(); all.push(mat); return mat; };
+      const q: Solid = { mat: own(w), k, hi, ...(o.tall ? { window: own({ ...w, firm: false, hole: true }) } : {}) }; keyOf.set(q, key); return q;
     },
     fx(kind, a, b) {
       const f = fxPool.get(kind)?.pop(); if (f) { f.a.set(a); f.b.set(b); f.k.set(1, 0, 1, 1); return f; }
@@ -89,8 +91,8 @@ export function createMaterials(ctx: EnvCtx): Materials {
       const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + FRAG[kind], defines: kind === 'flame' || ray ? { BILL: 1 } : kind === 'veil' || kind === 'firewall' ? { STRIP: 1 } : {}, uniforms: { uK: { value: k }, uA: { value: A }, uB: { value: B }, uTime: ctx.u.uTime, uInk: engraveUniforms.uInk, uLinePx: engraveUniforms.uLinePx, uWinA: ctx.u.uWinA, uWinB: ctx.u.uWinB }, transparent: true, /* ohne Tiefe: sonst bekäme jeder Reststrich der Scheibe im Sichtfenster eine Tuschekante */ depthWrite: false, side: THREE.DoubleSide, blending: ray ? THREE.AdditiveBlending : THREE.NormalBlending }); all.push(mat); const q = { mat, k, a: A, b: B }; keyOf.set(q, kind); return q;
     },
     free(m) { const key = keyOf.get(m)!; if ('hi' in m) { m.k.set(1, 0, 1, 1); let l = pool.get(key); if (!l) pool.set(key, (l = [])); l.push(m); } else { let l = fxPool.get(key as FxKind); if (!l) fxPool.set(key as FxKind, (l = [])); l.push(m); } },
-    dispose() { for (const m of all) m.dispose(); dot.dispose(); flat.dispose(); warm.clear(); },
+    dispose() { for (const m of all) m.dispose(); dot.dispose(); flat.dispose(); strip.dispose(); warm.clear(); },
   };
   const hold: (Solid | FxMat)[] = [M.solid(), M.solid({ tall: true }), M.fx('flame', '#fff', '#fff'), M.fx('rays', '#fff', '#fff'), M.fx('portal', '#fff', '#fff'), M.fx('veil', '#fff', '#fff'), M.fx('firewall', '#fff', '#fff'), M.fx('bed', '#fff', '#fff')];
-  for (const h of hold) { const m = new THREE.Mesh('hi' in h ? dot : flat, h.mat); m.receiveShadow = true; warm.add(m); M.free(h); } return M;
+  for (const h of hold) { const solid = 'hi' in h; for (const mat of [h.mat, solid ? h.window : undefined]) if (mat) { const m = new THREE.Mesh(solid ? dot : 'STRIP' in (mat.defines ?? {}) ? strip : flat, mat); m.receiveShadow = true; m.castShadow = ctx.q.shadows && solid; /* auch die Schattenfassungen vorwärmen */ warm.add(m); } M.free(h); } return M;
 }

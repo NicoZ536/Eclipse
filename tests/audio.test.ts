@@ -20,7 +20,7 @@ class FakeCtx extends EventTarget {
   createGain = node; createDynamicsCompressor = node; createMediaElementSource = node;
   createStereoPanner() { const p = { ...node(), pan: { set value(v: number) { pans.push(v); } } }; return p; }
   createBuffer(_c: number, n: number) { const d = new Float32Array(n); return { getChannelData: () => d }; }
-  createBufferSource() { const s: any = { buffer: null, playbackRate: {}, connect: (n: any) => n, onended: null, stopped: false, start() { started.push({ file: s.buffer.file ?? 'synth', src: s }); }, stop() { s.stopped = true; } }; return s; }
+  createBufferSource() { const s: any = { buffer: null, disconnect() {}, playbackRate: {}, connect: (n: any) => n, onended: null, stopped: false, start() { started.push({ file: s.buffer.file ?? 'synth', src: s }); }, stop() { s.stopped = true; } }; return s; }
   async decodeAudioData(raw: any) { if (raw === 'kaputt') throw new Error('EncodingError'); return { file: raw }; }
 }
 class FakeAudio extends EventTarget {

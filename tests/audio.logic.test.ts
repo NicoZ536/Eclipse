@@ -36,13 +36,23 @@ describe('Platz für die Sprechstimme', () => {
   /** folgt den Verbindungen von der Quelle zum Ausgang und multipliziert die Regler */
   const setup = () => {
     const srcs: any[] = [], out = { out: true }, gain = () => { const g: any = { gain: { value: 1, setTargetAtTime(v: number) { this.value = v; } }, connect: (n: any) => (g.next = n), disconnect() {} }; return g; };
-    const ctx: any = { state: 'running', currentTime: 1, sampleRate: 8000, createGain: gain, createBuffer: (_c: number, n: number) => ({ duration: 1, getChannelData: () => new Float32Array(n) }), createBufferSource: () => { const s: any = { playbackRate: {}, connect: (n: any) => (s.next = n), start() {}, stop() {} }; srcs.push(s); return s; } };
+    const ctx: any = { state: 'running', currentTime: 1, sampleRate: 8000, createGain: gain, createBuffer: (_c: number, n: number) => ({ duration: 1, getChannelData: () => new Float32Array(n) }), createBufferSource: () => { const s: any = { disconnect() {}, playbackRate: {}, connect: (n: any) => (s.next = n), start() {}, stop() {} }; srcs.push(s); return s; } };
     const p = new Player(ctx, out as any, '', () => 0), level = (name: string, prio: Prio) => { ctx.currentTime += 1; p.play({ name, vol: 1, prio }); let k = 1, n = srcs.at(-1).next.next; while (n !== out) { k *= n.gain.value; n = n.next; } return k; }; return { p, level };
   };
   it('senkt Beiwerk und Normales um 4 bis 6 dB, Eigenes, Warnung und Parade nicht', () => {
     const { p, level } = setup(), db = 20 * Math.log10(TALK_DUCK); expect(db).toBeLessThan(-4); expect(db).toBeGreaterThan(-6); expect(level('step', PRIO.back)).toBe(1);
     p.talk(true); expect(level('step', PRIO.back)).toBeCloseTo(TALK_DUCK); expect(level('slam', PRIO.normal)).toBeCloseTo(TALK_DUCK); expect(level('hit', PRIO.own)).toBe(1); expect(level('warn', PRIO.key)).toBe(1); expect(level('parry', PRIO.key)).toBe(1); expect(level('step', PRIO.back)).toBeCloseTo(TALK_DUCK);
     p.talk(false); expect(level('step', PRIO.back)).toBe(1);
+  });
+});
+
+describe('Nichts bleibt am Bus hängen', () => {
+  it('nach dem Abspielen ist jeder Knoten des Klangs abgehängt, auch das Panorama', () => {
+    const wired = new Set<object>(), srcs: any[] = [], node = (o: object = {}) => { const n: any = { gain: { value: 1, setTargetAtTime() {} }, pan: { value: 0 }, connect: (to: any) => { wired.add(n); return to; }, disconnect: () => { wired.delete(n); }, ...o }; return n; };
+    const ctx: any = { state: 'running', currentTime: 1, sampleRate: 8000, createGain: () => node(), createStereoPanner: () => node(), createBuffer: (_c: number, n: number) => ({ duration: 1, getChannelData: () => new Float32Array(n) }), createBufferSource: () => { const s = node({ playbackRate: {}, start() {}, stop() {} }); srcs.push(s); return s; } };
+    const p = new Player(ctx, node(), '', () => 0), idle = wired.size;
+    for (let i = 0; i < 20; i++) { ctx.currentTime += 1; p.play({ name: 'slam', vol: 1, prio: PRIO.normal, at: { x: 5, z: -3 } }); expect(wired.size).toBeGreaterThan(idle + 2); srcs.at(-1).onended(); }
+    expect(srcs).toHaveLength(20); expect(wired.size).toBe(idle);
   });
 });
 
@@ -91,7 +101,7 @@ describe('Verzögerte Einschläge', () => {
 
 describe('Stimmen', () => {
   const setup = () => {
-    const played: { f: string; src: any }[] = [], ctx: any = { currentTime: 1, createGain: () => ({ gain: { value: 1, setTargetAtTime() {} }, connect: (n: any) => n, disconnect() {} }), decodeAudioData: async (f: string) => ({ f }), createBufferSource() { const s: any = { connect: (n: any) => n, stopAt: 0, start() { played.push({ f: s.buffer.f, src: s }); }, stop(t: number) { s.stopAt = t; } }; return s; } };
+    const played: { f: string; src: any }[] = [], ctx: any = { currentTime: 1, createGain: () => ({ gain: { value: 1, setTargetAtTime() {} }, connect: (n: any) => n, disconnect() {} }), decodeAudioData: async (f: string) => ({ f }), createBufferSource() { const s: any = { disconnect() {}, connect: (n: any) => n, stopAt: 0, start() { played.push({ f: s.buffer.f, src: s }); }, stop(t: number) { s.stopAt = t; } }; return s; } };
     vi.stubGlobal('fetch', async (u: string) => ({ ok: true, status: 200, arrayBuffer: async () => u })); for (const t of ['A', 'B', 'Z']) MANIFEST.voice[voiceKey(t)] = t; return { s: new Speech(ctx, {} as any, ''), played, ctx };
   };
   it('Weiterklicken blendet kurz aus statt abzuhacken', async () => { const { s, played, ctx } = setup(); s.say('A', 'd'); await flush(); s.say('B', 'e'); await flush(); expect(played.map((p) => p.f)).toEqual(['A', 'B']); expect(played[0]!.src.stopAt).toBeGreaterThan(ctx.currentTime); expect(played[0]!.src.stopAt).toBeLessThan(ctx.currentTime + 0.15); });

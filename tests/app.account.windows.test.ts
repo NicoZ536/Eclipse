@@ -1,7 +1,7 @@
 /** Abläufe, in denen beim Abgleich früher Fortschritt verloren ging oder im falschen Konto landete. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PASSWORD, cleanup, envelope, profile, serve } from './server.kit';
-import { type Win, device, kept, sleep, srv, stub } from './app.account.kit';
+import { PASSWORD, type Served, cleanup, envelope, profile, serve } from './server.kit';
+import { type Mode, type Win, device, kept, sleep, srv, stub } from './app.account.kit';
 import { seal } from '../src/meta/saving/envelope';
 import { ownerMark } from '../src/meta/saving/compare';
 beforeEach(stub); afterEach(async () => { await cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -71,6 +71,9 @@ describe('Schlechte Verbindung', () => {
   it('hält einen fremden Stand weiterhin für einen Konflikt', async () => {
     const { s, d, a } = await start(), b = await device(s).open(); await b.account.login('Mira', PASSWORD); d.rule = (m) => (m === 'PUT' ? 'offline' : 'ok'); a.gold_(10); await sleep(100); b.gold_(50); await gold(s, 50); d.rule = () => 'ok'; expect(await a.settle('conflict')).toBe('conflict'); expect((await srv(s))!.gold).toBe(50);
   });
+  it('nennt den Stand erst nach dem Abgleich gesichert', async () => {
+    const { s, d, a } = await start(), b = await device(s).open(); await b.account.login('Mira', PASSWORD); b.gold_(9); await gold(s, 9); a.die(); const c = await d.open(null, false); d.rule = (m, p) => (m === 'GET' && p === 'api/save' ? 'hold' : 'ok'); const done = c.account.connect(); await until(() => d.held.length); expect([c.st.status, c.st.sync, c.gold]).toEqual(['active', 'pending', 0]); d.held.forEach((f) => f()); await done; expect([c.st.sync, c.gold]).toEqual(['saved', 9]);
+  });
   it('holt ein gescheitertes Laden nach dem Anmelden nach', async () => {
     const { s } = await start(), d = device(s); let n = 0; d.rule = (m, p) => (m === 'GET' && p === 'api/save' && n++ === 0 ? 'offline' : 'ok'); const c = await d.open(); await c.account.login('Mira', PASSWORD); expect([c.names, c.account.roomReady]).toEqual(['', false]); expect((await c.account.syncNow()).ok).toBe(true); expect([c.names, c.st.sync, c.account.roomReady]).toEqual(['Held', 'saved', true]);
   });
@@ -98,6 +101,27 @@ describe('Abmelden und Löschen', () => {
   });
   it('behält den Stand, wenn die Antwort auf das Löschen verloren geht', async () => {
     const { d, a } = await start(); a.gold_(7); d.rule = (_m, p) => (p.includes('delete-account') ? 'lost' : 'ok'); expect((await a.account.deleteAccount(PASSWORD)).ok).toBe(false); d.rule = () => 'ok'; expect((await a.account.deleteAccount(PASSWORD)).ok).toBe(true); expect([a.st.status, a.names, a.gold]).toEqual(['guest', 'Held', 7]);
+  });
+  describe('Abmelden, während offen ist, ob das Löschen gelang', () => {
+    /** Alles übertragen, dann löschen: `lost` = gelungen, Antwort weg · `offline` = nie angekommen */
+    const doubt = async (how: Mode) => { const x = await start(); x.a.gold_(7); await gold(x.s, 7); await x.a.settle(); x.d.rule = (_m, p) => (p.includes('delete-account') ? how : 'ok'); expect(await x.a.account.deleteAccount(PASSWORD)).toMatchObject({ code: 'offline' }); expect(x.a.st).toMatchObject({ status: 'active', sync: 'saved' }); x.d.rule = () => 'ok'; return x; };
+    const seen = (w: Win) => [w.st.status, w.names, w.gold], GONE = 'Dein Konto ist gelöscht. Der Spielstand auf diesem Gerät bleibt.';
+    for (const how of ['logout', 'forgetDevice'] as const) {
+      it(`${how}: gelöscht, der Stand wird Gaststand`, async () => { const { d, a } = await doubt('lost'); expect(await a.account[how]()).toEqual({ ok: true }); expect(seen(a)).toEqual(['guest', 'Held', 7]); expect(a.toasts).toContain(GONE); a.die(); expect(seen(await d.open())).toEqual(['guest', 'Held', 7]); });
+      it(`${how}: ohne Netz bleibt der Stand sicherheitshalber als Gaststand`, async () => { const { d, a } = await doubt('lost'); d.rule = () => 'offline'; expect(await a.account[how]()).toEqual({ ok: true }); expect(seen(a)).toEqual(['guest', 'Held', 7]); a.die(); d.rule = () => 'ok'; const b = await d.open(); expect([...seen(b), d.net.cookie]).toEqual(['guest', 'Held', 7, '']); });
+      it(`${how}: besteht das Konto noch, liegt danach wie sonst der frühere Gaststand da`, async () => { const { s, a } = await doubt('offline'); expect(await a.account[how]()).toEqual({ ok: true }); expect(seen(a)).toEqual(['guest', '', 0]); expect(a.toasts).not.toContain(GONE); await a.account.login('Mira', PASSWORD); expect([...seen(a), (await srv(s))!.gold]).toEqual(['active', 'Held', 7, 7]); });
+    }
+    it('auch mit Offenem: gelöscht, ohne Rückfrage', async () => { const { a } = await doubt('lost'); a.app.profile.resources.gold = 8; expect(await a.account.logout()).toEqual({ ok: true }); expect(seen(a)).toEqual(['guest', 'Held', 8]); expect(a.toasts.filter((t) => t === GONE)).toHaveLength(1); });
+    it('auch mit Offenem und ohne Netz: erst die Rückfrage, dann als Gaststand', async () => { const { d, a } = await doubt('lost'); d.rule = () => 'offline'; a.gold_(8); expect(await a.account.logout()).toMatchObject({ ok: false, code: 'offline' }); expect(a.st.status).toBe('active'); expect(await a.account.logout(true)).toEqual({ ok: true }); expect(seen(a)).toEqual(['guest', 'Held', 8]); });
+    it('bestand das Konto doch, fragt das nächste Anmelden bei gleichem Stand nichts', async () => { const { s, d, a } = await doubt('offline'); d.rule = () => 'offline'; await a.account.logout(); expect(seen(a)).toEqual(['guest', 'Held', 7]); d.rule = () => 'ok'; await a.account.login('Mira', PASSWORD); expect([a.st.choice, ...seen(a), (await srv(s))!.gold]).toEqual([null, 'active', 'Held', 7, 7]); });
+    it('meldet nicht ab, wenn sich der Gaststand nicht schreiben lässt', async () => { quiet(); const { d, a } = await doubt('lost'); d.rule = () => 'offline'; const set = d.ls.setItem; d.ls.setItem = (k: string, v: string) => { if (k.startsWith('rogue-duo-eclipse:') && !/^rogue-duo-eclipse:[\w-]{4,}:/.test(k)) throw new Error('QuotaExceededError'); set(k, v); }; expect(await a.account.logout(true)).toMatchObject({ ok: false, code: 'internal' }); expect(seen(a)).toEqual(['active', 'Held', 7]); });
+    /** Danach meldet ein anderes Gerät alle ab: Das ist kein gelöschtes Konto. */
+    const expelled = async (s: Served, a: Win) => { const b = await device(s).open(); await b.account.login('Mira', PASSWORD); expect((await b.account.logoutAll()).ok).toBe(true); a.gold_(9); await until(() => a.st.status !== 'active'); await sleep(50); expect(seen(a)).toEqual(['expired', 'Held', 9]); expect(a.toasts).not.toContain(GONE); };
+    it('vergisst den Löschversuch, sobald der Server wieder einen Stand annimmt', async () => { const { s, a } = await doubt('offline'); a.gold_(8); await gold(s, 8); await a.settle(); await expelled(s, a); });
+    it('… und sobald er beim Zurückkehren noch für das Konto antwortet', async () => { const { s, a } = await doubt('offline'); (a.account as any).lastCheck = 1; await a.account.wake(true); await expelled(s, a); });
+    it('aber nicht durch die Antwort auf etwas, das vor dem Löschen hinausging', async () => {
+      const { d, a } = await start(); await sleep(100); d.rule = (m, p) => (m === 'PUT' ? 'late' : p.includes('delete-account') ? 'lost' : 'ok'); a.gold_(8); await until(() => d.held.length); await sleep(100); expect(await a.account.deleteAccount(PASSWORD)).toMatchObject({ code: 'offline' }); d.rule = () => 'ok'; d.held.forEach((f) => f()); expect(await a.settle()).toBe('saved'); expect(await a.account.logout()).toEqual({ ok: true }); expect(seen(a)).toEqual(['guest', 'Held', 8]);
+    });
   });
   it('behält den Stand auch bei fast vollem Gerätespeicher', async () => {
     quiet(); const s = await serve(), d = device(s, { quota: 14_000 }), g: Win = await d.open(); g.hero('Gast'); await g.account.register('Mira', PASSWORD); await g.account.choose('later'); for (let i = 0; i < 5; i++) g.hero(`Held${i}`); await sleep(300); expect((await g.account.deleteAccount(PASSWORD)).ok).toBe(true); g.die(); expect((await d.open()).names).toBe('Held0,Held1,Held2,Held3,Held4');

@@ -46,9 +46,9 @@ interface Vis { id: number; l: Look; pts: Float32Array; n: number; x: number; y:
 export function createProjectiles(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), heads = new InstMesh(ctx.scene, unitQuad(), drawMaterial(u, HEAD_VERT, HEAD_FRAG), CAP * 2, ['iPos', 'iDir', 'iSt'], 9), H = heads.data, bodies = new SolidBatch(ctx, shotGeometries(), CAP);
   // Schweife: ein dynamisches Netz aus Bändern fester Länge
-  const V = CAP * N * 2, pos = new Float32Array(V * 4), tan = new Float32Array(V * 4), st = new Float32Array(V * 4), geo = new THREE.BufferGeometry(), at = [pos, tan, st].map((a) => new THREE.BufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage)), ix: number[] = [];
+  const V = CAP * N * 2, T = new Float32Array(V * 12), geo = new THREE.BufferGeometry(), buf = new THREE.InterleavedBuffer(T, 12).setUsage(THREE.DynamicDrawUsage), span = { start: 0, count: 0 }, ix: number[] = [];
   for (let r = 0; r < CAP; r++) for (let i = 0; i < N - 1; i++) { const a = (r * N + i) * 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); }
-  geo.setIndex(ix); ['aPos', 'aTan', 'aSt'].forEach((n, i) => geo.setAttribute(n, at[i]!)); const tmat = drawMaterial(u, TRAIL_VERT, TRAIL_FRAG), trail = new THREE.Mesh(geo, tmat); trail.frustumCulled = false; trail.matrixAutoUpdate = false; trail.renderOrder = 8; trail.visible = false; ctx.scene.add(trail);
+  geo.setIndex(ix); ['aPos', 'aTan', 'aSt'].forEach((n, i) => geo.setAttribute(n, new THREE.InterleavedBufferAttribute(buf, 4, i * 4))); const tmat = drawMaterial(u, TRAIL_VERT, TRAIL_FRAG), trail = new THREE.Mesh(geo, tmat); trail.frustumCulled = false; trail.matrixAutoUpdate = false; trail.renderOrder = 8; trail.visible = false; ctx.scene.add(trail);
   const live = new Map<number, Vis>(), free: Vis[] = [], white = new THREE.Color(1, 1, 1); let tick = 0, ribbons = 0;
 
   const head = (v: Vis, style: number, x: number, y: number, z: number, size: number, a: number) => { const o = heads.push(); if (o < 0) return; H[o] = x; H[o + 1] = y; H[o + 2] = z; H[o + 3] = style; H[o + 4] = Math.sin(v.dir); H[o + 5] = Math.cos(v.dir); H[o + 6] = size; H[o + 7] = v.seed; H[o + 8] = palIndex(v.l.pal); H[o + 9] = v.age; H[o + 10] = v.foe ? 1 : 0; H[o + 11] = a; };
@@ -58,7 +58,7 @@ export function createProjectiles(kit: FxKit): FxModule {
       // Punkt 0 = Kopf, danach die Stützpunkte der Bahn; fehlende fallen auf den letzten
       const j = Math.min(i - 1, v.n - 1) * 3, x = i ? P[j]! : v.x, y = i ? P[j + 1]! : v.y, z = i ? P[j + 2]! : v.z, q = Math.min(i, v.n - 1) * 3, nx = P[q]!, ny = P[q + 1]!, nz = P[q + 2]!; let tx = x - nx, ty = y - ny, tz = z - nz; if (tx * tx + ty * ty + tz * tz < 1e-6) { tx = Math.sin(v.dir); ty = 0; tz = Math.cos(v.dir); }
       const uu = Math.min(1, i > v.n ? 1 : i ? (i - 1 + tip) / (N - 2) : 0), full = Math.min(1, uu * ((N - 2) / Math.max(1, Math.min(N - 2, v.n - 1 + tip))));
-      for (let s = 0; s < 2; s++) { const o = (base + i * 2 + s) * 4; pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = s ? 1 : -1; tan[o] = tx; tan[o + 1] = ty; tan[o + 2] = tz; tan[o + 3] = wid; st[o] = code; st[o + 1] = full; st[o + 2] = v.seed; st[o + 3] = k; }
+      for (let s = 0; s < 2; s++) { const o = (base + i * 2 + s) * 12; T[o] = x; T[o + 1] = y; T[o + 2] = z; T[o + 3] = s ? 1 : -1; T[o + 4] = tx; T[o + 5] = ty; T[o + 6] = tz; T[o + 7] = wid; T[o + 8] = code; T[o + 9] = full; T[o + 10] = v.seed; T[o + 11] = k; }
     }
   }
   const lobs: Lob[] = [], stars = new Map<number, Lob>(); let lobId = -1;
@@ -105,9 +105,9 @@ export function createProjectiles(kit: FxKit): FxModule {
         if (left > FALL) { const dummy = { dir: 0, seed: (z.id * 0.618) % 1, l: LOB.meteor, age: 0, foe: false } as Vis; head(dummy, HEAD.blot, z.x, g0 + 0.06, z.z, z.shape.r * 0.42 * (z.t / z.arm + 0.2), 0.5 * Math.min(1, z.t * 4)); continue; }
         if (!q) stars.set(z.id, (q = { v: make(LOB.meteor, z.id, (z.id * 0.618) % 1, z.team === 'foes', 0.62 + z.shape.r * 0.2), x: z.x, z: z.z, x2: 0, z2: 0, t: 0, dur: 0, seen: 0, from: 0, arc: 0, blot: 0 })); q.seen = tick; const off = (1 - k) * HIGH; q.v.x = z.x + off * FROM[0]; q.v.z = z.z + off * FROM[1]; q.v.y = g0 + 0.3 + off; air(q.v, z.x, z.z, k, z.shape.r * 0.42, dt);
       }
-      for (const [id, q] of stars) if (q.seen !== tick) stars.delete(id);
+      if (stars.size) for (const [id, q] of stars) if (q.seen !== tick) stars.delete(id);
       for (const v of live.values()) { if (v.seen !== tick) { v.out = v.out < 0 ? 0 : v.out + dt; if (v.out >= FADE) { live.delete(v.id); if (free.length < 48) free.push(v); continue; } } ribbon(v); }
-      heads.end(); bodies.end(); trail.visible = ribbons > 0; geo.setDrawRange(0, ribbons * (N - 1) * 6); if (ribbons) for (const a of at) { a.clearUpdateRanges(); a.addUpdateRange(0, ribbons * N * 8); a.needsUpdate = true; }
+      heads.end(); bodies.end(); trail.visible = ribbons > 0; geo.setDrawRange(0, ribbons * (N - 1) * 6); if (ribbons) { span.start = 0; span.count = ribbons * N * 24; buf.updateRanges.length = 0; buf.updateRanges.push(span); buf.needsUpdate = true; }
     },
     reset() { live.clear(); lobs.length = 0; stars.clear(); heads.begin(); heads.end(); bodies.begin(); bodies.end(); trail.visible = false; },
     dispose() { live.clear(); heads.dispose(); bodies.dispose(); ctx.scene.remove(trail); geo.dispose(); tmat.dispose(); },
