@@ -2,7 +2,7 @@ import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, tube, type V3 } from '../../geo/Part';
 import type { Kit } from '../kit';
 import { yard } from './walls';
-import { barrel, beam, crate, DYE, emblem, group, heap, ivy, lantern, palette, pole, post, sack, slab, tinted, weeds, type Pal } from './parts';
+import { barrel, beam, crate, DYE, emblem, group, heap, ivy, lantern, palette, pole, post, sack, slab, tinted, weeds, threshold, type Pal } from './parts';
 import { awning, sheet, type Surf } from './surface';
 
 /** Speichenrad, Achse entlang z */
@@ -53,7 +53,7 @@ function rug(k: Kit, x: number, z: number, ry: number, w: number, d: number, c: 
 
 export function buildMarket(k: Kit, v: number) {
   const pal = palette(k, v), cream = tinted(['#9a917e', '#a89c84', DYE.linen, '#c6ba9e'][v]!, '#7a705a', SURF.cloth), umber = tinted(['#7a7064', '#857662', DYE.umber, '#85735a'][v]!, '#4a4034', SURF.cloth), slate = tinted(['#66686e', '#646a74', DYE.slate, '#4b546a'][v]!, '#2c3142', SURF.cloth), slateB = { ...slate, c: '#5e677a' };
-  yard(k, pal, v, 2.95, 2.4, [0.6, 0.35, 0.1, 0][v]!);
+  yard(k, pal, v, 2.95, 2.4, [0.6, 0.35, 0.1, 0][v]!); threshold(k, 0.35, 3.45, -0.08, 'scales', pal, v);
   group(k, { x: -1.35, z: -1.0, ry: 0.16, rz: v ? 0 : -0.2, y: v ? 0 : -0.12, s: v > 2 ? 1.06 : 1 }, (q) => wagon(q, pal, v, cream, umber));
   if (v < 3) group(k, { x: 1.75, z: v ? -0.55 : -0.3, ry: -0.22 }, (q) => stall(q, pal, v, v > 1 ? slate : { ...cream }, v > 1 ? slateB : v ? slate : { ...cream, c: '#8d8474' }, v > 1 ? 2.2 : 1.8, v > 1 ? ['#a58a52', 'jar', '#7a805a', 'roll'] : ['#98805a', 'jar', '#7a805a']));
   else group(k, { x: 1.55, z: -0.85, ry: -0.12 }, (q) => tent(q, pal, slateB, slate));

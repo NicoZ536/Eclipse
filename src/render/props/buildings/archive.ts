@@ -2,7 +2,7 @@ import { SURF, type Paint } from '../../geo/Geo';
 import { box, lathe, Part, plate, tube, type V3 } from '../../geo/Part';
 import type { Kit } from '../kit';
 import { yard } from './walls';
-import { banner, beam, books, bookStack, crystal, DYE, gable, group, ivy, lantern, palette, pole, post, slab, tinted, TOMES, weeds, type Pal } from './parts';
+import { banner, beam, books, bookStack, crystal, DYE, gable, group, ivy, lantern, palette, pole, post, slab, tinted, TOMES, weeds, threshold, type Pal } from './parts';
 import { clad, drum, shingles, spun, type Surf } from './surface';
 
 /** Freistehendes, beidseitig gefülltes Regal unter eigenem Dächlein */
@@ -27,7 +27,7 @@ function hoop(k: Kit, x: number, y: number, z: number, r: number, w: number, rx:
 
 export function buildArchive(k: Kit, v: number) {
   const pal = palette(k, v), blue = ['#6c707a', '#636a78', '#596274', DYE.slate][v]!, tile = tinted(blue, '#2e3444', SURF.wood), R = [1.6, 1.6, 1.62, 1.68][v]!, cx = -0.95, cz = -0.8, H = [2.9, 2.9, 3.25, 3.5][v]!, base = drum(R, cx, 0, cz), door = 0.62;
-  yard(k, pal, v, 2.9, 2.3);
+  yard(k, pal, v, 2.9, 2.3); threshold(k, 0.3, 3.4, 0.12, 'book', pal, v);
   // ---- Turm: Sockelring, Mantel mit Portal und Fenstern, Gesims
   const ang = (u: number) => { let a = u / R; while (a > Math.PI) a -= 6.2832; return a; }, C = 6.2832 * R, win = [1.25, 2.35, -1.25, -2.35], open = (u: number, y: number) => { const a = ang(u); return (Math.abs(a - 0.35) * R < door && y < 1.95) || win.some((w) => Math.abs(a - w) * R < 0.26 && y > 1.5 && y < 2.45); };
   clad(k, drum(R + 0.16, cx, 0, cz), pal.stoneB, { u: [0, C * (1 + 0.16 / R)], v: [0, 0.5], rows: 1, len: 0.8, seg: 1, depth: 0.08, wrap: true, thick: 0.2, hole: (u) => { let a = u / (R + 0.16); if (a > Math.PI) a -= 6.2832; return Math.abs(a - 0.35) * R < door; } });
