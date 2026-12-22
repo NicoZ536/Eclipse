@@ -238,8 +238,9 @@ button.cell.sel{border-color:var(--moon);border-style:solid;background:color-mix
 .phone.port :where(.hv) .specbar button{font-size:max(12px,.78rem);padding:0 .3rem}
 /* Große Schrift in schmaler Spalte: Zeichen weichen den Zahlen, der Knopf den beiden Nebentasten */
 .phone.land :where(.hv) .inv-detail{container-type:size}.phone.land :where(.hv) .inv-doll{container:doll/size}
-/* Sehr flach (Adressleiste sichtbar): Die zehn Plätze gehen vor, Name und Level stehen auch im Charakterfenster */
-@container doll (max-height:272px){.doll .doll-foot{display:none}}
+/* Sehr flach (Adressleiste sichtbar): Die zehn Plätze gehen vor. Zuerst rücken sie zusammen; erst wenn die Schrift dann noch nicht passt, weicht die Namenszeile. Sie steht auch im Charakterfenster. */
+@container doll (max-height:280px){.phone.land .doll .cell{width:44px;height:44px}}
+@container doll (max-height:calc(232px + 1.6rem)){.doll .doll-foot{display:none}}
 /* Sammelauswahl bei großer Schrift: Den Ertrag nennt die Rückfrage, hier zählen Auswahl und Knöpfe */
 @container (max-height:17em){.inv-detail .multi-sum+.detail-foot .yield .res-row{display:none}}
 @container (max-width:15em){.inv-detail .multi-head{gap:0 .3rem}.inv-detail .multi-head h3{font-size:.95rem}.inv-detail .multi-head .btn{padding-inline:.2rem;font-size:max(12px,.82rem);margin-left:auto}}

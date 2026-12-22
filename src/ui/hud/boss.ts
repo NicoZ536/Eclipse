@@ -22,7 +22,7 @@ export class BossBar implements HudPart {
     this.marks.replaceChildren(...phaseNotches(Enemies.find(a.defId as EnemyId)?.boss?.phases).map((p) => h('i', { style: `left:${p * 100}%` })));
   }
   frame(f: HudFrame) {
-    const a = f.boss; if (a && a.id !== this.id) this.bind(a); const up = !!a && !a.dead; if (up && !this.met && (a.hp < a.stats.maxHp || Math.hypot(a.x - f.me.x, a.z - f.me.z) < 15)) this.met = true; if (!a) this.met = false;
+    const a = f.boss; if (a && a.id !== this.id) this.bind(a); const up = !!a && !a.dead; if (up && !this.met && (a.hp < a.stats.maxHp || Math.hypot(a.x - f.eye.x, a.z - f.eye.z) < 15)) this.met = true; if (!a) this.met = false;
     const show = this.met && !!a && a.deadT < 1.2; setClass(this.el, 'on', show); if (!show || !a) return; const hp = a.dead ? 0 : a.hp / a.stats.maxHp, stun = a.action?.id === 'stagger' || a.poise <= 0;
     setClass(this.el, 'veiled', f.veiled); fill(this.life, hp); fill(this.trailEl, this.trail.step(hp, f.dt)); fill(this.shield, a.shield / a.stats.maxHp); fill(this.poise, a.maxPoise ? a.poise / a.maxPoise : 0); setClass(this.poiseEl, 'broken', stun); setClass(this.barEl, 'guarded', a.statuses.some((s) => s.id === 'invulnerable'));
     setText(this.phase, stun ? 'Taumelt' : a.boss && a.boss.phases > 1 ? `Phase ${roman(a.boss.phase)}` : '');

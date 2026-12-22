@@ -13,7 +13,7 @@ import { fromView, mapFit, metres, roomTitle, rumoured, toView } from '../hud/lo
 import { advance, sheetFor, type MapView, type Overview, type Work } from '../hud/mapsheet';
 
 const ROOM: Partial<Record<RoomType, [glyph: string, label: string]>> = {
-  start: ['door', 'Ankunft'], combat: ['daggers', 'Kampfplatz'], elite: ['skull', 'Starker Feind'], camp: ['campfire', 'Lager'], treasure: ['chestbox', 'Schatz'], shrine: ['sanctuary', 'Schrein'], merchant: ['market', 'Händler'], event: ['star', 'Begebenheit'], puzzle: ['runefocus', 'Rätsel'], secret: ['eye', 'Verborgenes'], boss: ['crown', 'Herrscher'],
+  start: ['door', 'Ankunft'], combat: ['daggers', 'Kampfplatz'], elite: ['skull', 'Starker Feind'], camp: ['campfire', 'Lager'], treasure: ['chestbox', 'Schatz'], shrine: ['sanctuary', 'Schrein'], merchant: ['market', 'Händler'], event: ['star', 'Begebenheit'], puzzle: ['runefocus', 'Rätsel'], secret: ['lever', 'Verborgenes'], boss: ['crown', 'Herrscher'],
 };
 /** Einzelne Fundorte auf der Karte; alles andere bliebe Kleinkram. */
 const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]>> = { chest: ['chestbox', 'Truhe'], shrine: ['sanctuary', 'Schrein'],

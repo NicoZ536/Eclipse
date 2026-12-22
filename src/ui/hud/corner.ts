@@ -19,7 +19,7 @@ export class MenuButtons implements HudPart {
   refresh() {
     const c = this.ui.app.character, set = (id: string, n: number) => { const b = this.badge.get(id)!; setText(b, n > 99 ? '99' : String(n)); setStyle(b, 'display', n ? '' : 'none'); };
     set('inventory', c?.inventory.filter((i) => i.isNew).length ?? 0); set('character', c ? c.attributePoints + c.talentPoints : 0); set('map', 0); set('menu', 0);
-    for (const [id] of BUTTONS) setText(this.keys.get(id)!, keyFor(this.ui, id));
+    for (const [id] of BUTTONS) { const k = this.keys.get(id)!; setText(k, keyFor(this.ui, id)); setClass(k, 'tab-key', this.ui.app.settings.keys[id] === 'Tab'); }
   }
 }
 
@@ -27,9 +27,9 @@ export class MenuButtons implements HudPart {
 export class Objective implements HudPart {
   readonly el: HTMLElement; private text = h('span.ob-t'); private far = h('span.ob-d.tnum'); private ptr = h('span.ob-p', { html: pointer() }); private way = h('span.ob-w', this.ptr, this.far); private last = ''; private calm = 0;
   constructor(private ui: Ui) { this.el = h('div.objective', { role: 'status' }, this.text, this.way); }
-  frame(f: HudFrame) { const g = f.s.state.run.goal; if (!g) return; const v = toView(g.x - f.me.x, g.z - f.me.z, this.ui.render.yaw); setStyle(this.ptr, 'transform', `rotate(${Math.round((Math.atan2(v.y, v.x) * 180) / Math.PI / 3) * 3}deg)`); }
+  frame(f: HudFrame) { const g = f.s.state.run.goal; if (!g) return; const v = toView(g.x - f.eye.x, g.z - f.eye.z, this.ui.render.yaw); setStyle(this.ptr, 'transform', `rotate(${Math.round((Math.atan2(v.y, v.x) * 180) / Math.PI / 3) * 3}deg)`); }
   slow(f: HudFrame) {
-    const r = f.s.state.run, d = r.goal ? Math.hypot(r.goal.x - f.me.x, r.goal.z - f.me.z) : 0; setText(this.text, r.objective); setStyle(this.way, 'display', r.goal && d > 3 ? '' : 'none'); setText(this.far, metres(d)); setClass(this.el, 'none', !r.objective);
+    const r = f.s.state.run, d = r.goal ? Math.hypot(r.goal.x - f.eye.x, r.goal.z - f.eye.z) : 0; setText(this.text, r.objective); setStyle(this.way, 'display', r.goal && d > 3 ? '' : 'none'); setText(this.far, metres(d)); setClass(this.el, 'none', !r.objective);
     if (r.objective !== this.last) { if (this.last) { this.el.classList.add('fresh'); this.calm = f.now + 2.4; } this.last = r.objective; } else if (this.calm && f.now > this.calm) { this.calm = 0; this.el.classList.remove('fresh'); }
   }
 }

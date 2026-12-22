@@ -11,6 +11,7 @@ export interface Spot { x: number; y: number }
 /** Zeigt der Pfeil nach unten, steht die Entfernung über der Marke, sonst darunter. */
 export const labelAbove = (dx: number, dy: number) => dy > 0.25 * Math.hypot(dx, dy);
 
+/** Seitlicher Versatz beim Suchen in Halbmessern der Marke */ const SIDES = [[0, 2.3, -2.3], [4.4, -4.4]], FAR_SIDES = [[0], [2.3, -2.3, 4.4, -4.4]];
 export class Space {
   /** Eine feste Tafel kam dazu oder verschwand: vor dem nächsten Bild neu messen */ stale = false;
   w = 1; h = 1; pad = 6; /** gesperrte Ränder (Kerbe, Home-Balken) */ readonly safe = { l: 0, r: 0, t: 0, b: 0 }; readonly rects: Rect[] = []; readonly discs: Disc[] = []; readonly thumbs: Rect[] = [];
@@ -24,13 +25,18 @@ export class Space {
   claim(x: number, y: number, w: number, h: number) { const r = (this.taken[this.n] ??= { x0: 0, y0: 0, x1: 0, y1: 0 }); this.n++; r.x0 = x - w / 2; r.x1 = x + w / 2; r.y0 = y - h; r.y1 = y; }
   /** Weg (px, py), um ein Feld aus dem ersten überlappenden Hindernis zu schieben; false = frei */
   private push(x0: number, y0: number, x1: number, y1: number, soft: boolean, text = true): boolean {
-    for (const r of this.rects) if ((text || !r.text) && this.out(r, x0, y0, x1, y1)) return true;
-    if (text) for (let i = 0; i < this.fn; i++) if (this.out(this.firm[i]!, x0, y0, x1, y1)) return true;
-    if (soft) for (let i = 0; i < this.n; i++) if (this.out(this.taken[i]!, x0, y0, x1, y1)) return true;
+    if (this.wall(x0, y0, x1, y1, soft, text)) return true;
     for (const d of this.discs) {
       const nx = Math.max(x0, Math.min(x1, d.x)), ny = Math.max(y0, Math.min(y1, d.y)), dx = nx - d.x, dy = ny - d.y, q = Math.hypot(dx, dy); if (q >= d.r) continue;
       if (q > 0.5) { this.px = (dx / q) * (d.r - q + 0.5); this.py = (dy / q) * (d.r - q + 0.5); } else { this.px = (x0 + x1) / 2 < d.x ? d.x - d.r - x1 - 0.5 : d.x + d.r - x0 + 0.5; this.py = 0; } return true;
     }
+    return false;
+  }
+  /** wie `push`, aber ohne Tasten und Joystick */
+  private wall(x0: number, y0: number, x1: number, y1: number, soft: boolean, text: boolean): boolean {
+    for (const r of this.rects) if ((text || !r.text) && this.out(r, x0, y0, x1, y1)) return true;
+    if (text) for (let i = 0; i < this.fn; i++) if (this.out(this.firm[i]!, x0, y0, x1, y1)) return true;
+    if (soft) for (let i = 0; i < this.n; i++) if (this.out(this.taken[i]!, x0, y0, x1, y1)) return true;
     return false;
   }
   private out(r: Rect, x0: number, y0: number, x1: number, y1: number): boolean {
@@ -41,6 +47,21 @@ export class Space {
   }
   /** Liegt das Feld (Mitte unten bei x, y) in einer festen Zone? */
   blocked(x: number, y: number, w: number, h: number): boolean { return this.push(x - w / 2, y - h, x + w / 2, y, false, false); }
+  /** Liegt der Kreis auf einer Taste oder dem Joystick? */
+  onDisc(x: number, y: number, r: number): boolean { return this.discs.some((d) => Math.hypot(d.x - x, d.y - y) < d.r + r); }
+  /** Liegt der Bildpunkt im Bild? Außerhalb gilt der Randpfeil. */
+  inside(p: Spot & { visible: boolean }): boolean { return p.visible && p.x > 8 && p.y > 8 && p.x < this.w - 8 && p.y < this.h - 8; }
+  /** Sieht man eine Marke mit Halbmesser `r` hier nicht mehr richtig? Unter Tasten und Tafeln oder halb außerhalb. */
+  buried(x: number, y: number, r: number): boolean { return x < r + this.safe.l || x > this.w - r - this.safe.r || y < r || y > this.h - r || this.onDisc(x, y, r) || this.blocked(x, y + r, r * 2, r * 2); }
+  /** Nächster freier Ort rundum für eine Marke mit Halbmesser `r`; bei gleichem Abstand gilt die Richtung `from`. false = nirgends, der Punkt bleibt. */
+  nearest(o: Spot, r: number, from: number): boolean {
+    const { x, y } = o, { safe, pad } = this, R = r + pad / 2, far = Math.max(this.w, this.h);
+    for (let d = 4; d < far; d += 6) for (let i = 0; i < 24; i++) {
+      const a = from + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12); o.x = x + Math.cos(a) * d; o.y = y + Math.sin(a) * d;
+      if (o.x >= R + safe.l && o.x <= this.w - R - safe.r && o.y >= R && o.y <= this.h - R - safe.b && !this.onDisc(o.x, o.y, r) && !this.wall(o.x - r, o.y - r, o.x + r, o.y + r, true, true)) return true;
+    }
+    o.x = x; o.y = y; return false;
+  }
   /** Schiebt ein Feld so wenig wie möglich ins Freie. false, wenn es dafür weiter als `reach` wandern müsste. */
   fit(o: Spot, w: number, h: number, reach: number, soft = false): boolean {
     const x = o.x, y = o.y, p = this.pad, { safe } = this; let free = false;
@@ -49,16 +70,18 @@ export class Space {
   }
   /**
    * Äußerster freier Punkt auf dem Strahl von (cx, cy) in Richtung (dx, dy) für eine Marke mit Halbmesser `half`.
-   * `label` = Höhe der Beschriftung; sie steht auf der dem Pfeil abgewandten Seite (`labelAbove`) und braucht ebenfalls Platz. `tip` = Länge bis zur Pfeilspitze.
+   * `label` = Höhe der Beschriftung; sie steht auf der dem Pfeil abgewandten Seite (`labelAbove`) und braucht ebenfalls Platz. `tip` = Länge bis zur Pfeilspitze. `must`: Findet sich dort nichts, gilt der nächste freie Ort überhaupt.
    */
-  edge(o: Spot, cx: number, cy: number, dx: number, dy: number, half: number, label = 0, tip = half, step = 7): Spot {
+  edge(o: Spot, cx: number, cy: number, dx: number, dy: number, half: number, label = 0, tip = half, must = false, step = 7): Spot {
     if (!dx && !dy) dy = -1; const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, { safe, pad } = this, mx = pad + Math.max(half, tip * Math.abs(ux)), m = pad + Math.max(half, tip * Math.abs(uy)), above = labelAbove(ux, uy), up = above ? label : 0, down = above ? 0 : label, left = mx + safe.l, right = this.w - safe.r - mx, top = (above ? pad + half + up : m) + safe.t, bot = this.h - safe.b - (above ? m : pad + half + down);
     const tx = ux > 0 ? (right - cx) / ux : ux < 0 ? (left - cx) / ux : Infinity, ty = uy > 0 ? (bot - cy) / uy : uy < 0 ? (top - cy) / uy : Infinity, far = Math.max(half * 2, Math.min(tx, ty));
-    this.cramped = false; const free = () => !this.covered(o, half, up, down) && !this.blocked(o.x, o.y + half + down, half * 2, half * 2 + label) && !this.thumb(o, half, up, down) && !this.near(o, half * 2.2 + label * 0.5);
-    for (let t = far; t > half * 2.6; t -= step) for (const side of this.m || this.fn ? [0, half * 2.3, -half * 2.3] : [0]) {
-      o.x = cx + ux * t - uy * side; o.y = cy + uy * t + ux * side; if (o.x >= left && o.x <= right && o.y >= top && o.y <= bot && free()) return this.mark(o);
+    const tm = (half + tip) / 2, tr = (tip - half) / 2; this.cramped = false; const free = () => !this.covered(o, half, up, down) && !this.blocked(o.x, o.y + half + down, half * 2, half * 2 + label) && !this.thumb(o, half, up, down) && !this.near(o, half * 2.2 + label * 0.5) && !this.blocked(o.x + ux * tm, o.y + uy * tm + tr, tr * 2, tr * 2); // zuletzt die Pfeilspitze
+    // Erst auf dem Strahl und knapp daneben, dann weiter seitlich. Findet sich nichts, gilt `cramped`: Die Marke soll dann schweigen und belegt nichts.
+    for (const sides of this.m || this.fn ? SIDES : FAR_SIDES) for (let t = far; t > half * 2.6; t -= step) for (const s of sides) {
+      const side = s * half; o.x = cx + ux * t - uy * side; o.y = cy + uy * t + ux * side; if (o.x >= left && o.x <= right && o.y >= top && o.y <= bot && free()) return this.mark(o);
     }
-    this.cramped = true; const t = Math.min(far, half * 2.6); o.x = cx + ux * t; o.y = cy + uy * t; return this.mark(o);
+    if (must) { o.x = Math.max(left, Math.min(right, cx + ux * far)); o.y = Math.max(top, Math.min(bot, cy + uy * far)); if (this.nearest(o, Math.max(tip, half + label), Math.atan2(-uy, -ux))) return this.mark(o); }
+    this.cramped = true; const t = Math.min(far, half * 2.6); o.x = cx + ux * t; o.y = cy + uy * t; return o;
   }
   /** Daumenbereiche halten Randpfeile als Ganzes frei, auch in den Lücken zwischen den Tasten. */
   private thumb(o: Spot, half: number, up: number, down: number) { for (const r of this.thumbs) if (o.x + half > r.x0 && o.x - half < r.x1 && o.y + half + down > r.y0 && o.y - half - up < r.y1) return true; return false; }
@@ -68,14 +91,19 @@ export class Space {
   private mark(o: Spot): Spot { const k = (this.marks[this.m++] ??= { x: 0, y: 0 }); k.x = o.x; k.y = o.y; return o; }
 }
 
+/** Wie weit ein Feld in Schritten von `step` zur Seite muss, damit es auf keiner Taste und nicht auf dem Joystick liegt; 0 = es liegt frei oder findet nichts. */
+export function aside(s: Pick<Space, 'discs'>, x0: number, y0: number, x1: number, y1: number, step: number): number {
+  const hit = (dx: number) => s.discs.some((d) => Math.hypot(Math.max(x0 + dx, Math.min(x1 + dx, d.x)) - d.x, Math.max(y0, Math.min(y1, d.y)) - d.y) < d.r); for (let i = 0; i <= 25; i++) if (!hit(i * step)) return i * step; return 0;
+}
+
 /** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen. */
-const PARTS = '.vitals,.partner,.hp-row,.fd,.minimap,.hud-menu,.objective,.bossbar.on,.hint.on,.linkbar.on,.titles .zone:not(.out),.intro.on .intro-band,.levelup.on,.downed.on,.wings,.medals,.disc,.dial-top>*';
+const PARTS = '.vitals,.v-extra,.partner,.hp-row,.fd,.minimap,.hud-menu,.hud-ping.on,.objective,.bossbar.on,.hint.on,.linkbar.on,.titles .zone:not(.out),.intro.on .intro-band,.levelup.on,.downed.on,.wt.on,.wings,.medals,.disc,.dial-top>*';
 /** Liest die belegten Zonen aus der Oberfläche; einige Male je Sekunde genügt. */
 export function measureSpace(s: Space, root: HTMLElement, without = '') {
   s.stale = false; s.w = innerWidth; s.h = innerHeight; s.rects.length = s.discs.length = s.thumbs.length = 0;
   const q = root.querySelector('.touch-probe')?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
   for (const e of root.querySelectorAll(`.hud :is(${PARTS}),.t-pill.on`)) { const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && e.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text: e.matches('.zone,.intro-band,.downed,.levelup') }); }
-  if (!root.classList.contains('touch')) return;
+  if (!root.classList.contains('touch') || root.querySelector('.hud.dead')) return; // Zuschauer haben weder Joystick noch Tasten
   for (const q of ['.t-btn:not(.off)', '.t-stick-ring']) {
     const b: Rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
     for (const e of root.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.width <= 1) continue; /* der Strahlenkranz ragt über die Taste */ s.discs.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: (r.width / 2) * (e.matches('.t-ult') ? 1.2 : 1) + 2 }); b.x0 = Math.min(b.x0, r.left); b.x1 = Math.max(b.x1, r.right); b.y0 = Math.min(b.y0, r.top); }

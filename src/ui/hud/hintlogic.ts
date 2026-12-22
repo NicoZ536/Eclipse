@@ -3,8 +3,8 @@ export type HintId = 'move' | 'attack' | 'heavy' | 'dodge' | 'abilities' | 'poti
 /** Was der Spieler gerade erlebt. */
 export interface HintSense {
   foeNear: boolean; foeAttacking: boolean; abilityReady: boolean; lowLife: boolean; potions: number; interact: boolean;
-  /** erlittene direkte Treffer */ hurt: number; partnerDown: boolean; ult: boolean; /** gefundene Gegenstände */ items: number; rooms: number; kills: number;
-  /** ein gefallener Gefährte wird gerade aufgerichtet */ reviving?: boolean; /** Das Aktionsschild (Touch) steht im Bild */ pill?: boolean;
+  /** erlittene direkte Treffer */ hurt: number; /** jemand liegt, dem noch niemand hilft */ partnerDown: boolean; ult: boolean; /** gefundene Gegenstände */ items: number; rooms: number; kills: number;
+  /** Das Aktionsschild (Touch) steht im Bild */ pill?: boolean;
   /** Bedienung mit dem Finger: Gesten, die keine Taste zeigt */ touch?: boolean; /** Gegner in der Nähe */ foes?: number; /** Mitspieler im Raum */ mates?: number;
 }
 interface Rule { id: HintId; when(s: HintSense): boolean; after?: HintId }
@@ -20,18 +20,20 @@ const RULES: Rule[] = [
 const WITH_PILL: readonly HintId[] = ['interact', 'revive', 'dodge', 'potion'];
 const SHOW = 9, GAP = 2.5, GRACE = 0.6;
 export class HintGuide {
-  private seen: Set<string>; private fresh: string[] = []; private cur: HintId | null = null; private t = 0; private wait = 1.2;
+  private seen: Set<string>; private fresh: string[] = []; private cur: HintId | null = null; private t = 0; private wait = 1.2; /** Der Rat zum Aufrichten stand bei diesem Sturz schon lange genug */ private told = false;
   constructor(seen: readonly string[]) { this.seen = new Set(seen); }
   get finished() { return RULES.every((r) => this.seen.has(r.id)); }
   /** liefert den gerade sichtbaren Hinweis */
   step(dt: number, s: HintSense): HintId | null {
-    if (s.reviving) this.done('revive'); const open = (id: HintId) => !s.pill || WITH_PILL.includes(id);
+    if (!s.partnerDown) this.told = false; const open = (id: HintId) => (!s.pill || WITH_PILL.includes(id)) && !(id === 'revive' && this.told);
     if (this.cur && (!open(this.cur) || (this.cur === 'revive' && !s.partnerDown))) { this.cur = null; this.wait = 0.5; } // ungesehen zurück in die Reihe
-    if (this.cur) { this.t += dt; if (this.t >= SHOW) this.retire(this.cur); return this.cur; }
+    if (this.cur) { this.t += dt; if (this.t >= SHOW) this.expire(this.cur); return this.cur; }
     if ((this.wait -= dt) > 0) return null;
     const r = RULES.find((x) => !this.seen.has(x.id) && open(x.id) && (!x.after || this.seen.has(x.after)) && x.when(s)); if (r) { this.cur = r.id; this.t = 0; }
     return this.cur;
   }
+  /** Aufrichten lernt nur, wer es selbst tut: Der Hinweis verbraucht sich nicht durch Zusehen und kommt beim nächsten Sturz wieder. */
+  private expire(id: HintId) { if (id !== 'revive' || this.seen.has(id)) return this.retire(id); this.told = true; this.cur = null; this.wait = GAP; }
   /** Der Spieler hat es getan. */
   done(id: HintId) { if (this.cur === id && this.t < GRACE) this.t = SHOW - GRACE; if (!this.seen.has(id)) this.retire(id); }
   private retire(id: HintId) { this.seen.add(id); this.fresh.push(id); if (this.cur === id) { this.cur = null; this.wait = GAP; } }

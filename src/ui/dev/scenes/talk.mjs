@@ -36,8 +36,8 @@ const lobby = async (p, state, ready = false, n = 1, o = {}) => {
   }, [state, ready, MATES.slice(0, n), o.ok ?? [], o.lost ?? []]);
 };
 const HOST = { status: 'connected', role: 'host', code: 'GLUT42', link: 'https://example.org/Eclipse/?koop=GLUT42', ping: 41 }, GUEST = { ...HOST, role: 'client', ping: 38 };
-/** Gastgeber, dessen Mitspieler gegangen ist: Rolle `host`, Raum offen, niemand sonst in der Welt */
-const hostAlone = async (p, region) => { await play(p, 'hub'); await p.evaluate((r) => { const a = window.__app; a.coop.lobby = { status: 'waiting', role: 'host', code: 'GLUT42', link: 'https://example.org/?koop=GLUT42', error: null, ping: 0, players: [{ name: 'Torvald', classId: 'guardian', level: 7, ready: true, host: true, local: true, connected: true }] }; if (r === 'hub') a.enterHub(); else a.startExpedition(r, 'wanderer'); }, region); await p.waitForTimeout(500); need(await p.evaluate(() => window.__app.session.role === 'host'), 'nicht Gastgeber'); };
+/** Direktverbindung, deren Mitspieler gegangen ist: Rolle `host`, Raum offen, niemand sonst in der Welt */
+const hostAlone = async (p, region) => { await play(p, 'hub'); await p.evaluate((r) => { const a = window.__app; a.coop.lobby = { status: 'waiting', role: 'host', code: 'GLUT42', link: 'https://example.org/?koop=GLUT42', error: null, ping: 0, manual: null, players: [{ name: 'Torvald', classId: 'guardian', level: 7, ready: true, host: true, local: true, connected: true }] }; if (r === 'hub') a.enterHub(); else a.startExpedition(r, 'wanderer'); }, region); await p.waitForTimeout(500); need(await p.evaluate(() => window.__app.session.role === 'host'), 'nicht Host'); };
 const offer = (p) => p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), s = window.__app.session; offerBoons(s.world, s.localId); });
 const boonCount = (p) => p.evaluate(() => window.__app.session.state.run.boons[window.__app.session.localId]?.length ?? 0);
 /** Beute in den Lauf legen, damit der Abbruch zählt */
@@ -46,7 +46,47 @@ const ask = async (p, label) => { await p.evaluate(() => window.__app.emit('pane
 /** Browser als Safari auf dem iPhone ausgeben; `app` = vom Home-Bildschirm gestartet */
 const iphone = (p, app = false) => p.evaluate((standalone) => { Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' }); Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => standalone }); window.__app.updateSettings((s) => { s.seenHints = []; }); }, app);
 const big = (p) => p.evaluate(() => window.__app.updateSettings((s) => { s.uiScale = 1.3; s.highContrast = true; }));
+/** Raum auf dem Spielserver: Dort heißt jede Sitzung `client`, auch die der Raumleitung. Nach party() aufrufen. */
+const served = (p) => p.evaluate(() => { Object.defineProperty(window.__app.session, 'role', { configurable: true, value: 'client' }); });
+/** Rast in einem Raum. role: 'host' führt, 'client' folgt; n = Menschen in der Welt */
+const rest = async (p, { region = 'woods', role = 'host', n = 4, lobby = {}, ask: label } = {}) => { await play(p, region); await party(p, n, { role, states: ['ok', 'ok', 'ok'], lobby }); await served(p); if (region !== 'hub') await loot(p); if (label) return ask(p, label); await p.evaluate(() => window.__app.emit('panel', 'pause')); await p.waitForTimeout(200); };
+const DEEDS = [['Nyx', 'shade', 48210, 1], ['Torvald', 'guardian', 31875, 3], ['Elowen', 'arcanist', 61540, 0], ['Morwen', 'soulcaller', 27930, 2]];
+const RUN = { victory: true, regionId: 'valtheris', difficulty: 'veteran', time: 803, kills: 142, damage: 31875, secrets: 2, xpGained: 3120, levelsGained: 1, kept: { gold: 960, essence: 84, shards: 14, valtherite: 31 }, lost: {}, itemsKept: [], itemsLost: 0, unlocked: ['Neue Region: Das Versunkene Heiligtum'], party: DEEDS.map(([name, classId, damage, revives], slot) => ({ slot, name, classId, damage, revives, own: name === 'Torvald' })) };
+/** Abrechnung eintreffen lassen; `n` = Zeilen der Gruppe */
+const book = (p, o = {}, n = 4) => p.evaluate(([r, n]) => { window.__app.summary = { ...r, party: r.party.slice(0, n), itemsKept: window.__app.character.inventory.slice(0, 9) }; }, [{ ...RUN, ...o }, n]);
+/** Mehrspielerlauf zu Ende, der Server rechnet noch. `later`: So viele Sekunden sind schon vergangen */
+const booking = async (p, role = 'client', later = 0) => {
+  await play(p, 'woods'); await party(p, 4, { role, states: ['ok', 'ok', 'ok'] }); await served(p); await p.evaluate(() => { const a = window.__app; a.session.state.run.phase = 'victory'; a.summary = null; a.returnToHub = () => { window.__home = (window.__home ?? 0) + 1; }; Object.defineProperty(a.account, 'state', { configurable: true, value: { ...a.account.state, status: 'active' } }); });
+  await go(p, 'result'); if (later) await p.evaluate((s) => { const real = performance.now.bind(performance); performance.now = () => real() + s * 1000; }, later); await p.waitForTimeout(500);
+};
+const onward = (p) => p.locator('[data-fk="onward"]').click();
+/** Lauf zu zweit beendet, ich folge und warte. Gilt für die App wie für die Oberfläche: Der Raum kennt mich als Gast. */
+const waitDuo = async (p) => { await result(p, false, 5200, false, 2); await p.evaluate(() => { const a = window.__app; a.coop.lobby = Object.assign(a.lobby, { role: 'client' }); a.lobby.players.forEach((x) => { x.host = !x.local; }); a.emit('lobby'); }); await onward(p); await p.waitForTimeout(200); need((await p.locator('.result-wait').textContent()) === 'Warte auf Nyx' && !(await p.locator('[data-fk="onward"]').isVisible()), 'wartet nicht'); };
+/** Plätze eines Raums, den ich führe: [Name, Klasse, verbunden, steht in der Welt] */
+const ROOM = (rows) => [['Torvald', 'guardian', true, true], ...rows].map(([name, classId, connected, inWorld], slot) => ({ name, classId, level: 7 - slot, ready: true, host: !slot, local: !slot, connected, slot, inWorld }));
 const SCENES = {
+  /** Rast zu mehreren in jeder Rolle: Die Welt läuft weiter, aufgeben kann nur, wer führt */
+  restLead: async (p) => { await rest(p); need(await p.locator('[data-fk="rest-abandon"]').count() && !(await p.evaluate(() => window.__app.paused)), 'Leitung kann nicht aufgeben oder die Welt gilt als angehalten'); },
+  restFollow: async (p) => { await rest(p, { role: 'client' }); need(!(await p.locator('[data-fk="rest-abandon"]').count()) && await p.locator('[data-fk="rest-leave"]').isVisible(), 'Aufgeben ohne Leitung'); },
+  restLeadThree: (p) => rest(p, { n: 3 }), restHub: (p) => rest(p, { region: 'hub', role: 'client', n: 3 }), restRoomAlone: (p) => rest(p, { n: 1, lobby: { status: 'waiting' } }),
+  restJoining: async (p) => { await rest(p, { n: 1, lobby: { players: [{ name: 'Torvald', classId: 'guardian', level: 7, ready: true, host: true, local: true, connected: true, slot: 0, inWorld: true }, { name: 'Nyx', classId: 'shade', level: 6, ready: true, host: false, local: false, connected: true, slot: 1, inWorld: false }] } }); },
+  restLeadLeave: (p) => rest(p, { ask: 'Verlassen' }), restLeadLeaveTwo: (p) => rest(p, { n: 2, ask: 'Verlassen' }), restFollowLeave: (p) => rest(p, { role: 'client', n: 2, ask: 'Verlassen' }), restAbandon: (p) => rest(p, { ask: 'Expedition aufgeben' }),
+  /** Gespräch in einem Raum: Die Welt läuft auch dann weiter, wenn die Antwort ausbleibt */
+  restDialog: async (p) => { await play(p, 'woods'); await party(p, 2, { states: ['ok'] }); await served(p); await p.evaluate((d) => { window.__held = 0; window.__app.on('paused', (v) => { if (v) window.__held++; }); window.__app.emit('dialog', d); }, SPEC.shrine); await p.waitForTimeout(700); await p.locator('.talk-row').first().click(); await p.locator('.talk-lost').waitFor({ timeout: 6000 }); need(await p.evaluate(() => !window.__app.paused && !window.__held), 'Welt gilt als angehalten'); },
+  /** Abrechnung vom Server: unterwegs, verspätet, doch noch eingetroffen */
+  bookWriting: async (p) => { await booking(p); need(!(await p.locator('.result .actions .btn:visible').count()), 'Weiter zu früh'); },
+  bookLate: async (p) => { await booking(p, 'client', 10); need(await p.locator('[data-fk="onward"]').isVisible(), 'Weiter fehlt'); },
+  bookLateWait: async (p) => { await SCENES.bookLate(p); await p.waitForTimeout(400); await onward(p); need(await p.evaluate(() => window.__home === 1), 'nicht gemeldet'); },
+  bookArrives: async (p) => { await SCENES.bookLateWait(p); await book(p); await p.waitForTimeout(4200); need(await p.locator('.result-party tbody tr').count() === 4 && (await p.locator('.result-wait').textContent()) === 'Warte auf Nyx', 'Abrechnung oder Wartezeile fehlt'); },
+  bookParty: async (p) => { await booking(p, 'host'); await book(p); await p.waitForTimeout(4200); }, bookPartyTwo: async (p) => { await booking(p, 'host'); await book(p, {}, 2); await p.waitForTimeout(4200); },
+  bookPartyWait: async (p) => { await booking(p); await book(p, { victory: false, lost: { gold: 558, essence: 60 }, itemsLost: 5 }); await p.waitForTimeout(4200); await onward(p); },
+  bookPartyLeads: async (p) => { await SCENES.bookPartyWait(p); await p.evaluate(() => { const a = window.__app; a.lobby.role = 'host'; a.lobby.players.forEach((x) => { x.host = x.local; }); a.emit('lobby'); }); need(await p.locator('[data-fk="onward"]').isVisible(), 'neue Leitung kann nicht weiter'); },
+  /** Beim Start nachgereichte Abrechnungen, nacheinander; zuletzt zurück zum Titel */
+  bookReceipts: async (p) => {
+    await char(p); await rich(p); await p.evaluate(() => { const a = window.__app; window.__left = 2; Object.defineProperty(a, 'moreReceipts', { configurable: true, get: () => (window.__left === null ? null : { left: window.__left, next: () => { if (!window.__left) { window.__left = null; a.summary = null; return a.go('title'); } window.__left--; a.summary = { ...a.summary, regionId: 'sanctum', victory: false, disconnected: true }; } }) }); }); await book(p); await go(p, 'result'); await p.waitForTimeout(4200);
+  },
+  bookReceiptsNext: async (p) => { await SCENES.bookReceipts(p); await onward(p); await p.waitForTimeout(4200); need((await p.locator('.result-wait').textContent()) === 'Noch eine Abrechnung wartet.', 'Hinweis falsch'); },
+  bookReceiptsEnd: async (p) => { await SCENES.bookReceiptsNext(p); await onward(p); await p.waitForTimeout(4200); await onward(p); await p.waitForTimeout(300); need(await p.evaluate(() => window.__app.screen === 'title'), 'nicht am Titel'); },
   dTalk: (p) => show(p, SPEC.talk, 'hub'), dTalkTwo: (p) => show(p, SPEC.two, 'hub'), dVision: (p) => show(p, SPEC.vision, 'hub'), dLore: (p) => show(p, SPEC.lore), dVerse: (p) => show(p, SPEC.verse),
   dShrine: (p) => show(p, SPEC.shrine), dOath: (p) => show(p, SPEC.oath), dEcho: (p) => show(p, SPEC.echo), dBlood: (p) => show(p, SPEC.blood), dObelisk: (p) => show(p, SPEC.obelisk), dDice: (p) => show(p, SPEC.dice), dMerchant: (p) => show(p, SPEC.faceless), dStall: (p) => show(p, SPEC.stall),
   dBoon: (p) => boons(p, [['b_last_ember', 1], ['b_gathered_force', 2], ['b_perfect_moment', 1]]), dBoonShort: (p) => boons(p, [['b_blood_price', 1], ['b_frost_trail', 3], ['b_unbowed', 2]]),
@@ -66,7 +106,7 @@ const SCENES = {
   dBoonHost: async (p) => { await hostAlone(p, 'woods'); await offer(p); await p.locator('.gift').nth(1).click({ timeout: 8000 }); await p.locator('.dialog').waitFor({ state: 'detached', timeout: 2200 }); need((await boonCount(p)) === 1, 'Segen nicht erhalten'); },
   pauseHost: async (p) => { await hostAlone(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'pause')); },
   pauseLeave: async (p) => { await play(p, 'woods'); await loot(p); await ask(p, 'Zum Titel'); }, pauseLeaveEmpty: async (p) => { await play(p, 'woods'); await ask(p, 'Zum Titel'); }, pauseLeaveHub: async (p) => { await play(p, 'hub'); await ask(p, 'Zum Titel'); },
-  pauseCoop: async (p) => { await play(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'pause')); await p.locator('.rest-entry', { hasText: 'Koop' }).click(); need(await p.evaluate(() => window.__app.screen === 'lobby' && !window.__app.session), 'nicht in der Lobby'); },
+  pauseCoop: async (p) => { await play(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'pause')); await p.locator('.rest-entry', { hasText: 'Gemeinsam' }).click(); need(await p.evaluate(() => window.__app.screen === 'lobby' && !window.__app.session), 'nicht in der Lobby'); },
   /** Antwort bleibt aus: Hinweis und Notausgang */
   dLost: async (p) => { await show(p, SPEC.shrine); await p.locator('.talk-row').first().click(); await p.locator('.talk-lost').waitFor({ timeout: 6000 }); },
   dLostExit: async (p) => { await show(p, SPEC.shrine); await p.locator('.talk-row').first().click(); await p.locator('.talk-lost .btn').click({ timeout: 6000 }); need(!(await p.locator('.dialog').count()), 'Dialog bleibt offen'); },
@@ -86,7 +126,7 @@ const SCENES = {
   lobbyOpening: (p) => lobby(p, { status: 'opening', role: 'host' }), lobbyWait: (p) => lobby(p, { ...HOST, status: 'waiting', ping: 0 }), lobbyHost: (p) => lobby(p, HOST), lobbyBoth: (p) => lobby(p, GUEST, true),
   lobbyThree: (p) => lobby(p, HOST, true, 2, { ok: [1] }), lobbyFour: (p) => lobby(p, GUEST, false, 3, { ok: [1, 3] }), lobbyFourLost: (p) => lobby(p, HOST, true, 3, { ok: [1, 2], lost: [2] }), lobbyFourGo: (p) => lobby(p, HOST, true, 3, { ok: [1, 2, 3] }),
   lobbyJoin: (p) => lobby(p, { status: 'connecting', role: 'client', code: 'GLUT42', note: 'Unter diesem Code ist gerade niemand da. Das Spiel versucht es von selbst weiter.' }), lobbyRejoin: (p) => lobby(p, { ...GUEST, status: 'reconnecting' }, true, 2, { lost: [1, 2] }),
-  lobbyFailed: (p) => lobby(p, { status: 'failed', role: 'client', code: 'GLUT42', error: 'Unter diesem Code ist niemand da. Bitte deinen Gastgeber, Eclipse zu öffnen, und versuche es erneut.' }),
+  lobbyFailed: (p) => lobby(p, { status: 'failed', role: 'client', code: 'GLUT42', error: 'Unter diesem Code ist niemand da. Prüfe den Code und versuche es erneut.' }),
   /** Die eigene Klasse ist vergeben: anderer Wanderer, oder ein neuer mit freier Klasse, dann zurück in den Raum */
   lobbyTaken: (p) => lobby(p, { ...GUEST, needClass: { taken: ['guardian', 'shade'] } }, false, 1, { own: ['arcanist', 'shade', 'soulcaller', 'arcanist'] }), lobbyTakenNew: (p) => lobby(p, { ...GUEST, needClass: { taken: ['guardian', 'shade', 'arcanist'] } }, false, 2),
   lobbyHeroes: async (p) => { await lobby(p, HOST, true, 2, { own: ['shade', 'soulcaller', 'guardian'] }); await p.evaluate(() => { window.__ready = null; window.__app.setReady = (v) => { window.__ready = v; }; }); await p.locator('[data-fk="hero"]').click(); need(await p.evaluate(() => window.__ready === false), 'Bereit-Meldung nicht zurückgenommen'); },
@@ -102,7 +142,23 @@ const SCENES = {
   tipOnce: async (p) => { await iphone(p); await go(p, 'title'); await p.locator('.title-tip .icon-btn').click(); need(!(await p.locator('.title-tip').count()), 'Hinweis bleibt'); await go(p, 'select'); await go(p, 'title'); need(!(await p.locator('.title-tip.tip_install').count()), 'Hinweis kommt wieder'); },
   titleApp: async (p) => { await iphone(p, true); await go(p, 'title'); await p.locator('.menu-entry', { hasText: 'Spielstand laden' }).click(); await p.locator('[data-panel=settings]').waitFor(); await p.keyboard.press('Escape'); },
   set_saveSafari: async (p) => { await panel(p, 'settings', { mayExpire: true, persistence: 'denied' }); await p.locator('[data-fk="page-save"]').click(); }, set_saveTight: async (p) => { await panel(p, 'settings', { mayExpire: false, persistence: 'denied' }); await p.locator('[data-fk="page-save"]').click(); },
-  resultKeep: (p) => result(p, true, 5200, false, 0, true), resultFour: (p) => result(p, true, 5200, false, 4), resultWait: async (p) => { await result(p, false); await p.evaluate(() => { const a = window.__app, l = { ...a.lobby, role: 'client' }; Object.defineProperty(a, 'lobby', { configurable: true, get: () => l }); a.returnToHub = () => {}; }); await p.locator('.result .actions .btn').click(); },
+  resultKeep: (p) => result(p, true, 5200, false, 0, true), resultFour: (p) => result(p, true, 5200, false, 4), resultWait: waitDuo,
+  /** Die Leitung lädt neu: Der Raum steht, die gemeinsame Welt ist fort, später liegt die neue bereit */
+  resultReload: async (p) => {
+    await waitDuo(p); await p.evaluate(() => { const a = window.__app; a.waiting = false; a.setSession(null); }); await p.waitForTimeout(200); need(await p.locator('[data-fk="onward"]').isVisible() && !(await p.locator('[data-fk="leave"]').isVisible()) && !(await p.locator('.result-wait').textContent()), 'wartet weiter auf eine Welt, die es nicht mehr gibt');
+  },
+  resultReloadGo: async (p) => {
+    await SCENES.resultReload(p); await p.evaluate(async () => { const a = window.__app, [{ LocalSession }, { buildSetup }] = await Promise.all([import('/src/app/LocalSession.ts'), import('/src/meta/setup.ts')]); a.nextWorld = new LocalSession({ regionId: 'hub', seed: 7, difficulty: 'wanderer', buildings: {} }, buildSetup(a.profile, a.character), null, 'solo'); });
+    await onward(p); await p.waitForTimeout(500); need(await p.evaluate(() => window.__app.screen === 'game' && window.__app.session?.state.run.phase === 'hub'), 'neue Welt nicht betreten');
+  },
+  /** Die Leitung geht: erst meldet sich der Raum ab, dann endet die Sitzung. Auch eine offene Rückfrage gilt nicht mehr. */
+  resultLeft: async (p) => {
+    await waitDuo(p); await p.locator('[data-fk="leave"]').click(); await p.locator('.ask').waitFor(); await p.evaluate(() => { const a = window.__app; Object.assign(a.lobby, { status: 'offline', role: null, code: '', players: [] }); a.emit('lobby'); a.waiting = false; a.setSession(null); }); await p.waitForTimeout(300);
+    need(await p.locator('[data-fk="onward"]').isVisible() && !(await p.locator('.ask').count()) && !(await p.locator('.result-wait').textContent()), 'wartet auf niemanden');
+    need(await p.evaluate(() => document.getElementById('ui').classList.contains('touch') || document.activeElement.dataset.fk === 'onward'), 'Tastatur steht im Leeren');
+  },
+  /** Ich allein mit einem Getrennten; Aufgeben, während jemand im Raum wartet */
+  restLeaveLost: (p) => rest(p, { n: 2, lobby: { phase: 'run', players: ROOM([['Nyx', 'shade', false, true]]) }, ask: 'Verlassen' }), restAbandonWaiting: (p) => rest(p, { n: 2, lobby: { phase: 'run', players: ROOM([['Nyx', 'shade', true, true], ['Elowen', 'arcanist', true, false]]) }, ask: 'Expedition aufgeben' }),
   pauseFour: async (p) => { await play(p, 'woods'); await party(p, 3, { states: ['ok', 'ok'] }); await loot(p); await p.evaluate(() => window.__app.emit('panel', 'pause')); }, pauseFourLeave: async (p) => { await play(p, 'woods'); await party(p, 4, { states: ['ok', 'ok', 'ok'] }); await loot(p); await ask(p, 'Verlassen'); }, pauseGuest: async (p) => { await play(p, 'hub'); await party(p, 4, { role: 'client', states: ['ok', 'ok', 'ok'] }); await p.evaluate(() => window.__app.emit('panel', 'pause')); },
   keyRefused: async (p) => { await panel(p, 'settings'); await p.locator('[data-fk="page-keys"]').click(); await p.locator('[data-fk="key-attack"]').click(); await p.keyboard.press('F5'); await p.locator('.toast.bad').waitFor({ timeout: 2000 }); },
   /** Titel vor einer hellen 3D-Szene: das Titelkupfer weicht, die Schrift bleibt lesbar */

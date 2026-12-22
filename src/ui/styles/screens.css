@@ -27,6 +27,9 @@
 .phone.land .menu-entry{padding:.28rem .4rem;min-height:44px}.phone.land .menu-entry small{line-height:1.1}
 .phone.port .title-left{margin:0;width:100%;justify-content:flex-end;padding-bottom:1rem}.phone.port .menu-entry{min-height:50px}
 
+/* Niedriges Querformat: Ein Hinweis unter der Wortmarke nimmt der Zierlinie den Platz, nicht dem Titel. */
+@media(max-height:350px){.phone.land .title-mark:has(.title-tip){gap:.35rem}.phone.land .title-mark:has(.title-tip) .wm-rule{display:none}}
+
 /* Auswahl und Erschaffung: Mitte bleibt frei für die Figur */
 .select,.create{display:grid;gap:1rem 1.4rem;grid-template:auto minmax(0,1fr)/19rem minmax(0,1fr) 25rem;background:linear-gradient(90deg,#0b0a10d0,transparent 38% 55%,#0b0a10dc 78%)}
 .select .screen-head,.create .screen-head{grid-column:1/-1}

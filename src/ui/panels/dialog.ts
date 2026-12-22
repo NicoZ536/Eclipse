@@ -6,6 +6,7 @@ import { Boons, Classes } from '../../sim/registry';
 import type { Ui, View } from '../core/ctx';
 import { h, setText, type Child } from '../core/dom';
 import { nbsp, num } from '../core/format';
+import { worldRests } from '../core/room';
 import { btn, iconBtn } from '../core/widgets';
 import { ELEMENT_COLOR, ELEMENT_NAME, engraved, icon } from '../icons/icon';
 
@@ -23,7 +24,7 @@ export class Lull {
   /** Gehaltener Gamepad-Knopf: verlängert nur, sein Druck selbst kommt ohne Ereignis. */ hold(now: number) { if (this.left(now) > 0) this.last = now; else this.early = false; }
   accepts(now: number) { return !this.early && this.left(now) <= 0; }
 }
-/** So lange wird auf die Bestätigung der Simulation gewartet, bevor die Wahl erneut möglich ist (Koop über das Netz). */
+/** So lange wird auf die Bestätigung der Simulation gewartet, bevor die Wahl erneut möglich ist (gemeinsame Welt über das Netz). */
 const ANSWER_TIMEOUT = 2500;
 const LETTERS_PER_SECOND = 85;
 
@@ -83,10 +84,10 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
   const lost = h('div.talk-lost', { role: 'alert', hidden: true }, h('span', 'Deine Antwort kommt nicht an. Versuche es noch einmal oder schließe das Fenster.'), btn(ui, 'Schließen', () => ui.dismissDialog(), { tone: 'quiet' }));
   const send = (option: string) => {
     app.command({ cmd: 'dialog', dialogId: spec.id, option });
-    // Ohne Mitspieler steht die Welt hinter dem Dialog still, auch beim Gastgeber eines leeren Raums. Sie muss einen Schritt laufen,
-    // um die Antwort zu bestätigen. Zu zweit hält sie ohnehin nie an, dort ist der Aufruf folgenlos.
+    // Nur eine Welt auf diesem Gerät ohne weitere Menschen steht hinter dem Dialog still. Sie muss einen Schritt laufen, um die Antwort zu
+    // bestätigen. In Räumen und zu mehreren hält sie nie an, dort ist der Aufruf folgenlos.
     app.setPaused(false);
-    timer = window.setTimeout(() => { sent = 0; unheard = true; lost.hidden = false; el.classList.remove('answered'); choices.forEach((c) => c.el.classList.remove('picked')); ui.audio.ui('error'); app.setPaused(true); }, ANSWER_TIMEOUT);
+    timer = window.setTimeout(() => { sent = 0; unheard = true; lost.hidden = false; el.classList.remove('answered'); choices.forEach((c) => c.el.classList.remove('picked')); ui.audio.ui('error'); app.setPaused(worldRests(app.session)); }, ANSWER_TIMEOUT);
   };
   const answer = (option: string, picked?: HTMLElement) => {
     if (sent || !lull.accepts(performance.now())) return; sent = performance.now(); lost.hidden = true;
