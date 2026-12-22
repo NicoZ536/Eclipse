@@ -11,8 +11,8 @@
 /* Die Anzeige im Spiel lässt Zeiger zur Spielfläche durch; nur ihre Knöpfe fangen sie selbst. */
 .layer-hud>*{pointer-events:none}
 
-/* Eigene kleine Ebenen, siehe „Ebenen“ in hud.css. Der Knauf wandert beim Lenken in jedem Bild und liegt darum noch einmal für sich. */
-:is(.t-btn,.t-stick,.t-stick-knob,.t-pill,.t-aim){will-change:transform;contain:layout style}
+/* Eigene kleine Ebenen, siehe „Ebenen“ in hud.css. Der Knauf wandert beim Lenken in jedem Bild und liegt nur solange noch einmal für sich: In Ruhe müsste das Gerät den halb durchsichtigen Joystick sonst dauernd aus zwei Ebenen mischen. */
+:is(.t-btn,.t-stick,.t-stick.on .t-stick-knob,.t-pill,.t-aim){will-change:transform;contain:layout style}
 
 /* ---- Tasten. --o = Deckkraft aus den Einstellungen: trifft die Platte voll, die Zeichen nur halb */
 .t-btn{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;border-radius:50%;opacity:calc(.5 + var(--o,.85)*.5);color:var(--moon);transition:opacity .15s}
@@ -31,7 +31,7 @@
 .has-charges.spent>.t-tag{color:var(--mist);border-color:color-mix(in srgb,var(--line) 45%,var(--void))}
 .t-refill{position:absolute;inset:-4px;border-radius:50%;display:none;background:conic-gradient(var(--line) var(--p,0deg),color-mix(in srgb,var(--void) 62%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.4px),#000 calc(100% - 1.9px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.4px),#000 calc(100% - 1.9px))}
 .t-btn.refilling .t-refill{display:block}
-.t-sweep{position:absolute;inset:1.5px;border-radius:50%;display:none;background:color-mix(in srgb,var(--void) 68%,transparent);-webkit-mask:conic-gradient(transparent calc(360deg - var(--p,0deg)),#000 0);mask:conic-gradient(transparent calc(360deg - var(--p,0deg)),#000 0)}
+.t-sweep{position:absolute;inset:1.5px;border-radius:50%;display:none;background:conic-gradient(transparent calc(360deg - var(--p,0deg)),color-mix(in srgb,var(--void) 68%,transparent) 0)}
 .t-btn.cooling .t-sweep{display:block}.t-btn.cooling .t-icon{opacity:.3}
 .t-btn.cooling .t-plate{border-color:color-mix(in srgb,var(--line) 55%,var(--void))}
 .t-btn.dim .t-icon{opacity:.42}
@@ -91,17 +91,18 @@
 .t-stick.sprint .t-stick-knob{border-color:var(--gold)}
 
 /* ---- Aktionsschild: dunkle Tafel mit doppelter Goldlinie */
-.t-pill{position:absolute;display:none;align-items:center;gap:.6rem;min-height:50px;padding:.4rem 1.35rem .4rem .95rem;pointer-events:auto;touch-action:none;isolation:isolate;overflow:hidden;clip-path:var(--hex);background:var(--line);color:var(--moon)}
+.t-pill{position:absolute;display:none;align-items:center;gap:.6rem;min-height:50px;padding:.4rem 1.35rem .4rem .95rem;pointer-events:auto;touch-action:none;isolation:isolate;overflow:hidden;color:var(--moon)}
 .t-pill.on{display:flex;animation:t-pill-in .16s ease-out}
 @keyframes t-pill-in{from{opacity:0}}
-.t-pill::before{content:'';position:absolute;inset:1.6px;z-index:-3;clip-path:var(--hex);background:var(--night)}
+/* Rand und Fläche schneiden sich selbst zu; ein Zuschnitt der ganzen Tafel wäre auf ihrer Ebene in jedem Bild neu zu rechnen */
+.t-pill::before{content:'';position:absolute;inset:0;z-index:-3;clip-path:var(--hex);background:var(--line)}
 .t-pill::after{content:'';position:absolute;inset:4.5px 6.5px;z-index:-1;clip-path:var(--hex);background:linear-gradient(var(--edge),var(--edge)) top/100% 1px no-repeat,linear-gradient(var(--edge),var(--edge)) bottom/100% 1px no-repeat}
 .t-pill>*{pointer-events:none}
 .t-pill-icon{width:32px;height:32px;flex:none;color:var(--gold)}
 .t-pill span{min-width:0;display:grid;gap:.12rem}
 .t-pill b{font:700 1.14rem/1.08 var(--text);overflow-wrap:break-word;hyphens:auto}
 .t-pill small{font-size:max(12px,.84rem);line-height:1.1;color:var(--mist)}
-.t-pill-fill{position:absolute;inset:1.6px;z-index:-2;clip-path:var(--hex);background:linear-gradient(90deg,var(--f,color-mix(in srgb,var(--line) 34%,var(--night))) var(--p,0%),transparent 0)}
-.t-pill.down{background:var(--gold)}.t-pill.down small{color:var(--moon)}
-.t-pill.urgent{background:var(--partner)}.t-pill.urgent .t-pill-icon{color:var(--partner)}.t-pill.urgent.who .t-pill-icon{color:var(--moon)}.t-pill.urgent .t-pill-fill{--f:color-mix(in srgb,var(--partner) 34%,var(--night))}
+.t-pill-fill{position:absolute;inset:1.6px;z-index:-2;clip-path:var(--hex);background:linear-gradient(90deg,var(--f,color-mix(in srgb,var(--line) 34%,var(--night))) var(--p,0%),var(--night) 0)}
+.t-pill.down::before{background:var(--gold)}.t-pill.down small{color:var(--moon)}
+.t-pill.urgent::before{background:var(--partner)}.t-pill.urgent .t-pill-icon{color:var(--partner)}.t-pill.urgent.who .t-pill-icon{color:var(--moon)}.t-pill.urgent .t-pill-fill{--f:color-mix(in srgb,var(--partner) 34%,var(--night))}
 .contrast .t-plate{background:var(--void);opacity:1}.contrast .t-btn{opacity:1}
