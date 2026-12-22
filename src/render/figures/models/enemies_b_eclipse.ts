@@ -1,6 +1,6 @@
-/** Eclipse-Akolyth der Zitadelle: schwebende Robe in Violettgrau mit einseitiger Schleppe, in zwei Hälften gebrochene Steinmaske, Schultern aus Palastgesims, dahinter die geborstene schwarze Sonne; Magenta dringt aus allen Brüchen. */
+/** Eclipse-Akolyth der Zitadelle: schwebende Robe in Violettgrau mit einseitiger Schleppe, in zwei Hälften gebrochene Steinmaske, ungleiche Schulterschalen aus Palaststein, dahinter die geborstene schwarze Sonne; Magenta dringt aus allen Brüchen. */
 import { bipedRig, body, type V3 } from '../core/rig';
-import { Sculpt, curve, type Paint, type Ring, type Skin } from '../core/sculpt';
+import { Sculpt, curve, type Paint, type Skin } from '../core/sculpt';
 import type { FigureModel } from '../model';
 import { arm, armFrame, cloth, glow, leather, metal, stone, torso } from '../parts/body';
 import { chainSkin, skirtChains } from '../parts/gear';
@@ -43,23 +43,35 @@ export function eclipseAcolyte(detail: number): FigureModel {
     },
   };
 }
-/** Brustplatte und Schultern aus Bruchstücken eines Palastgesimses: links ein mächtiger Block, rechts nur ein Splitter. */
+type Surf = (u: number, v: number) => V3;
+/** Brustplatte und Schultern aus Palaststein: links eine mächtige, aufschwingende Schale mit Lamellen, rechts nur ein abgebrochener Rest. */
 function chest(s: Sculpt, m: Pal, sh: number, T: Skin, hip: number) {
   const front = (u: number, v: number): V3 => { const a = lerp(-0.95, 0.95, u), y = lerp(sh + 0.03, hip + 0.17 + 0.1 * Math.abs(a), v), t = (sh - y) / 0.3; return [Math.sin(a) * lerp(0.17, 0.125, t), y, 0.018 + Math.cos(a) * (0.11 + 0.035 * bump(t, 0.35, 0.35))]; };
   s.plate(front, m.stoneP, { skin: T, trimPaint: m.gold, nu: 6, nv: 4, trim: 0.07, from: [0, sh - 0.15, 0], thick: 0.02, crease: 25, ridge: (u) => 0.018 * bump(u, 0.5, 0.1) });
   const cr = { skin: T, from: [0, sh - 0.15, 0] as V3, lift: 0.042 }; rift(s, front, [[0.62, 0.02], [0.52, 0.2], [0.6, 0.36], [0.46, 0.56], [0.52, 0.8]], 0.02, m.rift, cr); rift(s, front, [[0.58, 0.32], [0.76, 0.42], [0.84, 0.36]], 0.012, m.rift, cr);
-  // Gesimsblock mit scharfem Profil: Leiste, tiefe Kehle, weit vorstehende Platte; `cut` schlägt Ecken schräg ab
-  const cornice = (k: number, cut: (a: number, d: number) => number, cracks: [number, number][][]) => {
-    const o = { skin: ['armL', 'shL'] as Skin, seg: 8, crease: 12, hatch: 0.1 }, box = (pr: [number, number][], p: Paint, caps = true) => s.loft(pr.map(([d, r]): Ring => ({ p: [0, d * k, 0], r: [0.1 * r * k, 0.16 * r * k], n: 24, f: (a) => cut(a, d) })), p, { ...o, caps });
-    box([[-0.054, 0.6], [-0.05, 0.84], [-0.005, 0.84], [-0.002, 0.7]], m.stoneP); box([[-0.005, 0.7], [0.03, 0.72], [0.055, 0.82], [0.072, 1.0]], m.stoneP, false); box([[0.066, 0.8], [0.07, 1.14], [0.135, 1.14], [0.158, 1.0]], m.stoneL);
-    const top = (u: number, v: number): V3 => { const x = lerp(-0.092, 0.092, u), z = lerp(-0.15, 0.15, v); return [x * k, 0.158 * k, z * k]; };
-    for (const c of cracks) rift(s, top, c, 0.021, m.rift, { skin: ['armL', 'shL'], from: [0, 0, 0], lift: 0.006 });
-    if (cracks.length) rift(s, (u, v) => [0.114 * k, lerp(0.05, 0.158, v) * k, lerp(-0.15, 0.15, u) * k], [[0.55, 1], [0.48, 0.6], [0.58, 0.1]], 0.02, m.rift, { skin: ['armL', 'shL'], from: [0, 0.1, 0], lift: 0.004 });
+  // Schulterstücke aus gewölbten Steinschalen: a = Azimut um den Arm (0 außen, + vorn), v = vom Hals zum Rand; der Rand schwingt wie ein Gesims nach außen auf
+  const sk: Skin = ['armL', 'shL'], shell = (o: { r: number; h: number; y: number; a0: number; a1: number; lip: number; peak: number; at: number; cut: (u: number) => number }): Surf => (u, v) => {
+    const a = lerp(o.a0, o.a1, u), w = v * o.cut(u), e = lerp(1.5, -0.18, w), q = Math.cos(e) * o.r * (1 + o.lip * w ** 5), up = o.peak * bump(a, o.at, 0.62) * w ** 2.4;
+    return [Math.cos(a) * (q + up * 0.8), o.y + Math.sin(e) * o.h + up, Math.sin(a) * q * 1.16];
   };
-  const near = (a: number, c: number) => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c))) < 0.3;
-  armFrame(s, () => { s.at([0.07, 0, 0], [0.12, 0, -1.12], 1, () => cornice(1.24, (a, d) => (near(a, PI * 0.25) ? (d > 0.06 ? 0.62 : 0.86) : near(a, PI * 1.25) && d > 0.1 ? 0.84 : 1), [[[0, 0.52], [0.3, 0.44], [0.55, 0.58], [1, 0.52]], [[0.4, 0.5], [0.52, 0.28], [0.44, 0.02]]])); s.plate((u, v) => { const a = lerp(-1.5, 1.5, u), r = 0.1 + 0.05 * v; return [Math.cos(a) * r, 0.0 - v * 0.2 + 0.05 * Math.abs(u - 0.4), Math.sin(a) * r * 1.1]; }, m.robe, { skin: 'armL', trimPaint: m.pale, nu: 5, nv: 1, trim: 0.12, from: [0, -0.1, 0], thick: 0.014, inner: true }); });
-  // rechts nur ein schräg abgebrochener Rest
-  s.right(() => armFrame(s, () => s.at([0.05, 0.005, 0], [-0.25, 0, -0.95], 1, () => cornice(0.86, (a, d) => (near(a, PI * 1.75) ? (d > 0.06 ? 0.34 : 0.7) : near(a, PI * 1.5) && d > 0.06 ? 0.62 : near(a, 0) && d > 0.06 ? 0.72 : 1), []))));
+  const lame = (r: number, y: number, len: number, a0: number, a1: number, seed: number): Surf => (u, v) => { const a = lerp(a0, a1, u), q = r * (1 + 0.16 * v), nick = 0.018 * Math.sin(u * 11 + seed) * v; return [Math.cos(a) * q, y - v * len - 0.03 * Math.cos(a - 0.3) * v + nick, Math.sin(a) * q * 1.12]; };
+  const low = stone('#a69da6', '#857b88', { raw: true, noise: 0.25, stipple: false }), st = { trimPaint: m.stoneP, from: [0, -0.02, 0] as V3, crease: 30, hatch: 0.9 };
+  // beide Stücke sitzen nach außen versetzt und enden vor dem Hals, damit sie die Maske auch bei gehobenem Arm frei lassen
+  armFrame(s, () => s.at([0.06, -0.01, 0.01], [0, 0, 0], 1, () => {
+    // links: mächtige Schale mit hochgezogener Spitze, vorn ein Stück ausgebrochen, darunter zwei Lamellen
+    const top = shell({ r: 0.165, h: 0.135, y: 0.03, a0: -1.9, a1: 1.85, lip: 0.26, peak: 0.075, at: -0.3, cut: (u) => 1 - 0.3 * bump(u, 0.8, 0.07) - 0.12 * bump(u, 0.68, 0.05) });
+    s.plate(lame(0.112, -0.04, 0.135, -1.7, 1.75, 2), low, { ...st, skin: 'armL', nu: 6, nv: 1, trim: 0.13, thick: 0.014, from: [0, -0.12, 0] });
+    s.plate(lame(0.132, 0.05, 0.145, -1.95, 1.9, 0), low, { ...st, skin: sk, nu: 7, nv: 1, trim: 0.13, thick: 0.016, from: [0, -0.06, 0] });
+    s.plate(top, m.stoneP, { ...st, trimPaint: m.gold, skin: sk, nu: 9, nv: 4, trim: 0.05, thick: 0.02, ridge: (u) => 0.02 * bump(u, 0.43, 0.06) });
+    const o = { skin: sk, from: [0, 0, 0] as V3, lift: 0.024 };
+    rift(s, top, [[0.79, 0.98], [0.72, 0.74], [0.77, 0.5], [0.64, 0.3], [0.67, 0.1]], 0.02, m.rift, o); rift(s, top, [[0.7, 0.42], [0.55, 0.52], [0.5, 0.7]], 0.011, m.rift, o);
+  }));
+  // rechts nur eine kleine, hinten weggebrochene Schale mit einer Lamelle
+  s.right(() => armFrame(s, () => s.at([0.035, -0.005, 0], [0, 0, 0], 1, () => {
+    const top = shell({ r: 0.128, h: 0.105, y: 0.025, a0: -1.8, a1: 1.7, lip: 0.24, peak: 0.05, at: 0.5, cut: (u) => 0.62 + 0.38 * Math.min(1, Math.max(0, (u - 0.22) * 4)) });
+    s.plate(lame(0.102, 0.05, 0.14, -1.2, 1.8, 4), low, { ...st, skin: sk, nu: 5, nv: 1, trim: 0.14, thick: 0.014, from: [0, -0.06, 0] });
+    s.plate(top, m.stoneP, { ...st, trimPaint: m.stoneL, skin: sk, nu: 8, nv: 4, trim: 0.07, thick: 0.018, ridge: (u) => 0.014 * bump(u, 0.6, 0.07) });
+  })));
   // offener Stehkragen
   const n = s.rig.at('neck'); s.plate((u, v) => { const a = lerp(0.6, 2 * PI - 0.6, u), r = lerp(0.085, 0.14, v), bk = (1 - Math.cos(a)) / 2; return [Math.sin(a) * r * 1.1, n[1] - 0.02 + v * (0.1 + 0.1 * bk), n[2] + Math.cos(a) * r]; }, m.dark, { skin: ['neck', 'chest'], trimPaint: m.robe, nu: 9, nv: 1, trim: 0.09, from: [0, n[1] + 0.05, n[2]], thick: 0.01, inner: true, hatch: 0 });
 }
