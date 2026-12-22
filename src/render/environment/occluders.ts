@@ -1,0 +1,57 @@
+import * as THREE from 'three';
+
+/**
+ * Beantwortet, ob eine Figur aus Sicht der Kamera verdeckt ist. Jedes hohe Modell bekommt dafür einmalig ein grobes Raumgitter aus seinen
+ * Dreiecken; Durchgänge und Lücken zwischen Ästen bleiben dadurch offen. Entscheidet nur über Auf und Zu, das Bild selbst rechnet der Shader.
+ */
+interface Grid { x: number; y: number; z: number; nx: number; ny: number; nz: number; cell: number; full: Uint8Array }
+interface Item extends Shape { inv: THREE.Matrix4; box: THREE.Box3; x: number; z: number; /** nur für Werkzeuge */ name: string }
+
+const grids = new WeakMap<THREE.BufferGeometry, Grid>(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), HIT = new THREE.Vector3(), RAY = new THREE.Ray(), INV = new THREE.Matrix4(), BOX = new THREE.Box3(), BOX2 = new THREE.Box3();
+const STEP = 0.2, /** ab hier zählt etwas als vor der Figur */ NEAR = 0.45, /** höchster Punkt, der noch geprüft wird */ TOP = 15, REACH = 18;
+
+function gridOf(g: THREE.BufferGeometry): Grid {
+  let q = grids.get(g); if (q) return q; if (!g.boundingBox) g.computeBoundingBox();
+  const b = g.boundingBox!, sx = b.max.x - b.min.x, sy = b.max.y - b.min.y, sz = b.max.z - b.min.z, cell = Math.max(0.22, Math.max(sx, sy, sz) / 48), n = (s: number) => Math.max(1, Math.ceil(s / cell + 1e-6));
+  q = { x: b.min.x, y: b.min.y, z: b.min.z, nx: n(sx), ny: n(sy), nz: n(sz), cell, full: new Uint8Array(n(sx) * n(sy) * n(sz)) }; grids.set(g, q);
+  const p = g.attributes.position!, ix = g.index, count = ix ? ix.count : p.count, at = (v: number, lo: number, m: number) => Math.min(m - 1, Math.max(0, Math.floor((v - lo) / cell)));
+  for (let i = 0; i + 2 < count; i += 3) {
+    A.fromBufferAttribute(p, ix ? ix.getX(i) : i); B.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1); C.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2);
+    const m = Math.max(1, Math.ceil(Math.sqrt(Math.max(A.distanceToSquared(B), B.distanceToSquared(C), C.distanceToSquared(A))) / (cell * 0.7)));
+    for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const a = u / m, c = v / m, w = 1 - a - c; q.full[at(A.x * w + B.x * a + C.x * c, q.x, q.nx) + q.nx * (at(A.y * w + B.y * a + C.y * c, q.y, q.ny) + q.ny * at(A.z * w + B.z * a + C.z * c, q.z, q.nz))] = 1; }
+  }
+  return q;
+}
+/** Strahl ab `from` (Weltmaß) durch das Gitter eines Modells */
+function through(geo: THREE.BufferGeometry, inv: THREE.Matrix4, o: THREE.Vector3, d: THREE.Vector3, from: number, to: number): boolean {
+  const g = gridOf(geo); O.copy(o).applyMatrix4(inv); D.copy(d).transformDirection(inv); const k = Math.hypot(inv.elements[0]! * d.x + inv.elements[4]! * d.y + inv.elements[8]! * d.z, inv.elements[1]! * d.x + inv.elements[5]! * d.y + inv.elements[9]! * d.z, inv.elements[2]! * d.x + inv.elements[6]! * d.y + inv.elements[10]! * d.z); D.multiplyScalar(k);
+  for (let t = from; t <= to; t += STEP) { const x = Math.floor((O.x + D.x * t - g.x) / g.cell), y = Math.floor((O.y + D.y * t - g.y) / g.cell), z = Math.floor((O.z + D.z * t - g.z) / g.cell); if (x >= 0 && y >= 0 && z >= 0 && x < g.nx && y < g.ny && z < g.nz && g.full[x + g.nx * (y + g.ny * z)]) return true; }
+  return false;
+}
+
+/** Modell in Weltlage, für die Kontur im Sichtfenster */
+export interface Shape { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }
+
+export class Occluders {
+  private items: Item[] = []; private near: Item[] = []; private live = new Set<THREE.Mesh>(); private shown = new Set<THREE.BufferGeometry>(); private fx = 1e9; private fz = 1e9;
+  /** feststehendes Modell */ add(geo: THREE.BufferGeometry, m: THREE.Matrix4, name = '') { if (!geo.boundingBox) geo.computeBoundingBox(); const e = m.elements; this.items.push({ geo, matrix: m.clone(), inv: m.clone().invert(), box: geo.boundingBox!.clone().applyMatrix4(m), x: e[12]!, z: e[14]!, name }); this.fx = 1e9; }
+  /** Gitter vorab bauen: beim Laden, sonst ruckelt die erste Verdeckung */ prepare() { for (const i of this.items) gridOf(i.geo); }
+  /** bewegtes Netz, Lage aus matrixWorld */ track(m: THREE.Mesh) { this.live.add(m); }
+  untrack(m: THREE.Mesh) { this.live.delete(m); }
+  /** Auswahl um den Bildmittelpunkt nachführen */ focus(x: number, z: number) { if (Math.hypot(x - this.fx, z - this.fz) < 3) return; this.fx = x; this.fz = z; this.near = this.items.filter((i) => i.box.max.y > 0.6 && Math.abs(i.x - x) < 32 && Math.abs(i.z - z) < 32); }
+  /** Ist der Punkt o in Richtung der Kamera (d, normiert) verdeckt? */
+  blocked(o: THREE.Vector3, d: THREE.Vector3): boolean {
+    RAY.origin.copy(o); RAY.direction.copy(d); const to = Math.min(REACH, (TOP - o.y) / Math.max(0.2, d.y));
+    const hit = (box: THREE.Box3, geo: THREE.BufferGeometry, inv: () => THREE.Matrix4) => { const inside = box.containsPoint(o); if (!inside && !RAY.intersectBox(box, HIT)) return false; const t0 = inside ? 0 : HIT.distanceTo(o); return t0 <= to && through(geo, inv(), o, d, Math.max(NEAR, t0), Math.min(to, t0 + 14)); };
+    for (const i of this.near) if (hit(i.box, i.geo, () => i.inv)) return true;
+    for (const m of this.live) { if (!m.visible || !m.parent?.visible) continue; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (hit(BOX.copy(g.boundingBox!).applyMatrix4(m.matrixWorld), g, () => INV.copy(m.matrixWorld).invert())) return true; }
+    return false;
+  }
+  /** Alles, was in der Nähe des Sehstrahls von o zur Kamera steht (höchstens `max`, in `out` angehängt) */
+  along(o: THREE.Vector3, d: THREE.Vector3, wide: number, out: Shape[], max: number) {
+    RAY.origin.copy(o); RAY.direction.copy(d); const meets = (box: THREE.Box3) => { BOX2.copy(box).expandByScalar(wide); return BOX2.containsPoint(o) || (!!RAY.intersectBox(BOX2, HIT) && HIT.distanceTo(o) < REACH); };
+    for (const m of this.live) if (out.length < max && m.visible && m.parent?.visible && !out.some((q) => q.matrix === m.matrixWorld)) { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (meets(BOX.copy(g.boundingBox!).applyMatrix4(m.matrixWorld))) out.push({ geo: g, matrix: m.matrixWorld }); }
+    for (const i of this.near) if (out.length < max && !out.includes(i) && meets(i.box)) { out.push(i); this.shown.add(i.geo); }
+  }
+  /** Einzeln hochgeladene Netze der Kontur freigeben */ dispose() { for (const g of this.shown) g.dispose(); this.shown.clear(); this.items = []; this.near = []; this.live.clear(); }
+}

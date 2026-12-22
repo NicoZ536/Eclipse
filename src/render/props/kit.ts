@@ -69,6 +69,6 @@ export class Kit {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; if (torn && noise3(i * 1.3, j * 0.9, s) > 1.02 - torn * 0.42 * (j / ny)) continue; p.quad(a, a + nx + 1, a + nx + 2, a + 1); } this.g.add(p.rotY(ry).move(x, y, z), { smooth: true, ...k }); return this;
   }
 }
-export interface PropDef { /** Zahl unterschiedlicher Modelle */ n: number; /** verdeckt Figuren → Ausblenden */ tall?: boolean; build(k: Kit, v: number): void }
+export interface PropDef { /** Zahl unterschiedlicher Modelle */ n: number; /** kann Figuren verdecken → Sichtfenster */ tall?: boolean; build(k: Kit, v: number): void }
 export const PropDefs = {} as Record<PropKind, PropDef>;
 export const def = (kind: PropKind, n: number, build: PropDef['build'], tall = false) => { PropDefs[kind] = { n, build, tall }; };
