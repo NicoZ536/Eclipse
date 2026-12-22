@@ -14,6 +14,8 @@ BOSSES = ('hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'ecl
 
 # Kein Zufall in der Tonhöhe: Diese Klänge haben einen Ton, den man wiedererkennt oder der zur Musik passen muss.
 TONAL = {'pr_gold', 'pr_hit', 'pd_chime', 'tl_kill', 'drop_rare', 'drop_epic', 'drop_legendary', 'drop_mythic', 'ult_ready', 'cd_ready', 'sy_coop', 'low_hp', 'eh_beat', 'expose_in'}
+# Höhenreiche Klänge: Mit der bestellten Rate gingen beim Abspielen hörbar Höhen verloren (gemessen mit e2e/audio.mjs pegel)
+RATE = {'coin_up': 48000, 'chest_burst': 48000, 'hs_hoof_w': 48000, 'cs_arcanist': 32000, 'bd_low': 32000, 'sc_citadel_near': 48000, **{f'sc_{g}_near': 32000 for g in ('hub', 'woods', 'valtheris', 'sanctum', 'ashlands')}}
 # Zerlegung der Arbeit (docs/SOUNDDESIGN.md, 11): wer den Klang auslöst
 BLOCK = {'kampf': 'B', 'gegner': 'B', 'welt': 'C', 'musik': 'D'}
 
@@ -40,7 +42,7 @@ def copy(src, rel):
 def entry(order, block, files, **extra):
     level = order.get('zielpegel')
     e = {'zweck': order.get('zweck'), 'ausloeser': order.get('ausloeser'), 'block': block, 'paket': order['paket'], 'ladeart': order['ladeart'],
-         'rate': order.get('dekodierrate_hz') or 48000, 'rel_db': level['rel_db'] if isinstance(level, dict) else level}
+         'rate': RATE.get(order['name']) or order.get('dekodierrate_hz') or 48000, 'rel_db': level['rel_db'] if isinstance(level, dict) else level}
     if order.get('loop'):
         e['schleife'] = True
     if order['name'] in TONAL or order['name'].startswith(('ui_', 'ak_')):

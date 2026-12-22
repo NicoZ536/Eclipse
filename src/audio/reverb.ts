@@ -12,6 +12,8 @@ export interface RoomSound {
   /** bis zur ersten Reflexion */ pre: number; /** Nachhallzeit bei 250, 1000, 4000 Hz in s */ rt: readonly [number, number, number]; /** dB je Band */ color: readonly number[];
   /** Energie der Reflexionen gegen die Fahne in dB */ early: number; /** Anstieg der Fahne in ms */ rise: number; taps: readonly Tap[];
 }
+/** Feinabgleich je Band: Nachbarbänder und das feste Rauschen verschieben die gemessene Zeit um einige Prozent (e2e/audio.mjs hall). */
+const TUNE: Partial<Record<RoomClass, readonly number[]>> = { kammer: [1, 0.92, 1, 1, 1, 1], lavakessel: [1.1, 0.93, 1, 0.95, 0.94, 1], leere: [1, 0.95, 1, 0.95, 0.86, 0.95], arena_ashlands: [0.97, 1, 1, 0.93, 0.95, 1], arena_citadel: [1, 0.91, 1, 0.94, 0.85, 0.95] };
 const T = (pre: number, rt: RoomSound['rt'], color: readonly number[], early: number, rise: number, taps: readonly Tap[]): RoomSound => ({ pre, rt, color, early, rise, taps });
 export const ROOMS: Record<RoomClass, RoomSound> = {
   platz: T(18, [0.5, 0.45, 0.3], [0, 0, 0, -1, -3, -6], -1, 11, [[18, 0, 0.96, 5000], [23.72, 1.4, -0.98, 5000], [37.8, -3.7, 0.11, 5000]]),
@@ -33,6 +35,7 @@ export const ROOMS: Record<RoomClass, RoomSound> = {
 /** Mittlere Bänder liegen geometrisch dazwischen, die Höhen klingen am kürzesten. */
 export const decayOf = ({ rt: [low, mid, high] }: RoomSound): number[] => [low, Math.sqrt(low * mid), mid, Math.sqrt(mid * high), high, high * 0.72];
 
+/** Güte in dB der vier Stufen einer steilen Weiche (Butterworth, 48 dB je Oktave). Flachere ließen das längere Ausklingen der Mitten in die Höhen lecken. */ const STEEP = [-5.85, -4.43, -0.91, 8.17];
 /** gemeinsames Rauschen aller Räume: zwei unabhängige Kanäle und ein gemeinsamer Anteil für die Tiefen */
 const NOISE_S = 3.2, SHARED = [0.55, 0.5, 0.4, 0.3, 0.2, 0.1];
 let noise: AudioBuffer | null = null;
@@ -45,8 +48,8 @@ function noiseFor(ctx: BaseAudioContext): AudioBuffer {
  * Rechnet eine Impulsantwort mit Energie 1 je Kanal; die Arbeit macht der OfflineAudioContext neben dem Hauptfaden. `mono`: kurze Fassung fürs Handy.
  * Fahne und Reflexionen entstehen auf getrennten Kanälen, weil ihr Verhältnis erst nach dem Rechnen genau feststeht.
  */
-export async function renderRoom(r: RoomSound, rate: number, mono = false): Promise<AudioBuffer> {
-  const rt = decayOf(r), t0 = r.pre / 1000, len = mono ? 0.8 : Math.max(...rt) * 1.2 + t0 + r.rise / 1000, size = Math.ceil(len * rate), ctx = new OfflineAudioContext(4, size, rate), source = noiseFor(ctx);
+export async function renderRoom(room: RoomClass, rate: number, mono = false, taps = true): Promise<AudioBuffer> {
+  const r = taps ? ROOMS[room] : { ...ROOMS[room], taps: [] }, rt = decayOf(r).map((s, k) => s * (TUNE[room]?.[k] ?? 1)), t0 = r.pre / 1000, len = mono ? 0.8 : Math.max(...rt) * 1.2 + t0 + r.rise / 1000, size = Math.ceil(len * rate), ctx = new OfflineAudioContext(4, size, rate), source = noiseFor(ctx);
   const out = ctx.createChannelMerger(4), lane = [0, 1, 2, 3].map((c) => { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 180; f.Q.value = -3; f.connect(out, 0, c); return f; }); out.connect(ctx.destination);
   // Fahne: Rauschen -> je Band Filter, Abklingen, Farbe
   const src = ctx.createBufferSource(), split = ctx.createChannelSplitter(3), rise = [0, 1].map((c) => { const g = ctx.createGain(); g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + Math.max(0.006, r.rise / 1000)); g.connect(lane[c]!); return g; });
@@ -54,7 +57,8 @@ export async function renderRoom(r: RoomSound, rate: number, mono = false): Prom
   BANDS.forEach((hz, k) => {
     const color = 10 ** (r.color[k]! / 20), band = (from: number, amount: number) => {
       const g = ctx.createGain(), v = color * amount; g.gain.setValueAtTime(v, 0); g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(v * 1e-6, t0 + 2 * rt[k]!);
-      let n: AudioNode = split; for (let i = 0; i < 2; i++) { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = 1.1; if (i) n.connect(f); else n.connect(f, from); n = f; } return n.connect(g);
+      let n: AudioNode = split; const edge = (type: 'lowpass' | 'highpass', at: number) => { for (const q of STEEP) { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = at; f.Q.value = q; if (n === split) split.connect(f, from); else n.connect(f); n = f; } };
+      if (k) edge('highpass', hz * Math.SQRT1_2); if (k < BANDS.length - 1) edge('lowpass', hz * Math.SQRT2); return n.connect(g);
     };
     band(0, 1).connect(rise[0]!); band(1, 1).connect(rise[1]!); const low = band(2, SHARED[k]!); low.connect(rise[0]!); low.connect(rise[1]!);
   });
@@ -103,7 +107,7 @@ export class Reverb {
     if (this.map === rooms.map) return; this.map = rooms.map; const job = ++this.job; for (const h of this.halls) this.free(h); this.halls = []; this.now = null; if (typeof OfflineAudioContext === 'undefined') return;
     const want = pickHalls(rooms.classes), first = nearest(rooms.current, want); want.sort((a, b) => +(b === first) - +(a === first));
     for (const room of want) {
-      const b = await renderRoom(ROOMS[room], this.ctx.sampleRate, this.mono).catch(() => null); if (job !== this.job) return; if (!b) continue;
+      const b = await renderRoom(room, this.ctx.sampleRate, this.mono).catch(() => null); if (job !== this.job) return; if (!b) continue;
       const send = this.ctx.createGain(), conv = this.ctx.createConvolver(), out = this.ctx.createGain(); send.gain.value = 0; conv.normalize = false; conv.buffer = b; send.connect(conv).connect(out).connect(this.mixer.hallReturn);
       this.halls.push({ room, send, conv, out, bytes: b.length * b.numberOfChannels * 4, idle: 0 }); this.enter(rooms.current);
     }

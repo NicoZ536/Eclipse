@@ -28,7 +28,7 @@ def weighted(x, highpass=None):
     n = len(x) + SR // 4
     f = np.fft.rfftfreq(n, 1 / SR)
     low, s = (f / 38) ** 2, (f / 1700) ** 2
-    h = low / np.sqrt(1 + low * low) * np.sqrt((1 + s * s * 10 ** 0.4) / (1 + s * s))
+    h = low / (1 + low) * np.sqrt((1 + s * s * 10 ** 0.4) / (1 + s * s))
     if highpass:
         q = (f / highpass) ** 4
         h = h * q / np.sqrt(1 + q * q)

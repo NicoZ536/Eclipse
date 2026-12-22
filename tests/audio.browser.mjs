@@ -20,7 +20,7 @@ async function pruefen(flag, ios) {
     const p = await browser.newPage({ viewport: { width: 480, height: 270 }, hasTouch: true, isMobile: true }), errors = [], asked = []; p.on('pageerror', (e) => errors.push(e.message));
     await p.route('**/audio/*.wav', (r) => { const n = r.request().url().split('/').pop().replace('.wav', ''); asked.push(n); return HZ[n] ? r.fulfill({ contentType: 'audio/wav', body: wav(HZ[n]) }) : r.fulfill({ status: 404, body: '' }); });
     await p.addInitScript(() => {
-      const connect = AudioNode.prototype.connect; AudioNode.prototype.connect = function (n, ...r) { if (n === this.context.destination) { const an = this.context.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; connect.call(this, an); window.__out = { ctx: this.context, an }; } return connect.call(this, n, ...r); };
+      const connect = AudioNode.prototype.connect; AudioNode.prototype.connect = function (n, ...r) { if (n === this.context.destination && !(this.context instanceof OfflineAudioContext)) { const an = this.context.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; connect.call(this, an); window.__out = { ctx: this.context, an }; } return connect.call(this, n, ...r); };
       window.__els = []; const A = window.Audio; window.Audio = function (...a) { const e = new A(...a); window.__els.push(e); return e; };
       /** Pegel in dB bei einer Frequenz */ window.__db = (hz) => { const o = window.__out; if (!o || o.ctx.state !== 'running') return -200; const d = new Float32Array(o.an.frequencyBinCount); o.an.getFloatFrequencyData(d); const i = Math.round((hz * o.an.fftSize) / o.ctx.sampleRate); return Math.max(d[i - 1], d[i], d[i + 1]); };
     });
