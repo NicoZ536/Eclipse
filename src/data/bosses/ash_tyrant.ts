@@ -69,6 +69,6 @@ reg(Abilities,
   heavy('at_flood', 'Die Esse läuft über', 99, 1, 0, { element: 'fire', aim: 'self', anim: 'roar', turn: 0, recover: 0.5, telegraph: null, tags: ['heavy', 'mechanic'], onActive: ({ w, a }) => { a.mem.flood = { kind: (a.mem.floods = ((a.mem.floods ?? -1) + 1) % 2), step: 0, at: w.state.time, turn: w.rng.range(0, Math.PI * 2), flip: w.rng.chance(0.5) ? 1 : 0 }; quake(w, a, 1); } }),
 );
 reg(Enemies, bossDef('ash_tyrant', 'Karhaz, der Aschefürst', 'König über nichts', 'Er schmiedete eine Krone für ein Reich. Als sie fertig war, gab es nur noch Asche, die er damit regieren konnte.', 'Die Esse erkaltet. Zwischen den Schlacken liegt eine Krone, die niemandem passt.', {
-  hp: 11600, power: 22, armor: 12, speed: 2.5, radius: 1.5, scale: 3.3, xp: 620, resist: { fire: 0.6, ice: -0.2 },
+  hp: 11600, power: 20.5, armor: 12, speed: 2.5, radius: 1.5, scale: 3.3, xp: 620, resist: { fire: 0.6, ice: -0.2 },
   abilities: ['at_hammer', 'at_hammer_chain', 'at_sweep', 'at_sparks', 'at_fissures', 'at_leap', 'at_ashrain', 'at_call', 'at_forge', 'at_hunt', 'at_flood'],
 }));

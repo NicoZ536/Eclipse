@@ -8,7 +8,7 @@ import { arenaPoint, defineBoss, every, expose, force, stalk, sweep, toCenter, t
 import { placeSeals, removeSeals, tickSeals } from './seals';
 import { area, bark } from '../kit';
 import { clearOrder, currentOrder, giveOrder } from '../orders';
-import { aliveHeroes } from '../util';
+import { activeHeroes, aliveHeroes } from '../util';
 
 const ID = 'eclipse_heart', own = (w: World, a: Actor, tag: string) => w.state.zones.filter((z) => z.ownerId === a.id && z.tags.includes(tag));
 const drop = (w: World, a: Actor, tag: string) => { w.state.zones = w.state.zones.filter((z) => z.ownerId !== a.id || !z.tags.includes(tag)); };
@@ -76,11 +76,11 @@ function wanderer(b: Boss, angle: number, r: number, spin: number) {
   area(b.w, b.a, { ...p, shape: { k: 'circle', r: 1.5 }, look: 'wandering_void', element: 'shadow', arm: 1.4, life: SEAL, every: 0.5, dmg: 0.45, tags: ['wander'], mem: { onTick: (_: World, q: Zone, dt: number) => { s.t += dt; s.an += spin * dt; put(q); } } });
 }
 function shadows(b: Boss) {
-  const { w, a, m, arena } = b, n = (m.passes = (m.passes ?? 0) + 1) as number, alone = aliveHeroes(w).length < 2; endNight(b); m.duskAt = 0; sweep(w, a); toCenter(b, 'heart_fold'); force(b, 'eh_sealed', a);
+  const { w, a, m, arena } = b, n = (m.passes = (m.passes ?? 0) + 1) as number, alone = activeHeroes(w).length < 2; endNight(b); m.duskAt = 0; sweep(w, a); toCenter(b, 'heart_fold'); force(b, 'eh_sealed', a);
   w.clearStatus(a, 'chill'); w.status(a, 'invulnerable', SEAL); // Unterkühlt liefe der Einsturz den Siegeln hinterher.
   const base = w.rng.range(0, 6.283), r = Math.min(arena.r * 0.52, 7.5), split = alone ? 1.5 : n % 2 ? 2.4 : 1.9, spin = w.rng.chance(0.5) ? 0.42 : -0.42;
   placeSeals(w, a, [arenaPoint(b, base, r), arenaPoint(b, base + split, r)], alone ? 2 : n > 1 ? 3.6 : 3, SEAL);
-  if (n % 2) for (const k of [0, Math.PI]) wanderer(b, base + split / 2 + Math.PI / 2 + k, r, spin); else { if (!alone) wanderer(b, base + split / 2 + Math.PI, r, spin); voidBeams(w, a, alone ? 1 : 2, { arm: 3.6, life: SEAL - 3.6, turn: -Math.sign(spin) * 0.24, dmg: 0.5, start: base + split / 2 }); }
+  if (n % 2) for (const k of [0, Math.PI]) wanderer(b, base + split / 2 + Math.PI / 2 + k, r, spin); else if (alone) wanderer(b, base + split / 2 + Math.PI, r, spin); /* ein kreisender Strahl triebe einen Einzelnen endlos vor sich her */ else { wanderer(b, base + split / 2 + Math.PI, r, spin); voidBeams(w, a, 2, { arm: 3.6, life: SEAL - 3.6, turn: -Math.sign(spin) * 0.24, dmg: 0.5, start: base + split / 2 }); }
   bark(w, a, n > 1 ? 'Noch einmal. Wie am ersten Tag, als ihr hier zu zweit standet.' : alone ? 'Zwei Schatten wirfst du, und nur einer ist deiner. Halte sie beide!' : 'Zwei Schatten. Zwei Siegel. Einer allein war nie genug.', 0, ID);
 }
 /** true, solange das Herz verschlossen ist oder sich gerade verschließt */

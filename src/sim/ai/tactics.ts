@@ -91,7 +91,8 @@ export function retreat(c: Ctx, speed = 1): boolean {
 export function flank(c: Ctx, r = 1.4, speed = 1): boolean {
   const { a, t } = c, off = angleDiff(t.facing + Math.PI, angleTo(t.x, t.z, a.x, a.z)); if (Math.abs(off) < 0.75) return true;
   if (c.gap > 5) { approach(c, speed); return false; }
-  const s = off > 0 ? -1 : 1, an = angleTo(t.x, t.z, a.x, a.z) + s * 0.7, R = Math.max(r, Math.min(c.gap, 3)) + t.radius + a.radius;
+  if (Math.abs(off) < 2.4 || !a.mem.flankSide) a.mem.flankSide = off > 0 ? -1 : 1; // frontal gegenüber: bei der gewählten Seite bleiben
+  const s = a.mem.flankSide as number, an = angleTo(t.x, t.z, a.x, a.z) + s * 0.7, R = Math.max(r, Math.min(c.gap, 3)) + t.radius + a.radius;
   if (!walkTo(c.w, a, t.x + Math.sin(an) * R, t.z + Math.cos(an) * R, speed)) approach(c, speed); faceTarget(c); return false;
 }
 /** Vorlauf in Sekunden: reicht zu Fuß aus der Mitte einer üblichen Fläche */

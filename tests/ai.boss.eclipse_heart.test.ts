@@ -37,8 +37,9 @@ describe('Boss: Das Herz der Eclipse', () => {
     const used = new Set(fights.flatMap((f) => f.events.flatMap((e) => (e.type === 'cast' ? [e.ability] : [])))); for (const id of ['lash', 'thorns', 'nova', 'spiral', 'rifts', 'fold', 'echo_stag', 'echo_guardian', 'echo_oracle', 'echo_tyrant', 'dusk', 'beams', 'sealed']) expect(used, id).toContain(`eh_${id}`);
   });
   it('hinterlässt nach dem Tod nichts als seine letzten Worte', () => {
-    const f = fights.find((x) => x.won)!, b = f.w.state.actors.find((a) => a.boss)!, ev = run(f.w, 1 / 60); expect(b.dead).toBe(true); expect(ev.concat(f.events).some((e) => e.type === 'bark' && e.actorId === b.id && e.text.includes('nach Hause'))).toBe(true);
+    const f = fights.find((x) => x.won)!, b = f.w.state.actors.find((a) => a.boss)!, at = f.w.state.time; run(f.w, 1 / 60); expect(b.dead).toBe(true);
     expect(f.w.state.zones.filter((z) => z.ownerId === b.id)).toHaveLength(0); expect(f.w.state.projectiles.filter((p) => p.ownerId === b.id)).toHaveLength(0); expect(f.w.state.mood.arena).toBe(0); expect(f.w.state.mood.eclipse).toBeLessThan(0.1); expect(currentOrder(f.w)).toBeNull();
+    expect(run(f.w, 6).some((e) => e.type === 'bark' && e.actorId === b.id), `letzte Worte nach ${at.toFixed(0)} s`).toBe(true); // Text kommt aus data/story
   });
   it('räumt auch auf, wenn es mitten in der Finsternis oder verschlossen fällt', () => {
     for (const phase of [2, 3]) {

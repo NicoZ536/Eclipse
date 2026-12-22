@@ -1,14 +1,14 @@
 import { defineBoss, arenaPoint, every, expose, force, toCenter, type Boss } from './core';
 import { placeSeals, removeSeals, tickSeals } from './seals';
 import { area, bark } from '../kit';
-import { aliveHeroes } from '../util';
+import { activeHeroes, aliveHeroes } from '../util';
 import { dist } from '../../../core/math';
 
 const CHANNEL = 12.5;
 /** Der Wächter zieht sich in die Mitte zurück; zwei Siegel müssen gleichzeitig gehalten werden. */
 function oath(b: Boss) {
   const { w, a } = b; toCenter(b); force(b, 'fg_judgement'); w.status(a, 'invulnerable', CHANNEL); const base = w.rng.range(0, Math.PI), r = Math.min(b.arena.r * 0.55, 8);
-  placeSeals(w, a, [arenaPoint(b, base, r), arenaPoint(b, base + Math.PI, r)], aliveHeroes(w).length > 1 ? 3 : 2.4, CHANNEL); bark(w, a, 'Zwei Siegel. Zwei Seelen. Beweist, was ich nicht konnte!');
+  placeSeals(w, a, [arenaPoint(b, base, r), arenaPoint(b, base + Math.PI, r)], activeHeroes(w).length > 1 ? 3 : 2.4, CHANNEL); bark(w, a, 'Zwei Siegel. Zwei Seelen. Beweist, was ich nicht konnte!');
 }
 defineBoss({
   id: 'fallen_guardian', intro: 'Kein Lebender tritt durch dieses Tor. Das … habe ich geschworen.', lines: ['Mein Schild ist zerbrochen. Mein Schatten nicht.', 'Sieh, was mein Schwur mich gekostet hat!'], death: 'Das Tor … steht offen. Endlich.',

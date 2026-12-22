@@ -122,3 +122,5 @@ describe('Vorhersage der eigenen Figur', () => {
     p.ult = 100; r.run(0.3); expect(me(r.client).ult).toBe(100);
   });
 });
+
+it('gibt dem eigenen Akteur des Gastes seine Belegung', () => { const r = line(); r.run(0.7); const a = me(r.client); expect(a.setup?.abilities).toEqual(r.link.player.setup!.abilities); r.client.command({ cmd: 'setup', setup: { ...a.setup!, level: 3 } }); r.run(0.3); expect(me(r.client).setup!.level).toBe(3); });
