@@ -1,4 +1,4 @@
-import type { AppApi, AppEvents, AudioApi, GameSession, InputApi, RenderApi, ScreenId, SystemState } from '../contracts/app';
+import type { AccountApi, AppApi, AppEvents, AudioApi, GameSession, InputApi, RenderApi, ScreenId, SystemState } from '../contracts/app';
 import type { ClassId, CompanionId, DifficultyId, RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
 import type { GameCommand, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
@@ -12,6 +12,7 @@ import { LocalSession } from './LocalSession';
 import { Coop, cleanCode, type EndMsg } from '../net/Coop';
 import { ClientSession } from '../net/ClientSession';
 import { noAccount } from './account';
+import { recordStory } from '../meta/story';
 
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
 const RUN_SAVE = 15;
@@ -25,13 +26,12 @@ export class App implements AppApi {
   /** Laufzeit und Wegmarke (geräumte Orte, Boss, seltene Funde), die der letzte Zwischenstand enthält */ private runSaved = -1; private runMark = 0;
   system: SystemState = { lost: false, conflict: false, saveError: null, recovered: null };
   invite: string | null = /[?&]koop=/i.test(location.search) ? cleanCode(location.search) : null;
-  /** Übergang: bis der Spielserver steht, gibt es keine Konten */ readonly account = noAccount();
   readonly coop = new Coop({
     setup: () => buildSetup(this.profile, this.character!), signalingUrl: () => this.settings.signalingUrl, changed: () => this.emit('lobby', undefined),
     inWorld: () => !!this.session, allReady: () => this.partnerReady(), clientStart: (s) => this.clientStart(s), lostRun: (m) => this.lostRun(m),
     partnerGone: (inWorld) => this.partnerGone(inWorld), toast: (text, tone) => this.emit('toast', { text, tone }),
   });
-  constructor(public profile: ProfileSave, private store: SaveStore, private render: RenderApi, private input: InputApi, private audio: AudioApi) {
+  constructor(public profile: ProfileSave, private store: SaveStore, private render: RenderApi, private input: InputApi, private audio: AudioApi, readonly account: AccountApi = noAccount()) {
     if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Dein Fortschritt endet mit dem Schließen der Seite.';
     this.recover(); this.applySettings(); render.onLost?.((v) => this.imageLost(v));
     addEventListener('pagehide', () => this.saveNow());
@@ -209,6 +209,10 @@ export class App implements AppApi {
     try { this.profile = await this.store.restore(id, structuredClone(this.snapshot())); } catch (e) { console.error('Wiederherstellen', e); return { ok: false, message: 'Diese Sicherung lässt sich nicht wiederherstellen.' }; }
     this.applySettings(); this.adopted(); return { ok: true };
   }
+  /** Das Konto setzt einen anderen Stand ein. `quiet`: Welt und Bildschirm bleiben (Abrechnung eines Raumlaufs). */
+  useProfile(p: ProfileSave, quiet = false) { this.profile = p; this.applySettings(); if (!quiet) return this.adopted(); this.touch(); this.save(); this.emit('settings', undefined); }
+  /** Keine Welt, kein Raum: Der Spielstand darf gewechselt werden. */
+  get idle() { return !this.session && !this.nextWorld && !this.coop.active && !this.system.conflict; }
   /** Anderer Spielstand geladen: Welt und Duo gehören zum alten. */
   private adopted() {
     if (this.coop.active) this.coop.leave(); this.nextWorld?.dispose(); this.nextWorld = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.store.adjusted(this.profile); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
@@ -249,9 +253,7 @@ export class App implements AppApi {
     else if (e.type === 'story') this.story(e.flag);
   }
   private story(flag: string) {
-    const st = this.profile.story; st.flags[flag] = (st.flags[flag] ?? 0) + 1;
-    if (flag.startsWith('lore_')) { const id = flag.slice(5); if (!st.lore.includes(id)) st.lore.push(id); }
-    this.touch();
+    recordStory(this.profile, flag); this.touch();
   }
   // ---- Abrechnung: je Welt genau einmal, unabhängig vom Bildschirm
   private isSettled(s: GameSession) { return this.settled.has(s) || (s instanceof ClientSession && this.coop.isSettled(s)); }

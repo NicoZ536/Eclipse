@@ -1,0 +1,77 @@
+import '../../src/sim/content'; // zuerst: ohne geladene Inhalte lässt sich kein Stand prüfen
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { LIMITS, type SaveBrief, type SaveSource, type SaveVersion } from '../../src/contracts/net';
+import type { ProfileSave } from '../../src/contracts/meta';
+import { SAVE_VERSION } from '../../src/contracts/meta';
+import { NewerSaveError, open, restoreRaw } from '../../src/meta/saving/envelope';
+import { briefOf, setbacks } from '../../src/meta/saving/compare';
+import { FAULT } from '../fault';
+import type { Db } from './db';
+
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR, /** Staffelung der älteren Fassungen */ TIERS = [10 * MIN, HOUR, DAY, 7 * DAY];
+/** Nach einer Wahl abgelöste Stände: 30 Tage, höchstens fünf. Vor jeder Laufabrechnung: 7 Tage, höchstens zwanzig. */
+const KEEP = { choice: { ms: 30 * DAY, most: 5 }, run: { ms: 7 * DAY, most: 20 } } as const;
+type KeepFor = keyof typeof KEEP;
+interface Row { rev: number; envelope: Uint8Array; source: SaveSource; device: string | null; brief: string; issues: string; saved_at: number; keep_until: number; keep_for: string }
+export interface Checked { text: string; format: number; profile: ProfileSave; issues: string[] }
+
+/** Liest und prüft eine Hülle. Die Hülle selbst bleibt unverändert, bereinigt wird nur im Speicher. */
+export function checkEnvelope(bytes: Uint8Array): Checked {
+  if (bytes.byteLength > LIMITS.saveBytes) throw FAULT.large(); let text: string; try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); } catch { throw FAULT.invalid(); }
+  const h = open(text); if (h.state === 'broken') throw FAULT.invalid(); if (h.env.version > SAVE_VERSION) throw FAULT.newer(); if (h.state !== 'ok') throw FAULT.invalid();
+  try { const { profile, issues } = restoreRaw(h.raw, h.env.version); return { text, format: h.env.version, profile, issues }; } catch (e) { throw e instanceof NewerSaveError ? FAULT.newer() : FAULT.invalid(); }
+}
+
+export class Saves {
+  /** Stände, in denen etwas rückwärts lief: nur Anzeige für den Betreiber */ setbacks = 0;
+  constructor(private db: Db, private now: () => number = Date.now) {}
+  rev(accountId: number): number { const a = this.db.get<{ save_rev: number }>('SELECT save_rev FROM accounts WHERE id=?', accountId); if (!a) throw FAULT.login(); return a.save_rev; }
+  brief(accountId: number, rev: number): SaveBrief | null { const s = rev ? this.db.get<Row>('SELECT brief FROM saves WHERE account_id=? AND rev=?', accountId, rev) : undefined; return s ? (JSON.parse(s.brief) as SaveBrief) : null; }
+  /** Hülle bytegenau; ohne `rev` die aktuelle Fassung */
+  read(accountId: number, rev?: number): { rev: number; bytes: Uint8Array } {
+    const r = rev ?? this.rev(accountId), s = this.db.get<Row>('SELECT envelope FROM saves WHERE account_id=? AND rev=?', accountId, r); if (!s) throw FAULT.missing(); return { rev: r, bytes: gunzipSync(s.envelope) };
+  }
+  profile(accountId: number, rev?: number): { rev: number; profile: ProfileSave; envelopeRev: number } { const s = this.read(accountId, rev), h = open(new TextDecoder().decode(s.bytes)), c = checkEnvelope(s.bytes); return { rev: s.rev, profile: c.profile, envelopeRev: h.state === 'broken' ? 0 : h.env.rev }; }
+
+  put(accountId: number, base: number, source: 'client' | 'adopt' | 'resolve', bytes: Uint8Array, device: string): { rev: number } {
+    const c = checkEnvelope(bytes);
+    return this.db.tx(() => {
+      const have = this.rev(accountId); if (base !== have) throw FAULT.conflict(this.brief(accountId, have)); this.guardRun(accountId, c.profile);
+      let keep: KeepFor | null = source === 'client' ? null : 'choice';
+      if (have) {
+        let old: ProfileSave | null = null; try { old = this.profile(accountId, have).profile; } catch { keep = 'choice'; }
+        if (c.issues.length || (old?.characters.length && !c.profile.characters.length)) keep = 'choice'; if (old && setbacks(old, c.profile)) { this.setbacks++; }
+      }
+      return { rev: this.store(accountId, c, source, device, keep) };
+    });
+  }
+  /** Neue aktuelle Fassung. `keep` hebt die abgelöste eigens auf. Nur innerhalb einer Transaktion rufen. */
+  store(accountId: number, c: Checked, source: SaveSource, device: string | null, keep: KeepFor | null): number {
+    const have = this.rev(accountId), t = this.now(); if (keep && have) this.db.run('UPDATE saves SET keep_until=max(keep_until,?), keep_for=CASE WHEN keep_for=\'choice\' THEN keep_for ELSE ? END WHERE account_id=? AND rev=?', t + KEEP[keep].ms, keep, accountId, have);
+    const rev = this.insert(accountId, c, source, device, t, 0, ''); this.db.run('UPDATE accounts SET save_rev=?, last_seen_at=? WHERE id=?', rev, t, accountId); this.prune(accountId, rev); return rev;
+  }
+  private insert(accountId: number, c: Checked, source: SaveSource, device: string | null, t: number, until: number, keepFor: string): number {
+    const rev = Math.max(this.rev(accountId), this.db.get<{ m: number | null }>('SELECT max(rev) m FROM saves WHERE account_id=?', accountId)!.m ?? 0) + 1, raw = Buffer.from(c.text);
+    this.db.run('INSERT INTO saves (account_id,rev,envelope,bytes,format,source,device,brief,issues,saved_at,keep_until,keep_for) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', accountId, rev, gzipSync(raw), raw.byteLength, c.format, source, device, JSON.stringify(briefOf(c.profile, { rev, savedAt: t, device })), JSON.stringify(c.issues.slice(0, 50)), t, until, keepFor); return rev;
+  }
+  /** Der bei einem Konflikt nicht gewählte Stand: als ältere Fassung aufheben, die aktuelle bleibt. */
+  keep(accountId: number, bytes: Uint8Array, device: string): { rev: number } { const c = checkEnvelope(bytes); return this.db.tx(() => { const t = this.now(), rev = this.insert(accountId, c, 'conflict', device, t, t + KEEP.choice.ms, 'choice'); this.prune(accountId, this.rev(accountId)); return { rev }; }); }
+  list(accountId: number): SaveVersion[] { const cur = this.rev(accountId); return this.db.all<Row>('SELECT rev, brief, source FROM saves WHERE account_id=? ORDER BY saved_at DESC, rev DESC', accountId).map((s) => ({ ...(JSON.parse(s.brief) as SaveBrief), rev: s.rev, source: s.source, current: s.rev === cur })); }
+  /** Dreht nie zurück, sondern legt die alte Fassung als neueste ab. */
+  restore(accountId: number, rev: number, base: number, device: string): { rev: number } {
+    return this.db.tx(() => { const have = this.rev(accountId); if (base !== have) throw FAULT.conflict(this.brief(accountId, have)); const c = checkEnvelope(this.read(accountId, rev).bytes); this.guardRun(accountId, c.profile); return { rev: this.store(accountId, c, 'restore', device, 'choice') }; });
+  }
+  /** Der Charakter eines offenen Laufs muss bis zur Abrechnung bleiben, sonst ginge die Beute ins Leere. */
+  private guardRun(accountId: number, p: ProfileSave) { for (const r of this.db.all<{ character_id: string }>("SELECT character_id FROM run_results WHERE account_id=? AND state='open'", accountId)) if (!p.characters.some((c) => c.id === r.character_id)) throw FAULT.inRun(); }
+  /**
+   * Ältere Fassungen ausdünnen. Je Stufe bleiben die erste Fassung des laufenden und des vorigen Zeitabschnitts sowie die jüngste, die mindestens
+   * so alt ist wie die Stufe. So gibt es auch bei dauerndem Speichern immer eine Fassung, die das Alter jeder Stufe erreicht hat.
+   */
+  prune(accountId: number, current: number) {
+    const t = this.now(), rows = this.db.all<{ rev: number; saved_at: number; keep_until: number; keep_for: KeepFor | '' }>('SELECT rev, saved_at, keep_until, keep_for FROM saves WHERE account_id=? ORDER BY saved_at DESC, rev DESC', accountId), stay = new Set([current]);
+    for (const k of ['choice', 'run'] as const) rows.filter((r) => r.keep_for === k && r.keep_until > t).slice(0, KEEP[k].most).forEach((r) => stay.add(r.rev));
+    const plain = rows.filter((r) => r.rev !== current && r.keep_for !== 'choice');
+    for (const span of TIERS) { const slot = Math.floor(t / span); for (const b of [slot, slot - 1]) { const l = plain.filter((r) => Math.floor(r.saved_at / span) === b).at(-1); if (l) stay.add(l.rev); } const old = plain.find((r) => t - r.saved_at >= span); if (old) stay.add(old.rev); }
+    for (const r of rows) if (!stay.has(r.rev)) this.db.run('DELETE FROM saves WHERE account_id=? AND rev=?', accountId, r.rev);
+  }
+}

@@ -1,6 +1,6 @@
 # Architektur – ROGUE DUO: ECLIPSE
 
-Statisches Browserspiel (TypeScript, Three.js/WebGL2, Vite). Läuft ohne Server; Koop nutzt WebRTC. Der Umzug auf einen eigenen Spielserver mit Konten und bis zu vier Spielern ist in `docs/SERVER.md` festgelegt.
+Statisches Browserspiel (TypeScript, Three.js/WebGL2, Vite). Läuft ohne Server; Koop nutzt WebRTC. Der Umzug auf einen eigenen Spielserver mit Konten und bis zu vier Spielern ist in `docs/SERVER.md` festgelegt. Konten, Spielstände und Betrieb sind dort schon gebaut: `server/` (Node, ohne DOM), im Browser `src/app/account.ts` (Anmeldung und Abgleich) über `src/net/api.ts`. Ohne erreichbaren Dienst gilt das Konto als nicht verfügbar, alles übrige läuft unverändert.
 
 ```
 Eingabe ─▶ PlayerInput ─▶ World.step (60 Hz, src/sim) ─▶ WorldState + SimEvent[] ─▶ Rendering · Audio · UI
