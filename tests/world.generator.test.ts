@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import './helpers';
-import { spec } from './helpers';
+import { spec, world } from './helpers';
+import { navOf } from '../src/sim/ai/nav';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import type { LevelMap } from '../src/contracts/sim';
 import { generateLevel } from '../src/sim/world/generator';
@@ -21,4 +22,10 @@ describe.each(EXPEDITION_REGIONS)('Karte %s', (region) => {
   it('belohnt jede Sackgasse', () => { for (const m of maps) for (const r of m.rooms) if (r.links.length === 1 && !['start', 'boss'].includes(r.type)) expect(m.interactables.some((i) => i.roomId === r.id && i.kind !== 'breakable'), `${region} ${m.seed} ${r.name}`).toBe(true); });
   it('hält den Startplatz frei und hat Namen, Licht und Inhalt', () => { for (const m of maps) { const seen = walkMask(m, 0.5); for (let a = 0; a < 6.28; a += 0.4) for (const d of [1.5, 3, 5]) expect(seen[Math.floor((m.spawn.z + Math.cos(a) * d) * 2) * m.w * 2 + Math.floor((m.spawn.x + Math.sin(a) * d) * 2)], `${region} ${m.seed}`).toBe(0); expect(m.rooms.every((r) => r.name.length > 3)).toBe(true); expect(m.lights.length).toBeGreaterThan(30); expect(m.props.length).toBeGreaterThan(250); expect(m.props.length).toBeLessThan(1800); expect(m.interactables.filter((i) => i.kind === 'lore').length).toBeGreaterThan(3); } });
   it('entsteht in unter 150 ms', () => { const t = performance.now(); for (let i = 0; i < 6; i++) generateLevel(spec(region, 900 + i)); expect((performance.now() - t) / 6).toBeLessThan(150); });
+});
+
+describe('Karten und Wegfindung der KI', () => {
+  it.each(EXPEDITION_REGIONS)('%s: Gegner finden zwischen verbundenen Räumen einen Weg', (region) => {
+    for (const seed of SEEDS.slice(0, 8)) { const { w } = world({ region, seed, empty: true }), n = navOf(w); for (const g of w.state.gates) if (g.look !== 'hidden') g.closed = false; for (const r of w.map.rooms) for (const l of r.links) { const o = w.map.rooms.find((q) => q.id === l)!; if (l < r.id || r.type === 'secret' || o.type === 'secret') continue; w.state.tick++; const a = w.freeSpot(r.x, r.z, 0.5), b = w.freeSpot(o.x, o.z, 0.5), d = Math.hypot(a.x - b.x, a.z - b.z), len = navOf(w).pathLength(a.x, a.z, b.x, b.z, 0.45); expect(len, `${region} ${seed} ${r.name} -> ${o.name}`).toBeLessThan(d * 1.7 + 12); } void n; }
+  });
 });
