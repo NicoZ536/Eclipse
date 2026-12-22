@@ -91,7 +91,7 @@ export interface RunSummary {
   xpGained: number; levelsGained: number;
   kept: Partial<Record<ResourceId, number>>; lost: Partial<Record<ResourceId, number>>;
   itemsKept: ItemInstance[]; itemsLost: number;
-  /** fertige Anzeigetexte: Level, Regionen, Schwierigkeitsgrade, Ziele */ unlocked: string[];
+  /** fertige Anzeigetexte: Regionen, Schwierigkeitsgrade, Erlernbares, Ziele (Aufstiege: levelsGained) */ unlocked: string[];
   /** wegen vollem Gepäck automatisch zerlegte Funde */ autoSalvaged?: number;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
 }
