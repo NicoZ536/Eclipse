@@ -23,6 +23,7 @@ export const KNEE = 0.6, CEILING = 0.84;
 /** Hallweg: Grundpegel und Zuschlag für große Zubringer in Räumen, die selbst wenig nachhallen */ const WET = -16, WET_MAX = dbToGain(-3);
 const WET_LIFT: Partial<Record<RoomClass, number>> = { platz: 13, hof: 5, wald: 4, wasserhalle: 3, wasserflaeche: 4, schlucht: 2, halle: 1, arena_woods: 3, arena_valtheris: 2, arena_sanctum: 2, arena_ashlands: 4 };
 /** Standardstellung der Regler: Hier stimmen die Pegel aus den Listen. */ export const DEFAULTS = { master: 0.8, music: 0.6, sfx: 0.8, voice: 0.9 };
+/** Finsternis: Der Weltgrund wird dumpf, der Hall wächst um ein Viertel. */ const DUSK_HZ: [clear: number, dark: number] = [18000, 3500], DUSK_HALL = 0.25;
 const slider = (v: number, standard: number) => (v / standard) ** 2;
 
 export function clipCurve(n = 4097): Float32Array<ArrayBuffer> {
@@ -44,6 +45,7 @@ export class Mixer {
     // Übriges
     const front = low(), behind = low(), rest = g(); slide.rest.connect(rest); front.connect(slide.rest); dark.connect(rest);
     ducks.boss.gain.value = 1; const boss = g(dbToGain(BOSS)); boss.connect(ducks.boss).connect(front); this.widen(ducks.foe, WIDE).connect(front);
+    this.bedFilter = ctx.createBiquadFilter(); this.bedFilter.type = 'lowpass'; this.bedFilter.frequency.value = DUSK_HZ[0]; this.bedFilter.Q.value = -3; this.bed = this.bedFilter; this.bedFilter.connect(ducks.world);
     ducks.world.connect(behind); this.widen(ducks.ally, WIDE).connect(behind); const dim = g(); behind.connect(dim).connect(dark); this.dim = dim;
     this.hall = g(); this.hallReturn = g(); this.hallTrim = g(); const cut = ctx.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 200; cut.Q.value = -3;
     this.widen(this.hallReturn.connect(cut).connect(this.hallTrim).connect(ducks.hall), HALL_WIDE).connect(behind);
@@ -53,6 +55,7 @@ export class Mixer {
     const shaper = ctx.createWaveShaper(); shaper.curve = clipCurve(); this.squeeze(slide.master, LIMIT).connect(g(1 / CLIP_RANGE)).connect(shaper).connect(out);
     this.inputs = { own: ducks.own, danger: ducks.danger, boss, foe: ducks.foe, ally: ducks.ally, world: ducks.world, ui, score };
   }
+  /** Eingang des gestreamten Weltgrunds */ readonly bed: AudioNode; private bedFilter: BiquadFilterNode; private hallBase = 1; private dark = -1;
   private dim: GainNode; private score: GainNode;
   input(b: BusName): AudioNode { return this.inputs[b]; }
   private squeeze(from: AudioNode, s: Squeeze): AudioNode {
@@ -69,7 +72,12 @@ export class Mixer {
     set(n.master, s.muted ? 0 : slider(v.master, DEFAULTS.master)); set(n.close, fx); set(n.rest, fx); set(this.dim, fx); set(n.ui, fx); set(n.music, music); set(this.score, music); set(n.voice, slider(v.voice, DEFAULTS.voice));
   }
   /** Der Handylautsprecher gibt unter 120 Hz nichts wieder, die Tiefen kosten dort nur Aussteuerung. */
-  setOutput(phone: boolean) { for (const f of this.low) f.frequency.value = phone ? 120 : 10; this.hallTrim.gain.value = dbToGain(phone ? -3 : 0); }
+  setOutput(phone: boolean) { for (const f of this.low) f.frequency.value = phone ? 120 : 10; this.hallTrim.gain.value = this.hallBase = dbToGain(phone ? -3 : 0); }
+  /** 0..1: wie weit die Finsternis den Ort verändert (eclipseShare) */
+  dusk(share: number) {
+    if (Math.abs(share - this.dark) < 0.01) return; this.dark = share; const t = this.ctx.currentTime, [clear, dark] = DUSK_HZ;
+    this.bedFilter.frequency.setTargetAtTime(clear * (dark / clear) ** share, t, 0.5); this.hallTrim.gain.setTargetAtTime(this.hallBase * (1 + DUSK_HALL * share), t, 0.5);
+  }
   setRoom(c: RoomClass) { this.lift = WET_LIFT[c] ?? 0; }
   /** Pegel am Hallzubringer: `send` aus der Tabelle, `boost` dB aus der Entfernung */
   wet(send: number, boost = 0) { return Math.min(WET_MAX, send * dbToGain(WET + boost + (send >= 0.9 ? this.lift : 0))); }

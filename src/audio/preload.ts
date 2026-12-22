@@ -13,7 +13,7 @@ export const CORE = [
   'imp_fire', 'imp_ice', 'imp_lightning', 'imp_shadow', 'imp_arcane', 'imp_poison', 'imp_spirit', 'potion', 'break_object', 'spawn', 'synergy',
 ];
 /** Oberfläche: alles, was schon das Titelbild braucht (Paket `start`) */
-export const START = ['ui_tap', 'hover', 'ui_panel_open', 'ui_panel_close', 'ui_deny', 'ui_confirm'];
+export const START = ['ui_tap', 'hover', 'ui_panel_open', 'ui_panel_close', 'ui_deny', 'ui_confirm', 'ui_tab', 'ui_toggle_on', 'ui_toggle_off', 'ui_slide'];
 /** Selten, darf aber im Kampf nicht erst geladen werden. Kommt zuletzt. */
 export const RARE = ['down_self', 'legendary', 'item_mythic', 'item_epic', 'shrine', 'portal', 'equip', 'ui_talent'];
 /** Klänge der Dienste im Lager */ const HUB = ['forge', 'trade'];
@@ -49,7 +49,7 @@ export function kitSounds(a: Actor): string[] {
  * Im Kampf (`hold`) ruht alles. Fehlen dort noch sofort nötige Klänge, etwa nach einem Neuladen mitten im Bosskampf, kommen sie einzeln und mit Pausen.
  */
 export class Preloader {
-  private queue: { name: string; file: string }[] = []; private busy = 0; private key = ''; private rested = 0; private held = false; /** im laufenden Kampf schon angefordert */ private asked = new Set<string>();
+  private queue: { name: string; file: string; soon?: boolean }[] = []; private busy = 0; private key = ''; private rested = 0; private held = false; /** im laufenden Kampf schon angefordert */ private asked = new Set<string>();
   constructor(private bank: Pick<Bank, 'load' | 'hasFile'>, private parallel = 2) {}
   get pending() { return this.queue.length + this.busy; }
   /** Neue Liste (nach Dringlichkeit); gleicher Schlüssel ändert nichts. Liefert, ob sie neu war. */
@@ -61,6 +61,11 @@ export class Preloader {
   ask(name: string) {
     if (!this.held) return void this.bank.load(name); if (this.asked.has(name)) return; this.asked.add(name);
     this.queue.unshift(...(MANIFEST.sfx[name] ?? []).map((file) => ({ name, file })));
+  }
+  /** Vormerken, was gleich gebraucht wird: als Nächstes, sobald kein Kampf ist; im Kampf bleibt es liegen. Liefert, ob es schon da ist. */
+  soon(name: string, take?: number): boolean {
+    const files = MANIFEST.sfx[name] ?? [], want = take === undefined ? files : files.slice(take, take + 1), missing = want.filter((f) => !this.bank.hasFile(name, f)); if (!missing.length) return want.length > 0;
+    if (!this.held) for (const file of missing) if (!this.queue.some((q) => q.file === file && q.soon)) this.queue.unshift({ name, file, soon: true }); return false;
   }
   pump(dt = 0, hold = false) {
     if (!hold) this.asked.clear();

@@ -1,4 +1,4 @@
-import type { AudioApi, GameSession, ScreenId } from '../contracts/app';
+import type { AudioApi, GameSession, ScreenId, UiSound } from '../contracts/app';
 import type { BossId, ClassId } from '../contracts/ids';
 import type { SettingsSave } from '../contracts/meta';
 import type { Actor, SimEvent } from '../contracts/sim';
@@ -10,8 +10,9 @@ import { Loops } from './loops';
 import { MANIFEST } from './manifest';
 import { levelOf } from './mix';
 import { Mixer } from './mixer';
-import { WorldMood } from './mood';
+import { WorldMood, eclipseShare } from './mood';
 import { trimOf } from './music';
+import { Hearing } from './occlusion';
 import { Player } from './player';
 import { Preloader, START } from './preload';
 import { Reverb } from './reverb';
@@ -20,7 +21,7 @@ import { DEATH, Score } from './score';
 import { dbToGain } from './space';
 import { Speech } from './speech';
 import { WorldPart } from './world';
-import { UI_SOUND } from './worldCues';
+import { UI_NEXT, UI_SOUND, uiRate } from './worldCues';
 
 export { voiceKey } from './speech';
 const BASE = `${import.meta.env?.BASE_URL ?? './'}audio/`;
@@ -34,7 +35,7 @@ const BASE = `${import.meta.env?.BASE_URL ?? './'}audio/`;
 class AudioEngine implements AudioApi {
   private ctx: AudioContext | null = null; private s: SettingsSave | null = null; private mixer!: Mixer;
   private bank!: Bank; private player!: Player; private loops!: Loops; private reverb!: Reverb; private speech!: Speech; private preload!: Preloader; private desk!: Desk;
-  private parts: Part[] = [new Combat(), new WorldPart()]; private score = new Score(); private mood = new WorldMood(); private rooms: RoomMap | null = null;
+  private parts: Part[] = [new Combat(), new WorldPart()]; private score = new Score(); private mood = new WorldMood(); private rooms: RoomMap | null = null; private hearing = new Hearing();
   private decks: { music?: DeckBus; ambience?: DeckBus } = {}; private prevLevel = 0; /** Aufstieg wurde schon auf dem Ergebnisbild gefeiert */ private feted = false;
   /** zuletzt gesehene Sitzung */ private seen: GameSession | null = null; private screen: ScreenId = 'title'; /** wofür zuletzt vorgeladen wurde */ private kit: Actor['setup'] | string = null; private kits = 0;
   /** Kontext lief schon einmal */ private ran = false; private pulse = 0; private clock = -1; private looked = 0;
@@ -47,12 +48,13 @@ class AudioEngine implements AudioApi {
   unlock() {
     if (!this.ctx) { const C = window.AudioContext ?? (window as any).webkitAudioContext; if (!C) return; this.open(new C({ latencyHint: 'interactive' })); }
     if (document.hidden) return; this.wake();
-    for (const k of ['music', 'ambience'] as const) { if (!this.decks[k] && Object.keys(MANIFEST[k]).length) this.decks[k] = new DeckBus(this.ctx!, k === 'music' ? this.mixer.music : this.mixer.input('world'), BASE, k === 'ambience' ? AMBIENCE_BLEND : 0); this.decks[k]?.arm(); }
+    for (const k of ['music', 'ambience'] as const) { if (!this.decks[k] && Object.keys(MANIFEST[k]).length) this.decks[k] = new DeckBus(this.ctx!, k === 'music' ? this.mixer.music : this.mixer.bed, BASE, k === 'ambience' ? AMBIENCE_BLEND : 0); this.decks[k]?.arm(); }
   }
   private open(c: AudioContext) {
     this.ctx = c; this.phone = !!window.matchMedia?.('(pointer: coarse)').matches; this.mixer = new Mixer(c, c.destination); this.mixer.setOutput(this.phone); const yaw = () => this.yaw?.() ?? BASE_YAW + (this.s?.cameraYaw ?? 0);
     this.bank = new Bank(BASE, c); this.player = new Player(c, this.mixer, this.bank, yaw); this.loops = new Loops(c, this.mixer, this.bank, this.player.ear, yaw); this.player.small = this.loops.small = this.phone;
-    this.reverb = new Reverb(c, this.mixer, this.phone); this.speech = new Speech(c, this.mixer.voice, BASE, this.mixer.hall); this.preload = new Preloader(this.bank); this.player.fetch = (n) => this.preload.ask(n); this.desk = { play: this.play, loop: (id, l) => this.loops.want(id, l), duck: this.mixer.duck };
+    this.reverb = new Reverb(c, this.mixer, this.phone); this.speech = new Speech(c, this.mixer.voice, BASE, this.mixer.hall); this.preload = new Preloader(this.bank); this.player.fetch = (n) => this.preload.ask(n); this.desk = { play: this.play, loop: (id, l) => this.loops.want(id, l), ready: (n, take) => this.preload.soon(n, take), stop: (id, fade) => this.player.stop(id, fade), duck: this.mixer.duck };
+    this.player.blocked = this.loops.blocked = (at) => this.hearing.between(this.player.ear, at);
     if (this.s) this.applySettings(this.s); this.preload.want('start', () => START); this.preload.pump();
     const back = () => { if (document.hidden) return; this.wake(); this.eachDeck((d) => d.resume()); };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) return back(); c.suspend().catch(() => {}); this.eachDeck((d) => d.pause()); });
@@ -80,10 +82,10 @@ class AudioEngine implements AudioApi {
   }
   private hear(a: { x: number; z: number }) { this.player.ear.x = a.x; this.player.ear.z = a.z; }
 
-  ui(n: Parameters<AudioApi['ui']>[0]) {
+  ui(n: UiSound, value?: number) {
     if (!this.ctx) return; if (n === 'levelup' && this.screen === 'result') this.feted = true;
     if (n === 'levelup' && this.screen === 'game' && this.seen && this.seen.state.spec.regionId !== 'hub') return; // im Lauf feiert die Musik den Aufstieg
-    const [name, fallback] = UI_SOUND[n]; this.play({ name, bus: 'ui', prio: PRIO.own, fallback });
+    const [name, fallback] = UI_SOUND[n]; this.play({ name, bus: 'ui', prio: PRIO.own, fallback, rate: value === undefined ? undefined : uiRate(value) }); for (const next of UI_NEXT[n] ?? []) this.preload.soon(next);
   }
   handle(e: SimEvent, g: GameSession) {
     if (!this.ctx) return; this.sync(g); const me = g.localId;
@@ -105,6 +107,7 @@ class AudioEngine implements AudioApi {
     const danger = playing ? s!.mood?.danger ?? 0 : 0, eclipse = playing ? s!.mood?.eclipse ?? 0 : 0, hold = !!boss || danger >= FIGHT; this.mood.update(danger, !!boss, dt);
     if (me) { this.hear(me); if (this.prevLevel && me.level > this.prevLevel && !this.feted) this.score.levelUp(s!.spec.regionId, now); if (me.level !== this.prevLevel) this.feted = false; this.prevLevel = me.level; }
     if (playing || (g && screen === 'loading')) this.surroundings(g!, dt, hold);
+    if (this.hearing.look(playing ? g!.map : null, playing ? s!.gates : undefined)) this.loops.refresh(); this.mixer.dusk(eclipseShare(eclipse));
     const scene: Scene | null = playing ? { g: g!, screen, me, boss, danger, eclipse, now, dt, room: this.rooms?.current ?? 'platz', roomIndex: this.rooms?.index ?? -1, mood: this.mood, phone: this.phone } : null;
     if (scene) for (const p of this.parts) p.update?.(scene, this.desk);
     this.loops.update(danger >= 0.35 || !!boss, hold); this.fetch(scene, hold, dt); this.mixer.duck.hold('speech', this.speech.active); this.background(g, screen, boss, danger, dt);
@@ -118,7 +121,7 @@ class AudioEngine implements AudioApi {
   private fetch(s: Scene | null, hold: boolean, dt: number) {
     const a = s?.me, region = s?.g.state.spec.regionId, kit = a?.setup ?? a?.defId ?? null; if (kit !== this.kit) { this.kit = kit; this.kits++; } if (a?.kind === 'player') this.bank.own = a.defId as ClassId;
     const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}` : 'start';
-    this.preload.want(key, () => { if (!s) return START; const names = [...START, ...this.parts.flatMap((p) => p.wants?.(s) ?? [])]; this.bank.keep(['kit', 'party', 'foes', 'boss', 'world', 'demand'], new Set(names)); return names; });
+    this.preload.want(key, () => { if (!s) return START; const names = [...START, ...this.parts.flatMap((p) => p.wants?.(s) ?? [])]; this.bank.keep(['kit', 'party', 'foes', 'boss', 'world', 'ui', 'demand'], new Set(names)); return names; });
     if (this.ctx!.state === 'running') this.preload.pump(dt, hold);
   }
   /** Musik und Weltgrund */
@@ -128,7 +131,7 @@ class AudioEngine implements AudioApi {
     let file = MANIFEST.music[want.piece]; if (boss && music && !music.usable(file)) file = MANIFEST.music.boss;
     if (sting) { this.play({ name: sting, bus: 'score', prio: PRIO.key, fallback: sting.startsWith('ak_aufstieg') ? 'levelup' : undefined }); this.mixer.duck.trigger('accent', 1.5); }
     music?.want(file, !/^(victory|defeat)$/.test(want.piece), dbToGain(trimOf(want.piece, want.level)), dt, want.section, want.cut ? 3 / DEATH.cut : undefined); music?.layers(want.level);
-    const bed = region ? `bed_${region}` : ''; ambience?.want(region ? MANIFEST.ambience[region] : undefined, true, (bed ? dbToGain(levelOf(bed)) : 1) * Math.max(this.mood.level.bed, boss ? 0 : 0.05) * (want.piece ? 1 : ALONE), dt);
+    const bed = region ? `bed_${region}` : ''; ambience?.want(region ? MANIFEST.ambience[region] : undefined, true, (bed ? dbToGain(levelOf(bed)) : 1) * Math.max(this.mood.level.bed, boss ? 0 : 0.05) * dbToGain(this.mood.bedDb) * (want.piece ? 1 : ALONE), dt);
   }
 }
 export const createAudio = (yaw?: () => number): AudioApi & { bytes(): Record<string, number> } => new AudioEngine(yaw);

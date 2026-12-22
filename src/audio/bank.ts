@@ -4,15 +4,16 @@ import { infoOf } from './mix';
 import { SoundCache } from './sounds';
 
 /** Deckel für dekodierte Klänge je Posten in MiB (docs/SOUNDDESIGN.md, 9.1). Mit Hall 3, Stimme 3 und Musik 10 bleiben alle zusammen unter 60 MB; darüber beendet Safari den Tab. */
-export const CAPS = { core: 14.1, kit: 3.9, party: 2.1, foes: 5.4, boss: 3.6, world: 1.3, ui: 1.2, loops: 7, demand: 4.4 } as const;
+export const CAPS = { core: 14.1, kit: 3.9, party: 2.1, foes: 5.4, boss: 3.6, world: 1.5, ui: 4.8, loops: 7, demand: 2.8, air: 1.6 } as const;
 /** Obergrenze für alle Posten zusammen: 57 MiB ohne Hall, Stimme und Musik. Wird es eng, weichen zuerst die Gegner. */ export const TOTAL = 41;
 export type Post = keyof typeof CAPS;
 export const MIB = 1024 * 1024;
 
-/** Posten eines Klangs nach Paket und Ladeart */
+/** Zufallsklänge der Welt: kommen und gehen, verdrängen darum nur einander */ const AIR = /^(sc_|sig_|wx_|far_)/;
+/** Posten eines Klangs nach Paket und Ladeart. Oberfläche: im Lager alles (bis 4,8), im Lauf rund 1,3. */
 export function postOf(name: string, own: ClassId | null): Post {
   const s = infoOf(name), [kind, id] = s.pack.split(':');
-  if (s.loop) return 'loops'; if (s.load === 'demand') return 'demand'; if (kind === 'klasse') return id === own || !own ? 'kit' : 'party';
+  if (name.startsWith('ui_')) return 'ui'; if (s.loop) return 'loops'; if (AIR.test(name)) return 'air'; if (s.load === 'demand') return 'demand'; if (kind === 'klasse') return id === own || !own ? 'kit' : 'party';
   return kind === 'fam' ? 'foes' : kind === 'boss' || kind === 'bosskern' ? 'boss' : kind === 'start' || kind === 'basis' ? 'ui' : kind === 'lauf' || kind === 'region' ? 'world' : 'core';
 }
 
@@ -30,9 +31,10 @@ export class Bank {
     const c = this.cache(name), rate = infoOf(name).rate; await Promise.all((file ? [file] : MANIFEST.sfx[name] ?? []).map((f) => c.load(f, rate)));
     const over = Object.values(this.posts).reduce((s, x) => s + x.bytes, 0) - TOTAL * MIB; if (over > 0) this.posts.foes.shrink(over);
   }
-  /** Zufällige geladene Fassung, möglichst keine der beiden letzten. `take` zählt wie im Verzeichnis. */
-  pick(name: string): { buffer: AudioBuffer; take: number } | null {
+  /** Zufällige geladene Fassung, möglichst keine der beiden letzten; `want` verlangt eine bestimmte. `take` zählt wie im Verzeichnis. */
+  pick(name: string, want?: number): { buffer: AudioBuffer; take: number } | null {
     const files = MANIFEST.sfx[name]; if (!files?.length) return null; const c = this.cache(name), last = this.recent.get(name) ?? [];
+    if (want !== undefined) { const buffer = files[want] ? c.get(files[want]) : null; if (!buffer) return null; this.recent.set(name, [want, ...last].slice(0, 2)); return { buffer, take: want }; }
     let ready = files.flatMap((f, i) => (c.has(f) ? [i] : [])); if (!ready.length) return null;
     for (const skip of last) if (ready.length > 1) ready = ready.filter((i) => i !== skip);
     const take = ready[Math.floor(Math.random() * ready.length)]!; this.recent.set(name, [take, ...last].slice(0, 2)); return { buffer: c.get(files[take]!)!, take };

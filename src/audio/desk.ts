@@ -26,6 +26,9 @@ export interface Cue {
   /** Hallzubringer 0..1,2; ohne Angabe nach Bus */ send?: number;
   /** Mindestabstände; ohne Angabe gilt die Tabelle in mix.ts */ limits?: Limit[];
   /** Ersatzklang, solange `name` nicht verfügbar ist */ fallback?: string;
+  /** Kennung, um den laufenden Klang mit `Desk.stop` zu beenden */ id?: string; /** genau diese Fassung statt einer zufälligen */ take?: number;
+  /** Der Pegel gilt schon am Ohr: `at` bestimmt nur Richtung und Hall, weder Entfernung noch Wand dämpfen */ level?: 'ear';
+  /** Tiefpass in Hz für diesen Anlass */ hz?: number; /** rückwärts abspielen */ reverse?: boolean;
 }
 /** Eine Dauerquelle: in jedem Bild wünschen, solange sie klingen soll. */
 export interface LoopCue { name: string; bus: BusName; at?: Point; db?: number; /** Hörweite in m */ range?: number; send?: number; rate?: number }
@@ -40,6 +43,8 @@ export interface Scene {
 export interface Desk {
   play(c: Cue): void;
   /** `id` hält eine Quelle über die Bilder zusammen; wer im nächsten Bild fehlt, blendet aus */ loop(id: string, c: LoopCue): void;
+  /** Liegt der Klang bereit? Wenn nicht, wird er vorgemerkt und geladen, sobald kein Kampf ist. Prüfstände dürfen es weglassen. */ ready?(name: string, take?: number): boolean;
+  /** Beendet die Stimmen mit dieser Kennung in `fade` s */ stop?(id: string, fade: number): void;
   readonly duck: Ducking;
 }
 /** Ein Teil der Klangregie. Alle Methoden laufen im Bildtakt: keine Zuteilungen in Schleifen, nichts dekodieren. */

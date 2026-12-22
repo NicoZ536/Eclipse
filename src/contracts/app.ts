@@ -138,5 +138,8 @@ export interface InputApi {
   /** nächste Taste für die freie Belegung abfangen; null = abgebrochen */ captureKey?(fn: (code: string | null) => void): void;
   /** Belegung der eigenen Figur; nötig, wo der übertragene Akteur kein `setup` trägt (Koop-Gast) */ setKit?(kit: { abilities: [string, string, string, string]; ultimate: string; special: string | null; weapon?: WeaponType } | null): void;
 }
+/** Klänge der Oberfläche. Die kurzen Namen sind allgemein, die langen gehören zu genau einem Anlass. */
+export type UiSound = Parameters<AudioApi['ui']>[0];
 /** Audio reagiert ausschließlich auf Ereignisse und Zustand. */
-export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSession): void; update(session: GameSession | null, screen: ScreenId, dt: number): void; ui(sound: 'click' | 'hover' | 'open' | 'close' | 'equip' | 'error' | 'success' | 'levelup' | 'forge' | 'trade'): void; applySettings(s: SettingsSave): void }
+export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSession): void; update(session: GameSession | null, screen: ScreenId, dt: number): void; ui(sound: 'click' | 'hover' | 'open' | 'close' | 'equip' | 'error' | 'success' | 'levelup' | 'forge' | 'trade'
+  | 'ui_tab' | 'ui_toggle_on' | 'ui_toggle_off' | 'ui_slide' | 'ui_map_open' | 'ui_map_close' | 'ui_open_smithy' | 'ui_open_archive' | 'ui_open_sanctuary' | 'ui_open_market' | 'ui_open_training' | 'ui_open_portal' | 'ui_attribute' | 'ui_ability_learn' | 'ui_vow' | 'ui_enhance' | 'ui_reforge' | 'ui_craft' | 'ui_salvage' | 'ui_coin_pay' | 'ui_potion_slot' | 'ui_dialog_next' | 'ui_join' | 'ui_leave' | 'ui_ready' | 'ui_embark' | 'build_up', /** 0..1, hebt die Tonhöhe: Stellung eines Reglers, Punkt einer Reihe */ value?: number): void; applySettings(s: SettingsSave): void }

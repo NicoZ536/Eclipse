@@ -3,21 +3,23 @@ import type { LoopCue, Point } from './desk';
 import { MANIFEST } from './manifest';
 import { SEND, infoOf, levelOf } from './mix';
 import type { Mixer } from './mixer';
+import { shadeOf, shaded } from './occlusion';
 import { airHz, dbToGain, distanceGain, panOf, wetBoost } from './space';
 
 /** Schleifen zählen getrennt von Einzelklängen (docs/SOUNDDESIGN.md, 5.3). Kampf: alles, was keine Welt ist. */
 export const LOOPS_MAX = { all: 8, fight: 4, world: 6, worldInFight: 3 }, LOOPS_SMALL = { all: 5, fight: 3, world: 4, worldInFight: 3 };
-/** Auswahl alle 0,25 s, laufende haben 2 dB Vorsprung */ const PICK = 0.25, STAY = dbToGain(2), FADE = 0.6;
+/** Auswahl alle 0,25 s, laufende haben 2 dB Vorsprung */ const PICK = 0.25, STAY = dbToGain(2), FADE = 0.6; /** Verdeckung je Auswahl höchstens so oft prüfen */ const RAYS = 12; /** Blende, wenn ein Tor auf- oder zugeht: 95 % nach 0,2 s */ const CLEAR = 0.065;
 
-interface Loop { cue: LoopCue; wanted: number; loud: number; live: Live | null }
+interface Loop { cue: LoopCue; wanted: number; loud: number; /** Material zum Ohr in m */ wall: number; live: Live | null }
 interface Live { src: AudioBufferSourceNode; gain: GainNode; air: BiquadFilterNode; pan: StereoPannerNode | null; wet: GainNode; base: number }
 /** Dauerquellen mit begrenzter Zahl: Die lautesten klingen, der Rest wartet stumm. */
 export class Loops {
-  private all = new Map<string, Loop>(); private frame = 0; private next = 0; small = false;
+  private all = new Map<string, Loop>(); private frame = 0; private next = 0; private quick = false; small = false; /** Material in m zwischen Ohr und Quelle */ blocked: ((at: Point) => number) | null = null;
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, private bank: Bank, private ear: Point, private yaw: () => number) {}
   /** klingende Schleifen */ get active() { let n = 0; for (const l of this.all.values()) if (l.live) n++; return n; }
+  /** Ein Tor hat sich bewegt: Verdeckung im selben Bild neu bestimmen und rasch angleichen. */ refresh() { this.next = 0; this.quick = true; }
   /** In jedem Bild wünschen; `id` hält die Quelle zusammen. */
-  want(id: string, cue: LoopCue) { const l = this.all.get(id); if (l && l.cue.name === cue.name) { l.cue = cue; l.wanted = this.frame; return; } if (l?.live) this.stop(l); this.all.set(id, { cue, wanted: this.frame, loud: 0, live: null }); }
+  want(id: string, cue: LoopCue) { const l = this.all.get(id); if (l && l.cue.name === cue.name) { l.cue = cue; l.wanted = this.frame; return; } if (l?.live) this.stop(l); this.all.set(id, { cue, wanted: this.frame, loud: 0, wall: 0, live: null }); }
   /** Nach allen Wünschen eines Bildes. `hold`: im Kampf wird nichts dekodiert. */
   update(fight: boolean, hold: boolean) {
     const now = this.ctx.currentTime, frame = this.frame++;
@@ -25,9 +27,12 @@ export class Loops {
     if (now < this.next) return; this.next = now + PICK; const max = this.small ? LOOPS_SMALL : LOOPS_MAX, room = { all: max.all, fight: max.fight, world: fight ? max.worldInFight : max.world };
     const list = [...this.all.values()].filter((l) => l.wanted === frame);
     for (const l of list) l.loud = dbToGain(infoOf(l.cue.name).level + (l.cue.db ?? 0)) * this.near(l.cue) * (l.live ? STAY : 1);
+    list.sort((a, b) => b.loud - a.loud); let rays = RAYS;
+    for (const l of list) { l.wall = this.blocked && l.cue.at && shaded(l.cue.bus) && l.loud > 0.003 && rays > 0 ? (rays--, this.blocked(l.cue.at)) : 0; if (l.wall) l.loud *= dbToGain(shadeOf(l.wall).db); }
+    const quick = this.quick; this.quick = false;
     for (const l of list.sort((a, b) => b.loud - a.loud)) {
       const kind = l.cue.bus === 'world' ? 'world' : 'fight', ok = l.loud > 0.003 && room.all > 0 && room[kind] > 0; if (ok) { room.all--; room[kind]--; }
-      if (ok && !l.live) this.start(l, hold); else if (!ok && l.live) this.stop(l); if (l.live) this.place(l, l.live, now);
+      if (ok && !l.live) this.start(l, hold); else if (!ok && l.live) this.stop(l); if (l.live) this.place(l, l.live, now, quick);
     }
   }
   private dist(c: LoopCue) { return c.at ? Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z) : 0; }
@@ -39,8 +44,8 @@ export class Loops {
     let pan: StereoPannerNode | null = null; if (cue.at && got.buffer.numberOfChannels < 2) { pan = ctx.createStereoPanner(); air.connect(pan).connect(mixer.input(cue.bus)); } else air.connect(mixer.input(cue.bus));
     l.live = { src, gain, air, pan, wet, base: dbToGain(levelOf(cue.name, got.take)) * (pan || got.buffer.numberOfChannels > 1 ? 1 : Math.SQRT1_2) }; src.start(0, from + Math.random() * (to - from));
   }
-  private place(l: Loop, v: Live, now: number) {
-    const { cue } = l, d = this.dist(cue), set = (p: AudioParam, x: number, t = PICK / 2) => p.setTargetAtTime(x, now, t); set(v.gain.gain, v.base * dbToGain(cue.db ?? 0) * this.near(cue), FADE / 4); set(v.air.frequency, airHz(d));
+  private place(l: Loop, v: Live, now: number, quick: boolean) {
+    const { cue } = l, d = this.dist(cue), shade = shadeOf(l.wall), set = (p: AudioParam, x: number, t = PICK / 2) => p.setTargetAtTime(x, now, t); set(v.gain.gain, v.base * dbToGain((cue.db ?? 0) + shade.db) * this.near(cue), quick ? CLEAR : FADE / 4); set(v.air.frequency, Math.min(airHz(d), shade.hz), quick ? CLEAR : PICK / 2);
     set(v.wet.gain, this.mixer.wet(cue.send ?? Math.min(0.5, SEND[cue.bus]), wetBoost(d))); if (v.pan) set(v.pan.pan, panOf(cue.at!, this.ear, this.yaw()));
   }
   private stop(l: Loop) {

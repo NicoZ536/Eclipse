@@ -9,9 +9,9 @@ const FALL: Record<Layer, number> = { near: 0.3, mid: 0.6, far: 0.6, bed: 0.8, s
 const HUSH = 1.5, HUSH_LEVEL = 0.12; const LAYERS: Layer[] = ['near', 'mid', 'far', 'bed', 'source'];
 
 export class WorldMood {
-  readonly level: Record<Layer, number> = { near: 1, mid: 1, far: 1, bed: 1, source: 1 }; tension: Tension = 'calm';
+  readonly level: Record<Layer, number> = { near: 1, mid: 1, far: 1, bed: 1, source: 1 }; tension: Tension = 'calm'; /** Zuschlag auf den Weltgrund in dB, etwa für eine Böe */ bedDb = 0;
   private quiet = REST_S; /** Zeit seit dem geräumten Raum; danach gilt der gewöhnliche Anstieg */ private since = 99;
-  reset() { for (const l of LAYERS) this.level[l] = 1; this.tension = 'calm'; this.quiet = REST_S; this.since = 99; }
+  reset() { for (const l of LAYERS) this.level[l] = 1; this.bedDb = 0; this.tension = 'calm'; this.quiet = REST_S; this.since = 99; }
   /** Raum geräumt: 1,5 s fast Stille, dann kehrt die Welt über 12 s zurück. */
   cleared() { this.since = 0; }
   update(danger: number, boss: boolean, dt: number) {

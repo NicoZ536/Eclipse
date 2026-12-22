@@ -1,20 +1,46 @@
-import type { AudioApi, GameSession } from '../contracts/app';
-import type { BossId, Rarity } from '../contracts/ids';
+import type { GameSession, UiSound } from '../contracts/app';
+import type { BossId, Rarity, RegionId } from '../contracts/ids';
 import type { Gate, InteractableKind, SimEvent } from '../contracts/sim';
 import { PRIO, type BusName, type Cue, type Point, type Prio } from './desk';
 
+/** Aufheben ist leiser als der Fund */ const TAKE = -3;
 /** Welt, Beute und Oberfläche: Ereignisse der Simulation -> Klangaufträge. */
 export const LOOT_SOUND: Record<Rarity, string> = { common: 'item', uncommon: 'item', rare: 'item_rare', epic: 'item_epic', legendary: 'legendary', mythic: 'item_mythic' };
-/** null = still, weil Bild oder Dialog schon einen Klang mitbringt; nicht genannte Arten klingen wie ein Fundstück */
-export const USE_SOUND: Partial<Record<InteractableKind, string | null>> = { chest: 'chest', exit_portal: 'portal', shrine: 'shrine', cursed_shrine: 'shrine', blood_altar: 'shrine', lost_soul: 'shrine', lore: 'shrine', npc: null, building: null, breakable: null };
-/** Effekte der Welt: Name, dB, Ersatz */
-export const WORLD_FX: Record<string, [name: string, db: number, fallback?: string]> = {
-  wall_crumble: ['wall_crumble', 0, 'gate'], rest: ['fire', -3], potion: ['potion', 0, 'heal'], trade: ['trade', 0, 'coin_up'], seal_break: ['seal_break', 0, 'gate'], seal_complete: ['seal_break', -4, 'shrine'],
+/** null = still, weil Bild, Effekt oder Dialog schon einen Klang mitbringt */
+export const USE_SOUND: Record<InteractableKind, string | null> = {
+  chest: 'chest', exit_portal: 'portal', lever: 'lever', lore: 'lore_read', sealed_gate: 'lore_read',
+  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null,
 };
+/** Truhen nach Stufe; bis 2 die schlichte */ export const chestSound = (tier: number) => (tier >= 4 ? 'chest_t4' : tier === 3 ? 'chest_t3' : 'chest');
+/** So lange nach dem Öffnen fliegt der Inhalt heraus, in s */ export const BURST = 0.25;
+/** Abbau je Gebiet */ export const HARVEST: Record<RegionId, string> = { hub: 'harvest_wood', woods: 'harvest_wood', valtheris: 'harvest_stone', sanctum: 'harvest_pearl', ashlands: 'harvest_glass', citadel: 'harvest_stone' };
+/** Effekte der Welt: Name, dB, Ersatz, Tonhöhe */
+export const WORLD_FX: Record<string, [name: string, db: number, fallback?: string, rate?: number]> = {
+  wall_crumble: ['wall_crumble', 0, 'gate'], rest: ['campfire_rest', 0, 'fire'], potion: ['potion', 0, 'heal'], trade: ['trade', 0, 'coin_up'], seal_break: ['seal_break', 0, 'gate'], seal_complete: ['seal_break', -4, 'shrine'],
+  chest_open: ['chest_burst', 0], shrine_bless: ['shrine', 0], rune_on: ['rune_on', 0], rune_off: ['rune_off', 0], break_urn: ['break_urn', 0, 'break_object'], break_barrel: ['break_barrel', 0, 'break_object'], break_crate: ['break_object', 0, 'hit'],
+  // Ereignisse
+  curse_bind: ['curse_bind', 0], blood_rite: ['blood_rite', 0], soul_release: ['soul_release', 0, 'shrine'], wisp_touch: ['soul_release', -6, 'shrine', 1.25], soul_drain: ['blood_rite', -3, undefined, 0.88], chain_break: ['chain_break', 0, 'wall_crumble'], mirror_break: ['mirror_break', 0, 'break_object'], rift_close: ['rift_close', 0],
+  scales_tip: ['scales_tip', 0], dice_win: ['dice', 0, undefined, 1.05], dice_lose: ['dice', 0, undefined, 0.92], wish: ['well_drop', 0], obelisk_right: ['rune_on', 2], obelisk_wrong: ['rune_fail', 0], vigil_done: ['campfire_rest', 2, 'fire'], echo_rest: ['campfire_rest', 0, 'fire'], cleanse: ['campfire_rest', -2, 'fire', 1.12],
+  oath: ['shrine', -3], steam: ['imp_fire', -2, 'fire', 0.7], splash: ['step_water', 9, undefined, 0.75],
+};
+/** Runenplatten: vier Tonhöhen aus einer Datei (Pentatonik), damit man die Folge auch hört */ export const RUNE_RATE = [1, 1.122, 1.335, 1.498];
 /** Namen aus der Oberfläche -> Klang und Ersatz */
-export const UI_SOUND: Record<Parameters<AudioApi['ui']>[0], [name: string, fallback?: string]> = {
+export const UI_SOUND: Record<UiSound, [name: string, fallback?: string]> = {
   click: ['ui_tap', 'click'], hover: ['hover'], open: ['ui_panel_open', 'open'], close: ['ui_panel_close', 'close'], equip: ['equip'], error: ['ui_deny', 'error'], success: ['ui_confirm', 'success'], levelup: ['ui_talent', 'success'], forge: ['forge', 'equip'], trade: ['trade', 'coin_up'],
+  ui_tab: ['ui_tab', 'ui_tap'], ui_toggle_on: ['ui_toggle_on', 'ui_tap'], ui_toggle_off: ['ui_toggle_off', 'ui_tap'], ui_slide: ['ui_slide'], ui_map_open: ['ui_map_open', 'ui_panel_open'],
+  ui_map_close: ['ui_map_close', 'ui_panel_close'], ui_open_smithy: ['ui_open_smithy', 'ui_panel_open'], ui_open_archive: ['ui_open_archive', 'ui_panel_open'], ui_open_sanctuary: ['ui_open_sanctuary', 'ui_panel_open'], ui_open_market: ['ui_open_market', 'ui_panel_open'],
+  ui_open_training: ['ui_open_training', 'ui_panel_open'], ui_open_portal: ['ui_open_portal', 'ui_panel_open'], ui_attribute: ['ui_attribute', 'ui_tap'], ui_ability_learn: ['ui_ability_learn', 'ui_confirm'], ui_vow: ['ui_vow', 'ui_confirm'],
+  ui_enhance: ['ui_enhance', 'forge'], ui_reforge: ['ui_reforge', 'forge'], ui_craft: ['ui_craft', 'forge'], ui_salvage: ['ui_salvage', 'ui_confirm'], ui_coin_pay: ['ui_coin_pay', 'trade'],
+  ui_potion_slot: ['ui_potion_slot', 'equip'], ui_dialog_next: ['ui_dialog_next', 'ui_tap'], ui_join: ['ui_join', 'ui_confirm'], ui_leave: ['ui_leave', 'ui_panel_close'], ui_ready: ['ui_ready', 'ui_confirm'],
+  ui_embark: ['ui_embark', 'ui_confirm'], build_up: ['build_up', 'ui_confirm'],
 };
+/** Mit dem Fenster kommt, was darin gleich klingt */
+export const UI_NEXT: Partial<Record<UiSound, string[]>> = {
+  ui_open_smithy: ['ui_enhance', 'ui_reforge', 'ui_craft', 'build_up'], ui_open_archive: ['ui_ability_learn', 'build_up'], ui_open_sanctuary: ['ui_vow', 'ui_coin_pay', 'build_up'], ui_open_market: ['ui_coin_pay', 'trade', 'build_up'], ui_open_training: ['ui_join', 'build_up'], ui_open_portal: ['ui_embark', 'build_up'],
+  ui_map_open: ['ui_map_close'], open: ['ui_salvage', 'ui_attribute', 'ui_ability_learn', 'ui_potion_slot', 'equip', 'ui_talent'],
+};
+/** Tonhöhe zu einem Wert 0..1: Regler eine Quinte, Reihen ebenso */
+export const uiRate = (value: number) => 0.8 + 0.4 * Math.min(1, Math.max(0, value));
 /** Klangteppich je Bossarena; er ersetzt den Weltgrund des Gebiets. */
 export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_guardian: 'arena_fg', drowned_oracle: 'arena_do', ash_tyrant: 'arena_at', eclipse_heart: 'arena_eh' };
 /** Geheimwände bröckeln, das meldet ihr eigener Effekt. */
@@ -23,14 +49,20 @@ export const gateSound = (g: Pick<Gate, 'look'>, closed: boolean) => (g.look ===
 export function worldCues(e: SimEvent, g: GameSession, play: (c: Cue) => void) {
   const me = g.localId, actor = (id: number) => g.state.actors.find((a) => a.id === id), N = PRIO.normal;
   const cue = (name: string, bus: BusName, prio: Prio, at?: Point, o: Partial<Cue> = {}) => play({ name, bus, prio, at: at && { x: at.x, z: at.z }, ...o });
+  const near = (p: Point, kind: InteractableKind) => g.state.interactables?.find((i) => i.kind === kind && Math.hypot(i.x - p.x, i.z - p.z) < 0.5);
   switch (e.type) {
-    case 'fx': { const s = WORLD_FX[e.fx]; if (s) cue(s[0], 'world', PRIO.own, e, { db: s[1], fallback: s[2] }); else if (e.fx.startsWith('break_')) cue('break_object', 'world', N, e, { fallback: 'hit' }); break; }
-    case 'dialog': if (e.playerId === me) cue('ui_panel_open', 'ui', N, undefined, { fallback: 'open' }); break;
-    case 'pickup': if (e.playerId === me) cue(e.kind === 'item' ? LOOT_SOUND[e.item?.rarity ?? 'common'] ?? 'item' : e.kind === 'resource' ? 'coin_up' : 'heal', 'ui', e.kind === 'item' ? PRIO.own : N, undefined, { fallback: e.kind === 'item' ? 'item' : 'gold' }); break;
+    case 'fx': {
+      if (e.fx === 'harvest') { cue(HARVEST[g.state.spec?.regionId] ?? 'harvest_wood', 'world', PRIO.own, e, { fallback: 'item' }); break; } const s = WORLD_FX[e.fx] ?? (e.fx.startsWith('break_') ? WORLD_FX.break_crate : undefined); if (!s) break; const o: Partial<Cue> = { db: s[1], fallback: s[2], rate: s[3] };
+      if (e.fx === 'chest_open') { o.when = BURST; o.db = (e.r - 1.8) * 2; } if (e.fx === 'rune_on') o.rate = RUNE_RATE[(near(e, 'rune_plate')?.data.rune ?? 0) % RUNE_RATE.length]; cue(s[0], 'world', e.fx.startsWith('break_') ? N : PRIO.own, e, o); break;
+    }
+    // Falsche Rune: Der Hebel fällt zurück und bebt.
+    case 'shake': { const l = near(e, 'lever'); if (l && l.state === 0 && l.data.runes) cue('rune_fail', 'world', PRIO.own, e); break; }
+    case 'dialog': if (e.playerId === me && e.dialog.kind !== 'lore') cue(e.dialog.kind === 'boon' ? 'ui_boon_offer' : 'ui_panel_open', 'ui', N, undefined, { fallback: 'ui_panel_open' }); break;
+    case 'pickup': if (e.playerId === me) cue(e.kind === 'item' ? LOOT_SOUND[e.item?.rarity ?? 'common'] ?? 'item' : e.kind === 'resource' ? 'coin_up' : 'heal', 'ui', e.kind === 'item' ? PRIO.own : N, undefined, { fallback: e.kind === 'item' ? 'item' : 'gold', db: TAKE }); break;
     case 'boon': if (e.playerId === me) cue('shrine', 'ui', PRIO.own); break;
-    case 'interact': { const n = USE_SOUND[e.kind]; if (n !== null) cue(n ?? 'item', 'world', N, actor(e.actorId)); break; }
+    case 'interact': { const n = USE_SOUND[e.kind]; if (!n) break; const i = g.state.interactables?.find((x) => x.id === e.interactableId), tier = i?.data?.tier ?? 1; cue(e.kind === 'chest' ? chestSound(tier) : n, 'world', e.kind === 'chest' ? PRIO.own : N, i ?? actor(e.actorId), { fallback: e.kind === 'chest' ? 'chest' : e.kind === 'lore' ? 'item' : undefined }); break; }
     case 'gate': { const t = g.state.gates?.find((x) => x.id === e.gateId), n = t && gateSound(t, e.closed); if (n) cue(n, 'world', PRIO.own, t, { fallback: 'gate' }); break; }
-    case 'ping': cue('ping_mark', 'ui', PRIO.own, undefined, { fallback: 'success' }); break;
+    case 'ping': cue('ping_mark', 'ui', PRIO.own, e, { level: 'ear', fallback: 'success' }); break;
     case 'denied': if (e.playerId === me && e.reason !== 'cooldown') cue('ui_deny', 'ui', N, undefined, { fallback: 'error' }); break;
   }
 }
