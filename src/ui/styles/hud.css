@@ -95,7 +95,7 @@
 .medal kbd{position:absolute;bottom:calc(var(--u)*-.75);left:50%;transform:translateX(-50%);font-size:max(11.5px,calc(var(--u)*.8));z-index:1}
 .m-n{position:absolute;right:calc(var(--u)*.05);top:calc(var(--u)*.1);min-width:1.35em;padding:0 .22em;text-align:center;font:700 calc(var(--u)*.92)/1.25 var(--text);color:var(--ink);background:var(--paper)}.m-n:empty{display:none}
 .medal.act{width:calc(var(--u)*2.7);height:calc(var(--u)*2.7);margin:0 calc(var(--u)*.35)}.act .m-plate{border-color:var(--edge-hi);background-color:var(--void)}
-.hud .mouse-kbd{padding:.1em .26em;height:1.7em}.mouse-key{display:block;height:1.35em;width:auto}.mouse-key .out{fill:none;stroke:currentColor;stroke-width:1.3}.mouse-key .on{fill:var(--gold)}.hint .mouse-key .on{fill:#a9772f}.disc.ready .mouse-key .on{fill:var(--ink)}
+.hud .mouse-kbd{padding:.1em .26em;height:1.7em}.mouse-key,.hud .mouse-key{display:block;height:1.35em;width:auto}.mouse-key .out{fill:none;stroke:currentColor;stroke-width:1.3}.mouse-key .on{fill:var(--gold)}.hint .mouse-key .on{fill:#a9772f}.disc.ready .mouse-key .on{fill:var(--ink)}
 .medal.poor .m-ic{opacity:.34}.medal.poor .m-plate{border-style:dashed;border-color:var(--energy)}
 .gem.poor .m-plate{border-color:var(--edge)}.gem.poor .m-n{background:var(--faint)}
 .medal.sealed .m-ic{opacity:.25}.medal.sealed .m-plate{border-color:var(--blood)}
