@@ -1,4 +1,46 @@
+/** Portal: Reisekarte des Reichs, Ziel und Schwierigkeit wählen, aufbrechen. */
+import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
+import { canEnter, entryHint } from '../../meta/actions';
+import { Enemies, Regions } from '../../sim/registry';
+import { DIFFICULTY } from '../../sim/world/director';
 import type { Ui, View } from '../core/ctx';
-import { frame } from '../core/widgets';
+import { h } from '../core/dom';
+import { DIFFICULTY_NAME, DIFFICULTY_TEXT } from '../core/format';
+import { btn } from '../core/widgets';
+import { icon } from '../icons/icon';
+import { greeting } from './buildings/keepers';
+import { realmSvg, ROUTE, TALL, WIDE } from './buildings/realm';
+import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
+import { buildingView, keeperStrip, type BuildingView } from './buildings/shared';
+import { inCoop } from './training';
 
-export function portalPanel(ui: Ui, _arg?: string): View { return { el: frame(ui, { title: 'Expeditionsportal', icon: 'portal' }, '') }; }
+type Goal = Exclude<RegionId, 'hub'>;
+export function portalPanel(ui: Ui, arg?: string): View {
+  const { app } = ui, said = greeting('portal'); let region: Goal = startRegion(app.profile) as Goal, diff: DifficultyId = 'wanderer', drawn = '';
+  const choose = (r: Goal) => { if (r === region) return; ui.click(); region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; view.redraw(); };
+  /** Nur der Host bestimmt das Ziel */
+  const guest = () => app.session?.role === 'client' || app.lobby.role === 'client';
+
+  const map = () => {
+    const p = app.profile, s = p.story, l = ui.phone && ui.portrait ? TALL : WIDE, beaten = ROUTE.filter((r) => { const b = Regions.find(r)?.boss; return !!b && !!s.bosses[b]; }), march = `${region}|${l.w}`;
+    const el = h('div.rm-map', { class: march === drawn ? 'still' : '', style: `--w:${l.w};--h:${l.h}` }, h('div.rm-plate', { html: realmSvg(l, { open: s.unlockedRegions, beaten, target: region }) }),
+      ROUTE.map((r) => { const at = l.places[r], open = r === 'hub' || s.unlockedRegions.includes(r), d = Regions.find(r); if (!d) return null; const spot = `left:${((at.x / l.w) * 100).toFixed(2)}%;top:${(((at.y + (r === 'hub' ? 14 : 26)) / l.h) * 100).toFixed(2)}%`;
+        if (r === 'hub') return h('span.rm-name.home', { style: spot }, d.name);
+        return h('button.rm-spot', { type: 'button', 'aria-pressed': String(r === region), 'aria-label': open ? `${d.name}, empfohlenes Level ${d.level}${beaten.includes(r) ? ', bezwungen' : ''}` : `Unerforscht. ${entryHint(p, r, 'wanderer') ?? ''}`, 'data-fk': 'rg-' + r, class: open ? '' : 'veiled', style: spot, onclick: () => choose(r as Goal) },
+          h('span.rm-name', open ? twoLines(d.name).map((t, i) => [i ? h('br') : null, t]) : h('i', 'Unerforscht')), open ? h('small', beaten.includes(r) ? icon('crown') : null, `Level ${d.level}`) : h('small', icon('lock'))); }));
+    drawn = march; return el;
+  };
+  const card = () => {
+    const p = app.profile, c = app.character!, r = Regions.get(region), open = p.story.unlockedRegions.includes(region), hint = entryHint(p, region, 'wanderer'), foe = r.boss ? Enemies.find(r.boss) : null, won = r.boss ? p.story.bosses[r.boss] : undefined;
+    if (!open) return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', 'Weißer Fleck'), h('p.rm-sub', 'Hier endet, was die Karte weiß.'), h('p', 'Veyra hat an dieser Stelle nur einen Kreis gezogen. Sie sagt, er sei schon da gewesen.'), h('p.rm-lock', icon('lock'), hint)), h('footer', h('p.rm-why', 'Der Weg dorthin ist noch versiegelt.')));
+    const level = r.level + DIFFICULTY[diff].level, j = judge(c.level, level), fact = (glyph: string, k: string, v: unknown, cls = '') => h('li', { class: cls }, icon(glyph), h('span', h('small', k), v as string));
+    const why = guest() ? 'Der Host wählt das Ziel.' : canEnter(p, region, diff) ? null : entryHint(p, region, diff);
+    return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', r.name), h('p.rm-sub', r.subtitle), h('p.rm-desc', r.desc),
+      h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, `Für dich ${j.text}`)), fact(REGION_RESOURCE[region], 'Rohstoff', h('b', RESOURCE_NAME[REGION_RESOURCE[region]])), fact(won ? 'crown' : 'skull', 'Herr des Gebiets', won && foe ? h('b', foe.name, h('em', `, bezwungen auf ${DIFFICULTY_NAME[won]}`)) : h('b', 'Noch namenlos'), 'wide'), fact('eye', 'Gesichtet', r.enemies.map((e) => Enemies.find(e.id)?.name).filter(Boolean).join(', '), 'wide'))),
+      h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Schwierigkeit' }, DIFFICULTY_IDS.map((d) => { const ok = canEnter(p, region, d); return h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === diff), 'data-fk': 'df-' + d, class: ok ? '' : 'shut', 'aria-label': DIFFICULTY_NAME[d] + (ok ? '' : `, verschlossen: ${entryHint(p, region, d)}`), onclick: () => { ui.click(); diff = d; view.redraw(); } }, ok ? null : icon('lock'), h('span', DIFFICULTY_NAME[d])); })),
+        h('p.rm-effect', h('b', DIFFICULTY_TEXT[diff]), h('span', difficultyNotes(DIFFICULTY[diff]).join(', ')))),
+      h('footer', why ? h('p.rm-why', icon(guest() ? 'duo' : 'lock'), why) : inCoop(ui) ? h('p.rm-why.calm', icon('duo'), 'Dein Partner reist mit dir.') : null, btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(region, diff); ui.audio.ui(res.ok ? 'success' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal bleibt stumm.', 'bad'); }, { tone: 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false })));
+  };
+  const view: BuildingView = buildingView(ui, 'portal', [{ id: 'map', label: 'Reisekarte', icon: 'map', draw: () => h('div.rm', h('div.sheet.paper.rm-sheet', h('div.rm-field', map()), card()), ui.phone ? null : keeperStrip(ui, 'portal', said)) }], { start: arg, keeper: 'none' });
+  return view;
+}
