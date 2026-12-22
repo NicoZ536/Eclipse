@@ -19,7 +19,7 @@ const PROBES: readonly (readonly [number, number])[] = [[0, 0.12], [-0.8, 0.35],
  * werden. Hier entsteht nur, wo und wie weit; das Muster steckt im Weltmaterial, der Konturpass liest dieselben Werte.
  */
 export class SightWindows {
-  private wins = new Map<number, Win>(); private tick = 0; private o = new THREE.Vector3(); private d = new THREE.Vector3(); private v = new THREE.Vector3(); private list: Win[] = []; private shapes: Shape[] = []; private contour: SightContour;
+  private wins = new Map<number, Win>(); private tick = 0; private o = new THREE.Vector3(); private d = new THREE.Vector3(); private v = new THREE.Vector3(); private list: Win[] = []; private shapes: Shape[] = []; private cuts: Shape[] = []; private contour: SightContour;
   constructor(scene: THREE.Scene, private u: WorldUniforms) { this.contour = new SightContour(scene, u); }
   clear() { this.wins.clear(); this.contour.show([]); this.u.uWinB.value.forEach((b) => b.set(0, 0, 0, 0)); }
   private probe(w: Win, cam: THREE.Camera, occ: Occluders) {
@@ -46,6 +46,8 @@ export class SightWindows {
     this.list = list.filter((w) => w.open > 0); this.write(cam);
     const { shapes } = this, n = this.list.length; shapes.length = 0; // Konturen gerecht verteilt: erst jedem Fenster sein Anteil, dann der Rest der Reihe nach
     for (const share of n > 1 ? [Math.ceil(SHAPES / n), SHAPES] : [SHAPES]) for (const w of this.list) { if (shapes.length >= SHAPES) break; this.d.copy(cam.position).sub(this.o.set(w.x, w.y + w.h * 0.5, w.z)).normalize(); occ.aim(w.x, w.z, this.d, w.r + 0.5); occ.along(this.o, this.d, w.r + 0.5, shapes, Math.min(SHAPES, shapes.length + share)); } this.contour.show(shapes);
+    // Alles, was in den Bildbereich eines Fensters ragen kann, bekommt das Material mit Ausdünnung
+    const { cuts } = this; cuts.length = 0; for (const w of this.list) { const wide = (w.r + 1.65) * w.big + 0.4; this.d.copy(cam.position).sub(this.o.set(w.x, w.y + w.h * 0.5, w.z)).normalize(); occ.aim(w.x, w.z, this.d, wide); occ.along(this.o, this.d, wide, cuts, 40); } occ.cut(cuts);
   }
   /** Bildlage als Tangenten des Sehwinkels: unabhängig von Auflösung und Seitenverhältnis */
   private write(cam: THREE.PerspectiveCamera) {
