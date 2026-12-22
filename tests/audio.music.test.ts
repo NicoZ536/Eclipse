@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
 import { MANIFEST } from '../src/audio/manifest';
 import { TRACKS } from '../src/audio/music';
+import { firstFrom, gridOf, lastUpTo } from '../src/audio/raster';
 import { SliceTrack, frameBytes, type Loop } from '../src/audio/track';
 import { Regions } from '../src/sim/registry';
 
@@ -79,4 +80,31 @@ describe('Schichten und Bossabschnitte', () => {
     x.t.jump([800_000, 1_200_000], at); await x.run(3); const next = x.srcs.filter((s) => s.pos >= 799_000); expect(next[0]!.at).toBeCloseTo(at, 6); expect(next[0]!.pos).toBe(800_000); for (const s of x.srcs) if (s.pos < 799_000 && s.at < at) expect(s.stop === Infinity || s.stop <= at + 0.03).toBe(true);
     await x.run(12); expect(x.srcs.filter((s) => s.pos === 800_000).length).toBeGreaterThan(2); // wiederholt den neuen Abschnitt
   });
+  it('nennt die nächste Eins auch jenseits des Eingeplanten, über die Naht hinweg, auf den Abtastwert', async () => {
+    const x = await make(), bars = [48_000, 144_000, 240_000, 336_000, 432_000, 528_000]; expect(x.t.nextMark(bars, 0)).toBeNull(); await x.t.play(); await x.run(4);
+    const start = x.srcs[0]!.at, at = (n: number) => start + n / 48000; // Stelle in durchgezählten Abtastwerten
+    for (let k = 0; k < 400; k++) { const lead = 0.05 + k * 0.11, from = (x.ctx.currentTime + lead - start) * 48000, turn = Math.floor(from / 600_000); let want = Infinity; for (const n of [turn, turn + 1]) for (const b of bars) if (n * 600_000 + b >= from - 1e-3) want = Math.min(want, n * 600_000 + b); expect(x.t.nextMark(bars, lead)!).toBeCloseTo(at(want), 7); }
+    const far = x.t.nextMark(bars, 9)!; await x.run(9.5); expect(bars.some((b) => Math.abs(x.t.position(far)! - b) < 0.01)).toBe(true);
+  });
+  it('startAt: der erste Ton fällt genau auf die verabredete Zeit; kommt er zu spät, stimmt trotzdem die Stelle', async () => {
+    const x = await make(); await x.t.startAt(2.345); await x.run(1); expect(x.srcs[0]).toMatchObject({ at: 2.345, pos: 0 }); await x.run(4); expect(x.srcs[2]!.at).toBeCloseTo(5.345, 9);
+    const y = await make(); y.ctx.currentTime = 1; await y.t.startAt(0.5); await y.run(0.1); const s = y.srcs[0]!; expect(s.at).toBeGreaterThan(1); expect(s.pos).toBe(Math.round((s.at - 0.5) * 48000));
+  });
+  it('Sprung hinter das Eingeplante: das Alte spielt lückenlos bis genau dorthin, dann beginnt das Neue auf eigenem Ausgang', async () => {
+    const x = await make(); await x.t.play(); await x.run(1); const at = x.srcs[0]!.at + 10.4321; x.t.jump([800_000, 1_200_000], at, 'C' as any); await x.run(12); const a = x.srcs.filter((s) => s.out === 'A'), c = x.srcs.filter((s) => s.out === 'C'); expect(c[0]!.at).toBeCloseTo(at, 9); expect(c[0]!.pos).toBe(800_000);
+    let end = a[0]!.at, pos = 0; for (const s of a) { expect(s.at).toBeCloseTo(end, 6); expect(s.pos).toBe(pos); const n = Math.min(144_000, Math.round((at - s.at) * 48000)); end = s.at + n / 48000; pos += n; } expect(end).toBeCloseTo(at, 4);
+  });
+  it('nie mehr als neun Sekunden je Datei dekodiert, kein Abruf länger als vier: auch das längste Stück liegt nie am Stück im Speicher', async () => {
+    const x = await make(); let most = 0, longest = 0; const decode = x.ctx.decodeAudioData; x.ctx.decodeAudioData = (b: ArrayBuffer) => { longest = Math.max(longest, (b.byteLength / 384) * 1152 / 48000); return decode(b); }; await x.t.play();
+    for (let i = 0; i < 600; i++) { x.ctx.currentTime += 0.1; for (const l of (x.t as any).live) if (l.start + l.len < x.ctx.currentTime) l.src.onended(); x.t.tick(); await new Promise((r) => setImmediate(r)); most = Math.max(most, x.t.decoded); }
+    expect(longest).toBeLessThan(4.3); expect(most / 2).toBeLessThan(9.6 * 48000 * 8); expect(most).toBeGreaterThan(1e6);
+  });
+});
+
+describe('Raster', () => {
+  it.each(Object.values(TRACKS).filter((p) => p.loops.length).map((p) => [p.files[0]!, p] as const))('%s: Marken aufsteigend, Mehrtakter sitzen auf Einsen und auf dem Schleifenanfang', (_f, p) => {
+    const g = gridOf(p); for (const u of ['beat', 'bar', 'two', 'eight'] as const) { expect(g[u].length, u).toBeGreaterThan(0); expect(g[u].every((x, i) => !i || x > g[u][i - 1]!)).toBe(true); } expect(g.two.every((x) => g.bar.includes(x))).toBe(true); expect(g.eight.every((x) => g.two.includes(x))).toBe(true);
+    for (const [from, to] of p.loops) { expect(g.eight.some((x) => Math.abs(x - from) < 2000 || (x >= from && x < to))).toBe(true); expect(g.two.filter((x) => x >= from - 2000 && x < to).length).toBeGreaterThanOrEqual(3); } expect(g.barTime).toBeGreaterThan(1.4); expect(g.barTime).toBeLessThan(3.6);
+  });
+  it('Suche in der Liste', () => { const l = [10, 20, 30]; expect([0, 10, 11, 31].map((x) => firstFrom(l, x))).toEqual([0, 0, 1, 3]); expect([5, 10, 29, 99].map((x) => lastUpTo(l, x))).toEqual([null, 10, 20, 30]); });
 });
