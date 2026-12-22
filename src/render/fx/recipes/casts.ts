@@ -102,7 +102,7 @@ function release(st: Stage, a: Actor, d: AbilityDef, aim: number) {
 }
 /** Auftakt aller Ultimates: Licht, Druckwelle und aufschießende Funken am Rand der Figur. Ring, Rune und Materie zeichnet allein das Rezept der Fähigkeit. */
 function ultimate(st: Stage, a: Actor, d: AbilityDef) {
-  const k = st.k, c = ELEM[d.element], x = a.x, z = a.z; st.flash(c.main); k.ctx.shock(x, z, 0.6); k.ctx.shake(x, z, 0.7); chips(k, x, z, 1.6, 9, 6); st.light(x, 2.2, z, c.main, 60, 16, 0.6);
+  const k = st.k, c = ELEM[d.element], x = a.x, z = a.z; st.flash(c.main); k.ctx.shock(x, z, 0.6); k.ctx.shake(x, z, 0.7); chips(k, x, z, 1.6, 9, 6); st.light(x, 4.6, z, c.main, 46, 17, 0.6);
   k.emit({ sprite: SPR.streak, n: 18, x, y: 0.5, z, r: 1.15, rim: true, speed: [0.6, 2.2], up: [5, 10], drag: 3, life: [0.25, 0.45], size: [0.45, 0.85], stretch: 1.3, color: c.main, color2: c.dark, hdr: 1.8 }); dust(k, x, z, 1.4, 10, 0.75);
   if (d.id === 'absolute_zero') { k.decal({ sprite: SPR.ring, x, z, r: 7, color: c.main, life: 0.55, hdr: 1.6, from: 0.3 }); for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU; st.later(i * 0.02, () => spikes(k, x + Math.sin(an) * 5.6, z + Math.cos(an) * 5.6, 0.6, 2, 1.5)); } }
 }

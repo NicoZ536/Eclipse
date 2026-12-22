@@ -50,7 +50,7 @@ export function onStatus(st: Stage, a: Actor, id: StatusId, on: boolean) {
   START[id]?.(st, a, y, s);
 }
 /** Zeichen über dem Kopf nach Wichtigkeit */
-const SIGN: Partial<Record<StatusId, number>> = { stun: 4, mark: 3, silence: 2, vulnerable: 1 };
+const SIGN: Partial<Record<StatusId, number>> = { stun: 9, mark: 8, silence: 7, vulnerable: 6, curse: 5, weaken: 4, chill: 3, slow: 2, wet: 1 };
 /** Dauerhafte Status: seltene, versetzte Aufflackerer je Akteur statt Dauerregen */
 export function createStatusAura(st: Stage) {
   let acc = 0, beat = 0; const k = st.k, f = k.ctx.u.uFocus.value;
@@ -83,6 +83,11 @@ export function createStatusAura(st: Stage) {
     if (top === 'stun') { for (let i = 0; i < 3; i++) { const g = t * 5 + (i / 3) * TAU; k.hold({ sprite: SPR.star, x: x + Math.sin(g) * 0.42 * s, y: y + Math.cos(g * 0.5) * 0.03, z: z + Math.cos(g) * 0.42 * s, size: (0.36 + 0.08 * Math.cos(g + 0.8)) * s, rot: t * 2 + i, color: TINT.gold, hdr: 1.8 }); } return; }
     if (top === 'mark') { k.hold({ sprite: SPR.splat, x, y: y + 0.2 + bob, z, size: 0.75 * s, color: TINT.ink, alpha: 0.7 }); k.hold({ sprite: SPR.rune, x, y: y + 0.2 + bob, z, size: 0.8 * s, rot: t * 0.8, color: '#d070ff', hdr: 1.9 }); return; }
     if (top === 'silence') { k.hold({ sprite: SPR.ring, x, y: y + bob, z, size: 0.55 * s, color: TINT.eclipse, hdr: 1.5 }); k.hold({ sprite: SPR.streak, x, y: y + bob, z, size: 0.55 * s, rot: 0.8, color: TINT.eclipse, hdr: 1.6 }); return; }
+    if (top === 'slow') { for (let i = 0; i < 2; i++) { const d = ((t * 0.9 + i * 0.5) % 1) * 0.3; for (const q of [-1, 1]) { k.hold({ sprite: SPR.streak, x: x + q * 0.1 * s, y: y + 0.27 - d, z: z - q * 0.1 * s, size: 0.36 * s, rot: -q * 0.75, color: '#dfe6f4', hdr: 1.3 }); } } return; } // Winkel sinken: schwere Füße
+    if (top === 'chill') { for (let i = 0; i < 3; i++) k.hold({ sprite: SPR.streak, x, y: y + 0.12 + bob, z, size: 0.56 * s, rot: t * 0.5 + (i * Math.PI) / 3, color: '#bfeaff', hdr: 1.6 }); return; } // Schneestern
+    if (top === 'wet') { for (let i = 0; i < 2; i++) { const d = (t * 0.8 + i * 0.5) % 1; k.hold({ sprite: SPR.flame, x: x + (i - 0.5) * 0.3 * s, y: y + 0.3 - d * 0.34, z: z - (i - 0.5) * 0.3 * s, size: 0.34 * s * Math.min(1, d * 5), color: '#6fc4e8', hdr: 1.2 }); } return; } // Tropfen
+    if (top === 'curse') { k.hold({ sprite: SPR.splat, x, y: y + 0.12 + bob, z, size: 0.62 * s, color: TINT.ink, alpha: 0.85 }); k.hold({ sprite: SPR.flame, x, y: y + 0.16 + bob, z, size: (0.5 + 0.05 * Math.sin(t * 9)) * s, color: '#b45cff', hdr: 1.7 }); return; } // dunkle Flamme
+    if (top === 'weaken') { k.hold({ sprite: SPR.shard, x: x - 0.08 * s, y: y + 0.2 + bob, z: z + 0.08 * s, size: 0.34 * s, rot: 0.5, color: '#b9b2d4', hdr: 1.1 }); k.hold({ sprite: SPR.shard, x: x + 0.1 * s, y: y - 0.02 - bob, z: z - 0.1 * s, size: 0.3 * s, rot: 2.3, color: '#7a6aa0', hdr: 1.1 }); return; } // zerbrochene Klinge
     if (top === 'vulnerable') { k.hold({ sprite: SPR.shard, x: x - 0.12 * s, y: y + bob, z, size: 0.36 * s, rot: 0.35, color: '#ffd070', hdr: 1.3 }); k.hold({ sprite: SPR.shard, x: x + 0.13 * s, y: y - 0.06 + bob, z, size: 0.32 * s, rot: -0.5, color: '#ffd070', hdr: 1.3 }); }
   };
   return {

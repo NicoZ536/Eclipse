@@ -129,5 +129,5 @@ export function gather(k: FxKit, el: Element, x: number, y: number, z: number, r
 }
 /** Schutzhülle: kurz aufleuchtende Blase und ein dünner Ring am Boden */
 export function ward(k: FxKit, x: number, z: number, h: number, r: number, color: string, big = 1) {
-  k.emit({ sprite: SPR.bubble, n: 1, x, y: h * 0.55, z, life: 0.3, size: Math.max(h * 1.1, r * 1.7) * big, grow: 1.1, color, hdr: 1.4, alpha: 0.7, add: 0.4, keep: true }); k.decal({ sprite: SPR.ring, x, z, r: r * 1.05, color, life: 0.4, hdr: 1.5, from: 0.7 });
+  k.emit({ sprite: SPR.bubble, n: 1, x, y: h * 0.55, z, life: 0.18, size: Math.max(h * 1.1, r * 1.7) * big, grow: 1.35, color, hdr: 1.3, alpha: 0.3, add: 0.4, keep: true }); /* zart und kurz: die Blase darf die Gestalt nicht bleichen */ k.decal({ sprite: SPR.ring, x, z, r: r * 1.05, color, life: 0.4, hdr: 1.5, from: 0.7 });
 }
