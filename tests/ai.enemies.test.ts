@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { SimEvent } from '../src/contracts/sim';
+import { BTN, type SimEvent } from '../src/contracts/sim';
 import type { EnemyId } from '../src/contracts/ids';
 import type { World } from '../src/sim/World';
 import { Abilities, Brains, Companions, Enemies, Regions, Summons } from '../src/sim/registry';
 
 import { angleDiff, angleTo, dist } from '../src/core/math';
-import { run } from './helpers';
+import { input, run } from './helpers';
 import { arenaWorld, fight, hero } from './ai.bot';
 import { area } from '../src/sim/ai/kit';
+import { canPerceive } from '../src/sim/ai/senses';
 
 const NORMAL: EnemyId[] = ['lost', 'shadow_hunter', 'cursed_knight', 'mist_witch', 'soul_eater', 'colossus', 'shadeling', 'thorn_beast', 'ruin_archer', 'drowned', 'tide_priest', 'ember_fiend', 'ash_shaman', 'eclipse_acolyte'];
-const duel = (id: EnemyId, n = 1, o: { x?: number; z?: number; level?: number; seed?: number } = {}) => { const w = arenaWorld({ seed: o.seed ?? 3, r: 16 }), p = hero(w, 'guardian', 1); p.stats.maxHp = p.hp = 1e6; const e = Array.from({ length: n }, (_, i) => w.spawnEnemy(id, (o.x ?? 38) + i * 1.5, o.z ?? 37, { level: o.level ?? 1 })); return { w, p, e }; };
+/** Gegner blicken zum Helden: Mit zufälliger Blickrichtung bliebe er im Rücken (9 m) teils lange unbemerkt, siehe `canPerceive`. */
+const duel = (id: EnemyId, n = 1, o: { x?: number; z?: number; level?: number; seed?: number } = {}) => { const w = arenaWorld({ seed: o.seed ?? 3, r: 16 }), p = hero(w, 'guardian', 1); p.stats.maxHp = p.hp = 1e6; const e = Array.from({ length: n }, (_, i) => { const a = w.spawnEnemy(id, (o.x ?? 38) + i * 1.5, o.z ?? 37, { level: o.level ?? 1 }); a.facing = angleTo(a.x, a.z, p.x, p.z); return a; }); return { w, p, e }; };
 const casts = (ev: SimEvent[]) => new Set(ev.flatMap((x) => (x.type === 'cast' ? [x.ability] : [])));
 /** Schritt für Schritt mit Zugriff auf jeden Tick */
 const each = (w: World, sec: number, fn: (ev: SimEvent[]) => void) => { for (let i = 0; i < sec * 60; i++) { w.step(); fn(w.drain()); } };
@@ -38,6 +40,10 @@ describe('KI: Verhalten der Gegner', () => {
   });
   it('alarmiert die Gruppe, sobald einer getroffen wird', () => { const w = arenaWorld({ r: 16 }), p = hero(w, 'guardian', 1), a = w.spawnEnemy('lost', 40, 21, { roomId: 1 }), b = w.spawnEnemy('lost', 45, 21, { roomId: 1 }); p.x = 40; p.z = 49; run(w, 1); expect(b.mem.alert).toBeFalsy(); w.damage(p, a, { amount: 0.2, element: 'physical' }); run(w, 1.5); expect(a.mem.alert && b.mem.alert).toBe(true); });
   it('nimmt durch Wände nichts wahr', () => { const w = arenaWorld({ r: 16 }); for (let z = 0; z < w.map.h; z++) w.map.solid[z * w.map.w + 40] = 1; w.map.spawn = { x: 43, z: 35, facing: 0 }; hero(w, 'guardian', 1); const e = w.spawnEnemy('lost', 37, 35); run(w, 3); expect(e.mem.alert).toBeFalsy(); });
+  it('bemerkt Helden im Rücken erst aus der Nähe', () => {
+    const { w, p, e } = duel('lost'), a = e[0]!, sense = Enemies.get('lost').sense, ahead = a.facing; expect(dist(a.x, a.z, p.x, p.z)).toBeGreaterThan(sense * 0.6); expect(canPerceive(w, a, p, sense)).toBe(true); a.facing = ahead + Math.PI; expect(canPerceive(w, a, p, sense)).toBe(false);
+    p.x = a.x + Math.sin(ahead) * sense * 0.5; p.z = a.z + Math.cos(ahead) * sense * 0.5; expect(canPerceive(w, a, p, sense)).toBe(true);
+  });
   it('folgt Spott und verliert Unsichtbare', () => {
     const { w, p, e } = duel('lost'), c = w.addCompanion(p.id, 'c_guardian', 1); c.stats.maxHp = c.hp = 1e6; run(w, 2); w.status(e[0]!, 'taunt', 3, { src: c }); run(w, 0.5); expect(e[0]!.mem.target).toBe(c.id);
     const x = duel('lost'); run(x.w, 2); expect(x.e[0]!.mem.target).toBe(x.p.id); x.w.status(x.p, 'invisible', 4); const ev: SimEvent[] = []; run(x.w, 1); each(x.w, 2, (l) => ev.push(...l)); expect(casts(ev).size).toBe(0);
@@ -59,6 +65,22 @@ describe('KI: Verhalten der Gegner', () => {
   it.each([[true], [false]])('Bestie: Held weicht aus = %s – nur die Wand bringt sie zum Taumeln', (aside) => {
     const { w, p, e } = duel('thorn_beast', 1, { x: 40, z: 24 }), b = e[0]!; let crash = false, hits = 0; run(w, 1); b.action = null; b.cooldowns = {}; b.mem.next = 0; b.x = 40; b.z = 25; b.facing = Math.PI; p.x = 40; p.z = 20.3;
     each(w, 3, (ev) => { if (aside && b.action?.phase === 'active') p.x = 46; for (const x of ev) { crash ||= x.type === 'fx' && x.fx === 'wall_crash'; if (x.type === 'hit' && x.dstId === p.id && x.heavy) hits++; } }); expect(crash).toBe(aside); expect(hits).toBe(aside ? 0 : 1);
+  });
+  it('Bestie: Ein gerammter Held vor der Wand fängt den Sturm aus jedem Winkel ab', () => {
+    for (let k = 0; k < 12; k++) for (const off of [-0.5, -0.25, -0.05, 0.05, 0.25, 0.5]) {
+      const { w, p, e } = duel('thorn_beast'), b = e[0]!, A = w.map.arena!, an = k * 0.5236 + 0.1; run(w, 0.1); p.x = A.x + Math.sin(an) * (A.r - 1.5); p.z = A.z + Math.cos(an) * (A.r - 1.5);
+      b.x = p.x - Math.sin(an + off) * 4.7; b.z = p.z - Math.cos(an + off) * 4.7; b.facing = an + off; b.vx = b.vz = 0; b.action = null; b.cooldowns = {}; b.mem.alert = true; b.mem.next = 0;
+      const ev = run(w, 2.4), at = `Wand ${k}, Anlauf ${off}`; expect(ev.filter((x) => x.type === 'hit' && x.dstId === p.id && x.heavy).length, at).toBe(1); expect(ev.some((x) => x.type === 'fx' && x.fx === 'wall_crash'), at).toBe(false);
+    }
+  });
+  it('Bestie: Wer im letzten Moment aus der Bahn rollt, lässt sie gegen die Wand krachen', () => {
+    let clean = 0, crashed = 0; for (let k = 0; k < 12; k++) for (const roll of [0.8, -0.8]) {
+      const { w, p, e } = duel('thorn_beast'), b = e[0]!, A = w.map.arena!, an = k * 0.5236 + 0.1; run(w, 0.1); p.x = A.x + Math.sin(an) * (A.r - 1.5); p.z = A.z + Math.cos(an) * (A.r - 1.5); p.stamina = 100;
+      b.x = p.x - Math.sin(an) * 4.7; b.z = p.z - Math.cos(an) * 4.7; b.facing = an; b.vx = b.vz = 0; b.action = null; b.cooldowns = {}; b.mem.alert = true; b.mem.next = 0; let hit = false, crash = false;
+      each(w, 2.4, (ev) => { const go = b.action?.id === 'tb_charge' && b.action.phase === 'active' && dist(b.x, b.z, p.x, p.z) < 2.4; input(w, p.id, go ? { mx: Math.sin(an + roll), mz: Math.cos(an + roll), buttons: BTN.dodge } : {}); for (const x of ev) { hit ||= x.type === 'hit' && x.dstId === p.id; crash ||= x.type === 'fx' && x.fx === 'wall_crash'; } });
+      if (!hit) { clean++; if (crash) crashed++; }
+    }
+    expect(clean).toBeGreaterThan(12); expect(crashed / clean).toBeGreaterThan(0.9);
   });
   it('Festgesetzte stürmen und springen nicht, Betäubte blocken nicht', () => {
     const { w, p, e } = duel('thorn_beast', 1, { x: 40, z: 30 }); run(w, 1); const used = new Set<string>(); each(w, 8, (ev) => { w.status(e[0]!, 'root', 0.5); e[0]!.mem.cc = undefined; for (const c of casts(ev)) used.add(c); }); expect(used).not.toContain('tb_charge');
