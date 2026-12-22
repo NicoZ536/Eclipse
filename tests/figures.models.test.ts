@@ -15,7 +15,7 @@ const look = (weapon: string, armorTier = 2, weaponTier = 2) => ({ weapon, armor
 
 function check(id: string, l: ReturnType<typeof look> | null, max: number) {
   const m = figureModel(id, l, 1), g = m.geometry, p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color'), w = g.getAttribute('skinWeight'), si = g.getAttribute('skinIndex'); const bones = m.rig.names.length;
-  expect(bones, 'Knochenzahl').toBeLessThan(256); expect(g.index!.count / 3, `Dreiecke ${id}`).toBeLessThan(max); expect(g.index!.count / 3).toBeGreaterThan(300);
+  expect(bones, 'Knochenzahl').toBeLessThan(256); const tris = (g.userData.body as number) / 3; expect(tris, `Dreiecke ${id}`).toBeLessThan(max); expect(tris).toBeGreaterThan(300);
   let bad = 0; for (let i = 0; i < p.count; i++) { if (![p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), c.getX(i)].every(Number.isFinite)) bad++; const s = w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i); if (Math.abs(s - 1) > 0.01) bad++; if (Math.max(si.getX(i), si.getY(i), si.getZ(i), si.getW(i)) >= bones) bad++; } expect(bad, `fehlerhafte Vertices ${id}`).toBe(0);
 }
 /** Spielt jeden Clip ab und prüft alle Knochenlagen auf gültige, begrenzte Werte. */

@@ -29,3 +29,6 @@ export function createFigure(a: Actor, q: QualitySettings): Figure {
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
 export function createNpcFigure(npcId: string, q: QualitySettings): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(id in MODELS ? id : npcId, null, detailFor(q, true)), q); }
+/** Baut Modelle vorab (ein Modell je Schritt, ca. 20–100 ms), damit beim ersten Auftauchen nichts ruckelt: `for (const _ of prewarmFigures(ids, q)) await naechstesBild()`. */
+export function* prewarmFigures(ids: Iterable<string>, q: QualitySettings): Generator<string> { for (const id of ids) { figureModel(id, null, detailFor(q, id.startsWith('npc_') || id in BOSS)); yield id; } }
+const BOSS: Record<string, true> = { hollow_stag: true, fallen_guardian: true, drowned_oracle: true, ash_tyrant: true, eclipse_heart: true };

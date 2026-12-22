@@ -16,7 +16,7 @@ export interface FigureModel {
   extra?: (c: ExtraCtx) => void;
   /** Waffenspitze im Knochen wpnR (bzw. head bei Tieren) */ tip?: V3;
   /** Standhöhe und Hüllradius bei Maßstab 1 */ height: number; bound?: number;
-  ghost?: boolean; /** Kantenlicht */ rim?: string; rimPow?: number; /** Farbe beim Auflösen */ dissolve?: string;
+  /** durchscheinend, aus leuchtenden Linien gezeichnet */ ghost?: boolean; /** Linienfarbe der Geister */ spirit?: string; /** dauerhaft farbiger Umriss */ rim?: string; /** Farbe beim Auflösen */ dissolve?: string;
   /** Umhangfarbe, falls die Figur keine eigene mitbringt */ tint?: string;
   /** Windempfinden der Tücher */ wind?: number;
 }

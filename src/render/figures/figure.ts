@@ -7,6 +7,7 @@ import type { QualitySettings } from '../quality';
 import { angleDiff, clamp, clamp01, damp, smoothstep } from '../../core/math';
 import { B, type Rig } from './core/rig';
 import { createFigureMaterial, type FigureMaterial } from './core/material';
+import { washColor } from './core/sculpt';
 import { BoneState, applyRoot, groundWeapon, solveBiped, type BipedOpts } from './anim/biped';
 import { ChainSim, type Capsule } from './anim/chains';
 import { getClip, stancePose } from './anim/clips';
@@ -39,8 +40,11 @@ export class RiggedFigure implements Figure {
   private animT = 0; private last = new THREE.Vector3(NaN, 0, 0); private lastYaw = 0; private vel = new THREE.Vector2(); private turn = 0; private legW = 0; private look = new THREE.Vector2(); private hp = NaN; private kick = new THREE.Vector2(); private kickV = new THREE.Vector2(); private flash = 0; private time = Math.random() * 50; private acc = 0; private frame = (Math.random() * 4) | 0; private phase = 0; private spawnT = 1; private status: StatusVisuals; private hidden = 1; private LL: number; private quad: boolean;
   constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
     const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
-    u.uTint.value.set(tint ?? m.tint ?? '#5a3fa0'); u.uRim.value.set(m.rim ?? '#7fa0e8'); u.uRimPow.value = m.rimPow ?? 0.5; u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
+    u.uTint.value.copy(washColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
     this.mesh = new THREE.SkinnedMesh(m.geometry, this.mat.material); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = q.shadows && !m.ghost; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.root.add(this.mesh);
+    // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
+    const g = m.geometry, all = g.index!.count, body = (g.userData.body as number | undefined) ?? all, always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value;
+    this.mesh.onBeforeRender = () => g.setDrawRange(0, always || line.w > 0.03 ? all : body); this.mesh.onBeforeShadow = () => g.setDrawRange(0, body); this.mesh.onAfterRender = this.mesh.onAfterShadow = () => g.setDrawRange(0, all);
     this.gait = { ...GAIT, ...m.gait }; this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
     this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this, q);
   }
