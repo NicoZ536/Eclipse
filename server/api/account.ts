@@ -25,7 +25,7 @@ export function accountRoutes(d: AccountDeps): [string, Route][] {
     const a = await find(); let good: boolean; try { good = await gate.run(c.sender, () => checkHash(pw, a?.pwHash ?? dummy)); } catch (e) { byName.undo(here); byAddress.undo(c.sender); perName.undo(k); throw e; }
     if (!a || !good) throw FAULT.credentials(); byName.clear(here); byAddress.undo(c.sender); perName.undo(k); known.add(here); return { ...a, pw };
   }
-  const own = async (c: Ctx, password: unknown) => { const l = await c.login(), a = await prove(c, `konto:${l.accountId}`, password, () => helper.credentials({ id: l.accountId })); return { l, a }; };
+  const own = async (c: Ctx, password: unknown) => { const l = await c.login(), a = await prove(c, `KONTO ${l.accountId}`, password, /* Großbuchstaben kommen in keinem `nameKey` vor: Niemand trifft diesen Zähler über den Anmeldenamen */ () => helper.credentials({ id: l.accountId })); return { l, a }; };
 
   return [
     ['GET account', async (c): Promise<Out<'GET account'>> => helper.info((await c.login()).accountId)],
@@ -33,7 +33,7 @@ export function accountRoutes(d: AccountDeps): [string, Route][] {
       const b = await c.json<In<'POST register'>>(); if (!d.registration()) throw FAULT.closed(); const name = checkName(cleanName(b.name)), pw = checkPassword(b.password, name); patience(registerAddress.wait(c.sender));
       if (await helper.taken(name)) { patience(byAddress.wait(c.sender)); byAddress.hit(c.sender); throw FAULT.taken(); } registerAddress.hit(c.sender);
       try {
-        const hash = await gate.run(c.sender, () => hashPassword(pw)), code = newRecoveryCode(), token = newToken(), id = await helper.create(name, hash, recoveryHash(code)), { ended: _e, ...account } = await helper.login(id, hash, sha256(token), c.device); c.setToken(token); c.note({ neu: id });
+        const hash = await gate.run(c.sender, () => hashPassword(pw)), code = newRecoveryCode(), token = newToken(), id = await helper.create(name, hash, recoveryHash(code)), { ended: _e, ...account } = await helper.login(id, hash, sha256(token), c.device); known.add(`${sha256(nameKey(name))}|${c.sender}`); c.setToken(token); c.note({ neu: id });
         return new Answer({ status: 201, body: { account, recoveryCode: code } satisfies Out<'POST register'> });
       } catch (e) { registerAddress.undo(c.sender); throw e; }
     }],

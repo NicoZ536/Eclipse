@@ -290,7 +290,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 
 **Abmelden** lädt Offenes hoch und zeigt danach den Gaststand. Der Kontostand bleibt auf dem Gerät, bis sich dort jemand mit diesem Konto anmeldet; „Konto von diesem Gerät entfernen“ löscht ihn nach Rückfrage.
 
-**Fassungen auf dem Server:** die aktuelle, dazu je eine, die mindestens 10 Minuten, 1 Stunde, 1 Tag und 1 Woche alt ist; jede Fassung unmittelbar vor einer Laufabrechnung 7 Tage; Konfliktstände, vor einer Wiederherstellung und vor einer Übernahme abgelöste Stände 30 Tage (höchstens fünf). Wiederherstellen erzeugt eine neue Fassung, es dreht nie zurück.
+**Fassungen auf dem Server:** die aktuelle, dazu je eine, die mindestens 10 Minuten, 1 Stunde, 1 Tag und 1 Woche alt ist; jede Fassung unmittelbar vor einer Laufabrechnung 7 Tage; Konfliktstände, vor einer Wiederherstellung und vor einer Übernahme abgelöste Stände 30 Tage (höchstens fünf). Alle Fassungen eines Kontos belegen gepackt höchstens 4 MB (üblich sind unter 2 MB); darüber weichen die ältesten, die aktuelle nie. Wiederherstellen erzeugt eine neue Fassung, es dreht nie zurück.
 
 ### 2.5 Abrechnung von Mehrspielerläufen
 

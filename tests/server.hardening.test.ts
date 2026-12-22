@@ -4,6 +4,7 @@ import { cpSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { randomBytes } from 'node:crypto';
 import type { ProfileSave } from '../src/contracts/meta';
 import type { RunShare } from '../server/ports';
 import { Db } from '../server/worker/db';
@@ -35,6 +36,15 @@ describe('Überlast durch einen Spielstand', () => {
     const a = newProfile(), lore = Array.from({ length: 90_000 }, (_, i) => `x${i}`); a.story.lore = lore; const b = structuredClone(a), t = performance.now(); expect(setbacks(a, b)).toBe(0); b.story.lore.pop(); expect(setbacks(a, b)).toBe(1); expect(performance.now() - t).toBeLessThan(1000);
     const p = profile(), q = structuredClone(p); p.characters[0]!.level = 9; expect(setbacks(p, q)).toBe(1); q.characters = []; expect(setbacks(p, q)).toBe(0);
   });
+});
+
+describe('Platz je Konto', () => {
+  it('begrenzt unpackbare Stände, behält aber den aktuellen und die Wahl des Spielers', () => {
+    let t = Date.now(); const dir = folder(), db = join(dir, 'daten', 'spiel.db'), j = createJobs({ db, backups: join(dir, 's'), backupDays: 1, now: () => t }), id = j.create('Mira', 'x', 'y'); let rev = 0;
+    const put = (p: ProfileSave, why: 'client' | 'adopt' = 'client') => { rev = j.savePut(id, rev, why, Buffer.from(envelope(p)), 'T').rev; t += 40 * 60_000; }, noise = () => ({ ...profile(), fremd: randomBytes(600_000).toString('base64') }) as ProfileSave;
+    put(profile('Wahl', 'shade', 7)); put(noise(), 'adopt'); for (let i = 0; i < 40; i++) put(noise()); const d = new Db(db); expect(d.get<{ n: number }>('SELECT sum(length(envelope)) n FROM saves')!.n).toBeLessThanOrEqual(4_000_000); d.close();
+    const l = j.saveList(id); expect(l[0]).toMatchObject({ rev, current: true }); expect(l.some((v) => v.characters[0]?.name === 'Wahl')).toBe(true); expect(j.saveRead(id).rev).toBe(rev);
+  }, 30_000);
 });
 
 describe('Zurückgespielte Sicherung', () => {
@@ -90,11 +100,12 @@ describe('Fremde sperren niemanden aus', () => {
     await enter(s, 'Mira', { ip: '10.4.0.1' }); await enter(s, 'Mira', { ip: '10.4.0.2' }); expect((await browser(s.url, { ip: '10.4.9.9' }).json('POST', 'api/login', { name: 'Mira', password: PASSWORD })).status).toBe(429);
   }, 20_000);
   it('bremst Raten von vielen Anschlüssen, ohne den gewohnten Anschluss des Besitzers zu sperren', async () => {
-    const s = await serve(); await join_(s, 'Mira', { ip: '10.5.0.1' }); await enter(s, 'Mira', { ip: '10.5.0.1' }); for (let i = 0; i < 60; i++) expect((await wrong(s, `10.5.1.${i}`)).status).toBe(401); for (const name of ['Mira', 'mIRA']) expect((await wrong(s, '10.5.2.1', name)).status).toBe(429);
+    const s = await serve(); await join_(s, 'Mira', { ip: '10.5.0.1' }); for (let i = 0; i < 60; i++) expect((await wrong(s, `10.5.1.${i}`)).status).toBe(401); for (const name of ['Mira', 'mIRA']) expect((await wrong(s, '10.5.2.1', name)).status).toBe(429);
     await enter(s, 'Mira', { ip: '10.5.0.1' }); s.clock.ahead = 2 * 36e5; expect((await wrong(s, '10.5.2.2')).status).toBe(401);
   }, 60_000);
   it('zählt Passwortabfragen eines angemeldeten Geräts getrennt', async () => {
     const s = await serve(), b = await join_(s, 'Mira', { ip: '10.6.0.1' }); for (let i = 0; i < 6; i++) await wrong(s, '10.6.0.1'); expect((await b.json('POST', 'api/password', { current: PASSWORD, next: 'ein-neues-wort' })).status).toBe(204);
+    for (let i = 0; i < 6; i++) for (const name of ['KONTO 1', 'konto 1']) await wrong(s, `10.6.1.${i % 2}`, name); expect((await b.json('POST', 'api/password', { current: 'ein-neues-wort', next: 'ein-neues-wort' })).status).toBe(204);
     for (let i = 0; i < 5; i++) expect((await b.json('POST', 'api/password', { current: 'falsch-falsch', next: 'noch-ein-wort' })).status).toBe(401); expect((await b.json('POST', 'api/password', { current: 'ein-neues-wort', next: 'noch-ein-wort' })).status).toBe(429);
   }, 20_000);
   it('nimmt den richtigen Wiederherstellungscode auch nach vielen fremden Fehlversuchen', async () => {
