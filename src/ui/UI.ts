@@ -17,6 +17,7 @@ import { dialogView } from './panels/dialog';
 import type { DialogSpec } from '../contracts/sim';
 import { hideTip } from './core/tip';
 import { installEngraving } from './icons/engraving';
+import { Desk } from './account/desk';
 import './styles/base.css';
 import './styles/screens.css';
 import './styles/hud.css';
@@ -24,6 +25,7 @@ import './styles/touch.css';
 import './styles/panels.css';
 import './styles/buildings.css';
 import './styles/talk.css';
+import './styles/account.css';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, lobby: lobbyScreen, result: resultScreen };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
@@ -37,15 +39,16 @@ class UiShell implements Ui {
   /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen), samt Fokus darin */ private stack: { name: PanelName; arg?: string; focus: FocusMark | null }[] = [];
   /** Fokus unter dem Fenster und unter der Rückfrage */ private below: { panel: FocusMark | null; ask: FocusMark | null } = { panel: null, ask: null };
   private guard: PressGuard; private lobbySeen = ''; private hudFor: GameSession | null = null;
+  /** Blätter rund ums Konto, über Fenstern und Dialogen */ private desk: Desk;
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
-    installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, this.askLayer, h('div.layer.layer-toast', this.toastBox));
+    installEngraving(root); this.desk = new Desk(this, () => this.syncInput()); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer, h('div.layer.layer-toast', this.toastBox));
     this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); this.lobbySeen = lobbyKey(app.lobby);
-    const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.modalLayer, this.askLayer]) edges.watch(l);
+    const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer]) edges.watch(l);
     addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
-    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged());
-    app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
+    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
+    app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && !this.desk.open) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') this.clear(); });
     app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a) => this.action(a));
@@ -95,7 +98,7 @@ class UiShell implements Ui {
   /** Tastatur und Gamepad beginnen an einer sinnvollen Stelle; hat die Ansicht selbst schon gewählt, bleibt es dabei. */
   private startFocus(view: View, mark: FocusMark | null = null) {
     if (this.input.device === 'touch') return; requestAnimationFrame(() => {
-      const top = this.asking ? null : this.dialog?.view ?? this.panelView ?? this.screen; if (top !== view || !view.el.isConnected || restoreFocus(this.root, mark)) return;
+      const top = this.asking || this.desk.open ? null : this.dialog?.view ?? this.panelView ?? this.screen; if (top !== view || !view.el.isConnected || restoreFocus(this.root, mark)) return;
       if (!view.el.contains(document.activeElement)) initialFocus(view.el)?.focus({ preventScroll: true });
     });
   }
@@ -110,21 +113,21 @@ class UiShell implements Ui {
   private dropDialog() { if (!this.dialog) return; this.dialog.view.dispose?.(); this.dialog = null; this.modalLayer.replaceChildren(); this.syncInput(); }
   /** Spielsteuerung ruht und die Solo-Welt hält an, solange etwas offen ist. */
   private syncInput() {
-    const busy = !!(this.panel || this.dialog || this.asking), game = this.app.screen === 'game';
+    const busy = !!(this.panel || this.dialog || this.asking || this.desk.open), game = this.app.screen === 'game';
     this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.seal();
     if (game) this.app.setPaused(busy);
   }
   /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */
   private seal() {
-    const top = this.asking ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
-    const rule: [HTMLElement | null, boolean][] = [[touch, top > 1], [this.hudLayer, top > 1], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
+    const top = this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
+    const rule: [HTMLElement | null, boolean][] = [[touch, top > 1], [this.hudLayer, top > 1], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3], [this.desk.layer, !!this.asking]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
-    if (this.app.screen !== 'game') return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
+    if (this.app.screen !== 'game') return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.desk.open) { if (a === 'menu') this.desk.back(); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
     if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) this.closeAll(); else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a);
   }
   private back() {
-    if (this.asking) return this.answer(false); if (this.dialog) return void this.dialog.view.back?.();
+    if (this.asking) return this.answer(false); if (this.desk.open) return this.desk.back(); if (this.dialog) return void this.dialog.view.back?.();
     if (this.panel) { if (!this.panelView?.back?.()) this.close(); return; } this.screen?.back?.();
   }
 

@@ -1,0 +1,151 @@
+/* Konto: Zugang auf dem Titel, Blätter, Einstellungsseite. Alle Klassen beginnen mit acc-. */
+.layer-account{z-index:40}
+.acc-swap{display:contents}
+
+/* ---- Zugang auf dem Titel */
+.acc-access{position:absolute;z-index:1;left:max(2.2rem,calc(var(--sl) + .6rem));top:max(1.4rem,var(--st));margin-left:min(5vw,5rem);max-width:24rem;color:var(--mist);line-height:1.3;text-wrap:balance}
+.acc-access:empty{display:none}
+.acc-access[data-kind=expired]{display:flex;flex-direction:column;align-items:flex-start}
+.acc-door{display:flex!important;align-items:center;gap:.6rem;min-height:44px;padding:.2rem .6rem .2rem .4rem!important;margin-left:-.4rem;color:var(--moon);font:500 1.08rem/1.15 var(--text);text-align:left;transition:color .15s}
+.acc-door .icon{width:1.3rem;height:1.3rem;color:var(--edge-hi)}
+.acc-door:not(.own)>span{border-bottom:1px solid var(--edge-hi);padding-bottom:.08em}
+.acc-door b{display:block;font-weight:700}.acc-door small{display:block;color:var(--mist)}
+@media(hover:hover){.acc-door:hover{color:var(--gold)}}
+.acc-sync{display:grid;place-items:center;width:1.45rem;height:1.45rem;flex:none;border:1px solid var(--edge);color:var(--mist);transform:rotate(45deg) scale(.86)}
+.acc-sync .icon{width:.9rem;height:.9rem;color:inherit;transform:rotate(-45deg)}
+.acc-sync.calm{color:var(--gold);border-color:var(--edge-hi)}
+.acc-sync.call{color:var(--ink);background:var(--gold);border-color:var(--gold)}
+.acc-checking{color:var(--faint);min-height:44px;display:flex;align-items:center;animation:acc-in .4s both}
+@keyframes acc-in{from{opacity:0}}
+.phone .acc-access{left:max(1rem,var(--sl));top:max(.6rem,var(--st));margin-left:0;max-width:min(22rem,46vw);font-size:.98rem}
+.phone.land .acc-access{margin-left:max(0rem,2vw - .5rem)}
+.phone.port .acc-access{max-width:none;right:1rem}
+.menu-entry.acc-locked{opacity:.62}.menu-entry.acc-locked:hover,.menu-entry.acc-locked:hover .icon{color:var(--mist)}
+/* Im Spiel meldet nur dieses Zeichen einen offenen Stand: am Menüknopf, in der Pause an den Einstellungen, dort am Reiter. */
+:is(.rest-entry[data-fk=rest-settings],.folio-tab[data-fk=page-account]){position:relative}
+#ui[data-sync=call] .hud-btn[data-id=menu]::after,#ui[data-sync=call] :is(.rest-entry[data-fk=rest-settings],.folio-tab[data-fk=page-account])::before{content:'';position:absolute;z-index:1;width:.72rem;height:.72rem;transform:rotate(45deg);background:var(--gold);border:2px solid var(--ink)}
+#ui[data-sync=call] .hud-btn[data-id=menu]::after{right:.1rem;top:.1rem}
+#ui[data-sync=call] :is(.rest-entry,.folio-tab)::before{left:1.5rem;top:.5rem}
+
+/* ---- Blätter */
+.acc-veil{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.phone .acc-veil{padding:0}
+.window.acc-sheet{width:min(100%,31rem);height:auto;max-height:100%}
+.phone .window.acc-sheet{width:100%;height:100%}
+.acc-sheet .window-title{min-width:0}.acc-sheet .window-title h2{white-space:normal}
+.acc-form{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:1.1rem;padding:.2rem}
+.acc-fields{display:flex;flex-direction:column;gap:.9rem;flex:none;overflow:visible}
+.acc-side{display:flex;flex-direction:column;align-items:center;gap:.3rem;flex:none}
+.acc-field label{display:block;font-weight:700;margin-bottom:.25rem}
+.acc-input{position:relative}
+.acc-input .field{min-height:46px}
+.acc-input .field::selection{background:var(--gold);color:var(--ink)}
+.acc-eye{position:absolute;right:0;top:0;width:46px;height:100%;display:grid!important;place-items:center;color:var(--faint)}
+.acc-eye .icon{width:1.35rem;height:1.35rem}.acc-eye[aria-pressed=true]{color:var(--gold)}
+.acc-eye:focus-visible{outline-offset:-4px}
+.acc-input:has(.acc-eye) .field{padding-right:50px}
+.acc-field.code .field{font-family:ui-monospace,Menlo,monospace;letter-spacing:.02em;text-transform:uppercase}
+.acc-field [aria-invalid=true]{border-color:#e39a94}
+.acc-field [readonly]{color:var(--mist)}
+.acc-error,.acc-note{color:#e39a94;line-height:1.3}.acc-error{margin-top:.25rem!important}
+.acc-hint{color:var(--faint);font-size:.95rem;margin-top:.2rem!important}.acc-error:not([hidden])+.acc-hint{display:none}
+.acc-plain{color:var(--mist);line-height:1.35;text-wrap:pretty}
+.acc-side .acc-plain{text-align:center;margin-top:.3rem}
+.acc-why{color:var(--gold);font-weight:500}
+.acc-note,.acc-calm{text-align:center;text-wrap:balance}/* leer ohne Platz, aber für Bildschirmleser stets vorhanden */.acc-note:empty,.acc-calm:empty{position:absolute}.acc-calm{color:var(--mist)}
+.acc-note{margin-bottom:.3rem!important}
+.acc-submit{min-width:min(100%,15rem);flex:none}
+[data-off]{cursor:progress!important}.btn[data-off],.btn[data-off]:hover{filter:saturate(.35) brightness(.72)}.btn[data-off]:active{transform:none!important}
+.acc-link{min-height:44px;padding:0 .6rem!important;color:var(--mist);text-decoration:underline;text-underline-offset:.22em;text-decoration-color:var(--edge-hi)}
+@media(hover:hover){.acc-link:hover{color:var(--moon)}}
+/* Anfrage läuft: Reiter und Verweise ruhen */
+.acc-swap[data-wait] :is(.tab,.acc-link,[data-fk=acc-back]){opacity:.45;pointer-events:none}
+.acc-sheet .window-title h2:focus{outline:none}
+/* bleibt für die Passwortverwaltung im Formular, ist aber nicht zu sehen */
+.acc-user{display:none}
+
+/* Telefon quer: Felder links, Handeln rechts. So bleibt der Knopf auch über der Bildschirmtastatur stehen. */
+.phone.land .acc-form{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.6rem;overflow:hidden;padding:0}
+.phone.land .acc-fields{overflow:auto;min-height:0;gap:.6rem;padding:.1rem .3rem .4rem .1rem}
+.phone.land .acc-side{min-height:0;overflow:auto;justify-content:safe center;border-left:1px solid var(--edge);padding-left:1.6rem}
+.phone.land .acc-submit{width:100%;min-width:0}
+.phone.land .acc-hint,.phone.land .acc-plain{font-size:.96rem;line-height:1.28}
+.phone.land .acc-veil.tight .window-head,.acc-veil.tight .acc-plain,.acc-veil.tight .acc-why,.acc-veil.tight .acc-calm,.acc-veil.tight .acc-side .acc-link,.acc-veil.tight .acc-stay{display:none}
+.phone .acc-veil.tight .window{padding-top:max(.3rem,var(--st));padding-bottom:.3rem}
+.phone .acc-veil.typing .window{padding-bottom:.5rem}
+.phone.land .acc-veil.tight .window-body{padding-top:0}
+.phone.land .acc-veil.tight .acc-side{justify-content:flex-start;padding-top:1.7rem}
+.phone.port .acc-submit{width:100%}
+
+.window.acc-signin{width:min(100%,36rem)}
+
+/* ---- Wiederherstellungscode */
+.window.acc-code-sheet{width:min(100%,40rem)}
+.acc-code-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:1rem;text-align:center}
+.acc-lead{color:var(--mist);text-wrap:balance;line-height:1.35}.acc-lead:focus{outline:none}
+.acc-code{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.3rem .7rem;padding:.8rem 1.2rem;border:1px solid var(--edge-hi);background:var(--hatch-paper),#0e0c15;-webkit-user-select:text;user-select:text}
+.acc-code b{font:700 2rem/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--gold);-webkit-user-select:text;user-select:text}
+.acc-code i{color:var(--faint);font-style:normal}
+.acc-once{display:flex;align-items:center;gap:.5rem;font-weight:700}.acc-once .icon{color:var(--gold)}
+.acc-row{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
+.acc-keep{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem 1.8rem;align-self:stretch;padding-top:1rem;border-top:1px solid var(--edge)}
+.acc-keep .btn{min-width:11rem;width:auto!important}
+.acc-check{position:relative;display:flex;align-items:center;gap:.8rem;min-height:44px;cursor:pointer;font-size:1.08rem}
+.acc-check input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.acc-tick{display:grid;place-items:center;width:1.6rem;height:1.6rem;flex:none;border:1.5px solid var(--edge-hi);background:#0e0c15;color:transparent}.acc-tick .icon{width:1.1rem;height:1.1rem}
+.acc-check input:checked+.acc-tick{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.acc-check input:focus-visible+.acc-tick{outline:2px solid var(--gold);outline-offset:3px}
+.phone.land .acc-code-body{gap:.55rem}.phone.land .acc-code{padding:.45rem 1.1rem;flex-wrap:nowrap}.phone.land .acc-code b{font-size:1.75rem}.phone.land .acc-keep{padding-top:.45rem}
+.phone.port .acc-code{display:grid;grid-template-columns:auto auto;gap:.6rem 1.4rem}.phone.port .acc-code i{display:none}.phone.port .acc-keep .btn{width:100%!important}
+
+/* ---- Konto löschen */
+.acc-fate{display:grid;grid-template-columns:1.3fr 1fr;gap:.4rem 1.6rem}
+.acc-fate h3{font-size:1.02rem;color:var(--line);margin-bottom:.25rem}
+.acc-fate li{position:relative;padding:.1rem 0 .1rem 1rem;color:var(--mist);line-height:1.3}
+.acc-fate li::before{content:'';position:absolute;left:.1rem;top:.62em;width:.36rem;height:.36rem;border:1px solid var(--edge-hi);transform:rotate(45deg)}
+.phone.port .acc-fate{grid-template-columns:1fr;gap:.9rem}
+.acc-veil.tight .acc-fate{display:none}
+
+/* ---- Entscheidung zwischen zwei Ständen */
+.window.acc-choice{width:min(100%,54rem)}
+#ui:not(.phone) .acc-choice:has(.acc-cards.one){width:min(100%,34rem)}
+.acc-choose{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:.9rem}
+.acc-cards{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}
+.acc-cards.one{grid-template-columns:minmax(0,28rem);justify-content:center}
+.acc-card{display:flex;flex-direction:column;min-width:0;min-height:0;gap:.6rem;padding:.9rem 1rem 1rem;border:1px solid var(--edge);background:var(--hatch-paper),#171321}
+.acc-card h3{font-size:1.2rem;color:var(--line)}
+.acc-card header p{display:flex;flex-wrap:wrap;gap:0 .7rem;color:var(--mist);margin-top:.2rem}.acc-card header b{color:var(--moon)}
+.acc-heroes{flex:1 1 auto;min-height:3rem}
+.acc-heroes ul{display:grid;gap:.15rem .9rem}.acc-heroes ul.many{grid-template-columns:repeat(2,minmax(0,1fr))}
+.acc-heroes li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.55rem;min-height:2.1rem}
+.acc-heroes .icon{width:1.75rem;height:1.75rem;color:var(--c)}.acc-heroes b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;line-height:1.25}.acc-heroes small{color:var(--mist);white-space:nowrap}
+.acc-heroes .many small{position:relative}.acc-heroes .many small span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.acc-sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1rem;padding-top:.5rem;border-top:1px solid var(--edge);color:var(--mist)}
+.acc-card .btn{align-self:stretch}
+.acc-foot{display:flex;justify-content:center;flex:none}
+/* Quer zählt die Höhe: „Später“ rückt neben den Einleitungssatz. */
+.phone.land .acc-choose{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) auto;gap:.35rem 1rem;align-items:center}.phone.land .acc-choose>.acc-lead{grid-area:1/1;text-align:left;font-size:.98rem;line-height:1.2}.phone.land .acc-foot{grid-area:1/2;margin:-.3rem 0}.phone.land .acc-foot .btn{padding:0 .8rem}.phone.land .acc-choose>.acc-note{grid-area:2/1/3/3;margin:0!important}
+.phone.land .acc-cards{grid-area:3/1/4/3;align-self:stretch;gap:.8rem}.phone.land .acc-card{padding:.4rem .8rem .5rem;gap:.25rem}.phone.land .acc-card h3{font-size:1.04rem}.phone.land .acc-card header p{margin:0;font-size:.95rem;line-height:1.2}.phone.land .acc-sum{padding-top:.2rem;font-size:.95rem;line-height:1.2}
+.phone.land .acc-heroes li{min-height:1.7rem}.phone.land .acc-heroes .icon{width:1.45rem;height:1.45rem}
+.phone.port .acc-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}
+
+/* ---- Einstellungen, Reiter Konto */
+.acc-away{display:flex;flex-direction:column;align-items:center;gap:.6rem;max-width:30rem;margin:2.2rem auto 0;text-align:center;color:var(--mist);text-wrap:pretty}
+.acc-away>.icon{width:2.8rem;height:2.8rem;color:var(--edge-hi)}.acc-away h3{font-size:1.4rem;color:var(--moon)}.acc-away .btn{margin-top:.6rem}
+.phone.land .acc-away{margin-top:.6rem}
+.acc-head h3{font-size:1.75rem;overflow-wrap:anywhere}
+.acc-state{display:flex;align-items:center;gap:.7rem;margin-top:.45rem}.acc-word{line-height:1.3}
+.acc-acts:not(:empty){margin-top:.8rem}
+.acc-list-acts{display:flex;flex-direction:column;border-top:1px solid var(--edge)}
+/* Zeilen statt Plaketten: ruhiger, und jede ist als Ganzes zu treffen */
+.acc-list-acts .btn{justify-content:flex-start;gap:.8rem;width:100%;min-height:46px;padding:.2rem .3rem;font:500 1.08rem/1.15 var(--text);letter-spacing:0;text-align:left;white-space:normal;background:none;clip-path:none;border-bottom:1px solid var(--edge)}
+.acc-list-acts .btn::before,.acc-list-acts .btn::after{display:none}.acc-list-acts .icon{width:1.3rem;height:1.3rem;color:var(--line)}
+.acc-list-acts .btn:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;background:none}
+@media(hover:hover){.acc-list-acts .btn:hover:not(:disabled){background:var(--slate);filter:none}}
+.acc-list{border-top:1px solid var(--edge)}
+.acc-list li{display:flex;align-items:center;gap:.8rem;min-height:46px;padding:.35rem 0;border-bottom:1px solid var(--edge)}.acc-list li>div{flex:1;min-width:0}
+.acc-list b{display:block;font-weight:500;line-height:1.2}.acc-list .own b{font-weight:700;color:var(--gold)}.acc-list small{display:block;color:var(--mist);line-height:1.25}
+.acc-first{color:var(--gold);padding:.2rem 0 .5rem}
+.acc-now{color:var(--gold);padding-right:.4rem}
+.acc-list-acts.more{border-top:0}
+.phone .acc-list .btn{padding:.2rem .8rem;font-size:.92rem}

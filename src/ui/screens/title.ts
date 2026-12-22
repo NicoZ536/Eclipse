@@ -4,6 +4,7 @@ import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { swell } from '../icons/engraving';
 import { Classes } from '../../sim/registry';
+import { accessArea, gated, together } from '../account/access';
 
 /** Wortmarke; die Linie darunter trägt das Leitmotiv, damit es auch vor der 3D-Szene erscheint. */
 export const wordmark = () => h('div.wordmark', { 'aria-label': 'Rogue Duo: Eclipse', role: 'img' }, h('span.wm-top', 'Rogue Duo'), h('span.wm-main', 'Eclipse'), h('div.wm-rule', { html: sunMark() }));
@@ -86,26 +87,26 @@ export function eclipseEmblem(cls = ''): HTMLElement {
 const SCENE_CALLS = 6;
 
 export function titleScreen(ui: Ui): View {
-  const { app } = ui, body = h('div.title-left'), art = titleArt(), el = h('div.screen.title', art, body); let left = false, seen = 0;
+  const { app } = ui, body = h('div.title-left'), art = titleArt(), access = accessArea(ui), el = h('div.screen.title', art, body, access.el); let left = false, seen = 0;
   ui.render.setBackdrop({ kind: 'title' });
   const entry = (label: string, sub: string, glyph: string, fn: () => void, main = false) => h('button.menu-entry', { type: 'button', class: main ? 'main' : '', 'data-autofocus': main, 'data-fk': label, onclick: () => { ui.click(); fn(); } }, icon(glyph), h('span', h('b', label), sub ? h('small', sub) : null));
   const coop = () => { if (!app.character) { ui.toast('Wecke zuerst deinen Wanderer.'); app.go('create'); } else app.go('lobby'); };
   /** Mit Einladung: erst den Wanderer wählen oder wecken, dann führt jene Ansicht in die Lobby. */
   const follow = () => app.go(app.profile.characters.length ? 'select' : 'create');
   const draw = () => {
-    const c = app.character, count = app.profile.characters.length, invited = !!app.invite;
+    const c = app.character, count = app.profile.characters.length, invited = !!app.invite && app.account.state.status !== 'unavailable', ready = app.account.state.status === 'active'; access.el.hidden = left;
     if (left) return redraw(body, [wordmark(), h('div.farewell', h('h2', 'Das Feuer brennt weiter'), h('p.dim', 'Dein Spielstand ist gesichert. Du kannst dieses Fenster jetzt schließen.'), btn(ui, 'Zurück zum Feuer', () => { left = false; draw(); }))]);
     redraw(body, [wordmark(), h('nav.menu', { 'aria-label': 'Hauptmenü' },
-      invited ? entry('Einladung annehmen', `Code ${app.invite}. ${count ? 'Wähle, wer dich begleitet.' : 'Wecke deinen Wanderer.'}`, 'duo', follow, true) : null,
+      invited ? entry('Einladung annehmen', `Code ${app.invite}. ${count ? 'Wähle, wer dich begleitet.' : 'Wecke deinen Wanderer.'}`, 'duo', () => void together(ui, follow), true) : null,
       c ? entry('Fortsetzen', `${c.name} · ${Classes.find(c.classId)?.name ?? ''} · Level ${c.level}`, 'campfire', () => app.enterHub(), !invited) : null,
-      invited && !count ? null : entry('Neues Spiel', count ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c && !invited),
-      invited ? null : entry('Koop', 'Zu zweit durch die Finsternis', 'duo', coop),
+      invited && !count && ready ? null : entry('Neues Spiel', count ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c && !invited),
+      invited ? null : gated(ui, entry('Koop', 'Zu zweit durch die Finsternis', 'duo', () => void together(ui, coop))),
       h('div.menu-minor', count ? entry('Wanderer', '', 'character', () => app.go('select')) : null, entry('Einstellungen', '', 'gear', () => ui.open('settings')), entry('Wegweiser', '', 'book', () => ui.open('guide')),
         entry('Spiel verlassen', '', 'door', () => { app.quitToTitle(); window.close(); left = true; draw(); })))]);
   };
   draw();
   return {
-    el, update: draw, back: () => { if (left) { left = false; draw(); } return true; },
+    el, update: () => { draw(); access.update(); }, dispose: access.dispose, back: () => { if (left) { left = false; draw(); } return true; },
     frame: () => { if (seen < 0) return; seen = ui.render.perf.drawCalls >= SCENE_CALLS ? seen + 1 : 0; if (seen > 20) { seen = -1; el.classList.add('has-scene'); } },
   };
 }
