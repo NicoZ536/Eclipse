@@ -1,0 +1,46 @@
+/** Logik von Talentbaum, Belegung und Zielliste ohne DOM. */
+import type { AbilityDef, SpecDef, TalentDef } from '../../../contracts/defs';
+import type { ClassId } from '../../../contracts/ids';
+import type { CharacterSave } from '../../../contracts/meta';
+import { talentGate, talentStatus, type GoalEntry } from '../../../meta/actions';
+import { Specs, Talents } from '../../../sim/registry';
+
+export interface SpecTree { spec: SpecDef; talents: TalentDef[]; rows: number; /** nötige Punkte je Reihe, 0 = offen */ gates: number[] }
+/** Bäume einer Klasse. Talente ohne registrierte Spezialisierung erhalten einen eigenen Baum, damit nichts verschwindet. */
+export function specTrees(classId: ClassId): SpecTree[] {
+  const mine = Talents.all().filter((t) => t.classId === classId), specs = Specs.all().filter((s) => s.classId === classId);
+  for (const t of mine) if (!specs.some((s) => s.id === t.spec)) specs.push({ id: t.spec, classId, name: 'Pfad', desc: '', icon: 'star' });
+  return specs.map((spec) => {
+    const talents = mine.filter((t) => t.spec === spec.id).sort((a, b) => a.row - b.row || a.col - b.col), rows = Math.max(1, ...talents.map((t) => t.row + 1));
+    return { spec, talents, rows, gates: Array.from({ length: rows }, (_, r) => { const t = talents.find((x) => x.row === r); return t ? talentGate(t) : 0; }) };
+  }).filter((s) => s.talents.length);
+}
+export const spentIn = (c: CharacterSave, t: SpecTree, belowRow = Infinity): number => t.talents.reduce((s, x) => s + (x.row < belowRow ? c.talents[x.id] ?? 0 : 0), 0);
+
+export type LinkState = 'dark' | 'open' | 'lit';
+export interface Link { from: TalentDef; to: TalentDef; state: LinkState }
+export const treeLinks = (c: CharacterSave, t: SpecTree): Link[] => t.talents.flatMap((to) => to.requires.map((id) => t.talents.find((x) => x.id === id)).filter((x): x is TalentDef => !!x).map((from) => ({ from, to, state: !c.talents[from.id] ? 'dark' : c.talents[to.id] ? 'lit' : 'open' })));
+/** Mittelpunkt eines Talents in einem Feld von 0..1; `flat` legt den Baum von links nach rechts. */
+export function placeOf(t: Pick<TalentDef, 'row' | 'col'>, rows: number, flat: boolean): { x: number; y: number } {
+  const along = (t.row + 0.5) / rows, across = (t.col + 0.5) / 3; return flat ? { x: along, y: across } : { x: across, y: along };
+}
+/** Sofort erlernbar: Zustand offen und Punkt vorhanden. */
+export const canLearn = (c: CharacterSave, id: string): boolean => { const s = talentStatus(c, id).state; return c.talentPoints > 0 && (s === 'available' || s === 'learned'); };
+
+/** Leichte Kette einer Waffe: folgt `next`, bis sie sich schließt. */
+export function comboOf(first: string, find: (id: string) => AbilityDef | undefined, max = 6): AbilityDef[] {
+  const out: AbilityDef[] = []; for (let d = find(first); d && !out.includes(d) && out.length < max; d = d.next ? find(d.next) : undefined) out.push(d); return out;
+}
+/** Summe der deklarierten Treffer in Prozent der Kraft; 0, wenn die Fähigkeit anders wirkt. */
+export const hitPercent = (d: AbilityDef): number => Math.round((d.hits ?? []).reduce((s, x) => s + x.damage, 0) * 100);
+
+const TAG_WORD: Record<string, string> = {
+  aoe: 'Fläche', heavy: 'Wucht', light: 'Leicht', pull: 'Sog', push: 'Rückstoß', knockback: 'Rückstoß', protect: 'Schutz', shield: 'Schild', heal: 'Heilung', summon: 'Beschwörung', mark: 'Markierung', dash: 'Vorstoß', leap: 'Sprung', teleport: 'Schattensprung', blink: 'Schattensprung',
+  frost: 'Frost', ice: 'Frost', fire: 'Feuer', lightning: 'Blitz', shadow: 'Schatten', arcane: 'Arkan', poison: 'Gift', spirit: 'Geist', soul: 'Seele', magic: 'Magie', physical: 'Körperlich', bleed: 'Blutung', stun: 'Betäubung', root: 'Fessel', slow: 'Verlangsamung', taunt: 'Spott', stealth: 'Unsichtbar', invisible: 'Unsichtbar',
+  projectile: 'Geschoss', melee: 'Nahkampf', ranged: 'Fernkampf', buff: 'Stärkung', debuff: 'Schwächung', curse: 'Fluch', bind: 'Bindung', soulbind: 'Bindung', execute: 'Hinrichtung', crit: 'Kritisch', zone: 'Bodenfläche', channel: 'Kanalisiert', counter: 'Konter', wet: 'Nässe', mobility: 'Bewegung', control: 'Kontrolle', combo: 'Kette', support: 'Unterstützung', energy: 'Energie', chain: 'Kettenwirkung', burst: 'Ausbruch', dot: 'Schaden über Zeit', trap: 'Falle', stagger: 'Taumeln', poise: 'Haltungsbruch',
+};
+/** Schlagworte in lesbaren Wörtern; interne Kennungen ohne Übersetzung bleiben unsichtbar. */
+export const tagWords = (tags: string[]): string[] => [...new Set(tags.map((t) => TAG_WORD[t.toLowerCase()]).filter((x): x is string => !!x))];
+
+/** Offenes zuerst, das am weitesten Fortgeschrittene oben; Erreichtes ans Ende. */
+export const sortGoals = <T extends Pick<GoalEntry, 'done' | 'progress' | 'target'>>(l: T[]): T[] => l.map((g, i) => ({ g, i })).sort((a, b) => +a.g.done - +b.g.done || (a.g.done ? 0 : b.g.progress / b.g.target - a.g.progress / a.g.target) || a.i - b.i).map((x) => x.g);

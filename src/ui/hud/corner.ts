@@ -1,0 +1,35 @@
+/** Rechte obere Ecke: Minimap, Menütasten mit Zählern, Auftrag mit Entfernung. */
+import type { Ui } from '../core/ctx';
+import { h, setClass, setStyle, setText } from '../core/dom';
+import { icon } from '../icons/icon';
+import { keyFor, type HudFrame, type HudPart } from './frame';
+import { metres, toView } from './logic';
+import { pointer } from './svg';
+
+const BUTTONS = [['inventory', 'bag', 'Inventar'], ['character', 'character', 'Charakter'], ['map', 'map', 'Karte'], ['menu', 'menu', 'Menü']] as const;
+export class MenuButtons implements HudPart {
+  readonly el = h('nav.hud-menu', { 'aria-label': 'Menüs' }); private badge = new Map<string, HTMLElement>(); private keys = new Map<string, HTMLElement>();
+  constructor(private ui: Ui) {
+    for (const [id, glyph, name] of BUTTONS) {
+      const b = h('b.badge'), k = h('kbd'); this.badge.set(id, b); this.keys.set(id, k);
+      this.el.append(h('button.hud-btn', { type: 'button', title: name, 'aria-label': name, onclick: () => { ui.click(); ui.open(id === 'menu' ? 'pause' : id); } }, icon(glyph), b, k));
+    }
+    this.refresh();
+  }
+  refresh() {
+    const c = this.ui.app.character, set = (id: string, n: number) => { const b = this.badge.get(id)!; setText(b, n > 99 ? '99' : String(n)); setStyle(b, 'display', n ? '' : 'none'); };
+    set('inventory', c?.inventory.filter((i) => i.isNew).length ?? 0); set('character', c ? c.attributePoints + c.talentPoints : 0); set('map', 0); set('menu', 0);
+    for (const [id] of BUTTONS) setText(this.keys.get(id)!, keyFor(this.ui, id));
+  }
+}
+
+/** Auftrag des Laufs mit Richtung und Entfernung. */
+export class Objective implements HudPart {
+  readonly el: HTMLElement; private text = h('span.ob-t'); private far = h('span.ob-d.tnum'); private ptr = h('span.ob-p', { html: pointer() }); private way = h('span.ob-w', this.ptr, this.far); private last = '';
+  constructor(private ui: Ui) { this.el = h('div.objective', { role: 'status' }, this.text, this.way); }
+  frame(f: HudFrame) { const g = f.s.state.run.goal; if (!g) return; const v = toView(g.x - f.me.x, g.z - f.me.z, this.ui.render.yaw); setStyle(this.ptr, 'transform', `rotate(${Math.round((Math.atan2(v.y, v.x) * 180) / Math.PI / 3) * 3}deg)`); }
+  slow(f: HudFrame) {
+    const r = f.s.state.run, d = r.goal ? Math.hypot(r.goal.x - f.me.x, r.goal.z - f.me.z) : 0; setText(this.text, r.objective); setStyle(this.way, 'display', r.goal && d > 3 ? '' : 'none'); setText(this.far, metres(d)); setClass(this.el, 'none', !r.objective);
+    if (r.objective !== this.last) { if (this.last) this.el.animate([{ color: '#ffb45e' }, { color: '#ffb45e', offset: 0.6 }, {}], { duration: 2200 }); this.last = r.objective; }
+  }
+}

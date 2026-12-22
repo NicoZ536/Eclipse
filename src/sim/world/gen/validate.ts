@@ -66,14 +66,16 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
   for (const r of p.rooms) {
     if (!r.lock) continue;
     const gates = p.links.filter((l) => (l.a === r || l.b === r) && l.kind !== 'secret').map((l) => gateOn(c, l, r, r.slot === 'boss' ? 'veil' : look, r.slot === 'boss')), fixed = c.gates.filter((g) => g.closed);
-    const all = gates.filter((g): g is Omit<Gate, 'id'> => !!g), seen = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.3, [...fixed.filter((g) => g.roomId !== r.id), ...all]), c.w, r.x, r.z);
+    // Teilen sich zwei Wege eine Öffnung, genügt ein Tor.
+    const all = gates.filter((g): g is Omit<Gate, 'id'> => !!g).sort((a, b) => b.len - a.len).filter((g, i, l) => !l.slice(0, i).some((o) => Math.hypot(o.x - g.x, o.z - g.z) < 1.6 && Math.abs(Math.sin(o.rot - g.rot)) < 0.35)), seen = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.3, [...fixed.filter((g) => g.roomId !== r.id), ...all]), c.w, r.x, r.z);
     const out = p.rooms.find((o) => o !== r && o.slot !== 'secret' && reached(seen, c.w, o.x, o.z, 1));
-    if (gates.length === all.length && !out) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
+    if (gates.every((g) => g) && !out) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
   }
   // Alle Räume und Objekte müssen erreichbar sein (Tore offen gedacht); notfalls weichen Hindernisse.
   const goals = [...p.rooms.map((r) => ({ x: r.x, z: r.z, d: r.core + 3 })), ...c.interactables.map((i) => ({ x: i.x, z: i.z, d: i.radius + 0.9 }))];
   for (let t = 0; t < 4; t++) {
     const seen = flood(walkMask(c, 0.6), c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) return;
-    c.removeProps((q) => q.collide > 0 && bad.some((g) => Math.hypot(q.x - g.x, q.z - g.z) < 4 + t * 3));
+    const shown = (q: { x: number; z: number }) => c.interactables.some((i) => i.kind === 'event' && Math.hypot(i.x - q.x, i.z - q.z) < 0.3); // die Requisite IST das Ereignis
+    c.removeProps((q) => q.collide > 0 && !shown(q) && bad.some((g) => Math.hypot(q.x - g.x, q.z - g.z) < 4 + t * 3));
   }
 }

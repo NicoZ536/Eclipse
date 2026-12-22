@@ -26,15 +26,15 @@ type Role = EnemyDef['role'];
 const RECIPES: { id: string; w: number; min: number; lead: Role[]; fill: Role[] }[] = [
   { id: 'Rudel', w: 4, min: 0, lead: ['skirmisher'], fill: ['swarm', 'swarm', 'swarm', 'skirmisher'] },
   { id: 'Phalanx', w: 3, min: 0.15, lead: ['tank', 'ranged'], fill: ['swarm', 'ranged', 'swarm'] },
-  { id: 'Zirkel', w: 3, min: 0.12, lead: ['support', 'ranged'], fill: ['swarm', 'swarm', 'skirmisher'] },
-  { id: 'Hetzjagd', w: 2.5, min: 0.1, lead: ['skirmisher', 'skirmisher'], fill: ['skirmisher', 'swarm'] },
+  { id: 'Zirkel', w: 3, min: 0, lead: ['support', 'ranged'], fill: ['swarm', 'swarm', 'skirmisher'] },
+  { id: 'Hetzjagd', w: 2, min: 0.1, lead: ['skirmisher', 'skirmisher'], fill: ['skirmisher', 'swarm'] },
   { id: 'Aderlass', w: 2, min: 0.3, lead: ['drainer'], fill: ['swarm', 'swarm', 'ranged'] },
   { id: 'Riese', w: 1.6, min: 0.45, lead: ['bruiser'], fill: ['swarm', 'swarm'] },
 ];
 export const MAX_WAVE = 9;
 export function compose(w: World, budget: number, depth: number, eliteCount = 0): Spawn[] {
   const pool = Regions.get(w.state.spec.regionId).enemies.map((e) => ({ w: e.w, v: Enemies.get(e.id) })), byRole = (r: Role) => pool.filter((e) => e.v.role === r);
-  const fits = RECIPES.filter((r) => depth >= r.min && byRole(r.lead[0]!).some((e) => e.v.cost <= budget * 0.75)), recipe = fits.length ? w.rng.weighted(fits.map((v) => ({ w: v.w, v }))) : null;
+  const fits = RECIPES.filter((r) => depth >= r.min && byRole(r.lead[0]!).some((e) => e.v.cost <= budget * 0.6)), recipe = fits.length ? w.rng.weighted(fits.map((v) => ({ w: v.w, v }))) : null;
   const out: Spawn[] = []; let left = budget;
   const buy = (role: Role | null) => {
     const afford = (l: typeof pool) => l.filter((e) => e.v.cost <= Math.max(left, 1)), list = afford(role ? byRole(role) : pool), from = list.length ? list : afford(pool); if (!from.length) return false;
@@ -43,6 +43,9 @@ export function compose(w: World, budget: number, depth: number, eliteCount = 0)
   };
   for (const r of recipe?.lead ?? []) if (left > 0) buy(r);
   for (let i = 0; i < 24 && left >= 1 && out.length < MAX_WAVE; i++) if (!buy(recipe ? w.rng.pick(recipe.fill) : null)) break;
+  const cheap = pool.reduce((a, b) => (b.v.cost < a.v.cost ? b : a)).v.id; while (out.length < 2) out.push({ id: cheap });
+  // Einförmige Trupps aufbrechen: ein Mitglied mit anderer Rolle
+  const roles = new Set(out.map((s) => Enemies.get(s.id).role)), other = pool.filter((e) => !roles.has(e.v.role) && e.v.cost <= budget * 0.6); if (roles.size === 1 && out.length > 2 && other.length) out[out.length - 1] = { id: w.rng.weighted(other).id };
   // Eliten sind die teuersten Mitglieder: sie führen die Gruppe an.
   const lead = [...out].sort((a, b) => Enemies.get(b.id).cost - Enemies.get(a.id).cost); for (let i = 0; i < eliteCount && i < lead.length; i++) lead[i]!.elite = eliteMods(w, depth);
   return out;
@@ -52,7 +55,7 @@ export function eliteMods(w: World, depth: number): EliteModId[] {
   const n = Math.min(3, 1 + (w.rng.chance(depth * 0.5) ? 1 : 0) + (d === 'nightmare' || d === 'eclipse' ? 1 : 0)); return w.rng.shuffle([...all]).slice(0, n);
 }
 /** Budget einer Welle: wächst mit der Tiefe; zu zweit kommen mehr Gegner. */
-export const waveBudget = (w: World, depth: number, k = 1) => (5 + depth * 6) * (w.players.length > 1 ? 1.3 : 1) * k;
+export const waveBudget = (w: World, depth: number, k = 1) => (6 + depth * 8) * (w.players.length > 1 ? 1.3 : 1) * k;
 
 // ---------------------------------------------------------------- Ablauf
 export function startFight(w: World, roomId: number, o: FightOpts): Fight {
@@ -73,6 +76,11 @@ function spawnWave(w: World, f: Fight) {
   });
   if (f.wave > 1) { w.emit({ type: 'room', roomId: room.id, what: 'wave' }); f.onWave?.(w, f.wave); }
 }
+/** Setzt einen Gegner in den Raum, mit Abstand zu den Helden. */
+function callIn(w: World, r: MapRoom, a: Actor) {
+  let best = { x: r.x, z: r.z }, bs = -1; for (let k = 0; k < 10; k++) { const an = w.rng.range(0, Math.PI * 2), d = r.r * w.rng.range(0.1, 0.65), x = r.x + Math.sin(an) * d, z = r.z + Math.cos(an) * d; if (solidAt(w.map, x, z)) continue; const near = Math.min(6, ...w.heroes.filter((h) => w.isAlive(h)).map((h) => dist(h.x, h.z, x, z))); if (near > bs) { bs = near; best = { x, z }; } }
+  const p = w.freeSpot(best.x, best.z, a.radius); a.x = a.px = p.x; a.z = a.pz = p.z; a.vx = a.vz = a.kx = a.kz = 0; a.mem.alert = true; a.mem.outT = 0; w.emit({ type: 'spawn', actorId: a.id, look: 'emerge' });
+}
 const living = (w: World, f: Fight): Actor[] => f.ids.map((id) => w.actor(id)).filter((a): a is Actor => !!a && !a.dead);
 
 export function setRoomGates(w: World, roomId: number, closed: boolean) {
@@ -88,13 +96,15 @@ export function updateFights(w: World, dt: number) {
   for (const f of [...fightsOf(w)]) {
     if (f.done) continue; const room = roomById(w, f.roomId)!, alive = living(w, f); f.t += dt;
     if (!f.active && (alive.some((a) => a.mem.alert || a.hp < a.stats.maxHp) || w.players.some((p) => inRoom(room, p, -2)))) { f.active = true; for (const a of alive) a.mem.alert = true; }
-    if (f.lock && f.active && !f.locked && w.players.some((p) => w.isAlive(p) && inRoom(room, p, -2.5))) { f.locked = true; lockRoom(w, f.roomId); }
+    if (f.lock && f.active && !f.locked && w.players.some((p) => w.isAlive(p) && inRoom(room, p, -2.5))) { f.locked = true; lockRoom(w, f.roomId); for (const a of alive) if (!inRoom(room, a, -0.5)) callIn(w, room, a); }
     if (!f.active) continue;
+    // Hinter verschlossenen Toren zählt nur, wer drinnen ist: Ausgesperrte Gegner kommen herein.
+    if (f.locked) for (const a of alive) { a.mem.outT = inRoom(room, a, 1) ? 0 : (a.mem.outT ?? 0) + dt; if (a.mem.outT > 3) callIn(w, room, a); }
     if (f.kind !== 'boss') {
       const total = f.waves[f.wave - 1]?.length ?? 0; if (f.wave < f.waves.length && alive.length <= Math.floor(total * 0.25)) { spawnWave(w, f); continue; }
       // Verirrte Nachzügler: nach langer Stille zu den Helden holen, damit kein Raum offen bleibt
       f.quiet = alive.some((a) => (a.mem.lastHp ?? a.hp) !== a.hp) || alive.length > 3 ? 0 : f.quiet + dt; for (const a of alive) a.mem.lastHp = a.hp;
-      if (f.quiet > 18 && alive.length) { f.quiet = 0; const p = w.players.find((o) => w.isAlive(o)); if (p) for (const a of alive) if (dist(a.x, a.z, p.x, p.z) > 9) { const q = w.freeSpot(room.x, room.z, a.radius); a.x = a.px = q.x; a.z = a.pz = q.z; a.mem.alert = true; w.emit({ type: 'spawn', actorId: a.id, look: 'emerge' }); } }
+      if (f.quiet > 18 && alive.length) { f.quiet = 0; const p = w.players.find((o) => w.isAlive(o)); if (p) for (const a of alive) if (dist(a.x, a.z, p.x, p.z) > 9) callIn(w, room, a); }
     }
     if (alive.length || f.wave < f.waves.length) continue;
     f.done = true; w.mem.fights = fightsOf(w).filter((o) => o !== f); if (f.locked) setRoomGates(w, f.roomId, false);

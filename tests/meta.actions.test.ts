@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { hero, item } from './meta.helpers';
 import type { TalentDef } from '../src/contracts/defs';
-import { BUILDING_IDS, EQUIP_SLOTS, RARITIES, RESOURCE_IDS } from '../src/contracts/ids';
+import { BUILDING_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, RARITIES, RESOURCE_IDS } from '../src/contracts/ids';
 import type { ResourceId } from '../src/contracts/ids';
-import { Talents } from '../src/sim/registry';
+import { Abilities, Talents } from '../src/sim/registry';
 import * as A from '../src/meta/actions';
+import { newCharacter } from '../src/meta/profile';
 import { buildSetup } from '../src/meta/setup';
 import { gainXp } from '../src/meta/progress';
 import { buyPrice } from '../src/meta/hub';
@@ -48,7 +49,7 @@ describe('Charakter', () => {
     const { p, c, act } = hero({ level: 10, rich: true }); const s0 = buildSetup(p, c).stats;
     expect(act(A.spendAttribute('strength', 10)).ok).toBe(true); const s1 = buildSetup(p, c).stats; expect(s1.power).toBeGreaterThan(s0.power); expect(s1.armor).toBeCloseTo(s0.armor + 15);
     act(A.spendAttribute('dexterity', 5)); act(A.spendAttribute('intelligence', 5)); act(A.spendAttribute('vitality', 7)); const s2 = buildSetup(p, c).stats;
-    expect(s2.critChance).toBeCloseTo(s1.critChance + 0.005); expect(s2.attackSpeed).toBeGreaterThan(s1.attackSpeed); expect(s2.maxEnergy).toBe(s1.maxEnergy + 5); expect(s2.maxHp).toBe(s1.maxHp + 49);
+    expect(s2.critChance).toBeCloseTo(s1.critChance + 0.0025); expect(s2.attackSpeed).toBeGreaterThan(s1.attackSpeed); expect(s2.maxEnergy).toBe(s1.maxEnergy + 5); expect(s2.maxHp).toBe(s1.maxHp + 49);
     expect(act(A.spendAttribute('vitality', 1)).ok).toBe(false); for (const n of [0, -3, 1.5, NaN]) expect(act(A.spendAttribute('vitality', n)).ok).toBe(false);
     expect(act(A.resetAttributes()).ok).toBe(true); expect(c.attributePoints).toBe(27); expect(buildSetup(p, c).stats).toEqual(s0); expect(act(A.resetAttributes()).ok).toBe(false);
   });
@@ -97,6 +98,14 @@ describe('Heimatbasis', () => {
     expect(act(A.buyMarketItem(2)).ok).toBe(true); expect(g - p.resources.gold).toBe(seen[2]!.price); expect(c.inventory[0]!.uid).toBe(seen[2]!.item.uid); expect(act(A.buyMarketItem(2)).ok).toBe(false); expect(act(A.buyMarketItem(44)).ok).toBe(false); expect(A.marketOffers(p, c)[2]!.sold).toBe(true);
     act(A.refreshMarket()); expect(A.marketOffers(p, c).some((o) => seen.some((s) => s.item.uid === o.item.uid))).toBe(false); p.hub.buildings.market = 3; act(A.refreshMarket()); expect(A.marketOffers(p, c)).toHaveLength(10);
   });
+  it('stellt nach dem Ausbau sofort bessere Ware aus', () => { const { p, c, act } = hero({ rich: true, level: 20 }); act(A.refreshMarket()); expect(A.marketOffers(p, c)).toHaveLength(4); act(A.upgradeBuilding('market')); expect(A.marketOffers(p, c)).toHaveLength(6); });
+  it('zeigt jedem Charakter passende Ware und verkauft nichts Unbrauchbares', () => {
+    const { p, act } = hero({ rich: true, level: 30, hub: 3 }); act(A.refreshMarket()); const old = structuredClone(p.hub.market.items), two = newCharacter('Zwei', 'arcanist'); p.characters.push(two); const seen = A.marketOffers(p, two); expect(seen.every((o) => A.canEquip(two, o.item) && o.item.itemLevel <= 5)).toBe(true); expect(A.marketOffers(p, two)).toEqual(seen); expect(p.hub.market.items).toEqual(old);
+    expect(A.buyMarketItem(1)(p, two).ok).toBe(true); expect(two.inventory[0]!.name).toBe(seen[1]!.item.name); expect(A.marketOffers(p, two)[1]!.sold).toBe(true); expect(p.hub.market.items).toEqual(old); expect(act(A.buyMarketItem(0)).ok).toBe(true); expect(A.buyMarketItem(1)(p, two).message).toBe('Bereits verkauft'); A.marketOffers(p, two)[2]!.item = item({ slot: 'weapon', classId: 'shade' }); expect(A.buyMarketItem(2)(p, two).message).toContain('Klasse');
+  });
+  it('verlangt nie Rohstoffe aus einer versiegelten Region', () => { const { p } = hero({ level: 25, hub: 3 }), it0 = item({ rarity: 'rare', itemLevel: 25 }); it0.upgrade = 5; expect(A.itemUpgradeCost(p, it0)!.moonwood).toBeGreaterThan(0); expect(A.craftCost(p, 'epic')).toHaveProperty('moonwood'); p.story.unlockedRegions.push('valtheris'); expect(A.craftCost(p, 'epic')).toHaveProperty('valtherite'); });
+  it('erstattet beim Zerlegen einen Teil der Aufwertung', () => { const a = item({ rarity: 'epic', itemLevel: 20 }), b = { ...a, upgrade: 8 }; expect(A.salvageValue(b).gold).toBeGreaterThan(300); expect(A.salvageValue(b).essence!).toBeGreaterThan(A.salvageValue(a).essence!); expect(A.salvageValue(a).gold).toBeUndefined(); });
+  it('kennt die Mehrzahl zählbarer Rohstoffe', () => { expect(A.costText({ tidepearl: 10, voidcore: 1, shards: 3 })).toBe('3 Eclipse-Splitter, 10 Gezeitenperlen, 1 Leerenkern'); });
   it('erweitert das Heiligtum stufenweise; Gelübde schließen sich aus', () => {
     const { p, c, act } = hero({ rich: true }); const hp = buildSetup(p, c).stats.maxHp; expect(act(A.buySanctuary('sa_blood')).ok).toBe(true); expect(buildSetup(p, c).stats.maxHp).toBeGreaterThan(hp); expect(act(A.buySanctuary('sa_blood')).message).toContain('Stufe 1'); expect(act(A.buySanctuary('vow_blood')).ok).toBe(false);
     p.hub.buildings.sanctuary = 3; for (const d of SANCTUARY) while (A.sanctuaryCost(p, d.id) && act(A.buySanctuary(d.id)).ok);
@@ -107,7 +116,7 @@ describe('Heimatbasis', () => {
     p.resources.gold = 1000; expect(act(A.exchange('gold', 'voidcore', 500)).ok).toBe(false); expect(act(A.exchange('gold', 'gold', 5)).ok).toBe(false); expect(act(A.exchange('gold', 'essence', 1.5)).ok).toBe(false); expect(act(A.exchange('gold', 'shards', 5)).ok).toBe(false); expect(p.resources.gold).toBe(1000);
   });
   it('kennt keinen Geldkreislauf über Kauf, Herstellung, Zerlegen und Tausch', () => {
-    const { p } = hero({ hub: 3, level: 30 }); const toGold = (c: A.Cost) => RESOURCE_IDS.reduce((s, r) => s + (r === 'gold' ? c[r] ?? 0 : A.exchangeYield(p, r, 'gold', c[r] ?? 0)), 0);
+    const { p } = hero({ hub: 3, level: 30 }); p.story.unlockedRegions = [...EXPEDITION_REGIONS]; const toGold = (c: A.Cost) => RESOURCE_IDS.reduce((s, r) => s + (r === 'gold' ? c[r] ?? 0 : A.exchangeYield(p, r, 'gold', c[r] ?? 0)), 0);
     for (const rarity of RARITIES) for (let i = 0; i < 20; i++) { const x = item({ rarity, itemLevel: 1 + ((i * 7) % 40) }), best = Math.max(A.sellValue(x), toGold(A.salvageValue(x))); expect(best).toBeLessThan(buyPrice(x) * 0.8); }
     for (const level of [1, 10, 20, 30]) { p.characters[0]!.level = level; for (const rarity of RARITIES.slice(0, 5)) { const cost = A.craftCost(p, rarity)!, x = item({ rarity, itemLevel: level + 3 }), sv = A.salvageValue(x); expect(toGold(sv)).toBeLessThan(toGold(cost)); expect(A.sellValue(x)).toBeLessThan(toGold(cost)); for (const r in sv) expect(sv[r as ResourceId]!).toBeLessThanOrEqual((cost[r as ResourceId] ?? 0)); } }
   });
@@ -116,9 +125,12 @@ describe('Heimatbasis', () => {
 describe('Anzeige', () => {
   it('beschreibt und vergleicht jeden Platz in fertigem Deutsch', () => {
     const { p, c } = hero({ level: 20 }); for (const slot of ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots', 'amulet', 'ring'] as const) for (const rarity of RARITIES) {
-      const x = item({ slot, rarity, itemLevel: 25 }), d = A.describeItem(x, c), m = A.compareItem(p, c, x)!; expect(d.base.length).toBeGreaterThan(0); expect(d.affixes.every((a) => a.quality! >= 0 && a.quality! <= 1 && /[+−]/.test(a.text))).toBe(true); expect(JSON.stringify(d)).not.toMatch(/undefined|NaN|\{v\}/); expect(m.rows.length).toBeGreaterThan(0); expect(Number.isFinite(m.damage + m.toughness)).toBe(true); expect(m.damage > 0 || m.toughness > 0).toBe(true);
+      const x = item({ slot, rarity, itemLevel: 25 }), d = A.describeItem(x, c), m = A.compareItem(p, c, x)!; expect(d.base.length).toBeGreaterThan(0); expect(d.affixes.every((a) => a.quality! >= 0 && a.quality! <= 1 && /[+−]/.test(a.text))).toBe(true); expect(JSON.stringify(d)).not.toMatch(/undefined|NaN|\{v\}/); expect(m.rows.length).toBeGreaterThan(0); expect(Number.isFinite(m.damage + m.toughness)).toBe(true);
     }
     expect(A.compareItem(p, c, item({ slot: 'weapon', classId: 'shade' }))).toBeNull();
   });
+  it('gibt Wertebereiche einschließlich Schmiedestufe an', () => { for (let i = 0; i < 40; i++) { const x = item({ rarity: 'epic', slot: 'chest', itemLevel: 30 }); x.upgrade = 10; for (const a of A.describeItem(x).affixes) { const [lo, hi] = a.range!.split(' – ').map((t) => parseFloat(t.replace('.', '').replace(',', '.'))), v = parseFloat(a.text.slice(1).replace('.', '').replace(',', '.')); expect(v).toBeGreaterThanOrEqual(lo! - 0.11); expect(v).toBeLessThanOrEqual(hi! + 0.11); } } });
+  it('bewertet Elemente danach, was der Charakter wirklich benutzt', () => { const { p, c } = hero({ level: 20 }); const ring = (stat: 'elem_physical' | 'elem_fire' | 'elem_arcane') => ({ ...item({ slot: 'ring', rarity: 'common' }), base: [], affixes: [{ stat, value: 0.3 }] }); expect(A.compareItem(p, c, ring('elem_physical'))!.damage).toBeGreaterThan(20); expect(A.compareItem(p, c, ring('elem_fire'))!.damage).toBeLessThan(3); });
+  it('nennt Spezialgegenstände wie im Kampf', () => { for (const s of A.SPECIALS) expect(Abilities.get(s.id).name).toBe(s.name); });
   it('liefert einen vollständigen Wertebogen', () => { const { p, c } = hero(); c.equipment.ring1 = item({ slot: 'ring', rarity: 'epic' }); const g = A.statSheet(p, c); expect(g.map((x) => x.title)).toEqual(expect.arrayContaining(['Attribute', 'Angriff', 'Verteidigung', 'Mittel'])); expect(JSON.stringify(g)).not.toMatch(/undefined|NaN/); expect(EQUIP_SLOTS).toHaveLength(10); });
 });

@@ -18,7 +18,8 @@ const FIXED: Record<Exclude<Slot, 'side'>, RoomType> = { start: 'start', fight: 
 export function makePlan(layout: Layout, rng: Rng, style: 'organic' | 'ortho' | 'straight'): Plan {
   const mx = rng.chance(0.5), mz = rng.chance(0.5), swap = rng.chance(0.5), w = swap ? layout.h : layout.w, h = swap ? layout.w : layout.h;
   const keys = Object.keys(layout.nodes), byKey: Record<string, GenRoom> = {};
-  const sides: RoomType[] = rng.shuffle(['merchant', 'event', 'treasure'] as RoomType[]); sides.push(...rng.shuffle(['treasure', 'event', 'shrine', 'puzzle'] as RoomType[])); // pop() nimmt zuerst die festen Rollen
+  // Jeder Lauf: Schatz, Ereignis, Händler; dann Schrein und Rätsel, darüber hinaus Zugaben.
+  const sides: RoomType[] = ['treasure', 'event', 'merchant', ...rng.shuffle(['shrine', 'puzzle'] as RoomType[]), ...rng.shuffle(['event', 'treasure'] as RoomType[])];
   const rooms = keys.map((k, id): GenRoom => {
     const [slot, x0, z0, r] = layout.nodes[k]!, j = slot === 'boss' || slot === 'start' || style === 'ortho' ? 0 : 2.2;
     let x = (mx ? layout.w - x0 : x0) + rng.range(-j, j), z = (mz ? layout.h - z0 : z0) + rng.range(-j, j); if (swap) [x, z] = [z, x];
@@ -27,7 +28,7 @@ export function makePlan(layout: Layout, rng: Rng, style: 'organic' | 'ortho' | 
       r: slot === 'fight' ? r + rng.range(-0.8, 0.8) : r, name: '', links: [], depth: 0, tags: [], core: 0, lock: slot === 'key' || slot === 'boss',
     });
   });
-  for (const r of rng.shuffle(rooms.filter((o) => o.slot === 'side'))) r.type = sides.pop() ?? 'treasure';
+  for (const r of rng.shuffle(rooms.filter((o) => o.slot === 'side'))) r.type = sides.shift() ?? 'treasure';
   const links: GenLink[] = layout.links.split(' ').map((s) => {
     const a = byKey[s[0]!]!, b = byKey[s[2]!]!, kind = s[1] === '-' ? 'main' : s[1] === '~' ? 'side' : 'secret';
     a.links.push(b.id); b.links.push(a.id);

@@ -31,6 +31,8 @@ Der öffentliche PeerJS-Dienst ist ein kostenloses Gemeinschaftsangebot ohne Ver
 |---|---|
 | `PORT` | Port, Standard 9000 |
 | `ALLOWED_ORIGINS` | erlaubte Seiten, z. B. `https://nicoz536.github.io` |
+| `MAX_CLIENTS` | Höchstzahl gleichzeitiger Verbindungen, Standard 2000 |
+| `TRUST_PROXY` | Anzahl der Proxys vor dem Server, Standard 0. Hinter einem eigenen Caddy oder nginx `1`; bei Hostern wie Render oder Fly.io die Zahl der Einträge, die deren Proxys an `X-Forwarded-For` anhängen (steht in deren Dokumentation). Bleibt der Wert hinter einem Proxy 0, teilen sich alle Spieler das Limit von 30 Verbindungen je Adresse; ist er zu hoch, lässt sich das Limit mit einem gefälschten Kopf umgehen. |
 | `TURN_URLS`, `TURN_SECRET` | coturn-Adressen und `static-auth-secret`; der Server gibt daraus sechs Stunden gültige Zugänge aus. Das Geheimnis bleibt auf dem Server. |
 
 Zugangsdaten gehören nur in die Umgebungsvariablen des Servers, nie in dieses Repository.

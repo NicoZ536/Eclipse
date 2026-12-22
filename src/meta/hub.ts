@@ -2,48 +2,46 @@
 import type { BuildingId, Rarity, ResourceId, WeaponType } from '../contracts/ids';
 import { BUILDING_IDS, CLASS_WEAPONS, EXPEDITION_REGIONS, RARITIES, RARITY_NAME, REGION_RESOURCE, RESOURCE_IDS, RESOURCE_NAME } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, MetaAction, ProfileSave } from '../contracts/meta';
-import { Rng, hash2 } from '../core/rng';
+import { Rng, hash2, hashString } from '../core/rng';
 import { ITEM_SLOT_TYPES, MAX_UPGRADE, findBase, generateItem, rank, rollAffix } from '../data/items';
 import { formatStat } from '../data/affixes';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
-import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, pay } from './common';
-import { INVENTORY_CAP, canEquip, regionalFor, sellValue } from './inventory';
+import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
+import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
 
 // ---------------------------------------------------------------- Gebäude
 export const MAX_BUILDING = 3;
 export const BUILDING_NAME: Record<BuildingId, string> = { smithy: 'Schmiede', archive: 'Archiv', sanctuary: 'Heiligtum', market: 'Händler', training: 'Trainingsplatz', portal: 'Portal' };
 const BUILDING_COST: Record<BuildingId, [Cost, Cost, Cost]> = {
-  smithy: [{ gold: 350, moonwood: 20 }, { gold: 1500, essence: 120, valtherite: 35, moonwood: 30 }, { gold: 5000, essence: 350, emberglass: 45, shards: 30 }],
-  archive: [{ gold: 250, essence: 50, moonwood: 15 }, { gold: 1200, essence: 180, valtherite: 25, tidepearl: 20 }, { gold: 4200, essence: 450, voidcore: 20, shards: 25 }],
-  sanctuary: [{ gold: 250, essence: 70, moonwood: 15 }, { gold: 1100, essence: 220, tidepearl: 35 }, { gold: 4000, essence: 550, emberglass: 25, shards: 30 }],
-  market: [{ gold: 400, moonwood: 25 }, { gold: 1700, valtherite: 40, moonwood: 20 }, { gold: 5500, tidepearl: 40, emberglass: 25, shards: 20 }],
-  training: [{ gold: 300, moonwood: 20 }, { gold: 1200, valtherite: 30, essence: 90 }, { gold: 4000, emberglass: 40, essence: 280, shards: 20 }],
-  portal: [{ gold: 400, essence: 40, valtherite: 15 }, { gold: 1800, essence: 200, tidepearl: 30, shards: 10 }, { gold: 5500, essence: 500, voidcore: 25, shards: 35 }],
+  smithy: [{ gold: 600, moonwood: 20 }, { gold: 2000, essence: 120, valtherite: 35, moonwood: 30 }, { gold: 5000, essence: 350, emberglass: 45, shards: 30 }],
+  archive: [{ gold: 450, essence: 60, moonwood: 15 }, { gold: 1600, essence: 180, valtherite: 25, tidepearl: 20 }, { gold: 4200, essence: 450, voidcore: 20, shards: 25 }],
+  sanctuary: [{ gold: 450, essence: 90, moonwood: 15 }, { gold: 1500, essence: 220, tidepearl: 35 }, { gold: 4000, essence: 550, emberglass: 25, shards: 30 }],
+  market: [{ gold: 700, moonwood: 25 }, { gold: 2200, valtherite: 40, moonwood: 20 }, { gold: 5500, tidepearl: 40, emberglass: 25, shards: 20 }],
+  training: [{ gold: 500, moonwood: 20 }, { gold: 1600, valtherite: 30, essence: 90 }, { gold: 4000, emberglass: 40, essence: 280, shards: 20 }],
+  portal: [{ gold: 700, essence: 60, valtherite: 15 }, { gold: 2400, essence: 200, tidepearl: 30, shards: 10 }, { gold: 5500, essence: 500, voidcore: 25, shards: 35 }],
 };
 /** Wirkung jeder Stufe 0..3 in Worten. */
 export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string]> = {
   smithy: ['Zerlegen, aufwerten bis +3, Ungewöhnliches herstellen.', 'Aufwerten bis +5, Affixe neu würfeln, Seltenes herstellen.', 'Aufwerten bis +8, Episches herstellen.', 'Aufwerten bis +10, Legendäres herstellen.'],
   archive: ['Fähigkeiten bis Level 8 erlernen.', 'Fähigkeiten bis Level 14 und weitere Ultimates, 10 % günstiger, +3 % Erfahrung.', 'Alle Fähigkeiten, 20 % günstiger, +6 % Erfahrung.', '30 % günstiger, +9 % Erfahrung.'],
-  sanctuary: ['Erste Verbesserungen und Tausch mit hohem Verlust.', 'Verbesserungen bis Rang 3, besserer Tausch.', 'Verbesserungen bis Rang 4, Gelübde, besserer Tausch.', 'Alle Verbesserungen, bester Tausch.'],
+  sanctuary: ['Erste Verbesserungen und Tausch mit hohem Verlust.', 'Weitere Ränge der Verbesserungen, besserer Tausch.', 'Höhere Ränge, Gelübde, besserer Tausch.', 'Alle Verbesserungen, bester Tausch.'],
   market: ['4 Angebote bis Selten.', '6 Angebote bis Episch.', '8 Angebote, 10 % günstiger.', '10 Angebote bis Legendär, 20 % günstiger.'],
   training: ['Klasse und Begleiter wählen.', '+5 % Erfahrung, Zurücksetzen zum halben Preis.', '+10 % Erfahrung, Zurücksetzen kostenlos.', '+15 % Erfahrung.'],
   portal: ['Reise in freigeschaltete Gebiete.', '+5 % Rohstoffe aus Siegen, +7 % Rettung bei Niederlage.', '+10 % Rohstoffe aus Siegen, +14 % Rettung bei Niederlage.', '+15 % Rohstoffe aus Siegen, +21 % Rettung bei Niederlage.'],
 };
 export const buildingCost = (p: ProfileSave, id: BuildingId): Cost | null => BUILDING_COST[id][p.hub.buildings[id]] ?? null;
 export const buildingInfo = (p: ProfileSave, id: BuildingId) => { const level = p.hub.buildings[id]; return { id, name: BUILDING_NAME[id], level, max: MAX_BUILDING, cost: buildingCost(p, id), current: BUILDING_EFFECT[id][level]!, next: BUILDING_EFFECT[id][level + 1] ?? null }; };
-export const upgradeBuilding = (id: BuildingId): MetaAction => (p) => {
+export const upgradeBuilding = (id: BuildingId): MetaAction => (p, c) => {
   if (!BUILDING_IDS.includes(id)) return fail('Unbekanntes Gebäude'); const cost = buildingCost(p, id); if (!cost) return fail('Vollständig ausgebaut');
-  const no = pay(p, cost); if (no) return no; p.hub.buildings[id]++; return done(`${BUILDING_NAME[id]} auf Stufe ${p.hub.buildings[id]} ausgebaut`);
+  const no = pay(p, cost); if (no) return no; p.hub.buildings[id]++; if (id === 'market') restockMarket(p, c); return done(`${BUILDING_NAME[id]} auf Stufe ${p.hub.buildings[id]} ausgebaut`);
 };
 
 // ---------------------------------------------------------------- Schmiede
 const MAX_FORGE = [3, 5, 8, MAX_UPGRADE], CRAFT_MAX: Rarity[] = ['uncommon', 'rare', 'epic', 'legendary'];
 export const maxUpgrade = (p: ProfileSave): number => MAX_FORGE[p.hub.buildings.smithy]!;
 export const maxCraftRarity = (p: ProfileSave): Rarity => CRAFT_MAX[p.hub.buildings.smithy]!;
-const tier = (it: ItemInstance) => 1 + rank(it.rarity) * 0.35;
 export function itemUpgradeCost(p: ProfileSave, it: ItemInstance): Cost | null {
-  if (it.upgrade >= maxUpgrade(p)) return null; const n = it.upgrade + 1, l = 1 + it.itemLevel * 0.06, out: Cost = { gold: Math.round(18 * n * l * tier(it)), essence: Math.round(2 * n * l * tier(it)) };
-  if (n >= 4) out[regionalFor(it.itemLevel)] = Math.round((n - 2) * tier(it)); if (n >= 7) out.shards = (n - 6) * 2; return out;
+  return it.upgrade >= maxUpgrade(p) ? null : upgradeStepCost(it, it.upgrade + 1, p);
 }
 export const upgradeItem = (uid: string): MetaAction => (p, c) => {
   const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); if (at.item.upgrade >= MAX_UPGRADE) return fail('Höchste Schmiedestufe erreicht');
@@ -62,14 +60,14 @@ export const rerollAffix = (uid: string, index: number): MetaAction => (p, c) =>
   it.affixes[index] = a; it.rerolls = (it.rerolls ?? 0) + 1; return done(`Neu: ${formatStat(a.stat, a.value)}`);
 };
 const CRAFT_BASE: Record<Rarity, Cost | null> = {
-  common: { gold: 30, essence: 4 }, uncommon: { gold: 75, essence: 12 }, rare: { gold: 180, essence: 30 }, epic: { gold: 480, essence: 80, shards: 8 }, legendary: { gold: 1500, essence: 240, shards: 36 }, mythic: null,
+  common: { gold: 30, essence: 4 }, uncommon: { gold: 75, essence: 12 }, rare: { gold: 180, essence: 30 }, epic: { gold: 480, essence: 80, shards: 10 }, legendary: { gold: 1500, essence: 240, shards: 50 }, mythic: null,
 };
 const CRAFT_REGIONAL: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 6, epic: 14, legendary: 30, mythic: 0 };
 /** Hergestelltes entspricht dem Charakterlevel, eine ausgebaute Schmiede legt etwas darauf. */
 export const craftLevel = (p: ProfileSave, c: CharacterSave | null): number => (c?.level ?? 1) + p.hub.buildings.smithy;
 export function craftCost(p: ProfileSave, r: Rarity): Cost | null {
   const base = CRAFT_BASE[r]; if (!base || rank(r) > rank(maxCraftRarity(p))) return null; const level = craftLevel(p, activeCharacter(p)), f = 1 + level * 0.05;
-  const out: Cost = { gold: Math.round(base.gold! * f), essence: Math.round(base.essence! * f) }; if (base.shards) out.shards = base.shards; if (CRAFT_REGIONAL[r]) out[regionalFor(level)] = CRAFT_REGIONAL[r]; return out;
+  const out: Cost = { gold: Math.round(base.gold! * f), essence: Math.round(base.essence! * f) }; if (base.shards) out.shards = base.shards; if (CRAFT_REGIONAL[r]) out[regionalFor(level, p)] = CRAFT_REGIONAL[r]; return out;
 }
 export const craftItem = (o: { slot: ItemInstance['slot']; weapon?: WeaponType; rarity: Rarity }): MetaAction => (p, c) => {
   if (!ITEM_SLOT_TYPES.includes(o.slot) || !RARITIES.includes(o.rarity)) return fail('Ungültige Auswahl');
@@ -92,12 +90,15 @@ function rollMarket(p: ProfileSave, c: CharacterSave, seed: number): MarketOffer
   return Array.from({ length: OFFERS[b]! }, (_, i) => { const item = generateItem(rng, { itemLevel: Math.max(1, c.level + rng.int(-1, 1 + b)), classId: c.classId, luck: 0.3 + b * 0.35, min: i === 0 ? 'rare' : 'uncommon', max: MARKET_MAX[b], prefer: weapon }); return { item, price: Math.round(buyPrice(item) * DISCOUNT[b]!), sold: false }; });
 }
 /** Aktuelles Angebot. Solange nichts gekauft wurde, entsteht es deterministisch aus dem Startwert – die UI liest immer hierüber. */
-export const marketOffers = (p: ProfileSave, c: CharacterSave): MarketOffer[] => (p.hub.market.items.length ? p.hub.market.items : rollMarket(p, c, p.hub.market.seed));
+export function marketOffers(p: ProfileSave, c: CharacterSave): MarketOffer[] {
+  const m = p.hub.market; if (m.items.length && (m.owner ?? c.id) === c.id) return m.items;
+  return m.others?.[c.id] ?? rollMarket(p, c, hash2(m.seed, hashString(c.id))); // eigenes, festes Angebot je Charakter
+}
 /** Neues Angebot (nach jedem Lauf und beim Erneuern). */
-export function restockMarket(p: ProfileSave, c: CharacterSave) { p.hub.market.seed = metaRng().int(1, 2 ** 31); p.hub.market.items = rollMarket(p, c, p.hub.market.seed); }
+export function restockMarket(p: ProfileSave, c: CharacterSave) { p.hub.market.seed = metaRng().int(1, 2 ** 31); p.hub.market.items = rollMarket(p, c, p.hub.market.seed); p.hub.market.owner = c.id; delete p.hub.market.others; }
 export const buyMarketItem = (index: number): MetaAction => (p, c) => {
-  const list = marketOffers(p, c), o = list[index]; if (!o) return fail('Angebot nicht gefunden'); if (o.sold) return fail('Bereits verkauft'); if (c.inventory.length >= INVENTORY_CAP) return fail('Gepäck ist voll');
-  const no = pay(p, { gold: o.price }); if (no) return no; p.hub.market.items = list; o.sold = true; c.inventory.push({ ...structuredClone(o.item), isNew: true }); count(p, 'bought'); return done(`${o.item.name} gekauft`);
+  const list = marketOffers(p, c), o = list[index]; if (!o) return fail('Angebot nicht gefunden'); if (o.sold) return fail('Bereits verkauft'); if (!canEquip(c, o.item)) return fail('Passt nicht zu deiner Klasse'); if (c.inventory.length >= INVENTORY_CAP) return fail('Gepäck ist voll');
+  const no = pay(p, { gold: o.price }); if (no) return no; if (list !== p.hub.market.items) (p.hub.market.others ??= {})[c.id] = list; o.sold = true; c.inventory.push({ ...structuredClone(o.item), uid: findItem(c, o.item.uid) ? newId() : o.item.uid, isNew: true }); count(p, 'bought'); return done(`${o.item.name} gekauft`);
 };
 export const marketRefreshCost = (p: ProfileSave): Cost => ({ gold: 40 + 14 * (activeCharacter(p)?.level ?? 1) });
 export const refreshMarket = (): MetaAction => (p, c) => { const no = pay(p, marketRefreshCost(p)); if (no) return no; restockMarket(p, c); return done('Neue Waren eingetroffen'); };

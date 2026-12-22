@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import './meta.helpers';
-import { setupFor, spec, world } from './helpers';
+import { run, setupFor, world } from './helpers';
 import { CLASS_IDS, CLASS_WEAPONS, RARITIES, REGION_RESOURCE, type Rarity } from '../src/contracts/ids';
 import type { ItemInstance } from '../src/contracts/meta';
 import { Rng } from '../src/core/rng';
 import { AFFIXES } from '../src/data/affixes';
 import { ITEM_BASES, ITEM_SLOT_TYPES, RARITY_DEF, affixRange, findBase, generateItem, rank, rollRarity } from '../src/data/items';
 import { inflect } from '../src/data/items/names';
-import { SETS, countSets, setEffects } from '../src/data/legendaries';
+import { LEGENDARY_CLASSES, SETS, countSets, setEffects } from '../src/data/legendaries';
 import { LEGENDARIES } from '../src/data/legendaryIds';
-import { World } from '../src/sim/World';
-import { PITY_HARD, dropLevel, enemyXp, rollChest, rollDrops, rollItem, rollResourceNode, updatePickups } from '../src/sim/loot';
+import type { World } from '../src/sim/World';
+import { PITY_HARD, dropLevel, rollChest, rollDrops, rollItem, updatePickups } from '../src/sim/loot';
 import { Effects } from '../src/sim/registry';
 
 const N = 20000;
@@ -39,7 +39,8 @@ describe('Gegenstände', () => {
   it('bringt jeden legendären, mythischen und Set-Gegenstand hervor – für jede Klasse', () => {
     for (const classId of CLASS_IDS) { for (const l of LEGENDARIES) { const it = generateItem(new Rng(1), { itemLevel: 30, classId, legendary: l.id }); expect(it).toMatchObject({ name: l.item, slot: l.slot, rarity: l.mythic ? 'mythic' : 'legendary' }); expect(it.legendary!.id).toBe(l.id); expect(it.legendary!.value).toBeGreaterThanOrEqual(Math.floor(l.value * 0.9)); }
       for (const s of SETS) for (const p of s.pieces) expect(generateItem(new Rng(2), { itemLevel: 30, classId, set: s.id, slot: p.slot })).toMatchObject({ name: p.name, setId: s.id, slot: p.slot, rarity: 'legendary' }); }
-    const seen = new Set<string>(), rng = new Rng(4); for (let i = 0; i < 4000; i++) { const it = generateItem(rng, { itemLevel: 40, classId: 'shade', min: 'legendary' }); seen.add(it.legendary?.id ?? `${it.setId}:${it.slot}`); } expect(seen.size).toBe(LEGENDARIES.length + SETS.reduce((n, s) => n + s.pieces.length, 0));
+    const seen = new Set<string>(), rng = new Rng(4); for (let i = 0; i < 6000; i++) { const it = generateItem(rng, { itemLevel: 40, classId: CLASS_IDS[i % 4]!, min: 'legendary' }); seen.add(it.legendary?.id ?? `${it.setId}:${it.slot}`); } expect(seen.size).toBe(LEGENDARIES.length + SETS.reduce((n, s) => n + s.pieces.length, 0));
+    for (const [id, classes] of Object.entries(LEGENDARY_CLASSES)) { const l = LEGENDARIES.find((x) => x.id === id)!; for (const classId of CLASS_IDS) { let n = 0; for (let i = 0; i < 300; i++) if (generateItem(rng, { itemLevel: 30, classId, slot: l.slot, rarity: 'legendary' }).legendary?.id === id) n++; expect(n > 0).toBe(classes.includes(classId)); } }
   });
 });
 
@@ -48,6 +49,8 @@ describe('Set-Boni', () => {
   it('zählen verschiedene Teile und schalten bei zwei und vier', () => { for (const s of SETS) { expect(setEffects(worn(s.id, 1))).toEqual([]); expect(setEffects(worn(s.id, 3)).map((e) => e.id)).toEqual([`set_${s.id}_2`]); expect(setEffects(worn(s.id, 4))).toHaveLength(2); for (const b of s.bonuses) expect(Effects.find(b.effect.id)).toBeDefined(); } const r = worn('ash_voices', 4)[3]!; expect(countSets([r, { ...r, uid: 'x' }]).get('ash_voices')).toBe(1); });
   it('wirken im Lauf', () => {
     const oath = world({ empty: true, setup: { effects: setEffects(worn('last_oath', 4)) } }), plain = world({ empty: true }); expect(oath.p.stats.maxHp).toBeCloseTo(plain.p.stats.maxHp * 1.12); oath.w.damage(null, oath.p, { amount: oath.p.stats.maxHp * 0.7, flat: true, element: 'arcane' }); expect(oath.p.shield).toBeGreaterThan(oath.p.stats.maxHp * 0.1);
+    oath.w.state.time += 20; oath.p.shield = 0; oath.p.mem.shieldT = 0.2; oath.w.damage(null, oath.p, { amount: 5, flat: true, element: 'arcane' }); const full = oath.p.shield; run(oath.w, 3); expect(full).toBeGreaterThan(0); expect(oath.p.shield).toBe(full); run(oath.w, 9); expect(oath.p.shield).toBe(0);
+    const pilgrim = world({ empty: true, setup: { effects: [{ id: 'lg_pilgrims_burden', value: 20 }] } }), hit = () => { pilgrim.w.grid.rebuild(pilgrim.w.state.actors); return Effects.get('lg_pilgrims_burden').incoming!({ w: pilgrim.w, a: pilgrim.p, value: 20, source: null, element: 'physical' }); }; expect(hit()).toBe(1); for (let i = 0; i < 6; i++) pilgrim.w.spawnEnemy('lost', pilgrim.p.x + 1 + i * 0.3, pilgrim.p.z); expect(hit()).toBeCloseTo(0.8);
     const hunt = world({ empty: true, setup: { effects: setEffects(worn('moonless_hunt', 4)) } }); for (const e of [0, 1]) { void e; Effects.get('set_moonless_hunt_4').onDodge!({ w: hunt.w, a: hunt.p, value: 3 }); } expect(hunt.w.has(hunt.p, 'empower')).toBe(true);
     const ash = world({ empty: true }), foe = ash.w.spawnEnemy('colossus', ash.p.x + 2.5, ash.p.z), hp = foe.hp; ash.w.grid.rebuild(ash.w.state.actors); const ability = { slot: 'active' } as any; for (let i = 0; i < 3; i++) Effects.get('set_ash_voices_4').onCast!({ w: ash.w, a: ash.p, value: 160, ability }); expect(foe.hp).toBe(hp); Effects.get('set_ash_voices_4').onCast!({ w: ash.w, a: ash.p, value: 160, ability }); expect(foe.hp).toBeLessThan(hp);
   });
@@ -62,18 +65,17 @@ describe('Beutewürfe', () => {
   });
   it('steigert die Beute von Gegner über Elite zu Boss und Truhenstufe', () => {
     const value = (f: (w: World, p: { id: number; x: number; z: number }) => void) => { const { w, p } = world(lvl(10)); for (let i = 0; i < 60; i++) f(w, p); return { gold: w.state.pickups.reduce((s, x) => s + (x.resource === 'gold' ? x.amount : 0), 0) / 60, items: w.state.pickups.filter((x) => x.item).length / 60, w }; };
-    const [n, e, b, c1, c2, c3] = [value((w, p) => rollDrops(w, 'lost', p.x, p.z, 'normal')), value((w, p) => rollDrops(w, 'lost', p.x, p.z, 'elite')), value((w, p) => rollDrops(w, 'hollow_stag', p.x, p.z, 'boss')), ...[1, 2, 3].map((t) => value((w, p) => rollChest(w, p.id, t, p.x, p.z)))] as const;
-    expect(n.gold).toBeLessThan(e.gold); expect(e.gold).toBeLessThan(b.gold); expect(n.items).toBeLessThan(0.2); expect(e.items).toBeGreaterThanOrEqual(1); expect(b.items).toBeGreaterThanOrEqual(3); expect(c1!.gold).toBeLessThan(c2!.gold); expect(c2!.gold).toBeLessThan(c3!.gold); expect(b.w.state.pickups.filter((x) => x.item).every((x) => rank(x.item!.rarity) >= 2)).toBe(true);
+    const [n, e, b, c1, c2, c3, c4] = [value((w, p) => rollDrops(w, 'lost', p.x, p.z, 'normal')), value((w, p) => rollDrops(w, 'lost', p.x, p.z, 'elite')), value((w, p) => rollDrops(w, 'hollow_stag', p.x, p.z, 'boss')), ...[1, 2, 3, 4].map((t) => value((w, p) => rollChest(w, p.id, t, p.x, p.z)))] as const;
+    expect(n.gold).toBeLessThan(e.gold); expect(e.gold).toBeLessThan(b.gold); expect(n.items).toBeLessThan(0.2); expect(e.items).toBeGreaterThanOrEqual(1); expect(b.items).toBeGreaterThanOrEqual(3); expect(c1!.gold).toBeLessThan(c2!.gold); expect(c2!.gold).toBeLessThan(c3!.gold); expect(c3!.gold).toBeLessThan(c4!.gold); expect(b.w.state.pickups.filter((x) => x.item).every((x) => rank(x.item!.rarity) >= 2)).toBe(true);
     const s = world(lvl(10)); for (let i = 0; i < 200; i++) rollDrops(s.w, 'shadeling', s.p.x, s.p.z, 'normal'); expect(s.w.state.pickups.every((x) => x.kind === 'health')).toBe(true);
   });
   it('schützt vor Pechsträhnen und nimmt den Stand aus dem Spielstand mit', () => {
     for (const seed of [1, 2, 3, 4, 5]) { const { w, p } = world({ ...lvl(10), seed }); let since = 0, max = 0; for (let i = 0; i < 1500; i++) { since = rank(rollItem(w, p, { level: 10 }).rarity) >= 4 ? 0 : since + 1; max = Math.max(max, since); } expect(max).toBeLessThanOrEqual(PITY_HARD); }
     const { w, p } = world(lvl(10, { pity: PITY_HARD })); expect(rank(rollItem(w, p, { level: 10 }).rarity)).toBeGreaterThanOrEqual(4); expect(w.mem.pity[p.id]).toBe(0);
   });
-  it('wirkt Goldfund und Schwierigkeit aus, deckelt Gegenstandslevel und skaliert Erfahrung', () => {
+  it('wirkt Goldfund und Schwierigkeit aus, deckelt Gegenstandslevel', () => {
     const gold = (goldFind: number) => { const { w, p } = world(lvl(10, { goldFind })); for (let i = 0; i < 100; i++) rollDrops(w, 'lost', p.x, p.z, 'elite'); return w.state.pickups.reduce((s, x) => s + (x.resource === 'gold' ? x.amount : 0), 0); }; expect(gold(0.5) / gold(0)).toBeCloseTo(1.5, 1);
-    expect(dropLevel(45, 10)).toBe(14); expect(dropLevel(45, 30)).toBe(45); expect(dropLevel(3, 30)).toBe(3); const a = new World(spec('woods')), b = new World({ ...spec('citadel'), difficulty: 'nightmare' }); expect(enemyXp(b, 'lost')).toBeGreaterThan(enemyXp(a, 'lost') * 3); expect(enemyXp(a, 'lost', 'elite')).toBeGreaterThan(enemyXp(a, 'lost') * 2);
-    rollResourceNode(a, 5, 5); expect(a.state.pickups).toHaveLength(0); const c = world(lvl(5)); rollResourceNode(c.w, c.p.x, c.p.z); expect(c.w.state.pickups[0]!.resource).toBe('moonwood');
+    expect(dropLevel(45, 10)).toBe(14); expect(dropLevel(45, 30)).toBe(45); expect(dropLevel(3, 30)).toBe(3);
   });
 });
 

@@ -1,0 +1,130 @@
+import type { GameSession } from '../../contracts/app';
+import type { AbilityDef } from '../../contracts/defs';
+import type { SettingsSave } from '../../contracts/meta';
+import { BTN, type Actor } from '../../contracts/sim';
+import { Abilities } from '../../sim/registry';
+import { DODGE } from '../../sim/combat/actions';
+import { nearestInteractable } from '../../sim/world/interactables';
+import { h, setClass, setStyle } from '../../ui/core/dom';
+import type { Deck } from '../deck';
+import { ActionPill, AimRing, TouchButton } from './buttons';
+import { TOUCH_IDS, roomTowards, touchLayout, type TouchId, type TouchLayout } from './layout';
+import { Stick } from './stick';
+import { Surface } from './surface';
+
+/** Halten der Angriffstaste bis zum schweren Angriff */ export const HEAVY_MS = 320;
+const AIM_REACH = 92, REVIVE_RANGE = 2.2, FLICK = 34;
+type Cast = 'a1' | 'a2' | 'a3' | 'a4' | 'ult' | 'special';
+const CAST_BIT: Record<Cast, number> = { a1: BTN.a1, a2: BTN.a2, a3: BTN.a3, a4: BTN.a4, ult: BTN.ult, special: BTN.special };
+const isCast = (id: TouchId): id is Cast => id in CAST_BIT;
+interface Press { btn: TouchButton; pointer: number; t0: number; x0: number; y0: number; dx: number; dy: number; aiming: boolean; cancel: boolean; spent: boolean }
+
+/** Gezogene Richtung einer Fähigkeit im Bildschirmraum (y nach oben), `k` = Auslenkung 0..1. */
+export interface TouchAim { slot: Cast; x: number; y: number; k: number; cancel: boolean }
+
+/** Touch-Bedienung: eigene Ebene in der Oberfläche plus freie Spielfläche auf der Leinwand. */
+export class TouchControls {
+  readonly stick = new Stick(); readonly surface: Surface; private layout: TouchLayout;
+  private btns = Object.fromEntries(TOUCH_IDS.map((id) => [id, new TouchButton(id)])) as Record<TouchId, TouchButton>;
+  private pill = new ActionPill(); private pillPointer = -1; private ring = new AimRing(); private presses = new Map<number, Press>();
+  private cluster = h('div.t-cluster', TOUCH_IDS.map((id) => this.btns[id].el)); private layer = h('div.touch-layer', this.stick.el, this.cluster, this.ring.el, this.pill.el); private probe = h('div.touch-probe');
+  private settings: SettingsSave | null = null; private abilities: Partial<Record<Cast, AbilityDef>> = {}; private measured = '';
+  /** losgelassener Zielwurf, vom Zielsystem abzuholen */ fired: TouchAim | null = null;
+
+  constructor(canvas: HTMLCanvasElement, ui: HTMLElement, private deck: Deck) {
+    ui.prepend(this.layer, this.probe); this.layout = touchLayout({ w: innerWidth, h: innerHeight, safe: { l: 0, r: 0, t: 0, b: 0 }, scale: 1, offsetX: 0, offsetY: 0, mirrored: false });
+    this.surface = new Surface(canvas, deck, this.stick, () => this.layout); this.root = ui;
+    for (const id of TOUCH_IDS) this.wire(this.btns[id]); this.wirePill();
+    this.btns.dodge.glyph('dodge'); this.btns.dodge.label('Ausweichen'); this.btns.guard.glyph('fortify'); this.btns.guard.label('Blocken'); this.btns.potion.glyph('potion'); this.btns.potion.label('Heiltrank'); this.btns.attack.label('Angriff');
+    for (const t of ['resize', 'orientationchange']) addEventListener(t, () => { this.measure(); setTimeout(() => this.measure(), 280); });
+  }
+  private root: HTMLElement;
+
+  applySettings(s: SettingsSave) { this.settings = s; this.measured = ''; this.measure(); }
+  /** Liest den sicheren Bereich einmal je Größenänderung und stellt alles neu auf. */
+  private measure() {
+    const p = this.probe.getBoundingClientRect(), t = this.settings?.touch, w = innerWidth, ht = innerHeight; const key = [w, ht, p.left, p.top, p.right, p.bottom, t?.scale, t?.offsetX, t?.offsetY, t?.mirrored, t?.floatingStick, t?.opacity].join();
+    if (key === this.measured) return; this.measured = key; const near = (v: number) => Math.max(0, v * 0.8); // Rundungen am Rand dürfen etwas näher heran als Text
+    this.layout = touchLayout({ w, h: ht, safe: { l: near(p.left), r: near(w - p.right), t: Math.max(0, p.top), b: near(ht - p.bottom) }, scale: t?.scale ?? 1, offsetX: t?.offsetX ?? 0, offsetY: t?.offsetY ?? 0, mirrored: !!t?.mirrored });
+    for (const id of TOUCH_IDS) this.btns[id].place(this.layout.buttons[id]); this.stick.place(this.layout.stick, t?.floatingStick !== false);
+    const l = this.layout, st = this.pill.el.style; st.left = l.pill.side === 'left' ? `${l.pill.x}px` : 'auto'; st.right = l.pill.side === 'right' ? `${w - l.pill.x}px` : 'auto'; st.bottom = `${ht - l.pill.y}px`; st.maxWidth = `${l.pill.w}px`;
+    this.layer.style.setProperty('--o', String(t?.opacity ?? 0.85));
+    // Platzbedarf für andere Teile der Oberfläche
+    const r = this.root.style, c = l.cluster; r.setProperty('--touch-w', `${Math.round(t?.mirrored ? c.x + c.w : w - c.x)}px`); r.setProperty('--touch-h', `${Math.round(ht - c.y)}px`); r.setProperty('--stick-w', `${Math.round(l.stick.r * 2.75)}px`); r.setProperty('--stick-h', `${Math.round(l.stick.r * 2.75)}px`);
+  }
+
+  // ---- Finger auf Tasten
+  private wire(b: TouchButton) {
+    const el = b.el; el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return; e.preventDefault(); e.stopPropagation(); this.deck.used('touch'); if (!this.deck.enabled || this.pressOf(b)) return;
+      try { el.setPointerCapture(e.pointerId); } catch { /* bereits abgehoben */ }
+      const p: Press = { btn: b, pointer: e.pointerId, t0: performance.now(), x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, aiming: false, cancel: false, spent: false }; this.presses.set(e.pointerId, p); b.press(true); this.buzz(8); this.begin(p);
+    });
+    el.addEventListener('pointermove', (e) => { const p = this.presses.get(e.pointerId); if (p) this.drag(p, e.clientX, e.clientY); });
+    el.addEventListener('pointerup', (e) => { const p = this.presses.get(e.pointerId); if (p) { this.drag(p, e.clientX, e.clientY); this.finish(p, true); } });
+    for (const t of ['pointercancel', 'lostpointercapture'] as const) el.addEventListener(t, (e) => { const p = this.presses.get(e.pointerId); if (p) this.finish(p, false); });
+  }
+  private pressOf(b: TouchButton) { for (const p of this.presses.values()) if (p.btn === b) return p; return undefined; }
+  private hold(p: Press, bit: number, down: boolean) { this.deck.button(bit, 'touch:' + p.btn.id, down); }
+  private tap(bit: number) { this.deck.button(bit, 'touch:tap', true); this.deck.button(bit, 'touch:tap', false); }
+  private get repeats() { return this.settings?.touch.attackHold === 'repeat'; }
+
+  private begin(p: Press) {
+    const id = p.btn.id;
+    if (id === 'attack') { if (this.repeats) this.hold(p, BTN.attack, true); else this.tap(BTN.attack); }
+    else if (id === 'dodge') this.tap(BTN.dodge); else if (id === 'potion') this.tap(BTN.potion); else if (id === 'guard') this.hold(p, BTN.guard, true);
+    else if (isCast(id) && this.abilities[id]?.aim === 'self') { p.spent = true; this.cast(id); } // wirkt am Helden: ohne Umweg über das Loslassen
+  }
+  private drag(p: Press, x: number, y: number) {
+    p.dx = x - p.x0; p.dy = y - p.y0; const d = Math.hypot(p.dx, p.dy), id = p.btn.id;
+    if (id === 'attack' && this.repeats && !p.spent && d > FLICK) { p.spent = true; this.hold(p, BTN.attack, false); this.tap(BTN.heavy); this.buzz(18); return; } // Wischen = schwer, wenn Halten schon Dauerangriff ist
+    if (!isCast(id) || p.spent) return; const r = p.btn.spot.r;
+    if (!p.aiming && d > r * 0.95) { p.aiming = true; p.cancel = false; this.buzz(6); } else if (p.aiming) { const c = d < r * 0.72 || (p.cancel && d < r * 0.95); if (c !== p.cancel) { p.cancel = c; this.buzz(c ? 14 : 6); } }
+  }
+  private finish(p: Press, clean: boolean) {
+    this.presses.delete(p.pointer); p.btn.press(false); p.btn.aim(false, false); this.ring.hide(); const id = p.btn.id; this.hold(p, BTN.attack, false); this.hold(p, BTN.guard, false);
+    if (!clean || !isCast(id) || p.spent) return;
+    if (!p.aiming) this.cast(id); else if (!p.cancel) { this.fired = this.vector(p); this.cast(id); }
+  }
+  private cast(id: Cast) { this.tap(CAST_BIT[id]); this.buzz(12); }
+  /** Reichweite des Ziehens; am Bildschirmrand kürzer, damit die volle Weite erreichbar bleibt. */
+  private reachOf(p: Press) { const d = Math.hypot(p.dx, p.dy) || 1; return Math.max(p.btn.spot.r + 8, Math.min(AIM_REACH * this.layout.scale, roomTowards(p.x0, p.y0, p.dx / d, p.dy / d, innerWidth, innerHeight))); }
+  private vector(p: Press): TouchAim { const d = Math.hypot(p.dx, p.dy) || 1, r0 = p.btn.spot.r * 0.95; return { slot: p.btn.id as Cast, x: p.dx / d, y: -p.dy / d, k: Math.max(0, Math.min(1, (d - r0) / (this.reachOf(p) - r0))), cancel: p.cancel }; }
+
+  private wirePill() {
+    const el = this.pill.el, end = (e: PointerEvent) => { if (e.pointerId === this.pillPointer) this.releasePill(); };
+    el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; e.preventDefault(); e.stopPropagation(); this.deck.used('touch'); if (!this.deck.enabled || !this.pill.visible) return; try { el.setPointerCapture(e.pointerId); } catch { /* bereits abgehoben */ } this.pillPointer = e.pointerId; el.classList.add('down'); this.buzz(8); this.deck.button(BTN.interact, 'touch:pill', true); });
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+  }
+  private releasePill() { if (this.pillPointer === -1) return; this.pillPointer = -1; this.pill.el.classList.remove('down'); this.deck.button(BTN.interact, 'touch:pill', false); }
+
+  /** Finger gelten als abgehoben; bereits ausgelöste Einsätze bleiben gültig. */
+  releaseHeld() { for (const p of [...this.presses.values()]) this.finish(p, false); this.releasePill(); this.surface.lift(); }
+  releaseAll() { this.releaseHeld(); this.surface.clear(); this.fired = null; }
+  private buzz(ms: number) { if (!this.settings?.reducedMotion && navigator.userActivation?.hasBeenActive !== false) try { navigator.vibrate?.(ms); } catch { /* gesperrt */ } }
+
+  /** Laufendes Zielen durch Ziehen. */
+  get aiming(): TouchAim | null { for (const p of this.presses.values()) if (p.aiming) return this.vector(p); return null; }
+
+  // ---- Anzeige je Bild
+  frame(g: GameSession, me: Actor, now: number) {
+    const su = me.setup, b = this.btns; if (!su) return; const ab = this.abilities;
+    ab.a1 = Abilities.find(su.abilities[0]); ab.a2 = Abilities.find(su.abilities[1]); ab.a3 = Abilities.find(su.abilities[2]); ab.a4 = Abilities.find(su.abilities[3]); ab.ult = Abilities.find(su.ultimate); ab.special = su.special ? Abilities.find(su.special) : undefined;
+    for (const k in CAST_BIT) b[k as Cast].ability(me, ab[k as Cast]);
+    b.attack.glyph(su.weapon); b.potion.count(String(me.potions)); b.potion.dim(me.potions <= 0); b.dodge.dim(me.stamina < DODGE.stamina * 0.6); b.guard.press(me.guarding || !!this.pressOf(b.guard));
+    let aim: Press | null = null, attack: Press | null = null;
+    for (const p of this.presses.values()) {
+      if (p.aiming) { aim = p; p.btn.aim(true, p.cancel); }
+      if (p.btn.id === 'attack' && !this.repeats) { attack = p; if (!p.spent && now - p.t0 >= HEAVY_MS) { p.spent = true; this.tap(BTN.heavy); this.buzz(18); p.btn.flash(); } }
+    }
+    b.attack.progress(attack ? (attack.spent ? 1 : Math.max(0, (now - attack.t0 - 70) / (HEAVY_MS - 70))) : null, !!attack?.spent);
+    setClass(this.cluster, 'aiming', !!aim); if (aim) this.ring.show({ x: aim.x0, y: aim.y0, r: aim.btn.spot.r }, aim.dx, aim.dy, this.reachOf(aim), aim.cancel);
+    setStyle(this.cluster, 'opacity', me.downed || me.dead ? '0.3' : '1'); this.prompt(g, me);
+  }
+  private prompt(g: GameSession, me: Actor) {
+    let ally: Actor | undefined; if (!me.dead && !me.downed) for (const a of g.state.actors) if (a.downed && !a.dead && a !== me && a.team === me.team && Math.hypot(a.x - me.x, a.z - me.z) < REVIVE_RANGE) ally = a;
+    if (ally) return this.pill.show('life_return', 'Wiederbeleben', ally.name + ' · halten', ally.revive, true);
+    const i = me.dead || me.downed ? null : nearestInteractable(g.state.interactables, me.x, me.z);
+    if (i) this.pill.show(i.kind === 'chest' ? 'chestbox' : i.kind, i.prompt, i.hold > 0 ? 'Halten' : 'Antippen', i.progress, false); else { this.releasePill(); this.pill.hide(); }
+  }
+}

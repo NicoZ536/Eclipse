@@ -18,17 +18,17 @@ const d = (stat: AffixStat, label: string, format: StatFormat, base: number, per
 const elem = (e: Element, label: string, adj: string, suffix: string) => d(`elem_${e}`, label, 'percent', 0.04, 0.0012, ['weapon', 'offhand', 'amulet', 'ring'], 0.35, adj, suffix);
 
 export const AFFIXES: readonly AffixDef[] = [
-  d('strength', 'Stärke', 'flat', 2, 0.28, ALL, 1, 'wuchtig', 'des Bären'),
-  d('dexterity', 'Geschicklichkeit', 'flat', 2, 0.28, ALL, 1, 'flink', 'des Luchses'),
-  d('intelligence', 'Intelligenz', 'flat', 2, 0.28, ALL, 1, 'weise', 'der Eule'),
-  d('vitality', 'Vitalität', 'flat', 2, 0.28, ALL, 1, 'zäh', 'des Auerochsen'),
+  d('strength', 'Stärke', 'flat', 1.6, 0.24, ALL, 1, 'wuchtig', 'des Bären'),
+  d('dexterity', 'Geschicklichkeit', 'flat', 1.6, 0.24, ALL, 1, 'flink', 'des Luchses'),
+  d('intelligence', 'Intelligenz', 'flat', 1.6, 0.24, ALL, 1, 'weise', 'der Eule'),
+  d('vitality', 'Vitalität', 'flat', 1.6, 0.24, ALL, 1, 'zäh', 'des Auerochsen'),
   d('maxHp', 'Lebenspunkte', 'flat', 10, 2.6, ['offhand', 'helm', 'chest', 'legs', 'boots'], 1.2, 'robust', 'des Lebens'),
   d('armor', 'Rüstung', 'flat', 4, 1, ['offhand', 'helm', 'chest', 'gloves', 'legs', 'boots'], 1.1, 'gehärtet', 'des Bollwerks'),
   d('resist', 'Widerstand', 'percent', 0.015, 0.0005, ['offhand', 'helm', 'chest', 'legs', 'boots'], 0.9, 'gesegnet', 'der Abwehr'),
   d('hpRegen', 'LP-Regeneration', 'decimal', 0.5, 0.07, ['chest', 'legs', 'ring'], 0.7, 'lebendig', 'der Genesung'),
   d('power', 'Kraft', 'flat', 1, 0.22, ['weapon', 'offhand', 'gloves', 'amulet', 'ring'], 1.2, 'mächtig', 'der Gewalt'),
   d('critChance', 'Kritische Trefferchance', 'percent', 0.012, 0.0004, ['weapon', 'offhand', 'helm', 'gloves', 'ring'], 1, 'tückisch', 'des Henkers'),
-  d('critDamage', 'Kritischer Schaden', 'percent', 0.05, 0.0022, ['weapon', 'gloves', 'amulet', 'ring'], 1, 'grausam', 'der Vergeltung'),
+  d('critDamage', 'Kritischer Schaden', 'percent', 0.05, 0.0016, ['weapon', 'gloves', 'amulet', 'ring'], 1, 'grausam', 'der Vergeltung'),
   d('attackSpeed', 'Angriffstempo', 'percent', 0.02, 0.0006, ['weapon', 'gloves', 'ring'], 0.9, 'rasend', 'des Sturms'),
   d('moveSpeed', 'Lauftempo', 'percent', 0.02, 0.0005, ['boots'], 1.6, 'rastlos', 'der Wanderer'),
   d('cdr', 'Abklingzeit-Verkürzung', 'percent', 0.02, 0.0005, ['offhand', 'helm', 'amulet', 'ring'], 0.9, 'zeitlos', 'der Stunden'),
@@ -50,7 +50,7 @@ export function affixDef(stat: AffixStat): AffixDef { const a = byStat.get(stat)
 export const isAffixStat = (s: unknown): s is AffixStat => typeof s === 'string' && byStat.has(s as AffixStat);
 
 /** Kraft auf Waffen ist deutlich höher als als Affix. */
-const WEAPON_POWER = { base: 3, perLevel: 0.7 };
+const WEAPON_POWER = { base: 3, perLevel: 0.6 };
 /** Einheitsgröße eines Werts bei gegebenem Gegenstandslevel. */
 export function statUnit(stat: AffixStat, itemLevel: number, weaponPower = false): number {
   const a = weaponPower && stat === 'power' ? WEAPON_POWER : affixDef(stat); return a.base + a.perLevel * itemLevel;
@@ -58,7 +58,10 @@ export function statUnit(stat: AffixStat, itemLevel: number, weaponPower = false
 export function roundStat(stat: AffixStat, v: number): number {
   const f = affixDef(stat).format; return f === 'flat' ? Math.max(1, Math.round(v)) : f === 'decimal' ? Math.max(0.1, Math.round(v * 10) / 10) : Math.max(0.001, Math.round(v * 1000) / 1000);
 }
-const num = (v: number, digits: number) => v.toLocaleString('de-DE', { maximumFractionDigits: digits });
+/** Zwischengespeichert, weil das Anlegen eines Formatierers teuer ist und Listen viele Zahlen zeigen. */
+const FORMAT = [0, 1, 2].map((maximumFractionDigits) => new Intl.NumberFormat('de-DE', { maximumFractionDigits }));
+/** Zahl in deutscher Schreibweise mit höchstens `digits` Nachkommastellen (0–2) */
+export const num = (v: number, digits: 0 | 1 | 2 = 0): string => FORMAT[digits]!.format(v);
 /** Zahl mit Einheit, ohne Vorzeichen: "12", "3,5 %" */
 export function formatValue(stat: AffixStat, v: number): string { const f = affixDef(stat).format; return f === 'percent' ? `${num(v * 100, 1)} %` : num(v, f === 'decimal' ? 1 : 0); }
 /** Zeile für Tooltips: "+12 Stärke" */
@@ -66,7 +69,7 @@ export const formatStat = (stat: AffixStat, v: number): string => `${v < 0 ? '�
 
 const PRIMARY: Record<ClassId, AttributeId> = { guardian: 'strength', shade: 'dexterity', arcanist: 'intelligence', soulcaller: 'intelligence' };
 const ELEMENT_FOCUS: Record<ClassId, Element[]> = {
-  guardian: ['physical', 'fire', 'arcane'], shade: ['physical', 'shadow', 'poison'], arcanist: ['arcane', 'fire', 'ice', 'lightning', 'shadow'], soulcaller: ['spirit', 'shadow', 'lightning'],
+  guardian: ['physical', 'fire'], shade: ['physical', 'shadow', 'poison'], arcanist: ['arcane', 'fire', 'ice', 'lightning', 'shadow'], soulcaller: ['spirit', 'shadow', 'lightning'],
 };
 /** Gewicht eines Affixes für eine Klasse: passende Werte erscheinen häufiger, unpassende bleiben möglich. */
 export function affixWeight(a: AffixDef, classId: ClassId): number {

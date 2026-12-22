@@ -2,13 +2,16 @@ import type { EquipSlot, ResourceId } from '../contracts/ids';
 import { RESOURCE_IDS, RESOURCE_NAME } from '../contracts/ids';
 import type { ActionResult, CharacterSave, ItemInstance, ProfileSave } from '../contracts/meta';
 import { Rng } from '../core/rng';
+import { num } from '../data/affixes';
 
 export type Cost = Partial<Record<ResourceId, number>>;
 export const fail = (message: string): ActionResult => ({ ok: false, message });
 export const done = (message?: string): ActionResult => (message ? { ok: true, message } : { ok: true });
 
 export const canAfford = (p: ProfileSave, c: Cost): boolean => Object.entries(c).every(([k, v]) => p.resources[k as ResourceId] >= (v ?? 0));
-export const costText = (c: Cost): string => RESOURCE_IDS.filter((r) => c[r]).map((r) => `${c[r]!.toLocaleString('de-DE')} ${RESOURCE_NAME[r]}`).join(', ');
+const PLURAL: Partial<Record<ResourceId, string>> = { tidepearl: 'Gezeitenperlen', voidcore: 'Leerenkerne' };
+export const resourceText = (r: ResourceId, n: number): string => `${num(n)} ${(n !== 1 && PLURAL[r]) || RESOURCE_NAME[r]}`;
+export const costText = (c: Cost): string => RESOURCE_IDS.filter((r) => c[r]).map((r) => resourceText(r, c[r]!)).join(', ');
 /** Was zum Bezahlen noch fehlt. */
 export function missing(p: ProfileSave, c: Cost): Cost { const m: Cost = {}; for (const r of RESOURCE_IDS) { const d = (c[r] ?? 0) - p.resources[r]; if (d > 0) m[r] = d; } return m; }
 /** Zieht Kosten ab. Liefert eine Ablehnung, wenn etwas fehlt, sonst null. */

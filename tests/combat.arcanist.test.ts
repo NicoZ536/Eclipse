@@ -46,7 +46,8 @@ describe('Arkanist: Fähigkeiten', () => {
   it('Riss der Leere zieht auch laufende Gegner in 1,5 s ins Zentrum und bereitet Kollaps vor', () => {
     const { w, p } = lab('shadow'), at = { x: p.x + 5, z: p.z }, l = [w.spawnEnemy('lost', at.x + 3.5, at.z), w.spawnEnemy('lost', at.x, at.z + 3.5), w.spawnEnemy('lost', at.x - 2, at.z - 3)];
     for (const e of l) { e.stats.maxHp = e.hp = 1e5; e.mem.alert = true; }
-    cast(w, p, 'void_rift', at, 0.3 + 1.5); for (const e of l) expect(gap(e, at)).toBeLessThan(1.6);
+    cast(w, p, 'void_rift', at, 0.3); const near0 = l.map(() => 99); for (let i = 0; i < 90; i++) { run(w, 1 / 60); l.forEach((e, k) => { near0[k] = Math.min(near0[k]!, gap(e, at)); }); }
+    for (const d of near0) expect(d).toBeLessThan(1); // danach darf ein Ausfallschritt kurz hinausführen
     p.action = null; expect(syns(cast(w, p, 'starfall', at, 0), 'collapse')).toBe(0); expect(syns(cast(w, p, 'phase_step', l[0]!, 0.2), 'collapse')).toBeLessThanOrEqual(1);
     const s = lab('shadow'), f = foe(s.w, s.p, 2); cast(s.w, s.p, 'void_rift', f, 0.6); expect(syns(cast(s.w, s.p, 'frost_nova', f, 0.4), 'collapse')).toBe(1);
   });

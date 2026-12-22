@@ -1,0 +1,135 @@
+/** Gemeinsame Zeichenwerkzeuge für Warnflächen, Zonen, Geschosse und Beute: GLSL-Bausteine, instanzierte Netze, Modellstapel. */
+import * as THREE from 'three';
+import { ELEMENTS, type Element } from '../../contracts/ids';
+import type { Shape } from '../../contracts/sim';
+import { worldMaterial } from '../core/world';
+import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
+import { ELEM } from './palette';
+import type { FxCtx } from './types';
+
+/** Farbtabelle: erst die Elemente, danach Sonderfarben. Je Eintrag Kern, Hauptfarbe, Tiefe. */
+const EXTRA = {
+  heal: ['#fff3bf', '#86dc6a', '#2f5a2c'], eclipse: ['#f2dcff', '#a23cff', '#1c0736'], smoke: ['#f1e6cf', '#9aa2b4', '#3b4156'],
+  water: ['#eafaff', '#4aa6da', '#123a5c'], ward: ['#fff2cc', '#7fb8ff', '#26407c'], gold: ['#fff4c8', '#ffc24a', '#7a4a12'], blood: ['#ffd9c8', '#ff3a34', '#5c0a12'],
+} as const;
+export type Pal = Element | keyof typeof EXTRA;
+const PAL_KEYS: Pal[] = [...ELEMENTS, ...(Object.keys(EXTRA) as (keyof typeof EXTRA)[])], PAL_INDEX = new Map(PAL_KEYS.map((k, i) => [k, i]));
+export const palIndex = (p: Pal) => PAL_INDEX.get(p) ?? 0;
+export const palHex = (p: Pal): readonly [string, string, string] => { const e = ELEM[p as Element]; return e ? [e.core, e.main, e.dark] : EXTRA[p as keyof typeof EXTRA]; };
+const palette = PAL_KEYS.flatMap((k) => palHex(k).map((h) => new THREE.Color(h)));
+
+/** Uniforms eigener Effektshader. `time` läuft mit der Darstellung. */
+export function zoneUniforms(ctx: FxCtx, time: THREE.IUniform): Record<string, THREE.IUniform> {
+  return { uFxT: time, uDetail: { value: ctx.tex.detail.texture }, uPal: { value: palette }, uInk: engraveUniforms.uInk, uPaper: engraveUniforms.uPaper, uLinePx: engraveUniforms.uLinePx };
+}
+
+/** Fragmentbausteine. `L` sammelt vormultiplizierte Deckung; gPx = Meter je Bildpunkt. */
+export const DRAW_GLSL = /* glsl */`
+uniform float uFxT,uLinePx; uniform sampler2D uDetail; uniform vec3 uPal[${PAL_KEYS.length * 3}]; uniform vec3 uInk,uPaper;
+${ENGRAVE_GLSL}
+#define TAU 6.2831853
+vec4 L=vec4(0.); float gPx=.01;
+vec3 pal(float i,int k){ return uPal[int(i+.5)*3+k]; }
+void lay(vec3 c,float a){ a=clamp(a,0.,1.); L=vec4(c*a+L.rgb*(1.-a),a+L.a*(1.-a)); }
+float h1(float n){ return fract(sin(n*91.3458)*47453.5453); }
+float h2(vec2 p){ p=fract(p*vec2(.1031,.11369)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.y*7.3); }
+float nz(vec2 p){ return clamp((texture2D(uDetail,p).a-.5)*2.1+.5,0.,1.); }
+void metric(vec2 p){ gPx=max(length(dFdx(p)),length(dFdy(p)))*uLinePx/4.6; }
+// Strich mit Halbbreite w (Meter), nie dünner als ein halber Bildpunkt
+float ln(float d,float w){ w=max(w,gPx*.55); return 1.-smoothstep(w-gPx*.6,w+gPx*.6,abs(d)); }
+float inside(float d){ return 1.-smoothstep(-gPx*.6,gPx*.6,d); }
+// Höhenlinie bei fract(x)=.5, Halbbreite w als Anteil einer Periode
+float iso(float x,float fw,float w){ w=max(w,fw*.6); return 1.-smoothstep(w-fw*.7,w+fw*.7,abs(fract(x)-.5)); }
+float iso(float x,float w){ return iso(x,fwidth(x),w); }
+float pol(vec2 p){ return atan(p.x,p.y)/TAU; }
+// Speichenabstand in Metern zur nächsten von n Speichen
+float spoke(vec2 p,float n,float ph){ return abs(fract(pol(p)*n+ph)-.5)/n*TAU*length(p); }
+float seg(vec2 p,vec2 a,vec2 b){ vec2 q=p-a,e=b-a; return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.)); }
+vec2 gridP(float h){ return vec2(floor(h*3.)-1.,floor(fract(h*3.)*3.)-1.)*vec2(.5,.8); }
+// Rune aus vier Strichen, u in -1..1; liefert Abstand
+float glyph(vec2 u,float id){ float s=h1(id)*.8-.4; float d=seg(u,vec2(s,-.85),vec2(s,.85)); for(int i=0;i<3;i++){ float k=id*3.1+float(i)*7.7; vec2 a=gridP(h1(k)),b=gridP(h1(k+2.3)); d=min(d,seg(u,a,b+vec2(.001,.002))); } return d; }
+// Band aus n Runen auf Radius R mit Höhe s
+float runes(vec2 p,float R,float s,float n,float ph,float seed){ float a=pol(p)*n+ph, id=floor(a); vec2 u=vec2((fract(a)-.5)/n*TAU*R/(s*.62),(length(p)-R)/s); if(abs(u.x)>1.15||abs(u.y)>1.1) return 0.; return ln(glyph(u,mod(id,n)+seed)*s,s*.07); }
+void outFx(){ if(L.a<.003&&dot(L.rgb,vec3(1.))<.003) discard; float a=clamp(L.a,0.,1.); gl_FragColor=vec4(L.rgb/max(a,.001),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*a,a); }
+`;
+/** Tiefe zur Kamera gezogen: liegt über Bodenwellen und Gras, bleibt aber hinter Wänden. */
+export const PULL_GLSL = /* glsl */`
+vec4 fxPull(vec3 w,float pull){ vec4 mv=viewMatrix*vec4(w,1.),g=projectionMatrix*mv,z=projectionMatrix*vec4(mv.xy,mv.z+pull,1.); g.z=z.z/z.w*g.w; return g; }
+`;
+
+/** Bodenform: iPos = xyz+rot, iShp = Art,a,b,c. vP = Ort in Metern (x quer, y nach vorn). */
+export const AREA_VERT = PULL_GLSL + /* glsl */`
+attribute vec4 iPos,iShp,iSt,iEx; varying vec2 vP; flat varying vec4 vShp,vSt,vEx,vPos;
+void main(){ int k=int(iShp.x+.5); vec2 lo,hi; float m=.42;
+ if(k==2){ lo=vec2(-iShp.z*.5,iShp.w); hi=vec2(iShp.z*.5,iShp.w+iShp.y); }
+ else if(k==1){ float s=iShp.z<1.5708?sin(iShp.z):1.; lo=vec2(-iShp.y*s,min(0.,iShp.y*cos(iShp.z))-.4); hi=vec2(iShp.y*s,iShp.y); }
+ else { float o=k==0?iShp.z:0.; lo=vec2(-iShp.y,o-iShp.y); hi=vec2(iShp.y,o+iShp.y); }
+ vP=mix(lo-m,hi+m,position.xy); vShp=iShp; vSt=iSt; vEx=iEx; vPos=iPos; float s=sin(iPos.w),c=cos(iPos.w);
+ gl_Position=fxPull(vec3(iPos.x+c*vP.x+s*vP.y,iPos.y,iPos.z-s*vP.x+c*vP.y),.32); }
+`;
+/** Abstand zur Trefferform (<0 innen), Füllkoordinate 0..1 von innen/hinten nach außen, halbe Dicke. */
+export const AREA_GLSL = /* glsl */`
+varying vec2 vP; flat varying vec4 vShp,vSt,vEx,vPos;
+float areaSd(vec2 p){ int k=int(vShp.x+.5);
+ if(k==0) return length(p-vec2(0.,vShp.z))-vShp.y;
+ if(k==3){ float l=length(p); return max(l-vShp.y,vShp.z-l); }
+ if(k==2){ vec2 d=abs(p-vec2(0.,vShp.w+vShp.y*.5))-vec2(vShp.z,vShp.y)*.5; return length(max(d,0.))+min(max(d.x,d.y),0.); }
+ vec2 q=vec2(abs(p.x),p.y),c=vec2(sin(vShp.z),cos(vShp.z)); float l=length(q)-vShp.y,m=length(q-c*clamp(dot(q,c),0.,vShp.y)); return min(max(l,m*sign(c.y*q.x-c.x*q.y)),length(p)-.4); }
+float areaQ(vec2 p){ int k=int(vShp.x+.5); if(k==0) return length(p-vec2(0.,vShp.z))/vShp.y; if(k==3) return (length(p)-vShp.z)/max(.01,vShp.y-vShp.z); if(k==2) return (p.y-vShp.w)/vShp.y; return length(p)/vShp.y; }
+float areaH(){ int k=int(vShp.x+.5); if(k==0) return vShp.y; if(k==3) return (vShp.y-vShp.z)*.5; if(k==2) return min(vShp.y,vShp.z)*.5; return min(vShp.y*.5,vShp.y*sin(min(vShp.z,1.57))*.6); }
+vec2 areaC(){ int k=int(vShp.x+.5); if(k==0) return vec2(0.,vShp.z); if(k==2) return vec2(0.,vShp.w+vShp.y*.5); return vec2(0.); }
+float areaR(){ int k=int(vShp.x+.5); return k==2?length(vec2(vShp.y,vShp.z))*.5:vShp.y; }
+`;
+export const areaReach = (s: Shape) => (s.k === 'rect' ? (s.offset ?? 0) + s.l : s.r + (s.k === 'circle' ? s.offset ?? 0 : 0));
+export function writeShape(d: Float32Array, o: number, s: Shape) {
+  if (s.k === 'circle') { d[o] = 0; d[o + 1] = s.r; d[o + 2] = s.offset ?? 0; d[o + 3] = 0; }
+  else if (s.k === 'cone') { d[o] = 1; d[o + 1] = s.r; d[o + 2] = Math.min(3.14, s.arc / 2); d[o + 3] = 0; }
+  else if (s.k === 'rect') { d[o] = 2; d[o + 1] = s.l; d[o + 2] = s.w; d[o + 3] = s.offset ?? 0; }
+  else { d[o] = 3; d[o + 1] = s.r; d[o + 2] = s.inner; d[o + 3] = 0; }
+}
+
+export function drawMaterial(u: Record<string, THREE.IUniform>, vertexShader: string, fragmentShader: string, o: Partial<THREE.ShaderMaterialParameters> = {}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader: DRAW_GLSL + fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, premultipliedAlpha: true,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, ...o });
+}
+/** Einheitsfläche 0..1 in x/y */
+export function unitQuad(): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; }
+
+/** Instanziertes Netz, das jedes Bild neu gefüllt wird: begin → push… → end. */
+export class InstMesh {
+  readonly data: Float32Array; readonly mesh: THREE.Mesh; n = 0; private buf: THREE.InstancedInterleavedBuffer; private geo = new THREE.InstancedBufferGeometry(); private stride: number;
+  constructor(private scene: THREE.Object3D, private base: THREE.BufferGeometry, private mat: THREE.Material, readonly cap: number, names: string[], order: number) {
+    this.stride = names.length * 4; this.data = new Float32Array(cap * this.stride); this.buf = new THREE.InstancedInterleavedBuffer(this.data, this.stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
+    this.geo.index = base.index; for (const k in base.attributes) this.geo.setAttribute(k, base.attributes[k]!); names.forEach((n, i) => this.geo.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
+    this.geo.instanceCount = 0; this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = order; this.mesh.visible = false; scene.add(this.mesh);
+  }
+  begin() { this.n = 0; }
+  /** Schreibversatz des nächsten Eintrags; bei vollem Vorrat -1 */
+  push(): number { return this.n < this.cap ? this.n++ * this.stride : -1; }
+  end() { this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; if (!this.n) return; this.buf.clearUpdateRanges(); this.buf.addUpdateRange(0, this.n * this.stride); this.buf.needsUpdate = true; }
+  dispose() { this.scene.remove(this.mesh); this.geo.dispose(); this.base.dispose(); this.mat.dispose(); }
+}
+
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Color(1, 1, 1);
+/** Gestochene Modelle in einem Stapel (ein Drawcall). Leuchtende Teile nehmen die je Instanz gesetzte Farbe an. */
+export class SolidBatch {
+  readonly mesh: THREE.BatchedMesh; private n = 0; private shown = 0; private kind: Int16Array; private mat: THREE.Material;
+  constructor(private ctx: FxCtx, geos: THREE.BufferGeometry[], readonly cap: number, shadow = true) {
+    let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
+    this.mat = worldMaterial(ctx.u, ctx.lights.skip, { local: true, side: THREE.DoubleSide, key: 'fxTint', vhead: 'varying vec3 vTint;', vertex: 'vTint=vec3(1.);\n#ifdef USE_BATCHING_COLOR\n vTint=getBatchingColor(getIndirectIndex(gl_DrawID)).rgb;\n#endif\n', head: 'varying vec3 vTint;', fragColor: 'if(vSurf.x>.5){ alb=vCol*vTint; glowAdd=vCol*vTint*vSurf.x*1.15; }' });
+    const m = (this.mesh = new THREE.BatchedMesh(cap, nv, ni, this.mat)); m.sortObjects = false; m.perObjectFrustumCulled = false; m.frustumCulled = false; m.castShadow = shadow && ctx.q.shadows; m.visible = false;
+    for (const g of geos) { m.addGeometry(g); g.dispose(); } for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.kind = new Int16Array(cap); ctx.scene.add(m);
+  }
+  begin() { this.n = 0; }
+  /** Reihenfolge der Drehung: Gier (ry), Nick (rx), Roll (rz) */
+  put(kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color = WHITE, sy = s) {
+    if (this.n >= this.cap || s <= 0.001) return; const i = this.n++, m = this.mesh; if (this.kind[i] !== kind) { this.kind[i] = kind; m.setGeometryIdAt(i, kind); }
+    m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(s, sy, s))); m.setColorAt(i, tint); if (i >= this.shown) m.setVisibleAt(i, true);
+  }
+  end() { for (let i = this.n; i < this.shown; i++) this.mesh.setVisibleAt(i, false); this.shown = this.n; this.mesh.visible = this.n > 0; }
+  get count() { return this.n; }
+  dispose() { this.ctx.scene.remove(this.mesh); this.mesh.dispose(); this.mat.dispose(); }
+}

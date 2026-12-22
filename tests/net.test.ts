@@ -1,26 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { setupFor, spec } from './helpers';
-import { LocalSession } from '../src/app/LocalSession';
-import { HostLink } from '../src/net/HostLink';
-import { ClientSession } from '../src/net/ClientSession';
-import { LoopbackTransport } from '../src/net/transport';
+import { setupFor } from './helpers';
+import { me, rig } from './net.rig';
 import { sanitizeInput, sanitizeSetup } from '../src/net/validate';
 import { Writer, decodeInputs, encodeInputs } from '../src/net/protocol';
-import { emptyInput } from '../src/sim/World';
-import { BTN, type PlayerInput } from '../src/contracts/sim';
-import { Rng } from '../src/core/rng';
-
-function rig(o = { latency: 0.06, jitter: 0.02, loss: 0.05 }) {
-  const rng = new Rng(5), setup = setupFor('arcanist', { name: 'Zwei' }), sp = spec('woods', 42), host = new LocalSession(sp, setupFor('guardian'), null, 'host');
-  host.world.mem.spawned = Object.fromEntries(host.map.rooms.map((r) => [r.id, true]));
-  const link = new HostLink(host, 1, setup); let ht!: LoopbackTransport, ct!: LoopbackTransport, client!: ClientSession;
-  const connect = () => { [ht, ct] = LoopbackTransport.pair({ ...o, random: () => rng.next() }); ht.onReliable = (t) => { const m = JSON.parse(t); if (m.t === 'entered') link.entered = true; else if (m.t === 'cmd') host.world.command(link.player.id, m.c); else if (m.t === 'setup') host.world.updateSetup(link.player.id, sanitizeSetup(m.setup)); }; ht.onFast = (b) => link.receive(b); ct.onReliable = (t) => client.onHost(JSON.parse(t)); ct.onFast = (b) => client.onFast(b); };
-  connect(); client = new ClientSession(1, sp, link.player.id, setup, ct); link.attach(ht); client.enter();
-  const events: any[] = []; let hostInput = emptyInput();
-  const run = (sec: number, input: (t: number) => Partial<PlayerInput>) => { for (let i = 0; i < sec * 60; i++) { host.update(1 / 60, hostInput); host.drain(); client.update(1 / 60, { ...emptyInput(), ...input(i / 60) }); events.push(...client.drain()); ht.advance(1 / 60); ct.advance(1 / 60); } };
-  return { host, link, client, run, events, transport: () => ht, setHost: (i: Partial<PlayerInput>) => { hostInput = { ...emptyInput(), ...i }; }, drop: () => { link.detach(); client.detach(); }, reconnect: () => { connect(); client.attach(ct); link.attach(ht); } };
-}
-const me = (c: ClientSession) => c.state.actors.find((a) => a.id === c.localId)!;
+import { BTN } from '../src/contracts/sim';
 
 describe('Koop-Synchronisierung (Loopback mit Latenz und Verlust)', () => {
   it('repliziert Welt und beide Spieler', () => { const r = rig(); r.run(1.5, () => ({})); expect(r.client.state.actors.filter((a) => a.kind === 'player').map((a) => a.name).sort()).toEqual(['Test', 'Zwei']); expect(r.client.state.interactables.length).toBe(r.host.state.interactables.length); });

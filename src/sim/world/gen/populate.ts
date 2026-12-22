@@ -26,7 +26,7 @@ export function planSides(c: MapCanvas, p: Plan, region: Region): Map<number, Si
   return out;
 }
 /** Richtung, in der hinter dem Raum Platz für eine Kammer ist. */
-function vaultAngle(p: Plan, r: GenRoom): number | null {
+export function vaultAngle(p: Plan, r: GenRoom): number | null {
   let best: number | null = null, bs = 1.5;
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * TAU, x = r.x + Math.sin(a) * (r.r + 5.5), z = r.z + Math.cos(a) * (r.r + 5.5); if (x < 9 || z < 9 || x > p.w - 9 || z > p.h - 9) continue;
@@ -78,7 +78,7 @@ function runePuzzle(x: RoomCtx) {
 
 /** Belohnungen abseits des Weges: Rohstoffe, Fundstücke, Zerbrechliches. */
 export function sprinkle(c: MapCanvas, p: Plan, ctx: Map<number, RoomCtx>, region: Region) {
-  const res = REGION_RESOURCE[region], rim = (r: GenRoom, d: number) => { const x = ctx.get(r.id)!; for (let k = 0; k < 14; k++) { const s = x.at(c.rng.range(0, TAU), r.r - d); if (c.clear(s.x, s.z, 0.7)) return s; } return null; };
+  const res = REGION_RESOURCE[region], rim = (r: GenRoom, d: number) => { const x = ctx.get(r.id)!; for (let k = 0; k < 24; k++) { const s = x.at(c.rng.range(0, TAU), r.r - d); if (c.clear(s.x, s.z, 0.7) && c.clear(s.x, s.z, 1.3, { lane: true })) return s; } return null; };
   const open = p.rooms.filter((r) => r.slot === 'fight' || r.slot === 'key' || r.slot === 'side');
   c.rng.shuffle([...open]).slice(0, 9).forEach((r) => { rim(r, 1.8)?.thing('resource', 0, 0, { prompt: 'Abbauen', hold: 1, data: { resource: res, amount: 2 + Math.round(r.depth * 3) } }); });
   c.rng.shuffle([...open, p.rooms.find((r) => r.slot === 'camp')!]).slice(0, 5).forEach((r) => { rim(r, 2.4)?.thing('lore', 0, 0, { prompt: 'Aufzeichnung lesen', radius: 0.5, data: { region } }); });
