@@ -48,9 +48,10 @@ export class Quest {
   }
   /** Läuft, bis der Lauf endet. `stop(state)` kann vorher anhalten. */
   async run(o = {}) {
-    const end = Date.now() + (o.ms ?? 240000);
+    // Frist in Spielzeit; die Wanduhr ist nur Notbremse
+    const clock = () => world(this.page, (a, s) => s.state.time).catch(() => 0), limit = (o.ms ?? 240000) / 1000, start = await clock(), wall = Date.now() + (o.ms ?? 240000) * 4;
     for (;;) {
-      if (Date.now() > end) throw new Error(`Expedition nicht rechtzeitig beendet; Ziel: ${await this.page.evaluate(() => JSON.stringify([window.__app.session?.state.run.objective, window.__app.session?.state.run.goal]))}`);
+      if ((await clock()) - start > limit || Date.now() > wall) throw new Error(`Expedition nicht rechtzeitig beendet; ${await this.page.evaluate(() => { const s = window.__app.session?.state; return JSON.stringify([s?.run.objective, s?.run.goal, `Startwert ${s?.spec.seed}`, s?.run.cleared]); })}`);
       const v = await this.t.look(); if (v.screen !== 'game' || v.phase !== 'active') return; if (v.dialog) { await this.talk(); continue; }
       if (o.safe !== false) await world(this.page, (a, s, w, me) => { w.status(me, 'invulnerable', 5); });
       const over = await this.page.evaluate(() => { for (const e of document.querySelectorAll('.layer-hud *')) { const m = e.children.length ? null : /^([\d.]+) \/ ([\d.]+)$/.exec(e.textContent.trim()); if (m && +m[1].replace('.', '') > +m[2].replace('.', '')) return m[0]; } return ''; }); if (over) this.seen.overfull ||= over;
