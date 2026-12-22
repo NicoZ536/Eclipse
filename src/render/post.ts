@@ -61,20 +61,27 @@ export class Post {
     const M = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, toneMapped = false, blending: THREE.Blending = THREE.NoBlending) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped, blending });
     this.down = M(DOWN, { tex: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } }); this.up = M(UP, { tex: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.9 } }, false, THREE.AdditiveBlending);
     this.fin = M(FINAL, { tex: { value: null }, bloom: { value: null }, bloomK: { value: 0.42 }, sat: { value: 1 }, vig: { value: 0.34 }, danger: { value: 0 }, flashK: { value: 0 }, lo: { value: new THREE.Color() }, hi: { value: new THREE.Color(1, 1, 1) }, flash: { value: new THREE.Color() }, shock: { value: new THREE.Vector4() }, aspect: { value: 1 }, depth: { value: null }, px: { value: new THREE.Vector2() }, clip: { value: new THREE.Vector4(1, 160, 40, 62) }, ink: engraveUniforms.uInk, edgeK: { value: 0.9 }, uWinA: world.uWinA, uWinB: world.uWinB, tan2: { value: new THREE.Vector2() } }, true);
-    this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), this.fin); this.quad.frustumCulled = false; this.scene.add(this.quad);
+    this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), this.fin); this.quad.frustumCulled = false; this.quad.matrixAutoUpdate = false; if (bloom) this.quad.onBeforeRender = (gl) => this.glow(gl as THREE.WebGLRenderer); this.scene.add(this.quad);
   }
   setSize(w: number, h: number) { this.rt.setSize(w, h); this.mips.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.fin.uniforms.aspect!.value = w / h; const k = Math.max(1, Math.round(h / 720)); this.fin.uniforms.px!.value.set(k / w, k / h); }
   /** Tönung im Anzeigefarbraum */ theme(t: Theme) { const u = this.fin.uniforms; u.lo!.value.set(t.gradeLo).convertLinearToSRGB(); u.hi!.value.set(t.gradeHi).convertLinearToSRGB(); u.sat!.value = t.sat; }
   flash(c: string, s: number, d: number) { this.fin.uniforms.flash!.value.set(c); this.flashS = s; this.flashD = d; this.flashT = d; }
   shock(x: number, y: number, s: number) { const v = this.fin.uniforms.shock!.value; v.x = x; v.y = y; this.shockT = 0; this.shockS = s; }
+  /**
+   * Leuchthof, aufgerufen kurz vor dem Schlussbild. Die neun kleinen Durchgänge zeichnen wie der Schattendurchgang von Three.js unmittelbar: Je ein eigenes `gl.render` stellte jedes Mal Szene, Listen und Zustände neu auf.
+   * Vor dem Verkleinern wird gelöscht, obwohl jede Stufe ganz überschrieben wird: Kachelnde Grafikchips lüden sonst ihren alten Inhalt aus dem Speicher. Beim Vergrößern kommt er dazu und muss bleiben.
+   */
+  private glow(gl: THREE.WebGLRenderer) {
+    const { mips, down, up, quad, cam } = this, draw = (m: THREE.ShaderMaterial, from: THREE.WebGLRenderTarget, to: THREE.WebGLRenderTarget, x: number, y: number, fresh: boolean) => { const u = m.uniforms; u.tex!.value = from.texture; u.px!.value.set(x, y); gl.setRenderTarget(to); if (fresh) gl.clear(true, false, false); gl.renderBufferDirect(cam, null as never, quad.geometry, m, quad, null as never); };
+    let src = this.rt; mips.forEach((m, i) => { down.uniforms.first!.value = i ? 0 : 1; draw(down, src, m, 0.5 / m.width, 0.5 / m.height, true); src = m; });
+    for (let i = mips.length - 1; i > 0; i--) { const m = mips[i]!; draw(up, m, mips[i - 1]!, 1 / m.width, 1 / m.height, false); } gl.setRenderTarget(null);
+  }
   render(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, dt: number, danger: number) {
-    const u = this.fin.uniforms, pass = (m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) => { this.quad.material = m; gl.setRenderTarget(to); gl.render(this.scene, this.cam); };
+    const u = this.fin.uniforms;
     this.flashT = Math.max(0, this.flashT - dt); u.flashK!.value = this.flashS * (this.flashT / this.flashD) ** 2; this.shockT += dt * 1.9; u.shock!.value.z = this.shockT * 0.9; u.shock!.value.w = this.shockS * Math.max(0, 1 - this.shockT); u.danger!.value = danger;
     gl.setRenderTarget(this.rt); /* gl.render löscht selbst; ein eigenes Löschen davor wäre vor dem Schattendurchgang ein leerer Durchgang über das ganze Bild */ gl.render(scene, cam); const calls = gl.info.render.calls, tris = gl.info.render.triangles, ac = gl.autoClear;
-    // Vor dem Verkleinern löschen, obwohl jede Stufe ganz überschrieben wird: Kachelnde Grafikchips lüden sonst ihren alten Inhalt aus dem Speicher. Beim Vergrößern kommt er dazu und muss bleiben.
-    gl.autoClear = true; let src = this.rt; this.mips.forEach((m, i) => { this.down.uniforms.tex!.value = src.texture; this.down.uniforms.px!.value.set(0.5 / m.width, 0.5 / m.height); this.down.uniforms.first!.value = i ? 0 : 1; pass(this.down, m); src = m; });
-    gl.autoClear = false; for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]!; this.up.uniforms.tex!.value = m.texture; this.up.uniforms.px!.value.set(1 / m.width, 1 / m.height); pass(this.up, this.mips[i - 1]!); }
-    u.tex!.value = this.rt.texture; u.depth!.value = this.rt.depthTexture; const pc = cam as THREE.PerspectiveCamera; if (pc.isPerspectiveCamera) { u.clip!.value.x = pc.near; u.clip!.value.y = pc.far; const h = Math.tan((pc.fov * Math.PI) / 360); u.tan2!.value.set(h * pc.aspect, h); } u.bloom!.value = this.mips[0]?.texture ?? BLACK; pass(this.fin, null); gl.autoClear = ac; return { calls: calls + 10, tris };
+    u.tex!.value = this.rt.texture; u.depth!.value = this.rt.depthTexture; const pc = cam as THREE.PerspectiveCamera; if (pc.isPerspectiveCamera) { u.clip!.value.x = pc.near; u.clip!.value.y = pc.far; const h = Math.tan((pc.fov * Math.PI) / 360); u.tan2!.value.set(h * pc.aspect, h); } u.bloom!.value = this.mips[0]?.texture ?? BLACK;
+    gl.autoClear = false; gl.setRenderTarget(null); gl.render(this.scene, this.cam); /* rechnet zuerst den Leuchthof, siehe glow */ gl.autoClear = ac; return { calls: calls + 10, tris };
   }
   /** Ziel der Szene: Proben müssen in dasselbe Format zeichnen */ get target() { return this.rt; }
   /** Shader mit den Parametern des Szenenziels übersetzen */ warm(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera) { gl.setRenderTarget(this.rt); gl.compile(scene, cam); gl.setRenderTarget(null); }

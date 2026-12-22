@@ -8,6 +8,7 @@ import { THEMES } from './environment/theme';
 import { createFx, type Fx } from './fx';
 import { createBackdrop, type BackdropScene } from './backdrop';
 import { CameraRig } from './camera';
+import './core/lightChunks';
 import { LightPool } from './core/lights';
 import { installShadowOnly } from './core/shadowOnly';
 import { installShadowPass } from './core/shadowPass';
