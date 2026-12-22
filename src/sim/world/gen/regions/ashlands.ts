@@ -100,6 +100,7 @@ const keys: RoomModule[] = [
 ];
 
 export const ashlands: RegionGen = {
+  glow: ['#ff7a26', '#8f7bd8'],
   route: 'organic', base: SOLID.cliff, ground: G.ash, gate: 'fire', fights, keys,
   land(c, p) {
     // Weite Gegenden abwechselnd: Lavasee, Einsturzschlund, Schmiedestadt

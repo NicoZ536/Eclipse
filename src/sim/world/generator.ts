@@ -53,7 +53,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
   }
   sprinkle(c, plan, ctx, region);
   g.finish(c, plan);
-  finalize(c, plan, g.gate, g.base);
+  finalize(c, plan, g.gate, g.base); c.tone(...g.glow);
 
   const s = plan.start, b = plan.boss, first = plan.rooms[s.links[0]!]!;
   return {

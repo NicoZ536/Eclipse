@@ -25,10 +25,6 @@ export function edge(c: MapCanvas, step: number, chance: number, kinds: PropKind
 export function landmass(c: MapCanvas, fill: number, size: number, threshold: number, salt: number) {
   for (let i = 0; i < c.fill.length; i++) if (c.solid[i] && c.noise(i % c.w, (i / c.w) | 0, size, salt) > threshold) c.fill[i] = fill;
 }
-/** Hält die Füllung rund um Räume einheitlich, damit Ränder nicht flimmern. */
-export function collar(c: MapCanvas, p: Plan, pick: (r: Plan['rooms'][number]) => number | null, extra = 4) {
-  for (const r of p.rooms) { const f = pick(r); if (f !== null) c.tint(sdCircle(r.x, r.z, r.r + extra), r, r.r + extra + 2, f, 1.5); }
-}
 
 /** Freie Gegenden zwischen Räumen und Wegen, die weitesten zuerst; `room` = Abstand zum nächsten Rand. */
 export function wilds(p: Plan, count: number): (Pt & { room: number })[] {

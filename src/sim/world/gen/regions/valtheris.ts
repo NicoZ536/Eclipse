@@ -285,6 +285,7 @@ function ramparts(c: MapCanvas) {
 }
 
 export const valtheris: RegionGen = {
+  glow: ['#ffd58a', '#9a6bff'],
   route: 'ortho', base: SOLID.ruin, ground: G.stone, gate: 'portcullis', fights, keys, land, link, start, boss,
   room(c, r, ctx) {
     const fresh = new RoomCtx(c, ctx.plan, r, ctx.rng); ctx.exits = fresh.exits; ctx.spots = fresh.spots; // die Straßen liegen seit land() neu

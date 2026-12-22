@@ -83,6 +83,7 @@ const keys: RoomModule[] = [
 ];
 
 export const woods: RegionGen = {
+  glow: ['#ffb35c', '#44e6cf'],
   route: 'organic', base: SOLID.forest, ground: G.grass, gate: 'thorns', fights, keys,
   land(c, p) { landmass(c, SOLID.cliff, 38, 0.72, 11); landmass(c, SOLID.water, 30, 0.82, 12); W.deepWood(c, p); memo.set(c, { plan: p, water: W.brook(c, p), track: new Map(), glade: new Map(), dressed: new Set(), first: c.rng.int(0, 5) }); },
   room(c, r) {

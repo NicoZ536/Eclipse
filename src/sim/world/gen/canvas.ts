@@ -155,7 +155,7 @@ export class MapCanvas {
   }
   /** Setzt eine Requisite, sofern Platz ist. Hindernisse blockieren nie einen Weg. */
   prop(kind: PropKind, x: number, z: number, o: PropOpts = {}): PropPlacement | null {
-    if (!o.tall && kind in LOW && this.isFront(x, z)) { const low = LOW[kind]; if (!low) return null; return this.prop(low, x, z, { ...o, collide: undefined, tall: true, scale: Math.min(1.1, o.scale ?? 1) }); }
+    if (!o.tall && kind in LOW && this.isFront(x, z)) { const low = LOW[kind]; if (!low || o.onLane) return null; /* niedrige Fassung eines Bogens läge als Schutt im Weg */ return this.prop(low, x, z, { ...o, collide: undefined, tall: true, scale: Math.min(1.1, o.scale ?? 1) }); }
     const scale = o.scale ?? 1, collide = o.collide ?? (COLLIDE[kind] ?? 0) * scale;
     if (collide > 0) { if (!this.clear(x, z, collide + 0.05, { lane: o.onLane, solid: o.inSolid })) return null; }
     else if (!this.inside(x, z) || (!o.inSolid && this.solid[this.idx(x, z)])) return null;
@@ -170,6 +170,9 @@ export class MapCanvas {
     this.props = this.props.filter((p) => !filter(p)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0) this.index(p);
   }
   light(x: number, z: number, color: string, intensity = 14, range = 10, y = 2, flicker = 0.05) { this.lights.push({ x, z, y, color, intensity, range, flicker }); }
+
+  /** Vereinheitlicht alle Lichter auf eine warme und eine kühle Leuchtfarbe (Stilvorgabe: höchstens zwei je Raum). */
+  tone(warm: string, cool: string) { for (const l of this.lights) { const n = parseInt(l.color.slice(1), 16); l.color = n >> 16 > (n & 255) ? warm : cool; } }
 
   /** Interaktionsobjekt; der Platz davor bleibt frei. */
   thing(kind: InteractableKind, x: number, z: number, o: Partial<Omit<Interactable, 'id' | 'kind' | 'x' | 'z'>> = {}) {

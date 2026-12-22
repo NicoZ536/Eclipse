@@ -101,6 +101,7 @@ function enclose(c: MapCanvas, r: GenRoom) {
 }
 
 export const sanctum: RegionGen = {
+  glow: ['#ffc070', '#4aa8ff'],
   route: 'straight', base: SOLID.water, ground: G.stone, gate: 'veil', fights, keys,
   land(c, p) {
     landmass(c, SOLID.cliff, 40, 0.7, 11);
