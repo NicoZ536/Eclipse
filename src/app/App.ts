@@ -81,7 +81,7 @@ export class App implements AppApi {
   startExpedition(region: RegionId, difficulty: DifficultyId) {
     if (this.coop.seated && !this.coop.isLeader) return { ok: false, message: 'Die Raumleitung wählt das Ziel.' };
     if (region !== 'hub' && !canEnter(this.profile, region, difficulty)) return { ok: false, message: 'Dieses Gebiet ist noch versiegelt.' };
-    if (this.coop.seated) { if (this.lobby.draining) return { ok: false, message: 'Der Server erneuert sich gleich. Neue Wege öffnen sich danach.' }; this.synced(() => this.coop.start(region, difficulty)); } else this.begin(region, difficulty); return { ok: true };
+    if (this.coop.seated) { if (this.lobby.status === 'reconnecting') return { ok: false, message: 'Die Verbindung zum Server fehlt gerade. Einen Augenblick.' }; if (this.lobby.draining) return { ok: false, message: 'Der Server erneuert sich gleich. Neue Wege öffnen sich danach.' }; this.synced(() => this.coop.start(region, difficulty)); } else this.begin(region, difficulty); return { ok: true };
   }
   /** Kein zweiter Mensch in dieser Welt: Sie darf anhalten. */ get alone() { return this.session instanceof LocalSession; }
   private begin(regionId: RegionId, difficulty: DifficultyId) {
@@ -140,7 +140,10 @@ export class App implements AppApi {
   /** Fragt nach Abrechnungen, die auf anderem Weg nicht ankamen. */
   private async collect() {
     if (this.asking) return; this.asking = true;
-    try { for (const r of await this.account.unseenRuns()) await this.booked(r); if (this.owed?.stand) await this.adoptBooked(this.owed.stand); } finally { this.asking = false; }
+    try {
+      const list = await this.account.unseenRuns(), shown = list.filter((r) => this.receipts.has(r.runId)).map((r) => r.runId); for (const r of list) await this.booked(r); if (this.owed?.stand) await this.adoptBooked(this.owed.stand);
+      if (shown.length && !this.owed?.stand) void this.account.seenRuns(shown); // die Quittung ging verloren, sonst käme dasselbe Ergebnis beim nächsten Start wieder
+    } finally { this.asking = false; }
   }
   /** Nach dem Anmelden: Abrechnungen zeigen, die in Abwesenheit entstanden. */
   private greet() {
@@ -149,7 +152,7 @@ export class App implements AppApi {
   }
   private roomTime(dt: number) {
     const w = this.awaiting, o = this.owed; if (this.pushIn > 0 && (this.pushIn -= dt) <= 0) void this.syncRoom();
-    if (o && !this.session && (o.in -= dt) <= 0) { o.in = 5; void this.collect(); }
+    const world = this.session; if (o && (!world || this.isSettled(world) || (world instanceof ClientSession && world.state.run.phase === 'hub')) && (o.in -= dt) <= 0) { o.in = 5; void this.collect(); }
     if (!w || this.lobby.status === 'reconnecting') return; const before = w.left; w.left -= dt; if (Math.floor(before / 2) !== Math.floor(w.left / 2)) void this.collect(); if (w.left > 0 || this.awaiting !== w) return;
     this.awaiting = null; this.owed = { stand: null, in: 5 }; this.emit('toast', { text: 'Der Server meldet sich nicht. Deine Abrechnung wartet in deinem Konto.', tone: 'info' });
     if (this.nextWorld) this.enterWorld(this.nextWorld); else if (this.screen === 'game') { this.setSession(null); this.go(this.coop.active ? 'lobby' : 'title'); }
