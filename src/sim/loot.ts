@@ -76,11 +76,11 @@ function collect(w: World, a: Actor, p: Pickup) {
   else if (p.kind === 'item' && p.item) l.items.push(p.item); else if (p.resource) l.resources[p.resource] = (l.resources[p.resource] ?? 0) + p.amount;
   w.emit({ type: 'pickup', playerId: a.id, kind: p.kind, item: p.item, resource: p.resource, amount: p.amount });
 }
-/** Aufsammeln im Vorbeigehen. Nach einem Sieg geht Liegengebliebenes automatisch an seinen Besitzer. */
+/** Aufsammeln im Vorbeigehen. Nach einem Sieg geht Liegengebliebenes automatisch an seinen Besitzer. Was einem Gegangenen gehörte, sieht und nimmt niemand mehr: Es verschwindet. */
 export function updatePickups(w: World, dt: number) {
   const list = w.state.pickups; if (!list.length) return; const won = w.state.run.phase === 'victory', players = w.players; let keep = 0;
   for (const p of list) {
-    p.t += dt; let taken = false;
+    if (p.ownerId && !players.some((a) => a.id === p.ownerId)) continue; p.t += dt; let taken = false;
     if (won && (p.kind === 'item' || p.kind === 'resource')) { const a = players.find((x) => !p.ownerId || x.id === p.ownerId); if (a) { collect(w, a, p); taken = true; } }
     else if (p.t >= SETTLE) for (const a of players) {
       if (!w.isAlive(a) || (p.ownerId && p.ownerId !== a.id) || (p.kind === 'health' && a.hp >= a.stats.maxHp - 0.5)) continue; const d = dist(a.x, a.z, p.x, p.z);

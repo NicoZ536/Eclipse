@@ -57,7 +57,11 @@ export function offerBoons(w: World, playerId: number, o: { n?: number; title?: 
   const list = drawBoons(w, playerId, o.n ?? 3), a = w.actor(playerId); if (!a) return; if (!list.length) { dropResource(w, playerId, 'essence', 6, a.x, a.z); return; }
   showDialog(w, playerId, { id: `boon_${nextSerial(w)}`, kind: 'boon', title: o.title ?? 'Ein Segen antwortet', text: o.text ?? 'Wähle, was euch weiterträgt.', options: list.map((b) => { const r = b.rank + Math.min(o.extra ?? 0, b.maxRank - b.rank); return { id: b.id, label: r > 1 ? `${b.name} ${'I'.repeat(Math.min(3, r))}` : b.name, desc: b.desc(r), tone: b.element, icon: b.icon }; }) }, 'boon', { extra: o.extra ?? 0, list: list.map((b) => b.id) }, true);
 }
-DialogHandlers.add('boon', (w, pid, option, data) => { const id = option === 'close' ? data.list[0] : option; for (let k = 0; k <= data.extra; k++) { const b = Boons.find(id), r = w.state.run.boons[pid]?.find((h) => h.id === id)?.rank ?? 0; if (b && r < b.maxRank) grantBoon(w, pid, id); } });
+DialogHandlers.add('boon', (w, pid, option, data) => {
+  const id = option === 'close' ? data.list[0] : option; let given = 0;
+  for (let k = 0; k <= data.extra; k++) { const b = Boons.find(id), r = w.state.run.boons[pid]?.find((h) => h.id === id)?.rank ?? 0; if (b && r < b.maxRank) { grantBoon(w, pid, id); given++; } }
+  if (!given) offerBoons(w, pid, { extra: data.extra }); // ein anderes Angebot hat diesen Segen inzwischen ausgebaut: neu wählen
+});
 
 // ------------------------------------------------------------ Prüfungen
 /** Abgesperrte Wellenprüfung im Raum eines Ereignisses. */
