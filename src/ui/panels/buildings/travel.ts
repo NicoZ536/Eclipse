@@ -1,11 +1,8 @@
-/** Entscheidungshilfen der Reisekarte und Textsatz. Reine Funktionen. */
+/** Entscheidungshilfen der Reisekarte. Reine Funktionen. */
 import { EXPEDITION_REGIONS, type RegionId } from '../../../contracts/ids';
 import type { ProfileSave } from '../../../contracts/meta';
 import { Regions } from '../../../sim/registry';
 import { num1 } from '../../core/format';
-
-/** Zahl und Einheit bleiben in einer Zeile. */
-export const glue = (text: string) => text.replace(/(\d) (?=%|(?:s|m|Level|Stufe)(?![\wäöüß]))/g, '$1\u00a0');
 
 /** Ortsname in höchstens zwei möglichst gleich langen Zeilen */
 export function twoLines(name: string): string[] {

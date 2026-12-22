@@ -8,15 +8,23 @@ export interface Disc { x: number; y: number; r: number }
 /** Verschobene Lage eines Feldes: Mitte unten */
 export interface Spot { x: number; y: number }
 
+/** Zeigt der Pfeil nach unten, steht die Entfernung über der Marke, sonst darunter. */
+export const labelAbove = (dx: number, dy: number) => dy > 0.25 * Math.hypot(dx, dy);
+
 export class Space {
+  /** Eine feste Tafel kam dazu oder verschwand: vor dem nächsten Bild neu messen */ stale = false;
   w = 1; h = 1; pad = 6; /** gesperrte Ränder (Kerbe, Home-Balken) */ readonly safe = { l: 0, r: 0, t: 0, b: 0 }; readonly rects: Rect[] = []; readonly discs: Disc[] = []; readonly thumbs: Rect[] = [];
   /** in diesem Bild bereits vergebene Felder */ private taken: Rect[] = []; private n = 0; private px = 0; private py = 0;
   /** in diesem Bild gesetzte Randpfeile */ private marks: Spot[] = []; private m = 0;
-  begin() { this.n = this.m = 0; }
+  /** in diesem Bild fest belegt: hier weicht jede Schrift, auch Namen */ private firm: Rect[] = []; private fn = 0;
+  begin() { this.n = this.m = this.fn = 0; }
+  /** Zahl der vergebenen Felder; Zurücksetzen gibt später vergebene wieder frei */ get used() { return this.n; } set used(n: number) { this.n = n; }
+  hold(x: number, y: number, w: number, h: number) { const r = (this.firm[this.fn] ??= { x0: 0, y0: 0, x1: 0, y1: 0 }); this.fn++; r.x0 = x - w / 2; r.x1 = x + w / 2; r.y0 = y - h; r.y1 = y; }
   claim(x: number, y: number, w: number, h: number) { const r = (this.taken[this.n] ??= { x0: 0, y0: 0, x1: 0, y1: 0 }); this.n++; r.x0 = x - w / 2; r.x1 = x + w / 2; r.y0 = y - h; r.y1 = y; }
   /** Weg (px, py), um ein Feld aus dem ersten überlappenden Hindernis zu schieben; false = frei */
   private push(x0: number, y0: number, x1: number, y1: number, soft: boolean, text = true): boolean {
     for (const r of this.rects) if ((text || !r.text) && this.out(r, x0, y0, x1, y1)) return true;
+    if (text) for (let i = 0; i < this.fn; i++) if (this.out(this.firm[i]!, x0, y0, x1, y1)) return true;
     if (soft) for (let i = 0; i < this.n; i++) if (this.out(this.taken[i]!, x0, y0, x1, y1)) return true;
     for (const d of this.discs) {
       const nx = Math.max(x0, Math.min(x1, d.x)), ny = Math.max(y0, Math.min(y1, d.y)), dx = nx - d.x, dy = ny - d.y, q = Math.hypot(dx, dy); if (q >= d.r) continue;
@@ -38,33 +46,56 @@ export class Space {
     for (let i = 0; i < 8 && !free; i++) { o.x = Math.max(p + safe.l + w / 2, Math.min(this.w - p - safe.r - w / 2, o.x)); o.y = Math.max(p + h, Math.min(this.h - p, o.y)); free = !this.push(o.x - w / 2, o.y - h, o.x + w / 2, o.y, soft); if (!free) { o.x += this.px; o.y += this.py; } }
     return free && Math.hypot(o.x - x, o.y - y) <= reach;
   }
-  /** Äußerster freier Punkt auf dem Strahl von (cx, cy) in Richtung (dx, dy) für eine Marke mit Halbmesser `half`. */
-  edge(o: Spot, cx: number, cy: number, dx: number, dy: number, half: number, step = 7): Spot {
-    if (!dx && !dy) dy = -1; const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, m = this.pad + half, { safe } = this;
-    const tx = ux > 0 ? (this.w - safe.r - m - cx) / ux : ux < 0 ? (m + safe.l - cx) / ux : Infinity, ty = uy > 0 ? (this.h - safe.b - m - cy) / uy : uy < 0 ? (m + safe.t - cy) / uy : Infinity, far = Math.max(half * 2, Math.min(tx, ty));
-    const free = () => !this.blocked(o.x, o.y + half, half * 2, half * 2) && !this.thumb(o, half) && !this.near(o, half * 2.2);
+  /**
+   * Äußerster freier Punkt auf dem Strahl von (cx, cy) in Richtung (dx, dy) für eine Marke mit Halbmesser `half`.
+   * `label` = Höhe der Beschriftung; sie steht auf der dem Pfeil abgewandten Seite (`labelAbove`) und braucht ebenfalls Platz. `tip` = Länge bis zur Pfeilspitze.
+   */
+  edge(o: Spot, cx: number, cy: number, dx: number, dy: number, half: number, label = 0, tip = half, step = 7): Spot {
+    if (!dx && !dy) dy = -1; const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, { safe, pad } = this, mx = pad + Math.max(half, tip * Math.abs(ux)), m = pad + Math.max(half, tip * Math.abs(uy)), above = labelAbove(ux, uy), up = above ? label : 0, down = above ? 0 : label, left = mx + safe.l, right = this.w - safe.r - mx, top = (above ? pad + half + up : m) + safe.t, bot = this.h - safe.b - (above ? m : pad + half + down);
+    const tx = ux > 0 ? (right - cx) / ux : ux < 0 ? (left - cx) / ux : Infinity, ty = uy > 0 ? (bot - cy) / uy : uy < 0 ? (top - cy) / uy : Infinity, far = Math.max(half * 2, Math.min(tx, ty));
+    const free = () => !this.blocked(o.x, o.y + half + down, half * 2, half * 2 + label) && !this.thumb(o, half, up, down) && !this.near(o, half * 2.2 + label * 0.5);
     for (let t = far; t > half * 2.6; t -= step) for (const side of this.m ? [0, half * 2.3, -half * 2.3] : [0]) {
-      o.x = cx + ux * t - uy * side; o.y = cy + uy * t + ux * side; if (o.x >= m + safe.l && o.x <= this.w - m - safe.r && o.y >= m + safe.t && o.y <= this.h - m - safe.b && free()) return this.mark(o);
+      o.x = cx + ux * t - uy * side; o.y = cy + uy * t + ux * side; if (o.x >= left && o.x <= right && o.y >= top && o.y <= bot && free()) return this.mark(o);
     }
     const t = Math.min(far, half * 2.6); o.x = cx + ux * t; o.y = cy + uy * t; return this.mark(o);
   }
   /** Daumenbereiche halten Randpfeile als Ganzes frei, auch in den Lücken zwischen den Tasten. */
-  private thumb(o: Spot, half: number) { for (const r of this.thumbs) if (o.x + half > r.x0 && o.x - half < r.x1 && o.y + half > r.y0 && o.y - half < r.y1) return true; return false; }
+  private thumb(o: Spot, half: number, up: number, down: number) { for (const r of this.thumbs) if (o.x + half > r.x0 && o.x - half < r.x1 && o.y + half + down > r.y0 && o.y - half - up < r.y1) return true; return false; }
   private near(o: Spot, d: number) { for (let i = 0; i < this.m; i++) if (Math.hypot(this.marks[i]!.x - o.x, this.marks[i]!.y - o.y) < d) return true; return false; }
   private mark(o: Spot): Spot { const k = (this.marks[this.m++] ??= { x: 0, y: 0 }); k.x = o.x; k.y = o.y; return o; }
 }
 
 /** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen. */
-const PARTS = '.vitals,.partner,.fd,.minimap,.hud-menu,.objective,.bossbar.on,.hint.on,.linkbar.on,.titles .zone:not(.out),.levelup.on,.downed.on,.wings,.medals,.disc,.dial-top>*';
+const PARTS = '.vitals,.partner,.fd,.minimap,.hud-menu,.objective,.bossbar.on,.hint.on,.linkbar.on,.titles .zone:not(.out),.intro.on .intro-band,.levelup.on,.downed.on,.wings,.medals,.disc,.dial-top>*';
 /** Liest die belegten Zonen aus der Oberfläche; einige Male je Sekunde genügt. */
-export function measureSpace(s: Space, root: HTMLElement) {
-  s.w = innerWidth; s.h = innerHeight; s.rects.length = s.discs.length = s.thumbs.length = 0;
+export function measureSpace(s: Space, root: HTMLElement, without = '') {
+  s.stale = false; s.w = innerWidth; s.h = innerHeight; s.rects.length = s.discs.length = s.thumbs.length = 0;
   const q = root.querySelector('.touch-probe')?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
-  for (const e of root.querySelectorAll(`.hud :is(${PARTS}),.t-pill.on`)) { const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text: e.classList.contains('zone') }); }
+  for (const e of root.querySelectorAll(`.hud :is(${PARTS}),.t-pill.on`)) { const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && e.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text: e.classList.contains('zone') || e.classList.contains('intro-band') }); }
   if (!root.classList.contains('touch')) return;
   for (const q of ['.t-btn:not(.off)', '.t-stick-ring']) {
     const b: Rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-    for (const e of root.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.width <= 1) continue; s.discs.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 + 2 }); b.x0 = Math.min(b.x0, r.left); b.x1 = Math.max(b.x1, r.right); b.y0 = Math.min(b.y0, r.top); }
+    for (const e of root.querySelectorAll(q)) { const r = e.getBoundingClientRect(); if (r.width <= 1) continue; /* der Strahlenkranz ragt über die Taste */ s.discs.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: (r.width / 2) * (e.matches('.t-ult') ? 1.2 : 1) + 2 }); b.x0 = Math.min(b.x0, r.left); b.x1 = Math.max(b.x1, r.right); b.y0 = Math.min(b.y0, r.top); }
     if (b.x1 < 0) continue; if ((b.x0 + b.x1) / 2 < s.w / 2) b.x0 = 0; else b.x1 = s.w; b.y1 = s.h; s.thumbs.push(b); // bis in die Bildecke
   }
+}
+
+const cross = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+/** Wie weit ein Titel aus den Zeilen `lines` nach unten rücken muss, damit er nichts überdeckt; null, wenn er bis `reach` nirgends passt. */
+export function titleFits(s: Space, lines: readonly Rect[], avoid: readonly Rect[], reach: number): number | null {
+  for (let dy = 0; dy <= reach; dy += 6) if (lines.every((l) => {
+    const r: Rect = { x0: l.x0 - 4, x1: l.x1 + 4, y0: l.y0 + dy - 4, y1: l.y1 + dy + 4 }; if (r.x0 < s.safe.l || r.x1 > s.w - s.safe.r) return false;
+    return !s.rects.some((q) => !q.text && cross(r, q)) && !avoid.some((q) => cross(r, q)) && !s.discs.some((d) => Math.hypot(Math.max(r.x0, Math.min(r.x1, d.x)) - d.x, Math.max(r.y0, Math.min(r.y1, d.y)) - d.y) < d.r);
+  })) return dy;
+  return null;
+}
+/** Platz für einen Ruf: über dem Kopf, sonst neben der Figur, zuletzt darunter. `last` = bisherige Lage (bleibt möglichst), −1 = keine. */
+export interface Body { x: number; y: number; w: number; h: number }
+export function besideBody(s: Space, o: Spot, b: Body, w: number, h: number, last: number): number {
+  const top = b.y - b.h, aside = (b.w + w) / 2 + 8, in_ = b.x < s.w / 2 ? 1 : -1; let best = -1, cost = Infinity, bx = 0, by = 0;
+  for (let i = 0; i < 4; i++) {
+    const x = i === 1 ? b.x + in_ * aside : i === 2 ? b.x - in_ * aside : b.x, y = i === 0 ? top - 7 : i === 3 ? b.y + h + 8 : Math.max(top + h, Math.min(b.y, top + h + 6)); o.x = x; o.y = y; if (!s.fit(o, w, h, 1e4, true)) continue;
+    const c = Math.hypot(o.x - x, o.y - y) + [0, 26, 30, 60][i]! - (i === last ? 24 : 0); if (c < cost) { cost = c; best = i; bx = o.x; by = o.y; }
+  }
+  if (best >= 0) { o.x = bx; o.y = by; } return best;
 }

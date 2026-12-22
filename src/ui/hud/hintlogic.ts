@@ -4,6 +4,7 @@ export type HintId = 'move' | 'attack' | 'heavy' | 'dodge' | 'abilities' | 'poti
 export interface HintSense {
   foeNear: boolean; foeAttacking: boolean; abilityReady: boolean; lowLife: boolean; potions: number; interact: boolean;
   /** erlittene direkte Treffer */ hurt: number; partnerDown: boolean; ult: boolean; /** gefundene Gegenstände */ items: number; rooms: number; kills: number;
+  /** ein gefallener Gefährte wird gerade aufgerichtet */ reviving?: boolean; /** Das Aktionsschild (Touch) steht im Bild */ pill?: boolean;
 }
 interface Rule { id: HintId; when(s: HintSense): boolean; after?: HintId }
 const RULES: Rule[] = [
@@ -12,6 +13,8 @@ const RULES: Rule[] = [
   { id: 'abilities', when: (s) => s.foeNear && s.abilityReady, after: 'attack' }, { id: 'heavy', when: (s) => s.foeNear && s.kills > 1, after: 'attack' }, { id: 'block', when: (s) => s.foeNear && s.hurt > 2, after: 'dodge' },
   { id: 'interact', when: (s) => s.interact && !s.foeNear }, { id: 'inventory', when: (s) => s.items > 0 && !s.foeNear }, { id: 'map', when: (s) => s.rooms > 2 && !s.foeNear },
 ];
+/** Über dem Aktionsschild steht nur, was es erklärt oder was keinen Aufschub duldet; anderes würde das Spielfeld verdecken. */
+const WITH_PILL: readonly HintId[] = ['interact', 'revive', 'dodge', 'potion'];
 const SHOW = 9, GAP = 2.5, GRACE = 0.6;
 export class HintGuide {
   private seen: Set<string>; private fresh: string[] = []; private cur: HintId | null = null; private t = 0; private wait = 1.2;
@@ -19,9 +22,11 @@ export class HintGuide {
   get finished() { return RULES.every((r) => this.seen.has(r.id)); }
   /** liefert den gerade sichtbaren Hinweis */
   step(dt: number, s: HintSense): HintId | null {
+    if (s.reviving) this.done('revive'); const open = (id: HintId) => !s.pill || WITH_PILL.includes(id);
+    if (this.cur && (!open(this.cur) || (this.cur === 'revive' && !s.partnerDown))) { this.cur = null; this.wait = 0.5; } // ungesehen zurück in die Reihe
     if (this.cur) { this.t += dt; if (this.t >= SHOW) this.retire(this.cur); return this.cur; }
     if ((this.wait -= dt) > 0) return null;
-    const r = RULES.find((x) => !this.seen.has(x.id) && (!x.after || this.seen.has(x.after)) && x.when(s)); if (r) { this.cur = r.id; this.t = 0; }
+    const r = RULES.find((x) => !this.seen.has(x.id) && open(x.id) && (!x.after || this.seen.has(x.after)) && x.when(s)); if (r) { this.cur = r.id; this.t = 0; }
     return this.cur;
   }
   /** Der Spieler hat es getan. */

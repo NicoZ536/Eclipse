@@ -34,8 +34,8 @@ export const reticle = () => {
   }
   return wrap('0 0 100 100', `<path d="${arcs}" class="a"/><path d="${thorns}" class="b"/>`, 'reticle');
 };
-/** Pfeilspitze für Randzeiger, zeigt nach rechts. */
-export const pointer = () => wrap('0 0 40 40', '<path d="M38 20 18 9 23 20 18 31Z"/>', 'ptr');
+/** Pfeil mit Schaft für Richtungen, zeigt nach rechts. Eine bloße Spitze liest sich schräg gestellt falsch herum. */
+export const pointer = () => wrap('0 0 40 40', '<path d="M39 20 21 9.500 24.500 17.500H2V22.500H24.500L21 30.500Z"/>', 'ptr');
 /** Kreisbogen für Halte- und Restzeitanzeigen; `--f` (0..1) füllt ihn. */
 export const progressRing = () => wrap('0 0 44 44', '<circle cx="22" cy="22" r="19.500" class="bg"/><circle cx="22" cy="22" r="19.500" class="fg" pathLength="1" transform="rotate(-90 22 22)"/>', 'ring');
 /** Strahlenbündel für Aufstieg und Sieg. */

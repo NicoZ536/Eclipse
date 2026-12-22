@@ -8,9 +8,11 @@ import { h, type Child } from '../../core/dom';
 import { SLOT_NAME } from '../../core/format';
 import { btn, iconBtn, segmented } from '../../core/widgets';
 import { icon } from '../../icons/icon';
-import { compareVerdict, isBetter, itemBody, itemCompare, itemHead } from '../itemview';
+import { isBetter } from './better';
+import { compareVerdict, itemBody, itemCompare, itemHead } from '../itemview';
 import { yieldOf } from './bag';
 import { costRow, rarityGem } from './parts';
+import { rarityMark } from './raritymark';
 import { tie } from './tree';
 
 export interface DetailHooks {
@@ -43,13 +45,13 @@ export function itemDetail(ui: Ui, it: ItemInstance, o: { worn: EquipSlot | null
 export function overview(ui: Ui, slot: EquipSlot | null, fitting: number, on: DetailHooks): Child {
   const c = ui.app.character!;
   if (slot) return h('div.detail-empty', h('h3', SLOT_NAME[slot]), h('p', 'Hier ist noch nichts angelegt.'), h('p.dim', fitting ? `${fitting === 1 ? 'Ein Gegenstand passt' : `${fitting} Gegenstände passen`} auf diesen Platz.` : 'Dein Gepäck enthält nichts Passendes. Schmied und Händler helfen weiter.'));
-  const better = c.inventory.filter((i) => isBetter(c, i)).length, groups = statSheet(ui.app.profile, c), rows = groups.flatMap((g) => g.rows).filter((r) => ['damage', 'toughness', 'maxHp', 'critChance', 'attackSpeed', 'armor'].includes(r.id));
+  const better = c.inventory.filter((i) => isBetter(ui.app.profile, c, i)).length, groups = statSheet(ui.app.profile, c), rows = groups.flatMap((g) => g.rows).filter((r) => ['damage', 'toughness', 'maxHp', 'critChance', 'attackSpeed', 'armor'].includes(r.id));
   const sets = new Map(Object.values(c.equipment).filter((i) => i?.setId).map((i) => [i!.setId!, describeItem(i!, c).set!]));
   return h('div.detail-empty.scroll', { 'data-keep': 'overview' }, h('h3', 'Deine Ausrüstung'),
     better ? h('div.better-note', icon('arrow'), h('span', better === 1 ? 'Ein Fund im Gepäck ist stärker als dein Getragenes.' : `${better} Funde sind stärker als dein Getragenes.`), btn(ui, 'Ansehen', on.showBetter, { tone: 'quiet', fk: 'better' })) : null,
     h('dl.mini-stats', rows.map((r) => [h('dt', r.label), h('dd', r.text)])),
     [...sets.values()].map((s) => h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)), h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', tie(b.text))))))),
-    h('p.dim.how', 'Wähle einen Gegenstand zum Vergleichen. Zweimal antippen legt ihn an.'));
+    h('p.dim.how', `Wähle einen Gegenstand zum Vergleichen. ${{ touch: 'Zweimal antippen', mouse: 'Ein Doppelklick', gamepad: 'Nochmaliges Bestätigen' }[ui.input.device ?? 'mouse']} legt ihn an.`));
 }
 
 /** Sammelauswahl mit Ertrag. */
@@ -58,8 +60,8 @@ export function multiDetail(ui: Ui, items: ItemInstance[], on: DetailHooks): Chi
   return [
     h('div.multi-sum.scroll', { 'data-keep': 'multi' }, h('header.multi-head', h('h3', n ? `${n} ausgewählt` : 'Nichts ausgewählt'), n ? btn(ui, 'Leeren', () => on.pick(null), { tone: 'ghost', cls: 'quiet', fk: 'multi-clear' }) : null),
       h('div.quick', h('span', 'Alle bis'), h('div.gems', RARITIES.map((r) => rarityGem(ui, r, false, `Alle bis ${RARITY_NAME[r]} auswählen`, () => on.pick(r))))),
-      h('ul.rar-count', RARITIES.map((r) => [r, items.filter((i) => i.rarity === r).length] as const).filter(([, k]) => k).map(([r, k]) => h('li', { style: `--r:${RARITY_COLOR[r]}` }, h('i.rgem'), h('b', k), RARITY_NAME[r]))),
-      n ? null : h('p.dim', 'Tippe Gegenstände an oder wähle alle bis zu einer Seltenheit. Gesperrtes bleibt verschont.')),
+      h('ul.rar-count', RARITIES.map((r) => [r, items.filter((i) => i.rarity === r).length] as const).filter(([, k]) => k).map(([r, k]) => h('li', { style: `--r:${RARITY_COLOR[r]}` }, h('i.rgem', rarityMark(r)), h('b', k), RARITY_NAME[r]))),
+      n ? null : h('p.dim', 'Wähle einzelne Gegenstände oder alle bis zu einer Seltenheit. Gesperrtes bleibt verschont.')),
     h('footer.detail-foot', h('div.yields', yieldBtn(ui, 'Zerlegen', 'salvage', n ? costRow(y.salvage) : null, 'multi-salvage', !n, () => on.salvage(items)), yieldBtn(ui, 'Verkaufen', 'gold', n ? costRow({ gold: y.gold }) : null, 'multi-sell', !n, () => on.sell(items)))),
   ];
 }

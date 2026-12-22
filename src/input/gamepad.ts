@@ -4,13 +4,13 @@ import { deadzone, type Deck, type MenuAction } from './deck';
 /** Belegung zum Anzeigen; `button` nach Xbox-, `ps` nach PlayStation-Beschriftung. */
 export const GAMEPAD_HELP: readonly { button: string; ps: string; text: string }[] = [
   { button: 'Linker Stick', ps: 'Linker Stick', text: 'Bewegen' }, { button: 'Rechter Stick', ps: 'Rechter Stick', text: 'Zielen' },
-  { button: 'X', ps: '□', text: 'Angriff' }, { button: 'Y', ps: '△', text: 'Schwerer Angriff' }, { button: 'A', ps: '×', text: 'Ausweichen' }, { button: 'B', ps: '○', text: 'Interagieren, Wiederbeleben' },
+  { button: 'X', ps: '□', text: 'Angriff' }, { button: 'Y', ps: '△', text: 'Schwerer Angriff' }, { button: 'A', ps: '×', text: 'Ausweichen' }, { button: 'B', ps: '○', text: 'Interagieren, Aufrichten' },
   { button: 'LB + X / Y / A / B', ps: 'L1 + □ / △ / × / ○', text: 'Fähigkeit 1 bis 4' }, { button: 'RB', ps: 'R1', text: 'Ultimative Fähigkeit' },
   { button: 'LT', ps: 'L2', text: 'Blocken und Parieren' }, { button: 'RT', ps: 'R2', text: 'Sprinten' },
   { button: 'Steuerkreuz hoch', ps: 'Steuerkreuz hoch', text: 'Heiltrank' }, { button: 'Steuerkreuz rechts', ps: 'Steuerkreuz rechts', text: 'Spezialgegenstand' },
   { button: 'Steuerkreuz links', ps: 'Steuerkreuz links', text: 'Ziel festlegen, halten löst' }, { button: 'Steuerkreuz runter', ps: 'Steuerkreuz runter', text: 'Stelle markieren' },
   { button: 'LB + rechter Stick ↑↓', ps: 'L1 + rechter Stick ↑↓', text: 'Näher heran, weiter weg' },
-  { button: 'Start', ps: 'Options', text: 'Pause' }, { button: 'Zurück', ps: 'Create', text: 'Inventar' }, { button: 'Rechter Stick drücken', ps: 'R3', text: 'Karte' },
+  { button: 'Start', ps: 'Options', text: 'Rast' }, { button: 'Zurück', ps: 'Create', text: 'Inventar' }, { button: 'Rechter Stick drücken', ps: 'R3', text: 'Karte' },
 ];
 
 type Slot = { bit: number } | { menu: MenuAction } | 'lock' | 'ping';

@@ -8,8 +8,9 @@ import type { Ui } from '../core/ctx';
 import { h, setClass, setStyle, setText, type Child } from '../core/dom';
 import { icon } from '../icons/icon';
 import { part } from './chips';
-import { alive, type HudFrame, type HudPart } from './frame';
+import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
 import { roman, roomTitle } from './logic';
+import { measureSpace, titleFits, type Rect } from './space';
 import { progressRing, sunburst } from './svg';
 import type { XpTally } from './xp';
 
@@ -19,6 +20,7 @@ const left = { region: '', at: -1e9 };
 /** Zeigt Titel nacheinander; wichtige verdrängen gewöhnliche. */
 export class Titles implements HudPart {
   readonly el = h('div.titles', { 'aria-live': 'polite' }); private queue: { el: HTMLElement; time: number; rank: number }[] = []; private cur: { el: HTMLElement; time: number; rank: number } | null = null; private t = 0; private rooms = 0;
+  constructor(private ui: Ui) {}
   show(cls: string, time: number, rank: number, ...body: Child[]) {
     const item = { el: h('div.zone', { class: cls }, ...body), time, rank }; if (this.cur && rank > this.cur.rank) { this.queue = this.queue.filter((q) => q.rank >= rank); this.t = Math.max(this.t, this.cur.time - 0.35); }
     this.queue.push(item); if (this.queue.length > 3) this.queue.shift();
@@ -34,9 +36,18 @@ export class Titles implements HudPart {
   dispose() { left.region = this.here; left.at = performance.now(); }
   frame(f: HudFrame) {
     if (this.cur) { this.t += f.dt; if (this.t > this.cur.time - 0.35) setClass(this.cur.el, 'out', true); if (this.t < this.cur.time) return; this.cur.el.remove(); this.cur = null; }
-    const n = this.queue.shift(); if (n) { this.cur = n; this.t = 0; this.el.append(n.el); }
+    const n = this.queue.shift(); if (n) { this.cur = n; this.t = 0; this.el.append(n.el); this.settle(n.el, f); }
+  }
+  /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner. */
+  private settle(el: HTMLElement, f: HudFrame) {
+    const { space } = f; measureSpace(space, this.ui.root, this.big ? '.objective' : ''); const box = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
+    const hero = body(bodyBox(f, f.me)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.toast')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
+    for (const avoid of boss ? [[hero, boss], [hero]] : [[hero]]) for (const size of [1, 0.9, 0.8, 0.7]) {
+      el.style.fontSize = `${size}rem`; const lines = [...el.children].map((e) => box(e.getBoundingClientRect())), dy = titleFits(space, lines, [...avoid, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; return; }
+    }
   }
   event(e: SimEvent, f: HudFrame) {
+    if (f.busy && e.type !== 'bossDown') return; // hinter einem Fenster sähe es niemand
     if (e.type === 'room') {
       const r = f.s.map.rooms.find((x) => x.id === e.roomId), name = r ? roomTitle(r) : '';
       if (e.what === 'enter') { if (++this.rooms > 1 && name && r!.type !== 'start') this.show('room', 2.6, 0, h('h3', name)); }
@@ -47,13 +58,24 @@ export class Titles implements HudPart {
 }
 const PHASE_LINE = ['Die Finsternis hört zu', 'Nichts hält sie mehr zurück'];
 
-/** Bossauftritt: Band mit Namen, während oben und unten schmale Schraffurbalken einlaufen. Die Steuerung bleibt frei. */
+/** Bossauftritt: Tafel mit Namen, während oben und unten schmale Schraffurbalken einlaufen. Sie steht dort, wo der Boss nicht steht. Die Steuerung bleibt frei. */
 export class BossIntro implements HudPart {
-  readonly el: HTMLElement; private name = h('h2'); private title = h('p'); private t = 0;
-  constructor() { this.el = h('div.intro', h('i.lb.top'), h('div.intro-band', this.title, this.name), h('i.lb.bot')); }
+  readonly el: HTMLElement; private name = h('h2'); private title = h('p'); private band = h('div.intro-band', this.title, this.name); private t = 0; private moves = 0; private look = 0;
+  constructor() { this.el = h('div.intro', h('i.lb.top'), this.band, h('i.lb.bot')); }
   get playing() { return this.t > 0; }
-  event(e: SimEvent) { if (e.type !== 'bossIntro') return; const d = Enemies.find(e.bossId as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, d?.boss?.title ?? ''); this.t = 3.4; setClass(this.el, 'on', true); }
-  frame(f: HudFrame) { if (this.t > 0 && (this.t -= f.dt) <= 0) setClass(this.el, 'on', false); }
+  event(e: SimEvent) { if (e.type !== 'bossIntro') return; const d = Enemies.find(e.bossId as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, d?.boss?.title ?? ''); this.t = 3.4; this.moves = 2; this.look = 0; setClass(this.el, 'on', true); }
+  frame(f: HudFrame) {
+    if (this.t <= 0) return; if ((this.t -= f.dt) <= 0) { setClass(this.el, 'on', false); return; }
+    if (!this.moves || !f.boss || f.busy || (this.look -= f.dt) > 0) return; this.look = 0.4;
+    // Anteil der Figur, den die Tafel in der jeweiligen Lage verdeckt; gewechselt wird nur, wenn es wirklich hilft
+    const b = bodyBox(f, f.boss), ring = b.h * 0.3; b.y += ring; b.h += ring; // samt Zielring am Boden
+    const me = bodyBox(f, f.me), hidden = (high: boolean) => {
+      setClass(this.el, 'at-top', high); const r = this.band.getBoundingClientRect(), over = (q: typeof b) => Math.max(0, Math.min(r.right, q.x + q.w / 2) - Math.max(r.left, q.x - q.w / 2)) * Math.max(0, Math.min(r.bottom, q.y) - Math.max(r.top, q.y - q.h)); return over(b) + over(me);
+    };
+    const first = this.moves === 2, was = !first && this.high, now = hidden(was), swap = now > 0 && hidden(!was) < now * 0.6;
+    this.high = swap ? !was : was; setClass(this.el, 'at-top', this.high); if (first || swap) this.moves--; if (swap && !first) dip(this.band, 200);
+  }
+  private high = false;
 }
 
 export class LevelUp implements HudPart {

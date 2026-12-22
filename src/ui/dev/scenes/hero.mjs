@@ -11,8 +11,8 @@ const outfit = (page, count = 46) => page.evaluate(async (n) => {
   Object.assign(a.profile.resources, { gold: 12480, essence: 640, shards: 87, moonwood: 214, valtherite: 96, tidepearl: 0, emberglass: 0, voidcore: 0 }); c.attributePoints = 5; c.talentPoints = 4;
   const { GOALS } = await import('/src/data/goals.ts'); for (const g of GOALS) if (g.progress(a.profile, c) >= g.target) a.profile.story.goals.push(g.id);
 }, count);
-/** Echte Ränder eines iPhones mit Dynamic Island simulieren. */
-const notch = (page) => page.evaluate(() => { for (const [k, v] of Object.entries({ '--sl': '47px', '--sr': '47px', '--sb': '21px' })) document.documentElement.style.setProperty(k, v); });
+/** Sichere Ränder eines iPhones mit Dynamic Island: quer 59/59/21, hochkant 59/34. Kleine Telefone haben keine. */
+const notch = (page) => page.evaluate(() => { const land = innerWidth > innerHeight; if (Math.max(innerWidth, innerHeight) < 800 || Math.min(innerWidth, innerHeight) > 480) return; for (const [k, v] of Object.entries(land ? { '--sl': 59, '--sr': 59, '--sb': 21 } : { '--st': 59, '--sb': 34 })) document.documentElement.style.setProperty(k, v + 'px'); });
 const open = async (page, panel = 'inventory', cls, lvl = 12, region = 'hub') => { await play(page, region, cls, lvl); await outfit(page); await page.evaluate((x) => window.__app.emit('panel', x), panel); await page.waitForTimeout(150); };
 const pick = (page, sel) => page.evaluate((s) => document.querySelector(s)?.click(), sel);
 
@@ -29,7 +29,18 @@ const trees = Object.fromEntries(CLASSES.flatMap((c) => [0, 1, 2].map((i) => [`t
 const kits = Object.fromEntries(CLASSES.map((c) => [`ab${c[0].toUpperCase()}${c.slice(1)}`, async (p) => { await openHero(p, 'abilities', c); }]));
 const chests = Object.fromEntries(CLASSES.map((c) => [`inv${c[0].toUpperCase()}${c.slice(1)}`, async (p) => { await open(p, 'inventory', c, 18); await pick(p, '.bag-grid .cell'); }]));
 
-export default {
+const need = (ok, text) => { if (!ok) throw new Error('Prüfung: ' + text); console.log('   ok ', text); };
+const bagSize = (p) => p.evaluate(() => window.__app.character.inventory.length);
+const SCENES = {
+  /** Prüft Abläufe statt Aussehen: Doppeltipp auf Zerlegen und Verkaufen, gehaltenes Enter, schnelle Attributpunkte, Pfeil gegen Zahlen */
+  heroFlow: async (p, s) => {
+    await open(p); const press = async (sel, n = 1, gap = 110) => { const b = await p.locator(sel).first().boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; for (let i = 0; i < n; i++) { if (s.touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await p.waitForTimeout(gap); } };
+    const plain = (skip = 0) => p.evaluate((k) => { const c = window.__app.character, l = [...document.querySelectorAll('.bag-scroll .bag-grid .cell')].filter((e) => { const i = c.inventory.find((x) => 'bag' + x.uid === e.dataset.fk); return i && !i.locked && ['common', 'uncommon', 'rare'].includes(i.rarity) && !i.setId && i.upgrade < 4; }); l[k].scrollIntoView({ block: 'center' }); return `[data-fk="${l[k].dataset.fk}"]`; }, skip);
+    for (const act of ['act-salvage', 'act-sell']) { await press(await plain(), 1, 600); const n = await bagSize(p); await press(`[data-fk="${act}"]`, 3, 250); await p.waitForTimeout(500); need((await bagSize(p)) === n - 1, `Dreifachtipp auf ${act} trifft genau einen Gegenstand`); need(!(await p.locator('.bag-grid .cell.sel').count()), 'danach ist nichts vorgewählt'); }
+    if (!s.touch) { await p.locator(await plain()).focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(450); const n = await bagSize(p); await p.locator('[data-fk="act-salvage"]').focus(); await p.keyboard.down('Enter'); for (let i = 0; i < 12; i++) { await p.keyboard.down('Enter'); await p.waitForTimeout(40); } await p.keyboard.up('Enter'); need((await bagSize(p)) === n - 1, 'gehaltenes Enter zerlegt einen Gegenstand'); need(await p.evaluate(() => document.activeElement?.matches('.bag-grid .cell')), 'Fokus steht auf der nächsten Zelle'); }
+    const wrong = await p.evaluate(async () => { const { compareItem } = await import('/src/meta/actions.ts'), a = window.__app, c = a.character; return c.inventory.filter((i) => { const e = document.querySelector(`[data-fk="bag${i.uid}"]`), v = compareItem(a.profile, c, i); return e?.querySelector('.c-better') && v?.current && v.damage + v.toughness <= 0; }).length; }); need(!wrong, 'kein Pfeil widerspricht den Vergleichszahlen');
+    await p.evaluate(() => { window.__app.character.attributePoints = 5; window.__app.emit('panel', 'character'); }); await p.waitForTimeout(500); await pick(p, '[data-fk="tab-stats"]'); await p.waitForTimeout(500); const own = () => p.evaluate(() => window.__app.character.attributes.dexterity), d = await own(); await press('[data-fk="dexterity+1"]', 4, 90); need((await own()) === d + 4, 'vier schnelle Tipps ergeben vier Punkte');
+  },
   /** Meldung über offenem Inventar */
   invToast: async (p) => { await play(p, 'hub'); await p.evaluate(() => { window.__app.emit('panel', 'inventory'); window.__app.emit('toast', { text: 'Eidbrecher des Winters angelegt', tone: 'good' }); }); await p.waitForTimeout(300); },
   ...trees, ...kits, ...chests,
@@ -40,7 +51,7 @@ export default {
   }); },
   inv: async (p) => { await open(p); },
   invItem: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(2)'); },
-  invNotch: async (p) => { await open(p); await notch(p); await pick(p, '.bag-grid .cell:nth-child(4)'); },
+  invHead: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(4)'); },
   invRing: async (p) => { await open(p); await pick(p, '[data-fk="slot-ring2"]'); await pick(p, '.bag-grid .cell'); },
   invVacant: async (p) => { await open(p); await pick(p, '[data-fk="slot-legs"]'); },
   invFilter: async (p) => { await open(p); await pick(p, '[data-fk="filter"]'); await pick(p, '[data-fk="gem-rare"]'); },
@@ -56,6 +67,8 @@ export default {
   heroWeapon: async (p) => { await openHero(p, 'abilities', 'shade'); await pick(p, '[data-fk="slot-weapon"]'); },
   heroTalents: async (p) => { await openHero(p, 'talents'); },
   heroTalentOpen: async (p) => { await openHero(p, 'talents'); await pick(p, '[data-fk="t-g_bw_standard"]'); },
-  heroTalentNotch: async (p) => { await openHero(p, 'talents', 'soulcaller'); await notch(p); await pick(p, '[data-fk="t-c_rufer_choir"]'); },
+  heroTalentNotch: async (p) => { await openHero(p, 'talents', 'soulcaller'); await pick(p, '[data-fk="t-c_rufer_choir"]'); },
   heroGoals: async (p) => { await openHero(p, 'goals'); },
 };
+/** Alle Heldenszenen laufen mit echten Rändern; SCALE=1.3 stellt die Anzeigegröße um. */
+export default Object.fromEntries(Object.entries(SCENES).map(([k, f]) => [k, async (p, s) => { await notch(p); if (process.env.SCALE) await p.evaluate((x) => window.__app.updateSettings((v) => { v.uiScale = x; }), +process.env.SCALE); await f(p, s); }]));

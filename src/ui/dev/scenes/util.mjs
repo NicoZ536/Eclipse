@@ -18,3 +18,19 @@ export const play = async (page, region = 'woods', cls = 'guardian', lvl = 7) =>
 };
 /** Zugriff auf die lokale Simulation: fn(world, spieler) – nur Entwicklung. */
 export const sim = (page, fn, arg) => page.evaluate(([f, x]) => { const w = window.__app.session.world, me = w.actor(window.__app.session.localId); return new Function('w', 'me', 'arg', `return (${f})(w, me, arg)`)(w, me, x); }, [fn.toString(), arg]);
+/** Echte Mehrfingerberührung über das DevTools-Protokoll. */
+export async function fingers(page) {
+  const c = await page.context().newCDPSession(page), on = new Map(), point = (id, [x, y]) => ({ id, x, y, radiusX: 8, radiusY: 8, force: 1 }), send = (type) => c.send('Input.dispatchTouchEvent', { type, touchPoints: [...on].map(([id, q]) => point(id, q)) });
+  const f = {
+    down: (id, x, y) => { on.set(id, [x, y]); return send('touchStart'); },
+    move: async (id, x, y, steps = 5) => { const [a, b] = on.get(id); for (let i = 1; i <= steps; i++) { on.set(id, [a + ((x - a) * i) / steps, b + ((y - b) * i) / steps]); await send('touchMove'); await page.waitForTimeout(12); } },
+    /** `touchEnd` nennt den abgehobenen Finger, alle übrigen bleiben liegen. */
+    up: async (id) => { const q = on.get(id); on.delete(id); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: on.size ? [point(id, q)] : [] }); },
+    tap: async (id, x, y, ms = 40) => { await f.down(id, x, y); await page.waitForTimeout(ms); await f.up(id); },
+  };
+  return f;
+}
+/** Prüfung mit Protokoll; shots.mjs meldet den Fehler. */
+export const need = (ok, text) => { if (!ok) throw new Error('Prüfung: ' + text); console.log('   ok ', text); };
+/** Mitte des ersten passenden Elements */
+export const mid = async (page, sel) => { const b = await page.locator(sel).first().boundingBox(); if (!b) throw new Error('fehlt: ' + sel); return [b.x + b.width / 2, b.y + b.height / 2]; };

@@ -2,9 +2,9 @@ import type { Deck } from '../deck';
 import { inBox, type TouchLayout } from './layout';
 import type { Stick } from './stick';
 
-const TAP_MS = 280, TAP_MOVE = 12, LONG_MS = 520, FRESH_MS = 220;
+const TAP_MS = 280, TAP_MOVE = 12, LONG_MS = 520, FRESH_MS = 220, PINCH = 190;
 type Role = 'stick' | 'free' | 'gesture' | 'dead';
-interface Finger { id: number; x: number; y: number; x0: number; y0: number; t0: number; role: Role; moved: boolean; timer: number }
+interface Finger { id: number; x: number; y: number; x0: number; y0: number; t0: number; role: Role; moved: boolean; timer: number; /** war Joystick, bevor eine Geste daraus wurde */ thumb: boolean }
 
 /** Freie Spielfläche: Joystick, Antippen, langes Drücken und Zoomen mit zwei Fingern. Jeder Finger behält seine Rolle bis zum Abheben. */
 export class Surface {
@@ -17,19 +17,18 @@ export class Surface {
   private down = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') return; this.deck.used('touch'); if (!this.deck.enabled) return;
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* Finger schon wieder weg */ }
-    const now = e.timeStamp, x = e.clientX, y = e.clientY, l = this.layout(), f: Finger = { id: e.pointerId, x, y, x0: x, y0: y, t0: e.timeStamp, role: 'free', moved: false, timer: 0 };
-    const gesture = this.count('gesture'), partner = [...this.fingers.values()].find((o) => (o.role === 'free' || o.role === 'stick') && !o.moved && now - o.t0 < FRESH_MS) ?? [...this.fingers.values()].find((o) => o.role === 'free');
+    const now = e.timeStamp, x = e.clientX, y = e.clientY, l = this.layout(), f: Finger = { id: e.pointerId, x, y, x0: x, y0: y, t0: e.timeStamp, role: 'free', moved: false, timer: 0, thumb: false }, zone = inBox(l.stickZone, x, y);
+    // Der Daumen am Joystick bleibt dort, was immer die andere Hand tut. Nur zwei Finger, die fast zugleich dicht beieinander in seiner Fläche landen, sind eine Geste.
+    const all = [...this.fingers.values()], partner = zone ? all.find((o) => o.role === 'stick' && !o.moved && now - o.t0 < FRESH_MS && Math.hypot(o.x - x, o.y - y) < PINCH) : all.find((o) => o.role === 'free');
     if (inBox(l.cluster, x, y, 6)) f.role = 'dead'; // zwischen den Tasten: nichts auslösen
-    else if (gesture >= 2) f.role = 'dead';
-    else if (partner && partner.role !== 'stick' && !inBox(l.stickZone, x, y)) this.pair(partner, f);
-    else if (partner && now - partner.t0 < FRESH_MS) this.pair(partner, f);
-    else if (this.stick.pointer === null && inBox(l.stickZone, x, y)) { f.role = 'stick'; this.stick.begin(f.id, x, y); }
-    else if (this.stick.pointer !== null && inBox(l.stickZone, x, y)) f.role = 'dead';
+    else if (all.some((o) => o.role === 'gesture' && (!zone || inBox(l.stickZone, o.x0, o.y0)))) f.role = 'dead';
+    else if (partner) this.pair(partner, f);
+    else if (this.stick.pointer === null && zone) { f.role = 'stick'; this.stick.begin(f.id, x, y); }
+    else if (zone) f.role = 'dead';
     else f.timer = window.setTimeout(() => { if (f.role === 'free' && !f.moved && this.fingers.get(f.id) === f) { f.role = 'dead'; this.deck.ping(f.x, f.y); } }, LONG_MS);
     this.fingers.set(f.id, f);
   };
-  private pair(a: Finger, b: Finger) { if (a.role === 'stick') this.stick.end(); clearTimeout(a.timer); a.role = b.role = 'gesture'; }
-  private count(r: Role) { let n = 0; for (const f of this.fingers.values()) if (f.role === r) n++; return n; }
+  private pair(a: Finger, b: Finger) { if (a.role === 'stick') { this.stick.end(); a.thumb = true; } clearTimeout(a.timer); a.role = b.role = 'gesture'; }
 
   private move = (e: PointerEvent) => {
     const f = this.fingers.get(e.pointerId); if (!f) return; const other = f.role === 'gesture' ? [...this.fingers.values()].find((o) => o !== f && o.role === 'gesture') : undefined;
@@ -42,7 +41,7 @@ export class Surface {
     const f = this.fingers.get(id); if (!f) return; this.fingers.delete(id); clearTimeout(f.timer);
     if (f.role === 'stick' && this.stick.pointer === id) this.stick.end();
     if (clean && !f.moved && at - f.t0 < TAP_MS && (f.role === 'free' || f.role === 'stick')) this.taps.push({ x: f.x, y: f.y, soft: f.role === 'stick' });
-    if (f.role === 'gesture') for (const o of this.fingers.values()) if (o.role === 'gesture') o.role = 'dead';
+    if (f.role === 'gesture') for (const o of this.fingers.values()) if (o.role === 'gesture') { if (o.thumb && this.stick.pointer === null) { o.role = 'stick'; this.stick.begin(o.id, o.x, o.y); } else o.role = 'dead'; }
   }
   lift() { for (const id of [...this.fingers.keys()]) this.up(id, false); if (this.stick.pointer !== null) this.stick.end(); }
   clear() { this.taps.length = 0; this.zoom = 0; }

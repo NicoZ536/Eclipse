@@ -29,4 +29,6 @@ export function deadzone(x: number, y: number, inner = 0.18, outer = 0.92): { x:
   const l = Math.hypot(x, y); if (l <= inner) return { x: 0, y: 0, len: 0 };
   const k = Math.min(1, (l - inner) / (outer - inner)); return { x: (x / l) * k, y: (y / l) * k, len: k };
 }
+/** Tasten, die Browser oder Betriebssystem gehören: Sie lassen sich nicht belegen, weil sie nie zuverlässig ankommen. */
+export const reservedKey = (code: string): boolean => /^(?:Meta|OS|Browser|Audio|Media|Launch|Volume|Fn|Power|Sleep|WakeUp|Eject)|^(?:F5|F11|F12|ContextMenu|PrintScreen|NumLock|ScrollLock|Unidentified)$/.test(code);
 export const isTyping = (t: EventTarget | null) => t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || (t instanceof HTMLInputElement && !['range', 'checkbox', 'radio', 'button'].includes(t.type));

@@ -5,12 +5,11 @@ import { abilityCost, canAfford, entryHint, learnables, learnBlock, unlockAbilit
 import { Enemies, Regions, Synergies } from '../../sim/registry';
 import type { Ui, View } from '../core/ctx';
 import { h, type Child } from '../core/dom';
-import { DIFFICULTY_NAME, num1 } from '../core/format';
+import { DIFFICULTY_NAME, nbsp, num1 } from '../core/format';
 import { empty, iconBtn } from '../core/widgets';
 import { ELEMENT_COLOR, ELEMENT_NAME, engraved, icon } from '../icons/icon';
 import { affinities, bestiary, FAMILY, loreGroups, ROLE, synergyCues, visions, type Cue } from './buildings/library';
 import { actBar, buildingView, detail, hush, split, type BuildingView } from './buildings/shared';
-import { glue } from './buildings/travel';
 import { vignetteSvg } from './buildings/vignettes';
 
 const KIND: Record<Learnable['kind'], { many: string; one: string }> = { ability: { many: 'Fähigkeiten', one: 'Fähigkeit' }, ultimate: { many: 'Ultimative Fähigkeiten', one: 'Ultimative Fähigkeit' }, special: { many: 'Spezialgegenstände', one: 'Spezialgegenstand' } };
@@ -28,9 +27,9 @@ export function archivePanel(ui: Ui, arg?: string): View {
     const state = (l: Learnable) => (known(l) ? h('span.good', 'Erlernt') : ready(l) ? h('span.gold', 'Bereit zum Erlernen') : learnBlock(p, c, l.id));
     const list = h('div.bl-grid.scroll', { 'data-keep': 'teach' }, (['ability', 'ultimate', 'special'] as const).map((k) => { const of = all.filter((l) => l.kind === k); return of.length ? [h('h4', KIND[k].many), h('div.ar-rows', of.map((l) => row('teach', l.id, l === cur, rune(l), l.name, state(l), known(l) ? icon('check', undefined, 'good') : ready(l) ? null : icon('lock', undefined, 'faint'), known(l) || ready(l) ? '' : 'far')))] : null; }));
     const d = cur.def, fact = (k: string, v: string) => h('li', h('small', k), h('b', v)), cost = abilityCost(p, c, cur.id), done = known(cur);
-    return split(list, detail('teach-' + cur.id, [h('div.al-head', rune(cur), h('div', h('h3', cur.name), h('p.dim', `${KIND[cur.kind].one}${d ? ' · ' + ELEMENT_NAME[d.element] : ''}`))), h('p', glue(d?.desc || sp(cur)?.desc || 'Ihr Wortlaut ist verblasst.')),
+    return split(list, detail('teach-' + cur.id, [h('div.al-head', rune(cur), h('div', h('h3', cur.name), h('p.dim', `${KIND[cur.kind].one}${d ? ' · ' + ELEMENT_NAME[d.element] : ''}`))), h('p', nbsp(d?.desc || sp(cur)?.desc || 'Ihr Wortlaut ist verblasst.')),
       d ? h('ul.ar-facts', cur.kind === 'ultimate' ? fact('Aufladung', 'durch Treffer') : fact('Abklingzeit', d.cooldown ? `${num1(d.cooldown)} s` : 'keine'), d.energy ? fact('Energie', num1(d.energy)) : null, d.stamina ? fact('Ausdauer', num1(d.stamina)) : null, fact('Reichweite', d.aim === 'self' ? 'um dich' : `${num1(d.range)} m`), fact('Ab Level', String(cur.level))) : null, done ? h('p.bl-note', 'Belege sie im Charakterfenster mit einer Taste.') : null],
-    done ? null : actBar(ui, { label: 'Erlernen', icon: 'archive', cost, block: learnBlock(p, c, cur.id), run: () => { ui.act(unlockAbility(cur.id), undefined, 'levelup'); } })));
+    done ? null : actBar(ui, { label: 'Erlernen', icon: 'archive', cost, block: learnBlock(p, c, cur.id), run: () => { pick.teach = cur.id; ui.act(unlockAbility(cur.id), undefined, 'levelup'); } })));
   };
 
   // ---- Aufzeichnungen

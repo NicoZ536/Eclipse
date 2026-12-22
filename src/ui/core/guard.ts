@@ -1,27 +1,63 @@
 /**
  * Schutz vor ungewollten und Rettung verlorener Tastendrücke – einmal für die ganze Oberfläche.
- * 1. Browser erzeugen nur für den ersten Finger ein `click`. Liegt der Daumen auf dem Joystick, wären alle Knöpfe tot;
- *    für weitere Finger lösen wir den Klick selbst aus.
- * 2. Nach einer ausgeführten Spielstand-Aktion (`settle`) ruhen Klicks kurz: Ein Doppeltipp träfe sonst, was nach dem Neuzeichnen
- *    an derselben Stelle liegt. Ausgenommen sind Bedienelemente mit `data-rapid` (z. B. Attributpunkte).
+ * 1. Browser erzeugen nur dann ein `click`, wenn ein einziger Finger aufliegt. Mit dem Daumen auf dem Joystick wären alle Knöpfe tot;
+ *    sobald mehrere Finger beteiligt sind, lösen wir den Klick deshalb selbst aus.
+ * 2. Nach einer ausgeführten Spielstand-Aktion (`settle`) ruht die Stelle, an der getippt wurde: Ein Doppeltipp träfe sonst, was nach
+ *    dem Neuzeichnen dort liegt. Der Rest der Oberfläche bleibt frei. Ausgenommen ist `data-rapid` (z. B. Attributpunkte).
  * 3. Gehaltenes Enter oder Leertaste löst einen Knopf nur einmal aus.
  */
-const SLOP = 14, QUIET_MS = 380, PRESSABLE = 'button,a[href],[role="button"],summary,label';
+const SLOP = 14, QUIET_MS = 380, SEEN_MS = 220, HOLD_MS = 900, NEAR = 56, ECHO_MS = 350;
+const PRESSABLE = 'button,a[href],[role="button"],summary,label';
+
+/** Ort eines Klicks; `key` = ohne Ort, also Tastatur oder Gamepad. */
+export interface Spot { x: number; y: number; key: boolean }
+/** Kurze Ruhe an der Stelle des letzten Klicks. Sie endet frühestens, wenn das Ergebnis zu sehen war: Baut die Aktion die Welt neu auf, dauert das länger. */
+export class Calm {
+  private until = 0; private hold = 0; private at: Spot | null = null;
+  start(now: number, at: Spot | null, ms = QUIET_MS) { this.at = at; this.until = now + ms; this.hold = now + Math.max(ms, HOLD_MS); }
+  /** Das Ergebnis steht auf dem Bildschirm. */
+  seen(now: number) { if (this.hold > now) this.until = Math.max(this.until, Math.min(this.hold, now + SEEN_MS)); this.hold = 0; }
+  /** `t` = Zeitpunkt der Berührung, nicht der Verarbeitung */
+  blocks(t: number, s: Spot) { const a = this.at; return !!a && t < Math.max(this.until, this.hold) && a.key === s.key && (a.key || Math.hypot(a.x - s.x, a.y - s.y) < NEAR); }
+}
+
+interface Finger { el: HTMLElement | null; x: number; y: number; moved: boolean; many: boolean }
 
 export class PressGuard {
-  private quiet = 0; private extra = new Map<number, { el: HTMLElement; x: number; y: number }>();
-  constructor(root: HTMLElement) {
-    root.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'touch' || e.isPrimary) return; const el = (e.target as Element).closest<HTMLElement>(PRESSABLE); if (el) this.extra.set(e.pointerId, { el, x: e.clientX, y: e.clientY });
-    }, true);
-    const end = (e: PointerEvent, fire: boolean) => {
-      const p = this.extra.get(e.pointerId); if (!p) return; this.extra.delete(e.pointerId);
-      if (fire && p.el.isConnected && !p.el.matches(':disabled') && Math.hypot(e.clientX - p.x, e.clientY - p.y) < SLOP) p.el.click();
-    };
-    addEventListener('pointerup', (e) => end(e, true), true); addEventListener('pointercancel', (e) => end(e, false), true);
-    root.addEventListener('click', (e) => { if (performance.now() < this.quiet && !(e.target as Element).closest('[data-rapid]')) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-    addEventListener('keydown', (e) => { if (e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && (e.target as Element | null)?.closest?.(PRESSABLE)) e.preventDefault(); }, true);
+  private calm = new Calm(); private last: (Spot & { t: number }) | null = null; private fingers = new Map<number, Finger>();
+  /** gerade selbst ausgelöst: Schickt der Browser doch noch ein eigenes `click`, zählt es nicht doppelt */ private echo: { el: HTMLElement; until: number } | null = null; private own = 0;
+
+  constructor(private root: HTMLElement) {
+    const on = <K extends keyof WindowEventMap>(t: K, fn: (e: WindowEventMap[K]) => void) => addEventListener(t, fn, true);
+    on('pointerdown', (e) => {
+      this.echo = null; if (e.pointerType !== 'touch') return; if (e.isPrimary) this.fingers.clear(); // ein erster Finger heißt: kein anderer liegt mehr auf
+      const t = e.target instanceof Element && root.contains(e.target) && !e.target.closest('.touch-layer') ? e.target.closest<HTMLElement>(PRESSABLE) : null, many = this.fingers.size > 0;
+      if (many) for (const f of this.fingers.values()) f.many = true; this.fingers.set(e.pointerId, { el: t, x: e.clientX, y: e.clientY, moved: false, many: many || !e.isPrimary });
+    });
+    on('pointermove', (e) => { const f = this.fingers.get(e.pointerId); if (f && !f.moved && Math.hypot(e.clientX - f.x, e.clientY - f.y) > SLOP) f.moved = true; });
+    on('pointerup', (e) => this.lift(e, true)); on('pointercancel', (e) => this.lift(e, false)); on('blur', () => this.fingers.clear());
+    root.addEventListener('click', this.click, true);
+    on('keydown', (e) => { if (e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && (e.target as Element | null)?.closest?.(PRESSABLE)) e.preventDefault(); });
   }
   /** Nach einer Aktion mit Folgen aufrufen. */
-  settle(ms = QUIET_MS) { this.quiet = performance.now() + ms; }
+  settle(ms = QUIET_MS) {
+    const now = performance.now(), l = this.last; this.calm.start(now, l && now - l.t < 1500 ? l : null, ms);
+    requestAnimationFrame(() => requestAnimationFrame(() => this.calm.seen(performance.now())));
+  }
+
+  private lift(e: PointerEvent, clean: boolean) {
+    const f = this.fingers.get(e.pointerId); if (!f) return; this.fingers.delete(e.pointerId); const el = f.el;
+    if (!clean || !f.many || !el || f.moved || Math.hypot(e.clientX - f.x, e.clientY - f.y) > SLOP || !this.usable(el)) return;
+    this.echo = { el, until: performance.now() + ECHO_MS }; this.own = e.timeStamp;
+    try { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: e.clientX, clientY: e.clientY })); } finally { this.own = 0; }
+  }
+  /** Zwischen Auflegen und Abheben kann sich ein Fenster darübergelegt haben. */
+  private usable(el: HTMLElement) { return el.isConnected && this.root.contains(el) && !el.matches(':disabled') && !el.closest('[inert]'); }
+  private click = (e: MouseEvent) => {
+    const t = e.target as Element, now = performance.now(), at = this.own || e.timeStamp || now, spot: Spot = { x: e.clientX, y: e.clientY, key: e.detail === 0 };
+    const twice = e.isTrusted && e.detail > 0 && !!this.echo && now < this.echo.until && this.echo.el.contains(t);
+    if (twice || (!t.closest('[data-rapid]') && this.calm.blocks(at, spot))) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    // Ein Klick auf ein Etikett erzeugt gleich darauf einen zweiten ohne Ort für das Eingabefeld; er gehört dazu.
+    if (!(spot.key && this.last && now - this.last.t < 4)) this.last = { ...spot, t: now };
+  };
 }

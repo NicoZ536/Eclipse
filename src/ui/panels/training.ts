@@ -3,14 +3,12 @@ import type { WeaponType } from '../../contracts/ids';
 import { Abilities, Classes, Companions } from '../../sim/registry';
 import type { Ui, View } from '../core/ctx';
 import { h } from '../core/dom';
-import { playtime } from '../core/format';
+import { nbsp, playtime } from '../core/format';
 import { btn } from '../core/widgets';
 import { ELEMENT_COLOR, engraved, icon } from '../icons/icon';
 import { lessons, temper, type Device } from './buildings/lessons';
+import { inCoop } from './buildings/partner';
 import { actBar, buildingView, detail, split, type BuildingView } from './buildings/shared';
-
-/** Verbunden mit einem Mitspieler oder gerade dabei */
-export const inCoop = (ui: Ui) => (!!ui.app.session && ui.app.session.role !== 'solo') || ['connected', 'reconnecting'].includes(ui.app.lobby.status);
 
 export function trainingPanel(ui: Ui, arg?: string): View {
   const { app } = ui; let mate: string = app.settings.companion, hero = app.character?.id ?? '', weapon: WeaponType | null = null;
@@ -18,14 +16,14 @@ export function trainingPanel(ui: Ui, arg?: string): View {
     const all = Companions.all(), cur = all.find((c) => c.id === mate) ?? all[0]!, own = app.settings.companion === cur.id, coop = inCoop(ui);
     const list = h('div.tr-mates.scroll', { 'data-keep': 'mates' }, all.map((c) => h('button.tr-mate', { type: 'button', 'aria-pressed': String(c === cur), 'data-fk': c.id, style: `--c:${c.look?.tint ?? 'var(--line)'}`, onclick: () => { ui.click(); mate = c.id; view.redraw(); } }, h('span.tr-crest', engraved(c.id)), h('span', h('b', c.name), h('small', c.role), app.settings.companion === c.id ? h('small.with', coop ? 'Wartet am Feuer' : 'An deiner Seite') : null))));
     const kit = cur.abilities.map((id) => Abilities.find(id)).filter((a) => !!a);
-    return split(list, detail('mate-' + cur.id, [h('div.al-head', h('span.tr-crest', { style: `--c:${cur.look?.tint ?? 'var(--line)'}` }, engraved(cur.id)), h('div', h('h3', cur.name), h('p.dim', cur.role))), h('p', cur.desc), kit.length ? [h('h4', 'Fertigkeiten'), h('ul.kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', engraved(a.icon || a.id, a.element)), h('span', h('b', a.name), a.desc ? h('small', a.desc) : null))))] : null],
-      actBar(ui, { label: own ? 'Begleitet dich' : 'Mitnehmen', icon: own ? 'check' : 'duo', block: coop ? 'Zu zweit ruht dein Begleiter. Er springt ein, wenn dein Partner geht.' : null, settled: own, note: own ? 'Diese Seele geht bereits mit dir.' : 'Tritt sofort in der Zuflucht an deine Seite.', run: () => { ui.audio.ui('success'); app.setCompanion(cur.id); ui.toast(`${cur.name} begleitet dich.`, 'good'); } })), 'mates');
+    return split(list, detail('mate-' + cur.id, [h('div.al-head', h('span.tr-crest', { style: `--c:${cur.look?.tint ?? 'var(--line)'}` }, engraved(cur.id)), h('div', h('h3', cur.name), h('p.dim', cur.role))), h('p', nbsp(cur.desc)), kit.length ? [h('h4', 'Fertigkeiten'), h('ul.kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', engraved(a.icon || a.id, a.element)), h('span', h('b', a.name), a.desc ? h('small', nbsp(a.desc)) : null))))] : null],
+      actBar(ui, { label: own ? 'Begleitet dich' : 'Mitnehmen', icon: own ? 'check' : 'duo', block: coop ? 'Zu zweit ruht dein Begleiter. Er springt ein, wenn dein Partner geht.' : null, settled: own, note: own ? 'Diese Seele geht bereits mit dir.' : 'Tritt sofort in der Zuflucht an deine Seite.', run: () => { ui.audio.ui('success'); ui.keepOpen(() => app.setCompanion(cur.id)); ui.toast(`${cur.name} begleitet dich.`, 'good'); } })), 'mates');
   };
   const heroes = () => {
     const all = app.profile.characters, cur = all.find((c) => c.id === hero) ?? app.character!, cls = Classes.get(cur.classId), active = cur.id === app.character?.id, coop = inCoop(ui);
     const list = h('div.bl-grid.scroll', { 'data-keep': 'heroes' }, h('div.ar-rows', all.map((c) => h('button.bl-row', { type: 'button', 'aria-pressed': String(c === cur), 'data-fk': c.id, style: `--c:${Classes.get(c.classId).color}`, onclick: () => { ui.click(); hero = c.id; view.redraw(); } }, h('span.crest', engraved(c.classId)), h('span', h('b', c.name), h('small', Classes.get(c.classId).name.replace(/^(Der|Die) /, ''), c.id === app.character?.id ? h('span.gold', ', im Einsatz') : null)), h('span.tr-lvl', c.level))),
       h('button.bl-row.far', { type: 'button', disabled: coop, 'data-fk': 'new', onclick: () => { ui.click(); app.go('create'); } }, h('span.crest', icon('plus')), h('span', h('b', 'Neuer Wanderer'), h('small', 'Eine andere Klasse wählen')))));
-    return split(list, detail('hero-' + cur.id, [h('div.al-head', { style: `--c:${cls.color}` }, h('span.crest.big', engraved(cur.classId)), h('div', h('h3', cur.name), h('p.dim', `${cls.name}, Level ${cur.level}`))), h('p', cls.desc), h('dl.facts', [['Spielzeit', playtime(cur.playTime)], ['Expeditionen', cur.stats.runs], ['Siege', cur.stats.victories], ['Bosse besiegt', cur.stats.bosses]].map(([k, v]) => [h('dt', k!), h('dd', v!)])), h('p.bl-note', 'Vorräte, Gebäude und Geschichte teilen sich alle deine Wanderer. Level und Ausrüstung bleiben bei jedem selbst.')],
+    return split(list, detail('hero-' + cur.id, [h('div.al-head', { style: `--c:${cls.color}` }, h('span.crest.big', engraved(cur.classId)), h('div', h('h3', cur.name), h('p.dim', `${cls.name}, Level ${cur.level}`))), h('p', nbsp(cls.desc)), h('dl.facts', [['Spielzeit', playtime(cur.playTime)], ['Expeditionen', cur.stats.runs], ['Siege', cur.stats.victories], ['Bosse besiegt', cur.stats.bosses]].map(([k, v]) => [h('dt', k!), h('dd', v!)])), h('p.bl-note', 'Vorräte, Gebäude und Geschichte teilen sich alle deine Wanderer. Level und Ausrüstung bleiben bei jedem selbst.')],
       actBar(ui, { label: active ? 'Im Einsatz' : 'Wechseln', icon: 'character', block: coop ? 'Zu zweit nicht möglich. Trenne zuerst die Verbindung.' : null, settled: active, note: active ? 'Mit diesem Wanderer bist du gerade hier.' : 'Kommt sogleich ans Feuer.', run: () => { ui.click(); app.selectCharacter(cur.id); app.enterHub(); } })));
   };
   const yard = () => {

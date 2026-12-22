@@ -17,7 +17,7 @@ export function folio(ui: Ui, o: { title: string; icon: string; cls: string; pag
   const nav = h('nav.folio-nav.scroll.xy', { role: 'tablist', 'aria-label': o.title }, tabs), host = h('div.folio-host');
   const show = (id: string) => {
     const at = Math.max(0, o.pages.findIndex((p) => p.id === id)), def = o.pages[at]!; page?.dispose?.(); current = def.id; lastPage.set(o.cls, current); page = def.make(ui);
-    tabs.forEach((t, i) => t.setAttribute('aria-selected', String(i === at)));
+    tabs.forEach((t, i) => { t.setAttribute('aria-selected', String(i === at)); t.toggleAttribute('data-autofocus', i === at); });
     host.replaceChildren(h('div.folio-page.scroll', { role: 'tabpanel', 'aria-label': def.label, tabindex: o.reading ? '0' : undefined }, page.el));
     const tab = tabs[at]!; requestAnimationFrame(() => { if (tab.isConnected) nav.scrollTo({ left: tab.offsetLeft - nav.clientWidth / 2 + tab.offsetWidth / 2, top: tab.offsetTop - nav.clientHeight / 2 + tab.offsetHeight / 2 }); });
   };
