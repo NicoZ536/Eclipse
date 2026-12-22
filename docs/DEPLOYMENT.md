@@ -1,9 +1,9 @@
 # Veröffentlichung und Koop-Infrastruktur
 
-## Spiel: GitHub Pages
-1. Repository → Settings → Pages → *Source*: **GitHub Actions** (einmalig).
-2. Jeder Push auf `main` baut, testet und veröffentlicht (`.github/workflows/pages.yml`).
-3. Adresse: `https://nicoz536.github.io/Eclipse/`
+> Wird abgelöst: Das Spiel zieht auf einen eigenen Server mit Konten um, siehe `SERVER.md`. Neue Stände erscheinen nur noch dort. Die Abschnitte unten beschreiben die Direktverbindung, bis der Umbau zusammengeführt ist.
+
+## Alte Seite: GitHub Pages
+`.github/workflows/pages.yml` läuft nicht mehr von selbst. Die Seite bleibt auf ihrem letzten Stand erreichbar, damit Spielstände über Einstellungen → Export mitgenommen werden können.
 
 Der Build nutzt relative Pfade und läuft auch auf jedem anderen statischen Hoster.
 
