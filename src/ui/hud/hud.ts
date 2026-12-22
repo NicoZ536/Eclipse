@@ -65,7 +65,7 @@ export function createHud(ui: Ui): View {
       fresh = false; if (!sync()) return; f.dt = Math.min(dt, 0.1); f.now += f.dt; fresh = false;
       if (!greeted) { greeted = true; refresh(); if (!titles.region(f)) barks.mute(6, f.now); const ph = session.state.run.phase; if (ph === 'victory' || ph === 'failed') fate.finish(ph === 'victory', f); }
       if ((slowT += dt) >= SLOW) { slowT = 0; slow(); }
-      f.stage = titles.big || intro.playing; setClass(el, 'stage', f.stage);
+      f.stage = titles.big || intro.playing; setClass(el, 'titled', f.stage);
       space.begin(); const foot = ui.render.worldToScreen(f.me.x, 0, f.me.z), head = ui.render.worldToScreen(f.me.x, headHeight(f.me), f.me.z), tall = Math.max(24, foot.y - head.y); space.claim(foot.x, foot.y + 4, tall * 0.7, tall + 8); // der eigene Held bleibt frei
       active().frame?.(f); for (const p of parts) p.frame?.(f);
       setClass(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setClass(el, 'over', session.state.run.phase === 'victory' || session.state.run.phase === 'failed'); setClass(el, 'cinema', intro.playing); setClass(el, 'fallen', f.me.downed);
