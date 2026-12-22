@@ -1,6 +1,6 @@
 /** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
 import type { ClassId, DifficultyId, RegionId, CompanionId, WeaponType } from './ids';
-import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave } from './meta';
+import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
 import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
 
 export type SessionRole = 'solo' | 'host' | 'client';
@@ -18,10 +18,13 @@ export interface GameSession {
 
 export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'lobby' | 'game' | 'result';
 export type NetStatus = 'offline' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
-export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean }
+export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3, 0 = Host; bestimmt Farbe und Reihenfolge */ slot?: number }
+/** Höchstens vier Spieler je Raum, jede Klasse nur einmal */ export const MAX_PLAYERS = 4;
 export interface LobbyState {
   status: NetStatus; role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
   /** Verbindung ohne Server: Kopiertexte zum Austausch */ manual: { offer: string; answer: string } | null;
+  /** Hinweis zum laufenden Verbindungsaufbau; kein Fehler, es geht von selbst weiter */ note?: string | null;
+  /** Gast: Die eigene Klasse ist im Raum schon vergeben. `taken` nennt die belegten Klassen; weiter mit AppApi.coopHero() */ needClass?: { taken: ClassId[] } | null;
 }
 
 /** Einziger Zugang der UI zum Spiel. */
@@ -42,9 +45,11 @@ export interface AppApi {
   setPaused(v: boolean): void;
   exportSave(): string; importSave(text: string): ActionResult;
   /** Ältere Spielstände auf diesem Gerät; wiederherstellen sichert den laufenden Stand zuvor */ backups(): Promise<BackupInfo[]>; restoreBackup(id: string): Promise<ActionResult>;
+  /** Wie sicher der Browser den Stand aufbewahrt */ storage(): StorageState;
   // Koop
   hostCoop(): void; joinCoop(code: string): void; hostManual(): void; joinManual(offer: string): void; acceptManual(answer: string): void;
   setReady(v: boolean): void; leaveCoop(): void;
+  /** Im Raum mit einem anderen eigenen Charakter spielen (nur vor dem Aufbruch); lehnt belegte Klassen ab */ coopHero(characterId: string): ActionResult;
   /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
