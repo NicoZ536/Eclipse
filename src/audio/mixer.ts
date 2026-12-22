@@ -46,17 +46,18 @@ export class Mixer {
     const front = low(), behind = low(), rest = g(); slide.rest.connect(rest); front.connect(slide.rest); dark.connect(rest);
     ducks.boss.gain.value = 1; const boss = g(dbToGain(BOSS)); boss.connect(ducks.boss).connect(front); this.widen(ducks.foe, WIDE).connect(front);
     this.bedFilter = ctx.createBiquadFilter(); this.bedFilter.type = 'lowpass'; this.bedFilter.frequency.value = DUSK_HZ[0]; this.bedFilter.Q.value = -3; this.bed = this.bedFilter; this.bedFilter.connect(slide.air); slide.air.connect(ducks.world);
-    ducks.world.connect(behind); this.widen(ducks.ally, WIDE).connect(behind); const dim = g(); behind.connect(dim).connect(dark); this.dim = dim;
+    // Der Regler „Klänge“ sitzt vor der Welt, damit er die Umgebung nicht mitnimmt.
+    const world = (this.world = g()), dim = (this.dim = g()); world.connect(ducks.world).connect(behind); this.widen(ducks.ally, WIDE).connect(dim).connect(behind); behind.connect(dark);
     this.hall = g(); this.hallReturn = g(); this.hallTrim = g(); const cut = ctx.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 200; cut.Q.value = -3;
-    this.widen(this.hallReturn.connect(cut).connect(this.hallTrim).connect(ducks.hall), HALL_WIDE).connect(behind);
+    this.widen(this.hallReturn.connect(cut).connect(this.hallTrim).connect(ducks.hall), HALL_WIDE).connect(dim);
     this.music = g(); this.notch = ctx.createBiquadFilter(); this.notch.type = 'peaking'; this.notch.frequency.value = 2000; this.notch.Q.value = 0.7; this.notch.gain.value = 0; this.music.connect(this.notch).connect(ducks.music).connect(slide.music).connect(dark); this.rest = this.squeeze(rest, REST); this.rest.connect(slide.master);
     // Stimme, Oberfläche, Akzente: weder verdichtet noch abgesenkt
     this.voice = g(); this.voice.connect(slide.voice).connect(slide.master); const ui = g(), score = g(); ui.connect(slide.ui).connect(slide.master); this.score = g(); score.connect(this.score).connect(slide.master);
     const shaper = ctx.createWaveShaper(); shaper.curve = clipCurve(); this.squeeze(slide.master, LIMIT).connect(g(1 / CLIP_RANGE)).connect(shaper).connect(out);
-    this.inputs = { own: ducks.own, danger: ducks.danger, boss, foe: ducks.foe, ally: ducks.ally, world: ducks.world, air: slide.air, ui, score };
+    this.inputs = { own: ducks.own, danger: ducks.danger, boss, foe: ducks.foe, ally: ducks.ally, world, air: slide.air, ui, score };
   }
   /** Eingang des gestreamten Weltgrunds */ readonly bed: AudioNode; private bedFilter: BiquadFilterNode; private hallBase = 1; private dark = -1; private notch: BiquadFilterNode; private cleared = false;
-  /** Übriges hinter seiner Verdichtung */ private rest: AudioNode; private dim: GainNode; private score: GainNode;
+  /** Übriges hinter seiner Verdichtung */ private rest: AudioNode; /** Partner und Hall; Welt */ private dim: GainNode; private world: GainNode; private score: GainNode;
   input(b: BusName): AudioNode { return this.inputs[b]; }
   private squeeze(from: AudioNode, s: Squeeze): AudioNode {
     const c = this.ctx.createDynamicsCompressor(), back = this.ctx.createGain(); for (const k of ['threshold', 'ratio', 'knee', 'attack', 'release'] as const) c[k].value = s[k];
@@ -69,7 +70,7 @@ export class Mixer {
   }
   apply(s: Pick<SettingsSave, 'volume' | 'muted'>) {
     const t = this.ctx.currentTime, v = s.volume, set = (g: GainNode, x: number) => g.gain.setTargetAtTime(x, t, 0.05), fx = slider(v.sfx, DEFAULTS.sfx), music = slider(v.music, DEFAULTS.music), { sliders: n } = this;
-    set(n.master, s.muted ? 0 : slider(v.master, DEFAULTS.master)); set(n.close, fx); set(n.rest, fx); set(this.dim, fx); set(n.air, slider(v.ambience ?? DEFAULTS.ambience, DEFAULTS.ambience)); set(n.ui, fx); set(n.music, music); set(this.score, music); set(n.voice, slider(v.voice, DEFAULTS.voice));
+    set(n.master, s.muted ? 0 : slider(v.master, DEFAULTS.master)); set(n.close, fx); set(n.rest, fx); set(this.dim, fx); set(this.world, fx); set(n.air, slider(v.ambience ?? DEFAULTS.ambience, DEFAULTS.ambience)); set(n.ui, fx); set(n.music, music); set(this.score, music); set(n.voice, slider(v.voice, DEFAULTS.voice));
   }
   /** Der Handylautsprecher gibt unter 120 Hz nichts wieder, die Tiefen kosten dort nur Aussteuerung. */
   setOutput(speaker: boolean) {

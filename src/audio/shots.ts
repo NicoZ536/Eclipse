@@ -7,7 +7,7 @@ import { LAUNCH } from './kits';
 /** Vorbei heißt: näher als so viele m */ const CLOSE = 1.6;
 const BY = [{ key: 'by', every: 1 / 3 }], MANY = 3, HEARD = 12;
 const HUM: Partial<Record<Element, number>> = { ice: 1.08, arcane: 1, shadow: 0.88, fire: 0.94, spirit: 1.14, poison: 0.9 };
-/** Geschosse mit eigenem Abschussklang */ const FIRED: Record<string, [name: string, every: number]> = { arrow: ['pj_bow', 0.06], heavy_arrow: ['pj_bow', 0.06], oracle_tear: ['do_tear', 0.05] };
+/** Geschosse mit eigenem Abschussklang */ const FIRED: Record<string, [name: string, every: number, db?: number, rate?: number]> = { arrow: ['pj_bow', 0.06], heavy_arrow: ['pj_bow', 0.06], oracle_tear: ['do_tear', 0.05], echo_tear: ['do_tear', 0.2, -5, 1.18] };
 interface Track { gap: number; done: boolean; seen: number }
 
 /** Geschosse, am Zustand gelesen: Abschuss, Vorbeiflug und das Summen der langsamen. */
@@ -29,6 +29,6 @@ export class Shots {
   private launch(p: Projectile, me: Actor | undefined, desk: Desk) {
     const own = p.ownerId === me?.id, l = LAUNCH[p.look], at = { x: p.x, z: p.z };
     if (p.team === 'heroes') { if (l) desk.play({ name: l[0], bus: own ? 'own' : 'ally', prio: own ? PRIO.normal : PRIO.back, at, rate: l[1], db: own ? 0 : -5, limits: [{ key: l[0], every: 0.05 }] }); return; }
-    const f = FIRED[p.look]; if (f) desk.play({ name: f[0], bus: f[0] === 'do_tear' ? 'boss' : 'foe', prio: PRIO.normal, at, limits: [{ key: f[0], every: f[1] }] });
+    const f = FIRED[p.look]; if (f) desk.play({ name: f[0], bus: f[0] === 'do_tear' ? 'boss' : 'foe', prio: PRIO.normal, at, db: f[2], rate: f[3], limits: [{ key: p.look, every: f[1] }] });
   }
 }

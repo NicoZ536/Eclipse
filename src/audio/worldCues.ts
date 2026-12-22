@@ -63,6 +63,6 @@ export function worldCues(e: SimEvent, g: GameSession, play: (c: Cue) => void) {
     case 'interact': { const n = USE_SOUND[e.kind]; if (!n) break; const i = g.state.interactables?.find((x) => x.id === e.interactableId), tier = i?.data?.tier ?? 1; cue(e.kind === 'chest' ? chestSound(tier) : n, 'world', e.kind === 'chest' ? PRIO.own : N, i ?? actor(e.actorId), { fallback: e.kind === 'chest' ? 'chest' : e.kind === 'lore' ? 'item' : undefined }); break; }
     case 'gate': { const t = g.state.gates?.find((x) => x.id === e.gateId), n = t && gateSound(t, e.closed); if (n) cue(n, 'world', PRIO.own, t); break; }
     case 'ping': cue('ping_mark', 'ui', PRIO.own, e, { level: 'ear' }); break;
-    case 'denied': if (e.playerId === me && e.reason !== 'cooldown') cue('ui_deny', 'ui', N); break;
+    case 'denied': if (e.playerId === me && !/^(cooldown|stamina|energy)$/.test(e.reason)) /* dort meldet sich der Held selbst (self.ts) */ cue('ui_deny', 'ui', N); break;
   }
 }

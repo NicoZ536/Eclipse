@@ -100,7 +100,7 @@ class AudioEngine implements AudioApi {
   }
   handle(e: SimEvent, g: GameSession) {
     if (!this.ctx) return; this.sync(g); const me = g.localId;
-    if (e.type === 'bossDown') this.player.silence(DEATH.cut); this.score.handle(e, g, this.ctx.currentTime);
+    if (e.type === 'bossDown') { this.player.silence(DEATH.cut); if (this.speech.dialog === null) this.speech.stop(); } this.score.handle(e, g, this.ctx.currentTime);
     for (const p of this.parts) p.handle?.(e, g, this.desk);
     if (e.type === 'dialog') { if (e.playerId === me) this.speech.say(e.dialog.text, e.dialog.id); }
     else if (e.type === 'dialogClose') { if (e.playerId === me && this.speech.dialog === e.id) this.speech.stop(); }
@@ -108,7 +108,7 @@ class AudioEngine implements AudioApi {
     else if (e.type === 'room') { if (e.what === 'cleared') this.mood.cleared(); }
     else if (e.type === 'bark') {
       const a = g.state.actors.find((x) => x.id === e.actorId), d = a ? Math.hypot(a.x - this.player.ear.x, a.z - this.player.ear.z) : 0;
-      if (a?.boss || d < 40) this.speech.call(e.text, a?.boss || d < 12 ? 1 : 1 / (1 + ((d - 12) / 10) ** 2), !!a?.boss);
+      if (a?.boss || d < 40) this.speech.call(e.text, a?.boss || d < 12 ? 1 : 1 / (1 + ((d - 12) / 10) ** 2), !!a?.boss, e.text.endsWith('JETZT!'));
     }
   }
   update(g: GameSession | null, screen: ScreenId, dt: number) {

@@ -21,8 +21,12 @@ describe('Einstellungen des Klangs', () => {
   });
   it('Vorgaben des Mischpults und des Spielstands stimmen überein', () => { expect(defaultSettings().volume).toEqual(DEFAULTS); });
   it('Umgebung regelt nur Betten, Zufall und Dauerquellen; Schritte und Beute hängen an Klänge', () => {
-    const m = mixer(), v = { ...DEFAULTS }; m.apply({ volume: v, muted: false }); expect(path(m, 'air')).toBeCloseTo(0, 6); expect(m.input('air')).not.toBe(m.input('world')); expect((m.input('air') as any).to).toEqual([m.input('world')]); expect((m.bed as any).to).toEqual([m.input('air')]);
+    const m = mixer(), v = { ...DEFAULTS }; m.apply({ volume: v, muted: false }); expect(path(m, 'air')).toBeCloseTo(0, 6); expect(m.input('air')).not.toBe(m.input('world')); expect((m.input('air') as any).to[0]).toBe((m.input('world') as any).to[0]); /* gleiche Absenkung für beide */ expect((m.bed as any).to).toEqual([m.input('air')]);
     m.apply({ volume: { ...v, ambience: 0 }, muted: false }); expect((m.input('air') as any).gain.value).toBe(0); expect((m.input('world') as any).gain.value).toBe(1); expect(path(m, 'rest')).toBeCloseTo(0, 6); m.apply({ volume: { ...v, ambience: undefined }, muted: false }); expect(path(m, 'air')).toBeCloseTo(0, 6);
+  });
+  it('„Klänge“ auf null lässt die Umgebung stehen, und umgekehrt', () => {
+    const m = mixer(), muted = (b: 'air' | 'world' | 'own' | 'ally') => { const seen = new Set<any>(), walk = (n: any): boolean => { if (!n || seen.has(n)) return false; seen.add(n); if (n.gain?.value === 0 && !n.type) return false; return !n.to?.length || n.to.some(walk); }; return !walk(m.input(b)); };
+    m.apply({ volume: { ...DEFAULTS, sfx: 0 }, muted: false }); expect([muted('world'), muted('ally'), muted('own'), muted('air')]).toEqual([true, true, true, false]); m.apply({ volume: { ...DEFAULTS, ambience: 0 }, muted: false }); expect([muted('world'), muted('own'), muted('air')]).toEqual([false, false, true]);
   });
   it('Fenster und Pause legen Welt und Musik zurück, nie Eigenes und Gefahr', () => { for (const n of ['window', 'pause'] as const) { expect(Object.keys(DUCKS[n].db)).not.toEqual(expect.arrayContaining(['own'])); expect((DUCKS[n].db as any).danger).toBeUndefined(); expect(DUCKS[n].hold).toBeNull(); } });
 });

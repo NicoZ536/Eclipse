@@ -159,6 +159,12 @@ describe('Sprache', () => {
     voiced('A'); const talk = vi.spyOn(Ducking.prototype, 'hold'), last = () => talk.mock.calls.filter((c) => c[0] === 'speech').at(-1)?.[1], g = session(), a = createAudio(); await tap(a); await frames(a, g, 'game', 1); expect(last()).toBe(false);
     a.handle(dialog('A'), g); await flush(); await frames(a, g, 'game', 1); expect(last()).toBe(true); a.handle({ type: 'dialogClose', playerId: 1, id: 'd' }, g); await frames(a, g, 'game', 1); expect(last()).toBe(false);
   });
+  it('ein Boss redet aus; nur sein jüngster Satz wartet, und nur kurz', async () => {
+    voiced('A', 'B', 'C', 'D', 'JETZT!'); const g = session(), a = createAudio(); (g.state.actors as any[]).push({ ...hero(), id: 9, defId: 'hollow_stag', boss: { id: 'hollow_stag', phase: 1 } }); const say = async (text: string) => { a.handle({ type: 'bark', actorId: 9, text } as SimEvent, g); await flush(); }, end = async () => { started.at(-1)!.src.onended?.(); await flush(); }; await tap(a);
+    await say('A'); await say('B'); await say('C'); expect(files()).toEqual(['A.mp3']); expect(started[0]!.src.stopped).toBe(false); await end(); expect(files()).toEqual(['A.mp3', 'C.mp3']);
+    await say('D'); ctx.currentTime += 3; await end(); expect(files()).toEqual(['A.mp3', 'C.mp3']); // zu spät, der Augenblick ist vorbei
+    await say('A'); await say('JETZT!'); expect(files().at(-1)).toBe('JETZT!.mp3'); await say('B'); a.handle({ type: 'bossDown', bossId: 'hollow_stag' } as unknown as SimEvent, g); expect(started.at(-1)!.src.stopped).toBe(true); await end(); expect(files().at(-1)).toBe('JETZT!.mp3'); await say('D'); expect(files().at(-1)).toBe('D.mp3');
+  });
   it('hält höchstens sechs dekodierte Zeilen', async () => {
     const t = Array.from({ length: 7 }, (_, i) => `Z${i}`); voiced(...t); const g = session(), a = createAudio(); await tap(a); for (const x of t) { a.handle(dialog(x), g); await flush(); } expect(fetches).toHaveLength(7);
     a.handle(dialog('Z6'), g); await flush(); expect(fetches).toHaveLength(7); a.handle(dialog('Z0'), g); await flush(); expect(fetches).toHaveLength(8);

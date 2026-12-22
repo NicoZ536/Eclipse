@@ -58,6 +58,15 @@ describe('Ereignisse zu Klängen', () => {
   });
   it('leichte Hiebe klingen nach der Waffe', () => { const of = (id: string) => lightSound(Abilities.get(id)); expect(of('hammer_l1')).toBe('wp_hammer'); expect(of('cursedbook_l2')).toBe('wp_cursedbook'); expect(of('crystal_l1')).toBe('wp_crystal2'); });
   it('Effekte: eigener Klang, Zerbrochenes, Geschosse nach Element', () => { const fx = (n: string, element = 'fire') => names({ type: 'fx', fx: n, x: 3, z: 0, r: 1, element }, g()); expect(fx('meteor_impact')).toEqual(['meteor_impact']); expect(fx('break_urn')).toEqual(['break_urn']); expect(fx('break_crate')).toEqual(['break_object']); expect(fx('impact_ice_bolt', 'ice')).toEqual(['imp_ice']); expect(fx('explosion')).toEqual(['ex_small']); expect(fx('rune_on')).toEqual(['rune_on']); });
+  it('Segen, Legendäres und Wunder klingen; wer dem Tod entgeht, hört es selbst', () => {
+    for (const n of ['bursting_husk', 'prism_tear', 'echo_blade', 'grave_choir', 'set_ash_voices', 'portal_pull']) { const l = names({ type: 'fx', fx: n, x: 3, z: 0, r: 1, element: 'shadow' }, g()); expect(l, n).toHaveLength(1); expect([...CORE, ...RARE], n).toContain(l[0]); }
+    for (const n of ['last_stand', 'last_watch']) { expect(cues({ type: 'fx', fx: n, x: 0, z: 0, r: 3, element: 'spirit' }, g())).toMatchObject([{ name: 'revive', bus: 'own', prio: PRIO.key }]); expect(cues({ type: 'fx', fx: n, x: 5, z: 0, r: 3, element: 'spirit' }, g())).toMatchObject([{ name: 'revive', bus: 'ally' }]); }
+  });
+  it('eine Ablehnung klingt einmal', () => { for (const reason of ['stamina', 'energy', 'cooldown', 'range', 'none']) expect(names({ type: 'denied', playerId: 1, reason }, g()), reason).toHaveLength(1); });
+  it('Spiegelbilder des Orakels kündigen sich an und werfen hörbar', () => {
+    const image = act(7, { kind: 'summon', defId: 'mirror_image', x: 4, action: { id: 'do_echo', phase: 'windup', t: 0.1, windup: 0.9, active: 0.1, targetId: 1 } }), s = g(image), l: Cue[] = [], c = new Combat(), d = deskOf(l); c.update(scene(s), d); expect(l.map((x) => x.name)).toEqual(['dg_magic']); expect(l[0]!.db!).toBeLessThan(0);
+    l.length = 0; image.action = null; for (let i = 0; i < 3; i++) (s.state.projectiles as any[]).push({ id: i, team: 'foes', ownerId: 7, look: 'echo_tear', element: 'ice', speed: 5.5, x: 4, z: 0 }); c.update(scene(s, { now: 2 }), d); expect(l.filter((x) => x.name === 'do_tear').length).toBeGreaterThan(0); expect(l.every((x) => x.name !== 'do_tear' || x.limits![0]!.every === 0.2)).toBe(true);
+  });
   it('Beute klingt nach Seltenheit', () => { const n = (rarity: string) => names({ type: 'pickup', playerId: 1, kind: 'item', item: { rarity } }, g())[0]; expect(['common', 'rare', 'epic', 'legendary', 'mythic'].map(n)).toEqual(['item', 'item_rare', 'item_epic', 'legendary', 'item_mythic']); });
   it('jeder Bus bekommt, was zu ihm gehört: Eigenes, Partner, Gegner, Boss, Gefahr', () => {
     const ally = act(3, { kind: 'companion', team: 'heroes', defId: 'c_hunter' }), s = g(act(2), ally, act(4, { boss: { id: 'ash_tyrant', phase: 1, transition: 0 }, defId: 'ash_tyrant' })), bus = (e: any) => cues(e, s).map((c) => `${c.name}:${c.bus}`);

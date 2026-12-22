@@ -18,11 +18,11 @@ export const GEFAHR: Record<string, Sign | null> = {
     dg_blade: 'lost_claw lost_lunge ra_kick ck_cleave ck_bash co_sweep dr_slam dr_grab sh_slash sh_backstab sl_scratch sl_leap tb_bite ef_slash se_bite hs_gore hs_toss hs_kick fg_cleave fg_backswing at_sweep do_lash eh_lash',
     dg_ground: 'co_quake tp_wave mw_mist as_pool ea_rifts dr_spew hs_hoof hs_roots fg_wave fg_pools do_geysers do_tide do_crosstide at_fissures at_ashrain at_hunt at_flood eh_thorns eh_rifts eh_fold eh_nova eh_echo_guardian eh_echo_oracle',
     dg_shot: 'ra_shot ra_volley tb_spikes co_boulder at_sparks',
-    dg_magic: 'mw_bolt mw_hex tp_bolt ea_orb as_embers do_tears fg_crescent eh_spiral',
+    dg_magic: 'mw_bolt mw_hex tp_bolt ea_orb as_embers do_tears do_echo fg_crescent eh_spiral',
     dg_charge: 'tb_charge ef_dash hs_bound hs_charge hs_mistrun hs_stampede fg_shadowrush eh_echo_stag',
     dg_fuse: 'ef_detonate', dg_pull: 'se_drain se_burst do_undertow', dg_beam: 'ea_beam do_gaze eh_beams', dg_call: 'mw_call as_rally tp_mend tp_veil hs_call at_call',
   }),
-  ea_blink: null, sh_shadowstep: null, hs_vanish: null, fg_fade: null, fg_judgement: null, do_fade: null, do_mirrors: null, do_drown: null, do_echo: null, at_forge: null, eh_dusk: null, eh_sealed: null,
+  ea_blink: null, sh_shadowstep: null, hs_vanish: null, fg_fade: null, fg_judgement: null, do_fade: null, do_mirrors: null, do_drown: null, at_forge: null, eh_dusk: null, eh_sealed: null,
 };
 /** Zeichen einer Fähigkeit; Unbekanntes warnt nach Blockbarkeit */
 export const signOf = (d: Pick<AbilityDef, 'id' | 'unblockable'>): Sign | null => (d.id in GEFAHR ? GEFAHR[d.id]! : d.unblockable ? 'dg_red' : 'dg_blade');
@@ -50,7 +50,7 @@ export const BOSS_CUES: Record<string, [say: string, hit: string]> = {
 export const strikeOf = (defId: string): string | null => { const b = BEING[defId], f = Enemies.find(defId)?.family; return b === 'drowned' ? 'fa_drowned' : b === 'ember' ? 'fa_ember' : b && f ? `en_${f}_attack` : null; };
 
 /** So nah betrifft mich, was anderen gilt */ const CLOSE = 6;
-const LEVEL = { mine: 0, near: -8, far: -8, zone: -5 } as const;
+const LEVEL = { mine: 0, near: -8, far: -8, zone: -5, minor: -5 } as const;
 /** Höchstens so viele Ansagen zugleich, davon gleiche */ const MANY = 3, ALIKE = 2;
 /** Ansage lohnt nur mit so viel Rest */ const WORTH = 0.18;
 /** Länge des „jetzt“ und Vorlauf der Planung */ export const GO_LEN = { dg_red_go: 0.28, dg_blade_go: 0.2 } as const; const LEAD = 0.05;
@@ -75,14 +75,14 @@ export class Danger {
     const me = s.me, frame = ++this.frame; let threat = false;
     for (const a of s.g.state.actors) {
       const act = a.action; if (a.team !== 'foes' || !act || a.dead) continue; const late = LATE.has(act.id); if (act.phase !== 'windup' && !(late && act.phase === 'active')) continue;
-      const d = Abilities.find(act.id); if (!d || a.kind === 'summon') continue; let l = this.alarms.get(a.id);
+      const d = Abilities.find(act.id); if (!d) continue; const minor = a.kind === 'summon'; if (minor && !GEFAHR[act.id]) continue; /* Spiegelbilder melden sich leiser und ohne „jetzt“ */ let l = this.alarms.get(a.id);
       if (l && (l.ability !== act.id || act.t < l.t - 0.2)) { this.drop(l, desk); l = undefined; }
       const sign = signOf(d), say = a.boss ? BOSS_CUES[act.id]?.[0] ?? '' : BEING[a.defId] ? `fw_${BEING[a.defId]}` : '';
-      if (!l) { if (!sign && !say) continue; this.alarms.set(a.id, (l = { id: `dg:${a.id}`, ability: act.id, t: act.t, sign: sign ?? 'dg_call', mine: false, left: 0, db: 0, on: false, due: 0, seen: frame, lead: !sign || placed(d) ? '' : sign, go: goOf(d), x: 0, z: 0, gap: 0, being: say, boss: !!a.boss })); }
+      if (!l) { if (!sign && !say) continue; this.alarms.set(a.id, (l = { id: `dg:${a.id}`, ability: act.id, t: act.t, sign: sign ?? 'dg_call', mine: false, left: 0, db: 0, on: false, due: 0, seen: frame, lead: !sign || placed(d) ? '' : sign, go: minor ? null : goOf(d), x: 0, z: 0, gap: 0, being: say, boss: !!a.boss })); }
       l.t = act.t; l.seen = frame; l.left = Math.max(0, (act.windup + (late ? act.active : 0) - act.t) / slowed(a)); l.x = a.x; l.z = a.z;
       l.gap = me ? Math.hypot(a.x - me.x, a.z - me.z) : 0; l.mine = !!me && !me.dead && threatens(d, a, me);
       if (l.mine) { if (l.lead) threat = true; if (l.go) this.call(l, s, desk); }
-      if (!l.on && l.left > WORTH) { const loud = l.mine || l.gap < CLOSE || l.boss || l.sign === 'dg_red'; if (loud) { l.db = l.mine ? LEVEL.mine + nearer(l.gap) : l.gap < CLOSE ? LEVEL.near : LEVEL.far; this.wait.push(l); } }
+      if (!l.on && l.left > WORTH) { const loud = l.mine || l.gap < CLOSE || l.boss || l.sign === 'dg_red'; if (loud) { l.db = l.mine ? LEVEL.mine + nearer(l.gap) : l.gap < CLOSE ? LEVEL.near : LEVEL.far; if (minor) l.db += LEVEL.minor; this.wait.push(l); } }
     }
     for (const [id, l] of this.alarms) if (l.seen !== frame) { this.alarms.delete(id); const a = s.g.state.actors.find((x) => x.id === id), done = a && !a.dead && a.action?.id === l.ability; if (!done && l.left > 0.04) this.drop(l, desk); }
     if (this.wait.length) { this.wait.sort((a, b) => +b.mine - +a.mine || a.left - b.left); for (const l of this.wait) this.say(l, desk); this.wait.length = 0; }

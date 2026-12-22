@@ -9,6 +9,8 @@ import { MATERIAL, familyOf, impactSound } from './hits';
 export const FOE_FX: Record<string, [name: string, db: number, every: number]> = {
   explosion: ['ex_small', 0, 0.1], ignition: ['imp_fire', 5, 0.1], plague_burst: ['imp_poison', 6, 0.1], lightning_strike: ['lightning_strike', 0, 0.1], syn_thunderstorm: ['lightning_strike', -2, 0.15], flood_burst: ['flood_burst', 0, 0.3], water_wave: ['imp_ice', 6, 0.2], meteor_impact: ['meteor_impact', -2, 0.1],
   slam: ['slam', -3, 0.1], totem_slam: ['slam', -4, 0.1], shield_break: ['el_shield_pop', 0, 0.2], shock: ['slam', -4, 0.15], curse_leap: ['imp_dark', 2, 0.2], poison_leap: ['imp_poison', 2, 0.2], frost_spread: ['imp_ice', 2, 0.2],
+  // Segen, Legendäres und Sätze: kleine Entladungen am Ziel
+  bursting_husk: ['imp_dark', 6, 0.1], prism_tear: ['imp_arcane', 5, 0.1], echo_blade: ['by_sharp', 3, 0.1], grave_choir: ['imp_soul', 4, 0.2], set_ash_voices: ['imp_fire', 6, 0.1], portal_pull: ['portal', -6, 0.5],
 };
 /** Gegner: Schlag beim Wirken, Tod, Taumeln, Auftauchen und die Eigenheiten der Elite. Bosse übernimmt bossClock.ts. */
 export class Foes {
