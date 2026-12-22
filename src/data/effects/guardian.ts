@@ -5,6 +5,7 @@ import type { World } from '../../sim/World';
 import { dist } from '../../core/math';
 import { effectsOf } from '../../sim/combat/effects';
 import { burst } from '../../sim/combat/kit';
+import type { DamageSpec } from '../../sim/combat/damage';
 import { effect, flags } from './build';
 
 // ------------------------------------------------------------ Geliehene Auren
@@ -36,27 +37,34 @@ function oathOf(w: World, a: Actor): { link: Oath; keeper: Actor } | null {
   const keeper = w.actor(link.by);
   return w.isAlive(keeper) ? { link, keeper } : null;
 }
+/** Getragener Schaden lässt dem Wächter immer den letzten Lebenspunkt, ohne „Letzter Stand“ zu verbrauchen. */
+const STEADFAST: EffectDef = { id: 'g_aura_steadfast', onLethal: ({ a }) => { if (!a.mem.g_oathBusy) return false; a.hp = Math.min(a.hp, 1); return true; } };
 /** Blutschwur: mindert den Schaden des Partners und lädt den fehlenden Teil dem Wächter auf (nie tödlich). */
 export const OATH: EffectDef = {
   id: 'g_aura_oath',
   incoming: ({ w, a }) => 1 - (oathOf(w, a)?.link.share ?? 0),
   onHurt: ({ w, a, amount }) => {
     const o = oathOf(w, a); if (!o) return;
-    const { keeper, link } = o, moved = Math.min((amount * link.share) / (1 - link.share), (keeper.hp + keeper.shield) * 0.6);
+    const { keeper, link } = o, moved = (amount * link.share) / (1 - link.share), list = effectsOf(w, keeper);
+    if (!list.some((e) => e.def === STEADFAST)) list.unshift({ def: STEADFAST, value: 1 }); // vor allen anderen Rettungen
     keeper.mem.g_oathBusy = true;
     w.damage(null, keeper, { amount: moved, flat: true, raw: true, element: 'physical', dot: true, linked: true, secondary: true, canCrit: false });
     keeper.mem.g_oathBusy = false;
   },
 };
 
-/** Zorn des Eides: Nahkampftreffer schlagen Schockwellen. mem.g_wrath: { until, next, amount }. */
+/** mem.g_wrath: bonus = zusätzlicher Wellenschaden (0.3 = +30 Prozentpunkte am Ziel). */
+export interface Wrath { until: number; next: number; bonus: number }
+/** Zorn des Eides: Nahkampftreffer schlagen Schockwellen, am Ziel stark, ringsum schwächer. */
 export const WRATH: EffectDef = {
   id: 'g_aura_wrath',
   onHit: ({ w, a, target, tags }) => {
-    const m = a.mem.g_wrath as { until: number; next: number; amount: number } | undefined, now = w.state.time;
+    const m = a.mem.g_wrath as Wrath | undefined, now = w.state.time;
     if (!m || m.until <= now || m.next > now || !tags.includes('melee')) return;
-    m.next = now + 0.25;
-    burst(w, a, target.x, target.z, 2.5, { amount: m.amount, element: 'physical', poise: 12, tags: ['aoe'], ability: 'wrath_of_oath', secondary: true }, 'wrath_wave');
+    m.next = now + 0.4 - 1e-6;
+    const spec: DamageSpec = { amount: 0.25, element: 'physical', poise: 12, tags: ['aoe'], ability: 'wrath_of_oath', secondary: true }, { x, z } = target;
+    burst(w, a, x, z, 2.5, spec, 'wrath_wave', target.id);
+    w.damage(a, target, { ...spec, amount: 0.6 + m.bonus, x, z });
   },
 };
 effect(WARD, OATH, WRATH);
@@ -70,6 +78,8 @@ flags(
   'g_uny_share', // Unerschütterlich: Anteil des Schilds für den Partner (%)
 );
 effect(
+  // „Eherner Wille“: gilt für den Zustand Unerschütterlich, gleich woher er stammt.
+  { id: 'g_uny_might', outgoing: ({ w, a, value }) => (w.has(a, 'fortify') ? 1 + value / 100 : 1) },
   { id: 'g_parry_heal', onParry: ({ w, a, value }) => { w.heal(null, a, (a.stats.maxHp * value) / 100); } },
   { id: 'g_thorns', onHurt: ({ w, a, value, source }) => {
     if (!source || source.team === a.team || (a.mem.g_thornsT ?? 0) > w.state.time || dist(a.x, a.z, source.x, source.z) > 4 + source.radius) return;
@@ -89,9 +99,9 @@ effect(
 
 // ------------------------------------------------------------ Zorn
 flags(
-  'g_bash_crush', // Schildstoß: doppelter Schaden, kein Rückstoß
+  'g_bash_crush', // Schildstoß: mehr Schaden, kein Rückstoß
   'g_charge_fire', // Ansturm: Feuerspur (% Schaden je Tick)
-  'g_wrath_wave', 'g_wrath_dur', // Zorn des Eides: Wellenschaden (Prozentpunkte), Dauer (s)
+  'g_wrath_wave', 'g_wrath_dur', // Zorn des Eides: Wellenschaden am Ziel (Prozentpunkte), Dauer (s)
 );
 effect(
   { id: 'g_kill_heal', onKill: ({ w, a, value }) => { w.heal(null, a, (a.stats.maxHp * value) / 100); } },
@@ -101,7 +111,9 @@ effect(
     onHit: ({ w, a, heavy }) => {
       // Ein Schlag zählt einmal, egal wie viele er trifft.
       if (!heavy || a.mem.g_fury?.tick === w.state.tick) return;
-      a.mem.g_fury = { n: Math.min(5, furyOf(w, a) + 1), until: w.state.time + 6, tick: w.state.tick };
+      const n = Math.min(5, furyOf(w, a) + 1);
+      a.mem.g_fury = { n, until: w.state.time + 6, tick: w.state.tick };
+      w.emit({ type: 'fx', fx: 'oath_fury', x: a.x, z: a.z, r: 0.6 + 0.2 * n, element: 'fire' }); // wächst mit den Stapeln
     } },
 );
 /** Aktuelle Stapel von „Eid der Raserei“. */
@@ -117,11 +129,12 @@ flags(
 );
 effect(
   { id: 'g_dmg_stunned', outgoing: ({ w, target, value }) => (w.has(target, 'stun') ? 1 + value / 100 : 1) },
-  // Jedes Taumeln wird nur einmal gewertet: erkennbar am Aktionsobjekt des Gegners.
+  // Jedes Taumeln wird je Wächter nur einmal gewertet: erkennbar am Aktionsobjekt des Gegners.
   { id: 'g_epicenter', onTick: ({ w, a, value }) => {
+    const key = `g_quake${a.id}`;
     for (const e of w.enemiesOf(a, a.x, a.z, 12)) {
-      if (e.action?.id !== 'stagger' || e.mem.g_quake === e.action) continue;
-      e.mem.g_quake = e.action;
+      if (e.action?.id !== 'stagger' || e.mem[key] === e.action) continue;
+      e.mem[key] = e.action;
       if ((a.mem.g_quakeT ?? 0) > w.state.time) continue;
       a.mem.g_quakeT = w.state.time + 1.5;
       burst(w, a, e.x, e.z, 4, { amount: value / 100, element: 'physical', heavy: true, poise: 40, tags: ['aoe'], secondary: true }, 'epicenter');

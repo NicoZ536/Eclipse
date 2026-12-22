@@ -12,14 +12,20 @@ export function gate(w: World, a: Actor, key: string, lock = 0): boolean {
   a.mem[key] = w.state.time + Math.max(0, lock - 1e-6); return true;
 }
 
-/** Kettenblitz: trifft `first` und springt von dort auf bis zu `jumps` weitere Gegner. `amount` = Anteil der Kraft je Ziel. */
-export function chainBolt(w: World, a: Actor, first: Actor, amount: number, jumps: number) {
+/** Zählt Treffer bis zur nächsten Auslösung; ein Schwung durch mehrere Gegner zählt einmal. Der Aufrufer setzt `mem[key]` zurück. */
+export function countHits(w: World, a: Actor, key: string): number {
+  if (gate(w, a, `${key}Tick`)) a.mem[key] = (a.mem[key] ?? 0) + 1;
+  return a.mem[key] ?? 0;
+}
+
+/** Kettenblitz: trifft `first` und springt von dort auf bis zu `jumps` weitere Gegner. `amount` = Anteil der Kraft, je Sprung mal `keep`. */
+export function chainBolt(w: World, a: Actor, first: Actor, amount: number, jumps: number, keep = 1) {
   const seen = [first.id];
   let from = a, t: Actor | undefined = first;
   for (let i = 0; t && i <= jumps; i++) {
     const x: number = t.x, z: number = t.z;
     w.emit({ type: 'fx', fx: 'chain_lightning', x: from.x, z: from.z, x2: x, z2: z, r: 1, element: 'lightning' });
-    w.damage(a, t, { amount, element: 'lightning', secondary: true, poise: 6, x: from.x, z: from.z });
+    w.damage(a, t, { amount: amount * keep ** i, element: 'lightning', secondary: true, poise: 6, x: from.x, z: from.z });
     from = t; t = w.query(x, z, 6, (b) => b.team !== a.team && !seen.includes(b.id)).sort((p, q) => dist2(p.x, p.z, x, z) - dist2(q.x, q.z, x, z) || p.id - q.id)[0];
     if (t) seen.push(t.id);
   }
@@ -42,24 +48,31 @@ export function performed(a: Actor, key: string): boolean {
 }
 
 // ------------------------------------------------------------ Aufgeladener nächster Angriff
-interface Charge { until: number; act?: ActionState; /** Nahkampf: gilt für alle Treffer derselben Aktion */ multi?: boolean; tick?: number }
+/** `at`: Angriffe, an denen der Bonus hängen kann. Der erste, der trifft, bekommt ihn für alle seine Treffer. */
+interface Charge { until: number; at: { act: ActionState; tags: string[] }[]; spent?: boolean }
+/** So lange nach dem ersten Treffer zählen Nachzügler desselben Angriffs (Geschosse, Zonen) noch mit. */
+const TRAIL = 5;
 /** Lädt einen Bonus für den nächsten Angriff auf. */
-export const charge = (w: World, a: Actor, key: string, dur: number) => { a.mem[key] = { until: w.state.time + dur } satisfies Charge; };
-/** In onCast: bindet die Aufladung an diesen Angriff. Bereits verbrauchte Aufladungen verfallen. */
+export const charge = (w: World, a: Actor, key: string, dur: number) => {
+  a.mem[key] = { until: w.state.time + dur, at: [] } satisfies Charge;
+  w.emit({ type: 'fx', fx: 'charge_ready', x: a.x, z: a.z, r: 0.9, element: 'physical' });
+};
+/** In onCast: merkt diesen Angriff für die Aufladung vor. Wer nicht trifft, verbraucht sie nicht. */
 export function bindCharge(w: World, a: Actor, key: string, d: AbilityDef) {
   const c = a.mem[key] as Charge | undefined; if (!c || !a.action) return;
-  if (c.tick !== undefined || c.until < w.state.time) { a.mem[key] = undefined; return; }
-  c.act = a.action; c.multi = !d.tags.includes('ranged'); c.until = Math.max(c.until, w.state.time + 2.5);
+  // Verbraucht: Dieselbe Fähigkeit noch einmal ist bereits ein neuer Angriff.
+  if (c.until < w.state.time || (c.spent && c.at[0]!.tags === d.tags)) { a.mem[key] = undefined; return; }
+  if (c.spent) return;
+  c.at.push({ act: a.action, tags: d.tags }); c.until = Math.max(c.until, w.state.time + 2.5);
 }
-/** In outgoing: true, solange der Treffer zum aufgeladenen Angriff gehört. */
-export function spendCharge(w: World, a: Actor, key: string): boolean {
-  const c = a.mem[key] as Charge | undefined; if (!c?.act) return false;
-  if (c.tick === undefined) {
-    if (c.until < w.state.time) { a.mem[key] = undefined; return false; }
-    if (c.multi && a.action === c.act && c.act.phase === 'windup') return false; // Treffer älterer Zonen verbrauchen nichts
-    c.tick = w.state.tick; return true;
-  }
-  return c.tick === w.state.tick || (!!c.multi && a.action === c.act);
+/** In outgoing: true, solange der Treffer zum aufgeladenen Angriff gehört. Fähigkeiten reichen ihre `tags` unverändert an Geschosse und Zonen weiter. */
+export function spendCharge(w: World, a: Actor, key: string, tags: string[]): boolean {
+  const c = a.mem[key] as Charge | undefined; if (!c?.at.length) return false;
+  if (c.until < w.state.time) { a.mem[key] = undefined; return false; }
+  const own = c.at.find((b) => (a.action === b.act ? b.act.phase !== 'windup' && b.tags.every((t) => tags.includes(t)) : tags === b.tags));
+  if (!own) return false;
+  if (!c.spent) { c.spent = true; c.at = [own]; c.until = w.state.time + TRAIL; }
+  return true;
 }
 
 // ------------------------------------------------------------ Weitergereichte Effekte

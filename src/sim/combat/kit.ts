@@ -5,17 +5,23 @@ import type { AbilityCtx, StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { lineClear } from '../movement';
+import { wallBetween } from './shapes';
 import { fv } from './effects';
 import type { DamageSpec } from './damage';
 
-export const partnerOf = (w: World, a: Actor): Actor | null => w.heroes.find((h) => h.id !== a.id && h.kind === 'player') ?? w.heroes.find((h) => h.id !== a.id) ?? null;
+/** Der andere Held: Mitspieler vor Begleiter, auch gefallen, aber nicht endgültig tot. Läuft je Treffer, daher ohne Zwischenlisten. */
+export function partnerOf(w: World, a: Actor): Actor | null {
+  let mate: Actor | null = null;
+  for (const h of w.state.actors) { if (h.id === a.id || h.dead) continue; if (h.kind === 'player') return h; if (h.kind === 'companion') mate ??= h; }
+  return mate;
+}
 /** Lebende Helden im Umkreis, auf Wunsch ohne `a`. */
 export const alliesNear = (w: World, a: Actor, x: number, z: number, r: number, self = true) =>
   w.query(x, z, r, (b) => b.team === a.team && (b.kind === 'player' || b.kind === 'companion') && (self || b.id !== a.id));
 
 /** Bestes gegnerisches Ziel: gewähltes Ziel, sonst nahe am Zielpunkt, sonst das nächste in Blickrichtung. */
 export function pickFoe(c: AbilityCtx, range = c.def.range): Actor | null {
-  const { w, a, target } = c, hostile = (b: Actor) => b.team !== a.team;
+  const { w, a, target } = c, hostile = (b: Actor) => b.team !== a.team && !wallBetween(w, a.x, a.z, b.x, b.z);
   if (target && w.isAlive(target) && hostile(target) && dist(a.x, a.z, target.x, target.z) <= range + target.radius + 1) return target;
   const inRange = (b: Actor) => hostile(b) && dist(a.x, a.z, b.x, b.z) <= range + b.radius;
   return w.nearest(c.aimX, c.aimZ, 3, inRange)
@@ -53,7 +59,7 @@ export function blink(w: World, a: Actor, x: number, z: number): boolean {
 /** Flächentreffer um einen Punkt. */
 export function burst(w: World, src: Actor, x: number, z: number, r: number, spec: DamageSpec, fx?: string, except = 0): Actor[] {
   if (fx) w.emit({ type: 'fx', fx, x, z, r, element: spec.element });
-  const list = w.query(x, z, r, (b) => b.team !== src.team && b.id !== except);
+  const list = w.query(x, z, r, (b) => b.team !== src.team && b.id !== except && !wallBetween(w, x, z, b.x, b.z));
   for (const t of list) w.damage(src, t, { ...spec, x, z });
   return list;
 }
@@ -100,7 +106,6 @@ export function field(w: World, a: Actor, o: FieldOpts): Zone {
     mem: { spec: o.spec, every: o.every, pull: o.pull, blockShots: o.blockShots, allies: o.allies, onArm: o.onArm, onTick: o.onTick, onEnd: o.onEnd },
   });
 }
-export const inField = (w: World, x: number, z: number, tag: string) => w.state.zones.find((f) => f.team === 'heroes' && f.t >= f.arm && f.tags.includes(tag) && f.shape.k === 'circle' && dist(f.x, f.z, x, z) <= f.shape.r);
 
 export const spiritsOf = (w: World, a: Actor) => w.state.actors.filter((s) => s.kind === 'summon' && s.ownerId === a.id && !s.dead);
 /** Beschwört einen Geist mit allen Boni des Rufers. `max` begrenzt gleichartige Geister; der älteste weicht. */
