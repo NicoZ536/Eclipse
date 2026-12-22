@@ -17,6 +17,9 @@
 .acc-gone{margin:-.35rem 0 0 1.9rem!important;font-size:max(12px,.94rem);line-height:1.25;text-wrap:balance}
 .acc-checking{color:var(--mist);min-height:44px;display:flex;align-items:center;animation:acc-in .4s both}
 @keyframes acc-in{from{opacity:0}}
+/* Hinter dem Zugang stehen hochkant die hellen Strahlen: Er bekommt eine eigene kleine Tafel. */
+.phone.port .acc-access{align-items:stretch}.phone.port .acc-access>:is(.acc-door,.acc-gone,.acc-checking){align-self:start;width:max-content;max-width:100%;margin:0!important;background:#0b0a10e6!important;border:1px solid var(--edge)}
+.phone.port .acc-door{padding:.15rem .8rem .15rem .6rem!important}.phone.port .acc-gone{margin-top:-1px!important;padding:.4rem .7rem}.phone.port .acc-checking{padding:0 .8rem}
 /* Gesperrt: Der Eintrag tritt zurück, der Grund bleibt lesbar */
 .menu-entry.acc-locked>.icon,.menu-entry.acc-locked b{opacity:.5}.menu-entry.acc-locked:hover,.menu-entry.acc-locked:hover .icon{color:var(--mist)}
 /* Im Spiel meldet nur dieses Zeichen einen offenen Stand: am Menüknopf, in der Pause an den Einstellungen, dort am Reiter. */

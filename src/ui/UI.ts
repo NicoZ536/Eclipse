@@ -132,9 +132,11 @@ class UiShell implements Ui {
   /** Solange etwas offen ist, ruht die Spielsteuerung. Anhalten darf nur eine Welt auf diesem Gerät ohne weitere Menschen; in Räumen läuft sie weiter. */
   private syncInput() {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), game = this.app.screen === 'game';
-    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.seal();
+    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.ground(); this.seal();
     if (game) this.app.setPaused(busy && worldRests(this.app.session));
   }
+  /** Seitengrund in der Farbe dessen, was den unteren Bildrand füllt (shell.css) */
+  private ground() { document.documentElement.classList.toggle('night', this.phone && !!(this.panel || this.desk.open)); }
   /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */
   private seal() {
     const lost = !!this.system?.window, top = lost ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
@@ -198,7 +200,7 @@ class UiShell implements Ui {
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
     this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;
     for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait]] as const) this.root.classList.toggle(c, on);
-    if (was !== `${phone}${portrait}`) this.refresh();
+    this.ground(); if (was !== `${phone}${portrait}`) this.refresh();
   }
   /** `touch`/`mouse`/`gamepad` am Wurzelelement folgen dem zuletzt benutzten Gerät. */
   private device = '';

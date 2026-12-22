@@ -10,4 +10,6 @@
 #ui.touch .btn.ghost:focus-visible{background:none;color:var(--mist)}#ui.touch .btn.ghost:focus-visible::before{display:none}
 #ui.touch .acc-list-acts .btn:focus-visible{background:none}
 #ui.touch .toggle:focus-visible::before{background:var(--edge-hi)}#ui.touch .toggle[aria-checked=true]:focus-visible::before{background:var(--ember)}#ui.touch .toggle:focus-visible::after{inset:calc(50% - .95rem + 1.6px) 1.6px}
-#ui.touch .menu-entry:focus-visible{color:var(--mist)}#ui.touch .menu-entry.main:focus-visible{color:var(--moon)}
+
+/* Safari zeichnet unter seiner schwebenden Leiste den Seitengrund. Füllt ein Fenster das Telefon, trägt der Grund dessen Farbe, sonst bliebe dort ein Streifen. */
+html.night,html.night body{background:var(--night)}

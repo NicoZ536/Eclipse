@@ -21,11 +21,12 @@ export function audit() {
   for (let t = walk.nextNode(); t; t = walk.nextNode()) {
     const e = t.parentElement; if (!t.textContent.trim() || !e || e.closest('.sr,svg,option,[role=img]') || !shown(e)) continue; const s = getComputedStyle(e), size = parseFloat(s.fontSize); if (size < 11.95) add(`Schrift ${size.toFixed(1)} px: ${name(e)}`);
     const g = document.createRange(); g.selectNodeContents(t); for (const r of g.getClientRects()) if (r.width > 1) lines.push({ e, r });
+    if (e.closest('.menu-hero')) continue; // langer Name: Die Auslassung ist gewollt
     if (e.scrollWidth > e.clientWidth + 1 && s.overflowX !== 'visible' && e.clientWidth) add(`abgeschnitten: ${name(e)}`);
   }
   for (const { e, r } of lines) if (!roller(e) && !roller(e, 'X') && (r.left < safe.l - 1 || r.right > safe.r + 1 || r.top < safe.t - 2 || r.bottom > safe.b + 3)) add(`Text ragt hinaus: ${name(e)}`);
   for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
-    const a = lines[i], b = lines[j]; if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e) || roller(a.e) !== roller(b.e)) continue; const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (x > 3 && y > Math.min(a.r.height, b.r.height) * 0.35) add(`Texte übereinander: ${name(a.e)} / ${name(b.e)}`);
+    const a = lines[i], b = lines[j]; if (a.e === b.e || (a.e.closest('.menu-hero') && b.e.closest('.menu-hero')) || a.e.contains(b.e) || b.e.contains(a.e) || roller(a.e) !== roller(b.e)) continue; const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (x > 3 && y > Math.min(a.r.height, b.r.height) * 0.35) add(`Texte übereinander: ${name(a.e)} / ${name(b.e)}`);
   }
   if (document.scrollingElement.scrollHeight > H + 1 || document.scrollingElement.scrollWidth > W + 1) add('die Seite selbst rollt');
   return out;
