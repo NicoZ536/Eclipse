@@ -34,3 +34,23 @@ function reveal(scene: THREE.Scene): () => void {
   });
   return () => { for (const f of undo) f(); };
 }
+
+/**
+ * Bringt fertige Netze vorab auf die Grafikkarte, eines je Bild, statt alle auf einmal beim ersten Auftauchen. Three.js lädt ein Netz erst hoch, wenn es gezeichnet wird:
+ * Dafür steht für ein Bild ein Träger in der Szene, der ein einziges, auf einen Punkt zusammengezogenes Dreieck ohne Farbe und Tiefe zeichnet. Sein Material gleicht dem Tiefendurchgang der Geister, ist also schon übersetzt.
+ */
+export class Uploads {
+  private list: THREE.BufferGeometry[] = []; private known = new WeakSet<THREE.BufferGeometry>(); private carrier: THREE.SkinnedMesh | null = null;
+  constructor(private scene: THREE.Scene) {}
+  add(g: THREE.BufferGeometry) { if (this.known.has(g)) return; this.known.add(g); this.list.push(g); }
+  /** Ausstehendes verwerfen; es darf später erneut angemeldet werden */
+  clear() { for (const g of this.list) this.known.delete(g); this.list.length = 0; this.carrier?.removeFromParent(); }
+  /** Das nächste Netz mit dem kommenden Bild hochladen; false, wenn nichts aussteht. */
+  next(): boolean { const g = this.list.shift(); if (!g) { this.carrier?.removeFromParent(); return false; } const c = (this.carrier ??= makeCarrier()); c.geometry = g; this.scene.add(c); return true; }
+}
+function makeCarrier(): THREE.SkinnedMesh {
+  const mesh = new THREE.SkinnedMesh(undefined, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })), skel = new THREE.Skeleton([], []), size = 32;
+  const t = new THREE.DataTexture((skel.boneMatrices = new Float32Array(size * size * 4)), size, size, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; skel.boneTexture = t; skel.update = () => {}; // lauter Nullen, reicht für jede Knochenzahl
+  mesh.bindMode = THREE.DetachedBindMode; mesh.bind(skel, new THREE.Matrix4()); mesh.scale.setScalar(0); mesh.frustumCulled = false; mesh.castShadow = false;
+  mesh.onBeforeRender = () => mesh.geometry.setDrawRange(0, 3); mesh.onAfterRender = () => mesh.geometry.setDrawRange(0, Infinity); return mesh;
+}

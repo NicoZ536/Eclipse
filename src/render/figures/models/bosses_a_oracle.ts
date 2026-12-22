@@ -44,9 +44,13 @@ type SkinFn = (x: number, y: number, z: number, u: number, v: number) => (string
 const chainOf = (s: Sculpt, n: string): SkinFn => { const f = chainSkin(s.rig, [n]) as SkinFn; return (x, y, z, _u, v) => f(x, y, z, 0.5, v); };
 
 function face(s: Sculpt, lite: boolean) {
-  const h = s.rig.at('head'), H = s.rig.body.head, cy = h[1] + H * 0.5, fn = headShape(s, { gaunt: 1, cheek: 1.3, nose: 0.9, jaw: 1.05, long: 1.12 }), nu = s.seg(22, 12), nv = s.seg(16, 9), part = s.begin({ skin: 'head', crease: 70 }), id: number[][] = [];
-  for (let j = 0; j <= nv; j++) { const row: number[] = []; for (let i = 0; i <= nu; i++) { const q = (i / nu - 0.5) * 2, u = 0.5 + 0.5 * Math.sign(q) * Math.abs(q) ** 1.35, v = Math.min(0.995, Math.max(0.005, j / nv)), x = Math.abs(u - 0.5) * 2; row.push(s.vert(fn(u, v), lite ? MIST_FACE : FACE, 'head', u, 1 - v, 1.4 - 0.4 * bell(x, 0, 0.1) * bell(v, 0.335, 0.012))); } id.push(row); }
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(part); neck(s, SKIN, 0.85);
+  const h = s.rig.at('head'), H = s.rig.body.head, cy = h[1] + H * 0.5, fn = headShape(s, { gaunt: 1, cheek: 1.3, nose: 0.9, jaw: 1.05, long: 1.12 });
+  s.later(() => {
+    const nu = s.seg(22, 12), nv = s.seg(16, 9), part = s.begin({ skin: 'head', crease: 70 }), id: number[][] = [];
+    for (let j = 0; j <= nv; j++) { const row: number[] = []; for (let i = 0; i <= nu; i++) { const q = (i / nu - 0.5) * 2, u = 0.5 + 0.5 * Math.sign(q) * Math.abs(q) ** 1.35, v = Math.min(0.995, Math.max(0.005, j / nv)), x = Math.abs(u - 0.5) * 2; row.push(s.vert(fn(u, v), lite ? MIST_FACE : FACE, 'head', u, 1 - v, 1.4 - 0.4 * bell(x, 0, 0.1) * bell(v, 0.335, 0.012))); } id.push(row); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(part);
+  });
+  neck(s, SKIN, 0.85);
   s.tube([[-H * 0.08, h[1] + H * 0.185, h[2] + H * 0.4], [0, h[1] + H * 0.178, h[2] + H * 0.455], [H * 0.08, h[1] + H * 0.185, h[2] + H * 0.4]], H * 0.02, { c: '#4d5f70', noise: 0, ao: false }, { skin: 'head', seg: 4, steps: 4 });
   hairCap(s, HAIR, { r: 1.12, front: 0.02, back: 1.2 });
   // schmale dunkle Augenbinde teilt die helle Kalkmaske; eine einzige Tintenspur läuft links darunter hervor
