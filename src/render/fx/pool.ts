@@ -6,8 +6,16 @@ import { engraveUniforms } from '../style/engraving';
 export interface FxUniforms { [k: string]: THREE.IUniform }
 /** Figuren im Bild (Ansichtsraum x, y, Radius), über denen große Teilchen nicht stehen bleiben dürfen, und laufende Gegnerflächen (Strecke + Radius). */
 export const FIGS = 12, DANGERS = 10;
+/**
+ * Belegter Teil je Feld des Sprite-Atlas (links, unten, rechts, oben in -1..1), ausgemessen am gebackenen Atlas. Um so viel schmaler wird das Rechteck eines Teilchens:
+ * Striche füllen nur ein Sechstel ihres Felds. Ändert sich ein Sprite in core/textures.ts, hier neu ausmessen.
+ */
+const SPRITE_HULL = new Float32Array([
+  -1, -1, 1, 1, /* Rauch */ -0.9, -0.79, 0.93, 0.78, /* Strich */ -0.18, -1, 0.18, 1, -1, -1, 1, 1, -1, -1, 1, 1, /* Blatt */ -0.47, -1, 0.47, 1, /* Scherbe */ -0.63, -0.95, 0.63, 0.94, /* Flamme */ -0.73, -0.99, 0.7, 0.97,
+  /* Einschlag */ -0.65, -0.81, 0.7, 0.74, /* Blitz */ -0.62, -1, 0.6, 1, -1, -1, 1, 1, /* Fleck */ -0.98, -0.89, 1, 0.86, /* Blase */ -0.74, -0.74, 0.74, 0.74, /* Asche */ -0.34, -1, 0.34, 1, -1, -1, 1, 1, /* Risse */ -0.85, -0.69, 0.8, 0.66,
+]);
 export function fxUniforms(ctx: FxCtx, time: THREE.IUniform): FxUniforms {
-  return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon, uInk: engraveUniforms.uInk,
+  return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon, uInk: engraveUniforms.uInk, uResolution: engraveUniforms.uResolution, uHull: { value: SPRITE_HULL },
     /* flache Felder: Listen von Vektoren packte Three.js bei jedem Programmwechsel neu um */ uFig: { value: Float32Array.from({ length: FIGS * 4 }, (_, i) => (i % 4 < 2 ? 1e4 : 0)) }, uDangA: { value: new Float32Array(DANGERS * 4).fill(1e4) }, uDangR: { value: new Float32Array(DANGERS) } };
 }
 
@@ -25,7 +33,7 @@ vec4 fxProject(vec4 mv, float pull){ vec4 g = projectionMatrix * mv; vec4 z = pr
 float fxHash(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
 uniform vec4 uFig[${FIGS}];
 /** Figuren bleiben lesbar: Großes löst sich nach 0,15 s über ihnen auf. v = Ansichtsraum, h = halbe Größe, t = Alter */
-float fxClear(vec2 v, float h, float t){ float m = 9.; for (int i = 0; i < ${FIGS}; i++) m = min(m, distance(v, uFig[i].xy) - uFig[i].z); return mix(1., smoothstep(0., .4, m - h * .5), smoothstep(.09, .16, t) * smoothstep(.13, .24, h)); }
+float fxClear(vec2 v, float h, float t){ if (h <= .13 || t <= .09) return 1.; float m = 9.; for (int i = 0; i < ${FIGS}; i++) m = min(m, distance(v, uFig[i].xy) - uFig[i].z); return mix(1., smoothstep(0., .4, m - h * .5), smoothstep(.09, .16, t) * smoothstep(.13, .24, h)); }
 `;
 /** Tuschelinie mit fester Kantenglättung: d = Abstand, w = halbe Breite (gleiche Einheit) */
 export const FX_LINE = /* glsl */`

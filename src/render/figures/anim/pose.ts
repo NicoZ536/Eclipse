@@ -21,8 +21,9 @@ export interface Clip {
   /** phased: 0..1 Ausholen, 1..2 Schlag, 2..3 Ausklang; sonst 0..1 über die Dauer */ phased: boolean;
   data: Float32Array; frames: number; end: number;
   /** Standarddauer in Sekunden (nicht phasierte Clips) */ dur: number; loop: boolean;
-  /** bleibt in der Endpose */ hold: boolean; /** Beine stets vom Clip */ fullBody: boolean;
+  /** bleibt in der Endpose */ hold: boolean; /** Beine stets vom Clip */ fullBody: boolean; /** Beine laufen auch im Wirkteil weiter (Sturmläufe) */ run: boolean;
   /** Überblendzeit beim Start */ blend: number;
+  /** eigene Dauer gilt, auch wenn die Simulation eine andere nennt */ fix: boolean;
   /** laufende Überlagerung */ add?: (p: Pose, t: number, u: number) => void;
 }
 
@@ -43,7 +44,7 @@ function pchip(xs: number[], ys: number[], x: number): number {
   return (2 * t3 - 3 * t2 + 1) * ys[i]! + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * ys[i + 1]! + (t3 - t2) * h * m1;
 }
 
-export interface ClipOpt { phased?: boolean; dur?: number; loop?: boolean; hold?: boolean; fullBody?: boolean; blend?: number; add?: Clip['add'] }
+export interface ClipOpt { phased?: boolean; dur?: number; loop?: boolean; hold?: boolean; fullBody?: boolean; run?: boolean; blend?: number; fix?: boolean; add?: Clip['add'] }
 /** Bäckt Schlüsselbilder in ein gleichmäßiges Raster. Fehlende Kanäle bleiben in der Grundhaltung. */
 export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}): Clip {
   const phased = o.phased ?? true, end = phased ? 3 : 1, frames = phased ? 72 : 36, data = new Float32Array((frames + 1) * C.N), hold = o.hold ?? false;
@@ -59,7 +60,7 @@ export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}): Clip {
       if (len) { const l = Math.hypot(data[b]!, data[b + 1]!, data[b + 2]!) || 1, k = pchip(X, len, u) / l; data[b]! *= k; data[b + 1]! *= k; data[b + 2]! *= k; } // Bogen statt Sehne
     }
   }
-  return { phased, data, frames, end, dur: o.dur ?? 0.6, loop: o.loop ?? false, hold, fullBody: o.fullBody ?? false, blend: o.blend ?? 0.1, ...(o.add ? { add: o.add } : {}) };
+  return { phased, data, frames, end, dur: o.dur ?? 0.6, loop: o.loop ?? false, hold, fullBody: o.fullBody ?? false, run: o.run ?? false, blend: o.blend ?? 0.1, fix: o.fix ?? false, ...(o.add ? { add: o.add } : {}) };
 }
 export function sampleClip(c: Clip, u: number, out: Pose) {
   const f = Math.min(c.frames, Math.max(0, (u / c.end) * c.frames)), i = Math.min(c.frames - 1, Math.floor(f)), k = f - i, a = i * C.N, b = a + C.N, d = c.data;

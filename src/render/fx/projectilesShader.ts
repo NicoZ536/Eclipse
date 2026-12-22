@@ -1,7 +1,7 @@
 /** Köpfe und Schweife der Geschosse als gezeichnete Formen. */
 import { PULL_GLSL } from './zonesGl';
 
-export const HEAD = { fire: 0, shadow: 1, arcane: 2, bolt: 3, spirit: 4, orb: 5, aura: 6, mark: 7, crescent: 8, poison: 9, comet: 10, blot: 11 } as const;
+export const HEAD = { fire: 0, shadow: 1, arcane: 2, bolt: 3, spirit: 4, orb: 5, aura: 6, mark: 7, crescent: 8, poison: 9, comet: 10, blot: 11, shard: 12, rune: 13, prism: 14 } as const;
 export type HeadStyle = keyof typeof HEAD;
 /** iPos xyz+Stil · iDir Richtung xz, Halblänge, Zufall · iSt Farbe, Alter, feindlich, Deckung. vU.x läuft vom Schweif (-1) zum Kopf (+1). */
 export const HEAD_VERT = PULL_GLSL + /* glsl */`
@@ -28,10 +28,17 @@ void cometH(){ vec2 c=vU; float r=length(c); lay(cD*.9,inside(r-.5)*.5); lay(cM*
 void blot(){ float r=length(vU)*(1.+.05*sin(pol(vU)*TAU*7.+vD.w*9.)); lay(vec3(.05,.03,.09),inside(r-.92)*.3); lay(uInk,engLines((vU.x+vU.y)*vD.z*.7,.42)*inside(r-.92)*.8); lay(uInk,inside(r-.5)*.35); }
 // Bodenmarke: wo das Geschoss wirklich ist und wohin es fliegt
 void mark(){ float r=length(vU); vec3 wr=vS.z>.5?vec3(1.5,.22,.06):cM; lay(uInk,inside(r-.42)*.42); lay(wr,ln(r-.42,.045)*(vS.z>.5?1.:.5)); float x=vU.x-.5; float ar=max(abs(vU.y)-.3*(1.-x/.4),-x); lay(wr,inside(max(ar,x-.4))*vS.z); }
+// Arkansplitter: kantiger Keil mit Tuschezug, heller und dunkler Seite, zwei nachfliegende Scherben
+float wedge(vec2 u,float a,float b,float w){ float x=(u.x-a)/(b-a); float h=x<.68?w*(x/.68):w*(1.-(x-.68)/.32); return max(abs(u.y)-h,max(-x,x-1.)*.3); }
+void shardH(){ for(int i=0;i<2;i++){ float s=float(i)*2.-1.; vec2 q=vU-vec2(-.55-.12*sin(T*7.+s),s*.24); float d=wedge(q,-.2,.24,.1); lay(uInk,inside(d-.035)); lay(cM*1.05,inside(d)); } float d=wedge(vU,-.72,.96,.31); lay(uInk,inside(d-.055)); lay(vU.y>.0?cK*1.05:cM*.95,inside(d)); lay(cD,ln(vU.y+.02,.018)*inside(d+.02)); lay(cD*.8,iso(vU.x*7.-vU.y*5.,.09)*inside(d+.03)*step(vU.y,0.)*.8); lay(uInk*1.2,ln(vU.x-.42+abs(vU.y)*.5,.012)*inside(d)); lay(vec3(1.7),inside(wedge(vU,.45,.92,.09))); }
+// Runenfunke: ein sich drehendes Zeichen im gebrochenen Rahmen, Blitze an den Ecken
+void runeH(){ float a=T*2.2; vec2 q=vec2(vU.x*cos(a)-vU.y*sin(a),vU.x*sin(a)+vU.y*cos(a))*.8,g=abs(q); float sd=floor(vD.w*3.99); for(int i=0;i<2;i++){ float w=i==0?.115:.06; float e=ln(q.x,w)*step(g.y,.34); float r=sd<1.?abs(q.y-.12)-abs(q.x)*.9+.1:sd<2.?q.y-q.x*.9:sd<3.?abs(q.y)-.3+g.x*.9:abs(abs(q.y)-.16)-q.x*.25; e=max(e,ln(r*.72,w)*step(g.x,.27)*step(g.y,.38)); lay(i==0?uInk:cK*1.5,e); } float rr=length(q),br=step(.3,abs(fract(pol(q)*3.)-.5)*2.); lay(uInk,ln(rr-.64,.085)*br); lay(cM*1.35,ln(rr-.64,.045)*br); lay(cK*1.2,ln(rr-.78,.016)); float tk=floor(T*18.); for(int i=0;i<4;i++){ float an=(float(i)+.5)*1.5708+a*-1.+h1(tk+float(i))*.4; vec2 n=vec2(cos(an),sin(an)); float l=dot(vU,n),o=dot(vU,vec2(-n.y,n.x)); lay(cK*1.6,ln(o-.09*(h1(floor(l*9.)+tk)-.5),.028)*step(.72,l)*step(l,.98)*step(.35,h1(tk*3.+float(i)))); } }
+// Kristallladung: länglicher geschliffener Stein, der sich um die Flugachse dreht (der Grat wandert), Splitterschweif
+void prismH(){ float g=.12,w=vU.x>g?.44*(1.-(vU.x-g)/.8):.44*(1.-(g-vU.x)/.95); float d=max(abs(vU.y)-w,max(vU.x-.88,-.8-vU.x))*.8; lay(uInk,inside(d-.06)); float rot=fract(T*.55),ridge=w*(rot*2.-1.),r2=w*(fract(rot+.5)*2.-1.),up=step(max(ridge,r2),vU.y),lowr=step(vU.y,min(ridge,r2)); float front=step(g,vU.x); vec3 f=up>.5?mix(cM,cK,.55):lowr>.5?cD*1.25:cM; f=mix(f,mix(f,cK,.35),front); lay(f,inside(d)); lay(uInk,max(ln(vU.y-ridge,.012),ln(vU.y-r2,.012))*inside(d)*.9); lay(uInk,ln(vU.x-g-abs(vU.y)*.18,.014)*inside(d)); lay(cD,iso(vU.x*8.+vU.y*3.,.08)*inside(d+.03)*lowr*.8); lay(vec3(1.8),inside(max(abs(vU.x-.36)-.12,abs(vU.y-w*.45)-.022))); for(int i=0;i<3;i++){ float ph=fract(T*.9+float(i)*.33); vec2 c=vec2(-.78-ph*.2,(float(i)-1.)*.3*(.5+ph)); lay(uInk,inside(abs(vU.x-c.x)*.6+abs(vU.y-c.y)-.085*(1.-ph))); lay(cM*1.2,inside(abs(vU.x-c.x)*.6+abs(vU.y-c.y)-.05*(1.-ph))); } }
 void crescent(){ vec2 c=vU-vec2(-.75,0.); float r=length(c),a=atan(c.y,c.x); float w=.34*pow(max(0.,1.-abs(a)/.86),.7); float d=abs(r-1.45+w*.5)-w*.5; lay(uInk*.7,inside(d-.05)*step(.02,w)); lay(cM*1.25,inside(d)*step(.01,w)); lay(cK*1.9,ln(r-1.45+w*.12,w*.14)*step(.03,w)); lay(cD,iso((r+a*a*.3)*9.,.12)*inside(d+.03)*step(r,1.4)*.8); for(int i=0;i<5;i++){ float y=(float(i)-2.)*.3; float l=ln(vU.y-y,.016)*step(vU.x,.35-y*y)*smoothstep(-1.,.2,vU.x); lay(cM,l*.7); } }
 void main(){ metric(vU); T=uFxT+vD.w*17.; cK=pal(vS.x,0); cM=pal(vS.x,1); cD=pal(vS.x,2); int k=int(vK+.5);
  if(k!=7&&vS.z>.5&&(k==0||k==1||k==4||k==9)){ float d=comet(vU,.42,k==0?1.:.9); lay(vec3(1.35,.17,.05),inside(d-.035)); }
- if(k==0) fire(); else if(k==1) shadow(); else if(k==2) arcane(); else if(k==3) boltH(); else if(k==4) spirit(); else if(k==5) orb(); else if(k==6) aura(); else if(k==7) mark(); else if(k==8) crescent(); else if(k==10) cometH(); else if(k==11) blot(); else poisonH();
+ if(k==0) fire(); else if(k==1) shadow(); else if(k==2) arcane(); else if(k==3) boltH(); else if(k==4) spirit(); else if(k==5) orb(); else if(k==6) aura(); else if(k==7) mark(); else if(k==8) crescent(); else if(k==10) cometH(); else if(k==11) blot(); else if(k==12) shardH(); else if(k==13) runeH(); else if(k==14) prismH(); else poisonH();
  if(vS.z>.5&&(k==2||k==5)) lay(vec3(1.5,.2,.05),ln(length(vU)-(k==5?.93:.82),.03)*step(.22,abs(fract(pol(vU)*4.+T*.3)-.5)));
  L*=vS.w; outFx(); }`;
 

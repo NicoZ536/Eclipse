@@ -12,6 +12,7 @@ import { testMap } from './testmap';
 import { addParty, combatLoad, partyLoad, switchLoad } from './measure';
 import { createFxGallery } from './fxgallery';
 import { watchCost } from './cost';
+import { measureCover } from './cover';
 import { createStocker } from './stockplan';
 
 const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'woods') as RegionId, real = p.has('real');
@@ -25,6 +26,7 @@ const view: GameSession = { role: 'solo', state: st, map, localId: s.localId, al
 const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };
 (window as any).__dev = {
   /** Kosten je Zeichner und späte Übersetzungen, siehe cost.ts: c = __dev.cost(); … c.take() */ cost: (timed = false) => { const c = watchCost(r, timed), f = r.frame.bind(r); r.frame = (a, b) => { f(a, b); c.frame(); }; return { ...c, stop() { c.stop(); r.frame = f; } }; },
+  /** gerechnete und sichtbare Bildflächen je Effektnetz, siehe cover.ts */ cover: (repeat = 0) => measureCover(r, repeat),
   index: test.index, map, state: st, session: s, render: r, buildMs, go,
   /** Sprung zu Kartenpunkt oder Namen (Requisite, g_<boden>, s_<rand>; „tree_giant@2“ = 2 m dahinter) und n Bilder rechnen */
   look(at: string | [number, number], zoom = 1, yaw = 0, frames = 30, dt = 0.033) { const [name, back] = typeof at === 'string' ? at.split('@') : [at, 0]; if (typeof at === 'string') at = name as string; const q = typeof at === 'string' ? (/^r\d+$/.test(at) ? map.rooms.find((q) => q.id === +at.slice(1)) : at === 'boss' ? map.arena ?? undefined : test.index[at]) ?? { x: map.spawn.x, z: map.spawn.z } : { x: at[0], z: at[1] }, b = Number(back ?? 0) * Math.SQRT1_2; go(q.x - b, q.z - b); set.cameraZoom = zoom; set.cameraYaw = yaw; r.applySettings(set); me.vx = me.vz = 0; for (let i = 0; i < frames; i++) { r.frame(view, i ? dt : 0.5); } return r.perf; },

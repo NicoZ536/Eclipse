@@ -4,7 +4,8 @@ import { EliteMods } from '../../sim/registry';
 import type { LobbyPlayer } from '../../contracts/app';
 import type { Actor } from '../../contracts/sim';
 import { hasStatus } from '../figures/status';
-import { InstMesh } from './zonesGl';
+import { engraveUniforms } from '../style/engraving';
+import { bandGeometry, InstMesh } from './zonesGl';
 import type { FxKit, FxModule } from './types';
 
 /** Farben der Mitspieler nach ihrem Platz im Raum, dieselben wie in der Anzeige (ui/core/party.ts): einer allein bleibt Seelentürkis */
@@ -16,9 +17,13 @@ const rank = (a: Actor, seats: Seats) => { for (const p of seats) if (!p.local &
 export function mateIndex(actors: readonly Actor[], own: number, mate: Actor, seats: Seats = []): number { const r = rank(mate, seats); let n = 0; for (const a of actors) if (a.kind === 'player' && a.id !== own && a !== mate && rank(a, seats) < r) n++; return n; }
 const MATES = MATE_COLORS.map((c) => new THREE.Color(c));
 const MAX = 64, GOLD = new THREE.Color('#ffd58a'), TEAL = new THREE.Color('#44e6cf'), RED = new THREE.Color('#ff2f14'), VIOLET = new THREE.Color('#b04bff');
+const SEGS = 20;
+/** Das Netz ist ein Reif um den gezeichneten Teil, je Stil verschieden breit; dazu zwei Bildpunkte Luft für die geglätteten Kanten. */
 const VERT = /* glsl */`
-attribute vec4 aPos,aCol; attribute vec2 aStyle; varying vec2 vP; varying vec4 vCol; varying vec2 vStyle;
-void main(){ vP=position.xz*1.35; vCol=aCol; vStyle=aStyle; vec3 w=vec3(aPos.x+position.x*1.35*aPos.w,aPos.y,aPos.z+position.z*1.35*aPos.w); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+attribute vec4 aPos,aCol; attribute vec2 aStyle; uniform vec2 uResolution; varying vec2 vP; varying vec4 vCol; varying vec2 vStyle;
+void main(){ vCol=aCol; vStyle=aStyle; float st=aStyle.x,w=position.x*${((Math.PI * 2) / SEGS).toFixed(6)},px=3.*(viewMatrix*vec4(aPos.xyz,1.)).z*-2./(projectionMatrix[1][1]*uResolution.y*aPos.w);
+ vec2 band=st<.5?vec2(.8,1.29):st<1.5?vec2(.83,1.12):st<2.5?vec2(.94,1.06):vec2(.6,1.16); vP=vec2(cos(w),-sin(w))*(position.y>.5?min(band.y+px,1.35)*${(1 / Math.cos(Math.PI / SEGS) + 1e-4).toFixed(6)}:max(band.x-px,0.));
+ gl_Position=projectionMatrix*viewMatrix*vec4(aPos.x+vP.x*aPos.w,aPos.y,aPos.z+vP.y*aPos.w,1.); }`;
 // Radius 1 = Ring; Stil 0 gezackt (eigener Held), 1 Doppelring (Partner), 2 dünn (Gegner), 3 Runenkreis (Elite, Boss)
 const FRAG = /* glsl */`
 varying vec2 vP; varying vec4 vCol; varying vec2 vStyle; uniform float uTime; uniform vec3 uInk;
@@ -42,9 +47,8 @@ export function createRings(k: FxKit): FxModule {
     update(dt, s, cam) { low.update(dt, s, cam); top.update(dt, s, cam); }, reset() { low.reset(); top.reset(); }, dispose() { low.dispose(); top.dispose(); } };
 }
 function ringLayer(k: FxKit, order: number, players: boolean): Required<Pick<FxModule, 'update' | 'reset'>> & FxModule {
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime: k.ctx.u.uTime, uInk: { value: new THREE.Color('#160f24') } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const mesh = new InstMesh(k.ctx.scene, g, m, MAX, ['aPos', 'aCol', 'aStyle'], order), D = mesh.data, fade = new Map<number, { f: number }>(), elite = new Map<string, THREE.Color>();
+  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime: k.ctx.u.uTime, uResolution: engraveUniforms.uResolution, uInk: { value: new THREE.Color('#160f24') } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mesh = new InstMesh(k.ctx.scene, bandGeometry(SEGS), m, MAX, ['aPos', 'aCol', 'aStyle'], order), D = mesh.data, fade = new Map<number, { f: number }>(), elite = new Map<string, THREE.Color>();
   const eliteColor = (a: Actor) => { const id = a.elite[0]; if (!id) return VIOLET; let c = elite.get(id); if (!c) elite.set(id, (c = new THREE.Color(EliteMods.find(id)?.color ?? '#b04bff'))); return c; };
   return {
     update(dt, s, cam) {

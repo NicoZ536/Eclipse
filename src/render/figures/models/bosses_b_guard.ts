@@ -6,17 +6,23 @@ import { arm, boot, cloth, fist, foreFrame, leather, leg, metal, torso } from '.
 import { belt, capeChains, chainSkin, gauntlet, greave, sash, tassets, vambrace } from '../parts/gear';
 import { PI, eclipseRing, hash, jag, lerp, pelt, phases, pose, relic, swell, tatters, tuck, type Fn } from './bosses_b_parts';
 import { heavyClips } from './bosses_b_clips';
+import { GUARD_DEATH, GUARD_MOVES, guardLife } from './bosses_b_guard_moves';
 import { BRASS, DARK, EDGE, EMBER, FIRE, HORN, KEEN, STEEL, VOID, brokenHelm, ruinBlade, wedgeShoulder } from './bosses_b_guard_parts';
 
 /** matte Kanten der unteren Rüstung, damit die Schultern vorn bleiben */
 const DULL = metal('#66738f', '#4b5672', { raw: true, noise: 0.25 });
 const SHADOW: Paint = { c: '#3d3664', c2: '#2a2448', raw: true, noise: 0.35 }, CLOTH = cloth('#676c98', '#464877', { raw: true }), FUR = cloth('#5d566c', '#8d8494', { raw: true, stipple: true }), TIPS = cloth('#7d7484', '#cbc1b8', { raw: true, stipple: true }), WING: Paint = { c: '#8679b4', c2: '#574c8c', raw: true, noise: 0.3 }, QUILL: Paint = { c: '#c9c0dc', c2: '#8f84b8', raw: true, noise: 0.15 };
 
+/** Aktionen, bei denen der Kern aufflammt */
+const HOT = new Set(['fg_pools', 'fg_rings', 'fg_crescent', 'fg_judgement', 'intro', 'phase']);
+/** Bricht zum Zeitpunkt `at` mit einem Schlag heraus und schwingt über */
+const pop = (t: number, at: number, d = 0.3) => { const k = Math.min(1, Math.max(0, (t - at) / d)); return k <= 0 ? 0 : 1 + (1.7 + 1) * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; };
+
 export function fallenGuardian(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.5, legL: 0.48, ankle: 0.1, hipW: 0.135, spine: 0.17, chest: 0.24, neckH: 0.27, neck: 0.075, shH: 0.23, shW: 0.335, armU: 0.36, armL: 0.33, head: 0.235, foot: 0.21 }));
   rig.pos[3 * 3 + 2] = 0.03; rig.pos[4 * 3 + 2] = 0.075; // Kopf sitzt vor dem Fellkragen
   const hip = rig.body.hipH, sh = rig.at('armL')[1], Y = (t: number) => hip + (sh - hip) * t, KC: V3 = [0.0, Y(0.76), 0.262];
-  const capeS = { w0: 0.35, w1: 0.6, y0: sh + 0.03, y1: 0.06, z0: -0.2, z1: -0.56 }, cn = capeChains(rig, { ...capeS, cols: 4, segs: 5, stiff: 0.05 });
+  const capeS = { w0: 0.35, w1: 0.6, y0: sh + 0.03, y1: 0.06, z0: -0.2, z1: -0.56 }, cn = capeChains(rig, { ...capeS, cols: 4, segs: 5, stiff: 0.05, lift: 0.8 });
   const tab: V3[] = [0, 1, 2, 3].map((i) => [-0.02, hip + 0.03 - i * 0.24, 0.2 + i * 0.015]); rig.chain('tab', 'hips', tab, { stiff: 0.08, gravity: 6, drag: 4, pad: 0.06 });
   // Zusatzknochen: Kern, wachsende Risse, aufklappende Brustplatte, Splitter, Sonnenring, Schwingen
   const xCore = rig.bone('x_kern', 'chest', KC), xCrack = rig.bone('x_risse', 'chest', [0, Y(0.6), 0]), xPlate = rig.bone('x_brust', 'chest', [0.27, Y(0.7), 0.05]), xRing = rig.bone('x_ring', 'chest', [0, sh + 0.32, -0.36]);
@@ -97,7 +103,7 @@ export function fallenGuardian(detail: number): FigureModel {
   });
 
   const chest = rig.id('chest'), extra = (c: ExtraCtx) => {
-    const p = phases(c), S = c.S, t = c.t, hot = c.clip === 'channel' || c.clip === 'castGround' || c.clip === 'roar' || c.clip === 'shout' ? 1 : 0, sw = swell(t, 1.3), dead = c.clip === 'death' ? Math.max(0, 1 - c.u * 1.3) : 1;
+    const p0 = phases(c), S = c.S, t = c.t, hot = HOT.has(c.act) ? 1 : 0, live = c.act === 'phase', p = live ? { a: c.phase > 2 ? 1 : pop(c.at, 0.86), b: c.phase > 2 ? pop(c.at, 1.45, 0.55) : 0 } : p0, sw = swell(t, 1.3), dead = c.clip === 'death' ? Math.max(0, 1 - c.u * 1.3) : 1;
     pose(S, xCore, 0, 0, 0.02 * p.a, 0, 0, t * 0.25, (0.86 + 0.16 * p.a + 0.2 * p.b + 0.14 * hot + 0.05 * swell(t, 2.6)) * (0.25 + 0.75 * dead));
     pose(S, xPlate, 0.03 * p.a, 0, 0.02 * p.a, 0, 0.35 * p.a + 0.15 * p.b + 0.03 * sw * p.a, 0); S.s[xCrack] = lerp(0.7, 1.0, p.a);
     for (let i = 0; i < X.length; i++) { const b = X[i]!, o = bits[i]!; if (p.a < 0.02) { tuck(S, b, chest); continue; } const w = 0.12 + 0.06 * p.b + hot * 0.08; pose(S, b, swell(t, 0.8, i * 1.9) * w * 0.5 + o[0] * (0.05 + 0.2 * p.b) - o[0] * (1 - p.a), swell(t, 1.15, i * 2.4) * w * 0.6 - (1 - p.a) * 0.3, Math.cos(t * 0.7 + i) * w * 0.5, t * (0.2 + hash(i) * 0.3), t * 0.25 + i, swell(t, 1, i) * 0.5, p.a * dead); }
@@ -106,7 +112,7 @@ export function fallenGuardian(detail: number): FigureModel {
     const h = Math.max(0.3, Math.hypot(c.view.x, c.view.z)); pose(S, xRing, 0, 0.02 * sw, 0, (-0.62 * c.view.z) / h, 0.3 * c.view.x, 0, fade * (1 + 0.03 * swell(t, 3))); pose(S, xRing, 0, 0, 0, 0, 0, t * 0.2, S.s[xRing]!);
     for (let j = 0; j < 10; j++) { const i = j % 5, m = j < 5 ? 1 : -1, fl = swell(t, 2.1, -i * 0.5) * (0.1 + 0.12 * c.speed) + hot * 0.2; pose(S, wing[j]!, 0, 0, 0, 0, m * (0.55 * (1 - p.b) - fl * 0.5), m * (fl - 0.7 * (1 - fade)), fade); }
   };
-  return { key: 'fallen_guardian', geometry: s.finish(), rig, style: 'great', height: 2.3, size: 1.05, bound: 2.9, tip: [0, 0, tip], extra, clips: heavyClips({ roarR: [-0.72, -0.42, 0.1], roarD: [-0.75, 0.55, -0.1], roarL: [0.78, -0.2, 0.25] }), dissolve: '#a35cff', wind: 1.2, gait: { swing: 0.08, swingR: 0.06, sway: 1.25, bob: 1.5, stride: 0.9, lean: 0.8, lift: 0.9 }, opts: { grip2: -0.3, wide: 0.07, toeOut: 0.26 },
+  return { key: 'fallen_guardian', geometry: s.finish(), rig, style: 'great', height: 2.3, size: 1.05, bound: 2.9, tip: [0, 0, tip], extra, veil: (act, u) => (act === 'fg_fade' ? (u < 1 ? Math.min(1, Math.max(0, (0.97 - u) * 6)) : Math.min(1, Math.max(0, (u - 1.5) * 1.1))) : 1), clips: { ...heavyClips({ roarR: [-0.72, -0.42, 0.1], roarD: [-0.75, 0.55, -0.1], roarL: [0.78, -0.2, 0.25] }), death: { k: GUARD_DEATH, o: { phased: false, dur: 1.5, hold: true, fullBody: true, blend: 0.05 } } }, moves: GUARD_MOVES, life: guardLife, decay: [1.2, 1.5], dissolve: '#a35cff', wind: 1.2, gait: { swing: 0.08, swingR: 0.06, sway: 1.25, bob: 1.5, stride: 0.9, lean: 0.8, lift: 0.9 }, opts: { grip2: -0.3, wide: 0.07, toeOut: 0.26 },
     // Nebenhut: das Schwert schleift hinter dem aufrechten Leib
     stance: { hip: [0, -0.03, 0], hipR: [0.0, -0.3, 0], spine: [-0.02, 0.1, 0], chest: [-0.05, 0.14, 0], head: [0.1, 0.1, 0], R: [-0.42, -0.84, 0.05], dR: [-0.5, -0.3, -0.8], L: [0.46, -0.78, 0.22], dL: [0, 0.2, 1], two: 0, fR: [-0.05, 0, -0.18], fL: [0.05, 0, 0.2] } };
 }

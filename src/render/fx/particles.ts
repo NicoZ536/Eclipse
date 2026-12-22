@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Burst, FxCtx, Range } from './types';
+import type { Burst, FxCtx, Held, Range } from './types';
 import { SPR } from './types';
 import { Crowd, FX_LINE, FxPool, fxMaterial, glow, isGlut, lin, type FxUniforms } from './pool';
 
@@ -7,15 +7,16 @@ const TAU = Math.PI * 2;
 const HOT = FX_LINE.slice(FX_LINE.indexOf('vec3 fxHot'));
 /** vC Farbe, Deckung · vH Glutfarbe, ihr Anteil · vK Ausblenden (-1 = ätzen), Ätzstand, Tusche, Leuchtanteil · vS Rauchfülle (-1 = kein Rauch) */
 const VERT = HOT + /* glsl */`
-attribute vec4 a0,a1,a2,a3,a4,a5; uniform float uFxT; varying vec2 vUv; flat varying vec4 vC,vH,vK; flat varying float vS;
+attribute vec4 a0,a1,a2,a3,a4,a5; uniform float uFxT,uHull[64]; uniform vec2 uResolution; varying vec2 vUv; flat varying vec4 vC,vH,vK; flat varying float vS;
 void main(){
  float t=uFxT-a0.w,u=t/a1.w; if(t<0.||u>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
  float k=max(a3.y,.05),d=exp(-k*t),e=(1.-d)/k; vec3 p=a0.xyz+a1.xyz*e; p.y-=a3.x*(t-e)/k; vec3 v=a1.xyz*d; v.y-=a3.x*e;
  if(a3.x>0.&&p.y<.07){ p.y=.07; v=vec3(0.); }
  float g=1.-(1.-u)*(1.-u),s=a2.x*mix(1.,a2.y,g)*.5; if(floor(a3.w)==2.||floor(a3.w)==3.||a3.w<1.) s*=1.-smoothstep(.55,1.,u)*.75; vec4 mv=viewMatrix*vec4(p,1.); vec2 w=(viewMatrix*vec4(v,0.)).xy; float sp=length(w); vec2 up;
  if(a3.z>0.&&sp>.08) up=w/sp; else { float an=a2.z+a2.w*e; up=vec2(-sin(an),cos(an)); }
- float L=1.+a3.z*min(1.6,sp*.2); vec2 c=position.xy; float keep=step(1.5,a4.a),clear=keep>.5?1.:fxClear(mv.xy,s,t); mv.xy+=vec2(up.y,-up.x)*c.x*s+up*c.y*s*L;
- float id=floor(a3.w),seed=fract(a3.w); vec2 q=c; if(seed>.5) q.x=-q.x; vUv=(vec2(mod(id,4.),floor(id*.25))+q*.488+.5)*.25;
+ float L=1.+a3.z*min(1.6,sp*.2),id=floor(a3.w),seed=fract(a3.w),flip=seed>.5?-1.:1.; // nur der belegte Teil des Felds, dazu Luft für die gefilterten Kanten
+ int h=int(id+.5)*4; float px=-6.*mv.z/(projectionMatrix[1][1]*uResolution.y*max(s,1e-4)); vec2 c=vec2(position.x<0.?max(uHull[h]-px,-1.):min(uHull[h+2]+px,1.),position.y<0.?max(uHull[h+1]-px,-1.):min(uHull[h+3]+px,1.)); c.x*=flip; float keep=step(1.5,a4.a),clear=keep>.5?1.:fxClear(mv.xy,s,t); mv.xy+=vec2(up.y,-up.x)*c.x*s+up*c.y*s*L;
+ vec2 q=vec2(c.x*flip,c.y); vUv=(vec2(mod(id,4.),floor(id*.25))+q*.488+.5)*.25;
  bool soft=id>13.5&&id<14.5,light=id<.5||abs(id-3.)<1.5; vec3 col=mix(a4.rgb,a5.rgb,smoothstep(.12,.85,u));
  vC=vec4(col,(a4.a-keep*2.)*smoothstep(0.,.035,t)*clear); vH=vec4(fxHot(col,.72)*1.3,(1.-smoothstep(.25,.8,u))*step(.45,max(col.r,max(col.g,col.b))));
  vK=vec4(soft?1.-u*u:light?1.-smoothstep(.6,1.,u):-1.,smoothstep(.5,1.,u)*1.15,1.-smoothstep(.75,1.,u)*.5,a5.a); vS=id>.5&&id<1.5?1.-smoothstep(.12,.6,u)*.8:-1.; gl_Position=fxProject(mv,.95);
@@ -36,8 +37,8 @@ const hi = (r: Range) => (typeof r === 'number' ? r : Math.max(r[0], r[1])), pic
 const UPRIGHT = 1 << SPR.flame | 1 << SPR.rune | 1 << SPR.ring | 1 << SPR.bubble | 1 << SPR.bolt;
 
 export function createParticles(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
-  const base = new THREE.PlaneGeometry(2, 2), q = ctx.q.particles, pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), Math.max(700, Math.round(3000 * q)), 24, ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'], 30), D = pool.data, crowd = new Crowd();
-  return { pool, reset() { crowd.clear(); },
+  const base = new THREE.PlaneGeometry(2, 2), q = ctx.q.particles, pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), Math.max(700, Math.round(3000 * q)), 24, ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'], 30, 64), D = pool.data, crowd = new Crowd(); /** Vorlauf der Effektzeit in diesem Bild: gemeldet wird vor dem Weiterstellen der Uhr */ let heldLead = 0;
+  return { pool, reset() { crowd.clear(); }, lead(dt: number) { heldLead = dt; },
     emit(b: Burst) {
       const now = time.value as number;
       if (b.n <= 2 && (b.sprite === SPR.star || b.sprite === SPR.impact) && hi(b.size) * Math.max(1, (b.grow ?? 1) * 0.75) > 1.25 && !crowd.take(b.sprite, b.x, b.z, now, hi(b.life), b.sprite === SPR.star ? 2 : 1)) return;
@@ -53,6 +54,11 @@ export function createParticles(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform)
         D[o + 12] = b.gravity ?? 0; D[o + 13] = b.drag ?? 0; D[o + 14] = b.stretch ?? 0; D[o + 15] = b.sprite + Math.random() * 0.98;
         D[o + 16] = c.r * h; D[o + 17] = c.g * h; D[o + 18] = c.b * h; D[o + 19] = (b.alpha ?? 1) + (b.keep ? 2 : 0); D[o + 20] = e.r * h; D[o + 21] = e.g * h; D[o + 22] = e.b * h; D[o + 23] = add;
       }
+    },
+    /** nur dieses Bild: Alter und Dauer sind fest, die Lage kommt jedes Bild neu */
+    hold(b: Held) {
+      const o = pool.hold(); if (o < 0) return; const c = lin(b.color), h = glow(c, b.hdr ?? 1), T = 0.04, vx = b.vx ?? 0, vy = b.vy ?? 0, vz = b.vz ?? 0; D[o] = b.x - vx * T; D[o + 1] = b.y - vy * T; D[o + 2] = b.z - vz * T; D[o + 3] = (time.value as number) + heldLead - T; D[o + 4] = vx; D[o + 5] = vy; D[o + 6] = vz; D[o + 7] = 1; D[o + 8] = b.size; D[o + 9] = 1; D[o + 10] = b.rot ?? 0; D[o + 11] = 0; D[o + 12] = 0; D[o + 13] = 0; D[o + 14] = b.stretch ?? 0; D[o + 15] = b.sprite + 0.2;
+      D[o + 16] = D[o + 20] = c.r * h; D[o + 17] = D[o + 21] = c.g * h; D[o + 18] = D[o + 22] = c.b * h; D[o + 19] = (b.alpha ?? 1) + 2; D[o + 23] = isGlut(c) ? 0 : b.add ?? 0;
     },
     dispose() { pool.dispose(); base.dispose(); } };
 }
