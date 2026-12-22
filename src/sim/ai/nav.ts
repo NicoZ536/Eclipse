@@ -17,7 +17,7 @@ const FIELD_LIMIT = 28, REBUILD_TICKS = 14, REBUILDS_PER_TICK = 3;
 
 interface Field { key: number; cls: number; goal: number; gx: number; gz: number; built: number; used: number; version: number; cost: Uint16Array }
 
-export const sizeClass = (radius: number) => (radius <= 0.52 ? 0 : radius <= 0.85 ? 1 : 2);
+export const sizeClass = (radius: number) => (radius <= 0.47 ? 0 : radius <= 0.85 ? 1 : 2);
 
 export class Nav {
   readonly w: number; readonly h: number;

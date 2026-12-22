@@ -3,7 +3,7 @@ import type { Actor } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { dist } from '../../../core/math';
 import { clearOrder, giveOrder, type Order } from '../orders';
-import { aliveHeroes } from '../util';
+import { activeHeroes } from '../util';
 
 export interface SealState { ids: number[]; hold: number; until: number }
 const RADIUS = 1.9;
@@ -14,11 +14,11 @@ export function placeSeals(w: World, a: Actor, points: { x: number; z: number }[
 }
 /** Lädt besetzte Siegel. 'done', sobald alle voll und (außer ganz allein) im selben Moment besetzt sind; 'none' ohne aktive Siegel. */
 export function tickSeals(w: World, a: Actor, dt: number): 'none' | 'open' | 'done' {
-  const s = a.mem.seals as SealState | undefined; if (!s) return 'none'; const heroes = aliveHeroes(w), alone = heroes.length < 2, order = w.mem.order as Order | undefined; let full = 0, manned = 0;
+  const s = a.mem.seals as SealState | undefined; if (!s) return 'none'; const heroes = activeHeroes(w), alone = heroes.length < 2, order = w.mem.order as Order | undefined; let full = 0, manned = 0;
   s.ids.forEach((id, i) => {
     const z = w.state.zones.find((q) => q.id === id); if (!z) return; const was = z.progress ?? 0, held = heroes.some((h) => dist(h.x, h.z, z.x, z.z) <= RADIUS + 0.2); if (held) manned++;
     z.progress = Math.max(0, Math.min(1, was + (held ? dt / s.hold : was >= 1 || alone ? 0 : -dt / (s.hold * 2)))); if (z.progress >= 1) full++;
-    if (was < 1 && z.progress >= 1) w.emit({ type: 'fx', fx: 'seal_complete', x: z.x, z: z.z, r: RADIUS, element: 'arcane' }); if (order?.kind === 'hold' && alone && order.points[i]) order.points[i]!.done = z.progress >= 1;
+    if (was < 1 && z.progress >= 1) w.emit({ type: 'fx', fx: 'seal_complete', x: z.x, z: z.z, r: RADIUS, element: 'arcane' }); if (order?.kind === 'hold' && order.points[i]) order.points[i]!.done = alone && z.progress >= 1; // jeden Tick neu: Steht der Partner wieder auf, gilt erneut die Zwei-Personen-Regel
   });
   if (full < s.ids.length || !s.ids.length || !(alone || manned === s.ids.length)) return 'open'; removeSeals(w, a); return 'done';
 }

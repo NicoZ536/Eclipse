@@ -6,6 +6,7 @@ import { dist } from '../src/core/math';
 import { input, run } from './helpers';
 import { arenaWorld, fight, hero } from './ai.bot';
 import { area } from '../src/sim/ai/kit';
+import { placeSeals } from '../src/sim/ai/bosses/seals';
 
 const duo = (id: CompanionId, r = 16, seed = 4) => { const w = arenaWorld({ seed, r }), p = hero(w, 'guardian', 5), c = w.addCompanion(p.id, id, 5); return { w, p, c }; };
 describe('KI: Begleiter', () => {
@@ -33,6 +34,14 @@ describe('KI: Begleiter', () => {
   it('weckt keine schlafenden Gruppen', () => { const { w, p } = duo('c_hunter', 18); const e = w.spawnEnemy('lost', 40, 19); input(w, p.id, { targetId: e.id }); run(w, 6); expect(e.hp).toBe(e.stats.maxHp); });
   it('unterstützt das Ziel des Spielers', () => { const { w, p, c } = duo('c_hunter'), a = w.spawnEnemy('colossus', 36, 36), b = w.spawnEnemy('colossus', 46, 36); a.mem.alert = b.mem.alert = true; p.stats.maxHp = p.hp = 1e6; input(w, p.id, { targetId: b.id }); run(w, 6); expect(b.stats.maxHp - b.hp).toBeGreaterThan((a.stats.maxHp - a.hp) * 3); expect(c.mem.target).toBe(b.id); });
   it('Renn markiert das gefährlichste Ziel, nicht das nächste', () => { const { w, p } = duo('c_hunter'), a = w.spawnEnemy('lost', 40, 41), b = w.spawnEnemy('colossus', 40, 37, { elite: ['swift'] }); p.stats.maxHp = p.hp = 1e6; for (const e of [a, b]) { e.stats.maxHp = e.hp = 1e6; e.mem.alert = true; } let on = 0; for (let i = 0; i < 1800; i++) { w.step(); for (const e of w.drain()) if (e.type === 'status' && e.on && e.status === 'mark') { expect(e.actorId).toBe(b.id); on++; } } expect(on).toBeGreaterThan(1); });
+  it('wächst mit der Ausrüstung des Spielers, nicht mit seiner Klasse', () => {
+    const value = (cls: 'guardian' | 'arcanist', boost: number) => { const w = arenaWorld({ seed: 4 }), p = hero(w, cls, 10, boost), c = w.addCompanion(p.id, 'c_hunter', 10), base = c.stats.power, hp = c.stats.maxHp; run(w, 0.1); return { k: c.stats.power / base, h: c.stats.maxHp / hp, frac: c.hp / c.stats.maxHp }; };
+    for (const cls of ['guardian', 'arcanist'] as const) { const bare = value(cls, 1), geared = value(cls, 2.5); expect(bare.k).toBeLessThan(1.1); expect(geared.k).toBeCloseTo(2.5, 0); expect(geared.h).toBeCloseTo(2.5, 0); expect(geared.frac).toBeCloseTo(1, 2); }
+  });
+  it('hebt den Spieler auch während einer Siegelmechanik zuerst auf und hält dann sein Siegel', () => {
+    const { w, p, c } = duo('c_hunter'), b = w.spawnEnemy('fallen_guardian', 40, 35, { level: 5 }); b.stats.power = 0.01; c.stats.maxHp = c.hp = 1e6; run(w, 3); b.mem.next = 1e9; b.mem.introAt = -1e3; p.x = 40; p.z = 44; placeSeals(w, b, [{ x: 32, z: 35 }, { x: 48, z: 35 }], 3, 30); w.damage(null, p, { amount: 1e6, flat: true, element: 'physical' });
+    const ev = run(w, 9); expect(ev.some((e) => e.type === 'revived' && e.byId === c.id)).toBe(true); p.stats.maxHp = p.hp = 1e6; const near = () => [32, 48].map((x) => dist(c.x, c.z, x, 35)); run(w, 5); expect(Math.min(...near())).toBeLessThan(1.9); const at = { x: c.x, z: c.z }; p.x = at.x < 40 ? 48 : 32; p.z = 35; const later = run(w, 6); expect(dist(c.x, c.z, at.x, at.z)).toBeLessThan(2.5); expect(later.some((e) => e.type === 'fx' && e.fx === 'companion_step')).toBe(false);
+  });
   it('trägt spürbar, aber weniger als der Spieler bei', () => { for (const id of COMPANION_IDS) { let share = 0; for (const seed of [1, 2, 3]) share += fight({ region: 'valtheris', boss: true, cls: 'guardian', companion: id, seed, max: 200 }).damageShare / 3; expect(share, id).toBeGreaterThan(0.12); expect(share, id).toBeLessThan(0.5); } });
 });
 describe('KI: Beschwörungen', () => {

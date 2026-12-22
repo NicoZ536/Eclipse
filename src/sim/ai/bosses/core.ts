@@ -39,6 +39,7 @@ export interface BossSpec {
   /** Tod: zusätzliches Aufräumen */ onEnd?(w: World, a: Actor): void;
 }
 export const TRANSITION = 3.2;
+const COOP_HP = 1.28;
 const specs = new Map<string, BossSpec>();
 
 export const arenaOf = (w: World, a: Actor) => w.map.arena ?? { x: a.mem.homeX as number, z: a.mem.homeZ as number, r: 13 };
@@ -72,7 +73,9 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
   // ---- Auftritt
   if (!m.introAt) {
     const near = aliveHeroes(w).some((h) => dist(h.x, h.z, arena.x, arena.z) < arena.r - 0.5 || dist(h.x, h.z, a.x, a.z) < 9); if (!near && !m.threat) return;
-    m.introAt = now || 1e-3; m.mood0 = { ...w.state.mood }; m.alert = m.alarmed = true; m.queue = []; m.next = now + 3; w.emit({ type: 'bossIntro', actorId: a.id, bossId: s.id }); setAction(a, 'intro', 0, 0, 2.6, 'roar'); w.status(a, 'invulnerable', 2.6); mood(w, s, 1); return;
+    m.introAt = now || 1e-3;
+    // Zwei Spieler leisten mehr als Spieler plus Begleiter; der allgemeine Koop-Faktor (scaleEnemy) reicht für Bosse nicht.
+    if (w.players.length > 1 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * COOP_HP); a.hp = a.stats.maxHp; } m.mood0 = { ...w.state.mood }; m.alert = m.alarmed = true; m.queue = []; m.next = now + 3; w.emit({ type: 'bossIntro', actorId: a.id, bossId: s.id }); setAction(a, 'intro', 0, 0, 2.6, 'roar'); w.status(a, 'invulnerable', 2.6); mood(w, s, 1); return;
   }
   if (!m.introLine && now - m.introAt > 0.7) { m.introLine = true; speak(w, a, s.id, s.intro); }
   // ---- Phasenwechsel

@@ -4,7 +4,7 @@ import { addShield, area, bark } from '../kit';
 import { clearOrder, giveOrder } from '../orders';
 import { navOf } from '../nav';
 import { seen } from '../senses';
-import { aliveHeroes } from '../util';
+import { activeHeroes, aliveHeroes } from '../util';
 import { playAnim, shapeHits } from '../../combat/actions';
 import { angleTo, dist, TAU, turnTowards } from '../../../core/math';
 import type { Actor, Shape } from '../../../contracts/sim';
@@ -13,6 +13,8 @@ import { burn, ground, visibleHeroes } from '../../../data/bosses/ash_tyrant';
 
 /** Anteil der Bosslebenspunkte, den der Glutschild schluckt: allein, zu zweit, je weiterer Held */
 const SHIELD = [0.047, 0.07, 0.015];
+/** Glutschild als Anteil der Bossleben je Heldenzahl */
+const glow = (n: number) => (n < 2 ? SHIELD[0]! : SHIELD[1]! + SHIELD[2]! * (n - 2));
 /** Glühendes Metall ist weich: Schaden am Schild zählt mehr. */
 const SOFT = 1.5;
 const OPEN = 7;
@@ -35,10 +37,12 @@ function forge(b: Boss) {
   const { w, a, m } = b, f = m.forge;
   if (!f.work) {
     if (a.action && b.now < f.until) return; if (a.action?.id === 'at_leap') return;
-    if (dist(a.x, a.z, b.arena.x, b.arena.z) > 1.5) toCenter(b, 'ember_step'); const n = aliveHeroes(w).length;
+    if (dist(a.x, a.z, b.arena.x, b.arena.z) > 1.5) toCenter(b, 'ember_step'); const n = activeHeroes(w).length; f.n = n;
     force(b, 'at_forge', a); f.work = true; f.until = b.now + 11; m.ev_stroke = b.now + 0.9;
-    addShield(w, a, a.stats.maxHp * (n < 2 ? SHIELD[0]! : SHIELD[1]! + SHIELD[2]! * (n - 2))); return;
+    addShield(w, a, a.stats.maxHp * glow(n)); return;
   }
+  // Fällt oder geht ein Held, schrumpft der Schild mit: Was zwei begannen, kann einer noch zu Ende bringen.
+  const left = activeHeroes(w).length; if (left && left < f.n) { a.shield *= (glow(left) / glow(f.n)) * (left < 2 && w.players.length < 2 ? 0.6 : 1); f.n = left; }
   a.poise = a.maxPoise; m.taken = SOFT; const act = a.action?.id === 'at_forge' ? a.action : null;
   if (a.shield <= 0) {
     m.forge = null; m.next = b.now + OPEN + 0.5; w.emit({ type: 'fx', fx: 'shield_break', x: a.x, z: a.z, r: 4, element: 'fire' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 1.2 });
