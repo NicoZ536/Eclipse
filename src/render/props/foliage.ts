@@ -6,6 +6,8 @@ import { noise3 } from '../core/noise';
 export function shadeFrom(g: Geo, i0: number, fn: (x: number, y: number, z: number, i: number) => number) {
   for (let i = i0; i < g.tone.length; i++) g.tone[i] = Math.min(1.25, g.tone[i]! * fn(g.pos[i * 3]!, g.pos[i * 3 + 1]!, g.pos[i * 3 + 2]!, i));
 }
+/** Tonwerte ab i0 zur hellen Seite stauchen: eine ruhige Großform statt voller Strichlage. floor = dunkelster Wert. */
+export function calm(g: Geo, i0: number, floor: number) { for (let i = i0; i < g.tone.length; i++) g.tone[i] = floor + (1 - floor * 0.8) * g.tone[i]!; }
 /** Laubschuppe: flach gewölbte Kappe, deren Rand in hängende Blattspitzen ausläuft. Grundbaustein aller Kronen (3 Dreiecke je Spitze); teeth gerade. */
 export function leafCap(r: number, h: number, teeth: number, tip: number, seed: number): Part {
   const p = new Part(), n = teeth, m = n >> 1, rn = (i: number, q: number) => noise3(i * 1.71, seed * 0.77, q * 2.3, 21), lob = (a: number) => 1 + 0.13 * Math.sin(a * 3 + seed) + 0.07 * Math.sin(a * 5 + seed * 1.7); p.vert(0, h, 0);
@@ -20,7 +22,7 @@ export function leafCap(r: number, h: number, teeth: number, tip: number, seed: 
 export const mixHex = (a: string, b: string, t: number) => { const p = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16); return '#' + [1, 3, 5].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, '0')).join(''); };
 /** Laubstriche: kurze, nach außen fallende Tuscheblättchen auf einer Kappe, bevorzugt im Halbschatten (1 Dreieck je Strich) */
 export function capMarks(r: number, h: number, n: number, size: number, rnd: () => number): Part {
-  const p = new Part(); for (let i = 0; i < n; i++) { const a = (i >> 1) * 4.7 + rnd() * 0.5 + (i & 1) * 0.3, t = 0.3 + rnd() * 0.5, d = r * t, s = size * (0.75 + rnd() * 0.5), q = a + (i & 1 ? 0.6 : -0.6), y = h * (1 - t * t * 0.85) + 0.03, sl = -1.5 * (h * t) / r, x = Math.sin(a) * d, z = Math.cos(a) * d, dx = Math.sin(q), dz = Math.cos(q), w = s * 0.11; p.tri(p.vert(x + dz * w, y, z - dx * w), p.vert(x - dz * w, y, z + dx * w), p.vert(x + dx * s, y + sl * s, z + dz * s)); }
+  const p = new Part(); for (let i = 0; i < n - (n >> 1); i++) { const a = (i >> 1) * 4.7 + rnd() * 0.5 + (i & 1) * 0.3, t = 0.3 + rnd() * 0.5, d = r * t, s = size * (0.75 + rnd() * 0.5), q = a + (i & 1 ? 0.6 : -0.6), y = h * (1 - t * t * 0.85) + 0.03, sl = -1.5 * (h * t) / r, x = Math.sin(a) * d, z = Math.cos(a) * d, dx = Math.sin(q), dz = Math.cos(q), w = s * 0.11; p.tri(p.vert(x + dz * w, y, z - dx * w), p.vert(x - dz * w, y, z + dx * w), p.vert(x + dx * s, y + sl * s, z + dz * s)); }
   return p.autoUV();
 }
 /** Nadelkranz einer Tanne: n schwere Zweige mit Grat, gesägten Flanken und hängender Spitze, dazwischen geschlossene Mulden (12 Dreiecke je Zweig). */
@@ -33,6 +35,14 @@ export function pineTier(len: number, n: number, droop: number, seed: number): P
   for (let i = 0; i < n; i++) { const r = ids[i]!, nx = ids[(i + 1) % n]!, pv = ids[(i + n - 1) % n]!, [A, M, T] = r as [number, number, number];
     p.tri(top, A, nx[0]!).tri(A, r[11]!, nx[0]!);
     for (const q of [0, 1]) { const o = 3 + q * 4, V = q ? r[11]! : pv[11]!, s1 = r[o]!, n1 = r[o + 1]!, s2 = r[o + 2]!, n2 = r[o + 3]!, F = (x: number, y: number, z: number) => (q ? p.tri(x, y, z) : p.tri(x, z, y)); F(A, s1, V); F(A, n1, s1); F(A, M, n1); F(M, s2, n1); F(M, n2, s2); F(M, T, n2); } }
+  return p.autoUV();
+}
+/** Geschlossener Nadelschirm für dichte Bestände: glatte Glocke, Saum in breiten hängenden Zacken (6 Dreiecke je Zacke). */
+export function pineSkirt(len: number, n: number, droop: number, seed: number): Part {
+  const p = new Part(), rn = (i: number, q: number) => noise3(i * 1.37, q * 1.9, seed * 0.83, 47), sp = 6.283 / n, at = (a: number, d: number, y: number) => p.vert(Math.sin(a) * d * len, y * len, Math.cos(a) * d * len); at(0, 0, 0.26);
+  for (let i = 0; i < n; i++) at((i + 0.5) * sp, 0.46, -droop * 0.26);
+  for (let i = 0; i < n; i++) { const L = 0.88 + rn(i, 2) * 0.3, a = (i + (rn(i, 1) - 0.5) * 0.5) * sp; at(a, L * 0.76, -droop * 0.56); at(a + (rn(i, 5) - 0.5) * 0.3 * sp, L * 1.02, -droop * 1.0 - rn(i, 3) * 0.14); at((i + 0.5) * sp, 0.72 + rn(i, 4) * 0.1, -droop * 0.7); }
+  for (let i = 0; i < n; i++) { const m = 1 + i, m0 = 1 + ((i + n - 1) % n), b = 1 + n + i * 3, t = b + 1, v = b + 2, v0 = 1 + n + ((i + n - 1) % n) * 3 + 2; p.tri(m0, m, 0).tri(m0, b, m).tri(m0, v0, b).tri(b, v, m).tri(v0, t, b).tri(b, t, v); }
   return p.autoUV();
 }
 /** Wedel: breites, gesägtes Farnblatt im Bogen mit durchgehender Fläche und Mittelfalz. 6 Dreiecke je Abschnitt. */

@@ -45,6 +45,7 @@ export interface AppApi {
   // Koop
   hostCoop(): void; joinCoop(code: string): void; hostManual(): void; joinManual(offer: string): void; acceptManual(answer: string): void;
   setReady(v: boolean): void; leaveCoop(): void;
+  /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
 export interface AppEvents {

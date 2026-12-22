@@ -1,7 +1,7 @@
 import type { Kit } from '../../props/kit';
 import { ExtraDefs } from '../../props';
 import { SURF, type Paint } from '../../geo/Geo';
-import { box, ico, lathe, type Part, plate, tube, type V3 } from '../../geo/Part';
+import { box, ico, lathe, type Part, plate, rock, tube, type V3 } from '../../geo/Part';
 import { noise2 } from '../../core/noise';
 import { hang, boulder, shade, spike } from './shapes';
 
@@ -26,6 +26,17 @@ function ashlar(k: Kit, w: number, h: number, d: number, y0: number, paint: Pain
     for (let i = 0; i < cuts.length - 1; i++) { if (n && i === 1) continue; const a = cuts[i]!, b = cuts[i + 1]!, x = (a + b) / 2; if (o.top && y + H * 0.6 > o.top(x)) continue; P.push(box(b - a, H, d + (k.r.chance(0.3) ? k.rnd(0.05, 0.1) : k.rnd(-0.02, 0.02)), 0.028).move(x, y, 0)); } }
   const all = P.pop(); if (all) { for (const q of P) all.add(q); k.add(all, paint); }
 }
+/**
+ * Deckplatten: zwei bis drei ungleich lange, verrutschte Stücke statt einer durchgehenden Leiste; miss = Anteil fehlender Stücke.
+ * tang legt flache Algenpolster auf die Krone und Lappen über die Kante.
+ */
+function coping(k: Kit, w: number, y: number, h: number, d: number, paint: Paint, o: { miss?: number; tang?: number } = {}) {
+  const n = k.r.chance(0.55) ? 3 : 2, L: number[] = []; let sum = 0; for (let i = 0; i < n; i++) { const q = k.rnd(0.55, 1.45); L.push(q); sum += q; } let x = -w / 2, gone = false;
+  for (let i = 0; i < n; i++) { const l = (L[i]! / sum) * w; if (!gone && k.r.chance(o.miss ?? 0.14)) { gone = true; x += l; continue; } const cut = k.r.chance(0.25) ? k.rnd(0.6, 0.8) : 1, dz = d * k.rnd(0.9, 1.06) * cut; k.block(l - k.rnd(0.02, 0.07), h * k.rnd(0.85, 1.25), dz, x + l / 2, y + k.rnd(-0.03, 0.015), k.rnd(-0.06, 0.06) + (cut < 1 ? -d * (1 - cut) * 0.5 : 0), paint, { bevel: h * 0.36, rough: 0.035, segs: l > 0.8 ? 2 : 1, ry: k.rnd(-0.055, 0.055), rz: k.rnd(-0.03, 0.03), rx: k.rnd(-0.03, 0.03) }); x += l; }
+  for (let i = 0; i < (o.tang ?? 0); i++) { const q = k.rnd(-0.42, 0.42) * w, s = k.r.chance(0.5) ? 1 : -1; k.add(rock(k.rnd(0.24, 0.5), 0.09, k.rnd(0.2, 0.34), k.r.int(0, 99), 1, 4).move(q, y + h * 0.98, s * d * 0.24), { c: k.t.moss, lo: k.t.leafA, vary: 0.3, edge: 0.15, surf: SURF.leaf, noAo: true }); if (i % 2 === 0) hang(k, q + k.rnd(-0.1, 0.1), y + h, s * d * 0.52, k.rnd(0.35, 0.9), k.t.leafA); }
+}
+/** Wandbehang: verblichen und dunkel, damit kein Regionsrot aufleuchtet */
+const hanging = (k: Kit) => k.cloth({ c: shade(k.t.cloth, 0.1), vivid: false, topAmt: 0 });
 /** Mauerkern hinter den Fugen */
 const core = (k: Kit, w: number, h: number, d: number, z = 0) => k.add(box(w, h, d, 0).move(0, -0.1, z), k.stone({ c: k.t.stoneLo, topAmt: 0 }));
 const ivy = (k: Kit, x: number, y: number, z: number, n: number) => { for (let i = 0; i < n; i++) hang(k, x + (i - n / 2) * 0.2, y - k.rnd(0, 0.2), z + k.rnd(0, 0.05), k.rnd(0.6, 1.5), i % 2 ? k.t.leafB : k.t.leafA); };
@@ -48,12 +59,12 @@ const S: Record<string, Seg> = {
     const H = [2.3, 2.3, 2.3, 2.3, 2.3, 1.9, 1.1][v]!, niche = v === 2 || v === 3; k.block(2.05, 0.42, 0.92, 0, -0.05, 0, k.stone({ c: shade(k.t.stone, 0.08) }), { bevel: 0.07, segs: 2, rough: 0.015 });
     ashlar(k, 2.03, H - 0.36, 0.66, 0.36, k.stone({ c: shade(k.t.stone, 0.1), topAmt: 0.3, y0: -2.5 }), { top: v > 4 ? cut(H + 0.1, v, 1.5) : undefined, hole: niche ? { w: 0.44, y0: 0.4, y1: 1.9 } : undefined }); core(k, 1.9, v > 4 ? H * 0.5 : H, 0.36, niche ? -0.12 : 0);
     if (niche) { archFrame(k, 0.42, 0.5, 1.15, 0.36, true); if (v === 3) { k.add(plate([[-0.34, 0], [0.34, 0], [0.34, 0.7], [0, 1.22], [-0.34, 0.7]], 0.04).move(0, 0.5, 0.17), k.glow(k.t.glow, 0.62, { c: shade(k.t.glow, -0.45) })); k.block(0.05, 1.15, 0.06, 0, 0.5, 0.24, k.stone(), { bevel: 0.01 }); k.block(0.7, 0.05, 0.06, 0, 1.08, 0.24, k.stone(), { bevel: 0.01 }); } else { k.add(lathe([[0.2, 0], [0.15, 0.1], [0.19, 0.5], [0.12, 0.78], [0.13, 0.82]], 7).move(0, 0.5, 0.2), k.stone({ topAmt: 0 })); k.add(ico(0.11, 1).move(0, 1.4, 0.2), k.stone({ topAmt: 0 })); } }
-    if (v < 5) { k.block(2.08, 0.16, 0.86, 0, H, 0, k.stone({ c: shade(k.t.stone, 0.12) }), { bevel: 0.05 }); for (const x of [-0.62, 0.62]) if (!(v === 1 && x > 0)) k.block(0.6, 0.42, 0.62, x, H + 0.15, 0, k.stone(), { bevel: 0.06, rough: 0.03 }); } if (v === 4) { k.drape(0.86, 1.65, 0, H + 0.08, 0.5, 0, k.cloth(), 0.25); k.block(1.05, 0.06, 0.06, 0, H + 0.08, 0.5, k.metal({ c: '#b0935a' }), { bevel: 0.015 }); } if (v > 4) k.debris(9, 1, k.stone(), 0.18, 0.46, 0, 0.75);
+    if (v < 5) { coping(k, 2.08, H, 0.16, 0.86, k.stone({ c: shade(k.t.stone, 0.12) }), { miss: 0.06 }); for (const x of [-0.62, 0.62]) if (!(v === 1 && x > 0)) k.block(0.6, 0.42, 0.62, x, H + 0.15, 0, k.stone(), { bevel: 0.06, rough: 0.03 }); } if (v === 4) { k.drape(0.86, 1.65, 0, H + 0.08, 0.5, 0, hanging(k), 0.25); k.block(1.05, 0.06, 0.06, 0, H + 0.08, 0.5, k.metal({ c: '#b0935a' }), { bevel: 0.015 }); } if (v > 4) k.debris(9, 1, k.stone(), 0.18, 0.46, 0, 0.75);
   },
   /** Tempelwand: Lagen, Halbsäulen, Wellenfries, Algen */
   sanctum(k, v) {
     const H = [2.3, 2.3, 2.3, 2.3, 2.3, 1.7, 0.9][v]!; let y = -0.05; for (let i = 0; y < H - 0.05; i++) { const h = i % 2 ? 0.2 : 0.5, broken = v > 4 && y > H * 0.4, w = broken ? k.rnd(0.9, 1.5) : 2.04; k.block(w, h, i % 2 ? 0.86 : 0.7, broken ? k.rnd(-0.4, 0.4) : 0, y, 0, k.stone({ c: shade(k.t.stone, i % 2 ? 0.14 : -0.06), topAmt: 0.5 }), { bevel: i % 2 ? 0.07 : 0.03, rough: 0.02, segs: 3 }); y += h; }
-    if (v < 5) { for (const x of v % 2 ? [-0.68, 0, 0.68] : [-0.5, 0.5]) k.add(lathe([[0.2, 0.1], [0.15, 0.3], [0.14, H - 0.45], [0.17, H - 0.3], [0.25, H - 0.12]], 8, 0.1).move(x, 0, 0.34), k.stone({ c: shade(k.t.stone, 0.12), topAmt: 0.1 })); k.block(2.1, 0.2, 1, 0, H, 0, k.stone({ topAmt: 0.8 }), { bevel: 0.08, rough: 0.03, segs: 3 }); const W: V3[] = []; for (let i = 0; i <= 12; i++) W.push([-1 + i / 6, H - 0.02 + (i % 2 ? 0.07 : -0.05), 0.5]); k.add(tube(W, [0.045], 4), k.stone({ c: shade(k.t.stone, 0.25), topAmt: 0 })); }
+    if (v < 5) { for (const x of v % 2 ? [-0.68, 0, 0.68] : [-0.5, 0.5]) k.add(lathe([[0.2, 0.1], [0.15, 0.3], [0.14, H - 0.45], [0.17, H - 0.3], [0.25, H - 0.12]], 8, 0.1).move(x, 0, 0.34), k.stone({ c: shade(k.t.stone, 0.12), topAmt: 0.1 })); coping(k, 2.1, H, 0.2, 1, k.stone({ topAmt: 0.7 }), { tang: v % 2 ? 1 : 2 }); const W: V3[] = []; for (let i = 0; i <= 12; i++) W.push([-1 + i / 6, H - 0.02 + (i % 2 ? 0.07 : -0.05), 0.5]); k.add(tube(W, [0.045], 4), k.stone({ c: shade(k.t.stone, 0.25), topAmt: 0 })); }
     if (v === 2 || v === 4) ivy(k, 0, H + 0.12, 0.5, 5); if (v === 3) k.add(lathe([[0, -0.05], [0.2, 0], [0.26, 0.05]], 9).rotX(1.57).move(0, 1.2, 0.52), k.glow(k.t.glow, 0.7)); if (v > 4) k.debris(8, 1, k.stone(), 0.18, 0.42, 0, 0.7);
   },
   /** Zwingburg: schräg gemauerter Basalt, Eisenbänder, Glutschlitze, Dornen */
@@ -66,16 +77,17 @@ const S: Record<string, Seg> = {
     const H = [2.6, 2.9, 2.7, 2.7, 2.6, 1.9, 1.1][v]!, win = v === 2 || v === 3; k.block(2.06, 0.34, 1, 0, -0.05, 0, k.stone({ c: shade(k.t.stone, 0.1) }), { bevel: 0.09, segs: 2 });
     ashlar(k, 2.03, H - 0.28, 0.6, 0.28, k.stone({ c: shade(k.t.stone, 0.12), topAmt: 0.1, y0: -2.5 }), { row: 0.78, top: v > 4 ? cut(H + 0.15, v, 1.6) : undefined, hole: win ? { w: 0.4, y0: 0.4, y1: 2.1 } : undefined }); core(k, 1.9, v > 4 ? H * 0.45 : H, 0.3, win ? -0.13 : 0);
     if (win) { archFrame(k, 0.36, 0.55, 1.35, 0.34, true, 0.09); k.add(plate([[-0.3, 0], [0.3, 0], [0.3, 0.85], [0, 1.35], [-0.3, 0.85]], 0.04).move(0, 0.55, 0.16), k.glow(k.t.glow, 0.8, { c: v === 2 ? '#7a34c8' : '#a04be0' })); k.block(0.045, 1.35, 0.05, 0, 0.55, 0.23, k.metal(), { bevel: 0.01 }); for (const y of [0.95, 1.35]) k.block(0.62, 0.045, 0.05, 0, y, 0.23, k.metal(), { bevel: 0.01 }); }
-    if (v < 5) { for (const x of [-0.8, 0.8]) k.add(box(0.2, H + 0.1, 0.34, 0.05).taper(0, H, 1.25, 0.8).move(x, 0, 0.36), k.stone({ c: shade(k.t.stone, 0.16), topAmt: 0 })); k.block(2.1, 0.14, 0.84, 0, H, 0, k.stone({ c: shade(k.t.stone, 0.18), topAmt: 0 }), { bevel: 0.05 }); for (let i = 0; i < 3; i++) k.add(spike(0.16, i === 1 ? 0.95 : 0.62, 4, 0, i + v * 3).scale(1, 1, 0.5).move((i - 1) * 0.66, H + 0.1, 0), k.stone({ topAmt: 0, edge: 0.8 })); } if (v === 4) k.drape(0.8, 1.9, 0, H, 0.5, 0, k.cloth(), 0.4); if (v > 4) k.debris(8, 1, k.stone(), 0.18, 0.44, 0, 0.7);
+    if (v < 5) { for (const x of [-0.8, 0.8]) k.add(box(0.2, H + 0.1, 0.34, 0.05).taper(0, H, 1.25, 0.8).move(x, 0, 0.36), k.stone({ c: shade(k.t.stone, 0.16), topAmt: 0 })); k.block(2.1, 0.14, 0.84, 0, H, 0, k.stone({ c: shade(k.t.stone, 0.18), topAmt: 0 }), { bevel: 0.05 }); for (let i = 0; i < 3; i++) k.add(spike(0.16, i === 1 ? 0.95 : 0.62, 4, 0, i + v * 3).scale(1, 1, 0.5).move((i - 1) * 0.66, H + 0.1, 0), k.stone({ topAmt: 0, edge: 0.8 })); } if (v === 4) k.drape(0.8, 1.9, 0, H, 0.5, 0, hanging(k), 0.4); if (v > 4) k.debris(8, 1, k.stone(), 0.18, 0.44, 0, 0.7);
   },
 };
-/** niedrige Brüstung für den kameranahen Rand */
-function parapet(k: Kit) {
+/** niedrige Brüstung für den kameranahen Rand. v: 0 geschlossen, 1 Deckplatte fehlt, 2 halb eingestürzt */
+function parapet(k: Kit, v: number) {
   if (k.t.id === 'hub') { S.hub!(k, 6); for (const [y, r] of [[0.95, 0.1], [0.62, 0.075]] as const) k.add(tube([[-1.05, y, 0.05], [0, y + 0.03, 0.08], [1.05, y - 0.02, 0.05]], [r], 6, 0.1, 3), k.wood()); return; }
-  const st = (d: number) => k.stone({ c: shade(k.t.stone, d), topAmt: 0.35 }); ashlar(k, 2.04, 0.78, 0.66, -0.05, st(0.06), { row: 0.4 }); for (const [x, w] of [[-0.68, 0.66], [0.02, 0.7], [0.7, 0.62]] as const) k.block(w, 0.17, 0.86, x, 0.72 + k.rnd(-0.02, 0.03), k.rnd(-0.03, 0.03), st(0.16), { bevel: 0.05, rough: 0.025, ry: k.rnd(-0.04, 0.04) });
-  if (k.t.id === 'ashlands' || k.t.id === 'citadel') for (const x of [-0.6, 0.6]) k.add(spike(0.12, 0.45, 4, 0, x > 0 ? 2 : 5).move(x, 0.85, 0), k.t.id === 'citadel' ? st(0) : k.metal()); k.debris(3, 0.8, st(0), 0.12, 0.26, 0, 0.6);
+  const st = (d: number) => k.stone({ c: shade(k.t.stone, d), topAmt: 0.35 }); const side = v === 2 ? (k.r.chance(0.5) ? 1 : -1) : 0; ashlar(k, 2.04, 0.78, 0.66, -0.05, st(0.06), { row: 0.4, top: side ? (x) => (x * side > 0.1 ? 0.4 : 9) : undefined });
+  if (side) { k.block(0.8, 0.17, 0.84, -side * 0.62, 0.72, 0.02, st(0.16), { bevel: 0.06, rough: 0.04, ry: 0.06 }); k.block(0.62, 0.3, 0.5, side * 0.45, 0.32, 0.03, st(0.05), { bevel: 0.07, rough: 0.05, ry: 0.5, rz: side * -0.12 }); k.block(0.7, 0.17, 0.6, side * 0.5, -0.03, 0.72, st(0.14), { bevel: 0.06, rough: 0.04, ry: 0.7, rx: 0.18 }); } else coping(k, 2.06, 0.72, 0.17, 0.88, st(0.16), { miss: v ? 0.9 : 0, tang: k.t.id === 'sanctum' ? 1 : 0 });
+  if ((k.t.id === 'ashlands' || k.t.id === 'citadel') && !v) for (const x of [-0.6, 0.6]) k.add(spike(0.12, 0.45, 4, 0, x > 0 ? 2 : 5).move(x, 0.85, 0), k.t.id === 'citadel' ? st(0) : k.metal()); k.debris(3, 0.8, st(0), 0.12, 0.26, 0, 0.6);
 }
-ExtraDefs.bw_seg = { n: 8, tall: true, build(k, v) { if (v === 7) parapet(k); else S[k.t.id]!(k, v); } };
+ExtraDefs.bw_seg = { n: 10, tall: true, build(k, v) { if (v > 6) parapet(k, v - 7); else S[k.t.id]!(k, v); } };
 
 /** Pfeiler an Ecken und zwischen den Feldern */
 ExtraDefs.bw_post = { n: 3, tall: true, build(k, v) {

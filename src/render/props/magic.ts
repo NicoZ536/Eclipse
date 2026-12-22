@@ -1,7 +1,7 @@
 import { SURF, type Paint } from '../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../geo/Part';
 import { def, type Kit } from './kit';
-import { applyCarving, arc, BLUE_GEM, carving, cluster, coals, flames, floe, glassFacets, heavyChain, horn, lanternBody, rune, sagChain, shard, stroke, VIOLET_GEM, type Facets } from './magicKit';
+import { applyCarving, arc, BLUE_GEM, carving, cluster, coals, flames, floe, glassFacets, heavyChain, horn, lanternBody, MAGENTA_GEM, PALE_GEM, rune, sagChain, shard, stroke, VIOLET_GEM, type Facets } from './magicKit';
 
 const iron = (k: Kit, o: Partial<Paint> = {}) => k.metal({ c: '#767c8a', edge: 0.9, ...o });
 const bronze = (k: Kit) => k.metal({ c: '#b08a4e', lo: '#3c2a16', edge: 0.9 });
@@ -52,12 +52,13 @@ def('lantern', 3, (k, v) => {
 });
 
 // ---------------------------------------------------------------- Kristalle
-const crystal = (k: Kit, v: number, f: Facets, core: string) => {
-  const o = [{ h: 1.75, r: 0.3, n: 7, spread: 0.52 }, { h: 1.2, r: 0.34, n: 8, spread: 0.62 }, { h: 2.15, r: 0.26, n: 5, spread: 0.44 }][v]!; cluster(k, f, core, o); if (v === 2) cluster(k, f, core, { h: 0.95, r: 0.19, n: 3, spread: 0.3, x: 0.72, z: 0.34 });
+const crystal = (k: Kit, v: number, f: Facets, core: string, side = f) => {
+  const o = [{ h: 1.75, r: 0.3, n: 7, spread: 0.52 }, { h: 1.2, r: 0.34, n: 8, spread: 0.62 }, { h: 2.15, r: 0.26, n: 5, spread: 0.44 }][v]!; cluster(k, f, core, o, side); if (v === 2) cluster(k, side, core, { h: 0.95, r: 0.19, n: 3, spread: 0.3, x: 0.72, z: 0.34 });
   for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.5; k.add(rock(k.rnd(0.24, 0.38), k.rnd(0.14, 0.24), k.rnd(0.22, 0.34), i + v * 7 + 2, 1).move(...pol(a, o.spread * k.rnd(1.05, 1.35), 0.02)), k.rock()); }
 };
-def('crystal_blue', 3, (k, v) => crystal(k, v, BLUE_GEM, '#9fe4ff'));
-def('crystal_violet', 3, (k, v) => crystal(k, v, VIOLET_GEM, '#d59bff'));
+// Der Abgrund kennt nur Koronagold und Magenta: Blau wird dort zu blassem Gestein, von den violetten leuchtet allein der Hauptkristall
+def('crystal_blue', 3, (k, v) => (k.t.id === 'citadel' ? crystal(k, v, PALE_GEM, '#5a4f6c') : crystal(k, v, BLUE_GEM, '#9fe4ff')));
+def('crystal_violet', 3, (k, v) => (k.t.id === 'citadel' ? crystal(k, v, MAGENTA_GEM, '#b040b4', PALE_GEM) : crystal(k, v, VIOLET_GEM, '#d59bff')));
 def('obsidian', 3, (k, v) => {
   const f = glassFacets('#7a7684', '#15141c'), n = [6, 8, 5][v]!, h = [1.7, 1.25, 2.3][v]!; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + k.rnd(-0.3, 0.3), c = i === 0; shard(k, c ? h : h * k.rnd(0.35, 0.72), c ? 0.4 : k.rnd(0.2, 0.32), f, { x: c ? 0 : Math.sin(a) * 0.5, y: -0.08, z: c ? 0 : Math.cos(a) * 0.5, tilt: c ? 0.1 : k.rnd(0.25, 0.75), dir: a, sides: 5, sh: k.rnd(0.35, 0.55), flat: 0.6 }); }
   if (k.t.id === 'ashlands') for (let i = 0; i < 3; i++) k.add(ico(0.13, 0).scale(1, 0.5, 1).move(...pol(i * 2.1 + 0.3, 0.3, 0.03)), k.glow('#ff6a1e', 1, { flicker: true })); for (let i = 0; i < 4; i++) k.add(rock(0.3, 0.17, 0.26, i + v * 5, 1).move(...pol(i * 1.6 + 0.6, 0.78, 0)), k.rock());
@@ -82,9 +83,15 @@ def('monolith', 3, (k, v) => {
   applyCarving(k, c, G, T); if (v === 2) for (let i = 0; i < 3; i++) k.add(floe(0.24 - i * 0.05, i + 4).rotY(i * 2).move(...pol(i * 2.2 + 0.7, 0.95 - i * 0.1, 2.4 + i * 0.62)), dark); k.debris(5, 1.3, k.stone(), 0.14, 0.3);
 }, true);
 def('chain_pillar', 3, (k, v) => {
-  const H = [3.4, 2.2, 2.9][v]!, st = k.stone(); k.block(1.3, 0.24, 1.3, 0, 0, 0, st, { rough: 0.03, segs: 2 }).block(1.02, 0.2, 1.02, 0, 0.24, 0, st, { rough: 0.02 }); const p = lathe([[0.42, 0.42], [0.38, 0.6], [0.35, H * 0.5], [0.34, H * 0.8], [0.35, H]], 10, 0.09, true); if (v === 1) p.breakTop(H - 0.25, 0.42, 2.2, 3); k.add(p, st);
-  if (v !== 1) { k.add(lathe([[0.36, H], [0.5, H + 0.14], [0.5, H + 0.2]], 8), st); k.block(1.05, 0.22, 1.05, 0, H + 0.2, 0, st, { rough: 0.02 }); }
-  const m = iron(k), bands = v === 1 ? [0.95] : [1.0, H - 0.55]; for (const y of bands) { k.add(lathe([[0.4, 0], [0.44, 0.02], [0.44, 0.18], [0.4, 0.2]], 10, 0, false).move(0, y, 0), m); for (let i = 0; i < 4; i++) k.add(box(0.13, 0.15, 0.09, 0.02).rotY(i * 1.571).move(...pol(i * 1.571, 0.45, y + 0.03)), bronze(k)); }
+  const H = [3.3, 2.2, 2.8][v]!, st = k.stone({ top: k.t.stoneLo, topAmt: 0.6 }), m = iron(k); k.block(1.3, 0.24, 1.3, 0, 0, 0, st, { rough: 0.03, segs: 2 }).block(1.02, 0.2, 1.02, 0, 0.24, 0, st, { rough: 0.02 }); const p = lathe([[0.42, 0.42], [0.38, 0.6], [0.35, H * 0.5], [0.34, H * 0.8], [0.35, H]], 10, 0.09, true); if (v === 1) p.breakTop(H - 0.25, 0.42, 2.2, 3); k.add(p, st);
+  if (v === 0) { // gesprengtes Kapitell: schräg abgeschlagene Ecke, darüber eine Eisenkrone aus einwärts gebogenen Dornen
+    k.add(lathe([[0.35, H], [0.4, H + 0.06], [0.58, H + 0.26], [0.6, H + 0.4], [0.5, H + 0.44], [0, H + 0.4]], 8, 0, false).rotY(0.39).rough(0.03, 3, 4).map((x, y, z) => [x, Math.min(y, H + 0.42 - Math.max(0, x * 0.9 + z * 0.5 - 0.06) * 1.1), z]), st);
+    k.add(lathe([[0.6, 0], [0.66, 0.02], [0.66, 0.14], [0.6, 0.16]], 10, 0, false).rotZ(-0.1).move(0, H + 0.08, 0), m); for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.2, q = i === 2 ? 0.55 : 1; k.add(horn(pol(a, 0.63, H + 0.12), pol(a, 0.92, H + 0.12 + 0.42 * q), pol(a + 0.25, 0.5, H + 0.12 + 0.86 * q), 0.085, 5), m); }
+  } else if (v === 2) { // Stumpf mit schmiedeeisernem Kettenring auf vier Armen
+    k.add(lathe([[0.35, H - 0.02], [0.33, H + 0.5]], 10, 0.09).breakTop(H + 0.22, 0.3, 2.4, 8), st); const ring: V3[] = []; for (let i = 0; i <= 14; i++) ring.push([Math.sin(i * 0.4488) * 0.86, H - 0.05 + Math.sin(i * 0.4488 + 1) * 0.12, Math.cos(i * 0.4488) * 0.86]); k.add(tube(ring, [0.075], 6), m);
+    for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.4, y = H - 0.05 + Math.sin(a + 1) * 0.12; k.add(tube([pol(a, 0.3, H - 0.42), pol(a, 0.6, H - 0.36), pol(a, 0.86, y)], [0.06, 0.055, 0.045], 5), m); if (i !== 1) sagChain(k, pol(a, 0.9, y), pol(a, 0.94, y - 0.6 - i * 0.16), 0, 0.14); }
+  }
+  const bands = v === 1 ? [0.95] : v ? [1.0] : [1.0, H - 0.55]; for (const y of bands) { k.add(lathe([[0.4, 0], [0.44, 0.02], [0.44, 0.18], [0.4, 0.2]], 10, 0, false).move(0, y, 0), m); for (let i = 0; i < 4; i++) k.add(box(0.13, 0.15, 0.09, 0.02).rotY(i * 1.571).move(...pol(i * 1.571, 0.45, y + 0.03)), bronze(k)); }
   const wind: V3[] = [], turns = v === 1 ? 0.9 : 1.15; for (let i = 0; i <= 26; i++) { const t = i / 26; wind.push(pol(t * turns * 6.283 + v, 0.47, (v === 1 ? 0.55 : 0.75) + t * (H * (v === 1 ? 0.45 : 0.6)))); } heavyChain(k, wind, 0.18);
   // Zugketten zu Bodenankern
   for (let i = 0; i < 2; i++) { const a = i * 2.3 + 0.9 + v, g = pol(a, 1.5, 0.12); sagChain(k, pol(a, 0.46, bands[bands.length - 1]! + 0.1), g, 0.28, 0.18); k.add(box(0.34, 0.2, 0.34, 0.06).rough(0.02, 4, i).rotY(a).move(g[0], -0.03, g[2]), st); k.add(horn([g[0], 0.1, g[2]], [g[0] + 0.1, 0.28, g[2]], [g[0], 0.4, g[2]], 0.05), m); } if (v === 1) k.debris(6, 1.1, st, 0.16, 0.34);
@@ -117,17 +124,18 @@ def('lava_vent', 3, (k, v) => {
   if (v === 2) { groundCracks(k, 5, 1.9, '#ff6a1e', 0.2); for (let i = 0; i < 9; i++) { const a = i * 0.7; k.add(rock(0.34, 0.34, 0.28, i, 1).rotX(-0.3).rotY(a).move(...pol(a, 0.72, 0)), ash); } k.add(lathe([[0.6, 0.1], [0, 0.16]], 9), k.glow('#ff9a2a', 0.75, { flicker: true })); return; }
   cone(0, 0, 1.05, v ? 0.72 : 1.0, v + 1); if (v === 1) { cone(1.1, 0.5, 0.55, 0.85, 7); cone(-0.75, 0.9, 0.45, 0.5, 9); } groundCracks(k, 5, 1.8, '#ff5a18', 0.09); for (let i = 0; i < 5; i++) k.add(rock(0.28, 0.24, 0.26, i + 3, 1).move(...pol(i * 1.26, 1.15, 0)), ash);
 });
-def('giant_ribs', 2, (k, v) => {
-  const bone = k.bone({ top: k.t.moss, topAmt: k.t.mossAmt * 0.25, lo: '#54452f' }), n = v ? 4 : 6, gap = 1.12, z0 = -((n - 1) * gap) / 2 - (v ? 0.9 : 0);
-  for (let i = 0; i < n; i++) { const z = z0 + i * gap, big = Math.sin(((i + 1) / (n + 1)) * Math.PI) * 0.55 + 0.6; for (const s of [-1, 1]) { const cut = (i * 3 + (s > 0 ? 1 : 0) + v) % 5 === 1 ? 0.55 : 1, path: V3[] = [], rad: number[] = []; for (let j = 0; j <= 9; j++) { const t = (j / 9) * cut, a = t * 2.35; path.push([s * (0.55 + Math.sin(a) * 1.5) * big + s * 0.2, -0.25 + (1 - Math.cos(a)) * 2.1 * big, z + t * t * 0.7 + Math.sin(i * 5 + t * 2) * 0.08]); rad.push((0.23 - t * 0.17) * (0.7 + big * 0.35) * (j === 9 && cut === 1 ? 0.2 : 1)); } k.add(tube(path, rad, 6, 0.1, i * 2 + s), bone); if (cut < 1) { const e = path[9]!; k.add(tube([[e[0] + s * 0.5, 0.12, e[2] + 0.4], [e[0] + s * 1.1, 0.2, e[2] + 0.8], [e[0] + s * 1.5, 0.05, e[2] + 1.5]], [0.13, 0.12, 0.03], 6), bone); } } }
-  for (let i = 0; i < n + 1; i++) { const z = z0 - 0.4 + i * gap * 0.92; k.add(rock(0.36, 0.34, 0.4, i, 1).move(0, 0.08, z), bone); k.add(horn([0, 0.2, z + 0.06], [0, 0.6, z], [0, 0.95, z - 0.36], 0.17), bone); for (const s of [-1, 1]) k.add(horn([s * 0.2, 0.16, z], [s * 0.6, 0.28, z], [s * 0.72, 0.02, z + 0.12], 0.13), bone); }
-  if (v) skull(k, 0, 0.35, z0 + n * gap + 1.3, 1, bone);
+/** Riesengerippe: 0 langer Brustkorb, 1 Schädel am Fußpunkt mit kurzem Halsansatz, 2 halb versunkener, zerbrochener Rest. Der Schädel liegt am Ursprung, damit der Rückzug vor dem Helden ihn erfasst. */
+def('giant_ribs', 3, (k, v) => {
+  const bone = k.bone({ top: k.t.moss, topAmt: k.t.mossAmt * 0.25, lo: '#7d6f54', vary: 0.1 }), n = [5, 3, 4][v]!, gap = [1.4, 1.0, 1.3][v]!, z0 = [-2.8, -3.7, -1.95][v]!, size = [1, 0.8, 0.72][v]!;
+  for (let i = 0; i < n; i++) { const z = z0 + i * gap, big = (Math.sin(((i + 1) / (n + 1)) * Math.PI) * 0.55 + 0.6) * size; for (const s of [-1, 1]) { const cut = (i * 3 + (s > 0 ? 1 : 0) + v) % (v === 2 ? 2 : 5) === 1 ? 0.55 - (v === 2 ? (i % 3) * 0.1 : 0) : 1, path: V3[] = [], rad: number[] = []; for (let j = 0; j <= 9; j++) { const t = (j / 9) * cut, a = t * 2.35; path.push([s * (0.55 + Math.sin(a) * 1.5) * big + s * 0.2 + (v === 2 ? s * 0.25 : 0), -0.25 + (1 - Math.cos(a)) * 2.1 * big, z + t * t * 0.7 + Math.sin(i * 5 + t * 2) * 0.08]); rad.push((0.25 - t * 0.18) * (0.7 + big * 0.35) * (j === 9 && cut === 1 ? 0.2 : 1)); } k.add(tube(path, rad, 6, 0.1, i * 2 + s), bone); if (cut < 1 && i % 2 === 0) { const e = path[9]!; k.add(tube([[e[0] + s * 0.5, 0.12, e[2] + 0.4], [e[0] + s * 1.0, 0.2, e[2] + 0.7], [e[0] + s * 1.3, 0.05, e[2] + 1.2]], [0.13, 0.12, 0.03], 6), bone); } } }
+  for (let i = 0; i < n + 1; i++) { const z = z0 - 0.4 + i * gap * 0.92; if (v === 2 && i === 2) continue; k.add(rock(0.36, 0.34, 0.4, i, 1).move(0, 0.08, z), bone); k.add(horn([0, 0.2, z + 0.06], [0, 0.6, z], [0, 0.95, z - 0.36], 0.17), bone); for (const s of [-1, 1]) k.add(horn([s * 0.2, 0.16, z], [s * 0.6, 0.28, z], [s * 0.72, 0.02, z + 0.12], 0.13), bone); }
+  if (v === 1) skull(k, 0, 0.22, 0.35, 0.95, bone);
 }, true);
 /** Schädel einer Riesenbestie, Blick nach +Z */
 function skull(k: Kit, x: number, y: number, z: number, s: number, bone: Paint) {
   const G = (px: number, py: number, pz: number, a: number, b: number, c: number, r: number) => Math.exp(-((px - a) ** 2 + (py - b) ** 2 + (pz - c) ** 2) / (r * r));
   const p = ico(1, 3).map((px, py, pz) => { const f = Math.max(0, pz); let X = px * (0.95 - f * 0.34), Y = py * (0.74 - f * 0.2) - f * 0.14, Z = pz * (pz > 0 ? 1.55 : 0.95); for (const q of [-1, 1]) { const e = G(px, py, pz, q * 0.66, 0.3, 0.68, 0.34); X -= q * e * 0.34; Z -= e * 0.42; const b = G(px, py, pz, q * 0.55, 0.72, 0.42, 0.26); Y += b * 0.26; X += q * b * 0.12; const c = G(px, py, pz, q * 0.75, -0.25, 0.55, 0.3); X += q * c * 0.16; const nn = G(px, py, pz, q * 0.16, 0.25, 0.98, 0.13); Z -= nn * 0.4; Y -= nn * 0.1; } if (Y < -0.42) Y = -0.42 + (Y + 0.42) * 0.2; return [X, Y, Z]; });
-  k.add(p.scale(s).rotX(0.08).move(x, y + 0.2 * s, z), bone); for (const q of [-1, 1]) { k.add(ico(0.3 * s, 1).scale(0.85, 0.75, 0.75).move(x + q * 0.44 * s, y + 0.4 * s, z + 0.7 * s), { c: '#1c1a1c', lo: '#0c0b0c', vivid: true, vary: 0 }); k.add(tube([[x + q * 0.6 * s, y + 0.62 * s, z - 0.1 * s], [x + q * 1.25 * s, y + 0.95 * s, z - 0.35 * s], [x + q * 1.7 * s, y + 1.5 * s, z + 0.1 * s], [x + q * 1.6 * s, y + 2.05 * s, z + 0.7 * s], [x + q * 1.25 * s, y + 2.25 * s, z + 1.15 * s]], [0.27 * s, 0.24 * s, 0.18 * s, 0.11 * s, 0.02], 8, 0.12, q + 2), { ...bone, c: '#8d7c62' }); for (let i = 0; i < 3; i++) k.add(horn([x + q * (0.44 - i * 0.055) * s, y - 0.12 * s, z + (0.75 + i * 0.2) * s], [x + q * (0.46 - i * 0.055) * s, y - 0.3 * s, z + (0.76 + i * 0.2) * s], [x + q * (0.42 - i * 0.05) * s, y - 0.44 * s, z + (0.72 + i * 0.2) * s], 0.075 * s, 4), bone); }
+  k.add(p.scale(s).rotX(0.08).move(x, y + 0.2 * s, z), bone); for (const q of [-1, 1]) { k.add(ico(0.3 * s, 1).scale(0.85, 0.75, 0.75).move(x + q * 0.44 * s, y + 0.4 * s, z + 0.7 * s), { c: '#1c1a1c', lo: '#0c0b0c', vivid: true, vary: 0 }); k.add(tube([[x + q * 0.6 * s, y + 0.56 * s, z - 0.1 * s], [x + q * 1.1 * s, y + 0.72 * s, z - 0.42 * s], [x + q * 1.52 * s, y + 0.62 * s, z - 0.3 * s], [x + q * 1.68 * s, y + 0.44 * s, z + 0.16 * s], [x + q * 1.5 * s, y + 0.5 * s, z + 0.56 * s]], [0.27 * s, 0.24 * s, 0.18 * s, 0.11 * s, 0.02], 8, 0.12, q + 2), { ...bone, c: '#8d7c62' }); for (let i = 0; i < 3; i++) k.add(horn([x + q * (0.44 - i * 0.055) * s, y - 0.12 * s, z + (0.75 + i * 0.2) * s], [x + q * (0.46 - i * 0.055) * s, y - 0.3 * s, z + (0.76 + i * 0.2) * s], [x + q * (0.42 - i * 0.05) * s, y - 0.44 * s, z + (0.72 + i * 0.2) * s], 0.075 * s, 4), bone); }
 }
 def('forge_ruin', 2, (k, v) => {
   const st = k.stone({ c: '#7c6d69', lo: '#1c1211' }), m = iron(k), S = v ? -1 : 1, hearth: [number, number] = [0, -0.5];

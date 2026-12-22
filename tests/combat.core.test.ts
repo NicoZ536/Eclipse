@@ -8,6 +8,7 @@ import { World } from '../src/sim/World';
 import { resolveCircle, solidAt } from '../src/sim/movement';
 import { shapeHits, wallBetween } from '../src/sim/combat/shapes';
 import { tryCast } from '../src/sim/combat/actions';
+import { chargesOf } from '../src/sim/combat/charges';
 import { Abilities, Classes, Statuses, Synergies } from '../src/sim/registry';
 import { arena, buddy, cast, dealt, foe, has, input, run } from './combat.kit';
 import { budget, cpuMs } from './helpers';
@@ -395,6 +396,36 @@ describe('Steuerung', () => {
     expect(p.hp).toBeGreaterThan(130);
     expect(p.potions).toBe(n - 1);
   });
+});
+
+describe('Ladungen', () => {
+  for (const [cls, flag, id] of [['shade', 's_charges', 'shadowstrike'], ['arcanist', 'a_twin_step', 'phase_step']] as const)
+    it(`${id}: zwei Ladungen, nacheinander, für die Anzeige lesbar`, () => {
+      const { w, p } = arena(cls, { effects: [{ id: flag, value: 1 }] });
+      const e = foe(w, p, 3);
+      const cd = Abilities.get(id).cooldown;
+      const use = () => {
+        p.action = null;
+        p.energy = 100;
+        const ok = tryCast(w, p, id, e.x, e.z, e.id);
+        run(w, 0.5);
+        return ok;
+      };
+      expect(chargesOf(p, id)).toEqual({ left: 2, max: 2, next: 0 });
+      expect(use()).toBe(true);
+      expect(chargesOf(p, id)!.left).toBe(1);
+      expect(use()).toBe(true);
+      const c = chargesOf(p, id)!;
+      expect(c.left).toBe(0);
+      expect(c.next).toBeLessThan(cd);
+      expect(use()).toBe(false);
+      run(w, c.next);
+      expect(chargesOf(p, id)!.left).toBe(1);
+      run(w, cd + 0.1);
+      expect(chargesOf(p, id)).toEqual({ left: 2, max: 2, next: 0 });
+      expect(JSON.parse(JSON.stringify(p.charges))).toEqual({ [id]: { max: 2, spare: `${id}_spare` } });
+      expect(chargesOf(arena(cls).p, id)).toBeNull();
+    });
 });
 
 describe('Schatten, Regeneration, Kollaps', () => {

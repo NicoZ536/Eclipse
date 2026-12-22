@@ -1,5 +1,4 @@
 /** Effektmodule der Schattenläufer-Talente. */
-import { SPARE } from '../abilities/shade';
 import { healActor, isBehind } from '../../sim/combat/damage';
 import { giveEnergy, readyStrike, reduceCooldowns, foesNear } from '../../sim/combat/kit';
 import { stacksOf } from '../../sim/combat/status';
@@ -61,7 +60,7 @@ effect(
 // ------------------------------------------------------------ Nebel
 effect(
   { id: 's_instinct', onEvade: ({ w, a, perfect, value }) => { if (perfect) w.status(a, 'empower', value, { src: a }); } },
-  { id: 's_kill_step', onKill: ({ a, value }) => { reduceCooldowns(a, value, 'shadowstrike'); reduceCooldowns(a, value, SPARE); } },
+  { id: 's_kill_step', onKill: ({ a, value }) => reduceCooldowns(a, value, 'shadowstrike') },
   { id: 's_kill_energy', onKill: ({ a, value }) => giveEnergy(a, value) },
   { id: 's_mist_rush', onSynergy: ({ a, id, value }) => { if (id === 'shadowburn' || id === 'mist_reaping') reduceCooldowns(a, value, 'miststep'); } },
   // Schlüssel: Hinterhalt aus der Rolle, höchstens alle 4 s

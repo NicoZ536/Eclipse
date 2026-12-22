@@ -5,6 +5,7 @@ import type { Pickup } from '../../contracts/sim';
 import { lerp } from '../../core/math';
 import { drawMaterial, InstMesh, PULL_GLSL, SolidBatch, unitQuad, zoneUniforms } from './zonesGl';
 import { itemModel, LOOT, lootGeometries, resourceModel, type LootModel } from './lootModels';
+import { TINT } from './palette';
 import { SPR, type FxKit, type FxModule } from './types';
 
 /** iPos Fußpunkt + Art (0 Säule, 1 Bodenring, 2 Schimmer) · iSz Breite, Höhe, Zufall, Deckung · iCol Farbe + Rang 0..5 */
@@ -29,8 +30,8 @@ interface Look { model: LootModel; color: string; rank: number; scale: number; y
 const RES: Record<string, string> = { gold: '#ffc24a', essence: '#4fe8b8', shards: '#a85bff', moonwood: '#8fd0ff', valtherite: '#6f9cff', tidepearl: '#8ff0dc', emberglass: '#ff7a2c', voidcore: '#b04bff' };
 function lookOf(p: Pickup): Look {
   if (p.kind === 'item') { const r = (p.item?.rarity ?? 'common') as Rarity, rank = RARITIES.indexOf(r), model = itemModel(p.item); return { model, color: RARITY_COLOR[r], rank, scale: (model === 'ring' || model === 'amulet' ? 0.95 : 0.88) + rank * 0.03, y: 0.95, float: true, spin: 1.1, light: 3 + rank * 2.6 }; }
-  if (p.kind === 'health') return { model: 'ember', color: '#ff3a44', rank: -1, scale: 1.05, y: 0.6, float: true, spin: 1.6, light: 5 };
-  if (p.kind === 'potion') return { model: 'potion', color: '#ff5a5a', rank: -1, scale: 1, y: 0.6, float: true, spin: 0.9, light: 3 };
+  if (p.kind === 'health') return { model: 'ember', color: TINT.heal, rank: -1, scale: 1.05, y: 0.6, float: true, spin: 1.6, light: 5 };
+  if (p.kind === 'potion') return { model: 'potion', color: TINT.heal, rank: -1, scale: 1, y: 0.6, float: true, spin: 0.9, light: 3 };
   const r = p.resource ?? 'essence'; if (r === 'gold') return { model: 'gold', color: RES.gold!, rank: -2, scale: 0.75 + Math.min(0.5, Math.log10(Math.max(1, p.amount)) * 0.2), y: 0, float: false, spin: 0, light: 0 };
   return { model: resourceModel(r), color: RES[r] ?? '#ffffff', rank: -1, scale: 0.85, y: 0.62, float: true, spin: 0.8, light: 4 };
 }
@@ -53,7 +54,7 @@ export function createLoot(kit: FxKit): FxModule {
       else if (l.rank === -1) { sheet(2, v.x, v.y, v.z, 1.15, 0, v, on * 0.75, 0); sheet(1, v.x, rest + 0.05, v.z, 0.95, 0, v, on * 0.8, 0); }
     }
     if (l.light) ctx.lights.hold(v.x, v.y + 0.3, v.z, l.color, l.light * (0.4 + 0.6 * on), 4 + Math.max(0, l.rank) * 0.6);
-    if (!v.landed && pop >= 1) { v.landed = true; if (l.rank >= 2) { kit.emit({ sprite: SPR.streak, n: 6 + l.rank * 5, x: v.x, y: rest + 0.2, z: v.z, r: 0.2, speed: [1.5, 3 + l.rank * 0.6], up: [2, 5], gravity: 9, drag: 1, life: [0.35, 0.8], size: [0.08, 0.17], color: '#ffffff', color2: l.color, hdr: 2, stretch: 2.4 }); } if (l.rank >= 4) kit.decal({ sprite: SPR.ring, x: v.x, z: v.z, r: 2.4, color: l.color, life: 0.6, from: 0.1, hdr: 1.8, add: 1 }); }
+    if (!v.landed && pop >= 1) { v.landed = true; if (l.rank >= 2) { kit.emit({ sprite: SPR.streak, n: 6 + l.rank * 5, x: v.x, y: rest + 0.2, z: v.z, r: 0.2, speed: [1.5, 3 + l.rank * 0.6], up: [2, 5], gravity: 9, drag: 1, life: [0.35, 0.8], size: [0.08, 0.17], color: '#ffffff', color2: l.color, hdr: 2, stretch: 2.4 }); } if (l.rank >= 4) kit.decal({ sprite: SPR.ring, x: v.x, z: v.z, r: 2.4, color: l.color, life: 0.5, from: 0.1, hdr: 1.7 }); }
     if (l.rank >= 3 && (v.emit -= dt) <= 0) { v.emit = l.rank >= 4 ? 0.14 : 0.32; kit.emit({ sprite: l.rank >= 4 ? SPR.star : SPR.glow, n: 1, x: v.x, y: rest + 0.2, z: v.z, r: 0.55, speed: [0, 0.15], up: [0.8, 1.9], life: [0.8, 1.5], size: [0.09, 0.19], color: '#fff6e2', color2: l.color, hdr: 1.9, spin: 1.5 }); }
   }
   return {

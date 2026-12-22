@@ -37,7 +37,10 @@ effect(
       if (countHits(w, a, 'bStorm') >= 6 && gate(w, a, 'bStormT', 1.5)) { a.mem.bStorm = 0; chainBolt(w, a, target, value / 100, 2); }
     } },
   { id: 'b_bursting_husks', onKill: ({ w, a, value, target }) => { burst(w, a, target.x, target.z, 3, { amount: value / 100, element: 'shadow', secondary: true, knockback: 0.4, poise: 14 }, 'bursting_husk', target.id); } },
-  { id: 'b_perfect_moment', onEvade: ({ a, value, perfect }) => { if (perfect) reduceCooldowns(a, value); }, onParry: ({ a, value }) => reduceCooldowns(a, value) },
+  // Sperrzeit, sonst hielte schnelles Parieren zusammen mit Abklingzeitverkürzung alle Fähigkeiten dauerhaft bereit.
+  { id: 'b_perfect_moment',
+    onEvade: ({ w, a, value, perfect }) => { if (perfect && gate(w, a, 'bMoment', 4)) reduceCooldowns(a, value); },
+    onParry: ({ w, a, value }) => { if (gate(w, a, 'bMoment', 4)) reduceCooldowns(a, value); } },
   { id: 'b_accord',
     onSynergy: ({ w, a, value }) => {
       if (!gate(w, a, 'bAccord', 1)) return;

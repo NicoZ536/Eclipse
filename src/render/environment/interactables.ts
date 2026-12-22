@@ -7,8 +7,10 @@ import { createMaterials } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 
 const RANGE = 40, HINT = 7, RINGS = 8;
+/** Bodenring jedes nutzbaren Objekts: Koronagold. Rot am Boden gehört allein den gegnerischen Angriffen. */
+const RING = new THREE.Color('#ffd58a');
 /** Grundlicht je Art für die Lichtkarte: Höhe, Farbe, Stärke, Reichweite, Flackern */
-const LIGHT: Partial<Record<Interactable['kind'], [number, string, number, number, number]>> = { campfire: [0.9, 'warm', 24, 12, 0.5], shrine: [1.6, '#7cc6ff', 6, 7, 0.08], cursed_shrine: [1.5, '#b04bff', 9, 7, 0.25], blood_altar: [1.2, '#ff2f45', 3, 5, 0.15], exit_portal: [2, '#a884ff', 16, 10, 0.15], merchant: [1.8, 'warm', 12, 8, 0.15], lost_soul: [1.2, '#5fe8d8', 7, 6, 0.1], lore: [1.2, '#ffb648', 2, 4, 0.05] };
+const LIGHT: Partial<Record<Interactable['kind'], [number, string, number, number, number]>> = { campfire: [0.9, 'warm', 24, 12, 0.5], shrine: [1.6, '#7cc6ff', 6, 7, 0.08], cursed_shrine: [1.5, '#b04bff', 9, 7, 0.25], blood_altar: [1.2, 'warm', 4, 5, 0.35], exit_portal: [2, '#a884ff', 16, 10, 0.15], merchant: [1.8, 'warm', 12, 8, 0.15], lost_soul: [1.2, '#5fe8d8', 7, 6, 0.1], lore: [1.2, '#ffb648', 2, 4, 0.05] };
 const RES_LIGHT: Record<string, string> = { moonwood: '#8fdcff', valtherite: '#a85bff', tidepearl: '#5ff0d0', emberglass: '#ff7a24', voidcore: '#b04bff' };
 
 /** Bodenring als gestochener Strahlenkranz: Doppellinie, wandernde Marken, kurze Striche nach innen */
@@ -37,7 +39,7 @@ export function createInteractables(ctx: EnvCtx): EnvModule {
         const d = Math.hypot(i.x - f.x, i.z - f.z); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
         e.stamp = stamp; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
         const h = Math.hypot(i.x - hero.x, i.z - hero.z), want = v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; v.root.position.x = i.x; v.root.position.z = i.z; v.draw(i, dt, t, s, cam);
-        if (v.ring && v.near > 0) rings.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), v.tint, v.near);
+        if (v.ring && v.near > 0) rings.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), RING, v.near);
       }
       rings.end(); for (const [id, e] of views) if (e.stamp !== stamp && !s.state.interactables.some((i) => i.id === id)) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(id); }
     },

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Theme } from '../environment/theme';
 import { Geo } from '../geo/Geo';
-import { shadowProxy } from '../geo/simplify';
+import { detailLod, shadowProxy } from '../geo/simplify';
 import { hashString } from '../../core/rng';
 import { Kit, PropDefs, type PropDef } from './kit';
 import './nature';
@@ -21,7 +21,11 @@ export function propGeometry(kind: string, variant: number, t: Theme): THREE.Buf
   if (!g) { const geo = new Geo(hashString(kind) % 997), kit = new Kit(geo, t, hashString(kind) + v * 101, v); d.build(kit, v); g = geo.build(); cache.set(key, g); }
   return g;
 }
-const proxies = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** Nebenmodelle je Requisite: Schatten bzw. vereinfachte Fassung, nach Körnung zwischengespeichert */
+const derived = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry>>();
+const derive = (g: THREE.BufferGeometry, key: string, make: () => THREE.BufferGeometry) => { let m = derived.get(g); if (!m) derived.set(g, (m = new Map())); let d = m.get(key); if (!d) m.set(key, (d = make())); return d; };
+/** ohne Details unter `cell` Metern */
+export const propLod = (g: THREE.BufferGeometry, cell: number) => derive(g, 'd' + cell, () => detailLod(g, cell));
 /** grobes Schattenmodell zu einer Requisite */
-export function propShadow(g: THREE.BufferGeometry): THREE.BufferGeometry { let s = proxies.get(g); if (!s) proxies.set(g, (s = shadowProxy(g))); return s; }
+export const propShadow = (g: THREE.BufferGeometry, coarse = 1) => derive(g, 's' + coarse, () => shadowProxy(g, coarse));
 export function clearPropCache(keep: string[] = []) { for (const [k, g] of cache) if (!keep.some((r) => k.startsWith(r + '/'))) { g.dispose(); cache.delete(k); } }

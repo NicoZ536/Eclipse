@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runEffects } from '../src/sim/combat/effects';
 import { BTN } from '../src/contracts/sim';
 import type { Actor, EffectRef } from '../src/contracts/sim';
 import type { ClassId } from '../src/contracts/ids';
@@ -408,6 +409,13 @@ describe('Seltene Segen', () => {
     p.cooldowns.probe = 9;
     parry(w, p, e);
     expect(p.cooldowns.probe).toBeCloseTo(9 - 0.55 - val('b_perfect_moment', 2), 1);
+    // Sperrzeit 4 s
+    const left = p.cooldowns.probe!;
+    runEffects(w, p, 'onParry', { source: e });
+    expect(p.cooldowns.probe).toBe(left);
+    run(w, 4);
+    runEffects(w, p, 'onParry', { source: e });
+    expect(p.cooldowns.probe).toBeCloseTo(left - 4 - val('b_perfect_moment', 2), 1);
   });
   const shatter = (w: World, p: Actor, e: Actor) => {
     w.status(e, 'freeze', 5, { src: p });
@@ -455,13 +463,13 @@ describe('Seltene Segen', () => {
       for (let i = 0; i < 20; i++) strike(w, p, e);
       return p.ult;
     };
-    about(gain(2) / gain(0), 1.35, 0.05);
+    about(gain(2) / gain(0), 1 + val('b_black_sun', 2) / 100, 0.05);
     const { w, p } = blessed('b_black_sun', 1),
       id = Classes.get('guardian').ultimate;
     cast(w, p, id, { x: p.x + 1, z: p.z }, 0.05);
     expect(has(p, 'empower')).toBe(false);
     run(w, 1);
-    near(p.statuses.find((s) => s.id === 'empower')!.dur, 5);
+    near(p.statuses.find((s) => s.id === 'empower')!.dur, val('b_black_sun', 1, 1));
     const c = blessed('b_black_sun', 1);
     cast(c.w, c.p, id, { x: c.p.x + 1, z: c.p.z }, 0.05);
     roll(c.w, c.p, 1);
