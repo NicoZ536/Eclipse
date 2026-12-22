@@ -1,7 +1,7 @@
-/** Werkzeug der drei späten Bosse: gebrochene Platten, Schlackenbrocken, zerfetzte Umhänge, Ketten, Sonnenring, Phasensteuerung. */
+/** Werkzeug der drei späten Bosse: gebrochene Platten, Fellkragen, zerfetzte Umhänge, Ketten, Sonnenring, Phasensteuerung. */
 import * as THREE from 'three';
 import type { V3 } from '../core/rig';
-import { noise3, type Paint, type Sculpt, type Skin } from '../core/sculpt';
+import { type Paint, type Sculpt, type Skin } from '../core/sculpt';
 import type { BoneState } from '../anim/biped';
 import type { ExtraCtx } from '../model';
 import { chainSkin, type CapeShape } from '../parts/gear';
@@ -28,15 +28,21 @@ export function relic(s: Sculpt, fn: Fn, p: Paint, o: { skin: Skin; from: V3; nu
   return g;
 }
 
+// ---------------------------------------------------------------- Fell
+/** Fellkragen als offener Bogen: gestaffelte, grobe Zotteln von a0 bis a1 (Azimut ab vorn), Hals bleibt vorn frei. */
+export function pelt(s: Sculpt, p: Paint, tips: Paint, o: { a0: number; a1: number; r: [number, number]; y: number; z?: number; rows: number; n: number; len: number; w: number; skin: Skin; /** Abstand der Reihen nach außen, unten */ step: [number, number]; rise?: number }) {
+  const count = s.seg(o.n, 5);
+  for (let row = o.rows - 1; row >= 0; row--) for (let i = 0; i < count; i++) {
+    const h = hash(i * 3.1 + row * 7.7), a = lerp(o.a0, o.a1, (i + (row % 2 ? 0.5 : 0.05) + (h - 0.5) * 0.3) / count), x = Math.sin(a), z = Math.cos(a), rx = o.r[0] + row * o.step[0], rz = o.r[1] + row * o.step[0] * 0.8, y = o.y - row * o.step[1] + (o.rise ?? 0) * Math.max(0, -z), l = o.len * (0.75 + 0.55 * h) * (1 + row * 0.12), lean = (h - 0.5) * 0.5;
+    const at = (d: number, dy: number): V3 => [x * (rx + d) + z * d * lean, y + dy, z * (rz + d) - x * d * lean + (o.z ?? 0)];
+    s.horn([at(-0.03, 0.0), at(l * 0.34, l * 0.12), at(l * 0.72, -l * 0.16), at(l * 0.86, -l * 0.62)], o.w * (0.85 + 0.4 * hash(i + row * 5)), row === 0 || h > 0.62 ? tips : p, { skin: o.skin, seg: 5, steps: 3, flat: 0.55, taper: 1.9, crease: 62, noOcc: row > 0 });
+  }
+}
+
 // ---------------------------------------------------------------- Gestein und Ketten
 const UP = new THREE.Vector3(0, 1, 0), nq = new THREE.Vector3();
 /** Zeichnet mit +Y entlang der Richtung n, Ursprung in p. */
 export function onto(s: Sculpt, p: V3, n: V3, roll: number, fn: () => void) { const q = new THREE.Quaternion().setFromUnitVectors(UP, nq.set(...n).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(UP, roll)); s.at(p, q, 1, fn); }
-/** Erstarrte Scholle: unregelmäßiges Vieleck mit gebrochener Kuppe, +Y nach außen. */
-export function slab(s: Sculpt, r: [number, number], h: number, p: Paint, skin: Skin, seed: number, o: { seg?: number; sink?: number; tilt?: number; hatch?: number } = {}) {
-  const f = (a: number) => 0.8 + 0.34 * hash(seed + Math.round((a / (2 * PI)) * (o.seg ?? 7)) * 3.3), t = o.tilt ?? 0, sh = (a: number, v: number) => 0.62 + 0.5 * v + 0.22 * (hash(seed * 2.1 + Math.round(a * 2)) - 0.5);
-  s.loft([{ p: [0, -(o.sink ?? h), 0], r: [r[0] * 0.86, r[1] * 0.86], f, v: 0 }, { p: [0, h * 0.25, 0], r: [r[0], r[1]], f, v: 0.3 }, { p: [t * r[0] * 0.2, h * 0.72, 0], r: [r[0] * 0.8, r[1] * 0.78], f, v: 0.7 }, { p: [t * r[0] * 0.35, h, 0], r: [r[0] * 0.42, r[1] * 0.38], f, v: 1 }], p, { skin, seg: o.seg ?? 7, caps: 'end', crease: 14, shade: sh, hatch: o.hatch ?? 0.7 + hash(seed) * 1.2 });
-}
 /** Schmiedekette entlang einer Punktfolge; Glieder stehen abwechselnd quer. */
 export function chainLinks(s: Sculpt, at: (t: number) => V3, n: number, r: number, p: Paint, skin: Skin, /** hängende Kette: Glieder folgen diesen Knochen */ hang?: string[]) {
   const d = new THREE.Vector3(), z = new THREE.Vector3(0, 0, 1);
@@ -52,13 +58,6 @@ export function tatters(s: Sculpt, names: string[], p: Paint, o: Required<Pick<C
   o.strips.forEach(([a, b, len], i) => { const g = o.gap ?? 0.05, U = (u: number, v: number) => { const w = v * v * g, sway = 0.03 * Math.sin(i * 2.3 + v * 4) * v; return Math.min(1, Math.max(0, lerp(a + w * (0.4 + hash(i + 3)), b - w * (0.4 + hash(i + 9)), u) + sway)); };
     s.cloth((u, v) => { const q = sheet(U(u, v * len), v * len); return [q[0], q[1], q[2] - (i % 2) * 0.012 * v]; }, p, { skin: (x, y, z, u, v) => sk(x, y, z, U(u, v * len), v * len), nu: Math.max(3, Math.round((b - a) * 20)), nv: Math.max(5, Math.round((o.nv ?? 11) * len)), side: 1, wear: o.wear ?? 0.16, thick: 0.013, crease: 75, ...(o.hem ? { hem: o.hem, hemW: o.hemW ?? 0.05 } : {}), shade: (u, v) => 1 + fold(U(u, v * len), v * len) * -11 - v * 0.16 }); });
 }
-/** Schwade: zerfranster, sich windender Schattenstreif auf einer Kette, nur der Rand glimmt. */
-export function wisp(s: Sculpt, name: string, pts: V3[], w: number, p: Paint, edge: Paint, o: { side?: V3; seed?: number; nv?: number } = {}) {
-  const n = pts.length - 1, d = o.side ?? [0, 1, 0], z = o.seed ?? 1;
-  s.cloth((u, v) => { const f = Math.min(n - 1e-6, v * n), i = Math.floor(f), k = f - i, a = pts[i]!, b = pts[i + 1]!, x = (u - 0.5) * 2, tear = 1 + 0.35 * Math.sin(v * 17 + z + (x > 0 ? 2 : 0)), q = w * (0.3 + 1.1 * Math.sin(Math.min(1, v * 1.35 + 0.12) * PI * 0.7)) * (1 - v ** 3) * tear * x, roll = Math.sin(v * 5 + z) * 0.9, c = Math.cos(roll), r = Math.sin(roll);
-    return [lerp(a[0], b[0], k) + d[0] * q * c, lerp(a[1], b[1], k) + d[1] * q * c, lerp(a[2], b[2], k) + d[2] * q * c + q * r * 0.8 + 0.02 * Math.cos(x * 2)]; },
-  p, { skin: chainSkin(s.rig, [name]), nu: 3, nv: o.nv ?? 12, side: 1, edge, edgeW: 0.17, thick: 0.008, shade: (u, v) => 0.85 + 0.4 * Math.sin(v * 13 + u * 5) });
-}
 
 // ---------------------------------------------------------------- Finsternis
 /** Geborstener Sonnenring in der XY-Ebene um c: dunkler Reif in Bögen, Strahlenkranz aus Gold und Violett. */
@@ -66,7 +65,7 @@ export function eclipseRing(s: Sculpt, c: V3, R: number, o: { skin: Skin; body: 
   const w = o.w ?? R * 0.1, at = (a: number, r: number, z = 0): V3 => [c[0] + Math.sin(a) * r, c[1] + Math.cos(a) * r, c[2] + z], n = o.n ?? 24;
   for (const [a0, a1] of o.arcs) { const m = Math.max(3, Math.round((a1 - a0) * 3.4)), pts: V3[] = []; for (let i = 0; i <= m; i++) pts.push(at(lerp(a0, a1, i / m), R));
     s.tube(pts, (t) => w * (0.5 + 0.55 * Math.min(1, Math.sin(Math.min(1, Math.max(0, t)) * PI) * 2.2)) * (0.9 + 0.2 * hash(Math.round(t * 9) + a0)), o.body, { skin: o.skin, seg: 6, steps: m * 2, flat: 0.42, crease: 32, noOcc: true });
-    if (o.seam) s.tube(pts.map((_, i) => at(lerp(a0 + 0.08, a1 - 0.08, i / m), R - w * 0.72)), w * 0.17, o.seam, { skin: o.skin, seg: 4, steps: m * 2, noOcc: true }); }
+    if (o.seam) s.tube(pts.map((_, i) => at(lerp(a0 + 0.08, a1 - 0.08, i / m), R - w * 0.62, w * 0.36)), w * 0.2, o.seam, { skin: o.skin, seg: 4, steps: m * 2, noOcc: true }); }
   for (let i = 0; i < n; i++) { const a = (i / n) * 2 * PI + (hash(i) - 0.5) * 0.1; if (!o.arcs.some(([x, y]) => (a > x + 0.05 && a < y - 0.05) || (a + 2 * PI > x + 0.05 && a + 2 * PI < y - 0.05))) continue; const l = (o.ray ?? R * 0.4) * (i % 3 ? 0.35 + 0.35 * hash(i * 1.7) : 0.85 + 0.35 * hash(i)), b = a + 0.12 * (hash(i + 40) - 0.3);
     s.horn([at(a, R + w * 0.5), at((a + b) / 2, R + w * 0.5 + l * 0.5), at(b, R + w * 0.5 + l)], w * (i % 3 ? 0.3 : 0.42), o.rays[i % 3 ? 1 % o.rays.length : 0]!, { skin: o.skin, seg: 4, steps: 2, flat: 0.45, noOcc: true }); }
 }
@@ -85,4 +84,3 @@ export function pose(S: BoneState, i: number, x: number, y: number, z: number, r
 /** Verborgen: winzig im Körperinneren, damit auch der Tuscherand nicht punktet. */
 export function tuck(S: BoneState, i: number, host: number) { S.p[i]!.copy(S.p[host]!); S.s[i] = 0.001; }
 export const swell = (t: number, f: number, ph = 0) => Math.sin(t * f + ph);
-export { noise3 };

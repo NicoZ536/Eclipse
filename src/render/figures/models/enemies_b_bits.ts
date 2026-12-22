@@ -1,5 +1,5 @@
 /** Gemeinsame Bauteile der regionalen Gegner: Knochen, Schädel, Kettenglieder, Gewandbahnen, Tangbänder, Muscheln. */
-import type { Rig, V3 } from '../core/rig';
+import type { V3 } from '../core/rig';
 import { curve, type Paint, type PartOpt, type Sculpt, type Skin } from '../core/sculpt';
 import { foreFrame, handFrame } from '../parts/body';
 import { chainSkin, type SkirtShape } from '../parts/gear';
@@ -34,6 +34,14 @@ export function links(s: Sculpt, pts: V3[], n: number, size: number, p: Paint, s
     const ring: V3[] = []; for (let k = 0; k <= 6; k++) { const f = (k / 6) * 2 * PI, u = Math.cos(f) * size, v = Math.sin(f) * size * 0.62; ring.push([c[0] + d[0] * u + w[0] * v, c[1] + d[1] * u + w[1] * v, c[2] + d[2] * u + w[2] * v]); }
     s.tube(ring, th, p, { skin: typeof skin === 'function' && skin.length === 1 ? (skin as (t: number) => Skin)(t) : (skin as Skin), seg: o.seg ?? 3, steps: 6, caps: false, crease: 80 });
   }
+}
+
+type Surf = (u: number, v: number) => V3;
+/** Leuchtriss, dessen Band immer nach außen zeigt: `Sculpt.crack` dreht sonst bei Flächen mit umgekehrtem Umlauf die Rückseite nach vorn. */
+export function rift(s: Sculpt, fn: Surf, pts: [number, number][], w: number, p: Paint, o: PartOpt & { from: V3; lift?: number }) {
+  const c = fn(0.5, 0.5), a = fn(0.55, 0.5), b = fn(0.5, 0.55), du = [a[0] - c[0], a[1] - c[1], a[2] - c[2]] as V3, dv = [b[0] - c[0], b[1] - c[1], b[2] - c[2]] as V3;
+  const out = (du[1] * dv[2] - du[2] * dv[1]) * (c[0] - o.from[0]) + (du[2] * dv[0] - du[0] * dv[2]) * (c[1] - o.from[1]) + (du[0] * dv[1] - du[1] * dv[0]) * (c[2] - o.from[2]) >= 0;
+  s.crack(out ? fn : (u, v) => fn(u, 1 - v), out ? pts : pts.map(([u, v]) => [u, 1 - v]), w, p, { ...o, side: 1 });
 }
 
 export interface HandOpt { k?: number; /** gespreizt statt geballt */ open?: boolean; /** 1 = knochig, größer = fleischig */ fat?: number; claw?: Paint; clawLen?: number }
@@ -104,6 +112,3 @@ export function scallop(s: Sculpt, p: Paint, trim: Paint, skin: Skin, o: { r?: n
     { skin, trimPaint: trim, nu: o.nu ?? 8, nv: o.nv ?? 3, trim: 0.07, side: 1, thick: 0.05 * r, raise: 0.03 * r, hatch: 0, ...(o.inner ? { inner: true } : {}) });
 }
 
-/** Schwebende starre Zusatzknochen kreisen lassen: liefert Knochenindex-Liste. */
-export const ids = (rig: Rig, names: string[]) => names.map((n) => rig.id(n));
-export type { PartOpt };

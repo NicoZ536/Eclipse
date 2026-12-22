@@ -1,53 +1,79 @@
-/** Seelenfresser: schwebender, aufgedunsener Leib; Rippenkäfig voller Seelen, statt des Kopfes ein Käfig aus Knochenfingern über leuchtendem Schlund. */
+/** Seelenfresser: schwebender, aufgedunsener Leib. Statt eines Kopfes ein leuchtender Schlund im Kranz heller Knochenfinger; hinter den Rippen treiben Seelen, über Rücken und rechte Schulter hängt ein Leichentuch. */
+import * as THREE from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
-import { Sculpt, noise3, type Paint } from '../core/sculpt';
+import { Sculpt, type Paint } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
 import { armFrame, bone, cloth, glow, metal, skin } from '../parts/body';
-import { chainSkin } from '../parts/gear';
+import { capeChains, chainSkin } from '../parts/gear';
 import { C } from '../anim/pose';
-import { PI, VOID, bump, clawHand, lerp, profile, surface, tatter, type Surf } from './enemies_a_util';
-import * as THREE from 'three';
+import { PI, VOID, bump, clamp01, clawHand, lerp, limb, profile, surface, tatter, type Surf } from './enemies_a_util';
 
-const SOULS: [V3, number][] = [[[0.0, 0.02, 0.17], 0.1], [[0.1, 0.17, 0.12], 0.074], [[-0.11, 0.13, 0.15], 0.068], [[-0.08, -0.1, 0.14], 0.064]];
+/** Lage im Bauch und Größe der gefangenen Seelen */
+const SOULS: [V3, number][] = [[[0.0, 0.0, 0.17], 0.105], [[0.1, 0.17, 0.12], 0.08], [[-0.11, 0.13, 0.15], 0.075]];
+/** Knochenfinger: Winkel um den Schlund (0 = vorn unten), Länge */
+const FINGERS: [number, number][] = [[0.35, 0.21], [1.15, 0.27], [2.0, 0.38], [2.85, 0.47], [3.7, 0.42], [4.55, 0.31], [5.45, 0.24]];
+
 export function soulEater(detail: number): FigureModel {
-  const rig = bipedRig(body({ legU: 0.3, legL: 0.3, ankle: 0.08, hipW: 0.09, spine: 0.24, chest: 0.24, shW: 0.225, shH: 0.2, neckH: 0.17, neck: 0.1, armU: 0.42, armL: 0.44, head: 0.26 })), H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head');
-  const by = H + 0.17, tent = ([['ta', 0.12, 0.1, 0.62], ['tb', -0.13, 0.08, 0.55], ['tc', 0.0, -0.02, 0.82], ['td', 0.13, -0.12, 0.66], ['te', -0.11, -0.13, 0.72]] as const).map(([n, x, z, l]) => { const pts: V3[] = [[x, H - 0.0, z], [x * 1.35, H - l * 0.33, z * 1.5 - 0.02], [x * 1.1, H - l * 0.68, z * 1.4 - 0.06], [x * 1.6, H - l, z * 1.6 - 0.02]]; rig.chain(n, 'hips', pts, { stiff: 0.05, gravity: 3, drag: 2.2, collide: false }); return { n, pts, r: n === 'tc' ? 0.062 : 0.05 }; });
-  SOULS.forEach(([p], i) => rig.bone('x_s' + i, 'spine', [p[0], by + p[1], p[2]]));
-  const s = new Sculpt(rig, detail), flesh: Paint = skin('#a39aa8', '#6f6880', { noise: 0.28 }), belly: Paint = skin('#b8aeb2', '#8a8094', { noise: 0.25 }), rib = bone('#ded3b8', '#a5957a'), claw = bone('#d8ccb0', '#4c434a'), soul = glow('#5fe3d0', 0.85), deep = glow('#1f6f78', 0.45), hot = glow('#b8fff0', 1), rag = cloth('#4f4a60', '#35314a', { noise: 0.3 }), iron = metal('#5c5650', '#3c3733');
-  // Leib: unten schmal, praller Bauch, buckliger Rücken
-  const P = profile([[H - 0.1, 0.07, 0.06, 0.07, 0], [H - 0.02, 0.17, 0.16, 0.15, 0.0], [H + 0.14, 0.275, 0.3, 0.2, 0.0], [H + 0.3, 0.265, 0.28, 0.215, 0], [H + 0.46, 0.215, 0.18, 0.215, -0.02], [sh, 0.2, 0.13, 0.19, -0.03], [sh + 0.09, 0.15, 0.12, 0.13, -0.01], [sh + 0.15, 0.13, 0.13, 0.12, 0.01]], 2.1);
-  const OP = 0.98, y0 = H + 0.015, y1 = H + 0.42, open = (v: number) => { const t = (v - 0.5) * 2; return OP * Math.sqrt(Math.max(0, 1 - Math.abs(t) ** 2.6)); };
-  const sag = (a: number, y: number) => 0.014 * Math.sin(y * 34 + Math.cos(a * 2) * 1.4) * bump(y, H + 0.34, 0.16) * (0.4 + 0.6 * Math.max(0, -Math.cos(a)));
-  const wall: Surf = (u, v) => { const y = lerp(H - 0.1, sh + 0.15, v), a0 = y > y0 && y < y1 ? open((y - y0) / (y1 - y0)) : 0, a = lerp(a0, 2 * PI - a0, u); return P(a, y, sag(a, y)); };
-  surface(s, wall, belly, { skin: ['hips', 'spine', 'chest'], nu: 22, nv: 20, from: [0, by, -0.02], hatch: 1.35, crease: 75, shade: (u, v) => { const y = lerp(H - 0.1, sh + 0.15, v), a = u * 2 * PI; return 0.98 + 16 * sag(a, y) + 0.12 * Math.cos(a * 9) * bump(v, 0.15, 0.15); } });
-  // Bauchhöhle, Wundrand, Rippen
+  const rig = bipedRig(body({ legU: 0.3, legL: 0.3, ankle: 0.08, hipW: 0.09, spine: 0.24, chest: 0.24, shW: 0.225, shH: 0.2, neckH: 0.17, neck: 0.1, armU: 0.42, armL: 0.44, head: 0.26 })), H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), by = H + 0.17;
+  const tent = ([['ta', 0.12, 0.1, 0.62], ['tb', -0.13, 0.08, 0.5], ['tc', 0.0, -0.02, 0.82], ['td', 0.13, -0.12, 0.66]] as const).map(([n, x, z, l]) => { const pts: V3[] = [[x, H, z], [x * 1.35, H - l * 0.33, z * 1.5 - 0.02], [x * 1.1, H - l * 0.68, z * 1.4 - 0.06], [x * 1.6, H - l, z * 1.6 - 0.02]]; rig.chain(n, 'hips', pts, { stiff: 0.05, gravity: 3, drag: 2.2, collide: false }); return { n, pts, r: n === 'tc' ? 0.07 : 0.056 }; });
+  const shroud = { y0: sh + 0.12, y1: H - 0.42, w0: 0.2, w1: 0.26, z0: -0.17, z1: -0.3, cols: 2, segs: 3, name: 'lt' }, ln = capeChains(rig, { ...shroud, stiff: 0.022, gravity: 8, pad: 0.12 });
+  // Schlund: Ebene nach vorn oben geneigt, damit die Kamera hineinsieht
+  const T = 0.72, ring = (a: number, r: number, y: number): V3 => { const z = Math.cos(a) * r; return [Math.sin(a) * r, hd[1] - 0.05 + y * Math.cos(T) - z * Math.sin(T), 0.03 + z * Math.cos(T) + y * Math.sin(T)]; };
+  SOULS.forEach(([p], i) => rig.bone('x_s' + i, 'spine', [p[0], by + p[1], p[2]])); FINGERS.forEach(([a], i) => rig.bone('x_f' + i, 'head', ring(a, 0.18, 0.08)));
+  const s = new Sculpt(rig, detail);
+  const flesh: Paint = skin('#756b83', '#4f475f', { raw: true, noise: 0.35 }), belly: Paint = skin('#857a8c', '#625971', { raw: true, noise: 0.3 }), rib = bone('#e6dbbf', '#a99a80', { raw: true }), claw = bone('#eadfc4', '#8c7d72', { raw: true }), linen = cloth('#5c586c', '#423e54', { raw: true, noise: 0.35 }), linen2 = cloth('#6d6878', '#4b465c', { raw: true, noise: 0.35 }), iron = metal('#66626e', '#45424e', { raw: true });
+  const soul = glow('#5fe3d0', 0.85), deep = glow('#1f6f78', 0.45), hot = glow('#c4fff2', 1);
+
+  // Leib: unten schmal, praller Bauch, buckliger Rücken; vorn klafft die Bauchhöhle
+  const P = profile([[H - 0.1, 0.07, 0.06, 0.07, 0], [H - 0.02, 0.17, 0.16, 0.15, 0.0], [H + 0.14, 0.275, 0.3, 0.2, 0.0], [H + 0.3, 0.265, 0.28, 0.215, 0], [H + 0.46, 0.215, 0.18, 0.225, -0.02], [sh, 0.2, 0.08, 0.21, -0.03], [sh + 0.09, 0.14, 0.03, 0.15, -0.03], [sh + 0.15, 0.1, 0.02, 0.12, -0.03]], 2.1);
+  const OP = 0.98, y0 = H + 0.015, y1 = H + 0.42, open = (v: number) => OP * Math.sqrt(Math.max(0, 1 - Math.abs((v - 0.5) * 2) ** 2.6)), sag = (a: number, y: number) => 0.014 * Math.sin(y * 34 + Math.cos(a * 2) * 1.4) * bump(y, H + 0.34, 0.16) * (0.4 + 0.6 * Math.max(0, -Math.cos(a)));
+  const wall: Surf = (u, v) => { const y = lerp(H - 0.1, sh + 0.06, v), a0 = y > y0 && y < y1 ? open((y - y0) / (y1 - y0)) : 0, a = lerp(a0, 2 * PI - a0, u); return P(a, y, sag(a, y)); };
+  surface(s, wall, belly, { skin: ['hips', 'spine', 'chest'], nu: 18, nv: 16, from: [0, by, -0.02], hatch: 1.35, crease: 75, shade: (u, v) => { const y = lerp(H - 0.1, sh + 0.06, v), a = u * 2 * PI; return 0.98 + 16 * sag(a, y) + 0.12 * Math.cos(a * 9) * bump(v, 0.15, 0.15); } });
   surface(s, (u, v) => { const a = lerp(-OP - 0.1, OP + 0.1, u), y = lerp(y0 - 0.02, y1 + 0.02, v), q = P(a, y); return [q[0] * 0.96, y, q[2] * 0.96 - 0.24 * Math.cos(a * 1.35) * Math.sin(v * PI)]; }, deep, { skin: ['hips', 'spine'], nu: 8, nv: 6, from: [0, by, -0.6], noOcc: true, line: false });
-  const lip: V3[] = []; for (let i = 0; i <= 22; i++) { const t = (i / 22) * 2 * PI, v = 0.5 + 0.5 * Math.cos(t), a = Math.sign(Math.sin(t)) * open(v); lip.push(P(a, lerp(y0, y1, v), 0.004)); } s.tube(lip, (t) => 0.02 + 0.005 * Math.sin(t * 60), flesh, { skin: ['hips', 'spine'], seg: 6, steps: 24, caps: false, hatch: 0 });
-  s.both((sd) => { for (let i = 0; i < 4; i++) { const v = 0.86 - i * 0.215, y = lerp(y0, y1, v), a0 = open(v) + 0.42, e = sd > 0 && i === 2 ? 0.42 : 0.07; const pts: V3[] = [0, 0.33, 0.66, 1].map((t) => P(lerp(a0, e, t), y + 0.05 * (1 - t) - 0.05 * t * t, 0.012 + 0.02 * Math.sin(t * PI) + (t > 0.9 ? 0.012 : 0))); s.tube(pts, (t) => 0.023 * (1 - t * 0.45) * (1 + 0.12 * Math.sin(t * 9)), rib, { skin: ['hips', 'spine'], seg: 6, steps: 7, hatch: 0.2 }); } });
+  const lip: V3[] = []; for (let i = 0; i <= 20; i++) { const t = (i / 20) * 2 * PI, v = 0.5 + 0.5 * Math.cos(t); lip.push(P(Math.sign(Math.sin(t)) * open(v), lerp(y0, y1, v), 0.004)); } s.tube(lip, (t) => 0.022 + 0.005 * Math.sin(t * 60), flesh, { skin: ['hips', 'spine'], seg: 5, steps: 20, caps: false, hatch: 0 });
+  s.both((sd) => { for (let i = 0; i < 3; i++) { const v = 0.8 - i * 0.28, a0 = open(v) + 0.42, e = sd > 0 && i === 1 ? 0.46 : 0.07; s.tube([0, 0.33, 0.66, 1].map((t) => P(lerp(a0, e, t), lerp(y0, y1, v) + 0.05 * (1 - t) - 0.05 * t * t, 0.014 + 0.02 * Math.sin(t * PI) + (t > 0.9 ? 0.012 : 0))), (t) => 0.029 * (1 - t * 0.5) * (1 + 0.12 * Math.sin(t * 9)), rib, { skin: ['hips', 'spine'], seg: 5, steps: 6, hatch: 0.2 }); } });
   // gefangene Seelen: Tropfen mit klagendem Gesicht
-  SOULS.forEach(([p, r], i) => { const k = 'x_s' + i, o: V3 = [p[0], by + p[1], p[2]]; s.loft([[-1.7, 0.02, -0.5], [-1.1, 0.32, -0.25], [-0.45, 0.74, 0], [0.2, 0.96, 0], [0.75, 0.68, 0], [1.02, 0.06, 0]].map(([y, q, z]) => ({ p: [o[0] + 0.25 * r * Math.sin(y! * 2 + i), o[1] + y! * r, o[2] + z! * r] as V3, r: q! * r })), soul, { skin: k, seg: 8, flat: true, noOcc: true });
-    for (const x of [-1, 1]) s.ball([o[0] + x * r * 0.34 + 0.05 * r, o[1] + r * 0.26, o[2] + r * 0.82], [r * 0.17, r * 0.23, r * 0.12], VOID, { skin: k, seg: 6, rows: 3, noOcc: true, line: false }); s.ball([o[0] + 0.05 * r, o[1] - r * 0.3, o[2] + r * 0.84], [r * 0.14, r * 0.26, r * 0.1], VOID, { skin: k, seg: 6, rows: 3, noOcc: true, line: false }); });
+  SOULS.forEach(([p, r], i) => { const k = 'x_s' + i, o: V3 = [p[0], by + p[1], p[2]]; s.loft([[-1.7, 0.02, -0.5], [-1.1, 0.32, -0.25], [-0.45, 0.74, 0], [0.2, 0.96, 0], [0.75, 0.68, 0], [1.02, 0.06, 0]].map(([y, q, z]) => ({ p: [o[0] + 0.25 * r * Math.sin(y! * 2 + i), o[1] + y! * r, o[2] + z! * r] as V3, r: q! * r })), soul, { skin: k, seg: 7, flat: true, noOcc: true });
+    for (const [x, y, w, l] of [[0.4, 0.3, 0.17, 0.3], [-0.3, 0.3, 0.17, 0.3], [0.05, -0.38, 0.17, 0.46]] as const) s.at([o[0] + x * r, o[1] + y * r, o[2] + r * 0.8], [0, 0, y > 0 ? Math.sign(x) * -0.55 : 0], r, () => s.ball([0, 0, 0], [w, l, 0.14], VOID, { skin: k, seg: 6, rows: 4, noOcc: true, line: false })); });
 
-  // Schlund: Halswulst öffnet sich nach vorn oben, Knochenfinger greifen darüber zusammen
-  const T = 0.5, ring = (a: number, r: number, y: number): V3 => { const x = Math.sin(a) * r, z = Math.cos(a) * r, cy = hd[1] - 0.05; return [x, cy + y * Math.cos(T) - z * Math.sin(T), 0.03 + z * Math.cos(T) + y * Math.sin(T)]; }, hk = ['chest', 'neck', 'head'];
-  surface(s, (u, v) => { const a = u * 2 * PI, q = ring(a, lerp(0.15, 0.185, v) + 0.012 * Math.sin(a * 8) * v, lerp(-0.02, 0.12, v)), b = P(a, sh + 0.06); const k = Math.min(1, v * 1.8); return [lerp(b[0], q[0], k), lerp(b[1], q[1], k), lerp(b[2], q[2], k)]; }, flesh, { skin: hk, nu: 20, nv: 5, from: [0, sh, 0], hatch: 0.1, shade: (u, v) => 0.9 + 0.35 * Math.sin(u * 2 * PI * 8) * v });
-  const lipR: V3[] = []; for (let i = 0; i <= 20; i++) lipR.push(ring((i / 20) * 2 * PI, 0.18, 0.125)); s.tube(lipR, (t) => 0.024 + 0.006 * Math.sin(t * PI * 16), belly, { skin: 'head', seg: 6, steps: 20, caps: false, hatch: 0 });
-  surface(s, (u, v) => { const a = u * 2 * PI; return ring(a, lerp(0.175, 0.012, v ** 0.8), 0.12 - 0.13 * v); }, { ...deep, c: '#2b8f92', c2: '#c9fff4', glow: 0.8 }, { skin: 'head', nu: 14, nv: 4, from: ring(0, 0, -0.6), noOcc: true, line: false });
-  s.gem(ring(0, 0, 0.09), 0.055, 0.075, hot, { skin: 'head', seg: 7, rot: [T, 0, 0], waist: 0.3, noOcc: true });
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI + 0.35, l = 0.27 + 0.09 * noise3(i * 1.9, 2, 5) + 0.06 * Math.max(0, -Math.cos(a)); s.horn([ring(a, 0.17, 0.08), ring(a, 0.235, 0.08 + l * 0.42), ring(a, 0.17, 0.08 + l * 0.82), ring(a + 0.12, 0.035, 0.08 + l * 1.0)], 0.029, claw, { skin: 'head', seg: 6, steps: 8, ribs: 0.14, taper: 1.8, hatch: 0.2 }); }
+  // Schlund mit wulstigem Rand, Trichter und glühendem Kern
+  const hk = ['chest', 'neck', 'head'];
+  surface(s, (u, v) => { const a = u * 2 * PI, q = ring(a, lerp(0.155, 0.2, v) + 0.012 * Math.sin(a * 7) * v, lerp(-0.02, 0.12, v)), b = P(a, sh + 0.06), k = Math.min(1, v * 1.8); return [lerp(b[0], q[0], k), lerp(b[1], q[1], k), lerp(b[2], q[2], k)]; }, flesh, { skin: hk, nu: 16, nv: 4, from: [0, sh, 0], hatch: 0.1, shade: (u, v) => 0.95 + 0.35 * Math.sin(u * 2 * PI * 7) * v });
+  const rim: V3[] = []; for (let i = 0; i <= 18; i++) rim.push(ring((i / 18) * 2 * PI, 0.196, 0.125)); s.tube(rim, (t) => 0.027 + 0.007 * Math.sin(t * PI * 14), belly, { skin: 'head', seg: 5, steps: 18, caps: false, hatch: 0 });
+  surface(s, (u, v) => ring(u * 2 * PI, lerp(0.19, 0.012, v ** 0.8), 0.125 - 0.075 * v), { ...deep, c: '#2b8f92', c2: '#c9fff4', glow: 0.8 }, { skin: 'head', nu: 14, nv: 4, from: ring(0, 0, -0.6), noOcc: true, line: false });
+  s.at(ring(0, 0, 0.07), [T, 0, 0], 1, () => s.ball([0.008, 0.02, -0.006], [0.085, 0.055, 0.075], hot, { skin: 'head', seg: 8, rows: 5, noOcc: true, line: false, crease: 18 }));
+  FINGERS.forEach(([a, l], i) => s.horn([ring(a, 0.175, 0.06), ring(a, 0.265, 0.08 + l * 0.4), ring(a + 0.05, 0.255, 0.08 + l * 0.78), ring(a + 0.12, 0.165, 0.08 + l * 1.04)], 0.042, claw, { skin: 'x_f' + i, seg: 6, steps: 7, ribs: 0.12, taper: 1.9, hatch: 0.2 }));
 
-  // dürre lange Arme mit Knochenspangen
-  s.both((sd) => { const L = rig.body.armU, F = rig.body.armL; armFrame(s, () => s.loft([[-0.07, 0.075, -0.05], [0.0, 0.082, 0], [0.09, 0.06, 0], [L * 0.6, 0.036, 0], [L * 0.94, 0.036, 0], [L * 1.03, 0.044, 0], [L + F * 0.25, 0.042, 0], [L + F * 0.6, 0.027, 0], [L + F, 0.025, 0]].map(([y, r, x]) => ({ p: [x!, -y!, 0] as V3, r: [r!, r! * 1.1] as [number, number] })), flesh, { skin: ['shL', 'armL', 'foreL'], seg: 8, caps: true, hatch: 1.3 }));
-    clawHand(s, skin('#a39aa8', '#4c434a'), { len: 0.27, r: 0.016, k: 1.05, spread: 1.4 });
-    armFrame(s, () => { for (let i = 0; i < 3; i++) s.horn([[-0.03, 0.05 + i * 0.012, 0.02 - i * 0.045], [0.05 + i * 0.012, 0.115 - i * 0.02, -0.02 - i * 0.055], [0.1 + i * 0.015, 0.2 - i * 0.045, -0.1 - i * 0.05]], 0.025 - i * 0.003, claw, { skin: ['shL', 'armL'], seg: 5, steps: 3 }); s.loft([[L * 1.12, 0.05], [L * 1.13, 0.058], [L * 1.24, 0.055], [L * 1.25, 0.046]].map(([y, r]) => ({ p: [0, -y!, 0] as V3, r: r! })), iron, { skin: 'foreL', seg: 8, crease: 30 }); if (sd > 0) for (let i = 0; i < 3; i++) s.loft([0, 1, 2, 3, 4, 5].map((q) => ({ p: [0.055 + 0.004 * i, -L * 1.2 - 0.035 - i * 0.042 + Math.sin((q / 5) * 2 * PI) * 0.026, (i % 2 ? 0 : Math.cos((q / 5) * 2 * PI) * 0.016)] as V3, r: 0.006 })), iron, { skin: 'foreL', seg: 4, noOcc: true }); }); });
-  for (let i = 0; i < 5; i++) { const y = sh + 0.1 - i * 0.105, q = P(PI, y), l = 0.15 - Math.abs(i - 1.2) * 0.022; s.horn([[0.01, y + 0.01, q[2] + 0.02], [0.0, y + 0.035, q[2] - l * 0.6], [0, y - l * 0.35, q[2] - l * 1.15]], 0.036, claw, { skin: ['spine', 'chest'], seg: 5, steps: 3, flat: 1.6 }); s.tube([-0.5, -0.25, 0, 0.25, 0.5].map((d): V3 => { const w = P(PI + d, y - 0.03 - 0.05 * Math.abs(d), 0.002); return w; }), (f) => 0.02 * Math.sin(f * PI) + 0.004, flesh, { skin: ['spine', 'chest'], seg: 5, steps: 5, hatch: 0 }); }
-  // Rücken: Seelenblasen und Dornenkamm, Lumpenrest
-  for (const [a, y, r] of [[2.7, sh - 0.06, 0.05], [3.5, sh - 0.13, 0.062], [3.05, sh - 0.24, 0.045], [3.9, sh - 0.27, 0.036], [2.35, sh - 0.2, 0.038]] as const) { const q = P(a, y, -0.012); s.ball(q, r, soul, { skin: ['spine', 'chest'], seg: 8, rows: 5, noOcc: true }); const rg: V3[] = []; for (let i = 0; i <= 8; i++) { const t = (i / 8) * 2 * PI; rg.push(P(a + Math.cos(t) * r * 4.6, y + Math.sin(t) * r * 1.02, 0.006)); } s.tube(rg, 0.014, flesh, { skin: ['spine', 'chest'], seg: 5, steps: 9, caps: false }); }
-  tatter(s, rag, (u, v) => { const a = u * 2 * PI + 0.4, q = P(a, H + 0.02 - v * 0.02, 0.012); return [q[0] * (1 + v * 0.15), H + 0.05 - v * 0.36, q[2] * (1 + v * 0.15)]; }, { skin: (x, _y, z, _u, v) => ['hips', 1 - v * 0.7, z > 0.02 ? (x > 0 ? 'ta0' : 'tb0') : x > 0 ? 'td0' : 'te0', v * 0.7], n: 8, nv: 4, from: [0, H, 0], seed: 6, min: 0.5, tip: 0.45 });
-  for (const t of tent) s.horn(t.pts, t.r, skin('#8d8498', '#58c9bd'), { skin: chainSkin(rig, [t.n]), seg: 7, steps: 10, ribs: 0.09, taper: 1.35, hatch: 1.45 });
+  // dürre lange Arme; links eine Schelle mit gerissener Kette
+  s.both((sd) => {
+    const L = rig.body.armU, F = rig.body.armL;
+    armFrame(s, () => limb(s, [[0.07, 0.075, -0.05], [0, 0.084], [-0.09, 0.062], [-L * 0.6, 0.039], [-L * 0.94, 0.038], [-L * 1.03, 0.047], [-L - F * 0.25, 0.044], [-L - F * 0.6, 0.029], [-L - F, 0.027]], flesh, { skin: ['shL', 'armL', 'foreL'], seg: 7, cord: 0.35, caps: 'start' }));
+    clawHand(s, skin('#6a6177', '#d8cdb4', { raw: true }), { len: sd > 0 ? 0.26 : 0.33, r: 0.0185, k: sd > 0 ? 1.05 : 1.2, spread: 1.4, seg: 4 });
+    if (sd > 0) armFrame(s, () => { s.loft([[L * 1.12, 0.05], [L * 1.13, 0.061], [L * 1.24, 0.058], [L * 1.25, 0.046]].map(([y, r]) => ({ p: [0, -y!, 0] as V3, r: r! })), iron, { skin: 'foreL', seg: 8, crease: 30 }); for (let i = 0; i < 3; i++) s.gem([0.066, -L * 1.27 - i * 0.055, 0], 0.017, 0.036, iron, { skin: 'foreL', seg: 4, waist: 0.4, noOcc: true }); });
+  });
+  // Rückgrat bricht durch die Haut, links davon ein Nest aus Seelenblasen
+  for (let i = 0; i < 3; i++) { const y = sh + 0.09 - i * 0.15, q = P(PI, y), l = 0.16 - i * 0.025; s.horn([[0.01, y + 0.01, q[2] + 0.03], [0.0, y + 0.05, q[2] - l * 0.6], [0, y - l * 0.2, q[2] - l * 1.2]], 0.044, claw, { skin: ['spine', 'chest'], seg: 5, steps: 3, flat: 1.5 }); }
+  for (const [a, y, r] of [[2.3, sh - 0.12, 0.07], [2.58, sh - 0.24, 0.052], [2.02, sh - 0.25, 0.045]] as const) s.ball(P(a, y, -0.01), r, soul, { skin: ['spine', 'chest'], seg: 8, rows: 5, noOcc: true });
 
-  // Seelen treiben im Käfig, drängen beim Sog nach vorn; Atmen des Bauchs
-  const ids = SOULS.map((_, i) => rig.id('x_s' + i)), v = new THREE.Vector3(), q = new THREE.Quaternion(), ax = new THREE.Vector3(0, 0, 1), sp = rig.id('spine');
-  const extra = (c: ExtraCtx) => { const pull = Math.max(0, c.P[C.jaw]!) + (c.clip === 'channel' && c.u > 0.8 && c.u < 2.2 ? 1 : 0); for (let i = 0; i < ids.length; i++) { const k = ids[i]!, w = c.t * (1.1 + i * 0.23) + i * 2; v.set(Math.sin(w) * 0.025, Math.cos(w * 0.8) * 0.03, Math.sin(w * 0.6) * 0.012 + pull * 0.03 * Math.abs(Math.sin(c.t * 9 + i))).applyQuaternion(c.S.q[sp]!); c.S.p[k]!.add(v); c.S.q[k]!.multiply(q.setFromAxisAngle(ax, Math.sin(w * 0.7) * 0.3)); c.S.s[k] = 1 + 0.06 * Math.sin(w * 1.7); } };
-  return { key: 'soul_eater', geometry: s.finish(), rig, style: 'float', height: 1.95, extra, stance: { hipR: [0.1, 0, 0], spine: [0.06, 0, 0], chest: [0.1, 0, 0], head: [-0.05, 0, 0], R: [-0.5, -0.5, 0.42], L: [0.52, -0.36, 0.5], dL: [0, 0.2, 1] }, opts: { hover: 0.34 }, spirit: '#5fd8c8', tip: [0, 0, 0.25], bound: 2.6 };
+  // Leichentuch über Rücken und rechter Schulter, Lumpen am Leib
+  const hang: Surf = (u, v) => { const x = lerp(-1.05, 0.62, u), y = lerp(shroud.y0, shroud.y1, v); return [x * lerp(0.235, 0.27, v), y + 0.02 * (1 - v) * (1 - x * x), lerp(-0.2, shroud.z1 - 0.02, clamp01(v * 1.6)) + x * x * 0.13 * (1 - v)]; };
+  tatter(s, linen, hang, { skin: chainSkin(rig, ln), n: 4, nv: 6, from: [0, sh, 0.2], seed: 14, min: 0.6, over: 0.32, p2: linen2, tip: 0.3 });
+  s.right(() => armFrame(s, () => tatter(s, linen2, (u, v) => { const a = lerp(-2.6, 2.2, u), r = lerp(0.055, 0.125, v ** 0.6); return [Math.cos(a) * r - 0.05 * (1 - v), 0.11 - 0.32 * v ** 1.3, Math.sin(a) * r * 1.15]; }, { skin: ['shL', 'armL'], n: 4, nv: 3, from: [0, -0.1, 0], seed: 4, min: 0.62, over: 0.26, tip: 0.4 })));
+  tatter(s, linen, (u, v) => { const a = u * 2 * PI + 0.4, q = P(a, H + 0.02 - v * 0.02, 0.012); return [q[0] * (1 + v * 0.15), H + 0.05 - v * 0.36, q[2] * (1 + v * 0.15)]; }, { skin: (x, _y, z, _u, v) => ['hips', 1 - v * 0.7, z > 0.02 ? (x > 0 ? 'ta0' : 'tb0') : x > 0 ? 'td0' : 'tc0', v * 0.7], n: 7, nv: 3, from: [0, H, 0], seed: 6, min: 0.5, tip: 0.45 });
+  for (const t of tent) s.horn(t.pts, t.r, skin('#5d5470', '#4faea5', { raw: true }), { skin: chainSkin(rig, [t.n]), seg: 6, steps: 8, ribs: 0.09, taper: 1.35, hatch: 1.45 });
+
+  // Seelen treiben im Käfig; die Finger spreizen sich beim Ausholen und schnappen beim Biss zusammen
+  const ids = SOULS.map((_, i) => rig.id('x_s' + i)), fin = FINGERS.map((_, i) => rig.id('x_f' + i)), axes = FINGERS.map(([a]) => { const p = ring(a + PI / 2, 1, 0), o = ring(0, 0, 0); return new THREE.Vector3(p[0] - o[0], p[1] - o[1], p[2] - o[2]).normalize(); });
+  const v = new THREE.Vector3(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), sp = rig.id('spine'), BITE = new Set(['attack1', 'attack2', 'attack3', 'heavy', 'thrust', 'leap', 'slam']); let gape = 0;
+  const extra = (c: ExtraCtx) => {
+    const pull = Math.max(0, c.P[C.jaw]!) + (c.clip === 'channel' && c.u > 0.8 && c.u < 2.2 ? 1 : 0);
+    const want = c.clip === 'channel' || c.clip === 'cast' || c.clip === 'roar' ? 0.5 + 0.08 * Math.sin(c.t * 14) : BITE.has(c.clip) ? (c.u < 1 ? 0.55 * c.u : c.u < 1.7 ? -0.55 : -0.2) : c.clip === 'death' ? 0.4 : 0; gape += (want - gape) * Math.min(1, c.dt * 16);
+    for (let i = 0; i < fin.length; i++) c.S.q[fin[i]!]!.multiply(q.setFromAxisAngle(axes[i]!, (gape + 0.07 * Math.sin(c.t * 1.9 + i * 1.3))));
+    for (let i = 0; i < ids.length; i++) { const k = ids[i]!, w = c.t * (1.1 + i * 0.23) + i * 2; v.set(Math.sin(w) * 0.025, Math.cos(w * 0.8) * 0.03, Math.sin(w * 0.6) * 0.012 + pull * 0.03 * Math.abs(Math.sin(c.t * 9 + i))).applyQuaternion(c.S.q[sp]!); c.S.p[k]!.add(v); c.S.q[k]!.multiply(q.setFromAxisAngle(Z, Math.sin(w * 0.7) * 0.3)); c.S.s[k] = 1 + 0.06 * Math.sin(w * 1.7); }
+  };
+  return {
+    key: 'soul_eater', geometry: s.finish(), rig, style: 'float', height: 1.95, extra,
+    stance: { hipR: [0.1, 0, 0], spine: [0.06, 0, 0.03], chest: [0.1, 0, 0.04], head: [-0.05, 0, -0.06], R: [-0.5, -0.5, 0.42], L: [0.52, -0.36, 0.5], dL: [0, 0.2, 1] },
+    opts: { hover: 0.34 }, spirit: '#5fd8c8', tip: [0, 0, 0.25], bound: 2.6,
+  };
 }

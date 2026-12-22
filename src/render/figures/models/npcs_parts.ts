@@ -1,13 +1,13 @@
 /** Gemeinsame Bauteile der Bewohner: Rumpfhüllen, Ärmel, Bärte, Hüte, Bücher, Laternen, Kleinkram. */
-import type { V3 } from '../core/rig';
+import type { Rig, V3 } from '../core/rig';
 import { curve, type Paint, type Ring, type Sculpt, type Skin } from '../core/sculpt';
 import { armFrame, headShape, leather, metal, type HeadOpt, type TorsoShape } from '../parts/body';
+import { chainSkin } from '../parts/gear';
+import type { ClipSet, StanceOverride } from '../anim/clips';
 
 export const PI = Math.PI;
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-/** Dunkler Iriston ohne Aufhellung, damit der Blick auch klein lesbar bleibt */
-export const iris = (c: string): Paint => ({ c, noise: 0, ao: false, raw: true });
 export const DARK: Paint = { c: '#0a0a10', noise: 0, ao: false };
 
 // ---------------------------------------------------------------- Rumpf
@@ -31,7 +31,7 @@ export function wrap(s: Sculpt, p: Paint, body: ReturnType<typeof trunk>, o: Wra
   return fn;
 }
 /** Schmales Band auf einer Fläche, folgt (u, v)-Punkten: Riemen, Naht, Ruß, Narbe. */
-export function band(s: Sculpt, fn: (u: number, v: number) => V3, pts: [number, number][], w: number, p: Paint, sk: Skin, from: V3, lift = 0.01) { s.crack(fn, pts, w, p, { skin: sk, from, lift }); }
+export function band(s: Sculpt, fn: (u: number, v: number) => V3, pts: [number, number][], w: number, p: Paint, sk: Skin, from: V3, lift = 0.01) { s.crack((u, v) => fn(1 - u, v), pts.map(([u, v]) => [1 - u, v]), w, p, { skin: sk, from, lift }); } // gespiegelt, damit die Vorderseite nach außen zeigt
 
 // ---------------------------------------------------------------- Ärmel
 export interface SleeveOpt { /** Bereich in Armlängen */ from?: number; to?: number; r0?: number; r1?: number; /** hängende Weite am Handgelenk */ bell?: number; puff?: number; cuff?: Paint; cuffLen?: number; cuffR?: number; folds?: number; lining?: Paint }
@@ -72,7 +72,7 @@ export function beard(s: Sculpt, p: Paint, o: HeadOpt, k: { len: number; n?: num
 }
 /** Zopf: ineinandergreifende Schuppen entlang einer Linie. */
 export function braid(s: Sculpt, p: Paint, pts: V3[], r: number, sk: Skin, o: { n?: number; tie?: Paint; tail?: number } = {}) {
-  const n = o.n ?? 9; for (let i = 0; i < n; i++) { const a = curve(pts, (i / n) * 0.9), b = curve(pts, Math.min(0.97, (i + 1.55) / n) * 0.9), sg = i % 2 ? 1 : -1, q = r * (1 - (i / n) * 0.35); s.horn([[a[0] + sg * q * 0.75, a[1], a[2]], [(a[0] + b[0]) / 2 + sg * q * 0.35, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 - q * 0.2], [b[0] - sg * q * 0.35, b[1], b[2]]], q * 0.95, p, { skin: sk, seg: 5, steps: 3, flat: 0.8, taper: 2.4 }); }
+  const n = o.n ?? 9; s.tube(pts, (q) => r * 0.72 * (1 - q * 0.45), p, { skin: sk, seg: 5, steps: 8, noOcc: true }); for (let i = 0; i < n; i++) { const a = curve(pts, (i / n) * 0.9), b = curve(pts, Math.min(0.97, (i + 1.55) / n) * 0.9), sg = i % 2 ? 1 : -1, q = r * (1 - (i / n) * 0.35); s.horn([[a[0] + sg * q * 0.75, a[1], a[2]], [(a[0] + b[0]) / 2 + sg * q * 0.35, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 - q * 0.2], [b[0] - sg * q * 0.35, b[1], b[2]]], q * 0.95, p, { skin: sk, seg: 5, steps: 3, flat: 0.8, taper: 2.4 }); }
   const e = curve(pts, 0.88), f = pts[pts.length - 1]!; if (o.tie) s.tube([curve(pts, 0.85), curve(pts, 0.92)], r * 0.62, o.tie, { skin: sk, seg: 6, steps: 1 }); s.horn([e, f, [f[0], f[1] - (o.tail ?? 0.05), f[2]]], r * 0.62, p, { skin: sk, seg: 5, steps: 3, flat: 0.7 });
 }
 
@@ -90,14 +90,14 @@ export function lathe(s: Sculpt, p: V3, prof: [number, number][], paint: Paint, 
 export function hoop(s: Sculpt, p: V3, r: number | [number, number], w: number, paint: Paint, sk: Skin, o: { rot?: V3; n?: number; seg?: number; arc?: [number, number]; flat?: number } = {}) { const [rx, ry] = typeof r === 'number' ? [r, r] : r, n = o.n ?? 12, [a0, a1] = o.arc ?? [0, 2 * PI]; s.at(p, o.rot ?? [0, 0, 0], 1, () => { const pts: V3[] = []; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); pts.push([Math.sin(a) * rx, Math.cos(a) * ry, 0]); } s.tube(pts, w, paint, { skin: sk, seg: o.seg ?? 4, steps: n, caps: !!o.arc, noOcc: true, ...(o.flat ? { flat: o.flat } : {}) }); }); }
 /** Kette aus flachen Gliedern entlang einer Linie. */
 export function links(s: Sculpt, pts: V3[], n: number, r: number, paint: Paint, sk: Skin) { for (let i = 0; i < n; i++) { const a = curve(pts, i / n), b = curve(pts, (i + 1) / n), m: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1; s.at(m, [Math.atan2(d[2], Math.hypot(d[0], d[1])) * -1, i % 2 ? 0.9 : -0.5, Math.atan2(-d[0], d[1])], 1, () => { const q: V3[] = []; for (let k = 0; k <= 6; k++) { const w = (k / 6) * 2 * PI; q.push([Math.sin(w) * r, Math.cos(w) * l * 0.66, 0]); } s.tube(q, r * 0.42, paint, { skin: sk, seg: 4, steps: 6, caps: false, noOcc: true }); }); } }
-const PAGE: Paint = { c: '#efe6cc', c2: '#d8c9a2', noise: 0.1 };
+export const PAGE: Paint = { c: '#efe6cc', c2: '#d8c9a2', noise: 0.1 };
 /** Geschlossenes Buch: Deckel, Rücken, Buchblock, Schließe. Rücken zeigt nach -X. */
 export function book(s: Sculpt, p: V3, h: V3, cover: Paint, sk: Skin, o: { rot?: V3; clasp?: Paint } = {}) { s.at(p, o.rot ?? [0, 0, 0], 1, () => { const [x, y, z] = h; box(s, [0.004, 0, 0], [x * 0.93, y * 0.93, z * 0.74], PAGE, sk, { hatch: 0 }); for (const g of [1, -1]) box(s, [0, 0, g * z * 0.87], [x, y, z * 0.16], cover, sk, { hatch: 0.6 }); box(s, [-x * 1.0, 0, 0], [x * 0.09, y, z * 1.02], cover, sk); if (o.clasp) { box(s, [x * 0.95, 0, 0], [x * 0.12, y * 0.14, z * 1.12], o.clasp, sk); for (const g of [1, -1]) box(s, [-x * 0.9, g * y * 0.72, 0], [x * 0.14, y * 0.07, z * 1.1], o.clasp, sk); } }); }
 /** Aufgeschlagenes Buch, Seiten nach +Y, Lesende(r) bei -Z. */
 export function openBook(s: Sculpt, k: number, cover: Paint, sk: Skin, ink: Paint) {
   const page = (sg: number, h: number) => (u: number, v: number): V3 => [sg * u * 0.15 * k, (h + 0.03 * Math.sin(Math.min(1, u * 1.15) * PI) - u * 0.012) * k, sg * (0.5 - v) * 0.23 * k];
   for (const g of [1, -1]) { box(s, [g * 0.08 * k, -0.004 * k, 0], [0.083 * k, 0.006 * k, 0.125 * k], cover, sk, { rot: [0, 0, g * 0.1] }); const f = page(g, 0.016); s.cloth(f, PAGE, { skin: sk, nu: 5, nv: 1, side: 1, thick: 0.02 * k, crease: 70, noOcc: true, hatch: 0 }); for (let i = 0; i < 5; i++) { const v = 0.18 + i * 0.15; s.crack(f, [[0.2, v], [0.45, v], [i % 2 ? 0.88 : 0.72, v]], 0.005 * k, ink, { skin: sk, side: 1, lift: 0.004 }); } }
-  s.horn([[0, 0.02 * k, 0.11 * k], [0.012 * k, 0.01 * k, 0.15 * k], [0.02 * k, -0.07 * k, 0.17 * k]], 0.008 * k, { c: '#8a3038', noise: 0.1 }, { skin: sk, seg: 4, steps: 4, flat: 0.4, noOcc: true });
+  s.horn([[0, 0.02 * k, 0.11 * k], [0.012 * k, 0.01 * k, 0.15 * k], [0.02 * k, -0.07 * k, 0.17 * k]], 0.008 * k, { c: '#5f6f86', noise: 0.1 }, { skin: sk, seg: 4, steps: 4, flat: 0.4, noOcc: true });
 }
 /** Schriftrolle entlang +Y. */
 export function scroll(s: Sculpt, p: V3, r: number, l: number, sk: Skin, o: { rot?: V3; tie?: Paint; paint?: Paint } = {}) { s.at(p, o.rot ?? [0, 0, 0], 1, () => { s.loft([-1, -0.94, 0.94, 1].map((y): Ring => ({ p: [0, y * l, 0], r: r * (Math.abs(y) === 1 ? 0.84 : 1) })), o.paint ?? PAGE, { skin: sk, seg: 7, caps: true, crease: 35, noOcc: true, hatch: 0 }); s.loft([{ p: [0, l, 0], r: r * 0.45 }, { p: [0, l + 0.002, 0], r: r * 0.3 }], { c: '#6d5a3c' }, { skin: sk, seg: 6, caps: 'end', noOcc: true, line: false }); if (o.tie) s.loft([-0.012, 0.012].map((y): Ring => ({ p: [0, y, 0], r: r * 1.12 })), o.tie, { skin: sk, seg: 7, caps: true, noOcc: true }); }); }
@@ -118,4 +118,40 @@ export function hat(s: Sculpt, p: Paint, o: { r: number; y?: number; brim: (a: n
 }
 export const wood = (c = '#7a5c3e', c2 = '#5a4230'): Paint => leather(c, c2, { noise: 0.32 });
 export const bronze: Paint = metal('#a5763a', '#7a5228', { noise: 0.2 });
+export const gold: Paint = metal('#b8923f', '#856428', { noise: 0.15 });
 export const iron: Paint = metal('#5c5a5c', '#3c3b40', { noise: 0.25 });
+/** Papierbahn an einer Kette: heller Streifen mit wenigen, gut lesbaren Schriftzeilen. */
+export function writ(s: Sculpt, name: string, pts: V3[], w: number, ink: Paint, o: { hem?: Paint; lines?: number; wear?: number } = {}) {
+  const sk = chainSkin(s.rig, [name]), n = o.lines ?? 6, fn = (u: number, v: number): V3 => { const x = u * 2 - 1, c = curve(pts, v); return [c[0] + x * w, c[1], c[2] + 0.012 * Math.cos(x * 4)]; };
+  s.cloth(fn, PAGE, { skin: sk, nu: 3, nv: 9, side: -1, thick: 0.01, hatch: 0, wear: o.wear ?? 0, ...(o.hem ? { hem: o.hem } : {}) });
+  for (let i = 0; i < n; i++) { const v = 0.14 + (i / n) * 0.76, e = i % 3 === 2 ? 0.55 : 0.86; s.crack((q, r) => fn(1 - q, r), [[0.88, v], [0.84, v], [(1.86 - e) / 2, v + 0.003], [1.02 - e, v], [0.98 - e, v]], 0.0055, ink, { skin: sk, side: 1, lift: 0.006 }); }
+}
+/** Glatter Reif quer um eine senkrechte Achse (Gürtelkordel, Saumreif). */
+export function girdle(s: Sculpt, y: number, r: [number, number], w: number, paint: Paint, sk: Skin) { hoop(s, [0, y, 0], r, w, paint, sk, { rot: [PI / 2, 0, 0], n: 16, seg: 5 }); }
+// ---------------------------------------------------------------- Schulterumhang
+export interface MantleShape { name: string; /** Azimutbereich ab vorn Richtung +X */ az: [number, number]; /** Saumhöhe, je Azimut verschiebbar */ y1: number; cut?: (u: number) => number; /** Saumweite gegenüber der Schulter */ flare?: number; grow?: number; /** Tiefe am Rücken: Schulter, Zuwachs am Saum */ deep?: [number, number]; cols?: number; segs?: number; /** Höhe des Halsansatzes über dem Halsknochen */ lift?: number }
+const YOKE = 0.26;
+/** Punkt des Schulterumhangs: v < YOKE liegt über Hals und Schulter auf, darunter fällt er frei. */
+function mantleAt(rig: Rig, o: MantleShape) {
+  const n = rig.at('neck'), sy = rig.at('armL')[1], sw = rig.body.shW + 0.075 + (o.grow ?? 0), [sd, sx] = [(o.deep?.[0] ?? 0.145) + (o.grow ?? 0), o.deep?.[1] ?? 0.05], fl = o.flare ?? 1.25;
+  return (u: number, v: number): V3 => {
+    const a = lerp(o.az[0], o.az[1], u), sa = Math.sin(a), ca = Math.cos(a), top = sy + 0.03 - 0.045 * (1 - sa * sa); if (v < YOKE) { const k = v / YOKE, q = Math.sin((k * PI) / 2); return [sa * lerp(0.08, sw, q), lerp(n[1] + (o.lift ?? 0.05), top, 1 - Math.cos((k * PI) / 2)), ca * lerp(0.08, sd, q) - 0.012]; }
+    const k = (v - YOKE) / (1 - YOKE), y1 = o.y1 + (o.cut?.(u) ?? 0), g = lerp(1, fl, k ** 0.8); return [sa * sw * g, lerp(top, y1, k), ca * (sd * g + sx * k) - 0.012];
+  };
+}
+export function mantleChains(rig: Rig, o: MantleShape): string[] {
+  const f = mantleAt(rig, o), n = o.cols ?? 4, segs = o.segs ?? 3, out: string[] = [];
+  for (let i = 0; i < n; i++) { const u = i / (n - 1), a = lerp(o.az[0], o.az[1], u), pts: V3[] = []; for (let k = 0; k <= segs; k++) pts.push(f(u, YOKE + (1 - YOKE) * (k / segs))); const nm = o.name + String.fromCharCode(97 + i); rig.chain(nm, 'chest', pts, { stiff: 0.07, gravity: 7, drag: 3, pad: 0.05, radial: [Math.sin(a), 0, Math.cos(a)], ...(i ? { side: out[i - 1]! } : {}) }); out.push(nm); }
+  return out;
+}
+/** Umhang über Schulter und Rücken; bei einseitigem Azimutbereich ein Halbmantel. */
+export function mantleCloth(s: Sculpt, names: string[], p: Paint, o: MantleShape & { hem?: Paint; hemW?: number; edge?: Paint; wear?: number; folds?: number; foldN?: number; nu?: number; nv?: number; hatch?: number }) {
+  const f = mantleAt(s.rig, o), fall = chainSkin(s.rig, names), fo = o.folds ?? 1, m = o.foldN ?? 4, wave = (u: number, v: number) => fo * v * (Math.sin(u * 2 * PI * m + v) * 0.62 + Math.sin(u * 2 * PI * m * 1.7 + 1.4) * 0.38);
+  s.cloth((u, v) => { const q = f(u, v), a = lerp(o.az[0], o.az[1], u), w = 0.03 * wave(u, v); return [q[0] + Math.sin(a) * w, q[1], q[2] + Math.cos(a) * w]; }, p, { skin: (x, y, z, u, v) => (v < YOKE || typeof fall !== 'function' ? ['chest', 1] : fall(x, y, z, u, (v - YOKE) / (1 - YOKE))), nu: o.nu ?? 16, nv: o.nv ?? 9, from: [0, s.rig.at('chest')[1], 0], thick: 0.014, crease: 70, wear: o.wear ?? 0, hatch: o.hatch ?? 0.08, ...(o.hem ? { hem: o.hem, hemW: o.hemW ?? 0.06 } : {}), ...(o.edge ? { edge: o.edge, edgeW: 0.05 } : {}), shade: (u, v) => 1 + 0.3 * wave(u, v) - 0.08 * v });
+}
+// ---------------------------------------------------------------- Haltung und Gespräch
+/** Ruhehaltung samt Gesprächsgeste: `interact` läuft als ruhige Schleife von der Haltung zur Geste (über `via`) und zurück, statt sich zu bücken. */
+export function poised(stance: StanceOverride, mid: StanceOverride, dur = 3.2, via: StanceOverride = {}): { stance: StanceOverride; clips: ClipSet } {
+  const names = Object.keys({ ...mid, ...via }) as (keyof StanceOverride)[], rest = Object.fromEntries(names.map((n) => [n, stance[n] ?? (n === 'two' ? 0 : [0, 0, 0])])) as StanceOverride;
+  return { stance, clips: { interact: { o: { phased: false, dur, loop: true, blend: 0.25 }, k: [{ u: 0, ...rest }, { u: 0.28, ...mid }, { u: 0.5, ...mid, ...via }, { u: 0.7, ...mid }, { u: 1, ...rest }] } } };
+}

@@ -1,4 +1,7 @@
 /** Freie Tuchbahnen auf Schwungketten (Stützlinien nebeneinander, dazwischen gespanntes Tuch mit Falten) und Runenschrift auf Flächen. Für Schattenläufer und Arkanist. */
+import * as THREE from 'three';
+import type { BoneState } from '../anim/biped';
+import { C, type Pose } from '../anim/pose';
 import type { ChainDef, Rig, V3 } from '../core/rig';
 import { curve, type Paint, type Sculpt, type Skin } from '../core/sculpt';
 import { chainSkin } from '../parts/gear';
@@ -15,6 +18,16 @@ export function panelChains(rig: Rig, name: string, parent: string, cols: V3[][]
     const n = name + String.fromCharCode(97 + i); rig.chain(n, parent, pts, { stiff: 0.06, gravity: 7, drag: 3, pad: 0.04, radial: out, ...opt, ...(i ? { side: names[i - 1]! } : {}) }); names.push(n);
   });
   return { names, cols, out };
+}
+const root = new THREE.Quaternion(), yaw = new THREE.Quaternion(), euler = new THREE.Euler();
+/**
+ * Hält einen Hilfsknochen aufrecht: Beugung und Neigung des Elternknochens entfallen, nur die Drehung um die Hochachse bleibt; mit `world` wird auch
+ * die Gesamtdrehung (Rolle, Sturz) vorab aufgehoben. Daran hängende Bahnen fallen damit stets nach unten, statt mit dem Rumpf starr in die Luft zu zeigen.
+ * In `extra` je Bild aufrufen.
+ */
+export function keepUpright(S: BoneState, P: Pose, bone: number, world = true) {
+  const q = S.q[bone]!; q.set(0, q.y, 0, Math.abs(q.y) + Math.abs(q.w) < 1e-3 ? 1 : q.w).normalize(); if (!world) return;
+  root.setFromEuler(euler.set(P[C.root + 1]!, P[C.root]!, P[C.root + 2]!, 'YXZ')); yaw.set(0, root.y, 0, Math.abs(root.y) + Math.abs(root.w) < 1e-3 ? 1 : root.w).normalize(); q.premultiply(yaw).premultiply(root.invert());
 }
 export interface PanelOpt { hem?: Paint; hemW?: number; edge?: Paint; edgeW?: number; wear?: number; /** Faltentiefe in Metern */ folds?: number; foldN?: number; nu?: number; nv?: number; /** Saum läuft spitz zu: Kürzung je u */ cut?: (u: number) => number; hatch?: number; /** halbe Breite bei nur einer Stützlinie, je v */ w?: (v: number) => number; side?: V3; phase?: number }
 /** Zeichnet das Tuch über den Stützlinien und liefert die Flächenfunktion (für Runen und Risse). */

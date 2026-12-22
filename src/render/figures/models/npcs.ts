@@ -1,5 +1,7 @@
 /** Bewohner der Heimatbasis und Wanderer. */
 import type { Builder } from './index';
-import { VILLAGERS } from './npcs_a';
-import { WANDERERS } from './npcs_b';
-export const NPCS: Record<string, Builder> = { ...VILLAGERS, ...WANDERERS };
+import { SMITH_SCHOLAR } from './npcs_a';
+import { FAITH_TRADE } from './npcs_b';
+import { GUARD_GATE } from './npcs_c';
+import { WANDERERS } from './npcs_d';
+export const NPCS: Record<string, Builder> = { ...SMITH_SCHOLAR, ...FAITH_TRADE, ...GUARD_GATE, ...WANDERERS };

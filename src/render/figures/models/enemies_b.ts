@@ -1,10 +1,13 @@
 /** Regionale Gegner und Trainingspuppe. Aufbau je Region in eigenen Dateien enemies_b_*.ts. */
 import type { Builder } from './index';
+import { emberFiend } from './enemies_b_fiend';
 import { ruinArcher } from './enemies_b_archer';
-import { ashShaman, emberFiend } from './enemies_b_ash';
+import { thornBeast } from './enemies_b_beast';
+import { ashShaman } from './enemies_b_ash';
+import { trainingDummy } from './enemies_b_dummy';
 import { eclipseAcolyte } from './enemies_b_eclipse';
-import { drowned, tidePriest } from './enemies_b_tide';
-import { thornBeast, trainingDummy } from './enemies_b_woods';
+import { drowned } from './enemies_b_drowned';
+import { tidePriest } from './enemies_b_tide';
 
 export const ENEMIES_B: Record<string, Builder> = {
   thorn_beast: (_look, detail) => thornBeast(detail),

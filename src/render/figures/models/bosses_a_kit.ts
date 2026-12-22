@@ -42,6 +42,40 @@ export function ribbon(s: Sculpt, chain: string, p: Paint, pts: V3[], side: V3, 
   return fn;
 }
 
+export interface Station { p: V3; /** Breitenrichtung */ side: V3; w: number; t: number }
+/** Flacher Körper mit frei geführter Breitenrichtung: Geweihschaufeln, Flossenstrahlen, Kranzbänder. */
+export function slab(s: Sculpt, st: Station[], p: Paint, o: { skin: Skin; seg?: number; crease?: number; shade?: (a: number, v: number) => number; caps?: boolean; noOcc?: boolean; hatch?: number }) {
+  const part = s.begin({ skin: o.skin, crease: o.crease ?? 40, noOcc: !!o.noOcc }), n = s.seg(o.seg ?? 8, 4), rows: number[][] = []; let len = 0;
+  st.forEach((q, i) => {
+    const a = st[Math.max(0, i - 1)]!, b = st[Math.min(st.length - 1, i + 1)]!, t = unit(add(b.p, a.p, -1)), d = q.side[0] * t[0] + q.side[1] * t[1] + q.side[2] * t[2], x = unit(add(q.side, t, -d)), z = cross(x, t), row: number[] = [], v = i / (st.length - 1);
+    if (i) len += Math.hypot(...add(q.p, a.p, -1));
+    for (let k = 0; k <= n; k++) { const g = ((k % n) / n) * 2 * Math.PI; row.push(s.vert(add(add(q.p, x, Math.cos(g) * q.w), z, Math.sin(g) * q.t), p, o.skin, k / n, v, o.shade ? o.shade(g, v) : 1, [(k / n) * 3 * q.w, len, o.hatch ?? 0.15])); }
+    rows.push(row);
+  });
+  for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < n; k++) { const a = rows[i]!, b = rows[i + 1]!; s.quad(a[k]!, b[k]!, b[k + 1]!, a[k + 1]!); }
+  if (o.caps !== false) for (const [r, q, end] of [[rows[0]!, st[0]!, false], [rows[rows.length - 1]!, st[st.length - 1]!, true]] as const) { const c = s.vert(q.p, p, o.skin, 0.5, end ? 1 : 0); for (let k = 0; k < n; k++) if (end) s.tri(r[k]!, c, r[k + 1]!); else s.tri(r[k + 1]!, c, r[k]!); }
+  s.end(part);
+}
+
+/** Ein gekieltes Blatt: Ansatz, Richtung (mit Länge), Außennormale, halbe Breite. Geschlossen, damit die Kontur stimmt. */
+function leaf(s: Sculpt, b: V3, d: V3, n: V3, w: number, p: Paint, sk: Skin, v: number) {
+  const L = Math.hypot(...d), t = unit(d), side = unit(cross(t, n)), up = cross(side, t), at = (k: number, x: number, h: number, q: number, sh: number) => s.vert(add(add(add(b, t, k * L), side, x * w), up, h * w), p, sk, 0.5 + x / 2, q, sh, [x * w, k * L, 0.5 * Math.sign(x) + 0.05]);
+  const o = at(0, 0, 0, v, 0.75), l1 = at(0.34, -0.9, -0.1, v + 0.1, 0.85), r1 = at(0.34, 0.9, -0.1, v + 0.1, 1.1), l2 = at(0.68, -0.62, -0.02, v + 0.25, 0.9), r2 = at(0.68, 0.62, -0.02, v + 0.25, 1.15), e = at(1, 0.1, -0.3, v + 0.4, 1.1), m1 = at(0.36, 0, 0.34, v + 0.1, 1), m2 = at(0.7, 0, 0.3, v + 0.25, 1.05);
+  for (const [i, j, k] of [[o, r1, m1], [o, m1, l1], [m1, r1, r2], [m1, r2, m2], [l1, m1, m2], [l1, m2, l2], [m2, r2, e], [l2, m2, e], [o, l1, r1], [l1, l2, r2], [l1, r2, r1], [l2, e, r2]] as const) s.tri(i, j, k);
+}
+/** Blätterreihe über einer Fläche: `at(q)` liefert Ansatz, Fallrichtung (mit Länge) und Außennormale. */
+export function leaves(s: Sculpt, p: Paint, n: number, at: (q: number) => [V3, V3, V3], o: { skin: Skin; w: number; seed?: number; v?: number }) {
+  const m = Math.max(2, Math.round(n * Math.max(0.6, s.detail))), part = s.begin({ skin: o.skin, crease: 25, noOcc: true });
+  for (let i = 0; i < m; i++) { const h = (k: number) => noise3(i * 2.7 + 0.4, (o.seed ?? 1) * 3.3, k * 4.1) - 0.5, [b, d, u] = at((i + 0.5 + h(1) * 0.5) / m), L = Math.hypot(...d), sd = unit(cross(unit(d), u)); leaf(s, b, add(add(d, sd, h(2) * L * 0.5), d, h(3) * 0.5), unit(add(u, sd, h(4) * 0.5)), o.w * (1 + h(5) * 0.4), p, o.skin, o.v ?? 0); }
+  s.end(part);
+}
+
+/** Dunst- oder Glutfahne ohne Tuscherand, an beiden Enden spitz auslaufend */
+export function vapor(s: Sculpt, pts: V3[], r: number, p: Paint, skin: Skin, o: { seg?: number; steps?: number; flat?: number; peak?: number } = {}) {
+  const n = s.seg(o.steps ?? 8, 4), k = o.peak ?? 0.35, rings = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, q = r * Math.sin((t < k ? t / k : 1 - (t - k) / (1 - k)) * Math.PI * 0.5) ** 0.8 + 0.001; return { p: curve(pts, t), r: [q, q * (o.flat ?? 0.6)] as [number, number] }; });
+  s.loft(rings, p, { skin, seg: o.seg ?? 5, noOcc: true, line: false, crease: 60 });
+}
+
 /** Je Figur geglättete Bossphase als 0..1 (Phase 1..3), ohne Sprung beim Wechsel. */
 const soft = new WeakMap<BoneState, { k: number }>();
 export function phaseEase(S: BoneState, phase: number, dt: number): number {
