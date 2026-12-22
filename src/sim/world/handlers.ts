@@ -5,6 +5,7 @@ import { angleDiff, angleTo, dist } from '../../core/math';
 import { Abilities, InteractableHandlers, type InteractableHandler } from '../registry';
 import { reviveActor } from '../combat/downed';
 import { calm, clearRunEffects, dropForAll, giveXp, healOrb, openChest, runEffect, type RunEffectId } from './api';
+import { pendingDialogs } from './dialogs';
 import { eventDef } from './events/registry';
 import { openGate } from './puzzles';
 import { openTalk, openVision, readLore } from './talk';
@@ -22,7 +23,8 @@ for (const k of ['merchant', 'cursed_shrine', 'lost_soul', 'blood_altar', 'event
 
 on('building', { use(w, i, by) { w.emit({ type: 'panel', playerId: by.id, panel: i.data.building }); } });
 on('npc', { use(w, i, by) { openTalk(w, by.id, i.data.npc, i); } });
-on('exit_portal', { use(w) { w.endRun(true); } });
+// Das Portal wartet, bis Ende und Belohnungen gelesen sind (die Pflichtdialoge laufen selbst nach einiger Zeit ab).
+on('exit_portal', { canUse: (w) => !(w.mem.endingT > 0) && !pendingDialogs(w), use(w) { w.endRun(true); } });
 on('chest', { canUse: (w, i) => i.state === 0 && !i.data.sealed && calm(w, i.roomId), use(w, i) { i.state = 2; openChest(w, i.data.tier ?? 1, i.x, i.z); } });
 
 const BLESSING: Record<string, { id: RunEffectId; value: number; text: string }> = {

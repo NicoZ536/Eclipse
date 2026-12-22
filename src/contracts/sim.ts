@@ -207,7 +207,7 @@ export interface RunState {
   enemiesLeft: number;
   loot: Record<number, RunPlayerLoot>;
   /** Segen je Spieler (nur für diesen Lauf) */ boons: Record<number, BoonRef[]>;
-  bossId: number;
+  bossId: number; /** Gebietsboss besiegt; gilt auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
   secrets: number;
 }
 

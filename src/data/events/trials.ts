@@ -52,7 +52,7 @@ addEvent({
   id: 'caged_messenger', name: 'Der Bote im Käfig', room: 'event', weight: 2.5, lock: true,
   place(s) { s.paint(2.8, GROUND.dirt, 1); centerpiece(s, 'cage'); s.thing('lost_soul', 0, 0, { prompt: 'Mit dem Gefangenen reden', radius: 1, data: { event: 'caged_messenger' } }); s.put('cage', -2.4, -1.4, 0.4); s.put('torch', 1.9, -0.2); s.put('bones', 1.2, 0.9); s.put('weapon_rack', 2.6, -1.7, -0.4); },
   canUse: (_w, i) => i.state === 0,
-  use(w, i, a) { const c = { w, a, i }; offer(c, { speaker: 'Gefangener Bote', text: '„Ich trug Briefe zwischen zwei Menschen, die es nicht mehr gibt. Dafür sperrt man einen ein. Das Schloss ist käuflich. Die Wärter hören auf Lärm.“', deals: cageDeals(c), decline: 'Ihn sitzen lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; offer(c, { speaker: 'Gefangener Bote', text: '„Ich trug Feldpost für zwei Geschwister. Die Post gibt es nicht mehr, die Geschwister auch nicht, nur mich haben sie vergessen. Das Schloss ist käuflich. Die Wärter hören auf Lärm.“', deals: cageDeals(c), decline: 'Ihn sitzen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, cageDeals); },
 });
 

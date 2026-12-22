@@ -43,9 +43,9 @@ const RIDDLES: { q: string; a: [string, string, string] }[] = [
   { q: '„Zwei hielten eine Tür. Niemand hat sie verschlossen, niemand hat den Schlüssel. Warum geht sie nicht auf?“', a: ['Weil sie noch halten', 'Weil sie verriegelt ist', 'Weil dahinter nichts ist'] },
   { q: '„Je fester du mich hältst, desto weniger bleibt von mir in deiner Hand. Was bin ich?“', a: ['Sand', 'Eisen', 'Ein Schwur'] },
   { q: '„Die Toten suchen mich und gehen im Kreis. Die Lebenden löschen mich, um zu schlafen. Was bin ich?“', a: ['Das Licht', 'Das Grab', 'Die Stille'] },
-  { q: '„Ich wurde aus zwei Büchern geschnitten, und wer mich trug, bat darum. Was fehlt?“', a: ['Ein Name', 'Ein Ende', 'Ein Siegel'] },
-  { q: '„Ein König wollte mich ewig. Da begann sein Land zu brennen. Was wollte er?“', a: ['Den Sommer', 'Den Krieg', 'Den Ruhm'] },
-  { q: '„Einer allein wirft mich nicht. Ich brauche einen, der steht, und eines, das leuchtet. Wie viele sind wir?“', a: ['Drei', 'Zwei', 'Einer'] },
+  { q: '„Man schnitt mich aus vierhundert Büchern, und wer mich trug, bat darum. Was fehlt?“', a: ['Ein Name', 'Ein Ende', 'Ein Siegel'] },
+  { q: '„Ein Fürst wollte mich ewig. Da begann sein Land zu brennen. Was wollte er?“', a: ['Den Sommer', 'Den Krieg', 'Den Ruhm'] },
+  { q: '„Einer allein wirft mich nicht. Ich brauche einen, der steht, und eines, das leuchtet. Wie viele sind wir zusammen?“', a: ['Drei', 'Zwei', 'Einer'] },
 ];
 interface Riddle { n?: number; order?: number[]; done?: boolean }
 const RIDDLE_PRICE = 0.12;

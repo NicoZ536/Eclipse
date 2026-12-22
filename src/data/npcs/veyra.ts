@@ -23,7 +23,7 @@ export const veyra: NpcDef = {
     talk('talk_veyra_guardian', { needs: [B.guardian] }, {
       a: { text: '„Er ist gefallen.“ Es ist keine Frage. Veyra legt zwei Scheite nach statt einem. „War er zornig?“', options: [['Er war müde.', 'tired'], ['Er hat auf jemanden gewartet.', 'waited']] },
       tired: { text: 'Müde. Ja. Man wird nicht vom Stehen müde, wisst ihr. Man wird vom Hinsehen müde.', options: [['Worauf hat er geachtet?', 'two']] },
-      waited: { text: '„Das tun hier manche.“ Ihre linke Hand schließt sich um etwas, das nicht da ist. „Irgendwann redet man den Grund mit Du an.“', options: [['Auf wen hat er gewartet?', 'two']] },
+      waited: { text: '„Das tun hier manche.“ Ihre linke Hand schließt sich um etwas, das nicht da ist. „Irgendwann weiß man die Gesichter nicht mehr und wartet trotzdem.“', options: [['Auf wen hat er gewartet?', 'two']] },
       two: { text: 'Zwei gingen durch sein Tor und sagten: bald. Er hat das wörtlich genommen. Unter der Stadt beginnt das Wasser. Fragt dort nach der Sonne. Das Orakel lügt nicht. Leider.', options: [['Wir fragen.']] },
     }),
     talk('talk_veyra_oracle', { needs: [B.oracle] }, {
@@ -34,12 +34,30 @@ export const veyra: NpcDef = {
       no: { text: 'Nein. Ich habe es hundert Jahre lang geübt und kann es immer noch nicht.', options: [['Dann danach.']] },
     }),
     talk('talk_veyra_tyrant', { needs: [B.tyrant] }, {
-      a: { text: '„Dann hat er es euch gesagt. Auf seine Art, wie einen Vorwurf.“ Sie öffnet zum ersten Mal die linke Hand. In der Mitte eine alte Brandnarbe, rund wie eine Münze.', options: [['Was ist das?', 'child']] },
+      a: { text: '„Dann hat er es euch gesagt. Auf seine Art, wie einen Vorwurf.“ Sie öffnet die linke Hand, die sonst immer geschlossen ist. In der Mitte eine alte Brandnarbe, rund wie eine Münze.', options: [['Was ist das?', 'child']] },
       child: { text: 'Ich war sieben. Die Zwei trugen mich aus dem Feuer und gaben mir einen Splitter der Sonne. „Halt ihn warm, bis wir wiederkommen.“ Dann stiegen sie hinauf und stellten sich davor.', options: [['Wo ist der Splitter?', 'fire']] },
       fire: { text: 'Er brennt vor euch. Diese Glut ist Sonne, und vor der Sonne stehen die Zwei. Also wirft auch mein Feuer ihren Schatten. Eines Nachts lag er hier und atmete. Ihr.', options: [['Dann sind wir nicht echt.', 'real'], ['Warum hast du geschwiegen?', 'silence']] },
-      real: { text: 'Ich habe euch zugedeckt, gefüttert und neunmal die Umhänge geflickt. Erzählt mir nichts von echt.', options: [['Und die Zwei?', 'up']] },
+      real: { text: 'Die ersten Male seid ihr wortlos in die Nacht gelaufen und gefallen, und dann lagt ihr wieder hier. Ich habe euch zugedeckt und neunmal die Umhänge geflickt. Eines Abends habt ihr nach Brot gefragt. Erzählt mir nichts von echt.', options: [['Und die Zwei?', 'up']] },
       silence: { text: 'Weil ich das Kind bin, das warten sollte. Wenn ihr ihr Schatten seid, dann stehen sie noch dort oben. Dann ist nie jemand wiedergekommen. Das wollte ich nicht laut hören.', options: [['Wir gehen zu ihnen.', 'up']] },
-      up: { text: 'Sie halten noch immer. Auf mich hört da oben keiner, ich war nur das Kind. Aber auf den eigenen Schatten vielleicht. Holt sie da weg.', options: [['Das tun wir.']] },
+      up: { text: 'Die Wunde der Sonne ist seit vierzig Jahren verheilt, Ysolde hat es schriftlich. Die Zwei halten trotzdem fest. Auf mich hört da oben keiner, ich war nur das Kind. Auf den eigenen Schatten vielleicht. Holt sie da weg.', options: [['Das tun wir.']] },
+    }),
+    talk('talk_veyra_tide', { needs: ['event_tide_vision'] }, {
+      a: { text: '„Ihr wart auf dem Grund des Flutbeckens. Eure Stiefel tropfen mir ins Feuer.“ Veyra rückt trotzdem zur Seite. „Was lag da unten?“', options: [['Die Sonne. Und etwas lag darauf.', 'sun']] },
+      sun: { text: '„Wie eine Hand“, sagt sie, bevor ihr es sagen könnt. Dann hat sie lange mit der Glut zu tun.', options: [['Woher weißt du das?', 'know'], ['Ja. Wie eine Hand.', 'warm']] },
+      know: {
+        text: '„Geraten.“ Das kam zu schnell. „Trocknet euch ab. Fragt das Orakel, das kann nicht lügen. Ich kann es, nur schlecht.“',
+        alt: [
+          [B.tyrant, 'Ich habe es von unten gesehen, damals. Erst eine Hand vor dem Licht, dann vier. Dann musste ich die Augen nicht mehr zukneifen.'],
+          [B.oracle, '„Geraten.“ Das kam zu schnell. „Trocknet euch ab und geht in die Aschelande. Danach muss ich nicht mehr raten.“'],
+        ],
+        options: [['Wir trocknen uns ab.']],
+      },
+      warm: { text: '„Gut“, sagt Veyra. Und nach einer Weile: „Nein. Nicht gut.“ Sie legt euch die zweite Decke um.', options: [['Danke, Veyra.']] },
+    }),
+    talk('talk_veyra_together', { needs: [B.tyrant, 'event_echo_together'] }, {
+      a: { text: 'Neulich brannte die Glut auf einmal ganz ruhig. Ich hatte schon Angst, sie geht aus. Was habt ihr da oben gemacht?', options: [['Nichts. Wir standen beieinander.', 'stood']] },
+      stood: { text: '„Das haben sie auch getan, am letzten Tag, dort am Zaun. Ich fand es langweilig.“ Sie lacht leise. „Ich war sieben. Ich wollte Fangen spielen.“', options: [['Haben sie mitgespielt?', 'play'], ['Wir spielen eine Runde mit.']] },
+      play: { text: 'Eine Runde. Sie haben beide verloren, und ich war sehr stolz. Dass das Absicht war, ist mir erst mit sechzig eingefallen.', options: [['Bestimmt warst du schneller.']] },
     }),
     talk('talk_veyra_heart', { needs: [B.heart] }, {
       a: { text: 'Veyra sitzt nicht am Feuer, sondern vor dem Tor, das Gesicht nach Osten. Sie weint nicht, sie blinzelt nur viel. „Ich hatte vergessen, dass es für morgens eigene Farben gibt.“', options: [['Sich dazusetzen.', 'sit'], ['Wir haben sie gesehen.', 'seen']] },
@@ -50,7 +68,7 @@ export const veyra: NpcDef = {
     talk('talk_veyra_night', { needs: [B.heart], later: 'talk_veyra_heart' }, {
       a: { text: 'Gestern wurde es wieder dunkel. Nicht wie Abend, sondern wie früher. Ich habe geflucht. Dann habe ich meine Hand angesehen. Nach damals hat es ein Jahr gedauert, bis sie wieder aufging.', options: [['Sie halten wieder fest?', 'sleep']] },
       sleep: { text: 'Im Schlaf. Wer hundert Jahre hält, der hält auch im Traum. Unter jedem gelösten Finger sitzt ein festerer. Aber die Morgen werden länger. Ich mache Striche.', options: [['Dann gehen wir wieder hinauf.', 'again'], ['Und wenn es nie aufhört?', 'never']] },
-      again: { text: '„Natürlich geht ihr.“ Sie lächelt, zum ersten Mal mit Zähnen. „Zu zweit. Immer zu zweit.“', options: [['Immer.']] },
+      again: { text: '„Natürlich geht ihr.“ Sie lächelt, diesmal mit Zähnen. „Zu zweit. Immer zu zweit.“', options: [['Immer.']] },
       never: { text: 'Dann haben wir immer wieder einen Morgen. Ich hatte hundert Jahre lang keinen. Ich kann rechnen.', options: [['Leg ein Scheit für uns nach.']] },
     }),
   ],

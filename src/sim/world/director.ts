@@ -5,6 +5,8 @@ import type { World } from '../World';
 import { damp } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
+import { reviveActor } from '../combat/downed';
+import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, storyAll } from './api';
@@ -36,7 +38,7 @@ export function initDirector(w: World) {
 
 export function updateDirector(w: World, dt: number) {
   const s = w.state;
-  readEvents(w);
+  readEvents(w); updateDialogs(w);
   if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
   for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (s.run.phase === 'active') { keepRunEffects(w); triggerRooms(w); updateFights(w, dt); updateBoss(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
@@ -106,10 +108,10 @@ function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   w.emit({ type: 'bossDown', bossId: def.id }); storyAll(w, `boss_${def.id}`); s.mood.arena = 0;
   for (const a of [...s.actors]) if (a.team === 'foes' && !a.dead && a.mem.roomId !== undefined && room && inRoom(room, a, 4)) w.damage(null, a, { amount: 1e9, flat: true, element: 'arcane', secondary: true });
   s.zones = s.zones.filter((q) => q.team !== 'foes'); s.projectiles = s.projectiles.filter((q) => q.team !== 'foes');
-  for (const p of w.players) { if (p.downed && !p.dead) p.revive = 1; w.toast(p.id, REGION_TEXT[s.spec.regionId]!.bossDown, 'epic'); }
+  for (const p of w.players) { if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4); w.toast(p.id, REGION_TEXT[s.spec.regionId]!.bossDown, 'epic'); }
   if (room) { setRoomGates(w, room.id, false); if (!s.run.cleared.includes(room.id)) s.run.cleared.push(room.id); w.emit({ type: 'room', roomId: room.id, what: 'cleared' }); }
   spawnChest(w, room?.id ?? -1, x - 2.5, z + 1, 4); const p = w.freeSpot(x + 2.5, z + 1, 1);
-  w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: room?.id ?? -1, data: {} }); healOrb(w, x, z + 3, 0.5); w.mem.bossDown = true; if (def.id === 'eclipse_heart') w.mem.endingT = 6; updateObjective(w);
+  w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: room?.id ?? -1, data: {} }); healOrb(w, x, z + 3, 0.5); w.mem.bossDown = s.run.bossDown = true; if (def.id === 'eclipse_heart') w.mem.endingT = 6; updateObjective(w);
 }
 
 // ---------------------------------------------------------------- Ereignisse der übrigen Systeme

@@ -23,7 +23,7 @@ const oathDeals = ({ w }: Ctx): Deal[] => (Object.keys(OATHS) as Oath[]).map((id
 addEvent({
   id: 'oathstone', name: 'Der Schwurstein', room: 'event', weight: 5, regions: ['valtheris'],
   place(s) { s.paint(3, GROUND.tile, 0.4); centerpiece(s, 'statue'); s.thing('event', 0, 0, { prompt: 'Die Hand auf den Schwurstein legen', hold: 0.6, radius: 1, data: { event: 'oathstone' } }); s.put('banner', -1.9, -0.8); s.put('banner', 1.9, -0.8); s.put('candles', -1.1, 0.9); s.put('candles', 1.1, 0.9); s.put('weapon_rack', 0, -2.1); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geschworen. Ein zweites Mal hört der Stein nicht zu.')) offer(c, { text: 'Vor diesem Stein schwor Valtheris’ Garde. Ein Name ist tiefer gemeißelt als die anderen: „Ich halte das Tor, bis die Zwei zurückkehren.“ Darunter ist Platz.', deals: oathDeals(c), decline: 'Nichts versprechen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geschworen. Ein zweites Mal hört der Stein nicht zu.')) offer(c, { text: 'Vor diesem Stein schwor die Garde von Valtheris. Ein Name ist tiefer gemeißelt als die anderen: „Ich halte das Tor, bis die Zwei zurückkehren.“ Darunter ist Platz.', deals: oathDeals(c), decline: 'Nichts versprechen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, oathDeals); },
   tick(w, i) {
     if (i.state === 2) return; let open = 0, sworn = 0;
@@ -42,7 +42,7 @@ addEvent({
 const DIVES = [
   { cost: 0.08, pearls: 2, risk: 0, sight: 'Unten liegt eine Treppe. Sie führt weiter hinab.' },
   { cost: 0.14, pearls: 4, risk: 0.25, sight: 'Eine Stimme zählt eure Atemzüge und kommt nur bis null.' },
-  { cost: 0.2, pearls: 6, risk: 0.4, sight: 'Ihr seht die Sonne. Sie ist nicht erloschen. Etwas liegt auf ihr wie eine Hand.' },
+  { cost: 0.2, pearls: 6, risk: 0.4, sight: 'Ganz unten liegt die Sonne, klein wie eine Münze. Etwas ruht darauf wie eine Hand.' },
 ];
 const diveDeals = ({ w, a, i }: Ctx): Deal[] => {
   const n = (memo(w, i, a.id).depth ?? 0) as number, d = DIVES[n]; if (!d) return [];
@@ -65,7 +65,7 @@ const PULL = 8, SEAR = 0.025;
 interface Chain { p?: number; heat?: number }
 const chainDeals = ({ w, i }: Ctx): Deal[] => [
   { id: 'pull', label: 'Das Glied herausziehen', tone: 'fire', desc: `Haltet die Kette ${PULL} Sekunden, zu zweit halb so lang. Sie verbrennt euch dabei, tötet aber nicht. Lohn für jeden: 6 Glutglas und +10 % Schaden bis Laufende.`, block: () => (i.state === 0 ? null : 'die Kette bewegt sich schon'), run: () => { i.state = 1; i.hold = PULL; i.prompt = 'Kette ziehen'; Object.assign(memo<Chain>(w, i), { p: 0, heat: 0 }); for (const p of w.players) w.toast(p.id, 'Haltet fest. Nicht loslassen.', 'info'); } },
-  { id: 'quench', label: 'Das Glied löschen', tone: 'ice', desc: 'Preis: 1 Trank. Dafür erhält jeder bis Laufende: +24 % Rüstung, +6 % Widerstand.', block: (c) => (i.state === 0 ? lacks.potion(c) : 'zu spät zum Löschen'), run: ({ a }) => { a.potions--; i.state = 2; fx(w, i, 'steam', 'ice', 3); storyAll(w, 'event_chain_link'); everyone(w, (p) => { runEffect(w, p, 'w_ward', 0.12); w.toast(p.id, 'Es zischt wie ein sehr langer Seufzer. Der Stahl kennt euch jetzt.', 'good'); }); } },
+  { id: 'quench', label: 'Das Glied löschen', tone: 'ice', desc: 'Preis: 1 Trank. Dafür erhält jeder bis Laufende: +24 % Rüstung, +6 % Widerstand.', block: (c) => (i.state === 0 ? lacks.potion(c) : 'zu spät zum Löschen'), run: ({ a }) => { a.potions--; i.state = 2; fx(w, i, 'steam', 'ice', 3); storyAll(w, 'event_chain_link'); everyone(w, (p) => { runEffect(w, p, 'w_ward', 0.12); w.toast(p.id, 'Das Eisen zischt und wird schwarz. Etwas von seiner Härte bleibt an euch.', 'good'); }); } },
 ];
 addEvent({
   id: 'glowing_link', name: 'Das glühende Kettenglied', room: 'event', weight: 5, regions: ['ashlands'],
@@ -94,6 +94,6 @@ const echoDeals = ({ w, i }: Ctx): Deal[] => [
 addEvent({
   id: 'echo_of_two', name: 'Das Echo der Zwei', room: 'event', weight: 5, regions: ['citadel'],
   place(s) { s.paint(3.2, GROUND.corrupted, 0.8); centerpiece(s, 'eclipse_shard', 0, { scale: 1.3 }); s.thing('event', 0, 0, { prompt: 'Den Stimmen antworten', hold: 0.6, radius: 1, data: { event: 'echo_of_two' } }); s.put('statue_broken', -2.1, -1.1, 0.5); s.put('statue_broken', 2.1, -1.1, -0.5); s.put('crystal_violet', 0, -2.4); s.put('candles', -1.1, 1); s.put('candles', 1.1, 1); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geantwortet. Die Stimmen warten auf die andere.')) offer(c, { speaker: 'Eure eigenen Stimmen', text: '„Halt fest.“ – „Ich halte.“ – „Bist du noch da?“ – „Ich bin da.“ Es sind eure Stimmen, müde, hundert Jahre älter. Dann bemerken sie euch. „Und ihr? Haltet ihr noch?“', deals: echoDeals(c), decline: 'Nicht antworten' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geantwortet. Die Stimmen warten auf deinen Gefährten.')) offer(c, { speaker: 'Eure eigenen Stimmen', text: '„Halt fest.“ – „Ich halte.“ – „Bist du noch da?“ – „Ich bin da.“ Es sind eure Stimmen, müde, hundert Jahre älter. Dann bemerken sie euch. „Und ihr? Haltet ihr noch?“', deals: echoDeals(c), decline: 'Nicht antworten' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, echoDeals); },
 });

@@ -6,7 +6,7 @@ export const corvin: NpcDef = {
     talk('talk_corvin_prolog', { until: B.stag }, {
       a: { text: 'Kundschaft! Und gleich zwei, da gibt es Rabatt auf den Rabatt. Corvin. Ich verkaufe alles, was ich finde, und finde alles, was keiner bewacht.', options: [['Was kostet das hier?', 'price'], ['Du wirfst keinen Schatten.', 'shadow']] },
       price: { text: 'Für euch? Etwas mehr. Ihr seht aus, als kämt ihr wieder.', options: [['Das haben wir vor.'], ['Du wirfst keinen Schatten.', 'shadow']] },
-      shadow: { text: '„Verkauft. An einen Wanderhändler, vierzig Silber. Er lief mir ohnehin nur nach.“ Er mustert das Pflaster vor euren Füßen und hebt eine Braue. „Aber wem erzähle ich das.“', options: [['Was meinst du?', 'nothing'], ['Vierzig Silber.']] },
+      shadow: { text: '„Verkauft. An einen Wanderhändler ohne Gesicht, vierzig Silber. Er lief mir ohnehin nur nach.“ Er mustert das Pflaster vor euren Füßen und hebt eine Braue. „Aber wem erzähle ich das.“', options: [['Was meinst du?', 'nothing'], ['Vierzig Silber.']] },
       nothing: { text: 'Nichts. Kundengespräch. Seht euch um, fasst nichts an.', options: [['Schon gut.']] },
     }),
     talk('talk_corvin_stag', { needs: [B.stag] }, {
@@ -28,9 +28,24 @@ export const corvin: NpcDef = {
     }),
     talk('talk_corvin_tyrant', { needs: [B.tyrant] }, {
       a: { text: '„Moment. Ihr seid ein Schatten. Und lauft herum, esst mein Brot, feilscht.“ Corvin setzt sich auf eine Kiste. „Ich habe meinen für vierzig Silber verkauft. Ich habe ihn nicht einmal gefragt.“', options: [['Vielleicht geht es ihm gut.', 'hope', 'story_corvin_hope'], ['Vierzig Silber war zu billig.', 'cheap']] },
-      hope: { text: '„Meint ihr?“ Zum ersten Mal sieht er nicht nach Verhandlung aus. „Er mochte lange Abende. Ich hätte mir so etwas merken sollen.“', options: [['Er hat es sicher schön.', 'stay']] },
+      hope: { text: '„Meint ihr?“ Für einen Augenblick verhandelt er nicht. „Er mochte lange Abende. Ich hätte mir so etwas merken sollen.“', options: [['Er hat es sicher schön.', 'stay']] },
       cheap: { text: '„Das ist das Erste von euch, was wirklich wehtut.“ Er lacht, aber nicht zu Ende.', options: [['Entschuldige.', 'stay']] },
       stay: { text: 'Hört zu. Wenn ihr da oben fertig seid und es hell wird: Verschwindet mir nicht. Stammkunden sind schwer zu ersetzen.', options: [['Schreib es an.']] },
+    }),
+    talk('talk_corvin_book', { needs: ['event_caravan_book'] }, {
+      a: { text: 'Ihr habt im Wagenbuch der Karawane gelesen! Und? Preise? Routen? Wer wem was schuldet?', options: [['Zwei Fremde kamen ans Feuer.', 'two'], ['Die Hunde bellten nicht.', 'dogs']] },
+      two: { text: 'Ach, die Stelle. Davon hat mir der Wagenführer erzählt. Zwei, die kein Wort sagten, aufaßen und geradewegs in die Nacht liefen. Eine Woche später kamen sie wieder ans Feuer. Aus derselben Richtung wie beim ersten Mal.', options: [['Dieselben zwei?', 'same'], ['Seltsame Kundschaft.']] },
+      same: {
+        text: '„Behauptet er. Ich habe ihm kein Wort geglaubt.“ Corvin sieht erst euch an, dann eure Stiefel. „Und dabei bleibe ich. Ich möchte heute nämlich schlafen.“',
+        alt: [[B.tyrant, '„Das wart ihr, oder? Ich schulde dem Mann eine Entschuldigung.“ Corvin schlägt sein Rechnungsbuch auf. „Und ihr schuldet ihm zwei Schüsseln Suppe. Ich schreibe es an.“']],
+        options: [['Schlaf gut, Corvin.']],
+      },
+      dogs: { text: 'Karawanenhunde bellen alles an. Steine. Den Mond. Mich! Wenn die liegen bleiben, ist entweder niemand da oder jemand sehr Höfliches.', options: [['Wir sind höflich.']] },
+    }),
+    talk('talk_corvin_release', { needs: [B.tyrant, 'event_echo_release'] }, {
+      a: { text: '„Alle Tränke? Ihr habt einem Echo alle eure Tränke gegeben?“ Corvin hält sich an der Theke fest. „Was habt ihr dafür bekommen?“', options: [['Einen Segen.', 'gift'], ['Leere Hände.', 'hands']] },
+      gift: { text: 'Gut, das ist ein Gegenwert. Neue Fläschchen stehen links. Für euch zum vollen Preis, sonst gewöhnt ihr euch an so etwas.', options: [['Sehr fürsorglich.']] },
+      hands: { text: '„Das ist kein Gegenwert.“ Er rechnet trotzdem nach. „Andererseits: Hätten die zwei da oben leere Hände, wäre es hell. … Schlechter Handel. Macht ihn wieder.“', options: [['Beim nächsten Mal.']] },
     }),
     talk('talk_corvin_heart', { needs: [B.heart] }, {
       a: { text: '„Guten Morgen! Neununddreißig Jahre lang wollte ich das sagen.“ Er zeigt aufs Pflaster. „Seht euch das an. Jeder Eimer hier hat jetzt einen Schatten. Nur wir drei nicht.“', options: [['Wir haben keinen. Wir sind einer.', 'show'], ['Kauf deinen zurück.', 'buy']] },

@@ -40,7 +40,7 @@ addEvent({
   id: 'memorial_fire', name: 'Das Gedenkfeuer', room: 'event', weight: 2.5,
   place(s) { s.paint(3, GROUND.stone, 0.7); centerpiece(s, 'brazier', 0, { scale: 1.3 }); s.thing('event', 0, 0, { prompt: 'Ans Gedenkfeuer treten', hold: 0.4, radius: 0.8, data: { event: 'memorial_fire' } }); for (const k of [-2, -1, 1, 2]) s.put('gravestone', k * 1.15, -2 + Math.abs(k) * 0.25, k * -0.12); s.put('candles', -1.5, 0.5); s.put('candles', 1.5, 0.5); },
   canUse: (_w, i) => i.state === 0,
-  use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Namen im Stein, sorgfältig gemeißelt. Zwei Zeilen sind glatt geschliffen, von innen, als hätte der Stein sie hergegeben. Die Glut riecht nach Zuhause.', deals: fireDeals(c), decline: 'Die Toten lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Namen im Stein, sorgfältig gemeißelt. Zwei Zeilen sind glatt geschliffen, sauber und ohne Zorn. Die Glut riecht nach Zuhause.', deals: fireDeals(c), decline: 'Die Toten lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, fireDeals); },
   tick(w, i, dt) {
     if (i.state !== 1) return; const m = memo<Vigil>(w, i) as Required<Vigil>, up = w.players.filter((p) => w.isAlive(p)), inside = up.filter((p) => dist(p.x, p.z, i.x, i.z) < GLOW);

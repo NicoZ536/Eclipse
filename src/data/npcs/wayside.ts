@@ -1,7 +1,7 @@
 /** Begegnungen unterwegs: Wanderhändler und verlorene Seelen. */
 import { BOSS_FLAG as B, talk, type NpcDef } from '../story/types';
 export const merchant: NpcDef = {
-  id: 'merchant', name: 'Der Wanderhändler', role: 'Handelt mit Erinnerungen', bye: 'Ein andermal.',
+  id: 'merchant', name: 'Händler ohne Gesicht', role: 'Handelt mit Erinnerungen', bye: 'Ein andermal.',
   talks: [
     talk('talk_merchant_first', {}, {
       a: { text: 'Nicht erschrecken. Der Wagen sieht nur aus wie ein Sarg, er rollt besser. Ich kaufe Erinnerungen, Jahre, gelegentlich einen Schatten. Ich verkaufe, was übrig bleibt.', options: [['Wozu brauchst du Erinnerungen?', 'birthday'], ['Kennst du Corvin?', 'corvin']] },
@@ -11,7 +11,7 @@ export const merchant: NpcDef = {
     talk('talk_merchant_oracle', { needs: [B.oracle] }, {
       a: { text: 'Eure Erinnerungen würde ich gern schätzen, aber da ist wenig. Keine Kindheit, kein Zuhause. Nur ein sehr heller Mittag, zweimal derselbe, von zwei Seiten gesehen.', options: [['Was ist der wert?', 'worth'], ['Unverkäuflich.', 'keep']] },
       worth: { text: 'Er klappt sein Rechenbrett zu, was er sonst nie tut. „Mehr, als auf den Wagen passt.“', options: [['Dann behalten wir ihn.']] },
-      keep: { text: 'Das sagen alle. Bei euch glaube ich es zum ersten Mal.', options: [['Gute Fahrt.']] },
+      keep: { text: 'Das sagen alle. Bei euch glaube ich es.', options: [['Gute Fahrt.']] },
     }),
     talk('talk_merchant_tyrant', { needs: [B.tyrant] }, {
       a: { text: 'Neulich habe ich heimlich eure Lebenszeit gewogen. Verzeiht, Berufskrankheit. Die Waage blieb stehen. Nicht bei null. Sie blieb einfach stehen.', options: [['Was heißt das?', 'means'], ['Weil wir ein Schatten sind.', 'shadow']] },
@@ -37,7 +37,7 @@ export const lostSoul: NpcDef = {
       a: { text: '„Verzeihung. Geht es hier nach Hause?“ Die Gestalt hält eine Türklinke in der Hand, ohne Tür daran.', options: [['Wo ist dein Zuhause?', 'window'], ['Folge dem Licht.', 'light']] },
       window: { text: 'Es hatte ein Fenster nach Osten. Morgens kam immer etwas herein und legte sich auf die Decke. Ich habe vergessen, wie es hieß.', options: [['Wir finden es wieder.']] },
       light: { text: '„Welchem?“ Sie sieht euch an, dann an euch vorbei, als stünde weit hinter euch eine Lampe. „Ach. Dem.“', options: [['Welchem denn?', 'gone'], ['Geh nur.']] },
-      gone: { text: 'Aber sie zählt schon wieder ihre Schritte.', options: [['Gute Reise.']] },
+      gone: { who: '', text: 'Sie antwortet nicht. Sie zählt schon wieder ihre Schritte.', options: [['Gute Reise.']] },
     }),
     talk('talk_soul_oracle', { needs: [B.oracle] }, {
       a: { text: 'Ich war schon an der Wand. Alle sind dort. Sie ist gar nicht kalt, wisst ihr. Man lehnt sich an und hört es klopfen, zweimal, immer kurz nacheinander.', options: [['Was klopft da?', 'knock'], ['Hattest du Angst?', 'fear']] },

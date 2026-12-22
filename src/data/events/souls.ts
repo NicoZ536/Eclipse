@@ -26,7 +26,7 @@ const choices = ({ w, i }: Ctx): Deal[] => {
       for (const p of w.players) w.toast(p.id, `Bringt die Seele zu ihrem Grab: ${place ?? 'dem Wegzeichen nach'}.`, 'info');
     } },
     { id: 'take', label: 'Ihre Kraft nehmen', tone: 'bad', desc: 'Du: +15 % Schaden, aber −10 % Höchstleben bis Laufende. Ihr beide: Seelenessenz. Die Seele vergeht.', block: () => (i.state === 0 ? null : 'sie ist schon unterwegs'), run: ({ a }) => {
-      i.state = 2; runEffect(w, a, 'w_might', 0.15); runEffect(w, a, 'w_frail', 0.1); dropForAll(w, 'essence', 8, i.x, i.z); fx(w, i, 'soul_drain', 'shadow'); storyAll(w, 'event_soul_taken'); w.toast(a.id, 'Es war so leicht. Das ist das Schlimme daran.', 'bad');
+      i.state = 2; runEffect(w, a, 'w_might', 0.15); runEffect(w, a, 'w_frail', 0.1); dropForAll(w, 'essence', 8, i.x, i.z); fx(w, i, 'soul_drain', 'shadow'); storyAll(w, 'event_soul_taken'); w.toast(a.id, 'Sie hat sich nicht gewehrt. Sie dachte, du bringst sie heim.', 'bad');
     } },
   ];
 };

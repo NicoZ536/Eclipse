@@ -55,7 +55,7 @@ const stall = (c: Ctx): Deal[] => {
     ...shelf().map((g): Deal => ({ id: g.id, label: g.label, desc: `Lege ${g.cost(c)} in die Schale. Dafür: ${g.gift}.`, block: (x) => (bought.includes(g.id) ? 'schon genommen' : lacks.gold(price(x.w, g.base))(x)), run: (x) => { payRes(x.w, x.a, 'gold', price(x.w, g.base)); bought.push(g.id); g.trade(x); if (bought.length === 3) { giveXp(x.w, x.a.id, 60); x.w.toast(x.a.id, 'Die Schale klingt satt. Jemand nickt, den man nicht sieht.', 'good'); finish(x); } } })),
     { id: 'steal', label: 'Alles einstecken', tone: 'bad', desc: `Du nimmst ohne Gold, was noch daliegt. ${Math.round(STEAL_RISK * 100)} %: Der Hüter bemerkt es, eine Elite mit Gefolge greift an.`, block: () => (left.length ? null : 'nichts mehr da'), run: (x) => {
       for (const g of left) { bought.push(g.id); g.trade(x); } finish(x);
-      if (!x.w.rng.chance(STEAL_RISK)) return x.w.toast(x.a.id, 'Niemand ruft. Das ist fast schlimmer.', 'info');
+      if (!x.w.rng.chance(STEAL_RISK)) return x.w.toast(x.a.id, 'Niemand ruft. Auf dem Zettel steht jetzt nur noch: „Schade.“', 'info');
       for (const p of x.w.players) x.w.toast(p.id, 'Der Stand hat doch einen Hüter.', 'bad');
       const d = depthOf(x.w, x.i); startFight(x.w, x.i.roomId, { kind: 'ambush', waves: [compose(x.w, waveBudget(x.w, d, 0.8), d, 1)] });
     } },
