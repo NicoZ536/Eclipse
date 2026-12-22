@@ -10,7 +10,7 @@ import type { Actor } from '../../contracts/sim';
 import type { GameSession } from '../../contracts/app';
 
 /** Zusatzdaten für figureneigene Bewegung (schwebende Teile, Kiefer, Flügel …). */
-export interface ExtraCtx { S: BoneState; P: Pose; t: number; dt: number; /** 0..1 */ speed: number; /** Bossphase 1..n */ phase: number; /** laufender Clip oder '' */ clip: string; /** Clipzeit: 0..3 bei Angriffen, sonst 0..1 */ u: number; rig: Rig; /** laufende Aktion oder '' und ihre Zeit in s */ act: string; at: number; /** Sekunden seit dem letzten Phasenwechsel */ pt: number; /** Spielzeit in s, gemeinsam mit den Effekten */ clock: number; /** Signal aus `sense` */ sig: number; /** Richtung zur Kamera im Modellraum (Länge 1); für Teile, die sich zum Betrachter neigen */ view: THREE.Vector3 }
+export interface ExtraCtx { S: BoneState; P: Pose; t: number; dt: number; /** 0..1 */ speed: number; /** Bossphase 1..n */ phase: number; /** laufender Clip oder '' */ clip: string; /** Clipzeit: 0..3 bei Angriffen, sonst 0..1 */ u: number; rig: Rig; /** laufende Aktion oder '' und ihre Zeit in s */ act: string; at: number; /** Sekunden seit dem letzten Phasenwechsel */ pt: number; /** Spielzeit in s, gemeinsam mit den Effekten */ clock: number; /** Signal aus `sense`, ohne Angabe unendlich */ sig: number; /** Richtung zur Kamera im Modellraum (Länge 1); für Teile, die sich zum Betrachter neigen */ view: THREE.Vector3 }
 export interface FigureModel {
   key: string; geometry: THREE.BufferGeometry; /** gröberes Netz für weit entfernte Figuren */ far?: THREE.BufferGeometry; /** unvereinfachtes Netz, Vorlage für den Schatten */ solid?: THREE.BufferGeometry; rig: Rig; style: StyleId;
   stance?: StanceOverride; clips?: ClipSet; gait?: Partial<Gait>; opts?: Partial<BipedOpts>; capsules?: Capsule[];
@@ -18,6 +18,7 @@ export interface FigureModel {
   extra?: (c: ExtraCtx) => void;
   /** Zerfall nach dem Tod: Beginn und Dauer in s; Bosse sollen vergehen, bevor Truhe und Portal in ihnen stehen */ decay?: [number, number];
   /** eigene Bewegung je Aktion, siehe anim/clips.ts */ moves?: MoveSet;
+  /** Schild als glühender Panzer dieser Farbe statt Schutzhülle */ armour?: string;
   /** Lebenszeichen über der fertigen Pose, vor dem Auflösen der Gelenke (Atem, Gewicht, Haltung ohne Clip) */ life?: (c: ExtraCtx) => void;
   /** liest einen Zustand aus der Sitzung, der in Pose oder Zusatzknochen sichtbar wird */ sense?: (a: Actor, s: GameSession) => number;
   /** Waffenspitze im Knochen wpnR (bzw. head bei Tieren) */ tip?: V3;

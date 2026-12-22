@@ -80,7 +80,7 @@ export class RiggedFigure implements Figure {
     applyRoot(S, this.P, this.LL, S.n); if (this.opts.reach) groundWeapon(S, this.opts.reach); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.dirty = true;
   }
   /** Lage für figureneigene Bewegung */
-  private context(a: Actor, dt: number, s: GameSession | null): ExtraCtx { const c = this.xc; c.t = this.time; c.dt = dt; c.speed = clamp01(this.vel.length() / 5); c.phase = this.phase; c.clip = this.clip ? this.clipName : ''; c.u = this.u; c.act = a.action?.id ?? ''; c.at = a.action?.t ?? 0; c.pt = this.phaseT; c.clock = s?.state.time ?? this.time; c.sig = s && this.model.sense ? this.model.sense(a, s) : 0; return c; }
+  private context(a: Actor, dt: number, s: GameSession | null): ExtraCtx { const c = this.xc; c.t = this.time; c.dt = dt; c.speed = clamp01(this.vel.length() / 5); c.phase = this.phase; c.clip = this.clip ? this.clipName : ''; c.u = this.u; c.act = a.action?.id ?? ''; c.at = a.action?.t ?? 0; c.pt = this.phaseT; c.clock = s?.state.time ?? this.time; c.sig = s && this.model.sense ? this.model.sense(a, s) : Infinity; return c; }
   private get xc(): ExtraCtx { return (this._xc ??= { S: this.S, P: this.P, t: 0, dt: 0, speed: 0, phase: 1, clip: '', u: 0, rig: this.model.rig, act: '', at: 0, pt: 99, clock: 0, sig: 0, view: new THREE.Vector3(0, 0.82, 0.57) }); }
   private pre: THREE.SkinnedMesh | null = null; private casts = false; private shadow: THREE.SkinnedMesh | null = null; private shadowFar = 30; private _xc?: ExtraCtx; private u = 0; private phaseT = 99; private wasPhase = 0;
 
@@ -90,16 +90,21 @@ export class RiggedFigure implements Figure {
     if (dt > 1e-4) { const dx = (p.x - this.last.x) / dt / sc, dz = (p.z - this.last.z) / dt / sc, c = Math.cos(yaw), si = Math.sin(yaw), lx = dx * c - dz * si, lz = dx * si + dz * c; this.vel.x = damp(this.vel.x, clamp(lx, -14, 14), 16, dt); this.vel.y = damp(this.vel.y, clamp(lz, -14, 14), 16, dt); this.turn = damp(this.turn, angleDiff(this.lastYaw, yaw) / dt, 10, dt); }
     this.last.copy(p); this.lastYaw = yaw; void a;
   }
-  private play(name: AnimClip, a: Actor) {
-    const m = this.model, mv = a.dead || a.downed ? undefined : m.moves, x = a.action, id = x?.id ?? '', move = (n: string) => (this.quad ? quadMove(n, m.key, m.stance, mv!) : getMove(m.style, n, m.key, m.stance, mv!));
+  private inserted = false; private other = false; private resumed = false;
+  private play(name: AnimClip, a: Actor, resume = false) {
+    const m = this.model, mv = a.dead || a.downed ? undefined : m.moves, x = a.action, id = x?.id ?? '';
     // Eigene Bewegung der Aktion; ein eingeschobener Clip (Hammerschlag mitten im Schmieden) erkennt sich an seiner abweichenden Dauer
-    const own = mv && x ? move(`${id}:${name}`) ?? (Math.abs((a.anim.dur || 0) - x.windup - x.active - x.recover) < 0.06 ? move(id) : null) : null, next = own ?? (this.quad ? quadClip(name, m.key, m.stance, m.clips) : getClip(m.style, name, m.key, m.stance, m.clips)); if (!next && !this.clip) { this.clipName = name; return; }
-    this.from.set(this.P); for (let i = C.root; i < C.root + 3; i++) this.from[i] = angleDiff(0, this.from[i]!); this.blendT = 0; this.blendD = next ? next.blend : 0.17; this.clip = next; this.clipName = name; this.animT = a.anim.t;
+    let own: Clip | null = null; this.inserted = false; this.resumed = resume; const move = (n: string) => (this.quad ? quadMove(n, m.key, m.stance, mv!) : getMove(m.style, n, m.key, m.stance, mv!));
+    if (mv && x) { const main = resume || Math.abs((a.anim.dur || 0) - x.windup - x.active - x.recover) < 0.06; if (!main) this.inserted = !!(own = move(`${id}:${name}`)); else { if (mv[id + '~']) this.other = !this.other; own = move(this.other && mv[id + '~'] ? id + '~' : id); } }
+    const next = own ?? (this.quad ? quadClip(name, m.key, m.stance, m.clips) : getClip(m.style, name, m.key, m.stance, m.clips)); if (!next && !this.clip) { this.clipName = name; return; }
+    this.from.set(this.P); for (let i = C.root; i < C.root + 3; i++) this.from[i] = angleDiff(0, this.from[i]!); this.blendT = 0; this.blendD = next ? next.blend : m.moves ? 0.34 : 0.17; this.clip = next; this.clipName = name; this.animT = resume && x ? x.t : a.anim.t;
   }
   private animate(a: Actor, dt: number, s: GameSession | null) {
     const name: AnimClip = a.dead ? 'death' : a.downed ? 'downed' : a.anim.clip, frozen = a.statuses.some((x) => x.id === 'freeze'); if (frozen && !a.dead) return;
     if (a.anim.seq !== this.seq || name !== this.clipName) { this.seq = a.anim.seq; this.play(name, a); }
-    this.animT += dt; const err = a.anim.t - this.animT; if (Math.abs(err) > 0.12) this.animT = a.anim.t; else this.animT += err * 0.25;
+    // kurz vor dem Auslösen übernimmt wieder die Bewegung der Aktion selbst
+    if (this.inserted && a.action && a.action.t > a.action.windup - 0.45) this.play(name, a, true);
+    const goal = this.clip && !this.inserted && this.resumed ? a.action?.t ?? a.anim.t : a.anim.t; this.animT += dt; const err = goal - this.animT; if (Math.abs(err) > 0.12) this.animT = goal; else this.animT += err * 0.25;
     const T = this.T; let c = this.clip; T.set(this.stance); this.time += 0; let active = 0;
     if (c) {
       let u: number; if (c.phased) { const x = a.action; if (x) { const w = x.windup, ac = x.active, t = a.anim.t >= w ? Math.max(this.animT, w) : this.animT; u = t < w ? t / w : t < w + ac ? 1 + (t - w) / ac : 2 + Math.min(1, (t - w - ac) / Math.max(0.01, x.recover)); active = t > w * 0.9 && t < w + ac ? 1 : 0; if (w > 0.05 && ac < 0.4 && u >= 1 && u < CONTACT) { u = CONTACT; this.blendT = this.blendD; } /* der Trefferstopp soll die getroffene Haltung einfrieren, nicht die ausgeholte */ } else { const d = a.anim.dur || 0.8; u = (this.animT / d) * 3; if (u > 3) c = null; } u = Math.min(3, u); }

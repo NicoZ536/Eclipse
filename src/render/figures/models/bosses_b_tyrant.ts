@@ -1,10 +1,12 @@
 /** Karhaz, der Aschefürst: wandelnder Schmelzofen aus Basaltsäulen und schwarzem Eisen, Ofenmaul in der Brust, Dornenkrone, Amboss auf der Schulter, Schmiedehammer. */
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, noise3, type Skin } from '../core/sculpt';
+import { C } from '../anim/pose';
 import type { ExtraCtx, FigureModel } from '../model';
 import { arm, armFrame, boot, cloth, fist, foreFrame, leather, leg } from '../parts/body';
 import { capeChains, gauntlet, greave, sash, vambrace } from '../parts/gear';
 import { heavyClips } from './bosses_b_clips';
+import { TYRANT_CLIPS, TYRANT_MOVES, hammerDown } from './bosses_b_tyrant_clips';
 import { PI, chainLinks, hash, jag, lerp, onto, phases, pose, relic, restHead, swell, tatters, tuck, type Fn } from './bosses_b_parts';
 import { BASALT, CAP, EDGE, EMBER, GLUT, HOT, IRON, RIM, CLEFT, RUST, SLAG, anvil, emberBed, forgeHammer, furnace, pillar, slagBack, tyrantHead } from './bosses_b_tyrant_parts';
 
@@ -17,9 +19,22 @@ const PILLARS: [V3, V3, number, number, number, number, number][] = [
   [[-0.47, 0.52, -0.12], [-0.8, 0.5, -0.36], 0.26, 0.07, 5, 1, 0], [[0.04, 0.95, -0.14], [0.08, 1, -0.12], 0.32, 0.075, 5, 1, 1], [[0.12, 0.34, -0.36], [0.16, 0.4, -0.9], 0.19, 0.066, 4, 1, 4], [[-0.44, 0.3, -0.2], [-0.62, 0.42, -0.66], 0.22, 0.062, 6, 1, 3],
 ];
 
-const SLAMS = new Set(['slam', 'heavy', 'castGround']);
 /** Ecken der Schlagfläche und Keilspitze im Waffenrahmen */
 const HAMMER_FACE: V3[] = [[0.2, -0.52, 1.14], [-0.2, -0.52, 1.14], [0.2, -0.52, 1.56], [-0.2, -0.52, 1.56], [0.22, -0.3, 1.58], [-0.22, -0.3, 1.58], [0, 0.76, 1.6], [0, 0.66, 1.46]];
+
+interface Mood { press: number; heat: number; breath: number; at: number }
+const moods = new WeakMap<object, Mood>();
+/** Hitze der Esse je Aktion: steigt beim Ausholen, entlädt sich danach */
+const HEAT: Record<string, number> = { at_ashrain: 1, at_call: 0.9, at_forge: 0.8, at_flood: 1.2, at_hammer: 0.5, at_leap: 0.5, at_fissures: 0.6, at_sparks: 0.4, at_hunt: 0.5, phase: 1.2 };
+/** geglättet und einmal je Bild: Hammer am Boden, Hitze, Atem */
+function mood(c: ExtraCtx): Mood {
+  let m = moods.get(c.S); if (!m) moods.set(c.S, (m = { press: 1, heat: 0, breath: 0, at: -1 })); if (m.at === c.t) return m; m.at = c.t;
+  const want = hammerDown(c.act || c.clip, c.clip, c.u), k = want > m.press ? 34 : 7; m.press += (want - m.press) * (1 - Math.exp(-k * c.dt));
+  const intro = c.act === 'intro' ? Math.min(1, Math.max(0, (c.at - 0.55) * 4)) * 1.1 - 0.9 * Math.max(0, 1 - c.at * 1.8) : 0, h = c.act === 'intro' ? intro : HEAT[c.act] ? HEAT[c.act]! * (c.u < 1 ? c.u : Math.max(0, 1.6 - 0.6 * c.u)) : 0; m.heat += (h - m.heat) * (1 - Math.exp(-9 * c.dt));
+  m.breath = Math.sin(c.t * 1.9) * (1 + 0.6 * Math.min(1, m.heat)); return m;
+}
+/** Sterben der Esse: letztes Auflodern, Flackern, Erlöschen */
+const dying = (u: number) => (u < 0.08 ? 1 + 4 * u : u < 0.62 ? Math.max(0.12, (1.32 - (u - 0.08) * 1.9) * (0.82 + 0.18 * Math.sin(u * 74))) : Math.max(0.03, 0.12 - (u - 0.62) * 0.4));
 
 export function ashTyrant(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.42, legL: 0.4, ankle: 0.11, hipW: 0.2, spine: 0.2, chest: 0.3, neckH: 0.31, neck: 0.06, shH: 0.25, shW: 0.44, armU: 0.42, armL: 0.4, head: 0.3, foot: 0.24 }));
@@ -76,13 +91,20 @@ export function ashTyrant(detail: number): FigureModel {
   let tip = 0; s.weapon('R', (k) => { tip = forgeHammer(s, k); });
 
   const head = rig.id('head'), extra = (cx: ExtraCtx) => {
-    restHead(cx, HAMMER_FACE, SLAMS.has(cx.clip) ? Math.min(1, Math.max(0, (cx.u - 1.15) * 5)) * Math.min(1, Math.max(0, (2.55 - cx.u) * 4)) : 0); const p = phases(cx), S = cx.S, t = cx.t, br = 0.5 + 0.5 * swell(t, 1.9), hot = cx.clip === 'roar' || cx.clip === 'shout' || cx.clip === 'channel' || cx.clip === 'castUp' || cx.clip === 'summon' ? 1 : 0, dead = cx.clip === 'death' ? Math.max(0, 1 - cx.u * 1.2) : 1, open = (p.a * 0.05 + p.b * 0.09 + hot * 0.02 + br * 0.008) * dead;
+    const m = mood(cx); restHead(cx, HAMMER_FACE, m.press); const p = phases(cx), S = cx.S, t = cx.t, br = 0.5 + 0.5 * m.breath, hot = m.heat, dead = cx.clip === 'death' ? dying(cx.u) : 1, burst = cx.pt < 9 ? Math.exp(-(((cx.pt - 1.55) / 0.3) ** 2)) : 0, open = (p.a * 0.07 + p.b * 0.12 + hot * 0.05 + burst * 0.16 + br * 0.012) * dead;
     for (let i = 0; i < ridge.length; i++) { const d = gd[i]!, w = open * (1 + 0.25 * swell(t, 1.4, i * 1.7)); pose(S, ridge[i]!, d[0] * w, d[1] * w, d[2] * w, d[2] * open * 0.7, 0, -d[0] * open * 0.7, 1 + open * 0.3); }
-    S.s[xSeam] = lerp(0.74, 0.98, p.b * 0.7 + p.a * 0.3) * (0.7 + 0.3 * dead); S.s[xVein] = lerp(0.8, 1, p.a * 0.6 + p.b * 0.4) * (0.75 + 0.25 * dead); pose(S, xBed, 0, 0, (0.02 * p.a + 0.015 * br) * dead, 0, 0, 0, (0.93 + 0.1 * p.a + 0.05 * p.b + 0.03 * br) * (0.55 + 0.45 * dead));
-    const gate = 0.42 + 0.05 * br + p.a * 1.0 + p.b * 0.3 + hot * 0.5; pose(S, doorL, 0.02 * p.a, 0, 0, -0.25 * p.a, gate, 0); pose(S, doorR, -0.02 * p.a, 0, 0, -0.25 * p.a, -gate * 0.88, 0.1 * p.b);
+    S.s[xSeam] = lerp(0.74, 0.98, p.b * 0.7 + p.a * 0.3) * (0.7 + 0.3 * dead); S.s[xVein] = lerp(0.8, 1, p.a * 0.6 + p.b * 0.4) * (0.75 + 0.25 * dead); pose(S, xBed, 0, 0, (0.02 * p.a + 0.015 * br) * dead, 0, 0, 0, (0.84 + 0.1 * p.a + 0.05 * p.b + 0.12 * br + 0.22 * hot + 0.3 * burst) * dead);
+    const gate = (0.3 + 0.16 * br + p.a * 1.0 + p.b * 0.3 + hot * 0.9 + burst * 0.5) * Math.min(1, dead + 0.3); pose(S, doorL, 0.02 * p.a, 0, 0, -0.25 * p.a, gate, 0); pose(S, doorR, -0.02 * p.a, 0, 0, -0.25 * p.a, -gate * 0.88, 0.1 * p.b);
     pose(S, jaw, 0, -0.01 * cx.P[43]!, 0, 0.45 * cx.P[43]! + 0.04 * br);
-    for (let i = 0; i < flame.length; i++) { const k = (p.a * 0.62 + p.b * 0.55 + hot * 0.2 * p.a) * dead; if (k < 0.02) { tuck(S, flame[i]!, head); continue; } pose(S, flame[i]!, 0, 0, 0, -0.08 + 0.1 * swell(t, 5.3, i), swell(t, 3, i * 2) * 0.4, 0.12 * swell(t, 6.1, i * 1.6), k * (1 + 0.14 * swell(t, 9, i * 2.1))); }
+    for (let i = 0; i < flame.length; i++) { const k = (p.a * 0.62 + p.b * 0.55 + hot * 0.35 + burst * 0.5) * dead; if (k < 0.02) { tuck(S, flame[i]!, head); continue; } pose(S, flame[i]!, 0, 0, 0, -0.08 + 0.1 * swell(t, 5.3, i), swell(t, 3, i * 2) * 0.4, 0.12 * swell(t, 6.1, i * 1.6), k * (1 + 0.14 * swell(t, 9, i * 2.1))); }
   };
-  return { key: 'ash_tyrant', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.06, bound: 2.9, tip: [0, 0, tip], extra, dissolve: '#ff8a2a', wind: 0.9, clips: heavyClips({ roarR: [-0.75, -0.5, 0.15], roarD: [-0.55, 0.75, 0.2], roarL: [0.82, -0.3, 0.2] }), gait: { swing: 0.16, swingR: 0.06, sway: 1.7, bob: 1.9, stride: 0.82, lean: 0.7, lift: 1.05 }, opts: { grip2: -0.36, wide: 0.13, toeOut: 0.36 },
+  // Lebenszeichen: schwerer Atem, Gewicht von Fuß zu Fuß, beim Gehen zieht er den Hammer hinter sich her
+  const life = (c: ExtraCtx) => {
+    const P = c.P, m = mood(c), t = c.t; if (c.clip) { if (c.clip !== 'death' && c.clip !== 'stagger') P[C.chest]! += -0.035 * m.breath; return; }
+    const w = Math.min(1, c.speed * 2.6), sway = Math.sin(t * 0.8) * (1 - w); P[C.chest]! += -0.12 * m.breath; P[C.spine]! += 0.05 * m.breath + 0.07 * w; P[C.R + 1]! += 0.05 * m.breath; P[C.L + 1]! += 0.06 * m.breath; P[C.head]! += 0.05 * Math.sin(t * 1.9 - 0.8);
+    P[C.hip]! += 0.1 * sway; P[C.hipR + 2]! += 0.08 * sway; P[C.hipR + 1]! += 0.12 * Math.sin(t * 0.8 + 0.6) * (1 - w); P[C.spine + 2]! -= 0.06 * sway; P[C.hip + 1]! -= 0.03 * (1 + m.breath) * (1 - w);
+    P[C.R]! += 0.1 * w; P[C.R + 1]! += 0.0; P[C.R + 2]! -= 0.62 * w; P[C.dR]! += 0.42 * w; P[C.dR + 2]! -= 0.86 * w; P[C.chest + 1]! -= 0.14 * w;
+  };
+  return { key: 'ash_tyrant', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.06, bound: 2.9, tip: [0, 0, tip], extra, life, moves: TYRANT_MOVES, armour: '#ff7a20', dissolve: '#ff8a2a', wind: 0.9, clips: { ...heavyClips({ roarR: [-0.75, -0.5, 0.15], roarD: [-0.55, 0.75, 0.2], roarL: [0.82, -0.3, 0.2] }), ...TYRANT_CLIPS }, gait: { swing: 0.16, swingR: 0.06, sway: 1.7, bob: 1.9, stride: 0.82, lean: 0.7, lift: 1.05 }, opts: { grip2: -0.36, wide: 0.13, toeOut: 0.36 },
     stance: { hip: [0, -0.07, 0], hipR: [-0.02, -0.12, 0], spine: [0.02, 0.02, 0], chest: [0.03, 0.05, 0], head: [-0.2, 0.05, 0], R: [-0.56, -0.56, 0.3], dR: [-0.86, -0.5, 0.12], L: [0.52, -0.74, 0.3], dL: [0, 0, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.05, 0, 0.18] } };
 }
