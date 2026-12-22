@@ -5,11 +5,13 @@ import type { AbilityDef } from '../../contracts/defs';
 import type { Actor, Shape, Zone } from '../../contracts/sim';
 import { lerp, lerpAngle } from '../../core/math';
 import { Abilities } from '../../sim/registry';
-import { AREA_GLSL, AREA_VERT, drawMaterial, InstMesh, palIndex, unitQuad, writeShape, zoneUniforms } from './zonesGl';
+import { AREA_GLSL, AREA_N, areaVert, bandGeometry, drawMaterial, InstMesh, palIndex, writeShape, zoneUniforms } from './zonesGl';
 import { ZoneMotion } from './zoneMotion';
 import { zoneLook } from './zonesLooks';
 import type { FxKit, FxModule } from './types';
 
+/** Nur der Aufblitz springt über die Kante hinaus; eigene Flächen zeichnen bloß einen Saum */
+const EDGE = 'm=iSt.y>0.?.3:.16; if(iSt.z>1.5) h=.44;';
 /** iSt: Füllung, Aufblitz 0..1, Art (0 normal, 1 unblockbar, 2 + Farbnummer = eigene Zone, -1 nur schraffiert, -2 sicherer Lichtkreis), Deckung */
 const FRAG = AREA_GLSL + /* glsl */`
 void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; float aq=areaQ(p),qw=fwidth(aq),q=clamp(aq,0.,1.),H=areaH(),k=clamp(H/.85,.34,1.),fill=vSt.x,fl=vSt.y,red=vSt.z;
@@ -69,7 +71,7 @@ export function reportDanger(kit: FxKit, x: number, z: number, rot: number, s: S
 }
 
 export function createTelegraphs(kit: FxKit): FxModule {
-  const { ctx } = kit, time = { value: 0 }, mesh = new InstMesh(ctx.scene, unitQuad(), drawMaterial(zoneUniforms(ctx, time), AREA_VERT, FRAG), CAP, ['iPos', 'iShp', 'iSt'], 4), D = mesh.data;
+  const { ctx } = kit, time = { value: 0 }, mesh = new InstMesh(ctx.scene, bandGeometry(AREA_N), drawMaterial(zoneUniforms(ctx, time), areaVert(EDGE), FRAG), CAP, ['iPos', 'iShp', 'iSt'], 4), D = mesh.data;
   let flashes: Flash[] = [], tick = 0; const watch = new Map<number, Watch>(), zones = new Map<number, number>();
   const put = (x: number, y: number, z: number, rot: number, s: Shape, fill: number, flash: number, red: number, a: number) => { const o = mesh.push(); if (o < 0) return; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = rot; writeShape(D, o + 4, s); D[o + 8] = fill; D[o + 9] = flash; D[o + 10] = red; D[o + 11] = a; };
   const fire = (x: number, y: number, z: number, rot: number, shape: Shape, red: number) => { if (flashes.length > 40) flashes.shift(); flashes.push({ x, y, z, rot, shape, red, t: 0 }); };

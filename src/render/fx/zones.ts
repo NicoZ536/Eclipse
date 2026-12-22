@@ -3,13 +3,13 @@ import { ZoneMotion } from './zoneMotion';
 import * as THREE from 'three';
 import type { Actor, Shape, Zone } from '../../contracts/sim';
 import { damp, lerp } from '../../core/math';
-import { AREA_VERT, areaReach, drawMaterial, InstMesh, palHex, palIndex, SolidBatch, unitQuad, writeShape, zoneUniforms } from './zonesGl';
-import { GROUND_FRAG, GROUND_STYLE } from './zonesGround';
+import { AREA_N, areaReach, areaVert, bandGeometry, drawMaterial, InstMesh, palHex, palIndex, SolidBatch, writeShape, zoneUniforms } from './zonesGl';
+import { GROUND_EDGE, GROUND_FRAG, GROUND_STYLE } from './zonesGround';
 import { TINT } from './palette';
 import { createRelease, hasColumn, releaseOf, spot } from './zonesRelease';
 import { zoneLook, type ZoneLook } from './zonesLooks';
 import { briarGeometry, ZONE_SOLID, zoneGeometries } from './zonesModels';
-import { DOME_FRAG, DOME_VERT, domeGeometry, FORM, UPRIGHT, UPRIGHT_FRAG, UPRIGHT_VERT } from './zonesUpright';
+import { DOME_FRAG, DOME_VERT, domeGeometry, FORM, hullGeometry, UPRIGHT, UPRIGHT_FRAG, UPRIGHT_VERT } from './zonesUpright';
 import { BRIAR, BRIAR_CAP, briarEach, drawZoneForm, tideEnds } from './zonesForms';
 import { reportDanger } from './telegraphs';
 import { SPR, type FxKit, type FxModule } from './types';
@@ -35,7 +35,7 @@ const areaOf = (s: Shape) => (s.k === 'rect' ? s.l * s.w : s.k === 'cone' ? (s.a
 
 export function createZones(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), sc = ctx.scene, dense = 0.45 + 0.55 * ctx.q.particles;
-  const ground = new InstMesh(sc, unitQuad(), drawMaterial(u, AREA_VERT, GROUND_FRAG), 72, ['iPos', 'iShp', 'iSt', 'iEx'], 2), G = ground.data, ups = new InstMesh(sc, unitQuad(), drawMaterial(u, UPRIGHT_VERT, UPRIGHT_FRAG), 260, ['iPos', 'iSz', 'iEx'], 7), U = ups.data;
+  const ground = new InstMesh(sc, bandGeometry(AREA_N), drawMaterial(u, areaVert(GROUND_EDGE), GROUND_FRAG), 72, ['iPos', 'iShp', 'iSt', 'iEx'], 2), G = ground.data, ups = new InstMesh(sc, hullGeometry(), drawMaterial(u, UPRIGHT_VERT, UPRIGHT_FRAG), 260, ['iPos', 'iSz', 'iEx'], 7), U = ups.data;
   const domes = new InstMesh(sc, domeGeometry(), drawMaterial(u, DOME_VERT, DOME_FRAG, { side: THREE.FrontSide }), 10, ['iPos', 'iSt'], 8), O = domes.data, solids = new SolidBatch(ctx, zoneGeometries(), 180), briars = new SolidBatch(ctx, [briarGeometry()], BRIAR_CAP, false);
   const live = new Map<number, Vis>(), release = createRelease(kit), eye = new THREE.Vector3(); let tick = 0;
   const put = (kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, sy: number) => solids.put(kind, x, y, z, ry, rx, rz, s, white, sy);

@@ -1,12 +1,19 @@
 import * as THREE from 'three';
 import type { Decal, FxCtx } from './types';
 import { SPR } from './types';
+import { bandGeometry } from './zonesGl';
 import { Crowd, DANGERS, FX_LINE, FxPool, fxMaterial, glow, isGlut, lin, type FxUniforms } from './pool';
 
+const SEGS = 12;
+/** Das Netz ist kein Quadrat, sondern umschließt den gezeichneten Teil: Kreis, Reif (Ring, Rune), wandernder Bogenausschnitt (Schallfächer), Keil. Nur die Bahn bleibt ein Rechteck. */
 const VERT = /* glsl */`
 attribute vec4 a0,a1,a2,a3; uniform float uFxT; uniform vec4 uDangA[${DANGERS}]; uniform float uDangR[${DANGERS}]; varying vec2 vP; flat varying vec4 vC,vL; flat varying vec3 vM;
 void main(){ float t=uFxT-a0.w,u=t/a1.z; if(t<0.||u>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
- bool ring=a3.x>3.5&&a3.x<4.5,path=a3.x>15.5&&a3.x<16.5; float g=1.-pow(1.-min(1.,u*(ring?1.:2.6)),ring?2.6:3.),s=a1.x*mix(a1.w,1.,g); vec2 c=position.xy; float an=a1.y+(a3.x>9.5&&a3.x<10.5?t*.35:0.); vec2 e=path?c*vec2(a3.w,1.):c,q=vec2(e.x*cos(an)-e.y*sin(an),e.x*sin(an)+e.y*cos(an));
+ bool ring=a3.x>3.5&&a3.x<4.5,path=a3.x>15.5&&a3.x<16.5; float g=1.-pow(1.-min(1.,u*(ring?1.:2.6)),ring?2.6:3.),s=a1.x*mix(a1.w,1.,g); vec2 c; float id=floor(a3.x+.5),lo=0.,hi=1.,half_=3.14159265,m=1./s;
+ if(ring) lo=.965-.62*m; else if(id==10.) lo=.32-.06*m; else if(id==17.){ float f=1.06*(1.-(1.-u)*(1.-u)); lo=max(.03-.12*m,f-.56-.14*m); hi=min(1.,f+.03+.2*m); half_=min(half_,max(a3.w,.05)*1.01); } else if(id==18.){ lo=.1; float o=1.-min(1.,u*4.); hi=min(1.,1.01-o*o); half_=min(half_,max(a3.w,.05)*1.01); }
+ if(path){ float q=mod(floor(position.x*${(4 / SEGS).toFixed(6)}+.001),4.); c=position.y>.5?vec2(q==1.||q==2.?1.:-1.,q>1.?1.:-1.):vec2(0.); }
+ else { float w=(position.x*${(2 / SEGS).toFixed(6)}-1.)*half_; c=vec2(sin(w),cos(w))*(position.y>.5?hi/cos(half_*${(1 / SEGS).toFixed(6)})+1e-3:max(lo,0.)); }
+ float an=a1.y+(a3.x>9.5&&a3.x<10.5?t*.35:0.); vec2 e=path?c*vec2(a3.w,1.):c,q=vec2(e.x*cos(an)-e.y*sin(an),e.x*sin(an)+e.y*cos(an));
  // Liegt hier gerade eine Gegnerfläche, tritt der Abdruck zurück
  float calm=1.; for(int i=0;i<${DANGERS};i++){ vec2 A=uDangA[i].xy,B=uDangA[i].zw-A,w=a0.xz-A; float d=length(w-B*clamp(dot(w,B)/max(dot(B,B),1e-4),0.,1.)); if(d<uDangR[i]+a1.x*.92) calm=.35; }
  vP=c; vC=vec4(a2.rgb,a2.a*calm); vL=vec4(u,a3.x,s,fract(a0.x*3.17+a0.z*7.31+a0.w)); vM=a3.yzw; gl_Position=fxProject(viewMatrix*vec4(a0.x+q.x*s,a0.y,a0.z+q.y*s,1.),.5); }`;
@@ -52,7 +59,7 @@ void main(){ float u=vL.x,sd=vL.w,S=vL.z,r=length(vP),A=atan(vP.y,vP.x)/6.2832+.
 
 export function createDecals(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
   const low = ctx.q.tier === 'low';
-  const base = new THREE.PlaneGeometry(2, 2), pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), low ? 60 : 140, 16, ['a0', 'a1', 'a2', 'a3'], 1.5), D = pool.data, crowd = new Crowd(1.2);
+  const base = bandGeometry(SEGS), pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), low ? 60 : 140, 16, ['a0', 'a1', 'a2', 'a3'], 1.5), D = pool.data, crowd = new Crowd(1.2);
   return { pool, reset() { crowd.clear(); },
     decal(d: Decal) {
       const now = time.value as number; if ((d.sprite === SPR.ring || d.sprite === SPR.rune) && !crowd.take(d.sprite, d.x, d.z, now, d.life, d.sprite === SPR.ring ? 2 : 1)) return;

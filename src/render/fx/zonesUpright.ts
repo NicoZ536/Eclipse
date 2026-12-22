@@ -5,11 +5,25 @@ import { PULL_GLSL } from './zonesGl';
 export const UPRIGHT = { flame: 0, bolt: 1, curl: 2, rays: 3, wisp: 4 } as const;
 /** Große Körper der Bosskämpfe, siehe forms.ts. Säule und Nebelbank: zur Kamera gedreht. Welle, Sichel, Staubwand: Breite quer zur Richtung iEx.z. Strahl: Fläche entlang iEx.z, iSz.y = Länge, iEx.y = Gefälle. */
 export const FORM = { column: 5, wave: 6, sickle: 7, ray: 8, crest: 9, swath: 10 } as const;
+/**
+ * Umriss je Art statt des vollen Rechtecks: vier Höhen und die halbe Breite dort (Anteile), so eng wie die weiteste Bewegung der Zeichnung es zulässt. Bei der Flamme
+ * ist die Seite der kleinen Zunge schmaler. Luft für geglättete Kanten kommt im Eckpunkt dazu. Arten ohne Eintrag füllen ihr Rechteck.
+ */
+const HULL: Partial<Record<number, readonly [y: number[], w: number[]]>> = {
+  [UPRIGHT.flame]: [[0, 0.56, 0.8, 1], [0.92, 0.92, 0.92, 0.54]], [UPRIGHT.bolt]: [[0, 0.3, 0.6, 1], [0.56, 0.56, 0.56, 0.56]], [UPRIGHT.curl]: [[0.1, 0.33, 0.67, 0.9], [0.55, 0.88, 0.88, 0.55]], [UPRIGHT.wisp]: [[0, 0.2, 0.32, 1], [0.52, 0.72, 0.5, 0.44]],
+  [FORM.column]: [[0, 0.57, 0.8, 1], [1, 1, 0.82, 0.38]], [FORM.sickle]: [[0.22, 0.62, 0.82, 0.96], [1, 1, 0.84, 0.58]], [FORM.crest]: [[0, 0.63, 0.8, 1], [1, 1, 0.88, 0.54]],
+};
+const vec = (v: readonly number[]) => `vec4(${v.map((n) => n.toFixed(3)).join()})`;
+/** Band aus vier Höhen: position = (links 0 / rechts 1, laufende Höhe 0..3) */
+export function hullGeometry(): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 2, 0, 1, 2, 0, 0, 3, 0, 1, 3, 0], 3)); g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6]); return g; }
 /** iPos: Fußpunkt + Art · iSz: Breite, Höhe, Zufall, Deckung · iEx: Farbe, Phase, Neigung, Helligkeit */
 export const UPRIGHT_VERT = PULL_GLSL + /* glsl */`
 attribute vec4 iPos,iSz,iEx; varying vec2 vU; flat varying vec4 vSz,vEx; flat varying float vK;
-void main(){ vU=vec2(position.x*2.-1.,position.y); vSz=iSz; vEx=iEx; vK=iPos.w; vec3 r=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x); vec3 up=normalize(vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y)*.55+vec3(0.,1.,0.));
- if(iPos.w==1.) up=vec3(0.,1.,0.); vec3 w=iPos.xyz+r*(vU.x*iSz.x*.5+vU.y*vU.y*iEx.z*iSz.y)+up*(vU.y*iSz.y); int k=int(iPos.w+.5); if(k>=5){ float s=sin(iEx.z),c=cos(iEx.z); vec2 cam=normalize(cameraPosition.xz-iPos.xz+1e-4); float away=-(s*cam.x+c*cam.y); // Wände lehnen sich von der Kamera weg, sonst stünden sie auf der Kante
+uniform vec2 uResolution;
+void main(){ int kind=int(iPos.w+.5),row=int(position.y+.5); vec4 hy=vec4(0.,.333,.667,1.),hw=vec4(1.); ${(Object.entries(HULL) as [string, readonly [number[], number[]]][]).map(([k, [y, w]]) => `if(kind==${k}){ hy=${vec(y)}; hw=${vec(w)}; }`).join(' ')}
+ float side=position.x*2.-1.; if(kind==0&&row==2&&side*(iSz.z>.5?1.:-1.)>0.) hw.z=.56; vec2 px=-5.*(viewMatrix*vec4(iPos.xyz,1.)).z/(projectionMatrix[1][1]*uResolution.y*max(iSz.xy*vec2(.5,1.),1e-3));
+ vU=vec2(side*min(hw[row]+px.x,1.),clamp(hy[row]+(row==0?-px.y:row==3?px.y:0.),0.,1.)); vSz=iSz; vEx=iEx; vK=iPos.w; vec3 r=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x); vec3 up=normalize(vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y)*.55+vec3(0.,1.,0.));
+ if(iPos.w==1.) up=vec3(0.,1.,0.); vec3 w=iPos.xyz+r*(vU.x*iSz.x*.5+vU.y*iEx.z*iSz.y)+up*(vU.y*iSz.y); int k=int(iPos.w+.5); if(k>=5){ float s=sin(iEx.z),c=cos(iEx.z); vec2 cam=normalize(cameraPosition.xz-iPos.xz+1e-4); float away=-(s*cam.x+c*cam.y); // Wände lehnen sich von der Kamera weg, sonst stünden sie auf der Kante
   vec3 q=vec3(c,0.,-s),f=vec3(s,0.,c); if(k==5){ q=r; f=vec3(0.,1.,0.); } else if(k==6) f=normalize(vec3(0.,1.,0.)+f*away*.85); else if(k==7) f=normalize(vec3(0.,.8,0.)+f*away*.9); else if(k==9){ q=normalize(q+r*(dot(q,r)<0.?-1.4:1.4)); f=normalize(vec3(0.,1.,0.)+f*away*.4); } else if(k==10){ float tl=(fract(iSz.z*7.3)-.5)*.42,ct=cos(tl),st=sin(tl); q=r*ct+up*st; f=up; }
   w=iPos.xyz+q*(vU.x*iSz.x*.5)+f*(vU.y*iSz.y); if(k==8) w.y-=iEx.y*vU.y; }
  gl_Position=fxPull(w,.25); }`;
@@ -63,7 +77,10 @@ void main(){ T=uFxT+vSz.z*13.; cK=pal(vEx.x,0)*vEx.w; cM=pal(vEx.x,1)*vEx.w; cD=
 /** Kuppel: iPos xyz + Radius · iSt Farbe, Deckung, Zufall, Alter */
 export const DOME_VERT = PULL_GLSL + /* glsl */`
 attribute vec4 iPos,iSt; varying vec3 vN,vV; flat varying vec4 vSt; flat varying float vR;
-void main(){ vN=position; vSt=iSt; vR=iPos.w; vec3 w=iPos.xyz+position*iPos.w*vec3(1.,.86,1.); vV=cameraPosition-w; gl_Position=fxPull(w,.05); }`;
+void main(){ // Gezeichnet wird nur der Saum bis Hüfthöhe (Schleierhöhe unten höchstens 1,33 m): Alles darüber fällt auf dessen Oberkante zusammen, die Flächen darunter bleiben dieselben
+ float st=${(Math.PI / 24).toFixed(7)},top=1.37/(iPos.w*.86),i=floor(asin(clamp(position.y,0.,1.))/st+.5),j=floor(asin(min(top,1.))/st); vec3 q=position;
+ if(top<1.&&i>j){ float a=sin(j*st),b=sin((j+1.)*st),f=clamp((top-a)/(b-a),0.,1.); vec2 e=normalize(position.xz); q=vec3(e*mix(cos(j*st),cos((j+1.)*st),f),mix(a,b,f)).xzy; }
+ vN=q; vSt=iSt; vR=iPos.w; vec3 w=iPos.xyz+q*iPos.w*vec3(1.,.86,1.); vV=cameraPosition-w; gl_Position=fxPull(w,.05); }`;
 export const DOME_FRAG = /* glsl */`
 varying vec3 vN,vV; flat varying vec4 vSt; flat varying float vR;
 void main(){ vec3 n=normalize(vN),v=normalize(vV); float ndv=abs(dot(n,v)),fr=pow(1.-ndv,2.2); vec3 cK=pal(vSt.x,0),cM=pal(vSt.x,1),cD=pal(vSt.x,2);
@@ -71,4 +88,7 @@ void main(){ vec3 n=normalize(vN),v=normalize(vV); float ndv=abs(dot(n,v)),fr=po
  float h=n.y*vR*.86,sd=vR; vec2 e=normalize(n.xz+1e-4),p=vec2((n.x-n.z)*vR,h); metric(p); float a=atan(e.x,e.y),q1=1.-.7*vSt.z,top=.5+.55*nz(e*1.4+vec2(0.,uFxT*.03))+.28*sin(a*3.+uFxT*.5),veil=1.-smoothstep(top*.55,top,h);
  for(int k=0;k<3;k++){ float fk=float(k),y=h-(.18+.3*fk)-.16*sin(a*(2.+fk)+uFxT*(.5+.2*fk)+fk*2.)-.05*sin(a*7.-uFxT+fk); float br=step(.34,nz(e*(1.8+.4*fk)+fk*3.7)); lay(uInk,ln(y-.035,.02)*br*veil*.7*q1); lay(mix(cM,cK,.4)*1.1,ln(y,.028)*br*veil*.95*q1); }
  lay(cM*.9,engLines(p.y*1.4+.16*sin(a*4.+uFxT*.6),.3)*veil*.5*q1); lay(uInk,smoothstep(.13,.06,ndv)*.4*q1*veil); lay(cK*1.3,ln(h-.05,.03)*.9); L*=vSt.y; outFx(); }`;
-export function domeGeometry(): THREE.BufferGeometry { const g = new THREE.SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2); g.deleteAttribute('normal'); g.deleteAttribute('uv'); return g; }
+export function domeGeometry(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position!, uv = g.attributes.uv!;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.9999) { const a = uv.getX(i) * Math.PI * 2; p.setXYZ(i, -Math.cos(a) * 1e-3, 1, Math.sin(a) * 1e-3); } // auch die Spitze kennt ihre Richtung, sonst spannte sie abgeschnitten einen Deckel auf
+  g.deleteAttribute('normal'); g.deleteAttribute('uv'); return g; }

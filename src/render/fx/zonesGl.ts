@@ -23,7 +23,7 @@ export const palHex = (p: Pal): readonly [string, string, string] => PAL_HEX.get
 
 /** Uniforms eigener Effektshader. `time` läuft mit der Darstellung. */
 export function zoneUniforms(ctx: FxCtx, time: THREE.IUniform): Record<string, THREE.IUniform> {
-  return { uFxT: time, uHero: ctx.u.uHero, uDetail: { value: ctx.tex.detail.texture }, uPal: { value: palette }, uInk: engraveUniforms.uInk, uPaper: engraveUniforms.uPaper, uLinePx: engraveUniforms.uLinePx };
+  return { uFxT: time, uHero: ctx.u.uHero, uDetail: { value: ctx.tex.detail.texture }, uPal: { value: palette }, uInk: engraveUniforms.uInk, uPaper: engraveUniforms.uPaper, uLinePx: engraveUniforms.uLinePx, uResolution: engraveUniforms.uResolution };
 }
 
 /** Fragmentbausteine. `L` sammelt vormultiplizierte Deckung; gPx = Meter je Bildpunkt. */
@@ -65,14 +65,24 @@ export const PULL_GLSL = /* glsl */`
 vec4 fxPull(vec3 w,float pull){ vec4 mv=viewMatrix*vec4(w,1.),g=projectionMatrix*mv,z=projectionMatrix*vec4(mv.xy,mv.z+pull,1.); g.z=z.z/z.w*g.w; return g; }
 `;
 
-/** Bodenform: iPos = xyz+rot, iShp = Art,a,b,c. vP = Ort in Metern (x quer, y nach vorn). */
-export const AREA_VERT = PULL_GLSL + /* glsl */`
+/** Ecken eines Bandes um die Form: position = (laufende Nummer 0..AREA_N, innen 0 / außen 1). Wohin eine Ecke gehört, entscheidet der Eckpunkt nach der Form. */
+export const AREA_N = 24;
+export function bandGeometry(n: number): THREE.BufferGeometry {
+  const p: number[] = [], ix: number[] = []; for (let i = 0; i <= n; i++) p.push(i, 0, 0, i, 1, 0); for (let i = 0; i < n; i++) { const a = i * 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g;
+}
+/**
+ * Bodenform: iPos = xyz+rot, iShp = Art,a,b,c. vP = Ort in Metern (x quer, y nach vorn). Das Netz umschließt nur die Form samt Rand, nicht das ganze Rechteck:
+ * m = Rand nach außen, h = so tief reicht die Zeichnung von der Kante nach innen (1e3 = bis zur Mitte). Beides setzt `edge`; was wegfällt, war leer.
+ */
+export const areaVert = (edge: string) => PULL_GLSL + /* glsl */`
 attribute vec4 iPos,iShp,iSt,iEx; varying vec2 vP; flat varying vec4 vShp,vSt,vEx,vPos;
-void main(){ int k=int(iShp.x+.5); vec2 lo,hi; float m=.42;
- if(k==2){ lo=vec2(-iShp.z*.5,iShp.w); hi=vec2(iShp.z*.5,iShp.w+iShp.y); }
- else if(k==1){ float s=iShp.z<1.5708?sin(iShp.z):1.; lo=vec2(-iShp.y*s,min(0.,iShp.y*cos(iShp.z))-.4); hi=vec2(iShp.y*s,iShp.y); }
- else { float o=k==0?iShp.z:0.; lo=vec2(-iShp.y,o-iShp.y); hi=vec2(iShp.y,o+iShp.y); }
- vP=mix(lo-m,hi+m,position.xy); vShp=iShp; vSt=iSt; vEx=iEx; vPos=iPos; float s=sin(iPos.w),c=cos(iPos.w);
+void main(){ int k=int(iShp.x+.5); float m=.42,h=1e3,i=position.x,r=iShp.y; bool rim=position.y>.5; ${edge}
+ if(k==2){ float q=mod(floor(i*${(4 / AREA_N).toFixed(6)}+.001),4.); vec2 b=vec2(iShp.z,r)*.5; vP=vec2(0.,iShp.w+b.y)+vec2(q==1.||q==2.?1.:-1.,q>1.?1.:-1.)*(rim?b+m:max(b-h,0.)); }
+ else if(k==1&&iShp.z<1.55){ // Fächer um die Spitze: Bogen, seitlicher Saum, Rückseite des kleinen Kreises um die Spitze
+  float t=i-${(AREA_N / 2).toFixed(1)},g=abs(t),a=iShp.z,M=.4+m; vec2 c=vec2(sin(a),cos(a)),n=vec2(c.y,-c.x),p; if(g<8.5){ float w=a*g*.125; p=vec2(sin(w),cos(w))*(r+m)/cos(a*.0625); } else if(g<9.5) p=c*(r+m)+n*m; else if(g<10.5) p=n*M+c*M*.5; else if(g<11.5) p=vec2(M*(1.-c.x)/c.y,-M); else p=vec2(0.,-M); vP=rim?vec2(t<0.?-p.x:p.x,p.y):vec2(0.); }
+ else { float w=i*${((Math.PI * 2) / AREA_N).toFixed(6)}; vP=vec2(0.,k==0?iShp.z:0.)+vec2(sin(w),cos(w))*(rim?(r+m)*${(1 / Math.cos(Math.PI / AREA_N) + 1e-4).toFixed(6)}:max(0.,k==3?iShp.z-m:r-h)); }
+ vShp=iShp; vSt=iSt; vEx=iEx; vPos=iPos; float s=sin(iPos.w),c=cos(iPos.w);
  gl_Position=fxPull(vec3(iPos.x+c*vP.x+s*vP.y,iPos.y,iPos.z-s*vP.x+c*vP.y),.32); }
 `;
 /** Abstand zur Trefferform (<0 innen), Füllkoordinate 0..1 von innen/hinten nach außen, halbe Dicke. */
