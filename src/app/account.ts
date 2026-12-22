@@ -204,7 +204,7 @@ export class Account implements AccountApi, RoomSave {
   async adoptBooked(r: RunReceipt): Promise<AccountResult> {
     try { await this.exclusive(async () => { if (this.note.base >= r.rev && this.trusted) return; await this.meet(null, true); }); } catch (e) { return this.trouble(e); } return this.s.choice ? CONFLICT : { ok: true };
   }
-  async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { await this.d.api.call('GET account'); return 'ok'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
+  async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { const a = await this.d.api.call('GET account'); return !this.owner || a.id === this.owner ? 'ok' : 'unauthorized'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
   async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }
   async seenRuns(runIds: string[]): Promise<void> { try { if (runIds.length) await this.mine(() => this.d.api.call('POST runs/seen', { runIds })); } catch { /* kommt beim nächsten Start noch einmal */ } }
 
