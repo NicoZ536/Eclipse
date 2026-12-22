@@ -42,6 +42,11 @@ try {
 } catch (e) {
   code = 1; console.error('✗ nach:', step, '\n', e, errors);
   // Zustand des Hosts ausgeben, damit ein Fehlschlag ohne Wiederholung erklärbar ist.
-  const p = browsers[0].contexts()[0]?.pages()[0];
-  if (p) console.error(await p.evaluate(() => { const w = window.__app.session?.world; return w && JSON.stringify({ time: w.time, phase: w.run?.phase, actors: w.state.actors.filter((a) => a.kind !== 'enemy' || Math.hypot(a.x - w.players[0].x, a.z - w.players[0].z) < 12).map((a) => ({ n: a.name || a.defId, k: a.kind, x: +a.x.toFixed(1), z: +a.z.toFixed(1), hp: Math.round(a.hp), downed: a.downed, dead: a.dead, state: a.action?.id ?? a.state, revive: a.reviveProgress ?? a.revive })) }); }).catch(String));
+  for (const b of browsers) {
+    const p = b.contexts()[0]?.pages()[0]; if (!p) continue;
+    console.error(await p.evaluate(async () => {
+      const a = window.__app, st = a.session?.state, r = st?.run, me = st?.actors.find((q) => q.id === a.session.localId); let n = 0; const t0 = performance.now(); while (performance.now() - t0 < 3000) { await new Promise((ok) => requestAnimationFrame(ok)); n++; }
+      return JSON.stringify({ screen: a.screen, lobby: a.lobby.status, error: a.lobby.error, paused: a.paused, hidden: document.hidden, bilder3s: n, time: st?.time, phase: r?.phase, endT: r?.endT, actors: st?.actors.filter((q) => q.kind !== 'enemy' || (me && Math.hypot(q.x - me.x, q.z - me.z) < 12)).map((q) => ({ n: q.name || q.defId, x: +q.x.toFixed(1), z: +q.z.toFixed(1), hp: Math.round(q.hp), downed: q.downed, dead: q.dead })) });
+    }).catch(String));
+  }
 } finally { for (const b of browsers) await b.close(); sig.kill(); await server.close(); process.exit(code); }
