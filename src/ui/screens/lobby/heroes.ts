@@ -5,7 +5,7 @@ import type { ClassId } from '../../../contracts/ids';
 import type { Ui } from '../../core/ctx';
 import { h, type Child } from '../../core/dom';
 import { nbsp } from '../../core/format';
-import { btn } from '../../core/widgets';
+import { btn, longName } from '../../core/widgets';
 import { freeClasses, mates } from '../../core/party';
 import { engraved, icon } from '../../icons/icon';
 import { Classes } from '../../../sim/registry';
@@ -21,7 +21,7 @@ export interface HeroPick { /** Klasse ist vergeben, ohne Wahl geht es nicht wei
 export function heroView(ui: Ui, l: LobbyState, o: HeroPick): Child {
   const { app } = ui, taken = takenIn(l), own = app.character, owner = (c: ClassId) => mates(l).find((p) => p.classId === c)?.name, holder = own && owner(own.classId), free = freeClasses(CLASS_IDS, taken), list = sortHeroes(app.profile.characters, taken), start = list.find((c) => !taken.includes(c.classId));
   const row = (c: CharacterSave) => { const off = taken.includes(c.classId), who = owner(c.classId), now = !o.must && c.id === own?.id;
-    return h('button.lobby-hero', { type: 'button', class: now ? 'now' : '', 'data-fk': 'hero-' + c.id, 'data-autofocus': c === start, disabled: off || o.busy, style: `--c:${Classes.get(c.classId).color}`, onclick: () => { ui.click(); if (now) o.back(); else o.pick(c.id); } }, h('span.crest', engraved(c.classId)), h('span', h('b', { title: c.name }, c.name), h('small', classWord(c.classId), '\u00a0· ', nbsp(`Level ${c.level}`)), off ? h('small.lobby-owner', icon('lock'), h('span', who ? `spielt schon ${who}` : 'schon vergeben')) : null), now ? h('small.lobby-tag', { title: 'dabei' }, icon('check'), h('span', 'dabei')) : null); };
+    return h('button.lobby-hero', { type: 'button', class: now ? 'now' : '', 'data-fk': 'hero-' + c.id, 'data-autofocus': c === start, disabled: off || o.busy, style: `--c:${Classes.get(c.classId).color}`, onclick: () => { ui.click(); if (now) o.back(); else o.pick(c.id); } }, h('span.crest', engraved(c.classId)), h('span', h('b', { class: longName(c.name), title: c.name }, c.name), h('small', classWord(c.classId), '\u00a0· ', nbsp(`Level ${c.level}`)), off ? h('small.lobby-owner', icon('lock'), h('span', who ? `spielt schon ${who}` : 'schon vergeben')) : null), now ? h('small.lobby-tag', { title: 'dabei' }, icon('check'), h('span', 'dabei')) : null); };
   return h('div.lobby-pick',
     h('header', h('h2', o.must ? 'Diese Klasse sitzt schon am Feuer' : 'Wer zieht mit?'), h('p.dim', o.must ? `${holder ? `${holder} ist schon da. ` : ''}Jede Klasse gibt es im Raum nur einmal. ${start ? 'Wähle einen anderen Wanderer oder wecke einen neuen.' : 'Wecke einen neuen Wanderer.'}` : 'Jede Klasse gibt es im Raum nur einmal.'),
       o.problem ? h('p.bad', { role: 'alert' }, o.problem) : o.busy ? h('p.dim', { role: 'status' }, 'Einen Augenblick …') : null),

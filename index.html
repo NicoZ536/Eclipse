@@ -31,7 +31,9 @@
     #boot b{font:700 2.7em/1 Cinzel,Georgia,serif;letter-spacing:.02em;color:#efe6cf;margin:.1em 0 .25em}
     @keyframes boot-breathe{from{opacity:.55}}
     @media(prefers-reduced-motion:reduce){#boot svg{animation:none}}
-    #boot.stuck svg{animation:none;width:min(40vmin,20em)}#boot span{max-width:34em;text-wrap:balance}
+    /* Hochkant steht die Sonne schon dort und so groß wie gleich auf dem Titel (title.css), der Name darunter: Der Wechsel zum Menü springt nicht. */
+    @media(orientation:portrait){#boot{justify-content:flex-start}#boot::before{content:'';flex:0 0 50%}#boot svg,#boot.stuck svg{position:absolute;left:50%;top:29%;width:auto;height:31.9%;transform:translate(-50%,-50%)}}
+    #boot.stuck svg{animation:none}@media(orientation:landscape){#boot.stuck svg{width:min(40vmin,20em)}}#boot span{max-width:34em;text-wrap:balance}
     #boot button{all:unset;box-sizing:border-box;position:relative;isolation:isolate;margin-top:1.1em;padding:.2em 1.7em;min-height:46px;display:inline-flex;align-items:center;cursor:pointer;touch-action:manipulation;font:700 1em/1 Cinzel,Georgia,serif;letter-spacing:.02em;color:#160f24;background:#fff0cf;clip-path:polygon(.8em 0,calc(100% - .8em) 0,100% 50%,calc(100% - .8em) 100%,.8em 100%,0 50%)}
     #boot button::before{content:'';position:absolute;inset:1.6px;z-index:-1;background:#d9b36a;clip-path:inherit}#boot button:focus-visible{background:#efe6cf;text-decoration:underline}
   </style>

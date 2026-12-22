@@ -28,6 +28,8 @@ class GameInput implements InputApi, Deck {
     addEventListener('blur', () => this.dropAll()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.dropAll(); });
     // Rückfallebene für verschluckte Zeigerereignisse (Systemgesten): Gelten hier mehr Finger als aufliegend, als der Browser noch zählt, wird alles gelöst.
     for (const t of ['touchstart', 'touchend', 'touchcancel'] as const) addEventListener(t, (e) => { this.fingers = e.touches.length; if (t !== 'touchstart') setTimeout(() => { if (this.touchUi.count > this.fingers) this.touchUi.releaseHeld(); }); }, { passive: true, capture: true });
+    // Auch ein Tipp ins Menü meldet den Finger, sonst blieben nach einer Taste Fokusrahmen und kleine Tippflächen stehen.
+    addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') this.used('touch'); }, { passive: true, capture: true });
     addEventListener('gamepadconnected', () => this.pollWhileDisabled());
   }
   private fingers = 0;

@@ -23,6 +23,8 @@ const ME = { name: 'Torvald', classId: 'guardian', level: 12, ready: false, host
 const FOUR = [ME, mate(1, 'Nyx', 'shade', 7, { ready: true }), mate(2, 'Morgendämmerung', 'soulcaller', 100, { connected: false, account: 'Schattenwanderer' }), mate(3, 'Elowen', 'arcanist', 21)];
 const lead = (list) => list.map((x, i) => ({ ...x, host: i === 1 }));
 
+/** Längster Name und große Zahlen */
+const LONG = [['Morgendämmerung', 'soulcaller', 30]], long = (p) => app(p, () => { const a = window.__app, c = a.character ?? a.profile.characters[0]; c.playTime = 452_000; Object.assign(c.stats, { runs: 1284, victories: 976, bosses: 2140, kills: 128_450 }); a.go('select'); });
 const each = (prefix, ids, go) => Object.fromEntries(ids.flatMap(([id, word]) => [[`${prefix}${word}`, (p) => go(p, id, 1)], [`${prefix}${word}Gross`, (p) => go(p, id, 1.3)], [`${prefix}${word}Klein`, (p) => go(p, id, 0.85)]]));
 export const PAGES = {
   // ---- Einstellungen und Wegweiser: jeder Reiter, dazu „Sehr groß“ und „Klein“
@@ -48,6 +50,8 @@ export const PAGES = {
   // ---- Wanderer
   wahl: async (p) => { await guest(p, MORE); await tap(p, '.menu-entry[data-fk=select],.menu-entry:has(b:text-is("Wanderer"))'); await until(p, () => window.__app.screen === 'select'); },
   wahlViele: async (p) => { await guest(p, MANY); await app(p, () => window.__app.go('select')); }, wahlGross: async (p) => { await guest(p, MANY, 1.3); await app(p, () => window.__app.go('select')); }, wahlKlein: async (p) => { await guest(p, MORE, 0.85); await app(p, () => window.__app.go('select')); },
+  wahlLang: async (p) => { await guest(p, LONG); await long(p); }, wahlLangGross: async (p) => { await guest(p, LONG, 1.3); await long(p); },
+  wahlGeladen: async (p) => { await guest(p, MORE); await p.open('&koop=GLUT42'); await until(p, () => window.__app.account.state.status !== 'checking'); await app(p, () => window.__app.go('select')); }, wahlGeladenGross: async (p) => { await guest(p, LONG, 1.3); await p.open('&koop=GLUT42'); await until(p, () => window.__app.account.state.status !== 'checking'); await app(p, () => window.__app.go('select')); },
   wahlEiner: async (p) => { await guest(p, HERO); await app(p, () => window.__app.go('select')); }, abschied: async (p) => { await guest(p, MORE); await app(p, () => window.__app.go('select')); await tap(p, '.btn', 'Verabschieden'); await sleep(200); },
   schaffen: async (p) => { await guest(p); await app(p, () => window.__app.go('create')); await tap(p, '.class-row', 'Seelenrufer'); await p.locator('.name-row .field').fill('Morgendämmerung'); }, schaffenSchatten: async (p) => { await guest(p); await app(p, () => window.__app.go('create')); await tap(p, '.class-row', 'Schattenläufer'); },
   schaffenGross: async (p) => { await guest(p, HERO, 1.3); await app(p, () => window.__app.go('create')); }, schaffenKlein: async (p) => { await guest(p, HERO, 0.85); await app(p, () => window.__app.go('create')); },
