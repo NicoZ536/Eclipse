@@ -34,5 +34,5 @@ reg(Abilities,
   } }),
 );
 reg(Enemies, bossDef('fallen_guardian', 'Der Gefallene Wächter', 'Letzter Schild von Valtheris', 'Er hielt das Tor, bis es nichts mehr zu bewachen gab.', 'Sein Schwert liegt still. Die Stadt atmet aus.', {
-  hp: 10800, power: 34, armor: 45, speed: 2.7, radius: 1.4, scale: 3.1, xp: 520, abilities: ['fg_cleave', 'fg_backswing', 'fg_overhead', 'fg_wave', 'fg_shadowrush', 'fg_fade', 'fg_pools', 'fg_rings', 'fg_crescent', 'fg_judgement'], resist: { shadow: 0.3, spirit: -0.15 },
+  hp: 10600, power: 27, armor: 45, speed: 2.7, radius: 1.4, scale: 3.1, xp: 520, abilities: ['fg_cleave', 'fg_backswing', 'fg_overhead', 'fg_wave', 'fg_shadowrush', 'fg_fade', 'fg_pools', 'fg_rings', 'fg_crescent', 'fg_judgement'], resist: { shadow: 0.3, spirit: -0.15 },
 }));

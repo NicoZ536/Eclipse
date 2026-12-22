@@ -97,6 +97,7 @@ function reset(w: World, a: Actor) { ground(w, a); a.shield = 0; a.mem.rain = 0;
 defineBoss({
   id: 'ash_tyrant', intro: 'Kniet. Es ist niemand mehr da, der stehen dürfte.', lines: ['Ihr schlagt auf Eisen ein. Eisen wird davon nur härter!', 'Dann regiere ich eben die Asche – und euch darin!'], death: 'Die Krone … sie ist noch … warm …',
   keep: 1.4, rest: [[1.1, 1.8], [0.9, 1.5], [0.8, 1.3]], speed: [1, 1.1, 1.2], arena: [0, 1, 2], eclipse: [0.15, 0.3, 0.55],
+  onLeave: ground,
   moves: [
     { id: 'at_hammer', w: 4, then: (b) => (b.phase < 3 ? [] : b.w.rng.chance(0.5) ? ['at_hammer_chain', 'at_hammer_chain'] : ['at_hammer_chain', 'at_sweep']) },
     { id: 'at_sweep', w: 3.5, then: (b) => (b.phase > 1 && b.w.rng.chance(0.4) ? ['at_hammer'] : []) },

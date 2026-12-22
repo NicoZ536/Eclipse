@@ -35,6 +35,7 @@ export interface BossSpec {
   /** Übergang beendet, neue Phase läuft */ onSettle?(b: Boss): void;
   /** jeden Tick im Kampf, auch während eigener Aktionen; true = Boss ist beschäftigt, keine Angriffswahl/Bewegung */ tick?(b: Boss): boolean | void;
   /** ersetzt die Standardbewegung */ move?(b: Boss): void;
+  /** Alle Helden sind geflohen: eigene Sonderzustände beenden */ onLeave?(w: World, a: Actor): void;
   /** Tod: zusätzliches Aufräumen */ onEnd?(w: World, a: Actor): void;
 }
 export const TRANSITION = 3.2;
@@ -85,7 +86,7 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
   if (now - m.introAt < 2.6) return;
   // ---- Niemand da: warten, bei Flucht aller Helden erholen
   const heroes = aliveHeroes(w); if (!heroes.some((h) => dist(h.x, h.z, arena.x, arena.z) < arena.r + 14)) { m.away = (m.away ?? 0) + dt; if (m.away > 6) {
-    if (!m.reset) { m.reset = true; sweep(w, a, 'arena'); clearOrder(w); a.action = null; a.y = 0; m.queue = []; w.clearStatus(a, 'invulnerable'); } // laufende Mechaniken abbrechen
+    if (!m.reset) { m.reset = true; sweep(w, a, 'arena'); clearOrder(w); a.action = null; a.y = 0; m.queue = []; w.clearStatus(a, 'invulnerable'); s.onLeave?.(w, a); } // laufende Mechaniken abbrechen
     const cap = a.stats.maxHp * (def.boss!.phases[boss.phase - 2] ?? 1); if (a.hp < cap) a.hp = Math.min(cap, a.hp + a.stats.maxHp * 0.03 * dt); if (dist(a.x, a.z, arena.x, arena.z) > 1.5) walkTo(w, a, arena.x, arena.z); return; } } else { m.away = 0; m.reset = false; }
   const t = pickTarget(w, a, def), b = frame(w, a, t ?? a, dt, now, arena);
   if (s.tick?.(b)) return; if (a.action || a.intent.cast) return; if (!t) { if (dist(a.x, a.z, arena.x, arena.z) > 2) walkTo(w, a, arena.x, arena.z, 0.6); return; }
