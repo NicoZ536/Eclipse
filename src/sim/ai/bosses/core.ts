@@ -55,7 +55,7 @@ export function sweep(w: World, a: Actor, keep?: string) {
   w.state.zones = w.state.zones.filter((z) => z.t < z.arm + z.life); w.state.projectiles = w.state.projectiles.filter((p) => p.ownerId !== a.id);
 }
 /** Bricht laufende Aktion ab und startet sofort die genannte Fähigkeit (für Mechaniken). */
-export function force(b: Boss, id: string, t: { x: number; z: number; id?: number } = b.t) { b.a.action = null; delete b.a.cooldowns[id]; b.m.queue = []; order(b, id, t); }
+export function force(b: Boss, id: string, t: { x: number; z: number; id?: number } = b.t) { b.a.action = null; b.w.clearStatus(b.a, 'chill'); delete b.a.cooldowns[id]; b.m.queue = []; order(b, id, t); }
 function order(b: Boss, id: string, t: { x: number; z: number; id?: number }) { const i = b.a.intent; i.cast = id; i.aimX = t.x; i.aimZ = t.z; i.targetId = t.id ?? 0; i.mx = i.mz = 0; i.face = null; b.m.last = id; }
 export const toCenter = (b: Boss, fx = 'shadowstep') => dist(b.a.x, b.a.z, b.arena.x, b.arena.z) < 1 || blink(b.w, b.a, b.arena.x, b.arena.z, b.arena, fx);
 /** true, wenn `every` Sekunden seit dem letzten Mal vergangen sind (Zeitgeber je Schlüssel, pausiert nicht) */
@@ -66,6 +66,8 @@ export function defineBoss(s: BossSpec) { specs.set(s.id, s); Brains.add(`boss_$
 function think(s: BossSpec, w: World, a: Actor, dt: number) {
   const m = a.mem, now = w.state.time, def = Enemies.get(a.defId), arena = arenaOf(w, a), boss = a.boss!;
   m.homeX ??= a.x; m.homeZ ??= a.z; a.stamina = a.stats.maxStamina; m.taken = m.exposed > now || a.action?.id === 'stagger' ? 1.3 : 1;
+  // Taumeln beendet jede Kette; danach bleibt eine kurze Atempause.
+  if (a.action?.id === 'stagger') { m.queue = []; m.next = Math.max(m.next ?? 0, now + a.action.recover - a.action.t + 0.5); }
   // ---- Auftritt
   if (!m.introAt) {
     const near = aliveHeroes(w).some((h) => dist(h.x, h.z, arena.x, arena.z) < arena.r - 0.5 || dist(h.x, h.z, a.x, a.z) < 9); if (!near && !m.threat) return;
@@ -82,7 +84,9 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
   if (m.transEnd) { boss.transition = clamp01(1 - (m.transEnd - now) / TRANSITION); if (now < m.transEnd) return; m.transEnd = 0; boss.transition = 0; m.next = now + 0.4; s.onSettle?.(frame(w, a, a, dt, now, arena)); }
   if (now - m.introAt < 2.6) return;
   // ---- Niemand da: warten, bei Flucht aller Helden erholen
-  const heroes = aliveHeroes(w); if (!heroes.some((h) => dist(h.x, h.z, arena.x, arena.z) < arena.r + 14)) { m.away = (m.away ?? 0) + dt; if (m.away > 6) { a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * 0.03 * dt); if (dist(a.x, a.z, arena.x, arena.z) > 1.5) walkTo(w, a, arena.x, arena.z); return; } } else m.away = 0;
+  const heroes = aliveHeroes(w); if (!heroes.some((h) => dist(h.x, h.z, arena.x, arena.z) < arena.r + 14)) { m.away = (m.away ?? 0) + dt; if (m.away > 6) {
+    if (!m.reset) { m.reset = true; sweep(w, a, 'arena'); clearOrder(w); a.action = null; a.y = 0; m.queue = []; w.clearStatus(a, 'invulnerable'); } // laufende Mechaniken abbrechen
+    const cap = a.stats.maxHp * (def.boss!.phases[boss.phase - 2] ?? 1); if (a.hp < cap) a.hp = Math.min(cap, a.hp + a.stats.maxHp * 0.03 * dt); if (dist(a.x, a.z, arena.x, arena.z) > 1.5) walkTo(w, a, arena.x, arena.z); return; } } else { m.away = 0; m.reset = false; }
   const t = pickTarget(w, a, def), b = frame(w, a, t ?? a, dt, now, arena);
   if (s.tick?.(b)) return; if (a.action || a.intent.cast) return; if (!t) { if (dist(a.x, a.z, arena.x, arena.z) > 2) walkTo(w, a, arena.x, arena.z, 0.6); return; }
   a.intent.face = b.dir; if (m.exposed > now) return;

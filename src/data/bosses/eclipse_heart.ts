@@ -11,7 +11,7 @@ import { area, blink, groundWave, ringWave, shot, type AreaOpts } from '../../si
 import { arenaOf, arenaPoint } from '../../sim/ai/bosses/core';
 import { navOf } from '../../sim/ai/nav';
 import { aliveHeroes } from '../../sim/ai/util';
-import { bossDef, heavy } from './kit';
+import { bossDef, heavy, drain } from './kit';
 
 const late = (a: Actor, phase = 2) => (a.boss?.phase ?? 1) >= phase;
 const shake = (w: World, a: { x: number; z: number }, power: number) => w.emit({ type: 'shake', x: a.x, z: a.z, power });
@@ -22,11 +22,6 @@ function lane(w: World, x: number, z: number, dir: number, back: number, ahead: 
   const n = navOf(w), sx = Math.sin(dir), sz = Math.cos(dir); let b = 0, f = 0;
   while (b < back && n.clearance(x - sx * (b + 1), z - sz * (b + 1)) > 0) b++; while (f < ahead && n.clearance(x + sx * (f + 1), z + sz * (f + 1)) > 0) f++;
   return { x: x - sx * b, z: z - sz * b, len: Math.max(2, b + f) };
-}
-/** Verlust aus einer Mechanik: umgeht Rolle und Deckung, tötet aber nie allein – auch nicht, wer verwundbar oder markiert ist. */
-export function drain(w: World, a: Actor, h: Actor, share: number, keep: number, element: Element = 'shadow') {
-  const more = (w.has(h, 'vulnerable') ? 1.25 : 1) * (w.has(h, 'mark') ? 1.2 : 1) * (w.has(a, 'empower') ? 1.3 : 1), v = Math.min(h.stats.maxHp * share, h.hp + h.shield - Math.max(1, h.hp * keep)) / more;
-  return v > 0 ? w.damage(a, h, { amount: v, flat: true, dot: true, element, unblockable: true }) : 0;
 }
 /** Feld einer durchgehenden Bahn: Die Fuge entspricht dem Heldenradius, damit Nachbarfelder nicht doppelt treffen. */
 const slab = (l: number, w: number) => ({ k: 'rect' as const, l: l - 0.9, w, offset: 0.45 });
@@ -101,6 +96,6 @@ reg(Abilities,
   } }),
 );
 reg(Enemies, bossDef('eclipse_heart', 'Das Herz der Eclipse', 'Was zurückblieb', 'Jeder Tod der Wanderer ließ etwas hier. Es hat gelernt, zu schlagen.', 'Es war nie ein Feind. Es war alles, was die Wanderer zurückließen, um noch einmal aufstehen zu können.', {
-  hp: 11000, power: 20, armor: 35, speed: 3, radius: 1.5, scale: 2.4, poise: 560, xp: 1200, resist: { shadow: 0.25, arcane: 0.1, spirit: -0.15 },
+  hp: 11000, power: 20, armor: 35, speed: 3, radius: 1.5, scale: 3, poise: 560, xp: 1200, resist: { shadow: 0.25, arcane: 0.1, spirit: -0.15 },
   abilities: ['eh_lash', 'eh_thorns', 'eh_nova', 'eh_spiral', 'eh_rifts', 'eh_fold', 'eh_echo_stag', 'eh_echo_guardian', 'eh_echo_oracle', 'eh_echo_tyrant', 'eh_dusk', 'eh_beams', 'eh_sealed'],
 }));

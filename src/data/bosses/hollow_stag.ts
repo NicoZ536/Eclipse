@@ -91,6 +91,6 @@ export function quarry(w: World, a: Actor, n: number): { x: number; z: number; i
 }
 
 reg(Enemies, bossDef('hollow_stag', 'Der Hohle Hirsch', 'Stimme der Verlorenen Wälder', 'Einst führte er Verirrte heim. Dann vergaß auch er den Weg.', 'Im hohlen Geweih singt nur noch der Wind. Die Pfade erinnern sich.', {
-  hp: 11000, power: 28, armor: 22, speed: 4, radius: 1.3, scale: 2.1, xp: 260, resist: { poison: 0.4, fire: -0.15 },
+  hp: 11000, power: 28, armor: 22, speed: 4, radius: 1.3, scale: 2.7, xp: 260, resist: { poison: 0.4, fire: -0.15 },
   abilities: ['hs_gore', 'hs_toss', 'hs_hoof', 'hs_kick', 'hs_bound', 'hs_charge', 'hs_roots', 'hs_call', 'hs_vanish', 'hs_mistrun', 'hs_stampede'],
 }));

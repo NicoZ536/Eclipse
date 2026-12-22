@@ -8,7 +8,7 @@ import { aliveHeroes } from '../../sim/ai/util';
 import { arenaOf } from '../../sim/ai/bosses/core';
 import type { Actor, Zone } from '../../contracts/sim';
 import type { World } from '../../sim/World';
-import { bossDef, heavy } from './kit';
+import { bossDef, heavy, drain } from './kit';
 
 /** Schwacher Nachbrand: Hier brennt fast alles, der Stapel darf nicht den Kampf entscheiden. */
 export const burn = (a: Actor) => [{ id: 'burn' as const, dur: 2, value: a.stats.power * 0.022 }];
@@ -60,7 +60,7 @@ reg(Abilities,
   heavy('at_call', 'Glut zu Fleisch', 20, 1, 26, { element: 'fire', aim: 'self', anim: 'summon', turn: 0, recover: 0.6, telegraph: null, tags: ['summon'], onActive: ({ w, a }) => { callMinions(w, a, 'ember_fiend', aliveHeroes(w).length > 1 ? 2 : 1, 2, 3); } }),
   heavy('at_forge', 'Weißglut', 99, 9, 0, { element: 'fire', aim: 'self', anim: 'channel', turn: 0, active: 0.3, recover: 1.2, telegraph: null, unblockable: true, tags: ['heavy', 'mechanic'], onActive: ({ w, a }) => {
     a.shield = 0; a.mem.forge = null; w.emit({ type: 'fx', fx: 'white_heat_nova', x: a.x, z: a.z, r: 17, element: 'fire' }); quake(w, a, 1.4);
-    for (const h of aliveHeroes(w)) w.damage(a, h, { amount: h.stats.maxHp * 0.42, flat: true, element: 'fire', heavy: true, unblockable: true, canCrit: false, knockback: 3 }); w.status(a, 'enrage', 12, { src: a });
+    for (const h of aliveHeroes(w)) { drain(w, a, h, 0.42, 0.02, 'fire'); w.push(h, angleTo(a.x, a.z, h.x, h.z), 3); } w.status(a, 'enrage', 12, { src: a });
   } }),
   // ---- Phase 3
   heavy('at_hunt', 'Jagende Spalten', 16, 1, 12, { element: 'fire', turn: 2, recover: 0.8, telegraph: null, onActive: ({ w, a }) => {
@@ -69,6 +69,6 @@ reg(Abilities,
   heavy('at_flood', 'Die Esse läuft über', 99, 1, 0, { element: 'fire', aim: 'self', anim: 'roar', turn: 0, recover: 0.5, telegraph: null, tags: ['heavy', 'mechanic'], onActive: ({ w, a }) => { a.mem.flood = { kind: (a.mem.floods = ((a.mem.floods ?? -1) + 1) % 2), step: 0, at: w.state.time, turn: w.rng.range(0, Math.PI * 2), flip: w.rng.chance(0.5) ? 1 : 0 }; quake(w, a, 1); } }),
 );
 reg(Enemies, bossDef('ash_tyrant', 'Karhaz, der Aschefürst', 'König über nichts', 'Er schmiedete eine Krone für ein Reich. Als sie fertig war, gab es nur noch Asche, die er damit regieren konnte.', 'Die Esse erkaltet. Zwischen den Schlacken liegt eine Krone, die niemandem passt.', {
-  hp: 11600, power: 22, armor: 12, speed: 2.5, radius: 1.5, scale: 2.8, xp: 620, resist: { fire: 0.6, ice: -0.2 },
+  hp: 11600, power: 22, armor: 12, speed: 2.5, radius: 1.5, scale: 3.3, xp: 620, resist: { fire: 0.6, ice: -0.2 },
   abilities: ['at_hammer', 'at_hammer_chain', 'at_sweep', 'at_sparks', 'at_fissures', 'at_leap', 'at_ashrain', 'at_call', 'at_forge', 'at_hunt', 'at_flood'],
 }));

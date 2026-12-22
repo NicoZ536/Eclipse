@@ -1,7 +1,8 @@
 /** Das Herz der Eclipse: Echos aus der Tasche, Finsternis mit geteiltem Licht, zwei Schatten auf zwei Siegeln. */
 import type { Actor, Zone } from '../../../contracts/sim';
 import type { World } from '../../World';
-import { drain, voidBeams } from '../../../data/bosses/eclipse_heart';
+import {voidBeams } from '../../../data/bosses/eclipse_heart';
+import { drain } from '../../../data/bosses/kit';
 import { clamp01, dist } from '../../../core/math';
 import { arenaPoint, defineBoss, every, expose, force, stalk, sweep, toCenter, type Boss, type BossMove } from './core';
 import { placeSeals, removeSeals, tickSeals } from './seals';
@@ -86,8 +87,7 @@ function shadows(b: Boss) {
 function tickShadows(b: Boss): boolean {
   const { w, a, m, now } = b, clear = () => { removeSeals(w, a); drop(w, a, 'wander'); drop(w, a, 'beam'); };
   if (a.action?.id === 'eh_sealed') {
-    const done = tickSeals(w, a, b.dt) === 'done', o = currentOrder(w); // Volle Siegel bleiben voll: Wer frei ist, hilft am anderen.
-    if (o?.kind === 'hold') o.points.forEach((q, i) => { q.done = (w.state.zones.find((z) => z.id === m.seals?.ids[i])?.progress ?? 0) >= 1; });
+    const done = tickSeals(w, a, b.dt) === 'done';
     if (done) { clear(); expose(w, a, 6); bark(w, a, m.passes > 1 ? 'Ihr … haltet mich. Ihr haltet mich fest.' : 'Das … war unser Name. Ihr habt ihn noch.', 0, ID); } else if (a.action.phase !== 'windup') clear();
     return true;
   }
