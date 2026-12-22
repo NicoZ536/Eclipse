@@ -2,10 +2,19 @@
 
 `models/*.ts` baut je Figur ein `FigureModel` (Geometrie + Skelett + Haltung). `figure.ts` bewegt es, `status.ts` zeigt Zustände. Referenz für Qualität und Aufbau: `models/guardian.ts`.
 
+## Bildstil: handkolorierter Kupferstich (verbindlich, siehe docs/ARCHITECTURE.md)
+3D, aber wie gestochen und mit wenig Aquarell koloriert. `core/material.ts` übernimmt Schraffur, Tuscherand, Verschattung; Modelle liefern Form, Farbe und Linienrichtung.
+- **Große klare Formen, starke Umrisse, Binnenzeichnung durch Schichten.** Jede Kante zwischen Teilen bekommt automatisch eine Tuschelinie: übereinanderliegende Platten, Tuchlagen, Riemen, Fransen, Federn zeichnen das Bild. Viele winzige Teile verschmieren dagegen zu Schwarz.
+- **Dunkelheit kommt aus Schraffur, nicht aus Farbe.** Farben werden automatisch aufgehellt und entsättigt (`washColor`; Reihenfolge der Tonwerte bleibt, `raw: true` nimmt den Ton unverändert, fast Schwarzes bleibt schwarz und eignet sich nur für Höhlungen). Dunkle Gestalten: mittlere Grundfarbe plus viel Schatten/Falten, nicht schwarze Farbe.
+- Palette: Pergament, Knochen, Stahlgrau, verwaschene Tinte, Moosgrau, Leder. Kräftig nur Bedeutungsträger: Mondblau, Eclipse-Violett, Glut-Gold, Türkis der Seelen, als `glow` (unschraffiert).
+- `metal` erzeugt harte Glanzbänder (Papierweiß gegen Schraffur). `shade` (loft, cloth, vert) wirkt auf das Licht: < 1 erzeugt mehr Schraffur – Falten, Muskeln, Rippen, Risse damit zeichnen.
+- `hatch` je Teil = Linienwinkel in der Fläche: 0 längs (Stofffall, Haar, Holzmaserung), π/2 quer um den Körper (Muskeln, Platten). Standard: Körper/Platten quer, Tuch längs. Wechselnde Winkel zwischen benachbarten Teilen trennen sie wie im Stich.
+- `line: false` nimmt den Tuscherand weg (Risse, sehr kleine Teile). Geister: `ghost: true`, `spirit: '#5fd8c8'` (Linienfarbe).
+
 ## Ablauf eines Modells
 1. `const rig = bipedRig(body({ … }))` (Proportionen in Metern) oder `quadRig(spec)`; danach Ketten für Tuch/Haar/Schwanz (`capeChains`, `skirtChains`, `rig.chain(name, parent, punkte, { stiff, gravity, drag, pad })`) und starre Zusatzknochen (`rig.bone('x_kristall', 'chest', [x,y,z])`, Name mit `x_` beginnen). Alles **vor** dem Zeichnen anlegen.
 2. `const s = new Sculpt(rig, detail)`, Teile zeichnen, `geometry: s.finish()`.
-3. `FigureModel` zurückgeben: `key` (eindeutig, bei Helden inkl. Waffe/Stufen), `style`, `height`, optional `stance`, `clips`, `gait`, `opts`, `extra`, `tip`, `rim`, `ghost` …
+3. `FigureModel` zurückgeben: `key` (eindeutig, bei Helden inkl. Waffe/Stufen), `style`, `height`, optional `stance`, `clips`, `gait`, `opts`, `extra`, `tip`, `rim` (dauerhaft farbiger Umriss), `ghost`, `spirit` …
 
 ## Raum
 Modellraum in Metern, Blick +Z, **links = +X**, Füße y = 0. Ruhepose steht aufrecht, Arme hängen um `ARM_OUT` = 0,32 rad abgespreizt. `s.both(fn)` zeichnet links (+X, Knochen `…L`) und spiegelt nach rechts; `s.right(fn)` nur gespiegelt. `armFrame/foreFrame/handFrame` geben lokale Rahmen, in denen −Y den Arm hinab zeigt.
@@ -27,7 +36,7 @@ Knochen Zweibeiner: hips spine chest neck head shL armL foreL handL wpnL (…R) 
 - `extra(c)`: eigene Bewegung je Bild für Zusatzknochen: `c.S.p[i]`, `c.S.q[i]`, `c.S.s[i]` (Lage, Drehung, Größe im Modellraum, zuvor starr vom Elternknochen übernommen), Zeit `c.t`, Bossphase `c.phase`, Clip `c.clip`, `c.u`. Nichts allokieren.
 
 ## Ansehen
-`node src/render/figures/shot.mjs ziel.png "id=guardian&t=0.5&view=close" ziel2.png "…"` – Parameter in `dev.ts`: `view=close|front|side|back|game|top`, `weapon`, `tier`, `wt`, `tint`, `clip`, `t`, `phase`, `h` (Bildhöhe in m), `cy`, `zoom`, `bg=light`, `sheet=attack1,run&n=8` (Bilderbogen), `lineup=a,b,c&gap=1.6`, `status=burn`, `elite=volatile`. Interaktiv: `npm run dev` → `/figures.html`.
+`node src/render/figures/shot.mjs ziel.png "id=guardian&t=0.5&view=close" ziel2.png "…"` – Parameter in `dev.ts`: `view=close|front|side|back|game|top`, `weapon`, `tier`, `wt`, `tint`, `clip`, `t`, `phase`, `h` (Bildhöhe in m), `cy`, `zoom`, `bg=light` (Pergament), `mag=4` (Bildmitte pixelgenau vergrößert, zusammen mit `view=game` = echtes Spielbild), `sheet=attack1,run&n=8` (Bilderbogen), `lineup=a,b,c&gap=1.6`, `status=burn`, `elite=volatile`. Interaktiv: `npm run dev` → `/figures.html`.
 
 ## Grenzen
-Dreiecke bei detail 1: Helden ≤ 14 000, NPC ≤ 10 000, Gegner ≤ 7 000 (Schwarmgegner ≤ 4 500), Bosse ≤ 22 000; unter 128 Knochen, Ketten sparsam (Gegner ≤ 8). Prüfung: `npx vitest run tests/figures.models.test.ts`.
+Dreiecke bei detail 1 (ohne Hülle, die verdoppelt automatisch): Helden ≤ 14 000, NPC ≤ 10 000, Gegner ≤ 7 000 (Schwarmgegner ≤ 4 500), Bosse ≤ 22 000; unter 128 Knochen, Ketten sparsam (Gegner ≤ 8). Prüfung: `npx vitest run tests/figures.models.test.ts`.

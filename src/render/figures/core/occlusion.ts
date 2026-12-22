@@ -21,7 +21,7 @@ export function bakeOcclusion(P: number[], tris: number[], pos: Float32Array, nr
       sum += sky * vis;
     }
     const v = tot ? sum / tot : 1, h = (pos[i * 3 + 1]! - lo[1]!) / size;
-    out[i] = (0.16 + 0.84 * v ** 1.15) * (1 - ground * 0.3 * (1 - Math.min(1, h * 2.2)));
+    out[i] = (0.16 + 0.84 * v ** 1.15) * (1 - ground * 0.12 * (1 - Math.min(1, h * 2.2)));
   }
   return out;
 }
