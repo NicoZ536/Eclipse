@@ -65,7 +65,8 @@ export class Booking {
   seen(accountId: number, runIds: string[]) { this.db.tx(() => { for (const id of runIds.slice(0, 100)) this.db.run("UPDATE run_results SET seen=1 WHERE account_id=? AND run_id=? AND state='booked'", accountId, id); }); }
 
   // ---- Räume über eine Erneuerung hinweg
-  saveRooms(rooms: { code: string; data: unknown }[], until: number) { this.db.tx(() => { for (const r of rooms) this.db.run('INSERT OR REPLACE INTO rooms (code,data,until) VALUES (?,?,?)', r.code, JSON.stringify(r.data), until); }); }
+  /** `rooms` sind alle: Was nicht dabei ist, gibt es nicht mehr. */
+  saveRooms(rooms: { code: string; data: unknown }[], until: number) { this.db.tx(() => { this.db.run('DELETE FROM rooms'); for (const r of rooms) this.db.run('INSERT INTO rooms (code,data,until) VALUES (?,?,?)', r.code, JSON.stringify(r.data), until); }); }
   /** Liefert die noch gültigen Räume und vergisst alle. */
   takeRooms(): { code: string; data: unknown }[] { return this.db.tx(() => { const l = this.db.all<{ code: string; data: string }>('SELECT code, data FROM rooms WHERE until>?', this.now()); this.db.run('DELETE FROM rooms'); return l.map((r) => ({ code: r.code, data: JSON.parse(r.data) as unknown })); }); }
 }

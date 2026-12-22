@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { PassThrough } from 'node:stream';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
 import { sender, Window } from '../server/auth/throttle';
 import { cleanBase, readConfig } from '../server/config';
+import { refuse } from '../server/http';
 import { locate } from '../server/route';
 import { ORIGIN, PASSWORD, browser, cleanup, raw, serve } from './server.kit';
 afterEach(cleanup);
@@ -103,10 +105,18 @@ describe('Spielseite', () => {
     expect((await get('', { 'if-none-match': a.headers.etag })).status).toBe(304); const j = await get('assets/index-aaaaaaaa.js', { 'accept-encoding': 'gzip, br' }); expect(j.headers).toMatchObject({ 'cache-control': 'public, max-age=31536000, immutable', 'content-encoding': 'br', vary: 'Accept-Encoding' }); expect((await get('assets/index-aaaaaaaa.js', { 'accept-encoding': 'gzip, br;q=0' })).headers['content-encoding']).toBe('gzip'); expect((await get('assets/index-aaaaaaaa.js')).headers['content-encoding']).toBeUndefined();
     expect((await get('assets/index-neu00000.js')).headers['cache-control']).toBe('no-store'); expect((await get('api/status')).headers['cache-control']).toBe('no-store'); expect(JSON.parse((await get('api/status')).body)).toMatchObject({ ok: true, build: 'index-aaaaaaaa.js', protocol: 3 });
   });
+  it('trennt ungenutzte Leitungen wortlos', () => {
+    // Chromium las ein „400“ auf einer Vorratsleitung als Antwort auf seinen nächsten Klang
+    const say = (code: string, bytesRead: number) => { const s = Object.assign(new PassThrough(), { bytesRead }); refuse(Object.assign(new Error(), { code }), s); return s.destroyed ? null : String(s.read() ?? '').split('\r\n')[0]; };
+    expect(say('ERR_HTTP_REQUEST_TIMEOUT', 0)).toBeNull(); expect(say('ERR_HTTP_REQUEST_TIMEOUT', 9)).toBe('HTTP/1.1 408 Request Timeout'); expect(say('HPE_INVALID_METHOD', 9)).toBe('HTTP/1.1 400 Bad Request'); expect(say('HPE_HEADER_OVERFLOW', 9)).toContain('431');
+  });
   it('beherrscht Teilabrufe', async () => {
     const s = await serve(), get = (range: string) => raw(s.port, '/Eclipse/lied.mp3', { headers: { range } }); expect(await get('bytes=0-1')).toMatchObject({ status: 206, headers: { 'content-range': 'bytes 0-1/1000', 'content-length': '2' } }); expect((await get('bytes=-5')).headers['content-range']).toBe('bytes 995-999/1000'); expect((await get('bytes=990-')).headers['content-length']).toBe('10'); expect((await get('bytes=2000-')).status).toBe(416); expect((await get('bytes=5-2')).status).toBe(416); expect((await get('unsinn')).status).toBe(200);
+    // Fortsetzen: nur mit genau der Kennung der ungepackten Datei, sonst die ganze Datei
+    const js = (h: Record<string, string>) => raw(s.port, '/Eclipse/assets/index-aaaaaaaa.js', { headers: { 'accept-encoding': 'br', ...h } }), packed = (await js({})).headers.etag, plain = (await js({ range: 'bytes=0-1' })).headers.etag; expect(packed).not.toBe(plain); expect((await js({ range: 'bytes=5-9', 'if-range': plain })).status).toBe(206); for (const t of [packed, `W/${plain}`, '"alt"']) expect((await js({ range: 'bytes=5-9', 'if-range': t })).status, t).toBe(200);
   });
   it('behält die Dateien der vorigen Fassung für offene Seiten', async () => {
-    const { site, folder } = await import('./server.kit'), old = site(folder(), 'altalt11'), s = await serve({ oldWeb: [old, '/gibt/es/nicht'] }); expect((await raw(s.port, '/Eclipse/assets/index-altalt11.js')).status).toBe(200); expect((await raw(s.port, '/Eclipse/')).body).toContain('aaaaaaaa'); expect(readdirSync(old)).toContain('assets');
+    const { site, folder } = await import('./server.kit'), old = site(folder(), 'altalt11'); writeFileSync(`${old}/ruf.mp3`, 'alt'); writeFileSync(`${old}/lied.mp3`, 'alt'); const s = await serve({ oldWeb: [old, '/gibt/es/nicht'] }); expect((await raw(s.port, '/Eclipse/assets/index-altalt11.js')).status).toBe(200); expect((await raw(s.port, '/Eclipse/')).body).toContain('aaaaaaaa'); expect(readdirSync(old)).toContain('assets');
+    expect((await raw(s.port, '/Eclipse/ruf.mp3')).body).toBe('alt'); expect((await raw(s.port, '/Eclipse/lied.mp3')).body).toHaveLength(1000); // Entfallenes bleibt, Gleichnamiges ist neu
   });
 });

@@ -78,7 +78,7 @@ float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,out float m){ vec2 w=sightAt(t,p);
 `;
 /** Wind auf Weltlage wP mit Anker wA; k = Nachgiebigkeit (aMat.y) */
 export const WIND_GLSL = 'float ph=wA.x*.35+wA.z*.27; float g=.5+.5*sin(uTime*.55+wA.x*.05+wA.z*.07); wP.xz+=vec2(sin(uTime*1.3+ph+wP.y*.4),cos(uTime*1.05+ph*1.3))*aMat.y*(.35+.65*g)*uMood.w+vec2(sin(uTime*5.1+wP.x*2.+wP.z),0.)*aMat.y*.12;';
-export interface WorldMatOpts { /** hohe Objekte: bekommen Sichtfenster vor verdeckten Figuren */ hole?: boolean; /** Sichtfenster fein: Linien über Mehrfachabtastung geglättet, unregelmäßige Enden */ smooth?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
+export interface WorldMatOpts { /** Sichtfenster: Fläche dünnt vor verdeckten Figuren aus. Enthält `discard`, darum nur für Dinge, in denen gerade eines offen steht: Es nimmt Apple-Chips das frühe Verwerfen verdeckter Flächen */ hole?: boolean; /** hohes Ding ohne offenes Fenster: weicht Figuren nicht aus */ firm?: boolean; /** Sichtfenster fein: Linien über Mehrfachabtastung geglättet, unregelmäßige Enden */ smooth?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
 
 /**
  * Lambert-Material mit Weltanpassung: gebackene Farben (aCol = Wurzel der Linearfarbe), Detailmuster, Lichtkarte statt vieler Lampen,
@@ -88,7 +88,7 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
   const m = new THREE.MeshLambertMaterial({ side: o.side ?? THREE.FrontSide, fog: false, transparent: !!o.transparent, alphaToCoverage: !!o.hole && !!o.smooth });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, engraveUniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN; uniform float uTime; uniform vec4 uMood; ${o.ground || o.hole ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.vhead ?? ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN; uniform float uTime; uniform vec4 uMood; ${o.ground || o.hole || o.firm ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.vhead ?? ''}`)
       .replace('#include <project_vertex>', `vec4 wP=vec4(transformed,1.); vec3 wN=objectNormal; vec3 wA=vec3(0.);
 #ifdef USE_BATCHING
  wP=batchingMatrix*wP; wN=mat3(batchingMatrix)*wN; wA=batchingMatrix[3].xyz;
@@ -96,11 +96,12 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
 #ifdef USE_INSTANCING
  wP=instanceMatrix*wP; wN=mat3(instanceMatrix)*wN; wA=instanceMatrix[3].xyz;
 #endif
+${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  wP=modelMatrix*wP; wN=normalize(mat3(modelMatrix)*wN);
  ${o.local ? 'vEng=transformed; vEngN=objectNormal;' : 'vEng=wP.xyz; vEngN=wN;'}
  ${o.ground ? '' : `vCol=aCol.rgb*aCol.rgb; vTone=aCol.a*1.25; vSurf=aMat; vDuv=aUv*32.;
  if(aMat.y>0.){ ${WIND_GLSL} }`}
- ${o.ground || o.hole ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
+ ${o.ground || o.hole || o.firm ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
  ${o.vertex ?? ''}
  vWPos=wP.xyz; vWNor=wN; vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN;\n${WORLD_GLSL}${INK_GLSL}${o.hole ? SIGHT_GLSL + sightPattern(!!o.smooth) : ''}${o.head ?? ''}`)
@@ -130,5 +131,5 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
  ${o.hole ? 'gl_FragColor.a=seen;' : ''}`);
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `w${skip.value}${o.hole ? (o.smooth ? 'hs' : 'h') : ''}${o.local ? 'l' : ''}${o.hatch ?? 1}${o.key ?? ''}`; return m;
+  m.customProgramCacheKey = () => `w${skip.value}${o.hole ? (o.smooth ? 'hs' : 'h') : o.firm ? 'f' : ''}${o.local ? 'l' : ''}${o.hatch ?? 1}${o.key ?? ''}`; return m;
 }

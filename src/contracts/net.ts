@@ -11,7 +11,7 @@ import type { HostMsg, RunBrief } from '../net/protocol';
 export const LIMITS = {
   nameMin: 3, nameMax: 16, passwordMin: 8, passwordMax: 128,
   /** Hülle des Spielstands, entpackt, in Bytes */ saveBytes: 1_000_000,
-  codeLength: 6, /** Platz in Zuflucht und Lobby */ rejoinHub: 120, /** Platz in einer laufenden Expedition */ rejoinRun: 180,
+  codeLength: 6, /** Platz in Zuflucht und Lobby */ rejoinHub: 120, /** Platz in einer laufenden Expedition */ rejoinRun: 180, /** so lange bleibt die Leitung in Zuflucht und Expedition bei einem Getrennten; dann führt ein Anwesender, der Platz bleibt frei */ leaderAway: 20,
   /** Raum ohne Anwesende und ohne laufende Expedition: Wer den Link verschickt, sitzt oft minutenlang im Messenger */ emptyRoom: 1800,
   /** ohne Eingabe aller Spieler endet der Lauf wie bei einer Trennung */ idleRun: 1200,
   /** geordnete Nachricht vom Browser, Bytes */ textBytes: 8192, /** Eingabepaket, Bytes */ inputBytes: 1024, /** geordnete Nachrichten je Sekunde */ textRate: 30, /** Eingabepakete je Sekunde, im Mittel */ inputRate: 60,
@@ -36,7 +36,7 @@ export type SaveSource = 'client' | 'adopt' | 'resolve' | 'run' | 'restore' | 'c
 export interface SaveVersion extends SaveBrief { rev: number; source: SaveSource; /** aktuelle Fassung */ current: boolean }
 
 export interface ServerInfo { ok: true; /** Kennung des ausgelieferten Baus */ build: string; protocol: number; saveVersion: number; registration: boolean; /** wartet auf das Ende laufender Expeditionen, um sich zu erneuern */ draining: boolean; rooms: { open: number; max: number } }
-export interface AccountInfo { /** öffentliche Kennung, trennt die lokale Ablage je Konto */ id: string; name: string; createdAt: number; /** 0 = noch kein Stand */ saveRev: number; save: SaveBrief | null; /** noch nicht gezeigte Abrechnungen */ unseenRuns: number }
+export interface AccountInfo { /** öffentliche Kennung, trennt die lokale Ablage je Konto */ id: string; name: string; createdAt: number; /** 0 = noch kein Stand */ saveRev: number; save: SaveBrief | null; /** noch nicht gezeigte Abrechnungen */ unseenRuns: number; /** Kennzeichen der Datenbank: Hat es gewechselt, wurde eine Sicherung zurückgespielt, und was dieses Gerät über den Server weiß, gilt nicht mehr */ line?: string }
 export interface DeviceInfo { id: string; label: string; createdAt: number; lastSeen: number; current: boolean }
 export interface RunReceipt { runId: string; endedAt: number; characterId: string; /** Fassung, in der der Lauf verbucht ist */ rev: number; summary: RunSummary }
 
@@ -73,7 +73,7 @@ export interface RoomSeat {
 }
 export interface RoomState { code: string; phase: RoomPhase; /** Platz der Raumleitung */ leader: number; /** eigener Platz */ you: number; seats: RoomSeat[]; region: RegionId | null; difficulty: DifficultyId | null; /** Aufbruch gesperrt, der Server erneuert sich gleich */ draining: boolean }
 export type RoomErrorCode =
-  | 'outdated' | 'unauthorized' | 'no_room' | 'room_full' | 'class_taken' | 'server_full' | 'draining' | 'not_leader' | 'not_ready' | 'locked_region' | 'no_save' | 'no_character' | 'in_run' | 'too_fast' | 'internal';
+  | 'outdated' | 'unauthorized' | 'no_room' | 'room_full' | 'class_taken' | 'server_full' | 'draining' | 'not_leader' | 'not_ready' | 'locked_region' | 'no_save' | 'no_character' | 'in_run' | 'too_fast' | 'internal' /** von der Leitung aus diesem Raum gewiesen */ | 'barred';
 /** Warum ein Platz endete: selbst gegangen, von der Leitung entfernt, anderes Fenster, Frist verstrichen, Dienst angehalten */
 export type LeaveReason = 'left' | 'removed' | 'replaced' | 'timeout' | 'stopped';
 

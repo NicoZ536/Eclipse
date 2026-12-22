@@ -3,6 +3,7 @@ import type { CompanionId, DifficultyId, RegionId } from '../../src/contracts/id
 import { LIMITS, type LeaveReason, type RoomErrorCode, type RoomPhase, type RoomServerMsg, type RoomState, type RunReceipt, type RunResult } from '../../src/contracts/net';
 import { MAX_PLAYERS } from '../../src/contracts/app';
 import type { MapSpec } from '../../src/contracts/sim';
+import { adoptNav } from '../../src/sim/ai/nav';
 import type { Transport } from '../../src/net/transport';
 import type { HostLink } from '../../src/net/HostLink';
 import type { Hero, RoomAccount, RoomBackend, RoomRecord } from './backend';
@@ -28,7 +29,8 @@ const LEFT: Record<LeaveReason, string> = {
 
 /** Ein Raum: vier Plätze, Leitung, gemeinsame Zuflucht und Expedition, Abrechnung je Spieler. */
 export class Room {
-  seats: Seat[] = []; leader = -1; phase: RoomPhase = 'lobby'; world: RoomWorld | null = null; run: Run | null = null; closed = false; every = 0;
+  seats: Seat[] = []; leader = -1; phase: RoomPhase = 'lobby'; world: RoomWorld | null = null; run: Run | null = null; closed = false; every = 0; /** Anschluss, von dem der Raum geöffnet wurde (`RoomAccount.from`) */ from: string | null = null;
+  /** Konten, die die Leitung gewiesen hat: Der Link allein bringt sie nicht zurück. */ readonly barred = new Set<string>();
   private region: RegionId | null = null; private difficulty: DifficultyId | null = null; /** zufälliger Anfang: Nach einem Neustart darf keine neue Welt einer alten gleichen */ private session = randomInt(1, 2 ** 30); /** Aufbrüche, die gerade entstehen */ private starting = 0; /** laufender Aufbau einer Welt, 0 = keiner */ private build = 0; private builds = 0; private worldAt = 0;
   private emptyAt = 0; private activeAt: number; private dirty = false; private bookings = new Set<Promise<unknown>>();
   constructor(readonly code: string, private env: RoomEnv, private offset: number) { this.activeAt = env.now(); }
@@ -48,7 +50,7 @@ export class Room {
   /** Meldet den Raumzustand, mehrere Änderungen in einem Zug nur einmal. */
   changed() { if (this.dirty) return; this.dirty = true; queueMicrotask(() => { this.dirty = false; for (const s of this.seats) s.conn?.send({ t: 'room', room: this.stateFor(s.slot) }); }); }
   private notice(text: string, tone: 'info' | 'good' | 'bad' = 'info', but?: Seat) { for (const s of this.seats) if (s !== but) s.conn?.send({ t: 'notice', text, tone }); }
-  record(): RoomRecord { return { code: this.code, leader: this.leader, seats: this.seats.map((s) => ({ slot: s.slot, account: s.account, characterId: s.hero.characterId, companion: s.companion, joinedAt: s.joinedAt })) }; }
+  record(): RoomRecord { return { code: this.code, leader: this.leader, seats: this.seats.map((s) => ({ slot: s.slot, account: s.account, characterId: s.hero.characterId, companion: s.companion, joinedAt: s.joinedAt })), ...(this.barred.size ? { barred: [...this.barred] } : null) }; }
 
   // ------------------------------------------------------------ Kommen
   /** Vergibt den kleinsten freien Platz. Klasse und Platz sind hier endgültig geprüft: Dazwischen liegt kein Warten mehr. */
@@ -64,7 +66,7 @@ export class Room {
   }
   /** Verbindung zu einem vorhandenen Platz: Beitritt, Wiederkehr oder Ende einer Stille */
   resume(seat: Seat, conn: Conn) {
-    const now = this.env.now(), empty = !this.online.length; seat.conn = conn; seat.away = null; seat.lostAt = 0; conn.room = this; this.touch();
+    const now = this.env.now(), empty = !this.online.length; seat.conn = conn; seat.away = null; seat.lostAt = 0; conn.room = this; this.from ??= conn.account.from ?? null; this.touch();
     // Solange niemand da war, hat auch niemand gewartet: Diese Zeit zählt für die Fristen der übrigen nicht. Die davor schon.
     if (empty) { const from = this.emptyAt || now; this.emptyAt = 0; for (const s of this.seats) if (!s.conn) s.lostAt += now - Math.max(from, s.lostAt); }
     if (!this.lead) this.leader = seat.slot;
@@ -74,6 +76,8 @@ export class Room {
   private show(seat: Seat) { const l = seat.link!; if (l.entered) seat.outAt = this.env.now(); /* neues Fenster ohne Lücke */ l.attach(seat.conn!.t); seat.conn!.send({ t: 'start', session: l.session, spec: this.world!.state.spec, playerId: l.player.id }); }
   /** Holt einen Bereiten in die laufende Zuflucht. */
   private admit(seat: Seat) { if (seat.link || !this.world || this.phase !== 'hub' || this.build) return; seat.link = this.world.add(seat.hero.setup); seat.outAt = this.env.now(); this.balance(); if (seat.conn) this.show(seat); }
+  /** Ein Aufbau ist gescheitert, die Zuflucht steht noch: Wer sich inzwischen bereit gemeldet hat, wurde dafür zurückgestellt und tritt jetzt ein. */
+  private admitAll() { for (const s of this.seats) if (s.ready) this.admit(s); }
   private balance() { const w = this.world; if (!w) return; const alone = w.links.length === 1 ? this.seats.find((s) => s.link === w.links[0]) : null; w.companion(alone?.link ?? null, alone?.companion ?? 'c_guardian'); }
 
   // ------------------------------------------------------------ Gehen
@@ -132,7 +136,7 @@ export class Room {
     this.touch(); void this.toRun(region, difficulty); return null;
   }
   abandon(seat: Seat): RoomErrorCode | null { if (seat.slot !== this.leader) return 'not_leader'; if (this.run && this.world) this.world.world.endRun(false); return null; }
-  kick(seat: Seat, slot: number): RoomErrorCode | null { if (seat.slot !== this.leader) return 'not_leader'; const other = this.seats.find((s) => s.slot === slot); if (!other || other === seat) return null; if (this.run && other.link) return 'in_run'; this.remove(other, 'removed'); return null; }
+  kick(seat: Seat, slot: number): RoomErrorCode | null { if (seat.slot !== this.leader) return 'not_leader'; const other = this.seats.find((s) => s.slot === slot); if (!other || other === seat) return null; if (this.run && other.link) return 'in_run'; this.barred.add(other.account.id); this.remove(other, 'removed'); return null; }
   /** Neuer Stand oder anderer Charakter. Im Lauf und schon beim Aufbruch bleibt der Charakter derselbe: Auf ihn lautet der Eintrag. */
   setHero(seat: Seat, hero: Hero, companion: CompanionId): RoomErrorCode | null {
     if (hero.characterId !== seat.hero.characterId && this.inRun && seat.link) return 'in_run'; if (this.taken(seat.account.id).includes(hero.setup.classId)) return 'class_taken'; if (hero.characterId === seat.hero.characterId && hero.rev < seat.hero.rev) return null;
@@ -146,7 +150,7 @@ export class Room {
   /** Erzeugt Karte und Welt; null = überholt. Solange läuft die bisherige Welt weiter. */
   private async make(spec: MapSpec, before?: () => Promise<void>): Promise<RoomWorld | null> {
     const n = (this.build = ++this.builds);
-    try { const map = await this.env.backend.map(spec); if (this.closed || this.build !== n) return null; await before?.(); if (this.closed || this.build !== n) return null; this.build = 0; return new RoomWorld(++this.session, spec, map, this.offset); }
+    try { const { map, nav } = await this.env.backend.map(spec); if (this.closed || this.build !== n) return null; await before?.(); if (this.closed || this.build !== n) return null; this.build = 0; if (nav) adoptNav(map, nav); return new RoomWorld(++this.session, spec, map, this.offset); }
     catch (e) { this.env.log(`Raum ${this.code}: Welt nicht erzeugt`, e); if (this.build === n) this.build = 0; this.notice('Der Weg öffnet sich nicht. Versucht es noch einmal.', 'bad'); return null; }
   }
   private spec(regionId: RegionId, seed: number, difficulty: DifficultyId): MapSpec { return { regionId, seed, difficulty, buildings: { ...(this.lead ?? this.seats[0]!).hero.base.buildings } }; }
@@ -157,7 +161,7 @@ export class Room {
   /** Gemeinsame Zuflucht für alle Bereiten. `keep`: Ausbau der Basis, jeder bleibt an seinem Platz. */
   private toHub(keep = false) { return this.safely('Zuflucht', this.buildHub(keep)); }
   private async buildHub(keep: boolean) {
-    const w = await this.make(this.spec('hub', HUB_SEED, 'wanderer')), old = this.world; if (!w) { if (!this.build && !this.closed && (!old || !this.run && this.phase === 'run')) { this.world = null; this.phase = 'lobby'; this.region = this.difficulty = null; for (const s of this.seats) s.link = null; this.changed(); } return; }
+    const w = await this.make(this.spec('hub', HUB_SEED, 'wanderer')), old = this.world; if (!w) { if (!this.build && !this.closed && (!old || !this.run && this.phase === 'run')) { this.world = null; this.phase = 'lobby'; this.region = this.difficulty = null; for (const s of this.seats) s.link = null; this.changed(); } return this.admitAll(); }
     const at = new Map(keep && old ? this.seats.filter((s) => s.link).map((s) => [s, s.link!.player]) : []); this.enter(w, this.seats.filter((s) => s.ready), 'hub', null, null); this.run = null;
     for (const [s, p] of at) if (s.link) { const a = s.link.player, f = w.world.freeSpot(p.x, p.z, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; a.facing = a.pf = p.facing; }
     for (const s of this.seats) if (s.link && s.conn) this.show(s);
@@ -167,7 +171,7 @@ export class Room {
     const id = randomUUID(), spec = this.spec(region, randomInt(2 ** 31 - 1), difficulty); let who: Seat[] = [], off = false; const undo = () => void Promise.allSettled(who.map((s) => this.env.backend.cancelRun(id, s.account.id)));
     // Kündigt sich inzwischen die Erneuerung an, unterbleibt der Aufbruch; ist der Eintrag schon angelegt, wartet sie auf ihn.
     const w = await this.make(spec, async () => { if ((off = this.env.draining)) return; who = this.seats.filter((s) => s.link); await this.env.backend.openRun({ runId: id, region, difficulty, seed: spec.seed, startedAt: Date.now(), players: who.map((s) => ({ accountId: s.account.id, characterId: s.hero.characterId })) }); });
-    if (off) this.notice('Der Server erneuert sich gleich. Neue Wege öffnen sich danach.'); if (!w || off) return undo();
+    if (off) this.notice('Der Server erneuert sich gleich. Neue Wege öffnen sich danach.'); if (!w || off) { this.admitAll(); return undo(); }
     const run: Run = (this.run = { id, open: new Set(who.map((s) => s.account.id)), endedAt: 0, settling: false, savedAt: this.env.now(), cleared: 0, last: new Map() }), here = who.filter((s) => this.seats.includes(s));
     try { this.enter(w, here, 'run', region, difficulty); } catch (e) { this.run = null; undo(); throw e; }
     for (const s of who) if (!here.includes(s)) { run.open.delete(s.account.id); this.env.backend.cancelRun(id, s.account.id).catch((e) => this.env.log(`Lauf ${id}: Eintrag bleibt`, e)); } // ging im letzten Augenblick
@@ -214,6 +218,9 @@ export class Room {
     if (run && w && !run.settling) { if (w.over) { run.endedAt ||= now; if (w.state.run.endT >= AFTER || (now - run.endedAt > AFTER * 1000 && !w.links.some((l) => l.connected))) void this.settle(run); } else if (now - run.savedAt > CHECKPOINT || (run.cleared !== w.state.run.cleared.length && now - run.savedAt > 2000)) this.save(run); }
     if (!this.online.length) { const since = this.emptyAt || now; if (now - since > (run ? rejoinRun : emptyRoom) * 1000) void this.end('timeout'); return; }
     if (now - this.activeAt > (run ? idleRun : emptyRoom) * 1000) return void this.end('timeout');
+    // Die Leitung eines Getrennten geht früh weiter: Sein Platz bleibt, aber niemand soll seinetwegen festsitzen. Im Lauf nur an einen, der mitspielt. In der Lobby
+    // sperrt er niemanden (alle Bereiten brechen von selbst auf) und schickt oft gerade den Link herum: Dort behält er sie, solange sein Platz gilt.
+    const lead = this.lead; if (lead && !lead.conn && this.phase !== 'lobby' && now - lead.lostAt > LIMITS.leaderAway * 1000 && (!run || this.online.some((s) => s.link))) { this.handOver(); this.changed(); }
     for (const s of [...this.seats]) { const frist = (run && s.link ? rejoinRun : rejoinHub) * 1000; if (s.conn ? run && s.link && !s.link.entered && now - s.outAt > ENTER + frist : now - s.lostAt > frist) this.remove(s, 'timeout'); }
   }
   /** Jemand hat etwas bewirkt. In einer Expedition zählt allein echte Eingabe (`care`), sonst hielte jede Nachricht sie am Leben. */

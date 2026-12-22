@@ -71,7 +71,7 @@ describe('Stände', () => {
 
 describe('Nachgestelltes Konto', () => {
   const PW = 'nebel-ueber-dem-moor', make = () => { const a = createFakeAccount({ now: () => now }); fillFake(a); return a; };
-  type Call = Exclude<FakeAction, 'forgetDevice'>; const calls: Record<Call, (a: ReturnType<typeof make>) => Promise<{ ok: boolean }>> = {
+  type Call = Exclude<FakeAction, 'forgetDevice' | 'playAsGuest'>; const calls: Record<Call, (a: ReturnType<typeof make>) => Promise<{ ok: boolean }>> = {
     register: (a) => a.register('Morgana', PW), login: (a) => a.login('astra', 'mondlicht'), recover: (a) => a.recover('Astra', a.ctl.accounts.get('astra')!.code.toLowerCase(), PW), logout: (a) => a.logout(), logoutAll: (a) => a.logoutAll(), changePassword: (a) => a.changePassword('mondlicht', PW), newRecoveryCode: (a) => a.newRecoveryCode('mondlicht'),
     deleteAccount: (a) => a.deleteAccount('mondlicht'), devices: (a) => a.devices(), choose: (a) => { a.offerLocal(); return a.choose('later'); }, syncNow: (a) => a.syncNow(), versions: (a) => a.versions(), restoreVersion: (a) => a.restoreVersion(33),
   };

@@ -4,9 +4,10 @@
  */
 import type { BuildingId, CompanionId, DifficultyId, RegionId } from '../../src/contracts/ids';
 import type { RunReceipt, RunResult } from '../../src/contracts/net';
+import type { NavBase } from '../../src/sim/ai/nav';
 import type { LevelMap, MapSpec, PlayerSetup } from '../../src/contracts/sim';
 
-export interface RoomAccount { /** Kennung, unter der der Dienst das Konto führt */ id: string; /** Kennung, die der Browser kennt */ publicId?: string; name: string; /** Kennung der Anmeldung (Gerät), damit Abmelden nur dieses Gerät trennt */ session: string }
+export interface RoomAccount { /** Kennung, unter der der Dienst das Konto führt */ id: string; /** Kennung, die der Browser kennt */ publicId?: string; name: string; /** Kennung der Anmeldung (Gerät), damit Abmelden nur dieses Gerät trennt */ session: string; /** Anschluss, von dem die Verbindung kommt; nur im Speicher, nie abgelegt */ from?: string }
 /** Charakter samt dem, was er in einen Raum mitbringt; vollständig aus dem gespeicherten Stand gerechnet */
 export interface Hero {
   characterId: string; /** Fassung, aus der gerechnet wurde */ rev: number; setup: PlayerSetup;
@@ -14,12 +15,14 @@ export interface Hero {
 }
 export interface RunStart { runId: string; region: RegionId; difficulty: DifficultyId; seed: number; startedAt: number; players: { accountId: string; characterId: string }[] }
 /** Raum über einen Neustart des Dienstes hinweg */
-export interface RoomRecord { code: string; leader: number; seats: { slot: number; account: { id: string; name: string }; characterId: string; companion: CompanionId; joinedAt: number }[] }
+export interface RoomRecord { code: string; leader: number; seats: { slot: number; account: { id: string; name: string }; characterId: string; companion: CompanionId; joinedAt: number }[]; /** von der Leitung gewiesene Konten */ barred?: string[] }
+/** Karte, dazu das vorgerechnete Wegenetz: Ohne es baut der erste Schritt der Welt das Netz im Hauptfaden (50 bis 70 ms). */
+export interface PreparedMap { map: LevelMap; nav?: NavBase }
 
 export interface RoomBackend {
   /** `buildSetup` aus dem gespeicherten Stand, mindestens Fassung `rev`. no_save: noch nichts gespeichert; no_character: diesen Charakter gibt es dort nicht. */
   hero(accountId: string, characterId: string, rev?: number): Promise<Hero | 'no_save' | 'no_character'>;
-  /** Karte erzeugen, möglichst außerhalb des Hauptfadens (75 bis 350 ms) */ map(spec: MapSpec): Promise<LevelMap>;
+  /** Karte erzeugen, möglichst außerhalb des Hauptfadens (75 bis 350 ms) */ map(spec: MapSpec): Promise<PreparedMap>;
   /** Lauf mit offenem Eintrag je Spieler anlegen; erst danach beginnt er */ openRun(run: RunStart): Promise<void>;
   /** Dieser Spieler ging, bevor der Lauf begann: Eintrag ohne Abrechnung entfernen */ cancelRun(runId: string, accountId: string): Promise<void>;
   /** Zwischenstand gegen Absturz: Wird beim nächsten Start als „getrennt“ verbucht, falls der Lauf offen blieb. */ checkpoint(runId: string, results: { accountId: string; result: RunResult }[]): Promise<void>;

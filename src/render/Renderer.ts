@@ -9,6 +9,7 @@ import { createFx, type Fx } from './fx';
 import { createBackdrop, type BackdropScene } from './backdrop';
 import { CameraRig } from './camera';
 import { LightPool } from './core/lights';
+import { installShadowOnly } from './core/shadowOnly';
 import { createTextures, type BakedTextures } from './core/textures';
 import { createWorldUniforms } from './core/world';
 import { Post } from './post';
@@ -16,10 +17,11 @@ import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessTier, pixelScale, qualityFor, type QualitySettings, type Tier } from './quality';
 import { SightWindows } from './sight';
 import { FigureStage } from './stage';
+import { Warmup } from './warm';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
 class Renderer implements RenderApi {
-  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q); private sight = new SightWindows(this.scene, this.u);
+  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup();
   private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private mats: EnvDeps['mats'] = new Map();
   private back: BackdropScene | null = null; private backSpec: Backdrop | null = null;
   private q: QualitySettings; private gov: Governor; private device: Tier; private choice: SettingsSave['quality'] | null = null; private setZoom = NaN;
@@ -27,7 +29,7 @@ class Renderer implements RenderApi {
   perf: PerfInfo = { fps: 60, frameMs: 16, tier: 'medium', drawCalls: 0, triangles: 0, pixelRatio: 1, memoryMb: 0 };
 
   constructor(canvas: HTMLCanvasElement) {
-    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NeutralToneMapping;
+    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; installShadowOnly(gl); gl.toneMapping = THREE.NeutralToneMapping;
     this.device = guessTier(deviceInfo(gl.getContext())); this.gov = new Governor(true, this.device); this.q = qualityFor(this.device);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.tellLost(true); });
@@ -35,11 +37,12 @@ class Renderer implements RenderApi {
     this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
+  seats?: RenderApi['seats'];
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
   private makeFx() {
     return createFx({
-      scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.stage.figs.get(id), heightAt: (x, z) => this.env?.field.heightAt(x, z) ?? 0,
+      scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.stage.figs.get(id), heightAt: (x, z) => this.env?.field.heightAt(x, z) ?? 0, seats: () => this.seats?.() ?? [],
       shake: (x, z, p) => this.rig.shake(x, z, p), kick: (d, a) => this.rig.kick(d, a), hitstop: (ids, t) => this.stage.hitstop(ids, t),
       flash: (c, s, d) => this.post?.flash(c, this.rig.reduced ? Math.min(0.12, s * 0.3) : s, d),
       shock: (x, z, s) => { if (this.rig.reduced) return; const p = this.worldToScreen(x, 0.5, z); this.post?.shock(p.x / innerWidth, 1 - p.y / innerHeight, s); },
@@ -60,12 +63,12 @@ class Renderer implements RenderApi {
   private dropMaterials() { for (const m of this.mats.values()) m.dispose(); this.mats.clear(); }
   applySettings(s: SettingsSave) {
     if (s.cameraZoom !== this.setZoom) this.rig.zoom = this.setZoom = s.cameraZoom; // von Hand gewählter Zoom bleibt bei anderen Änderungen; cameraYaw alter Spielstände wird ignoriert
-    this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion;
+    this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion; this.rig.mirrored = s.touch.mirrored;
     if (s.quality !== this.choice) { this.choice = s.quality; const t = s.quality === 'auto' ? this.device : s.quality; this.gov = new Governor(s.quality === 'auto', t); this.setTier(t); this.resize(); }
   }
   resize() {
     const w = innerWidth, h = innerHeight, p = pixelScale(w, h, devicePixelRatio, this.q, this.gov.scale), r = p.ratio, canvas = this.post ? p.base : r; this.gov.min = p.min;
-    if (this.gl.getPixelRatio() !== canvas) this.gl.setPixelRatio(canvas); this.gl.setSize(w, h, false); this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r;
+    if (this.gl.getPixelRatio() !== canvas) this.gl.setPixelRatio(canvas); this.gl.setSize(w, h, false); this.rig.touch = matchMedia('(pointer: coarse)').matches; this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r;
     engraveUniforms.uResolution.value.set(w * r, h * r); engraveUniforms.uLinePx.value = Math.max(4.4, 4.6 * r); engraveUniforms.uOutlinePx.value = Math.max(1.1, 1.25 * r);
   }
 
@@ -77,7 +80,7 @@ class Renderer implements RenderApi {
     // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze
     this.env.update(0.016, this.rig.focus, null, this.rig.cam); this.compile(this.scene, this.rig.cam);
   }
-  private compile(scene: THREE.Scene, cam: THREE.Camera) { if (this.post) this.post.warm(this.gl, scene, cam); else this.gl.compile(scene, cam); this.gl.shadowMap.needsUpdate = true; this.gov.rest(3); }
+  private compile(scene: THREE.Scene, cam: THREE.Camera) { if (this.post) this.post.warm(this.gl, scene, cam); else this.gl.compile(scene, cam); this.gl.shadowMap.needsUpdate = true; this.warmup.reset(); this.gov.rest(3); }
   setBackdrop(b: Backdrop | null) {
     this.back?.dispose(); this.back = null; this.backSpec = b; if (!b) { if (this.env) this.post?.theme(this.env.theme); return; }
     this.back = createBackdrop(b, this.deps); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back) this.compile(this.back.scene, this.back.camera);
@@ -97,6 +100,7 @@ class Renderer implements RenderApi {
       if (s) { this.stage.sync(s, dt); danger = s.state.mood.danger; }
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus);
     }
+    if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); gl.info.reset(); }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
     this.cpu = performance.now() - now; this.measure(ms);
   }
