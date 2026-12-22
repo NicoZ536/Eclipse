@@ -80,10 +80,10 @@ export function createHud(ui: Ui): View {
       f.stage = titles.big || intro.playing; setClass(el, 'titled', f.stage);
       if (space.stale) measureSpace(space, ui.root);
       f.cam.read(look, f.eye.x, f.eye.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.eye); space.claim(hero.x, hero.y, hero.w, hero.h); // der Held in der Bildmitte bleibt frei
-      active().frame?.(f); for (const p of parts) p.frame?.(f); sketch.step(f.dt, f.calm);
+      active().frame?.(f); for (const p of parts) p.frame?.(f); sketch.step(f.dt, f.calm); setClass(document.body, 'caught', !f.touch && !!ui.input.targetId); // Zeiger zeigt, dass der nächste Hieb ein Ziel hat
       setClass(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setClass(el, 'over', session.state.run.phase === 'victory' || session.state.run.phase === 'failed'); setClass(el, 'cinema', intro.playing); setClass(el, 'fallen', f.me.downed && !f.me.dead);
       const dead = f.me.dead && f.eye !== f.me; if (el.classList.contains('dead') !== dead) { setClass(el, 'dead', dead); space.stale = true; } setClass(el, 'turning', watch.turning);
     },
-    dispose() { for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
+    dispose() { document.body.classList.remove('caught'); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };
 }

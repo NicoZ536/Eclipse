@@ -8,7 +8,7 @@ import type { Ui } from '../core/ctx';
 import { h, setClass, type Child } from '../core/dom';
 import { nearestFallen } from '../core/party';
 import { reviveTarget } from './prompt';
-import { alive, keyFor, type HudFrame, type HudPart } from './frame';
+import { alive, setKey, type HudFrame, type HudPart } from './frame';
 import { HintGuide, type HintId, type HintSense } from './hintlogic';
 
 type Say = (k: (a: ActionId) => Child, moveKeys: Child, n: Now) => Child[];
@@ -48,7 +48,7 @@ export class Hints implements HudPart {
   /** Wer liegt und wartet noch auf Hilfe? Nur zu mehreren muss der Hinweis einen Namen nennen. */
   private fallen() { const f = this.f; return f && f.party.length > 1 ? needsHelp(f)?.name ?? '' : ''; }
   private paint(id: HintId) {
-    const { ui } = this, k = (a: ActionId) => h('kbd', keyFor(ui, a)), pad = ui.input.device === 'gamepad', touch = ui.root.classList.contains('touch'), move = pad ? h('kbd', 'L') : h('span.keys', k('up'), k('left'), k('down'), k('right'));
+    const { ui } = this, k = (a: ActionId) => setKey(h('kbd'), ui, a), pad = ui.input.device === 'gamepad', touch = ui.root.classList.contains('touch'), move = pad ? h('kbd', 'L') : h('span.keys', k('up'), k('left'), k('down'), k('right'));
     const now: Now = { side: ui.app.settings.touch.mirrored ? 'rechts' : 'links', thing: this.thing?.prompt ?? '', hold: (this.thing?.hold ?? 0) > 0, near: !!this.f && !!reviveTarget(this.f), who: this.fallen(), shield: (this.f?.me.setup?.weapon ?? this.f?.me.look?.weapon) === 'sword_shield' }, t = TEXT[id][1], text = typeof t === 'string' ? t : t(now);
     if (touch) { if (this.el.textContent !== text) this.el.replaceChildren(h('span', text)); } else this.el.replaceChildren(h('span', TEXT[id][0](k, move, now)));
   }

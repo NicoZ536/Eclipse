@@ -32,6 +32,7 @@ import './styles/buildings.css';
 import './styles/talk.css';
 import './styles/account.css';
 import './core/shell.css';
+import './cursor/cursor.css';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, lobby: lobbyScreen, result: resultScreen };
 /** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open' };
@@ -136,7 +137,7 @@ class UiShell implements Ui {
   /** Solange etwas offen ist, ruht die Spielsteuerung. Anhalten darf nur eine Welt auf diesem Gerät ohne weitere Menschen; in Räumen läuft sie weiter. */
   private syncInput() {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), game = this.app.screen === 'game';
-    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.ground(); this.seal();
+    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); document.body.classList.toggle('fight', game && !busy && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
     if (game) this.app.setPaused(busy && worldRests(this.app.session)); this.hush();
     this.render.calm?.(busy); // auch in Räumen, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
@@ -211,7 +212,7 @@ class UiShell implements Ui {
   }
   /** `touch`/`mouse`/`gamepad` am Wurzelelement folgen dem zuletzt benutzten Gerät. */
   private device = '';
-  private syncDevice() { const d = this.input.device ?? (this.input.touch ? 'touch' : 'mouse'); if (d === this.device) return; this.device = d; for (const k of ['touch', 'mouse', 'gamepad']) this.root.classList.toggle(k, k === d); this.hud?.update?.(); }
+  private syncDevice() { const d = this.input.device ?? (this.input.touch ? 'touch' : 'mouse'); if (d === this.device) return; this.device = d; for (const k of ['touch', 'mouse', 'gamepad']) this.root.classList.toggle(k, k === d); document.body.classList.toggle('padded', d === 'gamepad'); this.hud?.update?.(); }
   /** Wer im System weniger Bewegung wünscht, muss es hier nicht noch einmal suchen. Übernommen wird das genau einmal je Gerät und bei jeder Änderung im System; sonst entscheidet der Schalter in den Einstellungen. */
   private followSystem() {
     const q = matchMedia('(prefers-reduced-motion: reduce)'), take = () => { if (this.app.settings.reducedMotion !== q.matches) this.app.updateSettings((s) => { s.reducedMotion = q.matches; }); };

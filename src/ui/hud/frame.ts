@@ -43,4 +43,12 @@ export const heroColor = (f: HudFrame, id: number) => (id === f.me.id ? 'var(--g
 export const dip = (el: Element, ms = 220) => el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' });
 
 /** Beschriftung einer Aktion auf dem zuletzt benutzten Gerät. */
+/** Maustasten als Bild: `RMT` erklärt sich nicht von selbst. */
+const mouseSign = (b: number) => `<svg class="mouse-key" viewBox="0 0 14 18" aria-hidden="true"><path class="on" d="${['M7 1.2H6A4.6 4.6 0 0 0 1.4 5.8V8H7Z', 'M5.4 2.6h3.2v4.6H5.4Z', 'M7 1.2h1a4.6 4.6 0 0 1 4.6 4.6V8H7Z'][b]}"/><path class="out" d="M6 1.2h2a4.6 4.6 0 0 1 4.6 4.6v6.4a4.6 4.6 0 0 1-4.6 4.6H6a4.6 4.6 0 0 1-4.6-4.6V5.8A4.6 4.6 0 0 1 6 1.2ZM1.4 8h11.2M7 1.2V8"/></svg>`;
+const MOUSE_NAME = ['Linke Maustaste', 'Mittlere Maustaste', 'Rechte Maustaste'];
+/** Beschriftet ein `kbd` mit der Taste der Aktion, Maustasten gezeichnet. */
+export function setKey<T extends HTMLElement>(el: T, ui: Ui, a: ActionId): T {
+  const code = ui.input.device === 'gamepad' ? '' : ui.app.settings.keys[a], b = ['Mouse0', 'Mouse1', 'Mouse2'].indexOf(code), text = b < 0 ? keyFor(ui, a) : MOUSE_NAME[b]!; if (el.dataset.key === text) return el; el.dataset.key = text;
+  if (b < 0) { el.textContent = text; el.removeAttribute('aria-label'); } else { el.innerHTML = mouseSign(b); el.setAttribute('aria-label', text); } el.classList.toggle('mouse-kbd', b >= 0); return el;
+}
 export const keyFor = (ui: Ui, a: ActionId) => (ui.input.device === 'gamepad' ? PAD_LABEL[a] : keyLabel(ui.app.settings.keys[a]));

@@ -13,7 +13,7 @@ import { idleActor, npcFigure } from './npc';
 
 /** Darstellung eines Interaktionsobjekts. */
 export interface View { root: THREE.Group; /** Radius des Bodenrings, 0 = keiner */ ring: number; /** noch benutzbar */ usable(i: Interactable): boolean; draw(i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera): void; /** Nähe des Helden 0..1, setzt die Verwaltung */ near: number; dispose(): void }
-const QUAD = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), DISC = new THREE.PlaneGeometry(1, 1);
+const QUAD = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), DISC = new THREE.PlaneGeometry(1, 1); for (const g of [QUAD, DISC]) g.deleteAttribute('normal'); // siehe createMaterials
 
 /** Setzt ein Objekt aus Modellteilen und Effektflächen zusammen und räumt sie wieder auf. */
 export class Rig {
