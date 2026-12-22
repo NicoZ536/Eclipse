@@ -13,7 +13,7 @@ export const iconBtn = (ui: Ui, name: string, title: string, onclick: () => void
   h<HTMLButtonElement>('button.icon-btn', { type: 'button', title, 'aria-label': title, class: cls, onclick: () => { ui.click(); onclick(); } }, icon(name));
 
 export function toggle(ui: Ui, value: boolean, set: (v: boolean) => void, label: string) {
-  const b = h<HTMLButtonElement>('button.toggle', { type: 'button', role: 'switch', 'aria-checked': String(value), 'aria-label': label, 'data-fk': 'tg-' + label, onclick: () => { ui.click(); value = !value; b.setAttribute('aria-checked', String(value)); set(value); } }, h('i'));
+  const b = h<HTMLButtonElement>('button.toggle', { type: 'button', role: 'switch', 'aria-checked': String(value), 'aria-label': label, 'data-fk': 'tg-' + label, onclick: () => { value = !value; ui.audio.ui(value ? 'ui_toggle_on' : 'ui_toggle_off'); b.setAttribute('aria-checked', String(value)); set(value); } }, h('i'));
   return b;
 }
 export function slider(value: number, o: { min: number; max: number; step: number; label: string; show(v: number): string }, set: (v: number) => void) {
@@ -23,10 +23,10 @@ export function slider(value: number, o: { min: number; max: number; step: numbe
   paint(); return h('div.slider', inp, out);
 }
 export function segmented<T extends string>(ui: Ui, options: { id: T; label: string }[], value: T, set: (v: T) => void, label: string) {
-  return h('div.segmented', { role: 'radiogroup', 'aria-label': label }, options.map((x) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(x.id === value), 'data-fk': `${label}-${x.id}`, onclick: () => { ui.click(); set(x.id); } }, x.label)));
+  return h('div.segmented', { role: 'radiogroup', 'aria-label': label }, options.map((x) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(x.id === value), 'data-fk': `${label}-${x.id}`, onclick: () => { ui.audio.ui('ui_tab'); set(x.id); } }, x.label)));
 }
 export function tabs<T extends string>(ui: Ui, list: { id: T; label: string; icon: string; badge?: number }[], value: T, set: (v: T) => void) {
-  return h('nav.tabs', { role: 'tablist', 'data-keep': 'tabs' }, list.map((t) => h('button.tab', { type: 'button', role: 'tab', 'aria-selected': String(t.id === value), 'data-fk': 'tab-' + t.id, onclick: () => { ui.click(); set(t.id); } }, icon(t.icon), h('span', t.label), t.badge ? h('b.badge', t.badge) : null)));
+  return h('nav.tabs', { role: 'tablist', 'data-keep': 'tabs' }, list.map((t) => h('button.tab', { type: 'button', role: 'tab', 'aria-selected': String(t.id === value), 'data-fk': 'tab-' + t.id, onclick: () => { ui.audio.ui('ui_tab'); set(t.id); } }, icon(t.icon), h('span', t.label), t.badge ? h('b.badge', t.badge) : null)));
 }
 /** Fensterrahmen mit Kopfzeile. `tools` steht rechts neben dem Schließen-Knopf. */
 export function frame(ui: Ui, o: { title: string; icon: string; cls?: string; tools?: Child; tabs?: Child; close?: () => void }, body: Child): HTMLElement {

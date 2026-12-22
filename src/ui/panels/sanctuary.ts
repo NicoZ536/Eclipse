@@ -29,7 +29,7 @@ export function sanctuaryPanel(ui: Ui, arg?: string): View {
       h('dl.bl-steps', h('dt', cur.rank ? (cur.def.group ? 'Abgelegt' : `Rang ${cur.rank}`) : 'Jetzt'), h('dd', nbsp(cur.current ?? 'Noch dunkel.')), cur.next ? [h('dt.next', cur.def.group ? 'Der Schwur' : `Rang ${cur.rank + 1}`), h('dd.next', nbsp(cur.next))] : null), sworn ? h('p.bl-note', icon('warn'), `„${sworn.def.name}“ erlischt dabei ohne Ersatz.`) : null],
     actBar(ui, { label: max ? 'Vollendet' : cur.def.group ? 'Schwören' : cur.rank ? 'Verstärken' : 'Entzünden', icon: 'sanctuary', cost: cur.cost, block: cur.blocked, run: async () => {
       if (sworn && !(await ui.confirm({ title: 'Gelübde wechseln?', text: `Du schwörst „${cur.def.name}“.\n„${sworn.def.name}“ erlischt, und was es gekostet hat, kehrt nicht zurück.`, yes: 'Schwören', danger: true }))) return;
-      if (ui.act(buySanctuary(cur.def.id), undefined, 'levelup').ok) { lit = { id: cur.def.id, at: performance.now() }; view.redraw(); }
+      if (ui.act(buySanctuary(cur.def.id), undefined, 'ui_vow').ok) { lit = { id: cur.def.id, at: performance.now() }; view.redraw(); }
     } })), 'altar');
   };
   const barter = () => {
@@ -38,7 +38,7 @@ export function sanctuaryPanel(ui: Ui, arg?: string): View {
     const list = h('div.bl-grid.scroll', { 'data-keep': 'barter' }, chips('Du gibst', from, (r) => !p.resources[r], (r) => { if (r === to) to = from; from = r; }), chips('Du erhältst', to, (r) => r === from || !exchangeable(p, r), (r) => { to = r; }));
     if (!have) return split(list, hush('sanctuary', 'Leere Hände füllt auch das Feuer nicht.', 'Bring zuerst Vorräte von einer Expedition mit.'));
     const give = h('b'), get = h('b'), note = h('p.bl-note'); let lean = 0;
-    const act = btn(ui, 'Tauschen', () => { ui.act(exchange(from, to, lean), undefined, 'success'); }, { tone: 'primary', icon: 'swap', fk: 'act', sound: false });
+    const act = btn(ui, 'Tauschen', () => { ui.act(exchange(from, to, lean), undefined, 'ui_coin_pay'); }, { tone: 'primary', icon: 'swap', fk: 'act', sound: false });
     const show = (v: number) => { const out = exchangeYield(p, from, to, v); lean = out ? leanAmount(p, from, to, v) : v; give.textContent = num(lean); get.textContent = num(out); act.disabled = out < 1; note.textContent = out < 1 ? `Für ${RESOURCE_NAME[to]} ist das zu wenig.` : lean < v ? `${num(v - lean)} bleiben dir, sie brächten nichts ein.` : 'Der Rest verbrennt im Altarfeuer. Ein ausgebautes Heiligtum tauscht besser.'; };
     const bar = slider(amount, { min: 1, max: Math.max(1, have), step: 1, label: 'Menge', show: (v) => num(v) }, (v) => { share = v / have; show(v); }); show(amount);
     const jump = (label: string, f: number) => btn(ui, label, () => { share = f; view.redraw(); }, { cls: 'quiet', fk: 'jump' + f });
