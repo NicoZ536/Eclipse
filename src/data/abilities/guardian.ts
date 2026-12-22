@@ -11,7 +11,7 @@ import { healActor } from '../../sim/combat/damage';
 import { fv } from '../../sim/combat/effects';
 import { inside } from '../../sim/combat/zones';
 import { integrate } from '../../sim/movement';
-import { alliesNear, burst, dash, field, grantShield, partnerOf } from '../../sim/combat/kit';
+import { alliesNear, burst, dash, field, grantShield, partnerOf, foesNear } from '../../sim/combat/kit';
 import { lend, OATH, ward, WRATH, type Wrath } from '../effects/guardian';
 import { ability, cone, grow, hit, rect, st, ultimate } from './build';
 
@@ -71,7 +71,7 @@ reg(Abilities,
   ability({ id: 'challenge', name: 'Herausforderung', desc: 'Dein Ruf zwingt alle Gegner im Umkreis von 8 m, 4 s lang dich anzugreifen; nur Bosse widerstehen. Je Gegner erhältst du 6 s lang einen Schild über 6 % deines Lebens, höchstens 30 %.',
     cooldown: 14, energy: 15, windup: 0.12, active: 0.1, recover: 0.2, anim: 'shout', move: 0.5, aim: 'self', range: 6, tags: ['aoe', 'taunt'],
     onActive: (c) => {
-      const { w, a, def } = c, r = 8 * grow(c), foes = w.enemiesOf(a, a.x, a.z, r), roar = fv(a, 'g_roar_dmg') / 100;
+      const { w, a, def } = c, r = 8 * grow(c), foes = foesNear(w, a, a.x, a.z, r), roar = fv(a, 'g_roar_dmg') / 100;
       w.emit({ type: 'fx', fx: 'challenge', x: a.x, z: a.z, r, element: 'physical' }); shake(w, a, 0.25);
       for (const e of foes) w.status(e, 'taunt', 4, { src: a });
       if (foes.length) grantShield(w, a, a, a.stats.maxHp * Math.min(0.3, 0.06 * foes.length), 6);
@@ -87,7 +87,7 @@ reg(Abilities,
     },
     onTick: (c) => {
       const { w, a, def, aim } = c, m = a.mem.g_charge as { hit: number[] }; if (!a.mem.dash) return;
-      for (const e of w.enemiesOf(a, a.x + sin(aim) * 0.5, a.z + cos(aim) * 0.5, 1.3 * grow(c))) {
+      for (const e of foesNear(w, a, a.x + sin(aim) * 0.5, a.z + cos(aim) * 0.5, 1.3 * grow(c))) {
         if (m.hit.includes(e.id)) continue;
         m.hit.push(e.id); if (m.hit.length === 1) shake(w, a, 0.3);
         // Stoßrichtung von schräg hinten: nach vorn und zur Seite
