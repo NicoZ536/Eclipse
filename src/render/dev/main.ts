@@ -13,7 +13,7 @@ const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'wo
 const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 } };
 const s = new LocalSession(spec, buildSetup(newProfile(), newCharacter('Test', 'guardian')), null), st: WorldState = s.world.state;
 const test = testMap(region); if (!real) { Object.assign(s.world.map, test); st.interactables = []; st.gates = []; st.actors = st.actors.filter((a) => a.id === s.localId); }
-const map: LevelMap = s.world.map, r = createRenderer(document.getElementById('game') as HTMLCanvasElement), set = defaultSettings(); r.applySettings(set); const t0 = performance.now(); r.setLevel(map); const buildMs = performance.now() - t0;
+const map: LevelMap = s.world.map, r = createRenderer(document.getElementById('game') as HTMLCanvasElement), set = defaultSettings(); set.quality = (p.get('q') ?? 'high') as typeof set.quality; r.applySettings(set); (r as any).gov.frame = () => 'none'; const t0 = performance.now(); r.setLevel(map); const buildMs = performance.now() - t0;
 const me = st.actors.find((a) => a.id === s.localId)!;
 const view: GameSession = { role: 'solo', state: st, map, localId: s.localId, alpha: 1, update() {}, drain: () => [], command() {}, dispose() {} };
 const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };

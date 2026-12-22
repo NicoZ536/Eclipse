@@ -1,0 +1,77 @@
+import * as THREE from 'three';
+import type { FxCtx } from './types';
+
+/** Gemeinsame Uniforms der Effektnetze. uFxT = Effektzeit in Sekunden. */
+export interface FxUniforms { [k: string]: THREE.IUniform }
+export function fxUniforms(ctx: FxCtx, time: THREE.IUniform): FxUniforms {
+  return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon };
+}
+
+/** Einheitlicher Ausgang: Tonemapping auf der unvermischten Farbe, danach Vormultiplikation. So stimmt es mit und ohne Nachbearbeitung. */
+export const FX_OUT = /* glsl */`
+void fxOut(vec3 c, float a, float add){
+ a = clamp(a, 0., 1.); gl_FragColor = vec4(c, 1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1. - add)); }
+`;
+/** Zur Kamera gezogene Tiefe: Effekte schneiden Boden und Figuren nicht hart an, bleiben aber hinter Wänden. */
+export const FX_PULL = /* glsl */`
+vec4 fxProject(vec4 mv, float pull){ vec4 g = projectionMatrix * mv; vec4 z = projectionMatrix * vec4(mv.xy, mv.z + pull, 1.); g.z = z.z / z.w * g.w; return g; }
+float fxHash(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
+`;
+
+export function fxMaterial(u: FxUniforms, vertexShader: string, fragmentShader: string, o: Partial<THREE.ShaderMaterialParameters> = {}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: u, vertexShader: FX_PULL + vertexShader, fragmentShader: FX_OUT.trimStart() + fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, premultipliedAlpha: true,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, ...o,
+  });
+}
+
+/**
+ * Ringpuffer über einem instanzierten Netz mit einem verschränkten Attributpuffer. Einträge sind zustandslos (Startwerte + Zeit);
+ * hochgeladen werden nur neue Bereiche. Leert sich von selbst: ist alles abgelaufen, wird das Netz unsichtbar und der Ring beginnt von vorn.
+ * Die ersten `held` Plätze sind für Einträge reserviert, die jedes Bild neu geschrieben werden.
+ */
+export class FxPool {
+  readonly data: Float32Array; readonly mesh: THREE.Mesh; private buf: THREE.InstancedInterleavedBuffer; private geo: THREE.InstancedBufferGeometry;
+  private head: number; private high: number; private from = -1; private end = 0; private warm = 3; private heldNow = 0; private heldLast = 0;
+  constructor(private scene: THREE.Object3D, base: THREE.BufferGeometry, readonly mat: THREE.Material, readonly cap: number, readonly stride: number, names: string[], order: number, private held = 0) {
+    this.data = new Float32Array(cap * stride); this.buf = new THREE.InstancedInterleavedBuffer(this.data, stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
+    this.geo = new THREE.InstancedBufferGeometry(); this.geo.index = base.index; for (const k in base.attributes) this.geo.setAttribute(k, base.attributes[k]!);
+    names.forEach((n, i) => this.geo.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
+    this.head = this.high = held; this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.matrixAutoUpdate = false; this.clear(); scene.add(this.mesh);
+  }
+  /** Belegt den nächsten Platz und liefert den Schreibversatz; `until` = Ablaufzeit. */
+  next(until: number): number {
+    if (this.from < 0) this.from = this.head;
+    const i = this.head; this.head++; if (this.head > this.high) this.high = this.head; if (until > this.end) this.end = until;
+    if (this.head >= this.cap) { this.range(this.from, this.cap); this.head = this.held; this.from = this.held; }
+    return i * this.stride;
+  }
+  /** Platz, der nur für das laufende Bild gilt; -1 wenn keiner frei ist. */
+  hold(): number { return this.heldNow < this.held ? this.heldNow++ * this.stride : -1; }
+  private range(a: number, b: number) { if (b > a) { this.buf.addUpdateRange(a * this.stride, (b - a) * this.stride); this.buf.needsUpdate = true; } }
+  /** Vor dem Zeichnen: Änderungen anmelden, Sichtbarkeit und Anzahl setzen. */
+  flush(now: number) {
+    if (this.from >= 0) { this.range(this.from, this.head); this.from = -1; }
+    if (this.held) { for (let i = this.heldNow; i < this.heldLast; i++) this.data[i * this.stride + 3] = -1e6; this.range(0, Math.max(this.heldNow, this.heldLast)); this.heldLast = this.heldNow; }
+    const live = now < this.end; if (!live) this.head = this.high = this.held;
+    this.geo.instanceCount = live ? this.high : this.heldNow; this.mesh.visible = live || this.heldNow > 0; this.heldNow = 0;
+    // Shader in den ersten Bildern mit einem toten Eintrag vorwärmen, damit der erste Treffer nicht ruckelt
+    if (this.warm > 0) { this.warm--; if (!this.mesh.visible) { this.geo.instanceCount = 1; this.mesh.visible = true; } }
+  }
+  get count() { return this.mesh.visible ? this.geo.instanceCount : 0; }
+  clear() { for (let i = 0; i < this.cap; i++) this.data[i * this.stride + 3] = -1e6; this.buf.clearUpdateRanges(); this.buf.needsUpdate = true; this.head = this.high = this.held; this.from = -1; this.end = 0; this.heldNow = this.heldLast = 0; this.mesh.visible = false; this.geo.instanceCount = 0; }
+  dispose() { this.scene.remove(this.mesh); this.geo.dispose(); this.mat.dispose(); }
+}
+
+/** Band aus (cols+1)×(rows+1) Punkten; position = (Längsanteil 0..1, Queranteil 0..1, 0). */
+export function stripGeometry(cols: number, rows: number): THREE.BufferGeometry {
+  const p: number[] = [], ix: number[] = []; for (let y = 0; y <= rows; y++) for (let x = 0; x <= cols; x++) p.push(x / cols, y / rows, 0);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const a = y * (cols + 1) + x, b = a + cols + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g;
+}
+const cache = new Map<string, THREE.Color>();
+/** Lineare Farbe zu einem Hexwert, zwischengespeichert (keine Allokation je Partikel). */
+export function lin(hex: string): THREE.Color { let c = cache.get(hex); if (!c) { if (cache.size > 400) cache.clear(); c = new THREE.Color(hex); cache.set(hex, c); } return c; }

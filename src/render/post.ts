@@ -38,5 +38,6 @@ export class Post {
     for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]!; this.up.uniforms.tex!.value = m.texture; this.up.uniforms.px!.value.set(1 / m.width, 1 / m.height); pass(this.up, this.mips[i - 1]!); }
     u.tex!.value = this.rt.texture; u.bloom!.value = this.mips[0]!.texture; pass(this.fin, null); gl.autoClear = ac; return { calls: calls + 10, tris };
   }
+  /** Shader mit den Parametern des Szenenziels übersetzen */ warm(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera) { gl.setRenderTarget(this.rt); gl.compile(scene, cam); gl.setRenderTarget(null); }
   dispose() { this.rt.dispose(); for (const m of this.mips) m.dispose(); this.down.dispose(); this.up.dispose(); this.fin.dispose(); this.quad.geometry.dispose(); }
 }
