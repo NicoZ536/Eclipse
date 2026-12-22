@@ -1,0 +1,54 @@
+/** Nebelhexe: hager, Astgeweih mit Behang, Schleier vor dem Gesicht, triefendes Haar, Gewand aus Nebeltuch, Astrute mit fahlem Licht. */
+import { bipedRig, body, type V3 } from '../core/rig';
+import { Sculpt, noise3, type Paint, type Skin } from '../core/sculpt';
+import type { FigureModel } from '../model';
+import { arm, bone, cloth, foreFrame, glow, headShape, leather, neck, skin } from '../parts/body';
+import { chainSkin, skirtChains } from '../parts/gear';
+import { PI, bump, clawHand, lerp, profile, ropeRing, surface, tatter } from './enemies_a_util';
+
+/** Knorriger Ast mit Seitentrieben; jede Gabel wird dünner. */
+function branch(s: Sculpt, pts: V3[], r: number, p: Paint, sk: Skin, twigs: [number, V3, number][], noOcc = false) {
+  s.horn(pts, r, p, { skin: sk, seg: 6, steps: pts.length * 3, ribs: 0.12, taper: 1.5, hatch: 0, noOcc });
+  for (const [t, d, k] of twigs) { const f = t * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), a = pts[i]!, b = pts[i + 1]!, o: V3 = [0, 1, 2].map((j) => lerp(a[j]!, b[j]!, f - i)) as V3; s.horn([o, [o[0] + d[0] * 0.5, o[1] + d[1] * 0.35, o[2] + d[2] * 0.5], [o[0] + d[0], o[1] + d[1], o[2] + d[2]]], r * k, p, { skin: sk, seg: 5, steps: 4, ribs: 0.1, taper: 1.5, hatch: 0, noOcc }); }
+}
+export function mistWitch(detail: number): FigureModel {
+  const rig = bipedRig(body({ legU: 0.47, legL: 0.46, hipW: 0.085, shW: 0.158, shH: 0.2, neckH: 0.21, neck: 0.13, armU: 0.31, armL: 0.32, head: 0.225 })), H = rig.body.hipH, sh = rig.at('armL')[1], c = rig.at('head'), h = rig.body.head;
+  const robe = { y0: H + 0.05, y1: 0.05, r0: [0.115, 0.095] as [number, number], r1: [0.33, 0.36] as [number, number], n: 6, segs: 3 }, rn = skirtChains(rig, { ...robe, gravity: 4, drag: 3 });
+  const hair: V3[] = [[0, c[1] + h * 0.5, -0.1], [0, sh - 0.05, -0.17], [0, H + 0.05, -0.2], [0, H - 0.25, -0.24]]; rig.chain('ha', 'head', hair, { stiff: 0.06, gravity: 8, drag: 3, pad: 0.05, radial: [0, 0, -1] });
+  const veil: V3[] = [[0, c[1] + h * 0.72, h * 0.5], [0, c[1] + h * 0.1, h * 0.62], [0, sh - 0.08, 0.17]]; rig.chain('ve', 'head', veil, { stiff: 0.16, gravity: 6, drag: 3, pad: 0.03, radial: [0, 0, 1] });
+  for (const [S, m] of [['L', 1], ['R', -1]] as const) { const a = rig.at('hand' + S), f = rig.at('fore' + S); rig.chain('slv' + S, 'fore' + S, [[lerp(f[0], a[0], 0.7), lerp(f[1], a[1], 0.7), -0.02], [a[0] + m * 0.02, a[1] - 0.12, -0.05], [a[0] + m * 0.02, a[1] - 0.34, -0.07]], { stiff: 0.05, gravity: 7, drag: 3, pad: 0.02 }); }
+  const s = new Sculpt(rig, detail), fog = cloth('#8b98a0', '#c3cdc6', { noise: 0.2 }), slate = cloth('#4e5663', '#7d8a90', { noise: 0.25 }), pale = skin('#c3c4b4', '#8f9488'), wet: Paint = cloth('#2e3540', '#50605f', { noise: 0.3 }), bark = leather('#6b5a48', '#9b8a6c', { noise: 0.35 }), gauze = cloth('#b9c3bd', '#dfe3d6', { noise: 0.1 }), moss = cloth('#5f6b50', '#7c8662'), fahl = glow('#bfeedd', 0.95), eye = glow('#bfeedd', 1);
+  const Y = (t: number) => H + (sh - H) * t, P = profile([[Y(-0.2), 0.1, 0.085, 0.09, 0], [Y(0), 0.112, 0.085, 0.095, 0], [Y(0.28), 0.084, 0.068, 0.076, 0], [Y(0.65), 0.122, 0.1, 0.1, 0], [Y(0.95), 0.125, 0.074, 0.095, -0.012], [Y(1.1), 0.066, 0.054, 0.062, -0.012], [Y(1.22), 0.042, 0.042, 0.042, -0.006]]);
+  surface(s, (u, v) => P(u * 2 * PI + PI, Y(lerp(-0.2, 1.22, v))), slate, { skin: ['hips', 'spine', 'chest'], nu: 14, nv: 9, from: [0, Y(0.5), 0], hatch: 0.6, shade: (u, v) => 0.9 + 0.2 * Math.cos(u * 2 * PI * 5) - 0.25 * bump(v, 0.35, 0.12) });
+  // gekreuzte Tuchbahnen über der Brust
+  for (const m of [1, -1]) s.cloth((u, v) => { const a = m * lerp(1.15, -0.95, v), q = P(a, Y(lerp(1.02, 0.12, v)) + (u - 0.5) * 0.13, 0.01 + (m > 0 ? 0.006 : 0) + 0.006 * Math.cos((u - 0.5) * 6)); return q; }, m > 0 ? fog : slate, { skin: ['spine', 'chest'], nu: 3, nv: 6, from: [0, Y(0.5), 0], thick: 0.006, hatch: 0.1, shade: (u) => 0.85 + 0.3 * Math.cos((u - 0.5) * 7) });
+  s.both(() => { arm(s, slate, { r: 0.78, sleeve: 0.35, to: 0.82 }); arm(s, pale, { r: 0.66, from: 0.7 }); clawHand(s, skin('#c3c4b4', '#5a6260'), { len: 0.17, r: 0.0115, k: 0.92, curl: 0.8 }); });
+  // weite Ärmel, hinten lang herabhängend
+  s.both(() => foreFrame(s, () => { const L = rig.body.armL, low = (u: number) => bump(Math.cos(u * 2 * PI - PI * 1.5), 1, 0.9); s.cloth((u, v) => { const a = u * 2 * PI, r = lerp(0.045, 0.085, v); return [Math.cos(a) * r, -L * (0.35 + v * 0.5) - v ** 2 * 0.3 * low(u), Math.sin(a) * r * 1.2 - 0.015 * v]; }, fog, { skin: (_x, _y, _z, u, v) => { const k = v ** 2 * low(u); return ['foreL', 1 - k, 'slvL0', k * (1 - v), 'slvL1', k * v]; }, nu: 10, nv: 4, from: [0, -L * 0.5, 0], wear: 0.14, thick: 0.008, hatch: 0.05, shade: (u, v) => 0.95 + 0.25 * Math.sin(u * 30) * v }); }));
+  // Robe: dunkle Unterlage, darüber helle, unten ausfasernde Nebelbahnen
+  const rob = (k: number) => (u: number, v: number): V3 => { const a = u * 2 * PI, f = 1 + 0.06 * v * Math.sin(a * 7 + 1) + 0.05 * v * Math.sin(a * 4), b = 0.1 * Math.sin(v * PI); return [Math.sin(a) * (lerp(robe.r0[0], robe.r1[0], v ** 1.15) + k) * f * (1 - b), lerp(robe.y0, robe.y1, v), Math.cos(a) * (lerp(robe.r0[1], robe.r1[1], v ** 1.15) + k) * f * (1 - b) - 0.05 * v * v]; };
+  s.cloth(rob(0), slate, { skin: chainSkin(rig, rn, true), nu: 20, nv: 7, from: [0, 0.6, 0], wear: 0.12, thick: 0.012, crease: 65, hatch: 0.05, shade: (u, v) => 0.95 + 0.4 * v * Math.sin(u * 2 * PI * 7 + 1) });
+  tatter(s, fog, rob(0.022), { skin: chainSkin(rig, rn, true), n: 9, nv: 6, from: [0, 0.6, 0], seed: 8, min: 0.45, tip: 0.35, p2: gauze, over: 0.05, lift: 0.07 });
+  ropeRing(s, P, () => H + 0.06, 0.014, bark, ['hips', 'spine'], 0.014, 12); for (const [a, l] of [[0.6, 0.2], [0.95, 0.14], [-0.8, 0.17]] as const) { const q = P(a, H + 0.05, 0.03); s.tube([q, [q[0] * 1.15, q[1] - l * 0.6, q[2] * 1.2], [q[0] * 1.2, q[1] - l, q[2] * 1.25]], 0.004, bark, { skin: 'hips', seg: 3, steps: 3 }); s.gem([q[0] * 1.2, q[1] - l - 0.025, q[2] * 1.25], 0.018, 0.03, bone(), { skin: 'hips', seg: 5 }); }
+
+  // Kopf hinter dem Schleier
+  neck(s, pale, 0.72); surface(s, headShape(s, { gaunt: 1.3, jaw: 0.7, nose: 1.2, cheek: 1.4, long: 1.05 }), pale, { skin: 'head', nu: 14, nv: 9, from: [0, c[1] + h * 0.46, c[2]] });
+  const vf = (u: number, v: number): V3 => { const x = u * 2 - 1, f = Math.min(1.999, v * 2), i = Math.floor(f), t = f - i, a = veil[i]!, b = veil[i + 1]!, w = lerp(0.42, 0.6, v) * h; return [x * w * (1 - 0.12 * bump(v, 0.55, 0.25)), lerp(a[1], b[1], t) - 0.02 * x * x, lerp(a[2], b[2], t) - x * x * h * 0.3 + 0.012 * Math.cos(x * 9) * v + 0.015 * bump(x, 0, 0.3) * bump(v, 0.35, 0.2)]; };
+  s.cloth(vf, gauze, { skin: chainSkin(rig, ['ve']), nu: 8, nv: 7, from: [0, c[1], -0.2], wear: 0.18, thick: 0.006, hatch: 0.02, shade: (u, v) => 1.05 + 0.3 * Math.sin(u * 26) * (0.3 + v) - 0.45 * bump(Math.abs(u - 0.5), 0.13, 0.09) * bump(v, 0.24, 0.1) });
+  s.both(() => s.ball([h * 0.13, c[1] + h * 0.45, h * 0.585], [h * 0.06, h * 0.03, h * 0.02], eye, { skin: 've0', seg: 7, rows: 3, noOcc: true, line: false }));
+  // Nasses Haar: geschichtete Strähnen
+  const hs = chainSkin(rig, ['ha']) as Extract<Skin, (...a: never[]) => unknown>; for (let i = 0; i < 9; i++) { const a = PI + (i - 4) * 0.42, x = Math.sin(a), z = Math.cos(a), l = 0.75 + 0.5 * noise3(i * 1.7, 3, 1) + (i === 4 ? 0.2 : 0), front = Math.abs(i - 4) > 3; const pts: V3[] = [[x * h * 0.16, c[1] + h * 1.0, z * h * 0.14], [x * h * 0.44, c[1] + h * 0.62, c[2] + z * h * 0.46], [x * h * 0.52, c[1] - h * 0.1, c[2] + z * h * 0.52], [x * 0.16, sh - 0.12, front ? 0.08 : -0.03 + z * 0.13], [x * 0.17, sh - 0.12 - l * 0.35, front ? 0.12 : -0.05 + z * 0.15], [x * 0.15, sh - 0.12 - l * 0.62, front ? 0.12 : -0.05 + z * 0.17]];
+    s.horn(pts, 0.046, wet, { skin: front ? ['head', 'chest', 'spine'] : (px, y, pz, u, v) => (y > c[1] + h * 0.2 ? ['head', 1] : hs(px, y, pz, u, Math.min(1, Math.max(0.06, (hair[0]![1] - y) / (hair[0]![1] - hair[3]![1]))))), seg: 5, steps: 9, flat: 0.42, taper: 2.4, hatch: 0 }); }
+  // Astgeweih, Reisigkranz, Behang
+  const crown = c[1] + h * 0.8; for (let i = 0; i < 9; i++) { const a = -1.9 + i * 0.475, b = a + 0.75; s.horn([[Math.sin(a) * h * 0.42, crown + 0.012 * (i % 3), c[2] + Math.cos(a) * h * 0.48], [Math.sin((a + b) / 2) * h * 0.52, crown + 0.03, c[2] + Math.cos((a + b) / 2) * h * 0.58], [Math.sin(b) * h * 0.56, crown + 0.07 + 0.02 * (i % 2), c[2] + Math.cos(b) * h * 0.62]], 0.014, bark, { skin: 'head', seg: 4, steps: 3, hatch: 0 }); }
+  branch(s, [[0.06, crown, 0.0], [0.15, crown + 0.12, -0.03], [0.27, crown + 0.2, -0.08], [0.31, crown + 0.36, -0.06], [0.42, crown + 0.5, -0.1]], 0.026, bark, 'head', [[0.28, [0.05, 0.17, 0.08], 0.7], [0.5, [0.17, 0.02, 0.06], 0.65], [0.62, [-0.09, 0.17, 0.03], 0.6], [0.78, [0.13, 0.05, -0.08], 0.5]]);
+  branch(s, [[-0.06, crown, 0.0], [-0.16, crown + 0.1, -0.05], [-0.24, crown + 0.24, -0.04], [-0.36, crown + 0.29, -0.1]], 0.026, bark, 'head', [[0.3, [-0.13, 0.03, 0.09], 0.65], [0.55, [0.05, 0.2, -0.04], 0.75], [0.75, [-0.05, 0.14, 0.05], 0.55]]);
+  for (const [x, y, z, l] of [[0.41, crown + 0.21, -0.03, 0.13], [0.3, crown + 0.2, -0.07, 0.2], [-0.27, crown + 0.12, 0.02, 0.15]] as const) { s.tube([[x, y, z], [x, y - l, z]], 0.0035, bark, { skin: 'head', seg: 3, steps: 1 }); s.gem([x, y - l - 0.03, z], 0.02, 0.036, bone('#d6cdb4'), { skin: 'head', seg: 5 }); }
+  tatter(s, moss, (u, v) => { const a = lerp(-1.5, PI + 1.5, u), q = P(a, sh + 0.05 - 0.02 * v, 0); return [q[0] * lerp(0.75, 1.25, v), sh + 0.1 - 0.2 * v - 0.05 * Math.abs(Math.sin(a)) * v, q[2] * lerp(0.8, 1.35, v)]; }, { skin: ['chest', 'shL', 'shR'], n: 8, nv: 3, from: [0, sh - 0.1, 0], seed: 3, min: 0.65 });
+
+  // Rute: gekrümmter Ast, in der Gabel schwebt fahles Licht
+  s.weapon('R', (k) => { branch(s, [[0.02, -0.86, 0], [-0.02, -0.4, 0.01], [0.0, 0, 0], [0.03, 0.4, -0.01], [-0.04, 0.66, 0], [0.05, 0.84, 0], [0.17, 0.86, 0], [0.2, 0.74, 0]], 0.026, bark, k, [[0.42, [-0.09, 0.12, 0.05], 0.5], [0.6, [-0.12, 0.2, 0.02], 0.6], [0.68, [-0.02, 0.24, -0.06], 0.5], [0.8, [0.05, 0.13, 0.03], 0.5]], true);
+    s.gem([0.085, 0.72, 0], 0.045, 0.066, fahl, { skin: k, seg: 6, noOcc: true, waist: 0.25 }); s.tube([[0.17, 0.84, 0], [0.09, 0.79, 0]], 0.004, bark, { skin: k, seg: 3, steps: 1, noOcc: true });
+    for (const [x, y, l] of [[0.01, 0.42, 0.24], [0.035, 0.38, 0.17]] as const) s.cloth((u, v) => [x + 0.015 + v * 0.03, y - v * l, (u - 0.5) * 0.05 * (1 - v * 0.6)], gauze, { skin: k, nu: 3, nv: 3, side: 1, thick: 0.005, noOcc: true, hatch: 0 }); });
+  return { key: 'mist_witch', geometry: s.finish(), rig, style: 'staff', height: 1.9, stance: { hip: [0, -0.04, 0], hipR: [0.02, -0.1, 0], spine: [0.2, 0.04, 0.03], chest: [0.2, 0.06, 0.03], head: [-0.22, 0.02, -0.08], R: [-0.36, -0.36, 0.55], dR: [0.05, 1, 0.12], L: [0.36, -0.42, 0.58], dL: [-0.1, 0.4, 1] }, gait: { swing: 0.3, swingR: 0.1, bob: 0.5, stride: 0.8, sway: 0.6 }, tip: [0, 0.0, 0.76], wind: 1.7, bound: 2.6 };
+}
