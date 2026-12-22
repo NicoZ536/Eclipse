@@ -14,6 +14,7 @@ import { createPanel } from './panels';
 import { dialogView } from './panels/dialog';
 import type { DialogSpec } from '../contracts/sim';
 import { hideTip } from './core/tip';
+import { SystemLayer } from './system';
 import { installEngraving } from './icons/engraving';
 import './styles/base.css';
 import './styles/screens.css';
@@ -30,17 +31,19 @@ class UiShell implements Ui {
   phone = false; portrait = false; panel: PanelName | null = null;
   private screenLayer = h('div.layer.layer-screen'); private hudLayer = h('div.layer.layer-hud'); private panelLayer = h('div.layer.layer-panel'); private modalLayer = h('div.layer.layer-modal'); private toastBox = h('div.toasts', { role: 'status', 'aria-live': 'polite' });
   private screen: View | null = null; private hud: View | null = null; private panelView: View | null = null; private dialog: { view: View; id: string } | null = null; private asking: ((v: boolean) => void) | null = null;
+  /** Störungen: liegen über allem, auch über Rückfragen */ private system: SystemLayer;
   /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen) */ private stack: { name: PanelName; arg?: string }[] = [];
 
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
     installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, h('div.layer.layer-toast', this.toastBox));
+    this.system = new SystemLayer(this, () => this.syncInput()); root.append(this.system.el); this.system.sync();
     this.measure(); this.applySettings();
     addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else { this.closeAll(); this.dropDialog(); } this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
     app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
-    app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking;
-    app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
+    app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || !!this.system.window;
+    app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && (app.alone || !this.system.window)) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') { this.closeAll(); this.dropDialog(); } });
     app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a) => this.action(a));
@@ -90,16 +93,16 @@ class UiShell implements Ui {
   private dropDialog() { if (!this.dialog) return; this.dialog.view.dispose?.(); this.dialog = null; this.modalLayer.replaceChildren(); this.syncInput(); }
   /** Spielsteuerung ruht und die Solo-Welt hält an, solange etwas offen ist. */
   private syncInput() {
-    const busy = !!(this.panel || this.dialog || this.asking), game = this.app.screen === 'game';
+    const busy = !!(this.panel || this.dialog || this.asking || this.system.window), game = this.app.screen === 'game';
     this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game);
     if (game) this.app.setPaused(busy);
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
-    if (this.app.screen !== 'game') return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
+    if (this.app.screen !== 'game' || this.system.window) return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
     if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) this.closeAll(); else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a);
   }
   private back() {
-    if (this.asking) return this.answer(false); if (this.dialog) return void this.dialog.view.back?.();
+    if (this.system.back()) return; if (this.asking) return this.answer(false); if (this.dialog) return void this.dialog.view.back?.();
     if (this.panel) { if (!this.panelView?.back?.()) this.close(); return; } this.screen?.back?.();
   }
 

@@ -23,9 +23,34 @@
     #boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b0a10;padding:24px;box-sizing:border-box;text-align:center;font:400 clamp(16px,2.4vmin,22px)/1.4 system-ui,sans-serif;color:#c0b5a2}
     #boot svg{width:min(58vmin,28em);display:block;overflow:visible;animation:boot-breathe 2.4s ease-in-out infinite alternate}
     #boot b{font:700 2.7em/1 Cinzel,Georgia,serif;letter-spacing:.02em;color:#efe6cf;margin:.1em 0 .25em}
+    #boot p{margin:.6em 0 0;max-width:34em}#boot button{margin-top:1em;min-height:48px;padding:0 1.6em;font:700 1em/1 Cinzel,Georgia,serif;color:#160f24;background:#d9b36a;border:2px solid #fff0cf;border-radius:0;cursor:pointer;touch-action:manipulation}#boot button:disabled{opacity:.6}#boot.failed svg{width:min(34vmin,20em);animation:none}
     @keyframes boot-breathe{from{opacity:.55}}
     @media(prefers-reduced-motion:reduce){#boot svg{animation:none}}
   </style>
+  <script>
+    // Steht vor dem Programm: Lädt dessen Datei nicht, kann nur diese Seite noch etwas sagen.
+    (function () {
+      var failed = false, slow = 0;
+      function show(text, final) {
+        var box = document.getElementById('boot'); if (!box) return; if (failed && !final) return; failed = failed || final; clearTimeout(slow);
+        box.classList.toggle('failed', final); if (final) box.setAttribute('role', 'alert');
+        var p = box.querySelector('p') || document.createElement('p'), b = box.querySelector('button') || document.createElement('button'), s = box.querySelector('span'); p.textContent = text; if (final && s) s.remove();
+        b.type = 'button'; b.textContent = 'Erneut versuchen'; b.disabled = false; b.onclick = function () { retry(b); }; box.append(p, b);
+      }
+      // Erst die Seite am Zwischenspeicher vorbei holen: Eine alte Fassung nennt eine Programmdatei, die es nicht mehr gibt. Ohne Netz nicht neu laden, sonst bleibt nur die Fehlerseite des Browsers.
+      function retry(b) {
+        b.disabled = true; b.textContent = 'Wird geladen …';
+        fetch(location.pathname + location.search, { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; location.reload(); }).catch(function () { show('Noch keine Verbindung. Prüfe dein Netz und versuche es gleich noch einmal.', true); });
+      }
+      window.bootFailed = function (text) { show(text, true); };
+      addEventListener('error', function (e) {
+        var t = e.target, code = document.querySelector('script[type=module]'), own = t && t.tagName === 'SCRIPT', crash = code && e.filename && e.filename === code.src; if (!own && !crash) return;
+        var text = own ? 'Das Spiel konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut. Dein Spielstand ist davon nicht betroffen.' : 'Das Spiel konnte in diesem Browser nicht gestartet werden. Hilft ein neuer Versuch nicht, aktualisiere den Browser.';
+        if (document.getElementById('boot')) show(text, true); else addEventListener('DOMContentLoaded', function () { show(text, true); });
+      }, true);
+      slow = setTimeout(function () { show('Das dauert länger als üblich. Bei schwacher Verbindung braucht der erste Start etwas Geduld.', false); }, 20000);
+    })();
+  </script>
 </head>
 <body>
   <canvas id="game"></canvas><div id="ui"></div>

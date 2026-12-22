@@ -23,7 +23,8 @@ export interface SaveStore {
   /** `current` = laufender Stand; er wird beim nächsten Speichern gesondert gesichert, bevor der Import ihn ersetzt */ importText(t: string, current?: ProfileSave): ProfileSave;
   /** Ergebnis des letzten Ladens */ readonly report: LoadReport;
   /** Ältere Stände zum Wiederherstellen */ backups(): Promise<BackupInfo[]>; restore(id: string, current?: ProfileSave): Promise<ProfileSave>;
-  /** Nach `onConflict`: hier weiterspielen und den fremden Stand als Sicherung behalten */ takeOver(): void;
+  /** Nach `onConflict`: hier weiterspielen und den fremden Stand als Sicherung behalten; nach dem nächsten Speichern wacht der Schutz wieder */ takeOver(): void;
+  /** Es gibt gar keine dauerhafte Ablage: Der Stand gilt nur bis zum Schließen der Seite */ readonly volatile?: boolean;
 }
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR, STEP = [10 * MINUTE, HOUR, DAY] as const;
@@ -137,10 +138,10 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
     await Promise.all(lanes.map(async (write, i) => { if (i !== first) results[i] = (await Promise.allSettled([write(plan)]))[0]!; }));
     const bad = results.flatMap((r, i) => (r.status === 'rejected' ? [{ name: stores[i]!.name, reason: r.reason as unknown }] : [])), stop = bad.find((b) => b.reason instanceof NewerSaveError || b.reason instanceof StaleSaveError);
     if (stop) { if (stop.reason instanceof StaleSaveError) options.onConflict?.(stop.reason.message); throw stop.reason; } if (bad.length === stores.length) throw bad[0]!.reason;
-    if (keep === o.keep) keep = null; settled = false; for (const b of bad) console.warn(`Speicher ${b.name} nicht beschreibbar`, b.reason);
+    if (keep === o.keep) keep = null; settled = false; if (!bad.length) guard = !!options.onConflict; for (const b of bad) console.warn(`Speicher ${b.name} nicht beschreibbar`, b.reason);
   }
   return {
-    load, save, exportText, get report() { return report; },
+    load, save, exportText, get report() { return report; }, volatile: !backends.length,
     takeOver() { guard = false; },
     importText(t, current) { const { profile, issues } = importText(t); replaceBy(profile, current); report = { source: 'main', savedAt: Date.now(), issues, message: issues.length ? `Spielstand geprüft: ${issues.join(' ')}` : null }; return profile; },
     async backups() {

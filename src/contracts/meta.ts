@@ -1,6 +1,6 @@
 /** Dauerhafte Daten: Spielstand, Gegenstände, Fortschritt, Einstellungen. */
 import type { BuildingId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, Rarity, RegionId, ResourceId, WeaponType } from './ids';
-import type { EffectRef } from './sim';
+import type { EffectRef, RunPlayerLoot, RunState } from './sim';
 
 export type AttributeId = 'strength' | 'dexterity' | 'intelligence' | 'vitality';
 export const ATTRIBUTE_IDS: AttributeId[] = ['strength', 'dexterity', 'intelligence', 'vitality'];
@@ -73,6 +73,14 @@ export interface SettingsSave {
   /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[];
 }
 
+/**
+ * Zwischenstand einer laufenden Expedition: alles, was `applyRunResult` liest. Er gehört genau zu dem Spielstand, in dem er liegt;
+ * beim nächsten Laden wird er dort einmal abgerechnet und verschwindet. Nur für Alleinspieler und Gastgeber.
+ */
+export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown'> {
+  /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot;
+}
+
 export const SAVE_VERSION = 1;
 export interface ProfileSave {
   version: number; createdAt: number; updatedAt: number;
@@ -80,6 +88,7 @@ export interface ProfileSave {
   /** Ressourcen, Basis und Geschichte gelten für das ganze Profil */
   resources: Record<ResourceId, number>;
   hub: HubSave; story: StorySave; settings: SettingsSave;
+  /** nicht abgerechnete Expedition */ openRun?: OpenRun; /** ID der zuletzt abgerechneten */ lastRun?: string;
 }
 
 export interface ActionResult { ok: boolean; message?: string }

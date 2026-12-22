@@ -4,7 +4,7 @@
  */
 import type { ClassId, EquipSlot, Rarity } from '../../contracts/ids';
 import { BOSS_IDS, BUILDING_IDS, CLASS_IDS, CLASS_WEAPONS, COMPANION_IDS, DIFFICULTY_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, RARITIES, RESOURCE_IDS } from '../../contracts/ids';
-import type { CharacterSave, ItemInstance, ProfileSave, SettingsSave } from '../../contracts/meta';
+import type { CharacterSave, ItemInstance, OpenRun, ProfileSave, SettingsSave } from '../../contracts/meta';
 import { ATTRIBUTE_IDS, SAVE_VERSION } from '../../contracts/meta';
 import { isAffixStat, statUnit } from '../../data/affixes';
 import { ITEM_SLOT_TYPES, MAX_ITEM_LEVEL, MAX_UPGRADE, SLOT_NAME, findBase } from '../../data/items';
@@ -89,6 +89,18 @@ function repairSettings(raw: unknown): SettingsSave {
   optional(s.touch, 'offsetX', limit(-400, 400)); optional(s.touch, 'offsetY', limit(-400, 400)); optional(s.touch, 'attackHold', (v) => (v === 'heavy' || v === 'repeat' ? v : undefined)); return s;
 }
 
+/** Zwischenstand einer unterbrochenen Expedition; Beute wird wie Gepäck geprüft. null = nicht abrechenbar */
+function repairOpenRun(raw: unknown): OpenRun | null {
+  if (!isObj(raw) || !isObj(raw.loot) || typeof raw.id !== 'string' || !raw.id || typeof raw.characterId !== 'string' || !EXPEDITION_REGIONS.includes(raw.regionId) || !DIFFICULTY_IDS.includes(raw.difficulty)) return null;
+  const l = raw.loot, big = 1e9, resources: OpenRun['loot']['resources'] = {}; for (const r of RESOURCE_IDS) { const v = num(obj(l.resources)[r], 0, RESOURCE_CAP, 0); if (v) resources[r] = v; }
+  const out: OpenRun = {
+    id: raw.id, characterId: raw.characterId, savedAt: num(raw.savedAt, 0, 1e15, 0), phase: oneOf(raw.phase, ['active', 'victory', 'failed'], 'active'), regionId: raw.regionId, difficulty: raw.difficulty, seed: num(raw.seed, 0, 2 ** 32, 0),
+    time: num(raw.time, 0, 1e7, 0), cleared: [...new Set(list(raw.cleared).filter((x): x is number => Number.isInteger(x)))].slice(0, 100), secrets: int(raw.secrets, 0, 100, 0),
+    loot: { xp: num(l.xp, 0, big, 0), resources, items: list(l.items).slice(0, 1000).map(repairItem).filter((i) => i !== null), kills: int(l.kills, 0, big, 0), damage: num(l.damage, 0, 1e15, 0), healing: num(l.healing, 0, 1e15, 0), downs: int(l.downs, 0, big, 0) },
+  };
+  if (raw.bossDown === true) out.bossDown = true; return out;
+}
+
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */
 export function assertSave(raw: unknown): asserts raw is Raw { if (!isObj(raw) || (!Array.isArray(raw.characters) && !isObj(raw.resources))) throw new Error('Das ist kein Spielstand von Rogue Duo: Eclipse.'); }
 const offers = (v: unknown): ProfileSave['hub']['market']['items'] => list(v).flatMap((o) => { const item = repairItem(o?.item); return item && Number.isFinite(o.price) && o.price >= 0 ? [{ ...o, item, price: Math.round(o.price), sold: o.sold === true }] : []; });
@@ -107,5 +119,7 @@ export function repairProfile(raw: unknown): Repaired {
     story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals) },
     settings: repairSettings(raw.settings),
   };
+  if (raw.openRun !== undefined) { const r = repairOpenRun(raw.openRun); if (r) profile.openRun = r; else { delete profile.openRun; issues.push('Eine unterbrochene Expedition war nicht lesbar.'); } }
+  if (typeof profile.lastRun !== 'string') delete profile.lastRun;
   updateUnlocks(profile); return { profile, issues };
 }
