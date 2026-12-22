@@ -72,8 +72,9 @@ Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nac
 - Prüfung: `tests/app.recovery.test.ts`, `npx vite build && node e2e/outage.mjs [Bildordner]`.
 
 ## Hauptfaden ohne Hänger
-- **Messen:** `npx vite build && node e2e/perf.mjs` (gut eine Minute, gedrosselt) zeigt je Szene Rechenzeit, Teile, lange Aufgaben samt Ursache, erzwungene Layouts, Müll und Schreibmengen. Zeiten schwanken auf belegten Rechnern stark, gezählte Größen kaum.
+- **Messen:** `npx vite build && node e2e/perf.mjs` (gut eine Minute, gedrosselt) zeigt je Szene Rechenzeit, Teile, lange Aufgaben samt Ursache, erzwungene Layouts, Müll und Schreibmengen. Zeiten schwanken auf belegten Rechnern stark, gezählte Größen weniger; Müll je Sekunde hängt auch von der Bildzahl ab. `--szenen koop` misst zusätzlich vier Spieler am lokalen Spielserver.
 - **Ersatzklänge** (`synth.ts`) entstehen erst, wenn sie erklingen, und einzeln. Vorladen (`Player.load`) holt nur Dateien; seltene lange Klänge wie der Aufstieg stehen am Ende der Liste (`RARE`).
 - **Speichern:** `planSave` merkt sich je Text dessen Kopf und zerlegt nur, was es noch nicht kennt. Die Hülle für den Server entsteht erst beim Übertragen.
 - **Anzeige:** Je Bild erst alles schreiben, dann gesammelt messen, und nur, was seine Größe geändert hat (`plates.ts`).
-- **Simulation:** `resolveAt` und die Flussfelder sind auf Tempo geschrieben und müssen bitgenau dasselbe liefern wie die einfache Fassung (`tests/sim.speed.test.ts`). `LocalSession` rechnet das Wegenetz beim Betreten der Welt.
+- **Landkarte:** Die Anzeige zeichnet sie nach dem Betreten in Häppchen vor (`sketch.ts`), nur solange keine Gegner nah sind. Jedes `yield` in `mapsheet.ts` begrenzt die Strichmenge; `settle` löst sie sofort aus und gibt das Blatt gleich wieder frei, sonst kopiert der Browser es vor jedem Strich ganz.
+- **Simulation:** `resolveAt` und die Flussfelder sind auf Tempo geschrieben und müssen bitgenau dasselbe liefern wie die einfache Fassung (`tests/sim.speed.test.ts`). `LocalSession` rechnet das Wegenetz beim Anlegen der Welt. Das kürzt den Übergang nicht: Auch der erste Schritt läuft vor dem ersten gezeigten Bild. Kürzer macht ihn nur die schnellere Berechnung selbst. Den Stillstand beim Betreten bestimmt fast ganz `render.setLevel`.

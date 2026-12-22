@@ -1,14 +1,16 @@
 /**
  * Leistungsmessung auf dem Hauptfaden, etwa eine Minute: Rechenzeit je Bild und Teil, lange Aufgaben samt Ursache, Speichermüll, Stil/Layout/Malen, Ebenen.
  * npx vite build && node e2e/perf.mjs [--dist dist] [--drossel 4] [--sek 4] [--szenen woods,boss,hub,boni] [--quer] [--json ziel.json] [--jedes 6] [--profil woods --ziel ordner] [--bild ordner]
+ * Koop mit vier Spielern am lokalen Spielserver: node e2e/perf.mjs --szenen koop [--fertig: vorhandenen Bau samt Dienst benutzen]. Dauert mit Bau und Beitritt rund zwei Minuten länger, darum nicht in der Standardliste.
  * Zeichenaufrufe sind stillgelegt: Ohne Grafikkarte sagten sie nichts über ein Telefon und verdeckten den Rest. `bild` bleibt darum die reine Rechenzeit des Zeichenteils.
  * Gezeichnet wird nur jedes sechste Bild (`--jedes 1` für alle): Hier geht es um Simulation, Oberfläche, Ton und Speichern.
- * Auf belegten Rechnern mehrmals laufen lassen und den Median nehmen; gezählte Größen (Müll, Schreibzugriffe, erzwungene Layouts) sind stabiler als Zeiten.
+ * Auf belegten Rechnern mehrmals laufen lassen und den Median nehmen; gezählte Größen (Schreibzugriffe, erzwungene Layouts, Müll) sind stabiler als Zeiten. `muellMBjeS` rechnet die Heapgröße am Anfang und Ende mit ein; `null` heißt nicht messbar.
  */
 import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
+import { PASSWORD, buildAll, devices, game, steer, until, wait } from './spielserver.mjs';
 
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const dist = resolve(opt('dist', 'dist')), SLOW = +opt('drossel', '4'), SEC = +opt('sek', '4'), ALL = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'boss', 'hub', 'boni'], scenes = opt('szenen', ALL.join()).split(','), profile = opt('profil', ''), shots = opt('bild', '');
@@ -57,10 +59,14 @@ function boons() {
   w.step = (dt) => { step(dt); if (++n % 100 !== 30) return; w.emit({ type: 'levelup', actorId: s.localId, level: 17 }); w.emit({ type: 'dialog', playerId: s.localId, dialog: { id: (id = `boon_mess${n}`), kind: 'boon', title: 'Ein Segen antwortet', text: 'Wähle, was euch weiterträgt.', options: list } }); setTimeout(close, 900); };
 }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-const wide = a.includes('--quer'), page = await browser.newPage({ viewport: wide ? { width: 852, height: 393 } : { width: 393, height: 800 }, hasTouch: true, isMobile: true }), cdp = await page.context().newCDPSession(page), errors = [];
-page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
-await page.addInitScript(probe); await page.goto(`http://127.0.0.1:${server.address().port}/?debug`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
-await page.evaluate(() => { const r = window.__app.render; window.__app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); r.gov.frame = () => 'none'; r.gov.scale = 0.5; r.resize(); }); await page.evaluate(veteran); await page.mouse.click(5, 5); await page.evaluate((n) => window.__probe.arm(n), +opt('jedes', '6'));
+const wide = a.includes('--quer'), errors = []; let page, cdp;
+/** Das gemessene Telefon */
+async function phone(url, headers) {
+  const c = await browser.newContext({ viewport: wide ? { width: 852, height: 393 } : { width: 393, height: 800 }, hasTouch: true, isMobile: true, extraHTTPHeaders: headers }); page = await c.newPage(); cdp = await c.newCDPSession(page);
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/40[14]/.test(m.text())) errors.push(m.text()); });
+  await page.addInitScript(probe); await page.goto(url); await until(page, () => window.__app?.screen === 'title', null, 60000);
+  await page.evaluate(() => { const r = window.__app.render; window.__app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); r.gov.frame = () => 'none'; r.gov.scale = 0.5; r.resize(); }); await page.mouse.click(5, 5); await page.evaluate((n) => window.__probe.arm(n), +opt('jedes', '6'));
+}
 
 // ---- Aufzeichnung
 const EVENTS = { UpdateLayoutTree: 'stil', Layout: 'layout', PrePaint: 'malen', Paint: 'malen', Layerize: 'malen', Commit: 'malen', MinorGC: 'gc', MajorGC: 'gc' };
@@ -72,23 +78,25 @@ const q = (l, p) => { const s = [...l].sort((x, y) => x - y); return s.length ? 
 async function measure(name) {
   await page.waitForTimeout(+opt('vorlauf', '2') * 1000); await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW }); await page.waitForTimeout(1200);
   if (profile === name) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 8192, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); }
-  const ev = await trace(async () => { await page.evaluate(() => { const P = window.__probe; P.frames = []; P.writes = P.decodes = P.decoded = 0; P.on = true; performance.mark('messung', { detail: P.zero = performance.now(), startTime: P.zero }); }); await page.waitForTimeout(SEC * 1000); await page.evaluate(() => { window.__probe.on = false; }); });
+  let heap; const used = async () => (await cdp.send('Runtime.getHeapUsage')).usedSize;
+  const ev = await trace(async () => { heap = [await used()]; await page.evaluate(() => { const P = window.__probe; P.frames = []; P.writes = P.decodes = P.decoded = 0; P.on = true; performance.mark('messung', { detail: P.zero = performance.now(), startTime: P.zero }); }); await page.waitForTimeout(SEC * 1000); await page.evaluate(() => { window.__probe.on = false; performance.mark('messung_ende'); }); heap.push(await used()); });
   if (profile === name) { await writeFile(opt('ziel', '.') + `/${name}.cpuprofile`, JSON.stringify((await cdp.send('Profiler.stop')).profile)); await writeFile(opt('ziel', '.') + `/${name}.heapprofile`, JSON.stringify((await cdp.send('HeapProfiler.stopSampling')).profile)); }
   const d = await page.evaluate(() => { const { frames, writes, zero, decodes, decoded } = window.__probe; return { frames, writes, zero, decodes, decoded }; }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   // Rechenzeit des Fadens (`tdur`) statt Uhrzeit: Fremde Last auf dem Rechner zählt dann nicht mit
-  const mark = ev.find((e) => e.name === 'messung'), tid = mark.tid, near = ev.filter((e) => e.tid === tid && e.pid === mark.pid && e.ph === 'X').sort((x, y) => x.ts - y.ts), cost = (e) => (e.tdur ?? e.dur) / 1000, clock = (e) => (e.ts - mark.ts) / 1000 + d.zero;
-  const per = {}, gc = [], n = d.frames.length || 1, js = near.filter((e) => e.name === 'FireAnimationFrame'), all = js.map(cost).filter((v) => v > 0.05); let forced = 0, garbage = 0, last = 0, layouts = 0, k = 0;
+  const mark = ev.find((e) => e.name === 'messung'), till = ev.find((e) => e.name === 'messung_ende').ts, tid = mark.tid, /* nur das Messfenster: die Aufzeichnung läuft länger */ near = ev.filter((e) => e.tid === tid && e.pid === mark.pid && e.ph === 'X' && e.ts >= mark.ts && e.ts < till).sort((x, y) => x.ts - y.ts), cost = (e) => (e.tdur ?? e.dur) / 1000, clock = (e) => (e.ts - mark.ts) / 1000 + d.zero;
+  const per = {}, gc = [], n = d.frames.length || 1, js = near.filter((e) => e.name === 'FireAnimationFrame'), all = js.map(cost).filter((v) => v > 0.05); let forced = 0, garbage = 0, last = heap[0], layouts = 0, k = 0;
   for (const e of near) {
     const part = EVENTS[e.name]; if (!part) continue; per[part] = (per[part] ?? 0) + cost(e);
     if (e.name === 'Layout') { layouts++; while (k < js.length && js[k].ts + js[k].dur < e.ts) k++; if (js[k] && e.ts >= js[k].ts) forced++; }
-    if (part === 'gc') { gc.push(cost(e)); const b = e.args?.usedHeapSizeBefore; if (last && b > last) garbage += b - last; last = e.args?.usedHeapSizeAfter ?? last; }
+    if (part === 'gc') { gc.push(cost(e)); const b = e.args?.usedHeapSizeBefore; if (b > last) garbage += b - last; last = e.args?.usedHeapSizeAfter ?? last; }
   }
+  if (heap[1] > last) garbage += heap[1] - last; // Rest seit der letzten Sammelpause
   const parts = {}; for (const f of d.frames) for (const k in f) if (k !== 't' && k !== 'ms') (parts[k] ??= []).push(f[k]);
   const own = d.frames.map((f) => f.ms - (f.bild ?? 0)), tasks = near.filter((e) => e.name === 'RunTask' && cost(e) > 50).sort((x, y) => cost(y) - cost(x));
   const why = (e) => { const t = clock(e), f = d.frames.find((x) => x.t >= t - 0.5 && x.t < t + e.dur / 1000), inner = {}; for (const x of near) if (x.ts >= e.ts && x.ts < e.ts + e.dur && x !== e && cost(x) > 8 && !/RunTask|FireAnimationFrame|FunctionCall/.test(x.name)) inner[x.name] = Math.round((inner[x.name] ?? 0) + cost(x)); return { ms: Math.round(cost(e)), ...(f ? Object.fromEntries(Object.entries(f).filter(([k, v]) => k !== 't' && k !== 'ms' && v > 6).map(([k, v]) => [k, Math.round(v)])) : { außerhalb: true }), ...inner }; };
   const out = { szene: name, bilder: n, rechenzeit: { p50: r1(q(all, 0.5)), p95: r1(q(all, 0.95)), p99: r1(q(all, 0.99)), max: r1(Math.max(0, ...all)) }, ohneBild: { p50: r1(q(own, 0.5)), p95: r1(q(own, 0.95)), p99: r1(q(own, 0.99)), max: r1(Math.max(0, ...own)) },
     teile: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, { mittel: +(sum(v) / n).toFixed(2), p99: r1(q([...v, ...Array(Math.max(0, n - v.length)).fill(0)], 0.99)), max: r1(Math.max(...v)) }])),
-    jeBild: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, +(v / n).toFixed(2)])), layouts: +(layouts / n).toFixed(2), erzwungen: +(forced / n).toFixed(2), muellMBjeS: r1(garbage / SEC / 1e6), sammelpausen: { zahl: gc.length, max: r1(Math.max(0, ...gc)) }, geschriebenKB: r1(d.writes / 1024), klaengeDekodiert: { zahl: d.decodes, MB: r1(d.decoded / 1e6) }, lang: { zahl: tasks.length, ursachen: tasks.slice(0, 6).map(why) } };
+    jeBild: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, +(v / n).toFixed(2)])), layouts: +(layouts / n).toFixed(2), erzwungen: +(forced / n).toFixed(2), muellMBjeS: garbage > 0 ? r1(garbage / SEC / 1e6) : null, sammelpausen: { zahl: gc.length, max: r1(Math.max(0, ...gc)) }, geschriebenKB: r1(d.writes / 1024), klaengeDekodiert: { zahl: d.decodes, MB: r1(d.decoded / 1e6) }, lang: { zahl: tasks.length, ursachen: tasks.slice(0, 6).map(why) } };
   if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); out.ebenen = await layers(); return out;
 }
 /** Fläche der zusammengesetzten Ebenen über dem Spielbild, in Bildschirmgrößen */
@@ -98,8 +106,32 @@ async function layers() {
 }
 const enter = async (region) => { await page.evaluate((r) => { window.__probe.act = null; const t = performance.now(); r === 'hub' ? window.__app.enterHub() : window.__app.startExpedition(r, 'wanderer'); window.__entered = performance.now() - t; }, region); await page.waitForTimeout(1500); };
 const FOES = { woods: ['lost', 'thorn_beast', 'shadow_hunter', 'mist_witch'], valtheris: ['lost', 'cursed_knight', 'ruin_archer', 'soul_eater', 'colossus'], sanctum: ['drowned', 'tide_priest', 'soul_eater', 'mist_witch', 'colossus'], ashlands: ['ember_fiend', 'ash_shaman', 'cursed_knight', 'thorn_beast', 'colossus'], citadel: ['eclipse_acolyte', 'shadow_hunter', 'cursed_knight', 'soul_eater', 'colossus'] };
+/** Kämpft gegen den nächsten Gegner, auf dem gemessenen Gerät wie bei den Gefährten */
+function brawl() {
+  const act = (i, s, n) => { const me = s.state.actors.find((x) => x.id === s.localId); if (!me) return; let t = null, bd = 1e9; for (const f of s.state.actors) if (f.team === 'foes' && !f.dead) { const d = Math.hypot(f.x - me.x, f.z - me.z); if (d < bd) { bd = d; t = f; } } if (t) { i.aimX = t.x; i.aimZ = t.z; i.targetId = t.id; } i.mx = Math.sin(n / 45 + s.localId) * 0.8; i.mz = Math.cos(n / 45 + s.localId) * 0.8; i.buttons = [1, 1, 0, 16, 1, 32, 0, 64, 1, 128, 256, 4][Math.floor(n / 9) % 12]; };
+  const P = window.__probe; if (!P) { window.__act = act; return; } P.session(); P.act = (s, i, n) => act(i, s, n);
+  // Empfang läuft zwischen den Bildern und steht darum in einem eigenen Posten
+  const t = window.__app.coop.t; P.net = []; for (const k of ['onFast', 'onReliable']) { const f = t[k].bind(t); t[k] = (m) => { const from = performance.now(); f(m); if (P.on) P.net.push([performance.now() - from, m.length]); }; }
+}
+/** Vier Spieler im selben Raum am echten Dienst; gemessen wird das Gerät der Leitung, die anderen zeichnen nicht. */
+async function coop() {
+  await buildAll(a.includes('--fertig')); const g = await game(); await g.start(); let fill, busy = false;
+  try {
+    const join = async (p, name, cls) => { const r = await p.evaluate(([n, w]) => window.__app.account.register(n, w), [name, PASSWORD]); if (!r.ok) throw new Error(r.message); await p.evaluate(([n, c]) => window.__app.createCharacter(n, c), [name, cls]); };
+    await phone(`${g.url}?debug`, { 'x-forwarded-for': '10.0.0.99' }); const d = devices(browser, g, '/'), mates = []; await until(page, () => window.__app.account.state.status !== 'checking'); await join(page, 'Astra', 'guardian');
+    await page.evaluate(() => { window.__app.go('lobby'); window.__app.hostCoop(); }); await until(page, () => window.__app.lobby.status === 'waiting'); const code = await page.evaluate(() => window.__app.lobby.code);
+    for (const [n, c] of [['Boreas', 'arcanist'], ['Cyra', 'shade'], ['Doran', 'soulcaller']]) { const p = await d.device(n); await p.evaluate(() => { window.__app.render.frame = () => {}; }); await join(p, n, c); await p.evaluate((x) => { window.__app.go('lobby'); window.__app.joinCoop(x); }, code); mates.push(p); await until(page, (k) => window.__app.lobby.players.length === k, mates.length + 1); await p.evaluate(() => window.__app.setReady(true)); }
+    await until(page, () => window.__app.lobby.players.filter((p) => !p.local).every((p) => p.ready)); await page.evaluate(() => window.__app.enterHub()); const four = (r) => window.__app.screen === 'game' && window.__app.session?.state.spec.regionId === r && window.__app.session.state.actors.filter((x) => x.kind === 'player').length === 4 && window.__app.lobby.players.every((p) => p.inWorld);
+    for (const p of [page, ...mates]) await until(p, four, 'hub'); await page.evaluate(() => window.__app.startExpedition('woods', 'wanderer')); for (const p of [page, ...mates]) await until(p, four, 'woods'); await g.act({ do: 'calm' }); await g.act({ do: 'gather', name: 'Astra' });
+    for (const p of mates) { await steer(p); await p.evaluate(brawl); } await page.evaluate(brawl); const top = async () => { if (busy) return; busy = true; await g.act({ do: 'horde', count: 22 }).catch(() => {}); busy = false; }; await top(); fill = setInterval(top, 400);
+    const r = await measure('koop'), n = await page.evaluate(() => { const s = window.__app.session.state.actors; return { helden: s.filter((x) => x.kind === 'player').length, gegner: s.filter((x) => x.team === 'foes' && !x.dead).length, net: window.__probe.net }; }), ms = n.net.map((x) => x[0]);
+    errors.push(...d.errors); return { ...r, helden: n.helden, gegner: n.gegner, empfang: { zahl: ms.length, KB: r1(sum(n.net.map((x) => x[1])) / 1024), mittel: +(sum(ms) / (ms.length || 1)).toFixed(2), p99: r1(q(ms, 0.99)), max: r1(Math.max(0, ...ms)) } };
+  } finally { clearInterval(fill); while (busy) await wait(50); await page?.context().close(); page = null; await g.close(); }
+}
 const BOSS = 'hollow_stag', results = [], from = Date.now();
 for (const s of scenes) {
+  if (s === 'koop') { const r = await coop(); results.push(r); console.log(JSON.stringify(r)); continue; }
+  if (!page) { await phone(`http://127.0.0.1:${server.address().port}/?debug`); await page.evaluate(veteran); }
   await enter(s === 'boss' || s === 'boni' ? 'woods' : s); if (s !== 'hub') await page.evaluate(fight, { boss: s === 'boss' ? BOSS : null, foes: FOES[s] ?? FOES.woods }); if (s === 'boni') await page.evaluate(boons);
   const r = await measure(s); results.push(r); console.log(JSON.stringify(r));
 }

@@ -14,12 +14,15 @@ const ISO = 0.52, T = 0, R = 1, B = 2, L = 3;
 const CASES: number[][] = [[], [L, T], [T, R], [L, R], [R, B], [L, T, R, B], [T, B], [L, B], [B, L], [B, T], [T, R, B, L], [B, R], [R, L], [R, T], [T, L], []];
 
 /** Geschlossene Linien als x,z-Folgen in Weltkoordinaten (Zellmitten bei +0,5). */
-export function traceContours(f: Float32Array, w: number, h: number, smooth = 2): Float32Array[] {
+export function traceContours(f: Float32Array, w: number, h: number, smooth = 2): Float32Array[] { const work = traceSteps(f, w, h, smooth); for (;;) { const r = work.next(); if (r.done) return r.value; } }
+/** Dasselbe in Häppchen: Jedes `yield` darf ein Bild ausliefern. */
+export function* traceSteps(f: Float32Array, w: number, h: number, smooth = 2): Generator<void, Float32Array[], void> {
   const W = w + 2, at = (x: number, z: number) => (x < 0 || z < 0 || x >= w || z >= h ? 0 : f[z * w + x]!);
   // Raster mit leerem Rand: Ecke (x, z) liegt bei (z+1)·W + x+1. Kantenschlüssel: waagerecht ab Ecke i = 2·i, senkrecht = 2·i+1.
   const land = new Uint8Array(W * (h + 2)), next = new Int32Array(land.length * 2).fill(-1), starts: number[] = [], step = [0, 3, 2 * W, 1];
   for (let z = 0, i = 0; z < h; z++) for (let x = 0; x < w; x++, i++) if (f[i]! > ISO) land[(z + 1) * W + x + 1] = 1;
-  for (let i = 0; i < land.length - W - 1; i++) {
+  yield; for (let i = 0; i < land.length - W - 1; i++) {
+    if (i % 6000 === 5999) yield;
     const n = land[i]! | (land[i + 1]! << 1) | (land[i + W + 1]! << 2) | (land[i + W]! << 3); if (!n || n === 15 || i % W === W - 1) continue;
     const c = CASES[n]!; for (let j = 0; j < c.length; j += 2) { const from = 2 * i + step[c[j]!]!; next[from] = 2 * i + step[c[j + 1]!]!; starts.push(from); }
   }
@@ -27,9 +30,10 @@ export function traceContours(f: Float32Array, w: number, h: number, smooth = 2)
     const i = k >> 1, x = (i % W) - 1, z = Math.floor(i / W) - 1, a = at(x, z), b = k & 1 ? at(x, z + 1) : at(x + 1, z), t = (ISO - a) / (b - a || 1);
     out.push(x + 0.5 + (k & 1 ? 0 : t), z + 0.5 + (k & 1 ? t : 0));
   };
-  const lines: Float32Array[] = [];
+  const lines: Float32Array[] = []; let done = 0;
   for (const start of starts) {
-    const pts: number[] = []; for (let k = start, n = next[k]!; n >= 0; n = next[k]!) { next[k] = -1; point(k, pts); k = n; }
+    if (done > 400) { done = 0; yield; }
+    const pts: number[] = []; for (let k = start, n = next[k]!; n >= 0; n = next[k]!) { next[k] = -1; point(k, pts); k = n; } done += pts.length;
     if (pts.length >= 16) lines.push(chaikin(pts, smooth));
   }
   return lines;

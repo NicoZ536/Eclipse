@@ -11,7 +11,7 @@ import { bodyBox, type HudFrame, type HudPart, type Kit } from './frame';
 import { fogOf } from './fog';
 import { Hints } from './hints';
 import { isSeal, lightLine, unseen } from './logic';
-import { sheetFor, type MapSheet } from './mapsheet';
+import { sheetFor } from './mapsheet';
 import { Minimap } from './minimap';
 import { BossIntro, Fate, LevelUp, Titles } from './moments';
 import { LinkBar } from './link';
@@ -22,6 +22,7 @@ import { Beacons, Reticle } from './pointers';
 import { AimArea, DownMarks, Prompt } from './prompt';
 import { PartyRows } from './partyrows';
 import { SealMarks } from './seals';
+import { Sketch } from './sketch';
 import { Projector } from './project';
 import { Space, measureSpace } from './space';
 import { PartnerPanel, Vitals } from './vitals';
@@ -51,9 +52,8 @@ export function createHud(ui: Ui): View {
     f.veiled = !!f.boss && unseen(f.boss); return true;
   };
   const look = (x: number, y: number, z: number) => ui.render.worldToScreen(x, y, z);
-  /** Landkarte nebenbei vorzeichnen, damit ihr Fenster sofort aufgeht: kleine Häppchen, höchstens ein Achtel der Zeit. */
-  let pause = 1, sheet: MapSheet | null = null;
-  const sketch = (dt: number) => { if ((pause -= dt) > 0 || sheet?.ready) return; const t = performance.now(); (sheet ??= sheetFor(session.map, ui.render.yaw, fogOf(session.map))).advance(1); pause = (performance.now() - t) * 0.008; };
+  /** Landkarte nebenbei vorzeichnen, damit ihr Fenster sofort aufgeht. Fehlt noch etwas, zeichnet das Fenster den Rest selbst nach. */
+  const sketch = new Sketch(() => sheetFor(session.map, ui.render.yaw, fogOf(session.map)));
   const active = (): HudPart => (f.touch ? vitals : dial);
   const onSim = (e: SimEvent) => { if (!fresh && !sync()) return; if (!f.me) return; xp.event(e); active().event?.(e, f); for (const p of parts) p.event?.(e, f); };
   const refresh = () => { f.touch = ui.root.classList.contains('touch'); for (const p of parts) p.refresh?.(); dial.refresh(); slowT = SLOW; spaceT = 0; };
@@ -78,7 +78,7 @@ export function createHud(ui: Ui): View {
       f.stage = titles.big || intro.playing; setClass(el, 'titled', f.stage);
       if (space.stale) measureSpace(space, ui.root);
       f.cam.read(look, f.me.x, f.me.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.me); space.claim(hero.x, hero.y, hero.w, hero.h); // der eigene Held bleibt frei
-      active().frame?.(f); for (const p of parts) p.frame?.(f); sketch(f.dt);
+      active().frame?.(f); for (const p of parts) p.frame?.(f); sketch.step(f.dt, f.calm);
       setClass(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setClass(el, 'over', session.state.run.phase === 'victory' || session.state.run.phase === 'failed'); setClass(el, 'cinema', intro.playing); setClass(el, 'fallen', f.me.downed);
     },
     dispose() { for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
