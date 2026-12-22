@@ -484,7 +484,7 @@ Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`nod
 
 | Posten | Basis | unterwegs | am Bosstor | Bosskampf | Deckel |
 |---|---|---|---|---|---|
-| Kern | 11,8 | 12,8 | 13,1 | 12,9 | 13,3 |
+| Kern | 13,0 | 12,8 | 13,1 | 12,9 | 13,3 |
 | eigene Klasse | 3,2 | 3,2 | 3,2 | 3,2 | 3,7 |
 | Zeichen der Partner | 3,0 | 3,0 | 3,0 | 3,0 | 3,1 |
 | Gegner | 0,1 | 4,7 | 3,2 | 1,2 | 5,0 |
@@ -494,10 +494,10 @@ Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`nod
 | Kampfschleifen | 2,6 | 4,6 | 6,9 | 6,1 | 7,0 |
 | Bedarf | 2,9 | 4,5 | 6,1 | 5,5 | 6,2 |
 | Ortsschleifen, Zufallsklänge, Vorrat | Rest | Rest | Rest | Rest | 4,8 / 1,6 / – |
-| **gewünscht zusammen** | **28,3** | **35,6** | **41,2** | **37,7** | **42,0** |
+| **gewünscht zusammen** | **29,5** | **35,6** | **41,2** | **37,7** | **42,0** |
 | Hall, Stimme, Musik | | | | | 2 + 3 + 10 |
 
-Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. **Was die Lage verlangt, weicht nie**, auch nicht zu viert: Platz machen nur Ortsschleifen, Zufallsklänge und der Vorrat. Der Vorrat sind geholte, noch nicht dekodierte Dateien; in der Basis liegen dort Gegner, Schritte, Tore und Böden aller Gebiete. Passt eine Ortsschleife nicht mehr hinein, bleibt der Ort still (zu viert in 8 bis 25 von 84 Räumen, allein nie). Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner entfallen dort, der Tod klingt allgemein.
+Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. **Was die Lage verlangt, weicht nie**, auch nicht zu viert: Platz machen nur Ortsschleifen, Zufallsklänge und der Vorrat. Der Vorrat sind geholte, noch nicht dekodierte Dateien; in der Basis liegen dort Gegner, Schritte, Tore und Böden aller Gebiete. Die Warnzeichen aller Gegner sind dort schon dekodiert. Passt eine Ortsschleife nicht mehr hinein, bleibt der Ort still (zu viert in 8 bis 25 von 84 Räumen, allein nie). Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner entfallen dort, der Tod klingt allgemein.
 
 **Drei Ladearten** (Feld `ladeart`):
 1. `sofort`: dekodiert im Speicher, alles, was ohne Verzögerung antworten muss.
@@ -520,7 +520,7 @@ Ohne diese Regeln wären es rund 80 MiB.
 Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, Weltgrund stereo 96. Lange Musikstücke tauschen in etwa größengleich und zählen darum nicht mit; das ist nach der Fertigung zu messen.
 
 **Beim ersten Start:** Titelbildschirm lädt nur Titelmusik (gestreamt) und die Oberflächenfamilie (`start`, unter 0,1 MB). In der Basis zuerst deren eigene Klänge, dann Kern und eigene Klasse für den ersten Kampf, danach undekodiert der Vorrat für alle Gebiete. Beim Betreten zuerst, was der nächste Kampf braucht. Boss ab dem letzten gebrochenen Siegel. Nichts blockiert den Spielstart. Höchstens vier Abrufe zugleich mit niedriger Priorität, Musik und Spiel haben Vorrang. Preis: Die erste Basis holt mehr als früher (vorher 130 Dateien, 3,7 MB), dafür fehlt danach fast nichts mehr.
-**Beginnt der Kampf vor dem Ende des Ladens,** holt das Spiel weiter Dateien vom Netz und dekodiert sie danach. Nur wer mitten in einen Kampf hinein beitritt oder neu lädt, bekommt 8 s lang auch Dekodiertes.
+**Beginnt der Kampf vor dem Ende des Ladens,** holt das Spiel weiter Dateien vom Netz und dekodiert sie danach. Nur wer mitten in einen Kampf hinein beitritt oder neu lädt, bekommt 8 s lang auch Dekodiertes. Die Basis braucht 558 Dateien, 3,9 MB; bei 12 Mbit/s und 50 ms sind das gerechnet 8 bis 10 s. Wer früher loszieht, hört im ersten Kampf entsprechend weniger.
 
 ### 9.3 Last
 - 32 Einzelklänge und 8 Schleifen, klein 24 und 5; ein Hall, während der Blende zwei.
@@ -692,8 +692,8 @@ Die Abhebung vergleicht in den lautesten 50 ms des Klangs seine Leistung über 3
 | Ablauf | Menü, Basis, je Gebiet ein Kampf, Hohler Hirsch; am Handy Menü, Basis, Wald, Hohler Hirsch. Ein Bot spielt, seine Lebenspunkte werden gestützt |
 | Konsole, fehlende Dateien | 0 Fehler, 0 fehlen; Anfragen an den Spielserver beantwortet die Prüfung selbst |
 | dekodiert im Kampf | 0 Klänge; Musikabschnitte und Zurufe schon (4 bis 8 und 0 bis 1 in 8 bis 12 s) |
-| Kampf sofort nach dem Betreten, 50 ms und 12 Mbit/s (`frueh`) | @@FRUEH@@ |
-| Speicher | @@MEM@@ |
+| Kampf sofort nach dem Betreten, 50 ms und 12 Mbit/s (`frueh`) | **hängt daran, ob die Basis fertig geladen hat.** 38 Dateien offen: 2 von 392 Aufträgen stumm. Nichts offen, Rechner stark ausgelastet: 63 von 468 und 95 von 524, nur Stimmen, Schritte und Material der Gegner. Über 440 offen: 84 bis 94 % stumm, den ganzen ersten Kampf lang. Die Prüfung verlangt höchstens 1 % und fällt auf ausgelastetem Rechner durch |
+| Speicher | Menü bis 2,6, Basis 32 bis 34, Kampf 34 bis 41, Boss 44 MB; Handy Kampf (Aschelande) 41 MB; jeder Posten unter seinem Deckel |
 | Pausenmenü | Welt −12, Musik −9 dB, danach wieder 0 |
 
 Ohne Grafikkarte läuft das Spiel dort mit wenigen Bildern je Sekunde. Über Ruckeln und Ladezeiten auf echten Geräten sagt das nichts; das Vorladen in der Handy-Ansicht dauerte dabei je Karte bis zu vier Minuten.

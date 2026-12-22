@@ -47,6 +47,11 @@ describe('Vorladen und Speicher', () => {
     p.want('a', () => ['legendary', 'bd_light', 'bd_crit']); await step(60, true); expect(asked.length).toBeGreaterThanOrEqual(1); expect(asked.length).toBeLessThanOrEqual(3); await step(600, true); expect(asked.some((f) => f.includes('legendary'))).toBe(false);
     await step(5, false); expect(asked.some((f) => f.includes('legendary'))).toBe(true); expect(RARE).toContain('legendary');
   });
+  it('beginnt der Kampf, während das Netz noch liefert, wird erst danach dekodiert und nichts doppelt geholt', async () => {
+    const { asked, open, bank } = cache(), get = async () => { const p = bank.load('ak_puls_e'); await flush(); open.splice(0).forEach((f) => f()); await p; };
+    const p = bank.load('ak_puls_e'); await flush(); bank.held = true; open.splice(0).forEach((f) => f()); await p; expect(bank.has('ak_puls_e')).toBe(false); expect(bank.stocked(MANIFEST.sfx.ak_puls_e![0]!)).toBe(true);
+    bank.held = false; await get(); expect(bank.has('ak_puls_e')).toBe(true); expect(asked).toHaveLength(1);
+  });
   it('gibt bei vollem Speicher die am längsten unbenutzte Datei frei', async () => {
     const { c, open } = cache({ max: 3 * 4000 }); const get = async (f: string) => { const p = c.load(f); open.splice(0).forEach((x) => x()); await p; }; for (const f of ['a', 'b', 'c']) await get(f); expect(c.bytes).toBe(12000); c.get('a'); await get('d'); expect(['a', 'b', 'c', 'd'].map((f) => c.has(f))).toEqual([true, false, true, true]); expect(c.bytes).toBe(12000);
   });

@@ -18,7 +18,8 @@ export class Larder {
   has(url: string) { return this.held.has(url); }
   blocked(url: string) { return this.retry.blocked(url); }
   /** Holt eine Datei und legt sie ab. Nachrangig im Netz, damit Musik und Spiel zuerst kommen. */
-  async stock(url: string): Promise<boolean> { if (this.held.has(url)) return true; const b = await this.get(url); if (b && !this.held.has(url)) { this.held.set(url, b); this.bytes += b.byteLength || 0; } return !!b; }
+  async stock(url: string): Promise<boolean> { if (this.held.has(url)) return true; const b = await this.get(url); if (b) this.put(url, b); return !!b; }
+  put(url: string, b: ArrayBuffer) { if (!this.held.has(url)) { this.held.set(url, b); this.bytes += b.byteLength || 0; } }
   /** Nimmt eine Datei heraus oder holt sie; null = nicht verfügbar */
   async take(url: string): Promise<ArrayBuffer | null> {
     const b = this.held.get(url) ?? (await this.get(url)), kept = this.held.get(url); if (kept) { this.held.delete(url); this.bytes -= kept.byteLength || 0; } return b;
@@ -63,7 +64,7 @@ function decoder(ctx: BaseAudioContext, rate: number | undefined): BaseAudioCont
 /** Dekodiert Klangdateien und hält sie bereit. Gleichzeitige Anfragen teilen sich einen Abruf; `limit` (Anzahl) und `maxBytes` begrenzen den Speicher (zuletzt benutzte bleiben). */
 export class SoundCache {
   private ready = new Map<string, AudioBuffer>(); private pending = new Map<string, Promise<AudioBuffer | null>>(); private retry = new Retry(); private larder: Larder;
-  /** belegter Speicher in Byte */ bytes = 0; /** Was die Lage verlangt, weicht nie. */ wanted: (url: string) => boolean = () => false;
+  /** belegter Speicher in Byte */ bytes = 0; /** Was die Lage verlangt, weicht nie. */ wanted: (url: string) => boolean = () => false; /** Im Kampf wird nichts dekodiert. */ held: () => boolean = () => false;
   constructor(base: string, private ctx: BaseAudioContext, private limit = Infinity, private maxBytes = Infinity, larder?: Larder) { this.larder = larder ?? new Larder(base); }
   has(url: string) { return this.ready.has(url); }
   get(url: string): AudioBuffer | null { const b = this.ready.get(url); if (!b) return null; this.ready.delete(url); this.ready.set(url, b); return b; }
@@ -74,7 +75,7 @@ export class SoundCache {
     const p = this.decode(url, rate).finally(() => this.pending.delete(url)); this.pending.set(url, p); return p;
   }
   private async decode(url: string, rate?: number): Promise<AudioBuffer | null> {
-    const raw = await this.larder.take(url); if (!raw) return null;
+    const raw = await this.larder.take(url); if (!raw) return null; if (this.held()) { this.larder.put(url, raw); return null; } // der Kampf begann, während das Netz noch lieferte
     try {
       const b = await decoder(this.ctx, rate).decodeAudioData(raw); this.retry.clear(url); starts.set(b, findOnset(b)); if (b.duration < 3) tail(b); /* jetzt, nicht erst im Kampf */ this.ready.set(url, b); this.bytes += bytesOf(b); this.trim(url); return b;
     } catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, true); return null; } // hier liegt der Fehler an der Datei, nicht am Netz

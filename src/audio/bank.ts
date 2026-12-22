@@ -22,11 +22,11 @@ export function postOf(name: string, own: ClassId | null): Post {
 
 /** Dekodierte Klänge, nach Posten getrennt: Ein voller Boss verdrängt nie die eigenen Treffer. */
 export class Bank {
-  /** eigene Klasse; fremde Klassen zählen zum Posten `party` */ own: ClassId | null = null; readonly larder: Larder;
+  /** eigene Klasse; fremde Klassen zählen zum Posten `party` */ own: ClassId | null = null; /** Kampf läuft: Geholtes bleibt undekodiert im Vorrat. */ held = false; readonly larder: Larder;
   private posts: Record<Post, SoundCache>; private recent = new Map<string, number[]>(); private wanted = new Set<string>(); private near = new Set<string>();
   constructor(base: string, ctx: BaseAudioContext) {
     this.larder = new Larder(base); this.posts = Object.fromEntries((Object.keys(CAPS) as Post[]).map((p) => [p, new SoundCache(base, ctx, Infinity, CAPS[p] * MIB, this.larder)])) as Record<Post, SoundCache>;
-    for (const [p, c] of Object.entries(this.posts)) c.wanted = p === 'loops' ? (f) => this.near.has(f) : (f) => this.wanted.has(f);
+    for (const [p, c] of Object.entries(this.posts)) { c.held = () => this.held; c.wanted = p === 'loops' ? (f) => this.near.has(f) : (f) => this.wanted.has(f); }
   }
   private cache(name: string) { return this.posts[postOf(name, this.own)]; }
   has(name: string) { const c = this.cache(name), files = MANIFEST.sfx[name]; if (files) for (const f of files) if (c.has(f)) return true; return false; }

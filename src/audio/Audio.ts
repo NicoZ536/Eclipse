@@ -140,14 +140,14 @@ class AudioEngine implements AudioApi {
   private last = { some: false, region: '', boss: '', cleared: 0, kits: 0, heroes: 0, speaker: false };
   /** Klänge der neuen Lage im Hintergrund holen, alte freigeben. */
   private fetch(s: Scene | null, hold: boolean, dt: number) {
-    const a = s?.me, region = s?.g.state.spec.regionId, kit = a?.setup ?? a?.defId ?? null; if (kit !== this.kit) { this.kit = kit; this.kits++; } if (a?.kind === 'player') this.bank.own = a.defId as ClassId;
-    if (!this.moved(s)) { if (this.ctx!.state === 'running') this.preload.pump(dt, hold && !this.thrown); return; }
+    const a = s?.me, region = s?.g.state.spec.regionId, kit = a?.setup ?? a?.defId ?? null; if (kit !== this.kit) { this.kit = kit; this.kits++; } if (a?.kind === 'player') this.bank.own = a.defId as ClassId; const held = (this.bank.held = hold && !this.thrown);
+    if (!this.moved(s)) { if (this.ctx!.state === 'running') this.preload.pump(dt, held); return; }
     const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}/${s.g.state.actors.reduce((n, x) => n + +(x.kind === 'player' || x.kind === 'companion'), 0)}/${+this.speaker}` : 'start';
     const list = (l: Scene) => { // In der Basis zuerst ihre eigenen Klänge, dann schon die des ersten Kampfes; draußen zuerst der Kampf
       const id = l.g.state.spec.regionId, parts = this.parts.map((p) => p.wants?.(l) ?? []), rest = scoreSounds(id, bossAhead(l), !!l.boss); return id === 'hub' ? [...START, ...parts.reverse().flat(), ...rest] : urgent([...START, ...parts.flat(), ...rest]);
     };
     if (key !== this.lot) { this.lot = key; const names = s ? list(s) : START, later = s ? nextSounds(s.g.state.spec.regionId) : []; if (s) this.bank.want(names, later); /* Ergebnis und Titel behalten, was da ist */ this.preload.want(key, () => names, () => later); }
-    if (this.ctx!.state === 'running') this.preload.pump(dt, hold && !this.thrown);
+    if (this.ctx!.state === 'running') this.preload.pump(dt, held);
   }
   /** Musik und Weltgrund */
   private background(g: GameSession | null, screen: ScreenId, me: Actor | undefined, boss: Actor | null, danger: number, hold: boolean, dt: number) {
