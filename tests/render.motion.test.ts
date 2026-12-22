@@ -5,6 +5,7 @@ import '../src/render/environment/borders';
 import '../src/render/environment/objects/models';
 import '../src/render/environment/objects/models2';
 import { MOVE, type MoveKind } from '../src/render/core/move';
+import { SURF } from '../src/render/geo/Geo';
 import { propGeometry, propLod } from '../src/render/props';
 
 const NAME = Object.fromEntries(Object.entries(MOVE).map(([k, v]) => [v, k])) as Record<number, MoveKind>;
@@ -23,8 +24,8 @@ const LIVE: [string, string, keyof typeof THEMES, MoveKind[]][] = [
   ['b_portal', '123', 'hub', ['whirl', 'shine']], ['b_portal', '3', 'hub', ['hover']], ['b_smithy', '123', 'hub', ['smoke', 'hover', 'shine']], ['b_smithy', '23', 'hub', ['flame', 'spark', 'hang']], ['b_sanctuary', '123', 'hub', ['flame', 'shine']], ['b_market', '123', 'hub', ['canopy', 'cloth', 'hang']], ['b_archive', '23', 'hub', ['turn', 'hover', 'cloth', 'hang']], ['b_training', '23', 'hub', ['cloth', 'flame']],
   ['lava_vent', '012', 'ashlands', ['shine', 'spark', 'smoke']], ['forge_ruin', '01', 'ashlands', ['flame', 'spark', 'smoke', 'hang', 'shine']], ['eclipse_shard', '012', 'citadel', ['hover', 'spore', 'shine']], ['rift', '012', 'citadel', ['flame', 'hover', 'spore', 'shine']],
   ['rune_stone', '012', 'woods', ['shine']], ['monolith', '012', 'citadel', ['shine']], ['monolith', '2', 'citadel', ['hover']], ['obelisk', '012', 'valtheris', ['shine']], ['crystal_blue', '012', 'sanctum', ['shine']], ['crystal_violet', '012', 'citadel', ['shine']], ['mushroom_glow', '012', 'woods', ['shine', 'spore']],
-  ['chain_pillar', '012', 'citadel', ['hang']], ['cage', '1', 'citadel', ['hang']], ['vines', '01', 'woods', ['canopy']], ['thorns', '012', 'woods', ['hang']], ['well', '01', 'valtheris', ['shine']], ['well', '0', 'valtheris', ['hang']], ['barrel', '1', 'hub', ['shine']],
-  ['bs_lily', '0123', 'sanctum', ['hover']], ['be_chunk', '012', 'citadel', ['hover']], ['bl_stack', '012', 'ashlands', ['shine']], ['bl_seam', '012', 'ashlands', ['shine']],
+  ['chain_pillar', '012', 'citadel', ['hang']], ['cage', '1', 'citadel', ['hang']], ['vines', '01', 'woods', ['hang']], ['thorns', '012', 'woods', ['hang']], ['well', '01', 'valtheris', ['shine']], ['well', '0', 'valtheris', ['hang']], ['barrel', '1', 'hub', ['shine']],
+  ['bs_lily', '0123', 'sanctum', ['hover']], ['be_chunk', '012', 'citadel', ['hover']], ['be_ruin', '0123', 'citadel', ['hover']], ['charred_tree', '012', 'ashlands', ['shine']], ['bl_stack', '012', 'ashlands', ['shine']], ['bl_seam', '012', 'ashlands', ['shine']],
   ['i_fire', '0', 'woods', ['spark', 'smoke']], ['i_blood', '0', 'citadel', ['shine', 'flame']], ['i_stall', '0', 'hub', ['canopy', 'cloth', 'hang']], ['i_chest', '05', 'woods', ['shine']], ['i_figure', '2', 'woods', ['cloth']],
   ['r_moonwood_x', '0', 'woods', ['shine', 'canopy', 'spore']], ['r_valtherite_x', '0', 'valtheris', ['shine']], ['r_tidepearl_x', '0', 'sanctum', ['shine']], ['r_emberglass', '0', 'ashlands', ['shine', 'spark']], ['r_emberglass_x', '0', 'ashlands', ['shine']], ['r_voidcore_x', '0', 'citadel', ['turn', 'shine']],
 ];
@@ -50,6 +51,12 @@ describe('Bewegung der Welt', () => {
   it('Ausschläge bleiben klein, damit der gespeicherte Schatten passt, und Rauch zählt nicht zum Umriss', () => {
     for (const [kind, vs, region] of LIVE) for (const v of vs) for (const q of points(kind, +v, region)) if (['flame', 'cloth', 'canopy', 'hang', 'hover'].includes(q.kind)) expect(q.a, `${kind}/${v} ${q.kind}`).toBeLessThan(0.17);
     for (const cell of [0, 0.09]) { const g = propLod(propGeometry('campfire', 0, THEMES.woods), cell); g.computeBoundingSphere(); expect(g.boundingBox!.max.y).toBeLessThan(1.3); expect(Math.max(...points('campfire', 0, 'woods', cell).filter((q) => q.kind === 'smoke').map((q) => q.y))).toBeGreaterThan(2.5); }
+  });
+  it('Rauch, Funken und Sporen sind auf dem Telefon zu erkennen: ohne Tuschekontur und breit genug', () => {
+    for (const [kind, vs, region, want] of LIVE) for (const v of vs) { if (!want.some((w) => w === 'smoke' || w === 'spark' || w === 'spore')) continue;
+      const g = propLod(propGeometry(kind, +v, THEMES[region]), 0.09), m = g.attributes.aMove!.array, w = g.attributes.aMat!.array, uv = g.attributes.aUv!; let wide = 0, tall = 0;
+      for (let i = 0; i < uv.count; i++) { const k = NAME[m[i * 4]!]; if (k !== 'smoke' && k !== 'spark' && k !== 'spore') continue; expect(w[i * 4 + 2], `${kind}/${v} ${k}: Kennung gegen die Kontur`).toBe(SURF.air * 40); if (k !== 'smoke') { wide = Math.max(wide, uv.getX(i) * 32); tall = Math.max(tall, uv.getY(i) * 32); } }
+      if (want.some((x) => x === 'spark' || x === 'spore')) { expect(wide, kind).toBeGreaterThan(0.025); expect(tall, kind).toBeGreaterThan(0.06); } } // 140 Bildpunkte je Meter auf dem iPhone 15 Pro
   });
   it('Phasen streuen: gleiche Teile eines Dings laufen nicht im Gleichtakt', () => { for (const [kind, v, r, k] of [['brazier', 0, 'hub', 'flame'], ['rift', 0, 'citadel', 'hover'], ['b_archive', 3, 'hub', 'turn']] as const) expect(new Set(points(kind, v, r).filter((q) => q.kind === k).map((q) => q.ph)).size, kind).toBeGreaterThan(4); });
 });

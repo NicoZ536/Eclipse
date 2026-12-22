@@ -14,7 +14,7 @@ function deadTree(k: Kit, h: number, r: number, lean: number, depth = 2) {
   for (let i = 0; i < 4; i++) { const a = i * 1.7 + s, from = i < 2 ? top : path[n - i + 1]!; k.branch(from, [Math.sin(a) * 0.75, 0.75, Math.cos(a) * 0.75], h * k.rnd(0.24, 0.34), r * 0.5, depth, k.bark({ topAmt: 0.2 }), { gnarl: 1.1, up: 0.35, split: 2, sides: 5 }); }
 }
 def('tree_dead', 3, (k, v) => deadTree(k, 5.6 + v * 0.9, 0.3 + v * 0.05, [0.6, -0.5, 1.1][v]!), true);
-def('charred_tree', 3, (k, v) => { const t = k.t, o = { ...t, bark: '#2a2220', barkLo: '#090706', moss: '#5a5250' }; k.t = o; deadTree(k, 4.6 + v * 0.8, 0.34, [0.3, -0.8, 0.9][v]!, 1); for (let i = 0; i < 6; i++) { const y = k.rnd(0.2, 2.2), a = k.rnd(0, 6.28); k.add(ico(0.12, 0).scale(0.5, 1.8, 0.3).rotY(a).move(Math.sin(a) * 0.3, y, Math.cos(a) * 0.3), k.glow('#ff5a18', 0.9)); } }, true);
+def('charred_tree', 3, (k, v) => { const t = k.t, o = { ...t, bark: '#2a2220', barkLo: '#090706', moss: '#5a5250' }; k.t = o; deadTree(k, 4.6 + v * 0.8, 0.34, [0.3, -0.8, 0.9][v]!, 1); for (let i = 0; i < 6; i++) { const y = k.rnd(0.2, 2.2), a = k.rnd(0, 6.28); k.add(ico(0.12, 0).scale(0.5, 1.8, 0.3).rotY(a).move(Math.sin(a) * 0.3, y, Math.cos(a) * 0.3), k.glow('#ff5a18', 0.9, { flicker: true, move: { kind: 'shine', a: 0.5, d: 0.45, ph: i * 0.29 } })); } }, true);
 
 def('stump', 2, (k, v) => { const p = lathe([[0.62, -0.05], [0.5, 0.18], [0.46, 0.5 + v * 0.3]], 11, 0.08); p.map((x, y, z) => [x, y > 0.3 ? y + noise3(x * 4, 1, z * 4, v) * 0.3 : y, z]); k.add(p, k.bark({ top: '#a8865a', topAmt: 0.9 })); rootFlare(k, 0.6, 6, 0.9, 0.35); for (let i = 0; i < 4; i++) k.add(box(0.07, k.rnd(0.2, 0.5), 0.05, 0.01).taper(0, 0.5, 1, 0.3).move(k.rnd(-0.35, 0.35), 0.5 + v * 0.3, k.rnd(-0.35, 0.35)), k.wood()); });
 def('log', 2, (k, v) => {
@@ -35,7 +35,7 @@ def('mushroom_glow', 3, (k, v) => {
     // Hut: farbige Kuppel mit Falten, darunter leuchtender Lamellenrand
     const at = (p: Part) => p.rotZ(tz).move(x + lx, h, z); k.add(at(lathe([[r, -r * 0.1], [r * 0.93, r * 0.16], [r * 0.62, r * 0.46], [r * 0.2, r * 0.72], [0, r * 0.76]], sd, 0.07, false)), { c: dark, lo: '#0c1836', vivid: true, glow: 0.3, vary: 0.05, edge: 0.5, smooth: big, surf: SURF.plain, y0: h - r * 0.7, y1: h + r * 0.5 });
     k.add(at(lathe([[r * 0.15, 0], [r * 0.9, -r * 0.16], [r * 1.06, -r * 0.12], [r * 0.99, r * 0.0]], sd, 0.07, false)), k.glow(c, 0.95, { move: { kind: 'shine', a: 0.55, d: 0.5, ph: i * 0.31 } })); if (big) for (let q = 0; q < 5; q++) { const b = q * 2.4 + i, e = r * (0.3 + (q % 3) * 0.17), y = r * (0.76 - (e / r) ** 2 * 0.62); k.add(at(lathe([[r * 0.085, 0], [r * 0.05, r * 0.05], [0, r * 0.055]], 5, 0, false).move(Math.sin(b) * e, y, Math.cos(b) * e)), { c: '#f2f6ee', vivid: true, vary: 0, edge: 0, noAo: true }); } }
-  k.sparks(4, 0, 0.35, 0, { r: 0.55, h: 1, s: 0.026, c, slow: true });
+  k.sparks(4, 0, 0.35, 0, { r: 0.55, h: 1, c, slow: true });
 });
 def('roots', 3, (k, v) => {
   for (let i = 0; i < 7; i++) { const a = i * 0.9 + v * 0.7, big = i < 3, x = k.rnd(-0.35, 0.35), z = k.rnd(-0.35, 0.35), l = k.rnd(1, 1.5) * (big ? 1.25 : 0.9), h = k.rnd(0.22, 0.42) * (big ? 1.2 : 0.8), bend = k.rnd(-0.9, 0.9), path: V3[] = [], rad: number[] = [];
@@ -55,4 +55,4 @@ def('thorns', 3, (k, v) => {
   }
   k.add(sharp, { c: k.t.bone, lo: '#6a4a4e', vary: 0.1, edge: 0.6, surf: SURF.plain, move: bend });
 });
-def('vines', 2, (k, v) => { for (let i = 0; i < 6; i++) { const a = i * 1.05 + v, l = k.rnd(0.9, 1.7), pts: V3[] = []; for (let j = 0; j <= 4; j++) { const t = j / 4; pts.push([Math.sin(a + t * 1.4) * l * t, 0.05 + Math.sin(t * 6 + i) * 0.06, Math.cos(a + t * 1.4) * l * t]); } k.add(tube(pts, [0.05, 0.045, 0.035, 0.025, 0.01], 4, 0.2, i), k.bark()); k.add(leafString(pts, 0.2, 0.26, () => k.r.next(), 0.15), k.leaf({ sway: 0, y0: -0.1, y1: 0.2, move: { kind: 'canopy', a: (x, y, z) => 0.03 * Math.min(1, Math.hypot(x, z)) * Math.min(1, Math.max(0, y) * 8), ph: i * 0.17 } })); } });
+def('vines', 2, (k, v) => { for (let i = 0; i < 6; i++) { const a = i * 1.05 + v, l = k.rnd(0.9, 1.7), pts: V3[] = []; for (let j = 0; j <= 4; j++) { const t = j / 4; pts.push([Math.sin(a + t * 1.4) * l * t, 0.05 + Math.sin(t * 6 + i) * 0.06, Math.cos(a + t * 1.4) * l * t]); } const move: Move = { kind: 'hang', a: (x, _, z) => 0.075 * Math.min(1, Math.hypot(x, z) / 0.9), ph: (x, _, z) => i * 0.17 + Math.hypot(x, z) * 0.3, d: 1.3 }; /* flach am Boden: nur seitliches Ziehen ist von oben zu sehen */ k.add(tube(pts, [0.05, 0.045, 0.035, 0.025, 0.01], 4, 0.2, i), k.bark({ move })); k.add(leafString(pts, 0.2, 0.26, () => k.r.next(), 0.15), k.leaf({ sway: 0, y0: -0.1, y1: 0.2, move })); } });

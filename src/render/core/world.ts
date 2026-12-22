@@ -124,7 +124,7 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  ${o.ground ? o.fragColor ?? '' : `int sf=int(vSurf.z*255./40.+.5); vec4 dt=texture2D(uDetail,vDuv*(sf==2?.45:sf==1?.36:.8)); float dk=1.;
  if(sf==1) dk=(.62+.72*dt.r)*(1.-.45*dt.g); else if(sf==2) dk=.5+.95*dt.b; else if(sf==3) dk=.72+.5*dt.a; else if(sf==4) dk=.7+.5*dt.r*dt.b+.2; else if(sf==5) dk=.75+.4*dt.b;
  if(sf==3) wNor=normalize(mix(wNor,vec3(0.,1.,0.),.45)); dk=mix(dk,1.,vSurf.x); alb=vCol; toneK=vTone*mix(1.,dk,.75); inkDots=(sf==1||sf==3)?1.:0.; inkK=sf==1?dt.g*.75:sf==2?smoothstep(.4,.16,dt.b)*.55:0.; diffuseColor.rgb=vec3(1.); float gl=vSurf.x; if(gl>.01){ float fk=vSurf.w>.9?(.86+.14*sin(uTime*13.+vWPos.x*3.)*sin(uTime*7.7+vWPos.z*2.)*uMotion):(.88+.12*sin(uTime*1.6+vWPos.x*.7+vWPos.z*.6)); glowAdd=(vCol+vCol.brg*.04+.06*gl)*gl*fk*1.9; }
- glossK=max(vSurf.w*(1.-gl),uFogP.w*.5*max(0.,wNor.y)*(sf==3?.3:1.)); if(sf==4) glossK=max(glossK,.45);
+ if(sf==6){ hatchK=0.; if(gl>.5) glowAdd*=2.2; } /* Funken überstrahlen, sonst gehen sie auf hellem Pflaster unter */ glossK=max(vSurf.w*(1.-gl),uFogP.w*.5*max(0.,wNor.y)*(sf==3?.3:1.)); if(sf==4) glossK=max(glossK,.45);
  ${o.fragColor ?? ''}`}`)
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(wNor,0.)).xyz);')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('int i = 0; i < NUM_POINT_LIGHTS', `int i = ${skip.value}; i < NUM_POINT_LIGHTS`))
@@ -142,7 +142,7 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
 #endif
  }` : ''}
  #include <opaque_fragment>
- ${o.hole ? 'gl_FragColor.a=seen;' : ''}`);
+ ${o.hole ? 'gl_FragColor.a=seen;' : ''} ${o.ground ? '' : /* Luftiges (Rauch, Funken) meldet dem Kantenpass: keine Kontur */ 'if(sf==6&&gl_FragColor.a>.99) gl_FragColor.a=64.;'}`);
     s.fragmentShader = f;
   };
   m.customProgramCacheKey = () => `w${skip.value}${o.hole ? (o.smooth ? 'hs' : 'h') : o.firm ? 'f' : ''}${o.local ? 'l' : ''}${o.hatch ?? 1}${o.key ?? ''}`; return m;

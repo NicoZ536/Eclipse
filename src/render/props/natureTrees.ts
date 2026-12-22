@@ -56,7 +56,7 @@ def('tree_giant', 2, (k, v) => {
   const M = [[0.5, 0.6, 10.4, 2.3, 1.35, 52], [1.9, 2.8, 9.2, 2.0, 1.1, 44], [3.9, 2.9, 9.4, 2.0, 1.1, 44], [5.5, 3.0, 8.9, 1.95, 1.05, 40], [0.9, 4.4, 7.6, 1.7, 0.85, 36], [2.9, 4.3, 7.5, 1.75, 0.85, 36], [4.7, 4.5, 7.4, 1.7, 0.85, 36], [6.1, 4.6, 7.0, 1.55, 0.8, 32]];
   M.forEach(([a0, d, y, rx, ry, m], i) => { const a = a0! * s, c: V3 = [Math.sin(a) * d!, y!, Math.cos(a) * d!], from = path[i ? 3 + (i % 2) : 5]!; limb(k, [from[0], from[1] + (i > 3 ? 0.2 : 0.9), from[2]], [c[0], c[1] - 0.25, c[2]], 0.42, 0.13, 0.35, 7); crown(k, c[0], c[1], c[2], rx! * 1.14, ry! * 0.74, m!, 0.52, green(k, i), 0.006); if (i > 3) strands(k, c[0], c[1] - 0.4, c[2], 2, rx! * 0.6, 1.9); });
   // Baumpilze als leuchtende Stufen an der Vorderseite
-  for (let i = 0; i < 8; i++) { const a = -0.75 + i * 0.16 + (i % 2) * 0.22, y = 0.75 + i * 0.24, q = i % 3 === 0 ? 1.7 : i % 2 ? 0.8 : 1.15; k.add(lathe([[0.02, -0.05], [0.26, 0.0], [0.2, 0.07], [0, 0.11]], 7).scale(q).move(Math.sin(a) * 1.36, y, Math.cos(a) * 1.36), k.glow(k.t.glow, 0.75)); }
+  for (let i = 0; i < 8; i++) { const a = -0.75 + i * 0.16 + (i % 2) * 0.22, y = 0.75 + i * 0.24, q = i % 3 === 0 ? 1.7 : i % 2 ? 0.8 : 1.15; k.add(lathe([[0.02, -0.05], [0.26, 0.0], [0.2, 0.07], [0, 0.11]], 7).scale(q).move(Math.sin(a) * 1.36, y, Math.cos(a) * 1.36), k.glow(k.t.glow, 0.75, { move: { kind: 'shine', a: 0.5, d: 0.4, ph: i * 0.23 } })); }
 }, true);
 
 /** Niedriges, breites Gebüsch bis 0,45 m: verdeckt weder Bodenring noch Gefahrenflächen */

@@ -26,7 +26,7 @@ gear('tent', 3, (k, v) => {
   const w = v === 2 ? 1.5 : 1.45, L = 3.2, h = v === 2 ? 1.9 : 2.15, s = v * 7 + 3; // Giebelzelt
   const ridge = (t: number) => h - Math.sin(t * Math.PI) * 0.24 - (v === 2 ? Math.max(0, 0.35 - t) * 2.6 : 0), side = (q: number) => (u: number, t: number): V3 => { const z = (t - 0.5) * L, y0 = ridge(t), belly = Math.sin(u * Math.PI) * (0.2 + 0.07 * Math.sin(t * 9.4)), hem = u === 1 ? (Math.round(t * 8) % 2 ? 0.11 : 0.0) : 0; return [q * (u * w * (1 + (hem ? -0.05 : 0.03)) - belly * 0.35), y0 * (1 - u) - belly * 0.85 * (1 - u * 0.4) + hem + (noise3(u * 4, t * 5, s) - 0.5) * 0.05, z]; };
   // Bahnen heben sich zwischen First, Saum und Giebeln; der Türzipfel weht an der freien Kante
-  const up: Move = { kind: 'canopy', a: (x, y, z) => 0.05 * Math.sin(Math.PI * Math.min(1, Math.abs(x) / w)) * Math.max(0, 1 - (2 * z / L) ** 4) }, flap: Move = { kind: 'cloth', a: (x, y) => 0.1 * Math.min(1, Math.max(0, (w * (1 - y / h) - Math.abs(x)) / 0.4)) * Math.min(1, Math.max(0, (h - y) / 0.9)) };
+  const up: Move = { kind: 'canopy', a: (x, y, z) => 0.075 * Math.sin(Math.PI * Math.min(1, Math.abs(x) / w)) * Math.max(0, 1 - (2 * z / L) ** 4) }, flap: Move = { kind: 'cloth', a: (x, y) => 0.1 * Math.min(1, Math.max(0, (w * (1 - y / h) - Math.abs(x)) / 0.4)) * Math.min(1, Math.max(0, (h - y) / 0.9)) };
   k.add(sheet(6, 8, side(1)).flip(), { ...C, move: up }); k.add(sheet(6, 8, side(-1)), { ...C, move: up }); for (const q of [1, -1]) { const f = side(q), p = sheet(6, 1, (u, t) => { const c = f(u, t ? 0.94 : 0.8); return [c[0] + q * 0.02, c[1] + 0.025, c[2]]; }); k.add(q > 0 ? p.flip() : p, { ...band, move: up }); }
   k.add(slab0(w * 1.7, 0.02, L * 0.92).move(0, 0.01, 0), shade(k)); k.add(sheet(6, 4, (u, q) => { const x = (u - 0.5) * 2 * w * 0.96 * q; return [x, ridge(0) * (1 - q) + 0.02, -L / 2 + 0.05]; }), C);
   for (const q of [1, -1]) k.add(face(q < 0, sheet(3, 5, (u, t) => { const e = side(q)(t, 1); return [e[0] - q * u * 0.42 * t * (1 + 0.2 * Math.sin(t * 7)), e[1], L / 2 + 0.03 + Math.sin(u * 5 + t * 3) * 0.09 * t + u * 0.18 * t]; })), { ...C, move: { ...flap, ph: q * 0.2 } });
@@ -49,7 +49,7 @@ gear('campfire', 3, (k, v) => {
   if (v === 2) { const W = timber(k); for (const s of [1, -1]) { k.add(beam([s * 0.95, 0, 0], [s * 0.92, 0.95, 0], 0.07, 0.07, s), W); k.add(beam([s * 0.92, 0.86, 0], [s * 0.92, 1.08, 0.1], 0.05, 0.05, s + 4), W); } k.add(tube([[-1.05, 0.95, 0.02], [1.05, 0.95, 0.02]], [0.024], 5), W); k.add(ico(1, 1).scale(0.33, 0.14, 0.15).rough(0.03, 4).move(0, 0.95, 0.02), { c: '#9a7440', lo: '#4a3418', vivid: true }); for (const s of [1, -1]) k.add(tube([[s * 0.2, 0.94, 0.08], [s * 0.36, 0.86, 0.12], [s * 0.42, 0.98, 0.1]], [0.055, 0.045, 0.02], 5), { c: '#9a7440', lo: '#4a3418', vivid: true }); }
   // Sitzstamm
   if (v !== 1) { k.add(tube([[-0.75, 0.2, 1.55], [0, 0.21, 1.68], [0.7, 0.2, 1.6]], [0.23, 0.22, 0.2], 9, 0.1, v), k.bark()); k.add(tube([[0.7, 0.2, 1.6], [0.715, 0.2, 1.598]], [0.165], 9), { c: '#c8a878', lo: '#7a5a3a' }); }
-  k.sparks(7, 0, 0.45, 0, { r: 0.2, h: 1.5, s: 0.026 }); k.smoke(0.02, v === 1 ? 1.95 : 1.05, 0, 2.2, 0.12, 1);
+  k.sparks(9, 0, 0.55, 0, { r: 0.24, h: 1.8 }); k.smoke(0.02, v === 1 ? 1.5 : 0.85, 0, 2.2);
 });
 
 /** Speichenrad in der x/y-Ebene, Mitte im Ursprung */

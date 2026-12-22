@@ -27,13 +27,16 @@ export class Kit {
   moving(m: Move, fn: () => void) { const o = this.g.motion; this.g.motion = m; fn(); this.g.motion = o; return this; }
   /** Funken (oder langsame Sporen) als kleine Rauten: steigen von (x, y, z) bis h auf, streuen um r und erlöschen. Zwei Dreiecke je Stück, eigener Lebenslauf auf der Grafikkarte. */
   sparks(n: number, x: number, y: number, z: number, o: { r?: number; h?: number; s?: number; c?: string; slow?: boolean; seed?: number } = {}) {
-    const s = o.s ?? 0.028; for (let i = 0; i < n; i++) { const p = new Part(), a = i * 2.4 + (o.seed ?? 0), d = (o.r ?? 0.12) * Math.sqrt((i + 0.5) / n), q = s * (0.7 + ((i * 0.618) % 1) * 0.6), v = (u: number, w: number) => { p.vert(x + Math.sin(a) * d, y, z + Math.cos(a) * d); return [u * q, w * q]; }, r = v(0.62, 0), t = v(0, 1), l = v(-0.62, 0), b = v(0, -1.3); p.f.push(0, 1, 2, 2, 3, 0); for (const e of [r, t, l, l, b, r]) p.uv.push(...e);
-      this.g.add(p, { ...this.glow(o.c ?? '#ffb347', 1), noAo: true, move: { kind: o.slow ? 'spore' : 'spark', a: (o.r ?? 0.12) * 0.8 + 0.04, ph: (i * 0.618 + (o.seed ?? 0) * 0.17) % 1, d: (o.h ?? 1.2) * (0.75 + ((i * 0.377) % 1) * 0.5) } }); } return this;
+    const s = o.s ?? 0.07; for (let i = 0; i < n; i++) { const p = new Part(), a = i * 2.4 + (o.seed ?? 0), d = (o.r ?? 0.12) * Math.sqrt((i + 0.5) / n), q = s * (0.7 + ((i * 0.618) % 1) * 0.6), v = (u: number, w: number) => { p.vert(x + Math.sin(a) * d, y, z + Math.cos(a) * d); return [u * q, w * q]; }, r = v(0.5, 0), t = v(0, 1.3), l = v(-0.5, 0), b = v(0, -1.3); p.f.push(0, 1, 2, 2, 3, 0); for (const e of [r, t, l, l, b, r]) p.uv.push(...e);
+      this.g.add(p, { ...this.glow(o.c ?? '#ffb840', 1), surf: SURF.air, noAo: true, move: { kind: o.slow ? 'spore' : 'spark', a: (o.r ?? 0.12) * 0.8 + 0.04, ph: (i * 0.618 + (o.seed ?? 0) * 0.17) % 1, d: (o.h ?? 1.2) * (0.75 + ((i * 0.377) % 1) * 0.5) } }); } return this;
   }
-  /** Rauch als gestochene Schwaden: schmale Bänder, die sich zur Kamera drehen, sich kräuseln und oben in Striche zerfallen */
-  smoke(x: number, y: number, z: number, h: number, w = 0.1, n = 2, c = '#837c8c') {
-    const S = 12; for (let i = 0; i < n; i++) { const p = new Part(), H = h * (1 - i * 0.22), W = w * (2.3 - i * 0.7), a = i * 2.6 + x, y1 = y + i * h * 0.16; for (let j = 0; j < S; j++) { const u = j / S, q = (j + 1) / S, V = (t: number) => p.vert(x + Math.sin(a) * w * i, y1 + t * H, z + Math.cos(a) * w * i), b = V(u); V(u); V(q); V(q); p.f.push(b, b + 1, b + 2, b, b + 2, b + 3); p.uv.push(-W / 2, u, W / 2, u, W / 2, q, -W / 2, u, W / 2, q, -W / 2, q); }
-      this.g.add(p, { c, lo: c, vary: 0, edge: 0, noAo: true, glow: 0.22, y0: y - 9, y1: y, move: { kind: 'smoke', a: 0.16 + h * 0.1, ph: (i * 0.37 + x * 0.21 + z * 0.13 + 4) % 1, d: 0.8 } }); } return this;
+  /** Rauch als einzelne gezeichnete Schwaden: geschwungene, spitz auslaufende Striche mit Licht- und Schattenseite, die aufsteigen, sich strecken und vergehen. (x, y, z) = Austritt, h = Steighöhe, w = halbe Strichbreite. 32 Dreiecke je Schwade */
+  smoke(x: number, y: number, z: number, h: number, w = 0.06, c = '#e6dfe0', lo = '#665c74') {
+    const S = 8, n = Math.max(3, Math.round(h * 1.7)), air: Paint = { c, lo: c, vary: 0, edge: 0, noAo: true, glow: 0.12, surf: SURF.air, y0: y - 9, y1: y };
+    for (let i = 0; i < n; i++) { const move: Move = { kind: 'smoke', a: w * (0.75 + ((i * 0.618) % 1) * 0.6), ph: i / n, d: h };
+      for (const [c1, x0, x1] of [[c, -1, 0.1], [lo, 0.1, 1]] as const) { const p = new Part(); for (let j = 0; j < S; j++) { const b = p.v.length / 3, u = j / S, q = (j + 1) / S; for (let e = 0; e < 4; e++) p.vert(x, y, z); p.f.push(b, b + 1, b + 2, b, b + 2, b + 3); p.uv.push(x0, u, x1, u, x1, q, x0, u, x1, q, x0, q); } this.g.add(p, { ...air, c: c1, lo: c1, move }); } }
+    // leeres Dreieck in Endhöhe: hält die Bildkugel groß genug, solange oben noch Schwaden stehen
+    const e = new Part(); for (let q = 0; q < 3; q++) e.vert(x, y + h, z); e.f.push(0, 1, 2); e.uv.push(0, 0, 0, 0, 0, 0); this.g.add(e, { ...air, move: { kind: 'smoke', a: 0, d: h } }); return this;
   }
   /** verwitterter Quader; x/z Mitte, y Unterkante */
   block(w: number, h: number, d: number, x: number, y: number, z: number, k: Paint, o: { ry?: number; rx?: number; rz?: number; bevel?: number; rough?: number; segs?: number } = {}) {

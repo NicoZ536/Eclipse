@@ -4,7 +4,7 @@ import { noise3 } from '../core/noise';
 import { MOVE, packMove, pivotOf, turnMove, type Move } from '../core/move';
 
 /** Oberflächenarten: bestimmen das Detailmuster im Shader. */
-export const SURF = { plain: 0, stone: 1, wood: 2, leaf: 3, metal: 4, cloth: 5 } as const;
+export const SURF = { plain: 0, stone: 1, wood: 2, leaf: 3, metal: 4, cloth: 5, /** Rauch und Funken: ohne Schraffur und ohne Tuschekontur */ air: 6 } as const;
 export interface Paint {
   /** Grundfarbe */ c: string; /** dunkle Farbe unten/in Mulden */ lo?: string; /** Farbe nach oben gerichteter Flächen (Moos, Asche, Schnee) */ top?: string; /** 0..1 Deckung von top */ topAmt?: number;
   /** Helligkeitsstreuung je Fläche */ vary?: number; /** Kantenaufhellung */ edge?: number; /** Höhenbereich des Verlaufs lo→c */ y0?: number; y1?: number;

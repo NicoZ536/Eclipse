@@ -45,7 +45,7 @@ export function flames(k: Kit, x: number, y: number, z: number, h: number, r: nu
     for (let b = 0; b < 3; b++) { const seg = b === 0 ? prof.slice(0, 3) : b === 1 ? prof.slice(2, 4) : prof.slice(3); const p = lathe(seg.map(([q, t]) => [q * R, t * H] as [number, number]), S, 0, false);
       p.map((px, py, pz) => { const t = py / H, c = Math.sin(t * 3.6 + s) * R * 0.85 * t; return [px + c + (main ? 0 : Math.sin(a) * (0.1 - t * 0.14) * r * 3 * t), py, pz + Math.cos(t * 3 + s) * R * 0.6 * t]; }); k.add(p.move(x + Math.sin(a) * d, y, z + Math.cos(a) * d), { ...cols[b]!, move }); }
   }
-  k.sparks(Math.min(5, n - 1), x, y + h * 0.4, z, { r: r * 0.8, h: h * 1.5, s: 0.018 + r * 0.03, c: tone[0], seed: x + z });
+  k.sparks(Math.min(5, n - 1), x, y + h * 0.4, z, { r: r * 0.8, h: h * 1.5, s: 0.055 + r * 0.04, c: tone[0], seed: x + z });
 }
 /** Glutbett: dunkle Brocken über leuchtendem Grund */
 export function coals(k: Kit, x: number, y: number, z: number, r: number, n = 9) {

@@ -26,6 +26,7 @@ ExtraDefs.be_chunk = { n: 5, tall: true, build(k, v) {
 } };
 /** schwebende Bauwerksreste: Torbogen, Turmstumpf, Treppenlauf, Säulengang */
 ExtraDefs.be_ruin = { n: 4, tall: true, build(k, v) {
+  k.g.motion = { kind: 'hover', a: 0.09, d: 0.35 };
   const S = (d = 0) => k.stone({ c: shade(k.t.stone, (cut(k) ? -0.32 : 0) + d * 0.6), topAmt: 0.1 }), base = (rx: number, rz: number, d: number) => k.add(floe(rx, rz, 0, 0.5, d, v * 5 + 70, 13), { ...S(-0.05), y0: -d, y1: 0 });
   if (v === 0) { base(2.6, 1.7, 3.6); for (const x of [-1.3, 1.3]) { k.block(0.8, 2.6, 0.8, x, -0.05, 0, S(), { bevel: 0.08, segs: 3 }); k.block(1, 0.2, 1, x, 2.5, 0, S(0.16), { bevel: 0.05 }); k.add(spike(0.3, 1.2, 4, 0, 1).move(x, 3.6, 0), S(0.05)); } for (let i = 0; i < 9; i++) { const a = Math.PI - ((i + 0.5) / 9) * Math.PI; if (i !== 5) k.block(0.42, 0.5, 0.66, Math.cos(a) * 1.35, 2.5 + Math.sin(a) * 1.3, 0, S(0.1), { rz: a - Math.PI / 2, bevel: 0.05 }); } }
   else if (v === 1) { base(2.1, 2, 4.4); const p = lathe([[1.65, -0.1], [1.7, 0.4], [1.45, 0.5], [1.38, 3], [1.62, 3.3], [1.62, 3.9], [1.3, 3.9], [1.25, 3.2]], 12).breakTop(3.2, 1.3, 0.8, 4); k.add(p, S()); for (let i = 0; i < 3; i++) k.block(0.34, 0.95, 0.12, Math.sin(i * 1.1 - 1) * 1.42, 1.3, Math.cos(i * 1.1 - 1) * 1.42, k.glow(k.t.glow, 0.7, { c: '#7a34c8' }), { ry: i * 1.1 - 1, bevel: 0.03 }); }

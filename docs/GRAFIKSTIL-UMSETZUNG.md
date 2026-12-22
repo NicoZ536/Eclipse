@@ -40,6 +40,7 @@ Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; ein
 - Fest bleibt, was befestigt ist: Flammen am Fuß, Tuch an der Stange, Laternen am Haken. Zusammenstoßende Teile bekommen dieselbe Funktion, sonst reißt die Naht.
 - Die Phase kommt aus dem Ort und dem Teil, Nachbarn laufen nie im Gleichtakt. Feuer und sein Licht atmen mit demselben Takt.
 - Ausschlag höchstens 17 cm, weil der gespeicherte Schatten stehen bleibt. Rauch, Funken und Sporen werfen keinen Schatten.
+- Rauch steigt als einzelne geschwungene Striche mit Licht- und Schattenseite aus einer sichtbaren Öffnung oder Glut. Rauch, Funken und Sporen tragen `SURF.air`: keine Schraffur und keine Tuschekontur, denn auf dem Telefon deckte die Linie die wenigen Bildpunkte zu.
 - Stichlinien wandern nicht: Helligkeit ändert sich nur auf leuchtenden Flächen, bei Metall und Wasser über den Glanz.
 - „Weniger Bewegung“ dämpft alles gemeinsam (`motion` in `core/world.ts`). `tests/render.motion.test.ts` hält je Art fest, was sich bewegen muss.
 
