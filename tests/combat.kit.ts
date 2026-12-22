@@ -2,17 +2,24 @@
 import type { Actor, EffectRef, SimEvent } from '../src/contracts/sim';
 import type { ClassId, EnemyId, WeaponType } from '../src/contracts/ids';
 import { BTN } from '../src/contracts/sim';
-import type { World } from '../src/sim/World';
+import type { LevelMap } from '../src/contracts/sim';
+import { World } from '../src/sim/World';
 import { Abilities, Brains, Classes, Enemies } from '../src/sim/registry';
 import { tryCast } from '../src/sim/combat/actions';
 import { stagger } from '../src/sim/combat/damage';
-import { input, run, setupFor, world } from './helpers';
+import { input, run, setupFor, spec, world } from './helpers';
 export { input, run, setupFor, world };
 
+/** Erzeugte Karten je Startwert; das Erzeugen kostet mehr als mancher Test. */
+const maps = new Map<number, LevelMap>();
 /** Leere Welt mit einem Spieler in der Mitte des ersten Raums, volle Energie. */
 export function arena(cls: ClassId, o: { effects?: EffectRef[]; weapon?: WeaponType; seed?: number; level?: number } = {}) {
   const base = setupFor(cls);
-  const { w, p } = world({ cls, seed: o.seed ?? 7, empty: true, setup: { effects: o.effects ?? [], weapon: o.weapon ?? base.weapon, level: o.level ?? 1 } });
+  const seed = o.seed ?? 7, w = new World(spec(undefined, seed), maps.get(seed)); maps.set(seed, w.map);
+  w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); const p = w.addPlayer(setupFor(cls, { effects: o.effects ?? [], weapon: o.weapon ?? base.weapon, level: o.level ?? 1 }));
+  // Ebene freie Fläche: Kampftests hängen nicht am Kartengenerator.
+  const m = (w.map = { ...w.map, props: [], solid: w.map.solid.slice(), fill: w.map.fill.slice(), rooms: [{ ...w.map.rooms[0]!, x: p.x, z: p.z }, ...w.map.rooms.slice(1)] }); w.state.gates = [];
+  for (let z = Math.max(1, Math.floor(p.z - 24)); z < Math.min(m.h - 1, p.z + 24); z++) for (let x = Math.max(1, Math.floor(p.x - 24)); x < Math.min(m.w - 1, p.x + 24); x++) { m.solid[z * m.w + x] = 0; m.fill[z * m.w + x] = 0; }
   p.facing = Math.PI / 2; w.step(); w.drain();
   return { w, p };
 }

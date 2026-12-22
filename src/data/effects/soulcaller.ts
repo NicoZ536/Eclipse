@@ -6,6 +6,7 @@ import { healActor } from '../../sim/combat/damage';
 import { effectsOf, fv } from '../../sim/combat/effects';
 import { burst, callSpirit, reduceCooldowns, spiritsOf } from '../../sim/combat/kit';
 import { effect, flags } from './build';
+import { gate } from './procs';
 
 // Kennwerte, die die Fähigkeiten selbst abfragen
 flags(
@@ -37,7 +38,7 @@ const choirVoice: EffectDef = {
   id: 'c_choir_voice',
   onHit: ({ w, a, target, amount }) => {
     const o = w.actor(a.ownerId); if (!w.isAlive(o) || !fv(o, 'c_choir') || !choirSings(w, o)) return;
-    w.damage(a, target, { amount: amount * 0.25, flat: true, raw: true, element: o.mem.c_choirEl ?? 'spirit', secondary: true, canCrit: false, poise: 0 });
+    w.damage(a, target, { amount: amount * 0.15, flat: true, raw: true, element: o.mem.c_choirEl ?? 'spirit', secondary: true, canCrit: false, poise: 0 });
     healActor(w, a, o, o.stats.maxHp * 0.005, true);
   },
 };
@@ -51,14 +52,19 @@ effect(
   } },
   { id: 'c_harvest_soul', onSynergy: ({ w, a, id, target }) => { if (id === 'soul_harvest' && spiritsOf(w, a).length < MAX_SPIRITS) callSpirit(w, a, 'lost_soul', target.x, target.z, { life: 8 }); } },
   { id: 'c_choir',
-    onTick: ({ w, a, value }) => { for (const s of spiritsOf(w, a)) attach(w, s, choirVoice, value); },
+    onTick: ({ w, a, value }) => {
+      const spirits = spiritsOf(w, a), sings = spirits.length >= CHOIR; for (const s of spirits) attach(w, s, choirVoice, value);
+      if (sings && !a.mem.c_sings) w.emit({ type: 'fx', fx: 'soul_choir', x: a.x, z: a.z, r: 2.4, element: 'spirit' });
+      a.mem.c_sings = sings;
+    },
     outgoing: ({ w, a, value }) => (choirSings(w, a) ? 1 + value / 100 : 1),
     onHit: ({ a, element }) => { a.mem.c_choirEl = element; } },
 );
 
 // ------------------------------------------------------------ Hüter
 effect(
-  { id: 'c_covenant', onSynergy: ({ a, value, id }) => { if (id === 'charged_bulwark' || id === 'blood_rite') reduceCooldowns(a, value); } },
+  // Gesperrt, weil Flächenmagie die Aufladung an jedem Gegner einzeln auslöst.
+  { id: 'c_covenant', onSynergy: ({ w, a, value, id }) => { if ((id === 'charged_bulwark' || id === 'blood_rite') && gate(w, a, 'cCovenant', 2)) reduceCooldowns(a, value); } },
   { id: 'c_benediction', onHeal: ({ w, a, target, amount }) => {
     if (amount <= target.stats.maxHp * 0.1 || (target.mem.c_blessed ?? 0) > w.state.time) return;
     target.mem.c_blessed = w.state.time + 8;

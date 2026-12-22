@@ -3,7 +3,7 @@ import { isBehind } from '../../sim/combat/damage';
 import { bolt, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, reduceCooldowns, spiritsOf } from '../../sim/combat/kit';
 import { angleTo, dist2 } from '../../core/math';
 import { effect } from './build';
-import { announce, bindCharge, chainBolt, charge, gate, partnerNear, performed, spendCharge } from './procs';
+import { announce, bindCharge, chainBolt, charge, countHits, gate, partnerNear, performed, spendCharge } from './procs';
 
 const CLOSE = 8;
 
@@ -13,12 +13,14 @@ effect(
   { id: 'b_stone_calm',
     onTick: ({ w, a }, dt) => {
       const was = a.mem.bCalm ?? 0; a.mem.bCalm = Math.hypot(a.intent.mx, a.intent.mz) < 0.1 && a.action?.id !== 'dodge' ? was + dt : 0;
-      if (was < 1 && a.mem.bCalm >= 1) w.emit({ type: 'fx', fx: 'stone_calm', x: a.x, z: a.z, r: 1.2, element: 'physical' });
+      if (was >= 1 || a.mem.bCalm < 1) return;
+      // Steinkreis zu Füßen zeigt, solange der Schutz gilt.
+      field(w, a, { look: 'stone_calm', element: 'physical', x: a.x, z: a.z, r: 1.1, life: 3600, followId: a.id, onTick: (_w, z) => { if (a.downed) a.mem.bCalm = 0; if (a.mem.bCalm < 1) z.mem.done = true; } });
     },
     incoming: ({ a, value }) => ((a.mem.bCalm ?? 0) >= 1 ? 1 - value / 100 : 1) },
   { id: 'b_gathered_force',
     onCast: ({ w, a, ability }) => { if (ability.slot === 'active') charge(w, a, 'bForce', 6); else if (ability.slot === 'heavy') bindCharge(w, a, 'bForce', ability); },
-    outgoing: ({ w, a, value, tags }) => (tags.includes('heavy') && spendCharge(w, a, 'bForce') ? 1 + value / 100 : 1) },
+    outgoing: ({ w, a, value, tags }) => (tags.includes('heavy') && spendCharge(w, a, 'bForce', tags) ? 1 + value / 100 : 1) },
   { id: 'b_crimson_ebb', onHit: ({ w, a, value, amount }) => { if (a.hp < a.stats.maxHp * 0.4) w.heal(null, a, (amount * value) / 100); } },
   { id: 'b_frost_trail',
     onDodge: ({ w, a, value }) => { field(w, a, { look: 'frost_trail', element: 'ice', x: a.x, z: a.z, r: 2.4, life: 3, every: 1, tags: ['frost'], spec: { amount: value / 100, element: 'ice', secondary: true, poise: 3, status: [{ id: 'chill', dur: 2.5 }] } }); } },
@@ -30,8 +32,7 @@ effect(
     onTick: ({ w, a, value }) => { if ((a.mem.bMoon ?? -1) < w.state.time && w.nearest(a.x, a.z, 12, (b) => b.team !== a.team) && gate(w, a, 'bMoon', 12)) grantShield(w, a, a, (a.stats.maxHp * value) / 100, 6); } },
   { id: 'b_storm_tally',
     onHit: ({ w, a, value, target }) => {
-      if ((a.mem.bStorm = (a.mem.bStorm ?? 0) + 1) < 6 || !gate(w, a, 'bStormT')) return;
-      a.mem.bStorm = 0; chainBolt(w, a, target, value / 100, 3);
+      if (countHits(w, a, 'bStorm') >= 6 && gate(w, a, 'bStormT', 1.5)) { a.mem.bStorm = 0; chainBolt(w, a, target, value / 100, 2); }
     } },
   { id: 'b_bursting_husks', onKill: ({ w, a, value, target }) => { burst(w, a, target.x, target.z, 3, { amount: value / 100, element: 'shadow', secondary: true, knockback: 0.4, poise: 14 }, 'bursting_husk', target.id); } },
   { id: 'b_perfect_moment', onEvade: ({ a, value, perfect }) => { if (perfect) reduceCooldowns(a, value); }, onParry: ({ a, value }) => reduceCooldowns(a, value) },
@@ -70,7 +71,7 @@ effect(
       const last = a.mem.bPrism; a.mem.bPrism = element;
       if (last && last !== element && gate(w, a, 'bPrismT', 0.5)) burst(w, a, target.x, target.z, 2.2, { amount: value / 100, element: 'arcane', secondary: true, poise: 10 }, 'prism_tear');
     } },
-  { id: 'b_deep_winter', outgoing: ({ w, value, target }) => (w.has(target, 'freeze') ? 1 + value / 100 : 1) },
+  { id: 'b_deep_winter', outgoing: ({ w, value, target }) => (w.has(target, target.boss ? 'chill' : 'freeze') ? 1 + value / 100 : 1) },
   { id: 'b_third_verse',
     onCast: ({ a, ability }) => { if (ability.slot === 'active') announce(a, 'bVerse', ability); },
     onTick: ({ w, a, value }) => {
@@ -85,8 +86,8 @@ effect(
   { id: 'b_open_gate',
     onKill: ({ w, a, value, target }) => {
       if (!w.rng.chance(value / 100)) return;
-      const own = spiritsOf(w, a).filter((s) => s.mem.gate && s.mem.life > 0); if (own.length >= 3) own[0]!.mem.life = 0;
-      callSpirit(w, a, 'lost_soul', target.x, target.z, { life: 10 }).mem.gate = true;
+      const own = spiritsOf(w, a).filter((s) => s.mem.gate && s.mem.life > 0); if (own.length >= 5) own[0]!.mem.life = 0;
+      callSpirit(w, a, 'lost_soul', target.x, target.z, { life: 12 }).mem.gate = true;
     } },
   { id: 'b_soul_tide', onHeal: ({ w, a, value, target, amount }) => { if (target.kind !== 'summon') grantShield(w, a, target, (amount * value) / 100, 6); } },
 );

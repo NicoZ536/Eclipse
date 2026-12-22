@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BTN } from '../src/contracts/sim';
 import { CLASS_IDS } from '../src/contracts/ids';
 import { armorFactor } from '../src/sim/combat/damage';
-import { bolt, burst, field, grantShield } from '../src/sim/combat/kit';
+import { bolt, burst, callSpirit, field, grantShield, partnerOf } from '../src/sim/combat/kit';
+import { grantBoon } from '../src/sim/combat/boons';
+import { World } from '../src/sim/World';
+import { solidAt } from '../src/sim/movement';
 import { shapeHits } from '../src/sim/combat/shapes';
 import { tryCast } from '../src/sim/combat/actions';
 import { Abilities, Classes, Statuses, Synergies } from '../src/sim/registry';
@@ -150,4 +153,126 @@ describe('Leistung', () => {
     const { w, p } = arena('arcanist'); for (let i = 0; i < 39; i++) { const e = w.spawnEnemy('lost', p.x + (i % 7) - 3, p.z + Math.floor(i / 7) - 3); e.stats.maxHp = e.hp = 1e6; w.status(e, 'burn', 99, { src: p }); }
     p.stats.maxHp = p.hp = 1e7; input(w, p.id, { aimX: p.x + 2, aimZ: p.z, buttons: BTN.attack }); run(w, 1); const t = performance.now(); for (let i = 0; i < 300; i++) { burst(w, p, p.x, p.z, 2, { amount: 0.1, element: 'lightning' }); w.step(); w.drain(); } expect((performance.now() - t) / 300).toBeLessThan(3);
   });
+});
+
+// ---------------------------------------------------------------- Nachprüfung: Randfälle und Fairness
+describe('Nahkampfhilfe', () => {
+  const swing = (w: World, p: any, id: string, e: any, sec = 0.6) => cast(w, p, id, e, sec);
+  it('Ein Hieb trifft jedes Ziel, zu dem die Hilfe den Vorstoß trägt, und schiebt nie darüber hinaus', () => {
+    for (const c of CLASS_IDS) for (const wp of Classes.get(c).weapons) {
+      const d = Abilities.get(wp.light); if (!d.lunge) continue;
+      for (let x = 0.95; x < d.range + d.lunge + 1; x += 0.35) { const { w, p } = arena(c, { weapon: wp.type }), e = foe(w, p, x); swing(w, p, wp.light, e); expect(dealt(e), `${wp.light} aus ${x.toFixed(2)} m`).toBeGreaterThan(0); expect(p.x).toBeLessThan(e.x - 0.8); }
+    }
+  });
+  it('hält den Vorstoß auch unterkühlt und in Eile vor dem Ziel an', () => {
+    for (const st of ['chill', 'haste'] as const) { const { w, p } = arena('guardian'), e = foe(w, p, 2.4), at = e.x; w.status(p, st, 9); swing(w, p, 'sword_shield_l1', e); expect(at - p.x).toBeGreaterThan(1.2); expect(at - p.x).toBeLessThan(1.45); expect(dealt(e)).toBeGreaterThan(0); }
+  });
+  it('dreht und zieht nicht zu Zielen hinter Wänden, neben der Schlagrichtung oder zu Verbündeten', () => {
+    const { w, p } = arena('guardian'), e = foe(w, p, 3, 0.9), wall = Math.floor(p.x + 1.6); for (let z = -4; z < 5; z++) w.map.solid[(Math.floor(p.z) + z) * w.map.w + wall] = 1;
+    p.facing = Math.PI / 2; tryCast(w, p, 'sword_shield_l1', p.x + 4, p.z, e.id); expect(p.facing).toBeCloseTo(Math.PI / 2, 3); run(w, 0.5); expect(solidAt(w.map, p.x, p.z)).toBe(false); expect(p.x).toBeLessThan(wall);
+    const gain = (behind: boolean) => { const o = arena('guardian'), x0 = o.p.x, b = behind ? foe(o.w, o.p, -1.2) : null; tryCast(o.w, o.p, 'sword_shield_l1', x0 + 4, o.p.z, b?.id ?? 0); run(o.w, 0.5); return o.p.x - x0; }; expect(gain(true)).toBeCloseTo(gain(false), 5); expect(gain(true)).toBeGreaterThan(0.7);
+  });
+  it('Durchbruch führt durch das Ziel hindurch, aber nicht in eine Wand', () => {
+    const { w, p } = arena('shade', { weapon: 'shortsword' }), e = foe(w, p, 3); swing(w, p, 'shortsword_h', e, 0.8); expect(p.x).toBeGreaterThan(e.x + 0.8); expect(dealt(e)).toBeGreaterThan(0);
+    const b = arena('shade', { weapon: 'shortsword' }), f = foe(b.w, b.p, 3); for (let z = -4; z < 5; z++) b.w.map.solid[(Math.floor(b.p.z) + z) * b.w.map.w + Math.floor(f.x + 1.2)] = 1;
+    swing(b.w, b.p, 'shortsword_h', f, 0.8); expect(b.p.x).toBeLessThan(f.x); expect(dealt(f)).toBeGreaterThan(0);
+  });
+});
+
+describe('Eingaben und Verteidigung im Grenzfall', () => {
+  it('Ausweichen meldet fehlende Ausdauer und wartet das Ende einer Betäubung ab', () => {
+    const { w, p } = arena('guardian'); p.stamina = 2; p.stats.staminaRegen = 0; input(w, p.id, { mx: 1, buttons: BTN.dodge }); expect(run(w, 0.05).some((x) => x.type === 'denied' && x.reason === 'stamina')).toBe(true); expect(p.action).toBeNull();
+    const o = arena('guardian'); o.w.status(o.p, 'stun', 0.2 / 0.6); run(o.w, 0.1); input(o.w, o.p.id, { mx: 1, buttons: BTN.dodge }); run(o.w, 0.02); expect(o.p.action).toBeNull(); run(o.w, 0.15); expect(o.p.action?.id).toBe('dodge');
+  });
+  it('Sprint flackert bei leerer Ausdauer nicht', () => {
+    const { w, p } = arena('guardian'); p.stamina = 3; input(w, p.id, { mx: 1, buttons: BTN.sprint }); run(w, 0.1); const seq = p.anim.seq; run(w, 1.2); expect(p.anim.seq - seq).toBeLessThanOrEqual(3);
+  });
+  it('Angriff zwischen zwei Deckungen öffnet kein neues Parierfenster', () => {
+    const { w, p } = arena('shade'), e = foe(w, p); run(w, 0.5); input(w, p.id, { aimX: e.x, aimZ: e.z, buttons: BTN.guard }); run(w, 0.3); tryCast(w, p, 'daggers_l1', e.x, e.z, e.id); run(w, 0.2); expect(p.guarding).toBe(true); w.drain();
+    w.damage(e, p, { amount: 10, flat: true, element: 'physical' }); expect(w.drain().some((x) => x.type === 'parry')).toBe(false);
+  });
+  it('Eine Salve wird ganz pariert, belohnt aber nur einmal je Angreifer', () => {
+    const { w, p } = arena('shade'), e = foe(w, p), f = foe(w, p, 1.8, 0.6); p.energy = 0; p.stats.energyRegen = 0; run(w, 0.5); input(w, p.id, { aimX: e.x, aimZ: e.z, buttons: BTN.guard }); run(w, 0.05);
+    for (let i = 0; i < 6; i++) w.damage(e, p, { amount: 10, flat: true, element: 'physical' }); expect(p.hp).toBe(p.stats.maxHp); expect(p.energy).toBe(12); w.damage(f, p, { amount: 10, flat: true, element: 'physical' }); expect(p.energy).toBe(24);
+  });
+  it('Nur parierte Geschosse kehren um, nicht das gleichzeitige in den Rücken', () => {
+    const { w, p } = arena('guardian'), e = foe(w, p, 6), b = foe(w, p, -6); run(w, 0.5); input(w, p.id, { aimX: e.x, aimZ: e.z, buttons: BTN.guard }); run(w, 0.05);
+    const o = { look: 'x', element: 'physical' as const, amount: 1, speed: 12, z: p.z }; bolt(w, e, { ...o, dir: -Math.PI / 2, x: p.x + 0.9 }); bolt(w, b, { ...o, dir: Math.PI / 2, x: p.x - 0.9 }); w.step(); expect(p.hp).toBeLessThan(p.stats.maxHp); expect(w.state.projectiles.filter((q) => q.team === 'heroes').length).toBe(1);
+  });
+  it('Zurückgeworfene Geschosse mit festem Schaden treffen mit der Kraft des Verteidigers', () => {
+    const { w, p } = arena('guardian'), e = foe(w, p, 5); p.stats.critChance = 0; run(w, 0.5); w.spawnProjectile({ look: 'x', element: 'physical', team: 'foes', ownerId: e.id, x: p.x + 1.2, z: p.z, dir: -Math.PI / 2, speed: 12, mem: { spec: { amount: 3, flat: true, element: 'physical' } } }); input(w, p.id, { aimX: e.x, aimZ: e.z, buttons: BTN.guard }); run(w, 1); expect(dealt(e)).toBeGreaterThan(p.stats.power * 0.9);
+  });
+  it('Fläche unter den Füßen lässt sich unabhängig von der Himmelsrichtung blocken', () => {
+    for (const f of [0, 1.5, 3, -1.5]) { const { w, p } = arena('guardian'), e = foe(w, p, 4); p.facing = f; p.guarding = true; p.mem.guardT = 1; w.damage(e, p, { amount: 50, flat: true, element: 'fire', x: p.x, z: p.z }); expect(p.hp).toBeGreaterThan(p.stats.maxHp - 15); }
+  });
+  it('Fällt man im Ausholen, ist das Ultimate nicht verloren', () => { const { w, p } = arena('guardian'); buddy(w); p.ult = 100; tryCast(w, p, p.setup!.ultimate, p.x, p.z, 0); expect(p.ult).toBe(0); w.damage(null, p, { amount: 1e6, flat: true, element: 'fire' }); expect(p.downed).toBe(true); expect(p.ult).toBe(100); });
+});
+
+describe('Status im Grenzfall', () => {
+  it('Schaden über Zeit tickt gleich oft, egal wie häufig er aufgefrischt wird', () => {
+    const count = (every: number) => { const { w, p } = arena('arcanist'), e = foe(w, p, 6); let n = 0; for (let i = 0; i < 240; i++) { if (i % every === 0) w.status(e, 'burn', 4, { src: p }); w.step(); n += w.drain().filter((x) => x.type === 'hit' && x.dot).length; } return n; };
+    expect(count(240)).toBe(8); for (const k of [3, 7, 13, 30, 60]) expect(Math.abs(count(k) - 8), `alle ${k} Ticks`).toBeLessThanOrEqual(1);
+  });
+  it('Regeneration hält die beschriebene Menge ein', () => { const { w, p } = arena('guardian'); p.stats.hpRegen = 0; p.hp = 50; w.status(p, 'regen', 8, { src: p, value: 2 }); run(w, 9); expect(p.hp).toBeCloseTo(50 + 16 * 2, 5); });
+  it('Einfrieren schwächt die Unterkühlung eines Bosses nicht ab', () => { const { w, p } = arena('arcanist'), b = w.spawnEnemy('hollow_stag', p.x + 4, p.z); w.status(b, 'chill', 4, { src: p, stacks: 3 }); w.status(b, 'freeze', 1, { src: p }); expect(b.statuses.find((s) => s.id === 'chill')!.stacks).toBe(4); expect(has(b, 'freeze')).toBe(false); });
+  it('Ein Hinterhalt verdrängt keine bessere Vorbereitung', () => { const { w, p } = arena('shade'), e = foe(w, p); p.mem.sure = { until: 99, mul: 3, tick: -1 }; w.status(p, 'invisible', 3); w.damage(p, e, { amount: 1, element: 'physical' }); expect(dealt(e)).toBeGreaterThan(p.stats.power * p.stats.critDamage * 2.7); });
+  it('Resonanz verstärkt alle Ziele des Elementwechsels, gibt aber nur einmal Energie', () => {
+    const { w, p } = arena('arcanist'), l = [foe(w, p, 2), foe(w, p, 3), foe(w, p, 2.5, 1)]; p.stats.critChance = 0; w.damage(p, l[0]!, { amount: 0.01, element: 'fire' }); w.step(); p.energy = 0; const h = l.map((e) => e.hp);
+    burst(w, p, l[0]!.x, l[0]!.z, 3, { amount: 10, element: 'ice' }); l.forEach((e, i) => expect((h[i]! - e.hp) / p.stats.power / 10).toBeGreaterThan(1.12 * 0.935)); expect(p.energy).toBe(2);
+  });
+  it('Werte hängen nicht von der Reihenfolge der Effekte ab', () => {
+    const fx = [{ id: 'st_hp_regen', value: 1 }, { id: 'st_hp', value: 50 }, { id: 'st_armor', value: 20 }, { id: 'st_armor_flat', value: 30 }], a = arena('guardian', { effects: fx }).p.stats, b = arena('guardian', { effects: [...fx].reverse() }).p.stats; expect(b).toEqual(a);
+  });
+});
+
+describe('Zonen, Besitzer und Verbindungsabbruch', () => {
+  it('Zone mit Takt löst genau Dauer/Takt Impulse aus', () => { const { w, p } = arena('arcanist'), e = foe(w, p); for (const arm of [0, 0.35]) { field(w, p, { look: 't', element: 'fire', x: e.x, z: e.z, r: 2, arm, life: 4, every: 0.5, spec: { amount: 0.1, element: 'fire' } }); w.drain(); expect(run(w, 5).filter((x) => x.type === 'hit').length).toBe(8); } });
+  it('Folgeimpulse einer Dauerfläche enttarnen nicht und belohnen keine Rolle', () => {
+    const { w, p } = arena('shade'), e = foe(w, p, 4); field(w, p, { look: 't', element: 'fire', x: e.x, z: e.z, r: 1, life: 4, every: 0.5, spec: { amount: 0.1, element: 'fire' } }); run(w, 0.1); w.status(p, 'invisible', 3); run(w, 1); expect(has(p, 'invisible')).toBe(true);
+    w.clearStatus(p, 'invisible'); p.energy = 0; p.stats.energyRegen = p.stats.hpRegen = 0; field(w, e, { look: 't', element: 'fire', x: p.x, z: p.z, r: 9, life: 4, every: 0.1, spec: { amount: 0.1, element: 'fire' } }); run(w, 0.2); const h = p.hp; input(w, p.id, { mx: -1, buttons: BTN.dodge }); const ev = run(w, 0.25); expect(ev.some((x) => x.type === 'miss')).toBe(true); expect(p.hp).toBe(h); expect(p.energy).toBe(0);
+  });
+  it('Warnfläche an einem gestorbenen Träger verfällt, statt sofort auszulösen', () => {
+    const { w, p } = arena('guardian'), e = foe(w, p, 1), t = foe(w, p, 1.5), h = p.hp; w.spawnZone({ look: 't', element: 'fire', team: 'foes', ownerId: e.id, x: t.x, z: t.z, shape: { k: 'circle', r: 5 }, arm: 2, life: 1, followId: t.id, mem: { spec: { amount: 50, flat: true, element: 'fire' } } });
+    run(w, 0.2); w.damage(null, t, { amount: 1e9, flat: true, element: 'fire' }); run(w, 3); expect(p.hp).toBe(h); expect(w.state.zones.length).toBe(0);
+  });
+  it('verlässt der Mitspieler die Partie, laufen seine Fähigkeiten aller Klassen folgenlos aus', () => {
+    for (const c of CLASS_IDS) for (const { id } of [...Classes.get(c).abilities, ...Classes.get(c).ultimates]) for (const wait of [0.05, 0.4]) {
+      const { w, p } = arena('guardian'), b = buddy(w, c), e = foe(w, p, 2); b.ult = 100; w.status(e, 'poison', 9, { src: b }); w.status(e, 'soulbind', 9, { src: b, linkId: foe(w, p, 3).id }); callSpirit(w, b, 'lost_soul', b.x, b.z, { life: 3 });
+      tryCast(w, b, id, e.x, e.z, e.id); run(w, wait); w.removeActor(b.id); run(w, 4); w.damage(p, e, { amount: 1, element: 'physical' }); expect(partnerOf(w, p), id).toBeNull(); expect([p, e].every((a) => Number.isFinite(a.hp) && Number.isFinite(a.x)), id).toBe(true);
+    }
+  }, 60000);
+  it('Zwei Welten im selben Prozess beeinflussen sich nicht', () => {
+    const make = () => { const { w, p } = arena('arcanist', { effects: [{ id: 'lg_storm_crown', value: 90 }] }), b = w.addCompanion(p.id, 'c_arcanist', 1); for (let i = 0; i < 4; i++) foe(w, p, 3 + i * 0.7, i * 0.6); grantBoon(w, p.id, 'b_storm_tally'); input(w, p.id, { aimX: p.x + 3, aimZ: p.z, buttons: BTN.attack }); void b; return w; };
+    const shot = (w: World) => JSON.stringify(w.state, (k, v) => (k === 'mem' ? undefined : v)), solo = make(); run(solo, 3); const a = make(), b = make(); for (let i = 0; i < 180; i++) { a.step(); a.drain(); b.step(); b.drain(); } expect(shot(a)).toBe(shot(solo)); expect(shot(b)).toBe(shot(solo));
+  });
+  it('Vorhersage: jede Fähigkeit läuft in der Ein-Akteur-Welt des Clients', () => {
+    for (const c of CLASS_IDS) for (const wp of Classes.get(c).weapons) for (const id of [wp.light, wp.heavy, 'sp_firebomb', 'sp_smoke', 'sp_ward', 'sp_frostflask', 'sp_soulbell', ...Classes.get(c).abilities.map((x) => x.id), ...Classes.get(c).ultimates.map((x) => x.id)]) {
+      const { w, p } = arena(c, { weapon: wp.type }); p.ult = 100; p.energy = p.stats.maxEnergy; expect(tryCast(w, p, id, p.x + 3, p.z, 9999), id).toBe(true); for (let i = 0; i < 140; i++) { w.stepPredicted(); w.drain(); } expect(p.action, id).toBeNull(); expect(p.y).toBe(0); expect(w.state.actors.length).toBe(1);
+    }
+  }, 60000);
+});
+
+describe('Synergien in Gruppen', () => {
+  it('ein Flächentreffer zündet je Gruppe einmal, nicht je Gegner', () => {
+    const { w, p } = arena('arcanist'), l = Array.from({ length: 10 }, (_, i) => foe(w, p, 3 + (i % 4) * 0.8, Math.floor(i / 4) * 0.8)); for (const e of l) w.status(e, 'wet', 9, { src: p }); w.drain();
+    burst(w, p, 4 + p.x, p.z + 0.8, 5, { amount: 1, element: 'lightning' }); expect(w.drain().filter((x) => x.type === 'synergy').length).toBe(1);
+  });
+  it('die eigene Vorbereitung verdeckt die des Partners nicht', () => {
+    const { w, p } = arena('arcanist'), b = buddy(w, 'shade'), e = foe(w, p); w.status(e, 'mark', 9, { src: p }); w.status(e, 'weaken', 9, { src: b }); w.drain(); w.damage(p, e, { amount: 1, element: 'fire' }); expect(w.drain().some((x) => x.type === 'synergy' && x.id === 'shadowburn' && x.withId === b.id)).toBe(true);
+  });
+});
+
+describe('Spezialgegenstände und Totem im Grenzfall', () => {
+  it('Rauch verbirgt, nach einem Treffer bleibt man 1,5 s sichtbar; Schaden 0 flutet keine Trefferzahlen', () => {
+    const { w, p } = arena('shade'), e = foe(w, p); p.stats.critChance = 0; const ev = cast(w, p, 'sp_smoke', p, 0.6); expect(has(p, 'invisible')).toBe(true); expect(has(e, 'weaken') && has(e, 'slow')).toBe(true); expect(ev.some((x) => x.type === 'hit')).toBe(false);
+    w.damage(p, e, { amount: 1, element: 'physical' }); run(w, 1.4); expect(has(p, 'invisible')).toBe(false); run(w, 0.3); expect(has(p, 'invisible')).toBe(true); run(w, 4); expect(has(p, 'invisible')).toBe(false);
+  });
+  it('Ruf des Totems verlängert jeden Geist höchstens dreimal', () => { const { w, p } = arena('soulcaller', { weapon: 'totem' }), s = callSpirit(w, p, 'lost_soul', p.x, p.z + 1, { life: 6 }); for (let i = 0; i < 9; i++) cast(w, p, 'totem_h', p, 1); expect(s.mem.life).toBeLessThan(6 + 9 - 8.5); run(w, 8); expect(w.actor(s.id)?.dead ?? true).toBe(true); });
+});
+
+describe('Wiederbelebung im Grenzfall', () => {
+  it('wer dabei zuschlägt, belebt nicht', () => {
+    const { w, p } = arena('guardian'), b = buddy(w); w.damage(null, b, { amount: 1e6, flat: true, element: 'fire' }); input(w, p.id, { buttons: BTN.interact | BTN.attack }); run(w, 3.5); expect(b.downed).toBe(true); input(w, p.id, {}); run(w, 1); p.x = b.x + 1; p.z = b.z; input(w, p.id, { buttons: BTN.interact }); run(w, 3.1); expect(b.downed).toBe(false);
+  });
+  it('Verbluten meldet einen Tod', () => { const { w } = arena('guardian'), b = buddy(w); w.damage(null, b, { amount: 1e6, flat: true, element: 'fire' }); b.bleedout = 0.1; const ev = run(w, 0.3); expect(b.dead).toBe(true); expect(ev.filter((x) => x.type === 'death' && x.actorId === b.id).length).toBe(1); });
 });

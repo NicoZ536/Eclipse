@@ -19,15 +19,19 @@ export interface DamageSpec {
   /** auslösende Fähigkeit, für `dmg_<id>`-Boni */ ability?: string;
   /** Anteil einer Seelenbindung, wird nicht erneut geteilt */ linked?: boolean;
   /** `amount` stammt aus bereits verrechnetem Schaden: Boni der Quelle nicht erneut anwenden */ raw?: boolean;
+  /** Folgeimpuls einer Dauerfläche: verbraucht und beendet keinen Hinterhalt, Ausweichen verhindert ihn ohne Belohnung */ ground?: boolean;
 }
 
 export const armorFactor = (armor: number, level: number) => 1 - armor / (armor + 60 + 12 * level);
 /** Zeitfenster nach Beginn der Rolle, in dem ein vermiedener Treffer als perfekt gilt. */
 export const PERFECT_DODGE = 0.18;
 
-function evade(w: World, src: Actor | null, t: Actor) {
+/** Bonus des ersten Treffers aus der Unsichtbarkeit, zusätzlich zum sicheren kritischen Treffer. */
+const AMBUSH = 1.35;
+
+function evade(w: World, src: Actor | null, t: Actor, ground: boolean) {
   w.emit({ type: 'miss', dstId: t.id, reason: 'dodge' });
-  if (t.mem.evaded === t.action) return; // je Rolle nur einmal werten
+  if (ground || t.mem.evaded === t.action) return; // je Rolle nur einmal werten
   t.mem.evaded = t.action;
   const perfect = t.action!.t <= PERFECT_DODGE;
   if (perfect && t.kind === 'player') {
@@ -39,8 +43,10 @@ function evade(w: World, src: Actor | null, t: Actor) {
 
 function parry(w: World, src: Actor, t: Actor) {
   w.emit({ type: 'parry', srcId: src.id, dstId: t.id, x: t.x, z: t.z });
-  t.mem.parriedTick = w.state.tick;
-  damagePoise(w, src, 60);
+  t.mem.parries = (t.mem.parries ?? 0) + 1;
+  // Je Angreifer und Deckung nur einmal belohnen: Pfeilhagel und Serien sind keine Energiequelle.
+  const seen: number[] = (t.mem.parried ??= []); if (seen.includes(src.id)) return;
+  seen.push(src.id); damagePoise(w, src, 60);
   t.stamina = Math.min(t.stats.maxStamina, t.stamina + 15); giveEnergy(t, 12); giveUlt(t, 4);
   runEffects(w, t, 'onParry', { source: src });
 }
@@ -57,8 +63,10 @@ function sureStrike(w: World, src: Actor): number {
 export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec): number {
   if (t.dead || t.downed || t.hp <= 0) return 0;
   if (w.has(t, 'invulnerable')) { if (!s.dot) w.emit({ type: 'miss', dstId: t.id, reason: 'invulnerable' }); return 0; }
-  if (t.action?.id === 'dodge' && t.action.phase === 'active' && !s.dot && !s.linked) { evade(w, src, t); return 0; }
-  const ox = s.x ?? src?.x ?? t.x, oz = s.z ?? src?.z ?? t.z, dir = angleTo(ox, oz, t.x, t.z);
+  if (t.action?.id === 'dodge' && t.action.phase === 'active' && !s.dot && !s.linked) { evade(w, src, t, !!s.ground); return 0; }
+  const ox = s.x ?? src?.x ?? t.x, oz = s.z ?? src?.z ?? t.z;
+  // Fläche genau unter den Füßen: Der Treffer gilt als von vorn, sonst entschiede die Himmelsrichtung über die Deckung.
+  const dir = Math.hypot(t.x - ox, t.z - oz) < 1e-3 ? t.facing + Math.PI : angleTo(ox, oz, t.x, t.z);
   const tags = s.tags ?? [], direct = !!src && !s.dot && !s.secondary;
 
   const guard = s.dot || s.unblockable || s.linked ? 'none' : guardCheck(t, dir);
@@ -66,11 +74,12 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
   const blocked = guard !== 'none';
 
   // Hinterhalt: Der erste Treffer aus der Unsichtbarkeit ist sicher kritisch und enttarnt.
-  if (direct && w.has(src, 'invisible')) { w.clearStatus(src, 'invisible'); src.mem.sure = { until: w.state.time + 0.1, mul: 1.35, tick: w.state.tick }; }
+  const strike = direct && !s.ground;
+  if (strike && w.has(src, 'invisible')) { w.clearStatus(src, 'invisible'); src.mem.sure = { until: w.state.time + 0.1, mul: Math.max(AMBUSH, sureStrike(w, src)), tick: w.state.tick }; }
 
   let v = s.flat ? s.amount : s.amount * (src?.stats.power ?? 10), crit = false;
   if (src && !s.dot) {
-    const sure = direct ? sureStrike(w, src) : 0;
+    const sure = strike ? sureStrike(w, src) : 0;
     crit = s.canCrit !== false && (sure > 0 || w.rng.chance(src.stats.critChance + critBonus(w, src, t, s.element)));
     if (crit) v *= src.stats.critDamage * (sure || 1);
     if (!s.secondary) v *= mulEffects(w, src, 'outgoing', { target: t, element: s.element, heavy: !!s.heavy, tags });

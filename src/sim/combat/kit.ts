@@ -8,7 +8,12 @@ import { lineClear } from '../movement';
 import { fv } from './effects';
 import type { DamageSpec } from './damage';
 
-export const partnerOf = (w: World, a: Actor): Actor | null => w.heroes.find((h) => h.id !== a.id && h.kind === 'player') ?? w.heroes.find((h) => h.id !== a.id) ?? null;
+/** Der andere Held: Mitspieler vor Begleiter, auch gefallen, aber nicht endgültig tot. Läuft je Treffer, daher ohne Zwischenlisten. */
+export function partnerOf(w: World, a: Actor): Actor | null {
+  let mate: Actor | null = null;
+  for (const h of w.state.actors) { if (h.id === a.id || h.dead) continue; if (h.kind === 'player') return h; if (h.kind === 'companion') mate ??= h; }
+  return mate;
+}
 /** Lebende Helden im Umkreis, auf Wunsch ohne `a`. */
 export const alliesNear = (w: World, a: Actor, x: number, z: number, r: number, self = true) =>
   w.query(x, z, r, (b) => b.team === a.team && (b.kind === 'player' || b.kind === 'companion') && (self || b.id !== a.id));
@@ -100,7 +105,6 @@ export function field(w: World, a: Actor, o: FieldOpts): Zone {
     mem: { spec: o.spec, every: o.every, pull: o.pull, blockShots: o.blockShots, allies: o.allies, onArm: o.onArm, onTick: o.onTick, onEnd: o.onEnd },
   });
 }
-export const inField = (w: World, x: number, z: number, tag: string) => w.state.zones.find((f) => f.team === 'heroes' && f.t >= f.arm && f.tags.includes(tag) && f.shape.k === 'circle' && dist(f.x, f.z, x, z) <= f.shape.r);
 
 export const spiritsOf = (w: World, a: Actor) => w.state.actors.filter((s) => s.kind === 'summon' && s.ownerId === a.id && !s.dead);
 /** Beschwört einen Geist mit allen Boni des Rufers. `max` begrenzt gleichartige Geister; der älteste weicht. */
