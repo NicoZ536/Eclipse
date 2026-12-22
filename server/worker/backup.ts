@@ -1,5 +1,5 @@
 import { DatabaseSync, backup } from 'node:sqlite';
-import { closeSync, createReadStream, createWriteStream, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, statfsSync } from 'node:fs';
+import { constants, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip, createGzip } from 'node:zlib';
@@ -10,7 +10,8 @@ export interface BackupResult { file: string; bytes: number; at: number }
 const NAME = /^spiel-(\d{4}-\d{2}-\d{2})(?:_\d{6})?\.db\.gz$/, LOW = 500e6;
 const pad = (n: number) => String(n).padStart(2, '0'), day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const freeBytes = (dir: string) => { const s = statfsSync(dir); return s.bavail * s.bsize; };
-function sync(path: string) { const f = openSync(path, 'r'); try { fsyncSync(f); } finally { closeSync(f); } }
+/** Schreibt bis auf den Datenträger durch. `fsync` sperrt Node unter `--permission`, `O_SYNC` leistet dasselbe. */
+const DURABLE = { flags: (constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_SYNC) as unknown as string, mode: 0o600, highWaterMark: 1 << 18 };
 /** Öffnet eine Datenbankdatei nur lesend und prüft sie ganz. */
 export function verify(path: string) { const d = new DatabaseSync(path, { readOnly: true }); try { const r = d.prepare('PRAGMA integrity_check').get() as { integrity_check: string }; if (r.integrity_check !== 'ok') throw new Error(`Prüfung fehlgeschlagen: ${r.integrity_check}`); return Number((d.prepare('SELECT count(*) n FROM accounts').get() as { n: number }).n); } finally { d.close(); } }
 
@@ -19,7 +20,7 @@ export async function backupDb(db: Db, dir: string, kind: BackupKind, keepDays: 
   const to = join(dir, kind); mkdirSync(to, { recursive: true, mode: 0o700 }); const tmp = join(to, '.laeuft.db'), gz = `${tmp}.gz`, clean = () => { for (const f of [tmp, `${tmp}-wal`, `${tmp}-shm`, `${tmp}-journal`, gz]) rmSync(f, { force: true }); };
   const file = join(to, `spiel-${day(now)}${kind === 'vor-update' ? `_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}` : ''}.db.gz`); clean();
   try {
-    await backup(db.raw, tmp, { rate: 500 }); verify(tmp); await pipeline(createReadStream(tmp), createGzip({ level: 6 }), createWriteStream(gz, { mode: 0o600 })); sync(gz); renameSync(gz, file); sync(to);
+    await backup(db.raw, tmp, { rate: 500 }); verify(tmp); await pipeline(createReadStream(tmp), createGzip({ level: 6 }), createWriteStream(gz, DURABLE)); renameSync(gz, file);
   } finally { clean(); }
   rotate(to, kind, freeBytes(to) < LOW ? 1 : kind === 'vor-update' ? 3 : keepDays, now); return { file, bytes: statSync(file).size, at: now.getTime() };
 }
@@ -34,4 +35,4 @@ export function rotate(dir: string, kind: BackupKind, keep: number, now = new Da
 }
 export function lastBackup(dir: string): BackupResult | null { const to = join(dir, 'taeglich'); if (!existsSync(to)) return null; const f = readdirSync(to).filter((x) => NAME.test(x)).sort().at(-1); if (!f) return null; const s = statSync(join(to, f)); return { file: join(to, f), bytes: s.size, at: s.mtimeMs }; }
 /** Packt eine Sicherung aus und prüft sie; ersetzt nichts. */
-export async function unpack(file: string, to: string): Promise<number> { rmSync(to, { force: true }); if (file.endsWith('.gz')) await pipeline(createReadStream(file), createGunzip(), createWriteStream(to, { mode: 0o600 })); else await pipeline(createReadStream(file), createWriteStream(to, { mode: 0o600 })); try { return verify(to); } catch (e) { rmSync(to, { force: true }); throw e; } }
+export async function unpack(file: string, to: string): Promise<number> { rmSync(to, { force: true }); if (file.endsWith('.gz')) await pipeline(createReadStream(file), createGunzip(), createWriteStream(to, DURABLE)); else await pipeline(createReadStream(file), createWriteStream(to, DURABLE)); try { return verify(to); } catch (e) { rmSync(to, { force: true }); throw e; } }

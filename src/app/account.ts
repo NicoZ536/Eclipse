@@ -130,6 +130,8 @@ export class Account implements AccountApi {
     const h = this.host!; let s: { rev: number; text: string }, theirs: ProfileSave; try { s = await this.d.api.load(); theirs = importText(s.text).profile; } catch (e) { if (e instanceof NewerSaveError) { this.set({ sync: 'blocked' }); h.toast('Dein Stand stammt aus einer neueren Fassung. Lade die Seite neu.', 'bad'); return; } throw e; }
     const mine = contentSum(h.profile), sum = contentSum(theirs);
     if (mine === sum) { this.note = { ...this.note, base: s.rev, sum: mine, at: Date.now() }; this.trusted = true; this.sentFull = ''; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at }); return; }
+    // Der Server trägt noch den Inhalt, auf dem dieser Stand beruht (ein anderes Gerät änderte nur Einstellungen oder Spielzeit): einfach weiterschreiben
+    if (this.trusted && sum === this.note.sum && s.rev > this.note.base) { this.note.base = s.rev; this.writeNote(); this.latest = snap(h.profile, mine); this.set({ sync: 'pending' }); this.plan(true, 0); return; }
     const untouched = this.trusted && mine === this.note.sum && s.rev > this.note.base; if (untouched || !h.profile.characters.length && (!this.trusted || this.store_.report.source === 'new')) {
       if (quiet || h.idle) return this.take(s, quiet); // mitten in einer Reise wird die Welt nicht ausgetauscht
       this.settled = false; this.set({ sync: 'pending' }); this.later = async () => { const a = await this.d.api.call('GET account'); await this.exclusive(() => this.compare(a)); }; return;
@@ -155,11 +157,11 @@ export class Account implements AccountApi {
   /** Ein Vorgang nach dem anderen; währenddessen zählt nur der neueste Stand. */
   private exclusive<T>(work: () => Promise<T>): Promise<T> { this.busy++; const r = this.lane.then(work, work).finally(() => { this.busy--; }); this.lane = r.catch(() => {}); return r; }
   /** Nur innerhalb von `exclusive`. null = erledigt */
-  private async send(reason: 'client' | 'adopt' | 'resolve', leaving = false): Promise<Fail | null> {
+  private async send(reason: 'client' | 'adopt' | 'resolve', leaving = false, again = false): Promise<Fail | null> {
     this.halt(); const s = this.latest; if (!this.canSend) return this.s.choice ? CONFLICT : this.s.sync === 'blocked' ? { ok: false, code: 'save_invalid', message: 'Der Server nimmt diesen Stand nicht an.' } : { ok: false, code: 'offline', message: OFFLINE }; if (!s || !this.open(s)) { this.set({ sync: 'saved' }); return null; }
     this.set({ sync: 'sending' }); this.lastSend = Date.now(); const why = this.replaced && reason === 'client' ? 'adopt' : reason;
     try { const { rev } = await this.d.api.store(this.note.base, why, s.text, leaving); this.replaced = false; this.confirmed(rev, s); return null; }
-    catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { try { await this.meet(e.server ?? null); } catch (e2) { return this.trouble(e2); } return this.s.choice ? CONFLICT : null; } return this.trouble(e); }
+    catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { try { await this.meet(e.server ?? null); } catch (e2) { return this.trouble(e2); } if (this.s.choice) return CONFLICT; return !again && this.canSend && this.open(this.latest) ? this.send(reason, leaving, true) : null; } return this.trouble(e); }
   }
   private confirmed(rev: number, s: Snap) { this.note = { ...this.note, base: rev, sum: s.sum, at: Date.now() }; this.trusted = true; this.sentFull = s.full; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at }); if (this.latest !== s && this.open(this.latest)) this.plan(); }
   private trouble(e: unknown): Fail {

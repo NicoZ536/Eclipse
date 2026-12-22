@@ -1,0 +1,43 @@
+# rogue-duo-eclipse: @ORDNER@
+# Angelegt von einrichten.sh. Änderungen über einstellungen.env und „eclipse einstellen“, sonst gehen sie beim Aktualisieren verloren.
+[Unit]
+Description=ROGUE DUO – ECLIPSE, Spielserver
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=exec
+WorkingDirectory=@ORDNER@
+ExecStart=@ORDNER@/bin/start
+Restart=always
+RestartSec=3
+# 78 = Einstellung falsch oder Port belegt: nicht erneut versuchen, nicht ausweichen
+RestartPreventExitStatus=78
+KillMode=mixed
+TimeoutStopSec=60
+
+# Alles andere auf diesem Rechner geht vor. Wird der Speicher knapp, weicht zuerst dieser Dienst.
+Nice=10
+CPUQuota=@CPU@
+CPUWeight=20
+IOWeight=20
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+MemoryHigh=@HOCH@
+MemoryMax=@MAX@
+MemorySwapMax=0
+OOMScoreAdjust=900
+OOMPolicy=stop
+TasksMax=64
+LimitNOFILE=4096
+LimitCORE=0
+
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0077
+
+[Install]
+WantedBy=default.target

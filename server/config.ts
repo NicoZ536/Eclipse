@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 export interface Config {
@@ -21,6 +21,8 @@ export function cleanBase(raw: string | undefined): string {
   const parts = (raw ?? '').trim().split('/').filter(Boolean); if (parts.some((p) => !/^[A-Za-z0-9._~-]+$/.test(p) || /^\.+$/.test(p))) throw new ConfigError('ECLIPSE_BASE darf nur Buchstaben, Ziffern, Punkt, Strich und Schrägstrich enthalten, z. B. /Eclipse/.');
   return parts.length ? `/${parts.join('/')}/` : '/';
 }
+/** Verweise einmal beim Start auflösen: Beim Umschalten zeigt `aktuell` schon auf die neue Fassung, während dieser Dienst noch die alte ausliefert. */
+const real = (p: string) => { try { return realpathSync(resolve(p)); } catch { return resolve(p); } };
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 /** Liest die Einstellungen aus der Umgebung; `<home>/einstellungen.env` ergänzt, was dort fehlt. */
 export function readConfig(env: NodeJS.ProcessEnv = process.env, here = process.cwd()): Config {
@@ -33,7 +35,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env, here = process.
   if (!origins.length) throw new ConfigError('ECLIPSE_ORIGIN fehlt: die öffentliche Adresse der Webseite, z. B. https://spiel.example.org.');
   const secure = origins.some((o) => o.startsWith('https:')), registration = env.ECLIPSE_REGISTRATION?.trim() || 'open'; if (registration !== 'open' && registration !== 'closed') throw new ConfigError('ECLIPSE_REGISTRATION ist open oder closed.');
   return {
-    home, port, base, origins, web: resolve(env.ECLIPSE_WEB?.trim() || join(home, 'aktuell', 'web')), oldWeb: (env.ECLIPSE_OLD_WEB ?? join(home, 'vorige', 'web')).split(',').map((s) => s.trim()).filter(Boolean).map((s) => resolve(s)),
+    home, port, base, origins, web: real(env.ECLIPSE_WEB?.trim() || join(home, 'aktuell', 'web')), oldWeb: (env.ECLIPSE_OLD_WEB ?? join(home, 'vorige', 'web')).split(',').map((s) => s.trim()).filter(Boolean).map(real),
     registration, maxRooms: whole(env, 'ECLIPSE_MAX_ROOMS', 4, 0, 64), backupDays: whole(env, 'ECLIPSE_BACKUP_DAYS', 14, 1, 365), proxies: whole(env, 'ECLIPSE_PROXIES', 1, 0, 5), secure,
     // Eindeutig, weil derselbe Ursprung andere Seiten trägt. `__Host-` verlangt Path=/, im Unterpfad gilt `__Secure-`.
     cookie: secure ? (base === '/' ? '__Host-rogue-duo-eclipse' : '__Secure-rogue-duo-eclipse') : 'rogue-duo-eclipse-lokal',

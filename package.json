@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "server:build": "vite build -c vite.server.config.ts",
+    "paket": "node server/deploy/paket.mjs",
     "signal": "node server/signaling.mjs"
   },
   "dependencies": {

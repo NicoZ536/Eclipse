@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { ROOM_PROTOCOL, type ServerInfo } from '../src/contracts/net';
 import { SAVE_VERSION } from '../src/contracts/meta';
 import { accountRoutes } from './api/account';
@@ -22,7 +22,7 @@ export interface ServiceDeps { config: Config; helper: Helper; log: Log; createR
 
 /** Setzt alles zusammen und lauscht. Bei belegtem Port wirft `listen` (`EADDRINUSE`); ausgewichen wird nie. */
 export async function startService(d: ServiceDeps): Promise<Service> {
-  const { config, helper, log } = d, site = new Site(config.web, config.oldWeb), from = Date.now(); let draining = false, tight = false, backupFault: string | null = null; let rooms!: RoomPort; mkdirSync(config.home, { recursive: true, mode: 0o700 });
+  const { config, helper, log } = d, site = new Site(config.web, config.oldWeb), from = Date.now(); let draining = false, tight = false, backupFault: string | null = null; let rooms!: RoomPort; if (!existsSync(config.home)) mkdirSync(config.home, { recursive: true, mode: 0o700 });
   const look = () => { try { const now = freeBytes(config.home) < TIGHT; if (now !== tight) log('platz', { knapp: now }); tight = now; } catch { /* Dateisystem ohne Auskunft */ } }; look();
   const open = () => config.registration === 'open' && !tight, routes = new Map<string, Route>();
   const info = (): ServerInfo => { const r = rooms.status(); return { ok: true, build: site.build, protocol: ROOM_PROTOCOL, saveVersion: SAVE_VERSION, registration: open(), draining, rooms: { open: r.open, max: r.max } }; };
@@ -43,7 +43,7 @@ export async function startService(d: ServiceDeps): Promise<Service> {
   let stopping: Promise<void> | null = null; const port = (server.address() as AddressInfo).port; log('start', { bau: site.build.slice(0, 60), port, basis: config.base });
   return {
     port, build: site.build, get rooms() { return rooms; }, helper, info, draining: () => draining, backup, drain: (v) => { if (v !== draining) { draining = v; rooms.drain(v); log('leerlaufen', { an: v }); } },
-    stats: async () => ({ ...info(), ...rooms.status(), ...(await helper.stats()), seit: from, speicherMB: Math.round(process.memoryUsage().rss / 1e6), freiMB: Math.round(freeBytes(config.home) / 1e6), sicherungFehler: backupFault }),
+    stats: async () => ({ fassung: process.env.ECLIPSE_VERSION ?? null, ...info(), ...rooms.status(), ...(await helper.stats()), seit: from, speicherMB: Math.round(process.memoryUsage().rss / 1e6), freiMB: Math.round(freeBytes(config.home) / 1e6), sicherungFehler: backupFault }),
     recoveryCode: async (name) => { const a = await helper.credentials({ name }); if (!a) throw FAULT.missing(); const code = newRecoveryCode(); await helper.setRecovery(a.id, null, recoveryHash(code)); log('code', { konto: a.id }); return code; },
     /** Reihenfolge: nichts Neues annehmen, Läufe verbuchen, offene Anfragen ausklingen lassen, Datenbank schließen */
     stop: () => (stopping ??= (async () => {

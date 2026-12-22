@@ -1,0 +1,3 @@
+# ROGUE DUO – ECLIPSE: als „.htaccess“ in den Ordner mit der kleingeschriebenen Adresse legen; lenkt nach @BASIS@/ um. Der Einladungscode bleibt erhalten.
+RewriteEngine On
+RewriteRule ^ @BASIS@/ [R=302,L]
