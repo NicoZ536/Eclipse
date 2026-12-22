@@ -4,7 +4,9 @@
 # Für die kleingeschriebene Adresse daneben einen zweiten Ordner anlegen und dort htaccess-klein als „.htaccess“ ablegen.
 RewriteEngine On
 RewriteBase @BASIS@/
+# Zu HTTPS, außer ein Webserver davor hat die Verschlüsselung schon abgenommen (sonst liefe es im Kreis)
 RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https [NC]
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=302,L]
 # Raumverbindung (WebSocket); der Dienst sendet alle 20 s ein Lebenszeichen
 RewriteCond %{HTTP:Upgrade} =websocket [NC]
