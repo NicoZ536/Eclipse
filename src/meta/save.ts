@@ -8,8 +8,9 @@ import { newProfile } from './profile';
 import { type Backend, type Changes, type Entries, browserBackends, memoryBackend } from './saving/backends';
 import { type Head, NewerSaveError, exportText, importText, open, restoreRaw, seal } from './saving/envelope';
 import { SAVE_VERSION } from '../contracts/meta';
+import { contentSum } from './saving/compare';
 
-export interface LoadReport { /** Woher der geladene Stand stammt */ source: 'new' | 'main' | 'backup' | 'repaired'; savedAt: number; issues: string[]; /** Hinweis für den Spieler, null = alles in Ordnung */ message: string | null }
+export interface LoadReport { /** Woher der geladene Stand stammt */ source: 'new' | 'main' | 'backup' | 'repaired'; savedAt: number; issues: string[]; /** Hinweis für den Spieler, null = alles in Ordnung */ message: string | null; /** Kennung des Inhalts, wie er auf dem Gerät lag (vor der Prüfung); für den Abgleich mit dem Konto */ sum?: string }
 export type { BackupInfo, StorageState } from '../contracts/meta';
 /**
  * In einem anderen Fenster wurde weitergespielt. Nur wenn die App `onConflict` übergibt, hält das Speichern hier an, bis sie neu lädt
@@ -106,7 +107,7 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
         const { profile, issues } = restoreRaw(h.raw, h.env.version), when = new Date(h.env.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
         const other = source === 'main' && newest(conflict, 'ok').find((x) => x.env.checksum !== h.env.checksum); settled = !!other;
         const message = source === 'backup' ? `Der letzte Spielstand war beschädigt. Geladen wurde die Sicherung vom ${when}.` : source === 'repaired' ? 'Dein Spielstand war beschädigt und wurde so weit wie möglich repariert.' : other ? `In einem anderen Fenster gab es einen eigenen Spielstand: ${summary(other.raw)}. Er liegt bei den Sicherungen.` : issues.length ? `Spielstand geprüft: ${issues.join(' ')}` : null;
-        loaded = h.env.checksum; report = { source, savedAt: h.env.savedAt, issues, message }; return profile;
+        loaded = h.env.checksum; report = { source, savedAt: h.env.savedAt, issues, message, sum: contentSum(h.raw) }; return profile;
       } catch (e) { console.warn('Spielstand nicht verwendbar', e); }
     }
     report = { source: 'new', savedAt: 0, issues: [], message: !backends.length ? 'Dieser Browser speichert nichts. Sichere deinen Spielstand über den Export in den Einstellungen.' : all.length ? 'Der vorhandene Spielstand ist unlesbar. Eine Kopie bleibt erhalten.' : failed ? 'Der Speicher des Browsers antwortet nicht. Lade die Seite neu, falls dein Spielstand fehlt.' : null };

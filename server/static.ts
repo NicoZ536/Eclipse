@@ -1,0 +1,47 @@
+import { createHash } from 'node:crypto';
+import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { extname, join } from 'node:path';
+import { pipeline } from 'node:stream';
+import { filesOf, versionOf } from '../src/app/update';
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.wav': 'audio/wav', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
+};
+interface File { path: string; size: number; type: string; etag: string; cache: string; packed: { br?: number; gz?: number } }
+/** Dateien mit Prüfsumme im Namen ändern sich nie */ const FOREVER = 'public, max-age=31536000, immutable', /** immer nachfragen; unverändert kostet nur eine kurze Antwort */ ASK = 'no-cache';
+
+/**
+ * Die Spielseite. Beim Start wird jede Datei erfasst; ausgeliefert wird nur, was in dieser Liste steht. Ein Pfad führt so nie aus dem Ordner heraus.
+ * Die Startseite wird immer nachgefragt: Darauf beruht die Selbstaktualisierung (`src/app/update.ts`).
+ */
+export class Site {
+  private files = new Map<string, File>(); /** Kennung des Baus, wie sie auch der Browser aus seiner Startseite bildet */ readonly build: string; /** Prüfsummen eingebetteter Skripte für die Inhaltsregel */ readonly scripts: string[];
+  constructor(web: string, old: string[] = []) {
+    for (const o of old) if (existsSync(join(o, 'assets'))) this.scan(join(o, 'assets'), 'assets/'); if (!existsSync(join(web, 'index.html'))) throw new Error(`Die Spielseite fehlt: ${join(web, 'index.html')}`);
+    this.scan(web, ''); const html = readFileSync(join(web, 'index.html'), 'utf8'); this.files.set('', this.files.get('index.html')!); this.build = versionOf(filesOf(html)) || createHash('sha256').update(html).digest('hex').slice(0, 16);
+    this.scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
+  }
+  private scan(dir: string, prefix: string) {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name.startsWith('.')) continue; const path = join(dir, e.name), key = prefix + e.name; if (e.isDirectory()) { this.scan(path, `${key}/`); continue; } if (!e.isFile() || /\.(br|gz)$/.test(e.name) || e.name.endsWith('.map')) continue;
+      const packed: File['packed'] = {}; for (const [k, ext] of [['br', '.br'], ['gz', '.gz']] as const) if (existsSync(path + ext)) packed[k] = statSync(path + ext).size;
+      this.files.set(key, { path, size: statSync(path).size, type: TYPES[extname(e.name).toLowerCase()] ?? 'application/octet-stream', etag: createHash('sha256').update(readFileSync(path)).digest('base64url').slice(0, 22), cache: key.startsWith('assets/') && /-[\w-]{8,}\.\w+$/.test(e.name) ? FOREVER : ASK, packed });
+    }
+  }
+  /** false = unbekannte Datei */
+  serve(path: string, req: IncomingMessage, res: ServerResponse): boolean {
+    const f = this.files.get(path); if (!f) return false; const range = req.headers.range, accept = String(req.headers['accept-encoding'] ?? ''), pick = (['br', 'gz'] as const).find((k) => f.packed[k] !== undefined && new RegExp(`\\b${k === 'gz' ? 'gzip' : k}\\b(?!\\s*;\\s*q=0(?:\\.0*)?(?:,|$))`).test(accept));
+    const way = range ? undefined : pick, etag = `"${f.etag}${way ? `-${way}` : ''}"`; res.setHeader('Content-Type', f.type); res.setHeader('Cache-Control', f.cache); res.setHeader('ETag', etag); res.setHeader('Accept-Ranges', 'bytes'); if (f.packed.br !== undefined || f.packed.gz !== undefined) res.setHeader('Vary', 'Accept-Encoding');
+    const asked = req.headers['if-none-match']; if (asked && asked.split(',').some((t) => t.trim().replace(/^W\//, '').replace(/^"|"$/g, '').replace(/-(br|gz|gzip)$/, '') === f.etag)) { res.writeHead(304).end(); return true; }
+    let from = 0, to = f.size - 1, status = 200;
+    // Ohne Teilabrufe spielt Safari keine Musik
+    if (range && (!req.headers['if-range'] || String(req.headers['if-range']).includes(f.etag))) { const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim()); if (m && (m[1] || m[2])) {
+      from = m[1] ? Number(m[1]) : Math.max(0, f.size - Number(m[2])); to = m[1] && m[2] ? Math.min(Number(m[2]), f.size - 1) : f.size - 1;
+      if (from > to || from >= f.size) { res.setHeader('Content-Range', `bytes */${f.size}`); res.writeHead(416).end(); return true; } status = 206; res.setHeader('Content-Range', `bytes ${from}-${to}/${f.size}`);
+    } }
+    if (way) res.setHeader('Content-Encoding', way === 'gz' ? 'gzip' : 'br'); const size = way ? f.packed[way]! : to - from + 1; res.setHeader('Content-Length', size); res.writeHead(status);
+    if (req.method === 'HEAD' || !size) { res.end(); return true; } pipeline(createReadStream(way ? `${f.path}.${way}` : f.path, way ? {} : { start: from, end: to }), res, () => {}); return true;
+  }
+}

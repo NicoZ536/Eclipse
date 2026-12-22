@@ -4,15 +4,23 @@ import { createRenderer } from './render/Renderer';
 import { createInput } from './input/Input';
 import { createAudio } from './audio/Audio';
 import { createSaveStore } from './meta/save';
+import { browserBackends, forgetPlace } from './meta/saving/backends';
+import { Account } from './app/account';
+import { readMove } from './app/move';
+import { createApi } from './net/api';
 import { mountUI } from './ui/UI';
 import { Updater, browserEnv } from './app/update';
 import { updateSign } from './ui/updateSign';
 
 async function boot() {
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
-  const store = createSaveStore(), profile = await store.load();
+  // Stand von der bisherigen Seite: aus der Adresse nehmen, bevor irgendetwas sie weitergibt
+  let moved: string | null = null, movedFault = ''; if (location.hash) { try { moved = await readMove(location.hash); } catch (e) { movedFault = e instanceof Error ? e.message : String(e); } if (location.hash.startsWith('#umzug=')) history.replaceState(null, '', location.pathname + location.search); }
+  let local: Storage | null = null; try { local = localStorage; } catch { /* gesperrt */ }
+  const account = new Account({ api: createApi(), stores: (owner) => createSaveStore(browserBackends(owner)), forget: forgetPlace, local }), store = account.store, profile = await account.start(moved);
   const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);
-  const app = new App(profile, store, render, input, audio);
+  const app = new App(profile, store, render, input, audio, account);
+  account.attach({ get profile() { return app.profile; }, useProfile: (p, quiet) => app.useProfile(p, quiet), get idle() { return app.idle; }, flush: () => app.flush(), changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
   mountUI(root, app, input, render, audio);
   addEventListener('resize', () => render.resize()); addEventListener('orientationchange', () => setTimeout(() => render.resize(), 200));
   // Auf iOS gelten touchend und click als Geste, pointerdown nicht. capture: auch wenn die Oberfläche das Ereignis stoppt.
@@ -20,8 +28,11 @@ async function boot() {
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; app.frame(dt); };
   const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app) }, browserEnv());
-  document.getElementById('boot')?.remove(); app.go('title'); app.resumeCoop(); requestAnimationFrame(loop);
-  setInterval(() => { if (!document.hidden) void updater.tick(); }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) updater.wake(); });
+  document.getElementById('boot')?.remove(); app.go('title'); app.resumeCoop(); requestAnimationFrame(loop); void account.connect();
+  setInterval(() => { if (!document.hidden) { void updater.tick(); void account.wake(); } }, 1000);
+  // Die App sichert beim Verdecken zuerst aufs Gerät (ihr Empfänger ist früher angemeldet), danach geht der Stand hinüber
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return account.leaving(); updater.wake(); void account.wake(true); }); addEventListener('pagehide', () => account.leaving());
+  if (movedFault) app.emit('toast', { text: movedFault, tone: 'bad' });
   if (store.report.message) app.emit('toast', { text: store.report.message, tone: store.report.source === 'main' ? 'info' : 'bad' });
   if (import.meta.env.DEV || location.search.includes('debug')) (window as any).__app = app;
 }
