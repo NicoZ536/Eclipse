@@ -44,6 +44,12 @@ Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; ein
 - Stichlinien wandern nicht: Helligkeit ändert sich nur auf leuchtenden Flächen, bei Metall und Wasser über den Glanz.
 - „Weniger Bewegung“ dämpft alles gemeinsam (`motion` in `core/world.ts`). `tests/render.motion.test.ts` hält je Art fest, was sich bewegen muss.
 
+## Effekte und Bossbewegung
+- **Stoff statt Leuchten:** Effekte sind gezeichnete Körper mit Tuschekontur und zwei Lichtstufen (Brocken, Splitter, Wellenkämme, Staubschwaden, Bodenrisse, Schnittbögen). Leuchten bleibt dem Kern vorbehalten. Ein Treffer ist nach Bruchteilen einer Sekunde vorbei, liegen bleiben nur Spuren am Boden.
+- **Gefahr zuerst:** Rot und Orange auf dem Boden nur als Gefahrenfläche. Solange eine Fläche lädt, wächst und liegt auf ihr nichts Aufrechtes; rettende Kreise sind hell und liegen über jeder Gefahr. Risse haben geknickte Arme, Bodenwellen im Auftakt sind flach.
+- **Bosse:** Jede Fähigkeit hat eine eigene Bewegung aus Ausholen, Schlag und Erholung. Die Waffenspitze ist spätestens 0,02 s nach dem Treffer der Simulation am Ziel. Dazu kommen eigene Bewegungen für Auftritt, Phasenwechsel, Taumeln, Tod und kleine Gesten im Stehen.
+- **Zustände:** je Figur ein ruhiges Zeichen über dem Kopf, das wichtigste gewinnt; Bosse tragen keins. Schutz und Unverwundbarkeit stehen am Boden oder am Umriss, die Figur behält ihre Farben.
+
 ## Abnahme
 Je Gebiet, Klasse, Gegner und Boss ein Bild bei 852 × 393 gegen die Abschnitte 2 bis 12 der Vorgabe prüfen. Die Leistungsziele für Safari auf dem iPhone gelten weiter:
 Bei „Niedrig“ darf die Schraffur vereinfacht werden, Kontur, zwei Lichtstufen, Farben und Gefahrenflächen bleiben.

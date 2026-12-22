@@ -11,7 +11,7 @@ import type { FxCtx } from './types';
 
 /** Farbtabelle: erst die Elemente, danach Sonderfarben. Je Eintrag Kern, Hauptfarbe, Tiefe. */
 const EXTRA = {
-  heal: ['#fff3bf', '#86dc6a', '#2f5a2c'], eclipse: ['#f2dcff', '#a23cff', '#1c0736'], smoke: ['#f1e6cf', '#9aa2b4', '#3b4156'],
+  heal: ['#fff3bf', '#86dc6a', '#2f5a2c'], eclipse: ['#f2dcff', '#a23cff', '#1c0736'], dust: ['#efe0ba', '#b9a47c', '#4e4030'], grit: ['#e2dcd6', '#9b9399', '#3f3947'], gloom: ['#8a63c8', '#4a2f78', '#1c1230'], smoke: ['#f1e6cf', '#9aa2b4', '#3b4156'],
   water: ['#eafaff', '#4aa6da', '#123a5c'], ward: ['#fff2cc', '#7fb8ff', '#26407c'], gold: ['#fff4c8', '#ffc24a', '#7a4a12'], blood: ['#ffd9c8', '#ff3a34', '#5c0a12'],
 } as const;
 export type Pal = Element | keyof typeof EXTRA;
@@ -23,7 +23,7 @@ export const palHex = (p: Pal): readonly [string, string, string] => PAL_HEX.get
 
 /** Uniforms eigener Effektshader. `time` läuft mit der Darstellung. */
 export function zoneUniforms(ctx: FxCtx, time: THREE.IUniform): Record<string, THREE.IUniform> {
-  return { uFxT: time, uDetail: { value: ctx.tex.detail.texture }, uPal: { value: palette }, uInk: engraveUniforms.uInk, uPaper: engraveUniforms.uPaper, uLinePx: engraveUniforms.uLinePx };
+  return { uFxT: time, uHero: ctx.u.uHero, uDetail: { value: ctx.tex.detail.texture }, uPal: { value: palette }, uInk: engraveUniforms.uInk, uPaper: engraveUniforms.uPaper, uLinePx: engraveUniforms.uLinePx, uResolution: engraveUniforms.uResolution };
 }
 
 /** Fragmentbausteine. `L` sammelt vormultiplizierte Deckung; gPx = Meter je Bildpunkt. */
@@ -65,14 +65,24 @@ export const PULL_GLSL = /* glsl */`
 vec4 fxPull(vec3 w,float pull){ vec4 mv=viewMatrix*vec4(w,1.),g=projectionMatrix*mv,z=projectionMatrix*vec4(mv.xy,mv.z+pull,1.); g.z=z.z/z.w*g.w; return g; }
 `;
 
-/** Bodenform: iPos = xyz+rot, iShp = Art,a,b,c. vP = Ort in Metern (x quer, y nach vorn). */
-export const AREA_VERT = PULL_GLSL + /* glsl */`
+/** Ecken eines Bandes um die Form: position = (laufende Nummer 0..AREA_N, innen 0 / außen 1). Wohin eine Ecke gehört, entscheidet der Eckpunkt nach der Form. */
+export const AREA_N = 24;
+export function bandGeometry(n: number): THREE.BufferGeometry {
+  const p: number[] = [], ix: number[] = []; for (let i = 0; i <= n; i++) p.push(i, 0, 0, i, 1, 0); for (let i = 0; i < n; i++) { const a = i * 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g;
+}
+/**
+ * Bodenform: iPos = xyz+rot, iShp = Art,a,b,c. vP = Ort in Metern (x quer, y nach vorn). Das Netz umschließt nur die Form samt Rand, nicht das ganze Rechteck:
+ * m = Rand nach außen, h = so tief reicht die Zeichnung von der Kante nach innen (1e3 = bis zur Mitte). Beides setzt `edge`; was wegfällt, war leer.
+ */
+export const areaVert = (edge: string) => PULL_GLSL + /* glsl */`
 attribute vec4 iPos,iShp,iSt,iEx; varying vec2 vP; flat varying vec4 vShp,vSt,vEx,vPos;
-void main(){ int k=int(iShp.x+.5); vec2 lo,hi; float m=.42;
- if(k==2){ lo=vec2(-iShp.z*.5,iShp.w); hi=vec2(iShp.z*.5,iShp.w+iShp.y); }
- else if(k==1){ float s=iShp.z<1.5708?sin(iShp.z):1.; lo=vec2(-iShp.y*s,min(0.,iShp.y*cos(iShp.z))-.4); hi=vec2(iShp.y*s,iShp.y); }
- else { float o=k==0?iShp.z:0.; lo=vec2(-iShp.y,o-iShp.y); hi=vec2(iShp.y,o+iShp.y); }
- vP=mix(lo-m,hi+m,position.xy); vShp=iShp; vSt=iSt; vEx=iEx; vPos=iPos; float s=sin(iPos.w),c=cos(iPos.w);
+void main(){ int k=int(iShp.x+.5); float m=.42,h=1e3,i=position.x,r=iShp.y; bool rim=position.y>.5; ${edge}
+ if(k==2){ float q=mod(floor(i*${(4 / AREA_N).toFixed(6)}+.001),4.); vec2 b=vec2(iShp.z,r)*.5; vP=vec2(0.,iShp.w+b.y)+vec2(q==1.||q==2.?1.:-1.,q>1.?1.:-1.)*(rim?b+m:max(b-h,0.)); }
+ else if(k==1&&iShp.z<1.55){ // Fächer um die Spitze: Bogen, seitlicher Saum, Rückseite des kleinen Kreises um die Spitze
+  float t=i-${(AREA_N / 2).toFixed(1)},g=abs(t),a=iShp.z,M=.4+m; vec2 c=vec2(sin(a),cos(a)),n=vec2(c.y,-c.x),p; if(g<8.5){ float w=a*g*.125; p=vec2(sin(w),cos(w))*(r+m)/cos(a*.0625); } else if(g<9.5) p=c*(r+m)+n*m; else if(g<10.5) p=n*M+c*M*.5; else if(g<11.5) p=vec2(M*(1.-c.x)/c.y,-M); else p=vec2(0.,-M); vP=rim?vec2(t<0.?-p.x:p.x,p.y):vec2(0.); }
+ else { float w=i*${((Math.PI * 2) / AREA_N).toFixed(6)}; vP=vec2(0.,k==0?iShp.z:0.)+vec2(sin(w),cos(w))*(rim?(r+m)*${(1 / Math.cos(Math.PI / AREA_N) + 1e-4).toFixed(6)}:max(0.,k==3?iShp.z-m:r-h)); }
+ vShp=iShp; vSt=iSt; vEx=iEx; vPos=iPos; float s=sin(iPos.w),c=cos(iPos.w);
  gl_Position=fxPull(vec3(iPos.x+c*vP.x+s*vP.y,iPos.y,iPos.z-s*vP.x+c*vP.y),.32); }
 `;
 /** Abstand zur Trefferform (<0 innen), Füllkoordinate 0..1 von innen/hinten nach außen, halbe Dicke. */
@@ -122,18 +132,18 @@ export class InstMesh {
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Color(1, 1, 1), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 /** Gestochene Modelle in einem Stapel (ein Drawcall). Leuchtende Teile nehmen die je Instanz gesetzte Farbe an. */
 export class SolidBatch {
-  readonly mesh: THREE.BatchedMesh; private n = 0; private shown = 0; private kind: Int16Array; private tints: Float32Array; private mat: THREE.Material;
+  readonly mesh: THREE.BatchedMesh; /** bis hierher darf gerade gefüllt werden: hält Plätze für wichtigere Körper frei */ limit: number; /** in diesem Bild abgewiesene Körper */ dropped = 0; private n = 0; private shown = 0; private kind: Int16Array; private tints: Float32Array; private mat: THREE.Material;
   constructor(private ctx: FxCtx, geos: THREE.BufferGeometry[], readonly cap: number, shadow = true) {
-    let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
+    this.limit = cap; let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
     this.mat = worldMaterial(ctx.u, ctx.lights.skip, { local: true, side: THREE.DoubleSide, key: 'fxTint', vhead: 'varying vec3 vTint;', vertex: 'vTint=vec3(1.);\n#ifdef USE_BATCHING_COLOR\n vTint=getBatchingColor(getIndirectIndex(gl_DrawID)).rgb;\n#endif\n', head: 'varying vec3 vTint;', fragColor: 'if(vSurf.x>.5){ alb=vCol*vTint; glowAdd=vCol*vTint*vSurf.x*1.15; }' });
     const m = (this.mesh = new THREE.BatchedMesh(cap, nv, ni, this.mat)); m.sortObjects = false; m.perObjectFrustumCulled = false; m.frustumCulled = false; m.castShadow = shadow && ctx.q.shadows; m.customDepthMaterial = TINTED_DEPTH; m.matrixAutoUpdate = false; m.visible = false;
     for (const g of geos) { m.addGeometry(g); g.dispose(); } for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
   }
   /** Leer bleibt der erste Eintrag mit Größe 0 stehen: So zeichnet das Vorwärmen (warm.ts) den unsichtbaren Stapel wirklich */ private rest() { this.mesh.setMatrixAt(0, NONE); this.mesh.setVisibleAt(0, true); }
-  begin() { this.n = 0; }
+  begin() { this.n = 0; this.dropped = 0; this.limit = this.cap; }
   /** Reihenfolge der Drehung: Gier (ry), Nick (rx), Roll (rz) */
   put(kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color = WHITE, sy = s) {
-    if (this.n >= this.cap || s <= 0.001) return; const i = this.n++, m = this.mesh; if (this.kind[i] !== kind) { this.kind[i] = kind; m.setGeometryIdAt(i, kind); }
+    if (s <= 0.001) return; if (this.n >= this.limit) { this.dropped++; return; } const i = this.n++, m = this.mesh; if (this.kind[i] !== kind) { this.kind[i] = kind; m.setGeometryIdAt(i, kind); }
     m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(s, sy, s))); const t = this.tints, o = i * 3; if (t[o] !== Math.fround(tint.r) || t[o + 1] !== Math.fround(tint.g) || t[o + 2] !== Math.fround(tint.b)) { t[o] = tint.r; t[o + 1] = tint.g; t[o + 2] = tint.b; m.setColorAt(i, tint); } if (i >= this.shown) m.setVisibleAt(i, true);
   }
   end() { for (let i = Math.max(1, this.n); i < this.shown; i++) this.mesh.setVisibleAt(i, false); if (!this.n && this.shown) this.rest(); this.shown = this.n; if ((this.mesh.visible = this.n > 0)) uploadEarly(this.early); }

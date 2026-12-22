@@ -40,6 +40,21 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - Boden ruhiger (`hatch` ≈ 0.4–0.6), Figuren voll schraffiert mit Umriss: Lesbarkeit im Kampf geht vor.
 - UI im selben Geist: gestochene Rahmen, Strichicons, alte Landkarte.
 
+## Effekte und Bossbewegung
+Reagieren nur auf `SimEvent` und Zustand. Geführt wird immer von der Simulation: Bewegungen laufen über `u` (0–1 Ausholen, 1–2 Schlag, 2–3 Erholung), die Berührung liegt bei `CONTACT` in `figures/figure.ts`.
+
+| Ort in `src/render` | Aufgabe |
+|---|---|
+| `fx/recipes/bossesA.ts`, `bossesB.ts` | Effekte je Bossfähigkeit (Hirsch, Wächter, Orakel; Aschefürst, Herz) |
+| `fx/recipes/hits.ts`, `casts.ts`, `named.ts`, `status.ts`, `moments.ts` | Treffer, Fähigkeiten, Zustände, besondere Augenblicke |
+| `fx/forms.ts`, `solids.ts`, `bossShapes.ts` | gezeichnete Körper aus festem Vorrat: große Formen, Brocken und Splitter |
+| `fx/zonesRelease.ts`, `zonesForms.ts` | Auslösen einer Fläche in ihrem Stoff, Dornen und anderer Bewuchs |
+| `figures/models/bosses_*_moves.ts`, `*_clips.ts`, `bosses_gesture.ts` | Bewegungen der Bosse, Gesten im Stehen |
+
+- **Folgeeffekte an die Aktion binden:** `st.at(st.during(a), zeit, …)`, `st.beats` oder `pulse`, nie freie Verzögerungen. So folgen sie Verlangsamung und Tempo, und nach einem Abbruch entsteht nichts mehr.
+- **Vorrat:** Alle Körper, Spuren und Teilchen kommen aus festen Puffern (`FxPool`, `Forms`), Shader werden beim Laden vorgewärmt. Auf niedriger Stufe leben Bodenspuren kürzer, damit der kleinere Vorrat reicht.
+- Prüfung: `tests/bosses.a.test.ts`, `bosses.b.test.ts`, `figures.bosses.test.ts`, `render.fx.test.ts`.
+
 ## Audio
 Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulation. Leitlinie: `docs/SOUNDDESIGN.md`. Herkunft und Besetzung: `docs/AUDIO.md`, Musik: `docs/MUSIK.md`.
 

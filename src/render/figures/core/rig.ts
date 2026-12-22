@@ -22,7 +22,7 @@ export interface ChainDef {
   /** Rückstellkraft zur Ruheform 0..1 */ stiff: number; gravity: number; drag: number;
   /** Seitlicher Nachbar (Kette) für Tuchzusammenhalt */ side: number;
   /** Abstand zum Körper für die Kollision */ pad: number;
-  /** Spitze der letzten Kette (Ruhelage) */ tip: V3; collide: boolean; /** Außenrichtung (Modellraum): Tuch wird stets dorthin geschoben, nie durch den Körper hindurch */ radial: V3 | null;
+  /** Spitze der letzten Kette (Ruhelage) */ tip: V3; collide: boolean; /** Außenrichtung (Modellraum): Tuch wird stets dorthin geschoben, nie durch den Körper hindurch */ radial: V3 | null; /** größter Winkel der Glieder gegen das Lot (Bogenmaß): schweres Tuch stellt sich nie wie ein Brett auf */ lift: number;
 }
 
 /** Winkel, um den die Arme in der Ruhepose abgespreizt sind (bessere Verschattung und Gewichtung). */
@@ -40,10 +40,10 @@ export class Rig {
   has(name: string) { return this.index.has(name); }
   at(name: string): V3 { const i = this.id(name) * 3; return [this.pos[i]!, this.pos[i + 1]!, this.pos[i + 2]!]; }
   /** Kette aus Punkten: Knochen name0..n-2, letzter Punkt ist die Spitze. */
-  chain(name: string, parent: string, pts: V3[], o: Partial<Pick<ChainDef, 'stiff' | 'gravity' | 'drag' | 'pad' | 'collide' | 'radial'>> & { side?: string } = {}): number {
+  chain(name: string, parent: string, pts: V3[], o: Partial<Pick<ChainDef, 'stiff' | 'gravity' | 'drag' | 'pad' | 'collide' | 'radial' | 'lift'>> & { side?: string } = {}): number {
     const first = this.names.length, side = o.side ? this.chains.findIndex((c) => c.name === o.side) : -1;
     for (let i = 0; i < pts.length - 1; i++) this.bone(name + i, i ? name + (i - 1) : parent, pts[i]!);
-    this.chains.push({ name, parent: this.id(parent), first, count: pts.length - 1, stiff: o.stiff ?? 0.1, gravity: o.gravity ?? 9, drag: o.drag ?? 2.5, side, pad: o.pad ?? 0.03, tip: pts[pts.length - 1]!, collide: o.collide ?? true, radial: o.radial ?? null });
+    this.chains.push({ name, parent: this.id(parent), first, count: pts.length - 1, stiff: o.stiff ?? 0.1, gravity: o.gravity ?? 9, drag: o.drag ?? 2.5, side, pad: o.pad ?? 0.03, tip: pts[pts.length - 1]!, collide: o.collide ?? true, radial: o.radial ?? null, lift: o.lift ?? 0 });
     return first;
   }
   /** Ende eines Knochens für die Gewichtung: Mittel der Kinder bzw. Verlängerung. */
