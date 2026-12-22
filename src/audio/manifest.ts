@@ -10,19 +10,22 @@ const one = (dir: string, s: string) => Object.fromEntries(words(s).map((n) => [
 const many = (s: string) => Object.fromEntries(words(s).map((w) => { const [n, c] = w.split(':') as [string, string]; return [n, Array.from({ length: +c }, (_, i) => `sfx/${n}_${i + 1}.mp3`)]; }));
 export const MANIFEST: AudioManifest = {
   sfx: many(`
-  ab_absolute_zero:1 ab_army_of_lost:1 ab_blade_storm:2 ab_bulwark:1 ab_chain_lightning:2 ab_dance_of_darkness:1 ab_eclipse_nova:1 ab_eh_beams:1 ab_eh_dusk:1 ab_fg_wave:1
-  ab_frost_nova:2 ab_hs_charge:1 ab_lament:2 ab_miststep:2 ab_night_of_knives:1 ab_requiem:1 ab_shield_bash:2 ab_staff_h:2 ab_starfall:1 ab_void_rift:1 ab_wrath_of_oath:2
-  arcane:2 block:3 boss_ash_tyrant_death:1 boss_ash_tyrant_fissure:1 boss_ash_tyrant_hammer:2 boss_ash_tyrant_phase:1 boss_ash_tyrant_roar:1 boss_drowned_oracle_death:1
-  boss_drowned_oracle_geyser:2 boss_drowned_oracle_phase:1 boss_drowned_oracle_roar:1 boss_drowned_oracle_tide:1 boss_eclipse_heart_death:1 boss_eclipse_heart_phase:1
-  boss_eclipse_heart_roar:1 boss_fallen_guardian_death:1 boss_fallen_guardian_phase:1 boss_fallen_guardian_roar:1 boss_hollow_stag_death:1 boss_hollow_stag_phase:1
-  boss_hollow_stag_roar:1 boss_hollow_stag_roots:2 bow:3 break_object:4 chest:2 click:1 close:2 crit:1 death:2 dodge:3 downed:1 eclipse_blast:2 en_beast_attack:3
-  en_beast_death:2 en_beast_hurt:3 en_caster_attack:3 en_caster_death:2 en_caster_hurt:3 en_demon_attack:3 en_demon_death:2 en_demon_hurt:3 en_giant_attack:2
-  en_giant_death:1 en_giant_hurt:2 en_knight_attack:3 en_knight_death:2 en_knight_hurt:3 en_lost_attack:3 en_lost_death:2 en_lost_hurt:3 equip:3 error:1 fire:2
-  flood_burst:1 forge:2 gate:2 gold:4 heal:2 heart_collapse:1 hit:4 hit_heavy:3 hit_metal:3 hover:2 hurt:2 ice:2 imp_arcane:3 imp_fire:3 imp_ice:3 imp_lightning:3
-  imp_poison:1 imp_shadow:3 imp_spirit:3 item:2 item_epic:1 item_mythic:1 item_rare:1 legendary:1 levelup:1 lightning:2 lightning_strike:3 meteor_impact:2 open:2 parry:2
-  poison:2 portal:1 potion:2 revive:1 roar:2 seal_break:1 shadow:2 shield_break:1 shrine:1 slam:3 spawn:2 spirit:2 stagger:2 step:4 step_ash:4 step_grass:4 step_stone:4
-  step_water:4 step_wood:3 success:1 swing_heavy:3 swing_light:4 synergy:2 trade:2 ult:2 wall_crash:2 wall_crumble:1 warn:2 wp_crystal:3 wp_cursedbook:2 wp_daggers:4
-  wp_greatsword:3 wp_hammer:3 wp_runefocus:3 wp_shadowblades:2 wp_shortsword:3 wp_soulstaff:3 wp_staff:3 wp_sword_shield:2 wp_totem:3
+  ab_absolute_zero:1 ab_arcane_missiles:2 ab_army_of_lost:1 ab_blade_storm:2 ab_bulwark:1 ab_chain_lightning:2 ab_challenge:2 ab_dance_of_darkness:1 ab_deathblades:2
+  ab_earthsplitter:2 ab_eclipse_nova:1 ab_eh_beams:1 ab_eh_dusk:1 ab_execution:2 ab_fg_wave:1 ab_flame_circle:2 ab_frost_nova:2 ab_grave_grasp:2 ab_hs_charge:1
+  ab_iron_charge:2 ab_judgement_leap:2 ab_lament:2 ab_life_return:2 ab_markprey:2 ab_miststep:2 ab_night_of_knives:1 ab_oath_link:2 ab_phase_step:2 ab_requiem:1
+  ab_shadow_snare:2 ab_shadowstrike:2 ab_shield_bash:2 ab_sky_tear:2 ab_soul_bind:2 ab_soul_exchange:2 ab_soul_spark:2 ab_soul_well:2 ab_spirit_guardian:2 ab_staff_h:2
+  ab_starfall:1 ab_unyielding:2 ab_venom_fan:2 ab_void_rift:1 ab_warding_banner:2 ab_wrath_of_oath:2 arcane:2 block:3 boss_ash_tyrant_death:1 boss_ash_tyrant_fissure:1
+  boss_ash_tyrant_hammer:2 boss_ash_tyrant_phase:1 boss_ash_tyrant_roar:1 boss_drowned_oracle_death:1 boss_drowned_oracle_geyser:2 boss_drowned_oracle_phase:1
+  boss_drowned_oracle_roar:1 boss_drowned_oracle_tide:1 boss_eclipse_heart_death:1 boss_eclipse_heart_phase:1 boss_eclipse_heart_roar:1 boss_fallen_guardian_death:1
+  boss_fallen_guardian_phase:1 boss_fallen_guardian_roar:1 boss_hollow_stag_death:1 boss_hollow_stag_phase:1 boss_hollow_stag_roar:1 boss_hollow_stag_roots:2 bow:3
+  break_object:4 chest:2 click:1 close:2 crit:1 death:2 dodge:3 downed:1 eclipse_blast:2 en_beast_attack:3 en_beast_death:2 en_beast_hurt:3 en_caster_attack:3
+  en_caster_death:2 en_caster_hurt:3 en_demon_attack:3 en_demon_death:2 en_demon_hurt:3 en_giant_attack:2 en_giant_death:1 en_giant_hurt:2 en_knight_attack:3
+  en_knight_death:2 en_knight_hurt:3 en_lost_attack:3 en_lost_death:2 en_lost_hurt:3 equip:3 error:1 fire:2 flood_burst:1 forge:2 gate:2 gold:4 heal:2 heart_collapse:1
+  hit:4 hit_heavy:3 hit_metal:3 hover:2 hurt:2 ice:2 imp_arcane:3 imp_fire:3 imp_ice:3 imp_lightning:3 imp_poison:1 imp_shadow:3 imp_spirit:3 item:2 item_epic:1
+  item_mythic:1 item_rare:1 legendary:1 levelup:1 lightning:2 lightning_strike:3 meteor_impact:2 open:2 parry:2 poison:2 portal:1 potion:2 revive:1 roar:2 seal_break:1
+  shadow:2 shield_break:1 shrine:1 slam:3 spawn:2 spirit:2 stagger:2 step:4 step_ash:4 step_grass:4 step_stone:4 step_water:4 step_wood:3 success:1 swing_heavy:3
+  swing_light:4 synergy:2 trade:2 ult:2 wall_crash:2 wall_crumble:1 warn:2 wp_crystal:3 wp_cursedbook:2 wp_daggers:4 wp_greatsword:3 wp_hammer:3 wp_runefocus:3
+  wp_shadowblades:2 wp_shortsword:3 wp_soulstaff:3 wp_staff:3 wp_sword_shield:2 wp_totem:3
   `),
   music: one('music', ''),
   ambience: one('ambience', 'ashlands citadel hub sanctum valtheris woods'),

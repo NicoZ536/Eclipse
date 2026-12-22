@@ -53,9 +53,9 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 | `synth.ts`, `manifest.ts` | prozeduraler Rückfall; erzeugtes Dateiverzeichnis |
 
 - **Vorrang:** Beiwerk (Schritte, fremde Hiebe) < Normales < Eigenes und Boss < Lebenswichtiges (Warnung, eigener Treffer, Parade, Bossauftritt). Höchstens 26 Stimmen, je Stufe ein Anteil; ist alles belegt, weicht das Unwichtigste. Lebenswichtiges senkt Beiwerk für einen Augenblick ab.
-- **Laden:** Eigene Fähigkeiten sofort, danach im Hintergrund (zwei Abrufe zugleich) die Kampfklänge, Gegner und Böden des Gebiets, beim Bossauftritt dessen Klänge. Alles Übrige bei Bedarf; bis dahin und bei Fehlern spielt `synth.ts`.
+- **Laden:** Eigene Fähigkeiten sofort, danach im Hintergrund (zwei Abrufe zugleich) die Kampfklänge, Rufe, Angriffe und Böden des Gebiets, beim Bossauftritt dessen Klänge. Welcher Klang zu einer Fähigkeit gehört, sagt überall `castSound`. Alles Übrige bei Bedarf; bis dahin und bei Fehlern spielt `synth.ts`.
 - **Speicher (iPhone):** dekodierte Klänge höchstens 24 MB, Sprache 6 Zeilen und 12 MB; am längsten Unbenutztes geht zuerst. Musik und Umgebung werden gestreamt.
-- **Sprache:** Schlüssel ist der Hash des Textes. Immer nur eine Stimme: Gespräch vor Boss vor Begleiter. Weiterklicken blendet die Zeile in unter 0,1 s aus; Sprache senkt Musik auf 45 %, die Umgebung auf 67 %.
+- **Sprache:** Schlüssel ist der Hash des Textes. Immer nur eine Stimme: Gespräch vor Boss vor Begleiter. Weiterklicken blendet die Zeile in unter 0,1 s aus; Sprache senkt Musik auf 45 %, die Umgebung auf 67 %, Beiwerk und Normales um 5 dB (`Player.talk`); eigene Treffer, Boss, Warnung und Parade bleiben voll.
 - **iOS:** Audio-Elemente brauchen je eine Geste, darum zwei feste je Spur. Umgebungsschleifen überblenden sich selbst (MP3-Lücke bei `el.loop`), der MP3-Vorlauf wird beim Abspielen übersprungen.
 
 ## Selbstaktualisierung

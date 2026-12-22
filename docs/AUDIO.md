@@ -5,7 +5,7 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 ## Bestand
 | Ordner unter `public/audio` | Inhalt | Format | Quelle |
 |---|---|---|---|
-| `sfx/<name>_<n>.mp3` | 292 Dateien zu 144 Klängen | mono, 44,1 kHz, 96 kbit/s | ElevenLabs, Soundeffekte |
+| `sfx/<name>_<n>.mp3` | 340 Dateien zu 168 Klängen | mono, 44,1 kHz, 96 kbit/s | ElevenLabs, Soundeffekte |
 | `ambience/<region>.mp3` | 6 Schleifen zu 25,3 s | stereo, 112 kbit/s | ElevenLabs, Soundeffekte |
 | `voice/<Schlüssel>.mp3` | 524 Zeilen, rund 65 Minuten | mono, 44,1 kHz, 56 kbit/s, −18 LUFS | ElevenLabs, Sprache |
 | `music/<name>.mp3` | noch leer | – | Suno, wird getrennt geliefert |
@@ -48,11 +48,13 @@ Reden spricht die Figur, Beschreibendes die Erzählstimme; gemischte Texte sind 
 3. In der Mitte der langen Stillen schneiden, Ränder auf 40 ms kürzen, gegebenenfalls `fx` anwenden (davor 1 s Stille anhängen, damit der Hall ausklingt; `chorus`/`vibrato` brauchen in manchen ffmpeg-Fassungen zusätzlich einen stillen Vorlauf), dann auf −18 LUFS angleichen, Spitzen unter −1 dB, mono, 56 kbit/s.
 4. Als `public/audio/voice/<Schlüssel>.mp3` ablegen, verwaiste Datei löschen, `node tools/audiomanifest.mjs`, `npm test`. Die neue Zeile in `tools/audio/voices.json` nachtragen.
 
-**Effekte:** Vorgaben (Prompt, Dauer, Varianten) in `tools/audio/effects.json`. Danach Anfang auf höchstens 5 ms kürzen, Ende ausblenden, Hochpass 30–90 Hz, Spitzen unter −1 dB, mono, 96 kbit/s, lückenlos ab `_1` nummerieren. Die Lautstärke im Spiel steht in `src/audio/mix.ts`. Tiefe Klänge brauchen Obertöne, iPhone-Lautsprecher geben unter etwa 200 Hz kaum etwas wieder.
+**Umgebungen:** alle auf −24,5 LUFS und oberhalb von 300 Hz zwischen −25 und −28 LUFS, sonst sind sie auf dem iPhone kaum zu hören. Ihr Bus liegt auf der vollen Effektlautstärke; wird die Musik geliefert, ist er neu abzustimmen.
+**Effekte:** Vorgaben (Prompt, Dauer, Varianten) in `tools/audio/effects.json`. Danach Anfang auf höchstens 5 ms kürzen, Ende ausblenden, Hochpass 30–90 Hz, Spitzen unter −1 dB, mono, 96 kbit/s, lückenlos ab `_1` nummerieren. Ein `ab_<Fähigkeit>_<n>.mp3` wird ohne Codeänderung gefunden, braucht aber einen Eintrag in `mix.ts`. Einschläge klingen getrennt (`FX_SOUND`), der Klang beim Wirken enthält sie nicht. Steht `layers` dabei, ist die Datei aus mehreren Aufnahmen geschichtet, weil das Modell statt einer Folge nur Einzelschläge lieferte. Die Lautstärke im Spiel steht in `src/audio/mix.ts`. Tiefe Klänge brauchen Obertöne, iPhone-Lautsprecher geben unter etwa 200 Hz kaum etwas wieder.
 Jede Erzeugung kostet Guthaben des Kontos. Eine Sprachzeile kostet rund ein halbes Guthaben je Zeichen, ein Effekt rund 1 bis 2 je Sekunde.
 
 ## Stand der Prüfung
 Alle Dateien sind gemessen (Pegel, Dauer, Ränder, Format), aber noch von niemandem angehört. Zuerst anhören:
+- Fähigkeiten aus Schichten: `ab_life_return`, `ab_soul_well`, `ab_soul_exchange`, `ab_deathblades`, `ab_challenge`, `ab_arcane_missiles`; dazu `ab_soul_spark` (sehr leise geliefert) und `ab_phase_step`.
 - Effekte: `ab_blade_storm`, `ab_starfall`, `ab_miststep`, `ab_eclipse_nova`, `hit_3`, `warn_1`, `parry_1` (sehr leise geliefert, stark angehoben), `click`, `success`, `gold_1`, `imp_poison`.
 - Stimmen: Eigennamen (Valtheris, Karhaz, Ysolde), das Schlaflied `7zftqh`, die Orakel-Zeilen (Hall), `13fyhqe`, `xns400`.
-- Auf einem echten iPhone: Schleifennaht der Umgebung, Verzögerung der ersten Treffer, Balance von Stimmen, Musik und Kampf.
+- Auf einem echten iPhone: Schleifennaht und Lautstärke der Umgebung, Verzögerung der ersten Treffer, Balance von Stimmen, Musik und Kampf.

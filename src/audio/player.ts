@@ -11,6 +11,7 @@ export interface Point { x: number; z: number }
 export interface Cue { name: string; vol: number; prio: Prio; at?: Point; rate?: number; fallback?: string }
 
 export const MAX_VOICES = 26;
+/** Beiwerk und Normales unter Sprache: rund −5 dB */ export const TALK_DUCK = 0.56;
 /** So viele Stimmen darf eine Stufe höchstens belegen, damit Beiwerk nie alles füllt. */
 const SHARE: Record<Prio, number> = { 0: 7, 1: 14, 2: 22, 3: MAX_VOICES };
 /** gleicher Klang höchstens so oft zugleich */ const SAME = 4;
@@ -34,7 +35,10 @@ export class Player {
   readonly cache: SoundCache; readonly ear: Point = { x: 0, z: 0 };
   private synth = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private voices: Voice[] = [];
   /** Beiwerk und Normales; taucht für einen Augenblick ab, wenn Lebenswichtiges erklingt */ private back: GainNode;
-  constructor(private ctx: AudioContext, private out: AudioNode, base: string, private yaw: () => number) { this.cache = new SoundCache(base, ctx, Infinity, SFX_BYTES); this.back = ctx.createGain(); this.back.connect(out); }
+  /** derselbe Zweig unter einer Sprechstimme; eigener Regler, damit sich beide Absenkungen nicht stören */ private under: GainNode; private talking = false;
+  constructor(private ctx: AudioContext, private out: AudioNode, base: string, private yaw: () => number) { this.cache = new SoundCache(base, ctx, Infinity, SFX_BYTES); this.back = ctx.createGain(); this.under = ctx.createGain(); this.back.connect(this.under); this.under.connect(out); }
+  /** Solange jemand spricht, treten Beiwerk und Normales zurück. Eigenes, Boss, Warnung und Parade bleiben voll. */
+  talk(on: boolean) { if (on === this.talking) return; this.talking = on; this.under.gain.setTargetAtTime(on ? TALK_DUCK : 1, this.ctx.currentTime, on ? 0.08 : 0.35); }
 
   /** Zufällige geladene Variante; fehlende werden nachgeladen. Ohne Datei der prozedurale Klang. */
   buffer(name: string): AudioBuffer | null {

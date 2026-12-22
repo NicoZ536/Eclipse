@@ -11,6 +11,8 @@ export const GAIN: Record<string, number> = {
   warn: 0.85, ab_staff_h: 0.63, fire: 0.83, ice: 0.72, lightning: 0.8, shadow: 0.75, arcane: 0.5, poison: 0.58, spirit: 0.43, heal: 0.34,
   // einschlag
   imp_fire: 0.74, imp_ice: 0.63, imp_lightning: 0.55, imp_shadow: 0.76, imp_arcane: 0.56, imp_poison: 0.59, imp_spirit: 1,
+  // faehigkeiten
+  ab_soul_spark: 0.52, ab_markprey: 0.57, ab_shadow_snare: 0.62, ab_soul_bind: 0.60, ab_arcane_missiles: 0.66, ab_venom_fan: 0.63, ab_phase_step: 0.59, ab_iron_charge: 0.67, ab_judgement_leap: 0.74, ab_soul_exchange: 0.61, ab_life_return: 0.57, ab_soul_well: 0.62, ab_oath_link: 0.59, ab_spirit_guardian: 0.71, ab_grave_grasp: 0.68, ab_shadowstrike: 0.71, ab_deathblades: 0.65, ab_execution: 0.76, ab_earthsplitter: 0.75, ab_unyielding: 0.65, ab_challenge: 0.70, ab_warding_banner: 0.69, ab_flame_circle: 0.78, ab_sky_tear: 0.73,
   // gross
   eclipse_blast: 1.12, ult: 0.77, synergy: 0.96, ab_bulwark: 1.43, ab_wrath_of_oath: 0.72, ab_dance_of_darkness: 0.82, ab_night_of_knives: 1.09, ab_eclipse_nova: 1.43, ab_absolute_zero: 0.47, ab_army_of_lost: 0.95, ab_requiem: 0.68, ab_miststep: 0.51, ab_blade_storm: 0.77, ab_frost_nova: 0.94, ab_void_rift: 0.95, ab_chain_lightning: 0.97, ab_starfall: 0.8, ab_lament: 0.64, meteor_impact: 0.97, lightning_strike: 0.73, flood_burst: 0.83, shield_break: 1.07, wall_crash: 0.82, wall_crumble: 0.8, heart_collapse: 0.89,
   // gegner

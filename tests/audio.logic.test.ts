@@ -5,7 +5,7 @@ import type { SimEvent } from '../src/contracts/sim';
 import { castSound, cuesFor } from '../src/audio/cues';
 import { DeckBus } from '../src/audio/decks';
 import { MANIFEST } from '../src/audio/manifest';
-import { MAX_VOICES, PRIO, admit, type Cue, type Prio, type Running } from '../src/audio/player';
+import { MAX_VOICES, PRIO, Player, TALK_DUCK, admit, type Cue, type Prio, type Running } from '../src/audio/player';
 import { CORE, Preloader } from '../src/audio/preload';
 import { SoundCache, onset } from '../src/audio/sounds';
 import { Speech, voiceKey } from '../src/audio/speech';
@@ -30,6 +30,20 @@ describe('Vorrang der Stimmen', () => {
   it('Warnung, eigener Treffer und Parade kommen immer durch', () => { for (const p of [PRIO.back, PRIO.normal, PRIO.own, PRIO.key]) expect(admit(many(MAX_VOICES, p), v(PRIO.key, 0.2))).not.toBe(false); });
   it('Beiwerk verdrängt nie Wichtigeres', () => { expect(admit([...many(MAX_VOICES, PRIO.own)], v(PRIO.normal, 9))).toBe(false); });
   it('derselbe Klang stapelt sich höchstens viermal', () => { const run = [1, 2, 3, 4].map((t) => v(PRIO.own, 0.5, t, 'hit')); expect((admit(run, v(PRIO.own, 0.5, 9, 'hit')) as Running).start).toBe(1); expect(admit(run, v(PRIO.normal, 0.5, 9, 'hit'))).toBe(false); });
+});
+
+describe('Platz für die Sprechstimme', () => {
+  /** folgt den Verbindungen von der Quelle zum Ausgang und multipliziert die Regler */
+  const setup = () => {
+    const srcs: any[] = [], out = { out: true }, gain = () => { const g: any = { gain: { value: 1, setTargetAtTime(v: number) { this.value = v; } }, connect: (n: any) => (g.next = n), disconnect() {} }; return g; };
+    const ctx: any = { state: 'running', currentTime: 1, sampleRate: 8000, createGain: gain, createBuffer: (_c: number, n: number) => ({ duration: 1, getChannelData: () => new Float32Array(n) }), createBufferSource: () => { const s: any = { playbackRate: {}, connect: (n: any) => (s.next = n), start() {}, stop() {} }; srcs.push(s); return s; } };
+    const p = new Player(ctx, out as any, '', () => 0), level = (name: string, prio: Prio) => { ctx.currentTime += 1; p.play({ name, vol: 1, prio }); let k = 1, n = srcs.at(-1).next.next; while (n !== out) { k *= n.gain.value; n = n.next; } return k; }; return { p, level };
+  };
+  it('senkt Beiwerk und Normales um 4 bis 6 dB, Eigenes, Warnung und Parade nicht', () => {
+    const { p, level } = setup(), db = 20 * Math.log10(TALK_DUCK); expect(db).toBeLessThan(-4); expect(db).toBeGreaterThan(-6); expect(level('step', PRIO.back)).toBe(1);
+    p.talk(true); expect(level('step', PRIO.back)).toBeCloseTo(TALK_DUCK); expect(level('slam', PRIO.normal)).toBeCloseTo(TALK_DUCK); expect(level('hit', PRIO.own)).toBe(1); expect(level('warn', PRIO.key)).toBe(1); expect(level('parry', PRIO.key)).toBe(1); expect(level('step', PRIO.back)).toBeCloseTo(TALK_DUCK);
+    p.talk(false); expect(level('step', PRIO.back)).toBe(1);
+  });
 });
 
 describe('Vorladen und Speicher', () => {

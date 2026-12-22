@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { UNVOICED, collectLines } from '../tools/voicelines';
-import { ABILITY_ALIAS, ELEMENT_SOUND, FAMILIES, FX_SOUND, LOOT_SOUND, USE_SOUND, impactSound } from '../src/audio/cues';
+import { ABILITY_ALIAS, ELEMENT_SOUND, FAMILIES, FX_SOUND, LOOT_SOUND, USE_SOUND, castSound, impactSound } from '../src/audio/cues';
 import { MANIFEST } from '../src/audio/manifest';
 import { GAIN, THROTTLE } from '../src/audio/mix';
 import { SFX_BYTES } from '../src/audio/player';
@@ -13,7 +13,7 @@ import { STEP_SOUNDS } from '../src/audio/steps';
 import { RECIPES } from '../src/audio/synth';
 import { ZONE_SOUND } from '../src/audio/zones';
 import { BOSS_IDS, CLASS_WEAPONS, ELEMENTS, EXPEDITION_REGIONS, GROUND, type ClassId, type RegionId } from '../src/contracts/ids';
-import { Abilities } from '../src/sim/registry';
+import { Abilities, Classes, Enemies, Regions } from '../src/sim/registry';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), size = (f: string) => statSync(`${root}public/audio/${f}`).size;
 const known = (n: string) => !!MANIFEST.sfx[n]?.length || n in RECIPES;
@@ -56,6 +56,18 @@ describe('Klangnamen', () => {
     for (const n of [...Object.keys(GAIN), ...Object.keys(THROTTLE)]) expect(known(n), n).toBe(true);
   });
   it('Bodenarten sind vollständig vertont', () => { expect(Object.keys(GROUND)).toHaveLength(11); expect(STEP_SOUNDS).toHaveLength(6); });
+  it('jede Fähigkeit und Ultimative der vier Klassen hat einen eigenen Klang', () => {
+    const ids = (Object.keys(CLASS_WEAPONS) as ClassId[]).flatMap((c) => [...Classes.get(c).abilities, ...Classes.get(c).ultimates].map((x) => x.id)); expect(ids).toHaveLength(40);
+    expect(ids.filter((id) => castSound(Abilities.get(id)).name !== `ab_${id}`)).toEqual([]);
+  });
+  it('vorgeladen wird, was beim Wirken wirklich erklingt', () => {
+    for (const [c, weapons] of Object.entries(CLASS_WEAPONS)) for (const w of weapons) {
+      const ids = [`${w}_l1`, `${w}_h`, ...Classes.get(c as ClassId).abilities.slice(0, 4).map((x) => x.id)], kit = kitSounds({ defId: c, level: 60, setup: { weapon: w, abilities: ids.slice(2), ultimate: Classes.get(c as ClassId).ultimates[0]!.id } } as any);
+      for (const id of ids) expect(kit, id).toContain(castSound(Abilities.get(id)).name);
+    }
+    for (const [i, r] of EXPEDITION_REGIONS.entries()) { for (const e of Regions.get(r).enemies) for (const id of Enemies.get(e.id).abilities) expect(regionSounds(r), id).toContain(castSound(Abilities.get(id)).name); for (const id of Enemies.get(BOSS_IDS[i]!).abilities) expect(bossSounds(BOSS_IDS[i]!), id).toContain(castSound(Abilities.get(id)).name); }
+    expect(CORE).toContain('synergy');
+  });
   it('alles Vorgeladene passt zusammen in den Speicher', () => {
     const kits = (Object.keys(CLASS_WEAPONS) as ClassId[]).map((c) => kitSounds({ defId: c, level: 60, setup: null, look: { weapon: CLASS_WEAPONS[c][0] } } as any)); let worst = 0;
     for (const [i, r] of EXPEDITION_REGIONS.entries()) for (const k of kits) worst = Math.max(worst, [...new Set([...CORE, ...regionSounds(r), ...bossSounds(BOSS_IDS[i]!), ...k])].reduce((s, n) => s + seconds(n), 0));

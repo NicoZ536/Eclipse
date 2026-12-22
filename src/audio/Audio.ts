@@ -53,7 +53,7 @@ class AudioEngine implements AudioApi {
   }
   applySettings(s: SettingsSave) {
     this.s = s; if (!this.ctx) return; const v = s.volume, set = (g: GainNode, x: number) => g.gain.setTargetAtTime(x, this.ctx!.currentTime, 0.05), sq = (x: number) => x * x;
-    set(this.bus.master, s.muted ? 0 : sq(v.master)); set(this.bus.music, sq(v.music) * 0.7); set(this.bus.ambience, sq(v.sfx) * 0.5); set(this.bus.sfx, sq(v.sfx)); set(this.bus.voice, sq(v.voice) * 1.2);
+    set(this.bus.master, s.muted ? 0 : sq(v.master)); set(this.bus.music, sq(v.music) * 0.7); set(this.bus.ambience, sq(v.sfx)); set(this.bus.sfx, sq(v.sfx)); set(this.bus.voice, sq(v.voice) * 1.2);
   }
 
   /** Sitzungswechsel erkennen; auch vor Ereignissen nötig, da diese im selben Bild vor update() eintreffen. */
@@ -88,7 +88,7 @@ class AudioEngine implements AudioApi {
       this.zones.update(s, this.play); boss = s.run.bossId ? s.actors.find((x) => x.id === s.run.bossId && !x.dead) ?? null : null;
       music = s.run.phase === 'victory' ? 'victory' : s.run.phase === 'failed' ? 'defeat' : boss ? `boss_${boss.defId}` : s.spec.regionId; amb = s.spec.regionId; if (boss && !this.decks.music?.usable(MANIFEST.music[music])) music = 'boss';
     } else if (screen === 'result') music = 'hub';
-    this.prepare(g, hero, boss); const talk = this.speech.active; this.duck += ((talk ? 0.45 : 1) - this.duck) * Math.min(1, dt * (talk ? 6 : 2.5)); // rasch weg, sanft zurück
+    this.prepare(g, hero, boss); const talk = this.speech.active; this.player.talk(talk); this.duck += ((talk ? 0.45 : 1) - this.duck) * Math.min(1, dt * (talk ? 6 : 2.5)); // rasch weg, sanft zurück
     this.decks.music?.want(MANIFEST.music[music], !/^(victory|defeat)$/.test(music), this.duck, dt); this.decks.ambience?.want(MANIFEST.ambience[amb], true, 0.4 + 0.6 * this.duck, dt);
   }
 }
