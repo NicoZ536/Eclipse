@@ -1,0 +1,247 @@
+import type { ClassId, CompanionId, EliteModId, EnemyId, StatusId, SummonId, Element } from '../contracts/ids';
+import type {
+  Actor, DialogSpec, GameCommand, Intent, Interactable, LevelMap, MapSpec, Pickup, PlayerInput, PlayerSetup, Projectile, RunPlayerLoot,
+  SimEvent, StatBlock, WorldState, Zone,
+} from '../contracts/sim';
+import { TICK } from '../contracts/sim';
+import { Rng, hash2 } from '../core/rng';
+import { clamp, dist2 } from '../core/math';
+import { Classes, Companions, DialogHandlers, Enemies, Summons } from './registry';
+import { ActorGrid } from './spatial';
+import { moveActors, isFree } from './movement';
+import { generateLevel } from './world/generator';
+import { updateDirector, initDirector, scaleEnemy } from './world/director';
+import { updateInteractables } from './world/interactables';
+import { controlPlayers } from './combat/control';
+import { runAI } from './ai';
+import { updateActions } from './combat/actions';
+import { dealDamage, healActor, type DamageSpec } from './combat/damage';
+import { applyStatus, removeStatus, updateStatuses } from './combat/status';
+import { updateProjectiles } from './combat/projectiles';
+import { updateZones } from './combat/zones';
+import { updateDowned } from './combat/downed';
+import { updateEffects, recomputeStats } from './combat/effects';
+import { updatePickups } from './loot';
+
+export const emptyInput = (): PlayerInput => ({ seq: 0, mx: 0, mz: 0, aimX: 0, aimZ: 0, buttons: 0, targetId: 0 });
+export const emptyIntent = (): Intent => ({ mx: 0, mz: 0, speed: 1, face: null, aimX: 0, aimZ: 0, targetId: 0, cast: null, dodge: false, guard: false, sprint: false });
+export const zeroStats = (): StatBlock => ({
+  maxHp: 100, maxEnergy: 100, maxStamina: 100, hpRegen: 0, energyRegen: 0, staminaRegen: 25, power: 10, armor: 0, critChance: 0.05, critDamage: 1.6,
+  attackSpeed: 1, moveSpeed: 5.4, cdr: 0, healPower: 1, lifesteal: 0,
+  elem: { physical: 0, fire: 0, ice: 0, lightning: 0, shadow: 0, arcane: 0, poison: 0, spirit: 0 }, resist: 0,
+});
+
+export interface SpawnOpts { level?: number; elite?: EliteModId[]; look?: 'emerge' | 'portal' | 'summon' | 'none'; ownerId?: number; roomId?: number }
+
+/**
+ * Autoritative Spielsimulation. Läuft ohne Browser (Tests, Host). Systeme sind Funktionen, die `World` verändern;
+ * Inhalte kommen aus der Registry. Ausgabe nach außen: `state` (Abbild) und `events` (seit letztem drain()).
+ */
+export class World {
+  state: WorldState;
+  map: LevelMap;
+  rng: Rng;
+  events: SimEvent[] = [];
+  /** Eingaben je Spieler-Akteur */
+  inputs = new Map<number, PlayerInput>();
+  /** Privater Speicher der Systeme (Director, Dialoge). Nicht synchronisiert. */
+  mem: Record<string, any> = {};
+  grid = new ActorGrid();
+  private byId = new Map<number, Actor>();
+  private nextId = 1;
+
+  constructor(spec: MapSpec) {
+    this.map = generateLevel(spec);
+    this.rng = new Rng(hash2(spec.seed, 0x51ab));
+    this.state = {
+      tick: 0, time: 0, spec, actors: [], projectiles: [], zones: [], pickups: [],
+      interactables: this.map.interactables.map((i) => ({ ...i, id: this.nextId++, progress: 0, data: { ...i.data } })),
+      gates: this.map.gates.map((g) => ({ ...g, id: this.nextId++ })),
+      run: {
+        phase: spec.regionId === 'hub' ? 'hub' : 'active', regionId: spec.regionId, difficulty: spec.difficulty, seed: spec.seed, time: 0, endT: 0,
+        objective: '', goal: null, discovered: [], cleared: [], enemiesLeft: 0, loot: {}, boons: {}, bossId: 0, secrets: 0,
+      },
+      mood: { eclipse: 0, danger: 0, arena: 0 },
+    };
+    initDirector(this);
+  }
+
+  // ------------------------------------------------------------ Ablauf
+  step(dt = TICK) {
+    const s = this.state;
+    s.tick++; s.time += dt;
+    if (s.run.phase === 'active') s.run.time += dt; else if (s.run.phase !== 'hub') s.run.endT += dt;
+    for (const a of s.actors) { a.px = a.x; a.pz = a.z; a.pf = a.facing; }
+    for (const p of s.projectiles) { p.px = p.x; p.pz = p.z; }
+    this.grid.rebuild(s.actors);
+    controlPlayers(this, dt);
+    runAI(this, dt);
+    updateActions(this, dt);
+    moveActors(this, dt);
+    this.grid.rebuild(s.actors);
+    updateProjectiles(this, dt);
+    updateZones(this, dt);
+    updateStatuses(this, dt);
+    updateEffects(this, dt);
+    updateDowned(this, dt);
+    updateInteractables(this, dt);
+    updatePickups(this, dt);
+    updateDirector(this, dt);
+    this.cleanup(dt);
+  }
+
+  private cleanup(dt: number) {
+    const s = this.state;
+    let removed = false;
+    for (const a of s.actors) if (a.dead) { a.deadT += dt; if (a.deadT > (a.boss ? 8 : 3) && a.kind !== 'player' && a.kind !== 'companion') { this.byId.delete(a.id); removed = true; } }
+    if (removed) s.actors = s.actors.filter((a) => this.byId.has(a.id));
+  }
+
+  drain(): SimEvent[] { const e = this.events; this.events = []; return e; }
+  emit(e: SimEvent) { this.events.push(e); }
+  id() { return this.nextId++; }
+
+  // ------------------------------------------------------------ Akteure
+  actor(id: number): Actor | undefined { return this.byId.get(id); }
+  get players() { return this.state.actors.filter((a) => a.kind === 'player'); }
+  /** Spieler und Begleiter */
+  get heroes() { return this.state.actors.filter((a) => a.kind === 'player' || a.kind === 'companion'); }
+  isAlive(a: Actor | null | undefined): a is Actor { return !!a && !a.dead && !a.downed && a.hp > 0; }
+  hostile(a: Actor, b: Actor) { return a.team !== b.team; }
+
+  private make(p: Partial<Actor> & Pick<Actor, 'kind' | 'team' | 'defId' | 'name' | 'stats' | 'x' | 'z'>): Actor {
+    const a: Actor = {
+      id: this.nextId++, level: 1, facing: 0, px: p.x, pz: p.z, pf: 0, vx: 0, vz: 0, kx: 0, kz: 0, y: 0, radius: 0.45, scale: 1,
+      hp: p.stats.maxHp, shield: 0, energy: p.stats.maxEnergy, stamina: p.stats.maxStamina, ult: 0, poise: 50, maxPoise: 50, action: null, statuses: [], cooldowns: {},
+      anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, guarding: false, downed: false, revive: 0, bleedout: 0, dead: false, deadT: 0, ownerId: 0,
+      setup: null, potions: 0, elite: [], boss: null, look: null, intent: emptyIntent(), mem: {}, ...p,
+    };
+    a.pf = a.facing;
+    this.state.actors.push(a); this.byId.set(a.id, a);
+    return a;
+  }
+
+  addPlayer(setup: PlayerSetup): Actor {
+    const at = this.freeSpot(this.map.spawn.x + this.players.length * 1.4, this.map.spawn.z, 0.5);
+    const a = this.make({ kind: 'player', team: 'heroes', defId: setup.classId as ClassId, name: setup.name, level: setup.level, stats: structuredClone(setup.stats), setup, look: setup.look, potions: setup.potions, x: at.x, z: at.z, facing: this.map.spawn.facing, maxPoise: 60, poise: 60 });
+    this.inputs.set(a.id, emptyInput());
+    this.lootOf(a.id); this.state.run.boons[a.id] = [];
+    recomputeStats(this, a); a.hp = a.stats.maxHp; a.energy = a.stats.maxEnergy; a.stamina = a.stats.maxStamina;
+    return a;
+  }
+  /** Übernimmt geänderte Ausrüstung/Talente eines Spielers, Lebensanteil bleibt erhalten. */
+  updateSetup(playerId: number, setup: PlayerSetup) {
+    const a = this.actor(playerId); if (!a || a.kind !== 'player') return;
+    const frac = a.hp / a.stats.maxHp;
+    a.setup = setup; a.look = setup.look; a.level = setup.level; a.name = setup.name; a.defId = setup.classId;
+    if (this.state.run.phase === 'hub') a.potions = setup.potions;
+    recomputeStats(this, a);
+    a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * frac) : 0; a.energy = Math.min(a.energy, a.stats.maxEnergy); a.stamina = Math.min(a.stamina, a.stats.maxStamina);
+  }
+  removeActor(id: number) { this.byId.delete(id); this.inputs.delete(id); this.state.actors = this.state.actors.filter((a) => a.id !== id); }
+
+  addCompanion(ownerId: number, companionId: CompanionId, level: number): Actor {
+    const d = Companions.get(companionId); const o = this.actor(ownerId);
+    const at = this.freeSpot((o?.x ?? this.map.spawn.x) + 1.5, (o?.z ?? this.map.spawn.z) + 1, 0.5);
+    const stats = structuredClone(d.stats); const k = 1 + (level - 1) * 0.13;
+    stats.maxHp = Math.round(stats.maxHp * k); stats.power *= k; stats.armor *= k;
+    return this.make({ kind: 'companion', team: 'heroes', defId: companionId, name: d.name, level, stats, look: d.look, ownerId, x: at.x, z: at.z, maxPoise: 80, poise: 80 });
+  }
+
+  spawnEnemy(defId: EnemyId, x: number, z: number, o: SpawnOpts = {}): Actor {
+    const d = Enemies.get(defId); const at = this.freeSpot(x, z, d.radius);
+    const stats = zeroStats();
+    stats.maxHp = d.hp; stats.power = d.power; stats.armor = d.armor; stats.moveSpeed = d.speed; stats.maxStamina = 100;
+    for (const k in d.resist ?? {}) stats.elem[k as Element] = 0;
+    const a = this.make({
+      kind: 'enemy', team: 'foes', defId, name: d.name, level: o.level ?? 1, stats, radius: d.radius, scale: d.scale, x: at.x, z: at.z,
+      facing: this.rng.range(-Math.PI, Math.PI), maxPoise: d.poise, poise: d.poise, elite: o.elite ?? [], ownerId: o.ownerId ?? 0,
+      boss: d.boss ? { id: d.boss.id, phase: 1, phases: d.boss.phases.length + 1, transition: 0 } : null,
+    });
+    a.mem.roomId = o.roomId ?? -1; a.mem.homeX = at.x; a.mem.homeZ = at.z;
+    scaleEnemy(this, a); a.hp = a.stats.maxHp;
+    this.emit({ type: 'spawn', actorId: a.id, look: o.look ?? 'none' });
+    return a;
+  }
+
+  spawnSummon(defId: SummonId, owner: Actor, x: number, z: number, life?: number): Actor {
+    const d = Summons.get(defId); const at = this.freeSpot(x, z, d.radius); const stats = zeroStats();
+    stats.maxHp = d.hp * (1 + owner.level * 0.12); stats.power = owner.stats.power * d.power; stats.moveSpeed = d.speed;
+    const a = this.make({ kind: 'summon', team: owner.team, defId, name: d.name, level: owner.level, stats, radius: d.radius, scale: d.scale, x: at.x, z: at.z, facing: owner.facing, ownerId: owner.id, look: defId === 'shadow_clone' ? owner.look : null });
+    a.mem.life = life ?? d.life;
+    this.emit({ type: 'spawn', actorId: a.id, look: 'summon' });
+    return a;
+  }
+
+  // ------------------------------------------------------------ Welt-Objekte
+  spawnProjectile(p: Partial<Projectile> & Pick<Projectile, 'look' | 'element' | 'team' | 'ownerId' | 'x' | 'z' | 'dir' | 'speed'>): Projectile {
+    const o: Projectile = { id: this.nextId++, px: p.x, pz: p.z, y: 1.1, radius: 0.35, life: 2, pierce: 0, homing: 0, targetId: 0, mem: {}, ...p };
+    this.state.projectiles.push(o); return o;
+  }
+  spawnZone(p: Partial<Zone> & Pick<Zone, 'look' | 'element' | 'team' | 'ownerId' | 'x' | 'z' | 'shape' | 'life'>): Zone {
+    const o: Zone = { id: this.nextId++, rot: 0, t: 0, arm: 0, followId: 0, tags: [], mem: {}, ...p };
+    this.state.zones.push(o); return o;
+  }
+  spawnPickup(p: Partial<Pickup> & Pick<Pickup, 'kind' | 'x' | 'z' | 'amount'>): Pickup {
+    const o: Pickup = { id: this.nextId++, ownerId: 0, t: 0, ...p }; this.state.pickups.push(o); return o;
+  }
+  addInteractable(p: Omit<Interactable, 'id' | 'progress'>): Interactable {
+    const o: Interactable = { ...p, id: this.nextId++, progress: 0 }; this.state.interactables.push(o); return o;
+  }
+
+  // ------------------------------------------------------------ Kampf (Fassade; Umsetzung in sim/combat)
+  damage(src: Actor | null, target: Actor, spec: DamageSpec): number { return dealDamage(this, src, target, spec); }
+  heal(src: Actor | null, target: Actor, amount: number): number { return healActor(this, src, target, amount); }
+  status(target: Actor, id: StatusId, dur: number, o: { src?: Actor | null; stacks?: number; value?: number; linkId?: number } = {}) { applyStatus(this, target, id, dur, o); }
+  clearStatus(target: Actor, id: StatusId) { removeStatus(this, target, id); }
+  has(a: Actor, id: StatusId) { for (const s of a.statuses) if (s.id === id) return true; return false; }
+  /** Stößt weg (positiv) oder zieht heran (negativ), Betrag in Metern. */
+  push(a: Actor, dir: number, meters: number) {
+    if (a.boss || a.maxPoise >= 400) return;
+    const k = meters * 6; a.kx += Math.sin(dir) * k; a.kz += Math.cos(dir) * k;
+  }
+
+  // ------------------------------------------------------------ Abfragen
+  /** Lebende Akteure im Kreis (Rand zählt mit Akteurradius). */
+  query(x: number, z: number, r: number, filter?: (a: Actor) => boolean): Actor[] {
+    const out: Actor[] = [];
+    this.grid.each(x, z, r + 2.5, (a) => { if (!a.dead && !a.downed && dist2(a.x, a.z, x, z) <= (r + a.radius) ** 2 && (!filter || filter(a))) out.push(a); });
+    return out;
+  }
+  enemiesOf(a: Actor, x: number, z: number, r: number) { return this.query(x, z, r, (b) => b.team !== a.team); }
+  nearest(x: number, z: number, r: number, filter: (a: Actor) => boolean): Actor | null {
+    let best: Actor | null = null, bd = Infinity;
+    for (const a of this.query(x, z, r, filter)) { const d = dist2(a.x, a.z, x, z); if (d < bd) { bd = d; best = a; } }
+    return best;
+  }
+  freeSpot(x: number, z: number, r: number): { x: number; z: number } {
+    if (isFree(this, x, z, r)) return { x, z };
+    for (let d = 0.7; d < 14; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d; const nx = x + Math.sin(an) * d, nz = z + Math.cos(an) * d; if (isFree(this, nx, nz, r)) return { x: nx, z: nz }; }
+    return { x, z };
+  }
+  room(x: number, z: number) { let best = -1, bd = Infinity; for (const r of this.map.rooms) { const d = Math.hypot(r.x - x, r.z - z) / r.r; if (d < bd) { bd = d; best = r.id; } } return bd < 1.15 ? best : -1; }
+
+  // ------------------------------------------------------------ Dialoge, Befehle, Beute
+  openDialog(playerId: number, dialog: DialogSpec, handler: string, data: any = {}) {
+    (this.mem.dialogs ??= {})[`${playerId}:${dialog.id}`] = { handler, data, options: dialog.options.filter((o) => !o.disabled).map((o) => o.id) };
+    this.emit({ type: 'dialog', playerId, dialog });
+  }
+  command(playerId: number, c: GameCommand) {
+    if (c.cmd === 'setup') this.updateSetup(playerId, c.setup);
+    else if (c.cmd === 'ping') this.emit({ type: 'ping', playerId, x: c.x, z: c.z });
+    else if (c.cmd === 'abandon') this.endRun(false);
+    else {
+      const key = `${playerId}:${c.dialogId}`; const d = this.mem.dialogs?.[key];
+      if (!d || !(d.options.includes(c.option) || c.option === 'close')) return;
+      delete this.mem.dialogs[key]; this.emit({ type: 'dialogClose', playerId, id: c.dialogId });
+      DialogHandlers.get(d.handler)(this, playerId, c.option, d.data);
+    }
+  }
+  lootOf(playerId: number): RunPlayerLoot { return (this.state.run.loot[playerId] ??= { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }); }
+  endRun(victory: boolean) {
+    const r = this.state.run; if (r.phase !== 'active') return;
+    r.phase = victory ? 'victory' : 'failed'; r.endT = 0; this.emit({ type: 'runEnd', victory });
+  }
+  toast(playerId: number, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = 'info') { this.emit({ type: 'toast', playerId, text, tone }); }
+  clampPower(v: number) { return clamp(v, 0, 1e6); }
+}

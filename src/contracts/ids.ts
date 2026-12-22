@@ -1,0 +1,109 @@
+/** Zentrale ID-Listen. Alle Pakete (Sim, Render, UI, Netz, Audio) beziehen sich ausschließlich auf diese Namen. */
+
+export type ClassId = 'guardian' | 'shade' | 'arcanist' | 'soulcaller';
+export const CLASS_IDS: ClassId[] = ['guardian', 'shade', 'arcanist', 'soulcaller'];
+
+/** KI-Begleiter: Wächter, Arkanist, Jäger, Seelenheiler. */
+export type CompanionId = 'c_guardian' | 'c_arcanist' | 'c_hunter' | 'c_healer';
+export const COMPANION_IDS: CompanionId[] = ['c_guardian', 'c_arcanist', 'c_hunter', 'c_healer'];
+
+export type Element = 'physical' | 'fire' | 'ice' | 'lightning' | 'shadow' | 'arcane' | 'poison' | 'spirit';
+export const ELEMENTS: Element[] = ['physical', 'fire', 'ice', 'lightning', 'shadow', 'arcane', 'poison', 'spirit'];
+
+export type WeaponType =
+  | 'sword_shield' | 'hammer' | 'greatsword'
+  | 'daggers' | 'shortsword' | 'shadowblades'
+  | 'staff' | 'runefocus' | 'crystal'
+  | 'soulstaff' | 'totem' | 'cursedbook';
+export const CLASS_WEAPONS: Record<ClassId, WeaponType[]> = {
+  guardian: ['sword_shield', 'hammer', 'greatsword'],
+  shade: ['daggers', 'shortsword', 'shadowblades'],
+  arcanist: ['staff', 'runefocus', 'crystal'],
+  soulcaller: ['soulstaff', 'totem', 'cursedbook'],
+};
+
+export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel';
+export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
+
+export type EnemyId =
+  // Grundrollen (alle Regionen, Auswahl je Region)
+  | 'lost' | 'shadow_hunter' | 'cursed_knight' | 'mist_witch' | 'soul_eater' | 'colossus' | 'shadeling'
+  // Regionale Gegner
+  | 'thorn_beast'      // Wälder: vierbeinige Dornenbestie, Sturmangriff
+  | 'ruin_archer'      // Valtheris: Skelettschütze
+  | 'drowned'          // Heiligtum: Ertrunkener, greift und durchnässt
+  | 'tide_priest'      // Heiligtum: heilt und schützt andere
+  | 'ember_fiend'      // Aschelande: schnell, explodiert
+  | 'ash_shaman'       // Aschelande: Feuerzonen, Verstärkung
+  | 'eclipse_acolyte'  // Zitadelle: teleportierender Zauberer
+  // Bosse
+  | BossId
+  // Trainingsplatz
+  | 'training_dummy';
+export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart';
+export const BOSS_IDS: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
+
+/** Beschworene Verbündete. */
+export type SummonId = 'spirit_guard' | 'lost_soul' | 'shadow_clone';
+
+export type StatusId =
+  | 'burn' | 'chill' | 'freeze' | 'shock' | 'wet' | 'weaken' | 'mark' | 'poison' | 'bleed'
+  | 'stun' | 'root' | 'slow' | 'silence' | 'vulnerable' | 'soulbind' | 'taunt' | 'curse'
+  | 'invisible' | 'invulnerable' | 'haste' | 'regen' | 'fortify' | 'empower' | 'enrage';
+
+export type EliteModId = 'volatile' | 'summoner' | 'defiler' | 'mender' | 'frenzied' | 'shielded' | 'swift' | 'vampiric' | 'frostbound' | 'stormcharged';
+
+export type DifficultyId = 'wanderer' | 'veteran' | 'nightmare' | 'eclipse';
+export const DIFFICULTY_IDS: DifficultyId[] = ['wanderer', 'veteran', 'nightmare', 'eclipse'];
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
+export const RARITY_COLOR: Record<Rarity, string> = {
+  common: '#b9bcc6', uncommon: '#6fcf7a', rare: '#5aa2ff', epic: '#b66bff', legendary: '#ff9b3d', mythic: '#ff4d6d',
+};
+export const RARITY_NAME: Record<Rarity, string> = {
+  common: 'Gewöhnlich', uncommon: 'Ungewöhnlich', rare: 'Selten', epic: 'Episch', legendary: 'Legendär', mythic: 'Mythisch',
+};
+
+export type EquipSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'legs' | 'boots' | 'amulet' | 'ring1' | 'ring2';
+export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots', 'amulet', 'ring1', 'ring2'];
+
+/** Dauerhafte Ressourcen. `gold`/`essence`/`shards` überall, der Rest regional. */
+export type ResourceId = 'gold' | 'essence' | 'shards' | 'moonwood' | 'valtherite' | 'tidepearl' | 'emberglass' | 'voidcore';
+export const RESOURCE_IDS: ResourceId[] = ['gold', 'essence', 'shards', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore'];
+export const RESOURCE_NAME: Record<ResourceId, string> = {
+  gold: 'Gold', essence: 'Seelenessenz', shards: 'Eclipse-Splitter', moonwood: 'Mondholz',
+  valtherite: 'Valtherit', tidepearl: 'Gezeitenperle', emberglass: 'Glutglas', voidcore: 'Leerenkern',
+};
+export const REGION_RESOURCE: Record<Exclude<RegionId, 'hub'>, ResourceId> = {
+  woods: 'moonwood', valtheris: 'valtherite', sanctum: 'tidepearl', ashlands: 'emberglass', citadel: 'voidcore',
+};
+
+export type BuildingId = 'smithy' | 'archive' | 'sanctuary' | 'market' | 'training' | 'portal';
+export const BUILDING_IDS: BuildingId[] = ['smithy', 'archive', 'sanctuary', 'market', 'training', 'portal'];
+
+/** Animationsnamen, die die Simulation setzt und die Figuren-Darstellung abspielt. */
+export type AnimClip =
+  | 'idle' | 'walk' | 'run' | 'sprint' | 'dodge'
+  | 'attack1' | 'attack2' | 'attack3' | 'heavy' | 'thrust' | 'sweep' | 'slam' | 'spin' | 'leap' | 'dash'
+  | 'cast' | 'castUp' | 'castGround' | 'channel' | 'summon' | 'throw' | 'bow' | 'shout' | 'roar'
+  | 'guard' | 'parry' | 'hit' | 'stagger' | 'stun' | 'downed' | 'death' | 'revive' | 'interact' | 'spawn' | 'victory';
+
+/** Bodenarten der begehbaren Zellen. */
+export const GROUND = { grass: 0, path: 1, stone: 2, dirt: 3, shallow: 4, ash: 5, tile: 6, corrupted: 7, moss: 8, ember: 9, wood: 10 } as const;
+/** Füllung nicht begehbarer Zellen (bestimmt, was die Umgebung dort zeigt). */
+export const SOLID = { none: 0, void: 1, cliff: 2, wall: 3, forest: 4, water: 5, lava: 6, ruin: 7 } as const;
+
+export type PropKind =
+  // Natur
+  | 'tree_dead' | 'tree_pine' | 'tree_twisted' | 'tree_giant' | 'stump' | 'log' | 'bush' | 'fern' | 'mushroom_glow' | 'rock' | 'rock_large' | 'roots' | 'reeds' | 'coral' | 'vines'
+  // Ruinen und Bauwerke
+  | 'pillar' | 'pillar_broken' | 'wall_ruin' | 'arch' | 'arch_broken' | 'statue' | 'statue_broken' | 'statue_giant' | 'stairs' | 'obelisk' | 'rubble' | 'gravestone' | 'coffin' | 'altar' | 'well' | 'fence' | 'gatehouse' | 'tower_ruin' | 'house_ruin' | 'bridge_rail'
+  // Lager und Kleinteile
+  | 'tent' | 'campfire' | 'crate' | 'barrel' | 'cart' | 'banner' | 'banner_torn' | 'cage' | 'bones' | 'skull_pile' | 'weapon_rack' | 'bookshelf' | 'table' | 'candles' | 'urn'
+  // Licht und Magie
+  | 'torch' | 'brazier' | 'lantern' | 'crystal_blue' | 'crystal_violet' | 'rune_stone' | 'rift' | 'monolith' | 'chain_pillar' | 'eclipse_shard'
+  // Aschelande
+  | 'lava_vent' | 'charred_tree' | 'obsidian' | 'giant_ribs' | 'forge_ruin'
+  // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
+  | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

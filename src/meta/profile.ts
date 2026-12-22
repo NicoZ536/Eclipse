@@ -1,0 +1,20 @@
+import type { CharacterSave, ProfileSave, SettingsSave } from '../contracts/meta';
+import { SAVE_VERSION } from '../contracts/meta';
+import type { ClassId } from '../contracts/ids';
+import { Classes } from '../sim/registry';
+
+export const defaultSettings = (): SettingsSave => ({
+  quality: 'auto', showFps: false, volume: { master: 0.8, music: 0.6, sfx: 0.8, voice: 0.9 }, muted: false,
+  keys: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', attack: 'Mouse0', heavy: 'Mouse2', guard: 'KeyC', dodge: 'Space', sprint: 'ShiftLeft', ability1: 'KeyQ', ability2: 'KeyE', ability3: 'KeyR', ability4: 'KeyF', ultimate: 'KeyV', interact: 'KeyG', potion: 'Digit1', special: 'Digit2', inventory: 'Tab', character: 'KeyK', map: 'KeyM', menu: 'Escape', lockTarget: 'KeyT', ping: 'Mouse1' },
+  targetMode: 'smart', autoAim: true, shake: 1, damageNumbers: true, cameraZoom: 1, cameraYaw: 0, touch: { scale: 1, opacity: 0.85, mirrored: false, floatingStick: true }, reducedMotion: false, companion: 'c_guardian', signalingUrl: '',
+});
+export const newProfile = (): ProfileSave => ({
+  version: SAVE_VERSION, createdAt: Date.now(), updatedAt: Date.now(), characters: [], activeCharacter: null,
+  resources: { gold: 0, essence: 0, shards: 0, moonwood: 0, valtherite: 0, tidepearl: 0, emberglass: 0, voidcore: 0 },
+  hub: { buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 }, sanctuary: {}, market: { seed: 1, items: [] } },
+  story: { flags: {}, lore: [], bosses: {}, unlockedRegions: ['woods'], unlockedDifficulties: ['wanderer'], goals: [] }, settings: defaultSettings(),
+});
+export function newCharacter(name: string, classId: ClassId): CharacterSave {
+  const c = Classes.get(classId);
+  return { id: crypto.randomUUID(), name, classId, createdAt: Date.now(), playTime: 0, level: 1, xp: 0, attributes: { ...c.startAttributes }, attributePoints: 0, talents: {}, talentPoints: 0, unlockedAbilities: c.abilities.filter((a) => a.level <= 1).map((a) => a.id).concat(c.ultimate), loadout: { abilities: [...c.startAbilities], ultimate: c.ultimate, special: null }, equipment: {}, inventory: [], tint: c.color, stats: { kills: 0, bosses: 0, runs: 0, victories: 0, deaths: 0 } };
+}

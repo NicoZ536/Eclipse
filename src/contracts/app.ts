@@ -1,0 +1,77 @@
+/** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
+import type { ClassId, DifficultyId, RegionId, CompanionId } from './ids';
+import type { ActionResult, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave } from './meta';
+import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
+
+export type SessionRole = 'solo' | 'host' | 'client';
+/** Laufende Welt – lokal simuliert oder vom Host repliziert. Rendering und UI kennen nur diese Sicht. */
+export interface GameSession {
+  readonly role: SessionRole;
+  readonly state: WorldState; readonly map: LevelMap;
+  /** Akteur-ID des lokalen Spielers */ readonly localId: number;
+  /** 0..1 zwischen vorigem (px/pz/pf) und aktuellem Tick */ readonly alpha: number;
+  update(dt: number, input: PlayerInput): void;
+  /** Ereignisse seit dem letzten Aufruf */ drain(): SimEvent[];
+  command(c: GameCommand): void;
+  dispose(): void;
+}
+
+export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'lobby' | 'game' | 'result';
+export type NetStatus = 'offline' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
+export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean }
+export interface LobbyState {
+  status: NetStatus; role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
+  /** Verbindung ohne Server: Kopiertexte zum Austausch */ manual: { offer: string; answer: string } | null;
+}
+
+/** Einziger Zugang der UI zum Spiel. */
+export interface AppApi {
+  readonly screen: ScreenId; readonly profile: ProfileSave; readonly character: CharacterSave | null;
+  readonly session: GameSession | null; readonly lobby: LobbyState; readonly summary: RunSummary | null; readonly settings: SettingsSave;
+  readonly paused: boolean;
+  go(screen: ScreenId): void;
+  createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
+  /** Betritt die Heimatbasis mit dem aktiven Charakter (solo oder als Host) */ enterHub(): void;
+  startExpedition(region: RegionId, difficulty: DifficultyId): ActionResult;
+  returnToHub(): void; abandonRun(): void; quitToTitle(): void;
+  setCompanion(id: CompanionId): void;
+  act(action: MetaAction): ActionResult;
+  updateSettings(fn: (s: SettingsSave) => void): void;
+  command(c: GameCommand): void;
+  setPaused(v: boolean): void;
+  exportSave(): string; importSave(text: string): ActionResult;
+  // Koop
+  hostCoop(): void; joinCoop(code: string): void; hostManual(): void; joinManual(offer: string): void; acceptManual(answer: string): void;
+  setReady(v: boolean): void; leaveCoop(): void;
+  on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
+}
+export interface AppEvents {
+  screen: ScreenId; profile: void; settings: void; lobby: void; session: GameSession | null; paused: boolean;
+  /** alle Simulationsereignisse des Frames */ sim: SimEvent; dialog: DialogSpec; panel: PanelId; toast: { text: string; tone: 'info' | 'good' | 'bad' | 'epic' };
+  /** je gerendertem Bild, für HUD */ frame: { dt: number };
+}
+
+export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium' | 'high'; drawCalls: number; triangles: number; pixelRatio: number; memoryMb: number }
+export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook };
+export interface RenderApi {
+  setLevel(map: LevelMap | null): void;
+  /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
+  frame(session: GameSession | null, dt: number): void;
+  handle(ev: SimEvent, session: GameSession): void;
+  applySettings(s: SettingsSave): void;
+  resize(): void;
+  screenToGround(px: number, py: number): { x: number; z: number };
+  worldToScreen(x: number, y: number, z: number): { x: number; y: number; visible: boolean };
+  /** Kamera-Gierwinkel (für kamerabezogene Bewegung) */ readonly yaw: number;
+  rotateCamera(delta: number): void; zoomCamera(delta: number): void;
+  readonly perf: PerfInfo;
+}
+export interface InputApi {
+  /** Eingabe für diesen Frame, in Weltkoordinaten */ sample(session: GameSession, render: RenderApi): PlayerInput;
+  readonly touch: boolean;
+  /** UI-Aktionen (Inventar, Karte, Menü …) */ onAction(fn: (a: 'inventory' | 'character' | 'map' | 'menu') => void): void;
+  /** Spielsteuerung sperren, solange ein Menü offen ist */ setEnabled(v: boolean): void;
+  applySettings(s: SettingsSave): void;
+}
+/** Audio reagiert ausschließlich auf Ereignisse und Zustand. */
+export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSession): void; update(session: GameSession | null, screen: ScreenId, dt: number): void; ui(sound: 'click' | 'hover' | 'open' | 'close' | 'equip' | 'error' | 'success' | 'levelup'): void; applySettings(s: SettingsSave): void }

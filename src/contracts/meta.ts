@@ -1,0 +1,89 @@
+/** Dauerhafte Daten: Spielstand, Gegenstände, Fortschritt, Einstellungen. */
+import type { BuildingId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, Rarity, RegionId, ResourceId, WeaponType } from './ids';
+import type { EffectRef } from './sim';
+
+export type AttributeId = 'strength' | 'dexterity' | 'intelligence' | 'vitality';
+export const ATTRIBUTE_IDS: AttributeId[] = ['strength', 'dexterity', 'intelligence', 'vitality'];
+export const ATTRIBUTE_NAME: Record<AttributeId, string> = { strength: 'Stärke', dexterity: 'Geschicklichkeit', intelligence: 'Intelligenz', vitality: 'Vitalität' };
+
+export type AffixStat =
+  | AttributeId | 'critChance' | 'critDamage' | 'attackSpeed' | 'moveSpeed' | 'armor' | 'cdr' | 'hpRegen' | 'maxHp' | 'maxEnergy'
+  | 'energyRegen' | 'healPower' | 'lifesteal' | 'resist' | 'power' | `elem_${Element}`;
+
+export type ItemSlotType = Exclude<EquipSlot, 'ring1' | 'ring2'> | 'ring';
+
+export interface ItemInstance {
+  uid: string; /** Basisgegenstand aus data/items */ baseId: string; name: string; slot: ItemSlotType; rarity: Rarity;
+  itemLevel: number;
+  /** nur Waffen/Nebenhand */ weapon?: WeaponType; /** null = alle Klassen */ classId: ClassId | null;
+  /** Grundwerte des Gegenstandstyps */ base: { stat: AffixStat; value: number }[];
+  affixes: { stat: AffixStat; value: number }[];
+  /** legendärer/mythischer Effekt */ legendary: EffectRef | null;
+  /** Schmiedestufe 0..10 */ upgrade: number;
+  locked: boolean; isNew: boolean;
+}
+
+export interface CharacterSave {
+  id: string; name: string; classId: ClassId; createdAt: number; playTime: number;
+  level: number; xp: number;
+  attributes: Record<AttributeId, number>; attributePoints: number;
+  /** Talent-ID -> Rang */ talents: Record<string, number>; talentPoints: number;
+  /** freigeschaltete Fähigkeiten */ unlockedAbilities: string[];
+  loadout: { abilities: [string, string, string, string]; ultimate: string; special: string | null };
+  equipment: Partial<Record<EquipSlot, ItemInstance>>;
+  inventory: ItemInstance[];
+  tint: string;
+  stats: { kills: number; bosses: number; runs: number; victories: number; deaths: number };
+}
+
+export interface HubSave {
+  buildings: Record<BuildingId, number>;
+  /** Dauerhafte Heiligtum-Verbesserungen: ID -> Rang */ sanctuary: Record<string, number>;
+  /** Aktuelles Händlerangebot */ market: { seed: number; items: { item: ItemInstance; price: number; sold: boolean }[] };
+}
+
+export interface StorySave {
+  /** gesetzte Ereignis-Flags */ flags: Record<string, number>;
+  /** gefundene Aufzeichnungen */ lore: string[];
+  /** besiegte Bosse je höchster Schwierigkeit */ bosses: Record<string, DifficultyId>;
+  unlockedRegions: RegionId[]; unlockedDifficulties: DifficultyId[];
+  /** gelöste Ziele/Erfolge */ goals: string[];
+}
+
+export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';
+export type TargetMode = 'smart' | 'nearest' | 'facing' | 'weakest' | 'manual';
+export type ActionId =
+  | 'up' | 'down' | 'left' | 'right' | 'attack' | 'heavy' | 'guard' | 'dodge' | 'sprint' | 'ability1' | 'ability2' | 'ability3' | 'ability4'
+  | 'ultimate' | 'interact' | 'potion' | 'special' | 'inventory' | 'character' | 'map' | 'menu' | 'lockTarget' | 'ping';
+export interface SettingsSave {
+  quality: QualityChoice; showFps: boolean;
+  volume: { master: number; music: number; sfx: number; voice: number }; muted: boolean;
+  /** Aktion -> KeyboardEvent.code oder 'Mouse0'..'Mouse4' */ keys: Record<ActionId, string>;
+  targetMode: TargetMode; autoAim: boolean;
+  shake: number; damageNumbers: boolean; cameraZoom: number; cameraYaw: number;
+  touch: { scale: number; opacity: number; mirrored: boolean; floatingStick: boolean };
+  reducedMotion: boolean;
+  companion: CompanionId;
+  signalingUrl: string;
+}
+
+export const SAVE_VERSION = 1;
+export interface ProfileSave {
+  version: number; createdAt: number; updatedAt: number;
+  characters: CharacterSave[]; activeCharacter: string | null;
+  /** Ressourcen, Basis und Geschichte gelten für das ganze Profil */
+  resources: Record<ResourceId, number>;
+  hub: HubSave; story: StorySave; settings: SettingsSave;
+}
+
+export interface ActionResult { ok: boolean; message?: string }
+/** Eine Spielstand-Aktion verändert Profil/Charakter direkt; die App speichert danach und aktualisiert die Simulation. */
+export type MetaAction = (profile: ProfileSave, character: CharacterSave) => ActionResult;
+
+export interface RunSummary {
+  victory: boolean; regionId: RegionId; difficulty: DifficultyId; time: number; kills: number; damage: number; secrets: number;
+  xpGained: number; levelsGained: number;
+  kept: Partial<Record<ResourceId, number>>; lost: Partial<Record<ResourceId, number>>;
+  itemsKept: ItemInstance[]; itemsLost: number;
+  unlocked: string[];
+}

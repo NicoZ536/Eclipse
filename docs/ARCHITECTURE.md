@@ -1,0 +1,30 @@
+# Architektur – ROGUE DUO: ECLIPSE
+
+Statisches Browserspiel (TypeScript, Three.js/WebGL2, Vite). Läuft ohne Server; Koop nutzt WebRTC.
+
+```
+Eingabe ─▶ PlayerInput ─▶ World.step (60 Hz, src/sim) ─▶ WorldState + SimEvent[] ─▶ Rendering · Audio · UI
+                              ▲                               │
+                      Netz-Client-Eingaben             Netz-Snapshots (Host ▶ Client)
+Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd ─ applyRunResult ─▶ Spielstand
+```
+
+| Schicht | Ordner | Regel |
+|---|---|---|
+| Verträge | `src/contracts` | Alle geteilten Typen und IDs. Nur additiv ändern. |
+| Simulation | `src/sim` | Kein DOM, kein Three.js, kein `Math.random`/`Date`. Deterministisch über `w.rng`. Host-autoritativ. |
+| Inhalte | `src/data` | Definitionen, registriert über `src/sim/registry.ts`, geladen durch `src/sim/content.ts`. |
+| Spielstand | `src/meta` | Reine Funktionen auf `ProfileSave`. Die Simulation kennt den Spielstand nicht. |
+| Darstellung | `src/render` | Liest nur `WorldState`/`SimEvent`, verändert nie die Simulation, liest nie `actor.mem`. |
+| Oberfläche | `src/ui`, `src/input` | Zugriff nur über `AppApi`, `RenderApi`, `InputApi`, `AudioApi`. |
+| Netz | `src/net`, `server` | Transport austauschbar; repliziert `WorldState` ohne `mem`. |
+| App | `src/app` | Einziger Ort, der alle Teile verbindet. |
+
+## Entscheidungen
+- **Eine Aktionslogik für alle.** Spieler, Begleiter, Gegner und Bosse schreiben eine `Intent`; Angriffe sind immer `AbilityDef`. Telegraphen entstehen aus `actor.action` + `AbilityDef.telegraph` und benötigen keine eigenen Netzdaten.
+- **Effektmodule** (`EffectDef`) tragen das Verhalten von Talenten, Legendären, Segen und Heiligtum. Gegenstände und Talente verweisen nur per ID.
+- **Karte statt Kartendaten:** `generateLevel(MapSpec)` ist deterministisch, über das Netz geht nur `MapSpec`.
+- **Einheiten:** Meter, Sekunden, Radiant. Vorwärts = `(sin f, cos f)`; Modelle blicken nach +Z. Boden liegt bei y = 0, Höhen sind rein optisch.
+- **`actor.mem`, `zone.mem`, `projectile.mem`** sind privat und werden nicht synchronisiert. Was der Client sehen muss, gehört in Vertragsfelder oder ein `SimEvent`.
+- **Fortschritt im Koop:** Charakter, Ausrüstung, Beute, Ressourcen und Geschichte gehören jedem Spieler selbst. Karte, Schwierigkeitsgrad und sichtbare Heimatbasis stellt der Host. Beute ist je Spieler getrennt.
+- **3D-Modelle sind prozedural** (kein Lizenzrisiko, wenige Kilobyte Download).

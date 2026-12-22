@@ -1,0 +1,22 @@
+import './sim/content';
+import { App } from './app/App';
+import { createRenderer } from './render/Renderer';
+import { createInput } from './input/Input';
+import { createAudio } from './audio/Audio';
+import { createSaveStore } from './meta/save';
+import { mountUI } from './ui/UI';
+
+async function boot() {
+  const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
+  const store = createSaveStore(), profile = await store.load();
+  const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio();
+  const app = new App(profile, store, render, input, audio);
+  mountUI(root, app, input, render, audio);
+  addEventListener('resize', () => render.resize()); addEventListener('orientationchange', () => setTimeout(() => render.resize(), 200));
+  for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, () => audio.unlock(), { passive: true });
+  let last = performance.now();
+  const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; app.frame(dt); };
+  document.getElementById('boot')?.remove(); app.go('title'); requestAnimationFrame(loop);
+  if (import.meta.env.DEV || location.search.includes('debug')) (window as any).__app = app;
+}
+boot().catch((e) => { console.error(e); const b = document.getElementById('boot'); if (b) b.textContent = 'Das Spiel konnte nicht gestartet werden: ' + (e instanceof Error ? e.message : e); });

@@ -1,0 +1,5 @@
+# ROGUE DUO – ECLIPSE
+Isometrisches 3D-Action-RPG im Browser. Zuerst lesen: `docs/ARCHITECTURE.md`, `docs/WORKPACKAGES.md` (Zuständigkeiten, Regeln).
+- `npm run dev` · `npm run typecheck` · `npm test` · `npm run build` · `node e2e/shot.mjs ziel.png --region woods` (Screenshot)
+- Simulation (`src/sim`) ohne DOM/Three.js/Math.random. Geteilte Typen nur additiv ändern.
+- Spieltexte Deutsch, Bezeichner Englisch, Kommentare knapp auf Deutsch.

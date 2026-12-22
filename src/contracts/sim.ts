@@ -1,0 +1,266 @@
+/** Laufzeit-Datenmodell der Simulation. Reine Daten (JSON-fähig), keine Three.js-/DOM-Abhängigkeit. */
+import type {
+  AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, PropKind, RegionId, ResourceId,
+  StatusId, SummonId, WeaponType, BuildingId,
+} from './ids';
+import type { ItemInstance } from './meta';
+
+export const TICK = 1 / 60;
+
+export interface StatBlock {
+  maxHp: number; maxEnergy: number; maxStamina: number;
+  hpRegen: number; energyRegen: number; staminaRegen: number;
+  /** Grundschaden; Fähigkeiten skalieren mit `damage * power`. */
+  power: number;
+  armor: number;
+  /** 0..1 */ critChance: number;
+  /** Multiplikator, z. B. 1.6 */ critDamage: number;
+  /** 1 = normal */ attackSpeed: number;
+  /** Meter pro Sekunde */ moveSpeed: number;
+  /** 0..0.5 */ cdr: number;
+  /** 1 = normal */ healPower: number;
+  /** 0..1 */ lifesteal: number;
+  /** Bonus je Element, 0.2 = +20 % */ elem: Record<Element, number>;
+  /** 0..0.75 Widerstand gegen nicht-physischen Schaden */ resist: number;
+}
+
+/** Verweis auf ein registriertes Effektmodul (Talent, Legendär, Segen, Heiligtum). Semantik von `value` legt das Modul fest. */
+export interface EffectRef { id: string; value: number }
+
+export interface FigureLook {
+  weapon: WeaponType | 'none' | 'bow';
+  /** 0..5: optische Rüstungsstufe (Seltenheit der Brust) */ armorTier: number;
+  /** 0..5: Leuchten der Waffe (Seltenheit) */ weaponTier: number;
+  /** Hauptfarbe des Umhangs als Hex, z. B. '#5a3fa0' */ tint: string;
+}
+
+/** Alles, was die Simulation über einen Spielercharakter wissen muss. Wird aus dem Spielstand berechnet und an den Host gesendet. */
+export interface PlayerSetup {
+  name: string; classId: ClassId; level: number; weapon: WeaponType;
+  stats: StatBlock;
+  /** genau vier Fähigkeiten in Slot-Reihenfolge */ abilities: [string, string, string, string];
+  ultimate: string;
+  effects: EffectRef[];
+  potions: number;
+  /** ID des Spezialgegenstands (Taste 2) oder null */ special: string | null;
+  look: FigureLook;
+}
+
+export const BTN = {
+  attack: 1, heavy: 2, dodge: 4, sprint: 8, a1: 16, a2: 32, a3: 64, a4: 128, ult: 256, interact: 512, potion: 1024, special: 2048, guard: 4096,
+} as const;
+
+/** Eingabe eines Spielers für einen Tick. Bewegungs- und Zielrichtung in Weltkoordinaten. */
+export interface PlayerInput {
+  seq: number;
+  /** Bewegungsvektor, Länge 0..1 */ mx: number; mz: number;
+  /** Zielpunkt in der Welt */ aimX: number; aimZ: number;
+  /** gehaltene Tasten (BTN-Bitmaske); Flanken bildet die Simulation */ buttons: number;
+  /** vom Zielsystem gewähltes Ziel, 0 = keines */ targetId: number;
+}
+
+/** Absicht eines Akteurs für den aktuellen Tick. Spielersteuerung UND KI schreiben nur dies; das Kampfsystem führt es aus. */
+export interface Intent {
+  mx: number; mz: number;
+  /** Faktor auf moveSpeed */ speed: number;
+  /** gewünschte Blickrichtung oder null = Bewegungsrichtung */ face: number | null;
+  aimX: number; aimZ: number; targetId: number;
+  /** zu startende Fähigkeit (AbilityDef-ID) oder null */ cast: string | null;
+  dodge: boolean; guard: boolean; sprint: boolean;
+}
+
+export type Shape =
+  /** Kreis um den Ankerpunkt (Offset nach vorn) */ | { k: 'circle'; r: number; offset?: number }
+  /** Kegel, arc = Gesamtwinkel in Radiant */ | { k: 'cone'; r: number; arc: number }
+  /** Rechteck nach vorn: Länge l, Breite w */ | { k: 'rect'; l: number; w: number; offset?: number }
+  /** Ring: Treffer zwischen inner und r */ | { k: 'ring'; r: number; inner: number };
+
+export interface StatusInstance { id: StatusId; t: number; dur: number; stacks: number; srcId: number; value: number; linkId?: number }
+
+export interface ActionState {
+  /** AbilityDef-ID oder 'dodge' | 'hit' | 'stagger' | 'interact' | 'spawn' */ id: string;
+  phase: 'windup' | 'active' | 'recover';
+  /** Zeit seit Aktionsbeginn */ t: number;
+  windup: number; active: number; recover: number;
+  aimX: number; aimZ: number; aim: number; targetId: number;
+  /** Index des nächsten auszulösenden Treffers */ hit: number;
+}
+
+export type ActorKind = 'player' | 'companion' | 'enemy' | 'summon';
+export type Team = 'heroes' | 'foes';
+
+export interface Actor {
+  id: number; kind: ActorKind; team: Team;
+  /** ClassId | CompanionId | EnemyId | SummonId, je nach kind */ defId: ClassId | CompanionId | EnemyId | SummonId;
+  name: string; level: number;
+  x: number; z: number; /** Blickrichtung: Vorwärts = (sin f, cos f) */ facing: number;
+  /** Position/Richtung des vorigen Ticks, nur für Interpolation */ px: number; pz: number; pf: number;
+  vx: number; vz: number;
+  /** externe Impulse (Rückstoß, Sog), klingen ab */ kx: number; kz: number;
+  /** visuelle Höhe bei Sprüngen */ y: number;
+  radius: number; /** Modellskalierung */ scale: number;
+  hp: number; shield: number; energy: number; stamina: number; /** 0..100 */ ult: number;
+  stats: StatBlock;
+  /** Haltung: 0 = Taumeln */ poise: number; maxPoise: number;
+  action: ActionState | null;
+  statuses: StatusInstance[];
+  /** Restabklingzeit je Fähigkeit */ cooldowns: Record<string, number>;
+  anim: { clip: AnimClip; /** Laufzeit */ t: number; /** Zieldauer, 0 = Schleife */ dur: number; /** erhöht sich bei jedem Neustart */ seq: number };
+  guarding: boolean;
+  downed: boolean; /** 0..1 */ revive: number; /** Restzeit bis zum endgültigen Tod */ bleedout: number;
+  dead: boolean; deadT: number;
+  ownerId: number;
+  setup: PlayerSetup | null;
+  potions: number;
+  elite: EliteModId[];
+  boss: { id: BossId; phase: number; phases: number; /** 0..1 Übergang */ transition: number } | null;
+  look: FigureLook | null;
+  intent: Intent;
+  /** Privater Speicher für KI/Kampf. Wird NICHT übers Netz synchronisiert und darf nicht vom Rendering gelesen werden. */
+  mem: Record<string, any>;
+}
+
+export interface Projectile {
+  id: number; /** ProjectileDef-/Fx-ID, bestimmt Optik */ look: string; element: Element;
+  team: Team; ownerId: number; x: number; z: number; px: number; pz: number; y: number;
+  dir: number; speed: number; radius: number; life: number;
+  /** verbleibende Durchdringungen */ pierce: number;
+  homing: number; targetId: number;
+  mem: Record<string, any>;
+}
+
+/** Bodenzone: Telegraph, Schadensfläche, Schutzfeld, Sog … */
+export interface Zone {
+  id: number; look: string; element: Element; team: Team; ownerId: number;
+  x: number; z: number; rot: number; shape: Shape;
+  /** Laufzeit */ t: number; /** Vorwarnzeit bis zur Wirkung; 0 = sofort */ arm: number; /** Wirkdauer nach `arm` */ life: number;
+  /** Folgt diesem Akteur (0 = fest) */ followId: number;
+  tags: string[];
+  mem: Record<string, any>;
+}
+
+export interface Pickup {
+  id: number; kind: 'item' | 'resource' | 'health' | 'potion';
+  /** 0 = für alle, sonst nur für diesen Spieler */ ownerId: number;
+  x: number; z: number; t: number;
+  item?: ItemInstance; resource?: ResourceId; amount: number;
+}
+
+export type InteractableKind =
+  | 'chest' | 'shrine' | 'cursed_shrine' | 'merchant' | 'lost_soul' | 'blood_altar' | 'lever' | 'sealed_gate' | 'rune_plate'
+  | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable';
+
+export interface Interactable {
+  id: number; kind: InteractableKind; x: number; z: number; rot: number; radius: number;
+  /** 0 = unbenutzt, 1 = aktiv/offen, 2 = verbraucht */ state: number;
+  /** Text für die Aktionsanzeige, z. B. "Truhe öffnen" */ prompt: string;
+  /** Haltezeit in Sekunden, 0 = sofort */ hold: number; /** 0..1 */ progress: number;
+  roomId: number;
+  /** klein und JSON-fähig, wird synchronisiert (z. B. { building:'smithy', level:2 }, { npc:'brannoc' }, { tier:2 }) */ data: Record<string, any>;
+}
+
+export interface Gate { id: number; x: number; z: number; rot: number; len: number; closed: boolean; look: 'thorns' | 'portcullis' | 'veil' | 'fire' }
+
+// ---------------------------------------------------------------- Karte
+
+export type RoomType = 'start' | 'combat' | 'elite' | 'camp' | 'treasure' | 'shrine' | 'merchant' | 'event' | 'puzzle' | 'secret' | 'boss' | 'hub' | 'path';
+export interface MapRoom {
+  id: number; type: RoomType; x: number; z: number; /** ungefährer Radius */ r: number; name: string;
+  /** Raum-IDs der Nachbarn */ links: number[]; /** 0..1 Fortschritt vom Start zum Boss */ depth: number; tags: string[];
+}
+export interface PropPlacement { kind: PropKind; x: number; z: number; rot: number; scale: number; variant: number; /** Kollisionsradius, 0 = keiner */ collide: number }
+export interface LightPlacement { x: number; z: number; y: number; color: string; intensity: number; range: number; flicker: number }
+
+export interface LevelMap {
+  regionId: RegionId; seed: number;
+  /** Zellen à 1 m; Weltkoordinate = Zellindex, Zentrum einer Zelle bei +0.5 */ w: number; h: number;
+  /** 1 = blockiert */ solid: Uint8Array; /** SOLID.* */ fill: Uint8Array; /** GROUND.* */ ground: Uint8Array;
+  rooms: MapRoom[]; props: PropPlacement[]; lights: LightPlacement[];
+  spawn: { x: number; z: number; facing: number };
+  /** Startzustände, die World in den Zustand kopiert */
+  interactables: Omit<Interactable, 'id' | 'progress'>[];
+  gates: Omit<Gate, 'id'>[];
+  /** Mittelpunkt/Radius der Bossarena */ arena: { x: number; z: number; r: number } | null;
+}
+
+/** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number> }
+
+// ---------------------------------------------------------------- Lauf
+
+export interface RunPlayerLoot { xp: number; resources: Partial<Record<ResourceId, number>>; items: ItemInstance[]; kills: number; damage: number; healing: number; downs: number }
+export interface BoonRef { id: string; rank: number }
+export interface RunState {
+  phase: 'hub' | 'active' | 'victory' | 'failed';
+  regionId: RegionId; difficulty: DifficultyId; seed: number;
+  time: number; /** Zeit seit Laufende */ endT: number;
+  objective: string; /** Zielpunkt für Wegweiser */ goal: { x: number; z: number } | null;
+  /** betretene Räume */ discovered: number[]; /** geräumte Räume */ cleared: number[];
+  enemiesLeft: number;
+  loot: Record<number, RunPlayerLoot>;
+  /** Segen je Spieler (nur für diesen Lauf) */ boons: Record<number, BoonRef[]>;
+  bossId: number;
+  secrets: number;
+}
+
+/** Stimmung, die die Umgebung live umsetzt (Bossphasen, Ereignisse). */
+export interface Mood { /** 0..1 Finsternisgrad */ eclipse: number; /** 0..1 Kampfintensität */ danger: number; /** Variante der Bossarena, 0 = normal */ arena: number }
+
+export interface WorldState {
+  tick: number; time: number;
+  spec: MapSpec;
+  actors: Actor[]; projectiles: Projectile[]; zones: Zone[]; pickups: Pickup[]; interactables: Interactable[]; gates: Gate[];
+  run: RunState; mood: Mood;
+}
+
+// ---------------------------------------------------------------- Dialoge und Ereignisse
+
+export interface DialogOption { id: string; label: string; desc?: string; /** Farbakzent */ tone?: 'good' | 'bad' | 'neutral' | Element; disabled?: boolean; icon?: string }
+export interface DialogSpec {
+  id: string; title: string; speaker?: string; text: string;
+  kind: 'choice' | 'boon' | 'merchant' | 'talk' | 'lore';
+  options: DialogOption[];
+}
+
+export type PanelId = BuildingId | 'inventory' | 'character' | 'map';
+
+/** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
+export type SimEvent =
+  | { type: 'hit'; srcId: number; dstId: number; x: number; z: number; amount: number; crit: boolean; element: Element; heavy: boolean; blocked: boolean; shielded: boolean; dot: boolean; dir: number }
+  | { type: 'heal'; srcId: number; dstId: number; amount: number }
+  | { type: 'miss'; dstId: number; reason: 'dodge' | 'invulnerable' }
+  | { type: 'parry'; srcId: number; dstId: number; x: number; z: number }
+  | { type: 'cast'; actorId: number; ability: string; phase: 'windup' | 'active' }
+  | { type: 'dodge'; actorId: number }
+  | { type: 'step'; actorId: number }
+  | { type: 'status'; actorId: number; status: StatusId; on: boolean }
+  | { type: 'stagger'; actorId: number }
+  | { type: 'death'; actorId: number; killerId: number; kind: ActorKind; defId: string; x: number; z: number; elite: boolean; boss: boolean }
+  | { type: 'downed'; actorId: number } | { type: 'revived'; actorId: number; byId: number }
+  | { type: 'spawn'; actorId: number; look: 'emerge' | 'portal' | 'summon' | 'none' }
+  /** Allgemeiner Effekt an einer Position; unbekannte `fx` fallen auf einen Elementeffekt zurück */
+  | { type: 'fx'; fx: string; x: number; z: number; r: number; element: Element; dir?: number; x2?: number; z2?: number }
+  | { type: 'synergy'; id: string; name: string; x: number; z: number; byId: number; withId: number }
+  | { type: 'bossIntro'; actorId: number; bossId: BossId } | { type: 'bossPhase'; actorId: number; bossId: BossId; phase: number } | { type: 'bossDown'; bossId: BossId }
+  | { type: 'bark'; actorId: number; text: string; voice?: string }
+  | { type: 'pickup'; playerId: number; kind: Pickup['kind']; item?: ItemInstance; resource?: ResourceId; amount: number }
+  | { type: 'reward'; playerId: number; xp: number }
+  | { type: 'boon'; playerId: number; boon: BoonRef }
+  | { type: 'dialog'; playerId: number; dialog: DialogSpec } | { type: 'dialogClose'; playerId: number; id: string }
+  | { type: 'panel'; playerId: number; panel: PanelId }
+  | { type: 'story'; playerId: number; flag: string }
+  | { type: 'interact'; actorId: number; interactableId: number; kind: InteractableKind }
+  | { type: 'gate'; gateId: number; closed: boolean }
+  | { type: 'room'; roomId: number; what: 'enter' | 'locked' | 'cleared' | 'wave' }
+  | { type: 'toast'; playerId: number; text: string; tone: 'info' | 'good' | 'bad' | 'epic' }
+  | { type: 'shake'; x: number; z: number; power: number }
+  | { type: 'ping'; playerId: number; x: number; z: number }
+  | { type: 'denied'; playerId: number; reason: 'cooldown' | 'energy' | 'stamina' | 'range' | 'none' }
+  | { type: 'runEnd'; victory: boolean };
+
+/** Zuverlässig übertragene Spielerbefehle (nicht pro Tick). */
+export type GameCommand =
+  | { cmd: 'setup'; setup: PlayerSetup }
+  | { cmd: 'dialog'; dialogId: string; option: string }
+  | { cmd: 'ping'; x: number; z: number }
+  | { cmd: 'abandon' };
