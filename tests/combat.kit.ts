@@ -2,20 +2,24 @@
 import type { Actor, EffectRef, SimEvent } from '../src/contracts/sim';
 import type { ClassId, EnemyId, WeaponType } from '../src/contracts/ids';
 import { BTN } from '../src/contracts/sim';
-import type { World } from '../src/sim/World';
+import type { LevelMap } from '../src/contracts/sim';
+import { World } from '../src/sim/World';
 import { Abilities, Brains, Classes, Enemies } from '../src/sim/registry';
 import { tryCast } from '../src/sim/combat/actions';
 import { stagger } from '../src/sim/combat/damage';
-import { input, run, setupFor, world } from './helpers';
+import { input, run, setupFor, spec, world } from './helpers';
 export { input, run, setupFor, world };
 
+/** Erzeugte Karten je Startwert; das Erzeugen kostet mehr als mancher Test. */
+const maps = new Map<number, LevelMap>();
 /** Leere Welt mit einem Spieler in der Mitte des ersten Raums, volle Energie. */
 export function arena(cls: ClassId, o: { effects?: EffectRef[]; weapon?: WeaponType; seed?: number; level?: number } = {}) {
   const base = setupFor(cls);
-  const { w, p } = world({ cls, seed: o.seed ?? 7, empty: true, setup: { effects: o.effects ?? [], weapon: o.weapon ?? base.weapon, level: o.level ?? 1 } });
-  // Freie Fläche um den Spieler: Die Tests sollen nicht davon abhängen, was der Kartengenerator hier aufstellt.
-  const R = 13; for (let z = Math.floor(p.z - R); z <= p.z + R; z++) for (let x = Math.floor(p.x - R); x <= p.x + R; x++) if (x > 0 && z > 0 && x < w.map.w - 1 && z < w.map.h - 1 && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) <= R) w.map.solid[z * w.map.w + x] = 0;
-  w.map.props = w.map.props.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > R + 2); w.state.gates.length = 0; w.state.interactables.length = 0;
+  const seed = o.seed ?? 7, w = new World(spec(undefined, seed), maps.get(seed)); maps.set(seed, w.map);
+  w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); const p = w.addPlayer(setupFor(cls, { effects: o.effects ?? [], weapon: o.weapon ?? base.weapon, level: o.level ?? 1 }));
+  // Ebene freie Fläche: Kampftests hängen nicht am Kartengenerator.
+  const m = (w.map = { ...w.map, props: [], solid: w.map.solid.slice(), fill: w.map.fill.slice(), rooms: [{ ...w.map.rooms[0]!, x: p.x, z: p.z }, ...w.map.rooms.slice(1)] }); w.state.gates = []; w.state.interactables = [];
+  for (let z = Math.max(1, Math.floor(p.z - 24)); z < Math.min(m.h - 1, p.z + 24); z++) for (let x = Math.max(1, Math.floor(p.x - 24)); x < Math.min(m.w - 1, p.x + 24); x++) { m.solid[z * m.w + x] = 0; m.fill[z * m.w + x] = 0; }
   p.facing = Math.PI / 2; w.step(); w.drain();
   return { w, p };
 }
@@ -24,7 +28,7 @@ const still = Enemies.get('lost'); if (!Enemies.find('test_foe')) { Brains.add('
 export function foe(w: World, p: Actor, dx = 2, dz = 0, hp = 1e5): Actor {
   const e = w.spawnEnemy('test_foe' as EnemyId, p.x + dx, p.z + dz);
   Object.assign(e, { x: p.x + dx, z: p.z + dz, px: p.x + dx, pz: p.z + dz, facing: Math.atan2(-dx, -dz) });
-  e.stats.moveSpeed = 0; e.stats.maxHp = e.hp = hp; e.stats.armor = 0; e.maxPoise = e.poise = 1e6; e.mem.next = 1e9;
+  e.stats.moveSpeed = 0; e.stats.maxHp = e.hp = hp; e.stats.armor = 0; e.maxPoise = e.poise = 1e6; e.mem.next = 1e9; e.mem.alert = true;
   w.grid.rebuild(w.state.actors); return e;
 }
 /** Zweiter Held (Spieler) neben dem ersten. */

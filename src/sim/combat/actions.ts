@@ -4,9 +4,9 @@ import type { AbilityCtx, AbilityDef, HitSpec } from '../../contracts/defs';
 import type { World } from '../World';
 import { Abilities } from '../registry';
 import { angleDiff, angleTo, clamp, dist } from '../../core/math';
-import { face } from '../movement';
+import { face, lineClear } from '../movement';
 import { fv, runEffects } from './effects';
-import { hitShape } from './shapes';
+import { hitShape, shapeHits } from './shapes';
 import { updateGuard } from './guard';
 export { hitShape, shapeHits } from './shapes';
 
@@ -18,7 +18,10 @@ export function setAction(a: Actor, id: string, windup: number, active: number, 
 
 // ------------------------------------------------------------ Fähigkeiten starten
 /** Abklingzeit nach Werten und Talenten (`cd_<id>` = Verkürzung in Prozent). */
-export function cooldownOf(a: Actor, d: AbilityDef) { return d.cooldown * (1 - clamp(a.stats.cdr, 0, 0.5)) * (1 - clamp(fv(a, `cd_${d.id}`), 0, 80) / 100); }
+export function cooldownOf(a: Actor, d: AbilityDef) {
+  // Zusammen höchstens 55 % Verkürzung, sonst werden Schutzfähigkeiten zum Dauerzustand.
+  return d.cooldown * Math.max(0.45, (1 - clamp(a.stats.cdr, 0, 0.5)) * (1 - clamp(fv(a, `cd_${d.id}`), 0, 80) / 100));
+}
 export function energyOf(a: Actor, d: AbilityDef) { return (d.energy ?? 0) * (1 - clamp(fv(a, `en_${d.id}`) + fv(a, 'st_thrift'), 0, 80) / 100); }
 export function canCast(w: World, a: Actor, d: AbilityDef): 'ok' | 'cooldown' | 'energy' | 'stamina' | 'none' {
   if (a.dead || a.downed || w.has(a, 'stun') || w.has(a, 'freeze')) return 'none';
@@ -31,14 +34,17 @@ export function canCast(w: World, a: Actor, d: AbilityDef): 'ok' | 'cooldown' | 
   return 'ok';
 }
 
-/** Nahkampf-Hilfe: dreht leicht zum Ziel und passt den Vorstoß an den Abstand an. */
-function assistMelee(w: World, a: Actor, d: AbilityDef, aim: number, target: Actor | null): { aim: number; lunge: number } {
+/** Laufender Vorstoß: verbleibende Strecke, Tempo und das Ziel, auf das die Nahkampf-Hilfe zielt. */
+interface Lunge { left: number; speed: number; targetId: number }
+/** Winkel, bis zu dem die Nahkampf-Hilfe eindreht. */
+const ASSIST = 0.6;
+/** Nahkampf-Hilfe: dreht leicht zum Ziel und endet kurz davor. Ziele hinter Wänden oder außerhalb der Schlagrichtung zählen nicht. */
+function assistMelee(w: World, a: Actor, d: AbilityDef, aim: number, target: Actor | null): { aim: number; lunge: number; targetId: number } {
   const lunge = d.lunge ?? 0, reach = d.range + lunge + 0.6;
-  const inCone = (b: Actor, arc: number) => b.team !== a.team && Math.abs(angleDiff(aim, angleTo(a.x, a.z, b.x, b.z))) < arc;
-  const t = target && w.isAlive(target) && target.team !== a.team && dist(a.x, a.z, target.x, target.z) < reach + target.radius ? target : w.nearest(a.x, a.z, reach, (b) => inCone(b, 0.55));
-  if (!t) return { aim, lunge };
-  const to = angleTo(a.x, a.z, t.x, t.z), gap = dist(a.x, a.z, t.x, t.z) - a.radius - t.radius - 0.35;
-  return { aim: Math.abs(angleDiff(aim, to)) < 0.6 ? to : aim, lunge: clamp(gap, 0, lunge * 1.8) };
+  const fits = (b: Actor) => b.team !== a.team && dist(a.x, a.z, b.x, b.z) < reach + b.radius && Math.abs(angleDiff(aim, angleTo(a.x, a.z, b.x, b.z))) < ASSIST && lineClear(w, a.x, a.z, b.x, b.z);
+  const t = target && w.isAlive(target) && fits(target) ? target : w.nearest(a.x, a.z, reach, fits);
+  if (!t) return { aim, lunge, targetId: 0 };
+  return { aim: angleTo(a.x, a.z, t.x, t.z), lunge: clamp(dist(a.x, a.z, t.x, t.z) - a.radius - t.radius - 0.35, 0, lunge * 1.8), targetId: t.id };
 }
 
 /** Startet eine Fähigkeit, wenn erlaubt. Bricht eine laufende Aktion nur in deren Ausklang ab. */
@@ -53,13 +59,14 @@ export function tryCast(w: World, a: Actor, id: string, aimX: number, aimZ: numb
   if (d.aim === 'target' && target) { aimX = target.x; aimZ = target.z; }
   let aim = d.aim === 'self' ? a.facing : dist(a.x, a.z, aimX, aimZ) > 0.05 ? angleTo(a.x, a.z, aimX, aimZ) : a.facing;
   if (d.aim === 'point' && dist(a.x, a.z, aimX, aimZ) > d.range) { aimX = a.x + Math.sin(aim) * d.range; aimZ = a.z + Math.cos(aim) * d.range; }
-  let lunge = d.lunge ?? 0;
-  if (a.kind === 'player' && d.lunge && !d.tags.includes('ranged')) ({ aim, lunge } = assistMelee(w, a, d, aim, target));
+  let lunge = d.lunge ?? 0, assisted = 0;
+  if (a.kind === 'player' && d.lunge && !d.tags.includes('ranged')) ({ aim, lunge, targetId: assisted } = assistMelee(w, a, d, aim, target));
   const sp = d.hasted ? 1 / a.stats.attackSpeed : 1;
   setAction(a, d.id, d.windup * sp, d.active * sp, d.recover * sp, d.anim, aim);
   const act = a.action!; act.aimX = aimX; act.aimZ = aimZ; act.targetId = targetId;
   if (a.kind === 'player') a.facing = aim;
-  a.mem.armored = !!d.armored; a.mem.lunge = lunge; a.mem.cost = { id: d.id, energy, ult }; a.guarding = false;
+  a.mem.lunge = d.lunge ? { left: lunge, speed: Math.max(lunge, d.lunge) / Math.max(0.05, act.active), targetId: assisted } satisfies Lunge : undefined;
+  a.mem.armored = !!d.armored; a.mem.cost = { id: d.id, energy, ult }; a.guarding = false;
   const c = ctx(w, a, d, act); d.onStart?.(c); w.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'windup' });
   runEffects(w, a, 'onCast', { ability: d });
   if (act.phase === 'active') begin(w, a, d, c);
@@ -99,10 +106,14 @@ export function dodgeOf(a: Actor): typeof DODGE {
   const base = a.setup ? { ...DODGE, ...DODGE_BY_CLASS[a.setup.classId] } : DODGE;
   return { ...base, stamina: base.stamina * (1 - Math.min(0.6, fv(a, 'dodge_cost') / 100)), dist: base.dist * (1 + fv(a, 'dodge_dist') / 100) };
 }
+/** Warum gerade nicht ausgewichen werden kann. */
+export function canDodge(w: World, a: Actor): 'ok' | 'stamina' | 'none' {
+  if (a.dead || a.downed || w.has(a, 'root') || w.has(a, 'stun') || w.has(a, 'freeze') || a.action?.id === 'dodge' || a.action?.id === 'stagger') return 'none';
+  return a.stamina < dodgeOf(a).stamina * 0.6 ? 'stamina' : 'ok';
+}
 export function startDodge(w: World, a: Actor, dir: number): boolean {
+  if (canDodge(w, a) !== 'ok') return false;
   const d = dodgeOf(a);
-  if (a.stamina < d.stamina * 0.6 || w.has(a, 'root') || w.has(a, 'stun') || w.has(a, 'freeze') || a.dead || a.downed) return false;
-  if (a.action && (a.action.id === 'dodge' || a.action.id === 'stagger')) return false;
   // Kettenrollen: Wer sofort wieder rollt, ist nur kurz unverwundbar.
   const chained = w.state.time - (a.mem.dodgeEnd ?? -9) < 0.35, iframes = chained ? d.iframes * 0.5 : d.iframes;
   refundCast(a); a.stamina = Math.max(0, a.stamina - d.stamina);
@@ -130,7 +141,7 @@ function advance(w: World, a: Actor, act: ActionState, dt: number) {
     const t = act.t - act.windup, k = d && d.active > 0 ? act.active / d.active : 1;
     if (d) {
       d.onTick?.(c!, t, dt);
-      while (a.action === act && d.hits && act.hit < d.hits.length && t >= d.hits[act.hit]!.at * k) applyHit(w, a, d, d.hits[act.hit++]!, act.aim, act.aimX, act.aimZ);
+      while (a.action === act && d.hits && act.hit < d.hits.length && t >= d.hits[act.hit]!.at * k && !closing(w, a, d.hits[act.hit]!, act)) applyHit(w, a, d, d.hits[act.hit++]!, act.aim, act.aimX, act.aimZ);
     }
     if (a.action === act && t >= act.active) {
       act.phase = 'recover';
@@ -138,6 +149,12 @@ function advance(w: World, a: Actor, act: ActionState, dt: number) {
     }
   }
   if (a.action === act && act.t >= act.windup + act.active + act.recover) a.action = null;
+}
+
+/** Der Vorstoß ist noch unterwegs und das anvisierte Ziel noch nicht in Reichweite: Der Hieb wartet, statt ins Leere zu gehen. */
+function closing(w: World, a: Actor, h: HitSpec, act: ActionState): boolean {
+  const l = a.mem.lunge as Lunge | undefined, t = l?.targetId && l.left > 0 ? w.actor(l.targetId) : null;
+  return !!t && w.isAlive(t) && !shapeHits(h.shape, a.x, a.z, act.aim, t.x, t.z, t.radius);
 }
 
 /** Führt Absichten aus, treibt Aktionen voran, setzt Wunschgeschwindigkeit, regeneriert Werte. */
@@ -169,10 +186,14 @@ export function updateActions(w: World, dt: number) {
 }
 function endDash(a: Actor) { if (a.mem.dash) { a.mem.dash = undefined; a.y = 0; } }
 
+/** Ausdauer, ab der nach völliger Erschöpfung wieder gesprintet werden kann. */
+const SECOND_WIND = 15;
 function move(w: World, a: Actor, dt: number) {
   const i = a.intent, act = a.action, d = act ? Abilities.find(act.id) : undefined, rooted = w.has(a, 'root');
   const slow = rooted ? 0 : (w.has(a, 'chill') ? 0.65 : 1) * (w.has(a, 'slow') ? 0.6 : 1) * (w.has(a, 'haste') ? 1.25 : 1) * (a.guarding ? 0.45 : 1);
-  const len = Math.min(1, Math.hypot(i.mx, i.mz)), sprint = i.sprint && len > 0.3 && !act && !a.guarding && a.stamina > 1;
+  // Außer Atem: Wer sich leer sprintet, braucht erst wieder etwas Ausdauer. Sonst flackerte der Lauf an der Nullgrenze.
+  if (a.stamina <= 1) a.mem.winded = true; else if (a.stamina >= SECOND_WIND) a.mem.winded = false;
+  const len = Math.min(1, Math.hypot(i.mx, i.mz)), sprint = i.sprint && len > 0.3 && !act && !a.guarding && !a.mem.winded;
   if (sprint && a.kind === 'player') a.stamina = Math.max(0, a.stamina - 9 * dt);
   else if (!a.guarding && act?.id !== 'dodge') a.stamina = Math.min(a.stats.maxStamina, a.stamina + a.stats.staminaRegen * (act ? 0.35 : 1) * dt);
   const k = a.stats.moveSpeed * i.speed * slow * (act ? d?.move ?? 0 : 1) * (sprint ? 1.4 : 1), tx = i.mx * k, tz = i.mz * k;
@@ -185,7 +206,10 @@ function move(w: World, a: Actor, dt: number) {
   } else if (act?.id === 'dodge') {
     const o = a.mem.dodge ?? DODGE, s = (o.dist / o.time) * 1.25 * (1 - 0.5 * (act.t / o.time)); a.vx = Math.sin(act.aim) * s; a.vz = Math.cos(act.aim) * s;
   } else if (act?.phase === 'active' && d?.lunge) {
-    const s = rooted ? 0 : (a.mem.lunge ?? d.lunge) / Math.max(0.05, act.active); a.vx = Math.sin(act.aim) * s; a.vz = Math.cos(act.aim) * s;
+    const l = a.mem.lunge as Lunge | undefined, step = l && !rooted ? Math.min(l.left, l.speed * tempo(w, a) * dt) : 0; if (l) l.left -= step;
+    a.vx = (Math.sin(act.aim) * step) / dt; a.vz = (Math.cos(act.aim) * step) / dt;
+  } else if (act?.phase === 'recover' && a.mem.lunge && (a.mem.lunge.targetId || a.kind !== 'player')) {
+    a.mem.lunge = undefined; a.vx = tx; a.vz = tz; // am Ziel stehen bleiben, statt hineinzurutschen; Gegner nie weiter als angekündigt
   } else if (act?.phase === 'active') { a.vx = tx; a.vz = tz; }
   else { const s = 1 - Math.exp(-(a.kind === 'player' ? 18 : 9) * dt); a.vx += (tx - a.vx) * s; a.vz += (tz - a.vz) * s; }
 

@@ -1,0 +1,46 @@
+/* Kartenfenster: ein gealterter Bogen in dunkler Tafel. Das Papier bleibt gedeckt, der Rand dunkelt durch Schraffur nach. */
+.map-window .window-body{padding-top:.6rem}
+.map-sheet{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 16rem;gap:1.1rem;min-height:0}
+.map-paper{--paper:#ada083;--paper-2:#9b8e72;display:flex;min-width:0;min-height:0}
+.map-paper.sheet::after{display:none}
+.map-view{position:relative;flex:1;overflow:hidden;min-width:0;min-height:0;touch-action:none;cursor:grab;margin:-14px;isolation:isolate}.map-view:active{cursor:grabbing}
+.map-view::before,.map-view::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:var(--hatch-ink);-webkit-mask:radial-gradient(72% 78% at 48% 48%,transparent 45%,#000 92%);mask:radial-gradient(72% 78% at 48% 48%,transparent 45%,#000 92%)}
+.map-view::after{background:var(--hatch-ink-strong);transform:scaleX(-1);-webkit-mask:radial-gradient(76% 82% at 50% 50%,transparent 58%,#000 108%);mask:radial-gradient(76% 82% at 50% 50%,transparent 58%,#000 108%)}
+.map-cv{position:absolute;inset:0;width:100%;height:100%}
+.map-pins,.map-live{position:absolute;inset:0;z-index:2;pointer-events:none}
+.pin,.mk{position:absolute;left:0;top:0;width:0;height:0}
+.pin-i{position:absolute;left:-1rem;top:-1rem;width:2rem!important;height:2rem!important;padding:.22rem;color:var(--ink);background:var(--paper);border:1.4px solid var(--ink);border-radius:50%}
+.pin-t{position:absolute;top:1.02rem;left:-9rem;width:18rem;text-align:center;font:700 1rem/1.1 var(--text);color:var(--ink);-webkit-text-stroke:3.5px var(--paper);paint-order:stroke fill;stroke-linejoin:round}.pin-t.off,.pin.off{display:none}
+.pin.boss .pin-i{color:#e4d8ba;background:var(--ink);border-width:2px}.pin.boss .pin-t{font:700 1.05rem/1.1 var(--display)}.pin.elite .pin-i{border-width:2.4px}
+.pin.done .pin-i{background:var(--paper-2);color:var(--ink-3);border-color:var(--ink-3)}.pin.done .pin-t{color:var(--ink-2)}
+.pin.thing .pin-i{left:-.68rem;top:-.68rem;width:1.36rem!important;height:1.36rem!important;padding:.16rem;border-width:1.2px}.pin.exit_portal .pin-i{color:#4a2b80;border-color:#4a2b80}
+.pin.house .pin-i{left:-1.2rem;top:-1.2rem;width:2.4rem!important;height:2.4rem!important}.pin.house .pin-t{top:1.25rem;font:700 1rem/1.1 var(--display)}
+.pin.rumour b{position:absolute;left:-.8rem;top:-.85rem;width:1.6rem;text-align:center;font:700 1.45rem/1 var(--display);color:var(--ink-2)}
+/* Gold = eigener Held, Türkis = Partner; der Auftrag trägt Knochenweiß auf Tusche */
+.mk svg{overflow:visible}
+.mk.me svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px}.mk.me path{fill:#ffd58a;stroke:#160f24;stroke-width:6;paint-order:stroke;stroke-linejoin:round}
+.mk.mate .icon{position:absolute;left:-12px;top:-12px;width:24px;height:24px;padding:4px;color:#0b0a10;background:#44e6cf;border-radius:50%;border:2px solid #160f24}
+.mk.goal .icon{position:absolute;left:-13px;top:-13px;width:26px;height:26px;padding:3px;border-radius:50%;color:#fff6e2;background:#160f24}.mk.goal::before{content:'';position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;border:2px dashed #160f24}
+.mk.flag svg{position:absolute;left:-14px;top:-28px;width:28px;height:28px;color:var(--c,#ffd58a)}.mk.flag svg path{stroke:#160f24;stroke-width:6;paint-order:stroke}
+.mk.flag::before{content:'';position:absolute;left:-16px;top:-12px;width:32px;height:24px;border-radius:50%;border:2px solid #160f24;animation:ping 1.4s ease-out infinite}
+.rhumb{stroke:#160f24;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.16}.map-rose svg{overflow:visible;display:block}
+.map-rose{position:absolute;right:1rem;top:.9rem;width:4.6rem;height:4.6rem;pointer-events:none}
+.map-scale{position:absolute;z-index:2;left:1rem;bottom:.8rem;font-size:.9rem;color:var(--ink);pointer-events:none}.map-scale i{display:block;height:.4rem;border:1.3px solid var(--ink);background:repeating-linear-gradient(90deg,var(--ink) 0 25%,var(--paper) 25% 50%)}
+.map-tools{position:absolute;z-index:3;right:.8rem;bottom:.7rem;display:grid;gap:.35rem}.map-tools .icon-btn{color:#d9b36a;background:#1d1928f0;border:1px solid #d9b36a}
+.map-side{min-height:0;padding:.1rem .3rem .4rem 0}
+.map-side h3{font-size:1.35rem}.map-sub{color:var(--mist);margin:.2rem 0 .8rem!important}
+.map-task{padding:.5rem .7rem;background:var(--slate);border-left:2px solid var(--line)}.map-task b{font-weight:700;color:var(--line)}.map-order{font:500 1.1rem/1.2 var(--text)}.map-far{display:flex;align-items:center;gap:.35rem;color:var(--mist);font-weight:700;margin-top:.15rem!important}.map-far .icon{color:var(--moon)}
+.map-side .facts{margin:.8rem 0 0!important;padding:.6rem 0!important;border:solid var(--edge);border-width:1px 0}
+.map-key{margin-top:.8rem!important;display:grid;grid-template-columns:1fr 1fr;gap:.4rem .6rem;color:var(--mist)}.map-key li{display:flex;align-items:center;gap:.4rem;line-height:1.1}.map-key .icon{color:var(--paper-2)}
+.map-help{margin-top:.8rem!important;color:var(--faint);font-size:.95rem}
+
+.phone .map-window .window-body{padding-top:.4rem}
+.phone .map-sheet{grid-template-columns:minmax(0,1fr) 13.4rem;gap:.7rem}
+.phone .map-paper{border-width:12px;border-image-width:20px}.phone .map-view{margin:-7px}
+.phone .map-side h3{font-size:1.08rem}.phone .map-sub{margin:.1rem 0 .45rem!important;font-size:.92rem;line-height:1.2}.phone .map-key{margin-top:.5rem!important;font-size:.88rem;gap:.3rem .3rem}.phone .map-key li{gap:.3rem}.phone .map-side .facts{margin:.45rem 0 0!important;padding:.35rem 0!important;gap:.08rem .6rem;font-size:.94rem}
+.phone .map-task{padding:.3rem .55rem .35rem}.phone .map-order{font-size:1rem;line-height:1.15}.phone .map-task b,.phone .map-far{font-size:.92rem}
+.phone .map-rose{width:3.2rem;height:3.2rem;right:.7rem;top:.6rem}.phone .map-tools{right:.4rem;bottom:.4rem;gap:.2rem}.phone .map-tools .icon-btn{width:42px;height:42px}
+.phone .pin-i{left:-.85rem;top:-.85rem;width:1.7rem!important;height:1.7rem!important}.phone .pin-t{font-size:.92rem}.phone .pin.house .pin-t{font-size:.84rem}
+.phone .mk.me svg{left:-12px;top:-12px;width:24px;height:24px}
+.phone.port .map-sheet{grid-template-columns:none;grid-template-rows:minmax(0,1fr) auto}
+.phone.port .map-side{max-height:15.5rem;padding:0 .1rem}.phone.port .map-key{grid-template-columns:1fr 1fr 1fr}.phone.port .map-side .facts{grid-template-columns:auto 1fr auto auto;gap:.15rem .9rem}.phone.port .facts dd:nth-of-type(odd){text-align:left}

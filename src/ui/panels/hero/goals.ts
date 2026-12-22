@@ -10,11 +10,9 @@ import { engraved, icon } from '../../icons/icon';
 import type { HeroPage } from '../character';
 import { sortGoals } from './tree';
 
-/** Zielsymbole ohne eigene Zeichnung auf vorhandene Glyphen abbilden. */
-const GLYPH: Record<string, string> = { boss: 'crown', level: 'hammerup', shield: 'fortify', time: 'clock', revive: 'life_return', legendary: 'star', mythic: 'eclipse', set: 'duo', armor: 'chest', lore: 'scroll', secret: 'eye', building: 'campfire', forge: 'smithy' };
 let category = '';
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-const card = (g: GoalEntry) => h('li.quest', { class: g.done ? 'done' : '', tabindex: 0 }, h('span.goal-icon', engraved(GLYPH[g.icon] ?? g.icon), g.done ? h('i.goal-check', icon('check')) : null),
+const card = (g: GoalEntry) => h('li.quest', { class: g.done ? 'done' : '', tabindex: 0 }, h('span.goal-icon', engraved(g.icon), g.done ? h('i.goal-check', icon('check')) : null),
   h('div', h('h4', g.name), h('p', g.desc), g.done ? null : h('div.goal-bar', bar(g.progress / g.target), h('span', `${num(g.progress)} / ${num(g.target)}`)), h('p.goal-reward', g.done ? `Erhalten: ${g.reward}` : g.reward)));
 
 export function goalsTab(ui: Ui, again: () => void): HeroPage {

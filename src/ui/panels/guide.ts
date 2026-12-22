@@ -26,26 +26,27 @@ function journeyPage(ui: Ui): Page {
     ['campfire', 'Rüste dich an der Letzten Glut', 'Schmiede, lerne, übe und wähle, wer dich begleitet.'], ['portal', 'Tritt durch das Portal', 'Region und Schwierigkeit bestimmen Gegner und Beute.'],
     ['map', 'Finde den Weg zum Herzen', 'Geräumte Orte geben Segen, Truhen und Geheimnisse frei. Ein Zeiger weist dir die Richtung.'], ['skull', 'Bezwinge, was dort wartet', 'Jeder Boss öffnet die nächste Region und neue Schwierigkeiten.']];
   return page('Deine Reise', 'Die Sonne ist verschlossen. Ihr zwei seid übrig, um sie zu öffnen.', h('ol.guide-steps', steps.map(([g, t, d], i) => h('li', h('span.guide-sign', engraved(g)), h('div', h('b', `${i + 1}. ${t}`), h('p', d))))),
-    part('Die fünf Lande', h('div.guide-lands', EXPEDITION_REGIONS.map((id) => { const r = Regions.find(id); return r ? h('div', { class: open.includes(id) ? '' : 'sealed' }, icon(open.includes(id) ? 'flag' : 'lock'), h('b', r.name), h('small', open.includes(id) ? `ab Stufe ${r.level}` : 'versiegelt')) : null; }))));
+    part('Die fünf Lande', h('div.guide-lands', EXPEDITION_REGIONS.map((id) => { const r = Regions.find(id); return r ? h('div', { class: open.includes(id) ? '' : 'sealed' }, icon(open.includes(id) ? 'flag' : 'lock'), h('b', r.name), h('small', open.includes(id) ? `ab Level ${r.level}` : 'versiegelt')) : null; }))));
 }
 
 const KEY_LINES: [ActionId[], string][] = [[['up', 'left', 'down', 'right'], 'Bewegen'], [['attack'], 'Angriff, mehrmals für die Kette'], [['heavy'], 'Schwerer Angriff, bricht die Haltung'], [['dodge'], 'Ausweichen'], [['guard'], 'Blocken, im letzten Moment parieren'], [['ability1', 'ability2', 'ability3', 'ability4'], 'Fähigkeiten'], [['ultimate'], 'Ultimative Fähigkeit'],
   [['interact'], 'Interagieren, Gefallene aufrichten'], [['potion'], 'Heiltrank'], [['special'], 'Spezialgegenstand'], [['sprint'], 'Sprinten'], [['lockTarget'], 'Ziel festlegen'], [['ping'], 'Stelle für den Partner markieren'], [['inventory', 'character', 'map'], 'Inventar, Charakter, Karte'], [['menu'], 'Rast']];
-const TOUCH_LINES: [string, string, string][] = [['touch', 'Linker Daumen', 'Setz ihn irgendwo auf der linken Seite auf und zieh, um zu laufen. Zieh weit hinaus, um zu sprinten.'], ['physical', 'Angriff', 'Tippen für die Kette. Halten schlägt schwer zu oder greift dauerhaft an, je nach Einstellung.'], ['target', 'Fähigkeiten', 'Tippen zielt von selbst. Ziehen zielt genau, zurück zur Mitte bricht ab.'],
-  ['dodge', 'Ausweichen und Blocken', 'Ausweichen folgt der Laufrichtung. Die Deckung hältst du, solange der Finger liegt.'], ['hand', 'Aktionsschild', 'Erscheint, sobald etwas in Reichweite ist. Halten richtet einen Gefallenen auf.'], ['eye', 'Zwei Finger', 'Auf freier Fläche drehen sie die Kamera und ändern den Abstand.']];
+const touchLines = (repeat: boolean): [string, string, string][] => [['touch', 'Linker Daumen', 'Setz ihn irgendwo auf der linken Seite auf und zieh, um zu laufen. Zieh weit hinaus, um zu sprinten.'], ['physical', 'Angriff', repeat ? 'Halten greift fortwährend an. Streich vom Knopf weg, um schwer zuzuschlagen.' : 'Tippen für die Kette. Halten schlägt schwer zu.'], ['target', 'Fähigkeiten', 'Tippen zielt von selbst. Ziehen zielt genau, zurück zur Mitte bricht ab.'],
+  ['dodge', 'Ausweichen und Blocken', 'Ausweichen folgt der Laufrichtung. Die Deckung hältst du, solange der Finger liegt.'], ['hand', 'Aktionsschild', 'Erscheint, sobald etwas in Reichweite ist. Halten richtet einen Gefallenen auf.'], ['eye', 'Zwei Finger', 'Auseinanderziehen holt die Kamera näher, Zusammenschieben rückt sie fort.']];
 function controlsPage(ui: Ui): Page {
   const d = deviceOf(ui), keys = ui.app.settings.keys;
-  const body = d === 'touch' ? grid(TOUCH_LINES.map(([g, t, x]) => entry(g, t, x)))
+  const body = d === 'touch' ? grid(touchLines(ui.app.settings.touch.attackHold === 'repeat').map(([g, t, x]) => entry(g, t, x)))
     : h('dl.guide-keys', d === 'gamepad' ? GAMEPAD_HELP.map((g) => h('div', h('dt', h('kbd', g.button)), h('dd', g.text))) : KEY_LINES.map(([a, t]) => h('div', h('dt', a.map((k) => h('kbd', longKey(keys[k])))), h('dd', t))));
   return page('Steuerung', { touch: 'So liegt das Spiel in deinen Händen.', mouse: 'Deine Belegung für Tastatur und Maus.', gamepad: 'Deine Belegung für das Gamepad.' }[d], body, h('div.guide-more', h('button.btn.quiet', { type: 'button', onclick: () => { ui.click(); ui.open('settings', d === 'touch' ? 'touch' : 'keys'); } }, icon('gear'), h('span', d === 'touch' ? 'Tasten anordnen' : 'Belegung ändern'))));
 }
 
-/** Warnfläche am Boden, wie sie im Kampf erscheint. */
-const warning = (cls: string) => h('span.guide-warn', { class: cls, html: '<svg viewBox="0 0 60 44" aria-hidden="true"><ellipse cx="30" cy="22" rx="27" ry="17"/><ellipse class="fill" cx="30" cy="22" rx="17" ry="10.7"/></svg>' });
+/** Warnfläche am Boden, wie sie im Kampf erscheint: schraffiert, mit heller Kante, von innen gefüllt. */
+const HATCH = Array.from({ length: 13 }, (_, i) => `M${i * 7 - 34} 44l44-44`).join('');
+const warning = (cls: string) => h('span.guide-warn', { class: cls, html: `<svg viewBox="0 0 60 44" aria-hidden="true"><clipPath id="warn-${cls}"><ellipse cx="30" cy="22" rx="27" ry="17"/></clipPath><path class="ha" clip-path="url(#warn-${cls})" d="${HATCH}"/><ellipse class="fill" cx="30" cy="22" rx="${cls === 'red' ? 17 : 0}" ry="${cls === 'red' ? 10.7 : 0}"/><ellipse cx="30" cy="22" rx="27" ry="17"/></svg>` });
 const defencePage = (): Page => page('Verteidigung', 'Wer jeden Hieb nimmt, fällt. Wer jeden sieht, tanzt.', grid(
-  entry('dodge', 'Ausweichen', 'Während der Rolle trifft dich nichts. Sie kostet Ausdauer und folgt deiner Laufrichtung.'), entry('fortify', 'Blocken', 'Fängt den größten Teil des Schadens von vorn ab. Jeder Treffer zehrt an der Ausdauer. Ist sie leer, taumelst du.'),
+  entry('dodge', 'Ausweichen', 'Während der Rolle trifft dich nichts. Sie kostet Ausdauer und folgt deiner Laufrichtung.'), entry('fortify', 'Blocken', 'Fängt den größten Teil des Schadens von vorn ab und zehrt an der Ausdauer. Ist sie leer, taumelst du. Manche schweren Hiebe durchbrechen jede Deckung.'),
   entry('invulnerable', 'Parieren', 'Hebe die Deckung im letzten Augenblick. Der Angreifer gerät ins Wanken, du nimmst keinen Schaden.'), entry('stun', 'Haltung brechen', 'Schwere Treffer zehren an der Haltung. Bricht sie, taumelt der Gegner und steht offen.')),
-part('Lies den Boden', h('div.guide-warns', h('div', warning('plain'), h('p', h('b', 'Helle Fläche'), ' Sie füllt sich, bis der Angriff trifft. Ausweichen, blocken oder parieren.')), h('div', warning('red'), h('p', h('b', 'Rote Fläche'), ' Kein Schild hält das auf. Geh aus dem Weg.')))));
+part('Lies den Boden', h('div.guide-warns', h('div', warning('red'), h('p', h('b', 'Rote Fläche'), 'Sie füllt sich, bis der Angriff trifft. Sei draußen, bevor sie voll ist.')), h('div', warning('ember'), h('p', h('b', 'Glühender Boden'), 'Er schadet, solange du darin stehst. Geh um ihn herum.')))));
 
 /** Zustand am Ziel + Auslöser → Folge; aus der Registry gelesen. */
 function synergyRecipe(s: SynergyDef): Child {
@@ -76,12 +77,12 @@ function returnPage(ui: Ui): Page {
   return page('Fallen und Zurückkehren', 'Der Tod ist hier kein Ende, nur ein Umweg.', grid(
     entry('soulbind', 'Am Boden', 'Fällst du, kann dein Partner oder Begleiter dich aufrichten. Bleib in seiner Nähe, die Zeit läuft.'), entry('skull', 'Niederlage', 'Liegt ihr beide, endet die Expedition. Erfahrung und Freischaltungen bleiben immer.'),
     entry('bag', 'Was du rettest', `Derzeit zwischen ${pct(0)} und ${pct(99)} der Vorräte und Funde, je nachdem, wie weit ihr kommt. Das Seltenste zuerst, mindestens ein Fund.`), entry('trophy', 'Sieg', 'Alles bleibt, dazu ein Aufschlag. Der erste Sieg über einen Boss schenkt besondere Beute.')),
-  part('Zu zweit', h('p', 'Beute, Stufe und Geschichte gehören jedem selbst. Karte und Schwierigkeit stellt der Gastgeber. Bricht die Verbindung ab, hält das Spiel deinen Platz eine Minute lang frei.')));
+  part('Zu zweit', h('p', 'Beute, Level und Geschichte gehören jedem selbst. Karte und Schwierigkeit stellt der Gastgeber; bei ihm muss das Spiel im Vordergrund bleiben. Bricht die Verbindung ab, hält das Spiel deinen Platz eine Minute lang frei.')));
 }
 
 /** „Wegweiser“: kurzes, bebildertes Nachschlagewerk. Inhalte stammen aus den Registries, soweit es dort etwas gibt. */
 export function guidePanel(ui: Ui, arg?: string): View {
-  const v = folio(ui, { title: 'Wegweiser', icon: 'book', cls: 'guide', paper: true, start: arg, pages: [
+  const v = folio(ui, { title: 'Wegweiser', icon: 'book', cls: 'guide', reading: true, start: arg, pages: [
     { id: 'journey', label: 'Reise', icon: 'flag', make: journeyPage }, { id: 'controls', label: 'Steuerung', icon: deviceOf(ui) === 'touch' ? 'touch' : 'keyboard', make: controlsPage }, { id: 'defence', label: 'Verteidigung', icon: 'fortify', make: defencePage },
     { id: 'elements', label: 'Synergien', icon: 'arcane', make: elementsPage }, { id: 'status', label: 'Zustände', icon: 'burn', make: statusPage }, { id: 'supplies', label: 'Vorräte', icon: 'gold', make: suppliesPage }, { id: 'haven', label: 'Zuflucht', icon: 'campfire', make: havenPage }, { id: 'return', label: 'Rückkehr', icon: 'skull', make: returnPage } ] });
   return v;

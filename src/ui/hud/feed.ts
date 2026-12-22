@@ -19,12 +19,12 @@ export class Feed implements HudPart {
   }
   private drop(i: number) { const r = this.rows.splice(i, 1)[0]; if (!r) return; r.el.classList.add('out'); setTimeout(() => r.el.remove(), 300); }
   event(e: SimEvent, f: HudFrame) {
-    if (e.type === 'reward' && e.playerId === f.me.id && e.xp > 0) this.push('xp', e.xp, f.now, 'star', '#ffb45e', 'Erfahrung', (n) => `+${num(n)}`, 2.6);
+    if (e.type === 'reward' && e.playerId === f.me.id && e.xp > 0) this.push('xp', e.xp, f.now, 'star', 'var(--mist)', 'Erfahrung', (n) => `+${num(n)}`, 2.6);
     else if (e.type === 'boon' && e.playerId === f.me.id) { const b = Boons.find(e.boon.id); if (b) this.push('', 1, f.now, b.icon, ELEMENT_COLOR[b.element], '', () => b.name, 5, 'item'); }
     else if (e.type === 'pickup' && e.playerId === f.me.id) {
       if (e.kind === 'item' && e.item) { const it = e.item; this.push('', 1, f.now, itemIcon(it), RARITY_COLOR[it.rarity], '', () => it.name, it.rarity === 'common' || it.rarity === 'uncommon' ? 3.5 : 6, `item ${it.rarity}`); }
-      else if (e.kind === 'resource' && e.resource) this.push(e.resource, e.amount, f.now, e.resource, e.resource === 'gold' ? '#ffcf7a' : '#cfe0ff', RESOURCE_NAME[e.resource], (n) => `+${num(n)}`, 3);
-      else if (e.kind === 'potion') this.push('potion', e.amount || 1, f.now, 'potion', '#ff8a94', 'Heiltrank', (n) => `+${num(n)}`, 3);
+      else if (e.kind === 'resource' && e.resource) this.push(e.resource, e.amount, f.now, e.resource, e.resource === 'gold' ? 'var(--gold)' : 'var(--mist)', RESOURCE_NAME[e.resource], (n) => `+${num(n)}`, 3);
+      else if (e.kind === 'potion') this.push('potion', e.amount || 1, f.now, 'potion', 'var(--blood)', 'Heiltrank', (n) => `+${num(n)}`, 3);
     }
   }
   slow(f: HudFrame) { for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.until < f.now) this.drop(i); }

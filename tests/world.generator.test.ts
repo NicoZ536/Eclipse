@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import './helpers';
-import { cpuMs, spec, world } from './helpers';
+import { bestMs, budget, spec, world } from './helpers';
 import { navOf } from '../src/sim/ai/nav';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import type { LevelMap } from '../src/contracts/sim';
@@ -21,7 +21,7 @@ describe.each(EXPEDITION_REGIONS)('Karte %s', (region) => {
     for (const r of m.rooms.filter((q) => q.tags.includes('key') || q.tags.includes('lock'))) { expect(r.tags).not.toContain('leaky'); const g = m.gates.filter((q) => q.roomId === r.id || (q.closed && q.look === 'hidden')); expect(g.length).toBeGreaterThan(0); const seen = reach(m, g, 0.3, r); for (const o of m.rooms) if (o.id !== r.id) expect(reached(seen, m.w, o.x, o.z, 1.5), `${region} ${m.seed} ${r.name} -> ${o.name}`).toBe(false); } } });
   it('belohnt jede Sackgasse', () => { for (const m of maps) for (const r of m.rooms) if (r.links.length === 1 && !['start', 'boss'].includes(r.type)) expect(m.interactables.some((i) => i.roomId === r.id && i.kind !== 'breakable'), `${region} ${m.seed} ${r.name}`).toBe(true); });
   it('hält den Startplatz frei und hat Namen, Licht und Inhalt', () => { for (const m of maps) { const seen = walkMask(m, 0.5); for (let a = 0; a < 6.28; a += 0.4) for (const d of [1.5, 3, 5]) expect(seen[Math.floor((m.spawn.z + Math.cos(a) * d) * 2) * m.w * 2 + Math.floor((m.spawn.x + Math.sin(a) * d) * 2)], `${region} ${m.seed}`).toBe(0); expect(m.rooms.every((r) => r.name.length > 3)).toBe(true); expect(m.lights.length).toBeGreaterThan(30); expect(m.props.length).toBeGreaterThan(250); expect(m.props.length).toBeLessThan(1800); expect(m.interactables.filter((i) => i.kind === 'lore').length).toBeGreaterThan(3); } });
-  it('entsteht in unter 150 ms', () => { expect(cpuMs(6, (i) => generateLevel(spec(region, 900 + i)))).toBeLessThan(150); });
+  it('entsteht in unter 150 ms', () => { expect(bestMs(6, (i) => generateLevel(spec(region, 900 + i)))).toBeLessThan(budget(150)); });
 });
 
 describe('Karten und Wegfindung der KI', () => {

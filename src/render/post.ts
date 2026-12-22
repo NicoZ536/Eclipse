@@ -20,13 +20,14 @@ void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*vec2(aspect,1.); 
  vec2 q=(vUv-.5)*vec2(min(aspect,1.8)/1.6,1.); float v=smoothstep(.42,1.,length(q)*1.12); g*=1.-v*vig; g=mix(g,g*vec3(.62,.5,.78),v*danger*.6);
  vec2 pp=gl_FragCoord.xy; float paper=(fibre(pp*vec2(.55,.12))+fibre(pp*vec2(.1,.5)+40.)+hash(pp))*.333-.5; g*=1.+paper*.15; gl_FragColor=vec4(g,1.); }`;
 
-/** Schlanke Nachbearbeitung: HDR-Szene → Bloom-Pyramide → Tonemapping, Farbkorrektur, Vignette, Druckwelle. */
+const BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); BLACK.needsUpdate = true;
+/** Schlanke Nachbearbeitung: HDR-Szene → Bloom-Pyramide (entfällt auf Niedrig) → Tonemapping, Farbkorrektur, Vignette, Druckwelle. */
 export class Post {
   private rt: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private scene = new THREE.Scene(); private cam = new THREE.Camera(); private quad: THREE.Mesh; private down: THREE.ShaderMaterial; private up: THREE.ShaderMaterial; private fin: THREE.ShaderMaterial;
   private flashT = 0; private flashD = 1; private flashS = 0; private shockT = 9; private shockS = 0;
-  constructor(samples: number) {
+  constructor(samples: number, private bloom = true) {
     const o = { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: true, samples }); this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); for (let i = 0; i < 5; i++) this.mips.push(new THREE.WebGLRenderTarget(4, 4, o));
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: true, samples }); this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); for (let i = 0; i < (bloom ? 5 : 0); i++) this.mips.push(new THREE.WebGLRenderTarget(4, 4, o));
     const M = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, toneMapped = false, blending: THREE.Blending = THREE.NoBlending) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped, blending });
     this.down = M(DOWN, { tex: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } }); this.up = M(UP, { tex: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.9 } }, false, THREE.AdditiveBlending);
     this.fin = M(FINAL, { tex: { value: null }, bloom: { value: null }, bloomK: { value: 0.42 }, sat: { value: 1 }, vig: { value: 0.34 }, danger: { value: 0 }, time: { value: 0 }, flashK: { value: 0 }, lo: { value: new THREE.Color() }, hi: { value: new THREE.Color(1, 1, 1) }, flash: { value: new THREE.Color() }, shock: { value: new THREE.Vector4() }, aspect: { value: 1 }, depth: { value: null }, px: { value: new THREE.Vector2() }, clip: { value: new THREE.Vector4(1, 160, 40, 62) }, ink: engraveUniforms.uInk, edgeK: { value: 0.9 } }, true);
@@ -42,7 +43,7 @@ export class Post {
     gl.setRenderTarget(this.rt); gl.clear(); gl.render(scene, cam); const calls = gl.info.render.calls, tris = gl.info.render.triangles, ac = gl.autoClear; gl.autoClear = false;
     let src = this.rt; this.mips.forEach((m, i) => { this.down.uniforms.tex!.value = src.texture; this.down.uniforms.px!.value.set(0.5 / m.width, 0.5 / m.height); this.down.uniforms.first!.value = i ? 0 : 1; pass(this.down, m); src = m; });
     for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]!; this.up.uniforms.tex!.value = m.texture; this.up.uniforms.px!.value.set(1 / m.width, 1 / m.height); pass(this.up, this.mips[i - 1]!); }
-    u.tex!.value = this.rt.texture; u.depth!.value = this.rt.depthTexture; const pc = cam as THREE.PerspectiveCamera; if (pc.isPerspectiveCamera) { u.clip!.value.x = pc.near; u.clip!.value.y = pc.far; } u.bloom!.value = this.mips[0]!.texture; pass(this.fin, null); gl.autoClear = ac; return { calls: calls + 10, tris };
+    u.tex!.value = this.rt.texture; u.depth!.value = this.rt.depthTexture; const pc = cam as THREE.PerspectiveCamera; if (pc.isPerspectiveCamera) { u.clip!.value.x = pc.near; u.clip!.value.y = pc.far; } u.bloom!.value = this.mips[0]?.texture ?? BLACK; pass(this.fin, null); gl.autoClear = ac; return { calls: calls + 10, tris };
   }
   /** Shader mit den Parametern des Szenenziels übersetzen */ warm(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera) { gl.setRenderTarget(this.rt); gl.compile(scene, cam); gl.setRenderTarget(null); }
   dispose() { this.rt.dispose(); for (const m of this.mips) m.dispose(); this.down.dispose(); this.up.dispose(); this.fin.dispose(); this.quad.geometry.dispose(); }

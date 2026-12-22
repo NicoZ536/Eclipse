@@ -35,7 +35,9 @@ export function resolveCircle(map: LevelMap, gates: Gate[], x: number, z: number
       hit = true;
       if (d > 1e-5) { x = nx + (dx / d) * r; z = nz + (dz / d) * r; }
       else { // Mittelpunkt in der Wand: über die nächste freie Kante hinaus
-        const l = x - cx, ri = cx + 1 - x, t = z - cz, b = cz + 1 - z, m = Math.min(l, ri, t, b);
+        // Kanten zu ebenfalls blockierten Nachbarn nur als letzte Wahl, sonst pendelt der Kreis in Innenecken.
+        const edge = (ox: number, oz: number, v: number) => (solidAt(map, cx + ox + 0.5, cz + oz + 0.5) ? v + 10 : v);
+        const l = edge(-1, 0, x - cx), ri = edge(1, 0, cx + 1 - x), t = edge(0, -1, z - cz), b = edge(0, 1, cz + 1 - z), m = Math.min(l, ri, t, b);
         if (m === l) x = cx - r; else if (m === ri) x = cx + 1 + r; else if (m === t) z = cz - r; else z = cz + 1 + r;
       }
     }

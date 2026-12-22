@@ -101,6 +101,7 @@ describe('Speichern und Basis', () => {
     const a = make(), n = a.saves.length; expect(n).toBeGreaterThan(0); for (let i = 0; i < 5; i++) a.act((p: any) => { p.resources.gold = i + 1; return { ok: true }; }); expect(a.saves.length).toBe(n);
     for (let i = 0; i < 60; i++) a.frame(1 / 60); expect(a.saves.length).toBe(n + 1); expect(a.saves.at(-1).resources.gold).toBe(5);
   });
+  it('speichert Einstellungen ebenso zeitnah', () => { const a = make(), n = a.saves.length; for (let i = 0; i < 5; i++) a.updateSettings((x: any) => { x.shake = i / 10; }); expect(a.saves.length).toBe(n); for (let i = 0; i < 60; i++) a.frame(1 / 60); expect(a.saves.length).toBe(n + 1); expect(a.saves.at(-1).settings.shake).toBe(0.4); });
   it('meldet einen Speicherfehler einmal je Störung', async () => {
     const a = make(), log = vi.spyOn(console, 'error').mockImplementation(() => {}); let broken = true; a.store.save = async () => { if (broken) throw new Error('voll'); };
     const save = async () => { a.touch(); a.save(); await Promise.resolve(); await Promise.resolve(); }, count = () => a.toasts.filter((t: string) => t.startsWith('Speichern fehlgeschlagen')).length;

@@ -8,6 +8,7 @@ import { h, setText, type Child } from '../core/dom';
 import { clock, DIFFICULTY_NAME, num } from '../core/format';
 import { bar, btn, frame } from '../core/widgets';
 import { ELEMENT_COLOR, engraved, icon } from '../icons/icon';
+import { tight } from './dialog';
 
 export type RestRole = GameSession['role'];
 /** Rückfrage vor dem Abbruch: nennt den Anteil, der nach den Regeln des Spielstands erhalten bleibt. */
@@ -37,13 +38,13 @@ export function pausePanel(ui: Ui, _arg?: string): View {
   const fact = (label: string, value: HTMLElement) => h('div', value, h('small', label));
   let shownSupplies = '', shownBoons = '';
   const supply = (k: ResourceId, v: number) => h('li', { class: 'res-' + k }, engraved(k), h('b', num(v)), h('small', RESOURCE_NAME[k]));
-  const boonRow = (id: string, rank: number): Child => { const d = Boons.find(id); return h('div.rest-boon', { style: `--c:${d ? ELEMENT_COLOR[d.element] : 'var(--ember)'}` }, h('span.boon-coin', engraved(d?.icon ?? 'eclipse', d?.element)), h('div', h('b', d?.name ?? 'Namenloser Segen', rank > 1 ? h('small', ` Rang ${rank}`) : null), h('p', d?.desc(rank) ?? 'Seine Wirkung bleibt dir verborgen.'))); };
+  const boonRow = (id: string, rank: number): Child => { const d = Boons.find(id); return h('div.rest-boon', { style: `--c:${d ? ELEMENT_COLOR[d.element] : 'var(--gold)'}` }, h('span.boon-coin', engraved(d?.icon ?? 'eclipse', d?.element)), h('div', h('b', d?.name ?? 'Namenloser Segen', rank > 1 ? h('small', ` Rang ${rank}`) : null), h('p', d ? tight(d.desc(rank)) : 'Seine Wirkung bleibt dir verborgen.'))); };
   const sync = () => {
     const l = loot(); if (!inRun) return; setText(time, clock(run.time)); setText(kills, num(l?.kills ?? 0)); setText(xp, num(l?.xp ?? 0)); setText(items, num(l?.items.length ?? 0));
     const res = RESOURCE_IDS.filter((k) => (l?.resources[k] ?? 0) >= 1), sk = res.map((k) => `${k}${Math.floor(l!.resources[k]!)}`).join();
     if (sk !== shownSupplies || !supplies.firstChild) { shownSupplies = sk; supplies.replaceChildren(...(res.length ? res.map((k) => supply(k, l!.resources[k]!)) : [h('li.dim', 'Noch nichts gesammelt.')])); }
     const own = run.boons[s.localId] ?? [], bk = own.map((b) => b.id + b.rank).join();
-    if (bk !== shownBoons || !boons.firstChild) { shownBoons = bk; boons.replaceChildren(...(own.length ? own.map((b) => boonRow(b.id, b.rank) as Node) : [h('p.dim', 'Noch kein Segen. Schlüsselkämpfe und Schreine bieten sie an.')])); }
+    if (bk !== shownBoons || !boons.firstChild) { shownBoons = bk; boons.replaceChildren(...(own.length ? own.map((b) => boonRow(b.id, b.rank) as Node) : [h('p.dim', 'Noch kein Segen. Geräumte Orte und Schreine bieten sie an.')])); }
   };
   const journal = (): Child => [
     h('header', h('h3', region?.name ?? 'Expedition'), h('p.dim', `${DIFFICULTY_NAME[run.difficulty]}${run.objective ? ` · ${run.objective}` : ''}`)),
@@ -51,19 +52,19 @@ export function pausePanel(ui: Ui, _arg?: string): View {
   /** In der Zuflucht: der Wanderer, sein Vorrat und die nächsten Ziele. */
   const hearth = (): Child => {
     const c = app.character; if (!c) return null; const cls = Classes.find(c.classId), need = xpForLevel(c.level), max = c.level >= MAX_LEVEL, goals = goalList(app.profile, c).filter((g) => !g.done).sort((a, b) => b.progress / b.target - a.progress / a.target).slice(0, 3), stock = RESOURCE_IDS.filter((k) => app.profile.resources[k] > 0);
-    return [h('header', h('h3', c.name), h('p.dim', `${cls?.name ?? ''} · Stufe ${c.level}`), max ? null : h('div.rest-xp', bar(c.xp / need), h('small', `${num(c.xp)} von ${num(need)} Erfahrung`))),
+    return [h('header', h('h3', c.name), h('p.dim', `${cls?.name ?? ''} · Level ${c.level}`), max ? null : h('div.rest-xp', bar(c.xp / need), h('small', `${num(c.xp)} von ${num(need)} Erfahrung`))),
       h('h4', 'Vorräte'), stock.length ? h('ul.rest-supplies', stock.map((k) => supply(k, app.profile.resources[k]))) : h('p.dim', 'Das Lager ist leer. Expeditionen füllen es.'), goals.length ? [h('h4', 'Nächste Ziele'), h('ul.rest-goals', goals.map((g) => h('li', engraved(g.icon), h('div', h('b', g.name), h('small', g.desc), bar(g.progress / g.target)), h('span.tnum', `${num(g.progress)}/${num(g.target)}`))))] : null];
   };
   sync();
 
-  const note = s.role === 'solo' ? null : h('p.rest-note', icon('warn'), h('span', inRun ? 'Zu zweit steht die Welt nicht still. Sucht euch einen sicheren Ort.' : 'Zu zweit steht die Welt nicht still, während du hier bist.'));
+  const note = s.role === 'solo' ? null : h('p.rest-note', icon('duo'), h('span', inRun ? 'Zu zweit steht die Welt nicht still. Sucht euch einen sicheren Ort.' : 'Zu zweit steht die Welt nicht still, während du hier bist.'));
   const el = frame(ui, { title: 'Rast', icon: 'campfire', cls: 'rest' }, [
     h('nav.rest-menu', btn(ui, 'Weiter', () => ui.closeAll(), { tone: 'primary', icon: 'campfire', fk: 'rest-go' }), note,
       h('div.rest-list', go('Inventar', 'bag', 'inventory'), go('Charakter', 'character', 'character'), go('Karte', 'map', 'map'), go('Einstellungen', 'gear', 'settings'), go('Wegweiser', 'book', 'guide'),
         !inRun && s.role === 'solo' ? h('button.rest-entry', { type: 'button', onclick: () => { ui.click(); leave(() => app.go('lobby')); } }, icon('duo'), h('span', 'Koop')) : null),
       h('div.rest-end', inRun ? h('button.rest-entry.risky', { type: 'button', disabled: client, onclick: () => { ui.click(); abandon(); } }, icon('flag'), h('span', 'Expedition aufgeben', client ? h('small', 'Das entscheidet der Gastgeber.') : null)) : null,
         h('button.rest-entry', { type: 'button', onclick: () => { ui.click(); leave(); } }, icon('door'), h('span', s.role === 'solo' ? 'Zum Titel' : 'Verlassen')))),
-    h('section.rest-journal.sheet.paper', h('div.scroll', { 'data-keep': 'journal' }, inRun ? journal() : hearth()))]);
+    h('section.rest-journal', h('div.scroll', { 'data-keep': 'journal' }, inRun ? journal() : hearth()))]);
   if (ui.input.device !== 'touch') requestAnimationFrame(() => el.querySelector<HTMLElement>('[data-fk="rest-go"]')?.focus({ preventScroll: true }));
   let t = 0; return { el, update: sync, frame: (dt) => { if (s.role !== 'solo' && (t += dt) > 0.5) { t = 0; sync(); } } };
 }
