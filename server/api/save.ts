@@ -28,7 +28,7 @@ export function saveRoutes(helper: Helper, now?: Clock): [string, Route][] {
     }],
     ['POST save/keep', async (c): Promise<ApiRoutes['POST save/keep']['out']> => { const l = await c.login(); limit(l.accountId); return helper.saveKeep(l.accountId, await envelope(c), c.device); }],
     ['GET saves', async (c): Promise<ApiRoutes['GET saves']['out']> => helper.saveList((await c.login()).accountId)],
-    ['POST saves/restore', async (c): Promise<ApiRoutes['POST saves/restore']['out']> => { const l = await c.login(), b = await c.json<ApiRoutes['POST saves/restore']['in']>(); limit(l.accountId); return helper.saveRestore(l.accountId, whole(b.rev), whole(b.base), c.device); }],
+    ['POST saves/restore', async (c): Promise<ApiRoutes['POST saves/restore']['out']> => { const l = await c.login(), b = await c.json<ApiRoutes['POST saves/restore']['in']>(); limit(l.accountId); return helper.saveRestore(l.accountId, whole(b.rev), whole(b.base), c.device, b.account === undefined ? undefined : String(b.account)); }],
     ['GET runs/unseen', async (c): Promise<ApiRoutes['GET runs/unseen']['out']> => helper.runUnseen((await c.login()).accountId)],
     ['POST runs/seen', async (c) => { const l = await c.login(), b = await c.json<ApiRoutes['POST runs/seen']['in']>(); if (!Array.isArray(b.runIds) || !b.runIds.every((x) => typeof x === 'string' && x.length <= 64)) throw FAULT.request(); await helper.runSeen(l.accountId, b.runIds); return undefined; }],
   ];

@@ -57,7 +57,7 @@ export interface ApiRoutes {
   /** Rumpf: Hülle als Text (gzip erlaubt); Basisfassung im Kopf If-Match, 0 = noch keine; Grund im Kopf X-Save-Reason */ 'PUT save': { in: { base: number; reason: 'client' | 'adopt' | 'resolve'; envelope: string }; out: { rev: number } };
   /** Bewahrt den unterlegenen Stand eines Konflikts auf, ohne den aktuellen zu ändern */ 'POST save/keep': { in: { envelope: string }; out: { rev: number } };
   'GET saves': { in: void; out: SaveVersion[] };
-  'POST saves/restore': { in: { rev: number; base: number }; out: { rev: number } };
+  /** `account`: öffentliche Kennung des erwarteten Kontos; ein anderes Fenster kann sich inzwischen anders angemeldet haben */ 'POST saves/restore': { in: { rev: number; base: number; account?: string }; out: { rev: number } };
   'GET runs/unseen': { in: void; out: RunReceipt[] };
   'POST runs/seen': { in: { runIds: string[] }; out: void };
 }

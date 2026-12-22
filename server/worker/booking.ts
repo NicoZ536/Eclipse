@@ -39,7 +39,7 @@ export class Booking {
       const { profile, envelopeRev } = this.saves.profile(accountId), c = profile.characters.find((x) => x.id === r.character_id); if (!c) throw FAULT.missing();
       const t = this.now(), phase = share.outcome === 'victory' ? 'victory' : share.outcome === 'disconnected' ? 'lost' : 'failed';
       const summary = bookRun(profile, c, { phase, run: { ...share.run, regionId: r.region, difficulty: r.difficulty, seed: r.seed }, loot: share.loot, story: share.story }); profile.updatedAt = t;
-      const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(profile, Math.max(envelopeRev + 1, t), 'server', t))), 'run', null, 'run');
+      const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(profile, Math.max(envelopeRev + 1, t), this.saves.mark(accountId), t))), 'run', null, 'run');
       this.db.run("UPDATE run_results SET state='booked', payload=NULL, summary=?, rev=? WHERE run_id=? AND account_id=?", JSON.stringify(summary), rev, runId, accountId);
       this.db.run('UPDATE runs SET ended_at=coalesce(ended_at,?), outcome=coalesce(outcome,?) WHERE id=?', t, share.outcome, runId); return this.receipt(this.row(runId, accountId)!);
     });

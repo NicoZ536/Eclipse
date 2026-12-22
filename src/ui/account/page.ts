@@ -89,7 +89,7 @@ function active(ui: Ui): Active {
   // ---- Zugang und Abschied
   const own = () => { if (account.state.choice) return void desk(ui).decide(); if (!account.offerLocal()) return ui.toast('Auf diesem Gerät liegt kein weiterer Stand.'); void desk(ui).decide(); };
   const leave = task(ui, 'Abmelden', 'Wird abgemeldet …', 'door', async () => {
-    if (app.session && !await ui.confirm({ title: 'Abmelden?', text: 'Die laufende Reise endet. Was du erlebt hast, wird zuvor gesichert.', yes: 'Abmelden' })) return;
+    if (app.session && !await ui.confirm({ title: 'Abmelden?', text: 'Die laufende Reise endet. Was du erlebt hast, wird zuvor gesichert.', yes: 'Abmelden' })) return; if (app.session) app.quitToTitle(); // rechnet die Reise ab; der Stand geht dann noch vor dem Abmelden zum Konto
     let r = await account.logout(); if (!r.ok && r.code === 'offline') { if (!await ui.confirm({ title: 'Noch nicht alles ist gesichert', text: 'Trotzdem abmelden? Der Rest bleibt auf diesem Gerät, bis du dich hier wieder anmeldest.', yes: 'Trotzdem abmelden', no: 'Bleiben', danger: true })) return; r = await account.logout(true); }
     if (r.ok) ui.toast('Abgemeldet.', 'info'); else refuse(r);
   }, { fk: 'acc-leave' });
