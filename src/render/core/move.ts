@@ -57,7 +57,7 @@ void moveVert(inout vec3 p,inout vec3 n,vec3 A,mat3 M,vec2 uv){
  else if(k==5){ float T=t*w*2.; p+=a*vec3(.3*sin(T*.7+ph*1.9),sin(T*1.1+ph),.3*cos(T*.6+ph*.7)); }
  else if(k==6||k==7){ float o=(w-.5)*4.*t*uMotion,c=cos(o),s=sin(o); if(k==6){ vec3 q=M*vec3(uv.x,0.,uv.y); p+=vec3(q.x*c+q.z*s-q.x,0.,q.z*c-q.x*s-q.z); n=vec3(n.x*c+n.z*s,n.y,n.z*c-n.x*s); } else p+=M*vec3(uv.x*c-uv.y*s-uv.x,uv.x*s+uv.y*c-uv.y,0.); p.y+=a*sin(t*.9+ph); }
  else if(k<11){ vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]); n=vec3(0.,1.,0.);
-  if(k==8){ float s=uv.y,y=p.y,v=t*w*2.; p.xz+=a*s*s*vec2(.8,-.5)*(.5+.9*g)*W+s*vec2(sin(y*3.6-v*2.6+ph),cos(y*3.1-v*2.2+ph*1.7))*.2; float c=.5+.5*sin(y*7.5-v*5.4+ph*2.); p+=R*uv.x*smoothstep(0.,.16,s)*(1.-s*s)*mix(.5+.5*c,smoothstep(.3,.85,c),smoothstep(.1,.55,s)); }
+  if(k==8){ float s=uv.y,y=p.y,v=t*w*2.; p.xz+=a*s*s*vec2(.8,-.5)*(.5+.9*g)*W+s*vec2(sin(y*3.6-v*2.6+ph),cos(y*3.1-v*2.2+ph*1.7))*.2; float c=.5+.5*sin(y*7.5-v*5.4+ph*2.); p+=R*uv.x*smoothstep(0.,.2,s)*(1.-s*s*s)*mix(.6+.4*c,smoothstep(.12,.6,c),smoothstep(.2,.8,s)); }
   else { vec3 U=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); float q=t*(k==9?.42+.3*fract(aMove.z*7.3):.13)+ph*.61,i=floor(q),z,e=i*2.4+ph; q-=i; p.y+=w*4.*q*(1.3-.3*q); p.xz+=a*q*vec2(sin(e+q*5.),cos(e*1.3+q*4.))+vec2(.5,-.3)*q*q*w*g*W*uMotion; z=smoothstep(0.,.08,q)*(1.-q)*uMotion; p+=(R*uv.x+U*uv.y)*z; } } }
 vec2 moveShine(vec3 A){ float s=.5+.5*sin(uTime*aMove.w*4.2-aMove.z*6.2832+A.x*1.7+A.z*2.3); s*=s; return vec2(aMove.y*aMove.y*mix(.3,1.,uMotion),s*s); }
 `;

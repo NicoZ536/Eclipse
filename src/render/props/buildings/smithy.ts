@@ -42,7 +42,7 @@ export function buildSmithy(k: Kit, v: number) {
     stack(k, pal.stone, { x: fx, z: fz - 0.12, y0: 3.45, y1: top, w: 1.02, d: 0.92, w1: 0.9, d1: 0.84, rows: Math.round((top - 3.45) / 0.48), len: 0.72, depth: 0.07 }); slab(k, 1.2, 0.18, 1.12, fx, top, fz - 0.12, pal.trim, { bevel: 0.05 });
     if (v > 1) for (const s of [-1, 1]) slab(k, 0.2, 0.36, 0.86, fx + s * 0.44, top + 0.18, fz - 0.12, pal.stoneB); if (v > 1) slab(k, 1.25, 0.1, 1.12, fx, top + 0.54, fz - 0.12, pal.trim, { rz: 0.05 });
     slab(k, 0.62, 0.06, 0.56, fx, top + 0.17, fz - 0.12, v > 1 ? k.glow('#ff6a1e', 0.9, { flicker: true }) : { c: '#4a4442', lo: '#2a2626' });
-    k.smoke(fx, top + (v > 1 ? 0.66 : 0.25), fz - 0.12, [0, 1.6, 2, 2.4][v]!, 0.24, 2);
+    k.smoke(fx, top + (v > 1 ? 0.66 : 0.25), fz - 0.12, [0, 1.6, 2, 2.4][v]!, 0.24, 1);
     if (v === 1) beam(k, [fx + 0.62, 2.35, fz + 0.55], [fx + 0.5, 3.9, fz + 0.4], 0.12, 0.1, pal.wood);
     if (v > 1) for (const y of [3.7, 4.55]) for (const s of [0, 1, 2, 3]) { const a = (s * Math.PI) / 2, w = s % 2 ? 0.98 : 1.1, d = s % 2 ? 0.56 : 0.52; slab(k, w + 0.06, 0.1, 0.06, fx + Math.sin(a) * d, y, fz - 0.12 + Math.cos(a) * d, v > 2 ? pal.gold : pal.iron, { ry: a }); }
   } else { k.debris(9, 0.9, pal.stoneB, 0.18, 0.42, fx + 0.2, fz + 1.9); }

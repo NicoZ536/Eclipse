@@ -31,9 +31,9 @@ export class Kit {
       this.g.add(p, { ...this.glow(o.c ?? '#ffb347', 1), noAo: true, move: { kind: o.slow ? 'spore' : 'spark', a: (o.r ?? 0.12) * 0.8 + 0.04, ph: (i * 0.618 + (o.seed ?? 0) * 0.17) % 1, d: (o.h ?? 1.2) * (0.75 + ((i * 0.377) % 1) * 0.5) } }); } return this;
   }
   /** Rauch als gestochene Schwaden: schmale Bänder, die sich zur Kamera drehen, sich kräuseln und oben in Striche zerfallen */
-  smoke(x: number, y: number, z: number, h: number, w = 0.1, n = 2, c = '#a6a3b6') {
-    const S = 12; for (let i = 0; i < n; i++) { const p = new Part(), H = h * (1 - i * 0.22), W = w * (1.5 - i * 0.5), a = i * 2.6 + x, y1 = y + i * h * 0.16; for (let j = 0; j < S; j++) { const u = j / S, q = (j + 1) / S, V = (t: number) => p.vert(x + Math.sin(a) * w * i, y1 + t * H, z + Math.cos(a) * w * i), b = V(u); V(u); V(q); V(q); p.f.push(b, b + 1, b + 2, b, b + 2, b + 3); p.uv.push(-W / 2, u, W / 2, u, W / 2, q, -W / 2, u, W / 2, q, -W / 2, q); }
-      this.g.add(p, { c, lo: c, vary: 0, edge: 0, noAo: true, glow: 0.16, y0: y - 9, y1: y, move: { kind: 'smoke', a: 0.16 + h * 0.1, ph: (i * 0.37 + x * 0.21 + z * 0.13 + 4) % 1, d: 0.8 } }); } return this;
+  smoke(x: number, y: number, z: number, h: number, w = 0.1, n = 2, c = '#837c8c') {
+    const S = 12; for (let i = 0; i < n; i++) { const p = new Part(), H = h * (1 - i * 0.22), W = w * (2.3 - i * 0.7), a = i * 2.6 + x, y1 = y + i * h * 0.16; for (let j = 0; j < S; j++) { const u = j / S, q = (j + 1) / S, V = (t: number) => p.vert(x + Math.sin(a) * w * i, y1 + t * H, z + Math.cos(a) * w * i), b = V(u); V(u); V(q); V(q); p.f.push(b, b + 1, b + 2, b, b + 2, b + 3); p.uv.push(-W / 2, u, W / 2, u, W / 2, q, -W / 2, u, W / 2, q, -W / 2, q); }
+      this.g.add(p, { c, lo: c, vary: 0, edge: 0, noAo: true, glow: 0.22, y0: y - 9, y1: y, move: { kind: 'smoke', a: 0.16 + h * 0.1, ph: (i * 0.37 + x * 0.21 + z * 0.13 + 4) % 1, d: 0.8 } }); } return this;
   }
   /** verwitterter Quader; x/z Mitte, y Unterkante */
   block(w: number, h: number, d: number, x: number, y: number, z: number, k: Paint, o: { ry?: number; rx?: number; rz?: number; bevel?: number; rough?: number; segs?: number } = {}) {
