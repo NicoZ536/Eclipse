@@ -1,0 +1,81 @@
+/** Absenktabelle als Daten, docs/SOUNDDESIGN.md, 5.4. Je Bus gilt die stärkste Absenkung, nie die Summe, nie unter FLOOR. */
+export const DUCK_BUSES = ['own', 'danger', 'boss', 'foe', 'ally', 'world', 'hall', 'music'] as const;
+export type DuckBus = (typeof DUCK_BUSES)[number];
+export const FLOOR = -14;
+/** Grenzfrequenz des Hintergrundfilters (Welt, Hall, Fremdes, Musik), wenn nichts dämpft */ export const OPEN_HZ = 20000;
+
+export interface DuckRow {
+  /** dB je Bus */ db: Partial<Record<DuckBus, number>>;
+  /** Zeiten in s; hold null = offen, bis `release` kommt */ in: number; hold: number | null; out: number;
+  /** Tiefpass auf dem Hintergrund in Hz */ lowpass?: number;
+}
+const back = (world: number, music: number, ally = 0, foe = 0) => ({ world, hall: world, music, ally, foe });
+export const DUCKS = {
+  /** Gefahr gilt mir, bis zum Einschlag */ danger: { db: { ...back(-5, -4, -10, -7), own: -2, boss: -4 }, in: 0.015, hold: null, out: 0.15 },
+  /** Rot, „jetzt ausweichen“ */ dangerGo: { db: { ...back(-7, -6, -14, -10), own: -3, boss: -5 }, in: 0.01, hold: 0.28, out: 0.15 },
+  heavyHit: { db: back(-3, -2, -5, -3), in: 0.005, hold: 0.1, out: 0.12 },
+  heavyHurt: { db: back(-4, -4, -8, -6), in: 0.005, hold: 0.16, out: 0.2 },
+  parry: { db: back(-7, -7, -7, -7), in: 0.005, hold: 0.22, out: 0.15 },
+  parryHeavy: { db: back(-10, -10, -10, -10), in: 0.005, hold: 0.35, out: 0.2 },
+  dodgePerfect: { db: back(-9, -9, -9), in: 0.03, hold: 0.25, out: 0.2, lowpass: 1200 },
+  downed: { db: back(-9, -9, -9), in: 0.08, hold: null, out: 0.5, lowpass: 1200 },
+  ultimate: { db: back(-8, -8, -12, -10), in: 0.08, hold: null, out: 0.5 },
+  bossChannel: { db: back(-4, -4, -6), in: 0.3, hold: null, out: 0.4 },
+  bossCall: { db: back(-10, FLOOR, -12, -10), in: 0.06, hold: 0.9, out: 0.6 },
+  accent: { db: back(-3, -4), in: 0.04, hold: null, out: 0.3 },
+  speech: { db: back(-4, -6, -4, -2), in: 0.08, hold: null, out: 0.6 },
+  legendary: { db: back(-5, -5), in: 0.04, hold: 1.2, out: 2 },
+  mythic: { db: back(-9, -9), in: 0.04, hold: 1.2, out: 2 },
+  window: { db: back(-6, -3), in: 0.2, hold: null, out: 0.2, lowpass: 2500 },
+  pause: { db: back(-12, -9), in: 0.2, hold: null, out: 0.2, lowpass: 2500 },
+} satisfies Record<string, DuckRow>;
+export type DuckName = keyof typeof DUCKS;
+
+interface Active { name: DuckName; row: DuckRow; at: number; end: number }
+export type DuckHandle = Active;
+/** Anteil 0..1 der vollen Absenkung zur Zeit t; geradlinig in dB */
+function share(a: Active, t: number): number {
+  if (t <= a.at) return 0; if (t < a.at + a.row.in) return (t - a.at) / a.row.in;
+  return t <= a.end ? 1 : Math.max(0, 1 - (t - a.end) / a.row.out);
+}
+/** Schreibbare Seite eines AudioParam */
+export type DuckParam = Pick<AudioParam, 'cancelScheduledValues' | 'setValueAtTime' | 'exponentialRampToValueAtTime'>;
+
+/** Plant alle Absenkungen auf der Uhr des AudioContext, darum unabhängig vom Bildtakt. */
+export class Ducking {
+  private active: Active[] = [];
+  constructor(private params: Partial<Record<DuckBus, DuckParam>>, private filter: DuckParam | null, private clock: () => number) {}
+
+  /** hold in s ersetzt den Wert der Tabelle. Läuft dieselbe Zeile schon, wird sie nur verlängert. */
+  trigger(name: DuckName, hold?: number, delay = 0): DuckHandle {
+    const row: DuckRow = DUCKS[name], now = this.clock(), at = now + delay, time = hold ?? row.hold, end = time === null ? Infinity : at + Math.max(time, 0) + row.in;
+    this.active = this.active.filter((a) => a.end + a.row.out > now); const same = this.active.find((a) => a.name === name && a.end >= at && a.at <= at);
+    if (same && end !== Infinity) { if (end > same.end) { same.end = end; this.plan(row, now); } return same; }
+    const a: Active = { name, row, at, end }; this.active.push(a); this.plan(row, now); return a;
+  }
+  /** Beendet eine offene Absenkung; `after` s Nachlauf */
+  release(h: DuckHandle | null | undefined, after = 0) { const now = this.clock(), end = Math.max(now, h?.at ?? 0) + after; if (h && h.end > end) { h.end = Math.max(end, h.at + h.row.in); this.plan(h.row, now); } }
+  /** Schaltet eine offene Zeile nach Lage ein und aus */
+  hold(name: DuckName, on: boolean) { const a = this.active.find((x) => x.name === name && x.end === Infinity); if (on && !a) this.trigger(name); else if (!on && a) this.release(a); }
+  clear() { const now = this.clock(); for (const a of this.active) if (a.end > now) a.end = Math.max(now, a.at); for (const b of DUCK_BUSES) this.write(this.params[b], now, (t) => this.level(b, t), (v) => 10 ** (v / 20)); this.darken(now); }
+
+  /** Absenkung in dB zur Zeit t */
+  level(bus: DuckBus, t = this.clock()): number { let min = 0; for (const a of this.active) min = Math.min(min, (a.row.db[bus] ?? 0) * share(a, t)); return Math.max(FLOOR, min); }
+  /** Grenzfrequenz des Hintergrunds zur Zeit t */
+  cutoff(t = this.clock()): number { return OPEN_HZ * 2 ** this.octaves(t); }
+  private octaves(t: number) { let min = 0; for (const a of this.active) if (a.row.lowpass) min = Math.min(min, Math.log2(a.row.lowpass / OPEN_HZ) * share(a, t)); return min; }
+
+  private plan(row: DuckRow, now: number) { for (const b of DUCK_BUSES) if (row.db[b]) this.write(this.params[b], now, (t) => this.level(b, t), (v) => 10 ** (v / 20)); if (row.lowpass) this.darken(now); }
+  private darken(now: number) { this.write(this.filter ?? undefined, now, (t) => this.octaves(t), (v) => OPEN_HZ * 2 ** v); }
+  /** Knickpunkte aller Hüllkurven, dazwischen Geraden in dB: genau das, was exponentialRamp zieht. Wo zwei sich schneiden, hilft ein Zwischenpunkt. */
+  private write(p: DuckParam | undefined, now: number, level: (t: number) => number, unit: (v: number) => number) {
+    if (!p) return; const times = [now];
+    for (const a of this.active) for (const t of [a.at, a.at + a.row.in, a.end, a.end + a.row.out]) if (t > now && t < Infinity) times.push(t);
+    times.sort((x, y) => x - y); p.cancelScheduledValues(now); p.setValueAtTime(unit(level(now)), now);
+    for (let i = 1; i < times.length; i++) {
+      const a = times[i - 1]!, b = times[i]!; if (b - a < 1e-4) continue;
+      if (this.active.length > 1) for (let k = 1; k < 4; k++) { const t = a + ((b - a) * k) / 4; p.exponentialRampToValueAtTime(unit(level(t)), t); }
+      p.exponentialRampToValueAtTime(unit(level(b)), b);
+    }
+  }
+}

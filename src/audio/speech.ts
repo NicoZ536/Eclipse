@@ -1,9 +1,11 @@
 import { hashString } from '../core/rng';
-import { MANIFEST } from './manifest';
+import { MANIFEST, VOICE_SEND } from './manifest';
 import { SoundCache } from './sounds';
 
 export const voiceKey = (text: string) => hashString(text).toString(36);
-/** höchstens so viele dekodierte Zeilen und Bytes im Speicher (rund 1 MB je 5 s) */ const LINES = 6, BYTES = 12 * 1024 * 1024;
+/** höchstens so viele dekodierte Zeilen und Bytes im Speicher; Sprache kommt mit 24 kHz aus (rund 0,5 MB je 5 s) */ const LINES = 6, BYTES = 3 * 1024 * 1024, RATE = 24000;
+/** Aufnahmen liegen bei −18,5 LUFS, Ziel sind −19; mono aus beiden Lautsprechern zählt doppelt. */ const LEVEL = 10 ** (-0.5 / 20) * Math.SQRT1_2;
+/** Hall unter laufender Sprache tritt um 6 dB zurück; Vorlauf des Raums in s */ const UNDER = -6, PRE = 0.025, SEND = -20;
 /** So lange nach dem Ende wiederholt sich dieselbe Dialogzeile nicht (der Händler bietet nach jedem Kauf neu an). */ const FRESH = 12;
 /** Ein Zuruf, der erst nach dieser Zeit geladen ist, passt nicht mehr zur Lage. */ const STALE = 4;
 
@@ -14,7 +16,9 @@ export class Speech {
   /** ID des Dialogs, dessen Stimme lädt oder läuft */ private talk: string | null = null;
   /** Rang des ladenden oder laufenden Zurufs, 0 = keiner */ private rank = 0;
   /** zuletzt gesprochene Dialogzeile und wann sie verklang */ private said = { text: '', at: 0 };
-  constructor(private ctx: AudioContext, private out: AudioNode, base: string) { this.cache = new SoundCache(base, ctx, LINES, BYTES); }
+  /** `hall`: Zubringer für den Raum, in dem gesprochen wird */
+  constructor(private ctx: AudioContext, private out: AudioNode, base: string, private hall: AudioNode | null = null) { this.cache = new SoundCache(base, ctx, LINES, BYTES); }
+  get bytes() { return this.cache.bytes; }
   /** Es ist gerade eine Stimme zu hören. */ get active() { return !!this.playing; }
   get dialog() { return this.talk; }
 
@@ -36,9 +40,10 @@ export class Speech {
   }
   private async start(text: string, vol: number, dialog: string | null, rank: number) {
     const f = MANIFEST.voice[voiceKey(text)]; if (!f) return; const id = ++this.id, asked = this.ctx.currentTime; this.talk = dialog; this.rank = rank;
-    const b = await this.cache.load(f); if (id !== this.id) return;
+    const b = await this.cache.load(f, RATE); if (id !== this.id) return;
     if (!b || (rank && this.ctx.currentTime - asked > STALE)) { this.talk = null; this.rank = 0; return; }
-    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), p = { src, gain }; gain.gain.value = vol; src.buffer = b; src.connect(gain); gain.connect(this.out); this.playing = p;
+    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), p = { src, gain }; gain.gain.value = vol * LEVEL; src.buffer = b; src.connect(gain); gain.connect(this.out);
+    if (this.hall) { const wet = this.ctx.createGain(), late = this.ctx.createDelay(0.1); late.delayTime.value = PRE; wet.gain.value = 10 ** (((VOICE_SEND[voiceKey(text)] ?? SEND) + UNDER) / 20); gain.connect(wet).connect(late).connect(this.hall); } this.playing = p;
     src.onended = () => { gain.disconnect(); if (this.playing === p) { if (this.talk !== null) this.said.at = this.ctx.currentTime; this.playing = null; this.talk = null; this.rank = 0; } }; src.start();
   }
 }

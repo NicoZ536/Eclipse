@@ -1,65 +1,58 @@
+import { Bank } from './bank';
+import { PRIO, type Cue, type Point } from './desk';
 import { MANIFEST } from './manifest';
-import { gainOf, throttleOf } from './mix';
-import { SoundCache, onset } from './sounds';
+import { Limits, SEND, infoOf, levelOf, limitsOf } from './mix';
+import type { Mixer } from './mixer';
+import { onset } from './sounds';
+import { FAR_RANGE, RANGE, airHz, dbToGain, distanceGain, panOf, wetBoost } from './space';
 import { RECIPES, renderRecipe } from './synth';
+import { FADE, GROUP_OF, SLOTS, SLOTS_SMALL, admit, type Running } from './voices';
 
-/** Vorrang: Beiwerk (Schritte, fremde Hiebe) · Normales · Eigenes und Boss · Lebenswichtiges (Warnung, eigener Treffer, Parade) */
-export const PRIO = { back: 0, normal: 1, own: 2, key: 3 } as const;
-export type Prio = (typeof PRIO)[keyof typeof PRIO];
-export interface Point { x: number; z: number }
-/** Ein Klangauftrag. at = Weltposition, ohne Angabe mittig und voll. fallback = Ersatzklang, solange name nicht verfügbar ist. */
-export interface Cue { name: string; vol: number; prio: Prio; at?: Point; rate?: number; fallback?: string }
+export { PRIO, type Cue, type Point, type Prio } from './desk';
+/** Mono aus beiden Lautsprechern wäre 3 dB lauter als über den Panoramaregler. */ const CENTER = Math.SQRT1_2;
+/** Streuung je Anschlag */ const RATE = 0.04, LEVEL = 1.5;
 
-export const MAX_VOICES = 26;
-/** Beiwerk und Normales unter Sprache: rund −5 dB */ export const TALK_DUCK = 0.56;
-/** So viele Stimmen darf eine Stufe höchstens belegen, damit Beiwerk nie alles füllt. */
-const SHARE: Record<Prio, number> = { 0: 7, 1: 14, 2: 22, 3: MAX_VOICES };
-/** gleicher Klang höchstens so oft zugleich */ const SAME = 4;
-/** Obergrenze für dekodierte Klänge (rund 0,19 MB je Sekunde bei 48 kHz); auf dem iPhone beendet Safari sonst den Tab. */
-export const SFX_BYTES = 24 * 1024 * 1024;
-
-export interface Running { name: string; prio: Prio; vol: number; start: number }
-/** Darf ein neuer Klang spielen? Liefert true, false oder die Stimme, die dafür weichen muss. */
-export function admit<T extends Running>(running: readonly T[], c: { name: string; prio: Prio; vol: number }): T | boolean {
-  const oldest = (l: readonly T[]) => l.reduce<T | null>((m, v) => (!m || v.start < m.start ? v : m), null);
-  const same = running.filter((v) => v.name === c.name); if (same.length >= SAME) { const v = oldest(same)!; return v.prio <= c.prio && v.vol <= c.vol * 1.5 ? v : false; }
-  if (running.filter((v) => v.prio <= c.prio).length < SHARE[c.prio] && running.length < MAX_VOICES) return true;
-  const low = running.reduce<T | null>((m, v) => (!m || v.prio < m.prio || (v.prio === m.prio && v.vol < m.vol) ? v : m), null)!;
-  if (low.prio < c.prio) return low; if (low.prio > c.prio || c.prio === PRIO.back) return false;
-  return low.vol < c.vol ? low : c.prio === PRIO.key ? oldest(running.filter((v) => v.prio === low.prio)) ?? false : false;
-}
-
-interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; until: number }
-/** Spielt kurze Klänge: räumlich zum Helden, mit begrenzter Stimmenzahl und Vorrang. */
+interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; until: number }
+/** Spielt kurze Klänge: räumlich zum Helden, mit festen Plätzen je Gruppe und Bündelung. */
 export class Player {
-  readonly cache: SoundCache; readonly ear: Point = { x: 0, z: 0 };
-  private synth = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private voices: Voice[] = [];
-  /** Beiwerk und Normales; taucht für einen Augenblick ab, wenn Lebenswichtiges erklingt */ private back: GainNode;
-  /** derselbe Zweig unter einer Sprechstimme; eigener Regler, damit sich beide Absenkungen nicht stören */ private under: GainNode; private talking = false;
-  constructor(private ctx: AudioContext, private out: AudioNode, base: string, private yaw: () => number) { this.cache = new SoundCache(base, ctx, Infinity, SFX_BYTES); this.back = ctx.createGain(); this.under = ctx.createGain(); this.back.connect(this.under); this.under.connect(out); }
-  /** Solange jemand spricht, treten Beiwerk und Normales zurück. Eigenes, Boss, Warnung und Parade bleiben voll. */
-  talk(on: boolean) { if (on === this.talking) return; this.talking = on; this.under.gain.setTargetAtTime(on ? TALK_DUCK : 1, this.ctx.currentTime, on ? 0.08 : 0.35); }
+  readonly ear: Point = { x: 0, z: 0 }; /** weniger Plätze auf dem Handy */ small = false;
+  /** Holt einen Klang, der beim Erklingen fehlt. Audio.ts stellt ihn im Kampf hinten an, statt sofort zu dekodieren. */ fetch = (name: string): void => { void this.bank.load(name); };
+  private synth = new Map<string, AudioBuffer>(); private limits = new Limits(); private voices: Voice[] = []; private told = new Set<string>();
+  constructor(private ctx: BaseAudioContext, private mixer: Mixer, readonly bank: Bank, private yaw: () => number) {}
+  /** laufende Stimmen */ get active(): readonly Running[] { return this.voices; }
 
-  /** Zufällige geladene Variante; fehlende werden nachgeladen. Ohne Datei der prozedurale Klang. */
-  buffer(name: string): AudioBuffer | null {
-    const files = MANIFEST.sfx[name];
-    if (files?.length) { const ready = files.filter((f) => this.cache.has(f) || (void this.cache.load(f), false)); if (ready.length) return this.cache.get(ready[Math.floor(Math.random() * ready.length)]!); }
-    const r = RECIPES[name]; if (!r) return null; let b = this.synth.get(name); if (!b) this.synth.set(name, (b = renderRecipe(this.ctx, r))); return b;
+  /** Fassung aus der Bank; fehlende werden nachgeladen. Bis dahin und ohne Datei der prozedurale Klang, sofern es einen gibt. */
+  private take(name: string): { buffer: AudioBuffer; db: number } | null {
+    const files = MANIFEST.sfx[name], got = this.bank.pick(name); if (got) return { buffer: got.buffer, db: levelOf(name, got.take) };
+    if (files?.length) this.fetch(name); const r = RECIPES[name];
+    if (r) { let b = this.synth.get(name); if (!b) this.synth.set(name, (b = renderRecipe(this.ctx, r))); return { buffer: b, db: levelOf(name) }; }
+    if (!files?.length && !this.told.has(name)) { this.told.add(name); console.warn('Klang fehlt im Verzeichnis:', name); }
+    return null;
   }
-  play(c: Cue) {
-    const { ctx } = this; if (ctx.state !== 'running') return; const now = ctx.currentTime; if (now - (this.last.get(c.name) ?? -9) < throttleOf(c.name)) return;
-    let vol = c.vol * gainOf(c.name), pan = 0;
-    if (c.at) { const dx = c.at.x - this.ear.x, dz = c.at.z - this.ear.z, d = Math.hypot(dx, dz); if (d > 34) return; vol *= 1 / (1 + (d / 11) ** 2); const y = this.yaw(); pan = Math.max(-0.8, Math.min(0.8, (Math.sin(y) * dz - Math.cos(y) * dx) / 16)); }
-    if (vol < 0.01) return; const b = this.buffer(c.name) ?? (c.fallback ? this.buffer(c.fallback) : null); if (!b) return;
-    this.voices = this.voices.filter((v) => v.until > now); // Sicherheitsnetz, falls onended ausbleibt
-    const pick = admit(this.voices, { name: c.name, prio: c.prio, vol }); if (pick === false) return; if (pick !== true) this.cut(pick);
-    this.last.set(c.name, now); const src = ctx.createBufferSource(), gain = ctx.createGain(), rate = (c.rate ?? 1) * (0.94 + Math.random() * 0.12), bus = c.prio >= PRIO.own ? this.out : this.back;
-    src.buffer = b; src.playbackRate.value = rate; gain.gain.value = vol; src.connect(gain);
-    if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; gain.connect(p).connect(bus); } else gain.connect(bus);
-    const v: Voice = { name: c.name, prio: c.prio, vol, start: now, src, gain, until: now + (b.duration || 0.5) / rate + 0.2 }; this.voices.push(v);
-    src.onended = () => { this.voices = this.voices.filter((x) => x !== v); gain.disconnect(); }; src.start(0, onset(b));
-    if (c.prio === PRIO.key) { this.back.gain.setTargetAtTime(0.5, now, 0.01); this.back.gain.setTargetAtTime(1, now + 0.22, 0.12); }
+  /** true, wenn der Klang erklingt */
+  play(c: Cue): boolean {
+    const { ctx, mixer } = this, now = ctx.currentTime; if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') return false;
+    let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = distanceGain(dist, c.far ? FAR_RANGE : RANGE); if (near < 0.01) return false; }
+    if (!this.limits.allow(c.limits ?? limitsOf(c.name), now)) return false;
+    const got = this.take(c.name) ?? (c.fallback ? this.take(c.fallback) : null); if (!got) return false;
+    const tonal = !!infoOf(c.name).tone, vol = dbToGain(got.db + (c.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, start = now + (c.when ?? 0);
+    this.sweep(now); const wish = { name: c.name, group: GROUP_OF[c.bus], prio: c.prio, vol, dist }, room = admit(this.voices, wish, this.small ? SLOTS_SMALL : SLOTS, now);
+    if (room === false) return false; if (room !== true) this.cut(room, now);
+
+    const src = ctx.createBufferSource(), gain = ctx.createGain(), nodes: AudioNode[] = [gain], rate = (c.rate ?? 1) * (tonal ? 1 : 1 + (Math.random() * 2 - 1) * RATE), out = mixer.input(c.bus);
+    src.buffer = got.buffer; src.playbackRate.value = rate; let tail: AudioNode = gain; src.connect(gain); gain.gain.value = vol;
+    if (dist > 5) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = airHz(dist); f.Q.value = 0; tail = tail.connect(f); nodes.push(f); }
+    const wet = c.send ?? SEND[c.bus]; if (wet > 0) { const s = ctx.createGain(); s.gain.value = mixer.wet(wet, wetBoost(dist)); tail.connect(s).connect(mixer.hall); nodes.push(s); }
+    if (c.at && got.buffer.numberOfChannels < 2) { const p = ctx.createStereoPanner(); p.pan.value = panOf(c.at, this.ear, this.yaw()); tail.connect(p).connect(out); nodes.push(p); }
+    else { const p = ctx.createGain(); p.gain.value = got.buffer.numberOfChannels < 2 ? CENTER : 1; tail.connect(p).connect(out); nodes.push(p); }
+    const v: Voice = { ...wish, start, src, gain, nodes, until: start + (got.buffer.duration || 0.5) / rate + 0.2 }; this.voices.push(v);
+    src.onended = () => this.drop(v); src.start(c.when ? start : 0, onset(got.buffer)); return true;
   }
+  private drop(v: Voice) { const i = this.voices.indexOf(v); if (i >= 0) this.voices.splice(i, 1); for (const n of v.nodes) n.disconnect(); }
+  /** Sicherheitsnetz, falls onended ausbleibt */
+  private sweep(now: number) { for (let i = this.voices.length - 1; i >= 0; i--) if (this.voices[i]!.until < now) this.drop(this.voices[i]!); }
   /** Weicht einem wichtigeren Klang; kurz ausgeblendet, damit es nicht knackt. */
-  private cut(v: Voice) { const now = this.ctx.currentTime; this.voices = this.voices.filter((x) => x !== v); v.gain.gain.setTargetAtTime(0, now, 0.012); v.src.stop(now + 0.06); }
+  private cut(v: Voice, now: number) { this.voices.splice(this.voices.indexOf(v), 1); const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + FADE); v.src.stop(now + FADE + 0.005); }
+  /** Alles Laufende verstummt in `s` Sekunden, etwa beim Tod des Bosses. Schon Geplantes bleibt. */
+  silence(s: number) { const now = this.ctx.currentTime; for (const v of this.voices) { if (v.start > now) continue; const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + s); v.src.stop(now + s + 0.005); } }
 }

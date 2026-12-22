@@ -2,21 +2,23 @@ import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
 import { MANIFEST } from '../src/audio/manifest';
-import { LOOPS } from '../src/audio/music';
+import { TRACKS } from '../src/audio/music';
 import { SliceTrack, frameBytes, type Loop } from '../src/audio/track';
 import { Regions } from '../src/sim/registry';
 
-const root = new URL('../public/audio/', import.meta.url), files = [...new Set(Object.values(MANIFEST.music))];
+const root = new URL('../public/audio/', import.meta.url), files = Object.values(TRACKS).flatMap((p) => p.files.map((f): [string, string] => [f, p.files[0]!]));
 
 describe('Musikdateien', () => {
   it('jede angeforderte Musik hat einen Eintrag', () => {
     for (const n of ['title', 'hub', 'victory', 'defeat', 'boss', ...Regions.all().map((r) => r.id), ...Regions.all().flatMap((r) => (r.boss ? [`boss_${r.boss}`] : []))]) expect(MANIFEST.music[n], n).toBeTruthy();
   });
-  it('alle Dateien des Verzeichnisses liegen vor', () => { for (const f of [...Object.values(MANIFEST.sfx).flat(), ...files, ...Object.values(MANIFEST.ambience), ...Object.values(MANIFEST.voice)]) expect(existsSync(new URL(f, root)), f).toBe(true); });
-  it.each(files)('%s: gleich lange Rahmen, Schleife innerhalb der Datei', (f) => {
+  it('alle Dateien des Verzeichnisses liegen vor', () => { for (const f of [...Object.values(MANIFEST.sfx).flat(), ...files.map((x) => x[0]), ...Object.values(MANIFEST.ambience), ...Object.values(MANIFEST.voice)]) expect(existsSync(new URL(f, root)), f).toBe(true); });
+  it.each(files)('%s: gleich lange Rahmen, Schleife innerhalb der Datei', (f, first) => {
     const b = readFileSync(new URL(f, root)), n = frameBytes(b); expect(n).toBeGreaterThan(0); expect(b.length % n).toBe(0); expect(b.length).toBeLessThan(2.5e6);
     for (let i = 0; i < b.length; i += n) if (frameBytes(b.subarray(i, i + 4)) !== n || (b[i + 4]! | (b[i + 5]! & 0x80)) !== 0) throw new Error(`Rahmen bei ${i}: andere Länge oder Bitreservoir`); // main_data_begin = 0
-    const loop = LOOPS[f]!, end = (b.length / n) * 1152; if (loop) { expect(loop[0]).toBeGreaterThanOrEqual(0); expect(loop[1] - loop[0]).toBeGreaterThan(60 * 48000); expect(loop[1] + 5 * 1152).toBeLessThanOrEqual(end); } else expect(end / 48000).toBeLessThan(25);
+    const { loops, beats, bars } = TRACKS[first]!, end = (b.length / n) * 1152; if (!loops.length) return expect(end / 48000).toBeLessThan(25);
+    for (const l of loops) { expect(l[0]).toBeGreaterThanOrEqual(0); expect(l[1] - l[0]).toBeGreaterThan(12 * 48000); expect(l[1] + 5 * 1152).toBeLessThanOrEqual(end); expect(bars.some((i) => beats[i]! >= l[0] - 2000 && beats[i]! < l[1])).toBe(true); }
+    expect(loops.reduce((s, l) => s + l[1] - l[0], 0)).toBeGreaterThan(60 * 48000); // Bosse: drei Abschnitte, einer je Phase
   });
 });
 
@@ -55,4 +57,26 @@ describe('Abschnittsweise Wiedergabe', () => {
     expect((await make(1, null, new TextEncoder().encode('<!doctype html>'))).errors[0]![1]).toBe(true);
   });
   it('gibt beim Verwerfen alles frei und meldet keinen Fehler', async () => { const x = await make(30, [0, 1_200_000]); await x.t.play(); await x.run(3); x.t.dispose(); expect(x.srcs.every((s) => s.stopped)).toBe(true); expect(x.errors).toEqual([]); });
+});
+
+describe('Schichten und Bossabschnitte', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** Zwei Dateien; `lost`: die zweite fehlt */
+  const make = async (lost = false) => {
+    const raw = new Uint8Array(1250 * 384); for (let i = 0; i < 1250; i++) raw.set([0xff, 0xfb, 0x94, 0, 0, 0, i >> 8, i & 255], i * 384); vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const srcs: { at: number; pos: number; out: string; stop: number }[] = [], ctx: any = { currentTime: 0, sampleRate: 48000, decodeAudioData: async (b: ArrayBuffer) => { const u = new Uint8Array(b); return { first: u[6]! * 256 + u[7]! }; },
+      createGain: () => { const g: any = { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} }, connect: (n: any) => (g.to = n), disconnect() {} }; return g; },
+      createBufferSource: () => { const s: any = { connect: (n: any) => (s.to = n), start(at: number, offset: number) { srcs.push((s.rec = { at, pos: Math.round(s.buffer.first * 1152 + offset * 48000), out: s.to.to, stop: Infinity })); }, stop(t = 0) { s.rec.stop = t; } }; return s; } };
+    vi.stubGlobal('fetch', async (u: string) => new Response(lost && u === 'b' ? null : raw, { status: lost && u === 'b' ? 404 : 200 })); const errors: string[] = [], t = new SliceTrack(ctx, ['A', 'B'] as any, ['a', 'b'], [0, 600_000], (m) => errors.push(m)); await vi.waitFor(() => expect(t.done).toBe(true)); await new Promise((r) => setTimeout(r, 5));
+    const run = async (s: number) => { for (const end = ctx.currentTime + s; ctx.currentTime < end; ctx.currentTime += 0.1) { t.tick(); await new Promise((r) => setImmediate(r)); } }; return { t, ctx, srcs, errors, run };
+  };
+  it('beide Schichten beginnen jeden Abschnitt auf denselben Abtastwert, auch nach zehn Minuten', async () => {
+    const x = await make(); await x.t.play(); await x.run(600); const a = x.srcs.filter((s) => s.out === 'A'), b = x.srcs.filter((s) => s.out === 'B'); expect(a.length).toBeGreaterThan(180); expect(b.map((s) => [s.at, s.pos])).toEqual(a.map((s) => [s.at, s.pos]));
+  });
+  it('fehlt die Kampfschicht, spielt das Bett weiter', async () => { const x = await make(true); await x.t.play(); await x.run(10); expect(x.errors).toEqual([]); expect(x.srcs.length).toBeGreaterThan(2); expect(x.srcs.every((s) => s.out === 'A')).toBe(true); });
+  it('springt genau auf die nächste Eins in den neuen Abschnitt', async () => {
+    const x = await make(); await x.t.play(); await x.run(4); const bars = [48_000, 144_000, 240_000, 336_000], at = x.t.nextMark(bars, 0.5)!; expect(x.t.position(at)! / 48000).toBeCloseTo(at - 0.03, 2); expect(bars.some((b) => Math.abs(x.t.position(at)! - b) < 1)).toBe(true);
+    x.t.jump([800_000, 1_200_000], at); await x.run(3); const next = x.srcs.filter((s) => s.pos >= 799_000); expect(next[0]!.at).toBeCloseTo(at, 6); expect(next[0]!.pos).toBe(800_000); for (const s of x.srcs) if (s.pos < 799_000 && s.at < at) expect(s.stop === Infinity || s.stop <= at + 0.03).toBe(true);
+    await x.run(12); expect(x.srcs.filter((s) => s.pos === 800_000).length).toBeGreaterThan(2); // wiederholt den neuen Abschnitt
+  });
 });

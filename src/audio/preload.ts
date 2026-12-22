@@ -1,27 +1,41 @@
 import type { BossId, RegionId } from '../contracts/ids';
 import type { Actor } from '../contracts/sim';
 import { Abilities, Classes, Enemies, Regions } from '../sim/registry';
-import { FAMILIES, castSound } from './cues';
-import { MANIFEST } from './manifest';
-import type { SoundCache } from './sounds';
+import type { Bank } from './bank';
+import { FAMILIES, castSound } from './combatCues';
+import { MANIFEST, SOUNDS } from './manifest';
+import { KEY } from './music';
+import { ARENA } from './worldCues';
 
 /** In jedem Kampf gebraucht; lädt nach der ersten Geste im Hintergrund. Alles andere kommt bei Bedarf. */
 export const CORE = [
-  'click', 'open', 'close', 'hit', 'swing_light', 'swing_heavy', 'dodge', 'hurt', 'block', 'parry', 'warn', 'hit_heavy', 'hit_metal', 'crit', 'stagger', 'slam', 'heal', 'gold', 'item', 'error', 'success', 'equip',
-  'imp_fire', 'imp_ice', 'imp_lightning', 'imp_shadow', 'imp_arcane', 'imp_poison', 'imp_spirit', 'potion', 'break_object', 'spawn', 'downed', 'synergy',
+  'hit', 'swing_light', 'swing_heavy', 'dodge', 'hurt', 'block', 'parry', 'warn', 'hit_heavy', 'hit_metal', 'crit', 'stagger', 'slam', 'heal', 'coin_up', 'item', 'pt_light', 'pt_heavy', 'revive', 'down_ally', 'ping_mark',
+  'imp_fire', 'imp_ice', 'imp_lightning', 'imp_shadow', 'imp_arcane', 'imp_poison', 'imp_spirit', 'potion', 'break_object', 'spawn', 'synergy',
 ];
-const STEPS: Record<RegionId, string[]> = { hub: ['step', 'step_grass', 'step_stone', 'step_wood'], woods: ['step_grass', 'step'], valtheris: ['step_stone', 'step'], sanctum: ['step_stone', 'step_water'], ashlands: ['step_ash', 'step'], citadel: ['step_stone', 'step_ash'] };
+/** Oberfläche: alles, was schon das Titelbild braucht (Paket `start`) */
+export const START = ['ui_tap', 'hover', 'ui_panel_open', 'ui_panel_close', 'ui_deny', 'ui_confirm'];
+/** Selten, darf aber im Kampf nicht erst geladen werden. Kommt zuletzt. */
+export const RARE = ['down_self', 'legendary', 'item_mythic', 'item_epic', 'shrine', 'portal', 'equip', 'ui_talent'];
+/** Klänge der Dienste im Lager */ const HUB = ['forge', 'trade'];
+const STEPS: Record<RegionId, string[]> = { hub: ['foot_dirt', 'foot_grass', 'foot_stone', 'foot_wood'], woods: ['foot_grass', 'foot_dirt'], valtheris: ['foot_stone', 'foot_tile', 'foot_dirt'], sanctum: ['foot_stone', 'foot_tile', 'step_water'], ashlands: ['step_ash', 'foot_dirt', 'foot_stone'], citadel: ['foot_stone', 'foot_crystal', 'step_ash'] };
+const GATES: Record<RegionId, string> = { hub: '', woods: 'thorns', valtheris: 'portcullis', sanctum: 'veil', ashlands: 'fire', citadel: 'veil' };
 const EXTRA: Record<BossId, string[]> = { hollow_stag: ['ab_hs_charge'], fallen_guardian: ['ab_fg_wave', 'eclipse_blast'], drowned_oracle: ['flood_burst'], ash_tyrant: ['meteor_impact', 'shield_break'], eclipse_heart: ['ab_eh_dusk', 'ab_eh_beams', 'ab_fg_wave', 'heart_collapse', 'eclipse_blast'] };
 
 /** Klang einer Fähigkeit, wie ihn `cuesFor` wählt: eigene Datei, Waffe oder Element */
 const abilitySound = (id: string) => { const d = Abilities.find(id); return d ? castSound(d).name : `ab_${id}`; };
 const attackSounds = (id: string) => (Enemies.find(id)?.abilities ?? []).map(abilitySound);
 
-export function regionSounds(id: RegionId): string[] {
+/** Gegner eines Gebiets: Rufe je Familie und ihre Angriffe */
+export function foeSounds(id: RegionId): string[] {
   const fam = [...new Set((Regions.find(id)?.enemies ?? []).map((e) => Enemies.find(e.id)?.family as string))].filter((f) => FAMILIES.includes(f));
-  return [...STEPS[id] ?? ['step'], ...fam.flatMap((f) => ['attack', 'hurt', 'death'].map((k) => `en_${f}_${k}`)), ...(Regions.find(id)?.enemies ?? []).flatMap((e) => attackSounds(e.id)), ...(id === 'hub' ? [] : ['gate', 'chest'])];
+  return [...fam.flatMap((f) => ['attack', 'hurt', 'death'].map((k) => `en_${f}_${k}`)), ...(Regions.find(id)?.enemies ?? []).flatMap((e) => attackSounds(e.id))];
 }
-export const bossSounds = (id: BossId): string[] => [...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...EXTRA[id] ?? [], ...attackSounds(id), 'roar'];
+/** Böden, Tore und Truhen eines Gebiets */
+export const placeSounds = (id: RegionId): string[] => [...STEPS[id] ?? ['foot_dirt'], ...(id === 'hub' ? HUB : [`gate_${GATES[id]}_close`, `gate_${GATES[id]}_open`, 'chest', 'seal_break']), `ak_aufstieg_${KEY[id] ?? 'd'}`];
+export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id)];
+/** Alle Klänge eines Pakets, etwa `fam:lost` oder `klasse:shade`; Schleifen und Gestreamtes nur auf Wunsch */
+export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
+export const bossSounds = (id: BossId): string[] => [...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...EXTRA[id] ?? [], ...attackSounds(id), 'roar', ARENA[id], `ak_boss_tod_${id}`];
 /** Waffe und Fähigkeiten der eigenen Figur. Beim Koop-Gast fehlt setup (nicht übertragen); dort gelten alle freigeschalteten der Klasse. */
 export function kitSounds(a: Actor): string[] {
   const c = Classes.find(a.defId), w = a.setup?.weapon ?? a.look?.weapon;
@@ -29,14 +43,31 @@ export function kitSounds(a: Actor): string[] {
   return [...(w ? [`wp_${w}`, abilitySound(`${w}_h`)] : []), ...ids.map(abilitySound)];
 }
 
-/** Arbeitet eine Wunschliste ab, höchstens zwei Abrufe zugleich, damit Musik und Spiel Vorrang im Netz behalten. */
+/** Abstand zweier Abrufe, wenn im Kampf noch etwas fehlt, in s */ const TRICKLE = 0.4;
+/**
+ * Arbeitet eine Wunschliste ab, höchstens zwei Abrufe zugleich, damit Musik und Spiel Vorrang im Netz behalten.
+ * Im Kampf (`hold`) ruht alles. Fehlen dort noch sofort nötige Klänge, etwa nach einem Neuladen mitten im Bosskampf, kommen sie einzeln und mit Pausen.
+ */
 export class Preloader {
-  private queue: string[] = []; private busy = 0; private key = '';
-  constructor(private cache: SoundCache, private parallel = 2) {}
+  private queue: { name: string; file: string }[] = []; private busy = 0; private key = ''; private rested = 0; private held = false; /** im laufenden Kampf schon angefordert */ private asked = new Set<string>();
+  constructor(private bank: Pick<Bank, 'load' | 'hasFile'>, private parallel = 2) {}
   get pending() { return this.queue.length + this.busy; }
-  /** Neue Liste (nach Dringlichkeit); gleicher Schlüssel ändert nichts. */
-  want(key: string, names: () => string[]) { if (key === this.key) return; this.key = key; this.queue = [...new Set(names().flatMap((n) => MANIFEST.sfx[n] ?? []))]; }
-  pump() {
-    while (this.busy < this.parallel && this.queue.length) { const f = this.queue.shift()!; if (this.cache.has(f)) continue; this.busy++; void this.cache.load(f).finally(() => { this.busy--; }); }
+  /** Neue Liste (nach Dringlichkeit); gleicher Schlüssel ändert nichts. Liefert, ob sie neu war. */
+  want(key: string, names: () => string[]): boolean {
+    if (key === this.key) return false; this.key = key; const seen = new Set<string>(); this.queue = [];
+    for (const name of names()) for (const file of MANIFEST.sfx[name] ?? []) if (!seen.has(file)) { seen.add(file); this.queue.push({ name, file }); } return true;
+  }
+  /** Fehlt beim Erklingen: außerhalb des Kampfes sofort, im Kampf als Nächstes in der Reihe */
+  ask(name: string) {
+    if (!this.held) return void this.bank.load(name); if (this.asked.has(name)) return; this.asked.add(name);
+    this.queue.unshift(...(MANIFEST.sfx[name] ?? []).map((file) => ({ name, file })));
+  }
+  pump(dt = 0, hold = false) {
+    if (!hold) this.asked.clear();
+    this.held = hold; if (hold && ((this.rested += dt) < TRICKLE || this.busy)) return; this.rested = 0;
+    while (this.busy < (hold ? 1 : this.parallel) && this.queue.length) {
+      const i = hold ? this.queue.findIndex((q) => SOUNDS[q.name]?.load !== 'demand' && !this.bank.hasFile(q.name, q.file)) : 0; if (i < 0) return;
+      const { name, file } = this.queue.splice(i, 1)[0]!; if (this.bank.hasFile(name, file)) continue; this.busy++; void this.bank.load(name, file).finally(() => { this.busy--; if (!this.held) this.pump(); });
+    }
   }
 }

@@ -1,0 +1,51 @@
+import type { GameSession, ScreenId } from '../contracts/app';
+import type { Actor, SimEvent } from '../contracts/sim';
+import type { Ducking } from './ducking';
+import type { WorldMood } from './mood';
+import type { RoomClass } from './rooms';
+
+/**
+ * Schnittstelle zwischen Klangmaschine und Klangregie. Die Maschine (Audio.ts, mixer, player, loops, reverb) spielt, was die Teile bestellen;
+ * die Teile (combat.ts, world.ts, score.ts) lesen nur Ereignisse und Zustand und kennen weder AudioContext noch Dateien.
+ */
+
+/** Rang innerhalb eines Busses: Beiwerk · Normales · Eigenes und Boss · Lebenswichtiges */
+export const PRIO = { back: 0, normal: 1, own: 2, key: 3 } as const;
+export type Prio = (typeof PRIO)[keyof typeof PRIO];
+/** Wohin ein Klang gehört. Der Bus bestimmt Plätze, Absenkung und Hall, siehe docs/SOUNDDESIGN.md, 5. */
+export type BusName = 'own' | 'danger' | 'boss' | 'foe' | 'ally' | 'world' | 'ui' | /** musikalische Akzente (ak_*), höchstens einer */ 'score';
+export interface Point { x: number; z: number }
+/** Bündelung: `every` s Mindestabstand je Schlüssel; `calm` s muss vorher Ruhe gewesen sein (auch abgewiesene Wünsche zählen als Unruhe) */
+export interface Limit { key: string; every?: number; calm?: number }
+
+/** Ein Klangauftrag. Lautstärke kommt aus dem Verzeichnis (`level`), `db` verschiebt sie nur für diesen Anlass. */
+export interface Cue {
+  name: string; bus: BusName; prio: Prio; db?: number;
+  /** Weltposition; ohne Angabe mittig und voll */ at?: Point; /** trägt bis 60 statt 34 m */ far?: boolean;
+  rate?: number; /** Verzögerung in s, geplant auf der Uhr des AudioContext */ when?: number;
+  /** Hallzubringer 0..1,2; ohne Angabe nach Bus */ send?: number;
+  /** Mindestabstände; ohne Angabe gilt die Tabelle in mix.ts */ limits?: Limit[];
+  /** Ersatzklang, solange `name` nicht verfügbar ist */ fallback?: string;
+}
+/** Eine Dauerquelle: in jedem Bild wünschen, solange sie klingen soll. */
+export interface LoopCue { name: string; bus: BusName; at?: Point; db?: number; /** Hörweite in m */ range?: number; send?: number; rate?: number }
+
+/** Lage im laufenden Bild */
+export interface Scene {
+  g: GameSession; screen: ScreenId; me: Actor | undefined; boss: Actor | null;
+  /** 0..1 Kampfintensität und Finsternis */ danger: number; eclipse: number;
+  /** Uhr des AudioContext und Bildabstand in s */ now: number; dt: number;
+  room: RoomClass; /** Index in map.rooms */ roomIndex: number; mood: WorldMood; phone: boolean;
+}
+export interface Desk {
+  play(c: Cue): void;
+  /** `id` hält eine Quelle über die Bilder zusammen; wer im nächsten Bild fehlt, blendet aus */ loop(id: string, c: LoopCue): void;
+  readonly duck: Ducking;
+}
+/** Ein Teil der Klangregie. Alle Methoden laufen im Bildtakt: keine Zuteilungen in Schleifen, nichts dekodieren. */
+export interface Part {
+  handle?(e: SimEvent, g: GameSession, desk: Desk): void;
+  update?(s: Scene, desk: Desk): void;
+  /** neue Sitzung */ reset?(): void;
+  /** Klangnamen, die für diese Lage bereitliegen sollen, Dringliches zuerst. Wird nur bei neuer Lage gefragt. */ wants?(s: Scene): string[];
+}

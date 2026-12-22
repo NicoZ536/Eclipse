@@ -5,8 +5,9 @@ import type { SimEvent } from '../src/contracts/sim';
 import { castSound, cuesFor } from '../src/audio/cues';
 import { DeckBus } from '../src/audio/decks';
 import { MANIFEST } from '../src/audio/manifest';
-import { MAX_VOICES, PRIO, Player, TALK_DUCK, admit, type Cue, type Prio, type Running } from '../src/audio/player';
-import { CORE, Preloader } from '../src/audio/preload';
+import { Bank } from '../src/audio/bank';
+import { PRIO, type Cue } from '../src/audio/desk';
+import { CORE, Preloader, RARE } from '../src/audio/preload';
 import { SoundCache, onset } from '../src/audio/sounds';
 import { Speech, voiceKey } from '../src/audio/speech';
 import { stepSound } from '../src/audio/steps';
@@ -15,46 +16,22 @@ import { GROUND } from '../src/contracts/ids';
 import { Abilities } from '../src/sim/registry';
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
-const v = (prio: Prio, vol = 0.5, start = 0, name = `n${Math.random()}`): Running => ({ name, prio, vol, start });
-const many = (n: number, prio: Prio) => Array.from({ length: n }, (_, i) => v(prio, 0.5, i));
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
-
-describe('Vorrang der Stimmen', () => {
-  it('Beiwerk belegt nur einen Teil und lässt Platz für Wichtiges', () => {
-    const run: Running[] = []; for (let i = 0; i < 50; i++) { const c = v(PRIO.back); if (admit(run, c) === true) run.push(c); } expect(run.length).toBeLessThan(MAX_VOICES / 2); expect(admit(run, v(PRIO.normal))).toBe(true); expect(admit(run, v(PRIO.key))).toBe(true);
-  });
-  it('ist alles belegt, weicht der unwichtigste Klang', () => {
-    const run = [...many(6, PRIO.own), ...many(13, PRIO.normal), ...many(6, PRIO.back), v(PRIO.back, 0.1, 5, 'leise')]; expect(run).toHaveLength(MAX_VOICES);
-    expect((admit(run, v(PRIO.key)) as Running).name).toBe('leise'); expect(admit(run, v(PRIO.back, 1))).toBe(false);
-  });
-  it('Warnung, eigener Treffer und Parade kommen immer durch', () => { for (const p of [PRIO.back, PRIO.normal, PRIO.own, PRIO.key]) expect(admit(many(MAX_VOICES, p), v(PRIO.key, 0.2))).not.toBe(false); });
-  it('Beiwerk verdrängt nie Wichtigeres', () => { expect(admit([...many(MAX_VOICES, PRIO.own)], v(PRIO.normal, 9))).toBe(false); });
-  it('derselbe Klang stapelt sich höchstens viermal', () => { const run = [1, 2, 3, 4].map((t) => v(PRIO.own, 0.5, t, 'hit')); expect((admit(run, v(PRIO.own, 0.5, 9, 'hit')) as Running).start).toBe(1); expect(admit(run, v(PRIO.normal, 0.5, 9, 'hit'))).toBe(false); });
-});
-
-describe('Platz für die Sprechstimme', () => {
-  /** folgt den Verbindungen von der Quelle zum Ausgang und multipliziert die Regler */
-  const setup = () => {
-    const srcs: any[] = [], out = { out: true }, gain = () => { const g: any = { gain: { value: 1, setTargetAtTime(v: number) { this.value = v; } }, connect: (n: any) => (g.next = n), disconnect() {} }; return g; };
-    const ctx: any = { state: 'running', currentTime: 1, sampleRate: 8000, createGain: gain, createBuffer: (_c: number, n: number) => ({ duration: 1, getChannelData: () => new Float32Array(n) }), createBufferSource: () => { const s: any = { playbackRate: {}, connect: (n: any) => (s.next = n), start() {}, stop() {} }; srcs.push(s); return s; } };
-    const p = new Player(ctx, out as any, '', () => 0), level = (name: string, prio: Prio) => { ctx.currentTime += 1; p.play({ name, vol: 1, prio }); let k = 1, n = srcs.at(-1).next.next; while (n !== out) { k *= n.gain.value; n = n.next; } return k; }; return { p, level };
-  };
-  it('senkt Beiwerk und Normales um 4 bis 6 dB, Eigenes, Warnung und Parade nicht', () => {
-    const { p, level } = setup(), db = 20 * Math.log10(TALK_DUCK); expect(db).toBeLessThan(-4); expect(db).toBeGreaterThan(-6); expect(level('step', PRIO.back)).toBe(1);
-    p.talk(true); expect(level('step', PRIO.back)).toBeCloseTo(TALK_DUCK); expect(level('slam', PRIO.normal)).toBeCloseTo(TALK_DUCK); expect(level('hit', PRIO.own)).toBe(1); expect(level('warn', PRIO.key)).toBe(1); expect(level('parry', PRIO.key)).toBe(1); expect(level('step', PRIO.back)).toBeCloseTo(TALK_DUCK);
-    p.talk(false); expect(level('step', PRIO.back)).toBe(1);
-  });
-});
 
 describe('Vorladen und Speicher', () => {
   const cache = (o: { sec?: number; max?: number } = {}) => {
     const asked: string[] = [], open: (() => void)[] = []; vi.stubGlobal('fetch', (u: string) => new Promise((r) => { asked.push(u); open.push(() => r({ ok: true, status: 200, arrayBuffer: async () => u })); }));
-    const c = new SoundCache('', { decodeAudioData: async () => ({ length: (o.sec ?? 1) * 1000, numberOfChannels: 1, sampleRate: 1000, getChannelData: () => new Float32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5]) }) } as any, Infinity, o.max); return { c, asked, open };
+    const c = new SoundCache('', { decodeAudioData: async () => ({ length: (o.sec ?? 1) * 1000, numberOfChannels: 1, sampleRate: 1000, getChannelData: () => new Float32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5]) }) } as any, Infinity, o.max); return { c, asked, open, bank: new Bank('', { decodeAudioData: async () => ({ length: 10, numberOfChannels: 1, sampleRate: 1000, getChannelData: () => new Float32Array(10) }) } as any) };
   };
   const drain = async (p: Preloader, open: (() => void)[]) => { for (let i = 0; i < 400 && p.pending; i++) { p.pump(); open.splice(0).forEach((f) => f()); await flush(); } };
   it('lädt höchstens zwei zugleich, in der gewünschten Reihenfolge und nichts doppelt', async () => {
-    const { c, asked, open } = cache(), p = new Preloader(c); p.want('a', () => CORE); p.pump(); p.pump(); expect(asked).toEqual([MANIFEST.sfx[CORE[0]!]![0], CORE.flatMap((n) => MANIFEST.sfx[n]!)[1]]);
+    const { asked, open, bank } = cache(), p = new Preloader(bank); p.want('a', () => CORE); p.pump(); p.pump(); expect(asked).toEqual([MANIFEST.sfx[CORE[0]!]![0], CORE.flatMap((n) => MANIFEST.sfx[n]!)[1]]);
     await drain(p, open); expect(asked).toHaveLength(new Set(CORE.flatMap((n) => MANIFEST.sfx[n]!)).size); p.want('a', () => { throw new Error('gleicher Schlüssel'); }); p.want('b', () => CORE); await drain(p, open); expect(new Set(asked).size).toBe(asked.length);
+  });
+  it('ruht im Kampf; fehlt dort noch Nötiges, kommt es einzeln und mit Pausen, Seltenes gar nicht', async () => {
+    const { asked, open, bank } = cache(), p = new Preloader(bank), step = async (n: number, hold: boolean) => { for (let i = 0; i < n; i++) { p.pump(1 / 60, hold); open.splice(0).forEach((f) => f()); await flush(); } };
+    p.want('a', () => ['legendary', 'hit', 'crit']); await step(60, true); expect(asked.length).toBeGreaterThanOrEqual(1); expect(asked.length).toBeLessThanOrEqual(3); await step(600, true); expect(asked.some((f) => f.includes('legendary'))).toBe(false);
+    await step(5, false); expect(asked.some((f) => f.includes('legendary'))).toBe(true); expect(RARE).toContain('legendary');
   });
   it('gibt bei vollem Speicher die am längsten unbenutzte Datei frei', async () => {
     const { c, open } = cache({ max: 3 * 4000 }); const get = async (f: string) => { const p = c.load(f); open.splice(0).forEach((x) => x()); await p; }; for (const f of ['a', 'b', 'c']) await get(f); expect(c.bytes).toBe(12000); c.get('a'); await get('d'); expect(['a', 'b', 'c', 'd'].map((f) => c.has(f))).toEqual([true, false, true, true]); expect(c.bytes).toBe(12000);
@@ -71,7 +48,7 @@ describe('Ereignisse zu Klängen', () => {
     const d = Abilities.all().find((a) => a.slot === 'enemy' && a.unblockable)!; expect(cues({ type: 'cast', actorId: 2, ability: d.id, phase: 'windup' }, g(act(2)))).toMatchObject([{ name: 'warn', prio: PRIO.key }, { name: 'en_lost_attack' }]);
   });
   it('Gegner klagen je Familie, Puppen und Beschwörungen nicht', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0); expect(names({ ...hit, srcId: 1, dstId: 2 }, g(act(2)))).toEqual(['hit', 'en_lost_hurt']); expect(names({ ...hit, srcId: 1, dstId: 2 }, g(act(2, { defId: 'training_dummy' })))).toEqual(['hit']); vi.restoreAllMocks();
+    vi.spyOn(Math, 'random').mockReturnValue(0); expect(names({ ...hit, srcId: 1, dstId: 2 }, g(act(2)))).toEqual(['hit', 'en_lost_hurt']); expect(cues({ ...hit, srcId: 1, dstId: 2 }, g(act(2)))[1]!.limits).toEqual([{ key: 'hurt', every: 0.25 }, { key: 'hurt:2', calm: 0.8 }]); expect(names({ ...hit, srcId: 1, dstId: 2 }, g(act(2, { defId: 'training_dummy' })))).toEqual(['hit']); vi.restoreAllMocks();
     const death = { type: 'death', actorId: 2, kind: 'enemy', defId: 'colossus', x: 0, z: 0, boss: false }; expect(names(death, g())).toEqual(['en_giant_death']); expect(names({ ...death, kind: 'summon', defId: 'spirit_guard' }, g())).toEqual(['death']); expect(names({ ...death, boss: true, defId: 'ash_tyrant' }, g())).toEqual(['boss_ash_tyrant_death']);
   });
   it('leichte Hiebe klingen nach der Waffe, Verwandtes teilt sich eine Datei', () => {
@@ -79,7 +56,16 @@ describe('Ereignisse zu Klängen', () => {
   });
   it('Effekte: eigener Klang, Zerbrochenes, Geschosse nach Element', () => { const fx = (n: string, element = 'fire') => names({ type: 'fx', fx: n, x: 0, z: 0, r: 1, element }, g()); expect(fx('meteor_impact')).toEqual(['meteor_impact']); expect(fx('break_urn')).toEqual(['break_object']); expect(fx('impact_ice_bolt', 'ice')).toEqual(['imp_ice']); expect(fx('explosion')).toEqual(['imp_fire']); expect(fx('rune_on')).toEqual([]); });
   it('Beute klingt nach Seltenheit', () => { const n = (rarity: string) => names({ type: 'pickup', playerId: 1, kind: 'item', item: { rarity } }, g())[0]; expect(['common', 'rare', 'epic', 'legendary', 'mythic'].map(n)).toEqual(['item', 'item_rare', 'item_epic', 'legendary', 'item_mythic']); });
-  it('Schritte folgen dem Boden', () => { const map = { w: 2, ground: new Uint8Array([GROUND.grass, GROUND.shallow, GROUND.ember, GROUND.wood]) }; expect([[0.5, 0.5], [1.5, 0.5], [0.5, 1.5], [1.5, 1.5]].map(([x, z]) => stepSound(map, x!, z!))).toEqual(['step_grass', 'step_water', 'step_ash', 'step_wood']); expect(stepSound(undefined, 0, 0)).toBe('step'); });
+  it('jeder Bus bekommt, was zu ihm gehört: Eigenes, Partner, Gegner, Boss, Gefahr', () => {
+    const ally = { id: 3, kind: 'companion', defId: 'c_hunter', x: 1, z: 1, boss: null }, s = g(act(2), ally, act(4, { boss: { id: 'ash_tyrant', phase: 1 }, defId: 'ash_tyrant' })), bus = (e: any) => cues(e, s).map((c) => `${c.name}:${c.bus}`);
+    expect(bus({ ...hit, srcId: 1, dstId: 2, element: 'fire' }).slice(0, 2)).toEqual(['hit:own', 'imp_fire:own']); expect(bus({ ...hit, srcId: 3, dstId: 2, crit: true })[0]).toBe('pt_light:ally'); expect(bus({ ...hit, srcId: 3, dstId: 2, heavy: true })[0]).toBe('pt_heavy:ally'); expect(bus({ ...hit, dstId: 3 })).toEqual(['hit:foe']);
+    expect(bus({ type: 'downed', actorId: 1 })).toEqual(['down_self:own']); expect(bus({ type: 'downed', actorId: 3 })).toEqual(['down_ally:danger']); expect(bus({ type: 'cast', actorId: 4, ability: 'at_blow', phase: 'active' }).every((x) => x.endsWith(':boss'))).toBe(true);
+  });
+  it('Laufende: Die Musik übernimmt, keine zweite Fanfare', () => { expect(names({ type: 'runEnd', victory: true }, g())).toEqual([]); expect(names({ type: 'runEnd', victory: false }, g())).toEqual([]); });
+  it('Tore klingen an ihrem Ort und nach ihrer Art, Geheimwände melden sich selbst', () => {
+    const s = g(); (s.state as any).gates = [{ id: 5, look: 'thorns', x: -9, z: 3 }, { id: 6, look: 'hidden', x: 0, z: 0 }]; expect(cues({ type: 'gate', gateId: 5, closed: true }, s)).toMatchObject([{ name: 'gate_thorns_close', at: { x: -9, z: 3 } }]); expect(names({ type: 'gate', gateId: 5, closed: false }, s)).toEqual(['gate_thorns_open']); expect(names({ type: 'gate', gateId: 6, closed: false }, s)).toEqual([]);
+  });
+  it('Schritte folgen dem Boden', () => { const map = { w: 2, ground: new Uint8Array([GROUND.grass, GROUND.shallow, GROUND.ember, GROUND.wood]) }; expect([[0.5, 0.5], [1.5, 0.5], [0.5, 1.5], [1.5, 1.5]].map(([x, z]) => stepSound(map, x!, z!))).toEqual(['foot_grass', 'step_water', 'step_ash', 'foot_wood']); expect(stepSound(undefined, 0, 0)).toBe('foot_dirt'); });
 });
 
 describe('Verzögerte Einschläge', () => {

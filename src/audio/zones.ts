@@ -1,7 +1,7 @@
 import type { WorldState, Zone } from '../contracts/sim';
-import { PRIO, type Cue, type Prio } from './player';
+import { PRIO, type BusName, type Cue, type Prio } from './desk';
 
-const Z = (name: string, prio: Prio = PRIO.normal, fallback?: string) => ({ name, prio, fallback });
+const Z = (name: string, prio: Prio = PRIO.normal, fallback?: string) => ({ name, prio, fallback, bus: (/^boss_|^meteor|^lightning_strike|^wall_crash/.test(name) ? 'boss' : 'foe') as BusName });
 /** Zonen mit Vorwarnzeit: Klang in dem Augenblick, in dem sie scharf werden. Nicht genannte Zonen bleiben still oder melden sich über ein eigenes fx. */
 export const ZONE_SOUND: Record<string, ReturnType<typeof Z>> = {
   ash_meteor: Z('meteor_impact', PRIO.own, 'slam'), lightning_strike: Z('lightning_strike', PRIO.own, 'lightning'), boulder: Z('wall_crash', PRIO.own, 'slam'),
@@ -25,5 +25,5 @@ export class ZoneWatch {
     }
     for (const [id, w] of this.waiting) if (!alive.has(id)) { this.waiting.delete(id); if (w.left <= dt + 0.04) this.hit(w, play); } // sonst abgebrochen
   }
-  private hit(z: { look: string; x: number; z: number }, play: (c: Cue) => void) { const d = ZONE_SOUND[z.look]!; play({ name: d.name, vol: 1, prio: d.prio, at: { x: z.x, z: z.z }, fallback: d.fallback }); }
+  private hit(z: { look: string; x: number; z: number }, play: (c: Cue) => void) { const d = ZONE_SOUND[z.look]!; play({ name: d.name, bus: d.bus, prio: d.prio, at: { x: z.x, z: z.z }, fallback: d.fallback }); }
 }
