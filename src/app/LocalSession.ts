@@ -12,7 +12,7 @@ export class LocalSession implements GameSession {
   /** Kennung des Laufs für den Zwischenstand im Spielstand */ readonly runId = newId();
   alpha = 0; private acc = 0; private out: SimEvent[] = [];
   constructor(spec: MapSpec, setup: PlayerSetup, companion: CompanionId | null) {
-    this.world = new World(spec); adoptNav(this.world.map, prepareNav(this.world.map)); // beim Betreten der Welt, sonst stünde das erste gezeigte Bild rund eine Zehntelsekunde
+    this.world = new World(spec); adoptNav(this.world.map, prepareNav(this.world.map)); // hält den ersten Schritt klein; der Stillstand beim Betreten bleibt gleich lang, denn auch der erste Schritt läuft vor dem ersten Bild
     this.localId = this.world.addPlayer(setup).id;
     if (companion) this.world.addCompanion(this.localId, companion, setup.level);
     this.out.push(...this.world.drain());
