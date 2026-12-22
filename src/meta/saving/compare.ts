@@ -3,6 +3,14 @@ import type { ProfileSave } from '../../contracts/meta';
 import type { SaveBrief } from '../../contracts/net';
 import { checksum } from './envelope';
 
+/**
+ * Steht als `writer` in jeder Hülle zwischen Gerät und Server: für welches Konto sie gilt. Alle Fenster teilen sich die Anmeldung; meldet sich
+ * in einem jemand anders an, dürfen die übrigen dessen Stand weder überschreiben noch übernehmen.
+ */
+export const ownerMark = (id: string): string => `konto:${id}`;
+/** false = für ein anderes Konto bestimmt; Hüllen ohne Vermerk gelten für jedes */
+export const meantFor = (writer: string, id: string): boolean => !writer.startsWith('konto:') || writer === ownerMark(id);
+
 /** Für Auswahl und Listen; verträgt auch ungeprüfte Daten. */
 export function briefOf(p: ProfileSave, o: { rev: number | null; savedAt: number; device: string | null }): SaveBrief {
   return { ...o, characters: p.characters.slice(0, 24).map((c) => ({ name: c.name, classId: c.classId, level: c.level })), playTime: Math.round(p.characters.reduce((s, c) => s + c.playTime, 0)), regions: p.story.unlockedRegions.length };

@@ -2,7 +2,7 @@
 import type { DifficultyId } from '../../contracts/ids';
 import type { Actor, MapRoom, SimEvent } from '../../contracts/sim';
 import type { World } from '../World';
-import { damp } from '../../core/math';
+import { damp, dist2 } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
 import { raiseFallen, reviveActor } from '../combat/downed';
@@ -141,10 +141,14 @@ export function nextRoom(w: World, from: number, targets: number[]): MapRoom | n
   }
   return null;
 }
+/** Wer der Gruppe den Weg weist: der nächste Lebende zum Ziel. Ein Getrennter steht still und führt nur, wenn sonst keiner steht. */
+function guide(w: World, aim: MapRoom[]): Actor | undefined {
+  const here = w.players.filter((p) => w.isAlive(p) && !p.mem.absent); if (!here.length) return leadPlayer(w, aim); const far = (p: Actor) => Math.min(Infinity, ...aim.map((r) => dist2(p.x, p.z, r.x, r.z))); return here.reduce((b, p) => (far(p) < far(b) ? p : b));
+}
 function updateObjective(w: World) {
   const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active') return; const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = keys.filter((r) => !run.cleared.includes(r.id));
   const aim = w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
-  const p = (isGroup(w) ? leadPlayer(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;
+  const p = (isGroup(w) ? guide(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;
   const point = (targets: number[]) => { const r = nextRoom(w, from, targets); return r ? { x: r.x, z: r.z } : null; };
   const fight = fightsOf(w).find((f) => f.locked && !f.done);
   if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }

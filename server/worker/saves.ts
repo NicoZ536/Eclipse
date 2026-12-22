@@ -4,7 +4,7 @@ import { LIMITS, type SaveBrief, type SaveSource, type SaveVersion } from '../..
 import type { ProfileSave } from '../../src/contracts/meta';
 import { SAVE_VERSION } from '../../src/contracts/meta';
 import { NewerSaveError, open, restoreRaw } from '../../src/meta/saving/envelope';
-import { briefOf, setbacks } from '../../src/meta/saving/compare';
+import { briefOf, meantFor, ownerMark, setbacks } from '../../src/meta/saving/compare';
 import { FAULT } from '../fault';
 import type { Db } from './db';
 
@@ -15,7 +15,7 @@ type KeepFor = keyof typeof KEEP;
 /** Gepackt je Konto. Übliche Stände packen sich auf 20 bis 60 KB, alle Fassungen zusammen auf höchstens 2 MB; die Grenze trifft nur Unpackbares */ const ROOM = 4_000_000;
 /** weit über allem, was jemand spielt */ const MOST_HEROES = 100;
 interface Row { rev: number; envelope: Uint8Array; source: SaveSource; device: string | null; brief: string; issues: string; saved_at: number; keep_until: number; keep_for: string }
-export interface Checked { text: string; format: number; profile: ProfileSave; issues: string[] }
+export interface Checked { text: string; writer: string; format: number; profile: ProfileSave; issues: string[] }
 
 /**
  * Zählt Werte und auffällige Schlüssel in JSON, ohne es aufzubauen. Ein Objekt mit einer Zahl als Schlüssel belegt in V8 bis zu mehrere Kilobyte:
@@ -40,13 +40,16 @@ export function checkEnvelope(bytes: Uint8Array): Checked {
   const h = open(text); if (h.state === 'broken' || !Number.isInteger(h.env.version) || h.env.version < 0) throw FAULT.invalid(); if (h.env.version > SAVE_VERSION) throw FAULT.newer(); if (h.state !== 'ok') throw FAULT.invalid();
   // Vor dem Prüfen: Jeder Eintrag wird dabei zu einem vollen Charakter, ein kleiner Stand könnte sonst Rechenzeit und Speicher aller anderen belegen
   const heroes = (h.raw as { characters?: unknown } | null)?.characters; if (Array.isArray(heroes) && heroes.length > MOST_HEROES) throw FAULT.invalid();
-  try { const { profile, issues } = restoreRaw(h.raw, h.env.version); return { text, format: h.env.version, profile, issues }; } catch (e) { throw e instanceof NewerSaveError ? FAULT.newer() : FAULT.invalid(); }
+  try { const { profile, issues } = restoreRaw(h.raw, h.env.version); return { text, writer: h.env.writer, format: h.env.version, profile, issues }; } catch (e) { throw e instanceof NewerSaveError ? FAULT.newer() : FAULT.invalid(); }
 }
 
 export class Saves {
   /** Stände, in denen etwas rückwärts lief: nur Anzeige für den Betreiber */ setbacks = 0;
   constructor(private db: Db, private now: () => number = Date.now) {}
   rev(accountId: number): number { const a = this.db.get<{ save_rev: number }>('SELECT save_rev FROM accounts WHERE id=?', accountId); if (!a) throw FAULT.login(); return a.save_rev; }
+  /** Vermerk für Hüllen, die der Server selbst schreibt */ mark(accountId: number) { return ownerMark(this.publicId(accountId)); }
+  private publicId(accountId: number) { const a = this.db.get<{ public_id: string }>('SELECT public_id FROM accounts WHERE id=?', accountId); if (!a) throw FAULT.login(); return a.public_id; }
+  /** Das Gerät meint ein anderes Konto als das angemeldete */ private own(accountId: number, c: Checked) { if (!meantFor(c.writer, this.publicId(accountId))) throw FAULT.login(); }
   brief(accountId: number, rev: number): SaveBrief | null { const s = rev ? this.db.get<Row>('SELECT brief FROM saves WHERE account_id=? AND rev=?', accountId, rev) : undefined; return s ? (JSON.parse(s.brief) as SaveBrief) : null; }
   /** Hülle bytegenau; ohne `rev` die aktuelle Fassung */
   read(accountId: number, rev?: number): { rev: number; bytes: Uint8Array } {
@@ -55,7 +58,7 @@ export class Saves {
   profile(accountId: number, rev?: number): { rev: number; profile: ProfileSave; envelopeRev: number } { const s = this.read(accountId, rev), h = open(new TextDecoder().decode(s.bytes)), c = checkEnvelope(s.bytes); return { rev: s.rev, profile: c.profile, envelopeRev: h.state === 'broken' ? 0 : h.env.rev }; }
 
   put(accountId: number, base: number, source: 'client' | 'adopt' | 'resolve', bytes: Uint8Array, device: string): { rev: number } {
-    const c = checkEnvelope(bytes);
+    const c = checkEnvelope(bytes); this.own(accountId, c);
     return this.db.tx(() => {
       const have = this.rev(accountId); if (base !== have) throw FAULT.conflict(this.brief(accountId, have)); this.guardRun(accountId, c.profile);
       let keep: KeepFor | null = source === 'client' ? null : 'choice';
@@ -77,10 +80,11 @@ export class Saves {
     this.db.run('INSERT INTO saves (account_id,rev,envelope,bytes,format,source,device,brief,issues,saved_at,keep_until,keep_for) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', accountId, rev, gzipSync(raw), raw.byteLength, c.format, source, device, JSON.stringify(briefOf(c.profile, { rev, savedAt: t, device })), JSON.stringify(c.issues.slice(0, 50)), t, until, keepFor); return rev;
   }
   /** Der bei einem Konflikt nicht gewählte Stand: als ältere Fassung aufheben, die aktuelle bleibt. */
-  keep(accountId: number, bytes: Uint8Array, device: string): { rev: number } { const c = checkEnvelope(bytes); return this.db.tx(() => { const t = this.now(), rev = this.insert(accountId, c, 'conflict', device, t, t + KEEP.choice.ms, 'choice'); this.prune(accountId, this.rev(accountId)); return { rev }; }); }
+  keep(accountId: number, bytes: Uint8Array, device: string): { rev: number } { const c = checkEnvelope(bytes); this.own(accountId, c); return this.db.tx(() => { const t = this.now(), rev = this.insert(accountId, c, 'conflict', device, t, t + KEEP.choice.ms, 'choice'); this.prune(accountId, this.rev(accountId)); return { rev }; }); }
   list(accountId: number): SaveVersion[] { const cur = this.rev(accountId); return this.db.all<Row>('SELECT rev, brief, source FROM saves WHERE account_id=? ORDER BY saved_at DESC, rev DESC', accountId).map((s) => ({ ...(JSON.parse(s.brief) as SaveBrief), rev: s.rev, source: s.source, current: s.rev === cur })); }
   /** Dreht nie zurück, sondern legt die alte Fassung als neueste ab. */
-  restore(accountId: number, rev: number, base: number, device: string): { rev: number } {
+  restore(accountId: number, rev: number, base: number, device: string, expected?: string): { rev: number } {
+    if (expected !== undefined && expected !== this.publicId(accountId)) throw FAULT.login();
     return this.db.tx(() => { const have = this.rev(accountId); if (base !== have) throw FAULT.conflict(this.brief(accountId, have)); const c = checkEnvelope(this.read(accountId, rev).bytes); this.guardRun(accountId, c.profile); return { rev: this.store(accountId, c, 'restore', device, 'choice') }; });
   }
   /** Der Charakter eines offenen Laufs muss bis zur Abrechnung bleiben, sonst ginge die Beute ins Leere. */

@@ -21,7 +21,7 @@ const roll = (b: Brain) => { b.hist = (Math.imul(b.hist ^ (b.hist >>> 15), 22468
 
 /** Gruppe ab drei: Jeden Haltepunkt übernimmt der nächste freie Held, die übrigen kämpfen weiter. */
 function postOf(w: World, p: Actor, points: OrderPoint[]): OrderPoint | undefined {
-  const free = w.players.filter((h) => w.isAlive(h)); for (const q of points) { if (!free.length) return; const h = free.reduce((a, b) => (dist(b.x, b.z, q.x, q.z) < dist(a.x, a.z, q.x, q.z) ? b : a)); if (h === p) return q; free.splice(free.indexOf(h), 1); } return;
+  const free = w.players.filter((h) => w.isAlive(h) && !h.mem.absent); for (const q of points) { if (!free.length) return; const h = free.reduce((a, b) => (dist(b.x, b.z, q.x, q.z) < dist(a.x, a.z, q.x, q.z) ? b : a)); if (h === p) return q; free.splice(free.indexOf(h), 1); } return;
 }
 export function drive(w: World, p: Actor, o: BotOpts = {}) {
   let m = brains.get(w); if (!m) brains.set(w, (m = new Map())); let b = m.get(p.id); if (!b) m.set(p.id, (b = { last: 0, hist: (o.seed ?? 7) * 7919 + p.id }));

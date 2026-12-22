@@ -1,5 +1,5 @@
 name: Serverpaket
-# Baut das Paket auf macOS und Linux, vergleicht den Inhalt und erprobt den macOS-Bau unter Linux mit echtem systemd und Apache. Nur Prüfung, nichts wird ausgeliefert.
+# Baut das Paket auf macOS und Linux, vergleicht den Inhalt und erprobt es unter Linux mit echtem systemd und Apache. Nur Prüfung, nichts wird ausgeliefert.
 on:
   push:
     branches: ['claude/**', main]
@@ -9,8 +9,7 @@ permissions: { contents: read }
 concurrency: { group: 'serverpaket-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   bauen:
-    strategy: { fail-fast: false, matrix: { os: [macos-latest, ubuntu-latest] } }
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -21,9 +20,23 @@ jobs:
       - name: Prüfsummen für den Vergleich herauslegen
         run: tar xzf paket/eclipse-*.tar.gz -C "$RUNNER_TEMP" && cp "$RUNNER_TEMP"/eclipse-*/PRUEFSUMMEN paket/
       - uses: actions/upload-artifact@v4
-        with: { name: 'paket-${{ matrix.os }}', path: paket/, if-no-files-found: error, compression-level: 0, retention-days: 7 }
+        with: { name: 'paket-ubuntu-latest', path: paket/, if-no-files-found: error, compression-level: 0, retention-days: 7 }
+  bauen-mac:
+    # eigener Auftrag: macOS-Rechner sind oft lange nicht frei, `betrieb` soll darauf nicht warten
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run paket
+      - name: Prüfsummen für den Vergleich herauslegen
+        run: tar xzf paket/eclipse-*.tar.gz -C "$RUNNER_TEMP" && cp "$RUNNER_TEMP"/eclipse-*/PRUEFSUMMEN paket/
+      - uses: actions/upload-artifact@v4
+        with: { name: 'paket-macos-latest', path: paket/, if-no-files-found: error, compression-level: 0, retention-days: 7 }
   vergleichen:
-    needs: bauen
+    needs: [bauen, bauen-mac]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -32,15 +45,14 @@ jobs:
           for s in macos ubuntu; do grep -vE '\.(br|gz)$|  \./VERSION$' "paket-$s-latest/PRUEFSUMMEN" > "$s"; echo "$s  $(sha256sum < "$s" | cut -c1-64)  $(wc -l < "$s") Dateien" | tee -a "$GITHUB_STEP_SUMMARY"; done
           diff macos ubuntu
   betrieb:
-    # der macOS-Bau auf einem frischen Linux: eigener Nutzer, systemd, Apache
+    # das Paket auf einem frischen Linux: eigener Nutzer, systemd, Apache. Der Linux-Bau, weil macOS-Rechner oft lange nicht frei sind; `vergleichen` belegt den gleichen Inhalt.
     needs: bauen
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: paket-macos-latest, path: paket }
+        with: { name: paket-ubuntu-latest, path: paket }
       - run: sudo --preserve-env=GITHUB_STEP_SUMMARY WEGWERFRECHNER=ja server/deploy/pruefung/pruefen.sh paket/eclipse-*.tar.gz
   vorlagen:
     # dieselben Vorlagen mit offener WebSocket-Leitung, .htaccess und HTTP/2
