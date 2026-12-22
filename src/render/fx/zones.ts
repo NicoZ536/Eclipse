@@ -47,11 +47,11 @@ export function createZones(kit: FxKit): FxModule {
   }
   function begin(z: Zone): Vis {
     const look = zoneLook(z), burst = z.life <= SNAP && z.progress === undefined, v: Vis = { id: z.id, look, shape: z.shape, x: z.x, y: ctx.heightAt(z.x, z.z), z: z.z, rot: z.rot, foe: z.team === 'foes', owner: z.ownerId, seed: frac(z.id * 0.7548) * 7, bits: [], age: Math.max(0, z.t - z.arm), burst, out: -1, left: 1, progress: z.progress ?? -1, seen: tick, over: -1, emit: 0, area: areaOf(z.shape), reach: areaReach(z.shape) };
-    if (burst && (look.solid === 'ice' || look.solid === 'rock' || look.solid === 'shade')) v.look = { ...look, solid: undefined }; /* Einschläge werfen ihren Stoff selbst auf */ plan(v); if (burst || (v.age < 0.12 && z.progress === undefined && v.foe)) release(v, look, time.value, burst); return v;
+    if (burst && (look.solid === 'ice' || look.solid === 'rock' || look.solid === 'shade')) v.look = { ...look, solid: undefined }; /* Einschläge werfen ihren Stoff selbst auf */ plan(v); if (burst || (v.age < 0.12 && z.progress === undefined && (v.foe || look.ground === 'fire'))) release(v, look, time.value, burst); return v;
   }
   /** sparsamer Dauerstrom, etwa jede Zehntelsekunde ein Stoß */
   function stream(v: Vis) {
-    const [core, main] = palHex(v.look.pal), s = v.shape, r = s.k === 'rect' ? Math.min(s.l, s.w) * 0.5 : s.r, off = s.k === 'rect' ? (s.offset ?? 0) + s.l / 2 : s.k === 'circle' ? s.offset ?? 0 : 0, x = v.x + Math.sin(v.rot) * off, z = v.z + Math.cos(v.rot) * off, y = v.y + 0.12; if (v.look.ground === 'wave') return front(v); if (s.k === 'ring' && s.r > 9) return;
+    const [core, main] = palHex(v.look.pal), s = v.shape, r = s.k === 'rect' ? Math.min(s.l, s.w) * 0.5 : s.r, off = s.k === 'rect' ? (s.offset ?? 0) + s.l / 2 : s.k === 'circle' ? s.offset ?? 0 : 0, x = v.x + Math.sin(v.rot) * off, z = v.z + Math.cos(v.rot) * off, y = v.y + 0.12; if (v.look.ground === 'wave') return front(v); if (s.k === 'ring' && s.r > 9) return; if (v.look.sky) sky(v, r, main);
     switch (v.look.ground) {
       case 'fire': kit.emit({ sprite: SPR.streak, n: 2, x, y, z, r: r * 0.8, speed: [0, 0.5], up: [1.4, 3], life: [0.6, 1.2], size: [0.05, 0.11], color: core, color2: main, hdr: 2, stretch: 1.6 }); break;
       case 'vortex': kit.emit({ sprite: SPR.streak, n: 3, x, y: y + 0.25, z, r: r * 0.95, rim: true, speed: [-r * 1.5, -r * 1.1], up: [0, 0.4], life: [0.5, 0.7], size: [0.09, 0.17], color: main, color2: core, hdr: 1.6, stretch: 3 }); break;
@@ -61,6 +61,11 @@ export function createZones(kit: FxKit): FxModule {
       case 'storm': kit.emit({ sprite: SPR.streak, n: 2, x, y: y + 0.1, z, r: r * 0.9, speed: [0.5, 2], up: [1, 3], gravity: 8, life: [0.2, 0.4], size: [0.06, 0.12], color: core, hdr: 2.2, stretch: 2.5 }); break;
       case 'seal': if (v.progress > 0) kit.emit({ sprite: SPR.glow, n: v.progress >= 1 ? 3 : 1, x, y, z, r: r * 0.9, rim: true, speed: [-0.6, -0.1], up: [0.7, 1.8], life: [0.7, 1.2], size: [0.07, 0.15], color: core, color2: main, hdr: 2 }); break;
     }
+  }
+  /** Wolken kreisen am Rand hoch über der Fläche, zwischen ihnen zucken Vorblitze: man sieht, woher der Einschlag kommt */
+  function sky(v: Vis, r: number, main: string) {
+    const T = time.value; for (let i = 0; i < 2; i++) { const a = T * 0.9 + i * Math.PI + v.seed, q = r * (0.55 + 0.4 * Math.random()); kit.emit({ sprite: SPR.smoke, n: 1, x: v.x + Math.sin(a) * q, y: v.y + 4.6 + Math.random() * 0.5, z: v.z + Math.cos(a) * q, dir: a + Math.PI / 2, spread: 0.1, speed: q * 0.9, life: [0.9, 1.3], size: [1, 1.7], grow: 1.25, color: '#5c5a78', color2: '#1d1830', alpha: 0.92, spin: 0.5 }); }
+    if (Math.random() < 0.35) { const a = Math.random() * 6.283, b = a + 0.5 + Math.random() * 0.7; kit.beam(v.x + Math.sin(a) * r * 0.8, v.y + 4.6, v.z + Math.cos(a) * r * 0.8, v.x + Math.sin(b) * r * 0.75, v.y + 4.4, v.z + Math.cos(b) * r * 0.75, main, 0.07, 0.14, 0.7); }
   }
   /** Laufende Welle: an der Front brechen Schollen, Zacken oder Gischt auf */
   function front(v: Vis) {

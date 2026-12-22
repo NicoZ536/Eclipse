@@ -15,7 +15,8 @@ void sFire(){
  if(vSt.z>.5){ // Gegner: rot schraffierte Fläche, verkohlte Risse mit Restglut darin
   vec3 red=vec3(1.,.028,.007); vec2 w=vec2(C.x+C.y,C.y-C.x)*.7071; lay(red*.6,inside(D_)*.44); lay(red*1.05,engLines(w.x+.05*(m-.5),.4+.1*sin(T*3.))*inside(D_)*.82);
   float cr=iso(n*4.2-T*.12,.055+.05*m)*inside(D_+.16); lay(vec3(.05,.012,.01),cr*.8); lay(cM*1.2,iso(n*4.2-T*.12,.018)*inside(D_+.2)*smoothstep(.35,.6,m)); return; }
- // Eigen: keine Fläche, nur Glutadern, die vom Rand nach innen verlöschen
+ // Eigen: verkohlter Saum, darin Glutadern, die vom Rand nach innen verlöschen
+ lay(vec3(.04,.022,.025),inside(D_+.12*n)*smoothstep(-R*.75,-R*.1,D_)*.42);
  float e=smoothstep(-R*.62,-.1,D_)*inside(D_+.1),v=iso(n*3.4-T*.16,.05*e+.004)*smoothstep(.3,.62,m)*step(.03,e); lay(uInk,iso(n*3.4-T*.16,.09*e)*smoothstep(.3,.62,m)*step(.03,e)*.55); lay(mix(cM,cK,.4*e)*1.15,v);
  lay(cM*.8,engLines(rr,.2*smoothstep(-.7,-.05,D_))*inside(D_+.06)*.6); }
 void sFrost(){
