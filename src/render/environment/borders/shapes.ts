@@ -40,11 +40,25 @@ export function floe(rx: number, rz: number, top: number, thick: number, deep: n
   const c = p.vert(0, top + 0.01, 0); for (let i = 0; i < n; i++) p.tri(i, (i + 1) % n, c); if (deep > 0) { const t = p.vert(rx * 0.08, top - thick - deep, rz * 0.05); for (let i = 0; i < n; i++) p.tri((rings - 1) * n + ((i + 1) % n), (rings - 1) * n + i, t); }
   return p.autoUV();
 }
-/** sechseckige Basaltsäule mit schräger Bruchfläche */
-export function hexColumn(r: number, h: number, seed: number, y0 = -0.4): Part {
-  const p = new Part(), tx = (noise3(seed, 1, 1) - 0.5) * 0.5, tz = (noise3(seed, 2, 1) - 0.5) * 0.5, a0 = noise3(seed, 3, 1);
-  for (const [y, k, t] of [[y0, 1.02, 0], [h - 0.05, 1, 1], [h, 0.86, 1]] as const) for (let i = 0; i < 6; i++) { const a = a0 + (i / 6) * 6.283, x = Math.sin(a) * r * k, z = Math.cos(a) * r * k; p.vert(x, y + t * (x * tx + z * tz), z); }
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) { const m = (i + 1) % 6; p.quad(j * 6 + i, j * 6 + m, j * 6 + 6 + m, j * 6 + 6 + i); } const c = p.vert(0, h, 0); for (let i = 0; i < 6; i++) p.tri(12 + i, 12 + ((i + 1) % 6), c); return p.autoUV();
+/** Zug aus verwachsenen Basaltsäulen: geschlossene, senkrecht gerillte Stirn nach +Z, gemeinsame Bank als Oberseite, hinten unregelmäßig in den Hang abfallend. cols = [x0, x1, z Stirn, Höhe] von links nach rechts. */
+export function palisade(cols: [number, number, number, number][], back: number, seed: number, y0 = -0.5): Part {
+  const p = new Part(), J = (x: number, q: number) => noise3(x * 1.3, seed, q); for (const [a, b, z, h] of cols) {
+    const w = b - a, c = Math.min(0.16, w * 0.24), e = Math.min(0.14, w * 0.25), mid = (x: number) => z + (back - z) * (0.4 + J(x, 1) * 0.3), hm = (x: number) => h + (J(x, 2) - 0.6) * 0.5, q: [number, number][] = [[a, mid(a)], [a, z - c], [a + w * 0.24, z], [b - w * 0.24, z], [b, z - c], [b, mid(b)]], n = q.length, base = p.v.length / 3;
+    for (const [x, d] of q) p.vert(x, y0, d); q.forEach(([x, d], i) => p.vert(x, i && i < n - 1 ? h - e : hm(x), d)); q.forEach(([x, d], i) => p.vert(x, i && i < n - 1 ? h : hm(x), i && i < n - 1 ? d - e * 1.3 : d));
+    for (let r = 0; r < 2; r++) for (let i = 0; i < n - 1; i++) p.quad(base + r * n + i, base + r * n + i + 1, base + (r + 1) * n + i + 1, base + (r + 1) * n + i); for (let i = 1; i < n - 1; i++) p.tri(base + 2 * n, base + 2 * n + i, base + 2 * n + i + 1);
+    // Rückenabfall
+    const B = [a, b].map((x) => [p.vert(x * 0.84, h * (0.12 + J(x, 3) * 0.3), back + (J(x, 4) - 0.5) * 0.9), p.vert(x * 0.84, y0, back)] as const), A = [base + 2 * n, base + 3 * n - 1] as const; p.quad(B[0]![0], A[0], A[1], B[1]![0]); p.quad(B[0]![1], base, A[0], B[0]![0]); p.quad(base + n - 1, B[1]![1], B[1]![0], A[1]);
+  } return p.autoUV();
+}
+/** freistehende Basaltsäule mit 5 bis 7 ungleichen Seiten und schräger, teils abgeplatzter Bruchfläche */
+export function column(r: number, h: number, seed: number, y0 = -0.5): Part {
+  const p = new Part(), n = 5 + Math.floor(noise3(seed, 4, 1) * 2.99), tx = (noise3(seed, 1, 1) - 0.5) * 1.1, tz = (noise3(seed, 2, 1) - 0.5) * 0.9 - 0.12, a0 = noise3(seed, 3, 1) * 6, chip = Math.floor(noise3(seed, 6, 2) * n), R = (i: number) => r * (0.8 + noise3(i * 2.3, seed, 5) * 0.36), e = Math.min(0.12, r * 0.24);
+  for (const [y, k, t] of [[y0, 1.04, 0], [h - e, 1, 1], [h, 1 - e / r, 1]] as const) for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283, x = Math.sin(a) * R(i) * k, z = Math.cos(a) * R(i) * k; p.vert(x, y + t * (x * tx + z * tz) - (t && i === chip ? r * 0.7 : 0), z); }
+  for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const m = (i + 1) % n; p.quad(j * n + i, j * n + m, j * n + n + m, j * n + n + i); } const c = p.vert(0, h - r * 0.05, 0); for (let i = 0; i < n; i++) p.tri(2 * n + i, 2 * n + ((i + 1) % n), c); return p.autoUV();
+}
+/** Säulenbündel als Akzent: eine Hauptsäule, daneben wenige sehr verschieden dicke mit Höhensprüngen; Fuß im Geröll */
+export function cluster(k: Kit, n: number, R: number, H: number, seed: number, paint: (i: number) => Paint) {
+  const rs = [1, 0.62, 0.78, 0.36, 0.5, 0.3, 0.66], hs = [1, 0.66, 0.36, 0.82, 0.2, 0.52, 0.12]; for (let i = 0; i < n; i++) { const r = R * rs[i % 7]! * k.rnd(0.9, 1.1), a = i * 2.1 + seed, d = i ? R * 0.86 + r * 0.72 : 0; k.add(column(r, H * hs[i % 7]! * k.rnd(0.92, 1.06) + 0.15, seed * 13 + i).rotX(i ? 0.05 : 0).rotY(a).move(Math.sin(a) * d, 0, Math.cos(a) * d), paint(i)); }
 }
 /** Kantige Splitterspitze (Obsidian, Kristall, Felsnadel) */
 export function spike(r: number, h: number, sides: number, lean: number, seed: number): Part {

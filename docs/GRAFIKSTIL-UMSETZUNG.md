@@ -30,7 +30,7 @@ Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; ein
 - Tusche `#160f24`; Umgebung unter 25 %, Figuren unter 65 % Sättigung; höchstens zwei Leuchtfarben je Raum (eine kühle, eine warme).
 - Rot `#ff2f14` ausschließlich für gegnerische Angriffe. Keine rote Dekoration, keine roten Knöpfe am Boden, keine roten Eigenfähigkeiten.
 - Bodenringe: eigener Held Koronagold gezackt, Partner und Begleiter Seelentürkis, Gegner dünn rot, Elite und Bosse Runenkreis.
-- Verdeckende Bäume, Säulen und Bögen ziehen sich in ihren Fuß zurück; keine Transparenz.
+- **Abweichung von „Sichtfreiheit“ (Wunsch des Auftraggebers nach dem Spielen):** Nichts schrumpft oder rückt mehr. Bäume, Säulen, Bögen, Mauern, Häuser und Tore behalten immer Form, Größe und Platz. Nur wo sie Held, Mitspieler oder nahe Gegner verdecken, öffnet sich weich ein Sichtfenster: Die Fläche dünnt zur Mitte auf Stichlinien in Schraffurrichtung aus, Fuß, Tuschekontur und Schatten bleiben stehen. Keine Transparenz.
 - Schriften: Cinzel (Überschriften), Alegreya Sans (Text), lokal gebündelt, Lizenzdatei beilegen.
 
 ## Abnahme

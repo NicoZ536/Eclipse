@@ -5,7 +5,7 @@ import { arm, boot, fist, glow, leg, torso } from '../parts/body';
 import { chainSkin, cowl, cuirass, gauntlet, hood, pauldron, skirt, skirtChains, vambrace } from '../parts/gear';
 import type { Builder } from './index';
 import { lathe, lerp, mantleChains, mantleCloth, type MantleShape } from './npcs_parts';
-import { EDGE, PALE, PI, PLATE, VEIL, ghostMask, wisp } from './summons_parts';
+import { EDGE, PALE, PI, PLATE, VEIL, ghostMask, lineMask, wisp } from './summons_parts';
 
 const SOUL = glow('#e6fff6', 0.95);
 
@@ -25,7 +25,7 @@ const spiritGuard: Builder = (_l, detail) => {
   cuirass(s, PLATE, { trim: EDGE, k: 1.05, depth: 1.06, belly: true }); s.gem([0, h + 0.34, 0.165], 0.036, 0.055, SOUL, { skin: 'chest', noOcc: true }); lathe(s, [0, rig.at('neck')[1] - 0.03, -0.01], [[0.16, -0.03], [0.125, 0.02], [0.11, 0.075]], dark, ['chest', 'neck'], { seg: 12, caps: false });
   arm(s, VEIL, { r: 0.95 }); pauldron(s, PLATE, { trim: EDGE, size: 1.5, layers: 3, flare: 0.36, spike: 0.7 }); s.right(() => { arm(s, VEIL, { r: 0.95 }); pauldron(s, PLATE, { trim: EDGE, size: 1.18, layers: 2, flare: 0.26 }); }); s.both(() => { vambrace(s, PLATE, { trim: EDGE, k: 1.18, elbow: false }); fist(s, dark, { size: 1.12 }); });
   // Umhang und Nebelleib
-  mantleCloth(s, cc, VEIL, { ...cloak, edge: EDGE, folds: 1.2, foldN: 3, nu: 14, nv: 9, wear: 0.4 }); skirt(s, fc, VEIL, { ...fog, folds: 1.4, foldN: 6, nu: 22, nv: 8, wear: 0.45, bulge: 0.05 });
+  mantleCloth(s, cc, VEIL, { ...cloak, edge: EDGE, folds: 1.2, foldN: 3, nu: 14, nv: 9, wear: 0.4 }); skirt(s, fc, VEIL, { ...fog, folds: 1.4, foldN: 6, nu: 21, nv: 8, wear: 0.45, bulge: 0.05 });
   for (const [i, x] of [[0, 0.0], [2, 0.13], [5, -0.14]] as const) wisp(s, [[x, h - 0.05, 0.15], [x * 1.3, h - 0.35, 0.2], [x * 1.9 + 0.03, h - 0.62, 0.21], [x * 1.6 - 0.05, h - 0.86, 0.25]], 0.055, dark, fc.length ? [fc[i]! + '0', fc[i]! + '1', fc[i]! + '2'] : 'hips', { flat: 0.3 });
   // Ahnenschwert mit gebrochener Parierstange
   let tip = 1.0; s.weapon('R', (k) => { s.tube([[0, -0.13, 0], [0, 0.08, 0]], 0.02, dark, { skin: k, seg: 6, steps: 2, noOcc: true }); s.gem([0, -0.16, 0], 0.034, 0.04, dark, { skin: k, noOcc: true }); s.horn([[0, 0.09, 0], [0.1, 0.1, 0], [0.2, 0.15, 0]], 0.032, dark, { skin: k, seg: 5, steps: 4, tip: 0.2, noOcc: true }); s.horn([[0, 0.09, 0], [-0.06, 0.095, 0], [-0.11, 0.1, 0]], 0.032, dark, { skin: k, seg: 5, steps: 2, tip: 0.6, noOcc: true });
@@ -64,10 +64,10 @@ const shadowClone: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.188, hipW: 0.098, neckH: 0.212, neck: 0.085, head: 0.232, armU: 0.285, armL: 0.265 })), c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
   const torn: MantleShape = { name: 'torn', az: [1.0, PI + 0.7], y1: 0.42, cols: 4, segs: 3, flare: 1.5, deep: [0.15, 0.2], cut: (u) => 0.28 * u ** 2 }, tc = mantleChains(rig, torn), flaps = { name: 'flap', y0: rig.body.hipH + 0.06, y1: 0.6, r0: [0.145, 0.12] as [number, number], r1: [0.23, 0.21] as [number, number], n: 7, segs: 2 }, pc = skirtChains(rig, { ...flaps, stiff: 0.12 }), ends: V3[][] = [[[0.06, n[1] + 0.01, -0.1], [0.12, n[1] - 0.16, -0.26], [0.2, n[1] - 0.34, -0.4], [0.24, n[1] - 0.56, -0.5], [0.3, n[1] - 0.8, -0.58]], [[-0.05, n[1] + 0.01, -0.11], [-0.12, n[1] - 0.14, -0.25], [-0.15, n[1] - 0.3, -0.36], [-0.22, n[1] - 0.46, -0.44]]];
   ends.forEach((e, i) => rig.chain('end' + (i ? 'b' : 'a'), 'chest', e, { stiff: 0.03, gravity: 3, drag: 2, pad: 0.06, radial: [0, 0, -1] }));
-  const s = new Sculpt(rig, detail), shade: Paint = { c: '#c9c6d2', c2: '#8c8898', noise: 0.15 }, solid: Paint = { c: '#6e6a78', noise: 0.12 }, line: Paint = { ...EDGE, c: '#2e2a38' }, eye = glow('#d9b8ff', 1), edge = glow('#c79aff', 0.85);
-  // Gesicht bleibt leer: nur zwei schmale Augen
-  s.ball([0, c[1] + H * 0.42, c[2] + H * 0.02], [H * 0.36, H * 0.46, H * 0.4], shade, { skin: 'head', seg: 8, rows: 5, noOcc: true, line: false }); s.both(() => s.tube([[H * 0.06, c[1] + H * 0.44, c[2] + H * 0.45], [H * 0.17, c[1] + H * 0.485, c[2] + H * 0.4], [H * 0.27, c[1] + H * 0.55, c[2] + H * 0.31]], (t) => H * 0.034 * (1.1 - t), eye, { skin: 'head', seg: 5, steps: 3, noOcc: true, line: false }));
-  hood(s, shade, { r: 1.06, peak: 0.5, brim: 0.2, face: null, collar: false, edge: line }); wisp(s, [[0, c[1] + H * 0.8, c[2] - H * 0.55], [0, c[1] + H * 0.78, c[2] - H * 0.95], [0.02, c[1] + H * 0.55, c[2] - H * 1.3]], H * 0.16, shade, 'head', { flat: 0.8 });
+  const s = new Sculpt(rig, detail), shade: Paint = { c: '#9b98a4', c2: '#7a7784', noise: 0.15, raw: true }, solid: Paint = { c: '#6e6a78', noise: 0.12, raw: true }, line: Paint = { ...EDGE, c: '#2e2a38' }, eye = glow('#e6d2ff', 1), edge = glow('#c79aff', 0.85);
+  // Maske sitzt weit vorn in der Kapuze, deren Rand zurückgezogen ist: so bleiben Augen und Linien auch von oben sichtbar
+  s.ball([0, c[1] + H * 0.42, c[2] + H * 0.02], [H * 0.36, H * 0.46, H * 0.4], shade, { skin: 'head', seg: 6, rows: 4, noOcc: true, line: false }); s.at([0, c[1] + H * 0.4, c[2] + H * 0.08], [-0.24, 0, 0], 1, () => lineMask(s, [0, 0, 0], H * 0.41, H * 0.52, H * 0.48, { c: '#6d49b8', glow: 0.22, noise: 0.1 }, glow('#a272ea', 0.68), eye));
+  hood(s, shade, { r: 1.06, peak: 0.5, brim: -0.07, face: null, collar: false, edge: line }); wisp(s, [[0, c[1] + H * 0.8, c[2] - H * 0.55], [0, c[1] + H * 0.78, c[2] - H * 0.95], [0.02, c[1] + H * 0.55, c[2] - H * 1.3]], H * 0.16, shade, 'head', { flat: 0.8 });
   torso(s, solid, { chest: 0.97, waist: 0.9, depth: 0.96 }); s.both(() => { arm(s, solid, { r: 1.04 }); leg(s, solid, { r: 1.02, muscle: 1.05 }); boot(s, line, { shaft: 0.6, size: 1.0, toe: 0.2 }); fist(s, line, { size: 1.0 }); vambrace(s, solid, { trim: line, k: 1.02, elbow: false }); }); gauntlet(s, solid, { trim: line, k: 1 });
   pauldron(s, solid, { trim: line, size: 1.12, layers: 2, flare: 0.42, spike: 0.8 }); cowl(s, shade, { w: 1.0, drop: 0.17, h: 0.07, edge: line });
   s.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * 2 * PI; return [Math.sin(a) * 0.115, n[1] + 0.02 + 0.02 * Math.cos(a * 2 + 1), Math.cos(a) * 0.11 - 0.01]; }), 0.034, line, { skin: ['chest', 'neck'], seg: 6, steps: 12, caps: false });
@@ -76,6 +76,6 @@ const shadowClone: Builder = (_l, detail) => {
   // zwei lange, geschwungene Klingen
   const L = 0.62; for (const w of ['R', 'L'] as const) s.weapon(w, (k) => { s.tube([[0, -0.08, 0], [0, 0.07, 0]], 0.018, line, { skin: k, seg: 5, steps: 2, noOcc: true }); s.horn([[-0.02, 0.075, 0], [0.05, 0.08, 0], [0.1, 0.05, 0]], 0.022, line, { skin: k, seg: 4, steps: 3, noOcc: true }); s.blade([0, 0.12, 0.4, 0.7, 0.9, 1].map((v) => ({ y: 0.08 + v * L * (w === 'R' ? 1 : 0.86), w: [0.034, 0.042, 0.044, 0.036, 0.02, 0.002][Math.round(v * 5)] ?? 0.03, x: -0.11 * v * v, t: 0.013 * (1 - v * 0.6) })), solid, edge, { skin: k, noOcc: true }); });
   return { key: 'shadow_clone', geometry: s.finish(), rig, style: 'dual', height: 1.75, ghost: true, spirit: '#2c2142', rim: '#8450cc', dissolve: '#a35cff', tip: [0, 0, L + 0.08], gait: { lean: 1.3, swing: 0.5, swingR: 0.5, stride: 1.1 }, wind: 1.6,
-    stance: { hip: [0, -0.15, 0], spine: [0.19, 0.1, 0], head: [-0.24, 0.06, 0] } };
+    stance: { hip: [0, -0.15, 0], spine: [0.19, 0.1, 0], head: [-0.6, 0.06, 0] } };
 };
 export const SUMMONS: Record<string, Builder> = { spirit_guard: spiritGuard, lost_soul: lostSoul, shadow_clone: shadowClone };

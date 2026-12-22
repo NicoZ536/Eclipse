@@ -2,7 +2,7 @@
  * Speichern ohne Datenverlust: Jeder Stand geht in IndexedDB und zusätzlich sofort nach localStorage (überlebt das Schließen der Seite).
  * Geladen wird der neueste unversehrte Stand; Sicherungen rücken gestaffelt nach (Minuten, Stunden, Tage).
  */
-import type { ProfileSave, BackupInfo } from '../contracts/meta';
+import type { ProfileSave, BackupInfo, StorageState } from '../contracts/meta';
 import { newId } from './common';
 import { newProfile } from './profile';
 import { type Backend, type Changes, type Entries, browserBackends, memoryBackend } from './saving/backends';
@@ -10,7 +10,7 @@ import { type Head, NewerSaveError, exportText, importText, open, restoreRaw, se
 import { SAVE_VERSION } from '../contracts/meta';
 
 export interface LoadReport { /** Woher der geladene Stand stammt */ source: 'new' | 'main' | 'backup' | 'repaired'; savedAt: number; issues: string[]; /** Hinweis für den Spieler, null = alles in Ordnung */ message: string | null }
-export type { BackupInfo } from '../contracts/meta';
+export type { BackupInfo, StorageState } from '../contracts/meta';
 /**
  * In einem anderen Fenster wurde weitergespielt. Nur wenn die App `onConflict` übergibt, hält das Speichern hier an, bis sie neu lädt
  * oder `takeOver()` aufruft; sonst wird wie gewohnt gespeichert und der fremde Stand als Sicherung aufgehoben.
@@ -23,6 +23,7 @@ export interface SaveStore {
   /** `current` = laufender Stand; er wird beim nächsten Speichern gesondert gesichert, bevor der Import ihn ersetzt */ importText(t: string, current?: ProfileSave): ProfileSave;
   /** Ergebnis des letzten Ladens */ readonly report: LoadReport;
   /** Ältere Stände zum Wiederherstellen */ backups(): Promise<BackupInfo[]>; restore(id: string, current?: ProfileSave): Promise<ProfileSave>;
+  /** Wie sicher der Browser den Stand aufbewahrt; die Antwort kommt kurz nach dem ersten Laden oder Speichern */ readonly storage: StorageState;
   /** Nach `onConflict`: hier weiterspielen und den fremden Stand als Sicherung behalten */ takeOver(): void;
 }
 
@@ -76,6 +77,9 @@ export function planSave(now: Entries, text: string, o: SaveContext): Changes {
 
 const summary = (raw: unknown): string => { const l = (raw as ProfileSave | null)?.characters; return Array.isArray(l) && l.length ? l.map((c) => `${c?.name ?? '?'} (Level ${c?.level ?? 1})`).join(', ') : 'Ohne Charakter'; };
 
+/** `navigator.standalone` gibt es nur in Safari; `true` heißt: vom Home-Bildschirm gestartet, mit eigenem Speicher. */
+const inSafariTab = (): boolean => { const n = globalThis.navigator as (Navigator & { standalone?: boolean }) | undefined; return typeof n?.standalone === 'boolean' && !n.standalone; };
+
 export function createSaveStore(backends: Backend[] = browserBackends(), options: SaveOptions = {}): SaveStore {
   const stores = backends.length ? backends : [memoryBackend()], writer = newId();
   let known: ReadonlySet<string> = new Set(), loaded: string | undefined, rev = 0, keep: string | typeof MAIN | null = null, settled = false, guard = !!options.onConflict, report: LoadReport = { source: 'new', savedAt: 0, issues: [], message: null };
@@ -87,6 +91,7 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
   }
 
   async function load(): Promise<ProfileSave> {
+    if (!asked) void askPersistence(false); // schon früher gewährt?
     const { entries, failed } = await readAll(), heads = (keys: readonly string[]) => entries.flatMap((e) => keys.filter((k) => e[k] !== undefined).map((k) => open(e[k])));
     const newest = (l: Head[], state: 'ok' | 'damaged') => (l.filter((h) => h.state === state) as Good[]).sort((a, b) => b.env.rev - a.env.rev || b.env.savedAt - a.env.savedAt);
     const mains = heads(['main']), backups = heads(BACKUPS), extra = heads(EXTRA), conflict = heads(['conflict']), all = [...mains, ...backups, ...extra];
@@ -125,10 +130,14 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
   }
   /** Sichert den Stand in allen Ablagen; Erfolg, sobald mindestens eine ihn bestätigt. */
   const imported = new Set<string>();
-  let asked = backends.every((b) => b.name === 'memory');
+  let asked = backends.every((b) => b.name === 'memory'), persistence: StorageState['persistence'] = 'unknown';
+  /** Fragt den Browser nach dauerhaftem Speicher. Fehlt die Schnittstelle oder scheitert sie, bleibt die Antwort offen. */
+  async function askPersistence(request: boolean): Promise<void> {
+    try { const s = globalThis.navigator?.storage, yes = request ? await s?.persist?.() : await s?.persisted?.(); if (yes) persistence = 'granted'; else if (yes === false && request) persistence = 'denied'; } catch (e) { console.warn('Dauerhafter Speicher nicht abfragbar', e); }
+  }
   async function save(p: ProfileSave): Promise<void> {
     // Ab dem ersten Charakter darum bitten, dass der Browser den Speicher nicht von sich aus räumt
-    if (!asked && p.characters.length) { asked = true; void globalThis.navigator?.storage?.persist?.().catch(() => false); }
+    if (!asked && p.characters.length) { asked = true; void askPersistence(true); }
     const time = Date.now(); rev = Math.max(rev + 1, time); // fensterübergreifend steigend
     const text = seal(p, rev, writer, time), o: SaveContext = { writer, known, loaded, time, keep, imported, settled, guard }; // sofort festhalten: das Profil ändert sich weiter
     const plan = (now: Entries) => planSave(now, text, o), first = guard ? stores.findIndex((s) => s.name === 'localstorage') : -1;
@@ -140,7 +149,7 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
     if (keep === o.keep) keep = null; settled = false; for (const b of bad) console.warn(`Speicher ${b.name} nicht beschreibbar`, b.reason);
   }
   return {
-    load, save, exportText, get report() { return report; },
+    load, save, exportText, get report() { return report; }, get storage() { return { persistence, mayExpire: inSafariTab() }; },
     takeOver() { guard = false; },
     importText(t, current) { const { profile, issues } = importText(t); replaceBy(profile, current); report = { source: 'main', savedAt: Date.now(), issues, message: issues.length ? `Spielstand geprüft: ${issues.join(' ')}` : null }; return profile; },
     async backups() {

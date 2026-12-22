@@ -5,23 +5,33 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, armFrame, boot, cloth, fist, foreFrame, leather, leg } from '../parts/body';
 import { capeChains, gauntlet, greave, sash, vambrace } from '../parts/gear';
 import { heavyClips } from './bosses_b_clips';
-import { PI, chainLinks, hash, jag, lerp, onto, phases, pose, relic, swell, tatters, tuck, type Fn } from './bosses_b_parts';
-import { BASALT, CAP, EDGE, GLUT, HOT, IRON, RIM, RUST, SLAG, anvil, column, forgeHammer, furnace, tyrantHead } from './bosses_b_tyrant_parts';
+import { PI, chainLinks, hash, jag, lerp, onto, phases, pose, relic, restHead, swell, tatters, tuck, type Fn } from './bosses_b_parts';
+import { BASALT, CAP, EDGE, EMBER, GLUT, HOT, IRON, RIM, CLEFT, RUST, SLAG, anvil, emberBed, forgeHammer, furnace, pillar, slagBack, tyrantHead } from './bosses_b_tyrant_parts';
 
-const MANTLE = cloth('#706c6e', '#3b383f', { raw: true, noise: 0.35 }), APRON = leather('#625a4c', '#423c34', { raw: true });
+const MANTLE = cloth('#8b8078', '#564c48', { raw: true, noise: 0.35 }), APRON = leather('#625a4c', '#423c34', { raw: true });
+
+/** Säulen: Ansatz (x, Rumpfhöhe 0..1, z), Richtung, Länge, Radius, Ecken, Trommeln, Gruppe */
+const PILLARS: [V3, V3, number, number, number, number, number][] = [
+  [[-0.17, 0.72, -0.25], [-0.2, 0.93, -0.3], 0.8, 0.17, 6, 3, 1], [[0.12, 0.7, -0.28], [0.12, 0.86, -0.48], 0.6, 0.15, 5, 2, 1], [[-0.4, 0.7, -0.2], [-0.5, 0.8, -0.3], 0.5, 0.135, 7, 2, 0],
+  [[0.34, 0.62, -0.22], [0.42, 0.74, -0.5], 0.4, 0.11, 5, 1, 2], [[-0.03, 0.52, -0.33], [0.0, 0.62, -0.78], 0.41, 0.12, 4, 1, 4], [[-0.29, 0.48, -0.3], [-0.35, 0.55, -0.76], 0.33, 0.1, 6, 1, 3], [[0.26, 0.44, -0.3], [0.36, 0.5, -0.78], 0.27, 0.105, 5, 1, 5],
+  [[-0.47, 0.52, -0.12], [-0.8, 0.5, -0.36], 0.26, 0.07, 5, 1, 0], [[0.04, 0.95, -0.14], [0.08, 1, -0.12], 0.32, 0.075, 5, 1, 1], [[0.12, 0.34, -0.36], [0.16, 0.4, -0.9], 0.19, 0.066, 4, 1, 4], [[-0.44, 0.3, -0.2], [-0.62, 0.42, -0.66], 0.22, 0.062, 6, 1, 3],
+];
+
+const SLAMS = new Set(['slam', 'heavy', 'castGround']);
+/** Ecken der Schlagfläche und Keilspitze im Waffenrahmen */
+const HAMMER_FACE: V3[] = [[0.2, -0.52, 1.14], [-0.2, -0.52, 1.14], [0.2, -0.52, 1.56], [-0.2, -0.52, 1.56], [0.22, -0.3, 1.58], [-0.22, -0.3, 1.58], [0, 0.76, 1.6], [0, 0.66, 1.46]];
 
 export function ashTyrant(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.42, legL: 0.4, ankle: 0.11, hipW: 0.2, spine: 0.2, chest: 0.3, neckH: 0.31, neck: 0.06, shH: 0.25, shW: 0.44, armU: 0.42, armL: 0.4, head: 0.3, foot: 0.24 }));
   rig.pos[3 * 3 + 2] = 0.04; rig.pos[4 * 3 + 2] = 0.1;
   const hip = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), Y = (t: number) => hip + (sh - hip) * t;
-  const capeS = { w0: 0.36, w1: 0.62, y0: Y(0.86), y1: 0.12, z0: -0.4, z1: -0.68 }, cn = capeChains(rig, { ...capeS, cols: 4, segs: 4, stiff: 0.06 });
+  const capeS = { w0: 0.36, w1: 0.6, y0: Y(0.12), y1: 0.08, z0: -0.36, z1: -0.62 }, cn = capeChains(rig, { ...capeS, parent: 'hips', cols: 4, segs: 4, stiff: 0.06 });
   const front: V3[] = [0, 1, 2, 3].map((i) => [0.02, hip + 0.02 - i * 0.2, 0.33 - i * 0.012]); rig.chain('tab', 'hips', front, { stiff: 0.1, gravity: 7, drag: 4, pad: 0.07 });
   rig.chain('kette', 'hips', [0, 1, 2, 3].map((i): V3 => [-0.31 - i * 0.012, hip - 0.02 - i * 0.14, 0.14 + i * 0.01]), { stiff: 0.05, gravity: 9, drag: 2, pad: 0.05 });
-  // Basaltkamm: Säulen fächern aus einem Brennpunkt im Leib, sechs Gruppen heben sich in späteren Phasen
-  const F: V3 = [0, Y(0.42), 0.02], cols: { d: V3; r0: number; l: number; r: number; g: number }[] = [];
-  ([[88, 6, 0.42], [66, 7, 0.4], [44, 6, 0.38], [22, 5, 0.36], [2, 4, 0.34]] as const).forEach(([el, n, r0], row) => { for (let i = 0; i < n; i++) { const h = hash(row * 9 + i), lat = lerp(-1, 1, i / (n - 1)) * (1.0 - row * 0.09) + (h - 0.5) * 0.08, e = (el / 180) * PI + (h - 0.5) * 0.14, d: V3 = [Math.sin(lat), Math.cos(lat) * Math.sin(e), -Math.cos(lat) * Math.cos(e)], peak = Math.exp(-(((lat + 0.22) / 0.5) ** 2)) * [0.7, 1, 0.7, 0.25, 0.05][row]!; cols.push({ d, r0, l: 0.17 + 0.42 * peak + 0.16 * h, r: 0.108 + 0.025 * hash(i + row * 4), g: (row < 2 ? 0 : 3) + (lat < -0.33 ? 0 : lat > 0.33 ? 2 : 1) }); } });
+  // Basaltkamm: elf Säulen in drei Größen, schief um einen Gipfel rechts vom Kopf; sechs Gruppen heben sich in späteren Phasen
+  const F: V3 = [0, Y(0.42), 0.02];
   const gd: V3[] = [[-0.6, 0.8, -0.2], [0, 1, -0.3], [0.6, 0.8, -0.2], [-0.5, 0.4, -0.8], [0, 0.4, -0.9], [0.5, 0.4, -0.8]], ridge = gd.map((_, i) => rig.bone('x_saeule' + i, 'chest', F));
-  const FC: V3 = [0, Y(0.62), 0.33], xBed = rig.bone('x_glut', 'chest', FC), xSeam = rig.bone('x_fugen', 'chest', F), doorL = rig.bone('x_torL', 'chest', [0.23, FC[1], FC[2] - 0.05]), doorR = rig.bone('x_torR', 'chest', [-0.23, FC[1], FC[2] - 0.05]), jaw = rig.bone('x_kiefer', 'head', [0, hd[1] + 0.06, hd[2] + 0.02]);
+  const FC: V3 = [0, Y(0.62), 0.33], xBed = rig.bone('x_glut', 'chest', FC), xSeam = rig.bone('x_fugen', 'chest', F), xVein = rig.bone('x_adern', 'chest', [0, Y(0.4), 0]), doorL = rig.bone('x_torL', 'chest', [0.23, FC[1], FC[2] - 0.05]), doorR = rig.bone('x_torR', 'chest', [-0.23, FC[1], FC[2] - 0.05]), jaw = rig.bone('x_kiefer', 'head', [0, hd[1] + 0.06, hd[2] + 0.02]);
   const flame = [0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * 2 * PI + 0.2; return rig.bone('x_flamme' + i, 'head', [Math.sin(a) * 0.105, hd[1] + 0.29, hd[2] + 0.01 + Math.cos(a) * 0.12]); });
   const s = new Sculpt(rig, detail), from: V3 = [0, Y(0.5), 0];
 
@@ -29,9 +39,10 @@ export function ashTyrant(detail: number): FigureModel {
   const lump = (y: number) => (a: number) => 1 + 0.12 * (noise3(Math.cos(a) * 2.4 + 5, y * 7, Math.sin(a) * 2.4) - 0.5) * 2;
   s.loft([[-0.24, 0.2, 0.17, 0.15], [-0.05, 0.3, 0.27, 0.2], [0.16, 0.35, 0.345, 0.22], [0.4, 0.38, 0.365, 0.27], [0.62, 0.41, 0.33, 0.33], [0.85, 0.42, 0.24, 0.36], [1.02, 0.36, 0.17, 0.32], [1.16, 0.2, 0.12, 0.2]].map(([t, x, z, b], i) => ({ p: [0, Y(t!), 0] as V3, r: [x!, z!] as [number, number], back: b!, n: 2.3, f: lump(i) })), SLAG, { skin: ['hips', 'spine', 'chest'], seg: 18, crease: 34, caps: 'end', flat: true, shade: (a, v) => 0.75 + 0.35 * Math.max(0, Math.sin(a)) * v });
   s.both(() => { arm(s, SLAG, { r: 2.05, muscle: 1.22 }); leg(s, SLAG, { r: 1.85, muscle: 1.12 }); boot(s, IRON, { sole: EDGE, size: 2.0, shaft: 0.3, toe: 0.1 }); greave(s, IRON, { trim: RIM, k: 2.0, spike: 1.6 }); fist(s, SLAG, { size: 2.3 }); });
-  // ---- Säulenkamm; die Fugen glimmen erst, wenn er sich hebt
-  s.loft([-0.8, -0.4, 0, 0.4, 0.75, 0.97].map((e) => { const c = Math.sqrt(1 - e * e); return { p: [0, Y(0.8) + e * 0.4, -0.17] as V3, r: [0.5 * c, 0.36 * c] as [number, number] }; }), GLUT, { skin: 'x_fugen', seg: 14, caps: true, flat: true, line: false, noOcc: true });
-  cols.forEach((c, i) => onto(s, [F[0] + c.d[0] * c.r0, F[1] + c.d[1] * c.r0, F[2] + c.d[2] * c.r0], c.d, hash(i) * 2, () => column(s, c.r, -0.12, c.l, BASALT, CAP, 'x_saeule' + c.g, i + 1)));
+  // ---- Rücken: Glutbett, davor der Säulenkamm, darunter eine zusammengebackene Schlackeplatte mit glimmenden Fugen
+  emberBed(s, [0, Y(0.8), -0.17], [0.5, 0.4, 0.36], 'x_fugen');
+  for (const [b, d, l, r, sides, drums, g] of PILLARS) onto(s, [b[0], Y(b[1]), b[2]], d, l * 9, () => pillar(s, 'x_saeule' + g, { r, y0: -0.14, y1: l, sides, seed: Math.round(l * 100), drums, step: r * (0.45 + hash(l * 31) * 0.7), ...(r > 0.09 ? { crack: CLEFT } : {}) }));
+  slagBack(s, Y, ['chest', 'spine'], 'x_adern');
 
   // ---- Ofenmaul: die eine Lichtquelle, nach schräg oben geöffnet
   const TILT = -0.52; s.at(FC, [TILT, 0, 0], 1, () => furnace(s, 0.235, 0.25, { skin: 'chest', bed: 'x_glut', doorL: 'x_torL' }));
@@ -40,14 +51,14 @@ export function ashTyrant(detail: number): FigureModel {
   s.both((sd) => { for (const [u0, u1, v0, v1, k] of [[0.74, 0.98, 0.12, 0.5, 1], [0.72, 1.0, 0.5, 0.8, 2]] as const) relic(s, (u, v) => { const q = hull(lerp(u0, u1, u), lerp(v0, v1, v)), g = 1.05 + 0.06 * v; return [q[0] * g, q[1], q[2] * g]; }, IRON, { skin: ['chest', 'spine'], from, nu: 4, nv: 3, edge: EDGE, trim: RIM, trimW: 0.16, sides: ['v1'], thick: 0.026, inner: true, cut: k === 1 && sd < 0 ? { u0: jag(5, 0.3, 3) } : {} }); });
   relic(s, (u, v) => { const a = lerp(-1.0, 1.0, u), t = lerp(0.2, -0.04, v) - 0.06 * Math.cos(a); return [Math.sin(a) * 0.37, Y(t), Math.cos(a) * 0.37 + 0.012]; }, IRON, { skin: ['spine', 'hips'], from: [0, Y(0.1), 0], nu: 7, nv: 2, edge: EDGE, trim: RIM, trimW: 0.2, sides: ['v0'], thick: 0.022, cut: { v1: jag(12, 0.25, 6) } });
 
-  // ---- Schultern: links der Amboss auf Eisenschalen, rechts eine Dornenkuppel
+  // ---- Schultern: links der Amboss auf Eisenschalen, rechts eine Kuppel mit zwei großen Dornen
   const top: Skin = () => ['shL', 0.7, 'armL', 0.3], cap = (k: number): Fn => (u, v) => { const a = lerp(-2.0, 2.0, u), e = lerp(1.3, -0.4 - 0.15 * Math.cos(a), v), c = Math.cos(e), o = 1 + 0.25 * v * v; return [Math.cos(a) * c * 0.25 * k * o - 0.02, Math.sin(e) * 0.19 * k + 0.03, Math.sin(a) * c * 0.27 * k * o]; };
   s.both((sd) => armFrame(s, () => {
     for (let i = 2; i >= 1; i--) relic(s, (u, v) => { const a = lerp(-1.8, 1.8, u), q = (0.235 - i * 0.012) * (1 + 0.14 * v); return [Math.cos(a) * q, -0.04 - i * 0.1 - v * 0.15, Math.sin(a) * q * 1.06]; }, IRON, { skin: 'armL', from: [0, -0.1 - i * 0.09, 0], nu: 7, nv: 2, edge: EDGE, trim: RIM, trimW: 0.2, sides: ['v1'], thick: 0.022, cut: i === 2 && sd < 0 ? { v1: jag(3, 0.3, 7) } : {} });
     relic(s, cap(sd > 0 ? 0.94 : 1.06), IRON, { skin: top, from: [0, -0.05, 0], nu: 8, nv: 4, edge: EDGE, trim: RIM, trimW: 0.16, sides: ['v1'], thick: 0.032 });
   }));
   anvil(s, [0.5, sh + 0.36, 0.02], [0, -0.5, -0.16], 0.36, top); 
-  s.right(() => armFrame(s, () => { for (const [a, e, l] of [[1.05, 0.45, 0.2], [0.35, 0.55, 0.34], [-0.4, 0.5, 0.42], [-1.15, 0.5, 0.24], [-0.05, -0.05, 0.22]] as const) { const c = Math.cos(e), p: V3 = [Math.cos(a) * c * 0.25, Math.sin(e) * 0.19 + 0.03, Math.sin(a) * c * 0.27]; s.horn([[p[0] * 0.8, p[1] * 0.8, p[2] * 0.8], [p[0] * 1.45, p[1] + 0.09 + l * 0.2, p[2] * 1.45], [p[0] * 1.6, p[1] + 0.12 + l, p[2] * 1.65]], 0.062, IRON, { skin: top, seg: 5, steps: 4, crease: 20 }); } }));
+  s.right(() => armFrame(s, () => { for (const [a, e, l] of [[0.62, 0.5, 0.26], [-0.55, 0.5, 0.42]] as const) { const c = Math.cos(e), p: V3 = [Math.cos(a) * c * 0.25, Math.sin(e) * 0.19 + 0.03, Math.sin(a) * c * 0.27]; s.horn([[p[0] * 0.8, p[1] * 0.8, p[2] * 0.8], [p[0] * 1.45, p[1] + 0.09 + l * 0.2, p[2] * 1.45], [p[0] * 1.6, p[1] + 0.12 + l, p[2] * 1.65]], 0.08, IRON, { skin: top, seg: 6, steps: 5, crease: 20 }); } }));
   // ---- Unterarme: rechts Eisenstulpe mit Dornen, links nur Kette über glimmendem Stein
   s.right(() => { vambrace(s, IRON, { trim: RIM, k: 2.15 }); gauntlet(s, IRON, { trim: RIM, k: 2.0 }); foreFrame(s, () => { for (const [y, l] of [[-0.1, 0.15], [-0.23, 0.11]] as const) s.horn([[0.1, y, -0.02], [0.2, y + 0.02, -0.03], [0.2 + l * 0.4, y + l, -0.03]], 0.042, IRON, { skin: 'foreL', seg: 5, steps: 3, crease: 20 }); }); });
   foreFrame(s, () => { for (let i = 0; i < 3; i++) relic(s, (u, v) => { const a = lerp(-1.3, 1.3, u), r = 0.128 - i * 0.012; return [Math.cos(a) * r, -0.05 - i * 0.12 - v * 0.13, Math.sin(a) * r * 1.08]; }, CAP, { skin: 'foreL', from: [0, -0.1 - i * 0.12, 0], nu: 4, nv: 2, edge: BASALT, thick: 0.03, cut: { v1: jag(i * 5 + 2, 0.3, 4), u0: jag(i + 7, 0.2, 3) } }); chainLinks(s, (t) => [Math.cos(t * 13) * 0.135, -0.1 - t * 0.24, Math.sin(t * 13) * 0.14], 11, 0.034, RUST, 'foreL'); });
@@ -61,17 +72,17 @@ export function ashTyrant(detail: number): FigureModel {
   sash(s, 'tab', APRON, { pts: front, w0: 0.2, w1: 0.24, nu: 8, nv: 8, wear: 0.24, edge: leather('#8f7a66', '#6a594b', { raw: true }) });
   s.both(() => { for (const [a0, a1, l] of [[0.72, 1.45, 0.34], [1.5, 2.3, 0.3]] as const) relic(s, (u, v) => { const a = lerp(a0, a1, u), q = 1 + v * 0.22; return [Math.sin(a) * 0.345 * q, hip + 0.01 - v * l * (1 - 0.16 * (2 * u - 1) ** 2), Math.cos(a) * 0.32 * q + 0.01]; }, IRON, { skin: ['hips', 'legL'], from: [0, hip, 0], nu: 4, nv: 3, edge: EDGE, trim: RIM, trimW: 0.14, sides: ['v1'], thick: 0.024, inner: true, cut: { v1: jag(a0 * 10, 0.12, 4) } }); });
   chainLinks(s, (t) => [-0.37 - t * 0.06, hip - 0.0 - t * 0.44, 0.2 + t * 0.02], 7, 0.04, RUST, 'hips', [0, 1, 2].map((k) => `kette${k}`));
-  tatters(s, cn, MANTLE, { ...capeS, strips: [[0, 0.26, 0.74], [0.26, 0.52, 1], [0.52, 0.76, 0.84], [0.76, 1, 0.95]], gap: 0.07, wear: 0.24, folds: 1.3, wrap: 0.24 });
+  tatters(s, cn, MANTLE, { ...capeS, hem: EMBER, hemW: 0.035, strips: [[0, 0.26, 0.74], [0.26, 0.52, 1], [0.52, 0.76, 0.84], [0.76, 1, 0.95]], gap: 0.07, wear: 0.24, folds: 1.3, wrap: 0.24 });
   let tip = 0; s.weapon('R', (k) => { tip = forgeHammer(s, k); });
 
   const head = rig.id('head'), extra = (cx: ExtraCtx) => {
-    const p = phases(cx), S = cx.S, t = cx.t, br = 0.5 + 0.5 * swell(t, 1.9), hot = cx.clip === 'roar' || cx.clip === 'shout' || cx.clip === 'channel' || cx.clip === 'castUp' || cx.clip === 'summon' ? 1 : 0, dead = cx.clip === 'death' ? Math.max(0, 1 - cx.u * 1.2) : 1, open = (p.a * 0.05 + p.b * 0.09 + hot * 0.02 + br * 0.008) * dead;
+    restHead(cx, HAMMER_FACE, SLAMS.has(cx.clip) ? Math.min(1, Math.max(0, (cx.u - 1.15) * 5)) * Math.min(1, Math.max(0, (2.55 - cx.u) * 4)) : 0); const p = phases(cx), S = cx.S, t = cx.t, br = 0.5 + 0.5 * swell(t, 1.9), hot = cx.clip === 'roar' || cx.clip === 'shout' || cx.clip === 'channel' || cx.clip === 'castUp' || cx.clip === 'summon' ? 1 : 0, dead = cx.clip === 'death' ? Math.max(0, 1 - cx.u * 1.2) : 1, open = (p.a * 0.05 + p.b * 0.09 + hot * 0.02 + br * 0.008) * dead;
     for (let i = 0; i < ridge.length; i++) { const d = gd[i]!, w = open * (1 + 0.25 * swell(t, 1.4, i * 1.7)); pose(S, ridge[i]!, d[0] * w, d[1] * w, d[2] * w, d[2] * open * 0.7, 0, -d[0] * open * 0.7, 1 + open * 0.3); }
-    S.s[xSeam] = lerp(0.6, 0.98, p.b * 0.7 + p.a * 0.3) * (0.7 + 0.3 * dead); pose(S, xBed, 0, 0, (0.02 * p.a + 0.015 * br) * dead, 0, 0, 0, (0.93 + 0.1 * p.a + 0.05 * p.b + 0.03 * br) * (0.55 + 0.45 * dead));
+    S.s[xSeam] = lerp(0.74, 0.98, p.b * 0.7 + p.a * 0.3) * (0.7 + 0.3 * dead); S.s[xVein] = lerp(0.8, 1, p.a * 0.6 + p.b * 0.4) * (0.75 + 0.25 * dead); pose(S, xBed, 0, 0, (0.02 * p.a + 0.015 * br) * dead, 0, 0, 0, (0.93 + 0.1 * p.a + 0.05 * p.b + 0.03 * br) * (0.55 + 0.45 * dead));
     const gate = 0.42 + 0.05 * br + p.a * 1.0 + p.b * 0.3 + hot * 0.5; pose(S, doorL, 0.02 * p.a, 0, 0, -0.25 * p.a, gate, 0); pose(S, doorR, -0.02 * p.a, 0, 0, -0.25 * p.a, -gate * 0.88, 0.1 * p.b);
     pose(S, jaw, 0, -0.01 * cx.P[43]!, 0, 0.45 * cx.P[43]! + 0.04 * br);
     for (let i = 0; i < flame.length; i++) { const k = (p.a * 0.62 + p.b * 0.55 + hot * 0.2 * p.a) * dead; if (k < 0.02) { tuck(S, flame[i]!, head); continue; } pose(S, flame[i]!, 0, 0, 0, -0.08 + 0.1 * swell(t, 5.3, i), swell(t, 3, i * 2) * 0.4, 0.12 * swell(t, 6.1, i * 1.6), k * (1 + 0.14 * swell(t, 9, i * 2.1))); }
   };
   return { key: 'ash_tyrant', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.06, bound: 2.9, tip: [0, 0, tip], extra, dissolve: '#ff8a2a', wind: 0.9, clips: heavyClips({ roarR: [-0.75, -0.5, 0.15], roarD: [-0.55, 0.75, 0.2], roarL: [0.82, -0.3, 0.2] }), gait: { swing: 0.16, swingR: 0.06, sway: 1.7, bob: 1.9, stride: 0.82, lean: 0.7, lift: 1.05 }, opts: { grip2: -0.36, wide: 0.13, toeOut: 0.36 },
-    stance: { hip: [0, -0.07, 0], hipR: [-0.02, -0.12, 0], spine: [0.02, 0.02, 0], chest: [0.03, 0.05, 0], head: [0.02, 0.05, 0], R: [-0.5, -0.76, 0.24], dR: [-0.55, -0.42, 0.72], L: [0.52, -0.74, 0.3], dL: [0, 0, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.05, 0, 0.18] } };
+    stance: { hip: [0, -0.07, 0], hipR: [-0.02, -0.12, 0], spine: [0.02, 0.02, 0], chest: [0.03, 0.05, 0], head: [-0.2, 0.05, 0], R: [-0.56, -0.56, 0.3], dR: [-0.86, -0.5, 0.12], L: [0.52, -0.74, 0.3], dL: [0, 0, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.05, 0, 0.18] } };
 }

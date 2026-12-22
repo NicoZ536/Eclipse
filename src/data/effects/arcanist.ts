@@ -61,12 +61,7 @@ effect(
 const dearest = (a: Actor) => Math.max(0, ...(a.setup?.abilities ?? []).map((id) => { const d = Abilities.find(id); return d ? energyOf(a, d) : 0; }));
 effect(
   { id: 'a_shocked', outgoing: ({ w, value, target }) => (w.has(target, 'shock') ? 1 + value / 100 : 1) },
-  // Zwei Ladungen: Der Phasenschritt selbst verbraucht sie, hier läuft die Aufladung der zweiten nach.
-  { id: 'a_twin_step', onTick: ({ a }, dt) => {
-    const m = a.mem; if (m.a_step === undefined) return;
-    if (m.a_stepEmpty) { if (!a.cooldowns.phase_step) { m.a_stepEmpty = false; m.a_step = cooldownOf(a, Abilities.get('phase_step')); } return; }
-    if ((m.a_step -= dt) <= 0) m.a_step = undefined;
-  } },
+  { id: 'a_twin_step' }, // Phasenschritt mit zwei Ladungen, siehe sim/combat/charges
   /*
    * Jede vierte aktive Fähigkeit ist frei und verstärkt (mem.a_surged = die verstärkte Aktion, siehe `surge` in den Fähigkeiten).
    * Damit sie auch ohne Energie gewirkt werden kann, leiht der Haken den fehlenden Betrag (mem.a_lent) und nimmt ihn beim Wirken zurück.

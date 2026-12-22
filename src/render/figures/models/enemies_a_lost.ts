@@ -1,4 +1,4 @@
-/** Verlorener: gebückte Lumpengestalt mit heller Totenmaske ohne Mund; im Buckel steckt der Schaft, an dem er starb, aus den Rippen dringt Finsternis. */
+/** Verlorener: gebückte Lumpengestalt mit heller Totenmaske ohne Mund; aus dem Buckel bricht ein toter Ast durch den Umhang, längs des Rückgrats und zwischen den Rippen glimmt Finsternis. */
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt } from '../core/sculpt';
 import type { FigureModel } from '../model';
@@ -14,8 +14,8 @@ export function lost(detail: number): FigureModel {
   const chains = skirtChains(rig, rock);
   const s = new Sculpt(rig, detail);
   const hide = skin('#8a8590', '#625d6e', { raw: true, noise: 0.25 }), claws = skin('#7d7885', '#d6cbb0', { raw: true });
-  const rag = cloth('#5d5668', '#403a4e', { raw: true, noise: 0.35 }), rag2 = cloth('#6b645f', '#4d474b', { raw: true, noise: 0.35 }), hoodP = cloth('#4b4457', '#3a3448', { raw: true, noise: 0.25 });
-  const mask = bone('#efe5ca', '#d8cba9', { raw: true, noise: 0.12 }), rope = leather('#8f7a58', '#6a583f', { raw: true }), wood = leather('#6d5a4a', '#8a765c', { raw: true });
+  const rag = cloth('#6e6779', '#443d53', { raw: true, noise: 0.35 }), rag2 = cloth('#6b645f', '#4d474b', { raw: true, noise: 0.35 }), hoodP = cloth('#4b4457', '#3a3448', { raw: true, noise: 0.25 });
+  const mask = bone('#efe5ca', '#d8cba9', { raw: true, noise: 0.12 }), rope = leather('#8f7a58', '#6a583f', { raw: true }), wood = leather('#8b7760', '#b3a17e', { raw: true, noise: 0.3 });
   const rot = glow('#a35cff', 0.85), eye = glow('#d3b4ff', 1);
 
   // Rumpf: magerer Brustkorb, Rippen als Verschattung
@@ -23,7 +23,7 @@ export function lost(detail: number): FigureModel {
   const P = profile([[Y(-0.2), 0.085, 0.07, 0.075, 0], [Y(-0.02), 0.12, 0.085, 0.1, 0], [Y(0.2), 0.094, 0.062, 0.08, -0.004], [Y(0.42), 0.118, 0.092, 0.095, 0], [Y(0.7), 0.14, 0.108, 0.112, -0.004], [Y(0.95), 0.13, 0.075, 0.1, -0.014], [Y(1.12), 0.07, 0.055, 0.065, -0.012]]);
   const rib = (a: number, t: number) => bump(t, 0.6, 0.26) * Math.cos((t + 0.05 * Math.cos(a)) * 11.5 * PI);
   const trunk: Surf = (u, v) => { const a = u * 2 * PI + PI, t = lerp(-0.2, 1.12, v); return P(a, Y(t), 0.006 * rib(a, t)); };
-  surface(s, trunk, hide, { skin: ['hips', 'spine', 'chest'], nu: 12, nv: 12, from: [0, Y(0.5), 0], hatch: 1.3, crease: 75, shade: (u, v) => 0.85 + 0.4 * rib(u * 2 * PI + PI, lerp(-0.2, 1.12, v)) });
+  surface(s, trunk, hide, { skin: ['hips', 'spine', 'chest'], nu: 12, nv: 9, from: [0, Y(0.5), 0], hatch: 1.3, crease: 75, shade: (u, v) => 0.85 + 0.4 * rib(u * 2 * PI + PI, lerp(-0.2, 1.12, v)) });
   const front: Surf = (u, v) => P(lerp(-1.3, 1.3, u), Y(lerp(0.1, 1.0, v)), 0.006), ro = { skin: ['spine', 'chest'], from: [0, Y(0.5), 0] as V3 };
   rift(s, front, [[0.44, 0.0], [0.52, 0.22], [0.45, 0.42], [0.56, 0.6], [0.5, 0.86]], 0.034, rot, ro);
   rift(s, front, [[0.46, 0.42], [0.3, 0.52], [0.2, 0.46]], 0.022, rot, ro); rift(s, front, [[0.56, 0.6], [0.7, 0.52], [0.8, 0.6]], 0.02, rot, ro);
@@ -46,7 +46,7 @@ export function lost(detail: number): FigureModel {
   const mc: V3 = [0, c[1] + h * 0.5, c[2] + 0.015];
   const face: Surf = (u, v) => { // v: Stirn → Kinn
     const w = v < 0.42 ? 0.128 * Math.sqrt(Math.max(0.06, 1 - ((0.42 - v) / 0.42) ** 2.6)) : lerp(0.128, 0.044, ((v - 0.42) / 0.58) ** 1.35), a = ((u * 2 - 1) * w) / 0.125, y = lerp(0.185, -0.215, v);
-    return [Math.sin(a) * 0.125, mc[1] + y, mc[2] + Math.cos(a) * 0.125 - 0.3 * Math.max(0, y) - 1.1 * Math.max(0, y - 0.1) + 0.05 * Math.max(0, -y)];
+    return [Math.sin(a) * 0.125, mc[1] + y, mc[2] - 0.03 + Math.cos(a) * 0.125 - 0.3 * Math.max(0, y) - 1.1 * Math.max(0, y - 0.1) + 0.05 * Math.max(0, -y)];
   };
   const eyeAt = (u: number) => Math.abs(Math.abs(u - 0.5) - 0.235);
   s.plate(face, mask, { skin: 'head', nu: 9, nv: 7, trim: 0.055, from: [0, mc[1], mc[2] - 0.2], thick: 0.02, raise: 0.003, hatch: 0.08, crease: 55, ridge: (u, v) => 0.024 * bump(v, 0.31, 0.055) * Math.min(1, Math.abs(u - 0.5) * 5) - 0.02 * bump(eyeAt(u), 0, 0.13) * bump(v, 0.45, 0.09) + 0.03 * bump(u, 0.5, 0.07) * bump(v, 0.55, 0.16) + 0.012 * bump(eyeAt(u), 0, 0.12) * bump(v, 0.66, 0.07) });
@@ -57,23 +57,29 @@ export function lost(detail: number): FigureModel {
   rift(s, face, [[0.34, 0.03], [0.4, 0.12], [0.33, 0.2], [0.42, 0.29], [0.38, 0.38]], 0.018, rot, { skin: 'head', from: [0, mc[1], mc[2] - 0.2], lift: 0.042 });
 
   // Kapuze: umrahmt die Maske, Zipfel hängt nach rechts hinten
-  s.cloth((u, v) => { const g = (u - 0.5) * 4.9, k = Math.sqrt(Math.max(0.015, 1 - v ** 2.6)) * (1 + 0.1 * Math.sin(Math.min(1, v * 2) * PI)), up = Math.cos(g), drop = Math.max(0, -up); return [Math.sin(g) * (0.15 - 0.02 * drop) * k * (1 + 0.05 * Math.sin(u * 19)) - 0.06 * v * v, mc[1] - 0.02 + up * (up > 0 ? 0.2 : 0.22) * k - 0.04 * v * v, mc[2] + 0.02 - 0.11 * Math.max(0, up) * (1 - v) + 0.05 * drop * (1 - v) - 0.27 * v]; }, hoodP, { skin: ['head', 'neck'], nu: 13, nv: 5, from: [0, mc[1], mc[2] - 0.12], thick: 0.018, hatch: 0.1, shade: (u, v) => 1 + 0.3 * Math.sin(u * 22 + v * 2) * v });
+  s.cloth((u, v) => { const g = (u - 0.5) * 4.9, k = Math.sqrt(Math.max(0.015, 1 - v ** 2.6)) * (1 + 0.1 * Math.sin(Math.min(1, v * 2) * PI)), up = Math.cos(g), drop = Math.max(0, -up); return [Math.sin(g) * (0.15 - 0.02 * drop) * k * (1 + 0.05 * Math.sin(u * 19)) - 0.06 * v * v, mc[1] - 0.02 + up * (up > 0 ? 0.2 : 0.22) * k - 0.04 * v * v, mc[2] + 0.035 - 0.09 * Math.max(0, up) * (1 - v) + 0.05 * drop * (1 - v) - 0.27 * v]; }, hoodP, { skin: ['head', 'neck'], nu: 13, nv: 5, from: [0, mc[1], mc[2] - 0.12], thick: 0.018, hatch: 0.1, shade: (u, v) => 1 + 0.3 * Math.sin(u * 22 + v * 2) * v });
 
   // Schulterlumpen: eine schwere Decke, rechts zum Buckel aufgewölbt
   const hump = (a: number, v: number) => (0.12 * bump(Math.sin(a) + 0.35, 0, 0.75) * Math.max(0, -Math.cos(a)) + 0.02) * Math.sin(clamp01(v * 1.25) * PI);
   const shawl: Surf = (u, v) => { const a = lerp(0.32, 2 * PI - 0.5, u), r = 0.36 + 0.64 * v ** 0.62, q = hump(a, v), fold = 1 + 0.035 * Math.sin(a * 9 + 1) * v; return [Math.sin(a) * 0.262 * r * fold - q * 0.45, sh + 0.115 + q * 1.1 - (0.33 + 0.09 * Math.max(0, -Math.cos(a))) * v ** 1.5, Math.cos(a) * (0.2 * r * fold + q) - 0.03]; };
   const shSkin = (x: number, _y: number, _z: number, _u: number, v: number): (string | number)[] => { const w = 0.62 * clamp01((Math.abs(x) - 0.1) / 0.13) * v; return ['chest', 1 - w, x > 0 ? 'armL' : 'armR', w]; };
-  s.cloth(shawl, rag, { skin: shSkin, nu: 18, nv: 5, from: [0, sh - 0.15, -0.02], wear: 0.38, thick: 0.014, crease: 65, hatch: 0.08, shade: (u, v) => 0.95 + 0.28 * Math.sin(lerp(0.32, 2 * PI - 0.5, u) * 9 + 1) * v });
+  s.cloth(shawl, rag, { skin: shSkin, nu: 16, nv: 4, from: [0, sh - 0.15, -0.02], wear: 0.4, thick: 0.014, crease: 65, hatch: 0.08, shade: (u, v) => 0.95 + 0.28 * Math.sin(lerp(0.32, 2 * PI - 0.5, u) * 9 + 1) * v });
   tatter(s, rag2, (u, v) => shawl(lerp(0.52, 1, u), v * 0.78), { skin: shSkin, n: 3, nv: 3, from: [0, sh - 0.15, 0], seed: 11, min: 0.75, lift: 0.07, tip: 0.35, shade: 1.05 });
-  // Schaft im Buckel, der abgebrochene Stumpf daneben
-  s.tube([[-0.02, sh - 0.06, -0.1], [-0.12, sh + 0.12, -0.26], [-0.21, sh + 0.33, -0.42]], (t) => 0.0155 - 0.003 * t + 0.002 * Math.sin(t * 40), wood, { skin: 'chest', seg: 5, steps: 5, noOcc: true });
-  s.tube([[0.06, sh - 0.06, -0.14], [0.1, sh + 0.08, -0.25], [0.12, sh + 0.13, -0.31]], 0.013, wood, { skin: 'chest', seg: 5, steps: 3, noOcc: true });
+  // Astbuckel: ein gegabelter, geborstener Ast stößt rechts durch den Umhang, dünnere Wurzeln krallen sich über die Schulter
+  const bough = (pts: V3[], r: number, steps: number, tip = 0, seg = 5) => s.horn(pts, r, wood, { skin: 'chest', seg, steps, taper: 1.3, tip, ribs: 0.1, hatch: 0, crease: 35, noOcc: true });
+  bough([[0.02, sh - 0.12, -0.08], [-0.06, sh + 0.08, -0.21], [-0.15, sh + 0.2, -0.3], [-0.16, sh + 0.34, -0.36], [-0.24, sh + 0.45, -0.4]], 0.052, 6, 0.42);
+  bough([[-0.15, sh + 0.19, -0.29], [-0.27, sh + 0.23, -0.33], [-0.35, sh + 0.35, -0.42], [-0.36, sh + 0.43, -0.5]], 0.03, 4); bough([[-0.2, sh + 0.39, -0.37], [-0.21, sh + 0.47, -0.38], [-0.2, sh + 0.55, -0.42]], 0.018, 2, 0, 4); bough([[-0.16, sh + 0.32, -0.35], [-0.09, sh + 0.4, -0.4], [-0.07, sh + 0.5, -0.49]], 0.021, 3, 0, 4);
+  bough([[-0.05, sh + 0.05, -0.2], [-0.17, sh + 0.12, -0.16], [-0.245, sh + 0.02, -0.02], [-0.22, sh - 0.12, 0.07]], 0.027, 5, 0, 4);
+  // Wirbel durchstoßen den Stoff, daneben klafft ein langer Riss
+  for (const [v, l] of [[0.2, 0.09], [0.45, 0.12], [0.72, 0.1]] as const) { const q = shawl(0.55, v); s.horn([[q[0], q[1] - 0.02, q[2] + 0.03], [q[0], q[1] + l * 0.35, q[2] - l * 0.6], [q[0], q[1] + l * 0.2, q[2] - l * 1.3]], 0.027, mask, { skin: 'chest', seg: 4, steps: 2, flat: 1.4 }); }
+  rift(s, shawl, [[0.5, 0.02], [0.46, 0.26], [0.51, 0.46], [0.45, 0.68], [0.49, 0.96]], 0.036, rot, { skin: 'chest', from: [0, sh - 0.15, -0.02], lift: 0.02 });
 
   // Rückenbahn und Rock
-  const back: Surf = (u, v) => { const a = lerp(1.75, 2 * PI - 1.75, u), y = lerp(sh - 0.05, rock.y1 + 0.02, v), low = clamp01((rock.y0 - y) / (rock.y0 - rock.y1)); return [Math.sin(a) * lerp(0.17, 0.235, low), y, Math.cos(a) * lerp(0.15, 0.255, low) - 0.02]; };
+  const back: Surf = (u, v) => { const a = lerp(1.75, 2 * PI - 1.75, u), y = lerp(sh - 0.05, rock.y1 + 0.06 - 0.24 * (1 - u) ** 1.5, v), low = clamp01((rock.y0 - y) / (rock.y0 - rock.y1)); return [Math.sin(a) * lerp(0.17, 0.235, low), y, Math.cos(a) * lerp(0.15, 0.255, low) - 0.02]; };
   const cs = chainSkin(rig, chains, true) as (x: number, y: number, z: number, u: number, v: number) => (string | number)[], cv = (y: number) => (rock.y0 - y) / (rock.y0 - rock.y1), cu = (x: number, z: number) => ((Math.atan2(x, z) / (2 * PI) + 1) % 1);
   const backSkin = (x: number, y: number, z: number): (string | number)[] => { if (y < rock.y0) return cs(x, y, z, cu(x, z), clamp01(cv(y))); const t = clamp01((y - H) / (sh - 0.1 - H)); return ['hips', (1 - t) ** 2, 'spine', 2 * t * (1 - t), 'chest', t * t]; };
   tatter(s, rag, back, { skin: backSkin, n: 4, nv: 8, from: [0, 0.8, 0.1], seed: 7, min: 0.72, over: 0.34, tip: 0.3, p2: rag2, fray: 0.12 });
+  rift(s, (u, v) => { const q = back(u, v); return [q[0] * 1.03, q[1], q[2] * 1.04 - 0.012]; }, [[0.52, 0.22], [0.47, 0.34], [0.54, 0.46], [0.48, 0.6], [0.52, 0.72]], 0.03, rot, { skin: backSkin, from: [0, 0.8, 0.1], lift: 0.016 });
   tatter(s, rag2, (u, v) => { const a = u * 2 * PI; return [Math.sin(a) * lerp(rock.r0[0], rock.r1[0], v), lerp(rock.y0, rock.y1, v), Math.cos(a) * lerp(rock.r0[1], rock.r1[1], v)]; }, { skin: cs, n: 7, nv: 4, from: [0, 0.7, 0], seed: 9, min: 0.45, over: 0.1, p2: rag, tip: 0.5 });
   ropeRing(s, P, () => H + 0.05, 0.017, rope, ['hips', 'spine'], 0.024, 12);
   // Strick um den Hals, dessen Ende vor der Brust baumelt

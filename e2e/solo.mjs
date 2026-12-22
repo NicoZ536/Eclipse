@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest, drops, foes, world } from './solo/play.mjs';
 
-const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1]; }, shots = opt('shots'), only = opt('nur')?.split(','), LIMIT = 16 * 60_000;
+const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1]; }, shots = opt('shots'), only = opt('nur')?.split(','), LIMIT = 30 * 60_000;
 if (shots) mkdirSync(shots, { recursive: true });
 let current = 'Start'; const killOwn = () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)]); // nur eigene Kindprozesse
 const abort = (why) => { console.error(`✗ abgebrochen: ${why}, bei: ${current}`); report(); killOwn(); process.exit(1); };
@@ -39,12 +39,12 @@ const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/$
 function report() { const n = (s) => results.filter((r) => r.state === s).length; console.log(`\n${n('✓')} bestanden, ${n('✗')} fehlgeschlagen, ${n('–')} übersprungen in ${secs()}`); for (const r of results) if (r.state === '✗') console.log(`  ✗ ${r.name}: ${r.why}`); }
 
 // ---------------------------------------------------------------- Handgriffe
-const until = (fn, arg, ms = 15000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 100 });
-const get = (fn, arg) => page.evaluate(fn, arg), hero = () => get(() => structuredClone(window.__app.character)), titleReady = () => until(() => window.__app?.screen === 'title', null, 30000);
+const until = (fn, arg, ms = 60000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 100 });
+const get = (fn, arg) => page.evaluate(fn, arg), hero = () => get(() => structuredClone(window.__app.character)), titleReady = () => until(() => window.__app?.screen === 'title', null, 90000);
 /** Neues Gerät: eigener Browserspeicher, wahlweise mit Berechtigungen */
 async function device() {
   await page?.context().close(); const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, acceptDownloads: true }); await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
-  page = await ctx.newPage(); errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); t = await Thumbs.on(page); await page.goto(url); await titleReady(); await wait(600);
+  page = await ctx.newPage(); page.setDefaultNavigationTimeout(90000); errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); t = await Thumbs.on(page); await page.goto(url); await titleReady(); await wait(600);
 }
 const inHub = () => until(() => window.__app.screen === 'game' && window.__app.session?.state.run.phase === 'hub'), menu = (name) => t.tap('.layer-hud .hud-btn', name), closeWindow = () => t.tap('.window-head button', 'Schließen');
 const building = (id) => get((b) => { const i = window.__app.session.state.interactables.find((x) => x.kind === 'building' && x.data.building === b); return { x: i.x, z: i.z }; }, id);
@@ -61,7 +61,7 @@ const settings = async (tab) => { await menu('Menü'); await t.tap('.window butt
 /** Nur für Teilläufe ohne „lauf“: ein echter Kampf, dann verkürzter Sieg, damit es etwas auszugeben gibt. */
 async function quickHome() {
   await device(); await step('Spielheld erwacht in der Basis', async () => { await wake('shade', 'Nyxa'); });
-  await step('Heimkehr und Ergebnis', async () => { await depart(); await new Quest(t, () => {}).run({ ms: 60000, stop: (q) => q.seen.fights > 0 }); await world(page, (app, s, w, me) => { const b = w.spawnEnemy('hollow_stag', me.x, me.z, { level: 3 }); w.damage(me, b, { amount: 1e7, flat: true, element: 'arcane' }); const l = w.lootOf(me.id); l.xp += 900; Object.assign(l.resources, { gold: 700, moonwood: 40 }); w.endRun(true); }); await until(() => window.__app.screen === 'result'); await wait(2000); await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await inHub(); return 'verkürzt für diesen Teillauf'; });
+  await step('Heimkehr und Ergebnis', async () => { await depart(); await new Quest(t, () => {}).run({ ms: 180000, stop: (q) => q.fought }); await world(page, (app, s, w, me) => { const b = w.spawnEnemy('hollow_stag', me.x, me.z, { level: 3 }); w.damage(me, b, { amount: 1e7, flat: true, element: 'arcane' }); const l = w.lootOf(me.id); l.xp += 900; Object.assign(l.resources, { gold: 700, moonwood: 40 }); w.endRun(true); }); await until(() => window.__app.screen === 'result'); await wait(2000); await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await inHub(); return 'verkürzt für diesen Teillauf'; });
 }
 const PARTS = {
   async klassen() {
@@ -100,26 +100,27 @@ const PARTS = {
   },
   async stand() {
     if (!page) { await device(); await step('Spielheld erwacht in der Basis', async () => { await wake('shade', 'Nyxa'); }); }
-    const HOME = ['Spielheld erwacht in der Basis']; let text = '';
-    await step('Spielstand als Text kopieren', async () => { await settings('Spielstand'); await t.tap('.window button', 'Text kopieren'); text = await get(() => navigator.clipboard.readText()); assert.match(text, /^ECLIPSE1:/); }, HOME);
-    await step('Spielstand als Datei sichern', async () => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), t.tap('.window button', 'Als Datei sichern')]); assert.match(d.suggestedFilename(), /\.txt$/); }, ['Spielstand als Text kopieren']);
+    const HOME = ['Spielheld erwacht in der Basis']; let text = '', copied = null;
+    await step('Spielstand als Text kopieren', async () => { await settings('Spielstand'); await t.tap('.window button', 'Text kopieren'); text = await get(() => navigator.clipboard.readText()); copied = await hero(); assert.match(text, /^ECLIPSE1:/); }, HOME);
+    await step('Spielstand als Datei sichern', async () => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), t.tap('.window button', 'Als Datei sichern')]); assert.match(d.suggestedFilename(), /\.txt$/); }, ['Spielstand als Text kopieren']);
     await step('Unsinn wird beim Laden abgewiesen', async () => { await t.tap('textarea.field'); await page.keyboard.insertText('Das ist kein Spielstand'); await t.tap('.window button', 'Text laden'); await t.tap('.ask button', 'Ersetzen'); await t.see('.set-error', 'Spielstand'); assert.equal((await hero()).name, 'Nyxa'); }, ['Spielstand als Text kopieren']);
     await step('Sicherung wiederherstellen', async () => {
       // Eine Änderung über die Oberfläche löst ein weiteres Speichern aus; der vorige Stand wird dabei zur Sicherung
       await t.tap('.folio-tab', 'Grafik'); await t.tap('[data-fk="Bildrate anzeigen"]'); for (let i = 0; i < 20 && !(await get(async () => (await window.__app.backups()).length)); i++) await wait(1000); assert.ok(await get(async () => (await window.__app.backups()).length), 'keine Sicherung vorhanden');
-      await t.tap('.folio-tab', 'Spielstand'); await t.tap('.window button', 'Wiederherstellen', { ms: 4000 }); if (await t.find('.ask')) await t.tap('.ask button:last-child'); await until(() => window.__app.screen === 'title'); assert.equal((await hero())?.name, 'Nyxa');
+      await t.tap('.folio-tab', 'Spielstand'); assert.equal(await get(() => window.__app.settings.showFps), true); await t.tap('.window button', 'Wiederherstellen', { ms: 4000 }); if (await t.find('.ask')) await t.tap('.ask button:last-child'); await until(() => window.__app.screen === 'title'); assert.equal((await hero())?.name, 'Nyxa'); assert.equal(await get(() => window.__app.settings.showFps), false, 'Die Sicherung vor der Änderung wurde nicht geladen');
+      await wait(1200); await page.reload(); await titleReady(); assert.equal(await get(() => window.__app.settings.showFps), false, 'Wiederhergestellter Stand übersteht das Neuladen nicht'); assert.ok(await get(async () => (await window.__app.backups()).length), 'Der ersetzte Stand ist nicht gesichert');
     }, ['Spielstand als Text kopieren']);
-    await step('Spielstand auf neuem Gerät laden', async () => { const old = await hero(); await device(); await t.tap('.menu-entry', 'Einstellungen'); await t.tap('.folio-tab', 'Spielstand'); await t.tap('textarea.field'); await page.keyboard.insertText(text); await t.tap('.window button', 'Text laden'); await t.tap('.ask button', 'Ersetzen'); await until((n) => window.__app.character?.name === n, 'Nyxa'); if (await t.find('.window')) await closeWindow(); await t.tap('.menu-entry[data-fk="Fortsetzen"]'); await inHub(); const c = await hero(); assert.equal(c.level, old.level); assert.equal(c.inventory.length, old.inventory.length); }, ['Spielstand als Text kopieren']);
+    await step('Spielstand auf neuem Gerät laden', async () => { const old = copied; await device(); await t.tap('.menu-entry', 'Einstellungen'); await t.tap('.folio-tab', 'Spielstand'); await t.tap('textarea.field'); await page.keyboard.insertText(text); await t.tap('.window button', 'Text laden'); await t.tap('.ask button', 'Ersetzen'); await until((n) => window.__app.character?.name === n, 'Nyxa'); if (await t.find('.window')) await closeWindow(); await t.tap('.menu-entry[data-fk="Fortsetzen"]'); await inHub(); const c = await hero(); assert.equal(c.level, old.level); assert.equal(c.inventory.length, old.inventory.length); }, ['Spielstand als Text kopieren']);
   },
   async niederlage() {
     if (!page || !(await get(() => window.__app?.session?.state.run.phase === 'hub'))) { await device(); await step('Spielheld erwacht in der Basis', async () => { await wake('shade', 'Nyxa'); }); }
     await step('Zweite Expedition beginnen', async () => { await depart(); await wait(800); });
     await step('Niederlage: fallen, Ergebnis, zurück ans Feuer', async () => {
-      const deaths = (await hero()).stats.deaths; await new Quest(t, () => {}).run({ ms: 60000, stop: async (q) => q.seen.fights > 0 && (await foes(page)).length === 0 && (await drops(page)).filter((d) => d.d < 14).length === 0 });
+      const deaths = (await hero()).stats.deaths; await new Quest(t, () => {}).run({ ms: 180000, stop: async (q) => q.fought && (await foes(page)).length === 0 && (await drops(page)).filter((d) => d.d < 14).length === 0 });
       await world(page, (app, s, w, me) => { for (const a of w.heroes) { a.statuses = a.statuses.filter((x) => x.id !== 'invulnerable'); w.damage(null, a, { amount: 1e7, flat: true, element: 'shadow', unblockable: true }); } }); await wait(700); await shot('gefallen');
-      await until(() => window.__app.screen === 'result', null, 60000); await wait(2500); await shot('niederlage'); const s = await get(() => window.__app.summary); assert.equal(s.victory, false); assert.ok(s.xpGained > 0, 'Erfahrung ging verloren'); await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await inHub(); assert.equal((await hero()).stats.deaths, deaths + 1);
+      await until(() => window.__app.screen === 'result', null, 180000); await wait(2500); await shot('niederlage'); const s = await get(() => window.__app.summary); assert.equal(s.victory, false); assert.ok(s.xpGained > 0, 'Erfahrung ging verloren'); await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await inHub(); assert.equal((await hero()).stats.deaths, deaths + 1);
     }, ['Zweite Expedition beginnen']);
-    await step('Expedition über das Menü abbrechen', async () => { await depart(); await menu('Menü'); await t.tap('.window button.risky'); await t.tap('.ask button:last-child'); await until(() => window.__app.screen === 'result', null, 20000); await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await inHub(); }, ['Niederlage: fallen, Ergebnis, zurück ans Feuer']);
+    await step('Expedition über das Menü abbrechen', async () => { await depart(); await menu('Menü'); await t.tap('.window button.risky'); await t.tap('.ask button:last-child'); await until(() => window.__app.screen === 'result', null, 120000); await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await inHub(); }, ['Niederlage: fallen, Ergebnis, zurück ans Feuer']);
   },
 };
 

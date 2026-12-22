@@ -79,7 +79,8 @@ export function giveEnergy(a: Actor, v: number) { a.energy = Math.min(a.stats.ma
 export function giveUlt(a: Actor, v: number) { if (a.kind === 'player') a.ult = Math.min(100, a.ult + v * (1 + fv(a, 'st_ult') / 100)); }
 /** Verkürzt laufende Abklingzeiten um `sec` (alle oder nur eine Fähigkeit). */
 export function reduceCooldowns(a: Actor, sec: number, only?: string) {
-  for (const k in a.cooldowns) if (!only || k === only) { a.cooldowns[k]! -= sec; if (a.cooldowns[k]! <= 0) delete a.cooldowns[k]; }
+  const spare = only ? a.charges?.[only]?.spare : undefined;
+  for (const k in a.cooldowns) if (!only || k === only || k === spare) { a.cooldowns[k]! -= sec; if (a.cooldowns[k]! <= 0) delete a.cooldowns[k]; }
 }
 /** Der nächste Angriff trifft sicher kritisch und mit Bonus. */
 export function readyStrike(w: World, a: Actor, dur: number, mul = 1) { a.mem.sure = { until: w.state.time + dur, mul, tick: -1 }; }

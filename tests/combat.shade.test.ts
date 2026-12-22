@@ -9,7 +9,7 @@ import { tryCast } from '../src/sim/combat/actions';
 import { isBehind } from '../src/sim/combat/damage';
 import { field } from '../src/sim/combat/kit';
 import { stacksOf } from '../src/sim/combat/status';
-import { SPARE } from '../src/data/abilities/shade';
+const SPARE = 'shadowstrike_spare';
 import { Abilities, Brains, Classes, Enemies, Specs, Talents } from '../src/sim/registry';
 import { arena, buddy, cast, dealt, foe, has, input, run, script } from './combat.kit';
 

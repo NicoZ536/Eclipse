@@ -2,7 +2,7 @@ import { SURF } from '../../geo/Geo';
 import { ico, lathe, Part, plate, tube } from '../../geo/Part';
 import type { Kit } from '../kit';
 import { bannerRow, frameWall, yard } from './walls';
-import { banner, barrel, beam, coals, emblem, fire, gable, group, ivy, lantern, palette, pole, post, shield, slab, stack, tinted, weaponRack, weeds, type Pal } from './parts';
+import { banner, barrel, beam, coals, DYE, emblem, fire, gable, group, ivy, lantern, palette, pole, post, shield, slab, stack, tinted, weaponRack, weeds, type Pal } from './parts';
 import { awning } from './surface';
 
 /** Amboss auf Klotz */
@@ -15,17 +15,18 @@ function anvil(k: Kit, x: number, z: number, pal: Pal, v: number) {
 function bellows(k: Kit, x: number, z: number, pal: Pal) {
   group(k, { x, y: 0.7, z, ry: 0.15 }, (q) => {
     const wing = (y: number, r: number) => q.add(plate([[-0.75, -0.1], [-0.1, -0.38], [0.5, -0.4], [0.72, 0], [0.5, 0.4], [-0.1, 0.38], [-0.75, 0.1]], 0.08, 0.02).rotX(-Math.PI / 2).rotZ(r).move(0, y, 0), pal.wood); wing(0, 0); wing(0.4, 0.3);
-    const p = new Part(); for (let i = 0; i < 3; i++) { const t = (i + 0.5) / 3, g = lathe([[0.34, 0], [0.43, 0.05], [0.34, 0.1]], 8, 0, false).scale(1.35, 1, 0.95).rotZ(0.3 * t).move(0.1, 0.03 + t * 0.32, 0); p.add(g); } q.add(p, { c: '#9a5a3c', lo: '#4a2a1e', surf: SURF.cloth }); pole(q, [-0.7, 0.05, 0], [-1.2, -0.02, 0], 0.08, pal.iron, 0.05); beam(q, [0.6, 0.62, 0], [1.05, 0.78, 0], 0.07, 0.07, pal.wood);
+    const p = new Part(); for (let i = 0; i < 3; i++) { const t = (i + 0.5) / 3, g = lathe([[0.34, 0], [0.43, 0.05], [0.34, 0.1]], 8, 0, false).scale(1.35, 1, 0.95).rotZ(0.3 * t).move(0.1, 0.03 + t * 0.32, 0); p.add(g); } q.add(p, { c: '#7d6450', lo: '#3f3026', surf: SURF.cloth }); pole(q, [-0.7, 0.05, 0], [-1.2, -0.02, 0], 0.08, pal.iron, 0.05); beam(q, [0.6, 0.62, 0], [1.05, 0.78, 0], 0.07, 0.07, pal.wood);
     for (const s of [-1, 1]) post(q, 0.35, s * 0.3, -0.7, 0, 0.09, pal.woodD); post(q, -0.55, 0, -0.7, 0, 0.09, pal.woodD);
   });
 }
 function trough(k: Kit, x: number, z: number, ry: number, pal: Pal, water: boolean) {
-  group(k, { x, z, ry }, (q) => { for (const s of [-1, 1]) { slab(q, 1.3, 0.42, 0.1, 0, 0.12, s * 0.27, pal.plank, { rx: s * 0.12 }); slab(q, 0.1, 0.42, 0.56, s * 0.6, 0.12, 0, pal.plank); beam(q, [s * 0.42, 0, 0.34], [s * 0.42, 0.6, 0.36], 0.09, 0.07, pal.iron); } slab(q, 1.2, 0.1, 0.5, 0, 0.1, 0, pal.woodD); if (water) slab(q, 1.14, 0.03, 0.5, 0, 0.42, 0, { c: '#6f9ab8', lo: '#6f9ab8', vivid: true, gloss: 1, vary: 0.03 }); });
+  group(k, { x, z, ry }, (q) => { for (const s of [-1, 1]) { slab(q, 1.3, 0.42, 0.1, 0, 0.12, s * 0.27, pal.plank, { rx: s * 0.12 }); slab(q, 0.1, 0.42, 0.56, s * 0.6, 0.12, 0, pal.plank); beam(q, [s * 0.42, 0, 0.34], [s * 0.42, 0.6, 0.36], 0.09, 0.07, pal.iron); } slab(q, 1.2, 0.1, 0.5, 0, 0.1, 0, pal.woodD); if (water) slab(q, 1.14, 0.03, 0.5, 0, 0.42, 0, { c: '#7a8c9c', lo: '#7a8c9c', vivid: true, gloss: 1, vary: 0.03 }); });
 }
-const RED = ['#8a7468', '#8f6a56', '#96604a', '#a05640'];
+/** dunkelbraune Schindeln, je Stufe satter */
+const ROOF = ['#72695f', '#6a5e52', '#605246', DYE.shingle];
 
 export function buildSmithy(k: Kit, v: number) {
-  const pal = palette(k, v), tile = tinted(RED[v]!, '#5a342a', SURF.wood), fx = -1.45, fz = -1.15, top = [2.7, 4.2, 4.9, 5.5][v]!;
+  const pal = palette(k, v), tile = tinted(ROOF[v]!, '#372c26', SURF.wood), fx = -1.45, fz = -1.15, top = [2.7, 4.2, 4.9, 5.5][v]!;
   yard(k, pal, v, 2.95, 2.35);
   // ---- Esse: Herdblock, Rückwand, Haube, Schornstein
   stack(k, pal.stoneB, { x: fx, z: fz, y0: 0, y1: 1.02, w: 2.3, d: 1.9, rows: 2, len: 0.8, depth: 0.08, hole: (s, u, y) => s === 0 && Math.abs(u) < 0.45 && y < 0.5 });
@@ -55,13 +56,13 @@ export function buildSmithy(k: Kit, v: number) {
   if (v) { bellows(k, 0.42, 0.05, pal); trough(k, -1.7, 1.35, 0.12, pal, true); } else { trough(k, -1.6, 1.7, 0.5, pal, false); ivy(k, -0.5, 2.3, -0.1, 1.3); ivy(k, -2.62, 2.4, -0.4, 1.7); ivy(k, -2.4, 2.7, -0.35, 1.2); k.clump(-2.5, 0.35, 0.3, 0.5, 0.4, 14, 0.3, k.leaf({ c: '#7d9060', lo: '#37452c' })); k.clump(2.5, 2.35, -1.8, 0.55, 0.35, 14, 0.3, k.leaf({ c: '#7d9060', lo: '#37452c' })); weeds(k, 13, 1.6, 3); }
   if (v === 1) { barrel(k, 2.35, 1.75, pal); weeds(k, 5, 2.3, 3, 0.4); }
   if (v >= 2) { barrel(k, 2.5, 1.65, pal, { fill: { c: '#4a4646', lo: '#2a2626' }, open: true }); weaponRack(k, -2.45, 0, 0.35, 0.35, 0.95, v > 2 ? 4 : 3, pal, { glow: v > 2 ? '#ff9a3a' : undefined, gold: v > 2 }); lantern(k, 2.62, 2.2, 1.18, pal); }
-  if (v === 2) { lantern(k, -0.15, 2.2, 1.18, pal); banner(k, 1.25, 2.3, 1.12, 0, 0.62, 0.95, '#a83a24', 'hammer', pal, { bar: false }); }
+  if (v === 2) { lantern(k, -0.15, 2.2, 1.18, pal); banner(k, 1.25, 2.3, 1.12, 0, 0.62, 0.95, DYE.soot, 'hammer', pal, { bar: false }); }
   if (v > 2) {
     // Zwerchgiebel mit goldenem Hammer, darunter der Durchgang
     group(k, { x: rx, z: 0.75, ry: -Math.PI / 2 }, (q) => gable(q, { x: 0.1, y: 3.75, z: 0, w: 1.9, front: [1.15, 1.0], back: [1.15, 1.0], sag: 0.04, rows: 3, len: 0.48, lift: 0.11, jag: 0.08, round: true }, tile, pal.woodD, { ridge: pal.gold, rafters: false, ends: [1] }));
     k.add(plate([[-0.98, 0], [0.98, 0], [0, 0.86]], 0.12, 0.02).move(rx, 2.68, 1.68), { ...pal.canvas, c: '#e6d9b8' }); k.add(emblem('hammer').scale(0.78).rotZ(-0.7).move(rx, 2.98, 1.78), pal.gold); beam(k, [rx - 1.2, 2.62, 1.68], [rx + 1.2, 2.62, 1.68], 0.18, 0.2, pal.wood); for (const s of [-1, 1]) { post(k, rx + s * 1.05, 1.55, 0, 2.6, 0.2, pal.wood); slab(k, 0.36, 0.3, 0.36, rx + s * 1.05, 0, 1.55, pal.trim, { bevel: 0.05 }); lantern(k, rx + s * 1.05, 2.5, 1.78, pal, true, 1.05); }
-    k.add(lathe([[0.05, 0], [0.14, 0.12], [0.04, 0.26], [0, 0.62]], 6).move(rx, 3.78, 1.72), pal.gold); shield(k, fx, 2.72, fz + 0.72, 0.42, '#a83a24', pal, -0.28);
-    bannerRow(k, [[-2.72, 1.55, 0.5], [2.78, -0.2, 1.3]], 3.6, '#b0301e', 'hammer', pal);
+    k.add(lathe([[0.05, 0], [0.14, 0.12], [0.04, 0.26], [0, 0.62]], 6).move(rx, 3.78, 1.72), pal.gold); shield(k, fx, 2.72, fz + 0.72, 0.42, DYE.soot, pal, -0.28);
+    bannerRow(k, [[-2.72, 1.55, 0.5], [2.78, -0.2, 1.3]], 3.6, DYE.soot, 'hammer', pal);
     // Glutrinne vom Herd zur Gussform
     k.add(tube([[fx + 0.3, 0.98, fz + 1.05], [fx + 0.42, 0.55, fz + 1.35], [fx + 0.45, 0.3, fz + 1.75]], [0.1, 0.09, 0.09], 5), k.glow('#ffa030', 1, { flicker: true })); slab(k, 0.9, 0.22, 0.5, fx + 0.45, 0.02, fz + 2.0, pal.stoneB, { bevel: 0.05 }); slab(k, 0.66, 0.05, 0.24, fx + 0.45, 0.22, fz + 2.0, k.glow('#ff9a2a', 1, { flicker: true })); k.add(ico(0.16, 0).move(fx, 1.34, fz + 0.2), k.glow('#ffe9a8', 1));
   }

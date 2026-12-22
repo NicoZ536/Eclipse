@@ -10,7 +10,7 @@ import type { ClipSet, StanceOverride, StyleId } from './anim/clips';
 /** Zusatzdaten für figureneigene Bewegung (schwebende Teile, Kiefer, Flügel …). */
 export interface ExtraCtx { S: BoneState; P: Pose; t: number; dt: number; /** 0..1 */ speed: number; /** Bossphase 1..n */ phase: number; /** laufender Clip oder '' */ clip: string; /** Clipzeit: 0..3 bei Angriffen, sonst 0..1 */ u: number; rig: Rig; /** Richtung zur Kamera im Modellraum (Länge 1); für Teile, die sich zum Betrachter neigen */ view: THREE.Vector3 }
 export interface FigureModel {
-  key: string; geometry: THREE.BufferGeometry; rig: Rig; style: StyleId;
+  key: string; geometry: THREE.BufferGeometry; /** gröberes Netz für weit entfernte Figuren */ far?: THREE.BufferGeometry; /** unvereinfachtes Netz, Vorlage für den Schatten */ solid?: THREE.BufferGeometry; rig: Rig; style: StyleId;
   stance?: StanceOverride; clips?: ClipSet; gait?: Partial<Gait>; opts?: Partial<BipedOpts>; capsules?: Capsule[];
   /** Vierbeiner-Angaben, siehe anim/quad.ts */ quad?: import('./anim/quad').QuadOpts;
   extra?: (c: ExtraCtx) => void;

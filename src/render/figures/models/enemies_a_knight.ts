@@ -1,14 +1,53 @@
-/** Verfluchter Ritter: dunkle Schieferplatte mit Altgold, hoher Spitzhelm mit Knochenvisier, geborstener Turmschild, Morgenstern; in den Brüchen glüht der Fluch. */
-import { bipedRig, body, type V3 } from '../core/rig';
+/** Verfluchter Ritter: dunkle Schieferplatte mit Altgold, Kammhelm mit Knochenschnabel, geborstener Wappenschild, Flügelkolben; in den Brüchen glüht der Fluch. */
+import { Quaternion, Vector3 } from 'three';
+import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, noise3, type Paint, type Skin } from '../core/sculpt';
-import type { FigureModel } from '../model';
+import type { ClipSet } from '../anim/clips';
+import type { ExtraCtx, FigureModel } from '../model';
+import { knightHelm, knightMace, knightShield } from './enemies_a_knight_gear';
 import { armFrame, bone, boot, cloth, foreFrame, glow, handFrame, leather, metal } from '../parts/body';
 import { capeChains, chainSkin, skirtChains } from '../parts/gear';
-import { PI, VOID, bump, lerp, limb, profile, rift, ropeRing, surface, tatter, type Surf } from './enemies_a_util';
+import { PI, bump, lerp, limb, profile, rift, ropeRing, surface, tatter, type Surf } from './enemies_a_util';
+
+/** Eigene Bewegungen: der Schild schlägt beim Stoß, beim Urteil und Taumeln steht er frei neben dem Körper, im Tod klappt er nach außen und bleibt neben der Hand liegen. */
+const CLIPS: ClipSet = {
+  thrust: { k: [
+    { u: 0.7, L: [-0.12, -0.36, 0.42], dL: [-0.35, 0.3, 0.9], R: [-0.5, -0.62, -0.2], dR: [-0.3, 0.45, 0.8], hip: [-0.02, -0.14, -0.12], hipR: [0.06, 0.3, 0], spine: [0.1, 0.2, 0], chest: [0.04, 0.3, 0], head: [-0.15, -0.7, 0], fR: [-0.05, 0, -0.28, 0], fL: [0.04, 0.02, 0.04, -0.12] },
+    { u: 0.92, L: [-0.12, -0.36, 0.38], dL: [-0.35, 0.3, 0.9], R: [-0.5, -0.62, -0.24], dR: [-0.3, 0.45, 0.8], hipR: [0.06, 0.34, 0], chest: [0.04, 0.34, 0], head: [-0.15, -0.76, 0] },
+    { u: 1.15, L: [0.18, 0, 0.99], dL: [0.4, 0.36, 0.9], R: [-0.5, -0.66, -0.36], dR: [-0.35, 0.5, 0.75], hip: [0.03, -0.17, 0.22], hipR: [0.14, -0.2, 0], spine: [0.16, -0.12, 0], chest: [0.08, -0.18, 0], head: [-0.32, 0.5, 0], fR: [-0.04, 0, -0.4, 0.6], fL: [0.05, 0, 0.44] },
+    { u: 1.85, L: [0.2, -0.04, 0.96], dL: [0.42, 0.36, 0.88], R: [-0.5, -0.66, -0.32], dR: [-0.35, 0.5, 0.75], hip: [0.02, -0.17, 0.2], hipR: [0.13, -0.18, 0], spine: [0.15, -0.1, 0], chest: [0.08, -0.16, 0], head: [-0.32, 0.45, 0], fR: [-0.04, 0, -0.38, 0.55], fL: [0.05, 0, 0.44] },
+  ] },
+  slam: { k: [
+    { u: 0.6, R: [-0.12, 0.9, -0.12], dR: [0, 0.6, -0.8], L: [0.62, -0.3, 0.3], dL: [0.7, 0.2, 0.7], hip: [0, 0.02, -0.08], hipR: [-0.1, -0.1, 0], spine: [-0.14, -0.05, 0], chest: [-0.18, -0.1, 0], head: [0.1, 0.2, 0], fR: [-0.05, 0, -0.18, 0.35], fL: [0.05, 0, 0.1, 0.3] },
+    { u: 0.88, R: [-0.12, 0.94, -0.2], dR: [0, 0.45, -0.9], L: [0.66, -0.28, 0.24], dL: [0.75, 0.2, 0.65], hip: [0, 0.05, -0.06], hipR: [-0.14, -0.12, 0], spine: [-0.18, -0.05, 0], chest: [-0.22, -0.12, 0], head: [0.12, 0.24, 0], fR: [-0.05, 0, -0.18, 0.5], fL: [0.05, 0, 0.1, 0.45] },
+    { u: 1.12, R: [0.02, -0.16, 0.94], dR: [0, 0.15, 1], L: [0.6, -0.32, 0.32], dL: [0.85, 0.45, 0.35], hip: [0, -0.2, 0.08], hipR: [0.26, 0.06, 0], spine: [0.28, 0.05, 0], chest: [0.22, 0.08, 0], head: [-0.42, -0.1, 0], fR: [-0.1, 0, -0.26, 0.4], fL: [0.1, 0, 0.34] },
+    { u: 1.35, R: [0.02, -0.52, 0.74], dR: [0, 0.1, 1], L: [0.58, -0.34, 0.36], dL: [0.85, 0.5, 0.3], hip: [0, -0.26, 0.08], hipR: [0.3, 0.08, 0], spine: [0.3, 0.05, 0], chest: [0.26, 0.08, 0], head: [-0.5, -0.12, 0], fR: [-0.1, 0, -0.26, 0.5], fL: [0.1, 0, 0.34] },
+    { u: 2.2, R: [0.02, -0.52, 0.72], dR: [0, 0.12, 1], L: [0.58, -0.36, 0.36], dL: [0.85, 0.48, 0.32], hip: [0, -0.24, 0.08], hipR: [0.27, 0.06, 0], spine: [0.27, 0.05, 0], chest: [0.23, 0.08, 0], head: [-0.45, -0.1, 0], fR: [-0.1, 0, -0.26, 0.45], fL: [0.1, 0, 0.34] },
+  ] },
+  stagger: { o: { phased: false, dur: 1.1, fullBody: true, blend: 0.05 }, k: [
+    { u: 0.1, hip: [0.03, -0.12, -0.2], hipR: [-0.24, 0.15, 0], spine: [-0.2, 0.1, 0.06], chest: [-0.24, 0.2, 0.08], head: [0.35, -0.2, 0], R: [-0.75, -0.3, 0.2], dR: [-0.6, 0.6, 0.3], L: [0.72, -0.3, 0.3], dL: [0.75, 0.05, 0.65], fR: [-0.05, 0, -0.42, 0.3], fL: [0.05, 0.06, 0.14, -0.2] },
+    { u: 0.35, hip: [-0.05, -0.28, -0.1], hipR: [0.26, 0.1, 0.05], spine: [0.3, 0, 0.08], chest: [0.26, -0.1, 0.1], head: [0.1, 0, 0.1], R: [-0.5, -0.66, 0.4], dR: [-0.4, 0, 0.9], L: [0.52, -0.4, 0.38], dL: [0.85, 0.42, 0.35], fR: [-0.08, 0, -0.35, 0.5], fL: [0.08, 0, 0.2] },
+    { u: 0.72, hip: [0.02, -0.25, -0.06], hipR: [0.26, 0, -0.03], spine: [0.3, 0, -0.05], chest: [0.24, 0.05, -0.06], head: [0.02, 0, -0.08], R: [-0.48, -0.66, 0.4], dR: [-0.35, 0.05, 0.9], L: [0.5, -0.42, 0.38], dL: [0.85, 0.4, 0.4], fR: [-0.08, 0, -0.32, 0.45], fL: [0.08, 0, 0.2] },
+  ] },
+  death: { o: { phased: false, dur: 1.2, hold: true, fullBody: true, blend: 0.06 }, k: [
+    { u: 0.12, hip: [0, -0.08, -0.12], hipR: [-0.2, 0.2, 0], spine: [-0.26, 0.2, 0.05], chest: [-0.36, 0.25, 0.1], head: [0.4, 0, 0], R: [-0.8, -0.1, 0.1], dR: [-0.7, 0.5, 0.2], L: [0.85, 0, 0.15], dL: [0.75, 0.25, 0.6], fR: [-0.05, 0, -0.3, 0.2], fL: [0.05, 0.03, 0.1], root: [0, 0, 0, 0, 0] },
+    { u: 0.42, hip: [0, -0.42, -0.05], hipR: [0.15, 0.25, 0.08], spine: [0.4, 0.1, 0.1], chest: [0.4, 0.05, 0.1], head: [0.6, 0, 0.1], R: [-0.5, -0.75, 0.3], dR: [-0.5, -0.2, 0.8], L: [0.8, -0.2, 0.3], dL: [0.95, -0.05, 0.25], fR: [-0.1, 0.03, -0.42, 1.3], fL: [0.1, 0.02, -0.3, 1.2], root: [0, 0, 0, 0, 0] },
+    { u: 0.62, hip: [0, -0.46, -0.02], hipR: [0.2, 0.25, 0.1], spine: [0.45, 0.1, 0.1], chest: [0.4, 0, 0.12], head: [0.65, 0, 0.1], L: [0.8, -0.1, 0.3], dL: [1, 0, 0], fR: [-0.1, 0.03, -0.44, 1.4], fL: [0.1, 0.02, -0.36, 1.3], root: [0.1, 0.1, 0.05, 0, 0] },
+    { u: 0.8, L: [0.85, 0.05, 0.2], dL: [0.85, 0.05, -0.5], fR: [-0.12, 0.05, -0.3, 1.2], fL: [0.12, 0.06, -0.2, 1.1] },
+    { u: 1, hip: [0, -0.015, 0], hipR: [-0.02, 0, 0], spine: [0.03, -0.05, 0], chest: [-0.02, -0.08, 0.05], head: [0.05, 0.6, 0.1], R: [-0.78, 0.32, 0.4], dR: [-0.5, 0.86, -0.06], L: [0.76, 0.34, 0.2], dL: [-0.07, 0.12, -0.98], fR: [-0.12, -0.08, 0.0, 1.0], fL: [0.14, -0.06, 0.0, 1.0], root: [0.2, 1.5, 0, 0.2, 0] } ] },
+};
+
+/** Weg des Schilds im Tod relativ zur Hand (Brustsystem, z = zum Boden) und Drehung um die eigene Achse */
+const SLIP = new Vector3(0.36, -0.1, 0.005), TWIST = -0.32, slip = new Vector3(), twist = new Quaternion(), FACE = new Vector3(0, 0, 1);
+/** Tod: beim Aufschlag rutscht der Schild aus der Hand und bleibt flach neben ihr liegen. */
+function dropShield(c: ExtraCtx) {
+  if (c.clip !== 'death' || c.u < 0.72) return; const k = Math.min(1, (c.u - 0.72) / 0.28), e = k * k * (3 - 2 * k), w = B.wpnL;
+  c.S.p[w]!.add(slip.copy(SLIP).multiplyScalar(e).applyQuaternion(c.S.q[B.chest]!)); c.S.q[w]!.multiply(twist.setFromAxisAngle(FACE, TWIST * e));
+}
 
 export function cursedKnight(detail: number): FigureModel {
   const rig = bipedRig(body({ shW: 0.245, hipW: 0.12, neckH: 0.2, neck: 0.07, head: 0.24, armU: 0.3, armL: 0.28, legU: 0.42, legL: 0.42 })), H = rig.body.hipH, sh = rig.at('armL')[1];
-  const cap = { y0: sh + 0.05, y1: 0.3, w0: 0.19, w1: 0.36, z0: -0.18, z1: -0.34, cols: 2, segs: 3 }, cn = capeChains(rig, cap);
+  const cap = { y0: sh + 0.05, y1: 0.3, w0: 0.19, w1: 0.36, z0: -0.18, z1: -0.34, cols: 2, segs: 3 }, cn = capeChains(rig, { ...cap, stiff: 0.02, gravity: 14, drag: 6 });
   const coat = { y0: H + 0.02, y1: 0.36, r0: [0.165, 0.14] as [number, number], r1: [0.255, 0.26] as [number, number], n: 5, segs: 2, name: 'coat' }, sn = skirtChains(rig, coat);
   const s = new Sculpt(rig, detail);
   const slate: Paint = metal('#5b606e', '#3b3e4c', { raw: true, metal: 0.55, noise: 0.45 }), gold: Paint = metal('#97814f', '#6f5c3c', { raw: true, metal: 0.4, noise: 0.5 }), mail = metal('#474857', '#33333f', { raw: true, metal: 0.3, noise: 0.5 });
@@ -44,18 +83,8 @@ export function cursedKnight(detail: number): FigureModel {
   });
   plateArm(1.02, 3, 0); s.right(() => { plateArm(1.3, 2, 0.4); armFrame(s, () => { for (const [a, l] of [[0.15, 0.3], [-0.8, 0.2], [0.95, 0.22]] as const) s.horn([[Math.cos(a) * 0.08, 0.09, Math.sin(a) * 0.1], [Math.cos(a) * 0.15, 0.13 + l * 0.35, Math.sin(a) * 0.18], [Math.cos(a) * 0.17, 0.13 + l, Math.sin(a) * 0.22]], 0.036, gold, { skin: ['armL', 'shL'], seg: 5, steps: 3 }); }); });
 
-  // Helm: Spitzkegel, leicht nach hinten geneigt; vor dem Gesicht ein langer Knochenschnabel mit schrägen Augen
-  const c = rig.at('head'), h = rig.body.head * 1.2, cy = c[1] + rig.body.head * 0.42, cz = c[2] + 0.005;
-  s.loft([{ p: [0, cy - 0.17, cz - 0.02], r: 0.08 }, { p: [0, cy, cz - 0.01], r: [0.09, 0.1] }, { p: [0, cy + 0.08, cz - 0.01], r: [0.08, 0.09] }], VOID, { skin: ['neck', 'head'], seg: 7, flat: true });
-  const bowl = (a: number, v: number): V3 => { const r = Math.max(0.03, 1 - v ** 1.45); return [Math.sin(a) * 0.43 * h * r, cy + lerp(0.12, 1.42, v) * h, cz + (Math.cos(a) * 0.5 * r - 0.42 * v ** 2) * h]; };
-  for (const sg of [1, -1]) s.plate((u, v) => bowl(sg * u * PI, v * 0.98), slate, { skin: 'head', trimPaint: gold, nu: 5, nv: 5, trim: 0.065, from: [0, cy + h * 0.3, cz], thick: 0.012, hatch: 0.5 });
-  s.plate((u, v) => { const a = lerp(1.35, 2 * PI - 1.35, u), k = 1 + 0.26 * v * v; return [Math.sin(a) * 0.44 * h * k, cy + lerp(0.16, -0.52, v) * h, cz + Math.cos(a) * 0.5 * h * k]; }, slate, { skin: 'head', trimPaint: gold, nu: 6, nv: 2, trim: 0.09, from: [0, cy, cz], thick: 0.012, hatch: 0.9 });
-  const visor: Surf = (u, v) => { const a = lerp(-1.5, 1.5, u), f = Math.exp(-((a / 0.6) ** 2)), beak = f * 0.52 * bump(v, 0.68, 0.44); return [Math.sin(a) * 0.47 * h * (1 - 0.34 * v * f - 0.12 * v), cy + lerp(0.4 + 0.1 * f, -0.54 - 0.1 * f, v) * h, cz + (Math.cos(a) * 0.55 + beak) * h]; };
-  const eyes = (u: number) => Math.abs(u - 0.5) - 0.17;
-  s.plate(visor, visorP, { skin: 'head', nu: 9, nv: 6, trim: 0.055, from: [0, cy - 0.1 * h, cz - 0.05], thick: 0.014, hatch: 0.15, crease: 50, ridge: (u, v) => 0.018 * bump(u, 0.5, 0.05) + 0.014 * bump(v, 0.27, 0.07) * Math.min(1, Math.abs(u - 0.5) * 7) - 0.016 * bump(eyes(u), 0, 0.09) * bump(v, 0.43, 0.09) });
-  s.both(() => { const e = [0.585, 0.67, 0.77].map((u, i): V3 => { const q = visor(u, 0.48 - i * 0.06); return [q[0] * 1.03, q[1], q[2] + 0.014]; }); s.tube(e, (t) => 0.03 * (1 - t * 0.55), VOID, { skin: 'head', seg: 6, steps: 4, flat: 0.5, noOcc: true, line: false }); s.tube(e.map((q): V3 => [q[0] * 1.02, q[1], q[2] + 0.008]), (t) => 0.0165 * (1 - t * 0.6), eye, { skin: 'head', seg: 5, steps: 4, flat: 0.7, noOcc: true, line: false });
-    for (let i = 0; i < 2; i++) rift(s, visor, [[0.565 + i * 0.05, 0.62], [0.56 + i * 0.045, 0.72], [0.55 + i * 0.04, 0.84]], 0.009, null, { skin: 'head', from: [0, cy, cz - 0.05], lift: 0.034 }); });
-  rift(s, (u, v) => bowl(lerp(-1.2, 1.2, u), v), [[0.8, 0.02], [0.7, 0.2], [0.78, 0.36], [0.66, 0.56]], 0.022, rot, { skin: 'head', from: [0, cy, cz], lift: 0.022 });
+  const paints = { slate, gold, hide, visor: visorP, rot, eye };
+  knightHelm(s, paints);
   tatter(s, mail, (u, v) => { const a = u * 2 * PI, n = rig.at('neck'); return [Math.sin(a) * lerp(0.115, 0.2, v), n[1] + 0.1 - v * 0.17, n[2] + Math.cos(a) * lerp(0.12, 0.165, v)]; }, { skin: ['chest', 'neck'], n: 6, nv: 2, from: [0, sh, 0], seed: 6, min: 0.8, tip: 0.3, hatch: 1.4 });
 
   // Zerrissener Waffenrock und Umhang
@@ -63,27 +92,11 @@ export function cursedKnight(detail: number): FigureModel {
   tatter(s, wine, (u, v) => { const x = u * 2 - 1; return [x * lerp(cap.w0, cap.w1, v), lerp(cap.y0, cap.y1, v) + 0.03 * (1 - v) * (1 - x * x), lerp(cap.z0, cap.z1, v ** 0.8) + x * x * 0.09 * (1 - v) + 0.02 * Math.sin(x * 7) * v]; }, { skin: chainSkin(rig, cn), n: 4, nv: 5, from: [0, 1, 0.3], seed: 4, min: 0.6, p2: wine2, over: 0.34, fray: 0.18, tip: 0.18 });
   ropeRing(s, P, () => H + 0.03, 0.022, hide, ['hips', 'spine'], 0.024, 12);
 
-  // Turmschild: gewölbte Tafel mit Eisenbändern, eine obere Ecke abgesprengt, Fluchrisse bis zum Buckel
-  s.held('L', (k) => {
-    const W = 0.33, top = (x: number) => 0.6 - 0.04 * x * x - (x > 0.1 ? 0.3 * ((x - 0.1) / 0.9) ** 0.8 + 0.04 * Math.sin(x * 21) : 0), fn: Surf = (u, v) => { const x = u * 2 - 1, y = lerp(top(x), -0.62 + 0.1 * x * x, v); return [x * W * (1 - 0.12 * v * v), y, 0.13 - 0.14 * x * x - 0.02 * (y * 2) ** 2]; }, f: Surf = (u, v) => { const q = fn(u, v); return [q[0], q[1], q[2] + 0.02]; };
-    s.plate(fn, cloth('#4d4a5c', '#35323f', { raw: true, noise: 0.5 }), { skin: k, trimPaint: slate, nu: 8, nv: 6, trim: 0.075, side: -1, thick: 0.018, raise: 0.016, noOcc: true, hatch: 0.05, inner: true });
-    for (const v of [0.33, 0.74]) s.plate((u, w) => f(lerp(0.04, 0.96, u), v + (w - 0.5) * 0.07), gold, { skin: k, nu: 6, nv: 1, trim: 0.14, side: -1, thick: 0.01, noOcc: true });
-    s.loft([[0.12, 0.13], [0.105, 0.155], [0.06, 0.18], [0.02, 0.2]].map(([r, z]) => ({ p: [0, -0.02, z!] as V3, r: [r!, r! * 1.2] as [number, number] })), gold, { skin: k, seg: 10, caps: 'end', noOcc: true, crease: 28 }); s.horn([[0, -0.02, 0.17], [0, -0.01, 0.26], [0, -0.03, 0.36]], 0.04, slate, { skin: k, seg: 5, steps: 3, noOcc: true });
-    const ro = { skin: k, side: -1 as const, lift: 0.012 }; rift(s, f, [[0.72, 0.03], [0.62, 0.14], [0.7, 0.26], [0.56, 0.36]], 0.036, rot, ro); rift(s, f, [[0.4, 0.58], [0.28, 0.68], [0.36, 0.8], [0.22, 0.95]], 0.03, rot, ro); rift(s, f, [[0.7, 0.26], [0.86, 0.36], [0.94, 0.5]], 0.022, rot, ro);
-  });
-  // Morgenstern: schwere Stachelkugel, zwischen den Eisen glüht der Fluch
-  s.weapon('R', (k) => {
-    s.tube([[0, -0.26, 0], [0.012, 0.25, 0], [0, 0.72, 0]], (t) => 0.02 + 0.002 * Math.sin(t * 60), hide, { skin: k, seg: 6, steps: 6, noOcc: true });
-    for (const y of [-0.26, 0.12, 0.66]) s.loft([{ p: [0, y - 0.022, 0], r: 0.022 }, { p: [0, y, 0], r: 0.038 }, { p: [0, y + 0.022, 0], r: 0.022 }], gold, { skin: k, seg: 6, noOcc: true, caps: true, crease: 20 });
-    s.at([0, 0.84, 0], [0, 0, 0], 1, () => {
-      s.ball([0, 0, 0], 0.125, slate, { skin: k, seg: 9, rows: 6, noOcc: true, crease: 20 });
-      for (let i = 0; i < 11; i++) { const y = 1 - ((i + 0.5) / 11) * 2, a = i * 2.4, q = Math.sqrt(1 - y * y), d: V3 = [Math.cos(a) * q, y, Math.sin(a) * q], l = 0.2 + 0.07 * noise3(i * 1.7, 2, 3); s.horn([0.09, 0.15, l].map((r): V3 => [d[0] * r, d[1] * r, d[2] * r]), 0.04, metal('#a39d95', '#ddd3c0', { raw: true, metal: 0.4 }), { skin: k, seg: 4, steps: 2, noOcc: true, crease: 20 }); }
-      for (const r of [0, 2.1, 4.2]) s.at([0, 0, 0], [0.4, r, 0.3], 1, () => rift(s, (u, v) => { const a = u * 2.4, e = lerp(-0.9, 0.9, v); return [Math.cos(e) * Math.sin(a) * 0.125, Math.sin(e) * 0.125, Math.cos(e) * Math.cos(a) * 0.125]; }, [[0.1, 0.1], [0.4, 0.35], [0.45, 0.6], [0.9, 0.9]], 0.026, rot, { skin: k, from: [0, 0, 0], lift: 0.006 }));
-    });
-  });
+  knightShield(s, paints, bone('#b3a47f', '#80735c', { raw: true, noise: 0.45 }), leather('#8b745c', '#6d5a4a', { raw: true, noise: 0.35 })); knightMace(s, paints, metal('#a39d95', '#ddd3c0', { raw: true, metal: 0.4 }));
   return {
-    key: 'cursed_knight', geometry: s.finish(), rig, style: 'shield', height: 2,
-    stance: { hip: [0, -0.08, 0], hipR: [0.05, -0.3, 0], spine: [0.15, 0.08, 0], chest: [0.12, 0.12, 0], head: [-0.24, 0.05, 0.03], R: [-0.44, -0.72, 0.2], dR: [-0.25, 0.3, 0.9], L: [0.1, -0.54, 0.6] },
-    gait: { swingR: 0.35, swing: 0.2, sway: 1.1, bob: 1.5, lift: 0.8, stride: 0.9 }, opts: { handL: 'up', wide: 0.05 }, tip: [0, 0, 1.0],
+    key: 'cursed_knight', geometry: s.finish(), rig, style: 'shield', height: 2, clips: CLIPS,
+    stance: { hip: [0, -0.08, 0], hipR: [0.05, -0.3, 0], spine: [0.15, 0.08, 0], chest: [0.12, 0.12, 0], head: [-0.24, 0.05, 0.03], R: [-0.44, -0.72, 0.2], dR: [-0.25, 0.3, 0.9], L: [0.2, -0.56, 0.58], dL: [0.2, 0.42, 0.9] },
+    gait: { swingR: 0.35, swing: 0.2, sway: 1.1, bob: 1.5, lift: 0.8, stride: 0.9 }, opts: { handL: 'up', wide: 0.05, reach: 1.3 }, tip: [0, 0, 1.0], // reach: der Kolbenkopf ist dick, er soll aufliegen statt einsinken
+    extra: dropShield,
   };
 }

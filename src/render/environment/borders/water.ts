@@ -3,13 +3,14 @@ import { SURF } from '../../geo/Geo';
 import { blade, lathe, Part, tube } from '../../geo/Part';
 import { SOLID } from '../../../contracts/ids';
 import { fbm2, noise3 } from '../../core/noise';
-import { along, runsOf, Spacing, type BorderKit, type Contour } from './common';
+import { inSunSpot, shoreOf } from '../liquids';
+import { along, contours, runsOf, Spacing, type BorderKit, type Contour } from './common';
 import { hang, boulder, shade, strata } from './shapes';
 
 /** Uferstein: flach gelagerte, vom Wasser gerundete Bänke */
 ExtraDefs.bs_shore = { n: 5, build(k, v) {
   const s = v * 11 + 3; strata(k, [[-1, -0.12, 0.42], [-0.12, 0.12, 0.2], [0.12, 0.34 + (v % 3) * 0.12, 0.02]].slice(0, v === 4 ? 2 : 3).map(([y0, y1, off], i) => ({ y0: y0!, y1: y1!, off: off!, w: 1 - i * 0.16, paint: k.rock({ c: shade(k.t.rock, i ? 0.06 : -0.25), topAmt: i === 2 ? k.t.mossAmt : 0.2, edge: 0.7 }) })), { w: 2.5, depth: 0.8, bow: 0.55, amp: 0.28, seed: s, block: [0.55, 1.2] });
-  boulder(k, 0.9, -0.12, 0.75, 0.34, s + 1, k.rock({ topAmt: 0.3 }), 0.8); boulder(k, -0.8, -0.18, 0.85, 0.26, s + 2, k.rock({ topAmt: 0.2 })); boulder(k, 0.1, -0.24, 1.15, 0.2, s + 5, k.rock({ topAmt: 0 }));
+  boulder(k, 0.9, -0.12, 0.75, 0.34, s + 1, k.rock({ topAmt: 0.3 }), 0.8); boulder(k, -0.8, -0.18, 0.85, 0.26, s + 2, k.rock({ topAmt: 0.2 }));
 } };
 /** Seerosen: gekerbte Blätter auf dem Spiegel, einzelne Blüten */
 ExtraDefs.bs_lily = { n: 4, build(k, v) {
@@ -32,8 +33,16 @@ export function buildWaterEdge(b: BorderKit, lines: Contour[]) {
     const g = fbm2(p.x * 0.14, p.z * 0.14, 2, 61), [nx, nz] = b.grad(p.x, p.z), x = p.x + nx * 0.5, z = p.z + nz * 0.5; if (!b.keep.free(x, z, 0.4)) continue;
     if (g > -0.1) { b.place('bs_shore', x, z, { rot: Math.atan2(nx, nz) + r.range(-0.3, 0.3), y: r.range(-0.12, -0.02), scale: r.range(0.75, 1.05) }); sp.add(x, z, 0.6); } else if (r.chance(reeds)) for (let i = 0; i < 2; i++) b.place('reeds', x + nx * r.range(0, 0.7) + nz * r.range(-0.7, 0.7), z + nz * r.range(0, 0.7) - nx * r.range(-0.7, 0.7), { y: -0.3, scale: r.range(0.75, 1.15) });
   }
-  const pads = id === 'ashlands' || id === 'citadel' || id === 'valtheris' ? 0 : 1, sunk = id === 'sanctum' ? 0.2 : id === 'valtheris' || id === 'citadel' ? 0.12 : 0.035;
-  b.scatter(b.cells(F, 2.4, 11), sp, () => 2.1, sunk, (x, z) => { b.place('bs_sunken', x, z, { rot: b.facing(x, z, 2) + r.range(-0.7, 0.7), y: -0.25, scale: r.range(0.85, 1.15), tz: r.range(-0.08, 0.08) }); return true; }, 1.2);
-  b.scatter(b.cells(F, 1, 9), sp, () => 1, 0.5 * q * pads, (x, z) => { if (fbm2(x * 0.13, z * 0.13, 2, 67) < 0.05) return false; b.place('bs_lily', x, z, { y: -0.17, scale: r.range(0.8, 1.3) }); return true; });
-  b.scatter(b.cells(F, 1.2, 10), sp, () => 1.5, 0.12, (x, z) => { b.place('bs_shore', x, z, { y: r.range(-0.4, -0.2), scale: r.range(0.5, 0.9) }); return true; });
+  // Uferlinie an Mauern, Felsen und Trümmern: Bänke, Geröll und Schilf auf der tatsächlichen Schnittkante
+  const S = shoreOf(c); if (S) for (const line of contours({ ...c, field: { ...c.field, sd: S.sd } }, 0.1)) for (const p of along(line, () => 1.7)) {
+    if (c.field.sdAt(p.x, p.z) < 1.3 || c.field.sdAt(p.x, p.z) > 13) continue; const g = fbm2(p.x * 0.17, p.z * 0.17, 2, 73), nx = -p.dz, nz = p.dx, x = p.x + nx * 0.25, z = p.z + nz * 0.25; if (!b.keep.free(x, z, 0.4) || !sp.free(x, z, 0.5)) continue;
+    if (g > 0.02) { b.place('bs_shore', x, z, { rot: Math.atan2(nx, nz) + r.range(-0.35, 0.35), y: r.range(-0.2, -0.06), scale: r.range(0.65, 1.05) }); sp.add(x, z, 0.7); }
+    else if (r.chance(reeds * 0.6)) b.place('reeds', x + nx * r.range(0, 0.6), z + nz * r.range(0, 0.6), { y: -0.3, scale: r.range(0.75, 1.1) });
+  }
+  // Spiegelfenster der Räume bleiben frei
+  const open = (x: number, z: number, pad = 0) => !inSunSpot(c, x, z, pad);
+  const pads = id === 'ashlands' || id === 'citadel' || id === 'valtheris' ? 0 : 1, sunk = id === 'sanctum' ? 0.13 : id === 'valtheris' || id === 'citadel' ? 0.12 : 0.035;
+  b.scatter(b.cells(F, 2.4, 11), sp, () => 2.1, sunk, (x, z) => { if (!open(x, z, 1.4)) return false; b.place('bs_sunken', x, z, { rot: b.facing(x, z, 2) + r.range(-0.7, 0.7), y: -0.25, scale: r.range(0.85, 1.15), tz: r.range(-0.08, 0.08) }); return true; }, 1.2);
+  b.scatter(b.cells(F, 1, 9), sp, () => 1, 0.5 * q * pads, (x, z) => { if (fbm2(x * 0.13, z * 0.13, 2, 67) < 0.05 || !open(x, z)) return false; b.place('bs_lily', x, z, { y: -0.17, scale: r.range(0.8, 1.3) }); return true; });
+  b.scatter(b.cells(F, 1.2, 10), sp, () => 1.5, 0.12, (x, z) => { if (!open(x, z)) return false; b.place('bs_shore', x, z, { y: r.range(-0.4, -0.2), scale: r.range(0.5, 0.9) }); return true; });
 }

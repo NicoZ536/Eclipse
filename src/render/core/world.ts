@@ -1,10 +1,15 @@
 import * as THREE from 'three';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 
+/** Höchstzahl gleichzeitiger Sichtfenster */
+export const SIGHT_MAX = 6;
+
 /** Von allen Umgebungsmaterialien geteilte Uniforms. */
 export function createWorldUniforms() {
   return {
     uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFocus: { value: new THREE.Vector3() },
+    /** Sichtfenster, siehe sight.ts. A: Bildlage (Tangenten) und Kehrwerte der Halbachsen; B: Richtung zur Kamera am Boden, Ebene der Figur darauf, Öffnung 0..1 */
+    uWinA: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) }, uWinB: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) },
     uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null }, /** Randabstand: (r-0.5)*16 m, positiv = Füllung */ uEdgeMap: { value: null as THREE.Texture | null },
     uFogCol: { value: new THREE.Color() }, uFogDeep: { value: new THREE.Color() }, /** nah, fern, Bodennebel, Nässe */ uFogP: { value: new THREE.Vector4(24, 46, 0.3, 0) },
     /** eclipse, danger, arena, Wind */ uMood: { value: new THREE.Vector4(0, 0, 0, 1) }, uArena: { value: new THREE.Vector4(-1e4, -1e4, 1, 0) }, uAccent: { value: new THREE.Color() },
@@ -44,22 +49,37 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
  vec3 wash=alb*mix(vec3(1.),tint,warm)*mix(mix(shade,vec3(.70,.68,.78),mid),uPaper*1.08,hi)*(1.+.3*smoothstep(1.4,3.5,l));
  return worldFog(mix(wash,mix(uInk,alb*uInk*2.,.25),ink)+glow,wp); }
 `;
-/** Hohe Dinge zwischen Kamera und Held ziehen sich in ihren Fuß zurück. Instanzfarbe trägt (Höhe, Halbbreite). */
-const RETRACT = /* glsl */`
-uniform vec3 uHero,uHero2,uFocus;
-float retract(vec2 foot,vec2 h,float height,float rad){ vec2 cd=normalize(cameraPosition.xz-uFocus.xz),r=foot-h; float d=dot(r,cd),l=abs(r.x*cd.y-r.y*cd.x),far=height*.7; return (1.-smoothstep(rad+.5,rad+1.7,l))*smoothstep(-.8*rad-.4,-.8*rad+.5,d)* /* Kronen ragen auch über Helden, die vor dem Stamm stehen */ (1.-smoothstep(far+.6,far+2.2,d)); }
+/** Lage eines Punkts in den Sichtfenstern (Trennebene kippt über Kopfhöhe nach hinten, damit Kronen rundum aufgehen): x = Tiefe im Fenster (1 Mitte, 0 Rand, negativ außen), y = Öffnung. t = Bildlage als Tangenten. */
+export const SIGHT_GLSL = /* glsl */`
+uniform vec4 uWinA[${SIGHT_MAX}],uWinB[${SIGHT_MAX}];
+vec2 sightAt(vec2 t,vec3 p){ vec2 r=vec2(-9.,0.);
+ for(int i=0;i<${SIGHT_MAX};i++){ vec4 b=uWinB[i]; if(b.w<=0.) break; vec4 a=uWinA[i]; float s=dot(p.xz,b.xy)-b.z+.5*max(0.,p.y-1.),e=min(1.-length((t-a.xy)*a.zw),s*1.6); if(e*b.w>r.x*r.y||r.y==0.) r=vec2(e,b.w); }
+ return r; }
 `;
-export interface WorldMatOpts { /** hohe Objekte: ziehen sich vor dem Helden in ihren Fuß zurück */ hole?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
+/**
+ * Muster des Sichtfensters: hohe Dinge vor einer Figur verlieren zur Fenstermitte hin ihre Fläche; übrig bleiben schmaler werdende Stichlinien
+ * in Schraffurrichtung, die am Objekt haften. Jeder Strich endet an eigener Stelle. Der Fuß bleibt, die Kontur zeichnet sightContour.ts.
+ * Laub (leaf = 1, viele Schichten hintereinander) öffnet ganz, sonst sammeln sich die Reste zum Gestrüpp. Liefert die Deckung; m = Ausdünnung 0..1. `fine` = unregelmäßige Strichenden (entfällt auf Niedrig).
+ */
+export const sightPattern = (fine: boolean) => /* glsl */`
+float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,float leaf,out float m){ vec2 w=sightAt(t,p);
+ ep+=.035*sin(ep.yzx*5.3+1.7)+.012*sin(ep.zxy*17.); vec3 a=abs(en.y)>.72?vec3(.8244,.1206,.5529):vec3(.2125,.9659,.1545); float c=dot(ep,a),n=0.;
+ ${fine ? 'float al=dot(ep,cross(a,en)); n=.5*sin(c*9.3+1.3*sin(al*.9))+.5*sin(c*23.7+2.1*sin(al*1.7+2.));' : ''}
+ float e=w.x+n*.1; m=w.y*mix(.84*smoothstep(-.04,.44,e)+.16*smoothstep(.42,.78,e),smoothstep(-.04,.44,e),leaf)*smoothstep(.4,.75,p.y+n*.08); float k=engLines(c*.5,1.-m)*(gl_FrontFacing?1.:1.-smoothstep(.1,.3,m)); return m<=.001?1.:k; }
+`;
+/** Wind auf Weltlage wP mit Anker wA; k = Nachgiebigkeit (aMat.y) */
+export const WIND_GLSL = 'float ph=wA.x*.35+wA.z*.27; float g=.5+.5*sin(uTime*.55+wA.x*.05+wA.z*.07); wP.xz+=vec2(sin(uTime*1.3+ph+wP.y*.4),cos(uTime*1.05+ph*1.3))*aMat.y*(.35+.65*g)*uMood.w+vec2(sin(uTime*5.1+wP.x*2.+wP.z),0.)*aMat.y*.12;';
+export interface WorldMatOpts { /** hohe Objekte: bekommen Sichtfenster vor verdeckten Figuren */ hole?: boolean; /** Sichtfenster fein: Linien über Mehrfachabtastung geglättet, unregelmäßige Enden */ smooth?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
 
 /**
  * Lambert-Material mit Weltanpassung: gebackene Farben (aCol = Wurzel der Linearfarbe), Detailmuster, Lichtkarte statt vieler Lampen,
- * Wind, eigener Nebel und Zurückziehen verdeckender Teile. Die ersten `skip` Punktlichter gehören den Figuren und werden hier übersprungen.
+ * Wind, eigener Nebel und Sichtfenster in hohen Dingen. Die ersten `skip` Punktlichter gehören den Figuren und werden hier übersprungen.
  */
 export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: WorldMatOpts = {}): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial({ side: o.side ?? THREE.FrontSide, fog: false, transparent: !!o.transparent });
+  const m = new THREE.MeshLambertMaterial({ side: o.side ?? THREE.FrontSide, fog: false, transparent: !!o.transparent, alphaToCoverage: !!o.hole && !!o.smooth });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, engraveUniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN; uniform float uTime; uniform vec4 uMood; ${o.ground || o.hole ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.hole ? RETRACT : ''}${o.vhead ?? ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN; uniform float uTime; uniform vec4 uMood; ${o.ground || o.hole ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.vhead ?? ''}`)
       .replace('#include <project_vertex>', `vec4 wP=vec4(transformed,1.); vec3 wN=objectNormal; vec3 wA=vec3(0.);
 #ifdef USE_BATCHING
  wP=batchingMatrix*wP; wN=mat3(batchingMatrix)*wN; wA=batchingMatrix[3].xyz;
@@ -70,16 +90,11 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
  wP=modelMatrix*wP; wN=normalize(mat3(modelMatrix)*wN);
  ${o.local ? 'vEng=transformed; vEngN=objectNormal;' : 'vEng=wP.xyz; vEngN=wN;'}
  ${o.ground ? '' : `vCol=aCol.rgb*aCol.rgb; vTone=aCol.a*1.25; vSurf=aMat; vDuv=aUv*32.;
- if(aMat.y>0.){ float ph=wA.x*.35+wA.z*.27; float g=.5+.5*sin(uTime*.55+wA.x*.05+wA.z*.07); wP.xz+=vec2(sin(uTime*1.3+ph+wP.y*.4),cos(uTime*1.05+ph*1.3))*aMat.y*(.35+.65*g)*uMood.w+vec2(sin(uTime*5.1+wP.x*2.+wP.z),0.)*aMat.y*.12; }`}
- ${o.hole ? `vec2 hs=vec2(5.,1.2);
-#ifdef USE_BATCHING_COLOR
- hs=getBatchingColor(getIndirectIndex(gl_DrawID)).xy;
-#endif
- float rt=max(retract(wA.xz,uHero.xz,hs.x,hs.y),retract(wA.xz,uHero2.xz,hs.x,hs.y)); wP.y=wA.y+(wP.y-wA.y)*(1.-rt*(1.-.45/max(hs.x,.6))); wP.xz=wA.xz+(wP.xz-wA.xz)*mix(1.,clamp(1./max(hs.y,.1),.26,.8),rt);` : ''}
+ if(aMat.y>0.){ ${WIND_GLSL} }`}
  ${o.ground || o.hole ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
  ${o.vertex ?? ''}
  vWPos=wP.xyz; vWNor=wN; vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`);
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN;\n${WORLD_GLSL}${INK_GLSL}${o.head ?? ''}`)
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN;\n${WORLD_GLSL}${INK_GLSL}${o.hole ? SIGHT_GLSL + sightPattern(!!o.smooth) : ''}${o.head ?? ''}`)
       .replace('#include <color_fragment>', `
  vec3 wNor=normalize(vWNor)*(gl_FrontFacing?1.:-1.); vec3 glowAdd=vec3(0.); float glossK=0.,toneK=1.,inkK=0.,hatchK=${(o.hatch ?? 1).toFixed(2)}; vec3 alb=vec3(1.);
  ${o.ground ? o.fragColor ?? '' : `int sf=int(vSurf.z*255./40.+.5); vec4 dt=texture2D(uDetail,vDuv*(sf==2?.45:sf==1?.36:.8)); float dk=1.;
@@ -94,8 +109,17 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
  if(glossK>.01){ float sp=pow(max(0.,dot(wNor,normalize(wV+uMoon))),30.); lit+=uMoonCol*smoothstep(.45,.55,sp)*glossK*1.2; }
  ${o.ground ? 'if(uShadeK>0.) lit*=1.-uShadeK*texture2D(uShadeMap,vWPos.xz*uMapInv).r; lit+=uMoonCol*sickle*.75;' : ''}
  outgoingLight=inkPrint(alb,lit,loc,toneK,inkK,hatchK,glowAdd,vWPos,vEng,normalize(vEngN));
- #include <opaque_fragment>`);
+ ${o.hole ? `float seen=1.;
+ if(uWinB[0].w>0.){ float thin; float k=sightKeep(-vViewPosition.xy/vViewPosition.z,vWPos,vEng,normalize(vEngN),step(.001,vSurf.y),thin); outgoingLight=mix(outgoingLight,uInk,.8*smoothstep(.45,.9,thin));
+#ifdef ALPHA_TO_COVERAGE
+ if(k<.02) discard; seen=k;
+#else
+ if(k<.5) discard;
+#endif
+ }` : ''}
+ #include <opaque_fragment>
+ ${o.hole ? 'gl_FragColor.a=seen;' : ''}`);
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `w${skip.value}${o.hole ? 'h' : ''}${o.local ? 'l' : ''}${o.hatch ?? 1}${o.key ?? ''}`; return m;
+  m.customProgramCacheKey = () => `w${skip.value}${o.hole ? (o.smooth ? 'hs' : 'h') : ''}${o.local ? 'l' : ''}${o.hatch ?? 1}${o.key ?? ''}`; return m;
 }

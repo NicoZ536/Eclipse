@@ -8,8 +8,9 @@ import type { ExtraCtx } from '../model';
 import { arm, boot, cloth, fist, glow, hairCap, head, leather, leg, metal, skin, strands, tinted, torso } from '../parts/body';
 import { belt, cowl, pauldron, skirt, skirtChains, vambrace } from '../parts/gear';
 import { TIER_GLOW } from '../parts/weapons';
-import { PI, banner, bannerChain, bellSleeve, lerp, robe } from './soulcaller_parts';
-import { armillary, faceSkin, halo, mandorlaStaff, ponytail, tailChains, veil, veilChains } from './companions_parts';
+import { PI, banner, bannerChain, lerp, robe } from './soulcaller_parts';
+import { armillary, faceSkin, ponytail, tailChains } from './companions_parts';
+import { hangingSleeve, mandorlaStaff, openArch, veilChains, wingedVeil } from './companions_seraphe';
 
 export const keyOf = (id: string, l: FigureLook) => `${id}|${l.weapon}|${l.armorTier}|${l.weaponTier}`;
 
@@ -37,7 +38,7 @@ export const ilvara: Builder = (look, detail) => {
   strands(s, hair, [{ pts: [[H * 0.05, c[1] + H * 0.97, c[2] + H * 0.26], [-H * 0.28, c[1] + H * 0.8, c[2] + H * 0.42], [-H * 0.4, c[1] + H * 0.42, c[2] + H * 0.32], [-H * 0.34, c[1] + H * 0.02, c[2] + H * 0.36]], r: 0.032, flat: 0.6 }]);
   { const y = c[1] + H * 0.9, z = c[2] - H * 0.42, e: V3 = [0.17, y + 0.05, z - 0.02]; s.tube([[-0.13, y - 0.035, z + 0.01], [0, y, z], e], 0.01, copper, { skin: 'head', seg: 5, steps: 2, noOcc: true }); s.gem(e, 0.024, 0.03, copper, { skin: 'head', noOcc: true, seg: 6 }); for (const k of [0, 1]) s.gem([e[0] - k * 0.035, e[1] - 0.055 - k * 0.02, e[2]], 0.011, 0.034, k ? copper : gl, { skin: 'head', noOcc: true, seg: 5 }); } // Haarnadel quer durch den Knoten, nur links mit Gehänge
   let tip = 1; s.weapon('R', (k) => { tip = armillary(s, k, wt, 'x_orb', copper); }); const orb = rig.id('x_orb');
-  return { key: keyOf('c_arcanist', look), geometry: s.finish(), rig, style: 'staff', tint: '#a9c4cc', height: 1.95, tip: [0, 0, tip], gait: { swing: 0.35, swingR: 0.1, sway: 1.15, bob: 0.8 }, stance: { R: [-0.62, -0.46, 0.34], dR: [-0.1, 1, 0.04], L: [0.16, -0.9, 0.2], spine: [0, 0.03, 0], chest: [-0.03, 0.05, 0], head: [0.03, 0, 0] }, opts: { wide: 0 }, extra: (x) => spinOrb(x, orb, 1.1) };
+  return { key: keyOf('c_arcanist', look), geometry: s.finish(), rig, style: 'staff', tint: '#a9c4cc', height: 1.95, tip: [0, 0, tip], gait: { swing: 0.35, swingR: 0.1, sway: 1.15, bob: 0.8 }, stance: { R: [-0.62, -0.46, 0.34], dR: [-0.1, 1, 0.04], L: [0.16, -0.9, 0.2], spine: [0, 0.03, 0], chest: [-0.03, 0.05, 0], head: [0.03, 0, 0] }, opts: { wide: 0, reach: tip + 0.34 }, extra: (x) => spinOrb(x, orb, 1.1) };
 };
 
 /** Halbumhang links: liegt über Kragen und Schulter auf (folgt dem Arm) und fällt darunter auf eigenen Ketten bis zur Hüfte. */
@@ -51,14 +52,14 @@ function halfCape(s: Sculpt, chains: string[], p: Paint, lining: Paint, edge: Pa
   s.cloth(fn, p, { skin: sk, nu: 16, nv: 11, from: [0, o.y1, 0], hem: lining, hemW: 0.05, edge, edgeW: 0.035, thick: 0.013, crease: 70, shade: (u, v) => 1.05 + 0.4 * fold(u, v) });
 }
 
-/** Seraphe: ruhende Heilerin unter breitem Schleier, großer gesprungener Heiligenschein, Stola in Spielerfarbe, Prozessionsstab. */
+/** Seraphe: ruhende Heilerin unter weißer Flügelhaube und salbeigrauem Schleier, dahinter ein offener Lichtbogen, Stola in Strohgold, Prozessionsstab. */
 export const seraphe: Builder = (look, detail) => {
   const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.178, hipW: 0.1, neckH: 0.225, head: 0.226, armU: 0.278, armL: 0.262, legU: 0.445, legL: 0.435, foot: 0.15 })), hip = rig.body.hipH, sh = rig.at('armL')[1], veilY = hip - 0.3, c = rig.at('head'), H = rig.body.head;
   const rs = { y1: 0.07, r0: [0.142, 0.116] as [number, number], r1: [0.25, 0.27] as [number, number], n: 7, segs: 3 }, rn = skirtChains(rig, { ...rs, pad: 0.03 }), vn = veilChains(rig, veilY);
   const front: V3[] = [[0, sh - 0.06, 0.145], [0, hip + 0.1, 0.175], [0, hip - 0.12, 0.255], [0, hip - 0.36, 0.312], [0, hip - 0.6, 0.325]]; bannerChain(rig, 'stola', 'chest', front, [0, 0, 1], { pad: 0.12, stiff: 0.2, drag: 4 }); { const p = rig.at('wpnR'); rig.bone('x_orb', 'wpnR', [p[0], p[1], p[2] + 0.82]); } rig.bone('x_halo', 'head', [0, c[1] + H * 0.66, c[2] - H * 0.54]);
-  const s = new Sculpt(rig, detail), gold = metal('#cda95e', '#93743a', { rough: 0.3, metal: 0.7 }), ivory = cloth('#e2dac6', '#b3a88e', { noise: 0.08 }), linen = cloth('#b7ac94', '#8d826c'), umber = cloth('#75675a', '#574c43'), tab = tinted('#aeaeb4', '#7a7a84'), flesh = skin('#d9ae92', '#b98a6f'), hair = cloth('#6b4a35', '#4a3325'), soul = glow('#6be8c4', 0.9), warm = glow('#ffd48a', 0.8);
+  const s = new Sculpt(rig, detail), gold = metal('#cda95e', '#93743a', { rough: 0.3, metal: 0.7 }), ivory = cloth('#e2dac6', '#b3a88e', { noise: 0.08 }), linen = cloth('#b7ac94', '#8d826c'), umber = cloth('#75675a', '#574c43'), tab = tinted('#aeaeb4', '#7a7a84'), flesh = skin('#d9ae92', '#b98a6f'), hair = cloth('#6b4a35', '#4a3325'), soul = glow('#6be8c4', 0.9), sage = cloth('#8fa096', '#66776f', { noise: 0.1 }), lining: Paint = { c: '#a88d62', c2: '#c2a878', raw: true, ao: false, noise: 0.08 };
   torso(s, ivory, { waist: 0.86, bust: 0.75, chest: 0.98, depth: 0.96 });
-  s.both((sd) => { arm(s, ivory, { r: 0.94, sleeve: 0.3, to: 0.6 }); arm(s, umber, { r: 0.86, from: 0.52 }); fist(s, flesh, { size: 0.92, open: sd > 0 ? 1 : 0 }); leg(s, umber, { r: 0.95 }); boot(s, leather('#8c7658', '#6a583f'), { sole: leather('#4d3f2e'), shaft: 0.35, size: 0.9 }); bellSleeve(s, ivory, { hem: gold, r: 0.128, drop: 0.26, from: -0.2 }); });
+  s.both((sd) => { arm(s, ivory, { r: 0.94, sleeve: 0.3, to: 0.6 }); arm(s, linen, { r: 0.84, from: 0.52 }); fist(s, flesh, { size: 0.94, open: sd > 0 ? 1 : 0 }); leg(s, umber, { r: 0.95 }); boot(s, leather('#8c7658', '#6a583f'), { sole: leather('#4d3f2e'), shaft: 0.35, size: 0.9 }); hangingSleeve(s, ivory, gold, lining); });
   // Unterkleid dunkler, darüber kürzere helle Tunika mit Zipfelsaum
   robe(s, rn, umber, { ...rs, hem: linen, n: 7, folds: 1.8, nu: 26, dark: 0.78 });
   const y0 = hip + 0.16, onRobe = (v: number) => Math.max(0, (v * 0.6 - 0.13) / 0.9);
@@ -69,9 +70,9 @@ export const seraphe: Builder = (look, detail) => {
   cowl(s, tab, { w: 1.3, h: 0.075, drop: 0.24, edge: gold }); s.gem([0, sh - 0.0, 0.165], 0.028, 0.036, soul, { skin: 'chest', noOcc: true }); if (t >= 3) s.right(() => pauldron(s, gold, { size: 0.8, layers: 2, flare: 0.4 }));
   head(s, faceSkin('#d3a98c', '#b98d72'), { neck: flesh, brow: { c: '#5a3d2c' }, eyes: glow('#7ff0cf', 0.7), jaw: 0.78, cheek: 1.1, nose: 0.85, browRidge: 0.55, lips: '#96605a' });
   hairCap(s, hair, { r: 1.02, front: -0.12, back: 0.8 }); s.both(() => strands(s, hair, [{ pts: [[H * 0.05, c[1] + H * 0.92, c[2] + H * 0.34], [H * 0.3, c[1] + H * 0.7, c[2] + H * 0.42], [H * 0.4, c[1] + H * 0.35, c[2] + H * 0.28], [H * 0.36, c[1] - H * 0.2, c[2] + H * 0.3]], r: 0.026, flat: 0.6 }], ['head', 'neck'])); // breite Strähnen rahmen das Gesicht
-  veil(s, vn, ivory, gold, veilY); halo(s, gold, warm, { r: 0.23 + t * 0.005, rays: 9, bone: 'x_halo' });
+  wingedVeil(s, vn, sage, ivory, gold, veilY); openArch(s, gold, soul, { r: 0.25 + t * 0.005, bone: 'x_halo' });
   let tip = 0.9; s.weapon('R', (k) => { tip = mandorlaStaff(s, k, wt, gold, tab, 'x_orb'); }); const orb = rig.id('x_orb'), ring = rig.id('x_halo');
-  return { key: keyOf('c_healer', look), geometry: s.finish(), rig, style: 'staff', tint: '#d9b878', height: 1.95, tip: [0, 0, tip], gait: { swing: 0.22, swingR: 0.1, sway: 0.9, bob: 0.7, stride: 0.9, lift: 0.75 }, stance: { R: [-0.64, -0.44, 0.34], dR: [-0.08, 1, 0.02], L: [0.16, -0.44, 0.6], head: [0.05, 0, 0.04], chest: [0, 0.05, 0.02] }, opts: { wide: -0.005 }, extra: (x) => { spinOrb(x, orb, 0.5); x.S.q[ring]!.multiply(qa.setFromEuler(tilt.set((-0.58 * x.view.z) / Math.max(0.3, Math.hypot(x.view.x, x.view.z)), 0.3 * x.view.x, 0))); } };
+  return { key: keyOf('c_healer', look), geometry: s.finish(), rig, style: 'staff', tint: '#d9b878', height: 1.95, tip: [0, 0, tip], gait: { swing: 0.22, swingR: 0.1, sway: 0.9, bob: 0.7, stride: 0.9, lift: 0.75 }, stance: { R: [-0.64, -0.44, 0.34], dR: [-0.08, 1, 0.02], L: [0.16, -0.44, 0.6], head: [0.05, 0, 0.04], chest: [0, 0.05, 0.02] }, opts: { wide: -0.005, reach: tip + 0.26 }, extra: (x) => { spinOrb(x, orb, 0.5); x.S.q[ring]!.multiply(qa.setFromEuler(tilt.set((-0.58 * x.view.z) / Math.max(0.3, Math.hypot(x.view.x, x.view.z)), 0.3 * x.view.x, 0))); } };
 };
 /** Helle Übertunika: hoch gegürtet, seitlich länger als vorn, folgt ab der Hüfte den Robenketten. */
 function tunic(s: Sculpt, p: Paint, hem: Paint, y0: number, chains: string[], along: (v: number) => number) {

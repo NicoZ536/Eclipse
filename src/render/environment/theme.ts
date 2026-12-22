@@ -13,7 +13,7 @@ export interface Theme {
 type Row = [string, string, string, number?];
 const G = (o: Partial<Record<number, Row>>, base: Row[]): [string, string, string, number][] => base.map((b, i) => { const q = o[i] ?? b; return [q[0], q[1], q[2], q[3] ?? 0]; });
 //            grass                          path                            stone                           dirt                            shallow                         ash                             tile                            corrupted                             moss                           ember                                 wood
-const BASE: Row[] = [['#4a4c2c', '#9c9a68', '#5f6038'], ['#6a5a44', '#c2b08e', '#d4c6a6'], ['#625d4e', '#b8b09a', '#5a5c3c'], ['#574836', '#a89070', '#8a745a'], ['#4a5a58', '#92a29a', '#b0b4a4'], ['#5a5450', '#a49a90', '#7a7068'], ['#5e5864', '#bab0b0', '#4a4450'], ['#3a3044', '#82708c', '#b04bff', 0.9], ['#464c2a', '#94945c', '#aeac70'], ['#3a2e2a', '#7a6258', '#ff6a14', 1.4], ['#5a4430', '#a8845c', '#3a2a1c']];
+const BASE: Row[] = [['#4a4c2c', '#9c9a68', '#5f6038'], ['#6a5a44', '#c2b08e', '#d4c6a6'], ['#625d4e', '#b8b09a', '#5a5c3c'], ['#574836', '#a89070', '#8a745a'], ['#4a5a58', '#92a29a', '#b0b4a4'], ['#5a5450', '#a49a90', '#7a7068'], ['#5e5864', '#bab0b0', '#4a4450'], ['#3a3044', '#82708c', '#b04bff', 0.9], ['#464c2a', '#94945c', '#aeac70'], ['#3a2e2a', '#7a6258', '#ff6a14', 0.4], ['#5a4430', '#a8845c', '#3a2a1c']];
 const base: Omit<Theme, 'id'> = {
   stone: '#aaa290', stoneLo: '#4c4650', moss: '#74783e', mossAmt: 0.6, wood: '#8a6a48', woodLo: '#3a2a20', bark: '#7a6852', barkLo: '#342a2a', leafA: '#666c3a', leafB: '#94904e', leafLo: '#34381f',
   metal: '#8c8a90', cloth: '#4a3a78', clothB: '#8a6a30', glow: '#44e6cf', warm: '#ffb04a', rock: '#8e8878', rockLo: '#3e3a42', bone: '#e4d8ba', ground: G({}, BASE),
@@ -25,10 +25,10 @@ export const THEMES: Record<RegionId, Theme> = {
   woods: { ...base, id: 'woods' },
   /** „Letztes Licht": warmes Pflaster, violetter Abend; Feuer und Laternen */
   hub: { ...base, id: 'hub', stone: '#b0967a', stoneLo: '#54444e', ambSky: '#9d97c4', ambGround: '#74625c', ambI: 0.95, moon: '#ffe4c6', moonI: 2.6, fog: '#4c3c5e', fogDeep: '#1f1532', warm: '#ff9a3c', glow: '#8fa8ff', grass: 0.7, grassCol: ['#50502e', '#a89c62'], sickles: 0.5,
-    ground: G({ 0: ['#56502f', '#a8986a', '#6a6038'], 1: ['#745c46', '#cdb18c', '#dcc8a4'], 2: ['#70594a', '#ceb090', '#6a5a40'], 6: ['#6c5650', '#ccae92', '#584650'] }, BASE) },
+    ground: G({ 0: ['#56502f', '#a8986a', '#6a6038'], 1: ['#745c46', '#cdb18c', '#dcc8a4'], 2: ['#70594a', '#ceb090', '#6a5a40'], 4: ['#44507a', '#8f98b4', '#b0b0b8'], 6: ['#6c5650', '#ccae92', '#584650'] }, BASE) },
   /** Reich der Finsternis: Knochen, Schiefer, Altgold, Weinrot; Koronagold und Violett */
   valtheris: { ...base, id: 'valtheris', stone: '#9a94a0', stoneLo: '#443c4c', moss: '#8a7c58', mossAmt: 0.25, bark: '#6c6060', barkLo: '#2e262c', leafA: '#6e6450', leafB: '#9a8a68', leafLo: '#3a3230', metal: '#a08a54', cloth: '#6a2440', clothB: '#a8863c', glow: '#a05cff', warm: '#ffd58a', rock: '#7e7884', rockLo: '#38323e',
-    ground: G({ 0: ['#524c48', '#a0968a', '#6a6050'], 1: ['#645a56', '#bcb0a0', '#d0c4ac'], 2: ['#565260', '#aaa4ac', '#5a5460'], 6: ['#5c5460', '#beb4ae', '#4a4254'], 8: ['#545040', '#9c9474', '#b0a684'] }, BASE),
+    ground: G({ 0: ['#524c48', '#a0968a', '#6a6050'], 1: ['#645a56', '#bcb0a0', '#d0c4ac'], 2: ['#565260', '#aaa4ac', '#5a5460'], 4: ['#3c4060', '#8c90a8', '#aaa8b4'], 6: ['#5c5460', '#beb4ae', '#4a4254'], 8: ['#545040', '#9c9474', '#b0a684'] }, BASE),
     ambSky: '#9e98c6', ambGround: '#645868', moon: '#ffe6c0', fog: '#443a56', fogDeep: '#1a1230', grass: 0.35, grassCol: ['#565040', '#aa9c78'], fern: 0.2, sickles: 0.35 },
   /** Das versunkene Königreich: Kalkgrau, Petrol, Grünspan, Koralle; Meerblau und Messinglampen */
   sanctum: { ...base, id: 'sanctum', stone: '#aeaca0', stoneLo: '#3e5058', moss: '#5e9a84', mossAmt: 0.7, bark: '#6a7470', leafA: '#3e7a70', leafB: '#7aaa92', leafLo: '#1e4444', metal: '#a88c50', cloth: '#1e5a6a', clothB: '#c8806c', glow: '#3fa4ff', warm: '#ffc060', rock: '#7e8c8a', rockLo: '#30424a',

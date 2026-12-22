@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hero, item } from './meta.helpers';
 import type { ProfileSave } from '../src/contracts/meta';
 import { SAVE_VERSION } from '../src/contracts/meta';
@@ -6,7 +6,11 @@ import { StaleSaveError, createSaveStore, planSave } from '../src/meta/save';
 import { type Backend, localStorageBackend, memoryBackend } from '../src/meta/saving/backends';
 import { NewerSaveError, checksum, exportText, importText, open, seal } from '../src/meta/saving/envelope';
 import { MIGRATIONS, migrate } from '../src/meta/saving/migrate';
-import { repairProfile } from '../src/meta/saving/repair';
+import { repairItem, repairProfile } from '../src/meta/saving/repair';
+import { Rng } from '../src/core/rng';
+import { generateItem } from '../src/data/items';
+import { LEGENDARY_CLASSES } from '../src/data/legendaries';
+import { LEGENDARIES } from '../src/data/legendaryIds';
 import { newProfile } from '../src/meta/profile';
 import { Talents } from '../src/sim/registry';
 
@@ -32,6 +36,24 @@ describe('Prüfen und Reparieren', () => {
     const junk = [null, 0, -1, 1e99, '', 'x', [], {}, true, [null], { a: 1 }]; let seed = 7; const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     for (let i = 0; i < 400; i++) { const p: any = JSON.parse(JSON.stringify(full())); for (let k = 0; k < 6; k++) { let o = p; for (;;) { const keys = Object.keys(o); if (!keys.length) break; const key = keys[rnd(keys.length)]!; if (o === p && key === 'characters' && rnd(2)) break; if (o[key] && typeof o[key] === 'object' && rnd(4)) o = o[key]; else { o[key] = junk[rnd(junk.length)]; break; } } }
       let r; try { r = repairProfile(p).profile; } catch (e) { expect((e as Error).message).toContain('kein Spielstand'); continue; } expect(JSON.stringify(r)).not.toMatch(/null,"active|NaN/); expect(Object.values(r.resources).every(Number.isInteger)).toBe(true); for (const c of r.characters) { expect(c.loadout.abilities.every((a) => c.unlockedAbilities.includes(a))).toBe(true); expect(c.attributePoints).toBeGreaterThanOrEqual(0); expect(c.inventory.every((x) => x.uid && x.name)).toBe(true); } }
+  });
+});
+
+describe('Legendäre nach geänderten Standardwerten', () => {
+  const at = (id: string, value: unknown) => { const it: any = item({ legendary: id }); it.legendary.value = value; return it; }, value = (it: unknown) => repairItem(JSON.parse(JSON.stringify(it)))!.legendary!.value;
+  it('zieht früher gefundene Stücke auf den kleinsten heutigen Wurf nach, einmal und nicht bei jedem Laden', () => {
+    // Werte aus den Spielständen vor der Anhebung und bereits auf die Hälfte angehobene
+    for (const [id, old, now] of [['lg_void_heart', 100, 450], ['lg_void_heart', 250, 450], ['lg_echo_blade', 50, 90], ['lg_wanderer_boots', 30, 90], ['lg_plague_thread', 40, 63], ['lg_mirror_bulwark', 150, 225]] as const) { const once = repairItem(at(id, old))!; expect(once.legendary, id).toEqual({ id, value: now }); expect(value(once)).toBe(now); }
+  });
+  it('lässt jeden heute möglichen Wurf unverändert und begrenzt Unmögliches', () => {
+    const rng = new Rng(11); for (const l of LEGENDARIES) { for (let i = 0; i < 60; i++) { const it = generateItem(rng, { itemLevel: 30, classId: LEGENDARY_CLASSES[l.id]?.[0] ?? 'guardian', legendary: l.id }); expect(value(it), l.id).toBe(it.legendary!.value); }
+      expect(value(at(l.id, 1e6))).toBe(Math.round(l.value * 1.15)); expect(value(at(l.id, 0))).toBe(Math.round(l.value * 0.9)); expect(value(at(l.id, 'viel'))).toBe(l.value); }
+  });
+  it('erreicht Ausrüstung, Gepäck und Händlerware, auch über Speichern, Sicherung und Import', async () => {
+    const p = full(), c = p.characters[0]!, weak = () => at('lg_void_heart', 100), values = (q: ProfileSave) => [q.characters[0]!.equipment.amulet!, q.characters[0]!.inventory.at(-1)!, q.hub.market.items.at(-1)!.item, q.hub.market.others!.x!.at(-1)!.item].map((i) => i.legendary?.value);
+    c.id = 'x'; p.activeCharacter = 'x'; c.equipment.amulet = weak(); c.inventory.push(weak()); p.hub.market.items = [{ item: weak(), price: 5, sold: false }]; p.hub.market.others = { x: [{ item: weak(), price: 5, sold: false }] };
+    const b = memoryBackend({ main: seal(p, 1, 'alt', 1) }), s = createSaveStore([b]), l = await s.load(); expect(values(l)).toEqual([450, 450, 450, 450]); expect(s.report.message).toBeNull(); await s.save(l);
+    expect(values(await createSaveStore([b]).load())).toEqual([450, 450, 450, 450]); expect(values(await s.restore((await s.backups())[0]!.id))).toEqual([450, 450, 450, 450]); expect(values(importText(exportText(p)).profile)).toEqual([450, 450, 450, 450]);
   });
 });
 
@@ -113,5 +135,24 @@ describe('Speicher', () => {
     m.clear(); quota = Infinity; const one = createSaveStore([localStorageBackend(ls)]); await one.save(gold(1)); for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); const two = createSaveStore([localStorageBackend(ls)]); await two.load(); await one.save(gold(777)); quota = [...m.values()].reduce((n, v) => n + v.length, 0) + 10; await two.save(gold(3)); expect([goldIn(m.get('rogue-duo-eclipse:main')), goldIn(m.get('rogue-duo-eclipse:conflict'))]).toEqual([3, 777]);
     // Reicht der Platz gar nicht, bleibt alles wie zuvor
     const before = new Map(m); quota = 50; await expect(two.save(gold(4))).rejects.toThrow('voll'); quota = Infinity; expect(m.get('rogue-duo-eclipse:main')).toBe(before.get('rogue-duo-eclipse:main'));
+  });
+});
+
+describe('Dauerhafter Speicher des Browsers', () => {
+  const disk = (): Backend => ({ ...memoryBackend(), name: 'indexeddb' }), browser = (storage: unknown, more: object = {}) => vi.stubGlobal('navigator', { storage, ...more }), settle = () => new Promise((r) => setTimeout(r)), born = () => hero({ level: 1 }).p;
+  const played = async () => { const s = createSaveStore([disk()]); await s.load(); await s.save(born()); await settle(); return s.storage.persistence; };
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  it('meldet Zusage und Ablehnung; ohne Antwort bleibt der Zustand offen', async () => {
+    browser({ persist: async () => true, persisted: async () => false }); expect(await played()).toBe('granted'); browser({ persist: async () => false, persisted: async () => false }); expect(await played()).toBe('denied');
+    browser(undefined); expect(await played()).toBe('unknown'); browser({}); expect(await played()).toBe('unknown'); vi.stubGlobal('navigator', undefined); expect(await played()).toBe('unknown');
+    quiet(); browser({ persist: async () => { throw new Error('gesperrt'); }, persisted: () => { throw new Error('gesperrt'); } }); expect(await played()).toBe('unknown');
+  });
+  it('kennt eine frühere Zusage schon nach dem Laden und fragt erst mit Charakter, dann nur einmal', async () => {
+    const persist = vi.fn(async () => true); browser({ persist, persisted: async () => true }); const s = createSaveStore([disk()]); await s.load(); await settle(); expect(s.storage.persistence).toBe('granted');
+    await s.save(gold(1)); expect(persist).not.toHaveBeenCalled(); await s.save(born()); await s.save(born()); expect(persist).toHaveBeenCalledTimes(1);
+    browser({ persist, persisted: async () => false }); const n = createSaveStore([disk()]); await n.load(); await settle(); expect(n.storage.persistence).toBe('unknown'); // ungefragt ist nicht abgelehnt
+  });
+  it('warnt im Safari-Tab unabhängig von der Zusage, nicht in der Web-App und nicht anderswo', () => {
+    const s = createSaveStore([disk()]); browser({}, { standalone: false }); expect(s.storage.mayExpire).toBe(true); browser({}, { standalone: true }); expect(s.storage.mayExpire).toBe(false); browser({}); expect(s.storage.mayExpire).toBe(false);
   });
 });

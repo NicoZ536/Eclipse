@@ -3,7 +3,7 @@ import { quadRig, type QuadSpec } from '../anim/quad';
 import type { V3 } from '../core/rig';
 import { Sculpt, curve, type Paint, type Ring, type Skin } from '../core/sculpt';
 import type { FigureModel } from '../model';
-import { bone, cloth, glow, leather, stone } from '../parts/body';
+import { bone, cloth, glow, leather } from '../parts/body';
 import { bump, DARK, lerp, PI, rift } from './enemies_b_bits';
 
 const Q: QuadSpec = {
@@ -49,17 +49,25 @@ function roots(s: Sculpt, root: Paint, amber: Paint) {
     const fn = (u: number, v: number): V3 => hide(sg * lerp(0.7, 2.1, u), lerp(1, 0, v), 1.0);
     for (const [p, w] of [[[[0.42, 0.42], [0.52, 0.5], [0.6, 0.48]], 0.024], [[[0.4, 0.56], [0.52, 0.63], [0.62, 0.6]], 0.026], [[[0.42, 0.7], [0.52, 0.76], [0.58, 0.74]], 0.02]] as [[number, number][], number][]) rift(s, fn, p, w, amber, { skin: TRUNK, from, lift: 0.014 });
   }
-  // Harzknoten auf der kahlen rechten Schulter: von oben sichtbares inneres Licht
-  for (const [a, t, r] of [[-1.02, 0.9, 0.05], [-1.2, 0.74, 0.036], [-0.98, 0.6, 0.028]] as const) { const p = hide(a, t, 1.02); s.ball(p, [r, r * 0.9, r * 1.2], amber, { skin: TRUNK, seg: 6, rows: 4, noOcc: true }); }
+  // Rechte Schulter: Rinde aufgeplatzt, Harz quillt zwischen zwei Wülsten hervor und tropft; von oben sichtbares inneres Licht
+  const wound = (u: number, v: number): V3 => hide(-lerp(0.75, 1.5, v), lerp(1.0, 0.56, u), 1.02), o = { skin: TRUNK, from, lift: 0.02 };
+  rift(s, wound, [[0.02, 0.4], [0.2, 0.3], [0.4, 0.46], [0.62, 0.34], [0.95, 0.42]], 0.019, amber, o);
+  for (const [k, q] of [[-0.17, 0.03], [0.2, 0.034]] as const) s.tube([[-0.02, 0.4], [0.2, 0.3 + k], [0.42, 0.46 + k], [0.64, 0.34 + k], [1, 0.42]].map(([u, v]) => wound(u!, v!)), (t) => q * (0.35 + 0.75 * Math.sin(t * PI)), root, { skin: TRUNK, seg: 5, steps: 7, hatch: 0.1 });
+  for (const [u, v, l] of [[0.24, 0.62, 0.11], [0.5, 0.74, 0.07]] as const) { const p = wound(u, v), q = [p[0] * 1.03, p[1], p[2]] as V3; s.horn([[q[0], q[1] - l, q[2]], [q[0] * 1.01, q[1] - l * 0.45, q[2]], [q[0] * 0.97, q[1] + 0.03, q[2]]], 0.015, amber, { skin: TRUNK, seg: 5, steps: 3, noOcc: true, taper: 1.6 }); }
 }
-/** Bein aus verdrehtem Holz mit Wurzelzehen. */
+/** Bein aus verdrehtem Holz mit Wurzelzehen; hinten mächtiger Schenkel, vorstehendes Fersenbein und nach hinten gezogene Wurzelsporne. */
 function legs(s: Sculpt, bark: Paint, root: Paint, thorn: Paint) {
   s.both(() => {
     for (const [n, L, k, b] of [['frontL', Q.front, 1.02, -1], ['backL', Q.back, 1, 1]] as const) {
       const a = s.rig.at(n + 'U'), y = (d: number) => a[1] - d, U = L[0], M = U + L[1], F = M + L[2], sk: Skin = [n + 'U', n + 'M', n + 'F'];
-      const st: [number, number, number, number][] = [[-0.1, 0.09, 0.8, 0], [U * 0.18, 0.115, 1, 0.01 * b], [U * 0.62, 0.088, 1, 0], [U, 0.068, 1, 0.014 * b], [U + L[1] * 0.35, 0.068, 1, -0.01], [M - 0.04, 0.05, 1, 0], [M + 0.02, 0.06, 1, 0], [F - 0.05, 0.058, 1, 0.01], [F - 0.015, 0.075, 1, 0.03]];
+      const st: [number, number, number, number][] = [[-0.1, 0.09, 0.8, 0], [U * 0.18, 0.115, 1, 0.01 * b], [U * 0.62, 0.088, 1, 0], [U, 0.068, 1, 0.014 * b], [U + L[1] * 0.35, 0.068, 1, -0.01], [M - 0.04, 0.05, 1, 0], [M + 0.02, 0.06, 1, 0], [F - 0.05, 0.062, 1, 0.015], [F - 0.015, 0.085, 1, 0.04]];
+      if (b > 0) { st[1]![1] = 0.142; st[2]![1] = 0.104; st[3] = [U, 0.07, 1, -0.02]; st[4] = [U + L[1] * 0.35, 0.062, 1, -0.035]; st[5] = [M - 0.05, 0.05, 1, -0.03]; st[6] = [M + 0.015, 0.074, 1, -0.025]; }
       s.loft(st.map(([d, r, x, z]): Ring => ({ p: [a[0] * x, y(d), a[2] + z], r: [r * k, r * k * 1.25], f: (q) => 1 + 0.09 * Math.cos(q * 3 + d * 9) })), bark, { skin: sk, seg: 8, crease: 60, flat: true, caps: true, hatch: 0.1, shade: (q, v) => 0.95 + 0.28 * Math.cos(q * 3 + v * 8) });
-      for (let i = 0; i < 3; i++) { const x = a[0] + (i - 1) * 0.055, f = y(F); s.horn([[x * 0.98 + a[0] * 0.02, f + 0.09, a[2] + 0.01], [x + (i - 1) * 0.012, f + 0.055, a[2] + 0.1], [x + (i - 1) * 0.03, f + 0.004, a[2] + 0.2]], 0.036, thorn, { skin: n + 'F', seg: 5, steps: 3 }); }
+      for (let i = 0; i < 3; i++) { const x = a[0] + (i - 1) * 0.055, f = y(F); s.horn([[x * 0.98 + a[0] * 0.02, f + 0.09, a[2] + 0.01], [x + (i - 1) * 0.012, f + 0.055, a[2] + 0.1], [x + (i - 1) * 0.03, f + 0.004, a[2] + 0.2]], 0.04, thorn, { skin: n + 'F', seg: 5, steps: 3 }); }
+      if (b > 0) {
+        s.horn([[a[0], y(M + 0.05), a[2] + 0.01], [a[0], y(M - 0.03), a[2] - 0.1], [a[0], y(M - 0.17), a[2] - 0.15]], 0.066, root, { skin: [n + 'M', n + 'F'], seg: 6, steps: 4, flat: 0.8, tip: 0.35 }); // Fersenbein mit Sehnenansatz
+        for (const [x, d, l] of [[-0.05, 0.07, 0.2], [0.055, 0.05, 0.26]] as const) s.horn([[a[0] + x * 0.4, y(F - d - 0.03), a[2] - 0.02], [a[0] + x, y(F - d + 0.01), a[2] - l * 0.55], [a[0] + x * 1.5, y(F - 0.005), a[2] - l]], 0.042, root, { skin: n + 'F', seg: 5, steps: 3 });
+      } else s.horn([[a[0], y(F - 0.1), a[2] - 0.02], [a[0], y(F - 0.06), a[2] - 0.1], [a[0] + 0.01, y(F - 0.005), a[2] - 0.15]], 0.034, root, { skin: n + 'F', seg: 5, steps: 3 });
       const vine: V3[] = []; for (let i = 0; i <= 6; i++) { const t = i / 6, q = (b > 0 ? 2.4 : 0.4) + t * 5.2, r = lerp(0.112, 0.064, t) * k; vine.push([a[0] + Math.sin(q) * r, y(lerp(0.02, M, t)), a[2] + Math.cos(q) * r * 1.22]); }
       s.tube(vine, (t) => 0.03 * (1 - 0.45 * t), root, { skin: sk, seg: 5, steps: 8 });
       const l = b < 0 ? 0.24 : 0.15; s.horn([[a[0] + 0.03, y(U - 0.03), a[2] + b * 0.05], [a[0] + 0.07, y(U - 0.06), a[2] + b * (0.05 + l * 0.6)], [a[0] + 0.08, y(U - 0.17), a[2] + b * (0.05 + l)]], 0.036, thorn, { skin: n + 'M', seg: 5, steps: 3 });
@@ -82,7 +90,7 @@ function skullHead(s: Sculpt, pale: Paint, bark: Paint, root: Paint, thorn: Pain
   s.loft(R.map(([z, w, up, dn, y]): Ring => ({ p: P(0, y!, z!), r: [w!, dn!], back: up!, n: 2.3, f: (a) => 1 + 0.07 * bump(a, 1.5 * PI, 0.35) - 0.05 * bump(Math.abs(a - 1.5 * PI), 0.8, 0.25) })), pale, { skin: sk, seg: 12, caps: true, crease: 48, hatch: 0.35, shade: (a, v) => 1.05 - 0.3 * bump(v, 0.38, 0.08) * (a > PI ? 0.6 : 1) });
   rift(s, (u, v) => P(lerp(-0.1, 0.1, u), 0.17 - 0.1 * v - 0.25 * (u - 0.5) ** 2, lerp(-0.1, 0.4, v)), [[0.66, 0], [0.55, 0.16], [0.68, 0.3], [0.6, 0.44]], 0.007, DARK, { skin: sk, from: P(0, 0, 0.1), lift: 0.012 });
   s.both((sd) => {
-    s.ball(P(0.108, 0.06, 0.075), [0.045, 0.045, 0.058], DARK, { skin: sk, seg: 7, rows: 4, noOcc: true }); s.ball(P(0.128, 0.062, 0.09), [0.024, 0.024, 0.03], amber, { skin: sk, seg: 6, rows: 3, noOcc: true });
+    s.ball(P(0.108, 0.06, 0.075), [0.045, 0.045, 0.058], DARK, { skin: sk, seg: 7, rows: 4, noOcc: true }); s.ball(P(0.129, 0.068, 0.092), [0.03, 0.03, 0.038], amber, { skin: sk, seg: 6, rows: 3, noOcc: true });
     s.tube([P(0.05, 0.13, 0.13), P(0.12, 0.125, 0.09), P(0.175, 0.085, 0.0), P(0.15, 0.03, -0.09)], (t) => 0.022 + 0.012 * Math.sin(t * PI), pale, { skin: sk, seg: 5, steps: 5 }); // Brauenwulst und Jochbogen
     s.ball(P(0.034, 0.012, 0.375), [0.02, 0.026, 0.024], DARK, { skin: sk, seg: 5, rows: 3, noOcc: true });
     const tusk: V3[] = sd > 0 ? [J(0.05, -0.02, 0.23), J(0.13, -0.02, 0.28), J(0.17, 0.07, 0.28)] : [J(0.05, -0.02, 0.23), J(0.15, -0.03, 0.3), J(0.21, 0.09, 0.31), J(0.17, 0.24, 0.23)];

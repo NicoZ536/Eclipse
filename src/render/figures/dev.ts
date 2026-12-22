@@ -7,7 +7,7 @@ import type { AnimClip, StatusId, EliteModId } from '../../contracts/ids';
 import type { Actor, FigureLook } from '../../contracts/sim';
 import { qualityFor, type Tier } from '../quality';
 import { engraveUniforms, engravedMaterial } from '../style/engraving';
-import { IDLE_ACTOR } from './figure';
+import { IDLE_ACTOR, RiggedFigure } from './figure';
 import { createFigure, type Figure } from './index';
 import { HERO_MODELS, MODELS } from './models';
 
@@ -22,7 +22,7 @@ if (get('mag', '')) Object.assign(canvas.style, { transform: `scale(${get('mag',
 const q = { ...qualityFor(get('q', 'high') as Tier), outline: get('outline', 'hull') as 'hull' | 'depth' }; let seq = 1;
 export function makeActor(id: string, o: Partial<Actor> = {}): Actor {
   const hero = id in HERO_MODELS, boss = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'].includes(id), look: FigureLook = { weapon: get('weapon', hero ? { guardian: 'sword_shield', shade: 'daggers', arcanist: 'staff', soulcaller: 'soulstaff', c_guardian: 'sword_shield', c_arcanist: 'staff', c_hunter: 'bow', c_healer: 'soulstaff' }[id] ?? 'none' : 'none') as FigureLook['weapon'], armorTier: +get('tier', '2'), weaponTier: +get('wt', '2'), tint: get('tint', { guardian: '#2f5fb0', shade: '#a03cff', arcanist: '#5a48c0', soulcaller: '#2fa894', c_guardian: '#4a6a9c', c_arcanist: '#4a7fd0', c_hunter: '#5c7a45', c_healer: '#3fae8c' }[id] ?? '#5a3fa0') };
-  return { ...IDLE_ACTOR, kind: hero ? 'player' : 'enemy', defId: id, look: hero ? look : null, hp: 100, stats: { maxHp: 100 }, scale: +get('scale', '1'), statuses: list('status').map((s) => ({ id: s as StatusId, t: 9, dur: 9, stacks: 1, srcId: 0, value: 0 })), elite: list('elite') as EliteModId[], shield: +get('shield', '0'), boss: boss ? { id, phase: +get('phase', '1'), phases: 3, transition: 0 } : null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, ...o } as unknown as Actor;
+  return { ...IDLE_ACTOR, kind: hero ? 'player' : 'enemy', team: hero || id.startsWith('c_') ? 'heroes' : 'foes', defId: id, look: hero ? look : null, hp: 100, stats: { maxHp: 100 }, scale: +get('scale', '1'), statuses: list('status').map((s) => ({ id: s as StatusId, t: 9, dur: 9, stacks: 1, srcId: 0, value: 0 })), elite: list('elite') as EliteModId[], shield: +get('shield', '0'), boss: boss ? { id, phase: +get('phase', '1'), phases: 3, transition: 0 } : null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, ...o } as unknown as Actor;
 }
 const PH: [number, number, number] = get('timing', '0.3,0.18,0.42').split(',').map(Number) as [number, number, number], PHASED = new Set<string>(['attack1', 'attack2', 'attack3', 'heavy', 'thrust', 'sweep', 'slam', 'spin', 'leap', 'dash', 'cast', 'castUp', 'castGround', 'channel', 'summon', 'throw', 'bow', 'shout', 'roar', 'parry']), DUR: Record<string, number> = { dodge: 0.42, hit: 0.35, stagger: 1.1, death: 1.2, revive: 0.8, spawn: 0.9 }, SPEED: Record<string, number> = { walk: 1.7, run: 4.6, sprint: 7 };
 export const clipLength = (c: string) => (PHASED.has(c) ? PH[0] + PH[1] + PH[2] : DUR[c] ?? (c in SPEED ? 0.8 : 2));
@@ -35,7 +35,8 @@ function advance(n: Unit, dt: number) {
   if (sp) { f.root.position.x += Math.sin(dir) * sp * dt * a.scale; f.root.position.z += Math.cos(dir) * sp * dt * a.scale; } f.update(a, dt, null);
 }
 /** Laufband: Figur nach dem Bewegen zurücksetzen, ohne die Geschwindigkeitsmessung zu stören, geschieht über Verschieben der Kamera nicht möglich → Darstellung in eigener Gruppe. */
-function place(id: string, x: number, z: number, yaw: number, clip = 'idle'): Unit { const a = makeActor(id), f = createFigure(a, q), g = new THREE.Group(); g.add(f.root); scene.add(g); g.position.set(x, 0, z); const n: Unit = { f, a, x, z, yaw, clip }; setClip(a, clip); units.push(n); return n; }
+function place(id: string, x: number, z: number, yaw: number, clip = 'idle'): Unit { const a = makeActor(id), f = createFigure(a, q), g = new THREE.Group(), net = get('net', ''); if (net && f instanceof RiggedFigure) { const m = f.model; if (m.far) Object.assign(m, { geometry: net === 'far' ? m.far : m.solid, far: undefined }); f.mesh.geometry = m.geometry; } // net=full|far: Netzstufen vergleichen
+  g.add(f.root); scene.add(g); g.position.set(x, 0, z); const n: Unit = { f, a, x, z, yaw, clip }; setClip(a, clip); units.push(n); return n; }
 const settle = (n: Unit) => { if (!treadmill) return; const p = n.f.root.position; n.f.root.parent!.position.set(n.x - p.x, 0, n.z - p.z); };
 const sheet = list('sheet'), lineup = list('lineup'), id = get('id', 'guardian'), view = get('view', 'close'), cx = new THREE.Vector3(0, 0.95, 0); let radius = 3.6;
 const YAW: Record<string, number> = { front: 0, close: 0.6, side: Math.PI / 2, back: Math.PI - 0.5, left: -Math.PI / 2, game: 0.7, top: 0 };
