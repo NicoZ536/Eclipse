@@ -8,7 +8,7 @@ import { begin, approach, flank, holdsSlot, keepDistance, orbit, ready, releaseS
 import { navOf, walkTo } from './nav';
 import { area } from './kit';
 
-const brain = (id: string, think: (c: Ctx) => void, always?: (w: World, a: Actor, dt: number) => void) => Brains.add(id, (w, a, dt) => { always?.(w, a, dt); const c = begin(w, a, dt); if (c) think(c); });
+const brain = (id: string, think: (c: Ctx) => void, always?: (w: World, a: Actor, dt: number) => void) => Brains.add(id, (w, a, dt) => { always?.(w, a, dt); const c = begin(w, a, dt); if (!c) return; if (c.gap < 5 && c.def.keep < 4 && !lineClear(w, a.x, a.z, c.t.x, c.t.z)) approach(c); else think(c); }); // Wand oder Tor dazwischen: erst herumlaufen
 /** Wartet auf einen Angriffsplatz, umkreist solange das Ziel. */
 const press = (c: Ctx, wait: number, speed = 1): boolean => { if (c.gap < 7 && !requestSlot(c)) { orbit(c, wait, 0.55); return false; } if (c.gap > 0.35) approach(c, speed); else c.a.intent.face = c.dir; return true; };
 /** eigene lebende Helfer */
@@ -52,7 +52,7 @@ brain('cursed_knight', (c) => {
   }
   // Schützt den nächsten Fernkämpfer, indem er sich dazwischen stellt.
   const ward = w.nearest(a.x, a.z, 9, (b) => b.team === a.team && b !== a && ['mist_witch', 'ruin_archer', 'eclipse_acolyte', 'tide_priest', 'ash_shaman'].includes(b.defId));
-  if (ward && dist(ward.x, ward.z, c.t.x, c.t.z) > 3) { const h = angleTo(ward.x, ward.z, c.t.x, c.t.z), x = ward.x + Math.sin(h) * 2, z = ward.z + Math.cos(h) * 2; if (dist(a.x, a.z, x, z) > 0.8) walkTo(w, a, x, z, 1.4); a.intent.face = c.dir; return; }
+  if (ward && dist(ward.x, ward.z, c.t.x, c.t.z) > 3) { const h = angleTo(ward.x, ward.z, c.t.x, c.t.z), x = ward.x + Math.sin(h) * 2, z = ward.z + Math.cos(h) * 2; if (navOf(w).walkable(ward.x, ward.z, x, z, a.radius)) { if (dist(a.x, a.z, x, z) > 0.8) walkTo(w, a, x, z, 1.4); a.intent.face = c.dir; return; } }
   orbit(c, 3, 1);
 });
 

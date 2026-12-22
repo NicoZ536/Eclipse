@@ -26,7 +26,7 @@ export function planSides(c: MapCanvas, p: Plan, region: Region): Map<number, Si
   return out;
 }
 /** Richtung, in der hinter dem Raum Platz für eine Kammer ist. */
-function vaultAngle(p: Plan, r: GenRoom): number | null {
+export function vaultAngle(p: Plan, r: GenRoom): number | null {
   let best: number | null = null, bs = 1.5;
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * TAU, x = r.x + Math.sin(a) * (r.r + 5.5), z = r.z + Math.cos(a) * (r.r + 5.5); if (x < 9 || z < 9 || x > p.w - 9 || z > p.h - 9) continue;

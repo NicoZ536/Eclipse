@@ -1,4 +1,43 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
+import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
-export function initHub(w: World) { w.state.run.objective = 'Reise durch das Portal'; }
-export function updateHub(_w: World, _dt: number) {}
+import { angleTo, clamp } from '../../core/math';
+import { hasNews } from './talk';
+
+/** Plätze der Puppen, Versatz zur Mitte des Sandplatzes; mit höherem Ausbau kommen weitere hinzu. */
+const DUMMY_SPOTS = [[0, 4.2], [-4, 3.2], [4, 3.2], [-6.4, 0.6], [6.4, 0.6]] as const;
+const NEWS_EVERY = 0.5;
+interface HubMem { t: number; /** Akteur-IDs, Index = Platz */ dummies: number[] }
+
+export function initHub(w: World) {
+  const run = w.state.run, gate = w.state.interactables.find((i) => i.kind === 'building' && i.data.building === 'portal');
+  run.objective = 'Tretet durch das Portal, wenn ihr bereit seid'; run.goal = gate ? { x: gate.x, z: gate.z } : null;
+  run.discovered = w.map.rooms.map((r) => r.id); // die eigene Heimat ist bekannt
+  w.mem.hub = { t: 0, dummies: [] } satisfies HubMem;
+}
+
+export function updateHub(w: World, dt: number) {
+  const m = w.mem.hub as HubMem;
+  tendDummies(w, m, dt);
+  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY;
+  for (const i of w.state.interactables) {
+    const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null; if (!topic) continue;
+    const news = w.players.some((p) => hasNews(w, p.id, topic)); if (!!i.data.news !== news || i.data.news === undefined) i.data.news = news;
+  }
+}
+
+/** Puppen stehen immer: Sie flicken sich selbst, kehren an ihren Platz zurück und werden notfalls ersetzt. */
+function tendDummies(w: World, m: HubMem, dt: number) {
+  const room = w.map.rooms.find((r) => r.tags.includes('training')); if (!room) return;
+  const n = 3 + clamp(w.state.spec.buildings.training - 1, 0, DUMMY_SPOTS.length - 3);
+  for (let k = 0; k < n; k++) {
+    const at = DUMMY_SPOTS[k]!, x = room.x + at[0], z = room.z + at[1], a = w.actor(m.dummies[k] ?? 0);
+    if (!a) { m.dummies[k] = raise(w, x, z, room.x, room.z - 4, room.id).id; continue; }
+    if (a.dead) continue; // wird nach dem Zusammenbruch neu aufgestellt
+    a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * 0.1 * dt);
+    const pull = Math.min(1, dt * 4); a.x += (a.mem.homeX - a.x) * pull; a.z += (a.mem.homeZ - a.z) * pull;
+  }
+}
+function raise(w: World, x: number, z: number, fx: number, fz: number, roomId: number): Actor {
+  const a = w.spawnEnemy('training_dummy', x, z, { level: 1, roomId }); a.facing = a.pf = angleTo(a.x, a.z, fx, fz); return a;
+}

@@ -15,14 +15,14 @@ export interface Ctx { w: World; a: Actor; def: EnemyDef; t: Actor; /** Abstand 
 
 // ---------------------------------------------------------------- Angriffsplätze
 /** So viele Angreifer dürfen gleichzeitig auf ein Ziel losgehen; der Rest umkreist es. */
-const MELEE_CAP = { wanderer: 2.4, veteran: 3.2, nightmare: 4, eclipse: 4.8 } as const, RANGED_CAP = { wanderer: 2, veteran: 3, nightmare: 3.6, eclipse: 4 } as const;
+const MELEE_CAP = { wanderer: 2.4, veteran: 3, nightmare: 3.5, eclipse: 4 } as const, RANGED_CAP = { wanderer: 2, veteran: 3, nightmare: 3, eclipse: 4 } as const;
 const slotCost = (d: EnemyDef, a: Actor) => (d.role === 'swarm' ? (d.hp < 40 ? 0.5 : 0.8) : d.role === 'tank' || d.role === 'bruiser' ? 1.4 : 1) * (a.elite.length ? 1.2 : 1);
 /** Globaler Taktgeber für Atempausen normaler Gegner */
 const REST = 0.7;
 export const holdsSlot = (c: Ctx) => c.a.mem.slotOn === c.t.id && c.a.mem.slotUntil > c.now;
 /** `force`: Schwergewichte warten nicht, belegen aber ihren Anteil, sodass andere zurückstehen. */
 export function requestSlot(c: Ctx, ranged = false, hold = 2.6, force = false): boolean {
-  const { w, a, t, now } = c, m = a.mem; if (a.mem.freeSlots || holdsSlot(c)) return true; if ((m.next ?? 0) > now) return false;
+  const { w, a, t, now } = c, m = a.mem; if (a.mem.freeSlots || (holdsSlot(c) && !!m.slotRanged === ranged)) return true; if ((m.next ?? 0) > now) return false;
   let used = 0; for (const b of w.state.actors) if (b !== a && !b.dead && b.mem.slotOn === t.id && b.mem.slotUntil > now && !!b.mem.slotRanged === ranged) used += b.mem.slotCost;
   const cost = slotCost(c.def, a), cap = (ranged ? RANGED_CAP : MELEE_CAP)[w.state.spec.difficulty]; if (!force && used > 0 && used + cost > cap + 0.01) return false;
   m.slotOn = t.id; m.slotUntil = now + hold; m.slotCost = cost; m.slotRanged = ranged; return true;
@@ -66,7 +66,9 @@ export function orbit(c: Ctx, r: number, speed = 0.6) {
   const { w, a, now } = c, m = a.mem; if (c.gap > r + 4) return approach(c, 1);
   if (m.orbitUntil === undefined || now > m.orbitUntil) { m.orbitUntil = now + w.rng.range(1.4, 3.2); m.orbitSide = w.rng.chance(0.5) ? 1 : -1; m.orbitPause = w.rng.chance(0.3); }
   const err = c.gap - r, radial = Math.max(-1, Math.min(1, err * 0.7)), side = m.orbitPause ? 0 : m.orbitSide * (1 - Math.abs(radial) * 0.6);
-  const vx = Math.sin(c.dir) * radial + Math.cos(c.dir) * side, vz = Math.cos(c.dir) * radial - Math.sin(c.dir) * side; stepSafely(c, vx, vz, speed, () => { m.orbitSide = -m.orbitSide; }); faceTarget(c); spread(c);
+  const vx = Math.sin(c.dir) * radial + Math.cos(c.dir) * side, vz = Math.cos(c.dir) * radial - Math.sin(c.dir) * side;
+  if (side && now > (m.sightAt ?? 0) && !lineClear(w, a.x + Math.cos(c.dir) * Math.sign(side) * 0.8, a.z - Math.sin(c.dir) * Math.sign(side) * 0.8, c.t.x, c.t.z)) { m.orbitSide = -m.orbitSide; m.orbitUntil = now + 1.5; m.sightAt = now + 0.4; } // nicht um die Ecke kreisen
+  stepSafely(c, vx, vz, speed, () => { m.orbitSide = -m.orbitSide; }); faceTarget(c); spread(c);
 }
 /** Geht in Richtung (vx, vz), sofern dort Boden ist; sonst `blocked` und zurück zum Weg. */
 function stepSafely(c: Ctx, vx: number, vz: number, speed: number, blocked: () => void) {

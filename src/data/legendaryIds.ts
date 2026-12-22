@@ -13,6 +13,7 @@ export const LEGENDARIES: LegendarySpec[] = [
   { id: 'lg_blood_moon', item: 'Blutmondsiegel', slot: 'ring', value: 35, text: 'Unter halbem Leben verursachst du {v} % mehr Schaden und stiehlst Leben.' },
   { id: 'lg_grave_choir', item: 'Chor der Gräber', slot: 'offhand', value: 45, text: 'Getötete Gegner erheben sich kurz als Verlorene Seele ({v} % Stärke).' },
   { id: 'lg_plague_thread', item: 'Pestfaden', slot: 'legs', value: 40, text: 'Gift stapelt schneller und wirkt {v} % stärker.' },
+  { id: 'lg_pilgrims_burden', item: 'Last des Steinernen Pilgers', slot: 'legs', value: 20, text: 'Jeder nahe Gegner mindert den Schaden, den du erleidest – bei fünf um {v} %.' },
   { id: 'lg_last_watch', item: 'Die Letzte Wache', slot: 'chest', value: 30, text: 'Tödlicher Schaden heilt dich stattdessen auf {v} % (alle 90 s).' },
   { id: 'lg_twin_fates', item: 'Zwillingsschicksal', slot: 'amulet', value: 20, text: 'In der Nähe deines Partners verursacht ihr beide {v} % mehr Schaden.' },
   { id: 'lg_kingbreaker', item: 'Königsbrecher', slot: 'weapon', value: 35, text: 'Taumelnde Gegner und Bosse erleiden {v} % mehr Schaden.' },
