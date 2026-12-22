@@ -117,7 +117,8 @@ function readEvents(w: World) {
   if (w.mem.eventList !== w.events) { w.mem.eventList = w.events; w.mem.seen = 0; } // drain() tauscht das Feld aus
   for (; w.mem.seen < w.events.length; w.mem.seen++) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
-    if (e.type !== 'death' || e.kind !== 'enemy') continue; const d = Enemies.get(e.defId), lvl = w.mem.level as number;
+    if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId) continue; // Beschwörungen zählen nicht
+    const d = Enemies.get(e.defId), lvl = w.mem.level as number;
     if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1)); rollDrops(w, e.defId, e.x, e.z, e.boss ? 'boss' : e.elite ? 'elite' : 'normal'); }
     if (e.boss && d.boss) bossFallen(w, e);
   }
