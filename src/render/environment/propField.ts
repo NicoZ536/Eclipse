@@ -25,7 +25,7 @@ export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
     for (const p of list) {
       const g = geo(p), gid = geos.get(g); if (gid === undefined) continue; const id = mesh.addInstance(gid), s = p.scale ?? 1, sy = p.sy ?? s;
       Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, sy, s)));
-      if (mode === 'tall') { const b = g.boundingBox!; mesh.setColorAt(id, H.set(b.max.y * sy, Math.min(2.6, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) * 0.3 * s), 0, 1)); } // Höhe und Halbbreite für den Rückzug
+      if (mode === 'tall') { const b = g.boundingBox!; mesh.setColorAt(id, H.set(b.max.y * sy, Math.min(4.6, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) * (b.max.y * sy > 3 ? 0.42 : 0.3) * s), 0, 1)); } // Höhe und Halbbreite für den Rückzug
       mesh.setVisibleAt(id, false); const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256; let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id);
     }
     ctx.root.add(mesh); batches.push({ mesh, tiles, on: new Set() });

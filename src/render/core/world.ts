@@ -47,7 +47,7 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
 /** Hohe Dinge zwischen Kamera und Held ziehen sich in ihren Fuß zurück. Instanzfarbe trägt (Höhe, Halbbreite). */
 const RETRACT = /* glsl */`
 uniform vec3 uHero,uHero2,uFocus;
-float retract(vec2 foot,vec2 h,float height,float rad){ vec2 cd=normalize(cameraPosition.xz-uFocus.xz),r=foot-h; float d=dot(r,cd),l=abs(r.x*cd.y-r.y*cd.x),far=height*.7; return (1.-smoothstep(rad+.5,rad+1.7,l))*smoothstep(-1.,0.,d)*(1.-smoothstep(far+.6,far+2.2,d)); }
+float retract(vec2 foot,vec2 h,float height,float rad){ vec2 cd=normalize(cameraPosition.xz-uFocus.xz),r=foot-h; float d=dot(r,cd),l=abs(r.x*cd.y-r.y*cd.x),far=height*.7; return (1.-smoothstep(rad+.5,rad+1.7,l))*smoothstep(-.8*rad-.4,-.8*rad+.5,d)* /* Kronen ragen auch über Helden, die vor dem Stamm stehen */ (1.-smoothstep(far+.6,far+2.2,d)); }
 `;
 export interface WorldMatOpts { /** hohe Objekte: ziehen sich vor dem Helden in ihren Fuß zurück */ hole?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
 
