@@ -9,6 +9,7 @@
 - Palette: Pergament, Knochen, Stahlgrau, verwaschene Tinte, Moosgrau, Leder. Kräftig nur Bedeutungsträger: Mondblau, Eclipse-Violett, Glut-Gold, Türkis der Seelen, als `glow` (unschraffiert).
 - `metal` erzeugt harte Glanzbänder (Papierweiß gegen Schraffur). `shade` (loft, cloth, vert) wirkt auf das Licht: < 1 erzeugt mehr Schraffur – Falten, Muskeln, Rippen, Risse damit zeichnen.
 - `hatch` je Teil = Linienwinkel in der Fläche: 0 längs (Stofffall, Haar, Holzmaserung), π/2 quer um den Körper (Muskeln, Platten). Standard: Körper/Platten quer, Tuch längs. Wechselnde Winkel zwischen benachbarten Teilen trennen sie wie im Stich.
+- **Von oben erkennbar:** Bedeutungs- bzw. Spielerfarbe (`tint`) gehört auf große, von schräg oben sichtbare Flächen (Umhang ab Schulter, Schulterkappe `cap`, Kapuze, Helmbusch). Bei Spielgröße blendet das Material feine Schraffur zu flachem Tonwert über; dort zählen nur Farbfläche und Umriss.
 - `line: false` nimmt den Tuscherand weg (Risse, sehr kleine Teile). Geister: `ghost: true`, `spirit: '#5fd8c8'` (Linienfarbe).
 
 ## Ablauf eines Modells
