@@ -27,6 +27,7 @@ let code = 0; try {
   const foe = await p.evaluate(() => { const w = window.__app.session.world, m = w.actor(window.__app.session.localId), f = w.spawnEnemy('cursed_knight', m.x + 3, m.z, { level: 1 }); f.stats.moveSpeed = 0; w.status(m, 'invulnerable', 60); return f.id; }); await wait(1200);
   const q = await p.evaluate((id) => { const a = window.__app, f = a.session.world.actor(id); return a.render.worldToScreen(f.x, 1, f.z); }, foe); await p.mouse.move(q.x, q.y); await until(() => document.body.classList.contains('caught')); assert.match(await cursor('#game'), /erfasst/); if (dir) await p.screenshot({ path: `${dir}/ziel.png` }); ok('Zeiger auf Gegner: Ziel erfasst');
   await p.evaluate(() => window.__app.emit('panel', 'inventory')); await until(() => !!document.querySelector('[data-panel="inventory"]')); assert.match(await cursor('#game'), /zeiger/); ok('Fenster offen: wieder Dolch');
+  await p.evaluate(() => window.__app.emit('panel', 'map')); await until(() => !!document.querySelector('.map-view')); assert.match(await cursor('.map-view'), /greifen/); ok('Karte: Dolch mit Verschiebepfeilen');
   assert.deepEqual(errors, []);
 } catch (e) { code = 1; console.error('✗', e.message, errors); if (dir) await p.screenshot({ path: `${dir}/fehler.png` }).catch(() => {}); }
 await b.close(); await server.close(); process.exit(code);
