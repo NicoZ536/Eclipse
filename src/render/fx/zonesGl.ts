@@ -42,14 +42,16 @@ float inside(float d){ return 1.-smoothstep(-gPx*.6,gPx*.6,d); }
 float iso(float x,float fw,float w){ w=max(w,fw*.6); return 1.-smoothstep(w-fw*.7,w+fw*.7,abs(fract(x)-.5)); }
 float iso(float x,float w){ return iso(x,fwidth(x),w); }
 float pol(vec2 p){ return atan(p.x,p.y)/TAU; }
-// Speichenabstand in Metern zur nächsten von n Speichen
-float spoke(vec2 p,float n,float ph){ return abs(fract(pol(p)*n+ph)-.5)/n*TAU*length(p); }
+// Speichenabstand in Metern zur nächsten von n Speichen; a = Winkel, r = Abstand
+float spoke(float a,float r,float n,float ph){ return abs(fract(a*n+ph)-.5)/n*TAU*r; }
+float spoke(vec2 p,float n,float ph){ return spoke(pol(p),length(p),n,ph); }
 float seg(vec2 p,vec2 a,vec2 b){ vec2 q=p-a,e=b-a; return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.)); }
 vec2 gridP(float h){ return vec2(floor(h*3.)-1.,floor(fract(h*3.)*3.)-1.)*vec2(.5,.8); }
 // Rune aus vier Strichen, u in -1..1; liefert Abstand
 float glyph(vec2 u,float id){ float s=h1(id)*.8-.4; float d=seg(u,vec2(s,-.85),vec2(s,.85)); for(int i=0;i<3;i++){ float k=id*3.1+float(i)*7.7; vec2 a=gridP(h1(k)),b=gridP(h1(k+2.3)); d=min(d,seg(u,a,b+vec2(.001,.002))); } return d; }
-// Band aus n Runen auf Radius R mit Höhe s
-float runes(vec2 p,float R,float s,float n,float ph,float seed){ float a=pol(p)*n+ph, id=floor(a); vec2 u=vec2((fract(a)-.5)/n*TAU*R/(s*.62),(length(p)-R)/s); if(abs(u.x)>1.15||abs(u.y)>1.1) return 0.; return ln(glyph(u,mod(id,n)+seed)*s,s*.07); }
+// Band aus n Runen auf Radius R mit Höhe s; w = Winkel, r = Abstand
+float runes(float w,float r,float R,float s,float n,float ph,float seed){ float a=w*n+ph, id=floor(a); vec2 u=vec2((fract(a)-.5)/n*TAU*R/(s*.62),(r-R)/s); if(abs(u.x)>1.15||abs(u.y)>1.1) return 0.; return ln(glyph(u,mod(id,n)+seed)*s,s*.07); }
+float runes(vec2 p,float R,float s,float n,float ph,float seed){ return runes(pol(p),length(p),R,s,n,ph,seed); }
 void outFx(){ if(L.a<.003&&dot(L.rgb,vec3(1.))<.003) discard; float a=clamp(L.a,0.,1.); gl_FragColor=vec4(L.rgb/max(a,.001),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

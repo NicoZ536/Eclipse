@@ -53,7 +53,8 @@ void main(){ vP=position.xy; float s=aSeed.w, B=46.; vec2 o=uFocus.xz-B*.5+vec2(
 const MF = /* glsl */`
 uniform sampler2D uDetail,uEdgeMap; uniform vec2 uMapInv; uniform float uTime,uLinePx,uAmt; uniform vec3 uFogCol,uHero,uHero2,uInkM; varying vec2 vP; varying vec3 vW; varying float vA,vR;
 ${ENGRAVE_GLSL}
-void main(){ float n=texture2D(uDetail,vP*vec2(.16,.07)+vec2(vR+uTime*.004,vR*.37)).a, n2=texture2D(uDetail,vP*vec2(.34,.2)-vec2(uTime*.007,vR)).a; float env=(1.-vP.x*vP.x)*(1.-pow(min(1.,abs(vP.y*1.12+(n-.5)*1.1+sin(vP.x*3.1+vR)*.24)),2.)); env=smoothstep(.12,.8,env*(.45+1.1*n)); float open=smoothstep(1.8,5.,distance(vW.xz,uHero.xz))*smoothstep(1.8,5.,distance(vW.xz,uHero2.xz)); float solid=(texture2D(uEdgeMap,vW.xz*uMapInv).r-.5)*16.; /* Nebel nur jenseits des Spielfelds */ float k=env*vA*open*uAmt*smoothstep(.3,2.6,solid); if(k<.006) discard;
+void main(){ /* Nebel nur jenseits des Spielfelds: das meiste der Fläche entfällt, bevor das Rauschen gelesen wird */ float solid=(texture2D(uEdgeMap,vW.xz*uMapInv).r-.5)*16.,most=vA*smoothstep(1.8,5.,distance(vW.xz,uHero.xz))*smoothstep(1.8,5.,distance(vW.xz,uHero2.xz))*uAmt*smoothstep(.3,2.6,solid); if(most<.006) discard;
+ float n=texture2D(uDetail,vP*vec2(.16,.07)+vec2(vR+uTime*.004,vR*.37)).a, n2=texture2D(uDetail,vP*vec2(.34,.2)-vec2(uTime*.007,vR)).a; float env=(1.-vP.x*vP.x)*(1.-pow(min(1.,abs(vP.y*1.12+(n-.5)*1.1+sin(vP.x*3.1+vR)*.24)),2.)); env=smoothstep(.12,.8,env*(.45+1.1*n)); float k=env*most; if(k<.006) discard;
  float y=vP.y*1.7+sin(vP.x*3.1+vR+n*4.)*.3+sin(vP.x*7.3-vR)*.06+(n2-.5)*.55; float ln=engLines(y,clamp(.62*env*(.35+.9*n2),0.,.6)); float a=k*(.13+.95*ln); gl_FragColor=vec4(uInkM,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
