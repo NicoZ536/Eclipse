@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { spec, setupFor, run } from './helpers';
-import { BUILDING_IDS } from '../src/contracts/ids';
+import { BUILDING_IDS, GROUND, SOLID } from '../src/contracts/ids';
 import type { BuildingId } from '../src/contracts/ids';
 import type { LevelMap } from '../src/contracts/sim';
 import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
+import { SITES, mouth } from '../src/sim/world/gen/hub_sites';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import * as talk from '../src/sim/world/talk';
 
@@ -60,6 +61,26 @@ describe('Heimatbasis: Karte', () => {
       for (const q of [fire, gate]) expect(Math.cos(Math.atan2(q.x - m.spawn.x, q.z - m.spawn.z) - m.spawn.facing)).toBeGreaterThan(0.99);
       // Sichtachse Feuer – Portal
       for (let t = 0.12; t < 0.85; t += 0.02) { const x = fire.x + (gate.x - fire.x) * t, z = fire.z + (gate.z - fire.z) * t; expect(m.solid[Math.floor(z) * m.w + Math.floor(x)]).toBe(0); expect(m.props.some((p) => p.collide > 0 && p !== fire && p !== gate && Math.hypot(p.x - x, p.z - z) < p.collide + 1.2), `${x},${z}`).toBe(false); }
+    }
+  });
+  it('hält Mengen und Leuchtfarben ein', () => { for (const m of maps) { expect(m.props.length).toBeGreaterThanOrEqual(350); expect(m.props.length).toBeLessThanOrEqual(1200); expect(m.lights.length).toBeLessThanOrEqual(90); expect(new Set(m.lights.map((l) => l.color)).size).toBeLessThanOrEqual(2); } });
+  it('pflastert einen runden Platz mit freier Mitte und ungleich verteilten Wegen', () => {
+    const built = (m: LevelMap, x: number, z: number) => [GROUND.stone, GROUND.tile].some((g) => g === m.ground[Math.floor(z) * m.w + Math.floor(x)]);
+    for (const m of maps) {
+      const f = m.props.find((p) => p.kind === 'campfire')!, ring = (d: number) => { let n = 0; for (let i = 0; i < 72; i++) if (built(m, f.x + Math.sin(i / 11.46) * d, f.z + Math.cos(i / 11.46) * d)) n++; return n / 72; };
+      expect(ring(8.1)).toBeGreaterThan(0.75); expect(ring(12)).toBeLessThan(0.45);
+      expect(m.props.filter((p) => p !== f && p.collide > 0 && Math.hypot(p.x - f.x, p.z - f.z) < 8 && !/log|stump|crate/.test(p.kind)).map((p) => p.kind)).toEqual([]);
+    }
+    const w = SITES.map(mouth).sort((a, b) => a - b), gaps = w.map((a, i) => (i + 1 < w.length ? w[i + 1]! : w[0]! + Math.PI * 2) - a); expect(Math.min(...gaps)).toBeGreaterThan(0.6); expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(0.3);
+  });
+  it('lässt die Bühne vor Feuer und Helden offen', () => {
+    const tall = /^(tree_|b_|tent|pillar$|statue$|statue_giant|wall_ruin|house_ruin|tower_ruin|gatehouse|bookshelf|banner|arch)/;
+    for (const m of maps) {
+      const f = m.props.find((p) => p.kind === 'campfire')!, front = (x: number, z: number) => ({ s: (x - f.x + z - f.z) * 0.7071, t: (x - f.x - z + f.z) * 0.7071 });
+      expect(m.props.filter((p) => { const q = front(p.x, p.z); return tall.test(p.kind) && q.s > 3 && q.s < 16 && Math.abs(q.t) < 7; }).map((p) => `${p.kind} ${p.x},${p.z}`)).toEqual([]);
+      for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) { const q = front(x + 0.5, z + 0.5), i = z * m.w + x; if (q.s > 4 && q.s < 24 && Math.abs(q.t) < 12) expect(m.solid[i] === 1 && m.fill[i] === SOLID.forest, `${x},${z}`).toBe(false); }
+      // Hohe Häuser stehen hinten oder seitlich, nur der flache Trainingsplatz liegt vorn
+      for (const b of BUILDING_IDS) { const p = m.props.find((q) => q.kind === `b_${b}`)!, q = front(p.x, p.z); if (b !== 'training') expect(q.s < 0 || Math.abs(q.t) > 20, b).toBe(true); }
     }
   });
   it('ist in kurzer Zeit zu Fuß zu durchqueren', () => { const far = steps(maps[3]!), m = maps[3]!; for (const i of m.interactables.filter((q) => q.kind === 'building' || q.kind === 'npc')) expect(far(i.x, i.z, 1) / 5.4, i.prompt).toBeLessThan(10); });
