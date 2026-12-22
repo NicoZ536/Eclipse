@@ -1,3 +1,4 @@
+import type { AccountStatus } from '../../../contracts/app';
 import type { BackupInfo } from '../../../contracts/meta';
 import type { Ui } from '../../core/ctx';
 import { h } from '../../core/dom';
@@ -15,6 +16,8 @@ export function backupTime(at: number, now: Date): string {
   const d = new Date(at), day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), days = Math.round((day(now) - day(d)) / 864e5), clock = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
   return days === 0 ? `heute, ${clock}` : days === 1 ? `gestern, ${clock}` : `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}, ${clock}`;
 }
+/** Ohne Anmeldung liegt alles nur hier; mit Konto ist die Kopie eine Zugabe. Ist noch unklar, ob jemand angemeldet ist, bleibt der Satz neutral. */
+export const copyNote = (s: AccountStatus) => (s === 'active' || s === 'checking' ? 'Eine Kopie kannst du selbst aufbewahren oder auf ein anderes Gerät bringen.' : 'Dein Fortschritt liegt nur auf diesem Gerät. Eine Kopie schützt ihn und bringt ihn auf ein anderes.');
 export function vaultPage(ui: Ui): Page {
   const { app } = ui, problem = h('p.set-error', { role: 'alert', hidden: true }), complain = (t: string | null) => { problem.textContent = t ?? ''; problem.hidden = !t; };
   const area = h<HTMLTextAreaElement>('textarea.field', { rows: 3, placeholder: 'Gesicherten Text hier einfügen', 'aria-label': 'Spielstand zum Laden', spellcheck: 'false', autocapitalize: 'off', oninput: () => complain(null) });
@@ -38,11 +41,12 @@ export function vaultPage(ui: Ui): Page {
   };
   void fill();
   const el = h('div.set-cols',
-    h('section.set-group', heading('Sichern', 'Dein Fortschritt liegt nur auf diesem Gerät. Eine Kopie schützt ihn und bringt ihn auf ein anderes.'), h('div.set-actions', btn(ui, 'Als Datei sichern', () => void saveCopy(ui), { icon: 'save', tone: 'quiet' }), btn(ui, 'Text kopieren', () => void ui.copy(app.exportSave(), 'Spielstand kopiert.'), { icon: 'copy', tone: 'quiet' })),
+    h('section.set-group', heading('Sichern', copyNote('guest')), h('div.set-actions', btn(ui, 'Als Datei sichern', () => void saveCopy(ui), { icon: 'save', tone: 'quiet' }), btn(ui, 'Text kopieren', () => void ui.copy(app.exportSave(), 'Spielstand kopiert.'), { icon: 'copy', tone: 'quiet' })),
       heading('Laden'), area, problem, h('div.set-actions', btn(ui, 'Text laden', () => void load(area.value), { tone: 'primary', cls: 'quiet' }), btn(ui, 'Datei wählen', () => file.click(), { icon: 'scroll', tone: 'quiet' }), file)),
     h('section.set-group', heading('Frühere Spielstände', 'Falls etwas schiefging: Kehre zu einem älteren Stand zurück.'), shelf));
   // Bei jedem Öffnen neu gelesen: Die Antwort des Browsers trifft erst nach dem ersten Speichern ein.
   const warn = h('p.set-keep', { hidden: true }, icon('warn'), h('span')), head = el.firstElementChild!.firstElementChild!, lead = head.querySelector('p')!; head.after(warn);
-  const sync = () => { const t = storageNote(storageOf(app)); warn.hidden = !t; lead.hidden = !!t; warn.lastElementChild!.textContent = t ?? ''; };
+  // Liegt alles auf dem Server, braucht es keine Warnung vor dem Löschen durch den Browser.
+  const sync = () => { const { status, sync: state } = app.account.state, t = status === 'active' && state === 'saved' ? null : storageNote(storageOf(app)); lead.textContent = copyNote(status); warn.hidden = !t; lead.hidden = !!t; warn.lastElementChild!.textContent = t ?? ''; };
   sync(); return { el, sync };
 }

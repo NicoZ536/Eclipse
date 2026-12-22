@@ -3,8 +3,9 @@
  * Gold bleibt immer „ich“. Mitspieler unterscheiden sich doppelt: durch das Zeichen ihrer Klasse (jede gibt es im Raum nur einmal)
  * und durch eine kühle Farbe. Zu zweit ist sie Seelentürkis wie bisher; erst ab dem zweiten Mitspieler kommen Mondblau und Flieder dazu.
  */
-import type { LobbyState } from '../../contracts/app';
+import type { LobbyPlayer, LobbyState } from '../../contracts/app';
 import type { ClassId } from '../../contracts/ids';
+import { LIMITS } from '../../contracts/net';
 import type { Actor } from '../../contracts/sim';
 
 export const ALLY_COLORS = ['#44e6cf', '#9dbdf0', '#cda4f4'] as const;
@@ -15,6 +16,9 @@ export interface Member {
 type Seats = Pick<LobbyState, 'players'>;
 /** Fester Platz eines Mitspielers; ohne Angabe entscheidet die Akteur-ID, die in Beitrittsreihenfolge wächst. */
 const seatOf = (lobby: Seats | null, a: Actor) => lobby?.players.find((p) => p.classId === a.defId && !p.local);
+const rankOf = (lobby: Seats, p: LobbyPlayer) => p.slot ?? lobby.players.indexOf(p);
+/** Farbe eines Platzes: seine Stelle unter den Mitspielern, auch derer ohne Figur in der Welt. So tragen Lobby und Spiel dieselben Farben. */
+export function seatColor(lobby: Seats, p: LobbyPlayer): string { const r = rankOf(lobby, p); let i = 0; for (const o of lobby.players) if (!o.local && o !== p && rankOf(lobby, o) < r) i++; return ALLY_COLORS[i % ALLY_COLORS.length]!; }
 
 /** Schreibt die Gruppe in `out` (wird wiederverwendet, kein Müll je Bild). Menschen nach Platz; der Begleiter nur, wenn sonst niemand da ist. */
 export function readParty(actors: readonly Actor[], ownId: number, lobby: Seats | null, out: Member[] = []): Member[] {
@@ -24,9 +28,38 @@ export function readParty(actors: readonly Actor[], ownId: number, lobby: Seats 
   for (const a of actors) if (a.kind === 'player' && a.id !== ownId) put(a, true, seatOf(lobby, a)?.connected ?? true);
   if (!n) for (const a of actors) if (a.kind === 'companion') { put(a, false, true); break; }
   out.length = n; if (n > 1) { const rank = (m: Member) => seatOf(lobby, m.actor)?.slot ?? 100 + m.actor.id; out.sort((x, y) => rank(x) - rank(y)); }
-  for (let i = 0; i < n; i++) out[i]!.color = ALLY_COLORS[i % ALLY_COLORS.length]!;
+  const known = !!lobby && out.every((m) => m.human && seatOf(lobby, m.actor)); // kennt der Raum einen nicht, zählt für alle die Reihenfolge
+  for (let i = 0; i < n; i++) out[i]!.color = known ? seatColor(lobby, seatOf(lobby, out[i]!.actor)!) : ALLY_COLORS[i % ALLY_COLORS.length]!;
   return out;
 }
+/** Plätze ohne Figur in der laufenden Welt. Fehlt die Angabe, wird nichts behauptet. */
+export const awaySeats = (lobby: Seats | null, party: readonly Member[]) => (lobby?.players ?? []).filter((p) => !p.local && p.inWorld === false && !party.some((m) => m.human && m.actor.defId === p.classId));
+
+/** Wessen Sicht gilt: der eigene Held, nach seinem Tod der gewählte, sonst der erste lebende Mitspieler. Dieselbe Regel wie `viewActor` in render/stage.ts. */
+export function watchedActor(actors: readonly Actor[], ownId: number, pick: number | null = null): Actor | undefined {
+  let me: Actor | undefined, first: Actor | undefined, chosen: Actor | undefined; for (const a of actors) { if (a.id === ownId) me = a; else if (a.kind === 'player' && !a.dead) { first ??= a; if (a.id === pick) chosen = a; } }
+  return me && !me.dead ? me : chosen ?? first ?? me;
+}
+
+/** Hier hören wir den Raum nicht: Was derweil geschah, hat niemand gemessen. */
+const DEAF: readonly (LobbyState['status'] | undefined)[] = ['offline', 'opening', 'connecting', 'reconnecting', 'failed'];
+/** Seit wann fehlt wer? Der Raum nennt keine Zeit, darum zählt nur ein miterlebter Abbruch; Anzeigen sagen „noch etwa“. Wer beim ersten Blick schon fehlt, bekommt keine Zeit. */
+export class AbsenceClock {
+  /** NaN = fehlt, seit wann ist unbekannt */ private since = new Map<string, number>(); private here = new Set<string>(); private room = '';
+  /** Bei jeder Änderung des Raums; `now` in Sekunden. Vergisst Wiedergekehrte, Gegangene und fremde Räume. */
+  watch(l: Pick<LobbyState, 'players' | 'code'> & Partial<Pick<LobbyState, 'status'>>, now: number) {
+    if (l.code !== this.room) { this.room = l.code; this.since.clear(); this.here.clear(); }
+    if (DEAF.includes(l.status)) return this.here.clear();
+    for (const m of [this.since, this.here]) for (const id of m.keys()) if (!l.players.some((p) => p.classId === id)) m.delete(id);
+    for (const { classId, local, connected } of l.players) { if (local) continue; if (connected) { this.here.add(classId); this.since.delete(classId); } else if (!this.since.has(classId)) { this.since.set(classId, this.here.has(classId) ? now : NaN); this.here.delete(classId); } }
+  }
+  /** Restzeit in Sekunden, bis der Platz verfällt; 0 = unbekannt. Ohne `phase` (Direktverbindung) gilt keine Frist. */
+  left(l: Pick<LobbyState, 'phase'>, classId: string, now: number): number { const t = this.since.get(classId); return t === undefined || Number.isNaN(t) || !l.phase ? 0 : Math.max(0, (l.phase === 'run' ? LIMITS.rejoinRun : LIMITS.rejoinHub) - (now - t)); }
+}
+/** Eine Uhr für alle Ansichten: Die Spielanzeige entsteht mit jeder Welt neu, der Abbruch bleibt derselbe. */
+export const absence = new AbsenceClock();
+/** „3 min“, „40 s“ */
+export const roughly = (sec: number) => (sec >= 90 ? `${Math.round(sec / 60)}\u00a0min` : `${Math.max(10, Math.ceil(sec / 10) * 10)}\u00a0s`);
 export const memberOf = (party: readonly Member[], id: number) => party.find((m) => m.actor.id === id);
 /** Nächster Gefallener, dem geholfen werden kann. */
 export function nearestFallen(party: readonly Member[], x: number, z: number, reach = Infinity): Member | null {

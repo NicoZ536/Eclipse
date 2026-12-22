@@ -24,7 +24,7 @@ const active = (p) => p.evaluate(() => { const e = document.activeElement; retur
 
 export default {
   accTitleQuiet: async (p) => { await char(p); await fake(p, { status: 'checking' }); await go(p, 'title'); await wait(p, 300); need(!(await text(p, '.acc-access')), 'in der ersten Sekunde bleibt die Stelle leer'); await wait(p, 900); need((await text(p, '.acc-access')).includes('Glut'), 'danach der Hinweis'); },
-  accTitleClosed: async (p) => { await char(p); await fake(p, { status: 'unavailable' }); await go(p, 'title'); need(!(await p.locator('.acc-access').innerText()), 'kein Kontobereich'); need(await p.locator('.menu-entry', { hasText: 'Koop' }).isDisabled(), 'Koop gesperrt'); },
+  accTitleClosed: async (p) => { await char(p); await fake(p, { status: 'unavailable' }); await go(p, 'title'); need(!(await p.locator('.acc-access').innerText()), 'kein Kontobereich'); need(await p.locator('.menu-entry', { hasText: 'Gemeinsam' }).isDisabled(), 'Gemeinsam gesperrt'); },
   accTitleGuest: async (p) => { await char(p); await fake(p); await go(p, 'title'); },
   accTitleActive: async (p) => { await char(p); await fake(p, { status: 'active' }); await go(p, 'title'); },
   accTitleExpired: async (p) => { await char(p); await fake(p, { status: 'expired', name: 'Astra' }); await go(p, 'title'); },
@@ -87,6 +87,8 @@ export default {
   accPageOffline: async (p) => { await char(p); await fake(p, { status: 'active', sync: 'offline' }); await ctl(p, (f) => { f.ctl.failAll = 'offline'; }); await page(p); },
   accPageConflict: async (p) => { await char(p); await fake(p, { status: 'active' }); await choice(p, 'conflict', 'phone', 'desk'); await p.locator('.acc-choice .window-tools button').click(); await page(p); },
   accPageBlocked: async (p) => { await char(p); await fake(p, { status: 'active', sync: 'blocked' }); await page(p); },
+  /** Spielstandseite: Angemeldet behauptet sie nicht, der Fortschritt liege nur hier */
+  accSaveActive: async (p) => { await char(p); await fake(p, { status: 'active' }); await p.evaluate(() => { window.__app.storage = () => ({ mayExpire: true, persistence: 'granted' }); window.__app.emit('panel', 'settings'); }); await wait(p, 200); await p.locator('[data-fk="page-save"]').click(); await wait(p, 200); need(!/nur auf diesem Gerät|löschen/.test(await text(p, '.folio-page')), 'Konto sichert mit'); await ctl(p, (f) => f.ctl.set({ status: 'expired', name: null })); await wait(p, 100); need(/löschen/.test(await text(p, '.folio-page')), 'ohne Anmeldung wieder gewarnt'); await ctl(p, (f) => f.ctl.enter('Astra')); await wait(p, 100); },
   accPageGuest: async (p) => { await char(p); await fake(p); await page(p); },
   accPageGame: async (p) => { await play(p, 'hub'); await fake(p, { status: 'active' }); await choice(p, 'conflict', 'phone', 'desk'); await wait(p, 200); need(!(await p.locator('.acc-sheet').count()), 'im Spiel kein Blatt'); await page(p); need(!(await p.locator('[data-fk="acc-decide"]').count()), 'Entscheiden erst außerhalb'); },
   accMark: async (p) => { await play(p, 'hub'); await fake(p, { status: 'active', sync: 'blocked' }); await wait(p, 400); },
@@ -112,14 +114,14 @@ export default {
     await fill(p, 'username', 'Astra'); await fill(p, 'password', 'mondlicht'); await submit(p); await p.locator('.acc-choice').waitFor(); await calm(p); need((await p.evaluate(() => window.__app.screen)) === 'title', 'erst die Entscheidung'); await p.locator('[data-fk="choice-local"]').click(); await wait(p, 300);
     need((await p.evaluate(() => window.__app.screen)) === 'select', 'dann der Wanderer'); need((await p.evaluate(() => window.__app.invite)) === 'ABC234', 'Einladung bleibt'); await p.locator('.char-card .btn', { hasText: 'Einladung annehmen' }).click(); await wait(p, 200); need((await p.evaluate(() => window.__joined.join() + window.__app.screen)) === 'ABC234lobby', 'dann der Raum');
   },
-  accKoop: async (p) => { await char(p); await fake(p); await ctl(p, (f) => { f.ctl.accounts.get('astra').asked = true; }); await go(p, 'title'); await p.locator('.menu-entry', { hasText: 'Koop' }).click(); await p.locator('.acc-sheet').waitFor(); await fill(p, 'username', 'Astra'); await fill(p, 'password', 'mondlicht'); await submit(p); await wait(p, 300); need((await p.evaluate(() => window.__app.screen)) === 'lobby', 'nach dem Anmelden in die Lobby'); },
+  accKoop: async (p) => { await char(p); await fake(p); await ctl(p, (f) => { f.ctl.accounts.get('astra').asked = true; }); await go(p, 'title'); await p.locator('.menu-entry', { hasText: 'Gemeinsam' }).click(); await p.locator('.acc-sheet').waitFor(); await fill(p, 'username', 'Astra'); await fill(p, 'password', 'mondlicht'); await submit(p); await wait(p, 300); need((await p.evaluate(() => window.__app.screen)) === 'lobby', 'nach dem Anmelden in die Lobby'); },
 
   // ---- Störungen und Wettläufe
   /** Server fällt aus: Das Blatt lässt sich trotzdem verlassen, Räume bleiben zu */
   accLeaveOffline: async (p) => {
     await char(p); await fake(p, { status: 'active' }); await go(p, 'title'); await ctl(p, (f) => { f.ctl.failAll = 'offline'; }); const ways = { Escape: () => p.keyboard.press('Escape'), Schließen: () => shut(p), Später: () => p.locator('[data-fk="choice-later"]').click() };
     for (const kind of ['adopt', 'transfer']) for (const [name, leave] of Object.entries(ways)) { await ctl(p, (f) => f.ctl.set({ choice: null })); await choice(p, kind, 'phone', 'desk'); need(await sheets(p), `${kind} offen`); await leave(); await wait(p, 200); need(!(await sheets(p)), `${kind}: ${name} schließt ohne Server`); }
-    await ctl(p, (f) => f.ctl.onChange()); await wait(p, 100); need(!(await sheets(p)) && (await text(p, '.acc-door')).includes('Ein Stand wartet'), 'Hinweis bleibt, nichts drängt'); await p.locator('.menu-entry', { hasText: 'Koop' }).click(); await calm(p); need(await sheets(p) && (await p.evaluate(() => window.__app.screen)) === 'title', 'Räume verlangen erst die Wahl');
+    await ctl(p, (f) => f.ctl.onChange()); await wait(p, 100); need(!(await sheets(p)) && (await text(p, '.acc-door')).includes('Ein Stand wartet'), 'Hinweis bleibt, nichts drängt'); await p.locator('.menu-entry', { hasText: 'Gemeinsam' }).click(); await calm(p); need(await sheets(p) && (await p.evaluate(() => window.__app.screen)) === 'title', 'Räume verlangen erst die Wahl');
     await ctl(p, (f) => { f.ctl.latency = 1500; }); await p.keyboard.press('Escape'); await wait(p, 100); need(await sheets(p), 'wartet zuerst auf die Antwort'); await p.keyboard.press('Escape'); await wait(p, 100); need(!(await sheets(p)), 'zweites Schließen wartet nicht'); await wait(p, 1600); need(!(await sheets(p)), 'und bleibt dabei');
   },
   /** Ein Tippen, das noch der Ansicht darunter galt, entscheidet nichts */

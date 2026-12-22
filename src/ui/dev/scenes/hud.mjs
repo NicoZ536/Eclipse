@@ -1,4 +1,4 @@
-import { party, play, sim } from './util.mjs';
+import { need, party, play, sim } from './util.mjs';
 
 /** Echter Segen-Satz: von jedem Rang etwas. */
 const BOONS = [['b_ember_touch', 2], ['b_frost_trail', 1], ['b_moon_ward', 3], ['b_black_sun', 1], ['b_storm_tally', 1]];
@@ -123,7 +123,7 @@ Object.assign(scenes, {
   /** alle außerhalb des Bildes, einer davon gefallen; jeder hat eine Stelle markiert */
   hudPartyFar: async (p) => { const m = await crowd(p, 4, { states: ['ok', 'fallen', 'lost'] }); await sim(p, (w, me, ids) => { const at = [[-26, -6], [-22, 14], [8, 30]]; ids.forEach((id, i) => { const a = w.actor(id); a.x = a.px = me.x + at[i][0]; a.z = a.pz = me.z + at[i][1]; }); }, m.map((x) => x.id)); await p.waitForTimeout(4600); await pings(p, m.map((x) => x.id)); await sim(p, (w, me) => w.command(me.id, { cmd: 'ping', x: me.x + 2, z: me.z + 4 })); await p.waitForTimeout(900); },
   /** zwei Gefallene in Reichweite, dem einen wird schon geholfen */
-  hudPartyDown: async (p) => { const m = await crowd(p, 4, { states: ['fallen', 'fallen', 'ok'], at: [[-1.5, 0.4], [1.2, 1.4], [3.5, -2]] }); await p.evaluate(() => window.__app.updateSettings((s) => { s.hints = true; s.seenHints = ['move', 'attack', 'heavy', 'dodge', 'abilities', 'potion', 'interact', 'block', 'ultimate', 'inventory', 'map', 'target', 'mark']; })); await sim(p, (w, _me, id) => { w.actor(id).revive = 0.45; }, m[1].id); await p.waitForTimeout(5200); },
+  hudPartyDown: async (p) => { await p.evaluate((l) => window.__app.updateSettings((s) => { s.seenHints = l; }), ALL.filter((x) => x !== 'revive')); const m = await crowd(p, 4, { states: ['fallen', 'fallen', 'ok'], at: [[-1.5, 0.4], [1.2, 1.4], [3.5, -2]] }); await p.evaluate(() => window.__app.updateSettings((s) => { s.hints = true; })); await sim(p, (w, _me, id) => { w.actor(id).revive = 0.45; }, m[1].id); await p.waitForTimeout(7600); },
   hudPartyLost: async (p) => { await crowd(p, 4, { states: ['ok', 'lost', 'lost'] }); await p.waitForTimeout(5200); },
   hudPartyMirror: async (p) => { await p.evaluate(() => window.__app.updateSettings((s) => { s.touch.mirrored = true; })); await scenes.hudParty(p); },
   /** ich liege, zwei könnten helfen */
@@ -159,4 +159,127 @@ const hintAt = async (p, id) => {
   await sim(p, (w, me, h) => { if (h === 'mark') { w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); w.state.run.discovered = [0, 1, 2, 3]; } }, id); await p.waitForTimeout(5200);
   await sim(p, (w, me, h) => { const foe = w.state.actors.find((a) => a.team === 'foes'); for (let i = 0; i < 7; i++) { if (h === 'target') w.emit({ type: 'death', actorId: 0, killerId: me.id, kind: 'enemy', defId: 'lost', x: 0, z: 0, elite: false, boss: false }); if (h === 'block') w.emit({ type: 'hit', srcId: foe.id, dstId: me.id, x: me.x, z: me.z, amount: 9, crit: false, element: 'physical', heavy: false, blocked: false, shielded: false, dot: false, dir: 0 }); } }, id); await p.waitForTimeout(2600);
 };
+/** Was der Anzeige liegt auf Joystick oder Tasten? Kreise zählen als Kreise, freistehende Schrift nach ihren Zeilen. */
+const clash = (p) => p.evaluate(() => {
+  const root = document.querySelector('#ui'), discs = [...root.querySelectorAll('.t-btn:not(.off),.t-stick-ring')].map((e) => { const r = e.getBoundingClientRect(); return { n: e.className.split(' ').slice(0, 2).join('.'), x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }).filter((d) => d.r > 1), out = [];
+  const seen = (e) => { for (let q = e; q && q !== root; q = q.parentElement) { const s = getComputedStyle(q); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return true; };
+  for (const e of root.querySelectorAll('.hud :is(.v-crest,.vb,.st,.hp-crest,.hp-name,.hp-note,.p-name,.p-note,.fd,.minimap,.hud-btn,.hud-ping,.objective,.linkbar,.bb-head h3,.bb-bar,.bb-poise,.sealrow,.bb-light,.hint,.zone,.bark,.bc-f,.bc-d,.downmark b,.dn-dial,.downed h2,.downed p,.wt)')) {
+    if (!seen(e)) continue; let list = [e.getBoundingClientRect()]; if (e.matches('.bc-d,.hp-name,.hp-note,.downed p,.downed h2')) { const g = document.createRange(); g.selectNodeContents(e); const own = list[0]; list = [...g.getClientRects()].map((q) => ({ left: Math.max(q.left, own.left), right: Math.min(q.right, e.matches('.hp-name') ? own.right : q.right), top: q.top, bottom: q.bottom, width: q.width })); }
+    for (const r of list) for (const d of discs) if (r.width > 1 && Math.hypot(Math.max(r.left, Math.min(r.right, d.x)) - d.x, Math.max(r.top, Math.min(r.bottom, d.y)) - d.y) < d.r - 1) out.push(`${e.className.split(' ')[0] || e.tagName} „${e.textContent.trim().slice(0, 18)}“ auf ${d.n}`);
+  }
+  return [...new Set(out)];
+});
+const clear = async (p, what) => { const l = await clash(p); need(!l.length, `${what}: nichts liegt auf Joystick oder Tasten${l.length ? ' – ' + l.join('; ') : ''}`); };
+const rowsLow = async (p, v) => { const hs = await p.evaluate(() => [...document.querySelectorAll('.hp-row')].filter((e) => e.offsetHeight).map((e) => Math.max(e.offsetHeight, e.scrollHeight))); need(hs.length > 0 && (!phone(v) && !v.touch || hs.every((x) => x <= 28)), `Gruppenzeilen ${hs.join(', ')} px hoch`); };
+const LONG = ['Schattenwanderer', 'Morgendämmerung', 'Kerzenflüsterin'], dieMe = (p) => sim(p, (w, me) => { me.downed = me.dead = true; me.hp = 0; me.bleedout = 0; me.shield = 0; me.statuses = []; }), lieMe = (p, revive = 0) => sim(p, (w, me, r) => { me.downed = true; me.hp = 0; me.bleedout = 31; me.shield = 0; me.statuses = []; me.revive = r; }, revive);
+const spoils = (p) => sim(p, (w, me) => { w.emit({ type: 'reward', playerId: me.id, xp: 26 }); w.emit({ type: 'pickup', playerId: me.id, kind: 'resource', resource: 'gold', amount: 40 }); w.emit({ type: 'pickup', playerId: me.id, kind: 'item', amount: 1, item: { name: 'Eidbrecher des Winters', slot: 'weapon', weapon: 'hammer', rarity: 'legendary' } }); });
+const watchable = (p) => p.evaluate(() => { const r = window.__app.render; window.__watch = []; r.watch = (id) => window.__watch.push(id); });
+/** Leeres Feld, stehende Welt */
+const calmField = (p) => sim(p, (w) => { w.step = () => {}; w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); w.state.run.goal = null; });
+const crowd4 = async (p, states = ['fallen', 'ok', 'ok']) => { const m = await party(p, 4, { states, hold: false, at: [[2, 2], [-2, -2], [-2, 2]] }); await run(p, 0.5); return m.map((x) => x.id); };
+/** Den ersten Gefährten fallen lassen: `r` Meter entfernt, Richtung `k` von 16 */
+const ringAt = async (p, r, k) => { await sim(p, (w, me, [d, t]) => { const c = w.state.actors.find((a) => a.kind === 'companion' || (a.kind === 'player' && a !== me)); c.x = c.px = me.x + Math.cos(t) * d; c.z = c.pz = me.z + Math.sin(t) * d; c.downed = true; c.dead = false; c.hp = 0; c.bleedout = 24; c.revive = 0; c.statuses = []; }, [r, (k / 16) * Math.PI * 2]); await run(p, 0.5); };
+/** Zählt Ringe und Pfeile an 64 Stellen und prüft, dass kein sichtbares Zeichen auf Tasten oder festen Tafeln liegt. */
+const ringRound = async (p, who) => {
+  for (const mirrored of [false, true]) {
+    await p.evaluate((m) => window.__app.updateSettings((s) => { s.touch.mirrored = m; }), mirrored); await run(p, 0.6); const none = [], hit = []; let rings = 0, arrows = 0, wide = 0, where = '';
+    for (let r = 2.5; r <= 7; r += 1.5) for (let k = 0; k < 16; k++) {
+      await ringAt(p, r, k); const q = await p.evaluate(() => {
+        const a = window.__app, w = a.session.world, me = w.actor(a.session.localId), c = w.state.actors.find((x) => x.downed && x !== me), s = a.render.worldToScreen(c.x, 0.9, c.z), on = (e) => e.style.display !== 'none', ring = [...document.querySelectorAll('.downmark')].find(on), arrow = [...document.querySelectorAll('.beacon.ally.edge')].some(on), out = { x: Math.round(s.x), y: Math.round(s.y), ring: !!ring, arrow, far: 0, hit: '' };
+        if (ring) { const b = ring.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, R = b.width / 2; out.far = Math.hypot(x - s.x, y - s.y); for (const e of document.querySelectorAll('.t-btn:not(.off),.t-stick-ring')) { const d = e.getBoundingClientRect(); if (d.width > 1 && Math.hypot(d.left + d.width / 2 - x, d.top + d.height / 2 - y) < d.width / 2 + R * 0.6) out.hit = e.className; } for (const e of document.querySelectorAll('.hud :is(.vitals,.partner,.hp-row,.minimap,.hud-menu,.hud-ping.on,.objective)')) { const d = e.getBoundingClientRect(); if (d.width > 1 && x + R * 0.6 > d.left && x - R * 0.6 < d.right && y + R * 0.6 > d.top && y - R * 0.6 < d.bottom) out.hit = e.className; } }
+        return out;
+      });
+      if (q.ring) rings++; if (q.arrow) arrows++; if (q.far > wide) { wide = q.far; where = `${q.x},${q.y}`; } if (!q.ring && !q.arrow) none.push(`${r} m bei ${q.x},${q.y}`); if (q.hit) hit.push(`${q.x},${q.y} auf ${q.hit}`);
+    }
+    need(!none.length && !hit.length, `${who}${mirrored ? ', gespiegelt' : ''}: ${rings} Ringe, ${arrows} Pfeile, größter Versatz ${Math.round(wide)} px bei ${where} ${none.join('; ')} ${hit.join('; ')}`);
+  }
+  await p.evaluate(() => window.__app.updateSettings((s) => { s.touch.mirrored = false; })); await run(p, 0.6);
+};
+/** Gefallene genau unter Ultimate, Waffe und Joystick legen */
+const under = (p) => p.evaluate(() => {
+  const a = window.__app, w = a.session.world, me = w.actor(a.session.localId), l = w.state.actors.filter((x) => x.downed && x !== me); ['.t-ult', '.t-attack,.t-btn.big,.t-btn', '.t-stick-ring'].forEach((q, i) => {
+    const b = document.querySelector(q)?.getBoundingClientRect(); if (!b || !l[i]) return; const x = b.left + b.width / 2, y = b.top + b.height / 2; let best = 1e9, at = null; for (let u = -12; u <= 12; u += 0.25) for (let v = -12; v <= 12; v += 0.25) { const s = a.render.worldToScreen(me.x + u, 0.9, me.z + v), d = Math.hypot(s.x - x, s.y - y); if (d < best) { best = d; at = [me.x + u, me.z + v]; } } l[i].x = l[i].px = at[0]; l[i].z = l[i].pz = at[1];
+  });
+});
+/** Sichtbare Randpfeile: Scheibe, Beschriftung und Spitze gegen Tasten, Laufzeit, Menü und Tafeln */
+const TIPS = () => {
+  const on = (e) => e.style.display !== 'none', l = [...document.querySelectorAll('.beacon.ally')], bad = [], discs = [...document.querySelectorAll('.t-btn:not(.off),.t-stick-ring')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1), rects = [...document.querySelectorAll('.hud :is(.hud-ping.on,.hud-btn,.minimap,.vitals,.hp-row,.objective,.bossbar.on)')].map((e) => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width > 1);
+  for (const b of l.filter(on)) { const c = b.querySelector('.bc-f').getBoundingClientRect(), svg = b.querySelector('.bc-p svg'), path = svg.querySelector('path'), pts = [[c.left + 1, c.top + c.height / 2], [c.right - 1, c.top + c.height / 2], [c.left + c.width / 2, c.top + 1], [c.left + c.width / 2, c.bottom - 1]], m = path.getScreenCTM(), t = new DOMPoint(39, 20).matrixTransform(m); pts.push([t.x, t.y]);
+    for (const [x, y] of pts) { for (const d of discs) if (Math.hypot(d.left + d.width / 2 - x, d.top + d.height / 2 - y) < d.width / 2 - 1) bad.push('Taste'); for (const [n, r] of rects) if (x > r.left && x < r.right && y > r.top && y < r.bottom) bad.push(n); } }
+  return { hidden: l.filter((e) => !on(e)).length, fallen: +l.some((e) => !on(e) && e.querySelector('.bc-s').style.display !== 'none'), bad };
+};
+Object.assign(scenes, {
+  /** Selbst tot, die anderen kämpfen: ohne `render.watch` nur Auskunft, mit ihm auch Wechseln per Tab und Tippen */
+  hudWatch: async (p) => { await crowd(p, 4, { states: ['ok', 'fallen', 'ok'], at: [[6, 3], [9, 1], [-20, 8]] }); await dieMe(p); await p.waitForTimeout(5200); need(await p.locator('.wt.on').count() === 1, 'Tafel „Gefallen“ steht'); need(!(await p.locator('.wt-next').isVisible()), 'ohne Kamerawahl kein Wechseln'); },
+  hudWatchTurn: async (p, v) => {
+    await watchable(p); const m = await crowd(p, 4, { states: ['ok', 'wounded', 'ok'], names: LONG }); await dieMe(p); await p.waitForTimeout(4200); const who = () => p.locator('.wt-who b').textContent(), a = await who();
+    if (v.touch) await p.locator('.wt-next').tap(); else await p.keyboard.press('Tab'); await p.waitForTimeout(500); const b = await who(), sent = await p.evaluate(() => window.__watch); need(a === LONG[0] && b === LONG[1] && sent.at(-1) === m[1].id, `gewechselt von ${a} zu ${b}`); need(!(await p.locator('[data-panel]').count()), 'kein Fenster ging auf');
+    if (!v.touch) { await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(300); need(await who() === a, 'Umschalt+Tab geht zurück'); await sim(p, (w, me) => { me.dead = me.downed = false; me.hp = 200; }); await p.waitForTimeout(500); await p.keyboard.press('Tab'); await p.waitForTimeout(500); need(await p.locator('[data-panel=inventory]').count() === 1, 'lebend öffnet Tab wieder das Inventar'); await p.keyboard.press('Tab'); await dieMe(p); await p.waitForTimeout(600); }
+  },
+  /** Die Zeilen in allen Zuständen: Schild und volle Ultimate, wird aufgerichtet, getrennt mit Restzeit (die gibt es nur für einen miterlebten Abbruch) */
+  hudRows: async (p, v) => { const m = await crowd(p, 4, { states: ['ok', 'fallen', 'ok'], names: LONG, role: 'client', lobby: { phase: 'run' } }); await sim(p, (w, me, l) => { const a = w.actor(l[0]), b = w.actor(l[1]); a.shield = a.stats.maxHp * 0.3; a.hp = a.stats.maxHp * 0.6; a.ult = 100; b.revive = 0.4; }, m.map((x) => x.id)); await p.waitForTimeout(4600); await p.evaluate(() => { window.__app.lobby.players.at(-1).connected = false; window.__app.emit('lobby'); }); await p.waitForTimeout(600); need(/noch etwa 3\s?min/.test(await p.locator('.hud-party').innerText()), 'Restzeit des Getrennten'); await rowsLow(p, v); if (v.touch) await clear(p, 'Zeilen'); },
+  /** Einer in der Welt, einer wartet noch in der Zuflucht (inWorld false) */
+  hudAway: async (p) => { await crowd(p, 2, { states: ['ok'], role: 'client' }); await p.evaluate(() => { const l = window.__app.lobby; l.phase = 'run'; l.players.push({ name: 'Elowen', classId: 'arcanist', level: 5, ready: true, host: false, local: false, connected: true, slot: 2, inWorld: false }); }); await p.waitForTimeout(5200); need(await p.locator('.hp-row:visible').count() === 2 && !(await p.locator('.partner').isVisible()), 'zwei Zeilen statt großer Tafel'); need(/Elowen\s+Wartet am Feuer/.test(await p.locator('.hud-party').innerText()), 'Elowen wartet am Feuer'); },
+  /** Ein dritter Platz ist getrennt und hat keine Figur: Die Tafel des Verbundenen bleibt unberührt */
+  hudThirdLost: async (p) => { await crowd(p, 2, { states: ['ok'] }); await p.evaluate(() => window.__app.lobby.players.push({ name: 'Elowen', classId: 'arcanist', level: 5, ready: true, host: false, local: false, connected: false, slot: 2 })); await p.waitForTimeout(5200); need(!/Getrennt/.test(await p.locator('.partner').innerText()), 'Nyx gilt nicht als getrennt'); need(/Elowen/.test(await p.locator('.linkbar').innerText()), 'die Leiste nennt Elowen'); },
+  /** Ich liege, lange Namen: drei könnten helfen, dann hilft einer von zweien, die daneben stehen: kein Name */
+  hudLieLong: async (p) => { await crowd(p, 4, { states: ['ok', 'ok', 'ok'], names: LONG, at: [[-1.2, 0.6], [1.2, 0.8], [5, -3]] }); await lieMe(p); await p.waitForTimeout(5200); await clear(p, 'Am Boden'); await lieMe(p, 0.45); await p.waitForTimeout(700); await clear(p, 'wird aufgerichtet'); need(await p.locator('.dn-text p').textContent() === 'Du wirst aufgerichtet', 'kein Name ohne Gewissheit'); },
+  /** Zu zweit, gespiegelt und nicht: die große Tafel des einen Gefährten */
+  hudPairFit: async (p) => { await crowd(p, 2, { states: ['fallen'], names: LONG }); await p.waitForTimeout(5000); for (const m of [false, true]) { await p.evaluate((x) => window.__app.updateSettings((s) => { s.touch.mirrored = x; }), m); await p.waitForTimeout(700); await spoils(p); await p.waitForTimeout(500); await clear(p, m ? 'zu zweit, gespiegelt' : 'zu zweit'); } const off = await p.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('.p-note')); const r = g.getBoundingClientRect(); return Math.max(-r.left, r.right - innerWidth); }); need(off <= 0, 'Zustand ganz im Bild'); await sim(p, (w, me) => { const a = w.state.actors.find((x) => x.kind === 'player' && x !== me); a.statuses = ['burn', 'haste', 'fortify'].map((id) => ({ id, t: 3, dur: 5, stacks: 1, srcId: 0, value: 1 })); }); await p.waitForTimeout(400); },
+  hudLieOne: async (p) => { await crowd(p, 4, { states: ['ok', 'dead', 'lost'], names: LONG }); await lieMe(p); await p.waitForTimeout(5200); await clear(p, 'ein Helfer'); },
+  /** Volle Lage zu viert: Boss oder Auftrag, drei Funde, Zustände. Jede Lage wird vermessen, auch gespiegelt. */
+  hudPartyFit: async (p, v) => {
+    await crowd(p, 4, { names: LONG, lobby: { phase: 'run' } }); await p.waitForTimeout(5000); const turnTo = (m) => p.evaluate((x) => window.__app.updateSettings((s) => { s.touch.mirrored = x; }), m);
+    for (const m of [true, false]) { await turnTo(m); await p.waitForTimeout(600); await spoils(p); await p.waitForTimeout(500); await clear(p, `Auftrag${m ? ', gespiegelt' : ''}`); await rowsLow(p, v); }
+    await boss(p, 2); await p.waitForTimeout(3200); for (const m of [true, false]) { await turnTo(m); await p.waitForTimeout(600); await spoils(p); await p.waitForTimeout(500); await clear(p, `Boss${m ? ', gespiegelt' : ''}`); }
+  },
+  /** Pfeile in zwölf Richtungen, während der Boss spricht: verdeckt oder auf Tasten liegt keiner */
+  hudPartyArrows: async (p) => {
+    const m = await crowd(p, 4, { states: ['ok', 'fallen', 'ok'] }); await boss(p, 2); await p.waitForTimeout(3600); await freeze(p); let hidden = 0;
+    for (let i = 0; i < 12; i++) {
+      await sim(p, (w, me, [ids, k]) => { ids.forEach((id, j) => { const a = w.actor(id), t = ((k + j * 0.6) / 12) * Math.PI * 2; a.x = a.px = me.x + Math.cos(t) * 26; a.z = a.pz = me.z + Math.sin(t) * 26; }); const b = w.state.actors.find((q) => q.boss); w.emit({ type: 'bark', actorId: b.id, text: 'Der Wald hat euch längst gezählt. Einer von euch bleibt hier.' }); }, [m.map((x) => x.id), i]); await run(p, 0.9); await clear(p, `Richtung ${i * 30}`);
+      hidden += await p.evaluate(() => { const b = [...document.querySelectorAll('.bark')].find((e) => e.style.display !== 'none' && e.style.opacity !== '0')?.getBoundingClientRect(), l = [...document.querySelectorAll('.beacon.ally')]; if (b) for (const a of l) if (a.style.display !== 'none') { const c = a.querySelector('.bc-f').getBoundingClientRect(); if (c.left < b.right - 1 && c.right > b.left + 1 && c.top < b.bottom - 1 && c.bottom > b.top + 1) throw new Error('Ruf verdeckt Pfeil'); } return l.filter((a) => a.style.display === 'none').length; });
+    }
+    console.log('    Pfeile ohne Platz:', hidden, 'von 36');
+  },
+  /** Zwei Siegel außerhalb des Bildes, während der Boss spricht: Die Siegelpfeile stehen, der Ruf weicht */
+  hudSealArrows: async (p) => {
+    await crowd(p, 4, { states: ['ok', 'ok', 'ok'] }); await boss(p, 2); await sim(p, (w, me) => { for (const k of [1, -1]) w.spawnZone({ look: 'oath', element: 'physical', team: 'heroes', ownerId: 1, x: me.x + 24 * k, z: me.z, shape: { k: 'circle', r: 2 }, arm: 0, life: 60, tags: ['seal'], progress: 0.2 }); }); await p.waitForTimeout(3600); await freeze(p); let shown = 0;
+    for (let i = 0; i < 8; i++) {
+      await sim(p, (w, me, k) => { const t = (k / 8) * Math.PI * 2; w.state.zones.filter((z) => z.tags.includes('seal')).forEach((z, j) => { z.x = me.x + Math.cos(t + j * 2.4) * 24; z.z = me.z + Math.sin(t + j * 2.4) * 24; }); const b = w.state.actors.find((q) => q.boss); w.emit({ type: 'bark', actorId: b.id, text: 'Ein Schwur hält nur, solange einer von euch noch steht.' }); }, i); await run(p, 0.9); await clear(p, `Siegel ${i * 45}`);
+      shown += await p.evaluate(() => { const b = [...document.querySelectorAll('.bark')].find((e) => e.style.display !== 'none' && e.style.opacity !== '0')?.getBoundingClientRect(), l = [...document.querySelectorAll('.beacon.oath')].filter((e) => e.style.display !== 'none'); for (const a of l) { const c = a.querySelector('.bc-f').getBoundingClientRect(); if (b && c.left < b.right - 1 && c.right > b.left + 1 && c.top < b.bottom - 1 && c.bottom > b.top + 1) throw new Error('Ruf verdeckt Siegelpfeil'); } return l.length; });
+    }
+    need(shown >= 14, `Siegelpfeile gezeigt: ${shown} von 16`);
+  },
+  /** Ein anderer hilft Nyx auf, ich stehe daneben: Der Rat zum Aufrichten verbraucht sich nicht und kommt beim nächsten Sturz wieder */
+  hudReviveHint: async (p) => {
+    await p.evaluate((l) => window.__app.updateSettings((s) => { s.seenHints = l; }), ALL.filter((x) => x !== 'revive')); const m = await crowd(p, 4, { states: ['fallen', 'ok', 'ok'], at: [[4, 1], [4.6, 1.6], [-6, -2]] }), nyx = m[0].id, on = () => p.locator('.hint.on').count(), seen = () => p.evaluate(() => { window.__app.emit('paused', true); return (window.__app.settings.seenHints ?? []).includes('revive'); });
+    await p.evaluate(() => window.__app.updateSettings((s) => { s.hints = true; })); await freeze(p); await run(p, 9); need(await on() === 1, 'der Rat erscheint: ' + await p.locator('.hint').textContent());
+    await sim(p, (w, _me, id) => { w.actor(id).revive = 0.4; }, nyx); await run(p, 1); need(!(await on()), 'er weicht, sobald jemand hilft'); await sim(p, (w, _me, [id, by]) => { const a = w.actor(id); a.revive = 0; a.downed = false; a.hp = 90; w.emit({ type: 'revived', actorId: id, byId: by }); }, [nyx, m[1].id]); await run(p, 1);
+    await sim(p, (w, _me, id) => { const a = w.actor(id); a.downed = true; a.hp = 0; a.bleedout = 40; }, nyx); await run(p, 4); need(await on() === 1, 'beim nächsten Sturz steht er wieder da'); await sim(p, (w, me, id) => { const a = w.actor(id); a.downed = false; a.hp = 90; w.emit({ type: 'revived', actorId: id, byId: me.id }); }, nyx); await run(p, 0.5);
+    await sim(p, (w, _me, id) => { const a = w.actor(id); a.downed = true; a.hp = 0; a.bleedout = 40; }, nyx); await run(p, 3); need(!(await on()), 'danach schweigt er'); need(await seen(), 'selbst geholfen: gelernt');
+  },
+  /** Gefallene rundum im Bild, 2,5 bis 7 m entfernt: Jeder hat einen Ring, der auf nichts Festem liegt, oder draußen einen Randpfeil. Allein und zu viert, auch gespiegelt. */
+  hudFallenRound: async (p) => { await fight(p); await quiet(p); await calmField(p); await p.waitForTimeout(4800); await freeze(p); await ringRound(p, 'allein'); await crowd4(p); await ringRound(p, 'zu viert'); await ringAt(p, 2.5, 5); },
+  /** Zwei Gefallene unter den Tasten, einer frei: Ringe weichen mit Spitze aus */
+  hudFallenKeys: async (p) => { await fight(p); await quiet(p); await calmField(p); await p.waitForTimeout(4800); await freeze(p); await crowd4(p, ['fallen', 'fallen', 'fallen']); await under(p); await run(p, 1.2); await clear(p, 'Gefallene unter Tasten'); },
+  /** Loslassen: Ring, Zeile und Tafel fallen sofort auf die Blutungszeit zurück */
+  hudLetGo: async (p) => {
+    const m = await crowd(p, 4, { states: ['fallen', 'ok', 'ok'], at: [[1.3, 0.4], [1.6, 1.2], [-1, -1.6]] }), set = (r) => sim(p, (w, me, [id, v]) => { w.actor(id).revive = v; if (me.downed) me.revive = v; }, [m[0].id, r]), row = () => p.locator('.hp-row').first().innerText(); await p.waitForTimeout(4800); await freeze(p);
+    await set(0); await run(p, 0.3); await set(0.2); await run(p, 0.3); need(/Wird aufgerichtet/.test(await row()), 'steigend: wird aufgerichtet'); await set(0.12); await run(p, 0.3); need(/Am Boden, noch 19/.test(await row()) && !(await p.locator('.downmark.helped').count()), 'sinkend: am Boden mit Restzeit');
+    await lieMe(p, 0); await run(p, 0.3); await set(0.2); await run(p, 0.3); need(await p.locator('.downed.helped').count() === 1, 'ich werde aufgerichtet'); await set(0.12); await run(p, 0.3); need(!(await p.locator('.downed.helped').count()) && !/richtet dich|aufgerichtet/.test(await p.locator('.downed').innerText()), 'losgelassen: ' + (await p.locator('.downed p').textContent()));
+  },
+  /** Die Raumleitung wechselt, während alle unterwegs sind */
+  hudLeader: async (p) => { await crowd(p, 4, { states: ['ok', 'ok', 'ok'], role: 'client', lobby: { phase: 'run' } }); await p.waitForTimeout(4800); need(!(await p.locator('.toast').count()), 'der erste Stand ist kein Wechsel'); await p.evaluate(() => { const l = window.__app.lobby; for (const x of l.players) x.host = x.local; l.role = 'host'; window.__app.emit('lobby'); }); await p.waitForTimeout(400); need((await p.locator('.toast').allInnerTexts()).join() === 'Du führst jetzt.', 'der Wechsel wird gesagt'); },
+  /** Große Schrift, drei Gefährten rundum: Kein Pfeil samt Spitze liegt auf Laufzeit, Menü oder Tasten */
+  hudArrowTips: async (p) => {
+    await fight(p); await quiet(p); await calmField(p); await p.waitForTimeout(4800); await freeze(p); const ids = await crowd4(p, ['ok', 'fallen', 'ok']); let hidden = 0, fallen = 0; const bad = [];
+    for (const lead of [false, true]) { if (lead) { await boss(p, 2); await run(p, 4); } for (let i = 0; i < 16; i++) {
+      await sim(p, (w, me, [l, k]) => l.forEach((id, j) => { const a = w.actor(id), t = ((k + j * 1.1) / 16) * Math.PI * 2; a.x = a.px = me.x + Math.cos(t) * 26; a.z = a.pz = me.z + Math.sin(t) * 26; }), [ids, i]); await run(p, 0.8); const r = await p.evaluate(TIPS); hidden += r.hidden; fallen += r.fallen; bad.push(...r.bad.map((x) => `${i}: ${x}`));
+    } }
+    console.log('    Pfeile ohne Platz:', hidden, 'von 96, davon zum Gefallenen', fallen); need(!bad.length, 'Pfeile und Spitzen liegen frei ' + bad.join('; '));
+  },
+  /** Einem Gefallenen wird geholfen, zwei stehen dabei; Verbindung mit Laufzeit */
+  hudHelpTogether: async (p) => { const m = await crowd(p, 4, { states: ['fallen', 'ok', 'ok'], at: [[1.3, 0.4], [1.6, 1.2], [-6, -2]] }); await sim(p, (w, _me, id) => { w.actor(id).revive = 0.5; }, m[0].id); await p.waitForTimeout(5200); },
+});
 export default scenes;

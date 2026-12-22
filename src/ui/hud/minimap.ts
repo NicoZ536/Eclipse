@@ -43,13 +43,13 @@ export class Minimap implements HudPart {
   event(e: SimEvent, f: HudFrame) { if (e.type === 'ping') this.pings.push({ x: e.x, z: e.z, t: f.now, c: e.playerId === f.me.id ? INK.me : memberOf(f.party, e.playerId)?.color ?? INK.ally }); }
   private prepare(f: HudFrame) {
     const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; }
-    fog.sync(f.s.state.run.discovered); fog.walk(f.me.x, f.me.z); if (fog.version === this.version) return; this.version = fog.version; this.mask = fogMask(fog, this.mask ?? undefined);
+    fog.sync(f.s.state.run.discovered); fog.walk(f.eye.x, f.eye.z); if (fog.version === this.version) return; this.version = fog.version; this.mask = fogMask(fog, this.mask ?? undefined);
     const g = this.shown.getContext('2d')!; g.globalCompositeOperation = 'copy'; g.drawImage(this.mask, 0, 0, this.shown.width, this.shown.height); g.globalCompositeOperation = 'source-in'; g.drawImage(this.base!, 0, 0);
   }
   slow(f: HudFrame) {
     this.prepare(f); const dpr = Math.min(2.5, devicePixelRatio || 1);
     if (!this.size) { this.size = this.cv.clientWidth; if (!this.size) return; this.cv.width = this.cv.height = Math.round(this.size * dpr); }
-    const g = this.cv.getContext('2d')!, R = this.cv.width / 2, k = R / RANGE, yaw = this.yaw(), s = Math.sin(yaw), c = Math.cos(yaw), me = f.me, m = this.map!, u = (R / this.size) * 2 * (0.63 + this.size * 0.004);
+    const g = this.cv.getContext('2d')!, R = this.cv.width / 2, k = R / RANGE, yaw = this.yaw(), s = Math.sin(yaw), c = Math.cos(yaw), me = f.eye, m = this.map!, u = (R / this.size) * 2 * (0.63 + this.size * 0.004);
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R * 2, R * 2); g.save(); g.beginPath(); g.arc(R, R, R * 0.93, 0, TWO); g.clip();
     g.setTransform(-c * k, -s * k, s * k, -c * k, R, R); g.drawImage(this.shown, -me.x, -me.z, m.w, m.h);
     for (const t of f.s.state.gates) { if (!t.closed) continue; g.save(); g.translate(t.x - me.x, t.z - me.z); g.rotate(-t.rot); g.fillStyle = INK.foe; g.fillRect(-t.len / 2, -0.4, t.len, 0.8); g.restore(); }
@@ -65,7 +65,7 @@ export class Minimap implements HudPart {
     if (f.party.length > 1) for (let i = f.party.length - 1; i >= 0; i--) { const { actor: a, glyph, color, connected } = f.party[i]!; if (!a.dead) this.badge(g, a, at(a.x, a.z, true)!, yaw, u, color, glyph, connected); }
     else { const m = f.party[0]; if (m && !m.actor.dead) this.hero(g, m.actor, at(m.actor.x, m.actor.z, true)!, yaw, u * 0.88, m.color); }
     this.pings = this.pings.filter((p) => f.now - p.t < 6); for (const q of this.pings) { const p = at(q.x, q.z, true)!, t = ((f.now - q.t) * 1.2) % 1; g.strokeStyle = q.c; g.globalAlpha = 1 - t; g.lineWidth = 1.6 * u; g.beginPath(); g.arc(p.x, p.y, (3 + t * 9) * u, 0, TWO); g.stroke(); g.globalAlpha = 1; }
-    this.hero(g, me, { x: R, y: R }, yaw, u, INK.me); g.restore();
+    if (me === f.me) this.hero(g, me, { x: R, y: R }, yaw, u, INK.me); g.restore(); // wer zuschaut, sieht den anderen in der Mitte
     // Nordnadel: Welt-Nord (−Z) in Bildrichtung
     const n = toView(0, -1, yaw); setStyle(this.needle, 'transform', `rotate(${((Math.atan2(n.x, -n.y) * 180) / Math.PI).toFixed(0)}deg)`);
   }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/contracts/sim';
 import type { LobbyPlayer } from '../src/contracts/app';
-import { ALLY_COLORS, freeClasses, names, nearestFallen, readParty } from '../src/ui/core/party';
+import { ALLY_COLORS, AbsenceClock, awaySeats, freeClasses, names, nearestFallen, readParty, roughly, watchedActor } from '../src/ui/core/party';
+import { viewActor } from '../src/render/stage';
+import type { GameSession } from '../src/contracts/app';
 
 const a = (id: number, kind: Actor['kind'], defId: string, o: Partial<Actor> = {}) => ({ id, kind, defId, x: id, z: 0, downed: false, dead: false, ...o }) as Actor;
 const p = (classId: string, slot: number, o: Partial<LobbyPlayer> = {}) => ({ name: classId, classId, level: 1, ready: true, host: slot === 0, local: false, connected: true, slot, ...o }) as LobbyPlayer;
@@ -16,4 +18,24 @@ describe('Gruppe', () => {
   it('verwendet das Feld wieder und kürzt es', () => { const out = readParty([a(1, 'player', 'guardian'), a(2, 'player', 'shade'), a(3, 'player', 'arcanist')], 1, null); expect(readParty([a(1, 'player', 'guardian'), a(3, 'player', 'arcanist')], 1, null, out)).toBe(out); expect(out).toHaveLength(1); });
   it('findet den nächsten Gefallenen, nicht den Toten', () => { const g = readParty([a(1, 'player', 'guardian'), a(2, 'player', 'shade', { downed: true, dead: true }), a(9, 'player', 'arcanist', { downed: true })], 1, null); expect(nearestFallen(g, 0, 0)?.glyph).toBe('arcanist'); expect(nearestFallen(g, 0, 0, 3)).toBeNull(); });
   it('zählt Namen und freie Klassen auf', () => { expect(names(['Nyx'])).toBe('Nyx'); expect(names(['Nyx', 'Elowen', 'Morwen'])).toBe('Nyx, Elowen und Morwen'); expect(freeClasses(['guardian', 'shade'], ['shade'])).toEqual(['guardian']); });
+  it('behält die Farben der Lobby, auch wenn einer noch nicht in der Welt steht', () => {
+    const l = { players: [p('guardian', 0, { local: true }), p('shade', 1, { inWorld: false }), p('arcanist', 2)] }, g = readParty([a(1, 'player', 'guardian'), a(3, 'player', 'arcanist')], 1, l);
+    expect(g).toHaveLength(1); expect(g[0]!.color).toBe(ALLY_COLORS[1]); expect(awaySeats(l, g).map((x) => x.classId)).toEqual(['shade']); expect(awaySeats({ players: [p('shade', 1)] }, [])).toEqual([]);
+  });
+  it('sieht nach dem Tod, wen auch die Kamera zeigt', () => {
+    const own = a(1, 'player', 'guardian', { dead: true }), list = [a(5, 'enemy', 'lost'), own, a(2, 'player', 'shade', { dead: true }), a(4, 'player', 'soulcaller'), a(3, 'player', 'arcanist')], same = () => expect(watchedActor(list, 1)).toBe(viewActor({ localId: 1, state: { actors: list } } as unknown as GameSession));
+    same(); expect(watchedActor(list, 1)?.id).toBe(4); expect(watchedActor(list, 1, 3)?.id).toBe(3); expect(watchedActor(list, 1, 2)?.id).toBe(4); own.dead = false; same(); expect(watchedActor(list, 1, 3)?.id).toBe(1); own.dead = true; for (const x of list) x.dead = true; same();
+  });
+  it('misst die Restzeit ab dem beobachteten Abbruch und nur mit bekannter Raumphase', () => {
+    const c = new AbsenceClock(), gone = { code: 'A', players: [p('shade', 1, { connected: false })] }, back = { code: 'A', players: [p('shade', 1)] }; c.watch(back, 5); c.watch(gone, 10); c.watch(gone, 40);
+    expect(c.left({ phase: 'run' }, 'shade', 40)).toBe(150); expect(c.left({ phase: 'hub' }, 'shade', 40)).toBe(90); expect(c.left({}, 'shade', 40)).toBe(0); expect(c.left({ phase: 'run' }, 'arcanist', 40)).toBe(0); expect(c.left({ phase: 'run' }, 'shade', 400)).toBe(0);
+    c.watch(back, 50); expect(c.left({ phase: 'run' }, 'shade', 50)).toBe(0); c.watch(gone, 60); expect(c.left({ phase: 'run' }, 'shade', 60)).toBe(180); c.watch({ ...gone, code: 'B' }, 100); expect(c.left({ phase: 'run' }, 'shade', 100)).toBe(0);
+  });
+  it('verspricht keine Zeit, wenn der Abbruch nicht miterlebt wurde', () => {
+    const c = new AbsenceClock(), gone = { code: 'A', players: [p('shade', 1, { connected: false })] }, back = { code: 'A', players: [p('shade', 1)] }, left = (t: number) => c.left({ phase: 'run' }, 'shade', t);
+    c.watch(gone, 10); c.watch(gone, 20); expect(left(20)).toBe(0); c.watch(back, 30); c.watch(gone, 40); expect(left(50)).toBe(170);
+    c.watch({ ...gone, status: 'reconnecting' }, 60); c.watch({ ...gone, status: 'connected' }, 90); expect(left(90)).toBe(130); // seine Uhr lief schon vor unserer eigenen Lücke
+    c.watch(back, 100); c.watch({ ...back, status: 'reconnecting' }, 110); c.watch({ ...gone, status: 'connected' }, 160); expect(left(160)).toBe(0); // er ging, während wir selbst fort waren
+  });
+  it('nennt Restzeiten grob', () => { expect(roughly(171)).toBe('3\u00a0min'); expect(roughly(88)).toBe('90\u00a0s'); expect(roughly(3)).toBe('10\u00a0s'); });
 });

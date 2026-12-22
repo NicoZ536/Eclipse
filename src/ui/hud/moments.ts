@@ -10,7 +10,7 @@ import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
 import { helpLine, roman, roomTitle } from './logic';
-import { measureSpace, titleFits, type Rect } from './space';
+import { measureSpace, titleFits, type Rect, type Spot } from './space';
 import { progressRing, sunburst } from './svg';
 import type { XpTally } from './xp';
 
@@ -41,7 +41,7 @@ export class Titles implements HudPart {
   /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner. */
   private settle(el: HTMLElement, f: HudFrame) {
     const { space } = f; measureSpace(space, this.ui.root, this.big ? '.objective' : ''); const box = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
-    const hero = body(bodyBox(f, f.me)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.toast')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
+    const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.toast')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
     for (const avoid of boss ? [[hero, boss], [hero]] : [[hero]]) for (const size of [1, 0.9, 0.8, 0.7]) {
       el.style.fontSize = `${size}rem`; const lines = [...el.children].map((e) => box(e.getBoundingClientRect())), dy = titleFits(space, lines, [...avoid, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; return; }
     }
@@ -69,7 +69,7 @@ export class BossIntro implements HudPart {
     if (!this.moves || !f.boss || f.busy || (this.look -= f.dt) > 0) return; this.look = 0.4;
     // Anteil der Figur, den die Tafel in der jeweiligen Lage verdeckt; gewechselt wird nur, wenn es wirklich hilft
     const b = bodyBox(f, f.boss), ring = b.h * 0.3; b.y += ring; b.h += ring; // samt Zielring am Boden
-    const me = bodyBox(f, f.me), hidden = (high: boolean) => {
+    const me = bodyBox(f, f.eye), hidden = (high: boolean) => {
       setClass(this.el, 'at-top', high); const r = this.band.getBoundingClientRect(), over = (q: typeof b) => Math.max(0, Math.min(r.right, q.x + q.w / 2) - Math.max(r.left, q.x - q.w / 2)) * Math.max(0, Math.min(r.bottom, q.y) - Math.max(r.top, q.y - q.h)); return over(b) + over(me);
     };
     const first = this.moves === 2, was = !first && this.high, now = hidden(was), swap = now > 0 && hidden(!was) < now * 0.6;
@@ -87,15 +87,21 @@ export class LevelUp implements HudPart {
 
 /** Eigener Held: Schraffur am Bildrand bei wenig Leben, Ring mit Restzeit am Boden, Schleier am Ende des Laufs. */
 export class Fate implements HudPart {
-  readonly el: HTMLElement; private edge = h('div.peril'); private hurt = h('div.peril.struck'); private down: HTMLElement; private ring = h('span.dn-ring', { html: progressRing() }); private sec = h('b.tnum'); private who = h('p'); private end = h('div.finale'); private ended = false; private pulse = 0;
-  constructor(private ui: Ui) { this.down = h('div.downed', h('div.dn-dial', this.ring, icon('heart'), this.sec), h('h2', 'Am Boden'), this.who); this.el = h('div.hud-fate', this.edge, this.hurt, this.down, this.end); }
+  readonly el: HTMLElement; private edge = h('div.peril'); private hurt = h('div.peril.struck'); private down: HTMLElement; private ring = h('span.dn-ring', { html: progressRing() }); private sec = h('b.tnum'); private who = h('p'); private end = h('div.finale'); private ended = false; private pulse = 0; private placed = ''; private look = 0;
+  constructor(private ui: Ui) { this.down = h('div.downed', h('div.dn-dial', this.ring, icon('heart'), this.sec), h('div.dn-text', h('h2', 'Am Boden'), this.who)); this.el = h('div.hud-fate', this.edge, this.hurt, this.down, this.end); }
   frame(f: HudFrame) {
-    const a = f.me, hp = a.hp / a.stats.maxHp, low = a.downed || a.dead ? 0.85 : Math.max(0, 1 - hp / 0.35); this.pulse += f.dt * (3 + low * 3);
-    setStyle(this.edge, 'opacity', low > 0 ? (0.35 + low * 0.5 + (this.ui.app.settings.reducedMotion ? 0 : Math.sin(this.pulse) * 0.1)).toFixed(2) : '0');
-    const down = a.downed && !a.dead && !this.ended; setClass(this.down, 'on', down); if (!down) return;
-    const help = a.revive > 0; setClass(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : String(Math.ceil(a.bleedout)));
-    setText(this.who, helpLine(f.party, a));
+    const a = f.me, hp = a.hp / a.stats.maxHp, low = a.dead ? 0.25 : a.downed ? 0.85 : Math.max(0, 1 - hp / 0.35); this.pulse += f.dt * (3 + low * 3);
+    setStyle(this.edge, 'opacity', low > 0 ? (0.35 + low * 0.5 + (this.ui.app.settings.reducedMotion || a.dead ? 0 : Math.sin(this.pulse) * 0.1)).toFixed(2) : '0');
+    const down = a.downed && !a.dead && !this.ended; setClass(this.down, 'on', down); if (!down) { this.placed = ''; return; }
+    const help = f.mends.helped(a); setClass(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : String(Math.ceil(a.bleedout)));
+    const line = helpLine(f.party, a, help); setText(this.who, line); if (line !== this.placed || (this.look -= f.dt) <= 0) { this.placed = line; this.look = 0.5; this.settle(f); }
   }
+  /** Die Tafel steht über dem Helden und weicht Leisten, Gruppe, Joystick und Tasten aus. */
+  private settle(f: HudFrame) {
+    const { space } = f, w = this.down.offsetWidth, ht = this.down.offsetHeight, b = bodyBox(f, f.me); measureSpace(space, this.ui.root, '.downed'); this.spot.x = space.w / 2; this.spot.y = Math.max(ht + space.h * 0.12, Math.min(b.top - 8, space.h * (this.ui.portrait ? 0.4 : 0.36)));
+    space.fit(this.spot, w, ht, 1e4); setStyle(this.down, 'transform', `translate3d(${(this.spot.x - w / 2).toFixed(0)}px,${(this.spot.y - ht).toFixed(0)}px,0)`); space.stale = true;
+  }
+  private spot: Spot = { x: 0, y: 0 };
   event(e: SimEvent, f: HudFrame) {
     if (e.type === 'hit' && e.dstId === f.me.id && !e.dot && e.amount > 0 && !this.ui.app.settings.reducedMotion) this.hurt.animate([{ opacity: Math.min(0.9, 0.35 + (e.amount / f.me.stats.maxHp) * 3) }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });
     if (e.type === 'runEnd') this.finish(e.victory, f);

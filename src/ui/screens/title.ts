@@ -87,6 +87,8 @@ export function eclipseEmblem(cls = ''): HTMLElement {
 
 /** Ab so vielen Zeichenaufrufen steht hinter dem Menü eine echte 3D-Szene; dann räumt das Titelkupfer die Bühne. */
 const SCENE_CALLS = 6;
+/** Von Hand weggetippt: Bis zum nächsten Start erscheint kein weiterer Hinweis. An derselben Stelle sähe er aus wie ein Kreuz ohne Wirkung. */
+let tipsClosed = false;
 /** Erst so lange sichtbar gilt der Hinweis beim Weitergehen als gelesen; beim Start führt der Weg oft sofort in den Raum zurück. */
 const TIP_READ_MS = 1500;
 
@@ -100,9 +102,9 @@ export function titleScreen(ui: Ui): View {
   // ---- Einmaliger Hinweis: Er gilt als gelesen, sobald er weggetippt oder das Titelblatt verlassen wird.
   let tip: ReturnType<typeof titleTip> = null, gone = false, tipAt = 0;
   const drawTip = () => {
-    const next = left || gone ? null : titleTip({ iphoneTab: inIphoneTab(here), tall: ui.phone && ui.portrait && ui.input.touch, hints: app.settings.hints !== false, seen: (id) => tipSeen(app, id) }); if (next === tip) return; const was = tip; tip = next; tipAt = performance.now();
+    const next = left || gone || tipsClosed ? null : titleTip({ iphoneTab: inIphoneTab(here), tall: ui.phone && ui.portrait && ui.input.touch, hints: app.settings.hints !== false, seen: (id) => tipSeen(app, id) }); if (next === tip) return; const was = tip; tip = next; tipAt = performance.now();
     if (was === 'tip_turn') markTip(app, was); // gedreht: erledigt
-    const saved = !!app.character, close = () => { if (tip) markTip(app, tip); };
+    const saved = !!app.character, close = () => { tipsClosed = true; if (tip) markTip(app, tip); drawTip(); };
     slot.replaceChildren(...(!next ? [] : [h('aside.title-tip', { class: next, role: 'note' }, icon(next === 'tip_turn' ? 'refresh' : 'share'), next === 'tip_turn' ? h('p', KEEP.turn) : h('p', KEEP.install, ' ', saved ? KEEP.installSave : KEEP.installNew),
       next === 'tip_install' && saved ? btn(ui, 'Stand kopieren', () => void ui.copy(app.exportSave(), 'Spielstand kopiert.'), { icon: 'copy', cls: 'quiet' }) : null, iconBtn(ui, 'close', 'Hinweis schließen', close))]));
   };
@@ -113,7 +115,7 @@ export function titleScreen(ui: Ui): View {
       invited ? entry('Einladung annehmen', `Code ${app.invite}. ${count ? 'Wähle, wer dich begleitet.' : 'Wecke deinen Wanderer.'}`, 'duo', () => void together(ui, follow), true) : null,
       c ? entry('Fortsetzen', `${c.name} · ${Classes.find(c.classId)?.name ?? ''} · Level ${c.level}`, 'campfire', () => app.enterHub(), !invited) : null,
       invited && !count && ready ? null : entry('Neues Spiel', count ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c && !invited),
-      invited ? null : gated(ui, entry('Gemeinsam', 'Koop für zwei bis vier Wanderer', 'duo', () => void together(ui, coop))),
+      invited ? null : gated(ui, entry('Gemeinsam', 'Bis zu vier Wanderer an einem Feuer', 'duo', () => void together(ui, coop))),
       // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn in Safari schon ein Wanderer wartet.
       here.app && !count ? entry('Spielstand laden', 'Den kopierten Stand aus Safari einfügen', 'save', () => ui.open('settings', 'save')) : null,
       h('div.menu-minor', count ? entry('Wanderer', '', 'character', () => app.go('select')) : null, entry('Einstellungen', '', 'gear', () => ui.open('settings')), entry('Wegweiser', '', 'book', () => ui.open('guide')),

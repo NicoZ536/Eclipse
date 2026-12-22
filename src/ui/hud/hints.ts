@@ -32,6 +32,7 @@ const TEXT: Record<HintId, [Say, string | ((n: Now) => string)]> = {
   mark: [(k) => [k('ping'), ' zeigt den anderen eine Stelle'], (n) => `Halte ${n.side === 'links' ? 'rechts' : 'links'} im Bild auf freien Boden, um eine Stelle zu zeigen`],
 };
 const blank = (): HintSense => ({ foeNear: false, foeAttacking: false, abilityReady: false, lowLife: false, potions: 0, interact: false, hurt: 0, partnerDown: false, ult: false, items: 0, rooms: 0, kills: 0 });
+const needsHelp = (f: HudFrame) => nearestFallen(f.party.filter((m) => !f.mends.helped(m.actor)), f.me.x, f.me.z)?.actor;
 export class Hints implements HudPart {
   readonly el = h('div.hint', { role: 'status' }); private guide: HintGuide; private shown: HintId | null = null; private f: HudFrame | null = null; private x0 = 0; private z0 = 0; private potions = 0; private sense = blank(); private known: number; private thing: Interactable | null = null;
   private pending: string[] = []; private off: () => void; private wait = 0;
@@ -44,8 +45,8 @@ export class Hints implements HudPart {
     const list = this.ui.app.settings.seenHints ?? []; if (list.length < this.known) { this.guide = new HintGuide(list); this.pending = []; this.f = null; this.sense = blank(); this.shown = null; setClass(this.el, 'on', false); } this.known = list.length;
     if (this.shown) this.paint(this.shown);
   }
-  /** Wer liegt? Nur zu mehreren muss der Hinweis einen Namen nennen. */
-  private fallen() { const f = this.f; return f && f.party.length > 1 ? nearestFallen(f.party, f.me.x, f.me.z)?.actor.name ?? '' : ''; }
+  /** Wer liegt und wartet noch auf Hilfe? Nur zu mehreren muss der Hinweis einen Namen nennen. */
+  private fallen() { const f = this.f; return f && f.party.length > 1 ? needsHelp(f)?.name ?? '' : ''; }
   private paint(id: HintId) {
     const { ui } = this, k = (a: ActionId) => h('kbd', keyFor(ui, a)), pad = ui.input.device === 'gamepad', touch = ui.root.classList.contains('touch'), move = pad ? h('kbd', 'L') : h('span.keys', k('up'), k('left'), k('down'), k('right'));
     const now: Now = { side: ui.app.settings.touch.mirrored ? 'rechts' : 'links', thing: this.thing?.prompt ?? '', hold: (this.thing?.hold ?? 0) > 0, near: !!this.f && !!reviveTarget(this.f), who: this.fallen(), shield: (this.f?.me.setup?.weapon ?? this.f?.me.look?.weapon) === 'sword_shield' }, t = TEXT[id][1], text = typeof t === 'string' ? t : t(now);
@@ -54,11 +55,11 @@ export class Hints implements HudPart {
   slow(f: HudFrame) {
     const { app, panel } = this.ui, on = app.settings.hints !== false && !this.guide.finished, a = f.me, s = this.sense; if (panel === 'inventory') this.guide.done('inventory'); if (panel === 'map') this.guide.done('map');
     if (f.busy) return; if (!this.f) { this.x0 = a.x; this.z0 = a.z; this.potions = a.potions; } this.f = f;
-    if (!on || f.stage || this.hold()) { this.shown = null; setClass(this.el, 'on', false); return; } if (f.touch && app.settings.touch.attackHold === 'repeat') this.guide.done('heavy'); if (Math.hypot(a.x - this.x0, a.z - this.z0) > 2.5) this.guide.done('move');
+    if (!on || f.stage || a.dead || a.downed || this.hold()) { this.shown = null; setClass(this.el, 'on', false); return; } if (f.touch && app.settings.touch.attackHold === 'repeat') this.guide.done('heavy'); if (Math.hypot(a.x - this.x0, a.z - this.z0) > 2.5) this.guide.done('move');
     if (a.potions < this.potions) this.guide.done('potion'); this.potions = a.potions; if (a.guarding) this.guide.done('block'); if (f.touch && this.ui.input.targetLocked) this.guide.done('target');
     s.foeNear = s.foeAttacking = false; s.foes = 0; for (const e of f.s.state.actors) { if (e.team !== 'foes' || !alive(e) || e.defId === 'training_dummy') continue; const d = Math.hypot(e.x - a.x, e.z - a.z); if (d < 9) { s.foeNear = true; s.foes++; } if (d < 5 && e.action?.phase === 'windup' && Abilities.find(e.action.id)) s.foeAttacking = true; }
     s.abilityReady = f.kit.abilities.some((id) => { const d = Abilities.find(id); return d && !a.cooldowns[id] && a.energy >= (d.energy ?? 0); }); s.lowLife = alive(a) && a.hp / a.stats.maxHp < 0.45; s.potions = a.potions;
-    const near = alive(a) ? nearestInteractable(f.s.state.interactables, a.x, a.z) : null; if (near) this.thing = near; s.interact = !!near && !waitsForPeace(near, f.s.state.actors, f.s.map.rooms); s.touch = f.touch; s.mates = f.party.filter((m) => m.human && m.connected).length; const fallen = nearestFallen(f.party, a.x, a.z)?.actor; s.reviving = !!fallen && fallen.revive > 0; s.pill = f.touch && (!!near || !!reviveTarget(f)); s.partnerDown = !!fallen; s.ult = a.ult >= 100; s.rooms = f.s.state.run.discovered.length;
+    const near = alive(a) ? nearestInteractable(f.s.state.interactables, a.x, a.z) : null; if (near) this.thing = near; s.interact = !!near && !waitsForPeace(near, f.s.state.actors, f.s.map.rooms); s.touch = f.touch; s.mates = f.party.filter((m) => m.human && m.connected).length; s.pill = f.touch && (!!near || !!reviveTarget(f)); s.partnerDown = !!needsHelp(f); s.ult = a.ult >= 100; s.rooms = f.s.state.run.discovered.length;
     const id = this.guide.step(0.1, s); if (id !== this.shown) { this.shown = id; f.space.stale = true; if (id) this.paint(id); setClass(this.el, 'on', !!id); } else if (id && f.touch) this.paint(id); if ((this.wait += 0.1) > 45) { this.wait = 0; this.save(); }
   }
   event(e: SimEvent, f: HudFrame) {
