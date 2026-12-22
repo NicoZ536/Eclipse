@@ -4,8 +4,10 @@ import { SPR } from './types';
 import { Crowd, FX_LINE, FxPool, fxMaterial, glow, isGlut, lin, type FxUniforms } from './pool';
 
 const TAU = Math.PI * 2;
-const VERT = /* glsl */`
-attribute vec4 a0,a1,a2,a3,a4,a5; uniform float uFxT; varying vec2 vUv,vP; flat varying vec4 vA,vB; flat varying vec3 vL;
+const HOT = FX_LINE.slice(FX_LINE.indexOf('vec3 fxHot'));
+/** vC Farbe, Deckung · vH Glutfarbe, ihr Anteil · vK Ausblenden (-1 = ätzen), Ätzstand, Tusche, Leuchtanteil · vS Rauchfülle (-1 = kein Rauch) */
+const VERT = HOT + /* glsl */`
+attribute vec4 a0,a1,a2,a3,a4,a5; uniform float uFxT; varying vec2 vUv; flat varying vec4 vC,vH,vK; flat varying float vS;
 void main(){
  float t=uFxT-a0.w,u=t/a1.w; if(t<0.||u>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
  float k=max(a3.y,.05),d=exp(-k*t),e=(1.-d)/k; vec3 p=a0.xyz+a1.xyz*e; p.y-=a3.x*(t-e)/k; vec3 v=a1.xyz*d; v.y-=a3.x*e;
@@ -13,19 +15,21 @@ void main(){
  float g=1.-(1.-u)*(1.-u),s=a2.x*mix(1.,a2.y,g)*.5; if(floor(a3.w)==2.||floor(a3.w)==3.||a3.w<1.) s*=1.-smoothstep(.55,1.,u)*.75; vec4 mv=viewMatrix*vec4(p,1.); vec2 w=(viewMatrix*vec4(v,0.)).xy; float sp=length(w); vec2 up;
  if(a3.z>0.&&sp>.08) up=w/sp; else { float an=a2.z+a2.w*e; up=vec2(-sin(an),cos(an)); }
  float L=1.+a3.z*min(1.6,sp*.2); vec2 c=position.xy; float keep=step(1.5,a4.a),clear=keep>.5?1.:fxClear(mv.xy,s,t); mv.xy+=vec2(up.y,-up.x)*c.x*s+up*c.y*s*L;
- float id=floor(a3.w),seed=fract(a3.w); vP=c; vec2 q=c; if(seed>.5) q.x=-q.x; vUv=(vec2(mod(id,4.),floor(id*.25))+q*.488+.5)*.25;
- vA=vec4(a4.rgb,(a4.a-keep*2.)*smoothstep(0.,.035,t)*clear); vB=vec4(a5.rgb,a5.a); vL=vec3(u,seed,id); gl_Position=fxProject(mv,.95);
+ float id=floor(a3.w),seed=fract(a3.w); vec2 q=c; if(seed>.5) q.x=-q.x; vUv=(vec2(mod(id,4.),floor(id*.25))+q*.488+.5)*.25;
+ bool soft=id>13.5&&id<14.5,light=id<.5||abs(id-3.)<1.5; vec3 col=mix(a4.rgb,a5.rgb,smoothstep(.12,.85,u));
+ vC=vec4(col,(a4.a-keep*2.)*smoothstep(0.,.035,t)*clear); vH=vec4(fxHot(col,.72)*1.3,(1.-smoothstep(.25,.8,u))*step(.45,max(col.r,max(col.g,col.b))));
+ vK=vec4(soft?1.-u*u:light?1.-smoothstep(.6,1.,u):-1.,smoothstep(.5,1.,u)*1.15,1.-smoothstep(.75,1.,u)*.5,a5.a); vS=id>.5&&id<1.5?1.-smoothstep(.12,.6,u)*.8:-1.; gl_Position=fxProject(mv,.95);
 }`;
+/** Was nur vom Alter abhängt, rechnet der Eckpunkt; je Bildpunkt bleiben Form, Tusche und Ätzkante. */
 const FRAG = FX_LINE + /* glsl */`
-uniform sampler2D uAtlas; varying vec2 vUv,vP; flat varying vec4 vA,vB; flat varying vec3 vL;
+uniform sampler2D uAtlas; varying vec2 vUv; flat varying vec4 vC,vH,vK; flat varying float vS;
 void main(){
- vec4 t=texture2D(uAtlas,vUv); float u=vL.x; bool soft=vL.z>13.5&&vL.z<14.5;
+ vec4 t=texture2D(uAtlas,vUv); if(t.a<=0.) discard; // leere Ecken der Sprites
  // Ausklang: Form wird weggeätzt statt weich ausgeblendet
- float er=smoothstep(.5,1.,u)*1.15; bool light=vL.z<.5||abs(vL.z-3.)<1.5; float a=t.a*(soft?1.-u*u:light?1.-smoothstep(.6,1.,u):smoothstep(er-.16,er,t.b+.02));
- if(vL.z>.5&&vL.z<1.5) a=max(a*(1.-smoothstep(.12,.6,u)*.8),t.a*t.g*smoothstep(er-.1,er+.06,t.b+.3)); // Rauch dünnt zur Strichzeichnung aus
- vec3 c=mix(vA.rgb,vB.rgb,smoothstep(.12,.85,u)); float hot=max(c.r,max(c.g,c.b));
- c=mix(c,fxHot(c,.72)*1.3,t.r*(1.-smoothstep(.25,.8,u))*step(.45,hot));
- float ink=t.g*(1.-smoothstep(.75,1.,u)*.5); c=mix(c,mix(uInk,c*.12,.35),ink); fxOut(c,a*vA.a,vB.a*(1.-ink)*(1.-t.r*.35)); }`;
+ float er=vK.y,a=t.a*(vK.x>=0.?vK.x:smoothstep(er-.16,er,t.b+.02));
+ if(vS>=0.) a=max(a*vS,t.a*t.g*smoothstep(er-.1,er+.06,t.b+.3)); // Rauch dünnt zur Strichzeichnung aus
+ vec3 c=mix(vC.rgb,vH.rgb,t.r*vH.a);
+ float ink=t.g*vK.z; c=mix(c,mix(uInk,c*.12,.35),ink); fxOut(c,a*vC.a,vK.w*(1.-ink)*(1.-t.r*.35)); }`;
 
 const hi = (r: Range) => (typeof r === 'number' ? r : Math.max(r[0], r[1])), pick = (r: Range | undefined, d: number) => (r === undefined ? d : typeof r === 'number' ? r : r[0] + (r[1] - r[0]) * Math.random());
 /** Sprites, die ohne Drehangabe aufrecht stehen */
