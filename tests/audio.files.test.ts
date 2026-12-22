@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { UNVOICED, collectLines } from '../tools/voicelines';
 import { ABILITY_ALIAS, ELEMENT_SOUND, FAMILIES, FX_SOUND, LOOT_SOUND, USE_SOUND, castSound, impactSound } from '../src/audio/cues';
 import { MANIFEST } from '../src/audio/manifest';
-import { GAIN, THROTTLE } from '../src/audio/mix';
+import { TARGET, THROTTLE, fileGain, synthGain } from '../src/audio/mix';
+import { FILE_LOUDNESS, SYNTH_LOUDNESS } from '../src/audio/levels';
+import { RECIPES as SYNTH } from '../src/audio/synth';
 import { SFX_BYTES } from '../src/audio/player';
 import { CORE, bossSounds, kitSounds, regionSounds } from '../src/audio/preload';
 import { voiceKey } from '../src/audio/speech';
@@ -51,9 +53,20 @@ describe('Klangnamen', () => {
     const names = [...src.matchAll(/(?:cue\((?:[^'(),]*\? )?|name: |fallback: |buffer\()'([a-z_]+)'/g), ...ui.matchAll(/'([a-z]+)'/g)].map((m) => m[1]!); expect(names.length).toBeGreaterThan(30); expect(names.filter((n) => !known(n))).toEqual([]);
   });
   it('jede Datei wird irgendwo ausgelöst und hat eine Lautstärke', () => {
-    const src = ['src/audio', 'src/contracts'].flatMap((d) => readdirSync(`${root}${d}`).filter((f) => f !== 'manifest.ts' && f !== 'mix.ts').map((f) => readFileSync(`${root}${d}/${f}`, 'utf8'))).join('\n');
-    const pattern = /^(imp|en|boss|wp)_/; for (const n of Object.keys(MANIFEST.sfx)) { expect(GAIN[n], n).toBeGreaterThan(0); if (n.startsWith('ab_')) expect(Abilities.find(n.slice(3)), n).toBeTruthy(); else if (!pattern.test(n)) expect(src.includes(`'${n}'`), n).toBe(true); }
-    for (const n of [...Object.keys(GAIN), ...Object.keys(THROTTLE)]) expect(known(n), n).toBe(true);
+    const src = ['src/audio', 'src/contracts'].flatMap((d) => readdirSync(`${root}${d}`).filter((f) => f !== 'manifest.ts' && f !== 'mix.ts' && f !== 'levels.ts').map((f) => readFileSync(`${root}${d}/${f}`, 'utf8'))).join('\n');
+    const pattern = /^(imp|en|boss|wp)_/; for (const n of Object.keys(MANIFEST.sfx)) { expect(TARGET[n], n).toBeDefined(); if (n.startsWith('ab_')) expect(Abilities.find(n.slice(3)), n).toBeTruthy(); else if (!pattern.test(n)) expect(src.includes(`'${n}'`), n).toBe(true); }
+    for (const n of [...Object.keys(TARGET), ...Object.keys(THROTTLE)]) expect(known(n), n).toBe(true);
+  });
+  it('jede Variante ist gemessen und jeder Ersatzklang auch', () => {
+    for (const [n, f] of Object.entries(MANIFEST.sfx)) expect(FILE_LOUDNESS[n]?.filter(Number.isFinite), n).toHaveLength(f.length); expect(Object.keys(FILE_LOUDNESS).sort()).toEqual(Object.keys(MANIFEST.sfx).sort()); expect(Object.keys(SYNTH_LOUDNESS).sort()).toEqual(Object.keys(SYNTH).sort());
+  });
+  it('im Spiel stehen alle Klänge im Verhältnis', () => {
+    const loud = (n: string) => MANIFEST.sfx[n]!.map((f, i) => FILE_LOUDNESS[n]![i]! + 20 * Math.log10(fileGain(f))), quiet = (n: string) => Math.min(...loud(n)), top = (n: string) => Math.max(...loud(n)), names = Object.keys(MANIFEST.sfx);
+    for (const n of names) expect(top(n) - quiet(n), `Varianten von ${n}`).toBeLessThan(0.2); // Zufall wählt die Variante, nie die Lautstärke
+    const ults = [...Object.keys(CLASS_WEAPONS)].flatMap((c) => Classes.get(c as ClassId).ultimates.map((u) => `ab_${u.id}`)), weapons = Object.values(CLASS_WEAPONS).flat().map((w) => `wp_${w}`);
+    expect(Math.max(...ults.map(top)) - Math.min(...ults.map(quiet))).toBeLessThan(0.5); expect(Math.max(...weapons.map(top)) - Math.min(...weapons.map(quiet))).toBeLessThan(2.5);
+    for (const order of [['hover', 'step', 'gold', 'item', 'item_rare', 'item_epic', 'legendary', 'item_mythic', 'hit_heavy', 'parry', 'eclipse_blast'], ['en_beast_hurt', 'en_beast_attack', 'hit', 'warn', 'boss_hollow_stag_roar', 'boss_hollow_stag_death'], ['click', 'swing_light', 'swing_heavy', 'hit', 'ult']]) for (let i = 1; i < order.length; i++) expect(quiet(order[i]!), `${order[i]} über ${order[i - 1]}`).toBeGreaterThan(top(order[i - 1]!));
+    for (const n of Object.keys(SYNTH)) if (MANIFEST.sfx[n]) { const d = SYNTH_LOUDNESS[n]! + 20 * Math.log10(synthGain(n)) - top(n); expect(d, `Ersatz für ${n}`).toBeLessThan(1); if (!n.startsWith('step')) expect(d, `Ersatz für ${n}`).toBeGreaterThan(-6); }
   });
   it('Bodenarten sind vollständig vertont', () => { expect(Object.keys(GROUND)).toHaveLength(11); expect(STEP_SOUNDS).toHaveLength(6); });
   it('jede Fähigkeit und Ultimative der vier Klassen hat einen eigenen Klang', () => {

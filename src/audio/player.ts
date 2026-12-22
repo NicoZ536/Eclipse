@@ -1,5 +1,5 @@
 import { MANIFEST } from './manifest';
-import { gainOf, throttleOf } from './mix';
+import { fileGain, synthGain, throttleOf } from './mix';
 import { SoundCache, onset } from './sounds';
 import { RECIPES, renderRecipe } from './synth';
 
@@ -43,16 +43,16 @@ export class Player {
   /** Holt nur die Dateien. Der Ersatzklang entsteht erst, wenn er wirklich gebraucht wird; für eine ganze Ausrüstung auf einmal stünde das Bild. */
   load(name: string) { for (const f of MANIFEST.sfx[name] ?? []) if (!this.cache.has(f)) void this.cache.load(f); }
   /** Zufällige geladene Variante; fehlende werden nachgeladen. Ohne Datei der prozedurale Klang. */
-  buffer(name: string): AudioBuffer | null {
+  buffer(name: string): { b: AudioBuffer; gain: number } | null {
     const files = MANIFEST.sfx[name];
-    if (files?.length) { const ready = files.filter((f) => this.cache.has(f) || (void this.cache.load(f), false)); if (ready.length) return this.cache.get(ready[Math.floor(Math.random() * ready.length)]!); }
-    const r = RECIPES[name]; if (!r) return null; let b = this.synth.get(name); if (!b) this.synth.set(name, (b = renderRecipe(this.ctx, r))); return b;
+    if (files?.length) { const ready = files.filter((f) => this.cache.has(f) || (void this.cache.load(f), false)); if (ready.length) { const f = ready[Math.floor(Math.random() * ready.length)]!; return { b: this.cache.get(f)!, gain: fileGain(f) }; } }
+    const r = RECIPES[name]; if (!r) return null; let b = this.synth.get(name); if (!b) this.synth.set(name, (b = renderRecipe(this.ctx, r))); return { b, gain: synthGain(name) };
   }
   play(c: Cue) {
     const { ctx } = this; if (ctx.state !== 'running') return; const now = ctx.currentTime; if (now - (this.last.get(c.name) ?? -9) < throttleOf(c.name)) return;
-    let vol = c.vol * gainOf(c.name), pan = 0;
+    let vol = c.vol, pan = 0;
     if (c.at) { const dx = c.at.x - this.ear.x, dz = c.at.z - this.ear.z, d = Math.hypot(dx, dz); if (d > 34) return; vol *= 1 / (1 + (d / 11) ** 2); const y = this.yaw(); pan = Math.max(-0.8, Math.min(0.8, (Math.sin(y) * dz - Math.cos(y) * dx) / 16)); }
-    if (vol < 0.01) return; const b = this.buffer(c.name) ?? (c.fallback ? this.buffer(c.fallback) : null); if (!b) return;
+    if (vol < 0.01) return; const take = this.buffer(c.name) ?? (c.fallback ? this.buffer(c.fallback) : null); if (!take) return; const { b } = take; vol *= take.gain; // Pegel gehört zur Datei, die wirklich erklingt
     this.voices = this.voices.filter((v) => v.until > now); // Sicherheitsnetz, falls onended ausbleibt
     const pick = admit(this.voices, { name: c.name, prio: c.prio, vol }); if (pick === false) return; if (pick !== true) this.cut(pick);
     this.last.set(c.name, now); const src = ctx.createBufferSource(), gain = ctx.createGain(), rate = (c.rate ?? 1) * (0.94 + Math.random() * 0.12), bus = c.prio >= PRIO.own ? this.out : this.back;

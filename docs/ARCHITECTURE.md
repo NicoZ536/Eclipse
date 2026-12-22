@@ -48,7 +48,8 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 | `Audio.ts` | AudioContext, Busse, Freischaltung und Rückkehr nach Anruf/Hintergrund; verteilt an die übrigen Teile |
 | `cues.ts` | Ereignis → Klangname, Lautstärke, Vorrang (ohne Browser testbar) |
 | `zones.ts`, `steps.ts` | verzögerte Einschläge aus `state.zones`; Schritte aus Strecke und Bodenart |
-| `player.ts`, `mix.ts` | Stimmen, Panorama, Vorrang; Lautstärken und Mindestabstände |
+| `player.ts`, `mix.ts` | Stimmen, Panorama, Vorrang; Zielpegel je Klang in dB zum eigenen Treffer und Mindestabstände |
+| `levels.ts` | erzeugt: gemessene Lautheit je Datei und Ersatzklang; daraus und aus dem Zielpegel entsteht die Verstärkung |
 | `preload.ts`, `sounds.ts` | Hintergrundladen; Abruf, Dekodierung, Speichergrenze |
 | `speech.ts` | Dialogstimmen und Zurufe |
 | `decks.ts` | Musik und Umgebung (gestreamt) |
