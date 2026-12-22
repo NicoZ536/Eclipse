@@ -1,15 +1,16 @@
 import type { MapSpec } from '../../src/contracts/sim';
 import { generateLevel } from '../../src/sim/world/generator';
+import { prepareNav } from '../../src/sim/ai/nav';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { heroOf } from '../rooms/hero';
 import { Accounts } from './accounts';
-import { type BackupKind, backupDb, lastBackup } from './backup';
+import { type BackupKind, backupBytes, backupDb, lastBackup } from './backup';
 import { Booking } from './booking';
 import { Db } from './db';
 import { Saves } from './saves';
 
-export interface JobOptions { db: string; backups: string; backupDays: number; now?: () => number }
+export interface JobOptions { db: string; backups: string; backupDays: number; /** Datenbank und Sicherungen zusammen */ maxBytes?: number; now?: () => number }
 /** Alle Aufträge des Helfers. Gewöhnliche Funktionen: Tests rufen sie direkt, der Dienst über einen eigenen Faden. */
 export function createJobs(o: JobOptions) {
   const db = new Db(o.db), saves = new Saves(db, o.now), accounts = new Accounts(db, saves, o.now), booking = new Booking(db, saves, o.now); let backing: Promise<unknown> = Promise.resolve();
@@ -21,9 +22,10 @@ export function createJobs(o: JobOptions) {
     runOpen: booking.open.bind(booking), runCheckpoint: booking.checkpoint.bind(booking), runBook: booking.book.bind(booking), runCancel: booking.cancel.bind(booking), runRecover: booking.recover.bind(booking), runUnseen: booking.unseen.bind(booking), runSeen: booking.seen.bind(booking),
     /** Charakter für einen Raum. Hier gerechnet, damit kein ganzer Stand in den Hauptfaden wandert; die Fassung zuerst, denn das Prüfen kostet. */ hero: (accountId: number, characterId: string, rev = 0) => { if (saves.rev(accountId) < rev) return 'no_save' as const; const s = saves.profile(accountId); return heroOf(s.profile, characterId, s.rev); },
     roomsSave: booking.saveRooms.bind(booking), roomsTake: booking.takeRooms.bind(booking),
-    /** Kartenerzeugung dauert bis zu einer Drittelsekunde und darf keinen Raum anhalten */ map: (spec: MapSpec) => generateLevel(spec),
-    /** nie zwei Sicherungen zugleich */ backup: (kind: BackupKind) => { const p = backing.then(() => backupDb(db, o.backups, kind, o.backupDays)); backing = p.catch(() => {}); return p; },
-    stats: () => ({ accounts: accounts.count(), schema: db.version, dbBytes: o.db === ':memory:' ? 0 : statSync(o.db).size, setbacks: saves.setbacks, /** höchste Formatfassung unter den aktuellen Ständen: Ein Dienst, der sie nicht kennt, darf nicht übernehmen */ format: db.get<{ f: number | null }>('SELECT max(s.format) f FROM saves s JOIN accounts a ON a.id=s.account_id AND a.save_rev=s.rev')!.f ?? 0, lastBackup: lastBackup(o.backups) }),
+    /** Kartenerzeugung dauert bis zu einer Drittelsekunde und darf keinen Raum anhalten */ map: (spec: MapSpec) => { const map = generateLevel(spec); return { map, nav: prepareNav(map) }; },
+    /** nie zwei Sicherungen zugleich */ backup: (kind: BackupKind) => { const p = backing.then(() => backupDb(db, o.backups, kind, o.backupDays, new Date(), o.maxBytes)); backing = p.catch(() => {}); return p; },
+    newAccounts: () => accounts.recent(), /** belegte Bytes: Datenbank und Sicherungen */ used: () => db.bytes + backupBytes(o.backups), tight: (v: boolean) => { saves.tight = v; },
+    stats: () => ({ accounts: accounts.count(), neueKonten: accounts.recent(), belegt: db.bytes + backupBytes(o.backups), schema: db.version, dbBytes: o.db === ':memory:' ? 0 : statSync(o.db).size, setbacks: saves.setbacks, /** höchste Formatfassung unter den aktuellen Ständen: Ein Dienst, der sie nicht kennt, darf nicht übernehmen */ format: db.get<{ f: number | null }>('SELECT max(s.format) f FROM saves s JOIN accounts a ON a.id=s.account_id AND a.save_rev=s.rev')!.f ?? 0, lastBackup: lastBackup(o.backups) }),
     close: async () => { await backing; db.close(); },
   };
 }

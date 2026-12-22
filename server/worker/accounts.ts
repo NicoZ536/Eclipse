@@ -17,7 +17,7 @@ export class Accounts {
   private row(id: number): AccountRow { const a = this.db.get<AccountRow>('SELECT * FROM accounts WHERE id=?', id); if (!a) throw FAULT.login(); return a; }
   info(id: number): AccountInfo {
     const a = this.row(id), unseen = this.db.get<{ n: number }>("SELECT count(*) n FROM run_results WHERE account_id=? AND state='booked' AND seen=0", id)!.n;
-    return { id: a.public_id, name: a.name, createdAt: a.created_at, saveRev: a.save_rev, save: this.saves.brief(id, a.save_rev), unseenRuns: unseen };
+    return { id: a.public_id, name: a.name, createdAt: a.created_at, saveRev: a.save_rev, save: this.saves.brief(id, a.save_rev), unseenRuns: unseen, line: this.db.line };
   }
   create(name: string, pwHash: string, recovery: string): number {
     const t = this.now(), r = this.db.run('INSERT INTO accounts (public_id,name,name_key,pw_hash,recovery_hash,created_at,pw_changed_at,last_seen_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(name_key) DO NOTHING', randomBytes(9).toString('base64url').replace(/[-_]/g, 'x'), name, nameKey(name), pwHash, recovery, t, t, t);
@@ -61,5 +61,6 @@ export class Accounts {
   devices(accountId: number, current: number): DeviceInfo[] { return this.db.all<{ id: number; public_id: string; device: string; created_at: number; last_seen_at: number }>('SELECT * FROM sessions WHERE account_id=? AND expires_at>? ORDER BY last_seen_at DESC, id DESC', accountId, this.now()).map((s) => ({ id: s.public_id, label: s.device, createdAt: s.created_at, lastSeen: s.last_seen_at, current: s.id === current })); }
   /** Tägliches Aufräumen: abgelaufene Anmeldungen und alte, gesehene Abrechnungen */
   sweep() { const t = this.now(); return this.db.tx(() => { const sessions = this.end('expires_at<=?', t).length; this.db.run("DELETE FROM runs WHERE started_at<? AND id NOT IN (SELECT run_id FROM run_results WHERE state='open' OR (state='booked' AND seen=0))", t - 30 * DAY); this.db.run('DELETE FROM rooms WHERE until<=?', t); return { sessions }; }); }
+  /** Neue Konten der letzten 24 Stunden; ein gelöschtes zählt nicht mehr */ recent() { return this.db.get<{ n: number }>('SELECT count(*) n FROM accounts WHERE created_at>?', this.now() - DAY)!.n; }
   count() { return this.db.get<{ n: number }>('SELECT count(*) n FROM accounts')!.n; }
 }

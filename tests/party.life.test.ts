@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BTN, type Actor, type EffectRef } from '../src/contracts/sim';
 import type { ClassId } from '../src/contracts/ids';
 import type { World } from '../src/sim/World';
-import { BLEEDOUT, REVIVE_TIME, knockDown, raiseFallen } from '../src/sim/combat/downed';
+import { BLEEDOUT, FORSAKEN, REVIVE_TIME, knockDown, raiseFallen } from '../src/sim/combat/downed';
 import { recomputeStats } from '../src/sim/combat/effects';
 import { stagger } from '../src/sim/combat/damage';
 import { spiritsOf } from '../src/sim/combat/kit';
@@ -69,6 +69,10 @@ describe('Rückkehr der Verbluteten', () => {
       expect(w.state.zones.filter((z) => z.followId === a.id)).toEqual([]); input(w, a.id, { mx: 1 }); const x = a.x; run(w, 2); expect(a.x - x).toBeGreaterThan(2); expect(has(a, 'invulnerable')).toBe(false); knockDown(w, a); expect(a.bleedout).toBe(BLEEDOUT);
     }
   });
+  it('kommt auch zurück, wenn die Gruppe inzwischen auf zwei geschrumpft ist; ein Paar bleibt beim Alten', () => {
+    const { w, all: [a, b, c] } = group(3); bleed(w, b); w.playerLeft(c.id); expect(w.players).toHaveLength(2); raiseFallen(w, a); expect(b.dead).toBe(false); expect(w.isAlive(b)).toBe(true);
+    const duo = arena('guardian'), q = duo.w.addPlayer(setupFor('shade')); bleed(duo.w, q); raiseFallen(duo.w, duo.p); expect(q.dead).toBe(true);
+  });
   it('steht auch dann frei, wenn der Helfer an der Wand lehnt', () => {
     const { w, p } = world({ seed: 5, empty: true }), all = [p, ...CLASSES.slice(1).map((c) => w.addPlayer(setupFor(c)))], m = w.map; for (const h of all.slice(1)) bleed(w, h);
     for (let i = 0; i < 40; i++) { const r = m.rooms[i % m.rooms.length]!, an = i * 1.7, at = w.freeSpot(r.x + Math.sin(an) * r.r, r.z + Math.cos(an) * r.r, p.radius); put(p, at.x, at.z); raiseFallen(w, p); for (const h of all.slice(1)) { expect(solidAt(m, h.x, h.z)).toBeFalsy(); expect(Math.hypot(h.x - p.x, h.z - p.z)).toBeLessThan(8); h.downed = false; h.dead = true; } }
@@ -82,6 +86,11 @@ describe('Niederlage', () => {
       w.playerLeft(c.id, last); const ends = run(w, 1).filter((e) => e.type === 'runEnd'); expect(ends).toHaveLength(1); expect(w.state.run.phase).toBe('failed');
     }
   });
+  it('sind alle Verbundenen verblutet, warten sie nur kurz auf den Getrennten; kehrt er zurück, geht es weiter', () => {
+    const { w, all: [a, b, c] } = group(3); c.mem.absent = true; bleed(w, a); knockDown(w, b); run(w, FORSAKEN + 2); expect(w.state.run.phase, 'einer liegt noch').toBe('active'); b.bleedout = 0.01; run(w, FORSAKEN - 1); expect(w.state.run.phase).toBe('active');
+    c.mem.absent = false; run(w, 5); expect(w.state.run.phase).toBe('active'); c.mem.absent = true; run(w, FORSAKEN - 1); expect(w.state.run.phase, 'zählt neu').toBe('active'); expect(run(w, 2).filter((e) => e.type === 'runEnd')).toHaveLength(1); expect(w.state.run.phase).toBe('failed');
+  });
+  it('fehlen alle, zählt die Frist nicht', () => { const { w, all } = group(3); for (const h of all) h.mem.absent = true; bleed(w, all[0]); run(w, FORSAKEN + 5); expect(w.state.run.phase).toBe('active'); });
   it('zwei gehen im selben Tick: Der Letzte bekommt einen Begleiter, der ihn aufrichtet, kämpft und folgt', () => {
     const { w, all: [a, b, c] } = group(3), e = foe(w, a, 5); w.damage(a, e, { amount: 1, element: 'physical' }); knockDown(w, a); w.playerLeft(b.id, 'c_healer'); w.playerLeft(c.id, 'c_healer');
     const mates = w.heroes.filter((h) => h.kind === 'companion'); expect(mates).toHaveLength(1); const m = mates[0]!; expect(m.ownerId).toBe(a.id); expect(until(w, a, 8)).toBeLessThan(6); expect(w.state.run.phase).toBe('active');

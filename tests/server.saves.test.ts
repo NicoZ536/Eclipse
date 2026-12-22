@@ -68,7 +68,7 @@ describe('Abrechnung von Mehrspielerläufen', () => {
   it('lässt einen Lauf offen, wenn der Stand aus einer neueren Fassung stammt', () => {
     const dir = folder(), j = jobs(dir), a = account(j); start(j, a); j.runCheckpoint('lauf1', [{ accountId: a.id, share: share() }]); const d = new Db(join(dir, 'daten', 'spiel.db')), e = JSON.parse(envelope(a.p)); d.run('UPDATE saves SET envelope=?', gzipSync(JSON.stringify({ ...e, version: 99 }))); expect(j.runRecover()).toEqual({ booked: 0, failed: 1 }); d.run('UPDATE saves SET envelope=?', gzipSync(JSON.stringify(e))); expect(j.runRecover()).toEqual({ booked: 1, failed: 0 }); d.close(); return j.close();
   });
-  it('merkt sich Räume über eine Erneuerung', () => { const j = jobs(); j.roomsSave([{ code: 'ABC234', data: { leader: 1 } }], Date.now() + 1e5); j.roomsSave([{ code: 'OLD234', data: {} }], Date.now() - 1); expect(j.roomsTake()).toEqual([{ code: 'ABC234', data: { leader: 1 } }]); expect(j.roomsTake()).toEqual([]); return j.close(); });
+  it('merkt sich Räume über eine Erneuerung', () => { const j = jobs(); const live = { code: 'ABC234', data: { leader: 1 } }, soon = Date.now() + 1e5; j.roomsSave([{ code: 'OLD234', data: {} }], soon); j.roomsSave([live], soon); expect(j.roomsTake()).toEqual([live]); expect(j.roomsTake()).toEqual([]); j.roomsSave([live], Date.now() - 1); expect(j.roomsTake()).toEqual([]); j.roomsSave([live], soon); j.roomsSave([], soon); expect(j.roomsTake()).toEqual([]); return j.close(); });
 });
 
 describe('Datenbank und Sicherung', () => {
