@@ -3,4 +3,7 @@ import '../data/statuses';
 import '../data/abilities';
 import '../data/classes';
 import '../data/enemies';
+import '../data/elites';
+import '../data/companions';
+import '../data/bosses';
 import '../data/regions';

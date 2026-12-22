@@ -1,0 +1,9 @@
+/** Kürzel für Bossdefinitionen. Schwere Angriffe kündigen sich mindestens 0,8 s an. */
+import type { AbilityDef, EnemyDef } from '../../contracts/defs';
+import type { BossId } from '../../contracts/ids';
+export const heavy = (id: string, name: string, range: number, windup: number, cooldown: number, o: Partial<AbilityDef> = {}): AbilityDef => ({
+  id, name, desc: '', icon: id, slot: 'enemy', element: 'physical', cooldown, windup, active: 0.2, recover: 0.7, anim: 'slam', move: 0, turn: 2, range, aim: 'target', armored: true, tags: ['heavy'], ...o,
+});
+export const bossDef = (id: BossId, name: string, title: string, desc: string, epitaph: string, o: Pick<EnemyDef, 'hp' | 'abilities'> & Partial<EnemyDef>): EnemyDef => ({
+  id, name, desc, family: 'boss', role: 'boss', brain: `boss_${id}`, power: 26, armor: 35, speed: 2.8, radius: 1.4, scale: 2.2, poise: 500, xp: 400, sense: 40, keep: 2, cost: 99, ...o, boss: { id, title, phases: [0.68, 0.36], epitaph },
+});

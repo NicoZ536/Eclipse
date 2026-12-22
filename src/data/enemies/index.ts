@@ -1,28 +1,39 @@
-/** Gegner-Grunddaten. Paket „Gegner & KI“ ersetzt Werte, Fähigkeiten und Hirne; die IDs sind gesetzt. */
-import type { AbilityDef, EnemyDef } from '../contracts/defs';
-import type { BossId, EnemyId } from '../contracts/ids';
-import { Abilities, Companions, Enemies, Summons, reg } from '../sim/registry';
-import { zeroStats } from '../sim/World';
-const atk = (id: string, r: number, dmg: number, windup: number, o: Partial<AbilityDef> = {}): AbilityDef => ({ id, name: 'Hieb', desc: '', icon: id, slot: 'enemy', element: 'physical', cooldown: 1.5, windup, active: 0.15, recover: 0.5, anim: 'attack1', move: 0.1, turn: 4, range: r, aim: 'target', hits: [{ at: 0, shape: { k: 'cone', r: r + 0.4, arc: 1.4 }, damage: dmg, knockback: 0.4 }], tags: [], ...o });
-reg(Abilities, atk('e_claw', 1.9, 1, 0.5), atk('e_slam', 4, 1.8, 0.95, { anim: 'slam', cooldown: 4, element: 'shadow', hits: [{ at: 0, shape: { k: 'circle', r: 3.4, offset: 2 }, damage: 1.8, knockback: 1.5, heavy: true, fx: 'slam' }] }),
-  atk('e_bolt', 11, 1, 0.8, { anim: 'cast', cooldown: 2.2, element: 'shadow', telegraph: null, hits: undefined, onActive: ({ w, a, aim }) => { w.spawnProjectile({ look: 'shadow_bolt', element: 'shadow', team: a.team, ownerId: a.id, x: a.x, z: a.z, dir: aim, speed: 9, life: 2, mem: { spec: { amount: 1, element: 'shadow' } } }); } }));
-type T = [EnemyId, string, EnemyDef['family'], EnemyDef['role'], number, number, number, number, number, number, number, string[], number];
-const rows: T[] = [ // id, name, family, role, hp, power, speed, radius, scale, poise, xp, abilities, keep
-  ['lost', 'Verlorener', 'lost', 'swarm', 70, 9, 3.1, 0.45, 1, 30, 8, ['e_claw'], 1.6], ['shadow_hunter', 'Schattenjäger', 'demon', 'skirmisher', 85, 11, 5.4, 0.45, 1, 30, 13, ['e_claw'], 1.6],
-  ['cursed_knight', 'Verfluchter Ritter', 'knight', 'tank', 230, 17, 2.4, 0.6, 1.15, 110, 26, ['e_slam', 'e_claw'], 2], ['mist_witch', 'Nebelhexe', 'caster', 'ranged', 80, 13, 2.8, 0.45, 1, 25, 18, ['e_bolt'], 8],
-  ['soul_eater', 'Seelenfresser', 'demon', 'drainer', 130, 12, 3.6, 0.5, 1.05, 45, 20, ['e_claw'], 1.8], ['colossus', 'Koloss', 'giant', 'bruiser', 620, 26, 1.9, 1.3, 2, 320, 60, ['e_slam'], 3], ['shadeling', 'Schattling', 'demon', 'swarm', 26, 6, 4.4, 0.3, 0.6, 10, 2, ['e_claw'], 1.3],
-  ['thorn_beast', 'Dornenbestie', 'beast', 'skirmisher', 100, 13, 5, 0.6, 1, 50, 15, ['e_claw'], 1.8], ['ruin_archer', 'Ruinenschütze', 'lost', 'ranged', 65, 12, 3, 0.45, 1, 25, 14, ['e_bolt'], 9],
-  ['drowned', 'Ertrunkener', 'lost', 'swarm', 110, 11, 2.7, 0.5, 1.05, 45, 13, ['e_claw'], 1.6], ['tide_priest', 'Gezeitenpriester', 'caster', 'support', 100, 10, 2.7, 0.45, 1.05, 30, 24, ['e_bolt'], 8],
-  ['ember_fiend', 'Glutteufel', 'demon', 'swarm', 55, 15, 5.2, 0.4, 0.85, 20, 12, ['e_claw'], 1.4], ['ash_shaman', 'Aschenschamane', 'caster', 'support', 120, 14, 2.7, 0.5, 1.1, 35, 26, ['e_bolt'], 8], ['eclipse_acolyte', 'Eclipse-Akolyth', 'caster', 'ranged', 120, 17, 3, 0.45, 1.05, 35, 28, ['e_bolt'], 8],
-];
-for (const [id, name, family, role, hp, power, speed, radius, scale, poise, xp, abilities, keep] of rows) Enemies.add(id, { id, name, desc: '', family, role, brain: role, hp, power, armor: family === 'knight' ? 50 : 8, speed, radius, scale, poise, xp, abilities, sense: 12, keep, cost: Math.ceil(xp / 8) });
-const boss = (id: BossId, name: string, title: string, hp: number, scale: number) => Enemies.add(id, { id, name, desc: '', family: 'boss', role: 'boss', brain: `boss_${id}`, hp, power: 26, armor: 40, speed: 2.8, radius: 1.4, scale, poise: 500, xp: 400, abilities: ['e_slam', 'e_bolt'], sense: 40, keep: 3, cost: 99, boss: { id, title, phases: [0.66, 0.33], epitaph: '' } });
-boss('hollow_stag', 'Der Hohle Hirsch', 'Stimme der Verlorenen Wälder', 2600, 1.8); boss('fallen_guardian', 'Der Gefallene Wächter', 'Letzter Schild von Valtheris', 4200, 2.4); boss('drowned_oracle', 'Das Ertrunkene Orakel', 'Sie sah alles, nur nicht das Ende', 4400, 2); boss('ash_tyrant', 'Karhaz, der Aschefürst', 'König über nichts', 5200, 2.5); boss('eclipse_heart', 'Das Herz der Eclipse', 'Was zurückblieb', 6800, 2.6);
-Enemies.add('training_dummy', { id: 'training_dummy', name: 'Trainingspuppe', desc: 'Regeneriert sich.', family: 'dummy', role: 'dummy', brain: 'dummy', hp: 100000, power: 0, armor: 0, speed: 0, radius: 0.5, scale: 1, poise: 500, xp: 0, abilities: [], sense: 0, keep: 0, cost: 0 });
-const st = (hp: number, power: number, armor = 20) => ({ ...zeroStats(), maxHp: hp, power, armor, moveSpeed: 5.6, hpRegen: 1.5, energyRegen: 6 });
-reg(Companions,
-  { id: 'c_guardian', name: 'Aldric', role: 'Wächter', desc: 'Lenkt Gegner ab und fängt Schaden für dich ab.', brain: 'c_guardian', stats: st(300, 12, 50), abilities: ['basic_light1'], look: { weapon: 'sword_shield', armorTier: 2, weaponTier: 1, tint: '#4a6a9c' } },
-  { id: 'c_arcanist', name: 'Ilvara', role: 'Arkanist', desc: 'Flächenmagie aus der Distanz, schwächt Gegner.', brain: 'c_arcanist', stats: st(180, 14), abilities: ['e_bolt'], look: { weapon: 'staff', armorTier: 1, weaponTier: 2, tint: '#4a7fd0' } },
-  { id: 'c_hunter', name: 'Renn', role: 'Jäger', desc: 'Markiert gefährliche Ziele und erlegt sie mit dem Bogen.', brain: 'c_hunter', stats: st(200, 15), abilities: ['e_bolt'], look: { weapon: 'bow', armorTier: 1, weaponTier: 1, tint: '#5c7a45' } },
-  { id: 'c_healer', name: 'Seraphe', role: 'Seelenheiler', desc: 'Heilt, schützt mit Schilden und stärkt dich.', brain: 'c_healer', stats: st(190, 9), abilities: ['e_bolt'], look: { weapon: 'soulstaff', armorTier: 1, weaponTier: 2, tint: '#3fae8c' } });
-reg(Summons, { id: 'spirit_guard', name: 'Geisterwächter', brain: 'summon_melee', hp: 120, power: 0.5, speed: 5, radius: 0.45, scale: 1, life: 20, abilities: ['e_claw'] }, { id: 'lost_soul', name: 'Verlorene Seele', brain: 'summon_melee', hp: 40, power: 0.4, speed: 6, radius: 0.35, scale: 0.9, life: 10, abilities: ['e_claw'] }, { id: 'shadow_clone', name: 'Schattenbild', brain: 'summon_melee', hp: 50, power: 0.4, speed: 6, radius: 0.4, scale: 1, life: 4, abilities: ['e_claw'] });
+/** Gegner und Beschwörungen. Werte gelten für Stufe 1 (siehe scaleEnemy). */
+import type { EnemyDef } from '../../contracts/defs';
+import type { Element, EnemyId } from '../../contracts/ids';
+import { Abilities, Enemies, Summons, reg } from '../../sim/registry';
+import { foe } from './abilities';
+
+type Row = Omit<EnemyDef, 'id' | 'name' | 'desc' | 'family' | 'role' | 'brain' | 'scale' | 'armor' | 'keep'> & Partial<Pick<EnemyDef, 'scale' | 'armor' | 'keep' | 'brain'>>;
+const e = (id: EnemyId, name: string, desc: string, family: EnemyDef['family'], role: EnemyDef['role'], r: Row): EnemyDef => ({ id, name, desc, family, role, brain: id, scale: 1, armor: 8, keep: 1.4, ...r });
+const res = (o: Partial<Record<Element, number>>) => o;
+
+reg(Enemies,
+  e('lost', 'Verlorener', 'Was übrig bleibt, wenn der Name vergessen ist. Allein schwach, in Scharen tödlich.', 'lost', 'swarm', { hp: 62, power: 10, speed: 3.3, radius: 0.45, poise: 30, xp: 8, abilities: ['lost_claw', 'lost_lunge'], sense: 12, cost: 1, resist: res({ shadow: 0.2, spirit: -0.25 }) }),
+  e('shadow_hunter', 'Schattenjäger', 'Umgeht die Front und sucht den ungeschützten Rücken.', 'demon', 'skirmisher', { hp: 80, power: 11, speed: 5.2, radius: 0.45, poise: 32, xp: 13, abilities: ['sh_slash', 'sh_backstab', 'sh_shadowstep'], sense: 15, cost: 2, resist: res({ shadow: 0.4, spirit: -0.2 }) }),
+  e('cursed_knight', 'Verfluchter Ritter', 'Hält die Stellung hinter seinem Schild. Von hinten verwundbar, sein Urteil lässt sich nicht blocken.', 'knight', 'tank', { hp: 215, power: 15, armor: 50, speed: 2.7, radius: 0.6, scale: 1.15, poise: 110, xp: 26, abilities: ['ck_judgement', 'ck_bash', 'ck_cleave'], sense: 12, keep: 1.8, cost: 4, resist: res({ shadow: 0.2, lightning: -0.25 }) }),
+  e('mist_witch', 'Nebelhexe', 'Verflucht aus der Ferne und ruft Schattlinge. Unterbrich ihre Rituale.', 'caster', 'ranged', { hp: 78, power: 12, speed: 3, radius: 0.45, poise: 25, xp: 18, abilities: ['mw_call', 'mw_hex', 'mw_mist', 'mw_bolt'], sense: 14, keep: 7.5, cost: 3, resist: res({ shadow: 0.3, fire: -0.25 }) }),
+  e('soul_eater', 'Seelenfresser', 'Saugt Lebenskraft und Energie. Lässt man ihn in Ruhe, wächst er wieder zusammen.', 'demon', 'drainer', { hp: 125, power: 12, speed: 3.7, radius: 0.5, scale: 1.05, poise: 48, xp: 20, abilities: ['se_drain', 'se_burst', 'se_bite'], sense: 13, cost: 3, resist: res({ spirit: 0.4, fire: -0.2 }) }),
+  e('colossus', 'Koloss', 'Wandelnder Fels. Langsam, aber jeder Schlag verändert das Schlachtfeld.', 'giant', 'bruiser', { hp: 560, power: 24, armor: 30, speed: 2, radius: 1.3, scale: 2, poise: 320, xp: 60, abilities: ['co_quake', 'co_slam', 'co_sweep', 'co_boulder'], sense: 13, keep: 2.2, cost: 8, resist: res({ physical: 0.15, poison: 0.5, ice: -0.2 }) }),
+  e('shadeling', 'Schattling', 'Ein Splitter Dunkelheit mit Zähnen.', 'demon', 'swarm', { hp: 24, power: 6, speed: 4.6, radius: 0.3, scale: 0.6, poise: 10, xp: 2, armor: 0, abilities: ['sl_scratch', 'sl_leap'], sense: 12, keep: 1, cost: 0.5, resist: res({ shadow: 0.3, fire: -0.25 }) }),
+  e('thorn_beast', 'Dornenbestie', 'Nimmt Anlauf und rennt alles nieder. Eine Wand hält sie auf.', 'beast', 'skirmisher', { hp: 105, power: 12, speed: 4.9, radius: 0.6, poise: 50, xp: 15, abilities: ['tb_charge', 'tb_spikes', 'tb_bite'], sense: 14, cost: 2.5, resist: res({ poison: 0.5, fire: -0.35 }) }),
+  e('ruin_archer', 'Ruinenschütze', 'Bewacht eine Mauer, die es nicht mehr gibt. Zielt ruhig, flieht vor Klingen.', 'lost', 'ranged', { hp: 62, power: 12, speed: 3.3, radius: 0.45, poise: 25, xp: 14, abilities: ['ra_volley', 'ra_kick', 'ra_shot'], sense: 16, keep: 9, cost: 2, resist: res({ poison: 0.4, spirit: -0.2 }) }),
+  e('drowned', 'Ertrunkener', 'Greift nach Lebenden, um nicht allein zu sinken.', 'lost', 'swarm', { hp: 100, power: 11, speed: 2.9, radius: 0.5, scale: 1.05, poise: 45, xp: 13, abilities: ['dr_grab', 'dr_spew', 'dr_slam'], sense: 11, cost: 1.5, resist: res({ ice: 0.4, fire: 0.2, lightning: -0.35 }) }),
+  e('tide_priest', 'Gezeitenpriester', 'Heilt und schützt die Seinen. Ihn zuerst.', 'caster', 'support', { hp: 98, power: 11, speed: 3, radius: 0.45, scale: 1.05, poise: 30, xp: 24, abilities: ['tp_mend', 'tp_veil', 'tp_wave', 'tp_bolt'], sense: 13, keep: 7.5, cost: 3.5, resist: res({ ice: 0.4, lightning: -0.35 }) }),
+  e('ember_fiend', 'Glutteufel', 'Brennt schnell und endet mit einem Knall.', 'demon', 'swarm', { hp: 52, power: 13, speed: 5.1, radius: 0.4, scale: 0.85, poise: 20, xp: 12, abilities: ['ef_detonate', 'ef_dash', 'ef_slash'], sense: 14, keep: 1.1, cost: 1.5, resist: res({ fire: 0.75, ice: -0.4 }) }),
+  e('ash_shaman', 'Aschenschamane', 'Entfacht Boden und Verbündete gleichermaßen.', 'caster', 'support', { hp: 115, power: 13, speed: 3, radius: 0.5, scale: 1.1, poise: 35, xp: 26, abilities: ['as_rally', 'as_pool', 'as_embers'], sense: 14, keep: 7.5, cost: 3.5, resist: res({ fire: 0.6, ice: -0.35 }) }),
+  e('eclipse_acolyte', 'Eclipse-Akolyth', 'Faltet den Raum, um nie dort zu stehen, wo du zuschlägst.', 'caster', 'ranged', { hp: 112, power: 14, speed: 3.2, radius: 0.45, scale: 1.05, poise: 35, xp: 28, abilities: ['ea_beam', 'ea_rifts', 'ea_blink', 'ea_orb'], sense: 15, keep: 8, cost: 4, resist: res({ arcane: 0.4, shadow: 0.4, spirit: -0.25 }) }),
+  e('training_dummy', 'Trainingspuppe', 'Regeneriert sich.', 'dummy', 'dummy', { brain: 'dummy', hp: 100000, power: 0, armor: 0, speed: 0, radius: 0.5, poise: 500, xp: 0, abilities: [], sense: 0, keep: 0, cost: 0 }),
+);
+
+reg(Abilities,
+  foe('sg_strike', 'Geisterklinge', 2.1, 0.3, 0.9, { slot: 'companion', element: 'spirit', turn: 6, recover: 0.3, hits: [{ at: 0, shape: { k: 'cone', r: 2.5, arc: 1.7 }, damage: 1, knockback: 0.3 }], tags: ['summon'] }),
+  foe('sg_guard', 'Geisterschild', 2.8, 0.4, 8, { slot: 'companion', element: 'spirit', anim: 'slam', recover: 0.4, hits: [{ at: 0, shape: { k: 'circle', r: 3 }, damage: 0.8, status: [{ id: 'taunt', dur: 2.5 }] }], tags: ['summon', 'aoe'] }),
+  foe('ls_dive', 'Seelensturz', 3.4, 0.25, 1.1, { slot: 'companion', element: 'spirit', anim: 'leap', lunge: 2.2, active: 0.18, recover: 0.3, hits: [{ at: 0.14, shape: { k: 'cone', r: 1.7, arc: 2.2 }, damage: 1 }], tags: ['summon'] }),
+  foe('sc_flurry', 'Schattenreigen', 2, 0.15, 0.7, { slot: 'companion', element: 'shadow', turn: 8, active: 0.25, recover: 0.2, lunge: 0.8, hits: [{ at: 0, shape: { k: 'cone', r: 2.4, arc: 2 }, damage: 0.6 }, { at: 0.2, shape: { k: 'cone', r: 2.4, arc: 2 }, damage: 0.6 }], tags: ['summon'] }),
+);
+reg(Summons,
+  { id: 'spirit_guard', name: 'Geisterwächter', brain: 'summon_melee', hp: 130, power: 0.5, speed: 5.4, radius: 0.45, scale: 1, life: 20, abilities: ['sg_guard', 'sg_strike'] },
+  { id: 'lost_soul', name: 'Verlorene Seele', brain: 'summon_melee', hp: 40, power: 0.4, speed: 6.2, radius: 0.35, scale: 0.9, life: 10, abilities: ['ls_dive'] },
+  { id: 'shadow_clone', name: 'Schattenbild', brain: 'summon_melee', hp: 50, power: 0.4, speed: 6.4, radius: 0.4, scale: 1, life: 4, abilities: ['sc_flurry'] },
+);

@@ -1,15 +1,35 @@
+import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
-import { Brains, Companions, Enemies, Summons } from '../registry';
-import './brains';
+import { Brains, Companions, EliteMods, Enemies, Summons } from '../registry';
+import { attachPassives } from './passives';
+import { navOf } from './nav';
+import './enemies';
+import './companions';
+import './summons';
+import './bosses';
+import { endBoss } from './bosses/core';
 
 /** Schreibt für alle nicht vom Spieler gesteuerten Akteure `intent`. */
 export function runAI(w: World, dt: number) {
+  navOf(w);
   for (const a of w.state.actors) {
-    if (a.kind === 'player' || a.dead) continue;
+    if (a.kind === 'player') continue;
+    if (a.dead) { if (a.kind === 'enemy' && !a.mem.buried) bury(w, a); continue; }
     const i = a.intent; i.cast = null; i.dodge = false; i.guard = false; i.sprint = false; i.mx = i.mz = 0; i.speed = 1; i.face = null;
-    if (a.downed) continue;
+    if (a.downed) { a.mem.reviving = 0; continue; }
     if (a.kind === 'summon' && (a.mem.life -= dt) <= 0) { a.dead = true; w.emit({ type: 'fx', fx: 'summon_fade', x: a.x, z: a.z, r: 1, element: 'spirit' }); continue; }
+    if (a.kind === 'enemy') {
+      if (!a.mem.awakened) { a.mem.awakened = true; attachPassives(w, a); for (const id of a.elite) EliteMods.find(id)?.onSpawn?.(w, a); }
+      for (const id of a.elite) EliteMods.find(id)?.onTick?.(w, a, dt);
+      if (w.has(a, 'stun') || w.has(a, 'freeze')) continue;
+    }
     const id = a.kind === 'enemy' ? Enemies.get(a.defId).brain : a.kind === 'companion' ? Companions.get(a.defId).brain : Summons.get(a.defId).brain;
-    (Brains.find(id) ?? Brains.get('basic'))(w, a, dt);
+    Brains.get(id)(w, a, dt);
   }
+}
+/** Einmalig nach dem Tod: Elite-Nachwirkungen, herrenlose Helfer vergehen. */
+function bury(w: World, a: Actor) {
+  if (a.boss) endBoss(w, a);
+  a.mem.buried = true; for (const id of a.elite) EliteMods.find(id)?.onDeath?.(w, a);
+  for (const b of w.state.actors) if (b.ownerId === a.id && !b.dead && b.team === a.team) { b.dead = true; b.deadT = 0; b.action = null; w.emit({ type: 'fx', fx: 'summon_fade', x: b.x, z: b.z, r: 1, element: 'shadow' }); }
 }
