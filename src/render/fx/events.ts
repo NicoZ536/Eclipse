@@ -1,3 +1,4 @@
+import { createBossesB } from './recipes/bossesB';
 import { onCast } from './recipes/casts';
 import { onHeal, onHit, onMiss, onParry } from './recipes/hits';
 import { onBoon, onBossDown, onBossIntro, onBossPhase, onCleared, onDeath, onDodge, onDowned, onGate, onInteract, onPickup, onPing, onReward, onRevived, onSpawn, onStagger, onStep } from './recipes/moments';
@@ -10,10 +11,10 @@ import type { FxKit, FxModule } from './types';
 
 /** Setzt Simulationsereignisse in Bilder um; die Rezepte liegen nach Themen getrennt in recipes/. */
 export function createEventFx(k: FxKit): FxModule {
-  const st = new Stage(k), aura = createStatusAura(st), steps = new Steps(), boss = { x: 0, z: 0, scale: 2 };
+  const st = new Stage(k), bossesB = createBossesB(st), aura = createStatusAura(st), steps = new Steps(), boss = { x: 0, z: 0, scale: 2 };
   return {
     handle(e, s) {
-      st.s = s;
+      st.s = s; if (bossesB.handle(e, s)) return;
       switch (e.type) {
         case 'hit': return onHit(st, e);
         case 'heal': return onHeal(st, e);
@@ -36,7 +37,7 @@ export function createEventFx(k: FxKit): FxModule {
         case 'pickup': case 'reward': case 'boon': { const a = st.actor(e.playerId); if (!a) return; if (e.type === 'pickup') onPickup(st, a, e); else if (e.type === 'reward') onReward(st, a, e.xp); else onBoon(st, a, e.boon.id); return; }
       }
     },
-    update(dt, s) { st.s = s; st.update(dt); if (!s) return; aura.update(dt, s); steps.update(s, k.ctx.u.uFocus.value, hidden, (a) => onStep(st, a)); const b = s.state.run.bossId ? st.actor(s.state.run.bossId) : undefined; if (b) { boss.x = b.x; boss.z = b.z; boss.scale = b.scale; } },
-    reset() { st.reset(); steps.reset(); st.s = null; }, dispose() { st.reset(); st.s = null; },
+    update(dt, s, cam) { st.s = s; st.update(dt); bossesB.update(dt, s, cam); if (!s) return; aura.update(dt, s); steps.update(s, k.ctx.u.uFocus.value, hidden, (a) => onStep(st, a)); const b = s.state.run.bossId ? st.actor(s.state.run.bossId) : undefined; if (b) { boss.x = b.x; boss.z = b.z; boss.scale = b.scale; } },
+    reset() { st.reset(); bossesB.reset(); steps.reset(); st.s = null; }, dispose() { st.reset(); st.s = null; bossesB.dispose(); },
   };
 }

@@ -9,12 +9,13 @@ export interface ZoneLook {
   /** aufrechte Zeichnungen je Quadratmeter Fläche (Höchstzahl begrenzt zones.ts) */ up?: 'flame' | 'wisp' | 'curl' | 'rays'; upN?: number; upSize?: [w: number, h: number]; /** nur am Rand */ upRim?: boolean;
   solid?: 'ice' | 'rock' | 'arrow' | 'jaw' | 'shade'; solidN?: number; dome?: boolean; bolt?: boolean;
   /** Lichtstärke, 0 = keins */ light?: number;
+  /** Auslösen zeichnet ein eigenes Rezept (recipes/bossesB.ts), hier entfällt der Strahlenkranz */ quiet?: boolean;
 }
 const FIRE: ZoneLook = { ground: 'fire', pal: 'fire', up: 'flame', upN: 1.1, upSize: [1, 1.5], light: 15 }, FROST: ZoneLook = { ground: 'frost', pal: 'ice', solid: 'ice', solidN: 0.75, light: 6 }, POISON: ZoneLook = { ground: 'poison', pal: 'poison', light: 4 },
   SHADOW: ZoneLook = { ground: 'shadow', pal: 'shadow', up: 'flame', upN: 0.5, upSize: [0.7, 1.15], light: 6 }, VORTEX: ZoneLook = { ground: 'vortex', pal: 'shadow', light: 10 }, RUNE: ZoneLook = { ground: 'rune', pal: 'arcane', light: 8 }, STORM: ZoneLook = { ground: 'storm', pal: 'lightning', light: 14 },
   SOUL: ZoneLook = { ground: 'soul', pal: 'spirit', up: 'wisp', upN: 0.4, upSize: [0.5, 1.05], light: 7 }, WARD: ZoneLook = { ground: 'ward', pal: 'ward', dome: true, light: 7 }, HEAL: ZoneLook = { ground: 'heal', pal: 'heal', up: 'rays', upN: 0.45, upSize: [1.1, 1.5], light: 8 },
   SMOKE: ZoneLook = { ground: 'smoke', pal: 'smoke', up: 'curl', upN: 0.85, upSize: [2.1, 1.6] }, QUAKE: ZoneLook = { ground: 'quake', pal: 'physical', solid: 'rock', solidN: 0.9 }, WATER: ZoneLook = { ground: 'water', pal: 'water', light: 3 }, PLAIN: ZoneLook = { ground: 'plain', pal: 'physical' };
-const ECLIPSE: ZoneLook = { ground: 'rune', pal: 'eclipse', light: 12 }, VOID: ZoneLook = { ground: 'void', pal: 'eclipse' };
+const ECLIPSE: ZoneLook = { ground: 'rune', pal: 'eclipse', light: 12 }, VOID: ZoneLook = { ground: 'void', pal: 'eclipse' }, LAMP: ZoneLook = { ground: 'lamp', pal: 'gold', light: 11 };
 
 const RIFT: ZoneLook = { ...SHADOW, up: undefined, solid: 'shade', solidN: 1.2, light: 14 }, OATH: ZoneLook = { ...RUNE, pal: 'gold' };
 const NAMED: Record<string, ZoneLook> = {
@@ -27,11 +28,11 @@ const NAMED: Record<string, ZoneLook> = {
   crystal_mine: { ...RUNE, pal: 'ice' }, sky_tear: { ...RUNE, light: 26 }, smoke: SMOKE, shade_mist: SMOKE, shadow_echo: SHADOW, prey_mark: { ...RUNE, pal: 'shadow' }, void_heart: VORTEX, maw: { ...QUAKE, solidN: 0.6 }, oath_ring: OATH, wrath_aura: OATH, judgement_mark: { ...OATH, light: 20 }, judgement_pull: { ...VORTEX, pal: 'gold' },
   stone_calm: { ground: 'ward', pal: 'gold', light: 4 }, warding_banner: WARD, bulwark: WARD, life_thread: HEAL, grave_hands: SOUL, open_graves: SOUL, soul_well: { ...VORTEX, pal: 'spirit' },
   // Bosse
-  aftershock: QUAKE, leap_landing: QUAKE, hoof_ring: { ground: 'wave', pal: 'physical' }, antler_roots: { ...QUAKE, pal: 'poison' }, thorn_ring: { ...QUAKE, pal: 'poison' }, thorn_trail: { ...QUAKE, pal: 'poison', solidN: 0.6 }, hunting_fissure: RIFT, void_rift_line: RIFT, fold_scar: RIFT, fold_exit: { ...RIFT, light: 20 },
+  aftershock: QUAKE, leap_landing: { ...QUAKE, quiet: true }, hoof_ring: { ground: 'wave', pal: 'physical' }, antler_roots: { ...QUAKE, pal: 'poison' }, thorn_ring: { ...QUAKE, pal: 'poison' }, thorn_trail: { ...QUAKE, pal: 'poison', solidN: 0.6 }, hunting_fissure: FIRE, void_rift_line: { ...RIFT, quiet: true }, fold_scar: RIFT, fold_exit: { ...RIFT, light: 20, quiet: true },
   geyser: { ...WATER, light: 10 }, cold_spring: WATER, drowning_flood: WATER, undertow: { ...VORTEX, pal: 'water' }, tidal_wave: { ground: 'wave', pal: 'water', light: 5 }, /* warm und still gegen die blaue Flut: hier bleibt es trocken */ tide_gap: { ground: 'ward', pal: 'gold', light: 6 }, safe_bubble: { ...WARD, pal: 'water' }, mirror_burst: { ...FROST, pal: 'water' }, gaze_beam: { ground: 'rune', pal: 'water', light: 16 },
-  lava_fissure: FIRE, lava_flood: FIRE, ember_pool: FIRE, ember_burst: { ...FIRE, light: 26 }, forge_embers: FIRE, ash_meteor: { ...FIRE, light: 34 }, ash_ring: { ground: 'wave', pal: 'fire', light: 12 },
-  void_beam: { ...VOID, light: 18 }, void_beam_lead: VOID, void_thorn: { ...RIFT, solidN: 1.6 }, wandering_void: VORTEX, eclipse_dark: VOID, heart_ring: ECLIPSE, heart_counter_ring: { ground: 'wave', pal: 'eclipse', light: 12 },
-  echo_embers: { ...FIRE, pal: 'eclipse' }, echo_flood: { ...WATER, pal: 'eclipse' }, echo_hammer: { ...QUAKE, pal: 'eclipse' }, echo_shockring: { ground: 'wave', pal: 'eclipse', light: 8 }, echo_stag_lane: { ...SHADOW, pal: 'eclipse' },
+  lava_fissure: FIRE, lava_flood: FIRE, ember_pool: FIRE, ember_burst: { ...FIRE, light: 26 }, forge_embers: FIRE, ash_meteor: { ...FIRE, light: 34, quiet: true }, ash_ring: { ground: 'wave', pal: 'fire', light: 12 },
+  void_beam: { ...VOID, light: 18 }, void_beam_lead: { ground: 'lead', pal: 'eclipse' }, void_thorn: { ...RIFT, solidN: 1.6 }, wandering_void: VORTEX, eclipse_dark: { ground: 'dusk', pal: 'eclipse' }, shared_light: LAMP, lone_light: LAMP, fallen_light: LAMP, heart_ring: ECLIPSE, heart_counter_ring: { ground: 'wave', pal: 'eclipse', light: 12 },
+  echo_embers: { ...FIRE, pal: 'eclipse' }, echo_flood: { ...WATER, pal: 'eclipse', quiet: true }, echo_wave: { ...SHADOW, up: undefined, pal: 'eclipse', quiet: true }, echo_hammer: { ...QUAKE, pal: 'eclipse', quiet: true }, echo_shockring: { ground: 'wave', pal: 'eclipse', light: 8 }, echo_stag_lane: { ...SHADOW, pal: 'eclipse' },
 };
 /** eigene Zuordnung vorhanden (kein Rückfall auf Wortbestandteile oder Element)? */
 export const hasZoneLook = (look: string) => look in NAMED;

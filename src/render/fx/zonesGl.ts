@@ -20,7 +20,7 @@ const palette = PAL_KEYS.flatMap((k) => palHex(k).map((h) => new THREE.Color(h))
 
 /** Uniforms eigener Effektshader. `time` läuft mit der Darstellung. */
 export function zoneUniforms(ctx: FxCtx, time: THREE.IUniform): Record<string, THREE.IUniform> {
-  return { uFxT: time, uDetail: { value: ctx.tex.detail.texture }, uPal: { value: palette }, uInk: engraveUniforms.uInk, uPaper: engraveUniforms.uPaper, uLinePx: engraveUniforms.uLinePx };
+  return { uFxT: time, uHero: ctx.u.uHero, uDetail: { value: ctx.tex.detail.texture }, uPal: { value: palette }, uInk: engraveUniforms.uInk, uPaper: engraveUniforms.uPaper, uLinePx: engraveUniforms.uLinePx };
 }
 
 /** Fragmentbausteine. `L` sammelt vormultiplizierte Deckung; gPx = Meter je Bildpunkt. */

@@ -70,7 +70,7 @@ export function createZones(kit: FxKit): FxModule {
   }
   function draw(v: Vis, dt: number) {
     const l = v.look, dying = v.out >= 0, total = v.burst ? BURST : 0, env = v.burst ? Math.max(0, 1 - Math.max(0, v.age - 0.12) / (total - 0.12)) : dying ? Math.max(0, 1 - v.out / FADE) : 1, pal = palIndex(l.pal), sn = Math.sin(v.rot), cs = Math.cos(v.rot);
-    const o = ground.push(); if (o >= 0) { G[o] = v.x; G[o + 1] = v.y + 0.04; G[o + 2] = v.z; G[o + 3] = v.rot; writeShape(G, o + 4, v.shape); G[o + 8] = env; G[o + 9] = v.burst ? Math.min(1, v.age / BURST) : -1; G[o + 10] = v.foe && l.ground !== 'seal' ? 1 : 0; G[o + 11] = Math.max(0, v.progress); G[o + 12] = GROUND_STYLE[l.ground]; G[o + 13] = pal; G[o + 14] = v.seed; G[o + 15] = v.age; }
+    const o = l.quiet && v.burst ? -1 : ground.push(); if (o >= 0) { G[o] = v.x; G[o + 1] = v.y + 0.04; G[o + 2] = v.z; G[o + 3] = v.rot; writeShape(G, o + 4, v.shape); G[o + 8] = env; G[o + 9] = v.burst ? Math.min(1, v.age / BURST) : -1; G[o + 10] = v.foe && l.ground !== 'seal' ? 1 : 0; G[o + 11] = Math.max(0, v.progress); G[o + 12] = GROUND_STYLE[l.ground]; G[o + 13] = pal; G[o + 14] = v.seed; G[o + 15] = v.age; }
     for (const b of v.bits) {
       const x = v.x + cs * b.x + sn * b.z, z = v.z - sn * b.x + cs * b.z, far = Math.hypot(b.x, b.z) / Math.max(0.5, v.reach), grow = outBack((v.age - far * 0.16) / 0.26);
       if (b.up) {
@@ -98,8 +98,8 @@ export function createZones(kit: FxKit): FxModule {
         v.seen = tick; v.shape = z.shape; const m = motion.at(z, s.state.tick, s.alpha); v.rot = m.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? s.state.actors.find((a) => a.id === z.followId) : undefined;
         v.x = f ? lerp(f.px, f.x, s.alpha) : m.x; v.z = f ? lerp(f.pz, f.z, s.alpha) : m.z; if (f) v.y = ctx.heightAt(v.x, v.z);
       }
-      // Dauerflächen unten, Einschläge zuletzt (liegen oben)
-      for (const burst of [false, true]) for (const v of live.values()) { if (v.burst !== burst) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= FADE) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
+      // Finsternis zuunterst, dann Dauerflächen, Einschläge zuletzt (liegen oben)
+      for (let pass = 0; pass < 3; pass++) for (const v of live.values()) { if (pass !== (v.burst ? 2 : v.look.ground === 'dusk' ? 0 : 1)) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= FADE) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
       ground.end(); ups.end(); domes.end(); solids.end();
     },
     reset() { motion.clear(); live.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },

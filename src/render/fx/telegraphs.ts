@@ -10,13 +10,15 @@ import { ZoneMotion } from './zoneMotion';
 import { zoneLook } from './zonesLooks';
 import type { FxKit, FxModule } from './types';
 
-/** iSt: Füllung, Aufblitz 0..1, Art (0 normal, 1 unblockbar, 2 + Farbnummer = eigene Zone), Deckung */
+/** iSt: Füllung, Aufblitz 0..1, Art (0 normal, 1 unblockbar, 2 + Farbnummer = eigene Zone, -1 nur schraffiert), Deckung */
 const FRAG = AREA_GLSL + /* glsl */`
 void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; float q=clamp(areaQ(p),0.,1.),H=areaH(),k=clamp(H/.85,.34,1.),fill=vSt.x,fl=vSt.y,red=vSt.z;
  if(vSt.z>1.5){ // eigene Fläche: Boden bleibt frei, der äußere Zug schließt sich bis zum Einschlag
   vec3 cM=pal(vSt.z-2.,1),cK=pal(vSt.z-2.,0); float a=pol(p-areaC())+.5,go=step(a,fill),tick=ln(spoke(p-areaC(),12.,0.),.016)*step(d,-.1)*step(-.34,d);
   lay(uInk,ln(d+.05,.05)*.5); lay(cM*1.05,ln(d+.05,.024)*.75); lay(cM*.95,ln(d+.2,.011)*.8); lay(cM*1.1,tick*.7); lay(uInk,ln(d+.05,.075)*go*.6); lay(mix(cM,cK,.45)*1.15,ln(d+.05,.05)*go);
   L*=vSt.w; outFx(); return; }
+ if(vSt.z<-.5){ // ganze Arena oder bloßer Vorlauf: nur Schraffur, Boden, Figuren und Lichtkreise bleiben lesbar
+  vec2 w=vec2(p.x+p.y,p.y-p.x)*.7071; float in_=inside(d),done=step(q,fill)*in_; vec3 rd=vec3(1.,.028,.007); lay(rd*.6,in_*.05+done*.09); lay(rd*1.05,engLines(w.x+.05*sin(w.y*2.),mix(.07,.3,done))*in_*.8); lay(vec3(1.5,.52,.2),in_*step(fill,.995)*ln((fill-q)/max(fwidth(areaQ(p)),1e-4)*gPx,.045)); lay(vec3(1.5,.5,.2),fl*in_*.08); lay(rd*1.2,ln(d+.05,.035)); L*=vSt.w; outFx(); return; }
  vec3 main_=mix(vec3(1.,.028,.007),vec3(.93,.016,.009),red),hot=mix(vec3(1.5,.52,.2),vec3(1.5,.3,.12),red),ink=mix(vec3(.07,.022,.012),vec3(.075,.004,.016),red);
  float in_=inside(d),done=step(q,fill)*in_,late=smoothstep(.72,1.,fill),beat=.5+.5*sin(uFxT*(red>.5?13.:7.));
  // Grundton: Papierfläche leicht getönt, gefüllter Teil satt
@@ -81,7 +83,7 @@ export function createTelegraphs(kit: FxKit): FxModule {
       if (s) {
         for (const a of s.state.actors) if (a.team === 'foes') warn(a, s.alpha);
         for (const z of s.state.zones) {
-          const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; const y = ctx.heightAt(z.x, z.z) + 0.05, red = own ? 2 + palIndex(zoneLook(z).pal) : isHeavyZone(z) ? 1 : 0;
+          const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; const y = ctx.heightAt(z.x, z.z) + 0.05, red = own ? 2 + palIndex(zoneLook(z).pal) : z.look === 'void_beam_lead' || z.look === 'eclipse_dark' ? -1 : isHeavyZone(z) ? 1 : 0;
           if (z.t < z.arm) { zones.set(z.id, tick); if (!own) reportDanger(kit, z.x, z.z, z.rot, z.shape); const m = motion.at(z, s.state.tick, s.alpha); put(m.x, y, m.z, m.rot, z.shape, z.t / z.arm, 0, red, Math.min(1, z.t / 0.1 + 0.25)); }
           else if (zones.delete(z.id) && !own) fire(z.x, y, z.z, z.rot, z.shape, red);
         }

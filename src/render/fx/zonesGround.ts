@@ -2,11 +2,12 @@
 import { AREA_GLSL } from './zonesGl';
 
 /** Zeichenstil am Boden (iEx.x) */
-export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18 } as const;
+export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, dusk: 19, lamp: 20, lead: 21 } as const;
 export type GroundStyle = keyof typeof GROUND_STYLE;
 
 /** iSt: Deckung 0..1, Einschlagalter 0..1 (-1 = Dauerfläche), feindlich, Fortschritt · iEx: Stil, Farbe, Zufall, Alter in s */
 export const GROUND_FRAG = AREA_GLSL + /* glsl */`
+uniform vec3 uHero;
 vec3 cK,cM,cD; float T,R,rr,D_,In; vec2 C;
 // Grundtönung: unter eigenen Flächen bleibt der Boden sichtbar
 void wash(vec3 c,float a){ lay(c,a*(vSt.z>.5?1.:.4)); }
@@ -87,6 +88,16 @@ void sRain(){
 void sSnare(){
  lay(vec3(.06,.055,.08),inside(D_)*.35); float l=max(ln(rr-R*.94,.03),ln(rr-R*.8,.016)); float a=pol(C)*20.; float f=abs(fract(a)-.5)*2.; float y=(rr-R*.8)/(R*.14); lay(uPaper*.95,inside((y-1.+f)*R*.14)*step(0.,y)*.9); lay(cM*1.1,l); lay(uPaper*.8,ln(spoke(C,4.,.5),.018)*step(rr,R*.8)*step(R*.22,rr)); }
 void sPlain(){ wash(cD*.6,inside(D_)*.4); lay(cM*.8,engLines(C.x*.7+C.y*.7,.3)*inside(D_)*.8); }
+// Finsternis des Herzens: beim Helden licht genug zum Lesen, zum Rand hin Nacht; Tuschezungen laufen vom Herzen aus
+void sDusk(){
+ float s_=sin(vPos.w),c_=cos(vPos.w); vec2 wp=vPos.xz+vec2(c_*vP.x+s_*vP.y,c_*vP.y-s_*vP.x); float k=smoothstep(2.4,12.,length(wp-uHero.xz)),in_=inside(D_); lay(vec3(.014,.005,.045),in_*mix(.36,.86,k));
+ lay(cM*.42,engLines(rr+.5*nz(C*.05+T*.01),.08+.24*k)*in_*smoothstep(.08,.7,k)*.75);
+ float m=23.,x=(pol(C)+.5)*m+.7*nz(C*.045+vec2(T*.015,0.)),hh=h1(mod(floor(x),m)+vEx.z),s=abs(fract(x)-.5)/m*TAU*rr,u=rr/(R*(.3+.6*hh)); lay(vec3(.008,0.,.022),ln(s,.42*max(0.,1.-u))*step(u,1.)*step(1.2,rr)*in_*.85); }
+// Lichtkreis der Finsternis: leer und ruhig, glatter heller Rand, der mit dem Fortschritt abbrennt
+void sLamp(){
+ float on=step(pol(-C)+.5,clamp(vSt.w,0.,1.)); lay(vec3(1.02,.92,.7),inside(D_)*(.42-.16*rr/R)); lay(uInk,ln(D_+.09,.17)*.9); lay(mix(cM*.42,cK*1.55,on),ln(D_+.09,.1)); lay(mix(cM*.5,cK*1.1,on),ln(D_+.42,.022)*.85); }
+// blasser Vorlauf: hierher wandert der Strahl als Nächstes, noch ungefährlich
+void sLead(){ float in_=inside(D_); lay(vec3(.07,.02,.16),in_*.2); lay(mix(cM,cK,.25)*1.05,engLines((vP.x+vP.y)*.72,.17)*in_*.62); lay(cM*1.1,ln(D_+.03,.02)*.8); }
 // Einschlag: Strahlenkranz mit auslaufenden Strichen und springendem Ring
 void burst(float b){ if(int(vShp.x+.5)==2){ C*=R/vec2(vShp.z,vShp.y)*1.7; rr=length(C); metric(C); } float o=1.-pow(1.-b,2.6),f=1.-b; float a=pol(C); 
  for(int k=0;k<2;k++){ float n=k==0?17.:29.; float x=a*n+float(k)*.4; float id=mod(floor(x),n)+vEx.z+float(k)*31.; float hh=h1(id); float s=(fract(x)-.5+(hh-.5)*.62)/n*TAU*rr; float r0=R*o*(.08+.45*hh)+R*.5*b*b,r1=R*(.5+.66*h1(id+4.))*min(1.,o*1.25); float u=(rr-r0)/max(.01,r1-r0); float w=(k==0?.13:.06)*(.35+1.3*h1(id+9.))*R*.4*f*(1.-u)*smoothstep(0.,.14,u); if(u>0.&&u<1.){ lay(uInk*.6,ln(s,w+.03)*f*.5); lay(k==0?cM*1.7:cK*1.7,ln(s,w)*min(1.,f*2.)); } }
@@ -94,10 +105,10 @@ void burst(float b){ if(int(vShp.x+.5)==2){ C*=R/vec2(vShp.z,vShp.y)*1.7; rr=len
 void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; C=vP-areaC(); R=areaR(); rr=length(C); T=uFxT; cK=pal(vEx.y,0); cM=pal(vEx.y,1); cD=pal(vEx.y,2); int s=int(st+.5);
  // Aufwachsen von innen; Ausklang löst die Zeichnung fleckig auf
  float env=vSt.x; float q=areaQ(vP); float mask=1.; if(age<.3) mask=smoothstep(0.,.18,age*4.4-q+.1); float nn=nz(vP*.21+vEx.z); mask*=smoothstep(-.12,.12,env*1.24-.12-nn);
- if(s==0) sFire(); else if(s==1) sFrost(); else if(s==2) sPoison(); else if(s==3) sShadow(); else if(s==4) sVortex(); else if(s==5) sRune(); else if(s==6) sStorm(); else if(s==7) sSoul(); else if(s==8) sWard(); else if(s==9) sHeal(); else if(s==10) sSmoke(); else if(s==11) sQuake(); else if(s==12) sSeal(); else if(s==13) sVoid(); else if(s==14) sWater(); else if(s==15) sWave(); else if(s==16) sRain(); else if(s==17) sSnare(); else sPlain();
+ if(s==0) sFire(); else if(s==1) sFrost(); else if(s==2) sPoison(); else if(s==3) sShadow(); else if(s==4) sVortex(); else if(s==5) sRune(); else if(s==6) sStorm(); else if(s==7) sSoul(); else if(s==8) sWard(); else if(s==9) sHeal(); else if(s==10) sSmoke(); else if(s==11) sQuake(); else if(s==12) sSeal(); else if(s==13) sVoid(); else if(s==14) sWater(); else if(s==15) sWave(); else if(s==16) sRain(); else if(s==17) sSnare(); else if(s==19) sDusk(); else if(s==20) sLamp(); else if(s==21) sLead(); else sPlain();
  L*=mask; float ea=min(1.,env*1.6);
  if(b>=0.) burst(b);
- else if(s!=12){ float k=clamp(areaH()/.8,.4,1.);
+ else if(s!=12&&s<19){ float k=clamp(areaH()/.8,.4,1.);
   if(vSt.z>.5){ // feindlich: Tusche-Warnrot-Tusche mit einwärts gerichteten Zähnen
    vec3 wr=vec3(1.45,.2,.06); float beat=.5+.5*sin(T*5.); float ed=D_+.05; float per=(s==13||int(vShp.x+.5)==0)?abs(fract(pol(C)*floor(R*11.))-.5)*2.:abs(fract((vP.x+vP.y)*2.2)-.5)*2.; float th=-D_-.09-.17*k*(1.-per*1.25); lay(vec3(.09,.01,.012),ln(ed,.085*k)*ea*.85); lay(wr*(.62+.2*beat),inside(th)*step(.09,-D_)*ea*.85); lay(mix(wr,vec3(1.9,.62,.2),beat*.5),ln(ed,.045*k)*ea); }
   else { lay(uInk,ln(D_+.05,.055)*ea*.55); lay(mix(cK,cM,s==0?1.:.55)*1.12,ln(D_+.05,.03)*ea); lay(cM*.9,ln(D_+.05+.13*k,.012)*ea*.9); } }
