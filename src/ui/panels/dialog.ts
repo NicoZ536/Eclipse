@@ -74,8 +74,9 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
   const send = (option: string) => {
     app.command({ cmd: 'dialog', dialogId: spec.id, option });
     // Allein steht die Welt hinter dem Dialog still; sie muss einen Schritt laufen, um die Antwort zu bestätigen.
-    const solo = app.session?.role === 'solo'; if (solo) app.setPaused(false);
-    timer = window.setTimeout(() => { sent = 0; unheard = true; lost.hidden = false; el.classList.remove('answered'); choices.forEach((c) => c.el.classList.remove('picked')); ui.audio.ui('error'); if (solo) app.setPaused(true); }, ANSWER_TIMEOUT);
+    // Hielte die Welt an, bliebe die Antwort liegen. Ob sie anhält, entscheidet die App (auch beim Gastgeber ohne Mitspieler).
+    app.setPaused(false);
+    timer = window.setTimeout(() => { sent = 0; unheard = true; lost.hidden = false; el.classList.remove('answered'); choices.forEach((c) => c.el.classList.remove('picked')); ui.audio.ui('error'); app.setPaused(true); }, ANSWER_TIMEOUT);
   };
   const answer = (option: string, picked?: HTMLElement) => {
     if (sent || performance.now() - born < GUARD_MS[spec.kind]) return; sent = performance.now(); lost.hidden = true;
