@@ -9,14 +9,16 @@ import { mountUI } from './ui/UI';
 async function boot() {
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   const store = createSaveStore(), profile = await store.load();
-  const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio();
+  const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);
   const app = new App(profile, store, render, input, audio);
   mountUI(root, app, input, render, audio);
   addEventListener('resize', () => render.resize()); addEventListener('orientationchange', () => setTimeout(() => render.resize(), 200));
-  for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, () => audio.unlock(), { passive: true });
+  // Auf iOS gelten touchend und click als Geste, pointerdown nicht. capture: auch wenn die Oberfläche das Ereignis stoppt.
+  for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => audio.unlock(), { passive: true, capture: true });
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; app.frame(dt); };
   document.getElementById('boot')?.remove(); app.go('title'); requestAnimationFrame(loop);
+  if (store.report.message) app.emit('toast', { text: store.report.message, tone: store.report.source === 'main' ? 'info' : 'bad' });
   if (import.meta.env.DEV || location.search.includes('debug')) (window as any).__app = app;
 }
 boot().catch((e) => { console.error(e); const b = document.getElementById('boot'); if (b) b.textContent = 'Das Spiel konnte nicht gestartet werden: ' + (e instanceof Error ? e.message : e); });

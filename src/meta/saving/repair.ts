@@ -91,6 +91,7 @@ function repairSettings(raw: unknown): SettingsSave {
 
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */
 export function assertSave(raw: unknown): asserts raw is Raw { if (!isObj(raw) || (!Array.isArray(raw.characters) && !isObj(raw.resources))) throw new Error('Das ist kein Spielstand von Rogue Duo: Eclipse.'); }
+const offers = (v: unknown): ProfileSave['hub']['market']['items'] => list(v).flatMap((o) => { const item = repairItem(o?.item); return item && Number.isFinite(o.price) && o.price >= 0 ? [{ ...o, item, price: Math.round(o.price), sold: o.sold === true }] : []; });
 export function repairProfile(raw: unknown): Repaired {
   assertSave(raw);
   const issues: string[] = [], d = newProfile(), hub = obj(raw.hub), story = obj(raw.story), market = obj(hub.market), sanct = obj(hub.sanctuary), ids = new Set<string>(), uids = new Set<string>();
@@ -102,7 +103,7 @@ export function repairProfile(raw: unknown): Repaired {
     ...(raw as ProfileSave), version: SAVE_VERSION, createdAt: num(raw.createdAt, 0, 1e15, d.createdAt), updatedAt: num(raw.updatedAt, 0, 1e15, d.updatedAt), characters, activeCharacter: characters.some((c) => c.id === raw.activeCharacter) ? raw.activeCharacter : characters[0]?.id ?? null,
     resources: Object.fromEntries(RESOURCE_IDS.map((r) => [r, int(obj(raw.resources)[r], 0, RESOURCE_CAP, 0)])) as ProfileSave['resources'],
     hub: { ...hub, buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, int(obj(hub.buildings)[b], 0, 3, 0)])) as ProfileSave['hub']['buildings'], sanctuary,
-      market: { ...market, seed: int(market.seed, 1, 2 ** 32, 1), items: list(market.items).flatMap((o) => { const item = repairItem(o?.item); return item && Number.isFinite(o.price) && o.price >= 0 ? [{ ...o, item, price: Math.round(o.price), sold: o.sold === true }] : []; }) } },
+      market: { ...market, seed: int(market.seed, 1, 2 ** 32, 1), items: offers(market.items), ...(isObj(market.others) ? { others: Object.fromEntries(Object.entries(market.others).filter(([k]) => ids.has(k)).map(([k, v]) => [k, offers(v)])) } : {}) } },
     story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals) },
     settings: repairSettings(raw.settings),
   };

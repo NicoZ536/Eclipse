@@ -51,14 +51,15 @@ const VICTORY_BONUS = 0.15, VICTORY_XP = 0.1;
 const byValue = (a: ItemInstance, b: ItemInstance) => rank(b.rarity) - rank(a.rarity) || b.itemLevel - a.itemLevel;
 
 /** Ist der Boss des Gebiets in diesem Lauf gefallen? Ohne `bossDown` verrät es das Geschichts-Flag, solange noch kein Sieg verbucht ist. */
-function bossFell(p: ProfileSave, run: RunState, victory: boolean): BossId | null {
+function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: BossId; on: DifficultyId } | null {
   const boss = Regions.find(run.regionId)?.boss; if (!boss) return null;
-  return victory || run.bossDown || (p.story.bosses[boss] === undefined && !!p.story.flags[`boss_${boss}`]) ? boss : null;
+  if (victory || run.bossDown) return { boss, on: run.difficulty };
+  return p.story.bosses[boss] === undefined && p.story.flags[`boss_${boss}`] ? { boss, on: 'wanderer' } : null; // das Flag nennt keinen Grad
 }
 /** Verbucht einen Bosssieg. Der erste je Schwierigkeitsgrad bringt besondere Beute im Rahmen dessen, was dort auch sonst fällt. */
-function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: BossId): { bonus: Cost; item: ItemInstance } | null {
-  const before = p.story.bosses[boss], d = level(run.difficulty); if (before !== undefined && level(before) >= d) return null;
-  p.story.bosses[boss] = run.difficulty; const area = Regions.get(run.regionId).level + DIFFICULTY[run.difficulty].level;
+function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: BossId, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
+  const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
+  p.story.bosses[boss] = on; const area = Regions.get(run.regionId).level + DIFFICULTY[on].level;
   const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= 1 ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon });
   return { bonus: { shards: 4 + d * 6, essence: 30 + d * 40 }, item };
 }
@@ -84,10 +85,10 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const found = [...loot.items].sort(byValue), n = found.length && Math.min(found.length, Math.max(1, Math.ceil(found.length * share)));
   const rescued = found.slice(0, n).map((i) => ({ ...structuredClone(i), isNew: true })), itemsLost = found.length - n;
 
-  const boss = bossFell(p, run, victory);
-  if (boss) {
-    const first = creditBoss(p, c, run, boss); c.stats.bosses++;
-    if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[run.difficulty]}: besondere Beute`); }
+  const fell = bossFell(p, run, victory);
+  if (fell) {
+    const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
+    if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
     unlocked.push(...updateUnlocks(p));
   }
   grant(p, kept);
@@ -100,12 +101,12 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   c.pity = lastLegend >= 0 ? loot.items.length - 1 - lastLegend : (c.pity ?? 0) + loot.items.length; c.stats.kills += loot.kills;
   /** Sofort abgebrochene Läufe zählen nicht: weder als Rückkehr oder Scheitern noch für neue Händlerware. */
   const real = victory || run.cleared.length > 0 || loot.xp > 0;
-  if (real) { c.stats.runs++; restockMarket(p, c); }
+  if (real) c.stats.runs++;
   if (victory) {
     c.stats.victories++; if (run.time < 600) count(p, 'swift'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
-  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained);
+  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
   for (const id of xp.learnable) { const l = learnables(c).find((x) => x.id === id)!; unlocked.push(l.archive > p.hub.buildings.archive ? `Neu ab Archiv Stufe ${l.archive}: ${l.name}` : `Im Archiv erlernbar: ${l.name}`); }
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);
