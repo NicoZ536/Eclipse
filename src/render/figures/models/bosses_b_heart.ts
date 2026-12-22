@@ -9,7 +9,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { cloth, glow, metal } from '../parts/body';
 import { chainSkin, skirt, skirtChains } from '../parts/gear';
 import { floatClips } from './bosses_b_clips';
-import { HEART_MOVES } from './bosses_b_heart_clips';
+import { HEART_CLIPS, HEART_MOVES } from './bosses_b_heart_clips';
 import { DEEP, EDGE, GLASS, GOLD, SEAM, VOID, blackSun, crystalHeart, facelessMask, glassArm, shard } from './bosses_b_heart_parts';
 import { PI, hash, jag, lerp, onto, phases, pose, relic, swell, tuck, type Fn } from './bosses_b_parts';
 
@@ -114,7 +114,7 @@ export function eclipseHeart(detail: number): FigureModel {
     for (let i = 0; i < sun.length; i++) {
       const b = sun[i]!, a = (cuts[i]! + cuts[i + 1]!) / 2, g = gap * (0.8 + 0.4 * hash(i)) + 0.012 * p.b * swell(t, 0.9, i * 1.7); pose(S, b, 0, 0.02 * swell(t, 0.9) - low, 0, tilt * (1 - fold), turn * (1 - fold) + edge * fold, roll, (1 + 0.035 * beat) * (1 + 0.1 * seal)); pose(S, b, Math.sin(a) * g, Math.cos(a) * g, 0.05 * p.b * swell(t, 0.7, i * 2), (0.34 * p.b + 0.5 * burst) * (1 - seal) * swell(t, 0.9, i), (0.34 * p.b + 0.5 * burst) * (1 - seal) * swell(t, 0.8, i * 3), (p.a * 0.02 + p.b * 0.09) * (1 - seal) * (i % 2 ? 1 : -1), S.s[b]!);
       if (dead < 1) { // Tod: jedes Stück fällt für sich und liegt am Ende flach um den Leib
-        const f = Math.min(1, Math.max(0, (c.u - 0.3 - 0.07 * ((i * 2) % 5)) / 0.38)), e = f * f; S.p[b]!.lerp(FALL.set(Math.sin(a) * 0.3, 0.05 + 0.022 * i, -0.3 - Math.cos(a) * 0.3), e); S.q[b]!.slerp(FLAT.setFromAxisAngle(AXIS, -PI / 2 + 0.05 * (i % 3 ? 1 : -1)), e); S.s[b] = lerp(S.s[b]!, 1, e);
+        const f = Math.min(1, Math.max(0, (c.u - 0.42 - 0.05 * ((i * 2) % 5)) / 0.24)), e = f * f; S.p[b]!.lerp(FALL.set(Math.sin(a) * 0.3, 0.05 + 0.022 * i, -0.3 - Math.cos(a) * 0.3), e); S.q[b]!.slerp(FLAT.setFromAxisAngle(AXIS, -PI / 2 + 0.05 * (i % 3 ? 1 : -1)), e); S.s[b] = lerp(S.s[b]!, 1, e);
       }
     }
     // Herzschein in der Sonnenmitte: leuchtet nach hinten, wo Leib und Sonne das Herz selbst verdecken; wächst je Phase
@@ -126,8 +126,8 @@ export function eclipseHeart(detail: number): FigureModel {
   // Schweben lebt: tiefes Heben und Senken, treibende Arme; bei Salve und Strahlen dreht der ganze Leib mit
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t, d = turnOf(c); if (c.clip === 'death') return; if (d.on > 0.01) P[C.root]! += d.yaw * d.on;
-    if (c.clip) return; const br = Math.sin(t * 1.5), w = Math.min(1, c.speed * 2.2); P[C.root + 3]! += 0.09 * br; P[C.root + 2]! += 0.05 * Math.sin(t * 0.7); P[C.root + 1]! += 0.16 * w; P[C.chest]! -= 0.08 * br; P[C.head]! += 0.06 * Math.sin(t * 1.5 - 0.9); P[C.head + 2]! += 0.1 * Math.sin(t * 0.6);
-    P[C.R + 1]! += 0.16 * Math.sin(t * 1.5 - 0.8); P[C.L + 1]! += 0.16 * Math.sin(t * 1.5 - 1.3); P[C.R]! -= 0.08 * br; P[C.L]! += 0.08 * br; P[C.R + 2]! -= 0.4 * w; P[C.L + 2]! -= 0.4 * w;
+    if (c.clip) return; const br = Math.sin(t * 1.5), w = Math.min(1, c.speed * 2.2); P[C.root + 3]! += 0.09 * br; P[C.root + 2]! += 0.05 * Math.sin(t * 0.7); P[C.root + 1]! += 0.3 * w; P[C.root + 3]! += 0.07 * w * Math.sin(t * 4.2); P[C.root + 2]! += 0.15 * w * Math.sin(t * 2.1); P[C.chest + 1]! += 0.22 * w * Math.sin(t * 2.1 + 0.5); P[C.head]! -= 0.22 * w; P[C.chest]! -= 0.08 * br; P[C.head]! += 0.06 * Math.sin(t * 1.5 - 0.9); P[C.head + 2]! += 0.1 * Math.sin(t * 0.6);
+    P[C.R + 1]! += 0.16 * Math.sin(t * 1.5 - 0.8); P[C.L + 1]! += 0.16 * Math.sin(t * 1.5 - 1.3); P[C.R]! -= 0.08 * br; P[C.L]! += 0.08 * br; P[C.R + 2]! -= w * (0.55 + 0.3 * Math.sin(t * 2.1)); P[C.L + 2]! -= w * (0.55 - 0.3 * Math.sin(t * 2.1));
     if (d.on > 0.01) { const k = d.on; P[C.R]! += (-0.4 - P[C.R]!) * k; P[C.R + 1]! += (0.1 - P[C.R + 1]!) * k; P[C.R + 2]! += (0.9 - P[C.R + 2]!) * k; P[C.L]! += (0.45 - P[C.L]!) * k; P[C.L + 1]! += (0.1 - P[C.L + 1]!) * k; P[C.L + 2]! += (-0.88 - P[C.L + 2]!) * k; P[C.root + 3]! += 0.2 * k; P[C.chest + 1]! += 0.5 * k; P[C.head + 1]! -= 0.7 * k; }
   };
   /** Drehwinkel, den Salve oder Strahlen gerade vorgeben, gegen die Blickrichtung; ohne beides unendlich */
@@ -135,5 +135,5 @@ export function eclipseHeart(detail: number): FigureModel {
     if (a.action?.id === 'eh_spiral' && a.action.phase === 'active') { let best: number | null = null, id = -1; for (const q of s.state.projectiles) if (q.look === 'heart_orb' && q.id > id) { id = q.id; best = q.dir; } return best === null ? Infinity : best - a.facing; }
     for (const z of s.state.zones) if (z.look === 'void_beam' && z.tags.includes('beam') && z.t < z.arm + z.life - 0.2) return z.rot - a.facing; return Infinity;
   };
-  return { key: 'eclipse_heart', geometry: part(s.finish(), sun, cuts), rig, style: 'float', height: 2.6, size: 0.95, bound: 3.4, tip: [0, 0, 0.3], extra, life, sense, moves: HEART_MOVES, clips: floatClips(), dissolve: '#c56bff', wind: 1.6, opts: { hover: 0.3, reach: 0 }, stance: { R: [-0.66, -0.55, 0.36], L: [0.62, -0.62, 0.3], dR: [-0.2, 0.1, 1], dL: [0.3, -0.1, 1], spine: [0.0, 0, 0], chest: [-0.06, 0.06, 0], head: [0.14, 0.02, 0.05] } };
+  return { key: 'eclipse_heart', geometry: part(s.finish(), sun, cuts), rig, style: 'float', height: 2.6, size: 0.95, bound: 3.4, tip: [0, 0, 0.3], extra, life, sense, moves: HEART_MOVES, clips: { ...floatClips(), ...HEART_CLIPS }, dissolve: '#c56bff', wind: 1.6, opts: { hover: 0.3, reach: 0 }, stance: { R: [-0.66, -0.55, 0.36], L: [0.62, -0.62, 0.3], dR: [-0.2, 0.1, 1], dL: [0.3, -0.1, 1], spine: [0.0, 0, 0], chest: [-0.06, 0.06, 0], head: [0.14, 0.02, 0.05] } };
 }
