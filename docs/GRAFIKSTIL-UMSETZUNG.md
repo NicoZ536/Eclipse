@@ -34,6 +34,15 @@ Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; ein
 - **Abweichung von „Sichtfreiheit“ (Wunsch des Auftraggebers nach dem Spielen):** Nichts schrumpft oder rückt mehr. Bäume, Säulen, Bögen, Mauern, Häuser und Tore behalten immer Form, Größe und Platz. Nur wo sie Held, Mitspieler oder nahe Gegner verdecken, öffnet sich weich ein Sichtfenster: Die Fläche dünnt zur Mitte auf Stichlinien in Schraffurrichtung aus, Fuß, Tuschekontur und Schatten bleiben stehen. Keine Transparenz.
 - Schriften: Cinzel (Überschriften), Alegreya Sans (Text), lokal gebündelt, Lizenzdatei beilegen.
 
+## Bewegung der Umgebung
+- Was lebt, bewegt sich: Feuer, Stoff, Ketten, Laternen, Rauch, Kristalle, Runen, Glut, Wasser, Pflanzen. Totes Material (Fels, Mauer, Kiste, Knochen) steht still, damit jede andere Regung am Boden Gegner oder Gefahr bedeutet.
+- Eine Quelle: Der Anstrich eines Teils trägt `move` (`src/render/core/move.ts`), der Vertexschritt rechnet daraus die Lage. Keine zusätzlichen Zeichenaufrufe, Lichter oder Rechenarbeit je Bild auf dem Hauptfaden.
+- Fest bleibt, was befestigt ist: Flammen am Fuß, Tuch an der Stange, Laternen am Haken. Zusammenstoßende Teile bekommen dieselbe Funktion, sonst reißt die Naht.
+- Die Phase kommt aus dem Ort und dem Teil, Nachbarn laufen nie im Gleichtakt. Feuer und sein Licht atmen mit demselben Takt.
+- Ausschlag höchstens 17 cm, weil der gespeicherte Schatten stehen bleibt. Rauch, Funken und Sporen werfen keinen Schatten.
+- Stichlinien wandern nicht: Helligkeit ändert sich nur auf leuchtenden Flächen, bei Metall und Wasser über den Glanz.
+- „Weniger Bewegung“ dämpft alles gemeinsam (`motion` in `core/world.ts`). `tests/render.motion.test.ts` hält je Art fest, was sich bewegen muss.
+
 ## Abnahme
 Je Gebiet, Klasse, Gegner und Boss ein Bild bei 852 × 393 gegen die Abschnitte 2 bis 12 der Vorgabe prüfen. Die Leistungsziele für Safari auf dem iPhone gelten weiter:
 Bei „Niedrig“ darf die Schraffur vereinfacht werden, Kontur, zwei Lichtstufen, Farben und Gefahrenflächen bleiben.
