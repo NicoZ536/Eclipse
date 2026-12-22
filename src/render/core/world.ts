@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
+import { MOVE_GLSL } from './move';
 
 /** Höchstzahl gleichzeitiger Sichtfenster */
 export const SIGHT_MAX = 6;
 
 /** Von allen Umgebungsmaterialien geteilte Uniforms. */
+/** Bewegung der Welt: 1, bei „Weniger Bewegung“ CALM; ein Wert für Spielwelt und Menüszenen */
+export const motion = { value: 1 };
 export function createWorldUniforms() {
   return {
-    uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFocus: { value: new THREE.Vector3() },
+    uTime: { value: 0 }, uMotion: motion, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFocus: { value: new THREE.Vector3() },
     /** Sichtfenster, siehe sight.ts. A: Bildlage (Tangenten) und Kehrwerte der Halbachsen; B: Richtung zur Kamera am Boden, Ebene der Figur darauf, Öffnung 0..1 */
     uWinA: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) }, uWinB: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) },
     uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null }, /** Randabstand: (r-0.5)*16 m, positiv = Füllung */ uEdgeMap: { value: null as THREE.Texture | null },
@@ -16,15 +19,17 @@ export function createWorldUniforms() {
     uHeroGlow: { value: new THREE.Color(0.25, 0.32, 0.5) }, uRim: { value: new THREE.Color(0.2, 0.3, 0.5) }, uMoon: { value: new THREE.Vector3(0.4, 0.8, -0.3) }, uMoonCol: { value: new THREE.Color(1, 1, 1) }, /** 1 = Randlinien aus dem Blickwinkel, wenn kein Kantenpass läuft (Niedrig) */ uRimInk: { value: 0 }, /** gebackene Sonnenschatten, nur ohne Schattenkarte */ uShadeMap: { value: null as THREE.Texture | null }, uShadeK: { value: 0 },
   };
 }
+/** Anteil der Weltbewegung, der bei „Bewegung verringern“ bleibt: Feuer lebt noch, nichts schwingt mehr aus */
+export const CALM = 0.3;
 export type WorldUniforms = ReturnType<typeof createWorldUniforms>;
 
 /** Gemeinsame GLSL-Funktionen: Lichtkarte, Heldenlicht, Nebel. */
 export const WORLD_GLSL = /* glsl */`
-uniform float uTime; uniform vec3 uHero,uHero2,uFocus; uniform sampler2D uLightMap,uDetail,uShadeMap; uniform vec2 uMapInv; uniform float uShadeK; uniform vec3 uFogCol,uFogDeep,uAccent,uHeroGlow,uRim,uMoon,uMoonCol; uniform vec4 uFogP,uMood,uArena;
+uniform float uTime,uMotion; uniform vec3 uHero,uHero2,uFocus; uniform sampler2D uLightMap,uDetail,uShadeMap; uniform vec2 uMapInv; uniform float uShadeK; uniform vec3 uFogCol,uFogDeep,uAccent,uHeroGlow,uRim,uMoon,uMoonCol; uniform vec4 uFogP,uMood,uArena;
 /* Licht hat eine Form: Lichtkarte in Stufen mit klarem, leicht unruhigem Rand statt weichem Schein */
 vec3 worldLight(vec3 p,vec3 n){
  vec4 l=texture2D(uLightMap,(p.xz+n.xz*.6)*uMapInv);
- float fl=1.-l.a*(.16+.1*sin(uTime*11.+p.x*.21)+.08*sin(uTime*17.3+p.z*.17));
+ float fl=1.-l.a*uMotion*(.16+.1*sin(uTime*11.+p.x*.21)+.08*sin(uTime*17.3+p.z*.17));
  vec3 c=l.rgb*fl*exp(-max(0.,p.y-2.4)*.3); float m=max(c.r,max(c.g,c.b));
  if(m>.02){ float q=m*(.86+.28*texture2D(uDetail,p.xz*.11).a),e=.05+fwidth(q); float s=.1*smoothstep(.09-e*.3,.09+e*.3,q)+.2*smoothstep(.26-e*.6,.26+e*.6,q)+.4*smoothstep(.7-e,.7+e,q)+.8*smoothstep(1.8-e*2.,1.8+e*2.,q); c*=s*(.75+.25*n.y)/m; }
  vec2 d=uHero.xz-p.xz; c+=uHeroGlow*exp(-dot(d,d)*.03)*.6;
@@ -76,8 +81,8 @@ float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,out float m){ vec2 w=sightAt(t,p);
  m=w.y*smoothstep(-.04,${fine ? '.44' : '.3'},w.x+n*smoothstep(.75,.3,w.x))*smoothstep(.4,.75,p.y+n*.5); float k=sightInk(c*.5,${fine ? 'm' : 'm>.7?1.:m'});
  return k*(gl_FrontFacing?1.:1.-smoothstep(.05,.25,m)); }
 `;
-/** Wind auf Weltlage wP mit Anker wA; k = Nachgiebigkeit (aMat.y) */
-export const WIND_GLSL = 'float ph=wA.x*.35+wA.z*.27; float g=.5+.5*sin(uTime*.55+wA.x*.05+wA.z*.07); wP.xz+=vec2(sin(uTime*1.3+ph+wP.y*.4),cos(uTime*1.05+ph*1.3))*aMat.y*(.35+.65*g)*uMood.w+vec2(sin(uTime*5.1+wP.x*2.+wP.z),0.)*aMat.y*.12;';
+/** Wind auf Weltlage wP mit Anker wA; k = Nachgiebigkeit (aMat.y). Böen ziehen als Wellen über die Karte: dazwischen fast still, in der Böe deutlich, mit leichter Neigung in Zugrichtung. */
+export const WIND_GLSL = 'float ph=wA.x*.35+wA.z*.27; float g=.5+.5*sin(uTime*.7-wA.x*.17-wA.z*.11+1.3*sin(uTime*.23+wA.z*.04)); g*=g; wP.xz+=(vec2(sin(uTime*1.5+ph+wP.y*.4),cos(uTime*1.2+ph*1.3))*(.45+1.25*g)+vec2(.5,.3)*g)*aMat.y*uMood.w+vec2(sin(uTime*5.1+wP.x*2.+wP.z),cos(uTime*4.3+wP.z*2.3-wP.x))*aMat.y*(.1+.16*g)*uMotion;';
 export interface WorldMatOpts { /** Sichtfenster: Fläche dünnt vor verdeckten Figuren aus. Enthält `discard`, darum nur für Dinge, in denen gerade eines offen steht: Es nimmt Apple-Chips das frühe Verwerfen verdeckter Flächen */ hole?: boolean; /** hohes Ding ohne offenes Fenster: weicht Figuren nicht aus */ firm?: boolean; /** Sichtfenster fein: Linien über Mehrfachabtastung geglättet, unregelmäßige Enden */ smooth?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
 
 /**
@@ -88,7 +93,7 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
   const m = new THREE.MeshLambertMaterial({ side: o.side ?? THREE.FrontSide, fog: false, transparent: !!o.transparent, alphaToCoverage: !!o.hole && !!o.smooth });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, engraveUniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN; uniform float uTime; uniform vec4 uMood; ${o.ground || o.hole || o.firm ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.vhead ?? ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor,vEng,vEngN; uniform float uTime; uniform vec4 uMood; ${o.ground ? '' : MOVE_GLSL} ${o.ground || o.hole || o.firm ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.vhead ?? ''}`)
       .replace('#include <project_vertex>', `vec4 wP=vec4(transformed,1.); vec3 wN=objectNormal; vec3 wA=vec3(0.);
 #ifdef USE_BATCHING
  wP=batchingMatrix*wP; wN=mat3(batchingMatrix)*wN; wA=batchingMatrix[3].xyz;
@@ -100,7 +105,16 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  wP=modelMatrix*wP; wN=normalize(mat3(modelMatrix)*wN);
  ${o.local ? 'vEng=transformed; vEngN=objectNormal;' : 'vEng=wP.xyz; vEngN=wN;'}
  ${o.ground ? '' : `vCol=aCol.rgb*aCol.rgb; vTone=aCol.a*1.25; vSurf=aMat; vDuv=aUv*32.;
- if(aMat.y>0.){ ${WIND_GLSL} }`}
+ if(aMat.y>0.){ ${WIND_GLSL} }
+ if(aMove.x>0.){ mat3 mM=mat3(modelMatrix); vec3 mA=wA;
+#ifdef USE_BATCHING
+  mM=mM*mat3(batchingMatrix);
+#elif defined(USE_INSTANCING)
+  mM=mM*mat3(instanceMatrix);
+#else
+  mA=modelMatrix[3].xyz;
+#endif
+  if(aMove.x>.0412){ vec2 sh=moveShine(mA); if(aMat.x>.5) vCol*=1.+sh.x*(2.2*sh.y-.6); else vSurf.x+=sh.x*sh.y*.6; } else moveVert(wP.xyz,wN,mA,mM,aUv*32.); }`}
  ${o.ground || o.hole || o.firm ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
  ${o.vertex ?? ''}
  vWPos=wP.xyz; vWNor=wN; vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`);
@@ -109,7 +123,7 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  vec3 wNor=normalize(vWNor)*(gl_FrontFacing?1.:-1.); vec3 glowAdd=vec3(0.); float glossK=0.,toneK=1.,inkK=0.,hatchK=${(o.hatch ?? 1).toFixed(2)}; vec3 alb=vec3(1.);
  ${o.ground ? o.fragColor ?? '' : `int sf=int(vSurf.z*255./40.+.5); vec4 dt=texture2D(uDetail,vDuv*(sf==2?.45:sf==1?.36:.8)); float dk=1.;
  if(sf==1) dk=(.62+.72*dt.r)*(1.-.45*dt.g); else if(sf==2) dk=.5+.95*dt.b; else if(sf==3) dk=.72+.5*dt.a; else if(sf==4) dk=.7+.5*dt.r*dt.b+.2; else if(sf==5) dk=.75+.4*dt.b;
- if(sf==3) wNor=normalize(mix(wNor,vec3(0.,1.,0.),.45)); dk=mix(dk,1.,vSurf.x); alb=vCol; toneK=vTone*mix(1.,dk,.75); inkDots=(sf==1||sf==3)?1.:0.; inkK=sf==1?dt.g*.75:sf==2?smoothstep(.4,.16,dt.b)*.55:0.; diffuseColor.rgb=vec3(1.); float gl=vSurf.x; if(gl>.01){ float fk=vSurf.w>.9?(.86+.14*sin(uTime*13.+vWPos.x*3.)*sin(uTime*7.7+vWPos.z*2.)):(.88+.12*sin(uTime*1.6+vWPos.x*.7+vWPos.z*.6)); glowAdd=(vCol+vCol.brg*.04+.06*gl)*gl*fk*1.9; }
+ if(sf==3) wNor=normalize(mix(wNor,vec3(0.,1.,0.),.45)); dk=mix(dk,1.,vSurf.x); alb=vCol; toneK=vTone*mix(1.,dk,.75); inkDots=(sf==1||sf==3)?1.:0.; inkK=sf==1?dt.g*.75:sf==2?smoothstep(.4,.16,dt.b)*.55:0.; diffuseColor.rgb=vec3(1.); float gl=vSurf.x; if(gl>.01){ float fk=vSurf.w>.9?(.86+.14*sin(uTime*13.+vWPos.x*3.)*sin(uTime*7.7+vWPos.z*2.)*uMotion):(.88+.12*sin(uTime*1.6+vWPos.x*.7+vWPos.z*.6)); glowAdd=(vCol+vCol.brg*.04+.06*gl)*gl*fk*1.9; }
  glossK=max(vSurf.w*(1.-gl),uFogP.w*.5*max(0.,wNor.y)*(sf==3?.3:1.)); if(sf==4) glossK=max(glossK,.45);
  ${o.fragColor ?? ''}`}`)
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(wNor,0.)).xyz);')

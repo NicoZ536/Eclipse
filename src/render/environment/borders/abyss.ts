@@ -19,6 +19,7 @@ ExtraDefs.be_edge = { n: 5, build(k, v) {
 } };
 /** schwebende Brocken: Deckel bewusst dunkler als begehbare Platten. 0 bis 2 groß und zerklüftet, 3 und 4 kleine Begleiter */
 ExtraDefs.be_chunk = { n: 5, tall: true, build(k, v) {
+  k.g.motion = { kind: 'hover', a: v < 3 ? 0.09 : 0.06, d: v < 3 ? 0.45 : 0.7 }; /* schwebt sehr langsam */
   const c = cut(k), r = [1.5, 1.9, 1.25, 0.6, 0.42][v]!, far = (d: number): Paint => (c ? k.stone({ topAmt: 0.1, c: shade(k.t.stone, -0.42 + d), lo: k.t.fogDeep, vary: 0.08, edge: 0.3 }) : k.rock({ c: shade(k.t.rock, -0.1 + d) })), P = far(0);
   k.add(floe(r, r * [0.7, 0.55, 0.9, 0.8, 0.7][v]!, 0, 0.3, r * [1.7, 1.1, 2.4, 1.5, 2.2][v]!, v * 7 + 1, v < 3 ? 11 : 7).map((x, y, z) => [x + y * 0.12, y, z]), { ...P, y0: -r * 2, y1: 0 });
   if (v < 3) { if (c) k.block(r * 0.8, 0.14, r * 0.5, r * 0.18, -0.03, -r * 0.1, far(0.06), { bevel: 0.03, ry: 0.4 + v, rz: 0.05 }); for (let i = 0; i < 2; i++) { const a = i * 2.6 + v, s = k.rnd(0.14, 0.26); k.add(floe(s, s, -r * k.rnd(0.5, 1.4), s, s * 2, i + v * 3, 6).move(Math.sin(a) * r * 1.3, 0, Math.cos(a) * r * 1.1), P); } }

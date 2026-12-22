@@ -1,3 +1,4 @@
+import { lick, spread } from '../../core/move';
 import { SURF, type Paint } from '../../geo/Geo';
 import { ico, lathe, Part, plate, tube, type V3 } from '../../geo/Part';
 import type { Kit } from '../kit';
@@ -18,9 +19,10 @@ function priestess(k: Kit, x: number, y: number, z: number, s: number, paint: Pa
 }
 /** Flammenzungen der Seelen: gestaffelte, gedrehte Blätter mit hellem Kern */
 function soulFlame(k: Kit, x: number, y: number, z: number, s: number, n = 5) {
+  /* Seelenfeuer brennt ruhig: halbes Tempo, weiter Schwung */ const calm = (h: number, ph: number) => lick(y, h, h * 0.13, ph + x * 0.2, 0.42);
   const tongue = (h: number, w: number, bend: number) => plate([[-w * 0.4, 0], [w * 0.4, 0], [w * 0.62, h * 0.24], [w * 0.46 + bend * 0.3, h * 0.5], [w * 0.1 + bend, h], [-w * 0.2 + bend * 0.4, h * 0.6], [-w * 0.62, h * 0.3]], w * 0.35, w * 0.1);
-  for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832; k.add(tongue(s * k.rnd(0.75, 1.05), s * 0.36, s * 0.12).rotY(a + 1).move(x + Math.sin(a) * s * 0.24, y, z + Math.cos(a) * s * 0.24), k.glow(i % 2 ? '#1f58c0' : '#2f7ae0', 1, { flicker: true })); }
-  const p = tongue(s * 1.7, s * 0.52, s * 0.14); p.add(p.clone().rotY(1.57)); k.add(p.rotY(0.4).move(x, y, z), k.glow('#3f8cec', 1, { flicker: true })); k.add(ico(s * 0.17, 0).scale(1, 1.9, 1).move(x, y + s * 0.4, z), k.glow('#bfe0ff', 1));
+  for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, h = s * k.rnd(0.75, 1.05); k.add(tongue(h, s * 0.36, s * 0.12).rotY(a + 1).move(x + Math.sin(a) * s * 0.24, y, z + Math.cos(a) * s * 0.24), k.glow(i % 2 ? '#1f58c0' : '#2f7ae0', 1, { flicker: true, move: calm(h, i * 0.31) })); }
+  const p = tongue(s * 1.7, s * 0.52, s * 0.14); p.add(p.clone().rotY(1.57)); k.add(p.rotY(0.4).move(x, y, z), k.glow('#3f8cec', 1, { flicker: true, move: calm(s * 1.7, 0.5) })); k.add(ico(s * 0.17, 0).scale(1, 1.9, 1).move(x, y + s * 0.4, z), k.glow('#bfe0ff', 1, { move: calm(s * 1.7, 0.5) })); if (s > 0.4) k.sparks(4, x, y + s * 0.8, z, { r: s * 0.35, h: s * 2.2, s: 0.03, c: '#9fd0ff', slow: true });
 }
 function brazier(k: Kit, x: number, y: number, z: number, r: number, pal: Pal, v: number, tip = 0) {
   group(k, { x, y, z, rz: tip }, (q) => { q.add(lathe([[r * 0.7, 0], [r * 0.62, 0.12], [r * 0.3, 0.22], [r * 0.26, 0.5], [r * 0.42, 0.6], [r * 0.95, 0.78], [r * 1.08, 0.96], [r * 0.94, 0.96], [r * 0.7, 0.86]], 12, 0.05), v > 2 ? pal.gold : v ? pal.trim : pal.stoneB); if (v > 1) for (let i = 0; i < 6; i++) { const a = i * 1.0472; q.add(ico(0.06, 0).move(Math.sin(a) * r * 1.06, 0.88, Math.cos(a) * r * 1.06), v > 2 ? q.glow(SOUL, 1) : pal.iron); } });
@@ -28,7 +30,7 @@ function brazier(k: Kit, x: number, y: number, z: number, r: number, pal: Pal, v
 /** halbrundes Wasserbecken mit Überlauf */
 function basin(k: Kit, x: number, z: number, r: number, y: number, pal: Pal, v: number) {
   k.add(lathe([[r * 0.8, 0], [r * 0.9, 0.12], [r, 0.4], [r * 1.06, 0.5], [r * 0.9, 0.52], [r * 0.84, 0.4]], 12).move(x, y, z), pal.trim); if (!v) return;
-  k.add(lathe([[r * 0.86, 0.42], [0.01, 0.43]], 12).move(x, y, z), { c: '#93a6bc', lo: '#8498b0', vivid: true, gloss: 1, vary: 0.05, glow: v > 2 ? 0.2 : 0.08 }); for (const q of [0.62, 0.34]) k.add(tube(Array.from({ length: 11 }, (_, i) => [x + Math.sin(i * 0.6283) * r * q, y + 0.44, z + Math.cos(i * 0.6283) * r * q] as V3), [0.014], 3), { c: '#eaf6ff', lo: '#eaf6ff', glow: 0.3 });
+  k.add(lathe([[r * 0.86, 0.42], [0.01, 0.43]], 12).move(x, y, z), { c: '#93a6bc', lo: '#8498b0', vivid: true, gloss: 1, vary: 0.05, glow: v > 2 ? 0.2 : 0.08, move: spread(0.35, 0.7, x, z, 1.1) }); for (const q of [0.62, 0.34]) k.add(tube(Array.from({ length: 11 }, (_, i) => [x + Math.sin(i * 0.6283) * r * q, y + 0.44, z + Math.cos(i * 0.6283) * r * q] as V3), [0.014], 3), { c: '#eaf6ff', lo: '#eaf6ff', glow: 0.3, move: { kind: 'shine', a: 0.9, d: 0.7, ph: q * r * 1.1 } });
   if (v > 1) { k.add(lathe([[0.1, 0.2], [0.09, 0.66], [0.26, 0.78], [0.3, 0.86], [0.2, 0.84]], 8).move(x, y, z), pal.trim); crystal(k, x, y + 0.82, z, 0.34, 0.1, '#9fd4ff', 0, 0, v > 2 ? 1 : 0.6); }
 }
 const candles = (k: Kit, x: number, y: number, z: number, n: number, lit: boolean) => { for (let i = 0; i < n; i++) { const a = i * 2.4, d = 0.1 + 0.07 * i; k.candle(x + Math.sin(a) * d, y, z + Math.cos(a) * d, k.rnd(0.14, 0.42), lit); } };

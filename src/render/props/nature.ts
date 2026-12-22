@@ -1,3 +1,4 @@
+import { type Move } from '../core/move';
 import { blade, box, ico, lathe, Part, tube, type V3 } from '../geo/Part';
 import { SURF } from '../geo/Geo';
 import { noise3 } from '../core/noise';
@@ -33,7 +34,8 @@ def('mushroom_glow', 3, (k, v) => {
     k.add(tube([[x, -0.03, z], [x + lx * 0.4, h * 0.5, z], [x + lx, h, z]], [r * 0.26, r * 0.17, r * 0.2], 6), { c: '#d6d8cc', lo: '#4a5a66', surf: SURF.plain });
     // Hut: farbige Kuppel mit Falten, darunter leuchtender Lamellenrand
     const at = (p: Part) => p.rotZ(tz).move(x + lx, h, z); k.add(at(lathe([[r, -r * 0.1], [r * 0.93, r * 0.16], [r * 0.62, r * 0.46], [r * 0.2, r * 0.72], [0, r * 0.76]], sd, 0.07, false)), { c: dark, lo: '#0c1836', vivid: true, glow: 0.3, vary: 0.05, edge: 0.5, smooth: big, surf: SURF.plain, y0: h - r * 0.7, y1: h + r * 0.5 });
-    k.add(at(lathe([[r * 0.15, 0], [r * 0.9, -r * 0.16], [r * 1.06, -r * 0.12], [r * 0.99, r * 0.0]], sd, 0.07, false)), k.glow(c, 0.95)); if (big) for (let q = 0; q < 5; q++) { const b = q * 2.4 + i, e = r * (0.3 + (q % 3) * 0.17), y = r * (0.76 - (e / r) ** 2 * 0.62); k.add(at(lathe([[r * 0.085, 0], [r * 0.05, r * 0.05], [0, r * 0.055]], 5, 0, false).move(Math.sin(b) * e, y, Math.cos(b) * e)), { c: '#f2f6ee', vivid: true, vary: 0, edge: 0, noAo: true }); } }
+    k.add(at(lathe([[r * 0.15, 0], [r * 0.9, -r * 0.16], [r * 1.06, -r * 0.12], [r * 0.99, r * 0.0]], sd, 0.07, false)), k.glow(c, 0.95, { move: { kind: 'shine', a: 0.55, d: 0.5, ph: i * 0.31 } })); if (big) for (let q = 0; q < 5; q++) { const b = q * 2.4 + i, e = r * (0.3 + (q % 3) * 0.17), y = r * (0.76 - (e / r) ** 2 * 0.62); k.add(at(lathe([[r * 0.085, 0], [r * 0.05, r * 0.05], [0, r * 0.055]], 5, 0, false).move(Math.sin(b) * e, y, Math.cos(b) * e)), { c: '#f2f6ee', vivid: true, vary: 0, edge: 0, noAo: true }); } }
+  k.sparks(4, 0, 0.35, 0, { r: 0.55, h: 1, s: 0.026, c, slow: true });
 });
 def('roots', 3, (k, v) => {
   for (let i = 0; i < 7; i++) { const a = i * 0.9 + v * 0.7, big = i < 3, x = k.rnd(-0.35, 0.35), z = k.rnd(-0.35, 0.35), l = k.rnd(1, 1.5) * (big ? 1.25 : 0.9), h = k.rnd(0.22, 0.42) * (big ? 1.2 : 0.8), bend = k.rnd(-0.9, 0.9), path: V3[] = [], rad: number[] = [];
@@ -43,14 +45,14 @@ def('roots', 3, (k, v) => {
 def('reeds', 3, (k, v) => { const p = new Part(); for (let i = 0; i < 18 + v * 3; i++) { const a = i * 2.4, d = 0.05 + Math.sqrt(i) * 0.11, b = blade(k.rnd(0.75, 1.35), 0.1, k.rnd(0.35, 0.95), 3, 0.15); p.add(b.rotY(a + k.rnd(-0.5, 0.5)).move(Math.sin(a) * d, -0.08, Math.cos(a) * d)); } k.add(p, k.leaf({ c: mixHex(k.t.leafA, k.t.leafB, 0.7), y0: -0.5, y1: 1, sway: 0.07, smooth: true })); for (let i = 0; i < 4 + v; i++) { const a = i * 1.9 + v, x = Math.sin(a) * 0.3, z = Math.cos(a) * 0.3, h = k.rnd(1.1, 1.55), q = k.rnd(-0.12, 0.12); k.add(tube([[x, 0, z], [x + q, h, z]], [0.022, 0.016], 3), k.leaf({ c: k.t.leafB, y0: -2, sway: 0.07 })); k.add(tube([[x + q, h, z], [x + q, h + 0.05, z], [x + q, h + 0.27, z], [x + q, h + 0.31, z]], [0.02, 0.062, 0.058, 0.02], 6), { c: '#96683c', lo: '#4a2f18', sway: 0.07, surf: SURF.plain }); } });
 /** Dornenhecke: überkreuzte dunkle Ruten mit fahlen Stacheln, hüfthoch und dicht. Sie sperrt, also darf sie nicht im Gras verschwinden. */
 def('thorns', 3, (k, v) => {
-  const cane = k.bark({ c: '#86586e', lo: '#241430', topAmt: 0, edge: 0.95, vary: 0.12 }), sharp = new Part();
+  const cane = k.bark({ c: '#86586e', lo: '#241430', topAmt: 0, edge: 0.95, vary: 0.12 }), sharp = new Part(), bend: Move = { kind: 'hang', a: (_, y) => 0.045 * Math.max(0, y) ** 1.5, d: 0.8 };
   k.add(leafCap(0.5, 0.3, 12, 0.12, v + 40).move(0, 0.04, 0), k.leaf({ c: '#453548', lo: '#140d1c', smooth: true, sway: 0, y0: 0, y1: 0.7 }));
   for (let i = 0; i < 8; i++) {
     const a = i * 2.4 + v * 0.9, b = a + 3.14 + k.rnd(-0.7, 0.7), h = k.rnd(0.84, 1.08) * (i < 5 ? 1 : 0.66), r = 0.46, path: V3[] = [];
     for (let j = 0; j <= 6; j++) { const t = j / 6, q = Math.sin(t * 3.14) ** 0.7, w = 0.16 * Math.sin(t * 6.283) * (i % 2 ? 1 : -1); path.push([Math.sin(a) * r * (1 - t) + Math.sin(b) * r * t + Math.cos(a) * w, q * h - 0.08, Math.cos(a) * r * (1 - t) + Math.cos(b) * r * t - Math.sin(a) * w]); }
-    k.add(tube(path, [0.095, 0.085, 0.075, 0.065, 0.055, 0.04, 0.02].map((q) => q * (i < 5 ? 1 : 0.8)), 6, 0.2, i), cane);
+    k.add(tube(path, [0.095, 0.085, 0.075, 0.065, 0.055, 0.04, 0.02].map((q) => q * (i < 5 ? 1 : 0.8)), 6, 0.2, i), { ...cane, move: bend });
     for (let j = 1; j < 6; j++) { const [x, y, z] = path[j]!, s = k.rnd(0.22, 0.36); sharp.add(lathe([[0.055, 0], [0.032, s * 0.5], [0, s]], 4, 0, false).rotX(k.rnd(0.3, 1.1)).rotY(i * 1.7 + j * 2.4).move(x, y, z)); }
   }
-  k.add(sharp, { c: k.t.bone, lo: '#6a4a4e', vary: 0.1, edge: 0.6, surf: SURF.plain });
+  k.add(sharp, { c: k.t.bone, lo: '#6a4a4e', vary: 0.1, edge: 0.6, surf: SURF.plain, move: bend });
 });
-def('vines', 2, (k, v) => { for (let i = 0; i < 6; i++) { const a = i * 1.05 + v, l = k.rnd(0.9, 1.7), pts: V3[] = []; for (let j = 0; j <= 4; j++) { const t = j / 4; pts.push([Math.sin(a + t * 1.4) * l * t, 0.05 + Math.sin(t * 6 + i) * 0.06, Math.cos(a + t * 1.4) * l * t]); } k.add(tube(pts, [0.05, 0.045, 0.035, 0.025, 0.01], 4, 0.2, i), k.bark()); k.add(leafString(pts, 0.2, 0.26, () => k.r.next(), 0.15), k.leaf({ sway: 0, y0: -0.1, y1: 0.2 })); } });
+def('vines', 2, (k, v) => { for (let i = 0; i < 6; i++) { const a = i * 1.05 + v, l = k.rnd(0.9, 1.7), pts: V3[] = []; for (let j = 0; j <= 4; j++) { const t = j / 4; pts.push([Math.sin(a + t * 1.4) * l * t, 0.05 + Math.sin(t * 6 + i) * 0.06, Math.cos(a + t * 1.4) * l * t]); } k.add(tube(pts, [0.05, 0.045, 0.035, 0.025, 0.01], 4, 0.2, i), k.bark()); k.add(leafString(pts, 0.2, 0.26, () => k.r.next(), 0.15), k.leaf({ sway: 0, y0: -0.1, y1: 0.2, move: { kind: 'canopy', a: (x, y, z) => 0.03 * Math.min(1, Math.hypot(x, z)) * Math.min(1, Math.max(0, y) * 8), ph: i * 0.17 } })); } });

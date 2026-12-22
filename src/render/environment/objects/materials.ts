@@ -71,7 +71,7 @@ export interface Materials { /** tall: hoch genug, um Figuren zu verdecken (Sich
 
 export function createMaterials(ctx: EnvCtx): Materials {
   const pool = new Map<string, Solid[]>(), fxPool = new Map<FxKind, FxMat[]>(), all: THREE.Material[] = [], keyOf = new Map<Solid | FxMat, string>(), warm = new THREE.Group(), dot = new THREE.BufferGeometry(); warm.visible = false;
-  for (const [n, c] of [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 4], ['aMat', 4], ['aUv', 2], ['aC', 4]] as const) dot.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
+  for (const [n, c] of [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 4], ['aMat', 4], ['aMove', 4], ['aUv', 2], ['aC', 4]] as const) dot.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
   const M: Materials = {
     warm,
     solid(o = {}) {

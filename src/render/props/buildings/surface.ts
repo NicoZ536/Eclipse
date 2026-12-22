@@ -1,3 +1,4 @@
+import { type Move } from '../../core/move';
 import type { Paint } from '../../geo/Geo';
 import { Part, type V3 } from '../../geo/Part';
 import type { Kit } from '../kit';
@@ -74,13 +75,16 @@ export function sheet(k: Kit, f: Surf, paint: Paint, u: [number, number], v: [nu
 }
 /** Gestreiftes Vordach mit Zackenbehang. top/front: linke und rechte Ecke; hang = Länge des Behangs. */
 export function awning(k: Kit, tl: V3, tr: V3, fl: V3, fr: V3, n: number, a: Paint, b: Paint, o: { sag?: number; hang?: number; torn?: number; ribs?: number } = {}) {
-  const sag = o.sag ?? 0.16, hang = o.hang ?? 0.34, nv = 4, ps = [new Part(), new Part()], P = (s: number, t: number): V3 => { const q = lerp3(lerp3(tl, tr, s), lerp3(fl, fr, s), t); const rib = o.ribs ? Math.abs(Math.sin(s * Math.PI * o.ribs)) : 1; q[1] -= Math.sin(t * Math.PI) * sag * (0.4 + 0.6 * rib) + rib * sag * 0.35 * t; return q; };
+  const sag = o.sag ?? 0.16, hang = o.hang ?? 0.34, nv = 4, ps = [new Part(), new Part()], flaps = [new Part(), new Part()], P = (s: number, t: number): V3 => { const q = lerp3(lerp3(tl, tr, s), lerp3(fl, fr, s), t); const rib = o.ribs ? Math.abs(Math.sin(s * Math.PI * o.ribs)) : 1; q[1] -= Math.sin(t * Math.PI) * sag * (0.4 + 0.6 * rib) + rib * sag * 0.35 * t; return q; };
   for (let i = 0; i < n; i++) {
     const p = ps[i % 2]!, s0 = i / n, s1 = (i + 1) / n, W = Math.hypot(tr[0] - tl[0], tr[2] - tl[2]) / n, base = p.v.length / 3, cut = o.torn && k.r.chance(o.torn) ? k.r.int(1, 3) : nv;
     for (let j = 0; j <= cut; j++) { p.vert(...P(s0, j / nv)); p.vert(...P(s1, j / nv)); }
     for (let j = 0; j < cut; j++) { const q = base + j * 2; p.quad(q, q + 2, q + 3, q + 1, [0, j * 0.4, 0, (j + 1) * 0.4, W, (j + 1) * 0.4, W, j * 0.4]); }
-    if (cut < nv) continue; const L = P(s0, 1), R = P(s1, 1), M = lerp3(L, R, 0.5), e = base + nv * 2, h = hang * k.rnd(0.9, 1.1), out = norm([(fl[0] + fr[0] - tl[0] - tr[0]) / 2, 0, (fl[2] + fr[2] - tl[2] - tr[2]) / 2]), D = (q: V3, y: number, w: number) => p.vert(q[0] + out[0] * w, q[1] - y, q[2] + out[2] * w);
-    const c = D(L, h * 0.62, 0.04), d = D(R, h * 0.62, 0.04), m = D(M, h, 0.07); p.quad(e, c, d, e + 1, [0, 0, 0, h, W, h, W, 0]); p.tri(c, m, d, [0, h, W / 2, h * 1.4, W, h]);
+    if (cut < nv) continue; const L = P(s0, 1), R = P(s1, 1), M = lerp3(L, R, 0.5), h = hang * k.rnd(0.9, 1.1), out = norm([(fl[0] + fr[0] - tl[0] - tr[0]) / 2, 0, (fl[2] + fr[2] - tl[2] - tr[2]) / 2]), f = flaps[i % 2]!, D = (q: V3, y: number, w: number) => f.vert(q[0] + out[0] * w, q[1] - y, q[2] + out[2] * w);
+    const c = D(L, h * 0.62, 0.04), d = D(R, h * 0.62, 0.04), m = D(M, h, 0.07); const l0 = D(L, 0, 0), r0 = D(R, 0, 0); f.quad(l0, c, d, r0, [0, 0, 0, h, W, h, W, 0]); f.tri(c, m, d, [0, h, W / 2, h * 1.4, W, h]);
   }
-  k.add(ps[0]!, a); k.add(ps[1]!, b);
+  // Bahnen heben sich zwischen den Stangen, der gezackte Überhang flattert unter der Vorderkante
+  const ex = (fl[0] + fr[0] - tl[0] - tr[0]) / 2, ez = (fl[2] + fr[2] - tl[2] - tr[2]) / 2, run = ex * ex + ez * ez || 1, mx = (tl[0] + tr[0]) / 2, mz = (tl[2] + tr[2]) / 2, wx = fr[0] - fl[0], wz = fr[2] - fl[2], ww = wx * wx + wz * wz || 1, top = (x: number, z: number) => fl[1] + (fr[1] - fl[1]) * Math.min(1, Math.max(0, ((x - fl[0]) * wx + (z - fl[2]) * wz) / ww)) - sag * 0.35;
+  const roof: Move = { kind: 'canopy', a: (x, _, z) => 0.045 * Math.sin(Math.PI * Math.min(1, Math.max(0, ((x - mx) * ex + (z - mz) * ez) / run))) }, flap: Move = { kind: 'cloth', a: (x, y, z) => Math.min(0.09, Math.max(0, top(x, z) - y) * 0.26), d: Math.atan2(ex, ez) };
+  k.add(ps[0]!, { ...a, move: roof }); k.add(ps[1]!, { ...b, move: roof }); [a, b].forEach((c, i) => { if (flaps[i]!.f.length) k.add(flaps[i]!, { ...c, move: flap }); });
 }

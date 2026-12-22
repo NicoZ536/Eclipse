@@ -36,7 +36,7 @@ export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
   build(known.filter((p) => !findDef(p.kind)!.tall), shown, 'low'); build(known.filter((p) => findDef(p.kind)!.tall), shown, 'tall');
   if (ctx.q.shadows) build(known.filter(casts), (p) => propShadow(geoOf(p), high ? 1 : 2), 'shadow');
 
-  const single = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['aCol', 4], ['aMat', 4], ['aUv', 2]] as const) single.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
+  const single = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['aCol', 4], ['aMat', 4], ['aMove', 4], ['aUv', 2]] as const) single.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
   const cuts = Array.from({ length: CUTS }, () => { const m = new THREE.Mesh(single, ctx.material({ hole: true, side: THREE.DoubleSide })); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.receiveShadow = true; m.visible = false; ctx.root.add(m); return m; }); ctx.occluders.use(cuts);
   let fx = 1e9, fz = 1e9; const R = ctx.q.viewDistance * 0.62;
   return {

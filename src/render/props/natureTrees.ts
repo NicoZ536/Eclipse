@@ -1,3 +1,4 @@
+import { swing } from '../core/move';
 import { lathe, Part, tube, type V3 } from '../geo/Part';
 import { noise3 } from '../core/noise';
 import type { Paint } from '../geo/Geo';
@@ -26,7 +27,7 @@ function limb(k: Kit, a: V3, b: V3, r0: number, r1: number, sag: number, sides =
   k.add(tube(path, rad, sides, 0.2, s), barkPaint(k, { topAmt: 0.25 }));
 }
 /** hängende Ranken unter einer Laubmasse */
-const strands = (k: Kit, x: number, y: number, z: number, n: number, spread: number, len: number) => { for (let i = 0; i < n; i++) { const a = k.rnd(0, 6.28), X = x + Math.sin(a) * spread, Z = z + Math.cos(a) * spread, l = len * k.rnd(0.6, 1.2); k.add(leafString([[X, y, Z], [X + 0.04, y - l * 0.5, Z], [X, y - l, Z + 0.05]], 0.24, 0.2, () => k.r.next(), 0.75), k.leaf({ sway: 0 })); } };
+const strands = (k: Kit, x: number, y: number, z: number, n: number, spread: number, len: number) => { for (let i = 0; i < n; i++) { const a = k.rnd(0, 6.28), X = x + Math.sin(a) * spread, Z = z + Math.cos(a) * spread, l = len * k.rnd(0.6, 1.2); k.add(leafString([[X, y, Z], [X + 0.04, y - l * 0.5, Z], [X, y - l, Z + 0.05]], 0.24, 0.2, () => k.r.next(), 0.75), k.leaf({ sway: 0, move: swing(y + 0.05, 0.09, X * 0.31 + Z * 0.23, 0.8) })); } };
 
 def('tree_pine', 3, (k, v) => {
   const h = [7.4, 8.6, 6.4][v]!, r = 0.24 + v * 0.02, lean = [0.15, -0.2, 0.45][v]!, cx = (y: number) => lean * (y / h) ** 1.6;
