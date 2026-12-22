@@ -148,7 +148,7 @@ class AudioEngine implements AudioApi {
   private two = (lead: number) => { const at = this.decks.music?.mark('two', lead) ?? null; return at === null ? null : at - this.ctx!.currentTime; };
   /** Musikalischer Akzent zu seiner Zeit; der verdrängte weicht genau dann. */
   private accent(a: Accent, now: number) {
-    if (a.cut) this.player.stop('accent', Math.max(YIELD, a.at - now)); const when = Math.max(0, a.at - now); this.play({ name: a.name, bus: 'score', prio: PRIO.key, id: 'accent', when, limits: [], fallback: a.kind === 'aufstieg' ? 'levelup' : undefined }); this.mixer.duck.trigger('accent', this.bank.duration(a.name) ?? 2, when);
+    if (a.cut) this.player.stop('accent', Math.max(YIELD, a.at - now)); const when = Math.max(0, a.at - now); this.play({ name: a.name, bus: 'score', prio: PRIO.key, id: 'accent', when, limits: [], fallback: a.kind === 'aufstieg' ? 'ui_talent' : undefined }); this.mixer.duck.trigger('accent', this.bank.duration(a.name) ?? 2, when);
   }
 }
 export const createAudio = (yaw?: () => number): AudioApi & { bytes(): Record<string, number> } => new AudioEngine(yaw);

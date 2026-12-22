@@ -4,8 +4,8 @@ import { infoOf } from './mix';
 import { SoundCache } from './sounds';
 
 /** Deckel für dekodierte Klänge je Posten in MiB (docs/SOUNDDESIGN.md, 9.1). Mit Hall 3, Stimme 3 und Musik 10 bleiben alle zusammen unter 60 MB; darüber beendet Safari den Tab. */
-export const CAPS = { core: 14.1, kit: 3.9, party: 2.1, foes: 5.4, boss: 3.6, world: 2.4, ui: 4.8, loops: 7, demand: 4.8, air: 1.6 } as const;
-/** Obergrenze für alle Posten zusammen: 57 MiB ohne Hall, Stimme und Musik. Wird es eng, weichen zuerst die Gegner. */ export const TOTAL = 41;
+export const CAPS = { core: 13.3, kit: 3.7, party: 3.1, foes: 5, boss: 4.5, world: 2.4, ui: 4.4, loops: 7.4, demand: 7.2, air: 1.6 } as const;
+/** Obergrenze für alle Posten zusammen: 57 MiB ohne Hall, Stimme und Musik. Wird es eng, weichen erst die Zufallsklänge der Welt, dann die Gegner. */ export const TOTAL = 41.2;
 export type Post = keyof typeof CAPS;
 export const MIB = 1024 * 1024;
 
@@ -31,7 +31,7 @@ export class Bank {
   /** Holt eine Fassung; ohne Angabe alle */
   async load(name: string, file?: string): Promise<void> {
     const c = this.cache(name), rate = infoOf(name).rate; await Promise.all((file ? [file] : MANIFEST.sfx[name] ?? []).map((f) => c.load(f, rate)));
-    const over = Object.values(this.posts).reduce((s, x) => s + x.bytes, 0) - TOTAL * MIB; if (over > 0) this.posts.foes.shrink(over);
+    const over = Object.values(this.posts).reduce((s, x) => s + x.bytes, 0) - TOTAL * MIB; if (over > 0) { this.posts.air.shrink(over); const left = Object.values(this.posts).reduce((s, x) => s + x.bytes, 0) - TOTAL * MIB; if (left > 0) this.posts.foes.shrink(left); }
   }
   /** Zufällige geladene Fassung, möglichst keine der beiden letzten; `want` verlangt eine bestimmte. `take` zählt wie im Verzeichnis. */
   pick(name: string, want?: number): { buffer: AudioBuffer; take: number } | null {

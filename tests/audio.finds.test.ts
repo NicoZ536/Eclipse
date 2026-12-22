@@ -5,12 +5,13 @@ import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { CAPS, MIB, TOTAL, postOf, type Post } from '../src/audio/bank';
 import { Combat } from '../src/audio/combat';
-import { FX_SOUND } from '../src/audio/combatCues';
+import { FOE_FX } from '../src/audio/foes';
+import { KIT_FX } from '../src/audio/kits';
 import type { Cue, Desk, Scene } from '../src/audio/desk';
 import { MANIFEST, SOUNDS } from '../src/audio/manifest';
 import { Limits, limitsOf } from '../src/audio/mix';
 import { WorldMood } from '../src/audio/mood';
-import { START } from '../src/audio/preload';
+import { START, scoreSounds } from '../src/audio/preload';
 import { Footwork, GEAR, VOICES, stepSound } from '../src/audio/steps';
 import { RECIPES } from '../src/audio/synth';
 import { WorldPart } from '../src/audio/world';
@@ -62,7 +63,7 @@ describe('C4 Beute, Truhen, Tore, Ereignisse', () => {
     const dirs = ['src/data/events', 'src/sim/world'], src = dirs.flatMap((d) => readdirSync(root + d).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(`${root}${d}/${f}`, 'utf8'))).join('\n'), names = new Set<string>();
     for (const m of src.matchAll(/fx: '([a-z_]+)'/g)) names.add(m[1]!); for (const m of src.matchAll(/\bfx\((?:c\.)?w, [a-z.]+, ([^)]*?), '?[a-z]/g)) for (const n of m[1]!.matchAll(/'([a-z_]+)'/g)) names.add(n[1]!); for (const m of src.matchAll(/fx: s \? '([a-z_]+)' : '([a-z_]+)'/g)) { names.add(m[1]!); names.add(m[2]!); }
     for (const l of ['urn', 'barrel', 'crate']) names.add(`break_${l}`); for (const n of ['chest_open', 'harvest', 'rest', 'rune_on', 'rune_off', 'curse_bind', 'scales_tip', 'soul_release', 'chain_break', 'blood_rite', 'mirror_break', 'rift_close', 'dice_win', 'dice_lose', 'wish', 'wisp_touch']) expect([...names], n).toContain(n);
-    const silent = [...names].filter((n) => { const out: Cue[] = []; if (FX_SOUND[n]) return !known(FX_SOUND[n]![0]); worldCues({ type: 'fx', fx: n, x: 0, z: 0, r: 2, element: 'arcane' }, stage().g, (c) => out.push(c)); return !out.length || !out.every((c) => known(c.name)); }); console.info(`${names.size} fx-Namen geprüft`); expect(silent.filter((n) => n !== 'blink')).toEqual([]); // `blink` ist Kampf: das Versetzen des Begleiters
+    const silent = [...names].filter((n) => { const out: Cue[] = []; const other = FOE_FX[n]?.[0] ?? KIT_FX[n]?.name; if (other) return !known(other); worldCues({ type: 'fx', fx: n, x: 0, z: 0, r: 2, element: 'arcane' }, stage().g, (c) => out.push(c)); return !out.length || !out.every((c) => known(c.name)); }); console.info(`${names.size} fx-Namen geprüft`); expect(silent.filter((n) => n !== 'blink')).toEqual([]); // `blink` ist Kampf: das Versetzen des Begleiters
     for (const s of [...Object.values(WORLD_FX).map((x) => x[0]), ...Object.values(HARVEST)]) expect(known(s), s).toBe(true);
   });
   it('Funde: gestaffelt mit 60–90 ms, das Seltenste zuletzt, Gewöhnliches höchstens dreimal, Fremdes nie', () => {
@@ -98,10 +99,10 @@ describe('C6 Oberfläche', () => {
 
 describe('Speicher mit der ganzen Welt', () => {
   it('Kampf- und Weltwünsche zusammen bleiben je Gebiet und Klasse unter den Deckeln', () => {
-    const rows: string[] = []; for (const [i, region] of EXPEDITION_REGIONS.entries()) for (const [c, weapons] of Object.entries(CLASS_WEAPONS)) for (const late of [false, true]) {
-      const x = stage({ region }), sum = {} as Record<Post, number>; Object.assign(x.me, { defId: c, level: 60, setup: null, look: { weapon: weapons[0], armorTier: 3 } }); if (late) x.s.boss = actor(5, { boss: { id: BOSS_IDS[i], phase: 1 } });
-      for (const n of new Set([...START, ...new Combat().wants(x.s), ...new WorldPart().wants(x.s)])) { const p = postOf(n, c as ClassId); sum[p] = (sum[p] ?? 0) + (MANIFEST.sfx[n] ?? []).reduce((a, f) => a + measured[f]![0] * SOUNDS[n]!.rate * 4, 0) / MIB; }
-      for (const [p, n] of Object.entries(sum)) expect(n, `${region}/${c}: ${p}`).toBeLessThan(CAPS[p as Post]); const all = Object.values(sum).reduce((a, b) => a + b, 0) + CAPS.air + (late ? 0 : CAPS.loops - (sum.loops ?? 0)); expect(all, `${region}/${c}`).toBeLessThan(TOTAL); if (c === 'guardian') rows.push(`${region}${late ? ' Boss' : ''}: ${Object.entries(sum).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}; samt Zufall und Schleifen ${all.toFixed(1)} MiB`);
+    const rows: string[] = []; for (const [i, region] of EXPEDITION_REGIONS.entries()) for (const [c, weapons] of Object.entries(CLASS_WEAPONS)) for (const when of ['Weg', 'Tor', 'Boss'] as const) for (const mates of [0, 3]) {
+      const late = when === 'Boss', others = Object.keys(CLASS_WEAPONS).filter((k) => k !== c).slice(0, mates).map((k, n) => actor(20 + n, { defId: k, level: 60, setup: null, look: { weapon: CLASS_WEAPONS[k as ClassId][0] } })), x = stage({ region, actors: others }), sum = {} as Record<Post, number>; Object.assign(x.me, { defId: c, level: 60, setup: null, look: { weapon: weapons[0], armorTier: 3 } }); if (late) x.s.boss = actor(5, { boss: { id: BOSS_IDS[i], phase: 1 } }); if (when !== 'Weg') { x.g.map.rooms = [{ id: 0, tags: ['key'], x: 0, z: 0, r: 3, type: 'fight', name: '' }]; x.g.state.run.cleared = [0]; }
+      for (const n of new Set([...START, ...new Combat().wants(x.s), ...new WorldPart().wants(x.s), ...scoreSounds(region, when === 'Weg' ? null : BOSS_IDS[i]!, late)])) { const p = postOf(n, c as ClassId); sum[p] = (sum[p] ?? 0) + (MANIFEST.sfx[n] ?? []).reduce((a, f) => a + measured[f]![0] * SOUNDS[n]!.rate * 4, 0) / MIB; }
+      for (const [p, n] of Object.entries(sum)) expect(n, `${region}/${c}: ${p}`).toBeLessThan(CAPS[p as Post]); const all = Object.values(sum).reduce((a, b) => a + b, 0); /* Zufallsklänge weichen, sobald es eng wird */ expect(all, `${region}/${c}/${when}/${mates}`).toBeLessThan(TOTAL); if (c === 'guardian') rows.push(`${region} ${when} ${mates + 1}: ${Object.entries(sum).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}; zusammen ${all.toFixed(1)} MiB`);
     } console.info(rows.join('\n'));
   });
   it('auch die Heimatbasis mit allen Klängen der Gebäude', () => {

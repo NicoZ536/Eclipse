@@ -1,0 +1,34 @@
+import type { Actor, Projectile } from '../contracts/sim';
+import type { Element } from '../contracts/ids';
+import { PRIO, type Desk, type Scene } from './desk';
+import { LAUNCH } from './kits';
+
+/** Schnell genug, um am Ohr vorbeizuzischen, in m/s; Langsameres summt */ const FAST = 9;
+/** Vorbei heißt: näher als so viele m */ const CLOSE = 1.6;
+const BY = [{ key: 'by', every: 1 / 3 }], MANY = 3, HEARD = 12;
+const HUM: Partial<Record<Element, number>> = { ice: 1.08, arcane: 1, shadow: 0.88, fire: 0.94, spirit: 1.14, poison: 0.9 };
+/** Geschosse mit eigenem Abschussklang */ const FIRED: Record<string, [name: string, every: number]> = { arrow: ['pj_bow', 0.06], heavy_arrow: ['pj_bow', 0.06], oracle_tear: ['do_tear', 0.05] };
+interface Track { gap: number; done: boolean; seen: number }
+
+/** Geschosse, am Zustand gelesen: Abschuss, Vorbeiflug und das Summen der langsamen. */
+export class Shots {
+  private tracks = new Map<number, Track>(); private frame = 0; private near: { p: Projectile; gap: number }[] = [];
+  reset() { this.tracks.clear(); }
+  update(s: Scene, desk: Desk) {
+    const me = s.me, frame = ++this.frame, first = frame === 1; this.near.length = 0;
+    for (const p of s.g.state.projectiles ?? []) {
+      let t = this.tracks.get(p.id); const gap = me ? Math.hypot(p.x - me.x, p.z - me.z) : Infinity;
+      if (!t) { this.tracks.set(p.id, (t = { gap, done: false, seen: frame })); if (!first) this.launch(p, me, desk); } t.seen = frame;
+      if (p.team !== 'foes') continue; if (p.speed < FAST) { if (gap < HEARD) this.near.push({ p, gap }); continue; }
+      // Größte Annäherung überschritten: Er flog vorbei. Ein Treffer verschwindet vorher.
+      if (!t.done && gap > t.gap + 0.02) { t.done = true; if (t.gap < CLOSE) desk.play({ name: p.element === 'physical' || p.look === 'thorn' ? 'by_sharp' : 'by_magic', bus: 'danger', prio: PRIO.normal, at: { x: p.x, z: p.z }, limits: BY }); } t.gap = Math.min(t.gap, gap);
+    }
+    for (const [id, t] of this.tracks) if (t.seen !== frame) this.tracks.delete(id);
+    this.near.sort((a, b) => a.gap - b.gap); for (const { p } of this.near.slice(0, MANY)) desk.loop(`shot:${p.id}`, { name: 'pj_loop_magic', bus: 'foe', at: { x: p.x, z: p.z }, range: HEARD, rate: HUM[p.element] ?? 1, fade: 0.2, send: 0.2 });
+  }
+  private launch(p: Projectile, me: Actor | undefined, desk: Desk) {
+    const own = p.ownerId === me?.id, l = LAUNCH[p.look], at = { x: p.x, z: p.z };
+    if (p.team === 'heroes') { if (l) desk.play({ name: l[0], bus: own ? 'own' : 'ally', prio: own ? PRIO.normal : PRIO.back, at, rate: l[1], db: own ? 0 : -5, limits: [{ key: l[0], every: 0.05 }] }); return; }
+    const f = FIRED[p.look]; if (f) desk.play({ name: f[0], bus: f[0] === 'do_tear' ? 'boss' : 'foe', prio: PRIO.normal, at, limits: [{ key: f[0], every: f[1] }] });
+  }
+}

@@ -15,6 +15,8 @@ export { PRIO, type Cue, type Point, type Prio } from './desk';
 /** So weit darf Nachstimmen gehen */ const BEND = [0.6, 1.5] as const;
 /** Streuung je Anschlag */ const RATE = 0.04, LEVEL = 1.5;
 
+/** Ab so vielen Anschlägen je Sekunde schweigt Fremdes; Eigenes, Gefahr und Boss nie */ export const BUDGET = { full: 22, calm: 13 };
+
 interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; until: number; id?: string; /** noch zu spielende Länge der Datei ab `since`, für `retime` */ rest: number; since: number; rate: number }
 /** Spielt kurze Klänge: räumlich zum Helden, mit festen Plätzen je Gruppe und Bündelung. */
 export class Player {
@@ -22,6 +24,8 @@ export class Player {
   /** Holt einen Klang, der beim Erklingen fehlt. Audio.ts stellt ihn im Kampf hinten an, statt sofort zu dekodieren. */ fetch = (name: string): void => { void this.bank.load(name); };
   /** Material in m zwischen Ohr und Quelle; Audio.ts verbindet es mit der Karte */ blocked: ((at: Point) => number) | null = null;
   private synth = new Map<string, AudioBuffer>(); private limits = new Limits(); private voices: Voice[] = []; private told = new Set<string>();
+  /** Anschläge der letzten Sekunde als Ring */ private starts = new Float64Array(48).fill(-9); private turn = 0; budget = BUDGET.full;
+  private crowded(now: number) { let n = 0; for (const t of this.starts) if (now - t < 1) n++; return n >= this.budget; }
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, readonly bank: Bank, private yaw: () => number) {}
   /** laufende Stimmen */ get active(): readonly Running[] { return this.voices; }
 
@@ -29,7 +33,7 @@ export class Player {
   private take(name: string, take?: number): { buffer: AudioBuffer; db: number } | null {
     const files = MANIFEST.sfx[name], got = this.bank.pick(name, take); if (got) return { buffer: got.buffer, db: levelOf(name, got.take) }; if (take !== undefined) return null;
     if (files?.length) this.fetch(name); const r = RECIPES[name];
-    if (r) { let b = this.synth.get(name); if (!b) this.synth.set(name, (b = renderRecipe(this.ctx, r))); return { buffer: b, db: levelOf(name) }; }
+    if (r) { let b = this.synth.get(name); if (!b) this.synth.set(name, (b = renderRecipe(this.ctx, r))); return { buffer: b, db: levelOf(name, -1) }; }
     if (!files?.length && !this.told.has(name)) { this.told.add(name); console.warn('Klang fehlt im Verzeichnis:', name); }
     return null;
   }
@@ -37,6 +41,7 @@ export class Player {
   play(c: Cue): boolean {
     const { ctx, mixer } = this, now = ctx.currentTime; if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') return false;
     let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, c.far ? FAR_RANGE : RANGE); if (near < 0.01) return false; }
+    if (c.prio < PRIO.own && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now)) return false;
     if (!this.limits.allow(c.limits ?? limitsOf(c.name), now)) return false;
     const got = this.take(c.name, c.take) ?? (c.fallback ? this.take(c.fallback) : null); if (!got) return false; const { buffer } = got;
     const shade = this.blocked && c.at && !c.level && dist > 5 && shaded(c.bus) ? shadeOf(this.blocked(c.at)) : null, hz = Math.min(c.hz ?? 18000, c.level ? 18000 : airHz(dist), shade?.hz ?? 18000);
@@ -47,6 +52,7 @@ export class Player {
     this.sweep(now); const wish = { name: c.name, group: GROUP_OF[c.bus], prio: c.prio, vol, dist }, room = admit(this.voices, wish, this.small ? SLOTS_SMALL : SLOTS, now);
     if (room === false) return false; if (room !== true) this.cut(room, now);
 
+    this.starts[this.turn] = now; this.turn = (this.turn + 1) % this.starts.length;
     const src = ctx.createBufferSource(), gain = ctx.createGain(), nodes: AudioNode[] = [gain], out = mixer.input(c.bus), mono = buffer.numberOfChannels < 2;
     src.buffer = c.reverse ? this.backwards(buffer) : buffer; src.playbackRate.value = rate; let tail: AudioNode = gain; src.connect(gain); gain.gain.value = vol; if (late > 0) { gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(vol, now + 0.008); }
     if (hz < 16000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; f.Q.value = 0; tail = tail.connect(f); nodes.push(f); }

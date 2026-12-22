@@ -31,7 +31,7 @@ export class Steps {
   reset() { this.gait.reset(); }
   update(a: Actor, map: LevelMap | undefined): Cue | null { return this.gait.tick(a, strideOf(Math.hypot(a.vx, a.vz), sprints(a))) ? sole(a, map, 'own') : null; }
 }
-function sole(a: Point, map: LevelMap | undefined, bus: Cue['bus']): Cue { const c: Cue = { name: stepSound(map, a.x, a.z), bus, prio: PRIO.back, send: 0.6, fallback: 'step' }; if (groundAt(map, a.x, a.z) === GROUND.moss) { c.rate = SOFT.rate; c.hz = SOFT.hz; } return c; }
+function sole(a: Point, map: LevelMap | undefined, bus: Cue['bus']): Cue { const c: Cue = { name: stepSound(map, a.x, a.z), bus, prio: PRIO.back, send: 0.6, fallback: 'foot_dirt' }; if (groundAt(map, a.x, a.z) === GROUND.moss) { c.rate = SOFT.rate; c.hz = SOFT.hz; } return c; }
 
 export const GEAR: Record<ClassId, string> = { guardian: 'gear_guardian', shade: 'gear_shade', arcanist: 'gear_arcanist', soulcaller: 'gear_soulcaller' };
 const AS_CLASS: Record<CompanionId, ClassId> = { c_guardian: 'guardian', c_arcanist: 'arcanist', c_hunter: 'shade', c_healer: 'soulcaller' };

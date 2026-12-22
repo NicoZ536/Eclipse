@@ -32,8 +32,8 @@ const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve()
 const tap = async (a: AudioApi) => { gesture = true; a.unlock(); gesture = false; await flush(); };
 const hide = async (v: boolean) => { doc.hidden = v; doc.dispatchEvent(new Event('visibilitychange')); await flush(); };
 const playing = () => els.filter((e) => !e.paused && !e.src.startsWith('data:')).map((e) => e.src.split('/').pop());
-const hero = (o: any = {}) => ({ id: 1, kind: 'player', defId: 'guardian', x: 0, z: 0, vx: 0, vz: 0, level: 3, action: null, dead: false, setup: { abilities: ['shield_bash'], ultimate: 'none' }, ...o });
-const session = (a = hero(), region = 'woods') => ({ localId: 1, state: { actors: [a], run: { phase: 'active', bossId: 0 }, spec: { regionId: region } } }) as unknown as GameSession;
+const hero = (o: any = {}) => ({ id: 1, kind: 'player', defId: 'guardian', x: 0, z: 0, vx: 0, vz: 0, level: 3, action: null, dead: false, downed: false, team: 'heroes', boss: null, facing: 0, radius: 0.5, statuses: [], cooldowns: {}, stats: { maxHp: 100, maxStamina: 100 }, hp: 100, stamina: 100, ult: 0, shield: 0, setup: { abilities: ['shield_bash'], ultimate: 'none' }, ...o });
+const session = (a = hero(), region = 'woods') => ({ localId: 1, state: { zones: [], projectiles: [], actors: [a], run: { phase: 'active', bossId: 0 }, spec: { regionId: region } } }) as unknown as GameSession;
 const frames = async (a: AudioApi, g: GameSession | null, screen: ScreenId, n: number, dt = 0.1) => { for (let i = 0; i < n; i++) { ctx.currentTime += dt; a.update(g, screen, dt); } await flush(); };
 const cast = { type: 'cast', actorId: 1, ability: 'shield_bash', phase: 'active' } as SimEvent, dialog = (text: string, id = 'd') => ({ type: 'dialog', playerId: 1, dialog: { id, title: '', text, options: [] } }) as unknown as SimEvent;
 const files = () => started.filter((s) => s.file !== 'synth').map((s) => s.file);
@@ -105,20 +105,20 @@ describe('Klangdateien', () => {
     a.handle(cast, g); expect(started.map((s) => s.file)).toEqual(['synth']); go(); await flush(); ctx.currentTime += 1; a.handle(cast, g); expect(files()).toEqual(['bash.mp3']);
   });
   it('lädt Fähigkeitsklänge auch nach einem Wechsel im Lager und beim Koop-Gast vor', async () => {
-    MANIFEST.sfx.ab_shield_bash = ['bash.mp3']; MANIFEST.sfx.ab_neu = ['neu.mp3']; const h = hero(), a = createAudio(); await tap(a); await frames(a, session(h), 'game', 3); expect(fetches).toEqual(['bash.mp3']);
-    h.setup = { abilities: ['neu'], ultimate: 'none' }; await frames(a, session(h), 'game', 3); expect(fetches).toEqual(['bash.mp3', 'neu.mp3']);
+    MANIFEST.sfx.ab_shield_bash = ['bash.mp3']; MANIFEST.sfx.ab_miststep = ['neu.mp3']; const h = hero(), a = createAudio(); await tap(a); await frames(a, session(h), 'game', 3); expect(fetches).toEqual(['bash.mp3']);
+    h.setup = { abilities: ['miststep'], ultimate: 'none' }; await frames(a, session(h), 'game', 3); expect(fetches).toEqual(['bash.mp3', 'neu.mp3']);
     const b = createAudio(), g = session(); (g.state as any).actors = []; fetches = []; await tap(b); await frames(b, g, 'game', 3); expect(fetches).toEqual([]); g.state.actors.push(hero({ setup: null }) as any); await frames(b, g, 'game', 3); expect(fetches).toEqual(['bash.mp3']);
   });
   it('rechnet Ersatzklänge erst, wenn sie erklingen, nicht für die ganze Ausrüstung beim Betreten', async () => {
-    MANIFEST.sfx.ab_shield_bash = ['bash.mp3']; for (const n of ['ui_tap', 'hit', 'swing_light', 'dodge']) MANIFEST.sfx[n] = [`${n}.mp3`]; net['bash.mp3'] = new Promise(() => {});
+    MANIFEST.sfx.ab_shield_bash = ['bash.mp3']; for (const n of ['ui_tap', 'bd_light', 'swing_light', 'dodge']) MANIFEST.sfx[n] = [`${n}.mp3`]; net['bash.mp3'] = new Promise(() => {});
     const a = createAudio(), g = session(); await tap(a); const made = vi.spyOn(ctx, 'createBuffer'); await frames(a, g, 'game', 3); expect(made).not.toHaveBeenCalled(); expect(fetches).toContain('bash.mp3');
     a.handle(cast, g); expect(made).toHaveBeenCalledTimes(1); ctx.currentTime += 1; a.handle(cast, g); expect(made).toHaveBeenCalledTimes(1); expect(started).toHaveLength(2);
   });
   it('lädt Seltenes zuletzt vor', async () => {
-    MANIFEST.sfx.legendary = ['legendary.mp3']; MANIFEST.sfx.hit = ['hit.mp3']; const a = createAudio(); await tap(a); fetches = []; await frames(a, session(), 'game', 5); expect(fetches.at(-1)).toBe('legendary.mp3');
+    MANIFEST.sfx.legendary = ['legendary.mp3']; MANIFEST.sfx.bd_light = ['hit.mp3']; const a = createAudio(); await tap(a); fetches = []; await frames(a, session(), 'game', 5); expect(fetches.at(-1)).toBe('legendary.mp3');
   });
   it('dekodiert im Kampf nichts Neues auf einen Schlag: Fehlendes kommt einzeln, bis dahin klingt der Ersatz', async () => {
-    const g = session(), fight = (on: boolean) => { (g.state as any).mood = { danger: on ? 0.8 : 0, eclipse: 0 }; }; for (let i = 0; i < 12; i++) MANIFEST.sfx[['hit', 'crit', 'hurt', 'block', 'parry', 'warn', 'stagger', 'slam', 'heal', 'dodge', 'spawn', 'potion'][i]!] = [`f${i}.mp3`];
+    const g = session(), fight = (on: boolean) => { (g.state as any).mood = { danger: on ? 0.8 : 0, eclipse: 0 }; }; for (let i = 0; i < 12; i++) MANIFEST.sfx[['bd_light', 'bd_crit', 'hurt_body', 'guard_hit', 'pr_hit', 'dg_red', 'bd_heavy', 'slam', 'heal', 'dodge', 'spawn', 'potion'][i]!] = [`f${i}.mp3`];
     const a = createAudio(); await tap(a); fight(true); await frames(a, g, 'game', 1, 1 / 60); const before = fetches.length; for (let i = 0; i < 60; i++) { a.handle({ type: 'dodge', actorId: 1 } as SimEvent, g); a.handle({ type: 'heal', dstId: 1, srcId: 1, amount: 50 } as unknown as SimEvent, g); await frames(a, g, 'game', 1, 1 / 60); }
     expect(fetches.length - before).toBeLessThanOrEqual(3); expect(started.some((s) => s.file === 'synth')).toBe(true); fight(false); for (let i = 0; i < 20; i++) await frames(a, g, 'game', 1); expect(new Set(fetches).size).toBe(12); expect(fetches).toHaveLength(12);
   });
@@ -175,7 +175,7 @@ describe('Held und Kamera', () => {
     const yaw = Math.PI * 1.25 + turn, at = (s: number) => ({ x: -Math.cos(yaw) * s, z: Math.sin(yaw) * s });
     for (const viaSettings of [true, false]) {
       pans = []; const a = createAudio(viaSettings ? undefined : () => yaw); if (viaSettings) a.applySettings({ ...newProfile().settings, cameraYaw: turn }); await tap(a);
-      const g = session(); for (const s of [8, -8]) { ctx.currentTime += 1; a.handle({ type: 'parry', srcId: 1, dstId: 2, ...at(s) }, g); } expect(pans[0]).toBeCloseTo(0.5, 2); expect(pans[1]).toBeCloseTo(-0.5, 2);
+      const g = session(); for (const s of [8, -8]) { ctx.currentTime += 1; a.handle({ type: 'fx', fx: 'slam', r: 1, element: 'physical', ...at(s) }, g); } expect(pans[0]).toBeCloseTo(0.5, 2); expect(pans[1]).toBeCloseTo(-0.5, 2);
     }
   });
 });
@@ -192,7 +192,7 @@ it.each([16000, 22050, 24000, 32000, 44100, 48000])('Alle Rezepte sind bei %i Hz
 });
 
 it('Ein reiner Tonklang entspricht Wert für Wert der ausgeschriebenen Rechnung', () => {
-  for (const name of ['levelup', 'shrine', 'downed', 'gold']) {
+  for (const name of ['ui_talent', 'shrine', 'down_self', 'coin_up']) {
     const r = RECIPES[name]!, sr = 48000, n = Math.ceil(r.dur * sr), d = new Float32Array(n); renderRecipe({ sampleRate: sr, createBuffer: () => ({ getChannelData: () => d }) } as any, r); const ph = r.tones!.map(() => 0); let off = 0;
     for (let i = 0; i < n; i++) {
       const t = i / sr, k = t / r.dur, env = Math.min(1, t / Math.max(0.003, r.attack ?? 0.004)) * Math.pow(1 - k, 2.2); let v = 0;
@@ -205,11 +205,11 @@ it('Ein reiner Tonklang entspricht Wert für Wert der ausgeschriebenen Rechnung'
 describe('Höhepunkte', () => {
   const beat = async (a: AudioApi, g: GameSession | null, screen: ScreenId, s: number) => frames(a, g, screen, Math.round(s * 10));
   it('Bosstod: alles verstummt, Schrei, Schlussakkord, lange Stille, dann nur der Ort', async () => {
-    Object.assign(MANIFEST.music, { woods: 'woods.mp3', boss: 'boss.mp3' }); Object.assign(MANIFEST.sfx, { hit: ['hit.mp3'], boss_hollow_stag_death: ['schrei.mp3'], ak_boss_tod_hollow_stag: ['akkord.mp3'] });
+    Object.assign(MANIFEST.music, { woods: 'woods.mp3', boss: 'boss.mp3' }); Object.assign(MANIFEST.sfx, { bd_light: ['hit.mp3'], boss_hollow_stag_death: ['schrei.mp3'], ak_boss_tod_hollow_stag: ['akkord.mp3'] });
     const a = createAudio(), g = session(), boss = { ...hero(), id: 9, kind: 'enemy', defId: 'hollow_stag', boss: { id: 'hollow_stag', phase: 3 } }; await tap(a); (g.state.actors as any[]).push(boss);
     // Mit dem ersten gebrochenen Siegel liegt schon alles für den Boss bereit
     (g as any).map = { regionId: 'woods', w: 9, h: 9, solid: new Uint8Array(81), fill: new Uint8Array(81), ground: new Uint8Array(81), rooms: [{ id: 0, name: '', x: 4, z: 4, r: 4, type: 'fight', tags: ['key'] }] }; (g.state.run as any).cleared = []; await beat(a, g, 'game', 1); expect(fetches).not.toContain('akkord.mp3'); (g.state.run as any).cleared = [0]; await beat(a, g, 'game', 1); (g.state.run as any).bossId = 9; await beat(a, g, 'game', 4); expect(playing()).toEqual(['boss.mp3']); expect(fetches).toContain('schrei.mp3');
-    a.handle({ type: 'hit', srcId: 1, dstId: 9, x: 0, z: 0, amount: 1, element: 'physical' } as unknown as SimEvent, g); const hit = started.at(-1)!.src; started = []; (g.state.run as any).bossId = 0; (boss as any).dead = true;
+    a.handle({ type: 'hit', srcId: 1, dstId: 9, x: 0, z: 0, amount: 1, element: 'physical', stop: 0.03 } as unknown as SimEvent, g); await frames(a, g, 'game', 1, 1 / 60); const hit = started.find((s) => s.file === 'hit.mp3')!.src; started = []; (g.state.run as any).bossId = 0; (boss as any).dead = true;
     a.handle({ type: 'bossDown', bossId: 'hollow_stag' } as unknown as SimEvent, g); expect(hit.stopped).toBe(true); a.handle({ type: 'death', actorId: 9, kind: 'enemy', boss: true, defId: 'hollow_stag', x: 0, z: 0 } as unknown as SimEvent, g); expect(files()).toEqual(['schrei.mp3']);
     await beat(a, g, 'game', 1); expect(playing()).toEqual([]); expect(files()).toEqual(['schrei.mp3']); await beat(a, g, 'game', 1); expect(files()).toEqual(['schrei.mp3', 'akkord.mp3']); await beat(a, g, 'game', 6); expect(playing()).toEqual([]); await beat(a, g, 'game', 4); expect(playing()).toEqual(['woods.mp3']);
   });

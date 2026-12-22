@@ -42,11 +42,12 @@ export class Fatigue {
 interface Batch { n: number; weight: Weight; crit: boolean; blocked: number; shielded: number; direct: boolean; element: Element; at: Point; gap: number; materials: string[]; spots: Point[] }
 /** Rang der Gewichte und der Schichten beim Verdrängen: Erst Element und Handschrift, dann Material. */ const RANK: Record<Weight, number> = { light: 0, heavy: 1, kill: 2 };
 /** Schwerer eigener Schaden ab diesem Anteil am Leben */ const HARD = 0.18;
-/** Partner zusammen höchstens so oft */ const ALLIES = [{ key: 'ally', every: 1 / 6 }], FOREIGN = [{ key: 'foreign_imp', every: 1 / 3 }], NOW: never[] = [], KILL = [{ key: 'tl_kill', every: 0.25 }], DOT = [{ key: 'dot:me', every: 1 }], BRUISE = [{ key: 'bruise', every: 0.15 }];
+/** Partner zusammen höchstens so oft */ const ALLIES = [{ key: 'ally', every: 1 / 6 }], FOREIGN = [{ key: 'foreign_imp', every: 0.5 }], NOW: never[] = [], KILL = [{ key: 'tl_kill', every: 0.25 }], ABSORB = [{ key: 'absorb', every: 0.25 }], DOT = [{ key: 'dot:me', every: 1 }], BRUISE = [{ key: 'bruise', every: 0.15 }];
 
 export class Hits {
   private own: Batch | null = null; private spare: Batch = { n: 0, weight: 'light', crit: false, blocked: 0, shielded: 0, direct: false, element: 'physical', at: { x: 0, z: 0 }, gap: 0, materials: [], spots: [] };
   private fatigue = new Fatigue(); private mine: { hard: boolean; blocked: boolean; shield: boolean; hurt: boolean } | null = null; private ally: { heavy: boolean; at: Point; element: Element } | null = null;
+  /** Zuschlag auf eigene Treffer in dB, solange ein Boss offen liegt */ boost = 0;
   /** eigener Treffer im laufenden Bild */ get landed() { return !!this.own; }
   reset() { this.own = this.mine = this.ally = null; this.fatigue = new Fatigue(); }
 
@@ -63,7 +64,7 @@ export class Hits {
       if (gap < b.gap) { b.gap = gap; b.at.x = e.x; b.at.z = e.z; } const mt = solid && dst ? MATERIAL[dst.defId] : undefined; if (mt && b.materials.length < 2 && !b.materials.includes(mt)) { b.materials.push(mt); b.spots.push({ x: e.x, z: e.z }); }
     } else if (dst && dst.team === 'heroes') desk.play({ name: 'bd_light', bus: 'foe', prio: PRIO.back, at: { x: e.x, z: e.z }, db: -8, limits: BRUISE });
     else if (src?.team !== 'foes') { if (!this.ally) this.ally = { heavy: e.heavy, at: { x: e.x, z: e.z }, element: e.element }; else if (e.heavy && !this.ally.heavy) this.ally = { heavy: true, at: { x: e.x, z: e.z }, element: e.element }; }
-    const f = dst?.kind === 'enemy' && !dst.boss ? familyOf(dst) : null; if (f) desk.play({ name: `en_${f}_hurt`, bus: 'foe', prio: PRIO.back, at: { x: e.x, z: e.z }, limits: [{ key: 'hurt', every: 0.25 }, { key: `hurt:${e.dstId}`, calm: 0.8 }] });
+    const f = dst?.kind === 'enemy' && !dst.boss ? familyOf(dst) : null; if (f) desk.play({ name: `en_${f}_hurt`, bus: 'foe', prio: PRIO.back, at: { x: e.x, z: e.z }, limits: [{ key: 'hurt', every: 0.35 }, { key: `hurt:${e.dstId}`, calm: 0.8 }] });
   }
   private start(e: Point): Batch { const b = this.spare; b.n = b.blocked = b.shielded = 0; b.weight = 'light'; b.crit = b.direct = false; b.element = 'physical'; b.gap = Infinity; b.at = { x: e.x, z: e.z }; b.materials.length = b.spots.length = 0; return (this.own = b); }
 
@@ -74,7 +75,7 @@ export class Hits {
     this.own = this.mine = this.ally = null;
   }
   private strike(b: Batch, s: Scene, desk: Desk) {
-    const w = b.weight, at = b.at, heavy = w !== 'light', more = Math.min(4, 1.5 * Math.log2(b.n)), tired = heavy ? 0 : this.fatigue.next(s.now), soft = b.direct ? 0 : -4, send = heavy ? 0.8 : undefined;
+    const w = b.weight, at = b.at, heavy = w !== 'light', more = Math.min(4, 1.5 * Math.log2(b.n)), tired = heavy ? 0 : this.fatigue.next(s.now), soft = (b.direct ? 0 : -4) + this.boost, send = heavy ? 0.8 : undefined;
     const layer = (name: string, db: number | undefined, prio: Cue['prio'], o?: Partial<Cue>) => { if (db !== undefined) desk.play({ name, bus: 'own', prio, at, db: db + soft, limits: NOW, ...o }); };
     layer(touchOf(s.me), LAYERS.touch[w]! + tired + (s.phone ? 1 : 0), PRIO.own); const solid = b.n - b.blocked - b.shielded;
     if (solid > 0) {
@@ -88,6 +89,6 @@ export class Hits {
   private suffer(m: NonNullable<Hits['mine']>, s: Scene, desk: Desk) {
     const me = s.me, tired = me ? 1 - me.stamina / Math.max(1, me.stats.maxStamina) : 0;
     if (m.hurt) desk.play({ name: m.hard ? 'hurt_heavy' : 'hurt_body', bus: 'own', prio: PRIO.key, limits: NOW }); else if (m.blocked) desk.play({ name: 'guard_hit', bus: 'own', prio: PRIO.key, rate: 1 - 0.08 * tired, db: m.hard ? 2 : 0, limits: NOW });
-    if (m.shield) desk.play({ name: 'sh_absorb', bus: 'own', prio: PRIO.own, db: m.hurt ? -4 : 0 });
+    if (m.shield) desk.play({ name: 'sh_absorb', bus: 'own', prio: PRIO.own, db: m.hurt ? -4 : 0, limits: ABSORB });
   }
 }

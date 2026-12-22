@@ -2,16 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
 import type { GameSession } from '../src/contracts/app';
 import type { SimEvent } from '../src/contracts/sim';
-import { castSound, cuesFor } from '../src/audio/cues';
+import { Combat } from '../src/audio/combat';
+import { lightSound } from '../src/audio/kits';
+import { worldCues } from '../src/audio/worldCues';
 import { DeckBus } from '../src/audio/decks';
 import { MANIFEST } from '../src/audio/manifest';
 import { Bank } from '../src/audio/bank';
-import { PRIO, type Cue } from '../src/audio/desk';
+import { PRIO, type Cue, type Desk, type Scene } from '../src/audio/desk';
 import { CORE, Preloader, RARE } from '../src/audio/preload';
 import { SoundCache, onset } from '../src/audio/sounds';
 import { Speech, voiceKey } from '../src/audio/speech';
 import { stepSound } from '../src/audio/steps';
 import { ZoneWatch } from '../src/audio/zones';
+import { WorldMood } from '../src/audio/mood';
 import { GROUND } from '../src/contracts/ids';
 import { Abilities } from '../src/sim/registry';
 
@@ -30,7 +33,7 @@ describe('Vorladen und Speicher', () => {
   });
   it('ruht im Kampf; fehlt dort noch Nötiges, kommt es einzeln und mit Pausen, Seltenes gar nicht', async () => {
     const { asked, open, bank } = cache(), p = new Preloader(bank), step = async (n: number, hold: boolean) => { for (let i = 0; i < n; i++) { p.pump(1 / 60, hold); open.splice(0).forEach((f) => f()); await flush(); } };
-    p.want('a', () => ['legendary', 'hit', 'crit']); await step(60, true); expect(asked.length).toBeGreaterThanOrEqual(1); expect(asked.length).toBeLessThanOrEqual(3); await step(600, true); expect(asked.some((f) => f.includes('legendary'))).toBe(false);
+    p.want('a', () => ['legendary', 'bd_light', 'bd_crit']); await step(60, true); expect(asked.length).toBeGreaterThanOrEqual(1); expect(asked.length).toBeLessThanOrEqual(3); await step(600, true); expect(asked.some((f) => f.includes('legendary'))).toBe(false);
     await step(5, false); expect(asked.some((f) => f.includes('legendary'))).toBe(true); expect(RARE).toContain('legendary');
   });
   it('gibt bei vollem Speicher die am längsten unbenutzte Datei frei', async () => {
@@ -39,27 +42,27 @@ describe('Vorladen und Speicher', () => {
   it('behält eine einzelne übergroße Datei und überspringt den MP3-Vorlauf', async () => { const { c, open } = cache({ sec: 9, max: 100 }); const p = c.load('x'); open.splice(0).forEach((f) => f()); const b = (await p)!; expect(c.has('x')).toBe(true); expect(onset(b)).toBeCloseTo(0.008, 3); });
 });
 
+const scene = (g: GameSession, o: Partial<Scene> = {}): Scene => ({ g, screen: 'game', me: g.state.actors.find((a) => a.id === g.localId), boss: null, danger: 0, eclipse: 0, now: 1, dt: 1 / 60, room: 'platz', roomIndex: -1, mood: new WorldMood(), phone: false, ...o });
+const deskOf = (l: Cue[]) => ({ play: (c: Cue) => l.push(c), loop() {}, stop() {}, retime() {}, duck: { trigger() {}, hold() {}, release() {} } }) as unknown as Desk;
 describe('Ereignisse zu Klängen', () => {
-  const act = (id: number, o: any = {}) => ({ id, kind: 'enemy', defId: 'lost', x: 1, z: 1, boss: null, ...o }), g = (...a: any[]) => ({ localId: 1, state: { actors: [{ id: 1, kind: 'player', defId: 'guardian', x: 0, z: 0 }, ...a] } }) as unknown as GameSession;
-  const cues = (e: any, s: GameSession) => { const l: Cue[] = []; cuesFor(e as SimEvent, s, (c) => l.push(c)); return l; }, names = (e: any, s: GameSession) => cues(e, s).map((c) => c.name);
-  const hit = { type: 'hit', srcId: 2, dstId: 1, x: 0, z: 0, amount: 5, element: 'physical' };
-  it('eigener Treffer, Parade und Warnung haben höchsten Vorrang', () => {
-    expect(cues(hit, g(act(2)))).toMatchObject([{ name: 'hurt', prio: PRIO.key }]); expect(cues({ type: 'parry', srcId: 1, dstId: 2, x: 0, z: 0 }, g(act(2)))[0]).toMatchObject({ name: 'parry', prio: PRIO.key });
-    const d = Abilities.all().find((a) => a.slot === 'enemy' && a.unblockable)!; expect(cues({ type: 'cast', actorId: 2, ability: d.id, phase: 'windup' }, g(act(2)))).toMatchObject([{ name: 'warn', prio: PRIO.key }, { name: 'en_lost_attack' }]);
+  const stats = { maxHp: 100, maxStamina: 100 }, act = (id: number, o: any = {}): any => ({ id, kind: 'enemy', team: 'foes', defId: 'lost', x: 1, z: 1, facing: 0, radius: 0.5, boss: null, statuses: [], cooldowns: {}, stats, hp: 100, stamina: 100, ult: 0, shield: 0, ...o }), g = (...a: any[]) => ({ localId: 1, state: { spec: { regionId: 'woods' }, zones: [], projectiles: [], actors: [act(1, { kind: 'player', team: 'heroes', defId: 'guardian', x: 0, z: 0 }), ...a] } }) as unknown as GameSession;
+  /** Ein Bild: die Regie sammelt das Ereignis und ordnet danach. */
+  const cues = (e: any, s: GameSession) => { const l: Cue[] = [], c = new Combat(), d = deskOf(l), x = scene(s); c.update(x, d); l.length = 0; c.handle(e as SimEvent, s, d); c.update(x, d); worldCues(e as SimEvent, s, (q) => l.push(q)); return l; }, names = (e: any, s: GameSession) => cues(e, s).map((c) => c.name);
+  const hit = { type: 'hit', srcId: 2, dstId: 1, x: 0, z: 0, amount: 5, element: 'physical', heavy: false, crit: false, stop: 0.03 };
+  it('eigener Schaden und Parade haben höchsten Vorrang', () => {
+    expect(cues(hit, g(act(2)))).toMatchObject([{ name: 'hurt_body', prio: PRIO.key }]); expect(names({ ...hit, amount: 40 }, g(act(2)))).toEqual(['hurt_heavy']); expect(cues({ type: 'parry', srcId: 2, dstId: 1, x: 0, z: 0 }, g(act(2))).slice(0, 2)).toMatchObject([{ name: 'pr_hit', prio: PRIO.key }, { name: 'pr_gold', prio: PRIO.key }]);
   });
   it('Gegner klagen je Familie, Puppen und Beschwörungen nicht', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0); expect(names({ ...hit, srcId: 1, dstId: 2 }, g(act(2)))).toEqual(['hit', 'en_lost_hurt']); expect(cues({ ...hit, srcId: 1, dstId: 2 }, g(act(2)))[1]!.limits).toEqual([{ key: 'hurt', every: 0.25 }, { key: 'hurt:2', calm: 0.8 }]); expect(names({ ...hit, srcId: 1, dstId: 2 }, g(act(2, { defId: 'training_dummy' })))).toEqual(['hit']); vi.restoreAllMocks();
-    const death = { type: 'death', actorId: 2, kind: 'enemy', defId: 'colossus', x: 0, z: 0, boss: false }; expect(names(death, g())).toEqual(['en_giant_death']); expect(names({ ...death, kind: 'summon', defId: 'spirit_guard' }, g())).toEqual(['death']); expect(names({ ...death, boss: true, defId: 'ash_tyrant' }, g())).toEqual(['boss_ash_tyrant_death']);
+    const own = { ...hit, srcId: 1, dstId: 2 }; expect(cues(own, g(act(2))).find((c) => c.name === 'en_lost_hurt')!.limits).toEqual([{ key: 'hurt', every: 0.35 }, { key: 'hurt:2', calm: 0.8 }]); expect(names(own, g(act(2, { defId: 'training_dummy' }))).filter((n) => n.startsWith('en_'))).toEqual([]);
+    const death = { type: 'death', actorId: 2, kind: 'enemy', defId: 'colossus', x: 0, z: 0, boss: false }; expect(names(death, g())).toEqual(['en_giant_death']); expect(names({ ...death, kind: 'summon', defId: 'spirit_guard' }, g())).toEqual([]);
   });
-  it('leichte Hiebe klingen nach der Waffe, Verwandtes teilt sich eine Datei', () => {
-    const of = (id: string) => castSound(Abilities.get(id)).name; expect(of('hammer_l1')).toBe('wp_hammer'); expect(of('cursedbook_l2')).toBe('wp_cursedbook'); expect(of('hs_stampede')).toBe('ab_hs_charge'); expect(of('hs_charge')).toBe('ab_hs_charge'); expect(of('eh_echo_guardian')).toBe('ab_fg_wave');
-  });
-  it('Effekte: eigener Klang, Zerbrochenes, Geschosse nach Element', () => { const fx = (n: string, element = 'fire') => names({ type: 'fx', fx: n, x: 0, z: 0, r: 1, element }, g()); expect(fx('meteor_impact')).toEqual(['meteor_impact']); expect(fx('break_urn')).toEqual(['break_urn']); expect(fx('break_crate')).toEqual(['break_object']); expect(fx('impact_ice_bolt', 'ice')).toEqual(['imp_ice']); expect(fx('explosion')).toEqual(['imp_fire']); expect(fx('rune_on')).toEqual(['rune_on']); });
+  it('leichte Hiebe klingen nach der Waffe', () => { const of = (id: string) => lightSound(Abilities.get(id)); expect(of('hammer_l1')).toBe('wp_hammer'); expect(of('cursedbook_l2')).toBe('wp_cursedbook'); expect(of('crystal_l1')).toBe('wp_crystal2'); });
+  it('Effekte: eigener Klang, Zerbrochenes, Geschosse nach Element', () => { const fx = (n: string, element = 'fire') => names({ type: 'fx', fx: n, x: 3, z: 0, r: 1, element }, g()); expect(fx('meteor_impact')).toEqual(['meteor_impact']); expect(fx('break_urn')).toEqual(['break_urn']); expect(fx('break_crate')).toEqual(['break_object']); expect(fx('impact_ice_bolt', 'ice')).toEqual(['imp_ice']); expect(fx('explosion')).toEqual(['ex_small']); expect(fx('rune_on')).toEqual(['rune_on']); });
   it('Beute klingt nach Seltenheit', () => { const n = (rarity: string) => names({ type: 'pickup', playerId: 1, kind: 'item', item: { rarity } }, g())[0]; expect(['common', 'rare', 'epic', 'legendary', 'mythic'].map(n)).toEqual(['item', 'item_rare', 'item_epic', 'legendary', 'item_mythic']); });
   it('jeder Bus bekommt, was zu ihm gehört: Eigenes, Partner, Gegner, Boss, Gefahr', () => {
-    const ally = { id: 3, kind: 'companion', defId: 'c_hunter', x: 1, z: 1, boss: null }, s = g(act(2), ally, act(4, { boss: { id: 'ash_tyrant', phase: 1 }, defId: 'ash_tyrant' })), bus = (e: any) => cues(e, s).map((c) => `${c.name}:${c.bus}`);
-    expect(bus({ ...hit, srcId: 1, dstId: 2, element: 'fire' }).slice(0, 2)).toEqual(['hit:own', 'imp_fire:own']); expect(bus({ ...hit, srcId: 3, dstId: 2, crit: true })[0]).toBe('pt_light:ally'); expect(bus({ ...hit, srcId: 3, dstId: 2, heavy: true })[0]).toBe('pt_heavy:ally'); expect(bus({ ...hit, dstId: 3 })).toEqual(['hit:foe']);
-    expect(bus({ type: 'downed', actorId: 1 })).toEqual(['down_self:own']); expect(bus({ type: 'downed', actorId: 3 })).toEqual(['down_ally:danger']); expect(bus({ type: 'cast', actorId: 4, ability: 'at_blow', phase: 'active' }).every((x) => x.endsWith(':boss'))).toBe(true);
+    const ally = act(3, { kind: 'companion', team: 'heroes', defId: 'c_hunter' }), s = g(act(2), ally, act(4, { boss: { id: 'ash_tyrant', phase: 1, transition: 0 }, defId: 'ash_tyrant' })), bus = (e: any) => cues(e, s).map((c) => `${c.name}:${c.bus}`);
+    const mine = bus({ ...hit, srcId: 1, dstId: 2, element: 'fire' }); expect(mine).toContain('bd_light:own'); expect(mine).toContain('imp_fire:own'); expect(mine).toContain('mt_bone:own'); expect(bus({ ...hit, srcId: 3, dstId: 2, crit: true })).toContain('pt_light:ally'); expect(bus({ ...hit, srcId: 3, dstId: 2, heavy: true })).toContain('pt_heavy:ally'); expect(bus({ ...hit, dstId: 3 })).toEqual(['bd_light:foe']);
+    (s.state.actors[0] as any).downed = true; expect(bus({ type: 'dodge', actorId: 9 })).toEqual(['dodge:ally']); expect(bus({ type: 'cast', actorId: 4, ability: 'at_hammer', phase: 'active' })).toEqual(['at_blow:boss']);
   });
   it('Laufende: Die Musik übernimmt, keine zweite Fanfare', () => { expect(names({ type: 'runEnd', victory: true }, g())).toEqual([]); expect(names({ type: 'runEnd', victory: false }, g())).toEqual([]); });
   it('Tore klingen an ihrem Ort und nach ihrer Art, Geheimwände melden sich selbst', () => {
@@ -69,7 +72,7 @@ describe('Ereignisse zu Klängen', () => {
 });
 
 describe('Verzögerte Einschläge', () => {
-  const zone = (t: number, o: any = {}) => ({ id: 1, look: 'ash_meteor', x: 3, z: 4, t, arm: 1, ...o }), run = (...f: [number, any[]][]) => { const w = new ZoneWatch(), l: string[] = []; for (const [time, zones] of f) w.update({ time, zones }, (c) => l.push(c.name)); return l; };
+  const zone = (t: number, o: any = {}) => ({ id: 1, look: 'ash_meteor', x: 3, z: 4, rot: 0, t, arm: 1, life: 1, team: 'foes', ownerId: 9, shape: { k: 'circle', r: 2 }, tags: [], ...o }), run = (...f: [number, any[]][]) => { const w = new ZoneWatch(), l: Cue[] = []; for (const [time, zones] of f) w.update(scene({ localId: 1, state: { time, zones, actors: [] } } as any), deskOf(l)); return l.map((c) => c.name); };
   it('einmal beim Scharfwerden', () => { expect(run([0, [zone(0.5)]], [0.5, [zone(0.95)]], [0.6, [zone(1.05)]], [0.7, [zone(1.15)]])).toEqual(['meteor_impact']); });
   it('auch wenn die Zone im selben Schritt verschwindet', () => { expect(run([1, [zone(0.99)]], [1.02, []])).toEqual(['meteor_impact']); });
   it('nicht bei Abbruch, unbekannter Zone oder schon scharfer Zone', () => { expect(run([0, [zone(0.2)]], [0.02, []])).toEqual([]); expect(run([0, [zone(0.9, { look: 'fire_pool' })]], [0.2, [zone(1.1, { look: 'fire_pool' })]])).toEqual([]); expect(run([0, [zone(2)]], [0.1, [zone(2.1)]])).toEqual([]); });

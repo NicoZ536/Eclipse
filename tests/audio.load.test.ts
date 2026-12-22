@@ -12,7 +12,7 @@ const measured = JSON.parse(readFileSync(new URL('../tools/audio/messwerte.json'
 interface Shot { cue: Cue; t: number; ok: boolean; start: number; cut: number }
 /** Spielt eine Aufnahme durch den echten Player; Klänge haben ihre wirkliche Länge. */
 function replay(rec: Recording, small = false) {
-  let made: any = null; const ctx: any = { ...factories(), state: 'running', currentTime: 0, sampleRate: 48000 }; ctx.createBufferSource = () => (made = { playbackRate: { value: 1 }, connect: (n: any) => n, start(at: number) { this.at = at || ctx.currentTime; }, stop() { this.cut = ctx.currentTime; } });
+  let made: any = null; const ctx: any = { ...factories(), state: 'running', currentTime: 0, sampleRate: 48000 }; ctx.createBufferSource = () => (made = { playbackRate: { value: 1 }, connect: (n: any) => n, start(at: number) { this.at = at || ctx.currentTime; }, /** Ein geplantes Ende zählt nicht als Verdrängung */ stop(at = 0) { if (at - ctx.currentTime < 0.06) this.cut = ctx.currentTime; } });
   const bank: any = { pick: (n: string) => { const f = MANIFEST.sfx[n]; return f?.length ? { take: 0, buffer: { duration: measured[f[0]!]![0], numberOfChannels: 1 } } : null; }, load: async () => null }, mixer: any = { input: () => ({}), hall: {}, wet: () => 0.1 };
   const p = new Player(ctx, mixer, bank, () => 0), shots: (Shot & { src: any })[] = []; p.small = small; let peak = 0; const groups: Record<string, number> = {};
   for (const w of rec.wishes) {
@@ -21,7 +21,7 @@ function replay(rec: Recording, small = false) {
   }
   for (const s of shots) if (s.src?.cut !== undefined) s.cut = s.src.cut; return { shots, peak, groups, rate: shots.filter((s) => s.ok).length / rec.seconds, wished: shots.length / rec.seconds };
 }
-const BODY = /^(hit|hit_heavy|hit_metal|crit)$/;
+const BODY = /^(bd_light|bd_heavy|bd_kill|hit_metal|mt_ward)$/;
 
 describe('Last im Kampf', () => {
   const crowd = record('vier18'), solo = record('solo6');
@@ -29,10 +29,10 @@ describe('Last im Kampf', () => {
     const r = replay(crowd, small), slots = small ? SLOTS_SMALL : SLOTS; expect(r.wished).toBeGreaterThan(50); expect(crowd.ownHits.length).toBeGreaterThan(20);
     const heard = crowd.ownHits.filter((t) => r.shots.some((s) => s.ok && s.cue.bus === 'own' && BODY.test(s.cue.name) && Math.abs(s.t - t) < 0.035)); expect(heard.length).toBe(crowd.ownHits.length);
     expect(r.peak).toBeLessThanOrEqual(total(slots)); for (const [g, n] of Object.entries(r.groups)) expect(n, g).toBeLessThanOrEqual(slots[g as keyof typeof slots]);
-    expect(r.shots.filter((s) => s.ok && s.cut < s.start + SAFE - 1e-6).map((s) => s.cue.name)).toEqual([]);
+    expect(r.shots.filter((s) => s.ok && s.cut >= s.start && s.cut < s.start + SAFE - 1e-6).map((s) => s.cue.name)).toEqual([]);
   });
   it('höchstens 25 Klänge je Sekunde, Eigenes und Gefahr ohne Verzögerung', () => {
-    for (const rec of [crowd, solo]) { const r = replay(rec); expect(r.rate, rec.name).toBeLessThanOrEqual(25); for (const s of r.shots) if (s.ok && (s.cue.bus === 'own' || s.cue.bus === 'danger')) expect(s.start).toBe(s.t); }
+    for (const rec of [crowd, solo]) { const r = replay(rec); expect(r.rate, rec.name).toBeLessThanOrEqual(25); for (const s of r.shots) if (s.ok && (s.cue.bus === 'own' || s.cue.bus === 'danger')) { if (s.cue.end === undefined) expect(s.start, s.cue.name).toBeCloseTo(s.t + (s.cue.when ?? 0), 6); else expect(s.start, s.cue.name).toBeLessThanOrEqual(s.t + s.cue.end); if (/^(bd_|tx_|hurt_|pr_hit|guard_hit|dg_(?!.*_go)|dodge)/.test(s.cue.name)) expect(s.start, s.cue.name).toBe(s.t); } }
   });
   it('Parade, Warnung und Schaden an mir erklingen immer', () => { const r = replay(crowd); for (const s of r.shots) if (s.cue.prio === 3 && s.cue.bus === 'own') expect(s.ok || r.shots.some((o) => o.ok && o.cue.name === s.cue.name && s.t - o.t < 0.2 && s.t >= o.t), s.cue.name).toBe(true); });
   it('jeder gewünschte Klang hat einen Pegel im Verzeichnis', () => { for (const w of [...crowd.wishes, ...solo.wishes]) if ('cue' in w) expect(Number.isFinite(levelOf(w.cue.name)), w.cue.name).toBe(true); });

@@ -16,7 +16,7 @@ export const MY_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze
 /** So lange muss ein Zustand weg gewesen sein, um neu zu gelten: Der Abgleich im Koop lässt ihn kurz flackern. */ const GONE = 0.4;
 /** Klassenfarbe des Bereit-Klangs */ const TINT: Record<string, number> = { guardian: 0.94, shade: 1.06, arcanist: 1.12, soulcaller: 1 };
 /** Ruf des gefallenen Partners */ const CALL = 4;
-const HALF = [{ key: 'deny', every: 0.5 }], READY = [{ key: 'cd_ready', every: 0.4 }], POP = [{ key: 'pop', every: 0.5 }], GAIN = [{ key: 'gain', every: 0.5 }], FLAT: never[] = [];
+const HEAL = [{ key: 'heal', every: 1 }], HEALED = [{ key: 'heal:ally', every: 2 }], ABSORB = [{ key: 'absorb', every: 0.25 }], HALF = [{ key: 'deny', every: 0.5 }], READY = [{ key: 'cd_ready', every: 0.4 }], POP = [{ key: 'pop', every: 0.5 }], GAIN = [{ key: 'gain', every: 0.5 }], FLAT: never[] = [];
 
 export class Self {
   private id = 0; private low = 0; private beat = 0; private ult = false; private spent = false; private downed = false; private shield = 0; private hit = -9; private evade = false; private perfect = false; private guard = -9; private broken = false; private time = 0;
@@ -31,12 +31,12 @@ export class Self {
         own('pr_hit', PRIO.key, { limits: FLAT }); own('pr_gold', PRIO.key, { when: 0.03, limits: FLAT }); const hard = !!src && (!!src.boss || strong(src)); if (hard) own('pr_heavy', PRIO.key, { limits: FLAT }); desk.duck.trigger(hard ? 'parryHeavy' : 'parry'); break;
       }
       case 'miss': if (me && e.dstId === me.id && e.reason === 'dodge') this.evade = true; break;
-      case 'fx': if (!me) break; if (e.fx === 'perfect_dodge' && Math.hypot(e.x - me.x, e.z - me.z) < 3) this.perfect = true; else if (e.fx === 'shot_absorbed') desk.play({ name: 'sh_absorb', bus: 'own', prio: PRIO.normal, at: { x: e.x, z: e.z }, db: -3 }); break;
+      case 'fx': if (!me) break; if (e.fx === 'perfect_dodge' && Math.hypot(e.x - me.x, e.z - me.z) < 3) this.perfect = true; else if (e.fx === 'shot_absorbed') desk.play({ name: 'sh_absorb', bus: 'own', prio: PRIO.normal, at: { x: e.x, z: e.z }, db: -3, limits: ABSORB }); break;
       case 'dodge': { const mine = e.actorId === me?.id, a = find(e.actorId); desk.play({ name: 'dodge', bus: mine ? 'own' : 'ally', prio: mine ? PRIO.own : PRIO.back, at: mine || !a ? undefined : { x: a.x, z: a.z }, db: mine ? 0 : -6 }); break; }
       case 'denied': if (e.playerId === me?.id) { if (e.reason === 'stamina') own('no_stamina', PRIO.own, { limits: HALF }); else if (e.reason === 'cooldown' || e.reason === 'energy') own('no_ready', PRIO.normal, { limits: HALF }); } break;
       case 'stagger': if (me && e.actorId === me.id && this.time - this.guard < 0.3) { own('guard_break', PRIO.key, { limits: FLAT }); this.spent = true; } break;
       case 'revived': own('revive', e.actorId === me?.id ? PRIO.key : PRIO.own); break;
-      case 'heal': if (e.amount >= 5) { const mine = e.dstId === me?.id, a = find(e.dstId); desk.play({ name: 'heal', bus: mine ? 'own' : 'ally', prio: PRIO.normal, at: mine || !a ? undefined : { x: a.x, z: a.z }, db: mine ? 0 : -4, limits: [{ key: `heal:${e.dstId}`, every: 1 }] }); } break;
+      case 'heal': if (e.amount >= 5) { const mine = e.dstId === me?.id, a = find(e.dstId); desk.play({ name: 'heal', bus: mine ? 'own' : 'ally', prio: PRIO.normal, at: mine || !a ? undefined : { x: a.x, z: a.z }, db: mine ? 0 : -4, limits: mine ? HEAL : HEALED }); } break;
       case 'hit': if (e.dstId === me?.id) this.hit = this.time; break;
       case 'status': {
         const n = e.on ? FOE_STATUS[e.status] : undefined; if (!n || !me) break; const a = find(e.actorId); if (!a || a.team === 'heroes' || Math.hypot(a.x - me.x, a.z - me.z) > 10) break;

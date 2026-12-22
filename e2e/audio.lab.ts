@@ -6,6 +6,7 @@ import { DUCKS, DUCK_BUSES, Ducking, type DuckName, type DuckRow } from '../src/
 import { MANIFEST, PIECES, SOUNDS } from '../src/audio/manifest';
 import { REFERENCE, levelOf } from '../src/audio/mix';
 import { CLOSE, LIMIT, Mixer, REST } from '../src/audio/mixer';
+import { Loops } from '../src/audio/loops';
 import { trimOf } from '../src/audio/music';
 import { Player } from '../src/audio/player';
 import { BANDS, ROOMS, decayOf, renderRoom } from '../src/audio/reverb';
@@ -32,8 +33,8 @@ const loudest = (ch: Float32Array[], s = 0.1) => { const p = weighted(ch), w = M
 /** Ein Kampf samt Musik, Weltgrund, Hall und einer Sprechzeile; Kanäle 1–2 am Ausgang, 3–4 vor Begrenzer und Kappung */
 export async function scene(name: string, seconds = SCENES[name]!.seconds) {
   const rec = record(name), region = 'valtheris', boss = name.startsWith('boss_'), ctx = offline(4, seconds), merge = ctx.createChannelMerger(4), tap = (from: number) => { const g = ctx.createGain(), s = ctx.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.connect(s); s.connect(merge, 0, from); s.connect(merge, 1, from + 1); return g; }; merge.connect(ctx.destination);
-  const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25); (mixer as any).sliders.master.connect(tap(2));
-  const names = new Set(rec.wishes.flatMap((w) => ('cue' in w ? [w.cue.name, ...(w.cue.fallback ? [w.cue.fallback] : [])] : []))); for (const n of names) await bank.load(n);
+  const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25), loops = new Loops(ctx, mixer, bank, player.ear, () => Math.PI * 1.25); (mixer as any).sliders.master.connect(tap(2));
+  const names = new Set(rec.wishes.flatMap((w) => ('cue' in w ? [w.cue.name, ...(w.cue.fallback ? [w.cue.fallback] : [])] : 'loop' in w ? [w.loopCue.name] : []))); for (const n of names) await bank.load(n);
   const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = await renderRoom(`arena_${region}`, SR); mixer.setRoom(`arena_${region}`); mixer.hall.connect(conv).connect(mixer.hallReturn);
   const raw = new SoundCache(BASE, ctx), piece = boss ? name : region, start = PIECES[piece]!.loops.at(-1)![0] / SR, trim = ctx.createGain(); trim.gain.value = dbToGain(trimOf(piece, boss ? 0 : 2)); trim.connect(mixer.music);
   for (const [i, f] of PIECES[piece]!.files.entries()) { const src = ctx.createBufferSource(); src.buffer = await raw.load(f); if (i) { const s = ctx.createChannelSplitter(2); src.connect(s); for (const c of [0, 1]) { const g = ctx.createGain(); s.connect(g, c); g.connect(trim); } } else src.connect(trim); src.start(0, start); }
@@ -42,7 +43,7 @@ export async function scene(name: string, seconds = SCENES[name]!.seconds) {
   for (let t = quantum; t < seconds - 0.02; t += 1 / 60) {
     const at = Math.round(t / quantum) * quantum; void ctx.suspend(at).then(() => {
       const from = performance.now(); if (Math.abs(at - 6) < 0.01) mixer.duck.hold('speech', true); if (Math.abs(at - 6 - (line.buffer?.duration ?? 0)) < 0.01) mixer.duck.hold('speech', false);
-      for (; i < rec.wishes.length && rec.wishes[i]!.t <= at; i++) { const w = rec.wishes[i]!; Object.assign(player.ear, w.ear); if ('cue' in w) player.play(w.cue); else mixer.duck.trigger(w.duck, w.hold); }
+      for (; i < rec.wishes.length && rec.wishes[i]!.t <= at; i++) { const w = rec.wishes[i]!; Object.assign(player.ear, w.ear); if ('cue' in w) player.play(w.cue); else if ('stop' in w) player.stop(w.stop); else if ('retime' in w) player.retime(w.retime, w.end); else if ('loop' in w) loops.want(w.loop, w.loopCue); else if (w.held !== undefined) mixer.duck.hold(w.duck, w.held); else mixer.duck.trigger(w.duck, w.hold); } loops.update(true, false);
       const ms = performance.now() - from; spent += ms; worst = Math.max(worst, ms); frames++; void ctx.resume();
     });
   }

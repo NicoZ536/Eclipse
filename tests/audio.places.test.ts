@@ -32,7 +32,7 @@ function scene(m: LevelMap, o: Partial<Scene> = {}): Scene {
 const walk = (s: Scene, m: LevelMap, share: number) => { const n = share * (m.rooms.length - 1), a = m.rooms[Math.floor(n)]!, b = m.rooms[Math.min(m.rooms.length - 1, Math.floor(n) + 1)]!, f = n % 1; s.me!.x = a.x + (b.x - a.x) * f; s.me!.z = a.z + (b.z - a.z) * f; };
 /** echte Schleifen an nachgebildeten Knoten, alles sofort geladen */
 function machine(small = false) {
-  const ctx: any = { ...factories(), currentTime: 0 }; ctx.createBufferSource = () => ({ playbackRate: { value: 1 }, connect: (n: any) => n, start() {}, stop() {} }); const bank: any = { pick: (n: string) => ({ take: 0, buffer: { duration: measured[MANIFEST.sfx[n]![0]!]![0], numberOfChannels: 1 } }), load: async () => {} }, ear = { x: 0, z: 0 };
+  const ctx: any = { ...factories(), currentTime: 0 }; ctx.createBufferSource = () => ({ playbackRate: { value: 1, setTargetAtTime() {} }, connect: (n: any) => n, start() {}, stop() {} }); const bank: any = { pick: (n: string) => ({ take: 0, buffer: { duration: measured[MANIFEST.sfx[n]![0]!]![0], numberOfChannels: 1 } }), load: async () => {} }, ear = { x: 0, z: 0 };
   const l = new Loops(ctx, { input: () => ({}), hall: {}, wet: () => 0 } as any, bank, ear, () => 0); l.small = small; return { l, ctx, ear };
 }
 
@@ -128,7 +128,7 @@ describe('C5 Verdeckung', () => {
     expect(free.db - shut.db).toBeCloseTo(2, 0); expect(free.db - open.db).toBeLessThan(0.2); expect(free.hz).toBeGreaterThan(9500); expect(open.hz / free.hz).toBeGreaterThan(0.95);
   });
   it('Gefahr, Eigenes und Boss bleiben hinter jeder Mauer unverändert, Gegner und Welt nicht', () => {
-    const made: any[] = [], ctx: any = { ...factories(), state: 'running', currentTime: 0 }; const bi = ctx.createBiquadFilter; ctx.createBiquadFilter = () => { const n = bi(); made.push(n.frequency); return n; }; ctx.createBufferSource = () => ({ playbackRate: { value: 1 }, connect: (n: any) => n, start() {}, stop() {} });
+    const made: any[] = [], ctx: any = { ...factories(), state: 'running', currentTime: 0 }; const bi = ctx.createBiquadFilter; ctx.createBiquadFilter = () => { const n = bi(); made.push(n.frequency); return n; }; ctx.createBufferSource = () => ({ playbackRate: { value: 1, setTargetAtTime() {} }, connect: (n: any) => n, start() {}, stop() {} });
     const loud = (bus: Cue['bus'], metres: number) => { const p = new Player(ctx, { input: () => ({}), hall: {}, wet: () => 0 } as any, { pick: () => ({ take: 0, buffer: { duration: 0.1, numberOfChannels: 1 } }), load: async () => {} } as any, () => 0), r = Math.random; p.blocked = () => metres; Math.random = () => 0.5; made.length = 0; try { expect(p.play({ name: 'warn', bus, prio: 3, at: { x: 12, z: 0 } })).toBe(true); } finally { Math.random = r; } return [p.active[0]!.vol, made[0]?.value]; };
     for (const b of ['danger', 'own', 'boss'] as const) expect(loud(b, 4.5), b).toEqual(loud(b, 0)); for (const b of ['foe', 'ally', 'world'] as const) { expect(20 * Math.log10((loud(b, 4.5)[0] as number) / (loud(b, 0)[0] as number)), b).toBeCloseTo(-9, 1); expect(loud(b, 4.5)[1]).toBe(900); }
   });

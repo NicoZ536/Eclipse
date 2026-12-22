@@ -4,7 +4,7 @@ import type { Actor, SimEvent } from '../contracts/sim';
 import { Abilities, Classes, Synergies } from '../sim/registry';
 import { shapeHits } from '../sim/combat/shapes';
 import { PRIO, type Cue, type Desk, type Limit, type Point, type Scene } from './desk';
-import { impactSound, weaponOf } from './hits';
+import { impactSound } from './hits';
 import { MANIFEST } from './manifest';
 
 /**
@@ -37,7 +37,6 @@ export const KITS: Record<string, Kit> = {
   // Spezialwürfe
   sp_firebomb: { say: [], on: ['sp_throw'] }, sp_smoke: { say: [], on: ['sp_throw'] }, sp_frostflask: { say: [], on: ['sp_throw'] }, sp_ward: { say: [], on: ['sp_ward_set'] }, sp_soulbell: { say: [], on: ['sp_soulbell_hit'] },
 };
-const EVERY = (every: number): Limit[] => [{ key: 'kit', every }];
 interface Fx { /** Fähigkeit, deren letzter Anwender als Urheber gilt; leer = nächster Held */ of: string; name: string; db?: number; rate?: number; every?: number; /** Versatz je weiterem im selben Bild */ step?: number }
 const F = (of: string, name: string, o: Omit<Fx, 'of' | 'name'> = {}): Fx => ({ of, name, ...o });
 /** Folgezeichen einer Fähigkeit: Effekt -> Klang */
@@ -62,6 +61,8 @@ export function kitOf(id: string): string[] {
   const k = COMPILED.get(id), d = Abilities.find(id); if (!k) return d?.slot === 'light' ? [lightSound(d)] : [];
   const cls = d?.classId ?? classOf(id); return [...(k.say ?? (cls ? [say(d!, cls)] : [])).map((x) => (typeof x === 'string' ? x : x.name)), ...k.on.map((x) => x.name), ...Object.values(KIT_FX).filter((f) => f.of === id).map((f) => f.name), ...(EXTRA[id] ?? [])];
 }
+/** Was vom Partner zu hören sein muss: das Zeichen, oder wo es keines gibt der erste Folgeklang. Der Rest kommt nach dem ersten Mal dazu. */
+export function signsOf(id: string): string[] { const k = COMPILED.get(id), on = k?.on.filter((x) => !x.mine).map((x) => x.name) ?? []; return on.length ? on : [Object.values(KIT_FX).find((f) => f.of === id)?.name ?? EXTRA[id]?.[0]].filter((x): x is string => !!x); }
 const EXTRA: Record<string, string[]> = { soul_well: ['so_well_tick', 'zl_ward'], grave_grasp: ['so_grasp_tick'], arcane_missiles: ['ar_missile'], crystal_h: ['ar_prism'], frost_nova: ['ar_frost_echo'], absolute_zero: ['ar_frost_echo', 'zl_frost'], flame_circle: ['zl_fire'], iron_charge: ['zl_fire'], bulwark: ['zl_ward'], warding_banner: ['zl_ward'], sp_smoke: ['sp_smoke_burst', 'zl_dark'], sp_firebomb: ['ex_small'], night_of_knives: ['sum_out'], spirit_guardian: ['sum_out'], army_of_lost: ['sum_out'] };
 const classOf = (id: string) => Classes.all().find((c) => c.abilities.some((a) => a.id === id) || c.ultimates.some((a) => a.id === id) || c.weapons.some((w) => w.heavy === id))?.id;
 const say = (d: AbilityDef, cls: string) => (d.slot === 'ultimate' ? `cs_${cls}_ult` : `cs_${cls}`);
@@ -83,7 +84,7 @@ export class Kits {
     const own = a.id === me?.id, k = COMPILED.get(d.id);
     if (e.phase === 'windup') { if (own && d.slot !== 'light') this.announce(a, d, k, desk); return; }
     this.last.set(d.id, { id: a.id, at: this.time });
-    if (d.slot === 'light') { if (own) this.light = { d, a }; else desk.play({ name: lightSound(d), bus: 'ally', prio: PRIO.back, at: { x: a.x, z: a.z }, db: ALLY }); return; }
+    if (d.slot === 'light') { if (own) this.light = { d, a }; else desk.play({ name: lightSound(d), bus: 'ally', prio: PRIO.back, at: { x: a.x, z: a.z }, db: ALLY, limits: SWINGS }); return; }
     if (!k) { desk.play({ name: a.kind === 'summon' || a.kind === 'companion' ? friend(d) : 'swing_big', bus: own ? 'own' : 'ally', prio: PRIO.normal, at: { x: a.x, z: a.z }, db: ALLY }); return; }
     if (own && this.said !== d.id && !(d.windup > 0)) this.announce(a, d, k, desk); this.said = null; if (own && d.slot === 'ultimate') desk.duck.trigger('ultimate', 0.5 + k.hang);
     for (const s of k.on) if (own || !s.mine) this.step(s, own, a, d, desk);
@@ -94,7 +95,7 @@ export class Kits {
     for (const s of names) desk.play({ name: s.name, bus: 'own', prio: PRIO.own, db: s.db, id: 'say', limits: SAY, ...(big ? { end: wait - GAP } : { len: Math.max(0.1, wait) }) });
   }
   private step(s: Step, own: boolean, a: Point & { id?: number }, d: AbilityDef, desk: Desk) {
-    desk.play({ name: s.name, bus: own ? 'own' : 'ally', prio: s.prio ?? (own ? PRIO.own : PRIO.normal), at: own ? undefined : { x: a.x, z: a.z }, db: (s.db ?? 0) + (own ? 0 : ALLY), rate: s.rate, when: s.when, len: s.len, end: s.end, send: d.slot === 'ultimate' ? 1 : own ? 0.6 : undefined, limits: STEP });
+    desk.play({ name: s.name, bus: own ? 'own' : 'ally', prio: s.prio ?? (own ? PRIO.own : PRIO.normal), at: own ? undefined : { x: a.x, z: a.z }, db: (s.db ?? 0) + (own ? 0 : ALLY), rate: s.rate, when: s.when, len: s.len, end: s.end, send: d.slot === 'ultimate' ? 1 : own ? 0.6 : undefined, limits: STEP, fallback: impactSound(d.element) ?? 'swing_big' });
   }
   /** true, wenn der Effekt zu einer Fähigkeit gehört */
   fx(e: Extract<SimEvent, { type: 'fx' }>, me: Actor | undefined, desk: Desk): boolean {
@@ -103,7 +104,7 @@ export class Kits {
   }
   synergy(e: Extract<SimEvent, { type: 'synergy' }>, me: Actor | undefined, desk: Desk) {
     const mine = e.byId === me?.id || e.withId === me?.id, bus = mine ? 'own' : 'ally', at = { x: e.x, z: e.z }, db = mine ? 0 : ALLY;
-    desk.play({ name: 'sy_core', bus, prio: PRIO.own, at, db, send: 0.8, limits: EVERY(0.12) }); for (const n of synergyElements(e.id)) desk.play({ name: n, bus, prio: PRIO.normal, at, db: db + 3, when: 0.02, limits: STEP });
+    desk.play({ name: 'sy_core', bus, prio: PRIO.own, at, db, send: 0.8, limits: SPARK }); for (const n of synergyElements(e.id)) desk.play({ name: n, bus, prio: PRIO.normal, at, db: db + 3, when: 0.02, limits: STEP });
     if (e.withId && e.withId !== e.byId && mine) desk.play({ name: 'sy_coop', bus, prio: PRIO.own, at, when: 0.05, send: 0.8, limits: COOP });
   }
   /** Nach allen Ereignissen des Bildes. `landed`: eigener Treffer in diesem Bild. */
@@ -118,9 +119,9 @@ export class Kits {
     if (this.pulse.size > 40) for (const [id, t] of this.pulse) if (s.now - t > 5) this.pulse.delete(id);
   }
 }
-const SAY = [{ key: 'say', every: 0.05 }], STEP: never[] = [], COOP = [{ key: 'coop', every: 0.5 }];
+/** Leichte Hiebe der Partner zusammen */ const SWINGS = [{ key: 'swing:ally', every: 0.4 }], SPARK: Limit[] = [{ key: 'synergy', every: 0.3 }], SAY = [{ key: 'say', every: 0.05 }], STEP: never[] = [], COOP = [{ key: 'coop', every: 0.5 }];
 /** Trifft der Luftschlag gleich jemanden? */
 const reaches = (d: AbilityDef, a: Actor, s: Scene) => s.g.state.actors.some((t) => t.team === 'foes' && !t.dead && d.hits!.some((h) => shapeHits(h.shape, a.x, a.z, a.facing, t.x, t.z, t.radius)));
 /** Begleiter und Geister: leise nach Art */
 const friend = (d: AbilityDef) => (d.anim === 'bow' ? 'bow' : impactSound(d.element) ?? 'swing_light');
-export { weaponOf };
+

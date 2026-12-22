@@ -8,7 +8,7 @@ import { airHz, dbToGain, distanceGain, panOf, wetBoost } from './space';
 
 /** Schleifen zählen getrennt von Einzelklängen (docs/SOUNDDESIGN.md, 5.3). Kampf: alles, was keine Welt ist. */
 export const LOOPS_MAX = { all: 8, fight: 4, world: 6, worldInFight: 3 }, LOOPS_SMALL = { all: 5, fight: 3, world: 4, worldInFight: 3 };
-/** Auswahl alle 0,25 s, laufende haben 2 dB Vorsprung */ const PICK = 0.25, STAY = dbToGain(2), FADE = 0.6; /** Verdeckung je Auswahl höchstens so oft prüfen */ const RAYS = 12; /** Blende, wenn ein Tor auf- oder zugeht: 95 % nach 0,2 s */ const CLEAR = 0.065;
+/** Auswahl alle 0,25 s, laufende haben 2 dB Vorsprung */ const PICK = 0.25, STAY = dbToGain(2), /** Boss und eigene Lage vor fremden Flächen */ FIRST = dbToGain(12), FADE = 0.6; /** Verdeckung je Auswahl höchstens so oft prüfen */ const RAYS = 12; /** Blende, wenn ein Tor auf- oder zugeht: 95 % nach 0,2 s */ const CLEAR = 0.065;
 
 interface Loop { cue: LoopCue; wanted: number; loud: number; /** Material zum Ohr in m */ wall: number; live: Live | null }
 interface Live { src: AudioBufferSourceNode; gain: GainNode; air: BiquadFilterNode; pan: StereoPannerNode | null; wet: GainNode; base: number }
@@ -19,14 +19,14 @@ export class Loops {
   /** klingende Schleifen */ get active() { let n = 0; for (const l of this.all.values()) if (l.live) n++; return n; }
   /** Ein Tor hat sich bewegt: Verdeckung im selben Bild neu bestimmen und rasch angleichen. */ refresh() { this.next = 0; this.quick = true; }
   /** In jedem Bild wünschen; `id` hält die Quelle zusammen. */
-  want(id: string, cue: LoopCue) { const l = this.all.get(id); if (l && l.cue.name === cue.name) { l.cue = cue; l.wanted = this.frame; return; } if (l?.live) this.stop(l); this.all.set(id, { cue, wanted: this.frame, loud: 0, wall: 0, live: null }); }
+  want(id: string, cue: LoopCue) { const l = this.all.get(id); if (l && l.cue.name === cue.name) { l.cue = cue; l.wanted = this.frame; return; } if (l?.live) this.stop(l); this.all.set(id, { cue, wanted: this.frame, loud: 0, wall: 0, live: null }); if (cue.bus !== 'world') this.next = 0; /* Kampf wartet nicht auf die nächste Auswahl */ }
   /** Nach allen Wünschen eines Bildes. `hold`: im Kampf wird nichts dekodiert. */
   update(fight: boolean, hold: boolean) {
     const now = this.ctx.currentTime, frame = this.frame++;
     for (const [id, l] of this.all) if (l.wanted !== frame) { if (l.live) this.stop(l); if (!l.live) this.all.delete(id); }
     if (now < this.next) return; this.next = now + PICK; const max = this.small ? LOOPS_SMALL : LOOPS_MAX, room = { all: max.all, fight: max.fight, world: fight ? max.worldInFight : max.world };
     const list = [...this.all.values()].filter((l) => l.wanted === frame);
-    for (const l of list) l.loud = dbToGain(infoOf(l.cue.name).level + (l.cue.db ?? 0)) * this.near(l.cue) * (l.live ? STAY : 1);
+    for (const l of list) l.loud = dbToGain(infoOf(l.cue.name).level + (l.cue.db ?? 0)) * this.near(l.cue) * (l.live ? STAY : 1) * (l.cue.bus === 'boss' || l.cue.bus === 'own' ? FIRST : 1);
     list.sort((a, b) => b.loud - a.loud); let rays = RAYS;
     for (const l of list) { l.wall = this.blocked && l.cue.at && shaded(l.cue.bus) && l.loud > 0.003 && rays > 0 ? (rays--, this.blocked(l.cue.at)) : 0; if (l.wall) l.loud *= dbToGain(shadeOf(l.wall).db); }
     const quick = this.quick; this.quick = false;
@@ -45,7 +45,7 @@ export class Loops {
     l.live = { src, gain, air, pan, wet, base: dbToGain(levelOf(cue.name, got.take)) * (pan || got.buffer.numberOfChannels > 1 ? 1 : Math.SQRT1_2) }; src.start(0, from + Math.random() * (to - from));
   }
   private place(l: Loop, v: Live, now: number, quick: boolean) {
-    const { cue } = l, d = this.dist(cue), shade = shadeOf(l.wall), set = (p: AudioParam, x: number, t = PICK / 2) => p.setTargetAtTime(x, now, t); set(v.gain.gain, v.base * dbToGain((cue.db ?? 0) + shade.db) * this.near(cue), quick ? CLEAR : FADE / 4); set(v.air.frequency, Math.min(airHz(d), shade.hz), quick ? CLEAR : PICK / 2);
+    const { cue } = l, d = this.dist(cue), shade = shadeOf(l.wall), set = (p: AudioParam, x: number, t = PICK / 2) => p.setTargetAtTime(x, now, t); set(v.gain.gain, v.base * dbToGain((cue.db ?? 0) + shade.db) * this.near(cue), quick ? CLEAR : Math.min(FADE, cue.fade ?? FADE) / 4); set(v.air.frequency, Math.min(airHz(d), shade.hz), quick ? CLEAR : PICK / 2);
     set(v.wet.gain, this.mixer.wet(cue.send ?? Math.min(0.5, SEND[cue.bus]), wetBoost(d))); if (cue.rate) set(v.src.playbackRate, cue.rate); if (v.pan) set(v.pan.pan, panOf(cue.at!, this.ear, this.yaw()));
   }
   private stop(l: Loop) {

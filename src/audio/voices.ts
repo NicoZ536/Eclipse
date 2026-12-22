@@ -15,7 +15,7 @@ type Wish = Omit<Running, 'start'>;
 
 /** Darf ein neuer Klang spielen? true, false oder die Stimme, die dafür weichen muss. Aus fremden Gruppen weicht nie jemand. */
 export function admit<T extends Running>(running: readonly T[], c: Wish, slots: Record<Group, number>, now: number): T | boolean {
-  const free = (v: T) => now - v.start >= SAFE, pick = (ok: (v: T) => boolean, worse: (a: T, b: T) => boolean) => running.reduce<T | null>((m, v) => (free(v) && ok(v) && (!m || worse(v, m)) ? v : m), null);
+  const free = (v: T) => now - v.start >= SAFE || v.start > now, /* Geplantes weicht lautlos */ pick = (ok: (v: T) => boolean, worse: (a: T, b: T) => boolean) => running.reduce<T | null>((m, v) => (free(v) && ok(v) && (!m || worse(v, m)) ? v : m), null);
   const older = (a: T, b: T) => a.start < b.start;
   let same = 0, used = 0; for (const v of running) { if (v.group === c.group) used++; if (v.name === c.name) same++; }
   if (same >= SAME) return pick((v) => v.name === c.name && v.group === c.group && v.prio <= c.prio && v.vol <= c.vol * 1.5, older) ?? false;

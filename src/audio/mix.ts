@@ -14,8 +14,8 @@ export const SEND: Record<BusName, number> = { own: 0.15, danger: 0, boss: 1.2, 
 
 /** Bündelung und Mindestabstände in s; erste passende Zeile gilt. `shared`: der Schlüssel gilt für alle Namen der Zeile zusammen. */
 const RULES: [test: RegExp, every: number, shared?: string][] = [
-  [/^pt_/, 1 / 6, 'ally'], [/^en_.*_hurt$/, 0.25, 'hurt'], [/^en_.*_attack$/, 0.4], [/^imp_/, 0.06], [/^foot_|^step_/, 0.05],
-  [/^(hit|hit_metal|swing_light|wp_.*)$/, 0.03], [/^(hit_heavy|coin_up|equip)$/, 0.05], [/^(crit|hover|ui_slide)$/, 0.08], [/^(slam|lightning_strike|meteor_impact|wall_crash|break_object)$/, 0.1], [/^(warn|spawn)$/, 0.12], [/^heal$/, 0.15],
+  [/^pt_/, 1 / 6, 'ally'], [/^en_.*_hurt$/, 0.35, 'hurt'], [/^imp_/, 0.06], [/^foot_|^step_/, 0.05],
+  [/^(bd_light|hit_metal|swing_light|wp_.*|tl_.*|mt_.*)$/, 0.03], [/^(bd_heavy|coin_up|equip)$/, 0.05], [/^(bd_crit|hover|ui_slide)$/, 0.08], [/^(slam|ex_small|lightning_strike|meteor_impact|wall_crash|break_object)$/, 0.1], [/^spawn$/, 0.12], [/^heal$/, 0.15],
   [/^boss_ash_tyrant_hammer$|^boss_drowned_oracle_geyser$/, 0.12], [/^boss_hollow_stag_roots$|^boss_ash_tyrant_fissure$/, 0.3], [/^boss_drowned_oracle_tide$/, 1.5], [/^ak_/, 2],
 ];
 const cache = new Map<string, Limit[]>();

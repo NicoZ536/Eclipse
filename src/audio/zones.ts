@@ -1,29 +1,74 @@
-import type { WorldState, Zone } from '../contracts/sim';
-import { PRIO, type BusName, type Cue, type Prio } from './desk';
+import type { Actor, Zone } from '../contracts/sim';
+import { shapeHits } from '../sim/combat/shapes';
+import { PRIO, type Desk, type LoopCue, type Point, type Prio, type Scene } from './desk';
 
-const Z = (name: string, prio: Prio = PRIO.normal, fallback?: string) => ({ name, prio, fallback, bus: (/^boss_|^meteor|^lightning_strike|^wall_crash/.test(name) ? 'boss' : 'foe') as BusName });
-/** Zonen mit Vorwarnzeit: Klang in dem Augenblick, in dem sie scharf werden. Nicht genannte Zonen bleiben still oder melden sich über ein eigenes fx. */
-export const ZONE_SOUND: Record<string, ReturnType<typeof Z>> = {
-  ash_meteor: Z('meteor_impact', PRIO.own, 'slam'), lightning_strike: Z('lightning_strike', PRIO.own, 'lightning'), boulder: Z('wall_crash', PRIO.own, 'slam'),
-  quake: Z('slam'), hoof_ring: Z('slam'), leap_landing: Z('slam', PRIO.own),
-  antler_roots: Z('boss_hollow_stag_roots', PRIO.normal, 'hit_heavy'), thorn_ring: Z('boss_hollow_stag_roots', PRIO.normal, 'hit_heavy'),
-  tidal_wave: Z('boss_drowned_oracle_tide', PRIO.own, 'ice'), echo_flood: Z('boss_drowned_oracle_tide', PRIO.own, 'ice'), geyser: Z('boss_drowned_oracle_geyser', PRIO.normal, 'ice'),
-  echo_hammer: Z('boss_ash_tyrant_hammer', PRIO.own, 'slam'), lava_fissure: Z('boss_ash_tyrant_fissure', PRIO.normal, 'fire'), hunting_fissure: Z('boss_ash_tyrant_fissure', PRIO.normal, 'fire'), lava_flood: Z('boss_ash_tyrant_fissure', PRIO.own, 'fire'),
-  volatile: Z('imp_fire', PRIO.normal, 'fire'), fire_burst: Z('imp_fire', PRIO.normal, 'fire'), firebomb: Z('imp_fire', PRIO.normal, 'fire'), frost_echo: Z('imp_ice', PRIO.normal, 'ice'), frostflask: Z('imp_ice', PRIO.normal, 'ice'),
-  hex: Z('imp_shadow', PRIO.normal, 'shadow'), rift: Z('imp_shadow', PRIO.normal, 'shadow'), fold_exit: Z('imp_shadow', PRIO.normal, 'shadow'), void_thorn: Z('imp_shadow', PRIO.normal, 'shadow'), crystal_mine: Z('imp_arcane', PRIO.normal, 'arcane'),
+/** Einschlag: Klang in dem Augenblick, in dem eine Zone scharf wird. `every`: gleiche Zonen zusammen höchstens so oft (Wellen, Reihen, Ringe) */
+interface Impact { name: string; db?: number; rate?: number; prio?: Prio; every: number; /** Beiklang */ plus?: string }
+const Z = (name: string, every: number, o: Omit<Impact, 'name' | 'every'> = {}): Impact => ({ name, every, ...o }), BIG = { prio: PRIO.own };
+/** Nicht genannte Zonen bleiben still oder melden sich über Schleife, Fähigkeit oder eigenes fx. */
+export const ZONE_SOUND: Record<string, Impact> = {
+  ash_meteor: Z('meteor_impact', 0.12, { ...BIG, db: -2 }), lightning_strike: Z('lightning_strike', 0.1, BIG), sky_tear: Z('lightning_strike', 0.1, BIG), boulder: Z('wall_crash', 0.1, { ...BIG, db: -2 }), meteor: Z('ar_star_hit', 0.08, BIG),
+  quake: Z('slam', 0.1), hoof_ring: Z('slam', 0.1, { db: -3 }), leap_landing: Z('at_land', 0.5, BIG), echo_shockring: Z('slam', 0.15, { db: -5 }),
+  antler_roots: Z('boss_hollow_stag_roots', 0.3), tidal_wave: Z('boss_drowned_oracle_tide', 1.5, BIG), echo_flood: Z('boss_drowned_oracle_tide', 1.5, BIG), geyser: Z('boss_drowned_oracle_geyser', 0.12),
+  echo_hammer: Z('boss_ash_tyrant_hammer', 0.12, BIG), lava_fissure: Z('boss_ash_tyrant_fissure', 0.3), hunting_fissure: Z('boss_ash_tyrant_fissure', 0.3, { db: -4 }), lava_flood: Z('boss_ash_tyrant_fissure', 0.4, { ...BIG, db: 3 }),
+  eclipse_burst: Z('eclipse_blast', 0.15, { db: -5 }), eclipse_ring: Z('fg_ring', 0.2, { db: -3 }), heart_ring: Z('eh_nova2', 0.2, { db: -2 }), heart_counter_ring: Z('eh_nova2', 0.2, { db: -2, rate: 1.12 }), echo_stag_lane: Z('ab_hs_charge', 0.4, { db: -2 }),
+  volatile: Z('ex_small', 0.1, { rate: 0.8, plus: 'imp_fire' }), fire_burst: Z('ex_small', 0.1, { db: -3 }), firebomb: Z('ex_small', 0.1, { plus: 'imp_fire' }), ember_burst: Z('imp_fire', 0.1, { db: 5 }), forge_embers: Z('imp_fire', 0.1, { db: 3 }), ash_ring: Z('imp_fire', 0.2, { db: 7 }),
+  frost_echo: Z('ar_frost_echo', 0.1), frostflask: Z('imp_ice', 0.1, { db: 5 }), ice_burst: Z('imp_ice', 0.1, { db: 4 }), mirror_burst: Z('imp_ice', 0.1, { db: 7 }), cold_spring: Z('imp_ice', 0.2, { db: 2 }),
+  hex: Z('imp_dark', 0.1, { db: 3 }), rift: Z('imp_dark', 0.12, { db: 3 }), void_rift_line: Z('imp_dark', 0.12, { db: 5 }), fold_exit: Z('imp_dark', 0.1, { db: 8 }), void_thorn: Z('imp_dark', 0.12, { db: 4 }), shadow_pool: Z('imp_dark', 0.2), crystal_mine: Z('imp_arcane', 0.1, { db: 5 }),
+  smoke: Z('sp_smoke_burst', 0.1),
 };
-interface Seen { look: string; x: number; z: number; left: number }
-/** Meldet Einschläge verzögerter Zonen. Kurzlebige Zonen verschwinden im selben Schritt, in dem sie zuschlagen; dann entscheidet die Restzeit. */
-export class ZoneWatch {
-  private waiting = new Map<number, Seen>(); private time = 0;
-  reset() { this.waiting.clear(); }
-  update(s: Pick<WorldState, 'zones' | 'time'>, play: (c: Cue) => void) {
-    const dt = Math.max(0, s.time - this.time), alive = new Set<number>(); this.time = s.time;
-    for (const z of (s.zones ?? []) as Zone[]) {
-      if (!ZONE_SOUND[z.look] || z.arm <= 0) continue; alive.add(z.id); const left = z.arm - z.t;
-      if (left > 0) this.waiting.set(z.id, { look: z.look, x: z.x, z: z.z, left }); else if (this.waiting.delete(z.id)) this.hit(z, play);
-    }
-    for (const [id, w] of this.waiting) if (!alive.has(id)) { this.waiting.delete(id); if (w.left <= dt + 0.04) this.hit(w, play); } // sonst abgebrochen
-  }
-  private hit(z: { look: string; x: number; z: number }, play: (c: Cue) => void) { const d = ZONE_SOUND[z.look]!; play({ name: d.name, bus: d.bus, prio: d.prio, at: { x: z.x, z: z.z }, fallback: d.fallback }); }
+/** Schleife je Zone, solange sie wirkt. Wände in Bewegung (`zl_roll`) klingen schon kurz vorher. */
+export const ZONE_LOOP: Record<string, string> = {
+  fire_pool: 'zl_fire', ember_pool: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
+  poison_pool: 'zl_poison', venom_wake: 'zl_poison', plague_pool: 'zl_poison', blizzard: 'zl_frost', ice_ground: 'zl_frost', frost_field: 'zl_frost', frost_trail: 'zl_frost', cold_spring: 'zl_frost',
+  shadow_pool: 'zl_dark', smoke: 'zl_dark', shade_mist: 'zl_dark', judgement_mark: 'zl_dark', eclipse_void: 'zl_dark', fold_scar: 'zl_dark', wandering_void: 'zl_dark', void_rift: 'zl_dark',
+  bulwark: 'zl_ward', warding_banner: 'zl_ward', soul_well: 'zl_ward', safe_bubble: 'zl_ward', protect_field: 'zl_ward', void_beam: 'zl_beam', gaze_beam: 'zl_beam', tidal_wave: 'zl_roll', lava_flood: 'zl_roll', ground_wave: 'zl_roll', eclipse_wave: 'zl_roll', echo_wave: 'zl_roll', echo_flood: 'zl_roll',
+};
+/** Höchstens so viele Zonenschleifen, auf dem Handy eine weniger; Strahlen dürfen zu zweit sein */ const MANY = 4, BEAMS = 2;
+/** So weit trägt der Rand einer Zone in m */ const HEARD = 14, FADE = 0.3, EARLY = 0.5;
+/** Gegnerischer Boden ist wichtiger als eigener */ const FOE = 3;
+
+interface Seen { zone: Zone; x: number; z: number; left: number }
+/** Nächster Punkt einer Zone zum Helden; steht er darin, ist es sein eigener Ort. */
+export function nearest(z: Zone, p: Point & { radius?: number }, out: Point = { x: 0, z: 0 }): { at: Point; gap: number } {
+  const s = z.shape, fx = Math.sin(z.rot), fz = Math.cos(z.rot), dx = p.x - z.x, dz = p.z - z.z;
+  if (shapeHits(s, z.x, z.z, z.rot, p.x, p.z, p.radius ?? 0)) { out.x = p.x; out.z = p.z; return { at: out, gap: 0 }; }
+  if (s.k === 'rect') { const f = Math.max(s.offset ?? 0, Math.min((s.offset ?? 0) + s.l, dx * fx + dz * fz)), q = Math.max(-s.w / 2, Math.min(s.w / 2, dx * fz - dz * fx)); out.x = z.x + fx * f + fz * q; out.z = z.z + fz * f - fx * q; }
+  else { const o = s.k === 'circle' ? s.offset ?? 0 : 0, cx = z.x + fx * o, cz = z.z + fz * o, d = Math.hypot(p.x - cx, p.z - cz) || 1, r = s.k === 'ring' && d < s.inner ? s.inner : Math.min(d, s.r); out.x = cx + ((p.x - cx) / d) * r; out.z = cz + ((p.z - cz) / d) * r; }
+  return { at: out, gap: Math.hypot(out.x - p.x, out.z - p.z) };
 }
+
+/** Einschläge und Schleifen der Zonen, gelesen am Zustand: So klingt es auch beim Koop-Gast. */
+export class ZoneWatch {
+  private waiting = new Map<number, Seen>(); private known = new Set<number>(); private time = 0;
+  reset() { this.waiting.clear(); this.known.clear(); }
+  update(s: Scene, desk: Desk) {
+    const { zones, time } = s.g.state, dt = Math.max(0, time - this.time), alive = new Set<number>(); this.time = time;
+    for (const z of zones ?? []) {
+      if (!ZONE_SOUND[z.look]) continue; alive.add(z.id); const left = z.arm - z.t;
+      if (left > 0) { const w = this.waiting.get(z.id); if (w) { w.x = z.x; w.z = z.z; w.left = left; } else this.waiting.set(z.id, { zone: z, x: z.x, z: z.z, left }); this.known.add(z.id); }
+      else if (this.waiting.delete(z.id) || (z.arm <= 0 && z.t < 0.2 && !this.known.has(z.id))) { this.known.add(z.id); this.hit(z, z, s, desk); }
+    }
+    // Kurzlebiges verschwindet im selben Schritt, in dem es zuschlägt; dann entscheidet die Restzeit. Sonst wurde es abgebrochen.
+    for (const [id, w] of this.waiting) if (!alive.has(id)) { this.waiting.delete(id); if (w.left <= dt + 0.04) this.hit(w.zone, w, s, desk); }
+    if (this.known.size > 300) for (const id of this.known) if (!alive.has(id)) this.known.delete(id);
+    this.sustain(s, desk);
+  }
+  private owner(z: Zone, s: Scene): Actor | undefined { return s.g.state.actors.find((a) => a.id === z.ownerId); }
+  private hit(z: Zone, at: Point, s: Scene, desk: Desk) {
+    const d = ZONE_SOUND[z.look]!, own = z.ownerId === s.me?.id, bus = z.team === 'heroes' ? (own ? 'own' : 'ally') : this.owner(z, s)?.boss ? 'boss' : 'foe', prio = own ? PRIO.own : d.prio ?? PRIO.normal, db = (d.db ?? 0) + (bus === 'ally' ? -5 : 0), p = { x: at.x, z: at.z };
+    desk.play({ name: d.name, bus, prio, at: p, db, rate: d.rate, limits: [{ key: `zone:${d.name}`, every: d.every }] }); if (d.plus) desk.play({ name: d.plus, bus, prio: PRIO.back, at: p, db: db + 2, limits: [{ key: `zone:${d.plus}+`, every: d.every }] });
+  }
+  /** Je Klang nur die nächste Zone: Drei Glutfelder nebeneinander sind ein Feuer. Vorrang: ich stehe darin, näher, größer. */
+  private best = new Map<string, { z: Zone; at: Point; gap: number }>();
+  private sustain(s: Scene, desk: Desk) {
+    const me = s.me, { best } = this; if (!me) return; best.clear();
+    for (const z of s.g.state.zones ?? []) {
+      const name = ZONE_LOOP[z.look]; if (!name || z.t < z.arm - (name === 'zl_roll' ? EARLY : 0) || z.t > z.arm + z.life - 0.05) continue; const n = nearest(z, me); if (n.gap > HEARD) continue;
+      let id = name; if (name === 'zl_beam') for (let i = 1; i < BEAMS && best.has(id) && best.get(id)!.z.id !== z.id; i++) id = `${name}${i + 1}`; const b = best.get(id); if (!b || n.gap < b.gap || (n.gap === b.gap && z.team === 'foes' && b.z.team !== 'foes')) best.set(id, { z, at: { ...n.at }, gap: n.gap });
+    }
+    const list = [...best].sort((a, b) => a[1].gap - reach(a[1].z) - (b[1].gap - reach(b[1].z))).slice(0, s.phone ? MANY - 1 : MANY);
+    for (const [id, { z, at }] of list) { const c: LoopCue = { name: ZONE_LOOP[z.look]!, bus: z.team === 'foes' ? 'foe' : z.ownerId === me.id ? 'own' : 'ally', at, range: HEARD + 2, db: z.team === 'foes' ? FOE : 0, fade: FADE, send: 0.2 }; desk.loop(`zone:${id}`, c); }
+  }
+}
+/** Größe zählt beim Vorrang wie bis zu 1,5 m Nähe */ const reach = (z: Zone) => Math.min(1.5, (z.shape.k === 'rect' ? Math.max(z.shape.l, z.shape.w) : z.shape.r) * 0.2);
