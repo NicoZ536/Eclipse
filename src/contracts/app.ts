@@ -126,6 +126,7 @@ export interface RenderApi {
   /** Zuschauen nach dem eigenen Tod: Akteur-ID des Mitspielers, dem die Kamera folgt; null = von selbst wählen. Fehlt die Funktion, bietet die Oberfläche kein Wechseln an. */ watch?(actorId: number | null): void;
   readonly perf: PerfInfo;
   /** Spieler im Raum: Bodenringe folgen damit demselben Platz wie die Gruppenanzeige */ seats?: () => readonly LobbyPlayer[];
+  /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
 export interface InputApi {

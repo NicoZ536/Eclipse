@@ -50,6 +50,7 @@ export class Post {
     for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]!; this.up.uniforms.tex!.value = m.texture; this.up.uniforms.px!.value.set(1 / m.width, 1 / m.height); pass(this.up, this.mips[i - 1]!); }
     u.tex!.value = this.rt.texture; u.depth!.value = this.rt.depthTexture; const pc = cam as THREE.PerspectiveCamera; if (pc.isPerspectiveCamera) { u.clip!.value.x = pc.near; u.clip!.value.y = pc.far; const h = Math.tan((pc.fov * Math.PI) / 360); u.tan2!.value.set(h * pc.aspect, h); } u.bloom!.value = this.mips[0]?.texture ?? BLACK; pass(this.fin, null); gl.autoClear = ac; return { calls: calls + 10, tris };
   }
+  /** Ziel der Szene: Proben müssen in dasselbe Format zeichnen */ get target() { return this.rt; }
   /** Shader mit den Parametern des Szenenziels übersetzen */ warm(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera) { gl.setRenderTarget(this.rt); gl.compile(scene, cam); gl.setRenderTarget(null); }
   dispose() { this.rt.dispose(); for (const m of this.mips) m.dispose(); this.down.dispose(); this.up.dispose(); this.fin.dispose(); this.quad.geometry.dispose(); }
 }

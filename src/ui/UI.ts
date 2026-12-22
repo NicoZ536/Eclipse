@@ -134,6 +134,7 @@ class UiShell implements Ui {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), game = this.app.screen === 'game';
     this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.ground(); this.seal();
     if (game) this.app.setPaused(busy && worldRests(this.app.session));
+    this.render.calm?.(busy); // auch in Räumen, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
   /** Seitengrund in der Farbe dessen, was den unteren Bildrand füllt (shell.css) */
   private ground() { document.documentElement.classList.toggle('night', this.phone && !!(this.panel || this.desk.open)); }
