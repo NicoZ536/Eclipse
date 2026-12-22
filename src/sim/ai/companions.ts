@@ -1,0 +1,164 @@
+/**
+ * Begleiter. Reihenfolge der Entscheidungen: Überleben (ausweichen) → Lagebefehl des Bosses → Wiederbeleben →
+ * abgehängt? → Fähigkeiten je Rolle → Stellung halten → folgen.
+ */
+import type { Actor } from '../../contracts/sim';
+import type { World } from '../World';
+import { Abilities, Brains } from '../registry';
+import { angleDiff, angleTo, dist } from '../../core/math';
+import { canCast } from '../combat/actions';
+import { lineClear } from '../movement';
+import { navOf, walkTo } from './nav';
+import { dangersFor, projectileThreat, safeSpot, threatAt, type Danger } from './danger';
+import { currentOrder } from './orders';
+import { seen, statusOf } from './senses';
+import { bark } from './kit';
+
+export interface Duo { w: World; a: Actor; /** Anführer (Besitzer) */ o: Actor; t: Actor | null; now: number; dt: number; dangers: Danger[] }
+
+/** Worauf kämpft der Spieler gerade? Gewähltes Ziel, sonst das zuletzt beschädigte in seiner Nähe. */
+export function leaderFocus(w: World, o: Actor): Actor | null {
+  const sel = o.intent.targetId ? w.actor(o.intent.targetId) : undefined; if (w.isAlive(sel) && sel.team !== o.team) return sel;
+  let best: Actor | null = null, bs = 0; for (const b of w.state.actors) { if (b.team === o.team || !w.isAlive(b) || b.defId === 'training_dummy') continue; const d = dist(b.x, b.z, o.x, o.z); if (d > 14) continue; const s = (b.mem.threat?.[o.id] ?? 0) / b.stats.maxHp + (b.mem.target === o.id ? 0.4 : 0) - d * 0.02; if (s > bs) { bs = s; best = b; } }
+  return best;
+}
+/** Nur Gegner, die wach sind, zählen: Begleiter wecken keine schlafenden Gruppen. */
+const engaged = (w: World, b: Actor) => !!b.mem.alert || !!b.mem.threat || b.boss !== null;
+function chooseTarget(d: Duo): Actor | null {
+  const { w, a, o } = d, m = a.mem; const cur = m.target ? w.actor(m.target) : undefined;
+  if (d.now < (m.thinkAt ?? 0) && w.isAlive(cur) && seen(w, a, cur)) return cur; m.thinkAt = d.now + 0.3;
+  const focus = leaderFocus(w, o); let best: Actor | null = null, bs = -Infinity;
+  for (const b of w.state.actors) {
+    if (b.team === a.team || !seen(w, a, b) || b.defId === 'training_dummy' || !(engaged(w, b) || b === focus)) continue; const dl = dist(b.x, b.z, o.x, o.z); if (dl > 18) continue;
+    const s = (b === focus ? 6 : 0) + (b === cur ? 1.5 : 0) - dist(b.x, b.z, a.x, a.z) * 0.22 - dl * 0.1 + (b.mem.target === o.id && dl < 4 ? 1.5 : 0) + (1 - b.hp / b.stats.maxHp) * 1.5;
+    if (s > bs) { bs = s; best = b; }
+  }
+  m.target = best?.id ?? 0; return best;
+}
+
+const gapTo = (a: Actor, b: Actor) => Math.max(0, dist(a.x, a.z, b.x, b.z) - a.radius - b.radius);
+export function cast(d: Duo, id: string, t: Actor, aim?: { x: number; z: number }): boolean {
+  const { w, a } = d, ab = Abilities.get(id); if (a.action && a.action.phase !== 'recover') return false; if (gapTo(a, t) + a.radius > ab.range || canCast(w, a, ab) !== 'ok') return false;
+  if (ab.range > 4 && t.team !== a.team && !lineClear(w, a.x, a.z, t.x, t.z)) return false;
+  const i = a.intent; i.cast = id; i.targetId = t.id; i.aimX = aim?.x ?? t.x; i.aimZ = aim?.z ?? t.z; i.mx = i.mz = 0; return true;
+}
+const off = (d: Duo, id: string) => (d.a.cooldowns[id] ?? 0) <= 0;
+/** Mitte der dichtesten Gegnergruppe um das Ziel */
+function cluster(d: Duo, t: Actor, r: number): { x: number; z: number; n: number } {
+  let x = 0, z = 0, n = 0; for (const b of d.w.query(t.x, t.z, r, (e) => e.team !== d.a.team && engaged(d.w, e))) { x += b.x; z += b.z; n++; } return n ? { x: x / n, z: z / n, n } : { x: t.x, z: t.z, n: 1 };
+}
+
+// ---------------------------------------------------------------- Überleben
+function evade(d: Duo): boolean {
+  const { w, a } = d, m = a.mem, hit = threatAt(d.dangers, a.x, a.z, a.radius + 0.15, 1.5);
+  if (!hit) { m.sawAt = undefined; const p = !a.action && a.stamina > 55 && (m.dodgeAt ?? 0) < d.now ? projectileThreat(w, a, 0.32) : null; if (p !== null) { m.dodgeAt = d.now + 2.4; if (w.rng.chance(0.55)) { a.intent.mx = Math.sin(p); a.intent.mz = Math.cos(p); a.intent.dodge = true; return true; } } return false; }
+  m.sawAt ??= d.now; if (d.now - m.sawAt < 0.16) return false; // Reaktionszeit
+  if (m.fleeTo === undefined || d.now > m.fleeEnd || threatAt(d.dangers, m.fleeTo.x, m.fleeTo.z, a.radius, 1.5)) { m.fleeTo = safeSpot(w, a, d.dangers, d.o, 1.5) ?? undefined; m.fleeEnd = d.now + 0.5; }
+  if (!m.fleeTo) return false;
+  const an = angleTo(a.x, a.z, m.fleeTo.x, m.fleeTo.z), far = dist(a.x, a.z, m.fleeTo.x, m.fleeTo.z), i = a.intent; i.mx = Math.sin(an); i.mz = Math.cos(an); i.speed = 1.08; i.face = null;
+  if (hit.in > -0.05 && far / (a.stats.moveSpeed * 1.08) > hit.in && hit.in < 0.4 && a.stamina > 30) i.dodge = true; return true;
+}
+// ---------------------------------------------------------------- Lagebefehl
+function obey(d: Duo): boolean {
+  const { w, a, o } = d, ord = currentOrder(w); if (!ord) return false; const i = a.intent;
+  if (ord.kind === 'near') { if (dist(a.x, a.z, o.x, o.z) <= ord.r * 0.6 || !w.isAlive(o)) return false; walkTo(w, a, o.x, o.z, 1.1, o.id); return true; }
+  if (ord.kind === 'apart') { const d2 = dist(a.x, a.z, o.x, o.z); if (d2 >= ord.r * 1.15) return false; const n = navOf(w), base = d2 > 0.1 ? angleTo(o.x, o.z, a.x, a.z) : 0; for (const k of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) { const x = a.x + Math.sin(base + k) * 2.5, z = a.z + Math.cos(base + k) * 2.5; if (n.walkable(a.x, a.z, x, z, a.radius) && dist(x, z, o.x, o.z) > d2) { i.mx = Math.sin(base + k); i.mz = Math.cos(base + k); return true; } } return false; }
+  const open = ord.points.filter((p) => !p.done); if (!open.length) return false;
+  const partner = w.players.filter((p) => w.isAlive(p)); let best = open[0]!, bs = Infinity;
+  for (const p of open) {
+    const own = dist(a.x, a.z, p.x, p.z), other = Math.min(99, ...partner.map((h) => dist(h.x, h.z, p.x, p.z)));
+    // Beim Halten nimmt der Begleiter den Punkt, der den Spielern am fernsten liegt; steht dort schon jemand, den anderen.
+    const s = ord.kind === 'safe' ? own : own * 0.25 - other + (other < p.r ? 40 : 0); if (s < bs) { bs = s; best = p; }
+  }
+  if (dist(a.x, a.z, best.x, best.z) > best.r * 0.4) { walkTo(w, a, best.x, best.z, 1.1); i.face = null; return true; }
+  a.mem.holding = d.now; return false; // auf Position: weiterkämpfen, aber nicht mehr weglaufen
+}
+// ---------------------------------------------------------------- Wiederbeleben
+function rescue(d: Duo): boolean {
+  const { w, a } = d; let t: Actor | null = null, bd = 28;
+  for (const h of w.heroes) if (h !== a && h.downed && !h.dead) { const k = dist(h.x, h.z, a.x, a.z) - (h.kind === 'player' ? 12 : 0); if (k < bd) { bd = k; t = h; } }
+  a.mem.reviving = 0; if (!t) return false; if (!a.mem.rescueBark) { a.mem.rescueBark = true; bark(w, a, 'Halte durch. Ich bin bei dir!'); }
+  if (a.defId === 'c_guardian' && dist(a.x, a.z, t.x, t.z) < 5 && cast(d, 'cg_challenge', a)) return true;
+  if (dist(a.x, a.z, t.x, t.z) > 1.5) walkTo(w, a, t.x, t.z, 1.15, t.id); else a.intent.face = angleTo(a.x, a.z, t.x, t.z);
+  if (dist(a.x, a.z, t.x, t.z) < 2.1) a.mem.reviving = t.id; return true;
+}
+// ---------------------------------------------------------------- Folgen
+function follow(d: Duo): boolean {
+  const { w, a, o } = d, m = a.mem, dl = dist(a.x, a.z, o.x, o.z), i = a.intent;
+  // Schräg hinter dem Spieler, damit weder Weg noch Sicht verstellt sind.
+  const side = (m.side ??= a.id % 2 ? 1 : -1), back = o.facing + Math.PI - side * 0.7, moving = Math.hypot(o.vx, o.vz) > 1; let x = o.x + Math.sin(back) * 2.4, z = o.z + Math.cos(back) * 2.4; if (!navOf(w).walkable(o.x, o.z, x, z, a.radius)) { x = o.x; z = o.z; }
+  if (dl < 1.3) { const an = angleTo(o.x, o.z, a.x, a.z); i.mx = Math.sin(an); i.mz = Math.cos(an); i.speed = 0.6; i.face = null; return true; }
+  if (m.following ? dl < 2.8 && !moving : dl < 4.2) { m.following = false; if (!moving && d.now > (m.lookAt ?? 0)) { m.lookAt = d.now + w.rng.range(2, 5); m.look = o.facing + w.rng.range(-1, 1); } i.face = m.look ?? null; return true; }
+  m.following = true; walkTo(w, a, dl > 8 ? o.x : x, dl > 8 ? o.z : z, dl > 7 ? 1.3 : dl > 3.5 ? 1.05 : 0.8, dl > 8 ? o.id : 0); return true;
+}
+function catchUp(d: Duo): boolean {
+  const { w, a, o } = d, m = a.mem, dl = dist(a.x, a.z, o.x, o.z); if (dl < 12) { m.lostT = 0; return false; }
+  const n = navOf(w), reach = dl < 24 && n.waypoint(a.x, a.z, o.x, o.z, a.radius, o.id) !== null; m.lostT = (m.lostT ?? 0) + d.dt * (reach ? (dl > 16 ? 1 : 0.3) : 3);
+  if (dl < 26 && m.lostT < 3) return false;
+  for (const k of [Math.PI, 2.4, -2.4, 1.6, -1.6, 0.8, -0.8, 0]) for (const r of [2, 1.2]) { const x = o.x + Math.sin(o.facing + k) * r, z = o.z + Math.cos(o.facing + k) * r; if (!n.fits(x, z, a.radius) || !n.walkable(o.x, o.z, x, z, a.radius)) continue; w.emit({ type: 'fx', fx: 'companion_step', x: a.x, z: a.z, r: 1, element: 'spirit', x2: x, z2: z }); a.x = a.px = x; a.z = a.pz = z; a.vx = a.vz = 0; m.navUntil = 0; m.lostT = 0; m.target = 0; return true; }
+  const p = w.freeSpot(o.x, o.z, a.radius); a.x = a.px = p.x; a.z = a.pz = p.z; m.lostT = 0; return true;
+}
+
+// ---------------------------------------------------------------- Stellung im Kampf
+/** Nahkampf: gegenüber dem Spieler, damit das Ziel in die Zange gerät und niemand im Weg steht. */
+function meleeSpot(d: Duo, t: Actor) {
+  const { w, a, o } = d, gap = gapTo(a, t); if (gap > 4) { walkTo(w, a, t.x, t.z, 1.05, t.id); return; }
+  const mine = angleTo(t.x, t.z, a.x, a.z), leader = angleTo(t.x, t.z, o.x, o.z), sep = angleDiff(leader, mine), r = t.radius + a.radius + 0.7;
+  const want = dist(o.x, o.z, t.x, t.z) < 6 && Math.abs(sep) < 1.5 ? mine + (sep >= 0 ? 0.6 : -0.6) : mine; a.intent.face = mine + Math.PI;
+  if (want === mine && gap < 0.9) return; walkTo(w, a, t.x + Math.sin(want) * r, t.z + Math.cos(want) * r, 1);
+}
+/** Fernkampf: Abstand und freie Sicht, seitlich versetzt zur Schusslinie des Spielers. Bei Bossen weiter weg. */
+function rangedSpot(d: Duo, t: Actor, keep: number) {
+  const { w, a, o } = d, n = navOf(w), m = a.mem, gap = gapTo(a, t); if (t.boss) keep += 1.5; a.intent.face = angleTo(a.x, a.z, t.x, t.z);
+  const inLine = Math.abs(angleDiff(angleTo(o.x, o.z, t.x, t.z), angleTo(o.x, o.z, a.x, a.z))) < 0.3 && dist(o.x, o.z, a.x, a.z) < dist(o.x, o.z, t.x, t.z), ok = gap > keep * 0.6 && gap < keep * 1.3 && !inLine && lineClear(w, a.x, a.z, t.x, t.z);
+  if (ok) { m.spot = undefined; return; }
+  if (!m.spot || d.now > m.spotEnd) {
+    let bs = Infinity; m.spot = undefined; m.spotEnd = d.now + 0.8; const base = angleTo(t.x, t.z, a.x, a.z);
+    for (let i = 0; i < 12; i++) for (const r of [keep, keep * 0.75]) { const an = base + (i / 12) * 6.283, x = t.x + Math.sin(an) * (r + t.radius), z = t.z + Math.cos(an) * (r + t.radius); if (!n.fits(x, z, a.radius) || !lineClear(w, x, z, t.x, t.z)) continue;
+      const line = Math.abs(angleDiff(angleTo(o.x, o.z, t.x, t.z), angleTo(o.x, o.z, x, z))) < 0.35 ? 4 : 0, s = dist(a.x, a.z, x, z) + line + Math.max(0, dist(x, z, o.x, o.z) - 9) * 1.5 + (threatAt(d.dangers, x, z, a.radius, 3) ? 8 : 0) - w.query(x, z, 3, (b) => b.team !== a.team).length * -2; if (s < bs) { bs = s; m.spot = { x, z }; } }
+  }
+  if (m.spot) walkTo(w, a, m.spot.x, m.spot.z, 1); else walkTo(w, a, t.x, t.z, 1, t.id);
+}
+
+function brain(id: string, act: (d: Duo) => boolean, place: (d: Duo, t: Actor) => void) {
+  Brains.add(id, (w, a, dt) => {
+    a.stamina = Math.min(a.stats.maxStamina, a.stamina + 22 * dt); let o = w.actor(a.ownerId); if (!o || o.dead) o = w.players.find((p) => !p.dead) ?? o; if (!o) return;
+    const d: Duo = { w, a, o, t: null, now: w.state.time, dt, dangers: dangersFor(w, 'heroes') };
+    if (a.action?.id === 'dodge' || a.action?.id === 'stagger') return; if (w.state.run.phase === 'hub') { if (!catchUp(d)) follow(d); return; }
+    if (evade(d)) return; const busy = !!a.action && a.action.phase !== 'recover'; if (busy) return;
+    if (obey(d)) return; if (rescue(d)) return; if (catchUp(d)) return;
+    d.t = chooseTarget(d); if (act(d)) return; const t = d.t; if (!t) { follow(d); return; }
+    const ord = currentOrder(w); if (ord && ord.kind !== 'near' && ord.kind !== 'apart' && d.now - (a.mem.holding ?? -9) < 0.3) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; }
+    place(d, t);
+  });
+}
+const lowest = (d: Duo, max: number): Actor | null => { let b: Actor | null = null, bf = max; for (const h of d.w.heroes) { if (!d.w.isAlive(h)) continue; const f = h.hp / h.stats.maxHp; if (f < bf) { bf = f; b = h; } } return b; };
+const chance = (d: Duo, p: number) => d.w.rng.chance(p);
+
+brain('c_guardian', (d) => {
+  const { w, a, o, t } = d; const hurt = lowest(d, 0.5); if (hurt && cast(d, 'cg_ward', hurt)) return true; if (!t) return false;
+  const near = w.enemiesOf(a, a.x, a.z, 6.5).filter((b) => engaged(w, b)); if (off(d, 'cg_challenge') && (near.length >= 3 || near.some((b) => b.mem.target === o.id && (b.elite.length > 0 || o.hp < o.stats.maxHp * 0.6))) && a.hp > a.stats.maxHp * 0.3 && cast(d, 'cg_challenge', a)) return true;
+  if ((statusOf(t, 'freeze') || t.action?.id === 'stagger' || chance(d, 0.05)) && cast(d, 'cg_crush', t)) return true;
+  if ((t.action?.phase === 'windup' || w.enemiesOf(a, a.x, a.z, 3).length > 2) && !t.boss && cast(d, 'cg_bash', t)) return true; return cast(d, 'cg_strike', t);
+}, meleeSpot);
+brain('c_arcanist', (d) => {
+  const { t } = d; if (!t) return false; const c = cluster(d, t, 4);
+  if (statusOf(t, 'wet') && cast(d, 'ca_chain', t)) return true;
+  if (c.n >= 3 && off(d, 'ca_rift') && cast(d, 'ca_rift', t, c)) return true;
+  if ((statusOf(t, 'mark') || statusOf(t, 'poison') || c.n >= 2 || t.boss) && !statusOf(t, 'chill') && cast(d, 'ca_fire', t, c.n > 1 ? c : undefined)) return true;
+  if ((c.n >= 2 || t.elite.length > 0 || t.boss) && cast(d, 'ca_frost', t, c.n > 1 ? c : undefined)) return true;
+  if (chance(d, 0.05) && cast(d, 'ca_chain', t)) return true; return cast(d, 'ca_bolt', t);
+}, (d, t) => rangedSpot(d, t, 7.5));
+brain('c_hunter', (d) => {
+  const { w, a, t } = d; if (!t) return false; const close = w.nearest(a.x, a.z, 3, (b) => b.team !== a.team && engaged(w, b) && !b.boss);
+  if (close && cast(d, 'ch_trap', close)) return true;
+  if ((t.boss || t.elite.length > 0 || t.hp > t.stats.maxHp * 0.6) && !statusOf(t, 'mark') && cast(d, 'ch_mark', t)) return true;
+  if ((statusOf(t, 'freeze') || statusOf(t, 'mark') || chance(d, 0.04)) && cast(d, 'ch_pierce', t)) return true; if (chance(d, 0.05) && cast(d, 'ch_venom', t)) return true; return cast(d, 'ch_arrow', t);
+}, (d, t) => rangedSpot(d, t, 8.5));
+brain('c_healer', (d) => {
+  const { w, a, o, t } = d, hurt = lowest(d, 0.68); if (hurt && cast(d, 'he_heal', hurt)) return true;
+  if (w.isAlive(o) && t && o.shield <= 0 && (o.hp < o.stats.maxHp * 0.8 || !!threatAt(d.dangers, o.x, o.z, o.radius, 1)) && cast(d, 'he_shield', o)) return true;
+  if (!t) { const some = lowest(d, 0.9); return !!some && cast(d, 'he_heal', some); }
+  if (w.isAlive(o) && dist(o.x, o.z, t.x, t.z) < 6 && cast(d, 'he_bless', o)) return true;
+  if (cluster(d, t, 6).n >= 2 && !statusOf(t, 'soulbind') && cast(d, 'he_bind', t)) return true; void a; return cast(d, 'he_bolt', t);
+}, (d, t) => rangedSpot(d, t, 7.5));
