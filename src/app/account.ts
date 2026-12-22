@@ -49,6 +49,7 @@ export class Account implements AccountApi {
   /** öffentliche Kennung des Kontos, dessen Ablage gerade gilt; null = Gast */ private owner: string | null = null; private store_: SaveStore; private host: AccountHost | null = null;
   private note: Note = { base: 0, sum: '', local: '', at: 0 }; /** Herkunft des örtlichen Stands ist belegt */ private trusted = false; /** Abgleich mit dem Server hat stattgefunden, ab jetzt darf übertragen werden */ private settled = false;
   /** zuletzt aufs Gerät geschriebener Stand; nur er wird übertragen */ private latest: Snap | null = null; private sentFull = ''; private urgent: string | null = null; private replaced = false;
+  private packing: ReturnType<typeof setTimeout> | null = null; /** liegt fertig gepackt bereit */ private packed: Snap | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null; private lastSend = -Infinity; private lane: Promise<unknown> = Promise.resolve(); private busy = 0; private later: (() => Promise<void>) | null = null; private lastCheck = 0;
   /** Gaststand dieses Geräts, solange ein Konto gilt */ private guest: ProfileSave | null = null; /** Stand von der bisherigen Seite */ private moved: string | null = null;
   /** Stand des Servers, über den gerade entschieden wird */ private rival: { rev: number; text: string } | null = null; private room = false;
@@ -66,7 +67,7 @@ export class Account implements AccountApi {
   private save(p: ProfileSave): Promise<void> {
     const done = this.store_.save(p); if (!this.owner) return done; // localStorage ist an dieser Stelle schon geschrieben, der Merkzettel folgt sofort
     const sum = contentSum(p); this.note.local = sum; this.writeNote(); if (this.host && p !== this.host.profile) { if (this.s.sync === 'saved') this.set({ sync: 'pending' }); return done; } // Vorabkopie einer Laufabrechnung bleibt auf dem Gerät
-    this.latest = snap(p, sum); const key = p.characters.map((c) => `${c.id}:${c.stats.runs}`).join(); const now = this.urgent !== null && key !== this.urgent; this.urgent = key; if (this.open(this.latest)) this.plan(now); return done;
+    this.latest = snap(p, sum); const key = p.characters.map((c) => `${c.id}:${c.stats.runs}`).join(); const now = this.urgent !== null && key !== this.urgent; this.urgent = key; if (this.open(this.latest)) { this.plan(now); this.pack(); } return done;
   }
   /** Gibt es etwas, das der Server noch nicht hat? */
   private open(s: Snap | null) { return !!s && (s.sum !== this.note.sum || (s.full !== this.sentFull && !!this.sentFull)) && !(this.note.base === 0 && !this.hasHeroes); }
@@ -154,11 +155,13 @@ export class Account implements AccountApi {
     const every = this.room ? this.d.roomEvery ?? 1000 : this.d.every ?? 20_000, ms = wait ?? (now ? 0 : this.room ? every : Math.max(0, this.lastSend + every - Date.now()));
     this.timer = setTimeout(() => { this.timer = null; void this.exclusive(() => this.send('client')).catch((e) => console.error('Abgleich', e)); }, ms);
   }
+  /** Den offenen Stand kurz nach der Änderung packen. Beim Schließen geht er sofort hinaus; Spielzeit und Einstellungen dürfen dann ein paar Sekunden alt sein. */
+  private pack() { this.packing ??= setTimeout(() => { this.packing = null; const s = this.latest; if (s && this.open(s) && s.sum !== this.packed?.sum) void this.d.api.prepare(s.text).then(() => { this.packed = s; }); }, 300); }
   /** Ein Vorgang nach dem anderen; währenddessen zählt nur der neueste Stand. */
   private exclusive<T>(work: () => Promise<T>): Promise<T> { this.busy++; const r = this.lane.then(work, work).finally(() => { this.busy--; }); this.lane = r.catch(() => {}); return r; }
   /** Nur innerhalb von `exclusive`. null = erledigt */
   private async send(reason: 'client' | 'adopt' | 'resolve', leaving = false, again = false): Promise<Fail | null> {
-    this.halt(); const s = this.latest; if (!this.canSend) return this.s.choice ? CONFLICT : this.s.sync === 'blocked' ? { ok: false, code: 'save_invalid', message: 'Der Server nimmt diesen Stand nicht an.' } : { ok: false, code: 'offline', message: OFFLINE }; if (!s || !this.open(s)) { this.set({ sync: 'saved' }); return null; }
+    this.halt(); let s = this.latest; if (leaving && s && s.sum === this.packed?.sum) s = this.packed; if (!this.canSend) return this.s.choice ? CONFLICT : this.s.sync === 'blocked' ? { ok: false, code: 'save_invalid', message: 'Der Server nimmt diesen Stand nicht an.' } : { ok: false, code: 'offline', message: OFFLINE }; if (!s || !this.open(s)) { this.set({ sync: 'saved' }); return null; }
     this.set({ sync: 'sending' }); this.lastSend = Date.now(); const why = this.replaced && reason === 'client' ? 'adopt' : reason;
     try { const { rev } = await this.d.api.store(this.note.base, why, s.text, leaving); this.replaced = false; this.confirmed(rev, s); return null; }
     catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { try { await this.meet(e.server ?? null); } catch (e2) { return this.trouble(e2); } if (this.s.choice) return CONFLICT; return !again && this.canSend && this.open(this.latest) ? this.send(reason, leaving, true) : null; } return this.trouble(e); }

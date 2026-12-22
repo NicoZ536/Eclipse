@@ -23,6 +23,7 @@ export interface ApiClient {
   load(rev?: number): Promise<{ rev: number; text: string }>;
   /** `leaving`: Die Seite wird gerade verdeckt oder geschlossen */ store(base: number, reason: 'client' | 'adopt' | 'resolve', text: string, leaving?: boolean): Promise<{ rev: number }>;
   keep(text: string): Promise<{ rev: number }>;
+  /** Packt im Voraus: Beim Schließen ist dafür keine Zeit mehr. */ prepare(text: string): Promise<void>;
 }
 export function createApi(base: () => string = pageBase, send: typeof fetch = (...a) => fetch(...a), timeout = 20_000): ApiClient {
   async function ask(method: string, path: string, init: RequestInit = {}): Promise<Response> {
@@ -37,13 +38,16 @@ export function createApi(base: () => string = pageBase, send: typeof fetch = (.
       throw typeof e?.error === 'string' && typeof e.message === 'string' ? new ApiFault(e.error, e.message, e.retryAfter, e.server) : new ApiFault('offline', OFFLINE);
     } catch (e) { throw e instanceof ApiFault ? e : new ApiFault('offline', OFFLINE); } finally { clearInterval(t); }
   }
+  let ready: { text: string; bytes: Uint8Array<ArrayBuffer> } | null = null;
   async function upload(method: string, path: string, text: string, headers: Record<string, string>, leaving = false) {
-    const packed = await gzip(text), size = packed?.byteLength ?? text.length; const r = await ask(method, path, { body: packed ?? text, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...(packed ? { 'Content-Encoding': 'gzip' } : {}), ...headers }, keepalive: leaving && size < KEEPALIVE }); return (await r.json()) as { rev: number };
+    // Beim Schließen darf bis zum Absenden nichts mehr warten: vorab Gepacktes, sonst ungepackt, sofern es klein genug ist
+    const raw = leaving && ready?.text !== text ? new TextEncoder().encode(text).byteLength : 0, packed = ready?.text === text ? ready.bytes : raw && raw < KEEPALIVE ? null : await gzip(text), size = packed?.byteLength ?? (raw || text.length); const r = await ask(method, path, { body: packed ?? text, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...(packed ? { 'Content-Encoding': 'gzip' } : {}), ...headers }, keepalive: leaving && size < KEEPALIVE }); return (await r.json()) as { rev: number };
   }
   return {
     async call(route, ...input) { const [method, path] = route.split(' ') as [string, string], r = await ask(method, path, input.length ? { body: JSON.stringify(input[0]), headers: { 'Content-Type': 'application/json' } } : {}); return (r.status === 204 ? undefined : await r.json()) as never; },
     // Manche Webserver hängen beim Packen etwas an die Fassung an (`"12-gzip"`)
     async load(rev) { const r = await ask('GET', rev === undefined ? 'save' : `save?rev=${rev}`), n = Number(/^(?:W\/)?"(\d+)/.exec(r.headers.get('etag') ?? '')?.[1]); if (!Number.isSafeInteger(n)) throw new ApiFault('offline', OFFLINE); return { rev: n, text: await r.text() }; },
     store: (base_, reason, text, leaving) => upload('PUT', 'save', text, { 'If-Match': `"${base_}"`, 'X-Save-Reason': reason }, leaving), keep: (text) => upload('POST', 'save/keep', text, {}),
+    prepare: async (text) => { const bytes = await gzip(text); if (bytes) ready = { text, bytes }; },
   };
 }
