@@ -38,7 +38,7 @@ const EVERY = 0.5, PATIENCE = 1.5, JAM = 3;
 export function updateRescue(w: World, dt: number) {
   if ((w.mem.rescueT = (w.mem.rescueT ?? 0) - dt) > 0) return; w.mem.rescueT = EVERY;
   for (const a of w.state.actors) {
-    if (a.dead || a.boss || a.kind === 'summon' || a.action?.id === 'dodge') continue;
+    if (a.dead || a.boss || a.kind === 'summon' || a.action?.id === 'dodge' || (a.kind === 'enemy' && !a.mem.alert)) continue; // Schlafende bleiben, wo sie sind
     const m = a.mem, moved = Math.hypot(a.x - (m.jamX ?? a.x), a.z - (m.jamZ ?? a.z)), pushing = a.kind === 'player' && !a.downed && !a.action && Math.hypot(a.intent.mx, a.intent.mz) > 0.5; m.jamX = a.x; m.jamZ = a.z;
     // Wer lange drückt und nicht vom Fleck kommt, rückt höchstens einen Schritt; das hilft auch in winzigen Lücken.
     m.jamT = pushing && moved < 0.06 ? (m.jamT ?? 0) + EVERY : 0; m.trapT = isTrapped(w, a) ? (m.trapT ?? 0) + EVERY : 0;

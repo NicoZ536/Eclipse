@@ -4,6 +4,7 @@ import { BTN } from '../src/contracts/sim';
 import type { ClassId, DifficultyId, RegionId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { Regions } from '../src/sim/registry';
+import { navOf } from '../src/sim/ai/nav';
 import { nextRoom } from '../src/sim/world/director';
 import { walkMask } from '../src/sim/world/gen/validate';
 import { distances } from '../src/sim/world/gen/plan';
@@ -30,7 +31,7 @@ export function playRun(o: { region: RegionId; seed: number; cls?: ClassId; cls2
   const l = w.lootOf(p.id), r = w.state.run; return { region: o.region, phase: r.phase, minutes: +(r.time / 60).toFixed(1), bossAt: +(bossAt / 60).toFixed(1), kills: l.kills, downs, rooms: `${r.discovered.length}/${w.map.rooms.length}`, xp: l.xp, items: l.items.length, boons, fights, stuck };
 }
 function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>) {
-  const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { seed: h.id }); if (foe || h.downed || partner) return;
+  const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { seed: h.id }); if (foe || h.downed || partner) return;
   const inp = w.inputs.get(h.id)!; inp.buttons = 0; inp.mx = inp.mz = 0;
   const things = explore ? w.state.interactables.filter((i) => i.state === 0 && !!i.prompt && !skip.has(i.id) && ['chest', 'resource', 'shrine', 'campfire', 'exit_portal'].includes(i.kind) && (i.id === h.mem.botThing || dist(i.x, i.z, h.x, h.z) < 22) && (i.kind !== 'exit_portal' || w.state.run.phase !== 'active')) : [];
   // Ein einmal gewähltes Objekt bleibt Ziel, sonst pendelt der Bot zwischen zweien

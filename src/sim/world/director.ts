@@ -93,12 +93,12 @@ function keyFight(w: World, r: MapRoom) {
 function enterBoss(w: World, r: MapRoom) {
   const id = Regions.get(w.state.spec.regionId).boss; if (!id) return;
   const boss = w.spawnEnemy(id, r.x, r.z, { level: w.mem.level, look: 'emerge', roomId: r.id }), p = w.players.find((o) => w.isAlive(o))!; boss.facing = boss.pf = Math.atan2(p.x - boss.x, p.z - boss.z);
-  w.mem.spawned[r.id] = true; w.state.run.bossId = boss.id; w.mem.introT = 0; w.mem.intro = false; w.mem.bossPhase = 1; lockRoom(w, r.id); updateObjective(w);
+  w.mem.spawned[r.id] = true; w.state.run.bossId = boss.id; w.mem.introT = 0; w.mem.intro = false; w.mem.bossPhase = 1; w.mem.bossLock = r.id; lockRoom(w, r.id); updateObjective(w);
 }
 function updateBoss(w: World, dt: number) {
   const b = w.actor(w.state.run.bossId); if (!b?.boss || b.dead) return;
   // Das Hirn inszeniert Auftritt und Kampfrufe; bleibt der Auftritt aus, übernimmt die Regie. Die Geschichte antwortet versetzt.
-  if ((w.mem.bossCheckT = (w.mem.bossCheckT ?? 0) - dt) <= 0) { w.mem.bossCheckT = 0.5; const r = bossRoom(w); if (r && w.mem.spawned[r.id]) gatherHeroes(w, r.id, 0.5); }
+  if ((w.mem.bossCheckT = (w.mem.bossCheckT ?? 0) - dt) <= 0) { w.mem.bossCheckT = 0.5; if (w.mem.bossLock !== undefined) gatherHeroes(w, w.mem.bossLock, 0.5); }
   w.mem.introT += dt; if (!w.mem.intro && w.mem.introT > 0.25) { w.mem.intro = true; w.emit({ type: 'bossIntro', actorId: b.id, bossId: b.boss.id }); }
   if (w.mem.intro && !w.mem.introLine) { w.mem.introLine = true; say(w, b, 'intro', 4.2); }
   if (b.boss.phase > w.mem.bossPhase) { w.mem.bossPhase = b.boss.phase; say(w, b, b.boss.phase === 2 ? 'phase2' : 'phase3', b.boss.phase === 2 ? 4.5 : 8); }
