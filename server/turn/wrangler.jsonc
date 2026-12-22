@@ -1,8 +1,0 @@
-{
-  // Cloudflare liest diese Datei beim Veröffentlichen. TURN_KEY_ID und TURN_KEY_TOKEN werden dort als Geheimnisse hinterlegt, nie hier.
-  "name": "eclipse-turn",
-  "main": "worker.mjs",
-  "compatibility_date": "2026-01-01",
-  "workers_dev": true,
-  "vars": { "ALLOWED_ORIGINS": "https://nicoz536.github.io" }
-}

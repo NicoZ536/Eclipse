@@ -35,8 +35,8 @@ Der öffentliche PeerJS-Dienst ist ein kostenloses Gemeinschaftsangebot ohne Ver
 | `TRUST_PROXY` | Anzahl der Proxys vor dem Server, Standard 0. Hinter einem eigenen Caddy oder nginx `1`; bei Hostern wie Render oder Fly.io die Zahl der Einträge, die deren Proxys an `X-Forwarded-For` anhängen (steht in deren Dokumentation). Bleibt der Wert hinter einem Proxy 0, teilen sich alle Spieler das Limit von 30 Verbindungen je Adresse; ist er zu hoch, lässt sich das Limit mit einem gefälschten Kopf umgehen. |
 | `TURN_URLS`, `TURN_SECRET` | coturn-Adressen und `static-auth-secret`; der Server gibt daraus sechs Stunden gültige Zugänge aus. Das Geheimnis bleibt auf dem Server. |
 
-### TURN-Zugangsdienst (Cloudflare Worker)
-`server/turn/worker.mjs` gibt der eigenen Seite sechs Stunden gültige Relay-Zugänge und hält den dauerhaften Schlüssel geheim. In Cloudflare unter Workers & Pages dieses Repository importieren, Root directory `/server/turn`, Name `eclipse-turn`, Build command leer, Deploy command `npx wrangler deploy`. Danach `TURN_KEY_ID` und `TURN_KEY_TOKEN` als Geheimnisse (Secret) hinterlegen; die erlaubte Seite steht in `server/turn/wrangler.jsonc`. Geprüft mit nachgestellten Antworten (`tests/turn.worker.test.ts`), noch nicht gegen den echten Dienst; der Anschluss im Spiel folgt.
+### Relay ohne eigenen Server
+Die Repository-**Variable** `RELAY_URL` enthält eine `https://`-Adresse, die TURN-Zugänge als JSON liefert (Liste oder `{ iceServers }`), zum Beispiel von Metered: `https://<name>.metered.live/api/v1/turn/credentials?apiKey=<Schlüssel>`. Dort nur den für den Browser gedachten `apiKey` eines einzelnen Zugangs eintragen, nie den `secretKey` des Kontos: Der Wert steht lesbar in der veröffentlichten Seite. Ist die Variable leer oder der Dienst gestört, bleibt es bei der Direktverbindung (`src/net/relay.ts`).
 
 Zugangsdaten gehören nur in die Umgebungsvariablen des Servers, nie in dieses Repository.
 
