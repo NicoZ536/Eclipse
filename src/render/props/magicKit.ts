@@ -10,6 +10,8 @@ const surf = { surf: SURF.plain, vary: 0.1, edge: 0.3 };
 export const gem = (light: string, main: string, deep: string, g = 1): Facets => [
   { c: light, lo: main, vivid: true, glow: 0.46 * g, noAo: true, ...surf }, { c: main, lo: deep, vivid: true, glow: 0.4 * g, ...surf }, { c: deep, lo: deep, vivid: true, glow: 0.2 * g, ...surf }];
 export const BLUE_GEM = gem('#c8f2ff', '#3f9cff', '#1f4fc0'), VIOLET_GEM = gem('#efd4ff', '#a24dff', '#5a22b8');
+/** blasser, nicht leuchtender Kristall des Abgrunds; dort trägt nur Magenta Licht */
+export const PALE_GEM = gem('#d2c8dc', '#94889f', '#4d4460', 0.12), MAGENTA_GEM = gem('#ffd8f6', '#c94cc8', '#5c1f78');
 /** schwarzes Glas mit Papierglanz auf den hellen Flächen */
 export const glassFacets = (tint = '#6a5f7c', deep = '#17161c'): Facets => [{ c: tint, lo: deep, gloss: 0.9, ...surf, edge: 0.7 }, { c: deep, lo: '#0b0b0d', vivid: true, gloss: 0.9, ...surf, edge: 0.9 }, { c: '#0e0d11', lo: '#0b0b0d', vivid: true, gloss: 0.6, ...surf, edge: 0.9 }];
 
@@ -25,9 +27,9 @@ export function shard(k: Kit, h: number, r: number, f: Facets, o: ShardOpts = {}
   parts.forEach((p, i) => { if (!p.f.length) return; p.autoUV(); if (o.flat) p.scale(1, 1, o.flat); p.rotX(t).rotY(d).move(o.x ?? 0, o.y ?? 0, o.z ?? 0); k.add(p, f[i]!); });
 }
 /** Splittergruppe: Hauptkristall, geneigter Kranz, kleine Sprosse, heller Kern am Fuß. */
-export function cluster(k: Kit, f: Facets, core: string, o: { h: number; r: number; n: number; spread: number; x?: number; z?: number }) {
+export function cluster(k: Kit, f: Facets, core: string, o: { h: number; r: number; n: number; spread: number; x?: number; z?: number }, side: Facets = f) {
   const X = o.x ?? 0, Z = o.z ?? 0; shard(k, o.h, o.r, f, { x: X, y: -0.05, z: Z, tilt: k.rnd(-0.08, 0.08), dir: k.rnd(0, 6) });
-  for (let i = 0; i < o.n; i++) { const a = (i / o.n) * 6.283 + k.rnd(-0.35, 0.35), big = i % 2 === 0, h = o.h * (big ? k.rnd(0.5, 0.74) : k.rnd(0.24, 0.42)), d = o.spread * (big ? 0.62 : 1); shard(k, h, o.r * (big ? 0.68 : 0.46), f, { x: X + Math.sin(a) * d, y: -0.06, z: Z + Math.cos(a) * d, tilt: (big ? 0.34 : 0.62) * k.rnd(0.8, 1.2), dir: a, sides: big ? 6 : 5 }); }
+  for (let i = 0; i < o.n; i++) { const a = (i / o.n) * 6.283 + k.rnd(-0.35, 0.35), big = i % 2 === 0, h = o.h * (big ? k.rnd(0.5, 0.74) : k.rnd(0.24, 0.42)), d = o.spread * (big ? 0.62 : 1); shard(k, h, o.r * (big ? 0.68 : 0.46), side, { x: X + Math.sin(a) * d, y: -0.06, z: Z + Math.cos(a) * d, tilt: (big ? 0.34 : 0.62) * k.rnd(0.8, 1.2), dir: a, sides: big ? 6 : 5 }); }
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.6; k.add(ico(o.r * 0.42, 0).scale(1, 0.8, 1).move(X + Math.sin(a) * o.spread * 0.55, 0.05, Z + Math.cos(a) * o.spread * 0.55), k.glow(core)); }
 }
 

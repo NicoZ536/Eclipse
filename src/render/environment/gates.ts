@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Gate } from '../../contracts/sim';
 import { clamp01, damp, smoothstep } from '../../core/math';
-import { buildGate, GATE_H } from './objects/gateModels';
+import { buildGate, GATE_H, gateFoot } from './objects/gateModels';
 import { createMaterials, type FxMat, type Materials, type Solid } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 
@@ -12,17 +12,24 @@ interface GateView { root: THREE.Group; look: string; len: number; stamp: number
 function createGate(ctx: EnvCtx, M: Materials, geos: Map<string, THREE.BufferGeometry | null>, g: Gate, start: number): GateView {
   const root = new THREE.Group(), mats: (Solid | FxMat)[] = [], len = Math.max(1.5, g.len), key = `${g.look}/${len.toFixed(1)}`; root.position.set(g.x, ctx.field.heightAt(g.x, g.z) - 0.03, g.z); root.rotation.y = g.rot;
   if (!geos.has(key + 'f')) { const b = buildGate(g.look, ctx.theme, len); geos.set(key + 'f', b.frame?.build() ?? null); geos.set(key + 'm', b.move?.build() ?? null); }
-  const mesh = (part: string, m: Solid) => { const q = geos.get(key + part); if (!q) return null; const o = new THREE.Mesh(q, m.mat); o.castShadow = ctx.q.shadows; o.receiveShadow = true; root.add(o); return o; }, solid = (hole: boolean) => { const m = M.solid({ hole }); mats.push(m); return m; };
+  const mesh = (part: string, m: Solid) => { const q = geos.get(key + part); if (!q) return null; const o = new THREE.Mesh(q, m.mat); o.castShadow = ctx.q.shadows; o.receiveShadow = true; root.add(o); return o; }, solid = (foot?: readonly [number, number, number]) => { const m = M.solid(); if (foot) m.ft.set(...foot, 1); mats.push(m); return m; };
   let v = start, vel = 0, shake = 0; const base = { root, look: g.look, len: g.len, stamp: 0, dispose() { for (const m of mats) M.free(m); } };
   if (g.look === 'thorns') { // Ranken schieben sich versetzt aus dem Boden und sinken wieder ein
-    const m = solid(true), mv = mesh('m', m)!; mesh('f', solid(false)); return { ...base, draw(c, dt, t) { v = damp(v, c ? 1 : 0, c ? 3.2 : 2, dt); if (Math.abs(v - (c ? 1 : 0)) < 0.004) v = c ? 1 : 0; mv.visible = v > 0.01; m.k.z = v >= 1 ? 1 : v * 0.999; mv.castShadow = ctx.q.shadows && v > 0.75; mv.scale.set(1, 0.85 + 0.15 * v, 1); mv.rotation.z = Math.sin(t * 0.8) * 0.006; m.k.x = 0.6 + 0.5 * v; } };
+    const m = solid(), mv = mesh('m', m)!; mesh('f', solid()); return { ...base, draw(c, dt, t) { v = damp(v, c ? 1 : 0, c ? 3.2 : 2, dt); if (Math.abs(v - (c ? 1 : 0)) < 0.004) v = c ? 1 : 0; mv.visible = v > 0.01; m.k.z = v >= 1 ? 1 : v * 0.999; mv.castShadow = ctx.q.shadows && v > 0.75; mv.scale.set(1, 0.85 + 0.15 * v, 1); mv.rotation.z = Math.sin(t * 0.8) * 0.006; m.k.x = 0.6 + 0.5 * v; } };
   }
-  if (g.look === 'portcullis') { // Gitter fällt mit Schwerkraft, prallt nach, wird langsam hochgezogen
-    const m = solid(true), mv = mesh('m', solid(true))!; mesh('f', m); let y = start ? 0 : 1; return { ...base, draw(c, dt, t) { if (c) { vel += dt * 7; y -= vel * dt; if (y <= 0) { y = 0; if (vel > 0.8) shake = 1; vel = vel > 0.8 ? -vel * 0.22 : 0; } } else { vel = 0; y = Math.min(1, y + dt * 0.55); } shake = Math.max(0, shake - dt * 4); mv.position.set(!c && y < 1 ? Math.sin(t * 40) * 0.008 : 0, y * (GATE_H - 0.15) + Math.sin(t * 70) * shake * 0.03, 0); mv.visible = y < 0.999; m.k.x = damp(m.k.x, c ? 1.2 : 0.25, 3, dt); } };
+  if (g.look === 'portcullis') { // Gitter schnellt aus dem Schlitz der Schwelle, federt nach und sinkt offen ganz in den Boden: über der Durchfahrt hängt nichts
+    const m = solid(gateFoot(g.look, len)), mv = mesh('m', solid())!; mesh('f', m); let y = start ? 0 : 1; return { ...base, draw(c, dt, t) { if (c) { vel += dt * 7; y -= vel * dt; if (y <= 0) { y = 0; if (vel > 0.8) shake = 1; vel = vel > 0.8 ? -vel * 0.22 : 0; } } else { vel = 0; y = Math.min(1, y + dt * 0.8); } shake = Math.max(0, shake - dt * 4); mv.position.set(!c && y < 1 ? Math.sin(t * 40) * 0.008 : 0, -y * (GATE_H + 0.15) + Math.sin(t * 70) * shake * 0.03, 0); mv.visible = y < 0.999; m.k.x = damp(m.k.x, c ? 1.2 : 0.25, 3, dt); } };
   }
-  const fire = g.look === 'fire', H = fire ? 2.1 : 2.6, m = solid(false), n = fire ? 2 : 1, fx: THREE.Mesh[] = [], fm: FxMat[] = []; mesh('f', m); m.k.x = 0.3; const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
-  for (let i = 0; i < n; i++) { const f = fire ? M.fx('firewall', i ? '#ffa432' : '#ff7a1c', i ? '#e8480e' : '#b01c08') : M.fx('veil', '#b45cff', '#4a18b0'), q = new THREE.Mesh(quad, f.mat); f.k.set(start, i * 3.7, H * (i ? 0.72 : 1), len); q.scale.set(len, f.k.z, 1); q.position.set(0, 0.06, fire ? i * 0.42 - 0.2 : 0); q.renderOrder = 3 + i; root.add(q); mats.push(f); fx.push(q); fm.push(f); }
-  return { ...base, dispose() { base.dispose(); quad.dispose(); }, draw(c, dt) { v = clamp01(v + (c ? dt * 1.5 : -dt * 1.2)); const e = smoothstep(v); for (let i = 0; i < n; i++) { fm[i]!.k.x = e; fx[i]!.visible = e > 0.01; } m.k.x = damp(m.k.x, c ? 1.1 : 0.22, 3, dt); } };
+  // Flammen und Schleier: kurze, zur Kamera gedrehte Bahnen entlang der Schwelle, dazu ein gefülltes Bodenband. So bleibt die Sperre aus jeder Richtung sichtbar.
+  const fire = g.look === 'fire', m = solid(gateFoot(g.look, len)), fx = fire ? M.fx('firewall', '#ff7a1c', '#d8440c') : M.fx('veil', '#b45cff', '#4a18b0'), bed = fire ? M.fx('bed', '#ff8a24', '#8a3410') : M.fx('bed', '#b45cff', '#3a1688'), tongues = strips(len, g.rot, fire ? 0.72 : 0.68, fire ? 0.2 : 0.1), flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), wall = new THREE.Mesh(tongues, fx.mat), floor = new THREE.Mesh(flat, bed.mat);
+  mesh('f', m); m.k.x = 0.3; mats.push(fx, bed); fx.k.set(start, 0, fire ? 2.1 : 2.5, len); bed.k.set(start, 0, fire ? 0 : 1, len); floor.scale.set(len, 1, 1.1); floor.position.y = fire ? 0.1 : 0.14; floor.renderOrder = 2; wall.position.y = 0.06; wall.renderOrder = 3; root.add(floor, wall);
+  return { ...base, dispose() { base.dispose(); tongues.dispose(); flat.dispose(); }, draw(c, dt) { v = clamp01(v + (c ? dt * 1.5 : -dt * 1.2)); fx.k.x = smoothstep(v); bed.k.x = smoothstep(v * 1.6); wall.visible = floor.visible = v > 0.01; m.k.x = damp(m.k.x, c ? 1.1 : 0.22, 3, dt); } };
+}
+/** Bahnen als Vierecke mit eigenem Fußpunkt; Reihenfolge von hinten nach vorn, weil die Kamera fest im Südosten steht */
+function strips(len: number, rot: number, step: number, jitter: number): THREE.BufferGeometry {
+  const n = Math.max(2, Math.round((len - 0.3) / step)), near = Math.cos(rot) - Math.sin(rot) >= 0 ? 1 : -1, pos: number[] = [], at: number[] = [], idx: number[] = [], h = (i: number) => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5453; return q - Math.floor(q); };
+  for (let i = 0; i < n; i++) { const x = near * (-len / 2 + 0.15 + ((i + 0.5) / n) * (len - 0.3)), z = (h(i) - 0.5) * 2 * jitter, b = i * 4; for (const [u, w] of [[-0.8, 0], [0.8, 0], [0.8, 2.7], [-0.8, 2.7]] as const) { pos.push(u, w, 0); at.push(x, z, h(i + 40), (i % 2 ? 0.74 : 0.96) + h(i + 80) * 0.24); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 8), 2)); g.setAttribute('aC', new THREE.Float32BufferAttribute(at, 4)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), len / 2 + 3); return g;
 }
 export function createGates(ctx: EnvCtx): EnvModule {
   const M = createMaterials(ctx), views = new Map<number, GateView>(), geos = new Map<string, THREE.BufferGeometry | null>(), group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);

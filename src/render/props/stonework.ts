@@ -105,10 +105,10 @@ export const wrap = (R: number, taper = 0) => (p: Part) => p.map((x, y, z) => { 
 export const profileTop = (pts: [number, number][], amp = 0.35, seed = 1) => (x: number) => { let y = pts[pts.length - 1]![1]; if (x <= pts[0]![0]) y = pts[0]![1]; else for (let i = 1; i < pts.length; i++) if (x <= pts[i]![0]) { const a = pts[i - 1]!, b = pts[i]!; y = a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); break; } return y + (noise3(x * 1.6, seed, 4, seed) - 0.5) * 2 * amp; };
 
 /** Keilsteinbogen in der x/y-Ebene um (0, cy); Winkel von 0 (rechts) bis π (links) */
-export function voussoirs(k: Kit, r0: number, r1: number, d: number, n: number, o: { cy?: number; from?: number; to?: number; point?: number; key?: boolean; bevel?: number } = {}): Part {
+export function voussoirs(k: Kit, r0: number, r1: number, d: number, n: number, o: { cy?: number; from?: number; to?: number; point?: number; key?: boolean; bevel?: number; /** Streuung der Steinhöhe und -tiefe */ vary?: number; /** fehlende Steine */ miss?: number[] } = {}): Part {
   const p = new Part(), a0 = 0, a1 = Math.PI, sp = o.point ?? 0;
   for (let i = o.from ?? 0; i < (o.to ?? n); i++) {
-    const b0 = a0 + ((a1 - a0) * i) / n + 0.008, b1 = a0 + ((a1 - a0) * (i + 1)) / n - 0.008, key = o.key !== false && i === (n - 1) / 2, R1 = r1 + (key ? 0.14 : k.rnd(-0.02, 0.03)), D = d + (key ? 0.12 : k.rnd(-0.03, 0.03)), b = box(1, 1, 1, o.bevel ?? 0.05);
+    if (o.miss?.includes(i)) continue; const vr = o.vary ?? 0.03; const b0 = a0 + ((a1 - a0) * i) / n + 0.008, b1 = a0 + ((a1 - a0) * (i + 1)) / n - 0.008, key = o.key !== false && i === (n - 1) / 2, R1 = r1 + (key ? 0.14 : k.rnd(-0.7 * vr, vr)), D = d + (key ? 0.12 : k.rnd(-vr, vr)), b = box(1, 1, 1, o.bevel ?? 0.05);
     p.add(b.map((x, y, z) => { const a = b1 + (b0 - b1) * (x + 0.5), r = r0 + (R1 - r0) * y, s = 1 + sp * Math.sin(a) ** 3; return [Math.cos(a) * r, (o.cy ?? 0) + Math.sin(a) * r * s, z * D]; }));
   }
   return p.f.length ? p.rough(0.015, 3, 5) : p;
