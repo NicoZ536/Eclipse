@@ -2,7 +2,7 @@
  * Aufbewahrung des Spielstands und Startart des Spiels: alle Texte dazu, einmalige Hinweise und das Sichern einer Kopie an einem Ort.
  * Safari trennt den Speicher von Tab und Home-Bildschirm und darf den des Tabs nach längerer Pause löschen.
  */
-import type { AppApi } from '../../../contracts/app';
+import type { AccountStatus, AppApi } from '../../../contracts/app';
 import type { StorageState } from '../../../contracts/meta';
 import type { Ui } from '../../core/ctx';
 import { h } from '../../core/dom';
@@ -11,7 +11,7 @@ export const KEEP = {
   expires: 'Safari kann deinen Spielstand löschen, wenn du das Spiel länger nicht öffnest. Sichere eine Kopie. Auf dem Home-Bildschirm hat das Spiel einen eigenen Speicher: Übertrage den Stand dorthin als Text.',
   tight: 'Dein Browser kann den Spielstand löschen, wenn der Speicherplatz knapp wird. Sichere ab und zu eine Kopie.',
   afterRun: 'Safari kann deinen Spielstand löschen, wenn du das Spiel länger nicht öffnest.',
-  install: 'Ohne Adressleiste spielen: „Teilen“, dann „Zum Home-Bildschirm“.', installNew: 'Dort hat das Spiel einen eigenen Speicher.', installSave: 'Kopiere vorher deinen Stand, dort hat das Spiel einen eigenen Speicher.',
+  install: 'Ohne Adressleiste: „Teilen“, dann „Zum\u00a0Home-Bildschirm“.', installAccount: 'Dort meldest du dich wieder an.', installGuest: 'Davor: Stand kopieren oder anmelden.', installCopy: 'Kopiere vorher deinen Stand.',
   turn: 'Quer gehalten siehst du mehr vom Kampf.',
   mute: 'Hörst du nichts? Auf dem iPhone schweigt das Spiel, solange der Lautlosmodus (Stummschalter) an ist.',
 } as const;
@@ -26,9 +26,17 @@ export interface Env { ua: string; /** Web-App: vom Home-Bildschirm gestartet */
 export const env = (): Env => ({ ua: navigator.userAgent, app: (navigator as { standalone?: boolean }).standalone === true || ['standalone', 'fullscreen'].some((m) => matchMedia(`(display-mode: ${m})`).matches && !document.fullscreenElement) });
 /** Safari auf dem iPhone als gewöhnlicher Tab. Andere Browser und eingebettete Ansichten bieten den Weg zum Home-Bildschirm nicht verlässlich an. */
 export const inIphoneTab = (e: Env) => !e.app && /iPhone|iPod/.test(e.ua) && /Version\/[\d.]+.* Safari\//.test(e.ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\//.test(e.ua);
-/** Welcher Hinweis auf dem Titel ansteht, höchstens einer. Hochkant zählt zuerst das Drehen. */
-export function titleTip(o: { iphoneTab: boolean; tall: boolean; hints: boolean; seen: (id: TipId) => boolean }): 'tip_turn' | 'tip_install' | null {
-  if (!o.hints) return null; if (o.tall && !o.seen('tip_turn')) return 'tip_turn'; return o.iphoneTab && !o.seen('tip_install') ? 'tip_install' : null;
+/**
+ * Welcher Hinweis auf dem Titel ansteht, höchstens einer. Hochkant zählt zuerst das Drehen. Der Weg zum Home-Bildschirm wartet, bis feststeht, wo der Stand liegt,
+ * und tritt zurück, solange eine erloschene Anmeldung wichtiger ist.
+ */
+export function titleTip(o: { iphoneTab: boolean; tall: boolean; hints: boolean; seen: (id: TipId) => boolean; status?: AccountStatus }): 'tip_turn' | 'tip_install' | null {
+  if (!o.hints) return null; if (o.tall && !o.seen('tip_turn')) return 'tip_turn'; return o.iphoneTab && !o.seen('tip_install') && o.status !== 'checking' && o.status !== 'expired' ? 'tip_install' : null;
+}
+/** Der Home-Bildschirm hat einen eigenen Speicher: Mit Konto liegt der Stand dort nach dem Anmelden bereit, als Gast muss er mit. */
+export function tipText(tip: 'tip_turn' | 'tip_install', status: AccountStatus, hero: boolean): { lines: string[]; copy: boolean } {
+  if (tip === 'tip_turn') return { lines: [KEEP.turn], copy: false }; if (status === 'active') return { lines: [KEEP.install, KEEP.installAccount], copy: false };
+  return hero ? { lines: [KEEP.install, status === 'unavailable' ? KEEP.installCopy : KEEP.installGuest], copy: true } : { lines: [KEEP.install], copy: false };
 }
 
 // ---- Aufbewahrung

@@ -15,7 +15,11 @@ import { createWanderers, FLOW } from './wanderers';
 /** Bildaufbau je Seitenverhältnis: Öffnungswinkel, Abstand, Lage der Figuren und der Finsternis im Bild (-1..1), Sonnenradius in halben Bildhöhen */
 interface Layout { a: number; fov: number; dist: number; fx: number; fy: number; sx: number; sy: number; sr: number }
 const LAYOUTS: Layout[] = [
-  { a: 0.46, fov: 47, dist: 13.8, fx: -0.13, fy: 0.13, sx: 0.08, sy: 0.67, sr: 0.255 },
+  // Telefon hochkant: Unten stehen Wortmarke und Menü in fester Höhe. Je niedriger das Bild (Safari-Leisten), desto höher und kleiner die Figuren.
+  { a: 0.46, fov: 47, dist: 13.8, fx: -0.13, fy: 0.19, sx: 0.08, sy: 0.67, sr: 0.255 },
+  { a: 0.53, fov: 47, dist: 15.4, fx: -0.1, fy: 0.31, sx: 0.08, sy: 0.7, sr: 0.24 },
+  { a: 0.6, fov: 47, dist: 17.8, fx: -0.08, fy: 0.44, sx: 0.08, sy: 0.74, sr: 0.215 },
+  { a: 0.67, fov: 44, dist: 13.4, fx: 0, fy: 0.03, sx: 0.1, sy: 0.59, sr: 0.29 },
   { a: 0.75, fov: 42, dist: 13, fx: 0.04, fy: -0.02, sx: 0.12, sy: 0.55, sr: 0.31 },
   { a: 1.33, fov: 36, dist: 13, fx: 0.42, fy: -0.4, sx: 0.32, sy: 0.38, sr: 0.36 },
   { a: 1.78, fov: 33, dist: 13, fx: 0.42, fy: -0.42, sx: 0.36, sy: 0.38, sr: 0.38 },

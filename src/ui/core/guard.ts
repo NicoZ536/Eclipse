@@ -4,7 +4,7 @@
  *    sobald mehrere Finger beteiligt sind, lösen wir den Klick deshalb selbst aus.
  * 2. Nach einer ausgeführten Spielstand-Aktion (`settle`) ruht die Stelle, an der getippt wurde: Ein Doppeltipp träfe sonst, was nach
  *    dem Neuzeichnen dort liegt. Der Rest der Oberfläche bleibt frei. Ausgenommen ist `data-rapid` (z. B. Attributpunkte).
- *    Dasselbe gilt, wenn ein Tipp das letzte Fenster schließt: Unter dem Kreuz liegt im Spiel die Karte.
+ *    Dasselbe gilt, wenn ein Tipp Bildschirm, Fenster oder Blatt wechselt (`cover`): Unter dem Kreuz liegt im Spiel die Karte.
  * 3. Gehaltenes Enter oder Leertaste löst einen Knopf nur einmal aus.
  */
 const SLOP = 14, QUIET_MS = 380, SEEN_MS = 220, HOLD_MS = 900, NEAR = 56, ECHO_MS = 350;
@@ -45,6 +45,9 @@ export class PressGuard {
     const now = performance.now(), l = this.last; this.calm.start(now, l && now - l.t < within ? l : null, ms);
     requestAnimationFrame(() => requestAnimationFrame(() => this.calm.seen(performance.now())));
   }
+
+  /** Eine andere Ansicht liegt jetzt unter dem Finger: Der zweite Tipp eines Doppeltipps gilt noch der alten. Tasten bleiben frei, dort wandert der Fokus mit. */
+  cover() { if (!this.last?.key) this.settle(300, 80); }
 
   private lift(e: PointerEvent, clean: boolean) {
     const f = this.fingers.get(e.pointerId); if (!f) return; this.fingers.delete(e.pointerId); const el = f.el;

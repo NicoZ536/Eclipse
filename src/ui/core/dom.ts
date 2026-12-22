@@ -36,8 +36,11 @@ export const setAttr = (el: Element, name: string, v: string) => { if (changed(e
 export function redraw(host: HTMLElement, children: Child[]) {
   const scroll = new Map<string, [number, number]>();
   host.querySelectorAll<HTMLElement>('[data-keep]').forEach((e) => scroll.set(e.dataset.keep!, [e.scrollLeft, e.scrollTop]));
+  // Wer schon da war und wieder eingesetzt wird, soll nicht noch einmal einblenden
+  const old = new Set<unknown>(host.querySelectorAll('*'));
   const fk = host.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset?.fk : undefined;
   host.replaceChildren(); append(host, children);
   host.querySelectorAll<HTMLElement>('[data-keep]').forEach((e) => { const s = scroll.get(e.dataset.keep!); if (s) { e.scrollLeft = s[0]; e.scrollTop = s[1]; } });
   if (fk) host.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
+  if (old.size && host.isConnected) for (const a of host.getAnimations?.({ subtree: true }) ?? []) { const e = a.effect as KeyframeEffect | null; if (old.has(e?.target) && e!.getComputedTiming().endTime !== Infinity) a.finish(); }
 }

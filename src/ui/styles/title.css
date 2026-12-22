@@ -1,0 +1,90 @@
+/* ==== Titel: gestochenes Titelblatt ==== */
+.title{overflow:hidden}
+.title-art{position:absolute;inset:0;--sx:68%;--sy:41%;--art:100%;pointer-events:none;transition:opacity .22s;background:var(--void)}
+.title-art svg,.eclipse-emblem svg{position:absolute;overflow:visible;fill:var(--paper)}
+.title-art svg{height:var(--art);aspect-ratio:1;left:var(--sx);top:var(--sy);transform:translate(-50%,-50%)}
+.ta-sky{opacity:.2}
+.title-art .ta-rays,.eclipse-emblem .ta-rays{fill:var(--gold)}
+.ta-rays.a{animation:ta-breathe 7s ease-in-out infinite alternate}.ta-rays.b{animation:ta-breathe 7s ease-in-out -7s infinite alternate-reverse}
+@keyframes ta-breathe{from{opacity:.95}to{opacity:.5}}
+.ta-moon{fill:var(--void)}.ta-crater{fill:var(--line);opacity:.34}.ta-limb,.ta-bead{fill:var(--gold)}.ta-bead circle{fill:#fff0cf}
+.ta-land{fill:var(--void)}.ta-ridge{fill:none;stroke:var(--paper);stroke-width:1.6;stroke-linejoin:round;opacity:.8}.ta-hatch{opacity:.5}
+.ta-figure{fill:var(--void);stroke:var(--void);stroke-width:3;stroke-linejoin:round}.ta-rim{fill:none;stroke:var(--gold);stroke-width:1.9;stroke-linejoin:round}.ta-rim.soft{stroke:var(--paper);stroke-width:1.1;opacity:.75}
+.has-scene .title-art{opacity:0}
+
+/* ---- Aufbau: ein Raster je Lage. Zugang und Hinweis haben eigene Plätze; die freien Zeilen darüber und darunter sind gleich hoch,
+   so stehen Wortmarke und Menü auf der Mitte des sicheren Bereichs und bleiben dort, wenn Zugang oder Hinweis dazukommen. */
+.layer-screen .screen.title{--in:max(2.2rem,calc(max(var(--sl),var(--sr)) + .6rem));padding:max(1.4rem,var(--st)) var(--in) max(1.4rem,var(--sb)) calc(var(--in) + min(5vw,5rem))}
+.title-body{display:grid;width:min(100%,27rem);height:100%;gap:1rem 0;grid-template:"access" minmax(min-content,1fr) "mark" auto "menu" auto "tip" minmax(min-content,1fr)/minmax(0,1fr)}
+/* Tusche hinter der Schrift; liegt über dem Bild und unter allem Übrigen */
+.title-body::before{content:'';position:absolute;inset:0 auto 0 0;width:47rem;max-width:100%;background:linear-gradient(90deg,#0b0a10f2 55%,#0b0a10b8 72%,transparent)}
+.title-body>*{position:relative}
+.title-mark{grid-area:mark;margin-bottom:1.2rem}.menu{grid-area:menu}.title-slot{grid-area:tip;align-self:end;min-width:0}.title-slot:empty{visibility:hidden}
+
+/* Wortmarke: Zeilen gleich breit gesetzt, darunter die schwarze Sonne auf der Goldlinie */
+.wordmark{position:relative;width:max-content;max-width:100%;font-family:var(--display);text-align:center}
+.wordmark span{display:block}
+.wm-top{margin:0;font-weight:500;font-size:1.72rem;line-height:1;letter-spacing:.33em;padding-left:.33em;color:var(--line)}
+.wm-main{font-weight:700;font-size:5.6rem;letter-spacing:.01em;padding:.06em 0 .04em;line-height:.9;color:transparent;background:var(--wordmark) 0 0/8px 100%;-webkit-background-clip:text;background-clip:text}
+.wm-rule{position:relative;height:2.6rem;margin-top:-.1rem}
+.wm-rule::before,.wm-rule::after{content:'';position:absolute;top:50%;left:0;right:calc(50% + 1.7rem);height:3px;margin-top:-1.5px;background:var(--line);clip-path:polygon(0 45%,100% 0,100% 100%,0 55%)}
+.wm-rule::after{left:calc(50% + 1.7rem);right:0;transform:scaleX(-1)}
+.sun-mark{position:absolute;left:50%;top:50%;width:2.6rem;height:2.6rem;margin:-1.3rem 0 0 -1.3rem;fill:var(--gold);overflow:visible}.sun-mark circle{fill:var(--void);stroke:var(--gold);stroke-width:4}
+
+/* ---- Menü: die Zeichen der großen Einträge stehen in einer Flucht (Spalte --ic), die der unteren Zeile mittig über ihrem Wort */
+.menu{--ic:1.6rem;display:flex;flex-direction:column;min-width:0}
+.menu-entry{display:flex;align-items:center;gap:.9rem;min-width:44px;min-height:max(44px,3.3rem);padding:.3rem 0;text-align:left;color:var(--mist);transition:color .15s}
+.menu-entry>.icon{width:var(--ic);height:var(--ic);color:var(--edge-hi);transition:color .15s}
+.menu-entry>span{min-width:0}
+.menu-entry b{display:block;font:500 1.3rem/1.1 var(--display);white-space:nowrap}
+.menu-entry small{display:block;font-size:max(12px,.95rem);line-height:1.2;color:var(--mist);white-space:nowrap}
+.menu-entry.main{color:var(--moon)}.menu-entry.main b{font-weight:700;font-size:1.6rem}.menu-entry.main>.icon{color:var(--ember)}
+/* Klasse und Level bleiben immer stehen, gekürzt wird nur der Name */
+.menu-entry .menu-hero{display:flex}.menu-hero>:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.menu-hero>:last-child{flex:none}
+.menu-minor{display:flex;justify-content:space-between;margin-top:.6rem;padding-top:.35rem;border-top:1px solid var(--edge)}
+.menu-minor .menu-entry{flex-direction:column;align-items:center;justify-content:center;gap:.2rem;min-height:max(48px,3.2rem)}
+.menu-minor .menu-entry>.icon{width:1.25rem;height:1.25rem}
+.menu-minor .menu-entry b{font:500 max(12px,1.05rem)/1.1 var(--text)}
+.menu-entry:focus-visible{color:#fff}
+#ui.touch .menu-entry:focus-visible{color:var(--mist)}#ui.touch .menu-entry.main:focus-visible{color:var(--moon)}
+@media(hover:hover){.menu-entry:hover,.menu-entry:hover>.icon{color:var(--gold)}}
+
+/* ---- Telefon quer: links Zugang, Wortmarke, Hinweis; rechts das Menü. Dazwischen bleiben Sonne und Wanderer frei.
+   --big: um so viel übertrifft die gewählte Schriftgröße das Blatt; die Sonne des Titelkupfers weicht dann nach oben aus */
+.phone .layer-screen .screen.title{--in:max(1.2rem,calc(max(var(--sl),var(--sr)) + .5rem));padding:max(.6rem,var(--st)) var(--in) max(.6rem,var(--sb))}
+.phone.land .title-art{--big:max(0px,27.5rem - 100vh);--sx:calc(47.5% - var(--big)*.12);--sy:calc(40% - var(--big)*.55);--art:92%}
+.phone.land .title-body{width:100%;gap:.4rem 1rem;grid-template:"access menu" minmax(min-content,1fr) "mark menu" auto "tip menu" minmax(min-content,1fr)/minmax(0,1fr) min(18.8rem,43vw)}
+.phone.land .title-body::before{width:100%;background:linear-gradient(90deg,#0b0a10d9,#0b0a1070 26%,transparent 42% 52%,#0b0a10e6 66%,#0b0a10f2)}
+.phone.land .has-scene .title-body::before{background:linear-gradient(90deg,#0b0a10eb 22%,#0b0a10b3 34%,transparent 46% 52%,#0b0a10e6 66%,#0b0a10f2)}
+.phone.land .title-mark{margin:0}.phone.land .menu{align-self:center}
+.phone.land .title-slot{max-width:min(24rem,44vw)}
+.phone.land .wm-main{font-size:min(4.5rem,8.2vw)}.phone.land .wm-top{font-size:min(1.38rem,2.5vw)}
+.phone.land .menu::before{content:'';position:absolute;z-index:-1;inset:-3rem calc(-1*var(--in)) -3rem -2.6rem;background:linear-gradient(90deg,transparent,#0b0a10e6 3rem);-webkit-mask:linear-gradient(transparent,#000 3rem calc(100% - 3rem),transparent);mask:linear-gradient(transparent,#000 3rem calc(100% - 3rem),transparent)}
+.phone .menu-entry{min-height:max(44px,3rem);padding:.2rem 0}
+.phone.land .menu-entry b{font-size:1.18rem}.phone.land .menu-entry.main b{font-size:1.32rem}.phone .menu-entry small{font-size:max(12px,.92rem)}
+.phone.land .menu-minor{margin-top:.35rem}.phone.land .menu-minor .menu-entry b{font-size:max(12px,.98rem)}
+@media(max-width:740px){
+  .phone.land .title-body{grid-template-columns:minmax(0,1fr) min(17.6rem,43vw)}.phone.land .menu>.menu-entry{gap:.7rem}
+  .phone.land .title-art{--sx:calc(46% - var(--big)*.12);--sy:calc(32% - var(--big)*.3);--art:72%}
+  .phone.land .wm-main{font-size:min(3.7rem,8vw)}.phone.land .wm-top{font-size:min(1.13rem,2.44vw)}.phone.land .menu-entry.main b{font-size:1.2rem}
+}
+/* Safari mit Adressleiste: Die Zierlinie rückt näher, damit der Hinweis darunter Platz hat */
+@media(max-height:350px){.phone.land .wm-rule{height:1.9rem}.phone.land .sun-mark{width:2.1rem;height:2.1rem;margin:-1.05rem 0 0 -1.05rem}
+  .phone.land .title-tip{--f:max(12px,min(.92rem,2.05vw,4vh));padding-block:0;line-height:1.18}}
+@media(max-height:335px){.phone.land .title-body{row-gap:.2rem}.phone.land .wm-rule{height:1.35rem}.phone.land .sun-mark{width:1.6rem;height:1.6rem;margin:-.8rem 0 0 -.8rem}}
+
+/* ---- Hochkant: Zugang und Hinweis oben, Wortmarke und Menü unten, die Sonne dazwischen */
+.phone.port .title-art{--sx:50%;--sy:29%;--art:56%}
+.phone.port .title-body{width:min(100%,22rem);margin:0 auto;gap:.6rem 0;grid-template:"access" auto "tip" auto "." minmax(0,1fr) "mark" auto "menu" auto/minmax(0,1fr)}
+/* Die Tusche beginnt über der Wortmarke, gleich wie hoch der Block darunter wird; Sonne und Wanderer bleiben frei */
+.phone.port .title-body::before{display:none}.phone.port .title-mark{z-index:0}
+.phone.port .title-mark::before{content:'';position:absolute;z-index:-1;inset:-4.5rem -50vw -100vh;background:linear-gradient(transparent,#0b0a10d0 3.6rem,var(--void) 6rem)}
+.phone.port .title-tip{--f:max(12px,min(.92rem,4.2vw))}
+.phone.port .title-mark{justify-self:center;margin-bottom:.6rem}
+.phone.port .menu-entry.main b{font-size:1.36rem}.phone.port .wm-main{font-size:min(5.2rem,19vw)}.phone.port .wm-top{font-size:min(1.6rem,5.8vw)}
+
+/* ---- Einmaliger Hinweis: höchstens drei Zeilen, darunter gegebenenfalls ein Knopf neben dem Schließen */
+.title-tip{--f:max(12px,min(.92rem,2.05vw));display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 .6rem;padding:.2rem 0 .2rem .6rem;background:#0b0a10e6;border:1px solid var(--edge);border-left:3px solid var(--line);color:var(--mist);font-size:var(--f);line-height:1.25;animation:fade-in .3s both}
+.title-tip>.icon{width:1.25rem;height:1.25rem;color:var(--line)}.title-tip p{text-wrap:pretty}.title-tip p>span{display:block}
+.title-tip:has(.btn) p{grid-column:2/-1;padding:.2rem .7rem 0 0}.title-tip .btn{grid-column:2;justify-self:start}
+.title-tip .btn{min-height:44px;font-size:var(--f);padding:.2rem .9rem}.title-tip .icon-btn{width:44px;height:44px}

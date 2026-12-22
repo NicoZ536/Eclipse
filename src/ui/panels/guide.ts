@@ -20,8 +20,9 @@ const deviceOf = (ui: Ui): Device => ui.input.device ?? (ui.input.touch ? 'touch
 // ---- Bausteine einer Seite
 const page = (title: string, lead: string, ...body: Child[]): Page => ({ el: h('article.guide-page', h('header', h('h3', title), h('p', lead)), body) });
 const part = (title: string, ...body: Child[]) => h('section', h('h4', title), body);
+/** Zahl und Einheit bleiben in einer Zeile. */ const firm = (c: Child): Child => (typeof c === 'string' ? nbsp(c) : Array.isArray(c) ? c.map(firm) : c);
 const entry = (glyph: string, title: string, text: Child, o: { element?: Element; coin?: boolean; aside?: Child; cls?: string } = {}) =>
-  h('div.guide-entry', { class: o.cls, style: o.element ? `--c:${ELEMENT_COLOR[o.element]}` : undefined }, h(o.coin ? 'span.boon-coin' : 'span.guide-sign', engraved(glyph, o.element)), h('div', h('b', title, o.aside), h('p', text)));
+  h('div.guide-entry', { class: o.cls, style: o.element ? `--c:${ELEMENT_COLOR[o.element]}` : undefined }, h(o.coin ? 'span.boon-coin' : 'span.guide-sign', engraved(glyph, o.element)), h('div', h('b', title, o.aside), h('p', firm(text))));
 const grid = (...items: Child[]) => h('div.guide-grid', items);
 
 function journeyPage(ui: Ui): Page {
@@ -75,7 +76,7 @@ function suppliesPage(ui: Ui): Page {
     part('Zeichen der Seltenheit', h('ul.guide-rarity', RARITIES.map((r) => h('li', { style: `--r:${RARITY_COLOR[r]}` }, h('span.cell', rarityMark(r)), h('span', RARITY_NAME[r])))), h('p', 'Das Zeichen sitzt am oberen Rand eines Gegenstands. Ein grüner Pfeil heißt: Er macht dich stärker oder zäher als das, was du trägst.')));
 }
 const BUILDING_TEXT: Record<BuildingId, string> = { smithy: 'Herstellen, verstärken, umschmieden, zerlegen.', archive: 'Fähigkeiten erlernen, Funde und Geschichte nachlesen.', sanctuary: 'Dauerhafte Gaben für alle Wanderer.', market: 'Kaufen, verkaufen, Angebot erneuern.', training: 'Begleiter wählen, Punkte zurücksetzen, üben.', portal: 'Region und Schwierigkeit wählen.' };
-const havenPage = (ui: Ui): Page => page('Die Letzte Glut', 'Eure Zuflucht wächst mit euch. Jeder Ausbau bleibt für immer.', grid(BUILDING_IDS.map((id) => { const b = buildingInfo(ui.app.profile, id); return entry(id, b.name, [BUILDING_TEXT[id], h('em', b.next ? `Nächste Stufe: ${b.next}` : 'Vollständig ausgebaut.')], { aside: h('small', ` Stufe ${b.level} von ${b.max}`) }); })));
+const havenPage = (ui: Ui): Page => page('Die Letzte Glut', 'Eure Zuflucht wächst mit euch. Jeder Ausbau bleibt für immer.', grid(BUILDING_IDS.map((id) => { const b = buildingInfo(ui.app.profile, id); return entry(id, b.name, [BUILDING_TEXT[id], h('em', b.next ? nbsp(`Nächste Stufe: ${b.next}`) : 'Vollständig ausgebaut.')], { aside: h('small', ` Stufe ${b.level} von ${b.max}`) }); })));
 
 function returnPage(ui: Ui): Page {
   const pct = (rooms: number) => `${Math.round(keepShare(ui.app.profile, { cleared: Array.from({ length: rooms }, (_, i) => i) }) * 100)} %`;
