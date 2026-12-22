@@ -37,7 +37,7 @@ export function initDirector(w: World) {
 export function updateDirector(w: World, dt: number) {
   const s = w.state;
   readEvents(w);
-  if (s.run.phase === 'hub') { updateHub(w, dt); return; }
+  if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
   for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (s.run.phase === 'active') { keepRunEffects(w); triggerRooms(w); updateFights(w, dt); updateBoss(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
@@ -46,7 +46,7 @@ export function updateDirector(w: World, dt: number) {
 
 /** Erzählmomente mit Verzögerung: Ankunft und Ende. */
 function updateScenes(w: World, dt: number) {
-  if (!w.mem.arrived && w.players.length && w.state.run.time > 1.2) { w.mem.arrived = true; const t = arrivalLine(w), who = w.state.actors.find((a) => a.kind === 'companion') ?? w.players[0]!; if (t) w.emit({ type: 'bark', actorId: who.id, text: t }); }
+  if (!w.mem.arrived && w.players.length && w.state.time > 1.2) { w.mem.arrived = true; const t = arrivalLine(w), who = w.state.actors.find((a) => a.kind === 'companion') ?? w.players[0]!; if (t) w.emit({ type: 'bark', actorId: who.id, text: t }); }
   if (w.mem.lines?.length) { for (const l of w.mem.lines) if ((l.t -= dt) <= 0) w.emit({ type: 'bark', actorId: l.actorId, text: l.text, voice: l.voice }); w.mem.lines = w.mem.lines.filter((l: { t: number }) => l.t > 0); }
   if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) for (const p of w.players) endingFor(w, p.id);
 }
