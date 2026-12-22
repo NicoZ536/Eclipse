@@ -96,7 +96,7 @@ export class RiggedFigure implements Figure {
   private animate(a: Actor, dt: number) {
     const name: AnimClip = a.dead ? 'death' : a.downed ? 'downed' : a.anim.clip, frozen = hasStatus(a, 'freeze'); if (frozen && !a.dead) return;
     if (a.anim.seq !== this.seq || name !== this.clipName) { this.seq = a.anim.seq; this.play(name, a); }
-    this.animT += dt; const err = a.anim.t - this.animT; if (Math.abs(err) > 0.12) this.animT = a.anim.t; else this.animT += err * 0.25;
+    this.animT += dt; const err = a.anim.t - this.animT; if (Math.abs(err) > 0.12) this.animT = a.anim.t; else this.animT += err * (1 - 0.75 ** (dt * 60));
     const T = this.T; let c = this.clip; T.set(this.stance); this.time += 0; let active = 0;
     if (c) {
       let u: number; if (c.phased) { const x = a.action; if (x) { const t = this.animT, w = x.windup, ac = x.active; u = t < w ? t / w : t < w + ac ? 1 + (t - w) / ac : 2 + Math.min(1, (t - w - ac) / Math.max(0.01, x.recover)); active = t > w * 0.9 && t < w + ac ? 1 : 0; } else { const d = a.anim.dur || 0.8; u = (this.animT / d) * 3; if (u > 3) c = null; } u = Math.min(3, u); }
