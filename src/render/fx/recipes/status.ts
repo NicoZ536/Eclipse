@@ -42,7 +42,7 @@ export function onStatus(st: Stage, a: Actor, id: StatusId, on: boolean) {
   if (id === 'root') { if (on) roots(st, a, a.statuses.find((q) => q.id === 'root')?.t || a.statuses.find((q) => q.id === 'root')?.dur || 1.5); else { chips(k, a.x, a.z, 0.8 * s, 6, 4, '#8fae58', '#2c3d16'); k.emit({ sprite: SPR.leaf, n: 6, x: a.x, y: 0.4, z: a.z, r: 0.5 * s, speed: [0.6, 1.8], up: [1, 2.4], gravity: 5, life: [0.5, 0.9], size: [0.2, 0.36], color: '#7a9a4a', color2: '#3a4a2a', spin: 3 }); } return; }
   if (id === 'invisible') { k.emit({ sprite: SPR.smoke, n: 7, x: a.x, y: y * 0.8, z: a.z, r: 0.4, speed: [0.5, 1.6], up: [0.2, 0.8], drag: 2.4, life: [0.4, 0.7], size: [0.7, 1.1], grow: 1.3, color: '#4a3a6a', color2: TINT.ink, alpha: 0.9 }); return; }
   if (!on) return;
-  if (id === 'invulnerable' || id === 'fortify') { ward(k, a.x, a.z, tall(a), a.radius + 0.5, id === 'fortify' ? '#ffd08a' : TINT.gold); return; }
+  if (id === 'invulnerable' && a.action?.id === 'dance_of_darkness') return; if (id === 'invulnerable' || id === 'fortify') { ward(k, a.x, a.z, tall(a), a.radius + 0.5, id === 'fortify' ? '#ffd08a' : TINT.gold); return; }
   if (id === 'mark') { k.emit({ sprite: SPR.rune, n: 1, x: a.x, y: tall(a) + 0.5, z: a.z, life: 0.6, size: 1.6, grow: 0.5, spin: 1.5, color: '#c05bff', hdr: 2.2 }); return; }
   if (id === 'soulbind') { k.emit({ sprite: SPR.ring, n: 1, x: a.x, y, z: a.z, life: 0.4, size: 2.2 * s, grow: 0.4, color: ELEM.spirit.main, hdr: 2 }); return; }
   if (id === 'regen') { motes(k, a.x, a.z, 0.5, 5, TINT.heal); return; }
@@ -72,7 +72,7 @@ export function createStatusAura(st: Stage) {
       case 'enrage': if (due(a, 3, 1)) k.emit({ keep: true, sprite: SPR.flame, n: 1, x, y: y * rnd(0.8, 1.5), z, r: R, up: [1.2, 2], life: [0.3, 0.5], size: [0.4 * s, 0.65 * s], grow: 0.5, color: '#ffb040', color2: ELEM.fire.dark, hdr: 1.4 }); break;
       case 'empower': if (due(a, 5, 2)) k.emit({ keep: true, sprite: SPR.glow, n: 1, x, y: y * 0.7, z, r: R * 1.3, rim: true, up: [1, 1.8], life: 0.6, size: 0.24, grow: 0.3, color: '#ffc04a', hdr: 2.3 }); break;
       case 'haste': if (due(a, 3, 0) && Math.hypot(a.vx, a.vz) > 1) k.emit({ keep: true, sprite: SPR.streak, n: 1, x, y: y * rnd(0.4, 1.3), z, r: R, dir: Math.atan2(a.vx, a.vz), spread: 0, speed: 1.2, stretch: 1.5, life: 0.28, size: 0.6, color: TINT.moon, hdr: 1.6 }); break;
-      case 'invulnerable': /* Bosse tragen dafür nur den hellen Umriss */ if (!a.boss && due(a, 6, 0)) k.emit({ keep: true, sprite: SPR.ring, n: 1, x, y, z, life: 0.45, size: 1.15 * s, grow: 1.2, color: '#ffd58a', hdr: 1.2, alpha: 0.7 }); break;
+      case 'invulnerable': /* Bosse tragen dafür nur den hellen Umriss */ if (!a.boss && due(a, 3, 0)) k.decal({ sprite: SPR.ring, x, z, r: 0.95 * s, color: a.action?.id === 'dance_of_darkness' ? '#a65cff' : '#ffd58a', life: 0.5, from: 0.7, hdr: 1.3, alpha: 0.8 }); break; // am Boden, damit die Gestalt frei bleibt
       case 'vulnerable': if (due(a, 8, 5)) k.emit({ keep: true, sprite: SPR.shard, n: 1, x, y: y * 1.3, z, r: R, up: 0.3, gravity: 5, life: 0.5, size: 0.24, color: '#ffd58a', hdr: 1.4, spin: 3 }); break;
     }
   };
