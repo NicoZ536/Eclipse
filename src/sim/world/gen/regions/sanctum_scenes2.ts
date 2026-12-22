@@ -1,40 +1,43 @@
 /** Das Versunkene Heiligtum: Szenen am Raumrand, Rastplätze der Stege und die Stadt im Wasser. Vorn (+z) liegt die Raummitte. */
-import { TAU, dist } from '../../../../core/math';
-import { GROUND as G, SOLID, sdBox, sdCircle, type MapCanvas } from '../canvas';
+import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
+import { BACK, GROUND as G, SOLID, sdBox, sdCircle, type MapCanvas } from '../canvas';
 import type { Plan } from '../plan';
-import { Stage } from '../stage';
+import { Stage, type RoomCtx } from '../stage';
 import { landmark } from './shared';
-import { basin, rear } from './sanctum_scenes';
+import { basin, depthOf, rear, turn } from './sanctum_scenes';
 
 const WET = { ground: G.shallow };
 // ---------------------------------------------------------------- Blickfänge
 /** Versunkene Königsstatue: Das Wasser steht ihr bis zu den Knien, Korallen wachsen an einer Seite empor. */
 export const king = (scale = 1) => (s: Stage) => {
-  s.paint(4.2, G.shallow, 1); landmark(s, 'statue_giant', -1.4, 2.4, { ...WET, scale });
+  s.paint(4.2, G.shallow, 1); landmark(s, 'statue_giant', -1.4, 2.4, { ...WET, scale, rot: turn(s, 0.5) });
   s.put('coral', -3.1, 0.4, 0.4, { scale: 1.2 }); s.put('coral', -3.9, 1.3, 1, { scale: 0.7 }); s.put('vines', 2, 1); s.put('reeds', 3.2, 0.2); s.put('reeds', 3.7, 0.9); s.put('rubble', 3, -1.4, 0.7, { scale: 0.8 });
   s.put('candles', -0.7, 1.9); s.put('candles', 0.5, 2.2, 0, { light: false }); s.put('candles', 1.2, 1.7, 0, { light: false });
 };
 /** Gebrochener König: Nur der Rumpf steht noch, das Haupt liegt im Schlick. */
 export const fallenKing = (s: Stage) => { s.paint(3.6, G.shallow, 1.1); landmark(s, 'statue_broken', -0.6, 0.9, { ...WET, scale: 1.7 }); s.put('rubble', 1.9, 0.6, 0.8); s.put('rubble', 2.7, -0.5, 0.2, { scale: 0.7 }); s.put('coral', -2, 0.1, 0, { scale: 0.9 }); s.put('reeds', -2.7, -0.8); s.put('vines', 0.9, 1.1); };
-/** Gerippe eines Meerestiers, längst Teil der Halle */
+/** Gerippe eines Meerestiers, längst Teil der Halle. Der Schädel liegt zur Kamera hin und ist fest. */
 export const leviathan = (s: Stage) => {
-  s.paint(4.6, G.shallow, 1.2); landmark(s, 'giant_ribs', -0.8, 1, { ...WET, scale: 1.75, rot: 1.2 }); s.put('coral', -3.4, 1.1, 0, { scale: 1.1 }); s.put('coral', -4.2, 0.2, 1, { scale: 0.8 }); s.put('reeds', 3.1, 0.7); s.put('reeds', 3.8, -0.2); s.put('reeds', 2.7, 1.5); s.put('bones', 0.9, 2.1); s.put('crystal_blue', 1.7, 0.9, 0, { scale: 0.8 });
+  s.paint(4.6, G.shallow, 1.2); const k = 1.65, head = (rot: number) => ({ x: s.x + Math.sin(s.rot + rot) * 3.2 * k, z: s.z + Math.cos(s.rot + rot) * 3.2 * k }), near = (r: number) => { const p = head(r); return (s.c.clear(p.x, p.z, 1.6, { solid: true }) ? 9 : 0) - depthOf(Math.atan2(p.x - s.x, p.z - s.z)); };
+  const rot = [1.2, -1.2, 1.6, -1.6].reduce((a, b) => (near(b) > near(a) ? b : a)), n = s.c.props.length; landmark(s, 'giant_ribs', -0.8, 1, { ...WET, scale: k, rot });
+  const rib = s.c.props[n]; if (rib?.kind === 'giant_ribs') { rib.variant = 1; for (const [t, r] of [[3.2, 1.25], [1.7, 0.8], [-1.7, 0.8]] as const) { const d = t * rib.scale; s.c.prop('bones', rib.x + Math.sin(rib.rot) * d, rib.z + Math.cos(rib.rot) * d, { collide: r * rib.scale * 0.8, inSolid: true, scale: 0.8 }); } }
+  s.put('coral', -3.4, 1.1, 0, { scale: 1.1 }); s.put('coral', -4.2, 0.2, 1, { scale: 0.8 }); s.put('reeds', 3.1, 0.7); s.put('reeds', 3.8, -0.2); s.put('reeds', 2.7, 1.5); s.put('bones', 0.9, 2.1); s.put('crystal_blue', 1.7, 0.9, 0, { scale: 0.8 });
 };
 /** Glockenstuhl aus drei Bögen, der dritte ist gefallen. Die Ketten hängen noch, der Klang ist längst ertrunken. */
 export const bells = (s: Stage) => {
-  basin(s, 2.2, 1.4, 0, 0.2); s.put('arch', 0, -0.4, 0, { scale: 1.3 }); s.put('arch', -5.2, 0.7, 0.3); s.put('arch_broken', 5.2, 0.6, -0.34, { scale: 1.05 }); s.put('chain_pillar', -2.7, -0.8, 0.2); s.put('chain_pillar', 2.8, -0.9, -0.2, { scale: 0.8 });
-  s.put('rubble', 4.4, 1.7, 0.4, { scale: 0.8 }); s.put('urn', -2.4, 1); s.put('urn', -3, 1.4); s.put('candles', 1.9, 1.7); s.put('vines', -6, 1.3);
+  const t = turn(s, 0.6); basin(s, 2.2, 1.4, 0, 0.4); s.put('arch', 0, -0.4, t, { scale: 1.3 }); s.put('arch', -6.3, 0.6, 0.3 + t); s.put('arch_broken', 6.3, 0.5, -0.34 + t, { scale: 1.05 }); s.put('chain_pillar', -4.6, 1.5, 0.2, { scale: 0.8 }); s.put('chain_pillar', 4.7, 1.3, -0.2, { scale: 0.7 });
+  s.put('rubble', 6, 1.9, 0.4, { scale: 0.8 }); s.put('urn', -2.4, 1.3); s.put('urn', -3, 1.8); s.put('candles', 1.9, 1.9); s.put('vines', -6.4, 1.6);
 };
 /** Zwei Pfeiler tragen noch eine Rippe des Gewölbes */
-export const vault = (s: Stage) => { s.put('arch', 0, -0.4, 0, { scale: 1.2 }); s.put('pillar_broken', 3.3, 0.1); s.put('rubble', 4.2, 0.9, 0.3, { scale: 0.7 }); s.put('vines', -2.7, 0.4); s.put('vines', 2.4, 0.7); s.put('urn', -3.1, 0.6); };
+export const vault = (s: Stage) => { s.put('arch', 0, 0, turn(s), { scale: 1.2 }); s.put('pillar_broken', 3.3, 0.1); s.put('rubble', 4.2, 0.9, 0.3, { scale: 0.7 }); s.put('vines', -2.7, 0.4); s.put('vines', 2.4, 0.7); s.put('urn', -3.1, 0.6); };
 /** Wassergeber der Pilger: Ein Riese und seine Diener gießen in eine lange Rinne, einem fehlt der Kopf. */
 export const conduit = (s: Stage) => {
-  basin(s, 5, 1.6, 0, 0.6); landmark(s, 'statue_giant', -1.8, 2.4, { ...WET, scale: 0.9 }); for (const [lx, k] of [[-4.6, 'statue'], [3.4, 'statue_broken'], [5.6, 'statue']] as const) s.put(k, lx, -1.5 + Math.abs(lx) * 0.06, 0, { scale: 1.1 });
+  basin(s, 5, 1.6, 0, 0.6); landmark(s, 'statue_giant', -1.8, 2.4, { ...WET, scale: 0.9, rot: turn(s, 0.35) }); for (const [lx, k] of [[-4.6, 'statue'], [3.4, 'statue_broken'], [5.6, 'statue']] as const) s.put(k, lx, -1.5 + Math.abs(lx) * 0.06, 0, { scale: 1.1 });
   s.put('pillar', -6.3, -1.1); s.put('pillar_broken', 6.2, -0.9); s.put('urn', -5.8, 2); s.put('urn', -5.2, 2.5); s.put('urn', 3.1, 2.7); s.put('table', 5.6, 2.3, 0.4); s.put('candles', -2.9, 2.4); s.put('reeds', 4.4, 1);
 };
 /** Thron der Flut: Stufen aus Platten, der König sitzt noch, die Wachen bröckeln. */
 export const throne = (s: Stage) => {
-  const p = s.w(0, 1.6); s.c.paint(sdBox(p.x, p.z, 3.4, 3.6, s.rot), p, 8, G.tile, 0.6); landmark(s, 'statue_giant', -1.2, 2.4, { scale: 1.12, ground: G.stone });
+  const p = s.w(0, 1.6); s.c.paint(sdBox(p.x, p.z, 3.4, 3.6, s.rot), p, 8, G.tile, 0.6); landmark(s, 'statue_giant', -1.2, 2.4, { scale: 1.12, ground: G.stone, rot: turn(s, 0.4) });
   s.put('statue', -4.4, 0.4, 0.3); s.put('statue_broken', 4.5, 0.7, -0.3, { scale: 1.1 }); s.put('brazier', -3, 1.9); s.put('banner_torn', 3.4, -1); s.put('banner_torn', -3.5, -1.2); s.put('coral', 5.5, 1.7, 0, { scale: 0.9 }); s.put('candles', 2.7, 2.2, 0, { light: false }); s.put('urn', 3.4, 2);
 };
 /** Tausend Kerzen in ungleichen Bögen vor dem Altar */
@@ -43,7 +46,7 @@ export const candleAltar = (s: Stage) => {
   for (const d of [2, 2.9, 3.8]) s.ring('candles', 4 + Math.round(d * 2), d + 0.2, { from: -1.5 + d * 0.06, to: 1.2, light: false }); s.put('candles', 1.7, 0.6); s.put('vines', 3, -1); s.put('urn', 2.4, -0.8); s.put('urn', 3, -0.2);
 };
 /** Kettenanker des Schachts */
-export const anchor = (s: Stage) => { s.paint(3.6, G.stone, 1); landmark(s, 'monolith', -0.8, 1.2, { ground: G.stone, scale: 1.45 }); s.put('chain_pillar', -2.8, 0.2, 0.3, { scale: 1.1 }); s.put('chain_pillar', 3, -0.4, -0.2, { scale: 0.9 }); s.put('crystal_blue', 1.7, 0.7); s.put('skull_pile', -1.4, 1.3); s.put('candles', 0.4, 1.6, 0, { light: false }); };
+export const anchor = (s: Stage) => { s.paint(3.6, G.stone, 1); landmark(s, 'monolith', -0.8, 1.2, { ground: G.stone, scale: 1.45, rot: turn(s) }); s.put('chain_pillar', -2.8, 0.2, 0.3, { scale: 1.1 }); s.put('chain_pillar', 3, -0.4, -0.2, { scale: 0.9 }); s.put('crystal_blue', 1.7, 0.7); s.put('skull_pile', -1.4, 1.3); s.put('candles', 0.4, 1.6, 0, { light: false }); };
 
 // ---------------------------------------------------------------- Kleine Szenen
 /** Taufbecken unter einer wachenden Figur */
@@ -54,13 +57,22 @@ export const coralBed = (s: Stage) => {
   s.paint(3.2, G.shallow, 1.2); s.put('coral', 0, -1.2, 0, { scale: 1.5 }); s.put('coral', -1.8, -0.5, 1); s.put('coral', 1.7, -0.8, 2, { scale: 1.2 }); s.put('coral', 0.7, 0.7, 0.5, { scale: 0.7 }); s.put('crystal_blue', -0.7, 0.5, 0, { scale: 0.9 }); for (const [x, z] of [[-3, 0.4], [-2.6, -1.4], [2.9, -1.6], [3.3, 0.2]] as const) s.put('reeds', x, z); s.put('bones', -2.4, 1.2);
 };
 /** Lesepulte und Regale, deren Bücher zu Schlick geworden sind */
-export const drownedShelves = (s: Stage) => { for (const [lx, r] of [[-4.2, 0.24], [-2.3, 0.06], [-0.5, 0], [2.9, -0.2]] as const) s.put('bookshelf', lx, -1.7 + Math.abs(lx) * 0.12, r); s.put('table', 1.2, 0.2, 0.35); s.put('candles', 1.7, -0.8); s.put('rubble', 1.3, -1.7, 0.4, { scale: 0.7 }); s.put('urn', -1.7, 0.2); s.put('reeds', 4, -0.4); s.put('table', -3.2, 1.2, 1.2); };
-/** Anleger: Planken, vertäutes Boot, zurückgelassene Fracht */
+export const drownedShelves = (s: Stage) => { for (const [lx, r] of [[-4.2, 0.24], [-2.3, 0.06], [-0.5, 0], [2.9, -0.2]] as const) s.put('bookshelf', lx, -1.7 + Math.abs(lx) * 0.12, r + turn(s, 0.65)); s.put('table', 1.2, 0.2, 0.35); s.put('candles', 1.7, -0.8); s.put('rubble', 1.3, -1.7, 0.4, { scale: 0.7 }); s.put('urn', -1.7, 0.2); s.put('reeds', 4, -0.4); s.put('table', -3.2, 1.2, 1.2); };
+/** Anleger: Planken, Handkarren, zurückgelassene Fracht */
 export const ferry = (s: Stage) => {
-  const p = s.w(0, -0.6); s.c.paint(sdBox(p.x, p.z, 4.6, 2.8, s.rot), p, 9, G.wood, 0.4); s.put('cart', -1.7, -1.3, 1.3, { variant: 2 }); s.put('crate', 1.1, -1.9, 0.1); s.put('crate', 2.3, -1.8, 0.2); s.put('crate', 1.7, -0.7, 0.5, { scale: 0.9 }); s.put('barrel', 3.2, -0.8); s.put('lantern', -3.7, 0.7); s.put('chain_pillar', 3.9, -2.2, 0, { scale: 0.8 }); s.put('reeds', -4, -1.9); s.put('reeds', -3.3, -2.3);
+  const p = s.w(0, -0.6); s.c.paint(sdBox(p.x, p.z, 4.6, 2.8, s.rot), p, 9, G.wood, 0.4); s.put('cart', -1.9, -1.3, 1.3); s.put('crate', 1.4, -1.9, 0.1, { variant: 2 }); s.put('crate', 3.2, -1.2, 0.5, { variant: 1, scale: 0.9 }); s.put('barrel', 1.4, -0.4, 0, { variant: 0 }); s.put('barrel', 2.3, 0.1, 0, { variant: 1 });
+  s.put('lantern', -3.9, 0.7); s.put('chain_pillar', 4.6, -2, 0, { scale: 0.8 }); s.put('reeds', -4.4, -1.9); s.put('reeds', -3.7, -2.4);
 };
-/** Die letzten Beter: Grabsteine in lockeren Bögen, alle demselben Gott zugewandt */
-export const prayers = (s: Stage) => { for (const [d, n] of [[3.9, 5], [5.4, 6]] as const) for (let i = 0; i < n; i++) { if (!s.rng.chance(0.78)) continue; const a = -0.95 + (1.9 * (i + s.rng.range(-0.15, 0.15))) / (n - 1); s.put('gravestone', Math.sin(a) * d, Math.cos(a) * d - 1.4, a + Math.PI); } };
+/** Treibgut: was die letzte Fähre nicht mitnahm und das Wasser wiederbrachte */
+export const flotsam = (s: Stage) => { s.paint(2.8, G.shallow, 1.2); s.put('log', -0.6, -0.8, 0.4); s.put('barrel', 1.6, -0.9, 0.7, { variant: 2 }); s.put('crate', 0.7, -1.9, 0.3, { variant: 1 }); for (const [x, z] of [[-2.4, -1.2], [-2, 0.4], [2.9, -0.3]] as const) s.put('reeds', x, z); s.put('coral', -1.6, -2, 0, { scale: 0.8 }); s.put('bones', 0.5, 0.7); };
+/** Die letzten Beter: Grabsteine in Bögen durch den ganzen Raum, alle demselben König zugewandt (gedämpft, damit im Bild die Steinfläche zählt); `d` = seine Entfernung von der Mitte */
+export const prayers = (x: RoomCtx, ang: number, d: number) => {
+  const { c, room: r } = x, k = { x: r.x + Math.sin(ang) * d, z: r.z + Math.cos(ang) * d };
+  for (let q = 5.4, row = 0; q < d + r.r - 1; q += 2.1, row++) for (let i = -4; i <= 4; i++) {
+    const a = ang + Math.PI + ((i + (row % 2) / 2) * 2.3) / q + x.rng.range(-0.03, 0.03), px = k.x + Math.sin(a) * q, pz = k.z + Math.cos(a) * q, out = dist(px, pz, r.x, r.z);
+    if (Math.abs(a - ang - Math.PI) > 1.15 || out < r.r * 0.5 || out > r.r - 1 || !x.rng.chance(0.8) || !c.clear(px, pz, 1.05)) continue; c.prop('gravestone', px, pz, { rot: BACK + clamp(wrapAngle(a + Math.PI - BACK) * 0.6, -0.65, 0.65) + x.rng.range(-0.1, 0.1), scale: x.rng.range(1.05, 1.3) });
+  }
+};
 export const lastPrayer = (s: Stage) => { s.put('statue_broken', 0, -1.4, 0, { scale: 1.1 }); s.put('brazier', -1.8, -1.2); for (const [x, z] of [[-1.3, 0.8], [0.2, 1.1], [1.7, 0.6], [2.6, -0.3]] as const) s.put('gravestone', x, z, s.rng.range(-0.2, 0.2)); s.put('candles', 0.7, -0.3, 0, { light: false }); s.put('vines', 1.7, -1.4); };
 export const reedBank = (s: Stage) => { s.paint(2.8, G.shallow, 1.2); s.ring('reeds', 7, 2.5, { from: 1.4, to: 4.9 }); s.put('rock_large', -1.4, -1.3, 0, { scale: 0.8 }); s.put('rock', 0.6, -1.5); s.put('mushroom_glow', 0.7, -0.4); s.put('bones', -0.6, 0.6); };
 /** Säulenreihe, deren Mitte dem Wasser nachgegeben hat */
@@ -70,9 +82,9 @@ export const offerings = (s: Stage) => { s.put('table', 0, -1.4); for (const i o
 
 /** Szenen auf den Rastplattformen der Stege. z = Laufrichtung; Hohes steht auf der hinteren Seite, vorn bleibt es niedrig. */
 export const PLAZAS: ((s: Stage, r: number) => void)[] = [
-  (s, r) => { const k = rear(s); s.put('arch', 0, 0, 0, { onLane: true }); s.put('chain_pillar', k * (r - 1.2), 1.4); s.put('candles', k * (r - 1.6), -1.6); s.put('rubble', -k * (r - 1.2), 1.2, 0, { scale: 0.7 }); },
+  (s, r) => { const k = rear(s); s.put('arch', 0, 0, 0, { onLane: true }); s.put('chain_pillar', k * (r - 0.9), 1.2); s.put('candles', k * (r - 1.6), -1.6); s.put('rubble', -k * (r - 0.7), 1, 0, { scale: 0.65 }); },
   (s, r) => { const k = rear(s); s.put('statue', k * (r - 1.2), 0, -k * 1.57, { scale: 1.15 }); s.put('urn', k * (r - 1.6), 1.7); s.put('urn', k * (r - 1.3), 2.4); s.put('lantern', k * (r - 1.4), -2); s.put('vines', -k * (r - 1.1), 0.8); },
-  (s, r) => { const k = rear(s); s.put('pillar', k * (r - 1.3), -1.9); s.put('pillar_broken', k * (r - 1.2), 1.6); s.put('rubble', -k * (r - 1.2), -1.4, 0.5, { scale: 0.8 }); s.put('brazier', k * (r - 1.1), 0); },
+  (s, r) => { const k = rear(s); s.put('pillar', k * (r - 1.3), -1.9); s.put('pillar_broken', k * (r - 1.2), 1.6); s.put('rubble', -k * (r - 0.8), -1.1, 0.5, { scale: 0.7 }); s.put('brazier', k * (r - 1.1), 0); },
   (s, r) => { const k = rear(s); s.put('coral', k * (r - 1.1), 0.4, 0, { scale: 1.2 }); s.put('coral', k * (r - 1.8), 1.8, 0, { scale: 0.7 }); s.put('crystal_blue', k * (r - 1.3), -1.3); s.put('reeds', -k * (r - 1.3), 1.7); s.put('reeds', -k * (r - 1.5), -1.7); },
 ];
 

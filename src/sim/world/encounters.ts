@@ -5,6 +5,7 @@ import type { EnemyDef } from '../../contracts/defs';
 import type { World } from '../World';
 import { dist } from '../../core/math';
 import { solidAt } from '../movement';
+import { isInside, moveTo, spotInside } from './rescue';
 import { EliteMods, Enemies, Regions } from '../registry';
 
 export type FightKind = 'guard' | 'ambush' | 'arena' | 'key' | 'trial' | 'boss';
@@ -13,7 +14,7 @@ export interface FightOpts {
   kind: FightKind; waves: Spawn[][]; /** Raum absperren */ lock?: boolean;
   onWave?(w: World, wave: number): void; onDone?(w: World): void;
 }
-export interface Fight extends FightOpts { roomId: number; wave: number; ids: number[]; active: boolean; locked: boolean; t: number; quiet: number; done: boolean }
+export interface Fight extends FightOpts { roomId: number; wave: number; ids: number[]; active: boolean; locked: boolean; t: number; quiet: number; done: boolean; /** Zeit bis zur nächsten Prüfung, wer drinnen ist */ checkT?: number }
 
 export const fightsOf = (w: World): Fight[] => (w.mem.fights ??= []);
 export const fightIn = (w: World, roomId: number) => fightsOf(w).find((f) => f.roomId === roomId && !f.done);
@@ -78,8 +79,8 @@ function spawnWave(w: World, f: Fight) {
 }
 /** Setzt einen Gegner in den Raum, mit Abstand zu den Helden. */
 function callIn(w: World, r: MapRoom, a: Actor) {
-  let best = { x: r.x, z: r.z }, bs = -1; for (let k = 0; k < 10; k++) { const an = w.rng.range(0, Math.PI * 2), d = r.r * w.rng.range(0.1, 0.65), x = r.x + Math.sin(an) * d, z = r.z + Math.cos(an) * d; if (solidAt(w.map, x, z)) continue; const near = Math.min(6, ...w.heroes.filter((h) => w.isAlive(h)).map((h) => dist(h.x, h.z, x, z))); if (near > bs) { bs = near; best = { x, z }; } }
-  const p = w.freeSpot(best.x, best.z, a.radius); a.x = a.px = p.x; a.z = a.pz = p.z; a.vx = a.vz = a.kx = a.kz = 0; a.mem.alert = true; a.mem.outT = 0; w.emit({ type: 'spawn', actorId: a.id, look: 'emerge' });
+  const an = w.rng.range(0, Math.PI * 2), d = r.r * w.rng.range(0.1, 0.6), p = spotInside(w, r.id, { x: r.x + Math.sin(an) * d, z: r.z + Math.cos(an) * d }, a.radius, 5);
+  moveTo(w, a, p, 'portal_pull'); a.mem.alert = true; a.mem.outT = 0; w.emit({ type: 'spawn', actorId: a.id, look: 'emerge' });
 }
 const living = (w: World, f: Fight): Actor[] => f.ids.map((id) => w.actor(id)).filter((a): a is Actor => !!a && !a.dead);
 
@@ -89,17 +90,25 @@ export function setRoomGates(w: World, roomId: number, closed: boolean) {
 /** Schließt den Raum und holt Nachzügler herein: niemand kämpft vor verschlossenem Tor. */
 export function lockRoom(w: World, roomId: number) {
   const r = roomById(w, roomId)!, lead = w.players.find((p) => w.isAlive(p) && inRoom(r, p, -1)) ?? w.players[0]!;
-  for (const h of w.heroes) if (!h.dead && !inRoom(r, h, -0.8)) { const p = w.freeSpot(lead.x + (r.x - lead.x) * 0.15, lead.z + (r.z - lead.z) * 0.15, h.radius); h.x = h.px = p.x; h.z = h.pz = p.z; h.vx = h.vz = h.kx = h.kz = 0; w.emit({ type: 'fx', fx: 'portal_pull', x: p.x, z: p.z, r: 1.5, element: 'arcane' }); }
+  for (const h of w.heroes) if (!h.dead && (!inRoom(r, h, -0.8) || !isInside(w, roomId, h))) moveTo(w, h, spotInside(w, roomId, { x: lead.x + (r.x - lead.x) * 0.15, z: lead.z + (r.z - lead.z) * 0.15 }, h.radius), 'portal_pull');
   setRoomGates(w, roomId, true); w.emit({ type: 'room', roomId, what: 'locked' });
+}
+/** Holt Helden herein, die länger als eine Sekunde außerhalb der geschlossenen Tore stehen. */
+export function gatherHeroes(w: World, roomId: number, dt: number) {
+  const room = roomById(w, roomId)!; for (const h of w.heroes) { if (h.dead || isInside(w, roomId, h)) { h.mem.outT = 0; continue; } if ((h.mem.outT = (h.mem.outT ?? 0) + dt) > 1) { h.mem.outT = 0; moveTo(w, h, spotInside(w, roomId, room, h.radius), 'portal_pull'); } }
 }
 export function updateFights(w: World, dt: number) {
   for (const f of [...fightsOf(w)]) {
     if (f.done) continue; const room = roomById(w, f.roomId)!, alive = living(w, f); f.t += dt;
     if (!f.active && (alive.some((a) => a.mem.alert || a.hp < a.stats.maxHp) || w.players.some((p) => inRoom(room, p, -2)))) { f.active = true; for (const a of alive) a.mem.alert = true; }
-    if (f.lock && f.active && !f.locked && w.players.some((p) => w.isAlive(p) && inRoom(room, p, -2.5))) { f.locked = true; lockRoom(w, f.roomId); for (const a of alive) if (!inRoom(room, a, -0.5)) callIn(w, room, a); }
+    if (f.lock && f.active && !f.locked && w.players.some((p) => w.isAlive(p) && inRoom(room, p, -2.5))) { f.locked = true; lockRoom(w, f.roomId); for (const a of alive) if (!isInside(w, room.id, a)) callIn(w, room, a); }
     if (!f.active) continue;
-    // Hinter verschlossenen Toren zählt nur, wer drinnen ist: Ausgesperrte Gegner kommen herein.
-    if (f.locked) for (const a of alive) { a.mem.outT = inRoom(room, a, 1) ? 0 : (a.mem.outT ?? 0) + dt; if (a.mem.outT > 3) callIn(w, room, a); }
+    // Hinter verschlossenen Toren zählt nur, wer drinnen ist: Ausgesperrte kommen herein, Gegner wie Helden.
+    if (f.locked && (f.checkT = (f.checkT ?? 0) - dt) <= 0) {
+      f.checkT = 0.5; const out = (a: Actor) => (a.mem.outT = isInside(w, room.id, a) ? 0 : (a.mem.outT ?? 0) + 0.5);
+      if (f.kind !== 'boss') for (const a of alive) if (out(a) > 2.5) callIn(w, room, a);
+      gatherHeroes(w, room.id, 0.5);
+    }
     if (f.kind !== 'boss') {
       const total = f.waves[f.wave - 1]?.length ?? 0; if (f.wave < f.waves.length && alive.length <= Math.floor(total * 0.25)) { spawnWave(w, f); continue; }
       // Verirrte Nachzügler: nach langer Stille zu den Helden holen, damit kein Raum offen bleibt

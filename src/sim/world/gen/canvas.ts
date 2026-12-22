@@ -166,6 +166,8 @@ export class MapCanvas {
   }
   /** Liegt der Punkt im vorderen Drittel eines Raums (zur Kamera hin)? */
   isFront(x: number, z: number): boolean { for (const s of this.stages) { const dx = x - s.x, dz = z - s.z; if (Math.hypot(dx, dz) < s.r + 3) return (dx + dz) * 0.7071 > s.r * 0.35; } return false; }
+  /** Steht zwischen diesem Punkt und der Kamera (+x,+z) etwas Hohes? */
+  hidden(x: number, z: number): boolean { return this.props.some((p) => { if (!(p.kind in LOW) || p.collide <= 0) return false; const dx = p.x - x, dz = p.z - z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071; return along > -0.3 && along < 4 && side < p.collide + 0.9; }); }
   removeProps(filter: (p: PropPlacement) => boolean) {
     this.props = this.props.filter((p) => !filter(p)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0) this.index(p);
   }

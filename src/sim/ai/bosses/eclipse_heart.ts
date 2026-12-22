@@ -99,8 +99,8 @@ function tickShadows(b: Boss): boolean {
 
 defineBoss({
   id: ID, intro: 'Ihr kommt wieder. Immer wieder. Und jedes Mal … bleibt etwas von euch bei mir.',
-  lines: ['Ihr nennt es Finsternis. Es ist nur der Ort, an dem ihr euer Licht vergessen habt.', 'Seht her! Ich bin jeder Tod, aus dem ihr aufgestanden seid. Ich bin, was von euch zurückblieb!'],
-  death: 'Dann nehmt es zurück. Die Namen. Den Weg. Und geht … diesmal … ganz nach Hause.',
+  lines: ['Ihr nennt es Finsternis. Es ist nur der Ort, an dem ihr euer Licht vergessen habt.', 'Ihr seid aufgestanden, jedes Mal. Ich nie. Ich bin, was von euch stehen blieb!'],
+  death: 'Dann … lasst ihr zuerst los. Wir … kommen nach.',
   keep: 1.7, rest: [[1, 1.6], [0.75, 1.25], [0.45, 0.9]], speed: [1, 1.15, 1.25], arena: [0, 1, 2], eclipse: [0.6, 1, 1],
   moves: [
     { id: 'eh_lash', w: 4, then: (b) => (b.phase > 1 && b.w.rng.chance(0.4) ? ['eh_thorns'] : []) }, { id: 'eh_thorns', w: 2.5 }, { id: 'eh_nova', w: 2.6 }, { id: 'eh_spiral', w: 2.2 }, { id: 'eh_rifts', w: 2.6 },

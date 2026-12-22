@@ -5,7 +5,7 @@ import type { BuildingId } from '../src/contracts/ids';
 import type { LevelMap } from '../src/contracts/sim';
 import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
-import { SITES, mouth } from '../src/sim/world/gen/hub_sites';
+import { SITES, TRAILS, mouth } from '../src/sim/world/gen/hub_sites';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import * as talk from '../src/sim/world/talk';
 
@@ -82,6 +82,16 @@ describe('Heimatbasis: Karte', () => {
       // Hohe Häuser stehen hinten oder seitlich, nur der flache Trainingsplatz liegt vorn
       for (const b of BUILDING_IDS) { const p = m.props.find((q) => q.kind === `b_${b}`)!, q = front(p.x, p.z); if (b !== 'training') expect(q.s < 0 || Math.abs(q.t) > 20, b).toBe(true); }
     }
+  });
+  it('verdeckt weder Bewohner, Eingänge und Aufzeichnungen noch Wege', () => {
+    // Höhe und halbe Breite der Modelle; ein Punkt der Höhe h verdeckt den Boden 0,7 h dahinter
+    const size: Record<string, [number, number]> = { pillar: [4.5, 0.8], statue: [4, 1], bookshelf: [2.7, 1], tent: [2.5, 1.6], wall_ruin: [2.8, 1.8], tree_pine: [7, 1.6], tree_twisted: [5.7, 3], tree_dead: [6, 0.5], chain_pillar: [3.8, 0.7] };
+    const hides = (p: { kind: string; x: number; z: number; scale: number }, x: number, z: number) => { const d = size[p.kind]; if (!d) return false; const s = (p.x - x + p.z - z) * 0.7071, t = (p.x - x - p.z + z) * 0.7071; return s > 0.2 && s < d[0] * 0.7 * p.scale && Math.abs(t) < d[1] * p.scale; };
+    maps.forEach((m, k) => {
+      for (const i of m.interactables) if (/npc|building|lore/.test(i.kind)) expect(m.props.filter((p) => hides(p, i.x, i.z)).map((p) => p.kind), `${k} ${i.prompt}`).toEqual([]);
+      // Krone der Linde: Mitte etwa 6 m über und damit hinter dem Stamm
+      for (const p of m.props.filter((q) => q.kind === 'tree_giant')) for (const w of [...TRAILS, ...SITES.map((s) => s.way)]) for (const q of w) expect(Math.hypot(q.x - p.x + 4.3 * p.scale, q.z - p.z + 4.3 * p.scale)).toBeGreaterThan(6 * p.scale);
+    });
   });
   it('ist in kurzer Zeit zu Fuß zu durchqueren', () => { const far = steps(maps[3]!), m = maps[3]!; for (const i of m.interactables.filter((q) => q.kind === 'building' || q.kind === 'npc')) expect(far(i.x, i.z, 1) / 5.4, i.prompt).toBeLessThan(10); });
   it('ordnet Räume um den Platz', () => { const m = maps[0]!; expect(m.rooms[0]!.name).toBe('Die Letzte Glut'); expect(m.rooms.every((r, i) => r.id === i && r.type === 'hub' && r.links.every((l) => m.rooms[l]!.links.includes(i)))).toBe(true); for (const b of BUILDING_IDS) expect(m.rooms.find((r) => r.tags.includes(b))!.links).toContain(0); });
