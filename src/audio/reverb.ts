@@ -44,12 +44,19 @@ function noiseFor(ctx: BaseAudioContext): AudioBuffer {
   for (let c = 0; c < 3; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; d[i] = s * 4.656612873e-10; } } return (noise = b);
 }
 
+/** Die Fahne endet bei −42 dB unter ihrem Beginn; was danach käme, deckt jeder Kampf zu, kostet aber Speicher und Rechenzeit. */ const DEPTH = 0.7;
+/** Auf dem Handy höchstens so lang, mit längerer Ausblendung */ const SHORT = 0.8;
+/** Länge einer Impulsantwort in s */
+export const lengthOf = (room: RoomClass, mono = false): number => { const r = ROOMS[room], s = r.pre / 1000 + r.rise / 1000 + DEPTH * Math.max(...decayOf(r)); return mono ? Math.min(SHORT, s) : s; };
+/** Anteil der Länge, über den sie ausblendet */ export const fadeOf = (mono: boolean) => (mono ? 0.375 : 0.15);
+/** Gibt dem Hauptfaden zwischen zwei Rechenschritten ein Bild frei */ const breathe = () => new Promise<void>((r) => setTimeout(r));
+
 /**
  * Rechnet eine Impulsantwort mit Energie 1 je Kanal; die Arbeit macht der OfflineAudioContext neben dem Hauptfaden. `mono`: kurze Fassung fürs Handy.
  * Fahne und Reflexionen entstehen auf getrennten Kanälen, weil ihr Verhältnis erst nach dem Rechnen genau feststeht.
  */
 export async function renderRoom(room: RoomClass, rate: number, mono = false, taps = true): Promise<AudioBuffer> {
-  const r = taps ? ROOMS[room] : { ...ROOMS[room], taps: [] }, rt = decayOf(r).map((s, k) => s * (TUNE[room]?.[k] ?? 1)), t0 = r.pre / 1000, len = mono ? 0.8 : Math.max(...rt) * 1.2 + t0 + r.rise / 1000, size = Math.ceil(len * rate), ctx = new OfflineAudioContext(4, size, rate), source = noiseFor(ctx);
+  const r = taps ? ROOMS[room] : { ...ROOMS[room], taps: [] }, rt = decayOf(r).map((s, k) => s * (TUNE[room]?.[k] ?? 1)), t0 = r.pre / 1000, size = Math.ceil(lengthOf(room, mono) * rate), ctx = new OfflineAudioContext(4, size, rate), source = noiseFor(ctx);
   const out = ctx.createChannelMerger(4), lane = [0, 1, 2, 3].map((c) => { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 180; f.Q.value = -3; f.connect(out, 0, c); return f; }); out.connect(ctx.destination);
   // Fahne: Rauschen -> je Band Filter, Abklingen, Farbe
   const src = ctx.createBufferSource(), split = ctx.createChannelSplitter(3), rise = [0, 1].map((c) => { const g = ctx.createGain(); g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + Math.max(0.006, r.rise / 1000)); g.connect(lane[c]!); return g; });
@@ -71,18 +78,19 @@ export async function renderRoom(room: RoomClass, rate: number, mono = false, ta
   }
   return combine(ctx, await ctx.startRendering(), r, mono);
 }
-function combine(ctx: BaseAudioContext, raw: AudioBuffer, r: RoomSound, mono: boolean): AudioBuffer {
-  const n = raw.length, ch = [0, 1, 2, 3].map((c) => raw.getChannelData(c)), energy = (d: Float32Array) => { let e = 0; for (let i = 0; i < n; i++) e += d[i]! * d[i]!; return e; };
-  const tail = energy(ch[0]!) + energy(ch[1]!), early = r.taps.length ? energy(ch[2]!) + energy(ch[3]!) : 0, k = early ? Math.sqrt((tail / early) * 10 ** (r.early / 10)) : 0, fade = Math.floor(n * (mono ? 0.375 : 0.12)), out = ctx.createBuffer(mono ? 1 : 2, n, raw.sampleRate);
+/** Fügt Fahne und Reflexionen im richtigen Verhältnis zusammen; je Kanal ein eigener kurzer Schritt (unter 1 ms). */
+async function combine(ctx: BaseAudioContext, raw: AudioBuffer, r: RoomSound, mono: boolean): Promise<AudioBuffer> {
+  const n = raw.length, ch = [0, 1, 2, 3].map((c) => raw.getChannelData(c)), sum = [0, 0, 0, 0]; for (const [c, d] of ch.entries()) { let e = 0; for (let i = 0; i < n; i++) e += d[i]! * d[i]!; sum[c] = e; await breathe(); }
+  const tail = sum[0]! + sum[1]!, early = r.taps.length ? sum[2]! + sum[3]! : 0, k = early ? Math.sqrt((tail / early) * 10 ** (r.early / 10)) : 0, fade = Math.floor(n * fadeOf(mono)), out = ctx.createBuffer(mono ? 1 : 2, n, raw.sampleRate);
   for (let c = 0; c < out.numberOfChannels; c++) {
-    const d = out.getChannelData(c), a = ch[c]!, b = ch[c + 2]!, a2 = ch[1]!, b2 = ch[3]!; let e = 0;
-    for (let i = 0; i < n; i++) { const v = mono ? a[i]! + a2[i]! + k * (b[i]! + b2[i]!) : a[i]! + k * b[i]!, w = i > n - fade ? (n - i) / fade : 1; d[i] = v * w; e += d[i]! * d[i]!; }
-    const g = 1 / Math.sqrt(e || 1); for (let i = 0; i < n; i++) d[i]! *= g;
+    const d = out.getChannelData(c), a = ch[c]!, b = ch[c + 2]!, a2 = ch[1]!, b2 = ch[3]!, last = n - fade; let e = 0;
+    if (mono) for (let i = 0; i < n; i++) d[i] = a[i]! + a2[i]! + k * (b[i]! + b2[i]!); else for (let i = 0; i < n; i++) d[i] = a[i]! + k * b[i]!; await breathe();
+    for (let i = last; i < n; i++) d[i]! *= (n - i) / fade; for (let i = 0; i < n; i++) e += d[i]! * d[i]!; const g = 1 / Math.sqrt(e || 1); for (let i = 0; i < n; i++) d[i]! *= g; await breathe();
   }
   return out;
 }
 
-/** So viele Räume liegen je Karte bereit; mehr kosten Speicher (rund 1 MB je Raum). */ export const HALLS = 3;
+/** So viele Räume liegen je Karte bereit; mehr kosten Speicher (rund 0,6 MB je Raum). */ export const HALLS = 3;
 /** Klassen, die eine Karte vertreten: Arena und die häufigsten. Übrige nehmen die ähnlichste. */
 export function pickHalls(classes: readonly RoomClass[], max = HALLS): RoomClass[] {
   const n = new Map<RoomClass, number>(); for (const c of classes) n.set(c, (n.get(c) ?? 0) + (c.startsWith('arena_') ? 100 : 1)); return [...n].sort((a, b) => b[1] - a[1]).slice(0, max).map((x) => x[0]);
@@ -94,24 +102,26 @@ export function nearest(c: RoomClass, have: readonly RoomClass[]): RoomClass | n
 interface Hall { room: RoomClass; send: GainNode; conv: ConvolverNode; out: GainNode; bytes: number; /** ab hier ist die Fahne verklungen */ idle: number }
 /** Blende zwischen zwei Räumen in s */ const BLEND = 1.5;
 /**
- * Hält die Räume einer Karte bereit. `convolver.buffer = …` kostet den Hauptfaden mehrere Millisekunden, darum geschieht es nur, solange die Karte lädt;
- * im Lauf wechseln nur die Zubringer. Was nicht klingt, wird abgehängt und kostet dann auch den Tonfaden nichts.
+ * Hält die Räume einer Karte bereit. Gerechnet wird neben dem Hauptfaden; nur `convolver.buffer = …` blockiert ihn (je Raum 5 bis 15 ms am Rechner, 2 bis 5 am Handy, siehe SOUNDDESIGN 14).
+ * Darum setzt `fit` je Aufruf höchstens einen Raum ein und im Kampf keinen; im Lauf wechseln nur die Zubringer.
+ * Was nicht klingt, wird abgehängt und kostet dann auch den Tonfaden nichts.
  */
 export class Reverb {
-  private halls: Hall[] = []; private now: Hall | null = null; private map: LevelMap | null = null; private job = 0;
+  private halls: Hall[] = []; private now: Hall | null = null; private map: LevelMap | null = null; private job = 0; /** fertig gerechnet, noch nicht eingesetzt */ private done: { room: RoomClass; buffer: AudioBuffer }[] = [];
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, private mono = false) {}
-  get bytes() { return this.halls.reduce((s, h) => s + h.bytes, 0); }
+  get bytes() { return this.halls.reduce((s, h) => s + h.bytes, 0) + this.done.reduce((s, d) => s + d.buffer.length * d.buffer.numberOfChannels * 4, 0); }
   get room() { return this.now?.room ?? null; }
-  /** Neue Karte: rechnet ihre Räume nacheinander. Der erste ist der, in dem man steht. */
+  /** Neue Karte: rechnet ihre Räume nacheinander, den ersten zuerst. Was die alte Karte schon hatte, bleibt. */
   async load(rooms: RoomMap): Promise<void> {
-    if (this.map === rooms.map) return; this.map = rooms.map; const job = ++this.job; for (const h of this.halls) this.free(h); this.halls = []; this.now = null; if (typeof OfflineAudioContext === 'undefined') return;
-    const want = pickHalls(rooms.classes), first = nearest(rooms.current, want); want.sort((a, b) => +(b === first) - +(a === first));
-    for (const room of want) {
-      const b = await renderRoom(room, this.ctx.sampleRate, this.mono).catch(() => null); if (job !== this.job) return; if (!b) continue;
-      const send = this.ctx.createGain(), conv = this.ctx.createConvolver(), out = this.ctx.createGain(); send.gain.value = 0; conv.normalize = false; conv.buffer = b; send.connect(conv).connect(out).connect(this.mixer.hallReturn);
-      this.halls.push({ room, send, conv, out, bytes: b.length * b.numberOfChannels * 4, idle: 0 }); this.enter(rooms.current);
-    }
+    if (this.map === rooms.map) return; this.map = rooms.map; const job = ++this.job; this.done = []; if (typeof OfflineAudioContext === 'undefined') return;
+    const want = pickHalls(rooms.classes), first = nearest(rooms.current, want); want.sort((a, b) => +(b === first) - +(a === first)); for (const h of this.halls) if (!want.includes(h.room)) { this.free(h); if (this.now === h) this.now = null; } this.halls = this.halls.filter((h) => want.includes(h.room));
+    for (const room of want) { if (this.halls.some((h) => h.room === room)) continue; const buffer = await renderRoom(room, this.ctx.sampleRate, this.mono).catch(() => null); if (job !== this.job) return; if (buffer) this.done.push({ room, buffer }); }
     noise = null;
+  }
+  /** Setzt einen fertigen Raum ein. Nur außerhalb des Kampfes aufrufen. */
+  fit(current: RoomClass) {
+    const d = this.done.shift(); if (!d) return; const send = this.ctx.createGain(), conv = this.ctx.createConvolver(), out = this.ctx.createGain(); send.gain.value = 0; conv.normalize = false; if (this.mono) { conv.channelCount = 1; conv.channelCountMode = 'explicit'; } // sonst rechnet der einkanalige Hall doppelt
+    conv.buffer = d.buffer; send.connect(conv).connect(out).connect(this.mixer.hallReturn); this.halls.push({ room: d.room, send, conv, out, bytes: d.buffer.length * d.buffer.numberOfChannels * 4, idle: 0 }); this.enter(current);
   }
   private free(h: Hall) { try { this.mixer.hall.disconnect(h.send); } catch { /* war schon abgehängt */ } h.out.disconnect(); }
   /** Raumwechsel; ohne passenden Hall klingt der ähnlichste. */

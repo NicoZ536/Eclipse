@@ -48,7 +48,7 @@ describe('Schritte und Tore', () => {
 describe('Dauerquellen', () => {
   const make = (small = false) => {
     const ctx: any = { ...factories(), currentTime: 0 }, loaded: string[] = [], have = new Set<string>(); ctx.createBufferSource = () => ({ playbackRate: { value: 1 }, connect: (n: any) => n, start() {}, stop() {} });
-    const bank: any = { pick: (n: string) => (have.has(n) ? { take: 0, buffer: { duration: 4, numberOfChannels: 1 } } : null), load: async (n: string) => { loaded.push(n); have.add(n); } }, l = new Loops(ctx, { input: () => ({}), hall: {}, wet: () => 0 } as any, bank, { x: 0, z: 0 }, () => 0); l.small = small;
+    const bank: any = { pick: (n: string) => (have.has(n) ? { take: 0, buffer: { duration: 4, numberOfChannels: 1 } } : null), load: async (n: string) => { loaded.push(n); have.add(n); }, hold() {} }, l = new Loops(ctx, { input: () => ({}), hall: {}, wet: () => 0 } as any, bank, { x: 0, z: 0 }, () => 0); l.small = small;
     return { l, loaded, run: (wants: LoopCue[], fight = false, hold = false, s = 1) => { for (let t = 0; t < s; t += 1 / 60) { ctx.currentTime += 1 / 60; for (const [i, c] of wants.entries()) l.want(`q${i}`, c); l.update(fight, hold); } return l.active; } };
   };
   const fires = (n: number): LoopCue[] => Array.from({ length: n }, (_, i) => ({ name: 'em_fire', bus: 'world', at: { x: i, z: 0 } }));

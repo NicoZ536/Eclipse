@@ -8,6 +8,34 @@ export class Retry {
   clear(url: string) { this.map.delete(url); }
 }
 
+/**
+ * Vorrat: geladene, aber noch nicht dekodierte Dateien. Der langsame Teil, das Netz, ist damit erledigt, bevor ein Klang gebraucht wird;
+ * das Dekodieren aus dem Vorrat dauert je Datei wenige Millisekunden und liegt neben dem Hauptfaden.
+ */
+export class Larder {
+  private held = new Map<string, ArrayBuffer>(); private running = new Map<string, Promise<ArrayBuffer | null>>(); private retry = new Retry(); /** belegter Speicher in Byte */ bytes = 0;
+  constructor(private base: string) {}
+  has(url: string) { return this.held.has(url); }
+  blocked(url: string) { return this.retry.blocked(url); }
+  /** Holt eine Datei und legt sie ab. Nachrangig im Netz, damit Musik und Spiel zuerst kommen. */
+  async stock(url: string): Promise<boolean> { if (this.held.has(url)) return true; const b = await this.get(url); if (b && !this.held.has(url)) { this.held.set(url, b); this.bytes += b.byteLength || 0; } return !!b; }
+  /** Nimmt eine Datei heraus oder holt sie; null = nicht verfügbar */
+  async take(url: string): Promise<ArrayBuffer | null> {
+    const b = this.held.get(url) ?? (await this.get(url)), kept = this.held.get(url); if (kept) { this.held.delete(url); this.bytes -= kept.byteLength || 0; } return b;
+  }
+  /** Gibt alles frei, was `keep` nicht nennt. */
+  keep(keep: (url: string) => boolean) { for (const [k, b] of this.held) if (!keep(k)) { this.held.delete(k); this.bytes -= b.byteLength || 0; } }
+  private get(url: string): Promise<ArrayBuffer | null> {
+    const running = this.running.get(url); if (running) return running; if (this.retry.blocked(url)) return Promise.resolve(null);
+    const p = this.fetch(url).finally(() => this.running.delete(url)); this.running.set(url, p); return p;
+  }
+  private async fetch(url: string): Promise<ArrayBuffer | null> {
+    let forever = false;
+    try { const r = await fetch(this.base + url, { priority: 'low' }); if (!r.ok) { forever = r.status < 500 && r.status !== 408 && r.status !== 429; throw new Error(String(r.status)); } const raw = await r.arrayBuffer(); this.retry.clear(url); return raw; }
+    catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, forever); return null; }
+  }
+}
+
 /** Dekodierte Größe: 32-Bit-Werte je Kanal */
 const bytesOf = (b: AudioBuffer) => (b.length || 0) * (b.numberOfChannels || 1) * 4;
 const starts = new WeakMap<AudioBuffer, number>();
@@ -32,32 +60,32 @@ function decoder(ctx: BaseAudioContext, rate: number | undefined): BaseAudioCont
   if (!decoders.has(rate)) { try { decoders.set(rate, new OfflineAudioContext(1, 1, rate)); } catch { decoders.set(rate, null); } } return decoders.get(rate) ?? ctx;
 }
 
-/** Lädt und dekodiert Klangdateien. Gleichzeitige Anfragen teilen sich einen Abruf; `limit` (Anzahl) und `maxBytes` begrenzen den Speicher (zuletzt benutzte bleiben). */
+/** Dekodiert Klangdateien und hält sie bereit. Gleichzeitige Anfragen teilen sich einen Abruf; `limit` (Anzahl) und `maxBytes` begrenzen den Speicher (zuletzt benutzte bleiben). */
 export class SoundCache {
-  private ready = new Map<string, AudioBuffer>(); private pending = new Map<string, Promise<AudioBuffer | null>>(); private retry = new Retry();
-  /** belegter Speicher in Byte */ bytes = 0;
-  constructor(private base: string, private ctx: BaseAudioContext, private limit = Infinity, private maxBytes = Infinity) {}
+  private ready = new Map<string, AudioBuffer>(); private pending = new Map<string, Promise<AudioBuffer | null>>(); private retry = new Retry(); private larder: Larder;
+  /** belegter Speicher in Byte */ bytes = 0; /** Was die Lage verlangt, weicht nie. */ wanted: (url: string) => boolean = () => false;
+  constructor(base: string, private ctx: BaseAudioContext, private limit = Infinity, private maxBytes = Infinity, larder?: Larder) { this.larder = larder ?? new Larder(base); }
   has(url: string) { return this.ready.has(url); }
   get(url: string): AudioBuffer | null { const b = this.ready.get(url); if (!b) return null; this.ready.delete(url); this.ready.set(url, b); return b; }
   /** null = nicht verfügbar (fehlt, unbrauchbar oder Wartezeit nach Netzfehler) */
   load(url: string, rate?: number): Promise<AudioBuffer | null> {
     const running = this.pending.get(url); if (running) return running;
-    const b = this.get(url); if (b || this.retry.blocked(url)) return Promise.resolve(b);
-    const p = this.fetch(url, rate).finally(() => this.pending.delete(url)); this.pending.set(url, p); return p;
+    const b = this.get(url); if (b || this.retry.blocked(url) || (this.larder.blocked(url) && !this.larder.has(url))) return Promise.resolve(b);
+    const p = this.decode(url, rate).finally(() => this.pending.delete(url)); this.pending.set(url, p); return p;
   }
-  private async fetch(url: string, rate?: number): Promise<AudioBuffer | null> {
-    let forever = false;
+  private async decode(url: string, rate?: number): Promise<AudioBuffer | null> {
+    const raw = await this.larder.take(url); if (!raw) return null;
     try {
-      const r = await fetch(this.base + url); if (!r.ok) { forever = r.status < 500 && r.status !== 408 && r.status !== 429; throw new Error(String(r.status)); }
-      const raw = await r.arrayBuffer(); forever = true; // ab hier liegt der Fehler an der Datei, nicht am Netz
-      const b = await decoder(this.ctx, rate).decodeAudioData(raw); this.retry.clear(url); starts.set(b, findOnset(b)); if (b.duration < 3) tail(b); /* jetzt, nicht erst im Kampf */ this.ready.set(url, b); this.bytes += bytesOf(b); this.trim();
-      return b;
-    } catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, forever); return null; }
+      const b = await decoder(this.ctx, rate).decodeAudioData(raw); this.retry.clear(url); starts.set(b, findOnset(b)); if (b.duration < 3) tail(b); /* jetzt, nicht erst im Kampf */ this.ready.set(url, b); this.bytes += bytesOf(b); this.trim(url); return b;
+    } catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, true); return null; } // hier liegt der Fehler an der Datei, nicht am Netz
   }
+  private drop(url: string, b: AudioBuffer) { this.ready.delete(url); this.bytes -= bytesOf(b); }
+  /** Belegt von dem, was nicht weicht, in Byte */
+  get fixed() { let s = 0; for (const [k, b] of this.ready) if (this.wanted(k)) s += bytesOf(b); return s; }
   /** Gibt alles frei, was `keep` nicht nennt. */
-  keep(keep: (url: string) => boolean) { for (const [k, b] of this.ready) if (!keep(k)) { this.ready.delete(k); this.bytes -= bytesOf(b); } }
-  /** Gibt mindestens `bytes` frei, Ältestes zuerst. */
-  shrink(bytes: number) { for (const [k, b] of this.ready) { if (bytes <= 0) return; this.ready.delete(k); this.bytes -= bytesOf(b); bytes -= bytesOf(b); } }
-  /** Ältestes zuerst; die eben geladene Datei bleibt auch dann, wenn sie allein das Maß sprengt. */
-  private trim() { for (const [k, b] of this.ready) { if (this.ready.size < 2 || (this.ready.size <= this.limit && this.bytes <= this.maxBytes)) break; this.ready.delete(k); this.bytes -= bytesOf(b); } }
+  keep(keep: (url: string) => boolean) { for (const [k, b] of this.ready) if (!keep(k)) this.drop(k, b); }
+  /** Gibt möglichst `bytes` frei, Ältestes zuerst, Verlangtes nur mit `all`. Liefert, was noch fehlt. */
+  shrink(bytes: number, all = false): number { for (const [k, b] of this.ready) { if (bytes <= 0) break; if (!all && this.wanted(k)) continue; this.drop(k, b); bytes -= bytesOf(b); } return bytes; }
+  /** Ältestes zuerst, Verlangtes nie; die eben geladene Datei bleibt auch dann, wenn sie allein das Maß sprengt. */
+  private trim(fresh: string) { for (const [k, b] of this.ready) { if (this.ready.size <= this.limit && this.bytes <= this.maxBytes) break; if (k !== fresh && !this.wanted(k)) this.drop(k, b); } }
 }

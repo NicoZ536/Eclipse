@@ -119,8 +119,12 @@ describe('Klangdateien', () => {
   });
   it('dekodiert im Kampf nichts Neues auf einen Schlag: Fehlendes kommt einzeln, bis dahin klingt der Ersatz', async () => {
     const g = session(), fight = (on: boolean) => { (g.state as any).mood = { danger: on ? 0.8 : 0, eclipse: 0 }; }; for (let i = 0; i < 12; i++) MANIFEST.sfx[['bd_light', 'bd_crit', 'hurt_body', 'guard_hit', 'pr_hit', 'dg_red', 'bd_heavy', 'slam', 'heal', 'dodge', 'spawn', 'potion'][i]!] = [`f${i}.mp3`];
-    const a = createAudio(); await tap(a); fight(true); await frames(a, g, 'game', 1, 1 / 60); const before = fetches.length; for (let i = 0; i < 60; i++) { a.handle({ type: 'dodge', actorId: 1 } as SimEvent, g); a.handle({ type: 'heal', dstId: 1, srcId: 1, amount: 50 } as unknown as SimEvent, g); await frames(a, g, 'game', 1, 1 / 60); }
-    expect(fetches.length - before).toBeLessThanOrEqual(3); expect(started.some((s) => s.file === 'synth')).toBe(true); fight(false); for (let i = 0; i < 20; i++) await frames(a, g, 'game', 1); expect(new Set(fetches).size).toBe(12); expect(fetches).toHaveLength(12);
+    const a = createAudio(); await tap(a); fight(false); await frames(a, g, 'game', 1, 1 / 60); fight(true); await flush(); const before = fetches.length, decode = vi.spyOn(ctx, 'decodeAudioData'); for (let i = 0; i < 60; i++) { a.handle({ type: 'dodge', actorId: 1 } as SimEvent, g); a.handle({ type: 'heal', dstId: 1, srcId: 1, amount: 50 } as unknown as SimEvent, g); await frames(a, g, 'game', 1, 1 / 60); }
+    expect(fetches.length - before).toBeLessThanOrEqual(3); expect(started.some((s) => s.file === 'synth')).toBe(true); expect(decode).not.toHaveBeenCalled(); fight(false); for (let i = 0; i < 20; i++) await frames(a, g, 'game', 1); expect(new Set(fetches).size).toBe(12); expect(fetches).toHaveLength(12);
+  });
+  it('wer mitten in einen Kampf gerät, lädt die ersten Sekunden weiter statt stumm zu bleiben', async () => {
+    const g = session(), names = ['bd_light', 'bd_crit', 'hurt_body', 'guard_hit', 'pr_hit', 'dg_red', 'bd_heavy', 'slam', 'heal', 'dodge', 'spawn', 'potion']; (g.state as any).mood = { danger: 0.8, eclipse: 0 }; for (const n of names) MANIFEST.sfx[n] = [`${n}.mp3`];
+    const a = createAudio(); await tap(a); for (let i = 0; i < 20; i++) await frames(a, g, 'game', 1, 1 / 60); expect(new Set(fetches).size).toBe(12); expect(fetches).toHaveLength(12);
   });
   it('ein Name ohne Datei und ohne Ersatz bleibt stumm und meldet sich genau einmal', async () => {
     const a = createAudio(), g = session(); await tap(a); vi.mocked(console.warn).mockClear(); (g.state as any).gates = []; for (let i = 0; i < 5; i++) { ctx.currentTime += 1; a.handle({ type: 'ping', x: 0, z: 0, playerId: 2 } as unknown as SimEvent, g); a.ui('hover'); }

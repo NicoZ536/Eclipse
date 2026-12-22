@@ -1,14 +1,13 @@
 import type { GameSession } from '../contracts/app';
-import type { BossId } from '../contracts/ids';
 import type { Actor, SimEvent } from '../contracts/sim';
-import { Abilities, Regions } from '../sim/registry';
+import { Abilities } from '../sim/registry';
 import { BossClock } from './bossClock';
 import { Danger } from './danger';
 import type { Desk, Part, Scene } from './desk';
 import { Foes } from './foes';
 import { Hits } from './hits';
 import { Kits, signsOf } from './kits';
-import { CORE, CORE_LOOPS, DEEP, RARE, bossSounds, fewSounds, foeSounds, kitSounds } from './preload';
+import { CORE, CORE_LOOPS, DEEP, RARE, bossAhead, bossSounds, fewSounds, foeSounds, kitSounds } from './preload';
 import { Self } from './self';
 import { Shots } from './shots';
 import { ZoneWatch } from './zones';
@@ -35,13 +34,9 @@ export class Combat implements Part {
     const { landed } = this.hits; this.hits.boost = this.boss.exposed ? OPEN : 0; this.danger.update(s, desk); this.kits.update(s, landed, desk); this.hits.flush(s, desk); this.self.update(s, desk); this.foes.update(s, desk); this.shots.update(s, desk); this.zones.update(s, desk); this.boss.update(s, landed, desk);
   }
   wants(s: Scene) {
-    const { regionId } = s.g.state.spec, boss = bossAhead(s); if (regionId === 'hub') return s.me ? kitSounds(s.me) : [];
-    const mates = s.g.state.actors.filter((a) => a.team === 'heroes' && a.kind === 'player' && a.id !== s.me?.id);
-    return [...(s.me ? kitSounds(s.me) : []), ...CORE, ...(s.speaker ? [] : DEEP), ...CORE_LOOPS, ...(boss ? bossSounds(boss) : []), ...(s.boss ? [] : boss ? fewSounds(regionId) : foeSounds(regionId)), ...(mates.length || s.g.state.actors.some((a) => a.kind === 'companion') ? ['sy_coop'] : []), ...mates.flatMap((a) => kitSounds(a, true)), ...[...this.seen].flatMap(signsOf), ...RARE];
+    const { regionId } = s.g.state.spec, boss = bossAhead(s), hub = regionId === 'hub', mates = s.g.state.actors.filter((a) => a.team === 'heroes' && a.kind === 'player' && a.id !== s.me?.id);
+    // Schon in der Heimatbasis: Der erste Kampf beginnt oft Sekunden nach dem Betreten.
+    return [...(s.me ? kitSounds(s.me) : []), ...CORE, ...(s.speaker ? [] : DEEP), ...CORE_LOOPS, ...(boss ? bossSounds(boss) : []), ...(hub || s.boss ? [] : boss ? fewSounds(regionId) : foeSounds(regionId)), ...(mates.length || s.g.state.actors.some((a) => a.kind === 'companion') ? ['sy_coop'] : []), ...mates.flatMap((a) => kitSounds(a, true)), ...[...this.seen].flatMap(signsOf), ...RARE];
   }
 }
 /** Im Schadensfenster klingen eigene Treffer voller, dB */ const OPEN = 2;
-
-/** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt. */
-export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? (open(s.g) ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
-const open = (g: GameSession) => { const keys = g.map?.rooms.filter((r) => r.tags.includes('key')) ?? []; return keys.length > 0 && keys.every((r) => g.state.run.cleared.includes(r.id)); };

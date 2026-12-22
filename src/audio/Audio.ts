@@ -4,7 +4,7 @@ import type { SettingsSave } from '../contracts/meta';
 import type { Actor, SimEvent } from '../contracts/sim';
 import { YIELD, type Accent } from './accents';
 import { Bank, type Post } from './bank';
-import { Combat, bossAhead } from './combat';
+import { Combat } from './combat';
 import { DeckBus } from './decks';
 import { PRIO, type Cue, type Desk, type Part, type Scene } from './desk';
 import { Loops } from './loops';
@@ -15,7 +15,7 @@ import { WorldMood, eclipseShare } from './mood';
 import { trimOf } from './music';
 import { Hearing } from './occlusion';
 import { BUDGET, Player } from './player';
-import { Preloader, START, scoreSounds } from './preload';
+import { Preloader, START, bossAhead, nextSounds, scoreSounds, urgent } from './preload';
 import { Reverb } from './reverb';
 import { RoomMap } from './rooms';
 import { DEATH, Score } from './score';
@@ -32,6 +32,8 @@ const BASE = `${import.meta.env?.BASE_URL ?? './'}audio/`;
 /** Umgebungsschleifen überblenden sich selbst, weil el.loop bei MP3 eine kleine Lücke lässt. */ const AMBIENCE_BLEND = 2.5;
 /** Ab hier gilt es als Kampf: Klänge werden dann nicht mehr geladen */ const FIGHT = 0.12;
 /** Der Weltgrund wird lauter, solange keine Musik spielt */ const ALONE = dbToGain(6);
+/** So viele Klänge laden zugleich */ const LANES = 4;
+/** Wer mitten in einen Kampf gerät (Neuladen, Beitritt), lädt so viele s weiter; sonst bliebe der ganze Kampf stumm. */ const THROWN = 8;
 /** So oft je s werden Raum und Hall geprüft */ const LOOK = 0.25;
 
 /** Klangausgabe: hält AudioContext, Mischpult und Speicher am Leben und verteilt Ereignisse an die Teile der Klangregie (desk.ts). */
@@ -40,7 +42,7 @@ class AudioEngine implements AudioApi {
   private bank!: Bank; private player!: Player; private loops!: Loops; private reverb!: Reverb; private speech!: Speech; private preload!: Preloader; private desk!: Desk;
   private parts: Part[] = [new Combat(), new WorldPart()]; private score = new Score(Math.random, (name) => this.bank?.duration(name) ?? 4); private sensing = new Sensing(); private under: Under | null = null; /** hörbare Stufe der Kampfmusik */ private level = 0; private mood = new WorldMood(); private rooms: RoomMap | null = null; private hearing = new Hearing();
   private decks: { music?: DeckBus; ambience?: DeckBus } = {}; private prevLevel = 0; /** Aufstieg wurde schon auf dem Ergebnisbild gefeiert */ private feted = false;
-  /** zuletzt gesehene Sitzung */ private seen: GameSession | null = null; private screen: ScreenId = 'title'; /** wofür zuletzt vorgeladen wurde */ private kit: Actor['setup'] | string = null; private kits = 0;
+  /** zuletzt gesehene Sitzung */ private seen: GameSession | null = null; private screen: ScreenId = 'title'; /** wofür zuletzt vorgeladen wurde */ private kit: Actor['setup'] | string = null; private kits = 0; /** Lage, für die zuletzt geladen wurde */ private lot = ''; /** Die Sitzung begann mitten im Kampf */ private thrown = false; private calm = false; private age = 0;
   /** Kontext lief schon einmal */ private ran = false; private pulse = 0; private clock = -1; private looked = 0;
   private play = (c: Cue) => { this.player.play(c); };
   /** Sekunden bis zum nächsten Schlag oder Takt der Musik */ private beat = (bar?: boolean) => { const at = this.decks.music?.mark(bar ? 'bar' : 'beat', 0.02) ?? null; return at === null ? null : at - this.ctx!.currentTime; };
@@ -58,7 +60,7 @@ class AudioEngine implements AudioApi {
   private open(c: AudioContext) {
     this.ctx = c; this.phone = !!window.matchMedia?.('(pointer: coarse)').matches; this.mixer = new Mixer(c, c.destination); this.speaker = this.phone; this.mixer.setOutput(this.speaker); const yaw = () => this.yaw?.() ?? BASE_YAW + (this.s?.cameraYaw ?? 0);
     this.bank = new Bank(BASE, c); this.player = new Player(c, this.mixer, this.bank, yaw); this.loops = new Loops(c, this.mixer, this.bank, this.player.ear, yaw); this.player.small = this.loops.small = this.phone;
-    this.reverb = new Reverb(c, this.mixer, this.phone); this.speech = new Speech(c, this.mixer.voice, BASE, this.mixer.hall); this.preload = new Preloader(this.bank); this.player.fetch = (n, vital) => this.preload.ask(n, vital); this.desk = { play: this.play, loop: (id, l) => this.loops.want(id, l), ready: (n, take) => this.preload.soon(n, take), stop: (id, fade) => this.player.stop(id, fade), retime: (id, end) => this.player.retime(id, end), duck: this.mixer.duck };
+    this.reverb = new Reverb(c, this.mixer, this.phone); this.speech = new Speech(c, this.mixer.voice, BASE, this.mixer.hall); this.preload = new Preloader(this.bank, LANES); this.player.fetch = (n, vital) => this.preload.ask(n, vital); this.desk = { play: this.play, loop: (id, l) => this.loops.want(id, l), ready: (n, take) => this.preload.soon(n, take), stop: (id, fade) => this.player.stop(id, fade), retime: (id, end) => this.player.retime(id, end), duck: this.mixer.duck };
     this.under = new Under(c, this.mixer.music, this.bank); this.player.blocked = this.loops.blocked = (at) => this.hearing.between(this.player.ear, at);
     if (this.s) this.applySettings(this.s); this.preload.want('start', () => START); this.preload.pump();
     const back = () => { if (document.hidden) return; this.wake(); this.eachDeck((d) => d.resume()); };
@@ -86,7 +88,7 @@ class AudioEngine implements AudioApi {
 
   /** Sitzungswechsel erkennen; auch vor Ereignissen nötig, da diese im selben Bild vor update() eintreffen. */
   private sync(g: GameSession | null) {
-    if (g === this.seen) return; this.seen = g; for (const p of this.parts) p.reset?.(); this.speech.reset(); this.mixer.duck.clear(); this.mood.reset(); this.score.reset(); this.loops.clear(); this.rooms = null;
+    if (g === this.seen) return; this.seen = g; for (const p of this.parts) p.reset?.(); this.speech.reset(); this.mixer.duck.clear(); this.mood.reset(); this.score.reset(); this.loops.clear(); this.rooms = null; this.calm = this.thrown = false; this.age = 0;
     const a = g?.state.actors.find((x) => x.id === g.localId); if (a) this.hear(a);
   }
   private hear(a: { x: number; z: number }) { this.player.ear.x = a.x; this.player.ear.z = a.z; }
@@ -113,7 +115,7 @@ class AudioEngine implements AudioApi {
     if (!this.ctx) return; this.sync(g); this.watch(dt); this.screen = screen; const now = this.ctx.currentTime, s = g?.state, playing = !!(g && s && screen === 'game');
     if (screen === 'title') { this.prevLevel = 0; this.feted = false; } // nur über den Titel lässt sich der Charakter wechseln; Lauf -> Hub behält die Fanfare
     const me = playing ? s!.actors.find((x) => x.id === g!.localId) : undefined, boss = playing && s!.run.bossId ? s!.actors.find((x) => x.id === s!.run.bossId && !x.dead) ?? null : null;
-    const danger = playing ? s!.mood?.danger ?? 0 : 0, eclipse = playing ? s!.mood?.eclipse ?? 0 : 0, hold = !!boss || danger >= FIGHT; this.mood.update(danger, !!boss, dt);
+    const danger = playing ? s!.mood?.danger ?? 0 : 0, eclipse = playing ? s!.mood?.eclipse ?? 0 : 0, hold = !!boss || danger >= FIGHT; this.mood.update(danger, !!boss, dt); if (playing) { this.calm ||= !hold; this.thrown = !this.calm && (this.age += dt) < THROWN; }
     if (me) { this.hear(me); if (this.prevLevel && me.level > this.prevLevel && !this.feted) this.score.levelUp(s!.spec.regionId, now); if (me.level !== this.prevLevel) this.feted = false; this.prevLevel = me.level; }
     if (playing || (g && screen === 'loading')) this.surroundings(g!, dt, hold);
     if (this.hearing.look(playing ? g!.map : null, playing ? s!.gates : undefined)) this.loops.refresh(); this.mixer.dusk(eclipseShare(eclipse));
@@ -124,17 +126,20 @@ class AudioEngine implements AudioApi {
     this.mixer.duck.hold('window', playing && this.dim === 'window'); this.mixer.duck.hold('pause', playing && this.dim === 'pause');
     this.loops.update(danger >= 0.35 || !!boss, hold); this.fetch(scene, hold, dt); this.background(g, screen, me, boss, danger, hold, dt); this.talk();
   }
-  /** Raumklasse und Hall. Der Hall wird nur bei einer neuen Karte gerechnet, im Kampf nie. */
+  /** Raumklasse und Hall. Gerechnet und eingesetzt wird nur bei einer neuen Karte, im Kampf nie. */
   private surroundings(g: GameSession, dt: number, hold: boolean) {
     if ((this.looked += dt) < LOOK && this.rooms?.map === g.map) return; this.looked = 0; if (!g.map?.rooms?.length) return; if (this.rooms?.map !== g.map) this.rooms = new RoomMap(g.map);
-    const a = this.player.ear; this.rooms.update(a.x, a.z); if (!hold) void this.reverb.load(this.rooms); this.reverb.enter(this.rooms.current); this.reverb.tidy();
+    const a = this.player.ear; this.rooms.update(a.x, a.z); if (!hold) { void this.reverb.load(this.rooms); this.reverb.fit(this.rooms.current); } this.reverb.enter(this.rooms.current); this.reverb.tidy();
   }
   /** Klänge der neuen Lage im Hintergrund holen, alte freigeben. */
   private fetch(s: Scene | null, hold: boolean, dt: number) {
     const a = s?.me, region = s?.g.state.spec.regionId, kit = a?.setup ?? a?.defId ?? null; if (kit !== this.kit) { this.kit = kit; this.kits++; } if (a?.kind === 'player') this.bank.own = a.defId as ClassId;
-    const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}/${+this.speaker}` : 'start';
-    this.preload.want(key, () => { if (!s) return START; const names = [...START, ...this.parts.flatMap((p) => p.wants?.(s) ?? []), ...scoreSounds(s.g.state.spec.regionId, bossAhead(s), !!s.boss)]; this.bank.keep(['kit', 'party', 'foes', 'boss', 'world', 'ui', 'demand'], new Set(names)); return names; });
-    if (this.ctx!.state === 'running') this.preload.pump(dt, hold);
+    const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}/${s.g.state.actors.reduce((n, x) => n + +(x.kind === 'player' || x.kind === 'companion'), 0)}/${+this.speaker}` : 'start';
+    const list = (l: Scene) => { // In der Basis zuerst ihre eigenen Klänge, dann schon die des ersten Kampfes; draußen zuerst der Kampf
+      const id = l.g.state.spec.regionId, parts = this.parts.map((p) => p.wants?.(l) ?? []), rest = scoreSounds(id, bossAhead(l), !!l.boss); return id === 'hub' ? [...START, ...parts.reverse().flat(), ...rest] : urgent([...START, ...parts.flat(), ...rest]);
+    };
+    if (key !== this.lot) { this.lot = key; const names = s ? list(s) : START, later = s ? nextSounds(s.g.state.spec.regionId) : []; if (s) this.bank.want(names, later); /* Ergebnis und Titel behalten, was da ist */ this.preload.want(key, () => names, () => later); }
+    if (this.ctx!.state === 'running') this.preload.pump(dt, hold && !this.thrown);
   }
   /** Musik und Weltgrund */
   private background(g: GameSession | null, screen: ScreenId, me: Actor | undefined, boss: Actor | null, danger: number, hold: boolean, dt: number) {

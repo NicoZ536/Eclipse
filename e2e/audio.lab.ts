@@ -12,7 +12,7 @@ import { trimOf } from '../src/audio/music';
 import { Hits } from '../src/audio/hits';
 import { Player } from '../src/audio/player';
 import { ROOT, SINGS, octaves, tuned } from '../src/audio/tuning';
-import { BANDS, ROOMS, decayOf, renderRoom } from '../src/audio/reverb';
+import { BANDS, ROOMS, decayOf, fadeOf, renderRoom } from '../src/audio/reverb';
 import type { RoomClass } from '../src/audio/rooms';
 import { SoundCache } from '../src/audio/sounds';
 import { dbToGain } from '../src/audio/space';
@@ -139,17 +139,22 @@ function band(x: Float32Array, hz: number, width = hz > 1000 ? 0.35 : 0.7): Floa
     for (let len = 2; len <= n; len <<= 1) { const a = (sign * 2 * Math.PI) / len, half = len / 2, wr = Float64Array.from({ length: half }, (_, k) => Math.cos(a * k)), wi = Float64Array.from({ length: half }, (_, k) => Math.sin(a * k)); for (let i = 0; i < n; i += len) for (let k = 0; k < half; k++) { const p = i + k, q = p + half, r = re[q]! * wr[k]! - im[q]! * wi[k]!, s = re[q]! * wi[k]! + im[q]! * wr[k]!; re[q] = re[p]! - r; im[q] = im[p]! - s; re[p]! += r; im[p]! += s; } } };
   fft(-1); for (let i = 0; i < n; i++) { const f = (Math.min(i, n - i) * SR) / n; const o = Math.abs(Math.log2(Math.max(f, 1) / hz)) / width, g = o >= 1 ? 0 : Math.cos((o * Math.PI) / 2); re[i]! *= g; im[i]! *= g; } fft(1); for (let i = 0; i < n; i++) re[i]! /= n; return re;
 }
-/** Nachhallzeit je Band aus der rückwärts summierten Energie (−5 bis −25 dB nach dem Einsatz) und Ähnlichkeit der Kanäle */
+/** Nachhallzeit aus der rückwärts summierten Energie, −5 bis −25 dB nach dem Einsatz bei `t0` */
+function decayFrom(power: (i: number) => number, length: number, t0: number): number {
+  const e = new Float64Array(length + 1); for (let i = length - 1; i >= 0; i--) e[i] = e[i + 1]! + power(i); const top = e[t0]!; let n0 = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = t0; i < length; i += 48) { const v = 10 * Math.log10(e[i]! / top + 1e-20); if (v > -5 || v < -25) continue; const x = i / SR; n0++; sx += x; sy += v; sxx += x * x; sxy += x * v; } return -60 / ((n0 * sxy - sx * sy) / (n0 * sxx - sx * sx));
+}
+/** Nachhallzeit je Band und Ähnlichkeit der Kanäle. Die kurze Fassung fürs Handy misst sich an dem, was Länge und Ausblendung von der vollen Zeit übrig lassen (`cut` in %). */
 export async function halls() {
-  const rows: { room: string; mono: boolean; ms: number; mb: number; off: number[]; corr: number }[] = [];
+  const rows: { room: string; mono: boolean; ms: number; mb: number; off: number[]; cut: number[]; corr: number }[] = [];
   for (const mono of [false, true]) for (const [room, r] of Object.entries(ROOMS)) {
-    const from = performance.now(), b = await renderRoom(room as RoomClass, SR, mono, false), ms = performance.now() - from, want = decayOf(r), off: number[] = [];
+    const from = performance.now(), b = await renderRoom(room as RoomClass, SR, mono, false), ms = performance.now() - from, want = decayOf(r), off: number[] = [], cut: number[] = [], start = Math.round((r.pre + r.rise) / 1000 * SR), fade = Math.floor(b.length * fadeOf(mono));
     for (const [k, hz] of BANDS.entries()) {
-      const e = new Float64Array(b.length + 1), parts = Array.from({ length: b.numberOfChannels }, (_, c) => band(b.getChannelData(c), hz)); for (let i = b.length - 1; i >= 0; i--) { e[i] = e[i + 1]!; for (const d of parts) e[i]! += d[i]! ** 2; } const t0 = Math.round((r.pre + r.rise) / 1000 * SR), top = e[t0]!; let n0 = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-      for (let i = t0; i < b.length; i += 48) { const v = 10 * Math.log10(e[i]! / top + 1e-20); if (v > -5 || v < -25) continue; const x = i / SR; n0++; sx += x; sy += v; sxx += x * x; sxy += x * v; } off.push(round((-60 / ((n0 * sxy - sx * sy) / (n0 * sxx - sx * sx)) / want[k]! - 1) * 100, 1));
+      const parts = Array.from({ length: b.numberOfChannels }, (_, c) => band(b.getChannelData(c), hz)), full = want[k]!, due = mono ? decayFrom((i) => 10 ** (-6 * i / SR / full) * (i > b.length - fade ? (b.length - i) / fade : 1) ** 2, b.length, start) : full;
+      off.push(round((decayFrom((i) => parts.reduce((a, d) => a + d[i]! ** 2, 0), b.length, start) / due - 1) * 100, 1)); cut.push(round((due / full - 1) * 100, 0));
     }
     let corr = 0; if (!mono) { const f = await renderRoom(room as RoomClass, SR), a = f.getChannelData(0), c = f.getChannelData(1); let ab = 0, aa = 0, cc = 0; for (let i = 0; i < a.length; i++) { ab += a[i]! * c[i]!; aa += a[i]! ** 2; cc += c[i]! ** 2; } corr = ab / Math.sqrt(aa * cc); }
-    rows.push({ room: room as RoomClass, mono, ms: round(ms, 0), mb: round((b.length * b.numberOfChannels * 4) / 2 ** 20), off, corr: round(corr) });
+    rows.push({ room: room as RoomClass, mono, ms: round(ms, 0), mb: round((b.length * b.numberOfChannels * 4) / 2 ** 20), off, cut, corr: round(corr) });
   } return rows;
 }
 

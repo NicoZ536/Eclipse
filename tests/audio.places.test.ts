@@ -32,7 +32,7 @@ function scene(m: LevelMap, o: Partial<Scene> = {}): Scene {
 const walk = (s: Scene, m: LevelMap, share: number) => { const n = share * (m.rooms.length - 1), a = m.rooms[Math.floor(n)]!, b = m.rooms[Math.min(m.rooms.length - 1, Math.floor(n) + 1)]!, f = n % 1; s.me!.x = a.x + (b.x - a.x) * f; s.me!.z = a.z + (b.z - a.z) * f; };
 /** echte Schleifen an nachgebildeten Knoten, alles sofort geladen */
 function machine(small = false) {
-  const ctx: any = { ...factories(), currentTime: 0 }; ctx.createBufferSource = () => ({ playbackRate: { value: 1, setTargetAtTime() {} }, connect: (n: any) => n, start() {}, stop() {} }); const bank: any = { pick: (n: string) => ({ take: 0, buffer: { duration: measured[MANIFEST.sfx[n]![0]!]![0], numberOfChannels: 1 } }), load: async () => {} }, ear = { x: 0, z: 0 };
+  const ctx: any = { ...factories(), currentTime: 0 }; ctx.createBufferSource = () => ({ playbackRate: { value: 1, setTargetAtTime() {} }, connect: (n: any) => n, start() {}, stop() {} }); const bank: any = { hold() {}, pick: (n: string) => ({ take: 0, buffer: { duration: measured[MANIFEST.sfx[n]![0]!]![0], numberOfChannels: 1 } }), load: async () => {} }, ear = { x: 0, z: 0 };
   const l = new Loops(ctx, { input: () => ({}), hall: {}, wet: () => 0 } as any, bank, ear, () => 0); l.small = small; return { l, ctx, ear };
 }
 
