@@ -30,7 +30,7 @@ const FS: Record<OverlayKind, string> = {
 function overlayMaterial(k: OverlayKind, color: string) { return new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color(color) }, uInk: engraveUniforms.uInk }, vertexShader: VS, fragmentShader: `uniform float uT, uA; uniform vec3 uC, uInk; varying vec2 vUv; varying vec3 vN, vV, vP; ${NOISE} void main(){ ${FS[k]} \n#include <colorspace_fragment>\n }`, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); }
 
 /** Schleierfarbe je Zustand (Anteil 0..1); spätere gewinnen */
-const WASH: Partial<Record<StatusId, [string, number]>> = { bleed: ['#7a3040', 0.28], weaken: ['#4a3a66', 0.35], curse: ['#5a2a80', 0.45], chill: ['#7fc4f0', 0.45], wet: ['#3b6c92', 0.35], burn: ['#ff7430', 0.4], poison: ['#6fc93a', 0.55], shock: ['#b9c4ff', 0.3], enrage: ['#ff8a2a', 0.45], stun: ['#d8c890', 0.12] };
+const WASH: Partial<Record<StatusId, [string, number]>> = { bleed: ['#7a3040', 0.28], weaken: ['#4a3a66', 0.35], curse: ['#5a2a80', 0.35], chill: ['#7fc4f0', 0.35], wet: ['#3b6c92', 0.35], burn: ['#ff7430', 0.28], poison: ['#6fc93a', 0.35], shock: ['#b9c4ff', 0.3], enrage: ['#ff8a2a', 0.3], stun: ['#d8c890', 0.12] };
 /** Umrissfarbe je Zustand und Breitenfaktor */
 const RIM: Partial<Record<StatusId, [string, number]>> = { burn: ['#ff8a3a', 1.7], poison: ['#7fe03a', 1.6], shock: ['#dfe6ff', 2.2], mark: ['#ff6ad0', 2], vulnerable: ['#ffc04a', 1.5], soulbind: ['#3fe8b8', 1.9], taunt: ['#ffb84a', 1.6], invulnerable: ['#ffe9a0', 2.3], haste: ['#7ff0cc', 1.5], regen: ['#6aeb98', 1.5], fortify: ['#8fc0ff', 1.8], empower: ['#ffb060', 1.8], enrage: ['#ff7a1a', 2.2], invisible: ['#9a7bff', 1.6], freeze: ['#c8f0ff', 1.8] };
 

@@ -18,6 +18,8 @@ export class Stage {
   /** mehrere Schläge in gleichem Abstand */ repeat(n: number, gap: number, fn: (i: number) => void) { for (let i = 0; i < n; i++) this.later(i * gap, () => fn(i)); }
   update(dt: number) { this.time += dt; const q = this.queue; for (let i = 0; i < q.length; ) { if (q[i]!.t <= this.time) { const f = q[i]!.fn; q[i] = q[q.length - 1]!; q.pop(); f(); } else i++; } }
   reset() { this.queue.length = 0; this.crowd.clear(); this.time = 0; }
+  private hitAt = -1; private hits = 0;
+  /** Wievielter Treffer in diesem Bild (ab 0): Zusätze zeichnet nur der erste, ab dem vierten bleibt es beim Funken */ nth(): number { if (this.hitAt !== this.time) { this.hitAt = this.time; this.hits = 0; } return this.hits++; }
   /** Platz für eine große Entladung: höchstens `max` gleichzeitig je 3-m-Kreis */ room(x: number, z: number, life: number, max = 1) { return this.crowd.take(0, x, z, this.time, life, max); }
   /** Bildtönung, bewusst nur ein Hauch: das Licht macht die Punktlampe */ flash(color: string, strength = 0.06, dur = 0.12) { this.k.ctx.flash(color, Math.min(0.08, strength), Math.min(0.12, dur)); }
   actor(id: number): Actor | undefined { return id ? this.s?.state.actors.find((a) => a.id === id) : undefined; }

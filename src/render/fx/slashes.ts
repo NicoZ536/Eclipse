@@ -12,18 +12,19 @@ void main(){ float t=uFxT-a0.w,u=t/a1.w; if(t<0.||u>=1.){ gl_Position=vec4(2.,2.
 const FRAG = FX_LINE + /* glsl */`
 uniform sampler2D uDetail; varying vec4 vP; flat varying vec4 vC,vL;
 void main(){ float d=vP.z-vP.x-(1.-vP.y)*.55/vL.z,k=1.-d/vP.w; if(d<0.||k<=0.) discard; float v=vP.y,sd=vL.y,L=vL.z,x=vP.x*L;
- // Strichschar entlang des Schwungs, reißt zum Schweif hin auf
- float n=clamp(floor(vL.w*7.),5.,14.),j=v*n,i=floor(j); float g=texture2D(uDetail,vec2(x*.045+fh(i+sd*31.),i*.137+sd)).b,g2=texture2D(uDetail,vec2(x*.12+sd,v*.4)).r; float dens=k*1.25+v*.45-.5+(g-.5)*1.1; float ls=abs(fract(j)-.5)*2.; float aa=fwidth(j)*2.+.03; float a=smoothstep(-aa,aa,dens-ls);
- float ew=mix(.02,.13,k),edge=smoothstep(1.-ew-.02,1.-ew,v); a=max(a,edge*step(.1,k+g2*.25)); float front=smoothstep(.10,.0,d)*smoothstep(.05,.3,v); a=max(a,front*step(ls,.8));
- float ink=smoothstep(.965,.985,v)*step(.12,k); float gap=(1.-a)*smoothstep(.45,.9,v)*step(.35,k); a=max(a,gap*.55); ink=max(ink,gap);
- float hot=max(edge*smoothstep(.25,.7,k),front*v); vec3 c=vC.rgb; float mx=max(c.r,max(c.g,c.b)); c=mix(c*mix(.55,1.,k),fxHot(c,.75)*1.3,hot*step(.3,mx)); c=mix(c,uInk,ink*.9); a*=smoothstep(0.,.12,k)*(1.-smoothstep(.8,1.,vL.x)); fxOut(c,a,.3*(1.-ink)); }`;
+ // Klingenbogen in flachen Lagen: Tuschekante außen, heller Schnitt, Farbe, dunkler Innenrand; zum Schweif reißt er in Striche auf
+ float n=clamp(floor(vL.w*8.),4.,13.),j=v*n,i=floor(j); float g=texture2D(uDetail,vec2(x*.05+fh(i+sd*31.),i*.137+sd)).b; float dens=k*1.7+v*.3-.42+(g-.5)*1.15,ls=abs(fract(j)-.5)*2.,aa=fwidth(j)*2.+.03; float a=smoothstep(-aa,aa,dens-ls);
+ float px=fwidth(v)*.8+.004,ew=mix(.05,.17,smoothstep(.05,.5,k)),edge=smoothstep(1.-ew-px,1.-ew+px,v)*step(.05,k+(g-.5)*.12),lo=mix(.9,.52,smoothstep(.1,.85,k)),cut=smoothstep(lo-px,lo+px,v+(g-.5)*.1*(1.-k))*step(.12,k),tip=smoothstep(.05,.02,d)*smoothstep(.15,.4,v);
+ vec3 c=vC.rgb,mid=c*mix(.38,.62,smoothstep(.26-px,.26+px,v)); float line=smoothstep(.72,.8,ls)*(1.-cut)*step(.3,k)*.8; c=mix(mid,fxHot(c,.86)*.95,max(cut,tip)); a=max(a,edge); float ink=max(edge*(1.-tip*.6),line); c=mix(c,uInk,ink*.96); a*=smoothstep(0.,.05,k)*(1.-smoothstep(.86,1.,vL.x)); fxOut(c,a,.06*(1.-ink)); }`;
 
+/** Vorlauf: Der Bogen beginnt dort, wo die Klinge beim Treffer schon ist */
+const LEAD = 0.028;
 export interface SlashOpts { side?: number; tilt?: number; width?: number; hdr?: number }
 export function createSlashes(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
   const base = stripGeometry(40, 2), pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), 48, 16, ['a0', 'a1', 'a2', 'a3'], 24), D = pool.data;
   return { pool,
     slash(x: number, y: number, z: number, dir: number, r: number, arc: number, color: string, life: number, o?: SlashOpts) {
-      const now = time.value as number, i = pool.next(now + life), c = lin(color), h = glow(c, o?.hdr ?? 1.8);
+      const now = (time.value as number) - LEAD, i = pool.next(now + life), c = lin(color), h = glow(c, o?.hdr ?? 1.8);
       D[i] = x; D[i + 1] = y; D[i + 2] = z; D[i + 3] = now; D[i + 4] = dir; D[i + 5] = r; D[i + 6] = arc; D[i + 7] = life; D[i + 8] = c.r * h; D[i + 9] = c.g * h; D[i + 10] = c.b * h; D[i + 11] = 1; D[i + 12] = o?.side ?? 1; D[i + 13] = o?.tilt ?? 0; D[i + 14] = o?.width ?? 0.42; D[i + 15] = Math.random();
     },
     dispose() { pool.dispose(); base.dispose(); } };

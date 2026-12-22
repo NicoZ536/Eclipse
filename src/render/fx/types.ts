@@ -22,7 +22,7 @@ export interface FxCtx {
 export interface Fx { handle(e: SimEvent, s: GameSession): void; update(dt: number, s: GameSession | null, cam: THREE.Camera): void; /** Karte gewechselt: alles leeren */ reset(): void; dispose(): void }
 
 /** Felder des 4×4-Sprite-Atlas (core/textures.ts, SPRITE) */
-export const SPR = { glow: 0, smoke: 1, streak: 2, star: 3, ring: 4, leaf: 5, shard: 6, flame: 7, impact: 8, bolt: 9, rune: 10, splat: 11, bubble: 12, ash: 13, soft: 14, cracks: 15, /** nur am Boden: Riss entlang einer Bahn, Schallfächer */ fissure: 16, fan: 17 } as const;
+export const SPR = { glow: 0, smoke: 1, streak: 2, star: 3, ring: 4, leaf: 5, shard: 6, flame: 7, impact: 8, bolt: 9, rune: 10, splat: 11, bubble: 12, ash: 13, soft: 14, cracks: 15, /** nur am Boden: Riss entlang einer Bahn, Schallfächer, Schlagkeil */ fissure: 16, fan: 17, wedge: 18 } as const;
 export type Range = number | [number, number];
 /**
  * Atlaskanäle: a = Form, r = Kernglut, g = Tuschelinie, b = Ätzrauschen. Tusche bleibt auch bei add = 1 deckend, Formen lösen sich am Ende auf.
@@ -38,10 +38,19 @@ export interface Burst {
   /** 0 = deckend, 1 = additiv */ add?: number; /** Helligkeit > 1 löst Bloom aus */ hdr?: number; /** Streckung entlang der Geschwindigkeit */ stretch?: number; spin?: number; /** gehört zur Figur und darf über ihr stehen bleiben (Statuszeichen) */ keep?: boolean;
 }
 /** Bodenabdruck, liegt unter Zonen und Gegnerflächen. ring, rune, cracks, impact, star, splat/smoke werden am Boden gestochen scharf berechnet, übrige Felder aus dem Atlas. */
-export interface Decal { sprite: number; x: number; z: number; r: number; rot?: number; color: string; life: number; /** Startgröße als Faktor von r */ from?: number; alpha?: number; add?: number; hdr?: number; /** fissure: halbe Breite / halbe Länge · fan: halber Öffnungswinkel */ form?: number }
+export interface Decal { sprite: number; x: number; z: number; r: number; rot?: number; color: string; life: number; /** Startgröße als Faktor von r */ from?: number; alpha?: number; add?: number; hdr?: number; /** fissure: halbe Breite / halbe Länge · fan, wedge: halber Öffnungswinkel */ form?: number }
+/** Teilchen, das nur für das laufende Bild gilt und jedes Bild neu gemeldet wird: hängt so fest an Hand oder Klinge */
+export interface Held { sprite: number; x: number; y: number; z: number; size: number; color: string; hdr?: number; alpha?: number; add?: number; rot?: number; /** Flugrichtung für gestreckte Striche */ vx?: number; vy?: number; vz?: number; stretch?: number }
+/** Körper der Brocken: Stein, Bodenplatte, Zacken, Kristall, Splitter (richtet sich nach der Flugbahn), Tropfen, Dorn (gebogen), Kralle (biegt sich zur Mitte) */
+export type SolidShape = 'rock' | 'slab' | 'spike' | 'crystal' | 'splinter' | 'drop' | 'thorn' | 'claw';
+/** Fliegende Brocken mit Tuschekontur: Bogen, Aufprall, kurzes Liegen. `size` = halber Durchmesser in m, Splitter und Tropfen halbe Länge. */
+export interface Debris { shape: SolidShape; n: number; x: number; y: number; z: number; r?: number; rim?: boolean; dir?: number; spread?: number; speed?: Range; up?: Range; gravity?: number; life: Range; delay?: Range; size: Range; color: string; /** Schattenseite */ lo: string; hdr?: number }
+/** Körper, die aus dem Boden stoßen, stehen und wieder einsinken. `size` = Höhe (Platte: Halbmesser), `width` = Breite je Höhe. */
+export interface Rise { shape: SolidShape; n: number; x: number; z: number; r?: number; rim?: boolean; /** gleichmäßig verteilt statt gestreut */ even?: boolean; turn?: number; /** Neigungsrichtung; ohne Angabe nach außen */ dir?: number; lean?: Range; /** Anstieg in Sekunden */ time?: number; /** Verzug je Meter Abstand zur Mitte */ travel?: number; delay?: Range; life: Range; size: Range; width?: number; color: string; lo: string; hdr?: number }
 /** Gemeinsame Zeichenwerkzeuge aller Effektmodule (Mengen werden intern mit q.particles skaliert). */
 export interface FxKit {
-  ctx: FxCtx; emit(b: Burst): void;
+  ctx: FxCtx; emit(b: Burst): void; /** Teilchen für ein einziges Bild (höchstens 64) */ hold(b: Held): void;
+  /** gestochene Brocken im Flug */ debris(b: Debris): void; /** Zacken, Platten, Dornen aus dem Boden */ rise(b: Rise): void;
   /** Bodenabdruck: Risse, Brandfleck, Ring, Runenkreis */ decal(d: Decal): void;
   /** Blitz/Strahl zwischen zwei Punkten */ beam(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: string, width: number, life: number, jag?: number): void;
   /** Schwungspur: Bogen um (x,z), Richtung dir, Gesamtwinkel arc, tilt neigt die Ebene; side ±1 = Schlagrichtung */ slash(x: number, y: number, z: number, dir: number, r: number, arc: number, color: string, life: number, o?: { side?: number; tilt?: number; width?: number; hdr?: number }): void;
