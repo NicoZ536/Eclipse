@@ -91,7 +91,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   } else { c.stats.deaths++; count(p, failedKey); }
 
   const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained);
-  if (xp.levels) unlocked.unshift(`Level ${c.level} erreicht`); for (const id of xp.learnable) unlocked.push(`Im Archiv erlernbar: ${findSpecial(id)?.name ?? Abilities.find(id)?.name ?? id}`);
+  for (const id of xp.learnable) unlocked.push(`Im Archiv erlernbar: ${findSpecial(id)?.name ?? Abilities.find(id)?.name ?? id}`);
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   restockMarket(p, c);
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);

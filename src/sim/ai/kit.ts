@@ -29,10 +29,10 @@ export function shot(w: World, a: Actor, o: ShotOpts): Projectile {
 /** Fächer aus `n` Geschossen über den Winkel `arc`. */
 export function fan(w: World, a: Actor, n: number, arc: number, o: ShotOpts) { for (let i = 0; i < n; i++) shot(w, a, { ...o, dir: o.dir + (n > 1 ? (i / (n - 1) - 0.5) * arc : 0) }); }
 
-/** Bodenwelle: Felder, die nacheinander vom Ursprung nach außen aufbrechen. */
+/** Bodenwelle: Schollen, die nacheinander nach außen aufbrechen. Die Fugen entsprechen dem Heldenradius, damit jede Bahn höchstens einmal trifft. */
 export function groundWave(w: World, a: Actor, dir: number, o: Omit<AreaOpts, 'x' | 'z' | 'shape' | 'rot'> & { len: number; width: number; speed: number; from?: number }) {
   const step = 1.7, from = o.from ?? a.radius, n = Math.ceil(o.len / step), nav = navOf(w);
-  for (let i = 0; i < n; i++) { const d = from + i * step, x = a.x + Math.sin(dir) * d, z = a.z + Math.cos(dir) * d; if (nav.clearance(x, z) < 0) break; area(w, a, { ...o, x, z, rot: dir, shape: { k: 'rect', l: step, w: o.width }, arm: o.arm + d / o.speed }); }
+  for (let i = 0; i < n; i++) { const d = from + i * step, x = a.x + Math.sin(dir) * d, z = a.z + Math.cos(dir) * d; if (nav.clearance(x, z) < 0) break; area(w, a, { ...o, x, z, rot: dir, shape: { k: 'rect', l: step - 0.9, w: o.width, offset: 0.45 }, arm: o.arm + d / o.speed }); }
 }
 /** Ringe, die nacheinander nach außen laufen; die Lücken dazwischen sind sicher. */
 export function ringWave(w: World, a: Actor, o: Omit<AreaOpts, 'x' | 'z' | 'shape'> & { x?: number; z?: number; radii: number[]; width: number; delay: number }) {
@@ -50,7 +50,10 @@ export function blink(w: World, a: Actor, x: number, z: number, anchor: { x: num
 /** Beschwört Helfer mit Obergrenze. Sie gehören dem Rufer und verschwinden mit ihm. */
 export function callMinions(w: World, a: Actor, id: EnemyId, n: number, max: number, r = 2.5): number {
   const own = w.state.actors.filter((b) => !b.dead && b.ownerId === a.id && b.team === a.team).length, c = Math.min(n, max - own);
-  for (let i = 0; i < c; i++) { const an = a.facing + ((i + 0.5) / c - 0.5) * 3.2, s = w.spawnEnemy(id, a.x + Math.sin(an) * r, a.z + Math.cos(an) * r, { level: a.level, look: 'summon', ownerId: a.id, roomId: a.mem.roomId }); s.mem.alert = true; s.facing = a.facing; }
+  for (let i = 0; i < c; i++) {
+    const an = a.facing + ((i + 0.5) / c - 0.5) * 3.2; let k = r; while (k > 0.4 && !navOf(w).walkable(a.x, a.z, a.x + Math.sin(an) * k, a.z + Math.cos(an) * k, 0.4)) k -= 0.4; // nie hinter eine Wand
+    const s = w.spawnEnemy(id, a.x + Math.sin(an) * k, a.z + Math.cos(an) * k, { level: a.level, look: 'summon', ownerId: a.id, roomId: a.mem.roomId }); s.mem.alert = true; s.facing = a.facing;
+  }
   return Math.max(0, c);
 }
 export const addShield = (w: World, a: Actor, amount: number) => { a.shield = Math.max(a.shield, amount); w.emit({ type: 'fx', fx: 'shield', x: a.x, z: a.z, r: a.radius + 0.5, element: 'arcane' }); };

@@ -70,6 +70,7 @@ flags(
   'g_uny_share', // Unerschütterlich: Anteil des Schilds für den Partner (%)
 );
 effect(
+  { id: 'g_parry_heal', onParry: ({ w, a, value }) => { w.heal(null, a, (a.stats.maxHp * value) / 100); } },
   { id: 'g_thorns', onHurt: ({ w, a, value, source }) => {
     if (!source || source.team === a.team || (a.mem.g_thornsT ?? 0) > w.state.time || dist(a.x, a.z, source.x, source.z) > 4 + source.radius) return;
     a.mem.g_thornsT = w.state.time + 0.5;

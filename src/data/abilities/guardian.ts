@@ -1,9 +1,10 @@
 /** Fähigkeiten des Wächters. */
 import type { AbilityCtx, HitSpec } from '../../contracts/defs';
 import type { StatusId } from '../../contracts/ids';
-import type { Actor } from '../../contracts/sim';
+import type { Actor, Zone } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { angleTo, dist } from '../../core/math';
+import { TICK } from '../../contracts/sim';
 import { Abilities, reg } from '../../sim/registry';
 import { applyHit } from '../../sim/combat/actions';
 import { healActor } from '../../sim/combat/damage';
@@ -14,6 +15,8 @@ import { lend, OATH, ward, WRATH } from '../effects/guardian';
 import { ability, cone, grow, hit, rect, st, ultimate } from './build';
 
 const sin = Math.sin, cos = Math.cos;
+/** Dauer von genau n Ticks; der Abzug verhindert einen Rundungstick zu viel und damit falsche Sprungweiten. */
+const ticks = (n: number) => n * TICK - 1e-4;
 /** Löst einen Treffer mit den Regeln deklarativer hits aus (Fläche, Schlagworte, Boni). */
 const strike = (c: AbilityCtx, h: HitSpec) => applyHit(c.w, c.a, c.def, h, c.aim, c.aimX, c.aimZ);
 const shake = (w: World, a: { x: number; z: number }, power: number) => w.emit({ type: 'shake', x: a.x, z: a.z, power });
@@ -43,7 +46,7 @@ reg(Abilities,
       shake(w, a, 0.4);
       if (after) for (const arm of [0.7, 1.4]) w.spawnZone({ look: 'aftershock', element: 'physical', team: a.team, ownerId: a.id, x: a.x, z: a.z, rot: aim, shape: rect(l, wide), arm, life: 0.1, tags: [], mem: {
         spec: { amount: 1.1, element: 'physical', heavy: true, poise: 45, tags: def.tags, ability: def.id, secondary: true },
-        onArm: (w2: World) => { w2.emit({ type: 'fx', fx: 'aftershock', x: a.x, z: a.z, r: l, element: 'physical', dir: aim }); shake(w2, a, 0.25); },
+        onArm: (w2: World, z: Zone) => { w2.emit({ type: 'fx', fx: 'aftershock', x: z.x, z: z.z, r: l, element: 'physical', dir: aim }); shake(w2, z, 0.25); },
       } });
       if (fv(a, 'g_split_pull')) field(w, a, { look: 'maw', element: 'physical', x: a.x + fx * 4, z: a.z + fz * 4, r: 3 * grow(c), life: 2, pull: 5, tags: ['pull'] });
     } }),
@@ -72,7 +75,7 @@ reg(Abilities,
     // etwas länger aktiv als der Sturm selbst, damit er auch unter Eile vollständig ausläuft
     cooldown: 10, energy: 25, windup: 0.12, active: 0.46, recover: 0.18, anim: 'dash', move: 0, range: 7, armored: true, dodgeCancel: true, tags: ['melee', 'charge'],
     onActive: ({ w, a, aim }) => {
-      dash(a, aim, 7, 0.4); a.mem.g_charge = { hit: [], x: a.x, z: a.z };
+      dash(a, aim, 7, ticks(24)); a.mem.g_charge = { hit: [], x: a.x, z: a.z };
       w.emit({ type: 'fx', fx: 'iron_charge', x: a.x, z: a.z, r: 1.4, element: 'physical', dir: aim });
     },
     onTick: (c) => {
@@ -96,7 +99,10 @@ reg(Abilities,
       const { w, a, aimX, aimZ } = c, carried = !!fv(a, 'g_banner_carried'), x = carried ? a.x : aimX, z = carried ? a.z : aimZ, r = 4.5 * grow(c) * (carried ? 0.75 : 1), cut = 0.2 + fv(a, 'g_banner_ward') / 100;
       w.emit({ type: 'fx', fx: 'warding_banner', x, z, r, element: 'spirit' }); wardShield(w, a, x, z, r);
       field(w, a, { look: 'warding_banner', element: 'spirit', x, z, r, life: 8, followId: carried ? a.id : 0, tags: ['protect'],
-        allies: (w2, _z, t, dt) => { ward(w2, t, cut); t.stamina = Math.min(t.stats.maxStamina, t.stamina + 15 * dt); } });
+        allies: (w2, _z, t, dt) => {
+          ward(w2, t, cut);
+          if (carried) healActor(w2, a, t, t.stats.maxHp * 0.01 * dt, true); else t.stamina = Math.min(t.stats.maxStamina, t.stamina + 15 * dt);
+        } });
     } }),
 
   ability({ id: 'oath_link', name: 'Blutschwur', desc: '8 s lang trägst du 40 % des Schadens deines Partners (bis 12 m); deine Rüstung mildert ihn, töten kann er dich nicht. Beide regenerieren 1,5 % Leben je Sekunde. Ohne Partner in Reichweite: 5 s Ermächtigung.',
@@ -111,9 +117,9 @@ reg(Abilities,
     } }),
 
   ability({ id: 'judgement_leap', name: 'Urteilssprung', desc: 'Springt bis zu 9 m weit und schlägt schwer auf: 320 % Schaden im Umkreis von 3,5 m, 1 s Betäubung.',
-    cooldown: 16, energy: 35, windup: 0.14, active: 0.5, recover: 0.26, anim: 'leap', move: 0, aim: 'point', range: 9, armored: true, tags: ['aoe', 'heavy', 'melee'],
+    cooldown: 16, energy: 35, windup: 0.14, active: 0.52, recover: 0.26, anim: 'leap', move: 0, aim: 'point', range: 9, armored: true, tags: ['aoe', 'heavy', 'melee'],
     onActive: (c) => {
-      const { w, a, def, aim, aimX, aimZ } = c; dash(a, aim, dist(a.x, a.z, aimX, aimZ), 0.44, 2.6);
+      const { w, a, def, aim, aimX, aimZ } = c; dash(a, aim, dist(a.x, a.z, aimX, aimZ), ticks(27), 2.6);
       // Landemarke; holt den Wächter auch nach einem Abbruch in der Luft sicher auf den Boden.
       field(w, a, { look: 'judgement_mark', element: 'physical', x: aimX, z: aimZ, r: 3.5 * grow(c), life: 0.6, onTick: () => { if (a.action?.id !== def.id && !a.mem.dash) a.y = 0; } });
       if (fv(a, 'g_leap_pull')) field(w, a, { look: 'judgement_pull', element: 'physical', x: aimX, z: aimZ, r: 6 * grow(c), life: 1.2, pull: 7, tags: ['pull'] });
