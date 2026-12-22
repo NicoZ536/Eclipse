@@ -31,21 +31,24 @@ const FRAG = /* glsl */`
  float pu=.75+.25*sin(uTime*.9+nB.a*9.); glowAdd+=S.g*pu; alb=col; diffuseColor.rgb=vec3(1.);
 `;
 
-export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, skip: { value: number }, layers: THREE.Texture) {
+export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, skip: { value: number }, mats: Map<string, THREE.MeshLambertMaterial>, layers: THREE.Texture, /** Rasterweite in Metern */ fine: number) {
   const { w, h } = m, kind = new Uint8Array(f.kind), edge = new Uint8Array(w * h);
   for (let i = 0; i < edge.length; i++) edge[i] = Math.max(0, Math.min(255, Math.round((f.sd[i]! / 16 + 0.5) * 255)));
   const kt = new THREE.DataTexture(kind, w, h, THREE.RedFormat); kt.unpackAlignment = 1; kt.needsUpdate = true;
   const et = new THREE.DataTexture(edge, w, h, THREE.RedFormat); et.unpackAlignment = 1; et.minFilter = et.magFilter = THREE.LinearFilter; et.needsUpdate = true; u.uEdgeMap.value = et;
   const W = (h: string) => new THREE.Color(...washColor(h)), C = (i: 0 | 1 | 2) => t.ground.map((g) => W(g[i])), extra = { uGround: { value: layers }, uKind: { value: kt }, uEdge: { value: et }, uLo: { value: C(0) }, uHi: { value: C(1) }, uGap: { value: C(2) }, uGapRaw: { value: t.ground.map((g) => new THREE.Color(g[2])) }, uGapGlow: { value: t.ground.map((g) => g[3]) }, uSickle: { value: t.sickles }, uRock: { value: W(t.rock) }, uRockLo: { value: W(t.rockLo) } };
-  const mat = worldMaterial(u, skip, { ground: true, hatch: 0.5, head: HEAD, fragColor: FRAG, key: 'ground' }), prev = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { prev.call(mat, s, r); Object.assign(s.uniforms, extra); };
+  // Material bleibt über Karten hinweg bestehen, nur die Werte wechseln
+  let mat = mats.get('ground')!;
+  if (mat) for (const [k, v] of Object.entries(extra)) (mat.userData.extra as Record<string, THREE.IUniform>)[k]!.value = v.value;
+  else { const m2 = (mat = worldMaterial(u, skip, { ground: true, hatch: 0.5, head: HEAD, fragColor: FRAG, key: 'ground' })), prev = m2.onBeforeCompile; m2.userData.extra = extra; m2.onBeforeCompile = (s, r) => { prev.call(m2, s, r); Object.assign(s.uniforms, extra); }; mats.set('ground', m2); }
   // Gelände in Kacheln, 0,5-m-Raster nahe Rändern, sonst 1 m
   const group = new THREE.Group(), T = 20, pad = 8;
   for (let cz = -pad; cz < h + pad; cz += T) for (let cx = -pad; cx < w + pad; cx += T) {
     let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); } if (mn > 22) continue;
-    const st = mx < -2 ? 2 : mn > 9 ? 2 : 0.625, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = []; let top = 0;
+    const st = mx < -2 ? 2 : mn > 9 ? 2 : fine, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = []; let top = 0;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, y = f.heightAt(x, z), e = 0.3, nx = f.heightAt(x - e, z) - f.heightAt(x + e, z), nz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(nx, 2 * e, nz); P[k * 3] = x; P[k * 3 + 1] = y; top = Math.max(top, y); P[k * 3 + 2] = z; N[k * 4] = (nx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (nz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setIndex(I); g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.castShadow = top > 1.2 && mn < 6; mesh.matrixAutoUpdate = false; group.add(mesh);
   }
-  return { group, dispose() { group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); mat.dispose(); kt.dispose(); et.dispose(); } };
+  return { group, dispose() { group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); kt.dispose(); et.dispose(); } };
 }

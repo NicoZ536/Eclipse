@@ -2,8 +2,9 @@
 import type { AbilityDef, SpecDef, TalentDef } from '../../../contracts/defs';
 import type { ClassId } from '../../../contracts/ids';
 import type { CharacterSave } from '../../../contracts/meta';
+import type { EffectRef } from '../../../contracts/sim';
 import { talentGate, talentStatus, type GoalEntry } from '../../../meta/actions';
-import { Specs, Talents } from '../../../sim/registry';
+import { Effects, Specs, Talents } from '../../../sim/registry';
 
 export interface SpecTree { spec: SpecDef; talents: TalentDef[]; rows: number; /** nötige Punkte je Reihe, 0 = offen */ gates: number[] }
 /** Bäume einer Klasse. Talente ohne registrierte Spezialisierung erhalten einen eigenen Baum, damit nichts verschwindet. */
@@ -20,6 +21,14 @@ export const spentIn = (c: CharacterSave, t: SpecTree, belowRow = Infinity): num
 export type LinkState = 'dark' | 'open' | 'lit';
 export interface Link { from: TalentDef; to: TalentDef; state: LinkState }
 export const treeLinks = (c: CharacterSave, t: SpecTree): Link[] => t.talents.flatMap((to) => to.requires.map((id) => t.talents.find((x) => x.id === id)).filter((x): x is TalentDef => !!x).map((from) => ({ from, to, state: !c.talents[from.id] ? 'dark' : c.talents[to.id] ? 'lit' : 'open' })));
+/** Seitlicher Ausschlag einer Verbindung in Dreihundertsteln der Breite: 0, solange kein drittes Talent im Weg liegt. */
+export function detour(l: Pick<Link, 'from' | 'to'>, talents: readonly Pick<TalentDef, 'row' | 'col'>[]): number {
+  for (const n of talents) {
+    if (n.row <= l.from.row || n.row >= l.to.row) continue; const at = l.from.col + ((l.to.col - l.from.col) * (n.row - l.from.row)) / (l.to.row - l.from.row), off = at - n.col;
+    if (Math.abs(off) < 0.45) return (off ? Math.sign(off) : n.col === 2 ? -1 : 1) * (off ? 24 : 58);
+  }
+  return 0;
+}
 /** Mittelpunkt eines Talents in einem Feld von 0..1; `flat` legt den Baum von links nach rechts. */
 export function placeOf(t: Pick<TalentDef, 'row' | 'col'>, rows: number, flat: boolean): { x: number; y: number } {
   const along = (t.row + 0.5) / rows, across = (t.col + 0.5) / 3; return flat ? { x: along, y: across } : { x: across, y: along };
@@ -34,9 +43,24 @@ export function comboOf(first: string, find: (id: string) => AbilityDef | undefi
 /** Summe der deklarierten Treffer in Prozent der Kraft; 0, wenn die Fähigkeit anders wirkt. */
 export const hitPercent = (d: AbilityDef): number => Math.round((d.hits ?? []).reduce((s, x) => s + x.damage, 0) * 100);
 
+/** Summierte Effektwerte aus Talenten und Ausrüstung samt mitgebrachter Effekte – wie im Lauf. */
+export function effectSums(effects: EffectRef[]): Map<string, number> {
+  const sum = new Map<string, number>(), add = (l: EffectRef[]) => { for (const e of l) sum.set(e.id, (sum.get(e.id) ?? 0) + e.value); };
+  add(effects); for (const [id, v] of [...sum]) add(Effects.find(id)?.grants?.(v) ?? []); return sum;
+}
+/** Abklingzeit und Energie einer Fähigkeit nach Werten und Talenten; dieselbe Rechnung wie im Kampf. */
+export function castCost(d: Pick<AbilityDef, 'id' | 'cooldown' | 'energy'>, cdr: number, sum: ReadonlyMap<string, number>): { cooldown: number; energy: number } {
+  const less = (v: number, max: number) => 1 - Math.max(0, Math.min(max, v)), of = (id: string) => (sum.get(id) ?? 0) / 100;
+  return { cooldown: d.cooldown * less(cdr, 0.5) * less(of(`cd_${d.id}`), 0.8), energy: Math.round((d.energy ?? 0) * less(of(`en_${d.id}`) + of('st_thrift'), 0.8)) };
+}
+
+/** Zahl und Einheit bleiben in Fließtexten in einer Zeile. */
+export const tie = (s: string): string => s.replace(/(\d) (?=%|s\b|m\b|[A-ZÄÖÜ])/g, '$1\u00a0');
+
 const TAG_WORD: Record<string, string> = {
   aoe: 'Fläche', heavy: 'Wucht', light: 'Leicht', pull: 'Sog', push: 'Rückstoß', knockback: 'Rückstoß', protect: 'Schutz', shield: 'Schild', heal: 'Heilung', summon: 'Beschwörung', mark: 'Markierung', dash: 'Vorstoß', leap: 'Sprung', teleport: 'Schattensprung', blink: 'Schattensprung',
   frost: 'Frost', ice: 'Frost', fire: 'Feuer', lightning: 'Blitz', shadow: 'Schatten', arcane: 'Arkan', poison: 'Gift', spirit: 'Geist', soul: 'Seele', magic: 'Magie', physical: 'Körperlich', bleed: 'Blutung', stun: 'Betäubung', root: 'Fessel', slow: 'Verlangsamung', taunt: 'Spott', stealth: 'Unsichtbar', invisible: 'Unsichtbar',
+  finisher: 'Abschluss', assassin: 'Meuchler', defense: 'Abwehr', charge: 'Ansturm', rage: 'Raserei', mist: 'Nebel', storm: 'Gewitter', leech: 'Lebensraub', drain: 'Lebensraub',
   projectile: 'Geschoss', melee: 'Nahkampf', ranged: 'Fernkampf', buff: 'Stärkung', debuff: 'Schwächung', curse: 'Fluch', bind: 'Bindung', soulbind: 'Bindung', execute: 'Hinrichtung', crit: 'Kritisch', zone: 'Bodenfläche', channel: 'Kanalisiert', counter: 'Konter', wet: 'Nässe', mobility: 'Bewegung', control: 'Kontrolle', combo: 'Kette', support: 'Unterstützung', energy: 'Energie', chain: 'Kettenwirkung', burst: 'Ausbruch', dot: 'Schaden über Zeit', trap: 'Falle', stagger: 'Taumeln', poise: 'Haltungsbruch',
 };
 /** Schlagworte in lesbaren Wörtern; interne Kennungen ohne Übersetzung bleiben unsichtbar. */

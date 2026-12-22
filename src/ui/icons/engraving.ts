@@ -2,7 +2,7 @@
  * Kupferstich-Werkzeuge für die Oberfläche: Tonwerte entstehen aus an- und abschwellenden Linien statt aus Verläufen.
  * Alle Muster sind reine SVG-Texte und werden einmal beim Start als CSS-Variablen bzw. als gemeinsame Masken bereitgestellt.
  */
-export const INK = '#0b0d1c', PAPER = '#eee2c8';
+export const INK = '#160f24', PAPER = '#e4d8ba', NIGHT = '#1d1928', LINE = '#d9b36a';
 const enc = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/%20/g, ' ').replace(/%3D/g, '=').replace(/%3A/g, ':').replace(/%2F/g, '/').replace(/%22/g, "'")}")`;
 const svg = (w: number, h: number, body: string, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" ${extra}>${body}</svg>`;
 
@@ -25,14 +25,15 @@ export function installEngraving(root: HTMLElement) {
   set('--hatch-paper', field(PAPER, 0.7, 0.16)); set('--hatch-ink', field(INK, 0.8, 0.34)); set('--hatch-ink-strong', field(INK, 1.3, 0.62, 4)); set('--hatch-paper-strong', field(PAPER, 0.9, 0.34, 4));
   // Wortmarke: waagerechte Linien, die nach unten anschwellen und das Papierweiß verdrängen.
   let lines = ''; for (let y = 34; y < 120; y += 4) { const t = (y - 34) / 86; lines += `<rect y="${y}" width="8" height="${(0.4 + t * 2.7).toFixed(2)}" fill="${INK}"/>`; }
-  set('--wordmark', enc(svg(8, 120, `<rect width="8" height="120" fill="#f6ecd6"/>${lines}`, 'preserveAspectRatio="none"')));
-  // Rahmen: kräftige und feine Linie, gekerbte Ecken mit Fächerschraffur und Mondsichel.
-  const frame = (line: string, fine: string, fill: string, accent: string) => {
-    const corner = (() => { let f = ''; for (let i = 0; i < 9; i++) { const a = (i / 8) * (Math.PI / 2); f += swell(12 + Math.cos(a) * 7, 12 + Math.sin(a) * 7, 12 + Math.cos(a) * 15.5, 12 + Math.sin(a) * 15.5, 1.1, 0.3); } return `<path d="${f}" fill="${fine}"/><circle cx="12" cy="12" r="5.6" fill="${fill}" stroke="${line}" stroke-width="1.5"/><path d="M13.6 8.2a4 4 0 1 0 2.300 5.600 3.400 3.400 0 1 1-2.300-5.600Z" fill="${accent}"/>`; })();
+  set('--wordmark', enc(svg(8, 120, `<rect width="8" height="120" fill="#f0e6cc"/>${lines}`, 'preserveAspectRatio="none"')));
+  // Rahmen: kräftige und feine Goldlinie, an den Ecken die schwarze Sonne mit Strahlenkranz (Leitmotiv).
+  const frame = (line: string, fine: string, disc: string) => {
+    let rays = ''; for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, r1 = i % 2 ? 9.6 : 11.4; rays += swell(12 + Math.cos(a) * 6.9, 12 + Math.sin(a) * 6.9, 12 + Math.cos(a) * r1, 12 + Math.sin(a) * r1, 1.15, 0.25); }
+    const corner = `<path d="${rays}" fill="${line}"/><circle cx="12" cy="12" r="5" fill="${disc}" stroke="${line}" stroke-width="1.3"/><path d="M25.5 14.500a11 11 0 0 1-11 11" stroke="${fine}" stroke-width="1" fill="none"/>`;
     const at = (x: number, y: number, r: number) => `<g transform="translate(${x} ${y}) rotate(${r})">${corner}</g>`;
-    return enc(svg(120, 120, `<path d="M19 4.500H101M19 115.500H101M4.500 19V101M115.500 19V101" stroke="${line}" stroke-width="2.200" fill="none"/><path d="M28 9.500H92M28 110.500H92M9.500 28V92M110.500 28V92" stroke="${fine}" stroke-width="1" fill="none"/><path d="M28 13H92M28 107H92M13 28V92M107 28V92" stroke="${fine}" stroke-width=".6" fill="none"/>${at(0, 0, 0)}${at(120, 0, 90)}${at(120, 120, 180)}${at(0, 120, 270)}`));
+    return enc(svg(120, 120, `<path d="M25 5H95M25 115H95M5 25V95M115 25V95" stroke="${line}" stroke-width="1.600" fill="none"/><path d="M29 9H91M29 111H91M9 29V91M111 29V91" stroke="${fine}" stroke-width=".9" fill="none"/>${at(0, 0, 0)}${at(120, 0, 90)}${at(120, 120, 180)}${at(0, 120, 270)}`));
   };
-  set('--frame-plate', frame('#cbbf9f', '#7d7768', INK, '#ffb45e')); set('--frame-paper', frame('#1a1a2a', '#5b5346', PAPER, '#8a3a1c'));
+  set('--frame-plate', frame(LINE, '#8a7044', '#0b0a10')); set('--frame-paper', frame('#33273a', '#7d6c5c', INK));
   // Strahlenkranz für runde Symbole
   let rays = ''; for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2, r1 = i % 4 ? 45 : 41; rays += swell(50 + Math.cos(a) * r1, 50 + Math.sin(a) * r1, 50 + Math.cos(a) * 49, 50 + Math.sin(a) * 49, 0.3, 1.5); }
   set('--rays', enc(svg(100, 100, `<path d="${rays}" fill="#000"/>`)));

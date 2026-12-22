@@ -80,8 +80,9 @@ describe('Gamepad', () => {
     r.mute(); r.read(pad([1])); r.read(pad([])); r.read(pad([9])); expect(log).toEqual([`${BTN.interact}+`, 'menu']);
     const fresh = deck(), r2 = new PadReader(fresh.d); r2.mute(pad([1])); r2.read(pad([1])); expect(fresh.log).toEqual([]);
   });
-  it('Sticks: Totzone, Zielen und Kamera mit LB', () => {
-    const { d } = deck(), r = new PadReader(d); r.read(pad([], [0.1, 0.05, 0, 0])); expect(r.move.len).toBe(0); r.read(pad([], [0, -1, 1, 0])); expect(r.move.y).toBeCloseTo(1); expect(r.aim.x).toBeCloseTo(1); r.read(pad([4], [0, 0, 1, 0])); expect(r.aim.len).toBe(0); expect(r.cam.x).toBeCloseTo(1); expect(GAMEPAD_HELP.length).toBeGreaterThan(12);
+  it('Sticks: Totzone, Zielen; LB macht aus dem rechten Stick nur den Zoom, nie eine Drehung', () => {
+    const { d } = deck(), r = new PadReader(d); r.read(pad([], [0.1, 0.05, 0, 0])); expect(r.move.len).toBe(0); r.read(pad([], [0, -1, 1, 0])); expect(r.move.y).toBeCloseTo(1); expect(r.aim.x).toBeCloseTo(1); r.read(pad([4], [0, 0, 1, 0])); expect(r.aim.len).toBe(0); expect(r.zoom).toBe(0); r.read(pad([4], [0, 0, 0.1, -1])); expect(r.zoom).toBeCloseTo(1, 1); r.read(pad([], [0, 0, 0, -1])); expect(r.zoom).toBe(0);
+    expect(GAMEPAD_HELP.length).toBeGreaterThan(12); expect(GAMEPAD_HELP.some((g) => /dreh/i.test(g.text))).toBe(false);
   });
   it('Kameraraum → Welt: vorwärts ist die Blickrichtung der Kamera', () => { const y = 0.7, f = toWorld(0, 1, y), r = toWorld(1, 0, y); expect(f.x).toBeCloseTo(Math.sin(y)); expect(f.z).toBeCloseTo(Math.cos(y)); expect(r.x).toBeCloseTo(-Math.cos(y)); expect(r.z).toBeCloseTo(Math.sin(y)); expect(deadzone(2, 0).len).toBe(1); });
 });

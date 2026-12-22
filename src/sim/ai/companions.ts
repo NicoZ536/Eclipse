@@ -4,8 +4,8 @@
  */
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
-import { Abilities, Brains } from '../registry';
-import { angleDiff, angleTo, dist } from '../../core/math';
+import { Abilities, Brains, Classes, Enemies } from '../registry';
+import { angleDiff, angleTo, clamp, dist } from '../../core/math';
 import { canCast } from '../combat/actions';
 import { lineClear } from '../movement';
 import { navOf, walkTo } from './nav';
@@ -52,7 +52,8 @@ function cluster(d: Duo, t: Actor, r: number): { x: number; z: number; n: number
 function evade(d: Duo): boolean {
   const { w, a } = d, m = a.mem, frac = a.hp / a.stats.maxHp, saving = !!m.reviving, tough = a.defId === 'c_guardian' && frac > 0.3;
   // Am Gefallenen zählen nur wirklich gefährliche Treffer und nur im letzten Moment; Aldric nimmt blockbare Hiebe mit dem Schild.
-  const care = saving && frac > 0.4 ? (h: Danger) => h.heavy : tough ? (h: Danger) => h.zone || h.unblockable || (h.heavy && !statusOf(a, 'fortify')) : undefined;
+  const ho = currentOrder(w), pinned = ho?.kind === 'hold' && frac > 0.35 && ho.points.some((p) => dist(p.x, p.z, a.x, a.z) < p.r); // Wer ein Siegel hält, weicht nur Schwerem
+  const care = pinned ? (h: Danger) => h.heavy : saving && frac > 0.4 ? (h: Danger) => h.heavy : tough ? (h: Danger) => h.zone || h.unblockable || (h.heavy && !statusOf(a, 'fortify')) : undefined;
   const horizon = saving ? 0.6 : 1.5, hit = threatAt(d.dangers, a.x, a.z, a.radius + 0.15, horizon, care);
   if (!hit && tough && !saving && !a.action && a.stamina > 25) { const blow = threatAt(d.dangers, a.x, a.z, a.radius, 0.35, (h) => !h.zone && !h.unblockable), src = blow ? w.actor(blow.srcId) : undefined; if (src) { a.intent.guard = true; a.intent.face = angleTo(a.x, a.z, src.x, src.z); return true; } }
   if (!hit) { m.sawAt = undefined; const p = !a.action && a.stamina > 55 && (m.dodgeAt ?? 0) < d.now ? projectileThreat(w, a, 0.32) : null; if (p !== null) { m.dodgeAt = d.now + 2.4; if (w.rng.chance(0.55)) { a.intent.mx = Math.sin(p); a.intent.mz = Math.cos(p); a.intent.dodge = true; return true; } } return false; }
@@ -66,7 +67,6 @@ function evade(d: Duo): boolean {
 function obey(d: Duo): boolean {
   const { w, a, o } = d, ord = currentOrder(w); if (!ord) return false; const i = a.intent;
   if (ord.kind === 'near') { if (dist(a.x, a.z, o.x, o.z) <= ord.r * 0.6 || !w.isAlive(o)) return false; walkTo(w, a, o.x, o.z, 1.1, o.id); return true; }
-  if (ord.kind === 'apart') { const d2 = dist(a.x, a.z, o.x, o.z); if (d2 >= ord.r * 1.15) return false; const n = navOf(w), base = d2 > 0.1 ? angleTo(o.x, o.z, a.x, a.z) : 0; for (const k of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) { const x = a.x + Math.sin(base + k) * 2.5, z = a.z + Math.cos(base + k) * 2.5; if (n.walkable(a.x, a.z, x, z, a.radius) && dist(x, z, o.x, o.z) > d2) { i.mx = Math.sin(base + k); i.mz = Math.cos(base + k); return true; } } return false; }
   const open = ord.points.filter((p) => !p.done); if (!open.length) return false;
   const partner = w.players.filter((p) => w.isAlive(p)); let best = open[0]!, bs = Infinity;
   for (const p of open) {
@@ -78,10 +78,14 @@ function obey(d: Duo): boolean {
   a.mem.holding = d.now; return false; // auf Position: weiterkämpfen, aber nicht mehr weglaufen
 }
 // ---------------------------------------------------------------- Wiederbeleben
-function rescue(d: Duo): boolean {
+/** Der Gefallene, dem am ehesten zu helfen ist; Spieler zuerst. */
+function fallen(d: Duo): Actor | null {
   const { w, a } = d; let t: Actor | null = null, bd = 28;
   for (const h of w.heroes) if (h !== a && h.downed && !h.dead) { const k = dist(h.x, h.z, a.x, a.z) - (h.kind === 'player' ? 12 : 0); if (k < bd) { bd = k; t = h; } }
-  a.mem.reviving = 0; if (!t) return false; if (!a.mem.rescueBark) { a.mem.rescueBark = true; bark(w, a, 'Halte durch. Ich bin bei dir!'); }
+  return t;
+}
+function rescue(d: Duo): boolean {
+  const { w, a } = d, t = fallen(d); a.mem.reviving = 0; if (!t) return false; if (!a.mem.rescueBark) { a.mem.rescueBark = true; bark(w, a, 'Halte durch. Ich bin bei dir!'); }
   if (a.defId === 'c_guardian' && dist(a.x, a.z, t.x, t.z) < 5 && cast(d, 'cg_challenge', a)) return true;
   if (dist(a.x, a.z, t.x, t.z) > 1.5) { if (walkTo(w, a, t.x, t.z, 1.15, t.id)) a.mem.cutOff = 0; else if ((a.mem.cutOff = (a.mem.cutOff ?? 0) + d.dt) > 1) { a.mem.cutOff = 0; warp(d, t); } } else a.intent.face = angleTo(a.x, a.z, t.x, t.z);
   if (dist(a.x, a.z, t.x, t.z) < 2.1) a.mem.reviving = t.id; return true;
@@ -130,15 +134,30 @@ function rangedSpot(d: Duo, t: Actor, keep: number) {
   if (m.spot) walkTo(w, a, m.spot.x, m.spot.z, 1); else walkTo(w, a, t.x, t.z, 1, t.id);
 }
 
+/**
+ * Begleiter wachsen mit der Ausrüstung ihres Anführers: Übertrifft er einen nackten Helden seiner Stufe um x %,
+ * gilt das auch für Kraft und Leben des Begleiters. Sonst wären sie ab Veteran bedeutungslos.
+ */
+function keepPace(a: Actor, o: Actor) {
+  const m = a.mem, su = o.setup!, c = Classes.get(su.classId), n = su.level - 1, plain = (m.plain ??= { power: a.stats.power, maxHp: a.stats.maxHp, armor: a.stats.armor }), at = c.startAttributes;
+  // Mittlerer Schaden je Zeit aus Kraft, Krit, Tempo und stärkstem Element; Talente und Effekte pauschal
+  const force = (s: { power: number; critChance: number; critDamage: number; attackSpeed: number }, elem: number, effects: number) => s.power * (1 + s.critChance * (s.critDamage - 1)) * s.attackSpeed * (1 + elem) * (1 + Math.min(0.6, effects * 0.02));
+  const bare = force({ ...c.base, power: (c.base.power + (c.perLevel.power ?? 0) * n) * (1 + at[c.primary] * 0.004) }, 0, 0), hp = c.base.maxHp + (c.perLevel.maxHp ?? 0) * n + at.vitality * 7;
+  const k = clamp(force(su.stats, Math.max(0, ...Object.values(su.stats.elem)), su.effects.length) / bare, 1, 25), kh = clamp(su.stats.maxHp / hp, 1, 12), f = a.hp / a.stats.maxHp, armor = c.base.armor + (c.perLevel.armor ?? 0) * n;
+  a.stats.power = plain.power * k; a.stats.maxHp = Math.round(plain.maxHp * kh); a.stats.armor = plain.armor * clamp(su.stats.armor / Math.max(1, armor), 1, 12); a.stats.resist = Math.max(a.stats.resist, su.stats.resist * 0.8); a.hp = a.stats.maxHp * f;
+}
 function brain(id: string, act: (d: Duo) => boolean, place: (d: Duo, t: Actor) => void) {
   Brains.add(id, (w, a, dt) => {
     a.stamina = Math.min(a.stats.maxStamina, a.stamina + 22 * dt); let o = w.actor(a.ownerId); if (!o || o.dead) o = w.players.find((p) => !p.dead) ?? o; if (!o) return;
+    if (o.setup) { const mark = `${o.id}:${o.setup.level}:${o.setup.stats.power.toFixed(2)}:${o.setup.stats.maxHp.toFixed(0)}`; if (a.mem.tuned !== mark) { a.mem.tuned = mark; keepPace(a, o); } }
     const d: Duo = { w, a, o, t: null, now: w.state.time, dt, dangers: dangersFor(w, 'heroes') };
     if (a.action?.id === 'dodge' || a.action?.id === 'stagger') return; if (w.state.run.phase === 'hub') { if (!catchUp(d)) follow(d); return; }
     if (evade(d)) return; const busy = !!a.action && a.action.phase !== 'recover'; if (busy) return;
-    if (obey(d)) return; if (rescue(d)) return; if (catchUp(d)) return;
+    // Aufheben geht vor Mechanik: Zu zweit ist sie leichter. Nur vor einer Flut muss es vorher zu Ende gehen, sonst erst in Sicherheit.
+    const ord = currentOrder(w), down = ord ? fallen(d) : null, first = !!down && (ord!.kind !== 'safe' || dist(a.x, a.z, down.x, down.z) / a.stats.moveSpeed + (1 - down.revive) * 3 + 1.6 < ord!.until - d.now);
+    if (first && rescue(d)) return; if (obey(d)) return; if (rescue(d)) return; const holding = d.now - (a.mem.holding ?? -9) < 0.3; if (holding) a.mem.lostT = 0; else if (catchUp(d)) return;
     d.t = chooseTarget(d); if (act(d)) return; const t = d.t; if (!t) { follow(d); return; }
-    const ord = currentOrder(w); if (ord && ord.kind !== 'near' && ord.kind !== 'apart' && d.now - (a.mem.holding ?? -9) < 0.3) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; }
+    if ((ord && ord.kind !== 'near' && holding) || (ord?.kind === 'near' && a.defId !== 'c_guardian' && dist(a.x, a.z, o.x, o.z) > ord.r * 0.35)) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; } // im Lichtkreis bleiben statt pendeln
     place(d, t); if (a.mem.navOk === false && !a.intent.cast && !lineClear(w, a.x, a.z, t.x, t.z)) { a.mem.skipId = t.id; a.mem.skipUntil = d.now + 4; a.mem.target = 0; follow(d); }
   });
 }
@@ -163,7 +182,11 @@ brain('c_arcanist', (d) => {
 brain('c_hunter', (d) => {
   const { w, a, t } = d; if (!t) return false; const close = w.nearest(a.x, a.z, 3, (b) => b.team !== a.team && engaged(b) && !b.boss);
   if (close && cast(d, 'ch_trap', close)) return true;
-  if ((t.boss || t.elite.length > 0 || t.hp > t.stats.maxHp * 0.6) && !statusOf(t, 'mark') && cast(d, 'ch_mark', t)) return true;
+  if (off(d, 'ch_mark')) {
+    // Steht etwas Gefährliches in der Nähe, gilt das Zeichen ihm und Renn nimmt es selbst aufs Korn, solange der Spieler nichts anderes angreift.
+    const peril = (b: Actor) => (b.boss ? 100 : 0) + (b.elite.length ? 20 : 0) + (Enemies.find(b.defId)?.cost ?? 0), prey = w.query(a.x, a.z, 14, (b) => b.team !== a.team && engaged(b) && seen(w, a, b)).sort((p, q) => peril(q) - peril(p))[0];
+    if (prey && !statusOf(prey, 'mark') && (peril(prey) >= 4 || prey === t) && cast(d, 'ch_mark', prey)) { if (!leaderFocus(w, d.o)) a.mem.target = prey.id; return true; }
+  }
   if ((statusOf(t, 'freeze') || statusOf(t, 'mark') || idle(d, 'ch_pierce', 4)) && cast(d, 'ch_pierce', t)) return true; if (idle(d, 'ch_venom', 1.5) && cast(d, 'ch_venom', t)) return true; return cast(d, 'ch_arrow', t);
 }, (d, t) => rangedSpot(d, t, 8.5));
 brain('c_healer', (d) => {

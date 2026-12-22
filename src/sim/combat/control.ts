@@ -2,16 +2,22 @@ import { BTN } from '../../contracts/sim';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { Abilities, Classes } from '../registry';
-import { canCast } from './actions';
+import { canCast, canDodge } from './actions';
 
 /** So lange merkt sich die Steuerung einen zu frühen Tastendruck. */
-const BUFFER = 0.28, POTION_COOLDOWN = 1;
+const BUFFER = 0.28, /** … und so lange, wenn nur der eigene laufende Waffenschlag im Weg steht */ BUFFER_SWING = 0.75, POTION_COOLDOWN = 1;
 
 const SLOTS: [number, (a: Actor) => string | null][] = [
   [BTN.dodge, () => 'dodge'], [BTN.ult, (a) => a.setup!.ultimate],
   [BTN.a1, (a) => a.setup!.abilities[0]], [BTN.a2, (a) => a.setup!.abilities[1]], [BTN.a3, (a) => a.setup!.abilities[2]], [BTN.a4, (a) => a.setup!.abilities[3]],
   [BTN.special, (a) => a.setup!.special], [BTN.heavy, () => 'heavy'], [BTN.attack, () => 'light'],
 ];
+
+/** Fähigkeiten, Rollen und schwere Schläge überdauern einen langen Kettenschlag; leichte Klicks verfallen schnell. */
+function patience(a: Actor): number {
+  const slot = a.mem.buf !== 'light' && a.action ? Abilities.find(a.action.id)?.slot : undefined;
+  return slot === 'light' || slot === 'heavy' ? BUFFER_SWING : BUFFER;
+}
 
 /** Übersetzt Spielereingaben in Absichten: Flankenerkennung, Eingabepuffer, Angriffsketten. */
 export function controlPlayers(w: World, _dt: number) {
@@ -27,12 +33,12 @@ export function controlPlayers(w: World, _dt: number) {
     let want: string | null = null;
     for (const [bit, get] of SLOTS) if (down & bit) { want = get(a); if (!want) w.emit({ type: 'denied', playerId: a.id, reason: 'none' }); break; }
     // Schnelles Klicken auf Angriff verdrängt keine bereits gepufferte Fähigkeit oder Rolle.
-    const kept = want === 'light' && a.mem.buf && a.mem.buf !== 'light' && w.state.time - a.mem.bufT <= BUFFER;
+    const kept = want === 'light' && a.mem.buf && a.mem.buf !== 'light' && w.state.time - a.mem.bufT <= patience(a);
     if (want && !kept) { a.mem.buf = want; a.mem.bufT = w.state.time; }
     if (down & BTN.potion) drinkPotion(w, a);
     // Gehaltene Angriffstaste führt die Kette von selbst fort.
     if (!a.mem.buf && b & BTN.attack && !i.guard && (!a.action || a.action.phase === 'recover')) { a.mem.buf = 'light'; a.mem.bufT = w.state.time; }
-    if (a.mem.buf && w.state.time - a.mem.bufT > BUFFER) a.mem.buf = null;
+    if (a.mem.buf && w.state.time - a.mem.bufT > patience(a)) a.mem.buf = null;
     if (a.mem.buf) consume(w, a);
   }
 }
@@ -45,10 +51,13 @@ function drinkPotion(w: World, a: Actor) {
 /** Löst den gepufferten Befehl aus, sobald die laufende Aktion es zulässt. */
 function consume(w: World, a: Actor) {
   const i = a.intent, act = a.action, def = act ? Abilities.find(act.id) : undefined;
+  if (w.has(a, 'stun') || w.has(a, 'freeze')) return; // der Druck kurz vor Ende der Betäubung zählt noch
   if (a.mem.buf === 'dodge') {
     if (act?.id === 'stagger' || act?.id === 'dodge') return;
     if (act?.phase === 'active' && !def?.dodgeCancel) return;
-    i.dodge = true; a.mem.buf = null; return;
+    const why = canDodge(w, a); a.mem.buf = null;
+    if (why === 'ok') i.dodge = true; else w.emit({ type: 'denied', playerId: a.id, reason: why });
+    return;
   }
   if (act) {
     if (act.phase !== 'recover' || act.id === 'stagger' || act.id === 'hit') return;

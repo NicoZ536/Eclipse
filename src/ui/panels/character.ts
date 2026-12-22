@@ -27,6 +27,6 @@ export function characterPanel(ui: Ui, arg?: string): View {
     host.className = `hero-host page-${tab}`; redraw(host, [page.view()]);
   };
   let page = PAGES[tab](ui, draw);
-  const el = frame(ui, { title: 'Charakter', icon: 'character', cls: 'hero', tabs: nav, tools: iconBtn(ui, 'bag', 'Inventar', () => ui.open('inventory')) }, app.character ? host : h('div.empty', icon('character'), h('p', 'Noch kein Held erwacht.')));
+  const el = frame(ui, { title: 'Charakter', icon: 'character', cls: 'hero hv', tabs: nav, tools: iconBtn(ui, 'bag', 'Inventar', () => ui.open('inventory')) }, app.character ? host : h('div.empty', icon('character'), h('p', 'Noch kein Held erwacht.')));
   draw(); return { el, update: draw, back: () => page.back?.() ?? false, dispose: () => { closed = true; page.dispose?.(); } };
 }

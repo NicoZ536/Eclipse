@@ -3,26 +3,33 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { addEventListener?: unknown }).addEventListener ??= () => {}; });
 import '../src/sim/content';
 import { defaultSettings } from '../src/meta/profile';
-import { digitIndex, speakerGlyph, splitBoonOptions, splitPrice } from '../src/ui/panels/dialog';
+import { boonRank, digitIndex, giftSign, readOffer, speakerGlyph, splitBoonOptions, splitLabel, tight } from '../src/ui/panels/dialog';
 import { abandonText, leaveText } from '../src/ui/panels/pause';
 import { KEY_GROUPS, rebind } from '../src/ui/panels/settings/keys';
-import { importProblem, saveFileName, signalingProblem } from '../src/ui/panels/settings/vault';
+import { backupTime, importProblem, saveFileName, signalingProblem } from '../src/ui/panels/settings/vault';
 import { TARGET_MODES } from '../src/ui/panels/settings/aim';
 import { cleanCode, lobbyKey } from '../src/ui/screens/lobby';
 import { countUp, unlockLines } from '../src/ui/screens/result';
 
 describe('Dialoge', () => {
-  it('löst Preise am Textende heraus und lässt andere Zahlen stehen', () => {
-    expect(splitPrice('Heiltrank (120 Gold)')).toEqual({ rest: 'Heiltrank', prices: [{ amount: 120, resource: 'gold' }] });
-    expect(splitPrice('Mindestens Selten – 1.450 Gold, 3 Eclipse-Splitter')).toEqual({ rest: 'Mindestens Selten', prices: [{ amount: 1450, resource: 'gold' }, { amount: 3, resource: 'shards' }] });
-    expect(splitPrice('80 Seelenessenz')).toEqual({ rest: '', prices: [{ amount: 80, resource: 'essence' }] });
-    for (const t of ['Erhalte 300 Gold.', 'Verliere 30 % deines Lebens.', 'Weiterziehen', '']) expect(splitPrice(t)).toEqual({ rest: t, prices: [] });
+  it('liest Preis, Gabe und Hinderungsgrund aus den Sätzen der Ereignisse', () => {
+    expect(readOffer('Preis: 45 Gold. Dafür: 1 Trank.')).toEqual({ gift: '1 Trank.', cost: '', price: { amount: 45, what: 'gold' }, why: '' });
+    expect(readOffer('Preis: 8 % Höchstleben bis Laufende. Dafür: wähle einen Segen.')).toEqual({ gift: 'Wähle einen Segen.', cost: '8 % Höchstleben bis Laufende', price: null, why: '' });
+    expect(readOffer('Lege 65 Gold in die Schale. Dafür: +24 % Rüstung. (du hast nur 60 Gold)', true)).toEqual({ gift: '+24 % Rüstung.', cost: '', price: { amount: 65, what: 'gold' }, why: 'Du hast nur 60 Gold.' });
+    expect(readOffer('Preis: 1 Trank. Dafür bis Laufende: Fähigkeiten laden 8 % schneller.').gift).toBe('Fähigkeiten laden 8 % schneller bis Laufende.');
+    expect(readOffer('Preis: 70 Gold. Kein Kampf, keine Truhe.').gift).toBe('Kein Kampf, keine Truhe.');
+    for (const t of ['Sie folgt dir zu ihrem Grab (Der Wegschrein). Am Ziel: Segen.', 'Segen mit einem Rang mehr. Dafür bis Laufende: −15 % Höchstleben.', 'Kein Preis. Du erhältst 80 Erfahrung.']) expect(readOffer(t)).toEqual({ gift: t, cost: '', price: null, why: '' });
   });
+  it('löst den Einsatz aus der Beschriftung und lässt andere Namen heil', () => {
+    expect(splitLabel('Augen gleich: 30 Gold')).toEqual({ rest: 'Augen gleich', price: { amount: 30, what: 'gold' } }); expect(splitLabel('Truhe (1.450 Seelenessenz)').price).toEqual({ amount: 1450, what: 'essence' });
+    for (const t of ['Gold statt Fleisch', 'Drei Splitter für etwas Haut', 'Ein Trank gegen einen Segen', '„Wir halten.“']) expect(splitLabel(t)).toEqual({ rest: t, price: null });
+  });
+  it('zeigt die Gabe als Zeichen, liest den Rang und hält Einheiten zusammen', () => { expect(['Wähle einen Segen.', '3 Eclipse-Splitter.', 'Etwas'].map(giftSign)).toEqual(['eclipse', 'shards', 'diamond']); expect(boonRank('Eidbrecher II')).toEqual({ name: 'Eidbrecher', rank: 2 }); expect(boonRank('Blutpreis')).toEqual({ name: 'Blutpreis', rank: 1 }); expect(tight('1,5 s, 30 % und 3 mal')).toBe('1,5\u00a0s, 30\u00a0% und 3 mal'); });
   it('trennt Segenkarten von Verzicht und Neuwurf', () => {
     const r = splitBoonOptions([{ id: 'b1', label: 'Glut', desc: 'x', icon: 'fire' }, { id: 'b2', label: 'Frost', desc: 'y' }, { id: 'reroll', label: 'Neu', desc: 'kostet' }, { id: 'close', label: 'Nein' }, { id: 'x', label: 'Weiter' }]);
     expect(r.cards.map((o) => o.id)).toEqual(['b1', 'b2']); expect(r.rest.map((o) => o.id)).toEqual(['reroll', 'close', 'x']);
   });
-  it('kennt Sprecher und fällt sonst auf die Dialogart zurück', () => { expect(speakerGlyph('Brannoc', 'talk')).toBe('smithy'); expect(speakerGlyph('Verlassener Händler', 'merchant')).toBe('market'); expect(speakerGlyph(undefined, 'lore')).toBe('scroll'); expect(speakerGlyph('Unbekannt', 'talk')).toBe('person'); });
+  it('kennt Sprecher und fällt sonst auf die Dialogart zurück', () => { expect(speakerGlyph('Brannoc', 'talk')).toBe('smithy'); expect(speakerGlyph('Der Händler ohne Gesicht', 'merchant')).toBe('market'); expect(speakerGlyph('Vision: Das Becken', 'talk')).toBe('eye'); expect(speakerGlyph(undefined, 'lore')).toBe('scroll'); expect(speakerGlyph('Unbekannt', 'talk')).toBe('person'); });
   it('liest Zifferntasten', () => { expect(['Digit1', 'Numpad9', 'Digit0', 'KeyA'].map(digitIndex)).toEqual([0, 8, -1, -1]); });
 });
 
@@ -48,4 +55,13 @@ describe('Lobby und Ergebnis', () => {
   it('zeichnet bei neuem Ping nicht neu', () => { const l = { status: 'connected' as const, role: 'host' as const, code: 'A', link: '', error: null, ping: 10, players: [], manual: null }; expect(lobbyKey({ ...l, ping: 99 })).toBe(lobbyKey(l)); expect(lobbyKey({ ...l, error: 'x' })).not.toBe(lobbyKey(l)); });
   it('zählt genau auf den Endwert', () => { expect(countUp(1240, 0)).toBe(0); expect(countUp(1240, 1)).toBe(1240); expect(countUp(1240, 0.5)).toBeGreaterThan(620); expect(countUp(7, 0.99)).toBeLessThanOrEqual(7); });
   it('wiederholt nichts, was schon groß zu sehen ist', () => { const unlocked = ['Level 8 erreicht', 'Neue Region: X', 'Ziel erreicht: Y', 'Gepäck voll: 2 Funde zerlegt']; expect(unlockLines({ unlocked, levelsGained: 1, goals: ['g'], autoSalvaged: 2 })).toEqual(['Neue Region: X']); expect(unlockLines({ unlocked, levelsGained: 0 })).toEqual(unlocked); });
+});
+
+describe('Frühere Spielstände', () => {
+  it('nennt den Zeitpunkt so, wie man ihn sagen würde', () => {
+    const now = new Date(2026, 11, 22, 8, 0);
+    expect(backupTime(new Date(2026, 11, 22, 7, 5).getTime(), now)).toBe('heute, 7:05');
+    expect(backupTime(new Date(2026, 11, 21, 23, 59).getTime(), now)).toBe('gestern, 23:59');
+    expect(backupTime(new Date(2026, 10, 3, 12, 0).getTime(), now)).toBe('3.11.2026, 12:00');
+  });
 });

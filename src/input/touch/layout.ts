@@ -40,7 +40,7 @@ export function touchLayout(i: LayoutInput): TouchLayout {
   const { potion, ult } = buttons, gap = 10, inner = port ? (i.mirrored ? potion.x + potion.r : potion.x - potion.r) : i.mirrored ? cluster.x + cluster.w : cluster.x;
   const edge = i.mirrored ? i.w - i.safe.r - gap : i.safe.l + gap, beside = Math.abs(inner - (i.mirrored ? stick.x - R - 14 : stick.x + R + 14)) - gap;
   const near = { x: i.mirrored ? inner + gap : inner - gap, side: i.mirrored ? ('left' as const) : ('right' as const) }, outer = { x: edge, side: i.mirrored ? ('right' as const) : ('left' as const) };
-  const pill = port ? { ...near, y: ult.y - ult.r - 16, w: Math.min(280, Math.abs(near.x - edge)) } : beside >= 165 ? { ...near, y: i.h - Math.max(14, i.safe.b), w: Math.min(280, beside) }
+  const pill = port ? { ...near, y: ult.y - ult.r - 22, w: Math.min(280, Math.abs(near.x - edge)) } : beside >= 165 ? { ...near, y: i.h - Math.max(14, i.safe.b), w: Math.min(280, beside) }
     : { ...outer, y: stick.y - R * 1.35, w: Math.min(280, Math.abs(inner - edge) - gap) }; // zu eng: über den Joystick an den Rand
   return { scale: s, buttons, stick, stickZone, cluster, pill };
 }

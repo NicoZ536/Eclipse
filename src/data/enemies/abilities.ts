@@ -26,13 +26,15 @@ const spell = { telegraph: null, anim: 'cast' as const, move: 0, recover: 0.6 };
 export function chargeTick(hit: { dmg: number; width: number; knockback: number; heavy?: boolean; stunOnWall?: number }): NonNullable<AbilityDef['onTick']> {
   return ({ w, a, def, aim }, t, dt) => {
     const m = a.mem, now = w.state.time;
-    if (!(t > (m.chargeT ?? Infinity)) || now > m.chargeNow + 0.1) { m.chargeSeen = []; m.chargeX = a.x; m.chargeZ = a.z; m.chargeStill = 0; }
-    m.chargeT = t; m.chargeNow = now;
+    if (!(t > (m.chargeT ?? Infinity)) || now > m.chargeNow + 0.1) { m.chargeSeen = []; m.chargeX = a.x; m.chargeZ = a.z; m.chargeStill = 0; m.chargeRun = 0; }
+    m.chargeT = t; m.chargeNow = now; const moved = Math.hypot(a.x - m.chargeX, a.z - m.chargeZ); m.chargeRun += moved;
+    // Die Warnfläche ist ein Versprechen: Nach der angekündigten Strecke ist Schluss, auch wenn Kälte die Aktion dehnt.
+    if (m.chargeRun >= def.lunge! && a.action) { a.vx = a.vz = 0; a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; return; }
     for (const b of w.enemiesOf(a, a.x + Math.sin(aim) * a.radius * 0.6, a.z + Math.cos(aim) * a.radius * 0.6, hit.width)) {
       if (m.chargeSeen.includes(b.id)) continue; m.chargeSeen.push(b.id);
       w.damage(a, b, { amount: hit.dmg, element: def.element, heavy: hit.heavy ?? true, knockback: hit.knockback, unblockable: def.unblockable, tags: def.tags });
     }
-    if (t > dt * 2.5 && Math.hypot(a.x - m.chargeX, a.z - m.chargeZ) < (def.lunge! / def.active) * dt * 0.3) m.chargeStill++; else m.chargeStill = 0;
+    if (t > dt * 2.5 && moved < (def.lunge! / def.active) * dt * 0.3) m.chargeStill++; else m.chargeStill = 0;
     m.chargeX = a.x; m.chargeZ = a.z;
     if (m.chargeStill < 3 || !a.action) return;
     if (!wallAhead(w, a, aim)) { a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; return; } // an einem Körper hängen geblieben: Sturm endet ohne Taumeln
@@ -40,6 +42,8 @@ export function chargeTick(hit: { dmg: number; width: number; knockback: number;
     m.crashed = now; stagger(w, a); if (hit.stunOnWall) w.status(a, 'vulnerable', hit.stunOnWall);
   };
 }
+/** Sturm endet auf der Stelle: kein Ausrollen über die Warnfläche hinaus. Als onEnd jeder Sturmfähigkeit. */
+export const halt: NonNullable<AbilityDef['onEnd']> = ({ a }) => { a.vx = a.vz = 0; };
 /** Fels, Hindernis oder geschlossenes Tor direkt vor dem Akteur? */
 function wallAhead(w: World, a: Actor, aim: number): boolean {
   for (const o of [0, 0.5, -0.5]) if (resolveCircle(w.map, w.state.gates, a.x + Math.sin(aim + o) * 0.25, a.z + Math.cos(aim + o) * 0.25, a.radius).hit) return true; return false;
@@ -76,14 +80,14 @@ reg(Abilities,
   foe('co_sweep', 'Fegender Arm', 4, 0.95, 3, { anim: 'sweep', armored: true, turn: 1.6, recover: 0.9, tags: ['heavy'], hits: [cone(4.6, 2.7, 1, { heavy: true, knockback: 2.4 })] }),
   foe('co_slam', 'Zermalmen', 4.4, 1.15, 5, { anim: 'slam', armored: true, unblockable: true, turn: 1.2, recover: 1.2, tags: ['heavy', 'aoe'], hits: [circle(2.9, 1.5, 2.6, { heavy: true, knockback: 1.8, fx: 'slam' })] }),
   foe('co_quake', 'Beben', 7, 1.4, 12, { anim: 'slam', armored: true, aim: 'self', turn: 0, recover: 1.3, tags: ['heavy', 'aoe'], hits: [circle(2.6, 1.2, 0, { heavy: true, knockback: 2, fx: 'slam' })],
-    onActive: ({ w, a }) => { ringWave(w, a, { look: 'quake', element: 'physical', arm: 0.5, radii: [3.4, 6], width: 1.5, delay: 0.55, dmg: 0.8, heavy: true, knockback: 1.5 }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.8 }); } }),
+    onActive: ({ w, a }) => { ringWave(w, a, { look: 'quake', element: 'physical', arm: 0.8, radii: [3.4, 6], width: 1.5, delay: 0.55, dmg: 0.8, heavy: true, knockback: 1.5 }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.8 }); } }),
   foe('co_boulder', 'Felswurf', 14, 1.1, 9, { ...spell, anim: 'throw', aim: 'point', armored: true, recover: 1, tags: ['heavy'], onActive: ({ w, a, aimX, aimZ }) => { w.emit({ type: 'fx', fx: 'boulder', x: a.x, z: a.z, r: 1, element: 'physical', x2: aimX, z2: aimZ }); area(w, a, { x: aimX, z: aimZ, shape: { k: 'circle', r: 2.6 }, look: 'boulder', element: 'physical', arm: 0.95, dmg: 1.1, heavy: true, knockback: 1.6 }); } }),
   // ---------------------------------------------------------------- Schattling
   foe('sl_scratch', 'Kratzen', 1.4, 0.45, 1, { element: 'shadow', recover: 0.35, hits: [cone(1.7, 1.5, 0.9, { knockback: 0.1, poise: 6 })] }),
   foe('sl_leap', 'Anspringen', 3.6, 0.5, 5, { element: 'shadow', anim: 'leap', lunge: 2.6, active: 0.2, telegraph: { k: 'rect', l: 4, w: 1.1 }, hits: [{ at: 0.16, shape: { k: 'rect', l: 1.4, w: 1.1 }, damage: 1.1, knockback: 0.2, poise: 8 }] }),
   // ---------------------------------------------------------------- Dornenbestie
   foe('tb_bite', 'Dornenbiss', 2, 0.45, 1.4, { lunge: 0.7, hits: [cone(2.4, 1.3, 1, { status: [{ id: 'bleed', dur: 3, chance: 0.35 }] })] }),
-  foe('tb_charge', 'Dornensturm', 9.5, 0.9, 7, { anim: 'dash', armored: true, turn: 2, active: 0.6, recover: 0.8, lunge: 9.5, telegraph: { k: 'rect', l: 10.2, w: 1.7 }, tags: ['charge', 'heavy'], onTick: chargeTick({ dmg: 1.6, width: 0.85, knockback: 2.4, stunOnWall: 2 }) }),
+  foe('tb_charge', 'Dornensturm', 9.5, 0.9, 7, { anim: 'dash', armored: true, turn: 2, active: 0.6, recover: 0.8, lunge: 9.5, telegraph: { k: 'rect', l: 11.2, w: 1.8 }, tags: ['charge', 'heavy'], onTick: chargeTick({ dmg: 1.6, width: 0.85, knockback: 2.4, stunOnWall: 2 }), onEnd: halt }),
   foe('tb_spikes', 'Dornensalve', 7, 0.7, 8, { anim: 'shout', recover: 0.6, telegraph: { k: 'cone', r: 7.4, arc: 1.25 }, onActive: ({ w, a, aim }) => { fan(w, a, 5, 1.1, { look: 'thorn', element: 'poison', dir: aim, speed: 11, dmg: 0.45, life: 0.58, radius: 0.25, status: [{ id: 'poison', dur: 4 }] }); } }),
   // ---------------------------------------------------------------- Ruinenschütze
   foe('ra_shot', 'Gezielter Schuss', 13, 0.85, 2, { anim: 'bow', move: 0, turn: 2.6, recover: 0.6, telegraph: { k: 'rect', l: 13, w: 0.5 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'arrow', element: 'physical', dir: aim, speed: 17, dmg: 1.1, radius: 0.28, life: 0.75, knockback: 0.4 }); } }),
@@ -100,7 +104,7 @@ reg(Abilities,
   foe('tp_wave', 'Brandungsstoß', 4, 0.85, 8, { element: 'ice', anim: 'castGround', move: 0, telegraph: { k: 'rect', l: 6, w: 3 }, tags: ['heavy'], hits: [{ at: 0, shape: { k: 'rect', l: 6, w: 3 }, damage: 0.9, heavy: true, knockback: 3.2, status: [{ id: 'wet', dur: 6 }], fx: 'water_wave' }] }),
   // ---------------------------------------------------------------- Glutteufel
   foe('ef_slash', 'Glutklaue', 1.6, 0.45, 1.1, { element: 'fire', recover: 0.35, hits: [cone(1.9, 1.6, 0.75, { status: [{ id: 'burn', dur: 3 }] })] }),
-  foe('ef_dash', 'Glutsprung', 5.5, 0.55, 5, { element: 'fire', anim: 'dash', lunge: 4.6, active: 0.28, telegraph: { k: 'rect', l: 5.6, w: 1.1 }, onTick: chargeTick({ dmg: 0.9, width: 0.7, knockback: 0.6, heavy: false }) }),
+  foe('ef_dash', 'Glutsprung', 5.5, 0.55, 5, { element: 'fire', anim: 'dash', lunge: 4.6, active: 0.28, telegraph: { k: 'rect', l: 5.6, w: 1.1 }, onTick: chargeTick({ dmg: 0.9, width: 0.7, knockback: 0.6, heavy: false }), onEnd: halt }),
   foe('ef_detonate', 'Selbstzündung', 2.6, 1, 3, { element: 'fire', anim: 'roar', aim: 'self', unblockable: true, armored: true, move: 0.55, recover: 0.1, tags: ['heavy', 'aoe'], hits: [circle(3, 1.9, 0, { heavy: true, knockback: 2, status: [{ id: 'burn', dur: 4, stacks: 2 }], fx: 'explosion' })], onEnd: ({ w, a }) => { a.mem.detonated = true; w.damage(null, a, { amount: a.hp + a.shield + 1, flat: true, element: 'poison', dot: true }); } }),
   // ---------------------------------------------------------------- Aschenschamane
   foe('as_embers', 'Glutfächer', 9, 0.8, 2.6, { ...spell, element: 'fire', onActive: ({ w, a, aim }) => { fan(w, a, 3, 0.55, { look: 'fire_bolt', element: 'fire', dir: aim, speed: 9.5, dmg: 0.65, life: 1.2, status: [{ id: 'burn', dur: 3 }] }); } }),

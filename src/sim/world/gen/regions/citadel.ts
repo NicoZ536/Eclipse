@@ -1,219 +1,228 @@
-/** Die Zitadelle der Eclipse: Inseln aus Ringen und Augen über der Leere. Alles hier gibt es zweimal. */
+/** Die Zitadelle der Eclipse: Schollen eines zerbrochenen Palasts über der Leere. Alles hier gibt es zweimal, nie zweimal gleich. */
 import { TAU, dist, wrapAngle } from '../../../../core/math';
-import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
+import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import * as C from './citadel_scenes';
-import { scatter } from './shared';
+import * as S from './citadel_scenes2';
+import { focus, gateway, lowFront, scatter, wall } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
-const G = GROUND, { pair, twinLight, lay, rings, ngon, radial } = C;
-/** Aussichtskanzeln auf langen Brücken; beim Gelände festgelegt, beim Schmücken gebraucht */
-const pulpits = new WeakMap<GenLink, Pt>();
-/** gesplitterter Umriss: unregelmäßiges Vieleck mit scharfen Zacken */
-const shard = (x: RoomCtx, n: number, lo = 0.93, hi = 1.16) => radial(x.room, x.rng.range(0, 1), Array.from({ length: n }, () => x.room.r * x.rng.range(lo, hi)));
-/** schlichtes Vieleck, das den ganzen Raumradius abdeckt */
-const plate = (x: RoomCtx, n: number, k = 1.05) => ngon(x.room, n, x.room.r * k, (x.spots[0] ?? 0) + Math.PI / n);
+const G = GROUND, { pair, lay, floe, ways, plaza, vein, splits, stand, fringe, polar } = C;
+interface Ledge extends Pt { /** Blick vom Rand zur Brücke */ rot: number; back: boolean }
+/** Aussichtskanzeln und Felsvorsprünge der Brücken; beim Gelände festgelegt, beim Schmücken gebraucht */
+const pulpits = new WeakMap<GenLink, Pt>(), ledges = new WeakMap<GenLink, Ledge[]>();
+const clearOf = (x: RoomCtx, t: number, g: number) => !x.exits.some((e) => Math.abs(wrapAngle(e - t)) < g);
 
 const fights: RoomModule[] = [
   { // Pupille aus Leere: der Kampf kreist um den Abgrund
     name: 'Das Blinde Auge', core: 4.4,
-    shape: (x) => { const a = (x.spots[0] ?? 0) + Math.PI / 2; lay(x, C.both(plate(x, 12), C.lens(x.room, x.room.r * 1.24, x.room.r * 0.9, a))); rings(x, [x.room.r - 1.6, G.tile], [x.room.r - 3, G.stone]); x.c.paint(C.lens(x.room, 6.8, 4.7, a), x.room, 8, G.corrupted); x.c.block(C.lens(x.room, 4.5, 2.7, a), x.room, 6, SOLID.void); },
-    dress: (x) => { x.mid().put('eclipse_shard', 0, 0, 0, { inSolid: true, scale: 1.4 }); x.scenes(x.room.r - 3.2, C.monoliths, C.goneGate, C.image); C.flank(x, 'obelisk', x.room.r - 1.5); },
+    shape: (x) => { const r = x.room, a = x.rng.range(0.5, 1.1) + BACK; lay(x, C.both(floe(x, 0.94, 1.14), C.lens(r, r.r * 1.24, r.r * 0.86, a))); ways(x); C.tone(x, sdCircle(r.x, r.z, 7.6), G.stone, 1); x.c.block(C.lens(r, 4.7, 2.9, a), r, 6, SOLID.void, 0.5); for (const t of [0.4, 2.3, 4.4]) vein(x, a + t, 4.4, x.rng.range(7, 9.5)); C.apse(x, 0.9, 2.6); splits(x, 1, 2.4); x.c.light(r.x, r.z + 1, '#ffd58a', 20, 12, 0.6, 0.08); },
+    dress: (x) => { x.mid().put('eclipse_shard', 0, 0, 0, { inSolid: true, scale: 1.4 }); stand(x, 3.2, S.monoliths, S.image, S.goneGate); fringe(x, 1); },
   },
-  { // Regalringe um zwei Schreibplätze
-    name: 'Bibliothek der ungeschriebenen Tage',
-    shape: (x) => { lay(x, plate(x, 16, 1.04)); C.apse(x, x.spots[0]!, 1.1, 3); rings(x, [x.room.r - 2, G.tile], [6.4, G.stone], [5.2, G.tile], [2.2, G.corrupted], [1.1, G.ash]); },
+  { // Regale stehen nur noch an der Rückwand; davor zwei Schreibplätze
+    name: 'Bibliothek der Ungeschriebenen Tage',
+    shape: (x) => { lay(x, floe(x, 0.98, 1.12)); C.apse(x, 1.25, 3); ways(x); plaza(x, x.room.r * 0.78); splits(x, 2, 2.6); },
     dress: (x) => {
-      const a = x.spot()!, R = x.room.r - 1.3, n = Math.floor((TAU * R) / 1.85);
-      for (const k of [-1, 1]) for (let i = 0; i < 3; i++) x.at(a + k * (0.62 + i * 0.27), 6.6).put('bookshelf', 0, 0, Math.PI);
-      x.rim(n, R, (s, i) => { if (i % 6 === 5) s.put('candles', 0, 0, 0, i % 12 === 5 ? {} : { light: false }); else s.put('bookshelf', 0, 0); }, 0.36);
-      const s = x.at(a, x.room.r - 3.6); pair(s, 'table', 1.4, 0, Math.PI / 2); pair(s, 'candles', 0.5, -0.8); s.put('rune_stone', 0, -1.6);
-      const b = x.spot(); if (b !== undefined) { const t = x.at(b, x.room.r - 4); pair(t, 'table', 1.2, 0, 0.3); s.litter(['rubble'], 3, 2, 0, 0, { collide: 0 }); }
+      const a = x.spot()!, sh = (t: number, d: number) => { if (clearOf(x, t, 0.36)) x.at(t, d).put(x.rng.chance(0.12) ? 'candles' : 'bookshelf', 0, 0, x.rng.range(-0.06, 0.06)); };
+      for (let t = -1.3; t < 1.3; t += 0.16) if (x.rng.chance(0.84)) sh(BACK + t, wall(x, BACK + t) - 1); for (const t of [-0.5, -0.24, 0.3, 0.72]) sh(a + t, x.room.r * 0.62);
+      const s = x.at(a, x.room.r - 3.8); s.put('table', -1.4, 0, Math.PI / 2); s.put('table', 1.6, 0.3, 1.2); s.put('candles', -0.3, -0.7); s.put('rune_stone', 0.2, -1.7); stand(x, 3.6, S.scribes); fringe(x, 0, 5, ['rubble', 'crate', 'urn']);
     },
   },
   { // sechs Paare stehen Gericht über einen Riss
     name: 'Kreis der Zwölf Schatten', core: 1.9,
-    shape: (x) => { lay(x, plate(x, 12, 1.08)); rings(x, [x.room.r - 0.4, G.tile], [x.room.r - 3.4, G.stone]); x.c.paint(C.rays(x.room, 6, 3, 8.4, x.spots[0]), x.room, 9, G.corrupted); },
-    dress: (x) => { x.mid().put('rift', 0, 0, 0, { collide: 1.1, scale: 1.2 }); C.free(x, 6, 0.5, 0.6).forEach((t, i) => { const s = x.at(t, x.room.r - 1.8); if (pair(s, 'monolith', 1.45, 0, 0.2, { scale: 0.85 })) { s.put(i % 2 ? 'skull_pile' : 'candles', 0, 1.4); s.put(i % 2 ? 'crystal_blue' : 'crystal_violet', 0, -0.7, 0, { scale: 0.7 }); } }); },
+    shape: (x) => { lay(x, floe(x)); ways(x); plaza(x, x.room.r * 0.62); for (let i = 0; i < 5; i++) vein(x, i * 1.26 + x.rng.range(-0.3, 0.3), 1.6, x.rng.range(4, 7.5)); C.apse(x, 0.8, 2.4, SOLID.ruin); splits(x, 2); },
+    dress: (x) => { x.mid().put('rift', 0, 0, 0, { collide: 1.1, scale: 1.2 }); C.free(x, 6, 0.48, 0.62).forEach((t, i) => { const s = x.at(t, Math.min(wall(x, t) - 1.8, x.room.r * 0.92)); if (pair(s, 'monolith', 1.45, 0, 0.2, { scale: x.rng.range(0.78, 1.02) }) && i % 2 === 0) s.put(i % 4 ? 'skull_pile' : 'candles', 0.2, 1.4); }); fringe(x, 1, 4); },
   },
-  { // die Insel hängt an Ketten; ihre Zacken sind die Anker
-    name: 'Ankerplatz der Ketten', core: 2.7,
-    shape: (x) => { const r = x.room.r; lay(x, C.both(radial(x.room, (x.spots[0] ?? 0), Array.from({ length: 16 }, (_, i) => r * (i % 2 ? 0.97 : 1.2))), sdCircle(x.room.x, x.room.z, r * 0.98))); rings(x, [r - 3.2, G.ash], [5.4, G.stone], [3.8, G.corrupted]); },
-    dress: (x) => {
-      const a = x.spots[0]!, r = x.room.r, m = x.mid(a); m.put('rift', 0, 0, 0, { scale: 1.3 }); pair(m, 'chain_pillar', 1.8, 0, Math.PI / 2);
-      for (let i = 0; i < 8; i++) if (!x.exits.some((e) => Math.abs(wrapAngle(e - a - (i / 8) * TAU)) < 0.36)) { const s = x.at(a + (i / 8) * TAU, r * 1.02); s.put('chain_pillar', 0, 0); if (i % 2) twinLight(s, 1.6, 1.1, { scale: 0.7 }); }
-      x.scenes(r - 3.6, C.prison, C.boundRift, C.prison);
-    },
+  { // die Scholle hängt nur noch an Ketten; ihre Nachbarn sind die Anker
+    name: 'Vertäuung der Letzten Scholle', core: 2.7,
+    shape: (x) => { lay(x, floe(x, 0.88, 1.24, 11)); ways(x); C.tone(x, C.crag(x.c, x.room, 4.6, 6), G.stone, 0.8); vein(x, x.spots[0]! + 0.3, x.room.r, 2.4); vein(x, x.spots[0]! + 3.5, 2.4, 7); splits(x, 3, 3.6); },
+    dress: (x) => { const m = x.mid(x.spots[0]!); m.put('rift', 0, 0, 0, { scale: 1.3 }); pair(m, 'chain_pillar', 1.8, 0, Math.PI / 2); for (const t of C.free(x, 5, 0.4, 0.62)) if (Math.cos(t - BACK) > -0.2) C.moor(x, t); stand(x, 3.6, S.prison, S.boundRift); fringe(x, 1, 6, ['rubble', 'obsidian', 'rock']); },
   },
-  { // Halbmond, links wächst Kälte, rechts Dämmerung
-    name: 'Garten der zwei Lichter',
-    shape: (x) => { lay(x, plate(x, 14, 1.06)); const a = x.spot(); C.bite(x, a, x.room.r * 1.12, x.room.r * 0.58); const s = x.mid(a); for (const k of [-1, 1]) { const p = s.w(k * 9, 0); C.tone(x, sdBox(p.x, p.z, 6.8, 20, s.rot), k < 0 ? G.moss : G.corrupted); } rings(x, [4.6, G.tile], [3.4, G.stone]); },
-    dress: (x) => { const a = x.spots[0]!, turn = (t: number) => wrapAngle(t - a), d = x.room.r - 3.4, l = C.free(x, 8, 0.42, 0.72).filter((t) => Math.abs(turn(t)) > 0.95), mid = l.find((t) => Math.abs(turn(t)) > 2.6);
-      for (const t of l) (t === mid && l.length > 2 ? C.reaching : C.crystalBed(turn(t) > 0 ? 'crystal_violet' : 'crystal_blue'))(x.at(t, d)); pair(x.at(a, x.room.r * 0.42), 'pillar_broken', 2.7, 0); C.flank(x, 'urn', x.room.r - 1.2, 3.8); },
+  { // eine Hälfte wächst als Kristall, in der anderen hat jemand Laternen aufgestellt
+    name: 'Garten der Zwei Lichter',
+    shape: (x) => { lay(x, floe(x, 0.94, 1.16)); const a = x.spot(); C.bite(x, a, x.room.r * 1.14, x.room.r * 0.5); const s = x.mid(a), p = s.w(-9, 0); C.tone(x, sdBox(p.x, p.z, 8, 20, s.rot + 0.12), G.moss, 1.6); ways(x); plaza(x, 4.8); splits(x, 1); },
+    dress: (x) => { const a = x.spots[0]!, turn = (t: number) => wrapAngle(t - a), l = C.free(x, 6, 0.42, 0.78).filter((t) => Math.abs(turn(t)) > 0.95 && Math.cos(t - BACK) > -0.7);
+      l.forEach((t) => (turn(t) > 0 ? S.lanternBed : S.crystalBed)(x.at(t, wall(x, t) - 3))); pair(x.at(a, x.room.r * 0.44), 'pillar', 2.7, 0); fringe(x, 0, 6); },
   },
-  { // Umlaufbahnen im Boden, Steine als Gestirne, in der Mitte der Zeiger
+  { // eine Umlaufbahn im Boden, Steine als Gestirne, in der Mitte der Zeiger
     name: 'Sternwarte ohne Himmel', core: 1.8,
-    shape: (x) => { const r = x.room.r; lay(x, plate(x, 16, 1.05)); rings(x, [r - 0.9, G.tile], [r - 2, G.stone], [7.6, G.corrupted], [6.6, G.stone], [4.4, G.tile], [3.4, G.stone], [2.2, G.corrupted]); },
-    dress: (x) => {
-      const r = x.room.r, o = x.rng.range(0, 6); x.mid(o).put('obelisk', 0, 0, 0, { scale: 1.4 });
-      for (const [d, n, k] of [[7.1, 2, 'rune_stone'], [r - 1.4, 6, 'rune_stone']] as const) for (let i = 0; i < n; i++) x.at(o + d + (i / n) * TAU, d).put(k, 0, 0, 0, { scale: 1.1 });
-      twinLight(x.mid(o + 1), 7.1, 0); x.scenes(r - 3.4, C.scribes, C.goneGate, C.monoliths);
-    },
+    shape: (x) => { const r = x.room, o = x.rng.range(0, 6); lay(x, floe(x, 0.98, 1.1)); C.apse(x, 1.1, 2.6); ways(x); plaza(x, 4); for (const [half, g] of [[1.7, G.dirt], [0.95, G.tile]] as const) C.tone(x, C.arc(r, 7.7, half, (t) => { const q = wrapAngle(t - o); return Math.abs(q) < 0.4 || (q > 1.9 && q < 2.3); }), g); ways(x, 1.4); vein(x, o, 2.6, 8); splits(x, 1); },
+    dress: (x) => { const o = x.rng.range(0, 6); x.mid(o).put('obelisk', 0, 0, 0, { scale: 1.5 }); for (const [t, k] of [[0, 1.2], [1.5, 0.8], [2.4, 1], [4.4, 0.7]] as const) x.at(o + t, 7.6).put('rune_stone', 0, 0, 0, { scale: k }); stand(x, 3.2, S.scribes, S.goneGate, S.monoliths); fringe(x, 1); },
   },
-  { // Längssaal: eine Seite steht, die andere ist ihr zerbrochenes Spiegelbild
+  { // Längssaal: hinten stehen die Säulen, vorn liegt ihr zerbrochenes Spiegelbild
     name: 'Saal der Spiegelbilder',
-    shape: (x) => { const a = C.quiet(x) + Math.PI / 2, r = x.room.r, bar = (hw: number, g: number) => C.tone(x, sdBox(x.room.x, x.room.z, hw, r * 1.05 - 2, a), g); lay(x, sdBox(x.room.x, x.room.z, r * 0.92, r * 1.08, a, 5)); bar(r * 0.92 - 3.6, G.tile); bar(1.6, G.corrupted); },
+    shape: (x) => { const r = x.room, a = hall(x), bar = (hw: number, k: number, g: number, q: number) => C.tone(x, sdBox(r.x, r.z, hw, r.r * k, a), g, q); lay(x, sdBox(r.x, r.z, r.r * 0.92, r.r * 1.08, a, 4), G.dirt, 1.3); C.apse(x, 1, 2.6); ways(x); bar(r.r * 0.92 - 3.4, 0.94, G.stone, 1); bar(r.r * 0.92 - 5, 0.84, G.tile, 0.7); const s = x.mid(a), k = s.w(1.6, 0); vein(x, Math.atan2(k.x - r.x, k.z - r.z), r.r, 1.5); splits(x, 2, 2.8); },
     dress: (x) => {
-      const a = C.quiet(x) + Math.PI / 2, r = x.room.r, m = x.mid(a + Math.PI), hw = r * 0.92 - 1.9; for (const z of [-9, -6, -3, 0, 3, 6, 9]) { m.put('pillar', -hw, z); m.put('pillar_broken', hw, z); }
-      for (const z of [-7.5, -1.5, 1.5, 7.5]) { m.put('crystal_blue', -hw, z, 0, { scale: 0.6, light: Math.abs(z) > 2 ? undefined : false }); m.put('crystal_violet', hw, z, 0, { scale: 0.6, light: Math.abs(z) > 2 ? undefined : false }); } for (const t of [a, a + Math.PI]) if (!x.exits.some((e) => Math.abs(wrapAngle(e - t)) < 0.6)) C.image(x.at(t, r - 2.2)); m.litter(['rubble'], 6, 3, hw - 1, 0, { collide: 0 });
+      const m = x.mid(hall(x)), hw = x.room.r * 0.92 - 1.9; for (const z of [-9, -6, -3, 0, 3, 6, 9]) { const j = x.rng.range(-0.35, 0.35); if (x.rng.chance(0.88)) m.put('pillar', -hw, z + j, 0, { scale: x.rng.range(0.95, 1.15) }); if (x.rng.chance(0.75)) m.put('pillar_broken', hw, z - j, 0, { scale: x.rng.range(0.8, 1.1) }); }
+      stand(x, 2.6, S.image, S.image); m.litter(['rubble'], 7, 3, hw - 1, 2, FLAT); fringe(x, 1, 4);
     },
   },
   { // hier endete die letzte Fahrt derer, die vor uns kamen
     name: 'Wo die Boten fielen',
-    shape: (x) => { lay(x, shard(x, 11, 0.98, 1.18)); rings(x, [6, G.ash]); x.mid().paint(5, G.dirt, 1.6, 2, 3); C.bite(x, x.spots[2], x.room.r * 1.14, 4); },
-    dress: (x) => { const d = x.room.r - 3.4; [C.lastStand, C.expedition, null, C.lastStand, C.image].forEach((f, i) => { const a = x.spots[i]; if (f && a !== undefined) f(x.at(a, d)); }); C.flank(x, 'banner_torn', x.room.r - 1.2, 3.8); x.mid().litter(['bones'], 6, 6); },
+    shape: (x) => { lay(x, floe(x, 0.94, 1.22, 10)); x.mid().paint(6.4, G.ash, 1.8, 1, 2); ways(x); splits(x, 3, 3.8); },
+    dress: (x) => { stand(x, 3.4, S.lastStand, S.expedition, S.lastStand); C.flank(x, 'banner_torn', x.room.r - 1.2, 3.8, 0.5); x.mid().litter(['bones'], 6, 7, 0, 0, FLAT); fringe(x, 1, 6, ['rubble', 'rock', 'gravestone']); },
   },
-  { // zwei verwachsene Scheiben: hier sollen die Zwei erwacht sein
+  { // zwei verwachsene Schollen: hier sollen die Zwei erwacht sein
     name: 'Wiege der Zwei',
-    shape: (x) => { const r = x.room.r, m = x.mid(C.quiet(x)), p = [-1, 1].map((k) => m.w(0, k * r * 0.52)) as [Pt, Pt]; lay(x, C.both(sdCircle(x.room.x, x.room.z, r * 0.86), ngon(p[0], 9, r * 0.72), ngon(p[1], 9, r * 0.72, 0.35))); p.forEach((q, i) => { for (const [d, g] of [[6, i ? G.corrupted : G.moss], [4.8, G.tile], [2.6, i ? G.corrupted : G.moss]] as const) x.c.paint(sdCircle(q.x, q.z, d), q, d + 1, g); }); },
-    dress: (x) => { const r = x.room.r, q = C.quiet(x), d = r * 0.95; for (const k of [-1, 1]) { const s = x.at(k < 0 ? q + Math.PI : q, d); s.put('coffin', 0, -0.4, Math.PI / 2); s.put('statue', 0, -2); pair(s, 'candles', 1.6, -0.2); s.ring(k < 0 ? 'crystal_violet' : 'crystal_blue', 4, 2.7, { from: Math.PI - 1.7, to: Math.PI + 1.7, scale: 0.7 }); } C.free(x, 6, 0.6, 0.9).filter((t) => Math.min(Math.abs(wrapAngle(t - q)), Math.abs(wrapAngle(t - q - Math.PI))) > 0.8).slice(0, 2).forEach((t, i) => (i ? C.monoliths : C.reaching)(x.at(t, r - 4.6))); },
+    shape: (x) => { const r = x.room, m = x.mid(C.quiet(x)), p = [-1, 1].map((k) => m.w(0, k * r.r * 0.52)) as [Pt, Pt]; lay(x, C.both(floe(x, 0.84, 0.94), C.crag(x.c, p[0], r.r * 0.66, r.r * 0.78), C.crag(x.c, p[1], r.r * 0.6, r.r * 0.74))); ways(x); p.forEach((q, i) => { C.tone(x, C.crag(x.c, q, 4.2 - i * 0.6, 5.4 - i), G.stone, 0.9); C.tone(x, C.crag(x.c, q, 2.6 - i * 0.9, 3.4 - i), G.tile, 0.5); }); const e = m.w(1, 0); vein(x, Math.atan2(e.x - r.x, e.z - r.z), r.r, -r.r * 0.5, 0.7); splits(x, 1); },
+    dress: (x) => { const q = C.quiet(x), two = [q, q + Math.PI].sort((a, b) => Math.cos(b - BACK) - Math.cos(a - BACK)); two.forEach((t, i) => { const s = x.at(t, wall(x, t) - 2.4); s.put('coffin', 0.2, 0, Math.PI / 2 + i * 0.3, { variant: i * 2 }); s.put(i ? 'statue_broken' : 'statue', 0, -1.6, i * 0.3, { scale: 1.15 }); s.put('candles', -1.7, 0.1); if (!i) { C.druse(s.sub(2.8, -0.7), 1.3); s.put('crystal_violet', -2.7, -0.9, 1, { scale: 0.7, light: false }); } });
+      C.free(x, 6, 0.55, 0.9).filter((t) => Math.min(Math.abs(wrapAngle(t - q)), Math.abs(wrapAngle(t - q - Math.PI))) > 0.75).slice(0, 2).forEach((t, i) => (i ? S.monoliths : S.reaching)(x.at(t, wall(x, t) - 3.2))); fringe(x, 0, 5); },
   },
 ];
+const FLAT = { collide: 0 } as const;
+/** Achse eines Längssaals, seine linke Seite liegt im Bild hinten */
+const hall = (x: RoomCtx) => { const a = C.quiet(x) + Math.PI / 2; return Math.cos(a - Math.PI / 2 - BACK) > 0 ? a : a + Math.PI; };
 
 const keys: RoomModule[] = [
   { // ein Altar für jede Hälfte, dazwischen klafft, was fehlt
-    name: 'Altar der geteilten Seele', core: 3.2,
-    shape: (x) => { lay(x, plate(x, 10, 1.07)); rings(x, [x.room.r - 1.2, G.tile], [x.room.r - 2.8, G.stone]); C.eyeInlay(x.c, x.room, 9.5, x.spots[0]!); },
-    dress: (x) => { const m = x.mid(x.spots[0]! + Math.PI), d = x.room.r - 3.3; pair(m, 'altar', 1.55, 0, Math.PI / 2); m.put('rift', 0, 0); m.ring('candles', 10, 3.6, { light: false }); x.scenes(d, C.sleepers, C.monoliths, C.reaching, C.boundRift); C.flank(x, 'statue', x.room.r - 1.6, 4.1); },
+    name: 'Altar der Geteilten Seele', core: 3.2,
+    shape: (x) => { const a = C.rearmost(x) + 0.2; lay(x, floe(x, 0.96, 1.14)); C.apse(x, 1, 3); ways(x); plaza(x, x.room.r * 0.66); vein(x, a, x.room.r, 0.5, 0.8); vein(x, a + Math.PI - 0.4, 0, x.room.r * 0.7, 0.7); splits(x, 2); },
+    dress: (x) => { const m = x.mid(C.rearmost(x) + Math.PI + 0.2); m.put('altar', -1.6, 0.1, Math.PI / 2, { scale: 1.1 }); m.put('altar', 1.6, -0.2, -Math.PI / 2 + 0.25); m.put('rift', 0, 0); for (const [t, l] of [[0.5, 1], [1.1, 0], [2.2, 0], [3.7, 1], [4.4, 0], [5.6, 0]] as const) m.put('candles', Math.sin(t) * 3.5, Math.cos(t) * 3.4, 0, l ? {} : { light: false }); stand(x, 3.2, S.sleepers, S.monoliths, S.reaching); C.flank(x, 'statue', x.room.r - 1.6, 4.1); fringe(x, 1); },
   },
-  { // Prozessionsweg zu zwei Sitzen, von denen einer nie besetzt war
-    name: 'Thronsaal der Zwei Kronen',
-    shape: (x) => { const a = x.spots[0]!, r = x.room.r; lay(x, C.both(plate(x, 8, 1.1), sdCircle(x.room.x, x.room.z, r * 0.9))); C.apse(x, a, 0.95, 4); rings(x, [r - 2.4, G.tile], [r - 3.8, G.stone], [4.2, G.tile]); const p = C.polar(x.room, a, r * 0.42); x.c.paint(sdBox(p.x, p.z, 1.9, r * 0.45, a), p, r, G.corrupted); },
-    dress: (x) => { const a = x.spot()!, r = x.room.r, s = x.at(a, r - 4.6), m = x.mid(a + Math.PI); C.thrones(s); for (const z of [-7.4, -4.4]) pair(m, ['statue', z < -5 ? 'statue' : 'statue_broken'], 4.8, z, Math.PI / 2); C.flank(x, 'pillar', r - 1.6, 4.1); C.archways(x, r - 0.4); x.scenes(r - 3.2, C.image, C.reliquary, C.sleepers); },
+  { // Prozessionsweg zu zwei Sitzen, die niemand haben wollte
+    name: 'Halle der Abgelehnten Throne',
+    shape: (x) => { const a = x.spots[0]!, r = x.room; lay(x, floe(x, 0.98, 1.12)); C.apse(x, 1.1, 3.6); ways(x); plaza(x, 5.4); const p = polar(r, a, r.r * 0.4); C.tone(x, sdBox(p.x, p.z, 2.4, r.r * 0.46, a), G.stone, 0.8); C.tone(x, sdBox(p.x, p.z, 1.3, r.r * 0.42, a), G.tile, 0.5); splits(x, 2); },
+    dress: (x) => { const a = x.spot()!, r = x.room.r, m = x.mid(a + Math.PI); S.thrones(x.at(a, r - 4.6)); m.put('statue', -4.6, -7.2, Math.PI / 2); m.put('statue', 4.9, -6.8, -Math.PI / 2); m.put('statue_broken', -4.9, -4.2, 1.2); m.put('rubble', 4.7, -3.9, 0, { scale: 0.8 }); C.flank(x, 'pillar', r - 1.6, 4.1, 0.15); for (const e of C.mouths(x)) gateway(x.at(e, r - 0.4)); stand(x, 3.2, S.image, S.reliquary); fringe(x, 1); },
   },
-  { // eine kleine Sonne, an acht Ketten gelegt
+  { // eine kleine Sonne, an Ketten gelegt; ihr Siegel hat sich in den Boden gebrannt
     name: 'Die Gefesselte Sonne', core: 3,
-    shape: (x) => { lay(x, C.both(radial(x.room, x.spots[0]! , Array.from({ length: 12 }, (_, i) => x.room.r * (i % 2 ? 0.98 : 1.13))), sdCircle(x.room.x, x.room.z, x.room.r * 0.98))); rings(x, [x.room.r - 1.8, G.ash], [x.room.r - 3, G.stone]); x.c.paint(C.rays(x.room, 12, 5.2, 9.4, x.spots[0]), x.room, 11, G.corrupted); rings(x, [4.4, G.tile], [3.2, G.corrupted]); },
-    dress: (x) => { const a = x.spots[0]!, r = x.room.r; const m = x.mid(a); m.put('eclipse_shard', 0, 0, 0, { scale: 2 }); m.ring('crystal_violet', 4, 2.4, { scale: 0.7, light: false, every: (i) => (i % 2 ? 'crystal_violet' : 'crystal_blue') }); for (const t of C.free(x, 4, 0.62, 0.9)) pair(x.at(t, 7), 'chain_pillar', 1.7, 0, 0.3); x.scenes(r - 2.8, C.monoliths, C.prison, C.goneGate, C.lastStand); },
+    shape: (x) => { lay(x, floe(x, 0.96, 1.16)); C.apse(x, 0.8, 2.6, SOLID.ruin); C.tone(x, C.crag(x.c, x.room, 9.6, 11), G.stone, 0.9); ways(x); C.seal(x, 3.8, 8.4, 10); splits(x, 2); },
+    dress: (x) => { const m = x.mid(x.spots[0]!); m.put('eclipse_shard', 0, 0, 0, { scale: 2 }); x.c.light(x.room.x, x.room.z, '#ffd58a', 20, 13, 1, 0.1); for (const t of [0.6, 2.4, 4.3]) m.put('crystal_violet', Math.sin(t) * 2.3, Math.cos(t) * 2.3, 0, { scale: x.rng.range(0.5, 0.8), light: false });
+      for (const t of C.free(x, 4, 0.5, 0.9)) { x.at(t, 9.2).put('chain_pillar', 0, 0); if (Math.cos(t - BACK) > 0) C.moor(x, t + 0.3); } stand(x, 2.8, S.monoliths, S.prison, S.lastStand); fringe(x, 1); },
   },
 ];
 
-/** Umriss der Arena: Kreis mit zwei spitzen Augenwinkeln in Richtung `a` */
-const arena = (r: GenRoom, a: number) => C.both(sdCircle(r.x, r.z, r.r), C.lens(r, r.r * C.EYE, r.r * 0.9, a + Math.PI / 2));
+/** Umriss der Arena: gebrochene Scholle mit zwei spitzen Augenwinkeln in Richtung `a` */
+const lids = (r: GenRoom, a: number) => C.both(sdCircle(r.x, r.z, r.r), C.lens(r, r.r * C.EYE, r.r * 0.9, a + Math.PI / 2));
 const boss: RoomModule = {
   name: 'Das Auge, das nicht blinzelt',
-  shape: (x) => {
-    const r = x.room.r, a = C.eyeAxis(x.plan), c = x.c; lay(x, arena(x.room, a));
-    rings(x, [r - 0.6, G.tile], [r * 0.8, G.stone], [r * 0.7, G.tile], [r * 0.63, G.stone]); c.paint(C.rays(x.room, 16, 6.4, r * 0.62, a), x.room, r, G.corrupted); rings(x, [6.4, G.tile], [5.6, G.corrupted], [2.4, G.ash]);
-  },
+  shape: (x) => { const r = x.room.r, a = C.eyeAxis(x.plan); lay(x, C.both(floe(x, 0.98, 1.1, 15), lids(x.room, a)), G.dirt, 0.7); C.tone(x, C.crag(x.c, x.room, r * 0.8, r * 0.92, 17), G.stone, 1.1); ways(x, 2.4); C.seal(x, 4.6, r * 0.66, 13); splits(x, 3, 3, [a, a + Math.PI]); },
   dress: (x) => {
-    const r = x.room.r, a = C.eyeAxis(x.plan), away = (t: number, g: number) => !x.exits.some((e) => Math.abs(wrapAngle(e - t)) < g);
-    // In den Augenwinkeln stehen die Zwei und sehen einander an.
-    for (const k of [0, Math.PI]) { const s = x.at(a + k, r * 1.14); s.put('statue_giant', 0, 0, 0, { variant: k ? 1 : 0 }); pair(s, k ? 'crystal_violet' : 'crystal_blue', 3.6, 0.6, 0, { scale: 1.2 }); pair(s, 'brazier', 1.6, 3.1, 0, { light: '#c04bff' }); }
-    const n = 10; for (let i = 0; i < n; i++) {
-      const t = a + ((i + 0.5) / n) * TAU, s = x.at(t, r - 1.7); if (!away(t, 0.34)) continue;
-      if (!pair(s, 'monolith', 1.75, 0, 0.18)) continue; s.put('candles', 0, 0.2, 0, { light: false }); if (i % 2) s.put('rift', 0, -2.6, 0, { inSolid: true }); else s.put('eclipse_shard', 0, -3.6, 0, { inSolid: true, scale: 1.2 });
-      const g = x.at(t + Math.PI / n, r - 1.3); if (i % 5 !== 4 && away(t + Math.PI / n, 0.3)) g.put('chain_pillar', 0, 0);
+    const { c } = x, r = x.room.r, a = C.eyeAxis(x.plan);
+    // In den Augenwinkeln stehen die Zwei und sehen einander an; wer im Bild vorn stünde, ist gestürzt.
+    for (const k of [0, Math.PI]) { const s = x.at(a + k, r * 1.14), back = Math.cos(a + k - BACK) > 0; if (c.isFront(s.x, s.z)) { s.put('statue_broken', 0, 0.2, 0.3, { scale: 1.9 }); s.put('rubble', -1.9, 1.3); s.put('rubble', 1.7, 1.6, 2, { scale: 0.7 }); } else s.put('statue_giant', 0, 0, back ? 0.05 : -0.12, { variant: back ? 0 : 1, scale: back ? 1.1 : 0.94 }); C.druse(s.sub(back ? -3.7 : 3.5, 0.5), 1.3); s.put('brazier', -1.7, 3); s.put('brazier', 1.9, 3.3, 0, { light: false }); }
+    for (let i = 0; i < 11; i++) {
+      const t = a + ((i + 0.5) / 11) * TAU + x.rng.range(-0.08, 0.08), s = x.at(t, Math.min(wall(x, t), r * 1.04) - 1.6); if (!clearOf(x, t, 0.34)) continue; const back = Math.cos(t - BACK);
+      if (back < -0.3) { s.put('rubble', 0, 0.2); s.put('candles', 1.3, 0.3, 0, { light: false }); continue; }
+      if (i % 3 === 2) C.moor(x, t); else if (pair(s, 'monolith', 1.7, 0, 0.18, { scale: x.rng.range(0.9, 1.2) })) { s.put('candles', 0.2, 0.3, 0, i % 2 ? {} : { light: false }); if (i % 2) s.put('rift', 0, -2.4, 0, { inSolid: true }); }
     }
+    fringe(x, 1, 6);
   },
 };
 
-/** Umriss der Nebeninseln; wo eine Kammer anschließt, bleibt die Kante schlicht. */
-const isle = (n: number, floor: (x: RoomCtx) => void): RoomModule['shape'] => (x) => { lay(x, x.room.type === 'puzzle' ? ngon(x.room, 16, x.room.r + 0.3) : plate(x, n, n < 8 ? 1.2 : 1.12)); floor(x); };
-const moon = (x: RoomCtx) => { const a = x.spots.length > 2 ? x.spots[x.spots.length - 1] : undefined; C.bite(x, a, x.room.r * 1.12, x.room.r * 0.5); };
-/** Szenen auf den freien Richtungen, die noch Rand unter sich haben */
-const around = (x: RoomCtx, d: number, ...l: Parameters<RoomCtx['scenes']>[1][]) => { let i = 0; for (const f of l) { let a = x.spot(); while (a !== undefined && !x.c.open(...xy(C.polar(x.room, a, d)))) a = x.spot(); if (a === undefined) return i; f(x.at(a, d)); i++; } return i; };
-const xy = (p: Pt): [number, number] => [p.x, p.z];
+/** Umriss der Nebenschollen; wo eine Kammer anschließt, bleibt die Kante knapp. */
+const isle = (floor: (x: RoomCtx) => void): RoomModule['shape'] => (x) => { const pz = x.room.type === 'puzzle'; lay(x, pz ? floe(x, 0.92, 1.03, 14) : floe(x, 0.94, 1.24), G.dirt, pz ? 0 : 0.5); ways(x, 1.6); floor(x); if (!pz) splits(x, 1, 2.2); };
+const moon = (x: RoomCtx) => { if (x.spots.length > 2) C.bite(x, x.spots[x.spots.length - 1], x.room.r * 1.14, x.room.r * 0.46); };
 
 const sides: RegionGen['sides'] = {
   treasure: [
-    { name: 'Strandgut der Welten', shape: isle(7, (x) => { rings(x, [x.room.r - 2.6, G.ash]); moon(x); }), dress: (x) => { around(x, x.room.r - 3, C.flotsam, C.flotsam); x.mid().litter(['bones', 'rubble'], 5, 5, 0, 0, { collide: 0 }); } },
-    { name: 'Versiegeltes Reliquiar', shape: isle(8, (x) => { rings(x, [x.room.r - 1.6, G.tile], [4.6, G.stone], [3, G.tile]); C.apse(x, x.spots[0]!, 0.8, 2.5); }), dress: (x) => { around(x, x.room.r - 3, C.reliquary, C.image); C.flank(x, 'pillar', x.room.r - 1.5, 3.4); } },
-    { name: 'Hort der leeren Hände', shape: isle(6, (x) => { rings(x, [x.room.r - 2, G.tile]); C.eyeInlay(x.c, x.room, 5, x.spots[0]!); }), dress: (x) => { around(x, x.room.r - 2.8, C.sleepers, C.monoliths); C.flank(x, 'obelisk', x.room.r - 1.5, 3.5); } },
+    { name: 'Strandgut der Welten', shape: isle((x) => { x.mid().paint(4.4, G.ash, 1.8, 1, 1); moon(x); }), dress: (x) => { stand(x, 3, S.flotsam, S.flotsam); fringe(x, 1, 6, ['rubble', 'crate', 'barrel', 'rock']); } },
+    { name: 'Versiegeltes Reliquiar', shape: isle((x) => { plaza(x, 5.2); C.apse(x, 1, 2.5); }), dress: (x) => { stand(x, 3, S.reliquary, S.image); C.flank(x, 'pillar', x.room.r - 1.5, 3.4, 0.4); fringe(x, 1, 3); } },
+    { name: 'Hort der Leeren Hände', shape: isle((x) => { plaza(x, 4.4, 0.6, -0.4); vein(x, x.spots[0]! + 0.5, x.room.r, 1.5); }), dress: (x) => { stand(x, 2.8, S.sleepers, S.monoliths); fringe(x, 1, 4); } },
   ],
-  shrine: [{ name: 'Schrein der Zwillingsmonde', shape: isle(12, (x) => { const m = x.mid(x.spots[0]!); rings(x, [x.room.r - 1.4, G.tile], [x.room.r - 2.6, G.stone]); for (const k of [-1, 1]) { m.paint(2.6, k < 0 ? G.moss : G.corrupted, 0, k * 2.9, 0); m.paint(1.3, G.tile, 0, k * 2.9, 0); } }), dress: (x) => { twinLight(x.at(x.spots[0]!, x.room.r - 1.6), 3.4, 0); const b = C.free(x, 2, 0.5, 1.2)[1]; if (b !== undefined) pair(x.at(b, x.room.r - 1.4), 'statue', 1.5, 0, 0.3); C.flank(x, 'pillar_broken', x.room.r - 1.5, 3.4); } }],
+  shrine: [{ name: 'Schrein der Zwillingsmonde', shape: isle((x) => { const m = x.mid(x.spots[0]!); for (const [k, g] of [[-1, 2.5], [1, 1.9]] as const) { const p = m.w(k * 2.7, k * 0.5); C.tone(x, sdCircle(p.x, p.z, g + 0.9), G.stone, 0.5); C.tone(x, sdCircle(p.x, p.z, g), k < 0 ? G.tile : G.moss); } C.apse(x, 0.9, 2.4); }), dress: (x) => { const b = C.free(x, 3, 0.5, 1)[1]; if (b !== undefined) pair(x.at(b, x.room.r - 1.4), 'statue', 1.5, 0, 0.3); fringe(x, 2, 4, ['pillar_broken', 'rubble', 'rubble']); } }],
   event: [
-    { name: 'Kanzel über dem Nichts', shape: isle(6, (x) => { C.eyeInlay(x.c, x.room, 5.6, x.spots[0]! + Math.PI / 2); }), dress: (x) => { around(x, x.room.r - 2.8, C.goneGate, C.monoliths); C.flank(x, 'obelisk', x.room.r - 1.5, 3.5); } },
-    { name: 'Halbmond der Stimmen', shape: isle(14, (x) => { rings(x, [x.room.r - 1.4, G.tile], [x.room.r - 2.6, G.stone], [3, G.corrupted], [2, G.stone]); moon(x); }), dress: (x) => { around(x, x.room.r - 2.8, C.image, C.boundRift); x.rim(8, x.room.r - 1.1, (s, i) => s.put(i % 2 ? 'rune_stone' : 'candles', 0, 0)); } },
-    { name: 'Hof der Wartenden', shape: isle(8, (x) => { rings(x, [x.room.r - 2.2, G.tile], [4, G.corrupted], [3, G.tile]); }), dress: (x) => { x.rim(10, x.room.r - 1.4, (s, i) => s.put(i % 2 ? 'statue' : 'statue_broken', 0, 0), 0.5); around(x, x.room.r - 2.8, C.sleepers); } },
+    { name: 'Kanzel über dem Nichts', shape: isle((x) => { plaza(x, 4.6); vein(x, x.exits[0]! + 2.4, x.room.r, 2); }), dress: (x) => { stand(x, 2.8, S.goneGate, S.monoliths); C.flank(x, 'obelisk', x.room.r - 1.5, 3.5, 0.4); fringe(x, 1, 4); } },
+    { name: 'Halbmond der Stimmen', shape: isle((x) => { plaza(x, 3.8, -0.5, 0.5); moon(x); }), dress: (x) => { stand(x, 2.8, S.image, S.boundRift); fringe(x, 1, 6, ['rune_stone', 'rubble', 'urn']); } },
+    { name: 'Hof der Vergessenen Gäste', shape: isle((x) => { plaza(x, 4.8); C.apse(x, 1.1, 2.4); }), dress: (x) => { stand(x, 2.8, S.waiting, S.sleepers); C.flank(x, 'statue', x.room.r - 1.5, 3.5, 0.2); fringe(x, 1, 4, ['statue_broken', 'rubble', 'rubble']); } },
   ],
-  merchant: [{ name: 'Letzter Stand vor dem Nichts', shape: isle(8, (x) => { rings(x, [x.room.r - 2, G.dirt], [3.6, G.tile]); }), dress: (x) => { around(x, x.room.r - 3, C.flotsam, C.expedition); C.flank(x, 'lantern', x.room.r - 1.3, 3.2); } }],
-  puzzle: [{ name: 'Uhrwerk der stillen Zeiger', shape: isle(16, (x) => { rings(x, [x.room.r - 1.2, G.tile], [x.room.r - 2.4, G.stone], [5.4, G.corrupted], [4.4, G.tile]); const a = x.spots[0]!; for (const [t, l] of [[0, 2], [2.1, 1.4]] as const) { const p = C.polar(x.room, a + t, l); C.tone(x, sdBox(p.x, p.z, 0.75, l, a + t), G.corrupted); } }), dress: (x) => { for (const t of C.free(x, 6, 0.5, 0.75)) x.at(t, x.room.r - 0.9).put('obelisk', 0, 0); x.rim(12, x.room.r - 0.9, (s, i) => s.put(i % 3 ? 'urn' : 'rune_stone', 0, 0, 0, { scale: 0.9 }), 0.5); } }],
+  merchant: [{ name: 'Letzter Stand vor der Leere', shape: isle((x) => { plaza(x, 4.2); C.apse(x, 0.8, 2.2, SOLID.ruin); }), dress: (x) => { stand(x, 3, S.flotsam, S.expedition); C.flank(x, 'lantern', x.room.r - 1.3, 3.2, 0.2); fringe(x, 0, 5, ['crate', 'barrel', 'rubble', 'urn']); } }],
+  puzzle: [{ name: 'Uhrwerk der Angehaltenen Stunde', shape: isle((x) => { plaza(x, 6); const a = x.spots[0]!; for (const [t, l] of [[0, 2.4], [2.1, 1.6]] as const) { const p = polar(x.room, a + t, l); C.tone(x, sdBox(p.x, p.z, 0.75, l, a + t), G.ash); } }), dress: (x) => { for (const t of C.free(x, 5, 0.5, 0.75)) x.at(t, x.room.r - 1).put('obelisk', 0, 0, 0, { scale: x.rng.range(0.8, 1.15) }); fringe(x, 1, 5, ['urn', 'rune_stone', 'rubble']); } }],
 };
 
-/** Trümmerinseln in der Leere, weit weg von allem Begehbaren. Das Auge zieht sie an: Splitter zeigen auf den Boss. */
+/** Trümmerschollen in der Leere, weit weg von allem Begehbaren. Das Auge zieht sie an: Splitter zeigen auf den Boss. */
 function islands(c: MapCanvas, p: Plan) {
-  const spots: { x: number; z: number; s: number }[] = [], done: { x: number; z: number; r: number }[] = [], b = p.boss; let forts = 0;
-  for (let z = 10; z < p.h - 8; z += 7) for (let x = 10; x < p.w - 8; x += 7) { const q = { x: x + c.rng.range(-2, 2), z: z + c.rng.range(-2, 2) }, s = Math.min(C.gap(p, q.x, q.z) - 5.5, q.x - 4, q.z - 4, p.w - 4 - q.x, p.h - 4 - q.z, dist(q.x, q.z, b.x, b.z) - b.r - 22); if (s > 4) spots.push({ ...q, s }); }
+  const spots: { x: number; z: number; s: number }[] = [], done: { x: number; z: number; r: number }[] = [], b = p.boss;
+  for (let z = 9; z < p.h - 7; z += 7) for (let x = 9; x < p.w - 7; x += 7) { const q = { x: x + c.rng.range(-2, 2), z: z + c.rng.range(-2, 2) }, s = Math.min(C.gap(p, q.x, q.z) - 5, q.x - 3, q.z - 3, p.w - 3 - q.x, p.h - 3 - q.z, dist(q.x, q.z, b.x, b.z) - b.r - 20); if (s > 3) spots.push({ ...q, s }); }
   for (const q of c.rng.shuffle(spots).sort((m, n) => Number(n.s > 9) - Number(m.s > 9))) {
-    if (done.length >= 10) return; let r = Math.min(q.s, c.rng.range(5, 13)); for (const o of done) r = Math.min(r, dist(o.x, o.z, q.x, q.z) - o.r - 8); if (r < 4) continue;
+    if (done.length >= 17) return; let r = Math.min(q.s, c.rng.range(4, 12)); for (const o of done) r = Math.min(r, dist(o.x, o.z, q.x, q.z) - o.r - 5); if (r < 3) continue;
     done.push({ x: q.x, z: q.z, r }); const pull = Math.atan2(b.x - q.x, b.z - q.z);
-    if (r > 7.5 && forts < 2 && c.rng.chance(0.5)) { // Ringfestung: Mauerkreis mit Kern, zwei Breschen
-      forts++; const rot = c.rng.range(0, 3); c.tint(sdCircle(q.x, q.z, r), q, r + 1, SOLID.wall); c.tint(sdCircle(q.x, q.z, r - 2.4), q, r, SOLID.void); c.tint(sdBox(q.x, q.z, 1.6, r + 1, rot), q, r + 2, SOLID.void); c.tint(ngon(q, 6, r - 4.8, rot), q, r, SOLID.ruin);
-    } else if (r > 6 && c.rng.chance(0.4)) { // geborstenes Auge: zwei Felslider um einen gemauerten Kern
-      const rot = pull + Math.PI / 2; c.tint(C.lens(q, r, r * 0.62, rot), q, r + 1, SOLID.cliff); c.tint(C.lens(q, r + 1, r * 0.3, rot), q, r + 2, SOLID.void); c.tint(sdCircle(q.x, q.z, r * 0.2), q, r, SOLID.ruin);
+    if (r > 7 && c.rng.chance(0.55)) { // Palaststück: Scholle, auf deren Rückseite noch zwei Mauerzüge im Winkel stehen
+      const rot = BACK + c.rng.range(-0.5, 0.5), w = polar(q, rot, r * 0.42); c.tint(C.crag(c, q, r * 0.56, r * 1.05, 7), q, r + 2, SOLID.ruin, 0.4);
+      c.tint(sdBox(w.x, w.z, r * 0.55, 1.1, rot), w, r, SOLID.wall, 0.5); const v = polar(w, rot + Math.PI / 2, r * 0.5), u = polar(v, rot + Math.PI, r * 0.3); c.tint(sdBox(u.x, u.z, 1, r * 0.34, rot), u, r, SOLID.wall, 0.5);
+      for (let i = 0; i < 2; i++) { const e = polar(q, rot + Math.PI + c.rng.range(-1, 1), r * 1.05); c.tint(C.crag(c, e, 0.8, 1.9, 6), e, 3, SOLID.ruin); }
     } else { // langer Splitter, dem kleinere vorausfliegen
-      const v = (at: Pt, m: number) => radial(at, pull, [1, 0.5, 0.42, 0.72, 0.5, 0.4].map((k) => k * m * c.rng.range(0.85, 1)));
-      const o = C.polar(q, pull, -r * 0.22); c.tint(v(o, r * 0.95), o, r + 1, c.rng.chance(0.7) ? SOLID.cliff : SOLID.ruin);
-      const e = C.polar(q, pull + 0.35, r * 0.8); c.tint(v(e, r * 0.32), e, r, SOLID.cliff);
+      const o = polar(q, pull, -r * 0.22), e = polar(q, pull + c.rng.range(-0.4, 0.4), r * 0.85); c.tint(C.shard(c, o, pull, r * 0.95), o, r + 1, c.rng.chance(0.75) ? SOLID.cliff : SOLID.ruin, 0.4); c.tint(C.shard(c, e, pull, r * 0.32), e, r, SOLID.cliff);
     }
   }
 }
-/** Lider: zwei gebrochene Mauerschalen zeichnen das Auge um die Arena nach. */
+/** Lider: gebrochene Mauerzüge zeichnen das Auge hinter und neben der Arena nach; vorn bleibt der Blick in die Tiefe frei. */
 function eyelids(c: MapCanvas, p: Plan) {
-  const b = p.boss, a = C.eyeAxis(p), sd = arena(b, a); for (const [off, th, fill, cuts] of [[7, 1.3, SOLID.wall, 6], [13.5, 1.7, SOLID.ruin, 4]] as const) {
+  const b = p.boss, sd = lids(b, C.eyeAxis(p)); for (const [off, th, fill, salt] of [[8, 1.5, SOLID.wall, 71], [14, 2.4, SOLID.cliff, 72]] as const) {
     const hit = new Set<number>();
-    c.each((x, z) => Math.abs(sd(x, z) - off) - th, b, b.r * C.EYE + off + 4, 0, (i, x, z) => { const t = ((Math.atan2(x - b.x, z - b.z) - a) / TAU) * cuts; if ((Math.abs(t - Math.round(t)) * TAU * (b.r + off)) / cuts > 2.2 && C.gap(p, x, z, b) > 4.5) hit.add(i); });
-    while (hit.size) { // nur zusammenhängende Bögen, keine Krümel
-      const stack = [hit.values().next().value!], arc: number[] = []; hit.delete(stack[0]!);
-      while (stack.length) { const i = stack.pop()!; arc.push(i); for (const n of [i - 1, i + 1, i - c.w, i + c.w, i - c.w - 1, i - c.w + 1, i + c.w - 1, i + c.w + 1]) if (hit.delete(n)) stack.push(n); }
-      if (arc.length > 26) for (const i of arc) c.fill[i] = fill;
+    c.each((x, z) => Math.abs(sd(x, z) - off - (c.noise(x, z, 9, salt) - 0.5) * 4) - th * (0.5 + c.noise(x, z, 5, salt + 2)), b, b.r * C.EYE + off + 6, 0.4, (i, x, z) => { if ((x - b.x + z - b.z) * 0.7071 < b.r * 0.45 && c.noise(x, z, 7, salt + 4) < 0.62 && C.gap(p, x, z, b) > 4.5) hit.add(i); });
+    while (hit.size) { // nur zusammenhängende Stücke, keine Krümel
+      const stack = [hit.values().next().value!], part: number[] = []; hit.delete(stack[0]!);
+      while (stack.length) { const i = stack.pop()!; part.push(i); for (const n of [i - 1, i + 1, i - c.w, i + c.w]) if (hit.delete(n)) stack.push(n); }
+      if (part.length > 12) for (const i of part) c.fill[i] = fill;
+    }
+  }
+}
+/** Felsvorsprünge an langen Brücken: brechen die gerade Kante und tragen Ketten, Kristalle oder nur Bruch. */
+function plan(p: Plan, c: MapCanvas) {
+  for (const l of p.links) {
+    const m = C.pulpit(p, l), list: Ledge[] = []; if (m) pulpits.set(l, m); ledges.set(l, list); if (l.kind === 'secret') continue;
+    for (let i = 3 + c.rng.int(0, 2); i < l.pts.length - 2; i += c.rng.int(4, 6)) {
+      const q = l.pts[i]!, u = l.pts[i - 1]!, v = l.pts[i + 1]!; if ([l.a, l.b].some((r) => dist(r.x, r.z, q.x, q.z) < r.r * (r === p.boss ? 1.5 : 1.2) + 7) || (m && dist(m.x, m.z, q.x, q.z) < 9)) continue;
+      const side = Math.atan2(v.x - u.x, v.z - u.z) + (c.rng.chance(0.5) ? 1 : -1) * (Math.PI / 2), at = polar(q, side, l.width / 2 + 0.7); if (p.links.some((k) => k !== l && C.touches(k, at, 9)) || p.rooms.some((r) => dist(r.x, r.z, at.x, at.z) < r.r + 6)) continue;
+      list.push({ ...at, rot: side + Math.PI, back: Math.cos(side - BACK) > -0.1 });
     }
   }
 }
 
 export const citadel: RegionGen = {
   glow: ['#ffd58a', '#d24bd8'],
-  route: 'straight', base: SOLID.void, ground: G.stone, gate: 'veil', fights, keys, boss, sides,
-  land(c, p) { islands(c, p); eyelids(c, p); for (const l of p.links) { const m = C.pulpit(p, l); if (m) pulpits.set(l, m); } },
+  route: 'straight', base: SOLID.void, ground: G.dirt, gate: 'veil', fights, keys, boss, sides,
+  land(c, p) { islands(c, p); eyelids(c, p); plan(p, c); },
   // Nur der Kern: Umriss und Boden bestimmt der gezogene Baustein.
-  room(c, r) { c.carve(sdCircle(r.x, r.z, r.r * 0.86), r, r.r + 1, G.stone, 0, r.id + 1); },
+  room(c, r) { c.carve(sdCircle(r.x, r.z, r.r * 0.82), r, r.r + 1, G.dirt, 0, r.id + 1); },
   link(c, l) {
-    c.carvePath(l.pts, l.width / 2, l.kind === 'main' ? G.stone : l.kind === 'side' ? G.ash : G.corrupted); c.paintPath(l.trail, l.kind === 'main' ? 1.8 : 1.1, l.kind === 'main' ? G.tile : l.kind === 'side' ? G.stone : G.corrupted);
-    const m = pulpits.get(l); if (m) { const n = l.pts.indexOf(m), a = l.pts[n - 1]!, b = l.pts[n + 1]!, rot = Math.atan2(b.x - a.x, b.z - a.z); c.carve(ngon(m, 8, 5.3, rot + Math.PI / 8), m, 7, G.stone); C.eyeInlay(c, m, 4.6, rot); }
+    // Hauptbrücken sind gebaut, Seitenwege Felsgrate mit einer Plattenspur, Geheimgänge nur ein Riss, dem man folgt.
+    const bent = (k: number): Pt[] => l.trail.map((q) => ({ x: q.x + (c.noise(q.x, q.z, 5, 63) - 0.5) * k, z: q.z + (c.noise(q.x, q.z, 5, 64) - 0.5) * k }));
+    if (l.kind === 'main') { c.carvePath(l.pts, l.width / 2, G.stone, 0.45); c.paintPath(bent(1), 1.3, G.tile, 0.5); } else if (l.kind === 'side') { c.carvePath(l.pts, 2.4, G.dirt); c.carvePath(l.pts, l.width / 2, G.dirt, 0.35); c.paintPath(bent(2), 1.2, G.stone, 0.5); } else { c.carvePath(l.pts, l.width / 2, G.ash); c.paintPath(bent(3), 0.6, G.corrupted); }
+    for (const q of ledges.get(l) ?? []) c.carve(C.crag(c, q, 1.7, 2.6, 7), q, 4, G.dirt, 0.3);
+    const m = pulpits.get(l); if (m) { const own = (sd: (x: number, z: number) => number, g: number) => c.paint(sd, m, 7, g, 0.6); c.carve(C.crag(c, m, 4.7, 6.2, 10), m, 8, G.dirt, 0.4); own(C.crag(c, m, 3.6, 4.6), G.stone); own(C.crag(c, m, 2.2, 3), G.tile); }
   },
   start: {
-    name: 'Schwelle ohne Schatten', shape: (x) => { lay(x, plate(x, 8, 1.1)); rings(x, [x.room.r - 0.8, G.tile], [x.room.r - 2.2, G.stone], [5, G.tile], [4, G.stone], [2, G.corrupted], [1, G.tile]); },
-    dress: (x) => { const r = x.room.r; C.archways(x, r - 0.4); const b = x.at(x.spots[0]!, r - 1.4); pair(b, 'statue', 1.6, 0); b.put('rift', 0, -2.4, 0, { inSolid: true }); pair(b, 'candles', 2.9, 0.4); C.flank(x, ['crystal_blue', 'crystal_violet'], r - 1.7, 3.7); const t = x.spots[1]; if (t !== undefined) pair(x.at(t, r - 1.5), 'gravestone', 0.8, 0); x.rim(10, r - 1, (s, i) => s.put(i % 2 ? 'pillar_broken' : 'urn', 0, 0), 0.5); },
+    name: 'Schwelle ohne Schatten', shape: (x) => { lay(x, floe(x, 0.98, 1.16)); C.apse(x, 1, 3); ways(x, 2); plaza(x, 6.4); vein(x, x.spots[0]!, x.room.r + 1, x.room.r - 3.4); splits(x, 2, 2.4); },
+    dress: (x) => { const r = x.room.r, b = x.at(x.spots[0]!, r - 1.4); for (const e of C.mouths(x)) gateway(x.at(e, r - 0.4)); b.put('statue', -1.7, 0, 0.05, { scale: 1.1 }); b.put('statue_broken', 1.8, -0.2, -0.3); b.put('rift', 0, -2.2, 0, { inSolid: true }); b.put('candles', -3, 0.4); b.put('candles', 2.7, 0.7, 0, { light: false }); C.flank(x, ['pillar', 'pillar_broken'], r - 1.5, 3.8, 0); const t = x.spots[1]; if (t !== undefined) pair(x.at(t, r - 1.5), 'gravestone', 0.8, 0); fringe(x, 2, 6, ['rubble', 'urn', 'pillar_broken']); },
   },
   camp: {
-    name: 'Rast im Windschatten der Welt', shape: (x) => { lay(x, plate(x, 9, 1.08)); C.apse(x, x.spots[0]!, 0.9, 3, SOLID.ruin); rings(x, [x.room.r - 1.8, G.tile], [5.4, G.dirt]); },
-    dress: (x) => { x.scenes(x.room.r - 2.7, C.expedition, C.sleepers); C.flank(x, 'lantern', x.room.r - 1.2, 3.4); },
+    name: 'Rast im Windschatten der Welt', shape: (x) => { lay(x, floe(x, 0.96, 1.16)); C.apse(x, 1.3, 3.4, SOLID.cliff); ways(x, 1.6); x.mid().paint(4.6, G.ash, 1.4); splits(x, 1, 2.2); },
+    dress: (x) => { stand(x, 2.7, S.expedition, S.sleepers); C.flank(x, 'lantern', x.room.r - 1.2, 3.4, 0.25); fringe(x, 1, 5, ['rubble', 'crate', 'rock']); },
   },
   secret: {
-    name: 'Kammer der ersten Erinnerung', shape: (x) => { lay(x, plate(x, 7, 1.24)); C.eyeInlay(x.c, x.room, 5, x.spots[0]! + Math.PI / 2); },
-    dress: (x) => { const a = x.spots[0]!, r = x.room.r; for (const k of [-1, 1]) x.at(a + k * 1.15, r - 0.5).put('statue', 0, 0, 0, { variant: k < 0 ? 0 : 1 }); for (const k of [-1, 1]) x.at(a + k * 1.85, r - 0.5).put(k < 0 ? 'crystal_violet' : 'crystal_blue', 0, 0); x.rim(9, r - 0.4, (s, i) => s.put('candles', 0, 0, 0, i % 4 ? { light: false } : {}), 0.6); },
+    name: 'Kammer der Ersten Erinnerung', shape: (x) => { lay(x, floe(x, 1, 1.26, 9)); C.apse(x, 1.2, 2.2); plaza(x, 3.8); vein(x, x.exits[0]!, x.room.r * 1.1, 1.5); },
+    dress: (x) => { const a = x.spots[0]!, r = x.room.r; x.at(a - 1.1, r - 0.6).put('statue', 0, 0); x.at(a + 1.2, r - 0.4).put('statue', 0, 0, 0.3, { scale: 0.9, variant: 1 }); C.druse(x.at(a + 1.95, r - 0.6), 0.9); for (const t of [-1.7, 0.75, 2.4]) if (clearOf(x, a + t, 0.5)) x.at(a + t, r - 0.6).put('candles', 0, 0, 0, t > 0 ? { light: false } : {}); fringe(x, 0, 4, ['urn', 'rubble']); },
   },
   wayside(s, l, i, side, half) {
-    const c = s.c, out = (d: number, z: number) => { const q = s.w(side * d, z); return c.inside(q.x, q.z) && !c.open(q.x, q.z); }, m = pulpits.get(l), hang = { inSolid: true };
-    if (m && dist(m.x, m.z, s.x, s.z) < 5.5) return;
-    if (l.kind === 'secret') { if (i % 2 && (i % 4 === 1 ? side > 0 : side < 0) && out(half + 1.4, 0)) s.put('eclipse_shard', side * (half + 1.3), 0, 0, { ...hang, scale: 0.6 }); return; }
-    // Geländer: auf Hauptbrücken fast geschlossen, auf Stegen nur noch einseitig
-    for (const z of [-1.5, 1.5]) if (out(half + 1, z) && (l.kind === 'main' ? s.rng.chance(0.88) : (i % 2 ? 1 : -1) === side)) s.put('bridge_rail', side * (half + 0.2), z, Math.PI / 2, hang);
-    if (!out(half + 2, 0)) return;
-    if (l.kind === 'main' && i % 4 === 1) s.put(side < 0 ? 'crystal_blue' : 'crystal_violet', side * (half + 1.5), 0, 0, { ...hang, scale: 1.1 });
-    else if (l.kind === 'side' && i % 7 === 3 && side > 0) s.put('eclipse_shard', half + 2, 0, 0, hang);
+    const c = s.c, out = (d: number, z: number) => { const q = s.w(side * d, z); return c.inside(q.x, q.z) && !c.open(q.x, q.z); }, m = pulpits.get(l); if (l.kind === 'secret' || (m && dist(m.x, m.z, s.x, s.z) < 6.5)) return;
+    // Geländer in Stücken: ganze Abschnitte sind in die Tiefe gebrochen, auf Graten steht nur selten eines.
+    for (const z of [-1.5, 1.5]) { const q = s.w(side * half, z); if (out(half + 1, z) && c.noise(q.x, q.z, 7, 73) < (l.kind === 'main' ? 0.62 : 0.26)) s.put('bridge_rail', side * (half + 0.1), z, Math.PI / 2 + s.rng.range(-0.05, 0.05), { inSolid: true }); }
+    if (l.kind === 'main' && i % 5 === 2 && side > 0 && out(half + 2, 0)) { const q = s.w(half + 1.6, 0); c.light(q.x, q.z, '#ffd58a', 9, 9, 0.3, 0.06); }
   },
   finish(c, p) {
-    // Bordkante: dunkler Saum, damit Inseln sich klar von der Leere lösen
-    for (let z = 3; z < c.h - 3; z++) for (let x = 3; x < c.w - 3; x++) { const i = z * c.w + x; if (!c.solid[i] && c.owner[i] && (c.solid[i - 1] || c.solid[i + 1] || c.solid[i - c.w] || c.solid[i + c.w])) c.ground[i] = G.ash; }
-    // Verderbnis und Verfall nur auf den Inseln, Brückenbeläge bleiben lesbar
-    for (let i = 0; i < c.ground.length; i++) if (c.owner[i] && c.owner[i] !== p.boss.id + 1 && c.owner[i] !== p.start.id + 1 && c.ground[i] === G.stone) { const x = i % c.w, z = (i / c.w) | 0; if (c.noise(x, z, 9, 41) > 0.9) c.ground[i] = G.corrupted; else if (c.noise(x, z, 8, 42) > 0.88) c.ground[i] = G.ash; }
-    scatter(c, 3.2, 0.3, 7, 43, ['rubble', 'rubble', 'bones'], (g) => g === G.ash || g === G.stone, [0.4, 0.8]);
-    // Auf jeder Kanzel stehen zwei Gestalten einander gegenüber, dazwischen führt der Weg hindurch
-    for (const l of p.links) { const m = pulpits.get(l); if (!m) continue; const n = l.pts.indexOf(m), a = l.pts[n - 1]!, b = l.pts[n + 1]!, s = new Stage(c, c.rng, m.x, m.z, Math.atan2(b.x - a.x, b.z - a.z)); for (const lz of [0, 0.6, -0.6, 1.2, -1.2]) if (pair(s, 'statue', l.width / 2 + 0.4, lz, Math.PI / 2, { scale: 0.9 })) break; }
-    // Splitter, die neben den Inseln in der Leere treiben
+    const calm = new Set(p.rooms.filter((r) => r === p.boss || r.name === 'Die Gefesselte Sonne').map((r) => r.id + 1)); // Bodensiegel bleiben sauber
+    for (const l of p.links) {
+      (ledges.get(l) ?? []).forEach((q, i) => { const s = new Stage(c, c.rng, q.x, q.z, q.rot); if (!q.back) s.litter(['rubble', 'rock'], 3, 1.2, 0, -0.3, { scale: 0.7 }); else if (i % 2 === (l.kind === 'main' ? 0 : 1)) { s.put('chain_pillar', 0, -0.4); s.litter(['rubble'], 2, 1.5, 0, 0, FLAT); } else C.druse(s.sub(0, -0.5), 1); });
+      // Auf jeder Kanzel stehen zwei Gestalten einander gegenüber, dazwischen führt der Weg hindurch
+      const m = pulpits.get(l); if (!m) continue; const n = l.pts.indexOf(m), a = l.pts[n - 1]!, b = l.pts[n + 1]!, s = new Stage(c, c.rng, m.x, m.z, Math.atan2(b.x - a.x, b.z - a.z));
+      for (const lz of [0, 0.6, -0.6, 1.2, -1.2]) if (pair(s, 'statue', l.width / 2 + 0.4, lz, Math.PI / 2)) break; s.litter(['rubble'], 3, 4.4, 0, 0, FLAT);
+    }
+    focus(c, p, G.dirt, (r) => (r.slot === 'secret' ? { kind: 'statue', size: 0.8, scale: 1.4 } : r.id % 2 ? { kind: 'monolith', size: 1.1, scale: 1.1 } : { kind: 'obelisk', size: 0.7, scale: 1.5 })); lowFront(c);
+    for (let z = 3; z < c.h - 3; z++) for (let x = 3; x < c.w - 3; x++) {
+      const i = z * c.w + x; if (c.solid[i]) continue; const g = c.ground[i]!, own = c.owner[i]!, rim = (d: number) => c.solid[i - d] || c.solid[i + d] || c.solid[i - c.w * d] || c.solid[i + c.w * d], hem = own > 0 && (rim(1) || (rim(2) && c.noise(x, z, 3.4, 44) > 0.5));
+      // Bordkante: bröckelnder Saum, damit Schollen sich klar von der Leere lösen
+      if (hem) { if (g !== G.corrupted) c.ground[i] = G.ash; }
+      // Fehlende Platten in Wegen und Plätzen; große, ruhige Flecken aus Kruste auf dem nackten Fels
+      else if ((g === G.stone || g === G.tile) && !calm.has(own)) { if (c.noise(x, z, 3.6, 41) > (g === G.tile ? 0.84 : 0.79)) c.ground[i] = g === G.tile ? G.stone : G.dirt; }
+      else if (g === G.dirt && own > 0 && !calm.has(own) && c.noise(x, z, 11, 42) > 0.6) c.ground[i] = G.moss;
+    }
+    // Eingeschlossene Löcher zwischen Mauer und Scholle mit Schutt füllen, sonst wirken sie wie Pixelfehler
+    for (let z = 4; z < c.h - 4; z++) for (let x = 4; x < c.w - 4; x++) { const i = z * c.w + x, shut = (d: number) => c.fill[i + d] !== SOLID.void || c.fill[i + 2 * d] !== SOLID.void; if (c.fill[i] === SOLID.void && c.solid[i] && shut(1) && shut(-1) && shut(c.w) && shut(-c.w)) c.fill[i] = SOLID.ruin; }
+    scatter(c, 3.4, 0.3, 7, 43, ['rubble', 'rubble', 'bones'], (g) => g === G.ash, [0.4, 0.8]);
+    // Splitter, die neben den Schollen in der Leere treiben
     for (let z = 6; z < c.h - 6; z += 7) for (let x = 6; x < c.w - 6; x += 7) {
       const q = { x: x + c.rng.range(0, 6), z: z + c.rng.range(0, 6) }, i = c.idx(q.x, q.z); if (!c.solid[i] || c.fill[i] !== SOLID.void || !c.rng.chance(0.4)) continue;
       const d = C.gap(p, q.x, q.z); if (d > 2.5 && d < 6) c.prop(c.rng.pick(['rock', 'rock_large', 'rubble', 'obsidian']), q.x, q.z, { inSolid: true, scale: c.rng.range(0.6, 1.1) });

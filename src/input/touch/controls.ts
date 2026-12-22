@@ -7,14 +7,15 @@ import { DODGE } from '../../sim/combat/actions';
 import { nearestInteractable } from '../../sim/world/interactables';
 import { h, setClass, setStyle } from '../../ui/core/dom';
 import type { Deck } from '../deck';
+import { abilityIn, type CastSlot as Cast, type Kit } from '../kit';
 import { ActionPill, AimRing, TouchButton } from './buttons';
 import { TOUCH_IDS, roomTowards, touchLayout, type TouchId, type TouchLayout } from './layout';
 import { Stick } from './stick';
 import { Surface } from './surface';
 
 /** Halten der Angriffstaste bis zum schweren Angriff */ export const HEAVY_MS = 320;
+/** Abstand, in dem ein noch nicht angenommener schwerer Angriff wiederholt wird */ const HEAVY_RETRY = 180, HEAVY_PATIENCE = 1100;
 const AIM_REACH = 92, REVIVE_RANGE = 2.2, FLICK = 34;
-type Cast = 'a1' | 'a2' | 'a3' | 'a4' | 'ult' | 'special';
 const CAST_BIT: Record<Cast, number> = { a1: BTN.a1, a2: BTN.a2, a3: BTN.a3, a4: BTN.a4, ult: BTN.ult, special: BTN.special };
 const isCast = (id: TouchId): id is Cast => id in CAST_BIT;
 interface Press { btn: TouchButton; pointer: number; t0: number; x0: number; y0: number; dx: number; dy: number; aiming: boolean; cancel: boolean; spent: boolean }
@@ -29,6 +30,7 @@ export class TouchControls {
   private pill = new ActionPill(); private pillPointer = -1; private ring = new AimRing(); private presses = new Map<number, Press>();
   private cluster = h('div.t-cluster', TOUCH_IDS.map((id) => this.btns[id].el)); private layer = h('div.touch-layer', this.stick.el, this.cluster, this.ring.el, this.pill.el); private probe = h('div.touch-probe');
   private settings: SettingsSave | null = null; private abilities: Partial<Record<Cast, AbilityDef>> = {}; private measured = '';
+  /** Letzter Druck auf „schwer“ (0 = angenommen) und Frist, bis zu der er wiederholt wird */ private heavyAt = 0; private heavyEnd = 0;
   /** losgelassener Zielwurf, vom Zielsystem abzuholen */ fired: TouchAim | null = null;
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement, private deck: Deck) {
@@ -37,6 +39,8 @@ export class TouchControls {
     for (const id of TOUCH_IDS) this.wire(this.btns[id]); this.wirePill();
     this.btns.dodge.glyph('dodge'); this.btns.dodge.label('Ausweichen'); this.btns.guard.glyph('fortify'); this.btns.guard.label('Blocken'); this.btns.potion.glyph('potion'); this.btns.potion.label('Heiltrank'); this.btns.attack.label('Angriff');
     for (const t of ['resize', 'orientationchange']) addEventListener(t, () => { this.measure(); setTimeout(() => this.measure(), 280); });
+    // Der sichere Bereich steht in Safari teils erst nach dem ersten Bild fest; die Sonde meldet jede Änderung.
+    new ResizeObserver(() => this.measure()).observe(this.probe); this.measure();
   }
   private root: HTMLElement;
 
@@ -49,8 +53,10 @@ export class TouchControls {
     for (const id of TOUCH_IDS) this.btns[id].place(this.layout.buttons[id]); this.stick.place(this.layout.stick, t?.floatingStick !== false);
     const l = this.layout, st = this.pill.el.style; st.left = l.pill.side === 'left' ? `${l.pill.x}px` : 'auto'; st.right = l.pill.side === 'right' ? `${w - l.pill.x}px` : 'auto'; st.bottom = `${ht - l.pill.y}px`; st.maxWidth = `${l.pill.w}px`;
     this.layer.style.setProperty('--o', String(t?.opacity ?? 0.85));
-    // Platzbedarf für andere Teile der Oberfläche
-    const r = this.root.style, c = l.cluster; r.setProperty('--touch-w', `${Math.round(t?.mirrored ? c.x + c.w : w - c.x)}px`); r.setProperty('--touch-h', `${Math.round(ht - c.y)}px`); r.setProperty('--stick-w', `${Math.round(l.stick.r * 2.75)}px`); r.setProperty('--stick-h', `${Math.round(l.stick.r * 2.75)}px`);
+    // Platzbedarf für andere Teile der Oberfläche; gilt auch, bevor je ein Finger auflag. Tastenfeld vom Bildschirmrand aus,
+    // Joystick (samt Sprintkreis) vom sicheren Bereich aus, also zusammen mit --sl/--sr und --sb zu verwenden.
+    const r = this.root.style, c = l.cluster, out = l.stick.r * 1.3, px = (k: string, v: number) => r.setProperty(k, `${Math.max(0, Math.round(v))}px`);
+    px('--touch-w', t?.mirrored ? c.x + c.w : w - c.x); px('--touch-h', ht - c.y); px('--stick-w', (t?.mirrored ? p.right - l.stick.x : l.stick.x - p.left) + out); px('--stick-h', p.bottom - l.stick.y + out);
   }
 
   // ---- Finger auf Tasten
@@ -70,14 +76,14 @@ export class TouchControls {
   private get repeats() { return this.settings?.touch.attackHold === 'repeat'; }
 
   private begin(p: Press) {
-    const id = p.btn.id;
+    const id = p.btn.id; this.heavyAt = 0;
     if (id === 'attack') { if (this.repeats) this.hold(p, BTN.attack, true); else this.tap(BTN.attack); }
     else if (id === 'dodge') this.tap(BTN.dodge); else if (id === 'potion') this.tap(BTN.potion); else if (id === 'guard') this.hold(p, BTN.guard, true);
     else if (isCast(id) && this.abilities[id]?.aim === 'self') { p.spent = true; this.cast(id); } // wirkt am Helden: ohne Umweg über das Loslassen
   }
   private drag(p: Press, x: number, y: number) {
     p.dx = x - p.x0; p.dy = y - p.y0; const d = Math.hypot(p.dx, p.dy), id = p.btn.id;
-    if (id === 'attack' && this.repeats && !p.spent && d > FLICK) { p.spent = true; this.hold(p, BTN.attack, false); this.tap(BTN.heavy); this.buzz(18); return; } // Wischen = schwer, wenn Halten schon Dauerangriff ist
+    if (id === 'attack' && this.repeats && !p.spent && d > FLICK) { p.spent = true; this.hold(p, BTN.attack, false); this.heavy(performance.now()); return; } // Wischen = schwer, wenn Halten schon Dauerangriff ist
     if (!isCast(id) || p.spent) return; const r = p.btn.spot.r;
     if (!p.aiming && d > r * 0.95) { p.aiming = true; p.cancel = false; this.buzz(6); } else if (p.aiming) { const c = d < r * 0.72 || (p.cancel && d < r * 0.95); if (c !== p.cancel) { p.cancel = c; this.buzz(c ? 14 : 6); } }
   }
@@ -100,26 +106,32 @@ export class TouchControls {
 
   /** Finger gelten als abgehoben; bereits ausgelöste Einsätze bleiben gültig. */
   releaseHeld() { for (const p of [...this.presses.values()]) this.finish(p, false); this.releasePill(); this.surface.lift(); }
-  releaseAll() { this.releaseHeld(); this.surface.clear(); this.fired = null; }
+  releaseAll() { this.heavyAt = 0; this.releaseHeld(); this.surface.clear(); this.fired = null; }
   private buzz(ms: number) { if (!this.settings?.reducedMotion && navigator.userActivation?.hasBeenActive !== false) try { navigator.vibrate?.(ms); } catch { /* gesperrt */ } }
 
   /** Laufendes Zielen durch Ziehen. */
   get aiming(): TouchAim | null { for (const p of this.presses.values()) if (p.aiming) return this.vector(p); return null; }
 
   // ---- Anzeige je Bild
-  frame(g: GameSession, me: Actor, now: number) {
-    const su = me.setup, b = this.btns; if (!su) return; const ab = this.abilities;
-    ab.a1 = Abilities.find(su.abilities[0]); ab.a2 = Abilities.find(su.abilities[1]); ab.a3 = Abilities.find(su.abilities[2]); ab.a4 = Abilities.find(su.abilities[3]); ab.ult = Abilities.find(su.ultimate); ab.special = su.special ? Abilities.find(su.special) : undefined;
-    for (const k in CAST_BIT) b[k as Cast].ability(me, ab[k as Cast]);
-    b.attack.glyph(su.weapon); b.potion.count(String(me.potions)); b.potion.dim(me.potions <= 0); b.dodge.dim(me.stamina < DODGE.stamina * 0.6); b.guard.press(me.guarding || !!this.pressOf(b.guard));
+  frame(g: GameSession, me: Actor, kit: Kit | null, now: number) {
+    const b = this.btns, ab = this.abilities;
+    for (const k in CAST_BIT) { const id = k as Cast; ab[id] = abilityIn(kit, id); b[id].ability(me, ab[id], !kit && id !== 'special'); }
+    b.attack.glyph(kit?.weapon ?? 'physical'); b.potion.count(String(me.potions)); b.potion.dim(me.potions <= 0); b.dodge.dim(me.stamina < DODGE.stamina * 0.6); b.guard.press(me.guarding || !!this.pressOf(b.guard));
     let aim: Press | null = null, attack: Press | null = null;
     for (const p of this.presses.values()) {
       if (p.aiming) { aim = p; p.btn.aim(true, p.cancel); }
-      if (p.btn.id === 'attack' && !this.repeats) { attack = p; if (!p.spent && now - p.t0 >= HEAVY_MS) { p.spent = true; this.tap(BTN.heavy); this.buzz(18); p.btn.flash(); } }
+      if (p.btn.id === 'attack' && !this.repeats) { attack = p; if (!p.spent && now - p.t0 >= HEAVY_MS) { p.spent = true; this.heavy(now); p.btn.flash(); } }
     }
+    if (this.heavyAt) this.insist(me, now);
     b.attack.progress(attack ? (attack.spent ? 1 : Math.max(0, (now - attack.t0 - 70) / (HEAVY_MS - 70))) : null, !!attack?.spent);
     setClass(this.cluster, 'aiming', !!aim); if (aim) this.ring.show({ x: aim.x0, y: aim.y0, r: aim.btn.spot.r }, aim.dx, aim.dy, this.reachOf(aim), aim.cancel);
     setStyle(this.cluster, 'opacity', me.downed || me.dead ? '0.3' : '1'); this.prompt(g, me);
+  }
+  private heavy(now: number) { this.heavyAt = now; this.heavyEnd = now + HEAVY_PATIENCE; this.tap(BTN.heavy); this.buzz(18); }
+  /** Langsame Waffen schlagen länger, als die Simulation einen Druck vormerkt: Bis zur nächsten Taste wird der schwere Angriff nachgereicht. */
+  private insist(me: Actor, now: number) {
+    const a = me.action; if (now > this.heavyEnd || (a && Abilities.find(a.id)?.slot !== 'light')) { this.heavyAt = 0; return; }
+    if (now - this.heavyAt <= HEAVY_RETRY) return; if (!a || a.phase === 'recover') this.heavyAt = 0; else { this.heavyAt = now; this.tap(BTN.heavy); }
   }
   private prompt(g: GameSession, me: Actor) {
     let ally: Actor | undefined; if (!me.dead && !me.downed) for (const a of g.state.actors) if (a.downed && !a.dead && a !== me && a.team === me.team && Math.hypot(a.x - me.x, a.z - me.z) < REVIVE_RANGE) ally = a;

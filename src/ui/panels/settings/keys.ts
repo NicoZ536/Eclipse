@@ -43,7 +43,7 @@ export function controlsPage(ui: Ui): Page {
   const hold = group('Halten oder Umschalten', [toggleField(ui, 'Blocken umschalten', 'Einmal drücken hebt die Deckung, noch einmal senkt sie.', (s) => !!s.toggleGuard, (s, v) => { s.toggleGuard = v; }), toggleField(ui, 'Sprint umschalten', 'Endet von selbst, wenn du stehen bleibst.', (s) => !!s.toggleSprint, (s, v) => { s.toggleSprint = v; })]);
   const el = h('div.set-stack', hold.el,
     h('section.set-group', heading('Tastatur und Maus', 'Wähle eine Taste an und drücke die neue. Escape bricht ab.'), h('div.key-groups', KEY_GROUPS.map((g) => h('div.key-group', h('h4', g.title), g.actions.map(keyRow)))),
-      h('p.set-note', 'Mittlere Maustaste ziehen oder Komma und Punkt drehen die Kamera, das Mausrad ändert den Abstand.'), h('div.set-actions', btn(ui, 'Belegung zurücksetzen', reset, { icon: 'refresh', tone: 'quiet' }))),
+      h('p.set-note', 'Das Mausrad ändert den Abstand der Kamera.'), h('div.set-actions', btn(ui, 'Belegung zurücksetzen', reset, { icon: 'refresh', tone: 'quiet' }))),
     h('section.set-group', heading('Gamepad', 'Knöpfe nach Xbox-Beschriftung, dahinter PlayStation.'), h('dl.pad-list', GAMEPAD_HELP.map((g) => h('div', h('dt', h('span.keycap.small', g.button), g.ps !== g.button ? h('small', g.ps) : null), h('dd', g.text))))));
   sync(); return { el, sync: () => { hold.sync(); sync(); }, back: () => waiting !== null };
 }

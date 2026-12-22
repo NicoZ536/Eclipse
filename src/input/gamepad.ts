@@ -9,7 +9,7 @@ export const GAMEPAD_HELP: readonly { button: string; ps: string; text: string }
   { button: 'LT', ps: 'L2', text: 'Blocken und Parieren' }, { button: 'RT', ps: 'R2', text: 'Sprinten' },
   { button: 'Steuerkreuz hoch', ps: 'Steuerkreuz hoch', text: 'Heiltrank' }, { button: 'Steuerkreuz rechts', ps: 'Steuerkreuz rechts', text: 'Spezialgegenstand' },
   { button: 'Steuerkreuz links', ps: 'Steuerkreuz links', text: 'Ziel festlegen, halten löst' }, { button: 'Steuerkreuz runter', ps: 'Steuerkreuz runter', text: 'Stelle markieren' },
-  { button: 'LB + rechter Stick', ps: 'L1 + rechter Stick', text: 'Kamera drehen und zoomen' },
+  { button: 'LB + rechter Stick ↑↓', ps: 'L1 + rechter Stick ↑↓', text: 'Näher heran, weiter weg' },
   { button: 'Start', ps: 'Options', text: 'Pause' }, { button: 'Zurück', ps: 'Create', text: 'Inventar' }, { button: 'Rechter Stick drücken', ps: 'R3', text: 'Karte' },
 ];
 
@@ -25,7 +25,7 @@ const SHIFT = 4, TRIGGER = 0.35;
 export interface PadState { axes: readonly number[]; buttons: readonly { pressed: boolean; value: number }[] }
 
 export class PadReader {
-  move = { x: 0, y: 0, len: 0 }; aim = { x: 0, y: 0, len: 0 }; cam = { x: 0, y: 0, len: 0 };
+  move = { x: 0, y: 0, len: 0 }; aim = { x: 0, y: 0, len: 0 }; /** Abstand der Kamera: LB + rechter Stick, 1 = heran */ zoom = 0;
   /** gedrückte Knöpfe mit der Aktion, die beim Drücken galt */ private active = new Map<number, Slot | null>();
   constructor(private deck: Deck) {}
 
@@ -33,7 +33,7 @@ export class PadReader {
   read(p: PadState) {
     const d = this.deck, z = { x: 0, y: 0, len: 0 }, down = (i: number) => { const b = p.buttons[i]; return !!b && (b.pressed || b.value > TRIGGER); };
     const left = deadzone(p.axes[0] ?? 0, -(p.axes[1] ?? 0)), right = deadzone(p.axes[2] ?? 0, -(p.axes[3] ?? 0), 0.22), shift = down(SHIFT);
-    if (left.len || right.len) d.used('gamepad'); this.move = d.enabled ? left : z; this.aim = d.enabled && !shift ? right : z; this.cam = d.enabled && shift ? right : z;
+    if (left.len || right.len) d.used('gamepad'); this.move = d.enabled ? left : z; this.aim = d.enabled && !shift ? right : z; this.zoom = d.enabled && shift && Math.abs(right.y) > Math.abs(right.x) ? right.y : 0;
     for (let i = 0; i < 16; i++) {
       const on = down(i), was = this.active.has(i); if (on === was) continue;
       if (!on) { const s = this.active.get(i); this.active.delete(i); if (s === 'lock') d.lock(false); else if (s && typeof s === 'object' && 'bit' in s) d.button(s.bit, 'pad:' + i, false); continue; }
@@ -44,8 +44,8 @@ export class PadReader {
     }
   }
   /** Beim Sperren und Freigeben: Alles gerade Gehaltene verliert seine Aktion, auch wenn es hier noch nicht gelesen wurde. */
-  mute(p?: PadState | null) { p?.buttons.forEach((b, i) => { if (b.pressed || b.value > TRIGGER) this.active.set(i, null); }); for (const i of this.active.keys()) this.active.set(i, null); this.move = this.aim = this.cam = { x: 0, y: 0, len: 0 }; }
-  idle() { this.active.clear(); this.move = this.aim = this.cam = { x: 0, y: 0, len: 0 }; }
+  mute(p?: PadState | null) { p?.buttons.forEach((b, i) => { if (b.pressed || b.value > TRIGGER) this.active.set(i, null); }); for (const i of this.active.keys()) this.active.set(i, null); this.move = this.aim = { x: 0, y: 0, len: 0 }; this.zoom = 0; }
+  idle() { this.active.clear(); this.move = this.aim = { x: 0, y: 0, len: 0 }; this.zoom = 0; }
 }
 /** Erstes angeschlossenes Gamepad mit Standardbelegung. */
 export function currentPad(): Gamepad | null {

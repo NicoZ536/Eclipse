@@ -7,7 +7,9 @@ const PI = Math.PI;
 export const cloth = (c: string, c2?: string, o: Partial<Paint> = {}): Paint => ({ c, ...(c2 ? { c2 } : {}), rough: 0.92, noise: 0.18, ...o });
 export const metal = (c: string, c2?: string, o: Partial<Paint> = {}): Paint => ({ c, ...(c2 ? { c2 } : {}), metal: 0.9, rough: 0.42, noise: 0.14, ...o });
 export const leather = (c: string, c2?: string, o: Partial<Paint> = {}): Paint => ({ c, ...(c2 ? { c2 } : {}), rough: 0.7, noise: 0.22, ...o });
-export const skin = (c: string, c2?: string, o: Partial<Paint> = {}): Paint => ({ c, ...(c2 ? { c2 } : {}), rough: 0.68, noise: 0.08, ...o });
+export const skin = (c: string, c2?: string, o: Partial<Paint> = {}): Paint => ({ c, ...(c2 ? { c2 } : {}), rough: 0.68, noise: 0.08, stipple: true, ...o });
+/** Stein, Fels, Kruste: punktierte Schatten */
+export const stone = (c: string, c2?: string, o: Partial<Paint> = {}): Paint => ({ c, ...(c2 ? { c2 } : {}), noise: 0.25, stipple: true, ...o });
 export const bone = (c = '#cfc3a4', c2 = '#8d7c5c', o: Partial<Paint> = {}): Paint => ({ c, c2, rough: 0.75, noise: 0.2, ...o });
 export const glow = (c: string, g = 0.8, c2?: string): Paint => ({ c, ...(c2 ? { c2 } : {}), glow: g, rough: 0.5, noise: 0.04, ao: false });
 export const tinted = (c = '#8a8a96', c2 = '#4a4a55', k = 1, o: Partial<Paint> = {}): Paint => ({ c, c2, tint: k, rough: 0.9, noise: 0.16, ...o });

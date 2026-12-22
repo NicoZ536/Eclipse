@@ -4,10 +4,10 @@ import type { Paint, Sculpt } from '../core/sculpt';
 import { glow, leather, metal } from './body';
 
 export interface WeaponLook { tier: number; /** Leuchtfarbe */ glow: string }
-export const TIER_GLOW = ['#6f86a8', '#7fb6c9', '#4f9dff', '#a35cff', '#ff9a3c', '#ff4d74'];
+export const TIER_GLOW = ['#6f86a8', '#7fb6c9', '#4f9dff', '#a35cff', '#ffb04a', '#ffe2a0'];
 const steelFor = (t: number): Paint => metal(['#77808f', '#8791a5', '#8c9cbc', '#7d7fa6', '#8c8076', '#54506a'][t]!, ['#aab3c4', '#b5c0d6', '#c3d3f0', '#b7b4e6', '#dccba8', '#8f86b8'][t]!);
 const edgeFor = (t: number): Paint => (t >= 3 ? { ...glow(TIER_GLOW[t]!, 0.35 + (t - 3) * 0.16), c: TIER_GLOW[t]!, metal: 0.5 } : metal('#dfe6f2', '#f6f9ff', { rough: 0.25 }));
-const trimFor = (t: number): Paint => metal(['#5c5348', '#7a6547', '#8f98ab', '#a9874a', '#d9a94e', '#c96a7c'][t]!, undefined, { rough: 0.35 });
+const trimFor = (t: number): Paint => metal(['#5c5348', '#7a6547', '#8f98ab', '#a9874a', '#d9a94e', '#f0dca8'][t]!, undefined, { rough: 0.35 });
 const grip = leather('#33241d', '#4a352a');
 
 function hilt(s: Sculpt, sk: string, t: number, o: { guard: number; len: number; pommel?: number; down?: number }) {

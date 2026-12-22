@@ -52,7 +52,7 @@ function works(ui: Ui, id: BuildingId): Child {
   const b = buildingInfo(ui.app.profile, id), cost = b.cost, lack = lackText(ui.app.profile, cost);
   return h('div.bl-works', h('div.bl-level', pips(b.level, b.max, 'big'), h('span', b.level ? `Stufe ${b.level} von ${b.max}` : 'Noch verfallen')),
     h('dl.bl-steps', h('dt', 'Jetzt'), h('dd', b.current), b.next ? [h('dt.next', `Stufe ${b.level + 1}`), h('dd.next', b.next)] : [h('dt.next', 'Vollendet'), h('dd.next', 'Mehr gibt dieser Ort nicht her. Das Feuer dankt es dir.')]),
-    b.next ? h('div.bl-build', costLine(ui, cost), btn(ui, 'Ausbauen', () => ui.act(upgradeBuilding(id), undefined, 'levelup'), { icon: 'hammerup', tone: lack ? undefined : 'primary', disabled: !!lack, fk: 'build', sound: false })) : null);
+    b.next ? h('div.bl-build', costLine(ui, cost), btn(ui, 'Ausbauen', () => ui.act(upgradeBuilding(id), undefined, 'levelup'), { icon: 'hammerup', tone: ui.phone && !lack ? 'primary' : undefined, disabled: !!lack, fk: 'build', sound: false })) : null);
 }
 /**
  * Baut ein Gebäudefenster. Am Rechner steht der Hüter mit Ausbau als Spalte daneben,
