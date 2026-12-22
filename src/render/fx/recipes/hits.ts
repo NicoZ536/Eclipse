@@ -22,7 +22,7 @@ export function onHit(st: Stage, e: Ev<'hit'>) {
   }
   // Treffen viele im selben Bild, tragen nur die ersten den vollen Schlag
   const nth = st.nth(), p = (e.crit ? (e.heavy ? 2.3 : 1.8) : e.heavy ? 1.65 : 0.85) * (nth > 2 ? 0.5 : 1); strike(st, e.element, x, y, z, e.dir, p);
-  if (a && (e.heavy || e.crit) && !a.dead) k.ctx.figure(a.id)?.jolt?.(e.dir, e.heavy && e.crit ? 1.25 : 1);
+  if (a && (e.heavy || e.crit || a.boss) && !a.dead) k.ctx.figure(a.id)?.jolt?.(e.dir, e.heavy && e.crit ? 1.25 : e.heavy || e.crit ? 1 : 0.45); // Bosse zucken auch bei leichten Hieben, statt nur aufzuhellen
   if (e.element === 'physical' && a && (a.team === 'heroes' || nth < 3)) k.debris({ shape: 'drop', n: a.team === 'heroes' ? 4 : e.heavy ? 4 : 2, x, y, z, dir: e.dir, spread: 0.6, speed: [1.5, 5], up: [0.8, 3], life: [0.4, 0.7], size: [0.07, 0.16], color: a.team === 'heroes' ? '#b0202e' : '#4a2c5e', lo: '#1c0a18' });
   if (e.crit && nth === 0) { // ein einziger großer Riss-Stern in Elementfarbe vor einem Tuscheklecks
     const col = e.element === 'physical' ? '#ffd65a' : c.main; k.emit({ sprite: SPR.splat, n: 1, x, y, z, life: 0.13, size: 2, grow: 1.2, color: TINT.ink, keep: true }); k.emit({ sprite: SPR.star, n: 1, x, y, z, life: 0.11, size: 2.5, grow: 0.7, color: col, hdr: 1.9, keep: true });

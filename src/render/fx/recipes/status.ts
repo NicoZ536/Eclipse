@@ -76,19 +76,22 @@ export function createStatusAura(st: Stage) {
       case 'vulnerable': if (due(a, 8, 5)) k.emit({ keep: true, sprite: SPR.shard, n: 1, x, y: y * 1.3, z, r: R, up: 0.3, gravity: 5, life: 0.5, size: 0.24, color: '#ffd58a', hdr: 1.4, spin: 3 }); break;
     }
   };
+  // Ein einziger Eintrag für alle Zeichen: sie werden jedes Bild neu gesetzt und sollen dabei nichts anlegen
+  const H = { sprite: SPR.star as number, x: 0, y: 0, z: 0, size: 1, color: '', hdr: 1, rot: 0, alpha: 1 };
+  const put = (sprite: number, x: number, y: number, z: number, size: number, color: string, hdr = 1, rot = 0, alpha = 1) => { H.sprite = sprite; H.x = x; H.y = y; H.z = z; H.size = size; H.color = color; H.hdr = hdr; H.rot = rot; H.alpha = alpha; k.hold(H); };
   /** Ein einziges ruhiges Zeichen über dem Kopf, das wichtigste gewinnt; es hängt jedes Bild an der Figur */
   const sign = (a: Actor, al: number) => {
     if (a.boss || hidden(a)) return; let top: StatusId | '' = '', rank = 0; for (const q of a.statuses) { const r = SIGN[q.id] ?? 0; if (r > rank) { rank = r; top = q.id; } } if (!top) return;
     const s = Math.sqrt(a.scale), x = a.px + (a.x - a.px) * al, z = a.pz + (a.z - a.pz) * al, y = tall(a) + a.y + 0.28, t = st.time, bob = Math.sin(t * 3 + a.id) * 0.04;
-    if (top === 'stun') { for (let i = 0; i < 3; i++) { const g = t * 5 + (i / 3) * TAU; k.hold({ sprite: SPR.star, x: x + Math.sin(g) * 0.42 * s, y: y + Math.cos(g * 0.5) * 0.03, z: z + Math.cos(g) * 0.42 * s, size: (0.36 + 0.08 * Math.cos(g + 0.8)) * s, rot: t * 2 + i, color: TINT.gold, hdr: 1.8 }); } return; }
-    if (top === 'mark') { k.hold({ sprite: SPR.splat, x, y: y + 0.2 + bob, z, size: 0.75 * s, color: TINT.ink, alpha: 0.7 }); k.hold({ sprite: SPR.rune, x, y: y + 0.2 + bob, z, size: 0.8 * s, rot: t * 0.8, color: '#d070ff', hdr: 1.9 }); return; }
-    if (top === 'silence') { k.hold({ sprite: SPR.ring, x, y: y + bob, z, size: 0.55 * s, color: TINT.eclipse, hdr: 1.5 }); k.hold({ sprite: SPR.streak, x, y: y + bob, z, size: 0.55 * s, rot: 0.8, color: TINT.eclipse, hdr: 1.6 }); return; }
-    if (top === 'slow') { for (let i = 0; i < 2; i++) { const d = ((t * 0.9 + i * 0.5) % 1) * 0.3; for (const q of [-1, 1]) { k.hold({ sprite: SPR.streak, x: x + q * 0.1 * s, y: y + 0.27 - d, z: z - q * 0.1 * s, size: 0.36 * s, rot: -q * 0.75, color: '#dfe6f4', hdr: 1.3 }); } } return; } // Winkel sinken: schwere Füße
-    if (top === 'chill') { for (let i = 0; i < 3; i++) k.hold({ sprite: SPR.streak, x, y: y + 0.12 + bob, z, size: 0.56 * s, rot: t * 0.5 + (i * Math.PI) / 3, color: '#bfeaff', hdr: 1.6 }); return; } // Schneestern
-    if (top === 'wet') { for (let i = 0; i < 2; i++) { const d = (t * 0.8 + i * 0.5) % 1; k.hold({ sprite: SPR.flame, x: x + (i - 0.5) * 0.3 * s, y: y + 0.3 - d * 0.34, z: z - (i - 0.5) * 0.3 * s, size: 0.34 * s * Math.min(1, d * 5), color: '#6fc4e8', hdr: 1.2 }); } return; } // Tropfen
-    if (top === 'curse') { k.hold({ sprite: SPR.splat, x, y: y + 0.12 + bob, z, size: 0.62 * s, color: TINT.ink, alpha: 0.85 }); k.hold({ sprite: SPR.flame, x, y: y + 0.16 + bob, z, size: (0.5 + 0.05 * Math.sin(t * 9)) * s, color: '#b45cff', hdr: 1.7 }); return; } // dunkle Flamme
-    if (top === 'weaken') { k.hold({ sprite: SPR.shard, x: x - 0.08 * s, y: y + 0.2 + bob, z: z + 0.08 * s, size: 0.34 * s, rot: 0.5, color: '#b9b2d4', hdr: 1.1 }); k.hold({ sprite: SPR.shard, x: x + 0.1 * s, y: y - 0.02 - bob, z: z - 0.1 * s, size: 0.3 * s, rot: 2.3, color: '#7a6aa0', hdr: 1.1 }); return; } // zerbrochene Klinge
-    if (top === 'vulnerable') { k.hold({ sprite: SPR.shard, x: x - 0.12 * s, y: y + bob, z, size: 0.36 * s, rot: 0.35, color: '#ffd070', hdr: 1.3 }); k.hold({ sprite: SPR.shard, x: x + 0.13 * s, y: y - 0.06 + bob, z, size: 0.32 * s, rot: -0.5, color: '#ffd070', hdr: 1.3 }); }
+    if (top === 'stun') { for (let i = 0; i < 3; i++) { const g = t * 5 + (i / 3) * TAU; put(SPR.star, x + Math.sin(g) * 0.42 * s, y + Math.cos(g * 0.5) * 0.03, z + Math.cos(g) * 0.42 * s, (0.36 + 0.08 * Math.cos(g + 0.8)) * s, TINT.gold, 1.8, t * 2 + i); } return; }
+    if (top === 'mark') { put(SPR.splat, x, y + 0.2 + bob, z, 0.75 * s, TINT.ink, 1, 0, 0.7); put(SPR.rune, x, y + 0.2 + bob, z, 0.8 * s, '#d070ff', 1.9, t * 0.8); return; }
+    if (top === 'silence') { put(SPR.ring, x, y + bob, z, 0.55 * s, TINT.eclipse, 1.5); put(SPR.streak, x, y + bob, z, 0.55 * s, TINT.eclipse, 1.6, 0.8); return; }
+    if (top === 'slow') { for (let i = 0; i < 2; i++) { const d = ((t * 0.9 + i * 0.5) % 1) * 0.3; for (const q of [-1, 1]) { put(SPR.streak, x + q * 0.1 * s, y + 0.27 - d, z - q * 0.1 * s, 0.36 * s, '#dfe6f4', 1.3, -q * 0.75); } } return; } // Winkel sinken: schwere Füße
+    if (top === 'chill') { for (let i = 0; i < 3; i++) put(SPR.streak, x, y + 0.12 + bob, z, 0.56 * s, '#bfeaff', 1.6, t * 0.5 + (i * Math.PI) / 3); return; } // Schneestern
+    if (top === 'wet') { for (let i = 0; i < 2; i++) { const d = (t * 0.8 + i * 0.5) % 1; put(SPR.flame, x + (i - 0.5) * 0.3 * s, y + 0.3 - d * 0.34, z - (i - 0.5) * 0.3 * s, 0.34 * s * Math.min(1, d * 5), '#6fc4e8', 1.2); } return; } // Tropfen
+    if (top === 'curse') { put(SPR.splat, x, y + 0.12 + bob, z, 0.62 * s, TINT.ink, 1, 0, 0.85); put(SPR.flame, x, y + 0.16 + bob, z, (0.5 + 0.05 * Math.sin(t * 9)) * s, '#b45cff', 1.7); return; } // dunkle Flamme
+    if (top === 'weaken') { put(SPR.shard, x - 0.08 * s, y + 0.2 + bob, z + 0.08 * s, 0.34 * s, '#b9b2d4', 1.1, 0.5); put(SPR.shard, x + 0.1 * s, y - 0.02 - bob, z - 0.1 * s, 0.3 * s, '#7a6aa0', 1.1, 2.3); return; } // zerbrochene Klinge
+    if (top === 'vulnerable') { put(SPR.shard, x - 0.12 * s, y + bob, z, 0.36 * s, '#ffd070', 1.3, 0.35); put(SPR.shard, x + 0.13 * s, y - 0.06 + bob, z, 0.32 * s, '#ffd070', 1.3, -0.5); }
   };
   return {
     update(dt: number, s: GameSession) {

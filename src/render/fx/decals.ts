@@ -51,12 +51,13 @@ void main(){ float u=vL.x,sd=vL.w,S=vL.z,r=length(vP),A=atan(vP.y,vP.x)/6.2832+.
  vec3 c=vC.rgb*vM.y; float mx=max(c.r,max(c.g,c.b)); c=mix(c,fxHot(c,.62)*1.12,hot*step(.45,mx)*(1.-smoothstep(.3,.8,u))); c=mix(c*dim,uInk,ink*.92); fxOut(c,a*vC.a,vM.x*(1.-ink)); }`;
 
 export function createDecals(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
-  const base = new THREE.PlaneGeometry(2, 2), pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), ctx.q.tier === 'low' ? 60 : 140, 16, ['a0', 'a1', 'a2', 'a3'], 1.5), D = pool.data, crowd = new Crowd(1.2);
+  const low = ctx.q.tier === 'low';
+  const base = new THREE.PlaneGeometry(2, 2), pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), low ? 60 : 140, 16, ['a0', 'a1', 'a2', 'a3'], 1.5), D = pool.data, crowd = new Crowd(1.2);
   return { pool, reset() { crowd.clear(); },
     decal(d: Decal) {
       const now = time.value as number; if ((d.sprite === SPR.ring || d.sprite === SPR.rune) && !crowd.take(d.sprite, d.x, d.z, now, d.life, d.sprite === SPR.ring ? 2 : 1)) return;
-      const o = pool.next(now + d.life), c = lin(d.color);
-      D[o] = d.x; D[o + 1] = ctx.heightAt(d.x, d.z) + 0.05; D[o + 2] = d.z; D[o + 3] = now; D[o + 4] = d.r; D[o + 5] = d.rot ?? Math.random() * 6.28; D[o + 6] = d.life; D[o + 7] = d.from ?? (d.sprite === SPR.ring ? 0.12 : 0.85);
+      const life = low && d.life > 0.8 ? 0.8 + (d.life - 0.8) * 0.4 : d.life, o = pool.next(now + life), c = lin(d.color); // kleiner Vorrat: lange Spuren kürzen, statt frische zu verdrängen
+      D[o] = d.x; D[o + 1] = ctx.heightAt(d.x, d.z) + 0.05; D[o + 2] = d.z; D[o + 3] = now; D[o + 4] = d.r; D[o + 5] = d.rot ?? Math.random() * 6.28; D[o + 6] = life; D[o + 7] = d.from ?? (d.sprite === SPR.ring ? 0.12 : 0.85);
       D[o + 8] = c.r; D[o + 9] = c.g; D[o + 10] = c.b; D[o + 11] = d.alpha ?? 1; D[o + 12] = d.sprite; D[o + 13] = isGlut(c) ? 0 : d.add ?? 0; D[o + 14] = glow(c, d.hdr ?? 1); D[o + 15] = d.form ?? 0.2;
     },
     dispose() { pool.dispose(); base.dispose(); } };
