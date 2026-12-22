@@ -21,12 +21,12 @@ interface Table {
 }
 const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table> = {
   normal: { gold: [5, 10], goldChance: 0.45, essence: [1, 2], essenceChance: 0.2, shards: [0, 0], shardChance: 0, regional: [1, 2], regionalChance: 0.14, items: [0.06], min: 'common', luck: 0, health: 0.08, potion: 0.005 },
-  elite: { gold: [25, 40], goldChance: 1, essence: [5, 8], essenceChance: 1, shards: [1, 1], shardChance: 0.4, regional: [2, 4], regionalChance: 1, items: [1, 0.3], min: 'uncommon', luck: 0.7, health: 0.6, potion: 0.15 },
-  boss: { gold: [130, 190], goldChance: 1, essence: [22, 32], essenceChance: 1, shards: [3, 5], shardChance: 1, regional: [9, 13], regionalChance: 1, items: [1, 1, 1, 0.4], min: 'rare', luck: 1.5, health: 1, potion: 1 },
+  elite: { gold: [25, 40], goldChance: 1, essence: [5, 8], essenceChance: 1, shards: [1, 1], shardChance: 0.4, regional: [2, 4], regionalChance: 1, items: [1, 0.3], min: 'uncommon', luck: 0.4, health: 0.6, potion: 0.15 },
+  boss: { gold: [130, 190], goldChance: 1, essence: [22, 32], essenceChance: 1, shards: [3, 5], shardChance: 1, regional: [9, 13], regionalChance: 1, items: [1, 1, 1, 0.4], min: 'rare', luck: 0.8, health: 1, potion: 1 },
   chest1: { gold: [30, 50], goldChance: 1, essence: [3, 5], essenceChance: 1, shards: [1, 1], shardChance: 0.1, regional: [2, 4], regionalChance: 0.7, items: [1, 0.35], min: 'common', luck: 0.3, health: 0.4, potion: 0.1 },
-  chest2: { gold: [60, 95], goldChance: 1, essence: [7, 11], essenceChance: 1, shards: [1, 2], shardChance: 0.6, regional: [4, 7], regionalChance: 1, items: [1, 0.7], min: 'uncommon', luck: 0.8, health: 0.5, potion: 0.25 },
-  chest3: { gold: [110, 160], goldChance: 1, essence: [14, 20], essenceChance: 1, shards: [2, 3], shardChance: 1, regional: [7, 10], regionalChance: 1, items: [1, 1, 0.4], min: 'rare', luck: 1.2, health: 0.5, potion: 0.5 },
-  chest4: { gold: [150, 220], goldChance: 1, essence: [20, 28], essenceChance: 1, shards: [3, 4], shardChance: 1, regional: [10, 14], regionalChance: 1, items: [1, 1, 0.5], min: 'rare', luck: 2, health: 0, potion: 0 },
+  chest2: { gold: [60, 95], goldChance: 1, essence: [7, 11], essenceChance: 1, shards: [1, 2], shardChance: 0.6, regional: [4, 7], regionalChance: 1, items: [1, 0.7], min: 'uncommon', luck: 0.5, health: 0.5, potion: 0.25 },
+  chest3: { gold: [110, 160], goldChance: 1, essence: [14, 20], essenceChance: 1, shards: [2, 3], shardChance: 1, regional: [7, 10], regionalChance: 1, items: [1, 1, 0.4], min: 'rare', luck: 0.8, health: 0.5, potion: 0.5 },
+  chest4: { gold: [150, 220], goldChance: 1, essence: [20, 28], essenceChance: 1, shards: [3, 4], shardChance: 1, regional: [10, 14], regionalChance: 1, items: [1, 1, 0.5], min: 'rare', luck: 1, health: 0, potion: 0 },
 };
 
 /** Gegnerlevel des laufenden Gebiets. */
@@ -48,8 +48,8 @@ export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; l
 function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: number) {
   if (!p.setup) return; const rng = w.rng, reward = DIFFICULTY[w.state.spec.difficulty].reward, spread = 0.9 + t.items.length * 0.45, regional = regionResource(w);
   const res = (resource: ResourceId, [a, b]: Range, chance: number, f: number) => { if (rng.chance(chance)) put(w, p, x, z, spread, { kind: 'resource', resource, amount: Math.max(1, Math.round(rng.range(a, b) * f)) }); };
-  const wealth = 1 + (level - 1) * 0.07, matter = 1 + (level - 1) * 0.03, fine = Math.sqrt(reward);
-  res('gold', t.gold, t.goldChance, wealth * reward * (1 + (p.setup.goldFind ?? 0))); res('essence', t.essence, t.essenceChance, matter * reward);
+  const growth = reward ** 0.6, wealth = 1 + (level - 1) * 0.05, matter = 1 + (level - 1) * 0.03, fine = reward ** 0.4;
+  res('gold', t.gold, t.goldChance, wealth * growth * (1 + (p.setup.goldFind ?? 0))); res('essence', t.essence, t.essenceChance, matter * growth);
   res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine);
   for (const chance of t.items) if (rng.chance(chance)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
   if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 : t.health)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });

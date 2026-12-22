@@ -13,7 +13,7 @@ import { SANCTUARY, sanctuaryPerk } from '../data/sanctuary';
 
 /** Wirkung eines Attributpunkts. Das Hauptattribut der Klasse erhöht zusätzlich die Kraft. */
 export const ATTRIBUTE_EFFECT = {
-  primaryPower: 0.004, strengthArmor: 1.5, dexterityCrit: 0.001, dexterityCritDamage: 0.002, dexteritySpeed: 0.0008,
+  primaryPower: 0.004, strengthArmor: 1.5, dexterityCrit: 0.0005, dexterityCritDamage: 0.001, dexteritySpeed: 0.0004,
   intelligenceEnergy: 1, intelligenceRegen: 0.02, intelligenceHeal: 0.002, vitalityHp: 7, vitalityRegen: 0.03,
 } as const;
 /** Obergrenzen der fertigen Werte. */
@@ -28,7 +28,7 @@ export function totalAttributes(c: CharacterSave): Record<AttributeId, number> {
 function addAttributes(s: StatBlock, a: Record<AttributeId, number>, classId: ClassId) {
   const E = ATTRIBUTE_EFFECT;
   s.armor += a.strength * E.strengthArmor;
-  s.critChance += a.dexterity * E.dexterityCrit; s.critDamage += a.dexterity * E.dexterityCritDamage; s.attackSpeed *= 1 + a.dexterity * E.dexteritySpeed;
+  s.critChance += a.dexterity * E.dexterityCrit; s.critDamage += a.dexterity * E.dexterityCritDamage; s.attackSpeed += a.dexterity * E.dexteritySpeed;
   s.maxEnergy += a.intelligence * E.intelligenceEnergy; s.energyRegen += a.intelligence * E.intelligenceRegen; s.healPower += a.intelligence * E.intelligenceHeal;
   s.maxHp += a.vitality * E.vitalityHp; s.hpRegen += a.vitality * E.vitalityRegen;
   s.power *= pctStat(a[Classes.get(classId).primary] * E.primaryPower);
@@ -36,9 +36,8 @@ function addAttributes(s: StatBlock, a: Record<AttributeId, number>, classId: Cl
 function addItemStat(s: StatBlock, stat: AffixStat, v: number) {
   if (stat.startsWith('elem_')) { s.elem[stat.slice(5) as Element] += v; return; }
   switch (stat) {
-    case 'attackSpeed': s.attackSpeed *= 1 + v; break;
     case 'moveSpeed': s.moveSpeed *= 1 + v; break;
-    case 'power': case 'armor': case 'maxHp': case 'maxEnergy': case 'hpRegen': case 'energyRegen': case 'critChance': case 'critDamage': case 'cdr': case 'healPower': case 'lifesteal': case 'resist': s[stat] += v; break;
+    case 'attackSpeed': case 'power': case 'armor': case 'maxHp': case 'maxEnergy': case 'hpRegen': case 'energyRegen': case 'critChance': case 'critDamage': case 'cdr': case 'healPower': case 'lifesteal': case 'resist': s[stat] += v; break;
     default: break; // Attribute laufen über addAttributes
   }
 }
