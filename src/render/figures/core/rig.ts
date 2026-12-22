@@ -50,7 +50,8 @@ export class Rig {
   tail(i: number): V3 {
     for (const c of this.chains) if (i === c.first + c.count - 1) return c.tip;
     for (let j = 0; j < this.names.length; j++) if (this.parent[j] === i && !this.names[j]!.startsWith('x_')) return [this.pos[j * 3]!, this.pos[j * 3 + 1]!, this.pos[j * 3 + 2]!];
-    return [this.pos[i * 3]!, this.pos[i * 3 + 1]!, this.pos[i * 3 + 2]!];
+    const a = i * 3, q = this.parent[i]! * 3; if (q < 0) return [this.pos[a]!, this.pos[a + 1]!, this.pos[a + 2]!]; // Endknochen: Richtung des Elternknochens fortsetzen
+    return [0, 1, 2].map((k) => this.pos[a + k]! + (this.pos[a + k]! - this.pos[q + k]!) * 0.8) as V3;
   }
 }
 
