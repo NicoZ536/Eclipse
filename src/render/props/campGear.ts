@@ -1,3 +1,4 @@
+import { glint } from '../core/move';
 import type { PropKind } from '../../contracts/ids';
 import type { Paint } from '../geo/Geo';
 import { box, ico, lathe, Part, plate, tube, type V3 } from '../geo/Part';
@@ -33,7 +34,7 @@ function barrel(b: Bag, k: Kit, r: number, h: number, open = false, liquid?: Pai
   for (const t of [0.07, 0.27, 0.7, 0.91]) b.add(lathe([[R(t - 0.03) + 0.004, (t - 0.035) * h], [R(t - 0.03) + 0.028, (t - 0.03) * h], [R(t + 0.03) + 0.028, (t + 0.03) * h], [R(t + 0.03) + 0.004, (t + 0.035) * h]], n, 0, false), iron(k));
 }
 gear('barrel', 4, (k, v) => {
-  const b = new Bag(); if (v < 2) barrel(b, k, 0.42, 0.98, v === 1, { c: '#2f6a92', lo: '#1c3a5a', vivid: true, gloss: 0.9, vary: 0.2, edge: 0 }); if (v === 1) b.add(tube([[0.3, 1.02, -0.32], [0.1, 1.1, 0.02], [-0.12, 1.2, 0.35]], [0.028], 5), timber(k));
+  const b = new Bag(); if (v < 2) barrel(b, k, 0.42, 0.98, v === 1, { c: '#2f6a92', lo: '#1c3a5a', vivid: true, gloss: 0.9, vary: 0.2, edge: 0, move: glint(0.35) }); if (v === 1) b.add(tube([[0.3, 1.02, -0.32], [0.1, 1.1, 0.02], [-0.12, 1.2, 0.35]], [0.028], 5), timber(k));
   if (v === 2) { barrel(b, k, 0.42, 1.0); b.each((p) => p.move(0, -0.5, 0).rotX(Math.PI / 2).rotY(0.5).move(0, 0.4, 0)); for (const s of [1, -1]) b.add(box(0.7, 0.16, 0.12, 0.02).move(0, 0, s * 0.3).rotY(0.5), timber(k)); const c = new Bag(); barrel(c, k, 0.34, 0.8); c.each((p) => p.move(0.9, 0, -0.25)); b.items.push(...c.items); }
   if (v === 3) { barrel(b, k, 0.42, 1.0); b.cut(jag(0.5, 0.12, 0.5, -0.3)); for (let i = 0; i < 6; i++) k.add(box(0.15, 0.04, k.rnd(0.4, 0.8), 0.01).rotX(k.rnd(-0.12, 0.12)).rotY(i * 1.1 + 0.4).move(Math.sin(i * 1.9) * 0.7, 0.04, Math.cos(i * 1.9) * 0.65), timber(k)); const o: V3[] = []; for (let i = 0; i <= 12; i++) { const a = (i / 12) * 6.283; o.push([Math.cos(a) * 0.41, 0, Math.sin(a) * 0.41]); } k.add(tube(o, [0.032], 4).rotX(0.12).move(0.75, 0.07, 0.4), iron(k)); }
   b.into(k);

@@ -1,3 +1,4 @@
+import { swing } from '../core/move';
 import { lathe, Part, tube, type V3 } from '../geo/Part';
 import { noise3 } from '../core/noise';
 import type { Paint } from '../geo/Geo';
@@ -26,7 +27,7 @@ function limb(k: Kit, a: V3, b: V3, r0: number, r1: number, sag: number, sides =
   k.add(tube(path, rad, sides, 0.2, s), barkPaint(k, { topAmt: 0.25 }));
 }
 /** hängende Ranken unter einer Laubmasse */
-const strands = (k: Kit, x: number, y: number, z: number, n: number, spread: number, len: number) => { for (let i = 0; i < n; i++) { const a = k.rnd(0, 6.28), X = x + Math.sin(a) * spread, Z = z + Math.cos(a) * spread, l = len * k.rnd(0.6, 1.2); k.add(leafString([[X, y, Z], [X + 0.04, y - l * 0.5, Z], [X, y - l, Z + 0.05]], 0.24, 0.2, () => k.r.next(), 0.75), k.leaf({ sway: 0 })); } };
+const strands = (k: Kit, x: number, y: number, z: number, n: number, spread: number, len: number) => { for (let i = 0; i < n; i++) { const a = k.rnd(0, 6.28), X = x + Math.sin(a) * spread, Z = z + Math.cos(a) * spread, l = len * k.rnd(0.6, 1.2); k.add(leafString([[X, y, Z], [X + 0.04, y - l * 0.5, Z], [X, y - l, Z + 0.05]], 0.24, 0.2, () => k.r.next(), 0.75), k.leaf({ sway: 0, move: swing(y + 0.05, 0.09, X * 0.31 + Z * 0.23, 0.8) })); } };
 
 def('tree_pine', 3, (k, v) => {
   const h = [7.4, 8.6, 6.4][v]!, r = 0.24 + v * 0.02, lean = [0.15, -0.2, 0.45][v]!, cx = (y: number) => lean * (y / h) ** 1.6;
@@ -55,7 +56,7 @@ def('tree_giant', 2, (k, v) => {
   const M = [[0.5, 0.6, 10.4, 2.3, 1.35, 52], [1.9, 2.8, 9.2, 2.0, 1.1, 44], [3.9, 2.9, 9.4, 2.0, 1.1, 44], [5.5, 3.0, 8.9, 1.95, 1.05, 40], [0.9, 4.4, 7.6, 1.7, 0.85, 36], [2.9, 4.3, 7.5, 1.75, 0.85, 36], [4.7, 4.5, 7.4, 1.7, 0.85, 36], [6.1, 4.6, 7.0, 1.55, 0.8, 32]];
   M.forEach(([a0, d, y, rx, ry, m], i) => { const a = a0! * s, c: V3 = [Math.sin(a) * d!, y!, Math.cos(a) * d!], from = path[i ? 3 + (i % 2) : 5]!; limb(k, [from[0], from[1] + (i > 3 ? 0.2 : 0.9), from[2]], [c[0], c[1] - 0.25, c[2]], 0.42, 0.13, 0.35, 7); crown(k, c[0], c[1], c[2], rx! * 1.14, ry! * 0.74, m!, 0.52, green(k, i), 0.006); if (i > 3) strands(k, c[0], c[1] - 0.4, c[2], 2, rx! * 0.6, 1.9); });
   // Baumpilze als leuchtende Stufen an der Vorderseite
-  for (let i = 0; i < 8; i++) { const a = -0.75 + i * 0.16 + (i % 2) * 0.22, y = 0.75 + i * 0.24, q = i % 3 === 0 ? 1.7 : i % 2 ? 0.8 : 1.15; k.add(lathe([[0.02, -0.05], [0.26, 0.0], [0.2, 0.07], [0, 0.11]], 7).scale(q).move(Math.sin(a) * 1.36, y, Math.cos(a) * 1.36), k.glow(k.t.glow, 0.75)); }
+  for (let i = 0; i < 8; i++) { const a = -0.75 + i * 0.16 + (i % 2) * 0.22, y = 0.75 + i * 0.24, q = i % 3 === 0 ? 1.7 : i % 2 ? 0.8 : 1.15; k.add(lathe([[0.02, -0.05], [0.26, 0.0], [0.2, 0.07], [0, 0.11]], 7).scale(q).move(Math.sin(a) * 1.36, y, Math.cos(a) * 1.36), k.glow(k.t.glow, 0.75, { move: { kind: 'shine', a: 0.5, d: 0.4, ph: i * 0.23 } })); }
 }, true);
 
 /** Niedriges, breites Gebüsch bis 0,45 m: verdeckt weder Bodenring noch Gefahrenflächen */

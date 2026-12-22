@@ -1,3 +1,4 @@
+import { type Move } from '../../core/move';
 import { ExtraDefs } from '../../props';
 import { SURF } from '../../geo/Geo';
 import { blade, lathe, Part, tube } from '../../geo/Part';
@@ -14,9 +15,9 @@ ExtraDefs.bs_shore = { n: 5, build(k, v) {
 } };
 /** Seerosen: gekerbte Blätter auf dem Spiegel, einzelne Blüten */
 ExtraDefs.bs_lily = { n: 4, build(k, v) {
-  const p = new Part(); for (let i = 0; i < 5 + v; i++) { const a = i * 2.4 + v, d = Math.sqrt(i) * 0.42, r = k.rnd(0.24, 0.42), x = Math.sin(a) * d, z = Math.cos(a) * d, n = 9, c = p.vert(x, 0.015, z); for (let j = 0; j <= n; j++) { const q = 0.3 + (j / n) * 5.7 + a; p.vert(x + Math.sin(q) * r, 0.03 + noise3(j, i, v) * 0.045, z + Math.cos(q) * r); } for (let j = 0; j < n; j++) p.tri(c, c + 1 + j, c + 2 + j); }
-  k.add(p, { c: k.t.leafB, lo: k.t.leafA, y0: 0, y1: 0.05, vary: 0.35, edge: 0, surf: SURF.leaf, noAo: true, vivid: k.t.id === 'sanctum' });
-  if (v % 2) for (let i = 0; i < 2; i++) { const x = i ? 0.45 : -0.1, z = i ? -0.3 : 0.2, q = new Part(); for (let j = 0; j < 8; j++) q.add(blade(0.2, 0.11, 0.7, 2, 0.4).rotX(j % 2 ? 0.45 : 0.85).rotY((j / 8) * 6.283)); k.add(q.move(x, 0.05, z), { c: k.t.id === 'sanctum' ? '#c8fff0' : '#e8d4ea', lo: k.t.glow, vivid: true, noAo: true, edge: 0 }); k.add(lathe([[0.05, 0], [0.03, 0.07]], 5).move(x, 0.06, z), k.glow(k.t.warm, 0.8)); }
+  for (let i = 0; i < 5 + v; i++) { const p = new Part(); const a = i * 2.4 + v, d = Math.sqrt(i) * 0.42, r = k.rnd(0.24, 0.42), x = Math.sin(a) * d, z = Math.cos(a) * d, n = 9, c = p.vert(x, 0.015, z); for (let j = 0; j <= n; j++) { const q = 0.3 + (j / n) * 5.7 + a; p.vert(x + Math.sin(q) * r, 0.03 + noise3(j, i, v) * 0.045, z + Math.cos(q) * r); } for (let j = 0; j < n; j++) p.tri(c, c + 1 + j, c + 2 + j);
+  /* Welle läuft schräg unter dem Blatt durch, es wippt */ k.add(p, { move: { kind: 'hover', a: 0.028, ph: (px, _, pz) => px * 0.35 + pz * 0.22, d: 1.1 }, c: k.t.leafB, lo: k.t.leafA, y0: 0, y1: 0.05, vary: 0.35, edge: 0, surf: SURF.leaf, noAo: true, vivid: k.t.id === 'sanctum' }); }
+  if (v % 2) for (let i = 0; i < 2; i++) { const x = i ? 0.45 : -0.1, z = i ? -0.3 : 0.2, ride: Move = { kind: 'hover', a: 0.028, ph: x * 0.35 + z * 0.22, d: 1.1 }, q = new Part(); for (let j = 0; j < 8; j++) q.add(blade(0.2, 0.11, 0.7, 2, 0.4).rotX(j % 2 ? 0.45 : 0.85).rotY((j / 8) * 6.283)); k.add(q.move(x, 0.05, z), { c: k.t.id === 'sanctum' ? '#c8fff0' : '#e8d4ea', lo: k.t.glow, vivid: true, noAo: true, edge: 0, move: ride }); k.add(lathe([[0.05, 0], [0.03, 0.07]], 5).move(x, 0.06, z), k.glow(k.t.warm, 0.8, { move: ride })); }
 } };
 /** Versunkenes: schräge Säulen, Bogen, Treppe, Haupt einer Statue */
 ExtraDefs.bs_sunken = { n: 4, tall: true, build(k, v) {

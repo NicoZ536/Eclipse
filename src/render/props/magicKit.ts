@@ -1,3 +1,4 @@
+import { lick, rise, spread, swing, taut, type Move } from '../core/move';
 import { SURF, type Paint } from '../geo/Geo';
 import { box, ico, lathe, Part, tube, type V3 } from '../geo/Part';
 import type { Kit } from './kit';
@@ -7,8 +8,10 @@ import type { Kit } from './kit';
 /** Drei Flächentöne eines geschliffenen Körpers; der harte Wechsel macht die Facetten lesbar. */
 export type Facets = [lit: Paint, mid: Paint, dark: Paint];
 const surf = { surf: SURF.plain, vary: 0.1, edge: 0.3 };
+/** Glanzlicht wandert von Facette zu Facette nach oben */
+const facet = (a: number): Move => ({ kind: 'shine', a, d: 0.55, ph: (x, y, z, nx, _ny, nz) => y * 0.3 + nx * 0.28 + nz * 0.19 + (x + z) * 0.15 });
 export const gem = (light: string, main: string, deep: string, g = 1): Facets => [
-  { c: light, lo: main, vivid: true, glow: 0.46 * g, noAo: true, ...surf }, { c: main, lo: deep, vivid: true, glow: 0.4 * g, ...surf }, { c: deep, lo: deep, vivid: true, glow: 0.2 * g, ...surf }];
+  { c: light, lo: main, vivid: true, glow: 0.46 * g, noAo: true, move: facet(Math.min(0.6, 0.6 * g)), ...surf }, { c: main, lo: deep, vivid: true, glow: 0.4 * g, move: facet(Math.min(0.5, 0.5 * g)), ...surf }, { c: deep, lo: deep, vivid: true, glow: 0.2 * g, move: facet(Math.min(0.35, 0.35 * g)), ...surf }];
 export const BLUE_GEM = gem('#c8f2ff', '#3f9cff', '#1f4fc0'), VIOLET_GEM = gem('#efd4ff', '#a24dff', '#5a22b8');
 /** blasser, nicht leuchtender Kristall des Abgrunds; dort trägt nur Magenta Licht */
 export const PALE_GEM = gem('#d2c8dc', '#94889f', '#4d4460', 0.12), MAGENTA_GEM = gem('#ffd8f6', '#c94cc8', '#5c1f78');
@@ -35,17 +38,18 @@ export function cluster(k: Kit, f: Facets, core: string, o: { h: number; r: numb
 
 /** Flammenzungen als gestochene Bänder: heller Fuß, Glut, rote Spitze. n = Zungen im Kranz. */
 export function flames(k: Kit, x: number, y: number, z: number, h: number, r: number, n = 5, tone: [string, string, string] = ['#ffbe48', '#f77414', '#cf2c08']) {
-  const cols = tone.map((c, i) => k.glow(c, [0.68, 0.6, 0.58][i]!, { flicker: true, sway: 0.05 }));
+  const cols = tone.map((c, i) => k.glow(c, [0.68, 0.6, 0.58][i]!, { flicker: true }));
   for (let i = 0; i <= n; i++) {
-    const main = i === n, a = (i / n) * 6.283 + k.rnd(-0.3, 0.3), H = main ? h : h * k.rnd(0.42, 0.74), R = main ? r * 0.56 : r * k.rnd(0.26, 0.36), d = main ? 0 : r * 0.72, s = k.rnd(0, 6), S = 5;
+    const main = i === n, a = (i / n) * 6.283 + k.rnd(-0.3, 0.3), H = main ? h : h * k.rnd(0.42, 0.74), R = main ? r * 0.56 : r * k.rnd(0.26, 0.36), d = main ? 0 : r * 0.72, s = k.rnd(0, 6), S = 5, move = lick(y, H, H * 0.12 + R * 0.2, i * 0.37 + x * 0.2 + z * 0.3);
     const prof: [number, number][] = [[0.6, 0], [1, 0.2], [0.8, 0.44], [0.42, 0.72], [0, 1]];
     for (let b = 0; b < 3; b++) { const seg = b === 0 ? prof.slice(0, 3) : b === 1 ? prof.slice(2, 4) : prof.slice(3); const p = lathe(seg.map(([q, t]) => [q * R, t * H] as [number, number]), S, 0, false);
-      p.map((px, py, pz) => { const t = py / H, c = Math.sin(t * 3.6 + s) * R * 0.85 * t; return [px + c + (main ? 0 : Math.sin(a) * (0.1 - t * 0.14) * r * 3 * t), py, pz + Math.cos(t * 3 + s) * R * 0.6 * t]; }); k.add(p.move(x + Math.sin(a) * d, y, z + Math.cos(a) * d), cols[b]!); }
+      p.map((px, py, pz) => { const t = py / H, c = Math.sin(t * 3.6 + s) * R * 0.85 * t; return [px + c + (main ? 0 : Math.sin(a) * (0.1 - t * 0.14) * r * 3 * t), py, pz + Math.cos(t * 3 + s) * R * 0.6 * t]; }); k.add(p.move(x + Math.sin(a) * d, y, z + Math.cos(a) * d), { ...cols[b]!, move }); }
   }
+  k.sparks(Math.min(5, n - 1), x, y + h * 0.4, z, { r: r * 0.8, h: h * 1.5, s: 0.055 + r * 0.04, c: tone[0], seed: x + z });
 }
 /** Glutbett: dunkle Brocken über leuchtendem Grund */
 export function coals(k: Kit, x: number, y: number, z: number, r: number, n = 9) {
-  k.add(lathe([[r, 0], [r * 0.6, r * 0.16], [0, r * 0.22]], 9).move(x, y, z), k.glow('#f0520e', 0.56, { flicker: true }));
+  k.add(lathe([[r, 0], [r * 0.6, r * 0.16], [0, r * 0.22]], 9).move(x, y, z), k.glow('#f0520e', 0.56, { flicker: true, move: spread(0.4, 0.9, x, z, 1.4) }));
   for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * Math.sqrt((i + 0.5) / n) * 0.85, s = r * k.rnd(0.18, 0.27); k.add(ico(s, 0).rough(s * 0.3, 5, i).scale(1.2, 0.75, 1).rotY(a).move(x + Math.sin(a) * d, y + r * 0.16, z + Math.cos(a) * d), { c: '#5a4a46', lo: '#0b0807', vary: 0.3, edge: 0.4 }); }
 }
 
@@ -68,21 +72,22 @@ export function arc(c: Carving, x: number, y: number, r: number, a0: number, a1:
 }
 /** Gravur mit gemeinsamer Verformung auf den Stein bringen; both = auch gespiegelt auf die Rückseite */
 export function applyCarving(k: Kit, c: Carving, glow: string, fn: (p: Part) => Part, both = true) {
-  for (const back of both ? [false, true] : [false]) { const L = c.lit.clone(), D = c.cut.clone(); if (back) { L.rotY(Math.PI); D.rotY(Math.PI); } k.add(fn(D), { c: '#2a2636', lo: '#0c0a14', vivid: true, vary: 0, edge: 0, noAo: true }); k.add(fn(L), k.glow(glow)); }
+  for (const back of both ? [false, true] : [false]) { const L = c.lit.clone(), D = c.cut.clone(); if (back) { L.rotY(Math.PI); D.rotY(Math.PI); } k.add(fn(D), { c: '#2a2636', lo: '#0c0a14', vivid: true, vary: 0, edge: 0, noAo: true }); k.add(fn(L), k.glow(glow, 1, { move: rise(0.5) })); }
 }
 
 /** schwere Kette mit gut lesbaren Gliedern entlang eines Pfads */
-export function heavyChain(k: Kit, pts: V3[], size = 0.15, paint: Paint = k.metal({ c: '#8d93a2' })) {
+export function heavyChain(k: Kit, pts: V3[], size = 0.15, paint: Paint = k.metal({ c: '#8d93a2' }), move?: Move) {
   let carry = 0, n = 0; const pitch = size * 1.6, p = new Part();
   for (let i = 0; i < pts.length - 1; i++) { const a = pts[i]!, b = pts[i + 1]!, dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz), yaw = Math.atan2(dx, dz), pit = Math.acos(Math.max(-1, Math.min(1, dy / (l || 1))));
     for (; carry < l; carry += pitch) { const t = carry / l, ring: V3[] = []; for (let q = 0; q <= 5; q++) { const w = (q / 5) * 6.283; ring.push([Math.cos(w) * size * 0.52, Math.sin(w) * size, 0]); } p.add(tube(ring, [size * 0.21], 3).rotY(n++ % 2 ? 1.45 : 0.1).rotX(pit).rotY(yaw).move(a[0] + dx * t, a[1] + dy * t, a[2] + dz * t)); } carry -= l; }
-  if (p.f.length) k.add(p, paint);
+  if (p.f.length) k.add(p, move ? { ...paint, move } : paint);
 }
-/** durchhängende Kette */
-export const sagChain = (k: Kit, a: V3, b: V3, sag: number, size = 0.15) => { const pts: V3[] = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t]); } heavyChain(k, pts, size); };
+/** durchhängende Kette; free = b hängt lose und pendelt */
+export const sagChain = (k: Kit, a: V3, b: V3, sag: number, size = 0.15, free = false) => { const pts: V3[] = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t]); } heavyChain(k, pts, size, undefined, free ? swing(a[1], 0.11, a[0] * 0.4 + a[2] * 0.3) : taut(a, b, 0.02 + sag * 0.09)); };
 
-/** Laternenkörper mit Glasprisma, Eckstreben, Dach; Ursprung = Aufhängung oben */
-export function lanternBody(k: Kit, x: number, y: number, z: number, s: number, glow = k.t.warm) {
+/** Laternenkörper mit Glasprisma, Eckstreben, Dach; Ursprung = Aufhängung oben, daran pendelt er */
+export function lanternBody(k: Kit, x: number, y: number, z: number, s: number, glow = k.t.warm) { k.moving(swing(y, 0.1, x * 0.4 + z * 0.3), () => lanternParts(k, x, y, z, s, glow)); }
+function lanternParts(k: Kit, x: number, y: number, z: number, s: number, glow: string) {
   const m = k.metal({ c: '#6e7482' }), H = 0.36 * s, W = 0.15 * s;
   k.add(lathe([[W * 1.25, 0], [W * 1.3, 0.05 * s], [W * 0.9, 0.07 * s]], 6).move(x, y - H - 0.24 * s, z), m); k.add(lathe([[W * 0.82, 0], [W, H * 0.35], [W * 0.86, H]], 6).move(x, y - H - 0.18 * s, z), k.glow(glow, 1, { flicker: true }));
   for (let i = 0; i < 6; i += 1) { const a = (i / 6) * 6.283; k.add(tube([[x + Math.sin(a) * W * 1.08, y - H - 0.2 * s, z + Math.cos(a) * W * 1.08], [x + Math.sin(a) * W * 1.08, y - 0.17 * s, z + Math.cos(a) * W * 1.08]], [0.022 * s], 3), m); }

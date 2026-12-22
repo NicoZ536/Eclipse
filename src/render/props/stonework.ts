@@ -152,7 +152,7 @@ export function relight(k: Kit, side = 1.65) {
 /** Efeuteppich an einer Wand (Vorderseite +z): dicht an der Kante, in Zungen auslaufend */
 export function creeper(k: Kit, w: number, h: number, n: number, xf: (p: Part) => Part) {
   const p = new Part(), sd = k.r.int(0, 99); for (let i = 0; i < n * 0.62; i++) { const u = k.rnd(-0.5, 0.5), L = h * (0.25 + 0.75 * noise3(u * 4.5, sd, 1, sd)), y = -(k.r.next() ** 1.3) * L, s = k.rnd(0.19, 0.29) * (1 + y / h * 0.3), a = k.rnd(-0.6, 0.6), q = new Part(); q.vert(0, 0, 0.05); q.vert(s * 0.62, -s * 0.5, 0.11); q.vert(0, -s * 1.25, 0.15); q.vert(-s * 0.62, -s * 0.5, 0.11); p.add(q.quad(0, 3, 2, 1).rotZ(a).move(u * w, y, k.rnd(0, 0.05))); }
-  k.add(xf(p), k.leaf({ sway: 0, c: mix(k.t.leafB, '#ffffff', 0.15), lo: k.t.leafB, vary: 0.2 }));
+  k.add(xf(p), k.leaf({ sway: 0, move: { kind: 'canopy', a: 0.018 }, c: mix(k.t.leafB, '#ffffff', 0.15), lo: k.t.leafB, vary: 0.2 }));
 }
 /** Schutthaufen aus gestaffelten Quadern; größere Brocken innen */
 export function heap(k: Kit, n: number, r: number, s: number, x: number, z: number, paint: Paint) { for (let i = 0; i < n; i++) { const t = i / n, a = i * 2.39996 + k.rnd(-0.4, 0.4), d = Math.sqrt(t) * r, q = s * (1.15 - t * 0.6) * k.rnd(0.75, 1.25); k.add(box(q * k.rnd(1.1, 1.7), q * k.rnd(0.7, 1), q, i < n * 0.6 ? q * 0.13 : 0).rough(q * 0.09, 3, i).rotX(k.rnd(-0.45, 0.45)).rotZ(k.rnd(-0.45, 0.45)).rotY(k.rnd(0, 6.28)).move(x + Math.sin(a) * d, (1 - t) * s * 0.7 - q * 0.25, z + Math.cos(a) * d), paint); } }

@@ -72,7 +72,7 @@ export interface Materials { /** tall: hoch genug, um Figuren zu verdecken (Sich
 export function createMaterials(ctx: EnvCtx): Materials {
   const pool = new Map<string, Solid[]>(), fxPool = new Map<FxKind, FxMat[]>(), all: THREE.Material[] = [], keyOf = new Map<Solid | FxMat, string>(), warm = new THREE.Group(), dot = new THREE.BufferGeometry(); warm.visible = false;
   // Three.js übersetzt für Netze mit und ohne Normalen zwei Fassungen, prüft beim Wechsel des Netzes aber nicht darauf. Effektflächen haben deshalb nirgends Normalen: Sonst blieb hier eine Fassung ungenutzt und kam erst im Kampf dran.
-  const flat = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 4], ['aMat', 4], ['aUv', 2], ['aC', 4]] as const) { const a = new THREE.BufferAttribute(new Float32Array(c * 3), c); dot.setAttribute(n, a); if (n !== 'normal') flat.setAttribute(n, a); }
+  const flat = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 4], ['aMat', 4], ['aMove', 4], ['aUv', 2], ['aC', 4]] as const) { const a = new THREE.BufferAttribute(new Float32Array(c * 3), c); dot.setAttribute(n, a); if (n !== 'normal') flat.setAttribute(n, a); }
   const M: Materials = {
     warm,
     solid(o = {}) {

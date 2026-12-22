@@ -11,7 +11,7 @@ import { CameraRig } from './camera';
 import { LightPool } from './core/lights';
 import { installShadowOnly } from './core/shadowOnly';
 import { createTextures, type BakedTextures } from './core/textures';
-import { createWorldUniforms } from './core/world';
+import { CALM, createWorldUniforms } from './core/world';
 import { Post } from './post';
 import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, recallTier, rememberTier, topTier, type Phone, type QualitySettings, type Tier } from './quality';
@@ -68,7 +68,7 @@ class Renderer implements RenderApi {
   private dropMaterials() { for (const m of this.mats.values()) m.dispose(); this.mats.clear(); }
   applySettings(s: SettingsSave) {
     if (s.cameraZoom !== this.setZoom) this.rig.zoom = this.setZoom = s.cameraZoom; // von Hand gewählter Zoom bleibt bei anderen Änderungen; cameraYaw alter Spielstände wird ignoriert
-    this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion; this.rig.mirrored = s.touch.mirrored;
+    this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion; this.u.uMotion.value = s.reducedMotion ? CALM : 1; this.rig.mirrored = s.touch.mirrored;
     if (s.quality !== this.choice) { this.choice = s.quality; const t = s.quality === 'auto' ? this.device : s.quality; this.gov = new Governor(s.quality === 'auto', t, this.top); this.gov.enter(this.backSpec ? 'menu' : 'world'); this.setTier(t); this.resize(); }
   }
   /** Die Menübühne ist leicht: Eine Senkung, die der Spielwelt galt, macht sie nicht unscharf */

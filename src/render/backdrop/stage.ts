@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { LevelMap, LightPlacement } from '../../contracts/sim';
 import type { EnvDeps } from '../environment';
 import { THEMES, type Theme } from '../environment/theme';
+import { flutter } from '../core/move';
 import { bakeLightMap } from '../core/lights';
 import { noise2 } from '../core/noise';
 import { createWorldUniforms, worldMaterial, type WorldUniforms } from '../core/world';
@@ -76,7 +77,7 @@ function buildGeometry(t: Theme) {
 /** zwei Banner in Klassenfarbe mit Finsterniszeichen */
 function buildBanners(): THREE.BufferGeometry {
   const g = new Geo(33), k = new Kit(g, THEMES.hub, 5, 0), white: Paint = { c: '#c8c8d4', lo: '#34343e', surf: SURF.cloth, edge: 0.25, vary: 0.04, smooth: true };
-  for (const s of [-1, 1]) { const x = s * 3.9, z = -2.02, y = 5.3, p = new Part(), nx = 8, ny = 18, H = 3.5, W = 1.25; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny, cut = v === 1 ? Math.abs(u - 0.5) * 0.9 + noise2(i, s) * 0.2 : 0; p.vert((u - 0.5) * W * (1 - 0.06 * Math.sin(v * 3)), -v * H + cut, Math.sin(u * 8 + v * 2.4 + s) * 0.07 * (0.4 + v) + Math.sin(v * 5) * 0.05); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; p.quad(a, a + nx + 1, a + nx + 2, a + 1); } g.add(p.autoUV().move(x, y, z), white); k.add(tube([[x - 0.78, y + 0.02, z], [x + 0.78, y + 0.02, z]], [0.045], 6), { c: '#9a7a48', lo: '#2a1d10', surf: SURF.metal }); } return g.build();
+  for (const s of [-1, 1]) { const x = s * 3.9, z = -2.02, y = 5.3, p = new Part(), nx = 8, ny = 18, H = 3.5, W = 1.25; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny, cut = v === 1 ? Math.abs(u - 0.5) * 0.9 + noise2(i, s) * 0.2 : 0; p.vert((u - 0.5) * W * (1 - 0.06 * Math.sin(v * 3)), -v * H + cut, Math.sin(u * 8 + v * 2.4 + s) * 0.07 * (0.4 + v) + Math.sin(v * 5) * 0.05); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; p.quad(a, a + nx + 1, a + nx + 2, a + 1); } g.add(p.autoUV().move(x, y, z), { ...white, move: flutter(y, H, 0, s * 0.19, 0.08) }); k.add(tube([[x - 0.78, y + 0.02, z], [x + 0.78, y + 0.02, z]], [0.045], 6), { c: '#9a7a48', lo: '#2a1d10', surf: SURF.metal }); } return g.build();
 }
 
 export function createStage(d: Omit<EnvDeps, 'scene'>): Stage {

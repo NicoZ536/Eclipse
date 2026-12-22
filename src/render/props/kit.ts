@@ -4,6 +4,7 @@ import { noise3 } from '../core/noise';
 import type { Theme } from '../environment/theme';
 import { Geo, SURF, type Paint } from '../geo/Geo';
 import { blade, box, ico, Part, tube, type V3 } from '../geo/Part';
+import { flutter, lick, taut, type Move } from '../core/move';
 import { capMarks, leafCap, shadeFrom } from './foliage';
 
 /** Werkzeugkasten eines Modellbauers: Geometrie, Farbwelt, Zufall. */
@@ -22,6 +23,21 @@ export class Kit {
   // ---- Bausteine
   rnd(a: number, b: number) { return this.r.range(a, b); }
   add(p: Part, k: Paint) { this.g.add(p, k); return this; }
+  /** alles, was fn anfügt, bewegt sich nach m (Teile mit eigener Bewegung behalten sie) */
+  moving(m: Move, fn: () => void) { const o = this.g.motion; this.g.motion = m; fn(); this.g.motion = o; return this; }
+  /** Funken (oder langsame Sporen) als kleine Rauten: steigen von (x, y, z) bis h auf, streuen um r und erlöschen. Zwei Dreiecke je Stück, eigener Lebenslauf auf der Grafikkarte. */
+  sparks(n: number, x: number, y: number, z: number, o: { r?: number; h?: number; s?: number; c?: string; slow?: boolean; seed?: number } = {}) {
+    const s = o.s ?? 0.07; for (let i = 0; i < n; i++) { const p = new Part(), a = i * 2.4 + (o.seed ?? 0), d = (o.r ?? 0.12) * Math.sqrt((i + 0.5) / n), q = s * (0.7 + ((i * 0.618) % 1) * 0.6), v = (u: number, w: number) => { p.vert(x + Math.sin(a) * d, y, z + Math.cos(a) * d); return [u * q, w * q]; }, r = v(0.5, 0), t = v(0, 1.3), l = v(-0.5, 0), b = v(0, -1.3); p.f.push(0, 1, 2, 2, 3, 0); for (const e of [r, t, l, l, b, r]) p.uv.push(...e);
+      this.g.add(p, { ...this.glow(o.c ?? '#ffb840', 1), surf: SURF.air, noAo: true, move: { kind: o.slow ? 'spore' : 'spark', a: (o.r ?? 0.12) * 0.8 + 0.04, ph: (i * 0.618 + (o.seed ?? 0) * 0.17) % 1, d: (o.h ?? 1.2) * (0.75 + ((i * 0.377) % 1) * 0.5) } }); } return this;
+  }
+  /** Rauch als einzelne gezeichnete Schwaden: geschwungene, spitz auslaufende Striche mit Licht- und Schattenseite, die aufsteigen, sich strecken und vergehen. (x, y, z) = Austritt, h = Steighöhe, w = halbe Strichbreite. 32 Dreiecke je Schwade */
+  smoke(x: number, y: number, z: number, h: number, w = 0.06, c = '#e6dfe0', lo = '#665c74') {
+    const S = 8, n = Math.max(3, Math.round(h * 1.7)), air: Paint = { c, lo: c, vary: 0, edge: 0, noAo: true, glow: 0.12, surf: SURF.air, y0: y - 9, y1: y };
+    for (let i = 0; i < n; i++) { const move: Move = { kind: 'smoke', a: w * (0.75 + ((i * 0.618) % 1) * 0.6), ph: i / n, d: h };
+      for (const [c1, x0, x1] of [[c, -1, 0.1], [lo, 0.1, 1]] as const) { const p = new Part(); for (let j = 0; j < S; j++) { const b = p.v.length / 3, u = j / S, q = (j + 1) / S; for (let e = 0; e < 4; e++) p.vert(x, y, z); p.f.push(b, b + 1, b + 2, b, b + 2, b + 3); p.uv.push(x0, u, x1, u, x1, q, x0, u, x1, q, x0, q); } this.g.add(p, { ...air, c: c1, lo: c1, move }); } }
+    // leeres Dreieck in Endhöhe: hält die Bildkugel groß genug, solange oben noch Schwaden stehen
+    const e = new Part(); for (let q = 0; q < 3; q++) e.vert(x, y + h, z); e.f.push(0, 1, 2); e.uv.push(0, 0, 0, 0, 0, 0); this.g.add(e, { ...air, move: { kind: 'smoke', a: 0, d: h } }); return this;
+  }
   /** verwitterter Quader; x/z Mitte, y Unterkante */
   block(w: number, h: number, d: number, x: number, y: number, z: number, k: Paint, o: { ry?: number; rx?: number; rz?: number; bevel?: number; rough?: number; segs?: number } = {}) {
     const p = box(w, h, d, o.bevel ?? 0.05, o.segs ?? 1); if (o.rough) p.rough(o.rough, 2.3, this.r.int(0, 999)); if (o.rx) p.rotX(o.rx); if (o.rz) p.rotZ(o.rz); if (o.ry) p.rotY(o.ry); this.g.add(p.move(x, y, z), k); return this;
@@ -57,18 +73,20 @@ export class Kit {
     this.g.add(marks, { c: '#0a0d1a', glow: 0.51, sway: k.sway, vary: 0, gloss: 0 }); return this;
   }
   /** Ranken, die an einer Fläche herabhängen */
-  vine(x: number, y: number, z: number, len: number, k: Paint = this.leaf({ sway: 0 })) { const p = new Part(); for (let q = 0; q < len; q += 0.13) p.add(blade(0.16, 0.12, 1, 2).rotX(1.9).rotY(this.rnd(-1.2, 1.2)).move(x + Math.sin(q * 3) * 0.05, y - q, z)); this.g.add(p, k); return this; }
+  vine(x: number, y: number, z: number, len: number, k: Paint = this.leaf({ sway: 0 })) { const p = new Part(); for (let q = 0; q < len; q += 0.13) p.add(blade(0.16, 0.12, 1, 2).rotX(1.9).rotY(this.rnd(-1.2, 1.2)).move(x + Math.sin(q * 3) * 0.05, y - q, z)); this.g.add(p, { move: flutter(y, len, 0, x * 0.37 + y * 0.21, Math.min(0.07, 0.02 + len * 0.03)), ...k }); return this; }
   candle(x: number, y: number, z: number, h: number, lit = true) {
     this.g.add(tube([[x, y, z], [x, y + h, z]], [0.045, 0.038], 6), { c: '#d8cba4', lo: '#6b5c3e', surf: 0, vary: 0.08 }); if (lit) this.flame(x, y + h, z, 0.13); return this;
   }
-  flame(x: number, y: number, z: number, s: number, c = this.t.warm) { this.g.add(ico(1, 0).scale(s * 0.34, s, s * 0.34).taper(-s, s, 1.2, 0.15).move(x, y + s * 0.9, z), this.glow(c, 1, { flicker: true })); return this; }
-  chain(a: V3, b: V3, sag: number, k = this.metal()) { const n = Math.max(4, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.17)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, ring: V3[] = []; for (let q = 0; q <= 6; q++) { const w = (q / 6) * 6.283; ring.push([Math.cos(w) * 0.05, Math.sin(w) * 0.09, 0]); } this.g.add(tube(ring, [0.018], 3).rotY(i % 2 ? 1.57 : 0).move(x, y, z), k); } return this; }
-  /** Tuch: gewelltes Rechteck, oben befestigt; torn = ausgefranst */
+  flame(x: number, y: number, z: number, s: number, c = this.t.warm) { this.g.add(ico(1, 0).scale(s * 0.34, s, s * 0.34).taper(-s, s, 1.2, 0.15).move(x, y + s * 0.9, z), { ...this.glow(c, 1, { flicker: true }), move: lick(y, s * 1.9, s * 0.3, x * 0.73 + z * 0.41, 0.75) }); return this; }
+  chain(a: V3, b: V3, sag: number, k = this.metal()) { k = { move: taut(a, b, 0.012 + sag * 0.06), ...k }; const n = Math.max(4, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.17)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, ring: V3[] = []; for (let q = 0; q <= 6; q++) { const w = (q / 6) * 6.283; ring.push([Math.cos(w) * 0.05, Math.sin(w) * 0.09, 0]); } this.g.add(tube(ring, [0.018], 3).rotY(i % 2 ? 1.57 : 0).move(x, y, z), k); } return this; }
+  /** Tuch: gewelltes Rechteck, oben befestigt; torn = ausgefranst. Weht wie flutter(y, h, ry, drapePh(x, z)). */
   drape(w: number, h: number, x: number, y: number, z: number, ry: number, k: Paint, torn = 0) {
+    k = { move: flutter(y, h, ry, drapePh(x, z)), ...k };
     const p = new Part(), nx = 6, ny = 7, s = this.r.int(0, 999); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, q = j / ny, cut = torn ? noise3(u * 5, s, 0) * torn : (Math.abs(u - 0.5) * 2) ** 1.5 * -0.12 + 0.12; p.vert((u - 0.5) * w * (1 - q * 0.05), -q * h * (1 - cut * q), Math.sin(u * 9 + q * 2 + s) * 0.05 * (0.3 + q) + Math.sin(q * 4 + s) * 0.05); }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; if (torn && noise3(i * 1.3, j * 0.9, s) > 1.02 - torn * 0.42 * (j / ny)) continue; p.quad(a, a + nx + 1, a + nx + 2, a + 1); } this.g.add(p.rotY(ry).move(x, y, z), { smooth: true, ...k }); return this;
   }
 }
+export const drapePh = (x: number, z: number) => x * 0.37 + z * 0.61;
 export interface PropDef { /** Zahl unterschiedlicher Modelle */ n: number; /** kann Figuren verdecken → Sichtfenster */ tall?: boolean; build(k: Kit, v: number): void }
 export const PropDefs = {} as Record<PropKind, PropDef>;
 export const def = (kind: PropKind, n: number, build: PropDef['build'], tall = false) => { PropDefs[kind] = { n, build, tall }; };
