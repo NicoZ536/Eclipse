@@ -1,0 +1,27 @@
+import type { AppApi, AudioApi, InputApi, RenderApi } from '../../contracts/app';
+import type { ActionResult, MetaAction } from '../../contracts/meta';
+import type { PanelId } from '../../contracts/sim';
+
+export type PanelName = PanelId | 'pause' | 'settings' | 'guide';
+export type Tone = 'info' | 'good' | 'bad' | 'epic';
+export interface ConfirmSpec { title: string; text: string; yes: string; no?: string; danger?: boolean }
+
+/** Ein Bildschirm oder Fenster. `update` nach Datenänderungen, `frame` je Bild. */
+export interface View {
+  el: HTMLElement;
+  update?(): void; frame?(dt: number): void; dispose?(): void;
+  /** true = „Zurück“ wurde innerhalb der Ansicht behandelt */ back?(): boolean;
+}
+
+/** Gemeinsamer Zugang aller Ansichten. */
+export interface Ui {
+  readonly app: AppApi; readonly input: InputApi; readonly render: RenderApi; readonly audio: AudioApi; readonly root: HTMLElement;
+  /** kleines Gerät (kurze Kante < 500 px) */ readonly phone: boolean; readonly portrait: boolean;
+  open(panel: PanelName, arg?: string): void; close(): void; closeAll(): void; readonly panel: PanelName | null;
+  toast(text: string, tone?: Tone): void;
+  confirm(spec: ConfirmSpec): Promise<boolean>;
+  /** Führt eine Spielstand-Aktion aus und meldet das Ergebnis mit Ton und Text. */
+  act(action: MetaAction, success?: string, sound?: Parameters<AudioApi['ui']>[0]): ActionResult;
+  click(): void;
+  copy(text: string, done: string): Promise<void>;
+}

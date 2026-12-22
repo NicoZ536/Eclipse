@@ -47,6 +47,7 @@ export interface PlayerSetup {
   /** Fundglück: 0.2 = +20 % Gewicht seltener Beute */ luck?: number;
   /** 0.1 = +10 % Gold */ goldFind?: number;
   /** Gegenstände ohne legendären Fund (Pechschutz über Läufe hinweg) */ pity?: number;
+  /** gesetzte Geschichts-Flags des Spielers (Schlüssel aus StorySave.flags); steuert NPC-Dialoge und Fundstücke */ story?: string[];
 }
 
 export const BTN = {
@@ -152,7 +153,8 @@ export interface Pickup {
 
 export type InteractableKind =
   | 'chest' | 'shrine' | 'cursed_shrine' | 'merchant' | 'lost_soul' | 'blood_altar' | 'lever' | 'sealed_gate' | 'rune_plate'
-  | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable';
+  | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable'
+  /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event';
 
 export interface Interactable {
   id: number; kind: InteractableKind; x: number; z: number; rot: number; radius: number;
@@ -163,7 +165,9 @@ export interface Interactable {
   /** klein und JSON-fähig, wird synchronisiert (z. B. { building:'smithy', level:2 }, { npc:'brannoc' }, { tier:2 }) */ data: Record<string, any>;
 }
 
-export interface Gate { id: number; x: number; z: number; rot: number; len: number; closed: boolean; look: 'thorns' | 'portcullis' | 'veil' | 'fire' }
+export interface Gate { id: number; x: number; z: number; rot: number; len: number; closed: boolean;
+  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden';
+  /** Raum, den dieses Tor im Kampf absperrt */ roomId?: number }
 
 // ---------------------------------------------------------------- Karte
 
@@ -230,7 +234,7 @@ export type PanelId = BuildingId | 'inventory' | 'character' | 'map';
 
 /** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
 export type SimEvent =
-  | { type: 'hit'; srcId: number; dstId: number; x: number; z: number; amount: number; crit: boolean; element: Element; heavy: boolean; blocked: boolean; shielded: boolean; dot: boolean; dir: number }
+  | { type: 'hit'; srcId: number; dstId: number; x: number; z: number; amount: number; crit: boolean; element: Element; heavy: boolean; blocked: boolean; shielded: boolean; dot: boolean; dir: number; /** empfohlener Trefferstopp in Sekunden (nur Darstellung) */ stop?: number }
   | { type: 'heal'; srcId: number; dstId: number; amount: number }
   | { type: 'miss'; dstId: number; reason: 'dodge' | 'invulnerable' }
   | { type: 'parry'; srcId: number; dstId: number; x: number; z: number }

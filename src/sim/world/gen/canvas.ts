@@ -1,0 +1,168 @@
+/** Zeichenfläche des Kartengenerators: Zellen carven, Boden malen, Requisiten mit Rücksicht auf Wege platzieren. */
+import { GROUND, SOLID } from '../../../contracts/ids';
+import type { PropKind } from '../../../contracts/ids';
+import type { Gate, Interactable, InteractableKind, LightPlacement, PropPlacement } from '../../../contracts/sim';
+import { clamp, smoothstep } from '../../../core/math';
+import { Rng, hash2 } from '../../../core/rng';
+
+/** Vorzeichenbehafteter Abstand: innen negativ. */
+export type Sdf = (x: number, z: number) => number;
+export interface Pt { x: number; z: number }
+
+export const sdCircle = (cx: number, cz: number, r: number): Sdf => (x, z) => Math.hypot(x - cx, z - cz) - r;
+export const sdEllipse = (cx: number, cz: number, rx: number, rz: number, rot = 0): Sdf => {
+  const c = Math.cos(rot), s = Math.sin(rot), m = Math.min(rx, rz);
+  return (x, z) => { const dx = x - cx, dz = z - cz; return (Math.hypot((dx * c - dz * s) / rx, (dx * s + dz * c) / rz) - 1) * m; };
+};
+/** Gedrehtes Rechteck mit halben Maßen; `cut` schrägt die Ecken ab. */
+export const sdBox = (cx: number, cz: number, hw: number, hd: number, rot = 0, cut = 0): Sdf => {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return (x, z) => {
+    const dx = x - cx, dz = z - cz, ax = Math.abs(dx * c - dz * s), az = Math.abs(dx * s + dz * c);
+    return Math.max(ax - hw, az - hd, cut ? (ax + az - (hw + hd - cut)) * 0.7071 : -Infinity);
+  };
+};
+
+/** Kollisionsradius (bei scale 1) und Platzbedarf der Requisiten. */
+const COLLIDE: Partial<Record<PropKind, number>> = {
+  tree_dead: 0.4, tree_pine: 0.45, tree_twisted: 0.55, tree_giant: 2, stump: 0.5, log: 0.7, rock: 0.55, rock_large: 1.4, coral: 0.5,
+  pillar: 0.6, pillar_broken: 0.6, wall_ruin: 0.9, arch: 0, arch_broken: 0, statue: 0.8, statue_broken: 0.8, statue_giant: 2.4, obelisk: 0.7, rubble: 0.6,
+  gravestone: 0.35, coffin: 0.7, altar: 0.9, well: 1.1, fence: 0.3, gatehouse: 2.2, tower_ruin: 2.6, house_ruin: 2.8, bridge_rail: 0,
+  tent: 1.3, crate: 0.5, barrel: 0.4, cart: 1.1, banner: 0.2, banner_torn: 0.2, cage: 0.8, weapon_rack: 0.6, bookshelf: 0.8, table: 0.8, urn: 0.25,
+  campfire: 0.7, torch: 0.2, brazier: 0.4, lantern: 0.2, crystal_blue: 0.5, crystal_violet: 0.5, rune_stone: 0.5, monolith: 1.1, chain_pillar: 0.8, eclipse_shard: 0.7,
+  lava_vent: 0.7, charred_tree: 0.4, obsidian: 0.7, giant_ribs: 1, forge_ruin: 2.4,
+  b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_training: 0, b_portal: 2.2,
+};
+
+const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
+  campfire: { y: 1, color: '#ff9446', intensity: 26, range: 13, flicker: 0.35 }, torch: { y: 1.9, color: '#ffa04e', intensity: 13, range: 9, flicker: 0.3 },
+  brazier: { y: 1.3, color: '#ff8a3c', intensity: 18, range: 11, flicker: 0.3 }, lantern: { y: 1.7, color: '#ffc46a', intensity: 10, range: 8, flicker: 0.1 },
+  candles: { y: 0.6, color: '#ffbf70', intensity: 5, range: 5, flicker: 0.2 }, mushroom_glow: { y: 0.5, color: '#4fd8e8', intensity: 6, range: 6, flicker: 0.05 },
+  crystal_blue: { y: 1, color: '#58b8ff', intensity: 10, range: 8, flicker: 0.05 }, crystal_violet: { y: 1, color: '#b06bff', intensity: 10, range: 8, flicker: 0.05 },
+  eclipse_shard: { y: 1.4, color: '#c04bff', intensity: 13, range: 9, flicker: 0.12 }, rift: { y: 1.4, color: '#a53cff', intensity: 16, range: 10, flicker: 0.25 },
+  lava_vent: { y: 0.6, color: '#ff5a1e', intensity: 14, range: 9, flicker: 0.25 }, forge_ruin: { y: 1.4, color: '#ff6a22', intensity: 20, range: 12, flicker: 0.25 },
+};
+
+export interface PropOpts { rot?: number; scale?: number; variant?: number; /** Standard: nach Art */ collide?: number; /** Licht unterdrücken oder umfärben */ light?: false | string; /** auch auf Wegen erlaubt (z. B. Torbögen) */ onLane?: boolean; /** darf in Wänden/Wasser stehen */ inSolid?: boolean }
+
+export class MapCanvas {
+  solid: Uint8Array; fill: Uint8Array; ground: Uint8Array;
+  /** 1 = Laufweg, muss frei von Hindernissen bleiben */ lane: Uint8Array;
+  /** Raum-ID + 1 je Zelle, 0 = keiner */ owner: Uint8Array;
+  props: PropPlacement[] = []; lights: LightPlacement[] = [];
+  interactables: Omit<Interactable, 'id' | 'progress'>[] = []; gates: Omit<Gate, 'id'>[] = [];
+  private buckets = new Map<number, PropPlacement[]>();
+  private nseed: number; private roughCache: Float32Array;
+
+  constructor(readonly w: number, readonly h: number, readonly rng: Rng, base: number, ground: number) {
+    const n = w * h;
+    this.solid = new Uint8Array(n).fill(1); this.fill = new Uint8Array(n).fill(base); this.ground = new Uint8Array(n).fill(ground);
+    this.lane = new Uint8Array(n); this.owner = new Uint8Array(n); this.roughCache = new Float32Array(n).fill(-10); this.nseed = rng.int(1, 2 ** 30);
+  }
+
+  // ------------------------------------------------------------ Rauschen
+  /** Wertrauschen 0..1 mit Wellenlänge `size` Meter. */
+  noise(x: number, z: number, size: number, salt = 0): number {
+    const u = x / size, v = z / size, x0 = Math.floor(u), z0 = Math.floor(v), fx = smoothstep(u - x0), fz = smoothstep(v - z0);
+    const g = (ix: number, iz: number) => hash2(hash2(this.nseed + salt, ix), iz) / 4294967296;
+    const a = g(x0, z0), b = g(x0 + 1, z0), c = g(x0, z0 + 1), d = g(x0 + 1, z0 + 1);
+    return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
+  }
+  /** Randrauheit je Zelle (ganzzahlige Koordinaten), zwei Oktaven, -1..1 */
+  rough(x: number, z: number): number {
+    const i = z * this.w + x, hit = this.roughCache[i]; if (hit !== undefined && hit > -9) return hit;
+    return (this.roughCache[i] = (this.noise(x, z, 5) - 0.5) * 1.35 + (this.noise(x, z, 2.1, 7) - 0.5) * 0.65);
+  }
+
+  // ------------------------------------------------------------ Zellen
+  idx(x: number, z: number) { return Math.floor(z) * this.w + Math.floor(x); }
+  inside(x: number, z: number, m = 2) { return x >= m && z >= m && x < this.w - m && z < this.h - m; }
+  open(x: number, z: number) { return this.inside(x, z, 0) && this.solid[this.idx(x, z)] === 0; }
+  /** Ruft `fn` für jede Zelle im Umkreis auf, deren Abstand (plus Rauheit) negativ ist. */
+  each(sd: Sdf, at: Pt, reach: number, rough: number, fn: (i: number, x: number, z: number, d: number) => void) {
+    const x0 = Math.max(2, Math.floor(at.x - reach)), x1 = Math.min(this.w - 3, Math.ceil(at.x + reach)), z0 = Math.max(2, Math.floor(at.z - reach)), z1 = Math.min(this.h - 3, Math.ceil(at.z + reach));
+    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+      let d = sd(cx + 0.5, cz + 0.5); if (d > rough * 1.2 + 0.01) continue;
+      if (rough) d += this.rough(cx, cz) * rough;
+      if (d <= 0) fn(cz * this.w + cx, cx + 0.5, cz + 0.5, d);
+    }
+  }
+  /** Öffnet Gelände. */
+  carve(sd: Sdf, at: Pt, reach: number, ground: number, rough = 0, owner = 0) {
+    this.each(sd, at, reach, rough, (i) => { this.solid[i] = 0; this.fill[i] = SOLID.none; this.ground[i] = ground; if (owner) this.owner[i] = owner; });
+  }
+  /** Füllt Gelände wieder (Teich, Felsen, Lavabecken); Laufwege bleiben frei. */
+  block(sd: Sdf, at: Pt, reach: number, fill: number, rough = 0) {
+    this.each(sd, at, reach, rough, (i) => { if (this.lane[i]) return; this.solid[i] = 1; this.fill[i] = fill; });
+  }
+  /** Ändert die Füllung bereits blockierter Zellen. */
+  tint(sd: Sdf, at: Pt, reach: number, fill: number, rough = 0) { this.each(sd, at, reach, rough, (i) => { if (this.solid[i]) this.fill[i] = fill; }); }
+  /** Malt Bodenarten auf begehbare Zellen. */
+  paint(sd: Sdf, at: Pt, reach: number, ground: number, rough = 0, chance = 1) {
+    this.each(sd, at, reach, rough, (i, x, z) => { if (!this.solid[i] && (chance >= 1 || this.noise(x, z, 1.6, 31) < chance)) this.ground[i] = ground; });
+  }
+  /** Zellen im Abstand `half` um einen Linienzug (schnell: jede Teilstrecke nur in ihrer Umgebung). */
+  private along(pts: Pt[], half: number, rough: number, fn: (i: number) => void) {
+    const hit = new Set<number>(), m = half + rough * 1.2;
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1]!, b = pts[k]!, dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1e-6;
+      const x0 = Math.max(2, Math.floor(Math.min(a.x, b.x) - m)), x1 = Math.min(this.w - 3, Math.ceil(Math.max(a.x, b.x) + m)), z0 = Math.max(2, Math.floor(Math.min(a.z, b.z) - m)), z1 = Math.min(this.h - 3, Math.ceil(Math.max(a.z, b.z) + m));
+      for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+        const i = cz * this.w + cx; if (hit.has(i)) continue;
+        const px = cx + 0.5 - a.x, pz = cz + 0.5 - a.z, t = clamp((px * dx + pz * dz) / l2, 0, 1), d = Math.hypot(px - dx * t, pz - dz * t) - half;
+        if (d > rough * 1.2 + 0.01 || (rough && d + this.rough(cx, cz) * rough > 0) || (!rough && d > 0)) continue;
+        hit.add(i); fn(i);
+      }
+    }
+  }
+  /** Öffnet einen Weg durch blockiertes Gelände; bereits offene Zellen behalten ihren Boden. */
+  carvePath(pts: Pt[], half: number, ground: number, rough = 0) { this.along(pts, half, rough, (i) => { if (this.solid[i]) { this.solid[i] = 0; this.fill[i] = SOLID.none; this.ground[i] = ground; } }); }
+  /** Malt eine Spur auf begehbaren Boden. */
+  paintPath(pts: Pt[], half: number, ground: number, rough = 0) { this.along(pts, half, rough, (i) => { if (!this.solid[i]) this.ground[i] = ground; }); }
+  keepPath(pts: Pt[], half: number) { this.along(pts, half, 0, (i) => { if (!this.lane[i]) this.lane[i] = 1; }); }
+  keep(sd: Sdf, at: Pt, reach: number, on = 1) { this.each(sd, at, reach, 0, (i) => { this.lane[i] = on; }); }
+  /** Bodenflecken über die ganze Karte: `from` -> `to`, wo das Rauschen über der Schwelle liegt. */
+  speckle(from: number, to: number, size: number, threshold: number, salt: number) {
+    for (let i = 0; i < this.ground.length; i++) if (!this.solid[i] && this.ground[i] === from && this.noise(i % this.w, (i / this.w) | 0, size, salt) > threshold) this.ground[i] = to;
+  }
+
+  // ------------------------------------------------------------ Requisiten
+  private near(x: number, z: number) { return this.buckets.get(Math.floor(x / 6) * 1024 + Math.floor(z / 6)); }
+  private index(p: PropPlacement) {
+    const r = p.collide + 2.5;
+    for (let bx = Math.floor((p.x - r) / 6); bx <= Math.floor((p.x + r) / 6); bx++) for (let bz = Math.floor((p.z - r) / 6); bz <= Math.floor((p.z + r) / 6); bz++) {
+      const k = bx * 1024 + bz; let l = this.buckets.get(k); if (!l) this.buckets.set(k, (l = [])); l.push(p);
+    }
+  }
+  /** Ist der Kreis frei von Wänden, Wegen und anderen Hindernissen? */
+  clear(x: number, z: number, r: number, o: { lane?: boolean; solid?: boolean } = {}): boolean {
+    if (!this.inside(x, z)) return false;
+    for (let cz = Math.floor(z - r); cz <= Math.floor(z + r); cz++) for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) {
+      const i = cz * this.w + cx, nx = clamp(x, cx, cx + 1), nz = clamp(z, cz, cz + 1); if (Math.hypot(nx - x, nz - z) >= r) continue;
+      if ((!o.solid && this.solid[i]) || (!o.lane && this.lane[i])) return false;
+    }
+    for (const p of this.near(x, z) ?? []) if (Math.hypot(p.x - x, p.z - z) < p.collide + r) return false;
+    return true;
+  }
+  /** Setzt eine Requisite, sofern Platz ist. Hindernisse blockieren nie einen Weg. */
+  prop(kind: PropKind, x: number, z: number, o: PropOpts = {}): PropPlacement | null {
+    const scale = o.scale ?? 1, collide = o.collide ?? (COLLIDE[kind] ?? 0) * scale;
+    if (collide > 0) { if (!this.clear(x, z, collide + 0.05, { lane: o.onLane, solid: o.inSolid })) return null; }
+    else if (!this.inside(x, z) || (!o.inSolid && this.solid[this.idx(x, z)])) return null;
+    const p: PropPlacement = { kind, x, z, rot: o.rot ?? this.rng.range(0, Math.PI * 2), scale, variant: o.variant ?? this.rng.int(0, 3), collide };
+    this.props.push(p); if (collide > 0) this.index(p);
+    const l = LIGHT[kind]; if (l && o.light !== false) this.lights.push({ ...l, x, z, color: o.light || l.color, range: l.range * Math.sqrt(scale), intensity: l.intensity * scale });
+    return p;
+  }
+  removeProps(filter: (p: PropPlacement) => boolean) {
+    this.props = this.props.filter((p) => !filter(p)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0) this.index(p);
+  }
+  light(x: number, z: number, color: string, intensity = 14, range = 10, y = 2, flicker = 0.05) { this.lights.push({ x, z, y, color, intensity, range, flicker }); }
+
+  /** Interaktionsobjekt; der Platz davor bleibt frei. */
+  thing(kind: InteractableKind, x: number, z: number, o: Partial<Omit<Interactable, 'id' | 'kind' | 'x' | 'z'>> = {}) {
+    const i = { kind, x, z, rot: 0, radius: 0.8, state: 0, prompt: '', hold: 0, roomId: -1, data: {}, ...o };
+    this.interactables.push(i); this.keep(sdCircle(x, z, 1.3), { x, z }, 2); return i;
+  }
+}
+export { GROUND, SOLID };

@@ -1,9 +1,11 @@
+import type { Projectile } from '../../contracts/sim';
 import type { World } from '../World';
-import { angleTo, turnTowards, dist } from '../../core/math';
+import { angleTo, turnTowards } from '../../core/math';
 import { blocksShot } from '../movement';
+import { guardOf } from './guard';
 import type { DamageSpec } from './damage';
 
-/** mem.spec: DamageSpec beim Treffer; mem.explode: { r, amount } Flächenschaden; mem.onHit?: (w,p,target|null). */
+/** mem.spec: DamageSpec beim Treffer; mem.explode: { r, amount } Flächenschaden; mem.onHit?: (w,p,target). */
 export function updateProjectiles(w: World, dt: number) {
   const s = w.state; if (!s.projectiles.length) return;
   for (const p of s.projectiles) {
@@ -14,14 +16,27 @@ export function updateProjectiles(w: World, dt: number) {
       p.x += (Math.sin(p.dir) * st) / n; p.z += (Math.cos(p.dir) * st) / n;
       if (blocksShot(w, p.x, p.z, 0.05)) { impact(w, p, 0); break; }
       const h = w.nearest(p.x, p.z, p.radius, (a) => a.team !== p.team && !seen.includes(a.id));
-      if (h) { seen.push(h.id); const src = w.actor(p.ownerId) ?? null; if (p.mem.spec) w.damage(src, h, { ...(p.mem.spec as DamageSpec), x: p.x - Math.sin(p.dir), z: p.z - Math.cos(p.dir) }); p.mem.onHit?.(w, p, h); if (p.pierce-- <= 0) impact(w, p, h.id); }
+      if (!h) continue;
+      // Wer ausweicht, wird durchflogen – das Geschoss ist damit nicht verbraucht.
+      seen.push(h.id); if (h.action?.id === 'dodge' && h.action.phase === 'active') { strike(w, p, h); continue; }
+      strike(w, p, h);
+      if (h.mem.parriedTick === s.tick) { if (guardOf(h).reflect) { reflect(p, h.id, h.team); break; } impact(w, p, h.id, false); break; }
+      p.mem.onHit?.(w, p, h);
+      if (p.pierce-- <= 0) impact(w, p, h.id);
     }
     if (p.life <= 0 && !p.mem.done) impact(w, p, 0);
   }
   s.projectiles = s.projectiles.filter((p) => !p.mem.done);
 }
-function impact(w: World, p: import('../../contracts/sim').Projectile, hitId: number) {
-  p.life = 0; p.mem.done = true; const ex = p.mem.explode as { r: number; amount: number } | undefined;
+function strike(w: World, p: Projectile, h: NonNullable<ReturnType<World['actor']>>) {
+  if (p.mem.spec) w.damage(w.actor(p.ownerId) ?? null, h, { ...(p.mem.spec as DamageSpec), x: p.x - Math.sin(p.dir), z: p.z - Math.cos(p.dir) });
+}
+/** Schildparade: Das Geschoss fliegt mit der Kraft des Verteidigers zurück. */
+function reflect(p: Projectile, by: number, team: Projectile['team']) {
+  p.targetId = p.ownerId; p.ownerId = by; p.team = team; p.dir += Math.PI; p.homing = Math.max(p.homing, 5); p.life = Math.max(p.life, 1.2); p.mem.seen = [by]; p.mem.onHit = undefined;
+}
+function impact(w: World, p: Projectile, hitId: number, explode = true) {
+  p.life = 0; p.mem.done = true; const ex = explode ? (p.mem.explode as { r: number; amount: number } | undefined) : undefined;
   w.emit({ type: 'fx', fx: `impact_${p.look}`, x: p.x, z: p.z, r: ex?.r ?? 0.6, element: p.element, dir: p.dir });
-  if (ex) for (const a of w.query(p.x, p.z, ex.r, (b) => b.team !== p.team && b.id !== hitId)) if (dist(a.x, a.z, p.x, p.z) <= ex.r + a.radius) w.damage(w.actor(p.ownerId) ?? null, a, { ...(p.mem.spec as DamageSpec), amount: ex.amount, x: p.x, z: p.z });
+  if (ex) for (const a of w.query(p.x, p.z, ex.r, (b) => b.team !== p.team && b.id !== hitId)) w.damage(w.actor(p.ownerId) ?? null, a, { ...(p.mem.spec as DamageSpec), amount: ex.amount, x: p.x, z: p.z });
 }

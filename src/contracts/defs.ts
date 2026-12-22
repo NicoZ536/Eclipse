@@ -38,6 +38,8 @@ export interface AbilityDef {
   /** nicht parierbar / nicht blockbar (rote Warnung) */ unblockable?: boolean;
   /** Superrüstung während der Aktion */ armored?: boolean;
   /** folgender Angriff der leichten Kette */ next?: string;
+  /** Sekunden im Ausklang, bis ein neuer Angriff ihn abbrechen darf (Ausweichen/Blocken immer sofort). Standard 0 */ commit?: number;
+  /** Ausweichen bricht auch die aktive Phase ab (lange Kanäle, Serien) */ dodgeCancel?: boolean;
   hits?: HitSpec[];
   /** Schlagworte für Synergien, z. B. 'frost','pull','aoe','protect','heavy','lightning','mark' */ tags: string[];
   onStart?(c: AbilityCtx): void; onActive?(c: AbilityCtx): void; onTick?(c: AbilityCtx, t: number, dt: number): void; onEnd?(c: AbilityCtx): void;
@@ -73,10 +75,15 @@ export interface EffectDef {
   onKill?(c: EffectCtx & { target: Actor }): void;
   onCast?(c: EffectCtx & { ability: AbilityDef }): void;
   onDodge?(c: EffectCtx): void;
+  /** Ein Angriff ging wegen der Ausweichrolle ins Leere; perfect = im letzten Moment */ onEvade?(c: EffectCtx & { source: Actor | null; perfect: boolean }): void;
+  /** Tödlicher Treffer; true = abgewendet (der Haken setzt das Leben selbst) */ onLethal?(c: EffectCtx & { source: Actor | null }): boolean;
+  /** Eigene Beteiligung an einer Synergie (als Auslöser oder Vorbereiter) */ onSynergy?(c: EffectCtx & { id: string; target: Actor }): void;
   onParry?(c: EffectCtx & { source: Actor }): void;
   onHeal?(c: EffectCtx & { target: Actor; amount: number }): void;
   onTick?(c: EffectCtx, dt: number): void;
   /** Multiplikator auf ausgehenden Schaden */ outgoing?(c: EffectCtx & { target: Actor; element: Element; heavy: boolean; tags: string[] }): number;
+  /** zusätzliche kritische Trefferchance gegen dieses Ziel (0.1 = +10 %) */ crit?(c: EffectCtx & { target: Actor; element: Element }): number;
+  /** Multiplikator auf Synergieschaden */ synergy?(c: EffectCtx & { id: string }): number;
   /** Multiplikator auf erlittenen Schaden */ incoming?(c: EffectCtx & { source: Actor | null; element: Element }): number;
   /** Multiplikator auf eigene Heilung */ healing?(c: EffectCtx & { target: Actor }): number;
 }

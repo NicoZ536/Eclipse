@@ -42,7 +42,8 @@ brain('cursed_knight', (c) => {
   if (a.guarding && m.guardT < 0.2) m.guardT = 0.2; // Gegner blocken, sie parieren nicht.
   a.intent.guard = guard;
   if (requestSlot(c)) {
-    if (c.gap < 1.4 && w.rng.chance(0.4) && use(c, 'ck_bash', [0.5, 1.1])) return;
+    if (m.lastCast !== m.planned || m.plan === undefined) { m.planned = m.lastCast; m.plan = w.rng.chance(0.4); } // Vorsatz: diesmal heran und mit dem Schild zustoßen
+    if (m.plan && ready(c, 'ck_bash') && c.gap < 2.6) { if (use(c, 'ck_bash', [0.5, 1.1])) { m.plan = undefined; return; } if (c.gap > 0.5) approach(c, guard ? 1.8 : 1); return; }
     if (c.gap > 0.6 && use(c, 'ck_judgement', [1.2, 2.2])) return; if (use(c, 'ck_cleave', [1, 1.9])) return;
     if (c.gap > 0.4) approach(c, guard ? 1.5 : 1); else a.intent.face = c.dir; return;
   }

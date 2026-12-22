@@ -24,8 +24,17 @@ describe('KI: Wegfindung', () => {
     const { w, p } = setup(45, 49); for (let i = 0; i < 30; i++) w.spawnEnemy('lost', 30 + (i % 6), 28 + Math.floor(i / 6)).mem.alert = true;
     for (let i = 0; i < 180; i++) { p.hp = p.stats.maxHp; w.step(); w.drain(); } expect(navOf(w).rebuilds).toBeLessThan(60);
   });
-  it('erreicht auf erzeugten Karten jeden Kampfraum', () => {
-    for (const seed of [1, 7, 99]) { const { w, p } = world({ seed, empty: true }), n = navOf(w); for (const r of w.map.rooms) { const s = w.freeSpot(r.x, r.z, 0.5); let x = p.x, z = p.z, steps = 0; while (dist(x, z, s.x, s.z) > 1 && steps++ < 400) { const g = w.map.rooms.filter((q) => q.id <= r.id && q.x > x + 2)[0] ?? s, wp = n.waypoint(x, z, g === s ? s.x : g.x, g === s ? s.z : g.z, 0.45); if (!wp) break; const d = Math.max(0.01, dist(x, z, wp.x, wp.z)), k = Math.min(1, 2 / d); x += (wp.x - x) * k; z += (wp.z - z) * k; w.state.tick++; n.sync(w); } expect(dist(x, z, s.x, s.z), `Raum ${r.id}, Startwert ${seed}`).toBeLessThan(2.5); } }
+  it('führt auf erzeugten Karten durch jede offene Raumverbindung', () => {
+    for (const seed of [1, 7, 99]) {
+      const { w } = world({ seed, empty: true }), n = navOf(w), open = w.map.rooms.filter((r) => r.type !== 'secret' && r.type !== 'boss');
+      const seen = new Set([open[0]!.id]), todo = [open[0]!];
+      for (const a of todo) for (const b of open.filter((r) => a.links.includes(r.id) && !seen.has(r.id))) {
+        const s = w.freeSpot(b.x, b.z, 0.5); let { x, z } = w.freeSpot(a.x, a.z, 0.5);
+        for (let i = 0; i < 400 && dist(x, z, s.x, s.z) > 1; i++) { const wp = n.waypoint(x, z, s.x, s.z, 0.45); if (!wp) break; const k = Math.min(1, 1 / Math.max(0.01, dist(x, z, wp.x, wp.z))); x += (wp.x - x) * k; z += (wp.z - z) * k; w.state.tick++; n.sync(w); }
+        expect(dist(x, z, s.x, s.z), `Raum ${a.id} → ${b.id}, Startwert ${seed}`).toBeLessThan(2.5); seen.add(b.id); todo.push(b);
+      }
+      expect(seen.size, `Startwert ${seed}`).toBe(open.length);
+    }
   });
   it('bleibt mit 40 Akteuren unter 3 ms je Tick', () => {
     const w = arenaWorld({ r: 20 }), p = hero(w, 'guardian', 1); for (let i = 0; i < 38; i++) w.spawnEnemy((['lost', 'shadow_hunter', 'mist_witch', 'ruin_archer', 'cursed_knight'] as const)[i % 5]!, 30 + (i % 8) * 2.4, 26 + Math.floor(i / 8) * 3).mem.alert = true; w.addCompanion(p.id, 'c_arcanist', 1);
