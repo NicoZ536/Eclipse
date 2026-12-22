@@ -12,7 +12,7 @@ const WET = { ground: G.shallow };
 export const king = (scale = 1) => (s: Stage) => {
   s.paint(4.2, G.shallow, 1); landmark(s, 'statue_giant', -1.4, 2.4, { ...WET, scale, rot: turn(s, 0.5) });
   s.put('coral', -3.1, 0.4, 0.4, { scale: 1.2 }); s.put('coral', -3.9, 1.3, 1, { scale: 0.7 }); s.put('vines', 2, 1); s.put('reeds', 3.2, 0.2); s.put('reeds', 3.7, 0.9); s.put('rubble', 3, -1.4, 0.7, { scale: 0.8 });
-  s.put('candles', -0.7, 1.9); s.put('candles', 0.5, 2.2, 0, { light: false }); s.put('candles', 1.2, 1.7, 0, { light: false });
+  s.put('candles', 0.4, 2);
 };
 /** Gebrochener König: Nur der Rumpf steht noch, das Haupt liegt im Schlick. */
 export const fallenKing = (s: Stage) => { s.paint(3.6, G.shallow, 1.1); landmark(s, 'statue_broken', -0.6, 0.9, { ...WET, scale: 1.7 }); s.put('rubble', 1.9, 0.6, 0.8); s.put('rubble', 2.7, -0.5, 0.2, { scale: 0.7 }); s.put('coral', -2, 0.1, 0, { scale: 0.9 }); s.put('reeds', -2.7, -0.8); s.put('vines', 0.9, 1.1); };
@@ -40,10 +40,10 @@ export const throne = (s: Stage) => {
   const p = s.w(0, 1.6); s.c.paint(sdBox(p.x, p.z, 3.4, 3.6, s.rot), p, 8, G.tile, 0.6); landmark(s, 'statue_giant', -1.2, 2.4, { scale: 1.12, ground: G.stone, rot: turn(s, 0.4) });
   s.put('statue', -4.4, 0.4, 0.3); s.put('statue_broken', 4.5, 0.7, -0.3, { scale: 1.1 }); s.put('brazier', -3, 1.9); s.put('banner_torn', 3.4, -1); s.put('banner_torn', -3.5, -1.2); s.put('coral', 5.5, 1.7, 0, { scale: 0.9 }); s.put('candles', 2.7, 2.2, 0, { light: false }); s.put('urn', 3.4, 2);
 };
-/** Tausend Kerzen in ungleichen Bögen vor dem Altar */
+/** Zwei ungleiche Kerzenbögen vor dem Altar */
 export const candleAltar = (s: Stage) => {
   s.paint(4, G.stone, 0.8); landmark(s, 'statue_giant', -3.4, 2.4, { ...WET, scale: 0.85 }); s.put('altar', 0, 0.2, 0, { scale: 1.3 }); s.put('brazier', -2.6, -0.4);
-  for (const d of [2, 2.9, 3.8]) s.ring('candles', 4 + Math.round(d * 2), d + 0.2, { from: -1.5 + d * 0.06, to: 1.2, light: false }); s.put('candles', 1.7, 0.6); s.put('vines', 3, -1); s.put('urn', 2.4, -0.8); s.put('urn', 3, -0.2);
+  for (const [d, n] of [[2.2, 4], [3.5, 6]] as const) s.ring('candles', n, d + 0.2, { from: -1.5 + d * 0.06, to: 1.2, light: false }); s.put('candles', 1.7, 0.6); s.put('vines', 3, -1); s.put('urn', 2.4, -0.8); s.put('urn', 3, -0.2);
 };
 /** Kettenanker des Schachts */
 export const anchor = (s: Stage) => { s.paint(3.6, G.stone, 1); landmark(s, 'monolith', -0.8, 1.2, { ground: G.stone, scale: 1.45, rot: turn(s) }); s.put('chain_pillar', -2.8, 0.2, 0.3, { scale: 1.1 }); s.put('chain_pillar', 3, -0.4, -0.2, { scale: 0.9 }); s.put('crystal_blue', 1.7, 0.7); s.put('skull_pile', -1.4, 1.3); s.put('candles', 0.4, 1.6, 0, { light: false }); };

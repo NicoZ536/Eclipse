@@ -62,7 +62,7 @@ const fights: RoomModule[] = [
     name: 'Allee der Kopflosen Heiligen',
     shape: (x) => { T.flood(x, G.moss); T.bank(x, T.free(x, FRONT), 3.6, G.shallow, 0.3); const s = x.mid(T.axis(x)), r = x.room.r; x.c.paint(sdBox(s.x, s.z, 2.9, r - 0.5, s.rot), s, r + 3, G.stone, 0.8); T.ways(x); },
     dress: (x) => {
-      const s = x.mid(T.axis(x)), far = x.room.r * 0.4; for (let i = -4; i <= 4; i++) for (const k of [-1, 1]) { const lz = i * 3.3 + k * 0.4, q = s.w(k * 4.4, lz); if (Math.hypot(4.4, lz) < far + 1 || Math.abs(lz) > x.room.r - 1.5 || (i * 2 + k) % 5 === 1) continue; const back = T.depthOf(Math.atan2(q.x - x.room.x, q.z - x.room.z)) > -0.15; if (x.c.isFront(q.x, q.z)) { if (i % 2) s.put('rubble', k * 4.6, lz, 0, { scale: 0.7 }); continue; } s.put(back && i % 3 ? 'statue' : 'statue_broken', k * 4.4, lz, -k * 1.57); if (i % 2) s.put('candles', k * 3.4, lz + 0.8, 0, { light: k > 0 ? undefined : false }); }
+      const s = x.mid(T.axis(x)), far = x.room.r * 0.4; for (let i = -4; i <= 4; i++) for (const k of [-1, 1]) { const lz = i * 3.3 + k * 0.4, q = s.w(k * 4.4, lz); if (Math.hypot(4.4, lz) < far + 1 || Math.abs(lz) > x.room.r - 1.5 || (i * 2 + k) % 5 === 1) continue; const back = T.depthOf(Math.atan2(q.x - x.room.x, q.z - x.room.z)) > -0.15; if (x.c.isFront(q.x, q.z)) { if (i % 2) s.put('rubble', k * 4.6, lz, 0, { scale: 0.7 }); continue; } s.put(back && i % 3 ? 'statue' : 'statue_broken', k * 4.4, lz, -k * 1.57); if (i % 2 && k > 0) s.put('candles', k * 3.4, lz + 0.8); }
       place(x, 2.4, D.king(1.05), D.fallenKing); T.fringe(x, 9, 1.4, (p, i, b) => { p.put(b > -0.1 && i % 3 ? 'statue' : 'statue_broken', 0, 0, 0, { scale: 1.1 }); if (i % 2) p.put('vines', 0.9, 0.5); if (i % 4 === 0) p.put('candles', -0.9, 0.7); }, { keep: 0.8, gap: 0.34, from: -0.3 });
     },
   },
@@ -71,7 +71,7 @@ const keys: RoomModule[] = [
   {
     name: 'Kapelle der Tausend Kerzen',
     shape: (x) => { T.flood(x, G.shallow); T.bank(x, x.spots[0]!, 5.4, G.stone, 0.12); T.apse(x, x.spots[0]!, 4); T.ways(x, 3); },
-    dress: (x) => { T.portals(x); place(x, 2.8, D.candleAltar); T.fringe(x, 13, 1.4, (s, i, b) => { s.put(b > -0.1 && i % 4 ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: 1.1 }); s.put('candles', 0.6, 1.2, 0, { light: i % 4 ? false : undefined }); }); place(x, 3, D.offerings, D.lastPrayer); },
+    dress: (x) => { T.portals(x); place(x, 2.8, D.candleAltar); T.fringe(x, 13, 1.4, (s, i, b) => { s.put(b > -0.1 && i % 4 ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: 1.1 }); if (i % 4 === 0) s.put('candles', 0.6, 1.2); }); place(x, 3, D.offerings, D.lastPrayer); },
   },
   {
     // Das Wasser fließt hinein, seit der erste Stein fiel. Voll wird er nicht.
@@ -145,7 +145,7 @@ export const sanctum: RegionGen = {
     // Hohes steht auf der hinteren Seite des Stegs, vorn bleibt der Blick frei
     const back = side === T.rear(s), k = i % 4;
     if (back) { if (i % 3 === 0) s.put('lantern', side * (half - 0.35), 0, -side * 1.57, { light: i % 2 ? '#4aa8ff' : undefined }); else if (i % 3 === 1) s.put(c.rng.chance(0.6) ? 'chain_pillar' : 'statue', side * (half + 1.5), 0, -side * 1.57, inWater); else if (c.rng.chance(0.35)) s.put('vines', side * (half - 0.4), 0.6); }
-    else if (k === 1) s.put(c.rng.chance(0.5) ? 'pillar_broken' : 'rubble', side * (half + 1.4), 0, 0, inWater); else if (k === 3) s.put('candles', side * (half - 0.45), 0, 0, { light: i % 8 === 3 ? undefined : false });
+    else if (k === 1) s.put(c.rng.chance(0.5) ? 'pillar_broken' : 'rubble', side * (half + 1.4), 0, 0, inWater); else if (i % 12 === 3) s.put('candles', side * (half - 0.45), 0);
   },
   finish(c, p) {
     // Die Mitte der Räume bleibt ein ruhiger Spiegel, Tang und Moos sammeln sich am Rand
