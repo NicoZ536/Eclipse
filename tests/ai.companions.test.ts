@@ -12,6 +12,9 @@ describe('KI: Begleiter', () => {
   it.each(COMPANION_IDS)('%s folgt, ohne im Weg zu stehen', (id) => { const { w, p, c } = duo(id); input(w, p.id, { mz: -1 }); run(w, 3.5); expect(dist(c.x, c.z, p.x, p.z)).toBeLessThan(5.5); input(w, p.id, {}); run(w, 2); const x = c.x, z = c.z; run(w, 2); expect(dist(c.x, c.z, x, z)).toBeLessThan(0.5); expect(dist(c.x, c.z, p.x, p.z)).toBeGreaterThan(1.1); });
   it.each(COMPANION_IDS)('%s setzt alle Fähigkeiten sinnvoll ein', (id) => {
     const used = new Set<string>(); for (const [seed, foes] of [[1, ['lost', 'lost', 'lost', 'cursed_knight']], [2, ['drowned', 'drowned', 'soul_eater', 'tide_priest']], [3, ['colossus', 'lost', 'lost', 'shadow_hunter', 'thorn_beast']]] as const) for (const cls of ['shade', 'arcanist'] as const) for (const k of fight({ region: 'sanctum', foes: [...foes], cls, companion: id, seed, max: 60, alert: 0, difficulty: 'veteran' }).casts.keys()) used.add(k);
+    // Bedrängte Gruppe: Schutz und Heilung sind erst sinnvoll, wenn jemand ernsthaft verletzt ist. Endet, sobald alles beobachtet wurde.
+    const missing = () => Companions.get(id).abilities.some((a) => !used.has(a));
+    for (const cls of ['shade', 'arcanist'] as const) for (const seed of [1, 2]) if (missing()) for (const k of fight({ region: 'sanctum', foes: ['colossus', 'cursed_knight', 'lost', 'shadow_hunter', 'tide_priest'], cls, companion: id, seed, max: 50, alert: 0.4, difficulty: 'nightmare' }).casts.keys()) used.add(k);
     for (const a of Companions.get(id).abilities) expect(used, a).toContain(a);
   });
   it('belebt den gefallenen Spieler wieder', () => { for (const id of COMPANION_IDS) { const { w, p, c } = duo(id); c.x = 47; w.damage(null, p, { amount: 1e6, flat: true, element: 'physical' }); expect(p.downed).toBe(true); expect(run(w, 9).some((e) => e.type === 'revived' && e.actorId === p.id && e.byId === c.id), id).toBe(true); } });
