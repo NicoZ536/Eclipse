@@ -14,7 +14,7 @@ const maskAt = (v: number): [number, number, number, number] => {
   const f = Math.min(MASK.length - 1.001, Math.max(0, v * (MASK.length - 1))), i = Math.floor(f), k = f - i, q = k * k * (3 - 2 * k), a = MASK[i]!, b = MASK[i + 1]!;
   return [lerp(a[0], b[0], k), lerp(a[1], b[1], q), lerp(a[2], b[2], q), lerp(a[3], b[3], q)];
 };
-export interface MaskOpt { /** Augen und Risse */ eyes: Paint; /** Bruchkante rechts unten */ broken?: boolean; /** leuchtende Risse */ veins?: Paint }
+export interface MaskOpt { /** Augen und Risse */ eyes: Paint; /** Größe der Augenlichter */ eyeK?: number; /** Bruchkante rechts unten */ broken?: boolean; /** leuchtende Risse */ veins?: Paint; /** gröber unterteilt (Totem) */ coarse?: boolean }
 /** Lange Knochenmaske mit tiefen Höhlen und Zahnschlitzen, Blick +Z, Ursprung zwischen den Augen. */
 export function boneMask(s: Sculpt, p: V3, k: number, rot: V3, paint: Paint, sk: Skin, o: MaskOpt) {
   s.at(p, rot, k, () => {
@@ -23,10 +23,10 @@ export function boneMask(s: Sculpt, p: V3, k: number, rot: V3, paint: Paint, sk:
       const sock = 0.036 * Math.exp(-(((Math.abs(x) - 0.48) / 0.24) ** 2) - ((y - 0.004) / 0.032) ** 2), nose = 0.016 * Math.exp(-((x / 0.16) ** 2)) * (y < 0.03 && y > -0.075 ? 1 : 0.2);
       return [Math.sin(x * 1.45) * w, y, z - side * (1 - Math.cos(x * 1.45)) * 1.25 + brow + nose - sock];
     };
-    s.cloth(fn, paint, { skin: sk, nu: 13, nv: 16, from: [0, 0, -0.1], thick: 0.014, crease: 46, noOcc: true, hatch: PI / 2, shade: (u, v) => { const x = Math.abs(u * 2 - 1), y = maskAt(v)[0]; return 1.32 - 0.7 * Math.exp(-(((x - 0.48) / 0.24) ** 2) - ((y - 0.004) / 0.03) ** 2) - 0.25 * x * x; } });
+    s.cloth(fn, paint, { skin: sk, nu: o.coarse ? 11 : 13, nv: o.coarse ? 12 : 16, from: [0, 0, -0.1], thick: 0.014, crease: 46, noOcc: true, hatch: PI / 2, shade: (u, v) => { const x = Math.abs(u * 2 - 1), y = maskAt(v)[0]; return 1.32 - 0.7 * Math.exp(-(((x - 0.48) / 0.24) ** 2) - ((y - 0.004) / 0.03) ** 2) - 0.25 * x * x; } });
     for (const x of [1, -1]) {
       s.ball([x * 0.047, 0.003, 0.044], [0.036, 0.031, 0.022], HOLLOW, { skin: sk, seg: 9, rows: 5, noOcc: true });
-      s.ball([x * 0.045, 0.0, 0.063], [0.014, 0.013, 0.008], o.eyes, { skin: sk, seg: 6, rows: 3, noOcc: true, line: false });
+      const e = o.eyeK ?? 1; s.ball([x * 0.045, 0.0, 0.063], [0.014 * e, 0.013 * e, 0.008 * e], o.eyes, { skin: sk, seg: 6, rows: 3, noOcc: true, line: false });
       s.tube([[x * 0.011, -0.052, 0.082], [x * 0.015, -0.082, 0.077]], (v) => 0.007 * (0.55 + 0.45 * v), HOLLOW, { skin: sk, seg: 5, steps: 2, noOcc: true, line: false });
     }
     // Zahnschlitze, zum Kinn hin kürzer
@@ -72,7 +72,7 @@ export function soulLight(s: Sculpt, sk: string, k: number, c: string, bend: num
   const core = glow('#c9fff4', 1), fire = glow(c, 0.9, '#a5fbee'), o = { skin: sk, noOcc: true, line: false };
   s.at(s.rig.at(sk), [0, 0, 0], k, () => {
     s.ball([0, 0, 0], 0.04, core, { ...o, seg: 8, rows: 6 });
-    for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4, x = Math.sin(a), z = Math.cos(a), l = [0.21, 0.14, 0.17][i]!; s.horn([[x * 0.026, -0.052, z * 0.026], [x * 0.062, -0.01, z * 0.062], [x * 0.05 + bend * 0.02, l * 0.45, z * 0.05], [x * 0.02 + bend * 0.07, l, z * 0.02]], 0.036, fire, { ...o, seg: 5, steps: 7, taper: 1.5, flat: 0.8 }); }
+    for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4, x = Math.sin(a), z = Math.cos(a), l = [0.21, 0.14, 0.17][i]!; s.horn([[x * 0.026, -0.052, z * 0.026], [x * 0.062, -0.01, z * 0.062], [x * 0.05 + bend * 0.02, l * 0.45, z * 0.05], [x * 0.02 + bend * 0.07, l, z * 0.02]], 0.036, fire, { ...o, seg: 5, steps: 5, taper: 1.5, flat: 0.8 }); }
   });
 }
 /** Hängender Käfig aus gebogenen Rippen um eine Seelenflamme. Ursprung = Aufhängung, Höhe ≈ 0,3·k. */

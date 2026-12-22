@@ -5,6 +5,7 @@ import { createInput } from './input/Input';
 import { createAudio } from './audio/Audio';
 import { createSaveStore } from './meta/save';
 import { mountUI } from './ui/UI';
+import { Updater, browserEnv, takeResume } from './app/update';
 
 async function boot() {
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
@@ -17,7 +18,9 @@ async function boot() {
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => audio.unlock(), { passive: true, capture: true });
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; app.frame(dt); };
-  document.getElementById('boot')?.remove(); app.go('title'); requestAnimationFrame(loop);
+  const env = browserEnv(), updater = new Updater({ calm: () => app.calm(), flush: () => app.flush(), notice: (text) => app.emit('toast', { text, tone: 'info' }) }, env);
+  document.getElementById('boot')?.remove(); app.go('title'); if (takeResume(env.store) && app.character && !app.invite) app.enterHub(); requestAnimationFrame(loop);
+  setInterval(() => { if (!document.hidden) void updater.tick(); }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) updater.wake(); });
   if (store.report.message) app.emit('toast', { text: store.report.message, tone: store.report.source === 'main' ? 'info' : 'bad' });
   if (import.meta.env.DEV || location.search.includes('debug')) (window as any).__app = app;
 }

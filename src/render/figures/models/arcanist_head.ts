@@ -26,11 +26,11 @@ export function wingCollar(s: Sculpt, outer: Paint, inner: Paint, trim: Paint, o
 }
 
 export interface Hair { back: Panel; left: Panel }
-/** Schwungketten (Rückenhaar am aufrechten Hilfsknochen x_crown): Haarbahn bis über die Hüfte, links eine lange Strähne vor der Schulter. */
+/** Schwungketten (Rückenhaar am aufrechten Hilfsknochen x_crown): Haarbahn liegt am Hinterkopf an und fällt bis über die Hüfte, links eine lange Strähne vor der Schulter. */
 export function hairChains(rig: Rig, len: number): Hair {
-  const H = rig.body.head, h = rig.at('head'), n = rig.at('neck')[1], cy = h[1] + 0.46 * H, col = (x: number): V3[] => [[x * 0.9, cy + 0.16 * H, h[2] - 0.34 * H], [x * 1.0, n + 0.06, h[2] - 0.15], [x * 1.25, n - 0.22, -0.235], [x * 1.7 + 0.03, n - 0.22 - 0.24 * len, -0.285], [x * 1.9 + 0.07, n - 0.22 - 0.5 * len, -0.31]];
-  const o = { out: [0, 0, -1] as V3, stiff: 0.028, gravity: 5, drag: 3, pad: 0.1 }, side: V3[] = [[0.42 * H, cy + 0.05 * H, h[2] + 0.06 * H], [0.128, n + 0.03, 0.05], [0.158, n - 0.15, 0.145], [0.152, n - 0.34, 0.165], [0.17, n - 0.54, 0.165]];
-  rig.bone('x_crown', 'head', [0, cy + 0.16 * H, h[2] - 0.34 * H]);
+  const H = rig.body.head, h = rig.at('head'), n = rig.at('neck')[1], cy = h[1] + 0.46 * H, col = (x: number): V3[] => [[x * 0.95, cy + 0.14 * H, h[2] - 0.45 * H], [x * 1.2, n + 0.05, h[2] - 0.135], [x * 1.3, n - 0.22, -0.21], [x * 1.7 + 0.03, n - 0.22 - 0.24 * len, -0.26], [x * 1.9 + 0.07, n - 0.22 - 0.5 * len, -0.29]];
+  const o = { out: [0, 0, -1] as V3, stiff: 0.028, gravity: 5, drag: 3, pad: 0.065 }, side: V3[] = [[0.42 * H, cy + 0.02 * H, h[2] - 0.14 * H], [0.128, n + 0.02, -0.005], [0.166, n - 0.12, 0.13], [0.172, n - 0.27, 0.155], [0.19, n - 0.42, 0.155]];
+  rig.bone('x_crown', 'head', [0, cy + 0.14 * H, h[2] - 0.45 * H]);
   return { back: panelChains(rig, 'hb', 'x_crown', [col(0.085), col(0), col(-0.085)], 5, o), left: panelChains(rig, 'hl', 'head', [side], 4, { out: [0, 0, 1], stiff: 0.12, pad: 0.055 }) };
 }
 /** Strähne entlang einer Kurve, an beiden Enden spitz. */
@@ -42,14 +42,18 @@ function lock(s: Sculpt, p: Paint, pts: V3[], r: number, skin: Skin = 'head', st
 export function moonHead(s: Sculpt, hair: Hair, o: { skin: Paint; hair: Paint; eyes: Paint; circlet: Paint; stone: Paint; tier: number }) {
   const H = s.rig.body.head, c = s.rig.at('head'), cy = c[1] + H * 0.46, z = c[2], t = o.tier;
   head(s, o.skin, { eyes: o.eyes, brow: { ...o.hair, c: '#8d8c9c' }, gaunt: 0.35, cheek: 1.1, jaw: 0.72, nose: 0.85, long: 1.0, browRidge: 0.4, lips: '#8a6a78', ears: false });
-  hairCap(s, o.hair, { r: 1.1, front: -0.02, back: 1.7 });
+  // Lidstrich und leuchtende Iris, größer als am Standardkopf: So bleiben die Augen auf Spielgröße zwei klare Punkte
+  s.both(() => { const ey = cy + 0.03 * H, ez = z + 0.4 * H; s.tube([[0.045 * H, ey + 0.005 * H, ez + 0.02 * H], [0.14 * H, ey + 0.035 * H, ez + 0.015 * H], [0.27 * H, ey + 0.075 * H, ez - 0.075 * H]], (v) => H * 0.05 * (1 - v) ** 0.5 + 0.001, { c: '#3a2c56', raw: true, noise: 0, ao: false }, { skin: 'head', seg: 5, steps: 4, noOcc: true, line: false }); s.ball([0.135 * H, ey + 0.005 * H, ez + 0.045 * H], [0.05 * H, 0.042 * H, 0.025 * H], o.eyes, { skin: 'head', seg: 7, rows: 4, noOcc: true, line: false }); });
+  hairCap(s, o.hair, { r: 1.1, front: 0.06, back: 1.7 });
+  // Haarmasse vom Hinterkopf bis in den Nacken: schließt die Lücke zwischen Kappe und Haarbahn
+  s.loft([[0.3, -0.12, 0.38, 0.3], [-0.05, -0.16, 0.42, 0.29], [-0.45, -0.18, 0.42, 0.24], [-0.85, -0.2, 0.38, 0.18], [-1.15, -0.26, 0.32, 0.1]].map(([y, dz, rx, rz]): Ring => ({ p: [0, cy + y! * H, z + dz! * H], r: [rx! * H, rz! * H], f: (a) => 1 + 0.06 * Math.sin(a * 9) })), o.hair, { skin: ['head', 'neck'], seg: 18, flat: true, crease: 50, hatch: 0.03, shade: (a) => 1 + 0.2 * Math.sin(a * 9) });
   // Haarbahn im Rücken mit spitzen Enden, darüber drei Einzelsträhnen
   panel(s, hair.back, o.hair, { nu: 11, nv: 11, wear: 0.24, folds: 0.03, foldN: 2.6, cut: (u) => 0.16 * Math.abs(u - 0.4) * 2, hatch: 0.03 });
   for (const [k, du, r, end] of [[0, 0.02, 0.03, 0.9], [1, 0.03, 0.034, 1.02], [2, -0.02, 0.028, 0.8]] as const) { const src = hair.back.cols[k]!, sk = chainSkin(s.rig, [hair.back.names[k]!]); lock(s, o.hair, src.map((q, i): V3 => [q[0] + du * Math.sin(i * 1.7), lerp(src[0]![1], q[1], end), q[2] - 0.028 * Math.min(1, i / 2)]), r, sk, 8, 0.6); }
   // vom schrägen Scheitel über den Kopf nach hinten gestrichen
-  for (let i = 0; i < 9; i++) { const q = (i - 4) / 4, x = q * 0.34 * H, px = 0.1 * H + x * 0.5, up = 0.5 * Math.sqrt(1 - q * q * 0.72); lock(s, o.hair, [[px, cy + 0.44 * H, z + (0.36 - 0.14 * q * q) * H], [x * 1.04, cy + (up + 0.12) * H, z + (0.22 - 0.14 * q * q) * H], [x * 1.1, cy + (up + 0.13) * H, z - 0.04 * H], [x * 1.12, cy + (up - 0.06) * H, z - 0.36 * H], [x * 1.05, cy + (up - 0.5) * H, z - 0.54 * H], [x * 0.9, cy - 0.75 * H, z - 0.66 * H]], 0.029 + (i % 2) * 0.006, 'head', 7, 0.8); }
-  // Schläfensträhnen rahmen das Gesicht
-  s.both(() => lock(s, o.hair, [[0.14 * H, cy + 0.46 * H, z + 0.36 * H], [0.38 * H, cy + 0.26 * H, z + 0.28 * H], [0.46 * H, cy - 0.06 * H, z + 0.1 * H], [0.47 * H, cy - 0.42 * H, z]], 0.028));
+  for (let i = 0; i < 9; i++) { const q = (i - 4) / 4, x = q * 0.34 * H, px = 0.1 * H + x * 0.5, up = 0.5 * Math.sqrt(1 - q * q * 0.72); lock(s, o.hair, [[px, cy + 0.5 * H, z + (0.3 - 0.12 * q * q) * H], [x * 1.04, cy + (up + 0.12) * H, z + (0.22 - 0.14 * q * q) * H], [x * 1.1, cy + (up + 0.13) * H, z - 0.04 * H], [x * 1.12, cy + (up - 0.06) * H, z - 0.36 * H], [x * 1.08, cy + (up - 0.55) * H, z - 0.47 * H], [x * 1.05, cy - 0.6 * H, z - 0.44 * H]], 0.029 + (i % 2) * 0.006, 'head', 7, 0.8); }
+  // je eine breite Schläfensträhne rahmt das Gesicht und fällt hinter die Wange zurück
+  s.both(() => lock(s, o.hair, [[0.12 * H, cy + 0.5 * H, z + 0.3 * H], [0.4 * H, cy + 0.34 * H, z + 0.04 * H], [0.46 * H, cy - 0.02 * H, z - 0.16 * H], [0.43 * H, cy - 0.55 * H, z - 0.24 * H]], 0.036, 'head', 7, 0.8));
   const front = hair.left.cols[0]!, fsk = chainSkin(s.rig, hair.left.names, false, 0.04); lock(s, o.hair, front, 0.036, fsk, 8, 0.55); lock(s, o.hair, front.map((q, i): V3 => [q[0] + 0.026 * Math.sin(i * 1.5 + 0.6), q[1] + 0.03 * i, q[2] + 0.012]), 0.022, fsk, 7, 0.7);
   if (t >= 1) s.gem(curve(front, 0.8), 0.03, 0.02, o.circlet, { skin: fsk, noOcc: true, seg: 6, waist: 0.5 });
   // Stirnreif, ab Stufe 2 mit aufrechter Mondsichel, ab Stufe 4 mit Zinken

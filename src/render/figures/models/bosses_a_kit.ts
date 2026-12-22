@@ -58,22 +58,22 @@ export function slab(s: Sculpt, st: Station[], p: Paint, o: { skin: Skin; seg?: 
 }
 
 /** Ein gekieltes Blatt: Ansatz, Richtung (mit Länge), Außennormale, halbe Breite. Geschlossen, damit die Kontur stimmt. */
-function leaf(s: Sculpt, b: V3, d: V3, n: V3, w: number, p: Paint, sk: Skin, v: number) {
-  const L = Math.hypot(...d), t = unit(d), side = unit(cross(t, n)), up = cross(side, t), at = (k: number, x: number, h: number, q: number, sh: number) => s.vert(add(add(add(b, t, k * L), side, x * w), up, h * w), p, sk, 0.5 + x / 2, q, sh, [x * w, k * L, 0.5 * Math.sign(x) + 0.05]);
-  const o = at(0, 0, 0, v, 0.75), l1 = at(0.34, -0.9, -0.1, v + 0.1, 0.85), r1 = at(0.34, 0.9, -0.1, v + 0.1, 1.1), l2 = at(0.68, -0.62, -0.02, v + 0.25, 0.9), r2 = at(0.68, 0.62, -0.02, v + 0.25, 1.15), e = at(1, 0.1, -0.3, v + 0.4, 1.1), m1 = at(0.36, 0, 0.34, v + 0.1, 1), m2 = at(0.7, 0, 0.3, v + 0.25, 1.05);
+function leaf(s: Sculpt, b: V3, d: V3, n: V3, w: number, p: Paint, sk: Skin, v: number, g = 1, tone?: (y: number) => number) {
+  const L = Math.hypot(...d), t = unit(d), side = unit(cross(t, n)), up = cross(side, t), at = (k: number, x: number, h: number, q: number, sh: number) => { const o = add(add(add(b, t, k * L), side, x * w), up, h * w); return s.vert(o, p, sk, 0.5 + x / 2, tone ? tone(o[1]) : q, sh, [x * w, k * L, 0.5 * Math.sign(x) + 0.05]); };
+  const o = at(0, 0, 0, v, 0.75), l1 = at(0.34, -0.9, -0.1, v + 0.1 * g, 0.85), r1 = at(0.34, 0.9, -0.1, v + 0.1 * g, 1.1), l2 = at(0.68, -0.62, -0.02, v + 0.25 * g, 0.9), r2 = at(0.68, 0.62, -0.02, v + 0.25 * g, 1.15), e = at(1, 0.1, -0.3, v + 0.4 * g, 1.1), m1 = at(0.36, 0, 0.34, v + 0.1 * g, 1), m2 = at(0.7, 0, 0.3, v + 0.25 * g, 1.05);
   for (const [i, j, k] of [[o, r1, m1], [o, m1, l1], [m1, r1, r2], [m1, r2, m2], [l1, m1, m2], [l1, m2, l2], [m2, r2, e], [l2, m2, e], [o, l1, r1], [l1, l2, r2], [l1, r2, r1], [l2, e, r2]] as const) s.tri(i, j, k);
 }
 /** Blätterreihe über einer Fläche: `at(q)` liefert Ansatz, Fallrichtung (mit Länge) und Außennormale. */
-export function leaves(s: Sculpt, p: Paint, n: number, at: (q: number) => [V3, V3, V3], o: { skin: Skin; w: number; seed?: number; v?: number }) {
+export function leaves(s: Sculpt, p: Paint, n: number, at: (q: number) => [V3, V3, V3], o: { skin: Skin; w: number; seed?: number; /** Lage im Farbverlauf der Farbe (0 = c, 1 = c2) */ v?: number; /** Verlauf je Blatt vom Ansatz zur Spitze */ spread?: number; /** Farblage aus der Höhe statt je Reihe: ruhiger Verlauf über den ganzen Leib */ tone?: (y: number) => number }) {
   const m = Math.max(2, Math.round(n * Math.max(0.6, s.detail))), part = s.begin({ skin: o.skin, crease: 25, noOcc: true });
-  for (let i = 0; i < m; i++) { const h = (k: number) => noise3(i * 2.7 + 0.4, (o.seed ?? 1) * 3.3, k * 4.1) - 0.5, [b, d, u] = at((i + 0.5 + h(1) * 0.5) / m), L = Math.hypot(...d), sd = unit(cross(unit(d), u)); leaf(s, b, add(add(d, sd, h(2) * L * 0.5), d, h(3) * 0.5), unit(add(u, sd, h(4) * 0.5)), o.w * (1 + h(5) * 0.4), p, o.skin, o.v ?? 0); }
+  for (let i = 0; i < m; i++) { const h = (k: number) => noise3(i * 2.7 + 0.4, (o.seed ?? 1) * 3.3, k * 4.1) - 0.5, [b, d, u] = at((i + 0.5 + h(1) * 0.5) / m), L = Math.hypot(...d), sd = unit(cross(unit(d), u)); leaf(s, b, add(add(d, sd, h(2) * L * 0.5), d, h(3) * 0.5), unit(add(u, sd, h(4) * 0.5)), o.w * (1 + h(5) * 0.4), p, o.skin, o.v ?? 0, o.spread ?? 1, o.tone); }
   s.end(part);
 }
 
-/** Dunst- oder Glutfahne ohne Tuscherand, an beiden Enden spitz auslaufend */
-export function vapor(s: Sculpt, pts: V3[], r: number, p: Paint, skin: Skin, o: { seg?: number; steps?: number; flat?: number; peak?: number } = {}) {
+/** Dunst- oder Glutfahne, an beiden Enden spitz auslaufend; ohne `line` ohne Tuscherand */
+export function vapor(s: Sculpt, pts: V3[], r: number, p: Paint, skin: Skin, o: { seg?: number; steps?: number; flat?: number; peak?: number; line?: boolean } = {}) {
   const n = s.seg(o.steps ?? 8, 4), k = o.peak ?? 0.35, rings = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, q = r * Math.sin((t < k ? t / k : 1 - (t - k) / (1 - k)) * Math.PI * 0.5) ** 0.8 + 0.001; return { p: curve(pts, t), r: [q, q * (o.flat ?? 0.6)] as [number, number] }; });
-  s.loft(rings, p, { skin, seg: o.seg ?? 5, noOcc: true, line: false, crease: 60 });
+  s.loft(rings, p, { skin, seg: o.seg ?? 5, noOcc: true, line: !!o.line, crease: 60 });
 }
 
 /** Je Figur geglättete Bossphase als 0..1 (Phase 1..3), ohne Sprung beim Wechsel. */
@@ -83,3 +83,16 @@ export function phaseEase(S: BoneState, phase: number, dt: number): number {
 }
 /** 0..1..0 über den Wirkteil eines Clips (Ausholen → Schlag → Ausklang) */
 export const surge = (u: number) => (u < 0.4 ? 0 : u < 1.1 ? (u - 0.4) / 0.7 : u < 2 ? 1 : Math.max(0, 3 - u));
+
+/** Dünnes Tuch, das von beiden Seiten gleich hell gezeichnet ist (Flossen, die auch von hinten Schaustück sind). `border` färbt die letzte Reihe. */
+export function twinSheet(s: Sculpt, fn: (u: number, v: number) => V3, p: Paint, o: { skin: Skin; nu: number; nv: number; shade: (u: number, v: number) => number; border?: Paint; thick?: number; hatch?: number }) {
+  const nu = s.seg(o.nu, 4), nv = s.seg(o.nv, 3), th = (o.thick ?? 0.012) / 2, e = 0.02;
+  for (const side of [1, -1]) {
+    const part = s.begin({ skin: o.skin, crease: 70, noOcc: true });
+    const row = (j: number, paint: Paint) => Array.from({ length: nu + 1 }, (_, i) => {
+      const u = i / nu, v = j / nv, n = unit(cross(add(fn(Math.min(1, u + e), v), fn(Math.max(0, u - e), v), -1), add(fn(u, Math.min(1, v + e)), fn(u, Math.max(0, v - e)), -1)));
+      return s.vert(add(fn(u, v), n, side * th), paint, o.skin, u, v, o.shade(u, v), [u * 0.9, v * 1.1, o.hatch ?? 0.1]); });
+    for (let j = 0; j < nv; j++) { const paint = j === nv - 1 ? o.border ?? p : p, a = row(j, paint), b = row(j + 1, paint); for (let i = 0; i < nu; i++) if (side > 0) s.quad(a[i]!, a[i + 1]!, b[i + 1]!, b[i]!); else s.quad(a[i + 1]!, a[i]!, b[i]!, b[i + 1]!); }
+    s.end(part);
+  }
+}

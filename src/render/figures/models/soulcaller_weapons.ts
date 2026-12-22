@@ -3,7 +3,7 @@ import type { V3 } from '../core/rig';
 import { curve, type Paint, type Sculpt } from '../core/sculpt';
 import { bone, glow, leather } from '../parts/body';
 import { boneMask, ribCage } from './soulcaller_bone';
-import { HOLLOW, PI, WOOD, lerp, trimMetal } from './soulcaller_parts';
+import { HOLLOW, PI, WOOD, trimMetal } from './soulcaller_parts';
 
 /** Leuchten bleibt stets Seelentürkis, höhere Stufen brennen heller. */
 export const soulGlow = (t: number) => ['#2fb7a6', '#3ccfbb', '#44e6cf', '#5aeed8', '#78f4e1', '#9df9ea'][t]!;
@@ -28,16 +28,19 @@ export function soulstaff(s: Sculpt, sk: string, t: number, cloth: Paint): numbe
   rag(s, [-0.02, top - 0.06, 0.03], 0.36, 0.04, 0.6, cloth, sk); rag(s, [-0.03, top - 0.05, -0.02], 0.26, 0.032, 2.4, cloth, sk);
   return top + 0.12;
 }
-/** Kurzes Totem: Wirbelsäule als Griff, große Ahnenmaske (Blick +X), dahinter ein Kranz aus Rippen. */
+/** Kurzes Totem: Wirbelsäule als Griff, große Ahnenmaske (Blick +X, in den Nacken gelegt, damit die Kamera ins Gesicht sieht), dahinter wenige schwere Hörner. */
 export function totem(s: Sculpt, sk: string, t: number, cloth: Paint): number {
-  const tr = trimMetal(t), bn = bone('#ded2b2', '#9d8d6e'), old = bone('#b9ab8b', '#7f7052'), eye = glow(soulGlow(t), 0.9), o = { skin: sk, noOcc: true };
+  const tr = trimMetal(t), bn = bone('#ded2b2', '#9d8d6e'), old = bone('#b9ab8b', '#7f7052'), eye = glow(soulGlow(t), 0.95), o = { skin: sk, noOcc: true };
   s.tube([[0, -0.24, 0], [0.012, 0, 0], [0, 0.3, 0]], (v) => 0.021 + 0.004 * Math.sin(v * 26), leather('#4a4038', '#6a5e50'), { ...o, seg: 7, steps: 9 });
   for (let i = 0; i < 3; i++) s.horn([[0, 0.14 + i * 0.06, 0], [-0.04, 0.15 + i * 0.06, 0], [-0.075, 0.13 + i * 0.06, 0]], 0.03, old, { ...o, seg: 5, steps: 3 });
   s.gem([0, -0.27, 0], 0.034, 0.05, tr, o); ring(s, 0.12, 0.04, tr, sk);
-  boneMask(s, [0.035, 0.43, 0], 1.18, [0, PI / 2, 0], bn, sk, { eyes: eye, broken: t < 2, ...(t >= 3 ? { veins: eye } : {}) });
-  s.loft([{ p: [-0.015, 0.2, 0], r: [0.03, 0.03] }, { p: [-0.02, 0.32, 0], r: [0.06, 0.085] }, { p: [-0.02, 0.5, 0], r: [0.07, 0.1] }, { p: [-0.015, 0.6, 0], r: [0.04, 0.06] }], WOOD, { ...o, seg: 9, caps: true, flat: true });
-  const n = 5 + Math.min(4, t); // Rippenkranz, eine Seite kürzer
-  for (let i = 0; i < n; i++) { const a = lerp(-1.35, 1.35, i / (n - 1)), l = (0.24 + t * 0.014) * (a < -0.5 ? 0.72 : 1) * (i % 2 ? 0.8 : 1), z = Math.sin(a), y = Math.cos(a); s.horn([[-0.03, 0.48 + y * 0.06, z * 0.07], [-0.08, 0.48 + y * l * 0.6, z * (0.08 + l * 0.62)], [-0.02, 0.48 + y * l * 1.15, z * (0.04 + l * 0.78)]], 0.024, old, { ...o, seg: 5, steps: 5, flat: 0.7 }); }
+  s.at([0, 0.4, 0], [-0.92, PI / 2, 0], 1, () => { // Kopfrahmen: +Z = Blick, +Y = Scheitel
+    boneMask(s, [0, 0.05, 0.02], 1.3, [0, 0, 0], bn, sk, { eyes: eye, eyeK: 1.75, coarse: true, broken: t < 2, ...(t >= 3 ? { veins: eye } : {}) });
+    s.loft([{ p: [0, -0.16, -0.02], r: [0.045, 0.03] }, { p: [0, -0.04, -0.03], r: [0.095, 0.06] }, { p: [0, 0.12, -0.03], r: [0.105, 0.075] }, { p: [0, 0.23, -0.02], r: [0.06, 0.04] }], WOOD, { ...o, seg: 9, caps: true, flat: true });
+    // drei bis vier dicke Hörner, eines davon kurz abgebrochen
+    const k = 1 + t * 0.05, h = (a: number, l: number, r: number, tip = 0.08) => { const x = Math.sin(a), y = Math.cos(a), b = [0.095 * x, 0.12 + 0.1 * y] as const; s.horn([[b[0] * 0.7, b[1] - 0.02 * y, -0.05], [b[0] + x * l * 0.5, b[1] + y * l * 0.42, -0.1], [b[0] + x * l * 0.8, b[1] + y * l * 0.9 + l * 0.1, -0.06], [b[0] + x * l * 0.72, b[1] + y * l + l * 0.3, 0.01]], r, old, { ...o, seg: 6, steps: 6, ribs: 0.05, taper: 2, tip }); };
+    h(-0.75, 0.26 * k, 0.042); h(0.7, 0.31 * k, 0.046); h(1.75, 0.2 * k, 0.034); if (t >= 3) h(-1.75, 0.15 * k, 0.036, 0.45);
+  });
   rag(s, [-0.03, 0.27, 0.07], 0.32, 0.04, 0.5, cloth, sk); rag(s, [-0.03, 0.27, -0.07], 0.24, 0.036, 2.7, cloth, sk);
   return 0.66;
 }
