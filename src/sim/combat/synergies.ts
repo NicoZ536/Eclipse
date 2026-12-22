@@ -32,7 +32,7 @@ export function checkSynergies(w: World, src: Actor, t: Actor, s: DamageSpec, am
   for (const d of cache) {
     if ((ready[d.id] ?? 0) > w.state.time) continue;
     const tr = d.trigger;
-    if ((tr.heavy && !s.heavy) || (tr.element && !tr.element.includes(s.element)) || (tr.tags && !tr.tags.some((x) => s.tags?.includes(x)))) continue;
+    if ((tr.heavy && !s.heavy) || (tr.element && !tr.element.includes(s.element)) || (tr.tags && !tr.tags.some((x) => s.tags?.includes(x) || (x === 'heavy' && s.heavy)))) continue;
     let withId = 0, zone: Zone | undefined;
     if (d.setup.status) {
       const st = prefer(w, t.statuses, by, (x) => x.srcId, (x) => d.setup.status!.includes(x.id)); if (!st) continue; withId = rootId(w, st.srcId);
@@ -55,7 +55,7 @@ export function checkSynergies(w: World, src: Actor, t: Actor, s: DamageSpec, am
 function synergyPower(w: World, by: Actor, other: Actor | null, id: string): number {
   const own = (1 + fv(by, `syn_${id}`) / 100) * mulEffects(w, by, 'synergy', { id });
   const their = other ? (1 + fv(other, `syn_${id}`) / 100) * mulEffects(w, other, 'synergy', { id }) : 0;
-  return Math.max(own, their) * (other ? 1.7 : 0.8);
+  return Math.max(own, their) * (other ? 2 : 0.8);
 }
 /** Schadensfaktor der gerade ausgelösten Synergie, für `SynergyDef.apply`. */
 export const synPower = (w: World): number => w.mem.synPower ?? 1;

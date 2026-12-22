@@ -7,7 +7,7 @@ import { applyHit } from '../../sim/combat/actions';
 import { stagger } from '../../sim/combat/damage';
 import { reviveActor } from '../../sim/combat/downed';
 import { fv, mulEffects } from '../../sim/combat/effects';
-import { alliesNear, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, pickAlly, pickFoe, spiritsOf } from '../../sim/combat/kit';
+import { alliesNear, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, pickAlly, pickFoe, spiritsOf, foesNear } from '../../sim/combat/kit';
 import { Abilities, reg } from '../../sim/registry';
 import { ability, circle, cone, grow, hit, shoot, st, ultimate } from './build';
 
@@ -65,7 +65,7 @@ function lifeReturn(c: AbilityCtx) {
 function soulBind(c: AbilityCtx) {
   const { w, a, def } = c, t = pickFoe(c);
   if (!t) return fizzle(c);
-  const near = w.query(t.x, t.z, 8 * grow(c), (b) => b.team !== a.team && b.id !== t.id).sort((x, y) => dist2(x.x, x.z, t.x, t.z) - dist2(y.x, y.z, t.x, t.z) || x.id - y.id);
+  const near = foesNear(w, a, t.x, t.z, 8 * grow(c), (b) => b.id !== t.id).sort((x, y) => dist2(x.x, x.z, t.x, t.z) - dist2(y.x, y.z, t.x, t.z) || x.id - y.id);
   const group = [t, ...near.slice(0, fv(a, 'c_bind_chain') ? 2 : 1)];
   beam(w, 'soul_bind', a, t);
   for (const e of group) w.damage(a, e, { amount: 1.6, element: 'spirit', poise: 16, tags: def.tags, ability: def.id });
@@ -132,7 +132,7 @@ function soulExchange(c: AbilityCtx) {
   const { w, a, def } = c, r = 5 * grow(c); let sum = 0;
   a.hp = Math.max(1, a.hp * 0.85);
   w.emit({ type: 'fx', fx: 'soul_exchange', x: a.x, z: a.z, r, element: 'spirit' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.4 });
-  for (const t of w.enemiesOf(a, a.x, a.z, r)) sum += w.damage(a, t, { amount: 4.8, element: 'spirit', knockback: 0.8, poise: 32, tags: def.tags, ability: def.id });
+  for (const t of foesNear(w, a, a.x, a.z, r)) sum += w.damage(a, t, { amount: 4.8, element: 'spirit', knockback: 0.8, poise: 32, tags: def.tags, ability: def.id });
   const p = partnerOf(w, a);
   if (p && sum > 0 && w.isAlive(p)) { beam(w, 'life_return', a, p); mend(w, a, p, Math.min(sum * 0.5, (p.stats.maxHp * 0.3) / healFactor(w, a, p))); }
 }
