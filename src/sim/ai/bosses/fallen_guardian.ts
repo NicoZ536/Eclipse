@@ -9,7 +9,7 @@ const CHANNEL = 12.5, RAIN = 1.8;
 /** Der Wächter zieht sich in die Mitte zurück; zwei Siegel müssen gleichzeitig gehalten werden. */
 function oath(b: Boss) {
   const { w, a } = b; toCenter(b); force(b, 'fg_judgement'); w.status(a, 'invulnerable', CHANNEL); const base = w.rng.range(0, Math.PI), r = Math.min(b.arena.r * 0.55, 8);
-  placeSeals(w, a, [arenaPoint(b, base, r), arenaPoint(b, base + Math.PI, r)], activeHeroes(w).length > 1 ? 3 : 2.4, CHANNEL); bark(w, a, 'Zwei Siegel. Zwei Seelen. Beweist, was ich nicht konnte!');
+  placeSeals(w, a, [arenaPoint(b, base, r), arenaPoint(b, base + Math.PI, r)], activeHeroes(w).length > 1 ? 3 : 2.4, CHANNEL); bark(w, a, 'Haltet beide Siegel! Dann glaube ich euch, dass ihr es seid!');
 }
 /** Regen auf jeden abseits der Siegel. In der Gruppe trifft er nur Anwesende, und wer schon unter einem Einschlag steht, zieht keinen zweiten an: Sonst träfen vier Beisammenstehende einander vierfach. */
 function rain(b: Boss) {
@@ -20,7 +20,7 @@ function rain(b: Boss) {
   }
 }
 defineBoss({
-  id: 'fallen_guardian', intro: 'Kein Lebender tritt durch dieses Tor. Das … habe ich geschworen.', lines: ['Mein Schild ist zerbrochen. Mein Schatten nicht.', 'Sieh, was mein Schwur mich gekostet hat!'], death: 'Das Tor … steht offen. Endlich.',
+  id: 'fallen_guardian', intro: 'Halt! Durch dieses Tor kommt kein Lebender. Das habe ich geschworen.', lines: ['Mein Schild ist zerbrochen, aber ich stehe noch!', 'Seht her, was mich mein Schwur gekostet hat!'], death: 'Das Tor … steht offen. Endlich.',
   keep: 1.6, rest: [[1.1, 1.8], [0.7, 1.2], [0.6, 1.1]], speed: [1, 1.35, 1.35], arena: [0, 1, 2], eclipse: [0.2, 0.5, 0.9],
   moves: [
     { id: 'fg_cleave', w: 4, then: (b) => (b.phase === 1 ? [] : b.w.rng.chance(0.6) ? ['fg_backswing'] : ['fg_backswing', 'fg_overhead']) },
