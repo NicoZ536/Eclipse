@@ -26,15 +26,15 @@ type Role = EnemyDef['role'];
 const RECIPES: { id: string; w: number; min: number; lead: Role[]; fill: Role[] }[] = [
   { id: 'Rudel', w: 4, min: 0, lead: ['skirmisher'], fill: ['swarm', 'swarm', 'swarm', 'skirmisher'] },
   { id: 'Phalanx', w: 3, min: 0.15, lead: ['tank', 'ranged'], fill: ['swarm', 'ranged', 'swarm'] },
-  { id: 'Zirkel', w: 3, min: 0.12, lead: ['support', 'ranged'], fill: ['swarm', 'swarm', 'skirmisher'] },
-  { id: 'Hetzjagd', w: 2.5, min: 0.1, lead: ['skirmisher', 'skirmisher'], fill: ['skirmisher', 'swarm'] },
+  { id: 'Zirkel', w: 3, min: 0, lead: ['support', 'ranged'], fill: ['swarm', 'swarm', 'skirmisher'] },
+  { id: 'Hetzjagd', w: 2, min: 0.1, lead: ['skirmisher', 'skirmisher'], fill: ['skirmisher', 'swarm'] },
   { id: 'Aderlass', w: 2, min: 0.3, lead: ['drainer'], fill: ['swarm', 'swarm', 'ranged'] },
   { id: 'Riese', w: 1.6, min: 0.45, lead: ['bruiser'], fill: ['swarm', 'swarm'] },
 ];
 export const MAX_WAVE = 9;
 export function compose(w: World, budget: number, depth: number, eliteCount = 0): Spawn[] {
   const pool = Regions.get(w.state.spec.regionId).enemies.map((e) => ({ w: e.w, v: Enemies.get(e.id) })), byRole = (r: Role) => pool.filter((e) => e.v.role === r);
-  const fits = RECIPES.filter((r) => depth >= r.min && byRole(r.lead[0]!).some((e) => e.v.cost <= budget * 0.75)), recipe = fits.length ? w.rng.weighted(fits.map((v) => ({ w: v.w, v }))) : null;
+  const fits = RECIPES.filter((r) => depth >= r.min && byRole(r.lead[0]!).some((e) => e.v.cost <= budget * 0.6)), recipe = fits.length ? w.rng.weighted(fits.map((v) => ({ w: v.w, v }))) : null;
   const out: Spawn[] = []; let left = budget;
   const buy = (role: Role | null) => {
     const afford = (l: typeof pool) => l.filter((e) => e.v.cost <= Math.max(left, 1)), list = afford(role ? byRole(role) : pool), from = list.length ? list : afford(pool); if (!from.length) return false;
@@ -43,6 +43,9 @@ export function compose(w: World, budget: number, depth: number, eliteCount = 0)
   };
   for (const r of recipe?.lead ?? []) if (left > 0) buy(r);
   for (let i = 0; i < 24 && left >= 1 && out.length < MAX_WAVE; i++) if (!buy(recipe ? w.rng.pick(recipe.fill) : null)) break;
+  const cheap = pool.reduce((a, b) => (b.v.cost < a.v.cost ? b : a)).v.id; while (out.length < 2) out.push({ id: cheap });
+  // Einförmige Trupps aufbrechen: ein Mitglied mit anderer Rolle
+  const roles = new Set(out.map((s) => Enemies.get(s.id).role)), other = pool.filter((e) => !roles.has(e.v.role) && e.v.cost <= budget * 0.6); if (roles.size === 1 && out.length > 2 && other.length) out[out.length - 1] = { id: w.rng.weighted(other).id };
   // Eliten sind die teuersten Mitglieder: sie führen die Gruppe an.
   const lead = [...out].sort((a, b) => Enemies.get(b.id).cost - Enemies.get(a.id).cost); for (let i = 0; i < eliteCount && i < lead.length; i++) lead[i]!.elite = eliteMods(w, depth);
   return out;

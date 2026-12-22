@@ -1,14 +1,14 @@
 /** Auswertung für die Anzeige: Gegenstandsbeschreibung, Vergleich, Wertebogen. Verändert nichts. */
-import type { ClassId, EquipSlot, WeaponType } from '../contracts/ids';
+import type { ClassId, Element, EquipSlot, WeaponType } from '../contracts/ids';
 import { ELEMENTS, RARITY_NAME } from '../contracts/ids';
 import type { AffixStat, CharacterSave, ItemInstance, ProfileSave } from '../contracts/meta';
 import { ATTRIBUTE_IDS, ATTRIBUTE_NAME } from '../contracts/meta';
-import type { StatBlock } from '../contracts/sim';
+import type { PlayerSetup, StatBlock } from '../contracts/sim';
 import { AFFIXES, affixDef, affixWeight, formatStat, formatValue, num, statUnit } from '../data/affixes';
 import { SLOT_NAME, affixRange, findBase, itemStats, upgradeFactor } from '../data/items';
 import { countSets, findSet } from '../data/legendaries';
 import { LEGENDARIES } from '../data/legendaryIds';
-import { Classes } from '../sim/registry';
+import { Abilities, Classes } from '../sim/registry';
 import { targetSlot } from './inventory';
 import { ATTRIBUTE_EFFECT as E, buildSetup, finalStats, totalAttributes } from './setup';
 
@@ -35,17 +35,23 @@ export function describeItem(it: ItemInstance, c?: CharacterSave | null): ItemIn
     name: it.name, rarityName: RARITY_NAME[it.rarity], slotName: SLOT_NAME[it.slot], kind: base?.kind ?? SLOT_NAME[it.slot], typeLine: `${RARITY_NAME[it.rarity]} · ${base?.kind ?? SLOT_NAME[it.slot]}`,
     itemLevel: it.itemLevel, upgrade: it.upgrade, score: c ? itemScore(c, it) : null,
     base: it.base.map(({ stat, value }) => { const v = value * upgradeFactor(it.upgrade, 'base'); return { stat, value: v, text: formatStat(stat, v) }; }),
-    affixes: it.affixes.map(({ stat, value }) => { const [lo, hi] = affixRange(stat, it.itemLevel, it.rarity), v = value * f; return { stat, value: v, text: formatStat(stat, v), range: `${formatValue(stat, lo)} – ${formatValue(stat, hi)}`, quality: hi > lo ? Math.max(0, Math.min(1, (value - lo) / (hi - lo))) : 1 }; }),
+    affixes: it.affixes.map(({ stat, value }) => { const [lo, hi] = affixRange(stat, it.itemLevel, it.rarity), v = value * f; return { stat, value: v, text: formatStat(stat, v), range: `${formatValue(stat, lo * f)} – ${formatValue(stat, hi * f)}`, quality: hi > lo ? Math.max(0, Math.min(1, (value - lo) / (hi - lo))) : 1 }; }),
     legendary: it.legendary ? legendaryText(it.legendary) : null,
     set: set ? { name: set.name, lore: set.lore, worn: n, total: set.pieces.length, pieces: set.pieces.map((x) => ({ name: x.name, worn: worn.some((w) => w?.slot === x.slot) })), bonuses: set.bonuses.map((b) => ({ count: b.count, text: b.text, active: n >= b.count })) } : null,
     usable: !c || !it.classId || it.classId === c.classId, className: it.classId ? Classes.find(it.classId)?.name ?? null : null,
   };
 }
 
-/** Vergleichszahlen: Schaden je Zeit und effektive Lebenspunkte (ohne situative Effekte). */
-export function rating(s: StatBlock, level: number, classId: ClassId): { damage: number; toughness: number } {
+/** Anteil der Elemente am eigenen Schaden: 60 % Waffe, 40 % belegte Fähigkeiten, die Schaden verursachen. */
+function elementShare(setup: PlayerSetup): Map<Element, number> {
+  const m = new Map<Element, number>(), add = (e: Element, w: number) => m.set(e, (m.get(e) ?? 0) + w), weapon = Classes.get(setup.classId).weapons.find((w) => w.type === setup.weapon);
+  add((weapon && Abilities.find(weapon.light)?.element) ?? 'physical', 0.6);
+  const skills = [...setup.abilities, setup.ultimate].map((id) => Abilities.find(id)).filter((a) => a && !a.tags.includes('protect') && !a.tags.includes('heal')); for (const a of skills) add(a!.element, 0.4 / skills.length); return m;
+}
+/** Vergleichszahlen: Schaden je Zeit und effektive Lebenspunkte (ohne situative Effekte). Mit `setup` zählen Elemente nach tatsächlicher Nutzung. */
+export function rating(s: StatBlock, level: number, classId: ClassId, setup?: PlayerSetup): { damage: number; toughness: number } {
   const focus = ELEMENTS.map((e) => affixWeight(affixDef(`elem_${e}`), classId) > 0.35 ? s.elem[e] : 0), hits = focus.filter((_, i) => affixWeight(affixDef(`elem_${ELEMENTS[i]!}`), classId) > 0.35).length || 1;
-  const elem = 1 + focus.reduce((a, b) => a + b, 0) / hits;
+  const elem = setup ? 1 + [...elementShare(setup)].reduce((sum, [e, w]) => sum + w * s.elem[e], 0) : 1 + focus.reduce((a, b) => a + b, 0) / hits;
   const damage = s.power * (1 + s.critChance * (s.critDamage - 1)) * s.attackSpeed * elem * (1 + s.cdr * 0.5);
   const armor = 1 - s.armor / (s.armor + 60 + 12 * level); // wie sim/combat/damage
   return { damage, toughness: (s.maxHp + s.hpRegen * 10) * (0.6 / armor + 0.4 / (1 - s.resist)) };
@@ -64,7 +70,7 @@ export function compareItem(p: ProfileSave, c: CharacterSave, it: ItemInstance, 
   const current = c.equipment[to] ?? null, a = current ? itemStats(current) : new Map<AffixStat, number>(), b = itemStats(it);
   const rows = AFFIXES.filter((x) => a.has(x.stat) || b.has(x.stat)).map((x) => { const from = a.get(x.stat) ?? 0, v = b.get(x.stat) ?? 0; return { stat: x.stat, label: x.label, from, to: v, diff: v - from, text: formatStat(x.stat, v - from) }; });
   const swapped: CharacterSave = { ...c, equipment: { ...c.equipment, [to]: it } }, before = buildSetup(p, c), after = buildSetup(p, swapped);
-  const r0 = rating(finalStats(before), c.level, c.classId), r1 = rating(finalStats(after), c.level, c.classId), key = (l: { id: string; value: number }[]) => l.map((e) => `${e.id}:${e.value}`).sort().join();
+  const r0 = rating(finalStats(before), c.level, c.classId, before), r1 = rating(finalStats(after), c.level, c.classId, after), key = (l: { id: string; value: number }[]) => l.map((e) => `${e.id}:${e.value}`).sort().join();
   return { slot: to, current, rows, damage: (r1.damage / r0.damage - 1) * 100, toughness: (r1.toughness / r0.toughness - 1) * 100, effectChange: key(before.effects) !== key(after.effects) };
 }
 
@@ -79,7 +85,7 @@ export function attributeHint(classId: ClassId, id: (typeof ATTRIBUTE_IDS)[numbe
 }
 /** Alle Werte des Charakters in lesbaren Gruppen. */
 export function statSheet(p: ProfileSave, c: CharacterSave): StatGroup[] {
-  const s = finalStats(buildSetup(p, c)), r = rating(s, c.level, c.classId), a = totalAttributes(c), red = s.armor / (s.armor + 60 + 12 * c.level);
+  const setup = buildSetup(p, c), s = finalStats(setup), r = rating(s, c.level, c.classId, setup), a = totalAttributes(c), red = s.armor / (s.armor + 60 + 12 * c.level);
   const row = (id: string, label: string, text: string, hint: string): StatRow => ({ id, label, text, hint });
   const groups: StatGroup[] = [
     { title: 'Attribute', rows: ATTRIBUTE_IDS.map((id) => row(id, ATTRIBUTE_NAME[id], a[id] > c.attributes[id] ? `${int(a[id])} (${c.attributes[id]} + ${int(a[id] - c.attributes[id])})` : int(a[id]), attributeHint(c.classId, id))) },

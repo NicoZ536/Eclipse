@@ -1,10 +1,9 @@
 /** Werkzeugkasten für Ereignisse, Interaktionen und Dialoge. Inhalte in `data/events` benutzen nur dies und `World`. */
 import type { ResourceId } from '../../contracts/ids';
 import type { DialogOption, DialogSpec, Interactable } from '../../contracts/sim';
-import type { BoonDef } from '../../contracts/defs';
 import type { World } from '../World';
-import * as loot from '../loot';
-import { grantBoon } from '../combat/effects';
+import { rollChest } from '../loot';
+import { grantBoon, rollBoons } from '../combat/boons';
 import { Boons, DialogHandlers } from '../registry';
 import { eventDef } from './events/registry';
 import { compose, fightIn, roomById, startFight, waveBudget, type FightOpts } from './encounters';
@@ -43,23 +42,18 @@ export const healOrb = (w: World, x: number, z: number, frac = 0.25) => { for (c
 export function giveXp(w: World, playerId: number, xp: number) { const n = Math.round(xp * rewardScale(w)); w.lootOf(playerId).xp += n; w.emit({ type: 'reward', playerId, xp: n }); }
 /** Inhalt einer Truhe, je Spieler getrennt. Stufe 1 gewöhnlich, 2 kostbar, 3 prächtig, 4 Bosstruhe. */
 export function openChest(w: World, tier: number, x: number, z: number) {
-  const roll = (loot as any).rollChest as ((w: World, playerId: number, tier: number, x: number, z: number) => void) | undefined;
-  for (const p of w.players) { if (roll) roll(w, p.id, tier, x, z); else { dropResource(w, p.id, 'gold', 30 + tier * 35, x, z + 1); if (tier > 1) dropResource(w, p.id, 'essence', tier * 3, x, z + 1); if (tier > 2) dropResource(w, p.id, 'shards', tier - 1, x, z + 1); } }
+  for (const p of w.players) rollChest(w, p.id, tier, x, z);
   w.emit({ type: 'fx', fx: 'chest_open', x, z, r: 1 + tier * 0.4, element: 'arcane' });
 }
 export function spawnChest(w: World, roomId: number, x: number, z: number, tier: number) { const p = w.freeSpot(x, z, 0.8); return w.addInteractable({ kind: 'chest', x: p.x, z: p.z, rot: 0, radius: 0.8, state: 0, prompt: 'Truhe öffnen', hold: 0.6, roomId, data: { tier } }); }
 
 // ------------------------------------------------------------ Segen
-/** Zieht `n` verschiedene Segen, die dieser Spieler noch verbessern kann. */
-export function drawBoons(w: World, playerId: number, n: number): BoonDef[] {
-  const cls = w.actor(playerId)?.defId, have = w.state.run.boons[playerId] ?? [], rare = { common: 6, rare: 3, epic: 1 }, pool = Boons.all().filter((b) => (!b.classId || b.classId === cls) && (have.find((h) => h.id === b.id)?.rank ?? 0) < b.maxRank), out: BoonDef[] = [];
-  while (out.length < n && pool.length) { const b = w.rng.weighted(pool.map((v) => ({ w: rare[v.rarity], v }))); out.push(b); pool.splice(pool.indexOf(b), 1); } return out;
-}
+/** Zieht `n` verschiedene Segen, die dieser Spieler noch verbessern kann (Rang nach der Wahl in `rank`). */
+export const drawBoons = rollBoons;
 /** Segenauswahl; ohne verfügbare Segen gibt es Essenz. */
 export function offerBoons(w: World, playerId: number, o: { n?: number; title?: string; text?: string; /** zusätzliche Ränge */ extra?: number } = {}) {
   const list = drawBoons(w, playerId, o.n ?? 3), a = w.actor(playerId); if (!a) return; if (!list.length) { dropResource(w, playerId, 'essence', 6, a.x, a.z); return; }
-  const have = w.state.run.boons[playerId] ?? [];
-  w.openDialog(playerId, { id: `boon_${++serial % 10000}`, kind: 'boon', title: o.title ?? 'Ein Segen antwortet', text: o.text ?? 'Wähle, was euch weiterträgt.', options: list.map((b) => { const r = (have.find((h) => h.id === b.id)?.rank ?? 0) + 1; return { id: b.id, label: r > 1 ? `${b.name} ${'I'.repeat(Math.min(3, r))}` : b.name, desc: b.desc(r), tone: b.element, icon: b.icon }; }) }, 'boon', { extra: o.extra ?? 0, list: list.map((b) => b.id) });
+  w.openDialog(playerId, { id: `boon_${++serial % 10000}`, kind: 'boon', title: o.title ?? 'Ein Segen antwortet', text: o.text ?? 'Wähle, was euch weiterträgt.', options: list.map((b) => { const r = b.rank + Math.min(o.extra ?? 0, b.maxRank - b.rank); return { id: b.id, label: r > 1 ? `${b.name} ${'I'.repeat(Math.min(3, r))}` : b.name, desc: b.desc(r), tone: b.element, icon: b.icon }; }) }, 'boon', { extra: o.extra ?? 0, list: list.map((b) => b.id) });
 }
 DialogHandlers.add('boon', (w, pid, option, data) => { const id = option === 'close' ? data.list[0] : option; for (let k = 0; k <= data.extra; k++) { const b = Boons.find(id), r = w.state.run.boons[pid]?.find((h) => h.id === id)?.rank ?? 0; if (b && r < b.maxRank) grantBoon(w, pid, id); } });
 

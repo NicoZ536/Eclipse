@@ -10,7 +10,6 @@ import { createScreen } from './screens/create';
 import { lobbyScreen } from './screens/lobby';
 import { resultScreen } from './screens/result';
 import { createHud } from './hud/hud';
-import { interimHud } from './dev/interim';
 import { createPanel } from './panels';
 import { dialogView } from './panels/dialog';
 import type { DialogSpec } from '../contracts/sim';
@@ -42,7 +41,7 @@ class UiShell implements Ui {
     app.on('profile', () => this.refresh()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') { this.closeAll(); this.dropDialog(); } });
-    app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.interim?.frame(); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
+    app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a) => this.action(a));
     installFocusNav(this, () => this.back());
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.app.screen !== 'game') this.back(); });
@@ -54,10 +53,9 @@ class UiShell implements Ui {
     const make = SCREENS[s]; this.screen = make ? make(this) : null; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput();
   }
-  private interim: ReturnType<typeof interimHud> | null = null;
   private mountHud() {
     const want = this.app.screen === 'game' && !!this.app.session; this.hud?.dispose?.(); this.hud = want ? createHud(this) : null;
-    this.interim = want ? interimHud(this) : null; this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : []), ...(this.interim ? [this.interim.el] : []));
+    this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : []));
   }
   private refresh() { hideTip(); this.screen?.update?.(); this.panelView?.update?.(); this.hud?.update?.(); }
 

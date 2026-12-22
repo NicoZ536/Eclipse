@@ -9,7 +9,7 @@ import * as prog from './progress';
 import { withGoals } from './goals';
 
 export type { Cost } from './common';
-export { canAfford, costText, missing } from './common';
+export { canAfford, costText, missing, resourceText } from './common';
 // Ausrüstung
 export const equip = withGoals(inv.equip), unequip = withGoals(inv.unequip), toggleLock = inv.toggleLock, markSeen = inv.markSeen;
 export const salvage = withGoals(inv.salvage), sell = withGoals(inv.sell);
@@ -32,4 +32,4 @@ export { attributeHint, compareItem, describeItem, itemScore, legendaryText, sta
 export { goalList, type GoalEntry } from './goals';
 export { SPECIALS } from '../data/specials';
 // Lauf
-export { DIFFICULTY_NAME, applyRunResult, canEnter, entryHint, keepShare } from './run';
+export { DIFFICULTY_NAME, applyRunResult, canEnter, entryHint, keepShare, type RunOutcome } from './run';

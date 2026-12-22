@@ -42,7 +42,14 @@ export function localStorageBackend(ls: Storage): Backend {
       const now = read(), ch = Object.entries(plan(now)), write = (l: typeof ch) => { for (const [k, v] of l) if (v === null) ls.removeItem(LS + k); else ls.setItem(LS + k, v); };
       // Sicherungen zuerst, damit der alte Hauptstand nie ohne Kopie überschrieben wird
       const main = ch.filter(([k]) => k === 'main'), others = ch.filter(([k]) => k !== 'main');
-      try { write(others); write(main); } catch { ls.removeItem(`${LS}backup3`); ls.removeItem(`${LS}backup2`); write(main); }
+      try { write(others); write(main); return; } catch { /* Platz fehlt: unten in kleinerem Umfang */ }
+      // Ältere Sicherungen weichen, Kopien fremder oder beschädigter Stände nicht. Gelingt auch das nicht, bleibt alles wie zuvor.
+      const undo = () => { for (const k of new Set([...Object.keys(now), ...ch.map(([k]) => k)])) { try { if (now[k] === undefined) ls.removeItem(LS + k); } catch { /* weiter */ } } for (const k in now) { try { ls.setItem(LS + k, now[k]!); } catch { /* weiter */ } } };
+      try {
+        for (const k of ['backup3', 'backup2', 'backup1']) ls.removeItem(LS + k); // Platz schaffen, backup1 folgt zuletzt
+        write(others.filter(([k]) => !k.startsWith('backup'))); write(main);
+      } catch (e) { undo(); throw e; }
+      const recent = others.find(([k]) => k === 'backup1')?.[1] ?? now.backup1; if (recent) { try { ls.setItem(`${LS}backup1`, recent); } catch { /* ohne Sicherung, Hauptstand ist geschrieben */ } }
     },
   };
 }
@@ -52,6 +59,6 @@ export function memoryBackend(entries: Entries = {}): Backend & { entries: Entri
 /** Verfügbare Ablagen, beste zuerst. */
 export function browserBackends(): Backend[] {
   const out: Backend[] = []; try { if (typeof indexedDB !== 'undefined' && indexedDB) out.push(indexedDbBackend()); } catch { /* Zugriff gesperrt */ }
-  try { if (typeof localStorage !== 'undefined') { const k = `${LS}probe`; localStorage.setItem(k, '1'); localStorage.removeItem(k); out.push(localStorageBackend(localStorage)); } } catch { /* Zugriff gesperrt oder voll */ }
+  try { if (typeof localStorage !== 'undefined') { void localStorage.length; out.push(localStorageBackend(localStorage)); } } catch { /* Zugriff gesperrt */ }
   return out;
 }

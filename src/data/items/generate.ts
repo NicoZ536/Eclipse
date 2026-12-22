@@ -5,7 +5,7 @@ import { RARITIES } from '../../contracts/ids';
 import type { AffixStat, ItemInstance, ItemSlotType } from '../../contracts/meta';
 import { AFFIXES, affixWeight, roundStat, statUnit } from '../affixes';
 import { LEGENDARIES, type LegendarySpec } from '../legendaryIds';
-import { SETS, type SetDef } from '../legendaries';
+import { LEGENDARY_CLASSES, SETS, type SetDef } from '../legendaries';
 import { ITEM_BASES, TIER_LEVEL, type ItemBase } from './bases';
 import { itemName } from './names';
 
@@ -75,7 +75,7 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
 
   let unique: LegendarySpec | undefined = spec, set: SetDef | undefined = wantSet?.pieces.some((p) => p.slot === slot) ? wantSet : undefined;
   if (!unique && !set && rank(rarity) >= rank('legendary')) {
-    const mythic = rarity === 'mythic', specs = (s?: ItemSlotType) => LEGENDARIES.filter((l) => !!l.mythic === mythic && (!s || l.slot === s));
+    const mythic = rarity === 'mythic', specs = (s?: ItemSlotType) => LEGENDARIES.filter((l) => !!l.mythic === mythic && (!s || l.slot === s) && (LEGENDARY_CLASSES[l.id]?.includes(o.classId) ?? true));
     let options = specs(slot);
     if (!options.length && !o.slot) { options = specs(); slot = rng.pick(options).slot; options = specs(slot); }
     const sets = mythic ? [] : SETS.filter((s) => s.pieces.some((p) => p.slot === slot));
