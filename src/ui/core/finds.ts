@@ -1,8 +1,8 @@
 /** Funde der laufenden Reise aus Sicht der Oberfläche: was noch lose im Bündel steckt und was der Spieler davon schon angesehen hat. */
 import type { AppApi } from '../../contracts/app';
 import type { ItemInstance } from '../../contracts/meta';
-import { compareItem, keepShare, savedFinds } from '../../meta/actions';
-import { judge } from '../panels/hero/better';
+import { compareItem } from '../../meta/actions';
+import { judge, type Verdict } from '../panels/hero/better';
 
 type App = Pick<AppApi, 'session' | 'character' | 'profile'>;
 /** Schon angesehene Funde; gilt bis zum Neuladen, danach trägt das Gepäck seine eigenen Marken. */
@@ -24,8 +24,8 @@ export function bestNews(app: App): ItemInstance | null {
   const c = app.character; if (!c) return null; let best: ItemInstance | null = null, top = 0;
   for (const i of [...runFinds(app).filter((x) => !seen.has(x.uid)), ...c.inventory.filter((x) => x.isNew)]) { if (judge(app.profile, c, i) !== 'up') continue; const r = compareItem(app.profile, c, i), v = r ? r.damage + r.toughness : 0; if (v > top || !best) { top = v; best = i; } } return best;
 }
-/** Was von den losen Funden bei einer Niederlage jetzt mitkäme. */
-export function stakes(app: App): { loose: number; saved: number } | null {
-  const s = app.session, n = runFinds(app).length; return s && n ? { loose: n, saved: savedFinds(n, keepShare(app.profile, s.state.run)) } : null;
+/** Wo ein gemeldeter Fund jetzt steht: `own` = schon angelegt oder im Gepäck, sonst das Urteil gegenüber dem, was der Held gerade trägt. */
+export function findStanding(app: App, it: ItemInstance): 'own' | Verdict {
+  const c = app.character; if (!c || !app.session || app.session.state.run.phase === 'hub') return null; if (Object.values(c.equipment).some((i) => i?.uid === it.uid) || c.inventory.some((i) => i.uid === it.uid)) return 'own'; return judge(app.profile, c, it);
 }
-export const stakesText = (s: { loose: number; saved: number }): string => (s.saved >= s.loose ? 'Auch wenn du fällst, bleiben dir derzeit alle Funde.' : `Fällst du, ${s.saved === 1 ? 'kommt nur das wertvollste Stück' : `kommen nur die ${s.saved} wertvollsten Stücke`} mit. Was du anlegst, behältst du immer.`);
+/** Ändert sich mit jedem Umrüsten. */ export const gearKey = (app: App): string => { const c = app.character; return c ? Object.values(c.equipment).map((i) => i?.uid).join() : ''; };

@@ -66,7 +66,7 @@ export class Saves {
         let old: ProfileSave | null = null; try { old = this.profile(accountId, have).profile; } catch { keep = 'choice'; }
         if (c.issues.length || (old?.characters.length && !c.profile.characters.length)) keep = 'choice'; if (old && setbacks(old, c.profile)) { this.setbacks++; }
       }
-      return { rev: this.store(accountId, c, source, device, keep) };
+      if (source !== 'client') this.release(accountId, have, c.profile); return { rev: this.store(accountId, c, source, device, keep) };
     });
   }
   /** Neue aktuelle Fassung. `keep` hebt die abgelöste eigens auf. Nur innerhalb einer Transaktion rufen. */
@@ -85,10 +85,25 @@ export class Saves {
   /** Dreht nie zurück, sondern legt die alte Fassung als neueste ab. */
   restore(accountId: number, rev: number, base: number, device: string, expected?: string): { rev: number } {
     if (expected !== undefined && expected !== this.publicId(accountId)) throw FAULT.login();
-    return this.db.tx(() => { const have = this.rev(accountId); if (base !== have) throw FAULT.conflict(this.brief(accountId, have)); const c = checkEnvelope(this.read(accountId, rev).bytes); this.guardRun(accountId, c.profile); return { rev: this.store(accountId, c, 'restore', device, 'choice') }; });
+    return this.db.tx(() => { const have = this.rev(accountId); if (base !== have) throw FAULT.conflict(this.brief(accountId, have)); const c = checkEnvelope(this.read(accountId, rev).bytes); this.guardRun(accountId, c.profile); this.release(accountId, have, c.profile); return { rev: this.store(accountId, c, 'restore', device, 'choice') }; });
   }
   /** Der Charakter eines offenen Laufs muss bis zur Abrechnung bleiben, sonst ginge die Beute ins Leere. */
   private guardRun(accountId: number, p: ProfileSave) { for (const r of this.db.all<{ character_id: string }>("SELECT character_id FROM run_results WHERE account_id=? AND state='open'", accountId)) if (!p.characters.some((c) => c.id === r.character_id)) throw FAULT.inRun(); }
+  /** Funde offener Läufe, die der Charakter schon angelegt hat: Die Abrechnung überspringt sie. */
+  claims(accountId: number, characterId: string): string[] { return this.open(accountId).filter((r) => r.character_id === characterId).flatMap((r) => r.kept?.loot?.claimed ?? []); }
+  private open(accountId: number) { return this.db.all<{ run_id: string; character_id: string; payload: string | null }>("SELECT run_id, character_id, payload FROM run_results WHERE account_id=? AND state='open'", accountId).map((r) => ({ ...r, kept: r.payload ? (JSON.parse(r.payload) as { loot?: { claimed?: string[] } }) : null })); }
+  /**
+   * Ein anderer Stand löst den bisherigen ab (Wahl, Import, zurückgeholte Fassung). Fehlt darin ein Fund, den der bisherige trug, gilt er im offenen Lauf wieder als lose,
+   * sonst übersprünge ihn die Abrechnung und er wäre fort. Was schon vorher verkauft oder zerlegt war, kommt nicht wieder.
+   */
+  private release(accountId: number, have: number, next: ProfileSave) {
+    const runs = this.open(accountId).filter((r) => r.kept?.loot?.claimed?.length); if (!runs.length || !have) return; let old: ProfileSave | null = null; try { old = this.profile(accountId, have).profile; } catch { /* unlesbar: lieber zurückgeben */ }
+    const owned = (p: ProfileSave, id: string) => { const c = p.characters.find((x) => x.id === id); return new Set(c ? [...Object.values(c.equipment), ...c.inventory].map((i) => i?.uid) : []); };
+    for (const r of runs) {
+      const had = old && owned(old, r.character_id), has = owned(next, r.character_id), all = r.kept!.loot!.claimed!, stay = all.filter((u) => has.has(u) || (had && !had.has(u)));
+      if (stay.length < all.length) this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open'", JSON.stringify({ ...r.kept, loot: { ...r.kept!.loot, claimed: stay } }), r.run_id, accountId);
+    }
+  }
   /**
    * Ältere Fassungen ausdünnen. Je Stufe bleiben die erste Fassung des laufenden und des vorigen Zeitabschnitts sowie die jüngste, die mindestens
    * so alt ist wie die Stufe. So gibt es auch bei dauerndem Speichern immer eine Fassung, die das Alter jeder Stufe erreicht hat.

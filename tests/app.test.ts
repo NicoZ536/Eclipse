@@ -6,6 +6,7 @@ import { createSaveStore } from '../src/meta/save';
 import { DialogHandlers } from '../src/sim/registry';
 import { emptyInput } from '../src/sim/World';
 import { seal } from '../src/meta/saving/envelope';
+import { BAG_FULL } from '../src/meta/actions';
 import { item } from './meta.helpers';
 import { serve, settle, Wire, type Server } from './rooms.rig';
 
@@ -198,7 +199,7 @@ describe('Funde der Reise anlegen', () => {
     const { a, w } = solo(), l = w.lootOf(a.session.localId), helm = item({ slot: 'helm', rarity: 'common' }), rest = Array.from({ length: 6 }, () => item({ rarity: 'epic' })), me = w.actor(a.session.localId); l.items.push(helm, ...rest); const armor = me.stats.armor, old = a.character.equipment.helm?.uid;
     expect((await a.wearFind('fremd')).ok).toBe(false); expect(await a.wearFind(helm.uid)).toMatchObject({ ok: true }); expect(a.character.equipment.helm.uid).toBe(helm.uid); expect(me.stats.armor).toBeGreaterThan(armor); if (old) once(a, old); expect((await a.wearFind(helm.uid)).ok).toBe(false);
     for (let i = 0; i < 60; i++) a.frame(1 / 60); const saved = a.saves.at(-1); expect(saved.openRun.loot.claimed).toEqual([helm.uid]); expect(saved.characters[0].equipment.helm.uid).toBe(helm.uid); // beides in einem Speichervorgang
-    const b = make(null, JSON.parse(JSON.stringify(saved))); once(b, helm.uid); expect(b.character.equipment.helm.uid).toBe(helm.uid); expect(b.system.recovered.summary).toMatchObject({ itemsLost: 3 }); expect(b.profile.openRun).toBeUndefined();
+    const b = make(null, JSON.parse(JSON.stringify(saved))); once(b, helm.uid); expect(b.character.equipment.helm.uid).toBe(helm.uid); expect(b.system.recovered.summary).toMatchObject({ itemsLost: 0 }); for (const r of rest) once(b, r.uid); expect(b.profile.openRun).toBeUndefined();
     w.endRun(false); a.quitToTitle(); once(a, helm.uid); expect(a.summary.itemsWorn).toHaveLength(1); expect(new Set(carried(a)).size).toBe(carried(a).length); expect((await a.wearFind(rest[0]!.uid)).ok).toBe(false);
   });
   const finds = async (g: Awaited<ReturnType<typeof group>>, w: any, i: number, ...items: any[]) => { w.lootOf(w.players[i].id).items.push(...items); await g.sim(0.4); };
@@ -213,6 +214,19 @@ describe('Funde der Reise anlegen', () => {
     const spare = a.character.inventory.at(-1).uid; a.act((_p: any, c: any) => { c.inventory.reverse(); return { ok: true }; }); let choice = false; const adopt = a.account.adoptBooked; a.account.adoptBooked = async (r: any) => { const q = await adopt.call(a.account, r); choice ||= !q.ok; return q; };
     a.leaveCoop(); for (let i = 0; i < 20; i++) { await settle(); await g.sim(0.1); } expect(choice).toBe(false); once(a, helm.uid); once(a, spare); expect(a.character.stats.runs).toBe(1);
   });
+  it('im Raum: verlässt erst, wenn auch ein schon laufendes Hochladen angekommen ist', async () => {
+    const g = await group('guardian', 'shade'), [a] = g.l, w = await depart(g), ready = a.account.ready; void w; let free = () => {}; const held = new Promise<void>((ok) => { free = ok; }), push = a.cloud.push; a.cloud.push = async (p: any) => { const q = structuredClone(p); await held; return push(q); }; let lane: Promise<unknown> = Promise.resolve(); a.account.ready = () => { const r = lane.then(() => ready.call(a.account)); lane = r.catch(() => {}); return r; };
+    a.act((_p: any, c: any) => { c.inventory.push(item({ slot: 'ring' })); return { ok: true }; }); await g.sim(1.2); expect(a.pushIn).toBe(0); expect(a.syncing).toBeTruthy(); const spare = a.character.inventory.at(-1).uid; a.leaveCoop(); for (let i = 0; i < 5; i++) { await settle(); await g.sim(0.1); } expect(g.s.backend.unseen(a.acc.id)).toEqual([]); // der Server wartet noch
+    free(); for (let i = 0; i < 20; i++) { await settle(); await g.sim(0.1); } expect(a.screen).toBe('result'); once(a, spare); expect(a.character.stats.runs).toBe(1); expect(g.s.backend.profile(a.acc.id)!.characters[0]!.inventory.map((i) => i.uid)).toContain(spare);
+  });
+  it('im Raum: eine Zusage nach Ablauf der Frist gilt doch noch', async () => {
+    const g = await group('guardian', 'shade'), [a] = g.l, w = await depart(g), helm = item({ slot: 'helm', rarity: 'rare' }); await finds(g, w, 0, helm); a.coop.wear = async (uid: string, slot: any, rev: number) => { delete a.coop.wear; late = () => a.coop.send({ t: 'wear', uid, slot, rev }); return null; }; let late = () => {};
+    expect(await wear(g, a, helm.uid)).toEqual({ ok: false, message: 'Der Server antwortet nicht. Der Fund liegt weiter bei deiner Beute.' }); expect(carried(a)).not.toContain(helm.uid); late(); await g.sim(1); once(a, helm.uid); expect(a.character.equipment.helm.uid).toBe(helm.uid); expect(a.act(() => ({ ok: true })).ok).toBe(true); w.endRun(false); await g.sim(4.5); once(a, helm.uid);
+  });
+  it('bricht mit randvollem Gepäck nicht auf, allein nicht und nicht im Raum', async () => {
+    const full = (a: any) => { a.character.inventory = Array.from({ length: BAG_FULL }, () => item()); a.touch(); }, s = make(); full(s); expect(s.startExpedition('woods', 'wanderer')).toMatchObject({ ok: false, message: expect.stringContaining('randvoll') }); s.character.inventory.pop(); expect(s.startExpedition('woods', 'wanderer').ok).toBe(true);
+    const g = await group('guardian', 'shade'), [a, b] = g.l; full(b); await g.sim(1.6); expect(a.startExpedition('woods', 'wanderer').ok).toBe(true); await g.sim(0.5); expect(a.session.state.run.phase).toBe('hub'); expect(a.toasts.join()).toContain('Nshade muss erst Platz im Gepäck schaffen'); b.character.inventory.pop(); b.touch(); await g.sim(2.2); a.startExpedition('woods', 'wanderer'); await g.sim(0.8); expect(a.session.state.run.phase).toBe('active');
+  }, 30_000);
   it('im Raum: reißt die Leitung ab, bleibt der Fund genau einmal da', async () => {
     for (const lost of ['Anfrage', 'Antwort']) {
       const g = await group('guardian', 'shade'), [a] = g.l, w = await depart(g), helm = item({ slot: 'helm', rarity: 'rare' }); await finds(g, w, 0, helm); const t = a.coop.t, send = t.sendReliable.bind(t), hear = t.onReliable;

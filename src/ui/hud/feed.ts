@@ -5,24 +5,28 @@ import { RARITY_COLOR, RESOURCE_NAME } from '../../contracts/ids';
 import { Boons } from '../../sim/registry';
 import { h, setStyle, setText } from '../core/dom';
 import type { Ui } from '../core/ctx';
-import { runFinds } from '../core/finds';
+import { findStanding, gearKey, runFinds } from '../core/finds';
 import { itemIcon, num } from '../core/format';
 import { ELEMENT_COLOR, icon } from '../icons/icon';
 import type { HudFrame, HudPart } from './frame';
 import { BAG_LIMIT } from '../../meta/actions';
-import { judge } from '../panels/hero/better';
+import type { Verdict } from '../panels/hero/better';
 import { feedDrop, feedMerges, type FeedEntry } from './logic';
 import { aside, type Space } from './space';
 
 /** So lange nach dem Erscheinen zählt ein Tipp noch nicht: Der Daumen war dann schon unterwegs. */
 const TAP_REST = 350;
-interface Row extends FeedEntry { el: HTMLElement; count: HTMLElement; until: number; label(n: number): string; /** Rang beim Verdrängen: 0 Vorräte, 1 Funde und Segen, 2 Funde, die stärker machen */ rank: 0 | 1 | 2 }
+interface Row extends FeedEntry { el: HTMLElement; count: HTMLElement; until: number; label(n: number): string; /** Rang beim Verdrängen: 0 Vorräte, 1 Funde und Segen, 2 Funde, die stärker machen */ rank: 0 | 1 | 2; /** Fund dieser Zeile und das Urteil, das sie zeigt */ find?: { item: ItemInstance; v: Verdict } }
 export class Feed implements HudPart {
-  readonly el = h('div.feed', { role: 'log' }); private rows: Row[] = []; private tick = 0; private dx = 0;
+  readonly el = h('div.feed', { role: 'log' }); private rows: Row[] = []; private tick = 0; private dx = 0; private gear = '';
   constructor(private ui: Ui, private max: number) {}
+  /** Zeile bauen; `open` macht sie zum Knopf. */
+  private face(glyph: string, count: HTMLElement, text: string, cls: string, color: string, open?: () => void): HTMLElement {
+    const f0 = performance.now(), body = [icon(glyph), count, text ? h('span', text) : null]; return open ? h('button.fd', { type: 'button', class: cls, style: `--r:${color}`, onclick: () => { if (f0 + TAP_REST < performance.now()) open(); } }, body) : h('div.fd', { class: cls, style: `--r:${color}` }, body);
+  }
   private push(space: Space, key: string, amount: number, now: number, glyph: string, color: string, text: string, label: (n: number) => string, hold: number, cls = '', rank: Row['rank'] = 0, open?: () => void) {
     const old = this.rows.find((r) => feedMerges(r, key, now)); if (old) { old.amount += amount; old.t = now; old.until = now + hold; setText(old.count, old.label(old.amount)); return; }
-    const count = h('b.fd-n', label(amount)), body = [icon(glyph), count, text ? h('span', text) : null], el = open ? h('button.fd', { type: 'button', class: cls, style: `--r:${color}`, onclick: () => { if (f0 + TAP_REST < performance.now()) open(); } }, body) : h('div.fd', { class: cls, style: `--r:${color}` }, body), f0 = performance.now();
+    const count = h('b.fd-n', label(amount)), el = this.face(glyph, count, text, cls, color, open);
     this.rows.push({ key, amount, t: now, el, count, until: now + hold, label, rank }); this.el.append(el); space.stale = true; while (this.rows.length > this.max) this.drop(feedDrop(this.rows)); this.trim(space);
   }
   /** Auf dem Telefon endet die Spalte vor dem Joystick: Was darunter reichte, weicht dem Neueren; ist selbst für eine Zeile kein Platz (große Schrift, volle Gruppe), rückt sie daneben. */
@@ -44,9 +48,20 @@ export class Feed implements HudPart {
   }
   /** Ein Fund, der stärker macht, bleibt länger stehen und führt mit einem Tipp zu sich ins Inventar. */
   private find(it: ItemInstance, f: HudFrame) {
-    const { app } = this.ui, c = app.character, v = c && f.s.state.run.phase !== 'hub' ? judge(app.profile, c, it) : null, open = v ? () => { this.ui.click(); this.ui.open('inventory', it.uid); } : undefined;
-    this.push(f.space, '', 1, f.now, itemIcon(it), RARITY_COLOR[it.rarity], v === 'up' ? 'stärker' : v ? 'besondere Wirkung' : '', () => it.name, v ? 11 : it.rarity === 'common' || it.rarity === 'uncommon' ? 3.5 : 6, `item ${it.rarity}${v ? ` tap ${v}` : ''}`, v ? 2 : 1, open);
+    const { app } = this.ui, c = app.character, s = findStanding(app, it), v = s === 'own' ? null : s, n = this.rows.length, last = this.rows[n - 1];
+    this.push(f.space, '', 1, f.now, itemIcon(it), RARITY_COLOR[it.rarity], this.word(v), () => it.name, v ? 11 : it.rarity === 'common' || it.rarity === 'uncommon' ? 3.5 : 6, this.look(it, v), v ? 2 : 1, this.way(it, v)); const row = this.rows.at(-1); if (row && row !== last) row.find = { item: it, v };
     if (c && c.inventory.length + runFinds(app).length === BAG_LIMIT + 1) this.ui.toast('Dein Gepäck ist übervoll. Gewöhnliche und ungewöhnliche Funde werden nach der Reise zerlegt.', 'bad');
   }
-  slow(f: HudFrame) { if (++this.tick % 5 === 0) this.trim(f.space); for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.until < f.now) this.drop(i); }
+  private word(v: Verdict) { return v === 'up' ? 'stärker' : v ? 'besondere Wirkung' : ''; }
+  private look(it: ItemInstance, v: Verdict) { return `item ${it.rarity}${v ? ` tap ${v}` : ''}`; }
+  private way(it: ItemInstance, v: Verdict) { return v ? () => { this.ui.click(); this.ui.open('inventory', it.uid); } : undefined; }
+  /** Umgerüstet: Angelegtes braucht keine Meldung mehr, die übrigen gelten gegenüber dem, was der Held jetzt trägt. */
+  private regear(space: Space) {
+    const key = gearKey(this.ui.app); if (key === this.gear) return; this.gear = key;
+    for (let i = this.rows.length - 1; i >= 0; i--) {
+      const r = this.rows[i]!, x = r.find; if (!x) continue; const v = findStanding(this.ui.app, x.item); if (v === 'own') { this.drop(i); continue; } if (v === x.v) continue;
+      x.v = v; r.rank = v ? 2 : 1; const el = this.face(itemIcon(x.item), r.count, this.word(v), this.look(x.item, v), RARITY_COLOR[x.item.rarity], this.way(x.item, v)); r.el.replaceWith(el); r.el = el; space.stale = true;
+    }
+  }
+  slow(f: HudFrame) { this.regear(f.space); if (++this.tick % 5 === 0) this.trim(f.space); for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.until < f.now) this.drop(i); }
 }

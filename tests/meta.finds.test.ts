@@ -29,9 +29,9 @@ describe('Funde der Reise anlegen', () => {
     const h = quiet(), sum = contentSum(h.p); expect(h.act(A.equipFind(item({ classId: 'shade', slot: 'weapon' }))).ok).toBe(false); expect(h.act(A.equipFind(item({ slot: 'helm' }), 'boots')).ok).toBe(false); expect(contentSum(h.p)).toBe(sum);
   });
   it('führt überall zum selben Stand', () => { const h = quiet({ level: 5 }), find = item({ slot: 'ring', rarity: 'rare' }), q = structuredClone(h.p); h.c.equipment.ring1 = undefined; h.act(A.equipFind(find)); const c = q.characters[0]!; delete c.equipment.ring1; A.equipFind(find)(q, c); expect(contentSum(q)).toBe(contentSum(h.p)); });
-  it('behält Angelegtes nach einer Niederlage immer; für den Rest gilt der Anteil', () => {
-    const h = quiet(), l = loot({ items: (['common', 'legendary', 'uncommon', 'epic', 'common', 'rare'] as Rarity[]).map((rarity) => item({ rarity, slot: rarity === 'common' ? 'helm' : undefined, itemLevel: 8 })) }), worn = l.items[0]!; expect(wear(h, l, worn.uid).ok).toBe(true);
-    const s = A.applyRunResult(h.p, h.c, runState({ cleared: 0 }), l, false); expect(h.c.equipment.helm!.uid).toBe(worn.uid); expect(s.itemsWorn!.map((i) => i.uid)).toEqual([worn.uid]); expect(s.itemsKept.map((i) => i.rarity)).toEqual(['legendary', 'epic']); expect(s.itemsLost).toBe(3); expect(s.itemsGone!.map((i) => i.rarity)).toEqual(['rare', 'uncommon', 'common']);
+  it('lässt nach einer Niederlage alle Funde beim Helden, ob angelegt, kurz angelegt oder nie angefasst', () => {
+    const h = quiet(), l = loot({ items: (['common', 'legendary', 'uncommon', 'epic', 'common', 'rare'] as Rarity[]).map((rarity) => item({ rarity, slot: rarity === 'common' ? 'helm' : undefined, itemLevel: 8 })) }), worn = l.items[0]!; expect(wear(h, l, worn.uid).ok).toBe(true); expect(h.act(A.unequip('helm')).ok).toBe(true); expect(h.act(A.equip(worn.uid)).ok).toBe(true);
+    const s = A.applyRunResult(h.p, h.c, runState({ cleared: 0 }), l, false); expect(h.c.equipment.helm!.uid).toBe(worn.uid); expect(s.itemsWorn!.map((i) => i.uid)).toEqual([worn.uid]); expect(s.itemsKept.map((i) => i.rarity)).toEqual(['legendary', 'epic', 'rare', 'uncommon', 'common']); expect(s.itemsLost).toBe(0); expect(s.itemsGone).toBeUndefined(); for (const i of l.items) expect(owned(h.c).filter((x) => x.uid === i.uid)).toHaveLength(1);
     expect(owned(h.c).filter((i) => i.uid === worn.uid)).toHaveLength(1); expect(h.c.pity).toBe(4);
   });
   it('zählt ein angelegtes Legendäres für Ziele und Pechschutz genau einmal', () => {

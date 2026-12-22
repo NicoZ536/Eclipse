@@ -3,6 +3,7 @@ import type { CompanionId, DifficultyId, EquipSlot, RegionId } from '../../src/c
 import { LIMITS, type LeaveReason, type RoomErrorCode, type RoomPhase, type RoomServerMsg, type RoomState, type RunReceipt, type RunResult } from '../../src/contracts/net';
 import { MAX_PLAYERS } from '../../src/contracts/app';
 import type { MapSpec } from '../../src/contracts/sim';
+import { BAG_FULL } from '../../src/meta/inventory';
 import { adoptNav } from '../../src/sim/ai/nav';
 import type { Transport } from '../../src/net/transport';
 import type { HostLink } from '../../src/net/HostLink';
@@ -133,6 +134,7 @@ export class Room {
     if (seat.slot !== this.leader) return { code: 'not_leader' }; if (this.phase !== 'hub' || this.build || !this.world) return { code: 'not_ready' }; if (this.env.draining) return { code: 'draining' };
     if (!seat.hero.base.regions.includes(region) || !seat.hero.base.difficulties.includes(difficulty)) return { code: 'locked_region' };
     const late = this.env.now() - this.worldAt < GATHER && this.online.find((s) => s.link && !s.link.entered); if (late) return { code: 'not_ready', message: `${late.hero.setup.name} ist noch nicht am Feuer.` };
+    const full = this.online.find((s) => s.link && s.hero.gear.all.length - s.hero.gear.worn.length >= BAG_FULL); if (full) return { code: 'not_ready', message: `${full.hero.setup.name} muss erst Platz im Gepäck schaffen.` };
     this.touch(); void this.toRun(region, difficulty); return null;
   }
   abandon(seat: Seat): RoomErrorCode | null { if (seat.slot !== this.leader) return 'not_leader'; if (this.run && this.world) this.world.world.endRun(false); return null; }
@@ -161,6 +163,8 @@ export class Room {
   setHero(seat: Seat, hero: Hero, companion: CompanionId): RoomErrorCode | null {
     if (hero.characterId !== seat.hero.characterId && this.inRun && seat.link) return 'in_run'; if (this.taken(seat.account.id).includes(hero.setup.classId)) return 'class_taken'; if (hero.characterId === seat.hero.characterId && hero.rev < seat.hero.rev) return null;
     if (this.foreign(seat, hero)) return 'in_run';
+    // Ein anderer Stand hat den mit dem angelegten Fund abgelöst: Der Fund liegt wieder lose in der Beute.
+    if (this.run && seat.link && hero.claims) { const loot = this.world!.world.lootOf(seat.link.player.id), left = loot.claimed?.filter((u) => hero.claims!.includes(u)); if (left && left.length < loot.claimed!.length) loot.claimed = left; }
     const built = JSON.stringify(seat.hero.base.buildings) !== JSON.stringify(hero.base.buildings), mate = seat.companion !== companion; seat.hero = hero; seat.companion = companion; this.touch();
     if (seat.link) this.world!.world.updateSetup(seat.link.player.id, hero.setup);
     if (this.phase === 'hub' && !this.build && seat.link) { if (built && seat.slot === this.leader) void this.toHub(true); else if (mate && this.world!.links.length === 1) { this.world!.companion(null, companion); this.balance(); } }

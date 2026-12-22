@@ -37,6 +37,8 @@ export function arrange(c: CharacterSave, f: BagFilter, fresh: ReadonlySet<strin
 export const pickUpTo = (list: ItemInstance[], max: Rarity, spare: (i: ItemInstance) => boolean = () => false): string[] => { const top = rank(max); return list.filter((i) => !i.locked && rank(i.rarity) <= top && !spare(i)).map((i) => i.uid); };
 /** Vor dem Zerlegen oder Verkaufen nachfragen? Ab Episch, bei Sets, legendärer Wirkung oder höherer Schmiedestufe. */
 export const isValuable = (it: ItemInstance): boolean => rank(it.rarity) >= 3 || !!it.legendary || !!it.setId || it.upgrade >= 4;
+/** Ein einzelnes Stück ab Selten geht nie mit einem einzigen Tipp dahin: Es gibt keinen Rückkauf. */
+export const asksFirst = (it: ItemInstance): boolean => rank(it.rarity) >= 2 || isValuable(it);
 /** Gesamtertrag einer Auswahl. */
 export function yieldOf(items: ItemInstance[]): { salvage: Cost; gold: number } {
   const salvage: Cost = {}; let gold = 0;

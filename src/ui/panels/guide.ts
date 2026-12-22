@@ -82,7 +82,7 @@ function returnPage(ui: Ui): Page {
   const pct = (rooms: number) => `${Math.round(keepShare(ui.app.profile, { cleared: Array.from({ length: rooms }, (_, i) => i) }) * 100)} %`;
   return page('Fallen und Zurückkehren', 'Der Tod ist hier kein Ende, nur ein Umweg.', grid(
     entry('soulbind', 'Am Boden', nbsp(`Fällst du, kann ein Mitspieler oder dein Begleiter dich aufrichten. Dafür bleiben ${BLEEDOUT} Sekunden. Solange jemand hilft, steht die Zeit still.`)), entry('skull', 'Niederlage', 'Kann niemand mehr helfen, endet die Expedition. Erfahrung und Freischaltungen bleiben immer.'),
-    entry('bag', 'Was du rettest', `Derzeit zwischen ${pct(0)} und ${pct(99)} der Vorräte und Funde, je nachdem, wie weit ihr kommt. Das Seltenste zuerst, mindestens ein Fund. Was du unterwegs anlegst, bleibt dir immer.`), entry('trophy', 'Sieg', 'Alles bleibt, dazu ein Aufschlag. Der erste Sieg über einen Boss schenkt besondere Beute.')),
+    entry('bag', 'Was du rettest', `Derzeit zwischen ${pct(0)} und ${pct(99)} der Vorräte, je nachdem, wie weit ihr kommt. Deine Funde kommen immer alle mit.`), entry('trophy', 'Sieg', 'Alles bleibt, dazu ein Aufschlag. Der erste Sieg über einen Boss schenkt besondere Beute.')),
   part('Gemeinsam', h('p', 'Bis zu vier Wanderer teilen ein Feuer, jede Klasse nur einmal. Je mehr ihr seid, desto zäher und zahlreicher werden die Gegner. Beute, Level und Geschichte gehören jedem selbst. Karte und Schwierigkeit bestimmt die Raumleitung. Solange ihr zusammen seid, hält keine Rast die Welt an. Bricht eine Verbindung ab, bleibt der Platz eine Weile frei.')));
 }
 

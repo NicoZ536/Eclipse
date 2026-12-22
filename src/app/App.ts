@@ -8,7 +8,7 @@ import { StaleSaveError, type SaveStore } from '../meta/save';
 import { NewerSaveError } from '../meta/saving/envelope';
 import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
-import { applyRunResult, canEnter, equipFind } from '../meta/actions';
+import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
 import { recordStory } from '../meta/story';
 import { LocalSession } from './LocalSession';
 import { RoomClient, browserRoomEnv, cleanCode, type RoomEnv } from '../net/RoomClient';
@@ -38,7 +38,7 @@ export class App implements AppApi {
     this.coop = new RoomClient({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), hero: () => ({ characterId: this.character?.id ?? '', companion: this.settings.companion, classId: this.character?.classId ?? 'eclipse' as ClassId }),
       prepare: () => this.upload(), check: () => this.account.check(), changed: () => this.roomChanged(), toast: (text, tone) => this.emit('toast', { text, tone }),
-      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), outdated: () => reloadOnce(() => this.flush()),
+      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), wornLate: (uid, rev) => this.wornLate(uid, rev), outdated: () => reloadOnce(() => this.flush()),
     }, env ?? browserRoomEnv());
     if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Dein Fortschritt endet mit dem Schließen der Seite.';
     this.recover(); this.applySettings(); render.onLost?.((v) => this.imageLost(v)); this.on('account', () => this.greet());
@@ -81,6 +81,7 @@ export class App implements AppApi {
   }
   startExpedition(region: RegionId, difficulty: DifficultyId) {
     if (this.coop.seated && !this.coop.isLeader) return { ok: false, message: 'Die Raumleitung wählt das Ziel.' };
+    if (region !== 'hub' && this.character && this.character.inventory.length >= BAG_FULL) return { ok: false, message: `Dein Gepäck ist randvoll: ${this.character.inventory.length} Stücke. Zerlege oder verkaufe erst etwas.` };
     if (region !== 'hub' && !canEnter(this.profile, region, difficulty)) return { ok: false, message: 'Dieses Gebiet ist noch versiegelt.' };
     if (this.coop.seated) { if (this.lobby.status === 'reconnecting') return { ok: false, message: 'Die Verbindung zum Server fehlt gerade. Einen Augenblick.' }; if (this.lobby.draining) return { ok: false, message: 'Der Server erneuert sich gleich. Neue Wege öffnen sich danach.' }; this.synced(() => this.coop.start(region, difficulty)); } else this.begin(region, difficulty); return { ok: true };
   }
@@ -125,12 +126,12 @@ export class App implements AppApi {
   }
   private leaveRoom(show: boolean) {
     if (!this.coop.active) return; const s = this.session, run = this.coop.phase === 'run' && s instanceof ClientSession && s.state.run.phase !== 'hub' && !(this.settled.has(s) && !this.awaiting);
-    // Eben noch umgezogen: Der Server soll mit diesem Stand abrechnen, sonst widersprächen sich beide.
-    const last = this.coop.seated && this.pushIn > 0 && !this.awaiting && !this.behind ? this.account.ready() : undefined; if (last) this.pushIn = 0;
-    this.dropNext(); this.waiting = false; if (run) this.settleUp(show); this.coop.leave(last);
+    // Eben noch umgezogen: Der Server soll mit diesem Stand abrechnen. `ready` wartet auch auf ein Hochladen, das schon läuft; ist nichts offen, kehrt es gleich zurück.
+    const last = run && this.coop.seated && !this.awaiting && !this.behind ? this.account.ready() : undefined; if (last) this.pushIn = 0;
+    this.dropNext(); this.waiting = false; if (run) this.settleUp(show, last ? 18 : 10); this.coop.leave(last);
   }
   /** Bis zur Abrechnung ruht der Spielstand. */
-  private settleUp(show: boolean) { if (this.session) this.settled.add(this.session); this.awaiting = { left: 10, show }; }
+  private settleUp(show: boolean, left = 10) { if (this.session) this.settled.add(this.session); this.awaiting = { left, show }; }
   /** Der Server hat einen Lauf verbucht: seinen Stand übernehmen, dann das Ergebnis zeigen. Kann mehrfach eintreffen. */
   private async booked(r: RunReceipt) {
     if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); const s = this.session, world = s instanceof ClientSession && s.state.run.phase !== 'hub', show = this.awaiting ? this.awaiting.show : world || this.screen !== 'game';
@@ -155,7 +156,7 @@ export class App implements AppApi {
   }
   private roomTime(dt: number) {
     const w = this.awaiting, o = this.owed; if (this.pushIn > 0 && (this.pushIn -= dt) <= 0) void this.syncRoom();
-    if (this.behind && !this.wearing && (this.behind.in -= dt) <= 0) void this.catchUp();
+    if (this.behind && !this.wearing && (this.behind.in -= dt) <= 0) void this.catchUp().then(() => this.syncSetup());
     const world = this.session; if (o && (!world || this.isSettled(world) || (world instanceof ClientSession && world.state.run.phase === 'hub')) && (o.in -= dt) <= 0) { o.in = 5; void this.collect(); }
     if (!w || this.lobby.status === 'reconnecting') return; const before = w.left; w.left -= dt; if (Math.floor(before / 2) !== Math.floor(w.left / 2)) void this.collect(); if (w.left > 0 || this.awaiting !== w) return;
     this.awaiting = null; this.owed = { stand: null, in: 5 }; this.emit('toast', { text: 'Der Server meldet sich nicht. Deine Abrechnung wartet in deinem Konto.', tone: 'info' });
@@ -194,7 +195,7 @@ export class App implements AppApi {
   }
   private refusal = '';
   private async askWear(uid: string, slot: EquipSlot | undefined): Promise<boolean> {
-    this.refusal = 'Der Server antwortet nicht. Der Fund bleibt dir erhalten.';
+    this.refusal = 'Der Server antwortet nicht. Der Fund liegt weiter bei deiner Beute.';
     for (let again = false; ; again = true) {
       if (this.pushIn > 0) await this.syncRoom(); else await this.syncing; const u = await this.upload(); if ('error' in u) { this.refusal = u.error; return false; }
       const a = await this.coop.wear(uid, slot, u.rev); if (!a) { this.behind = { in: 0 }; await this.catchUp(); return !!this.character?.equipment && Object.values(this.character.equipment).some((i) => i?.uid === uid); }
@@ -202,6 +203,8 @@ export class App implements AppApi {
       this.refusal = a.message ?? this.refusal; if (!a.stale || again) return false; this.behind = { in: 0 }; await this.catchUp();
     }
   }
+  /** Der Wunsch kam verspätet an und gilt doch: den Stand des Servers holen, bevor hier etwas darauf aufbaut. */
+  private wornLate(uid: string, rev: number) { const l = this.session && this.lootOf(this.session); if (l && !l.claimed?.includes(uid)) l.claimed = [...(l.claimed ?? []), uid]; if (!this.wearing && !this.awaiting) this.behind ??= { rev, in: 0 }; }
   /** Holt den Stand, den der Server beim Anlegen geschrieben hat. false = noch nicht gelungen, `roomTime` versucht es weiter */
   private async catchUp(): Promise<boolean> { const b = this.behind; if (!b) return true; b.in = 3; const r = await this.account.catchUp(b.rev); if ((r.ok || r.code === 'save_conflict') && this.behind === b) this.behind = null; return !this.behind; }
   /** Ein Ausbau steht sofort in der Basis: Welt neu aufbauen, der Held bleibt an seinem Platz. In Räumen tut das der Server. */

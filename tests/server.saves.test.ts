@@ -65,7 +65,18 @@ describe('Abrechnung von Mehrspielerläufen', () => {
   });
   it('behält beim Verlassen den angelegten Fund, auch wenn die Abrechnung ihn noch als Beute führt', () => {
     const j = jobs(), a = account(j), find = item({ slot: 'helm', rarity: 'common' }), items = [find, ...Array.from({ length: 6 }, () => item({ rarity: 'epic' }))], run = share({ run: { time: 5, cleared: [], secrets: 0 }, loot: loot({ items }), outcome: 'left' }); start(j, a); j.runWear('lauf1', a.id, { item: find, rev: 1 }, run);
-    const r = j.runBook('lauf1', a.id, run), c = j.profile(a.id).profile.characters[0]!; expect(r.summary).toMatchObject({ itemsLost: 3 }); expect(c.equipment.helm!.uid).toBe(find.uid); expect(r.summary.itemsGone!.some((i) => i.uid === find.uid)).toBe(false); return j.close();
+    const r = j.runBook('lauf1', a.id, run), c = j.profile(a.id).profile.characters[0]!; expect(r.summary).toMatchObject({ itemsLost: 0 }); expect(c.equipment.helm!.uid).toBe(find.uid); for (const i of items) expect([...Object.values(c.equipment), ...c.inventory].filter((x) => x?.uid === i.uid)).toHaveLength(1); return j.close();
+  });
+  it('gibt einen angelegten Fund wieder frei, wenn ein älterer Stand den mit ihm ablöst; Zerlegtes kommt nicht wieder', () => {
+    for (const how of ['resolve', 'adopt', 'restore'] as const) {
+      const j = jobs(), a = account(j), [helm, boots, ring] = [item({ slot: 'helm', rarity: 'epic' }), item({ slot: 'boots' }), item({ slot: 'ring' })] as const, run = share({ loot: loot({ items: [helm, boots, ring] }), outcome: 'failed' }), before = j.profile(a.id).profile; start(j, a);
+      j.runWear('lauf1', a.id, { item: helm, rev: 1 }, run); j.runWear('lauf1', a.id, { item: boots, rev: 2 }, run); expect(j.hero(a.id, a.hero)).toMatchObject({ claims: [helm.uid, boots.uid] });
+      const sold = j.profile(a.id).profile; delete sold.characters[0]!.equipment.boots; j.savePut(a.id, 3, 'client', Buffer.from(envelope(sold)), 'T'); expect(j.hero(a.id, a.hero)).toMatchObject({ claims: [helm.uid, boots.uid] }); // gewöhnliches Speichern gibt nichts frei
+      if (how === 'restore') j.saveRestore(a.id, 1, 4, 'T'); else j.savePut(a.id, 4, how, Buffer.from(envelope(before)), 'T'); expect(j.hero(a.id, a.hero)).toMatchObject({ claims: [boots.uid] });
+      // Der Raum weiß davon vielleicht noch nichts und führt den Vermerk weiter
+      const late = { ...run, loot: { ...run.loot, claimed: [helm.uid, boots.uid] } }; j.runCheckpoint('lauf1', [{ accountId: a.id, share: late }]); const { summary } = j.runBook('lauf1', a.id, late), c = j.profile(a.id).profile.characters[0]!, own = [...Object.values(c.equipment), ...c.inventory].map((i) => i!.uid);
+      expect([helm, boots, ring].map((i) => own.filter((u) => u === i.uid).length)).toEqual([1, 0, 1]); expect(summary.itemsKept.map((i) => i.uid)).toEqual([helm.uid, ring.uid]); void j.close();
+    }
   });
   it('hält den Charakter bis zur Abrechnung fest', async () => {
     const s = await serve(), b = await player(s), p = profile('Mira'), h = p.characters[0]!.id; await b.put(0, envelope(p)); await s.helper.runOpen({ id: 'l', region: 'woods', difficulty: 'wanderer', seed: 1, players: [{ accountId: 1, characterId: h }] }); const q = structuredClone(p); q.characters = [newCharacter('Jon', 'shade')]; expect((await b.put(1, envelope(q))).body.error).toBe('character_in_run'); q.characters.push(p.characters[0]!); expect((await b.put(1, envelope(q))).status).toBe(200);

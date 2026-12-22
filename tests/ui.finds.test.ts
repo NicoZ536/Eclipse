@@ -7,12 +7,12 @@ import { ITEM_BASES, generateItem } from '../src/data/items';
 import { LEGENDARY_CLASSES } from '../src/data/legendaries';
 import * as A from '../src/meta/actions';
 import { itemModel } from '../src/render/fx/lootModels';
-import { bestNews, findSeen, markFindSeen, news, newsKey, runFinds, stakes, stakesText } from '../src/ui/core/finds';
+import { bestNews, findSeen, findStanding, gearKey, markFindSeen, news, newsKey, runFinds } from '../src/ui/core/finds';
 import { itemIcon } from '../src/ui/core/format';
 import { feedDrop } from '../src/ui/hud/logic';
 import { GLYPHS } from '../src/ui/icons/glyphs';
 import { toggleRarity } from '../src/ui/panels/buildings/goods';
-import { pickUpTo } from '../src/ui/panels/hero/bag';
+import { asksFirst, isValuable, pickUpTo } from '../src/ui/panels/hero/bag';
 import { isBetter, judge, verdictNotes, verdictOf } from '../src/ui/panels/hero/better';
 import { hero, item, loot, runState } from './meta.helpers';
 
@@ -23,16 +23,19 @@ const trip = (items: ItemInstance[], claimed?: string[], cleared = 0) => {
 };
 describe('Funde der Reise in der Oberfläche', () => {
   it('zeigt lose Funde, Angelegtes nicht mehr; in der Zuflucht gibt es keine', () => {
-    const a = make(), b = make(), t = trip([a, b], [a.uid]); expect(runFinds(t.app).map((i) => i.uid)).toEqual([b.uid]); (t.app.session as unknown as { state: { run: { phase: string } } }).state.run.phase = 'hub'; expect(runFinds(t.app)).toEqual([]); expect(stakes(t.app)).toBeNull();
+    const a = make(), b = make(), t = trip([a, b], [a.uid]); expect(runFinds(t.app).map((i) => i.uid)).toEqual([b.uid]); (t.app.session as unknown as { state: { run: { phase: string } } }).state.run.phase = 'hub'; expect(runFinds(t.app)).toEqual([]);
   });
   it('zählt Ungesehenes aus Bündel und Gepäck, hebt Besseres hervor und führt zum besten Stück', () => {
     const small = make({ slot: 'ring', rarity: 'uncommon', itemLevel: 1 }), big = make({ slot: 'chest', rarity: 'epic', itemLevel: 20 }), foreign = make({ slot: 'weapon', classId: 'shade', rarity: 'mythic', itemLevel: 30 }), t = trip([small, big, foreign]); t.c.equipment.chest = make({ slot: 'chest', rarity: 'common', itemLevel: 1 }); t.c.inventory = [item({ slot: 'helm' })]; t.c.inventory[0]!.isNew = false;
     expect(news(t.app)).toEqual({ count: 3, up: true }); expect(bestNews(t.app)?.uid).toBe(big.uid); const key = newsKey(t.app); markFindSeen(big.uid); expect(findSeen(big.uid)).toBe(true); expect(newsKey(t.app)).not.toBe(key); expect(news(t.app).count).toBe(2); expect(bestNews(t.app)?.uid).toBe(small.uid);
     markFindSeen(small.uid); expect(news(t.app)).toEqual({ count: 1, up: false }); expect(bestNews(t.app)).toBeNull();
   });
-  it('nennt ehrlich, was eine Niederlage übrig ließe', () => {
-    const t = trip(Array.from({ length: 7 }, () => make()), undefined, 0), s = stakes(t.app)!; expect(s).toEqual({ loose: 7, saved: A.savedFinds(7, A.keepShare(t.p, { cleared: [] })) }); expect(s.saved).toBeLessThan(7); expect(stakesText(s)).toContain(`nur die ${s.saved} wertvollsten Stücke`);
-    expect(stakesText({ loose: 4, saved: 1 })).toContain('nur das wertvollste Stück'); expect(stakesText({ loose: 1, saved: 1 })).toContain('alle Funde');
+  it('bewertet gemeldete Funde nach jedem Umrüsten neu und erkennt, was schon getragen wird', () => {
+    const good = make({ slot: 'chest', rarity: 'epic', itemLevel: 14 }), best = make({ slot: 'chest', rarity: 'legendary', itemLevel: 30 }), t = trip([good, best]); t.c.equipment.chest = make({ slot: 'chest', rarity: 'common', itemLevel: 1 }); expect([good, best].map((i) => findStanding(t.app, i))).toEqual(['up', 'up']);
+    const key = gearKey(t.app); expect(t.act(A.equipFind(best)).ok).toBe(true); expect(gearKey(t.app)).not.toBe(key); expect(findStanding(t.app, best)).toBe('own'); expect(findStanding(t.app, good)).not.toBe('up'); t.act(A.unequip('chest')); expect(findStanding(t.app, best)).toBe('own');
+  });
+  it('fragt ab Selten vor dem Zerlegen und Verkaufen eines einzelnen Stücks', () => {
+    const plain = (rarity: 'common' | 'uncommon' | 'rare' | 'epic') => ({ ...item({ rarity }), setId: undefined, legendary: null, upgrade: 0 }) as ItemInstance; expect((['common', 'uncommon', 'rare', 'epic'] as const).map((r) => asksFirst(plain(r)))).toEqual([false, false, true, true]); expect(isValuable(plain('rare'))).toBe(false); expect(asksFirst({ ...plain('common'), upgrade: 4 })).toBe(true);
   });
   it('gibt keinen Pfeil, wenn dafür eine besondere Wirkung verloren ginge', () => {
     const h = hero({ level: 12 }), cmp = (it: ItemInstance) => verdictOf(it, A.compareItem(h.p, h.c, it)); h.c.equipment.gloves = make({ slot: 'gloves', legendary: 'lg_ember_oath', itemLevel: 3 }); const strong = make({ slot: 'gloves', rarity: 'epic', itemLevel: 30 }); expect(cmp(strong)).toBe('effect'); expect(isBetter(h.p, h.c, strong)).toBe(false);

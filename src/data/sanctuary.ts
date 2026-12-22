@@ -29,7 +29,7 @@ export const SANCTUARY: readonly SanctuaryDef[] = [
   { id: 'sa_coin', name: 'Totengroschen', icon: 'sa_coin', maxRank: 3, building: three, desc: (r) => `+${8 * r} % Gold aus Beute.`, cost: curve(40, 1.9), perk: { gold: 0.08 } },
   { id: 'sa_memory', name: 'Erinnerung der Toten', icon: 'sa_memory', maxRank: 3, building: three, desc: (r) => `+${5 * r} % Erfahrung.`, cost: curve(45, 1.9), perk: { xp: 0.05 } },
   { id: 'sa_omen', name: 'Gutes Omen', icon: 'sa_omen', maxRank: 3, building: three, desc: (r) => `+${8 * r} % Fundglück.`, cost: curve(60, 2), perk: { luck: 0.08 } },
-  { id: 'sa_return', name: 'Faden der Heimkehr', icon: 'sa_return', maxRank: 3, building: three, desc: (r) => `Nach einer Niederlage behältst du ${6 * r} % mehr.`, cost: curve(35, 1.8), perk: { keep: 0.06 } },
+  { id: 'sa_return', name: 'Faden der Heimkehr', icon: 'sa_return', maxRank: 3, building: three, desc: (r) => `Nach einer Niederlage behältst du ${6 * r} % mehr Vorräte.`, cost: curve(35, 1.8), perk: { keep: 0.06 } },
   vow('vow_blood', 'Gelübde des Blutes', '+10 % Kraft, aber −15 % Heilkraft.', (s) => { s.power *= 1.1; s.healPower *= 0.85; }),
   vow('vow_stone', 'Gelübde des Steins', '+14 % Lebenspunkte und Rüstung, aber −6 % Lauftempo.', (s) => { s.maxHp *= 1.14; s.armor *= 1.14; s.moveSpeed *= 0.94; }),
   vow('vow_silence', 'Gelübde der Stille', '+10 % Abklingzeit-Verkürzung, aber −8 % Lebenspunkte.', (s) => { s.cdr += 0.1; s.maxHp *= 0.92; }),

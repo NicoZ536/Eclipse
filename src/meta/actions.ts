@@ -13,7 +13,7 @@ export { canAfford, costText, missing, resourceText } from './common';
 // Ausrüstung
 export const equip = withGoals(inv.equip), equipFind = withGoals(inv.equipFind), unequip = withGoals(inv.unequip), toggleLock = inv.toggleLock, markSeen = inv.markSeen;
 export const salvage = withGoals(inv.salvage), sell = withGoals(inv.sell);
-export { BAG_LIMIT, INVENTORY_CAP, canEquip, salvageValue, sellValue, slotsFor, targetSlot } from './inventory';
+export { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, canEquip, salvageValue, sellValue, slotsFor, targetSlot } from './inventory';
 // Charakter
 export const spendAttribute = withGoals(prog.spendAttribute), resetAttributes = withGoals(prog.resetAttributes);
 export const learnTalent = withGoals(prog.learnTalent), resetTalents = withGoals(prog.resetTalents);
@@ -32,4 +32,4 @@ export { BESIDE, attributeHint, compareItem, describeItem, itemScore, legendaryT
 export { goalList, type GoalEntry } from './goals';
 export { SPECIALS } from '../data/specials';
 // Lauf
-export { DIFFICULTY_NAME, applyRunResult, canEnter, entryHint, keepShare, savedFinds, type RunOutcome } from './run';
+export { DIFFICULTY_NAME, applyRunResult, canEnter, entryHint, keepShare, type RunOutcome } from './run';

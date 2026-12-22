@@ -21,13 +21,13 @@ describe('Laufabrechnung', () => {
   });
   it('Niederlage: volle Erfahrung, Anteil nach Fortschritt, Seltenstes zuerst', () => {
     const { p, c } = silent(), l = loot({ xp: 300, resources: { gold: 1000, shards: 1 }, items: bag('common', 'legendary', 'uncommon', 'epic', 'common', 'rare') }), early = A.keepShare(p, runState({ cleared: 0 })), late = A.keepShare(p, runState({ cleared: 9 })); expect(early).toBeCloseTo(0.35); expect(late).toBeCloseTo(0.65);
-    const s = A.applyRunResult(p, c, runState({ cleared: 0 }), l, false); expect(s.xpGained).toBe(300); expect(s.kept.gold! + s.lost.gold!).toBe(1000); expect(s.kept.gold).toBe(350); expect(s.kept.shards).toBe(1); expect(s.itemsKept.map((i) => i.rarity)).toEqual(['legendary', 'epic', 'rare']); expect(s.itemsLost).toBe(3); expect(p.story.bosses).toEqual({}); expect(c.stats).toMatchObject({ runs: 1, deaths: 1, victories: 0 });
+    const s = A.applyRunResult(p, c, runState({ cleared: 0 }), l, false); expect(s.xpGained).toBe(300); expect(s.kept.gold! + s.lost.gold!).toBe(1000); expect(s.kept.gold).toBe(350); expect(s.kept.shards).toBe(1); expect(s.itemsKept.map((i) => i.rarity)).toEqual(['legendary', 'epic', 'rare', 'uncommon', 'common', 'common']); expect(s.itemsLost).toBe(0); expect(p.story.bosses).toEqual({}); expect(c.stats).toMatchObject({ runs: 1, deaths: 1, victories: 0 });
     p.hub.buildings.portal = 3; p.hub.sanctuary.sa_return = 3; expect(A.keepShare(p, runState({ cleared: 20 }))).toBe(0.9); const one = A.applyRunResult(p, c, runState(), loot({ items: bag('common') }), false); expect(one.itemsKept).toHaveLength(1); expect(A.applyRunResult(p, c, runState(), loot(), false)).toMatchObject({ itemsKept: [], itemsLost: 0, kept: {}, lost: {} });
   });
   it('steigt mehrere Level auf und nennt neu Erlernbares', () => { const { p, c } = hero(); const s = A.applyRunResult(p, c, runState(), loot({ xp: 1500 }), false); expect(s.levelsGained).toBe(c.level - 1); expect(s.unlocked).toContain('Im Archiv erlernbar: Feuerflasche'); });
   it('packt Funde auch über das volle Gepäck hinaus ein und hält Kennungen eindeutig', () => {
     const { p, c } = silent(); c.inventory = Array.from({ length: A.INVENTORY_CAP - 1 }, () => item()); const dup = { ...item({ rarity: 'epic' }), uid: c.inventory[0]!.uid }, s = A.applyRunResult(p, c, runState(), loot({ items: [...bag('common', 'uncommon'), dup] }), false);
-    expect(c.inventory).toHaveLength(A.INVENTORY_CAP + 1); expect(new Set(c.inventory.map((i) => i.uid)).size).toBe(A.INVENTORY_CAP + 1); expect(s.autoSalvaged).toBe(0); expect(s.salvagedItems).toBeUndefined();
+    expect(c.inventory).toHaveLength(A.INVENTORY_CAP + 2); expect(new Set(c.inventory.map((i) => i.uid)).size).toBe(A.INVENTORY_CAP + 2); expect(s.autoSalvaged).toBe(0); expect(s.salvagedItems).toBeUndefined();
   });
   it('zerlegt erst weit über der Grenze und nur Gewöhnliches, mit Namen und Ertrag', () => {
     const { p, c } = silent(); c.inventory = Array.from({ length: A.BAG_LIMIT - 1 }, () => item()); const items = bag('common', 'uncommon', 'rare', 'epic', 'legendary'), s = A.applyRunResult(p, c, runState({ difficulty: 'veteran' }), loot({ items }), true);

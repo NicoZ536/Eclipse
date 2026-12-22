@@ -20,8 +20,8 @@ export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' |
 /** Abgelegte Beute eines offenen Laufs; `final` = Endstand, sonst Zwischenstand */ type KeptShare = RunShare & { final?: true };
 interface ResultRow { run_id: string; account_id: number; character_id: string; state: 'open' | 'booked'; payload: string | null; summary: string | null; rev: number | null; region: RegionId; difficulty: DifficultyId; seed: number; ended_at: number | null }
 
-/** Angelegte Funde gelten, sobald sie einmal vermerkt sind: Ein Zwischenstand, der vorher entstand, nimmt den Vermerk nicht zurück. */
-const withClaims = <T extends RunShare>(s: T, before: string | null | undefined): T => { const old = before ? (JSON.parse(before) as Partial<RunShare>).loot?.claimed : null; return old?.length ? { ...s, loot: { ...s.loot, claimed: [...new Set([...old, ...(s.loot.claimed ?? [])])] } } : s; };
+/** Welche Funde angelegt sind, weiß nur der Laufeintrag: Ein Zwischenstand, der vorher entstand, nimmt den Vermerk nicht zurück, und einer aus dem Raum bringt keinen gelösten wieder (`Saves.release`). */
+const withClaims = <T extends RunShare>(s: T, before: string | null | undefined): T => { const claimed = before ? (JSON.parse(before) as Partial<RunShare>).loot?.claimed : undefined, { claimed: _c, ...loot } = s.loot; return { ...s, loot: claimed?.length ? { ...loot, claimed } : loot }; };
 
 export class Booking {
   constructor(private db: Db, private saves: Saves, private now: () => number = Date.now) { seedMeta(randomBytes(4).readUInt32LE()); } // Erstsieg-Beute würfelt nur der Server, nicht vorhersehbar

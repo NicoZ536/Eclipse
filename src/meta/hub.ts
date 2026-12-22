@@ -28,7 +28,7 @@ export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string
   sanctuary: ['Erste Verbesserungen und Tausch mit hohem Verlust.', 'Weitere Ränge der Verbesserungen, besserer Tausch.', 'Höhere Ränge, Gelübde, besserer Tausch.', 'Alle Verbesserungen, bester Tausch.'],
   market: ['4 Angebote bis Selten.', '6 Angebote bis Episch.', '8 Angebote, 10 % günstiger.', '10 Angebote bis Legendär, 20 % günstiger.'],
   training: ['Klasse und Begleiter wählen.', '+5 % Erfahrung, Zurücksetzen zum halben Preis.', '+10 % Erfahrung, Zurücksetzen kostenlos.', '+15 % Erfahrung.'],
-  portal: ['Reise in freigeschaltete Gebiete.', '+5 % Rohstoffe aus Siegen, +7 % Rettung bei Niederlage.', '+10 % Rohstoffe aus Siegen, +14 % Rettung bei Niederlage.', '+15 % Rohstoffe aus Siegen, +21 % Rettung bei Niederlage.'],
+  portal: ['Reise in freigeschaltete Gebiete.', '+5 % Rohstoffe aus Siegen, +7 % bei Niederlage gerettet.', '+10 % Rohstoffe aus Siegen, +14 % bei Niederlage gerettet.', '+15 % Rohstoffe aus Siegen, +21 % bei Niederlage gerettet.'],
 };
 export const buildingCost = (p: ProfileSave, id: BuildingId): Cost | null => BUILDING_COST[id][p.hub.buildings[id]] ?? null;
 export const buildingInfo = (p: ProfileSave, id: BuildingId) => { const level = p.hub.buildings[id]; return { id, name: BUILDING_NAME[id], level, max: MAX_BUILDING, cost: buildingCost(p, id), current: BUILDING_EFFECT[id][level]!, next: BUILDING_EFFECT[id][level + 1] ?? null }; };

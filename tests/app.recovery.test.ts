@@ -120,7 +120,7 @@ describe('Fenster für Störungen', () => {
   });
   it('verschweigt nicht, was bei vollem Gepäck zerlegt wurde', async () => {
     const a = await tab(), w = expedition(a, false), l = w.lootOf(a.session.localId); while (a.character.inventory.length < BAG_LIMIT) a.character.inventory.push(item({})); for (let i = 0; i < 6; i++) l.items.push(item({ rarity: 'uncommon' })); fire('pagehide'); kill(a);
-    const { recovered } = (await tab()).system, n = recovered.summary.autoSalvaged; expect(n).toBeGreaterThan(1); expect(recovered.summary.itemsKept).toHaveLength(0); expect(recoveredText(recovered).gains).toContain(`Gepäck voll: ${n} Funde zerlegt`); const gone = recovered.summary.itemsGone; expect(gone).toHaveLength(6 - n); expect(recoveredText(recovered).lost).toContain(gone[0].name); expect(recovered.summary.salvagedItems).toHaveLength(n); expect(recovered.summary.salvageGain.essence).toBeGreaterThan(0);
+    const { recovered } = (await tab()).system, n = recovered.summary.autoSalvaged; expect(n).toBe(6); expect(recovered.summary.itemsKept).toHaveLength(0); expect(recoveredText(recovered).gains).toContain(`Gepäck voll: ${n} Funde zerlegt`); expect(recovered.summary.itemsGone).toBeUndefined(); expect(recovered.summary.itemsLost).toBe(0); expect(recovered.summary.salvagedItems).toHaveLength(n); expect(recovered.summary.salvageGain.essence).toBeGreaterThan(0);
   });
 });
 

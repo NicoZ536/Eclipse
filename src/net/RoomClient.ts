@@ -13,6 +13,7 @@ export interface RoomHooks {
   /** Eine neue Welt ist da */ world(s: ClientSession): void;
   /** Der Platz ist weg. `inRun`: Eine Abrechnung kommt noch nach. */ gone(reason: LeaveReason | 'lost', message: string, inRun: boolean): void;
   /** Abrechnung; kann mehrfach kommen */ booked(r: RunReceipt): void;
+  /** Der Server hat einen Fund doch noch angelegt, obwohl hier schon niemand mehr wartete */ wornLate(uid: string, rev: number): void;
   /** Der Charakterwechsel wurde abgelehnt */ heroRefused(): void;
   /** Seite und Dienst passen nicht zusammen: neu laden. false = hat schon einmal nicht geholfen */ outdated(): boolean;
   /** Warum der Dienst keine Verbindung annimmt */ check(): Promise<'ok' | 'unauthorized' | 'offline'>;
@@ -20,7 +21,7 @@ export interface RoomHooks {
 export interface RoomEnv { connect(): Transport; now(): number; every(ms: number, fn: () => void): () => void; store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null; /** Adresse der Spielseite ohne Zusätze */ page: string }
 
 const HINT = 'rogue-duo-eclipse:raum', BEAT = 250, PING = 1000, /** Stille bis zur Unterbrechung */ SILENCE = 7000, /** Antwortzeit nach dem Aufwachen */ WAKE = 2000, /** Zeit bis zur ersten Antwort */ OPEN = 10_000, RETRY = [300, 1000, 2000, 3000, 5000];
-/** so lange sucht das Spiel einen Raum, in dem noch kein Platz bestand */ const SEEK = 20_000, /** so lange eine verlorene Verbindung zum eigenen Platz: Der Raum wartet in einer Expedition kürzer als am Feuer */ keepFor = (run: boolean) => (run ? LIMITS.rejoinRun + 30 : LIMITS.emptyRoom) * 1000, /** so lange wartet ein Abschied auf seine Abrechnung */ FAREWELL = 10_000, /** so lange wartet er höchstens auf das letzte Hochladen */ BEFORE = 3000, /** so lange wartet ein Fund auf die Antwort des Servers */ WORN = 8000;
+/** so lange sucht das Spiel einen Raum, in dem noch kein Platz bestand */ const SEEK = 20_000, /** so lange eine verlorene Verbindung zum eigenen Platz: Der Raum wartet in einer Expedition kürzer als am Feuer */ keepFor = (run: boolean) => (run ? LIMITS.rejoinRun + 30 : LIMITS.emptyRoom) * 1000, /** so lange wartet ein Abschied auf seine Abrechnung */ FAREWELL = 10_000, /** so lange wartet er höchstens auf das letzte Hochladen; so lange bleibt der Platz im Raum noch besetzt */ BEFORE = 8000, /** so lange wartet ein Fund auf die Antwort des Servers */ WORN = 8000;
 export const cleanCode = (t: string) => { const m = /[?&#]koop=([A-Z0-9]+)/i.exec(t); return (m ? m[1]! : t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LIMITS.codeLength); };
 const blank = (): LobbyState => ({ status: 'offline', role: null, code: '', link: '', error: null, ping: 0, players: [], note: null, phase: null, draining: false, needClass: null });
 
@@ -85,9 +86,9 @@ export class RoomClient {
   leave(before?: Promise<unknown>) {
     const t = this.t, run = this.phase === 'run'; this.remember(null);
     if (t && this.up) {
-      this.t = null; this.up = false; const from = this.env.now(), bye = () => { stop(); t.onClose = null; t.close(); }, stop = run ? this.env.every(500, () => { if (this.env.now() - from > FAREWELL) bye(); }) : () => {};
+      this.t = null; this.up = false; let from = this.env.now(); const bye = () => { stop(); t.onClose = null; t.close(); }, stop = run ? this.env.every(500, () => { if (this.env.now() - from > FAREWELL + (before ? BEFORE : 0)) bye(); }) : () => {};
       t.onFast = null; t.onClose = stop; t.onReliable = (x) => { const m = parse(x); if (m?.t === 'booked') { bye(); this.h.booked(m.receipt); } };
-      const go = () => { if (t.open) t.sendReliable(JSON.stringify({ t: 'leave' } satisfies RoomClientMsg)); if (!run) bye(); };
+      const go = () => { from = this.env.now(); if (t.open) t.sendReliable(JSON.stringify({ t: 'leave' } satisfies RoomClientMsg)); if (!run) bye(); };
       if (before) void Promise.race([before.catch(() => {}), new Promise((ok) => setTimeout(ok, BEFORE))]).then(go); else go();
     }
     this.end(); this.lobby = blank(); this.h.changed();
@@ -118,7 +119,7 @@ export class RoomClient {
       case 'room': return this.update(m.room);
       case 'start': return this.enter(m);
       case 'booked': return this.h.booked(m.receipt);
-      case 'worn': if (this.wearing?.uid === m.uid) this.wearing.done(m); return;
+      case 'worn': if (this.wearing?.uid === m.uid) this.wearing.done(m); else if (m.ok && m.rev) this.h.wornLate(m.uid, m.rev); return;
       case 'notice': return this.h.toast(m.text, m.tone);
       case 'draining': return this.set({ draining: m.v });
       case 'refuse': return this.refused(m.code, m.message, m.taken);

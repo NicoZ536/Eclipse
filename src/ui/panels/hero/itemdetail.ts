@@ -8,7 +8,7 @@ import { h, type Child } from '../../core/dom';
 import { SLOT_NAME, nbsp } from '../../core/format';
 import { btn, iconBtn, segmented } from '../../core/widgets';
 import { icon } from '../../icons/icon';
-import { runFinds, stakes, stakesText } from '../../core/finds';
+import { runFinds } from '../../core/finds';
 import { isBetter, verdictNotes } from './better';
 import { compareVerdict, itemBody, itemCompare, itemHead, itemTitle } from '../itemview';
 import { yieldOf } from './bag';
@@ -27,8 +27,8 @@ const yieldBtn = (ui: Ui, label: string, glyph: string, gain: Child, fk: string,
   h('button.yield', { type: 'button', 'aria-label': label, title: label, disabled, 'data-fk': fk, onclick: () => { ui.click(); onclick(); } }, icon(glyph), h('span', h('b', label), gain));
 
 export interface DetailOpts {
-  /** angelegt auf diesem Platz */ worn: EquipSlot | null; /** loser Fund der laufenden Reise */ run: boolean; ring: EquipSlot | null;
-  /** Bodenblatt auf dem Telefon: verkürzt oder ganz aufgezogen */ sheet: 'short' | 'full' | null; /** Stelle in der Liste, zum Weiterblättern */ at: { i: number; n: number } | null;
+  /** angelegt auf diesem Platz */ worn: EquipSlot | null; /** loser Fund der laufenden Reise */ run: boolean; /** wartet darauf, dass der Server ihn anlegt */ busy: boolean; ring: EquipSlot | null;
+  /** Bodenblatt auf dem Telefon: verkürzt oder ganz aufgezogen */ sheet: 'short' | 'full' | null; /** Stelle in der Liste, zum Weiterblättern. Halbe Zahl: Das Stück ist gerade daraus verschwunden, gemeint ist die Lücke */ at: { i: number; n: number } | null;
 }
 /** Griffleiste des Bodenblatts: blättern und aufziehen, ohne das Raster freizuräumen. */
 function sheetBar(ui: Ui, o: DetailOpts, on: DetailHooks): HTMLElement {
@@ -39,8 +39,8 @@ function sheetBar(ui: Ui, o: DetailOpts, on: DetailHooks): HTMLElement {
 }
 /** Einzelner Gegenstand. */
 export function itemDetail(ui: Ui, it: ItemInstance, o: DetailOpts, on: DetailHooks): Child {
-  const c = ui.app.character!, usable = canEquip(c, it), to = usable && !o.worn ? targetSlot(c, it, o.ring ?? undefined, ui.app.profile) : null, busy = ui.app.wearing === it.uid, /* am Telefon steht die Regel schon über den Funden */ risk = o.run && !ui.phone ? stakes(ui.app) : null, cmp = to ? compareItem(ui.app.profile, c, it, to) : null;
-  const actions = o.run ? [h('div.acts', btn(ui, busy ? 'Wird angelegt …' : usable ? 'Anlegen' : 'Nicht deine Klasse', () => on.equip(it, to ?? undefined), { tone: 'primary', disabled: !usable || !!ui.app.wearing, fk: 'act-main', sound: false })), risk ? h('p.run-note', icon('flag'), stakesText(risk)) : null]
+  const c = ui.app.character!, usable = canEquip(c, it), to = usable && !o.worn ? targetSlot(c, it, o.ring ?? undefined, ui.app.profile) : null, cmp = to ? compareItem(ui.app.profile, c, it, to) : null;
+  const actions = o.run ? h('div.acts', btn(ui, o.busy ? 'Wird angelegt …' : usable ? 'Anlegen' : 'Nicht deine Klasse', () => on.equip(it, to ?? undefined), { tone: 'primary', disabled: !usable || o.busy, fk: 'act-main', sound: false }))
     : o.worn ? h('div.acts', btn(ui, 'Ablegen', () => on.unequip(o.worn!), { icon: 'bag', fk: 'act-main' }))
     : [h('div.acts', btn(ui, usable ? 'Anlegen' : 'Nicht deine Klasse', () => on.equip(it, to ?? undefined), { tone: 'primary', disabled: !usable, fk: 'act-main', sound: false })),
       h('div.yields', yieldBtn(ui, 'Zerlegen', 'salvage', costRow(salvageValue(it)), 'act-salvage', it.locked, () => on.salvage([it])), yieldBtn(ui, 'Verkaufen', 'gold', costRow({ gold: sellValue(it) }), 'act-sell', it.locked, () => on.sell([it])))];
@@ -61,11 +61,11 @@ export function itemDetail(ui: Ui, it: ItemInstance, o: DetailOpts, on: DetailHo
 export function overview(ui: Ui, slot: EquipSlot | null, fitting: number, on: DetailHooks): Child {
   const c = ui.app.character!;
   if (slot) return h('div.detail-empty', h('h3', SLOT_NAME[slot]), h('p', 'Hier ist noch nichts angelegt.'), h('p.dim', fitting ? `${fitting === 1 ? 'Ein Gegenstand passt' : `${fitting} Gegenstände passen`} auf diesen Platz.` : 'Dein Gepäck enthält nichts Passendes. Schmied und Händler helfen weiter.'));
-  const better = [...runFinds(ui.app), ...c.inventory].filter((i) => isBetter(ui.app.profile, c, i)).length, risk = stakes(ui.app), groups = statSheet(ui.app.profile, c), rows = groups.flatMap((g) => g.rows).filter((r) => ['damage', 'toughness', 'maxHp', 'critChance', 'attackSpeed', 'armor'].includes(r.id));
+  const better = [...runFinds(ui.app), ...c.inventory].filter((i) => isBetter(ui.app.profile, c, i)).length, groups = statSheet(ui.app.profile, c), rows = groups.flatMap((g) => g.rows).filter((r) => ['damage', 'toughness', 'maxHp', 'critChance', 'attackSpeed', 'armor'].includes(r.id));
   const sets = new Map(Object.values(c.equipment).filter((i) => i?.setId).map((i) => [i!.setId!, describeItem(i!, c).set!]));
   return h('div.detail-empty.scroll', { 'data-keep': 'overview' }, h('h3', 'Deine Ausrüstung', blessed(ui) ? h('small', ' ohne Segen') : null),
     better ? h('div.better-note', icon('arrow'), h('span', better === 1 ? 'Ein Stück ist stärker als dein Getragenes.' : `${better} Stücke sind stärker als dein Getragenes.`), btn(ui, 'Ansehen', on.showBetter, { tone: 'quiet', fk: 'better' })) : null,
-    risk ? h('p.run-note', icon('flag'), stakesText(risk)) : null,
+    runFinds(ui.app).length ? h('p.run-note', icon('flag'), 'Deine Funde bleiben dir, auch wenn du fällst.') : null,
     h('dl.mini-stats', rows.map((r) => [h('dt', r.label), h('dd', r.text)])),
     [...sets.values()].map((s) => h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)), h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', nbsp(b.text))))))),
     h('p.dim.how', `Wähle einen Gegenstand zum Vergleichen. ${{ touch: 'Zweimal antippen', mouse: 'Ein Doppelklick', gamepad: 'Nochmaliges Bestätigen' }[ui.input.device ?? 'mouse']} legt ihn an.`));

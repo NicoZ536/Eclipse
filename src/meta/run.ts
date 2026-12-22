@@ -44,12 +44,10 @@ export function updateUnlocks(p: ProfileSave): string[] {
 
 /** Geräumte Räume, ab denen eine Niederlage als „kurz vor dem Ziel“ gilt */
 const FULL_PROGRESS_ROOMS = 9;
-/** Anteil, der nach einer Niederlage erhalten bleibt: 35 % + Fortschritt + Ausbau, höchstens 90 %. */
+/** Anteil der Vorräte, der nach einer Niederlage bleibt: 35 % + Fortschritt + Ausbau, höchstens 90 %. Gegenstände bleiben immer alle: Sonst lohnte es sich, vor jedem Boss jeden Fund einmal kurz anzulegen. */
 export function keepShare(p: ProfileSave, run: Pick<RunState, 'cleared'>): number {
   return Math.min(0.9, 0.35 + 0.3 * Math.min(1, run.cleared.length / FULL_PROGRESS_ROOMS) + p.hub.buildings.portal * 0.07 + sanctuaryPerk(p.hub.sanctuary, 'keep'));
 }
-/** Wie viele von `n` nicht angelegten Funden eine Niederlage übrig lässt: mindestens einer. Angelegtes zählt nicht mit, es bleibt immer. */
-export const savedFinds = (n: number, share: number): number => (n ? Math.min(n, Math.max(1, Math.ceil(n * share - 1e-9))) : 0);
 const VICTORY_BONUS = 0.15, VICTORY_XP = 0.1;
 const byValue = (a: ItemInstance, b: ItemInstance) => rank(b.rarity) - rank(a.rarity) || b.itemLevel - a.itemLevel;
 
@@ -84,9 +82,8 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
     const v = Math.max(0, Math.round(loot.resources[r] ?? 0)); if (!v) continue;
     const keep = victory ? Math.round(v * (1 + VICTORY_BONUS + p.hub.buildings.portal * 0.05)) : Math.ceil(v * share); kept[r] = keep; if (keep < v) lost[r] = v - keep;
   }
-  // Gegenstände: Angelegtes gehört schon dem Charakter und bleibt. Vom Rest werden die seltensten zuerst gerettet, mindestens einer.
-  const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), found = loot.items.filter((i) => !claimed.has(i.uid)).sort(byValue), n = savedFinds(found.length, share);
-  const rescued = found.slice(0, n).map((i) => ({ ...structuredClone(i), isNew: true })), gone = found.slice(n);
+  // Gegenstände gehen nie verloren: Angelegtes gehört schon dem Charakter, alles übrige kommt ins Gepäck, wie die Reise auch endet.
+  const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), rescued = loot.items.filter((i) => !claimed.has(i.uid)).map((i) => ({ ...structuredClone(i), isNew: true }));
 
   const fell = bossFell(p, run, victory);
   if (fell) {
@@ -114,7 +111,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);
   return {
-    victory, regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: gone.length, unlocked,
-    autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(gone.length ? { itemsGone: structuredClone(gone) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}),
+    victory, regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: 0, unlocked,
+    autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}),
   };
 }

@@ -9,6 +9,8 @@ import { betterHand, itemScore } from './stats';
 export const INVENTORY_CAP = 120;
 /** Bis hierhin nimmt das Gepäck Funde aus Reisen auch über die Grenze hinaus an; erst darüber wird Gewöhnliches und Ungewöhnliches zerlegt. */
 export const BAG_LIMIT = 180;
+/** Ab hier beginnt keine neue Reise: Funde ab Selten werden nie still zerlegt, und ein Spielstand darf nicht über die Grenze des Servers wachsen (LIMITS.saveBytes). */
+export const BAG_FULL = 300;
 export const slotsFor = (it: ItemInstance): EquipSlot[] => (it.slot === 'ring' ? ['ring1', 'ring2'] : [it.slot]);
 export const isEquipSlot = (s: unknown): s is EquipSlot => EQUIP_SLOTS.includes(s as EquipSlot);
 export const canEquip = (c: CharacterSave, it: ItemInstance): boolean => !it.classId || it.classId === c.classId;
