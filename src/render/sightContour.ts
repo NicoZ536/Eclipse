@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SIGHT_GLSL, WIND_GLSL, type WorldUniforms } from './core/world';
 import type { Shape } from './environment/occluders';
+import { primerGeometry } from './geo/primer';
 import { engraveUniforms } from './style/engraving';
 
 const SLOTS = 8, /** Dreiecke, bis zu denen der Umriss viermal versetzt gezeichnet wird */ SLIM = 1600;
@@ -27,7 +28,7 @@ const LINE = `uniform vec3 uInk; varying vec3 vP,vT; ${SIGHT_GLSL} void main(){ 
 export class SightContour {
   private masks: THREE.Mesh[] = []; private lines: THREE.InstancedMesh[] = []; private home = new THREE.Matrix4(); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material;
   constructor(scene: THREE.Scene, u: WorldUniforms) {
-    const none = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['aMat', 4]] as const) none.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
+    const none = primerGeometry(['position', 'normal', 'aMat']);
     const uniforms = { uTime: u.uTime, uMood: u.uMood, uWinA: u.uWinA, uWinB: u.uWinB, uInk: engraveUniforms.uInk, uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution }, base = { uniforms, side: THREE.DoubleSide, depthWrite: false, stencilWrite: true, stencilRef: 1, toneMapped: false };
     const mask = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(false), fragmentShader: MASK, depthTest: false, colorWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
     const line = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });

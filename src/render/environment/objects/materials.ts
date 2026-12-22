@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SIGHT_GLSL, SIGHT_INK, type WorldMatOpts } from '../../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../../style/engraving';
+import { primerGeometry } from '../../geo/primer';
 import type { EnvCtx } from '../types';
 
 /**
@@ -72,8 +73,7 @@ export interface Materials { /** tall: hoch genug, um Figuren zu verdecken (Sich
 export const trackSolid = (ctx: EnvCtx, mesh: THREE.Mesh, m: Solid) => ctx.occluders.track(mesh, m.k, (open) => { mesh.material = open ? m.window! : m.mat; });
 
 export function createMaterials(ctx: EnvCtx): Materials {
-  const pool = new Map<string, Solid[]>(), fxPool = new Map<FxKind, FxMat[]>(), all: THREE.Material[] = [], keyOf = new Map<Solid | FxMat, string>(), warm = new THREE.Group(), dot = new THREE.BufferGeometry(); warm.visible = false;
-  for (const [n, c] of [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 4], ['aMat', 4], ['aUv', 2], ['aC', 4]] as const) dot.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
+  const pool = new Map<string, Solid[]>(), fxPool = new Map<FxKind, FxMat[]>(), all: THREE.Material[] = [], keyOf = new Map<Solid | FxMat, string>(), warm = new THREE.Group(), dot = primerGeometry(['position', 'normal', 'uv', 'aCol', 'aMat', 'aUv']), /* Bahnen haben keine Normalen, für Three.js ein anderes Programm */ strip = primerGeometry(['position', 'uv', 'aC']); warm.visible = false;
   const M: Materials = {
     warm,
     solid(o = {}) {
@@ -90,8 +90,8 @@ export function createMaterials(ctx: EnvCtx): Materials {
       const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + FRAG[kind], defines: kind === 'flame' || ray ? { BILL: 1 } : kind === 'veil' || kind === 'firewall' ? { STRIP: 1 } : {}, uniforms: { uK: { value: k }, uA: { value: A }, uB: { value: B }, uTime: ctx.u.uTime, uInk: engraveUniforms.uInk, uLinePx: engraveUniforms.uLinePx, uWinA: ctx.u.uWinA, uWinB: ctx.u.uWinB }, transparent: true, /* ohne Tiefe: sonst bekäme jeder Reststrich der Scheibe im Sichtfenster eine Tuschekante */ depthWrite: false, side: THREE.DoubleSide, blending: ray ? THREE.AdditiveBlending : THREE.NormalBlending }); all.push(mat); const q = { mat, k, a: A, b: B }; keyOf.set(q, kind); return q;
     },
     free(m) { const key = keyOf.get(m)!; if ('hi' in m) { m.k.set(1, 0, 1, 1); let l = pool.get(key); if (!l) pool.set(key, (l = [])); l.push(m); } else { let l = fxPool.get(key as FxKind); if (!l) fxPool.set(key as FxKind, (l = [])); l.push(m); } },
-    dispose() { for (const m of all) m.dispose(); dot.dispose(); warm.clear(); },
+    dispose() { for (const m of all) m.dispose(); dot.dispose(); strip.dispose(); warm.clear(); },
   };
   const hold: (Solid | FxMat)[] = [M.solid(), M.solid({ tall: true }), M.fx('flame', '#fff', '#fff'), M.fx('rays', '#fff', '#fff'), M.fx('portal', '#fff', '#fff'), M.fx('veil', '#fff', '#fff'), M.fx('firewall', '#fff', '#fff'), M.fx('bed', '#fff', '#fff')];
-  for (const h of hold) { for (const mat of [h.mat, 'hi' in h ? h.window : undefined]) if (mat) { const m = new THREE.Mesh(dot, mat); m.receiveShadow = true; warm.add(m); } M.free(h); } return M;
+  for (const h of hold) { const solid = 'hi' in h; for (const mat of [h.mat, solid ? h.window : undefined]) if (mat) { const m = new THREE.Mesh('STRIP' in (mat.defines ?? {}) ? strip : dot, mat); m.receiveShadow = true; m.castShadow = ctx.q.shadows && solid; /* auch die Schattenfassungen vorwärmen */ warm.add(m); } M.free(h); } return M;
 }

@@ -12,6 +12,7 @@ import { testMap } from './testmap';
 import { addParty, combatLoad, partyLoad, switchLoad } from './measure';
 import { createFxGallery } from './fxgallery';
 import { watchCost } from './cost';
+import { createStocker } from './stockplan';
 
 const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'woods') as RegionId, real = p.has('real');
 const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 } };
@@ -41,5 +42,6 @@ const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };
   /** Bilder ohne Ortswechsel */ step(n = 1, dt = 0.033) { for (let i = 0; i < n; i++) r.frame(view, dt); },
   /** n echte Simulationsschritte samt Ereignissen */ sim(n = 60) { for (let i = 0; i < n; i++) { s.world.step(1 / 60); for (const e of s.world.drain()) r.handle(e, view); r.frame(view, 1 / 60); } },
 };
+/** Ruckelsuche, siehe stocker.mjs */ (window as any).__dev.stocker = () => createStocker(s, view, r, (n) => (window as any).__dev.hidden(n));
 (window as any).__dev.fx = createFxGallery((window as any).__dev);
 if (p.has('live')) { let last = performance.now(); const f = (n: number) => { requestAnimationFrame(f); r.frame(view, Math.min(0.1, (n - last) / 1000)); last = n; }; requestAnimationFrame(f); }

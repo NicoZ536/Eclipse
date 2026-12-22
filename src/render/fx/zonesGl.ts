@@ -119,7 +119,7 @@ export class InstMesh {
 }
 
 /** eigenes Tiefenmaterial, siehe figures/figure.ts */ const TINTED_DEPTH = new THREE.MeshDepthMaterial(), NO_CAM = new THREE.Camera();
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Color(1, 1, 1);
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Color(1, 1, 1), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 /** Gestochene Modelle in einem Stapel (ein Drawcall). Leuchtende Teile nehmen die je Instanz gesetzte Farbe an. */
 export class SolidBatch {
   readonly mesh: THREE.BatchedMesh; private n = 0; private shown = 0; private kind: Int16Array; private tints: Float32Array; private mat: THREE.Material;
@@ -127,15 +127,16 @@ export class SolidBatch {
     let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
     this.mat = worldMaterial(ctx.u, ctx.lights.skip, { local: true, side: THREE.DoubleSide, key: 'fxTint', vhead: 'varying vec3 vTint;', vertex: 'vTint=vec3(1.);\n#ifdef USE_BATCHING_COLOR\n vTint=getBatchingColor(getIndirectIndex(gl_DrawID)).rgb;\n#endif\n', head: 'varying vec3 vTint;', fragColor: 'if(vSurf.x>.5){ alb=vCol*vTint; glowAdd=vCol*vTint*vSurf.x*1.15; }' });
     const m = (this.mesh = new THREE.BatchedMesh(cap, nv, ni, this.mat)); m.sortObjects = false; m.perObjectFrustumCulled = false; m.frustumCulled = false; m.castShadow = shadow && ctx.q.shadows; m.customDepthMaterial = TINTED_DEPTH; m.matrixAutoUpdate = false; m.visible = false;
-    for (const g of geos) { m.addGeometry(g); g.dispose(); } for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
+    for (const g of geos) { m.addGeometry(g); g.dispose(); } for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
   }
+  /** Leer bleibt der erste Eintrag mit Größe 0 stehen: So zeichnet das Vorwärmen (warm.ts) den unsichtbaren Stapel wirklich */ private rest() { this.mesh.setMatrixAt(0, NONE); this.mesh.setVisibleAt(0, true); }
   begin() { this.n = 0; }
   /** Reihenfolge der Drehung: Gier (ry), Nick (rx), Roll (rz) */
   put(kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color = WHITE, sy = s) {
     if (this.n >= this.cap || s <= 0.001) return; const i = this.n++, m = this.mesh; if (this.kind[i] !== kind) { this.kind[i] = kind; m.setGeometryIdAt(i, kind); }
     m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(s, sy, s))); const t = this.tints, o = i * 3; if (t[o] !== Math.fround(tint.r) || t[o + 1] !== Math.fround(tint.g) || t[o + 2] !== Math.fround(tint.b)) { t[o] = tint.r; t[o + 1] = tint.g; t[o + 2] = tint.b; m.setColorAt(i, tint); } if (i >= this.shown) m.setVisibleAt(i, true);
   }
-  end() { for (let i = this.n; i < this.shown; i++) this.mesh.setVisibleAt(i, false); this.shown = this.n; if ((this.mesh.visible = this.n > 0)) uploadEarly(this.early); }
+  end() { for (let i = Math.max(1, this.n); i < this.shown; i++) this.mesh.setVisibleAt(i, false); if (!this.n && this.shown) this.rest(); this.shown = this.n; if ((this.mesh.visible = this.n > 0)) uploadEarly(this.early); }
   private early = (gl: THREE.WebGLRenderer) => { const m = this.mesh; if (!m.visible) return; m.onBeforeRender(gl, null as never, NO_CAM, m.geometry, this.mat, null as never); uploadBatch(gl, m); };
   get count() { return this.n; }
   dispose() { this.ctx.scene.remove(this.mesh); this.mesh.dispose(); this.mat.dispose(); }

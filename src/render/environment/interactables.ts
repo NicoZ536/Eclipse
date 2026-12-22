@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Interactable, LightPlacement } from '../../contracts/sim';
 import { damp } from '../../core/math';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
-import { createView, preload, resourceOf, type View } from './objects/kinds';
+import { createView, prepare, resourceOf, type View } from './objects/kinds';
 import { createMaterials } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 
@@ -30,7 +30,9 @@ void main(){ float r=length(vQ)*vR,a=atan(vQ.y,vQ.x),e=vR-.06; float fw=fwidth(r
 export function createInteractables(ctx: EnvCtx): EnvModule {
   const M = createMaterials(ctx), rings = hintRings(ctx), views = new Map<number, { v: View | null; kind: string; stamp: number }>(), group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
   for (const i of ctx.map.interactables) { const l = LIGHT[i.kind], res = i.kind === 'resource' ? RES_LIGHT[resourceOf(i, ctx.theme.id)] : undefined, p: LightPlacement | null = l ? { x: i.x, z: i.z, y: l[0], color: l[1] === 'warm' ? ctx.theme.warm : l[1], intensity: l[2], range: l[3], flicker: l[4] } : res ? { x: i.x, z: i.z, y: 0.8, color: res, intensity: 4, range: 6, flicker: 0.06 } : null; if (p && !ctx.map.lights.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.5)) ctx.light(p); }
-  if (ctx.map.regionId !== 'hub') preload(ctx, [['i_portal', 0], ['i_portal_ring', 0]]);
+  // Beim Laden bauen, nicht auf dem Weg: alles auf der Karte (Kennungen vergibt die Welt der Reihe nach ab 1) und was die Regie später hinstellt
+  const later = ctx.map.regionId === 'hub' ? [] : ([['exit_portal', {}], ['chest', { tier: 2 }], ['chest', { tier: 3 }], ['chest', { tier: 4 }]] as const).map(([kind, data]) => ({ kind, data })), known = new Set<string>();
+  for (const [n, i] of [...ctx.map.interactables, ...later].entries()) { const id = n + 1, key = `${i.kind} ${id % 24} ${JSON.stringify(i.data)}`; if (known.has(key)) continue; known.add(key); prepare(ctx, M, { x: 0, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, roomId: -1, progress: 0, ...i, id } as Interactable); }
   return {
     update(dt, f, s, cam) {
       if (!s) return; t += dt; stamp++; rings.begin(); let live = 0; const hero = ctx.u.uHero.value;

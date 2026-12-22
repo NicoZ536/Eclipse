@@ -8,6 +8,7 @@ import { THEMES } from './environment/theme';
 import { createFx, type Fx } from './fx';
 import { createBackdrop, type BackdropScene } from './backdrop';
 import { CameraRig } from './camera';
+import { ProgramAnchor } from './core/anchor';
 import { LightPool } from './core/lights';
 import { installShadowOnly } from './core/shadowOnly';
 import { flushUploads } from './core/uploads';
@@ -22,7 +23,7 @@ import { Warmup } from './warm';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
 class Renderer implements RenderApi {
-  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup();
+  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup(); private anchor = new ProgramAnchor();
   private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private mats: EnvDeps['mats'] = new Map();
   private back: BackdropScene | null = null; private backSpec: Backdrop | null = null;
   private q: QualitySettings; private gov: Governor; private device: Tier; private choice: SettingsSave['quality'] | null = null; private setZoom = NaN;
@@ -46,7 +47,7 @@ class Renderer implements RenderApi {
       scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.stage.figs.get(id), heightAt: (x, z) => this.env?.field.heightAt(x, z) ?? 0, seats: () => this.seats?.() ?? [],
       shake: (x, z, p) => this.rig.shake(x, z, p), kick: (d, a) => this.rig.kick(d, a), hitstop: (ids, t) => this.stage.hitstop(ids, t),
       flash: (c, s, d) => this.post?.flash(c, this.rig.reduced ? Math.min(0.12, s * 0.3) : s, d),
-      shock: (x, z, s) => { if (this.rig.reduced) return; const p = this.worldToScreen(x, 0.5, z); this.post?.shock(p.x / innerWidth, 1 - p.y / innerHeight, s); },
+      shock: (x, z, s) => { if (this.rig.reduced) return; const p = this.worldToScreen(x, 0.5, z), w = this.size; this.post?.shock(p.x / w.x, 1 - p.y / w.y, s); },
     });
   }
 
@@ -57,7 +58,7 @@ class Renderer implements RenderApi {
   }
   /** Stufe wechseln: Lichtvorrat, Effekte, Nachbearbeitung und Umgebung neu aufsetzen, Kameralage bleibt */
   private setTier(t: Tier) {
-    if (this.q.tier === t) return; this.q = qualityFor(t); this.fx.dispose(); this.lights.configure(this.q); this.dropMaterials(); this.fx = this.makeFx(); this.applyQuality(); this.resize();
+    if (this.q.tier === t) return; this.anchor.hold(this.scene, this.q.tier); this.q = qualityFor(t); this.fx.dispose(); this.lights.configure(this.q); this.dropMaterials(); this.fx = this.makeFx(); this.applyQuality(); this.resize();
     const m = this.map, { x, z } = this.rig.focus; if (m) { this.buildLevel(m); this.rig.snap(x, z); } if (this.backSpec) this.setBackdrop(this.backSpec);
   }
   /** Weltmaterialien bleiben über Kartenwechsel erhalten (keine Neuübersetzung), nur eine neue Stufe verwirft sie */
@@ -76,14 +77,14 @@ class Renderer implements RenderApi {
   // ---- Welt und Menüs
   setLevel(map: LevelMap | null) { if (map && this.gov.onLevel()) { this.map = null; this.setTier(this.gov.tier); } this.buildLevel(map); }
   private buildLevel(map: LevelMap | null) {
-    this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return;
+    this.anchor.hold(this.scene, this.q.tier); this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return;
     this.env = createEnvironment(this.deps, map); this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); this.stage.preload(map.regionId);
     // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze
     this.env.update(0.016, this.rig.focus, null, this.rig.cam); this.compile(this.scene, this.rig.cam);
   }
   private compile(scene: THREE.Scene, cam: THREE.Camera) { if (this.post) this.post.warm(this.gl, scene, cam); else this.gl.compile(scene, cam); this.gl.shadowMap.needsUpdate = true; this.warmup.reset(); this.gov.rest(3); }
   setBackdrop(b: Backdrop | null) {
-    this.back?.dispose(); this.back = null; this.backSpec = b; if (!b) { if (this.env) this.post?.theme(this.env.theme); return; }
+    if (this.back) this.anchor.hold(this.back.scene, this.q.tier); this.back?.dispose(); this.back = null; this.backSpec = b; if (!b) { if (this.env) this.post?.theme(this.env.theme); return; }
     this.back = createBackdrop(b, this.deps); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back) this.compile(this.back.scene, this.back.camera);
   }
   /** Die Stilvorgabe legt die Blickrichtung fest. */
@@ -96,7 +97,7 @@ class Renderer implements RenderApi {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.gov.frame(ms, this.cpu); this.lastNow = now; if (change === 'tier') this.setTier(this.gov.tier); else if (change === 'scale') this.resize();
     const { gl, rig, back } = this; gl.info.reset(); gl.shadowMap.autoUpdate = this.q.tier === 'high' || !!back; if (!gl.shadowMap.autoUpdate && this.tick++ % 2 === 0) gl.shadowMap.needsUpdate = true; // Mittel: Schatten mit halber Rate
     let danger = 0;
-    if (back) { this.sight.clear(); back.update(dt, innerWidth / innerHeight); }
+    if (back) { this.sight.clear(); back.update(dt, this.size.x / this.size.y); }
     else {
       if (s) { this.stage.sync(s, dt); danger = s.state.mood.danger; }
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus);
@@ -105,11 +106,14 @@ class Renderer implements RenderApi {
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
     this.cpu = performance.now() - now; this.measure(ms);
   }
+  private seen = 0; /** Speicherstand nur einmal je Sekunde: Die Abfrage selbst kostet Chrome bis zu 2 ms */
   private measure(ms: number) {
     const p = this.perf, r = this.gl.info.render, k = this.q.tier === 'medium' ? 0.5 : 1; p.drawCalls = Math.round(lerp(p.drawCalls, r.calls, k)); p.triangles = Math.round(lerp(p.triangles, r.triangles, k));
-    if (ms < 250) p.frameMs = lerp(p.frameMs, ms, 0.05); p.fps = 1000 / p.frameMs; p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
+    if (ms < 250) p.frameMs = lerp(p.frameMs, ms, 0.05); p.fps = 1000 / p.frameMs; if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
   }
-  screenToGround(px: number, py: number) { this.ray.setFromCamera(this.ndc.set((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1), this.rig.cam); const o = this.ray.ray, t = -(o.origin.y - 0.9) / o.direction.y; return { x: o.origin.x + o.direction.x * t, z: o.origin.z + o.direction.z * t }; }
-  worldToScreen(x: number, y: number, z: number) { const v = this.v.set(x, y, z).project(this.rig.cam); return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 }; }
+  /** Bildgröße in CSS-Punkten laut letztem `resize`. innerWidth je Aufruf zu lesen zwingt den Browser mitten im Bild zum Layout der Oberfläche */
+  private get size() { return this.gl.getSize(this.css); } private css = new THREE.Vector2();
+  screenToGround(px: number, py: number) { const w = this.size; this.ray.setFromCamera(this.ndc.set((px / w.x) * 2 - 1, -(py / w.y) * 2 + 1), this.rig.cam); const o = this.ray.ray, t = -(o.origin.y - 0.9) / o.direction.y; return { x: o.origin.x + o.direction.x * t, z: o.origin.z + o.direction.z * t }; }
+  worldToScreen(x: number, y: number, z: number) { const v = this.v.set(x, y, z).project(this.rig.cam), w = this.size; return { x: ((v.x + 1) / 2) * w.x, y: ((1 - v.y) / 2) * w.y, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 }; }
 }
 export const createRenderer = (c: HTMLCanvasElement): RenderApi => new Renderer(c);
