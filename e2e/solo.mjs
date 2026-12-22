@@ -61,7 +61,7 @@ const settings = async (tab) => { await menu('Menü'); await t.tap('.window butt
 /** Nur für Teilläufe ohne „lauf“: ein echter Kampf, dann verkürzter Sieg, damit es etwas auszugeben gibt. */
 async function quickHome() {
   await device(); await step('Spielheld erwacht in der Basis', async () => { await wake('shade', 'Nyxa'); });
-  await step('Heimkehr und Ergebnis', async () => { await depart(); await new Quest(t, () => {}).run({ ms: 60000, stop: (q) => q.seen.fights > 0 }); await world(page, (app, s, w, me) => { const b = w.spawnEnemy('hollow_stag', me.x, me.z, { level: 3 }); w.damage(me, b, { amount: 1e7, flat: true, element: 'arcane' }); const l = w.lootOf(me.id); l.xp += 900; Object.assign(l.resources, { gold: 700, moonwood: 40 }); w.endRun(true); }); await until(() => window.__app.screen === 'result'); await wait(2000); await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await inHub(); return 'verkürzt für diesen Teillauf'; });
+  await step('Heimkehr und Ergebnis', async () => { await depart(); await new Quest(t, () => {}).run({ ms: 180000, stop: (q) => q.fought }); await world(page, (app, s, w, me) => { const b = w.spawnEnemy('hollow_stag', me.x, me.z, { level: 3 }); w.damage(me, b, { amount: 1e7, flat: true, element: 'arcane' }); const l = w.lootOf(me.id); l.xp += 900; Object.assign(l.resources, { gold: 700, moonwood: 40 }); w.endRun(true); }); await until(() => window.__app.screen === 'result'); await wait(2000); await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await inHub(); return 'verkürzt für diesen Teillauf'; });
 }
 const PARTS = {
   async klassen() {
@@ -100,8 +100,8 @@ const PARTS = {
   },
   async stand() {
     if (!page) { await device(); await step('Spielheld erwacht in der Basis', async () => { await wake('shade', 'Nyxa'); }); }
-    const HOME = ['Spielheld erwacht in der Basis']; let text = '';
-    await step('Spielstand als Text kopieren', async () => { await settings('Spielstand'); await t.tap('.window button', 'Text kopieren'); text = await get(() => navigator.clipboard.readText()); assert.match(text, /^ECLIPSE1:/); }, HOME);
+    const HOME = ['Spielheld erwacht in der Basis']; let text = '', copied = null;
+    await step('Spielstand als Text kopieren', async () => { await settings('Spielstand'); await t.tap('.window button', 'Text kopieren'); text = await get(() => navigator.clipboard.readText()); copied = await hero(); assert.match(text, /^ECLIPSE1:/); }, HOME);
     await step('Spielstand als Datei sichern', async () => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), t.tap('.window button', 'Als Datei sichern')]); assert.match(d.suggestedFilename(), /\.txt$/); }, ['Spielstand als Text kopieren']);
     await step('Unsinn wird beim Laden abgewiesen', async () => { await t.tap('textarea.field'); await page.keyboard.insertText('Das ist kein Spielstand'); await t.tap('.window button', 'Text laden'); await t.tap('.ask button', 'Ersetzen'); await t.see('.set-error', 'Spielstand'); assert.equal((await hero()).name, 'Nyxa'); }, ['Spielstand als Text kopieren']);
     await step('Sicherung wiederherstellen', async () => {
@@ -110,13 +110,13 @@ const PARTS = {
       await t.tap('.folio-tab', 'Spielstand'); assert.equal(await get(() => window.__app.settings.showFps), true); await t.tap('.window button', 'Wiederherstellen', { ms: 4000 }); if (await t.find('.ask')) await t.tap('.ask button:last-child'); await until(() => window.__app.screen === 'title'); assert.equal((await hero())?.name, 'Nyxa'); assert.equal(await get(() => window.__app.settings.showFps), false, 'Die Sicherung vor der Änderung wurde nicht geladen');
       await wait(1200); await page.reload(); await titleReady(); assert.equal(await get(() => window.__app.settings.showFps), false, 'Wiederhergestellter Stand übersteht das Neuladen nicht'); assert.ok(await get(async () => (await window.__app.backups()).length), 'Der ersetzte Stand ist nicht gesichert');
     }, ['Spielstand als Text kopieren']);
-    await step('Spielstand auf neuem Gerät laden', async () => { const old = await hero(); await device(); await t.tap('.menu-entry', 'Einstellungen'); await t.tap('.folio-tab', 'Spielstand'); await t.tap('textarea.field'); await page.keyboard.insertText(text); await t.tap('.window button', 'Text laden'); await t.tap('.ask button', 'Ersetzen'); await until((n) => window.__app.character?.name === n, 'Nyxa'); if (await t.find('.window')) await closeWindow(); await t.tap('.menu-entry[data-fk="Fortsetzen"]'); await inHub(); const c = await hero(); assert.equal(c.level, old.level); assert.equal(c.inventory.length, old.inventory.length); }, ['Spielstand als Text kopieren']);
+    await step('Spielstand auf neuem Gerät laden', async () => { const old = copied; await device(); await t.tap('.menu-entry', 'Einstellungen'); await t.tap('.folio-tab', 'Spielstand'); await t.tap('textarea.field'); await page.keyboard.insertText(text); await t.tap('.window button', 'Text laden'); await t.tap('.ask button', 'Ersetzen'); await until((n) => window.__app.character?.name === n, 'Nyxa'); if (await t.find('.window')) await closeWindow(); await t.tap('.menu-entry[data-fk="Fortsetzen"]'); await inHub(); const c = await hero(); assert.equal(c.level, old.level); assert.equal(c.inventory.length, old.inventory.length); }, ['Spielstand als Text kopieren']);
   },
   async niederlage() {
     if (!page || !(await get(() => window.__app?.session?.state.run.phase === 'hub'))) { await device(); await step('Spielheld erwacht in der Basis', async () => { await wake('shade', 'Nyxa'); }); }
     await step('Zweite Expedition beginnen', async () => { await depart(); await wait(800); });
     await step('Niederlage: fallen, Ergebnis, zurück ans Feuer', async () => {
-      const deaths = (await hero()).stats.deaths; await new Quest(t, () => {}).run({ ms: 60000, stop: async (q) => q.seen.fights > 0 && (await foes(page)).length === 0 && (await drops(page)).filter((d) => d.d < 14).length === 0 });
+      const deaths = (await hero()).stats.deaths; await new Quest(t, () => {}).run({ ms: 180000, stop: async (q) => q.fought && (await foes(page)).length === 0 && (await drops(page)).filter((d) => d.d < 14).length === 0 });
       await world(page, (app, s, w, me) => { for (const a of w.heroes) { a.statuses = a.statuses.filter((x) => x.id !== 'invulnerable'); w.damage(null, a, { amount: 1e7, flat: true, element: 'shadow', unblockable: true }); } }); await wait(700); await shot('gefallen');
       await until(() => window.__app.screen === 'result', null, 180000); await wait(2500); await shot('niederlage'); const s = await get(() => window.__app.summary); assert.equal(s.victory, false); assert.ok(s.xpGained > 0, 'Erfahrung ging verloren'); await t.tap('.screen.result button', 'Ans Feuer', { ms: 12000 }); await inHub(); assert.equal((await hero()).stats.deaths, deaths + 1);
     }, ['Zweite Expedition beginnen']);

@@ -84,22 +84,23 @@ function depths(s: Sculpt, names: string[], tents: number) {
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI + 0.52; s.plate((u, v) => { const x = u * 2 - 1, b = a + x * 0.5 * (0.55 + 0.45 * Math.sin(v * 2.4 + 0.4)), r = 1.07 + 0.16 * v; return [Math.sin(b) * 0.155 * r, 1.2 - v * 0.14 * (1 - 0.32 * x * x), Math.cos(b) * 0.126 * r]; }, i % 2 ? BRONZE : SHELL, { skin: 'hips', trimPaint: BRASS, nu: 4, nv: 1, trim: 0.12, from: [0, 1.15, 0], thick: 0.012, ridge: (u) => 0.005 * Math.abs(Math.sin(u * 13)) }); } // Muschelgürtel
 }
 
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), W = new THREE.Vector3(), AX = new THREE.Vector3(), Q = new THREE.Quaternion(), NONE = new THREE.Quaternion(), UP = new THREE.Vector3(), M = new THREE.Matrix4(), SH = Array.from({ length: FACETS }, (_, i) => `x_shard${i}`), EY = EYES.map((_, i) => `x_eye${i}`), CALLS = new Set(['roar', 'shout', 'castUp', 'summon', 'channel']), THROWS = new Set(['cast', 'castGround', 'throw', 'heavy']);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), W = new THREE.Vector3(), AX = new THREE.Vector3(), Q = new THREE.Quaternion(), NONE = new THREE.Quaternion(), UP = new THREE.Vector3(), M = new THREE.Matrix4(), SH = Array.from({ length: FACETS }, (_, i) => `x_shard${i}`), EY = EYES.map((_, i) => `x_eye${i}`), CALLS = new Set(['roar', 'shout', 'castUp', 'summon', 'channel']), FLOODS = new Set(['slam', 'castGround']), THROWS = new Set(['cast', 'castGround', 'throw', 'heavy']);
 /** im Rumpf parken, sonst bleibt ein Tuschepunkt */
 const hide = (c: ExtraCtx, i: number) => { if (c.S.s[i]! < 0.03) { c.S.s[i] = 0.001; c.S.p[i]!.copy(c.S.p[2]!); } };
 const ramp = (k: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t); };
 function live(c: ExtraCtx) {
-  const S = c.S, r = c.rig, k = phaseEase(S, c.phase, c.dt), magic = CALLS.has(c.clip) ? surge(c.u) : 0, throwing = THROWS.has(c.clip) ? surge(c.u) : 0, dead = c.clip === 'death' ? Math.min(1, c.u * 1.4) : 0;
+  const S = c.S, r = c.rig, k = phaseEase(S, c.phase, c.dt), magic = CALLS.has(c.clip) ? surge(c.u) : 0, throwing = THROWS.has(c.clip) ? surge(c.u) : 0, flood = FLOODS.has(c.clip) ? surge(c.u) : 0, dead = c.clip === 'death' ? Math.min(1, c.u * 1.4) : 0;
   // der Kranz dreht sich stets dem Betrachter zu: von jeder Seite ein Auge
-  let i = r.id('x_halo'); S.s[i] = (1 + 0.1 * k + 0.08 * magic) * (1 - 0.3 * dead); S.q[i]!.slerp(NONE, 0.75 * (1 - dead)).multiply(Q.setFromAxisAngle(Y, Math.atan2(c.view.x, c.view.z) * (1 - dead))).multiply(Q.setFromAxisAngle(X, -0.12 * k)).slerp(S.q[2]!, dead).multiply(Q.setFromAxisAngle(AX.set(0, Math.sin(-TILT), Math.cos(TILT)), Math.sin(c.t * 0.45) * 0.09 * (1 + k) + dead * 0.7)); S.p[i]!.y += 0.02 * Math.sin(c.t * 1.3) - 0.3 * dead;
+  let i = r.id('x_halo'); S.s[i] = (1 + 0.1 * k + 0.08 * magic) * (1 - 0.3 * dead); S.q[i]!.slerp(NONE, 0.75 * (1 - dead)).multiply(Q.setFromAxisAngle(Y, Math.atan2(c.view.x, c.view.z) * (1 - dead))).multiply(Q.setFromAxisAngle(X, -0.12 * k)).slerp(S.q[2]!, dead).multiply(Q.setFromAxisAngle(AX.set(0, Math.sin(-TILT), Math.cos(TILT)), Math.sin(c.t * 0.45) * 0.09 * (1 + k) + dead * 0.7)); S.p[i]!.y += 0.02 * Math.sin(c.t * 1.3) - 0.3 * dead + 0.1 * flood;
+  if (flood) { W.set(c.view.x, 0, c.view.z).normalize(); S.p[i]!.addScaledVector(W, -0.2 * flood); } // beim Flutschlag weicht der Kranz hinter den Kopf zurück und gibt das Gesicht frei
   i = r.id('x_rays'); S.follow(i); S.s[i] = S.s[i]! * (0.9 + 0.22 * k + 0.08 * magic);
   EY.forEach((n, j) => { i = r.id(n); S.follow(i); const want = j < 3 ? 1 : j < 5 ? ramp(k, 0.15, 0.4) : ramp(k, 0.65, 0.9), blink = Math.sin(c.t * 0.83 + j * 2.1) > 0.985 ? 0.2 : 1; S.s[i] = S.s[i]! * Math.max(want, magic) * blink * (1 - dead); hide(c, i); });
   i = r.id('x_pearl'); S.follow(i); S.s[i] = (1 + 0.1 * k + 0.22 * Math.max(magic, throwing) + 0.02 * Math.sin(c.t * 2.4)) * (1 - 0.6 * dead); if (!dead) { W.copy(c.view).normalize(); AX.crossVectors(Y, W).normalize(); S.q[i]!.setFromRotationMatrix(M.makeBasis(AX, UP.crossVectors(W, AX), W)); }
   // Flossen: eingefaltet wie ein Umhang, je Phase und beim Wirken weiter gespreizt
-  const span = Math.min(1.12, 0.5 * ramp(k, 0.1, 0.45) + 0.5 * ramp(k, 0.6, 0.95) + 0.35 * magic), beat = Math.sin(c.t * 1.6) * (0.05 + 0.05 * span) + c.speed * 0.12;
+  const span = Math.min(1.12, 0.5 * ramp(k, 0.1, 0.45) + 0.5 * ramp(k, 0.6, 0.95) + 0.35 * magic + 0.55 * flood), beat = Math.sin(c.t * 1.6) * (0.05 + 0.05 * span) + c.speed * 0.12;
   for (const [n, m] of [['x_finL', 1], ['x_finR', -1]] as const) { i = r.id(n); S.s[i] = (0.6 + 0.52 * span) * (1 - 0.35 * dead); S.q[i]!.multiply(Q.setFromAxisAngle(Y, m * (0.95 - 0.95 * span + beat))).multiply(Q.setFromAxisAngle(Z, m * (-0.8 + 0.8 * span - 0.4 * dead + beat * 0.6))); }
   if (r.has('x_shard0')) SH.forEach((n, j) => { // zwei, vier, sechs Scherben kreisen; beim Wirken fächern sie auf bzw. schießen nach vorn
-    i = r.id(n); const on = j < 2 ? 1 : j < 4 ? ramp(k, 0.1 + j * 0.05, 0.4) : ramp(k, 0.4 + j * 0.05, 0.9), a = c.t * (0.4 + 0.35 * k) + (j * PI) + (j >> 1) * 1.05, rad = 1.0 + 0.12 * k + 0.2 * magic + 0.05 * Math.sin(c.t + j * 2);
+    i = r.id(n); const on = j < 2 ? 1 : j < 4 ? ramp(k, 0.1 + j * 0.05, 0.4) : ramp(k, 0.4 + j * 0.05, 0.9), a = c.t * (0.4 + 0.35 * k) + (j * PI) + (j >> 1) * 1.05, rad = 1.0 + 0.12 * k + 0.2 * magic + 0.4 * flood + 0.05 * Math.sin(c.t + j * 2);
     W.set(Math.sin(a) * rad, -0.3 + 0.2 * Math.sin(j * 2.1 + c.t * 0.8) + 0.3 * magic, Math.cos(a) * rad); if (throwing) { AX.set((j % 2 ? 1 : -1) * (0.16 + 0.09 * (j >> 1)), 0.16 * Math.cos(j * 2.4), 0.95); W.lerp(AX, throwing * 0.8); }
     const p = S.p[i]!; p.add(W.applyQuaternion(S.q[0]!)); if (dead) p.y += (0.05 - p.y) * dead * dead; S.q[i]!.multiply(Q.setFromAxisAngle(Y, a + 0.35 * Math.sin(c.t * 0.7 + j))).multiply(Q.setFromAxisAngle(X, -0.5 + 0.3 * Math.sin(c.t * 0.9 + j * 1.3) - dead)).multiply(Q.setFromAxisAngle(Z, 0.5 * Math.sin(j * 2.7) + 0.2 * Math.sin(c.t + j))); S.s[i] = on; hide(c, i);
   });
@@ -111,7 +112,15 @@ const death: Key[] = [
   { u: 0.5, hip: [0, -0.62, 0], hipR: [0.25, 0.1, 0], spine: [0.3, 0, 0.08], chest: [0.25, 0, 0.05], head: [0.45, 0, 0.1], R: [-0.4, -0.7, 0.45], L: [0.45, -0.6, 0.5], root: [0, 0, 0, 0, 0] },
   { u: 1, hip: [0, -1.08, 0.05], hipR: [0.5, 0.25, 0.25], spine: [0.45, 0.1, 0.2], chest: [0.35, 0.05, 0.2], head: [0.5, 0.3, 0.3], R: [-0.55, -0.55, 0.62], L: [0.6, -0.45, 0.62], root: [0.15, 0, 0, 0, 0] },
 ];
-const CLIPS: ClipSet = { death: { o: { phased: false, dur: 1.6, hold: true, fullBody: true, blend: 0.08 }, k: death } };
+/** Flutschlag: aufrecht und weit offen statt gebückt. Die Arme steigen als Schale über den Kranz und fallen seitlich am Leib vorbei, so bleiben Maske und Harnisch aus der Spielkamera frei. */
+const slam: Key[] = [
+  { u: 0.6, hip: [0, 0.08, -0.06], hipR: [-0.06, 0.05, 0], spine: [-0.1, 0, 0], chest: [-0.16, 0, 0], head: [-0.4, 0, 0], R: [-0.66, 0.68, 0.1], dR: [-0.3, 0.9, 0.3], L: [0.62, 0.74, 0.12], dL: [0.3, 0.9, 0.3] },
+  { u: 0.9, hip: [0, 0.12, -0.08], hipR: [-0.08, 0.05, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.4, 0, 0], R: [-0.6, 0.78, 0], dR: [-0.2, 0.95, 0], L: [0.54, 0.84, 0], dL: [0.2, 0.95, 0] },
+  { u: 1.14, hip: [0, -0.06, 0.06], hipR: [0.04, 0.05, 0], spine: [0.03, 0, 0], chest: [0.05, 0, 0], head: [-0.46, 0, 0], R: [-0.88, 0.04, 0.44], dR: [-0.5, -0.1, 0.9], L: [0.84, 0.1, 0.5], dL: [0.5, -0.1, 0.9] },
+  { u: 1.38, hip: [0, -0.16, 0.08], hipR: [0.06, 0.05, 0], spine: [0.05, 0, 0], chest: [0.07, 0, 0], head: [-0.5, 0, 0], R: [-0.86, -0.42, 0.24], dR: [-0.5, -0.5, 0.7], L: [0.84, -0.36, 0.34], dL: [0.5, -0.5, 0.7] },
+  { u: 2.2, hip: [0, -0.14, 0.06], hipR: [0.05, 0.05, 0], spine: [0.05, 0, 0], chest: [0.06, 0, 0], head: [-0.5, 0, 0], R: [-0.84, -0.44, 0.26], dR: [-0.5, -0.45, 0.75], L: [0.82, -0.38, 0.36], dL: [0.5, -0.45, 0.75] },
+];
+const CLIPS: ClipSet = { slam: { k: slam }, castGround: { k: slam }, death: { o: { phased: false, dur: 1.6, hold: true, fullBody: true, blend: 0.08 }, k: death } };
 
 function build(detail: number, lite: boolean): FigureModel {
   const { rig, robe, tents } = rigOracle(lite), s = new Sculpt(rig, detail);

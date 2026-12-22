@@ -1,0 +1,12 @@
+/* Hinweis auf eine neue Fassung: schmale Tafel am oberen Rand, über der Zielzeile */
+.update-sign{position:absolute;z-index:70;left:50%;top:max(.3rem,var(--st));display:flex;align-items:center;gap:.2rem;max-width:min(calc(100vw - 2rem),30rem);padding:.1rem .1rem .1rem 1.1rem;background:#0b0a10f4;border:1px solid var(--gold);color:var(--bone,#efe6cf);visibility:hidden;opacity:0;transform:translate(-50%,-130%);transition:transform .3s,opacity .3s,visibility 0s .3s;pointer-events:none!important}
+.update-sign.on{visibility:visible;opacity:1;transform:translate(-50%,0);transition:transform .3s,opacity .3s}
+.update-sign.on .us-x{pointer-events:auto}
+.us-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .7rem;padding:.35rem 0;line-height:1.2}
+.us-t b{font:700 1rem/1.2 var(--display);color:var(--gold)}
+.us-x{min-width:44px;min-height:44px;margin:-.1rem 0;padding:0;border:0;background:none;color:inherit;font:400 1.6rem/1 var(--text)}
+.us-x[hidden]{display:none}
+.update-sign.load{padding-right:1.1rem}
+.update-sign.load::after{content:'';position:absolute;left:0;bottom:-1px;height:2px;width:30%;background:var(--ember);animation:us-run 1.2s ease-in-out infinite alternate}
+@keyframes us-run{to{left:70%}}
+@media (prefers-reduced-motion:reduce){.update-sign,.update-sign.on{transition:none}.update-sign.load::after{animation:none;width:100%}}
