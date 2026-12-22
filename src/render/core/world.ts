@@ -75,7 +75,7 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
 #ifdef USE_BATCHING_COLOR
  hs=getBatchingColor(getIndirectIndex(gl_DrawID)).xy;
 #endif
- float rt=max(retract(wA.xz,uHero.xz,hs.x,hs.y),retract(wA.xz,uHero2.xz,hs.x,hs.y)); wP.y=wA.y+(wP.y-wA.y)*(1.-rt*(1.-.45/max(hs.x,.6))); wP.xz=wA.xz+(wP.xz-wA.xz)*(1.-.3*rt);` : ''}
+ float rt=max(retract(wA.xz,uHero.xz,hs.x,hs.y),retract(wA.xz,uHero2.xz,hs.x,hs.y)); wP.y=wA.y+(wP.y-wA.y)*(1.-rt*(1.-.45/max(hs.x,.6))); wP.xz=wA.xz+(wP.xz-wA.xz)*mix(1.,clamp(1./max(hs.y,.1),.26,.8),rt);` : ''}
  ${o.ground || o.hole ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
  ${o.vertex ?? ''}
  vWPos=wP.xyz; vWNor=wN; vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`);
