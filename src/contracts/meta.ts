@@ -62,6 +62,7 @@ export interface SettingsSave {
   quality: QualityChoice; showFps: boolean;
   volume: { master: number; music: number; sfx: number; voice: number }; muted: boolean;
   /** Aktion -> KeyboardEvent.code oder 'Mouse0'..'Mouse4' */ keys: Record<ActionId, string>;
+  /** Stand der Standardbelegung, aus dem `keys` stammt; fehlt = vor dem Tausch von Blocken und schwerem Angriff */ keySet?: number;
   targetMode: TargetMode; autoAim: boolean;
   shake: number; damageNumbers: boolean; cameraZoom: number; cameraYaw: number;
   touch: { scale: number; opacity: number; mirrored: boolean; floatingStick: boolean; /** Halten der Angriffstaste: schwerer Angriff oder Dauerangriff */ attackHold?: 'heavy' | 'repeat'; /** Verschiebung der Tastengruppe vom Rand in px */ offsetX?: number; offsetY?: number };

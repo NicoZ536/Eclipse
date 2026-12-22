@@ -11,7 +11,7 @@ import { num, num1 } from '../core/format';
 import { attachTip } from '../core/tip';
 import { ELEMENT_COLOR, engravedSvg } from '../icons/icon';
 import { BoonRow, StatusRow, fill, part } from './chips';
-import { alive, dip, keyFor, type HudFrame, type HudPart, type Kit } from './frame';
+import { alive, dip, setKey, type HudFrame, type HudPart, type Kit } from './frame';
 import { CooldownTrack, DamageTrail, cooldownText, litRays, shownLife } from './logic';
 import { corona, discRim, progressRing, wingLine } from './svg';
 import type { XpTally } from './xp';
@@ -21,7 +21,7 @@ class Medal {
   readonly el: HTMLElement; private icon = h('span.m-ic'); private sweep = h('i.m-cd'); private time = h('b.m-t'); private count = h('b.m-n'); private key = h('kbd'); /** feiner Ring: die nächste Ladung füllt sich */ private refill = h('i.m-re', { html: progressRing() });
   private filling = new CooldownTrack(); private track = new CooldownTrack(); private was = 0; private shown = '';
   constructor(readonly action: ActionId, cls: string) { this.el = h('div.medal', { class: cls }, h('span.m-plate'), this.icon, this.sweep, this.refill, this.time, this.count, this.key); }
-  label(ui: Ui) { setText(this.key, keyFor(ui, this.action)); }
+  label(ui: Ui) { setKey(this.key, ui, this.action); }
   glyph(id: string, color: string, el?: AbilityDef['element']) { if (this.shown === id) return; this.shown = id; this.icon.innerHTML = engravedSvg(id, el); this.el.style.setProperty('--e', color); }
   /** Abklingzeit in Sekunden; meldet das Ende mit einem kurzen Aufleuchten. */
   cooldown(rest: number) {
@@ -47,15 +47,15 @@ export class Dial implements HudPart {
   readonly el: HTMLElement;
   private life = wing('life'); private energy = wing('energy'); private stamina = h('i.fill'); private trail = new DamageTrail();
   private disc = h('div.disc'); private rays: SVGPathElement[]; private ultIcon = h('span.ult-ic'); private ultKey = h('kbd'); private lit = -1; private ultId = '';
-  private medals = SLOTS.map((a) => new Medal(a, 'round')); private potion = new Medal('potion', 'gem potion'); private special = new Medal('special', 'gem special');
+  private medals = SLOTS.map((a) => new Medal(a, 'round')); private potion = new Medal('potion', 'gem potion'); private special = new Medal('special', 'gem special'); private guard = new Medal('guard', 'act'); private heavy = new Medal('heavy', 'act');
   private statuses: StatusRow; private boons: BoonRow; private xpFill = h('i'); private level = h('b'); private xpEl = h('div.xpline'); private off: () => void; private pressed: ActionId | null = null; private me: Actor | null = null; private kit: Kit | null = null;
 
   constructor(private ui: Ui, private xp: XpTally) {
     this.statuses = new StatusRow(ui, { max: 9, tips: true, cls: 'hero' }); this.boons = new BoonRow(ui, 9);
     this.disc.innerHTML = corona() + discRim(); this.disc.append(this.ultIcon, this.ultKey); this.rays = [...this.disc.querySelectorAll<SVGPathElement>('.corona path')];
-    this.potion.glyph('potion', 'var(--blood)');
+    this.potion.glyph('potion', 'var(--blood)'); this.guard.glyph('fortify', 'var(--moon)');
     this.xpEl.append(this.xpFill); const low = h('div.xpfoot', h('span', 'Level ', this.level), this.xpEl);
-    this.el = h('div.dial-box', h('div.dial', h('div.dial-top', this.statuses.el, this.boons.el), h('div.wings', this.life.el, this.energy.el), h('div.stamina', this.stamina), h('div.medals', this.potion.el, this.medals[0]!.el, this.medals[1]!.el, h('span.gap'), this.medals[2]!.el, this.medals[3]!.el, this.special.el), this.disc), low);
+    this.el = h('div.dial-box', h('div.dial', h('div.dial-top', this.statuses.el, this.boons.el), h('div.wings', this.life.el, this.energy.el), h('div.stamina', this.stamina), h('div.medals', this.guard.el, this.potion.el, this.medals[0]!.el, this.medals[1]!.el, h('span.gap'), this.medals[2]!.el, this.medals[3]!.el, this.special.el, this.heavy.el), this.disc), low);
     this.tips(); this.off = this.listenKeys(); this.refresh();
   }
   private tips() {
@@ -63,20 +63,22 @@ export class Dial implements HudPart {
     this.medals.forEach((m, i) => attachTip(this.ui, m.el, () => text(this.ability(i))()));
     attachTip(this.ui, this.disc, () => h('div', describe(Abilities.find(this.kit?.ultimate ?? ''), this.me), h('p.faint', `Ladung ${Math.floor(this.me?.ult ?? 0)} %`)));
     attachTip(this.ui, this.potion.el, () => h('div', h('b', 'Heiltrank'), h('p.dim', 'Heilt sofort einen großen Teil des Lebens.'), h('p.faint', `Noch ${this.me?.potions ?? 0}`)));
+    attachTip(this.ui, this.guard.el, () => h('div', h('b', 'Blocken'), h('p.dim', 'Halten hebt die Deckung. Kurz vor dem Treffer gehoben, pariert sie.')));
+    attachTip(this.ui, this.heavy.el, () => h('div', h('b', 'Schwerer Angriff'), h('p.dim', 'Holt weit aus und bricht die Haltung.')));
     attachTip(this.ui, this.special.el, () => { const s = SPECIALS.find((x) => x.id === this.kit?.special); return h('div', h('b', s?.name ?? 'Kein Spezialgegenstand'), h('p.dim', s?.desc ?? 'Im Archiv lassen sich Spezialgegenstände freischalten.')); });
   }
   private ability = (i: number) => Abilities.find(this.kit?.abilities[i] ?? '');
   /** Tastendruck am HUD spiegeln: zeigt, welche Fähigkeit abgelehnt wurde. */
   private listenKeys() {
-    const slot = (code: string) => { const k = this.ui.app.settings.keys; return ([...SLOTS, 'potion', 'special', 'ultimate'] as ActionId[]).find((a) => k[a] === code) ?? null; };
+    const slot = (code: string) => { const k = this.ui.app.settings.keys; return ([...SLOTS, 'potion', 'special', 'ultimate', 'heavy'] as ActionId[]).find((a) => k[a] === code) ?? null; };
     const set = (a: ActionId | null, on: boolean) => { if (!a) return; if (on) this.pressed = a; this.medal(a)?.press(on); if (a === 'ultimate') setClass(this.disc, 'pressed', on); };
     const kd = (e: KeyboardEvent) => { if (!e.repeat) set(slot(e.code), true); }, ku = (e: KeyboardEvent) => set(slot(e.code), false), md = (e: PointerEvent) => set(slot('Mouse' + e.button), true), mu = (e: PointerEvent) => set(slot('Mouse' + e.button), false);
     addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('pointerdown', md); addEventListener('pointerup', mu);
     return () => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('pointerdown', md); removeEventListener('pointerup', mu); };
   }
-  private medal(a: ActionId) { return a === 'potion' ? this.potion : a === 'special' ? this.special : this.medals[SLOTS.indexOf(a)]; }
+  private medal(a: ActionId) { return a === 'potion' ? this.potion : a === 'special' ? this.special : a === 'heavy' ? this.heavy : this.medals[SLOTS.indexOf(a)]; }
 
-  refresh() { for (const m of [...this.medals, this.potion, this.special]) m.label(this.ui); setText(this.ultKey, keyFor(this.ui, 'ultimate')); }
+  refresh() { for (const m of [...this.medals, this.potion, this.special, this.guard, this.heavy]) m.label(this.ui); setKey(this.ultKey, this.ui, 'ultimate'); }
   frame(f: HudFrame) {
     this.kit = f.kit; const a = (this.me = f.me), st = a.stats, hp = a.hp / st.maxHp, en = a.energy / (st.maxEnergy || 1);
     fill(this.life.body, hp); fill(this.life.trail, this.trail.step(hp, f.dt)); fill(this.life.over, a.shield / st.maxHp); fill(this.energy.body, en); fill(this.stamina, a.stamina / (st.maxStamina || 1));
@@ -90,6 +92,7 @@ export class Dial implements HudPart {
     this.potion.amount(String(a.potions)); setClass(this.potion.el, 'poor', a.potions < 1); setClass(this.potion.el, 'urgent', a.potions > 0 && hp < 0.35 && alive(a));
     const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setClass(this.special.el, 'none', !sp);
     if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = specialCharges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setClass(this.special.el, 'poor', c.left < 1); }
+    this.heavy.glyph(a.setup?.weapon ?? 'physical', 'var(--moon)'); setClass(this.heavy.el, 'sealed', sealed); setClass(this.guard.el, 'sealed', sealed); this.guard.press(a.guarding); setClass(this.guard.el, 'poor', a.stamina < 1);
     this.ultimate(a);
   }
   private ultimate(a: Actor) {
