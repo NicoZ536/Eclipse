@@ -71,7 +71,7 @@ export class FxPool {
     if (this.warm > 0) { this.warm--; if (!this.mesh.visible) { this.geo.instanceCount = 1; this.mesh.visible = true; } }
   }
   get count() { return this.mesh.visible ? this.geo.instanceCount : 0; }
-  clear() { for (let i = 0; i < this.cap; i++) this.data[i * this.stride + 3] = -1e6; this.buf.clearUpdateRanges(); this.buf.needsUpdate = true; this.head = this.high = this.held; this.from = -1; this.end = 0; this.heldNow = this.heldLast = 0; this.mesh.visible = false; this.geo.instanceCount = 0; }
+  clear() { for (let i = 0; i < this.cap; i++) this.data[i * this.stride + 3] = -1e6; this.buf.clearUpdateRanges(); this.range(0, this.cap); /* ausdrücklich alles anmelden: das Netz ist jetzt unsichtbar, spätere Teiluploads ließen sonst alte Plätze stehen */ this.head = this.high = this.held; this.from = -1; this.end = 0; this.heldNow = this.heldLast = 0; this.mesh.visible = false; this.geo.instanceCount = 0; }
   dispose() { this.scene.remove(this.mesh); this.geo.dispose(); this.mat.dispose(); }
 }
 

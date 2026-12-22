@@ -15,3 +15,15 @@ export function shadowProxy(g: THREE.BufferGeometry): THREE.BufferGeometry {
   }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sum.map((v, i) => v / cnt[(i / 3) | 0]!)), 3)); o.setIndex(new THREE.BufferAttribute(N > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1)); o.computeBoundingBox(); o.computeBoundingSphere(); return o;
 }
+
+/**
+ * Wie shadowProxy, aber nur als neuer Index auf die vorhandenen Punkte: Je Rasterzelle steht der erste Punkt für alle.
+ * Damit behalten auch gewichtete (SkinnedMesh-)Geometrien ihre Attribute; ein zweites, nur Schatten werfendes Mesh teilt sich Puffer und Skelett.
+ */
+export function shadowIndex(g: THREE.BufferGeometry, cell = 0.09, count = g.index!.count): THREE.BufferAttribute {
+  const p = g.attributes.position!, map = new Map<string, number>(), rep = new Uint32Array(p.count), idx = g.index!, out: number[] = [];
+  for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) / cell)},${Math.round(p.getY(i) / cell)},${Math.round(p.getZ(i) / cell)}`; let r = map.get(k); if (r === undefined) map.set(k, (r = i)); rep[i] = r; }
+  const seen = new Set<string>();
+  for (let i = 0; i < count; i += 3) { const a = rep[idx.getX(i)]!, b = rep[idx.getX(i + 1)]!, c = rep[idx.getX(i + 2)]!; if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(); if (seen.has(k)) continue; seen.add(k); out.push(a, b, c); }
+  return new THREE.BufferAttribute(p.count > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1);
+}
