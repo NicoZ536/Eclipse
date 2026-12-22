@@ -39,6 +39,7 @@ class UiShell implements Ui {
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else { this.closeAll(); this.dropDialog(); } this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
     app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
+    app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking;
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') { this.closeAll(); this.dropDialog(); } });
     app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });

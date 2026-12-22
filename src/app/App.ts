@@ -126,7 +126,16 @@ export class App implements AppApi {
     if (this.session instanceof LocalSession) this.session.command({ cmd: 'setup', setup }); this.coop.setupChanged();
   }
   private save() { this.saveIn = 0; if (this.dirty) { this.dirty = false; this.write(this.profile); } }
-  private write(p: ProfileSave) { p.updatedAt = Date.now(); void this.store.save(p).then(() => { this.saveFailed = false; }, (e) => {
+  /** Speichert Offenes und wartet darauf; false = der Stand liegt nicht sicher auf dem Gerät. */
+  async flush() { this.save(); await this.writing; return !this.dirty && !this.saveFailed; }
+  /** Von der Oberfläche gesetzt: Ein Fenster oder Gespräch ist offen (die Pause zählt nicht). */ uiBusy: () => boolean = () => false;
+  /** Ruhige Stelle für ein Neuladen: Hauptmenü oder allein in der Basis, ohne offenes Fenster. */
+  calm(): false | 'title' | 'hub' {
+    if (this.coop.active || this.nextWorld || this.uiBusy()) return false; if (this.screen === 'title') return 'title';
+    return this.screen === 'game' && this.session instanceof LocalSession && this.session.state.run.phase === 'hub' ? 'hub' : false;
+  }
+  private writing: Promise<void> = Promise.resolve();
+  private write(p: ProfileSave) { p.updatedAt = Date.now(); this.writing = this.store.save(p).then(() => { this.saveFailed = false; }, (e) => {
     this.dirty = true; console.error('Speichern fehlgeschlagen', e); if (this.saveFailed) return; this.saveFailed = true; // nur einmal je Störung melden
     this.emit('toast', { text: 'Speichern fehlgeschlagen. Sichere deinen Spielstand über den Export in den Einstellungen.', tone: 'bad' });
   }); }
