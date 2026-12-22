@@ -342,6 +342,22 @@ describe('Steuerung', () => {
     p.ult = 0;
     expect(run(w, 0.1).some((x) => x.type === 'denied')).toBe(true);
   });
+  it('jede Fähigkeit kommt an, egal wann sie während der gehaltenen Kette gedrückt wird', () => {
+    for (const c of CLASS_IDS)
+      for (const wp of Classes.get(c).weapons)
+        for (let delay = 0; delay < 1.6; delay += 0.1) {
+          const { w, p } = arena(c, { weapon: wp.type });
+          const e = foe(w, p, 2);
+          const aim = { aimX: e.x, aimZ: e.z, targetId: e.id };
+          input(w, p.id, { ...aim, buttons: BTN.attack });
+          run(w, delay);
+          input(w, p.id, { ...aim, buttons: BTN.attack | BTN.a1 });
+          run(w, 0.05);
+          input(w, p.id, { ...aim, buttons: BTN.attack });
+          const seen = run(w, 0.8).some((x) => x.type === 'cast' && x.ability === p.setup!.abilities[0]);
+          expect(seen || !!p.cooldowns[p.setup!.abilities[0]], `${wp.type} nach ${delay.toFixed(1)} s`).toBe(true);
+        }
+  });
   it('hektisches Klicken verschluckt keine Fähigkeit', () => {
     const { w, p } = arena('guardian'),
       e = foe(w, p),
