@@ -11,7 +11,8 @@ describe('Boss: Der Gefallene Wächter', () => {
     const w = arenaWorld(), p = hero(w, 'guardian', 6), c = w.addCompanion(p.id, 'c_healer', 6), b = w.spawnEnemy('fallen_guardian', 40, 31, { level: 6 }); p.stats.maxHp = p.hp = 1e5; c.stats.maxHp = c.hp = 1e5;
     run(w, 3); b.hp = b.stats.maxHp * 0.6; run(w, 4); b.hp = b.stats.maxHp * 0.3; run(w, 3.6); const deadline = w.state.time + 5; while (b.action?.id !== 'fg_judgement' && w.state.time < deadline) run(w, 0.1);
     const seals = w.state.zones.filter((z) => z.tags.includes('seal')); expect(seals).toHaveLength(2); expect(w.damage(p, b, { amount: 5, element: 'physical' })).toBe(0);
-    p.x = seals[0]!.x; p.z = seals[0]!.z; run(w, 8); expect(b.action?.id).toBe('stagger'); expect(w.state.zones.some((z) => z.tags.includes('seal'))).toBe(false); expect(p.hp).toBeGreaterThan(9e4);
+    p.x = seals[0]!.x; p.z = seals[0]!.z; const end = w.state.time + 10.5; while (b.action?.id === 'fg_judgement' && w.state.time < end) run(w, 0.1); // Weg des Begleiters dauert je nach Gefahren 3–10 s
+    expect(b.action?.id).toBe('stagger'); expect(w.state.zones.some((z) => z.tags.includes('seal'))).toBe(false); expect(p.hp).toBeGreaterThan(9e4);
   });
   it('straft ungebrochene Siegel, ohne sofort zu töten', () => {
     const w = arenaWorld(), p = hero(w, 'guardian', 6), b = w.spawnEnemy('fallen_guardian', 40, 31, { level: 6 }); run(w, 3); b.hp = b.stats.maxHp * 0.6; run(w, 4); b.hp = b.stats.maxHp * 0.3; let lost = 0;

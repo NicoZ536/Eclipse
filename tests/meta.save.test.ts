@@ -1,0 +1,76 @@
+import { describe, expect, it, vi } from 'vitest';
+import { hero, item } from './meta.helpers';
+import type { ProfileSave } from '../src/contracts/meta';
+import { SAVE_VERSION } from '../src/contracts/meta';
+import { createSaveStore, planSave } from '../src/meta/save';
+import { type Backend, localStorageBackend, memoryBackend } from '../src/meta/saving/backends';
+import { NewerSaveError, checksum, exportText, importText, open, seal } from '../src/meta/saving/envelope';
+import { MIGRATIONS, migrate } from '../src/meta/saving/migrate';
+import { repairProfile } from '../src/meta/saving/repair';
+import { newProfile } from '../src/meta/profile';
+import { Talents } from '../src/sim/registry';
+
+const full = () => { const { p, c } = hero({ level: 14, rich: true, hub: 2 }); c.name = 'Ästrid ⚔'; c.attributes.vitality += 9; c.attributePoints -= 9; for (let i = 0; i < 40; i++) c.inventory.push(item({ rarity: i % 7 ? undefined : 'legendary' })); c.equipment.ring1 = item({ slot: 'ring', rarity: 'epic' }); c.unlockedAbilities.push('sp_smoke'); c.loadout.special = 'sp_smoke'; p.story.bosses.hollow_stag = 'veteran'; p.story.unlockedRegions.push('valtheris'); p.story.lore.push('l1'); p.story.flags.met = 2; p.hub.sanctuary.sa_might = 2; return p; };
+const same = (a: ProfileSave, b: ProfileSave) => expect(JSON.parse(JSON.stringify(a))).toEqual(JSON.parse(JSON.stringify(b)));
+const gold = (n: number) => { const p = newProfile(); p.resources.gold = n; return p; };
+const damage = (t: string) => { const e = JSON.parse(t); e.data = e.data.replace('"gold":', '"gald":'); return JSON.stringify(e); };
+const quiet = () => vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+describe('Prüfen und Reparieren', () => {
+  it('lässt gesunde Spielstände unverändert und ist wiederholbar', () => { const p = full(), r = repairProfile(JSON.parse(JSON.stringify(p))); expect(r.issues).toEqual([]); same(r.profile, p); same(repairProfile(r.profile).profile, p); });
+  it('behält Felder späterer Ergänzungen', () => { const p: any = full(); p.extra = { a: 1 }; p.settings.neu = true; p.characters[0].hut = 'rot'; p.characters[0].inventory[0].gravur = 'x'; p.story.kapitel = 3; const r: any = repairProfile(p).profile; expect(r.extra).toEqual({ a: 1 }); expect(r.settings.neu).toBe(true); expect(r.characters[0].hut).toBe('rot'); expect(r.characters[0].inventory[0].gravur).toBe('x'); expect(r.story.kapitel).toBe(3); });
+  it('heilt unmögliche Werte, ohne Brauchbares zu verlieren', () => {
+    const p: any = full(), c = p.characters[0], n = c.inventory.length; p.resources.gold = NaN; p.resources.essence = -5; delete p.resources.voidcore; p.hub.buildings.smithy = 99; p.hub.sanctuary = { vow_blood: 1, vow_stone: 1, quatsch: 4, sa_blood: 77 }; p.story.unlockedRegions = ['citadel', 'mond']; p.settings.keys.attack = 5; p.settings.volume.music = 40; p.settings.quality = 'ultra';
+    c.level = 14.9; c.xp = 1e12; c.attributes.strength = 5000; c.talents = { gibtsnicht: 9, ...Object.fromEntries(Talents.all().filter((t) => t.classId === 'guardian').map((t) => [t.id, t.maxRank])) }; c.loadout.abilities = ['earthsplitter', 'earthsplitter', 'frost_nova']; c.loadout.ultimate = 'nix'; c.inventory[0] = null; c.inventory[1].slot = 'schuh'; c.inventory[3].uid = c.inventory[2].uid; c.inventory[4].upgrade = 500; c.inventory[5].affixes = [{ stat: 'power', value: Infinity }, { stat: 'gott', value: 3 }]; c.equipment.helm = c.equipment.ring1; c.equipment.boots = 'x';
+    const { profile: r, issues } = repairProfile(JSON.parse(JSON.stringify(p))), k = r.characters[0]!; expect(issues.length).toBeGreaterThan(2); expect(r.resources).toMatchObject({ gold: 0, essence: 0, voidcore: 0, shards: 1_000_000 }); expect(r.hub.buildings.smithy).toBe(3); expect(r.hub.sanctuary).toEqual({ sa_blood: 5, vow_blood: 1 });
+    expect(r.story.unlockedRegions).toEqual(['woods', 'valtheris', 'citadel']); expect(r.settings.keys.attack).toBe('Mouse0'); expect(r.settings.volume.music).toBe(1); expect(r.settings.quality).toBe('auto'); expect(k.level).toBe(14); expect(k.attributePoints).toBe(39); expect(k.talents).toEqual({}); expect(k.talentPoints).toBe(13);
+    expect(new Set(k.loadout.abilities).size).toBe(4); expect(k.loadout.abilities[0]).toBe('earthsplitter'); expect(k.loadout.ultimate).toBe('bulwark'); expect(k.inventory).toHaveLength(n - 2 + 1); expect(new Set(k.inventory.map((i) => i.uid)).size).toBe(n - 1); expect(k.equipment.helm).toBeUndefined(); expect(k.equipment.ring1).toBeDefined(); same(repairProfile(r).profile, r);
+  });
+  it('übersteht zufällig zerstörte Felder und liefert stets einen spielbaren Stand', () => {
+    const junk = [null, 0, -1, 1e99, '', 'x', [], {}, true, [null], { a: 1 }]; let seed = 7; const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let i = 0; i < 400; i++) { const p: any = JSON.parse(JSON.stringify(full())); for (let k = 0; k < 6; k++) { let o = p; for (;;) { const keys = Object.keys(o); if (!keys.length) break; const key = keys[rnd(keys.length)]!; if (o === p && key === 'characters' && rnd(2)) break; if (o[key] && typeof o[key] === 'object' && rnd(4)) o = o[key]; else { o[key] = junk[rnd(junk.length)]; break; } } }
+      let r; try { r = repairProfile(p).profile; } catch (e) { expect((e as Error).message).toContain('kein Spielstand'); continue; } expect(JSON.stringify(r)).not.toMatch(/null,"active|NaN/); expect(Object.values(r.resources).every(Number.isInteger)).toBe(true); for (const c of r.characters) { expect(c.loadout.abilities.every((a) => c.unlockedAbilities.includes(a))).toBe(true); expect(c.attributePoints).toBeGreaterThanOrEqual(0); expect(c.inventory.every((x) => x.uid && x.name)).toBe(true); } }
+  });
+});
+
+describe('Umwandlung alter Versionen', () => {
+  it('führt Schritte der Reihe nach auf einer Kopie aus', () => { const raw = { log: [] as number[] }, chain = { 0: (r: any) => ({ log: [...r.log, 0] }), 1: (r: any) => ({ log: [...r.log, 1] }), 2: (r: any) => ({ log: [...r.log, 2] }) }; expect(migrate(raw, 0, 3, chain)).toEqual({ log: [0, 1, 2], version: 3 }); expect(migrate(raw, 2, 3, chain)).toEqual({ log: [2], version: 3 }); expect(raw).toEqual({ log: [] }); expect(() => migrate(raw, 0, 4, chain)).toThrow('Version'.toLowerCase()); });
+  it('hebt Vorabstände ohne Version an; die Kette ist lückenlos', () => { for (let v = 0; v < SAVE_VERSION; v++) expect(MIGRATIONS[v]).toBeTypeOf('function'); const p = importText(JSON.stringify({ characters: [{ name: 'Alt', classId: 'shade', level: 3, resources: { gold: 50 } }], resources: { gold: 5 } })).profile; expect(p.version).toBe(SAVE_VERSION); expect(p.resources.gold).toBe(55); expect(p.characters[0]).toMatchObject({ name: 'Alt', level: 3, talentPoints: 2 }); });
+});
+
+describe('Export und Import', () => {
+  it('überträgt alles, auch mit Zeilenumbrüchen und Sonderzeichen', () => { const p = full(), t = exportText(p); same(importText(t).profile, p); same(importText(`  ${t.replace(/(.{70})/g, '$1\n')} `).profile, p); same(importText(JSON.stringify(p)).profile, p); });
+  it('weist Fremdes, Abgeschnittenes, Verändertes und Neueres verständlich ab', () => {
+    const t = exportText(full()); expect(() => importText('')).toThrow('eingefügt'); expect(() => importText('hallo')).toThrow('kein Spielstand'); expect(() => importText('{"a":1}')).toThrow('kein Spielstand'); expect(() => importText('null')).toThrow(); expect(() => importText(t.slice(0, -40))).toThrow('beschädigt');
+    const s = seal(full(), 1, 'x', 1); expect(() => importText(damage(s))).toThrow('beschädigt'); expect(() => importText(seal({ ...full(), version: SAVE_VERSION + 1 }, 1, 'x', 1))).toThrow(NewerSaveError); expect(checksum('a')).not.toBe(checksum('b'));
+  });
+});
+
+describe('Speicher', () => {
+  it('speichert und lädt über Neustarts hinweg', async () => { const b = memoryBackend(), p = full(); await createSaveStore([b]).save(p); const s = createSaveStore([b]); same(await s.load(), p); expect(s.report).toMatchObject({ source: 'main', message: null }); expect((await createSaveStore([memoryBackend()]).load()).characters).toEqual([]); });
+  it('hält den Stand zum Zeitpunkt des Aufrufs fest und schreibt zuletzt den neuesten', async () => { const b = memoryBackend(), s = createSaveStore([b]), p = gold(1); const a = s.save(p); p.resources.gold = 2; const c = s.save(p); p.resources.gold = 3; const d = s.save(p); p.resources.gold = 99; await Promise.all([a, c, d]); expect((await createSaveStore([b]).load()).resources.gold).toBe(3); });
+  it('greift bei Beschädigung zur Sicherung und bewahrt das beschädigte Original', async () => {
+    quiet(); const b = memoryBackend(); vi.useFakeTimers({ now: 1e12 }); const s = createSaveStore([b]); await s.save(gold(1)); vi.advanceTimersByTime(11 * 60_000); await s.save(gold(2)); vi.useRealTimers();
+    for (const bad of [b.entries.main!.slice(0, 200), damage(b.entries.main!), '', '{}']) { const c = memoryBackend({ ...b.entries, main: bad }), t = createSaveStore([c]), p = await t.load(); expect(p.resources.gold).toBe(1); expect(t.report.source).toBe('backup'); expect(t.report.message).toContain('Sicherung'); await t.save(p); expect(c.entries.broken).toBe(bad); expect(open(c.entries.main).state).toBe('ok'); }
+    const only = memoryBackend({ main: damage(seal(full(), 4, 'x', 5)) }), r = createSaveStore([only]); expect((await r.load()).characters).toHaveLength(1); expect(r.report.source).toBe('repaired'); const none = createSaveStore([memoryBackend({ main: 'müll' })]); expect((await none.load()).characters).toEqual([]); expect(none.report.message).toContain('Kopie');
+  });
+  it('staffelt Sicherungen über Minuten, Stunden und Tage', async () => {
+    const b = memoryBackend(), s = createSaveStore([b]); vi.useFakeTimers({ now: 1e12 }); for (let m = 0; m < 60 * 60; m += 5) { await s.save(gold(m)); vi.advanceTimersByTime(5 * 60_000); } const now = Date.now(), age = (k: string) => (now - (open(b.entries[k]) as any).env.savedAt) / 60_000; vi.useRealTimers();
+    expect(age('main')).toBeLessThanOrEqual(5); expect(age('backup1')).toBeLessThanOrEqual(20); expect(age('backup2')).toBeGreaterThan(20); expect(age('backup2')).toBeLessThanOrEqual(150); expect(age('backup3')).toBeGreaterThanOrEqual(12 * 60); const l = await s.backups(); expect(l).toHaveLength(3); expect((await s.restore(l[2]!.id)).resources.gold).toBeLessThanOrEqual(60 * 48); await expect(s.restore('weg')).rejects.toThrow('nicht mehr');
+  });
+  it('verliert bei zwei offenen Fenstern keinen der beiden Stände', async () => {
+    const b = memoryBackend(); await createSaveStore([b]).save(gold(1)); const one = createSaveStore([b]), two = createSaveStore([b]); await one.load(); await two.load(); const conflict = () => JSON.parse((open(b.entries.conflict) as any).env.data).resources.gold;
+    await one.save(gold(10)); expect(b.entries.conflict).toBeUndefined(); await two.save(gold(20)); expect(conflict()).toBe(10); await one.save(gold(11)); expect(conflict()).toBe(20); expect((await one.backups()).some((x) => x.id)).toBe(true);
+  });
+  it('sichert den alten Stand vor einem Import', async () => { const b = memoryBackend(), s = createSaveStore([b]); await s.save(gold(5)); await s.save(gold(6)); const p = s.importText(exportText(full())); await s.save(p); expect(JSON.parse((open(b.entries.backup1) as any).env.data).resources.gold).toBe(6); });
+  it('überschreibt nie einen Stand aus einer neueren Spielversion', async () => { const t = seal({ ...gold(9), version: SAVE_VERSION + 1 }, 3, 'x', 1), b = memoryBackend({ main: t }), s = createSaveStore([b]); await expect(s.load()).rejects.toThrow(NewerSaveError); await expect(s.save(gold(0))).rejects.toThrow(NewerSaveError); expect(b.entries.main).toBe(t); expect(() => planSave({ main: t }, 'x', { writer: 'a', seen: 9, time: 1 })).toThrow(NewerSaveError); });
+  it('nutzt die jeweils neuere Ablage und kommt mit dem Ausfall einer Ablage zurecht', async () => {
+    quiet(); const a = memoryBackend(), b = memoryBackend(); await createSaveStore([a, b]).save(gold(1)); const s = createSaveStore([b]); await s.load(); await s.save(gold(2)); expect((await createSaveStore([a, b]).load()).resources.gold).toBe(2);
+    const dead: Backend = { name: 'indexeddb', read: () => Promise.reject(new Error('tot')), commit: () => Promise.reject(new Error('tot')) }, t = createSaveStore([dead, b]); expect((await t.load()).resources.gold).toBe(2); await t.save(gold(3)); expect((await createSaveStore([b]).load()).resources.gold).toBe(3); const x = createSaveStore([dead]); await x.load(); expect(x.report.message).toContain('antwortet nicht'); await expect(x.save(gold(1))).rejects.toThrow('tot');
+  });
+  it('schreibt localStorage noch im selben Aufruf und opfert bei Platzmangel nur Sicherungen', async () => {
+    const m = new Map<string, string>(); let quota = Infinity; const ls = { get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null, getItem: (k: string) => m.get(k) ?? null, removeItem: (k: string) => void m.delete(k), clear: () => m.clear(), setItem: (k: string, v: string) => { let n = v.length; for (const [q, w] of m) if (q !== k) n += w.length; if (n > quota) throw new Error('voll'); m.set(k, v); } } as Storage;
+    const s = createSaveStore([localStorageBackend(ls)]); void s.save(gold(7)); void s.save(gold(8)); expect(JSON.parse(JSON.parse(m.get('rogue-duo-eclipse:main')!).data).resources.gold).toBe(8);
+    const old = m.get('rogue-duo-eclipse:main')!; for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); quota = old.length * 3.5; await s.save(gold(9)); expect((await createSaveStore([localStorageBackend(ls)]).load()).resources.gold).toBe(9); expect(m.has('rogue-duo-eclipse:backup1')).toBe(true);
+  });
+});

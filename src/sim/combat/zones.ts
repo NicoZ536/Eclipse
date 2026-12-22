@@ -1,25 +1,31 @@
+import type { Zone } from '../../contracts/sim';
 import type { DamageSpec } from './damage';
 import type { World } from '../World';
-import { shapeHits } from './actions';
-
+import { shapeHits, shapeReach } from './shapes';
 
 /**
  * mem.spec: DamageSpec – einmalig beim Scharfwerden (mem.every fehlt) oder alle mem.every Sekunden.
- * mem.onArm/onTick/onEnd?: (w, zone). mem.pull: Sogstärke. mem.allies?: (w, zone, actor, dt) für Verbündete in der Zone.
+ * mem.onArm/onTick/onEnd?: (w, zone, dt). mem.pull: Sogstärke. mem.allies?: (w, zone, actor, dt) für Verbündete in der Zone.
+ * mem.blockShots: verschluckt gegnerische Geschosse. mem.done = true beendet die Zone (onEnd läuft noch).
  */
 export function updateZones(w: World, dt: number) {
   const s = w.state; if (!s.zones.length) return;
-  for (const z of s.zones) {
-    const was = z.t; z.t += dt; if (z.followId) { const f = w.actor(z.followId); if (f && !f.dead) { z.x = f.x; z.z = f.z; } else z.t = z.arm + z.life; }
+  const count = s.zones.length; // während des Durchlaufs entstandene Zonen starten im nächsten Tick
+  for (let i = 0; i < count; i++) {
+    const z = s.zones[i]!, was = z.t; z.t += dt;
+    if (z.followId) { const f = w.actor(z.followId); if (f && !f.dead) { z.x = f.x; z.z = f.z; } else z.t = z.arm + z.life; }
     if (z.t < z.arm) continue;
-    const inside = (team: boolean) => w.query(z.x, z.z, z.shape.k === 'rect' ? z.shape.l + z.shape.w : z.shape.r, (a) => (a.team === z.team) === team && shapeHits(z.shape, z.x, z.z, z.rot, a.x, a.z, a.radius));
     const src = w.actor(z.ownerId) ?? null, armed = was < z.arm || (z.arm === 0 && was === 0), every: number | undefined = z.mem.every;
     if (armed) z.mem.onArm?.(w, z);
-    if (z.mem.spec && (every ? armed || Math.floor((was - z.arm) / every) !== Math.floor((z.t - z.arm) / every) : armed)) for (const a of inside(false)) w.damage(src, a, { ...(z.mem.spec as DamageSpec), x: z.x, z: z.z });
-    if (z.mem.pull) for (const a of inside(false)) { const d = Math.atan2(z.x - a.x, z.z - a.z); if (Math.hypot(z.x - a.x, z.z - a.z) > 0.6) w.push(a, d, z.mem.pull * dt); }
-    if (z.mem.allies) for (const a of inside(true)) z.mem.allies(w, z, a, dt);
+    if (z.mem.spec && (every ? armed || Math.floor((was - z.arm) / every) !== Math.floor((z.t - z.arm) / every) : armed)) for (const a of inside(w, z, false)) w.damage(src, a, { ...(z.mem.spec as DamageSpec), x: z.x, z: z.z });
+    if (z.mem.pull) for (const a of inside(w, z, false)) if (Math.hypot(z.x - a.x, z.z - a.z) > 0.6) w.push(a, Math.atan2(z.x - a.x, z.z - a.z), z.mem.pull * dt);
+    if (z.mem.blockShots) for (const p of s.projectiles) if (p.team !== z.team && !p.mem.done && shapeHits(z.shape, z.x, z.z, z.rot, p.x, p.z, p.radius)) { p.mem.done = true; p.life = 0; w.emit({ type: 'fx', fx: 'shot_absorbed', x: p.x, z: p.z, r: 0.6, element: z.element }); }
+    if (z.mem.allies) for (const a of inside(w, z, true)) z.mem.allies(w, z, a, dt);
     z.mem.onTick?.(w, z, dt);
+    if (z.mem.done) z.t = z.arm + z.life;
     if (z.t >= z.arm + z.life) z.mem.onEnd?.(w, z);
   }
   s.zones = s.zones.filter((z) => z.t < z.arm + z.life);
 }
+/** Lebende Akteure in der Zone: Verbündete oder Gegner des Besitzers. */
+export const inside = (w: World, z: Zone, allies: boolean) => w.query(z.x, z.z, shapeReach(z.shape), (a) => (a.team === z.team) === allies && shapeHits(z.shape, z.x, z.z, z.rot, a.x, a.z, a.radius));

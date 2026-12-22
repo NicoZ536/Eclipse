@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import type { EliteModId } from '../src/contracts/ids';
+import { EliteMods } from '../src/sim/registry';
+import { run } from './helpers';
+import { arenaWorld, hero } from './ai.bot';
+
+const elite = (...mods: EliteModId[]) => { const w = arenaWorld({ seed: 6 }), p = hero(w, 'guardian', 1); p.stats.maxHp = p.hp = 1e6; const e = w.spawnEnemy('drowned', 40, 40, { elite: mods }); return { w, p, e }; };
+describe('KI: Elite-Modifikatoren', () => {
+  it('kennt alle zehn mit Text und Farbe', () => { const ids: EliteModId[] = ['volatile', 'summoner', 'defiler', 'mender', 'frenzied', 'shielded', 'swift', 'vampiric', 'frostbound', 'stormcharged']; for (const id of ids) { const d = EliteMods.get(id); expect(d.desc.length).toBeGreaterThan(5); expect(d.color).toMatch(/^#/); } });
+  it('volatile explodiert verzögert nach dem Tod, auch wenn der Körper verschwindet', () => { const { w, p, e } = elite('volatile'); run(w, 1); p.x = e.x; p.z = e.z + 1; w.damage(p, e, { amount: 1e6, flat: true, element: 'physical' }); run(w, 0.2); const h = p.hp; expect(run(w, 0.8).some((x) => x.type === 'hit' && x.dstId === p.id && x.element === 'fire')).toBe(false); run(w, 0.8); expect(p.hp).toBeLessThan(h); });
+  it('summoner ruft Helfer', () => { const { w } = elite('summoner'); run(w, 8); expect(w.state.actors.some((a) => a.defId === 'shadeling')).toBe(true); });
+  it('defiler, frostbound und stormcharged legen Bodenflächen', () => { for (const [m, look] of [['defiler', 'poison_pool'], ['frostbound', 'ice_burst'], ['stormcharged', 'lightning_strike']] as const) { const { w } = elite(m); let seen = false; for (let i = 0; i < 900 && !seen; i++) { w.step(); w.drain(); seen = w.state.zones.some((z) => z.look === look); } expect(seen, m).toBe(true); } });
+  it('mender heilt Gefährten', () => { const { w, e } = elite('mender'), b = w.spawnEnemy('drowned', 42, 41); run(w, 1); b.hp = b.stats.maxHp * 0.3; expect(run(w, 9).some((x) => x.type === 'heal' && x.srcId === e.id && x.dstId === b.id)).toBe(true); });
+  it('shielded baut den Schild wieder auf', () => { const { w, p, e } = elite('shielded'); run(w, 0.5); expect(e.shield).toBeGreaterThan(0); w.damage(p, e, { amount: e.shield + 5, flat: true, element: 'physical' }); expect(e.shield).toBe(0); run(w, 5); expect(e.shield).toBe(0); run(w, 4); expect(e.shield).toBeGreaterThan(0); });
+  it('vampiric heilt sich, frostbound kühlt aus', () => { const { w, p, e } = elite('vampiric', 'frostbound'); run(w, 1); e.hp = e.stats.maxHp * 0.5; const h = e.hp; w.damage(e, p, { amount: 1, element: 'physical' }); expect(e.hp).toBeGreaterThan(h); expect(w.has(p, 'chill')).toBe(true); });
+  it('swift ist schneller, frenzied rast unter halbem Leben', () => { const { w, e } = elite('swift', 'frenzied'), n = w.spawnEnemy('drowned', 43, 40); run(w, 0.5); expect(e.stats.moveSpeed).toBeGreaterThan(n.stats.moveSpeed * 1.2); e.hp = e.stats.maxHp * 0.4; run(w, 0.1); expect(w.has(e, 'enrage')).toBe(true); });
+});

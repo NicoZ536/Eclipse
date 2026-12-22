@@ -1,21 +1,99 @@
+/** Beute im Lauf: Würfe je Spieler (Gegner, Elite, Boss, Truhe, Rohstoffe), Erfahrung und Aufsammeln. */
 import type { World } from './World';
+import type { Actor, Pickup } from '../contracts/sim';
+import type { DifficultyId, Rarity, ResourceId } from '../contracts/ids';
+import { REGION_RESOURCE } from '../contracts/ids';
 import { dist } from '../core/math';
-/** Aufsammeln. Beutewürfe (rollDrops) ergänzt das Paket „Fortschritt & Beute“. */
-export function updatePickups(w: World, dt: number) {
-  const s = w.state; if (!s.pickups.length) return;
-  for (const p of s.pickups) {
-    p.t += dt; if (p.t < 0.45) continue;
-    for (const a of w.players) {
-      if (!w.isAlive(a) || (p.ownerId && p.ownerId !== a.id)) continue; const d = dist(a.x, a.z, p.x, p.z);
-      if (d < 3.2 && d > 0.7) { const k = Math.min(1, (dt * 9) / d); p.x += (a.x - p.x) * k; p.z += (a.z - p.z) * k; }
-      if (d <= 0.9) { const l = w.lootOf(a.id); if (p.kind === 'health') w.heal(null, a, a.stats.maxHp * p.amount); else if (p.kind === 'potion') a.potions++; else if (p.kind === 'item' && p.item) l.items.push(p.item); else if (p.resource) l.resources[p.resource] = (l.resources[p.resource] ?? 0) + p.amount;
-        w.emit({ type: 'pickup', playerId: a.id, kind: p.kind, item: p.item, resource: p.resource, amount: p.amount }); p.t = -1e9; break; }
-    }
-  }
-  s.pickups = s.pickups.filter((p) => p.t > -1e6);
+import { generateItem, rank } from '../data/items';
+import { DIFFICULTY } from './world/director';
+import { Enemies, Regions } from './registry';
+
+export type LootRank = 'normal' | 'elite' | 'boss';
+/** Fundglück je Schwierigkeitsgrad: bessere Seltenheiten statt bloß mehr Gegenstände. */
+export const DIFFICULTY_LUCK: Record<DifficultyId, number> = { wanderer: 0, veteran: 0.4, nightmare: 0.9, eclipse: 1.6 };
+/** Pechschutz: ab SOFT Funden ohne Legendäres steigt das Glück, bei HARD ist der nächste sicher. */
+export const PITY_SOFT = 30, PITY_HARD = 75;
+
+type Range = [number, number];
+interface Table {
+  gold: Range; goldChance: number; essence: Range; essenceChance: number; shards: Range; shardChance: number; regional: Range; regionalChance: number;
+  /** Wahrscheinlichkeit je möglichem Gegenstand */ items: number[]; min: Rarity; luck: number; health: number; potion: number;
 }
-/** Wird vom Director bei jedem Gegnertod aufgerufen. */
-export function rollDrops(w: World, enemyId: string, x: number, z: number, rank: 'normal' | 'elite' | 'boss') {
-  const n = rank === 'boss' ? 30 : rank === 'elite' ? 12 : 4;
-  for (const p of w.players) w.spawnPickup({ kind: 'resource', resource: 'gold', amount: w.rng.int(n, n * 2), ownerId: p.id, x: x + w.rng.range(-0.6, 0.6), z: z + w.rng.range(-0.6, 0.6) });
+const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3', Table> = {
+  normal: { gold: [5, 10], goldChance: 0.45, essence: [1, 2], essenceChance: 0.2, shards: [0, 0], shardChance: 0, regional: [1, 2], regionalChance: 0.14, items: [0.06], min: 'common', luck: 0, health: 0.08, potion: 0.005 },
+  elite: { gold: [25, 40], goldChance: 1, essence: [5, 8], essenceChance: 1, shards: [1, 1], shardChance: 0.4, regional: [2, 4], regionalChance: 1, items: [1, 0.3], min: 'uncommon', luck: 0.7, health: 0.6, potion: 0.15 },
+  boss: { gold: [130, 190], goldChance: 1, essence: [22, 32], essenceChance: 1, shards: [3, 5], shardChance: 1, regional: [9, 13], regionalChance: 1, items: [1, 1, 1, 0.4], min: 'rare', luck: 1.5, health: 1, potion: 1 },
+  chest1: { gold: [30, 50], goldChance: 1, essence: [3, 5], essenceChance: 1, shards: [1, 1], shardChance: 0.1, regional: [2, 4], regionalChance: 0.7, items: [1, 0.35], min: 'common', luck: 0.3, health: 0.4, potion: 0.1 },
+  chest2: { gold: [60, 95], goldChance: 1, essence: [7, 11], essenceChance: 1, shards: [1, 2], shardChance: 0.6, regional: [4, 7], regionalChance: 1, items: [1, 0.7], min: 'uncommon', luck: 0.8, health: 0.5, potion: 0.25 },
+  chest3: { gold: [110, 160], goldChance: 1, essence: [14, 20], essenceChance: 1, shards: [2, 3], shardChance: 1, regional: [7, 10], regionalChance: 1, items: [1, 1, 0.4], min: 'rare', luck: 1.2, health: 0.5, potion: 0.5 },
+};
+
+/** Gegnerlevel des laufenden Gebiets. */
+export const areaLevel = (w: World): number => (Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level;
+export const regionResource = (w: World): ResourceId | null => { const r = w.state.spec.regionId; return r === 'hub' ? null : REGION_RESOURCE[r]; };
+/** Gegenstandslevel: folgt dem Gegner, bleibt aber für den Träger nutzbar (Koop mit stärkerem Host). Höchstlevel ohne Deckel. */
+export const dropLevel = (enemyLevel: number, playerLevel: number): number => (playerLevel >= 30 ? enemyLevel : Math.min(enemyLevel, playerLevel + 4));
+
+/** Erfahrung für einen besiegten Gegner; der Director schreibt sie jedem Spieler gut. */
+export function enemyXp(w: World, enemyId: string, r: LootRank = 'normal', level = areaLevel(w)): number {
+  return Math.round(Enemies.get(enemyId).xp * (1 + (level - 1) * 0.11) * (r === 'elite' ? 2.5 : 1) * Math.sqrt(DIFFICULTY[w.state.spec.difficulty].reward));
+}
+
+const scatter = (w: World, x: number, z: number, r: number) => { const a = w.rng.range(0, Math.PI * 2), d = w.rng.range(0.4, r); return w.freeSpot(x + Math.sin(a) * d, z + Math.cos(a) * d, 0.25); };
+const put = (w: World, p: Actor, x: number, z: number, r: number, o: Partial<Pickup> & Pick<Pickup, 'kind' | 'amount'>) => { const at = scatter(w, x, z, r); w.spawnPickup({ ...o, ownerId: p.id, x: at.x, z: at.z }); };
+
+/** Würfelt einen Gegenstand für einen Spieler (Klasse, Glück, Pechschutz) – ohne ihn abzulegen. */
+export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number } = {}) {
+  const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);
+  const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - PITY_SOFT) / 20;
+  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= PITY_HARD && itemLevel >= 5 ? 'legendary' : o.min, prefer: setup.weapon });
+  pity[p.id] = rank(it.rarity) >= rank('legendary') ? 0 : n + 1; return it;
+}
+function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: number) {
+  if (!p.setup) return; const rng = w.rng, reward = DIFFICULTY[w.state.spec.difficulty].reward, spread = 0.9 + t.items.length * 0.45, regional = regionResource(w);
+  const res = (resource: ResourceId, [a, b]: Range, chance: number, f: number) => { if (rng.chance(chance)) put(w, p, x, z, spread, { kind: 'resource', resource, amount: Math.max(1, Math.round(rng.range(a, b) * f)) }); };
+  const wealth = 1 + (level - 1) * 0.07, matter = 1 + (level - 1) * 0.03, fine = Math.sqrt(reward);
+  res('gold', t.gold, t.goldChance, wealth * reward * (1 + (p.setup.goldFind ?? 0))); res('essence', t.essence, t.essenceChance, matter * reward);
+  res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine);
+  for (const chance of t.items) if (rng.chance(chance)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
+  if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 : t.health)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });
+  if (rng.chance(t.potion)) put(w, p, x, z, spread, { kind: 'potion', amount: 1 });
+}
+/** Wird vom Director bei jedem Gegnertod aufgerufen. Beschworenes (Schattlinge) lässt nur gelegentlich Heilung fallen. */
+export function rollDrops(w: World, enemyId: string, x: number, z: number, r: LootRank, level = areaLevel(w)) {
+  for (const p of w.players) {
+    if (enemyId === 'shadeling' && r === 'normal') { if (w.rng.chance(0.05)) put(w, p, x, z, 0.8, { kind: 'health', amount: 0.08 }); }
+    else rollTable(w, p, TABLES[r], x, z, level);
+  }
+}
+/** Truheninhalt für einen Spieler. Stufe 1 = am Weg, 2 = Abzweig/Ereignis, 3 = Geheimnis/Bossbelohnung. */
+export function rollChest(w: World, playerId: number, tier: number, x: number, z: number) {
+  const p = w.actor(playerId); if (p?.kind === 'player') rollTable(w, p, TABLES[tier >= 3 ? 'chest3' : tier >= 2 ? 'chest2' : 'chest1'], x, z, areaLevel(w));
+}
+/** Abgebauter Rohstoff (Erzader, Mondholz …) für alle Spieler. */
+export function rollResourceNode(w: World, x: number, z: number, size = 1) {
+  const r = regionResource(w); if (!r) return; for (const p of w.players) put(w, p, x, z, 1, { kind: 'resource', resource: r, amount: Math.max(1, Math.round(w.rng.range(3, 6) * size * Math.sqrt(DIFFICULTY[w.state.spec.difficulty].reward))) });
+}
+
+const REACH = 0.9, MAGNET = 3.2, SETTLE = 0.45;
+function collect(w: World, a: Actor, p: Pickup) {
+  const l = w.lootOf(a.id);
+  if (p.kind === 'health') w.heal(null, a, a.stats.maxHp * p.amount); else if (p.kind === 'potion') a.potions += p.amount;
+  else if (p.kind === 'item' && p.item) l.items.push(p.item); else if (p.resource) l.resources[p.resource] = (l.resources[p.resource] ?? 0) + p.amount;
+  w.emit({ type: 'pickup', playerId: a.id, kind: p.kind, item: p.item, resource: p.resource, amount: p.amount });
+}
+/** Aufsammeln im Vorbeigehen. Nach einem Sieg geht Liegengebliebenes automatisch an seinen Besitzer. */
+export function updatePickups(w: World, dt: number) {
+  const list = w.state.pickups; if (!list.length) return; const won = w.state.run.phase === 'victory', players = w.players; let keep = 0;
+  for (const p of list) {
+    p.t += dt; let taken = false;
+    if (won && (p.kind === 'item' || p.kind === 'resource')) { const a = players.find((x) => !p.ownerId || x.id === p.ownerId); if (a) { collect(w, a, p); taken = true; } }
+    else if (p.t >= SETTLE) for (const a of players) {
+      if (!w.isAlive(a) || (p.ownerId && p.ownerId !== a.id) || (p.kind === 'health' && a.hp >= a.stats.maxHp - 0.5)) continue; const d = dist(a.x, a.z, p.x, p.z);
+      if (d < MAGNET && d > REACH * 0.8) { const k = Math.min(1, (dt * 9) / d); p.x += (a.x - p.x) * k; p.z += (a.z - p.z) * k; }
+      if (d <= REACH) { collect(w, a, p); taken = true; break; }
+    }
+    if (!taken) list[keep++] = p;
+  }
+  list.length = keep;
 }

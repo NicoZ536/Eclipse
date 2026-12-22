@@ -44,10 +44,10 @@ export interface PlayerSetup {
   potions: number;
   /** ID des Spezialgegenstands (Taste 2) oder null */ special: string | null;
   look: FigureLook;
-  /** gesetzte Geschichts-Flags des Spielers (Schlüssel aus StorySave.flags); steuert NPC-Dialoge und Fundstücke */ story?: string[];
   /** Fundglück: 0.2 = +20 % Gewicht seltener Beute */ luck?: number;
   /** 0.1 = +10 % Gold */ goldFind?: number;
   /** Gegenstände ohne legendären Fund (Pechschutz über Läufe hinweg) */ pity?: number;
+  /** gesetzte Geschichts-Flags des Spielers (Schlüssel aus StorySave.flags); steuert NPC-Dialoge und Fundstücke */ story?: string[];
 }
 
 export const BTN = {
@@ -234,7 +234,7 @@ export type PanelId = BuildingId | 'inventory' | 'character' | 'map';
 
 /** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
 export type SimEvent =
-  | { type: 'hit'; srcId: number; dstId: number; x: number; z: number; amount: number; crit: boolean; element: Element; heavy: boolean; blocked: boolean; shielded: boolean; dot: boolean; dir: number }
+  | { type: 'hit'; srcId: number; dstId: number; x: number; z: number; amount: number; crit: boolean; element: Element; heavy: boolean; blocked: boolean; shielded: boolean; dot: boolean; dir: number; /** empfohlener Trefferstopp in Sekunden (nur Darstellung) */ stop?: number }
   | { type: 'heal'; srcId: number; dstId: number; amount: number }
   | { type: 'miss'; dstId: number; reason: 'dodge' | 'invulnerable' }
   | { type: 'parry'; srcId: number; dstId: number; x: number; z: number }

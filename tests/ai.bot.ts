@@ -48,7 +48,7 @@ export function drive(w: World, p: Actor, o: BotOpts = {}) {
 /** Kreisförmige Testarena mit Bossraum-Daten */
 export function arenaWorld(o: { region?: RegionId; seed?: number; r?: number; difficulty?: DifficultyId } = {}) {
   const w = new World({ ...spec(o.region ?? 'valtheris', o.seed ?? 5), difficulty: o.difficulty ?? 'wanderer' }), r = o.r ?? 14, cx = 40, cz = 35; w.mem.spawned = Object.fromEntries(w.map.rooms.map((q) => [q.id, true]));
-  w.map.solid.fill(1); w.map.props.length = 0; for (let z = 0; z < w.map.h; z++) for (let x = 0; x < w.map.w; x++) if (Math.hypot(x + 0.5 - cx, z + 0.5 - cz) <= r) w.map.solid[z * w.map.w + x] = 0;
+  w.map.solid.fill(1); w.map.props.length = 0; w.state.gates.length = 0; w.state.interactables.length = 0; for (let z = 0; z < w.map.h; z++) for (let x = 0; x < w.map.w; x++) if (Math.hypot(x + 0.5 - cx, z + 0.5 - cz) <= r) w.map.solid[z * w.map.w + x] = 0;
   w.map.arena = { x: cx, z: cz, r }; w.map.spawn = { x: cx, z: cz + r * 0.7, facing: Math.PI }; return w;
 }
 export function hero(w: World, cls: ClassId, level: number, boost = 1) { const c = newCharacter('Bot', cls); c.level = level; const s = buildSetup(newProfile(), c); s.stats.power *= boost; s.stats.maxHp *= boost; return w.addPlayer(s); }

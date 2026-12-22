@@ -1,0 +1,45 @@
+import type { AffixStat, ItemInstance, ItemSlotType } from '../../contracts/meta';
+import type { DifficultyId, EquipSlot, WeaponType } from '../../contracts/ids';
+import type { StatBlock } from '../../contracts/sim';
+import { ELEMENT_NAME } from '../icons/icon';
+
+const nf = new Intl.NumberFormat('de-DE'), nf1 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+export const num = (v: number) => nf.format(Math.round(v));
+export const num1 = (v: number) => nf1.format(v);
+/** Kompakt für Schadenszahlen und kleine Flächen: 12.400 → 12,4k */
+export const short = (v: number) => (v >= 1e6 ? nf1.format(v / 1e6) + 'M' : v >= 1e4 ? nf1.format(v / 1e3) + 'k' : String(Math.round(v)));
+export const clock = (sec: number) => { const s = Math.max(0, Math.floor(sec)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+export const playtime = (sec: number) => { const m = Math.floor(sec / 60); return m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std. ${m % 60} Min.`; };
+
+export const SLOT_NAME: Record<EquipSlot | 'ring', string> = {
+  weapon: 'Waffe', offhand: 'Nebenhand', helm: 'Helm', chest: 'Rüstung', gloves: 'Handschuhe', legs: 'Beinschutz', boots: 'Stiefel', amulet: 'Amulett', ring: 'Ring', ring1: 'Ring I', ring2: 'Ring II',
+};
+export const WEAPON_NAME: Record<WeaponType, string> = {
+  sword_shield: 'Schwert und Schild', hammer: 'Zweihandhammer', greatsword: 'Großschwert', daggers: 'Dolche', shortsword: 'Kurzschwert', shadowblades: 'Schattenklingen',
+  staff: 'Stab', runefocus: 'Runenfokus', crystal: 'Arkaner Kristall', soulstaff: 'Seelenstab', totem: 'Beschwörungsfokus', cursedbook: 'Verfluchtes Buch',
+};
+export const DIFFICULTY_NAME: Record<DifficultyId, string> = { wanderer: 'Wanderer', veteran: 'Veteran', nightmare: 'Albtraum', eclipse: 'Eclipse' };
+export const DIFFICULTY_TEXT: Record<DifficultyId, string> = {
+  wanderer: 'Die Finsternis beobachtet nur.', veteran: 'Gegner sind zäher und schlagen härter zu.', nightmare: 'Jeder Fehler wiegt schwer. Bessere Beute.', eclipse: 'Für Wanderer, die nichts mehr zu verlieren haben.',
+};
+const BASE_STAT: Record<string, string> = {
+  strength: 'Stärke', dexterity: 'Geschicklichkeit', intelligence: 'Intelligenz', vitality: 'Vitalität', critChance: 'Kritische Trefferchance', critDamage: 'Kritischer Schaden', attackSpeed: 'Angriffstempo',
+  moveSpeed: 'Bewegungstempo', armor: 'Rüstung', cdr: 'Abklingzeit verkürzt', hpRegen: 'Lebensregeneration', maxHp: 'Leben', maxEnergy: 'Energie', maxStamina: 'Ausdauer', energyRegen: 'Energieregeneration', staminaRegen: 'Ausdauerregeneration',
+  healPower: 'Heilkraft', lifesteal: 'Lebensraub', resist: 'Widerstand', power: 'Angriffskraft',
+};
+export const statName = (s: AffixStat | keyof StatBlock): string => (s.startsWith('elem_') ? `${ELEMENT_NAME[s.slice(5) as keyof typeof ELEMENT_NAME]}schaden` : BASE_STAT[s] ?? s);
+const PERCENT = new Set(['critChance', 'critDamage', 'attackSpeed', 'moveSpeed', 'cdr', 'healPower', 'lifesteal', 'resist']);
+export const isPercent = (s: string) => PERCENT.has(s) || s.startsWith('elem_');
+/** Affixwerte sind Anteile (0,05 = 5 %) bei Prozentwerten, sonst absolute Zahlen. */
+export const affixValue = (s: AffixStat, v: number, sign = true) => `${v < 0 ? '−' : sign ? '+' : ''}${isPercent(s) ? num1(Math.abs(v) * 100) + ' %' : num1(Math.abs(v))}`;
+
+export const slotsFor = (t: ItemSlotType): EquipSlot[] => (t === 'ring' ? ['ring1', 'ring2'] : [t]);
+export const itemIcon = (it: Pick<ItemInstance, 'slot' | 'weapon'>) => (it.slot === 'weapon' && it.weapon ? it.weapon : it.slot);
+
+/** Tastenbezeichnung für Anzeige und Belegung. */
+const KEY: Record<string, string> = {
+  Mouse0: 'LMT', Mouse1: 'MMT', Mouse2: 'RMT', Mouse3: 'M4', Mouse4: 'M5', Space: 'Leer', ShiftLeft: 'Shift', ShiftRight: 'Shift R', ControlLeft: 'Strg', ControlRight: 'Strg R', AltLeft: 'Alt', AltRight: 'AltGr', Escape: 'Esc', Tab: 'Tab', Enter: 'Enter', Backspace: 'Rück', CapsLock: 'Feststell',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Comma: ',', Period: '.', Minus: 'ß', Slash: '-', Backquote: '^', BracketLeft: 'Ü', BracketRight: '+', Semicolon: 'Ö', Quote: 'Ä', Backslash: '#', IntlBackslash: '<', Equal: '´',
+};
+/** KeyboardEvent.code beschreibt die Lage der Taste; auf deutscher Tastatur sind Z und Y vertauscht. */
+export const keyLabel = (code: string | undefined): string => (!code ? '–' : KEY[code] ?? (code === 'KeyY' ? 'Z' : code === 'KeyZ' ? 'Y' : code.replace(/^Key|^Digit/, '').replace('Numpad', 'Num ')));

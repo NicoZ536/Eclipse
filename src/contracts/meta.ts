@@ -64,10 +64,13 @@ export interface SettingsSave {
   /** Aktion -> KeyboardEvent.code oder 'Mouse0'..'Mouse4' */ keys: Record<ActionId, string>;
   targetMode: TargetMode; autoAim: boolean;
   shake: number; damageNumbers: boolean; cameraZoom: number; cameraYaw: number;
-  touch: { scale: number; opacity: number; mirrored: boolean; floatingStick: boolean };
+  touch: { scale: number; opacity: number; mirrored: boolean; floatingStick: boolean; /** Halten der Angriffstaste: schwerer Angriff oder Dauerangriff */ attackHold?: 'heavy' | 'repeat'; /** Verschiebung der Tastengruppe vom Rand in px */ offsetX?: number; offsetY?: number };
   reducedMotion: boolean;
   companion: CompanionId;
   signalingUrl: string;
+  /** Größe der Oberfläche, 1 = normal */ uiScale?: number; highContrast?: boolean;
+  /** Umschalten statt Halten */ toggleGuard?: boolean; toggleSprint?: boolean;
+  /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[];
 }
 
 export const SAVE_VERSION = 1;
