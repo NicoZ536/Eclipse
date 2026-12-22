@@ -14,6 +14,14 @@ const outfit = (page, count = 46) => page.evaluate(async (n) => {
 /** Sichere Ränder eines iPhones mit Dynamic Island: quer 59/59/21, hochkant 59/34. Kleine Telefone haben keine. */
 const notch = (page) => page.evaluate(() => { const land = innerWidth > innerHeight; if (Math.max(innerWidth, innerHeight) < 800 || Math.min(innerWidth, innerHeight) > 480) return; for (const [k, v] of Object.entries(land ? { '--sl': 59, '--sr': 59, '--sb': 21 } : { '--st': 59, '--sb': 34 })) document.documentElement.style.setProperty(k, v + 'px'); });
 const open = async (page, panel = 'inventory', cls, lvl = 12, region = 'hub') => { await play(page, region, cls, lvl); await outfit(page); await page.evaluate((x) => window.__app.emit('panel', x), panel); await page.waitForTimeout(150); };
+/** In den Wäldern mit Funden im Bündel; `keep` lässt die Meldungen stehen. */
+const run = async (page, keep = false) => {
+  await play(page, 'woods', 'guardian', 12); await outfit(page, 24); await page.waitForTimeout(600); await page.evaluate(async () => {
+    const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, s = a.session, rng = new Rng(5), l = s.state.run.loot[s.localId]; a.character.inventory.forEach((i) => { i.isNew = false; });
+    const mk = (o) => generateItem(rng, { itemLevel: 14, classId: 'guardian', ...o }), all = [mk({ slot: 'offhand', rarity: 'rare' }), mk({ slot: 'weapon', weapon: 'hammer', rarity: 'epic' }), mk({ slot: 'legs', rarity: 'rare' }), mk({ slot: 'ring', rarity: 'epic' }), mk({ slot: 'helm', rarity: 'common' }), mk({ slot: 'boots', rarity: 'epic' }), mk({ slot: 'gloves', legendary: 'lg_ember_oath' })];
+    for (const item of all) { l.items.push(item); a.emit('sim', { type: 'pickup', playerId: s.localId, kind: 'item', item, amount: 1, x: 0, z: 0 }); } for (const resource of ['gold', 'essence', 'moonwood']) a.emit('sim', { type: 'pickup', playerId: s.localId, kind: 'resource', resource, amount: 12, x: 0, z: 0 });
+  }); await page.waitForTimeout(keep ? 250 : 500);
+};
 const pick = (page, sel) => page.evaluate((s) => document.querySelector(s)?.click(), sel);
 
 /** Verteilt Punkte über die echte Aktion in den ersten Baum (Reihe für Reihe) und ein paar in den zweiten. */
@@ -50,6 +58,21 @@ const SCENES = {
     for (const c of Classes.all()) for (const w of c.weapons) { const f = heroFigure(c.id, w.type, c.color); f.style.cssText = 'display:block;min-height:0'; box.append(f); } document.querySelector('#ui').append(box);
   }); },
   inv: async (p) => { await open(p); },
+  /** Unterwegs: Funde der Reise, bester Fund vorgewählt, anlegen, Figur und Werte danach */
+  invFinds: async (p) => { await run(p); await p.evaluate(() => document.querySelector('.hud-btn[data-id="inventory"]').click()); await p.waitForTimeout(900); },
+  invFindsFull: async (p) => { await run(p); await p.evaluate(() => document.querySelector('.hud-btn[data-id="inventory"]').click()); await p.waitForTimeout(700); await pick(p, '[data-fk="grip"]'); await p.waitForTimeout(200); },
+  invFindsGrid: async (p) => { await run(p); await p.evaluate(() => window.__app.emit('panel', 'inventory')); await p.waitForTimeout(500); },
+  invFeed: async (p) => { await run(p, true); },
+  /** Prüft den ganzen Weg mit echten Tipps: Meldung im Spiel, Doppeltipp auf Funde, Anlegen, Werte der Spielfigur, Blättern, Schließen, Ziehen */
+  invWear: async (p, s) => {
+    await run(p, true); const st = () => p.evaluate(() => { const a = window.__app, l = a.session.state.run.loot[a.session.localId]; return { claimed: l.claimed?.length ?? 0, items: l.items.length, worn: Object.values(a.character.equipment).map((i) => i.uid), bag: a.character.inventory.length, power: a.session.state.actors.find((x) => x.id === a.session.localId).setup.stats.power }; });
+    const tap = async (sel, n = 1, gap = 120) => { const b = await p.locator(sel).first().boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; for (let i = 0; i < n; i++) { if (s.touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await p.waitForTimeout(gap); } };
+    await p.waitForTimeout(500); need(await p.locator('.fd.tap').count(), 'besserer Fund steht als Knopf in der Meldung'); await p.evaluate(() => window.__app.emit('panel', 'inventory')); await p.waitForTimeout(600); const a = await st();
+    const cell = await p.evaluate(() => { const e = [...document.querySelectorAll('.run-finds .cell')].find((x) => x.querySelector('.c-better') && !x.classList.contains('off')); return `[data-fk="${e.dataset.fk}"]`; }); await tap(cell, 2); await p.waitForTimeout(700); const b = await st();
+    need(b.claimed === a.claimed + 1 && b.worn.includes(cell.slice(13, -2)), 'Doppeltipp auf einen Fund legt ihn an'); need(b.items === a.items, 'er bleibt in der Beute vermerkt'); need(b.bag >= a.bag, 'das alte Stück liegt im Gepäck');
+    const next = await p.evaluate(() => { const e = [...document.querySelectorAll('.run-finds .cell')].find((x) => !x.classList.contains('off')); return `[data-fk="${e.dataset.fk}"]`; }); await tap(next); await p.waitForTimeout(700);
+    if (s.touch && s.height > s.width) { const g = await p.evaluate((q) => { const c = document.querySelector(q).getBoundingClientRect(), d = document.querySelector('.inv-detail').getBoundingClientRect(); return { cell: c.bottom, sheet: d.top, h: d.height / innerHeight }; }, next); need(g.cell <= g.sheet, `gewählte Zelle liegt über dem Blatt (${Math.round(g.cell)} vor ${Math.round(g.sheet)}, Blatt ${Math.round(g.h * 100)} %)`); await tap('.sheet-bar .next'); await p.waitForTimeout(300); need(!(await p.locator(next + '.sel').count()), 'Pfeil blättert zum nächsten Stück'); await tap('.inv-detail .sheet-close'); await p.waitForTimeout(300); need(!(await p.locator('.inv-detail.open').count()), 'X schließt das Blatt'); }
+  },
   invItem: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(2)'); },
   invHead: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(4)'); },
   invRing: async (p) => { await open(p); await pick(p, '[data-fk="slot-ring2"]'); await pick(p, '.bag-grid .cell'); },

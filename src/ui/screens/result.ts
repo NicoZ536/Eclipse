@@ -12,6 +12,7 @@ import { attachTip } from '../core/tip';
 import { bar, btn } from '../core/widgets';
 import { engraved, icon } from '../icons/icon';
 import { rarityMark } from '../panels/hero/raritymark';
+import { someOf } from '../panels/buildings/goods';
 import { itemTip } from '../panels/itemview';
 import { KEEP, markTip, saveCopy, storageOf, tipSeen } from '../panels/settings/keep';
 import { ALLY_COLORS, names } from '../core/party';
@@ -74,6 +75,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const supply = (k: ResourceId) => { const v = counted(r.kept[k] ?? 0); return later(h('li', { class: 'res-' + k }, icon(k), v.b, h('span', RESOURCE_NAME[k], r.lost[k] ? h('small.bad', `${num(r.lost[k]!)} verloren`) : null)), v.count); };
   const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': `${it.name}, ${RARITY_NAME[it.rarity]}` }, icon(itemIcon(it)), rarityMark(it.rarity)); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
   /** Wer dabei war: aus der Abrechnung mit Taten, dort steht auch der eigene Schaden. */ const deeds = deedsOf(r.party);
+  const pile = (list: ItemInstance[], cls = '') => h('div.slot-grid', { class: cls }, list.map(find)), names_ = (l: ItemInstance[] | undefined) => someOf((l ?? []).map((i) => i.name), 3), worn = r.itemsWorn ?? [], found = r.itemsKept.length + worn.length;
   const facts = h('div.result-facts', fact('Zeit', r.time, clock), fact('Besiegt', r.kills), deeds.length ? null : fact('Schaden', r.damage), r.secrets ? fact('Geheimnisse', r.secrets) : null, fact('Erfahrung', r.xpGained, (v) => '+' + num(v)));
   const rises = r.levelsGained > 1 ? `${r.levelsGained} Aufstiege` : 'Ein Aufstieg';
   const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${rises}` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null))
@@ -89,7 +91,9 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
       goals.map((g) => later(h('li', engraved(g.icon), h('div', h('b', g.name), h('small', g.desc), ' ', h('small.prize', costText(g.reward)))))))) : null,
     h('div.result-cols',
       h('section', h('h3', ending === 'lost' ? 'Gerettet' : 'Heimgebracht'), resources.length ? h('ul.res-list', resources.map(supply)) : h('p.dim', 'Nichts als Asche an den Händen.')),
-      h('section', h('h3', r.itemsKept.length ? `Funde (${r.itemsKept.length})` : 'Funde'), r.itemsKept.length ? h('div.slot-grid', r.itemsKept.map(find)) : h('p.dim', 'Keine Ausrüstung gefunden.'), r.itemsLost ? later(h('p.bad', `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} in der Finsternis zurück.`)) : null, r.autoSalvaged ? later(h('p.dim', `Gepäck voll: ${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund wurde' : 'Funde wurden'} zerlegt.`)) : null)));
+      h('section', h('h3', found ? `Funde (${found})` : 'Funde'), r.itemsKept.length ? pile(r.itemsKept) : found ? null : h('p.dim', 'Keine Ausrüstung gefunden.'), worn.length ? [later(h('p.dim', 'Schon unterwegs angelegt:')), pile(worn)] : null,
+        r.itemsLost ? [later(h('p.bad', r.itemsGone?.length ? `In der Finsternis geblieben: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} in der Finsternis zurück.`)), later(h('p.dim', 'Was du unterwegs anlegst, geht nie verloren.'))] : null,
+        r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)));
   return { head: headOf(HEADING[ending], r.regionId, r.difficulty, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'cut' ? h('p.result-word', 'Alles, was du gefunden hast, bleibt dir.') : null), body, look: ending, stages, risky };
 }
 

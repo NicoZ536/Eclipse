@@ -48,18 +48,18 @@ export function describeItem(it: ItemInstance, c?: CharacterSave | null): ItemIn
 /** Hilft, steckt aber in keiner der beiden Vergleichszahlen; die Gegenüberstellung sagt das dazu. */
 export const BESIDE: ReadonlySet<AffixStat> = new Set<AffixStat>(['moveSpeed', 'maxEnergy', 'energyRegen', 'healPower', 'lifesteal']);
 /** Vergleichszahlen: Schaden je Zeit und effektive Lebenspunkte (ohne situative Effekte). Mit `setup` zählen Elemente nach tatsächlicher Nutzung und die Waffenart. */
-export function rating(s: StatBlock, level: number, classId: ClassId, setup?: PlayerSetup): { damage: number; toughness: number } {
+export function rating(s: StatBlock, level: number, classId: ClassId, setup?: PlayerSetup): { damage: number; toughness: number; weapons: number; magic: number } {
   const focus = ELEMENTS.map((e) => affixWeight(affixDef(`elem_${e}`), classId) > 0.35 ? s.elem[e] : 0), hits = focus.filter((_, i) => affixWeight(affixDef(`elem_${ELEMENTS[i]!}`), classId) > 0.35).length || 1;
   const elem = setup ? 1 + [...elementShare(setup)].reduce((sum, [e, w]) => sum + w * s.elem[e], 0) : 1 + focus.reduce((a, b) => a + b, 0) / hits;
   const pace = PACE[classId], damage = s.power * (1 + s.critChance * (s.critDamage - 1)) * (1 + (s.attackSpeed - 1) * pace.speed) * elem * (1 + s.cdr * pace.cdr) * (setup ? WEAPON_RATE[setup.weapon] : 1);
   const armor = 1 - s.armor / (s.armor + 60 + 12 * level); // wie sim/combat/damage
-  return { damage, toughness: (s.maxHp + s.hpRegen * 10) * (0.6 / armor + 0.4 / (1 - s.resist)) };
+  const hp = s.maxHp + s.hpRegen * 10, weapons = hp / armor, magic = hp / (1 - s.resist); return { damage, toughness: 0.6 * weapons + 0.4 * magic, weapons, magic };
 }
 
 export interface ItemCompare {
   slot: EquipSlot; current: ItemInstance | null;
   rows: { stat: AffixStat; label: string; from: number; to: number; diff: number; text: string }[];
-  /** Veränderung in Prozent */ damage: number; toughness: number;
+  /** Veränderung in Prozent */ damage: number; toughness: number; /** Zähigkeit getrennt: gegen Waffen, gegen Magie */ guard: { weapons: number; magic: number };
   /** legendäre Wirkung oder Set-Bonus ändert sich – Zahlen allein sagen dann nicht alles */ effectChange: boolean;
   /** andere Waffenart: Schläge und schwerer Angriff spielen sich anders */ styleChange: boolean;
 }
@@ -71,7 +71,7 @@ export function compareItem(p: ProfileSave, c: CharacterSave, it: ItemInstance, 
   const rows = AFFIXES.filter((x) => a.has(x.stat) || b.has(x.stat)).map((x) => { const from = a.get(x.stat) ?? 0, v = b.get(x.stat) ?? 0; return { stat: x.stat, label: x.label, from, to: v, diff: v - from, text: formatStat(x.stat, v - from) }; });
   const swapped: CharacterSave = { ...c, equipment: { ...c.equipment, [to]: it } }, before = buildSetup(p, c), after = buildSetup(p, swapped);
   const r0 = rating(finalStats(before), c.level, c.classId, before), r1 = rating(finalStats(after), c.level, c.classId, after), key = (l: { id: string; value: number }[]) => l.map((e) => `${e.id}:${e.value}`).sort().join();
-  return { slot: to, current, rows, damage: (r1.damage / r0.damage - 1) * 100, toughness: (r1.toughness / r0.toughness - 1) * 100, effectChange: key(before.effects) !== key(after.effects), styleChange: before.weapon !== after.weapon };
+  return { slot: to, current, rows, damage: (r1.damage / r0.damage - 1) * 100, toughness: (r1.toughness / r0.toughness - 1) * 100, guard: { weapons: (r1.weapons / r0.weapons - 1) * 100, magic: (r1.magic / r0.magic - 1) * 100 }, effectChange: key(before.effects) !== key(after.effects), styleChange: before.weapon !== after.weapon };
 }
 
 /** An welcher Hand ein Ring mehr bringt. Wirkung eines Legendären oder Sets gibt niemand für ein paar Prozent her. */

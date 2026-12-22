@@ -1,6 +1,6 @@
 /** Händler: Angebote mit Vergleich, Verkauf, neue Ware. */
 import type { ItemInstance } from '../../contracts/meta';
-import { buyMarketItem, compareItem, describeItem, INVENTORY_CAP, marketOffers, marketRefreshCost, refreshMarket, sell, sellValue, canAfford, type MarketOffer } from '../../meta/actions';
+import { buyMarketItem, compareItem, equip, describeItem, INVENTORY_CAP, marketOffers, marketRefreshCost, refreshMarket, sell, sellValue, canAfford, type MarketOffer } from '../../meta/actions';
 import type { Ui, View } from '../core/ctx';
 import { h } from '../core/dom';
 import { num, num1 } from '../core/format';
@@ -11,7 +11,7 @@ import { bulkPane } from './buildings/bulk';
 import { compareVerdict, itemBody, itemCell, itemHead, itemTitle, rarityStyle } from './itemview';
 
 export function marketPanel(ui: Ui, arg?: string): View {
-  const { app } = ui; let picked = -1;
+  const { app } = ui; let picked = -1; /** zuletzt Gekauftes: liegt im Gepäck und lässt sich gleich anlegen */ const bought = (uid: string) => app.character?.inventory.find((i) => i.uid === uid);
   /** Kurzurteil gegen das Getragene */
   const verdict = (it: ItemInstance) => {
     const c = app.character, cmp = c && compareItem(app.profile, c, it); if (!cmp) return h('small.bad', 'Nicht für dich');
@@ -25,7 +25,7 @@ export function marketPanel(ui: Ui, arg?: string): View {
       h('div.bl-refresh', h('p.dim.small', 'Nach jeder Expedition liegt neue Ware aus.'), costLine(ui, refresh), btn(ui, 'Neue Ware', () => { if (ui.act(refreshMarket(), undefined, 'trade').ok) { picked = -1; view.redraw(); } }, { icon: 'refresh', disabled: !canAfford(p, refresh), fk: 'refresh', sound: false, cls: 'quiet' }))];
     if (!o) return split(list, hush('market', 'Greif zu, bevor es ein anderer tut.', 'Wähle ein Stück, um es mit deinem zu vergleichen.'), 'market');
     const cmp = o.sold ? null : compareItem(p, c, o.item);
-    return split(list, detail('ware-' + o.item.uid, [itemHead(o.item), itemBody(ui, o.item, { compare: !!cmp?.current }), cmp && !cmp.current ? [h('p.bl-note', 'Dein Platz dafür ist noch leer.'), compareVerdict(cmp)] : null], actBar(ui, { label: o.sold ? 'Verkauft' : 'Kaufen', icon: 'gold', cost: o.sold ? null : { gold: o.price }, block: o.sold ? 'Dieses Stück gehört schon jemandem' : c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll' : null, run: () => { ui.act(buyMarketItem(picked), undefined, 'trade'); } })), 'market');
+    return split(list, detail('ware-' + o.item.uid, [itemHead(o.item), itemBody(ui, o.item, { compare: !!cmp?.current }), cmp && !cmp.current ? [h('p.bl-note', 'Dein Platz dafür ist noch leer.'), compareVerdict(cmp)] : null], o.sold && bought(o.item.uid) ? h('footer.bl-act', h('p.bl-note', 'Liegt in deinem Gepäck.'), btn(ui, 'Anlegen', () => { if (ui.act(equip(o.item.uid), undefined, 'equip').ok) view.redraw(); }, { tone: 'primary', icon: 'bag', fk: 'wear', sound: false })) : actBar(ui, { label: o.sold ? 'Verkauft' : 'Kaufen', icon: 'gold', cost: o.sold ? null : { gold: o.price }, block: o.sold ? Object.values(c.equipment).some((i) => i?.uid === o.item.uid) ? 'Du trägst es schon' : 'Dieses Stück gehört schon jemandem' : c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll' : null, run: () => { ui.act(buyMarketItem(picked), undefined, 'trade'); } })), 'market');
   };
   const trade = bulkPane(ui, () => view.redraw(), {
     key: 'trade', verb: 'Verkaufen', icon: 'gold', run: sell, emptyText: 'Corvin zuckt mit den Schultern. Er kauft, was du von draußen mitbringst.', warn: 'Corvin gibt nichts zurück.',

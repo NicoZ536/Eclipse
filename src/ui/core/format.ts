@@ -18,7 +18,7 @@ export const nbsp = (s: string): string => s.replace(/(\d) (?=%|(?:s|m|h|Min|Std
 export const playtime = (sec: number) => { const m = Math.floor(sec / 60); return m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std. ${m % 60} Min.`; };
 
 export const SLOT_NAME: Record<EquipSlot | 'ring', string> = {
-  weapon: 'Waffe', offhand: 'Nebenhand', helm: 'Helm', chest: 'Rüstung', gloves: 'Handschuhe', legs: 'Beinschutz', boots: 'Stiefel', amulet: 'Amulett', ring: 'Ring', ring1: 'Ring I', ring2: 'Ring II',
+  weapon: 'Waffe', offhand: 'Nebenhand', helm: 'Helm', chest: 'Brust', gloves: 'Handschuhe', legs: 'Beinschutz', boots: 'Stiefel', amulet: 'Amulett', ring: 'Ring', ring1: 'Ring I', ring2: 'Ring II',
 };
 export const WEAPON_NAME: Record<WeaponType, string> = {
   sword_shield: 'Schwert und Schild', hammer: 'Zweihandhammer', greatsword: 'Großschwert', daggers: 'Dolche', shortsword: 'Kurzschwert', shadowblades: 'Schattenklingen',

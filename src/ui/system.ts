@@ -6,6 +6,7 @@ import { h, type Child } from './core/dom';
 import { num } from './core/format';
 import { btn } from './core/widgets';
 import { icon } from './icons/icon';
+import { someOf } from './panels/buildings/goods';
 import './system.css';
 
 /** Sichtbare Sekunden ohne Bild, bis „Neu laden“ angeboten wird; meist kommt das Bild vorher von selbst zurück. */
@@ -22,7 +23,7 @@ export function recoveredText({ hero, summary: s }: NonNullable<SystemState['rec
   return {
     title: s.victory ? 'Dein Sieg ist verbucht' : 'Expedition unterbrochen',
     intro: s.victory ? `Die Seite wurde geschlossen, bevor ${hero} die Beute aus „${place}“ zählen konnte.` : `Die Seite wurde geschlossen, während ${hero} in „${place}“ unterwegs war. Der Lauf zählt wie aufgegeben.`,
-    gains, lost: [left, s.itemsLost ? (s.itemsLost === 1 ? 'ein Fund' : `${s.itemsLost} Funde`) : ''].filter(Boolean).join(' und '),
+    gains, lost: [left, s.itemsLost ? (s.itemsGone?.length ? someOf(s.itemsGone.map((i) => i.name), 2) : s.itemsLost === 1 ? 'ein Fund' : `${s.itemsLost} Funde`) : ''].filter(Boolean).join(' und '),
   };
 }
 

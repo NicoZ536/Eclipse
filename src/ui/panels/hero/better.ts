@@ -7,10 +7,23 @@ export const NIL = 0.05;
 /** Spürbarer Gewinn, der einen Verlust auf der anderen Seite mindestens vierfach aufwiegt. */
 export const isGain = (v: Pick<ItemCompare, 'damage' | 'toughness'>): boolean => { const hi = Math.max(v.damage, v.toughness), lo = Math.min(v.damage, v.toughness); return hi >= NIL && (lo > -NIL || -lo * 4 <= hi); };
 const wearKey = (i: ItemInstance) => `${i.uid}+${i.upgrade}~${i.rerolls ?? 0}`;
-const verdicts = new WeakMap<ItemInstance, { key: string; better: boolean }>();
-/** Stärker als das Getragene? Dieselbe Rechnung wie in der Gegenüberstellung, damit Pfeil und Zahlen nie auseinanderlaufen; je Ausrüstungsstand gemerkt. */
-export function isBetter(p: ProfileSave, c: CharacterSave, it: ItemInstance): boolean {
-  if (!canEquip(c, it)) return false;
-  const key = [wearKey(it), c.id, c.level, ...Object.values(c.equipment).map((i) => (i ? wearKey(i) : '')), JSON.stringify([c.attributes, c.talents, c.loadout, p.hub.sanctuary])].join('|'), known = verdicts.get(it); if (known?.key === key) return known.better;
-  const cmp = compareItem(p, c, it), better = !!cmp && cmp.current?.uid !== it.uid && (!cmp.current || isGain(cmp)); verdicts.set(it, { key, better }); return better;
+/** up = stärker als das Getragene · effect = Zahlen allein sagen es nicht: Eine besondere Wirkung käme dazu oder ginge verloren */
+export type Verdict = 'up' | 'effect' | null;
+const verdicts = new WeakMap<ItemInstance, { key: string; verdict: Verdict }>();
+/** Lohnt sich ein Blick? Dieselbe Rechnung wie in der Gegenüberstellung, damit Pfeil und Zahlen nie auseinanderlaufen; je Ausrüstungsstand gemerkt. */
+export function judge(p: ProfileSave, c: CharacterSave, it: ItemInstance): Verdict {
+  if (!canEquip(c, it)) return null;
+  const key = [wearKey(it), c.id, c.level, ...Object.values(c.equipment).map((i) => (i ? wearKey(i) : '')), JSON.stringify([c.attributes, c.talents, c.loadout, p.hub.sanctuary])].join('|'), known = verdicts.get(it); if (known?.key === key) return known.verdict;
+  const verdict = verdictOf(it, compareItem(p, c, it)); verdicts.set(it, { key, verdict }); return verdict;
+}
+/** Wer eine legendäre Wirkung oder einen Set-Bonus hergäbe, bekommt keinen Pfeil: Das muss er selbst abwägen. */
+export function verdictOf(it: ItemInstance, cmp: ItemCompare | null): Verdict {
+  if (!cmp || cmp.current?.uid === it.uid) return null; if (!cmp.current) return 'up';
+  const gain = isGain(cmp), loses = !!cmp.current.legendary || !!cmp.current.setId; return cmp.effectChange && (loses ? gain || !!it.legendary : !gain) ? 'effect' : gain ? 'up' : null;
+}
+export const isBetter = (p: ProfileSave, c: CharacterSave, it: ItemInstance): boolean => judge(p, c, it) === 'up';
+/** Was die beiden Zahlen nicht sagen: andere Kampfweise, besondere Wirkung kommt oder geht. */
+export function verdictNotes(it: ItemInstance, cmp: ItemCompare): string[] {
+  const out: string[] = [], cur = cmp.current; if (cmp.styleChange) out.push(cur ? 'Andere Waffenart: Deine Angriffe ändern sich.' : 'Bringt eigene Angriffe mit.');
+  if (cur?.legendary && cur.legendary.id !== it.legendary?.id) out.push(`Du verlierst die Wirkung von ${cur.name}.`); else if (it.legendary && cur?.legendary?.id !== it.legendary.id) out.push('Bringt eine besondere Wirkung mit.'); else if (cmp.effectChange) out.push('Ein Set-Bonus ändert sich.'); return out;
 }

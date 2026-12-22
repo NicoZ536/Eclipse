@@ -3,13 +3,13 @@ import type { EquipSlot } from '../../contracts/ids';
 import { RARITIES, RARITY_COLOR, RARITY_NAME } from '../../contracts/ids';
 import type { ItemInstance } from '../../contracts/meta';
 import { affixDef, formatValue } from '../../data/affixes';
-import { canEquip, compareItem, describeItem, legendaryText, type ItemCompare, type ItemLine } from '../../meta/actions';
+import { BESIDE, canEquip, compareItem, describeItem, legendaryText, type ItemCompare, type ItemLine } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
 import { h, type Child } from '../core/dom';
 import { itemIcon, nbsp, num1, SLOT_NAME } from '../core/format';
 import { attachTip } from '../core/tip';
 import { engraved, icon } from '../icons/icon';
-import { NIL, isBetter } from './hero/better';
+import { NIL, judge } from './hero/better';
 import { rarityMark } from './hero/raritymark';
 
 export interface CellOpts { selected?: boolean; equipped?: boolean; onclick?: (e: MouseEvent) => void; fk?: string }
@@ -20,11 +20,11 @@ export const rarityStyle = (it: Pick<ItemInstance, 'rarity'>): string => `--r:${
 export const itemTitle = (it: ItemInstance): string => it.name + (it.upgrade ? ` +${it.upgrade}` : '');
 /** Gegenstandszelle mit Seltenheitsfarbe, Schmiedestufe und Marken. Kurzinfo bei Maus und Tastaturfokus. */
 export function itemCell(ui: Ui, it: ItemInstance, o: CellOpts = {}): HTMLButtonElement {
-  const c = ui.app.character, label = [itemTitle(it), RARITY_NAME[it.rarity], SLOT_NAME[it.slot], o.equipped ? 'angelegt' : '', it.locked ? 'gesperrt' : '', it.isNew ? 'neu' : ''].filter(Boolean).join(', ');
+  const c = ui.app.character, verdict = c && !o.equipped ? judge(ui.app.profile, c, it) : null, label = [itemTitle(it), RARITY_NAME[it.rarity], SLOT_NAME[it.slot], o.equipped ? 'angelegt' : '', it.locked ? 'gesperrt' : '', it.isNew ? 'neu' : '', verdict === 'up' ? 'stärker als dein Getragenes' : verdict ? 'mit besonderer Wirkung' : ''].filter(Boolean).join(', ');
   const cell = h<HTMLButtonElement>('button.cell.it', {
     type: 'button', style: rarityStyle(it), 'aria-label': label, 'data-fk': o.fk, onclick: o.onclick,
     class: [rarityRank(it) >= 4 ? 'fine' : '', o.selected ? 'sel' : '', o.equipped ? 'worn' : '', it.isNew ? 'new' : '', it.locked ? 'locked' : '', c && !canEquip(c, it) ? 'off' : ''].join(' '),
-  }, engraved(itemIcon(it)), rarityMark(it.rarity), h('i.c-new'), h('i.c-lock', icon('lock')), it.setId ? h('i.c-set') : null, it.upgrade ? h('b.c-up', `+${it.upgrade}`) : null, c && !o.equipped && isBetter(ui.app.profile, c, it) ? h('i.c-better', icon('arrow')) : null);
+  }, engraved(itemIcon(it)), rarityMark(it.rarity), h('i.c-new'), h('i.c-lock', icon('lock')), it.setId ? h('i.c-set') : null, it.upgrade ? h('b.c-up', `+${it.upgrade}`) : null, verdict === 'up' ? h('i.c-better', icon('arrow')) : verdict ? h('i.c-better.odd', icon('eclipse')) : null);
   attachTip(ui, cell, () => itemTip(ui, it), !o.onclick); return cell;
 }
 
@@ -32,11 +32,12 @@ export function itemCell(ui: Ui, it: ItemInstance, o: CellOpts = {}): HTMLButton
 export function itemHead(it: ItemInstance): HTMLElement {
   const d = describeItem(it);
   return h('div.item-head', { style: rarityStyle(it) }, h('span.cell.big.it', { class: rarityRank(it) >= 4 ? 'fine' : '' }, engraved(itemIcon(it)), rarityMark(it.rarity), it.upgrade ? h('b.c-up', `+${it.upgrade}`) : null),
-    h('div.item-name', h('h3', itemTitle(it)), h('p', h('span.rar', d.rarityName), ` · ${d.kind}`), h('p.dim', `Gegenstandslevel ${it.itemLevel}${d.className ? ' · ' + d.className.replace(/^(Der|Die) /, '') : ''}`)));
+    h('div.item-name', h('h3', itemTitle(it)), h('p', h('span.rar', d.rarityName), ` · ${itemKind(it)}`), h('p.dim', `Gegenstandslevel ${it.itemLevel}${d.className ? ' · ' + d.className.replace(/^(Der|Die) /, '') : ''}`)));
 }
 
 const lineValue = (l: ItemLine) => l.text.slice(0, l.text.length - affixDef(l.stat).label.length).trim();
-const affixLine = (l: ItemLine, brief?: boolean) => h('li', { class: (l.quality ?? 0) >= 0.95 ? 'peak' : '' }, h('b', lineValue(l)), h('span', affixDef(l.stat).label),
+const statLabel = (l: ItemLine) => h('span', affixDef(l.stat).label, l.idle ? h('em', ' (nutzt du nicht)') : null);
+const affixLine = (l: ItemLine, brief?: boolean) => h('li', { class: l.idle ? 'idle' : (l.quality ?? 0) >= 0.95 ? 'peak' : '' }, h('b', lineValue(l)), statLabel(l),
   l.quality === undefined ? null : h('i.roll', { style: `--q:${l.quality.toFixed(3)}`, title: `Möglich: ${l.range}` }, h('i')), l.range && !brief ? h('small', l.range) : null);
 
 /** Werte, legendäre Wirkung und Set. Mit `compare` folgt der Vergleich zum Getragenen. */
@@ -46,7 +47,7 @@ export function itemBody(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElemen
     d.usable ? null : h('p.item-warn', icon('warn'), `Nur für ${d.className?.replace(/^(Der|Die) /, '') ?? 'andere Klassen'}`),
     // Die besondere Wirkung ist der Grund, das Stück zu tragen: Sie steht vor allen Zahlen.
     d.legendary ? h('p.item-legend', icon('eclipse'), h('span', nbsp(d.legendary))) : null,
-    h('ul.item-lines.base', d.base.map((l) => h('li', h('b', lineValue(l)), h('span', affixDef(l.stat).label)))),
+    h('ul.item-lines.base', d.base.map((l) => h('li', { class: l.idle ? 'idle' : '' }, h('b', lineValue(l)), statLabel(l)))),
     d.affixes.length ? h('ul.item-lines', { class: o.brief ? 'brief' : '' }, d.affixes.map((l) => affixLine(l, o.brief))) : null,
     s ? h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)),
       o.brief ? null : h('ul.set-pieces', s.pieces.map((p) => h('li', { class: p.worn ? 'on' : '' }, p.name))),
@@ -54,18 +55,22 @@ export function itemBody(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElemen
     o.compare ? itemCompare(ui, it, o) : null);
 }
 
+const percent = (v: number) => nbsp(`${Math.abs(v) < NIL ? '±0' : (v > 0 ? '+' : '−') + num1(Math.abs(v))} %`);
 const shift = (label: string, v: number, glyph: string) => h('div.shift', { class: Math.abs(v) < NIL ? '' : v > 0 ? 'good' : 'bad' }, icon(glyph), h('span', h('b', `${Math.abs(v) < NIL ? '±0' : (v > 0 ? '+' : '−') + num1(Math.abs(v))} %`), h('small', label)));
 /** Veränderung von Schaden und Zähigkeit in Prozent – die Kurzantwort auf „Lohnt es sich?“. */
 export const compareVerdict = (cmp: ItemCompare): HTMLElement => h('div.verdict', shift('Schaden', cmp.damage, 'physical'), shift('Zähigkeit', cmp.toughness, 'guardian'));
 /** Gegenüberstellung mit dem getragenen Stück; null, wenn nicht tragbar oder bereits angelegt. */
 export function itemCompare(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElement | null {
   const c = ui.app.character, cmp = c && compareItem(ui.app.profile, c, it, o.slot); if (!cmp || cmp.current?.uid === it.uid) return null;
-  const cur = cmp.current, all = cmp.rows.filter((r) => Math.abs(r.diff) > 1e-6), rows = o.brief && all.length > 7 ? all.slice(0, 6) : all, lost = cur?.legendary && cur.legendary.id !== it.legendary?.id ? legendaryText(cur.legendary) : '';
+  const cur = cmp.current, all = cmp.rows.filter((r) => Math.abs(r.diff) > 1e-6), kept = o.brief && all.length > 7 ? all.slice(0, 6) : all, rows = kept.filter((r) => !BESIDE.has(r.stat)), beside = kept.filter((r) => BESIDE.has(r.stat)), lost = cur?.legendary && cur.legendary.id !== it.legendary?.id ? legendaryText(cur.legendary) : '';
+  const row = (r: ItemCompare['rows'][number]): Child => h('li', { class: r.diff > 0 ? 'good' : 'bad' }, h('span', r.label), o.brief ? null : h('small', `${r.from ? formatValue(r.stat, r.from) : '–'}  →  ${r.to ? formatValue(r.stat, r.to) : '–'}`), h('b', `${r.diff > 0 ? '+' : '−'}${formatValue(r.stat, Math.abs(r.diff))}`));
   const side = (x: ItemInstance | null, cap: string) => h('div', { style: x ? rarityStyle(x) : '' }, h('small', cap), h('b', x ? itemTitle(x) : 'Leerer Platz'));
   return h('div.item-cmp', o.brief ? h('p.cmp-cap', cur ? h('span', 'Statt ', h('b', { style: rarityStyle(cur) }, itemTitle(cur))) : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`) : h('div.cmp-heads', side(cur, `${SLOT_NAME[cmp.slot]}, angelegt`), side(it, 'Ausgewählt')),
     o.table ? null : compareVerdict(cmp),
-    rows.length ? h('ul.cmp-rows', rows.map((r): Child => h('li', { class: r.diff > 0 ? 'good' : 'bad' }, h('span', r.label), o.brief ? null : h('small', `${r.from ? formatValue(r.stat, r.from) : '–'}  →  ${r.to ? formatValue(r.stat, r.to) : '–'}`), h('b', `${r.diff > 0 ? '+' : '−'}${formatValue(r.stat, Math.abs(r.diff))}`)))) : h('p.dim', 'Gleiche Werte.'),
-    all.length > rows.length ? h('p.dim', `und ${all.length - rows.length} weitere Werte`) : null,
+    kept.length ? null : h('p.dim', 'Gleiche Werte.'), rows.length ? h('ul.cmp-rows', rows.map(row)) : null,
+    beside.length ? [h('p.cmp-cap.dim', 'Hilft zusätzlich, zählt oben nicht mit'), h('ul.cmp-rows', beside.map(row))] : null,
+    o.table && Math.abs(cmp.guard.weapons - cmp.guard.magic) >= 0.1 ? h('p.dim.cmp-guard', `Zähigkeit gegen Waffen ${percent(cmp.guard.weapons)}, gegen Magie ${percent(cmp.guard.magic)}`) : null,
+    all.length > kept.length ? h('p.dim', `und ${all.length - kept.length} weitere Werte`) : null,
     lost ? h('p.cmp-lost', h('b', 'Verloren geht: '), lost) : cmp.effectChange && !it.legendary ? h('p.cmp-lost', 'Ein Set-Bonus ändert sich.') : null);
 }
 
@@ -74,5 +79,5 @@ export function itemTip(ui: Ui, it: ItemInstance): HTMLElement {
   const cmp = itemCompare(ui, it, { brief: true });
   return h('div.item-tip', { class: cmp ? 'two' : '' }, h('div', itemHead(it), itemBody(ui, it, { brief: true })), cmp);
 }
-/** Art in Worten, z. B. „Großschwert“ oder „Schwere Rüstung“. */
-export const itemKind = (it: ItemInstance): string => describeItem(it).kind;
+/** Art in Worten: „Großschwert“, bei Rüstung mit Platz: „Helm, Gewand“. */
+export const itemKind = (it: ItemInstance): string => { const k = describeItem(it).kind; return ['helm', 'chest', 'gloves', 'legs', 'boots'].includes(it.slot) ? `${SLOT_NAME[it.slot]}, ${k}` : k; };

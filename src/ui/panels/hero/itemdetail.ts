@@ -8,33 +8,50 @@ import { h, type Child } from '../../core/dom';
 import { SLOT_NAME, nbsp } from '../../core/format';
 import { btn, iconBtn, segmented } from '../../core/widgets';
 import { icon } from '../../icons/icon';
-import { isBetter } from './better';
-import { compareVerdict, itemBody, itemCompare, itemHead } from '../itemview';
+import { runFinds, stakes, stakesText } from '../../core/finds';
+import { isBetter, verdictNotes } from './better';
+import { compareVerdict, itemBody, itemCompare, itemHead, itemTitle } from '../itemview';
 import { yieldOf } from './bag';
+import { blessed } from './doll';
 import { costRow, rarityGem } from './parts';
 import { rarityMark } from './raritymark';
 
 export interface DetailHooks {
   equip(it: ItemInstance, slot?: EquipSlot): void; unequip(slot: EquipSlot): void; lock(it: ItemInstance): void; salvage(items: ItemInstance[]): void; sell(items: ItemInstance[]): void;
   ring(slot: EquipSlot): void; close(): void; /** Schnellauswahl bis zu dieser Seltenheit, null = Auswahl leeren */ pick(max: Rarity | null): void; showBetter(): void;
+  /** Blatt ganz aufziehen oder auf das Nötigste verkürzen */ stretch(): void; /** nächstes (1) oder voriges (-1) Stück der Liste */ step(by: 1 | -1): void;
 }
 /** Lange Blöcke per Pfeiltaste und Gamepad erreichbar machen: Der Fokus rollt sie ins Bild. */
 const reachable = (e: HTMLElement | null) => { if (e) e.tabIndex = 0; return e; };
 const yieldBtn = (ui: Ui, label: string, glyph: string, gain: Child, fk: string, disabled: boolean, onclick: () => void) =>
   h('button.yield', { type: 'button', 'aria-label': label, title: label, disabled, 'data-fk': fk, onclick: () => { ui.click(); onclick(); } }, icon(glyph), h('span', h('b', label), gain));
 
-/** Einzelner Gegenstand. `worn` = angelegt auf diesem Platz, `run` = Fund der laufenden Reise. */
-export function itemDetail(ui: Ui, it: ItemInstance, o: { worn: EquipSlot | null; run: boolean; ring: EquipSlot | null }, on: DetailHooks): Child {
-  const c = ui.app.character!, usable = canEquip(c, it), to = usable && !o.worn ? targetSlot(c, it, o.ring ?? undefined) : null, cmp = to ? compareItem(ui.app.profile, c, it, to) : null;
-  const actions = o.run ? h('p.run-note', icon('flag'), 'Dieser Fund kommt nach der Reise ins Gepäck.')
+export interface DetailOpts {
+  /** angelegt auf diesem Platz */ worn: EquipSlot | null; /** loser Fund der laufenden Reise */ run: boolean; ring: EquipSlot | null;
+  /** Bodenblatt auf dem Telefon: verkürzt oder ganz aufgezogen */ sheet: 'short' | 'full' | null; /** Stelle in der Liste, zum Weiterblättern */ at: { i: number; n: number } | null;
+}
+/** Griffleiste des Bodenblatts: blättern und aufziehen, ohne das Raster freizuräumen. */
+function sheetBar(ui: Ui, o: DetailOpts, on: DetailHooks): HTMLElement {
+  const full = o.sheet === 'full', page = (by: 1 | -1, label: string) => { const b = iconBtn(ui, 'arrow', label, () => on.step(by), by < 0 ? 'prev' : 'next') as HTMLButtonElement; b.disabled = !o.at || (by < 0 ? o.at.i <= 0 : o.at.i >= o.at.n - 1); return b; };
+  let y = 0, swiped = false; const grip = h('button.sheet-grip', { type: 'button', 'aria-expanded': String(full), 'data-fk': 'grip', onclick: () => { if (swiped) { swiped = false; return; } ui.click(); on.stretch(); } }, h('i'), h('span', full ? 'Weniger zeigen' : 'Alle Werte zeigen'));
+  grip.addEventListener('pointerdown', (e) => { y = e.clientY; swiped = false; }); grip.addEventListener('pointerup', (e) => { const dy = e.clientY - y; if (Math.abs(dy) < 24) return; swiped = true; if (dy < 0 !== full) on.stretch(); else if (dy > 0) on.close(); });
+  return h('div.sheet-bar', page(-1, 'Voriges Stück'), grip, page(1, 'Nächstes Stück'));
+}
+/** Einzelner Gegenstand. */
+export function itemDetail(ui: Ui, it: ItemInstance, o: DetailOpts, on: DetailHooks): Child {
+  const c = ui.app.character!, usable = canEquip(c, it), to = usable && !o.worn ? targetSlot(c, it, o.ring ?? undefined, ui.app.profile) : null, busy = ui.app.wearing === it.uid, /* am Telefon steht die Regel schon über den Funden */ risk = o.run && !ui.phone ? stakes(ui.app) : null, cmp = to ? compareItem(ui.app.profile, c, it, to) : null;
+  const actions = o.run ? [h('div.acts', btn(ui, busy ? 'Wird angelegt …' : usable ? 'Anlegen' : 'Nicht deine Klasse', () => on.equip(it, to ?? undefined), { tone: 'primary', disabled: !usable || !!ui.app.wearing, fk: 'act-main', sound: false })), risk ? h('p.run-note', icon('flag'), stakesText(risk)) : null]
     : o.worn ? h('div.acts', btn(ui, 'Ablegen', () => on.unequip(o.worn!), { icon: 'bag', fk: 'act-main' }))
     : [h('div.acts', btn(ui, usable ? 'Anlegen' : 'Nicht deine Klasse', () => on.equip(it, to ?? undefined), { tone: 'primary', disabled: !usable, fk: 'act-main', sound: false })),
       h('div.yields', yieldBtn(ui, 'Zerlegen', 'salvage', costRow(salvageValue(it)), 'act-salvage', it.locked, () => on.salvage([it])), yieldBtn(ui, 'Verkaufen', 'gold', costRow({ gold: sellValue(it) }), 'act-sell', it.locked, () => on.sell([it])))];
+  const hands = it.slot === 'ring' && to ? segmented(ui, (['ring1', 'ring2'] as const).map((s) => ({ id: s, label: `${SLOT_NAME[s]}: ${c.equipment[s] ? itemTitle(c.equipment[s]!) : 'frei'}` })), to as 'ring1' | 'ring2', (s) => on.ring(s), 'Vergleichen mit') : null;
+  const notes = cmp ? verdictNotes(it, cmp) : [], quick = [hands, cmp ? compareVerdict(cmp) : null, notes.length ? h('p.quick-note', notes.join(' ')) : null];
   return [
+    o.sheet ? sheetBar(ui, o, on) : null,
     h('header.detail-head', itemHead(it), h('div.detail-tools', o.run ? null : iconBtn(ui, it.locked ? 'lock' : 'unlock', it.locked ? 'Sperre lösen' : 'Vor Zerlegen und Verkauf schützen', () => on.lock(it), it.locked ? 'on' : ''), iconBtn(ui, 'close', 'Auswahl schließen', on.close, 'sheet-close'))),
+    o.sheet ? h('div.detail-quick', quick) : null,
     h('div.detail-scroll.scroll', { 'data-keep': 'detail-' + it.uid, tabindex: '-1' },
-      it.slot === 'ring' && to ? segmented(ui, (['ring1', 'ring2'] as const).map((s) => ({ id: s, label: `${SLOT_NAME[s]}${c.equipment[s] ? '' : ' (frei)'}` })), to as 'ring1' | 'ring2', (s) => on.ring(s), 'Vergleichen mit') : null,
-      cmp ? compareVerdict(cmp) : null, itemBody(ui, it), to ? reachable(itemCompare(ui, it, { slot: to, table: true })) : null,
+      o.sheet ? null : quick, itemBody(ui, it), to ? reachable(itemCompare(ui, it, { slot: to, table: true })) : null,
       o.run || o.worn ? null : h('div.worth', h('p', 'Zerlegt', costRow(salvageValue(it))), h('p', 'Verkauft', costRow({ gold: sellValue(it) })))),
     h('footer.detail-foot', actions),
   ];
@@ -44,10 +61,11 @@ export function itemDetail(ui: Ui, it: ItemInstance, o: { worn: EquipSlot | null
 export function overview(ui: Ui, slot: EquipSlot | null, fitting: number, on: DetailHooks): Child {
   const c = ui.app.character!;
   if (slot) return h('div.detail-empty', h('h3', SLOT_NAME[slot]), h('p', 'Hier ist noch nichts angelegt.'), h('p.dim', fitting ? `${fitting === 1 ? 'Ein Gegenstand passt' : `${fitting} Gegenstände passen`} auf diesen Platz.` : 'Dein Gepäck enthält nichts Passendes. Schmied und Händler helfen weiter.'));
-  const better = c.inventory.filter((i) => isBetter(ui.app.profile, c, i)).length, groups = statSheet(ui.app.profile, c), rows = groups.flatMap((g) => g.rows).filter((r) => ['damage', 'toughness', 'maxHp', 'critChance', 'attackSpeed', 'armor'].includes(r.id));
+  const better = [...runFinds(ui.app), ...c.inventory].filter((i) => isBetter(ui.app.profile, c, i)).length, risk = stakes(ui.app), groups = statSheet(ui.app.profile, c), rows = groups.flatMap((g) => g.rows).filter((r) => ['damage', 'toughness', 'maxHp', 'critChance', 'attackSpeed', 'armor'].includes(r.id));
   const sets = new Map(Object.values(c.equipment).filter((i) => i?.setId).map((i) => [i!.setId!, describeItem(i!, c).set!]));
-  return h('div.detail-empty.scroll', { 'data-keep': 'overview' }, h('h3', 'Deine Ausrüstung'),
-    better ? h('div.better-note', icon('arrow'), h('span', better === 1 ? 'Ein Fund im Gepäck ist stärker als dein Getragenes.' : `${better} Funde sind stärker als dein Getragenes.`), btn(ui, 'Ansehen', on.showBetter, { tone: 'quiet', fk: 'better' })) : null,
+  return h('div.detail-empty.scroll', { 'data-keep': 'overview' }, h('h3', 'Deine Ausrüstung', blessed(ui) ? h('small', ' ohne Segen') : null),
+    better ? h('div.better-note', icon('arrow'), h('span', better === 1 ? 'Ein Stück ist stärker als dein Getragenes.' : `${better} Stücke sind stärker als dein Getragenes.`), btn(ui, 'Ansehen', on.showBetter, { tone: 'quiet', fk: 'better' })) : null,
+    risk ? h('p.run-note', icon('flag'), stakesText(risk)) : null,
     h('dl.mini-stats', rows.map((r) => [h('dt', r.label), h('dd', r.text)])),
     [...sets.values()].map((s) => h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)), h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', nbsp(b.text))))))),
     h('p.dim.how', `Wähle einen Gegenstand zum Vergleichen. ${{ touch: 'Zweimal antippen', mouse: 'Ein Doppelklick', gamepad: 'Nochmaliges Bestätigen' }[ui.input.device ?? 'mouse']} legt ihn an.`));
@@ -55,12 +73,13 @@ export function overview(ui: Ui, slot: EquipSlot | null, fitting: number, on: De
 
 /** Sammelauswahl mit Ertrag. */
 export function multiDetail(ui: Ui, items: ItemInstance[], on: DetailHooks): Child {
-  const y = yieldOf(items), n = items.length;
+  const y = yieldOf(items), n = items.length, c = ui.app.character!, better = items.filter((i) => isBetter(ui.app.profile, c, i));
   return [
     h('div.multi-sum.scroll', { 'data-keep': 'multi' }, h('header.multi-head', h('h3', n ? `${n} ausgewählt` : 'Nichts ausgewählt'), n ? btn(ui, 'Leeren', () => on.pick(null), { tone: 'ghost', cls: 'quiet', fk: 'multi-clear' }) : null),
       h('div.quick', h('span', 'Alle bis'), h('div.gems', RARITIES.map((r) => rarityGem(ui, r, false, `Alle bis ${RARITY_NAME[r]} auswählen`, () => on.pick(r))))),
       h('ul.rar-count', RARITIES.map((r) => [r, items.filter((i) => i.rarity === r).length] as const).filter(([, k]) => k).map(([r, k]) => h('li', { style: `--r:${RARITY_COLOR[r]}` }, h('i.rgem', rarityMark(r)), h('b', k), RARITY_NAME[r]))),
-      n ? null : h('p.dim', 'Wähle einzelne Gegenstände oder alle bis zu einer Seltenheit. Gesperrtes bleibt verschont.')),
+      better.length ? h('p.multi-warn', icon('warn'), better.length === 1 ? `${better[0]!.name} ist stärker als dein Getragenes.` : `${better.length} davon sind stärker als dein Getragenes.`) : null,
+      n ? null : h('p.dim', 'Wähle einzelne Stücke oder alle bis zu einer Seltenheit. Gesperrtes und alles, was stärker ist als dein Getragenes, bleibt dabei liegen.')),
     h('footer.detail-foot', h('div.yields', yieldBtn(ui, 'Zerlegen', 'salvage', n ? costRow(y.salvage) : null, 'multi-salvage', !n, () => on.salvage(items)), yieldBtn(ui, 'Verkaufen', 'gold', n ? costRow({ gold: y.gold }) : null, 'multi-sell', !n, () => on.sell(items)))),
   ];
 }

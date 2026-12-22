@@ -45,8 +45,9 @@ export const unequip = (slot: EquipSlot): MetaAction => (_p, c) => {
   delete c.equipment[slot]; c.inventory.push(it); return done();
 };
 export const toggleLock = (uid: string): MetaAction => (_p, c) => { const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); at.item.locked = !at.item.locked; return done(at.item.locked ? 'Gesperrt' : 'Entsperrt'); };
-/** Entfernt die Neu-Markierung; `'*'` gilt für das ganze Gepäck. */
-export const markSeen = (uid: string): MetaAction => (_p, c) => {
+/** Entfernt die Neu-Markierung; `'*'` gilt für das ganze Gepäck, eine Liste für genau diese Stücke. */
+export const markSeen = (uid: string | readonly string[]): MetaAction => (_p, c) => {
+  if (typeof uid !== 'string') { for (const i of c.inventory) if (uid.includes(i.uid)) i.isNew = false; return done(); }
   if (uid === '*') { for (const i of c.inventory) i.isNew = false; return done(); }
   const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); at.item.isNew = false; return done();
 };

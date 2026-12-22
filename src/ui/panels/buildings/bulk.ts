@@ -6,6 +6,7 @@ import { h, type Child } from '../../core/dom';
 import { btn, empty } from '../../core/widgets';
 import { itemCell } from '../itemview';
 import { actBar, detail, split } from './shared';
+import { isBetter } from '../hero/better';
 import { byWorth, precious, someOf, toggleRarity } from './goods';
 
 export interface BulkOpts {
@@ -13,19 +14,19 @@ export interface BulkOpts {
   /** Warnung in der Rückfrage, z. B. „Zerlegtes kehrt nicht zurück.“ */ warn: string; emptyText: string;
 }
 export function bulkPane(ui: Ui, redraw: () => void, o: BulkOpts): () => Child {
-  let chosen = new Set<string>();
+  let chosen = new Set<string>(); const better = (i: ItemInstance) => !!ui.app.character && isBetter(ui.app.profile, ui.app.character, i);
   const go = async (items: ItemInstance[]) => {
     // Wie im Inventar: Nachfragen, sobald Kostbares dabei ist oder mehr als ein Stück geht.
-    const fine = precious(items), one = items.length === 1; if ((fine.length || !one) && !(await ui.confirm({ title: `${one ? items[0]!.name : items.length + ' Gegenstände'} ${o.verb.toLowerCase()}?`, text: `${fine.length && !one ? `Darunter Kostbares: ${someOf(fine.map((i) => i.name + (i.upgrade ? ` +${i.upgrade}` : '')), 3)}.\n` : ''}${o.warn}`, yes: o.verb, danger: fine.length > 0 }))) return;
+    const fine = [...new Set([...items.filter(better), ...precious(items)])], one = items.length === 1; if ((fine.length || !one) && !(await ui.confirm({ title: `${one ? items[0]!.name : items.length + ' Gegenstände'} ${o.verb.toLowerCase()}?`, text: `${fine.length && !one ? `Darunter Kostbares: ${someOf(fine.map((i) => i.name + (i.upgrade ? ` +${i.upgrade}` : '')), 3)}.\n` : ''}${o.warn}`, yes: o.verb, danger: fine.length > 0 }))) return;
     ui.act(o.run(items.map((i) => i.uid)), undefined, o.key === 'trade' ? 'trade' : 'equip');
   };
   return () => {
     const bag = [...(ui.app.character?.inventory ?? [])].sort(byWorth); chosen = new Set(bag.filter((i) => chosen.has(i.uid) && !i.locked).map((i) => i.uid)); const items = bag.filter((i) => chosen.has(i.uid));
     if (!bag.length) return empty('bag', 'Dein Gepäck ist leer', o.emptyText);
     const pick = (i: ItemInstance) => { if (i.locked) return ui.toast('Gesperrt. Öffne das Schloss im Inventar, um es freizugeben.'); if (!chosen.delete(i.uid)) chosen.add(i.uid); ui.click(); redraw(); };
-    const quick = RARITIES.filter((r) => bag.some((i) => i.rarity === r)).map((r) => { const free = bag.filter((i) => i.rarity === r && !i.locked), on = free.length > 0 && free.every((i) => chosen.has(i.uid)); return h('button.bl-chip.bl-rar', { type: 'button', style: `--r:${RARITY_COLOR[r]}`, 'aria-pressed': String(on), disabled: !free.length, 'data-fk': 'q-' + r, onclick: () => { ui.click(); chosen = toggleRarity(chosen, bag, r); redraw(); } }, h('span', RARITY_NAME[r]), h('b', free.length)); });
+    const quick = RARITIES.filter((r) => bag.some((i) => i.rarity === r)).map((r) => { const free = bag.filter((i) => i.rarity === r && !i.locked && !better(i)), on = free.length > 0 && free.every((i) => chosen.has(i.uid)); return h('button.bl-chip.bl-rar', { type: 'button', style: `--r:${RARITY_COLOR[r]}`, 'aria-pressed': String(on), disabled: !free.length, 'data-fk': 'q-' + r, onclick: () => { ui.click(); chosen = toggleRarity(chosen, bag, r, better); redraw(); } }, h('span', RARITY_NAME[r]), h('b', free.length)); });
     return split([h('div.bl-quick', quick), h('div.bl-grid.scroll', { 'data-keep': o.key + '-bag' }, h('div.bl-cells', bag.map((i) => itemCell(ui, i, { selected: chosen.has(i.uid), fk: i.uid, onclick: () => pick(i) }))))],
-      items.length ? detail(o.key, [h('h3.bl-count', items.length === 1 ? '1 Gegenstand gewählt' : `${items.length} Gegenstände gewählt`), h('ul.bl-names', items.map((i) => h('li', { style: `--r:${RARITY_COLOR[i.rarity]}` }, i.name + (i.upgrade ? ` +${i.upgrade}` : '')))), o.preview(items)],
+      items.length ? detail(o.key, [h('h3.bl-count', items.length === 1 ? '1 Gegenstand gewählt' : `${items.length} Gegenstände gewählt`), h('ul.bl-names', items.map((i) => h('li', { style: `--r:${RARITY_COLOR[i.rarity]}` }, i.name + (i.upgrade ? ` +${i.upgrade}` : ''), better(i) ? h('small.good', ' stärker als deins') : null))), o.preview(items)],
         actBar(ui, { label: o.verb, icon: o.icon, danger: precious(items).length > 0, run: () => void go(items), note: btn(ui, 'Abwählen', () => { chosen.clear(); redraw(); }, { tone: 'ghost', cls: 'quiet', fk: 'clear' }) })) : o.idle);
   };
 }

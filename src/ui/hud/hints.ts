@@ -26,7 +26,7 @@ const TEXT: Record<HintId, [Say, string | ((n: Now) => string)]> = {
   block: [(k, _m, n) => [k('guard'), n.shield ? ' hebt den Schild. Kurz vor dem Treffer pariert er und wirft Geschosse zurück' : ' hebt die Deckung. Kurz vor dem Treffer pariert sie den ganzen Schlag'], (n) => (n.shield ? 'Halte den Schild. Kurz vor dem Treffer gehoben, pariert er und wirft Geschosse zurück' : 'Halte die Deckung. Kurz vor dem Treffer gehoben, pariert sie den ganzen Schlag')],
   revive: [(k, _m, n) => [n.who ? `${n.who} ist gefallen. Eile hin und halte ` : 'Dein Gefährte ist gefallen. Geh zu ihm und halte ', k('interact')], (n) => (n.near ? 'Halte unten „Aufrichten“ gedrückt' : n.who ? `${n.who} ist gefallen. Eile zu Hilfe` : 'Dein Gefährte ist gefallen. Geh zu ihm')],
   ultimate: [(k) => ['Die Eclipse ist bereit: ', k('ultimate')], 'Eclipse bereit: Tippe auf die schwarze Sonne'],
-  inventory: [(k) => ['Neue Beute. ', k('inventory'), ' öffnet dein Gepäck'], 'Neue Beute: Dein Gepäck ist oben rechts'],
+  inventory: [(k) => ['Fundstücke kannst du sofort anlegen: ', k('inventory')], 'Fundstücke kannst du sofort anlegen: Tasche oben rechts'],
   map: [(k) => [k('map'), ' zeigt die Karte. Ein Tipp darauf markiert einen Ort'], 'Tippe auf die kleine Karte, um sie zu öffnen'],
   target: [(k) => [k('lockTarget'), ' legt dein Ziel fest'], 'Tippe einen Gegner an, um ihn als Ziel festzuhalten'],
   mark: [(k) => [k('ping'), ' zeigt den anderen eine Stelle'], (n) => `Halte ${n.side === 'links' ? 'rechts' : 'links'} im Bild auf freien Boden, um eine Stelle zu zeigen`],
