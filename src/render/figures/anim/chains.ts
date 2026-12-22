@@ -123,11 +123,11 @@ export class ChainSim {
    * Ebenso legt sich ein Glied, das in den Boden ragte, flach auf ihn. Die Körpergrenze geht vor: In der Rolle taucht der Umhang lieber kurz unter den Boden, als durch den Leib gedrückt zu werden.
    */
   private hold(s: Sim, x: Float64Array, scale: number, floor: number) {
-    const { n, len, d, m, rest, low } = s, near = !!s.def.radial, tame = s.def.lift ? Math.cos(s.def.lift) : 0, dx = d[0]!, dy = d[1]!, dz = d[2]!;
+    const { n, len, d, m, rest, low } = s, near = !!s.def.radial, tame = s.def.lift ? Math.cos(s.def.lift) : 0, dx = d[0]!, dy = d[1]!, dz = d[2]!, ground = Math.min(floor, x[1]!); // taucht beim Abrollen schon die Aufhängung unter, gilt ihre Höhe: sonst klappte der Stoff mit einem Schlag um
     for (let i = 0, j = 3; i < n; i++, j += 3) {
       const px = x[j - 3]!, py = x[j - 2]!, pz = x[j - 1]!, L = len[i]! * scale; let cx = x[j]! - px, cy = x[j + 1]! - py, cz = x[j + 2]! - pz; const k = L / (Math.sqrt(cx * cx + cy * cy + cz * cz) || 1); cx *= k; cy *= k; cz *= k;
       if (tame && cy > -tame * L) { const w = Math.sqrt((L * L * (1 - tame * tame)) / (cx * cx + cz * cz || 1)); cx *= w; cy = -tame * L; cz *= w; }
-      if (py + cy < floor) { cy = Math.min(L, floor - py); const h = Math.sqrt(cx * cx + cz * cz), q = Math.sqrt(Math.max(0, L * L - cy * cy)); if (h > 1e-6) { cx *= q / h; cz *= q / h; } else { cx = q; cz = 0; } }
+      if (py + cy < ground) { cy = Math.min(L, ground - py); const h = Math.sqrt(cx * cx + cz * cz), q = Math.sqrt(Math.max(0, L * L - cy * cy)); if (h > 1e-6) { cx *= q / h; cz *= q / h; } else { cx = q; cz = 0; } }
       if (near) {
         const rx = rest[j]!, ry = rest[j + 1]!, rz = rest[j + 2]!, out = cx * dx + cy * dy + cz * dz, least = low[i + 1]! * scale + (m[0]! * rx + m[3]! * ry + m[6]! * rz + m[9]! - px) * dx + (m[1]! * rx + m[4]! * ry + m[7]! * rz + m[10]! - py) * dy + (m[2]! * rx + m[5]! * ry + m[8]! * rz + m[11]! - pz) * dz;
         if (out < least) { const to = Math.min(L, least); let ux = cx - dx * out, uy = cy - dy * out, uz = cz - dz * out; const q = Math.sqrt(Math.max(0, L * L - to * to)) / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= q; uy *= q; uz *= q; cx = ux + dx * to; cy = uy + dy * to; cz = uz + dz * to; }
