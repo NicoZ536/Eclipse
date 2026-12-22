@@ -83,7 +83,8 @@ export class Nav {
   // ------------------------------------------------------------ Flussfelder
   /** Feld zum Ziel. `key` > 0 bezeichnet ein bewegtes Ziel (Akteur-ID); leicht veraltete Felder werden weiterverwendet. */
   private field(x: number, z: number, cls: number, key: number): Field | null {
-    const gx = Math.floor(x), gz = Math.floor(z); if (gx < 0 || gz < 0 || gx >= this.w || gz >= this.h) return null;
+    let gx = Math.floor(x), gz = Math.floor(z); if (gx < 0 || gz < 0 || gx >= this.w || gz >= this.h) return null;
+    if (this.clear[gz * this.w + gx]! < 0.2) { const o = this.nearestOpen(gx, gz); if (!o) return null; gx = o[0]; gz = o[1]; }
     const goal = gz * this.w + gx, k = key || -goal - 1;
     let f = this.fields.find((e) => e.key === k && e.cls === cls);
     if (f && f.version === this.version && (f.goal === goal || (this.tick - f.built < REBUILD_TICKS && Math.abs(f.gx - gx) + Math.abs(f.gz - gz) < 5))) { f.used = this.tick; return f; }
@@ -94,6 +95,15 @@ export class Nav {
     }
     f.goal = goal; f.gx = gx; f.gz = gz; f.built = f.used = this.tick; f.version = this.version; this.built++; this.rebuilds++;
     this.flood(f); return f;
+  }
+  /** Ziel liegt in Fels oder Hindernis: nächste freie Zelle am Rand nehmen. */
+  private nearestOpen(gx: number, gz: number): [number, number] | null {
+    let best: [number, number] | null = null, bd = Infinity;
+    for (let r = 1; r <= 7 && !best; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const x = gx + dx, z = gz + dz; if (x < 0 || z < 0 || x >= this.w || z >= this.h || this.clear[z * this.w + x]! < CLASSES[0]!) continue;
+      const d = dx * dx + dz * dz; if (d < bd) { bd = d; best = [x, z]; }
+    }
+    return best;
   }
   private flood(f: Field) {
     const { w, h, clear, buckets } = this, need = CLASSES[f.cls]!, cost = f.cost, max = REACH * 10; cost.fill(INF); for (const b of buckets) b.length = 0;
