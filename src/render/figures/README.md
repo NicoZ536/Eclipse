@@ -2,15 +2,18 @@
 
 `models/*.ts` baut je Figur ein `FigureModel` (Geometrie + Skelett + Haltung). `figure.ts` bewegt es, `status.ts` zeigt Zustände. Referenz für Qualität und Aufbau: `models/guardian.ts`.
 
-## Bildstil: handkolorierter Kupferstich (verbindlich, siehe docs/ARCHITECTURE.md)
-3D, aber wie gestochen und mit wenig Aquarell koloriert. `core/material.ts` übernimmt Schraffur, Tuscherand, Verschattung; Modelle liefern Form, Farbe und Linienrichtung.
-- **Große klare Formen, starke Umrisse, Binnenzeichnung durch Schichten.** Jede Kante zwischen Teilen bekommt automatisch eine Tuschelinie: übereinanderliegende Platten, Tuchlagen, Riemen, Fransen, Federn zeichnen das Bild. Viele winzige Teile verschmieren dagegen zu Schwarz.
-- **Dunkelheit kommt aus Schraffur, nicht aus Farbe.** Farben werden automatisch aufgehellt und entsättigt (`washColor`; Reihenfolge der Tonwerte bleibt, `raw: true` nimmt den Ton unverändert, fast Schwarzes bleibt schwarz und eignet sich nur für Höhlungen). Dunkle Gestalten: mittlere Grundfarbe plus viel Schatten/Falten, nicht schwarze Farbe.
-- Palette: Pergament, Knochen, Stahlgrau, verwaschene Tinte, Moosgrau, Leder. Kräftig nur Bedeutungsträger: Mondblau, Eclipse-Violett, Glut-Gold, Türkis der Seelen, als `glow` (unschraffiert).
-- `metal` erzeugt harte Glanzbänder (Papierweiß gegen Schraffur). `shade` (loft, cloth, vert) wirkt auf das Licht: < 1 erzeugt mehr Schraffur – Falten, Muskeln, Rippen, Risse damit zeichnen.
-- `hatch` je Teil = Linienwinkel in der Fläche: 0 längs (Stofffall, Haar, Holzmaserung), π/2 quer um den Körper (Muskeln, Platten). Standard: Körper/Platten quer, Tuch längs. Wechselnde Winkel zwischen benachbarten Teilen trennen sie wie im Stich.
-- **Von oben erkennbar:** Bedeutungs- bzw. Spielerfarbe (`tint`) gehört auf große, von schräg oben sichtbare Flächen (Umhang ab Schulter, Schulterkappe `cap`, Kapuze, Helmbusch). Bei Spielgröße blendet das Material feine Schraffur zu flachem Tonwert über; dort zählen nur Farbfläche und Umriss.
-- `line: false` nimmt den Tuscherand weg (Risse, sehr kleine Teile). Geister: `ghost: true`, `spirit: '#5fd8c8'` (Linienfarbe).
+## Bildstil (verbindlich: docs/GRAFIKSTIL.md, docs/GRAFIKSTIL-UMSETZUNG.md)
+Handkolorierter Kupferstich. `core/material.ts` übernimmt Tuschekontur, zwei Lichtstufen mit Halbton, Schraffur bzw. Punktierung, violette Schatten, Koronakante (Gold, Richtung Sonne links oben) und gebackene Verschattung. Modelle liefern Form, Farbe, Linienrichtung.
+- **Eine Großform, zwei bis drei mittlere Formen, wenige Details. Nie symmetrisch, nie ganz gerade:** jede Figur hat etwas nur auf einer Seite. Viele winzige Teile verschmieren zu Schwarz.
+- **Kopf, Schultern, Rücken, Waffe tragen die Silhouette** (Kamera 55° von oben). Bedeutungs- bzw. Spielerfarbe (`tint`) auf große, von oben sichtbare Flächen: Umhang ab Schulter, Schulterkappe (`cap`), Kapuze, Helm. Waffen etwas größer als glaubwürdig.
+- **Farben** gedämpft (unter 65 % Sättigung), nie reines Schwarz oder Weiß als Fläche. `washColor` hellt auf und entsättigt automatisch (Reihenfolge der Tonwerte bleibt, `raw: true` = Ton unverändert). Dunkle Gestalten dürfen dunkel sein, brauchen aber sichtbare Schraffur, eine helle Zone und die Goldkante.
+- **Leuchten** (`glow`) sparsam: Koronagold `#ffd58a`, Seelentürkis `#44e6cf`, Eclipse-Violett `#a35cff`, Glut `#ff6a14`, Mondblau. **Kein Rot** an Figuren, Rot heißt gegnerischer Angriff.
+- **Gegner:** heller Lesepunkt am Kopf (Knochenmaske `#e4d8ba`), dunkler Körper mit innerem Leuchten (Augen, Rippen, Risse, Herz), Material ihres Gebiets. **Bosse:** eine einzige große Lichtquelle als Blickfang, Gestalt ändert sich sichtbar je Phase.
+- `stipple: true` (in `skin()` und `stone()` enthalten): punktierte statt schraffierte Schatten für Haut, Fell, Stein, Moos, Laub. `metal` erzeugt harte Glanzbänder; sparsam, Mattes überwiegt.
+- `hatch` je Teil = Linienwinkel in der Fläche: 0 längs (Stofffall, Haar, Holz), π/2 quer (Muskeln, Platten). Wechselnde Winkel trennen Nachbarteile. `shade` < 1 (loft, cloth, vert) = mehr Schatten: Falten, Rippen.
+- `line: false` nimmt den Tuscherand weg. Geister: `ghost: true`, `spirit`. `rim`: dauerhaft farbiger Umriss.
+- Größen: Held ca. 2 m, kleine Gegner ca. 1,5 m, Bosse nach Skalierung 5–7 m. `size` am Modell skaliert die Darstellung zusätzlich zu `actor.scale`.
+- Abnahme bei 852 × 393 Punkten, dreifacher Pixeldichte: `node …/shot.mjs bild.png "id=…&view=game" --size 852x393 --dpr 3`, dann Figur ausschneiden.
 
 ## Ablauf eines Modells
 1. `const rig = bipedRig(body({ … }))` (Proportionen in Metern) oder `quadRig(spec)`; danach Ketten für Tuch/Haar/Schwanz (`capeChains`, `skirtChains`, `rig.chain(name, parent, punkte, { stiff, gravity, drag, pad })`) und starre Zusatzknochen (`rig.bone('x_kristall', 'chest', [x,y,z])`, Name mit `x_` beginnen). Alles **vor** dem Zeichnen anlegen.
@@ -34,7 +37,7 @@ Knochen Zweibeiner: hips spine chest neck head shL armL foreL handL wpnL (…R) 
 - Hände: `R/L` = Ziel relativ zur Schulter in Armlängen im Brustsystem, `dR/dL` = Waffenrichtung. Drehungen `[nicken, gieren, rollen]`, + = nach vorn, nach links.
 - `opts.hover` > 0: schwebt (Stil `float`, keine Schritte). `opts.digi`: Beine nach hinten geknickt.
 - `gait`: swing, swingR, lean, sway, lift, stride, bob, limp.
-- `extra(c)`: eigene Bewegung je Bild für Zusatzknochen: `c.S.p[i]`, `c.S.q[i]`, `c.S.s[i]` (Lage, Drehung, Größe im Modellraum, zuvor starr vom Elternknochen übernommen), Zeit `c.t`, Bossphase `c.phase`, Clip `c.clip`, `c.u`. Nichts allokieren.
+- `extra(c)`: eigene Bewegung je Bild für Zusatzknochen: `c.S.p[i]`, `c.S.q[i]`, `c.S.s[i]` (Lage, Drehung, Größe im Modellraum, zuvor starr vom Elternknochen übernommen), Zeit `c.t`, Bossphase `c.phase`, Richtung zur Kamera `c.view`, Clip `c.clip`, `c.u`. Nichts allokieren.
 
 ## Ansehen
 `node src/render/figures/shot.mjs ziel.png "id=guardian&t=0.5&view=close" ziel2.png "…"` – Parameter in `dev.ts`: `view=close|front|side|back|game|top`, `weapon`, `tier`, `wt`, `tint`, `clip`, `t`, `phase`, `h` (Bildhöhe in m), `cy`, `zoom`, `bg=light` (Pergament), `mag=4` (Bildmitte pixelgenau vergrößert, zusammen mit `view=game` = echtes Spielbild), `sheet=attack1,run&n=8` (Bilderbogen), `lineup=a,b,c&gap=1.6`, `status=burn`, `elite=volatile`. Interaktiv: `npm run dev` → `/figures.html`.

@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import type { Rig, V3 } from './rig';
 import { bakeOcclusion } from './occlusion';
 
-import { HULL } from './material';
+import { HULL, STIPPLE } from './material';
 
 /** Oberflächenwerte: Metall (harte Glanzbänder), Rauheit (ohne Wirkung im Stich), Leuchten, Anteil der Spielerfarbe. */
 export interface Mat { metal?: number; rough?: number; glow?: number; tint?: number }
 export interface Paint extends Mat {
   /** Grundfarbe */ c: string | number; /** zweite Farbe am Ende des Verlaufs (v = 1) */ c2?: string | number;
-  /** Fleckigkeit 0..1 */ noise?: number; /** Verschattung backen (Standard ja) */ ao?: boolean; /** Farbton unverändert übernehmen statt für den Stich aufzuhellen */ raw?: boolean;
+  /** Fleckigkeit 0..1 */ noise?: number; /** Verschattung backen (Standard ja) */ ao?: boolean; /** Farbton unverändert übernehmen statt für den Stich aufzuhellen */ raw?: boolean; /** Schatten punktiert statt schraffiert (Haut, Fell, Stein, Moos) */ stipple?: boolean;
 }
 export type Skin = string | string[] | ((x: number, y: number, z: number, u: number, v: number) => (string | number)[]);
 export interface PartOpt { skin: Skin; /** Knickwinkel in Grad, darunter wird geglättet */ crease?: number; /** wirft keine gebackene Verschattung */ noOcc?: boolean; /** Linienwinkel der Schraffur in Flächenkoordinaten: 0 = Linien längs (Stofffall), π/2 = quer (um den Körper) */ hatch?: number; /** Tuscherand (Standard ja) */ line?: boolean }
@@ -27,10 +27,10 @@ const hi = (x: number, y: number, z: number) => { let h = Math.imul(x, 374761393
 const colors = new Map<string | number, THREE.Color>();
 const HSL = { h: 0, s: 0, l: 0 };
 /** Bedeutungsfarbe (Klasse, Partner): kräftiger als die übrige Kolorierung */
-export function tintColor(c: string): THREE.Color { const v = new THREE.Color(c); v.getHSL(HSL, THREE.SRGBColorSpace); return v.setHSL(HSL.h, Math.min(1, HSL.s * 0.95), 0.32 + 0.5 * HSL.l, THREE.SRGBColorSpace); }
+export function tintColor(c: string): THREE.Color { const v = new THREE.Color(c); v.getHSL(HSL, THREE.SRGBColorSpace); return v.setHSL(HSL.h, Math.min(0.64, HSL.s), 0.3 + 0.5 * HSL.l, THREE.SRGBColorSpace); }
 /** Kolorierung wie Aquarell über Tusche: heller und entsättigt, Reihenfolge der Tonwerte bleibt. Fast Schwarzes bleibt schwarz. */
 export function washColor(c: string | number, raw = false): THREE.Color {
-  const k = raw ? c + '!' : c; let v = colors.get(k); if (v) return v; v = new THREE.Color(c); if (!raw) { v.getHSL(HSL, THREE.SRGBColorSpace); if (HSL.l > 0.075) v.setHSL(HSL.h, HSL.s * (HSL.s > 0.5 ? 0.52 : 0.66), 0.4 + 0.52 * HSL.l, THREE.SRGBColorSpace); } colors.set(k, v); return v;
+  const k = raw ? c + '!' : c; let v = colors.get(k); if (v) return v; v = new THREE.Color(c); if (!raw) { v.getHSL(HSL, THREE.SRGBColorSpace); if (HSL.l > 0.075) v.setHSL(HSL.h, HSL.s * (HSL.s > 0.5 ? 0.58 : 0.72), 0.25 + 0.66 * HSL.l, THREE.SRGBColorSpace); } colors.set(k, v); return v;
 }
 /** weiches 3D-Rauschen 0..1 */
 export function noise3(x: number, y: number, z: number): number {
@@ -103,7 +103,7 @@ export class Sculpt {
     const w = this.tmp.set(p[0], p[1], p[2]).applyMatrix4(this.m), n = paint.noise ?? 0.16;
     const raw = paint.raw || !!paint.glow; col.copy(washColor(paint.c, raw)); if (paint.c2 !== undefined) col.lerp(washColor(paint.c2, raw), Math.min(1, Math.max(0, v)) * 0.85);
     const k = 1 + n * (noise3(w.x * 7 + 7, w.y * 7, w.z * 7) - 0.5) * 0.8;
-    this.pos.push(w.x, w.y, w.z); this.col.push(col.r * k, col.g * k, col.b * k); this.shade.push(shade); if (h) this.hat.push(h[0], h[1], h[2]); else this.hat.push(w.x * 0.8 + w.z * 0.6, w.y * 1.0 + w.z * 0.15 + w.x * 0.1, 1.4);
+    this.pos.push(w.x, w.y, w.z); this.col.push(col.r * k, col.g * k, col.b * k); this.shade.push(shade); const st = paint.stipple ? STIPPLE : 0; if (h) this.hat.push(h[0], h[1], h[2] + st); else this.hat.push(w.x * 0.8 + w.z * 0.6, w.y * 1.0 + w.z * 0.15 + w.x * 0.1, 1.4 + st);
     this.mat.push(paint.metal ?? 0, 0, paint.glow ?? 0, paint.tint ?? 0); this.ao.push(paint.ao === false || paint.glow ? 0 : 1);
     this.weights(skin, w.x, w.y, w.z, u, v); return this.pos.length / 3 - 1;
   }

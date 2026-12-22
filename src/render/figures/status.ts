@@ -8,7 +8,7 @@ import { damp } from '../../core/math';
 import { EliteMods } from '../../sim/registry';
 import type { RiggedFigure } from './figure';
 
-const ELITE_COLOR: Record<EliteModId, string> = { volatile: '#ff7a2f', summoner: '#9a6bff', defiler: '#7fd13b', mender: '#4fe0a0', frenzied: '#ff3b4e', shielded: '#6fb7ff', swift: '#f4e06a', vampiric: '#d4245c', frostbound: '#7fe3ff', stormcharged: '#a9b4ff' };
+const ELITE_COLOR: Record<EliteModId, string> = { volatile: '#ff7a2f', summoner: '#9a6bff', defiler: '#7fd13b', mender: '#4fe0a0', frenzied: '#ff7a3a', shielded: '#6fb7ff', swift: '#f4e06a', vampiric: '#c04a9a', frostbound: '#7fe3ff', stormcharged: '#a9b4ff' };
 const eliteColor = (id: EliteModId) => EliteMods.find(id)?.color ?? ELITE_COLOR[id];
 type OverlayKind = 'flame' | 'shield' | 'ice' | 'aura';
 const geos = new Map<OverlayKind, THREE.BufferGeometry>();
@@ -34,9 +34,9 @@ const FS: Record<OverlayKind, string> = {
 function overlayMaterial(k: OverlayKind, color: string) { return new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color(color) }, uInk: engraveUniforms.uInk }, vertexShader: VS, fragmentShader: `uniform float uT, uA; uniform vec3 uC, uInk; varying vec2 vUv; varying vec3 vN, vV, vP; ${NOISE} void main(){ ${FS[k]} \n#include <colorspace_fragment>\n }`, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); }
 
 /** Schleierfarbe je Zustand (Anteil 0..1); spätere gewinnen */
-const WASH: Partial<Record<StatusId, [string, number]>> = { bleed: ['#a01626', 0.28], weaken: ['#4a3a66', 0.35], curse: ['#5a2a80', 0.45], chill: ['#7fc4f0', 0.45], wet: ['#3b6c92', 0.35], burn: ['#ff7430', 0.4], poison: ['#6fc93a', 0.55], shock: ['#b9c4ff', 0.3], enrage: ['#ff3a2a', 0.45], stun: ['#d8c890', 0.12] };
+const WASH: Partial<Record<StatusId, [string, number]>> = { bleed: ['#7a3040', 0.28], weaken: ['#4a3a66', 0.35], curse: ['#5a2a80', 0.45], chill: ['#7fc4f0', 0.45], wet: ['#3b6c92', 0.35], burn: ['#ff7430', 0.4], poison: ['#6fc93a', 0.55], shock: ['#b9c4ff', 0.3], enrage: ['#ff8a2a', 0.45], stun: ['#d8c890', 0.12] };
 /** Umrissfarbe je Zustand und Breitenfaktor */
-const RIM: Partial<Record<StatusId, [string, number]>> = { burn: ['#ff8a3a', 1.7], poison: ['#7fe03a', 1.6], shock: ['#dfe6ff', 2.2], mark: ['#ff4f6a', 2], vulnerable: ['#ff6a4a', 1.5], soulbind: ['#3fe8b8', 1.9], taunt: ['#ffb84a', 1.6], invulnerable: ['#ffe9a0', 2.3], haste: ['#7ff0cc', 1.5], regen: ['#6aeb98', 1.5], fortify: ['#8fc0ff', 1.8], empower: ['#ffb060', 1.8], enrage: ['#ff3a2a', 2.2], invisible: ['#9a7bff', 1.6], freeze: ['#c8f0ff', 1.8] };
+const RIM: Partial<Record<StatusId, [string, number]>> = { burn: ['#ff8a3a', 1.7], poison: ['#7fe03a', 1.6], shock: ['#dfe6ff', 2.2], mark: ['#ff6ad0', 2], vulnerable: ['#ffc04a', 1.5], soulbind: ['#3fe8b8', 1.9], taunt: ['#ffb84a', 1.6], invulnerable: ['#ffe9a0', 2.3], haste: ['#7ff0cc', 1.5], regen: ['#6aeb98', 1.5], fortify: ['#8fc0ff', 1.8], empower: ['#ffb060', 1.8], enrage: ['#ff7a1a', 2.2], invisible: ['#9a7bff', 1.6], freeze: ['#c8f0ff', 1.8] };
 
 export class StatusVisuals {
   private overlays = new Map<OverlayKind, { m: THREE.Mesh; a: number }>(); private base: THREE.Color | null; private c = new THREE.Color(); private elite = 0;
