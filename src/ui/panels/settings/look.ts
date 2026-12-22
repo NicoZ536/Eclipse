@@ -1,0 +1,34 @@
+import type { QualityChoice } from '../../../contracts/meta';
+import type { Ui } from '../../core/ctx';
+import { h, setText } from '../../core/dom';
+import { btn } from '../../core/widgets';
+import type { Page } from './folio';
+import { choiceField, group, percent, sliderField, toggleField } from './fields';
+
+const TIER = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' } as const;
+
+export function graphicsPage(ui: Ui): Page {
+  const live = h('p.set-note'), quality = choiceField<QualityChoice>(ui, 'Bildqualität', 'Automatisch misst dein Gerät und passt sich an.', [{ id: 'auto', label: 'Auto' }, { id: 'low', label: 'Niedrig' }, { id: 'medium', label: 'Mittel' }, { id: 'high', label: 'Hoch' }], (s) => s.quality, (s, v) => { s.quality = v; });
+  const picture = group('Bild', [quality, toggleField(ui, 'Bildrate anzeigen', undefined, (s) => s.showFps, (s, v) => { s.showFps = v; }),
+    sliderField(ui, 'Kameraabstand', 'Im Spiel auch über Mausrad oder zwei Finger.', { min: 0.75, max: 1.35, step: 0.05, show: percent }, (s) => s.cameraZoom, (s, v) => { s.cameraZoom = v; })], undefined, live);
+  const motion = group('Kampfgefühl', [toggleField(ui, 'Schadenszahlen', undefined, (s) => s.damageNumbers, (s, v) => { s.damageNumbers = v; }),
+    sliderField(ui, 'Kamerabeben', 'Erschütterung bei schweren Treffern.', { min: 0, max: 1.5, step: 0.1, show: (v) => (v ? percent(v) : 'Aus') }, (s) => s.shake, (s, v) => { s.shake = v; }),
+    toggleField(ui, 'Weniger Bewegung', 'Beruhigt Kamera, Übergänge und Texte.', (s) => s.reducedMotion, (s, v) => { s.reducedMotion = v; })]);
+  let t = 0; const measure = () => { const p = ui.render.perf; setText(live, `Gerade: ${TIER[p.tier]}, ${Math.round(p.fps)} Bilder pro Sekunde`); }; measure();
+  return { el: h('div.set-cols', picture.el, motion.el), sync: () => { picture.sync(); motion.sync(); }, frame: (dt) => { if ((t += dt) > 0.5) { t = 0; measure(); } } };
+}
+
+export function soundPage(ui: Ui): Page {
+  const vol = (label: string, key: 'master' | 'music' | 'sfx' | 'voice', hint?: string) => sliderField(ui, label, hint, { min: 0, max: 1, step: 0.05, show: (v) => (v ? percent(v) : 'Aus'), done: () => { if (key === 'sfx' || key === 'master') ui.audio.ui('success'); } }, (s) => s.volume[key], (s, v) => { s.volume[key] = v; });
+  const g = group('Lautstärke', [toggleField(ui, 'Stumm', 'Schweigt vollständig, die Regler bleiben stehen.', (s) => s.muted, (s, v) => { s.muted = v; }), vol('Gesamt', 'master'), vol('Musik', 'music'), vol('Klänge', 'sfx', 'Treffer, Schritte, Zauber und Umgebung.'), vol('Stimmen', 'voice', 'Begleiter, Bosse und Erzähler.')]);
+  return { el: h('div.set-cols.one', g.el), sync: g.sync };
+}
+
+const SCALES = [{ id: '0.85', label: 'Klein' }, { id: '1', label: 'Normal' }, { id: '1.15', label: 'Groß' }, { id: '1.3', label: 'Sehr groß' }];
+export function displayPage(ui: Ui): Page {
+  const scale = choiceField(ui, 'Größe der Oberfläche', undefined, SCALES, (s) => SCALES.reduce((a, b) => (Math.abs(+b.id - (s.uiScale ?? 1)) < Math.abs(+a.id - (s.uiScale ?? 1)) ? b : a)).id, (s, v) => { s.uiScale = +v; });
+  const read = group('Lesbarkeit', [scale, toggleField(ui, 'Hoher Kontrast', 'Dunklere Flächen, hellere Schrift, kräftigere Linien.', (s) => !!s.highContrast, (s, v) => { s.highContrast = v; })]);
+  const hints = group('Einführung', [toggleField(ui, 'Hinweise anzeigen', 'Kurze Erklärungen, wenn etwas zum ersten Mal geschieht.', (s) => s.hints !== false, (s, v) => { s.hints = v; })], undefined,
+    h('div.set-actions', btn(ui, 'Hinweise erneut zeigen', () => { ui.app.updateSettings((s) => { s.seenHints = []; s.hints = true; }); ui.toast('Alle Hinweise erscheinen wieder.', 'good'); }, { icon: 'refresh', tone: 'quiet' })));
+  return { el: h('div.set-cols', read.el, hints.el), sync: () => { read.sync(); hints.sync(); } };
+}

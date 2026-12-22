@@ -1,0 +1,85 @@
+/* Touch-Bedienung: gestochene Münzen auf Tusche. Position und Größe setzt src/input/touch/layout.ts in Pixeln. */
+.touch-probe{position:absolute;inset:var(--st) var(--sr) var(--sb) var(--sl);visibility:hidden;pointer-events:none}
+.touch-layer{position:absolute;inset:0;z-index:4;display:none;pointer-events:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#ui.in-game.touch:not(.busy) .touch-layer{display:block}
+.t-cluster{position:absolute;inset:0;transition:opacity .25s}
+
+/* Die Anzeige im Spiel lässt Zeiger zur Spielfläche durch; nur ihre Knöpfe fangen sie selbst. */
+.layer-hud>*{pointer-events:none}
+
+/* ---- Tasten */
+.t-btn{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;border-radius:50%;opacity:var(--o,.85);color:var(--e,var(--moon));transition:transform .08s}
+.t-btn>*{pointer-events:none}
+/* Trefferfläche größer als die Zeichnung */
+.t-btn::before{content:'';position:absolute;inset:-6px;border-radius:50%}
+.t-btn.off{display:none}
+.t-plate{position:absolute;inset:0;border-radius:50%;background:#0b0d1ce0;border:1.7px solid var(--edge-hi);box-shadow:inset 0 0 0 2.4px #0b0d1c,inset 0 0 0 3.3px color-mix(in srgb,var(--edge-hi) 55%,#0b0d1c)}
+.t-plate::after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--hatch-paper-strong);-webkit-mask:linear-gradient(135deg,transparent 52%,#000 92%);mask:linear-gradient(135deg,transparent 52%,#000 92%)}
+.t-icon{position:relative;width:62%;height:62%;display:block}
+.t-num{position:absolute;font:700 1.75em/1 var(--display);color:var(--moon);-webkit-text-stroke:3px #0b0d1c;paint-order:stroke fill}
+.t-num:empty{display:none}
+.t-tag{position:absolute;display:none;right:-10%;bottom:-6%;min-width:1.75em;height:1.5em;padding:0 .35em;place-items:center;font:700 max(12px,1em)/1 var(--text);color:var(--moon);background:#0b0d1c;border:1.3px solid var(--edge-hi)}
+.t-tag.on{display:grid}
+.t-sweep{position:absolute;inset:3px;border-radius:50%;display:none;background:var(--hatch-paper),#0b0d1cc9;-webkit-mask:conic-gradient(transparent calc(360deg - var(--p,0deg)),#000 0);mask:conic-gradient(transparent calc(360deg - var(--p,0deg)),#000 0)}
+.t-btn.cooling .t-sweep{display:block}.t-btn.cooling .t-icon{opacity:.42}
+.t-btn.dim .t-icon{opacity:.45}
+.t-btn.dry .t-plate{border-style:dashed;border-color:var(--blue)}.t-btn.dry .t-icon{opacity:.38}
+.t-btn.down{opacity:1;transform:scale(.93)}
+.t-btn.down .t-plate{border-color:var(--ember);background:#1f1a26f2}
+/* Ring aus Teilstrichen: Ladung der Ultimativen bzw. Haltezeit des schweren Angriffs */
+.t-ring{position:absolute;inset:-6px;border-radius:50%;display:none;background:conic-gradient(var(--ember) var(--p,0deg),#5a5868 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px)),repeating-conic-gradient(#000 0 4deg,transparent 4deg 7.5deg);-webkit-mask-composite:source-in;mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px)) intersect,repeating-conic-gradient(#000 0 4deg,transparent 4deg 7.5deg)}
+.t-btn.has-ring .t-ring{display:block}
+.t-attack .t-icon{width:58%;height:58%}
+.t-attack .t-plate::before{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--edge-hi);-webkit-mask:var(--rays) center/100% 100%;mask:var(--rays) center/100% 100%;opacity:.75}
+.t-ult.dim{--ult:var(--edge-hi)}
+.t-ult.full{opacity:1}
+.t-ult.full .t-plate{border-color:var(--ember);background:#2a1a12f2}
+.t-ult.full .t-ring{animation:t-breathe 1.6s ease-in-out infinite}
+.t-potion{--e:#f08896}
+@keyframes t-breathe{50%{transform:scale(1.09);opacity:.55}}
+.t-btn.flash .t-plate{animation:t-ready .45s ease-out}
+@keyframes t-ready{0%{border-color:#fff;background:#6a6250;transform:scale(1.14)}}
+
+/* ---- Zielen durch Ziehen: Ursprungstaste wird zum Abbruchfeld, die übrigen treten zurück */
+.t-cluster.aiming .t-btn:not(.aiming){opacity:.38}
+.t-btn.aiming{opacity:1;transform:none}
+.t-btn.aiming .t-icon,.t-btn.aiming .t-num,.t-btn.aiming .t-sweep{visibility:hidden}
+.t-btn.aiming .t-plate{border-color:var(--mist);background:#0b0d1cf0}
+.t-btn.aiming::before,.t-btn.aiming::after{content:'';position:absolute;z-index:1;inset:auto;width:44%;height:2.5px;border-radius:0;background:var(--mist);transform:rotate(45deg)}
+.t-btn.aiming::after{transform:rotate(-45deg)}
+.t-btn.cancel .t-plate{border-color:var(--blood);background:#3a121cf2}.t-btn.cancel::before,.t-btn.cancel::after{background:#ffb3bb}
+.t-aim{position:absolute;left:0;top:0;width:0;height:0;display:none}
+.t-aim.on{display:block}
+.t-aim::before{content:'';position:absolute;left:calc(var(--r)*-1);top:calc(var(--r)*-1);width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;border:1.4px dashed var(--moon);opacity:.7}
+.t-aim-ray{position:absolute;left:0;top:-1.5px;width:var(--r);height:3px;transform-origin:0 50%;background:repeating-linear-gradient(90deg,var(--moon) 0 5px,transparent 5px 9px);-webkit-mask:linear-gradient(90deg,transparent 24px,#000 24px);mask:linear-gradient(90deg,transparent 24px,#000 24px)}
+.t-aim-knob{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:2px solid var(--moon);background:#0b0d1cb0;box-shadow:inset 0 0 0 3px #0b0d1c,inset 0 0 0 4px var(--moon)}
+.t-aim.cancel::before{border-color:var(--blood)}.t-aim.cancel .t-aim-ray{display:none}.t-aim.cancel .t-aim-knob{border-color:var(--blood)}
+
+/* ---- Joystick */
+.t-stick{position:absolute;left:0;top:0;width:0;height:0;opacity:calc(var(--o,.85)*.55)}
+.t-stick.on{opacity:var(--o,.85)}
+.t-stick>i{position:absolute;border-radius:50%}
+.t-stick-ring{left:calc(var(--r)*-1);top:calc(var(--r)*-1);width:calc(var(--r)*2);height:calc(var(--r)*2);border:1.6px solid var(--edge-hi);background:#0b0d1c66}
+.t-stick-ring::after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--moon);-webkit-mask:var(--rays) center/100% 100%;mask:var(--rays) center/100% 100%;opacity:.5}
+.t-stick-dash{left:calc(var(--r)*-1.27);top:calc(var(--r)*-1.27);width:calc(var(--r)*2.54);height:calc(var(--r)*2.54);border:1.4px dashed var(--edge-hi);opacity:0;transition:opacity .15s}
+.t-stick.on .t-stick-dash{opacity:.55}
+.t-stick.sprint .t-stick-dash{opacity:1;border-color:var(--ember)}
+.t-stick-knob{left:calc(var(--r)*-.44);top:calc(var(--r)*-.44);width:calc(var(--r)*.88);height:calc(var(--r)*.88);background:var(--hatch-paper-strong),#12162bee;border:1.8px solid var(--moon);box-shadow:inset 0 0 0 3px #12162b,inset 0 0 0 4px var(--edge-hi)}
+.t-stick.sprint .t-stick-knob{border-color:var(--ember)}
+
+/* ---- Aktionsschild */
+.t-pill{position:absolute;display:none;align-items:center;gap:.6rem;min-height:52px;padding:.4rem 1.4rem .45rem .95rem;pointer-events:auto;touch-action:none;isolation:isolate;overflow:hidden;clip-path:var(--hex);background:var(--moon);color:var(--moon)}
+.t-pill.on{display:flex;animation:t-pill-in .18s ease-out}
+@keyframes t-pill-in{from{opacity:0;transform:translateY(8px)}}
+.t-pill::before{content:'';position:absolute;inset:1.8px;z-index:-2;clip-path:var(--hex);background:var(--hatch-paper),#0f1226}
+.t-pill>*{pointer-events:none}
+.t-pill-icon{width:34px;height:34px;flex:none;color:var(--ember)}
+.t-pill span{min-width:0;display:grid;gap:.1rem}
+.t-pill b{font:500 1.18rem/1.05 var(--display);overflow-wrap:anywhere}
+.t-pill small{font-size:max(12px,.82rem);line-height:1.1;color:var(--mist)}
+.t-pill-fill{position:absolute;inset:0;z-index:-1;transform-origin:0 50%;transform:scaleX(0);background:#7d3a12}
+.t-pill.down small{color:var(--moon)}
+.t-pill.down{background:var(--ember)}
+.t-pill.urgent{background:var(--shield)}.t-pill.urgent .t-pill-icon{color:var(--shield)}.t-pill.urgent .t-pill-fill{background:#235359}
+.contrast .t-plate{background:#05060d}.contrast .t-btn{opacity:1}
+.reduced .t-ult.full .t-ring{animation:none}

@@ -2,25 +2,104 @@ import type { Ui, View } from '../core/ctx';
 import { h, redraw } from '../core/dom';
 import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
+import { swell } from '../icons/engraving';
 import { Classes } from '../../sim/registry';
 
-/** Wortmarke: Schriftzug vor verfinsterter Sonne. */
-export const wordmark = () => h('div.wordmark', { 'aria-label': 'Rogue Duo: Eclipse' }, h('span.wm-top', 'Rogue Duo'), h('span.wm-main', 'Eclipse'), h('div.wm-line'));
+/** Wortmarke; die Linie darunter schwillt an und trägt die verfinsterte Sonne. */
+export const wordmark = () => h('div.wordmark', { 'aria-label': 'Rogue Duo: Eclipse', role: 'img' }, h('span.wm-top', 'Rogue Duo'), h('span.wm-main', 'Eclipse'), h('div.wm-rule', h('i')));
+
+// ---- Titelkupfer: verfinsterte Sonne über den Hügeln, Mittelpunkt der Sonne = (0, 0), Bildhöhe = 1000
+const SUN = 150;
+/** fester Pseudozufall, damit das Blatt immer gleich aussieht */
+const rnd = (i: number) => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+const polar = (a: number, r: number): [number, number] => [Math.cos(a) * r, Math.sin(a) * r];
+const stroke = (a: number, r0: number, r1: number, w0: number, w1: number) => swell(...polar(a, r0), ...polar(a, r1), w0, w1);
+
+/** Strahlenkranz; `phase` 0/1 teilt ihn in zwei Lagen, die gegeneinander atmen. Kleine Fassungen brauchen wenige, kräftige Strahlen. */
+function corona(phase: 0 | 1, n = 260, w = 1): string {
+  let d = '';
+  for (let i = phase; i < n; i += 2) {
+    const a = (i / n) * Math.PI * 2, stream = Math.abs(Math.cos(a - 0.42)) ** 5, len = 34 + rnd(i) * 70 + stream * (90 + rnd(i + 900) * 190), r0 = SUN + 12 + rnd(i + 300) * 7;
+    d += stroke(a, r0, r0 + len * 0.72, 3.1 * w, 1.1 * w); if (len > 70) d += stroke(a, r0 + len * 0.78, r0 + len, 1.2 * w, 0.2);
+    if (i % 5 === phase) d += stroke(a + 0.006, r0 + len * 1.1, r0 + len * 1.55, 0.9 * w, 0.1);
+  }
+  return d;
+}
+/** Waagerechte Himmelslinien, die zum Licht hin dünner werden und davor abbrechen. */
+function sky(): string {
+  let d = '';
+  for (let y = -470, i = 0; y < 330; y += 9.5, i++) {
+    const free = Math.sqrt(Math.max(0, 285 ** 2 - y * y)) + 26 + rnd(i) * 46, w = 0.7 + Math.min(1.5, Math.abs(y) / 330);
+    d += swell(-1650, y, -free, y, w + 1.1, 0.15) + swell(free + rnd(i + 50) * 30, y, 1650, y, 0.15, w + 1.1);
+  }
+  return d;
+}
+/** Kugelschraffur des Mondes: Bögen, die zur Nachtseite kräftiger werden. */
+function moon(): string {
+  let d = '';
+  for (let i = 1; i < 21; i++) {
+    const y = -SUN + i * 14.3, half = Math.sqrt(Math.max(0, (SUN - 7) ** 2 - y * y)), sag = 15 * Math.sin((i / 21) * Math.PI), w = 0.5 + (i / 21) * 1.9;
+    let px = -half, py = y; for (let k = 1; k <= 8; k++) { const t = k / 8, x = -half + t * half * (1.05 + rnd(i) * 0.3), yy = y + Math.sin(Math.min(1, t) * Math.PI * 0.5) * sag; d += swell(px, py, x, yy, w * (1 - (k - 1) / 8), w * (1 - t)); px = x; py = yy; }
+  }
+  return d;
+}
+const ridgeY = (x: number, k: number) => 236 + k * 74 + Math.sin(x / 210 + k * 2.1) * 20 + Math.sin(x / 74 + k * 5) * 7 - Math.exp(-((x - 40) ** 2) / 26000) * (k === 1 ? 62 : 0) + (rnd(Math.round(x / 9) + k * 70) - 0.5) * 5;
+/** Höhenzug: dunkle Fläche, helle Kammlinie und Hangschraffur. */
+function ridge(k: number): string {
+  let edge = '', hatch = '';
+  for (let x = -1650; x <= 1650; x += 15) edge += `${edge ? 'L' : 'M'}${x} ${ridgeY(x, k).toFixed(1)}`;
+  for (let x = -1650, i = 0; x <= 1650; x += 9 + k * 2, i++) {
+    const y = ridgeY(x, k), lean = 9 + Math.cos(x / 210 + k * 2.1) * 16, len = 14 + rnd(i + k * 400) * (28 + k * 16), near = 1 - Math.min(1, Math.abs(x) / 900);
+    hatch += swell(x, y + 3, x - lean, y + 3 + len, 1.5 + near * 1.5, 0.2); if (i % 3 === 0) hatch += swell(x - lean * 1.5, y + len + 12, x - lean * 2.6, y + len * 1.9 + 18, 1.1, 0.2);
+  }
+  return `<path class="ta-land" d="${edge}L1650 900H-1650Z"/><path class="ta-hatch" d="${hatch}"/><path class="ta-ridge" d="${edge}"/>`;
+}
+/** Zwei Wanderer: links der Wächter mit aufgestütztem Großschwert, rechts der Schatten mit Klingen. */
+const WANDERERS = `<g class="ta-figure" transform="translate(-6 0)"><path d="M-9-79-7-95 0-101 7-95 9-79 21-75 23-62 19-58C26-36 33-18 44 1 30-4 18-1 8 3L5-14 1 2H-11L-12-8-16 2C-19-18-21-40-19-58L-24-62-21-75Z"/><path d="M-35-78h4v18h9v4h-8L-31-2-33 5-35-2-36-56h-8v-4h9Z"/></g>
+<g class="ta-figure" transform="translate(66 7) scale(.92)"><path d="M2-94C-10-88-12-76-9-68L-17-61C-19-42-20-20-28 2-17-2-9-1-2 2L4-10 9 2 20 0C16-18 17-42 14-61L10-68C13-78 11-88 2-94Z"/><path d="M-22-44-41-24-43-19-38-21-19-41ZM17-42 36-23 39-18 33-20 14-39Z"/></g>`;
+const RIM = '<path class="ta-rim soft" d="M7-95 0-101-7-95-9-79-21-75-24-62-19-58C-21-40-19-18-16 2M-35-78V-60H-44M-35-2-36-56" transform="translate(-6 0)"/><path class="ta-rim soft" d="M2-94C-10-88-12-76-9-68L-17-61C-19-42-20-20-28 2M-19-41-38-21" transform="translate(66 7) scale(.92)"/><path class="ta-rim" d="M7-95 9-79 21-75 23-62 19-58C26-36 33-18 44 1" transform="translate(-6 0)"/><path class="ta-rim" d="M2-94C11-88 13-78 10-68L14-61C17-42 16-18 20 0" transform="translate(66 7) scale(.92)"/>';
+/** Verfinsterte Scheibe mit Lichtsaum und „Diamantring“; auch Emblem von Ergebnis und Lobby. */
+const LIMB = `M0 ${-SUN - 7}A${SUN + 7} ${SUN + 7} 0 1 1 0 ${SUN + 7} ${SUN + 7} ${SUN + 7} 0 1 1 0 ${-SUN - 7}ZM-4 ${-SUN + 5}A${SUN - 1} ${SUN - 1} 0 1 0 -4 ${SUN + 3} ${SUN - 1} ${SUN - 1} 0 1 0 -4 ${-SUN + 5}Z`;
+const BEAD = `<g class="ta-bead" transform="translate(${polar(-0.78, SUN).map((v) => v.toFixed(1)).join(' ')}) rotate(12)"><path d="M0-74C4-12 12-4 74 0 12 4 4 12 0 74-4 12-12 4-74 0-12-4-4-12 0-74Z"/><circle r="11"/></g>`;
+const disc = () => `<circle class="ta-moon" r="${SUN}"/><path class="ta-crater" d="${moon()}"/><path class="ta-limb" d="${LIMB}"/>${BEAD}`;
+const layer = (cls: string, body: string) => `<svg class="${cls}" viewBox="-500 -500 1000 1000" aria-hidden="true">${body}</svg>`;
+
+let sheet = '';
+/** Ganzes Titelblatt. Jede bewegte Lage ist ein eigenes SVG und ändert nur die Deckkraft (billig auf dem Telefon). */
+export function titleArt(): HTMLElement {
+  sheet ||= layer('ta-sky', `<path d="${sky()}"/>`) + layer('ta-rays a', `<path d="${corona(0)}"/>`) + layer('ta-rays b', `<path d="${corona(1)}"/>`) + layer('ta-disc', disc())
+    + layer('ta-ground', ridge(0) + ridge(1) + `<g transform="translate(8 ${(ridgeY(30, 1) + 7).toFixed(1)}) scale(1.42)">${WANDERERS}${RIM}</g>` + ridge(2));
+  return h('div.title-art', { html: sheet, 'aria-hidden': 'true' });
+}
+let emblem = '';
+export function eclipseEmblem(cls = ''): HTMLElement {
+  emblem ||= layer('ta-rays a', `<path d="${corona(0, 88, 2.4)}"/>`) + layer('ta-rays b', `<path d="${corona(1, 88, 2.4)}"/>`) + layer('ta-disc', disc());
+  return h('div.eclipse-emblem', { html: emblem, class: cls, 'aria-hidden': 'true' });
+}
+
+/** Ab so vielen Zeichenaufrufen steht hinter dem Menü eine echte 3D-Szene; dann räumt das Titelkupfer die Bühne. */
+const SCENE_CALLS = 6;
 
 export function titleScreen(ui: Ui): View {
-  const el = h('div.screen.title'); let left = false;
+  const { app } = ui, body = h('div.title-left'), art = titleArt(), el = h('div.screen.title', art, body); let left = false, seen = 0;
   ui.render.setBackdrop({ kind: 'title' });
   const entry = (label: string, sub: string, glyph: string, fn: () => void, main = false) => h('button.menu-entry', { type: 'button', class: main ? 'main' : '', 'data-fk': label, onclick: () => { ui.click(); fn(); } }, icon(glyph), h('span', h('b', label), sub ? h('small', sub) : null));
+  const coop = () => { if (!app.character) { ui.toast('Wecke zuerst deinen Wanderer.'); app.go('create'); } else app.go('lobby'); };
   const draw = () => {
-    const { app } = ui, c = app.character, has = app.profile.characters.length > 0;
-    if (left) return redraw(el, [h('div.title-left', wordmark(), h('div.farewell', h('h2', 'Das Feuer brennt weiter'), h('p.dim', 'Dein Spielstand ist gesichert. Du kannst dieses Fenster jetzt schließen.'), btn(ui, 'Zurück zum Feuer', () => { left = false; draw(); })))]);
-    redraw(el, [h('div.title-left', wordmark(), h('nav.menu', { 'aria-label': 'Hauptmenü' },
-      c ? entry('Fortsetzen', `${c.name} · ${Classes.get(c.classId).name} · Stufe ${c.level}`, 'campfire', () => app.enterHub(), true) : null,
-      entry('Neues Spiel', has ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c),
-      has ? entry('Wanderer', `${app.profile.characters.length} ${app.profile.characters.length === 1 ? 'Seele' : 'Seelen'} am Feuer`, 'character', () => app.go('select')) : null,
-      entry('Koop', app.invite ? `Einladung ${app.invite} liegt bereit` : 'Zu zweit durch die Finsternis', 'duo', () => { if (!app.character) { ui.toast('Wähle zuerst deinen Wanderer.'); app.go('create'); } else app.go('lobby'); }),
-      entry('Einstellungen', '', 'gear', () => ui.open('settings')),
-      entry('Spiel verlassen', '', 'door', () => { ui.app.quitToTitle(); window.close(); left = true; draw(); })))]);
+    const c = app.character, count = app.profile.characters.length, invited = !!app.invite && !!c;
+    if (left) return redraw(body, [wordmark(), h('div.farewell', h('h2', 'Das Feuer brennt weiter'), h('p.dim', 'Dein Spielstand ist gesichert. Du kannst dieses Fenster jetzt schließen.'), btn(ui, 'Zurück zum Feuer', () => { left = false; draw(); }))]);
+    redraw(body, [wordmark(), h('nav.menu', { 'aria-label': 'Hauptmenü' },
+      invited ? entry('Einladung annehmen', `Ein Feuer brennt für dich: ${app.invite}`, 'duo', coop, true) : null,
+      c ? entry('Fortsetzen', `${c.name} · ${Classes.find(c.classId)?.name ?? ''} · Stufe ${c.level}`, 'campfire', () => app.enterHub(), !invited) : null,
+      entry('Neues Spiel', count ? 'Einen weiteren Wanderer wecken' : app.invite ? 'Wecke einen Wanderer und folge der Einladung' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c),
+      count > 1 ? entry('Wanderer', `${count} Seelen am Feuer`, 'character', () => app.go('select')) : null,
+      invited ? null : entry('Koop', app.invite ? `Einladung ${app.invite} liegt bereit` : 'Zu zweit durch die Finsternis', 'duo', coop),
+      h('div.menu-minor', count === 1 ? entry('Wanderer', '', 'character', () => app.go('select')) : null, entry('Einstellungen', '', 'gear', () => ui.open('settings')), entry('Wegweiser', '', 'book', () => ui.open('guide')),
+        entry('Spiel verlassen', '', 'door', () => { app.quitToTitle(); window.close(); left = true; draw(); })))]);
   };
-  draw(); return { el, update: draw, back: () => { if (left) { left = false; draw(); } return true; } };
+  draw();
+  return {
+    el, update: draw, back: () => { if (left) { left = false; draw(); } return true; },
+    frame: () => { if (seen < 0) return; seen = ui.render.perf.drawCalls >= SCENE_CALLS ? seen + 1 : 0; if (seen > 20) { seen = -1; el.classList.add('has-scene'); } },
+  };
 }

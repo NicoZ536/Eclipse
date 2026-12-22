@@ -1,56 +1,73 @@
-import type { LobbyPlayer, NetStatus } from '../../contracts/app';
+import type { LobbyPlayer, LobbyState, NetStatus } from '../../contracts/app';
 import type { Ui, View } from '../core/ctx';
-import { h, redraw, type Child } from '../core/dom';
-import { btn, iconBtn, rule } from '../core/widgets';
+import { h, redraw, setText, type Child } from '../core/dom';
+import { btn, iconBtn } from '../core/widgets';
 import { engraved, icon } from '../icons/icon';
 import { Classes } from '../../sim/registry';
+import { titleArt } from './title';
 
 export const NET_TEXT: Record<NetStatus, string> = {
-  offline: 'Nicht verbunden', opening: 'Raum wird geöffnet …', waiting: 'Warte auf deinen Mitspieler', connecting: 'Verbindung wird aufgebaut …', connected: 'Verbunden', reconnecting: 'Verbindung unterbrochen – neuer Versuch …', failed: 'Verbindung fehlgeschlagen',
+  offline: 'Nicht verbunden', opening: 'Raum wird geöffnet', waiting: 'Warte auf deinen Mitspieler', connecting: 'Verbindung wird aufgebaut', connected: 'Verbunden', reconnecting: 'Unterbrochen, neuer Versuch', failed: 'Keine Verbindung',
 };
 export const netTone = (s: NetStatus) => (s === 'connected' ? 'good' : s === 'failed' ? 'bad' : s === 'offline' ? '' : 'wait');
-/** Einladungscode aus Link, Leerzeichen und Kleinschreibung herauslösen. */
-export const cleanCode = (t: string) => { const m = /(?:[?#&](?:koop|join|code|raum)=)([\w-]+)/i.exec(t); return (m ? m[1]! : t).trim().replace(/\s+/g, '').toUpperCase(); };
+export const CODE_LENGTH = 6;
+/** Löst den Einladungscode aus einem eingefügten Link, Text mit Leerzeichen oder Kleinschreibung heraus. */
+export const cleanCode = (t: string) => { const m = /[?&#](?:koop|join|code|raum)=([\w-]+)/i.exec(t) ?? /\bcode:?\s+([a-z0-9]{6})\b/i.exec(t); return (m ? m[1]! : t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH); };
+/** Alles, was die Ansicht verändert; der Ping gehört nicht dazu und wird einzeln nachgeführt. */
+export const lobbyKey = (l: LobbyState) => JSON.stringify([l.status, l.role, l.code, l.link, l.error, l.players, l.manual]);
 
 export function lobbyScreen(ui: Ui): View {
-  const { app } = ui, el = h('div.screen.lobby'); let mode: 'pick' | 'manual' = 'pick';
-  const code = h<HTMLInputElement>('input.field.code', { type: 'text', placeholder: 'CODE', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'go', 'aria-label': 'Einladungscode', onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') join(); } });
-  const paste = h<HTMLTextAreaElement>('textarea.field', { rows: 4, placeholder: 'Text deines Mitspielers hier einfügen', 'aria-label': 'Verbindungstext', spellcheck: 'false' });
-  const join = () => { const c = cleanCode(code.value); if (c.length < 3) return ui.toast('Gib den Code deines Mitspielers ein.', 'bad'); app.joinCoop(c); };
-  const leave = () => { if (app.lobby.status === 'offline') { if (mode === 'manual') { mode = 'pick'; return draw(); } return app.go('title'); } app.leaveCoop(); mode = 'pick'; draw(); };
-  const seat = (p: LobbyPlayer | undefined, local: boolean) => p
-    ? h('div.seat', { style: `--c:${Classes.get(p.classId).color}`, class: p.connected || p.local ? '' : 'lost' }, h('span.crest', engraved(p.classId)), h('div', h('b', p.name), h('small', `${Classes.get(p.classId).name} · Stufe ${p.level}${p.host ? ' · Gastgeber' : ''}`)), h('span.seat-state', { class: p.ready ? 'good' : 'dim' }, !p.connected && !p.local ? 'Getrennt' : p.ready ? 'Bereit' : 'Rüstet sich'))
-    : h('div.seat.free', h('span.crest', icon('person')), h('div', h('b', local ? 'Du' : 'Freier Platz'), h('small', local ? '' : 'Lade jemanden ans Feuer ein')));
-  const share = () => { const l = app.lobby; const data = { title: 'ROGUE DUO – ECLIPSE', text: `Komm ans Feuer. Code: ${l.code}`, url: l.link }; if (navigator.share && l.link) navigator.share(data).catch(() => {}); else void ui.copy(l.link || l.code, 'Einladung kopiert'); };
-  const copyBlock = (title: string, text: string) => { const t = h<HTMLTextAreaElement>('textarea.field', { rows: 4, readonly: true, 'aria-label': title }); t.value = text; return h('div.manual-step', h('h3', title), text ? t : h('p.dim', 'Wird erstellt …'), text ? btn(ui, 'Kopieren', () => void ui.copy(text, 'Verbindungstext kopiert'), { icon: 'copy', tone: 'quiet' }) : null); };
+  const { app } = ui, body = h('div.lobby-sheet'), el = h('div.screen.lobby', titleArt(), body), ping = h('small.tnum'); let mode: 'pick' | 'manual' = 'pick', drawn = '';
+  const code = h<HTMLInputElement>('input.field.code', { type: 'text', placeholder: 'CODE', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'go', 'aria-label': 'Einladungscode oder Link', oninput: () => { if (code.value.length > CODE_LENGTH || /[^A-Z0-9]/.test(code.value)) code.value = cleanCode(code.value); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') join(); } });
+  const paste = h<HTMLTextAreaElement>('textarea.field', { rows: 3, placeholder: 'Text deines Mitspielers hier einfügen', 'aria-label': 'Verbindungstext', spellcheck: 'false', autocapitalize: 'off' });
+  const join = () => { const c = cleanCode(code.value); if (c.length !== CODE_LENGTH) { ui.audio.ui('error'); return ui.toast('Der Einladungscode hat sechs Zeichen.', 'bad'); } code.blur(); app.joinCoop(c); };
+  const pasted = (min = 20) => { const t = paste.value.trim(); if (t.length >= min) { paste.value = ''; return t; } ui.audio.ui('error'); ui.toast('Füge zuerst den Text deines Mitspielers ein.', 'bad'); return null; };
+  /** Raum schließen und zu Auswahl oder Kopiertext wechseln */
+  const leaveTo = (m: typeof mode) => { mode = m; if (app.lobby.status !== 'offline' || app.lobby.role) app.leaveCoop(); drawn = ''; draw(); };
+  const back = () => { if (app.lobby.status !== 'offline' || mode === 'manual') leaveTo('pick'); else app.go('title'); };
+  const send = (text: string, url: string | undefined, done: string) => { if (typeof navigator.share === 'function') navigator.share({ title: 'ROGUE DUO – ECLIPSE', text, url }).catch(() => {}); else void ui.copy(url ? `${text} ${url}` : text, done); };
 
+  const seat = (p: LobbyPlayer | undefined, own: boolean): Child => {
+    if (!p) return h('div.seat.free', h('span.crest', icon('person')), h('div', h('b', own ? 'Du' : 'Freier Platz'), h('small', own ? '' : 'Lade jemanden ans Feuer ein.')));
+    const c = Classes.find(p.classId), gone = !p.connected && !p.local;
+    return h('div.seat', { style: `--c:${c?.color ?? '#9d937a'}`, class: gone ? 'lost' : p.ready ? 'ready' : '' }, h('span.crest', engraved(p.classId)), h('div', h('b', p.name), h('small', `${c?.name ?? ''} · Stufe ${p.level}`), h('small', p.host ? 'Gastgeber' : 'Gast')), h('span.seat-state', { class: gone ? 'bad' : p.ready ? 'good' : 'dim' }, icon(gone ? 'warn' : p.ready ? 'check' : 'clock'), gone ? 'Getrennt' : p.ready ? 'Bereit' : 'Rüstet sich'));
+  };
+
+  // ---- Ansichten
   const pick = (): Child => [
     h('div.lobby-cards',
-      h('section.card', icon('campfire'), h('h2', 'Feuer entfachen'), h('p.dim', 'Du führst die Reise an. Dein Mitspieler betritt deine Zuflucht.'), btn(ui, 'Raum öffnen', () => app.hostCoop(), { tone: 'primary' })),
-      h('section.card', icon('duo'), h('h2', 'Einem Feuer folgen'), h('p.dim', 'Gib den Code ein, den du erhalten hast.'), h('div.code-row', code, btn(ui, 'Beitreten', join, { tone: 'primary' })))),
-    h('p.lobby-foot', 'Kein Vermittlungsserver erreichbar? ', h('button.textlink', { type: 'button', onclick: () => { ui.click(); mode = 'manual'; draw(); } }, 'Direkt per Kopiertext verbinden'))];
+      h('section.card', engraved('campfire'), h('h2', 'Feuer entfachen'), h('p.dim', 'Du führst die Reise an. Dein Mitspieler betritt deine Zuflucht.'), btn(ui, 'Raum öffnen', () => app.hostCoop(), { tone: app.invite ? undefined : 'primary' })),
+      h('section.card', { class: app.invite ? 'invited' : '' }, engraved('duo'), h('h2', app.invite ? 'Du bist eingeladen' : 'Einem Feuer folgen'), h('p.dim', app.invite ? 'Der Code aus deiner Einladung steht schon bereit.' : 'Gib den Code ein oder füge den Link ein.'), h('div.code-row', code, btn(ui, 'Beitreten', join, { tone: 'primary' })))),
+    h('p.lobby-foot', 'Kein Vermittlungsserver erreichbar? ', h('button.textlink', { type: 'button', onclick: () => { ui.click(); leaveTo('manual'); } }, 'Direkt per Kopiertext verbinden')),
+    h('p.lobby-foot.dim', 'Beute, Stufe und Geschichte gehören jedem selbst. Karte und Schwierigkeit bestimmt der Gastgeber.')];
   const manual = (): Child => h('div.lobby-cards',
-    h('section.card', icon('campfire'), h('h2', 'Ich lade ein'), h('p.dim', 'Du erhältst einen Text, schickst ihn deinem Mitspieler und fügst dessen Antwort ein.'), btn(ui, 'Einladungstext erzeugen', () => { paste.value = ''; app.hostManual(); }, { tone: 'primary' })),
-    h('section.card', icon('duo'), h('h2', 'Ich wurde eingeladen'), paste, btn(ui, 'Antwort erzeugen', () => { if (paste.value.trim().length < 20) return ui.toast('Füge zuerst den Einladungstext ein.', 'bad'); app.joinManual(paste.value.trim()); paste.value = ''; }, { tone: 'primary' })));
-  const room = (): Child => {
-    const l = app.lobby, me = l.players.find((p) => p.local), other = l.players.find((p) => !p.local), both = !!me && !!other?.connected, ready = both && l.players.every((p) => p.ready), wait = l.status !== 'connected' && l.manual;
-    return h('div.room',
-      wait ? (l.role === 'host'
-        ? h('div.manual', copyBlock('1. Diesen Text senden', l.manual!.offer), h('div.manual-step', h('h3', '2. Antwort einfügen'), paste, btn(ui, 'Verbinden', () => { if (paste.value.trim()) app.acceptManual(paste.value.trim()); }, { tone: 'primary' })))
-        : h('div.manual', copyBlock('Diesen Text zurücksenden', l.manual!.answer), h('p.dim', 'Sobald dein Mitspieler ihn einfügt, seid ihr verbunden.')))
-        : l.role === 'host' && l.code ? h('div.invite', h('div.eyebrow', 'Einladungscode'), h('div.big-code', { 'aria-label': l.code.split('').join(' ') }, l.code), h('div.row', btn(ui, 'Teilen', share, { icon: 'share' }), btn(ui, 'Link kopieren', () => void ui.copy(l.link || l.code, 'Link kopiert'), { icon: 'link' }))) : null,
+    h('section.card', engraved('campfire'), h('h2', 'Ich lade ein'), h('p.dim', 'Schick deinem Mitspieler einen Text. Er antwortet mit einem zweiten, den du hier einfügst.'), btn(ui, 'Einladungstext erzeugen', () => { paste.value = ''; app.hostManual(); }, { tone: 'primary' })),
+    h('section.card', engraved('duo'), h('h2', 'Ich wurde eingeladen'), paste, btn(ui, 'Antwort erzeugen', () => { const t = pasted(); if (t) app.joinManual(t); }, { tone: 'primary' })));
+  const failed = (l: LobbyState): Child => h('div.lobby-lost', engraved('eclipse'), h('h2', 'Der Weg verliert sich'), h('p', l.error ?? 'Die Verbindung kam nicht zustande.'), h('div.actions',
+    btn(ui, 'Erneut versuchen', () => { const c = l.code; if (l.role === 'host') app.hostCoop(); else if (c.length === CODE_LENGTH) app.joinCoop(c); else leaveTo('pick'); }, { icon: 'refresh', tone: 'primary' }), btn(ui, 'Per Kopiertext verbinden', () => leaveTo('manual'), { icon: 'copy' }), btn(ui, 'Zurück', () => leaveTo('pick'), { tone: 'ghost' })));
+  const textBlock = (title: string, text: string): Child => { const t = h<HTMLTextAreaElement>('textarea.field', { rows: 3, readonly: true, 'aria-label': title, onfocus: () => t.select() }); t.value = text; return h('div.manual-step', h('h3', title), text ? t : h('p.dim', 'Wird erstellt …'), text ? h('div.row', btn(ui, 'Kopieren', () => void ui.copy(text, 'Verbindungstext kopiert.'), { icon: 'copy', tone: 'primary' }), typeof navigator.share === 'function' ? btn(ui, 'Teilen', () => send(text, undefined, ''), { icon: 'share' }) : null) : null); };
+  const exchange = (l: LobbyState): Child => l.role === 'host'
+    ? h('div.manual', textBlock('1. Diesen Text senden', l.manual!.offer), h('div.manual-step', h('h3', '2. Antwort einfügen'), paste, btn(ui, 'Verbinden', () => { const t = pasted(); if (t) app.acceptManual(t); }, { tone: l.manual!.offer ? 'primary' : undefined, disabled: !l.manual!.offer })))
+    : h('div.manual.single', textBlock('Diesen Text zurücksenden', l.manual!.answer), h('p.dim', 'Sobald dein Mitspieler ihn einfügt, seid ihr verbunden. Lass dieses Fenster so lange offen.'));
+  const invite = (l: LobbyState): Child => l.code ? h('div.invite', h('div', h('small', 'Einladungscode'), h('div.big-code', { 'aria-label': l.code.split('').join(' ') }, l.code)), h('div.row', btn(ui, 'Einladung teilen', () => send(`Komm ans Feuer. Code: ${l.code}`, l.link || undefined, 'Einladung kopiert.'), { icon: 'share', tone: 'primary' }), btn(ui, 'Link kopieren', () => void ui.copy(l.link || l.code, 'Link kopiert.'), { icon: 'link' }))) : null;
+  const room = (l: LobbyState): Child => {
+    const me = l.players.find((p) => p.local), other = l.players.find((p) => !p.local), both = !!me && !!other?.connected, ready = both && l.players.every((p) => p.ready), linked = l.status === 'connected' || l.status === 'reconnecting';
+    const hint = l.status === 'reconnecting' ? 'Der Platz bleibt eine Minute lang frei.' : !both ? '' : ready ? (l.role === 'host' ? 'Ihr seid bereit.' : 'Der Gastgeber führt euch ans Feuer.') : me!.ready ? `Warte auf ${other!.name}.` : 'Sobald ihr beide bereit seid, brecht ihr auf.';
+    return h('div.room', linked ? null : l.manual ? exchange(l) : l.role === 'host' ? invite(l) : null,
       h('div.seats', seat(me, true), h('div.seat-link', { class: netTone(l.status) }, icon('soulbind')), seat(other, false)),
-      l.error ? h('p.bad.center', l.error) : null,
-      h('div.actions', me ? btn(ui, me.ready ? 'Doch nicht bereit' : 'Bereit', () => app.setReady(!me.ready), { tone: me.ready ? undefined : 'primary', disabled: !both, icon: me.ready ? undefined : 'check' }) : null,
-        l.role === 'host' ? btn(ui, 'Aufbrechen', () => app.enterHub(), { tone: 'primary', disabled: !ready, icon: 'flag' }) : h('p.dim', ready ? 'Der Gastgeber führt euch gleich ans Feuer.' : ''),
-        l.status === 'failed' && l.role === 'host' ? btn(ui, 'Erneut versuchen', () => { app.leaveCoop(); app.hostCoop(); }, { icon: 'refresh' }) : null));
+      l.error ? h('p.bad.center', { role: 'alert' }, l.error) : null,
+      linked ? h('div.actions', me ? btn(ui, me.ready ? 'Doch nicht bereit' : 'Bereit', () => app.setReady(!me.ready), { tone: me.ready ? undefined : 'primary', disabled: !both, icon: me.ready ? undefined : 'check', fk: 'ready' }) : null,
+        // Meist bricht der Raum von selbst auf; nach einer Wiederverbindung braucht es den Anstoß des Gastgebers.
+        ready && l.role === 'host' ? btn(ui, 'Aufbrechen', () => app.enterHub(), { tone: 'primary', icon: 'flag' }) : null) : null,
+      hint ? h('p.dim.center', hint) : null);
   };
   const draw = () => {
-    const l = app.lobby, on = l.status !== 'offline';
-    redraw(el, [h('header.screen-head', iconBtn(ui, 'back', on ? 'Raum verlassen' : 'Zurück', leave), h('h1', 'Koop'), h('div.net', { class: netTone(l.status) }, icon('signal'), h('span', NET_TEXT[l.status]), l.status === 'connected' && l.ping ? h('small', `${Math.round(l.ping)} ms`) : null)),
-      h('div.lobby-body.scroll', { 'data-keep': 'lobby' }, on ? room() : [mode === 'manual' ? manual() : pick(), l.error ? h('p.bad.center', l.error) : null], on ? null : rule(),
-        on ? null : h('p.lobby-foot.dim', 'Beute, Stufe und Geschichte gehören jedem selbst. Karte und Schwierigkeit bestimmt der Gastgeber.'))]);
+    const l = app.lobby, on = l.status !== 'offline', key = lobbyKey(l) + mode; setText(ping, l.status === 'connected' && l.ping ? `${Math.round(l.ping)} ms` : ''); if (key === drawn) return; drawn = key;
+    const typing = document.activeElement === paste ? paste : document.activeElement === code ? code : null;
+    redraw(body, [h('header.screen-head', iconBtn(ui, 'back', on ? 'Raum verlassen' : 'Zurück', back), h('h1', mode === 'manual' && !on ? 'Koop per Kopiertext' : 'Koop'), on ? h('div.net', { class: netTone(l.status), role: 'status' }, icon('signal'), h('span', NET_TEXT[l.status]), ping) : null),
+      h('div.lobby-body.scroll', { 'data-keep': 'lobby' }, l.status === 'failed' ? failed(l) : on ? room(l) : [mode === 'manual' ? manual() : pick(), l.error ? h('p.bad.center', { role: 'alert' }, l.error) : null])]);
+    typing?.focus({ preventScroll: true });
   };
-  if (app.invite) code.value = app.invite;
-  ui.render.setBackdrop({ kind: 'title' }); draw(); return { el, update: draw, back: () => { leave(); return true; } };
+  if (app.invite) code.value = cleanCode(app.invite);
+  ui.render.setBackdrop({ kind: 'title' }); draw(); return { el, update: draw, back: () => { back(); return true; } };
 }

@@ -1,0 +1,75 @@
+/** Runde Minimap: vorgezeichnete Karte, Nebel, Markierungen. Oben im Kreis ist oben im Bild. */
+import type { Actor, LevelMap, SimEvent } from '../../contracts/sim';
+import { h, setStyle } from '../core/dom';
+import type { Ui } from '../core/ctx';
+import { coastOf } from './contour';
+import { fogOf, type Fog } from './fog';
+import type { HudFrame, HudPart } from './frame';
+import { toView } from './logic';
+import { compass, compassNeedle } from './svg';
+
+const PX = 4, RANGE = 25, TWO = Math.PI * 2;
+const INK = { land: '#262b45', line: '#d8ccb0', hatch: '#8a8371', foe: '#ff6276', elite: '#ffb45e', ally: '#8fb8ff', me: '#fff6e2', goal: '#ffb45e', thing: '#efe3c9', portal: '#b08cff' };
+
+/** Grundkarte in Weltausrichtung, einmal je Karte gezeichnet. */
+function drawBase(m: LevelMap): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = m.w * PX; c.height = m.h * PX; const g = c.getContext('2d')!; g.scale(PX, PX);
+  const land = new Path2D(), ticks = new Path2D();
+  for (const l of coastOf(m)) {
+    land.moveTo(l[0]!, l[1]!); for (let i = 2; i < l.length; i += 2) land.lineTo(l[i]!, l[i + 1]!); land.closePath();
+    // Schraffen von der Küste nach außen (Land liegt links der Laufrichtung)
+    let run = 0; for (let i = 0; i < l.length; i += 2) { const j = (i + 2) % l.length, dx = l[j]! - l[i]!, dz = l[j + 1]! - l[i + 1]!, d = Math.hypot(dx, dz); if ((run += d) < 0.9 || !d) continue; run = 0; const n = 0.9 + ((i * 7) % 5) * 0.18; ticks.moveTo(l[i]! - (dz / d) * 0.25, l[i + 1]! + (dx / d) * 0.25); ticks.lineTo(l[i]! - (dz / d) * n, l[i + 1]! + (dx / d) * n); }
+  }
+  g.fillStyle = INK.land; g.fill(land, 'evenodd'); g.strokeStyle = INK.hatch; g.lineWidth = 0.28; g.stroke(ticks); g.strokeStyle = INK.line; g.lineWidth = 0.5; g.lineJoin = 'round'; g.stroke(land); return c;
+}
+/** Nebel als Alphamaske in Zellauflösung. */
+export function fogMask(f: Fog, into?: HTMLCanvasElement): HTMLCanvasElement {
+  const { w, h } = f.map, c = into ?? document.createElement('canvas'); if (c.width !== w) { c.width = w; c.height = h; } const g = c.getContext('2d')!, d = g.createImageData(w, h);
+  for (let i = 0; i < f.cells.length; i++) d.data[i * 4 + 3] = f.cells[i]!; g.putImageData(d, 0, 0); return c;
+}
+
+export class Minimap implements HudPart {
+  readonly el: HTMLElement; private cv = h<HTMLCanvasElement>('canvas'); private needle: HTMLElement; private base: HTMLCanvasElement | null = null; private shown = document.createElement('canvas'); private mask: HTMLCanvasElement | null = null;
+  private map: LevelMap | null = null; private version = -1; private size = 0; private pings: { x: number; z: number; t: number }[] = [];
+  constructor(ui: Ui) {
+    this.needle = h('span.mm-n', { html: compassNeedle() });
+    this.el = h('button.minimap', { type: 'button', 'aria-label': 'Karte öffnen', onclick: () => ui.open('map') }, this.cv, h('span.mm-ring', { html: compass() }), this.needle); this.yaw = () => ui.render.yaw;
+  }
+  private yaw: () => number;
+  refresh() { this.size = 0; }
+  event(e: SimEvent, f: HudFrame) { if (e.type === 'ping') this.pings.push({ x: e.x, z: e.z, t: f.now }); }
+  private prepare(f: HudFrame) {
+    const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; }
+    fog.sync(f.s.state.run.discovered); fog.walk(f.me.x, f.me.z); if (fog.version === this.version) return; this.version = fog.version; this.mask = fogMask(fog, this.mask ?? undefined);
+    const g = this.shown.getContext('2d')!; g.globalCompositeOperation = 'copy'; g.drawImage(this.mask, 0, 0, this.shown.width, this.shown.height); g.globalCompositeOperation = 'source-in'; g.drawImage(this.base!, 0, 0);
+  }
+  slow(f: HudFrame) {
+    this.prepare(f); const dpr = Math.min(2.5, devicePixelRatio || 1);
+    if (!this.size) { this.size = this.cv.clientWidth; if (!this.size) return; this.cv.width = this.cv.height = Math.round(this.size * dpr); }
+    const g = this.cv.getContext('2d')!, R = this.cv.width / 2, k = R / RANGE, yaw = this.yaw(), s = Math.sin(yaw), c = Math.cos(yaw), me = f.me, m = this.map!, u = (R / this.size) * 2 * (0.63 + this.size * 0.004);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R * 2, R * 2); g.save(); g.beginPath(); g.arc(R, R, R * 0.93, 0, TWO); g.clip();
+    g.setTransform(-c * k, -s * k, s * k, -c * k, R, R); g.drawImage(this.shown, -me.x, -me.z, m.w, m.h);
+    for (const t of f.s.state.gates) { if (!t.closed) continue; g.save(); g.translate(t.x - me.x, t.z - me.z); g.rotate(-t.rot); g.fillStyle = INK.foe; g.fillRect(-t.len / 2, -0.4, t.len, 0.8); g.restore(); }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const at = (x: number, z: number, edge = false) => { const v = toView(x - me.x, z - me.z, yaw), px = v.x * k, py = v.y * k, d = Math.hypot(px, py), lim = R * (edge ? 0.8 : 0.9); if (d > lim && !edge) return null; const q = d > lim ? lim / d : 1; return { x: R + px * q, y: R + py * q, out: q < 1, a: Math.atan2(py, px) }; };
+    const fog = fogOf(m);
+    for (const i of f.s.state.interactables) { if (i.state === 2 || !i.prompt || i.kind === 'breakable' || i.kind === 'secret_wall' || !fog.seen(i.x, i.z)) continue; const p = at(i.x, i.z); if (p) diamond(g, p.x, p.y, (i.kind === 'exit_portal' ? 5.5 : i.kind === 'building' ? 4.4 : 3.4) * u, i.kind === 'exit_portal' || i.data.building === 'portal' ? INK.portal : INK.thing); }
+    for (const a of f.s.state.actors) if (a.team === 'foes' && !a.dead && a.id !== f.boss?.id && !a.statuses.some((x) => x.id === 'invisible') && fog.seen(a.x, a.z)) { const p = at(a.x, a.z); if (p) { if (a.elite.length) diamond(g, p.x, p.y, 5 * u, INK.elite); else dot(g, p.x, p.y, 2.7 * u, INK.foe); } }
+    const goal = f.s.state.run.goal; if (goal) { const p = at(goal.x, goal.z, true)!; if (p.out) arrow(g, p.x, p.y, p.a, 9.5 * u, INK.goal); else star(g, p.x, p.y, 8 * u, INK.goal); }
+    if (f.boss && !f.boss.dead) { const p = at(f.boss.x, f.boss.z, true)!; star(g, p.x, p.y, 7.5 * u, INK.foe); }
+    if (f.partner && !f.partner.dead) this.hero(g, f.partner, at(f.partner.x, f.partner.z, true)!, yaw, u * 0.88, f.partner.downed ? INK.foe : INK.ally);
+    this.pings = this.pings.filter((p) => f.now - p.t < 6); for (const q of this.pings) { const p = at(q.x, q.z, true)!, t = ((f.now - q.t) * 1.2) % 1; g.strokeStyle = INK.me; g.globalAlpha = 1 - t; g.lineWidth = 1.6 * u; g.beginPath(); g.arc(p.x, p.y, (3 + t * 9) * u, 0, TWO); g.stroke(); g.globalAlpha = 1; }
+    this.hero(g, me, { x: R, y: R }, yaw, u, INK.me); g.restore();
+    // Nordnadel: Welt-Nord (−Z) in Bildrichtung
+    const n = toView(0, -1, yaw); setStyle(this.needle, 'transform', `rotate(${((Math.atan2(n.x, -n.y) * 180) / Math.PI).toFixed(0)}deg)`);
+  }
+  private hero(g: CanvasRenderingContext2D, a: Actor, p: { x: number; y: number }, yaw: number, u: number, color: string) {
+    const v = toView(Math.sin(a.facing), Math.cos(a.facing), yaw); g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(v.y, v.x)); g.beginPath(); g.moveTo(7 * u, 0); g.lineTo(-5 * u, 4.6 * u); g.lineTo(-2.6 * u, 0); g.lineTo(-5 * u, -4.6 * u); g.closePath(); ink(g, color, u); g.restore();
+  }
+}
+type G = CanvasRenderingContext2D;
+const ink = (g: G, color: string, u: number) => { g.lineWidth = 1.6 * u; g.strokeStyle = '#0b0d1c'; g.lineJoin = 'round'; g.stroke(); g.fillStyle = color; g.fill(); };
+const dot = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); g.arc(x, y, r, 0, TWO); ink(g, c, r / 2.7); };
+const diamond = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); ink(g, c, r / 4); };
+const star = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TWO, q = i % 2 ? r * 0.38 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.closePath(); ink(g, c, r / 6); };
+const arrow = (g: G, x: number, y: number, a: number, r: number, c: string) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(r, 0); g.lineTo(-r * 0.6, r * 0.8); g.lineTo(-r * 0.2, 0); g.lineTo(-r * 0.6, -r * 0.8); g.closePath(); ink(g, c, r / 6); g.restore(); };
