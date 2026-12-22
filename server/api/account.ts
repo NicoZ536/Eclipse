@@ -1,7 +1,7 @@
 import type { ApiRoutes } from '../../src/contracts/net';
 import { checkName, checkPassword, cleanName, nameKey, normalPassword } from '../auth/names';
 import { Gate, checkHash, cleanCode, dummyHash, hashPassword, newRecoveryCode, newToken, outdated, recoveryHash, sha256 } from '../auth/password';
-import { Backoff, type Clock, Window } from '../auth/throttle';
+import { Backoff, type Clock, Known, Window } from '../auth/throttle';
 import { FAULT } from '../fault';
 import { Answer, type Ctx, type Route } from '../http';
 import type { Helper } from '../worker/jobs';
@@ -12,18 +12,20 @@ const HOUR = 36e5;
 
 export function accountRoutes(d: AccountDeps): [string, Route][] {
   const { helper } = d, now = d.now ?? Date.now, gate = new Gate(), dummy = dummyHash();
-  const byName = new Backoff(5, 30_000, 15 * 60_000, now), byAddress = new Window(20, 15 * 60_000, now), recoverName = new Window(5, HOUR, now), recoverAddress = new Window(10, HOUR, now), registerAddress = new Window(5, HOUR, now);
+  const byName = new Backoff(5, 30_000, 15 * 60_000, now), perName = new Window(60, HOUR, now), known = new Known(), byAddress = new Window(20, 15 * 60_000, now), recoverAddress = new Window(10, HOUR, now), registerAddress = new Window(5, HOUR, now);
   const patience = (...waits: number[]) => { const w = Math.max(...waits); if (w > 0) throw FAULT.tooMany(w); };
   /**
    * Prüft ein Passwort. Gezählt wird vor der langen Berechnung, sonst liefen viele gleichzeitige Versuche an der Drosselung vorbei. Unbekannte Namen
    * durchlaufen dieselbe Berechnung und dieselbe Zählung: Antwort und Dauer verraten nicht, ob es den Namen gibt.
+   * Die Wartezeit gilt je Name und Anschluss: Namen sind in Räumen sichtbar, sonst sperrte jeder Fremde den Besitzer aus. Gegen Raten von vielen
+   * Anschlüssen zugleich zählt der Name auch insgesamt; Anschlüsse, die sich hier schon angemeldet haben, sind davon ausgenommen.
    */
   async function prove(c: Ctx, key: string, password: unknown, find: () => ReturnType<Helper['credentials']>) {
-    const k = sha256(key); patience(byName.wait(k), byAddress.wait(c.sender)); byName.hit(k); byAddress.hit(c.sender); const pw = normalPassword(password);
-    const a = await find(); let good: boolean; try { good = await gate.run(c.sender, () => checkHash(pw, a?.pwHash ?? dummy)); } catch (e) { byAddress.undo(c.sender); throw e; }
-    if (!a || !good) throw FAULT.credentials(); byName.clear(k); byAddress.undo(c.sender); return { ...a, pw };
+    const k = sha256(key), here = `${k}|${c.sender}`; patience(byName.wait(here), byAddress.wait(c.sender), known.has(here) ? 0 : perName.wait(k)); byName.hit(here); byAddress.hit(c.sender); perName.hit(k); const pw = normalPassword(password);
+    const a = await find(); let good: boolean; try { good = await gate.run(c.sender, () => checkHash(pw, a?.pwHash ?? dummy)); } catch (e) { byName.undo(here); byAddress.undo(c.sender); perName.undo(k); throw e; }
+    if (!a || !good) throw FAULT.credentials(); byName.clear(here); byAddress.undo(c.sender); perName.undo(k); known.add(here); return { ...a, pw };
   }
-  const own = async (c: Ctx, password: unknown) => { const l = await c.login(), a = await prove(c, nameKey(l.name), password, () => helper.credentials({ id: l.accountId })); return { l, a }; };
+  const own = async (c: Ctx, password: unknown) => { const l = await c.login(), a = await prove(c, `konto:${l.accountId}`, password, () => helper.credentials({ id: l.accountId })); return { l, a }; };
 
   return [
     ['GET account', async (c): Promise<Out<'GET account'>> => helper.info((await c.login()).accountId)],
@@ -40,10 +42,11 @@ export function accountRoutes(d: AccountDeps): [string, Route][] {
       const better = outdated(a.pwHash) ? await gate.run(c.sender, () => hashPassword(a.pw)) : undefined, { ended, ...account } = await helper.login(a.id, a.pwHash, sha256(token), c.device, better); d.ended(ended); c.setToken(token); c.note({ an: a.id }); return { account };
     }],
     ['POST recover', async (c): Promise<Out<'POST recover'>> => {
-      const b = await c.json<In<'POST recover'>>(), name = cleanName(b.name), k = sha256(nameKey(name)); patience(recoverName.wait(k), recoverAddress.wait(c.sender)); const pw = checkPassword(b.password, name); recoverName.hit(k); recoverAddress.hit(c.sender);
+      const b = await c.json<In<'POST recover'>>(), name = cleanName(b.name), k = sha256(nameKey(name)); patience(recoverAddress.wait(c.sender)); const pw = checkPassword(b.password, name); recoverAddress.hit(c.sender);
       const a = await helper.credentials({ name }), given = recoveryHash(cleanCode(b.code)); // 100 Bit Zufall: ein schneller Hash genügt, verglichen werden nur Hashes
-      const hash = await gate.run(c.sender, () => hashPassword(pw)); if (!a || a.recoveryHash !== given) throw FAULT.recovery();
-      const code = newRecoveryCode(), token = newToken(), { ended, ...account } = await helper.recover(a.id, given, hash, recoveryHash(code), sha256(token), c.device); d.ended(ended); byName.clear(k); c.setToken(token); c.note({ an: a.id }); return { account, recoveryCode: code };
+      // Keine Grenze je Name: Sie hielte nur den Besitzer auf, raten lässt sich der Code nicht. Falsche Codes kosten keine lange Berechnung, bei unbekannten Namen ebenso.
+      if (!a || a.recoveryHash !== given) throw FAULT.recovery(); const hash = await gate.run(c.sender, () => hashPassword(pw));
+      const code = newRecoveryCode(), token = newToken(), { ended, ...account } = await helper.recover(a.id, given, hash, recoveryHash(code), sha256(token), c.device); d.ended(ended); byName.clear(`${k}|${c.sender}`); known.add(`${k}|${c.sender}`); c.setToken(token); c.note({ an: a.id }); return { account, recoveryCode: code };
     }],
     ['POST logout', async (c) => { const l = await c.login().catch(() => null); if (l) d.ended((await helper.logout(l.sessionId)).ended); c.setToken(null); return undefined; }],
     ['POST logout-all', async (c): Promise<Out<'POST logout-all'>> => { const l = await c.login(), { ended } = await helper.logoutOthers(l.accountId, l.sessionId); d.ended(ended); return { ended: ended.length }; }],

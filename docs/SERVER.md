@@ -243,15 +243,15 @@ JSON unter `api/`, relativ zur Spielseite. Fehler: passender HTTP-Status und `{e
 - **Passwort ändern** beendet alle anderen Sitzungen. **Überall abmelden** ebenso. **Konto löschen** verlangt das Passwort und lässt den Stand auf dem Gerät.
 - **Ursprung:** Jeder Zugriff außer `GET` und jeder WebSocket verlangt ein `Origin`, das genau einem Eintrag in `ECLIPSE_ORIGIN` entspricht. Fehlt es oder weicht es ab: 403 `bad_origin`. CORS-Freigaben gibt es nicht.
 
-| Drosselung | je Konto | je Adresse (IPv6: /64) |
+| Drosselung | je Name | je Adresse (IPv6: /64) |
 |---|---|---|
-| Anmelden, Passwortabfrage | nach 5 Fehlern Wartezeit 30 s, verdoppelt bis 15 min | 20 Fehler je 15 min |
-| Wiederherstellen | 5 je Stunde | 10 je Stunde |
+| Anmelden, Passwortabfrage | von derselben Adresse nach 5 Fehlern Wartezeit 30 s, verdoppelt bis 15 min; von allen Adressen zusammen 60 Fehler je Stunde, ausgenommen Adressen, die sich mit diesem Namen schon angemeldet haben | 20 Fehler je 15 min |
+| Wiederherstellen | – | 10 je Stunde |
 | Registrieren | – | 5 je Stunde |
 | Spielstand schreiben | 20 je Minute | – |
 | übrige Zugriffe | – | 300 je Minute |
 
-Die Wartezeit je Konto sperrt nur neue Anmeldungen; bestehende Sitzungen spielen weiter. Zähler liegen im Speicher und sind nach einem Neustart leer.
+Namen sind in Räumen für alle sichtbar. Eine Wartezeit allein je Name ließe Fremde den Besitzer aussperren, mit einem Fehlversuch je Viertelstunde auf Dauer; darum gilt sie je Name und Adresse. Der Wiederherstellungscode hat 100 Bit und braucht keine Grenze je Name. Bestehende Sitzungen spielen immer weiter, ihre Passwortabfragen zählen getrennt von fremden Anmeldeversuchen. Zähler liegen im Speicher und sind nach einem Neustart leer.
 
 **Protokoll:** Zeit, Vorgang, Kontonummer, Ergebnis, Dauer. Nie Passwort, Code, Cookie, Anfragekörper oder eingegebener Name. Ein Passwort im Namensfeld ist ein häufiges Versehen, darum wird auch bei Fehlversuchen kein Name geschrieben. Adressen erscheinen nur gekürzt bei Drosselung.
 
@@ -299,7 +299,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 3. In **einer** Transaktion: aktuellen Stand lesen, `restoreRaw`, Geschichten und Funde eintragen, `applyRunResult`, neue Fassung mit Quelle `run`, Eintrag auf `booked` mit Zusammenfassung. Ein zweiter Versuch findet `booked` und liefert dieselbe Zusammenfassung.
 4. `booked` geht an den Browser. Er übernimmt die Fassung, bevor er wieder speichert, und zeigt die Zusammenfassung des Servers. Er rechnet selbst nicht ab.
 5. Lädt der Browser danach noch einen Stand mit alter Basis hoch, ist das ein gewöhnlicher Konflikt. War darin nichts Eigenes offen, löst er sich still.
-6. Scheitert die Buchung (etwa `save_newer` nach einem Rückrollen), bleibt der Eintrag offen und wird bei nächster Gelegenheit nachgeholt.
+6. Scheitert die Buchung (etwa `save_newer` nach einem Rückrollen), bleibt der Eintrag mit dem vollen Endstand offen. Nachgeholt wird er beim nächsten `GET account` dieses Kontos oder beim Start des Dienstes.
 
 In der Zuflucht eines Raums handelt, schmiedet und lernt der Browser wie im Solo; `MetaAction` sind Funktionen und lassen sich nicht verschicken. Der Server sieht das Ergebnis als neue Fassung.
 

@@ -15,6 +15,7 @@ import { type Saves, checkEnvelope } from './saves';
 export interface RunStart { /** zufällig, eindeutig */ id: string; region: RegionId; difficulty: DifficultyId; seed: number; players: { accountId: number; characterId: string }[] }
 /** Was ein Spieler aus einem Lauf mitnimmt. `left`: selbst gegangen, zählt wie ein Abbruch · `disconnected`: Trennung oder Ende des Dienstes, alles Gefundene bleibt */
 export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
+/** Abgelegte Beute eines offenen Laufs; `final` = Endstand, sonst Zwischenstand */ type KeptShare = RunShare & { final?: true };
 interface ResultRow { run_id: string; account_id: number; character_id: string; state: 'open' | 'booked'; payload: string | null; summary: string | null; rev: number | null; region: RegionId; difficulty: DifficultyId; seed: number; ended_at: number | null }
 
 export class Booking {
@@ -27,11 +28,13 @@ export class Booking {
     });
   }
   /** Zwischenstand gegen Absturz und Stromausfall (etwa alle 30 s und nach jedem geräumten Raum) */
-  checkpoint(runId: string, shares: { accountId: number; share: RunShare }[]) { this.db.tx(() => { for (const s of shares) this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open'", JSON.stringify(s.share), runId, s.accountId); }); }
+  checkpoint(runId: string, shares: { accountId: number; share: RunShare }[]) { this.db.tx(() => { for (const s of shares) this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open' AND coalesce(json_extract(payload,'$.final'),0)=0", JSON.stringify(s.share), runId, s.accountId); }); }
   private row(runId: string, accountId: number) { return this.db.get<ResultRow>('SELECT r.*, u.region, u.difficulty, u.seed, u.ended_at FROM run_results r JOIN runs u ON u.id=r.run_id WHERE r.run_id=? AND r.account_id=?', runId, accountId); }
   private receipt(r: ResultRow): RunReceipt { return { runId: r.run_id, endedAt: r.ended_at ?? 0, characterId: r.character_id, rev: r.rev ?? 0, summary: JSON.parse(r.summary!) as RunSummary }; }
   /** Verbucht einen Lauf genau einmal: Stand, Laufkennung und Abrechnung in einer Transaktion. Ein zweiter Aufruf liefert dieselbe Abrechnung. */
-  book(runId: string, accountId: number, share: RunShare): RunReceipt {
+  book(runId: string, accountId: number, end: RunShare): RunReceipt {
+    // Zuerst für sich allein festhalten: Scheitert die Buchung, wird später genau dieser Endstand nachgeholt und kein älterer Zwischenstand
+    const kept = JSON.stringify({ ...end, final: true } satisfies KeptShare), share = JSON.parse(kept) as RunShare; this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open'", kept, runId, accountId);
     return this.db.tx(() => {
       const r = this.row(runId, accountId); if (!r) throw FAULT.missing(); if (r.state === 'booked') return this.receipt(r);
       const { profile, envelopeRev } = this.saves.profile(accountId), c = profile.characters.find((x) => x.id === r.character_id); if (!c) throw FAULT.missing();
@@ -50,9 +53,13 @@ export class Booking {
   recover(): { booked: number; failed: number } {
     let booked = 0, failed = 0;
     for (const r of this.db.all<ResultRow>("SELECT * FROM run_results WHERE state='open'")) {
-      try { if (r.payload) { const s = JSON.parse(r.payload) as RunShare; this.book(r.run_id, r.account_id, { ...s, outcome: s.outcome === 'victory' || s.outcome === 'failed' ? s.outcome : 'disconnected' }); booked++; } else this.cancel(r.run_id, r.account_id); } catch { failed++; }
+      try { if (r.payload) { const { final, ...s } = JSON.parse(r.payload) as KeptShare; this.book(r.run_id, r.account_id, { ...s, outcome: final || s.outcome === 'victory' || s.outcome === 'failed' ? s.outcome : 'disconnected' }); booked++; } else this.cancel(r.run_id, r.account_id); } catch { failed++; }
     }
     return { booked, failed };
+  }
+  /** Holt gescheiterte Buchungen eines Kontos nach. Nur festgehaltene Endstände: Ein Lauf mit bloßem Zwischenstand wird vielleicht gerade gespielt. */
+  retry(accountId: number) {
+    for (const r of this.db.all<ResultRow>("SELECT * FROM run_results WHERE account_id=? AND state='open' AND json_extract(payload,'$.final')=1", accountId)) { try { const { final: _f, ...s } = JSON.parse(r.payload!) as KeptShare; this.book(r.run_id, accountId, s); } catch { /* bleibt offen bis zum nächsten Mal */ } }
   }
   /** Der Lauf kam nicht zustande: gibt den Charakter frei, ohne etwas zu verbuchen. */
   cancel(runId: string, accountId?: number) { this.db.tx(() => { if (accountId === undefined) this.db.run("DELETE FROM run_results WHERE run_id=? AND state='open'", runId); else this.db.run("DELETE FROM run_results WHERE run_id=? AND account_id=? AND state='open'", runId, accountId); this.db.run('DELETE FROM runs WHERE id=? AND id NOT IN (SELECT run_id FROM run_results)', runId); }); }

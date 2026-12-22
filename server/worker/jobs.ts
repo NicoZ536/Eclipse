@@ -14,7 +14,8 @@ export function createJobs(o: JobOptions) {
   const db = new Db(o.db), saves = new Saves(db, o.now), accounts = new Accounts(db, saves, o.now), booking = new Booking(db, saves, o.now); let backing: Promise<unknown> = Promise.resolve();
   const own = <T extends object, K extends keyof T>(t: T, ...k: K[]) => Object.fromEntries(k.map((x) => [x, (t[x] as (...a: unknown[]) => unknown).bind(t)])) as Pick<T, K>;
   return {
-    ...own(accounts, 'info', 'create', 'taken', 'credentials', 'login', 'session', 'logout', 'logoutOthers', 'setPassword', 'recover', 'setRecovery', 'remove', 'devices', 'sweep'),
+    /** Vor der Auskunft Gescheitertes nachbuchen: Der Browser gleicht gleich danach mit der hier genannten Fassung ab. */ info: (id: number) => { booking.retry(id); return accounts.info(id); },
+    ...own(accounts, 'create', 'taken', 'credentials', 'login', 'session', 'logout', 'logoutOthers', 'setPassword', 'recover', 'setRecovery', 'remove', 'devices', 'sweep'),
     saveRead: saves.read.bind(saves), savePut: saves.put.bind(saves), saveKeep: saves.keep.bind(saves), saveList: saves.list.bind(saves), saveRestore: saves.restore.bind(saves), profile: saves.profile.bind(saves),
     runOpen: booking.open.bind(booking), runCheckpoint: booking.checkpoint.bind(booking), runBook: booking.book.bind(booking), runCancel: booking.cancel.bind(booking), runRecover: booking.recover.bind(booking), runUnseen: booking.unseen.bind(booking), runSeen: booking.seen.bind(booking),
     roomsSave: booking.saveRooms.bind(booking), roomsTake: booking.takeRooms.bind(booking),

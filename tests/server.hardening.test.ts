@@ -1,12 +1,18 @@
 /** Befunde der Sicherheitsprüfung des Kontenteils: je Fund ein Ablauf gegen den echten Dienst und eine echte Datenbankdatei. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { cpSync, existsSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import type { ProfileSave } from '../src/contracts/meta';
+import type { RunShare } from '../server/ports';
+import { Db } from '../server/worker/db';
+import { threadHelper } from '../server/worker/helper';
+import { createJobs } from '../server/worker/jobs';
 import { prepareRestore, unpack } from '../server/worker/backup';
 import { newProfile } from '../src/meta/profile';
 import { setbacks } from '../src/meta/saving/compare';
+import { loot } from './meta.helpers';
 import { envelope, PASSWORD, browser, cleanup, folder, profile, serve, site } from './server.kit';
 afterEach(cleanup);
 const join_ = async (s: { url: string }, name = 'Mira', o = {}) => { const b = browser(s.url, o); expect((await b.json('POST', 'api/register', { name, password: PASSWORD })).status).toBe(201); return b; };
@@ -33,4 +39,59 @@ describe('Zurückgespielte Sicherung', () => {
     const first = (await other.put(1, envelope(profile('Mira', 'guardian', 50)))).body.rev as number; expect(first).toBeGreaterThan(1e9); expect((await other.put(first, envelope(profile('Mira', 'guardian', 51)))).body.rev).toBe(first + 1);
     const late = await again.put(3, envelope(profile('Mira', 'guardian', 4))); expect(late.status).toBe(409); expect(late.body.server.rev).toBe(first + 1);
   });
+});
+
+describe('Gescheiterte Buchung', () => {
+  const share = (outcome: RunShare['outcome'], gold: number, xp = 500): RunShare => ({ run: { time: 700, cleared: [1, 2, 3], secrets: 1 }, loot: loot({ xp, kills: 12, resources: { gold } }), story: [], outcome });
+  const table = () => {
+    const dir = folder(), db = join(dir, 'daten', 'spiel.db'), j = createJobs({ db, backups: join(dir, 's'), backupDays: 1 }), p = profile(), id = j.create('Mira', 'x', 'y'); j.savePut(id, 0, 'client', Buffer.from(envelope(p)), 'T');
+    const start = (run: string) => j.runOpen({ id: run, region: 'woods', difficulty: 'wanderer', seed: 5, players: [{ accountId: id, characterId: p.characters[0]!.id }] });
+    /** Lässt eine Buchung scheitern: Der Stand stammt solange aus einer neueren Fassung */
+    const fails = (work: () => void) => { const d = new Db(db), good = envelope(p); d.run('UPDATE saves SET envelope=?', gzipSync(JSON.stringify({ ...JSON.parse(good), version: 99 }))); expect(work).toThrow(); d.run('UPDATE saves SET envelope=?', gzipSync(good)); d.close(); }; return { j, id, p, start, fails };
+  };
+  /** Was dieselbe Buchung ohne Störung ergibt, samt Belohnung für erreichte Ziele */
+  const plain = (outcome: RunShare['outcome']) => { const { j, id, start } = table(); start('l'); j.runBook('l', id, share(outcome, 300)); return j.profile(id).profile.resources.gold; };
+  it('holt den vollen Endstand nach, mit und ohne Zwischenstand, und nur einmal', () => {
+    for (const early of [false, true]) for (const outcome of ['victory', 'left'] as const) {
+      const gold = plain(outcome), { j, id, start, fails } = table(); start('l'); if (early) j.runCheckpoint('l', [{ accountId: id, share: share('disconnected', 10) }]); fails(() => j.runBook('l', id, share(outcome, 300))); j.runCheckpoint('l', [{ accountId: id, share: share('disconnected', 10) }]); // ein verspäteter Zwischenstand ersetzt ihn nicht
+      expect(j.runRecover()).toEqual({ booked: 1, failed: 0 }); expect(j.profile(id).profile.resources.gold).toBe(gold); expect(j.runUnseen(id).map((r) => r.summary.victory)).toEqual([outcome === 'victory']); expect(j.runRecover()).toEqual({ booked: 0, failed: 0 }); expect(j.profile(id).profile.resources.gold).toBe(gold);
+    }
+  });
+  it('bucht im laufenden Dienst nach, bevor der Browser seine Fassung erfährt, und lässt gespielte Läufe in Ruhe', () => {
+    const { j, id, p, start, fails } = table(); start('l'); fails(() => j.runBook('l', id, share('victory', 300))); start('jetzt'); j.runCheckpoint('jetzt', [{ accountId: id, share: share('disconnected', 7) }]);
+    expect(j.savePut(id, 1, 'client', Buffer.from(envelope(p)), 'T')).toEqual({ rev: 2 }); expect(j.info(id)).toMatchObject({ saveRev: 3, unseenRuns: 1 }); expect(j.info(id).saveRev).toBe(3); expect(j.savePut(id, 3, 'client', Buffer.from(envelope(j.profile(id).profile)), 'T')).toEqual({ rev: 4 });
+    const before = j.profile(id).profile.resources.gold; expect(before).toBe(plain('victory')); j.runBook('jetzt', id, share('left', 300)); expect(j.profile(id).profile.resources.gold - before).toBe(135); // 45 % von 300, die Ziele sind schon belohnt
+  });
+  it('nimmt aus unbrauchbaren Zahlen keinen Schaden', () => {
+    const { j, id, start } = table(), p = profile(), c = p.characters[0]!; c.id = j.profile(id).profile.characters[0]!.id; c.level = 30; c.xp = 77; c.stats.kills = 500; j.savePut(id, 1, 'client', Buffer.from(envelope(p)), 'T');
+    start('l'); const bad = share('left', Number.NaN, Number.POSITIVE_INFINITY); bad.loot.kills = Number.NaN; j.runBook('l', id, bad); const d = j.profile(id).profile.characters[0]!; expect([d.xp, d.stats.kills]).toEqual([77, 500]);
+  });
+});
+
+describe('Helferfaden', () => {
+  it('lehnt nach seinem Ende alles sofort ab und lässt sich trotzdem schließen', async () => {
+    const file = join(folder(), 'faden.mjs'); writeFileSync(file, "import { parentPort } from 'node:worker_threads'; parentPort.on('message', () => process.exit(3)); parentPort.postMessage({ id: 0, ok: true });"); let lost = 0; const h = await threadHelper(pathToFileURL(file), { db: '', backups: '', backupDays: 1 }, () => { lost++; });
+    await expect(h.stats()).rejects.toThrow(/beendet/); expect(lost).toBe(1); await expect(h.taken('Mira')).rejects.toThrow(/beendet/); await h.close();
+  });
+});
+
+describe('Fremde sperren niemanden aus', () => {
+  const wrong = (s: { url: string }, ip: string, name = 'Mira') => browser(s.url, { ip }).json('POST', 'api/login', { name, password: 'falsch-falsch' });
+  it('lässt den Besitzer hinein, während jemand anders seinen Namen durchprobiert', async () => {
+    const s = await serve(); await join_(s, 'Mira', { ip: '10.4.0.1' }); let turned = 0; for (let i = 0; i < 8; i++) if ((await wrong(s, '10.4.9.9')).status === 429) turned++; expect(turned).toBe(3);
+    await enter(s, 'Mira', { ip: '10.4.0.1' }); await enter(s, 'Mira', { ip: '10.4.0.2' }); expect((await browser(s.url, { ip: '10.4.9.9' }).json('POST', 'api/login', { name: 'Mira', password: PASSWORD })).status).toBe(429);
+  }, 20_000);
+  it('bremst Raten von vielen Anschlüssen, ohne den gewohnten Anschluss des Besitzers zu sperren', async () => {
+    const s = await serve(); await join_(s, 'Mira', { ip: '10.5.0.1' }); await enter(s, 'Mira', { ip: '10.5.0.1' }); for (let i = 0; i < 60; i++) expect((await wrong(s, `10.5.1.${i}`)).status).toBe(401); for (const name of ['Mira', 'mIRA']) expect((await wrong(s, '10.5.2.1', name)).status).toBe(429);
+    await enter(s, 'Mira', { ip: '10.5.0.1' }); s.clock.ahead = 2 * 36e5; expect((await wrong(s, '10.5.2.2')).status).toBe(401);
+  }, 60_000);
+  it('zählt Passwortabfragen eines angemeldeten Geräts getrennt', async () => {
+    const s = await serve(), b = await join_(s, 'Mira', { ip: '10.6.0.1' }); for (let i = 0; i < 6; i++) await wrong(s, '10.6.0.1'); expect((await b.json('POST', 'api/password', { current: PASSWORD, next: 'ein-neues-wort' })).status).toBe(204);
+    for (let i = 0; i < 5; i++) expect((await b.json('POST', 'api/password', { current: 'falsch-falsch', next: 'noch-ein-wort' })).status).toBe(401); expect((await b.json('POST', 'api/password', { current: 'ein-neues-wort', next: 'noch-ein-wort' })).status).toBe(429);
+  }, 20_000);
+  it('nimmt den richtigen Wiederherstellungscode auch nach vielen fremden Fehlversuchen', async () => {
+    const s = await serve(), b = browser(s.url), code = (await b.json('POST', 'api/register', { name: 'Mira', password: PASSWORD })).body.recoveryCode as string, guess = (ip: string, name = 'Mira') => browser(s.url, { ip }).json('POST', 'api/recover', { name, code: 'AAAAA-AAAAA-AAAAA-AAAAA', password: 'ein-neues-wort' });
+    for (let i = 0; i < 20; i++) expect((await guess(`10.7.0.${i}`)).status).toBe(401); const known = await guess('10.7.1.1'), ghost = await guess('10.7.1.2', 'Niemand'); expect([known.status, known.body]).toEqual([ghost.status, ghost.body]);
+    expect((await browser(s.url).json('POST', 'api/recover', { name: 'Mira', code, password: 'ein-neues-wort' })).status).toBe(200); const last = []; for (let i = 0; i < 11; i++) last.push((await guess('10.7.2.2')).status); expect(last.at(-1)).toBe(429);
+  }, 20_000);
 });
