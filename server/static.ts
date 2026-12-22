@@ -19,7 +19,7 @@ interface File { path: string; size: number; type: string; etag: string; cache: 
 export class Site {
   private files = new Map<string, File>(); /** Kennung des Baus, wie sie auch der Browser aus seiner Startseite bildet */ readonly build: string; /** Prüfsummen eingebetteter Skripte für die Inhaltsregel */ readonly scripts: string[];
   constructor(web: string, old: string[] = []) {
-    for (const o of old) if (existsSync(join(o, 'assets'))) this.scan(join(o, 'assets'), 'assets/'); if (!existsSync(join(web, 'index.html'))) throw new Error(`Die Spielseite fehlt: ${join(web, 'index.html')}`);
+    /* Vorige Fassungen ganz, nicht nur assets/: Klänge tragen keine Prüfsumme und entfallen, sobald sich eine Sprechzeile ändert. Gleichnamiges ersetzt die neue Fassung. */ for (const o of old) if (existsSync(join(o, 'assets'))) this.scan(o, ''); if (!existsSync(join(web, 'index.html'))) throw new Error(`Die Spielseite fehlt: ${join(web, 'index.html')}`);
     this.scan(web, ''); const html = readFileSync(join(web, 'index.html'), 'utf8'); this.files.set('', this.files.get('index.html')!); this.build = versionOf(filesOf(html)) || createHash('sha256').update(html).digest('hex').slice(0, 16);
     this.scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
   }
@@ -36,8 +36,8 @@ export class Site {
     const way = range ? undefined : pick, etag = `"${f.etag}${way ? `-${way}` : ''}"`; res.setHeader('Content-Type', f.type); res.setHeader('Cache-Control', f.cache); res.setHeader('ETag', etag); res.setHeader('Accept-Ranges', 'bytes'); if (f.packed.br !== undefined || f.packed.gz !== undefined) res.setHeader('Vary', 'Accept-Encoding');
     const asked = req.headers['if-none-match']; if (asked && asked.split(',').some((t) => t.trim().replace(/^W\//, '').replace(/^"|"$/g, '').replace(/-(br|gz|gzip)$/, '') === f.etag)) { res.writeHead(304).end(); return true; }
     let from = 0, to = f.size - 1, status = 200;
-    // Ohne Teilabrufe spielt Safari keine Musik
-    if (range && (!req.headers['if-range'] || String(req.headers['if-range']).includes(f.etag))) { const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim()); if (m && (m[1] || m[2])) {
+    // Ohne Teilabrufe spielt Safari keine Musik. If-Range nur mit genau dieser Kennung: Ein Stück der ungepackten Datei passt nicht an den Rest einer gepackten.
+    if (range && (!req.headers['if-range'] || req.headers['if-range'] === `"${f.etag}"`)) { const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim()); if (m && (m[1] || m[2])) {
       from = m[1] ? Number(m[1]) : Math.max(0, f.size - Number(m[2])); to = m[1] && m[2] ? Math.min(Number(m[2]), f.size - 1) : f.size - 1;
       if (from > to || from >= f.size) { res.setHeader('Content-Range', `bytes */${f.size}`); res.writeHead(416).end(); return true; } status = 206; res.setHeader('Content-Range', `bytes ${from}-${to}/${f.size}`);
     } }
