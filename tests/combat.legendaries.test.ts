@@ -187,7 +187,7 @@ describe('Legendäre: Angriff', () => {
       const last = weapon === 'daggers' ? 'daggers_l4' : 'sword_shield_l3',
         hits = cast(w, p, last, e, 0.9).flatMap((x) => (x.type === 'hit' && !x.dot ? [x.amount] : []));
       expect(hits.length).toBe(2);
-      about(hits[1]! / hits[0]!, 0.5, 0.12);
+      about(hits[1]! / hits[0]!, 1, 0.12);
       expect(cast(w, p, `${weapon}_l1`, e, 0.9).filter((x) => x.type === 'hit' && !x.dot).length).toBe(1);
     }
     const { w, p } = gear('lg_echo_blade'),
@@ -285,7 +285,7 @@ describe('Legendäre: Elemente', () => {
     w.status(e, 'freeze', 5, { src: p });
     about(strike(w, p, e), 1.25);
   });
-  it('Pestfaden: ein Stapel mehr je Anwendung, 40 % stärker, bleibt nach Neuberechnung', () => {
+  it('Pestfaden: ein Stapel mehr je Anwendung, 70 % stärker, bleibt nach Neuberechnung', () => {
     const { w, p } = gear('lg_plague_thread'),
       { w: w0, p: p0 } = gear(null),
       e = foe(w, p, 4),
@@ -296,10 +296,10 @@ describe('Legendäre: Elemente', () => {
     expect(stacksOf(e0, 'poison')).toBe(1);
     run(w, 4);
     run(w0, 4);
-    about(dealt(e) / dealt(e0), 2.8, 0.02);
+    about(dealt(e) / dealt(e0), 3.4, 0.02);
     w.updateSetup(p.id, { ...p.setup! });
     run(w, 0.1);
-    expect([fv(p, 'pow_poison'), fv(p, 'add_poison')]).toEqual([40, 1]);
+    expect([fv(p, 'pow_poison'), fv(p, 'add_poison')]).toEqual([70, 1]);
     w.updateSetup(p.id, { ...p.setup!, effects: [] });
     run(w, 0.1);
     expect(fv(p, 'pow_poison')).toBe(0);
@@ -334,7 +334,7 @@ describe('Legendäre: Verteidigung und Bewegung', () => {
     run(swap.w, 1);
     expect(dealt(b)).toBeGreaterThan(0); // Ziel tot: springt weiter
   });
-  it('Spiegelbollwerk: Parade schleudert 150 % als Strahl zurück', () => {
+  it('Spiegelbollwerk: Parade schleudert 250 % als Strahl zurück', () => {
     const { w, p } = gear('lg_mirror_bulwark'),
       e = foe(w, p, 2),
       behind = foe(w, p, 7),
@@ -343,11 +343,11 @@ describe('Legendäre: Verteidigung und Bewegung', () => {
     input(w, p.id, { aimX: e.x, aimZ: e.z, buttons: BTN.guard });
     run(w, 0.05);
     w.damage(e, p, { amount: 20, flat: true, element: 'physical' });
-    about(dealt(e) / p.stats.power, 1.5);
-    about(dealt(behind) / p.stats.power, 1.5);
+    about(dealt(e) / p.stats.power, 2.5);
+    about(dealt(behind) / p.stats.power, 2.5);
     expect(dealt(side)).toBe(0);
   });
-  it('Stiefel der namenlosen Straße: nur der nächste Angriff nach der Rolle ist 30 % stärker', () => {
+  it('Stiefel der namenlosen Straße: nur der nächste Angriff nach der Rolle ist 100 % stärker', () => {
     const hit = (id: string | null) => {
       const { w, p } = gear(id),
         out: number[] = [];
@@ -368,7 +368,7 @@ describe('Legendäre: Verteidigung und Bewegung', () => {
     const a = hit('lg_wanderer_boots'),
       b = hit(null);
     about(a[0]! / b[0]!, 1, 0.13);
-    about(a[1]! / b[1]!, 1.3, 0.13);
+    about(a[1]! / b[1]!, 2, 0.13);
     about(a[2]! / b[2]!, 1, 0.13);
     // Aufladung gilt für jeden Treffer desselben Angriffs, Fernkampf inklusive
     for (const [cls, weapon, id] of [
@@ -438,7 +438,7 @@ describe('Legendäre: Verteidigung und Bewegung', () => {
 });
 
 describe('Mythische', () => {
-  it('Leerenherz: zieht heran, Sogzone, dann Implosion mit 100 % – nicht bei Abbruch im Ausholen', () => {
+  it('Leerenherz: zieht heran, Sogzone, dann Implosion mit 500 % – nicht bei Abbruch im Ausholen', () => {
     for (const cls of ['guardian', 'arcanist', 'shade', 'soulcaller'] as const) {
       const { w, p } = gear('lg_void_heart', cls),
         id = Classes.get(cls).ultimate,
@@ -463,7 +463,7 @@ describe('Mythische', () => {
     expect(d).toBeLessThan(3.5);
     expect(dealt(e)).toBe(0);
     run(w, 0.3);
-    about(dealt(e) / p.stats.power, 1);
+    about(dealt(e) / p.stats.power, 5);
     const c = gear('lg_void_heart');
     cast(c.w, c.p, Classes.get('guardian').ultimate, { x: c.p.x + 1, z: c.p.z }, 0.05);
     input(c.w, c.p.id, { mx: -1, buttons: BTN.dodge });
