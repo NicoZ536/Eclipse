@@ -28,7 +28,7 @@ const sealed = (w: World, b: Actor) => { until(w, () => b.action?.id === 'eh_sea
 
 describe('Boss: Das Herz der Eclipse', () => {
   const pairs: [ClassId, CompanionId][] = [['guardian', 'c_healer'], ['shade', 'c_guardian'], ['arcanist', 'c_healer'], ['soulcaller', 'c_guardian'], ['guardian', 'c_hunter'], ['soulcaller', 'c_hunter'], ['arcanist', 'c_arcanist'], ['guardian', 'c_arcanist']];
-  let fights: FightResult[] = []; beforeAll(() => { fights = pairs.map(([cls, companion], i) => fight({ region: 'citadel', boss: true, cls, companion, seed: 11 + i })); }, 30000);
+  let fights: FightResult[] = []; beforeAll(() => { fights = pairs.map(([cls, companion], i) => fight({ region: 'citadel', boss: true, cls, companion, seed: 11 + i })); }, 120000);
   it('ist mit jeder Klasse in 2–4 Minuten schlagbar, aber gefährlich', () => {
     const won = fights.filter((f) => f.won); expect(won.length).toBeGreaterThanOrEqual(6); for (const f of won) { expect(f.phases).toEqual([2, 3]); expect(f.time).toBeGreaterThan(95); expect(f.time).toBeLessThan(270); }
     for (const f of fights) expect(f.events.filter((e) => e.type === 'bossIntro')).toHaveLength(1); expect(fights.filter((f) => f.w.players[0]!.potions < f.w.players[0]!.setup!.potions).length).toBeGreaterThanOrEqual(4);

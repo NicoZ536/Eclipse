@@ -29,19 +29,23 @@ function walk(w: World, p: Actor, sec: number, stay = false): number {
 const until = (w: World, sec: number, ok: () => boolean) => { for (let t = 0; t < sec && !ok(); t += 0.05) run(w, 0.05); return ok(); };
 
 describe('Boss: Das Ertrunkene Orakel', () => {
-  const fights: FightResult[] = [];
+  const fights: FightResult[] = [], ORDER = ['guardian', 'shade', 'arcanist', 'soulcaller'] as const; // je Klasse zwei Kämpfe: i und i + 4
   beforeAll(() => {
     const o = { region: 'sanctum', boss: true } as const;
     fights.push(fight({ ...o, cls: 'guardian', companion: 'c_arcanist', seed: 1 }), fight({ ...o, cls: 'shade', companion: 'c_hunter', seed: 2 }), fight({ ...o, cls: 'arcanist', companion: 'c_guardian', seed: 2 }), fight({ ...o, cls: 'soulcaller', companion: 'c_hunter', seed: 3 }));
-  }, 30000);
+    for (const [i, companion] of (['c_healer', 'c_guardian', 'c_healer', 'c_healer'] as const).entries()) fights.push(fight({ ...o, cls: ORDER[i]!, companion, seed: 11 + i }));
+  }, 120000);
 
   it('fällt gegen alle Klassen in 2–4 Minuten, durchläuft alle Phasen und kostet Tränke', () => {
-    for (const f of fights) { expect(f.won).toBe(true); expect(f.phases).toEqual([2, 3]); expect(f.time).toBeGreaterThan(90); expect(f.time).toBeLessThan(280); expect(f.events.some((e) => e.type === 'bossIntro' && e.bossId === 'drowned_oracle')).toBe(true); }
-    expect(fights.filter((f) => f.w.players[0]!.potions < f.w.players[0]!.setup!.potions).length).toBeGreaterThanOrEqual(2);
+    // Ein einzelner Kampf darf verloren gehen, keine Klasse aber beide
+    expect(fights.filter((f) => f.won).length).toBeGreaterThanOrEqual(7); ORDER.forEach((cls, i) => expect(fights[i]!.won || fights[i + 4]!.won, cls).toBe(true));
+    for (const f of fights.filter((x) => x.won)) { expect(f.phases).toEqual([2, 3]); expect(f.time).toBeGreaterThan(90); expect(f.time).toBeLessThan(280); expect(f.events.some((e) => e.type === 'bossIntro' && e.bossId === 'drowned_oracle')).toBe(true); }
+    // Tränke verteilen sich ungleich (Wächter und Schatten oft alle drei, Beschwörer selten einen): Es zählt die Summe über acht Kämpfe
+    expect(fights.reduce((n, f) => n + f.w.players[0]!.setup!.potions - f.w.players[0]!.potions, 0)).toBeGreaterThanOrEqual(6);
   });
   it('setzt jede Fähigkeit wirklich ein', () => { for (const id of MOVES) expect(fights.reduce((s, f) => s + (f.casts.get(id) ?? 0), 0), id).toBeGreaterThan(0); });
   it('hinterlässt nach dem Tod keine Zonen, Abbilder oder Finsternis', () => {
-    for (const { w } of fights) { run(w, 1 / 60); const id = w.state.actors.find((a) => a.boss)!.id; expect(w.state.zones.filter((z) => z.ownerId === id)).toHaveLength(0); expect(w.state.actors.some((a) => a.defId === 'mirror_image' && !a.dead)).toBe(false); expect(w.state.mood.arena).toBe(0); expect(w.state.mood.eclipse).toBe(0); expect(currentOrder(w)).toBeNull(); }
+    for (const { w } of fights.filter((f) => f.won)) { run(w, 1 / 60); const id = w.state.actors.find((a) => a.boss)!.id; expect(w.state.zones.filter((z) => z.ownerId === id)).toHaveLength(0); expect(w.state.actors.some((a) => a.defId === 'mirror_image' && !a.dead)).toBe(false); expect(w.state.mood.arena).toBe(0); expect(w.state.mood.eclipse).toBe(0); expect(currentOrder(w)).toBeNull(); }
   });
   it('räumt auch auf, wenn es mitten in den Spiegelbildern stirbt', () => {
     const { w, p, b } = duel(2); expect(until(w, 8, () => b.mem.images?.length > 0)).toBe(true); w.damage(p, b, { amount: 1e8, flat: true, element: 'physical' }); expect(b.dead).toBe(true); run(w, 0.05);

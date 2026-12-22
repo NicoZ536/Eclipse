@@ -88,8 +88,10 @@ export class Nav {
   /** Mittlere Körper: Ein Schritt gilt nur, wenn der Körper wirklich von Standpunkt zu Standpunkt passt. */
   private link(cls: number, body: number, room: Float32Array, jam: Uint8Array) {
     const { w, h, base } = this, need = CLASSES[cls]!, roomy = body + 0.36;
-    for (let i = 0; i < base.length; i++) if (room[i]! >= need) for (const d of HALF) {
-      const x = i % w, z = (i / w) | 0, nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (room[j]! < need || (base[i]! >= roomy && base[j]! >= roomy)) continue;
+    // Auch Zellen, die nur am Ziel als offen gelten (Freiraum ab 0,25)
+    const usable = (i: number) => room[i]! >= need || base[i]! >= 0.25;
+    for (let i = 0; i < base.length; i++) if (usable(i)) for (const d of HALF) {
+      const x = i % w, z = (i / w) | 0, nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (!usable(j) || (base[i]! >= roomy && base[j]! >= roomy)) continue;
       const a = this.stand(x, z, cls), b = this.stand(nx, nz, cls); if (!this.sweep(a.x, a.z, b.x, b.z, body, GRAZE / 2)) { jam[i]! |= 1 << d; jam[j]! |= 1 << (d < 4 ? d + 1 : 11 - d); }
     }
   }
@@ -218,14 +220,15 @@ export class Nav {
   waypoint(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): { x: number; z: number } | null | undefined {
     if (this.walkable(ax, az, bx, bz, radius) && this.sweep(ax, az, bx, bz, radius)) return { x: bx, z: bz };
     const r = this.route(ax, az, bx, bz, radius, key); if (!r) return r; const f = r.f, { w, h } = this, cost = f.cost; if (cost[r.i] === 0) return { x: bx, z: bz };
-    const list: { x: number; z: number; v: number }[] = [], add = (c: number) => { const p = this.stand(c % w, (c / w) | 0, f.cls), d = Math.hypot(p.x - ax, p.z - az); if (d >= 0.1 && d < SIGHT) list.push({ ...p, v: cost[c]! / 10 + d * 0.5 }); };
+    const list: { x: number; z: number; v: number }[] = []; let here = Infinity;
+    const add = (c: number) => { const p = this.stand(c % w, (c / w) | 0, f.cls), d = Math.hypot(p.x - ax, p.z - az), v = cost[c]! / 10 + d * 0.5; if (d < 0.1) here = Math.min(here, v); else if (d < SIGHT) list.push({ ...p, v }); };
     // Der Weg selbst, so weit man sieht
     let i = r.i, first: { x: number; z: number } | null = null;
     for (let s = 0; s < 9 && cost[i]! > 0; s++) { const n = this.next(f, i); if (n < 0) break; i = n; first ??= this.stand(i % w, (i / w) | 0, f.cls); add(i); }
     // Die Zellen ringsum für alle, die neben dem Netz stehen
     const cx = Math.floor(ax), cz = Math.floor(az); for (let z = Math.max(0, cz - 1); z <= Math.min(h - 1, cz + 1); z++) for (let x = Math.max(0, cx - 1); x <= Math.min(w - 1, cx + 1); x++) if (cost[z * w + x]! < INF) add(z * w + x);
     list.sort((p, q) => p.v - q.v);
-    for (const p of list) if (this.sweep(ax, az, p.x, p.z, radius, GRAZE)) return { x: p.x, z: p.z };
+    for (const p of list) { if (p.v > here) return first ?? list[0]!; /* schon am besten Platz: weiter, notfalls streifend, nie zurück */ if (this.sweep(ax, az, p.x, p.z, radius, f.cls < TIGHT ? GRAZE : 0)) return { x: p.x, z: p.z }; }
     for (const p of list) if (this.sweep(ax, az, p.x, p.z, radius)) return { x: p.x, z: p.z };
     return first ?? { x: bx, z: bz };
   }
