@@ -7,7 +7,7 @@ import { BOSS_IDS, BUILDING_IDS, CLASS_IDS, CLASS_WEAPONS, COMPANION_IDS, DIFFIC
 import type { CharacterSave, ItemInstance, ProfileSave, SettingsSave } from '../../contracts/meta';
 import { ATTRIBUTE_IDS, SAVE_VERSION } from '../../contracts/meta';
 import { isAffixStat, statUnit } from '../../data/affixes';
-import { ITEM_SLOT_TYPES, MAX_ITEM_LEVEL, MAX_UPGRADE, SLOT_NAME, findBase } from '../../data/items';
+import { ITEM_SLOT_TYPES, LEGENDARY_ROLL, MAX_ITEM_LEVEL, MAX_UPGRADE, SLOT_NAME, findBase } from '../../data/items';
 import { findSet } from '../../data/legendaries';
 import { LEGENDARIES } from '../../data/legendaryIds';
 import { SANCTUARY } from '../../data/sanctuary';
@@ -28,6 +28,11 @@ const int = (v: unknown, lo: number, hi: number, d: number): number => Math.floo
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const strings = (v: unknown): string[] => [...new Set(list(v).filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length < 200))];
 
+/**
+ * Wert eines Legendären im heutigen Würfelbereich. Wird ein Standardwert später geändert, ziehen gefundene Stücke beim Laden auf den
+ * nächstgelegenen möglichen Wurf nach. Ohne Umrechnung nach Version: Unter derselben Version gibt es alte und neue Würfe nebeneinander.
+ */
+const legendaryValue = (v: unknown, standard: number): number => { const [lo, hi] = LEGENDARY_ROLL.map((k) => Math.round(standard * k)) as [number, number]; return Math.round(num(v, lo, hi, standard)); };
 /** null = kein brauchbarer Gegenstand */
 export function repairItem(raw: unknown): ItemInstance | null {
   if (!isObj(raw) || !ITEM_SLOT_TYPES.includes(raw.slot) || !RARITIES.includes(raw.rarity)) return null;
@@ -37,7 +42,7 @@ export function repairItem(raw: unknown): ItemInstance | null {
   const values = (v: unknown) => list(v).filter((x) => isObj(x) && isAffixStat(x.stat) && Number.isFinite(x.value) && x.value > 0).slice(0, 8).map((x) => ({ stat: x.stat, value: Math.min(x.value, statUnit(x.stat, MAX_ITEM_LEVEL, slot === 'weapon') * 4) }));
   const spec = LEGENDARIES.find((l) => l.id === raw.legendary?.id), out: ItemInstance = {
     ...(raw as ItemInstance), uid: typeof raw.uid === 'string' && raw.uid ? raw.uid : newId(), baseId: String(raw.baseId ?? ''), name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.slice(0, 80) : base?.name ?? SLOT_NAME[slot], slot, rarity: raw.rarity as Rarity, itemLevel, classId,
-    base: values(raw.base), affixes: values(raw.affixes), legendary: spec ? { id: spec.id, value: num(raw.legendary.value, spec.value * 0.5, spec.value * 1.5, spec.value) } : null,
+    base: values(raw.base), affixes: values(raw.affixes), legendary: spec ? { id: spec.id, value: legendaryValue(raw.legendary.value, spec.value) } : null,
     upgrade: int(raw.upgrade, 0, MAX_UPGRADE, 0), locked: raw.locked === true, isNew: raw.isNew === true,
   };
   if (weapon) out.weapon = weapon; else delete out.weapon; if (set) out.setId = set.id; else delete out.setId; if (raw.rerolls !== undefined) out.rerolls = int(raw.rerolls, 0, 1e6, 0); return out;

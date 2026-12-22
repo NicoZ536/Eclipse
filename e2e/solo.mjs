@@ -100,8 +100,8 @@ const PARTS = {
   },
   async stand() {
     if (!page) { await device(); await step('Spielheld erwacht in der Basis', async () => { await wake('shade', 'Nyxa'); }); }
-    const HOME = ['Spielheld erwacht in der Basis']; let text = '';
-    await step('Spielstand als Text kopieren', async () => { await settings('Spielstand'); await t.tap('.window button', 'Text kopieren'); text = await get(() => navigator.clipboard.readText()); assert.match(text, /^ECLIPSE1:/); }, HOME);
+    const HOME = ['Spielheld erwacht in der Basis']; let text = '', copied = null;
+    await step('Spielstand als Text kopieren', async () => { await settings('Spielstand'); await t.tap('.window button', 'Text kopieren'); text = await get(() => navigator.clipboard.readText()); copied = await hero(); assert.match(text, /^ECLIPSE1:/); }, HOME);
     await step('Spielstand als Datei sichern', async () => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), t.tap('.window button', 'Als Datei sichern')]); assert.match(d.suggestedFilename(), /\.txt$/); }, ['Spielstand als Text kopieren']);
     await step('Unsinn wird beim Laden abgewiesen', async () => { await t.tap('textarea.field'); await page.keyboard.insertText('Das ist kein Spielstand'); await t.tap('.window button', 'Text laden'); await t.tap('.ask button', 'Ersetzen'); await t.see('.set-error', 'Spielstand'); assert.equal((await hero()).name, 'Nyxa'); }, ['Spielstand als Text kopieren']);
     await step('Sicherung wiederherstellen', async () => {
@@ -110,7 +110,7 @@ const PARTS = {
       await t.tap('.folio-tab', 'Spielstand'); assert.equal(await get(() => window.__app.settings.showFps), true); await t.tap('.window button', 'Wiederherstellen', { ms: 4000 }); if (await t.find('.ask')) await t.tap('.ask button:last-child'); await until(() => window.__app.screen === 'title'); assert.equal((await hero())?.name, 'Nyxa'); assert.equal(await get(() => window.__app.settings.showFps), false, 'Die Sicherung vor der Änderung wurde nicht geladen');
       await wait(1200); await page.reload(); await titleReady(); assert.equal(await get(() => window.__app.settings.showFps), false, 'Wiederhergestellter Stand übersteht das Neuladen nicht'); assert.ok(await get(async () => (await window.__app.backups()).length), 'Der ersetzte Stand ist nicht gesichert');
     }, ['Spielstand als Text kopieren']);
-    await step('Spielstand auf neuem Gerät laden', async () => { const old = await hero(); await device(); await t.tap('.menu-entry', 'Einstellungen'); await t.tap('.folio-tab', 'Spielstand'); await t.tap('textarea.field'); await page.keyboard.insertText(text); await t.tap('.window button', 'Text laden'); await t.tap('.ask button', 'Ersetzen'); await until((n) => window.__app.character?.name === n, 'Nyxa'); if (await t.find('.window')) await closeWindow(); await t.tap('.menu-entry[data-fk="Fortsetzen"]'); await inHub(); const c = await hero(); assert.equal(c.level, old.level); assert.equal(c.inventory.length, old.inventory.length); }, ['Spielstand als Text kopieren']);
+    await step('Spielstand auf neuem Gerät laden', async () => { const old = copied; await device(); await t.tap('.menu-entry', 'Einstellungen'); await t.tap('.folio-tab', 'Spielstand'); await t.tap('textarea.field'); await page.keyboard.insertText(text); await t.tap('.window button', 'Text laden'); await t.tap('.ask button', 'Ersetzen'); await until((n) => window.__app.character?.name === n, 'Nyxa'); if (await t.find('.window')) await closeWindow(); await t.tap('.menu-entry[data-fk="Fortsetzen"]'); await inHub(); const c = await hero(); assert.equal(c.level, old.level); assert.equal(c.inventory.length, old.inventory.length); }, ['Spielstand als Text kopieren']);
   },
   async niederlage() {
     if (!page || !(await get(() => window.__app?.session?.state.run.phase === 'hub'))) { await device(); await step('Spielheld erwacht in der Basis', async () => { await wake('shade', 'Nyxa'); }); }
