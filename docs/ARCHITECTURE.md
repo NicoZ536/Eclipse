@@ -97,6 +97,7 @@ Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nac
 - Prüfung: `tests/app.recovery.test.ts`, `npx vite build && node e2e/outage.mjs [Bildordner]`.
 
 ## Hauptfaden ohne Hänger
+- **Gleichlauf:** Was sich mit der Figur bewegt, entsteht in jedem Bild und auf den Zwischenpositionen (`lerpX`/`lerpZ`): Figuren, Schatten auf allen Stufen, Minikarte. Der Zehnertakt `slow` gilt nur für Texte, Listen und Nebel. Prüfung: `npx vite build && node e2e/gleichlauf.mjs`.
 - **Messen:** `npx vite build && node e2e/perf.mjs` (gut eine Minute, gedrosselt) zeigt je Szene Rechenzeit, Teile, lange Aufgaben samt Ursache, erzwungene Layouts, Müll und Schreibmengen. Zeiten schwanken auf belegten Rechnern stark, gezählte Größen weniger; Müll je Sekunde hängt auch von der Bildzahl ab. `--szenen koop` misst zusätzlich vier Spieler am lokalen Spielserver.
 - **Ersatzklänge** (`synth.ts`) entstehen erst, wenn sie erklingen, und einzeln. Vorladen (`Player.load`) holt nur Dateien; seltene lange Klänge wie der Aufstieg stehen am Ende der Liste (`RARE`).
 - **Speichern:** `planSave` merkt sich je Text dessen Kopf und zerlegt nur, was es noch nicht kennt. Die Hülle für den Server entsteht erst beim Übertragen.

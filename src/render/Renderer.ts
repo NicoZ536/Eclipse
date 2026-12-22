@@ -27,10 +27,11 @@ class Renderer implements RenderApi {
   private back: BackdropScene | null = null; private backSpec: Backdrop | null = null;
   private q: QualitySettings; private gov: Governor; private device: Tier; private top: Tier; private phone: Phone; private choice: SettingsSave['quality'] | null = null; private setZoom = NaN; private programs: ProgramKeeper;
   /** Fläche der Leinwand in Punkten (nicht die des Fensters: iOS verkleinert `innerWidth` beim Hineinzoomen) */ private w = 1; private h = 1; private sized = ''; /** Rechenzeit des ganzen letzten Bildes, von der Hauptschleife gemeldet */ private spent = 0; /** Fenster oder Pause: Die Messung ruht */ private quiet = false;
-  private lastNow = 0; private cpu = 0; private lost = false; private tick = 0; private ray = new THREE.Raycaster(); private ndc = new THREE.Vector2(); private v = new THREE.Vector3();
+  private lastNow = 0; private cpu = 0; private lost = false; private ray = new THREE.Raycaster(); private ndc = new THREE.Vector2(); private v = new THREE.Vector3();
   perf: PerfInfo = { fps: 60, frameMs: 16, tier: 'medium', drawCalls: 0, triangles: 0, pixelRatio: 1, memoryMb: 0 };
 
   constructor(canvas: HTMLCanvasElement) {
+    // Schatten entstehen in jedem Bild: Mit halber Rate ziehen sie Laufenden sichtbar nach, gespart wären nur 3 bis 10 Aufrufe
     const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; installShadowOnly(gl); gl.toneMapping = THREE.NeutralToneMapping;
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
     const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.device = recallTier(guessTier(d)); this.gov = new Governor(true, this.device, this.top); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
@@ -100,7 +101,7 @@ class Renderer implements RenderApi {
   // ---- Bild
   frame(s: GameSession | null, dt: number) {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier') { rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize();
-    const { gl, rig, back } = this; gl.info.reset(); gl.shadowMap.autoUpdate = this.q.tier === 'high' || !!back; if (!gl.shadowMap.autoUpdate && this.tick++ % 2 === 0) gl.shadowMap.needsUpdate = true; // Mittel: Schatten mit halber Rate
+    const { gl, rig, back } = this; gl.info.reset();
     let danger = 0;
     if (back) { this.sight.clear(); back.update(dt, this.w / this.h); }
     else {
@@ -115,7 +116,7 @@ class Renderer implements RenderApi {
   calm(on: boolean) { this.quiet = on; this.gov.rest(2.5); }
   load(ms: number) { this.spent = ms; }
   private measure(ms: number) {
-    const p = this.perf, r = this.gl.info.render, k = this.q.tier === 'medium' ? 0.5 : 1; p.drawCalls = Math.round(lerp(p.drawCalls, r.calls, k)); p.triangles = Math.round(lerp(p.triangles, r.triangles, k));
+    const p = this.perf, r = this.gl.info.render; p.drawCalls = r.calls; p.triangles = r.triangles;
     if (ms < 250) p.frameMs = lerp(p.frameMs, ms, 0.05); p.fps = 1000 / p.frameMs; p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
   }
   screenToGround(px: number, py: number) { this.ray.setFromCamera(this.ndc.set((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1), this.rig.cam); const o = this.ray.ray, t = -(o.origin.y - 0.9) / o.direction.y; return { x: o.origin.x + o.direction.x * t, z: o.origin.z + o.direction.z * t }; }
