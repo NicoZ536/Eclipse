@@ -14,7 +14,7 @@ import { FigureStage } from '../src/render/stage';
 describe('Nichts entsteht erst mitten im Spiel', () => {
   it('im Raum stehen alle Begleiter bereit, bevor ein Mitspieler geht', () => {
     const built: string[] = [], put: (() => void)[] = []; for (const { id } of Companions.all()) for (const T of [MODELS, HERO_MODELS] as Record<string, (...a: never[]) => unknown>[]) { const f = T[id]; if (f) { T[id] = (...a) => { built.push(id); return f(...a); }; put.push(() => { T[id] = f; }); } }
-    const stage = new FigureStage(new THREE.Scene(), createWorldUniforms(), () => qualityFor('medium')), hero = { ...IDLE_ACTOR, id: 1, kind: 'player', defId: 'shade' }, s = { role: 'client', localId: 1, alpha: 1, state: { actors: [hero, { ...hero, id: 2, defId: 'guardian' }] } } as unknown as GameSession;
+    const stage = new FigureStage(new THREE.Scene(), createWorldUniforms(), () => qualityFor('medium')), hero = { ...IDLE_ACTOR, id: 1, kind: 'player', defId: 'shade' }, s = { role: 'client', localId: 1, alpha: 1, state: { mood: { eclipse: 0, danger: 0, arena: 0 }, actors: [hero, { ...hero, id: 2, defId: 'guardian' }] } } as unknown as GameSession;
     try {
       stage.sync(s, 0.016); expect(built.sort()).toEqual(Companions.all().map((c) => c.id).sort()); built.length = 0;
       s.state.actors.pop(); for (const c of Companions.all()) s.state.actors.push({ ...IDLE_ACTOR, id: 10 + s.state.actors.length, kind: 'companion', defId: c.id, look: c.look } as never); stage.sync(s, 0.016); expect(stage.figs.size).toBe(1 + Companions.all().length); expect(built).toEqual([]);
