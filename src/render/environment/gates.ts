@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Gate } from '../../contracts/sim';
 import { clamp01, damp, smoothstep } from '../../core/math';
 import { buildGate, GATE_H } from './objects/gateModels';
-import { createMaterials, type FxMat, type Materials, type Solid } from './objects/materials';
+import { createMaterials, trackSolid, type FxMat, type Materials, type Solid } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 
 const RANGE = 42, LOOKS = ['thorns', 'portcullis', 'veil', 'fire'];
@@ -12,7 +12,7 @@ interface GateView { root: THREE.Group; look: string; len: number; stamp: number
 function createGate(ctx: EnvCtx, M: Materials, geos: Map<string, THREE.BufferGeometry | null>, g: Gate, start: number): GateView {
   const root = new THREE.Group(), mats: (Solid | FxMat)[] = [], shades: THREE.Mesh[] = [], len = Math.max(1.5, g.len), key = `${g.look}/${len.toFixed(1)}`; root.position.set(g.x, ctx.field.heightAt(g.x, g.z) - 0.03, g.z); root.rotation.y = g.rot;
   if (!geos.has(key + 'f')) { const b = buildGate(g.look, ctx.theme, len); geos.set(key + 'f', b.frame?.build() ?? null); geos.set(key + 'm', b.move?.build() ?? null); }
-  const mesh = (part: string, m: Solid) => { const q = geos.get(key + part); if (!q) return null; const o = new THREE.Mesh(q, m.mat); o.castShadow = ctx.q.shadows; o.receiveShadow = true; root.add(o); ctx.occluders.track(o, m.k); shades.push(o); return o; }, solid = () => { const m = M.solid({ tall: true }); mats.push(m); return m; };
+  const mesh = (part: string, m: Solid) => { const q = geos.get(key + part); if (!q) return null; const o = new THREE.Mesh(q, m.mat); o.castShadow = ctx.q.shadows; o.receiveShadow = true; root.add(o); trackSolid(ctx, o, m); shades.push(o); return o; }, solid = () => { const m = M.solid({ tall: true }); mats.push(m); return m; };
   let v = start, vel = 0, shake = 0; const base = { root, look: g.look, len: g.len, stamp: 0, dispose() { for (const m of mats) M.free(m); for (const o of shades) ctx.occluders.untrack(o); } };
   if (g.look === 'thorns') { // Ranken schieben sich versetzt aus dem Boden und sinken wieder ein
     const m = solid(), mv = mesh('m', m)!; mesh('f', solid()); return { ...base, draw(c, dt, t) { v = damp(v, c ? 1 : 0, c ? 3.2 : 2, dt); if (Math.abs(v - (c ? 1 : 0)) < 0.004) v = c ? 1 : 0; mv.visible = v > 0.01; m.k.z = v >= 1 ? 1 : v * 0.999; mv.castShadow = ctx.q.shadows && v > 0.75; mv.scale.set(1, 0.85 + 0.15 * v, 1); mv.rotation.z = Math.sin(t * 0.8) * 0.006; m.k.x = 0.6 + 0.5 * v; } };

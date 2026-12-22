@@ -6,7 +6,7 @@ import { clamp, damp, smoothstep } from '../../../core/math';
 import { hashString } from '../../../core/rng';
 import { findDef, propGeometry } from '../../props';
 import type { EnvCtx } from '../types';
-import type { FxKind, FxMat, Materials, Solid, SolidOpts } from './materials';
+import { trackSolid, type FxKind, type FxMat, type Materials, type Solid, type SolidOpts } from './materials';
 import { CURSE, MOON } from './models';
 import './models2';
 import { idleActor, npcFigure } from './npc';
@@ -20,7 +20,7 @@ export class Rig {
   root = new THREE.Group(); mats: (Solid | FxMat)[] = []; private high = new Set<Solid>(); private shades: THREE.Mesh[] = [];
   constructor(public ctx: EnvCtx, public M: Materials) {}
   solid(o?: SolidOpts) { const m = this.M.solid(o); this.mats.push(m); if (o?.tall) this.high.add(m); return m; }
-  part(kind: string, v: number, m: Solid, parent: THREE.Object3D = this.root) { const q = new THREE.Mesh(propGeometry(kind, v, this.ctx.theme), m.mat); q.castShadow = this.ctx.q.shadows; q.receiveShadow = true; parent.add(q); if (this.high.has(m)) { this.ctx.occluders.track(q, m.k); this.shades.push(q); } return q; }
+  part(kind: string, v: number, m: Solid, parent: THREE.Object3D = this.root) { const q = new THREE.Mesh(propGeometry(kind, v, this.ctx.theme), m.mat); q.castShadow = this.ctx.q.shadows; q.receiveShadow = true; parent.add(q); if (this.high.has(m)) { trackSolid(this.ctx, q, m); this.shades.push(q); } return q; }
   fx(kind: FxKind, a: string, b: string, w: number, h: number, y: number, z = 0) { const f = this.M.fx(kind, a, b), q = new THREE.Mesh(kind === 'portal' ? DISC : QUAD, f.mat); this.mats.push(f); q.scale.set(w, h, 1); q.position.set(0, y, z); q.renderOrder = 3; this.root.add(q); return { f, q }; }
   free() { for (const m of this.mats) this.M.free(m); for (const q of this.shades) this.ctx.occluders.untrack(q); }
 }

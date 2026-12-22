@@ -15,7 +15,11 @@ export interface FigureUniforms {
   /** 0 = heil, 1 = aufgelöst */ uDissolve: THREE.IUniform<number>; uDissolveCol: THREE.IUniform<THREE.Color>;
   /** Deckkraft (Rasterblende) */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>; /** 0, wenn die Nachbearbeitung die Goldkante zeichnet */ uCoronaK: THREE.IUniform<number>;
 }
-export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms }
+export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms;
+  /**
+   * Fassung mit `discard` (Auflösen, Verblassen) wählen. Nur solange nötig: Schon sein Vorkommen im Shader nimmt Apple-Chips das frühe Verwerfen verdeckter Flächen,
+   * jede heile Figur rechnete dann auch für Bildpunkte, die etwas anderes verdeckt.
+   */ cut(on: boolean): void }
 /** Kantenlicht der verfinsterten Sonne, für alle Figuren gemeinsam (Region kann es umfärben) */
 export const figureCorona = { value: new THREE.Color('#ffd58a') };
 /** Versatz des Linienwinkels, der eine Fläche als punktiert kennzeichnet (Haut, Fell, Stein) */
@@ -32,7 +36,7 @@ float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }
 #include <common>`;
 
-function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean) {
+function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean, cut: boolean) {
   s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD)
     .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
     .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hatchDir.z), sin(hatchDir.z), 0.);')
@@ -52,11 +56,11 @@ float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) *
     .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(figInk(tone), smoothstep(.3, .95, 1. - tone) * .7, vSmall * .75) * uHatch * uEngHatch;')
     .replace('#include <common>', FRAG_HEAD).replace('void main() {', dots + 'void main() {')
     .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
-      float edgeBurn = 0.;
+      ${cut ? `float edgeBurn = 0.;
       if (uDissolve > 0.) { float dn = fn3(vRest * 9.) * .65 + fn3(vRest * 23.) * .35; dn = dn * .8 + .2 * (1. - clamp(vRest.y * .5, 0., 1.)); float d = uDissolve * 1.15; if (dn < d) discard; edgeBurn = smoothstep(d + .09, d, dn); }
-      if (uFade < 1.) { float bay = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (bay > uFade) discard; }
+      if (uFade < 1.) { float bay = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (bay > uFade) discard; }` : ''}
       if (vHull > .5) { // Tuscherand
-        vec3 lc = mix(mix(uInk, vColor.rgb * uInk * 2., .3), uLine.rgb, uLine.a); ${ghost ? 'lc = mix(uSpirit * 1.25, uLine.rgb, uLine.a);' : ''} lc = mix(lc, uDissolveCol * 1.6, edgeBurn); lc = mix(lc, uFlash.rgb, uFlash.a * .6); gl_FragColor = vec4(lc, ${ghost ? '.85' : '1.'});
+        vec3 lc = mix(mix(uInk, vColor.rgb * uInk * 2., .3), uLine.rgb, uLine.a); ${ghost ? 'lc = mix(uSpirit * 1.25, uLine.rgb, uLine.a);' : ''} ${cut ? 'lc = mix(lc, uDissolveCol * 1.6, edgeBurn);' : ''} lc = mix(lc, uFlash.rgb, uFlash.a * .6); gl_FragColor = vec4(lc, ${ghost ? '.85' : '1.'});
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -67,7 +71,7 @@ float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) *
       if (uIce > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .74, .9) * (.6 + .7 * lum), uIce * .85);`)
     .replace('#include <emissivemap_fragment>', /* glsl */ `
       float pulse = .88 + .12 * sin(uTime * 2.6 + vRest.y * 5. + vRest.x * 3.);
-      totalEmissiveRadiance += vColor.rgb * vMatl.z * vMatl.z * 1.8 * uGlow * pulse + uDissolveCol * edgeBurn * 2.;`)
+      totalEmissiveRadiance += vColor.rgb * vMatl.z * vMatl.z * 1.8 * uGlow * pulse${cut ? ' + uDissolveCol * edgeBurn * 2.' : ''};`)
     .replace('#include <aomap_fragment>', /* glsl */ `
       // Tonwerte für den Stich: gebackene Verschattung wird Schraffur, Metall bekommt harte Glanzbänder aus Papierweiß
       vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
@@ -92,13 +96,19 @@ float figInk(float tone) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) *
       #include <opaque_fragment>`);
 }
 
+/** Fertige Shadertexte je Fassung: Jede Figur hat ihr eigenes Material, das Zusammensetzen lohnt nur einmal */
+const texts = new Map<string, { vertexShader: string; fragmentShader: string }>();
 export function createFigureMaterial(ghost = false): FigureMaterial {
   const u: FigureUniforms = {
     uTint: { value: new THREE.Color('#5a3fa0') }, uLine: { value: new THREE.Vector4(0, 0, 0, 0) }, uLineW: { value: 1 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uWash: { value: new THREE.Vector4(0, 0, 0, 0) },
     uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#44e6cf') }, uCorona: figureCorona, uCoronaK: { value: 1 },
   };
   const material = engravedMaterial(ghost ? { transparent: true, depthWrite: true } : {}, { space: 'object', dirAttribute: true }), base = material.onBeforeCompile;
-  material.onBeforeCompile = (s, r) => { base.call(material, s, r); Object.assign(s.uniforms, u, { uFigOutline: engraveUniforms.uOutlinePx, uFigRes: engraveUniforms.uResolution }); patch(s, ghost); };
-  material.customProgramCacheKey = () => (ghost ? 'fig-ghost' : 'fig');
-  return { material, u };
+  let cut = false; const key = () => (ghost ? 'fig-ghost' : 'fig') + (cut ? '-cut' : '');
+  material.onBeforeCompile = (s, r) => {
+    const own = { uFigOutline: engraveUniforms.uOutlinePx, uFigRes: engraveUniforms.uResolution }, k = key(), t = texts.get(k); if (t) { s.vertexShader = t.vertexShader; s.fragmentShader = t.fragmentShader; Object.assign(s.uniforms, engraveUniforms, material.userData.engrave, u, own); return; }
+    base.call(material, s, r); Object.assign(s.uniforms, u, own); patch(s, ghost, cut); texts.set(k, { vertexShader: s.vertexShader, fragmentShader: s.fragmentShader });
+  };
+  material.customProgramCacheKey = key;
+  return { material, u, cut(on) { if (on !== cut) { cut = on; material.needsUpdate = true; } } };
 }

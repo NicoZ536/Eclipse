@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { EnvCtx, EnvModule, Placed } from './types';
 import { shadowOnly } from '../core/shadowOnly';
+import { uploadBatch, uploadEarly } from '../core/uploads';
 import { findDef, propGeometry, propLod, propShadow } from '../props';
+import { Sieve } from './sieve';
 
 const TILE = 8;
-interface Batch { mesh: THREE.BatchedMesh; tiles: Map<number, number[]>; on: Set<number>; /** gerade einzeln gezeichnet (offenes Sichtfenster) */ out: Set<number> }
-/** Der Schattendurchgang braucht nur die Tiefe */ const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+interface Batch { sieve: Sieve; tiles: Map<number, number[]>; on: Set<number>; shadow: boolean }
+/** Der Schattendurchgang braucht nur die Tiefe */ const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), SHADOW_DEPTH = new THREE.MeshDepthMaterial();
 /** Einzelnetze für Dinge mit offenem Sichtfenster */ const CUTS = 16;
 
 /**
@@ -23,30 +25,32 @@ export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
     if (!list.length) return; const geos = new Map<THREE.BufferGeometry, number>(); let nv = 0, ni = 0;
     for (const p of list) { const g = geo(p); if (geos.has(g) || !g.index!.count) continue; geos.set(g, -1); nv += g.attributes.position!.count; ni += g.index!.count; } if (!geos.size) return;
     const mat = mode === 'shadow' ? SHADOW_MAT : ctx.material({ firm: mode === 'tall', side: THREE.DoubleSide }), mesh = new THREE.BatchedMesh(list.length, nv, ni, mat);
-    mesh.sortObjects = false; mesh.perObjectFrustumCulled = true; mesh.frustumCulled = false; mesh.castShadow = mode === 'shadow'; mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) geos.set(g, mesh.addGeometry(g));
-    const tiles = new Map<number, number[]>(), b: Batch = { mesh, tiles, on: new Set(), out: new Set() };
+    if (mode === 'shadow') { mesh.castShadow = true; mesh.customDepthMaterial = SHADOW_DEPTH; } mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) geos.set(g, mesh.addGeometry(g));
+    const tiles = new Map<number, number[]>(), sieve = new Sieve(mesh, list.length); mesh.matrixAutoUpdate = false;
     for (const p of list) {
       const g = geo(p), gid = geos.get(g); if (gid === undefined) continue; const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256, id = mesh.addInstance(gid), s = p.scale ?? 1, sy = p.sy ?? s;
       Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, sy, s)));
-      if (mode === 'tall') ctx.occluders.add(g, M, p.kind, (out) => { if (out) b.out.add(id); else b.out.delete(id); mesh.setVisibleAt(id, !out && b.on.has(k)); });
-      mesh.setVisibleAt(id, false); let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id);
+      if (mode === 'tall') ctx.occluders.add(g, M, p.kind, (out) => sieve.lift(id, out));
+      sieve.add(id, gid); let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id);
     }
-    ctx.root.add(mesh); batches.push(b);
+    ctx.root.add(mesh); batches.push({ sieve, tiles, on: new Set(), shadow: mode === 'shadow' });
   };
   build(known.filter((p) => !findDef(p.kind)!.tall), shown, 'low'); build(known.filter((p) => findDef(p.kind)!.tall), shown, 'tall');
   if (ctx.q.shadows) build(known.filter(casts), (p) => propShadow(geoOf(p), high ? 1 : 2), 'shadow');
 
   const single = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['aCol', 4], ['aMat', 4], ['aUv', 2]] as const) single.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
   const cuts = Array.from({ length: CUTS }, () => { const m = new THREE.Mesh(single, ctx.material({ hole: true, side: THREE.DoubleSide })); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.receiveShadow = true; m.visible = false; ctx.root.add(m); return m; }); ctx.occluders.use(cuts);
-  let fx = 1e9, fz = 1e9; const R = ctx.q.viewDistance * 0.62;
+  // Die Gruppen der Karte bewegen sich nie: Sonst rechnete Three.js jedes Bild die Lage aller Netze darin neu
+  for (const g of [ctx.root, ...ctx.root.children]) if (g instanceof THREE.Group) { g.updateMatrix(); g.matrixAutoUpdate = false; }
+  let fx = 1e9, fz = 1e9, eye: THREE.Camera | null = null; const R = ctx.q.viewDistance * 0.62, early = (gl: THREE.WebGLRenderer) => { if (eye) for (const b of batches) if (!b.shadow && b.sieve.early(gl, eye)) uploadBatch(gl, b.sieve.mesh); };
   return {
-    update(_dt, f) {
-      if (Math.hypot(f.x - fx, f.z - fz) < 1.5) return; fx = f.x; fz = f.z; const n = Math.ceil(R / TILE), cx = Math.floor(fx / TILE) + 4, cz = Math.floor(fz / TILE) + 4;
+    update(_dt, f, _s, cam) {
+      eye = cam; uploadEarly(early); if (Math.hypot(f.x - fx, f.z - fz) < 1.5) return; fx = f.x; fz = f.z; const n = Math.ceil(R / TILE), cx = Math.floor(fx / TILE) + 4, cz = Math.floor(fz / TILE) + 4;
       for (const b of batches) {
         const now = new Set<number>(); for (let z = -n; z <= n; z++) for (let x = -n; x <= n; x++) { if (Math.hypot(x, z) * TILE > R + TILE) continue; const k = cx + x + (cz + z) * 256; if (b.tiles.has(k)) now.add(k); }
-        for (const k of b.on) if (!now.has(k)) for (const i of b.tiles.get(k)!) b.mesh.setVisibleAt(i, false); for (const k of now) if (!b.on.has(k)) for (const i of b.tiles.get(k)!) b.mesh.setVisibleAt(i, !b.out.has(i)); b.on = now;
+        for (const k of b.on) if (!now.has(k)) for (const i of b.tiles.get(k)!) b.sieve.reach(i, false); for (const k of now) if (!b.on.has(k)) for (const i of b.tiles.get(k)!) b.sieve.reach(i, true); b.on = now;
       }
     },
-    dispose() { for (const m of cuts) ctx.root.remove(m); single.dispose(); for (const b of batches) { ctx.root.remove(b.mesh); b.mesh.dispose(); } },
+    dispose() { eye = null; for (const m of cuts) ctx.root.remove(m); single.dispose(); for (const { sieve: { mesh } } of batches) { ctx.root.remove(mesh); mesh.dispose(); } },
   };
 }

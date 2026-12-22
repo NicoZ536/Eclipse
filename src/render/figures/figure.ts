@@ -6,6 +6,7 @@ import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { angleDiff, clamp, clamp01, damp, smoothstep } from '../../core/math';
 import { B, type Rig } from './core/rig';
+import { FlatMesh, FlatSkeleton } from './core/bonePalette';
 import { shadowGeometry } from './core/shadow';
 import { createFigureMaterial, type FigureMaterial } from './core/material';
 import { tintColor } from './core/sculpt';
@@ -15,35 +16,38 @@ import { getClip, stancePose } from './anim/clips';
 import { GAIT, Locomotion, type Gait } from './anim/locomotion';
 import { C, mixPose, newPose, sampleClip, type Clip } from './anim/pose';
 import { Q4, QuadGait, quadClip, quadStance, solveQuad } from './anim/quad';
-import { StatusVisuals } from './status';
+import { StatusVisuals, hasStatus } from './status';
 import type { ExtraCtx, FigureModel } from './model';
 import type { Figure } from './index';
 import { shadowOnly } from '../core/shadowOnly';
 
 /** gemeinsames Material der Schattennetze (beidseitig, da Rückseiten entfallen) */
-const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }));
+const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })), /** eigenes Tiefenmaterial: Teilten Figuren, Stapel und Netze eines, suchte Three.js bei jedem Wechsel das Programm neu */ SHADOW_DEPTH = new THREE.MeshDepthMaterial();
 /** Richtung zur Kamera aus dem letzten Bild (Weltraum) */
 const camDir = new THREE.Vector3(0, 0.82, 0.57);
 const v = new THREE.Vector3(), TAU = Math.PI * 2;
-/** Skelett ohne Szenenknoten: Matrizen liegen direkt im Modellraum. */
-class FlatSkeleton extends THREE.Skeleton {
-  dirty = true;
-  constructor(n: number) { super([], []); const size = Math.max(4, Math.ceil(Math.sqrt(n * 4) / 4) * 4), data = new Float32Array(size * size * 4); this.boneMatrices = data; const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; this.boneTexture = t; }
-  override update() { if (this.dirty && this.boneTexture) { this.boneTexture.needsUpdate = true; this.dirty = false; } }
-}
 const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }]; };
 
 // Blickpunkt (lokaler Spieler) je Bild einmal bestimmen, für die Staffelung ferner Figuren
 /** Ab dieser Entfernung zum eigenen Helden (Meter) zeichnen Mittel und Niedrig das gröbere Netz; im Gedränge schon ab der so vielten Figur. 1 m Spielraum gegen Hin und Her. */
 const FAR = 12, CROWD = 8;
-let lodTick = -1, lodX = 0, lodZ = 0, lodNear = FAR, lodKey: GameSession | null = null; const lodAll: number[] = [];
+let lodTick = -1, lodX = 0, lodZ = 0, lodNear = FAR, lodKey: GameSession | null = null; const lodAll: number[] = [], up = (x: number, y: number) => x - y;
 function lodDistance(a: Actor, s: GameSession | null): number {
   if (!s?.state) return 0;
   if (s !== lodKey || s.state.tick !== lodTick) {
-    lodKey = s; lodTick = s.state.tick; const me = s.state.actors.find((x) => x.id === s.localId); if (me) { lodX = me.x; lodZ = me.z; }
-    lodAll.length = 0; for (const x of s.state.actors) if (x.kind !== 'player' && !x.boss) lodAll.push(Math.hypot(x.x - lodX, x.z - lodZ)); lodNear = lodAll.length > CROWD ? Math.min(FAR, lodAll.sort((x, y) => x - y)[CROWD - 1]! + 0.5) : FAR;
+    lodKey = s; lodTick = s.state.tick; const all = s.state.actors; for (const x of all) if (x.id === s.localId) { lodX = x.x; lodZ = x.z; break; }
+    lodAll.length = 0; for (const x of all) if (x.kind !== 'player' && !x.boss) lodAll.push(flat(x.x - lodX, x.z - lodZ)); lodNear = lodAll.length > CROWD ? Math.min(FAR, lodAll.sort(up)[CROWD - 1]! + 0.5) : FAR;
   }
-  return Math.hypot(a.x - lodX, a.z - lodZ);
+  return flat(a.x - lodX, a.z - lodZ);
+}
+const flat = (x: number, z: number) => Math.sqrt(x * x + z * z);
+/**
+ * Unsichtbares Netz mit der Auflösefassung des Figurenmaterials, je Art eines, hängt stets an der jüngsten Figur. Das Vorwärmen (warm.ts) zeichnet alles
+ * Verborgene einmal, also auch dieses: So ist die Fassung da, bevor der erste Gegner zerfällt, und bleibt es, denn dieses Material wird nie freigegeben.
+ */
+const probes = new Map<boolean, FlatMesh>();
+function probe(ghost: boolean, g: THREE.BufferGeometry, skel: FlatSkeleton, root: THREE.Object3D, bound: THREE.Sphere) {
+  let p = probes.get(ghost); if (p) p.geometry = g; else { const m = createFigureMaterial(ghost); m.cut(true); probes.set(ghost, (p = new FlatMesh(g, m.material))); p.visible = false; } p.bindTo(skel, root, bound);
 }
 export class RiggedFigure implements Figure {
   readonly root = new THREE.Group(); readonly mesh: THREE.SkinnedMesh; readonly mat: FigureMaterial; readonly S: BoneState;
@@ -53,14 +57,15 @@ export class RiggedFigure implements Figure {
   constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
     const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
     u.uTint.value.copy(tintColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
-    this.mesh = new THREE.SkinnedMesh(m.geometry, this.mat.material); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = false; this.casts = q.shadows && !m.ghost; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.root.add(this.mesh);
+    const bound = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.mesh = new FlatMesh(m.geometry, this.mat.material).bindTo(this.skel, this.root, bound); this.mesh.castShadow = false; this.casts = q.shadows && !m.ghost; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost;
     if (this.casts) { // Schatten wirft ein grobes Netz am selben Skelett, im Hauptbild kommt es nicht vor
-      const sg = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34), sh = (this.shadow = new THREE.SkinnedMesh(sg, SHADOW_MAT)); sh.bindMode = THREE.DetachedBindMode; sh.bind(this.skel, new THREE.Matrix4()); sh.boundingSphere = this.mesh.boundingSphere; sh.castShadow = true; this.root.add(sh); }
-    if (m.ghost) { // zuerst nur Tiefe schreiben: es zählt die vorderste Fläche, kein Durchblick auf Innenteile
-      const pre = (this.pre = new THREE.SkinnedMesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }))); pre.bindMode = THREE.DetachedBindMode; pre.bind(this.skel, new THREE.Matrix4()); pre.boundingSphere = this.mesh.boundingSphere; const G = m.geometry; pre.onBeforeRender = () => G.setDrawRange(0, (G.userData.body as number) ?? Infinity); pre.onAfterRender = () => G.setDrawRange(0, Infinity); this.root.add(pre); this.mesh.renderOrder = 1; }
+      const sg = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34), sh = (this.shadow = new FlatMesh(sg, SHADOW_MAT).bindTo(this.skel, this.root, bound)); sh.customDepthMaterial = SHADOW_DEPTH; sh.castShadow = true; }
+    if (m.ghost) { // zuerst nur Tiefe schreiben: es zählt die vorderste Fläche, kein Durchblick auf Innenteile. Eigenes Material je Figur: Three.js zeichnet Deckendes nach Materialnummer, ein gemeinsames frühes käme vor den Boden und verdeckte ihn
+      const pre = (this.pre = new FlatMesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })).bindTo(this.skel, this.root, bound)), G = m.geometry; pre.onBeforeRender = () => G.setDrawRange(0, (G.userData.body as number) ?? Infinity); pre.onAfterRender = () => G.setDrawRange(0, Infinity); this.mesh.renderOrder = 1; }
+    probe(!!m.ghost, m.geometry, this.skel, this.root, bound);
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
-    this.mesh.onBeforeRender = (_r, _s, cam) => { cam.getWorldDirection(camDir).negate(); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
+    this.mesh.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
     this.gait = { ...GAIT, ...m.gait }; this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
     this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
   }
@@ -71,10 +76,9 @@ export class RiggedFigure implements Figure {
     const far = lodDistance(a, s), skip = far > 30 ? 4 : far > 20 ? 2 : 1; if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.mesh.geometry = far > (a.kind === 'player' || a.boss ? FAR : lodNear) - (this.mesh.geometry === this.model.far ? 1 : 0) ? this.model.far : this.model.geometry; this.effects(a, dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     this.motion(a, dt); this.animate(a, dt); const S = this.S, m = this.model;
     if (this.quad) solveQuad(S, this.P, m.quad!); else solveBiped(S, this.P, m.rig.body, this.opts);
-    const base = this.quad ? Q4.COUNT : B.COUNT, chain0 = m.rig.chains.length ? Math.min(...m.rig.chains.map((c) => c.first)) : S.n; void chain0;
-    for (let i = base; i < S.n; i++) S.follow(i); // Zusatzknochen starr, Ketten überschreiben sich danach
+    for (let i = this.quad ? Q4.COUNT : B.COUNT; i < S.n; i++) S.follow(i); // Zusatzknochen starr, Ketten überschreiben sich danach
     if (m.extra) { const c = this.xc; c.t = this.time; c.dt = dt; c.speed = clamp01(this.vel.length() / 5); c.phase = this.phase; c.clip = this.clip ? this.clipName : ''; c.u = this.u; const ry = this.root.rotation.y, cs = Math.cos(ry), sn = Math.sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
-    applyRoot(S, this.P, this.LL, S.n); if (this.opts.reach) groundWeapon(S, this.opts.reach); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.dirty = true;
+    applyRoot(S, this.P, this.LL, S.n); if (this.opts.reach) groundWeapon(S, this.opts.reach); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
   private get xc(): ExtraCtx { return (this._xc ??= { S: this.S, P: this.P, t: 0, dt: 0, speed: 0, phase: 1, clip: '', u: 0, rig: this.model.rig, view: new THREE.Vector3(0, 0.82, 0.57) }); }
   private pre: THREE.SkinnedMesh | null = null; private casts = false; private shadow: THREE.SkinnedMesh | null = null; private shadowFar = 30; private _xc?: ExtraCtx; private u = 0;
@@ -90,7 +94,7 @@ export class RiggedFigure implements Figure {
     this.from.set(this.P); for (let i = C.root; i < C.root + 3; i++) this.from[i] = angleDiff(0, this.from[i]!); this.blendT = 0; this.blendD = next ? next.blend : 0.17; this.clip = next; this.clipName = name; this.animT = a.anim.t;
   }
   private animate(a: Actor, dt: number) {
-    const name: AnimClip = a.dead ? 'death' : a.downed ? 'downed' : a.anim.clip, frozen = a.statuses.some((x) => x.id === 'freeze'); if (frozen && !a.dead) return;
+    const name: AnimClip = a.dead ? 'death' : a.downed ? 'downed' : a.anim.clip, frozen = hasStatus(a, 'freeze'); if (frozen && !a.dead) return;
     if (a.anim.seq !== this.seq || name !== this.clipName) { this.seq = a.anim.seq; this.play(name, a); }
     this.animT += dt; const err = a.anim.t - this.animT; if (Math.abs(err) > 0.12) this.animT = a.anim.t; else this.animT += err * 0.25;
     const T = this.T; let c = this.clip; T.set(this.stance); this.time += 0; let active = 0;
@@ -124,13 +128,13 @@ export class RiggedFigure implements Figure {
     this.flash = Math.max(0, this.flash - dt * 8.5); u.uFlash.value.set(1, 0.93, 0.86, this.flash * 0.75); this.phase = a.boss?.phase ?? 1;
     this.spawnT = Math.min(1, this.spawnT + dt / 0.8); const dieT = m.key === 'training_dummy' ? 0 : clamp01((a.deadT - (a.boss ? 3 : 0.95)) / (a.boss ? 3.2 : 1.35)); u.uDissolve.value = a.dead && a.kind !== 'player' ? Math.max(dieT, 0.0001) : this.spawnT < 1 ? 1 - this.spawnT : 0;
     // Helden im Schleier bleiben schemenhaft sichtbar, Gegner verschwinden ganz samt Schatten, Umriss und Hüllen
-    const inv = a.statuses.some((x) => x.id === 'invisible'), foe = a.team === 'foes', gone = inv && foe; this.hidden = damp(this.hidden, gone ? 0 : inv ? 0.32 : 1, foe ? 16 : 9, dt); u.uFade.value = this.hidden > 0.985 ? 1 : this.hidden; const seen = this.hidden > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = this.hidden > 0.5 || !foe;
-    if (this.pre) this.pre.visible = seen && u.uDissolve.value === 0 && u.uFade.value >= 1; this.status.update(a, dt, this.time, gone);
+    const inv = hasStatus(a, 'invisible'), foe = a.team === 'foes', gone = inv && foe; this.hidden = damp(this.hidden, gone ? 0 : inv ? 0.32 : 1, foe ? 16 : 9, dt); u.uFade.value = this.hidden > 0.985 ? 1 : this.hidden; const seen = this.hidden > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = this.hidden > 0.5 || !foe;
+    if (this.pre) this.pre.visible = seen && u.uDissolve.value === 0 && u.uFade.value >= 1; this.mat.cut(u.uDissolve.value > 0 || u.uFade.value < 1); this.status.update(a, dt, this.time, gone);
   }
-  boneWorld(i: number, out: THREE.Vector3, off?: readonly [number, number, number]) { const S = this.S; if (off) out.set(off[0], off[1], off[2]).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }
+  boneWorld(i: number, out: THREE.Vector3, x = 0, y = 0, z = 0) { const S = this.S; if (x || y || z) out.set(x, y, z).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }
   socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3 {
-    this.root.updateWorldMatrix(true, false); const q = this.quad, m = this.model, r = m.rig;
-    switch (name) { case 'hand': return this.boneWorld(q ? Q4.head : B.wpnR, out); case 'offhand': return this.boneWorld(q ? Q4.chest : B.wpnL, out); case 'weaponTip': return this.boneWorld(q ? Q4.head : B.wpnR, out, m.tip ?? [0, 0, 0.15]); case 'chest': return this.boneWorld(2, out, [0, q ? 0 : 0.08, 0]); default: return this.boneWorld(r.id('head'), out, [0, r.body.head * 0.5, 0]); }
+    this.root.updateWorldMatrix(true, false); const q = this.quad, m = this.model, r = m.rig, tip = m.tip;
+    switch (name) { case 'hand': return this.boneWorld(q ? Q4.head : B.wpnR, out); case 'offhand': return this.boneWorld(q ? Q4.chest : B.wpnL, out); case 'weaponTip': return tip ? this.boneWorld(q ? Q4.head : B.wpnR, out, tip[0], tip[1], tip[2]) : this.boneWorld(q ? Q4.head : B.wpnR, out, 0, 0, 0.15); case 'chest': return this.boneWorld(2, out, 0, q ? 0 : 0.08, 0); default: return this.boneWorld(r.id('head'), out, 0, r.body.head * 0.5, 0); }
   }
   dispose() { this.mat.material.dispose(); (this.pre?.material as THREE.Material | undefined)?.dispose(); this.skel.dispose(); this.status.dispose(); void v; void TAU; }
 }

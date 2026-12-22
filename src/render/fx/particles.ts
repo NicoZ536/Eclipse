@@ -27,7 +27,7 @@ void main(){
  c=mix(c,fxHot(c,.72)*1.3,t.r*(1.-smoothstep(.25,.8,u))*step(.45,hot));
  float ink=t.g*(1.-smoothstep(.75,1.,u)*.5); c=mix(c,mix(uInk,c*.12,.35),ink); fxOut(c,a*vA.a,vB.a*(1.-ink)*(1.-t.r*.35)); }`;
 
-const pick = (r: Range | undefined, d: number) => (r === undefined ? d : typeof r === 'number' ? r : r[0] + (r[1] - r[0]) * Math.random());
+const hi = (r: Range) => (typeof r === 'number' ? r : Math.max(r[0], r[1])), pick = (r: Range | undefined, d: number) => (r === undefined ? d : typeof r === 'number' ? r : r[0] + (r[1] - r[0]) * Math.random());
 /** Sprites, die ohne Drehangabe aufrecht stehen */
 const UPRIGHT = 1 << SPR.flame | 1 << SPR.rune | 1 << SPR.ring | 1 << SPR.bubble | 1 << SPR.bolt;
 
@@ -36,7 +36,7 @@ export function createParticles(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform)
   return { pool, reset() { crowd.clear(); },
     emit(b: Burst) {
       const now = time.value as number;
-      if (b.n <= 2 && (b.sprite === SPR.star || b.sprite === SPR.impact) && Math.max(...[b.size].flat()) * Math.max(1, (b.grow ?? 1) * 0.75) > 1.25 && !crowd.take(b.sprite, b.x, b.z, now, Math.max(...[b.life].flat()), b.sprite === SPR.star ? 2 : 1)) return;
+      if (b.n <= 2 && (b.sprite === SPR.star || b.sprite === SPR.impact) && hi(b.size) * Math.max(1, (b.grow ?? 1) * 0.75) > 1.25 && !crowd.take(b.sprite, b.x, b.z, now, hi(b.life), b.sprite === SPR.star ? 2 : 1)) return;
       const raw = b.n <= 3 ? b.n : b.n * q, n = Math.floor(raw) + (Math.random() < raw % 1 ? 1 : 0), c = lin(b.color), e = lin(b.color2 ?? b.color), h = glow(c, b.hdr ?? 1), add = isGlut(c) ? 0 : b.add ?? 0, r = b.r ?? 0, off = Math.random();
       for (let i = 0; i < n; i++) {
         const t0 = now + pick(b.delay, 0), life = Math.max(0.05, pick(b.life, 0.4)), o = pool.next(t0 + life);
