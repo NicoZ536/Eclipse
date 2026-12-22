@@ -127,8 +127,8 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 /* ---- Hinweise, Meldungen, Rückfragen */
 .toasts{position:absolute;left:50%;top:calc(var(--st) + 5.6rem);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.35rem;pointer-events:none!important;width:min(92vw,34rem)}
 .toast{padding:.4rem 1.6rem;text-align:center;font-weight:500;background:linear-gradient(90deg,transparent,#0b0a10f2 18%,#0b0a10f2 82%,transparent);animation:toast-in .25s both}
-.toast.good{color:var(--good)}.toast.bad{color:#eba9a2}.toast.epic{color:var(--ember);font:500 1.35rem/1.2 var(--display)}
-.toast.out{opacity:0;transition:opacity .4s}
+.toast.good{color:var(--good)}.toast.bad{color:#eba9a2}.toast.epic{color:var(--ember);font:500 1.02rem/1.2 var(--display)}
+.toast.out{opacity:0;transition:opacity .25s}
 @keyframes toast-in{from{opacity:0;transform:translateY(-.5rem)}}
 .ask{width:min(100%,32rem);padding:.6rem 1rem;clip-path:inset(3px);background:var(--night);border:28px solid transparent;border-image:var(--frame-plate) 28/28px/0 stretch;text-align:center;max-height:100%;overflow:auto}
 .ask h3{font-size:1.6rem;margin-bottom:.5rem!important}.ask p{color:var(--mist);white-space:pre-line}
