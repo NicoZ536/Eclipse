@@ -40,3 +40,11 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 
 ## Selbstaktualisierung
 Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Im Spiel, auch in der Basis, erscheint nur ein Hinweis am oberen Rand (`src/ui/updateSign.ts`). Heruntergeladen und nach dem Sichern neu geladen wird ausschließlich im Hauptmenü (`App.inMenu`: kein Fenster offen, kein Koop). Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]`.
+
+## Unterbrochene Läufe und Störungen
+- **Zwischenstand:** Solange eine eigene Welt (allein oder als Gastgeber) nicht abgerechnet ist, schreibt `App.snapshot()` in jeden Spielstand das Feld `openRun`: beim Verdecken und Verlassen der Seite sofort, nach geräumten Orten, Boss, Laufende und seltenen Funden nach 0,8 s, sonst alle 15 s. Nach der Abrechnung fehlt es; beides ändert sich in einem Speichervorgang.
+- **Abrechnung:** `App.recover()` verrechnet `openRun` beim Laden, Importieren und Wiederherstellen einmal nach den Regeln von „Zum Titel“ (`applyRunResult`). Der Zwischenstand gehört zu genau dem Spielstand, in dem er liegt, deshalb zählt kein Stand einen Lauf doppelt. `repairProfile` prüft ihn, Unbrauchbares entfällt. Nach Import und Wiederherstellen meldet die App den verrechneten Stand mit `SaveStore.adjusted()`, damit er beim nächsten Import nicht als eigener gilt und `beforeImport` verdrängt.
+- **Gäste** schreiben keinen Zwischenstand. Für sie gilt der Platz beim Gastgeber (`src/net/Coop.ts`, 60 s).
+- **Zwei Fenster:** `createSaveStore` hält mit `onConflict` an, statt einen neueren Stand zu ersetzen. Neuer heißt: unbekannt und mit höherem Zähler als der geladene. Ein älterer stammt aus einer Ablage, die beim Laden schwieg, und kommt ohne Frage nach `conflictOld`. `App.system.conflict` steht dann bis „Neu laden“ oder „Hier weiterspielen“.
+- **Anzeige:** Alle Störungen stehen in `AppApi.system`; `src/ui/system.ts` zeigt sie über allem anderen. Startfehler vor dem Programm behandelt das Skript in `index.html`.
+- Prüfung: `tests/app.recovery.test.ts`, `npx vite build && node e2e/outage.mjs [Bildordner]`.

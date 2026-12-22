@@ -3,10 +3,12 @@ import type { GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent } from '.
 import { TICK } from '../contracts/sim';
 import type { CompanionId } from '../contracts/ids';
 import { World } from '../sim/World';
+import { newId } from '../meta/common';
 
 /** Lokal simulierte Welt: Solo mit KI-Begleiter. Der Host nutzt dieselbe Klasse mit angeschlossenem Netz. */
 export class LocalSession implements GameSession {
   readonly role: 'solo' | 'host'; readonly world: World; readonly localId: number;
+  /** Kennung des Laufs für den Zwischenstand im Spielstand */ readonly runId = newId();
   alpha = 0; private acc = 0; private out: SimEvent[] = [];
   /** wird nach jedem Tick mit dessen Ereignissen aufgerufen (Netz-Host) */ onTick: ((events: SimEvent[]) => void) | null = null;
   /** wird vor jedem Tick aufgerufen (Netz-Host setzt entfernte Eingaben) */ beforeTick: (() => void) | null = null;

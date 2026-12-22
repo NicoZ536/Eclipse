@@ -43,9 +43,16 @@
         var boot = document.getElementById('boot'); if (!boot || failed) return; failed = !!final; clearTimeout(timer);
         var line = boot.querySelector('span'), button = boot.querySelector('button'); if (line) line.textContent = text; // sonst hat main.ts den Grund schon hingeschrieben
         if (final) boot.className = 'stuck'; if (button) return;
-        button = document.createElement('button'); button.type = 'button'; button.textContent = 'Neu laden'; button.onclick = function () { location.reload(); }; boot.appendChild(button);
+        button = document.createElement('button'); button.type = 'button'; button.textContent = 'Neu laden'; button.onclick = function () { retry(button, line); }; boot.append(button);
       }
-      window.bootFailed = function (text) { say(text || 'Das Spiel ließ sich nicht laden. Prüfe deine Verbindung und versuche es noch einmal.', true); };
+      // Erst die Seite am Zwischenspeicher vorbei holen: Eine alte Fassung nennt eine Programmdatei, die es nicht mehr gibt. Ohne Netz nicht neu laden, sonst bleibt nur die Fehlerseite des Browsers.
+      function retry(button, line) {
+        button.disabled = true; button.textContent = 'Wird geladen …';
+        fetch(location.pathname + location.search, { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; location.reload(); }).catch(function () {
+          button.disabled = false; button.textContent = 'Neu laden'; if (line) line.textContent = 'Noch keine Verbindung. Prüfe dein Netz und versuche es gleich noch einmal.';
+        });
+      }
+      window.bootFailed = function (text) { say(text || 'Das Spiel konnte nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal. Dein Spielstand ist davon nicht betroffen.', true); };
       addEventListener('error', function (e) { var t = e.target; if (t && t.tagName ? t.tagName === 'SCRIPT' : e.message) window.bootFailed(); }, true);
       timer = setTimeout(function () { say('Das dauert länger als sonst. Du kannst warten oder neu laden.'); }, 20000);
     })();

@@ -62,6 +62,14 @@ export interface AccountApi {
   restoreVersion(rev: number): Promise<AccountResult>;
 }
 
+/** Störungen, die der Spieler sehen muss, solange sie bestehen. */
+export interface SystemState {
+  /** Das Gerät hat dem Spiel das 3D-Bild entzogen (WebGL-Kontextverlust) */ lost: boolean;
+  /** In einem anderen Fenster wurde weitergespielt; hier wird bis zur Entscheidung nichts gespeichert */ conflict: boolean;
+  /** Der Fortschritt liegt nicht sicher auf dem Gerät: Grund, sonst null */ saveError: string | null;
+  /** Unterbrochene Expedition, die beim Laden abgerechnet wurde */ recovered: { hero: string; summary: RunSummary } | null;
+}
+
 /** Einziger Zugang der UI zum Spiel. */
 export interface AppApi {
   readonly screen: ScreenId; readonly profile: ProfileSave; readonly character: CharacterSave | null;
@@ -87,11 +95,15 @@ export interface AppApi {
   /** Leitung: einen Mitspieler aus dem Raum entfernen */ kickPlayer(slot: number): ActionResult;
   setReady(v: boolean): void; leaveCoop(): void;
   /** Im Raum mit einem anderen eigenen Charakter spielen (nur vor dem Aufbruch); lehnt belegte Klassen ab */ coopHero(characterId: string): ActionResult;
+  // Störungen
+  readonly system: SystemState; /** Kein zweiter Mensch in dieser Welt: Sie darf anhalten */ readonly alone: boolean;
+  /** Sichert und lädt die Seite neu; bei einem Konflikt gilt der Stand des anderen Fensters */ reload(): Promise<void>;
+  /** Bei einem Konflikt: Der Stand dieses Fensters gilt, der andere bleibt als Sicherung */ takeOver(): void; /** Meldung über die abgerechnete Expedition gelesen */ dismissRecovered(): void;
   /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
 export interface AppEvents {
-  screen: ScreenId; profile: void; settings: void; lobby: void; /** Konto, Abgleich oder offene Entscheidung verändert */ account: void; session: GameSession | null; paused: boolean;
+  screen: ScreenId; profile: void; settings: void; lobby: void; /** Konto, Abgleich oder offene Entscheidung verändert */ account: void; session: GameSession | null; paused: boolean; system: SystemState;
   /** alle Simulationsereignisse des Frames */ sim: SimEvent; dialog: DialogSpec; panel: PanelId; toast: { text: string; tone: 'info' | 'good' | 'bad' | 'epic' };
   /** je gerendertem Bild, für HUD */ frame: { dt: number };
 }
@@ -110,6 +122,7 @@ export interface RenderApi {
   /** Kamera-Gierwinkel (für kamerabezogene Bewegung) */ readonly yaw: number;
   rotateCamera(delta: number): void; zoomCamera(delta: number): void;
   readonly perf: PerfInfo;
+  /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
 export interface InputApi {
   /** Eingabe für diesen Frame, in Weltkoordinaten */ sample(session: GameSession, render: RenderApi): PlayerInput;
