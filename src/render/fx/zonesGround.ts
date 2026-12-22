@@ -122,7 +122,7 @@ void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>
  if(s==0) sFire(); else if(s==1) sFrost(); else if(s==2) sPoison(); else if(s==3) sShadow(); else if(s==4) sVortex(); else if(s==5) sRune(); else if(s==6) sStorm(); else if(s==7) sSoul(); else if(s==8) sWard(); else if(s==9) sHeal(); else if(s==10) sSmoke(); else if(s==11) sQuake(); else if(s==12) sSeal(); else if(s==13) sVoid(); else if(s==14) sWater(); else if(s==15) sWave(); else if(s==16) sRain(); else if(s==17) sSnare(); else if(s==19) sSky(); else if(s==20) sDusk(); else if(s==21) sLamp(); else if(s==22) sLead(); else sPlain();
  L*=mask; float ea=min(1.,env*1.6);
  if(b>=0.) burst(b,s);
- else if(s!=12&&s<20){ float k=clamp(areaH()/.8,.4,1.);
+ else if(s!=12&&s<20&&D_>-.5-3.*gPx){ /* tiefer innen ist vom Rand nichts mehr zu sehen */ float k=clamp(areaH()/.8,.4,1.);
   if(vSt.z>.5){ // feindlich: Tusche-Warnrot-Tusche mit einwärts gerichteten Zähnen
    vec3 wr=vec3(1.45,.2,.06); float beat=.5+.5*sin(T*5.); float ed=D_+.05; float per=(s==13||int(vShp.x+.5)==0)?abs(fract(A*floor(R*11.))-.5)*2.:abs(fract((vP.x+vP.y)*2.2)-.5)*2.; float th=-D_-.09-.17*k*(1.-per*1.25); lay(vec3(.09,.01,.012),ln(ed,.085*k)*ea*.85); lay(wr*(.62+.2*beat),inside(th)*step(.09,-D_)*ea*.85); lay(mix(wr,vec3(1.9,.62,.2),beat*.5),ln(ed,.045*k)*ea); }
   else { lay(uInk,ln(D_+.05,.055)*ea*.55); lay(mix(cK,cM,s==0?1.:.55)*1.12,ln(D_+.05,.03)*ea); lay(cM*.9,ln(D_+.05+.13*k,.012)*ea*.9); } }
