@@ -24,12 +24,12 @@ describe('Dialoge', () => {
     expect(readOffer('Preis: 8 % Höchstleben bis Laufende. Dafür: wähle einen Segen.')).toEqual({ gift: 'Wähle einen Segen.', cost: '8 % Höchstleben bis Laufende', price: null, why: '' });
     expect(readOffer('Lege 65 Gold in die Schale. Dafür: +24 % Rüstung. (du hast nur 60 Gold)', true)).toEqual({ gift: '+24 % Rüstung.', cost: '', price: { amount: 65, what: 'gold' }, why: 'Du hast nur 60 Gold.' });
     expect(readOffer('Preis: 1 Trank. Dafür bis Laufende: Fähigkeiten laden 8 % schneller.').gift).toBe('Fähigkeiten laden 8 % schneller bis Laufende.');
-    expect(readOffer('Preis: 70 Gold. Kein Kampf, keine Truhe.').gift).toBe('Kein Kampf, keine Truhe.');
+    expect(readOffer('Preis: 70 Gold. Kein Kampf, aber auch keine Truhe.').gift).toBe('Kein Kampf, aber auch keine Truhe.');
     for (const t of ['Sie folgt dir zu ihrem Grab (Der Wegschrein). Am Ziel: Segen.', 'Segen mit einem Rang mehr. Dafür bis Laufende: −15 % Höchstleben.', 'Kein Preis. Du erhältst 80 Erfahrung.']) expect(readOffer(t)).toEqual({ gift: t, cost: '', price: null, why: '' });
   });
   it('löst den Einsatz aus der Beschriftung und lässt andere Namen heil', () => {
-    expect(splitLabel('Augen gleich: 30 Gold')).toEqual({ rest: 'Augen gleich', price: { amount: 30, what: 'gold' } }); expect(splitLabel('Truhe (1.450 Seelenessenz)').price).toEqual({ amount: 1450, what: 'essence' });
-    for (const t of ['Gold statt Fleisch', 'Drei Splitter für etwas Haut', 'Ein Trank gegen einen Segen', '„Wir halten.“']) expect(splitLabel(t)).toEqual({ rest: t, price: null });
+    expect(splitLabel('Gerade Zahl: 30 Gold')).toEqual({ rest: 'Gerade Zahl', price: { amount: 30, what: 'gold' } }); expect(splitLabel('Truhe (1.450 Seelenessenz)').price).toEqual({ amount: 1450, what: 'essence' });
+    for (const t of ['Mit Gold bezahlen', 'Drei Splitter für etwas Haut', 'Ein Trank gegen einen Segen', '„Wir halten.“']) expect(splitLabel(t)).toEqual({ rest: t, price: null });
   });
   it('zeigt die Gabe als Zeichen und liest den Rang', () => { expect(['Wähle einen Segen.', '3 Eclipse-Splitter.', 'Etwas'].map(giftSign)).toEqual(['eclipse', 'shards', 'diamond']); expect(boonRank('Eidbrecher II')).toEqual({ name: 'Eidbrecher', rank: 2 }); expect(boonRank('Blutpreis')).toEqual({ name: 'Blutpreis', rank: 1 }); });
   it('trennt Segenkarten von Verzicht und Neuwurf', () => {
@@ -66,11 +66,11 @@ describe('Rast', () => {
   it('nennt beim Abbruch den erhaltenen Anteil und wen er trifft', () => { expect(abandonText(0.424, 'solo')).toContain('42\u00a0%'); expect(abandonText(0.424, 'solo')).not.toContain('Auch für'); expect(abandonText(0.4, 'lead', ['Nyx', 'Elowen'])).toContain('Auch für Nyx und Elowen'); });
   it('sagt beim Weg zum Titel, was wirklich geschieht: abgerechnet wird wie beim Aufgeben', () => {
     expect(leaveText('solo', false)).toMatchObject({ danger: false, yes: 'Zum Titel' }); expect(leaveText('solo', true, 0.424)).toMatchObject({ danger: true, title: 'Zum Titel zurück?' });
-    for (const r of ['solo', 'lead', 'follow'] as const) { const t = leaveText(r, true, 0.424, crew(['Nyx'])).text; expect(t).toContain('alle Erfahrung'); expect(t).toContain('42\u00a0%'); expect(t).not.toMatch(/nicht abgerechnet|verloren/); }
-    expect(leaveText('follow', true, 0.4, crew(['Nyx'])).text).toContain('Nyx zieht mit einem Begleiter weiter'); expect(leaveText('lead', false).danger).toBe(true); expect(leaveText('open', false).text).toContain('Raum schließt'); expect(leaveText('joining', false).yes).toBe('Verlassen');
+    for (const r of ['solo', 'lead', 'follow'] as const) { const t = leaveText(r, true, 0.424, crew(['Nyx'])).text; expect(t).toContain('die ganze Erfahrung'); expect(t).toContain('42\u00a0%'); expect(t).not.toMatch(/nicht abgerechnet|verloren/); }
+    expect(leaveText('follow', true, 0.4, crew(['Nyx'])).text).toContain('Nyx zieht mit einem Begleiter weiter'); expect(leaveText('lead', false).danger).toBe(true); expect(leaveText('open', false).text).toContain('Raum wird geschlossen'); expect(leaveText('joining', false).yes).toBe('Verlassen');
   });
   it('auf dem Spielserver bleibt der Raum, wenn die Leitung geht', () => {
-    for (const r of ['lead', 'joining'] as const) for (const inRun of [true, false]) { const one = leaveText(r, inRun, null, crew(['Nyx'])).text, many = leaveText(r, inRun, null, crew(['Nyx', 'Elowen'])).text; for (const t of [one, many]) { expect(t).toContain('übernimmt die Leitung'); expect(t).not.toMatch(/schließt|endet|Titel/); } expect(one).toContain('Nyx'); expect(many).toContain('Jemand von ihnen'); }
+    for (const r of ['lead', 'joining'] as const) for (const inRun of [true, false]) { const one = leaveText(r, inRun, null, crew(['Nyx'])).text, many = leaveText(r, inRun, null, crew(['Nyx', 'Elowen'])).text; for (const t of [one, many]) { expect(t).toContain('übernimmt die Leitung'); expect(t).not.toMatch(/schließt|endet|Titel/); } expect(one).toContain('Nyx'); expect(many).toContain('Einer von ihnen'); }
   });
   it('kündigt den Abbruch nur denen an, die in dieser Welt stehen', () => { const s = world('client', 2), l = { players: [me, nyx, { ...elowen, inWorld: false }] }; expect(worldNames(s)).toEqual(['Nyx']); expect(crewNames(s, l)).toEqual(['Nyx', 'Elowen']); expect(abandonText(0.4, 'lead', worldNames(s))).not.toContain('Elowen'); });
   it('verspricht nichts im Namen von Getrennten', () => {
@@ -85,7 +85,7 @@ describe('Rast', () => {
     const l = [me, nyx]; expect(roomCrew(world('host', 2), roomOf(l)).stays).toBe(false); expect(roomCrew(world('client', 2), roomOf(l)).stays).toBe(true); expect(roomCrew(world('client', 2), roomOf(l, { role: 'client' })).stays).toBe(false); expect(roomCrew(world('client', 2), roomOf(l, { role: 'client', phase: 'hub' })).stays).toBe(true);
     expect(roomCrew(world('host', 2), roomOf([])).present, 'unbekannt gilt als verbunden').toEqual(['Nyx']);
   });
-  it('bei der Direktverbindung endet er mit ihr', () => { expect(leaveText('lead', true, 0.4, crew(['Nyx'], false)).text).toContain('Auch für Nyx endet die Reise. Alles Gefundene bleibt Nyx erhalten.'); expect(leaveText('lead', false, null, crew(['Nyx', 'Elowen'], false)).text).toContain('Auch Nyx und Elowen kehren zum Titel zurück'); expect(leaveText('follow', true, 0.4, crew(['Nyx', 'Elowen'], false)).text).toContain('Die anderen ziehen ohne dich weiter'); });
+  it('bei der Direktverbindung endet er mit ihr', () => { expect(leaveText('lead', true, 0.4, crew(['Nyx'], false)).text).toContain('Auch für Nyx endet die Expedition. Alle Funde bleiben Nyx erhalten.'); expect(leaveText('lead', false, null, crew(['Nyx', 'Elowen'], false)).text).toContain('Auch Nyx und Elowen kehren zum Titel zurück'); expect(leaveText('follow', true, 0.4, crew(['Nyx', 'Elowen'], false)).text).toContain('Die anderen ziehen ohne dich weiter'); });
   it('nennt niemanden Gastgeber', () => { for (const r of ['solo', 'open', 'joining', 'lead', 'follow'] as const) for (const inRun of [true, false]) for (const n of [[], ['Nyx'], ['Nyx', 'Elowen']]) for (const stays of [true, false]) expect(leaveText(r, inRun, 0.4, crew(n, stays)).text + abandonText(0.4, r, n) + restNote(r, inRun, !stays, n, 'GLUT42')).not.toMatch(/Host|Gastgeber|\bGast\b|undefined/); });
   it('nennt einen Lauf ohne jeden Fortschritt keine Niederlage', () => { expect(abandonText(null, 'solo')).toContain('nicht als Niederlage'); expect(abandonText(null, 'solo')).not.toContain('gescheitert'); });
   it('richtet sich nach Raumleitung und Mitspielern, nicht nach dem Ort der Simulation', () => {
@@ -96,8 +96,8 @@ describe('Rast', () => {
   });
   it('lässt nur die eigene Welt ohne weitere Menschen ruhen', () => { expect([world('solo', 1), world('host', 1), world('host', 2), world('client', 1), world('client', 3), null].map(worldRests)).toEqual([true, true, false, false, false, false]); });
   it('sagt im Raum, dass die Welt weiterläuft, und sonst nichts davon', () => {
-    expect(restNote('follow', true, false, ['Nyx'])).toBe('Die Welt läuft weiter.'); expect(restNote('solo', true, true, [])).toBe(''); expect(restNote('open', true, false, [], 'GLUT42')).toBe('Die Welt läuft weiter. Dein Raum steht offen. Code: GLUT42');
-    expect(restNote('joining', true, true, ['Nyx', 'Elowen'])).toBe('Nyx und Elowen stoßen nach dieser Expedition zu dir.'); expect(restNote('joining', false, false, ['Nyx'])).toBe('Die Welt läuft weiter. Nyx sitzt noch im Raum.');
+    expect(restNote('follow', true, false, ['Nyx'])).toBe('Die Welt läuft weiter.'); expect(restNote('solo', true, true, [])).toBe(''); expect(restNote('open', true, false, [], 'GLUT42')).toBe('Die Welt läuft weiter. Dein Raum ist offen. Code: GLUT42');
+    expect(restNote('joining', true, true, ['Nyx', 'Elowen'])).toBe('Nyx und Elowen kommen nach dieser Expedition zu dir.'); expect(restNote('joining', false, false, ['Nyx'])).toBe('Die Welt läuft weiter. Nyx sitzt noch im Raum.');
   });
   it('kennt Leitung und Gruppe beim Namen', () => {
     expect(crewNames(world('client', 2), { players: [me, nyx, elowen] })).toEqual(['Nyx', 'Elowen']); expect(crewNames(null, { players: [me, nyx] })).toEqual(['Nyx']); expect(crewNames(world('solo', 1), { players: [] })).toEqual([]);
@@ -133,17 +133,17 @@ describe('Aufbewahrung und iPhone', () => {
 });
 
 describe('Lobby und Ergebnis', () => {
-  it('liest Codes aus Links, Nachrichten und Handschrift', () => { for (const t of ['https://x.github.io/Eclipse/?koop=GLUT42', ' glut 42 ', 'glut-42', 'Komm ans Feuer. Code: GLUT42', '?join=glut42']) expect(cleanCode(t)).toBe('GLUT42'); expect(cleanCode('AB')).toBe('AB'); });
+  it('liest Codes aus Links, Nachrichten und Handschrift', () => { for (const t of ['https://x.github.io/Eclipse/?koop=GLUT42', ' glut 42 ', 'glut-42', 'Komm in meinen Raum. Code: GLUT42', '?join=glut42']) expect(cleanCode(t)).toBe('GLUT42'); expect(cleanCode('AB')).toBe('AB'); });
   it('zeichnet bei neuem Ping nicht neu', () => { const l = { status: 'connected' as const, role: 'host' as const, code: 'A', link: '', error: null, ping: 10, players: [], manual: null }; expect(lobbyKey({ ...l, ping: 99 })).toBe(lobbyKey(l)); for (const o of [{ error: 'x' }, { note: 'y' }, { needClass: { taken: ['shade' as const] } }]) expect(lobbyKey({ ...l, ...o })).not.toBe(lobbyKey(l)); });
   it('kennt neben Sieg und Niederlage die abgerissene Verbindung', () => { expect([{ victory: true }, { victory: false }, { victory: false, disconnected: true }].map(endingOf)).toEqual(['won', 'lost', 'cut']); });
   it('führt aus der Erschaffung dorthin zurück, woher man kam', () => { expect(backTarget(true, 'title', 2)).toBe('game'); expect(backTarget(false, 'select', 2)).toBe('select'); expect(backTarget(false, 'title', 2)).toBe('title'); expect(backTarget(false, 'select', 0)).toBe('title'); expect(backTarget(false, 'coop', 0)).toBe('title'); expect(backTarget(false, 'lobby', 2)).toBe('lobby'); });
   it('zählt genau auf den Endwert', () => { expect(countUp(1240, 0)).toBe(0); expect(countUp(1240, 1)).toBe(1240); expect(countUp(1240, 0.5)).toBeGreaterThan(620); expect(countUp(7, 0.99)).toBeLessThanOrEqual(7); });
-  it('wiederholt nichts, was schon groß zu sehen ist', () => { const unlocked = ['Level 8 erreicht', 'Neue Region: X', 'Ziel erreicht: Y', 'Gepäck voll: 2 Funde zerlegt']; expect(unlockLines({ unlocked, levelsGained: 1, goals: ['g'], autoSalvaged: 2 })).toEqual(['Neue Region: X']); expect(unlockLines({ unlocked, levelsGained: 0 })).toEqual(unlocked); });
+  it('wiederholt nichts, was schon groß zu sehen ist', () => { const unlocked = ['Level 8 erreicht', 'Neues Gebiet: X', 'Ziel erreicht: Y', 'Gepäck voll: 2 Funde zerlegt']; expect(unlockLines({ unlocked, levelsGained: 1, goals: ['g'], autoSalvaged: 2 })).toEqual(['Neues Gebiet: X']); expect(unlockLines({ unlocked, levelsGained: 0 })).toEqual(unlocked); });
 });
 
 describe('Abrechnung vom Server', () => {
   it('wartet höchstens zehn Sekunden und nur bei Mehrspielerläufen', () => { expect(BOOKING_PATIENCE).toBe(10); expect([bookingOf(true, 0), bookingOf(true, 9.9), bookingOf(true, 10), bookingOf(false, 0)]).toEqual(['writing', 'writing', 'late', 'none']); });
-  it('nennt weitere Abrechnungen vor der Wartezeile', () => { expect(footText({ left: 2, waiting: 'Nyx' })).toBe('Noch 2 Abrechnungen warten.'); expect(footText({ left: 1, waiting: null })).toBe('Noch eine Abrechnung wartet.'); expect(footText({ left: 0, waiting: 'Nyx' })).toBe('Warte auf Nyx'); expect(footText({ left: 0, waiting: null })).toBe(''); });
+  it('nennt weitere Abrechnungen vor der Wartezeile', () => { expect(footText({ left: 2, waiting: 'Nyx' })).toBe('Noch 2 Auswertungen warten.'); expect(footText({ left: 1, waiting: null })).toBe('Noch eine Auswertung wartet.'); expect(footText({ left: 0, waiting: 'Nyx' })).toBe('Warte auf Nyx'); expect(footText({ left: 0, waiting: null })).toBe(''); });
   it('wartet nur, solange Welt und Raum dieselben sind', () => {
     const a = world('client', 2), b = world('client', 2), led = { role: 'client' as const };
     expect(stillWaits(a, a, led)).toBe(true); expect(stillWaits(null, a, led), 'noch nicht gedrückt').toBe(false); expect(stillWaits(a, null, led), 'Leitung hat neu geladen').toBe(false); expect(stillWaits(a, b, led)).toBe(false); expect(stillWaits(null, null, led)).toBe(false);

@@ -28,14 +28,14 @@ const beaten = (p: ProfileSave, boss: BossId | null | undefined, on: DifficultyI
 export const canEnter = (p: ProfileSave, r: RegionId, d: DifficultyId): boolean => p.story.unlockedRegions.includes(r) && p.story.unlockedDifficulties.includes(d);
 /** Hinweis für versiegelte Portalziele; null = offen. */
 export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string | null {
-  if (!p.story.unlockedRegions.includes(r)) { const before = EXPEDITION_REGIONS[EXPEDITION_REGIONS.indexOf(r) - 1]; return before ? `Bezwinge zuerst: ${Regions.get(before).name}` : 'Noch versiegelt'; }
+  if (!p.story.unlockedRegions.includes(r)) { const before = EXPEDITION_REGIONS[EXPEDITION_REGIONS.indexOf(r) - 1]; return before ? `Besiege zuerst den Boss: ${Regions.get(before).name}` : 'Noch versiegelt'; }
   if (p.story.unlockedDifficulties.includes(d) || d === 'wanderer') return null;
   const next = DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)) ?? d; return DIFFICULTY_GATE[next as keyof typeof DIFFICULTY_GATE].text; // zuerst den nächsten offenen Schritt nennen
 }
 /** Leitet Freischaltungen aus den besiegten Bossen ab. Regionen und Grade öffnen sich der Reihe nach, auch wenn ein Host weiter ist. */
 export function updateUnlocks(p: ProfileSave): string[] {
   const out: string[] = [], s = p.story;
-  EXPEDITION_REGIONS.forEach((r, i) => { const prev = EXPEDITION_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer')))) { s.unlockedRegions.push(r); out.push(`Neue Region: ${Regions.get(r).name}`); } });
+  EXPEDITION_REGIONS.forEach((r, i) => { const prev = EXPEDITION_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer')))) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); } });
   s.unlockedRegions.sort((a, b) => EXPEDITION_REGIONS.indexOf(a) - EXPEDITION_REGIONS.indexOf(b));
   for (const d of DIFFICULTY_IDS) if (d !== 'wanderer' && !s.unlockedDifficulties.includes(d) && s.unlockedDifficulties.includes(previous(d)) && beaten(p, DIFFICULTY_GATE[d].boss, DIFFICULTY_GATE[d].on)) { s.unlockedDifficulties.push(d); out.push(`Neue Schwierigkeit: ${DIFFICULTY_NAME[d]}`); }
   return out;

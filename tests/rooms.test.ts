@@ -49,7 +49,7 @@ describe('Raum: Leitung, Zuflucht, Aufbruch', () => {
     a!.send({ t: 'abandon' }); await settle(); await s.run(3.6); expect(b.all('start').length).toBe(1); expect(b.all('booked')).toEqual([]); expect(runs(b)).toBe(0); expect(heroes(s).length).toBe(2);
   });
   it('gibt die Leitung an den weiter, der am längsten da ist', async () => {
-    const s = serve(), [a, b, c] = await party(s, 'guardian', 'shade', 'arcanist'); a!.send({ t: 'leave' }); await settle(); expect(b!.room!.leader).toBe(1); expect(c!.room!.seats.length).toBe(2); expect(b!.all('notice').some((n) => n.text.includes('führt jetzt'))).toBe(true);
+    const s = serve(), [a, b, c] = await party(s, 'guardian', 'shade', 'arcanist'); a!.send({ t: 'leave' }); await settle(); expect(b!.room!.leader).toBe(1); expect(c!.room!.seats.length).toBe(2); expect(b!.all('notice').some((n) => n.text.includes('leitet jetzt den Raum'))).toBe(true);
     b!.send({ t: 'start', region: 'woods', difficulty: 'wanderer' }); await settle(); await s.run(0.1); expect(c!.room!.phase).toBe('run'); expect(a!.last('left')!.reason).toBe('left');
   });
   it('weist auf Wunsch der Leitung jemanden hinaus, nicht aber im Lauf', async () => {
@@ -107,7 +107,7 @@ describe('Raum: Trennung und Wiederkehr', () => {
 });
 
 describe('Dienst: Schutz und Grenzen', () => {
-  it('weist alte Fassungen verständlich ab', () => { const s = serve({ build: 'neu' }), a = s.player('guardian').connect(ROOM_PROTOCOL, 'alt'); expect(a.last('refuse')).toMatchObject({ code: 'outdated', message: expect.stringContaining('neue Fassung') }); expect(a.closed).toBe(true); expect(s.player('shade').connect(2, 'neu').refused).toBe('outdated'); expect(s.player('shade', 'z').connect(ROOM_PROTOCOL, 'neu').last('welcome')).toMatchObject({ build: 'neu' }); });
+  it('weist alte Fassungen verständlich ab', () => { const s = serve({ build: 'neu' }), a = s.player('guardian').connect(ROOM_PROTOCOL, 'alt'); expect(a.last('refuse')).toMatchObject({ code: 'outdated', message: expect.stringContaining('neue Version') }); expect(a.closed).toBe(true); expect(s.player('shade').connect(2, 'neu').refused).toBe('outdated'); expect(s.player('shade', 'z').connect(ROOM_PROTOCOL, 'neu').last('welcome')).toMatchObject({ build: 'neu' }); });
   it('trennt bei überlangen, zu vielen oder unangemeldeten Nachrichten und verwirft Unsinn', async () => {
     const s = serve(), [a, b, c] = await party(s, 'guardian', 'shade', 'arcanist'); a!.send({ t: 'cmd', c: { cmd: 'ping', x: 1, z: 1, y: 'x'.repeat(LIMITS.textBytes) } }); expect(a!.closed).toBe(true); expect(a!.refused).toBe('too_fast');
     for (let i = 0; i < 200; i++) b!.send({ t: 'ping', at: 1 }); expect(b!.closed).toBe(true); c!.wire!.sendReliable('{kaputt'); c!.wire!.sendReliable('null'); c!.send({ t: 'gibtsnicht' }); c!.send({ t: 'cmd', c: { cmd: 'abandon' } }); c!.send({ t: 'cmd', c: { cmd: 'setup', setup: { level: 30 } } }); c!.send({ t: 'cmd', c: null }); c!.send({ t: 'start', region: '__proto__', difficulty: 1 }); c!.wire!.sendFast(new Uint8Array([9, 9])); await settle(); expect(c!.closed).toBe(false); expect(heroes(s)[2]!.level).toBe(1);

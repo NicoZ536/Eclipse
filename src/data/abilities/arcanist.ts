@@ -136,16 +136,16 @@ function starfall(c: AbilityCtx) {
 }
 
 reg(Abilities,
-  ability({ id: 'arcane_missiles', name: 'Arkane Geschosse', desc: 'Fünf suchende Geschosse lösen sich nacheinander aus deiner Hand, je 75 % arkaner Schaden. Stehen mehrere Gegner beisammen, verteilen sie sich.',
+  ability({ id: 'arcane_missiles', name: 'Arkane Geschosse', desc: 'Du feuerst nacheinander fünf zielsuchende Geschosse ab, die je 75 % arkanen Schaden verursachen. Stehen mehrere Gegner beisammen, verteilen sie sich.',
     classId: 'arcanist', element: 'arcane', cooldown: 6, energy: 22, windup: 0.1, active: VOLLEY, recover: 0.12, anim: 'cast', move: 0.4, range: 11, dodgeCancel: true, tags: ['ranged', 'arcane'],
     onActive: (c) => { if (fv(c.a, 'a_lance')) lance(c); },
     onTick: (c, t) => { if (!fv(c.a, 'a_lance') && pulse(c, t, MISSILES, VOLLEY)) missile(c, c.a.action!.hit - 1); } }),
-  ability({ id: 'frost_nova', name: 'Frostnova', desc: 'Eis bricht im Umkreis von 4,5 m aus dem Boden: 240 % Eisschaden, Getroffene gefrieren für 1,6 s.',
+  ability({ id: 'frost_nova', name: 'Frostnova', desc: 'Eis bricht um dich herum aus dem Boden und verursacht 240 % Frostschaden im Umkreis von 4,5 m. Getroffene Gegner sind 1,6 s lang eingefroren.',
     classId: 'arcanist', element: 'ice', cooldown: 12, energy: 30, windup: 0.14, active: 0.08, recover: 0.18, anim: 'castGround', aim: 'self', range: 4.5, tags: ['aoe', 'frost'],
     onStart: (c) => { if (fv(c.a, 'a_nova_far')) c.a.facing = c.a.action!.aim = angleTo(c.a.x, c.a.z, c.aimX, c.aimZ); }, onActive: frostNova }),
-  ability({ id: 'void_rift', name: 'Riss der Leere', desc: 'Reißt am Zielpunkt 2,5 s lang einen Riss von 4,5 m Umkreis auf, der Gegner in seine Mitte zieht: alle 0,5 s 35 % Schattenschaden. Dann stürzt er ein und richtet 140 % Schaden an.',
+  ability({ id: 'void_rift', name: 'Riss der Leere', desc: 'Du öffnest am Zielpunkt für 2,5 s einen Riss mit 4,5 m Radius, der Gegner in seine Mitte zieht. Er verursacht alle 0,5 s 35 % Schattenschaden und beim Einsturz noch einmal 140 %.',
     classId: 'arcanist', element: 'shadow', cooldown: 14, energy: 35, windup: 0.2, active: 0.08, recover: 0.18, anim: 'cast', aim: 'point', range: 10, tags: ['pull', 'shadow'], onActive: voidRift }),
-  ability({ id: 'flame_circle', name: 'Flammenkreis', desc: 'Zeichnet am Zielpunkt einen Feuerkreis von 3,2 m Umkreis, der 5 s brennt: alle 0,5 s 25 % Feuerschaden, dazu jede Sekunde ein Stapel Verbrennung.',
+  ability({ id: 'flame_circle', name: 'Flammenkreis', desc: 'Du entzündest am Zielpunkt für 5 s einen Feuerkreis mit 3,2 m Radius. Er verursacht alle 0,5 s 25 % Feuerschaden und jede Sekunde einen Stapel Verbrennung.',
     classId: 'arcanist', element: 'fire', cooldown: 12, energy: 30, windup: 0.16, active: 0.08, recover: 0.18, anim: 'castGround', aim: 'point', range: 9, tags: ['fire', 'aoe'],
     onActive: (c) => {
       const { w, a } = c, own = fv(a, 'a_mantle') > 0;
@@ -154,17 +154,17 @@ reg(Abilities,
         onTick: (w2, f) => { if (beat(f, 'ignite', 1, 0, 4)) for (const e of inside(w2, f, false)) w2.status(e, 'burn', 2, { src: a }); },
       });
     } }),
-  ability({ id: 'chain_lightning', name: 'Kettenblitz', desc: 'Ein Blitz schlägt mit 220 % Schaden ein und springt auf bis zu 4 weitere Gegner im Umkreis von 6 m über, je Sprung 15 % schwächer. Getroffene sind 5 s elektrisiert.',
+  ability({ id: 'chain_lightning', name: 'Kettenblitz', desc: 'Ein Blitz verursacht 220 % Schaden und springt auf bis zu 4 weitere Gegner im Umkreis von 6 m über. Mit jedem Sprung wird er 15 % schwächer. Getroffene Gegner sind 5 s lang elektrisiert.',
     classId: 'arcanist', element: 'lightning', cooldown: 7, energy: 25, windup: 0.12, active: 0.06, recover: 0.18, anim: 'cast', move: 0.3, aim: 'target', range: 10, tags: ['ranged', 'lightning'], onActive: chainBolt }),
-  ability({ id: 'phase_step', name: 'Phasenschritt', desc: 'Du trittst 6,5 m weit durch den Raum, in Bewegungs- oder Zielrichtung, und bist 0,3 s unverwundbar. Wo du standest, birst die Luft: 180 % arkaner Schaden im Umkreis von 2,8 m.',
+  ability({ id: 'phase_step', name: 'Phasenschritt', desc: 'Du springst 6,5 m weit in Bewegungs- oder Zielrichtung und bist 0,3 s lang unverwundbar. Wo du gestanden hast, gibt es eine Explosion mit 180 % arkanem Schaden im Umkreis von 2,8 m.',
     classId: 'arcanist', element: 'arcane', cooldown: 9, energy: 15, windup: 0.08, active: 0.06, recover: 0.15, anim: 'dash', move: 0, range: 6.5, tags: ['aoe', 'arcane'], onActive: phaseStep }),
-  ability({ id: 'sky_tear', name: 'Himmelsriss', desc: 'Der Himmel über dem Zielpunkt bricht auf. 5 s lang durchnässt Regen alle Gegner im Umkreis von 5 m, alle 0,6 s fährt ein Blitz mit 70 % Schaden in einen von ihnen.',
+  ability({ id: 'sky_tear', name: 'Himmelsriss', desc: 'Am Zielpunkt tobt 5 s lang ein Gewitter. Der Regen durchnässt alle Gegner im Umkreis von 5 m, und alle 0,6 s trifft ein Blitz einen von ihnen mit 70 % Schaden.',
     classId: 'arcanist', element: 'lightning', cooldown: 16, energy: 35, windup: 0.26, active: 0.1, recover: 0.26, anim: 'castUp', aim: 'point', range: 10, tags: ['lightning', 'storm'], onActive: skyTear }),
-  ability({ id: 'starfall', name: 'Sternenfall', desc: 'Nach 1,1 s stürzt ein Stern auf den Zielpunkt: schwerer Treffer mit 450 % Feuerschaden im Umkreis von 4 m und drei Stapel Verbrennung. Der Krater glüht 3 s nach: alle 0,5 s 15 % Schaden im Umkreis von 3 m.',
+  ability({ id: 'starfall', name: 'Sternenfall', desc: 'Nach 1,1 s stürzt ein Stern auf den Zielpunkt. Der schwere Treffer verursacht 450 % Feuerschaden und drei Stapel Verbrennung im Umkreis von 4 m. Der Krater glüht noch 3 s lang und verursacht alle 0,5 s 15 % Schaden im Umkreis von 3 m.',
     classId: 'arcanist', element: 'fire', cooldown: 16, energy: 45, windup: 0.3, active: 0.1, recover: 0.28, anim: 'castUp', aim: 'point', range: 11, tags: ['aoe', 'heavy', 'fire'], onActive: starfall }),
 
   // ---------------------------------------------------------- Ultimates
-  ultimate({ id: 'eclipse_nova', name: 'Eclipse', desc: 'Du verdunkelst die Sonne. 0,8 s lang zerrt die Finsternis alles im Umkreis von 9 m heran, dann zerreißt sie: schwerer Treffer mit 1700 % arkanem Schaden im Umkreis von 7,5 m, Getroffene sind 5 s geschwächt.',
+  ultimate({ id: 'eclipse_nova', name: 'Eclipse', desc: 'Du verdunkelst die Sonne und ziehst 0,8 s lang alle Gegner im Umkreis von 9 m heran. Dann folgt ein schwerer Treffer mit 1700 % arkanem Schaden im Umkreis von 7,5 m. Getroffene Gegner sind 5 s lang geschwächt.',
     classId: 'arcanist', element: 'arcane', windup: 0.6, active: 0.86, recover: 0.4, anim: 'castUp', move: 0, aim: 'self', range: 7.5, tags: ['aoe', 'heavy', 'arcane'],
     hits: [hit({ at: 0.8, shape: circle(7.5), damage: 17, heavy: true, knockback: 1.6, poise: 100, status: [st('weaken', 5)], fx: 'eclipse_nova' })],
     onActive: (c) => { c.w.emit({ type: 'fx', fx: 'eclipse_gather', x: c.a.x, z: c.a.z, r: 9 * grow(c), element: 'shadow' }); c.w.emit({ type: 'shake', x: c.a.x, z: c.a.z, power: 0.5 }); },
@@ -173,7 +173,7 @@ reg(Abilities,
       for (const e of foesNear(w, a, a.x, a.z, 9 * grow(c))) if (dist(e.x, e.z, a.x, a.z) > 1.6) w.push(e, angleTo(e.x, e.z, a.x, a.z), 10 * dt);
     },
     onEnd: (c) => c.w.emit({ type: 'shake', x: c.a.x, z: c.a.z, power: 1 }) }),
-  ultimate({ id: 'absolute_zero', name: 'Stillstand', desc: 'Ein Schneesturm von 7 m Umkreis folgt dir 6 s lang: alle 0,5 s 90 % Eisschaden und Unterkühlung. Dann steht die Zeit still: 600 % Eisschaden, und alles gefriert für 2,5 s.',
+  ultimate({ id: 'absolute_zero', name: 'Stillstand', desc: 'Ein Schneesturm mit 7 m Radius folgt dir 6 s lang. Er unterkühlt Gegner und verursacht alle 0,5 s 90 % Frostschaden. Am Ende verursacht er 600 % Frostschaden und friert alle darin für 2,5 s ein.',
     classId: 'arcanist', element: 'ice', windup: 0.4, active: 0.2, recover: 0.35, anim: 'castUp', aim: 'self', range: 7, tags: ['aoe', 'frost'],
     onActive: (c) => {
       const { w, a } = c, r = 7 * grow(c), tick = dmg(c, 0.9, { poise: 4 }), end = dmg(c, 6, { poise: 50, status: [st('freeze', 2.5)] });

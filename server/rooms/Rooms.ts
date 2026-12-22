@@ -15,10 +15,10 @@ export interface RoomsOptions {
 const /** Eingabepakete über der Grenze, die eine stockende Leitung auf einmal nachreichen darf; mehr ist Absicht */ EXCESS = 300, /** Sperre danach */ BAN_MS = 30_000, /** Ist alles belegt, weicht eine Lobby oder Zuflucht, in der so lange nichts geschah */ LOBBY_MS = 600_000, /** Änderungen der Räume gebündelt ablegen */ SAVE_MS = 2000, /** und auch ohne Änderung auffrischen, sie gelten nur begrenzt */ REFRESH_MS = 600_000;
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', HELLO_MS = 5000, JOINS = 20, MAX_BACKLOG = 1_000_000, STUCK_MS = 10_000;
 const TEXT: Record<RoomErrorCode, string> = {
-  outdated: 'Eine neue Fassung liegt bereit. Lade die Seite neu.', unauthorized: 'Melde dich an, um gemeinsam zu spielen.', no_room: 'Unter diesem Code brennt kein Feuer. Vergleicht den Code oder öffnet einen neuen Raum.',
-  room_full: 'An diesem Feuer sitzen schon vier.', class_taken: 'Diese Klasse sitzt schon am Feuer. Wähle einen anderen Wanderer.', server_full: 'Gerade brennen zu viele Feuer. Versuche es in ein paar Minuten noch einmal.',
-  draining: 'Der Server erneuert sich gleich. Neue Wege öffnen sich danach.', not_leader: 'Das entscheidet die Raumleitung.', not_ready: 'Noch sind nicht alle bereit.', locked_region: 'Dieses Gebiet ist für die Raumleitung noch versiegelt.',
-  no_save: 'Dein Wanderer ist noch nicht im Konto gesichert.', no_character: 'Diesen Wanderer kennt dein Konto nicht.', in_run: 'Während einer Expedition geht das nicht.', too_fast: 'Zu viele Versuche. Warte einen Augenblick.', internal: 'Der Server ist gestolpert. Versuche es noch einmal.', barred: 'Die Raumleitung hat dich von diesem Feuer gewiesen.',
+  outdated: 'Es gibt eine neue Version des Spiels. Lade die Seite neu.', unauthorized: 'Melde dich an, um gemeinsam zu spielen.', no_room: 'Zu diesem Code gibt es keinen Raum. Prüfe den Code oder öffne einen neuen Raum.',
+  room_full: 'In diesem Raum sind schon alle vier Plätze besetzt.', class_taken: 'Diese Klasse ist schon vergeben. Wähle einen anderen Wanderer.', server_full: 'Gerade sind zu viele Räume offen. Versuche es in ein paar Minuten noch einmal.',
+  draining: 'Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.', not_leader: 'Das entscheidet die Raumleitung.', not_ready: 'Noch sind nicht alle bereit.', locked_region: 'Dieses Gebiet ist für die Raumleitung noch versiegelt.',
+  no_save: 'Dein Wanderer ist noch nicht im Konto gesichert.', no_character: 'Diesen Wanderer gibt es in deinem Konto nicht.', in_run: 'Während einer Expedition geht das nicht.', too_fast: 'Zu viele Versuche. Warte einen Moment.', internal: 'Auf dem Server ist etwas schiefgegangen. Versuche es noch einmal.', barred: 'Die Raumleitung hat dich aus diesem Raum entfernt.',
 };
 const num = (v: unknown, or = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : or); // nie `Number(v)`: Ein Objekt des Absenders wirft dabei
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64;
@@ -113,9 +113,9 @@ export class Rooms {
   private async enter(c: Link, m: Extract<RoomClientMsg, { t: 'open' | 'join' }>) {
     const id = c.account.id, code = m.t === 'join' && typeof m.code === 'string' ? m.code.toUpperCase().slice(0, 12) : '';
     if (!this.bucket(this.joins, id, JOINS, JOINS / 60).take(this.o.now())) return c.refuse('too_fast');
-    const old = c.room; if (old && old.code === code && c.seat) return; if (old?.inRun && old.seatOf(id)?.link) return c.refuse('in_run', 'Du stehst noch in einer Expedition. Kehre zurück oder gib sie auf.');
+    const old = c.room; if (old && old.code === code && c.seat) return; if (old?.inRun && old.seatOf(id)?.link) return c.refuse('in_run', 'Du bist noch auf einer Expedition. Kehre dorthin zurück oder gib sie auf.');
     const check = (make = false): RoomErrorCode | null => (m.t === 'join' ? (this.rooms.has(code) ? null : 'no_room') : this.draining ? 'draining' : !this.capacity(make, old) ? 'server_full' : null);
-    const early = check(); if (early) return c.refuse(early); if (m.t === 'open' && this.crowded(c, old)) return c.refuse('server_full', 'Von deinem Anschluss brennen schon genug Feuer. Tritt einem davon bei.'); if (this.rooms.get(code)?.barred.has(id)) return c.refuse('barred'); if (!isId(m.characterId)) return c.refuse('no_character');
+    const early = check(); if (early) return c.refuse(early); if (m.t === 'open' && this.crowded(c, old)) return c.refuse('server_full', 'Über deine Internetverbindung sind schon genug Räume offen. Tritt einem davon bei.'); if (this.rooms.get(code)?.barred.has(id)) return c.refuse('barred'); if (!isId(m.characterId)) return c.refuse('no_character');
     const h = await this.backend.hero(id, m.characterId); if (c.closed) return; if (typeof h === 'string') return c.refuse(h);
     const late = check(true); if (late) return c.refuse(late); const target = m.t === 'join' ? this.rooms.get(code)! : null; if (target?.barred.has(id)) return c.refuse('barred'); if (!target && this.crowded(c, old)) return c.refuse('server_full');
     // Erst prüfen, dann den alten Platz aufgeben

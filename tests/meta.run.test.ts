@@ -16,7 +16,7 @@ describe('Laufabrechnung', () => {
   it('Sieg: behält alles, dazu Bonus, erster Sieg und Freischaltung', () => {
     const { p, c } = silent(), items = bag('common', 'rare'), l = loot({ xp: 400, resources: { gold: 1000, moonwood: 20 }, items, kills: 70 }), copy = structuredClone(l), s = A.applyRunResult(p, c, runState({ cleared: 10 }), l, true);
     expect(l).toEqual(copy); expect(s).toMatchObject({ victory: true, itemsLost: 0, lost: {}, xpGained: 440, autoSalvaged: 0 }); expect(s.kept.gold).toBe(1150); expect(p.resources).toMatchObject({ gold: 1150, moonwood: 23, shards: 4, essence: 30 }); expect(s.itemsKept).toHaveLength(3); expect(s.itemsKept[0]!.rarity).toBe('epic'); expect(c.inventory).toHaveLength(3);
-    expect(p.story.bosses).toEqual({ hollow_stag: 'wanderer' }); expect(p.story.unlockedRegions).toEqual(['woods', 'valtheris']); expect(s.unlocked).toContain('Neue Region: Die Ruinen von Valtheris'); expect(c.stats).toMatchObject({ kills: 70, runs: 1, victories: 1, bosses: 1, deaths: 0 });
+    expect(p.story.bosses).toEqual({ hollow_stag: 'wanderer' }); expect(p.story.unlockedRegions).toEqual(['woods', 'valtheris']); expect(s.unlocked).toContain('Neues Gebiet: Die Ruinen von Valtheris'); expect(c.stats).toMatchObject({ kills: 70, runs: 1, victories: 1, bosses: 1, deaths: 0 });
     const again = A.applyRunResult(p, c, runState(), loot({ resources: { gold: 100 } }), true); expect(again.itemsKept).toHaveLength(0); expect(again.kept).toEqual({ gold: 115 }); expect(again.unlocked).toEqual([]);
   });
   it('Niederlage: volle Erfahrung, Anteil nach Fortschritt, Seltenstes zuerst', () => {

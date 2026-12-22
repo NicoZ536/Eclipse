@@ -9,7 +9,7 @@ interface Purse { stock?: string[]; sold?: string[] }
 const purse = (c: Ctx) => { const m = memo<Purse>(c.w, c.i, c.a.id); m.stock ??= c.w.rng.shuffle(GOODS.map((g) => g.id)).slice(0, 4); m.sold ??= []; return m as Required<Purse>; };
 type Good = Omit<Deal, 'block' | 'run' | 'desc'> & { cost(c: Ctx): string; gift(c: Ctx): string; lack?(c: Ctx): string | null; trade(c: Ctx): void };
 const GOODS: Good[] = [
-  { id: 'years', label: 'Ein Segen für ungelebte Jahre', cost: () => '8 % Höchstleben bis Laufende', gift: () => 'wähle einen Segen', trade: ({ w, a }) => { runEffect(w, a, 'w_frail', 0.08); blessing(w, a, { title: 'Ware, die leise atmet' }); } },
+  { id: 'years', label: 'Ein Segen für ungelebte Jahre', cost: () => '8 % Höchstleben bis Laufende', gift: () => 'wähle einen Segen', trade: ({ w, a }) => { runEffect(w, a, 'w_frail', 0.08); blessing(w, a, { title: 'Ein gebrauchter Segen' }); } },
   { id: 'home', label: 'Ein Herz für eine Erinnerung', cost: (c) => memoryText(c, 0.25), gift: () => 'volle Heilung und +8 % Höchstleben bis Laufende', lack: lacks.memory, trade: (c) => { const { w, a } = c; forget(c, 0.25); runEffect(w, a, 'w_vigor', 0.08); w.heal(null, a, a.stats.maxHp); } },
   { id: 'friend', label: 'Ein großer Segen für einen Namen', cost: (c) => memoryText(c, 0.45), gift: () => 'wähle einen Segen mit einem Rang mehr', lack: lacks.memory, trade: (c) => { forget(c, 0.45); blessing(c.w, c.a, { extra: 1, title: 'Wessen Name war das?' }); } },
   { id: 'eye', label: 'Ein geschliffenes Auge', cost: () => '1 Trank', gift: () => '+6 % kritische Trefferchance bis Laufende', lack: lacks.potion, trade: ({ w, a }) => { a.potions--; runEffect(w, a, 'w_focus', 0.06); } },
@@ -52,10 +52,10 @@ const shelf = (): (Good & { base: number })[] => [
 const stall = (c: Ctx): Deal[] => {
   const m = memo<Shopper>(c.w, c.i, c.a.id), bought = (m.bought ??= []), left = shelf().filter((g) => !bought.includes(g.id));
   return [
-    ...shelf().map((g): Deal => ({ id: g.id, label: g.label, desc: `Lege ${g.cost(c)} in die Schale. Dafür: ${g.gift(c)}.`, block: (x) => (bought.includes(g.id) ? 'schon genommen' : lacks.gold(price(x.w, g.base))(x)), run: (x) => { payRes(x.w, x.a, 'gold', price(x.w, g.base)); bought.push(g.id); g.trade(x); if (bought.length === 3) { finish(x); x.w.toast(x.a.id, 'Die Schale klingt satt. Jemand nickt, den man nicht sieht.', 'good'); blessing(x.w, x.a, { title: 'Ehrlich bezahlt' }); } } })),
-    { id: 'steal', label: 'Alles einstecken', tone: 'bad', desc: `Du nimmst ohne Gold, was noch daliegt. ${Math.round(STEAL_RISK * 100)} %: Der Hüter bemerkt es. Eine Elite mit Gefolge greift an, und du verlierst ${CAUGHT * 100} % Höchstleben bis Laufende.`, block: () => (left.length ? null : 'nichts mehr da'), run: (x) => {
+    ...shelf().map((g): Deal => ({ id: g.id, label: g.label, desc: `Lege ${g.cost(c)} in die Schale. Dafür: ${g.gift(c)}.`, block: (x) => (bought.includes(g.id) ? 'schon genommen' : lacks.gold(price(x.w, g.base))(x)), run: (x) => { payRes(x.w, x.a, 'gold', price(x.w, g.base)); bought.push(g.id); g.trade(x); if (bought.length === 3) { finish(x); x.w.toast(x.a.id, 'Du hast alles ehrlich bezahlt. Dafür bekommst du einen Segen.', 'good'); blessing(x.w, x.a, { title: 'Ehrlich bezahlt' }); } } })),
+    { id: 'steal', label: 'Alles einstecken', tone: 'bad', desc: `Du nimmst alles mit, was noch daliegt, ohne zu bezahlen. ${Math.round(STEAL_RISK * 100)} %: Der Hüter bemerkt es. Dann greift eine Elite mit Gefolge an, und du verlierst ${CAUGHT * 100} % Höchstleben bis Laufende.`, block: () => (left.length ? null : 'nichts mehr da'), run: (x) => {
       for (const g of left) { bought.push(g.id); g.trade(x); } finish(x);
-      if (!x.w.rng.chance(STEAL_RISK)) return x.w.toast(x.a.id, 'Niemand ruft. Auf dem Zettel steht jetzt nur noch: „Schade.“', 'info');
+      if (!x.w.rng.chance(STEAL_RISK)) return x.w.toast(x.a.id, 'Niemand hält dich auf. Auf dem Zettel steht jetzt nur noch: „Schade.“', 'info');
       runEffect(x.w, x.a, 'w_frail', CAUGHT); for (const p of x.w.players) x.w.toast(p.id, 'Der Stand hat doch einen Hüter.', 'bad');
       const d = depthOf(x.w, x.i); startFight(x.w, x.i.roomId, { kind: 'ambush', waves: [compose(x.w, waveBudget(x.w, d, 0.8), d, 1)] });
     } },
@@ -68,6 +68,6 @@ addEvent({
     s.paint(2.8, GROUND.dirt, 0.8); centerpiece(s, 'table'); s.thing('event', 0, 0, { prompt: 'Waren ansehen', radius: 0.9, data: { event: 'honest_stall' } });
     s.put('banner', -1.6, -1.1); s.put('crate', 1.7, -0.9, 0.3); s.put('barrel', 2.4, -1.5); s.put('lantern', 1.3, 0.5); s.put('candles', -1.3, 0.4); s.put('urn', -2.4, -1.5);
   },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Dein Teil des Tisches ist leer.')) showStall(c); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Für dich liegt hier nichts mehr auf dem Tisch.')) showStall(c); },
   choose(w, pid, option, i) { const a = w.actor(pid); if (settle(w, pid, option, i, stall) && a && !memo(w, i, pid).done) showStall({ w, a, i }); },
 });

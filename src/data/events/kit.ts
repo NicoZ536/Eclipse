@@ -27,7 +27,7 @@ const TALK_RANGE = 7;
 /** Öffnet den Dialog; unbezahlbare Angebote bleiben sichtbar, nennen aber den Grund. */
 export function offer({ w, a, i }: Ctx, t: Talk) {
   const options: DialogOption[] = t.deals.map((d) => { const why = d.block?.({ w, a, i }) ?? null; return { id: d.id, label: d.label, desc: why ? `${d.desc} (${why})` : d.desc, tone: d.tone, disabled: !!why }; });
-  options.push({ id: 'close', label: t.decline ?? 'Weitergehen', desc: 'Nichts geschieht.', tone: 'neutral' });
+  options.push({ id: 'close', label: t.decline ?? 'Weitergehen', desc: 'Es passiert nichts.', tone: 'neutral' });
   ask(w, a.id, i, { title: t.title, speaker: t.speaker, text: t.text, kind: t.kind, options });
 }
 /** Löst eine Antwort ein. Prüft alles erneut: Zeit ist vergangen, der andere kann schneller gewesen sein. */
@@ -35,11 +35,11 @@ export function settle(w: World, playerId: number, option: string, i: Interactab
   if (option === 'close') return false;
   const a = w.actor(playerId); if (!a || w.state.run.phase !== 'active') return false;
   const no = (text: string) => { w.toast(playerId, text, 'bad'); return false; };
-  if (!w.isAlive(a)) return no('Nicht, solange du am Boden liegst.');
-  if (i.state === 2) return no('Zu spät. Es ist schon entschieden.');
+  if (!w.isAlive(a)) return no('Das geht nicht, solange du am Boden liegst.');
+  if (i.state === 2) return no('Zu spät, das ist schon entschieden.');
   if (memo(w, i, playerId).done) return no('Du hast dich schon entschieden.');
-  if (!calm(w, i.roomId)) return no('Nicht, solange gekämpft wird.');
-  const room = roomById(w, i.roomId); if (dist(a.x, a.z, i.x, i.z) > TALK_RANGE && !(room && inRoom(room, a))) return no('Du bist zu weit fort.');
+  if (!calm(w, i.roomId)) return no('Das geht erst, wenn der Kampf vorbei ist.');
+  const room = roomById(w, i.roomId); if (dist(a.x, a.z, i.x, i.z) > TALK_RANGE && !(room && inRoom(room, a))) return no('Du bist zu weit weg.');
   const c = { w, a, i }, d = deals(c).find((o) => o.id === option); if (!d) return no('Das Angebot hat sich geändert.');
   const why = d.block?.(c); if (why) return no(why);
   d.run(c); return true;
@@ -57,7 +57,7 @@ export function memo<T extends Record<string, any> = Record<string, any>>(w: Wor
 /** Dieser Spieler ist fertig; haben alle ihren Teil, ist das Ereignis verbraucht. Auch Getrennte und Verblutete zählen: Sie kehren zurück, und niemand muss auf sie warten. */
 export function finish({ w, a, i }: Ctx) { memo(w, i, a.id).done = true; if (w.players.every((p) => memo(w, i, p.id).done)) i.state = 2; }
 /** true (mit Hinweis), wenn dieser Spieler schon hatte, was ihm zusteht. */
-export function spent({ w, a, i }: Ctx, text = 'Für dich ist hier nichts mehr.'): boolean { if (!memo(w, i, a.id).done) return false; w.toast(a.id, text, 'info'); return true; }
+export function spent({ w, a, i }: Ctx, text = 'Für dich gibt es hier nichts mehr.'): boolean { if (!memo(w, i, a.id).done) return false; w.toast(a.id, text, 'info'); return true; }
 
 // ------------------------------------------------------------ Preise
 /** Goldpreis: wächst mit dem Gebiet wie die Beute, mit der Schwierigkeit langsamer. */
@@ -69,8 +69,8 @@ export const lacks = {
   gold: (n: number) => ({ w, a }: Ctx) => (have(w, a, 'gold') < n ? `du hast nur ${have(w, a, 'gold')} Gold` : null),
   essence: (n: number) => ({ w, a }: Ctx) => (have(w, a, 'essence') < n ? `du hast nur ${have(w, a, 'essence')} Seelenessenz` : null),
   potion: ({ a }: Ctx) => (a.potions < 1 ? 'du hast keinen Trank' : null),
-  /** Blutpreis als Anteil des Höchstlebens; muss überlebt werden */ blood: (frac: number) => ({ a }: Ctx) => (a.hp <= a.stats.maxHp * frac + 1 ? 'dein Leben reicht nicht' : null),
-  memory: ({ w, a }: Ctx) => (w.lootOf(a.id).xp < minMemory(w) ? 'du hast hier noch zu wenig erlebt' : null),
+  /** Blutpreis als Anteil des Höchstlebens; muss überlebt werden */ blood: (frac: number) => ({ a }: Ctx) => (a.hp <= a.stats.maxHp * frac + 1 ? 'dein Leben reicht dafür nicht' : null),
+  memory: ({ w, a }: Ctx) => (w.lootOf(a.id).xp < minMemory(w) ? 'du hast noch nicht genug Erfahrung gesammelt' : null),
 };
 /** Mindestpreis einer Erinnerung: wächst mit Gebiet und Schwierigkeit wie die Erfahrung selbst. */
 export const minMemory = (w: World) => Math.round((120 * (1 + (w.mem.level - 1) * 0.14) * rewardScale(w)) / 10) * 10;
@@ -90,7 +90,7 @@ export function bleed(w: World, a: Actor, frac: number) {
 // ------------------------------------------------------------ Gaben
 /** Segenauswahl; wer schon alle trägt, wird stattdessen stärker. */
 export function blessing(w: World, a: Actor, o: { extra?: number; title?: string; text?: string } = {}) {
-  if (drawBoons(w, a.id, 1).length) offerBoons(w, a.id, o); else { const v = 0.08 * (1 + (o.extra ?? 0)); runEffect(w, a, 'w_might', v); w.toast(a.id, `Kein Segen ist mehr offen. Dafür: +${Math.round(v * 100)} % Schaden.`, 'good'); }
+  if (drawBoons(w, a.id, 1).length) offerBoons(w, a.id, o); else { const v = 0.08 * (1 + (o.extra ?? 0)); runEffect(w, a, 'w_might', v); w.toast(a.id, `Du hast schon alle Segen. Stattdessen bekommst du +${Math.round(v * 100)} % Schaden.`, 'good'); }
 }
 /** Lohn für alle. In der Gruppe auch für Verblutete: Sie stehen später wieder auf. */
 export const everyone = (w: World, fn: (a: Actor) => void) => { for (const p of w.players) if (!p.dead || isGroup(w)) fn(p); };

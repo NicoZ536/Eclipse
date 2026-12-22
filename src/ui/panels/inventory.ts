@@ -62,7 +62,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     const at = gridCells().findIndex((e) => e.classList.contains('sel')), free = items.filter((i) => !i.locked), dear = free.filter(isValuable), y = yieldOf(free); if (!free.length) return ui.toast('Gesperrte Gegenstände sind geschützt.');
     if (dear.length || free.length > 1) {
       const gain = how === 'salvage' ? costText(y.salvage) : costText({ gold: y.gold }), names = dear.slice(0, 4).map((i) => i.name).join(', ') + (dear.length > 4 ? ` und ${dear.length - 4} weitere` : '');
-      const ok = await ui.confirm({ title: free.length === 1 ? `${free[0]!.name} ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?` : `${free.length} Gegenstände ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?`, text: `${free.length > 1 && dear.length ? `Darunter Wertvolles: ${names}.\n` : ''}Du erhältst ${nbsp(gain)}.`, yes: how === 'salvage' ? 'Zerlegen' : 'Verkaufen', danger: dear.length > 0 });
+      const ok = await ui.confirm({ title: free.length === 1 ? `${free[0]!.name} ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?` : `${free.length} Gegenstände ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?`, text: `${free.length > 1 && dear.length ? `Darunter ist etwas Wertvolles: ${names}.\n` : ''}Du erhältst ${nbsp(gain)}.`, yes: how === 'salvage' ? 'Zerlegen' : 'Verkaufen', danger: dear.length > 0 });
       if (!ok || closed) return;
     }
     const ids = free.map((i) => i.uid), r = perform(how === 'salvage' ? salvage(ids) : sell(ids), undefined, how === 'sell' ? 'trade' : undefined); if (!r.ok) return;
@@ -70,7 +70,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     multi = null; sel = null; if (focusAt < 0) focusAt = at; draw(); refocus();
   };
   const on: DetailHooks = {
-    equip: (it, s) => { if (!canEquip(hero(), it)) { ui.audio.ui('error'); return ui.toast('Diese Ausrüstung führt deine Klasse nicht.', 'bad'); } if (perform(equip(it.uid, s), undefined, 'equip').ok) { sel = { uid: it.uid, from: 'worn' }; if (slot) slot = f.slot = wornSlot(it.uid); draw(); refocus(); } },
+    equip: (it, s) => { if (!canEquip(hero(), it)) { ui.audio.ui('error'); return ui.toast('Diese Ausrüstung kann deine Klasse nicht tragen.', 'bad'); } if (perform(equip(it.uid, s), undefined, 'equip').ok) { sel = { uid: it.uid, from: 'worn' }; if (slot) slot = f.slot = wornSlot(it.uid); draw(); refocus(); } },
     unequip: (s) => { const it = hero().equipment[s]; if (it && perform(unequip(s), undefined, 'equip').ok) { sel = { uid: it.uid, from: 'bag' }; draw(); } },
     lock: (it) => { if (perform(toggleLock(it.uid), undefined, 'click').ok) { patch(); drawDetail(); drawDoll(); signature = sign(); } }, salvage: (l) => void dispose_(l, 'salvage'), sell: (l) => void dispose_(l, 'sell'),
     ring: (s) => { ring = s; drawDetail(); }, close: () => { if (f.slot) return clearSlot(); select(null); }, pick: (r) => setMulti(new Set(r ? pickUpTo(visible(), r) : [])), showBetter: () => { onlyBetter = true; f.slot = slot = null; draw(); },
@@ -83,7 +83,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   const toolbar = (): Child => {
     const count = activeFilters(f), sort = SORTS.find((s) => s.id === f.sort)!;
     return [h('div.bag-tools',
-      f.slot || onlyBetter ? h('button.chip.slot-chip', { type: 'button', 'aria-label': 'Einschränkung aufheben', 'data-fk': 'slot-chip', onclick: () => { ui.click(); clearSlot(); } }, h('span', f.slot ? SLOT_NAME[slotType(f.slot)] : 'Stärker als getragen'), icon('close'))
+      f.slot || onlyBetter ? h('button.chip.slot-chip', { type: 'button', 'aria-label': 'Filter aufheben', 'data-fk': 'slot-chip', onclick: () => { ui.click(); clearSlot(); } }, h('span', f.slot ? SLOT_NAME[slotType(f.slot)] : 'Stärker als angelegt'), icon('close'))
         : h('div.groups', { role: 'radiogroup', 'aria-label': 'Art' }, GROUPS.map((g) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(g.id === f.group), 'aria-label': g.label, title: g.label, 'data-fk': 'grp-' + g.id, onclick: () => { ui.click(); f.group = g.id; remembered = { ...f }; drawBag(); } }, icon(g.icon), h('span', g.label)))),
       h('div.grow'), h('button.icon-btn.filter-btn', { type: 'button', 'aria-label': 'Filter und Sortierung', title: 'Filter und Sortierung', 'aria-expanded': String(drawer), class: count ? 'on' : '', 'data-fk': 'filter', onclick: () => { ui.click(); drawer = !drawer; drawBag(); } }, icon('filter'), count ? h('b.badge', count) : null),
       h('button.icon-btn.multi-btn', { type: 'button', 'aria-label': 'Mehrere auswählen', title: 'Mehrere auswählen', 'aria-pressed': String(!!multi), 'data-fk': 'multi-on', disabled: !hero().inventory.length, onclick: () => { ui.click(); setMulti(multi ? null : new Set()); } }, icon('check'))),
@@ -96,8 +96,8 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     cells.clear(); const found = multi ? [] : runItems(), list = visible(), c = hero(); runCount = found.length;
     const cell = (it: ItemInstance, from: Pick['from']) => { const e = itemCell(ui, it, { fk: from + it.uid, onclick: tap(it, from) }); cells.set(from + it.uid, e); return e; };
     redraw(bagHost, [toolbar(), h('div.bag-scroll.scroll', { 'data-keep': 'bag' },
-      found.length ? h('section.run-finds', h('h3', icon('flag'), 'Auf dieser Reise gefunden', h('small', found.length)), h('div.bag-grid', found.map((i) => cell(i, 'run')))) : null, found.length ? h('h3.bag-cap', 'Gepäck') : null,
-      list.length ? h('div.bag-grid', list.map((i) => cell(i, 'bag'))) : h('div.bag-none', icon('bag'), h('p', c.inventory.length ? 'Nichts davon passt zu deiner Auswahl.' : 'Dein Gepäck ist leer. Die Finsternis gibt nur her, was man ihr nimmt.'), c.inventory.length ? btn(ui, 'Alles zeigen', () => { Object.assign(f, defaultFilter(), { sort: f.sort }); remembered = { ...f }; clearSlot(); }, { tone: 'quiet' }) : null))]);
+      found.length ? h('section.run-finds', h('h3', icon('flag'), 'Auf dieser Expedition gefunden', h('small', found.length)), h('div.bag-grid', found.map((i) => cell(i, 'run')))) : null, found.length ? h('h3.bag-cap', 'Gepäck') : null,
+      list.length ? h('div.bag-grid', list.map((i) => cell(i, 'bag'))) : h('div.bag-none', icon('bag'), h('p', c.inventory.length ? 'Nichts davon passt zu deiner Auswahl.' : 'Dein Gepäck ist leer. Beute findest du auf Expeditionen.'), c.inventory.length ? btn(ui, 'Alles zeigen', () => { Object.assign(f, defaultFilter(), { sort: f.sort }); remembered = { ...f }; clearSlot(); }, { tone: 'quiet' }) : null))]);
     patch();
   };
   /** Marken an vorhandenen Zellen nachführen, ohne das Raster neu zu bauen. */
@@ -123,8 +123,8 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   const sign = () => { const c = hero(); return [app.character?.id, ui.portrait, ui.phone, Object.values(app.profile.resources).join(), ...Object.values(c.equipment).map((i) => (i ? i.uid + i.upgrade + i.locked : '')), ...c.inventory.map((i) => i.uid + i.upgrade + i.locked + (i.rerolls ?? 0)), c.level, ...Object.values(c.attributes)].join('|'); };
   let signature = '';
 
-  if (!app.character) return { el: frame(ui, { title: 'Inventar', icon: 'bag' }, h('div.empty', icon('bag'), h('p', 'Noch kein Held erwacht.'))) };
-  const el = frame(ui, { title: 'Inventar', icon: 'bag', cls: 'inv hv', tools: [purseHost, iconBtn(ui, 'character', 'Charakter', () => ui.open('character'))] }, [dollHost, bagHost, detailHost]);
+  if (!app.character) return { el: frame(ui, { title: 'Gepäck', icon: 'bag' }, h('div.empty', icon('bag'), h('p', 'Du hast noch keinen Wanderer.'))) };
+  const el = frame(ui, { title: 'Gepäck', icon: 'bag', cls: 'inv hv', tools: [purseHost, iconBtn(ui, 'character', 'Charakter', () => ui.open('character'))] }, [dollHost, bagHost, detailHost]);
   el.querySelector('.window-title')?.append(count);
   const start = arg ? hero().inventory.find((i) => i.uid === arg) : null; if (start) sel = { uid: start.uid, from: 'bag' };
   draw();

@@ -90,7 +90,7 @@ try {
     // ---- Sitzung erlischt mitten im Lauf
     await run(b); last = a; await reload(a); await page(a, 'account'); await a.locator('[data-fk="acc-others"]').waitFor(); await shot(a, '2-geraete'); await hit(a, '[data-fk="acc-others"]'); await confirm(a, 'Abmelden'); await wait(500); last = b;
     await b.evaluate(() => { window.__app.act((q) => { q.resources.shards = 77; return { ok: true }; }); return window.__app.account.syncNow(); }); await idle(b, 'expired'); s = await look(b); await step('Am anderen Gerät „Alle anderen abmelden“: Der Lauf geht weiter', s.screen === 'game', s);
-    await reload(b); await sheet(b, '.sys-veil .ask'); await wait(400); await shot(b, '2-erloschen-geborgen'); await tap(b, 'Weiter', '.layer-system'); s = await look(b); await step('Danach neu geladen: Beute geborgen, Hinweis auf dem Titel', s.runs === 1 && s.kills === 40 && s.status === 'expired' && /erloschen/.test(await b.locator('.acc-access').innerText()), s); await shot(b, '2-erloschen');
+    await reload(b); await sheet(b, '.sys-veil .ask'); await wait(400); await shot(b, '2-erloschen-geborgen'); await tap(b, 'Weiter', '.layer-system'); s = await look(b); await step('Danach neu geladen: Beute geborgen, Hinweis auf dem Titel', s.runs === 1 && s.kills === 40 && s.status === 'expired' && /abgelaufen/.test(await b.locator('.acc-access').innerText()), s); await shot(b, '2-erloschen');
     await signIn(b, 'Mira', PW); await saved(b); s = await look(b); await step('Neu angemeldet: Lauf im Konto, keine Frage', s.runs === 1 && !s.choice && (await serverGold(d)) === s.gold, s); await c.close(); await d.close();
   }
   if (parts.includes('3')) { // ---- Störungen

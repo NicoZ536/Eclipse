@@ -18,7 +18,7 @@ export const purse = (p: ProfileSave): HTMLElement => h('div.purse', { 'aria-lab
 export function confirmReset(ui: Ui, what: string, cost: Cost): Promise<boolean> {
   const free = !costText(cost), poor = !canAfford(ui.app.profile, cost);
   if (poor) { ui.audio.ui('error'); ui.toast(`Zurücksetzen kostet ${costText(cost)}.`, 'bad'); return Promise.resolve(false); }
-  return ui.confirm({ title: `${what} zurücksetzen?`, text: free ? 'Alle Punkte kehren zu dir zurück. Der Trainingsplatz verlangt dafür nichts.' : `Alle Punkte kehren zu dir zurück.\nPreis: ${costText(cost)}`, yes: 'Zurücksetzen' });
+  return ui.confirm({ title: `${what} zurücksetzen?`, text: free ? 'Du bekommst alle Punkte zurück. Mit deinem Trainingsplatz kostet das nichts.' : `Du bekommst alle Punkte zurück.\nPreis: ${costText(cost)}`, yes: 'Zurücksetzen' });
 }
 /** Punktestand als Rauten, ab sieben als Zahl. */
 export const points = (n: number, one: string, many: string): Child => h('p.points', { class: n ? 'has' : '' }, n && n <= 6 ? Array.from({ length: n }, () => h('i')) : n ? h('b', n) : null, h('span', n ? `${n <= 6 ? n + ' ' : ''}${n === 1 ? one : many} frei` : `Keine freien ${many}`));

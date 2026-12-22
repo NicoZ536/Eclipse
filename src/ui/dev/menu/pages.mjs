@@ -48,7 +48,7 @@ export const PAGES = {
   // ---- Wanderer
   wahl: async (p) => { await guest(p, MORE); await tap(p, '.menu-entry[data-fk=select],.menu-entry:has(b:text-is("Wanderer"))'); await until(p, () => window.__app.screen === 'select'); },
   wahlViele: async (p) => { await guest(p, MANY); await app(p, () => window.__app.go('select')); }, wahlGross: async (p) => { await guest(p, MANY, 1.3); await app(p, () => window.__app.go('select')); }, wahlKlein: async (p) => { await guest(p, MORE, 0.85); await app(p, () => window.__app.go('select')); },
-  wahlEiner: async (p) => { await guest(p, HERO); await app(p, () => window.__app.go('select')); }, abschied: async (p) => { await guest(p, MORE); await app(p, () => window.__app.go('select')); await tap(p, '.btn', 'Verabschieden'); await sleep(200); },
+  wahlEiner: async (p) => { await guest(p, HERO); await app(p, () => window.__app.go('select')); }, abschied: async (p) => { await guest(p, MORE); await app(p, () => window.__app.go('select')); await tap(p, '.btn', 'Löschen'); await sleep(200); },
   schaffen: async (p) => { await guest(p); await app(p, () => window.__app.go('create')); await tap(p, '.class-row', 'Seelenrufer'); await p.locator('.name-row .field').fill('Morgendämmerung'); }, schaffenSchatten: async (p) => { await guest(p); await app(p, () => window.__app.go('create')); await tap(p, '.class-row', 'Schattenläufer'); },
   schaffenGross: async (p) => { await guest(p, HERO, 1.3); await app(p, () => window.__app.go('create')); }, schaffenKlein: async (p) => { await guest(p, HERO, 0.85); await app(p, () => window.__app.go('create')); },
   // ---- Gemeinsam

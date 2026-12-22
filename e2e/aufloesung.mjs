@@ -72,7 +72,7 @@ try {
     const p = await open(local());
     await wait(4000); const menu = await now(p); assert.ok(menu.ratio >= 2, `Hauptmenü mit ${menu.ratio.toFixed(2)} Pixeln je Punkt`); s.ok(`Hauptmenü: ${menu.ratio.toFixed(2)} Pixel je Punkt`);
     await woods(p);
-    await boon(p, () => p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), w = window.__app.session.world; offerBoons(w, w.players[0].id, { title: 'Der Kampf hallt nach' }); }), 'Allein');
+    await boon(p, () => p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), w = window.__app.session.world; offerBoons(w, w.players[0].id, { title: 'Lohn des Kampfes' }); }), 'Allein');
     await windows(p, 'Allein');
     await p.evaluate(() => window.__app.quitToTitle()); await wait(3000); assert.equal((await now(p)).ratio, menu.ratio); s.ok('Zurück im Hauptmenü: gleiche Schärfe'); await p.context().close();
   }

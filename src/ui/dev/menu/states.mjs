@@ -98,7 +98,7 @@ export const STATES = {
   // ---- Finger: Fokusrahmen, Doppeltipp, Wechsel unter dem Finger, langes Drücken
   fokus: async (p) => {
     await member(p, MORE); await app(p, () => document.querySelector('[data-fk=Einstellungen]').click()); await p.locator('.window').waitFor(); await noRing(p, 'Fenster offen'); await tap(p, '.window-tools .icon-btn'); await sleep(200); await noRing(p, 'Fenster zu');
-    await app(p, () => window.__app.go('select')); await app(p, () => [...document.querySelectorAll('.btn')].find((b) => /Verabschieden/.test(b.textContent)).click()); await sleep(100); await noRing(p, 'Rückfrage'); await sleep(200); await tap(p, '.ask .btn', 'Abbrechen'); await sleep(200); await noRing(p, 'Rückfrage zu');
+    await app(p, () => window.__app.go('select')); await app(p, () => [...document.querySelectorAll('.btn')].find((b) => /Löschen/.test(b.textContent)).click()); await sleep(100); await noRing(p, 'Rückfrage'); await sleep(200); await tap(p, '.ask .btn', 'Abbrechen'); await sleep(200); await noRing(p, 'Rückfrage zu');
     await app(p, () => window.__app.go('title')); await tap(p, '.menu-entry[data-fk=Wegweiser]'); await tap(p, '.window-tools .icon-btn'); await sleep(250); await noRing(p, 'zurück im Menü');
   },
   doppeltipp: async (p) => {
@@ -114,7 +114,7 @@ export const STATES = {
   },
   // ---- Drehen, je Lage mit Rückweg zum Ausgangsbild
   drehenMenue: async (p) => { await member(p, MORE); await turning(p); }, drehenErst: async (p) => { await p.open(); await guest(p); await wake(p, HERO); await sleep(500); await p.turn('852x393'); await turning(p); },
-  drehenEinstellungen: async (p) => { await member(p); await entry(p, 'Einstellungen'); await p.locator('.window').waitFor(); await turning(p); }, drehenRueckfrage: async (p) => { await STATES.wanderer(p); await tap(p, '.btn', 'Verabschieden'); await sleep(300); await turning(p); },
+  drehenEinstellungen: async (p) => { await member(p); await entry(p, 'Einstellungen'); await p.locator('.window').waitFor(); await turning(p); }, drehenRueckfrage: async (p) => { await STATES.wanderer(p); await tap(p, '.btn', 'Löschen'); await sleep(300); await turning(p); },
   drehenErstellen: async (p) => { await start(p); await entry(p, 'Neues Spiel'); await p.locator('.name-row .field').fill('Morgenrot'); await turning(p); if (await p.locator('.name-row .field').inputValue() !== 'Morgenrot') throw new Error('Name beim Drehen verloren'); },
   drehenTastatur: async (p) => {
     await start(p); await tap(p, '.acc-door'); await p.locator('.acc-sheet input[name=username]').fill('Nachtfalke'); await p.locator('.acc-sheet input[name=password]').tap(); await keyboard(p); await turning(p);
@@ -129,7 +129,7 @@ export const STATES = {
     const open = await app(p, () => [...document.querySelectorAll('#ui>.layer:not(.layer-system,.layer-toast),#ui>.touch-layer')].filter((e) => !e.inert).map((e) => e.className)); if (open.length) throw new Error(`unter der Störung noch bedienbar: ${open.join(', ')}`);
   },
   stoerungUeberFrage: async (p) => {
-    await STATES.wanderer(p); await tap(p, '.btn', 'Verabschieden'); await sleep(300); await app(p, () => { const a = window.__app; a.system.conflict = true; a.emit('system', undefined); }); await sleep(200); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
+    await STATES.wanderer(p); await tap(p, '.btn', 'Löschen'); await sleep(300); await app(p, () => { const a = window.__app; a.system.conflict = true; a.emit('system', undefined); }); await sleep(200); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
     if (!await app(p, () => !!document.activeElement?.closest('.sys-veil'))) throw new Error('Tab erreicht das Störungsfenster nicht'); await app(p, () => { const a = window.__app; a.system.conflict = false; a.emit('system', undefined); }); await sleep(150);
     if (!await app(p, () => !!document.activeElement?.closest('.ask'))) throw new Error('Fokus kehrt nicht zur Rückfrage zurück'); await app(p, () => { const a = window.__app; a.system.conflict = true; a.emit('system', undefined); });
   },

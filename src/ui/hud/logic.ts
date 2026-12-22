@@ -104,8 +104,8 @@ export const feedMerges = (last: FeedEntry | undefined, key: string, now: number
 export function linkNote(session: SessionRole, l: Pick<LobbyState, 'status' | 'players'>, known = '', left = 0): string | null {
   if (session === 'solo') return null; if (l.status === 'failed' || l.status === 'offline') return 'Die Verbindung ist abgebrochen';
   const all = mates(l), gone = all.filter((p) => !p.connected).map((p) => p.name);
-  if (session === 'client' && (l.status === 'reconnecting' || l.status === 'connecting' || l.status === 'opening')) return 'Das Spiel sucht den Weg von selbst. Dein Platz bleibt frei.';
-  if (l.status === 'reconnecting') { const one = all.length > 1 ? '' : all[0]?.name ?? known, who = gone.length ? gone : one ? [one] : []; return who.length ? `${names(who)} ${who.length > 1 ? 'suchen' : 'sucht'} den Weg zurück. ${who.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} frei.` : 'Die Verbindung wird wiederhergestellt\u00a0…'; }
+  if (session === 'client' && (l.status === 'reconnecting' || l.status === 'connecting' || l.status === 'opening')) return 'Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.';
+  if (l.status === 'reconnecting') { const one = all.length > 1 ? '' : all[0]?.name ?? known, who = gone.length ? gone : one ? [one] : []; return who.length ? `${names(who)} ${who.length > 1 ? 'sind' : 'ist'} gerade getrennt. ${who.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} frei.` : 'Die Verbindung wird wiederhergestellt\u00a0…'; }
   return gone.length ? `Warte auf ${names(gone)}${left > 0 ? `, noch etwa ${roughly(left)}` : '\u00a0…'}` : null;
 }
 
@@ -130,14 +130,14 @@ export function helperOf(party: readonly Member[], me: Pick<Actor, 'x' | 'z'>): 
 export function helpLine(party: readonly Member[], me: Pick<Actor, 'x' | 'z'>, helped: boolean): string {
   const up = party.filter((m) => m.connected && !m.actor.dead && !m.actor.downed);
   if (helped) { const by = helperOf(party, me); return by ? `${by.actor.name} richtet dich auf` : 'Du wirst aufgerichtet'; }
-  if (!up.length) return 'Niemand ist mehr da, der dir aufhilft'; if (!up[0]!.human) return `${up[0]!.actor.name} kämpft sich zu dir durch`;
+  if (!up.length) return 'Niemand kann dich mehr aufrichten'; if (!up[0]!.human) return `${up[0]!.actor.name} kämpft sich zu dir durch`;
   return `${shortNames(up.map((m) => m.actor.name))} ${up.length > 1 ? 'können' : 'kann'} dich aufrichten`;
 }
 /** Wer steht noch, während ich zuschaue? `eye` = wen ich sehe. */
 export function fightLine(party: readonly Member[], eye: number): string {
   const up = party.filter((m) => m.human && m.connected && !m.actor.dead && !m.actor.downed), low = party.filter((m) => m.human && m.connected && !m.actor.dead && m.actor.downed);
   if (!up.length) return ''; if (up.length > 1) return `${shortNames(up.map((m) => m.actor.name), 34)} kämpfen weiter`;
-  const one = up[0]!.actor; return low.length ? `${one.name} kämpft weiter, ${shortNames(low.map((m) => m.actor.name))} ${low.length > 1 ? 'liegen' : 'liegt'} am Boden` : one.id === eye ? 'Niemand sonst steht noch' : `${one.name} kämpft weiter`;
+  const one = up[0]!.actor; return low.length ? `${one.name} kämpft weiter, ${shortNames(low.map((m) => m.actor.name))} ${low.length > 1 ? 'liegen' : 'liegt'} am Boden` : one.id === eye ? 'Sonst steht keiner mehr' : `${one.name} kämpft weiter`;
 }
 export type MemberState = '' | 'down' | 'helped' | 'dead' | 'lost' | 'away';
 /** Was eine Gruppenzeile statt des Lebensbalkens sagt; '' = nichts zu melden. `helped`: jemand richtet ihn gerade auf. */

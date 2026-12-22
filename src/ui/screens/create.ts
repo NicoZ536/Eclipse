@@ -31,22 +31,22 @@ export function createScreen(ui: Ui): View {
   const input = h<HTMLInputElement>('input.field', { type: 'text', maxlength: 16, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Name', oninput: () => { name = input.value; }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') input.blur(); } });
   const choose = (c: ClassId) => { id = c; suggest(); input.placeholder = suggestion; ui.render.setBackdrop({ kind: 'select', classId: c, look: buildSetup(app.profile, newCharacter('', c)).look }); draw(); };
   const start = () => {
-    if (taken().includes(id)) { ui.audio.ui('error'); return ui.toast('Diese Klasse sitzt inzwischen schon am Feuer.', 'bad'); }
+    if (taken().includes(id)) { ui.audio.ui('error'); return ui.toast('Diese Klasse ist inzwischen schon vergeben.', 'bad'); }
     const c = app.createCharacter(name.trim() || suggestion, id), code = roomsOpen(ui) ? app.invite : null;
-    if (from === 'lobby') { const r = app.coopHero(c.id); app.go('lobby'); if (!r.ok) { ui.audio.ui('error'); ui.toast(r.message ?? 'Mit diesem Wanderer geht es hier nicht.', 'bad'); } return; }
+    if (from === 'lobby') { const r = app.coopHero(c.id); app.go('lobby'); if (!r.ok) { ui.audio.ui('error'); ui.toast(r.message ?? 'Dieser Wanderer kann hier nicht mitspielen.', 'bad'); } return; }
     if (from === 'coop' && !code) return app.go('lobby'); if (code) { app.joinCoop(code); app.go('lobby'); } else app.enterHub();
   };
   const draw = () => {
     const gone = taken(), c = Classes.get(id), specs = Specs.all().filter((s) => s.classId === id), kit = [...c.startAbilities, c.ultimate].map((a) => Abilities.get(a));
     redraw(el, [
-      h('header.screen-head', iconBtn(ui, 'back', 'Zurück', back), h('h1', 'Wer kehrt zurück?')),
-      h('div.class-list', { role: 'radiogroup', 'aria-label': 'Klasse' }, CLASS_IDS.map((x) => { const k = Classes.get(x), off = gone.includes(x); return h('button.class-row', { type: 'button', role: 'radio', 'aria-checked': String(x === id), disabled: off, 'data-fk': x, 'data-autofocus': x === id, style: `--c:${k.color}`, onclick: () => { ui.click(); choose(x); } }, h('span.crest', engraved(x)), h('span', h('b', classWord(x)), h('small', off ? 'sitzt schon am Feuer' : k.role))); })),
+      h('header.screen-head', iconBtn(ui, 'back', 'Zurück', back), h('h1', 'Wer bist du?')),
+      h('div.class-list', { role: 'radiogroup', 'aria-label': 'Klasse' }, CLASS_IDS.map((x) => { const k = Classes.get(x), off = gone.includes(x); return h('button.class-row', { type: 'button', role: 'radio', 'aria-checked': String(x === id), disabled: off, 'data-fk': x, 'data-autofocus': x === id, style: `--c:${k.color}`, onclick: () => { ui.click(); choose(x); } }, h('span.crest', engraved(x)), h('span', h('b', classWord(x)), h('small', off ? 'schon vergeben' : k.role))); })),
       h('aside.class-card', { style: `--c:${c.color}` }, h('div.class-info.scroll', { 'data-keep': 'info-' + id },
         h('div.eyebrow', c.title), h('h2', c.name), h('p', nbsp(c.desc)), h('p.lore', c.lore),
         h('div.pips', { title: DIFF[c.difficulty] }, [1, 2, 3].map((i) => h('i', { class: i <= c.difficulty ? 'on' : '' })), h('span', DIFF[c.difficulty])),
         h('ul.kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', { class: a.slot === 'ultimate' ? 'ult' : '' }, engraved(a.icon || a.id, a.element)), h('span', h('b', a.name), h('small', nbsp(a.desc)))))),
         h('div.weapons', c.weapons.map((w) => h('span', { title: w.desc }, icon(w.type), w.name))),
-        specs.length ? h('p.specs', h('b', 'Wege: '), specs.map((s) => s.name).join(' · ')) : null),
+        specs.length ? h('p.specs', h('b', 'Pfade: '), specs.map((s) => s.name).join(' · ')) : null),
       h('div.name-row', input, iconBtn(ui, 'dice', 'Anderen Namen vorschlagen', () => { suggest(); name = input.value = suggestion; }), btn(ui, 'Erwachen', start, { tone: 'primary' }))),
     ]);
   };

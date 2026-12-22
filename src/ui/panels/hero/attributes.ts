@@ -26,7 +26,7 @@ export function statsTab(ui: Ui): HeroPage {
       h('section.hero-card', { style: `--c:${cls.color}` }, heroFigure(c.classId, c.equipment.weapon?.weapon ?? cls.weapons[0]!.type, cls.color, c.tint),
         h('div.hero-id', h('p.eyebrow', cls.title), h('h3', c.name), h('p.dim', cls.name)),
         h('div.hero-xp', h('p', h('b', `Level ${c.level}`), h('span', top ? `Nachglut ${num(c.xp)} / ${num(need)}` : `${num(c.xp)} / ${num(need)} Erfahrung`)), bar(c.xp / need)),
-        h('dl.hero-facts', fact('Reisen', num(c.stats.runs)), fact('Siege', num(c.stats.victories)), fact('Besiegt', num(c.stats.kills)), fact('Spielzeit', playtime(c.playTime)))),
+        h('dl.hero-facts', fact('Läufe', num(c.stats.runs)), fact('Siege', num(c.stats.victories)), fact('Besiegt', num(c.stats.kills)), fact('Spielzeit', playtime(c.playTime)))),
       h('section.attr-col', h('header.col-head', points(c.attributePoints, 'Punkt', 'Punkte'), btn(ui, 'Zurücksetzen', () => void reset(), { tone: 'quiet', icon: 'refresh', disabled: !spent, fk: 'attr-reset' })),
         h('ul.attrs.scroll', { 'data-keep': 'attrs' }, ATTRIBUTE_IDS.map((id) => {
           const own = c.attributes[id], sum = total.get(id) ?? String(own), all = sum.split(' ')[0]!, lead = cls.primary === id;

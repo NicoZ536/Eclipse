@@ -16,7 +16,7 @@ reg(
     ],
     heavy: {
       name: 'Eidschlag',
-      desc: 'Wuchtiger Hieb hinter dem Schild hervor: 220 % Schaden, kaum zu unterbrechen.',
+      desc: 'Du schlägst hinter dem Schild hervor zu und verursachst 220 % Schaden. Dabei bist du kaum zu unterbrechen.',
       t: [0.32, 0.14, 0.34],
       anim: 'heavy',
       lunge: 1.2,
@@ -42,7 +42,7 @@ reg(
     ],
     heavy: {
       name: 'Grabenbrecher',
-      desc: 'Zertrümmert den Boden vor dir: 340 % Schaden. Erschüttert die Haltung wie kein anderer Schlag, braucht aber Zeit.',
+      desc: 'Du zertrümmerst den Boden vor dir und verursachst 340 % Schaden. Kein anderer Schlag trifft die Haltung so hart, aber er braucht Zeit.',
       t: [0.52, 0.14, 0.46],
       anim: 'slam',
       lunge: 0.8,
@@ -73,7 +73,7 @@ reg(
     ],
     heavy: {
       name: 'Schneisenhieb',
-      desc: 'Weiter Ausfallschritt mit langem Schnitt durch alles vor dir: 260 % Schaden und 2 Stapel Blutung für 4 s.',
+      desc: 'Du machst einen weiten Ausfallschritt und schneidest durch alles vor dir. Das verursacht 260 % Schaden und 2 Stapel Blutung für 4 s.',
       t: [0.36, 0.16, 0.36],
       anim: 'thrust',
       lunge: 2.6,

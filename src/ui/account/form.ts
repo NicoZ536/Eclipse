@@ -65,7 +65,7 @@ export function accountForm<T>(ui: Ui, o: FormSpec<T>, below: Child = null, besi
   const paint = () => { const off = pending || waiting(); text.textContent = pending ? o.busy : waiting() ? `Warte ${waitText(m.until - performance.now())}` : o.submit; button.toggleAttribute('data-off', off); button.setAttribute('aria-disabled', String(off)); el.toggleAttribute('data-pending', pending); };
   const say = (t: string) => { note.textContent = t; };
   const pause = () => { clearInterval(tick); tick = setInterval(() => { if (!waiting()) { clearInterval(tick); say(''); } paint(); }, 250); };
-  const hold = (v: boolean) => { pending = v; clearTimeout(slow); calm.textContent = ''; if (v) slow = setTimeout(() => { calm.textContent = 'Andere sind vor dir. Einen Moment noch.'; }, SLOW_MS); for (const f of o.fields) f.hold(v); el.setAttribute('aria-busy', String(v)); o.hold?.(v); paint(); };
+  const hold = (v: boolean) => { pending = v; clearTimeout(slow); calm.textContent = ''; if (v) slow = setTimeout(() => { calm.textContent = 'Gerade ist viel los. Einen Moment noch.'; }, SLOW_MS); for (const f of o.fields) f.hold(v); el.setAttribute('aria-busy', String(v)); o.hold?.(v); paint(); };
   const point = (f: Field, t: string) => { f.error(t); loud.textContent = ''; if (document.activeElement === f.input) requestAnimationFrame(() => { loud.textContent = t; }); f.input.focus({ preventScroll: true }); if (f.input.type === 'password') f.input.select(); reveal(f.el); };
   const send = async () => {
     if (pending || waiting()) return; ui.click(); say(''); const found = o.check(), bad = o.fields.filter((f) => { f.error(found[f.id] ?? null); return !!found[f.id]; });
@@ -74,7 +74,7 @@ export function accountForm<T>(ui: Ui, o: FormSpec<T>, below: Child = null, besi
   };
   /** Wartezeit und Ende merkt sich die Anfrage selbst, auch wenn das Formular inzwischen fort ist. */
   const launch = (): Promise<AccountResult<T>> => {
-    const p = (async () => o.send())().catch((): AccountResult<T> => ({ ok: false, code: 'internal', message: 'Etwas ging schief. Versuche es noch einmal.' })).then((r) => { m.flight = null; if (r.ok) m.until = 0; else if (r.retryAfter) { m.until = performance.now() + r.retryAfter * 1000; m.text = r.message; } return r; });
+    const p = (async () => o.send())().catch((): AccountResult<T> => ({ ok: false, code: 'internal', message: 'Das hat nicht geklappt. Versuche es noch einmal.' })).then((r) => { m.flight = null; if (r.ok) m.until = 0; else if (r.retryAfter) { m.until = performance.now() + r.retryAfter * 1000; m.text = r.message; } return r; });
     if (o.resume) m.flight = p; return p;
   };
   const follow = async (p: Promise<AccountResult<T>>) => {

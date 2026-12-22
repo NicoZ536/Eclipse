@@ -59,7 +59,7 @@ reg(
     ],
     heavy: {
       name: 'Zwillingsfang',
-      desc: 'Sprungstich mit beiden Dolchen: 90 % und 100 % Schaden, dazu 2 Stapel Blutung für 5 s.',
+      desc: 'Du springst vor und stichst mit beiden Dolchen zu. Sie verursachen 90 % und 100 % Schaden, dazu 2 Stapel Blutung für 5 s.',
       t: [0.2, 0.16, 0.26],
       anim: 'leap',
       lunge: 2.4,
@@ -88,7 +88,7 @@ reg(
     ],
     heavy: {
       name: 'Durchbruch',
-      desc: 'Blitzschneller Ausfall durch das Ziel hindurch: 200 % Schaden.',
+      desc: 'Du stürmst blitzschnell durch das Ziel hindurch und verursachst 200 % Schaden.',
       t: [0.2, 0.18, 0.26],
       anim: 'dash',
       lunge: 3.6,
@@ -111,7 +111,7 @@ reg(
     ],
     heavy: {
       name: 'Schattensichel',
-      desc: 'Zwei Sicheln aus Schatten durchschneiden Gegner in einer Linie: je 95 % Schaden, geschwächt für 4 s.',
+      desc: 'Zwei Schattensicheln fliegen in einer Linie durch alle Gegner. Jede verursacht 95 % Schaden und schwächt 4 s lang.',
       t: [0.24, 0.12, 0.28],
       anim: 'throw',
       range: 9,

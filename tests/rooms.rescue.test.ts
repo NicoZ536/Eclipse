@@ -33,7 +33,7 @@ describe('Ausfall der Leitung', () => {
 
 describe('Gewiesene', () => {
   it('kommen mit demselben Link nicht wieder herein, auch nicht nach einem Neustart; anderswo sind sie frei', async () => {
-    const s = serve(), [a, b] = await party(s, 'guardian', 'shade'), code = a!.room!.code; a!.send({ t: 'kick', slot: 1 }); await settle(); expect(b!.last('left')!.reason).toBe('removed'); await join(b!, code); expect(b!.last('refuse')).toMatchObject({ code: 'barred', message: expect.stringContaining('gewiesen') }); expect(a!.room!.seats).toHaveLength(1);
+    const s = serve(), [a, b] = await party(s, 'guardian', 'shade'), code = a!.room!.code; a!.send({ t: 'kick', slot: 1 }); await settle(); expect(b!.last('left')!.reason).toBe('removed'); await join(b!, code); expect(b!.last('refuse')).toMatchObject({ code: 'barred', message: expect.stringContaining('aus diesem Raum entfernt') }); expect(a!.room!.seats).toHaveLength(1);
     const kept = structuredClone(s.rooms.dump()), n = serve({}, s.backend); await n.rooms.restore(kept); expect(n.rooms.rooms.get(code)!.barred.has(b!.account.id)).toBe(true); expect(n.rooms.dump()[0]!.barred).toEqual([b!.account.id]); await open(b!); expect(b!.room!.code).not.toBe(code);
   });
 });
@@ -61,7 +61,7 @@ describe('Knapper Platz', () => {
     const s = serve({ maxRooms: 1 }), [a] = await party(s, 'guardian'), b = s.player('shade').connect(); for (let i = 0; i < 3; i++) { await s.skip(290); a!.input({ mx: 1 }); await s.run(0.3); } await open(b); expect(b.refused).toBe('server_full'); await s.skip(620); expect(a!.last('left')).toBeUndefined(); await open(b); expect(b.room!.you).toBe(0); expect(a!.last('left')!.reason).toBe('timeout');
   });
   it('ein Anschluss belegt nicht alle Räume; den eigenen darf er tauschen', async () => {
-    const s = serve({ maxRooms: 4, perAddress: 2 }), l = (['guardian', 'shade', 'arcanist'] as const).map((c) => from(s.player(c), '10.0.0.1').connect()); for (const p of l) await open(p); expect(l.map((p) => p.refused)).toEqual([undefined, undefined, 'server_full']); expect(l[2]!.last('refuse')!.message).toContain('Anschluss'); expect(s.rooms.rooms.size).toBe(2);
+    const s = serve({ maxRooms: 4, perAddress: 2 }), l = (['guardian', 'shade', 'arcanist'] as const).map((c) => from(s.player(c), '10.0.0.1').connect()); for (const p of l) await open(p); expect(l.map((p) => p.refused)).toEqual([undefined, undefined, 'server_full']); expect(l[2]!.last('refuse')!.message).toContain('Internetverbindung'); expect(s.rooms.rooms.size).toBe(2);
     const old = l[0]!.room!.code; await open(l[0]!); expect(l[0]!.room!.code).not.toBe(old); expect(s.rooms.rooms.size).toBe(2); await join(l[2]!, l[0]!.room!.code); expect(l[2]!.room!.seats).toHaveLength(2); const other = await open(from(s.player('soulcaller'), '10.0.0.2').connect()); expect(other.room).toBeTruthy();
     const t = serve({ maxRooms: 2, perAddress: 2 }), [x, y] = [from(t.player('guardian'), 'a').connect(), from(t.player('shade'), 'a').connect()]; await open(x!); await open(y!); expect(y!.refused).toBe('server_full'); // einer bleibt für andere
   });

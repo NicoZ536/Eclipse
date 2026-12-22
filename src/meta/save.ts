@@ -89,7 +89,7 @@ export function planSave(now: Entries, text: string, o: SaveContext): Changes {
   return out;
 }
 
-const summary = (raw: unknown): string => { const l = (raw as ProfileSave | null)?.characters; return Array.isArray(l) && l.length ? l.map((c) => `${c?.name ?? '?'} (Level ${c?.level ?? 1})`).join(', ') : 'Ohne Charakter'; };
+const summary = (raw: unknown): string => { const l = (raw as ProfileSave | null)?.characters; return Array.isArray(l) && l.length ? l.map((c) => `${c?.name ?? '?'} (Level ${c?.level ?? 1})`).join(', ') : 'Ohne Wanderer'; };
 
 /** `navigator.standalone` gibt es nur in Safari; `true` heißt: vom Home-Bildschirm gestartet, mit eigenem Speicher. */
 const inSafariTab = (): boolean => { const n = globalThis.navigator as (Navigator & { standalone?: boolean }) | undefined; return typeof n?.standalone === 'boolean' && !n.standalone; };
@@ -119,11 +119,11 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
       try {
         const { profile, issues } = restoreRaw(h.raw, h.env.version), when = new Date(h.env.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
         const other = source === 'main' && newest(conflict, 'ok').find((x) => x.env.checksum !== h.env.checksum); settled = !!other;
-        const message = source === 'backup' ? `Der letzte Spielstand war beschädigt. Geladen wurde die Sicherung vom ${when}.` : source === 'repaired' ? 'Dein Spielstand war beschädigt und wurde so weit wie möglich repariert.' : other ? `In einem anderen Fenster gab es einen eigenen Spielstand: ${summary(other.raw)}. Er liegt bei den Sicherungen.` : issues.length ? `Spielstand geprüft: ${issues.join(' ')}` : null;
+        const message = source === 'backup' ? `Der letzte Spielstand war beschädigt. Geladen wurde die Sicherung vom ${when}.` : source === 'repaired' ? 'Dein Spielstand war beschädigt und wurde so weit wie möglich repariert.' : other ? `In einem anderen Fenster gab es einen eigenen Spielstand: ${summary(other.raw)}. Du findest ihn unter „Frühere Spielstände“.` : issues.length ? `Spielstand geprüft: ${issues.join(' ')}` : null;
         loaded = h.env.checksum; since = h.env.rev; report = { source, savedAt: h.env.savedAt, issues, message, sum: contentSum(h.raw) }; return profile;
       } catch (e) { console.warn('Spielstand nicht verwendbar', e); }
     }
-    report = { source: 'new', savedAt: 0, issues: [], message: !backends.length ? 'Dieser Browser speichert nichts. Sichere deinen Spielstand über den Export in den Einstellungen.' : all.length ? 'Der vorhandene Spielstand ist unlesbar. Eine Kopie bleibt erhalten.' : failed ? 'Der Speicher des Browsers antwortet nicht. Lade die Seite neu, falls dein Spielstand fehlt.' : null };
+    report = { source: 'new', savedAt: 0, issues: [], message: !backends.length ? 'Dieser Browser speichert nichts. Sichere deinen Spielstand in den Einstellungen unter „Spielstand“ als Datei.' : all.length ? 'Der vorhandene Spielstand ist unlesbar. Eine Kopie bleibt erhalten.' : failed ? 'Der Speicher des Browsers antwortet nicht. Lade die Seite neu, falls dein Spielstand fehlt.' : null };
     return newProfile();
   }
 

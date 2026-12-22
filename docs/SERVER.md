@@ -712,11 +712,11 @@ Grundlage: `AppApi.account` (`AccountApi`), `LobbyState`, `AppEvents.account`. B
 
 | `account.state.status` | Anzeige |
 |---|---|
-| `checking` | nichts, kein Flackern; nach 1 s „Die Glut wird geprüft …“ |
+| `checking` | nichts, kein Flackern; nach 1 s „Konto wird geprüft …“ |
 | `unavailable` | kein Kontobereich; „Gemeinsam“ gesperrt mit „Der Spielserver ist nicht erreichbar.“ |
 | `guest` | Textknopf „Anmelden“. Spielen geht ohne |
 | `active` | Name und Abgleichzeichen, führt zum Konto |
-| `expired` | „Deine Anmeldung ist erloschen. Dein Stand liegt auf diesem Gerät.“ mit „Anmelden“ |
+| `expired` | „Deine Anmeldung ist abgelaufen. Dein Spielstand liegt auf diesem Gerät.“ mit „Anmelden“ |
 
 „Gemeinsam“ ohne Konto führt zum Anmelden und danach dorthin zurück, eine Einladung (`app.invite`) bleibt dabei erhalten. Erst Konto, dann Charakter, dann Raum.
 
@@ -726,14 +726,14 @@ Grundlage: `AppApi.account` (`AccountApi`), `LobbyState`, `AppEvents.account`. B
 - Passwort sichtbar schaltbar. Beim Registrieren nur **ein** Passwortfeld, dafür sichtbar schaltbar und mit Wiederherstellungscode.
 - Vor dem Absenden prüfen: `NAME_PATTERN`, Länge nach `LIMITS`. Fehler unter dem Feld, `aria-describedby`, Fokus ins erste fehlerhafte Feld.
 - Während der Anfrage Knopf sperren (bis zu einigen Sekunden, wenn mehrere warten). `retryAfter` zählt sichtbar herunter.
-- Unter dem Passwortfeld: „Ohne Mail. Nur Name und Passwort. Verlierst du es, hilft nur dein Wiederherstellungscode.“
-- `state.registration === false`: Reiter Registrieren entfällt, Hinweis „Neue Namen werden gerade nicht aufgenommen.“
+- Unter dem Passwortfeld: „Du brauchst keine Mailadresse, nur Name und Passwort. Vergisst du das Passwort, hilft nur dein Wiederherstellungscode.“
+- `state.registration === false`: Reiter Registrieren entfällt, Hinweis „Zurzeit kann man keine neuen Konten anlegen.“
 - Eingaben nie ins Protokoll, nie in `localStorage`, Feld nach Erfolg leeren.
 
 ### 5.3 Wiederherstellungscode
 
-- Nach `register`, `recover` und `newRecoveryCode` ein eigenes Blatt: Code groß in vier Gruppen, „Kopieren“, „Als Datei sichern“. „Dieser Code erscheint nur jetzt.“
-- Schließen erst nach dem Haken „Ich habe ihn aufbewahrt“. Weder Escape noch Tippen daneben schließen.
+- Nach `register`, `recover` und `newRecoveryCode` ein eigenes Blatt: Code groß in vier Gruppen, „Kopieren“, „Als Datei sichern“. „Du siehst diesen Code nur jetzt.“
+- Schließen erst nach dem Haken „Ich habe ihn gesichert“. Weder Escape noch Tippen daneben schließen.
 - **Einlösen:** Verweis „Passwort vergessen“ im Anmeldefenster. Felder Name, Code, neues Passwort. Der Code wird ohne Rücksicht auf Leerzeichen, Striche und Groß/Klein angenommen. Danach neuen Code zeigen und sagen, dass alle anderen Geräte abgemeldet sind.
 
 ### 5.4 Konto (Einstellungen, neuer Reiter)
@@ -745,7 +745,7 @@ Grundlage: `AppApi.account` (`AccountApi`), `LobbyState`, `AppEvents.account`. B
 | `saved` | „Gesichert, vor 2 Minuten“ |
 | `pending`, `sending` | „Wird gesichert …“ |
 | `offline` | „Nur auf diesem Gerät. Der Server antwortet nicht.“ |
-| `conflict` | „Zwei Stände. Entscheide dich.“ mit Knopf |
+| `conflict` | „Zwei Stände. Wähle einen aus.“ mit Knopf |
 | `blocked` | „Der Server nimmt diesen Stand nicht an.“ mit Export |
 
 - Passwort ändern, neuer Wiederherstellungscode, Geräteliste (`devices()`, eigenes hervorgehoben), „Alle anderen abmelden“, ältere Fassungen (`versions()` mit „Zurückholen“, Rückfrage), „Stand dieses Geräts übernehmen“ (`offerLocal()`), Abmelden, Konto löschen.
@@ -759,21 +759,21 @@ Ein Blatt für alle drei Arten von `account.state.choice`. Öffnet sich, sobald 
 
 | `kind` | Überschrift | Text | Knöpfe |
 |---|---|---|---|
-| `adopt` | „Hier war schon jemand“ | „Auf diesem Gerät liegt ein Stand. Soll er in dein Konto?“ | „Übernehmen“, „Kontostand behalten“ (nur wenn `server`), „Später“ |
-| `transfer` | „Du bringst etwas mit“ | „Dieser Stand kommt von der alten Seite.“ | wie oben |
-| `conflict` | „Zwei Wege, ein Name“ | „Auf zwei Geräten wurde weitergespielt. Wähle, welcher Stand gilt. Der andere bleibt 30 Tage erhalten.“ | je Karte „Diesen nehmen“; kein Später |
+| `adopt` | „Hier liegt schon ein Stand“ | „Du hast hier ohne Konto gespielt. Soll der Stand in dein Konto?“ | „Übernehmen“, „Kontostand behalten“ (nur wenn `server`), „Später“ |
+| `transfer` | „Stand von der alten Seite“ | „Soll der mitgebrachte Stand in dein Konto?“ | wie oben |
+| `conflict` | „Zwei Spielstände“ | „Auf zwei Geräten wurde weitergespielt. Wähle, welcher Stand gilt. Der andere bleibt 30 Tage erhalten.“ | je Karte „Diesen nehmen“; kein Später |
 
 Zwei gleich große Karten (schmal untereinander) aus `SaveBrief`: Gerät, Zeit, Charaktere mit Klassenzeichen und Level, Spielzeit, Gebiete. Keine Vorauswahl, keine Empfehlung nach Zeit. Schließen eines Konflikts ist erlaubt, der Hinweis bleibt und Räume sind gesperrt. Ist `server` leer, entfällt die zweite Karte.
 
 ### 5.6 Lobby
 
-- **Auswahl:** „Feuer entfachen“ und „Einem Feuer folgen“ wie bisher.
-- **Raum:** vier Plätze nach `slot`, zwei mal zwei auf dem Telefon, sonst nebeneinander. Je Platz: Klassenzeichen in Platzfarbe, Name des Charakters, Kontoname klein, Level, Zustand (bereit, wartet, getrennt, unterwegs). Krone an der Leitung (`host`). Freier Platz: „Frei. Ein Feuer wärmt vier.“
+- **Auswahl:** „Eigener Raum“ und „Raum beitreten“ wie bisher.
+- **Raum:** vier Plätze nach `slot`, zwei mal zwei auf dem Telefon, sonst nebeneinander. Je Platz: Klassenzeichen in Platzfarbe, Name des Charakters, Kontoname klein, Level, Zustand (bereit, wartet, getrennt, unterwegs). Krone an der Leitung (`host`). Freier Platz: „Frei. Hier ist Platz für vier.“
 - **Klassen:** Zeile mit den vier Klassen, belegte gedämpft. Bei `needClass` öffnet sich die Auswahl der eigenen Charaktere; belegte Klassen gesperrt mit Namen des Besitzers, dazu „Neuen Wanderer wecken“. Weiter über `app.coopHero(id)`.
 - **Leitung:** Sind alle Verbundenen bereit, geht es von selbst ans Feuer; „Ans Feuer“ (`enterHub`) braucht nur, wer allein vorgeht oder nach einer Unterbrechung weiter will. Entfernen über ein Menü am Platz mit Rückfrage (`kickPlayer`). Übrige sehen „Warte auf {Name}“. Wechselt die Leitung: kurzer Hinweis „{Name} führt jetzt.“
-- **`phase: 'run'`:** „Die anderen sind in {Gebiet}. Du stößt dazu, sobald sie heimkehren.“
-- **`draining`:** Band „Der Server erneuert sich gleich. Neue Expeditionen warten.“; Aufbruch am Portal gesperrt.
-- `status`: `opening` und `connecting` nur kurz; `failed` mit „Erneut versuchen“; `reconnecting` „Das Spiel sucht den Weg von selbst. Dein Platz bleibt frei.“
+- **`phase: 'run'`:** „Die anderen sind in {Gebiet}. Du kommst dazu, sobald sie zurück sind.“
+- **`draining`:** Band „Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.“; Aufbruch am Portal gesperrt.
+- `status`: `opening` und `connecting` nur kurz; `failed` mit „Erneut versuchen“; `reconnecting` „Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.“
 - **Achtung Rollen:** `session.role` ist in Räumen für **alle** `client`. Wer führt, sagt nur `lobby.role === 'host'`. Zu ändern: `ui/panels/portal.ts` (`guest`), `ui/screens/result.ts`, `ui/panels/pause.ts`, `ui/panels/training.ts` (`inCoop`), `ui/hud/logic.ts` (`linkNote`). „Host“ und „Gastgeber“ heißen in Texten „Raumleitung“ oder tragen den Namen.
 - Pause im Raum: „Die Welt läuft weiter.“ statt Pausenbild.
 
@@ -785,13 +785,13 @@ Zwei gleich große Karten (schmal untereinander) aus `SaveBrief`: Gerät, Zeit, 
 - Randpfeile je Gefährte, Gefallene zuerst; höchstens drei plus Auftrag, überlappende rücken auseinander.
 - Karte und Minikarte: alle Gefährten in Platzfarbe.
 - Aufrichten: nächster Gefallener; bei mehreren Helfern schnellerer Balken und „mit {Name}“.
-- Zuschauen: „Du siehst {Name}“, Tippen oder Tab wechselt.
+- Zuschauen: „Du begleitest {Name}“, Tippen oder Tab wechselt.
 - Ping-Anzeige einmal (zum Server), nicht je Gefährte.
 - Zu prüfen auf 667 × 375 mit drei Gefährten, Bossleiste und Auftrag: nichts überdeckt Stick oder Tasten (`ui/hud/space.ts` um die neue Leiste ergänzen).
 
 ### 5.8 Ergebnis
 
-- Mehrspielerläufe zeigen die Zusammenfassung des Servers (`app.summary` wie bisher). Bis sie da ist, „Die Abrechnung wird geschrieben …“, höchstens 10 s, dann „Sie wartet in deinem Konto.“ mit Weiter.
+- Mehrspielerläufe zeigen die Zusammenfassung des Servers (`app.summary` wie bisher). Bis sie da ist, „Deine Beute wird verrechnet …“, höchstens 10 s, dann „Sie ist in deinem Konto gesichert.“ mit Weiter.
 - Noch nicht gesehene Abrechnungen erscheinen beim nächsten Start einmal als Ergebnisbild, nacheinander.
 - Zeile je Mitspieler: Zeichen, Name, Schaden, Aufrichtungen.
 

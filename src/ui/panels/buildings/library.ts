@@ -43,12 +43,12 @@ export interface LoreGroup { region: RegionId | null; name: string; found: LoreP
 /** Nach Regionen geordnet; Funde ohne vorhandenen Text erscheinen als unleserlich. */
 export function loreGroups(p: ProfileSave, pages: LorePage[] = loreShelf()): LoreGroup[] {
   const groups: LoreGroup[] = ['hub' as const, ...EXPEDITION_REGIONS, null].map((r) => { const of = pages.filter((x) => x.region === r); return { region: r, name: r ? Regions.find(r)?.name ?? r : 'Verstreute Blätter', found: of.filter((x) => hasFound(p, x.id)), total: of.length }; });
-  const lost = p.story.lore.filter((id) => !pages.some((x) => x.id === id)); if (lost.length) { const g = groups[groups.length - 1]!; g.found.push(...lost.map((id, i) => ({ id, title: `Verwittertes Blatt ${i + 1}`, text: ['Die Tinte ist verlaufen. Nur einzelne Striche sind geblieben.'], region: null, from: '' }))); g.total += lost.length; }
+  const lost = p.story.lore.filter((id) => !pages.some((x) => x.id === id)); if (lost.length) { const g = groups[groups.length - 1]!; g.found.push(...lost.map((id, i) => ({ id, title: `Verwittertes Blatt ${i + 1}`, text: ['Die Tinte ist verlaufen, davon lässt sich nichts mehr lesen.'], region: null, from: '' }))); g.total += lost.length; }
   return groups.filter((g) => g.total);
 }
 
 // ---------------------------------------------------------------- Synergien
-const TAG: Record<string, string> = { aoe: 'Flächenangriff', heavy: 'Schwerer Treffer', pull: 'Sog', protect: 'Schutzfeld', frost: 'Frost', mark: 'Markierung', lightning: 'Blitz', fire: 'Feuer', shadow: 'Schatten', poison: 'Gift', bind: 'Seelenbindung', summon: 'Beschwörung', melee: 'Nahkampf', ranged: 'Fernkampf', heal: 'Heilung', blink: 'Sprung durch den Raum', mist: 'Nebel', trap: 'Falle', control: 'Kontrolle', light: 'Leichter Treffer', rain: 'Regen', assassin: 'Meucheltreffer', arcane: 'Arkanes', spirit: 'Geist', ice: 'Eis', taunt: 'Herausforderung' };
+const TAG: Record<string, string> = { aoe: 'Flächenangriff', heavy: 'Schwerer Treffer', pull: 'Sog', protect: 'Schutzfeld', frost: 'Frost', mark: 'Markierung', lightning: 'Blitz', fire: 'Feuer', shadow: 'Schatten', poison: 'Gift', bind: 'Seelenbindung', summon: 'Beschwörung', melee: 'Nahkampf', ranged: 'Fernkampf', heal: 'Heilung', blink: 'Raumsprung', mist: 'Nebel', trap: 'Falle', control: 'Kontrolle', light: 'Leichter Treffer', rain: 'Regen', assassin: 'Meucheltreffer', arcane: 'Arkanes', spirit: 'Geist', ice: 'Eis', taunt: 'Herausforderung' };
 export const tagWord = (t: string) => TAG[t] ?? t.charAt(0).toUpperCase() + t.slice(1).replace(/_/g, ' ');
 export interface Cue { icon: string; element?: Element; word: string }
 /** Vorbereitung und Auslöser als Bild und Wort */
@@ -59,8 +59,8 @@ export function synergyCues(s: SynergyDef): { setup: Cue[]; trigger: Cue[] } {
 }
 
 // ---------------------------------------------------------------- Bestiarium
-export const FAMILY: Record<EnemyDef['family'], { word: string; icon: string }> = { lost: { word: 'Verlorene', icon: 'spirit' }, beast: { word: 'Bestie', icon: 'root' }, knight: { word: 'Ritter', icon: 'helm' }, caster: { word: 'Zauberer', icon: 'arcane' }, demon: { word: 'Dämon', icon: 'skull' }, giant: { word: 'Riese', icon: 'earthsplitter' }, boss: { word: 'Herrscher', icon: 'crown' }, dummy: { word: 'Übungsziel', icon: 'target' } };
-export const ROLE: Record<EnemyDef['role'], string> = { swarm: 'kommt in Scharen', skirmisher: 'schnell und angriffslustig', tank: 'hält die Front', ranged: 'greift aus der Ferne an', support: 'stärkt andere', drainer: 'zehrt an dir', bruiser: 'schlägt langsam und verheerend zu', boss: 'Herr seines Gebiets', dummy: 'steht still' };
+export const FAMILY: Record<EnemyDef['family'], { word: string; icon: string }> = { lost: { word: 'Verlorene', icon: 'spirit' }, beast: { word: 'Bestie', icon: 'root' }, knight: { word: 'Ritter', icon: 'helm' }, caster: { word: 'Zauberer', icon: 'arcane' }, demon: { word: 'Dämon', icon: 'skull' }, giant: { word: 'Riese', icon: 'earthsplitter' }, boss: { word: 'Boss', icon: 'crown' }, dummy: { word: 'Übungsziel', icon: 'target' } };
+export const ROLE: Record<EnemyDef['role'], string> = { swarm: 'kommt in Scharen', skirmisher: 'schnell und angriffslustig', tank: 'hält viel aus', ranged: 'greift aus der Ferne an', support: 'stärkt andere', drainer: 'raubt Leben und Energie', bruiser: 'schlägt langsam, aber hart zu', boss: 'beherrscht sein Gebiet', dummy: 'steht still' };
 export interface Beast { def: EnemyDef; regions: RegionId[]; known: boolean }
 /** Gegner gelten als bekannt, sobald eine ihrer Regionen offen ist; Bosse erst nach ihrem Fall. */
 export function bestiary(p: ProfileSave): Beast[] {

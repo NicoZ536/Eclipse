@@ -38,7 +38,7 @@ reg(
     ],
     heavy: {
       name: 'Seelenwoge',
-      desc: 'Woge aus Geisterlicht (6,5 m): 175 % Schaden an Gegnern, Verbündete vor dir heilt sie um 80 % deiner Kraft.',
+      desc: 'Eine Woge aus Geisterlicht rollt 6,5 m weit. Gegner erleiden 175 % Schaden, Verbündete vor dir heilt sie um 80 % deiner Kraft.',
       t: [0.34, 0.12, 0.3],
       anim: 'cast',
       range: 6,
@@ -68,7 +68,7 @@ reg(
     ],
     heavy: {
       name: 'Ruf des Totems',
-      desc: 'Rammt den Fokus in den Boden: 200 % Schaden im Umkreis von 3,4 m. Deine Geister bleiben 3 s länger (je Geist höchstens dreimal) und sind 4 s in Raserei und Eile.',
+      desc: 'Du rammst den Fokus in den Boden und verursachst 200 % Schaden im Umkreis von 3,4 m. Deine Geister bleiben 3 s länger, jeder höchstens dreimal, und sind 4 s lang in Raserei und Eile.',
       t: [0.34, 0.12, 0.34],
       anim: 'castGround',
       range: 3,
@@ -124,7 +124,7 @@ reg(
     ],
     heavy: {
       name: 'Bannkapitel',
-      desc: 'Schlägt am Zielpunkt ein verbotenes Kapitel auf: 165 % Schaden im Umkreis von 2,8 m, 6 s verflucht und 3 s verwundbar.',
+      desc: 'Am Zielpunkt schlägt ein verbotenes Kapitel auf. Gegner im Umkreis von 2,8 m erleiden 165 % Schaden, sind 6 s lang verflucht und 3 s lang verwundbar.',
       t: [0.34, 0.1, 0.3],
       anim: 'castGround',
       range: 9,

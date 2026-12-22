@@ -191,7 +191,7 @@ class UiShell implements Ui {
   click() { this.audio.ui('click'); }
   async copy(text: string, done: string) {
     try { await navigator.clipboard.writeText(text); this.toast(done, 'good'); }
-    catch { const t = h<HTMLTextAreaElement>('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); this.toast(ok ? done : 'Kopieren nicht möglich – bitte von Hand markieren.', ok ? 'good' : 'bad'); }
+    catch { const t = h<HTMLTextAreaElement>('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); this.toast(ok ? done : 'Kopieren geht hier nicht. Markiere den Text bitte von Hand.', ok ? 'good' : 'bad'); }
   }
 
   // ---- Größe und Darstellung

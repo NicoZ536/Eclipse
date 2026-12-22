@@ -44,12 +44,12 @@ export function lobbyScreen(ui: Ui): View {
   // ---- Ansichten
   const entrance = (): Child => [
     h('div.lobby-cards',
-      h('section.lobby-card', engraved('campfire'), h('h2', 'Feuer entfachen'), h('p.dim', 'Du führst die Reise an. Bis zu drei andere betreten deine Zuflucht.'), btn(ui, 'Raum öffnen', () => app.hostCoop(), { tone: app.invite ? undefined : 'primary' })),
-      h('section.lobby-card.join', { class: app.invite ? 'invited' : '' }, engraved('duo'), h('h2', app.invite ? 'Du bist eingeladen' : 'Einem Feuer folgen'), h('p.dim', app.invite ? 'Der Code aus deiner Einladung steht schon bereit.' : 'Gib den Code ein oder füge den Link ein.'), h('div.lobby-code-row', code, btn(ui, 'Beitreten', join, { tone: 'primary' })))),
-    h('p.lobby-foot', 'Jede Klasse sitzt nur einmal am Feuer. Beute, Level und Geschichte gehören jedem selbst, Karte und Schwierigkeit bestimmt, wer den Raum leitet.')];
+      h('section.lobby-card', engraved('campfire'), h('h2', 'Eigener Raum'), h('p.dim', 'Du leitest den Raum und lädst bis zu drei Mitspieler in deine Zuflucht ein.'), btn(ui, 'Raum öffnen', () => app.hostCoop(), { tone: app.invite ? undefined : 'primary' })),
+      h('section.lobby-card.join', { class: app.invite ? 'invited' : '' }, engraved('duo'), h('h2', app.invite ? 'Du bist eingeladen' : 'Raum beitreten'), h('p.dim', app.invite ? 'Der Code aus deiner Einladung steht schon bereit.' : 'Gib den Code ein oder füge den Link ein.'), h('div.lobby-code-row', code, btn(ui, 'Beitreten', join, { tone: 'primary' })))),
+    h('p.lobby-foot', 'Jede Klasse gibt es im Raum nur einmal. Beute, Level und Geschichte behält jeder für sich. Ziel und Schwierigkeit wählt die Raumleitung.')];
   const failed = (l: LobbyState): Child => {
     const way = retryWay(trace), again = () => { if (way === 'host') app.hostCoop(); else if (way) app.joinCoop(way.join); };
-    return h('div.lobby-lost', engraved('eclipse'), h('h2', 'Der Weg verliert sich'), h('p', { role: 'alert' }, plainError(l.error)), h('div.actions', way ? btn(ui, 'Erneut versuchen', again, { icon: 'refresh', tone: 'primary', fk: 'again' }) : null, btn(ui, 'Zurück', leave, { tone: way ? 'ghost' : undefined })));
+    return h('div.lobby-lost', engraved('eclipse'), h('h2', 'Kein Zugang zum Raum'), h('p', { role: 'alert' }, plainError(l.error)), h('div.actions', way ? btn(ui, 'Erneut versuchen', again, { icon: 'refresh', tone: 'primary', fk: 'again' }) : null, btn(ui, 'Zurück', leave, { tone: way ? 'ghost' : undefined })));
   };
   /**
    * Der Aufbruch der Raumleitung ist zugleich ihre Bereitmeldung; einen eigenen Bereit-Knopf hat sie nicht. So hält es der Spielserver (erst `ready`, dann `hub`),
@@ -62,9 +62,9 @@ export function lobbyScreen(ui: Ui): View {
   const openMenu = (slot: number | null) => { const was = menu; menu = slot; draw(true); if (ui.input.device !== 'touch') body.querySelector<HTMLElement>(`[data-fk="${slot === null ? 'more-' + was : 'kick'}"]`)?.focus({ preventScroll: true }); };
   /** Zwischen Frage und Antwort kann der Platz schon neu besetzt sein; dann trifft es niemanden. */
   const kick = (p: LobbyPlayer) => {
-    void ui.confirm({ title: `${p.name} entfernen?`, text: `${p.name} verliert den Platz an diesem Feuer. Platz und Klasse werden wieder frei.`, yes: 'Entfernen', no: 'Behalten', danger: true }).then((ok) => {
+    void ui.confirm({ title: `${p.name} entfernen?`, text: `${p.name} muss den Raum verlassen. Platz und Klasse werden wieder frei.`, yes: 'Entfernen', no: 'Behalten', danger: true }).then((ok) => {
       openMenu(null); const l = app.lobby, now = l.players.find((x) => x.slot === p.slot); if (!ok || !now || now.classId !== p.classId || now.name !== p.name || now.account !== p.account || !canKick(l, now)) return;
-      const r = app.kickPlayer(p.slot!); if (!r.ok) { ui.audio.ui('error'); ui.toast(r.message ?? `${p.name} bleibt vorerst am Feuer.`, 'bad'); }
+      const r = app.kickPlayer(p.slot!); if (!r.ok) { ui.audio.ui('error'); ui.toast(r.message ?? `${p.name} bleibt vorerst im Raum.`, 'bad'); }
     });
   };
   /** Wer sich umsieht, ist nicht bereit: Sonst bräche der Raum mitten in der Wahl auf. */
@@ -72,7 +72,7 @@ export function lobbyScreen(ui: Ui): View {
   /** Den Raum des Spielservers fragt man; bei der Direktverbindung genügt der eigene Wechsel, er meldet sich dort von selbst. */
   const swap = (id: string): ActionResult => { if (onRoomServer(app.lobby)) return app.coopHero(id); app.selectCharacter(id); return { ok: app.character?.id === id }; };
   const pick = (id: string) => {
-    if (asked) return; const r = swap(id); if (!r.ok) { problem = r.message ?? 'Mit diesem Wanderer geht es hier nicht.'; ui.audio.ui('error'); return draw(true); }
+    if (asked) return; const r = swap(id); if (!r.ok) { problem = r.message ?? 'Dieser Wanderer kann hier nicht mitspielen.'; ui.audio.ui('error'); return draw(true); }
     problem = ''; ui.audio.ui('equip'); if (!app.lobby.needClass) { picking = false; return draw(true); }
     asked = id; clearTimeout(askedT); askedT = window.setTimeout(() => { asked = ''; draw(true); }, PICK_MS); draw(true);
   };

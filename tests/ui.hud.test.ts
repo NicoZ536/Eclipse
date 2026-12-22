@@ -90,7 +90,7 @@ describe('HUD: Kamera', () => {
 
 describe('HUD: Verbindung', () => {
   const me = { name: 'Torvald', classId: 'guardian' as const, level: 3, ready: true, host: false, local: true, connected: true }, mate = { ...me, name: 'Nyx', host: true, local: false };
-  const OWN = 'Das Spiel sucht den Weg von selbst. Dein Platz bleibt frei.';
+  const OWN = 'Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.';
   it('schweigt allein und bei stehender Verbindung', () => {
     expect(linkNote('solo', { status: 'offline', players: [] })).toBe(null); expect(linkNote('client', { status: 'connected', players: [me, mate] })).toBe(null); expect(linkNote('host', { status: 'failed', players: [] })).toBeTruthy();
   });
@@ -98,12 +98,12 @@ describe('HUD: Verbindung', () => {
     expect(linkNote('client', { status: 'reconnecting', players: [me, mate] })).toBe(OWN); expect(linkNote('client', { status: 'reconnecting', players: [{ ...me, host: true }, { ...mate, host: false }] })).toBe(OWN);
   });
   it('meint bei der Direktverbindung den anderen und bleibt ohne Namen grammatisch', () => {
-    expect(linkNote('host', { status: 'reconnecting', players: [me, mate] })).toBe('Nyx sucht den Weg zurück. Der Platz bleibt frei.'); expect(linkNote('host', { status: 'reconnecting', players: [me] }, 'Astra')).toContain('Astra sucht'); expect(linkNote('host', { status: 'reconnecting', players: [me] })).toBe('Die Verbindung wird wiederhergestellt\u00a0…');
+    expect(linkNote('host', { status: 'reconnecting', players: [me, mate] })).toBe('Nyx ist gerade getrennt. Der Platz bleibt frei.'); expect(linkNote('host', { status: 'reconnecting', players: [me] }, 'Astra')).toContain('Astra ist gerade getrennt'); expect(linkNote('host', { status: 'reconnecting', players: [me] })).toBe('Die Verbindung wird wiederhergestellt\u00a0…');
   });
   it('nennt zu mehreren genau die Fehlenden, mit Restzeit nur, wenn sie bekannt ist', () => {
     const e = { ...mate, name: 'Elowen', connected: false }, m = { ...mate, name: 'Morwen', connected: false };
     expect(linkNote('host', { status: 'connected', players: [me, mate, e] })).toBe('Warte auf Elowen\u00a0…'); expect(linkNote('client', { status: 'connected', players: [me, mate, e, m] }, '', 130)).toBe('Warte auf Elowen und Morwen, noch etwa 2\u00a0min');
-    expect(linkNote('host', { status: 'reconnecting', players: [me, mate, e, m] })).toBe('Elowen und Morwen suchen den Weg zurück. Die Plätze bleiben frei.');
+    expect(linkNote('host', { status: 'reconnecting', players: [me, mate, e, m] })).toBe('Elowen und Morwen sind gerade getrennt. Die Plätze bleiben frei.');
   });
 });
 
@@ -136,7 +136,7 @@ describe('HUD: Raum', () => {
   const me = p('Torvald', 'guardian', 1, { local: true }), nyx = p('Nyx', 'shade', 0, { host: true }), elowen = p('Elowen', 'arcanist', 2);
   it('meldet den Wechsel der Raumleitung einmal, auch über einen Weltwechsel hinweg', () => {
     const r = room([me, nyx, elowen]); r.tell({}); expect(r.said).toEqual([]); followRoom(r.ui); expect(r.on).toHaveLength(1);
-    const next = [me, { ...nyx, host: false }, { ...elowen, host: true }]; r.tell({ players: next }); r.tell({ players: next }); expect(r.said).toEqual(['Elowen führt jetzt.']); r.tell({ role: 'host', players: [{ ...me, host: true }, elowen] }); expect(r.said.at(-1)).toBe('Du führst jetzt.');
+    const next = [me, { ...nyx, host: false }, { ...elowen, host: true }]; r.tell({ players: next }); r.tell({ players: next }); expect(r.said).toEqual(['Elowen leitet jetzt den Raum.']); r.tell({ role: 'host', players: [{ ...me, host: true }, elowen] }); expect(r.said.at(-1)).toBe('Du leitest jetzt den Raum.');
   });
   it('schweigt in der Lobby, in einem anderen Raum und ohne feste Plätze', () => {
     const r = room([me, nyx]), turn = [{ ...me, host: true }, { ...nyx, host: false }]; r.app.screen = 'lobby'; r.tell({ players: turn }); r.app.screen = 'game'; r.tell({ players: turn }); r.tell({ code: 'B', players: [me, nyx] }); expect(r.said).toEqual([]);
@@ -153,7 +153,7 @@ describe('HUD: Gruppe', () => {
   const me = { x: 0, z: 0 }, asks = (l: Member[]) => helpLine(l, me, false), helped = (l: Member[]) => helpLine(l, me, true);
   it('sagt am Boden, wer helfen könnte', () => {
     expect(asks([m('Aldric', {}, { human: false })])).toBe('Aldric kämpft sich zu dir durch'); expect(asks([m('Nyx')])).toBe('Nyx kann dich aufrichten');
-    expect(asks([m('Nyx'), m('Elowen', { downed: true }), m('Morwen')])).toBe('Nyx und Morwen können dich aufrichten'); expect(asks([m('Nyx', {}, { connected: false }), m('Elowen', { dead: true })])).toBe('Niemand ist mehr da, der dir aufhilft');
+    expect(asks([m('Nyx'), m('Elowen', { downed: true }), m('Morwen')])).toBe('Nyx und Morwen können dich aufrichten'); expect(asks([m('Nyx', {}, { connected: false }), m('Elowen', { dead: true })])).toBe('Niemand kann dich mehr aufrichten');
     expect(asks([m('Schattenwanderer'), m('Morgendämmerung'), m('Kerzenflüsterin')])).toBe('Drei Gefährten können dich aufrichten');
   });
   it('nennt den Helfer nur, wenn kein anderer es sein kann', () => {
@@ -167,7 +167,7 @@ describe('HUD: Gruppe', () => {
   });
   it('sagt dem Gefallenen, wer noch kämpft', () => {
     expect(fightLine([m('Nyx', { id: 2 }), m('Elowen', { id: 3 })], 2)).toBe('Nyx und Elowen kämpfen weiter'); expect(fightLine([m('Nyx', { id: 2 }), m('Elowen', { id: 3, downed: true })], 2)).toBe('Nyx kämpft weiter, Elowen liegt am Boden');
-    expect(fightLine([m('Nyx', { id: 2 }), m('Elowen', { id: 3, downed: true, dead: true })], 2)).toBe('Niemand sonst steht noch'); expect(fightLine([m('Nyx', { id: 2 }, { connected: false }), m('Elowen', { id: 3 })], 2)).toBe('Elowen kämpft weiter'); expect(fightLine([m('Nyx', { downed: true })], 0)).toBe('');
+    expect(fightLine([m('Nyx', { id: 2 }), m('Elowen', { id: 3, downed: true, dead: true })], 2)).toBe('Sonst steht keiner mehr'); expect(fightLine([m('Nyx', { id: 2 }, { connected: false }), m('Elowen', { id: 3 })], 2)).toBe('Elowen kämpft weiter'); expect(fightLine([m('Nyx', { downed: true })], 0)).toBe('');
   });
   it('reiht beim Zuschauen um und bietet allein keinen Wechsel', () => {
     const l = [m('Nyx', { id: 2 }), m('Elowen', { id: 3, dead: true }), m('Morwen', { id: 4, downed: true })]; expect(nextWatched(l, 2)?.actor.id).toBe(4); expect(nextWatched(l, 4)?.actor.id).toBe(2); expect(nextWatched(l, 2, -1)?.actor.id).toBe(4); expect(nextWatched(l.slice(0, 2), 2)).toBeNull();

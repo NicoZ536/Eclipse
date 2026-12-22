@@ -18,11 +18,11 @@ export function codeSheet(ui: Ui, desk: Desk, o: { code: string; name: string; /
   const go = btn(ui, 'Weiter', () => { if (kept) desk.close(); }, { tone: 'primary', disabled: true, cls: 'acc-submit' });
   const box = h<HTMLInputElement>('input', { type: 'checkbox', onchange: () => { kept = box.checked; go.disabled = !kept; ui.click(); } });
   const el = plate(ui, { title: 'Dein Wiederherstellungscode', glyph: 'scroll', cls: 'acc-code-sheet', alert: true, about: 'acc-code-lead acc-code-text acc-code-once' }, h('div.acc-code-body.scroll',
-    h('p.acc-lead', { id: 'acc-code-lead' }, o.reset ? 'Dein neues Passwort gilt. Alle anderen Geräte sind abgemeldet. Der alte Code ist verbraucht, das ist dein neuer.' : 'Verlierst du dein Passwort, führt nur dieser Code zurück in dein Konto.'),
+    h('p.acc-lead', { id: 'acc-code-lead' }, o.reset ? 'Dein neues Passwort gilt. Alle anderen Geräte sind abgemeldet. Der alte Code gilt nicht mehr, hier ist dein neuer.' : 'Wenn du dein Passwort vergisst, kommst du nur mit diesem Code wieder in dein Konto.'),
     h('div.acc-code', { id: 'acc-code-text' }, groups.map((g, i) => [i ? h('i', { 'aria-hidden': 'true' }, '-') : null, h('b', g)])),
-    h('p.acc-once', { id: 'acc-code-once' }, icon('warn'), 'Dieser Code erscheint nur jetzt.'),
+    h('p.acc-once', { id: 'acc-code-once' }, icon('warn'), 'Du siehst diesen Code nur jetzt.'),
     h('div.acc-row', btn(ui, 'Kopieren', () => void ui.copy(formatRecovery(o.code), 'Code kopiert.'), { icon: 'copy', tone: 'quiet', fk: 'code-copy' }), btn(ui, 'Als Datei sichern', () => void saveFile(`eclipse-code-${safeFile(o.name) || 'konto'}.txt`, codeFile(o.name, o.code, Date.now())), { icon: 'save', tone: 'quiet', fk: 'code-file' })),
-    h('div.acc-keep', h('label.acc-check', box, h('span.acc-tick', icon('check')), h('span', 'Ich habe ihn aufbewahrt')), go)));
+    h('div.acc-keep', h('label.acc-check', box, h('span.acc-tick', icon('check')), h('span', 'Ich habe ihn gesichert')), go)));
   const leave = (e: BeforeUnloadEvent) => { if (!kept) e.preventDefault(); }; addEventListener('beforeunload', leave);
   return { el, sudden: true, back: () => { if (!kept) { ui.audio.ui('error'); box.focus(); } return false; }, dispose: () => { removeEventListener('beforeunload', leave); el.replaceChildren(); } };
 }

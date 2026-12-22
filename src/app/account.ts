@@ -42,7 +42,7 @@ const NOTE = 'rogue-duo-eclipse-sync:', WHO = 'rogue-duo-eclipse-konto', BYE = '
 /** So viele unbestätigte Übertragungen merkt sich ein Gerät; bei einem Versuch je halbe Minute über anderthalb Stunden */ const SENT_MAX = 200;
 /** wie der Server Namen vergleicht (server/auth/names.ts) */ const nameKey = (n: string) => n.trim().normalize('NFC').toLowerCase().replace(/ß/g, 'ss'); const ID = /^[\w-]{4,64}$/;
 type Fail = Extract<AccountResult, { ok: false }>;
-const failed = (e: unknown): Fail => (e instanceof ApiFault ? { ok: false, code: e.code, message: e.message, ...(e.retryAfter ? { retryAfter: e.retryAfter } : {}) } : (console.error('Konto', e), { ok: false, code: 'internal', message: 'Das ist fehlgeschlagen. Versuch es noch einmal.' }));
+const failed = (e: unknown): Fail => (e instanceof ApiFault ? { ok: false, code: e.code, message: e.message, ...(e.retryAfter ? { retryAfter: e.retryAfter } : {}) } : (console.error('Konto', e), { ok: false, code: 'internal', message: 'Das hat nicht geklappt. Versuche es noch einmal.' }));
 /** In einem anderen Fenster hat sich jemand anders angemeldet: wie eine erloschene Anmeldung behandeln */ const FOREIGN = () => new ApiFault('unauthorized', 'In einem anderen Fenster ist ein anderes Konto angemeldet. Melde dich hier neu an.');
 /** Vermerkt das Konto außen auf einer fremden Hülle; ihr Inhalt samt Prüfsumme bleibt unberührt. */ const addressed = (text: string, owner: string): string => { const h = open(text); return h.state === 'broken' ? text : JSON.stringify({ ...h.env, writer: ownerMark(owner) }); };
 /** Der Server nimmt diesen Stand grundsätzlich nicht an: Das darf keine Wahl versperren. */ const unfit = (e: unknown) => e instanceof ApiFault && /^save_(invalid|too_large|newer)$/.test(e.code);
@@ -159,7 +159,7 @@ export class Account implements AccountApi, RoomSave {
   }
   /** Der Server hat eine andere Fassung: gleicher Inhalt, stille Übernahme oder Entscheidung. */
   private async meet(brief: SaveBrief | null, quiet = false): Promise<void> {
-    const h = this.host!; let s: { rev: number; text: string }, theirs: ProfileSave; try { s = await this.load(); theirs = importText(s.text).profile; } catch (e) { if (e instanceof NewerSaveError) { this.set({ sync: 'blocked' }); h.toast('Dein Stand stammt aus einer neueren Fassung. Lade die Seite neu.', 'bad'); return; } throw e; }
+    const h = this.host!; let s: { rev: number; text: string }, theirs: ProfileSave; try { s = await this.load(); theirs = importText(s.text).profile; } catch (e) { if (e instanceof NewerSaveError) { this.set({ sync: 'blocked' }); h.toast('Dein Stand stammt aus einer neueren Version des Spiels. Lade die Seite neu.', 'bad'); return; } throw e; }
     const mine = contentSum(h.profile), sum = contentSum(theirs);
     if (mine === sum) { this.note = { ...this.note, base: s.rev, sum: mine, at: Date.now(), sent: undefined, back: undefined, line: this.line }; this.trusted = true; this.sentFull = ''; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at }); return; }
     // Wurde inzwischen eine Sicherung zurückgespielt, kann der hiesige Stand der neuere sein, auch wenn hier nichts offen ist: dann nie still übernehmen
@@ -210,7 +210,7 @@ export class Account implements AccountApi, RoomSave {
     else { this.set({ sync: 'offline' }); if (this.open(this.latest)) this.plan(true, Math.max((f.retryAfter ?? 0) * 1000, this.d.retry ?? 30_000)); } return f;
   }
   async syncNow(quiet = false): Promise<AccountResult> {
-    if (!this.owner || !this.host || this.s.status === 'expired') return { ok: false, code: 'unauthorized', message: this.owner ? 'Deine Anmeldung ist erloschen. Melde dich neu an.' : 'Du bist nicht angemeldet.' }; await this.host.flush(); if (this.stale) return { ok: false, code: 'save_conflict', message: 'In einem anderen Fenster wurde weitergespielt. Entscheide zuerst, wo es weitergeht.' };
+    if (!this.owner || !this.host || this.s.status === 'expired') return { ok: false, code: 'unauthorized', message: this.owner ? 'Deine Anmeldung ist abgelaufen. Melde dich neu an.' : 'Du bist nicht angemeldet.' }; await this.host.flush(); if (this.stale) return { ok: false, code: 'save_conflict', message: 'In einem anderen Fenster wurde weitergespielt. Entscheide zuerst, wo es weitergeht.' };
     if (this.s.sync === 'blocked') this.s.sync = 'pending'; if (!this.settled && !this.s.choice) await this.connect(quiet); const f = await this.exclusive(() => this.send('client')); return f ?? { ok: true };
   }
 
@@ -228,7 +228,7 @@ export class Account implements AccountApi, RoomSave {
 
   // ---------------------------------------------------------------- Anmelden
   private async sign<T extends { account: AccountInfo }>(ask: () => Promise<T>): Promise<AccountResult<Omit<T, 'account'>>> {
-    if (this.host && !this.host.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' };
+    if (this.host && !this.host.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst dein laufendes Spiel.' };
     this.turn++; try { const { account, ...rest } = await ask(); this.turn++; this.write(BYE, null); this.later = null; try { await this.enter(account); } catch (e) { this.trouble(e); } return { ok: true, ...rest } as AccountResult<Omit<T, 'account'>>; } catch (e) { return failed(e); }
   }
   register(name: string, password: string) { return this.sign(() => this.d.api.call('POST register', { name, password })); }
@@ -242,7 +242,7 @@ export class Account implements AccountApi, RoomSave {
   /** Erloschene Anmeldung: ohne Konto weiterspielen. Der Stand wird Gaststand, der frühere liegt bei den Sicherungen. Die Ablage des Kontos bleibt, falls es das Konto noch gibt. */
   async playAsGuest(): Promise<AccountResult> {
     const id = this.owner, h = this.host; if (!id || !h) return { ok: true }; if (this.s.status !== 'expired') return { ok: false, code: 'invalid_request', message: 'Du bist noch angemeldet. Melde dich zuerst ab.' }; h.leave?.(); await h.flush();
-    if (h.profile.characters.length) { if (!(await this.asGuest(h.profile))) return { ok: false, code: 'internal', message: 'Dein Stand lässt sich auf diesem Gerät gerade nicht umziehen. Er bleibt, wo er ist.' }; this.note.asked = false; this.writeNote(); /* beim nächsten Anmelden wieder anbieten */ await this.toGuest(true); } else await this.toGuest(); return { ok: true };
+    if (h.profile.characters.length) { if (!(await this.asGuest(h.profile))) return { ok: false, code: 'internal', message: 'Dein Spielstand lässt sich gerade nicht vom Konto lösen. Es bleibt alles, wie es ist.' }; this.note.asked = false; this.writeNote(); /* beim nächsten Anmelden wieder anbieten */ await this.toGuest(true); } else await this.toGuest(); return { ok: true };
   }
   /** `own`: Der laufende Stand ist der Gaststand (schon geschrieben, siehe `asGuest`); sonst gilt der, der auf dem Gerät liegt */
   private async toGuest(own = false): Promise<void> {
@@ -264,7 +264,7 @@ export class Account implements AccountApi, RoomSave {
   /** Die Anmeldung gilt nicht mehr. Fehlt noch die Antwort auf das Löschen, ist damit klar: Es gelang. */
   private async lapsed() {
     this.set({ status: 'expired', sync: 'offline' }); const id = this.owner; if (!id || !this.note.erased) return;
-    const work = async () => { if (this.owner !== id || this.s.status !== 'expired') return; await this.erase(id); this.host!.toast('Dein Konto ist gelöscht. Der Stand auf diesem Gerät bleibt.', 'info'); }; if (this.host!.idle) await work().catch((e) => console.error('Konto', e)); else this.later = work;
+    const work = async () => { if (this.owner !== id || this.s.status !== 'expired') return; await this.erase(id); this.host!.toast('Dein Konto ist gelöscht. Der Spielstand auf diesem Gerät bleibt.', 'info'); }; if (this.host!.idle) await work().catch((e) => console.error('Konto', e)); else this.later = work;
   }
   /** Meldet ab und löscht den Stand dieses Kontos vom Gerät; im Konto bleibt er. */
   async forgetDevice(): Promise<AccountResult> { const id = this.owner; if (!id) return { ok: true }; const r = await this.logout(); if (!r.ok) return r; this.write(NOTE + id, null); await this.d.forget(id); return { ok: true }; }
@@ -274,7 +274,7 @@ export class Account implements AccountApi, RoomSave {
   async devices() { try { return { ok: true as const, devices: await this.mine(() => this.d.api.call('GET devices')) }; } catch (e) { return this.asked(e); } }
   async versions() { try { return { ok: true as const, versions: await this.mine(() => this.d.api.call('GET saves')) }; } catch (e) { return this.asked(e); } }
   async restoreVersion(rev: number): Promise<AccountResult> {
-    this.host?.leave?.(); if (this.host && !this.host.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' }; const r = await this.syncNow(); if (!r.ok) return r; // der jetzige Stand liegt danach als Fassung im Konto
+    this.host?.leave?.(); if (this.host && !this.host.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst dein laufendes Spiel.' }; const r = await this.syncNow(); if (!r.ok) return r; // der jetzige Stand liegt danach als Fassung im Konto
     try { await this.exclusive(async () => {
       const { text } = await this.load(rev), sum = contentSum(importText(text).profile); this.note.back = sum; this.sending(sum); // geht nur die Antwort verloren, ist der zurückgeholte Stand kein fremder
       const { rev: now } = await this.d.api.call('POST saves/restore', { rev, base: this.note.base, account: this.owner! }); await this.take({ rev: now, text });
@@ -294,7 +294,7 @@ export class Account implements AccountApi, RoomSave {
   private dropMoved() { this.moved = null; this.write(MOVE, null); }
   private markAsked() { this.note.asked = true; this.writeNote(); }
   async choose(pick: 'local' | 'server' | 'later'): Promise<AccountResult> {
-    const c: SaveChoice | null = this.s.choice, h = this.host; if (!c || !h) return { ok: false, code: 'not_found', message: 'Es gibt nichts zu entscheiden.' }; if (!h.idle && c.kind !== 'conflict') return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' };
+    const c: SaveChoice | null = this.s.choice, h = this.host; if (!c || !h) return { ok: false, code: 'not_found', message: 'Es gibt nichts zu entscheiden.' }; if (!h.idle && c.kind !== 'conflict') return { ok: false, code: 'invalid_request', message: 'Beende zuerst dein laufendes Spiel.' };
     if (c.kind === 'conflict') { if (pick === 'later') return CONFLICT; await h.flush(); try { return (await this.exclusive(() => this.decide(pick))) ?? { ok: true }; } catch (e) { return this.asked(e); } }
     let again = false; const text = c.kind === 'transfer' ? this.moved! : seal(this.guest!, 1, 'gast', this.guest!.updatedAt);
     try {
@@ -317,7 +317,7 @@ export class Account implements AccountApi, RoomSave {
   private async decide(pick: 'local' | 'server'): Promise<Fail | null> {
     const h = this.host!, r = this.rival!, p = h.profile, s = this.snap(p, contentSum(p));
     if (pick === 'local') { this.latest = s; this.sending(s.sum); let rev: number; try { ({ rev } = await this.d.api.store(r.rev, 'resolve', s.text)); } catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { this.set({ choice: null }); await this.meet(e.server ?? null); return this.s.choice ? CONFLICT : null; } throw e; } this.rival = null; this.s.choice = null; this.confirmed(rev, s); return null; } // `latest` nicht zurücksetzen: Währenddessen kann weitergespielt worden sein
-    if (!h.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' }; const l = await this.load(); /* erst laden: Jeder gescheiterte Versuch legte sonst eine weitere Fassung an */ let kept = true; await this.d.api.keep(s.text).catch((e) => { if (!unfit(e)) throw e; kept = false; }); this.s.choice = null; await this.take(l); if (!kept) h.toast('Den bisherigen Stand nimmt der Server nicht an. Er liegt nur bei den Sicherungen dieses Geräts.', 'info'); return null;
+    if (!h.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst dein laufendes Spiel.' }; const l = await this.load(); /* erst laden: Jeder gescheiterte Versuch legte sonst eine weitere Fassung an */ let kept = true; await this.d.api.keep(s.text).catch((e) => { if (!unfit(e)) throw e; kept = false; }); this.s.choice = null; await this.take(l); if (!kept) h.toast('Den bisherigen Stand nimmt der Server nicht an. Er liegt nur auf diesem Gerät unter „Frühere Spielstände“.', 'info'); return null;
   }
 
   // ---------------------------------------------------------------- Kleinkram
