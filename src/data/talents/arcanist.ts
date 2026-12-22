@@ -24,7 +24,7 @@ spec('arcanist', { id: 'a_frost', name: 'Frost', desc: 'Einfrieren, zerschmetter
   { id: 'a_frost_skin', name: 'Eishaut', row: 3, col: 1, kind: 'upgrade', max: 2, requires: ['a_frost_nova'], text: 'Für jeden Gegner, den du einfrierst, erhältst du 5 s lang einen Schild über {0} % deines maximalen Lebens.', fx: [['a_ice_skin', 3]] },
   { id: 'a_frost_echo', name: 'Nachhall', row: 4, col: 0, kind: 'upgrade', max: 2, requires: ['a_frost_nova'], text: 'Nach 2 s bricht an derselben Stelle eine zweite Frostnova mit {0} % ihres Schadens hervor und unterkühlt mit zwei Stapeln.', fx: [['a_nova_echo', 40]] },
   { id: 'a_frost_syn', name: 'Splitterregen', row: 5, col: 2, kind: 'synergy', requires: ['a_frost_brittle'], text: 'Zerschmettern und Dampfstoß richten {0} % mehr Schaden an.', fx: [['syn_shatter', 40], ['syn_steam_burst', 40]] },
-  { id: 'a_frost_key', name: 'Endloser Winter', row: 6, col: 1, kind: 'keystone', requires: ['a_frost_skin'], text: 'Zerschmetterst du einen Gegner, allein oder gemeinsam mit deinem Partner, oder tötest du einen Eingefrorenen, gefrieren alle Gegner im Umkreis von 4 m für {0} s.', fx: [['a_endless_winter', 1.5]] },
+  { id: 'a_frost_key', name: 'Endloser Winter', row: 6, col: 1, kind: 'keystone', requires: ['a_frost_skin'], text: 'Zerschmetterst du einen Gegner, allein oder gemeinsam mit einem Gefährten, oder tötest du einen Eingefrorenen, gefrieren alle Gegner im Umkreis von 4 m für {0} s.', fx: [['a_endless_winter', 1.5]] },
 ]);
 
 spec('arcanist', { id: 'a_leere', name: 'Leere', desc: 'Sog, Blitz und arkane Wucht. Wer oft wirkt, wirkt stärker.' }, [

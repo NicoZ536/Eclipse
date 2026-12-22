@@ -16,7 +16,7 @@ export function viewActor(s: GameSession): Actor | undefined {
 
 /** Alle Figuren der Welt: anlegen, bewegen, entfernen, Trefferstopp der Darstellung und schrittweises Vorladen. */
 export class FigureStage {
-  readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); private seen = new Set<number>(); private queue: Generator<string> | null = null; private tick = 0;
+  readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); private seen = new Set<number>(); private queue: Generator<string> | null = null; private tick = 0; /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0;
   constructor(private scene: THREE.Scene, private u: WorldUniforms, private q: () => QualitySettings) {}
   hitstop(ids: number[], sec: number) { for (const i of ids) this.stops.set(i, Math.max(sec, this.stops.get(i) ?? 0)); }
   clear() { for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.stops.clear(); this.queue = null; }
@@ -30,13 +30,17 @@ export class FigureStage {
     if (!this.queue || this.tick++ % 4) return; const t = performance.now();
     while (performance.now() - t < 5) if (this.queue.next().done) { this.queue = null; return; }
   }
+  /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */
+  private nearestMate(s: GameSession, view: Actor): number {
+    let id = 0, bd = Infinity; for (const a of s.state.actors) { if (a.kind !== 'player' || a.dead || a === view) continue; const d = Math.hypot(a.x - view.x, a.z - view.z) - (a.id === this.mateId ? 1.5 : 0); if (d < bd) { bd = d; id = a.id; } } return id;
+  }
   sync(s: GameSession, dt: number) {
-    const { seen, figs, u } = this, al = s.alpha, view = viewActor(s); let mate = false; seen.clear();
+    const { seen, figs, u } = this, al = s.alpha, view = viewActor(s); let mate = false; seen.clear(); this.mateId = view ? this.nearestMate(s, view) : 0;
     for (const a of s.state.actors) {
       seen.add(a.id); let f = figs.get(a.id); if (!f) { f = createFigure(a, this.q()); figs.set(a.id, f); this.scene.add(f.root); }
       const st = this.stops.get(a.id) ?? 0; if (st > 0) st - dt > 0 ? this.stops.set(a.id, st - dt) : this.stops.delete(a.id);
       const x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al); f.root.position.set(x, a.y, z); f.root.rotation.y = lerpAngle(a.pf, a.facing, al); f.update(a, st > 0 ? dt * 0.06 : dt, s);
-      if (a === view) u.uHero.value.set(x, 0, z); else if (a.kind === 'player' && !a.dead && !mate) { mate = true; u.uHero2.value.set(x, 0, z); }
+      if (a === view) u.uHero.value.set(x, 0, z); else if (a.id === this.mateId) { mate = true; u.uHero2.value.set(x, 0, z); }
     }
     if (!mate) u.uHero2.value.set(1e4, 0, 1e4); for (const [id, f] of figs) if (!seen.has(id)) { this.scene.remove(f.root); f.dispose(); figs.delete(id); this.stops.delete(id); }
     this.preloadStep();

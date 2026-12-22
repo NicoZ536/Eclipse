@@ -1,0 +1,14 @@
+# ROGUE DUO – ECLIPSE: als „.htaccess“ in einen sonst leeren Ordner @BASIS@/ der Webseite legen. Kein Neuladen des Webservers nötig.
+# Geht nur, wenn die Seite Dateien aus diesem Ordner ausliefert. Leitet sie im vHost alles an ein anderes Programm weiter, hilft nur vhost.conf.
+# Braucht mod_rewrite, mod_proxy, mod_proxy_http, mod_proxy_wstunnel und „AllowOverride FileInfo“ (oder All).
+# Für die kleingeschriebene Adresse daneben einen zweiten Ordner anlegen und dort htaccess-klein als „.htaccess“ ablegen.
+RewriteEngine On
+RewriteBase @BASIS@/
+# Zu HTTPS, außer ein Webserver davor hat die Verschlüsselung schon abgenommen (sonst liefe es im Kreis)
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=302,L]
+# Raumverbindung (WebSocket); der Dienst sendet alle 20 s ein Lebenszeichen
+RewriteCond %{HTTP:Upgrade} =websocket [NC]
+RewriteRule ^(api/raum)$ ws://127.0.0.1:@PORT@@BASIS@/$1 [P,L]
+RewriteRule ^(.*)$ http://127.0.0.1:@PORT@@BASIS@/$1 [P,L]

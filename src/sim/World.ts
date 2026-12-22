@@ -1,3 +1,4 @@
+import { COMPANION_IDS } from '../contracts/ids';
 import type { ClassId, CompanionId, EliteModId, EnemyId, StatusId, SummonId, Element } from '../contracts/ids';
 import type {
   Actor, DialogSpec, GameCommand, Intent, Interactable, LevelMap, MapSpec, Pickup, PlayerInput, PlayerSetup, Projectile, RunPlayerLoot,
@@ -11,6 +12,7 @@ import { ActorGrid } from './spatial';
 import { moveActors, isFree, pathClear } from './movement';
 import { generateLevel } from './world/generator';
 import { updateDirector, initDirector, scaleEnemy } from './world/director';
+import { rescaleParty } from './world/leave';
 import { updateInteractables } from './world/interactables';
 import { controlPlayers } from './combat/control';
 import { runAI } from './ai';
@@ -22,6 +24,7 @@ import { updateZones } from './combat/zones';
 import { updateDowned } from './combat/downed';
 import { updateEffects, recomputeStats } from './combat/effects';
 import { updatePickups } from './loot';
+import { takeSetup } from './intake';
 
 export const emptyInput = (): PlayerInput => ({ seq: 0, mx: 0, mz: 0, aimX: 0, aimZ: 0, buttons: 0, targetId: 0 });
 export const emptyIntent = (): Intent => ({ mx: 0, mz: 0, speed: 1, face: null, aimX: 0, aimZ: 0, targetId: 0, cast: null, dodge: false, guard: false, sprint: false });
@@ -105,6 +108,12 @@ export class World {
     let removed = false;
     for (const a of s.actors) if (a.dead) { a.deadT += dt; if (a.deadT > (a.boss ? 8 : 3) && a.kind !== 'player' && a.kind !== 'companion') { this.byId.delete(a.id); removed = true; } }
     if (removed) s.actors = s.actors.filter((a) => this.byId.has(a.id));
+    if (s.tick % 600 === 0) this.forget();
+  }
+  /** Eingaben Gegangener und Bedrohung durch längst Verschwundene (Geister). Verklungene Reste ändern keine Summe mehr; Puppen hegen keinen Groll, bei ihnen klingt nichts ab. */
+  private forget() {
+    for (const id of this.inputs.keys()) if (!this.byId.has(id)) this.inputs.delete(id);
+    for (const a of this.state.actors) { const t = a.mem.threat as Record<string, number> | undefined; for (const k in t) if (!this.byId.has(+k) && (t[k]! < 1e-17 || a.defId === 'training_dummy')) delete t[k]; }
   }
 
   drain(): SimEvent[] { const e = this.events; this.events = []; return e; }
@@ -131,8 +140,10 @@ export class World {
     return a;
   }
 
-  addPlayer(setup: PlayerSetup): Actor {
-    const at = this.freeSpot(this.map.spawn.x + this.players.length * 1.4, this.map.spawn.z, 0.5);
+  addPlayer(raw: PlayerSetup): Actor {
+    const setup = takeSetup(raw);
+    // Zwei Reihen zu zwei, die zweite hinter der ersten
+    const k = this.players.length, back = Math.floor(k / 2) * (Math.cos(this.map.spawn.facing) > 0 ? -1.4 : 1.4), at = this.freeSpot(this.map.spawn.x + (k % 2) * 1.4, this.map.spawn.z + back, 0.5);
     const a = this.make({ kind: 'player', team: 'heroes', defId: setup.classId as ClassId, name: setup.name, level: setup.level, stats: structuredClone(setup.stats), setup, look: setup.look, potions: setup.potions, x: at.x, z: at.z, facing: this.map.spawn.facing, maxPoise: 60, poise: 60 });
     this.inputs.set(a.id, emptyInput());
     this.lootOf(a.id); this.state.run.boons[a.id] = [];
@@ -140,15 +151,34 @@ export class World {
     return a;
   }
   /** Übernimmt geänderte Ausrüstung/Talente eines Spielers, Lebensanteil bleibt erhalten. */
-  updateSetup(playerId: number, setup: PlayerSetup) {
-    const a = this.actor(playerId); if (!a || a.kind !== 'player') return;
+  updateSetup(playerId: number, raw: PlayerSetup) {
+    const a = this.actor(playerId); if (!a || a.kind !== 'player' || !raw || typeof raw !== 'object') return;
+    const setup = takeSetup(raw, a.setup!.classId);
     const frac = a.hp / a.stats.maxHp;
     a.setup = setup; a.look = setup.look; a.level = setup.level; a.name = setup.name; a.defId = setup.classId;
     if (this.state.run.phase === 'hub') a.potions = setup.potions;
     recomputeStats(this, a);
     a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * frac) : 0; a.energy = Math.min(a.energy, a.stats.maxEnergy); a.stamina = Math.min(a.stamina, a.stats.maxStamina);
   }
-  removeActor(id: number) { this.closeDialogs(id); this.byId.delete(id); this.inputs.delete(id); this.state.actors = this.state.actors.filter((a) => a.id !== id); }
+  /**
+   * Ein Platz wurde endgültig frei (Mitspieler gegangen oder Frist abgelaufen). Lauf und Boss richten sich sofort nach den Verbliebenen;
+   * bleibt nur einer, stößt `companion` zu ihm (die Wahl aus dessen Stand).
+   */
+  playerLeft(id: number, companion?: CompanionId): Actor | null {
+    this.removeActor(id); const left = this.players, o = left[0];
+    if (!companion || left.length !== 1 || !o || this.state.actors.some((a) => a.kind === 'companion' && !a.dead)) return null;
+    const p = this.state.run.phase; return p === 'victory' || p === 'failed' ? null : this.addCompanion(o.id, Companions.find(companion) ? companion : COMPANION_IDS[0]!, o.level);
+  }
+  removeActor(id: number) {
+    const from = this.players.length; this.dropActor(id); const to = this.players.length; if (to && to < from) rescaleParty(this, from, to);
+  }
+  private dropActor(id: number) {
+    this.closeDialogs(id); this.byId.delete(id); this.inputs.delete(id); this.state.actors = this.state.actors.filter((a) => a.id !== id);
+    // Akteur-IDs kehren nie wieder. Funde und Segen eines Laufs bleiben für die Abrechnung, in der Zuflucht gibt es keine.
+    for (const k of ['dialogLines', 'pings', 'story', 'storyBefore', 'pity']) delete this.mem[k]?.[id];
+    for (const k in this.mem.talkTurn) if (k.startsWith(`${id}:`)) delete this.mem.talkTurn[k];
+    if (this.state.run.phase === 'hub') { delete this.state.run.loot[id]; delete this.state.run.boons[id]; }
+  }
 
   addCompanion(ownerId: number, companionId: CompanionId, level: number): Actor {
     const d = Companions.get(companionId); const o = this.actor(ownerId);
@@ -252,15 +282,17 @@ export class World {
     for (const [key, d] of Object.entries(all)) if (playerId === undefined || d.playerId === playerId) { delete all[key]; this.emit({ type: 'dialogClose', playerId: d.playerId, id: d.dialog.id }); }
   }
   command(playerId: number, c: GameCommand) {
+    // Kommt ungeprüft vom Mitspieler, auch noch für eben Gegangene.
+    if (!c || typeof c !== 'object' || this.actor(playerId)?.kind !== 'player') return;
     if (c.cmd === 'setup') this.updateSetup(playerId, c.setup);
     else if (c.cmd === 'ping') {
-      // Kommt ungeprüft vom Mitspieler: nur echte Zahlen, innerhalb der Karte, höchstens alle 0,3 s.
+      // Nur echte Zahlen, innerhalb der Karte, höchstens alle 0,3 s.
       if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) return;
       const last = (this.mem.pings ??= {}) as Record<number, number>, now = this.state.time; if (now - (last[playerId] ?? -1) < 0.3) return; last[playerId] = now;
       this.emit({ type: 'ping', playerId, x: clamp(c.x, 0, this.map.w), z: clamp(c.z, 0, this.map.h) });
     }
     else if (c.cmd === 'abandon') this.endRun(false);
-    else {
+    else if (c.cmd === 'dialog' && typeof c.dialogId === 'string' && typeof c.option === 'string') {
       const ph = this.state.run.phase; if (ph !== 'hub' && ph !== 'active') return; // nach Laufende ändert keine späte Antwort mehr das Ergebnis
       const key = `${playerId}:${c.dialogId}`; const d = this.mem.dialogs?.[key];
       if (!d || !(d.options.includes(c.option) || c.option === 'close')) return;

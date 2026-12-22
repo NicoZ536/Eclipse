@@ -1,7 +1,7 @@
 import { SURF } from '../../geo/Geo';
 import { ico, lathe, tube, type V3 } from '../../geo/Part';
 import type { Kit } from '../kit';
-import { barrel, beam, coals, dais, DYE, fire, group, ivy, palette, pole, post, shield, slab, stack, standard, tinted, weaponRack, weeds, type Pal } from './parts';
+import { barrel, beam, coals, dais, DYE, fire, group, ivy, palette, pole, post, shield, slab, stack, standard, tinted, weaponRack, weeds, threshold, type Pal } from './parts';
 import { shingles, spun } from './surface';
 
 const STRAW = { c: '#d8bc78', lo: '#8a6c38', surf: SURF.leaf, vary: 0.3, edge: 0.2 };
@@ -30,6 +30,7 @@ function bastion(k: Kit, x: number, z: number, pal: Pal, v: number) {
 
 export function buildTraining(k: Kit, v: number) {
   const pal = palette(k, v), R = 2.78, sq = 0.86, zc = -0.05, lapis = ['#6a6a72', '#5e6472', DYE.slate, '#4a5672'][v]!;
+  threshold(k, 0, 3.5, 0, 'sword', pal, v);
   // ---- Sandplatz mit Steineinfassung und Kreislinien
   dais(k, 2.9, 0.16, -0.03, v > 1 ? pal.trim : pal.stoneB, 22, { sq, z: zc + 0.05, inner: 2.45, miss: [0.4, 0.15, 0, 0][v], tilt: v ? 0.015 : 0.04 }); k.add(lathe([[2.5, 0.02], [2.46, 0.09], [1.6, 0.1], [0.01, 0.1]], 22, 0, false).scale(1, 1, sq).rough(v ? 0.015 : 0.04, 1.6, 4).move(0, 0, zc + 0.05), { c: ['#8f8672', '#b09c78', '#c9b286', '#d8c090'][v]!, lo: '#8a7552', vary: 0.05 });
   if (v > 1) { for (const r of v > 2 ? [1.7, 1.52] : [1.6]) k.add(tube(Array.from({ length: 25 }, (_, i) => [Math.sin(i * 0.2618) * r, 0.12, Math.cos(i * 0.2618) * r * sq + zc + 0.1] as V3), [0.035], 3), v > 2 ? pal.gold : pal.trim); }

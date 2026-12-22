@@ -4,8 +4,9 @@ import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, 
 import type { ApiErrorCode, DeviceInfo, RoomPhase, SaveBrief, SaveVersion } from './net';
 import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
 
+/** solo: im Browser gerechnet · client: Welt eines Raums, für alle Spieler gleich; wer führt, sagt nur LobbyState.role · host: @deprecated kommt nicht mehr vor */
 export type SessionRole = 'solo' | 'host' | 'client';
-/** Laufende Welt – lokal simuliert oder vom Host repliziert. Rendering und UI kennen nur diese Sicht. */
+/** Laufende Welt – lokal simuliert oder vom Spielserver übertragen. Rendering und UI kennen nur diese Sicht. */
 export interface GameSession {
   readonly role: SessionRole;
   readonly state: WorldState; readonly map: LevelMap;
@@ -19,14 +20,13 @@ export interface GameSession {
 
 export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'lobby' | 'game' | 'result';
 export type NetStatus = 'offline' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
-export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3, 0 = Host; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean }
+export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean }
 /** Höchstens vier Spieler je Raum, jede Klasse nur einmal */ export const MAX_PLAYERS = 4;
 export interface LobbyState {
-  status: NetStatus; role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
+  status: NetStatus; /** host = Raumleitung */ role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
   /** Wo der Raum gerade steht; null = kein Raum */ phase?: RoomPhase | null; /** Gebiet der laufenden Expedition (phase 'run'), für „Die anderen sind in …“ */ region?: RegionId | null; /** Der Server erneuert sich gleich: Aufbruch gesperrt */ draining?: boolean;
-  /** @deprecated Direktverbindung per Kopiertext, entfällt mit dem Spielserver */ manual: { offer: string; answer: string } | null;
   /** Hinweis zum laufenden Verbindungsaufbau; kein Fehler, es geht von selbst weiter */ note?: string | null;
-  /** Gast: Die eigene Klasse ist im Raum schon vergeben. `taken` nennt die belegten Klassen; weiter mit AppApi.coopHero() */ needClass?: { taken: ClassId[] } | null;
+  /** Die eigene Klasse ist im Raum schon vergeben. `taken` nennt die belegten Klassen; weiter mit AppApi.coopHero() */ needClass?: { taken: ClassId[] } | null;
 }
 
 // ---------------------------------------------------------------- Konto
@@ -55,11 +55,20 @@ export interface AccountApi {
   newRecoveryCode(password: string): Promise<AccountResult<{ recoveryCode: string }>>;
   /** Löscht Konto und Serverstände; der Stand dieses Geräts bleibt als Gaststand */ deleteAccount(password: string): Promise<AccountResult>;
   devices(): Promise<AccountResult<{ devices: DeviceInfo[] }>>;
+  /** Abmelden und den Stand dieses Kontos vom Gerät nehmen (fremdes oder geteiltes Gerät). Geht nur, wenn alles übertragen ist. */ forgetDevice?(): Promise<AccountResult>;
   /** Offene Entscheidung treffen. `later` gibt es nur bei adopt und transfer: Es gilt der Kontostand, der andere bleibt auf dem Gerät. */ choose(pick: 'local' | 'server' | 'later'): Promise<AccountResult>;
   /** Übernahme des Gaststands dieses Geräts erneut anbieten; false = es gibt keinen */ offerLocal(): boolean;
   syncNow(): Promise<AccountResult>;
   /** Ältere Fassungen auf dem Server */ versions(): Promise<AccountResult<{ versions: SaveVersion[] }>>;
   restoreVersion(rev: number): Promise<AccountResult>;
+}
+
+/** Störungen, die der Spieler sehen muss, solange sie bestehen. */
+export interface SystemState {
+  /** Das Gerät hat dem Spiel das 3D-Bild entzogen (WebGL-Kontextverlust) */ lost: boolean;
+  /** In einem anderen Fenster wurde weitergespielt; hier wird bis zur Entscheidung nichts gespeichert */ conflict: boolean;
+  /** Der Fortschritt liegt nicht sicher auf dem Gerät: Grund, sonst null */ saveError: string | null;
+  /** Unterbrochene Expedition, die beim Laden abgerechnet wurde */ recovered: { hero: string; summary: RunSummary } | null;
 }
 
 /** Einziger Zugang der UI zum Spiel. */
@@ -70,7 +79,7 @@ export interface AppApi {
   /** Einladungscode aus dem aufgerufenen Link; joinCoop() löscht ihn */ readonly invite: string | null;
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
-  /** Betritt die Heimatbasis mit dem aktiven Charakter (solo oder als Host) */ enterHub(): void;
+  /** Betritt die Heimatbasis mit dem aktiven Charakter (solo); als Raumleitung führt er alle Bereiten dorthin */ enterHub(): void;
   startExpedition(region: RegionId, difficulty: DifficultyId): ActionResult;
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
   setCompanion(id: CompanionId): void;
@@ -83,16 +92,19 @@ export interface AppApi {
   /** Wie sicher der Browser den Stand aufbewahrt */ storage(): StorageState;
   // Koop
   hostCoop(): void; joinCoop(code: string): void;
-  /** @deprecated entfällt mit dem Spielserver */ hostManual(): void; /** @deprecated */ joinManual(offer: string): void; /** @deprecated */ acceptManual(answer: string): void;
   /** Leitung: einen Mitspieler aus dem Raum entfernen */ kickPlayer(slot: number): ActionResult;
   setReady(v: boolean): void; leaveCoop(): void;
-  /** Noch nicht gesehene Abrechnungen aus Mehrspielerläufen: `summary` zeigt die vorderste, `left` zählt die weiteren, `next()` hakt sie ab und legt die nächste nach (ohne weitere: zurück zum vorigen Bildschirm) */ readonly receipts?: { readonly left: number; next(): void } | null;
+  /** Noch nicht gesehene Abrechnungen aus Mehrspielerläufen: `summary` zeigt die vorderste, `left` zählt die weiteren, `next()` hakt sie ab und legt die nächste nach (ohne weitere: zurück zum vorigen Bildschirm) */ readonly moreReceipts?: { readonly left: number; next(): void } | null;
   /** Im Raum mit einem anderen eigenen Charakter spielen (nur vor dem Aufbruch); lehnt belegte Klassen ab */ coopHero(characterId: string): ActionResult;
+  // Störungen
+  readonly system: SystemState; /** Kein zweiter Mensch in dieser Welt: Sie darf anhalten */ readonly alone: boolean;
+  /** Sichert und lädt die Seite neu; bei einem Konflikt gilt der Stand des anderen Fensters */ reload(): Promise<void>;
+  /** Bei einem Konflikt: Der Stand dieses Fensters gilt, der andere bleibt als Sicherung */ takeOver(): void; /** Meldung über die abgerechnete Expedition gelesen */ dismissRecovered(): void;
   /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
 export interface AppEvents {
-  screen: ScreenId; profile: void; settings: void; lobby: void; /** Konto, Abgleich oder offene Entscheidung verändert */ account: void; session: GameSession | null; paused: boolean;
+  screen: ScreenId; profile: void; settings: void; lobby: void; /** Konto, Abgleich oder offene Entscheidung verändert */ account: void; session: GameSession | null; paused: boolean; system: SystemState;
   /** alle Simulationsereignisse des Frames */ sim: SimEvent; dialog: DialogSpec; panel: PanelId; toast: { text: string; tone: 'info' | 'good' | 'bad' | 'epic' };
   /** je gerendertem Bild, für HUD */ frame: { dt: number };
 }
@@ -112,6 +124,7 @@ export interface RenderApi {
   rotateCamera(delta: number): void; zoomCamera(delta: number): void;
   /** Zuschauen nach dem eigenen Tod: Akteur-ID des Mitspielers, dem die Kamera folgt; null = von selbst wählen. Fehlt die Funktion, bietet die Oberfläche kein Wechseln an. */ watch?(actorId: number | null): void;
   readonly perf: PerfInfo;
+  /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
 export interface InputApi {
   /** Eingabe für diesen Frame, in Weltkoordinaten */ sample(session: GameSession, render: RenderApi): PlayerInput;
@@ -126,4 +139,4 @@ export interface InputApi {
   /** Belegung der eigenen Figur; nötig, wo der übertragene Akteur kein `setup` trägt (Koop-Gast) */ setKit?(kit: { abilities: [string, string, string, string]; ultimate: string; special: string | null; weapon?: WeaponType } | null): void;
 }
 /** Audio reagiert ausschließlich auf Ereignisse und Zustand. */
-export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSession): void; update(session: GameSession | null, screen: ScreenId, dt: number): void; ui(sound: 'click' | 'hover' | 'open' | 'close' | 'equip' | 'error' | 'success' | 'levelup'): void; applySettings(s: SettingsSave): void }
+export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSession): void; update(session: GameSession | null, screen: ScreenId, dt: number): void; ui(sound: 'click' | 'hover' | 'open' | 'close' | 'equip' | 'error' | 'success' | 'levelup' | 'forge' | 'trade'): void; applySettings(s: SettingsSave): void }

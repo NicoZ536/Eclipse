@@ -3,18 +3,35 @@ import type { Element, SummonId } from '../../contracts/ids';
 import type { Actor, Projectile, Zone } from '../../contracts/sim';
 import type { AbilityCtx, StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
-import { angleDiff, angleTo, dist } from '../../core/math';
+import { angleDiff, angleTo, dist, dist2 } from '../../core/math';
 import { lineClear } from '../movement';
 import { wallBetween } from './shapes';
 import { fv } from './effects';
 import type { DamageSpec } from './damage';
+import { isGroup } from '../party';
 
-/** Der andere Held: Mitspieler vor Begleiter, auch gefallen, aber nicht endgültig tot. Läuft je Treffer, daher ohne Zwischenlisten. */
+/** Der nächste Mitstreiter: kampffähige Mitspieler vor Gefallenen und Getrennten, Mitspieler vor Begleiter; nie endgültig Tote. Läuft je Treffer, daher ohne Zwischenlisten. */
 export function partnerOf(w: World, a: Actor): Actor | null {
-  let mate: Actor | null = null;
-  for (const h of w.state.actors) { if (h.id === a.id || h.dead) continue; if (h.kind === 'player') return h; if (h.kind === 'companion') mate ??= h; }
-  return mate;
+  let mate: Actor | null = null, helper: Actor | null = null, bd = Infinity;
+  for (const h of w.state.actors) {
+    if (h.id === a.id || h.dead) continue; if (h.kind === 'companion') { helper ??= h; continue; } if (h.kind !== 'player') continue;
+    const d = dist2(a.x, a.z, h.x, h.z) + (h.downed || h.mem.absent ? 1e8 : 0); if (d < bd) { bd = d; mate = h; }
+  }
+  return mate ?? helper;
 }
+/** Getrennte sind unverwundbar und handeln nicht: In der Gruppe zieht keiner von ihnen Hilfe an, die ein Anwesender braucht. */
+export const away = (w: World, h: Actor) => !!h.mem.absent && isGroup(w);
+/** Der am stärksten verletzte kampffähige Mitstreiter in Reichweite, bei Gleichstand der nächste. */
+export function woundedMate(w: World, a: Actor, r: number): Actor | null {
+  let best: Actor | null = null, bf = Infinity, bd = Infinity;
+  for (const h of w.state.actors) {
+    if (h.kind !== 'player' || h.id === a.id || !w.isAlive(h) || away(w, h)) continue; const d = dist(a.x, a.z, h.x, h.z), f = h.hp / h.stats.maxHp; if (d > r) continue;
+    if (f < bf - 1e-6 || (f <= bf + 1e-6 && d < bd)) { best = h; bf = f; bd = d; }
+  }
+  if (best) return best; const p = partnerOf(w, a); return p?.kind === 'companion' && w.isAlive(p) && dist(a.x, a.z, p.x, p.z) <= r ? p : null;
+}
+/** Anteil je Kopf, wenn eine Wirkung alle Helden im Umkreis erreicht: Sie ist für zwei bemessen. Getrennte zählen nicht mit. */
+export const perHead = (receivers: Actor[]) => (receivers.filter((h) => !h.mem.absent).length > 2 ? 2 / 3 : 1);
 /** Lebende Helden im Umkreis, auf Wunsch ohne `a`. */
 export const alliesNear = (w: World, a: Actor, x: number, z: number, r: number, self = true) =>
   w.query(x, z, r, (b) => b.team === a.team && (b.kind === 'player' || b.kind === 'companion') && (self || b.id !== a.id));
@@ -32,12 +49,12 @@ export function pickFoe(c: AbilityCtx, range = c.def.range): Actor | null {
     ?? w.nearest(a.x, a.z, range, (b) => inRange(b) && Math.abs(angleDiff(c.aim, angleTo(a.x, a.z, b.x, b.z))) < 0.9)
     ?? w.nearest(a.x, a.z, Math.min(range, 5), hostile);
 }
-/** Gewählter Verbündeter oder der am schwersten verletzte in Reichweite (auch der Anwender selbst). */
+/** Gewählter Verbündeter oder der am schwersten verletzte in Reichweite (auch der Anwender selbst). Das Autoziel der Steuerung kennt Getrennte nicht, daher gilt auch die Wahl nur für Anwesende. */
 export function pickAlly(c: AbilityCtx, range = c.def.range): Actor {
   const { w, a, target } = c;
-  if (target && w.isAlive(target) && target.team === a.team && target.kind !== 'summon' && dist(a.x, a.z, target.x, target.z) <= range + 1) return target;
+  if (target && w.isAlive(target) && target.team === a.team && target.kind !== 'summon' && !away(w, target) && dist(a.x, a.z, target.x, target.z) <= range + 1) return target;
   let best = a;
-  for (const h of alliesNear(w, a, a.x, a.z, range)) if (h.hp / h.stats.maxHp < best.hp / best.stats.maxHp) best = h;
+  for (const h of alliesNear(w, a, a.x, a.z, range)) if (!away(w, h) && h.hp / h.stats.maxHp < best.hp / best.stats.maxHp) best = h;
   return best;
 }
 

@@ -16,10 +16,11 @@ export const rewardScale = (w: World): number => w.mem.reward ?? 1;
 export const calm = (w: World, roomId: number) => !fightIn(w, roomId);
 
 // ------------------------------------------------------------ Dialoge
-let serial = 0;
+/** Laufende Nummer für Dialogkennungen, je Welt */
+const nextSerial = (w: World): number => (w.mem.serial = (w.mem.serial ?? 0) + 1);
 /** Stellt eine Frage im Namen eines Ereignisses; die Antwort landet in dessen `choose` ('close' = weggegangen). */
 export function ask(w: World, playerId: number, i: Interactable, d: { title?: string; speaker?: string; text: string; options: DialogOption[]; kind?: DialogSpec['kind'] }) {
-  const ev = eventDef(i.data.event)!; showDialog(w, playerId, { id: `ev_${ev.id}_${++serial % 10000}`, title: d.title ?? ev.name, speaker: d.speaker, text: d.text, kind: d.kind ?? 'choice', options: d.options }, 'event', { i: i.id });
+  const ev = eventDef(i.data.event)!; showDialog(w, playerId, { id: `ev_${ev.id}_${nextSerial(w)}`, title: d.title ?? ev.name, speaker: d.speaker, text: d.text, kind: d.kind ?? 'choice', options: d.options }, 'event', { i: i.id });
 }
 DialogHandlers.add('event', (w, pid, option, data) => { const i = w.state.interactables.find((o) => o.id === data.i), ev = i && eventDef(i.data.event); if (ev && i) ev.choose?.(w, pid, option, i); });
 export const story = (w: World, playerId: number, flag: string) => { const s = storyOf(w, playerId); if (!s.has(flag)) { s.add(flag); w.emit({ type: 'story', playerId, flag }); } };
@@ -54,9 +55,13 @@ export const drawBoons = rollBoons;
 /** Segenauswahl; ohne verfügbare Segen gibt es Essenz. */
 export function offerBoons(w: World, playerId: number, o: { n?: number; title?: string; text?: string; /** zusätzliche Ränge */ extra?: number } = {}) {
   const list = drawBoons(w, playerId, o.n ?? 3), a = w.actor(playerId); if (!a) return; if (!list.length) { dropResource(w, playerId, 'essence', 6, a.x, a.z); return; }
-  showDialog(w, playerId, { id: `boon_${++serial % 10000}`, kind: 'boon', title: o.title ?? 'Ein Segen antwortet', text: o.text ?? 'Wähle, was euch weiterträgt.', options: list.map((b) => { const r = b.rank + Math.min(o.extra ?? 0, b.maxRank - b.rank); return { id: b.id, label: r > 1 ? `${b.name} ${'I'.repeat(Math.min(3, r))}` : b.name, desc: b.desc(r), tone: b.element, icon: b.icon }; }) }, 'boon', { extra: o.extra ?? 0, list: list.map((b) => b.id) }, true);
+  showDialog(w, playerId, { id: `boon_${nextSerial(w)}`, kind: 'boon', title: o.title ?? 'Ein Segen antwortet', text: o.text ?? 'Wähle, was euch weiterträgt.', options: list.map((b) => { const r = b.rank + Math.min(o.extra ?? 0, b.maxRank - b.rank); return { id: b.id, label: r > 1 ? `${b.name} ${'I'.repeat(Math.min(3, r))}` : b.name, desc: b.desc(r), tone: b.element, icon: b.icon }; }) }, 'boon', { extra: o.extra ?? 0, list: list.map((b) => b.id) }, true);
 }
-DialogHandlers.add('boon', (w, pid, option, data) => { const id = option === 'close' ? data.list[0] : option; for (let k = 0; k <= data.extra; k++) { const b = Boons.find(id), r = w.state.run.boons[pid]?.find((h) => h.id === id)?.rank ?? 0; if (b && r < b.maxRank) grantBoon(w, pid, id); } });
+DialogHandlers.add('boon', (w, pid, option, data) => {
+  const id = option === 'close' ? data.list[0] : option; let given = 0;
+  for (let k = 0; k <= data.extra; k++) { const b = Boons.find(id), r = w.state.run.boons[pid]?.find((h) => h.id === id)?.rank ?? 0; if (b && r < b.maxRank) { grantBoon(w, pid, id); given++; } }
+  if (!given) offerBoons(w, pid, { extra: data.extra }); // ein anderes Angebot hat diesen Segen inzwischen ausgebaut: neu wählen
+});
 
 // ------------------------------------------------------------ Prüfungen
 /** Abgesperrte Wellenprüfung im Raum eines Ereignisses. */

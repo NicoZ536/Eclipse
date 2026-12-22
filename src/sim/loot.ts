@@ -6,6 +6,7 @@ import { REGION_RESOURCE } from '../contracts/ids';
 import { dist } from '../core/math';
 import { generateItem, rank } from '../data/items';
 import { DIFFICULTY } from './world/director';
+import { partyOf } from './party';
 import { Regions } from './registry';
 
 export type LootRank = 'normal' | 'elite' | 'boss';
@@ -45,21 +46,23 @@ export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; l
   const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= PITY_HARD && itemLevel >= 5 ? 'legendary' : o.min, prefer: setup.weapon });
   pity[p.id] = rank(it.rarity) >= rank('legendary') ? 0 : n + 1; return it;
 }
-function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: number) {
+/** `find` senkt alle Fundchancen: Größere Gruppen erschlagen mehr Gegner, jeder soll je Lauf etwa gleich viel finden. */
+function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: number, find = 1) {
   if (!p.setup) return; const rng = w.rng, reward = DIFFICULTY[w.state.spec.difficulty].reward, spread = 0.9 + t.items.length * 0.45, regional = regionResource(w);
-  const res = (resource: ResourceId, [a, b]: Range, chance: number, f: number) => { if (rng.chance(chance)) put(w, p, x, z, spread, { kind: 'resource', resource, amount: Math.max(1, Math.round(rng.range(a, b) * f)) }); };
+  const res = (resource: ResourceId, [a, b]: Range, chance: number, f: number) => { if (rng.chance(chance * find)) put(w, p, x, z, spread, { kind: 'resource', resource, amount: Math.max(1, Math.round(rng.range(a, b) * f)) }); };
   const growth = reward ** 0.6, wealth = 1 + (level - 1) * 0.05, matter = 1 + (level - 1) * 0.03, fine = reward ** 0.4;
   res('gold', t.gold, t.goldChance, wealth * growth * (1 + (p.setup.goldFind ?? 0))); res('essence', t.essence, t.essenceChance, matter * growth);
   res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine);
-  for (const chance of t.items) if (rng.chance(chance)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
-  if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 : t.health)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });
-  if (rng.chance(t.potion)) put(w, p, x, z, spread, { kind: 'potion', amount: 1 });
+  for (const chance of t.items) if (rng.chance(chance * find)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
+  if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 * find : t.health * find)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });
+  if (rng.chance(t.potion * find)) put(w, p, x, z, spread, { kind: 'potion', amount: 1 });
 }
 /** Wird vom Director bei jedem Gegnertod aufgerufen. Beschworenes (Schattlinge) lässt nur gelegentlich Heilung fallen. */
 export function rollDrops(w: World, enemyId: string, x: number, z: number, r: LootRank, level = areaLevel(w)) {
+  const find = r === 'normal' ? partyOf(w).reward : 1;
   for (const p of w.players) {
-    if (enemyId === 'shadeling' && r === 'normal') { if (w.rng.chance(0.05)) put(w, p, x, z, 0.8, { kind: 'health', amount: 0.08 }); }
-    else rollTable(w, p, TABLES[r], x, z, level);
+    if (enemyId === 'shadeling' && r === 'normal') { if (w.rng.chance(0.05 * find)) put(w, p, x, z, 0.8, { kind: 'health', amount: 0.08 }); }
+    else rollTable(w, p, TABLES[r], x, z, level, find);
   }
 }
 /** Truheninhalt für einen Spieler. Stufe 1 = am Weg, 2 = Abzweig/Ereignis, 3 = Geheimnis, 4 = Bosstruhe. */
@@ -73,11 +76,11 @@ function collect(w: World, a: Actor, p: Pickup) {
   else if (p.kind === 'item' && p.item) l.items.push(p.item); else if (p.resource) l.resources[p.resource] = (l.resources[p.resource] ?? 0) + p.amount;
   w.emit({ type: 'pickup', playerId: a.id, kind: p.kind, item: p.item, resource: p.resource, amount: p.amount });
 }
-/** Aufsammeln im Vorbeigehen. Nach einem Sieg geht Liegengebliebenes automatisch an seinen Besitzer. */
+/** Aufsammeln im Vorbeigehen. Nach einem Sieg geht Liegengebliebenes automatisch an seinen Besitzer. Was einem Gegangenen gehörte, sieht und nimmt niemand mehr: Es verschwindet. */
 export function updatePickups(w: World, dt: number) {
   const list = w.state.pickups; if (!list.length) return; const won = w.state.run.phase === 'victory', players = w.players; let keep = 0;
   for (const p of list) {
-    p.t += dt; let taken = false;
+    if (p.ownerId && !players.some((a) => a.id === p.ownerId)) continue; p.t += dt; let taken = false;
     if (won && (p.kind === 'item' || p.kind === 'resource')) { const a = players.find((x) => !p.ownerId || x.id === p.ownerId); if (a) { collect(w, a, p); taken = true; } }
     else if (p.t >= SETTLE) for (const a of players) {
       if (!w.isAlive(a) || (p.ownerId && p.ownerId !== a.id) || (p.kind === 'health' && a.hp >= a.stats.maxHp - 0.5)) continue; const d = dist(a.x, a.z, p.x, p.z);

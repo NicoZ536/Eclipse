@@ -4,6 +4,7 @@ import type { Actor, DialogOption, DialogSpec, Interactable } from '../../contra
 import { TAU, dist } from '../../core/math';
 import type { World } from '../../sim/World';
 import { lineClear } from '../../sim/movement';
+import { foeRoom, isGroup } from '../../sim/party';
 import { ask, calm, drawBoons, offerBoons, rewardScale, roomById, runEffect, type RunEffectId } from '../../sim/world/api';
 import { inRoom } from '../../sim/world/encounters';
 import type { PropOpts } from '../../sim/world/gen/canvas';
@@ -53,7 +54,7 @@ export function greet({ w, a, i }: Ctx, npcId: string): boolean {
 // ------------------------------------------------------------ Merker je Ereignis und Spieler
 /** Privater Speicher eines Ereignisobjekts, bei `playerId` je Spieler. Nicht synchronisiert. */
 export function memo<T extends Record<string, any> = Record<string, any>>(w: World, i: Interactable, playerId = 0): T { const all = (w.mem.events ??= {}) as Record<string, T>; return (all[`${i.id}:${playerId}`] ??= {} as T); }
-/** Dieser Spieler ist fertig; haben alle ihren Teil, ist das Ereignis verbraucht. */
+/** Dieser Spieler ist fertig; haben alle ihren Teil, ist das Ereignis verbraucht. Auch Getrennte und Verblutete zählen: Sie kehren zurück, und niemand muss auf sie warten. */
 export function finish({ w, a, i }: Ctx) { memo(w, i, a.id).done = true; if (w.players.every((p) => memo(w, i, p.id).done)) i.state = 2; }
 /** true (mit Hinweis), wenn dieser Spieler schon hatte, was ihm zusteht. */
 export function spent({ w, a, i }: Ctx, text = 'Für dich ist hier nichts mehr.'): boolean { if (!memo(w, i, a.id).done) return false; w.toast(a.id, text, 'info'); return true; }
@@ -91,7 +92,8 @@ export function bleed(w: World, a: Actor, frac: number) {
 export function blessing(w: World, a: Actor, o: { extra?: number; title?: string; text?: string } = {}) {
   if (drawBoons(w, a.id, 1).length) offerBoons(w, a.id, o); else { const v = 0.08 * (1 + (o.extra ?? 0)); runEffect(w, a, 'w_might', v); w.toast(a.id, `Kein Segen ist mehr offen. Dafür: +${Math.round(v * 100)} % Schaden.`, 'good'); }
 }
-export const everyone = (w: World, fn: (a: Actor) => void) => { for (const p of w.players) if (!p.dead) fn(p); };
+/** Lohn für alle. In der Gruppe auch für Verblutete: Sie stehen später wieder auf. */
+export const everyone = (w: World, fn: (a: Actor) => void) => { for (const p of w.players) if (!p.dead || isGroup(w)) fn(p); };
 export const depthOf = (w: World, i: Interactable) => roomById(w, i.roomId)?.depth ?? 0.5;
 export const fx = (w: World, i: { x: number; z: number }, name: string, element: Parameters<World['spawnZone']>[0]['element'], r = 3) => w.emit({ type: 'fx', fx: name, x: i.x, z: i.z, r, element });
 
@@ -104,9 +106,9 @@ export const BANES: Bane[] = [
   { id: 'w_weary', value: 0.25, text: `−25 % Erholung von Ausdauer und Energie ${EASED}` }, { id: 'w_dull', value: 0.1, text: '−10 % Schaden' },
 ];
 
-/** Gegner tauchen in Sichtweite um einen Helden auf, nie direkt auf ihm. */
+/** Gegner tauchen in Sichtweite um einen Helden auf, nie direkt auf ihm. Ist die Welt voll (PARTY.maxFoes), kommen weniger. */
 export function stalk(w: World, a: { x: number; z: number }, id: EnemyId, n: number, d = 6, roomId = -1): number[] {
-  const ids: number[] = [], base = w.rng.range(0, TAU);
+  const ids: number[] = [], base = w.rng.range(0, TAU); n = Math.min(n, foeRoom(w));
   for (let k = 0; k < n; k++) {
     let at = { x: a.x, z: a.z }, best = 0;
     for (let t = 0; t < 10; t++) { const ang = base + (k / n) * TAU + t * 0.63, r = d - t * 0.25, x = a.x + Math.sin(ang) * r, z = a.z + Math.cos(ang) * r; if (lineClear(w, a.x, a.z, x, z, 0.5)) { at = { x, z }; best = r; break; } }

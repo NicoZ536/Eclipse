@@ -9,10 +9,11 @@ import { Abilities, Brains, Enemies } from '../../registry';
 import { angleDiff, angleTo, clamp01, dist } from '../../../core/math';
 import { canCast, setAction } from '../../combat/actions';
 import { navOf, walkTo } from '../nav';
-import { pickTarget } from '../senses';
 import { aliveHeroes } from '../util';
 import { bark, blink } from '../kit';
 import { clearOrder } from '../orders';
+import { inTurn, isGroup, partyOf } from '../../party';
+import { LEASH, pickTarget, visibleHeroes } from '../senses';
 
 export interface Boss {
   w: World; a: Actor; /** aktuelles Ziel */ t: Actor; /** Abstand Rand zu Rand */ gap: number; dir: number;
@@ -39,7 +40,8 @@ export interface BossSpec {
   /** Tod: zusätzliches Aufräumen */ onEnd?(w: World, a: Actor): void;
 }
 export const TRANSITION = 3.2;
-const COOP_HP = 1.28;
+/** So lange läuft er in der Gruppe einem Helden nach, den er nicht zu fassen bekommt. */
+const PATIENCE = 4;
 /** Ganz allein, ohne Begleiter: Der Partneranteil entfällt, Treffer wiegen etwas leichter. Schwer, aber für jede Klasse machbar. */
 const ALONE = { hp: 0.8, power: 0.85 };
 const specs = new Map<string, BossSpec>();
@@ -60,7 +62,7 @@ export function sweep(w: World, a: Actor, keep?: string) {
 }
 /** Bricht laufende Aktion ab und startet sofort die genannte Fähigkeit (für Mechaniken). */
 export function force(b: Boss, id: string, t: { x: number; z: number; id?: number } = b.t) { b.a.action = null; b.w.clearStatus(b.a, 'chill'); delete b.a.cooldowns[id]; b.m.queue = []; order(b, id, t); }
-function order(b: Boss, id: string, t: { x: number; z: number; id?: number }) { const i = b.a.intent; i.cast = id; i.aimX = t.x; i.aimZ = t.z; i.targetId = t.id ?? 0; i.mx = i.mz = 0; i.face = null; b.m.last = id; }
+function order(b: Boss, id: string, t: { x: number; z: number; id?: number }) { const i = b.a.intent; i.cast = id; i.aimX = t.x; i.aimZ = t.z; i.targetId = t.id ?? 0; i.mx = i.mz = 0; i.face = null; b.m.last = id; b.m.lastAt = b.now; }
 export const toCenter = (b: Boss, fx = 'shadowstep') => dist(b.a.x, b.a.z, b.arena.x, b.arena.z) < 1 || blink(b.w, b.a, b.arena.x, b.arena.z, b.arena, fx);
 /** true, wenn `every` Sekunden seit dem letzten Mal vergangen sind (Zeitgeber je Schlüssel, pausiert nicht) */
 export function every(b: Boss, key: string, sec: number, first = sec): boolean { const k = `ev_${key}`; b.m[k] ??= b.now + first; if (b.now < b.m[k]) return false; b.m[k] = b.now + sec; return true; }
@@ -76,8 +78,9 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
   if (!m.introAt) {
     const near = aliveHeroes(w).some((h) => dist(h.x, h.z, arena.x, arena.z) < arena.r - 0.5 || dist(h.x, h.z, a.x, a.z) < 9); if (!near && !m.threat) return;
     m.introAt = now || 1e-3;
-    // Zwei Spieler leisten mehr als Spieler plus Begleiter; der allgemeine Koop-Faktor (scaleEnemy) reicht für Bosse nicht.
-    if (w.players.length > 1 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * COOP_HP); a.hp = a.stats.maxHp; }
+    // Mehrere Spieler leisten mehr als Spieler plus Begleiter; der allgemeine Faktor (scaleEnemy) reicht für Bosse nicht.
+    const party = partyOf(w); m.steady = party.bossPoise; a.stats.power *= party.bossDamage;
+    if (party.bossHp !== 1 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * party.bossHp); a.hp = a.stats.maxHp; m.partyHp = party.foeHp * party.bossHp; }
     if (w.heroes.length < 2 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * ALONE.hp); a.hp = a.stats.maxHp; a.stats.power *= ALONE.power; } m.mood0 = { ...w.state.mood }; m.alert = m.alarmed = true; m.queue = []; m.next = now + 3; w.emit({ type: 'bossIntro', actorId: a.id, bossId: s.id }); setAction(a, 'intro', 0, 0, 2.6, 'roar'); w.status(a, 'invulnerable', 2.6); mood(w, s, 1); return;
   }
   if (!m.introLine && now - m.introAt > 0.7) { m.introLine = true; speak(w, a, s.id, s.intro); }
@@ -94,7 +97,7 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
   const heroes = aliveHeroes(w); if (!heroes.some((h) => dist(h.x, h.z, arena.x, arena.z) < arena.r + 14)) { m.away = (m.away ?? 0) + dt; if (m.away > 6) {
     if (!m.reset) { m.reset = true; sweep(w, a, 'arena'); clearOrder(w); a.action = null; a.y = 0; m.queue = []; w.clearStatus(a, 'invulnerable'); s.onLeave?.(w, a); } // laufende Mechaniken abbrechen
     const cap = a.stats.maxHp * (def.boss!.phases[boss.phase - 2] ?? 1); if (a.hp < cap) a.hp = Math.min(cap, a.hp + a.stats.maxHp * 0.03 * dt); if (dist(a.x, a.z, arena.x, arena.z) > 1.5) walkTo(w, a, arena.x, arena.z); return; } } else { m.away = 0; m.reset = false; }
-  const t = pickTarget(w, a, def), b = frame(w, a, t ?? a, dt, now, arena);
+  const t = (isGroup(w) ? turnTarget(w, a) : null) ?? pickTarget(w, a, def), b = frame(w, a, t ?? a, dt, now, arena);
   if (s.tick?.(b)) return; if (a.action || a.intent.cast) return; if (!t) { if (dist(a.x, a.z, arena.x, arena.z) > 2) walkTo(w, a, arena.x, arena.z, 0.6); return; }
   a.intent.face = b.dir; if (m.exposed > now) return;
   // ---- Kette fortsetzen, sonst neuen Angriff wählen
@@ -105,9 +108,15 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
   }
   if (s.move) s.move(b); else stalk(b, s.keep, s.speed[b.phase - 1] ?? 1);
 }
+/** In der Gruppe reihum: Keiner ist zweimal hintereinander dran, solange andere stehen. Ein Angriff samt Folgeschlägen zählt als eine Runde. */
+function turnTarget(w: World, a: Actor): Actor | null {
+  const m = a.mem, l = visibleHeroes(w, a).filter((h) => dist(h.x, h.z, a.x, a.z) < LEASH), cur = l.find((h) => h.id === m.turnOf); if (!l.length) return null;
+  const busy = !!a.action || !!m.queue?.length; if (cur && (busy || (m.lastAt === m.turnAt && w.state.time < m.turnUntil))) return cur;
+  const t = inTurn(a, 'target', l, 1)[0]!; m.turnOf = m.target = t.id; m.turnAt = m.lastAt; m.turnUntil = w.state.time + PATIENCE; return t;
+}
 /** Auftritt, Phasen und Ende erzählt die Geschichte (data/story), sobald die Regie den Kampf führt; eigene Zeilen gelten nur ohne sie. */
 function speak(w: World, a: Actor, id: BossId, text: string) { if (w.state.run.bossId !== a.id) bark(w, a, text, 0, id); }
-function setRest(b: Boss, s: BossSpec, len: number) { const r = s.rest[b.phase - 1] ?? [1, 1.5], late = b.now - b.m.introAt > 360 ? 0.5 : 1; b.m.next = b.now + len + b.w.rng.range(r[0], r[1]) * late; }
+function setRest(b: Boss, s: BossSpec, len: number) { const r = s.rest[b.phase - 1] ?? [1, 1.5], late = b.now - b.m.introAt > 360 ? 0.5 : 1; b.m.next = b.now + len + b.w.rng.range(r[0], r[1]) * late * partyOf(b.w).bossRest; }
 const aim = (b: Boss, id: string) => order(b, id, b.t);
 const frame = (w: World, a: Actor, t: Actor, dt: number, now: number, arena: Boss['arena']): Boss => ({ w, a, t, dt, now, arena, phase: a.boss!.phase, m: a.mem, gap: t === a ? 99 : Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius), dir: t === a ? a.facing : angleTo(a.x, a.z, t.x, t.z) });
 function mood(w: World, s: BossSpec, phase: number) { w.state.mood.arena = s.arena[phase - 1] ?? 0; w.state.mood.eclipse = Math.max(w.state.mood.eclipse, s.eclipse[phase - 1] ?? 0); }

@@ -8,8 +8,8 @@ export const veyra: NpcDef = {
       fire: { text: 'Das letzte, das nie ausging. Ich lege nach, seit ich denken kann. Solange es brennt, kommt ihr hierher zurück, auch wenn ihr draußen fallt. Fragt mich nicht, warum. Nicht heute.', options: [['Und die Nacht da draußen?', 'night']] },
       who: { text: 'Veyra. Ich hüte das Tor und das Feuer, in umgekehrter Reihenfolge. Solange es brennt, kommt ihr hierher zurück, auch wenn ihr draußen fallt. Das ist mehr, als andere haben.', options: [['Und die Nacht da draußen?', 'night']] },
       night: { text: 'Seit hundert Jahren steht die Eclipse am Himmel. Die Toten finden nicht mehr heim und wandern als Verlorene. In der Zitadelle schlägt das Herz, das alles dunkel hält. Vier Länder liegen davor.', options: [['Wo fangen wir an?', 'go'], ['Warum gerade wir?', 'why']] },
-      go: { text: 'In den Wäldern. Dort versteckt der Hohle Hirsch die Wege. Brannoc gibt euch Stahl, Talla bringt euch das Stehen bei. Und geht zu zweit. Immer.', options: [['Zu zweit.']] },
-      why: { text: 'Weil ihr aufgestanden seid. Andere bleiben liegen. Beginnt in den Wäldern, dort versteckt der Hohle Hirsch die Wege. Brannoc gibt euch Stahl. Und geht zu zweit. Immer.', options: [['Zu zweit.']] },
+      go: { text: 'In den Wäldern. Dort versteckt der Hohle Hirsch die Wege. Brannoc gibt euch Stahl, Talla bringt euch das Stehen bei. Und geht zu zweit. Immer.', options: [['Zu zweit.']], group: { text: 'In den Wäldern. Dort versteckt der Hohle Hirsch die Wege. Brannoc gibt euch Stahl, Talla bringt euch das Stehen bei. Und keiner geht allein. Nie.', labels: ['Keiner.'] } },
+      why: { text: 'Weil ihr aufgestanden seid. Andere bleiben liegen. Beginnt in den Wäldern, dort versteckt der Hohle Hirsch die Wege. Brannoc gibt euch Stahl. Und geht zu zweit. Immer.', options: [['Zu zweit.']], group: { text: 'Weil ihr aufgestanden seid. Andere bleiben liegen. Beginnt in den Wäldern, dort versteckt der Hohle Hirsch die Wege. Brannoc gibt euch Stahl. Und keiner geht allein. Nie.', labels: ['Keiner.'] } },
     }),
     talk('talk_veyra_stag', { needs: [B.stag] }, {
       a: { text: 'Das Scheit da hat gezischt, als der Hirsch fiel. Er war einmal das schönste Tier, das ich … das man je gesehen hat. Was hat er gesagt?', options: [['Dass wir nach nichts riechen.', 'smell'], ['Dass wir dort schon einmal gestorben sind.', 'died']] },
@@ -68,7 +68,7 @@ export const veyra: NpcDef = {
     talk('talk_veyra_night', { needs: [B.heart], later: 'talk_veyra_heart' }, {
       a: { text: 'Gestern wurde es wieder dunkel. Nicht wie Abend, sondern wie früher. Ich habe geflucht. Dann habe ich meine Hand angesehen. Nach damals hat es ein Jahr gedauert, bis sie wieder aufging.', options: [['Sie halten wieder fest?', 'sleep']] },
       sleep: { text: 'Im Schlaf. Wer hundert Jahre hält, der hält auch im Traum. Unter jedem gelösten Finger sitzt ein festerer. Aber die Morgen werden länger. Ich mache Striche.', options: [['Dann gehen wir wieder hinauf.', 'again'], ['Und wenn es nie aufhört?', 'never']] },
-      again: { text: '„Natürlich geht ihr.“ Sie lächelt, diesmal mit Zähnen. „Zu zweit. Immer zu zweit.“', options: [['Immer.']] },
+      again: { text: '„Natürlich geht ihr.“ Sie lächelt, diesmal mit Zähnen. „Zu zweit. Immer zu zweit.“', options: [['Immer.']], group: { text: '„Natürlich geht ihr.“ Sie lächelt, diesmal mit Zähnen. „Zusammen. Immer zusammen.“' } },
       never: { text: 'Dann haben wir immer wieder einen Morgen. Ich hatte hundert Jahre lang keinen. Ich kann rechnen.', options: [['Leg ein Scheit für uns nach.']] },
     }),
   ],

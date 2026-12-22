@@ -5,6 +5,7 @@ import { area, blink, fan, shot } from '../../sim/ai/kit';
 import { aliveHeroes } from '../../sim/ai/util';
 import { arenaOf, arenaPoint } from '../../sim/ai/bosses/core';
 import { crossTide, drown, DROWN, GAZE, gaze, mirrors, surge, visibleHeroes } from '../../sim/ai/bosses/drowned_oracle';
+import { inTurn, isGroup } from '../../sim/party';
 import { bossDef, heavy } from './kit';
 
 const ice = { element: 'ice' as const, anim: 'cast' as const }, channel = { element: 'ice' as const, anim: 'channel' as const, aim: 'self' as const, turn: 0, telegraph: null, unblockable: true, tags: ['heavy', 'mechanic'] };
@@ -12,12 +13,13 @@ const wet = (dur: number) => ({ id: 'wet' as const, dur });
 reg(Abilities,
   // Tränen: langsam und zielsuchend, abwechselnd auf alle Helden verteilt
   heavy('do_tears', 'Tränen', 16, 0.8, 4, { ...ice, telegraph: null, recover: 0.6, onActive: ({ w, a, aim }) => {
-    const hs = visibleHeroes(w, a), n = a.boss!.phase + 2; for (let i = 0; i < n; i++) shot(w, a, { look: 'oracle_tear', element: 'ice', dir: aim + (i - (n - 1) / 2) * 0.55, speed: 4.3 + i * 0.25, radius: 0.42, life: 5.5, homing: 1.15, targetId: hs.length ? hs[i % hs.length]!.id : 0, dmg: 0.62, status: [wet(6)] });
+    const hs = visibleHeroes(w, a), n = a.boss!.phase + 2, group = isGroup(w); // in der Gruppe reihum über die Würfe hinweg: Drei Tränen reichen nicht für vier
+    for (let i = 0; i < n; i++) shot(w, a, { look: 'oracle_tear', element: 'ice', dir: aim + (i - (n - 1) / 2) * 0.55, speed: 4.3 + i * 0.25, radius: 0.42, life: 5.5, homing: 1.15, targetId: hs.length ? (group ? inTurn(a, 'tear', hs, 1)[0]! : hs[i % hs.length]!).id : 0, dmg: 0.62, status: [wet(6)] });
   } }),
   heavy('do_lash', 'Gezeitenpeitsche', 5, 0.85, 3, { ...ice, anim: 'sweep', turn: 2.4, hits: [{ at: 0.04, shape: { k: 'cone', r: 5.2, arc: 2 }, damage: 1.2, heavy: true, knockback: 2.8, status: [wet(6)], fx: 'water_lash' }] }),
   // Geysire: unter jedem Helden, dann dort, wo er gleich sein wird
   heavy('do_geysers', 'Geysire', 18, 0.8, 8, { ...ice, anim: 'castGround', telegraph: null, recover: 0.5, onActive: ({ w, a }) => {
-    const c = arenaOf(w, a), put = (x: number, z: number, arm: number) => area(w, a, { x, z, shape: { k: 'circle', r: 1.9 }, look: 'geyser', element: 'ice', arm, life: 0.3, dmg: 0.95, heavy: true, knockback: 1, status: [wet(6)] }), hs = visibleHeroes(w, a), late = a.boss!.phase > 1;
+    const c = arenaOf(w, a), put = (x: number, z: number, arm: number) => area(w, a, { x, z, shape: { k: 'circle', r: 1.9 }, look: 'geyser', element: 'ice', arm, life: 0.3, dmg: 0.95, heavy: true, knockback: 1, status: [wet(6)] }), all = visibleHeroes(w, a), hs = all.length > 3 ? inTurn(a, 'geyser', all, 3) : all, late = a.boss!.phase > 1;
     for (const h of hs) { put(h.x, h.z, 0.95); put(h.x + h.vx * 0.8, h.z + h.vz * 0.8, 1.5); if (late) put(h.x + h.vx * 1.6, h.z + h.vz * 1.6, 2.1); } for (let i = 0; i < (late ? 7 : 5); i++) { const an = w.rng.range(0, 6.283), r = c.r * Math.sqrt(w.rng.range(0.05, 0.85)); put(c.x + Math.sin(an) * r, c.z + Math.cos(an) * r, 1.1 + i * 0.16); }
   } }),
   heavy('do_tide', 'Flutwelle', 30, 0.9, 11, { ...ice, anim: 'castGround', telegraph: null, recover: 0.5, onStart: ({ w, a, aim }) => { const d = aim + w.rng.range(-0.6, 0.6); surge(w, a, d); w.emit({ type: 'fx', fx: 'tide_call', x: a.x, z: a.z, r: 2, element: 'ice', dir: d }); } }),

@@ -1,0 +1,11 @@
+/** Verbucht einen Mehrspielerlauf nach denselben Regeln wie ein Solo-Lauf. Nicht wiederholbar: Der Aufrufer sorgt über die Laufkennung dafür, dass es einmal geschieht. */
+import type { CharacterSave, ProfileSave, RunSummary } from '../contracts/meta';
+import type { RunResult } from '../contracts/net';
+import type { RunState } from '../contracts/sim';
+import { applyRunResult } from './run';
+import { recordStory } from './story';
+
+export function bookRun(p: ProfileSave, c: CharacterSave, r: RunResult): RunSummary {
+  for (const f of r.story) recordStory(p, f);
+  return applyRunResult(p, c, { ...r.run, phase: r.phase === 'victory' ? 'victory' : 'failed' } as RunState, r.loot, r.phase === 'victory', { disconnected: r.phase === 'lost' });
+}

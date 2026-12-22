@@ -1,7 +1,8 @@
 /** Worte der Bosse. `first` beim ersten Kampf, `again`, sobald alle Spieler ihn schon einmal besiegt haben. */
 import type { BossId } from '../../contracts/ids';
 type Moments = { intro: string[]; phase2: string[]; phase3: string[]; death: string[] };
-export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments }> = {
+/** `group`: Fassung für drei und vier Spieler, wo eine Zeile ihre Zahl nennt */
+export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments; group?: { first?: Partial<Moments>; again?: Partial<Moments> } }> = {
   hollow_stag: {
     first: {
       intro: ['Ihr riecht nach nichts. Ihr seid hier schon einmal gestorben.'],
@@ -17,6 +18,7 @@ export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments }> = {
     },
   },
   fallen_guardian: {
+    group: { first: { intro: ['Ich warte auf die Zwei. Ihr seid mehr. Zwei zu sein, ist schwerer.'] } },
     first: {
       intro: ['Ich warte auf die Zwei. Ihr seid auch zwei. Zwei kann jeder sein.'],
       phase2: ['Dieser Schritt. Woher habt ihr diesen Schritt?'],

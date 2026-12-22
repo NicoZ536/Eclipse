@@ -65,7 +65,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
       const ok = await ui.confirm({ title: free.length === 1 ? `${free[0]!.name} ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?` : `${free.length} Gegenstände ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?`, text: `${free.length > 1 && dear.length ? `Darunter Wertvolles: ${names}.\n` : ''}Du erhältst ${nbsp(gain)}.`, yes: how === 'salvage' ? 'Zerlegen' : 'Verkaufen', danger: dear.length > 0 });
       if (!ok || closed) return;
     }
-    const ids = free.map((i) => i.uid), r = perform(how === 'salvage' ? salvage(ids) : sell(ids)); if (!r.ok) return;
+    const ids = free.map((i) => i.uid), r = perform(how === 'salvage' ? salvage(ids) : sell(ids), undefined, how === 'sell' ? 'trade' : undefined); if (!r.ok) return;
     // Nichts rückt nach: Unter dem Finger läge sonst sofort „Zerlegen“ für das nächste Stück. Tastatur und Gamepad stehen danach auf dessen Zelle.
     multi = null; sel = null; if (focusAt < 0) focusAt = at; draw(); refocus();
   };

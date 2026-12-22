@@ -30,10 +30,18 @@ const FIELD_LIMIT = 28, REBUILD_TICKS = 14, REBUILDS_PER_TICK = 3;
 
 interface Field { key: number; cls: number; goal: number; gx: number; gz: number; built: number; used: number; version: number; cost: Uint16Array }
 
+/** Freiraum der Karte ohne Tore: hängt nur an Fels und Hindernissen und ändert sich nie. Schlichte Felder, also zwischen Fäden übertragbar. */
+export interface NavBase { base: Float32Array; baseWide: Float32Array; baseSlim: Float32Array; jam: Uint8Array; jamMid: Uint8Array; spot: Uint8Array; spotSlim: Uint8Array }
+const prepared = new WeakMap<LevelMap, NavBase>();
+/** Rechnet den Freiraum vorab, etwa im Helfer neben `generateLevel`: Er kostet 50 bis 150 ms, die sonst im ersten Schritt der Welt anfallen und dort alle Räume anhalten. */
+export const prepareNav = (map: LevelMap): NavBase => new Nav(map).ground;
+/** Übernimmt vorab Gerechnetes. Vor dem ersten Schritt aufrufen, mit genau dem Kartenobjekt, das die Welt erhält. */
+export const adoptNav = (map: LevelMap, ground: NavBase) => { prepared.set(map, ground); };
+
 export const sizeClass = (radius: number) => (radius <= 0.47 ? 0 : radius <= 0.85 ? 1 : 2);
 
 export class Nav {
-  readonly w: number; readonly h: number;
+  readonly w: number; readonly h: number; /** nach dem Aufbau nur noch gelesen */ readonly ground: NavBase;
   private base: Float32Array; private clear: Float32Array;
   /** bester Freiraum irgendwo in der Zelle: Zwei Zellen breite Türen messen an den Zellmitten nur 0,5 m */
   private baseWide: Float32Array; private wide: Float32Array; private baseSlim: Float32Array; private slim: Float32Array;
@@ -52,8 +60,10 @@ export class Nav {
 
   constructor(private map: LevelMap) {
     this.w = map.w; this.h = map.h;
-    this.base = new Float32Array(this.w * this.h); this.clear = new Float32Array(this.w * this.h); this.baseWide = new Float32Array(this.w * this.h); this.wide = new Float32Array(this.w * this.h); this.jam = new Uint8Array(this.w * this.h); this.jamMid = new Uint8Array(this.w * this.h); this.spot = new Uint8Array(this.w * this.h); this.spotSlim = new Uint8Array(this.w * this.h); this.baseSlim = new Float32Array(this.w * this.h); this.slim = new Float32Array(this.w * this.h);
-    this.computeBase();
+    const n = this.w * this.h, done = prepared.get(map); this.clear = new Float32Array(n); this.wide = new Float32Array(n); this.slim = new Float32Array(n);
+    this.ground = done?.base.length === n ? done : { base: new Float32Array(n), baseWide: new Float32Array(n), baseSlim: new Float32Array(n), jam: new Uint8Array(n), jamMid: new Uint8Array(n), spot: new Uint8Array(n), spotSlim: new Uint8Array(n) };
+    ({ base: this.base, baseWide: this.baseWide, baseSlim: this.baseSlim, jam: this.jam, jamMid: this.jamMid, spot: this.spot, spotSlim: this.spotSlim } = this.ground);
+    if (this.ground !== done) this.computeBase();
   }
 
   // ------------------------------------------------------------ Freiraum
@@ -229,8 +239,28 @@ export class Nav {
     const cx = Math.floor(ax), cz = Math.floor(az); for (let z = Math.max(0, cz - 1); z <= Math.min(h - 1, cz + 1); z++) for (let x = Math.max(0, cx - 1); x <= Math.min(w - 1, cx + 1); x++) if (cost[z * w + x]! < INF) add(z * w + x);
     list.sort((p, q) => p.v - q.v);
     for (const p of list) { if (p.v > here) return first ?? list[0]!; /* schon am besten Platz: weiter, notfalls streifend, nie zurück */ if (this.sweep(ax, az, p.x, p.z, radius, f.cls < TIGHT ? GRAZE : 0)) return { x: p.x, z: p.z }; }
+    if (cost[cz * w + cx] === INF) { const out = this.escape(f, ax, az, radius); if (out) return out; }
     for (const p of list) if (this.sweep(ax, az, p.x, p.z, radius)) return { x: p.x, z: p.z };
     return first ?? { x: bx, z: bz };
+  }
+  /**
+   * Nische zwischen Requisiten, die das Zellnetz nicht kennt: tastet die Umgebung in 20-cm-Schritten nach dem nächsten Standpunkt im Netz ab.
+   * Liefert den weitesten Punkt dieses Weges, der in gerader Linie frei ist. Selten nötig, deshalb darf es etwas kosten.
+   */
+  private escape(f: Field, ax: number, az: number, radius: number): { x: number; z: number } | null {
+    const step = 0.2, N = 17, S = N * 2 + 1, from = new Int16Array(S * S).fill(-1), todo = [N * S + N], at = (k: number) => ({ x: ax + ((k % S) - N) * step, z: az + (((k / S) | 0) - N) * step }); from[todo[0]!] = todo[0]!;
+    for (const k of todo) {
+      const p = at(k), cx = Math.floor(p.x), cz = Math.floor(p.z);
+      if (cx >= 0 && cz >= 0 && cx < this.w && cz < this.h && f.cost[cz * this.w + cx]! < INF) {
+        const q = this.stand(cx, cz, f.cls); if (Math.hypot(q.x - p.x, q.z - p.z) < step && this.sweep(p.x, p.z, q.x, q.z, radius, GRAZE)) { let n = k; while (from[n] !== n) { const m = at(n); if (this.sweep(ax, az, m.x, m.z, radius, GRAZE)) return m; n = from[n]!; } return q; }
+      }
+      const gx = k % S, gz = (k / S) | 0;
+      for (let d = 0; d < 4; d++) {
+        const nx = gx + DX[d]!, nz = gz + DZ[d]!, j = nz * S + nx; if (nx < 0 || nz < 0 || nx >= S || nz >= S || from[j] !== -1) continue;
+        const m = at(j), c = resolveCircle(this.map, this.gates, m.x, m.z, radius); if (Math.hypot(c.x - m.x, c.z - m.z) > GRAZE) continue; from[j] = k; todo.push(j);
+      }
+    }
+    return null;
   }
   /** Nachbarzelle mit dem kürzesten Restweg, -1 = keine */
   private next(f: Field, i: number): number {

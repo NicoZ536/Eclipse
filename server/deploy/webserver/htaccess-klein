@@ -1,0 +1,3 @@
+# ROGUE DUO – ECLIPSE: als „.htaccess“ in den Ordner mit der kleingeschriebenen Adresse legen; der Dienst leitet nach @BASIS@/ um. Der Einladungscode bleibt erhalten.
+RewriteEngine On
+RewriteRule ^ http://127.0.0.1:@PORT@@BASIS@ [P,L]

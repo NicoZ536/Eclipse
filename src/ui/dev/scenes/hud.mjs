@@ -48,7 +48,7 @@ const meet = async (p, v, region, south, sec) => {
 /** Verbindung vortäuschen: Rolle, Partner und Status */
 const coop = (p, status, connected = true, ping = 48) => sim(p, (w, me, [st, ok, ms]) => {
   const a = window.__app, s = a.session, c = w.state.actors.find((x) => x.kind === 'companion'); Object.assign(c, { kind: 'player', defId: 'shade', name: 'Nyx' }); Object.defineProperty(s, 'role', { configurable: true, value: 'client' });
-  Object.defineProperty(a, 'lobby', { configurable: true, get: () => ({ status: st, role: 'client', code: '', link: '', error: null, ping: ms, manual: null, players: [{ name: 'Nyx', classId: 'shade', level: 6, ready: true, host: true, local: false, connected: ok }] }) }); me.setup = null; a.emit('lobby');
+  Object.defineProperty(a, 'lobby', { configurable: true, get: () => ({ status: st, role: 'client', code: '', link: '', error: null, ping: ms, players: [{ name: 'Nyx', classId: 'shade', level: 6, ready: true, host: true, local: false, connected: ok }] }) }); me.setup = null; a.emit('lobby');
 }, [status, connected, ping]);
 
 const scenes = {

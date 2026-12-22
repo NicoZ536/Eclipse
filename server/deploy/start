@@ -1,0 +1,14 @@
+#!/bin/sh
+# Startet den Dienst. Node darf dabei nur im eigenen Ordner lesen und nur in dessen Datenordnern schreiben und keine Programme starten.
+set -eu
+umask 077
+cd "$(dirname "$0")/.."; ORDNER=$(pwd -P); F=$(readlink -f aktuell); V=$(cat "$F/NODE" 2>/dev/null || true); N="$ORDNER/node/$V/node"; [ -n "$V" ] && [ -x "$N" ] || N=$(command -v node)
+wert() { sed -n "s/^$1=//p" einstellungen.env | tail -n 1; }
+HEAP=$(wert ECLIPSE_HEAP_MB); mkdir -p daten sicherungen logs lauf
+set -- --max-old-space-size="${HEAP:-256}" --permission --allow-worker --allow-fs-read="$ORDNER" --allow-fs-write="$ORDNER/daten" --allow-fs-write="$ORDNER/sicherungen" --allow-fs-write="$ORDNER/logs" --allow-fs-write="$ORDNER/lauf"
+# Netzrechte kennt Node erst ab 25; dort müssen sie erlaubt werden
+if [ "$("$N" -p 'process.versions.node.split(".")[0]')" -ge 25 ]; then set -- "$@" --allow-net; fi
+ECLIPSE_VERSION=$(cat "$F/VERSION")
+export ECLIPSE_VERSION ECLIPSE_HOME="$ORDNER" NODE_NO_WARNINGS=1 UV_THREADPOOL_SIZE=2 MALLOC_ARENA_MAX=2
+if [ -f "$F/deploy/schranke.mjs" ]; then set -- "$@" --import="$F/deploy/schranke.mjs"; fi
+exec "$N" "$@" "$F/server/main.mjs"

@@ -70,7 +70,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const fact = (label: string, to: number, show?: (v: number) => string) => { const c = counted(to, show); return later(h('div', c.b, h('small', label)), c.count); };
 
   // Nachgereichte Abrechnungen können zu einem anderen Wanderer gehören: Dann stehen Level und Erfahrung des aktiven hier falsch.
-  const ending = endingOf(r), c = app.receipts ? null : app.character, resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
+  const ending = endingOf(r), c = app.moreReceipts ? null : app.character, resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
   const supply = (k: ResourceId) => { const v = counted(r.kept[k] ?? 0); return later(h('li', { class: 'res-' + k }, icon(k), v.b, h('span', RESOURCE_NAME[k], r.lost[k] ? h('small.bad', `${num(r.lost[k]!)} verloren`) : null)), v.count); };
   const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': `${it.name}, ${RARITY_NAME[it.rarity]}` }, icon(itemIcon(it)), rarityMark(it.rarity)); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
   /** Wer dabei war: aus der Abrechnung mit Taten, dort steht auch der eigene Schaden. */ const deeds = deedsOf(r.party);
@@ -79,7 +79,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${rises}` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null))
     : r.levelsGained ? later(h('div.result-level.up', h('b', rises))) : null;
   /** Ohne Taten nennt die Welt wenigstens die Namen; zu zweit weiß man es. */
-  const s = app.session, crew = !deeds.length && s && !app.receipts ? worldNames(s) : [];
+  const s = app.session, crew = !deeds.length && s && !app.moreReceipts ? worldNames(s) : [];
   const deed = (d: Deed) => { const v = counted(d.damage); return later(h('tr', { class: d.own ? 'own' : '', style: `--c:${d.color}` }, h('th', { scope: 'row' }, h('span', engraved(d.classId), h('b', d.name), h('span.sr', `, ${Classes.find(d.classId)?.name ?? ''}${d.own ? ', du' : ''}`))), h('td', v.b), h('td.tnum', num(d.revives))), v.count); };
   const group = deeds.length ? h('table.result-party', h('thead', h('tr', h('th', { scope: 'col' }, 'Eure Taten'), h('th', { scope: 'col' }, 'Schaden'), h('th', { scope: 'col' }, 'Aufgerichtet'))), h('tbody', deeds.map(deed))) : null;
   /** Einmal, nach dem ersten beendeten Lauf: Jetzt gibt es etwas zu verlieren. */
@@ -96,7 +96,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
 /**
  * Abrechnung nach einer Expedition. Zahlen erscheinen nacheinander; jede Berührung oder Taste zeigt sofort alles.
  * Bei Mehrspielerläufen kommt sie vom Server: Der Bildschirm zeigt sie, sobald sie da ist, auch wenn die Frist schon verstrich.
- * Nachgereichte (app.receipts) folgen einander auf demselben Bildschirm.
+ * Nachgereichte (app.moreReceipts) folgen einander auf demselben Bildschirm.
  */
 export function resultScreen(ui: Ui): View {
   const { app } = ui, el = h('div.screen.result'), since = performance.now(); let shown: RunSummary | null = null, booking: Booking | null = null, sheet!: Sheet, born = since, clockAt = 0, done = false, warned = false;
@@ -107,12 +107,12 @@ export function resultScreen(ui: Ui): View {
   /** Wer nicht führt, wartet auf die nächste Welt der Raumleitung: hier die Welt, in der das Warten begann. */ let began: GameSession | null = null, waiting = false;
   const foot = () => {
     const at = document.activeElement, held = at === home || at === quit; if (!(waiting = stillWaits(began, app.session, app.lobby))) began = null;
-    const more = app.receipts, idle = waiting && !more; setText(status, footText({ left: more?.left ?? 0, waiting: idle ? leaderName(app.lobby) : null })); status.hidden = !status.textContent;
+    const more = app.moreReceipts, idle = waiting && !more; setText(status, footText({ left: more?.left ?? 0, waiting: idle ? leaderName(app.lobby) : null })); status.hidden = !status.textContent;
     setText(label, more || !shown ? 'Weiter' : 'Ans Feuer zurück'); home.firstElementChild!.toggleAttribute('hidden', !!more || !shown); home.hidden = idle || booking === 'writing'; quit.hidden = !idle;
     if (held && (at as HTMLElement).hidden) (idle ? quit : home).focus({ preventScroll: true }); // die Taste, auf der die Tastatur stand, ist gewichen
   };
   const onward = () => {
-    if (performance.now() - born < TAP_GUARD || booking === 'writing') return; finish(); if (app.receipts) return app.receipts.next();
+    if (performance.now() - born < TAP_GUARD || booking === 'writing') return; finish(); if (app.moreReceipts) return app.moreReceipts.next();
     if (waiting) return; began = app.session; foot(); app.returnToHub();
   };
   const mount = () => {

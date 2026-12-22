@@ -71,11 +71,11 @@ describe('Stände', () => {
 
 describe('Nachgestelltes Konto', () => {
   const PW = 'nebel-ueber-dem-moor', make = () => { const a = createFakeAccount({ now: () => now }); fillFake(a); return a; };
-  const calls: Record<FakeAction, (a: ReturnType<typeof make>) => Promise<{ ok: boolean }>> = {
+  type Call = Exclude<FakeAction, 'forgetDevice'>; const calls: Record<Call, (a: ReturnType<typeof make>) => Promise<{ ok: boolean }>> = {
     register: (a) => a.register('Morgana', PW), login: (a) => a.login('astra', 'mondlicht'), recover: (a) => a.recover('Astra', a.ctl.accounts.get('astra')!.code.toLowerCase(), PW), logout: (a) => a.logout(), logoutAll: (a) => a.logoutAll(), changePassword: (a) => a.changePassword('mondlicht', PW), newRecoveryCode: (a) => a.newRecoveryCode('mondlicht'),
     deleteAccount: (a) => a.deleteAccount('mondlicht'), devices: (a) => a.devices(), choose: (a) => { a.offerLocal(); return a.choose('later'); }, syncNow: (a) => a.syncNow(), versions: (a) => a.versions(), restoreVersion: (a) => a.restoreVersion(33),
   };
-  for (const [name, call] of Object.entries(calls) as [FakeAction, (typeof calls)[FakeAction]][]) it(`${name}: offline, zu viele Versuche, Erfolg`, async () => {
+  for (const [name, call] of Object.entries(calls) as [Call, (typeof calls)[Call]][]) it(`${name}: offline, zu viele Versuche, Erfolg`, async () => {
     const a = make(), open = !['register', 'login', 'recover'].includes(name); if (open) a.ctl.enter('Astra');
     a.ctl.fail[name] = 'offline'; expect(await call(a)).toMatchObject({ ok: false, code: 'offline' }); a.ctl.fail[name] = { code: 'too_many_requests', retryAfter: 30, times: 1 }; expect(await call(a)).toMatchObject({ ok: false, retryAfter: 30 }); expect(await call(a)).toMatchObject({ ok: true });
   });

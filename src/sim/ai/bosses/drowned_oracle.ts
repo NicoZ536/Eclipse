@@ -12,11 +12,15 @@ import { addShield, area, bark, blink } from '../kit';
 import { navOf } from '../nav';
 import { clearOrder, giveOrder, type OrderPoint } from '../orders';
 import { visibleHeroes } from '../senses';
-import { aliveHeroes, heroNear } from '../util';
+import { activeHeroes, aliveHeroes, heroNear } from '../util';
+import { isGroup } from '../../party';
 import { arenaOf, arenaPoint, defineBoss, every, expose, force, stalk, toCenter, type Boss } from './core';
 
 /** Unsichtbare sieht auch sie nicht: Tränen, Geysire und Abbilder zielen nur auf sichtbare Helden. */
 export { visibleHeroes } from '../senses';
+
+/** Wer die Mechaniken trägt: in der Gruppe nur Anwesende. Ein Getrennter steht reglos da und darf weder Lücken verschieben noch Rätsel verderben. */
+const bearers = (w: World): Actor[] => { const here = isGroup(w) ? activeHeroes(w) : []; return here.length ? here : aliveHeroes(w); };
 
 // ---------------------------------------------------------------- Flutwelle
 /** d = Laufrichtung, g = seitlicher Versatz der Lücke, h = halbe Lückenbreite, t0 = Aufbruch, from/to = empfohlener Abschnitt der Gasse */
@@ -42,14 +46,18 @@ export function tide(w: World, a: Actor, o: { d: number; g: number; h?: number; 
   w.spawnZone({ look: 'tide_gap', element: 'spirit', team: 'heroes', ownerId: a.id, x: c.x - fx * R + fz * o.g, z: c.z - fz * R - fx * o.g, rot: o.d, shape: { k: 'rect', l: 2 * R, w: h * 2 }, arm: 0, life: total, tags: ['tide', 'global'] });
   const now = w.state.time; (a.mem.tides ??= []).push({ d: o.d, g: o.g, h, v, t0: now + warn, end: now + total, from: o.from ?? -0.7, to: o.to ?? 0.7 } satisfies Tide);
 }
-/** Lücke in erreichbarer Nähe der Helden; stehen sie weit auseinander, rückt sie zwischen beide. */
+/** Lücke in erreichbarer Nähe der Helden; stehen sie weit auseinander, rückt sie zwischen beide, in der Gruppe in den Schwerpunkt. */
 export function gapFor(w: World, a: Actor, d: number, spread: number): number {
-  const c = arenaOf(w, a), sides = aliveHeroes(w).map((h) => offsets(c, d, h.x, h.z).side), lo = Math.max(-c.r, Math.min(c.r, ...sides)), hi = Math.min(c.r, Math.max(-c.r, ...sides)), mid = (lo + hi) / 2, max = c.r * 0.6, free = Math.max(0, Math.min(spread, 7.5 - (hi - lo) / 2));
+  const c = arenaOf(w, a), sides = bearers(w).map((h) => offsets(c, d, h.x, h.z).side), lo = Math.max(-c.r, Math.min(c.r, ...sides)), hi = Math.min(c.r, Math.max(-c.r, ...sides)), mid = (lo + hi) / 2, max = c.r * 0.6, free = Math.max(0, Math.min(spread, 7.5 - (hi - lo) / 2));
+  if (isGroup(w) && sides.length) { const m = sides.reduce((n, s) => n + s, 0) / sides.length, edge = Math.min(max, c.r - 4); return Math.max(-edge, Math.min(edge, m + w.rng.range(-free, free))); }
   return Math.max(-max, Math.min(max, mid + w.rng.range(-free, free)));
 }
 /** Zusätzliche Vorwarnzeit, wenn ein Held in einer großen Arena weit bis zur Gasse laufen muss */
 function mercy(w: World, a: Actor, d: number, g: number): number {
-  const c = arenaOf(w, a), far = Math.max(0, ...aliveHeroes(w).map((h) => Math.min(c.r, Math.abs(offsets(c, d, h.x, h.z).side - g)))); return Math.max(0, 0.6 + (far - 2) / 5 - TIDE_WARN - 0.8);
+  const c = arenaOf(w, a);
+  // In der Gruppe liegt die Gasse bei der Mehrheit: Für den Abgesprengten zählt sein ganzer Weg und wann die Welle gerade ihn erreicht.
+  if (isGroup(w)) return Math.max(0, ...bearers(w).map((h) => { const o = offsets(c, d, h.x, h.z); return 0.6 + (Math.abs(o.side - g) - 2) / 5 - TIDE_WARN - Math.min(0.8, Math.max(0, (o.along + c.r - CREST) / 6.6)); }));
+  const far = Math.max(0, ...aliveHeroes(w).map((h) => Math.min(c.r, Math.abs(offsets(c, d, h.x, h.z).side - g)))); return Math.max(0, 0.6 + (far - 2) / 5 - TIDE_WARN - 0.8);
 }
 export function surge(w: World, a: Actor, d: number) { const g = gapFor(w, a, d, 5); tide(w, a, { d, g, wait: mercy(w, a, d, g) }); }
 /** Zwei gegenläufige Wellen: zwischen beiden bleibt Zeit, von einer Gasse zur anderen zu wechseln. */
@@ -64,7 +72,7 @@ const frontOf = (t: Tide, R: number, now: number) => -R + t.v * (now - t.t0);
 const IMAGE_LIFE = 20, IMAGE_HP = 0.011;
 /** Orakel und Abbilder tauchen auf zufällig vertauschten Plätzen im Kreis auf. */
 export function mirrors(w: World, a: Actor) {
-  const c = arenaOf(w, a), n = aliveHeroes(w).length > 1 ? 3 : 2, base = w.rng.range(0, 6.283), real = w.rng.int(0, n), at = Array.from({ length: n + 1 }, (_, i) => arenaPoint({ w, arena: c }, base + (i / (n + 1)) * Math.PI * 2, c.r * 0.55, a.radius));
+  const c = arenaOf(w, a), up = bearers(w).length, n = Math.max(2, up === 2 ? 3 : Math.min(4, up)), base = w.rng.range(0, 6.283), real = w.rng.int(0, n), at = Array.from({ length: n + 1 }, (_, i) => arenaPoint({ w, arena: c }, base + (i / (n + 1)) * Math.PI * 2, c.r * 0.55, a.radius));
   blink(w, a, at[real]!.x, at[real]!.z, c, 'tide_step', 'ice'); a.facing = angleTo(a.x, a.z, c.x, c.z);
   a.mem.images = at.filter((_, i) => i !== real).map((p) => { const s = w.spawnSummon('mirror_image', a, p.x, p.z, IMAGE_LIFE); s.facing = angleTo(p.x, p.z, c.x, c.z); s.stats.maxHp = s.hp = Math.round(a.stats.maxHp * IMAGE_HP); s.mem.alert = true; w.emit({ type: 'fx', fx: 'mirror_rise', x: p.x, z: p.z, r: 1.4, element: 'ice' }); return s.id; }); a.mem.faded = 0; a.mem.hpSeen = 0; a.mem.due = undefined;
 }
@@ -93,13 +101,13 @@ export const DROWN = 3.6;
 const BUBBLE = 2;
 /** Flutet die Arena; nur in den Luftblasen lässt sich atmen. */
 export function drown(w: World, a: Actor) {
-  const c = arenaOf(w, a), n = c.r > 15 ? 3 : Math.min(3, aliveHeroes(w).length + 1), range = c.r + 3, base = w.rng.range(0, 6.283), pts = Array.from({ length: n }, (_, i) => ({ ...arenaPoint({ w, arena: c }, base + (i / n) * Math.PI * 2, c.r * 0.52), r: BUBBLE }));
+  const c = arenaOf(w, a), up = aliveHeroes(w).length, n = up > 2 ? 4 : c.r > 15 ? 3 : Math.min(3, up + 1), range = c.r + 3, base = w.rng.range(0, 6.283), pts = Array.from({ length: n }, (_, i) => ({ ...arenaPoint({ w, arena: c }, base + (i / n) * Math.PI * 2, c.r * 0.52), r: BUBBLE }));
   w.state.zones = w.state.zones.filter((z) => !(z.ownerId === a.id && z.mem.spec && z.shape.k === 'circle' && pts.some((p) => dist(p.x, p.z, z.x, z.z) < BUBBLE + (z.shape as { r: number }).r))); // keine Quelle in einer Blase
   for (const p of pts) w.spawnZone({ look: 'safe_bubble', element: 'spirit', team: 'heroes', ownerId: a.id, x: p.x, z: p.z, shape: { k: 'circle', r: BUBBLE }, arm: 0, life: DROWN + 0.5, tags: ['bubble'] });
   giveOrder(w, { kind: 'safe', points: pts, r: BUBBLE, dur: DROWN + 0.2, by: a.id });
   area(w, a, { x: c.x, z: c.z, shape: { k: 'circle', r: range }, look: 'drowning_flood', element: 'ice', arm: DROWN, life: 0.8, tags: ['global', 'flood'], mem: { onArm: (w2: World, z: Zone) => {
-    const o = w2.actor(z.ownerId); if (!o || o.dead) return; let safe = 0, wet = 0; w2.emit({ type: 'fx', fx: 'flood_burst', x: z.x, z: z.z, r: c.r, element: 'ice' }); w2.emit({ type: 'shake', x: z.x, z: z.z, power: 1 });
-    for (const h of aliveHeroes(w2)) if (pts.some((p) => dist(p.x, p.z, h.x, h.z) <= BUBBLE + 0.25)) safe++; else if (dist(z.x, z.z, h.x, h.z) <= range) { wet++; w2.damage(o, h, { amount: h.stats.maxHp * 0.42, flat: true, element: 'ice', heavy: true, unblockable: true, canCrit: false, status: [{ id: 'wet', dur: 8 }, { id: 'silence', dur: 3 }] }); }
+    const o = w2.actor(z.ownerId); if (!o || o.dead) return; const up = bearers(w2); let safe = 0, wet = 0; w2.emit({ type: 'fx', fx: 'flood_burst', x: z.x, z: z.z, r: c.r, element: 'ice' }); w2.emit({ type: 'shake', x: z.x, z: z.z, power: 1 });
+    for (const h of aliveHeroes(w2)) if (pts.some((p) => dist(p.x, p.z, h.x, h.z) <= BUBBLE + 0.25)) { if (up.includes(h)) safe++; } else if (dist(z.x, z.z, h.x, h.z) <= range) { if (up.includes(h)) wet++; w2.damage(o, h, { amount: h.stats.maxHp * 0.42, flat: true, element: 'ice', heavy: true, unblockable: true, canCrit: false, status: [{ id: 'wet', dur: 8 }, { id: 'silence', dur: 3 }] }); }
     if (safe && !wet) expose(w2, o, 4, 'Ihr atmet … noch immer?');
   } } });
 }

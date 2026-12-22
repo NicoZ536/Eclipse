@@ -9,12 +9,13 @@ import { playAnim, shapeHits } from '../../combat/actions';
 import { angleTo, dist, TAU, turnTowards } from '../../../core/math';
 import type { Actor, Shape } from '../../../contracts/sim';
 import type { World } from '../../World';
+import { PARTY, isGroup, partyOf } from '../../party';
 import { burn, ground, visibleHeroes } from '../../../data/bosses/ash_tyrant';
 
-/** Anteil der Bosslebenspunkte, den der Glutschild schluckt: allein, zu zweit, je weiterer Held */
-const SHIELD = [0.047, 0.07, 0.015];
-/** Glutschild als Anteil der Bossleben je Heldenzahl */
-const glow = (n: number) => (n < 2 ? SHIELD[0]! : SHIELD[1]! + SHIELD[2]! * (n - 2));
+/** Anteil der Bosslebenspunkte, den der Glutschild schluckt: allein, zu zweit */
+const SHIELD = [0.047, 0.07];
+/** In der Gruppe trägt jeder kampffähige Held so viel Schild wie zu zweit; der Anteil sinkt, weil der Boss dort mehr Leben hat. */
+const glow = (w: World, n: number) => { const p = partyOf(w); return isGroup(w) ? ((SHIELD[1]! / 2) * n * PARTY[2].foeHp * PARTY[2].bossHp) / (p.foeHp * p.bossHp) : SHIELD[n < 2 ? 0 : 1]!; };
 /** Glühendes Metall ist weich: Schaden am Schild zählt mehr. */
 const SOFT = 1.5;
 const OPEN = 7;
@@ -23,12 +24,12 @@ const OPEN = 7;
 function rain(b: Boss) {
   const { w, a, m } = b; if (!m.rain) return; if (b.now > m.rain) { m.rain = 0; return; }
   const drop = (x: number, z: number, r: number, arm: number) => area(w, a, { x, z, shape: { k: 'circle', r }, look: 'ash_meteor', element: 'fire', arm, dmg: 0.85, status: burn(a) });
-  if (every(b, 'rainHero', 1.25, 0)) for (const h of visibleHeroes(w, a)) drop(h.x, h.z, 1.9, 1.15);
+  if (every(b, 'rainHero', 1.25 * partyOf(w).salvo, 0)) for (const h of visibleHeroes(w, a)) drop(h.x, h.z, 1.9, 1.15);
   if (every(b, 'rainWild', 0.3, 0)) { const p = arenaPoint(b, w.rng.range(0, TAU), Math.sqrt(w.rng.next()) * (b.arena.r - 1)); drop(p.x, p.z, w.rng.range(1.4, 2), w.rng.range(1.1, 1.5)); }
 }
 
 // ---------------------------------------------------------------- Weißglut
-/** Sprung zum Amboss in der Mitte, dort schmieden. Zustand: m.forge = { work, until, strokes, warned } */
+/** Sprung zum Amboss in der Mitte, dort schmieden. Zustand: m.forge = { work, until, strokes, warned, n = Helden, g = Schildanteil } */
 function startForge(b: Boss) {
   b.m.rain = 0; b.m.forge = { work: false, until: b.now + 4 }; bark(b.w, b.a, 'Zum Amboss. Aus mir selbst schlage ich die nächste Krone!', 0, 'ash_tyrant');
   if (dist(b.a.x, b.a.z, b.arena.x, b.arena.z) > 1.2) force(b, 'at_leap', { x: b.arena.x, z: b.arena.z });
@@ -37,12 +38,13 @@ function forge(b: Boss) {
   const { w, a, m } = b, f = m.forge;
   if (!f.work) {
     if (a.action && b.now < f.until) return; if (a.action?.id === 'at_leap') return;
-    if (dist(a.x, a.z, b.arena.x, b.arena.z) > 1.5) toCenter(b, 'ember_step'); const n = activeHeroes(w).length; f.n = n;
+    if (dist(a.x, a.z, b.arena.x, b.arena.z) > 1.5) toCenter(b, 'ember_step'); const n = activeHeroes(w).length || (isGroup(w) ? 1 : 0); f.n = n; f.g = glow(w, n);
     force(b, 'at_forge', a); f.work = true; f.until = b.now + 11; m.ev_stroke = b.now + 0.9;
-    addShield(w, a, a.stats.maxHp * glow(n)); return;
+    addShield(w, a, a.stats.maxHp * f.g); return;
   }
   // Fällt oder geht ein Held, schrumpft der Schild mit: Was zwei begannen, kann einer noch zu Ende bringen.
-  const left = activeHeroes(w).length; if (left && left < f.n) { a.shield *= (glow(left) / glow(f.n)) * (left < 2 && w.players.length < 2 ? 0.6 : 1); f.n = left; }
+  // Gerechnet wird mit dem gemerkten Anteil: Geht einer ganz, ist das Höchstleben schon gesunken, und der alte Anteil gälte sonst für die falsche Gruppengröße.
+  const left = activeHeroes(w).length, n = Math.min(left, f.n), g = glow(w, n); if (left && g !== f.g) { a.shield *= (g / f.g) * (left < 2 && w.players.length < 2 ? 0.6 : 1); f.n = n; f.g = g; }
   a.poise = a.maxPoise; m.taken = SOFT; const act = a.action?.id === 'at_forge' ? a.action : null;
   if (a.shield <= 0) {
     m.forge = null; m.next = b.now + OPEN + 0.5; w.emit({ type: 'fx', fx: 'shield_break', x: a.x, z: a.z, r: 4, element: 'fire' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 1.2 });
@@ -50,7 +52,7 @@ function forge(b: Boss) {
   }
   if (!act || b.now > f.until) { a.shield = 0; m.forge = null; m.next = b.now + 0.8; return; } // Glutstoß beendet die Weißglut selbst (at_forge); hier nur das Netz für Abbrüche
   // Hammerschläge auf den Amboss: Takt für die Spieler; jeder zweite wirft Glut unter die Helden und zwingt zum Umsetzen
-  if (every(b, 'stroke', 1.5)) {
+  if (every(b, 'stroke', 1.5 * partyOf(w).salvo)) {
     playAnim(a, 'slam', 1.4); w.emit({ type: 'fx', fx: 'forge_strike', x: a.x, z: a.z, r: 2.4, element: 'fire' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.35 });
     if ((f.strokes = (f.strokes ?? 0) + 1) % 2 === 0) for (const h of visibleHeroes(w, a)) area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: 1.6 }, look: 'forge_embers', element: 'fire', arm: 1, dmg: 0.6, status: burn(a) });
   }

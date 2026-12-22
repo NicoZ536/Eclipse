@@ -1,26 +1,20 @@
 import type { AnimClip } from '../contracts/ids';
-import type { LobbyPlayer } from '../contracts/app';
-import type { GameCommand, MapSpec, PlayerInput, PlayerSetup, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
+import type { MapSpec, PlayerInput, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
 import type { SlowPatch } from './replicate';
 
-/** 2: Beute als replizierter Zustand, 'end' mit Phase und Laufdaten */ export const PROTOCOL = 2;
-/** Snapshot alle N Simulationsticks (3 = 20 Hz) */ export const SNAP_EVERY = 3;
-/** Sekunden, die der Platz eines getrennten Spielers frei gehalten wird */ export const REJOIN_WINDOW = 60;
+/** Schnappschuss alle N Simulationsschritte (3 = 20 Hz); bei Überlast seltener */ export const SNAP_EVERY = 3;
 
 /** Kurzdaten eines beendeten Laufs: alles, was `applyRunResult` außer der Beute braucht. */
 export type RunBrief = Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown'>;
 
-export type ClientMsg =
-  | { t: 'hello'; v: number; token: string | null; setup: PlayerSetup; ready: boolean }
-  | { t: 'setup'; setup: PlayerSetup } | { t: 'ready'; v: boolean } | { t: 'cmd'; c: GameCommand } | { t: 'ping'; at: number } | { t: 'entered'; session: number } | { t: 'bye' };
+/** Weltnachrichten des Spielservers. Raum und Anmeldung stehen in contracts/net. */
 export type HostMsg =
-  | { t: 'welcome'; token: string } | { t: 'refuse'; reason: string }
-  | { t: 'lobby'; players: LobbyPlayer[] }
   | { t: 'start'; session: number; spec: MapSpec; playerId: number }
-  | { t: 'tick'; session: number; tick: number; patch: SlowPatch | null; ev: SimEvent[]; /** letzte vom Host verarbeitete Eingabe */ ack?: number }
-  /** Abschluss des Laufs. `tick`: Reihenfolge gegenüber 'tick'-Nachrichten; `story`: alle Geschichts-Flags des Mitspielers aus dieser Welt */
+  /** `all`: Änderungen für alle, einmal kodiert · `patch`: was nur diesen Spieler angeht */
+  | { t: 'tick'; session: number; tick: number; all?: SlowPatch | null; patch: SlowPatch | null; ev: SimEvent[]; /** letzte vom Server verarbeitete Eingabe */ ack?: number }
+  /** Abschluss des Laufs. `tick`: Reihenfolge gegenüber 'tick'-Nachrichten; `story`: alle Geschichts-Flags des Spielers aus dieser Welt */
   | { t: 'end'; session: number; phase: 'victory' | 'failed'; run: RunBrief; loot: RunPlayerLoot; tick?: number; story?: string[] }
-  | { t: 'pong'; at: number } | { t: 'bye' };
+  | { t: 'pong'; at: number };
 
 // Vollständigkeit wird vom Compiler erzwungen, sobald neue Clips hinzukommen.
 const CLIP_INDEX: Record<AnimClip, number> = {
@@ -47,12 +41,13 @@ export class Reader {
   pos() { return this.u16() / 100; } angle() { return (this.u16() / 65535) * Math.PI * 2; } frac() { return this.u8() / 255; }
 }
 
-export function encodeInputs(w: Writer, session: number, list: PlayerInput[]): Uint8Array {
-  w.reset(); w.u8(1); w.u8(session & 255); w.u8(list.length);
+/** `seen`: Schritt des neuesten erhaltenen Schnappschusses. Daran erkennt der Server eine stockende Leitung auch hinter einem Webserver, der zwischenspeichert. */
+export function encodeInputs(w: Writer, session: number, seen: number, list: PlayerInput[]): Uint8Array {
+  w.reset(); w.u8(3); w.u8(session & 255); w.u32(seen); w.u8(list.length);
   for (const i of list) { w.u32(i.seq); w.i16(i.mx * 1000); w.i16(i.mz * 1000); w.f32(i.aimX); w.f32(i.aimZ); w.u16(i.buttons); w.u32(i.targetId); }
   return w.done();
 }
-export function decodeInputs(b: Uint8Array): { session: number; list: PlayerInput[] } | null {
-  const r = new Reader(b); if (r.left < 3 || r.u8() !== 1) return null; const session = r.u8(), n = r.u8(); if (n > 32 || r.left !== n * 22) return null;
-  const list: PlayerInput[] = []; for (let k = 0; k < n; k++) list.push({ seq: r.u32(), mx: r.i16() / 1000, mz: r.i16() / 1000, aimX: r.f32(), aimZ: r.f32(), buttons: r.u16(), targetId: r.u32() }); return { session, list };
+export function decodeInputs(b: Uint8Array): { session: number; seen: number; list: PlayerInput[] } | null {
+  const r = new Reader(b); if (r.left < 7 || r.u8() !== 3) return null; const session = r.u8(), seen = r.u32(), n = r.u8(); if (n > 32 || r.left !== n * 22) return null;
+  const list: PlayerInput[] = []; for (let k = 0; k < n; k++) list.push({ seq: r.u32(), mx: r.i16() / 1000, mz: r.i16() / 1000, aimX: r.f32(), aimZ: r.f32(), buttons: r.u16(), targetId: r.u32() }); return { session, seen, list };
 }

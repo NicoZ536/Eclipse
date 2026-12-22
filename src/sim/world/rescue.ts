@@ -5,17 +5,21 @@
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { isFree } from '../movement';
-import { flood, reached, walkMask } from './gen/validate';
+import { flood, reached, stampGates, walkMask } from './gen/validate';
 
 interface P { x: number; z: number }
 /** vom Start aus erreichbare Halbmeterzellen (Tore offen gedacht); einmal je Karte berechnet */
-const maps = new WeakMap<World['map'], Uint8Array>();
-function reachable(w: World): Uint8Array { let m = maps.get(w.map); if (!m) maps.set(w.map, (m = flood(walkMask(w.map, 0.45), w.map.w, w.map.spawn.x, w.map.spawn.z))); return m; }
+const maps = new WeakMap<World['map'], { /** Hindernisse ohne Tore */ mask: Uint8Array; reach: Uint8Array }>();
+function terrain(w: World) {
+  let m = maps.get(w.map); if (m) return m;
+  const mask = walkMask(w.map, 0.45); maps.set(w.map, (m = { mask, reach: flood(mask, w.map.w, w.map.spawn.x, w.map.spawn.z) })); return m;
+}
+const reachable = (w: World) => terrain(w).reach;
 /** Innenfläche eines Raums bei geschlossenen Toren */
 function interior(w: World, roomId: number): Uint8Array {
   const cache = (w.mem.interiors ??= {}) as Record<number, Uint8Array>; if (cache[roomId]) return cache[roomId]!;
   const r = w.map.rooms.find((o) => o.id === roomId)!, all = reachable(w), from = nearest(w, all, r, r.r * 0.9) ?? r;
-  return (cache[roomId] = flood(walkMask(w.map, 0.45, w.state.gates.filter((g) => g.roomId === roomId || g.look === 'hidden')), w.map.w, from.x, from.z));
+  return (cache[roomId] = flood(stampGates(terrain(w).mask.slice(), w.map, 0.45, w.state.gates.filter((g) => g.roomId === roomId || g.look === 'hidden')), w.map.w, from.x, from.z));
 }
 /** Nächste Zelle einer Fläche; `ok` filtert, z. B. auf freien Platz. */
 function nearest(w: World, area: Uint8Array, a: P, reach: number, ok: (x: number, z: number) => boolean = () => true): P | null {

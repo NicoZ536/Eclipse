@@ -112,6 +112,15 @@ describe('Speicher', () => {
     const b = memoryBackend(); await createSaveStore([b]).save(gold(1)); const calls: string[] = [], old = createSaveStore([b], { onConflict: (m) => calls.push(m) }), other = createSaveStore([b]); await old.load(); await other.load(); await other.save(gold(5000));
     await expect(old.save(gold(1))).rejects.toThrow(StaleSaveError); expect(calls[0]).toContain('anderen Fenster'); expect(goldIn(b.entries.main)).toBe(5000); old.takeOver(); await old.save(gold(2)); expect([goldIn(b.entries.main), goldIn(b.entries.conflict)]).toEqual([2, 5000]);
   });
+  it('hält nur an, wenn der vorgefundene Stand wirklich neuer ist als der geladene', async () => {
+    quiet(); const t = (n: number, rev: number) => seal(gold(n), rev, 'fremd', rev);
+    for (const [found, stops] of [[5, false], [10, false], [11, true]] as const) {
+      const idb = memoryBackend({ main: t(1, found) }), ls = memoryBackend({ main: t(2, 10) }); let dead = true; const slow: Backend = { name: 'indexeddb', read: () => (dead ? Promise.reject(new Error('stumm')) : idb.read()), commit: (plan) => idb.commit(plan) }, calls: string[] = [], s = createSaveStore([slow, ls], { onConflict: (m) => calls.push(m) });
+      expect((await s.load()).resources.gold).toBe(2); dead = false; const w = s.save(gold(3)); if (stops) await expect(w).rejects.toThrow(StaleSaveError); else await w; expect(calls).toHaveLength(stops ? 1 : 0); expect([goldIn(idb.entries.main), goldIn(idb.entries.conflictOld ?? idb.entries.main)]).toEqual(stops ? [1, 1] : [3, 1]); expect((await s.backups()).length).toBeGreaterThan(0);
+    }
+    // Ganz ohne geladenen Stand ist jeder vorgefundene neuer, auch nach eigenen, gescheiterten Speicherversuchen
+    const only = memoryBackend({ main: t(9, 5) }); let dead = true; const late: Backend = { name: 'indexeddb', read: () => (dead ? Promise.reject(new Error('stumm')) : only.read()), commit: (plan) => (dead ? Promise.reject(new Error('stumm')) : only.commit(plan)) }, s = createSaveStore([late], { onConflict: () => {} }); await s.load(); await expect(s.save(gold(0))).rejects.toThrow('stumm'); dead = false; await expect(s.save(gold(0))).rejects.toThrow(StaleSaveError); expect(goldIn(only.entries.main)).toBe(9);
+  });
   it('meldet beim Laden den Stand eines anderen Fensters genau einmal und behält ihn', async () => {
     const b = memoryBackend(); await createSaveStore([b]).save(gold(1)); const a = createSaveStore([b]), c = createSaveStore([b]); await a.load(); await c.load(); await c.save(gold(5000)); await a.save(gold(2)); const n = createSaveStore([b]), p = await n.load(); expect(p.resources.gold).toBe(2); expect(n.report.message).toContain('anderen Fenster'); await n.save(p); const m = createSaveStore([b]); await m.load(); expect(m.report.message).toBeNull(); expect(goldIn(b.entries.conflictOld)).toBe(5000);
   });
