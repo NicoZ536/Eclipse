@@ -139,9 +139,12 @@ function rangedSpot(d: Duo, t: Actor, keep: number) {
  * gilt das auch für Kraft und Leben des Begleiters. Sonst wären sie ab Veteran bedeutungslos.
  */
 function keepPace(a: Actor, o: Actor) {
-  const m = a.mem, su = o.setup!, c = Classes.get(su.classId), n = su.level - 1; m.plain ??= { power: a.stats.power, maxHp: a.stats.maxHp, armor: a.stats.armor };
-  const power = (c.base.power + (c.perLevel.power ?? 0) * n) * (1 + c.startAttributes[c.primary] * 0.004), hp = c.base.maxHp + (c.perLevel.maxHp ?? 0) * n + c.startAttributes.vitality * 7, k = clamp(su.stats.power / power, 1, 8), kh = clamp(su.stats.maxHp / hp, 1, 8), f = a.hp / a.stats.maxHp;
-  a.stats.power = m.plain.power * k; a.stats.maxHp = Math.round(m.plain.maxHp * kh); a.stats.armor = m.plain.armor * Math.sqrt(kh); a.hp = Math.min(a.stats.maxHp, a.stats.maxHp * f);
+  const m = a.mem, su = o.setup!, c = Classes.get(su.classId), n = su.level - 1, plain = (m.plain ??= { power: a.stats.power, maxHp: a.stats.maxHp, armor: a.stats.armor }), at = c.startAttributes;
+  // Mittlerer Schaden je Zeit aus Kraft, Krit, Tempo und stärkstem Element; Talente und Effekte pauschal
+  const force = (s: { power: number; critChance: number; critDamage: number; attackSpeed: number }, elem: number, effects: number) => s.power * (1 + s.critChance * (s.critDamage - 1)) * s.attackSpeed * (1 + elem) * (1 + Math.min(0.6, effects * 0.02));
+  const bare = force({ ...c.base, power: (c.base.power + (c.perLevel.power ?? 0) * n) * (1 + at[c.primary] * 0.004) }, 0, 0), hp = c.base.maxHp + (c.perLevel.maxHp ?? 0) * n + at.vitality * 7;
+  const k = clamp(force(su.stats, Math.max(0, ...Object.values(su.stats.elem)), su.effects.length) / bare, 1, 25), kh = clamp(su.stats.maxHp / hp, 1, 12), f = a.hp / a.stats.maxHp, armor = c.base.armor + (c.perLevel.armor ?? 0) * n;
+  a.stats.power = plain.power * k; a.stats.maxHp = Math.round(plain.maxHp * kh); a.stats.armor = plain.armor * clamp(su.stats.armor / Math.max(1, armor), 1, 12); a.stats.resist = Math.max(a.stats.resist, su.stats.resist * 0.8); a.hp = a.stats.maxHp * f;
 }
 function brain(id: string, act: (d: Duo) => boolean, place: (d: Duo, t: Actor) => void) {
   Brains.add(id, (w, a, dt) => {

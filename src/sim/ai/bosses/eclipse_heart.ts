@@ -34,9 +34,9 @@ const LIGHT = 6.5, LAMP = 3.2, DUSK = 13, LONE = 10, WARN = 1.6;
 interface Night { at: number; until: number; mode: '' | 'shared' | 'lone'; took: Record<string, number> }
 function endNight(b: Boss) { if (!b.m.night) return; b.m.night = undefined; drop(b.w, b.a, 'light'); drop(b.w, b.a, 'dusk'); if (!b.m.seals) clearOrder(b.w); }
 function startNight(b: Boss) {
-  const { w, a, m, arena, now } = b, life = aliveHeroes(w).length > 1 ? DUSK : LONE; endNight(b); m.night = { at: now + WARN, until: now + WARN + life, mode: '', took: {} } satisfies Night;
+  const { w, a, m, arena, now } = b, life = activeHeroes(w).length > 1 ? DUSK : LONE; endNight(b); m.night = { at: now + WARN, until: now + WARN + life, mode: '', took: {} } satisfies Night;
   w.spawnZone({ look: 'eclipse_dark', element: 'shadow', team: 'foes', ownerId: a.id, x: arena.x, z: arena.z, shape: { k: 'circle', r: arena.r + 7 }, arm: WARN, life, tags: ['global', 'dusk'] });
-  bark(w, a, NIGHTFALL[aliveHeroes(w).length > 1 ? 0 : 1]![(m.nights ??= 0) % 3]!, 0, ID); m.nights++;
+  bark(w, a, NIGHTFALL[activeHeroes(w).length > 1 ? 0 : 1]![(m.nights ??= 0) % 3]!, 0, ID); m.nights++;
 }
 const lamp = (b: Boss, p: { x: number; z: number }, look: string, r: number, follow = 0): Zone => b.w.spawnZone({ look, element: 'spirit', team: 'heroes', ownerId: b.a.id, x: p.x, z: p.z, shape: { k: 'circle', r }, arm: 0, life: b.m.night.until - b.now, followId: follow, tags: ['light'], progress: 1 });
 /** Neuer Lichtkreis, ein Stück entfernt von allen Helden und anderen Lichtern */
@@ -47,7 +47,7 @@ function lampSpot(b: Boss) {
 /** Zu zweit trägt jeder Spieler ein Licht, das den Partner decken muss. Wer allein steht, wandert zwischen verglimmenden Lichtkreisen. */
 function tickNight(b: Boss) {
   const { w, a, m, now } = b, n = m.night as Night | undefined; if (!n) return; if (now >= n.until) { endNight(b); return; }
-  const alive = aliveHeroes(w), mode = alive.length > 1 ? 'shared' : 'lone', fallen = w.heroes.find((h) => h.downed && !h.dead); if (!alive.length) return;
+  const alive = activeHeroes(w), mode = alive.length > 1 ? 'shared' : 'lone', fallen = w.heroes.find((h) => h.downed && !h.dead); if (!alive.length) return;
   if (mode !== n.mode) {
     n.mode = mode; drop(w, a, 'light');
     if (mode === 'shared') { for (const p of alive) if (p.kind === 'player') lamp(b, p, 'shared_light', LIGHT, p.id); giveOrder(w, { kind: 'near', points: [], r: LIGHT, dur: n.until - now, by: a.id }); }

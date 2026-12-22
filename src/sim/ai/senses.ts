@@ -9,7 +9,8 @@ import { aliveHeroes } from './util';
 export const LEASH = 34;
 /** Statusinstanz ohne Allokation */
 export const statusOf = (a: Actor, id: string) => { for (const s of a.statuses) if (s.id === id) return s; return undefined; };
-export const seen = (w: World, a: Actor, b: Actor) => w.isAlive(b) && b.team !== a.team && !statusOf(b, 'invisible');
+/** Angreifbar: kampffähig, gegnerisch, nicht unsichtbar und kein getrennter Mitspieler */
+export const seen = (w: World, a: Actor, b: Actor) => w.isAlive(b) && b.team !== a.team && !b.mem.absent && !statusOf(b, 'invisible');
 
 /** Helden, auf die Angriffe zielen dürfen: kampffähig und nicht unsichtbar */
 export const visibleHeroes = (w: World, a: Actor) => aliveHeroes(w).filter((h) => seen(w, a, h));
