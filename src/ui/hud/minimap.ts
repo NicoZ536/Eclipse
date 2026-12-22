@@ -8,7 +8,7 @@ import { glyphFor } from '../icons/icon';
 import { coastOf } from './contour';
 import { fogOf, type Fog } from './fog';
 import { lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
-import { toView, unseen } from './logic';
+import { unseen } from './logic';
 import { compass, compassNeedle } from './svg';
 
 const PX = 4, RANGE = 25, TWO = Math.PI * 2;
@@ -30,7 +30,7 @@ function drawBase(m: LevelMap): HTMLCanvasElement {
 class Mask {
   readonly cv = document.createElement('canvas'); private data: ImageData; private g: CanvasRenderingContext2D;
   /** zuletzt geänderter Ausschnitt in Zellen, Ende ausschließlich */ x0 = 0; y0 = 0; x1 = 0; y1 = 0;
-  constructor(private f: Fog) { const { w, h } = f.map; this.cv.width = w; this.cv.height = h; this.g = this.cv.getContext('2d')!; this.data = this.g.createImageData(w, h); }
+  constructor(private f: Fog) { const { w, h } = f.map; this.cv.width = w; this.cv.height = h; this.g = this.cv.getContext('2d', { willReadFrequently: true })!; this.data = this.g.createImageData(w, h); }
   /** false = nichts geändert */
   update(): boolean {
     const { w, h } = this.f.map, { cells } = this.f, d = this.data.data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
@@ -40,7 +40,7 @@ class Mask {
 }
 
 export class Minimap implements HudPart {
-  readonly el: HTMLElement; private cv = h<HTMLCanvasElement>('canvas'); private needle: HTMLElement; private base: HTMLCanvasElement | null = null; private shown = document.createElement('canvas'); private mask: Mask | null = null;
+  readonly el: HTMLElement; private cv = h<HTMLCanvasElement>('canvas'); private g = this.cv.getContext('2d')!; private needle: HTMLElement; private north = NaN; private base: HTMLCanvasElement | null = null; private shown = document.createElement('canvas'); private mask: Mask | null = null;
   private map: LevelMap | null = null; private things: Interactable[] = []; private version = -1; private size = 0; private pings: { x: number; z: number; t: number; c: string }[] = [];
   constructor(ui: Ui) {
     this.needle = h('span.mm-n', { html: compassNeedle() });
@@ -59,43 +59,52 @@ export class Minimap implements HudPart {
   /** Was sich selten ändert: Größe, Nebel und die Liste der ortsfesten Zeichen */
   slow(f: HudFrame) {
     this.prepare(f); if (!this.size) { this.size = this.cv.clientWidth; if (this.size) this.cv.width = this.cv.height = Math.round(this.size * Math.min(2.5, devicePixelRatio || 1)); }
-    const fog = fogOf(f.s.map); this.things = f.s.state.interactables.filter((i) => i.state !== 2 && !!i.prompt && i.kind !== 'breakable' && i.kind !== 'secret_wall' && fog.seen(i.x, i.z));
+    const fog = fogOf(f.s.map); let n = 0; for (const i of f.s.state.interactables) if (i.state !== 2 && i.prompt && i.kind !== 'breakable' && i.kind !== 'secret_wall' && fog.seen(i.x, i.z)) this.things[n++] = i; this.things.length = n;
   }
+  /** Kamera dieses Bildes: Mitte in der Welt, Drehung, Maßstab und Halbmesser in Leinwandpunkten */ private mx = 0; private mz = 0; private sin = 0; private cos = 1; private k = 1; private R = 1; /** zuletzt gesetzter Punkt */ private x = 0; private y = 0; private a = 0; private out = false;
+  /** Setzt einen Weltpunkt auf die Karte. Am Rand gehalten wird nur mit `edge`; sonst false, wenn er außerhalb liegt. */
+  private at(x: number, z: number, edge = false): boolean {
+    const dx = x - this.mx, dz = z - this.mz, px = (dz * this.sin - dx * this.cos) * this.k, py = -(dx * this.sin + dz * this.cos) * this.k, d = Math.hypot(px, py), lim = this.R * (edge ? 0.8 : 0.9); this.out = d > lim; if (this.out && !edge) return false;
+    const q = this.out ? lim / d : 1; this.x = this.R + px * q; this.y = this.R + py * q; this.a = Math.atan2(py, px); return true;
+  }
+  /** Blickrichtung einer Figur im Bild */
+  private heading(a: Actor, alpha: number) { const t = lerpAngle(a.pf, a.facing, alpha), dx = Math.sin(t), dz = Math.cos(t); return Math.atan2(-(dx * this.sin + dz * this.cos), dz * this.sin - dx * this.cos); }
   /** Jedes Bild und auf denselben Zwischenpositionen wie die Welt, sonst ruckt die Karte beim Laufen hinterher */
   frame(f: HudFrame) {
-    if (!this.size || f.s.map !== this.map) return; const X = (a: Actor) => lerpX(a, f.s), Z = (a: Actor) => lerpZ(a, f.s), turn = (a: Actor) => lerpAngle(a.pf, a.facing, f.s.alpha);
-    const g = this.cv.getContext('2d')!, R = this.cv.width / 2, k = R / RANGE, yaw = this.yaw(), s = Math.sin(yaw), c = Math.cos(yaw), me = { x: X(f.eye), z: Z(f.eye) }, m = this.map, u = (R / this.size) * 2 * (0.63 + this.size * 0.004);
+    const { s, party } = f, { alpha } = s, m = this.map, g = this.g; if (!this.size || !m || s.map !== m) return;
+    const R = (this.R = this.cv.width / 2), k = (this.k = R / RANGE), yaw = this.yaw(), sin = (this.sin = Math.sin(yaw)), cos = (this.cos = Math.cos(yaw)), u = (R / this.size) * 2 * (0.63 + this.size * 0.004), mx = (this.mx = lerpX(f.eye, s)), mz = (this.mz = lerpZ(f.eye, s));
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R * 2, R * 2); g.save(); g.beginPath(); g.arc(R, R, R * 0.93, 0, TWO); g.clip();
-    g.setTransform(-c * k, -s * k, s * k, -c * k, R, R); g.drawImage(this.shown, -me.x, -me.z, m.w, m.h);
-    for (const t of f.s.state.gates) { if (!t.closed) continue; g.save(); g.translate(t.x - me.x, t.z - me.z); g.rotate(-t.rot); g.fillStyle = INK.foe; g.fillRect(-t.len / 2, -0.4, t.len, 0.8); g.restore(); }
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    const at = (x: number, z: number, edge = false) => { const v = toView(x - me.x, z - me.z, yaw), px = v.x * k, py = v.y * k, d = Math.hypot(px, py), lim = R * (edge ? 0.8 : 0.9); if (d > lim && !edge) return null; const q = d > lim ? lim / d : 1; return { x: R + px * q, y: R + py * q, out: q < 1, a: Math.atan2(py, px) }; };
+    g.setTransform(-cos * k, -sin * k, sin * k, -cos * k, R, R); g.drawImage(this.shown, -mx, -mz, m.w, m.h);
+    for (const t of s.state.gates) { if (!t.closed) continue; g.save(); g.translate(t.x - mx, t.z - mz); g.rotate(-t.rot); g.fillStyle = INK.foe; g.fillRect(-t.len / 2, -0.4, t.len, 0.8); g.restore(); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.lineJoin = 'round';
     const fog = fogOf(m);
-    for (const i of this.things) { const p = at(i.x, i.z); if (p) diamond(g, p.x, p.y, (i.kind === 'exit_portal' ? 5.5 : i.kind === 'building' ? 4.4 : 3.4) * u, i.kind === 'exit_portal' || i.data.building === 'portal' ? INK.portal : INK.thing); }
-    for (const a of f.s.state.actors) if (a.team === 'foes' && !a.dead && a.id !== f.boss?.id && !unseen(a) && fog.seen(a.x, a.z)) { const p = at(X(a), Z(a)); if (p) { if (a.elite.length) diamond(g, p.x, p.y, 5.4 * u, INK.foe); else dot(g, p.x, p.y, 2.7 * u, INK.foe); } }
-    const goal = f.s.state.run.goal; if (goal) { const p = at(goal.x, goal.z, true)!; const q = R * 0.91 - 10 * u; if (p.out) arrow(g, R + Math.cos(p.a) * q, R + Math.sin(p.a) * q, p.a, 10 * u, INK.goal); else star(g, p.x, p.y, 8 * u, INK.goal); }
-    for (const z of f.seals) { const p = at(z.x, z.z, true)!; g.beginPath(); g.arc(p.x, p.y, 4.6 * u, 0, TWO); g.lineWidth = 3.4 * u; g.strokeStyle = INK.edge; g.stroke(); g.lineWidth = 1.8 * u; g.strokeStyle = INK.ally; g.stroke(); }
-    if (f.boss && !f.boss.dead && !f.veiled) { const p = at(X(f.boss), Z(f.boss), true)!; star(g, p.x, p.y, 7.5 * u, INK.foe); }
+    for (const i of this.things) if (this.at(i.x, i.z)) diamond(g, this.x, this.y, (i.kind === 'exit_portal' ? 5.5 : i.kind === 'building' ? 4.4 : 3.4) * u, i.kind === 'exit_portal' || i.data.building === 'portal' ? INK.portal : INK.thing);
+    for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && a !== f.boss && !unseen(a) && fog.seen(a.x, a.z) && this.at(lerpX(a, s), lerpZ(a, s))) { if (a.elite.length) diamond(g, this.x, this.y, 5.4 * u, INK.foe); else dot(g, this.x, this.y, 2.7 * u, INK.foe); }
+    const { goal } = s.state.run; if (goal) { this.at(goal.x, goal.z, true); const q = R * 0.91 - 10 * u; if (this.out) arrow(g, R + Math.cos(this.a) * q, R + Math.sin(this.a) * q, this.a, 10 * u, INK.goal); else star(g, this.x, this.y, 8 * u, INK.goal); }
+    for (const z of f.seals) { this.at(z.x, z.z, true); g.beginPath(); g.arc(this.x, this.y, 4.6 * u, 0, TWO); g.lineWidth = 3.4 * u; g.strokeStyle = INK.edge; g.stroke(); g.lineWidth = 1.8 * u; g.strokeStyle = INK.ally; g.stroke(); }
+    if (f.boss && !f.boss.dead && !f.veiled) { this.at(lerpX(f.boss, s), lerpZ(f.boss, s), true); star(g, this.x, this.y, 7.5 * u, INK.foe); }
     // Ein Gefährte ist ein türkiser Pfeil; zu mehreren trägt jeder sein Klassenzeichen auf einer Scheibe seiner Farbe
-    if (f.party.length > 1) for (let i = f.party.length - 1; i >= 0; i--) { const { actor: a, glyph, color, connected } = f.party[i]!; if (!a.dead) this.badge(g, a, at(X(a), Z(a), true)!, turn(a), yaw, u, color, glyph, connected); }
-    else { const m = f.party[0]; if (m && !m.actor.dead) this.hero(g, at(X(m.actor), Z(m.actor), true)!, turn(m.actor), yaw, u * 0.88, m.color); }
-    this.pings = this.pings.filter((p) => f.now - p.t < 6); for (const q of this.pings) { const p = at(q.x, q.z, true)!, t = ((f.now - q.t) * 1.2) % 1; g.strokeStyle = q.c; g.globalAlpha = 1 - t; g.lineWidth = 1.6 * u; g.beginPath(); g.arc(p.x, p.y, (3 + t * 9) * u, 0, TWO); g.stroke(); g.globalAlpha = 1; }
-    if (f.eye === f.me) this.hero(g, { x: R, y: R }, turn(f.me), yaw, u, INK.me); g.restore(); // wer zuschaut, sieht den anderen in der Mitte
-    // Nordnadel: Welt-Nord (−Z) in Bildrichtung
-    const n = toView(0, -1, yaw); setStyle(this.needle, 'transform', `rotate(${((Math.atan2(n.x, -n.y) * 180) / Math.PI).toFixed(0)}deg)`);
+    for (let i = party.length - 1; i >= 0; i--) { const { actor: a, glyph, color, connected } = party[i]!; if (a.dead) continue; this.at(lerpX(a, s), lerpZ(a, s), true); if (party.length > 1) this.badge(g, a, this.heading(a, alpha), u, color, glyph, connected); else this.hero(g, this.heading(a, alpha), u * 0.88, color); }
+    while (this.pings.length && f.now - this.pings[0]!.t >= 6) this.pings.shift();
+    for (const q of this.pings) { this.at(q.x, q.z, true); const t = ((f.now - q.t) * 1.2) % 1; g.strokeStyle = q.c; g.globalAlpha = 1 - t; g.lineWidth = 1.6 * u; g.beginPath(); g.arc(this.x, this.y, (3 + t * 9) * u, 0, TWO); g.stroke(); g.globalAlpha = 1; }
+    if (f.eye === f.me) { this.x = this.y = R; this.hero(g, this.heading(f.me, alpha), u, INK.me); } g.restore(); // wer zuschaut, sieht den anderen in der Mitte
+    // Nordnadel: Welt-Nord (−Z) in Bildrichtung. Die Kamera dreht sich nur selten.
+    if (yaw !== this.north) { this.north = yaw; setStyle(this.needle, 'transform', `rotate(${((Math.atan2(-sin, -cos) * 180) / Math.PI).toFixed(0)}deg)`); }
   }
   /** Scheibe mit Klassenzeichen und kleiner Nase in Blickrichtung */
-  private badge(g: CanvasRenderingContext2D, a: Actor, p: { x: number; y: number }, facing: number, yaw: number, u: number, color: string, glyph: string, on: boolean) {
-    const v = toView(Math.sin(facing), Math.cos(facing), yaw), t = Math.atan2(v.y, v.x), r = 7 * u, img = crestImage(glyph), q = r * 1.62; g.globalAlpha = on ? 1 : 0.5;
-    if (!a.downed) { g.save(); g.translate(p.x, p.y); g.rotate(t); g.beginPath(); g.moveTo(r * 1.62, 0); g.lineTo(r * 0.7, r * 0.72); g.lineTo(r * 0.7, -r * 0.72); g.closePath(); ink(g, color, u); g.restore(); }
-    dot(g, p.x, p.y, r, color, 1.5 * u); if (img.complete && img.naturalWidth) g.drawImage(img, p.x - q / 2, p.y - q / 2, q, q); g.globalAlpha = 1;
+  private badge(g: G, a: Actor, t: number, u: number, color: string, glyph: string, on: boolean) {
+    const { x, y } = this, r = 7 * u, img = crestImage(glyph), q = r * 1.62; g.globalAlpha = on ? 1 : 0.5;
+    if (!a.downed) { const c = Math.cos(t), s = Math.sin(t); g.beginPath(); turned(g, x, y, c, s, r * 1.62, 0, true); turned(g, x, y, c, s, r * 0.7, r * 0.72); turned(g, x, y, c, s, r * 0.7, -r * 0.72); g.closePath(); ink(g, color, u); }
+    dot(g, x, y, r, color, 1.5 * u); if (img.complete && img.naturalWidth) g.drawImage(img, x - q / 2, y - q / 2, q, q); g.globalAlpha = 1;
   }
-  private hero(g: CanvasRenderingContext2D, p: { x: number; y: number }, facing: number, yaw: number, u: number, color: string) {
-    const v = toView(Math.sin(facing), Math.cos(facing), yaw); g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(v.y, v.x)); g.beginPath(); g.moveTo(8.4 * u, 0); g.lineTo(-5.4 * u, 4.3 * u); g.lineTo(-3.4 * u, 0); g.lineTo(-5.4 * u, -4.3 * u); g.closePath(); ink(g, color, u); g.restore();
+  private hero(g: G, t: number, u: number, color: string) {
+    const { x, y } = this, c = Math.cos(t), s = Math.sin(t); g.beginPath(); turned(g, x, y, c, s, 8.4 * u, 0, true); turned(g, x, y, c, s, -5.4 * u, 4.3 * u); turned(g, x, y, c, s, -3.4 * u, 0); turned(g, x, y, c, s, -5.4 * u, -4.3 * u); g.closePath(); ink(g, color, u);
   }
 }
 type G = CanvasRenderingContext2D;
-const ink = (g: G, color: string, u: number) => { g.lineWidth = 1.6 * u; g.strokeStyle = INK.edge; g.lineJoin = 'round'; g.stroke(); g.fillStyle = color; g.fill(); };
+const ink = (g: G, color: string, u: number) => { g.lineWidth = 1.6 * u; g.strokeStyle = INK.edge; g.stroke(); g.fillStyle = color; g.fill(); };
+/** Punkt einer gedrehten Form anfügen, ohne den Zustand der Leinwand zu sichern */
+const turned = (g: G, x: number, y: number, c: number, s: number, dx: number, dy: number, first = false) => { const X = x + dx * c - dy * s, Y = y + dx * s + dy * c; if (first) g.moveTo(X, Y); else g.lineTo(X, Y); };
 const dot = (g: G, x: number, y: number, r: number, c: string, line = r / 2.7) => { g.beginPath(); g.arc(x, y, r, 0, TWO); ink(g, c, line); };
 const crests = new Map<string, HTMLImageElement>();
 /** Klassenzeichen in Tusche als Bild, einmal je Zeichen. Es gelten dieselben Regeln wie für `.ic` im Stylesheet. */
@@ -107,4 +116,4 @@ const diamond = (g: G, x: number, y: number, r: number, c: string) => { g.beginP
 const star = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TWO, q = i % 2 ? r * 0.38 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.closePath(); ink(g, c, r / 6); };
 /** Pfeil mit Schaft wie `pointer()` in svg.ts, Spitze bei 1 */
 const ARROW = [[1, 0], [0.02, 0.62], [0.2, 0.17], [-1, 0.17], [-1, -0.17], [0.2, -0.17], [0.02, -0.62]] as const;
-const arrow = (g: G, x: number, y: number, a: number, r: number, c: string) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); ARROW.forEach(([x, y]) => g.lineTo(x * r, y * r)); g.closePath(); ink(g, c, r / 7); g.restore(); };
+const arrow = (g: G, x: number, y: number, a: number, r: number, c: string) => { const co = Math.cos(a), si = Math.sin(a); g.beginPath(); for (let i = 0; i < ARROW.length; i++) turned(g, x, y, co, si, ARROW[i]![0] * r, ARROW[i]![1] * r, !i); g.closePath(); ink(g, c, r / 7); };

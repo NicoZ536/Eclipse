@@ -173,7 +173,7 @@
 /* ---- Rechte obere Ecke */
 .hud-tr{position:absolute;right:var(--right);top:var(--top);display:grid;justify-items:end;gap:.5rem}
 .minimap{position:relative;width:11.5rem;height:11.5rem;border-radius:50%;background:var(--hatch-paper),#0b0a10cc;color:var(--line)}
-.minimap canvas{position:absolute;inset:4.5%;width:91%;height:91%;border-radius:50%}
+.minimap canvas{position:absolute;inset:4.5%;width:91%;height:91%}/* rund zeichnet sie sich selbst */
 .mm-ring,.mm-n{position:absolute;inset:0}.mm-n{inset:-3.2%}
 .compass circle{fill:none;stroke:currentColor}.compass .r1{stroke-width:1.3}.compass .r2{stroke-width:.5}.compass .t{fill:currentColor}.needle path{fill:var(--line);stroke:#0b0a10;stroke-width:.7}
 .hud-menu{display:flex;gap:.1rem}
@@ -222,7 +222,7 @@
 .plate{position:absolute;left:0;top:0;display:grid;justify-items:center;will-change:transform;contain:layout style;transition:opacity .15s}.plate.under{opacity:0}
 .pl-bar{position:relative;width:3.2rem;height:.34rem;background:var(--pl-2);outline:1px solid #0b0a10;overflow:hidden}.pl-bar .fill{background:var(--foe)}
 .pl-name,.pl-mods{display:none;white-space:nowrap}
-.plate .st-row{margin-bottom:.15rem;min-height:0}.plate:not(.elite):not(.aimed) .st-row{display:none}
+.plate .st-row{margin-bottom:.15rem;min-height:0}
 .plate.elite .pl-bar{width:5.6rem;height:.42rem;outline-color:var(--line)}.plate.elite .pl-name,.plate.aimed .pl-name{display:block;font:700 1rem/1.1 var(--text);color:var(--moon);margin-bottom:.14rem}
 .plate.elite .pl-name{font:500 .9rem/1.15 var(--display)}
 .plate.elite.aimed .pl-mods,.mouse .plate.elite .pl-mods{display:flex;gap:.5rem;font-size:.88rem;line-height:1.1;font-weight:700;margin-bottom:.18rem}.pl-mods span{color:color-mix(in srgb,var(--m) 45%,#e4d8ba)}
