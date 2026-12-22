@@ -9,7 +9,7 @@ import { emptyInput } from '../src/sim/World';
 import { type Served, browser } from './server.kit';
 vi.mock('../src/net/WebRTCTransport', async () => { const { LoopbackTransport } = await import('../src/net/transport'); return { WebRTCTransport: class extends LoopbackTransport { onCandidate = null; constructor() { super({ latency: 0.04, jitter: 0, loss: 0, random: () => 0.5 }); } } }; });
 const mem = () => { const m = new Map<string, string>(); return { m, get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, String(v)), removeItem: (k: string) => void m.delete(k), clear: () => m.clear() }; };
-export function stub() { vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'x', pathname: '/', reload() {} }); vi.stubGlobal('history', { replaceState() {} }); vi.stubGlobal('addEventListener', () => {}); vi.stubGlobal('document', { addEventListener() {}, hidden: false }); vi.stubGlobal('sessionStorage', mem()); }
+export function stub() { vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'x', pathname: '/', reload() {} }); vi.stubGlobal('history', { replaceState() {} }); vi.stubGlobal('addEventListener', () => {}); vi.stubGlobal('document', { querySelectorAll: () => [], addEventListener() {}, hidden: false }); vi.stubGlobal('sessionStorage', mem()); }
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export type Mode = 'ok' | 'offline' | 'lost' | 'hold';
 export function device(s: Served, o: { quota?: number; every?: number; retry?: number } = {}) {
