@@ -20,7 +20,7 @@ const dress = (s: Stage, level: number, rows: readonly Row[]) => { for (const [a
 /** Platzrand in Polarkoordinaten: [ab, bis, Art, Grad, Abstand, Drehung gegen die Blickrichtung zum Feuer, Größe]; 45° = vorn, -135° = Portal. */
 const PLAZA: Row[] = [
   // Bänke aus Stämmen am Feuer, hinten und seitlich; nach vorn bleibt der Kreis offen. Den hinteren Sitzstamm bringt das Feuer selbst mit.
-  [0, 3, 'log', -24, 4.9, 0.1], [1, 3, 'log', -68, 4.8, -0.08], [0, 3, 'log', 106, 4.8, -0.1], [2, 3, 'log', 148, 5.1, 0.12], [0, 3, 'stump', -107, 4.7], [3, 3, 'crate', -91, 4.6, 0.3, 0.8],
+  [0, 3, 'log', -24, 4.9, 0.1], [1, 3, 'log', -68, 4.8, -0.08], [0, 3, 'log', 117, 4.9, -0.1], [2, 3, 'log', 148, 5.1, 0.12], [0, 3, 'stump', -107, 4.7], [3, 3, 'crate', -91, 4.6, 0.3, 0.8],
   // Rechts: Zelte der Heimkehrer mit Vorräten
   [0, 3, 'tent', 128, 11, 0.15, 1, 0], [0, 3, 'tent', 145, 12, -0.2, 1, 2], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'barrel', 137.5, 12.8], [2, 3, 'crate', 141.5, 8.9, 0.9, 0.85], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
   // Hinten rechts: Brunnen vor der alten Hofmauer

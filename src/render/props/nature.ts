@@ -41,4 +41,16 @@ def('roots', 3, (k, v) => {
     k.add(tube(path, rad, big ? 7 : 5, 0.22, i), barkPaint(k, { topAmt: 0.55 })); }
 });
 def('reeds', 3, (k, v) => { const p = new Part(); for (let i = 0; i < 18 + v * 3; i++) { const a = i * 2.4, d = 0.05 + Math.sqrt(i) * 0.11, b = blade(k.rnd(0.75, 1.35), 0.1, k.rnd(0.35, 0.95), 3, 0.15); p.add(b.rotY(a + k.rnd(-0.5, 0.5)).move(Math.sin(a) * d, -0.08, Math.cos(a) * d)); } k.add(p, k.leaf({ c: mixHex(k.t.leafA, k.t.leafB, 0.7), y0: -0.5, y1: 1, sway: 0.07, smooth: true })); for (let i = 0; i < 4 + v; i++) { const a = i * 1.9 + v, x = Math.sin(a) * 0.3, z = Math.cos(a) * 0.3, h = k.rnd(1.1, 1.55), q = k.rnd(-0.12, 0.12); k.add(tube([[x, 0, z], [x + q, h, z]], [0.022, 0.016], 3), k.leaf({ c: k.t.leafB, y0: -2, sway: 0.07 })); k.add(tube([[x + q, h, z], [x + q, h + 0.05, z], [x + q, h + 0.27, z], [x + q, h + 0.31, z]], [0.02, 0.062, 0.058, 0.02], 6), { c: '#96683c', lo: '#4a2f18', sway: 0.07, surf: SURF.plain }); } });
+/** Dornenhecke: überkreuzte dunkle Ruten mit fahlen Stacheln, hüfthoch und dicht. Sie sperrt, also darf sie nicht im Gras verschwinden. */
+def('thorns', 3, (k, v) => {
+  const cane = k.bark({ c: '#86586e', lo: '#241430', topAmt: 0, edge: 0.95, vary: 0.12 }), sharp = new Part();
+  k.add(leafCap(0.5, 0.3, 12, 0.12, v + 40).move(0, 0.04, 0), k.leaf({ c: '#453548', lo: '#140d1c', smooth: true, sway: 0, y0: 0, y1: 0.7 }));
+  for (let i = 0; i < 8; i++) {
+    const a = i * 2.4 + v * 0.9, b = a + 3.14 + k.rnd(-0.7, 0.7), h = k.rnd(0.84, 1.08) * (i < 5 ? 1 : 0.66), r = 0.46, path: V3[] = [];
+    for (let j = 0; j <= 6; j++) { const t = j / 6, q = Math.sin(t * 3.14) ** 0.7, w = 0.16 * Math.sin(t * 6.283) * (i % 2 ? 1 : -1); path.push([Math.sin(a) * r * (1 - t) + Math.sin(b) * r * t + Math.cos(a) * w, q * h - 0.08, Math.cos(a) * r * (1 - t) + Math.cos(b) * r * t - Math.sin(a) * w]); }
+    k.add(tube(path, [0.095, 0.085, 0.075, 0.065, 0.055, 0.04, 0.02].map((q) => q * (i < 5 ? 1 : 0.8)), 6, 0.2, i), cane);
+    for (let j = 1; j < 6; j++) { const [x, y, z] = path[j]!, s = k.rnd(0.22, 0.36); sharp.add(lathe([[0.055, 0], [0.032, s * 0.5], [0, s]], 4, 0, false).rotX(k.rnd(0.3, 1.1)).rotY(i * 1.7 + j * 2.4).move(x, y, z)); }
+  }
+  k.add(sharp, { c: k.t.bone, lo: '#6a4a4e', vary: 0.1, edge: 0.6, surf: SURF.plain });
+});
 def('vines', 2, (k, v) => { for (let i = 0; i < 6; i++) { const a = i * 1.05 + v, l = k.rnd(0.9, 1.7), pts: V3[] = []; for (let j = 0; j <= 4; j++) { const t = j / 4; pts.push([Math.sin(a + t * 1.4) * l * t, 0.05 + Math.sin(t * 6 + i) * 0.06, Math.cos(a + t * 1.4) * l * t]); } k.add(tube(pts, [0.05, 0.045, 0.035, 0.025, 0.01], 4, 0.2, i), k.bark()); k.add(leafString(pts, 0.2, 0.26, () => k.r.next(), 0.15), k.leaf({ sway: 0, y0: -0.1, y1: 0.2 })); } });

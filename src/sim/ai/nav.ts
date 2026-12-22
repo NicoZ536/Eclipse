@@ -2,9 +2,10 @@
  * Wegfindung auf dem Kartenraster: Freiraumkarte (Wände, Hindernisse, geschlossene Tore) plus Flussfelder,
  * die sich alle Akteure mit demselben Ziel teilen. Deterministisch, ohne Zustand in WorldState.
  */
-import type { Actor, Gate, LevelMap, PropPlacement } from '../../contracts/sim';
+import type { Actor, Gate, LevelMap } from '../../contracts/sim';
 import type { World } from '../World';
 import { resolveCircle } from '../movement';
+import { allBodies, bodiesNear, bodyDist, type Body } from '../colliders';
 
 const INF = 65535;
 /** weiteste Suche in Zellen */
@@ -26,6 +27,8 @@ const GRAZE = 0.05;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
 /** je eine von zwei Gegenrichtungen aus DX/DZ */
 const HALF = [0, 2, 4, 5];
+/** So viele Ticks ohne kürzeren Restweg gelten als Stillstand */
+const STALL = 120;
 const FIELD_LIMIT = 28, REBUILD_TICKS = 14, REBUILDS_PER_TICK = 3;
 
 interface Field { key: number; cls: number; goal: number; gx: number; gz: number; built: number; used: number; version: number; cost: Uint16Array }
@@ -54,7 +57,7 @@ export class Nav {
   private sig = ''; private version = 0;
   private fields: Field[] = []; private buckets: number[][] = Array.from({ length: 16 }, () => []);
   private gates: Gate[] = [];
-  private tick = -1; private built = 0;
+  private tick = -1; private built = 0; /** Tick des letzten Umwegs */ private searched = -99;
   /** Zähler für Tests und Leistungsmessung */ rebuilds = 0;
   /** Suchweite in Metern; Fernziele (Testspieler) dürfen sie erhöhen */ reach = REACH;
 
@@ -81,14 +84,10 @@ export class Nav {
       }
       base[i] = best;
     }
-    for (const p of map.props) if (p.collide > 0) this.carve(base, p.x, p.z, p.collide + 2, (x, z) => Math.hypot(x - p.x, z - p.z) - p.collide);
-    const near = new Map<number, PropPlacement[]>(), bucket = (v: number) => Math.floor(v / 4), key = (x: number, z: number) => bucket(x) * 4096 + bucket(z);
-    for (const p of map.props) if (p.collide > 0) {
-      const q = p.collide + 1.5; for (let bx = bucket(p.x - q); bx <= bucket(p.x + q); bx++) for (let bz = bucket(p.z - q); bz <= bucket(p.z + q); bz++) { const k = bx * 4096 + bz, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); }
-    }
+    for (const b of allBodies(map)) this.carve(base, b.x + b.dx / 2, b.z + b.dz / 2, b.r + 2 + Math.hypot(b.dx, b.dz) / 2, (x, z) => bodyDist(b, x, z));
     this.baseWide.set(base); this.baseSlim.set(base);
     for (let i = 0; i < base.length; i++) {
-      if (base[i]! < 0 || base[i]! >= 1.2) continue; const cx = (i % w) + 0.5, cz = ((i / w) | 0) + 0.5, props = near.get(key(cx, cz)) ?? []; let best = base[i]!, room = best, at = 0;
+      if (base[i]! < 0 || base[i]! >= 1.2) continue; const cx = (i % w) + 0.5, cz = ((i / w) | 0) + 0.5, props = bodiesNear(map, cx, cz); let best = base[i]!, room = best, at = 0;
       for (let d = 0; d < 8; d++) { const c = this.pointClearance(cx + DX[d]! * 0.5, cz + DZ[d]! * 0.5, props); best = Math.max(best, c); const q = this.pointClearance(cx + DX[d]! * SPOT, cz + DZ[d]! * SPOT, props); if (q > room + 0.02) { room = q; at = d + 1; } }
       if (base[i]! < CLASSES[1]! && base[i]! >= 0.2) { this.baseWide[i] = best; this.spot[i] = at; }
       if (base[i]! < CLASSES[0]!) { this.baseSlim[i] = room; this.spotSlim[i] = at; }
@@ -102,16 +101,16 @@ export class Nav {
     const usable = (i: number) => room[i]! >= need || base[i]! >= 0.25;
     for (let i = 0; i < base.length; i++) if (usable(i)) for (const d of HALF) {
       const x = i % w, z = (i / w) | 0, nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (!usable(j) || (base[i]! >= roomy && base[j]! >= roomy)) continue;
-      const a = this.stand(x, z, cls), b = this.stand(nx, nz, cls); if (!this.sweep(a.x, a.z, b.x, b.z, body, GRAZE / 2)) { jam[i]! |= 1 << d; jam[j]! |= 1 << (d < 4 ? d + 1 : 11 - d); }
+      const a = this.stand(x, z, cls), b = this.stand(nx, nz, cls); if (!this.sweep(a.x, a.z, b.x, b.z, body, GRAZE / 2, 0.12)) { jam[i]! |= 1 << d; jam[j]! |= 1 << (d < 4 ? d + 1 : 11 - d); }
     }
   }
-  private pointClearance(x: number, z: number, props: PropPlacement[]): number {
+  private pointClearance(x: number, z: number, props: Body[]): number {
     const { w, h, map } = this; let best = 2;
     for (let cz = Math.floor(z - 1); cz <= Math.floor(z + 1); cz++) for (let cx = Math.floor(x - 1); cx <= Math.floor(x + 1); cx++) {
       if (cx >= 0 && cz >= 0 && cx < w && cz < h && map.solid[cz * w + cx] !== 1) continue;
       best = Math.min(best, Math.hypot(Math.max(cx - x, 0, x - cx - 1), Math.max(cz - z, 0, z - cz - 1)));
     }
-    for (const p of props) best = Math.min(best, Math.hypot(x - p.x, z - p.z) - p.collide); return best;
+    for (const p of props) best = Math.min(best, bodyDist(p, x, z)); return best;
   }
   private carve(out: Float32Array, x: number, z: number, r: number, d: (x: number, z: number) => number) {
     const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(this.w - 1, Math.floor(x + r)), z0 = Math.max(0, Math.floor(z - r)), z1 = Math.min(this.h - 1, Math.floor(z + r));
@@ -172,18 +171,22 @@ export class Nav {
     // Zielumgebung großzügig: Ein Held an der Wand bleibt auch für große Gegner erreichbar.
     const room = isMid(f.cls) ? this.wide : f.cls === 0 ? this.slim : clear, lax = isMid(f.cls) ? 1 : 2, open = (i: number) => room[i]! >= need || (clear[i]! >= 0.25 && Math.abs((i % w) - f.gx) <= lax && Math.abs(Math.floor(i / w) - f.gz) <= lax);
     const jam = this.jamFor(f.cls); cost[f.goal] = 0; buckets[0]!.push(f.goal); let left = 1;
-    for (let c = 0; left > 0 && c < max; c++) {
+    const spread = (from: number) => { for (let c = from; left > 0 && c < max; c++) {
       const b = buckets[c & 15]!;
       for (let n = 0; n < b.length; n++) {
         const i = b[n]!; left--; if (cost[i] !== c) continue; const x = i % w, z = (i / w) | 0;
         for (let d = 0; d < 8; d++) {
           const nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-          const j = nz * w + nx; if (!open(j)) continue; if (d > 3 && !(open(z * w + nx) && open(nz * w + x))) continue; if (jam && jam[i]! & (1 << d) && !this.atGoal(f, i, j)) continue;
+          const j = nz * w + nx; if (!open(j)) continue; if (d > 3 && !(open(z * w + nx) && open(nz * w + x))) continue; if (jam && jam[i]! & (1 << d)) continue;
           const nc = c + (d > 3 ? 14 : 10); if (nc < cost[j]!) { cost[j] = nc; buckets[nc & 15]!.push(j); left++; }
         }
       }
       b.length = 0;
-    }
+    } }; spread(0);
+    // Verstellte Schritte direkt am Ziel nur für Zellen, die sonst gar keinen Weg hätten; wer außen herum kommt, geht außen herum
+    if (!jam || f.cls !== 1) return; for (const b of buckets) b.length = 0; const late: number[] = [];
+    for (let z = f.gz - 1; z <= f.gz + 1; z++) for (let x = f.gx - 1; x <= f.gx + 1; x++) { const i = z * w + x; if (x < 0 || z < 0 || x >= w || z >= h || cost[i] === INF) continue; for (let d = 0; d < 8; d++) { const nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (jam[i]! & (1 << d) && this.atGoal(f, i, j) && open(j) && cost[j] === INF && (d < 4 || (open(z * w + nx) && open(nz * w + x)))) late.push(j, cost[i]! + (d > 3 ? 14 : 10)); } }
+    for (let k = 0; k < late.length; k += 2) { const j = late[k]!, c = late[k + 1]!; if (c < cost[j]!) { cost[j] = c; buckets[c & 15]!.push(j); left = 1; spread(c); } }
   }
   /** Wo man in dieser Zelle am besten steht: in der Mitte, mittlere Körper neben Hindernissen an der freiesten Stelle */
   private stand(x: number, z: number, cls: number) {
@@ -262,21 +265,47 @@ export class Nav {
     }
     return null;
   }
+  /**
+   * Umweg, wo das Zellnetz etwas verspricht, das für diesen Körper nicht geht: sucht im 20-cm-Raster mit dem echten Halbmesser die Stelle, die dem Ziel
+   * wirklich näher ist, und liefert die Ecken des Weges dorthin. Kostet einige Millisekunden, deshalb nur nach langem Stillstand und höchstens zehnmal je Sekunde.
+   */
+  detour(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): number[] | null {
+    if (this.tick - this.searched < 6) return null; const r = this.route(ax, az, bx, bz, radius, key); if (!r) return null; this.searched = this.tick;
+    const step = 0.2, N = 34, S = N * 2 + 1, cost = r.f.cost, close = cost[r.i]! <= 10, goal = Math.max(10, cost[r.i]! - 15), from = new Int16Array(S * S).fill(-1), walk = new Uint16Array(S * S), todo = [N * S + N], at = (k: number) => ({ x: ax + ((k % S) - N) * step, z: az + (((k / S) | 0) - N) * step });
+    from[todo[0]!] = todo[0]!; let best = -1, bv = Infinity;
+    for (const k of todo) {
+      const w = walk[k]!; if (w * 2 >= bv) break; const p = at(k), cx = Math.floor(p.x), cz = Math.floor(p.z), e = Math.hypot(p.x - bx, p.z - bz);
+      // Trennt ihn nur noch eine Requisite vom Ziel, zählt der Abstand selbst
+      const c = close ? (e < 1 ? e * 10 : INF) : cx < 0 || cz < 0 || cx >= this.w || cz >= this.h ? INF : cost[cz * this.w + cx]!; if (c <= goal && w * 2 + c < bv) { bv = w * 2 + c; best = k; }
+      const gx = k % S, gz = (k / S) | 0;
+      for (let d = 0; d < 4; d++) {
+        const nx = gx + DX[d]!, nz = gz + DZ[d]!, j = nz * S + nx; if (nx < 0 || nz < 0 || nx >= S || nz >= S || from[j] !== -1) continue;
+        // Gleich am Anfang darf er etwas tiefer stecken: Vielleicht klemmt er gerade
+        const m = at(j), q = resolveCircle(this.map, this.gates, m.x, m.z, radius); if (Math.hypot(q.x - m.x, q.z - m.z) > (w < 4 ? 0.15 : GRAZE)) continue; from[j] = k; walk[j] = w + 1; todo.push(j);
+      }
+    }
+    if (best < 0) return null; const line = [best]; while (from[line[0]!] !== line[0]) line.unshift(from[line[0]!]!);
+    const out: number[] = []; let x = ax, z = az;
+    for (let i = 1; i < line.length; i++) { const n = line[i + 1]; if (n !== undefined) { const q = at(n); if (this.sweep(x, z, q.x, q.z, radius, GRAZE, 0.12)) continue; } const p = at(line[i]!); out.push(p.x, p.z); x = p.x; z = p.z; }
+    return out;
+  }
   /** Nachbarzelle mit dem kürzesten Restweg, -1 = keine */
   private next(f: Field, i: number): number {
     const { w, h } = this, cost = f.cost, jam = this.jamFor(f.cls), x = i % w, z = (i / w) | 0; let bi = -1, bc = cost[i]!;
-    for (let d = 0; d < 8; d++) {
+    // Erst die freien Schritte, ein verstellter am Ziel nur, wenn sonst nichts näher heranführt
+    for (const lax of jam && f.cls === 1 ? [false, true] : [false]) if (bi < 0) for (let d = 0; d < 8; d++) {
       const nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (cost[j]! >= bc) continue;
-      if (d > 3 && (cost[z * w + nx] === INF || cost[nz * w + x] === INF)) continue; if (jam && jam[i]! & (1 << d) && !this.atGoal(f, i, j)) continue; bc = cost[j]!; bi = j;
+      if (d > 3 && (cost[z * w + nx] === INF || cost[nz * w + x] === INF)) continue; if (jam && jam[i]! & (1 << d) && !(lax && this.atGoal(f, i, j))) continue; bc = cost[j]!; bi = j;
     }
     return bi;
   }
   /** Genaue Prüfung der Geraden mit dem Körperkreis; leichtes Streifen ist erlaubt, am Ziel auch Anstehen. Mit `graze` gilt genau diese Eindringtiefe, auch am Ziel. */
-  private sweep(ax: number, az: number, bx: number, bz: number, radius: number, graze = 0): boolean {
-    const d = Math.hypot(bx - ax, bz - az), n = Math.min(24, Math.ceil(d / 0.3)), dx = (bx - ax) / (d || 1), dz = (bz - az) / (d || 1);
+  private sweep(ax: number, az: number, bx: number, bz: number, radius: number, graze = 0, step = 0.3): boolean {
+    const d = Math.hypot(bx - ax, bz - az), n = Math.min(24, Math.ceil(d / step)), dx = (bx - ax) / (d || 1), dz = (bz - az) / (d || 1);
     for (let i = 1; i <= n; i++) {
-      const t = Math.min(d, i * 0.3), x = ax + dx * t, z = az + dz * t, p = resolveCircle(this.map, this.gates, x, z, radius);
-      if (p.hit && Math.hypot(p.x - x, p.z - z) > (graze || 0.07)) return !graze && t > d - radius - 0.4;
+      const t = Math.min(d, i * step), x = ax + dx * t, z = az + dz * t, p = resolveCircle(this.map, this.gates, x, z, radius);
+      // Zwischen zwei Körpern heben sich die Schübe auf, deshalb zählt auch der Abstand zu jedem einzelnen
+      if (p.hit && (Math.hypot(p.x - x, p.z - z) > (graze || 0.07) || bodiesNear(this.map, x, z).some((b) => bodyDist(b, x, z) < radius - (graze || 0.07)))) return !graze && t > d - radius - 0.4;
     }
     return true;
   }
@@ -291,10 +320,20 @@ export function navOf(w: World): Nav { let n = navs.get(w); if (!n) navs.set(w, 
  */
 export function heading(w: World, a: Actor, tx: number, tz: number, key = 0): number | null | undefined {
   const m = a.mem, now = w.state.tick, n = navOf(w);
-  if (m.navUntil === undefined || now >= m.navUntil || Math.hypot(tx - m.navTx, tz - m.navTz) > 1.2 || Math.hypot(m.navX - a.x, m.navZ - a.z) < 0.35) {
+  if (m.way && (now > m.wayUntil || Math.hypot(tx - m.restX, tz - m.restZ) > 3)) m.way = null;
+  if (m.way) { while (m.way.length && Math.hypot(m.way[0] - a.x, m.way[1] - a.z) < 0.2) m.way.splice(0, 2); if (!m.way.length) { m.way = null; m.navUntil = m.restAt = now; m.rest = Infinity; } else { m.navX = m.way[0]; m.navZ = m.way[1]; m.navOk = true; } }
+  if (m.way) { /* der Umweg gilt, bis er abgelaufen ist */ }
+  else if (m.navUntil === undefined || now >= m.navUntil || Math.hypot(tx - m.navTx, tz - m.navTz) > 1.2 || Math.hypot(m.navX - a.x, m.navZ - a.z) < 0.35) {
     const p = n.waypoint(a.x, a.z, tx, tz, a.radius, key);
     if (p === undefined) { m.navUntil = now + 1; if (m.navOk !== true || Math.hypot(m.navX - a.x, m.navZ - a.z) < 0.35) return undefined; }
-    else { m.navOk = !!p; if (p) { m.navX = p.x; m.navZ = p.z; } m.navTx = tx; m.navTz = tz; m.navUntil = now + 7 + (a.id % 4); }
+    else {
+      m.navOk = !!p; if (p) { m.navX = p.x; m.navZ = p.z; } m.navTx = tx; m.navTz = tz; m.navUntil = now + 7 + (a.id % 4);
+      // Wer pendelt, bewegt sich: Es zählt, ob der Restweg sinkt. Bleibt er zwei Sekunden gleich, hilft nur ein genau geprüfter Umweg.
+      const rest = !p ? 0 : p.x === tx && p.z === tz ? Math.hypot(tx - a.x, tz - a.z) - 1 : n.pathLength(a.x, a.z, tx, tz, a.radius, key);
+      if (rest < 0.5 || m.restX === undefined || Math.hypot(tx - m.restX, tz - m.restZ) > 1.2 || now - m.restSeen > 45 || rest < m.rest - 0.4) { m.rest = rest; m.restAt = now; m.restX = tx; m.restZ = tz; }
+      else if (now - m.restAt >= STALL && rest < Infinity) { m.restAt = now; const way = n.detour(a.x, a.z, tx, tz, a.radius, key); if (way) { m.way = way; m.wayUntil = now + 360; } }
+      m.restSeen = now;
+    }
   } else if (m.navOk && m.navX === m.navTx && m.navZ === m.navTz) { m.navX = m.navTx = tx; m.navZ = m.navTz = tz; }
   // Festhängen erkennen: alle halbe Sekunde Fortschritt messen
   if (m.stuckAt === undefined || now - m.stuckAt > 45) { m.stuckAt = now; m.stuckX = a.x; m.stuckZ = a.z; }
