@@ -5,18 +5,19 @@ import type { World } from '../../sim/World';
 import { TAU, dist } from '../../core/math';
 import { solidAt } from '../../sim/movement';
 import { clearRunEffects, dropForAll, giveXp, roomById, runEffect, startFight, story, storyAll } from '../../sim/world/api';
+import { easeRunEffects } from '../../sim/world/effects';
 import { addEvent } from '../../sim/world/events/registry';
-import { blessing, centerpiece, everyone, finish, fx, lacks, memo, offer, payRes, price, settle, spent, stalk, type Ctx, type Deal } from './kit';
+import { banish, blessing, centerpiece, everyone, finish, fx, lacks, memo, offer, payRes, price, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
 
 // ---------------------------------------------------------------- Rast der Karawane: nur eine Sache je Wanderer
 const SLEEP_RISK = 0.3;
 const caravanDeals = ({ w }: Ctx): Deal[] => {
   const one = (fn: (c: Ctx) => void, text: string) => (c: Ctx) => { finish(c); w.toast(c.a.id, text, 'good'); fn(c); };
   return [
-    { id: 'sleep', label: 'Schlafen', tone: 'spirit', desc: `Volle Heilung; Müdigkeit und Verwundbarkeit fallen ab. ${SLEEP_RISK * 100} %: Schattenjäger finden das Lager.`, run: one(({ a, i }) => { w.heal(null, a, a.stats.maxHp); a.stamina = a.stats.maxStamina; a.energy = a.stats.maxEnergy; clearRunEffects(w, a, ['w_weary', 'w_brittle']); if (!w.rng.chance(SLEEP_RISK)) return; for (const p of w.players) w.toast(p.id, 'Das Feuer ist aus. Ihr seid nicht allein.', 'bad'); startFight(w, i.roomId, { kind: 'ambush', waves: [Array.from({ length: w.players.length + 1 }, () => ({ id: 'shadow_hunter' as const }))] }); }, 'Traumloser Schlaf. Wie immer.') },
+    { id: 'sleep', label: 'Schlafen', tone: 'spirit', desc: `Eine Rast: volle Heilung; geringere Erholung und mehr erlittener Schaden wiegen nur noch halb. ${SLEEP_RISK * 100} %: Schattenjäger finden das Lager.`, run: one(({ a, i }) => { w.heal(null, a, a.stats.maxHp); a.stamina = a.stats.maxStamina; a.energy = a.stats.maxEnergy; easeRunEffects(w, a, ['w_weary', 'w_brittle']); if (!w.rng.chance(SLEEP_RISK)) return; for (const p of w.players) w.toast(p.id, 'Das Feuer ist aus. Ihr seid nicht allein.', 'bad'); startFight(w, i.roomId, { kind: 'ambush', waves: [Array.from({ length: w.players.length + 1 }, () => ({ id: 'shadow_hunter' as const }))] }); }, 'Traumloser Schlaf. Wie immer.') },
     { id: 'eat', label: 'Aus dem Kessel essen', desc: `Lege ${price(w, 30)} Gold in die Büchse. Dafür bis Laufende: +10 % Höchstleben.`, block: lacks.gold(price(w, 30)), run: one(({ a }) => { payRes(w, a, 'gold', price(w, 30)); runEffect(w, a, 'w_vigor', 0.1); }, 'Es schmeckt nach nichts. Es wärmt trotzdem.') },
     { id: 'whet', label: 'Den Schleifstein benutzen', tone: 'physical', desc: `Lege ${price(w, 45)} Gold in die Büchse. Dafür bis Laufende: +5 % kritische Trefferchance.`, block: lacks.gold(price(w, 45)), run: one(({ a }) => { payRes(w, a, 'gold', price(w, 45)); runEffect(w, a, 'w_focus', 0.05); }, 'Die Schneide singt.') },
-    { id: 'read', label: 'Im Wagenbuch lesen', tone: 'arcane', desc: 'Kein Preis. Du erhältst 80 Erfahrung.', run: one(({ a }) => { giveXp(w, a.id, 80); story(w, a.id, 'event_caravan_book'); }, '„Tag 9. Zwei Fremde am Feuer. Die Hunde bellten nicht. Die Hunde rochen nichts.“') },
+    { id: 'read', label: 'Im Wagenbuch lesen', tone: 'arcane', desc: `Kein Preis. Du erhältst ${scaled(w, 80)} Erfahrung.`, run: one(({ a }) => { giveXp(w, a.id, 80); story(w, a.id, 'event_caravan_book'); }, '„Tag 9. Zwei Fremde am Feuer. Die Hunde bellten nicht. Die Hunde rochen nichts.“') },
   ];
 };
 addEvent({
@@ -27,14 +28,22 @@ addEvent({
 });
 
 // ---------------------------------------------------------------- Gedenkfeuer: gemeinsam wachen, ohne die Waffe zu heben
-const VIGIL = 14, GLOW = 4.2;
+const VIGIL = 14, GLOW = 4.2, TRIES = 2, BURN = 12;
+/** Zu diesen Anteilen der Wache kommt je ein Schattling an den Rand des Feuerscheins. */
+const PROWL = [0.3, 0.6];
 const WHISPERS = ['„Sie standen ganz nah beieinander.“', '„Es war warm dahinter. Dann war es dunkel. Dann war es still.“', '„Niemand fragte sie, ob sie müde sind.“'];
 const PEACEFUL = ['dodge', 'hit', 'stagger', 'interact', 'spawn'];
-interface Vigil { t?: number; said?: number; /** Warten auf alle */ wait?: number }
-const fireDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'vigil', label: 'Wache halten', tone: 'fire', desc: `Bleibt alle ${VIGIL} Sekunden im Feuerschein und hebt keine Waffe. Dann: ein Segen für jeden. Wer geht oder kämpft, bricht die Wache.`, block: () => (i.state === 0 ? null : 'die Wache läuft schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Vigil>(w, i), { t: 0, said: 0, wait: 0 }); for (const p of w.players) w.toast(p.id, 'Tretet ans Feuer. Steht still. Hört zu.', 'info'); } },
-  { id: 'burden', label: 'Eine Last verbrennen', desc: 'Preis: 5 Seelenessenz. Alle Nachteile, die du in diesem Lauf auf dich genommen hast, vergehen.', block: (c) => (c.a.mem.runFx?.some((e: { id: string }) => LOADS.includes(e.id as never)) ? lacks.essence(5)(c) : 'du trägst keine Last'), run: ({ a }) => { payRes(w, a, 'essence', 5); clearRunEffects(w, a, [...LOADS]); fx(w, i, 'cleanse', 'fire'); w.toast(a.id, 'Es brennt schlecht. Aber es brennt.', 'good'); } },
+interface Vigil { t?: number; said?: number; /** Warten auf alle */ wait?: number; foes?: number[]; sent?: number; /** abgebrochene Wachen, bleibt über Versuche erhalten */ broken?: number }
+const fireDeals = ({ w, a, i }: Ctx): Deal[] => [
+  { id: 'vigil', label: 'Wache halten', tone: 'fire', desc: `Bleibt alle ${VIGIL} Sekunden im Feuerschein, ohne die Waffe zu heben. Schattlinge kommen: nur ausweichen. Lohn: ein Segen für jeden. Danach oder beim ${TRIES}. Abbruch erlischt das Feuer.`, block: () => (i.state === 0 ? null : 'die Wache läuft schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Vigil>(w, i), { t: 0, said: 0, wait: 0, foes: [], sent: 0 }); for (const p of w.players) w.toast(p.id, 'Tretet ans Feuer. Lasst die Waffen ruhen. Hört zu.', 'info'); } },
+  { id: 'burden', label: 'Eine Last verbrennen', desc: `Preis: ${scaled(w, BURN)} Seelenessenz, nur einmal. Alle Nachteile, die du in diesem Lauf auf dich genommen hast, vergehen.`, block: (c) => (memo(w, i, a.id).burned ? 'das Feuer nimmt nur eine Last' : c.a.mem.runFx?.some((e: { id: string }) => LOADS.includes(e.id as never)) ? lacks.essence(scaled(w, BURN))(c) : 'du trägst keine Last'), run: () => { memo(w, i, a.id).burned = true; payRes(w, a, 'essence', scaled(w, BURN)); clearRunEffects(w, a, [...LOADS]); fx(w, i, 'cleanse', 'fire'); w.toast(a.id, 'Es brennt schlecht. Aber es brennt.', 'good'); } },
 ];
+/** Bricht die Wache ab. Ein Versuch zählt erst, wenn alle schon am Feuer standen. */
+function breakVigil(w: World, i: Interactable, begun: boolean) {
+  const m = memo<Vigil>(w, i); banish(w, m.foes ?? [], 'fire'); if (begun) m.broken = (m.broken ?? 0) + 1;
+  const out = (m.broken ?? 0) >= TRIES; i.state = out ? 2 : 0; i.prompt = out ? '' : 'Ans Gedenkfeuer treten'; i.progress = 0;
+  for (const p of w.players) w.toast(p.id, out ? 'Die Wache ist wieder gebrochen. Das Feuer erlischt.' : begun ? 'Die Wache ist gebrochen. Einmal noch wartet das Feuer.' : 'Niemand trat ans Feuer. Es wartet noch.', 'bad');
+}
 const LOADS = ['w_frail', 'w_brittle', 'w_weary', 'w_dull'] as const;
 addEvent({
   id: 'memorial_fire', name: 'Das Gedenkfeuer', room: 'event', weight: 2.5,
@@ -45,16 +54,19 @@ addEvent({
   tick(w, i, dt) {
     if (i.state !== 1) return; const m = memo<Vigil>(w, i) as Required<Vigil>, up = w.players.filter((p) => w.isAlive(p)), inside = up.filter((p) => dist(p.x, p.z, i.x, i.z) < GLOW);
     const armed = up.some((p) => p.action && !PEACEFUL.includes(p.action.id)), begun = m.t > 0, all = inside.length === up.length; if (!begun) m.wait += dt;
-    if (!up.length || (begun ? armed || !all : m.wait > 20)) { i.state = 0; i.prompt = 'Ans Gedenkfeuer treten'; i.progress = 0; for (const p of w.players) w.toast(p.id, 'Die Wache ist gebrochen. Das Feuer wartet.', 'bad'); return; }
+    if (!up.length || (begun ? armed || !all : m.wait > 20)) return breakVigil(w, i, begun);
     if (!all || armed) return; // noch nicht alle da und still
     m.t += dt; i.progress = Math.min(0.99, m.t / VIGIL);
+    if (m.sent < PROWL.length && m.t > PROWL[m.sent]! * VIGIL) { m.sent++; m.foes.push(...stalk(w, i, 'shadeling', 1, 6.5, i.roomId)); }
     if (m.said < WHISPERS.length && m.t > ((m.said + 1) * VIGIL) / 4) { for (const p of w.players) w.toast(p.id, WHISPERS[m.said]!, 'info'); m.said++; }
-    if (m.t < VIGIL) return; i.state = 2; i.progress = 0; fx(w, i, 'vigil_done', 'fire', 5); storyAll(w, 'event_vigil'); everyone(w, (p) => { giveXp(w, p.id, 50); blessing(w, p, { title: 'Die Glut erkennt euch' }); });
+    if (m.t < VIGIL) return; i.state = 2; i.progress = 0; banish(w, m.foes, 'fire'); fx(w, i, 'vigil_done', 'fire', 5); storyAll(w, 'event_vigil'); everyone(w, (p) => { giveXp(w, p.id, 50); blessing(w, p, { title: 'Die Glut erkennt euch' }); });
   },
 });
 
 // ---------------------------------------------------------------- Irrlicht: fangt es, ehe es verlöscht
-const CHASE = { need: 5, some: 3, time: 17, touch: 1.5 };
+const CHASE = { need: 5, needPair: 7, time: 11, touch: 1.5 };
+/** So viele Fänge bringen wenigstens Essenz. */
+const someOf = (need: number) => Math.ceil(need / 2);
 interface Chase { t?: number; x?: number; z?: number }
 function leap(w: World, i: Interactable, from: { x: number; z: number }) {
   const r = roomById(w, i.roomId)!, m = memo<Chase>(w, i); let best = { x: r.x, z: r.z }, bd = -1;
@@ -62,20 +74,20 @@ function leap(w: World, i: Interactable, from: { x: number; z: number }) {
   m.x = best.x; m.z = best.z;
 }
 function endChase(w: World, i: Interactable) {
-  i.state = 2; const n = i.data.caught as number, won = n >= CHASE.need; fx(w, i, won ? 'soul_release' : 'soul_drain', won ? 'spirit' : 'shadow');
+  i.state = 2; const n = i.data.caught as number, need = i.data.need as number, won = n >= need; fx(w, i, won ? 'soul_release' : 'soul_drain', won ? 'spirit' : 'shadow');
   if (won) { storyAll(w, 'event_wisp'); everyone(w, (p) => { giveXp(w, p.id, 50); w.toast(p.id, 'Es setzt sich in eure Hände und bleibt einen Atemzug lang.', 'epic'); blessing(w, p, { title: 'Das Irrlicht ergibt sich' }); }); return; }
-  if (n >= CHASE.some) { dropForAll(w, 'essence', 6, i.x, i.z); for (const p of w.players) w.toast(p.id, 'Es entwischt und lässt etwas Leuchten zurück.', 'info'); return; }
+  if (n >= someOf(need)) { dropForAll(w, 'essence', 6, i.x, i.z); for (const p of w.players) w.toast(p.id, 'Es entwischt und lässt etwas Leuchten zurück.', 'info'); return; }
   const p = w.players.find((o) => w.isAlive(o)); if (p) stalk(w, p, 'shadeling', 2 + w.players.length); for (const o of w.players) w.toast(o.id, 'Es hat euch im Kreis geführt. Jetzt kommen die anderen.', 'bad');
 }
 addEvent({
   id: 'will_o_wisp', name: 'Das Irrlicht', room: 'event', weight: 3, regions: ['woods', 'sanctum'],
-  place(s) { s.paint(2.6, GROUND.moss, 1.2); s.thing('lost_soul', 0, 0.4, { prompt: 'Dem Irrlicht folgen', radius: 0.8, data: { event: 'will_o_wisp', caught: 0, need: CHASE.need } }); s.put('stump', -0.2, -1.5); s.put('mushroom_glow', -1.4, -0.7); s.put('mushroom_glow', 1.3, -1); s.put('fern', 2, -0.3); s.put('reeds', -2.3, -1.4); },
+  place(s) { s.paint(2.6, GROUND.moss, 1.2); s.thing('lost_soul', 0, 0.4, { prompt: `Irrlicht jagen (${CHASE.time} s, Lohn: Segen)`, radius: 0.8, data: { event: 'will_o_wisp', caught: 0, need: CHASE.need } }); s.put('stump', -0.2, -1.5); s.put('mushroom_glow', -1.4, -0.7); s.put('mushroom_glow', 1.3, -1); s.put('fern', 2, -0.3); s.put('reeds', -2.3, -1.4); },
   canUse: (_w, i) => i.state === 0,
-  use(w, i, a) { i.state = 1; i.prompt = ''; memo<Chase>(w, i).t = CHASE.time; leap(w, i, a); for (const p of w.players) w.toast(p.id, `Fangt das Irrlicht ${CHASE.need}-mal in ${CHASE.time} Sekunden. Unter ${CHASE.some} führt es euch in die Irre.`, 'info'); },
+  use(w, i, a) { i.state = 1; i.prompt = ''; const need = (i.data.need = w.players.length > 1 ? CHASE.needPair : CHASE.need); memo<Chase>(w, i).t = CHASE.time; leap(w, i, a); for (const p of w.players) w.toast(p.id, `Fangt das Irrlicht ${need}-mal in ${CHASE.time} Sekunden. Unter ${someOf(need)} führt es euch in die Irre.`, 'info'); },
   tick(w, i, dt) {
     if (i.state !== 1) return; const m = memo<Chase>(w, i) as Required<Chase>, d = dist(i.x, i.z, m.x, m.z); m.t -= dt;
     if (d > 0.05) { const v = Math.min(d, 13 * dt); i.x += ((m.x - i.x) / d) * v; i.z += ((m.z - i.z) / d) * v; }
-    else { const by = w.players.find((p) => w.isAlive(p) && dist(p.x, p.z, i.x, i.z) < CHASE.touch); if (by) { i.data.caught++; fx(w, i, 'wisp_touch', 'spirit', 1.2); if (i.data.caught >= CHASE.need) return endChase(w, i); leap(w, i, by); } }
+    else { const by = w.players.find((p) => w.isAlive(p) && dist(p.x, p.z, i.x, i.z) < CHASE.touch); if (by) { i.data.caught++; fx(w, i, 'wisp_touch', 'spirit', 1.2); if (i.data.caught >= i.data.need) return endChase(w, i); leap(w, i, by); } }
     i.progress = Math.max(0.01, m.t / CHASE.time); if (m.t <= 0) endChase(w, i);
   },
 });

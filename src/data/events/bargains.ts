@@ -4,7 +4,7 @@ import type { RegionId } from '../../contracts/ids';
 import type { World } from '../../sim/World';
 import { giveXp, runEffect, story } from '../../sim/world/api';
 import { addEvent } from '../../sim/world/events/registry';
-import { BANES, bleed, blessing, centerpiece, finish, forget, fx, gain, lacks, memo, offer, payRes, price, settle, spent, stalk, type Ctx, type Deal } from './kit';
+import { BANES, bleed, blessing, centerpiece, finish, forget, fx, gain, lacks, memo, memoryText, offer, payRes, price, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
 
 // ---------------------------------------------------------------- Verfluchter Schrein
 const shrineDeals = ({ w, i }: Ctx): Deal[] => [
@@ -19,13 +19,13 @@ addEvent({
 });
 
 // ---------------------------------------------------------------- Die Seelenwaage
-const scaleDeals = ({ w }: Ctx): Deal[] => {
-  const res = REGION_RESOURCE[w.state.spec.regionId as Exclude<RegionId, 'hub'>], weigh = (fn: (c: Ctx) => void) => (c: Ctx) => { finish(c); fn(c); fx(w, c.i, 'scales_tip', 'arcane', 2); };
+const scaleDeals = (x: Ctx): Deal[] => {
+  const { w } = x, res = REGION_RESOURCE[w.state.spec.regionId as Exclude<RegionId, 'hub'>], weigh = (fn: (c: Ctx) => void) => (c: Ctx) => { finish(c); fn(c); fx(w, c.i, 'scales_tip', 'arcane', 2); };
   return [
     { id: 'potion', label: 'Ein Trank gegen einen Segen', desc: 'Preis: 1 Trank. Dafür: wähle einen Segen.', tone: 'spirit', block: lacks.potion, run: weigh(({ a }) => { a.potions--; blessing(w, a, { title: 'Die Waage neigt sich' }); }) },
-    { id: 'life', label: 'Leben gegen Glut', desc: 'Preis: 10 % Höchstleben bis Laufende. Dafür: 12 Seelenessenz und 5 Rohstoffe dieser Gegend.', tone: 'fire', run: weigh(({ a }) => { runEffect(w, a, 'w_frail', 0.1); gain(w, a, 'essence', 12); gain(w, a, res, 5); }) },
+    { id: 'life', label: 'Leben gegen Glut', desc: `Preis: 10 % Höchstleben bis Laufende. Dafür: ${scaled(w, 12)} Seelenessenz und ${scaled(w, 5)} Rohstoffe dieser Gegend.`, tone: 'fire', run: weigh(({ a }) => { runEffect(w, a, 'w_frail', 0.1); gain(w, a, 'essence', scaled(w, 12)); gain(w, a, res, scaled(w, 5)); }) },
     { id: 'gold', label: 'Gold gegen Eisen', desc: `Preis: ${price(w, 60)} Gold. Dafür bis Laufende: +20 % Rüstung, +5 % Widerstand.`, tone: 'physical', block: lacks.gold(price(w, 60)), run: weigh(({ a }) => { payRes(w, a, 'gold', price(w, 60)); runEffect(w, a, 'w_ward', 0.1); }) },
-    { id: 'memory', label: 'Erinnerung gegen Klarheit', desc: 'Preis: 25 % der Erfahrung dieses Laufs. Dafür: Fähigkeiten laden bis Laufende 8 % schneller.', tone: 'arcane', block: lacks.memory, run: weigh(({ a }) => { forget(w, a, 0.25); runEffect(w, a, 'w_haste', 0.08); }) },
+    { id: 'memory', label: 'Erinnerung gegen Klarheit', desc: `Preis: ${memoryText(x, 0.25)}. Dafür: Fähigkeiten laden bis Laufende 8 % schneller.`, tone: 'arcane', block: lacks.memory, run: weigh((c) => { forget(c, 0.25); runEffect(w, c.a, 'w_haste', 0.08); }) },
   ];
 };
 addEvent({
@@ -52,7 +52,7 @@ const RIDDLE_PRICE = 0.12;
 const riddleOf = ({ w, a, i }: Ctx) => { const m = memo<Riddle>(w, i, a.id); m.n ??= (i.data.riddle + w.players.findIndex((p) => p.id === a.id)) % RIDDLES.length; m.order ??= w.rng.shuffle([0, 1, 2]); return m as Required<Riddle>; };
 const riddleDeals = (c: Ctx): Deal[] => {
   const { w } = c, m = riddleOf(c), r = RIDDLES[m.n]!;
-  return m.order.map((n, k): Deal => ({ id: `a${k}`, label: r.a[n]!, desc: `Richtig: ein Segen. Falsch: ${RIDDLE_PRICE * 100} % deines Lebens und drei Schattlinge.`, tone: 'arcane', run: (x) => {
+  return m.order.map((n, k): Deal => ({ id: `a${k}`, label: r.a[n]!, desc: `Richtig: ein Segen. Falsch: ${RIDDLE_PRICE * 100} % deines Höchstlebens und drei Schattlinge.`, tone: 'arcane', run: (x) => {
     finish(x); fx(w, x.i, n ? 'obelisk_wrong' : 'obelisk_right', n ? 'shadow' : 'arcane');
     if (n) { bleed(w, x.a, RIDDLE_PRICE); stalk(w, x.a, 'shadeling', 3, 5.5, x.i.roomId); w.toast(x.a.id, `„Nein“, flüstert der Stein. „${r.a[0]}.“`, 'bad'); return; }
     giveXp(w, x.a.id, 50); story(w, x.a.id, 'event_obelisk_answer'); blessing(w, x.a, { title: 'Der Stein schweigt zufrieden' });
@@ -67,12 +67,12 @@ addEvent({
 
 // ---------------------------------------------------------------- Totenwürfel
 const THROWS = 3;
-interface Dice { n?: number; done?: boolean }
+interface Dice { n?: number; /** Wurf um sich selbst ist vergeben */ soul?: boolean; done?: boolean }
 const BETS = [{ id: 'even', stake: 30, win: 60, p: 0.5, label: 'Augen gleich' }, { id: 'long', stake: 40, win: 160, p: 0.28, label: 'Drei Schädel' }];
 const thrown = (c: Ctx, won: boolean, text: string) => { const m = memo<Dice>(c.w, c.i, c.a.id); m.n = (m.n ?? 0) + 1; c.w.toast(c.a.id, text, won ? 'good' : 'bad'); fx(c.w, c.i, won ? 'dice_win' : 'dice_lose', won ? 'spirit' : 'shadow', 1.5); if (m.n >= THROWS) finish(c); };
-const diceDeals = ({ w }: Ctx): Deal[] => [
+const diceDeals = ({ w, a, i }: Ctx): Deal[] => [
   ...BETS.map((b): Deal => { const stake = price(w, b.stake), win = Math.round(stake * (b.win / b.stake)); return { id: b.id, label: `${b.label}: ${stake} Gold`, desc: `${Math.round(b.p * 100)} %: du bekommst ${win} Gold. Sonst ist der Einsatz weg.`, block: lacks.gold(stake), run: (c) => { payRes(w, c.a, 'gold', stake); const won = w.rng.chance(b.p); if (won) gain(w, c.a, 'gold', win); thrown(c, won, won ? `Die Knochen lächeln: ${win} Gold.` : 'Die Knochen fallen falsch.'); } }; }),
-  { id: 'soul', label: 'Einen Wurf um dich selbst', tone: 'shadow', desc: '55 %: wähle einen Segen. Sonst: −8 % Höchstleben bis Laufende.', run: (c) => { const won = w.rng.chance(0.55); if (won) blessing(w, c.a, { title: 'Gewonnen, diesmal' }); else runEffect(w, c.a, 'w_frail', 0.08); thrown(c, won, won ? 'Das Skelett schiebt dir etwas Warmes zu.' : 'Etwas an dir ist leichter geworden.'); } },
+  { id: 'soul', label: 'Einen Wurf um dich selbst', tone: 'shadow', desc: 'Nur einmal. 55 %: wähle einen Segen. Sonst: −8 % Höchstleben bis Laufende.', block: () => (memo<Dice>(w, i, a.id).soul ? 'dich hast du schon gesetzt' : null), run: (c) => { memo<Dice>(w, i, c.a.id).soul = true; const won = w.rng.chance(0.55); if (won) blessing(w, c.a, { title: 'Gewonnen, diesmal' }); else runEffect(w, c.a, 'w_frail', 0.08); thrown(c, won, won ? 'Das Skelett schiebt dir etwas Warmes zu.' : 'Etwas an dir ist leichter geworden.'); } },
 ];
 const showDice = (c: Ctx) => { const left = THROWS - (memo<Dice>(c.w, c.i, c.a.id).n ?? 0); offer(c, { text: `Ein Skelett sitzt am Tisch, die Hand noch um den Becher. Er ist warm. Es nickt, als hättet ihr euch gestern erst getrennt. Würfe übrig: ${left}.`, deals: diceDeals(c), decline: 'Nicht spielen' }); };
 addEvent({
@@ -84,12 +84,12 @@ addEvent({
 
 // ---------------------------------------------------------------- Brunnen ohne Grund
 const healPair = (w: World) => { for (const h of w.heroes) if (w.isAlive(h)) w.heal(null, h, h.stats.maxHp); };
-const wellDeals = ({ w }: Ctx): Deal[] => {
-  const wish = (fn: (c: Ctx) => void, text: string) => (c: Ctx) => { finish(c); fn(c); fx(w, c.i, 'wish', 'spirit', 2); w.toast(c.a.id, text, 'good'); };
+const wellDeals = (x: Ctx): Deal[] => {
+  const { w } = x, wish = (fn: (c: Ctx) => void, text: string) => (c: Ctx) => { finish(c); fn(c); fx(w, c.i, 'wish', 'spirit', 2); w.toast(c.a.id, text, 'good'); };
   return [
     { id: 'gold', label: 'Gold: der Wunsch nach Kraft', desc: `Preis: ${price(w, 55)} Gold. Dafür bis Laufende: +8 % Schaden.`, block: lacks.gold(price(w, 55)), run: wish(({ a }) => { payRes(w, a, 'gold', price(w, 55)); runEffect(w, a, 'w_might', 0.08); }, 'Kein Platschen. Aber deine Hände werden ruhig.') },
     { id: 'potion', label: 'Ein Trank: der Wunsch nach Zeit', desc: 'Preis: 1 Trank. Dafür bis Laufende: Fähigkeiten laden 8 % schneller.', tone: 'arcane', block: lacks.potion, run: wish(({ a }) => { a.potions--; runEffect(w, a, 'w_haste', 0.08); }, 'Tief unten läuft eine Uhr wieder an.') },
-    { id: 'memory', label: 'Eine Erinnerung: der Wunsch füreinander', desc: 'Preis: 20 % der Erfahrung dieses Laufs. Dafür: ihr alle werdet voll geheilt; jeder erhält +10 % Heilkraft und mehr Energie.', tone: 'spirit', block: lacks.memory, run: wish(({ a }) => { forget(w, a, 0.2); for (const p of w.players) runEffect(w, p, 'w_soul', 0.1); healPair(w); }, 'Du weißt nicht mehr, was es war. Nur, für wen.') },
+    { id: 'memory', label: 'Eine Erinnerung: der Wunsch füreinander', desc: `Preis: ${memoryText(x, 0.2)}. Dafür: ihr alle werdet voll geheilt; jeder erhält bis Laufende +10 % Heilkraft und mehr Energie.`, tone: 'spirit', block: lacks.memory, run: wish((c) => { forget(c, 0.2); for (const p of w.players) runEffect(w, p, 'w_soul', 0.1); healPair(w); }, 'Du weißt nicht mehr, was es war. Nur, für wen.') },
   ];
 };
 addEvent({

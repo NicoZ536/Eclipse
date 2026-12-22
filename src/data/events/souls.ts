@@ -7,7 +7,7 @@ import { dropForAll, giveXp, healOrb, roomById, runEffect, storyAll } from '../.
 import { addEvent } from '../../sim/world/events/registry';
 import { distances } from '../../sim/world/gen/plan';
 import { Stage, type RoomCtx } from '../../sim/world/gen/stage';
-import { blessing, everyone, foesLeft, fx, memo, offer, settle, stalk, type Ctx, type Deal } from './kit';
+import { banish, blessing, everyone, fx, greet, memo, offer, settle, stalk, type Ctx, type Deal } from './kit';
 
 const ID = 'lost_soul';
 const VOICES = [
@@ -48,7 +48,7 @@ function walk(w: World, i: Interactable, dt: number) {
   if ((m.ping = (m.ping ?? 0) - dt) <= 0) { m.ping = 9; w.emit({ type: 'ping', playerId: lead.id, x: g.x, z: g.z }); }
   if (m.ambush! < 2 && home < m.d0! * (m.ambush ? 0.35 : 0.7) && home > 6) { m.ambush!++; m.foes!.push(...stalk(w, lead, 'shadeling', w.players.length > 1 ? 4 : 3)); w.toast(lead.id, 'Etwas hat ihr Licht gewittert.', 'bad'); }
   if (home > 0.8) return;
-  i.state = g.state = 2; i.x = g.x; i.z = g.z; for (const id of foesLeft(w, m.foes!)) w.damage(null, w.actor(id)!, { amount: 1e6, flat: true, element: 'spirit', secondary: true });
+  i.state = g.state = 2; i.x = g.x; i.z = g.z; banish(w, m.foes!, 'spirit');
   fx(w, g, 'soul_release', 'spirit', 5); storyAll(w, 'event_soul_home'); healOrb(w, g.x, g.z, 0.35);
   everyone(w, (p) => { giveXp(w, p.id, 60); w.toast(p.id, '„Da ist er ja. Mein Name.“', 'epic'); blessing(w, p, { title: 'Dank einer Seele', text: 'Was sie nicht mehr braucht, lässt sie euch da.' }); });
 }
@@ -60,7 +60,7 @@ addEvent({
     s.put('statue_broken', 0, -2); s.put('candles', -1.3, -0.6); s.put('candles', 1.2, -0.8); s.put('bones', 1.9, 0.3); placeGrave(s, x);
   },
   canUse: (_w, i) => i.state === 0 && !i.data.grave,
-  use(w, i, a) { const c = { w, a, i }; offer(c, { speaker: 'Verlorene Seele', text: VOICES[i.data.voice] ?? VOICES[0]!, deals: choices(c), decline: 'Sie stehen lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!greet(c, 'lost_soul')) offer(c, { speaker: 'Verlorene Seele', text: VOICES[i.data.voice] ?? VOICES[0]!, deals: choices(c), decline: 'Sie stehen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, choices); },
   tick(w, i, dt) { if (i.state === 1 && !i.data.grave) walk(w, i, dt); },
 });
