@@ -35,8 +35,8 @@ function hub(s: Sculpt, c: V3, h: V3, R: number, cuts: number[], pieces: string[
   });
 }
 /** Nachbarstücke der Sonne teilen sich exakt dieselben Bruchkanten; die Netzvereinfachung (core/lod.ts) verschweißt solche Punkte und spannt beim Auseinanderdriften schwarze Bahnen. Ein Millimeter Abstand trennt sie. */
-function part(g: BufferGeometry, bones: number[], cuts: number[]): BufferGeometry {
-  const P = g.getAttribute('position'), B = g.getAttribute('skinIndex'); for (let i = 0; i < P.count; i++) { const q = bones.indexOf(B.getX(i)); if (q < 0) continue; const a = (cuts[q]! + cuts[q + 1]!) / 2; P.setX(i, P.getX(i) + Math.sin(a) * 0.001); P.setY(i, P.getY(i) + Math.cos(a) * 0.001); } return g;
+function part(g: BufferGeometry, bones: number[], cuts: number[]) {
+  const P = g.getAttribute('position'), B = g.getAttribute('skinIndex'); for (let i = 0; i < P.count; i++) { const q = bones.indexOf(B.getX(i)); if (q < 0) continue; const a = (cuts[q]! + cuts[q + 1]!) / 2; P.setX(i, P.getX(i) + Math.sin(a) * 0.001); P.setY(i, P.getY(i) + Math.cos(a) * 0.001); }
 }
 
 export function eclipseHeart(detail: number): FigureModel {
@@ -105,5 +105,5 @@ export function eclipseHeart(detail: number): FigureModel {
     }
     for (let i = 0; i < orbit.length; i++) { const b = orbit[i]!, on = (i < 2 ? 1 : i < 5 ? p.a : p.b) * dead; if (on < 0.02) { tuck(S, b, 0); continue; } const w = t * (0.4 + 0.1 * (i % 3) + 0.3 * p.b) + (i * 2 * PI) / (i < 2 ? 2 : 5) + i, r = 0.8 + 0.1 * (i % 3) + 0.12 * p.b + 0.1 * hot; pose(S, b, Math.sin(w) * r * on, swell(t, 1.1, i * 2) * 0.09, Math.cos(w) * r * on, t * 0.4 + i, t * 0.7, 0.4 * swell(t, 1, i), on); }
   };
-  return { key: 'eclipse_heart', geometry: part(s.finish(), sun, cuts), rig, style: 'float', height: 2.6, size: 0.95, bound: 3.4, tip: [0, 0, 0.3], extra, clips: floatClips(), dissolve: '#c56bff', wind: 1.6, opts: { hover: 0.3, reach: 0 }, stance: { R: [-0.66, -0.55, 0.36], L: [0.62, -0.62, 0.3], dR: [-0.2, 0.1, 1], dL: [0.3, -0.1, 1], spine: [0.0, 0, 0], chest: [-0.06, 0.06, 0], head: [0.14, 0.02, 0.05] } };
+  return { key: 'eclipse_heart', geometry: s.finish({ then: (g) => part(g, sun, cuts) }), rig, style: 'float', height: 2.6, size: 0.95, bound: 3.4, tip: [0, 0, 0.3], extra, clips: floatClips(), dissolve: '#c56bff', wind: 1.6, opts: { hover: 0.3, reach: 0 }, stance: { R: [-0.66, -0.55, 0.36], L: [0.62, -0.62, 0.3], dR: [-0.2, 0.1, 1], dL: [0.3, -0.1, 1], spine: [0.0, 0, 0], chest: [-0.06, 0.06, 0], head: [0.14, 0.02, 0.05] } };
 }
