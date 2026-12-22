@@ -92,13 +92,13 @@ function rollMarket(p: ProfileSave, c: CharacterSave, seed: number): MarketOffer
 /** Aktuelles Angebot. Solange nichts gekauft wurde, entsteht es deterministisch aus dem Startwert – die UI liest immer hierüber. */
 export function marketOffers(p: ProfileSave, c: CharacterSave): MarketOffer[] {
   const m = p.hub.market; if (m.items.length && (m.owner ?? c.id) === c.id) return m.items;
-  return rollMarket(p, c, m.items.length ? hash2(m.seed, hashString(c.id)) : m.seed); // anderer Charakter: eigenes, festes Angebot
+  return m.others?.[c.id] ?? rollMarket(p, c, hash2(m.seed, hashString(c.id))); // eigenes, festes Angebot je Charakter
 }
 /** Neues Angebot (nach jedem Lauf und beim Erneuern). */
-export function restockMarket(p: ProfileSave, c: CharacterSave) { p.hub.market.seed = metaRng().int(1, 2 ** 31); p.hub.market.items = rollMarket(p, c, p.hub.market.seed); p.hub.market.owner = c.id; }
+export function restockMarket(p: ProfileSave, c: CharacterSave) { p.hub.market.seed = metaRng().int(1, 2 ** 31); p.hub.market.items = rollMarket(p, c, p.hub.market.seed); p.hub.market.owner = c.id; delete p.hub.market.others; }
 export const buyMarketItem = (index: number): MetaAction => (p, c) => {
   const list = marketOffers(p, c), o = list[index]; if (!o) return fail('Angebot nicht gefunden'); if (o.sold) return fail('Bereits verkauft'); if (!canEquip(c, o.item)) return fail('Passt nicht zu deiner Klasse'); if (c.inventory.length >= INVENTORY_CAP) return fail('Gepäck ist voll');
-  const no = pay(p, { gold: o.price }); if (no) return no; p.hub.market.items = list; p.hub.market.owner = c.id; o.sold = true; c.inventory.push({ ...structuredClone(o.item), uid: findItem(c, o.item.uid) ? newId() : o.item.uid, isNew: true }); count(p, 'bought'); return done(`${o.item.name} gekauft`);
+  const no = pay(p, { gold: o.price }); if (no) return no; if (list !== p.hub.market.items) (p.hub.market.others ??= {})[c.id] = list; o.sold = true; c.inventory.push({ ...structuredClone(o.item), uid: findItem(c, o.item.uid) ? newId() : o.item.uid, isNew: true }); count(p, 'bought'); return done(`${o.item.name} gekauft`);
 };
 export const marketRefreshCost = (p: ProfileSave): Cost => ({ gold: 40 + 14 * (activeCharacter(p)?.level ?? 1) });
 export const refreshMarket = (): MetaAction => (p, c) => { const no = pay(p, marketRefreshCost(p)); if (no) return no; restockMarket(p, c); return done('Neue Waren eingetroffen'); };
