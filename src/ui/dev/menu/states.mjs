@@ -23,8 +23,9 @@ const turning = async (p) => {
 const watchClicks = (p) => app(p, () => { window.__hits = []; window.__watch ??= (document.addEventListener('click', (e) => { const b = e.target.closest('button,a,input,label'); if (b) window.__hits.push(`${b.getAttribute('aria-label') ?? b.textContent}`.trim().slice(0, 30)); }), 1); });
 const twice = async (p, sel, gone) => {
   const b = await p.locator(sel).first().boundingBox(), at = { x: b.x + b.width / 2, y: b.y + b.height / 2 }; await watchClicks(p);
-  for (let i = 0; i < 2; i++) { await p.finger('touchStart', [at]); await sleep(20); await p.finger('touchEnd', []); await sleep(110); }
-  await sleep(500); const hits = await app(p, () => window.__hits); if (hits.length !== 1) throw new Error(`Doppeltipp auf ${sel} trifft ${hits.length}-mal: ${hits.join(' | ')}`); await gone?.();
+  // Nicht auf die Antwort der Seite warten: Ein echter Finger tippt auch dann zum zweiten Mal, wenn sie noch mit dem ersten beschäftigt ist.
+  const sent = []; for (let i = 0; i < 2; i++) { sent.push(p.finger('touchStart', [at])); await sleep(20); sent.push(p.finger('touchEnd', [])); await sleep(110); }
+  await Promise.all(sent); await sleep(500); const hits = await app(p, () => window.__hits); if (hits.length !== 1) throw new Error(`Doppeltipp auf ${sel} trifft ${hits.length}-mal: ${hits.join(' | ')}`); await gone?.();
 };
 const noRing = async (p, when) => { const r = await app(p, () => { const e = document.activeElement; if (!e || e === document.body || e.matches('input,textarea')) return ''; const s = getComputedStyle(e); return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || (e.matches('.btn') && parseFloat(getComputedStyle(e, '::before').top) > 2) ? `${e.tagName}.${e.className} ${e.textContent.slice(0, 20)}` : ''; }); if (r) throw new Error(`Fokusrahmen nach Berührung (${when}): ${r}`); };
 const reload = async (p) => { await p.reload(); await p.ready(); };
