@@ -217,6 +217,7 @@ cs_arcanist_ult klasse:arcanist now 24 -3 -16.4 _ _ _
 ar_missile klasse:arcanist now 32 -4 -16.5,-16.5,-16.5,-16.5 _ _ _
 ar_frost_echo klasse:arcanist now 32 0 -16.4 _ _ _
 ar_rift_open klasse:arcanist now 32 1 -16.6 _ _ _
+ar_rift_pull klasse:arcanist now 32 4 -16.5 _ _ _
 ar_rift_shut klasse:arcanist now 32 3 -16.5 _ _ _
 ar_ring klasse:arcanist now 32 0 -16.5,-16.4 _ _ _
 ar_chain klasse:arcanist now 32 -2 -17.3,-16.6,-16.8,-16.6 _ _ _
@@ -367,6 +368,7 @@ ui_confirm start now 32 -9 -16.5 2243 _ _
 ui_deny start now 32 -11 -16.7 381.4 _ _
 wx_rain_stone region:sanctum demand 24 -17 -20.2 _ 0.05-14.05 _
 wx_rain_roof region:sanctum demand 24 -20 -20.4 _ 0.05-14.05 _
+steam_hiss lauf demand 32 -5 -16.4 _ _ _
 gear_guardian klasse:guardian now 32 -23 -16.5,-16.6,-16.4,-16.3 _ _ _
 gear_shade klasse:shade now 32 -27 -16.6,-16.5,-19,-17.4 _ _ _
 gear_arcanist klasse:arcanist now 32 -25 -16.6,-18.8,-16.6,-17.2 _ _ _

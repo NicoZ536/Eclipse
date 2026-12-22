@@ -1,6 +1,6 @@
 import type { BossId } from '../contracts/ids';
 import type { Actor, SimEvent } from '../contracts/sim';
-import { BOSS_CUES } from './danger';
+import { BOSS_CUES, BOSS_HOW } from './danger';
 import { PRIO, type Cue, type Desk, type Scene } from './desk';
 
 /**
@@ -37,7 +37,7 @@ export class BossClock {
       case 'bossDown': this.down = true; desk.stop('heart', 0.05); say(`boss_${e.bossId}_death`, undefined, { prio: PRIO.key, when: CLOCK.death }); return true;
       case 'death': if (e.defId !== 'mirror_image') return e.boss; say('do_mirror_off', e, { prio: PRIO.normal, limits: [{ key: 'mirror', every: 0.15 }] }); return true;
       case 'cast': {
-        const a = find(e.actorId); if (!a?.boss) return a?.defId === 'mirror_image'; if (e.phase !== 'active') return true; const n = BOSS_CUES[e.ability]?.[1]; if (n) say(n, a, { limits: [{ key: n, every: 0.1 }] }); if (e.ability === 'hs_vanish') this.mist = this.now + MIST; return true;
+        const a = find(e.actorId); if (!a?.boss) return a?.defId === 'mirror_image'; if (e.phase !== 'active') return true; const n = BOSS_CUES[e.ability]?.[1]; const how = BOSS_HOW[e.ability]; if (n) say(n, a, { limits: [{ key: n, every: 0.1 }], ...how?.hit }); if (how?.more) for (const m of how.more) say(m.name, a, m); if (e.ability === 'hs_vanish') this.mist = this.now + MIST; return true;
       }
       case 'stagger': { const a = find(e.actorId); if (!a?.boss) return false; this.fall(a, desk, say); return true; }
       case 'fx': {

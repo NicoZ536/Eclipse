@@ -39,12 +39,24 @@ export const BEING: Record<string, string> = {
 };
 /** Boss: Ansage beim Ausholen, Schlag beim Wirken. Leer = das übernimmt eine Zone, ein fx oder bossClock.ts. */
 export const BOSS_CUES: Record<string, [say: string, hit: string]> = {
-  hs_gore: ['hs_gore_w', 'hs_antler'], hs_toss: ['hs_gore_w', 'hs_antler'], hs_kick: ['hs_hoof_w', 'hs_antler'], hs_hoof: ['hs_hoof_w', 'slam'], hs_bound: ['hs_hoof_w', ''], hs_charge: ['hs_gore_w', 'ab_hs_charge'], hs_mistrun: ['hs_gore_w', 'ab_hs_charge'], hs_stampede: ['hs_gore_w', 'ab_hs_charge'], hs_roots: ['hs_hoof_w', ''], hs_call: ['', 'hs_call2'], hs_vanish: ['', 'hs_vanish2'],
-  fg_cleave: ['fg_draw', 'fg_cut'], fg_backswing: ['fg_draw', 'fg_cut'], fg_overhead: ['fg_draw', 'fg_ring'], fg_wave: ['fg_draw', 'ab_fg_wave'], fg_shadowrush: ['fg_draw', 'fg_rush'], fg_pools: ['fg_draw', ''], fg_rings: ['fg_draw', 'fg_ring'], fg_crescent: ['fg_draw', 'fg_cut'], fg_fade: ['', ''], fg_judgement: ['', ''],
-  do_tears: ['do_breath', ''], do_lash: ['do_breath', 'do_whip'], do_geysers: ['do_breath', ''], do_tide: ['do_breath', ''], do_crosstide: ['do_breath', ''], do_undertow: ['do_breath', 'flood_burst'], do_gaze: ['do_breath', ''], do_fade: ['', ''], do_mirrors: ['do_breath', 'do_mirror_on'], do_drown: ['do_drown_up', ''],
-  at_hammer: ['at_lift', 'at_blow'], at_hammer_chain: ['at_lift', 'at_blow'], at_sweep: ['at_lift', 'boss_ash_tyrant_hammer'], at_sparks: ['at_lift', 'at_spark'], at_leap: ['at_lift', ''], at_fissures: ['at_lift', ''], at_ashrain: ['at_lift', ''], at_call: ['at_lift', ''], at_hunt: ['at_lift', ''], at_flood: ['at_lift', ''], at_forge: ['', ''],
-  eh_lash: ['eh_draw', 'eh_lash2'], eh_thorns: ['eh_draw', 'eh_lash2'], eh_nova: ['eh_draw', 'eh_nova2'], eh_spiral: ['eh_draw', 'eh_nova2'], eh_rifts: ['eh_draw', ''], eh_fold: ['eh_draw', 'eh_fold2'], eh_beams: ['eh_draw', 'ab_eh_beams'], eh_dusk: ['', 'ab_eh_dusk'], eh_sealed: ['', ''],
+  hs_gore: ['hs_gore_w', 'hs_antler'], hs_toss: ['hs_gore_w', 'hs_antler'], hs_kick: ['hs_hoof_w', 'hs_antler'], hs_hoof: ['hs_hoof_w', 'slam'], hs_bound: ['hs_hoof_w', 'hoof_step'], hs_charge: ['hs_gore_w', 'ab_hs_charge'], hs_mistrun: ['hs_gore_w', 'ab_hs_charge'], hs_stampede: ['hs_gore_w', 'ab_hs_charge'], hs_roots: ['hs_hoof_w', 'boss_hollow_stag_roots'], hs_call: ['', 'hs_call2'], hs_vanish: ['', 'hs_vanish2'],
+  fg_cleave: ['fg_draw', 'fg_cut'], fg_backswing: ['fg_draw', 'fg_cut'], fg_overhead: ['fg_draw', 'fg_ring'], fg_wave: ['fg_draw', 'ab_fg_wave'], fg_shadowrush: ['fg_draw', 'fg_rush'], fg_pools: ['fg_draw', ''], fg_rings: ['fg_draw', 'fg_ring'], fg_crescent: ['fg_draw', 'fg_cut'], fg_fade: ['fg_rush', 'fg_rush'], fg_judgement: ['fg_ring', ''],
+  do_tears: ['do_breath', ''], do_lash: ['do_breath', 'do_whip'], do_geysers: ['do_breath', ''], do_tide: ['do_breath', ''], do_crosstide: ['do_breath', ''], do_undertow: ['do_breath', 'flood_burst'], do_gaze: ['do_breath', ''], do_fade: ['', 'step_water'], do_mirrors: ['do_breath', 'do_mirror_on'], do_drown: ['do_drown_up', ''],
+  at_hammer: ['at_lift', 'at_blow'], at_hammer_chain: ['at_lift', 'at_blow'], at_sweep: ['at_lift', 'swing_big'], at_sparks: ['at_lift', 'at_spark'], at_leap: ['at_lift', 'slam'], at_fissures: ['at_lift', 'at_blow'], at_ashrain: ['at_lift', 'boss_ash_tyrant_roar'], at_call: ['at_lift', 'boss_ash_tyrant_roar'], at_hunt: ['at_lift', 'at_blow'], at_flood: ['at_lift', 'boss_ash_tyrant_roar'], at_forge: ['at_ward_break', ''],
+  eh_lash: ['eh_draw', 'eh_lash2'], eh_thorns: ['eh_draw', 'eh_lash2'], eh_nova: ['eh_draw', 'eh_nova2'], eh_spiral: ['eh_draw', 'eh_nova2'], eh_rifts: ['eh_draw', 'eh_lash2'], eh_fold: ['eh_draw', 'eh_fold2'], eh_beams: ['eh_draw', 'ab_eh_beams'], eh_dusk: ['', 'ab_eh_dusk'], eh_sealed: ['', ''],
   eh_echo_stag: ['eh_echo', 'ab_hs_charge'], eh_echo_guardian: ['eh_echo', 'ab_fg_wave'], eh_echo_oracle: ['eh_echo', ''], eh_echo_tyrant: ['eh_echo', ''],
+};
+/** Wie ein Bossklang gespielt wird, wenn nicht wie im Verzeichnis. `more`: weitere Schichten auf demselben Schlag */
+export interface How { db?: number; rate?: number; take?: number; when?: number; end?: number; reverse?: boolean }
+export const BOSS_HOW: Record<string, { say?: How; hit?: How; more?: (How & { name: string })[] }> = {
+  // Satz zurück: Absprung, nach dem Flug beide Hufe
+  hs_bound: { hit: { db: 5 }, more: [{ name: 'hoof_step', rate: 0.8, db: 7, when: 0.35 }, { name: 'slam', db: -9, when: 0.35 }] }, hs_roots: { hit: { rate: 0.75, db: -2 } },
+  // Schattenschritt: saugt sich ein, reißt am neuen Ort auf
+  fg_fade: { say: { reverse: true, db: -4 }, hit: { rate: 1.2, db: -4 } }, fg_judgement: { say: { rate: 0.7 } },
+  do_fade: { hit: { rate: 0.6, db: 14 } },
+  at_sweep: { hit: { rate: 0.8, db: 7 } }, at_leap: { hit: { rate: 0.9, db: -3 }, more: [{ name: 'at_land', reverse: true, end: 1.1, db: -8 }] }, at_fissures: { hit: { rate: 0.9 } }, at_hunt: { hit: { rate: 0.9 } },
+  at_ashrain: { hit: { db: -7 } }, at_call: { hit: { db: -7, rate: 0.95 } }, at_flood: { hit: { db: -5, rate: 0.92 } }, /* der Panzer schließt sich, wie er später bricht */ at_forge: { say: { reverse: true, db: -4 } },
+  eh_rifts: { hit: { rate: 0.8 } }, /* je Erinnerung ihr eigener Ton, damit man sie auseinanderhält */ eh_echo_stag: { say: { take: 0 } }, eh_echo_guardian: { say: { take: 1 } }, eh_echo_oracle: { say: { take: 2 } }, eh_echo_tyrant: { say: { take: 3 } },
 };
 /** Schlag kleiner Gegner, fällt auf das Wirken */
 export const strikeOf = (defId: string): string | null => { const b = BEING[defId], f = Enemies.find(defId)?.family; return b === 'drowned' ? 'fa_drowned' : b === 'ember' ? 'fa_ember' : b && f ? `en_${f}_attack` : null; };
@@ -95,7 +107,7 @@ export class Danger {
       if (many >= MANY || alike >= ALIKE) { if (!l.mine || !weak || (many < MANY && weak.sign !== l.sign)) return; desk.stop(weak.id, 0.05); weak.lead = ''; }
       desk.play({ name: l.lead, bus: 'danger', prio: PRIO.key, at: { x: l.x, z: l.z }, db: l.db + (many ? CROWD : 0), id: l.id, len: l.left, limits: [] });
     }
-    l.on = true; if (l.being) desk.play({ name: l.being, bus: l.boss ? 'boss' : 'foe', prio: l.boss ? PRIO.own : PRIO.normal, at: { x: l.x, z: l.z }, db: Math.min(l.db, 4), id: l.id, limits: l.boss ? [] : FEW });
+    l.on = true; if (!l.being) return; const how = l.boss ? BOSS_HOW[l.ability]?.say : undefined; desk.play({ name: l.being, bus: l.boss ? 'boss' : 'foe', prio: l.boss ? PRIO.own : PRIO.normal, at: { x: l.x, z: l.z }, id: l.id, limits: l.boss ? [] : FEW, ...how, db: Math.min(l.db, 4) + (how?.db ?? 0) });
   }
   /** „Jetzt“: endet genau auf dem Wirken. Spät bestellt, damit Abbruch und Unterkühlung nichts Falsches hinterlassen; danach wird nachgestimmt. */
   private call(l: Alarm, s: Scene, desk: Desk) {

@@ -4,7 +4,7 @@ import type { Actor } from '../contracts/sim';
 import { EXPEDITION_REGIONS } from '../contracts/ids';
 import { Abilities, Classes, Enemies, Regions } from '../sim/registry';
 import type { Bank } from './bank';
-import { BEING, BOSS_CUES, signOf, strikeOf } from './danger';
+import { BEING, BOSS_CUES, BOSS_HOW, signOf, strikeOf } from './danger';
 import type { Scene } from './desk';
 import { FAMILIES, MATERIAL, touchOf, weaponOf } from './hits';
 import { kitOf, lightSound, signsOf } from './kits';
@@ -49,7 +49,7 @@ export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...
 /** Alle Klänge eines Pakets, etwa `fam:lost` oder `klasse:shade`; Schleifen und Gestreamtes nur auf Wunsch */
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
 export function bossSounds(id: BossId): string[] {
-  const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => BOSS_CUES[a] ?? []).filter(Boolean);
+  const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => [...(BOSS_CUES[a] ?? []), ...(BOSS_HOW[a]?.more ?? []).map((m) => m.name)]).filter(Boolean);
   return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...(PACK[id] ?? []).flatMap(voicesOf), ARENA[id]])];
 }
 /** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt. */

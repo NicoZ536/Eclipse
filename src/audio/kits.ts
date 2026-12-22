@@ -25,11 +25,11 @@ export const KITS: Record<string, Kit> = {
   // Schattenläuferin
   shadowstrike: { on: ['sh_step'] }, deathblades: { on: [] }, miststep: { on: ['ab_miststep'] }, markprey: { on: ['sh_mark'] }, venom_fan: { on: ['sh_fan'] }, shadow_snare: { on: ['sh_snare_set'] }, blade_storm: { on: ['ab_blade_storm'] }, execution: { on: [S('sh_step', { db: -4 })] },
   dance_of_darkness: { on: ['ab_dance_of_darkness'] }, night_of_knives: { on: ['sh_clone', S('ab_night_of_knives', { db: -3, when: 0.06, mine: true })] },
-  daggers_h: { on: [S('sh_stab', { when: 0.07, db: -2 }), S('sh_stab', { when: 0.14 })] }, shortsword_h: { on: [S('sh_exec', { len: 0.28, when: 0.08 })] }, shadowblades_h: { on: [S('sh_flurry_end', { db: -1 })] },
+  daggers_h: { on: [S('sh_stab', { when: 0.07, db: -2 }), S('sh_stab', { when: 0.14 })] }, shortsword_h: { on: [S('sh_stab', { rate: 0.86, when: 0.08 })] }, shadowblades_h: { on: [S('sh_flurry_end', { db: -1 })] },
   // Arkanist
-  arcane_missiles: { on: [] }, frost_nova: { on: ['ab_frost_nova'] }, void_rift: { on: ['ar_rift_open', S('dg_pull', { db: -10, when: 0.15, prio: PRIO.back })] }, flame_circle: { on: ['ar_ring'] }, chain_lightning: { on: ['ab_chain_lightning'] }, phase_step: { on: ['ar_blink'] }, sky_tear: { on: ['ar_sky'] }, starfall: { on: [S('ar_star_fall', { end: 1.1 })] },
+  arcane_missiles: { on: [] }, frost_nova: { on: ['ab_frost_nova'] }, void_rift: { on: ['ar_rift_open', S('ar_rift_pull', { when: 0.15, prio: PRIO.back })] }, flame_circle: { on: ['ar_ring'] }, chain_lightning: { on: ['ab_chain_lightning'] }, phase_step: { on: ['ar_blink'] }, sky_tear: { on: ['ar_sky'] }, starfall: { on: [S('ar_star_fall', { end: 1.1 })] },
   eclipse_nova: { say: ['ar_nova_in'], hang: 0.8, on: [] }, absolute_zero: { on: ['ab_absolute_zero'] },
-  staff_h: { on: ['ar_prism'] }, runefocus_h: { on: [S('ar_prism', { rate: 1.14 })] }, crystal_h: { on: ['sp_throw'] },
+  staff_h: { on: ['ar_prism'] }, runefocus_h: { on: [S('ar_prism', { rate: 1.14 })] }, crystal_h: { on: [S('ar_prism', { rate: 0.88 })] },
   // Seelenruferin
   soul_spark: { on: ['so_spark'] }, spirit_guardian: { on: ['so_guard'] }, soul_bind: { on: ['so_bind'] }, life_return: { on: ['so_life'] }, lament: { on: ['so_lament', S('ab_lament', { db: -3, mine: true })] }, soul_well: { on: ['so_well'] }, grave_grasp: { on: ['so_grasp'] }, soul_exchange: { on: ['so_exchange'] },
   army_of_lost: { on: ['ab_army_of_lost'] }, requiem: { on: ['so_requiem_hit', S('ab_requiem', { db: -3, mine: true })] },
@@ -57,6 +57,7 @@ const COMPILED = new Map(Object.entries(KITS).map(([id, k]) => [id, { say: k.say
 const has = (n: string) => !!MANIFEST.sfx[n]?.length;
 /** Klang eines leichten Angriffs: Waffe, sonst allgemein nach Art */
 export function lightSound(d: Pick<AbilityDef, 'id' | 'anim'>): string { const w = /^(.+)_l\d+$/.exec(d.id)?.[1], n = `wp_${w === 'crystal' ? 'crystal2' : w}`; return w && has(n) ? n : d.anim === 'bow' ? 'bow' : 'swing_light'; }
+/** Feuer trifft Eis oder Wasser: Es verdampft. */ const STEAM = 'steam_burst';
 /** Alle Klänge einer Fähigkeit samt Folgezeichen, zum Vorladen */
 export function kitOf(id: string): string[] {
   const k = COMPILED.get(id), d = Abilities.find(id); if (!k) return d?.slot === 'light' ? [lightSound(d)] : [];
@@ -64,7 +65,7 @@ export function kitOf(id: string): string[] {
 }
 /** Was vom Partner zu hören sein muss: das Zeichen, oder wo es keines gibt der erste Folgeklang. Der Rest kommt nach dem ersten Mal dazu. */
 export function signsOf(id: string): string[] { const k = COMPILED.get(id), on = k?.on.filter((x) => !x.mine).map((x) => x.name) ?? []; return on.length ? on : [Object.values(KIT_FX).find((f) => f.of === id)?.name ?? EXTRA[id]?.[0]].filter((x): x is string => !!x); }
-const EXTRA: Record<string, string[]> = { soul_well: ['so_well_tick', 'zl_ward'], grave_grasp: ['so_grasp_tick'], arcane_missiles: ['ar_missile'], crystal_h: ['ar_prism'], frost_nova: ['ar_frost_echo'], absolute_zero: ['ar_frost_echo', 'zl_frost'], flame_circle: ['zl_fire'], iron_charge: ['zl_fire'], bulwark: ['zl_ward'], warding_banner: ['zl_ward'], sp_smoke: ['sp_smoke_burst', 'zl_dark'], sp_firebomb: ['ex_small'], night_of_knives: ['sum_out'], spirit_guardian: ['sum_out'], army_of_lost: ['sum_out'] };
+const EXTRA: Record<string, string[]> = { soul_well: ['so_well_tick', 'zl_ward'], grave_grasp: ['so_grasp_tick'], arcane_missiles: ['ar_missile'], frost_nova: ['ar_frost_echo'], absolute_zero: ['ar_frost_echo', 'zl_frost'], flame_circle: ['zl_fire'], iron_charge: ['zl_fire'], bulwark: ['zl_ward'], warding_banner: ['zl_ward'], sp_smoke: ['sp_smoke_burst', 'zl_dark'], sp_firebomb: ['ex_small'], night_of_knives: ['sum_out'], spirit_guardian: ['sum_out'], army_of_lost: ['sum_out'] };
 const classOf = (id: string) => Classes.all().find((c) => c.abilities.some((a) => a.id === id) || c.ultimates.some((a) => a.id === id) || c.weapons.some((w) => w.heavy === id))?.id;
 const say = (d: AbilityDef, cls: string) => (d.slot === 'ultimate' ? `cs_${cls}_ult` : `cs_${cls}`);
 
@@ -105,7 +106,7 @@ export class Kits {
   }
   synergy(e: Extract<SimEvent, { type: 'synergy' }>, me: Actor | undefined, desk: Desk) {
     const mine = e.byId === me?.id || e.withId === me?.id, bus = mine ? 'own' : 'ally', at = { x: e.x, z: e.z }, db = mine ? 0 : ALLY;
-    desk.play({ name: 'sy_core', bus, prio: PRIO.own, at, db, send: 0.8, limits: SPARK }); for (const n of synergyElements(e.id)) desk.play({ name: n, bus, prio: PRIO.normal, at, db: db + 3, when: 0.02, limits: STEP });
+    desk.play({ name: 'sy_core', bus, prio: PRIO.own, at, db, send: 0.8, limits: SPARK }); for (const n of synergyElements(e.id)) desk.play(e.id === STEAM && n === 'imp_fire' ? { name: 'steam_hiss', bus, prio: PRIO.normal, at, db: db + 3, when: 0.02, limits: STEP, fallback: n } : { name: n, bus, prio: PRIO.normal, at, db: db + 3, when: 0.02, limits: STEP });
     if (e.withId && e.withId !== e.byId && mine) desk.play({ name: 'sy_coop', bus, prio: PRIO.own, at, when: 0.05, send: 0.8, limits: COOP });
   }
   /** Nach allen Ereignissen des Bildes. `landed`: eigener Treffer in diesem Bild. */
