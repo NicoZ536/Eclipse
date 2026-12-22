@@ -49,7 +49,7 @@ export function populate(x: RoomCtx, side: Side | undefined, region: Region) {
     case 'shrine': { const s = x.at(x.spot()!, r.r - 3.2); s.thing('shrine', 0, 0, { prompt: 'Am Schrein beten', hold: 0.8, radius: 1, data: { blessing: c.rng.pick(BLESSINGS) } }); shrineNook(s); break; }
     case 'event': case 'merchant': side!.event!.place(x.at(x.spot()!, r.r - 3.6), x); break;
     case 'puzzle': if (side!.puzzle === 'seal') sealPuzzle(x, side!.vault!.ang); else runePuzzle(x); break;
-    case 'camp': { const s = x.mid(x.rng.range(0, TAU)); s.put('campfire', 0, 0, 0, { onLane: true, light: '#ffa04e' }); s.thing('campfire', 0, 0, { prompt: 'Am Feuer rasten', hold: 1, radius: 1.2, data: { prop: true } }); s.put('log', -2.4, 0.4, 0, { onLane: true }); s.put('log', 2.2, -0.9, 0.7, { onLane: true }); break; }
+    case 'camp': { const s = x.mid(x.rng.range(0, TAU)); s.put('campfire', 0, 0, 0, { onLane: true, light: '#ffa04e' }); s.thing('campfire', 0, 0, { prompt: 'Am Feuer rasten', hold: 1, radius: 1.2, data: { prop: true } }); s.put('log', -2.5, 0.4, 1.4, { onLane: true, variant: 0 }); s.put('log', 2.3, -0.9, 1.95, { onLane: true, variant: 0 }); /* Längsachse quer zum Feuer */ break; }
     case 'secret': { const s = x.at(x.spot()!, r.r - 2.8); chest(s, 3); s.thing('lore', -2, 0.3, { prompt: 'Aufzeichnung lesen', radius: 0.5, data: { region } }); s.thing('resource', 2.1, 0.2, { prompt: 'Abbauen', hold: 1, data: { resource: res, amount: 6 } }); break; }
     default: break;
   }
@@ -57,7 +57,7 @@ export function populate(x: RoomCtx, side: Side | undefined, region: Region) {
 
 /** Zerbrechliches in Grüppchen. */
 export function pots(s: Stage, n: number, look = s.rng.pick(['urn', 'crate', 'barrel'])) {
-  for (let i = 0; i < n; i++) { const a = s.rng.range(0, TAU), d = s.rng.range(1.7, 2.7), p = s.w(Math.sin(a) * d, Math.cos(a) * d); if (s.c.clear(p.x, p.z, 0.4, { lane: true })) s.c.interactables.push({ kind: 'breakable', x: p.x, z: p.z, rot: s.rng.range(0, TAU), radius: 0.4, state: 0, prompt: '', hold: 0, roomId: s.roomId, data: { look } }); }
+  for (let i = 0; i < n; i++) { const a = s.rng.range(0, TAU), d = s.rng.range(1.7, 2.7), p = s.w(Math.sin(a) * d, Math.cos(a) * d), busy = s.c.interactables.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < (o.kind === 'breakable' ? 0.7 : o.radius + 0.9)); if (!busy && s.c.clear(p.x, p.z, 0.4)) s.c.interactables.push({ kind: 'breakable', x: p.x, z: p.z, rot: s.rng.range(0, TAU), radius: 0.4, state: 0, prompt: '', hold: 0, roomId: s.roomId, data: { look } }); }
 }
 
 /** Zwei Druckplatten müssen gleichzeitig gehalten werden; dahinter liegt eine Kammer. */
@@ -78,9 +78,11 @@ function runePuzzle(x: RoomCtx) {
 
 /** Belohnungen abseits des Weges: Rohstoffe, Fundstücke, Zerbrechliches. */
 export function sprinkle(c: MapCanvas, p: Plan, ctx: Map<number, RoomCtx>, region: Region) {
-  const res = REGION_RESOURCE[region], rim = (r: GenRoom, d: number) => { const x = ctx.get(r.id)!; for (let k = 0; k < 24; k++) { const s = x.at(c.rng.range(0, TAU), r.r - d); if (c.clear(s.x, s.z, 0.7) && c.clear(s.x, s.z, 1.3, { lane: true })) return s; } return null; };
+  const res = REGION_RESOURCE[region], rim = (r: GenRoom, d: number) => { const x = ctx.get(r.id)!; for (let k = 0; k < 24; k++) { const s = x.at(c.rng.range(0, TAU), r.r - d); if (c.clear(s.x, s.z, 0.7) && c.clear(s.x, s.z, 1.3, { lane: true }) && !c.hidden(s.x, s.z)) return s; } return null; };
   const open = p.rooms.filter((r) => r.slot === 'fight' || r.slot === 'key' || r.slot === 'side');
-  c.rng.shuffle([...open]).slice(0, 9).forEach((r) => { rim(r, 1.8)?.thing('resource', 0, 0, { prompt: 'Abbauen', hold: 1, data: { resource: res, amount: 2 + Math.round(r.depth * 3) } }); });
-  c.rng.shuffle([...open, p.rooms.find((r) => r.slot === 'camp')!]).slice(0, 5).forEach((r) => { rim(r, 2.4)?.thing('lore', 0, 0, { prompt: 'Aufzeichnung lesen', radius: 0.5, data: { region } }); });
+  // Räume ohne guten Platz überspringen, bis die gewünschte Zahl steht
+  const spread = (rooms: GenRoom[], n: number, d: number, put: (s: Stage, r: GenRoom) => void) => { for (const r of c.rng.shuffle([...rooms])) { if (n <= 0) return; const s = rim(r, d); if (s) { put(s, r); n--; } } };
+  spread(open, 9, 1.8, (s, r) => s.thing('resource', 0, 0, { prompt: 'Abbauen', hold: 1, data: { resource: res, amount: 2 + Math.round(r.depth * 3) } }));
+  spread([...open, p.rooms.find((r) => r.slot === 'camp')!], 5, 2.4, (s) => s.thing('lore', 0, 0, { prompt: 'Aufzeichnung lesen', radius: 0.5, data: { region } }));
   for (const r of open) if (c.rng.chance(0.75)) { const s = rim(r, 2.8); if (s) pots(s, c.rng.int(2, 4)); }
 }

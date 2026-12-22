@@ -21,13 +21,20 @@ const boons = async (p, ids, cls = 'guardian') => { await play(p, 'woods', cls);
 const panel = async (p, name) => { await play(p, 'woods'); await p.evaluate((n) => window.__app.emit('panel', n), name); await p.waitForTimeout(300); };
 /** wirft, damit shots.mjs den Fehler meldet */
 const need = (ok, what) => { if (!ok) throw new Error(what); };
-const result = async (p, victory, wait = 5200) => {
-  await char(p); await rich(p); await p.evaluate((won) => { const a = window.__app, it = a.character.inventory; a.character.xp = 410; a.summary = { victory: won, regionId: 'valtheris', difficulty: 'veteran', time: 803, kills: 142, damage: 48210, secrets: 2, xpGained: 3120, levelsGained: won ? 1 : 0, kept: { gold: won ? 960 : 402, essence: 84, shards: won ? 14 : 2, valtherite: 31 }, lost: won ? {} : { gold: 558, essence: 60, valtherite: 22 }, itemsKept: it.slice(0, won ? 9 : 2), itemsLost: won ? 0 : 5, autoSalvaged: won ? 2 : 0, goals: won ? ['g_guardian', 'g_kills1'] : [], unlocked: won ? ['Level 7 erreicht', 'Neue Region: Das Versunkene Heiligtum', 'Neue Schwierigkeit: Veteran', 'Gepäck voll: 2 Funde zerlegt', 'Ziel erreicht: Ein Eid endet', 'Ziel erreicht: Klingenprobe'] : [] }; }, victory);
+const result = async (p, victory, wait = 5200, cut = false) => {
+  await char(p); await rich(p); await p.evaluate(([won, cut]) => { const a = window.__app, it = a.character.inventory; a.character.xp = 410; a.summary = { victory: won, regionId: 'valtheris', difficulty: 'veteran', time: 803, kills: 142, damage: 48210, secrets: 2, xpGained: 3120, levelsGained: won ? 1 : 0, kept: { gold: won ? 960 : 402, essence: 84, shards: won ? 14 : 2, valtherite: 31 }, lost: won || cut ? {} : { gold: 558, essence: 60, valtherite: 22 }, itemsKept: it.slice(0, won ? 9 : 2), itemsLost: won || cut ? 0 : 5, disconnected: cut || undefined, autoSalvaged: won ? 2 : 0, goals: won ? ['g_guardian', 'g_kills1'] : [], unlocked: won ? ['Level 7 erreicht', 'Neue Region: Das Versunkene Heiligtum', 'Neue Schwierigkeit: Veteran', 'Gepäck voll: 2 Funde zerlegt', 'Ziel erreicht: Ein Eid endet', 'Ziel erreicht: Klingenprobe'] : [] }; }, [victory, cut]);
   await go(p, 'result'); await p.waitForTimeout(wait);
 };
 const lobby = async (p, state, ready = false, gone = false) => {
   await char(p); await go(p, 'lobby'); await p.evaluate(([s, r, g]) => { const me = { name: 'Torvald', classId: 'guardian', level: 7, ready: r, host: s.role === 'host', local: true, connected: true }, other = { name: 'Nyx', classId: 'shade', level: 6, ready: false, host: s.role !== 'host', local: false, connected: !g }; window.__app.coop.lobby = { status: 'offline', role: null, code: '', link: '', error: null, ping: 0, manual: null, ...s, players: s.status === 'connected' || s.status === 'reconnecting' ? [me, other] : [me] }; window.__app.emit('lobby'); }, [state, ready, gone]);
 };
+/** Gastgeber, dessen Mitspieler gegangen ist: Rolle `host`, Raum offen, niemand sonst in der Welt */
+const hostAlone = async (p, region) => { await play(p, 'hub'); await p.evaluate((r) => { const a = window.__app; a.coop.lobby = { status: 'waiting', role: 'host', code: 'GLUT42', link: 'https://example.org/?koop=GLUT42', error: null, ping: 0, manual: null, players: [{ name: 'Torvald', classId: 'guardian', level: 7, ready: true, host: true, local: true, connected: true }] }; if (r === 'hub') a.enterHub(); else a.startExpedition(r, 'wanderer'); }, region); await p.waitForTimeout(500); need(await p.evaluate(() => window.__app.session.role === 'host'), 'nicht Gastgeber'); };
+const offer = (p) => p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), s = window.__app.session; offerBoons(s.world, s.localId); });
+const boonCount = (p) => p.evaluate(() => window.__app.session.state.run.boons[window.__app.session.localId]?.length ?? 0);
+/** Beute in den Lauf legen, damit der Abbruch zählt */
+const loot = (p) => sim(p, (w, me) => { const l = w.lootOf(me.id); Object.assign(l, { xp: 300, kills: 12 }); l.resources.gold = 100; });
+const ask = async (p, label) => { await p.evaluate(() => window.__app.emit('panel', 'pause')); await p.locator('.rest-entry', { hasText: label }).click(); await p.locator('.ask').waitFor({ timeout: 4000 }); };
 const big = (p) => p.evaluate(() => window.__app.updateSettings((s) => { s.uiScale = 1.3; s.highContrast = true; }));
 export default {
   dTalk: (p) => show(p, SPEC.talk, 'hub'), dTalkTwo: (p) => show(p, SPEC.two, 'hub'), dVision: (p) => show(p, SPEC.vision, 'hub'), dLore: (p) => show(p, SPEC.lore), dVerse: (p) => show(p, SPEC.verse),
@@ -38,6 +45,18 @@ export default {
     await play(p, 'woods'); await sim(p, (w, me) => { w.mem.uiProbe = me.id; }); await p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), s = window.__app.session; offerBoons(s.world, s.localId, { extra: 1 }); });
     await p.locator('.gift').first().waitFor({ timeout: 8000 }); await p.waitForTimeout(600); await p.locator('.gift').nth(1).click(); await p.locator('.dialog').waitFor({ state: 'detached', timeout: 4000 }); need(await p.evaluate(() => window.__app.session.state.run.boons[window.__app.session.localId]?.length === 1), 'Segen nicht erhalten');
   },
+  /** Weitertippen auf der Angriffstaste, während die Segenswahl aufgeht: Es darf nichts gewählt werden. Danach gilt ein ruhiger Tipp. */
+  dBoonMash: async (p) => {
+    await play(p, 'woods'); await offer(p); const b = await p.locator('.gift').nth(2).boundingBox({ timeout: 8000 }), x = b.x + b.width * 0.6, y = b.y + b.height * 0.8, tap = () => (p.touchscreen.tap(x, y).catch(() => p.mouse.click(x, y)));
+    // Takt in der Seite selbst: Über die Fernsteuerung lägen unter Last Pausen zwischen den Tipps, die kein Mensch macht.
+    await p.evaluate(([x, y]) => new Promise((done) => { let n = 0; const id = setInterval(() => { const e = document.elementFromPoint(x, y), o = { bubbles: true, clientX: x, clientY: y, detail: 1, pointerType: 'touch', isPrimary: true }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.dispatchEvent(new MouseEvent('click', o)); if (++n > 14) { clearInterval(id); done(); } }, 180); }), [x, y]);
+    need(await p.locator('.gift').count(), 'Weitertippen hat gewählt'); await p.keyboard.press('Digit1'); await p.keyboard.press('Space'); need(await p.locator('.gift').count(), 'Taste hat gewählt'); await p.waitForTimeout(900); await tap(); await p.locator('.dialog').waitFor({ state: 'detached', timeout: 4000 }); need((await boonCount(p)) === 1, 'Ruhiger Tipp zählt nicht');
+  },
+  dBoonHold: async (p) => { await play(p, 'woods'); await offer(p); await p.locator('.gift').first().waitFor({ timeout: 8000 }); await p.evaluate(() => setInterval(() => dispatchEvent(new PointerEvent('pointerdown')), 100)); },
+  dBoonHost: async (p) => { await hostAlone(p, 'woods'); await offer(p); await p.locator('.gift').nth(1).click({ timeout: 8000 }); await p.locator('.dialog').waitFor({ state: 'detached', timeout: 2200 }); need((await boonCount(p)) === 1, 'Segen nicht erhalten'); },
+  pauseHost: async (p) => { await hostAlone(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'pause')); },
+  pauseLeave: async (p) => { await play(p, 'woods'); await loot(p); await ask(p, 'Zum Titel'); }, pauseLeaveEmpty: async (p) => { await play(p, 'woods'); await ask(p, 'Zum Titel'); }, pauseLeaveHub: async (p) => { await play(p, 'hub'); await ask(p, 'Zum Titel'); },
+  pauseCoop: async (p) => { await play(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'pause')); await p.locator('.rest-entry', { hasText: 'Koop' }).click(); need(await p.evaluate(() => window.__app.screen === 'lobby' && !window.__app.session), 'nicht in der Lobby'); },
   /** Antwort bleibt aus: Hinweis und Notausgang */
   dLost: async (p) => { await show(p, SPEC.shrine); await p.locator('.talk-row').first().click(); await p.locator('.talk-lost').waitFor({ timeout: 6000 }); },
   dLostExit: async (p) => { await show(p, SPEC.shrine); await p.locator('.talk-row').first().click(); await p.locator('.talk-lost .btn').click({ timeout: 6000 }); need(!(await p.locator('.dialog').count()), 'Dialog bleibt offen'); },
@@ -47,7 +66,7 @@ export default {
   pauseHub: async (p) => { await play(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'pause')); },
   pauseAbandon: async (p) => { await play(p, 'woods'); await p.evaluate(() => window.__app.emit('panel', 'pause')); await p.getByText('Expedition aufgeben').click(); },
   ...Object.fromEntries(['journey', 'controls', 'defence', 'elements', 'status', 'supplies', 'haven', 'return'].map((id) => ['g_' + id, async (p) => { await panel(p, 'guide'); await p.locator(`[data-fk="page-${id}"]`).click(); }])),
-  resultWon: (p) => result(p, true), resultLost: (p) => result(p, false),
+  resultWon: (p) => result(p, true), resultLost: (p) => result(p, false), resultCut: (p) => result(p, false, 5200, true),
   resultStaged: async (p) => { await result(p, true, 900); },
   /** Einladungslink: Titel → Charakterwahl oder Erschaffung */
   titleInvite: async (p) => { await char(p); await p.evaluate(() => { window.__app.invite = 'GLUT42'; }); await go(p, 'title'); }, titleInviteNew: async (p) => { await p.evaluate(() => { window.__app.invite = 'GLUT42'; }); await go(p, 'title'); },
@@ -60,6 +79,6 @@ export default {
   /** Titel vor einer hellen 3D-Szene: das Titelkupfer weicht, die Schrift bleibt lesbar */
   titleBright: async (p) => { await char(p); await go(p, 'title'); await p.evaluate(() => { document.getElementById('game').style.visibility = 'hidden'; document.documentElement.style.background = 'linear-gradient(#cfd8e6,#8fa3b8 55%,#dccba6 56%,#e8dcc0)'; document.body.style.background = 'none'; document.querySelector('.screen.title').classList.add('has-scene'); }); await p.waitForTimeout(1600); },
   /** Größte Schrift und hoher Kontrast */
-  bigTalk: async (p) => { await big(p); await show(p, SPEC.oath); }, bigBoon: async (p) => { await big(p); await boons(p, [['b_last_ember', 1], ['b_gathered_force', 2], ['b_perfect_moment', 1]]); }, bigSettings: async (p) => { await big(p); await panel(p, 'settings'); }, bigPause: async (p) => { await big(p); await panel(p, 'pause'); },
+  bigTalk: async (p) => { await big(p); await show(p, SPEC.oath); }, bigBoon: async (p) => { await big(p); await boons(p, [['b_last_ember', 1], ['b_gathered_force', 2], ['b_perfect_moment', 1]]); }, bigSettings: async (p) => { await big(p); await panel(p, 'settings'); }, bigLobby: async (p) => { await big(p); await char(p); await p.evaluate(() => { window.__app.invite = 'GLUT42'; }); await go(p, 'lobby'); }, bigTitle: async (p) => { await big(p); await char(p); await go(p, 'title'); }, bigTitleNew: async (p) => { await big(p); await go(p, 'title'); }, bigPause: async (p) => { await big(p); await panel(p, 'pause'); },
   g_touch: async (p) => { await panel(p, 'guide'); await p.locator('[data-fk="page-controls"]').tap(); },
 };

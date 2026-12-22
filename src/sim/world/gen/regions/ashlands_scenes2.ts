@@ -43,29 +43,32 @@ export function keepTowers(x: RoomCtx) {
 
 // ------------------------------------------------------------ Mauern im Raum
 
-/** Mauerzug entlang der Bühnenbreite: geborsten, leicht aus der Flucht; vorn im Bild bleibt nur Schutt. */
+/** Mauerzug von `from` bis `to`: Das Modell ist 4 m lang, die Stöße decken Schutthaufen; vorn im Bild bleibt nur Schutt. */
 export function wallRow(s: Stage, from: number, to: number, lz: number, gap = 0.16, inSolid = false) {
-  for (let lx = from; lx <= to + 0.01; lx += 2.1) {
-    const p = s.w(lx, lz), low = s.c.isFront(p.x, p.z), down = s.rng.chance(gap); if (low && s.rng.chance(0.5)) continue;
-    s.put(low || down ? 'rubble' : 'wall_ruin', lx, lz + s.rng.range(-0.16, 0.16), s.rng.range(-0.09, 0.09), { inSolid, scale: low || down ? 0.9 : s.rng.range(0.95, 1.12) });
+  const n = Math.max(1, Math.round((to - from) / 3.9)), step = (to - from) / n;
+  for (let i = 0; i < n; i++) {
+    const lx = from + step * (i + 0.5), p = s.w(lx, lz), low = s.c.isFront(p.x, p.z), down = s.rng.chance(gap); if (low && s.rng.chance(0.4)) continue;
+    if (low || down) for (const k of [-0.24, 0.24]) s.put('rubble', lx + k * step, lz + s.rng.range(-0.2, 0.2), s.rng.range(0, TAU), { inSolid, scale: s.rng.range(0.8, 1) });
+    else s.put('wall_ruin', lx, lz + s.rng.range(-0.1, 0.1), s.rng.range(-0.05, 0.05), { inSolid, variant: s.rng.pick([0, 0, 1, 1, 3]), scale: Math.min(1.15, step / 3.8) });
+    if (i) s.put('rubble', lx - step / 2, lz + 0.3, s.rng.range(0, TAU), { inSolid, scale: 0.7 });
   }
 }
 /** Mauerkrone rings um eine Halle (Achteck aus `hall`), Zugänge ausgespart */
 export function masonry(x: RoomCtx, half: number, rot = x.exits[0]!) {
   const r = x.room.r;
   for (let k = 0; k < 8; k++) {
-    const slant = k % 2 === 1, a = rot + (k * TAU) / 8, d = slant ? (2 * half - r * 0.36) * 0.7071 : half, w = slant ? r * 0.2 : r * 0.44, s = x.at(a, d + 0.2);
-    for (let lx = -w; lx <= w; lx += 2.1) { const q = s.w(lx, 0), at = Math.atan2(q.x - x.room.x, q.z - x.room.z); if (x.exits.every((e) => Math.abs(wrapAngle(e - at)) > 0.36)) wallRow(s, lx, lx, 0, 0.2, true); }
+    const slant = k % 2 === 1, a = rot + (k * TAU) / 8, d = slant ? (2 * half - r * 0.36) * 0.7071 : half, w = slant ? 1.95 : r * 0.44, n = slant ? 1 : Math.max(1, Math.round(w / 1.95)), step = (2 * w) / n, s = x.at(a, d + 0.2);
+    for (let i = 0; i < n; i++) { const lx = -w + step * i, q = s.w(lx + step / 2, 0), at = Math.atan2(q.x - x.room.x, q.z - x.room.z); if (x.exits.every((e) => Math.abs(wrapAngle(e - at)) > 0.4)) wallRow(s, lx, lx + step, 0, 0.14, true); }
   }
 }
 /** Wehrgang: ein Stück der alten Mauer mit Feuerkorb und leeren Waffenständern */
 export const rampart = (s: Stage) => {
-  s.paint(3.4, G.dirt, 1.4, 0, -1); wallRow(s, -4.2, 4.2, -2.6); s.put('brazier', -2.6, -0.9); s.put('weapon_rack', 1.2, -1.2, 0.15); s.put('banner_torn', 3, -1.4, -0.2); s.put('crate', -4, -0.9, 0.4); s.put('bones', 0, 0.6); s.put('rubble', 4.4, -0.8, 0, { scale: 0.8 });
+  s.paint(3.4, G.dirt, 1.4, 0, -1); wallRow(s, -4.6, 4.6, -2.8); s.put('brazier', -2.6, -0.6); s.put('weapon_rack', 0.4, -0.7, 0.15); s.put('banner_torn', 3, -0.9, -0.2); s.put('crate', -4.2, -0.8, 0.4); s.put('bones', 0, 0.6); s.put('rubble', 4.4, -0.8, 0, { scale: 0.8 });
 };
 /** Bresche: der Turm steht noch, die Mauer daneben liegt im Hof */
 export const breach = (s: Stage) => {
-  s.paint(3.8, G.dirt, 1.6, 0.6, -0.8); landmark(s, 'tower_ruin', -2.8, 2.6, { lx: -2.6, scale: 0.95 }); wallRow(s, 1.4, 5.6, -2.8, 0.1);
-  s.put('rubble', 1, -0.9, 0.4, { scale: 1.2 }); s.put('rubble', 2.4, 0.2, 1.2, { scale: 0.8 }); s.put('banner_torn', 3.6, -1.5); s.put('skull_pile', -0.2, 0.7); s.put('bones', 1.7, 1.3); s.put('weapon_rack', 5, -1, -0.5);
+  s.paint(3.8, G.dirt, 1.6, 0.6, -0.8); landmark(s, 'tower_ruin', -2.8, 2.6, { lx: -2.6, scale: 0.95 }); wallRow(s, 1.6, 5.6, -2.8, 0);
+  s.put('rubble', 1, -0.9, 0.4, { scale: 1.2 }); s.put('rubble', 2.4, 0.2, 1.2, { scale: 0.8 }); s.put('banner_torn', 2.8, -1.2); s.put('skull_pile', -0.2, 0.7); s.put('bones', 1.7, 1.3); s.put('weapon_rack', 5, -1, -0.5);
 };
 /** Mauerzug quer durch den hinteren Raum; wo der Weg ihn kreuzt, klafft die Bresche. */
 export function crossWall(x: RoomCtx) {
@@ -76,13 +79,13 @@ export function crossWall(x: RoomCtx) {
 
 // ------------------------------------------------------------ Boden
 
-/** Schwarze Sonne als Bodensiegel: dunkle Scheibe, Ring, spitz zulaufende Strahlen; einige sind ausgebrochen. */
+/** Schwarze Sonne als Bodensiegel: dunkle Scheibe, Ring, spitz zulaufende Strahlen; einige sind ausgebrochen. `n` = 0: Vollring (Strahlen malt dort der Renderer). */
 export function blackSun(x: RoomCtx, disc: number, reach: number, n: number, dark: number = G.ash) {
-  const { c, room: r } = x, off = x.exits[0]! + 0.2, step = TAU / n, lost = x.rng.int(0, n - 1), rays = Array.from({ length: n }, (_, i) => (i === lost ? 0.25 : (i % 2 ? 0.5 : 1) * x.rng.range(0.86, 1.04)) * (reach - disc - 1.8)), w0 = Math.min(2.1, ((disc + 1.8) * step) / 2);
+  const { c, room: r } = x, off = x.exits[0]! + 0.2, step = TAU / (n || 1), lost = x.rng.int(0, n - 1), rays = Array.from({ length: n }, (_, i) => (i === lost ? 0.25 : (i % 2 ? 0.5 : 1) * x.rng.range(0.86, 1.04)) * (reach - disc - 1.8)), w0 = Math.min(2.1, ((disc + 1.8) * step) / 2);
   c.each(sdCircle(r.x, r.z, reach + 1), r, reach + 2, 0, (i, px, pz) => {
     if (c.solid[i]) return; const d = Math.hypot(px - r.x, pz - r.z); if (d < disc) { c.ground[i] = dark; return; }
-    if (c.noise(px, pz, 3, 51) > 0.86) return; if (d < disc + 1.8) { c.ground[i] = G.tile; return; }
-    const a = wrapAngle(Math.atan2(px - r.x, pz - r.z) - off), k = Math.round(a / step), t = (d - disc - 1.8) / rays[((k % n) + n) % n]!;
+    if (c.noise(px, pz, 3, 51) > 0.86) return; if (d < (n ? disc + 1.8 : reach)) { c.ground[i] = G.tile; return; }
+    if (!n) return; const a = wrapAngle(Math.atan2(px - r.x, pz - r.z) - off), k = Math.round(a / step), t = (d - disc - 1.8) / rays[((k % n) + n) % n]!;
     if (t < 1 && Math.abs(a - k * step) * d < Math.max(0.6, (1 - t * t) * w0)) c.ground[i] = G.tile;
   });
 }

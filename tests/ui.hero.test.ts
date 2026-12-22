@@ -4,10 +4,14 @@ import type { CharacterSave, ItemInstance } from '../src/contracts/meta';
 import type { AbilityDef, TalentDef } from '../src/contracts/defs';
 import { Rng } from '../src/core/rng';
 import { generateItem } from '../src/data/items';
-import { itemScore, salvageValue, sellValue } from '../src/meta/actions';
-import { newCharacter } from '../src/meta/profile';
+import { RARITIES } from '../src/contracts/ids';
+import { compareItem, itemScore, salvageValue, sellValue } from '../src/meta/actions';
+import { newCharacter, newProfile } from '../src/meta/profile';
 import { Abilities, Classes, Specs, Talents } from '../src/sim/registry';
 import { activeFilters, arrange, defaultFilter, isValuable, pickUpTo, yieldOf } from '../src/ui/panels/hero/bag';
+import { RARITY_MARK } from '../src/ui/panels/hero/raritymark';
+import { keyLabel, nbsp } from '../src/ui/core/format';
+import { isBetter, isGain } from '../src/ui/panels/hero/better';
 import { castCost, comboOf, detour, effectSums, hitPercent, placeOf, sortGoals, specTrees, spentIn, tagWords, treeLinks } from '../src/ui/panels/hero/tree';
 
 const rng = new Rng(4), make = (o: Partial<Parameters<typeof generateItem>[1]>, patch: Partial<ItemInstance> = {}): ItemInstance => Object.assign(generateItem(rng, { itemLevel: 8, classId: 'guardian', ...o }), { isNew: false }, patch);
@@ -69,4 +73,25 @@ describe('Fähigkeiten und Ziele', () => {
   it('kennt zu jedem Schlagwort der Heldenfähigkeiten ein Wort', () => { for (const c of Classes.all()) for (const id of [...c.abilities, ...c.ultimates].map((x) => x.id)) for (const tag of Abilities.get(id).tags) expect(tagWords([tag]), `${id}: ${tag}`).toHaveLength(1); });
   it('übersetzt Schlagworte ohne Doppel und verschweigt Kennungen', () => expect(tagWords(['aoe', 'frost', 'ice', 'interner_haken'])).toEqual(['Fläche', 'Frost']));
   it('stellt weit Fortgeschrittenes nach oben, Erreichtes ans Ende', () => { const g = (progress: number, done = false) => ({ progress, target: 10, done }); expect(sortGoals([g(10, true), g(1), g(8)]).map((x) => x.progress)).toEqual([8, 1, 10]); });
+});
+
+describe('Pfeil „besser“ und Gegenüberstellung', () => {
+  it('wertet einen Gewinn nur, wenn er den Verlust klar aufwiegt', () => {
+    for (const [damage, toughness, want] of [[2, 0, true], [0, 2, true], [20, -4, true], [-0.8, -1.7, false], [4, -3, false], [0.02, 0.03, false], [3, -0.02, true]] as const) expect(isGain({ damage, toughness }), `${damage}/${toughness}`).toBe(want);
+  });
+  it('stimmt für gewürfelte Gegenstände immer mit compareItem überein und folgt der Ausrüstung', () => {
+    const p = newProfile(), c = newCharacter('Torvald', 'guardian'); c.level = 8; for (const slot of ['weapon', 'helm', 'chest', 'boots', 'ring'] as const) c.equipment[slot === 'ring' ? 'ring1' : slot] = make({ slot, rarity: 'rare' }); c.equipment.ring2 = make({ slot: 'ring', rarity: 'uncommon' });
+    let up = 0; for (let i = 0; i < 120; i++) { const it = make({ slot: (['weapon', 'helm', 'chest', 'boots', 'ring'] as const)[i % 5]!, rarity: RARITIES[i % 5]! }), v = compareItem(p, c, it)!, b = isBetter(p, c, it); expect(b).toBe(isGain(v)); if (b) { up++; expect(v.damage + v.toughness).toBeGreaterThan(0); } } expect(up).toBeGreaterThan(5); expect(up).toBeLessThan(115);
+    const best = make({ slot: 'legs', rarity: 'epic' }); expect(isBetter(p, c, best)).toBe(true); c.equipment.legs = best; expect(isBetter(p, c, best)).toBe(false); expect(isBetter(p, c, { ...best, uid: 'gleich' })).toBe(false);
+    expect(isBetter(p, c, make({ slot: 'weapon', classId: 'arcanist', rarity: 'mythic' }))).toBe(false);
+  });
+});
+
+describe('Zeichen und Beschriftungen', () => {
+  it('jede Seltenheit außer Gewöhnlich trägt ein eigenes Rangzeichen', () => { const m = RARITIES.map((r) => RARITY_MARK[r]?.join() ?? ''); expect(m[0]).toBe(''); expect(new Set(m).size).toBe(RARITIES.length); });
+  it('hält Zahl und Zugehöriges zusammen', () => {
+    const n = '\u00a0'; expect(nbsp('richtet 130 % Eisschaden an, 4 Schläge in 3 s, dann 2 sähe man')).toBe(`richtet 130${n}% Eisschaden an, 4${n}Schläge in 3${n}s, dann 2 sähe man`);
+    expect(nbsp('Würfe übrig: 3.')).toBe(`Würfe übrig:${n}3.`); expect(nbsp('ab Level 12 und Stufe 3')).toBe(`ab Level${n}12 und Stufe${n}3`); expect(nbsp('Zeit: 3 schnelle Hiebe')).toBe('Zeit: 3 schnelle Hiebe');
+  });
+  it('nennt Tasten deutsch', () => { expect(['Delete', 'PageUp', 'Home', 'End', 'Insert', 'NumpadAdd', 'NumpadEnter', 'Numpad7', 'ShiftLeft', 'KeyZ', 'F4', undefined].map(keyLabel)).toEqual(['Entf', 'Bild ↑', 'Pos1', 'Ende', 'Einfg', 'Num +', 'Num Enter', 'Num 7', 'Umsch', 'Y', 'F4', '–']); });
 });

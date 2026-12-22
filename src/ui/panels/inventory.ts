@@ -14,7 +14,8 @@ import { doll } from './hero/doll';
 import { itemDetail, multiDetail, overview, type DetailHooks } from './hero/itemdetail';
 import { purse, rarityGem } from './hero/parts';
 import { tie } from './hero/tree';
-import { isBetter, itemCell } from './itemview';
+import { isBetter } from './hero/better';
+import { itemCell } from './itemview';
 
 type Pick = { uid: string; from: 'bag' | 'worn' | 'run' };
 /** Filter und Sortierung bleiben zwischen zwei Besuchen erhalten. */
@@ -30,7 +31,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   const runItems = (): ItemInstance[] => { const s = app.session; return s && s.state.run.phase !== 'hub' ? s.state.run.loot[s.localId]?.items ?? [] : []; };
   const wornSlot = (uid: string) => (Object.entries(hero().equipment).find(([, i]) => i?.uid === uid)?.[0] ?? null) as EquipSlot | null;
   const lookup = (p: Pick | null): ItemInstance | null => { if (!p) return null; const c = hero(); return (p.from === 'run' ? runItems().find((i) => i.uid === p.uid) : c.inventory.find((i) => i.uid === p.uid) ?? Object.values(c.equipment).find((i) => i?.uid === p.uid)) ?? null; };
-  const visible = () => { const l = arrange(hero(), f, fresh); return f.fresh || !onlyBetter ? l : l.filter((i) => isBetter(hero(), i)); };
+  const visible = () => { const l = arrange(hero(), f, fresh); return f.fresh || !onlyBetter ? l : l.filter((i) => isBetter(app.profile, hero(), i)); };
   let onlyBetter = false;
 
   // ---- Auswahl
@@ -58,15 +59,16 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   const gridCells = () => [...bagHost.querySelectorAll<HTMLElement>('.bag-scroll .cell')];
   const perform: Ui['act'] = (a, text, sound) => { focusAt = gridCells().indexOf(document.activeElement as HTMLElement); quiet = true; const r = ui.act(a, text, sound); quiet = false; return r; };
   const refocus = () => { if (focusAt < 0 || ui.input.device === 'touch' || bagHost.contains(document.activeElement)) return; const l = gridCells(); l[Math.min(focusAt, l.length - 1)]?.focus({ preventScroll: true }); focusAt = -1; };
-  const neighbor = (gone: Set<string>): Pick | null => { const l = visible(), i = l.findIndex((x) => x.uid === sel?.uid); if (i < 0) return null; const n = [...l.slice(i), ...l.slice(0, i).reverse()].find((x) => !gone.has(x.uid)); return n && !ui.portrait ? { uid: n.uid, from: 'bag' } : null; };
   const dispose_ = async (items: ItemInstance[], how: 'salvage' | 'sell') => {
-    const free = items.filter((i) => !i.locked), dear = free.filter(isValuable), y = yieldOf(free); if (!free.length) return ui.toast('Gesperrte Gegenstände sind geschützt.');
+    const at = gridCells().findIndex((e) => e.classList.contains('sel')), free = items.filter((i) => !i.locked), dear = free.filter(isValuable), y = yieldOf(free); if (!free.length) return ui.toast('Gesperrte Gegenstände sind geschützt.');
     if (dear.length || free.length > 1) {
       const gain = how === 'salvage' ? costText(y.salvage) : costText({ gold: y.gold }), names = dear.slice(0, 4).map((i) => i.name).join(', ') + (dear.length > 4 ? ` und ${dear.length - 4} weitere` : '');
       const ok = await ui.confirm({ title: free.length === 1 ? `${free[0]!.name} ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?` : `${free.length} Gegenstände ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?`, text: `${free.length > 1 && dear.length ? `Darunter Wertvolles: ${names}.\n` : ''}Du erhältst ${tie(gain)}.`, yes: how === 'salvage' ? 'Zerlegen' : 'Verkaufen', danger: dear.length > 0 });
       if (!ok || closed) return;
     }
-    const ids = free.map((i) => i.uid), next = multi ? null : neighbor(new Set(ids)), r = perform(how === 'salvage' ? salvage(ids) : sell(ids)); if (!r.ok) return; if (multi) multi = null; sel = next; draw(); refocus();
+    const ids = free.map((i) => i.uid), r = perform(how === 'salvage' ? salvage(ids) : sell(ids)); if (!r.ok) return;
+    // Nichts rückt nach: Unter dem Finger läge sonst sofort „Zerlegen“ für das nächste Stück. Tastatur und Gamepad stehen danach auf dessen Zelle.
+    multi = null; sel = null; if (focusAt < 0) focusAt = at; draw(); refocus();
   };
   const on: DetailHooks = {
     equip: (it, s) => { if (!canEquip(hero(), it)) { ui.audio.ui('error'); return ui.toast('Diese Ausrüstung führt deine Klasse nicht.', 'bad'); } if (perform(equip(it.uid, s), undefined, 'equip').ok) { sel = { uid: it.uid, from: 'worn' }; if (slot) slot = f.slot = wornSlot(it.uid); draw(); refocus(); } },

@@ -18,6 +18,8 @@ function duel(phase: number, o: { companion?: boolean; hp?: number; seed?: numbe
 }
 /** simuliert bis zur Bedingung, höchstens `max` Sekunden */
 function until(w: World, max: number, ok: () => boolean, each?: () => void) { for (let i = 0; i < max * 60; i++) { if (ok()) return true; each?.(); w.step(); w.drain(); } return ok(); }
+/** Räumt alles außer Karhaz und dem Helden ab. Ruft er kurz vor der Esse einen Glutteufel, zählten sonst dessen Hiebe und Brand als Lava. */
+function alone(w: World, p: Actor, b: Actor) { w.state.actors = w.state.actors.filter((a) => a === p || a === b); w.state.zones = []; w.state.projectiles = []; p.statuses = []; }
 const forging = (b: Actor) => b.action?.id === 'at_forge' && b.shield > 0;
 
 describe('Boss: Karhaz, der Aschefürst', () => {
@@ -44,8 +46,10 @@ describe('Boss: Karhaz, der Aschefürst', () => {
 
   for (const companion of [true, false]) it(`Weißglut: gebrochener Glutschild öffnet ein großes Zeitfenster (${companion ? 'zu zweit' : 'allein'})`, () => {
     const { w, p, b } = duel(2, { companion, hp: 1e6 }); expect(until(w, 15, () => forging(b))).toBe(true); expect(b.shield / b.stats.maxHp).toBeCloseTo(companion ? 0.07 : 0.047, 2); expect(Math.hypot(b.x - w.map.arena!.x, b.z - w.map.arena!.z)).toBeLessThan(1.6);
-    const hp = b.hp; run(w, 2); w.damage(p, b, { amount: b.shield + 1, flat: true, element: 'spirit', canCrit: false }); run(w, 0.1);
-    expect(b.action?.id).toBe('stagger'); expect(b.hp).toBeGreaterThan(hp - b.stats.maxHp * 0.06); run(w, 6); expect(b.action?.id).toBe('stagger'); expect(b.mem.taken).toBe(1.3); expect(w.has(b, 'enrage')).toBe(false); run(w, 2); expect(b.action?.id).not.toBe('stagger'); expect(b.shield).toBe(0);
+    const hp = b.hp; run(w, 2);
+    // In kleinen Hieben: Ein einziger großer trüge den Überschuss (weiches Metall x1,5, dazu Boni des Begleiters) ins Leben, und der hängt am Zufall.
+    for (let i = 0; i < 99 && b.shield > 0; i++) w.damage(p, b, { amount: b.stats.maxHp * 0.004, flat: true, element: 'spirit', canCrit: false }); expect(b.shield).toBe(0); run(w, 0.1);
+    expect(b.action?.id).toBe('stagger'); expect(b.hp).toBeGreaterThan(hp - b.stats.maxHp * 0.03); run(w, 6); expect(b.action?.id).toBe('stagger'); expect(b.mem.taken).toBe(1.3); expect(w.has(b, 'enrage')).toBe(false); run(w, 2); expect(b.action?.id).not.toBe('stagger'); expect(b.shield).toBe(0);
   });
   it('Weißglut: Ein Bot bricht den Schild auch ganz allein', () => {
     let broken = 0; for (let seed = 1; seed <= 3; seed++) { const { w, p, b } = duel(2, { seed }), play = () => { drive(w, p, { seed }); p.hp = p.stats.maxHp; }; until(w, 15, () => forging(b), play); until(w, 11, () => b.action?.id !== 'at_forge', play); if (b.action?.id === 'stagger') broken++; } expect(broken).toBeGreaterThanOrEqual(2);
@@ -58,11 +62,11 @@ describe('Boss: Karhaz, der Aschefürst', () => {
 
   for (const kind of [0, 1]) it(`Esse (${kind ? 'Sektoren' : 'Mitte und Rand'}): sichere Bereiche schützen, Stehenbleiben kostet, tötet aber nicht`, () => {
     const lava = (obey: boolean) => {
-      const { w, p, b } = duel(3); const heal = () => { p.hp = p.stats.maxHp; }; b.mem.floods = kind - 1; expect(until(w, 12, () => !!b.mem.flood, heal)).toBe(true); expect(b.mem.flood.kind).toBe(kind); w.state.zones = []; p.statuses = []; let lost = 0, waves = 0; const seen = new Set<number>();
+      const { w, p, b } = duel(3); const heal = () => { p.hp = p.stats.maxHp; }; b.mem.floods = kind - 1; expect(until(w, 12, () => !!b.mem.flood, heal)).toBe(true); expect(b.mem.flood.kind).toBe(kind); alone(w, p, b); let lost = 0, waves = 0; const seen = new Set<number>();
       const start = w.state.time; while (b.mem.flood && w.state.time - start < 12) {
         for (const z of w.state.zones) if (z.tags.includes('flood') && !seen.has(z.id)) { seen.add(z.id); waves++; expect(z.arm).toBeGreaterThanOrEqual(0.8); }
         b.action = null; b.mem.next = 1e9; p.hp = p.stats.maxHp; // nur die Lava zählt
-        if (obey) drive(w, p, { seed: 2, alert: 1 }); else { const o = w.state.zones.find((z) => z.tags.includes('flood')); if (o && o.t < 0.05 && o.shape.k !== 'ring') { p.x = o.x + Math.sin(o.rot) * 5; p.z = o.z + Math.cos(o.rot) * 5; } else if (o && o.t < 0.05) p.x = o.x + 11; w.inputs.set(p.id, { seq: 0, mx: 0, mz: 0, aimX: p.x, aimZ: p.z, buttons: 0, targetId: 0 }); }
+        if (obey) drive(w, p, { seed: 2, alert: 1 }); else { const o = w.state.zones.find((z) => z.tags.includes('flood')); if (o && o.t < 0.05 && o.shape.k !== 'ring') { p.x = o.x + Math.sin(o.rot) * 5; p.z = o.z + Math.cos(o.rot) * 5; } else if (o && o.t < 0.05) { p.x = o.x + 11; p.z = o.z; } /* ohne z landet er in der Wand, und die schirmt ab */ w.inputs.set(p.id, { seq: 0, mx: 0, mz: 0, aimX: p.x, aimZ: p.z, buttons: 0, targetId: 0 }); }
         w.step(); w.drain(); lost += p.stats.maxHp - p.hp;
       }
       expect(b.mem.flood).toBeNull(); expect(currentOrder(w)).toBeNull(); run(w, 0.1); expect(w.state.zones.some((z) => z.tags.includes('flood'))).toBe(false); expect(waves).toBe(kind ? 6 : 2); return lost / p.stats.maxHp;
@@ -97,9 +101,21 @@ describe('Boss: Karhaz, der Aschefürst', () => {
     const { w, p, b } = duel(1, { hp: 1e6 }); b.action = null; b.mem.next = 1e9; b.x = 40; b.z = 35; p.x = 40; p.z = 41; run(w, 0.6); b.mem.queue = ['at_sparks']; expect(until(w, 3, () => w.state.projectiles.length > 0)).toBe(true);
     const a = w.state.projectiles.filter((q) => q.look === 'forge_spark').map((q) => q.dir).sort((x, y) => x - y); expect(a.length).toBeGreaterThan(4); for (let i = 1; i < a.length; i++) expect((a[i]! - a[i - 1]!) * 5).toBeGreaterThan(2 * (0.3 + p.radius));
   });
+  it('Esse: verschlingt gerufene Glutteufel, Brand und Lava zusammen bleiben überlebbar', () => {
+    for (const seed of [5, 6, 7]) {
+      const { w, p, b } = duel(3, { cls: 'arcanist', difficulty: 'eclipse', seed }); const heal = () => { p.hp = p.stats.maxHp; }; b.action = null; b.mem.ev_flood = 1e9; b.mem.queue = ['at_call'];
+      const fiends = () => w.state.actors.filter((a) => a.ownerId === b.id && !a.dead); expect(until(w, 8, () => fiends().length > 0, heal)).toBe(true); until(w, 1.5, () => false, heal); b.mem.ev_flood = 0; b.mem.floods = -1;
+      expect(until(w, 12, () => !!b.mem.flood, heal)).toBe(true); expect(fiends()).toHaveLength(0); const at = w.state.time; let lost = 0;
+      while (w.state.time - at < 5.7) { b.action = null; b.mem.next = 1e9; const z = w.state.zones.find((q) => q.tags.includes('flood')); if (z) { p.x = z.x + (z.shape.k === 'ring' ? 10 : 4); p.z = z.z; } heal(); w.step(); w.drain(); lost += p.stats.maxHp - p.hp; }
+      expect(lost / p.stats.maxHp, `Startwert ${seed}`).toBeLessThan(0.75);
+    }
+  });
+  it('Karhaz ruft kurz vor der Esse keine Diener mehr', () => {
+    for (let seed = 1; seed <= 12; seed++) { const { w, p, b } = duel(3, { seed }); until(w, 12, () => !!b.mem.flood, () => { p.hp = p.stats.maxHp; expect(b.action?.id).not.toBe('at_call'); }); }
+  });
   it('Esse: Auch der zarteste Held übersteht auf höchster Schwierigkeit eine ganze Welle', () => {
-    const { w, p, b } = duel(3, { cls: 'arcanist', difficulty: 'eclipse' }); b.mem.floods = -1; until(w, 12, () => !!b.mem.flood, () => { p.hp = p.stats.maxHp; }); w.state.zones = []; p.statuses = []; const at = w.state.time; let lost = 0;
-    while (w.state.time - at < 5.7) { b.action = null; b.mem.next = 1e9; const z = w.state.zones.find((q) => q.tags.includes('flood')); if (z) { p.x = z.x + (z.shape.k === 'ring' ? 10 : 4); p.z = z.z; } w.state.zones = w.state.zones.filter((q) => q.tags.includes('flood')); p.hp = p.stats.maxHp; w.step(); w.drain(); lost += p.stats.maxHp - p.hp; }
-    expect(lost / p.stats.maxHp).toBeGreaterThan(0.2); expect(lost / p.stats.maxHp).toBeLessThan(0.55);
+    const { w, p, b } = duel(3, { cls: 'arcanist', difficulty: 'eclipse' }); b.mem.floods = -1; until(w, 12, () => !!b.mem.flood, () => { p.hp = p.stats.maxHp; }); alone(w, p, b); const at = w.state.time; let lost = 0, hits = 0;
+    while (w.state.time - at < 5.7) { b.action = null; b.mem.next = 1e9; const z = w.state.zones.find((q) => q.tags.includes('flood')); if (z) { p.x = z.x + (z.shape.k === 'ring' ? 10 : 4); p.z = z.z; } w.state.zones = w.state.zones.filter((q) => q.tags.includes('flood')); p.hp = p.stats.maxHp; w.step(); hits += w.drain().filter((e) => e.type === 'hit' && e.dstId === p.id && !e.dot).length; lost += p.stats.maxHp - p.hp; }
+    expect(hits).toBe(7); /* 3,2 s im Takt von 0,5 s: kein Impuls trifft doppelt */ expect(lost / p.stats.maxHp).toBeGreaterThan(0.2); expect(lost / p.stats.maxHp).toBeLessThan(0.55);
   });
 });

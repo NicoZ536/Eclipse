@@ -4,11 +4,12 @@ import type { ProfileSave } from '../../../contracts/meta';
 import { buildingInfo, canAfford, costText, exchangeable, missing, upgradeBuilding, type Cost } from '../../../meta/actions';
 import type { Ui, View } from '../../core/ctx';
 import { h, redraw, type Child } from '../../core/dom';
-import { num, short } from '../../core/format';
+import { nbsp, num, short } from '../../core/format';
 import { attachTip } from '../../core/tip';
 import { btn, frame, tabs } from '../../core/widgets';
 import { icon } from '../../icons/icon';
 import { cameo, greeting, KEEPER } from './keepers';
+import { fitStep } from './goods';
 
 // ---------------------------------------------------------------- Vorräte und Kosten
 /** Vorräte, die der Spieler kennt: Grundstoffe, bereiste Regionen oder ein Bestand. */
@@ -34,8 +35,8 @@ export const lackText = (p: ProfileSave, cost: Cost | null): string | null => (c
 export interface ActOpts { label: string; run(): void; cost?: Cost | null; /** Sperrgrund außer Kosten */ block?: string | null; icon?: string; fk?: string; danger?: boolean; note?: Child; /** bereits erledigt: Knopf ruht, Hinweis bleibt freundlich */ settled?: boolean }
 /** Fußzeile einer Einzelansicht: Kosten, Sperrgrund und Hauptknopf. */
 export function actBar(ui: Ui, o: ActOpts): HTMLElement {
-  const lack = lackText(ui.app.profile, o.cost ?? null), why = (o.block ?? lack)?.replace(/ (\d+)$/, '\u00a0$1') ?? null;
-  return h('footer.bl-act', h('div.bl-act-info', o.cost && !o.block ? costLine(ui, o.cost) : null, why ? h('p.bl-why', icon(o.block ? 'lock' : 'warn'), why) : o.note ? h('p.bl-note', o.note) : null), btn(ui, o.label, o.run, { tone: o.danger ? 'danger' : 'primary', icon: o.icon, disabled: !!why || o.settled, fk: o.fk ?? 'act', sound: false }));
+  const lack = lackText(ui.app.profile, o.cost ?? null), why = o.block ?? lack;
+  return h('footer.bl-act', h('div.bl-act-info', o.cost && !o.block ? costLine(ui, o.cost) : null, why ? h('p.bl-why', icon(o.block ? 'lock' : 'warn'), nbsp(why)) : o.note ? h('p.bl-note', o.note) : null), btn(ui, o.label, o.run, { tone: o.danger ? 'danger' : 'primary', icon: o.icon, disabled: !!why || o.settled, fk: o.fk ?? 'act', sound: false }));
 }
 /** Zweigeteilt: Auswahl links (hochkant oben), Einzelheiten rechts (unten). */
 export const split = (list: Child, detail: Child, cls = '') => h('div.bl-split', { class: cls }, h('div.bl-list', list), h('div.bl-detail', detail));
@@ -69,13 +70,19 @@ export function buildingView(ui: Ui, id: BuildingId, list: BuildingTab[], o: { s
     const cur = all.find((t) => t.id === tab) ?? all[0]!; tab = cur.id; side.hidden = mobile || o.keeper === 'none'; el.classList.toggle('solo', all.length < 2);
     redraw(head, [all.length > 1 ? tabs(ui, all.map((t) => ({ id: t.id, label: mobile && t.short ? t.short : t.label, icon: t.icon, badge: t.badge?.() })), tab, show) : null]);
     if (mobile) head.querySelector('[data-fk="tab-works"]')?.classList.toggle('ready', !!ready());
-    redraw(tools, [purse(ui)]); if (!side.hidden) redraw(side, [portrait(), works(ui, id)]); redraw(main, [cur.draw()]);
+    redraw(tools, [purse(ui)]); if (!side.hidden) redraw(side, [portrait(), works(ui, id)]); redraw(main, [cur.draw()]); fit();
   };
+  /** Alle Reiter müssen ohne Wischen zu sehen sein: Bei Platzmangel weichen erst die Zeichen, dann Titel, Vorrat und Beschriftungen (`bl-fit1`–`4`). Gemessen statt aus der Fensterbreite geraten, denn Kerbe und Anzeigegröße zählen mit. */
+  const fit = () => {
+    const nav = head.querySelector<HTMLElement>('.tabs'), set = (n: number) => { for (let i = 1; i <= 4; i++) el.classList.toggle('bl-fit' + i, i <= n); }; if (!nav || !nav.isConnected) return set(0);
+    fitStep(4, (n) => { set(n); return nav.scrollWidth <= nav.clientWidth + 1; }); const on = nav.querySelector<HTMLElement>('[aria-selected="true"]'); if (on && nav.scrollWidth > nav.clientWidth + 1) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  };
+  const watch = new ResizeObserver(fit); watch.observe(el);
   /** Vorausgewähltes sichtbar machen */
   const reveal = () => main.querySelector('.bl-list [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
-  const show = (t: string) => { tab = t; draw(); reveal(); head.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); };
+  const show = (t: string) => { tab = t; draw(); reveal(); };
   // Der erste Aufbau folgt nach der Rückgabe, damit Reiter auf die Ansicht zugreifen können.
-  const view: BuildingView = { el, redraw: draw, update: draw, show, get tab() { return tab; } }; queueMicrotask(draw); requestAnimationFrame(reveal); return view;
+  const view: BuildingView = { el, redraw: draw, update: draw, dispose: () => watch.disconnect(), show, get tab() { return tab; } }; queueMicrotask(draw); requestAnimationFrame(reveal); return view;
 }
 /** Hüter und Ausbau als waagerechter Streifen (Portal) */
 export const keeperStrip = (ui: Ui, id: BuildingId, said: string) => { const k = KEEPER[id]; return h('div.bl-strip', h('span.bl-cameo', { html: cameo(id) }), h('div.bl-say', h('h3', k.name, h('small', k.role)), h('p', `„${said}“`)), works(ui, id)); };

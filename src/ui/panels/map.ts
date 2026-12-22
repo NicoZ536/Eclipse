@@ -8,8 +8,8 @@ import { clock } from '../core/format';
 import { frame, iconBtn } from '../core/widgets';
 import { engravedSvg, icon, iconSvg } from '../icons/icon';
 import { fogOf } from '../hud/fog';
-import { fromView, metres, roomTitle, rumoured, toView } from '../hud/logic';
-import { sheetFor, type MapView } from '../hud/mapsheet';
+import { fromView, mapFit, metres, roomTitle, rumoured, toView } from '../hud/logic';
+import { advance, sheetFor, type MapView, type Overview, type Work } from '../hud/mapsheet';
 
 const ROOM: Partial<Record<RoomType, [glyph: string, label: string]>> = {
   start: ['door', 'Ankunft'], combat: ['daggers', 'Kampfplatz'], elite: ['skull', 'Starker Feind'], camp: ['campfire', 'Lager'], treasure: ['chestbox', 'Schatz'], shrine: ['sanctuary', 'Schrein'], merchant: ['market', 'Händler'], event: ['star', 'Begebenheit'], puzzle: ['runefocus', 'Rätsel'], secret: ['eye', 'Verborgenes'], boss: ['crown', 'Herrscher'],
@@ -18,36 +18,29 @@ const ROOM: Partial<Record<RoomType, [glyph: string, label: string]>> = {
 const THING: Partial<Record<Interactable['kind'], [glyph: string, label: string]>> = { chest: ['chestbox', 'Truhe'], shrine: ['sanctuary', 'Schrein'],
   cursed_shrine: ['curse', 'Verfluchter Schrein'], merchant: ['market', 'Händler'], lost_soul: ['spirit', 'Verlorene Seele'], blood_altar: ['bleed', 'Blutaltar'], sealed_gate: ['lock', 'Siegel'], campfire: ['campfire', 'Lagerfeuer'],
   lore: ['scroll', 'Aufzeichnung'], resource: ['shards', 'Rohstoff'], npc: ['person', 'Gefährte'], exit_portal: ['portal', 'Heimweg'] };
-const TAP = 9, MAX_ZOOM = 15;
+const TAP = 9, MAX_ZOOM = 15, /** Millisekunden, die das Zeichnen je Bild höchstens beansprucht */ SLICE = 9;
 
 interface Pin { el: HTMLElement; u: number; v: number; w: number; rank: number; label: HTMLElement | null }
 export function mapPanel(ui: Ui): View {
   const { app } = ui, s = app.session; if (!s) return { el: frame(ui, { title: 'Karte', icon: 'map' }, h('div')) };
   const map = s.map, run = s.state.run, hub = run.phase === 'hub', region = Regions.find(run.regionId), fog = fogOf(map); fog.sync(run.discovered);
   const sheet = sheetFor(map, ui.render.yaw, fog), view: MapView = { u: 0, v: 0, k: 4, w: 0, h: 0 };
-  const cv = h<HTMLCanvasElement>('canvas.map-cv'), pins = h('div.map-pins'), live = h('div.map-live'), rose = h('div.map-rose', { html: roseSvg() }), scale = h('div.map-scale', h('i'), h('span', '20 Schritt'));
+  const cv = h<HTMLCanvasElement>('canvas.map-cv'), pins = h('div.map-pins'), live = h('div.map-live'), rose = h('div.map-rose', { html: roseSvg() }), scale = h('div.map-scale', h('i'), h('span', '20 m'));
   const host = h('div.map-view', { role: 'img', 'aria-label': `Karte: ${region?.name ?? ''}` }, rose, cv, pins, live, scale);
   const facts = { time: h('dd.tnum'), found: h('dd.tnum'), secrets: h('dd.tnum'), goal: h('span.map-goal-d') }, order = h('p.map-order');
 
-  // ---- Zeichnen: während der Bewegung wird das letzte Bild verschoben, in Ruhe neu gestochen
-  let dirty = true, moving = 0, open = 0, stale = true, painted: MapView | null = null, shot: HTMLCanvasElement | null = null, version = -1, stateKey = '';
+  // ---- Zeichnen: Während der Bewegung werden vorhandene Bilder verschoben, in Ruhe wird über mehrere Bilder neu gestochen
+  interface Shot { img: HTMLCanvasElement; at: MapView | null }
+  let dirty = true, moving = 0, version = -1, drawn = 0, stateKey = '', overview: Overview | null = null, shot: Shot = { img: document.createElement('canvas'), at: null }, next: Shot = { img: document.createElement('canvas'), at: null }, job: Work | null = null;
   const px = () => Math.min(2.5, devicePixelRatio || 1);
-  const paint = () => {
-    if (!view.w) return; const p = px(), W = Math.round(view.w * p), H = Math.round(view.h * p), g = cv.getContext('2d')!; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; painted = null; }
-    if (moving > 0 && painted && shot) {
-      const f = view.k / painted.k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
-      if (overview) { const o = overview, q = (view.k * p) / o.scale; g.globalAlpha = 1; g.drawImage(o.img, W / 2 + (o.u0 - view.u) * view.k * p, H / 2 + (o.v0 - view.v) * view.k * p, o.img.width * q, o.img.height * q);
-        const x = W / 2 + (painted.u - view.u) * view.k * p - (W * f) / 2, y = H / 2 + (painted.v - view.v) * view.k * p - (H * f) / 2; g.clearRect(x, y, W * f, H * f); }
-      g.drawImage(shot, W / 2 + (painted.u - view.u) * view.k * p - (W * f) / 2, H / 2 + (painted.v - view.v) * view.k * p - (H * f) / 2, W * f, H * f); return;
-    }
-    sheet.paint(g, view, p); painted = { ...view }; shot ??= document.createElement('canvas'); shot.width = W; shot.height = H; shot.getContext('2d')!.drawImage(cv, 0, 0);
+  /** Gesamtblatt als Grund, darüber der zuletzt scharf gestochene Ausschnitt, beide an die jetzige Lage gerückt */
+  const compose = () => {
+    const p = px(), W = Math.round(view.w * p), H = Math.round(view.h * p), g = cv.getContext('2d')!, k = view.k * p, o = overview; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } g.clearRect(0, 0, W, H);
+    const s = shot.at, f = s ? view.k / s.k : 0, w = s ? s.w * p * f : 0, ht = s ? s.h * p * f : 0, x = s ? W / 2 + (s.u - view.u) * k - w / 2 : 0, y = s ? H / 2 + (s.v - view.v) * k - ht / 2 : 0;
+    if (o && !(s && x <= 1 && y <= 1 && x + w >= W - 1 && y + ht >= H - 1)) { const q = k / o.scale; g.drawImage(o.img, W / 2 + (o.u0 - view.u) * k, H / 2 + (o.v0 - view.v) * k, o.img.width * q, o.img.height * q); if (s) g.clearRect(x, y, w, ht); }
+    if (s) g.drawImage(shot.img, x, y, w, ht);
   };
-  /** Gesamtblatt in kleinem Maßstab: füllt beim Schieben die Ränder, bis neu gestochen wird. */
-  let overview: { img: HTMLCanvasElement; u0: number; v0: number; scale: number } | null = null;
-  const prepare = () => {
-    stale = false; const b = sheet.bounds, pad = 14, w = b.u1 - b.u0 + pad * 2, ht = b.v1 - b.v0 + pad * 2, k = Math.min(7, 1700 / Math.max(w, ht)), img = document.createElement('canvas');
-    img.width = Math.ceil(w * k); img.height = Math.ceil(ht * k); sheet.paint(img.getContext('2d')!, { u: b.u0 - pad + w / 2, v: b.v0 - pad + ht / 2, k, w, h: ht }, 1); overview = { img, u0: b.u0 - pad, v0: b.v0 - pad, scale: k };
-  };
+  const engrave = () => { const p = px(), { img } = next; img.width = Math.round(view.w * p); img.height = Math.round(view.h * p); next.at = { ...view }; job = sheet.paint(img.getContext('2d')!, next.at, p); };
 
   // ---- Orte und Markierungen
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, half = rem * 0.95; let list: Pin[] = []; const at = (x: number, z: number) => sheet.uv(x, z);
@@ -88,11 +81,13 @@ export function mapPanel(ui: Ui): View {
   };
 
   // ---- Ausschnitt
-  const fit = () => { const a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...rumoured(map, run.discovered)]), pad = ui.phone ? 24 : 50, k = Math.min((view.w - pad) / (b.u1 - b.u0 + 2), (view.h - pad) / (b.v1 - b.v0 + 2)); view.k = Math.max(least(), Math.min(ui.phone ? 7 : 9, k)); view.u = (b.u0 + b.u1) / 2; view.v = (b.v0 + b.v1) / 2; };
+  const fit = () => { const a = s.state.actors.find((q) => q.id === s.localId), b = sheet.revealed([...(a ? [a] : []), ...rumoured(map, run.discovered)]), f = mapFit(b, list.filter((p) => p.label && p.rank !== 2).map((p) => ({ u: p.u, v: p.v, w: rem * 2, h: rem * 2.2 })), view.w, view.h, ui.phone ? 7 : 18, least(), ui.phone ? 7 : 9); view.k = f.k; view.u = f.u; view.v = f.v; };
   const least = () => { const b = sheet.bounds; return Math.min(3, view.w / (b.u1 - b.u0 + 20), view.h / (b.v1 - b.v0 + 20)); };
   const limit = () => { const b = sheet.bounds; view.k = Math.max(least(), Math.min(MAX_ZOOM, view.k)); view.u = Math.max(b.u0, Math.min(b.u1, view.u)); view.v = Math.max(b.v0, Math.min(b.v1, view.v)); };
-  const touched = () => { limit(); moving = 0.16; dirty = true; if (stale) prepare(); };
+  const touched = () => { limit(); moving = 0.16; dirty = true; };
   const zoom = (f: number, x = view.w / 2, y = view.h / 2) => { const u = view.u + (x - view.w / 2) / view.k, v = view.v + (y - view.h / 2) / view.k; view.k *= f; limit(); view.u = u - (x - view.w / 2) / view.k; view.v = v - (y - view.h / 2) / view.k; touched(); };
+  /** ändert sich, sobald Orte dazukommen oder verschwinden */
+  const state = () => `${run.discovered.length}|${run.cleared.length}|${s.state.interactables.reduce((n, i) => n + (i.state === 2 ? 1 : 0), 0)}|${s.state.interactables.length}`;
   const measure = () => { const w = host.clientWidth, ht = host.clientHeight; if (!w || (w === view.w && ht === view.h)) return; const first = !view.w; view.w = w; view.h = ht; if (first) fit(); limit(); dirty = true; };
   const home = () => { const a = s.state.actors.find((q) => q.id === s.localId); if (!a) return; const p = at(a.x, a.z); view.u = p.x; view.v = p.y; view.k = Math.max(view.k, 6); touched(); };
 
@@ -124,14 +119,18 @@ export function mapPanel(ui: Ui): View {
   const tools = h('div.map-tools', iconBtn(ui, 'plus', 'Vergrößern', () => zoom(1.45)), iconBtn(ui, 'minus', 'Verkleinern', () => zoom(1 / 1.45)), iconBtn(ui, 'target', 'Zu mir', home)); host.append(tools);
   const el = frame(ui, { title: 'Karte', icon: 'map', cls: 'map-window' }, h('div.map-sheet', h('div.map-paper.sheet.paper', host), side));
   const north = toView(0, -1, sheet.yaw); rose.style.transform = `rotate(${Math.round((Math.atan2(north.x, -north.y) * 180) / Math.PI)}deg)`;
-  const off = app.on('sim', (e: SimEvent) => { if (e.type === 'ping' && e.playerId !== s.localId) flag(e.x, e.z, false); }); build();
+  const off = app.on('sim', (e: SimEvent) => { if (e.type === 'ping' && e.playerId !== s.localId) flag(e.x, e.z, false); }); build(); stateKey = state();
   return {
     el, dispose: off, update: () => { stateKey = ''; },
     frame(dt) {
-      measure(); if (!view.w) return; const k = `${run.discovered.length}|${run.cleared.length}|${s.state.interactables.reduce((n, i) => n + (i.state === 2 ? 1 : 0), 0)}|${s.state.interactables.length}`; fog.sync(run.discovered);
-      if (k !== stateKey) { stateKey = k; build(); dirty = true; } if (fog.version !== version) { version = fog.version; stale = true; dirty = true; }
-      if (moving > 0 && (moving -= dt) <= 0) dirty = true; if (dirty) { dirty = false; paint(); place(); } moveLive();
-      if (open < 0.4 && (open += dt) >= 0.4 && stale) prepare(); // vor dem ersten Schieben bereitlegen
+      measure(); if (!view.w) return; const k = state(); fog.sync(run.discovered);
+      if (k !== stateKey) { stateKey = k; build(); dirty = true; }
+      // Das Fenster steht sofort; fehlt das Blatt noch, füllt es sich nach
+      if (drawn++ < 1 || !sheet.advance(SLICE)) { if (dirty) { dirty = false; place(); } moveLive(); return; }
+      if (fog.version !== version) { version = fog.version; overview = sheet.overview(overview); shot.at = null; dirty = true; moveLive(); return; }
+      if (moving > 0 && (moving -= dt) <= 0) dirty = true; if (dirty) { dirty = false; job = null; compose(); place(); if (moving <= 0) engrave(); }
+      else if (job && advance(job, SLICE)) { job = null; [shot, next] = [next, shot]; compose(); }
+      moveLive();
     },
   };
 }

@@ -1,0 +1,88 @@
+/** Vertrag zwischen Browser und Spielserver: Konto-API, Raumnachrichten, Grenzen. Beschreibung in docs/SERVER.md. */
+import type { ClassId, CompanionId, DifficultyId, RegionId } from './ids';
+import type { RunSummary } from './meta';
+import type { GameCommand } from './sim';
+import type { HostMsg } from '../net/protocol';
+
+/** Fassung der Raumnachrichten; 3 = Spielserver statt Direktverbindung */ export const ROOM_PROTOCOL = 3;
+/** Pfade relativ zur Spielseite, damit auch ein Unterverzeichnis funktioniert */ export const API_BASE = 'api/', SOCKET_PATH = 'api/raum';
+
+/** Grenzen, die Seite und Dienst gleich kennen müssen. Zeiten in Sekunden. */
+export const LIMITS = {
+  nameMin: 3, nameMax: 16, passwordMin: 8, passwordMax: 128,
+  /** Hülle des Spielstands, entpackt, in Bytes */ saveBytes: 1_000_000,
+  codeLength: 6, /** Platz in Zuflucht und Lobby */ rejoinHub: 120, /** Platz in einer laufenden Expedition */ rejoinRun: 180,
+  /** ohne Eingabe aller Spieler endet der Lauf wie bei einer Trennung */ idleRun: 1200,
+  /** geordnete Nachricht vom Browser, Bytes */ textBytes: 8192, /** Eingabepaket, Bytes */ inputBytes: 1024, /** geordnete Nachrichten je Sekunde */ textRate: 30,
+} as const;
+/** Erlaubte Kontonamen. Verglichen wird ohne Groß/Klein-Unterschied, ß zählt als ss. */
+export const NAME_PATTERN = /^[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9_-]{2,15}$/;
+
+// ---------------------------------------------------------------- Konto-API (JSON über HTTPS)
+export type ApiErrorCode =
+  | 'invalid_request' | 'bad_origin' | 'unauthorized' | 'wrong_credentials' | 'name_taken' | 'name_invalid' | 'password_weak' | 'registration_closed'
+  | 'too_many_requests' | 'busy' | 'save_conflict' | 'save_invalid' | 'save_newer' | 'save_too_large' | 'character_in_run' | 'not_found' | 'internal'
+  /** nur im Browser: Server nicht erreichbar */ | 'offline';
+export interface ApiError { error: ApiErrorCode; /** fertiger Text für den Spieler */ message: string; /** Sekunden bis zum nächsten Versuch */ retryAfter?: number; /** bei save_conflict: der Stand, der auf dem Server liegt */ server?: SaveBrief }
+
+/** Kurzfassung eines Spielstands für Auswahl und Listen */
+export interface SaveBrief {
+  /** Serverfassung; null = nur auf diesem Gerät */ rev: number | null; savedAt: number; /** z. B. „iPhone, Safari“; null = unbekannt */ device: string | null;
+  characters: { name: string; classId: ClassId; level: number }[]; /** Sekunden über alle Charaktere */ playTime: number; /** freigeschaltete Regionen */ regions: number;
+}
+export type SaveSource = 'client' | 'adopt' | 'resolve' | 'run' | 'restore' | 'conflict';
+export interface SaveVersion extends SaveBrief { rev: number; source: SaveSource; /** aktuelle Fassung */ current: boolean }
+
+export interface ServerInfo { ok: true; /** Kennung des ausgelieferten Baus */ build: string; protocol: number; saveVersion: number; registration: boolean; /** wartet auf das Ende laufender Expeditionen, um sich zu erneuern */ draining: boolean; rooms: { open: number; max: number } }
+export interface AccountInfo { /** öffentliche Kennung, trennt die lokale Ablage je Konto */ id: string; name: string; createdAt: number; /** 0 = noch kein Stand */ saveRev: number; save: SaveBrief | null; /** noch nicht gezeigte Abrechnungen */ unseenRuns: number }
+export interface DeviceInfo { id: string; label: string; createdAt: number; lastSeen: number; current: boolean }
+export interface RunReceipt { runId: string; endedAt: number; characterId: string; /** Fassung, in der der Lauf verbucht ist */ rev: number; summary: RunSummary }
+
+/** Alle Endpunkte: Methode und Pfad → Eingabe und Antwort. `void` als Antwort bedeutet 204. */
+export interface ApiRoutes {
+  'GET status': { in: void; out: ServerInfo };
+  'GET account': { in: void; out: AccountInfo };
+  'POST register': { in: { name: string; password: string }; out: { account: AccountInfo; recoveryCode: string } };
+  'POST login': { in: { name: string; password: string }; out: { account: AccountInfo } };
+  'POST recover': { in: { name: string; code: string; password: string }; out: { account: AccountInfo; recoveryCode: string } };
+  'POST logout': { in: void; out: void };
+  /** alle anderen Geräte */ 'POST logout-all': { in: void; out: { ended: number } };
+  'POST password': { in: { current: string; next: string }; out: void };
+  'POST recovery-code': { in: { password: string }; out: { recoveryCode: string } };
+  'POST delete-account': { in: { password: string }; out: void };
+  'GET devices': { in: void; out: DeviceInfo[] };
+  /** Antwort: Hülle als Text, Fassung im Kopf ETag */ 'GET save': { in: { rev?: number }; out: string };
+  /** Rumpf: Hülle als Text (gzip erlaubt); Basisfassung im Kopf If-Match, 0 = noch keine; Grund im Kopf X-Save-Reason */ 'PUT save': { in: { base: number; reason: 'client' | 'adopt' | 'resolve'; envelope: string }; out: { rev: number } };
+  /** Bewahrt den unterlegenen Stand eines Konflikts auf, ohne den aktuellen zu ändern */ 'POST save/keep': { in: { envelope: string }; out: { rev: number } };
+  'GET saves': { in: void; out: SaveVersion[] };
+  'POST saves/restore': { in: { rev: number; base: number }; out: { rev: number } };
+  'GET runs/unseen': { in: void; out: RunReceipt[] };
+  'POST runs/seen': { in: { runIds: string[] }; out: void };
+}
+
+// ---------------------------------------------------------------- Raum (WebSocket: Text = geordnet, Binär = Eingaben und Schnappschüsse)
+export type RoomPhase = 'lobby' | 'hub' | 'run';
+export interface RoomSeat {
+  /** 0–3, bestimmt Farbe und Reihenfolge; bleibt fest, auch wenn die Leitung wechselt */ slot: number; /** Kontoname */ account: string; /** Name des Charakters */ name: string; classId: ClassId; level: number;
+  ready: boolean; online: boolean; /** steht in der laufenden Welt; false im Lauf = wartet auf die Rückkehr */ inWorld: boolean;
+}
+export interface RoomState { code: string; phase: RoomPhase; /** Platz der Raumleitung */ leader: number; /** eigener Platz */ you: number; seats: RoomSeat[]; region: RegionId | null; difficulty: DifficultyId | null; /** Aufbruch gesperrt, der Server erneuert sich gleich */ draining: boolean }
+export type RoomErrorCode =
+  | 'outdated' | 'unauthorized' | 'no_room' | 'room_full' | 'class_taken' | 'server_full' | 'draining' | 'not_leader' | 'not_ready' | 'locked_region' | 'no_save' | 'no_character' | 'in_run' | 'too_fast' | 'internal';
+/** Warum ein Platz endete: selbst gegangen, von der Leitung entfernt, anderes Fenster, Frist verstrichen, Dienst angehalten */
+export type LeaveReason = 'left' | 'removed' | 'replaced' | 'timeout' | 'stopped';
+
+export type RoomClientMsg =
+  | { t: 'hello'; v: number; build: string }
+  | { t: 'open'; characterId: string; companion: CompanionId } | { t: 'join'; code: string; characterId: string; companion: CompanionId }
+  /** Charakter gewechselt oder verändert: Der Server rechnet die Werte aus der gespeicherten Fassung `rev` neu */ | { t: 'hero'; characterId: string; companion: CompanionId; rev: number }
+  | { t: 'ready'; v: boolean }
+  /** Leitung: alle in die Zuflucht */ | { t: 'hub' } /** Leitung: Aufbruch */ | { t: 'start'; region: RegionId; difficulty: DifficultyId } /** Leitung: Expedition abbrechen */ | { t: 'abandon' } /** Leitung */ | { t: 'kick'; slot: number }
+  | { t: 'entered'; session: number } | { t: 'cmd'; c: Exclude<GameCommand, { cmd: 'setup' | 'abandon' }> } | { t: 'ping'; at: number } | { t: 'leave' };
+export type RoomServerMsg =
+  | { t: 'welcome'; build: string; accountId: string; draining: boolean } | { t: 'room'; room: RoomState }
+  /** Eine Anfrage wurde abgelehnt; `taken` bei class_taken */ | { t: 'refuse'; code: RoomErrorCode; message: string; taken?: ClassId[] }
+  | { t: 'left'; reason: LeaveReason; message: string }
+  /** Weltstand unverändert wie bisher zwischen Host und Gast */ | Extract<HostMsg, { t: 'start' | 'tick' | 'end' | 'pong' }>
+  /** Der Server hat den Lauf verbucht: diese Fassung laden, bevor wieder gespeichert wird */ | { t: 'booked'; receipt: RunReceipt }
+  | { t: 'notice'; text: string; tone: 'info' | 'good' | 'bad' } | { t: 'draining'; v: boolean };

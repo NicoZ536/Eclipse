@@ -1,6 +1,6 @@
 name: GitHub Pages
+# Abgelöst durch den eigenen Server (docs/SERVER.md). Die alte Seite bleibt bis zum Umzug auf ihrem letzten Stand; ein Push auf main veröffentlicht nichts mehr.
 on:
-  push: { branches: [main] }
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }

@@ -25,12 +25,31 @@
     #boot b{font:700 2.7em/1 Cinzel,Georgia,serif;letter-spacing:.02em;color:#efe6cf;margin:.1em 0 .25em}
     @keyframes boot-breathe{from{opacity:.55}}
     @media(prefers-reduced-motion:reduce){#boot svg{animation:none}}
+    #boot.stuck svg{animation:none;width:min(40vmin,20em)}#boot span{max-width:34em;text-wrap:balance}
+    #boot button{all:unset;box-sizing:border-box;position:relative;isolation:isolate;margin-top:1.1em;padding:.2em 1.7em;min-height:46px;display:inline-flex;align-items:center;cursor:pointer;touch-action:manipulation;font:700 1em/1 Cinzel,Georgia,serif;letter-spacing:.02em;color:#160f24;background:#fff0cf;clip-path:polygon(.8em 0,calc(100% - .8em) 0,100% 50%,calc(100% - .8em) 100%,.8em 100%,0 50%)}
+    #boot button::before{content:'';position:absolute;inset:1.6px;z-index:-1;background:#d9b36a;clip-path:inherit}#boot button:focus-visible{background:#efe6cf;text-decoration:underline}
   </style>
 </head>
 <body>
   <canvas id="game"></canvas><div id="ui"></div>
   <div id="boot" role="status"><svg viewBox="-250 -190 500 380" aria-hidden="true"><path fill="#ffd58a" d="M118 2.2L199.6 0L118 -2.2ZM117.4 12.5L198.3 17.3L117.7 8.1ZM115.8 22.7L210 37L116.6 18.3ZM113.4 32.7L181.6 48.7L114.5 28.4ZM110.1 42.4L218.2 79.4L111.6 38.3ZM106 51.9L183 85.3L107.9 47.9ZM101.1 60.9L187.9 108.5L103.3 57.1ZM95.4 69.5L162.6 113.9L97.9 65.9ZM89 77.5L163.1 136.9L91.8 74.2ZM81.9 85L128.7 128.7L85 81.9ZM74.2 91.8L131.6 156.8L77.5 89ZM65.9 97.9L100 142.8L69.5 95.4ZM57.1 103.3L94.4 163.6L60.9 101.1ZM47.9 107.9L73.1 156.7L51.9 106ZM38.3 111.6L63.5 174.5L42.4 110.1ZM28.4 114.5L42.2 157.5L32.7 113.4ZM18.3 116.6L28.3 160.3L22.7 115.8ZM8.1 117.7L12.5 143.3L12.5 117.4ZM-2.2 118L0 167.2L2.2 118ZM-12.5 117.4L-12.8 146L-8.1 117.7ZM-22.7 115.8L-26.5 150.3L-18.3 116.6ZM-32.7 113.4L-37.7 140.7L-28.4 114.5ZM-42.4 110.1L-57.9 159L-38.3 111.6ZM-51.9 106L-59.3 127.2L-47.9 107.9ZM-60.9 101.1L-87.4 151.4L-57.1 103.3ZM-69.5 95.4L-79.5 113.5L-65.9 97.9ZM-77.5 89L-109 130L-74.2 91.8ZM-85 81.9L-101.3 101.3L-81.9 85ZM-91.8 74.2L-131.6 110.4L-89 77.5ZM-97.9 65.9L-133.7 93.6L-95.4 69.5ZM-103.3 57.1L-137.6 79.4L-101.1 60.9ZM-107.9 47.9L-136.2 63.5L-106 51.9ZM-111.6 38.3L-166.9 60.7L-110.1 42.4ZM-114.5 28.4L-163.3 43.8L-113.4 32.7ZM-116.6 18.3L-186.3 32.8L-115.8 22.7ZM-117.7 8.1L-165.1 14.4L-117.4 12.5ZM-118 -2.2L-186.3 0L-118 2.2ZM-117.4 -12.5L-179.9 -15.7L-117.7 -8.1ZM-115.8 -22.7L-196.7 -34.7L-116.6 -18.3ZM-113.4 -32.7L-191 -51.2L-114.5 -28.4ZM-110.1 -42.4L-205 -74.6L-111.6 -38.3ZM-106 -51.9L-182.7 -85.2L-107.9 -47.9ZM-101.1 -60.9L-189.6 -109.4L-103.3 -57.1ZM-95.4 -69.5L-148.6 -104L-97.9 -65.9ZM-89 -77.5L-156.3 -131.2L-91.8 -74.2ZM-81.9 -85L-117.8 -117.8L-85 -81.9ZM-74.2 -91.8L-122.2 -145.6L-77.5 -89ZM-65.9 -97.9L-91.8 -131L-69.5 -95.4ZM-57.1 -103.3L-99.5 -172.3L-60.9 -101.1ZM-47.9 -107.9L-73.6 -157.9L-51.9 -106ZM-38.3 -111.6L-62.1 -170.7L-42.4 -110.1ZM-28.4 -114.5L-42.2 -157.4L-32.7 -113.4ZM-18.3 -116.6L-28.4 -161.3L-22.7 -115.8ZM-8.1 -117.7L-13.3 -152L-12.5 -117.4ZM2.2 -118L0 -154.3L-2.2 -118ZM12.5 -117.4L13 -148.5L8.1 -117.7ZM22.7 -115.8L26.8 -151.8L18.3 -116.6ZM32.7 -113.4L41.1 -153.5L28.4 -114.5ZM42.4 -110.1L54.1 -148.5L38.3 -111.6ZM51.9 -106L65.3 -140L47.9 -107.9ZM60.9 -101.1L79.4 -137.6L57.1 -103.3ZM69.5 -95.4L78 -111.4L65.9 -97.9ZM77.5 -89L105.9 -126.3L74.2 -91.8ZM85 -81.9L104.2 -104.2L81.9 -85ZM91.8 -74.2L118.6 -99.5L89 -77.5ZM97.9 -65.9L115.7 -81L95.4 -69.5ZM103.3 -57.1L150.6 -87L101.1 -60.9ZM107.9 -47.9L130.5 -60.9L106 -51.9ZM111.6 -38.3L157.1 -57.2L110.1 -42.4ZM114.5 -28.4L156.2 -41.9L113.4 -32.7ZM116.6 -18.3L186.2 -32.8L115.8 -22.7ZM117.7 -8.1L173.8 -15.2L117.4 -12.5Z"/><circle r="100" fill="#0b0a10" stroke="#ffd58a" stroke-width="9"/><path d="M-44.9 -78Q-22.4 -69 -15.6 -69M-63.3 -64Q-31.6 -55 -16.7 -55M-74.8 -50Q-37.4 -41 -30.3 -41M-82.5 -36Q-41.2 -27 -18.2 -27M-87.3 -22Q-43.6 -13 -19.2 -13M-89.6 -8Q-44.8 1 -44 1M-89.8 6Q-44.9 15 -23.1 15M-87.7 20Q-43.9 29 -37.1 29M-83.3 34Q-41.7 43 -30.9 43M-76.1 48Q-38.1 57 -28.5 57M-65.2 62Q-32.6 71 -13 71M-48.2 76Q-24.1 85 -16.2 85" fill="none" stroke="#d9b36a" stroke-opacity=".45" stroke-width="2.4"/><path fill="#ffd58a" d="M0-52C4-9 9-4 52 0 9 4 4 9 0 52-4 9-9 4-52 0-9-4-4-9 0-52Z" transform="translate(71 -71) rotate(12)"/><circle cx="71" cy="-71" r="9" fill="#fff0cf"/></svg><b>Eclipse</b><span>Die Finsternis lichtet sich …</span></div>
   <noscript><style>#boot{display:none!important}.no-script{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:400 20px/1.5 system-ui,sans-serif}</style><p class="no-script">Diese Welt lebt in JavaScript. Schalte es in deinem Browser ein und lade die Seite neu.</p></noscript>
+  <script>
+    // Läuft ohne das Spiel: Fehlt eine Datei (abgerissenes Netz, neuer Stand im Netz), bliebe sonst für immer das Ladebild stehen.
+    // main.ts entfernt #boot, sobald das Spiel läuft; ab dann bleibt alles hier folgenlos.
+    (function () {
+      var failed = false, timer;
+      function say(text, final) {
+        var boot = document.getElementById('boot'); if (!boot || failed) return; failed = !!final; clearTimeout(timer);
+        var line = boot.querySelector('span'), button = boot.querySelector('button'); if (line) line.textContent = text; // sonst hat main.ts den Grund schon hingeschrieben
+        if (final) boot.className = 'stuck'; if (button) return;
+        button = document.createElement('button'); button.type = 'button'; button.textContent = 'Neu laden'; button.onclick = function () { location.reload(); }; boot.appendChild(button);
+      }
+      window.bootFailed = function (text) { say(text || 'Das Spiel ließ sich nicht laden. Prüfe deine Verbindung und versuche es noch einmal.', true); };
+      addEventListener('error', function (e) { var t = e.target; if (t && t.tagName ? t.tagName === 'SCRIPT' : e.message) window.bootFailed(); }, true);
+      timer = setTimeout(function () { say('Das dauert länger als sonst. Du kannst warten oder neu laden.'); }, 20000);
+    })();
+  </script>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

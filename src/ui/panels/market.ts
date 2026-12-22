@@ -28,7 +28,7 @@ export function marketPanel(ui: Ui, arg?: string): View {
     return split(list, detail('ware-' + o.item.uid, [itemHead(o.item), itemBody(ui, o.item, { compare: !!cmp?.current }), cmp && !cmp.current ? [h('p.bl-note', 'Dein Platz dafür ist noch leer.'), compareVerdict(cmp)] : null], actBar(ui, { label: o.sold ? 'Verkauft' : 'Kaufen', icon: 'gold', cost: o.sold ? null : { gold: o.price }, block: o.sold ? 'Dieses Stück gehört schon jemandem' : c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll' : null, run: () => { ui.act(buyMarketItem(picked), undefined, 'equip'); } })), 'market');
   };
   const trade = bulkPane(ui, () => view.redraw(), {
-    key: 'trade', verb: 'Verkaufen', icon: 'gold', run: sell, emptyText: 'Corvin zuckt mit den Schultern. Er kauft, was du von draußen mitbringst.', warn: (n) => `Darunter ${n === 1 ? 'ist ein kostbares Stück' : `sind ${n} kostbare Stücke`}. Corvin gibt nichts zurück.`,
+    key: 'trade', verb: 'Verkaufen', icon: 'gold', run: sell, emptyText: 'Corvin zuckt mit den Schultern. Er kauft, was du von draußen mitbringst.', warn: 'Corvin gibt nichts zurück.',
     idle: hush('market', 'Zeig her. Ich zahle, was es wert ist. Mir.', 'Wähle, was du loswerden willst. Gesperrtes bleibt bei dir.'),
     preview: (items) => [h('h4', 'Corvin bietet'), yields({ gold: items.reduce((s, i) => s + sellValue(i), 0) })],
   });

@@ -53,6 +53,9 @@ export function gateOn(c: MapCanvas, l: GenLink, room: GenRoom, look: Gate['look
 
 /** Füllt abgeschnittene Taschen, setzt Raumtore und entfernt Hindernisse, die etwas Wichtiges versperren. */
 export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number) {
+  // Schnürt das Gelände selbst einen Weg ein, wird er auf Laufbreite geöffnet (vor den Toren, die sich an der Öffnung ausrichten)
+  const wide = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.8), c.w, p.start.x, p.start.z);
+  for (const r of p.rooms) if (!reached(wide, c.w, r.x, r.z, r.core + 3)) for (const l of p.links) if (l.a === r || l.b === r) c.carvePath(l.pts, 1.6, c.ground[c.idx(r.x, r.z)]!);
   // Unerreichbare Taschen schließen
   const cells = new Uint8Array(c.solid.length), stack = [c.idx(p.start.x, p.start.z)]; cells[stack[0]!] = 1;
   while (stack.length) { const i = stack.pop()!; for (const n of [i - 1, i + 1, i - c.w, i + c.w]) if (!c.solid[n] && !cells[n]) { cells[n] = 1; stack.push(n); } }

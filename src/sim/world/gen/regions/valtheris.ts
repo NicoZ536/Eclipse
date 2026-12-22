@@ -23,7 +23,7 @@ const fights: RoomModule[] = [
     name: 'Platz der Schwüre', core: 1.7,
     shape: (x) => { new Court(x).octagon(); grown(G.dirt, G.moss, 4)(x); W.plaza(x, 5.8, G.stone); x.mid().paint(2.2, G.moss, 0.8); },
     dress: (x) => {
-      const h = new Court(x), r = Math.min(h.hw, h.hd); x.mid(x.rng.range(-0.3, 0.3)).put('obelisk', 0, 0, 0, { scale: 1.5 }); x.mid().ring('candles', 3, 1.8, { from: 0.4, collide: 0 });
+      const h = new Court(x), r = Math.min(h.hw, h.hd); x.mid(x.rng.range(-0.3, 0.3)).put('obelisk', 0, 0, 0, { scale: 1.2, variant: 2 }); x.mid().ring('candles', 3, 1.8, { from: 0.4, collide: 0 });
       // Der Halbkreis der Ritter ist nur hinten vollzählig
       for (let i = 0; i < 10; i++) { const a = (i + 0.5) * (TAU / 10), back = Math.cos(a - Math.PI * 1.25); if (x.exits.some((e) => Math.cos(e - a) > 0.93) || (back < 0.2 && i % 2)) continue; const s = x.at(a, r - 2.1); s.put(i % 4 === 1 ? 'statue_broken' : 'statue', 0, 0, 0, { scale: back > 0.8 ? 1.35 : 1.1 }); if (back > 0) s.put(i % 2 ? 'brazier' : 'urn', 1.6, 0.2); else s.put('rubble', -1.5, -0.2, 0, { scale: 0.7 }); }
     },
@@ -34,33 +34,40 @@ const fights: RoomModule[] = [
   },
   {
     name: 'Die Verstummte Bibliothek', shape: (x) => { built(G.wood, G.moss, 2.4)(x); ways(x); },
-    dress: (x) => { const h = new Court(x); h.corners(V.stacks, V.readingRoom, V.fallenShelves, W.debris); h.run(1.8, 0.85, 1, (s, i) => { if (i % 6 === 5) s.put('candles', 0, 0.2); else if (!s.rng.chance(0.12)) s.put('bookshelf', 0, 0, s.rng.chance(0.15) ? 0.25 : 0); }, REAR); },
+    dress: (x) => { const h = new Court(x); h.corners(V.stacks, V.readingRoom, V.fallenShelves, W.debris); h.run(2.1, 0.85, 1, (s, i) => { if (i % 6 === 5) s.put('candles', 0, 0.2); else if (!s.rng.chance(0.12)) s.put('bookshelf', 0, 0, s.rng.chance(0.15) ? 0.25 : 0); }, REAR); },
   },
   {
     // Zwischen den Häusern der Weber hängt noch Tuch, das niemand abgenommen hat.
     name: 'Marktgasse der Tuchweber', core: 1.7, shape: (x) => { grown(G.dirt, G.moss, 2)(x); W.plaza(x, 4.8, G.stone); },
-    dress: (x) => { const h = new Court(x); x.mid(QUARTER * x.rng.int(0, 3)).put('well', 0, 0, 0, { scale: 1.1 }); for (const k of REAR) W.facadeRow(h, k, -h.half(k), h.half(k)); h.corners(V.clothStall, V.potterStall, V.wineStall, V.strandedCart); h.run(3.4, 0.9, 8, (s, i) => s.put(i % 3 === 0 ? 'banner_torn' : i % 3 === 1 ? 'crate' : 'barrel', 0, 0), REAR); },
+    dress: (x) => { const h = new Court(x); x.mid(QUARTER * x.rng.int(0, 3)).put('well', 0, 0, 0, { scale: 1.1 }); for (const k of REAR) W.facadeRow(h, k, -h.half(k), h.half(k)); h.corners(V.clothStall, V.potterStall, V.wineStall, V.strandedCart);
+      // Zunftbanner vor den seitlichen Ständen; hinten bleibt der Blick auf die Häuser frei
+      for (const [u, v] of [[6.2, -7.4], [7.8, -6], [-7.4, 6.2], [-6, 7.8]] as const) h.at(u, v, QUARTER / 2).put(u > 7 || v > 7 ? 'banner_torn' : 'banner', 0, 0, x.rng.range(-0.1, 0.1), { scale: 0.85 });
+      h.run(3.4, 0.9, 8, (s, i) => s.put(i % 3 === 0 ? 'banner_torn' : i % 3 === 1 ? 'crate' : 'barrel', 0, 0), REAR); },
   },
   {
-    // Zwei Häuserblöcke lassen nur eine gewundene Gasse frei; alle Türen sind von außen vermauert.
+    // Vier Häuserblöcke (vorn nur Grundmauern) lassen nur eine enge Gasse frei; alle Türen sind von außen vermauert, davor brennen noch Kerzen.
     name: 'Gasse der Vermauerten Türen',
-    shape: (x) => { const f = x.rng.chance(0.5); W.block(x, -1, -1, f ? 10 : 7, f ? 7 : 10); W.block(x, f ? 1 : -1, f ? -1 : 1, f ? 6 : 7, f ? 7 : 6); grown(G.dirt, G.moss, 2)(x); },
+    shape: (x) => { const f = x.rng.chance(0.5); W.block(x, -1, -1, f ? 10 : 7, f ? 7 : 10); W.block(x, f ? 1 : -1, f ? -1 : 1, f ? 8 : 7, f ? 7 : 8); W.block(x, f ? -1 : 1, f ? 1 : -1, 7, 7); W.block(x, 1, 1, 7, 7); grown(G.stone, G.dirt, 2.4)(x); W.plaza(x, 5.4, G.stone); },
     dress: (x) => {
       const h = new Court(x), { x: cx, z: cz } = x.room, tight = (sx: number, sz: number) => { const p = h.at(sx * (h.hw - 3), sz * (h.hd - 3)); return !x.c.open(p.x, p.z); };
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1]] as const) if (tight(sx, sz)) { // Fassade dorthin, wo der Block an den Hof grenzt
-        for (const alongX of [true, false]) { let d = 2; while (d < 12 && !x.c.open(cx + sx * (h.hw - (alongX ? 3 : d)), cz + sz * (h.hd - (alongX ? d : 3)))) d++; if (d >= 12) continue; const s = h.at(sx * (h.hw - (alongX ? 3.4 : d - 2.6)), sz * (h.hd - (alongX ? d - 2.6 : 3.4)), alongX ? (sz < 0 ? 0 : Math.PI) : -sx * QUARTER); if (sx + sz < 0 || (alongX ? sz < 0 : sx < 0)) { s.put('house_ruin', 0, 0, 0, { inSolid: true, scale: alongX ? 1.05 : 0.95 }); s.put(alongX ? 'lantern' : 'urn', 2.4, 3.2); s.put(alongX ? 'barrel' : 'crate', -2.2, 3.1); } }
+        for (const alongX of [true, false]) { let d = 2; while (d < 12 && !x.c.open(cx + sx * (h.hw - (alongX ? 3 : d)), cz + sz * (h.hd - (alongX ? d : 3)))) d++; if (d >= 12) continue; const s = h.at(sx * (h.hw - (alongX ? 3.4 : d - 2.6)), sz * (h.hd - (alongX ? d - 2.6 : 3.4)), alongX ? (sz < 0 ? 0 : Math.PI) : -sx * QUARTER); if (sx + sz < 0 || (alongX ? sz < 0 : sx < 0)) { s.put('house_ruin', 0, 0, 0, { inSolid: true, scale: alongX ? 1.05 : 0.95 }); W.sealedDoor(s, alongX ? 0 : 1); } }
       }
-      for (const k of REAR) W.facadeRow(h, k, -2, h.half(k)); h.corners(W.debris, V.strandedCart, V.townhouse, W.debris); hang(h, 4, 3, ['banner_torn', 'vines', 'torch']);
+      for (const k of REAR) W.facadeRow(h, k, -2, h.half(k), W.sealedDoor);
+      const nook = h.at(h.hw - 7.3, h.hd - 7.3, Math.PI * 1.25); nook.put('crate', -0.8, -0.3, 0.2); nook.put('barrel', 0.4, -0.5); nook.put('lantern', 1.5, -0.6); h.corners(W.debris, V.strandedCart, W.debris, W.debris); hang(h, 4, 3, ['banner_torn', 'vines', 'torch']);
     },
   },
   {
     // Der Koloss brach hier zusammen. Seitdem bringt die Stadt ihre Toten zu ihm.
     name: 'Acker der Gebeine', shape: (x) => { grown(G.dirt, G.ash, 5)(x); x.at(Math.PI * 1.25, 6).paint(5, G.ash, 2); },
-    dress: (x) => { const h = new Court(x); h.corners(W.colossus, W.boneHeap, V.openedGrave, W.boneDrift); h.run(2.6, 1, 1.5, (s, i) => { if (s.rng.chance(0.75)) s.put(i % 4 === 0 ? 'skull_pile' : i % 4 === 2 ? 'gravestone' : 'bones', s.rng.range(-0.6, 0.6), s.rng.range(0, 0.8), s.rng.range(-0.5, 0.5), { scale: s.rng.range(0.8, 1.3) }); }); },
+    dress: (x) => { const h = new Court(x); h.corners(W.colossus, W.boneHeap, V.openedGrave, W.boneDrift); h.run(2.6, 1, 1.5, (s, i) => { if (s.rng.chance(0.75)) s.put(i % 4 === 0 ? 'skull_pile' : i % 4 === 2 ? 'gravestone' : 'bones', s.rng.range(-0.6, 0.6), s.rng.range(0, 0.8), s.rng.range(-0.5, 0.5), { scale: s.rng.range(0.8, 1.3) }); });
+      // zur Mitte hin nur noch flaches Gebein und einzelne Grabsteine
+      x.rim(11, x.room.r * 0.66, (s, i, a) => { if (Math.cos(a - Math.PI * 1.25) > 0.75) return; /* dort liegt der Schädel */ if (i % 4 === 1) s.put('gravestone', 0, 0.8, s.rng.range(-0.4, 0.4)); else s.litter(['bones', 'bones', 'skull_pile'], 2, 1.4, 0, 0, { collide: 0 }); });
+    },
   },
   {
     name: 'Die Gräberterrasse', shape: (x) => { W.apse(x, 3, 4, G.stone); grown(G.grass, G.moss, 3)(x); },
-    dress: (x) => { const h = new Court(x), s = h.niche ? h.head(1.8) : null; if (s) W.oathTomb(s); h.corners(...(s ? [] : [V.mausoleum]), V.tombRows, V.tombRows, V.openedGrave); h.run(3, 0.5, 8.2, (t) => { if (t.rng.chance(0.8)) t.put('fence', 0, 0); }); },
+    dress: (x) => { const h = new Court(x), s = h.niche ? h.head(1.8) : null; if (s) W.oathTomb(s); h.corners(...(s ? [] : [V.mausoleum]), V.tombRows, V.tombRows, V.openedGrave); h.run(3.3, 0.5, 8.2, (t) => { if (t.rng.chance(0.8)) t.put('fence', 0, 0); }); },
   },
   {
     // Die Glocke schlug am Tag der Finsternis dreizehnmal, dann brach der Turm.
@@ -84,7 +91,10 @@ const fights: RoomModule[] = [
       const h = new Court(x), f = x.rng.pick([1, -1]), { x: cx, z: cz } = x.room; grown(G.dirt, G.moss, 3)(x);
       for (const [sx, sz, size] of [[1, 1, 8.4], [f, -f, 5.6]] as const) { const p = { x: cx + sx * h.hw, z: cz + sz * h.hd }; x.c.each(sdCircle(p.x, p.z, size + 1.4), p, size + 5, 1.6, (i) => { if (!x.c.solid[i] && x.c.owner[i] === x.room.id + 1) x.c.ground[i] = G.corrupted; }); h.mask(sdCircle(p.x, p.z, size), SOLID.void, 1.5); }
     },
-    dress: (x) => { const h = new Court(x); for (const k of REAR) W.facadeRow(h, k, -h.half(k) + 5, h.half(k)); h.corners(V.collapsedHouse, V.townhouse, V.breach, V.breach); h.run(4, 0.9, 3, (s, i) => s.put(i % 2 ? 'wall_ruin' : 'rubble', 0, 0)); x.rim(9, 8.6, (s, i) => s.put(i % 3 ? 'rubble' : 'crystal_violet', 0, 0, 0, { scale: 0.8 })); },
+    dress: (x) => { const h = new Court(x); for (const k of REAR) W.facadeRow(h, k, -h.half(k) + 5, h.half(k)); h.corners(V.collapsedHouse, V.townhouse, V.breach, V.breach); h.run(4, 0.9, 3, (s, i) => s.put(i % 2 ? 'wall_ruin' : 'rubble', 0, 0)); 
+      // Hausrat, der an der Bruchkante liegen blieb
+      x.rim(12, 8.6, (s, i) => s.put((['rubble', 'table', 'crate', 'rubble', 'skull_pile', 'urn'] as const)[i % 6]!, 0, s.rng.range(-0.6, 0.4), s.rng.range(-0.5, 0.5), { scale: i % 3 ? 1 : 0.8 }));
+    },
   },
   {
     name: 'Allee der Hundert Könige',
@@ -114,7 +124,7 @@ const keys: RoomModule[] = [
     shape: (x) => { const h = new Court(x); h.octagon(); grown(G.dirt, G.moss, 4, 7.4)(x); W.plaza(x, 8, G.stone); W.blackSun(x, 2.4, 7.8, 8, 0.2); },
     dress: (x) => {
       const h = new Court(x), r = Math.min(h.hw, h.hd), back = x.at(Math.PI * 1.25, r - 2.3); W.starPillar(back);
-      for (let i = 0; i < 9; i++) { const a = i * (TAU / 9) + 0.3; if (Math.cos(a - Math.PI * 1.25) < 0.75 && i % 4 !== 3) x.at(a, 9.4).put(i % 3 ? 'rune_stone' : 'crystal_violet', 0, 0, 0, { scale: 0.9 + (i % 3) * 0.15 }); }
+      for (let i = 0; i < 9; i++) { const a = i * (TAU / 9) + 0.3; if (Math.cos(a - Math.PI * 1.25) < 0.75 && i % 4 !== 3) x.at(a, 9.4).put(i % 3 ? 'rune_stone' : 'pillar_broken', 0, 0, 0, { scale: 0.9 + (i % 3) * 0.15 }); }
       for (const m of [-1, 1]) { const s = x.at(Math.PI * 1.25 + m * QUARTER, r - 1.7); s.put('table', 0, 0.9, m * 0.1); s.put('bookshelf', -1.9, 0); if (m > 0) s.put('bookshelf', 1.9, 0, 0.2); else s.put('statue_broken', 2, 0.1); s.put('candles', 0.3, -0.4); }
     },
   },
@@ -123,7 +133,7 @@ const keys: RoomModule[] = [
     shape: (x) => { W.apse(x, 3, 4, G.stone); grown(G.moss, G.dirt, 3)(x); W.plaza(x, 4.4, G.stone); },
     dress: (x) => {
       const h = new Court(x), { s } = W.focus(x, 1.8); x.mid(QUARTER * x.rng.int(0, 3)).put('altar', 0, 0, 0, { scale: 1.1 }); x.mid(0.6).ring('candles', 3, 1.7, { collide: 0, light: VIOLET }); W.oathTomb(s);
-      h.corners(V.crypts, V.crypts, V.openedGrave); h.run(4, 0.9, 9, (t, i) => t.put(i % 2 ? 'brazier' : 'pillar', 0, 0, 0, { light: VIOLET }), REAR);
+      h.corners(V.crypts, V.crypts, V.openedGrave); h.run(4, 0.9, 9, (t, i) => t.put(i % 2 ? 'brazier' : 'pillar', 0, 0), REAR);
     },
   },
 ];
@@ -139,7 +149,7 @@ const boss: RoomModule = {
   },
   dress: (x) => {
     const r = x.room.r, t = x.at(THRONE, r + 1.7); t.put('statue_giant', 0, 0, 0, { scale: 1.15 }) ?? x.at(THRONE, r - 0.8).put('statue_giant', 0, 0, 0, { inSolid: true });
-    for (const m of [-1, 1]) { t.put('banner', m * 3.5, -0.3, 0, { scale: 1.5 }); t.put('brazier', m * 3.6, 2.7, 0, { scale: 1.3, light: VIOLET }); } t.put('stairs', 0, 3.6);
+    for (const m of [-1, 1]) { t.put('banner', m * 3.5, -0.3, 0, { scale: 1.5 }); t.put('brazier', m * 3.6, 2.7, 0, { scale: 1.3 }); } t.put('stairs', 0, 4.5, 0, { scale: 0.9 });
     const gap = (a: number, c: number) => x.exits.every((e) => Math.cos(e - a) < c), dark = x.rng.pick([0, 1]);
     // Kettenpfeiler halten, was unter dem Hof liegt; zwei sind schon gerissen
     for (let i = 0; i < 8; i++) { const a = (i + 0.5) * (TAU / 8); if (Math.cos(a - THRONE) > 0.95 || !gap(a, 0.94)) continue; const s = x.at(a, r - 1.1); s.put(i % 4 === dark ? 'rubble' : 'chain_pillar', 0, 0, x.rng.range(-0.15, 0.15), { scale: 1.2 }); s.put('banner_torn', i % 2 ? 1.9 : -1.9, -0.2, 0, { scale: 1.2 }); }
@@ -274,7 +284,7 @@ function facades(c: MapCanvas) {
       const j = (z + dz) * c.w + x + dx, f = c.fill[j]!; if (!c.solid[j]) continue;
       const lane = !c.owner[i], front = dx + dz > 0, px = x + 0.5 + dx * 0.35, pz = z + 0.5 + dz * 0.35, rot = Math.atan2(-dx, -dz), q = c.rng.next(), size = c.rng.range(0.6, 0.9);
       if (f === SOLID.forest) { if (q < 0.1) c.prop(front ? c.rng.pick(['bush', 'stump', 'roots']) : c.rng.pick(['tree_dead', 'tree_twisted', 'tree_pine', 'bush']), px, pz, { inSolid: true, scale: size + 0.1 }); }
-      else if (f === SOLID.void) { if (q < 0.05) c.prop(c.rng.pick(['rubble', 'rock', 'rubble', 'crystal_violet']), px, pz, { inSolid: true, scale: size }); }
+      else if (f === SOLID.void) { if (q < 0.05) c.prop(c.rng.pick(['rubble', 'rock', 'rubble']), px, pz, { inSolid: true, scale: size }); }
       else if (f === SOLID.water) { if (q < 0.08) c.prop('reeds', x + 0.5 + dx, z + 0.5 + dz, { inSolid: true, scale: size + 0.2 }); }
       else if (q < 0.045) c.prop('vines', px, pz, { rot });
       else if (lane && q < 0.075) c.prop('rubble', px, pz, { inSolid: true, scale: size });
@@ -304,7 +314,7 @@ export const valtheris: RegionGen = {
   },
   camp: {
     name: 'Hof der Zuflucht', shape: (x) => { grown(G.dirt, G.moss, 2.5)(x); W.plaza(x, 3.4, G.dirt); },
-    dress: (x) => { const h = new Court(x); h.corners(V.orchard, V.fountain, V.bivouac, V.innCorner); hang(h, 4, 7.4, ['banner', 'vines']); },
+    dress: (x) => { const h = new Court(x); h.corners(V.orchard, V.fountain, V.bivouac, V.strandedCart); hang(h, 4, 7.4, ['banner', 'vines']); },
   },
   secret: {
     name: 'Kammer der Meineide', shape: built(G.stone, G.moss, 2.5),
@@ -328,7 +338,7 @@ export const valtheris: RegionGen = {
   wayside(s, l, i, side, half) {
     const c = s.c, wing = s.w(side * (half + 1.5), 0), curb = s.w(side * (half + 0.5), 0), f = !c.open(curb.x, curb.z) && c.solid[c.idx(wing.x, wing.z)] ? c.fill[c.idx(wing.x, wing.z)]! : 0, face = -side * QUARTER, front = wing.x + wing.z > s.x + s.z;
     if (l.kind === 'secret') { if (i % 2) s.put('candles', side * (half - 0.4), 0, 0, { light: VIOLET, collide: 0 }); return; }
-    if (f === SOLID.water || f === SOLID.void) { for (const z of [-2, 0, 2]) s.put('bridge_rail', side * (half - 0.3), z, QUARTER); if (i % 2 && side > 0) s.put('lantern', half - 0.5, 1); return; }
+    if (f === SOLID.water || f === SOLID.void) { for (const z of [-1.55, 1.55]) s.put('bridge_rail', side * (half - 0.3), z, QUARTER); if (i % 2 && side > 0) s.put('lantern', half - 0.5, 1); return; }
     if (!f) return; // Einmündung: Kreuzungen bleiben offen
     // Häuserzeile: hinten stehen die Fassaden dicht an der Straße, vorn liegt nur Niedriges
     const x = side * (half - 0.9), house = !front && f !== SOLID.forest && i % 4 !== 3 && row(c, s.w(side * (half + 2.7), 0)) ? s.put('house_ruin', side * (half + 2.35), s.rng.range(-0.2, 0.2), face, { inSolid: true, scale: s.rng.range(0.9, 1.05) }) : null;
@@ -342,7 +352,9 @@ export const valtheris: RegionGen = {
     for (let i = 0; i < c.ground.length; i++) { if (c.solid[i] || c.owner[i] === p.boss.id + 1) continue; if (c.ground[i] === G.stone) { if (W.grain(c, i, 7, 21) > 0.76) c.ground[i] = G.moss; } else if (c.ground[i] === G.tile && !c.owner[i] && W.grain(c, i, 5, 23) > 0.8) c.ground[i] = G.stone; }
     c.speckle(G.path, G.dirt, 5, 0.76, 25); c.speckle(G.dirt, G.grass, 9, 0.74, 26);
     focus(c, p, G.stone, () => ({ kind: 'statue', size: 0.8, scale: 1.5 })); facades(c); ramparts(c); lowFront(c);
-    scatter(c, 3, 0.55, 7, 27, ['fern', 'bush', 'fern', 'fern'], (g) => g === G.grass || g === G.moss, [0.6, 1.1]);
+    // Raummitten bleiben ruhig: dort nur vereinzelt kleiner Farn, Büsche erst am Rand
+    const calm = (x: number, z: number) => p.rooms.some((r) => dist(x, z, r.x, r.z) < r.r * 0.62), green = (g: number) => g === G.grass || g === G.moss;
+    scatter(c, 3, 0.55, 7, 27, ['fern', 'bush', 'fern', 'fern'], (g, x, z) => green(g) && !calm(x, z), [0.6, 1.1]); scatter(c, 4, 0.4, 7, 27, ['fern'], (g, x, z) => green(g) && calm(x, z), [0.45, 0.65]);
   },
 };
 /** Ist hinter der Straße Platz für ein Haus, ohne dass dort ein anderer Weg läuft? */

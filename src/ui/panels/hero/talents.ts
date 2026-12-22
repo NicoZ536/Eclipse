@@ -50,12 +50,14 @@ export function talentsTab(ui: Ui, again: () => void): HeroPage {
 
   const detail = (t: TalentDef): Child => {
     const c = hero(), s = talentStatus(c, t.id), can = canLearn(c, t.id), why = s.state === 'maxed' ? 'Höchster Rang erreicht' : s.reason ?? (c.talentPoints < 1 ? 'Keine Talentpunkte frei' : null);
+    // Mehrere Ränge desselben Talents werden zügig hintereinander gelernt.
+    const learn = btn(ui, s.state === 'maxed' ? 'Vollendet' : s.rank ? 'Weiter lernen' : 'Lernen', () => ui.act(learnTalent(t.id), undefined, 'levelup'), { tone: 'primary', disabled: !can, fk: 'learn', sound: false }); learn.dataset.rapid = '';
     return [h('header.ab-head', h('span.talent.still', { class: `k-${t.kind} s-${s.state}` }, shape(t.kind), engraved(t.icon || t.id)), h('div', h('h3', t.name), h('p.dim', `${KIND_NAME[t.kind]}, ${KIND_HINT[t.kind]}`)), iconBtn(ui, 'close', 'Schließen', () => { sel = null; again(); }, 'sheet-close')),
       h('div.detail-scroll.scroll', { 'data-keep': 't-' + t.id },
         t.maxRank > 1 ? h('p.ranks', Array.from({ length: t.maxRank }, (_, i) => h('i', { class: i < s.rank ? 'on' : '' })), h('span', `Rang ${s.rank} von ${t.maxRank}`)) : null,
         s.rank ? h('div.rank-text', h('small', t.maxRank > 1 ? 'Jetzt' : 'Erlernt'), h('p', tie(t.desc(s.rank)))) : null, s.rank < t.maxRank ? h('div.rank-text.next', h('small', s.rank ? 'Nächster Rang' : 'Mit dem ersten Punkt'), h('p', tie(t.desc(s.rank + 1)))) : null,
         t.requires.length ? h('p.dim.small', 'Baut auf: ', t.requires.map((r) => Talents.find(r)?.name ?? r).join(', ')) : null),
-      h('footer.detail-foot', why && s.state !== 'maxed' ? h('p.why', icon('lock'), why) : null, btn(ui, s.state === 'maxed' ? 'Vollendet' : s.rank ? 'Weiter lernen' : 'Lernen', () => ui.act(learnTalent(t.id), undefined, 'levelup'), { tone: 'primary', disabled: !can, fk: 'learn', sound: false }))];
+      h('footer.detail-foot', why && s.state !== 'maxed' ? h('p.why', icon('lock'), why) : null, learn)];
   };
   const legend = (trees: SpecTree[], only: SpecTree | null): Child => {
     const kinds = [...new Set(trees.flatMap((t) => t.talents.map((x) => x.kind)))];

@@ -28,9 +28,9 @@ export interface Site {
 }
 /** Hohe Häuser hinten und seitlich, der offene Sandplatz vorn. Die Wege verlassen den Platz in ungleichen Abständen. */
 export const SITES: Site[] = [
-  { id: 'portal', kind: 'b_portal', name: 'Expeditionsportal', npc: 'veyra', npcName: 'Veyra', place: 'Weg der Aufbrechenden', pos: [-13.8, -13.8], rot: Q, front: 3.6, host: [-0.7, 3.9], hub: [-12.5, -12.5], r: 6, way: curve([-3, -3], [-11, -11]), glow: '#9d68ff' },
+  { id: 'portal', kind: 'b_portal', name: 'Expeditionsportal', npc: 'veyra', npcName: 'Veyra', place: 'Weg der Aufbrechenden', pos: [-13.8, -13.8], rot: Q, front: 3.6, host: [-0.4, 3.5], hub: [-12.5, -12.5], r: 6, way: curve([-3, -3], [-11, -11]), glow: '#9d68ff' },
   { id: 'smithy', kind: 'b_smithy', name: 'Schmiede', npc: 'brannoc', npcName: 'Brannoc', place: 'Der Schmiedehof', pos: [8, -25], rot: 0.12, front: 4.8, host: [3.9, 3.9], hub: [9, -20], r: 9, way: curve([1, -5], [3.2, -11.5], [7.2, -16.5], [8.5, -20.2]), glow: '#ff7a30' },
-  { id: 'archive', kind: 'b_archive', name: 'Archiv', npc: 'ysolde', npcName: 'Ysolde', place: 'Halle der losen Seiten', pos: [-27.5, -1.5], rot: Math.PI / 2, front: 5, host: [3.7, 3.4], hub: [-22.5, -1.5], r: 8.5, way: curve([-5, 0.2], [-11.5, -0.6], [-17, -1.4], [-22.4, -1.5]), glow: '#a9c4ff' },
+  { id: 'archive', kind: 'b_archive', name: 'Archiv', npc: 'ysolde', npcName: 'Ysolde', place: 'Halle der losen Seiten', pos: [-27.5, -1.5], rot: 1.1, front: 5, host: [2.2, 5], hub: [-22.5, -1.5], r: 8.5, way: curve([-5, 0.2], [-11.5, -0.6], [-17, -1], [-23, 0.8]), glow: '#a9c4ff' },
   { id: 'sanctuary', kind: 'b_sanctuary', name: 'Heiligtum', npc: 'maera', npcName: 'Maera', place: 'Der Stille Weiher', pos: [-19, 17.5], rot: 1.35, front: 5, host: [2.8, 4.6], hub: [-14, 15], r: 8.5, way: curve([-2.8, 5.2], [-5.4, 11], [-8.6, 16.4], [-14.1, 18.6]), glow: '#7fd6ff' },
   { id: 'market', kind: 'b_market', name: 'Händlerplatz', npc: 'corvin', npcName: 'Corvin', place: 'Krämergasse', pos: [24.5, -11], rot: 0, front: 4.3, host: [3.7, 3.2], hub: [22.5, -6.5], r: 9, way: curve([5, -1.2], [12, -4.2], [19, -5.9], [24.5, -6.2], [29.8, -4.9]), glow: '#ffc46a' },
   { id: 'training', kind: 'b_training', name: 'Trainingsplatz', npc: 'talla', npcName: 'Talla', place: 'Der Sandplatz', pos: [18, 15.5], rot: 0, front: 3, host: [-4.3, 2.4], hub: [18, 20.5], r: 9.5, way: curve([3.6, 6], [6.2, 11], [11, 15.6], [18, 18.6]), glow: '#ffb060' },
@@ -45,9 +45,11 @@ export const TRAILS: Pt[][] = [
 /** Stille Orte am Rand. `near`: angrenzende Gebäudeorte */
 export const NOOKS: { name: string; pos: XZ; r: number; near: BuildingId[]; lore: XZ }[] = [
   { name: 'Acker der Fortgegangenen', pos: [-5, -20.5], r: 5, near: ['smithy', 'portal'], lore: [0.2, 0.7] },
-  { name: 'Die Klippenlinde', pos: [31.5, 7.5], r: 5, near: ['market', 'training'], lore: [1.9, 3.6] },
+  { name: 'Die Klippenlinde', pos: [31.5, 8], r: 5, near: ['market', 'training'], lore: [2.2, 3] },
   { name: 'Alter Steg', pos: [0, 24], r: 5, near: ['sanctuary', 'training'], lore: [0, 5.4] },
 ];
+/** Stamm der Linde, Versatz zur Klippenlinde */
+export const LINDEN: XZ = [6.5, -4];
 /** Hof der Halle, Sandfläche, Weiher, Zeltwiese und Uferwiese vor dem Platz */
 export const HALL: XZ = [-23, -1.5], SAND: XZ = [18, 20.5], POND: XZ = [-14.7, 9.9], CAMP: XZ = [18.6, 6], SHORE: XZ = [1.5, 14.6];
 

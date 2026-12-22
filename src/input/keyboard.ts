@@ -1,7 +1,8 @@
 import type { ActionId } from '../contracts/meta';
-import { ACTION_BIT, MENU_ACTIONS, isTyping, type Deck } from './deck';
+import { ACTION_BIT, MENU_ACTIONS, isTyping, reservedKey, type Deck } from './deck';
 
-type Capture = (code: string | null) => void;
+/** `refused`: Diese Taste gehört Browser oder System, die Belegung endet unverändert. */
+export type Capture = (code: string | null, refused?: string) => void;
 
 /** Tastatur und Maus mit freier Belegung. Tasten heißen wie `KeyboardEvent.code`, Maustasten `Mouse0`…`Mouse4`. */
 export class KeyMouse {
@@ -29,7 +30,8 @@ export class KeyMouse {
   resume() { const c = this.keys()?.sprint; if (c && this.held.has(c) && !this.deck.settings?.toggleSprint) this.deck.button(ACTION_BIT.sprint!, 'key:' + c, true); }
   /** Menü geöffnet: angefallenes Mausrad verwerfen */ pause() { this.zoom = 0; }
   clear() { for (const c of this.held) this.release(c); this.held.clear(); }
-  captureKey(fn: Capture) { this.finishCapture(null); this.clear(); this.capture = fn; }
+  /** Nächste Taste abfangen; `null` bricht ab. */
+  captureKey(fn: Capture | null) { this.finishCapture(null); if (!fn) return; this.clear(); this.capture = fn; }
   get capturing() { return !!this.capture; }
 
   private keys() { return this.deck.settings?.keys; }
@@ -57,7 +59,10 @@ export class KeyMouse {
     if ((e.ctrlKey && !this.bound('ControlLeft') && !this.bound('ControlRight')) || (e.metaKey && !/^Meta/.test(e.code))) return;
     const playing = this.ui.classList.contains('in-game') && this.deck.enabled;
     if (playing) { const f = document.activeElement; if (f instanceof HTMLElement && f !== document.body) f.blur(); if (this.bound(e.code) || ['Tab', 'Space', 'AltLeft', 'Slash', 'Quote'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault(); }
-    else if (e.code === 'Tab' && this.keys()?.inventory === 'Tab' && this.ui.classList.contains('in-game')) e.preventDefault();
+    else if (e.code === 'Tab' && this.bound('Tab') && this.ui.classList.contains('in-game')) {
+      // Dieselbe Taste schließt das Inventar wieder. In allen anderen Fenstern und Rückfragen wandert mit Tab der Fokus.
+      if (this.keys()?.inventory !== 'Tab' || !this.ui.querySelector('[data-panel="inventory"]') || this.ui.querySelector('.ask-veil')) return; e.preventDefault();
+    }
     if (e.repeat) return; if (!typing) this.deck.used('mouse'); this.press(e.code);
   };
   private keyUp = (e: KeyboardEvent) => {
@@ -80,9 +85,9 @@ export class KeyMouse {
   };
 
   // ---- Freie Belegung
-  private finishCapture(code: string | null) { const f = this.capture; this.capture = null; f?.(code); }
+  private finishCapture(code: string | null, refused?: string) { const f = this.capture; this.capture = null; f?.(code, refused); }
   private captureKeyDown = (e: KeyboardEvent) => {
-    if (!this.capture || e.repeat) return; e.preventDefault(); e.stopImmediatePropagation(); this.finishCapture(e.code === 'Escape' || !e.code ? null : e.code);
+    if (!this.capture || e.repeat) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code && reservedKey(e.code)) return this.finishCapture(null, e.code); this.finishCapture(e.code === 'Escape' || !e.code ? null : e.code);
   };
   private capturePointer = (e: PointerEvent) => {
     if (!this.capture) return; e.preventDefault(); e.stopImmediatePropagation();

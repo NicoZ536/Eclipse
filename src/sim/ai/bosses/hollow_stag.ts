@@ -33,7 +33,7 @@ function hunt(b: Boss, h: Hunt): true {
 }
 function endHunt(b: Boss, scent: boolean) {
   const { w, a, m } = b; m.hunt = undefined; reveal(b); m.next = b.now + 0.9;
-  if (scent) { w.status(a, 'empower', 7, { src: a }); bark(w, a, 'Ich rieche deine Angst. Sie riecht nach Zuhause.'); }
+  if (scent) { w.status(a, 'empower', 7, { src: a }); bark(w, a, 'Ich höre deine Angst. Sie klingt nach Zuhause.'); }
   else expose(w, a, 5, 'Keine Fährte … kein Weg … wo bin ich?');
 }
 /** Sturmkette: drei Läufe hintereinander, jeder sät Dornen. Reife Dornen halten auch ihn. */

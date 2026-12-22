@@ -7,6 +7,7 @@ import type { Ui } from '../../core/ctx';
 import { h, type Child } from '../../core/dom';
 import { num, short } from '../../core/format';
 import { icon } from '../../icons/icon';
+import { rarityMark } from './raritymark';
 
 const entry = (id: keyof Cost, v: number, text = num(v)) => h('span.res', { class: 'res-' + id, title: `${num(v)} ${RESOURCE_NAME[id]}` }, icon(id), h('span', text), h('span.sr', RESOURCE_NAME[id]));
 /** Preis oder Ertrag als Symbolreihe in fester Reihenfolge. */
@@ -21,6 +22,6 @@ export function confirmReset(ui: Ui, what: string, cost: Cost): Promise<boolean>
 }
 /** Punktestand als Rauten, ab sieben als Zahl. */
 export const points = (n: number, one: string, many: string): Child => h('p.points', { class: n ? 'has' : '' }, n && n <= 6 ? Array.from({ length: n }, () => h('i')) : n ? h('b', n) : null, h('span', n ? `${n <= 6 ? n + ' ' : ''}${n === 1 ? one : many} frei` : `Keine freien ${many}`));
-/** Raute in Seltenheitsfarbe als Schalter. */
+/** Kleine Zelle in Seltenheitsfarbe mit Rangzeichen als Schalter. */
 export const rarityGem = (ui: Ui, r: Rarity, pressed: boolean, label: string, onclick: () => void): HTMLElement =>
-  h('button.gem-btn', { type: 'button', style: `--r:${RARITY_COLOR[r]}`, 'aria-pressed': String(pressed), 'aria-label': label, title: label, 'data-fk': 'gem-' + r, onclick: () => { ui.click(); onclick(); } }, h('i.rgem'));
+  h('button.gem-btn', { type: 'button', style: `--r:${RARITY_COLOR[r]}`, 'aria-pressed': String(pressed), 'aria-label': label, title: label, 'data-fk': 'gem-' + r, onclick: () => { ui.click(); onclick(); } }, h('i.rgem', rarityMark(r)));

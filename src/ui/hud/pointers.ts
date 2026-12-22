@@ -5,7 +5,7 @@ import { h, setClass, setStyle, setText } from '../core/dom';
 import { engravedSvg, iconSvg } from '../icons/icon';
 import { lerpX, lerpZ, roleColor, type HudFrame, type HudPart } from './frame';
 import { TILT, metres, toView } from './logic';
-import type { Spot } from './space';
+import { labelAbove, type Spot } from './space';
 import { pointer, reticle } from './svg';
 
 export class Reticle implements HudPart {
@@ -13,13 +13,15 @@ export class Reticle implements HudPart {
   constructor(private ui: Ui) {}
   frame(f: HudFrame) {
     const a = f.byId.get(this.ui.input.targetId ?? 0); if (!a || a.dead) { setStyle(this.el, 'display', 'none'); this.id = 0; return; }
-    const { render, input } = this.ui, x = lerpX(a, f.s), z = lerpZ(a, f.s), c = render.worldToScreen(x, 0.05, z), e = render.worldToScreen(x - Math.cos(render.yaw) * (a.radius + 0.55), 0.05, z + Math.sin(render.yaw) * (a.radius + 0.55)), r = Math.max(16, Math.hypot(e.x - c.x, e.y - c.y));
+    const { render, input } = this.ui, x = lerpX(a, f.s), z = lerpZ(a, f.s), c = f.cam.at(x, 0.05, z), e = f.cam.at(x - Math.cos(render.yaw) * (a.radius + 0.55), 0.05, z + Math.sin(render.yaw) * (a.radius + 0.55)), r = Math.max(16, Math.hypot(e.x - c.x, e.y - c.y));
     this.spin = input.targetLocked || this.ui.app.settings.reducedMotion ? 0 : (this.spin + f.dt * 14) % 360; setStyle(this.el, 'display', c.visible ? '' : 'none'); setClass(this.el, 'locked', !!input.targetLocked);
     setStyle(this.el, 'transform', `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0) scale(1,${TILT}) rotate(${this.spin.toFixed(0)}deg) scale(${(r / 50).toFixed(3)})`);
     if (a.id !== this.id) { this.id = a.id; (this.el.firstElementChild as SVGElement).animate([{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'ease-out' }); }
   }
 }
 
+/** Maße der Randmarke in Pixeln: Halbmesser, Beschriftung, Pfeilspitze (wie .bc-f, .bc-d und .bc-p im Stylesheet) */
+const SIZE = { half: 21, label: 15, tip: 32 };
 /** Marke, die im Bild am Ort steht und sonst als Pfeil am freien Rand klebt – nie unter Leisten, Joystick oder Tasten. */
 class Beacon {
   readonly el: HTMLElement; private ptr = h('span.bc-p', { html: pointer() }); private face = h('span.bc-f'); private far = h('span.bc-d'); private shown = ''; private o: Spot = { x: 0, y: 0 }; private x = NaN; private y = 0;
@@ -27,19 +29,20 @@ class Beacon {
   glyph(key: string, html: string, color: string) { if (this.shown === key) return; this.shown = key; this.face.innerHTML = `<i class="icon">${html}</i>`; this.el.style.setProperty('--c', color); }
   hide() { setStyle(this.el, 'display', 'none'); this.x = NaN; }
   place(ui: Ui, f: HudFrame, x: number, y: number, z: number, onlyEdge: boolean) {
-    const { space } = f, me = ui.render.worldToScreen(f.me.x, 0.9, f.me.z), p = ui.render.worldToScreen(x, y, z), v = toView(x - f.me.x, z - f.me.z, ui.render.yaw), half = ui.phone ? 21 : 28;
+    const { space } = f, me = f.cam.at(f.me.x, 0.9, f.me.z), p = f.cam.at(x, y, z), v = toView(x - f.me.x, z - f.me.z, ui.render.yaw), { half, label, tip } = SIZE;
     const on = p.visible && p.x > 8 && p.y > 8 && p.x < space.w - 8 && p.y < space.h - 8 && !space.blocked(p.x, p.y + 6, 12, 12); if (on && onlyEdge) return this.hide(); setStyle(this.el, 'display', ''); setClass(this.el, 'edge', !on);
     if (on) { this.x = NaN; setStyle(this.el, 'transform', `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0)`); setText(this.far, ''); return; }
     // Hinter der Kamera kippt die Projektion um; darum zählt die Weltrichtung.
-    const dx = v.x, dy = v.y * TILT, o = space.edge(this.o, me.x, me.y, dx, dy, half), k = Number.isNaN(this.x) ? 1 : 1 - Math.exp(-f.dt * 12); if (k === 1) { this.x = o.x; this.y = o.y; } else { this.x += (o.x - this.x) * k; this.y += (o.y - this.y) * k; }
-    setStyle(this.el, 'transform', `translate3d(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px,0)`); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - f.me.x, z - f.me.z)));
+    const dx = v.x, dy = v.y * TILT, o = space.edge(this.o, me.x, me.y, dx, dy, half, label, tip), k = Number.isNaN(this.x) ? 1 : 1 - Math.exp(-f.dt * 12); if (k === 1) { this.x = o.x; this.y = o.y; } else { this.x += (o.x - this.x) * k; this.y += (o.y - this.y) * k; }
+    setClass(this.el, 'lbl-up', labelAbove(dx, dy)); setStyle(this.el, 'transform', `translate3d(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px,0)`); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - f.me.x, z - f.me.z)));
   }
 }
 interface Ping { b: Beacon; x: number; z: number; t: number }
 const PING_TIME = 6;
 export class Beacons implements HudPart {
   readonly el = h('div.beacons'); private partner = new Beacon('ally'); private goal = new Beacon('goal'); private pings: Ping[] = []; private seals: Beacon[] = [];
-  constructor(private ui: Ui) { this.el.append(this.partner.el, this.goal.el); }
+  constructor(private ui: Ui) { this.el.append(this.partner.el, this.goal.el); this.refresh(); }
+  refresh() { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; SIZE.half = rem * 1.45; SIZE.label = Math.max(15, rem * 1.05); SIZE.tip = rem * 2.35; }
   event(e: SimEvent, f: HudFrame) {
     if (e.type !== 'ping') return; let p = this.pings.find((x) => x.t <= 0); if (!p) { if (this.pings.length < 4) { p = { b: new Beacon('ping'), x: 0, z: 0, t: 0 }; this.el.append(p.b.el); this.pings.push(p); } else p = this.pings.reduce((m, x) => (x.t < m.t ? x : m)); }
     p.x = e.x; p.z = e.z; p.t = PING_TIME; p.b.glyph('ping' + e.playerId, iconSvg('ping'), roleColor(e.playerId === f.me.id)); p.b.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });

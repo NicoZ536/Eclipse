@@ -3,7 +3,7 @@ import { RESOURCE_NAME, type ResourceId } from '../../contracts/ids';
 import { buySanctuary, canAfford, exchange, exchangeable, exchangeYield, sanctuaryList, type SanctuaryEntry } from '../../meta/actions';
 import type { Ui, View } from '../core/ctx';
 import { h } from '../core/dom';
-import { num, short } from '../core/format';
+import { nbsp, num, short } from '../core/format';
 import { btn, slider } from '../core/widgets';
 import { engraved, icon } from '../icons/icon';
 import { constellation, leanAmount, links, skySvg } from './buildings/altar';
@@ -16,7 +16,7 @@ const sign = (e: SanctuaryEntry) => SIGN[e.def.id] ?? e.def.icon;
 export function sanctuaryPanel(ui: Ui, arg?: string): View {
   const { app } = ui; let picked: string | null = null, lit = { id: '', at: 0 }, from: ResourceId = 'gold', to: ResourceId = 'essence', share = 0.25;
   const altar = () => {
-    const p = app.profile, all = sanctuaryList(p), outer = all.filter((e) => !e.def.group), inner = all.filter((e) => e.def.group), at = constellation(outer.length, inner.length), net = links(outer.length, inner.length), cur = all.find((e) => e.def.id === picked);
+    const p = app.profile, all = sanctuaryList(p), outer = all.filter((e) => !e.def.group), inner = all.filter((e) => e.def.group), at = constellation(outer.length, inner.length), net = links(outer.length, inner.length), cur = all.find((e) => e.def.id === picked), bond = inner.find((e) => e.rank && e !== cur);
     const node = (e: SanctuaryEntry, s: { x: number; y: number }) => h('button.al-star', { type: 'button', 'data-fk': e.def.id, style: `left:${s.x.toFixed(2)}%;top:${s.y.toFixed(2)}%`, 'aria-pressed': String(e.def.id === picked), 'aria-label': `${e.def.name}, Rang ${e.rank} von ${e.def.maxRank}${e.blocked ? ', ' + e.blocked : ''}`,
       class: [e.def.group ? 'vow' : '', e.rank ? 'lit' : '', e.rank >= e.def.maxRank ? 'full' : '', e.blocked && e.rank < e.def.maxRank ? 'shut' : '', !e.blocked && e.cost && canAfford(p, e.cost) ? 'ripe' : '', lit.id === e.def.id && performance.now() - lit.at < 700 ? 'flare' : ''].join(' '), onclick: () => { ui.click(); picked = e.def.id; view.redraw(); } },
       h('span.al-orb', engraved(sign(e)), e.blocked && e.rank < e.def.maxRank ? h('i.al-lock', icon('lock')) : null), pips(e.rank, e.def.maxRank), h('b', e.def.name));
@@ -24,10 +24,13 @@ export function sanctuaryPanel(ui: Ui, arg?: string): View {
     const web = net.ring.map(([a, b]) => line(at.outer[a]!, at.outer[b]!, !!outer[a]!.rank && !!outer[b]!.rank)).join('') + net.vow.map(([a, b]) => line(at.inner[a]!, at.inner[b]!, false)).join('');
     const stage = h('div.al-stage', h('div.al-sky', { html: skySvg() }), h('div.al-web', { html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${web}</svg>` }), h('span.al-flame', engraved('sanctuary')), outer.map((e, i) => node(e, at.outer[i]!)), inner.map((e, i) => node(e, at.inner[i]!)));
     if (!cur) return split(stage, hush('sanctuary', 'Jeder Stern ist einer, der vor dir ging.', 'Wähle ein Licht. Was hier brennt, gilt für alle deine Wanderer.'), 'altar');
-    const max = cur.rank >= cur.def.maxRank, sworn = cur.def.group && inner.some((e) => e.rank && e !== cur);
+    const max = cur.rank >= cur.def.maxRank, sworn = cur.def.group ? bond : undefined;
     return split(stage, detail('al-' + cur.def.id, [h('div.al-head', h('span.al-orb', engraved(sign(cur))), h('div', h('h3', cur.def.name), h('p.dim', cur.def.group ? 'Gelübde. Nur eines kann dich binden.' : 'Gilt für alle deine Wanderer.'), pips(cur.rank, cur.def.maxRank, 'big'))),
-      h('dl.bl-steps', h('dt', cur.rank ? (cur.def.group ? 'Abgelegt' : `Rang ${cur.rank}`) : 'Jetzt'), h('dd', cur.current ?? 'Noch dunkel.'), cur.next ? [h('dt.next', cur.def.group ? 'Der Schwur' : `Rang ${cur.rank + 1}`), h('dd.next', cur.next)] : null), sworn ? h('p.bl-note', icon('warn'), 'Dein bisheriges Gelübde erlischt dabei ohne Ersatz.') : null],
-    actBar(ui, { label: max ? 'Vollendet' : cur.def.group ? 'Schwören' : cur.rank ? 'Verstärken' : 'Entzünden', icon: 'sanctuary', cost: cur.cost, block: cur.blocked, run: () => { if (ui.act(buySanctuary(cur.def.id), undefined, 'levelup').ok) { lit = { id: cur.def.id, at: performance.now() }; view.redraw(); } } })), 'altar');
+      h('dl.bl-steps', h('dt', cur.rank ? (cur.def.group ? 'Abgelegt' : `Rang ${cur.rank}`) : 'Jetzt'), h('dd', nbsp(cur.current ?? 'Noch dunkel.')), cur.next ? [h('dt.next', cur.def.group ? 'Der Schwur' : `Rang ${cur.rank + 1}`), h('dd.next', nbsp(cur.next))] : null), sworn ? h('p.bl-note', icon('warn'), `„${sworn.def.name}“ erlischt dabei ohne Ersatz.`) : null],
+    actBar(ui, { label: max ? 'Vollendet' : cur.def.group ? 'Schwören' : cur.rank ? 'Verstärken' : 'Entzünden', icon: 'sanctuary', cost: cur.cost, block: cur.blocked, run: async () => {
+      if (sworn && !(await ui.confirm({ title: 'Gelübde wechseln?', text: `Du schwörst „${cur.def.name}“.\n„${sworn.def.name}“ erlischt, und was es gekostet hat, kehrt nicht zurück.`, yes: 'Schwören', danger: true }))) return;
+      if (ui.act(buySanctuary(cur.def.id), undefined, 'levelup').ok) { lit = { id: cur.def.id, at: performance.now() }; view.redraw(); }
+    } })), 'altar');
   };
   const barter = () => {
     const p = app.profile, known = knownResources(p); if (from === to) to = known.find((r) => r !== from)!; const have = p.resources[from], amount = Math.max(have ? 1 : 0, Math.round(have * share));

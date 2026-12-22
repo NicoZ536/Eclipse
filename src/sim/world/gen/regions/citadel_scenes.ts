@@ -6,7 +6,7 @@ import type { PropKind } from '../../../../contracts/ids';
 import { TAU, clamp, dist, lerp, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
-import type { RoomCtx, Stage } from '../stage';
+import { Stage, type RoomCtx } from '../stage';
 import { wall } from './shared';
 
 const G = GROUND;
@@ -140,11 +140,13 @@ export function pulpit(p: Plan, l: GenLink): Pt | null {
   const m = out[out.length >> 1]!; for (const r of p.rooms) if (dist(r.x, r.z, m.x, m.z) < r.r + 10) return null;
   return p.links.some((k) => k !== l && touches(k, m, 13)) ? null : m;
 }
-/** Szenen auf freie Richtungen verteilen, `margin` Meter vor der echten Kante; vorn bleibt die Bühne offen. */
+/** So weit (rad) wenden sich seitliche Szenen der festen Kamera zu */
+const TURN = 0.5;
+/** Szenen auf freie Richtungen verteilen, `margin` Meter vor der echten Kante; vorn bleibt die Bühne offen. Seitliche Szenen drehen sich halb zum Betrachter. */
 export function stand(x: RoomCtx, margin: number, ...list: ((s: Stage) => void)[]) {
   let n = 0; for (const f of list) for (let a = x.spot(); ; a = x.spot()) {
     if (a === undefined || (n && Math.cos(a - BACK) < -0.55)) return; const d = Math.min(wall(x, a - 0.2), wall(x, a), wall(x, a + 0.2)) - margin; if (d < x.room.r * 0.5) continue;
-    f(x.at(a, d)); n++; break;
+    const s = x.at(a, d); f(new Stage(s.c, s.rng, s.x, s.z, s.rot + clamp(wrapAngle(BACK + Math.PI - s.rot), -TURN, TURN), s.roomId)); n++; break;
   }
 }
 
@@ -155,6 +157,7 @@ const FALLEN: Partial<Record<PropKind, PropKind>> = { statue: 'statue_broken', p
 export function pair(s: Stage, kind: PropKind | [PropKind, PropKind], lx: number, lz: number, rot = 0, o: PropOpts = {}): boolean {
   const [l, r0] = Array.isArray(kind) ? kind : [kind, kind], { rng } = s, lit = s.c.lights.length, a = s.put(l, -lx, lz, rot + rng.range(-0.08, 0.08), { variant: 0, ...o }); if (!a) return false;
   const r = (!Array.isArray(kind) && rng.chance(0.4) && FALLEN[r0]) || r0, q = { variant: 1, ...o, scale: (o.scale ?? 1) * rng.range(0.84, 1.04) };
+  if (r === 'statue_broken') q.variant = 0; // nur das Haupt liegt am Sockel: lange Trümmer lägen im Weg
   if (s.put(r, lx + rng.range(-0.05, 0.4), lz + rng.range(-0.4, 0.4), -rot + rng.range(-0.24, 0.24), q) || s.put(r, lx, lz, -rot, q)) return true;
   s.c.props.pop(); a.x = -999; s.c.lights.length = lit; return false; // auch aus dem Kollisionsraster heraus
 }
@@ -162,12 +165,12 @@ export function pair(s: Stage, kind: PropKind | [PropKind, PropKind], lx: number
 export function flank(x: RoomCtx, kind: PropKind | [PropKind, PropKind], d: number, side = 3.9, skip = 0.3, o: PropOpts = {}) { for (const e of mouths(x)) if (!x.rng.chance(skip)) pair(x.at(e, d), kind, side, 0, 0, o); }
 /** Kristallgruppe: ein großer, ein paar kleine, ein Licht */
 export const druse = (s: Stage, k = 1.3) => {
-  if (!s.put('crystal_violet', 0, 0, 0.3, { scale: k })) return; const f = (s.rng.chance(0.5) ? 1 : -1), low = { light: false } as const;
-  s.put('crystal_violet', f * 1.15, 0.25, 0.8, { ...low, scale: k * 0.62 }); s.put('crystal_violet', -f * 0.95, 0.5, 2, { ...low, scale: k * 0.46 }); s.put('crystal_violet', f * 1.95, 0.75, 1.4, { ...low, scale: k * 0.36 }); s.put('rubble', -f * 1.7, 0.3, 1, { scale: 0.6, collide: 0 });
+  if (!s.put('crystal_violet', 0, 0, 0.3, { scale: k })) return; const f = (s.rng.chance(0.5) ? 1 : -1), w = f * Math.max(0.9, k * 0.88), low = { light: false } as const;
+  s.put('crystal_violet', w * 1.15, 0.25, 0.8, { ...low, scale: k * 0.62 }); s.put('crystal_violet', -w * 0.95, 0.5, 2, { ...low, scale: k * 0.46 }); s.put('crystal_violet', w * 1.95, 0.75, 1.4, { ...low, scale: k * 0.36 }); s.put('rubble', -w * 1.8, 0.3, 1, { scale: 0.6, collide: 0 });
 };
 /** Schmückt den Rand: Kristalle hinten, Bruch in Häufchen ringsum, die Mitte bleibt leer. */
 export function fringe(x: RoomCtx, druses = 1, litter = 5, kinds: PropKind[] = ['rubble', 'rock', 'rubble', 'obsidian']) {
-  for (const a of free(x, druses + 2, 0.42, 0.9).slice(0, druses + 2)) if (druses > 0 && Math.cos(a - BACK) > 0.1) { const s = x.at(a + x.rng.range(-0.15, 0.15), wall(x, a) - 1); if (x.c.clear(s.x, s.z, 0.8)) { druse(s, x.rng.range(1, 1.5)); druses--; } }
+  for (const a of free(x, druses + 2, 0.42, 0.9).slice(0, druses + 2)) if (druses > 0 && Math.cos(a - BACK) > 0.1) { const s = x.at(a + x.rng.range(-0.15, 0.15), wall(x, a) - 1); if (x.c.clear(s.x, s.z, 0.8) && !x.c.props.some((p) => (p.kind === 'rift' || p.kind === 'eclipse_shard') && dist(p.x, p.z, s.x, s.z) < 4)) { druse(s, x.rng.range(1, 1.5)); druses--; } }
   for (let i = 0; i < litter; i++) { const a = x.rng.range(0, TAU); if (x.exits.some((e) => Math.abs(wrapAngle(e - a)) < 0.4)) continue; const s = x.at(a, wall(x, a) - 0.9); s.put(x.rng.pick(kinds), 0, 0, x.rng.range(0, 6), { scale: x.rng.range(0.6, 1) }); s.litter(['rubble', 'bones'], 2, 1.3, 0, 0.4, { collide: 0, scale: x.rng.range(0.4, 0.8) }); }
 }
 /** Vertäuung: ein Kettenpfeiler am Rand, der zweite auf einer Nachbarscholle dahinter */

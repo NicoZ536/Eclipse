@@ -11,7 +11,7 @@ export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments }> = {
     },
     again: {
       intro: ['Schon wieder kein Geruch, schon wieder ihr.', 'Ihr habt mich schlafen gelegt. Die Nacht hat mich geweckt.'],
-      phase2: ['Es ist so viel Platz in mir. Der Wald zieht ein.', 'Lauft. Ich kenne jeden Weg, ich habe sie alle verschluckt.'],
+      phase2: ['Es ist so viel Platz in mir. Der Wald zieht ein.', 'Dreht ruhig um. Hinter euch steht auch schon Wald.'],
       phase3: ['Einmal noch. Der Wald will sehen, ob ihr es ernst meint.'],
       death: ['Gut. Lasst mich liegen. Die Nacht findet mich früh genug.', 'Legt mich ins Moos. Dort schlägt es noch.'],
     },

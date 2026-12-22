@@ -17,7 +17,7 @@ const clearOf = (x: RoomCtx, t: number, g: number) => !x.exits.some((e) => Math.
 const fights: RoomModule[] = [
   { // Pupille aus Leere: der Kampf kreist um den Abgrund
     name: 'Das Blinde Auge', core: 4.4,
-    shape: (x) => { const r = x.room, a = x.rng.range(0.5, 1.1) + BACK; lay(x, C.both(floe(x, 0.94, 1.14), C.lens(r, r.r * 1.24, r.r * 0.86, a))); ways(x); C.tone(x, sdCircle(r.x, r.z, 7.6), G.stone, 1); x.c.block(C.lens(r, 4.7, 2.9, a), r, 6, SOLID.void, 0.5); for (const t of [0.4, 2.3, 4.4]) vein(x, a + t, 4.4, x.rng.range(7, 9.5)); C.apse(x, 0.9, 2.6); splits(x, 1, 2.4); x.c.light(r.x, r.z + 1, '#ffd58a', 20, 12, 0.6, 0.08); },
+    shape: (x) => { const r = x.room, a = x.rng.range(0.5, 1.1) + BACK; lay(x, C.both(floe(x, 0.94, 1.14), C.lens(r, r.r * 1.24, r.r * 0.86, a))); ways(x); C.tone(x, sdCircle(r.x, r.z, 7.6), G.stone, 1); x.c.block(C.lens(r, 4.7, 2.9, a), r, 6, SOLID.void, 0.5); x.c.tint(sdCircle(r.x, r.z, 1.5), r, 3, SOLID.ruin); /* Felsnadel, die den Splitter trägt */ for (const t of [0.4, 2.3, 4.4]) vein(x, a + t, 4.4, x.rng.range(7, 9.5)); C.apse(x, 0.9, 2.6); splits(x, 1, 2.4); x.c.light(r.x, r.z + 1, '#ffd58a', 20, 12, 0.6, 0.08); },
     dress: (x) => { x.mid().put('eclipse_shard', 0, 0, 0, { inSolid: true, scale: 1.4 }); stand(x, 3.2, S.monoliths, S.image, S.goneGate); fringe(x, 1); },
   },
   { // Regale stehen nur noch an der Rückwand; davor zwei Schreibplätze
@@ -25,19 +25,19 @@ const fights: RoomModule[] = [
     shape: (x) => { lay(x, floe(x, 0.98, 1.12)); C.apse(x, 1.25, 3); ways(x); plaza(x, x.room.r * 0.78); splits(x, 2, 2.6); },
     dress: (x) => {
       const a = x.spot()!, sh = (t: number, d: number) => { if (clearOf(x, t, 0.36)) x.at(t, d).put(x.rng.chance(0.12) ? 'candles' : 'bookshelf', 0, 0, x.rng.range(-0.06, 0.06)); };
-      for (let t = -1.3; t < 1.3; t += 0.16) if (x.rng.chance(0.84)) sh(BACK + t, wall(x, BACK + t) - 1); for (const t of [-0.5, -0.24, 0.3, 0.72]) sh(a + t, x.room.r * 0.62);
-      const s = x.at(a, x.room.r - 3.8); s.put('table', -1.4, 0, Math.PI / 2); s.put('table', 1.6, 0.3, 1.2); s.put('candles', -0.3, -0.7); s.put('rune_stone', 0.2, -1.7); stand(x, 3.6, S.scribes); fringe(x, 0, 5, ['rubble', 'crate', 'urn']);
+      for (let t = -1.3; t < 1.3; t += 0.16) if (x.rng.chance(0.84)) sh(BACK + t, wall(x, BACK + t) - 1);
+      const s = x.at(a, x.room.r - 3.8); for (const k of [-1, 1]) s.put('bookshelf', k * 3.6, -0.7, -k * 1.1); s.put('table', -1.4, 0, Math.PI / 2); s.put('table', 1.6, 0.3, 1.2); s.put('candles', -0.3, -0.7); s.put('rune_stone', 0.2, -1.7); stand(x, 3.6, S.scribes); fringe(x, 0, 5, ['rubble', 'crate', 'urn']);
     },
   },
   { // sechs Paare stehen Gericht über einen Riss
     name: 'Kreis der Zwölf Schatten', core: 1.9,
     shape: (x) => { lay(x, floe(x)); ways(x); plaza(x, x.room.r * 0.62); for (let i = 0; i < 5; i++) vein(x, i * 1.26 + x.rng.range(-0.3, 0.3), 1.6, x.rng.range(4, 7.5)); C.apse(x, 0.8, 2.4, SOLID.ruin); splits(x, 2); },
-    dress: (x) => { x.mid().put('rift', 0, 0, 0, { collide: 1.1, scale: 1.2 }); C.free(x, 6, 0.48, 0.62).forEach((t, i) => { const s = x.at(t, Math.min(wall(x, t) - 1.8, x.room.r * 0.92)); if (pair(s, 'monolith', 1.45, 0, 0.2, { scale: x.rng.range(0.78, 1.02) }) && i % 2 === 0) s.put(i % 4 ? 'skull_pile' : 'candles', 0.2, 1.4); }); fringe(x, 1, 4); },
+    dress: (x) => { x.mid().put('rift', 0, 0, 0, { collide: 1.1, scale: 1.2 }); C.free(x, 6, 0.48, 0.62).forEach((t, i) => { for (const m of [1.8, 1.4, 1.1]) { const s = x.at(t, Math.min(wall(x, t) - m, x.room.r * 0.95)); if (!pair(s, 'monolith', 1.45, 0, 0.2, { scale: x.rng.range(0.78, 1.02) })) continue; if (i % 2 === 0) s.put(i % 4 ? 'skull_pile' : 'candles', 0.2, 1.4); break; } }); fringe(x, 1, 4); },
   },
   { // die Scholle hängt nur noch an Ketten; ihre Nachbarn sind die Anker
     name: 'Vertäuung der Letzten Scholle', core: 2.7,
     shape: (x) => { lay(x, floe(x, 0.88, 1.24, 11)); ways(x); C.tone(x, C.crag(x.c, x.room, 4.6, 6), G.stone, 0.8); vein(x, x.spots[0]! + 0.3, x.room.r, 2.4); vein(x, x.spots[0]! + 3.5, 2.4, 7); splits(x, 3, 3.6); },
-    dress: (x) => { const m = x.mid(x.spots[0]!); m.put('rift', 0, 0, 0, { scale: 1.3 }); pair(m, 'chain_pillar', 1.8, 0, Math.PI / 2); for (const t of C.free(x, 5, 0.4, 0.62)) if (Math.cos(t - BACK) > -0.2) C.moor(x, t); stand(x, 3.6, S.prison, S.boundRift); fringe(x, 1, 6, ['rubble', 'obsidian', 'rock']); },
+    dress: (x) => { const m = x.mid(x.spots[0]!); m.put('rift', 0, 0, 0, { scale: 1.3 }); pair(m, 'chain_pillar', 1.8, 0, Math.PI / 2, { variant: 1 }); /* gestutzt: in der Mitte steht nichts Hohes */ for (const t of C.free(x, 5, 0.4, 0.62)) if (Math.cos(t - BACK) > -0.2) C.moor(x, t); stand(x, 3.6, S.prison, S.boundRift); fringe(x, 1, 6, ['rubble', 'obsidian', 'rock']); },
   },
   { // eine Hälfte wächst als Kristall, in der anderen hat jemand Laternen aufgestellt
     name: 'Garten der Zwei Lichter',
@@ -47,15 +47,15 @@ const fights: RoomModule[] = [
   },
   { // eine Umlaufbahn im Boden, Steine als Gestirne, in der Mitte der Zeiger
     name: 'Sternwarte ohne Himmel', core: 1.8,
-    shape: (x) => { const r = x.room, o = x.rng.range(0, 6); lay(x, floe(x, 0.98, 1.1)); C.apse(x, 1.1, 2.6); ways(x); plaza(x, 4); for (const [half, g] of [[1.7, G.dirt], [0.95, G.tile]] as const) C.tone(x, C.arc(r, 7.7, half, (t) => { const q = wrapAngle(t - o); return Math.abs(q) < 0.4 || (q > 1.9 && q < 2.3); }), g); ways(x, 1.4); vein(x, o, 2.6, 8); splits(x, 1); },
-    dress: (x) => { const o = x.rng.range(0, 6); x.mid(o).put('obelisk', 0, 0, 0, { scale: 1.5 }); for (const [t, k] of [[0, 1.2], [1.5, 0.8], [2.4, 1], [4.4, 0.7]] as const) x.at(o + t, 7.6).put('rune_stone', 0, 0, 0, { scale: k }); stand(x, 3.2, S.scribes, S.goneGate, S.monoliths); fringe(x, 1); },
+    shape: (x) => { const r = x.room, o = x.rng.range(0, 6); lay(x, floe(x, 0.98, 1.1)); C.apse(x, 1.1, 2.6); ways(x, 1.4); /* Zifferblatt: ruhige Kruste, ein Plattenring, ein Zeiger; die Wege münden in den Ring */ C.tone(x, sdCircle(r.x, r.z, 9.6), G.dirt, 0.6); C.tone(x, C.arc(r, 7.6, 1.05, (t) => { const q = wrapAngle(t - o); return Math.abs(q) < 0.3 || (q > 1.9 && q < 2.1); }), G.tile); const h = polar(r, o + 2.6, 4); C.tone(x, sdBox(h.x, h.z, 0.8, 4, o + 2.6), G.tile); plaza(x, 3); vein(x, o, 2.6, 8); splits(x, 1); },
+    dress: (x) => { const o = x.rng.range(0, 6); x.mid(o).put('obelisk', 0, 0, 0, { scale: 1.05, variant: 0 }); for (const [t, k] of [[0, 1.2], [1.5, 0.8], [2.4, 1], [4.4, 0.7]] as const) x.at(o + t, 7.6).put('rune_stone', 0, 0, 0, { scale: k }); stand(x, 3.2, S.scribes, S.goneGate, S.monoliths); fringe(x, 1); },
   },
   { // Längssaal: hinten stehen die Säulen, vorn liegt ihr zerbrochenes Spiegelbild
     name: 'Saal der Spiegelbilder',
     shape: (x) => { const r = x.room, a = hall(x), bar = (hw: number, k: number, g: number, q: number) => C.tone(x, sdBox(r.x, r.z, hw, r.r * k, a), g, q); lay(x, sdBox(r.x, r.z, r.r * 0.92, r.r * 1.08, a, 4), G.dirt, 1.3); C.apse(x, 1, 2.6); ways(x); bar(r.r * 0.92 - 3.4, 0.94, G.stone, 1); bar(r.r * 0.92 - 5, 0.84, G.tile, 0.7); const s = x.mid(a), k = s.w(1.6, 0); vein(x, Math.atan2(k.x - r.x, k.z - r.z), r.r, 1.5); splits(x, 2, 2.8); },
     dress: (x) => {
       const m = x.mid(hall(x)), hw = x.room.r * 0.92 - 1.9; for (const z of [-9, -6, -3, 0, 3, 6, 9]) { const j = x.rng.range(-0.35, 0.35); if (x.rng.chance(0.88)) m.put('pillar', -hw, z + j, 0, { scale: x.rng.range(0.95, 1.15) }); if (x.rng.chance(0.75)) m.put('pillar_broken', hw, z - j, 0, { scale: x.rng.range(0.8, 1.1) }); }
-      stand(x, 2.6, S.image, S.image); m.litter(['rubble'], 7, 3, hw - 1, 2, FLAT); fringe(x, 1, 4);
+      const ax = hall(x); C.free(x, 9, 0.42, 0.45).filter((t) => Math.abs(Math.cos(t - ax)) > 0.8).slice(0, 2).forEach((t) => S.image(x.at(t, wall(x, t) - 3))); m.litter(['rubble'], 7, 3, hw - 1, 2, FLAT); fringe(x, 1, 4);
     },
   },
   { // hier endete die letzte Fahrt derer, die vor uns kamen
@@ -66,11 +66,13 @@ const fights: RoomModule[] = [
   { // zwei verwachsene Schollen: hier sollen die Zwei erwacht sein
     name: 'Wiege der Zwei',
     shape: (x) => { const r = x.room, m = x.mid(C.quiet(x)), p = [-1, 1].map((k) => m.w(0, k * r.r * 0.52)) as [Pt, Pt]; lay(x, C.both(floe(x, 0.84, 0.94), C.crag(x.c, p[0], r.r * 0.66, r.r * 0.78), C.crag(x.c, p[1], r.r * 0.6, r.r * 0.74))); ways(x); p.forEach((q, i) => { C.tone(x, C.crag(x.c, q, 4.2 - i * 0.6, 5.4 - i), G.stone, 0.9); C.tone(x, C.crag(x.c, q, 2.6 - i * 0.9, 3.4 - i), G.tile, 0.5); }); const e = m.w(1, 0); vein(x, Math.atan2(e.x - r.x, e.z - r.z), r.r, -r.r * 0.5, 0.7); splits(x, 1); },
-    dress: (x) => { const q = C.quiet(x), two = [q, q + Math.PI].sort((a, b) => Math.cos(b - BACK) - Math.cos(a - BACK)); two.forEach((t, i) => { const s = x.at(t, wall(x, t) - 2.4); s.put('coffin', 0.2, 0, Math.PI / 2 + i * 0.3, { variant: i * 2 }); s.put(i ? 'statue_broken' : 'statue', 0, -1.6, i * 0.3, { scale: 1.15 }); s.put('candles', -1.7, 0.1); if (!i) { C.druse(s.sub(2.8, -0.7), 1.3); s.put('crystal_violet', -2.7, -0.9, 1, { scale: 0.7, light: false }); } });
+    dress: (x) => { const q = C.quiet(x), two = [q, q + Math.PI].sort((a, b) => Math.cos(b - BACK) - Math.cos(a - BACK)); two.forEach((t, i) => { const s = x.at(t, wall(x, t) - 3.1); s.put('coffin', 0.2, 0.3, Math.PI / 2 + i * 0.3, { variant: i * 2 }); s.put(i ? 'statue_broken' : 'statue', 0, -1.6, i * 0.3, { scale: 1.15 }); s.put('candles', -1.7, 0.1); if (!i) { C.druse(s.sub(3.4, -0.9), 1.3); s.put('crystal_violet', -2.9, -1.1, 1, { scale: 0.7, light: false }); } });
       C.free(x, 6, 0.55, 0.9).filter((t) => Math.min(Math.abs(wrapAngle(t - q)), Math.abs(wrapAngle(t - q - Math.PI))) > 0.75).slice(0, 2).forEach((t, i) => (i ? S.monoliths : S.reaching)(x.at(t, wall(x, t) - 3.2))); fringe(x, 0, 5); },
   },
 ];
 const FLAT = { collide: 0 } as const;
+/** Torbögen nur über Zugängen, die im Bild hinten liegen: seitlich gesehen wären sie bloß Pfeiler vor dem Weg */
+const gates = (x: RoomCtx) => { for (const e of C.mouths(x)) if (Math.cos(e - BACK) > 0.55) gateway(x.at(e, x.room.r - 0.4)); };
 /** Achse eines Längssaals, seine linke Seite liegt im Bild hinten */
 const hall = (x: RoomCtx) => { const a = C.quiet(x) + Math.PI / 2; return Math.cos(a - Math.PI / 2 - BACK) > 0 ? a : a + Math.PI; };
 
@@ -83,7 +85,7 @@ const keys: RoomModule[] = [
   { // Prozessionsweg zu zwei Sitzen, die niemand haben wollte
     name: 'Halle der Abgelehnten Throne',
     shape: (x) => { const a = x.spots[0]!, r = x.room; lay(x, floe(x, 0.98, 1.12)); C.apse(x, 1.1, 3.6); ways(x); plaza(x, 5.4); const p = polar(r, a, r.r * 0.4); C.tone(x, sdBox(p.x, p.z, 2.4, r.r * 0.46, a), G.stone, 0.8); C.tone(x, sdBox(p.x, p.z, 1.3, r.r * 0.42, a), G.tile, 0.5); splits(x, 2); },
-    dress: (x) => { const a = x.spot()!, r = x.room.r, m = x.mid(a + Math.PI); S.thrones(x.at(a, r - 4.6)); m.put('statue', -4.6, -7.2, Math.PI / 2); m.put('statue', 4.9, -6.8, -Math.PI / 2); m.put('statue_broken', -4.9, -4.2, 1.2); m.put('rubble', 4.7, -3.9, 0, { scale: 0.8 }); C.flank(x, 'pillar', r - 1.6, 4.1, 0.15); for (const e of C.mouths(x)) gateway(x.at(e, r - 0.4)); stand(x, 3.2, S.image, S.reliquary); fringe(x, 1); },
+    dress: (x) => { const a = x.spot()!, r = x.room.r, m = x.mid(a + Math.PI); S.thrones(x.at(a, r - 4.6)); m.put('statue', -4.9, -5.4, Math.PI / 2); m.put('statue', 5.1, -5.1, -Math.PI / 2); m.put('statue_broken', -5.6, -2.6, 1.2, { variant: 0 }); m.put('rubble', 5.4, -2.4, 0, { scale: 0.8 }); C.flank(x, 'pillar', r - 1.6, 4.1, 0.15); gates(x); stand(x, 3.2, S.image, S.reliquary); fringe(x, 1); },
   },
   { // eine kleine Sonne, an Ketten gelegt; ihr Siegel hat sich in den Boden gebrannt
     name: 'Die Gefesselte Sonne', core: 3,
@@ -97,7 +99,7 @@ const keys: RoomModule[] = [
 const lids = (r: GenRoom, a: number) => C.both(sdCircle(r.x, r.z, r.r), C.lens(r, r.r * C.EYE, r.r * 0.9, a + Math.PI / 2));
 const boss: RoomModule = {
   name: 'Das Auge, das nicht blinzelt',
-  shape: (x) => { const r = x.room.r, a = C.eyeAxis(x.plan); lay(x, C.both(floe(x, 0.98, 1.1, 15), lids(x.room, a)), G.dirt, 0.7); C.tone(x, C.crag(x.c, x.room, r * 0.8, r * 0.92, 17), G.stone, 1.1); ways(x, 2.4); C.seal(x, 4.6, r * 0.66, 13); splits(x, 3, 3, [a, a + Math.PI]); },
+  shape: (x) => { const r = x.room.r, a = C.eyeAxis(x.plan); lay(x, C.both(floe(x, 0.98, 1.1, 15), lids(x.room, a)), G.dirt, 0.7); C.tone(x, C.crag(x.c, x.room, r * 0.8, r * 0.92, 17), G.stone, 1.1); ways(x, 2.4); /* Scheibe und Strahlen zeichnet der Bossboden selbst: hier nur ruhiger Grund, die dunkle Mitte und ein Ring darum */ C.tone(x, sdCircle(x.room.x, x.room.z, r * 0.64), G.dirt); C.tone(x, C.arc(x.room, r * 0.71, 0.9, (t) => Math.abs(wrapAngle(t - a - 0.9)) < 0.16 || Math.abs(wrapAngle(t - a + 2)) < 0.1), G.tile); C.tone(x, sdCircle(x.room.x, x.room.z, r * 0.265), G.corrupted); splits(x, 3, 3, [a, a + Math.PI]); },
   dress: (x) => {
     const { c } = x, r = x.room.r, a = C.eyeAxis(x.plan);
     // In den Augenwinkeln stehen die Zwei und sehen einander an; wer im Bild vorn stünde, ist gestürzt.
@@ -105,7 +107,7 @@ const boss: RoomModule = {
     for (let i = 0; i < 11; i++) {
       const t = a + ((i + 0.5) / 11) * TAU + x.rng.range(-0.08, 0.08), s = x.at(t, Math.min(wall(x, t), r * 1.04) - 1.6); if (!clearOf(x, t, 0.34)) continue; const back = Math.cos(t - BACK);
       if (back < -0.3) { s.put('rubble', 0, 0.2); s.put('candles', 1.3, 0.3, 0, { light: false }); continue; }
-      if (i % 3 === 2) C.moor(x, t); else if (pair(s, 'monolith', 1.7, 0, 0.18, { scale: x.rng.range(0.9, 1.2) })) { s.put('candles', 0.2, 0.3, 0, i % 2 ? {} : { light: false }); if (i % 2) s.put('rift', 0, -2.4, 0, { inSolid: true }); }
+      if (i % 3 === 2) C.moor(x, t); else if (pair(s, 'monolith', 1.7, 0, 0.18, { scale: x.rng.range(0.9, 1.2) })) { s.put('candles', 0.2, 0.3, 0, i % 2 ? {} : { light: false }); }
     }
     fringe(x, 1, 6);
   },
@@ -185,12 +187,12 @@ export const citadel: RegionGen = {
     const m = pulpits.get(l); if (m) { const own = (sd: (x: number, z: number) => number, g: number) => c.paint(sd, m, 7, g, 0.6); c.carve(C.crag(c, m, 4.7, 6.2, 10), m, 8, G.dirt, 0.4); own(C.crag(c, m, 3.6, 4.6), G.stone); own(C.crag(c, m, 2.2, 3), G.tile); }
   },
   start: {
-    name: 'Schwelle ohne Schatten', shape: (x) => { lay(x, floe(x, 0.98, 1.16)); C.apse(x, 1, 3); ways(x, 2); plaza(x, 6.4); vein(x, x.spots[0]!, x.room.r + 1, x.room.r - 3.4); splits(x, 2, 2.4); },
-    dress: (x) => { const r = x.room.r, b = x.at(x.spots[0]!, r - 1.4); for (const e of C.mouths(x)) gateway(x.at(e, r - 0.4)); b.put('statue', -1.7, 0, 0.05, { scale: 1.1 }); b.put('statue_broken', 1.8, -0.2, -0.3); b.put('rift', 0, -2.2, 0, { inSolid: true }); b.put('candles', -3, 0.4); b.put('candles', 2.7, 0.7, 0, { light: false }); C.flank(x, ['pillar', 'pillar_broken'], r - 1.5, 3.8, 0); const t = x.spots[1]; if (t !== undefined) pair(x.at(t, r - 1.5), 'gravestone', 0.8, 0); fringe(x, 2, 6, ['rubble', 'urn', 'pillar_broken']); },
+    name: 'Schwelle ohne Schatten', shape: (x) => { const n = polar(x.room, C.rearmost(x, 0.5), 5.4); lay(x, C.both(floe(x, 0.98, 1.16), C.crag(x.c, n, 5, 5.8))); C.apse(x, 1, 3); ways(x, 2); plaza(x, 6.4); vein(x, x.spots[0]!, x.room.r + 1, x.room.r - 3.4); splits(x, 2, 2.4); },
+    dress: (x) => { const r = x.room.r, q = C.rearmost(x, 0.5), b = x.at(q, wall(x, q) - 1.7); gates(x); for (const m of [2, 1.7, 1.4, 1.1, 0.9]) if (pair(x.at(q, wall(x, q) - m), ['statue', 'statue_broken'], 1.75, 0, 0.12)) break; b.put('rift', 0, 0, 0, { scale: 0.8 }); b.put('candles', -3, 0.4); b.put('candles', 2.7, 0.7, 0, { light: false }); C.flank(x, ['pillar', 'pillar_broken'], r - 1.5, 3.8, 0); const t = x.spots[1]; if (t !== undefined) pair(x.at(t, r - 1.5), 'gravestone', 0.8, 0); fringe(x, 1, 6, ['rubble', 'urn', 'pillar_broken']); },
   },
   camp: {
     name: 'Rast im Windschatten der Welt', shape: (x) => { lay(x, floe(x, 0.96, 1.16)); C.apse(x, 1.3, 3.4, SOLID.cliff); ways(x, 1.6); x.mid().paint(4.6, G.ash, 1.4); splits(x, 1, 2.2); },
-    dress: (x) => { stand(x, 2.7, S.expedition, S.sleepers); C.flank(x, 'lantern', x.room.r - 1.2, 3.4, 0.25); fringe(x, 1, 5, ['rubble', 'crate', 'rock']); },
+    dress: (x) => { stand(x, 3.2, S.expedition, S.sleepers); C.flank(x, 'lantern', x.room.r - 1.2, 3.4, 0.25); fringe(x, 0, 5, ['rubble', 'crate', 'rock']); },
   },
   secret: {
     name: 'Kammer der Ersten Erinnerung', shape: (x) => { lay(x, floe(x, 1, 1.26, 9)); C.apse(x, 1.2, 2.2); plaza(x, 3.8); vein(x, x.exits[0]!, x.room.r * 1.1, 1.5); },
@@ -203,12 +205,12 @@ export const citadel: RegionGen = {
     if (l.kind === 'main' && i % 5 === 2 && side > 0 && out(half + 2, 0)) { const q = s.w(half + 1.6, 0); c.light(q.x, q.z, '#ffd58a', 9, 9, 0.3, 0.06); }
   },
   finish(c, p) {
-    const calm = new Set(p.rooms.filter((r) => r === p.boss || r.name === 'Die Gefesselte Sonne').map((r) => r.id + 1)); // Bodensiegel bleiben sauber
+    const calm = new Set(p.rooms.filter((r) => r === p.boss || r.name === 'Die Gefesselte Sonne' || r.name === 'Sternwarte ohne Himmel').map((r) => r.id + 1)); // Bodensiegel bleiben sauber
     for (const l of p.links) {
       (ledges.get(l) ?? []).forEach((q, i) => { const s = new Stage(c, c.rng, q.x, q.z, q.rot); if (!q.back) s.litter(['rubble', 'rock'], 3, 1.2, 0, -0.3, { scale: 0.7 }); else if (i % 2 === (l.kind === 'main' ? 0 : 1)) { s.put('chain_pillar', 0, -0.4); s.litter(['rubble'], 2, 1.5, 0, 0, FLAT); } else C.druse(s.sub(0, -0.5), 1); });
       // Auf jeder Kanzel stehen zwei Gestalten einander gegenüber, dazwischen führt der Weg hindurch
       const m = pulpits.get(l); if (!m) continue; const n = l.pts.indexOf(m), a = l.pts[n - 1]!, b = l.pts[n + 1]!, s = new Stage(c, c.rng, m.x, m.z, Math.atan2(b.x - a.x, b.z - a.z));
-      for (const lz of [0, 0.6, -0.6, 1.2, -1.2]) if (pair(s, 'statue', l.width / 2 + 0.4, lz, Math.PI / 2)) break; s.litter(['rubble'], 3, 4.4, 0, 0, FLAT);
+      for (const lz of [0, 0.6, -0.6, 1.2, -1.2]) if (pair(s, 'statue', l.width / 2 + 0.4, lz, Math.PI / 2)) break; s.litter(['rubble'], 3, 4.4, 0, 0, { ...FLAT, scale: 0.55 });
     }
     focus(c, p, G.dirt, (r) => (r.slot === 'secret' ? { kind: 'statue', size: 0.8, scale: 1.4 } : r.id % 2 ? { kind: 'monolith', size: 1.1, scale: 1.1 } : { kind: 'obelisk', size: 0.7, scale: 1.5 })); lowFront(c);
     for (let z = 3; z < c.h - 3; z++) for (let x = 3; x < c.w - 3; x++) {
@@ -222,10 +224,5 @@ export const citadel: RegionGen = {
     // Eingeschlossene Löcher zwischen Mauer und Scholle mit Schutt füllen, sonst wirken sie wie Pixelfehler
     for (let z = 4; z < c.h - 4; z++) for (let x = 4; x < c.w - 4; x++) { const i = z * c.w + x, shut = (d: number) => c.fill[i + d] !== SOLID.void || c.fill[i + 2 * d] !== SOLID.void; if (c.fill[i] === SOLID.void && c.solid[i] && shut(1) && shut(-1) && shut(c.w) && shut(-c.w)) c.fill[i] = SOLID.ruin; }
     scatter(c, 3.4, 0.3, 7, 43, ['rubble', 'rubble', 'bones'], (g) => g === G.ash, [0.4, 0.8]);
-    // Splitter, die neben den Schollen in der Leere treiben
-    for (let z = 6; z < c.h - 6; z += 7) for (let x = 6; x < c.w - 6; x += 7) {
-      const q = { x: x + c.rng.range(0, 6), z: z + c.rng.range(0, 6) }, i = c.idx(q.x, q.z); if (!c.solid[i] || c.fill[i] !== SOLID.void || !c.rng.chance(0.4)) continue;
-      const d = C.gap(p, q.x, q.z); if (d > 2.5 && d < 6) c.prop(c.rng.pick(['rock', 'rock_large', 'rubble', 'obsidian']), q.x, q.z, { inSolid: true, scale: c.rng.range(0.6, 1.1) });
-    }
   },
 };

@@ -26,13 +26,13 @@ const spell = { telegraph: null, anim: 'cast' as const, move: 0, recover: 0.6 };
 export function chargeTick(hit: { dmg: number; width: number; knockback: number; heavy?: boolean; stunOnWall?: number }): NonNullable<AbilityDef['onTick']> {
   return ({ w, a, def, aim }, t, dt) => {
     const m = a.mem, now = w.state.time;
-    if (!(t > (m.chargeT ?? Infinity)) || now > m.chargeNow + 0.1) { m.chargeSeen = []; m.chargeX = a.x; m.chargeZ = a.z; m.chargeStill = 0; m.chargeRun = 0; }
+    if (!(t > (m.chargeT ?? Infinity)) || now > m.chargeNow + 0.1) { m.chargeSeen = []; m.chargeHit = []; m.chargeX = a.x; m.chargeZ = a.z; m.chargeStill = 0; m.chargeRun = 0; }
     m.chargeT = t; m.chargeNow = now; const moved = Math.hypot(a.x - m.chargeX, a.z - m.chargeZ); m.chargeRun += moved;
     // Die Warnfläche ist ein Versprechen: Nach der angekündigten Strecke ist Schluss, auch wenn Kälte die Aktion dehnt.
     if (m.chargeRun >= def.lunge! && a.action) { a.vx = a.vz = 0; a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; return; }
     for (const b of w.enemiesOf(a, a.x + Math.sin(aim) * a.radius * 0.6, a.z + Math.cos(aim) * a.radius * 0.6, hit.width)) {
       if (m.chargeSeen.includes(b.id)) continue; m.chargeSeen.push(b.id);
-      w.damage(a, b, { amount: hit.dmg, element: def.element, heavy: hit.heavy ?? true, knockback: hit.knockback, unblockable: def.unblockable, tags: def.tags });
+      const dealt = w.damage(a, b, { amount: hit.dmg, element: def.element, heavy: hit.heavy ?? true, knockback: hit.knockback, unblockable: def.unblockable, tags: def.tags }); if (dealt > 0) m.chargeHit.push(b.id);
     }
     if (t > dt * 2.5 && moved < (def.lunge! / def.active) * dt * 0.3) m.chargeStill++; else m.chargeStill = 0;
     m.chargeX = a.x; m.chargeZ = a.z;
