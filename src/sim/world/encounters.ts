@@ -55,7 +55,7 @@ export function eliteMods(w: World, depth: number): EliteModId[] {
   const n = Math.min(3, 1 + (w.rng.chance(depth * 0.5) ? 1 : 0) + (d === 'nightmare' || d === 'eclipse' ? 1 : 0)); return w.rng.shuffle([...all]).slice(0, n);
 }
 /** Budget einer Welle: wächst mit der Tiefe; zu zweit kommen mehr Gegner. */
-export const waveBudget = (w: World, depth: number, k = 1) => (5 + depth * 6) * (w.players.length > 1 ? 1.3 : 1) * k;
+export const waveBudget = (w: World, depth: number, k = 1) => (6 + depth * 8) * (w.players.length > 1 ? 1.3 : 1) * k;
 
 // ---------------------------------------------------------------- Ablauf
 export function startFight(w: World, roomId: number, o: FightOpts): Fight {

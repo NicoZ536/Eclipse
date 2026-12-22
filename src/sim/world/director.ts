@@ -64,7 +64,7 @@ function triggerRooms(w: World) {
     const ambush = !locked && r.depth > 0.2 && w.mem.lastKind !== 'ambush' && hash(w, r.id) < 0.45;
     if (locked || ambush ? !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -r.r * 0.45)) : !near(w, r, 15)) continue;
     const kind = locked ? 'arena' : ambush ? 'ambush' : 'guard', first = w.state.run.cleared.length === 0, waves = [compose(w, waveBudget(w, r.depth, first ? 0.75 : 1), r.depth, !first && r.depth > 0.4 && w.rng.chance(0.4) ? 1 : 0)];
-    if (locked || r.depth > 0.3 || w.rng.chance(0.4)) waves.push(compose(w, waveBudget(w, r.depth, 0.75), r.depth)); if (locked && r.depth > 0.55) waves.push(compose(w, waveBudget(w, r.depth, 0.6), r.depth, 1));
+    if (!first || locked) waves.push(compose(w, waveBudget(w, r.depth, 0.8), r.depth)); if (locked) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth, r.depth > 0.5 ? 1 : 0));
     w.mem.lastKind = kind; if (ambush) { w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Hinterhalt!', 'bad'); }
     startFight(w, r.id, { kind, waves, lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Der Kampf hallt nach' }); healOrb(w, r.x, r.z, 0.15); } });
   }
@@ -74,7 +74,7 @@ const near = (w: World, r: MapRoom, pad: number) => w.players.some((p) => inRoom
 const hash = (w: World, id: number) => ((w.state.spec.seed * 31 + id * 7919) % 997) / 997;
 
 function keyFight(w: World, r: MapRoom) {
-  const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 1.15), r.depth, w.players.length > 1 ? 2 : 1)];
+  const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 1.15), r.depth, w.players.length > 1 ? 2 : 1)];
   startFight(w, r.id, {
     kind: 'key', lock: true, waves,
     onDone: () => {
