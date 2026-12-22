@@ -43,7 +43,7 @@ describe('Boss: Karhaz, der Aschefürst', () => {
   });
 
   for (const companion of [true, false]) it(`Weißglut: gebrochener Glutschild öffnet ein großes Zeitfenster (${companion ? 'zu zweit' : 'allein'})`, () => {
-    const { w, p, b } = duel(2, { companion, hp: 1e6 }); expect(until(w, 15, () => forging(b))).toBe(true); expect(b.shield / b.stats.maxHp).toBeCloseTo(companion ? 0.07 : 0.055, 2); expect(Math.hypot(b.x - w.map.arena!.x, b.z - w.map.arena!.z)).toBeLessThan(1.6);
+    const { w, p, b } = duel(2, { companion, hp: 1e6 }); expect(until(w, 15, () => forging(b))).toBe(true); expect(b.shield / b.stats.maxHp).toBeCloseTo(companion ? 0.07 : 0.047, 2); expect(Math.hypot(b.x - w.map.arena!.x, b.z - w.map.arena!.z)).toBeLessThan(1.6);
     const hp = b.hp; run(w, 2); w.damage(p, b, { amount: b.shield + 1, flat: true, element: 'spirit', canCrit: false }); run(w, 0.1);
     expect(b.action?.id).toBe('stagger'); expect(b.hp).toBeGreaterThan(hp - b.stats.maxHp * 0.06); run(w, 6); expect(b.action?.id).toBe('stagger'); expect(b.mem.taken).toBe(1.3); expect(w.has(b, 'enrage')).toBe(false); run(w, 2); expect(b.action?.id).not.toBe('stagger'); expect(b.shield).toBe(0);
   });

@@ -19,7 +19,10 @@ describe('KI: Begleiter', () => {
   });
   it('belebt den gefallenen Spieler wieder', () => { for (const id of COMPANION_IDS) { const { w, p, c } = duo(id); c.x = 47; w.damage(null, p, { amount: 1e6, flat: true, element: 'physical' }); expect(p.downed).toBe(true); expect(run(w, 9).some((e) => e.type === 'revived' && e.actorId === p.id && e.byId === c.id), id).toBe(true); } });
   it('verlässt angekündigte Flächen rechtzeitig, auch wenn der Spieler im Weg steht', () => {
-    const fails: string[] = []; for (let seed = 1; seed <= 20; seed++) for (const i of [seed % 12, (seed * 5 + 3) % 12, (seed * 7 + 6) % 12]) { const { w, c } = duo(COMPANION_IDS[i % 4]!, 16, seed), e = w.spawnEnemy('lost', 40, 24); e.stats.moveSpeed = 0; run(w, 0.5 + i * 0.1); const h = c.hp; area(w, e, { x: c.x + (i % 3) * 0.4, z: c.z, shape: { k: 'circle', r: 2.4 }, look: 't', element: 'fire', arm: 1, dmg: 2 }); run(w, 1.3); if (c.hp < h - 1) fails.push(`${seed}/${i}`); } expect(fails).toEqual([]);
+    const fails: string[] = []; for (let seed = 1; seed <= 20; seed++) {
+      const { w, p, c: first } = duo(COMPANION_IDS[seed % 4]!, 16, seed), e = w.spawnEnemy('lost', 40, 24), at = { x: p.x, z: p.z }; e.stats.moveSpeed = 0; let c = first;
+      for (let i = 0; i < 6; i++) { if (i) { w.removeActor(c.id); p.x = at.x; p.z = at.z; c = w.addCompanion(p.id, COMPANION_IDS[(seed + i) % 4]!, 5); } run(w, 0.5 + i * 0.2); const h = c.hp; area(w, e, { x: c.x + (i % 3) * 0.4, z: c.z, shape: { k: 'circle', r: 2.4 }, look: 't', element: 'fire', arm: 1, dmg: 2 }); run(w, 1.3); if (c.hp < h - 1) fails.push(`${seed}/${i}`); }
+    } expect(fails).toEqual([]);
     // Spieler genau zwischen Begleiter und jeder Himmelsrichtung
     const { w, p, c } = duo('c_arcanist'), e = w.spawnEnemy('lost', 40, 21); e.stats.moveSpeed = 0;
     for (let k = 0; k < 16; k++) { const an = (k / 16) * Math.PI * 2; run(w, 2.5); c.x = 40; c.z = 35; c.action = null; c.stamina = 100; p.x = 40 + Math.sin(an) * 0.95; p.z = 35 + Math.cos(an) * 0.95; const h = (c.hp = c.stats.maxHp); area(w, e, { x: c.x, z: c.z, shape: { k: 'circle', r: 2.4 }, look: 't', element: 'fire', arm: 1, dmg: 2 }); run(w, 1.3); expect(c.hp, `Richtung ${k}`).toBeGreaterThanOrEqual(h - 1); }

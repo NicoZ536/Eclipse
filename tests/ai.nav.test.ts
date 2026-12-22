@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import './helpers';
 import { arenaWorld, hero } from './ai.bot';
 import { cpuMs, run, world } from './helpers';
-import { navOf } from '../src/sim/ai/nav';
+import { Nav, navOf } from '../src/sim/ai/nav';
 import { dist } from '../src/core/math';
 import { integrate } from '../src/sim/movement';
 import type { World } from '../src/sim/World';
@@ -24,7 +24,7 @@ describe('KI: Wegfindung', () => {
   it('lässt mittlere Gegner durch zwei Meter breite Türen, nicht durch ein Meter breite', () => { const n = navOf(setup(34, 36).w), m = navOf(setup(34, 35).w); expect(n.pathLength(32, 30, 46, 35, 0.6)).toBeLessThan(30); expect(m.pathLength(32, 30, 46, 35, 0.6)).toBe(Infinity); });
   it('sucht den Umweg, statt gegen eine nahe Wand zu drücken', () => { const { w } = setup(45, 49), p = navOf(w).waypoint(39.3, 35.5, 44, 35.5, 0.45)!; expect(p.x).toBeLessThan(40); expect(p.z).toBeGreaterThan(36); });
   it('verkeilt sich nicht zwischen Requisiten', () => {
-    let stuck = 0; for (let s = 0; s < 40; s++) { const w = arenaWorld({ r: 16, seed: s + 1 }); for (let i = 0; i < 70; i++) w.map.props.push({ kind: 'rock', x: w.rng.range(28, 52), z: w.rng.range(24, 46), rot: 0, scale: 1, variant: 0, collide: w.rng.range(0.3, 0.8) }); const n = navOf(w), from = w.freeSpot(30, 30, 0.45), to = w.freeSpot(50, 42, 0.45); if (n.pathLength(from.x, from.z, to.x, to.z, 0.45) === Infinity) continue;
+    let stuck = 0; const w = arenaWorld({ r: 16 }), clean = w.map; for (let s = 0; s < 40; s++) { w.map = { ...clean, props: [] }; for (let i = 0; i < 70; i++) w.map.props.push({ kind: 'rock', x: w.rng.range(28, 52), z: w.rng.range(24, 46), rot: 0, scale: 1, variant: 0, collide: w.rng.range(0.3, 0.8) }); const n = new Nav(w.map); w.state.tick++; n.sync(w); const from = w.freeSpot(30, 30, 0.45), to = w.freeSpot(50, 42, 0.45); if (n.pathLength(from.x, from.z, to.x, to.z, 0.45) === Infinity) continue;
       const a = { ...from, vx: 0, vz: 0, kx: 0, kz: 0, radius: 0.45 }; for (let i = 0; i < 900 && dist(a.x, a.z, to.x, to.z) > 1; i++) { const p = n.waypoint(a.x, a.z, to.x, to.z, 0.45); if (p) { const d = dist(a.x, a.z, p.x, p.z) || 1; a.vx = ((p.x - a.x) / d) * 5; a.vz = ((p.z - a.z) / d) * 5; } integrate(w.map, [], a, 1 / 60); } if (dist(a.x, a.z, to.x, to.z) > 1) stuck++; } expect(stuck).toBeLessThanOrEqual(1);
   });
   it('teilt Flussfelder: viele Gegner lösen wenige Berechnungen aus', () => {

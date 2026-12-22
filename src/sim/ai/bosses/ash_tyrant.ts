@@ -12,7 +12,7 @@ import type { World } from '../../World';
 import { burn, ground, visibleHeroes } from '../../../data/bosses/ash_tyrant';
 
 /** Anteil der Bosslebenspunkte, den der Glutschild schluckt: allein, zu zweit, je weiterer Held */
-const SHIELD = [0.055, 0.07, 0.015];
+const SHIELD = [0.047, 0.07, 0.015];
 /** Glühendes Metall ist weich: Schaden am Schild zählt mehr. */
 const SOFT = 1.5;
 const OPEN = 7;
