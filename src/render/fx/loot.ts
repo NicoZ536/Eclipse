@@ -47,7 +47,7 @@ export function createLoot(kit: FxKit): FxModule {
     if (v.pull >= 0) { const k = v.pull / PULL, s = l.scale * (1 - k * 0.75); solids.put(LOOT[l.model], v.x, v.y, v.z, T * 9, 0, 0, s, v.soft); sheet(2, v.x, v.y, v.z, 1.1 * (1 - k * 0.4), 0, v, 1 - k * k, Math.max(0, l.rank)); return; }
     // hochspringen, aufsetzen, einmal nachfedern, dann schweben
     const arc = pop < 1 ? Math.sin(pop * Math.PI) * 1.15 : 0, hop = pop >= 1 && t < POP + 0.22 ? Math.sin(((t - POP) / 0.22) * Math.PI) * 0.16 : 0, lift = l.float ? Math.min(1, Math.max(0, t - POP) / 0.45) : 0, bob = l.float ? Math.sin(T * 1.9 + v.seed * 6.283) * 0.07 : 0, base = l.float ? l.y * (0.45 + 0.55 * lift * lift * (3 - 2 * lift)) : 0;
-    v.y = rest + base + arc + hop + bob * lift; const s = l.scale * Math.min(1, 0.25 + pop * 1.1), ang = l.float ? T * l.spin + v.seed * 6.283 + (1 - pop) * 7 : v.seed * 6.283;
+    v.y = rest + base + arc + hop + bob * lift; const s = l.scale * Math.min(1, 0.25 + pop * 1.1), ang = l.model === 'ember' ? 0.785 + Math.sin(T * 1.7 + v.seed * 6) * 0.65 : l.float ? T * l.spin + v.seed * 6.283 + (1 - pop) * 7 : v.seed * 6.283;
     solids.put(LOOT[l.model], v.x, v.y, v.z, ang, l.float ? (1 - pop) * 5 : 0, l.float && l.rank >= 0 ? 0.16 : 0, s, v.soft);
     const on = Math.min(1, Math.max(0, t - POP * 0.75) / 0.35); if (on > 0) {
       if (l.rank >= 0) { const big = l.rank >= 4, h = (l.rank < 1 ? 0.9 : l.rank < 2 ? 1.6 : 2.4 + l.rank * 0.62 + (big ? 1.6 : 0)) * (0.3 + 0.7 * on); /* Gewöhnliches bleibt leise, Seltenes ruft */ sheet(1, v.x, rest + 0.05, v.z, 1.35 + l.rank * 0.17, 0, v, on, l.rank); sheet(0, v.x, rest + 0.04, v.z, 0.75 + l.rank * 0.12, h, v, on, l.rank); if (l.rank >= 2) sheet(2, v.x, v.y, v.z, 1.5 + l.rank * 0.16, 0, v, on * 0.9, l.rank); }

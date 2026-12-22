@@ -2,7 +2,7 @@
 import { AREA_GLSL } from './zonesGl';
 
 /** Zeichenstil am Boden (iEx.x) */
-export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18 } as const;
+export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, sky: 19 } as const;
 export type GroundStyle = keyof typeof GROUND_STYLE;
 
 /** iSt: Deckung 0..1, Einschlagalter 0..1 (-1 = Dauerfläche), feindlich, Fortschritt · iEx: Stil, Farbe, Zufall, Alter in s */
@@ -87,6 +87,11 @@ void sRain(){
  lay(vec3(.06,.05,.07),inside(D_)*.3); lay(uInk,engLines(C.x*.8+C.y*.6,.22)*inside(D_)*.55); for(int k=0;k<2;k++){ float s=.95-float(k)*.22; vec2 g=C/s+float(k)*4.1+vEx.z,id=floor(g); float h=h2(id),ph=fract(T*1.6+h); vec2 f=(fract(g)-.5-(vec2(h2(id+2.),h2(id+6.))-.5)*.5)*s; vec2 cw=C-f; float ok=step(length(cw),R-.2); float l=length(f); lay(uPaper,ln(l-ph*.34,.022*(1.-ph))*ok*step(ph,.95)); lay(uPaper*.9,ln(spoke(f,7.,h),.018*(1.-ph))*step(ph*.2,l)*step(l,ph*.4)*ok); } }
 void sSnare(){
  lay(vec3(.06,.055,.08),inside(D_)*.35); float l=max(ln(rr-R*.94,.03),ln(rr-R*.8,.016)); float a=pol(C)*20.; float f=abs(fract(a)-.5)*2.; float y=(rr-R*.8)/(R*.14); lay(uPaper*.95,inside((y-1.+f)*R*.14)*step(0.,y)*.9); lay(cM*1.1,l); lay(uPaper*.8,ln(spoke(C,4.,.5),.018)*step(rr,R*.8)*step(R*.22,rr)); }
+// Wolkenschatten eines aufgerissenen Himmels: drei Tuscharme drehen sich, darin zuckt gemächlich eine Ader
+void sSky(){
+ float n=nz(C*.55+vec2(T*.12,-T*.09)+vEx.z),a=pol(C)*3.+rr/R*1.25-T*.2+n*.35,f=abs(fract(a)-.5)*2.,arm=smoothstep(.3,.42,f)*inside(D_+.3*n)*smoothstep(R*.1,R*.24,rr); lay(vec3(.035,.03,.08),arm*.5); lay(uInk,engLines(C.x*.7+C.y*.7,.34)*arm*.7); lay(uInk,ln((f-.36)*rr*.35,.03)*inside(D_+.3*n)*step(R*.2,rr)*.9);
+ float tk=floor(T*1.7),ph=fract(T*1.7); for(int k=0;k<2;k++){ float s=tk*7.7+float(k)*3.1+vEx.z,an=h1(s)*TAU; vec2 q=vec2(sin(an),cos(an)); float u=dot(C,q),st=R*.13,i=floor(u/st),j=mix(h1(i+s)-.5,h1(i+1.+s)-.5,fract(u/st))*R*.2,v=dot(C,vec2(q.y,-q.x))-j,on=step(R*.2,u)*step(u,R*(.6+.35*h1(s+2.))*min(1.,ph*4.))*(1.-smoothstep(.35,.6,ph)); lay(cM*1.1,ln(v,.1)*on*.8); lay(cK*1.3,ln(v,.035)*on); }
+ lay(uInk,ln(D_+.05,.07)*.8); lay(cM,ln(D_+.12,.03)); }
 void sPlain(){ wash(cD*.6,inside(D_)*.4); lay(cM*.8,engLines(C.x*.7+C.y*.7,.3)*inside(D_)*.8); }
 // Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
 void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.75+vEx.z*3.); float H=areaH();
@@ -101,7 +106,7 @@ void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.7
 void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; C=vP-areaC(); R=areaR(); rr=length(C); T=uFxT; cK=pal(vEx.y,0); cM=pal(vEx.y,1); cD=pal(vEx.y,2); int s=int(st+.5);
  // Aufwachsen von innen; Ausklang löst die Zeichnung fleckig auf
  float env=vSt.x; float q=areaQ(vP); float mask=1.; if(age<.3) mask=smoothstep(0.,.18,age*4.4-q+.1); float nn=nz(vP*.21+vEx.z); mask*=smoothstep(-.12,.12,env*1.24-.12-nn);
- if(s==0) sFire(); else if(s==1) sFrost(); else if(s==2) sPoison(); else if(s==3) sShadow(); else if(s==4) sVortex(); else if(s==5) sRune(); else if(s==6) sStorm(); else if(s==7) sSoul(); else if(s==8) sWard(); else if(s==9) sHeal(); else if(s==10) sSmoke(); else if(s==11) sQuake(); else if(s==12) sSeal(); else if(s==13) sVoid(); else if(s==14) sWater(); else if(s==15) sWave(); else if(s==16) sRain(); else if(s==17) sSnare(); else sPlain();
+ if(s==0) sFire(); else if(s==1) sFrost(); else if(s==2) sPoison(); else if(s==3) sShadow(); else if(s==4) sVortex(); else if(s==5) sRune(); else if(s==6) sStorm(); else if(s==7) sSoul(); else if(s==8) sWard(); else if(s==9) sHeal(); else if(s==10) sSmoke(); else if(s==11) sQuake(); else if(s==12) sSeal(); else if(s==13) sVoid(); else if(s==14) sWater(); else if(s==15) sWave(); else if(s==16) sRain(); else if(s==17) sSnare(); else if(s==19) sSky(); else sPlain();
  L*=mask; float ea=min(1.,env*1.6);
  if(b>=0.) burst(b,s);
  else if(s!=12){ float k=clamp(areaH()/.8,.4,1.);

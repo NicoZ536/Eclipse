@@ -3,9 +3,9 @@ import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
 import { Boons, Enemies } from '../../../sim/registry';
 import { RARITY_COLOR } from '../../../contracts/ids';
-import { ELEM, TINT } from '../palette';
+import { ELEM, MATTER, TINT } from '../palette';
 import { SPR } from '../types';
-import { chips, dust, embers, mark, motes, nova } from './elements';
+import { chips, dust, embers, erupt, mark, motes, nova } from './elements';
 import { eclipse, vanish } from './named';
 import { chest, rnd, tall, TAU, type Stage } from './util';
 
@@ -13,7 +13,7 @@ type Ev<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
 /** Nachbild aus Tusche: senkrechte Schraffurstriche in Körperform, die in 0,2 s zerlaufen */
 function afterimage(st: Stage, x: number, z: number, dir: number, color: string) { // waagrechte Tempostriche in Laufrichtung, wo der Körper eben noch war
-  const k = st.k, sx = Math.sin(dir), sz = Math.cos(dir); for (let i = 0; i < 6; i++) { const side = ((i * 2.618) % 1 - 0.5) * 0.7, y = 0.3 + i * 0.27, l = 0.9 + ((i * 1.618) % 1) * 0.8, f = -0.15 - (i % 3) * 0.12, px = x + sz * side + sx * f, pz = z - sx * side + sz * f; k.beam(px, y, pz, px - sx * l, y, pz - sz * l, i % 2 ? color : TINT.ink, i % 2 ? 0.05 : 0.075, 0.16 + i * 0.012); }
+  const k = st.k, sx = Math.sin(dir), sz = Math.cos(dir); for (let i = 0; i < 6; i++) { const side = ((i * 2.618) % 1 - 0.5) * 0.7, y = 0.3 + i * 0.27, l = 0.9 + ((i * 1.618) % 1) * 0.8, f = -0.15 - (i % 3) * 0.12, px = x + sz * side + sx * f, pz = z - sx * side + sz * f; k.beam(px, y, pz, px - sx * l, y, pz - sz * l, i % 2 ? color : TINT.ink, i % 2 ? 0.05 : 0.032, 0.16 + i * 0.012); }
 }
 export function onDodge(st: Stage, a: Actor) {
   const k = st.k, d = Math.hypot(a.vx, a.vz) > 0.5 ? Math.atan2(a.vx, a.vz) : a.facing, shade = a.defId === 'shade', col = shade ? '#8a4ae0' : '#6f86b8'; dust(k, a.x, a.z, 0.4, 7, 0.62, TINT.dust, d + Math.PI, 0.7); chips(k, a.x, a.z, 0.4, 3, 2.6);
@@ -53,12 +53,14 @@ export function onDowned(st: Stage, a: Actor) { const k = st.k; k.decal({ sprite
 export function onRevived(st: Stage, a: Actor) { const k = st.k; k.pillar(a.x, a.z, 6, 0.9, '#ffe2a0', 0.7, 1.8); k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 2.3, color: '#ffd070', life: 0.6, hdr: 1.7, from: 0.4 }); nova(st, 'spirit', a.x, a.z, 3, 1, true); motes(k, a.x, a.z, 1.3, 20, '#ffe2a0'); k.emit({ sprite: SPR.leaf, n: 10, x: a.x, y: 0.4, z: a.z, r: 0.9, rim: true, up: [1.5, 3], life: [0.8, 1.2], size: [0.25, 0.42], color: '#fff0c8', color2: TINT.gold, hdr: 1.6, spin: 2 }); if (st.local(a.id)) st.flash('#ffe8b8', 0.08); }
 
 export function onSpawn(st: Stage, a: Actor, look: Ev<'spawn'>['look']) {
-  const k = st.k, s = a.scale, r = a.radius + 0.7; if (look === 'none') return; const shady = a.team === 'heroes' && st.actor(a.ownerId)?.defId === 'shade';
+  const k = st.k, s = a.scale, r = a.radius + 0.7; if (look === 'none') { // wer vor den Augen der Helden auftaucht, steigt auch ohne eigenes Zeichen aus dem Boden
+    if (a.team === 'heroes' || a.boss || !st.s || st.s.state.time < 1 || !st.s.state.actors.some((h) => h.kind === 'player' && Math.hypot(h.x - a.x, h.z - a.z) < 20)) return; look = 'emerge'; }
+  const shady = a.team === 'heroes' && st.actor(a.ownerId)?.defId === 'shade';
   if (shady) { k.decal({ sprite: SPR.splat, x: a.x, z: a.z, r: r * 1.2, color: '#1a0630', life: 0.8, alpha: 0.8, from: 0.3 }); vanish(k, 'shadow', a.x, a.z, tall(a), false); return; } // Doppelgänger treten aus einer Lache Schatten
   if (a.team !== 'heroes') k.decal({ sprite: SPR.splat, x: a.x, z: a.z, r: r * 1.15, color: TINT.ink, life: 1.1, alpha: 0.7, from: 0.15 });
-  if (look === 'emerge') { k.decal({ sprite: SPR.cracks, x: a.x, z: a.z, r: r * 1.3, color: TINT.eclipse, life: 1.1, alpha: 0.85, hdr: 2, from: 1 }); dust(k, a.x, a.z, r * 0.8, 7, 0.65 * Math.sqrt(s)); chips(k, a.x, a.z, r, 7, 4.5); k.emit({ sprite: SPR.ash, n: 9, x: a.x, y: 0.3, z: a.z, r, up: [1, 2.8], life: [0.4, 0.8], size: [0.5, 0.9], color: '#2a0d4c', color2: TINT.ink }); }
+  if (look === 'emerge') { k.decal({ sprite: SPR.cracks, x: a.x, z: a.z, r: r * 1.3, color: TINT.eclipse, life: 1.1, alpha: 0.85, hdr: 2, from: 1 }); dust(k, a.x, a.z, r * 0.8, 7, 0.65 * Math.sqrt(s)); chips(k, a.x, a.z, r, 7, 4.5); if (!a.boss && st.room(a.x, a.z, 0.2, 5)) { k.rise({ shape: 'slab', n: 5, x: a.x, z: a.z, r, rim: true, even: true, lean: [0.5, 0.95], time: 0.12, life: [0.7, 1], size: [0.34 * s, 0.55 * s], width: 0.17, color: MATTER.physical.color, lo: MATTER.physical.lo }); erupt(k, 'shadow', a.x, a.z, r * 0.85, 5, 1.1 * s, { rim: true, even: true, life: 0.55, lean: 0.35, delay: 0.05 }); } k.emit({ sprite: SPR.ash, n: 9, x: a.x, y: 0.3, z: a.z, r, up: [1, 2.8], life: [0.4, 0.8], size: [0.5, 0.9], color: '#2a0d4c', color2: TINT.ink }); }
   else if (look === 'portal') { k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: r * 1.5, color: a.team === 'heroes' ? TINT.moon : TINT.eclipse, life: 1.2, hdr: 2, from: 0.3 }); k.pillar(a.x, a.z, 4 * s, r * 0.8, a.team === 'heroes' ? TINT.moon : TINT.eclipse, 0.8, 2); vanish(k, a.team === 'heroes' ? 'arcane' : 'shadow', a.x, a.z, tall(a), false); }
-  else { const c = ELEM[a.team === 'heroes' ? 'spirit' : 'shadow']; k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: r * 1.35, color: c.main, life: 1, hdr: 1.9, from: 0.5 }); k.emit({ sprite: SPR.flame, n: 10, x: a.x, y: 0.4, z: a.z, r, rim: true, speed: -0.6, up: [1.2, 2.6], life: [0.45, 0.8], size: [0.5, 0.95], grow: 0.5, color: a.team === 'heroes' ? c.main : '#4a1a86', color2: c.dark, hdr: 1.8 }); st.light(a.x, 1, a.z, c.main, 12, 6, 0.4); }
+  else { const c = ELEM[a.team === 'heroes' ? 'spirit' : 'shadow']; k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: r * 1.35, color: c.main, life: 1, hdr: 1.9, from: 0.5 }); k.emit({ sprite: SPR.flame, n: 10, x: a.x, y: 0.4, z: a.z, r, rim: true, speed: -0.6, up: [1.2, 2.6], life: [0.45, 0.8], size: [0.5, 0.95], grow: 0.5, color: a.team === 'heroes' ? c.main : '#4a1a86', color2: c.dark, hdr: 1.8 }); if (st.room(a.x, a.z, 0.2, 5)) erupt(k, a.team === 'heroes' ? 'spirit' : 'shadow', a.x, a.z, r, 6, 1.15 * s, { rim: true, even: true, life: 0.6, lean: 0.4 }); st.light(a.x, 1, a.z, c.main, 12, 6, 0.4); }
 }
 
 export function onBossIntro(st: Stage, a: Actor) { eclipse(st, a.x, a.z, 11, 1.1); st.later(0.5, () => { const b = st.actor(a.id) ?? a; shout(st, b); }); }

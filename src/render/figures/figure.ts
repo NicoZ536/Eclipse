@@ -32,6 +32,7 @@ class FlatSkeleton extends THREE.Skeleton {
   override update() { if (this.dirty && this.boneTexture) { this.boneTexture.needsUpdate = true; this.dirty = false; } }
 }
 const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }]; };
+/** Klippenzeit der Berührung: im Bild des Treffers steht die Waffe am Ziel */ const CONTACT = 1.06;
 
 // Blickpunkt (lokaler Spieler) je Bild einmal bestimmen, für die Staffelung ferner Figuren
 /** Ab dieser Entfernung zum eigenen Helden (Meter) zeichnen Mittel und Niedrig das gröbere Netz; im Gedränge schon ab der so vielten Figur. 1 m Spielraum gegen Hin und Her. */
@@ -96,7 +97,7 @@ export class RiggedFigure implements Figure {
     this.animT += dt; const err = a.anim.t - this.animT; if (Math.abs(err) > 0.12) this.animT = a.anim.t; else this.animT += err * 0.25;
     const T = this.T; let c = this.clip; T.set(this.stance); this.time += 0; let active = 0;
     if (c) {
-      let u: number; if (c.phased) { const x = a.action; if (x) { const t = this.animT, w = x.windup, ac = x.active; u = t < w ? t / w : t < w + ac ? 1 + (t - w) / ac : 2 + Math.min(1, (t - w - ac) / Math.max(0.01, x.recover)); active = t > w * 0.9 && t < w + ac ? 1 : 0; } else { const d = a.anim.dur || 0.8; u = (this.animT / d) * 3; if (u > 3) c = null; } u = Math.min(3, u); }
+      let u: number; if (c.phased) { const x = a.action; if (x) { const w = x.windup, ac = x.active, t = a.anim.t >= w ? Math.max(this.animT, w) : this.animT; u = t < w ? t / w : t < w + ac ? 1 + (t - w) / ac : 2 + Math.min(1, (t - w - ac) / Math.max(0.01, x.recover)); active = t > w * 0.9 && t < w + ac ? 1 : 0; if (w > 0.05 && ac < 0.4 && u >= 1 && u < CONTACT) { u = CONTACT; this.blendT = this.blendD; } /* der Trefferstopp soll die getroffene Haltung einfrieren, nicht die ausgeholte */ } else { const d = a.anim.dur || 0.8; u = (this.animT / d) * 3; if (u > 3) c = null; } u = Math.min(3, u); }
       else { const d = a.anim.dur || c.dur; u = this.animT / d; if (c.loop) u = u % 1; else if (u > 1 && !c.hold && a.anim.clip === this.clipName && !a.action) { c = null; } u = Math.min(1, u); }
       if (c) { const loose = VARIED.has(this.clipName), odd = (a.id * 7) % 5; if (loose && !c.loop) u = Math.pow(u, 0.86 + odd * 0.07); sampleClip(c, u, T); if (loose && odd % 2) for (const o of SIDEWAYS) T[o] = 2 * this.stance[o]! - T[o]!; /* Gruppen taumeln nicht im Gleichschritt */ c.add?.(T, this.animT, u); this.u = u; } else this.u = 0;
     }

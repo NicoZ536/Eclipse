@@ -64,8 +64,8 @@ export function createZones(kit: FxKit): FxModule {
   }
   /** Wolken kreisen am Rand hoch über der Fläche, zwischen ihnen zucken Vorblitze: man sieht, woher der Einschlag kommt */
   function sky(v: Vis, r: number, main: string) {
-    const T = time.value; for (let i = 0; i < 2; i++) { const a = T * 0.9 + i * Math.PI + v.seed, q = r * (0.55 + 0.4 * Math.random()); kit.emit({ sprite: SPR.smoke, n: 1, x: v.x + Math.sin(a) * q, y: v.y + 4.6 + Math.random() * 0.5, z: v.z + Math.cos(a) * q, dir: a + Math.PI / 2, spread: 0.1, speed: q * 0.9, life: [0.9, 1.3], size: [1, 1.7], grow: 1.25, color: '#5c5a78', color2: '#1d1830', alpha: 0.92, spin: 0.5 }); }
-    if (Math.random() < 0.35) { const a = Math.random() * 6.283, b = a + 0.5 + Math.random() * 0.7; kit.beam(v.x + Math.sin(a) * r * 0.8, v.y + 4.6, v.z + Math.cos(a) * r * 0.8, v.x + Math.sin(b) * r * 0.75, v.y + 4.4, v.z + Math.cos(b) * r * 0.75, main, 0.07, 0.14, 0.7); }
+    const T = time.value; for (let i = 0; i < 3; i++) { const a = 3.93 + (Math.random() - 0.5) * 3.6, q = r * (0.86 + 0.2 * Math.random()); kit.emit({ sprite: SPR.smoke, n: 1, x: v.x + Math.sin(a) * q, y: v.y + 2.1 + Math.random() * 0.6 + 0.3 * Math.sin(T + a), z: v.z + Math.cos(a) * q, dir: a + Math.PI / 2, spread: 0.1, speed: q * 0.45, life: [0.8, 1.2], size: [0.9, 1.6], grow: 1.25, color: '#6a6790', color2: '#1d1830', alpha: 0.95, spin: 0.4 }); } // nur an der abgewandten Seite, Figuren bleiben frei
+    if (Math.random() < 0.3) { const a = 3.93 + (Math.random() - 0.5) * 2.6, b = a + 0.4 + Math.random() * 0.5; kit.beam(v.x + Math.sin(a) * r * 0.95, v.y + 2.2, v.z + Math.cos(a) * r * 0.95, v.x + Math.sin(b) * r * 0.95, v.y + 2.6, v.z + Math.cos(b) * r * 0.95, main, 0.08, 0.16, 0.7); }
   }
   /** Laufende Welle: an der Front brechen Schollen, Zacken oder Gischt auf */
   function front(v: Vis) {
