@@ -23,7 +23,7 @@ const VIOLET_IN: [string, string][] = [['#6b6283', '#51496a'], ['#6c5d8e', '#4f4
 const qa = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), basis = new THREE.Matrix4();
 
 function arcanist(look: FigureLook, detail: number): FigureModel {
-  const t = look.armorTier, wt = look.weaponTier, w = look.weapon === 'runefocus' || look.weapon === 'crystal' ? look.weapon : 'staff', rig = bipedRig(body({ shW: 0.168, hipW: 0.095, legU: 0.475, legL: 0.465, neckH: 0.235, neck: 0.105, head: 0.226, armU: 0.285, armL: 0.27 }));
+  const t = look.armorTier, wt = look.weaponTier, w = look.weapon === 'runefocus' || look.weapon === 'crystal' ? look.weapon : 'staff', rig = bipedRig(body({ shW: 0.168, hipW: 0.095, legU: 0.475, legL: 0.465, neckH: 0.235, neck: 0.105, head: 0.236, armU: 0.285, armL: 0.27 }));
   const hip = rig.body.hipH, sh = rig.at('armL')[1], ny = rig.at('neck')[1];
   // Tuch: Schleppe, enge Robe mit ausgestelltem Saum, Vorderbahn, ungleiche Ärmel, Haar
   const train = { y0: ny - 0.13, y1: 0.05, w0: 0.15, w1: [0.2, 0.23, 0.26, 0.29, 0.33, 0.37][t]!, z0: -0.13, z1: [-0.34, -0.42, -0.5, -0.56, -0.64, -0.74][t]!, cols: 3, segs: 5 }, back = rig.bone('x_back', 'chest', [0, train.y0, train.z0]), cn = capeChains(rig, { ...train, parent: 'x_back', stiff: 0.05 });
@@ -36,7 +36,7 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   if (w === 'runefocus') foc.push(rig.bone('x_core', 'wpnL', [wl[0], wl[1] + 0.22, wl[2] + 0.04]), rig.bone('x_ring', 'wpnL', [wl[0], wl[1] + 0.22, wl[2] + 0.04]));
   if (w === 'crystal') { foc.push(rig.bone('x_core', 'wpnL', [wl[0], wl[1] + 0.3, wl[2] + 0.03])); for (let i = 0; i < 3 + (wt >= 3 ? 2 : 0); i++) foc.push(rig.bone('x_bit' + i, 'wpnL', [wl[0], wl[1] + 0.3, wl[2] + 0.03])); }
 
-  const s = new Sculpt(rig, detail), robe = dark(...ROBE[t]!), lining = dark(...VIOLET_IN[t]!), coat = tinted('#b0b0bc', '#7c7c88'), gold = goldTrim(t), tr: Paint = t ? gold : dark('#8b88a0'), band: Paint = t ? { c: gold.c, rough: 0.6 } : dark('#8b88a0'), gl = glow(MOON[t]!, 0.85), flesh = skin('#e8cfbd', '#d6b8a6', { stipple: false, raw: true, noise: 0.03, glow: 0.3 }), silver: Paint = { c: '#d3d6e2', c2: '#a3a9c4', raw: true, noise: 0.08 };
+  const s = new Sculpt(rig, detail), robe = dark(...ROBE[t]!), lining = dark(...VIOLET_IN[t]!), coat = tinted('#b0b0bc', '#7c7c88'), gold = goldTrim(t), tr: Paint = t ? gold : dark('#8b88a0'), band: Paint = t ? { c: gold.c, rough: 0.6 } : dark('#8b88a0'), gl = glow(MOON[t]!, 0.85), flesh = skin('#f0d9c8', '#e2c6b4', { stipple: false, raw: true, noise: 0.03, glow: 0.36 }), silver: Paint = { c: '#ccd1e4', c2: '#989fc2', raw: true, noise: 0.08 };
 
   torso(s, robe, { chest: 0.96, waist: 0.84, depth: 0.95, bust: 0.5 }); jerkin(s, robe, lining, tr, { top: 0.72 });
   s.both((side) => { arm(s, robe, { r: 0.86, from: 0.1, to: 0.56 }); arm(s, side > 0 ? lining : robe, { r: 0.9, from: 0.5 }); fist(s, flesh, { size: 0.9, open: w === 'staff' && side < 0 ? 0 : 1 }); leg(s, robe, { r: 0.78 }); boot(s, dark('#4a4668'), { sole: dark('#2c2840'), shaft: 0.16, size: 0.92, toe: 0.25 }); bellSleeve(s, robe, { hem: band, len: side > 0 ? 1.25 + t * 0.07 : 0.6 }); });
@@ -47,7 +47,7 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   cape(s, cn, coat, { ...train, hem: band, edge: band, folds: 1.35, wear: t ? 0.02 : 0.13, nu: 11, nv: 9, wrap: 0.06 });
   // Schultern: knapper Mantel in Spielerfarbe, links mit ausgezogener Spitze; darüber der Flügelkragen
   pelerine(s, coat, { y0: ny + 0.015, drop: 0.2 + t * 0.008, w: 1.2, wing: 0.02 + t * 0.02, hem: band, ph: 0.4, ...(t >= 3 ? { over: { paint: robe, hem: band, to: 0.5 } } : {}) });
-  wingCollar(s, robe, coat, tr, { h: [0.32, 0.42, 0.52, 0.56, 0.6, 0.66][t]!, ...(t >= 4 ? { tips: tr } : {}) });
+  wingCollar(s, robe, coat, tr, { h: [0.48, 0.5, 0.54, 0.57, 0.61, 0.66][t]!, ...(t >= 4 ? { tips: tr } : {}) });
   s.gem([0, ny - 0.06, 0.135], 0.028 + t * 0.002, 0.04, t ? gl : tr, { skin: 'chest', noOcc: true });
   moonHead(s, hair, { skin: flesh, hair: silver, eyes: glow(MOON[Math.max(2, t)]!, 0.9), circlet: tr, stone: t ? gl : tr, tier: t });
 
@@ -74,6 +74,6 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
     });
   };
   return { key: `arcanist|${w}|${t}|${wt}`, geometry: s.finish(), rig, style, height: 1.9, size: 1.1, wind: 3, tip: [0, 0, tip], extra, gait: { swing: 0.35, swingR: style === 'staff' ? 0.1 : 0.3, stride: 0.8, lift: 0.6, sway: 0.8, lean: 1.3 }, opts: { handL: 'up' },
-    stance: { hip: [0.03, -0.02, 0], hipR: [0, -0.14, 0.05], spine: [-0.02, 0.05, -0.05], chest: [-0.05, 0.05, -0.03], head: [0.06, 0.04, 0.05], ...(style === 'staff' ? { R: [-0.62, -0.4, 0.3] as V3, dR: [-0.1, 1, 0.08] as V3, L: [0.3, -0.5, 0.5] as V3, dL: [0.3, 0.1, 1] as V3 } : { R: [-0.3, -0.72, 0.3] as V3 }) } };
+    stance: { hip: [0.03, -0.02, 0], hipR: [0, -0.14, 0.05], spine: [-0.02, 0.05, -0.05], chest: [-0.05, 0.05, -0.03], head: [-0.3, -0.1, 0.05], ...(style === 'staff' ? { R: [-0.62, -0.4, 0.3] as V3, dR: [-0.1, 1, 0.08] as V3, L: [0.3, -0.5, 0.5] as V3, dL: [0.3, 0.1, 1] as V3 } : { R: [-0.3, -0.72, 0.3] as V3 }) } };
 }
 export const ARCANIST: Record<string, Builder> = { arcanist };

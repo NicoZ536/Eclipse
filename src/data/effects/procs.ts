@@ -4,7 +4,7 @@ import type { ActionState, Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { dist, dist2 } from '../../core/math';
 import { effectsOf } from '../../sim/combat/effects';
-import { partnerOf } from '../../sim/combat/kit';
+import { partnerOf, foesNear } from '../../sim/combat/kit';
 
 /** Höchstens eine Auslösung je Sperrzeit (Standard: je Tick), damit Gruppentreffer nicht ausarten. */
 export function gate(w: World, a: Actor, key: string, lock = 0): boolean {
@@ -26,7 +26,7 @@ export function chainBolt(w: World, a: Actor, first: Actor, amount: number, jump
     const x: number = t.x, z: number = t.z;
     w.emit({ type: 'fx', fx: 'chain_lightning', x: from.x, z: from.z, x2: x, z2: z, r: 1, element: 'lightning' });
     w.damage(a, t, { amount: amount * keep ** i, element: 'lightning', secondary: true, poise: 6, x: from.x, z: from.z });
-    from = t; t = w.query(x, z, 6, (b) => b.team !== a.team && !seen.includes(b.id)).sort((p, q) => dist2(p.x, p.z, x, z) - dist2(q.x, q.z, x, z) || p.id - q.id)[0];
+    from = t; t = foesNear(w, a, x, z, 6, (b) => !seen.includes(b.id)).sort((p, q) => dist2(p.x, p.z, x, z) - dist2(q.x, q.z, x, z) || p.id - q.id)[0];
     if (t) seen.push(t.id);
   }
 }

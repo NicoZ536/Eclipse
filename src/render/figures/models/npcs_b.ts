@@ -5,27 +5,27 @@ import { Sculpt, type Paint } from '../core/sculpt';
 import { boot, cloth, fist, glow, hairCap, leather, strands, torso } from '../parts/body';
 import { belt, cowl, hood, sash, skirt, skirtChains } from '../parts/gear';
 import type { Builder } from './index';
-import { type FaceOpt, facePaint, shapeOf, visage } from './npcs_head';
+import { type FaceOpt, facePaint, limbPaint, shapeOf, visage } from './npcs_head';
 import { PI, add, bronze, feather, girdle, gold, hat, hoop, lathe, lerp, mantleChains, mantleCloth, onHead, sleeve, trouser, trunk, wrap, type MantleShape, poised } from './npcs_parts';
 
 const SOLE = leather('#2a211d'), FLAME = glow('#ffd27a', 0.9), FIRE = glow('#ff9a3c', 0.75), WAX: Paint = { c: '#e8dcbc', c2: '#cdbb90', noise: 0.1, ao: false };
 
-/** Priesterin des Letzten Lichts: Kerzenkrone über dem Schleier, safranfarbener Chormantel, Flammenschale vor der Brust. */
+/** Priesterin des Letzten Lichts: Kerzenkrone über dem Schleier, Chormantel und Schleier in kaltem Aschviolett, Gold nur an Säumen und Kerzen, Flammenschale vor der Brust. */
 const maera: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.178, hipW: 0.103, spine: 0.13, chest: 0.17, neckH: 0.235, neck: 0.095, head: 0.228, armU: 0.28, armL: 0.262, legU: 0.45, legL: 0.44 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head;
   const robe = { y0: h + 0.1, y1: 0.035, r0: [0.122, 0.105] as [number, number], r1: [0.255, 0.255] as [number, number], n: 7, segs: 3 }, rc = skirtChains(rig, robe), cope: MantleShape = { name: 'cope', az: [0.95, 2 * PI - 0.95], y1: 0.06, cols: 6, segs: 4, flare: 1.5, deep: [0.182, 0.13], cut: (u) => 0.2 * (1 - Math.sin(u * PI)) }, cc = mantleChains(rig, cope);
   const st: V3[] = [[0, h + 0.09, 0.13], [0, h - 0.2, 0.21], [0, h - 0.45, 0.255], [0, h - 0.68, 0.28]]; rig.chain('stole', 'hips', st, { stiff: 0.09, gravity: 6, drag: 4, pad: 0.1 }); rig.bone('x_flame', 'wpnL', add(rig.at('wpnL'), [-0.1, 0.09, 0.05]));
   const s = new Sculpt(rig, detail), form = { chest: 0.98, waist: 0.9, depth: 0.95, bust: 0.7 }, core = trunk(s, form);
   const face: FaceOpt = { tone: '#c0946f', deep: '#83604a', iris: '#4a3626', jaw: 0.74, cheek: 1.1, browRidge: 0.6, nose: [0.85, 0.85, 0], brow: { c: '#4d382b', noise: 0.1 }, browW: 0.75, lips: '#a56a58', smile: 0.5, lids: 0.6, ears: false, lit: 1.38 };
-  const sk = facePaint(face), ivory = cloth('#ddd1b6', '#b9aa88'), saffron = cloth('#a8823f', '#7b5e30', { noise: 0.22 }), under = cloth('#a99a7c', '#85775e');
-  torso(s, ivory, form); s.both(() => boot(s, leather('#6a5a4c'), { shaft: 0.15 })); skirt(s, rc, ivory, { ...robe, folds: 1.2, foldN: 7, nu: 24, nv: 6, hem: saffron, bulge: 0.02 });
-  s.both(() => { sleeve(s, ivory, { r0: 0.068, r1: 0.062, bell: 0.17, cuff: saffron, cuffLen: 0.05 }); fist(s, sk, { size: 0.88, open: 1 }); });
-  sash(s, 'stole', saffron, { pts: st, w0: 0.05, w1: 0.085, hem: gold, edge: gold, nu: 5, nv: 6, point: 0.12 }); wrap(s, under, core, { t0: 0.12, t1: 0.36, grow: 0.016, nu: 14, nv: 3, hatch: 1.4 }); girdle(s, h + 0.13, [0.142, 0.122], 0.014, gold, ['hips', 'spine']);
+  const sk = facePaint(face), ivory = cloth('#ddd1b6', '#b9aa88'), ash = cloth('#6a6480', '#4a4560', { noise: 0.24 }), under = cloth('#a99a7c', '#85775e');
+  torso(s, ivory, form); s.both(() => boot(s, leather('#6a5a4c'), { shaft: 0.15 })); skirt(s, rc, ivory, { ...robe, folds: 1.2, foldN: 7, nu: 24, nv: 6, hem: ash, bulge: 0.02 });
+  s.both(() => { sleeve(s, ivory, { r0: 0.068, r1: 0.062, bell: 0.17, cuff: ash, cuffLen: 0.05 }); fist(s, limbPaint(face), { size: 0.88, open: 1 }); });
+  sash(s, 'stole', ash, { pts: st, w0: 0.05, w1: 0.085, hem: gold, edge: gold, nu: 5, nv: 6, point: 0.12 }); wrap(s, under, core, { t0: 0.12, t1: 0.36, grow: 0.016, nu: 14, nv: 3, hatch: 1.4 }); girdle(s, h + 0.13, [0.142, 0.122], 0.014, gold, ['hips', 'spine']);
   // Chormantel mit Schulterkragen und runder Schließe
-  mantleCloth(s, cc, saffron, { ...cope, hem: gold, edge: ivory, folds: 1.1, foldN: 4, nu: 20, nv: 9 }); cowl(s, ivory, { w: 1.22, drop: 0.2, h: 0.055, edge: gold });
+  mantleCloth(s, cc, ash, { ...cope, hem: gold, edge: ivory, folds: 1.1, foldN: 4, nu: 20, nv: 9 }); cowl(s, ivory, { w: 1.22, drop: 0.2, h: 0.055, edge: gold });
   s.at([0, 1.265, 0.158], [0.15, 0, 0], 1, () => { hoop(s, [0, 0, 0], 0.036, 0.009, gold, 'chest', { n: 10 }); s.gem([0, 0, 0], 0.018, 0.02, FIRE, { skin: 'chest', noOcc: true }); });
   // Kopf mit Schleier
-  visage(s, face); hairCap(s, cloth('#5f4738', '#48362b'), { r: 1.05, front: 0.04 }); hood(s, ivory, { r: 0.99, brim: -0.05, peak: 0.1, face: null, collar: false, edge: saffron });
+  visage(s, face); hairCap(s, cloth('#5f4738', '#48362b'), { r: 1.05, front: 0.04 }); hood(s, ash, { r: 0.99, brim: -0.05, peak: 0.1, face: null, collar: false, edge: gold });
   // Kerzenkrone: ungleich lange Kerzen auf einem Reif, Wachs läuft herab
   s.at([0, c[1] + H * 0.76, c[2] - H * 0.1], [-0.16, 0, 0.05], 1, () => {
     girdle(s, 0, [H * 0.61, H * 0.68], 0.0155, gold, 'head'); girdle(s, 0.032, [H * 0.61, H * 0.68], 0.006, bronze, 'head');
@@ -53,7 +53,7 @@ const corvin: Builder = (_l, detail) => {
   wrap(s, ochre, core, { t0: -0.16, t1: 0.92, az: [-1.2, 1.2], grow: 0.012, nu: 9, nv: 5, edge: gold, edgeW: 0.03, rise: (a) => -0.1 * Math.exp(-((a / 0.3) ** 2)) }); for (let i = 0; i < 4; i++) s.gem(core(0, 0.22 + i * 0.16, 0.026), 0.014, 0.014, gold, { skin: ['chest', 'spine'], noOcc: true });
   // Mantel: Leib, Schöße, Aufschläge, hoher Kragen
   wrap(s, plum, core, { t0: 0.0, t1: 1.02, az: [0.5, 2 * PI - 0.5], grow: 0.028, nu: 16, nv: 6, edge: gold, edgeW: 0.025, folds: 0.4 }); skirt(s, cc, plum, { ...coat, hem: ochre, edge: gold, folds: 1.05, foldN: 7, nu: 24, nv: 7, bulge: 0.12, wear: 0.03 });
-  s.both(() => { sleeve(s, plum, { r0: 0.076, r1: 0.06, puff: 0.1, to: 0.86, cuff: ochre, cuffLen: 0.13, cuffR: 0.022, lining: linen }); fist(s, skin, { size: 0.96, open: 1 }); s.plate((u, v) => core(lerp(0.52, 1.0 - 0.25 * v, u), lerp(1.0, 0.34, v), 0.05 + 0.02 * u), moss, { skin: ['chest', 'spine'], trimPaint: gold, nu: 2, nv: 5, trim: 0.12, from: [0, 1.2, 0], thick: 0.006 }); });
+  s.both(() => { sleeve(s, plum, { r0: 0.076, r1: 0.06, puff: 0.1, to: 0.86, cuff: ochre, cuffLen: 0.13, cuffR: 0.022, lining: linen }); fist(s, limbPaint(face), { size: 0.96, open: 1 }); s.plate((u, v) => core(lerp(0.52, 1.0 - 0.25 * v, u), lerp(1.0, 0.34, v), 0.05 + 0.02 * u), moss, { skin: ['chest', 'spine'], trimPaint: gold, nu: 2, nv: 5, trim: 0.12, from: [0, 1.2, 0], thick: 0.006 }); });
   belt(s, lth, { y: h + 0.075, r: [0.148, 0.126], h: 0.024, buckle: gold });
   mantleCloth(s, hc, dusk, { ...half, hem: gold, edge: ochre, folds: 1.0, foldN: 3, nu: 16, nv: 9 }); s.tube([core(0.72, 0.98, 0.06), core(0.0, 0.9, 0.045), core(-0.9, 1.0, 0.05)], 0.011, gold, { skin: 'chest', seg: 5, steps: 6, noOcc: true });
   const cy = rig.at('neck')[1], collar = (r0: number, r1: number, k: number) => (u: number, v: number): V3 => { const a = lerp(0.62, 2 * PI - 0.62, u), b = 0.5 - 0.5 * Math.cos(a), r = lerp(r0, r1, v); return [Math.sin(a) * r * 1.12, cy + (0.02 + k * b) * Math.sin(v * PI * 0.8) - 0.055 * v * v, Math.cos(a) * r - 0.014]; };

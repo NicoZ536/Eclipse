@@ -2,10 +2,9 @@ import { SURF, type Paint } from '../../geo/Geo';
 import { box, lathe, Part, plate, tube, type V3 } from '../../geo/Part';
 import type { Kit } from '../kit';
 import { yard } from './walls';
-import { banner, beam, books, bookStack, crystal, gable, group, ivy, lantern, palette, pole, post, slab, tinted, weeds, type Pal } from './parts';
+import { banner, beam, books, bookStack, crystal, DYE, gable, group, ivy, lantern, palette, pole, post, slab, tinted, TOMES, weeds, type Pal } from './parts';
 import { clad, drum, shingles, spun, type Surf } from './surface';
 
-const TOMES = ['#8a3a34', '#3a4f86', '#4a7a5c', '#b08a3c', '#6a4488', '#8a6a48'];
 /** Freistehendes, beidseitig gefülltes Regal unter eigenem Dächlein */
 function shelf(k: Kit, x: number, z: number, ry: number, w: number, rows: number, pal: Pal, tile: Paint, v: number, tip = 0) {
   group(k, { x, z, ry, rz: tip }, (q) => {
@@ -27,7 +26,7 @@ function pages(k: Kit, x: number, z: number, y0: number, y1: number, n: number, 
 function hoop(k: Kit, x: number, y: number, z: number, r: number, w: number, rx: number, rz: number, paint: Paint) { const path: V3[] = []; for (let i = 0; i <= 14; i++) { const a = (i / 14) * 6.2832; path.push([Math.cos(a) * r, 0, Math.sin(a) * r]); } k.add(tube(path, [w], 4).rotX(rx).rotZ(rz).move(x, y, z), paint); }
 
 export function buildArchive(k: Kit, v: number) {
-  const pal = palette(k, v), blue = ['#6c7686', '#647a98', '#5f80ae', '#3f64a8'][v]!, tile = tinted(blue, '#3c4a68', SURF.wood), R = [1.6, 1.6, 1.62, 1.68][v]!, cx = -0.95, cz = -0.8, H = [2.9, 2.9, 3.25, 3.5][v]!, base = drum(R, cx, 0, cz), door = 0.62;
+  const pal = palette(k, v), blue = ['#6c707a', '#636a78', '#596274', DYE.slate][v]!, tile = tinted(blue, '#2e3444', SURF.wood), R = [1.6, 1.6, 1.62, 1.68][v]!, cx = -0.95, cz = -0.8, H = [2.9, 2.9, 3.25, 3.5][v]!, base = drum(R, cx, 0, cz), door = 0.62;
   yard(k, pal, v, 2.9, 2.3);
   // ---- Turm: Sockelring, Mantel mit Portal und Fenstern, Gesims
   const ang = (u: number) => { let a = u / R; while (a > Math.PI) a -= 6.2832; return a; }, C = 6.2832 * R, win = [1.25, 2.35, -1.25, -2.35], open = (u: number, y: number) => { const a = ang(u); return (Math.abs(a - 0.35) * R < door && y < 1.95) || win.some((w) => Math.abs(a - w) * R < 0.26 && y > 1.5 && y < 2.45); };
@@ -42,25 +41,25 @@ export function buildArchive(k: Kit, v: number) {
   if (v > 1) { k.add(lathe([[R + 0.02, H - 0.1], [R + 0.26, H + 0.06], [R + 0.28, H + 0.22], [R + 0.05, H + 0.26]], 18, 0, false).move(cx, 0, cz), pal.trim); for (let i = 0; i < 12; i++) { const a = i * 0.5236 + 0.26, p = dir(a, R + 0.14, 0); slab(k, 0.18, 0.28, 0.24, p[0], H - 0.32, p[2], pal.trim, { ry: a }); } }
   // ---- Dach
   const T = H + (v > 1 ? 0.24 : -0.02);
-  if (v === 1) { const f: Surf = spun(R + 0.32, (s) => [(R + 0.32) * (1 - s / 2.35), s * 0.72], cx + 0.05, T, cz); shingles(k, f, tile, { u: [0, 6.2832 * (R + 0.32)], v: [0, 2.3], rows: 5, len: 0.6, taper: (s) => Math.max(0.3, 1 - s / 2.5), jag: 0.25, miss: 0.03 }); pole(k, [cx + 0.05, T + 1.4, cz], [cx + 0.14, T + 2.2, cz], 0.07, pal.wood); banner(k, cx + 0.42, T + 2.1, cz, 0, 0.6, 0.5, '#50719f', null, pal, { torn: true }); }
+  if (v === 1) { const f: Surf = spun(R + 0.32, (s) => [(R + 0.32) * (1 - s / 2.35), s * 0.72], cx + 0.05, T, cz); shingles(k, f, tile, { u: [0, 6.2832 * (R + 0.32)], v: [0, 2.3], rows: 5, len: 0.6, taper: (s) => Math.max(0.3, 1 - s / 2.5), jag: 0.25, miss: 0.03 }); pole(k, [cx + 0.05, T + 1.4, cz], [cx + 0.14, T + 2.2, cz], 0.07, pal.wood); banner(k, cx + 0.42, T + 2.1, cz, 0, 0.6, 0.5, DYE.slate, null, pal, { torn: true }); }
   if (v > 1) {
     const DH = v > 2 ? 1.65 : 1.45, DR = R + 0.06, L = 2.55, f = spun(DR, (s) => { const a = Math.min(1.5708, (s / L) * 1.5708); return [DR * Math.cos(a), DH * Math.sin(a)]; }, cx, T, cz), slit = -0.42, U = 6.2832 * DR;
     shingles(k, f, tile, { u: [0, U], v: [0, L * 0.94], rows: 6, len: 0.56, taper: (s) => Math.max(0.25, Math.cos((s / L) * 1.5)), round: true, jag: 0.08, lift: 0.1, hole: v > 2 ? (u, s) => { const a = u / DR - slit; return Math.abs(a) < 0.34 && s > L * 0.3; } : undefined });
-    for (let i = 0; i < 8; i++) { const a = i * 0.7854 + (v > 2 ? slit - 0.3927 : 0), path: V3[] = []; for (let j = 0; j <= 5; j++) path.push(f(a * DR, (L * 0.97 * j) / 5, 0.12)); k.add(tube(path, [0.075, 0.07, 0.065, 0.06, 0.05, 0.04], 4), v > 2 ? pal.gold : pal.iron); }
+    for (let i = 0; i < 8; i++) { const a = i * 0.7854 + (v > 2 ? slit - 0.3927 : 0), path: V3[] = []; for (let j = 0; j <= 5; j++) path.push(f(a * DR, (L * 0.97 * j) / 5, 0.12)); k.add(tube(path, [0.075, 0.07, 0.065, 0.06, 0.05, 0.04], 4), pal.iron); }
     if (v === 2) { k.add(lathe([[0.34, 0], [0.3, 0.3], [0.42, 0.34], [0.05, 0.75], [0, 1.15]], 8).move(cx, T + DH - 0.05, cz), pal.iron); }
     else {
-      const sx = Math.sin(slit), sc = Math.cos(slit), P = (d: number, y: number): V3 => [cx + sx * d, T + y, cz + sc * d]; k.add(tube([P(0.1, 0.55), P(0.85, 1.05)], [0.3, 0.3], 9), pal.iron); k.add(tube([P(0.7, 0.95), P(1.75, 1.65)], [0.24, 0.26], 9), pal.gold); k.add(tube([P(1.68, 1.6), P(1.9, 1.75)], [0.34, 0.34], 9), pal.gold); k.add(tube([P(1.89, 1.745), P(1.93, 1.77)], [0.27, 0.27], 9), { c: '#7fb4f0', lo: '#7fb4f0', vivid: true, glow: 0.45, gloss: 1 }); k.add(tube([P(0.4, 0.6), P(0.9, 1.0)], [0.55, 0.5], 9), { c: '#4a4a5a', lo: '#23232c' });
-      const ay = T + DH + 0.62; pole(k, [cx, T + DH - 0.1, cz], [cx, ay - 0.42, cz], 0.07, pal.gold); hoop(k, cx, ay, cz, 0.5, 0.045, 0.3, 0, pal.gold); hoop(k, cx, ay, cz, 0.5, 0.045, 1.4, 0.5, pal.gold); hoop(k, cx, ay, cz, 0.4, 0.035, 0.9, -0.8, pal.gold); crystal(k, cx, ay - 0.26, cz, 0.52, 0.17, '#4f94f0', 0, 0, 1);
+      const sx = Math.sin(slit), sc = Math.cos(slit), P = (d: number, y: number): V3 => [cx + sx * d, T + y, cz + sc * d]; k.add(tube([P(0.1, 0.55), P(0.85, 1.05)], [0.3, 0.3], 9), pal.iron); k.add(tube([P(0.7, 0.95), P(1.75, 1.65)], [0.24, 0.26], 9), pal.iron); k.add(tube([P(1.68, 1.6), P(1.9, 1.75)], [0.34, 0.34], 9), pal.gold); k.add(tube([P(1.89, 1.745), P(1.93, 1.77)], [0.27, 0.27], 9), { c: '#9fb0d0', lo: '#9fb0d0', vivid: true, glow: 0.3, gloss: 1 }); k.add(tube([P(0.4, 0.6), P(0.9, 1.0)], [0.55, 0.5], 9), { c: '#4a4a5a', lo: '#23232c' });
+      const ay = T + DH + 0.62; pole(k, [cx, T + DH - 0.1, cz], [cx, ay - 0.42, cz], 0.07, pal.gold); hoop(k, cx, ay, cz, 0.5, 0.045, 0.3, 0, pal.gold); hoop(k, cx, ay, cz, 0.5, 0.045, 1.4, 0.5, pal.gold); hoop(k, cx, ay, cz, 0.4, 0.035, 0.9, -0.8, pal.gold); crystal(k, cx, ay - 0.26, cz, 0.52, 0.17, '#7f9ce8', 0, 0, 1);
     }
   }
   // ---- Regale, Pult, Foliantenstapel
   const s1: [number, number, number] = [1.95, -1.35, -0.5], s2: [number, number, number] = [2.35, 0.7, -1.45]; shelf(k, s1[0], s1[1], s1[2], 1.7, v > 1 ? 4 : 3, pal, tile, v, v ? 0 : 0.28); if (v) shelf(k, s2[0], s2[1], s2[2], v > 1 ? 1.6 : 1.2, v > 1 ? 3 : 2, pal, tile, v);
-  lectern(k, 0.95, 1.05, 0.45, pal, v); bookStack(k, 0.2, 0, 1.7, v > 1 ? 5 : 3, TOMES, 1.1); if (v) { bookStack(k, 1.75, 0, 1.75, 4, TOMES.slice(2), 1.15); bookStack(k, -2.45, 0, 1.2, 3 + v, TOMES.slice(1), 1.1); }
-  if (!v) { for (let i = 0; i < 9; i++) bookStack(k, k.rnd(-0.4, 2.6), 0, k.rnd(0.1, 2.2), 1, [TOMES[i % 6]!], 1); k.debris(12, 1.1, pal.stone, 0.2, 0.46, -0.4, 1.3); beam(k, [-2.4, 1.6, -1.5], [0.5, 0.1, 0.9], 0.2, 0.2, pal.wood); beam(k, [-1.9, 1.9, 0.1], [-0.2, 2.7, -1.9], 0.16, 0.18, pal.wood); ivy(k, -1.7, 2.3, 0.75, 1.8); ivy(k, -2.4, 2.5, -0.1, 1.9); ivy(k, 0.55, 1.6, -0.1, 1.1); k.clump(-2.5, 0.4, 0.5, 0.55, 0.45, 14, 0.32, k.leaf({ c: '#7d9060', lo: '#37452c' })); k.clump(-1.5, 2.6, -2.1, 0.6, 0.35, 14, 0.32, k.leaf({ c: '#7d9060', lo: '#37452c' })); weeds(k, 14, 1.6, 3); }
+  lectern(k, 0.95, 1.05, 0.45, pal, v); bookStack(k, 0.2, 0, 1.7, v > 1 ? 5 : 3, TOMES, 1.1); if (v) { bookStack(k, 1.75, 0, 1.75, 4, TOMES.slice(1), 1.15); bookStack(k, -2.45, 0, 1.2, 3 + v, TOMES.slice(1), 1.1); }
+  if (!v) { for (let i = 0; i < 9; i++) bookStack(k, k.rnd(-0.4, 2.6), 0, k.rnd(0.1, 2.2), 1, [TOMES[i % 3]!], 1); k.debris(12, 1.1, pal.stone, 0.2, 0.46, -0.4, 1.3); beam(k, [-2.4, 1.6, -1.5], [0.5, 0.1, 0.9], 0.2, 0.2, pal.wood); beam(k, [-1.9, 1.9, 0.1], [-0.2, 2.7, -1.9], 0.16, 0.18, pal.wood); ivy(k, -1.7, 2.3, 0.75, 1.8); ivy(k, -2.4, 2.5, -0.1, 1.9); ivy(k, 0.55, 1.6, -0.1, 1.1); k.clump(-2.5, 0.4, 0.5, 0.55, 0.45, 14, 0.32, k.leaf({ c: '#7d9060', lo: '#37452c' })); k.clump(-1.5, 2.6, -2.1, 0.6, 0.35, 14, 0.32, k.leaf({ c: '#7d9060', lo: '#37452c' })); weeds(k, 14, 1.6, 3); }
   if (v === 1) { lantern(k, 0.55, 2.1, 1.0, pal); beam(k, [-0.05, 2.15, 0.65], [0.62, 2.15, 1.05], 0.09, 0.09, pal.wood); weeds(k, 5, 2.4, 3, 0.4); }
   if (v > 1) {
-    const lx = 0.95, lz = 0.95, ly = v > 2 ? 2.35 : 2.0; crystal(k, lx, ly - 0.42, lz, 0.84, 0.25, '#4f94f0', 0, 0, 1); pages(k, lx, lz, 1.55, v > 2 ? 3.9 : 2.8, v > 2 ? 13 : 6, v > 2 ? 0.95 : 0.7);
-    if (v > 2) { hoop(k, lx, ly, lz, 0.52, 0.04, 0.35, 0.2, pal.gold); hoop(k, lx, ly, lz, 0.62, 0.035, -0.5, 0.5, pal.gold); for (const [bx, by] of [[1.02, 0], [-0.72, 0.1]] as const) { const p = dir(da + bx, R + 0.16, 0); banner(k, p[0], H - 0.25, p[2], da + bx, 0.72, 1.75 - by, '#2f4f9c', 'book', pal); } lantern(k, dir(da, R + 0.5, 0)[0], 2.75, dir(da, R + 0.5, 0)[2], pal, true, 1.1); pole(k, dir(da, R, 2.8), dir(da, R + 0.55, 2.76), 0.04, pal.gold); }
-    else { const p = dir(da + 1.02, R + 0.16, 0); banner(k, p[0], H - 0.3, p[2], da + 1.02, 0.6, 1.3, '#50719f', 'book', pal); lantern(k, dir(da + 0.72, R + 0.3, 0)[0], 2.3, dir(da + 0.72, R + 0.3, 0)[2], pal); }
+    const lx = 0.95, lz = 0.95, ly = v > 2 ? 2.35 : 2.0; crystal(k, lx, ly - 0.42, lz, 0.84, 0.25, '#7f9ce8', 0, 0, 1); pages(k, lx, lz, 1.55, v > 2 ? 3.9 : 2.8, v > 2 ? 13 : 6, v > 2 ? 0.95 : 0.7);
+    if (v > 2) { hoop(k, lx, ly, lz, 0.52, 0.04, 0.35, 0.2, pal.gold); hoop(k, lx, ly, lz, 0.62, 0.035, -0.5, 0.5, pal.gold); for (const [bx, by] of [[1.02, 0], [-0.72, 0.1]] as const) { const p = dir(da + bx, R + 0.16, 0); banner(k, p[0], H - 0.25, p[2], da + bx, 0.72, 1.75 - by, DYE.night, 'book', pal); } lantern(k, dir(da, R + 0.5, 0)[0], 2.75, dir(da, R + 0.5, 0)[2], pal, true, 1.1); pole(k, dir(da, R, 2.8), dir(da, R + 0.55, 2.76), 0.04, pal.gold); }
+    else { const p = dir(da + 1.02, R + 0.16, 0); banner(k, p[0], H - 0.3, p[2], da + 1.02, 0.6, 1.3, DYE.slate, 'book', pal); lantern(k, dir(da + 0.72, R + 0.3, 0)[0], 2.3, dir(da + 0.72, R + 0.3, 0)[2], pal); }
   }
 }

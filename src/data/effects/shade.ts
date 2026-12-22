@@ -1,7 +1,6 @@
 /** Effektmodule der Schattenläufer-Talente. */
-import { SPARE } from '../abilities/shade';
 import { healActor, isBehind } from '../../sim/combat/damage';
-import { giveEnergy, readyStrike, reduceCooldowns } from '../../sim/combat/kit';
+import { giveEnergy, readyStrike, reduceCooldowns, foesNear } from '../../sim/combat/kit';
 import { stacksOf } from '../../sim/combat/status';
 import { effect, flags } from './build';
 
@@ -38,7 +37,7 @@ effect(
   { id: 's_leech', onHit: ({ w, a, target, amount, value }) => { if (w.has(target, 'poison')) healActor(w, a, a, (amount * value) / 100, true); } },
   { id: 's_spread', onKill: ({ w, a, target, value }) => {
     const n = Math.ceil((stacksOf(target, 'poison') * value) / 100); if (!n) return;
-    for (const b of w.query(target.x, target.z, 5, (x) => x.team !== a.team && x.id !== target.id)) {
+    for (const b of foesNear(w, a, target.x, target.z, 5, (x) => x.id !== target.id)) {
       w.emit({ type: 'fx', fx: 'poison_leap', x: target.x, z: target.z, x2: b.x, z2: b.z, r: 1, element: 'poison' }); w.status(b, 'poison', 6, { src: a, stacks: n });
     }
   } },
@@ -49,7 +48,7 @@ effect(
       for (const t of w.state.actors) {
         if (t.team === a.team || t.dead || !t.statuses.some((s) => s.id === 'poison' && s.srcId === a.id && s.stacks >= PLAGUE.stacks)) continue;
         w.emit({ type: 'fx', fx: 'plague_burst', x: t.x, z: t.z, r: PLAGUE.r, element: 'poison' }); w.emit({ type: 'shake', x: t.x, z: t.z, power: 0.3 });
-        const spec = { element: 'poison', secondary: true, tags: ['aoe', 'poison'], x: t.x, z: t.z } as const, near = w.query(t.x, t.z, PLAGUE.r, (b) => b.team !== a.team && b.id !== t.id);
+        const spec = { element: 'poison', secondary: true, tags: ['aoe', 'poison'], x: t.x, z: t.z } as const, near = foesNear(w, a, t.x, t.z, PLAGUE.r, (b) => b.id !== t.id);
         w.damage(a, t, { ...spec, tags: [...spec.tags], amount: PLAGUE.amount, poise: 30 });
         for (const b of near) w.damage(a, b, { ...spec, tags: [...spec.tags], amount: PLAGUE.splash, poise: 12 });
         w.clearStatus(t, 'poison');
@@ -61,7 +60,7 @@ effect(
 // ------------------------------------------------------------ Nebel
 effect(
   { id: 's_instinct', onEvade: ({ w, a, perfect, value }) => { if (perfect) w.status(a, 'empower', value, { src: a }); } },
-  { id: 's_kill_step', onKill: ({ a, value }) => { reduceCooldowns(a, value, 'shadowstrike'); reduceCooldowns(a, value, SPARE); } },
+  { id: 's_kill_step', onKill: ({ a, value }) => reduceCooldowns(a, value, 'shadowstrike') },
   { id: 's_kill_energy', onKill: ({ a, value }) => giveEnergy(a, value) },
   { id: 's_mist_rush', onSynergy: ({ a, id, value }) => { if (id === 'shadowburn' || id === 'mist_reaping') reduceCooldowns(a, value, 'miststep'); } },
   // Schlüssel: Hinterhalt aus der Rolle, höchstens alle 4 s

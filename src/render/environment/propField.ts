@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { EnvCtx, EnvModule, Placed } from './types';
-import { findDef, propGeometry, propShadow } from '../props';
+import { findDef, propGeometry, propLod, propShadow } from '../props';
 
 const TILE = 8;
 interface Batch { mesh: THREE.BatchedMesh; tiles: Map<number, number[]>; on: Set<number> }
@@ -11,7 +11,7 @@ interface Batch { mesh: THREE.BatchedMesh; tiles: Map<number, number[]>; on: Set
  */
 export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
   const batches: Batch[] = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), H = new THREE.Vector4(), high = ctx.q.tier === 'high';
-  const geoOf = (p: Placed) => propGeometry(p.kind, p.variant, ctx.theme), known = items.filter((p) => !!findDef(p.kind));
+  const geoOf = (p: Placed) => propGeometry(p.kind, p.variant, ctx.theme), known = items.filter((p) => !!findDef(p.kind)), cell = high ? 0 : ctx.q.tier === 'medium' ? 0.09 : 0.11, shown = (p: Placed) => propLod(geoOf(p), cell);
   // Schatten nur für Spürbares nahe am begehbaren Rand
   const casts = (p: Placed) => ctx.field.sdAt(p.x, p.z) < (high ? 6 : 4) && geoOf(p).boundingBox!.max.y * (p.sy ?? p.scale ?? 1) > (high ? 0.45 : 0.75);
 
@@ -25,13 +25,13 @@ export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
     for (const p of list) {
       const g = geo(p), gid = geos.get(g); if (gid === undefined) continue; const id = mesh.addInstance(gid), s = p.scale ?? 1, sy = p.sy ?? s;
       Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, sy, s)));
-      if (mode === 'tall') { const b = g.boundingBox!; mesh.setColorAt(id, H.set(b.max.y * sy, Math.min(2.6, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) * 0.3 * s), 0, 1)); } // Höhe und Halbbreite für den Rückzug
+      if (mode === 'tall') { const b = g.boundingBox!; mesh.setColorAt(id, H.set(b.max.y * sy, Math.min(4.6, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) * (b.max.y * sy > 3 ? 0.42 : 0.3) * s), 0, 1)); } // Höhe und Halbbreite für den Rückzug
       mesh.setVisibleAt(id, false); const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256; let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id);
     }
     ctx.root.add(mesh); batches.push({ mesh, tiles, on: new Set() });
   };
-  build(known.filter((p) => !findDef(p.kind)!.tall), geoOf, 'low'); build(known.filter((p) => findDef(p.kind)!.tall), geoOf, 'tall');
-  if (ctx.q.shadows) build(known.filter(casts), (p) => propShadow(geoOf(p)), 'shadow');
+  build(known.filter((p) => !findDef(p.kind)!.tall), shown, 'low'); build(known.filter((p) => findDef(p.kind)!.tall), shown, 'tall');
+  if (ctx.q.shadows) build(known.filter(casts), (p) => propShadow(geoOf(p), high ? 1 : 2), 'shadow');
 
   let fx = 1e9, fz = 1e9; const R = ctx.q.viewDistance * 0.62;
   return {

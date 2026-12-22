@@ -6,7 +6,7 @@ import { buildField } from '../src/render/environment/field';
 import { THEMES } from '../src/render/environment/theme';
 import { bakeLightMap } from '../src/render/core/lights';
 import { propGeometry } from '../src/render/props';
-import { shadowIndex, shadowProxy } from '../src/render/geo/simplify';
+import { detailLod, shadowProxy } from '../src/render/geo/simplify';
 import { PropDefs } from '../src/render/props/kit';
 import { spec } from './helpers';
 
@@ -28,7 +28,11 @@ describe('Modelle', () => {
   it('gibt es für jede Requisite des Vertrags', () => { expect(kinds.length).toBe(71); expect(kinds.filter((k) => !(k in PropDefs))).toEqual([]); });
   it('haben sparsame Schattenmodelle, die den Umriss bewahren', () => {
     let full = 0, low = 0; for (const k of ['tree_pine', 'pillar', 'statue', 'cart', 'barrel', 'arch']) { const g = propGeometry(k, 0, THEMES.woods), s = shadowProxy(g), a = g.boundingBox!, b = s.boundingBox!; full += g.index!.count; low += s.index!.count; for (const c of ['x', 'y', 'z'] as const) expect(Math.abs(a.max[c] - b.max[c])).toBeLessThan(0.3); }
-    expect(low / full).toBeLessThan(0.45); const g = propGeometry('statue', 0, THEMES.woods), i = shadowIndex(g, 0.18); expect(i.count).toBeGreaterThan(60); expect(i.count).toBeLessThan(g.index!.count * 0.6); for (let k = 0; k < i.count; k++) expect(i.getX(k)).toBeLessThan(g.attributes.position!.count);
+    expect(low / full).toBeLessThan(0.45);
+  });
+  it('verlieren auf Mittel nur Unsichtbares: weniger Dreiecke, gleicher Umriss', () => {
+    let full = 0, low = 0; for (const k of kinds) { const g = propGeometry(k, 0, THEMES.woods), s = detailLod(g, 0.09), a = g.boundingBox!, b = s.boundingBox!; full += g.index!.count; low += s.index!.count; for (const c of ['x', 'y', 'z'] as const) expect(Math.abs(a.max[c] - b.max[c])).toBeLessThan(0.12); }
+    expect(low / full).toBeLessThan(0.75);
   });
   it('sind gültig und halten das Dreiecksbudget', () => {
     const bad: string[] = [];

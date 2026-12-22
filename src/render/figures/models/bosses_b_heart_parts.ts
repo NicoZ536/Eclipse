@@ -5,28 +5,54 @@ import { armFrame, bone, foreFrame, glow, handFrame, metal, shell } from '../par
 import { PI, hash, jag, lerp, onto, relic, type Fn } from './bosses_b_parts';
 
 const raw = { raw: true } as const;
-export const GLASS = metal('#3b3356', '#241e38', { ...raw, metal: 1, noise: 0.08 }), DEEP = metal('#2a2440', '#3a3158', { ...raw, metal: 0.7, noise: 0.08 }), SUN: Paint = { c: '#1f1c29', c2: '#322e40', raw: true, noise: 0.25, ao: false }, VOID: Paint = { c: '#150f22', raw: true, noise: 0.05 };
+export const GLASS = metal('#3b3356', '#241e38', { ...raw, metal: 1, noise: 0.08 }), DEEP = metal('#2a2440', '#3a3158', { ...raw, metal: 0.7, noise: 0.08 }),  VOID: Paint = { c: '#150f22', raw: true, noise: 0.05 };
+/** Schollen der Sonne: vorn dunkel hinter der Gestalt, hinten eine Stufe heller, zum Rand hin aufgelichtet */
+const SUN_F: Paint = { c: '#292438', c2: '#453e5c', raw: true, noise: 0.3, ao: false }, SUN_B: Paint = { c: '#383150', c2: '#6a6089', raw: true, noise: 0.35, ao: false };
 export const GOLD = metal('#b98d40', '#e4bf74', { ...raw, noise: 0.12 }), EDGE = metal('#c79c4e', '#8f6d38', { ...raw, noise: 0.15 }), PORCELAIN = bone('#e8dfcb', '#b8a9a4', { ...raw, noise: 0.06 });
 export const SEAM = glow('#e0a83c', 0.6, '#ffd58a'), CORE = glow('#b838d8', 0.62, '#ffbe55'), VIOLET = glow('#a23cf0', 0.75, '#d065ff');
 
 /** Glassplitter: kantiger, einseitig zulaufender Span entlang einer Kurve. */
 export const shard = (s: Sculpt, pts: V3[], r: number, p: Paint, skin: Skin, flat = 0.45) => s.horn(pts, r, p, { skin, seg: 4, steps: Math.max(2, pts.length), flat, crease: 12, taper: 1.7 });
 
-/** Schwarze Sonne als Scheibe in der XY-Ebene, in Tortenstücke zerteilt; jedes trägt sein Stück Goldreif und Strahlenkranz. */
-export function blackSun(s: Sculpt, c: V3, R: number, cuts: number[], bones: string[]) {
+/** Öffnung in der Sonnenmitte (Anteil des Radius), darin sitzt der Herzschein */
+const HOLE = 0.23;
+/** Schwarze Sonne in der XY-Ebene, in Tortenstücke zerteilt: konzentrische Schollen in versetzter Höhe, Gravurstrahlen, offene Mitte; jedes Stück trägt seinen Teil des Goldreifs und Strahlenkranzes. */
+export function blackSun(s: Sculpt, c: V3, R: number, cuts: number[], bones: string[], core: string) {
   const mid: V3 = [0.09 * R, -0.12 * R, 0], pt = (a: number, k: number, z: number): V3 => [c[0] + lerp(mid[0], Math.sin(a) * R, k), c[1] + lerp(mid[1], Math.cos(a) * R, k), c[2] + z];
   bones.forEach((skin, q) => {
-    const a0 = cuts[q]!, a1 = cuts[q + 1]!, m = Math.max(3, s.seg(Math.round((a1 - a0) * 4.2))), rad = [0.02, 0.22, 0.42, 0.6, 0.8, 0.97], wob = (e: number, k: number) => (hash(e * 5.3 + k * 9) - 0.5) * (0.12 / Math.max(0.2, k)) * (k > 0.1 && k < 0.9 ? 1 : 0), ang = (i: number, k: number) => { const t = i / m; return lerp(a0 + wob(q, k), a1 + wob((q + 1) % bones.length, k), t); };
+    const a0 = cuts[q]!, a1 = cuts[q + 1]!, m = Math.max(3, s.seg(Math.round((a1 - a0) * 4.2))), rad = [HOLE, 0.42, 0.6, 0.8, 0.97].map((k, i) => (i > 0 && i < 4 ? k + 0.09 * (hash(q * 4 + i) - 0.5) : k)), wob = (e: number, k: number) => (hash(e * 5.3 + k * 9) - 0.5) * (0.12 / Math.max(0.2, k)) * (k > 0.1 && k < 0.9 ? 1 : 0), at = (t: number, k: number) => lerp(a0 + wob(q, k), a1 + wob((q + 1) % bones.length, k), t), ang = (i: number, k: number) => at(i / m, k);
     for (const sd of [1, -1] as const) {
-      const part = s.begin({ skin, crease: 20 }), id = rad.map((k) => Array.from({ length: m + 1 }, (_, i) => s.vert(pt(ang(i, k), k, sd * 0.055 * (1.15 - k * k)), SUN, skin, 0, k, 1, [k * R * 1.2, ang(i, k) * R * k, 0.0])));
-      for (let j = 0; j + 1 < rad.length; j++) for (let i = 0; i < m; i++) { const [a, b, d, e] = [id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!]; if (sd > 0) s.quad(a, b, d, e); else s.quad(a, e, d, b); } s.end(part);
+      const bed = s.begin({ skin, crease: 20 }), id = [rad[0]!, 0.97].map((k) => Array.from({ length: m + 1 }, (_, i) => s.vert(pt(ang(i, k), k, sd * 0.012), VOID, skin, 0, 0)));
+      for (let i = 0; i < m; i++) { const [a, b, d, e] = [id[0]![i]!, id[0]![i + 1]!, id[1]![i + 1]!, id[1]![i]!]; if (sd > 0) s.quad(a, b, d, e); else s.quad(a, e, d, b); } s.end(bed);
+      // Schollen: je Ring anders geteilt, jede mit eigener Höhe und Linienrichtung (Strahl oder Bogen)
+      for (let j = 0; j + 1 < rad.length; j++) {
+        const k0 = rad[j]! + 0.012, k1 = rad[j + 1]! - 0.012, n = Math.max(1, Math.round((a1 - a0) * [1.1, 1.5, 2.2, 1.6][j]!)), joint = (i: number) => (i <= 0 ? 0 : i >= n ? 1 : (i + 0.5 * (hash(q * 7 + j * 3 + i) - 0.5)) / n);
+        for (let i = 0; i < n; i++) {
+          const t0 = joint(i) + 0.012, t1 = joint(i + 1) - 0.012, h = 0.026 + 0.034 * hash(i * 3 + j * 11 + q * 5 + (sd > 0 ? 0 : 40)), tone = 0.78 + 0.4 * hash(i + j * 5 + q * 9), ray = j % 2 === 0, N = 3, p = sd > 0 ? SUN_F : SUN_B;
+          const part = s.begin({ skin, crease: 12 }), v = (t: number, k: number, z: number, sh: number) => s.vert(pt(at(t, k), k, sd * z), p, skin, t, k ** 2, sh, [k * R * 1.2, at(t, k) * R * 0.8, ray ? 0.0 : PI / 2]);
+          for (let e = 0; e < N; e++) {
+            const ta = lerp(t0, t1, e / N), tb = lerp(t0, t1, (e + 1) / N), sq = (a: number, b: number, d: number, f: number) => { if (sd > 0) s.quad(a, b, d, f); else s.quad(a, f, d, b); }, b0 = k0 + 0.02, b1 = k1 - 0.02;
+            sq(v(ta, b0, h, tone), v(tb, b0, h, tone), v(tb, b1, h, tone), v(ta, b1, h, tone)); sq(v(ta, b1, h, tone * 1.2), v(tb, b1, h, tone * 1.2), v(tb, k1, 0.01, 1.2), v(ta, k1, 0.01, 1.2)); sq(v(ta, k0, 0.01, 0.6), v(tb, k0, 0.01, 0.6), v(tb, b0, h, 0.7), v(ta, b0, h, 0.7));
+            if (!e) sq(v(t0 - 0.01, k0, 0.01, 0.6), v(ta, b0, h, 0.7), v(ta, b1, h, 0.7), v(t0 - 0.01, k1, 0.01, 0.6)); if (e === N - 1) sq(v(tb, b0, h, 1.1), v(t1 + 0.01, k0, 0.01, 1), v(t1 + 0.01, k1, 0.01, 1), v(tb, b1, h, 1.1));
+          }
+          s.end(part);
+        }
+      }
     }
-    const wall = s.begin({ skin, noOcc: true, line: false, crease: 5 }); for (const i of [0, m]) for (let j = 0; j + 1 < rad.length; j++) { const v = [[j, 1], [j + 1, 1], [j + 1, -1], [j, -1]].map(([r, z]) => s.vert(pt(ang(i, rad[r!]!), rad[r!]!, z! * 0.055 * (1.15 - rad[r!]! ** 2)), SEAM, skin)); if (i) s.quad(v[0]!, v[1]!, v[2]!, v[3]!); else s.quad(v[3]!, v[2]!, v[1]!, v[0]!); } s.end(wall); // Bruchflächen glimmen
-    for (const sd of [1, -1]) s.tube(rad.map((k) => pt(ang(0, k), k, sd * (0.055 * (1.15 - k * k) + 0.004))), (v) => 0.0095 * (1 - 0.35 * v), SEAM, { skin, seg: 4, steps: 5, noOcc: true, line: false }); // Goldnaht im Sprung
+    // zerbrochener Goldrand der Öffnung
+    s.loft(Array.from({ length: 5 }, (_, i) => ({ p: pt(at(lerp(0.03, 0.97, i / 4), HOLE), HOLE - 0.01, -0.02), r: [0.02 * (0.7 + 0.6 * hash(i + q)), 0.05] as [number, number], n: 3 })), GOLD, { skin, seg: 4, crease: 20, caps: true, noOcc: true });
+    const wall = s.begin({ skin, noOcc: true, line: false, crease: 5 }); for (const i of [0, m]) for (let j = 0; j + 1 < rad.length; j++) { const v = [[j, 1], [j + 1, 1], [j + 1, -1], [j, -1]].map(([r, z]) => s.vert(pt(ang(i, rad[r!]!), rad[r!]!, z! * 0.05), SEAM, skin)); if (i) s.quad(v[0]!, v[1]!, v[2]!, v[3]!); else s.quad(v[3]!, v[2]!, v[1]!, v[0]!); } s.end(wall); // Bruchflächen glimmen
+    for (const sd of [1, -1]) s.tube(rad.map((k) => pt(ang(0, k), k, sd * 0.056)), (v) => 0.013 * (1 - 0.35 * v), SEAM, { skin, seg: 4, steps: 5, noOcc: true, line: false }); // Goldnaht im Sprung
     const arc = (k: number, w: number, z: number, p: Paint) => s.loft(Array.from({ length: m + 1 }, (_, i) => ({ p: pt(ang(i, 1) + (i ? 0 : 0.012) - (i === m ? 0.012 : 0), k, z), r: [w * 0.8, w] as [number, number], n: 3 })), p, { skin, seg: 5, crease: 30, caps: true, noOcc: true });
-    arc(1, 0.042, 0, GOLD); for (const z of [0.045, -0.045]) arc(0.82, 0.009, z, EDGE);
+    arc(1, 0.042, 0, GOLD); for (const z of [0.05, -0.05]) arc(0.975, 0.012, z, EDGE);
     // Strahlen: flammig gebogen, im Wechsel lang und kurz
     const n = Math.round((a1 - a0) / 0.196); for (let i = 0; i < n; i++) { const a = lerp(a0, a1, (i + 0.5) / n), big = (i + q) % 2 === 0, l = big ? 0.3 + 0.16 * hash(i + q * 7) : 0.13 + 0.05 * hash(i), bend = big ? 0.13 : -0.06, k = (d: number) => 1 + d / R; s.horn([pt(a, 1, 0), pt(a + bend * 0.55, k(l * 0.45), 0), pt(a + bend * 0.4, k(l * 0.75), 0), pt(a + bend, k(l), 0)], big ? 0.058 : 0.036, big ? { ...GOLD, c2: '#ffdf9c' } : GOLD, { skin, seg: 4, steps: big ? 4 : 2, flat: 0.35, noOcc: true, taper: 1.3 }); }
+  });
+  // Herzschein in der Öffnung: Kristallkern mit dunklen Klauen, Goldstrahlen laufen über die Schollen aus
+  const o: V3 = [c[0] + mid[0], c[1] + mid[1], c[2] - 0.03]; s.at(o, [0.1, PI, 0.3], 1, () => {
+    s.loft([{ p: [0.01, -0.2, 0], r: 0.01 }, { p: [0, -0.1, 0], r: [0.1, 0.06] }, { p: [0, 0.02, 0], r: [0.155, 0.085] }, { p: [0, 0.11, 0], r: [0.12, 0.07] }, { p: [0.02, 0.19, 0], r: 0.01 }], CORE, { skin: core, seg: 8, caps: true, crease: 8, noOcc: true });
+    s.loft([{ p: [0, 0, 0.0], r: 0.19 }, { p: [0, 0, -0.06], r: 0.17 }, { p: [0, 0, -0.1], r: 0.11 }, { p: [0, 0, -0.125], r: 0.02 }], VOID, { skin: core, seg: 10, caps: true, crease: 20, noOcc: true }); // Rückwand: von vorn bleibt die Mitte schwarz
+    for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4, x = Math.sin(a), y = Math.cos(a); s.horn([[x * 0.2, y * 0.2, -0.02], [x * 0.15, y * 0.15, 0.07], [x * 0.06, y * 0.07, 0.11 - 0.02 * (i % 2)]], 0.034, i === 2 ? VIOLET : GLASS, { skin: core, seg: 4, steps: 3, crease: 12, noOcc: true }); }
   });
 }
 

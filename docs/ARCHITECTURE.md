@@ -37,3 +37,6 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - Kräftige Farbe nur als Bedeutungsträger nach der Farbtabelle der Vorgabe; Rot nur für gegnerische Angriffe. Magie und Feuer leuchten emissiv und unschraffiert.
 - Boden ruhiger (`hatch` ≈ 0.4–0.6), Figuren voll schraffiert mit Umriss: Lesbarkeit im Kampf geht vor.
 - UI im selben Geist: gestochene Rahmen, Strichicons, alte Landkarte.
+
+## Selbstaktualisierung
+Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Er lädt sie vor, wartet auf eine ruhige Stelle (`App.calm()`: Hauptmenü oder allein in der Basis, kein Fenster offen, kein Koop), speichert und lädt dann neu; aus der Basis geht es dort weiter. Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung>`.

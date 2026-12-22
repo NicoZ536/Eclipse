@@ -13,7 +13,7 @@ float fibre(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix
 void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*vec2(aspect,1.); float r=length(d); float w=smoothstep(.09,0.,abs(r-shock.z)); uv-=normalize(d+1e-5)*w*shock.w*.035/vec2(aspect,1.); }
  vec3 c=texture2D(tex,uv).rgb+texture2D(bloom,uv).rgb*bloomK; vec3 bl=texture2D(bloom,uv).rgb;
  if(edgeK>0.){ float z=lz(uv); float a=lz(uv+vec2(px.x,0.)),b=lz(uv-vec2(px.x,0.)),e=lz(uv+vec2(0.,px.y)),f=lz(uv-vec2(0.,px.y)); float lap=max(abs(a+b-2.*z),abs(e+f-2.*z)); float ed=smoothstep(.006,.022,lap/z); vec2 w=px*2.; float jump=max(max(lz(uv+vec2(w.x,0.)),lz(uv-vec2(w.x,0.))),max(lz(uv+vec2(0.,w.y)),lz(uv-vec2(0.,w.y))))-z; ed=max(ed,smoothstep(.9,1.6,jump)); float sun=lz(uv+vec2(-1.,1.)*px*2.6)-z,sun2=lz(uv+vec2(-1.,1.)*px*4.4)-z; float gold=smoothstep(.45,.8,min(sun,sun2)+.25*max(sun,0.))*(1.-ed); float k=(1.-smoothstep(clip.z,clip.w,z))*(1.-smoothstep(.5,1.6,max(bl.r,max(bl.g,bl.b)))); c=mix(c,vec3(1.,.67,.26),gold*k*.8); c=mix(c,ink,ed*k*edgeK); }
- c+=flash*flashK; gl_FragColor=vec4(c,1.);
+ c+=flash*flashK*smoothstep(.2,.95,length(vUv-.5)*1.4); /* Blitz nur vom Rand her: Figuren und Warnflächen bleiben lesbar */ gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  vec3 g=gl_FragColor.rgb; float l=dot(g,vec3(.25,.6,.15)); g=mix(vec3(l),g,sat); g=g*mix(vec3(1.),hi,smoothstep(.25,.95,l))+lo*(1.-smoothstep(0.,.5,l))*.32; g=mix(g,g*g*(3.-2.*g),.22);

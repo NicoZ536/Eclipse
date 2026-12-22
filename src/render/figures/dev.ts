@@ -7,7 +7,7 @@ import type { AnimClip, StatusId, EliteModId } from '../../contracts/ids';
 import type { Actor, FigureLook } from '../../contracts/sim';
 import { qualityFor, type Tier } from '../quality';
 import { engraveUniforms, engravedMaterial } from '../style/engraving';
-import { IDLE_ACTOR } from './figure';
+import { IDLE_ACTOR, RiggedFigure } from './figure';
 import { createFigure, type Figure } from './index';
 import { HERO_MODELS, MODELS } from './models';
 
@@ -35,7 +35,8 @@ function advance(n: Unit, dt: number) {
   if (sp) { f.root.position.x += Math.sin(dir) * sp * dt * a.scale; f.root.position.z += Math.cos(dir) * sp * dt * a.scale; } f.update(a, dt, null);
 }
 /** Laufband: Figur nach dem Bewegen zurücksetzen, ohne die Geschwindigkeitsmessung zu stören, geschieht über Verschieben der Kamera nicht möglich → Darstellung in eigener Gruppe. */
-function place(id: string, x: number, z: number, yaw: number, clip = 'idle'): Unit { const a = makeActor(id), f = createFigure(a, q), g = new THREE.Group(); g.add(f.root); scene.add(g); g.position.set(x, 0, z); const n: Unit = { f, a, x, z, yaw, clip }; setClip(a, clip); units.push(n); return n; }
+function place(id: string, x: number, z: number, yaw: number, clip = 'idle'): Unit { const a = makeActor(id), f = createFigure(a, q), g = new THREE.Group(), net = get('net', ''); if (net && f instanceof RiggedFigure) { const m = f.model; if (m.far) Object.assign(m, { geometry: net === 'far' ? m.far : m.solid, far: undefined }); f.mesh.geometry = m.geometry; } // net=full|far: Netzstufen vergleichen
+  g.add(f.root); scene.add(g); g.position.set(x, 0, z); const n: Unit = { f, a, x, z, yaw, clip }; setClip(a, clip); units.push(n); return n; }
 const settle = (n: Unit) => { if (!treadmill) return; const p = n.f.root.position; n.f.root.parent!.position.set(n.x - p.x, 0, n.z - p.z); };
 const sheet = list('sheet'), lineup = list('lineup'), id = get('id', 'guardian'), view = get('view', 'close'), cx = new THREE.Vector3(0, 0.95, 0); let radius = 3.6;
 const YAW: Record<string, number> = { front: 0, close: 0.6, side: Math.PI / 2, back: Math.PI - 0.5, left: -Math.PI / 2, game: 0.7, top: 0 };

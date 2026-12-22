@@ -4,8 +4,11 @@ import { engraveUniforms } from '../style/engraving';
 
 /** Gemeinsame Uniforms der Effektnetze. uFxT = Effektzeit in Sekunden. */
 export interface FxUniforms { [k: string]: THREE.IUniform }
+/** Figuren im Bild (Ansichtsraum x, y, Radius), über denen große Teilchen nicht stehen bleiben dürfen, und laufende Gegnerflächen (Strecke + Radius). */
+export const FIGS = 12, DANGERS = 10;
 export function fxUniforms(ctx: FxCtx, time: THREE.IUniform): FxUniforms {
-  return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon, uInk: engraveUniforms.uInk };
+  return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon, uInk: engraveUniforms.uInk,
+    uFig: { value: Array.from({ length: FIGS }, () => new THREE.Vector4(1e4, 1e4, 0, 0)) }, uDangA: { value: Array.from({ length: DANGERS }, () => new THREE.Vector4(1e4, 1e4, 1e4, 1e4)) }, uDangR: { value: new Float32Array(DANGERS) } };
 }
 
 /** Einheitlicher Ausgang: Tonemapping auf der unvermischten Farbe, danach Vormultiplikation. So stimmt es mit und ohne Nachbearbeitung. */
@@ -20,6 +23,9 @@ void fxOut(vec3 c, float a, float add){
 export const FX_PULL = /* glsl */`
 vec4 fxProject(vec4 mv, float pull){ vec4 g = projectionMatrix * mv; vec4 z = projectionMatrix * vec4(mv.xy, mv.z + pull, 1.); g.z = z.z / z.w * g.w; return g; }
 float fxHash(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
+uniform vec4 uFig[${FIGS}];
+/** Figuren bleiben lesbar: Großes löst sich nach 0,15 s über ihnen auf. v = Ansichtsraum, h = halbe Größe, t = Alter */
+float fxClear(vec2 v, float h, float t){ float m = 9.; for (int i = 0; i < ${FIGS}; i++) m = min(m, distance(v, uFig[i].xy) - uFig[i].z); return mix(1., smoothstep(0., .4, m - h * .5), smoothstep(.09, .16, t) * smoothstep(.13, .24, h)); }
 `;
 /** Tuschelinie mit fester Kantenglättung: d = Abstand, w = halbe Breite (gleiche Einheit) */
 export const FX_LINE = /* glsl */`
@@ -28,6 +34,8 @@ float fh(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
 float fn1(float x){ float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(fh(i), fh(i + 1.), f); }
 float ln(float d, float w){ float a = fwidth(d) * .75 + 1e-4; return 1. - smoothstep(w - a, w + a, abs(d)); }
 float inside(float d){ float a = fwidth(d) * .75 + 1e-4; return smoothstep(-a, a, d); }
+/** Kernfarbe: Kühles hellt nach Weiß auf, Glut und Gold nach Gelb – nie nach Rosa */
+vec3 fxHot(vec3 c, float k){ float m = max(c.r, max(c.g, c.b)), w = smoothstep(.35, .75, (c.r - c.b) / max(m, 1e-4)) * step(c.b, c.g + .02); return mix(c, m * mix(vec3(1.), vec3(1.05, .74, .27), w), k); }
 `;
 
 export function fxMaterial(u: FxUniforms, vertexShader: string, fragmentShader: string, o: Partial<THREE.ShaderMaterialParameters> = {}): THREE.ShaderMaterial {
@@ -84,3 +92,19 @@ export function stripGeometry(cols: number, rows: number): THREE.BufferGeometry 
 const cache = new Map<string, THREE.Color>();
 /** Lineare Farbe zu einem Hexwert, zwischengespeichert (keine Allokation je Partikel). */
 export function lin(hex: string): THREE.Color { let c = cache.get(hex); if (!c) { if (cache.size > 400) cache.clear(); c = new THREE.Color(hex); cache.set(hex, c); } return c; }
+
+/** Glut (kräftiges Orange) entsättigt beim Tonemapping zu Lachs; darum ist ihre Helligkeit begrenzt. */
+export const isGlut = (c: THREE.Color) => c.r > 0.6 && c.g < 0.42 && c.b < 0.12;
+export const glow = (c: THREE.Color, hdr: number) => (isGlut(c) ? Math.min(hdr, 1.25) : hdr);
+
+/** Obergrenze gleichzeitiger Einträge je Umkreis, damit sich Zauberketten nicht zu Weiß aufaddieren. */
+export class Crowd {
+  private d: { x: number; z: number; until: number; kind: number }[] = [];
+  constructor(private radius = 1.5) {}
+  /** Platz belegen; false = an dieser Stelle ist es schon voll */
+  take(kind: number, x: number, z: number, now: number, life: number, max: number): boolean {
+    let n = 0; const r2 = this.radius * this.radius; for (let i = this.d.length - 1; i >= 0; i--) { const q = this.d[i]!; if (q.until <= now) { this.d[i] = this.d[this.d.length - 1]!; this.d.pop(); } else if (q.kind === kind && (q.x - x) ** 2 + (q.z - z) ** 2 < r2) n++; }
+    if (n >= max) return false; this.d.push({ x, z, until: now + life, kind }); return true;
+  }
+  clear() { this.d.length = 0; }
+}

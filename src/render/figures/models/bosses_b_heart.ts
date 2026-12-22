@@ -1,4 +1,5 @@
 /** Das Herz der Eclipse: schwarze Sonne mit goldenem Strahlenkranz, davor eine schwebende Gestalt aus schwarzem Glas mit Goldnähten, Porzellanmaske und schlagendem Kristallherz. */
+import { Quaternion, Vector3 } from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint, type Skin } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
@@ -10,6 +11,8 @@ import { PI, hash, jag, lerp, phases, pose, relic, swell, tuck, type Fn } from '
 
 const ROBE = cloth('#403a5a', '#1f1b30', { raw: true, noise: 0.25 }), VEIL = cloth('#58517a', '#2a2540', { raw: true, noise: 0.25 }), RIFT: Paint = { c: '#8b80a8', raw: true, metal: 0.4, noise: 0.2 }, GILT: Paint = { c: '#b08a48', raw: true, noise: 0.3 };
 
+const FALL = new Vector3(), FLAT = new Quaternion(), AXIS = new Vector3(1, 0, 0);
+
 export function eclipseHeart(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.5, legL: 0.5, ankle: 0.1, hipW: 0.1, spine: 0.2, chest: 0.3, neckH: 0.36, neck: 0.1, shH: 0.27, shW: 0.34, armU: 0.5, armL: 0.5, head: 0.36, foot: 0.14 }));
   rig.pos[3 * 3 + 2] = 0.03; rig.pos[4 * 3 + 2] = 0.07;
@@ -19,7 +22,7 @@ export function eclipseHeart(detail: number): FigureModel {
   const bands = [[0.0, 1.0, 0.13], [0.95, 0.84, 0.12], [2.1, 1.05, 0.14], [3.3, 1.16, 0.16], [4.35, 0.98, 0.14], [5.45, 0.88, 0.12]].map(([a, l, w], i) => { const pts: V3[] = [0, 1, 2, 3, 4].map((k) => { const t = k / 4, r = 0.17 + 0.4 * t ** 0.75; return [Math.sin(a! + t * 0.12) * r * 1.06, hip + 0.18 - t * l! * 1.12, Math.cos(a! + t * 0.12) * r - t * t * 0.08]; }), n = 'bahn' + 'abcdef'[i]!; rig.chain(n, 'hips', pts, { stiff: 0.07, gravity: 1.6, drag: 2.4, collide: false }); return { n, a: a!, w: w!, pts }; });
   const f0 = rig.at('foreL'), h0 = rig.at('handL'), sleeve: V3[] = [0, 1, 2, 3].map((k) => [lerp(f0[0], h0[0], 0.45) + k * 0.02, lerp(f0[1], h0[1], 0.45) - k * 0.2, -0.05 - k * 0.07]); for (const [n, m] of [['schleierL', 1], ['schleierR', -1]] as const) rig.chain(n, m > 0 ? 'foreL' : 'foreR', sleeve.map(([x, y, z]): V3 => [m * x, y, z]), { stiff: 0.06, gravity: 3, drag: 2.2, collide: false });
   // Zusatzknochen
-  const SC: V3 = [0, sh + 0.2, -0.56], cuts = [0.35, 1.5, 2.75, 3.75, 5.1, 0.35 + 2 * PI], pieces = cuts.slice(0, 5).map((_, i) => 'x_sonne' + i), sun = pieces.map((n) => rig.bone(n, 'chest', SC)), heart = rig.bone('x_herz', 'chest', HC), halo = rig.bone('x_glut', 'chest', HC);
+  const SC: V3 = [0, sh + 0.2, -0.56], cuts = [0.35, 1.5, 2.75, 3.75, 5.1, 0.35 + 2 * PI], pieces = cuts.slice(0, 5).map((_, i) => 'x_sonne' + i), sun = pieces.map((n) => rig.bone(n, 'chest', SC)), back = rig.bone('x_sonnenherz', 'chest', [SC[0] + 0.072, SC[1] - 0.096, SC[2]]), heart = rig.bone('x_herz', 'chest', HC), halo = rig.bone('x_glut', 'chest', HC);
   const doorL = rig.bone('x_rippenL', 'chest', [0.25, HC[1], 0.0]), doorR = rig.bone('x_rippenR', 'chest', [-0.25, HC[1], 0.0]), hd = rig.at('head'), mk = (['x_maskeL', 'x_maskeR', 'x_maskeM'] as const).map((n, i) => rig.bone(n, 'head', [[0.08, -0.08, -0.05][i]!, hd[1] + [0.16, 0.12, 0.34][i]!, 0.12]));
   const orbit = Array.from({ length: 7 }, (_, i) => rig.bone('x_splitter' + i, 'chest', [0, HC[1] - 0.15 + (i % 3) * 0.16, 0]));
   const s = new Sculpt(rig, detail), from: V3 = [0, ch + 0.1, 0], trunk: Skin = ['hips', 'spine', 'chest'];
@@ -53,7 +56,7 @@ export function eclipseHeart(detail: number): FigureModel {
   s.loft([{ p: [0, hip + 0.14, 0], r: [0.17, 0.145] }, { p: [0, hip + 0.15, 0], r: [0.195, 0.165] }, { p: [0, hip + 0.2, 0], r: [0.19, 0.16] }, { p: [0, hip + 0.21, 0], r: [0.16, 0.13] }], GOLD, { skin: ['hips', 'spine'], seg: 14, flat: true, crease: 25 });
 
   // ---- Sonne und kreisende Splitter
-  blackSun(s, SC, 0.8, cuts, pieces);
+  blackSun(s, SC, 0.8, cuts, pieces, 'x_sonnenherz');
   orbit.forEach((_, i) => { const n = 'x_splitter' + i, l = 0.14 + 0.09 * hash(i); s.at(rig.at(n), [0.4 * hash(i), i, 0.5], 1, () => { s.loft([{ p: [0, -l, 0], r: [0.005, 0.005] }, { p: [0.01, -l * 0.2, 0], r: [0.07, 0.03] }, { p: [0, l * 0.4, 0], r: [0.055, 0.028] }, { p: [-0.01, l * 1.3, 0], r: [0.004, 0.004] }], GLASS, { skin: n, seg: 5, crease: 10 }); s.tube([[0.03, -l * 0.6, 0.026], [0.015, l * 0.2, 0.034], [0, l * 0.9, 0.012]], 0.009, GOLD, { skin: n, seg: 4, noOcc: true }); }); });
 
   const extra = (c: ExtraCtx) => {
@@ -63,8 +66,15 @@ export function eclipseHeart(detail: number): FigureModel {
     // Maske: feiner Sprung, dann klafft sie, zuletzt treiben die Stücke
     const m = p.a * 0.4 + p.b * 1.0 + (1 - dead) * 1.2; pose(S, mk[0]!, 0.05 * m, 0.012 * m * swell(t, 1.3), 0.01 * m, 0, 0.42 * m, -0.14 * m); pose(S, mk[1]!, -0.055 * m, -0.03 * m + 0.012 * m * swell(t, 1.3, 1), 0.01 * m, 0, -0.5 * m, 0.2 * m); pose(S, mk[2]!, -0.03 * m, 0.1 * m, 0.03 * m, -0.4 * m, -0.2 * m, 0.25 * m);
     // Sonne neigt sich zum Betrachter und sinkt von hinten gesehen, damit Kopf und Schultern sichtbar bleiben; ihre Stücke lösen sich in späteren Phasen
-    const h = Math.max(0.3, Math.hypot(c.view.x, c.view.z)), tilt = (-0.6 * c.view.z) / h, turn = 0.3 * c.view.x, low = 0.36 * Math.max(0, -c.view.z / h), gap = 0.05 * p.a + 0.17 * p.b + 0.03 * hot * p.a + 0.5 * (1 - dead);
-    for (let i = 0; i < sun.length; i++) { const b = sun[i]!, a = (cuts[i]! + cuts[i + 1]!) / 2, g = gap * (0.8 + 0.4 * hash(i)) + 0.012 * p.b * swell(t, 0.9, i * 1.7); pose(S, b, 0, 0.02 * swell(t, 0.9) - low, 0, tilt, turn, 0, 1 + 0.012 * beat); pose(S, b, Math.sin(a) * g, Math.cos(a) * g, 0.05 * p.b * swell(t, 0.7, i * 2), 0.14 * p.b * swell(t, 0.6, i), 0.14 * p.b * swell(t, 0.5, i * 3), (p.a * 0.02 + p.b * 0.09) * (i % 2 ? 1 : -1), S.s[b]!); }
+    const h = Math.max(0.3, Math.hypot(c.view.x, c.view.z)), tilt = (-0.6 * c.view.z) / h, turn = 0.3 * c.view.x, low = 0.14 * Math.max(0, -c.view.z / h), gap = 0.05 * p.a + 0.17 * p.b + 0.03 * hot * p.a + 0.5 * (1 - dead);
+    for (let i = 0; i < sun.length; i++) {
+      const b = sun[i]!, a = (cuts[i]! + cuts[i + 1]!) / 2, g = gap * (0.8 + 0.4 * hash(i)) + 0.012 * p.b * swell(t, 0.9, i * 1.7); pose(S, b, 0, 0.02 * swell(t, 0.9) - low, 0, tilt, turn, 0, 1 + 0.012 * beat); pose(S, b, Math.sin(a) * g, Math.cos(a) * g, 0.05 * p.b * swell(t, 0.7, i * 2), 0.14 * p.b * swell(t, 0.6, i), 0.14 * p.b * swell(t, 0.5, i * 3), (p.a * 0.02 + p.b * 0.09) * (i % 2 ? 1 : -1), S.s[b]!);
+      if (dead < 1) { // Tod: jedes Stück fällt für sich und liegt am Ende flach um den Leib
+        const f = Math.min(1, Math.max(0, (c.u - 0.3 - 0.07 * ((i * 2) % 5)) / 0.38)), e = f * f; S.p[b]!.lerp(FALL.set(Math.sin(a) * 0.3, 0.05 + 0.022 * i, -0.3 - Math.cos(a) * 0.3), e); S.q[b]!.slerp(FLAT.setFromAxisAngle(AXIS, -PI / 2 + 0.05 * (i % 3 ? 1 : -1)), e); S.s[b] = lerp(S.s[b]!, 1, e);
+      }
+    }
+    // Herzschein in der Sonnenmitte: leuchtet nach hinten, wo Leib und Sonne das Herz selbst verdecken; wächst je Phase
+    if (dead < 0.02) tuck(S, back, 2); else pose(S, back, 0, 0.02 * swell(t, 0.9) - low, 0, tilt, turn, 0, dead * (0.92 + 0.12 * beat + 0.2 * p.a + 0.3 * p.b));
     for (let i = 0; i < orbit.length; i++) { const b = orbit[i]!, on = (i < 2 ? 1 : i < 5 ? p.a : p.b) * dead; if (on < 0.02) { tuck(S, b, 0); continue; } const w = t * (0.4 + 0.1 * (i % 3) + 0.3 * p.b) + (i * 2 * PI) / (i < 2 ? 2 : 5) + i, r = 0.8 + 0.1 * (i % 3) + 0.12 * p.b + 0.1 * hot; pose(S, b, Math.sin(w) * r * on, swell(t, 1.1, i * 2) * 0.09, Math.cos(w) * r * on, t * 0.4 + i, t * 0.7, 0.4 * swell(t, 1, i), on); }
   };
   return { key: 'eclipse_heart', geometry: s.finish(), rig, style: 'float', height: 2.6, size: 0.95, bound: 3.4, tip: [0, 0, 0.3], extra, clips: floatClips(), dissolve: '#c56bff', wind: 1.6, opts: { hover: 0.3, reach: 0 }, stance: { R: [-0.66, -0.55, 0.36], L: [0.62, -0.62, 0.3], dR: [-0.2, 0.1, 1], dL: [0.3, -0.1, 1], spine: [0.0, 0, 0], chest: [-0.06, 0.06, 0], head: [0.14, 0.02, 0.05] } };

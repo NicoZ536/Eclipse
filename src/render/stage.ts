@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
-import type { Actor } from '../contracts/sim';
+import type { Actor, FigureLook } from '../contracts/sim';
 import type { RegionId } from '../contracts/ids';
 import { lerp, lerpAngle } from '../core/math';
 import { Companions, Regions, Summons } from '../sim/registry';
@@ -22,13 +22,20 @@ export class FigureStage {
   clear() { for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.stops.clear(); this.queue = null; }
   /** Modelle der Region nach und nach bauen: häufige Gegner zuerst, dann Beschwörungen, Boss, Begleiter */
   preload(region: RegionId) {
-    const r = Regions.find(region), ids: string[] = [...(r?.enemies ?? [])].sort((a, b) => b.w - a.w).map((e) => e.id); ids.push(...Summons.all().map((s) => s.id)); if (r?.boss) ids.push(r.boss); ids.push(...Companions.all().map((c) => c.id)); if (region === 'hub') ids.unshift('training_dummy');
+    const r = Regions.find(region), ids: (string | { id: string; look: FigureLook })[] = [...(r?.enemies ?? [])].sort((a, b) => b.w - a.w).map((e) => e.id); ids.push(...Summons.all().map((s) => s.id)); if (r?.boss) ids.push(r.boss); ids.push(...Companions.all().map((c) => (c.look ? { id: c.id, look: c.look } : c.id))); if (region === 'hub') ids.unshift('training_dummy');
     this.queue = prewarmFigures(ids, this.q()); this.tick = 0;
   }
   /** Höchstens ein teurer Modellbau alle vier Bilder; bereits Gebautes wird übersprungen */
   private preloadStep() {
     if (!this.queue || this.tick++ % 4) return; const t = performance.now();
     while (performance.now() - t < 5) if (this.queue.next().done) { this.queue = null; return; }
+  }
+  /** Zwei nächste Gegner für den Rückzug verdeckender Dinge; Wechsel blenden, damit nichts zuckt */
+  private slot = [{ id: 0, w: 0 }, { id: 0, w: 0 }];
+  private foes(s: GameSession, dt: number) {
+    const h = this.u.uHero.value, near = (skip: number) => { let best: Actor | undefined, bd = 13; for (const a of s.state.actors) { if (a.team !== 'foes' || a.dead || a.id === skip) continue; const d = Math.hypot(a.x - h.x, a.z - h.z) - (a.boss ? 8 : 0); if (d < bd) { bd = d; best = a; } } return best; };
+    const first = near(0), second = first && near(first.id);
+    this.slot.forEach((q, i) => { const keep = q.id !== 0 && (q.id === first?.id || q.id === second?.id); q.w = Math.min(1, Math.max(0, q.w + (keep ? dt : -dt) * 3)); const o = this.slot[1 - i]!; if (!keep && q.w <= 0) q.id = [first, second].find((a) => a && a.id !== o.id)?.id ?? 0; const v = this.u.uFoe.value[i]!, a = q.id ? s.state.actors.find((x) => x.id === q.id) : undefined; if (a) { v.x = a.x; v.y = a.z; } v.z = a || q.w > 0 ? q.w : 0; });
   }
   sync(s: GameSession, dt: number) {
     const { seen, figs, u } = this, al = s.alpha, view = viewActor(s); let mate = false; seen.clear();
@@ -38,7 +45,7 @@ export class FigureStage {
       const x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al); f.root.position.set(x, a.y, z); f.root.rotation.y = lerpAngle(a.pf, a.facing, al); f.update(a, st > 0 ? dt * 0.06 : dt, s);
       if (a === view) u.uHero.value.set(x, 0, z); else if (a.kind === 'player' && !a.dead && !mate) { mate = true; u.uHero2.value.set(x, 0, z); }
     }
-    if (!mate) u.uHero2.value.set(1e4, 0, 1e4); for (const [id, f] of figs) if (!seen.has(id)) { this.scene.remove(f.root); f.dispose(); figs.delete(id); this.stops.delete(id); }
+    this.foes(s, dt); if (!mate) u.uHero2.value.set(1e4, 0, 1e4); for (const [id, f] of figs) if (!seen.has(id)) { this.scene.remove(f.root); f.dispose(); figs.delete(id); this.stops.delete(id); }
     this.preloadStep();
   }
 }

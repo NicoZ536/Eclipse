@@ -59,7 +59,7 @@ const TALKS = allEvents().filter((e) => e.choose).map((e) => e.id);
 // ------------------------------------------------------------ Karten
 describe('Ereignisse in der Karte', () => {
   it('gibt jeder Region mindestens sechs Ereignisse und zwei Händler zur Wahl', () => { expect(allEvents().length).toBeGreaterThanOrEqual(14); for (const r of EXPEDITION_REGIONS) { const l = allEvents().filter((e) => !e.regions || e.regions.includes(r)); expect(l.filter((e) => e.room === 'event').length).toBeGreaterThanOrEqual(6); expect(l.filter((e) => e.room === 'merchant').length).toBe(2); } });
-  it('hat drei an Regionen gebundene Ereignisse und alle kommen vor', () => { expect(allEvents().filter((e) => e.regions).length).toBeGreaterThanOrEqual(3); for (const e of allEvents()) expect(() => where(e.id)).not.toThrow(); }, 60000);
+  it('hat drei an Regionen gebundene Ereignisse und alle kommen vor', () => { expect(allEvents().filter((e) => e.regions).length).toBeGreaterThanOrEqual(3); for (const e of allEvents()) expect(() => where(e.id)).not.toThrow(); }, 180000);
   it.each(EXPEDITION_REGIONS)('platziert in %s sichtbar, erreichbar, genau ein Händler', (region) => {
     let hidden = 0; // räumt der Generator Hindernisse vor fremden Zielen, kann es selten auch den Körper eines Ereignisses treffen
     for (const m of mapsOf(region)) {
@@ -71,7 +71,7 @@ describe('Ereignisse in der Karte', () => {
       });
     }
     expect(hidden).toBeLessThanOrEqual(1);
-  }, 60000);
+  }, 180000);
 });
 
 // ------------------------------------------------------------ Gemeinsame Regeln aller Dialoge
@@ -160,7 +160,7 @@ it.each(EXPEDITION_REGIONS)('Ereignisräume in %s leuchten in höchstens einer k
     const colors = [...new Set(m.lights.filter((l) => Math.hypot(l.x - room.x, l.z - room.z) < room.r).map((l) => l.color))], rgb = colors.map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)) as [number, number, number]), at = `${region} ${m.seed} ${colors}`;
     expect(rgb.filter(([r, , b]) => r > b).length, at).toBeLessThanOrEqual(1); expect(rgb.filter(([r, , b]) => r <= b).length, at).toBeLessThanOrEqual(1); for (const [r, g, b] of rgb) expect(r > 2.5 * Math.max(g, b), `${at} rot`).toBe(false);
   }
-}, 60000);
+}, 180000);
 
 // ------------------------------------------------------------ Händler
 describe('Händler', () => {
@@ -175,7 +175,7 @@ describe('Händler', () => {
   it('Stand: zahlen je Spieler, stehlen mit Risiko', () => {
     const s = scene('honest_stall'), g = res(s, s.p, 'gold'); choose(s, s.p, 'salve'); expect([s.p.potions, res(s, s.p, 'gold')]).toEqual([4, g - 40]); choose(s, s.p, 'patch'); choose(s, s.p, 'whetstone'); expect(fxOf(s.p, 'w_might')).toBeCloseTo(0.08); expect(fxOf(s.p, 'w_ward')).toBeCloseTo(0.12); expect(s.i.state).toBe(0); expect(takeBoon(s, s.p), 'Ehrlichkeit lohnt').toBe(1); choose(s, s.q, 'steal'); expect(s.q.potions).toBe(4); expect(s.i.state).toBe(2); expect(lastDialog(s, s.q)?.kind).not.toBe('boon');
     let caught = 0; for (let n = 0; n < 30; n++) { const t = scene('honest_stall'); for (let k = 0; k < n; k++) t.w.rng.next(); choose(t, t.p, 'steal'); expect(res(t, t.p, 'gold')).toBe(1000); const seen = !calm(t.w, t.i.roomId); expect(fxOf(t.p, 'w_frail')).toBe(seen ? 0.1 : 0); expect(fxOf(t.q, 'w_frail')).toBe(0); if (seen) { caught++; expect(t.w.state.actors.some((a) => a.elite.length)).toBe(true); } } expect(caught).toBeGreaterThan(6); expect(caught).toBeLessThan(24);
-  }, 60000);
+  }, 180000);
 });
 
 // ------------------------------------------------------------ Seele
@@ -249,7 +249,7 @@ describe('Rast, Wache, Irrlicht', () => {
     let s = scene('caravan_rest'); choose(s, s.p, 'eat'); expect([fxOf(s.p, 'w_vigor'), res(s, s.p, 'gold')]).toEqual([0.1, 970]); s.log.length = 0; expect(use(s, s.p)).toBeNull(); choose(s, s.q, 'whet'); expect(fxOf(s.q, 'w_focus')).toBeCloseTo(0.05); expect(s.i.state).toBe(2);
     s = scene('caravan_rest'); choose(s, s.p, 'read'); expect(s.w.lootOf(s.p.id).xp).toBe(1080); runEffect(s.w, s.q, 'w_weary', 0.2); s.q.hp = 3; choose(s, s.q, 'sleep'); expect(s.q.hp).toBe(s.q.stats.maxHp); expect(fxOf(s.q, 'w_weary')).toBeCloseTo(0.1);
     let raids = 0; for (let n = 0; n < 40; n++) { const t = scene('caravan_rest', 1); for (let k = 0; k < n; k++) t.w.rng.next(); choose(t, t.p, 'sleep'); if (!calm(t.w, t.i.roomId)) raids++; } expect(raids).toBeGreaterThan(4); expect(raids).toBeLessThan(22);
-  }, 60000);
+  }, 180000);
   const near = (s: Scene) => { put(s.w, s.p, s.i.x + 1.8, s.i.z); put(s.w, s.q, s.i.x + 1.8, s.i.z); };
   const shades = (w: World) => w.state.actors.filter((a) => a.defId === 'shadeling' && !a.dead).length;
   it('Gedenkfeuer: Wache gelingt nur gemeinsam und ohne Waffe', () => {

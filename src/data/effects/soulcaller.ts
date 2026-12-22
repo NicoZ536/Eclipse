@@ -4,7 +4,7 @@ import type { Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { healActor } from '../../sim/combat/damage';
 import { effectsOf, fv } from '../../sim/combat/effects';
-import { burst, callSpirit, reduceCooldowns, spiritsOf } from '../../sim/combat/kit';
+import { burst, callSpirit, reduceCooldowns, spiritsOf, foesNear } from '../../sim/combat/kit';
 import { effect, flags } from './build';
 import { gate } from './procs';
 
@@ -84,7 +84,7 @@ effect(
   { id: 'c_torment', outgoing: ({ w, target, value }) => (w.has(target, 'curse') || w.has(target, 'weaken') ? 1 + value / 100 : 1) },
   { id: 'c_contagion', onKill: ({ w, a, target, value }) => {
     if (!w.has(target, 'curse')) return;
-    const near = w.query(target.x, target.z, 6, (b) => b.team !== a.team && b.id !== target.id && !w.has(b, 'curse')).slice(0, 2);
+    const near = foesNear(w, a, target.x, target.z, 6, (b) => b.id !== target.id && !w.has(b, 'curse')).slice(0, 2);
     for (const t of near) {
       w.emit({ type: 'fx', fx: 'curse_leap', x: target.x, z: target.z, x2: t.x, z2: t.z, r: 1, element: 'shadow' });
       w.damage(a, t, { amount: value / 100, element: 'shadow', secondary: true, poise: 8, x: target.x, z: target.z, status: [{ id: 'curse', dur: 5 }] });
