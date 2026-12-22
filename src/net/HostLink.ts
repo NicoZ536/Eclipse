@@ -9,7 +9,7 @@ import { BTN } from '../contracts/sim';
 
 /** Bindet den entfernten Spieler an die Simulation des Hosts: Eingabepuffer hinein, Snapshots und Ereignisse hinaus. */
 export class HostLink {
-  readonly player: Actor; private rep: Replicator; private queue: PlayerInput[] = []; private last: PlayerInput = emptyInput(); private lastSeq = 0; private consumed = 0;
+  readonly player: Actor; private rep: Replicator; private queue: PlayerInput[] = []; private last: PlayerInput = emptyInput(); private lastSeq = 0; private consumed = 0; /** erste Eingabe nach (Wieder-)Verbindung setzt die Zählung: Nach einem Neuladen beginnt der Gast bei null */ private fresh = true;
   private ev: SimEvent[] = []; private w = new Writer(); private transport: Transport | null = null; private starved = 0;
   /** zuletzt gesendeter Abschluss, leer = noch keiner */ private lastEnd = ''; private lastFinds = '';
   /** Geschichts-Flags des Mitspielers aus dieser Welt: Die Simulation meldet jedes nur einmal, hier überstehen sie Trennungen. */ private stories: string[] = [];
@@ -21,11 +21,12 @@ export class HostLink {
     this.player = host.world.addPlayer(setup); this.rep = new Replicator(this.player.id);
     host.beforeTick = () => this.beforeTick(); host.onTick = (e) => this.afterTick(e);
   }
-  attach(t: Transport) { this.transport = t; this.rep.reset(); this.ev = []; this.queue = []; this.inWorld = false; this.lastEnd = ''; }
+  attach(t: Transport) { this.transport = t; this.consumed = 0; this.fresh = true; this.rep.reset(); this.ev = []; this.queue = []; this.inWorld = false; this.lastEnd = ''; }
   detach() { this.transport = null; this.queue = []; this.inWorld = false; }
   get connected() { return !!this.transport?.open; }
   receive(b: Uint8Array) {
     const d = decodeInputs(b); if (!d || d.session !== (this.session & 255) || !this.entered) return;
+    if (this.fresh && d.list.length) { this.fresh = false; this.lastSeq = d.list[0]!.seq - 1; }
     for (const i of d.list) if (i.seq > this.lastSeq && i.seq < this.lastSeq + 6000) { this.lastSeq = i.seq; this.queue.push(i); }
     if (this.queue.length > 30) this.queue.splice(0, this.queue.length - 30);
   }
@@ -49,7 +50,7 @@ export class HostLink {
   /** Abschluss des Laufs für den Mitspieler; null, solange der Lauf nicht beendet ist. Auch nach Trennung und Weltwechsel gültig. */
   summary(): Extract<HostMsg, { t: 'end' }> | null {
     const s = this.host.world.state, r = s.run; if (r.phase !== 'victory' && r.phase !== 'failed') return null;
-    const run = { regionId: r.regionId, difficulty: r.difficulty, seed: r.seed, time: r.time, cleared: [...r.cleared], secrets: r.secrets };
+    const run = { regionId: r.regionId, difficulty: r.difficulty, seed: r.seed, time: r.time, cleared: [...r.cleared], secrets: r.secrets, bossDown: r.bossDown };
     return { t: 'end', session: this.session, phase: r.phase, run, loot: structuredClone(this.host.world.lootOf(this.player.id)), tick: s.tick, story: [...this.stories] };
   }
   private afterTick(e: SimEvent[]) {

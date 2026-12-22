@@ -8,7 +8,7 @@ import type { SlowPatch } from './replicate';
 /** Sekunden, die der Platz eines getrennten Spielers frei gehalten wird */ export const REJOIN_WINDOW = 60;
 
 /** Kurzdaten eines beendeten Laufs: alles, was `applyRunResult` außer der Beute braucht. */
-export type RunBrief = Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets'>;
+export type RunBrief = Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown'>;
 
 export type ClientMsg =
   | { t: 'hello'; v: number; token: string | null; setup: PlayerSetup; ready: boolean }

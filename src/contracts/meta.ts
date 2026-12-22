@@ -96,3 +96,6 @@ export interface RunSummary {
   /** wegen vollem Gepäck automatisch zerlegte Funde */ autoSalvaged?: number;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
 }
+
+/** Älterer Spielstand auf diesem Gerät */
+export interface BackupInfo { id: string; savedAt: number; /** Kurzfassung, z. B. "Astra (Level 12)" */ summary: string }

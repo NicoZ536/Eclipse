@@ -3,6 +3,7 @@ import '../src/sim/content';
 import type { App as AppType } from '../src/app/App';
 import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
+import { DialogHandlers } from '../src/sim/registry';
 import { emptyInput } from '../src/sim/World';
 
 // Zwei vollständige Apps über Loopback; nur WebRTC und Vermittlung sind ersetzt.
@@ -29,7 +30,7 @@ const sim = (d: any, sec: number, o: { host?: boolean; guest?: boolean } = {}) =
 function duo() { const d: any = { h: make(), c: make('arcanist') }; d.h.go('lobby'); d.c.go('lobby'); d.l = link(d.h, d.c); sim(d, 0.2); d.h.setReady(true); d.c.setReady(true); sim(d, 0.4); expect([d.h.screen, d.c.screen]).toEqual(['game', 'game']); return d; }
 /** Expedition ohne Gegner; der Gast hat 500 XP und 300 Gold im Lauf. */
 function run(d: any) { d.h.startExpedition('woods', 'wanderer'); sim(d, 0.5); const w = d.h.session.world; w.mem.spawned = Object.fromEntries(w.map.rooms.map((r: any) => [r.id, true])); const id = d.h.coop.link.player.id; w.lootOf(id).xp = 500; w.lootOf(id).resources.gold = 300; return { w, id }; }
-const solo = () => { const a = make(); a.startExpedition('woods', 'wanderer'); a.frame(0.016); const w = a.session.world; w.lootOf(a.session.localId).resources.gold = 300; return { a, w }; };
+const solo = () => { const a = make(); a.startExpedition('woods', 'wanderer'); a.frame(0.016); const w = a.session.world; w.lootOf(a.session.localId).resources.gold = 300; w.lootOf(a.session.localId).xp = 10; return { a, w }; };
 const booked = (a: any) => [a.character.stats.runs, a.profile.resources.gold > 0];
 const buddies = (a: any) => a.session.state.actors.filter((x: any) => x.kind === 'companion').length;
 
@@ -77,12 +78,12 @@ describe('Kommen und Gehen', () => {
     d.c.quitToTitle(); sim(d, 0.2); expect(buddies(d.h)).toBe(1); d.h.setPaused(true); t = w.state.time; d.h.frame(0.1); expect(w.state.time).toBe(t); d.h.setPaused(false); hidden = true; events.visibilitychange!(); expect(d.h.paused).toBe(true);
   });
   it('löst das Duo im Lauf für beide sauber auf', () => {
-    const d = duo(), { w, id } = run(d); d.h.leaveCoop(); expect(w.actor(id)).toBeUndefined(); expect(buddies(d.h)).toBe(1); sim(d, 0.2); expect(d.c.session).toBeNull(); expect(d.c.character.stats.runs).toBe(1);
-    const e = duo(); run(e); e.c.leaveCoop(); expect(e.c.session).toBeNull(); expect(e.c.character.stats.runs).toBe(1); expect(e.c.screen).toBe('result'); e.c.returnToHub(); expect(e.c.session.role).toBe('solo');
+    const d = duo(), { w, id } = run(d); sim(d, 0.3); d.h.leaveCoop(); expect(w.actor(id)).toBeUndefined(); expect(buddies(d.h)).toBe(1); sim(d, 0.2); expect(d.c.session).toBeNull(); expect(d.c.character.stats.runs).toBe(1);
+    const e = duo(); run(e); sim(e, 0.3); e.c.leaveCoop(); expect(e.c.session).toBeNull(); expect(e.c.character.stats.runs).toBe(1); expect(e.c.screen).toBe('result'); e.c.returnToHub(); expect(e.c.session.role).toBe('solo');
   });
   it('holt einen neuen Partner sofort in die Zuflucht, sobald er bereit ist', () => { const d: any = { h: make(), c: make('arcanist') }; d.h.enterHub(); d.c.go('lobby'); d.l = link(d.h, d.c); sim(d, 0.2); expect(d.c.screen).toBe('lobby'); d.c.setReady(true); sim(d, 0.3); expect(d.c.screen).toBe('game'); expect(d.h.session.state.actors.filter((a: any) => a.kind === 'player').length).toBe(2); });
   it('sagt beiden Bescheid, wenn der Host noch im Lauf ist, und nimmt den Gast danach mit', () => { const d: any = { h: make(), c: make('arcanist') }; d.h.startExpedition('woods', 'wanderer'); d.c.go('lobby'); d.l = link(d.h, d.c); sim(d, 0.2); const w = d.h.session.world; d.c.setReady(true); sim(d, 0.2); expect(d.h.session.world).toBe(w); expect(d.h.toasts.join()).toContain('bereit'); expect(d.c.toasts.join()).toContain('Expedition'); w.endRun(false); d.h.returnToHub(); sim(d, 0.3); expect(d.c.screen).toBe('game'); });
-  it('führt den Gast nach zu langer Trennung in Abrechnung und Lobby', () => { const d = duo(); run(d); d.l.ht.close(); d.h.coop.dropPartner('weg'); d.c.setReady(false); d.l = link(d.h, d.c, false); sim(d, 0.3); expect(d.c.session).toBeNull(); expect(d.c.character.stats.runs).toBe(1); expect(d.c.screen).toBe('result'); expect(d.c.lobby.status).toBe('connected'); });
+  it('führt den Gast nach zu langer Trennung in Abrechnung und Lobby', () => { const d = duo(); run(d); sim(d, 0.3); d.l.ht.close(); d.h.coop.dropPartner('weg'); d.c.setReady(false); d.l = link(d.h, d.c, false); sim(d, 0.3); expect(d.c.session).toBeNull(); expect(d.c.character.stats.runs).toBe(1); expect(d.c.screen).toBe('result'); expect(d.c.lobby.status).toBe('connected'); });
 });
 
 describe('Lobby und Import', () => {
@@ -93,4 +94,38 @@ describe('Lobby und Import', () => {
     for (const p of [{}, null, { ...newProfile(), settings: undefined }]) { a.store.importText = () => p; expect(a.importSave('x').ok).toBe(false); expect(a.profile).toBe(old); } a.saveT = 20; a.frame(0.016); expect(a.saves.at(-1).characters.length).toBe(1);
   });
   it('beendet beim Import Welt und Duo, sodass eine neue Lobby startet', () => { const a = make(); a.enterHub(); expect(a.importSave(a.exportSave()).ok).toBe(true); expect(a.session).toBeNull(); expect(a.screen).toBe('title'); const d: any = { h: a, c: make('arcanist') }; a.go('lobby'); d.c.go('lobby'); d.l = link(a, d.c); sim(d, 0.2); a.setReady(true); d.c.setReady(true); sim(d, 0.3); expect([a.screen, d.c.screen]).toEqual(['game', 'game']); });
+});
+
+describe('Speichern und Basis', () => {
+  it('speichert Änderungen gebündelt nach kurzer Zeit, neue Charaktere sofort', () => {
+    const a = make(), n = a.saves.length; expect(n).toBeGreaterThan(0); for (let i = 0; i < 5; i++) a.act((p: any) => { p.resources.gold = i + 1; return { ok: true }; }); expect(a.saves.length).toBe(n);
+    for (let i = 0; i < 60; i++) a.frame(1 / 60); expect(a.saves.length).toBe(n + 1); expect(a.saves.at(-1).resources.gold).toBe(5);
+  });
+  it('meldet einen Speicherfehler einmal je Störung', async () => {
+    const a = make(), log = vi.spyOn(console, 'error').mockImplementation(() => {}); let broken = true; a.store.save = async () => { if (broken) throw new Error('voll'); };
+    const save = async () => { a.touch(); a.save(); await Promise.resolve(); await Promise.resolve(); }, count = () => a.toasts.filter((t: string) => t.startsWith('Speichern fehlgeschlagen')).length;
+    await save(); await save(); expect(count()).toBe(1); broken = false; await save(); broken = true; await save(); expect(count()).toBe(2); log.mockRestore();
+  });
+  it('zeigt einen Ausbau sofort und lässt den Spieler an seinem Platz', () => {
+    const a = make(); a.enterHub(); a.frame(0.016); const old = a.session, me = old.world.actor(old.localId), at = old.world.freeSpot(me.x + 3, me.z + 2, me.radius); me.x = at.x; me.z = at.z;
+    a.act((p: any) => { p.hub.buildings.forge = 1; return { ok: true }; }); const w = a.session.world, now = w.actor(a.session.localId); expect(a.session).not.toBe(old); expect(w.state.spec.buildings.forge).toBe(1); expect(Math.hypot(now.x - at.x, now.z - at.z)).toBeLessThan(1.5);
+    const same = a.session; a.act((p: any) => { p.resources.gold = 9; return { ok: true }; }); expect(a.session).toBe(same);
+  });
+  it('stellt eine Sicherung wieder her und bleibt bei Fehlern beim alten Stand', async () => {
+    const a = make(), other = newProfile(); other.resources.gold = 77; a.store.restore = async (id: string) => { if (id !== 'x') throw new Error('fehlt'); return other; }; const log = vi.spyOn(console, 'error').mockImplementation(() => {}), old = a.profile;
+    expect((await a.restoreBackup('y')).ok).toBe(false); expect(a.profile).toBe(old); a.enterHub(); expect(await a.restoreBackup('x')).toEqual({ ok: true }); expect(a.profile.resources.gold).toBe(77); expect([a.session, a.screen]).toEqual([null, 'title']); log.mockRestore();
+  });
+});
+
+describe('Abbruch und Bosswertung im Duo', () => {
+  it('lässt dem Gast seine Beute, wenn der Host wegbricht, nicht aber beim eigenen Verlassen', () => {
+    const d = duo(); run(d); sim(d, 0.3); d.c.partnerGone(true); expect(d.c.summary.kept.gold).toBe(300); const e = duo(); run(e); sim(e, 0.3); e.c.leaveCoop(); expect(e.c.summary.kept.gold).toBeLessThan(300);
+  });
+  it('überträgt den gefallenen Boss auch, wenn der Lauf danach scheitert', () => { const d = duo(), { w } = run(d); w.state.run.bossDown = true; w.endRun(false); expect(d.h.coop.link.summary().run.bossDown).toBe(true); sim(d, 3.6); expect(d.c.summary.victory).toBe(false); expect(d.c.profile.story.bosses).not.toEqual({}); });
+  it('nimmt offene Dialoge bei Laufende zurück, ohne die Wahl auszuführen', () => {
+    const { a, w } = solo(), id = a.session.localId; let picked = 0; DialogHandlers.add('test_end', () => { picked++; });
+    const open = (n: string) => w.openDialog(id, { id: n, title: '', text: '', kind: 'choice', options: [{ id: 'a', label: 'A' }] }, 'test_end'); open('eins'); w.command(id, { cmd: 'dialog', dialogId: 'eins', option: 'a' }); expect(picked).toBe(1);
+    w.drain(); open('zwei'); w.endRun(false); const ev = w.drain(); expect(ev.filter((e: any) => e.type === 'dialogClose').map((e: any) => e.id)).toEqual(['zwei']); expect(ev.at(-1).type).toBe('runEnd');
+    w.command(id, { cmd: 'dialog', dialogId: 'zwei', option: 'a' }); open('drei'); w.command(id, { cmd: 'dialog', dialogId: 'drei', option: 'a' }); expect(picked).toBe(1);
+  });
 });

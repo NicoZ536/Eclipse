@@ -148,7 +148,7 @@ export class World {
     recomputeStats(this, a);
     a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * frac) : 0; a.energy = Math.min(a.energy, a.stats.maxEnergy); a.stamina = Math.min(a.stamina, a.stats.maxStamina);
   }
-  removeActor(id: number) { this.byId.delete(id); this.inputs.delete(id); this.state.actors = this.state.actors.filter((a) => a.id !== id); }
+  removeActor(id: number) { this.closeDialogs(id); this.byId.delete(id); this.inputs.delete(id); this.state.actors = this.state.actors.filter((a) => a.id !== id); }
 
   addCompanion(ownerId: number, companionId: CompanionId, level: number): Actor {
     const d = Companions.get(companionId); const o = this.actor(ownerId);
@@ -246,6 +246,11 @@ export class World {
     const p = this.state.run.phase; if (p === 'victory' || p === 'failed') return;
     for (const d of Object.values<any>(this.mem.dialogs ?? {})) if (d.playerId === playerId) this.emit({ type: 'dialog', playerId, dialog: d.dialog });
   }
+  /** Nimmt offene Dialoge zurück, ohne ihre Wahl auszuführen (Laufende, Figur entfernt). */
+  private closeDialogs(playerId?: number) {
+    const all = (this.mem.dialogs ?? {}) as Record<string, { playerId: number; dialog: DialogSpec }>;
+    for (const [key, d] of Object.entries(all)) if (playerId === undefined || d.playerId === playerId) { delete all[key]; this.emit({ type: 'dialogClose', playerId: d.playerId, id: d.dialog.id }); }
+  }
   command(playerId: number, c: GameCommand) {
     if (c.cmd === 'setup') this.updateSetup(playerId, c.setup);
     else if (c.cmd === 'ping') {
@@ -256,6 +261,7 @@ export class World {
     }
     else if (c.cmd === 'abandon') this.endRun(false);
     else {
+      const ph = this.state.run.phase; if (ph !== 'hub' && ph !== 'active') return; // nach Laufende ändert keine späte Antwort mehr das Ergebnis
       const key = `${playerId}:${c.dialogId}`; const d = this.mem.dialogs?.[key];
       if (!d || !(d.options.includes(c.option) || c.option === 'close')) return;
       delete this.mem.dialogs[key]; this.emit({ type: 'dialogClose', playerId, id: c.dialogId });
@@ -265,7 +271,7 @@ export class World {
   lootOf(playerId: number): RunPlayerLoot { return (this.state.run.loot[playerId] ??= { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }); }
   endRun(victory: boolean) {
     const r = this.state.run; if (r.phase !== 'active') return;
-    r.phase = victory ? 'victory' : 'failed'; r.endT = 0; this.emit({ type: 'runEnd', victory });
+    r.phase = victory ? 'victory' : 'failed'; r.endT = 0; this.closeDialogs(); this.emit({ type: 'runEnd', victory });
   }
   toast(playerId: number, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = 'info') { this.emit({ type: 'toast', playerId, text, tone }); }
   clampPower(v: number) { return clamp(v, 0, 1e6); }

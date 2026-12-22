@@ -108,7 +108,7 @@ describe('Vorhersage der eigenen Figur', () => {
     expect(wind(r.hostEvents)).toBe(1); expect(wind(r.events)).toBe(1); expect(mine(r.events, p.id, 'denied')).toEqual([]);
   });
   it.each([0.03, 0.1])('lässt eine frische Abklingzeit nicht verschwinden (%f s Latenz)', (latency) => {
-    const r = line(latency), p = r.link.player, id = p.setup!.abilities[0]; for (let i = 0; i < 5; i++) { const e = r.host.world.spawnEnemy('lost', p.x + 6 + i, p.z); e.stats.power = 0; } r.run(0.8);
+    const r = line(latency), p = r.link.player, id = p.setup!.abilities[0]; for (let i = 0; i < 5; i++) { const e = r.host.world.spawnEnemy('lost', p.x + 6 + i, p.z); e.stats.power = e.stats.moveSpeed = 0; } r.run(0.8);
     for (let k = 0; k < 6; k++) { p.energy = p.stats.maxEnergy; delete p.cooldowns[id]; p.hp = p.stats.maxHp; r.run(0.6); let seen = false; r.run(0.5, (t) => ({ aimX: p.x + 4, aimZ: p.z, buttons: t < 0.05 ? BTN.a1 : 0 }), () => { const c = me(r.client).cooldowns[id] ?? 0; if (c > 0.5) seen = true; else if (seen) throw new Error('Abklingzeit verschwunden'); }); expect(seen).toBe(true); }
   });
   it.each([0.03, 0.1])('taumelt nicht länger als der Host (%f s Latenz)', (latency) => {
