@@ -1,0 +1,115 @@
+/** Laufzeitfigur: verbindet Modell, Posenlogik, Nachschwingen, Material und Zustandsdarstellung. */
+import * as THREE from 'three';
+import type { AnimClip } from '../../contracts/ids';
+import type { Actor } from '../../contracts/sim';
+import type { GameSession } from '../../contracts/app';
+import type { QualitySettings } from '../quality';
+import { angleDiff, clamp, clamp01, damp, smoothstep } from '../../core/math';
+import { B, type Rig } from './core/rig';
+import { createFigureMaterial, type FigureMaterial } from './core/material';
+import { BoneState, applyRoot, groundWeapon, solveBiped, type BipedOpts } from './anim/biped';
+import { ChainSim, type Capsule } from './anim/chains';
+import { getClip, stancePose } from './anim/clips';
+import { GAIT, Locomotion, type Gait } from './anim/locomotion';
+import { C, mixPose, newPose, sampleClip, type Clip } from './anim/pose';
+import { Q4, QuadGait, quadClip, quadStance, solveQuad } from './anim/quad';
+import { StatusVisuals } from './status';
+import type { ExtraCtx, FigureModel } from './model';
+import type { Figure } from './index';
+
+const v = new THREE.Vector3(), TAU = Math.PI * 2;
+/** Skelett ohne Szenenknoten: Matrizen liegen direkt im Modellraum. */
+class FlatSkeleton extends THREE.Skeleton {
+  dirty = true;
+  constructor(n: number) { super([], []); const size = Math.max(4, Math.ceil(Math.sqrt(n * 4) / 4) * 4), data = new Float32Array(size * size * 4); this.boneMatrices = data; const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; this.boneTexture = t; }
+  override update() { if (this.dirty && this.boneTexture) { this.boneTexture.needsUpdate = true; this.dirty = false; } }
+}
+const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.085 }, { a: B.legR, b: B.shinR, r: 0.085 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }]; };
+
+// Blickpunkt (lokaler Spieler) je Bild einmal bestimmen, für die Staffelung ferner Figuren
+let lodTick = -1, lodX = 0, lodZ = 0, lodKey: GameSession | null = null;
+function lodDistance(a: Actor, s: GameSession | null): number {
+  if (!s?.state) return 0; if (s !== lodKey || s.state.tick !== lodTick) { lodKey = s; lodTick = s.state.tick; const me = s.state.actors.find((x) => x.id === s.localId); if (me) { lodX = me.x; lodZ = me.z; } } return Math.hypot(a.x - lodX, a.z - lodZ);
+}
+
+export class RiggedFigure implements Figure {
+  readonly root = new THREE.Group(); readonly mesh: THREE.SkinnedMesh; readonly mat: FigureMaterial; readonly S: BoneState;
+  private skel: FlatSkeleton; private chains: ChainSim; private P = newPose(); private T = newPose(); private from = newPose(); private K = newPose(); private stance: Float32Array;
+  private loco = new Locomotion(); private gait4 = new QuadGait(); private gait: Gait; private opts: BipedOpts; private seq = -1; private clip: Clip | null = null; private clipName = ''; private blendT = 1; private blendD = 0.1;
+  private animT = 0; private last = new THREE.Vector3(NaN, 0, 0); private lastYaw = 0; private vel = new THREE.Vector2(); private turn = 0; private legW = 0; private look = new THREE.Vector2(); private hp = NaN; private kick = new THREE.Vector2(); private kickV = new THREE.Vector2(); private flash = 0; private time = Math.random() * 50; private acc = 0; private frame = (Math.random() * 4) | 0; private phase = 0; private spawnT = 1; private status: StatusVisuals; private hidden = 1; private LL: number; private quad: boolean;
+  constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
+    const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
+    u.uTint.value.set(tint ?? m.tint ?? '#5a3fa0'); u.uRim.value.set(m.rim ?? '#7fa0e8'); u.uRimPow.value = m.rimPow ?? 0.5; u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
+    this.mesh = new THREE.SkinnedMesh(m.geometry, this.mat.material); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = q.shadows && !m.ghost; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.root.add(this.mesh);
+    this.gait = { ...GAIT, ...m.gait }; this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
+    this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this, q);
+  }
+  /** Aktualisierung ohne Simulation (Menü, NPC). */
+  tick(dt: number, a?: Partial<Actor>) { this.update({ ...IDLE_ACTOR, ...a } as Actor, dt, null); }
+  update(a: Actor, dt: number, s: GameSession | null) {
+    dt = Math.min(dt, 0.1); this.root.scale.setScalar(a.scale || 1); this.time += dt; this.acc += dt; this.frame++;
+    const far = lodDistance(a, s), skip = far > 30 ? 4 : far > 20 ? 2 : 1; this.effects(a, dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
+    this.motion(a, dt); this.animate(a, dt); const S = this.S, m = this.model;
+    if (this.quad) solveQuad(S, this.P, m.quad!); else solveBiped(S, this.P, m.rig.body, this.opts);
+    const base = this.quad ? Q4.COUNT : B.COUNT, chain0 = m.rig.chains.length ? Math.min(...m.rig.chains.map((c) => c.first)) : S.n; void chain0;
+    for (let i = base; i < S.n; i++) S.follow(i); // Zusatzknochen starr, Ketten überschreiben sich danach
+    if (m.extra) { const c = this.xc; c.t = this.time; c.dt = dt; c.speed = clamp01(this.vel.length() / 5); c.phase = this.phase; c.clip = this.clip ? this.clipName : ''; c.u = this.u; m.extra(c); }
+    applyRoot(S, this.P, this.LL, S.n); if (this.opts.reach && (this.P[C.root + 1] || this.P[C.root + 2])) groundWeapon(S, this.opts.reach); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.dirty = true;
+  }
+  private get xc(): ExtraCtx { return (this._xc ??= { S: this.S, P: this.P, t: 0, dt: 0, speed: 0, phase: 1, clip: '', u: 0, rig: this.model.rig }); }
+  private _xc?: ExtraCtx; private u = 0;
+
+  /** tatsächliche Geschwindigkeit und Drehrate aus der Bewegung der Wurzel */
+  private motion(a: Actor, dt: number) {
+    const p = this.root.position, yaw = this.root.rotation.y, sc = this.root.scale.x; if (Number.isNaN(this.last.x) || this.last.distanceToSquared(p) > 9) { this.last.copy(p); this.lastYaw = yaw; this.chains.reset(); }
+    if (dt > 1e-4) { const dx = (p.x - this.last.x) / dt / sc, dz = (p.z - this.last.z) / dt / sc, c = Math.cos(yaw), si = Math.sin(yaw), lx = dx * c - dz * si, lz = dx * si + dz * c; this.vel.x = damp(this.vel.x, clamp(lx, -14, 14), 16, dt); this.vel.y = damp(this.vel.y, clamp(lz, -14, 14), 16, dt); this.turn = damp(this.turn, angleDiff(this.lastYaw, yaw) / dt, 10, dt); }
+    this.last.copy(p); this.lastYaw = yaw; void a;
+  }
+  private play(name: AnimClip, a: Actor) {
+    const m = this.model, next = this.quad ? quadClip(name, m.key, m.stance, m.clips) : getClip(m.style, name, m.key, m.stance, m.clips); if (!next && !this.clip) { this.clipName = name; return; }
+    this.from.set(this.P); for (let i = C.root; i < C.root + 3; i++) this.from[i] = angleDiff(0, this.from[i]!); this.blendT = 0; this.blendD = next ? next.blend : 0.17; this.clip = next; this.clipName = name; this.animT = a.anim.t;
+  }
+  private animate(a: Actor, dt: number) {
+    const name: AnimClip = a.dead ? 'death' : a.downed ? 'downed' : a.anim.clip, frozen = a.statuses.some((x) => x.id === 'freeze'); if (frozen && !a.dead) return;
+    if (a.anim.seq !== this.seq || name !== this.clipName) { this.seq = a.anim.seq; this.play(name, a); }
+    this.animT += dt; const err = a.anim.t - this.animT; if (Math.abs(err) > 0.12) this.animT = a.anim.t; else this.animT += err * 0.25;
+    const T = this.T; let c = this.clip; T.set(this.stance); this.time += 0; let active = 0;
+    if (c) {
+      let u: number; if (c.phased) { const x = a.action; if (x) { const t = this.animT, w = x.windup, ac = x.active; u = t < w ? t / w : t < w + ac ? 1 + (t - w) / ac : 2 + Math.min(1, (t - w - ac) / Math.max(0.01, x.recover)); active = t > w * 0.9 && t < w + ac ? 1 : 0; } else { const d = a.anim.dur || 0.8; u = (this.animT / d) * 3; if (u > 3) c = null; } u = Math.min(3, u); }
+      else { const d = a.anim.dur || c.dur; u = this.animT / d; if (c.loop) u = u % 1; else if (u > 1 && !c.hold && a.anim.clip === this.clipName && !a.action) { c = null; } u = Math.min(1, u); }
+      if (c) { sampleClip(c, u, T); c.add?.(T, this.animT, u); this.u = u; } else this.u = 0;
+    }
+    const speed = this.vel.length(), lx = speed > 0.05 ? this.vel.x / speed : 0, lz = speed > 0.05 ? this.vel.y / speed : 1, wantLegs = !c ? 1 : c.fullBody || active ? 0 : clamp01((speed - 0.7) / 1.1); this.legW = damp(this.legW, wantLegs, wantLegs < this.legW ? 30 : 12, dt);
+    const upper = c ? 0.2 : 1, sp = c && !c.fullBody && c.loop ? Math.max(speed, 0) : speed;
+    if (this.quad) this.gait4.apply(T, this.model.quad!, sp, lx, lz, this.turn, dt, upper, this.legW); else if (!this.opts.hover) this.loco.apply(T, this.gait, this.LL, sp, lx, lz, this.turn, dt, upper, this.legW);
+    else { const k = clamp01(speed / 4) * (c ? 0.4 : 1); T[C.hipR]! += 0.4 * k * lz; T[C.hipR + 2]! -= 0.3 * k * lx; T[C.head]! -= 0.3 * k * lz; T[C.hip + 1]! += Math.sin(this.time * 1.7) * 0.035; T[C.fR]! += 0; T[C.fR + 2]! -= 0.25 * k; T[C.fL + 2]! -= 0.32 * k; }
+    // Atmen, Gewichtsverlagerung
+    if (!a.dead) { const t = this.time, i = 1 - clamp01(speed / 2), br = Math.sin(t * 1.9); T[C.chest]! += -0.018 - 0.022 * br; T[C.spine]! += 0.012 * br; if (!c && !this.quad) { T[C.R + 1]! += 0.016 * br; T[C.L + 1]! += 0.016 * br; T[C.hip]! += Math.sin(t * 0.55) * 0.018 * i; T[C.hipR + 2]! += Math.sin(t * 0.55) * 0.02 * i; T[C.hip + 1]! += -0.006 * (1 + br) * i; T[C.head + 1]! += (Math.sin(t * 0.37) + Math.sin(t * 0.83)) * 0.09 * i; } else if (!c) { T[C.head + 1]! += Math.sin(t * 0.6) * 0.16 * i; T[C.chest]! += 0.03 * br; } }
+    this.aim(a, dt, T, !!c); this.recoil(a, dt, T);
+    this.blendT += dt; const k = this.blendD > 0 ? smoothstep(this.blendT / this.blendD) : 1; if (k < 1) mixPose(this.from, T, k, this.P); else this.P.set(T); void this.K;
+  }
+  /** Kopf und Oberkörper wenden sich dem Ziel zu. */
+  private aim(a: Actor, dt: number, T: Float32Array, busy: boolean) {
+    let yaw = 0; if (!a.dead && !a.downed) { if (a.action && a.action.id !== 'dodge') yaw = angleDiff(this.root.rotation.y, a.action.aim); else if (a.intent && (a.intent.targetId || a.kind === 'player')) { const dx = a.intent.aimX - this.root.position.x, dz = a.intent.aimZ - this.root.position.z; if (dx * dx + dz * dz > 0.25 && (a.intent.aimX || a.intent.aimZ)) yaw = angleDiff(this.root.rotation.y, Math.atan2(dx, dz)); } }
+    if (Math.abs(yaw) > 2.3) yaw = 0; yaw = clamp(yaw, -1.05, 1.05); this.look.x = damp(this.look.x, yaw, 9, dt); const y = this.look.x; if (this.quad) { T[C.chest + 1]! += y * 0.4; T[C.head + 1]! += y * 0.3; return; } T[C.head + 1]! += y * (busy ? 0.3 : 0.6); T[C.chest + 1]! += y * 0.22; T[C.spine + 1]! += y * 0.12;
+  }
+  /** Trefferrückstoß als gedämpfte Feder über jeder Animation */
+  private recoil(a: Actor, dt: number, T: Float32Array) {
+    const h = Math.min(dt, 0.033); this.kickV.addScaledVector(this.kick, -420 * h).multiplyScalar(Math.exp(-17 * h)); this.kick.addScaledVector(this.kickV, h); const k = a.boss ? 0.35 : 1; T[C.chest]! += this.kick.y * k; T[C.spine]! += this.kick.y * 0.6 * k; T[C.chest + 1]! += this.kick.x * k; T[C.head]! -= this.kick.y * 0.8 * k; if (this.quad) T[C.hipR + 2]! += this.kick.x * 0.4 * k;
+  }
+  /** Material: Trefferblitz, Zustände, Auflösen, Auftauchen */
+  private effects(a: Actor, dt: number) {
+    const u = this.mat.u, m = this.model; u.uTime.value = this.time; const total = a.hp + a.shield; if (Number.isNaN(this.hp)) { this.hp = total; if (a.anim.clip === 'spawn' || a.action?.id === 'spawn') this.spawnT = 0; }
+    if (total < this.hp - 0.01 && !a.dead) { const loss = (this.hp - total) / Math.max(1, a.stats?.maxHp ?? 100), big = clamp01(loss * 6 + 0.25); if (loss > 0.004) { this.flash = Math.max(this.flash, 0.5 + 0.5 * big); this.kickV.y -= 5.5 * big; this.kickV.x += (Math.random() - 0.5) * 9 * big; } } this.hp = total;
+    this.flash = Math.max(0, this.flash - dt * 8.5); u.uFlash.value.set(1, 0.93, 0.86, this.flash * 0.75); this.phase = a.boss?.phase ?? 1;
+    this.spawnT = Math.min(1, this.spawnT + dt / 0.8); const dieT = m.key === 'training_dummy' ? 0 : clamp01((a.deadT - (a.boss ? 3 : 0.95)) / (a.boss ? 3.2 : 1.35)); u.uDissolve.value = a.dead && a.kind !== 'player' ? Math.max(dieT, 0.0001) : this.spawnT < 1 ? 1 - this.spawnT : 0;
+    const inv = a.statuses.some((x) => x.id === 'invisible'); this.hidden = damp(this.hidden, inv ? 0.32 : 1, 9, dt); u.uFade.value = this.hidden > 0.985 ? 1 : this.hidden; this.mesh.castShadow = this.mesh.castShadow && true; this.status.update(a, dt, this.time);
+  }
+  boneWorld(i: number, out: THREE.Vector3, off?: readonly [number, number, number]) { const S = this.S; if (off) out.set(off[0], off[1], off[2]).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }
+  socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3 {
+    this.root.updateWorldMatrix(true, false); const q = this.quad, m = this.model, r = m.rig;
+    switch (name) { case 'hand': return this.boneWorld(q ? Q4.head : B.wpnR, out); case 'offhand': return this.boneWorld(q ? Q4.chest : B.wpnL, out); case 'weaponTip': return this.boneWorld(q ? Q4.head : B.wpnR, out, m.tip ?? [0, 0, 0.15]); case 'chest': return this.boneWorld(2, out, [0, q ? 0 : 0.08, 0]); default: return this.boneWorld(r.id('head'), out, [0, r.body.head * 0.5, 0]); }
+  }
+  dispose() { this.mat.material.dispose(); this.skel.dispose(); this.status.dispose(); void v; void TAU; }
+}
+export const IDLE_ACTOR = { id: 0, kind: 'player', team: 'heroes', scale: 1, x: 0, z: 0, y: 0, vx: 0, vz: 0, hp: 1, shield: 0, facing: 0, action: null, statuses: [], elite: [], boss: null, dead: false, deadT: 0, downed: false, guarding: false, look: null, setup: null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } } as unknown as Actor;
