@@ -6,6 +6,7 @@ import { Abilities, reg } from '../../sim/registry';
 import { angleTo, clamp, dist } from '../../core/math';
 import { isFree, lineClear } from '../../sim/movement';
 import { applyHit, cooldownOf } from '../../sim/combat/actions';
+import { spendCharge } from '../../sim/combat/charges';
 import { fv } from '../../sim/combat/effects';
 import { blink, burst, callSpirit, dash, field, giveEnergy, pickFoe, foesNear } from '../../sim/combat/kit';
 import { inside } from '../../sim/combat/zones';
@@ -35,18 +36,11 @@ function throwSpot(w: World, a: Actor, x: number, z: number) {
 /** Gewähltes Ziel, das diese Welt nicht kennt: Die Vorhersage beim Mitspieler rechnet ohne Gegner und wartet dann auf den Host, statt „kein Ziel“ anzunehmen. */
 const unknownTarget = ({ w, a }: AbilityCtx) => { const id = a.action?.targetId; return !!id && !w.actor(id); };
 
-/** Schlüssel der zweiten Ladung in `cooldowns`; so läuft sie wie jede andere Abklingzeit und wird mitverkürzt. */
-export const SPARE = 's_shadowstrike_spare';
-function useCharge(c: AbilityCtx) {
-  const cds = c.a.cooldowns, cd = cooldownOf(c.a, c.def), spare = cds[SPARE] ?? 0;
-  if (spare > 0) { cds[c.def.id] = spare; cds[SPARE] = spare + cd; } else { delete cds[c.def.id]; cds[SPARE] = cd; }
-}
-
 // ------------------------------------------------------------ Einzelne Fähigkeiten
 const STRIKE = { stab: 1.5, wave: 1.2, r: 2.5 };
 function shadowstrike(c: AbilityCtx) {
   const { w, a, def } = c, t = pickFoe(c);
-  if (fv(a, 's_charges')) useCharge(c);
+  spendCharge(a, def.id, cooldownOf(a, def));
   if (t) {
     stepBehind(w, a, t);
     if (reaches(w, a, t)) {
