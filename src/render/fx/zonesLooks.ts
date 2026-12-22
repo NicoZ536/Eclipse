@@ -20,7 +20,7 @@ const NAMED: Record<string, ZoneLook> = {
   fire_pool: FIRE, fire_burst: { ...FIRE, light: 26 }, volatile: { ...FIRE, light: 34 }, frost_field: FROST, ice_burst: { ...FROST, solidN: 1.4 }, poison_pool: POISON, shadow_pool: SHADOW, void_rift: VORTEX,
   rift: { ...SHADOW, up: undefined, solid: 'shade', solidN: 1.2, light: 14 }, hex: { ...RUNE, pal: 'shadow', light: 14 }, quake: QUAKE, boulder: { ...QUAKE, solidN: 1.1 }, ground_wave: { ...QUAKE, solidN: 0.8 },
   eclipse_wave: { ground: 'wave', pal: 'eclipse', light: 12 }, eclipse_ring: ECLIPSE, eclipse_burst: { ...ECLIPSE, light: 22 }, eclipse_void: VOID, lightning_strike: { ...STORM, bolt: true, light: 40 }, arrow_rain: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 1.5 },
-  snare: { ground: 'snare', pal: 'gold', solid: 'jaw' }, protect_field: WARD, seal: { ground: 'seal', pal: 'eclipse', light: 5 },
+  snare: { ground: 'snare', pal: 'gold', solid: 'jaw' }, shadow_snare: { ground: 'snare', pal: 'shadow', solid: 'jaw' }, protect_field: WARD, seal: { ground: 'seal', pal: 'eclipse', light: 5 },
 };
 const RULES: [RegExp, ZoneLook][] = [
   [/seal/, NAMED.seal!], [/heal|sanct|regen|bless|bloom|grove/, HEAL], [/protect|ward|shield|barrier|dome|aegis|bulwark/, WARD], [/smoke|fog|mist|veil|cloud|haze/, SMOKE], [/vortex|pull|gravity|void_?rift|singularity|black_?hole|maelstrom|suck/, VORTEX],

@@ -21,7 +21,7 @@ export interface FxCtx {
 export interface Fx { handle(e: SimEvent, s: GameSession): void; update(dt: number, s: GameSession | null, cam: THREE.Camera): void; /** Karte gewechselt: alles leeren */ reset(): void; dispose(): void }
 
 /** Felder des 4×4-Sprite-Atlas (core/textures.ts, SPRITE) */
-export const SPR = { glow: 0, smoke: 1, streak: 2, star: 3, ring: 4, leaf: 5, shard: 6, flame: 7, impact: 8, bolt: 9, rune: 10, splat: 11, bubble: 12, ash: 13, soft: 14, cracks: 15 } as const;
+export const SPR = { glow: 0, smoke: 1, streak: 2, star: 3, ring: 4, leaf: 5, shard: 6, flame: 7, impact: 8, bolt: 9, rune: 10, splat: 11, bubble: 12, ash: 13, soft: 14, cracks: 15, /** nur am Boden: Riss entlang einer Bahn, Schallfächer */ fissure: 16, fan: 17 } as const;
 export type Range = number | [number, number];
 /**
  * Atlaskanäle: a = Form, r = Kernglut, g = Tuschelinie, b = Ätzrauschen. Tusche bleibt auch bei add = 1 deckend, Formen lösen sich am Ende auf.
@@ -34,10 +34,10 @@ export interface Burst {
   /** Hauptrichtung (Gierwinkel) und halber Öffnungswinkel; ohne dir rundum */ dir?: number; spread?: number;
   /** waagerechte Geschwindigkeit; negativ = nach innen */ speed?: Range; /** senkrechte Geschwindigkeit */ up?: Range; gravity?: number; drag?: number;
   life: Range; delay?: Range; size: Range; /** Endgröße als Faktor */ grow?: number; color: string; /** Farbe am Ende */ color2?: string; alpha?: number;
-  /** 0 = deckend, 1 = additiv */ add?: number; /** Helligkeit > 1 löst Bloom aus */ hdr?: number; /** Streckung entlang der Geschwindigkeit */ stretch?: number; spin?: number;
+  /** 0 = deckend, 1 = additiv */ add?: number; /** Helligkeit > 1 löst Bloom aus */ hdr?: number; /** Streckung entlang der Geschwindigkeit */ stretch?: number; spin?: number; /** gehört zur Figur und darf über ihr stehen bleiben (Statuszeichen) */ keep?: boolean;
 }
-/** Bodenabdruck. ring, rune, cracks, impact, star, splat/smoke werden am Boden gestochen scharf berechnet, übrige Felder aus dem Atlas. */
-export interface Decal { sprite: number; x: number; z: number; r: number; rot?: number; color: string; life: number; /** Startgröße als Faktor von r */ from?: number; alpha?: number; add?: number; hdr?: number }
+/** Bodenabdruck, liegt unter Zonen und Gegnerflächen. ring, rune, cracks, impact, star, splat/smoke werden am Boden gestochen scharf berechnet, übrige Felder aus dem Atlas. */
+export interface Decal { sprite: number; x: number; z: number; r: number; rot?: number; color: string; life: number; /** Startgröße als Faktor von r */ from?: number; alpha?: number; add?: number; hdr?: number; /** fissure: halbe Breite / halbe Länge · fan: halber Öffnungswinkel */ form?: number }
 /** Gemeinsame Zeichenwerkzeuge aller Effektmodule (Mengen werden intern mit q.particles skaliert). */
 export interface FxKit {
   ctx: FxCtx; emit(b: Burst): void;
@@ -46,6 +46,7 @@ export interface FxKit {
   /** Schwungspur: Bogen um (x,z), Richtung dir, Gesamtwinkel arc, tilt neigt die Ebene; side ±1 = Schlagrichtung */ slash(x: number, y: number, z: number, dir: number, r: number, arc: number, color: string, life: number, o?: { side?: number; tilt?: number; width?: number; hdr?: number }): void;
   /** Stoßstreifen: schießt von (x,y,z) nach vorn und zieht nach; width = halbe Breite */ lance(x: number, y: number, z: number, dir: number, len: number, width: number, color: string, life: number, hdr?: number): void;
   /** Lichtsäule aus aufsteigenden Senkrechtstrichen */ pillar(x: number, z: number, height: number, radius: number, color: string, life: number, hdr?: number): void;
+  /** laufende Gegnerfläche dieses Bildes melden (Strecke und Radius): Bodenabdrücke darunter treten zurück */ danger(x1: number, z1: number, x2: number, z2: number, r: number): void;
   /** ruhiger Verbindungsfaden, gilt nur für das laufende Bild (jedes Bild neu melden, höchstens 16) */ link(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: string, width: number, seed?: number): void;
 }
 export interface FxModule { handle?(e: SimEvent, s: GameSession): void; update?(dt: number, s: GameSession | null, cam: THREE.Camera): void; reset?(): void; dispose(): void }

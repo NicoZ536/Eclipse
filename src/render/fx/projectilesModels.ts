@@ -4,7 +4,7 @@ import { Geo, SURF, type Paint } from '../geo/Geo';
 import { box, ico, lathe, plate, rock, tube } from '../geo/Part';
 import { arrowGeo } from './zonesModels';
 
-export const SHOT = { arrow: 0, heavy: 1, thorn: 2, bone: 3, ice: 4, dagger: 5, boulder: 6, lance: 7 } as const;
+export const SHOT = { arrow: 0, heavy: 1, thorn: 2, bone: 3, ice: 4, dagger: 5, boulder: 6, lance: 7, meteor: 8 } as const;
 export function shotGeometries(): THREE.BufferGeometry[] {
   const iron: Paint = { c: '#c9d2e0', lo: '#2a2d36', vary: 0.1, edge: 0.9, surf: SURF.metal, gloss: 0.7 }, wood: Paint = { c: '#96714c', lo: '#3a2818', surf: SURF.wood }, feather: Paint = { c: '#efe6d2', lo: '#8a7f6c', vary: 0.2 }, bone: Paint = { c: '#e9dfc6', lo: '#6a5f48', edge: 0.5 };
   const front = (g: Geo, z: number) => { for (let i = 2; i < g.pos.length; i += 3) g.pos[i]! += z; return g; };
@@ -16,5 +16,7 @@ export function shotGeometries(): THREE.BufferGeometry[] {
   const dag = new Geo(7), bl: [number, number][] = [[0, 0.62], [-0.085, 0.36], [-0.07, 0], [0.07, 0], [0.085, 0.36]]; dag.add(plate(bl, 0.05, 0.024).rotX(Math.PI / 2), iron); dag.add(box(0.32, 0.07, 0.08, 0.02).move(0, -0.035, -0.02), { c: '#d8a94a', lo: '#5a3a12', vivid: true, surf: SURF.metal }); dag.add(tube([[0, 0, -0.05], [0, 0, -0.32]], [0.04, 0.036], 6), wood); dag.add(plate([[0, 0.52], [-0.012, 0.05], [0.012, 0.05]], 0.06, 0.002).rotX(Math.PI / 2), { c: '#ffffff', glow: 1 });
   const bo = new Geo(8); bo.add(rock(0.62, 0.62, 0.62, 5, 2, 8), { c: '#9a93a0', lo: '#2a2732', vary: 0.2, edge: 0.7, surf: SURF.stone }); bo.add(rock(0.3, 0.26, 0.3, 9, 1, 5).move(0.42, 0.18, 0.1), { c: '#8a8490', lo: '#2a2732', vary: 0.2, edge: 0.7, surf: SURF.stone });
   const la = new Geo(9), wk: Paint = { c: '#9fdcf2', lo: '#2d7ba8', vivid: true, vary: 0.2, edge: 0.6, gloss: 1, glow: 0.4 }; la.add(lathe([[0.004, -0.7], [0.05, -0.35], [0.13, 0.05], [0.11, 0.3], [0.004, 0.72]], 8, 0, false).twist(2.2).rotX(Math.PI / 2), wk); for (const s of [0, Math.PI]) { const path: [number, number, number][] = []; for (let i = 0; i <= 12; i++) { const t = i / 12, a = s + t * 9; path.push([Math.sin(a) * (0.2 - 0.12 * t), Math.cos(a) * (0.2 - 0.12 * t), -0.6 + t * 1.1]); } la.add(tube(path, [0.012, 0.026, 0.03, 0.03, 0.028, 0.026, 0.024, 0.022, 0.02, 0.016, 0.014, 0.01, 0.005], 5), { c: '#eafcff', glow: 0.9 }); }
-  return [arrow, heavy, thorn, bn, ice, dag, bo, la].map((g) => g.build(false));
+  // Fallender Stern: schroffer, verkohlter Brocken mit glühenden Bruchstellen
+  const me = new Geo(10); me.add(rock(0.6, 0.66, 0.6, 11, 1, 7), { c: '#6a4a40', lo: '#1c1216', vary: 0.25, edge: 0.9, surf: SURF.stone }); me.add(rock(0.3, 0.3, 0.28, 4, 1, 5).move(-0.4, 0.16, 0.12), { c: '#5a4038', lo: '#1c1216', vary: 0.2, edge: 0.9, surf: SURF.stone }); for (let i = 0; i < 4; i++) { const a = i * 1.7; me.add(tube([[Math.sin(a) * 0.5, -0.38, Math.cos(a) * 0.5], [Math.sin(a + 0.25) * 0.64, -0.05, Math.cos(a + 0.25) * 0.64], [Math.sin(a - 0.1) * 0.52, 0.34, Math.cos(a - 0.1) * 0.52]], [0.02, 0.06, 0.012], 4), { c: '#ff8a1e', glow: 1 }); }
+  return [arrow, heavy, thorn, bn, ice, dag, bo, la, me].map((g) => g.build(false));
 }
