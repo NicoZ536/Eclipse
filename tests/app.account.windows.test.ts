@@ -1,0 +1,83 @@
+/** Abläufe, in denen beim Abgleich früher Fortschritt verloren ging oder im falschen Konto landete. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PASSWORD, cleanup, envelope, profile, serve } from './server.kit';
+import { type Win, device, kept, sleep, srv, stub } from './app.account.kit';
+import { seal } from '../src/meta/saving/envelope';
+import { ownerMark } from '../src/meta/saving/compare';
+beforeEach(stub); afterEach(async () => { await cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+const until = async (ok: () => unknown) => { for (let i = 0; i < 400; i++) { if (await ok()) return; await sleep(10); } throw new Error('Trat nicht ein'); };
+const start = async (o = {}) => { const s = await serve(), d = device(s, o), a = await d.open(); expect((await a.account.register('Mira', PASSWORD)).ok).toBe(true); a.hero('Held'); expect(await a.settle()).toBe('saved'); await sleep(100); return { s, d, a }; };
+const quiet = () => { vi.spyOn(console, 'error').mockImplementation(() => {}); vi.spyOn(console, 'warn').mockImplementation(() => {}); };
+const gold = (s: Awaited<ReturnType<typeof serve>>, n: number, id = 1) => until(async () => (await srv(s, id))?.gold === n);
+
+describe('Zwei Fenster, zwei Konten', () => {
+  it('überschreibt und übernimmt keinen fremden Stand', async () => {
+    const { s, d, a } = await start(); a.gold_(11); await gold(s, 11); const w = await d.open(); await w.account.logout(); await w.account.register('Jon', PASSWORD); w.hero('VonJon'); await w.settle(); await sleep(100); w.gold_(22); await gold(s, 22, 2); while ((await srv(s, 2))!.rev < a.account.rev) { w.gold_(w.gold + 1); await sleep(120); } const jon = await srv(s, 2);
+    a.gold_(99); await until(() => a.st.status === 'expired'); expect(await srv(s, 2)).toEqual(jon); expect((await srv(s, 1))!.gold).toBe(11); expect([a.names, a.gold]).toEqual(['Held', 99]); // liegt auf dem Gerät und geht mit der nächsten Anmeldung zu Mira
+    expect((await a.account.login('Mira', PASSWORD)).ok).toBe(true); await gold(s, 99, 1); expect(await srv(s, 2)).toEqual(jon);
+  });
+  it('bemerkt es auch, wenn hier nur eine Einstellung geändert wurde', async () => {
+    const { s, d, a } = await start(), w = await d.open(); await w.account.logout(); await w.account.register('Jon', PASSWORD); w.hero('VonJon'); for (const g of [22, 23, 24]) { w.gold_(g); await gold(s, g, 2); }
+    a.app.updateSettings((x: any) => { x.shake = 0.2; }); a.app.save(); await until(() => a.st.status === 'expired'); expect(a.names).toBe('Held'); expect((await srv(s, 2))!.gold).toBe(24);
+  });
+  it('weist auf dem Server Hüllen für ein anderes Konto ab', async () => {
+    const { s, d, a } = await start(), mark = (id: string) => JSON.stringify({ ...JSON.parse(envelope(profile())), writer: ownerMark(id) }), id = (await d.net.json('GET', 'api/account')).body.id as string, rev = a.account.rev;
+    expect((await d.net.put(rev, mark('fremd'))).body.error).toBe('unauthorized'); expect((await d.net.json('POST', 'api/save/keep', mark('fremd'), { 'content-type': 'text/plain' })).status).toBe(401); expect((await d.net.json('POST', 'api/saves/restore', { rev, base: rev, account: 'fremd' })).status).toBe(401); expect((await d.net.put(rev, mark(id))).status).toBe(200);
+  });
+});
+
+describe('Übernehmen und Umziehen', () => {
+  /** wie `readMove` ihn liefert */ const old = () => seal(profile('AltWanderer', 'shade', 321), 0, 'umzug', Date.now());
+  it('bewahrt offenen Kontofortschritt als Fassung', async () => {
+    const s = await serve(), d = device(s), g = await d.open(); g.hero('Gast'); await g.account.register('Mira', PASSWORD); await g.account.choose('later'); g.hero('Held'); await g.settle(); await sleep(100); d.rule = (m) => (m === 'PUT' ? 'offline' : 'ok'); g.gold_(4000); await sleep(100); expect(g.account.offerLocal()).toBe(true); d.rule = () => 'ok';
+    expect((await g.account.choose('local')).ok).toBe(true); expect(g.names).toBe('Gast'); expect((await kept(s)).some((v) => v.gold === 4000 && v.names === 'Held')).toBe(true);
+  });
+  it('behält den mitgebrachten Stand, wenn ein anderes Gerät dazwischenkommt', async () => {
+    const { s, d, a } = await start(), text = old(); a.die(); const b = await device(s).open(); await b.account.login('Mira', PASSWORD); const c = await d.open(text); expect(c.st.choice).toBe('transfer'); b.gold_(50); await gold(s, 50);
+    expect(await c.account.choose('local')).toMatchObject({ ok: false, code: 'save_conflict' }); expect(c.st.choice).toBe('transfer'); expect(c.account.state.choice!.server!.rev).toBe((await srv(s))!.rev); expect(d.ls.m.has('rogue-duo-eclipse-umzug')).toBe(true); expect((await c.account.choose('local')).ok).toBe(true); expect(c.names).toBe('AltWanderer'); expect((await kept(s)).some((v) => v.gold === 50)).toBe(true);
+  });
+  it('behält auch den Gaststand', async () => {
+    const { s, a } = await start(), c = await (device(s)).open(); c.hero('Gast'); await c.account.login('Mira', PASSWORD); expect(c.st.choice).toBe('adopt'); a.gold_(50); await gold(s, 50); expect((await c.account.choose('local')).ok).toBe(false); expect(c.st.choice).toBe('adopt'); expect((await c.account.choose('local')).ok).toBe(true); expect(c.names).toBe('Gast');
+  });
+  it('legt einen abgelehnten Umzugsstand im eigenen Konto ab', async () => { const { s, d, a } = await start(), text = old(); a.die(); const c = await d.open(text); expect((await c.account.choose('server')).ok).toBe(true); expect((await kept(s)).some((v) => v.names === 'AltWanderer' && v.gold === 321)).toBe(true); });
+});
+
+describe('Schlechte Verbindung', () => {
+  it('erkennt den eigenen Stand wieder, wenn die Bestätigung verloren ging, auch mehrmals', async () => {
+    const { s, d, a } = await start(); let n = 0; d.rule = (m) => (m === 'PUT' && n++ === 0 ? 'lost' : m === 'PUT' && n === 2 ? 'offline' : 'ok'); a.gold_(10); await gold(s, 10); a.gold_(12); await sleep(150); a.gold_(14); await gold(s, 14); expect(a.st).toMatchObject({ choice: null }); expect(await a.settle()).toBe('saved');
+  });
+  it('auch nach dem Schließen während des Sendens', async () => {
+    const { s, d, a } = await start(); d.rule = (m) => (m === 'PUT' ? 'hold' : 'ok'); a.gold_(10); await until(() => d.held.length); a.gold_(12); a.app.saveNow(); d.rule = () => 'ok'; a.die(); d.held.forEach((f) => f()); await gold(s, 10); const b = await d.open(); await gold(s, 12); expect(b.st.choice).toBeNull(); expect(b.gold).toBe(12);
+  });
+  it('hält einen fremden Stand weiterhin für einen Konflikt', async () => {
+    const { s, d, a } = await start(), b = await device(s).open(); await b.account.login('Mira', PASSWORD); d.rule = (m) => (m === 'PUT' ? 'offline' : 'ok'); a.gold_(10); await sleep(100); b.gold_(50); await gold(s, 50); d.rule = () => 'ok'; expect(await a.settle('conflict')).toBe('conflict'); expect((await srv(s))!.gold).toBe(50);
+  });
+  it('holt ein gescheitertes Laden nach dem Anmelden nach', async () => {
+    const { s } = await start(), d = device(s); let n = 0; d.rule = (m, p) => (m === 'GET' && p === 'api/save' && n++ === 0 ? 'offline' : 'ok'); const c = await d.open(); await c.account.login('Mira', PASSWORD); expect([c.names, c.account.roomReady]).toEqual(['', false]); expect((await c.account.syncNow()).ok).toBe(true); expect([c.names, c.st.sync, c.account.roomReady]).toEqual(['Held', 'saved', true]);
+  });
+});
+
+describe('Entscheidung bei zwei Geräten', () => {
+  const clash = async () => { const { s, d, a } = await start(), b = await device(s).open(); await b.account.login('Mira', PASSWORD); b.gold_(50); await gold(s, 50); a.gold_(20); expect(await a.settle('conflict')).toBe('conflict'); return { s, d, a }; };
+  it('überträgt auch, was während der Wahl gespielt wurde', async () => {
+    const { s, d, a } = await clash(); d.rule = (m) => (m === 'PUT' ? 'hold' : 'ok'); const r = a.account.choose('local'); await until(() => d.held.length); a.gold_(5000); a.hero('Neuer'); d.rule = () => 'ok'; d.held.forEach((f) => f()); expect((await r).ok).toBe(true); await gold(s, 5000); expect((await srv(s))!.names).toBe('Held,Neuer');
+  });
+  it('lässt die Auswahl stehen, wenn das Laden scheitert', async () => {
+    const { d, a } = await clash(); d.rule = (m, p) => (m === 'GET' && p === 'api/save' ? 'offline' : 'ok'); expect((await a.account.choose('server')).ok).toBe(false); expect(a.st.choice).toBe('conflict'); expect(a.account.roomReady).toBe(false); d.rule = () => 'ok'; expect((await a.account.choose('server')).ok).toBe(true); expect(a.gold).toBe(50);
+  });
+});
+
+describe('Abmelden und Löschen', () => {
+  it('meldet eine späte Antwort nicht wieder an', async () => {
+    const { d, a } = await start(); d.rule = (_m, p) => (p === 'api/account' ? 'hold' : 'ok'); const c = a.account.connect(); await until(() => d.held.length); expect((await a.account.logout()).ok).toBe(true); d.held.forEach((f) => f()); await c; await sleep(50); expect([a.st.status, a.names]).toEqual(['guest', '']);
+  });
+  it('bietet den Stand eines anderswo gelöschten Kontos dem neuen gleichen Namens an', async () => {
+    const { s, a } = await start(), b = await device(s).open(); await b.account.login('Mira', PASSWORD); expect((await b.account.deleteAccount(PASSWORD)).ok).toBe(true); a.gold_(600); await until(() => a.st.status === 'expired'); expect((await a.account.register('mira', PASSWORD)).ok).toBe(true); expect(a.st.choice).toBe('adopt'); expect((await a.account.choose('local')).ok).toBe(true); expect([a.names, a.gold]).toEqual(['Held', 600]);
+  });
+  it('behält den Stand, wenn die Antwort auf das Löschen verloren geht', async () => {
+    const { d, a } = await start(); a.gold_(7); d.rule = (_m, p) => (p.includes('delete-account') ? 'lost' : 'ok'); expect((await a.account.deleteAccount(PASSWORD)).ok).toBe(false); d.rule = () => 'ok'; expect((await a.account.deleteAccount(PASSWORD)).ok).toBe(true); expect([a.st.status, a.names, a.gold]).toEqual(['guest', 'Held', 7]);
+  });
+  it('behält den Stand auch bei fast vollem Gerätespeicher', async () => {
+    quiet(); const s = await serve(), d = device(s, { quota: 14_000 }), g: Win = await d.open(); g.hero('Gast'); await g.account.register('Mira', PASSWORD); await g.account.choose('later'); for (let i = 0; i < 5; i++) g.hero(`Held${i}`); await sleep(300); expect((await g.account.deleteAccount(PASSWORD)).ok).toBe(true); g.die(); expect((await d.open()).names).toBe('Held0,Held1,Held2,Held3,Held4');
+  });
+});
