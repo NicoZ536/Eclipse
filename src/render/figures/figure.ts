@@ -33,6 +33,8 @@ class FlatSkeleton extends THREE.Skeleton {
 const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }]; };
 
 // Blickpunkt (lokaler Spieler) je Bild einmal bestimmen, für die Staffelung ferner Figuren
+/** Ab dieser Entfernung zum eigenen Helden (Meter) zeichnet Mittel und Niedrig das gröbere Netz; 1 m Spielraum gegen Hin und Her. */
+const FAR = 12;
 let lodTick = -1, lodX = 0, lodZ = 0, lodKey: GameSession | null = null;
 function lodDistance(a: Actor, s: GameSession | null): number {
   if (!s?.state) return 0; if (s !== lodKey || s.state.tick !== lodTick) { lodKey = s; lodTick = s.state.tick; const me = s.state.actors.find((x) => x.id === s.localId); if (me) { lodX = me.x; lodZ = me.z; } } return Math.hypot(a.x - lodX, a.z - lodZ);
@@ -48,12 +50,12 @@ export class RiggedFigure implements Figure {
     u.uTint.value.copy(tintColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
     this.mesh = new THREE.SkinnedMesh(m.geometry, this.mat.material); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = false; this.casts = q.shadows && !m.ghost; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.root.add(this.mesh);
     if (this.casts) { // Schatten wirft ein grobes Netz am selben Skelett, im Hauptbild bleibt es leer
-      const sg = shadowGeometry(m.geometry, m.height), sh = (this.shadow = new THREE.SkinnedMesh(sg, SHADOW_MAT)), n = sg.index!.count; sh.bindMode = THREE.DetachedBindMode; sh.bind(this.skel, new THREE.Matrix4()); sh.boundingSphere = this.mesh.boundingSphere; sh.castShadow = true; sh.onBeforeRender = () => sg.setDrawRange(0, 0); sh.onAfterRender = () => sg.setDrawRange(0, n); this.root.add(sh); }
+      const sg = shadowGeometry(m.solid ?? m.geometry, m.height), sh = (this.shadow = new THREE.SkinnedMesh(sg, SHADOW_MAT)), n = sg.index!.count; sh.bindMode = THREE.DetachedBindMode; sh.bind(this.skel, new THREE.Matrix4()); sh.boundingSphere = this.mesh.boundingSphere; sh.castShadow = true; sh.onBeforeRender = () => sg.setDrawRange(0, 0); sh.onAfterRender = () => sg.setDrawRange(0, n); this.root.add(sh); }
     if (m.ghost) { // zuerst nur Tiefe schreiben: es zählt die vorderste Fläche, kein Durchblick auf Innenteile
       const pre = (this.pre = new THREE.SkinnedMesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }))); pre.bindMode = THREE.DetachedBindMode; pre.bind(this.skel, new THREE.Matrix4()); pre.boundingSphere = this.mesh.boundingSphere; const G = m.geometry; pre.onBeforeRender = () => G.setDrawRange(0, (G.userData.body as number) ?? Infinity); pre.onAfterRender = () => G.setDrawRange(0, Infinity); this.root.add(pre); this.mesh.renderOrder = 1; }
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
-    const g = m.geometry, all = g.index!.count, body = (g.userData.body as number | undefined) ?? all, always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
-    this.mesh.onBeforeRender = (_r, _s, cam) => { cam.getWorldDirection(camDir).negate(); g.setDrawRange(0, always || line.w > 0.03 ? all : body); }; this.mesh.onAfterRender = () => g.setDrawRange(0, all);
+    const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
+    this.mesh.onBeforeRender = (_r, _s, cam) => { cam.getWorldDirection(camDir).negate(); const g = this.mesh.geometry; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = () => this.mesh.geometry.setDrawRange(0, Infinity);
     this.gait = { ...GAIT, ...m.gait }; this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
     this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
   }
@@ -61,7 +63,7 @@ export class RiggedFigure implements Figure {
   tick(dt: number, a?: Partial<Actor>) { this.update({ ...IDLE_ACTOR, ...a } as Actor, dt, null); }
   update(a: Actor, dt: number, s: GameSession | null) {
     dt = Math.min(dt, 0.1); this.root.scale.setScalar((a.scale || 1) * (this.model.size ?? 1)); this.time += dt; this.acc += dt; this.frame++;
-    const far = lodDistance(a, s), skip = far > 30 ? 4 : far > 20 ? 2 : 1; if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; this.effects(a, dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
+    const far = lodDistance(a, s), skip = far > 30 ? 4 : far > 20 ? 2 : 1; if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.mesh.geometry = far > (this.mesh.geometry === this.model.far ? FAR - 1 : FAR) ? this.model.far : this.model.geometry; this.effects(a, dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     this.motion(a, dt); this.animate(a, dt); const S = this.S, m = this.model;
     if (this.quad) solveQuad(S, this.P, m.quad!); else solveBiped(S, this.P, m.rig.body, this.opts);
     const base = this.quad ? Q4.COUNT : B.COUNT, chain0 = m.rig.chains.length ? Math.min(...m.rig.chains.map((c) => c.first)) : S.n; void chain0;
