@@ -3,6 +3,7 @@ import type { BossId, RegionId } from '../../contracts/ids';
 import type { World } from '../../sim/World';
 import { hash2, hashString } from '../../core/rng';
 import { storyOf } from '../../sim/world/api';
+import { isGroup } from '../../sim/party';
 import { BOSS_LINES } from './bossLines';
 export interface RegionText { /** Ziel, solange Siegel bestehen */ seals: string; sealBroken: string; bossOpen: string; toBoss: string; bossDown: string; leave: string; /** Grundfinsternis 0..1 */ gloom: number }
 export const REGION_TEXT: Partial<Record<RegionId, RegionText>> = {
@@ -17,6 +18,6 @@ export type BossMoment = 'intro' | 'phase2' | 'phase3' | 'death';
 export function bossLine(w: World, boss: BossId, when: BossMoment): string | null {
   const lines = BOSS_LINES[boss]; if (!lines) return null;
   const players = w.players, known = players.length > 0 && players.every((p) => storyOf(w, p.id).has(`boss_${boss}`));
-  const list = lines[known ? 'again' : 'first'][when];
+  const kind = known ? 'again' : 'first', list = (isGroup(w) ? lines.group?.[kind]?.[when] : undefined) ?? lines[kind][when];
   return list[hash2(w.state.run.seed, hashString(`${boss}:${when}`)) % list.length] ?? null;
 }

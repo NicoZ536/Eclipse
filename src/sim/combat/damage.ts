@@ -164,7 +164,7 @@ export function kill(w: World, t: Actor, src: Actor | null) {
 export function damagePoise(w: World, t: Actor, v: number) {
   if (t.dead || t.downed || t.action?.id === 'stagger') return;
   if (t.action && t.mem.armored) v *= 0.25;
-  t.poise -= v; t.mem.poiseT = 2.5;
+  t.poise -= v / (t.mem.steady ?? 1); t.mem.poiseT = 2.5; // Standfestigkeit nach Gruppengröße, siehe sim/party
   if (t.poise <= 0) { t.poise = t.maxPoise; stagger(w, t); return; }
   // Kurzes Zucken: nur kleine Gegner, nur außerhalb eigener Angriffe und nicht in Dauerschleife.
   if (t.kind === 'enemy' && !t.boss && !t.action && t.maxPoise < 120 && v >= 5 && (t.mem.flinchT ?? 0) <= w.state.time) {

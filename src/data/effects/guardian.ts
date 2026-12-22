@@ -75,7 +75,7 @@ flags(
   'g_banner_carried', // Banner folgt dem Wächter
   'g_ward_shield', // Schutzfelder geben beim Errichten Schild (% Leben)
   'g_uny_shield', 'g_uny_dur', // Unerschütterlich: Schild (Prozentpunkte), Dauer (s)
-  'g_uny_share', // Unerschütterlich: Anteil des Schilds für den Partner (%)
+  'g_uny_share', // Unerschütterlich: Anteil des Schilds für den nächsten Gefährten (%)
 );
 effect(
   // „Eherner Wille“: gilt für den Zustand Unerschütterlich, gleich woher er stammt.

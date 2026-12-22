@@ -13,22 +13,22 @@ import { angleTo, dist } from '../src/core/math';
 import { drive, hero } from './ai.bot';
 import { spec } from './helpers';
 
-export interface RunReport { region: RegionId; phase: string; minutes: number; bossAt: number; kills: number; downs: number; rooms: string; xp: number; items: number; boons: number; fights: { room: string; kind: string; sec: number }[]; stuck: string }
-export function playRun(o: { region: RegionId; seed: number; cls?: ClassId; cls2?: ClassId; level?: number; boost?: number; /** öffnet Truhen am Weg */ explore?: boolean; /** besucht vor dem Boss jeden bekannten Raum */ full?: boolean; /** geht nach dem Boss zum Start zurück und wieder zum Portal */ back?: boolean; difficulty?: DifficultyId; maxMin?: number }): RunReport {
-  const w = new World({ ...spec(o.region, o.seed), difficulty: o.difficulty ?? 'wanderer' }), level = o.level ?? Regions.get(o.region).level, p = hero(w, o.cls ?? 'guardian', level, o.boost ?? 1), q = o.cls2 ? hero(w, o.cls2, level, o.boost ?? 1) : null; if (!q) w.addCompanion(p.id, 'c_healer', level);
-  const heroes = [p, ...(q ? [q] : [])], began = new Map<number, number>(), fights: RunReport['fights'] = [], skip = new Set<number>(); let bossAt = 0, still = 0, lx = 0, lz = 0, stuck = '', downs = 0, boons = 0; const max = (o.maxMin ?? 25) * 3600;
+export interface RunReport { region: RegionId; phase: string; minutes: number; bossAt: number; kills: number; downs: number; rooms: string; xp: number; items: number; boons: number; fights: { room: string; kind: string; sec: number }[]; stuck: string; /** Verblutete */ deaths: number; /** meiste Gegner zugleich */ most: number; /** Erfahrung je Kopf */ xps: number[]; /** Prozessorzeit je Tick in ms */ tick: number; w: World }
+export function playRun(o: { region: RegionId; seed: number; cls?: ClassId; cls2?: ClassId; /** ganze Gruppe, ersetzt cls und cls2 */ party?: ClassId[]; level?: number; boost?: number; /** öffnet Truhen am Weg */ explore?: boolean; /** besucht vor dem Boss jeden bekannten Raum */ full?: boolean; /** geht nach dem Boss zum Start zurück und wieder zum Portal */ back?: boolean; difficulty?: DifficultyId; maxMin?: number }): RunReport {
+  const w = new World({ ...spec(o.region, o.seed), difficulty: o.difficulty ?? 'wanderer' }), level = o.level ?? Regions.get(o.region).level, list = o.party ?? [o.cls ?? 'guardian', ...(o.cls2 ? [o.cls2] : [])], heroes = list.map((c) => hero(w, c, level, o.boost ?? 1)), p = heroes[0]!; if (heroes.length < 2) w.addCompanion(p.id, 'c_healer', level);
+  const began = new Map<number, number>(), fights: RunReport['fights'] = [], skip = new Set<number>(); let bossAt = 0, still = 0, lx = 0, lz = 0, stuck = '', downs = 0, boons = 0, deaths = 0, most = 0, cpu = 0, ticks = 0; const max = (o.maxMin ?? 25) * 3600;
   for (let i = 0; i < max && w.state.run.phase === 'active'; i++) {
     for (const f of fightsOf(w)) if (f.active && !began.has(f.roomId)) began.set(f.roomId, w.state.time);
-    for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip); w.step();
+    for (const h of heroes) act(w, h, o.explore ?? true, !!o.full, !!o.back, skip); const c0 = process.cpuUsage(); w.step(); const c = process.cpuUsage(c0); cpu += c.user + c.system; ticks++; most = Math.max(most, w.state.run.enemiesLeft);
     for (const e of w.drain()) {
       if (e.type === 'room' && e.what === 'cleared') { const r = w.map.rooms.find((x) => x.id === e.roomId)!; fights.push({ room: r.name, kind: r.type, sec: Math.round(w.state.time - (began.get(r.id) ?? w.state.time)) }); }
-      if (e.type === 'bossIntro') bossAt = w.state.run.time; if (e.type === 'downed' && heroes.some((h) => h.id === e.actorId)) downs++; if (e.type === 'boon') boons++;
+      if (e.type === 'bossIntro') bossAt = w.state.run.time; if (e.type === 'downed' && heroes.some((h) => h.id === e.actorId)) downs++; if (e.type === 'death' && heroes.some((h) => h.id === e.actorId)) deaths++; if (e.type === 'boon') boons++;
       if (e.type === 'dialog') { const d = e.dialog; w.command(e.playerId, { cmd: 'dialog', dialogId: d.id, option: d.kind === 'boon' ? d.options[0]!.id : 'close' }); }
     }
     // Festhängen erkennen
     if (i % 600 === 0) { const foes = w.state.actors.some((a) => a.team === 'foes' && !a.dead && a.mem.alert); if (!foes && dist(lx, lz, p.x, p.z) < 1.5 && !p.downed) { if (++still > 2) { stuck = `${p.x.toFixed(1)},${p.z.toFixed(1)} Ziel ${JSON.stringify(w.state.run.goal)} ${w.state.run.objective}`; break; } } else still = 0; lx = p.x; lz = p.z; }
   }
-  const l = w.lootOf(p.id), r = w.state.run; return { region: o.region, phase: r.phase, minutes: +(r.time / 60).toFixed(1), bossAt: +(bossAt / 60).toFixed(1), kills: l.kills, downs, rooms: `${r.discovered.length}/${w.map.rooms.length}`, xp: l.xp, items: l.items.length, boons, fights, stuck };
+  const l = w.lootOf(p.id), r = w.state.run; return { region: o.region, phase: r.phase, minutes: +(r.time / 60).toFixed(1), bossAt: +(bossAt / 60).toFixed(1), kills: l.kills, downs, rooms: `${r.discovered.length}/${w.map.rooms.length}`, xp: l.xp, items: l.items.length, boons, fights, stuck, deaths, most, xps: heroes.map((h) => w.lootOf(h.id).xp), tick: cpu / 1000 / ticks, w };
 }
 function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>) {
   const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { seed: h.id }); if (foe || h.downed || partner) return;

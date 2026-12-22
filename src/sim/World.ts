@@ -11,6 +11,7 @@ import { ActorGrid } from './spatial';
 import { moveActors, isFree, pathClear } from './movement';
 import { generateLevel } from './world/generator';
 import { updateDirector, initDirector, scaleEnemy } from './world/director';
+import { rescaleParty } from './world/leave';
 import { updateInteractables } from './world/interactables';
 import { controlPlayers } from './combat/control';
 import { runAI } from './ai';
@@ -132,7 +133,8 @@ export class World {
   }
 
   addPlayer(setup: PlayerSetup): Actor {
-    const at = this.freeSpot(this.map.spawn.x + this.players.length * 1.4, this.map.spawn.z, 0.5);
+    // Zwei Reihen zu zwei, die zweite hinter der ersten
+    const k = this.players.length, back = Math.floor(k / 2) * (Math.cos(this.map.spawn.facing) > 0 ? -1.4 : 1.4), at = this.freeSpot(this.map.spawn.x + (k % 2) * 1.4, this.map.spawn.z + back, 0.5);
     const a = this.make({ kind: 'player', team: 'heroes', defId: setup.classId as ClassId, name: setup.name, level: setup.level, stats: structuredClone(setup.stats), setup, look: setup.look, potions: setup.potions, x: at.x, z: at.z, facing: this.map.spawn.facing, maxPoise: 60, poise: 60 });
     this.inputs.set(a.id, emptyInput());
     this.lootOf(a.id); this.state.run.boons[a.id] = [];
@@ -148,7 +150,19 @@ export class World {
     recomputeStats(this, a);
     a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * frac) : 0; a.energy = Math.min(a.energy, a.stats.maxEnergy); a.stamina = Math.min(a.stamina, a.stats.maxStamina);
   }
-  removeActor(id: number) { this.closeDialogs(id); this.byId.delete(id); this.inputs.delete(id); this.state.actors = this.state.actors.filter((a) => a.id !== id); }
+  /**
+   * Ein Platz wurde endgültig frei (Mitspieler gegangen oder Frist abgelaufen). Lauf und Boss richten sich sofort nach den Verbliebenen;
+   * bleibt nur einer, stößt `companion` zu ihm (die Wahl aus dessen Stand).
+   */
+  playerLeft(id: number, companion?: CompanionId): Actor | null {
+    this.removeActor(id); const left = this.players, o = left[0];
+    if (!companion || left.length !== 1 || !o || this.state.actors.some((a) => a.kind === 'companion' && !a.dead)) return null;
+    const p = this.state.run.phase; return p === 'victory' || p === 'failed' ? null : this.addCompanion(o.id, companion, o.level);
+  }
+  removeActor(id: number) {
+    const from = this.players.length; this.dropActor(id); const to = this.players.length; if (to && to < from) rescaleParty(this, from, to);
+  }
+  private dropActor(id: number) { this.closeDialogs(id); this.byId.delete(id); this.inputs.delete(id); this.state.actors = this.state.actors.filter((a) => a.id !== id); }
 
   addCompanion(ownerId: number, companionId: CompanionId, level: number): Actor {
     const d = Companions.get(companionId); const o = this.actor(ownerId);

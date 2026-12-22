@@ -7,6 +7,7 @@ export interface TalkStep {
   text: string;
   /** Ersatztexte, sobald ein Flag gesetzt ist (erstes passendes gilt) */ alt?: [flag: string, text: string][];
   options: TalkOption[];
+  /** Fassung für drei und vier Spieler, wo der Text ihre Zahl nennt; `labels` ersetzt Beschriftungen der Reihe nach */ group?: { text: string; labels?: string[] };
 }
 export interface TalkGate {
   /** Flags, die alle gesetzt sein müssen */ needs?: string[];

@@ -11,7 +11,7 @@ import { healActor } from '../../sim/combat/damage';
 import { fv } from '../../sim/combat/effects';
 import { inside } from '../../sim/combat/zones';
 import { integrate } from '../../sim/movement';
-import { alliesNear, burst, dash, field, grantShield, partnerOf, foesNear } from '../../sim/combat/kit';
+import { alliesNear, burst, dash, field, grantShield, partnerOf, woundedMate, foesNear } from '../../sim/combat/kit';
 import { lend, OATH, ward, WRATH, type Wrath } from '../effects/guardian';
 import { ability, cone, grow, hit, rect, st, ultimate } from './build';
 
@@ -113,11 +113,13 @@ reg(Abilities,
         } });
     } }),
 
-  ability({ id: 'oath_link', name: 'Blutschwur', desc: 'Bindet dich 8 s lang an deinen Partner, wenn er höchstens 12 m entfernt ist: Er erleidet 40 % weniger Schaden, du trägst, was davon auf sein Leben ginge. Deine Rüstung mildert es, töten kann es dich nicht. Beide regenerieren 1,5 % Leben je Sekunde. Ohne Partner in Reichweite: 5 s lang 30 % mehr Schaden.',
+  ability({ id: 'oath_link', name: 'Blutschwur', desc: 'Bindet dich 8 s lang an einen Gefährten im Umkreis von 12 m, zuerst an den am stärksten verletzten: Er erleidet 40 % weniger Schaden, du trägst, was davon auf sein Leben ginge. Deine Rüstung mildert es, töten kann es dich nicht. Ihr beide regeneriert 1,5 % Leben je Sekunde. Ohne Gefährten in Reichweite: 5 s lang 30 % mehr Schaden.',
     cooldown: 20, energy: 20, windup: 0.12, active: 0.08, recover: 0.18, anim: 'castUp', move: 0.5, aim: 'self', range: 12, element: 'spirit', tags: ['spirit', 'defense'],
     onActive: ({ w, a }) => {
-      const p = partnerOf(w, a);
-      if (!p || !w.isAlive(p) || dist(a.x, a.z, p.x, p.z) > 12) { w.status(a, 'empower', 5, { src: a }); w.emit({ type: 'fx', fx: 'oath_alone', x: a.x, z: a.z, r: 1.6, element: 'spirit' }); return; }
+      const p = woundedMate(w, a, 12);
+      if (!p) { w.status(a, 'empower', 5, { src: a }); w.emit({ type: 'fx', fx: 'oath_alone', x: a.x, z: a.z, r: 1.6, element: 'spirit' }); return; }
+      // Ein Schwur je Wächter: Der neue löst den alten.
+      for (const h of w.heroes) if (h !== p && h.mem.g_oath?.by === a.id) { h.mem.g_oath = undefined; w.state.zones = w.state.zones.filter((z) => !(z.look === 'oath_ring' && z.ownerId === a.id)); }
       p.mem.g_oath = { until: w.state.time + 8, by: a.id, share: 0.4 }; lend(w, p, OATH);
       for (const h of [a, p]) w.status(h, 'regen', 8, { src: a, value: h.stats.maxHp * 0.0075 });
       w.emit({ type: 'fx', fx: 'oath_link', x: a.x, z: a.z, x2: p.x, z2: p.z, r: 1, element: 'spirit' });

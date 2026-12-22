@@ -19,5 +19,11 @@ describe('Kamera', () => {
   it('folgt nach dem Tod dem lebenden Partner', () => {
     const { w, p } = world({ empty: true }), q = w.addPlayer(p.setup!); q.x = q.px = p.x + 12; q.z = q.pz = p.z; p.dead = true; p.px = p.x; p.pz = p.z; const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); settle(r, session(w, p.id), 5); expect(Math.hypot(r.focus.x - q.x, r.focus.z - q.z)).toBeLessThan(1);
   });
+  it('rückt zum Schwerpunkt der Gefährten, nie weiter hinaus als zu zweit und ohne Sprung am Rand', () => {
+    const view = (at: [number, number][]) => { const { w, p } = world({ empty: true }); p.px = p.x; p.pz = p.z; for (const [x, z] of at) { const q = w.addPlayer(p.setup!); q.x = q.px = p.x + x; q.z = q.pz = p.z + z; } const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); settle(r, session(w, p.id)); return { x: r.focus.x - p.x, z: r.focus.z - p.z, high: r.cam.position.y }; };
+    const alone = view([]), one = view([[10, 0]]), both = view([[10, 0], [-10, 0]]), same = view([[10, 0], [10, 0], [10, 0]]), far = view([[10, 0], [60, 0], [0, 70]]), wide = view([[16, 0], [16, 1], [16, -1]]), pair = view([[16, 0]]);
+    expect(one.x - alone.x).toBeGreaterThan(3); expect(both.x).toBeCloseTo(alone.x, 1); expect(same.x).toBeCloseTo(one.x, 1); expect(same.high).toBeCloseTo(one.high, 1); expect(far.x).toBeCloseTo(one.x, 1); expect(wide.high).toBeLessThanOrEqual(pair.high + 0.1);
+    let last = view([[10, 0], [0, 14]]); for (let d = 14.5; d < 30; d += 0.5) { const v = view([[10, 0], [0, d]]); expect(Math.hypot(v.x - last.x, v.z - last.z), `${d}`).toBeLessThan(1.2); last = v; }
+  }, 60_000);
   it('übersteht ungültige Koordinaten', () => { const { w, p } = world({ empty: true }), s = session(w, p.id), r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); const x = p.x; p.x = p.px = NaN; r.update(s, 1 / 60); p.x = p.px = x; settle(r, s, 3); expect(Math.abs(r.focus.x - x)).toBeLessThan(1); });
 });

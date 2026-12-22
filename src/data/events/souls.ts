@@ -21,11 +21,11 @@ interface Walk { /** Startabstand */ d0?: number; ambush?: number; ping?: number
 const choices = ({ w, i }: Ctx): Deal[] => {
   const g = graveOf(w, i), place = g ? roomById(w, g.roomId)?.name : undefined;
   return [
-    { id: 'guide', label: 'Die Seele heimführen', tone: 'spirit', desc: `Sie folgt dir zu ihrem Grab${place ? ` (${place})` : ''}. Schattlinge wittern sie. Am Ziel: Segen und Heilung für euch beide.`, block: () => (g && i.state === 0 ? null : 'sie ist schon unterwegs'), run: ({ a }) => {
+    { id: 'guide', label: 'Die Seele heimführen', tone: 'spirit', desc: `Sie folgt dir zu ihrem Grab${place ? ` (${place})` : ''}. Schattlinge wittern sie. Am Ziel: Segen und Heilung für jeden von euch.`, block: () => (g && i.state === 0 ? null : 'sie ist schon unterwegs'), run: ({ a }) => {
       i.state = 1; i.prompt = ''; i.data.follow = a.id; g!.state = 1; Object.assign(memo<Walk>(w, i), { d0: dist(i.x, i.z, g!.x, g!.z), ambush: 0, ping: 0, foes: [] });
       for (const p of w.players) w.toast(p.id, `Bringt die Seele zu ihrem Grab: ${place ?? 'dem Wegzeichen nach'}.`, 'info');
     } },
-    { id: 'take', label: 'Ihre Kraft nehmen', tone: 'bad', desc: 'Du: +15 % Schaden, aber −10 % Höchstleben bis Laufende. Ihr beide: Seelenessenz. Die Seele vergeht.', block: () => (i.state === 0 ? null : 'sie ist schon unterwegs'), run: ({ a }) => {
+    { id: 'take', label: 'Ihre Kraft nehmen', tone: 'bad', desc: 'Du: +15 % Schaden, aber −10 % Höchstleben bis Laufende. Jeder von euch: Seelenessenz. Die Seele vergeht.', block: () => (i.state === 0 ? null : 'sie ist schon unterwegs'), run: ({ a }) => {
       i.state = 2; runEffect(w, a, 'w_might', 0.15); runEffect(w, a, 'w_frail', 0.1); dropForAll(w, 'essence', 8, i.x, i.z); fx(w, i, 'soul_drain', 'shadow'); storyAll(w, 'event_soul_taken'); w.toast(a.id, 'Sie hat sich nicht gewehrt. Sie dachte, du bringst sie heim.', 'bad');
     } },
   ];
@@ -46,7 +46,7 @@ function walk(w: World, i: Interactable, dt: number) {
   const home = dist(i.x, i.z, g.x, g.z), near = dist(lead.x, lead.z, g.x, g.z) < 5, to = near ? g : lead, d = dist(i.x, i.z, to.x, to.z), stop = near ? 0.2 : 1.7;
   if (d > stop) { const v = Math.min(d - stop, clamp(d * 1.6, 1.5, 11) * dt); i.x += ((to.x - i.x) / d) * v; i.z += ((to.z - i.z) / d) * v; i.rot = Math.atan2(to.x - i.x, to.z - i.z); }
   if ((m.ping = (m.ping ?? 0) - dt) <= 0) { m.ping = 9; w.emit({ type: 'ping', playerId: lead.id, x: g.x, z: g.z }); }
-  if (m.ambush! < 2 && home < m.d0! * (m.ambush ? 0.35 : 0.7) && home > 6) { m.ambush!++; m.foes!.push(...stalk(w, lead, 'shadeling', w.players.length > 1 ? 4 : 3)); w.toast(lead.id, 'Etwas hat ihr Licht gewittert.', 'bad'); }
+  if (m.ambush! < 2 && home < m.d0! * (m.ambush ? 0.35 : 0.7) && home > 6) { m.ambush!++; m.foes!.push(...stalk(w, lead, 'shadeling', Math.min(6, 2 + w.players.length))); w.toast(lead.id, 'Etwas hat ihr Licht gewittert.', 'bad'); }
   if (home > 0.8) return;
   i.state = g.state = 2; i.x = g.x; i.z = g.z; banish(w, m.foes!, 'spirit');
   fx(w, g, 'soul_release', 'spirit', 5); storyAll(w, 'event_soul_home'); healOrb(w, g.x, g.z, 0.35);
