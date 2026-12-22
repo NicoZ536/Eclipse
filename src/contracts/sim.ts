@@ -44,6 +44,9 @@ export interface PlayerSetup {
   potions: number;
   /** ID des Spezialgegenstands (Taste 2) oder null */ special: string | null;
   look: FigureLook;
+  /** Fundglück: 0.2 = +20 % Gewicht seltener Beute */ luck?: number;
+  /** 0.1 = +10 % Gold */ goldFind?: number;
+  /** Gegenstände ohne legendären Fund (Pechschutz über Läufe hinweg) */ pity?: number;
 }
 
 export const BTN = {

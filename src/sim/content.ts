@@ -4,3 +4,4 @@ import '../data/abilities';
 import '../data/classes';
 import '../data/enemies';
 import '../data/regions';
+import '../data/legendaries';
