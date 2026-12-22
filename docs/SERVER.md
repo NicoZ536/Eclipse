@@ -308,6 +308,7 @@ In der Zuflucht eines Raums handelt, schmiedet und lernt der Browser wie im Solo
 | Schritt | Bei Verstoß |
 |---|---|
 | Größe gepackt und entpackt höchstens 1 MB (Entpacken bricht dort ab) | 413 |
+| Vor dem Aufbauen: höchstens 150 000 Werte und 500 Zahlen als Schlüssel, danach höchstens 100 Charaktere (ein voller Stand mit sechs hat 33 000 Werte, keine solchen Schlüssel) | 422 `save_invalid` |
 | Hülle lesbar, `format` stimmt, Prüfsumme über `data` stimmt | 422 `save_invalid` |
 | `version` nicht höher als bekannt | 422 `save_newer` |
 | `restoreRaw` läuft durch | 422 `save_invalid` |

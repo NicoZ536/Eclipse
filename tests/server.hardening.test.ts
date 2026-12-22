@@ -12,7 +12,9 @@ import { createJobs } from '../server/worker/jobs';
 import { prepareRestore, unpack } from '../server/worker/backup';
 import { newProfile } from '../src/meta/profile';
 import { setbacks } from '../src/meta/saving/compare';
-import { loot } from './meta.helpers';
+import { tooComplex } from '../server/worker/saves';
+import { checksum } from '../src/meta/saving/envelope';
+import { hero, item, loot } from './meta.helpers';
 import { envelope, PASSWORD, browser, cleanup, folder, profile, serve, site } from './server.kit';
 afterEach(cleanup);
 const join_ = async (s: { url: string }, name = 'Mira', o = {}) => { const b = browser(s.url, o); expect((await b.json('POST', 'api/register', { name, password: PASSWORD })).status).toBe(201); return b; };
@@ -22,6 +24,12 @@ describe('Überlast durch einen Spielstand', () => {
   const crowd = (n: number): ProfileSave => ({ ...newProfile(), characters: Array.from({ length: n }, () => ({ classId: 'shade' })) as never });
   it('weist zehntausende Charaktere ab, bevor sie Rechenzeit kosten', async () => {
     const s = await serve(), b = await join_(s), big = gzipSync(envelope(crowd(25_000))), t = performance.now(); for (let i = 0; i < 3; i++) expect((await b.put(0, big, { 'content-encoding': 'gzip' })).body.error).toBe('save_invalid'); expect(performance.now() - t).toBeLessThan(2000); expect((await b.put(0, envelope(crowd(100)))).status).toBe(200);
+  });
+  it('weist Inhalte ab, die beim Aufbauen den Speicher sprengen, und nimmt echte Stände jeder Größe', async () => {
+    const s = await serve(), b = await join_(s), pack = (data: string, more = '') => gzipSync(JSON.stringify({ ...JSON.parse(envelope(newProfile())), checksum: checksum(data), data }).replace(/^{/, `{${more}`)), send = async (z: Uint8Array) => { const r = await b.put(0, z, { 'content-encoding': 'gzip' }); return [r.status, r.body.error]; }, many = (one: string) => `[${Array(Math.floor(700_000 / JSON.stringify(one).length)).fill(one).join(',')}]`, inside = (x: string) => `{"resources":{},"characters":[],"x":${x}}`;
+    for (const one of ['{"320":1}', '{"\\u0033\\u0032\\u0030":1}', '{"320" :1}']) { const z = pack(inside(many(one))); expect(z.length).toBeLessThan(5000); expect(await send(z), one).toEqual([422, 'save_invalid']); }
+    expect(await send(pack(inside('{}'), `"mehr":${many('{"320":1}')},`))).toEqual([422, 'save_invalid']); expect(await send(pack(inside(`[${'[],'.repeat(200_000)}0]`)))).toEqual([422, 'save_invalid']); for (const version of [0.5, -1]) expect(await send(gzipSync(JSON.stringify({ ...JSON.parse(envelope(profile())), version })))).toEqual([422, 'save_invalid']);
+    const p = hero({ level: 30, rich: true, hub: 3 }).p, one = p.characters[0]!; for (let i = 0; i < 100; i++) one.inventory.push(item({ rarity: 'legendary' })); p.characters = Array.from({ length: 8 }, (_, i) => ({ ...structuredClone(one), id: `h${i}`, name: 'Zahl 12: {[,' })); expect(tooComplex(JSON.stringify(p), { values: 80_000, keys: 0 })).toBe(false); expect((await b.put(0, envelope(p))).status).toBe(200);
   });
   it('vergleicht auch sehr lange Listen in kurzer Zeit', () => {
     const a = newProfile(), lore = Array.from({ length: 90_000 }, (_, i) => `x${i}`); a.story.lore = lore; const b = structuredClone(a), t = performance.now(); expect(setbacks(a, b)).toBe(0); b.story.lore.pop(); expect(setbacks(a, b)).toBe(1); expect(performance.now() - t).toBeLessThan(1000);
