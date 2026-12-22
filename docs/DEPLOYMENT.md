@@ -44,5 +44,11 @@ Host-autoritativ: Der Einladende rechnet, der Gast sendet Eingaben und sagt sein
 
 **Bekannte Grenzen:** Legt der Host das iPhone weg oder wechselt die App, pausiert iOS die Seite, für den Gast steht das Spiel bis zur Rückkehr. Bleibt der Host länger als 60 Sekunden weg, endet das Duo.
 
+**Einladung und Messenger:** Beim Verschicken des Links hält iOS die Seite des Hosts an oder verwirft sie.
+- Nach dem Neuladen öffnet der Host denselben Raum unter demselben Code wieder (`src/net/room.ts`): Code, Zugang zum Vermittlungsserver und Platz des Gasts liegen je Tab in `sessionStorage`, gelten bis 30 Minuten nach dem letzten Lebenszeichen und werden beim Verlassen des Raums gelöscht. Die gemeinsame Welt selbst übersteht das Neuladen nicht.
+- Der Gast wählt etwa drei Minuten lang von selbst erneut, solange niemand antwortet; nach einer Ablehnung nicht.
+
+**Kopiertext:** Der Gast hält seinen Router bis zu 10 Minuten offen, indem er die Adressen des Hosts alle 5 s neu anbietet. Eine stehende Verbindung übersteht Pausen unter einer Minute; reißt sie ganz, braucht es einen neuen Text. Lädt eine der beiden Seiten vor dem Verbinden neu, ist der Text verloren.
+
 ## Prüfen
-`node e2e/coop.mjs` startet zwei echte Browser gegen den eigenen Server, mit `--peerserver` gegen die Software des öffentlichen Dienstes.
+`node e2e/coop.mjs` startet zwei echte Browser gegen den eigenen Server (darunter: Host lädt neu, während der Gast schon wartet), mit `--peerserver` gegen die Software des öffentlichen Dienstes.

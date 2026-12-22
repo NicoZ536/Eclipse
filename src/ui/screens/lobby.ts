@@ -14,7 +14,7 @@ export const CODE_LENGTH = 6;
 /** Löst den Einladungscode aus einem eingefügten Link, Text mit Leerzeichen oder Kleinschreibung heraus. */
 export const cleanCode = (t: string) => { const m = /[?&#](?:koop|join|code|raum)=([\w-]+)/i.exec(t) ?? /\bcode:?\s+([a-z0-9]{6})\b/i.exec(t); return (m ? m[1]! : t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH); };
 /** Alles, was die Ansicht verändert; der Ping gehört nicht dazu und wird einzeln nachgeführt. */
-export const lobbyKey = (l: LobbyState) => JSON.stringify([l.status, l.role, l.code, l.link, l.error, l.players, l.manual]);
+export const lobbyKey = (l: LobbyState) => JSON.stringify([l.status, l.role, l.code, l.link, l.error, l.players, l.manual, l.note]);
 
 export function lobbyScreen(ui: Ui): View {
   const { app } = ui, body = h('div.lobby-sheet'), el = h('div.screen.lobby', titleArt(), body), ping = h('small.tnum'); let mode: 'pick' | 'manual' = 'pick', drawn = '';
@@ -46,7 +46,7 @@ export function lobbyScreen(ui: Ui): View {
   /** Nach einer gescheiterten Verbindung per Kopiertext liegt beim Gastgeber schon ein neuer Einladungstext bereit; er darf nicht verloren gehen. */
   const failed = (l: LobbyState): Child => {
     const byText = !!l.manual, again = () => { const c = l.code; if (byText) { if (l.role === 'host') app.hostManual(); else leaveTo('manual'); } else if (l.role === 'host') app.hostCoop(); else if (c.length === CODE_LENGTH) app.joinCoop(c); else leaveTo('pick'); };
-    if (byText && l.role === 'host' && l.manual!.offer) return h('div.room', h('p.bad.center', { role: 'alert' }, l.error ?? 'Die Verbindung kam nicht zustande.'), exchange(l), h('div.actions', btn(ui, 'Zurück', () => leaveTo('pick'), { tone: 'ghost' })));
+    if (byText && l.role === 'host' && l.manual!.offer) return h('div.room', h('p.bad.center', { role: 'alert' }, l.error ?? 'Die Verbindung kam nicht zustande.'), exchange(l), note(l), h('div.actions', btn(ui, 'Zurück', () => leaveTo('pick'), { tone: 'ghost' })));
     return h('div.lobby-lost', engraved('eclipse'), h('h2', 'Der Weg verliert sich'), h('p', l.error ?? 'Die Verbindung kam nicht zustande.'), h('div.actions',
       btn(ui, byText && l.role !== 'host' ? 'Neuen Text einfügen' : 'Erneut versuchen', again, { icon: 'refresh', tone: 'primary' }), byText ? null : btn(ui, 'Per Kopiertext verbinden', () => leaveTo('manual'), { icon: 'copy' }), btn(ui, 'Zurück', () => leaveTo('pick'), { tone: 'ghost' })));
   };
@@ -55,6 +55,7 @@ export function lobbyScreen(ui: Ui): View {
     ? h('div.manual', textBlock('1. Diesen Text senden', l.manual!.offer), h('div.manual-step', h('h3', '2. Antwort einfügen'), paste, btn(ui, 'Verbinden', () => { const t = pasted(); if (t) app.acceptManual(t); }, { tone: l.manual!.offer ? 'primary' : undefined, disabled: !l.manual!.offer })))
     : h('div.manual.single', textBlock('Diesen Text zurücksenden', l.manual!.answer), h('p.dim', 'Sobald dein Mitspieler ihn einfügt, seid ihr verbunden. Lass dieses Fenster so lange offen.'));
   const invite = (l: LobbyState): Child => l.code ? h('div.invite', h('div', h('small', 'Einladungscode'), h('div.big-code', { 'aria-label': l.code.split('').join(' ') }, l.code)), h('div.row', btn(ui, 'Einladung teilen', () => send(`Komm ans Feuer. Code: ${l.code}`, l.link || undefined, 'Einladung kopiert.'), { icon: 'share', tone: 'primary' }), btn(ui, 'Link kopieren', () => void ui.copy(l.link || l.code, 'Link kopiert.'), { icon: 'link' }))) : null;
+  const note = (l: LobbyState): Child => (l.note ? h('p.dim.center', { role: 'status' }, l.note) : null);
   const room = (l: LobbyState): Child => {
     const me = l.players.find((p) => p.local), other = l.players.find((p) => !p.local), both = !!me && !!other?.connected, ready = both && l.players.every((p) => p.ready), linked = l.status === 'connected' || l.status === 'reconnecting';
     // Sind beide bereit, bricht der Raum von selbst auf. Den Knopf braucht es nur, wenn das Duo nach einer Unterbrechung schon bereit zurückkehrt.
@@ -62,7 +63,7 @@ export function lobbyScreen(ui: Ui): View {
       : !both ? '' : ready ? (l.role === 'host' ? '' : 'Gleich sitzt ihr am Feuer deines Gastgebers.') : me!.ready ? `Warte auf ${other!.name}. Dann geht es von selbst weiter.` : 'Seid ihr beide bereit, geht es von selbst weiter.';
     return h('div.room', linked ? null : l.manual ? exchange(l) : l.role === 'host' ? invite(l) : null,
       h('div.seats', seat(me, true), h('div.seat-link', { class: netTone(l.status) }, icon('soulbind')), seat(other, false)),
-      l.error ? h('p.bad.center', { role: 'alert' }, l.error) : null,
+      l.error ? h('p.bad.center', { role: 'alert' }, l.error) : null, note(l),
       l.status === 'connected' ? h('div.actions', me ? btn(ui, me.ready ? 'Doch nicht bereit' : 'Bereit', () => app.setReady(!me.ready), { tone: me.ready ? undefined : 'primary', disabled: !both, icon: me.ready ? undefined : 'check', fk: 'ready' }) : null,
         ready && l.role === 'host' ? btn(ui, 'Ans Feuer', () => app.enterHub(), { tone: 'primary', icon: 'campfire' }) : null) : null,
       hint ? h('p.dim.center', hint) : null,

@@ -24,7 +24,7 @@ export class App implements AppApi {
   });
   constructor(public profile: ProfileSave, private store: SaveStore, private render: RenderApi, private input: InputApi, private audio: AudioApi) {
     this.applySettings();
-    addEventListener('pagehide', () => this.saveNow()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.saveNow(); if (this.alone && this.screen === 'game') this.setPaused(true); } });
+    addEventListener('pagehide', () => this.saveNow()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.saveNow(); if (this.alone && this.screen === 'game') this.setPaused(true); } else this.coop.wake(); });
   }
   get lobby() { return this.coop?.lobby ?? { status: 'offline' as const, role: null, code: '', link: '', error: null, ping: 0, players: [], manual: null }; }
   get character() { return this.profile.characters.find((c) => c.id === this.profile.activeCharacter) ?? null; }
@@ -173,7 +173,10 @@ export class App implements AppApi {
     if (!this.character) { this.emit('toast', { text: 'Wähle zuerst deinen Wanderer.', tone: 'info' }); this.go('create'); return false; }
     if (this.coop.active) this.leaveCoop(); start().catch((e) => { console.error('Koop', e); this.emit('toast', { text: 'Die Verbindung konnte nicht vorbereitet werden.', tone: 'bad' }); }); return true;
   }
-  hostCoop() { this.openLobby(() => this.coop.host()); }
+  /** Eigener Raum: Eine alte Einladung in der Adresse soll nach dem Neuladen nicht davor stehen. */
+  hostCoop() { if (this.openLobby(() => this.coop.host())) history.replaceState(null, '', location.pathname); }
+  /** Start der Seite: War hier vor dem Neuladen ein Raum offen, gilt seine Einladung weiter. */
+  resumeCoop() { const code = this.coop.room; if (!code || !this.character || (this.invite && this.invite !== code)) return false; if (this.invite) { this.invite = null; history.replaceState(null, '', location.pathname); } this.openLobby(() => this.coop.resume()); this.go('lobby'); return true; }
   joinCoop(c: string) { if (this.openLobby(() => this.coop.join(c))) { this.invite = null; history.replaceState(null, '', location.pathname); } else this.invite = cleanCode(c) || this.invite; }
   hostManual() { this.openLobby(() => this.coop.hostManual()); } joinManual(o: string) { this.openLobby(() => this.coop.joinManual(o)); } acceptManual(a: string) { void this.coop.acceptManual(a); }
   setReady(v: boolean) { this.coop.setReady(v); }

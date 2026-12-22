@@ -11,7 +11,7 @@ const sig = alt ? spawn('node', ['node_modules/peer/dist/bin/peerjs.js', '--port
 process.on('exit', () => sig.kill());
 // Harte Grenze: Ein Fehler in der Bildschleife kann sonst auch das geordnete Schließen blockieren.
 let step = 'Start'; const abort = (why) => { console.error('✗ abgebrochen:', why, 'nach:', step); spawnSync('pkill', ['-KILL', '-P', String(process.pid)]); process.exit(1); }; // nur eigene Kindprozesse
-setTimeout(() => abort('Zeitlimit 150 s'), 150000).unref(); process.on('SIGTERM', () => abort('SIGTERM'));
+setTimeout(() => abort('Zeitlimit 210 s'), 210000).unref(); process.on('SIGTERM', () => abort('SIGTERM'));
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const opts = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] };
 const browsers = [await chromium.launch(opts), await chromium.launch(opts)], errors = [];
@@ -22,7 +22,11 @@ try {
   await new Promise((r) => setTimeout(r, 1500)); assert.equal(sig.exitCode, null, 'Signalisierungsserver nicht gestartet');
   const A = await mk(browsers[0], 'Astra', 'guardian'); await A.evaluate(() => { window.__app.hostCoop(); window.__app.go('lobby'); }); await until(A, () => window.__app.lobby.status === 'waiting');
   const room = await A.evaluate(() => window.__app.lobby.code); assert.match(room, /^[A-Z0-9]{6}$/); ok('Host erhält Einladungscode');
-  const B = await mk(browsers[1], 'Boreas', 'arcanist'); await B.evaluate((c) => { window.__app.joinCoop(c); window.__app.go('lobby'); }, room); await until(B, () => window.__app.lobby.status === 'connected' && window.__app.lobby.players.length === 2); await until(A, () => window.__app.lobby.players.length === 2); ok('Beitritt per Code, beide in der Lobby');
+  // Der Host verschickt den Link, sein Browser verwirft dabei den Tab; der Gast tippt sofort darauf.
+  await A.goto('about:blank'); const B = await mk(browsers[1], 'Boreas', 'arcanist'); await B.evaluate((c) => { window.__app.joinCoop(c); window.__app.go('lobby'); }, room);
+  await until(B, () => window.__app.lobby.note?.includes('niemand da')); await B.getByText('Bitte deinen Gastgeber, zu Eclipse zurückzukehren.').waitFor(); assert.equal(await B.evaluate(() => window.__app.lobby.status), 'connecting'); if (shots) await B.screenshot({ path: `${shots}/coop-warten.png` }); ok('Gast wartet auf den abwesenden Host, statt zu scheitern');
+  await A.goto(url); await until(A, () => window.__app?.screen === 'lobby' && window.__app.lobby.role === 'host' && window.__app.lobby.status !== 'opening', null, 60000); assert.equal(await A.evaluate(() => window.__app.lobby.code), room); ok('Host lädt neu: Einladung wieder unter demselben Code offen');
+  await until(B, () => window.__app.lobby.status === 'connected' && window.__app.lobby.players.length === 2, null, 40000); await until(A, () => window.__app.lobby.players.length === 2); ok('Beitritt per Code ohne weiteres Zutun, beide in der Lobby');
   await A.evaluate(() => window.__app.setReady(true)); await B.evaluate(() => window.__app.setReady(true)); for (const p of [A, B]) await until(p, () => window.__app.screen === 'game' && window.__app.session?.state.actors.filter((a) => a.kind === 'player').length === 2); ok('Gemeinsame Heimatbasis');
   await A.evaluate(() => window.__app.startExpedition('woods', 'wanderer')); await until(B, () => window.__app.session?.state.spec.regionId === 'woods' && window.__app.session.state.actors.filter((a) => a.kind === 'player').length === 2); assert.deepEqual(await A.evaluate(() => window.__app.session.state.spec), await B.evaluate(() => window.__app.session.state.spec)); ok('Gemeinsame Expedition mit identischer Karte');
   // Nur der gezielt erzeugte Gegner soll mitspielen: Streifende Gegner könnten die untätige Host-Figur sonst je nach Seed vor der Wiederbelebung fällen.

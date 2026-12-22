@@ -22,6 +22,7 @@ export interface LobbyPlayer { name: string; classId: ClassId; level: number; re
 export interface LobbyState {
   status: NetStatus; role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
   /** Verbindung ohne Server: Kopiertexte zum Austausch */ manual: { offer: string; answer: string } | null;
+  /** Hinweis zum laufenden Verbindungsaufbau; kein Fehler, es geht von selbst weiter */ note?: string | null;
 }
 
 /** Einziger Zugang der UI zum Spiel. */

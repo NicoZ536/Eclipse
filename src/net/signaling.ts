@@ -7,18 +7,20 @@ export interface Signaling {
   readonly id: string; connect(): Promise<void>; send(to: string, s: Signal): void;
   onSignal: ((from: string, s: Signal) => void) | null; onDown: (() => void) | null; close(): void; iceServers(): Promise<RTCIceServer[]>;
 }
+/** Zwei Anbieter: Fällt einer aus, kennt das Gerät seine öffentliche Adresse trotzdem. */ export const STUN: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 export const PUBLIC_SIGNALING = 'wss://0.peerjs.com/peerjs';
 const TYPE = { offer: 'OFFER', answer: 'ANSWER', candidate: 'CANDIDATE', leave: 'LEAVE' } as const;
 export class SignalingError extends Error { constructor(readonly code: 'unreachable' | 'taken' | 'refused', m: string) { super(m); } }
 
 export class PeerSignaling implements Signaling {
-  onSignal: Signaling['onSignal'] = null; onDown: Signaling['onDown'] = null; private ws: WebSocket | null = null; private readonly token = crypto.randomUUID(); private closed = false;
-  constructor(private url: string, readonly id: string) {}
+  onSignal: Signaling['onSignal'] = null; onDown: Signaling['onDown'] = null; private ws: WebSocket | null = null; private closed = false;
+  /** `token`: Wer sich mit demselben erneut anmeldet, behält seine Kennung, auch wenn der Server die alte Verbindung noch für lebendig hält. */
+  constructor(private url: string, readonly id: string, readonly token: string = crypto.randomUUID()) {}
   connect(): Promise<void> {
     return new Promise((ok, fail) => {
       const u = `${this.url}${this.url.includes('?') ? '&' : '?'}key=peerjs&id=${encodeURIComponent(this.id)}&token=${this.token}&version=1.5.4`; let done = false, opened = false, beat = 0, ws: WebSocket;
       const bad = (e: SignalingError) => { if (!done) { done = true; clearTimeout(to); ws?.close(); fail(e); } }; const to = setTimeout(() => bad(new SignalingError('unreachable', 'Der Vermittlungsserver antwortet nicht.')), 9000);
-      try { ws = new WebSocket(u); } catch { return bad(new SignalingError('unreachable', 'Ungültige Serveradresse.')); }
+      try { ws = new WebSocket(u); } catch { return bad(new SignalingError('refused', 'Ungültige Serveradresse.')); }
       this.ws = ws; ws.onerror = () => bad(new SignalingError('unreachable', 'Der Vermittlungsserver ist nicht erreichbar.'));
       // onDown nur nach einer bestätigten Anmeldung: Fehlversuche meldet bereits das Promise, sonst liefen zwei Wiederholungen parallel.
       ws.onclose = () => { clearInterval(beat); bad(new SignalingError('unreachable', 'Verbindung zum Vermittlungsserver getrennt.')); if (opened && !this.closed && this.ws === ws) this.onDown?.(); };
@@ -34,8 +36,8 @@ export class PeerSignaling implements Signaling {
   send(to: string, s: Signal) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ type: TYPE[s.kind], dst: to, payload: s.data })); }
   /** Eigener Server kann kurzlebige TURN-Zugänge ausgeben; andere Server antworten nicht, dann genügt STUN. */
   async iceServers(): Promise<RTCIceServer[]> {
-    const stun: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }]; if (this.url === PUBLIC_SIGNALING) return stun;
-    try { const r = await fetch(this.url.replace(/^ws/, 'http').replace(/\/peerjs.*$/, '/ice'), { signal: AbortSignal.timeout(2500) }); const j = await r.json(); return Array.isArray(j.iceServers) && j.iceServers.length ? [...stun, ...j.iceServers] : stun; } catch { return stun; }
+    if (this.url === PUBLIC_SIGNALING) return STUN;
+    try { const r = await fetch(this.url.replace(/^ws/, 'http').replace(/\/peerjs.*$/, '/ice'), { signal: AbortSignal.timeout(2500) }); const j = await r.json(); return Array.isArray(j.iceServers) && j.iceServers.length ? [...STUN, ...j.iceServers] : STUN; } catch { return STUN; }
   }
   close() { this.closed = true; this.ws?.close(); this.ws = null; }
 }

@@ -19,7 +19,7 @@ async function boot() {
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; app.frame(dt); };
   const env = browserEnv(), updater = new Updater({ calm: () => app.calm(), flush: () => app.flush(), notice: (text) => app.emit('toast', { text, tone: 'info' }) }, env);
-  document.getElementById('boot')?.remove(); app.go('title'); if (takeResume(env.store) && app.character && !app.invite) app.enterHub(); requestAnimationFrame(loop);
+  document.getElementById('boot')?.remove(); app.go('title'); const hub = takeResume(env.store); if (!app.resumeCoop() && hub && app.character && !app.invite) app.enterHub(); requestAnimationFrame(loop);
   setInterval(() => { if (!document.hidden) void updater.tick(); }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) updater.wake(); });
   if (store.report.message) app.emit('toast', { text: store.report.message, tone: store.report.source === 'main' ? 'info' : 'bad' });
   if (import.meta.env.DEV || location.search.includes('debug')) (window as any).__app = app;
