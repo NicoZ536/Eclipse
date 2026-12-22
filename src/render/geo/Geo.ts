@@ -55,13 +55,16 @@ export class Geo {
   merge(o: Geo, x = 0, y = 0, z = 0, rot = 0, sc = 1) {
     const b = this.pos.length / 3, s = Math.sin(rot), c = Math.cos(rot);
     for (let i = 0; i < o.pos.length; i += 3) { const px = o.pos[i]! * sc, pz = o.pos[i + 2]! * sc, nx = o.nor[i]!, nz = o.nor[i + 2]!; this.pos.push(px * c + pz * s + x, o.pos[i + 1]! * sc + y, pz * c - px * s + z); this.nor.push(nx * c + nz * s, o.nor[i + 1]!, nz * c - nx * s); }
-    for (let i = 0; i < o.mov.length; i += 4) { const k = o.mov[i]!, q = Math.round(k * 255); this.mov.push(k, o.mov[i + 1]! * Math.sqrt(sc), o.mov[i + 2]!, turnMove(k, o.mov[i + 3]!, rot)); const u = o.uv[i / 2]!, w = o.uv[i / 2 + 1]!; if (q === MOVE.turn) this.uv.push((u * c + w * s) * sc, (w * c - u * s) * sc); else if (q === MOVE.whirl) this.uv.push(u * sc, w * sc); else this.uv.push(u, w); }
+    for (let i = 0; i < o.mov.length; i += 4) { const k = o.mov[i]!, q = Math.round(k * 255); this.mov.push(k, o.mov[i + 1]! * Math.sqrt(sc), o.mov[i + 2]!, k ? turnMove(k, o.mov[i + 3]!, rot) : 0); const u = o.uv[i / 2]!, w = o.uv[i / 2 + 1]!; if (q === MOVE.turn) this.uv.push((u * c + w * s) * sc, (w * c - u * s) * sc); else if (q === MOVE.whirl) this.uv.push(u * sc, w * sc); else this.uv.push(u, w); }
     this.col.push(...o.col); this.tone.push(...o.tone); this.mat.push(...o.mat); this.noAo.push(...o.noAo); for (const i of o.idx) this.idx.push(i + b); return this;
   }
   /** Umgebungsverdeckung über ein grobes Voxelgitter */
+  /** enthält Rauch, der weder Höhe noch Verdeckung mitbestimmt */
+  private smoky() { for (let i = 0; i < this.mov.length; i += 4) if (Math.round(this.mov[i]! * 255) === MOVE.smoke) return true; return false; }
   private bakeAO() {
+    const smoky = this.smoky();
     const P = this.pos, n = P.length / 3; if (!n) return; let x0 = 1e9, y0 = 0, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
-    for (let i = 0; i < P.length; i += 3) { if (Math.round(this.mov[(i / 3) * 4]! * 255) === MOVE.smoke) continue; x0 = Math.min(x0, P[i]!); x1 = Math.max(x1, P[i]!); y0 = Math.min(y0, P[i + 1]!); y1 = Math.max(y1, P[i + 1]!); z0 = Math.min(z0, P[i + 2]!); z1 = Math.max(z1, P[i + 2]!); }
+    for (let i = 0; i < P.length; i += 3) { if (smoky && Math.round(this.mov[(i / 3) * 4]! * 255) === MOVE.smoke) continue; x0 = Math.min(x0, P[i]!); x1 = Math.max(x1, P[i]!); y0 = Math.min(y0, P[i + 1]!); y1 = Math.max(y1, P[i + 1]!); z0 = Math.min(z0, P[i + 2]!); z1 = Math.max(z1, P[i + 2]!); }
     const vs = Math.max(0.06, Math.max(x1 - x0, y1 - y0, z1 - z0) / 30), gx = Math.ceil((x1 - x0) / vs) + 1, gy = Math.ceil((y1 - y0) / vs) + 1, gz = Math.ceil((z1 - z0) / vs) + 1, G = new Uint8Array(gx * gy * gz);
     for (let i = 0; i < this.idx.length; i += 3) {
       if (this.noAo[this.idx[i]!]) continue; const a = this.idx[i]! * 3, b = this.idx[i + 1]! * 3, c = this.idx[i + 2]! * 3, e = Math.max(Math.hypot(P[b]! - P[a]!, P[b + 1]! - P[a + 1]!, P[b + 2]! - P[a + 2]!), Math.hypot(P[c]! - P[a]!, P[c + 1]! - P[a + 1]!, P[c + 2]! - P[a + 2]!)), m = Math.min(24, Math.ceil(e / vs) + 1);
@@ -78,17 +81,18 @@ export class Geo {
   }
   get tris() { return this.idx.length / 3; }
   build(ao = true): THREE.BufferGeometry {
-    if (ao) this.bakeAO(); const n = this.pos.length / 3, g = new THREE.BufferGeometry(), nr = new Int8Array(n * 4), c = new Uint8Array(n * 4), m = new Uint8Array(n * 4), mv = Uint8Array.from(this.mov, (v) => Math.round(v * 255)), uv = new Int16Array(n * 2);
+    if (ao) this.bakeAO(); const n = this.pos.length / 3, g = new THREE.BufferGeometry(), nr = new Int8Array(n * 4), c = new Uint8Array(n * 4), m = new Uint8Array(n * 4), mv = new Uint8Array(n * 4), smoky = this.smoky(), uv = new Int16Array(n * 2);
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < 3; k++) { nr[i * 4 + k] = Math.round(this.nor[i * 3 + k]! * 127); c[i * 4 + k] = Math.round(255 * Math.sqrt(Math.min(1, Math.max(0, this.col[i * 3 + k]!)))); }
       c[i * 4 + 3] = Math.round(Math.min(1.25, Math.max(0, this.tone[i]!)) * 204);
       m[i * 4] = Math.round(Math.min(1, this.mat[i * 4]!) * 255); m[i * 4 + 1] = Math.round(Math.min(1, this.mat[i * 4 + 1]!) * 255); m[i * 4 + 2] = this.mat[i * 4 + 2]! * 40; m[i * 4 + 3] = Math.round(Math.min(1, this.mat[i * 4 + 3]!) * 255);
       for (let k = 0; k < 2; k++) uv[i * 2 + k] = Math.max(-32767, Math.min(32767, Math.round((this.uv[i * 2 + k]! / 32) * 32767)));
     }
+    for (let i = 0; i < n * 4; i++) mv[i] = Math.round(this.mov[i]! * 255);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(m, 4, true)); g.setAttribute('aMove', new THREE.BufferAttribute(mv, 4, true)); g.setAttribute('aUv', new THREE.BufferAttribute(uv, 2, true));
     g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx), 1)); g.computeBoundingSphere(); g.computeBoundingBox();
     // Rauch zählt fürs Bild (Kugel), nicht für Höhe und Umriss des Dings (Kasten)
-    if (this.mov.some((v, i) => i % 4 === 0 && Math.round(v * 255) === MOVE.smoke)) { const b = g.boundingBox!.makeEmpty(), p = new THREE.Vector3(); for (let i = 0; i < n; i++) if (Math.round(this.mov[i * 4]! * 255) !== MOVE.smoke) b.expandByPoint(p.fromArray(this.pos, i * 3)); }
+    if (smoky) { const b = g.boundingBox!.makeEmpty(), p = new THREE.Vector3(); for (let i = 0; i < n; i++) if (Math.round(this.mov[i * 4]! * 255) !== MOVE.smoke) b.expandByPoint(p.fromArray(this.pos, i * 3)); }
     return g;
   }
 }
