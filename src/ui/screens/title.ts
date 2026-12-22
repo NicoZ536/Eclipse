@@ -5,11 +5,16 @@ import { icon } from '../icons/icon';
 import { swell } from '../icons/engraving';
 import { Classes } from '../../sim/registry';
 
-/** Wortmarke; die Linie darunter schwillt an und trägt die verfinsterte Sonne. */
-export const wordmark = () => h('div.wordmark', { 'aria-label': 'Rogue Duo: Eclipse', role: 'img' }, h('span.wm-top', 'Rogue Duo'), h('span.wm-main', 'Eclipse'), h('div.wm-rule', h('i')));
+/** Wortmarke; die Linie darunter trägt das Leitmotiv, damit es auch vor der 3D-Szene erscheint. */
+export const wordmark = () => h('div.wordmark', { 'aria-label': 'Rogue Duo: Eclipse', role: 'img' }, h('span.wm-top', 'Rogue Duo'), h('span.wm-main', 'Eclipse'), h('div.wm-rule', { html: sunMark() }));
 
 // ---- Titelkupfer: verfinsterte Sonne über den Hügeln, Mittelpunkt der Sonne = (0, 0), Bildhöhe = 1000
 const SUN = 150;
+/** Schwarze Sonne als kleines Zeichen: Scheibe, Saum und wenige kräftige Strahlen. */
+export function sunMark(): string {
+  let d = ''; for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; d += stroke(a, 31, i % 2 ? 40 : 49, 3.6, 0.6); }
+  return `<svg class="sun-mark" viewBox="-50 -50 100 100" aria-hidden="true"><path d="${d}"/><circle r="24.5"/></svg>`;
+}
 /** fester Pseudozufall, damit das Blatt immer gleich aussieht */
 const rnd = (i: number) => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const polar = (a: number, r: number): [number, number] => [Math.cos(a) * r, Math.sin(a) * r];
@@ -85,16 +90,17 @@ export function titleScreen(ui: Ui): View {
   ui.render.setBackdrop({ kind: 'title' });
   const entry = (label: string, sub: string, glyph: string, fn: () => void, main = false) => h('button.menu-entry', { type: 'button', class: main ? 'main' : '', 'data-fk': label, onclick: () => { ui.click(); fn(); } }, icon(glyph), h('span', h('b', label), sub ? h('small', sub) : null));
   const coop = () => { if (!app.character) { ui.toast('Wecke zuerst deinen Wanderer.'); app.go('create'); } else app.go('lobby'); };
+  /** Mit Einladung: erst den Wanderer wählen oder wecken, dann führt jene Ansicht in die Lobby. */
+  const follow = () => app.go(app.profile.characters.length ? 'select' : 'create');
   const draw = () => {
-    const c = app.character, count = app.profile.characters.length, invited = !!app.invite && !!c;
+    const c = app.character, count = app.profile.characters.length, invited = !!app.invite;
     if (left) return redraw(body, [wordmark(), h('div.farewell', h('h2', 'Das Feuer brennt weiter'), h('p.dim', 'Dein Spielstand ist gesichert. Du kannst dieses Fenster jetzt schließen.'), btn(ui, 'Zurück zum Feuer', () => { left = false; draw(); }))]);
     redraw(body, [wordmark(), h('nav.menu', { 'aria-label': 'Hauptmenü' },
-      invited ? entry('Einladung annehmen', `Ein Feuer brennt für dich: ${app.invite}`, 'duo', coop, true) : null,
-      c ? entry('Fortsetzen', `${c.name} · ${Classes.find(c.classId)?.name ?? ''} · Stufe ${c.level}`, 'campfire', () => app.enterHub(), !invited) : null,
-      entry('Neues Spiel', count ? 'Einen weiteren Wanderer wecken' : app.invite ? 'Wecke einen Wanderer und folge der Einladung' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c),
-      count > 1 ? entry('Wanderer', `${count} Seelen am Feuer`, 'character', () => app.go('select')) : null,
-      invited ? null : entry('Koop', app.invite ? `Einladung ${app.invite} liegt bereit` : 'Zu zweit durch die Finsternis', 'duo', coop),
-      h('div.menu-minor', count === 1 ? entry('Wanderer', '', 'character', () => app.go('select')) : null, entry('Einstellungen', '', 'gear', () => ui.open('settings')), entry('Wegweiser', '', 'book', () => ui.open('guide')),
+      invited ? entry('Einladung annehmen', `Code ${app.invite}. ${count ? 'Wähle, wer dich begleitet.' : 'Wecke deinen Wanderer.'}`, 'duo', follow, true) : null,
+      c ? entry('Fortsetzen', `${c.name} · ${Classes.find(c.classId)?.name ?? ''} · Level ${c.level}`, 'campfire', () => app.enterHub(), !invited) : null,
+      invited && !count ? null : entry('Neues Spiel', count ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c && !invited),
+      invited ? null : entry('Koop', 'Zu zweit durch die Finsternis', 'duo', coop),
+      h('div.menu-minor', count ? entry('Wanderer', '', 'character', () => app.go('select')) : null, entry('Einstellungen', '', 'gear', () => ui.open('settings')), entry('Wegweiser', '', 'book', () => ui.open('guide')),
         entry('Spiel verlassen', '', 'door', () => { app.quitToTitle(); window.close(); left = true; draw(); })))]);
   };
   draw();

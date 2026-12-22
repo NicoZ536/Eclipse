@@ -18,19 +18,24 @@ const TEXT: Record<HintId, [Say, string]> = {
   abilities: [(k) => [k('ability1'), k('ability2'), k('ability3'), k('ability4'), ' wirken deine Fähigkeiten'], 'Tippe eine Fähigkeit an oder ziehe sie, um zu zielen'],
   potion: [(k) => ['Du blutest. ', k('potion'), ' trinkt einen Heiltrank'], 'Du blutest. Tippe auf den Heiltrank'],
   interact: [(k) => [k('interact'), ' greift nach dem, was vor dir liegt'], 'Tippe unten auf das Schild, um zu handeln'],
-  block: [(k) => [k('guard'), ' blockt. Im letzten Moment wirft es den Schlag zurück'], 'Halte den Schild, um zu blocken. Im letzten Moment wirfst du den Schlag zurück'],
-  revive: [(k) => ['Dein Gefährte ist gefallen. Geh zu ihm und halte ', k('interact')], 'Dein Gefährte ist gefallen. Geh zu ihm und halte das Schild unten'],
-  ultimate: [(k) => ['Die Eclipse ist bereit: ', k('ultimate')], 'Die Eclipse ist bereit. Tippe auf das Zeichen im Strahlenkranz'],
+  block: [(k) => [k('guard'), ' blockt. Im letzten Moment wirft es den Schlag zurück'], 'Halte den Schild. Im letzten Moment wirft er den Schlag zurück'],
+  revive: [(k) => ['Dein Gefährte ist gefallen. Geh zu ihm und halte ', k('interact')], 'Geh zu deinem Gefährten und halte das Schild unten'],
+  ultimate: [(k) => ['Die Eclipse ist bereit: ', k('ultimate')], 'Die Eclipse ist bereit. Tippe auf die schwarze Sonne'],
   inventory: [(k) => ['Neue Beute. ', k('inventory'), ' öffnet dein Gepäck'], 'Neue Beute. Oben rechts öffnest du dein Gepäck'],
   map: [(k) => [k('map'), ' zeigt die Karte. Ein Tipp darauf markiert einen Ort'], 'Tippe auf die kleine Karte, um sie zu öffnen'],
 };
+const blank = (): HintSense => ({ foeNear: false, foeAttacking: false, abilityReady: false, lowLife: false, potions: 0, interact: false, hurt: 0, partnerDown: false, ult: false, items: 0, rooms: 0, kills: 0 });
 export class Hints implements HudPart {
-  readonly el = h('div.hint', { role: 'status' }); private guide: HintGuide; private shown: HintId | null = null; private f: HudFrame | null = null; private x0 = 0; private z0 = 0; private potions = 0; private sense: HintSense = { foeNear: false, foeAttacking: false, abilityReady: false, lowLife: false, potions: 0, interact: false, hurt: 0, partnerDown: false, ult: false, items: 0, rooms: 0, kills: 0 };
+  readonly el = h('div.hint', { role: 'status' }); private guide: HintGuide; private shown: HintId | null = null; private f: HudFrame | null = null; private x0 = 0; private z0 = 0; private potions = 0; private sense = blank(); private known: number;
   private pending: string[] = []; private off: () => void; private wait = 0;
-  constructor(private ui: Ui) { this.guide = new HintGuide(ui.app.settings.seenHints ?? []); this.off = ui.app.on('paused', (p) => { if (p) this.save(); }); }
+  constructor(private ui: Ui) { const list = ui.app.settings.seenHints ?? []; this.known = list.length; this.guide = new HintGuide(list); this.off = ui.app.on('paused', (p) => { if (p) this.save(); }); }
   /** Gesehenes gebündelt speichern: in Pausen, beim Verlassen und gelegentlich zwischendurch. */
   private save() { this.pending.push(...this.guide.takeSeen()); if (!this.pending.length) return; const add = this.pending; this.pending = []; this.ui.app.updateSettings((s) => { s.seenHints = [...new Set([...(s.seenHints ?? []), ...add])]; }); }
-  refresh() { if (this.shown) this.paint(this.shown); }
+  refresh() {
+    // „Hinweise erneut zeigen“ leert die Liste in den Einstellungen: sofort von vorn beginnen
+    const list = this.ui.app.settings.seenHints ?? []; if (list.length < this.known) { this.guide = new HintGuide(list); this.pending = []; this.f = null; this.sense = blank(); this.shown = null; setClass(this.el, 'on', false); } this.known = list.length;
+    if (this.shown) this.paint(this.shown);
+  }
   private paint(id: HintId) {
     const { ui } = this, k = (a: ActionId) => h('kbd', keyFor(ui, a)), pad = ui.input.device === 'gamepad', touch = ui.root.classList.contains('touch'), move = pad ? h('kbd', 'L') : h('span.keys', k('up'), k('left'), k('down'), k('right'));
     this.el.replaceChildren(); this.el.append(h('span', touch ? TEXT[id][1].replace('SEITE', ui.app.settings.touch.mirrored ? 'rechts' : 'links') : TEXT[id][0](k, move)));

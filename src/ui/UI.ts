@@ -36,9 +36,9 @@ class UiShell implements Ui {
     installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, h('div.layer.layer-toast', this.toastBox));
     this.measure(); this.applySettings();
     addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
-    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { this.closeAll(); this.dropDialog(); this.mountHud(); });
+    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else { this.closeAll(); this.dropDialog(); } this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
-    app.on('profile', () => this.refresh()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
+    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') { this.closeAll(); this.dropDialog(); } });
     app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
@@ -47,8 +47,15 @@ class UiShell implements Ui {
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.app.screen !== 'game') this.back(); });
   }
 
+  /** Tastenbelegung der eigenen Figur an die Eingabe melden (der Koop-Gast erhält sie nicht über das Netz). */
+  private syncKit() { const c = this.app.character; this.input.setKit?.(c ? { ...c.loadout, weapon: c.equipment.weapon?.weapon } : null); }
+
   // ---- Bildschirme
+  /** Ein Ausbau baut die Zuflucht mitten in einer Aktion neu auf; das Fenster, aus dem er kam, bleibt dann offen. */
+  private acting = false; private rebuilt = false;
   private showScreen(s: ScreenId) {
+    if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
+    this.rebuilt = false;
     this.screen?.dispose?.(); this.screen = null; this.closeAll(); this.dropDialog();
     const make = SCREENS[s]; this.screen = make ? make(this) : null; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput();
@@ -77,6 +84,8 @@ class UiShell implements Ui {
     this.closeAll(); this.dropDialog(); this.audio.ui('open');
     const view = dialogView(this, spec); this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
   }
+  /** Notausgang für Dialoge, deren Bestätigung nie eintrifft (z. B. nach einem Verbindungsabbruch). */
+  dismissDialog() { this.dropDialog(); }
   private dropDialog() { if (!this.dialog) return; this.dialog.view.dispose?.(); this.dialog = null; this.modalLayer.replaceChildren(); this.syncInput(); }
   /** Spielsteuerung ruht und die Solo-Welt hält an, solange etwas offen ist. */
   private syncInput() {
@@ -85,7 +94,7 @@ class UiShell implements Ui {
     if (game) this.app.setPaused(busy);
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
-    if (this.app.screen !== 'game' || this.asking) return; if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
+    if (this.app.screen !== 'game') return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
     if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) this.closeAll(); else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a);
   }
   private back() {
@@ -94,11 +103,15 @@ class UiShell implements Ui {
   }
 
   // ---- Dienste für Ansichten
+  /** Meldungen: höchstens drei zugleich, besondere (`epic`) nacheinander, damit sie kein Fenster zudecken. */
   toast(text: string, tone: Tone = 'info') {
-    const last = this.toastBox.lastElementChild as HTMLElement | null; if (last?.dataset.t === text && !last.classList.contains('out')) return;
-    const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); while (this.toastBox.children.length > 4) this.toastBox.firstElementChild!.remove();
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 450); }, tone === 'epic' ? 4200 : 2600);
+    const shown = [...this.toastBox.children] as HTMLElement[]; if (shown.some((e) => e.dataset.t === text && !e.classList.contains('out')) || this.epics.includes(text)) return;
+    if (tone === 'epic' && shown.some((e) => e.classList.contains('epic'))) { this.epics.push(text); return; }
+    const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove();
+    setTimeout(() => el.classList.add('out'), tone === 'epic' ? 2600 : 2400);
+    setTimeout(() => { el.remove(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, tone === 'epic' ? 2850 : 2800);
   }
+  private epics: string[] = [];
   confirm(spec: ConfirmSpec): Promise<boolean> {
     this.asking?.(false);
     const yes = btn(this, spec.yes, () => this.answer(true), { tone: spec.danger ? 'danger' : 'primary' });
@@ -109,8 +122,13 @@ class UiShell implements Ui {
   private askHost: HTMLElement | null = null;
   private answer(v: boolean) { const f = this.asking; this.asking = null; this.askHost?.remove(); this.askHost = null; this.syncInput(); f?.(v); }
   act(action: MetaAction, success?: string, sound: Parameters<AudioApi['ui']>[0] = 'success'): ActionResult {
-    const r = this.app.act(action); this.audio.ui(r.ok ? sound : 'error');
-    if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else if (success || r.message) this.toast(success ?? r.message!, 'good'); return r;
+    this.acting = true; let r: ActionResult; try { r = this.app.act(action); } finally { this.acting = false; } this.audio.ui(r.ok ? sound : 'error');
+    if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else {
+      // Erreichte Ziele hängen an der Meldung der Aktion; auf dem Telefon wird daraus sonst ein Textblock.
+      const [own = '', ...goals] = (r.message ?? '').split(/(?: · |^)Ziel erreicht: /); const text = success ?? own;
+      if (text) this.toast(text, 'good'); goals.forEach((g) => this.toast(`Ziel erreicht: ${g}`, 'epic'));
+    }
+    return r;
   }
   click() { this.audio.ui('click'); }
   async copy(text: string, done: string) {

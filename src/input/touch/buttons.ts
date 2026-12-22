@@ -4,15 +4,21 @@ import type { AbilityDef } from '../../contracts/defs';
 import { h, setAttr, setClass, setHtml, setStyle, setText, setVar } from '../../ui/core/dom';
 import { ELEMENT_COLOR, engravedSvg, iconSvg } from '../../ui/icons/icon';
 import { cooldownOf } from '../../sim/combat/actions';
+import { INK, swell } from '../../ui/icons/engraving';
 import type { Spot, TouchId } from './layout';
 
 const STEPS = 60;
-/** Eine runde Taste: gestochene Platte, Symbol, Abklingzeit, Ring und Zähler. */
+/** Strahlenkranz der schwarzen Sonne: Umriss für den Vorrat, Gold für die Ladung. */
+function corona(): string {
+  let d = ''; for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, r1 = i % 2 ? 43.5 : 49.2; d += swell(50 + Math.cos(a) * 36.4, 50 + Math.sin(a) * 36.4, 50 + Math.cos(a) * r1, 50 + Math.sin(a) * r1, i % 2 ? 3.4 : 4.6, 0.5); }
+  const ray = (cls: string, paint: string) => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="${d}" ${paint}/></svg>`; return ray('rest', `fill="${INK}" fill-opacity=".62" stroke="currentColor" stroke-width=".9"`) + ray('lit', `fill="currentColor" stroke="${INK}" stroke-width="1.2" paint-order="stroke"`);
+}
+/** Eine runde Taste: durchscheinende Platte, Symbol, Abklingzeit, Ring und Zähler. */
 export class TouchButton {
   private face = h('i.t-icon'); private sweep = h('i.t-sweep'); private ring = h('i.t-ring'); private num = h('b.t-num'); private tag = h('span.t-tag');
   readonly el = h('div.t-btn', { role: 'button' }, h('i.t-plate'), this.ring, this.face, this.sweep, this.num, this.tag);
-  spot: Spot = { x: 0, y: 0, r: 0 }; private readyFor = ''; private wasCooling = false; private cdMax = 0;
-  constructor(readonly id: TouchId) { this.el.classList.add('t-' + id); this.el.dataset.t = id; }
+  spot: Spot = { x: 0, y: 0, r: 0 }; private readyFor = ''; private wasCooling = false; private wasFull = true; private cdMax = 0;
+  constructor(readonly id: TouchId) { this.el.classList.add('t-' + id); this.el.dataset.t = id; if (id === 'ult') this.ring.innerHTML = corona(); }
 
   place(s: Spot) { this.spot = s; const st = this.el.style; st.left = `${(s.x - s.r).toFixed(1)}px`; st.top = `${(s.y - s.r).toFixed(1)}px`; st.width = st.height = `${(s.r * 2).toFixed(1)}px`; st.fontSize = `${(s.r * 0.5).toFixed(2)}px`; }
   glyph(name: string, el?: Element, large = true) { setHtml(this.face, large ? engravedSvg(name, el) : iconSvg(name, el)); if (el) setVar(this.el, '--e', ELEMENT_COLOR[el]); }
@@ -25,14 +31,14 @@ export class TouchButton {
   progress(v: number | null, full = false) { setClass(this.el, 'has-ring', v !== null); if (v !== null) setVar(this.ring, '--p', `${Math.round(Math.min(1, v) * STEPS * 2) * (180 / STEPS)}deg`); setClass(this.el, 'full', full); }
   count(v: string) { setText(this.tag, v); setClass(this.tag, 'on', v !== ''); }
 
-  /** Zustand einer Fähigkeit: Abklingzeit, Energie, Ladung. */
-  ability(a: Actor, def: AbilityDef | undefined) {
-    this.hide(!def); if (!def) return; if (this.readyFor !== def.id) { this.readyFor = def.id; this.cdMax = 0; this.wasCooling = false; this.glyph(def.icon || def.id, def.element); this.label(def.name); }
-    const cd = a.cooldowns[def.id] ?? 0; if (cd > this.cdMax) this.cdMax = Math.max(cd, cooldownOf(a, def)); if (cd <= 0) this.cdMax = 0;
-    const cooling = cd > 0.05, ult = def.slot === 'ultimate'; this.cooldown(cooling ? cd / (this.cdMax || 1) : 0, cooling && cd > 0 ? (cd >= 1 ? String(Math.ceil(cd)) : cd.toFixed(1).replace('.', ',')) : '');
-    if (this.wasCooling && !cooling && !ult) this.flash(); this.wasCooling = cooling;
-    if (ult) { const full = a.ult >= 100; this.progress(a.ult / 100, full); this.dim(!full); this.count(full ? '' : String(Math.floor(a.ult))); }
-    else { const dry = !!def.energy && a.energy < def.energy; setClass(this.el, 'dry', dry && !cooling); }
+  /** Zustand einer Fähigkeit: Abklingzeit, Energie, Ladung. `blind`: vorhanden, aber (beim Mitspieler) noch nicht namentlich bekannt. */
+  ability(a: Actor, def: AbilityDef | undefined, blind = false) {
+    const ult = this.id === 'ult', key = def?.id ?? (blind ? '?' : ''); this.hide(!key); if (!key) return;
+    if (this.readyFor !== key) { this.readyFor = key; this.cdMax = 0; this.wasCooling = false; if (def) { this.glyph(def.icon || def.id, def.element); this.label(def.name); } else { this.glyph(ult ? 'eclipse' : 'star'); setVar(this.el, '--e', 'initial'); this.label(ult ? 'Ultimative Fähigkeit' : 'Fähigkeit ' + this.id[1]); } }
+    const cd = def ? a.cooldowns[def.id] ?? 0 : 0; if (def && cd > this.cdMax) this.cdMax = Math.max(cd, cooldownOf(a, def)); if (cd <= 0) this.cdMax = 0;
+    if (ult) { const full = a.ult >= 100; this.progress(a.ult / 100, full); this.dim(!full); if (full && !this.wasFull) this.flash(); this.wasFull = full; setText(this.num, full ? '' : String(Math.floor(a.ult))); return; }
+    const cooling = cd > 0.05; this.cooldown(cooling ? cd / (this.cdMax || 1) : 0, cooling ? (cd >= 1 ? String(Math.ceil(cd)) : cd.toFixed(1).replace('.', ',')) : '');
+    if (this.wasCooling && !cooling) this.flash(); this.wasCooling = cooling; setClass(this.el, 'dry', !!def?.energy && a.energy < def.energy && !cooling);
   }
   private cooldown(frac: number, text: string) { setClass(this.el, 'cooling', frac > 0); if (frac > 0) setVar(this.sweep, '--p', `${Math.ceil(frac * STEPS) * (360 / STEPS)}deg`); setText(this.num, text); }
   flash() { this.el.classList.remove('flash'); requestAnimationFrame(() => this.el.classList.add('flash')); }
@@ -55,7 +61,7 @@ export class ActionPill {
   readonly el = h('div.t-pill', { role: 'button' }, this.fill, this.face, h('span', this.text, this.hint)); visible = false;
   show(icon: string, text: string, hint: string, progress: number, urgent: boolean) {
     this.visible = true; setClass(this.el, 'on', true); setClass(this.el, 'urgent', urgent); setHtml(this.face, engravedSvg(icon)); setText(this.text, text); setText(this.hint, hint); setAttr(this.el, 'aria-label', text);
-    setStyle(this.fill, 'transform', `scaleX(${(Math.round(Math.min(1, progress) * 100) / 100).toFixed(2)})`);
+    setVar(this.fill, '--p', `${Math.round(Math.min(1, progress) * 100)}%`);
   }
   hide() { this.visible = false; setClass(this.el, 'on', false); }
 }

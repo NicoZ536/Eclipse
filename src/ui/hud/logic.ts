@@ -1,4 +1,5 @@
 /** Reine Rechenregeln der Spielanzeige – ohne DOM, damit sie testbar bleiben. */
+import type { LobbyState, SessionRole } from '../../contracts/app';
 import type { ActionId, CharacterSave } from '../../contracts/meta';
 import type { LevelMap, MapRoom, Shape, SimEvent } from '../../contracts/sim';
 import { clamp, clamp01 } from '../../core/math';
@@ -15,15 +16,8 @@ export function fromView(x: number, y: number, yaw: number): { x: number; z: num
   return { x: -x * c - y * s, z: x * s - y * c };
 }
 
-export interface Box { x0: number; y0: number; x1: number; y1: number }
-export interface EdgePoint { x: number; y: number; angle: number; inside: boolean }
-/** Schiebt einen Punkt entlang der Linie zur Mitte auf den Rand der Box; `angle` zeigt vom Zentrum nach außen. */
-export function clampToEdge(x: number, y: number, b: Box, out: EdgePoint): EdgePoint {
-  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, dx = x - cx, dy = y - cy;
-  out.inside = x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
-  const kx = dx ? (b.x1 - cx) / Math.abs(dx) : Infinity, ky = dy ? (b.y1 - cy) / Math.abs(dy) : Infinity, k = out.inside ? 1 : Math.min(kx, ky, 1);
-  out.x = cx + dx * k; out.y = cy + dy * k; out.angle = Math.atan2(dy, dx); return out;
-}
+/** Stauchung waagerechter Kreise im Bild bei 55° Kameraneigung. */
+export const TILT = 0.82;
 
 // ---------------------------------------------------------------- Werte
 /** Anzahl leuchtender Strahlen; der letzte erscheint erst bei voller Ladung. */
@@ -71,8 +65,8 @@ export interface NumberStyle { text: string; cls: string; size: number }
 /** Text und Gewicht einer Schadenszahl; `mine` = der eigene Held wurde getroffen. */
 export function hitLabel(e: Pick<HitEvent, 'amount' | 'crit' | 'blocked' | 'shielded' | 'heavy' | 'dot'>, mine: boolean, fmt: (v: number) => string): NumberStyle {
   if (e.amount < 0.5) return e.blocked ? { text: 'Geblockt', cls: 'word', size: 0.9 } : e.shielded ? { text: 'Schild', cls: 'word shield', size: 0.9 } : { text: 'Immun', cls: 'word', size: 0.9 };
-  const size = (e.crit ? 1.55 : e.heavy ? 1.2 : e.dot ? 0.8 : 1) * (mine ? 1.05 : 1);
-  return { text: (mine ? '−' : '') + fmt(e.amount) + (e.crit && !mine ? '!' : ''), cls: mine ? 'own' : e.blocked ? 'blocked' : e.crit ? 'crit' : '', size };
+  const size = (e.crit ? 1.5 : e.heavy ? 1.18 : e.dot ? 0.84 : 1);
+  return { text: (mine ? '−' : '') + fmt(e.amount), cls: mine ? 'own' : e.blocked ? 'blocked' : e.crit ? 'crit' : e.dot ? 'dot' : '', size };
 }
 /** Schnelle Treffer derselben Art sammeln sich in einer Zahl statt den Bildschirm zu füllen. */
 export const mergeable = (prev: { key: string; age: number; dot: boolean }, key: string, dot: boolean) => prev.key === key && prev.dot === dot && prev.age < (dot ? 0.7 : 0.12);
@@ -96,6 +90,15 @@ export function shapeOutline(s: Shape, x: number, z: number, dir: number, steps 
 export interface FeedEntry { key: string; amount: number; t: number }
 /** Gleiche Funde kurz hintereinander zählen auf einer Zeile weiter. */
 export const feedMerges = (last: FeedEntry | undefined, key: string, now: number, window = 2.5) => !!last && !!key && last.key === key && now - last.t < window;
+
+// ---------------------------------------------------------------- Verbindung
+/** Verbindungshinweis oder null, solange alles steht. */
+export function linkNote(role: SessionRole, l: Pick<LobbyState, 'status' | 'players'>): string | null {
+  if (role === 'solo') return null; const mate = l.players.find((p) => !p.local), name = mate?.name ?? 'Partner';
+  if (l.status === 'failed' || l.status === 'offline') return 'Die Verbindung ist abgebrochen';
+  if (l.status === 'reconnecting' || (role === 'client' && l.status === 'connecting')) return role === 'client' ? `Verbindung zu ${name} wird wiederhergestellt …` : `${name} hat die Verbindung verloren. Der Platz bleibt frei …`;
+  return mate && !mate.connected ? `Warte auf ${name} …` : null;
+}
 
 // ---------------------------------------------------------------- Karte
 /** Raum, zu dem ein Punkt gehört (Abstand relativ zum Radius). −1 = freies Gelände. */

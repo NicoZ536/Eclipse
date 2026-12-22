@@ -9,6 +9,7 @@ import { h, type Child } from '../core/dom';
 import { itemIcon, num1, SLOT_NAME } from '../core/format';
 import { attachTip } from '../core/tip';
 import { engraved, icon } from '../icons/icon';
+import { tie } from './hero/tree';
 
 export interface CellOpts { selected?: boolean; equipped?: boolean; onclick?: (e: MouseEvent) => void; fk?: string }
 export interface BodyOpts { /** Vergleich mit dem Getragenen anhängen */ compare?: boolean; /** Vergleichsplatz, z. B. ring2 */ slot?: EquipSlot; /** gekürzt für Kurzinfos */ brief?: boolean; /** nur die Gegenüberstellung, ohne Kurzurteil */ table?: boolean }
@@ -50,10 +51,10 @@ export function itemBody(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElemen
     d.usable ? null : h('p.item-warn', icon('warn'), `Nur für ${d.className?.replace(/^(Der|Die) /, '') ?? 'andere Klassen'}`),
     h('ul.item-lines.base', d.base.map((l) => h('li', h('b', lineValue(l)), h('span', affixDef(l.stat).label)))),
     d.affixes.length ? h('ul.item-lines', { class: o.brief ? 'brief' : '' }, d.affixes.map((l) => affixLine(l, o.brief))) : null,
-    d.legendary ? h('p.item-legend', icon('eclipse'), h('span', d.legendary)) : null,
+    d.legendary ? h('p.item-legend', icon('eclipse'), h('span', tie(d.legendary))) : null,
     s ? h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)),
       o.brief ? null : h('ul.set-pieces', s.pieces.map((p) => h('li', { class: p.worn ? 'on' : '' }, p.name))),
-      h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', b.text)))), o.brief ? null : h('p.set-lore', s.lore)) : null,
+      h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', tie(b.text))))), o.brief ? null : h('p.set-lore', s.lore)) : null,
     o.compare ? itemCompare(ui, it, o) : null);
 }
 

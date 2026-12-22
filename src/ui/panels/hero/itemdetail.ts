@@ -11,6 +11,7 @@ import { icon } from '../../icons/icon';
 import { compareVerdict, isBetter, itemBody, itemCompare, itemHead } from '../itemview';
 import { yieldOf } from './bag';
 import { costRow, rarityGem } from './parts';
+import { tie } from './tree';
 
 export interface DetailHooks {
   equip(it: ItemInstance, slot?: EquipSlot): void; unequip(slot: EquipSlot): void; lock(it: ItemInstance): void; salvage(items: ItemInstance[]): void; sell(items: ItemInstance[]): void;
@@ -44,10 +45,10 @@ export function overview(ui: Ui, slot: EquipSlot | null, fitting: number, on: De
   if (slot) return h('div.detail-empty', h('h3', SLOT_NAME[slot]), h('p', 'Hier ist noch nichts angelegt.'), h('p.dim', fitting ? `${fitting === 1 ? 'Ein Gegenstand passt' : `${fitting} Gegenstände passen`} auf diesen Platz.` : 'Dein Gepäck enthält nichts Passendes. Schmied und Händler helfen weiter.'));
   const better = c.inventory.filter((i) => isBetter(c, i)).length, groups = statSheet(ui.app.profile, c), rows = groups.flatMap((g) => g.rows).filter((r) => ['damage', 'toughness', 'maxHp', 'critChance', 'attackSpeed', 'armor'].includes(r.id));
   const sets = new Map(Object.values(c.equipment).filter((i) => i?.setId).map((i) => [i!.setId!, describeItem(i!, c).set!]));
-  return h('div.detail-empty.scroll', { 'data-keep': 'overview' }, h('h3', 'Deine Ausrüstung'), h('dl.mini-stats', rows.map((r) => [h('dt', r.label), h('dd', r.text)])),
-    [...sets.values()].map((s) => h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)), h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', b.text)))))),
-    better ? h('p.better-note', icon('arrow'), better === 1 ? 'Ein Fund im Gepäck wäre stärker als das, was du trägst.' : `${better} Funde im Gepäck wären stärker als das, was du trägst.`) : null,
-    better ? btn(ui, 'Ansehen', on.showBetter, { tone: 'quiet' }) : null,
+  return h('div.detail-empty.scroll', { 'data-keep': 'overview' }, h('h3', 'Deine Ausrüstung'),
+    better ? h('div.better-note', icon('arrow'), h('span', better === 1 ? 'Ein Fund im Gepäck ist stärker als dein Getragenes.' : `${better} Funde sind stärker als dein Getragenes.`), btn(ui, 'Ansehen', on.showBetter, { tone: 'quiet', fk: 'better' })) : null,
+    h('dl.mini-stats', rows.map((r) => [h('dt', r.label), h('dd', r.text)])),
+    [...sets.values()].map((s) => h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)), h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', tie(b.text))))))),
     h('p.dim.how', 'Wähle einen Gegenstand zum Vergleichen. Zweimal antippen legt ihn an.'));
 }
 
