@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Burst, FxCtx, Range } from './types';
+import type { Burst, FxCtx, Held, Range } from './types';
 import { SPR } from './types';
 import { Crowd, FX_LINE, FxPool, fxMaterial, glow, isGlut, lin, type FxUniforms } from './pool';
 
@@ -36,8 +36,8 @@ const hi = (r: Range) => (typeof r === 'number' ? r : Math.max(r[0], r[1])), pic
 const UPRIGHT = 1 << SPR.flame | 1 << SPR.rune | 1 << SPR.ring | 1 << SPR.bubble | 1 << SPR.bolt;
 
 export function createParticles(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
-  const base = new THREE.PlaneGeometry(2, 2), q = ctx.q.particles, pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), Math.max(700, Math.round(3000 * q)), 24, ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'], 30), D = pool.data, crowd = new Crowd();
-  return { pool, reset() { crowd.clear(); },
+  const base = new THREE.PlaneGeometry(2, 2), q = ctx.q.particles, pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), Math.max(700, Math.round(3000 * q)), 24, ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'], 30, 64), D = pool.data, crowd = new Crowd(); /** Vorlauf der Effektzeit in diesem Bild: gemeldet wird vor dem Weiterstellen der Uhr */ let heldLead = 0;
+  return { pool, reset() { crowd.clear(); }, lead(dt: number) { heldLead = dt; },
     emit(b: Burst) {
       const now = time.value as number;
       if (b.n <= 2 && (b.sprite === SPR.star || b.sprite === SPR.impact) && hi(b.size) * Math.max(1, (b.grow ?? 1) * 0.75) > 1.25 && !crowd.take(b.sprite, b.x, b.z, now, hi(b.life), b.sprite === SPR.star ? 2 : 1)) return;
@@ -53,6 +53,11 @@ export function createParticles(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform)
         D[o + 12] = b.gravity ?? 0; D[o + 13] = b.drag ?? 0; D[o + 14] = b.stretch ?? 0; D[o + 15] = b.sprite + Math.random() * 0.98;
         D[o + 16] = c.r * h; D[o + 17] = c.g * h; D[o + 18] = c.b * h; D[o + 19] = (b.alpha ?? 1) + (b.keep ? 2 : 0); D[o + 20] = e.r * h; D[o + 21] = e.g * h; D[o + 22] = e.b * h; D[o + 23] = add;
       }
+    },
+    /** nur dieses Bild: Alter und Dauer sind fest, die Lage kommt jedes Bild neu */
+    hold(b: Held) {
+      const o = pool.hold(); if (o < 0) return; const c = lin(b.color), h = glow(c, b.hdr ?? 1), T = 0.04, vx = b.vx ?? 0, vy = b.vy ?? 0, vz = b.vz ?? 0; D[o] = b.x - vx * T; D[o + 1] = b.y - vy * T; D[o + 2] = b.z - vz * T; D[o + 3] = (time.value as number) + heldLead - T; D[o + 4] = vx; D[o + 5] = vy; D[o + 6] = vz; D[o + 7] = 1; D[o + 8] = b.size; D[o + 9] = 1; D[o + 10] = b.rot ?? 0; D[o + 11] = 0; D[o + 12] = 0; D[o + 13] = 0; D[o + 14] = b.stretch ?? 0; D[o + 15] = b.sprite + 0.2;
+      D[o + 16] = D[o + 20] = c.r * h; D[o + 17] = D[o + 21] = c.g * h; D[o + 18] = D[o + 22] = c.b * h; D[o + 19] = (b.alpha ?? 1) + 2; D[o + 23] = isGlut(c) ? 0 : b.add ?? 0;
     },
     dispose() { pool.dispose(); base.dispose(); } };
 }

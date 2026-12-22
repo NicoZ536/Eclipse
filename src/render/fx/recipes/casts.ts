@@ -2,28 +2,30 @@ import type { AbilityDef, HitSpec } from '../../../contracts/defs';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
 import { Abilities } from '../../../sim/registry';
+import { bossCast } from './bossesA';
 import { ELEM, TINT } from '../palette';
 import { SPR } from '../types';
-import { chips, dust, gather, motes, nova, spikes } from './elements';
+import { isSpell } from './charge';
+import { chips, dust, gather, impactHeavy, mark, motes, nova, spikes } from './elements';
 import { chest, rnd, tall, TAU, type Stage } from './util';
 
+/** Stahl der Helden: kühl, damit sich der Schnitt vom warmen Boden abhebt */
+const STEEL = '#cfdcf4';
 /** Schwungrichtung je Clip: Seite, Neigung */
-const SWING: Record<string, [number, number]> = { attack1: [1, 0.22], attack2: [-1, -0.2], attack3: [1, 0.7], heavy: [1, 0.95], slam: [1, 1.35], sweep: [1, 0.06], spin: [1, 0], thrust: [1, 0], leap: [1, 1.2] };
+const SWING: Record<string, [number, number]> = { attack1: [1, 0.22], attack2: [-1, -0.2], attack3: [1, 0.7], heavy: [1, 0.95], slam: [1, 0.85], sweep: [1, 0.06], spin: [1, 0], thrust: [1, 0], leap: [1, 1.2] };
 const cur = (st: Stage, id: number) => { const a = st.actor(id); return a && !a.dead ? a : null; };
 
 export function onCast(st: Stage, e: Extract<SimEvent, { type: 'cast' }>) {
-  const a = st.actor(e.actorId), d = Abilities.find(e.ability); if (!a || !d) return;
+  const a = st.actor(e.actorId), d = Abilities.find(e.ability); if (!a || !d || bossCast(st, a, d.id, e.phase)) return;
   if (e.phase === 'windup') windup(st, a, d); else active(st, a, d);
 }
 
+/** Auftakt am Boden; Sammellicht und Klingenblitz führt charge.ts jedes Bild am Sockel nach */
 function windup(st: Stage, a: Actor, d: AbilityDef) {
   const k = st.k, c = ELEM[d.element], w = a.action && a.action.windup > 0 ? a.action.windup : d.windup, big = a.scale; if (d.slot === 'light' || w < 0.14) return;
-  if (d.slot === 'ultimate') { k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 1.7 * big, color: c.main, life: Math.min(0.6, w + 0.12), hdr: 1.6, from: 0.6 }); gather(k, d.element, a.x, chest(a), a.z, 2.8 * big, Math.max(0.3, w), 18); st.light(a.x, 1.6, a.z, c.main, 18, 9, w + 0.2); return; }
-  // Das Sammeln sitzt an der Waffe und folgt ihr in wenigen Schritten
-  const spell = /cast|summon|channel/.test(d.anim), n = spell ? 9 : 5, steps = Math.max(1, Math.min(8, Math.round(w / 0.16)));
-  st.repeat(steps, w / steps, () => { const b = cur(st, a.id); if (!b) return; const p = st.socket(b, spell && d.anim !== 'cast' ? 'hand' : 'weaponTip'); gather(k, d.element, p.x, p.y, p.z, (spell ? 0.95 : 0.65) * Math.sqrt(big), 0.2, n / Math.sqrt(steps)); });
-  if (d.slot === 'heavy' || (d.slot === 'enemy' && d.armored)) st.later(w * 0.72, () => { const b = cur(st, a.id); if (!b) return; const p = st.socket(b, 'weaponTip'); k.emit({ sprite: SPR.star, n: 1, x: p.x, y: p.y, z: p.z, life: 0.2, size: 1.1 * Math.sqrt(big), grow: 0.4, spin: 0, color: a.team === 'foes' ? TINT.warn : '#fff2d4', hdr: 2.8 }); });
-  if (spell && w > 0.3 && a.kind !== 'enemy') k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 1.15 * big, color: c.main, life: w + 0.25, hdr: 1.5, from: 0.8 });
+  if (d.slot === 'ultimate') { k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 1.7 * big, color: c.main, life: Math.min(0.6, w + 0.12), hdr: 1.6, from: 0.6 }); gather(k, d.element, a.x, chest(a), a.z, 2.8 * big, Math.max(0.3, w), 18); k.debris({ shape: 'rock', n: 7, x: a.x, y: 0.1, z: a.z, r: 1.3 * big, rim: true, speed: 0.2, up: [1.5, 3], gravity: 5, life: [w + 0.3, w + 0.5], size: [0.05, 0.12], color: '#9a93a0', lo: '#4a4456' }); st.light(a.x, 1.6, a.z, c.main, 18, 9, w + 0.2); return; }
+  if (isSpell(d)) { if (w > 0.3 && a.kind !== 'enemy') k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 1.15 * big, color: c.main, life: w + 0.25, hdr: 1.5, from: 0.8 }); }
+  else if (d.slot === 'heavy' || (d.slot === 'enemy' && d.armored)) dust(k, a.x, a.z, 0.35 * big, 3, 0.45 * Math.sqrt(big), TINT.dust, a.facing + Math.PI, 0.9); // Fuß stemmt sich in den Boden
 }
 
 function active(st: Stage, a: Actor, d: AbilityDef) {
@@ -37,14 +39,15 @@ function active(st: Stage, a: Actor, d: AbilityDef) {
 
 /** Zeichnet die Trefferform: Kegel → Schwung, Rechteck → Stoß, Kreis/Ring → Entladung */
 function drawHit(st: Stage, a: Actor, d: AbilityDef, h: HitSpec, i: number, aim: number) {
-  const k = st.k, el: Element = h.element ?? d.element, c = ELEM[el], foe = a.team === 'foes', y = chest(a), col = el === 'physical' ? (foe ? TINT.foe : '#ffe4b4') : c.main, heavy = !!h.heavy, ox = h.origin === 'aim' && a.action ? a.action.aimX : a.x, oz = h.origin === 'aim' && a.action ? a.action.aimZ : a.z, s = h.shape, [sd, tilt] = SWING[d.anim] ?? [1, 0.15], side = i % 2 ? -sd : sd;
+  const k = st.k, el: Element = h.element ?? d.element, c = ELEM[el], foe = a.team === 'foes', y = chest(a), col = el === 'physical' ? (foe ? TINT.foe : STEEL) : c.main, heavy = !!h.heavy, ox = h.origin === 'aim' && a.action ? a.action.aimX : a.x, oz = h.origin === 'aim' && a.action ? a.action.aimZ : a.z, s = h.shape, [sd, tilt] = SWING[d.anim] ?? [1, 0.15], side = i % 2 ? -sd : sd;
   if (s.k === 'cone') {
     if (d.anim === 'thrust' || s.arc < 0.75) return thrust(st, a, aim, s.r, 0.34 + s.arc * 0.25, col, el, heavy);
-    const life = heavy ? 0.36 : 0.29, wp = a.look?.weapon, twin = wp === 'daggers' || wp === 'shadowblades' || a.defId === 'shade';
-    const width = heavy ? 0.62 : twin ? 0.28 : wp === 'hammer' || wp === 'greatsword' ? 0.56 : 0.44, arc = Math.min(TAU, s.arc * 1.12 + (d.anim === 'attack3' ? 0.35 : 0)), hdr = foe ? 1.6 : 1.9;
-    k.slash(a.x, y, a.z, aim, s.r * 1.02, arc, col, life, { side, tilt: tilt * side, width, hdr }); if (twin) k.slash(a.x, y - 0.2, a.z, aim, s.r * 0.86, arc * 0.9, el === 'physical' ? '#c9a4ff' : c.core, life * 1.1, { side: -side, tilt: 0.4 * side, width: 0.24, hdr });
-    if (d.anim === 'slam' || (heavy && (tilt > 0.9 || a.scale > 1.4))) { const q = s.r * 0.66; ground(st, a.x + Math.sin(aim) * q, a.z + Math.cos(aim) * q, Math.min(3, s.r * 0.55), el, heavy, a.scale > 1.5); }
-    else if (heavy) dust(k, a.x + Math.sin(aim) * s.r * 0.6, a.z + Math.cos(aim) * s.r * 0.6, 0.8, 5, 0.6, TINT.dust, aim, 0.9);
+    const life = heavy ? 0.29 : 0.24, wp = a.look?.weapon, twin = wp === 'daggers' || wp === 'shadowblades' || a.defId === 'shade';
+    // Der Bogen reicht vom Klingenende bis zur wahren Reichweite, Klinge und Bogen berühren sich
+    const blade = (twin ? 0.95 : wp === 'greatsword' ? 1.35 : 1.1) * a.scale, width = Math.min(heavy ? 0.62 : 0.54, Math.max(twin ? 0.26 : 0.34, 1 - blade / s.r)), arc = Math.min(TAU, s.arc * 1.12 + (d.anim === 'attack3' ? 0.35 : 0)), hdr = foe ? 1.5 : 1.6;
+    k.slash(a.x, y, a.z, aim, s.r * 1.02, arc, col, life, { side, tilt: tilt * side, width, hdr }); if (twin) k.slash(a.x, y - 0.2, a.z, aim, s.r * 0.84, arc * 0.9, el === 'physical' ? '#b48aff' : c.main, life * 1.1, { side: -side, tilt: 0.4 * side, width: 0.26, hdr });
+    if (d.anim === 'slam' || (heavy && tilt > 0.9)) { const q = s.r * 0.66; ground(st, a.x + Math.sin(aim) * q, a.z + Math.cos(aim) * q, Math.min(3, s.r * 0.55), el, heavy, a.scale > 1.5); }
+    else if (heavy) { const n = 5; for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, an = aim - side * (t - 0.5) * arc * -1, q = s.r * 0.82; st.later(t * 0.07, () => { dust(k, a.x + Math.sin(an) * q, a.z + Math.cos(an) * q, 0.3, 2, 0.6, TINT.dust, an, 0.5); if (j % 2) chips(k, a.x + Math.sin(an) * q, a.z + Math.cos(an) * q, 0.4, 2, 3); }); } } // der Luftzug reißt Staub entlang des Bogens hoch
     if (el !== 'physical') trail(st, a, aim, s.r, arc, side, el);
   } else if (s.k === 'rect') { if (!h.fx) thrust(st, a, aim, s.l + (s.offset ?? 0), Math.max(0.3, s.w * 0.42), col, el, heavy); }
   else {
@@ -53,16 +56,17 @@ function drawHit(st: Stage, a: Actor, d: AbilityDef, h: HitSpec, i: number, aim:
       const series = d.hits!.length > 2; k.slash(a.x, y * 0.9, a.z, aim + i * 2.4, s.r, series ? 3.5 : TAU, col, series ? 0.2 : 0.3, { side: series ? sd : side, tilt: 0.08 * side, width: series ? 0.24 : 0.4, hdr: foe ? 1.6 : 1.8 }); if (i === 0) dust(k, a.x, a.z, s.r * 0.5, 9, 0.6); if (el !== 'physical') trail(st, a, aim, s.r, TAU, side, el); return; }
     if (h.fx) return; // eigenes fx-Ereignis zeichnet
     if (d.slot === 'ultimate') return nova(st, el, x, z, s.r, 1.2);
-    if (d.anim === 'slam' || d.anim === 'leap' || (el === 'physical' && heavy)) { k.slash(a.x, y, a.z, aim, Math.max(1.8, off + 0.6), 2.4, col, 0.28, { side: 1, tilt: 1.35, width: 0.6 }); ground(st, x, z, s.r, el, heavy, a.scale > 1.5); return; }
+    if (d.anim === 'slam' || d.anim === 'leap' || (el === 'physical' && heavy)) { k.slash(a.x, y, a.z, aim, Math.max(1.9, off + 0.7), 2.1, col, 0.22, { side: 1, tilt: 0.85, width: 0.36, hdr: 1.6 }); ground(st, x, z, s.r, el, heavy, a.scale > 1.5); return; }
     nova(st, el, x, z, s.r, heavy ? 1.2 : 0.8);
   }
 }
 
+/** Stoß: die Lanze beginnt an der Waffenspitze, vorn platzt ein kleiner Stern mit Splittern */
 function thrust(st: Stage, a: Actor, aim: number, len: number, w: number, col: string, el: Element, heavy: boolean) {
-  const k = st.k, y = chest(a) * 0.95, x = a.x + Math.sin(aim) * 0.3, z = a.z + Math.cos(aim) * 0.3; k.lance(x, y, z, aim, len, w * (heavy ? 1.25 : 1), col, heavy ? 0.32 : 0.24, 1.9);
-  const ex = a.x + Math.sin(aim) * len * 0.92, ez = a.z + Math.cos(aim) * len * 0.92; k.emit({ sprite: SPR.streak, n: heavy ? 10 : 6, x, y, z, r: 0.25, dir: aim, spread: 0.12, speed: [len * 3, len * 5], drag: 4, life: [0.18, 0.3], size: [0.3, 0.55], stretch: 1.3, color: col, hdr: 2.2 });
-  k.emit({ sprite: SPR.star, n: 1, x: ex, y, z: ez, life: 0.16, delay: 0.05, size: heavy ? 1.5 : 1, grow: 0.5, color: ELEM[el].core, hdr: 2.6 }); if (heavy) dust(k, x, z, 0.5, 5, 0.55, TINT.dust, aim + Math.PI, 0.7);
-  if (el !== 'physical') for (let i = 1; i < 4; i++) { const t = (i / 4) * len; sprinkle(st, el, a.x + Math.sin(aim) * t, y, a.z + Math.cos(aim) * t, 0.3, 2); }
+  const k = st.k, y = chest(a) * 0.95, r0 = Math.min(len * 0.5, 1.05 * a.scale), sx = Math.sin(aim), sz = Math.cos(aim), x = a.x + sx * r0, z = a.z + sz * r0, ex = a.x + sx * len * 0.96, ez = a.z + sz * len * 0.96; k.lance(x, y, z, aim, len - r0, w * (heavy ? 1.15 : 0.9), col, heavy ? 0.26 : 0.2, 1.7);
+  k.emit({ sprite: SPR.streak, n: heavy ? 7 : 3, x: x + sx * 0.4, y, z: z + sz * 0.4, r: 0.15, dir: aim, spread: 0.1, speed: [len * 3, len * 5], drag: 4, life: [0.16, 0.28], size: [0.3, 0.55], stretch: 1.3, color: col, hdr: 1.8 });
+  k.emit({ sprite: SPR.star, n: 1, x: ex, y, z: ez, life: 0.1, delay: 0.04, size: heavy ? 1.05 : 0.7, grow: 0.5, color: el === 'physical' ? '#ffffff' : ELEM[el].core, hdr: 2 }); if (heavy) { dust(k, a.x, a.z, 0.5, 5, 0.55, TINT.dust, aim + Math.PI, 0.7); for (const q of [-1, 1]) k.decal({ sprite: SPR.wedge, x: a.x + sx * len * 0.35, z: a.z + sz * len * 0.35, r: len * 0.6, rot: -aim - q * 0.12, form: 0.16, color: TINT.dust, life: 0.4, from: 1, alpha: 0.7 }); }
+  if (el !== 'physical') for (let i = 1; i < 4; i++) { const t = (i / 4) * len; sprinkle(st, el, a.x + sx * t, y, a.z + sz * t, 0.3, 2); }
 }
 /** Elementspur entlang des Schwungs */
 function trail(st: Stage, a: Actor, aim: number, r: number, arc: number, side: number, el: Element) { const n = Math.round(4 + arc * 1.5); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, an = aim + side * (t - 0.5) * arc, q = r * rnd(0.72, 0.98); st.later(t * 0.1, () => sprinkle(st, el, a.x + Math.sin(an) * q, chest(a), a.z + Math.cos(an) * q, 0.2, 1.3)); } }
@@ -76,13 +80,15 @@ export function sprinkle(st: Stage, el: Element, x: number, y: number, z: number
   else if (el === 'physical') k.emit({ sprite: SPR.streak, n, x, y, z, r, up: [0.2, 1.4], gravity: 6, life: [0.2, 0.35], size: 0.3, color: c.main, hdr: 2 });
   else k.emit({ sprite: SPR.glow, n, x, y, z, r, up: [0.4, 1.3], speed: 0.4, life: [0.35, 0.6], size: [0.14, 0.28], grow: 0.3, color: c.main, hdr: 2.3 });
 }
-/** Einschlag in den Boden: Risse, Staubkranz, Druckring, Brocken */
+/** Einschlag in den Boden: schwer mit Schollen und Staubwand, leicht nur Bruch, Staub und Splitt */
 export function ground(st: Stage, x: number, z: number, r: number, el: Element, heavy = true, huge = false) {
-  const k = st.k, c = ELEM[el]; k.decal({ sprite: SPR.cracks, x, z, r: r * 0.95, color: el === 'physical' ? '#f0a850' : c.main, life: 1.3 + r * 0.2, alpha: 0.88, hdr: el === 'physical' ? 1.4 : 2, from: 1 }); k.decal({ sprite: SPR.ring, x, z, r: r * 1.03, color: el === 'physical' ? '#ffe0b0' : c.main, life: 0.4, hdr: 1.3, from: 0.4 });
-  dust(k, x, z, r * 0.6, 7 + r * 3, 0.55 + r * 0.14); chips(k, x, z, r * 0.7, 6 + r * 3, 4.5 + r * 0.5); if (el !== 'physical') { sprinkle(st, el, x, 0.5, z, r * 0.7, 6 + r * 2); st.light(x, 1, z, c.main, 18, r + 5, 0.35); } else st.light(x, 0.8, z, '#ffc070', 6, r + 3, 0.2);
-  if (heavy) k.ctx.shake(x, z, huge ? 0.5 : 0.24); if (huge) k.ctx.shock(x, z, 0.4);
+  const k = st.k; if (heavy) { impactHeavy(st, el, x, z, r, huge ? 1.25 : 1); if (huge) { k.ctx.shock(x, z, 0.4); k.ctx.shake(x, z, 0.3); } return; }
+  mark(k, el, x, z, r * 0.8, 1.4); dust(k, x, z, r * 0.6, 6 + r * 2, 0.5 + r * 0.12); chips(k, x, z, r * 0.7, 4 + r * 2, 4 + r * 0.4); if (el !== 'physical') sprinkle(st, el, x, 0.5, z, r * 0.7, 5 + r * 2); st.light(x, 0.8, z, el === 'physical' ? '#ffd9a0' : ELEM[el].main, el === 'physical' ? 5 : 12, r + 3, 0.2);
 }
-function lunge(st: Stage, a: Actor, dir: number, dist: number, el: Element) { const k = st.k, y = chest(a); k.emit({ sprite: SPR.streak, n: 4 + dist * 2, x: a.x, y, z: a.z, r: 0.5, dir, spread: 0.05, speed: [2, 5], drag: 4, life: [0.2, 0.32], size: [0.6, 1.1], stretch: 1.2, color: el === 'physical' ? '#e8dcc4' : ELEM[el].main, hdr: 1.3, alpha: 0.9 }); dust(k, a.x, a.z, 0.4, 3, 0.5, TINT.dust, dir + Math.PI, 0.5); }
+function lunge(st: Stage, a: Actor, dir: number, dist: number, el: Element) { // Tempostriche nur seitlich und hinter dem Körper, nie über ihm
+  const k = st.k, sx = Math.sin(dir), sz = Math.cos(dir), w = 0.42 * a.scale, h = tall(a); for (let i = 0; i < 6; i++) { const q = i % 2 ? w * (1 + i * 0.08) : -w * (1 + i * 0.08), y = h * (0.12 + i * 0.13), l = Math.min(1.8, 0.5 + dist * 0.35) * (0.7 + 0.3 * (i % 3)), x = a.x + sz * q - sx * 0.35, z = a.z - sx * q - sz * 0.35; k.beam(x, y, z, x - sx * l, y, z - sz * l, i % 3 === 0 ? TINT.ink : el === 'physical' ? '#e8dcc4' : ELEM[el].main, 0.045, 0.15 + i * 0.01); }
+  dust(k, a.x, a.z, 0.4, 5, 0.55, TINT.dust, dir + Math.PI, 0.6);
+}
 
 /** Zauber ohne eigene Trefferform: Entladung an der Hand, Strahlenkranz in Zielrichtung */
 function release(st: Stage, a: Actor, d: AbilityDef, aim: number) {
@@ -91,13 +97,13 @@ function release(st: Stage, a: Actor, d: AbilityDef, aim: number) {
     const y = tall(a) * 0.85, big = Math.min(1.5, a.scale); for (let i = 0; i < 2; i++) k.emit({ sprite: SPR.ring, n: 1, x: a.x + Math.sin(aim) * 0.4, y, z: a.z + Math.cos(aim) * 0.4, life: 0.32, delay: i * 0.1, size: 0.5 * big, grow: 3.6, color: a.team === 'foes' ? TINT.bone : '#ffe0a0', hdr: 1.2, alpha: 0.8 }); dust(k, a.x, a.z, 0.8, 6, 0.5); return;
   }
   const p = st.socket(a, d.aim === 'self' ? 'chest' : d.anim === 'bow' ? 'hand' : 'weaponTip'), x = p.x, y = p.y, z = p.z;
-  k.emit({ sprite: d.anim === 'bow' ? SPR.streak : SPR.star, n: d.anim === 'bow' ? 3 : 1, x, y, z, dir: aim, spread: 0.1, speed: d.anim === 'bow' ? [4, 8] : 0, stretch: 1, life: 0.18, size: d.anim === 'bow' ? 0.5 : 1.3, grow: 0.5, color: c.core, hdr: 2.6 });
-  if (d.anim === 'bow') return; k.emit({ sprite: SPR.impact, n: 1, x, y, z, life: 0.2, size: 1, grow: 1.6, color: c.main, hdr: 2 }); sprinkle(st, d.element, x, y, z, 0.3, 4); st.light(x, y, z, c.main, 12, 6, 0.25);
+  k.emit({ sprite: d.anim === 'bow' ? SPR.streak : SPR.star, n: d.anim === 'bow' ? 3 : 1, x, y, z, dir: aim, spread: 0.1, speed: d.anim === 'bow' ? [4, 8] : 0, stretch: 1, life: d.anim === 'bow' ? 0.18 : 0.1, size: d.anim === 'bow' ? 0.5 : 0.85, grow: 0.5, color: c.core, hdr: 2.2 });
+  if (d.anim === 'bow') return; k.emit({ sprite: SPR.streak, n: 7, x, y, z, dir: aim, spread: 0.7, speed: [3, 8], up: [-0.5, 1.8], drag: 4, life: [0.14, 0.26], size: [0.2, 0.42], stretch: 1.2, color: c.main, hdr: 1.8 }); sprinkle(st, d.element, x, y, z, 0.2, 3); st.light(x, y, z, c.main, 12, 6, 0.25);
   if (d.anim === 'castGround' || d.anim === 'summon') { k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 1.2 * a.scale, color: c.main, life: 0.5, hdr: 1.4, from: 0.7 }); motes(k, a.x, a.z, 1, 6, c.main); }
 }
 /** Auftakt aller Ultimates: Licht, Druckwelle und aufschießende Funken am Rand der Figur. Ring, Rune und Materie zeichnet allein das Rezept der Fähigkeit. */
 function ultimate(st: Stage, a: Actor, d: AbilityDef) {
-  const k = st.k, c = ELEM[d.element], x = a.x, z = a.z; st.flash(c.main); k.ctx.shock(x, z, 0.8); k.ctx.shake(x, z, 0.7); st.light(x, 2.2, z, c.main, 60, 16, 0.6);
+  const k = st.k, c = ELEM[d.element], x = a.x, z = a.z; st.flash(c.main); k.ctx.shock(x, z, 0.6); k.ctx.shake(x, z, 0.7); chips(k, x, z, 1.6, 9, 6); st.light(x, 4.6, z, c.main, 46, 17, 0.6);
   k.emit({ sprite: SPR.streak, n: 18, x, y: 0.5, z, r: 1.15, rim: true, speed: [0.6, 2.2], up: [5, 10], drag: 3, life: [0.25, 0.45], size: [0.45, 0.85], stretch: 1.3, color: c.main, color2: c.dark, hdr: 1.8 }); dust(k, x, z, 1.4, 10, 0.75);
-  if (d.id === 'absolute_zero') { k.decal({ sprite: SPR.ring, x, z, r: 7, color: c.main, life: 0.55, hdr: 1.6, from: 0.3 }); for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU; st.later(i * 0.02, () => spikes(k, x + Math.sin(an) * 5.6, z + Math.cos(an) * 5.6, 0.6, 3, 1.3)); } }
+  if (d.id === 'absolute_zero') { k.decal({ sprite: SPR.ring, x, z, r: 7, color: c.main, life: 0.55, hdr: 1.6, from: 0.3 }); for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU; st.later(i * 0.02, () => spikes(k, x + Math.sin(an) * 5.6, z + Math.cos(an) * 5.6, 0.6, 2, 1.5)); } }
 }

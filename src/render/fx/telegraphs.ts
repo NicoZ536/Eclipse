@@ -10,20 +10,26 @@ import { ZoneMotion } from './zoneMotion';
 import { zoneLook } from './zonesLooks';
 import type { FxKit, FxModule } from './types';
 
-/** iSt: Füllung, Aufblitz 0..1, Art (0 normal, 1 unblockbar, 2 + Farbnummer = eigene Zone), Deckung */
+/** iSt: Füllung, Aufblitz 0..1, Art (0 normal, 1 unblockbar, 2 + Farbnummer = eigene Zone, -1 nur schraffiert, -2 sicherer Lichtkreis), Deckung */
 const FRAG = AREA_GLSL + /* glsl */`
 void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; float aq=areaQ(p),qw=fwidth(aq),q=clamp(aq,0.,1.),H=areaH(),k=clamp(H/.85,.34,1.),fill=vSt.x,fl=vSt.y,red=vSt.z;
+ if(vSt.z<-1.5){ // rettender Kreis: warm und hell wie Papier, liegt über jeder Warnfläche und jeder Finsternis
+  float a=pol(p-areaC()),r=length(p-areaC()),pu=.5+.5*sin(uFxT*3.); vec3 gold=vec3(1.5,1.08,.42),pap=vec3(1.05,.95,.72); lay(pap,inside(d)*(.3+.05*pu)); lay(pap*1.2,engLines(r+uFxT*.25,.16)*inside(d+.25)*.5);
+  lay(uInk,ln(d+.12,.2)); lay(pap*1.5,ln(d+.12,.11)); lay(gold,ln(d+.42,.03)); lay(gold,ln(spoke(p-areaC(),24.,uFxT*.04),.028)*step(d,-.44)*step(-.72-.12*pu,d)); L*=vSt.w; outFx(); return; }
  if(vSt.z>1.5){ // eigene Fläche: Boden bleibt frei, der äußere Zug schließt sich bis zum Einschlag
   vec3 cM=pal(vSt.z-2.,1),cK=pal(vSt.z-2.,0); vec2 o=p-areaC(); float w=pol(o),go=step(w+.5,fill),tick=ln(spoke(w,length(o),12.,0.),.016)*step(d,-.1)*step(-.34,d);
   lay(uInk,ln(d+.05,.05)*.5); lay(cM*1.05,ln(d+.05,.024)*.75); lay(cM*.95,ln(d+.2,.011)*.8); lay(cM*1.1,tick*.7); lay(uInk,ln(d+.05,.075)*go*.6); lay(mix(cM,cK,.45)*1.15,ln(d+.05,.05)*go);
   L*=vSt.w; outFx(); return; }
+ if(vSt.z<-.5){ // ganze Arena oder bloßer Vorlauf: nur Schraffur, Boden, Figuren und Lichtkreise bleiben lesbar
+  vec2 w=vec2(p.x+p.y,p.y-p.x)*.7071; float in_=inside(d),done=step(q,fill)*in_; vec3 rd=vec3(1.,.028,.007); lay(rd*.6,in_*.05+done*.09); lay(rd*1.05,engLines(w.x+.05*sin(w.y*2.),mix(.07,.3,done))*in_*.8); lay(vec3(1.5,.52,.2),in_*step(fill,.995)*ln((fill-q)/max(fwidth(areaQ(p)),1e-4)*gPx,.045)); lay(vec3(1.5,.5,.2),fl*in_*.08); lay(rd*1.2,ln(d+.05,.035)); L*=vSt.w; outFx(); return; }
  vec3 main_=mix(vec3(1.,.028,.007),vec3(.93,.016,.009),red),hot=mix(vec3(1.5,.52,.2),vec3(1.5,.3,.12),red),ink=mix(vec3(.07,.022,.012),vec3(.075,.004,.016),red);
  float in_=inside(d),done=step(q,fill)*in_,late=smoothstep(.72,1.,fill),beat=.5+.5*sin(uFxT*(red>.5?13.:7.));
  // Grundton: Papierfläche leicht getönt, gefüllter Teil satt
- lay(main_*.7,in_*(.16+.06*red)+done*(.26+.16*late));
+ float wide=smoothstep(8.,12.,H); // Arenaweite Flächen bleiben Schraffur, sonst ertrinkt das Bild in Rot
+ lay(main_*.7,(in_*(.16+.06*red)+done*(.26+.16*late))*mix(1.,.4,wide));
  // Schraffur: gefüllt dicht, davor nur angedeutet; Rot bekommt Kreuzlagen
  vec2 w=vec2(p.x+p.y,p.y-p.x)*.7071; float hs=engLines(w.x+.02*sin(p.y*6.),mix(.1,.42,done)+.25*fl),hx=red*engLines(w.y+.02*sin(p.x*5.),.34*done);
- lay(mix(main_*1.05,hot,.08+.34*late),max(hs,hx)*in_*mix(.4,.78,done));
+ lay(mix(main_*1.05,hot,.08+.34*late),max(hs,hx)*in_*mix(.4,.78,done)*mix(1.,.62,wide));
  // Füllfront: heller Strich mit nachlaufenden Zinken
  float fr=(fill-q)/max(qw,1e-4)*gPx; float front=in_*step(.02,fill)*(1.-step(.995,fill));
  lay(ink,front*ln(fr+.02,.055*k+.015)*.55); lay(hot,front*ln(fr,.03*k+.008));
@@ -32,7 +38,7 @@ void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; float aq
  float e=-d; if(red>.5){ float band=step(b+.05*k,e)*step(e,b+.3*k); lay(hot*.9,band*iso((w.x+uFxT*.12)/(.36*k),.2)*(.55+.35*beat)); lay(ink,ln(e-b-.33*k,.012)*.8); }
  else { lay(hot*.85,ln(e-b-.12*k,.012)*.75); }
  // Auslösen: kurzer greller Druck, Rand springt auf
- lay(vec3(1.5,.62,.22),fl*in_*(.18+.6*max(hs,hx))); lay(vec3(1.9,1.2,.6),fl*ln(d-.12*(1.-fl),.07*fl+.01));
+ lay(vec3(1.5,.62,.22),fl*in_*(.18+.6*max(hs,hx))*mix(1.,.5,wide)); lay(vec3(1.9,1.2,.6),fl*ln(d-.12*(1.-fl),.07*fl+.01));
  L*=vSt.w; outFx(); }`;
 
 interface Flash { x: number; y: number; z: number; rot: number; shape: Shape; red: number; t: number }
@@ -41,6 +47,9 @@ const FLASH = 0.2, CAP = 96, NO_HITS: never[] = [];
 /** Zonen, deren Einschlag schwer wiegt; mem ist im Koop nicht verfügbar, daher nach Aussehen. */
 const HEAVY_ZONE = /^(quake|boulder|volatile|ground_wave|eclipse_(wave|ring|void)|meteor|nova)/;
 export const isHeavyZone = (z: Zone) => HEAVY_ZONE.test(z.look) || z.tags.some((t) => t === 'heavy' || t === 'mechanic' || t === 'arena' || t === 'unblockable');
+
+/** Hier überlebt man eine Gefahr, die sonst überall ist (Licht in der Finsternis, Luftblase in der Flut) */
+export const isSafe = (z: Zone) => z.team === 'heroes' && (z.look === 'tide_gap' || z.tags.some((t) => t === 'light' || t === 'bubble'));
 
 /** Anzukündigende Formen einer Fähigkeit: eigene Warnform oder alle unterschiedlichen Treffer. */
 const shapes = new WeakMap<AbilityDef, { shape: Shape; aim: boolean; at: number }[]>();
@@ -81,12 +90,13 @@ export function createTelegraphs(kit: FxKit): FxModule {
       if (s) {
         for (const a of s.state.actors) if (a.team === 'foes') warn(a, s.alpha);
         for (const z of s.state.zones) {
-          const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; const y = ctx.heightAt(z.x, z.z) + 0.05, red = own ? 2 + palIndex(zoneLook(z).pal) : isHeavyZone(z) ? 1 : 0;
+          const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; const y = ctx.heightAt(z.x, z.z) + 0.05, red = own ? 2 + palIndex(zoneLook(z).pal) : z.look === 'void_beam_lead' || z.look === 'eclipse_dark' ? -1 : isHeavyZone(z) ? 1 : 0;
           if (z.t < z.arm) { zones.set(z.id, tick); if (!own) reportDanger(kit, z.x, z.z, z.rot, z.shape); const m = motion.at(z, s.state.tick, s.alpha); put(m.x, y, m.z, m.rot, z.shape, z.t / z.arm, 0, red, Math.min(1, z.t / 0.1 + 0.25)); }
           else if (zones.delete(z.id) && !own) fire(z.x, y, z.z, z.rot, z.shape, red);
         }
         if (tick % 120 === 0) { for (const [id, w] of watch) if (tick - w.seen > 120) watch.delete(id); for (const [id, t] of zones) if (tick - t > 120) zones.delete(id); }
       }
+      if (s) for (const z of s.state.zones) if (isSafe(z)) { const m = motion.at(z, s.state.tick, s.alpha); put(m.x, ctx.heightAt(m.x, m.z) + 0.06, m.z, m.rot, z.shape, 1, 0, -2, Math.min(1, z.t / 0.2 + 0.2)); }
       if (flashes.length) { let live = false; for (const f of flashes) { f.t += dt; if (f.t < FLASH) { live = true; put(f.x, f.y, f.z, f.rot, f.shape, 1, (1 - f.t / FLASH) ** 1.5, f.red, 1 - (f.t / FLASH) ** 2); } } if (!live) flashes = []; }
       mesh.end();
     },

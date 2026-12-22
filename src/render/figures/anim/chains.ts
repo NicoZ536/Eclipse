@@ -68,8 +68,12 @@ export class ChainSim {
   }
   /** Gliedlängen halten, seitliche Nachbarn weder auseinanderreißen noch zusammenfallen lassen */
   private tie(s: Sim, scale: number, floor: number) {
-    const { x, n, len } = s;
-    for (let i = 1, j = 3; i <= n; i++, j += 3) { if (x[j + 1]! < floor) x[j + 1] = floor; const px = x[j - 3]!, py = x[j - 2]!, pz = x[j - 1]!, cx = x[j]! - px, cy = x[j + 1]! - py, cz = x[j + 2]! - pz, k = (len[i - 1]! * scale) / (Math.sqrt(cx * cx + cy * cy + cz * cz) || 1); x[j] = px + cx * k; x[j + 1] = py + cy * k; x[j + 2] = pz + cz * k; }
+    const { x, n, len } = s, lift = s.def.lift ?? 0, sin = Math.sin(lift), cos = Math.cos(lift);
+    for (let i = 1, j = 3; i <= n; i++, j += 3) {
+      if (x[j + 1]! < floor) x[j + 1] = floor; const px = x[j - 3]!, py = x[j - 2]!, pz = x[j - 1]!; let cx = x[j]! - px, cy = x[j + 1]! - py, cz = x[j + 2]! - pz; const l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1, k = (len[i - 1]! * scale) / l;
+      if (lift && cy > -cos * l) { const w = (sin * l) / (Math.sqrt(cx * cx + cz * cz) || 1); cx *= w; cy = -cos * l; cz *= w; } // höchster erlaubter Ausschlag
+      x[j] = px + cx * k; x[j + 1] = py + cy * k; x[j + 2] = pz + cz * k;
+    }
     const q = s.def.side < 0 ? undefined : this.sims[s.def.side]; if (!q) return; const y = q.x, near = this.S.s[s.def.parent]!;
     for (let i = 1, j = 3, m = Math.min(n, q.n); i <= m; i++, j += 3) {
       const want = (s.gap ? s.gap[i]! * near : this.apart(s, q, j, scale)) * scale, cx = x[j]! - y[j]!, cy = x[j + 1]! - y[j + 1]!, cz = x[j + 2]! - y[j + 2]!, l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1, k = l > want * 1.12 ? want * 1.12 : l < want * 0.7 ? want * 0.7 : 0; if (!k) continue;
