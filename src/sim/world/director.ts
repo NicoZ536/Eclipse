@@ -12,6 +12,7 @@ import { compose, fightIn, fightsOf, inRoom, lockRoom, roomById, setRoomGates, s
 import { giveXp, healOrb, offerBoons, spawnChest, storyAll } from './api';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
+import { updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, endingFor } from './talk';
 
@@ -41,7 +42,7 @@ export function updateDirector(w: World, dt: number) {
   readEvents(w); if (s.run.phase === 'hub' || s.run.phase === 'active') updateDialogs(w); // nach Laufende nichts mehr nachreichen
   if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
   for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
-  if (s.run.phase === 'active') { keepRunEffects(w); triggerRooms(w); updateFights(w, dt); updateBoss(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { keepRunEffects(w); triggerRooms(w); updateFights(w, dt); updateRescue(w, dt); updateBoss(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }

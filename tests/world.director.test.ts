@@ -52,6 +52,12 @@ describe('Begegnungen', () => {
       const far = out(key.r + 8); for (const id of f.ids) { const s = w.freeSpot(far.x, far.z, 0.5); put(w.actor(id)!, s.x, s.z); } put(q, key.x, key.z); run(w, 0.2); expect(f.locked).toBe(true); run(w, 4); for (const id of f.ids) { const e = w.actor(id); if (e && !e.dead) expect(Math.hypot(e.x - key.x, e.z - key.z), `${region} ${e.name}`).toBeLessThan(key.r + 1.5); }
     }
   });
+  it('befreit Eingeklemmte, lässt alle anderen in Ruhe', () => {
+    const { w, p } = world({ empty: true, seed: 3 }), foe = w.spawnEnemy('lost', p.x + 6, p.z), s = { ...w.map.spawn }; foe.stats.moveSpeed = 0; put(p, s.x + 4, s.z); run(w, 3); expect(Math.hypot(p.x - s.x - 4, p.z - s.z)).toBeLessThan(0.8);
+    // Ring aus Hindernissen um den Helden, vor der ersten Prüfung gebaut
+    const o = world({ empty: true, seed: 3 }), q = o.p; for (let k = 0; k < 10; k++) o.w.map.props.push({ kind: 'rock', x: s.x + 5 + Math.sin(k * 0.6283) * 1.6, z: s.z + Math.cos(k * 0.6283) * 1.6, rot: 0, scale: 1, variant: 0, collide: 0.55 });
+    put(q, s.x + 5, s.z); run(o.w, 3.5); expect(Math.hypot(q.x - s.x - 5, q.z - s.z)).toBeGreaterThan(1.6);
+  });
   it('löst Räume auch, wenn Gegner sich verstecken', () => { const { w, p } = world({ empty: true, seed: 3 }); const r = room(w, (q) => q.type === 'combat'); p.hp = p.stats.maxHp = 1e8; put(p, r.x, r.z); const f = startFight(w, r.id, { kind: 'arena', waves: [[{ id: 'lost' }]] }); const e = w.actor(f.ids[0]!)!; e.stats.moveSpeed = 0; put(e, w.map.spawn.x, w.map.spawn.z); run(w, 20); expect(Math.hypot(e.x - r.x, e.z - r.z)).toBeLessThan(r.r + 3); });
 });
 
