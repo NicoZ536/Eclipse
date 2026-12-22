@@ -43,4 +43,4 @@
 .phone .pin-i{left:-.85rem;top:-.85rem;width:1.7rem!important;height:1.7rem!important}.phone .pin-t{font-size:.92rem}.phone .pin.house .pin-t{font-size:.84rem}
 .phone .mk.me svg{left:-12px;top:-12px;width:24px;height:24px}
 .phone.port .map-sheet{grid-template-columns:none;grid-template-rows:minmax(0,1fr) auto}
-.phone.port .map-side{max-height:15.5rem;padding:0 .1rem}.phone.port .map-key{grid-template-columns:1fr 1fr 1fr}.phone.port .map-side .facts{grid-template-columns:auto 1fr auto auto;gap:.15rem .9rem}.phone.port .facts dd:nth-of-type(odd){text-align:left}
+.phone.port .map-side{max-height:15.5rem;padding:0 .1rem}.phone.port .map-key{grid-template-columns:1fr 1fr 1fr}.phone.port .map-side .facts{grid-template-columns:auto 1fr auto auto;gap:.15rem .9rem}.phone.port .map-side .facts dd:nth-of-type(odd){text-align:left}

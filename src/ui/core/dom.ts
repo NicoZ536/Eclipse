@@ -27,7 +27,8 @@ function changed(el: Element, key: string, v: unknown) { let m = memo.get(el); i
 export const setText = (el: Element, v: string) => { if (changed(el, 't', v)) el.textContent = v; };
 export const setHtml = (el: Element, v: string) => { if (changed(el, 'h', v)) el.innerHTML = v; };
 export const setVar = (el: HTMLElement, name: string, v: string | number) => { if (changed(el, name, v)) el.style.setProperty(name, String(v)); };
-export const setClass = (el: Element, name: string, on: boolean) => { if (changed(el, '.' + name, on)) el.classList.toggle(name, on); };
+/** Ohne Gedächtnis: `className` wird mancherorts im Ganzen gesetzt, gemerkte Werte stimmten dann nicht mehr. */
+export const setClass = (el: Element, name: string, on: boolean) => { if (el.classList.contains(name) !== on) el.classList.toggle(name, on); };
 export const setStyle = (el: HTMLElement, name: 'transform' | 'opacity' | 'width' | 'display' | 'color', v: string) => { if (changed(el, '$' + name, v)) el.style[name] = v; };
 export const setAttr = (el: Element, name: string, v: string) => { if (changed(el, '@' + name, v)) el.setAttribute(name, v); };
 

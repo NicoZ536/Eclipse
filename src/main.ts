@@ -25,4 +25,5 @@ async function boot() {
   if (store.report.message) app.emit('toast', { text: store.report.message, tone: store.report.source === 'main' ? 'info' : 'bad' });
   if (import.meta.env.DEV || location.search.includes('debug')) (window as any).__app = app;
 }
-boot().catch((e) => { console.error(e); const b = document.getElementById('boot'); if (b) b.textContent = 'Das Spiel konnte nicht gestartet werden: ' + (e instanceof Error ? e.message : e); });
+boot().catch((e) => { console.error(e); const text = `Das Spiel konnte nicht gestartet werden: ${e instanceof Error ? e.message : e}`, b = document.getElementById('boot'), fail = (window as { bootFailed?: (text: string) => void }).bootFailed;
+  if (fail) fail(text); else if (b) b.textContent = text; });

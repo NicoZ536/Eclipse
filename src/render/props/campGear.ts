@@ -52,7 +52,7 @@ gear('weapon_rack', 3, (k, v) => {
   const spear = (b: Bag) => b.add(plate([[0, 0], [0.09, 0.13], [0, 0.5], [-0.09, 0.13]], 0.05, 0.02).move(0, 1.9, 0), M), axe = (h: number) => (b: Bag) => { b.add(plate([[0, 0.08], [0.2, 0.18], [0.3, 0.3], [0.34, 0.05], [0.3, -0.22], [0.18, -0.1], [0, -0.05]], 0.06, 0.02).move(0.02, h, 0), M); b.add(plate([[0, 0.05], [0, -0.05], [-0.18, 0]], 0.05, 0.015).move(-0.01, h, 0), M); };
   if (v === 0) { sword(-0.72, 1.0, 0.03); sword(-0.38, 1.15, -0.02); pole(0.02, 1.9, spear); pole(0.38, 1.45, axe(1.36)); } else if (v === 1) { pole(-0.75, 1.9, spear); pole(-0.45, 1.9, spear); sword(0.75, 1.1, -0.04); const b = new Bag(); roundShield(b, k, 0.43, shieldTone(k)); b.each((p) => p.rotX(-0.3).move(0.18, 0.62, 0.42)).into(k); } else { pole(-0.6, 1.5, axe(1.42)); sword(0.2, 1.0, 0.24); const b = new Bag(); b.add(blade2(0.95, 0.12), M); b.add(box(0.34, 0.06, 0.07, 0.02).move(0, -0.04, 0), iron(k)); b.each((p) => p.rotX(1.5).rotY(0.9).move(0.1, 0.05, 0.75)).into(k); }
   if (v < 2) { const b = new Bag(); roundShield(b, k, 0.36, v ? '#a89a78' : shieldTone(k)); b.each((p) => p.rotX(-0.55).rotZ(0.2).move(v ? -1.05 : 0.95, 0.36, 0.62)).into(k); }
-});
+}, true);
 
 // ---- Bücherregal
 const BOOKS = ['#6a5248', '#4d5668', '#857656', '#5a4c42', '#544c64', '#8d846e', '#4a4a58'];

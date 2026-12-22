@@ -29,7 +29,22 @@ const still = (p, n = 2) => p.evaluate((k) => new Promise((res) => { const a = w
 /** Einführungshinweise unterdrücken, wo sie das Bild stören. */
 const quiet = (p) => p.evaluate(() => window.__app.updateSettings((s) => { s.hints = false; }));
 /** Kerbe und Home-Balken des iPhones nachstellen. */
-const notch = (p) => p.addStyleTag({ content: ':root{--sl:59px!important;--sr:59px!important;--sb:21px!important}' }).then(() => p.evaluate(() => window.__app.updateSettings(() => {})));
+const notch = (p) => p.addStyleTag({ content: ':root{--sl:59px!important;--sr:59px!important;--sb:21px!important}@media(orientation:portrait){:root{--sl:0px!important;--sr:0px!important;--st:59px!important;--sb:34px!important}}' }).then(() => p.evaluate(() => window.__app.updateSettings(() => {})));
+/** Uhr anhalten und das Spiel in festen Schritten weiterlaufen lassen: gleiche Bilder auf jeder Maschine. */
+const freeze = (p) => p.evaluate(() => { const a = window.__app; a.__step ??= a.frame.bind(a); a.frame = () => {}; });
+const run = (p, sec) => p.evaluate((s) => { for (let k = 0; k < s / 0.07; k++) window.__app.__step(0.07); }, sec);
+const phone = (v) => v.touch && Math.max(v.width, v.height) > 700;
+/** Auftrag in Bildrichtung (rechts, unten) vom Helden aus, ohne Gegner */
+const goalAt = (p, X, Y) => p.evaluate(([x, y]) => { const a = window.__app, w = a.session.world, me = w.actor(a.session.localId), s = Math.sin(a.render.yaw), c = Math.cos(a.render.yaw); w.step = () => {}; w.state.actors = w.state.actors.filter((q) => q.team !== 'foes'); w.state.run.goal = { x: me.x - x * c - y * s, z: me.z + x * s - y * c }; }, [X, Y]);
+const way = async (p, v, x, y) => { if (phone(v)) await notch(p); await quiet(p); await play(p); await freeze(p); await run(p, 6); await goalAt(p, x, y); await run(p, 2); };
+/** Betreten eines Gebiets nach `sec` Sekunden, mit allen Hinweisen */
+const enter = async (p, v, region, sec) => { if (phone(v)) await notch(p); await play(p, region); await freeze(p); await run(p, sec); };
+/** Echter Bossraum: Held `south` Meter vor der Mitte, Auftritt läuft seit `sec` Sekunden */
+const meet = async (p, v, region, south, sec) => {
+  if (phone(v)) await notch(p); await play(p, region); await freeze(p); await run(p, 6);
+  await sim(p, (w, me, d) => { const A = w.map.arena, c = w.state.actors.find((a) => a.kind === 'companion'); w.state.run.discovered = w.map.rooms.map((r) => r.id); me.x = me.px = A.x; me.z = me.pz = A.z + d; c.x = c.px = A.x + 2; c.z = c.pz = A.z + d + 1; me.stats.maxHp = me.hp = 9e4; }, south);
+  let on = false; for (let i = 0; i < 60 && !on; i++) { await run(p, 0.21); on = await p.evaluate(() => !!document.querySelector('.intro.on')); } if (!on) throw new Error('kein Bossauftritt'); await run(p, sec);
+};
 /** Verbindung vortäuschen: Rolle, Partner und Status */
 const coop = (p, status, connected = true, ping = 48) => sim(p, (w, me, [st, ok, ms]) => {
   const a = window.__app, s = a.session, c = w.state.actors.find((x) => x.kind === 'companion'); Object.assign(c, { kind: 'player', defId: 'shade', name: 'Nyx' }); Object.defineProperty(s, 'role', { configurable: true, value: 'client' });
@@ -40,6 +55,12 @@ const scenes = {
   hud: async (p) => { await fight(p); await quiet(p); await p.waitForTimeout(5200); await burst(p); await still(p, 4); },
   /** mit sicheren Rändern des iPhone 15 Pro */
   hudNotch: async (p) => { await fight(p); await notch(p); await p.waitForTimeout(5200); await burst(p); await still(p, 4); },
+  /** Reihenfolge beim Betreten: Titel allein, danach Ruf, danach Hinweis und Auftrag */
+  hudEnter: (p, v) => enter(p, v, 'woods', 2.6), hudEnterLater: (p, v) => enter(p, v, 'woods', 6), hudEnterHint: (p, v) => enter(p, v, 'woods', 13),
+  /** Wegweiser geradeaus nach unten, schräg und nach links oben */
+  hudWay: (p, v) => way(p, v, 0, 30), hudWaySlant: (p, v) => way(p, v, 20, 26), hudWayBack: (p, v) => way(p, v, -26, -20),
+  /** Auftritt und erster Ruf eines Bosses, von Süden und von Norden her */
+  hudMeet: (p, v) => meet(p, v, 'woods', 6, 0.9), hudMeetNorth: (p, v) => meet(p, v, 'valtheris', -7, 0.9), hudMeetTalk: (p, v) => meet(p, v, 'valtheris', 6, 6),
   hudReady: async (p) => { await fight(p, 'woods', 'arcanist', { ult: 100, shield: 0, hp: 0.22 }); await p.waitForTimeout(5200); },
   hudShade: async (p) => { await fight(p, 'valtheris', 'shade'); await quiet(p); await p.waitForTimeout(5200); await burst(p); await still(p, 4); },
   hudSoul: async (p) => { await fight(p, 'sanctum', 'soulcaller'); await quiet(p); await p.waitForTimeout(5200); await burst(p); await still(p, 4); },
@@ -72,7 +93,9 @@ const scenes = {
     window.__app.command({ cmd: 'ping', x: me.x - 5, z: me.z + 2 }); const c = w.state.actors.find((a) => a.kind === 'companion'); c.x = c.px = me.x - 30; if (!inp) return;
     const over = (k, x) => Object.defineProperty(inp, k, { configurable: true, get: () => x, set() {} }); over('targetId', foe.id); over('targetLocked', true); over('aiming', { ability: me.setup.abilities[1], x: foe.x, z: foe.z, cancel: false });
   }); await p.waitForTimeout(5300); },
-  hudRevive: async (p) => { await fight(p); await sim(p, (w, me) => { const c = w.state.actors.find((a) => a.kind === 'companion'); c.x = c.px = me.x + 1.4; c.z = c.pz = me.z; c.downed = true; c.hp = 0; c.bleedout = 24; c.revive = 0.45; c.statuses = []; }); await p.waitForTimeout(5300); },
+  hudRevive: async (p) => { await fight(p); await sim(p, (w, me) => { const c = w.state.actors.find((a) => a.kind === 'companion'); c.x = c.px = me.x + 1.4; c.z = c.pz = me.z; c.downed = true; c.hp = 0; c.bleedout = 24; c.revive = 0.45; c.statuses = []; const e = w.state.actors.find((a) => a.elite.length); e.x = e.px = c.x + 0.7; e.z = e.pz = c.z + 0.9; }); await p.waitForTimeout(5300); },
+  /** Gefährte liegt, Held steht noch abseits */
+  hudFallen: async (p) => { await fight(p); await sim(p, (w, me) => { const c = w.state.actors.find((a) => a.kind === 'companion'); c.x = c.px = me.x + 4; c.downed = true; c.hp = 0; c.bleedout = 24; c.statuses = []; }); await p.waitForTimeout(5300); },
   /** Aufstieg bei reduzierter Bewegung */
   hudLevel: async (p) => { await fight(p); await quiet(p); await p.evaluate(() => window.__app.updateSettings((s) => { s.reducedMotion = true; })); await p.waitForTimeout(5000); await sim(p, (w, me) => { w.emit({ type: 'reward', playerId: me.id, xp: 4000 }); }); await p.waitForTimeout(900); await still(p, 3); },
   /** Hinweise nach „erneut zeigen“: erst alle gesehen, dann in den Einstellungen geleert */

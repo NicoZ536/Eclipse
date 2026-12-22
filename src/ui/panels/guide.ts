@@ -69,7 +69,7 @@ function suppliesPage(ui: Ui): Page {
   const homes = new Map<ResourceId, string>(EXPEDITION_REGIONS.map((r) => [REGION_RESOURCE[r as keyof typeof REGION_RESOURCE], Regions.find(r)?.name ?? '']));
   return page('Vorräte', 'Vorräte gehören allen deinen Wanderern gemeinsam.', grid(RESOURCE_IDS.map((k) => entry(k, RESOURCE_NAME[k], COMMON_TEXT[k] ?? `Nur hier: ${homes.get(k)}. Für Ausbau und hohe Schmiedestufen.`, { aside: h('small', ` ${new Intl.NumberFormat('de-DE').format(ui.app.profile.resources[k])} im Lager`) }))));
 }
-const BUILDING_TEXT: Record<BuildingId, string> = { smithy: 'Aufwerten, herstellen, neu würfeln, zerlegen.', archive: 'Fähigkeiten erlernen, Funde und Geschichte nachlesen.', sanctuary: 'Dauerhafte Gaben für alle Wanderer.', market: 'Kaufen, verkaufen, Angebot erneuern.', training: 'Begleiter wählen, Punkte zurücksetzen, üben.', portal: 'Region und Schwierigkeit wählen.' };
+const BUILDING_TEXT: Record<BuildingId, string> = { smithy: 'Herstellen, verstärken, umschmieden, zerlegen.', archive: 'Fähigkeiten erlernen, Funde und Geschichte nachlesen.', sanctuary: 'Dauerhafte Gaben für alle Wanderer.', market: 'Kaufen, verkaufen, Angebot erneuern.', training: 'Begleiter wählen, Punkte zurücksetzen, üben.', portal: 'Region und Schwierigkeit wählen.' };
 const havenPage = (ui: Ui): Page => page('Die Letzte Glut', 'Eure Zuflucht wächst mit euch. Jeder Ausbau bleibt für immer.', grid(BUILDING_IDS.map((id) => { const b = buildingInfo(ui.app.profile, id); return entry(id, b.name, [BUILDING_TEXT[id], h('em', b.next ? `Nächste Stufe: ${b.next}` : 'Vollständig ausgebaut.')], { aside: h('small', ` Stufe ${b.level} von ${b.max}`) }); })));
 
 function returnPage(ui: Ui): Page {

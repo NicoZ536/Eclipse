@@ -4,7 +4,7 @@ import { MAX_LEVEL, attributeHint, attributeResetCost, resetAttributes, spendAtt
 import { Classes } from '../../../sim/registry';
 import type { Ui } from '../../core/ctx';
 import { h } from '../../core/dom';
-import { num, playtime } from '../../core/format';
+import { nbsp, num, playtime } from '../../core/format';
 import { bar, btn } from '../../core/widgets';
 import { engraved } from '../../icons/icon';
 import type { HeroPage } from '../character';
@@ -21,7 +21,7 @@ export function statsTab(ui: Ui): HeroPage {
   const view = () => {
     const c = app.character!, cls = Classes.get(c.classId), groups = statSheet(app.profile, c), total = new Map(groups[0]!.rows.map((r) => [r.id, r.text])), need = xpForLevel(c.level), top = c.level >= MAX_LEVEL;
     const spent = ATTRIBUTE_IDS.some((a) => c.attributes[a] > cls.startAttributes[a]), fact = (k: string, v: string) => h('div', h('dt', k), h('dd', v));
-    const plus = (id: AttributeId, n: number) => h('button.plus', { type: 'button', disabled: c.attributePoints < n, 'aria-label': `${ATTRIBUTE_NAME[id]} um ${n} erhöhen`, 'data-fk': `${id}+${n}`, onclick: () => spend(id, n) }, `+${n}`);
+    const plus = (id: AttributeId, n: number) => h('button.plus', { type: 'button', disabled: c.attributePoints < n, 'aria-label': `${ATTRIBUTE_NAME[id]} um ${n} erhöhen`, 'data-fk': `${id}+${n}`, 'data-rapid': true, onclick: () => spend(id, n) }, `+${n}`);
     return [
       h('section.hero-card', { style: `--c:${cls.color}` }, heroFigure(c.classId, c.equipment.weapon?.weapon ?? cls.weapons[0]!.type, cls.color, c.tint),
         h('div.hero-id', h('p.eyebrow', cls.title), h('h3', c.name), h('p.dim', cls.name)),
@@ -30,7 +30,7 @@ export function statsTab(ui: Ui): HeroPage {
       h('section.attr-col', h('header.col-head', points(c.attributePoints, 'Punkt', 'Punkte'), btn(ui, 'Zurücksetzen', () => void reset(), { tone: 'quiet', icon: 'refresh', disabled: !spent, fk: 'attr-reset' })),
         h('ul.attrs.scroll', { 'data-keep': 'attrs' }, ATTRIBUTE_IDS.map((id) => {
           const own = c.attributes[id], sum = total.get(id) ?? String(own), all = sum.split(' ')[0]!, lead = cls.primary === id;
-          return h('li', { class: lead ? 'lead' : '' }, h('span.attr-icon', engraved(id)), h('div.attr-text', h('h4', ATTRIBUTE_NAME[id], lead ? h('small', 'Hauptattribut') : null), h('p', attributeHint(c.classId, id).replace(/^Je Punkt: /, '').replace(/ (%|LP|s\b)/g, '\u00a0$1'))),
+          return h('li', { class: lead ? 'lead' : '' }, h('span.attr-icon', engraved(id)), h('div.attr-text', h('h4', ATTRIBUTE_NAME[id], lead ? h('small', 'Hauptattribut') : null), h('p', nbsp(attributeHint(c.classId, id).replace(/^Je Punkt: /, '')))),
             h('div.attr-value', h('b', all), all !== String(own) ? h('small', `${own} + Ausrüstung`) : null), h('div.attr-plus', plus(id, 1), plus(id, 5)));
         }))),
       h('section.stat-col.scroll', { 'data-keep': 'stats' }, groups.slice(1).map((g) => h('div.stat-group', { tabindex: 0 }, h('h4', g.title), h('dl', g.rows.map((r) => h('div', { class: before.size && before.get(r.id) !== r.text ? 'changed' : '' }, h('dt', r.label, r.hint ? h('small', r.hint) : null), h('dd', r.text))))))),

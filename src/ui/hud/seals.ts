@@ -18,7 +18,7 @@ export class SealMarks implements HudPart {
   frame(f: HudFrame) {
     const { render } = this.ui, n = f.seals.length;
     for (let i = 0; i < n; i++) {
-      const z = f.seals[i]!, m = this.mark(i), c = render.worldToScreen(z.x, 0.05, z.z), R = z.shape.k === 'circle' ? z.shape.r : 1.9, e = render.worldToScreen(z.x - Math.cos(render.yaw) * R, 0.05, z.z + Math.sin(render.yaw) * R), r = Math.max(18, Math.hypot(e.x - c.x, e.y - c.y));
+      const z = f.seals[i]!, m = this.mark(i), c = f.cam.at(z.x, 0.05, z.z), R = z.shape.k === 'circle' ? z.shape.r : 1.9, e = f.cam.at(z.x - Math.cos(render.yaw) * R, 0.05, z.z + Math.sin(render.yaw) * R), r = Math.max(18, Math.hypot(e.x - c.x, e.y - c.y));
       setStyle(m.el, 'display', c.visible ? '' : 'none'); if (!c.visible) continue; part(m.ring, z.progress ?? 0); setClass(m.el, 'full', full(z)); setClass(m.el, 'held', held(f, z));
       setStyle(m.el, 'transform', `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0)`); setStyle(m.ring, 'transform', `scale(${(r / 22).toFixed(3)},${((r / 22) * TILT).toFixed(3)})`); setStyle(m.text, 'transform', `translate(-50%,${(r * TILT + 5).toFixed(0)}px)`); setText(m.text, full(z) ? 'Hält' : held(f, z) ? `${Math.round((z.progress ?? 0) * 100)} %` : 'Besetzen');
     }

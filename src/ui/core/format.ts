@@ -9,6 +9,8 @@ export const num1 = (v: number) => nf1.format(v);
 /** Kompakt für Schadenszahlen und kleine Flächen: 12.400 → 12,4k */
 export const short = (v: number) => (v >= 1e6 ? nf1.format(v / 1e6) + 'M' : v >= 1e4 ? nf1.format(v / 1e3) + 'k' : String(Math.round(v)));
 export const clock = (sec: number) => { const s = Math.max(0, Math.floor(sec)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+/** Zahl und Zugehöriges bleiben in Fließtexten in einer Zeile: „30 %“, „4 Schläge“, „Stufe 3“, „übrig: 3“. */
+export const nbsp = (s: string): string => s.replace(/(\d) (?=%|(?:s|m|Std\.|Min\.)(?![\p{L}\d])|\p{Lu})/gu, '$1\u00a0').replace(/(?<![\p{L}])(Level|Stufe|Rang|Platz) (?=\d)/gu, '$1\u00a0').replace(/: (?=\d+(?:[.,;!)]|$))/g, ':\u00a0');
 export const playtime = (sec: number) => { const m = Math.floor(sec / 60); return m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std. ${m % 60} Min.`; };
 
 export const SLOT_NAME: Record<EquipSlot | 'ring', string> = {
@@ -38,8 +40,10 @@ export const itemIcon = (it: Pick<ItemInstance, 'slot' | 'weapon'>) => (it.slot 
 
 /** Tastenbezeichnung für Anzeige und Belegung. */
 const KEY: Record<string, string> = {
-  Mouse0: 'LMT', Mouse1: 'MMT', Mouse2: 'RMT', Mouse3: 'M4', Mouse4: 'M5', Space: 'Leer', ShiftLeft: 'Shift', ShiftRight: 'Shift R', ControlLeft: 'Strg', ControlRight: 'Strg R', AltLeft: 'Alt', AltRight: 'AltGr', Escape: 'Esc', Tab: 'Tab', Enter: 'Enter', Backspace: 'Rück', CapsLock: 'Feststell',
+  Mouse0: 'LMT', Mouse1: 'MMT', Mouse2: 'RMT', Mouse3: 'M4', Mouse4: 'M5', Space: 'Leer', ShiftLeft: 'Umsch', ShiftRight: 'Umsch R', ControlLeft: 'Strg', ControlRight: 'Strg R', AltLeft: 'Alt', AltRight: 'AltGr', Escape: 'Esc', Tab: 'Tab', Enter: 'Enter', Backspace: 'Rück', CapsLock: 'Feststell',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Comma: ',', Period: '.', Minus: 'ß', Slash: '-', Backquote: '^', BracketLeft: 'Ü', BracketRight: '+', Semicolon: 'Ö', Quote: 'Ä', Backslash: '#', IntlBackslash: '<', Equal: '´',
+  Delete: 'Entf', Insert: 'Einfg', Home: 'Pos1', End: 'Ende', PageUp: 'Bild ↑', PageDown: 'Bild ↓', NumLock: 'Num', ScrollLock: 'Rollen', PrintScreen: 'Druck', ContextMenu: 'Menü', MetaLeft: 'Systemtaste', MetaRight: 'Systemtaste',
+  NumpadAdd: 'Num +', NumpadSubtract: 'Num −', NumpadMultiply: 'Num ×', NumpadDivide: 'Num ÷', NumpadDecimal: 'Num ,', NumpadComma: 'Num ,', NumpadEqual: 'Num =', NumpadEnter: 'Num Enter',
 };
 /** KeyboardEvent.code beschreibt die Lage der Taste; auf deutscher Tastatur sind Z und Y vertauscht. */
 export const keyLabel = (code: string | undefined): string => (!code ? '–' : KEY[code] ?? (code === 'KeyY' ? 'Z' : code === 'KeyZ' ? 'Y' : code.replace(/^Key|^Digit/, '').replace('Numpad', 'Num ')));

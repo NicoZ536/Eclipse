@@ -17,9 +17,9 @@ import { castCost, comboOf, effectSums, hitPercent, tagWords, tie } from './tree
 
 type Slot = '0' | '1' | '2' | '3' | 'ultimate' | 'special';
 interface Entry extends Learnable { icon: string; element: Element; desc: string; learned: boolean }
-const SLOTS: Slot[] = ['0', '1', '2', '3', 'ultimate', 'special'], KIND: Record<Learnable['kind'], string> = { ability: 'Fähigkeiten', ultimate: 'Ultimate', special: 'Besondere Gegenstände' };
+const SLOTS: Slot[] = ['0', '1', '2', '3', 'ultimate', 'special'], KIND: Record<Learnable['kind'], string> = { ability: 'Fähigkeiten', ultimate: 'Ultimative Fähigkeiten', special: 'Besondere Gegenstände' };
 const SLOT_KEY: Record<Slot, ActionId> = { 0: 'ability1', 1: 'ability2', 2: 'ability3', 3: 'ability4', ultimate: 'ultimate', special: 'special' };
-const slotTitle = (s: Slot) => (s === 'ultimate' ? 'Ultimate' : s === 'special' ? 'Gegenstand' : `Platz ${+s + 1}`);
+const slotTitle = (s: Slot) => (s === 'ultimate' ? 'Ultimative' : s === 'special' ? 'Gegenstand' : `Platz ${+s + 1}`);
 const fits = (s: Slot, e: Entry) => (s === 'ultimate' || s === 'special' ? e.kind === s : e.kind === 'ability');
 
 export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
@@ -70,16 +70,16 @@ export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
       h('div.detail-scroll.scroll', { 'data-keep': 'ab-' + e.id }, h('p.ab-desc', tie(e.desc)), h('dl.mini-stats', facts(e.def).map(([k, v]) => [h('dt', k), h('dd', v)]))),
       h('footer.detail-foot', !e.learned ? h('div.sealed-note', icon('lock'), h('span', block ?? 'Im Archiv erlernbar', cost && !block ? costRow(cost) : null, block && !block.startsWith('Ab Level') ? null : h('small.dim', `Freigabe ab Level ${e.level}`)))
         : e.kind === 'ability' ? [h('small.dim', 'Auf Platz legen'), h('div.place-row', (['0', '1', '2', '3'] as const).map((s) => { const on = inSlot(s) === e.id; return h('button.place', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), 'aria-label': `${e.name} auf Platz ${+s + 1} legen`, 'data-fk': 'place-' + s, onclick: () => { if (!on) assign(s, e); } }, `${+s + 1}`); }))]
-          : btn(ui, used ? (e.kind === 'special' ? 'Ablegen' : 'Gewählt') : e.kind === 'special' ? 'Einstecken' : 'Als Ultimate wählen', () => { if (used) { if (e.kind === 'special') ui.act(setSpecial(null), undefined, 'equip'); } else assign(e.kind as Slot, e); }, { tone: used ? undefined : 'primary', disabled: used && e.kind === 'ultimate', fk: 'ab-use', sound: false }))];
+          : btn(ui, used ? (e.kind === 'special' ? 'Ablegen' : 'Gewählt') : e.kind === 'special' ? 'Einstecken' : 'Als Ultimative wählen', () => { if (used) { if (e.kind === 'special') ui.act(setSpecial(null), undefined, 'equip'); } else assign(e.kind as Slot, e); }, { tone: used ? undefined : 'primary', disabled: used && e.kind === 'ultimate', fk: 'ab-use', sound: false }))];
   };
   const view = () => {
     const c = hero(); list = collect(); const setup = buildSetup(app.profile, c); cdr = finalStats(setup).cdr; sums = effectSums(setup.effects); if (sel === null && !ui.portrait) sel = c.loadout.abilities[0];
     const chosen = list.find((e) => e.id === sel), weapon = c.equipment.weapon?.weapon ?? Classes.get(c.classId).weapons[0]!.type;
     return [
       h('section.loadout', h('h3', 'Belegung'), h('div.load-slots', SLOTS.map(slotCell), h('button.load-slot.weapon', { type: 'button', class: sel === '@weapon' ? 'active' : '', 'data-fk': 'slot-weapon', 'aria-label': 'Waffe und Angriffskette', onclick: () => { ui.click(); active = null; sel = '@weapon'; again(); } }, h('span.rune', engraved(weapon)), h('span.load-text', h('b', 'Waffe'), h('small', 'Angriffskette'))))),
-      h('section.ab-list.scroll', { 'data-keep': 'abilities' }, active ? h('p.pick-hint', icon('hand'), active === 'ultimate' ? 'Wähle deine Ultimate.' : active === 'special' ? 'Wähle einen Gegenstand.' : `Wähle eine Fähigkeit für Platz ${+active + 1}.`) : null,
+      h('section.ab-list.scroll', { 'data-keep': 'abilities' }, active ? h('p.pick-hint', icon('hand'), active === 'ultimate' ? 'Wähle deine Ultimative.' : active === 'special' ? 'Wähle einen Gegenstand.' : `Wähle eine Fähigkeit für Platz ${+active + 1}.`) : null,
         (['ability', 'ultimate', 'special'] as const).map((k) => { const l = list.filter((e) => e.kind === k); return l.length ? [h('h3', KIND[k]), h('div.ab-grid', l.map(entryCard))] : null; })),
-      h('aside.ab-detail', { class: (chosen || sel === '@weapon') && !(ui.portrait && active) ? 'open' : '' }, sel === '@weapon' ? weaponView() : chosen ? detail(chosen) : h('div.detail-empty', h('p.dim', 'Tippe einen Platz an und dann die Fähigkeit, die dort liegen soll.'))),
+      h('aside.ab-detail', { class: (chosen || sel === '@weapon') && !(ui.portrait && active) ? 'open' : '' }, sel === '@weapon' ? weaponView() : chosen ? detail(chosen) : h('div.detail-empty', h('p.dim', 'Wähle einen Platz und dann die Fähigkeit, die dort liegen soll.'))),
     ];
   };
   return { view, back: () => { if (active) { active = null; again(); return true; } if (sel && ui.portrait) { sel = null; again(); return true; } return false; } };

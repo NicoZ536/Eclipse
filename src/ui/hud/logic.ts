@@ -122,3 +122,12 @@ export const PAD_LABEL: Record<ActionId, string> = {
   up: 'L', down: 'L', left: 'L', right: 'L', attack: 'X', heavy: 'Y', guard: 'LT', dodge: 'A', sprint: 'RT', ability1: 'LB X', ability2: 'LB Y', ability3: 'LB A', ability4: 'LB B', ultimate: 'RB', interact: 'B', potion: '↑', special: '→',
   inventory: 'Zurück', character: '', map: 'R3', menu: 'Start', lockTarget: '←', ping: '↓',
 };
+
+/** Ausschnitt, der die Fläche samt Beschriftungen zeigt. `labels`: Ort in Metern, Breite und Höhe (unter wie über dem Punkt) in Pixeln. */
+export function mapFit(b: { u0: number; v0: number; u1: number; v1: number }, labels: readonly { u: number; v: number; w: number; h: number }[], w: number, h: number, pad: number, min: number, max: number): { u: number; v: number; k: number } {
+  // Pixelmaße hängen nicht vom Maßstab ab, darum wird verkleinert, bis alles passt
+  for (let k = Math.max(min, Math.min(max, (w - pad * 2) / (b.u1 - b.u0 + 2), (h - pad * 2) / (b.v1 - b.v0 + 2))); ; k *= 0.96) {
+    let l = b.u0 * k, r = b.u1 * k, t = b.v0 * k, d = b.v1 * k; for (const x of labels) { l = Math.min(l, x.u * k - x.w / 2); r = Math.max(r, x.u * k + x.w / 2); t = Math.min(t, x.v * k - x.h); d = Math.max(d, x.v * k + x.h); }
+    if (k <= min || (r - l <= w - pad * 2 && d - t <= h - pad * 2)) return { u: (l + r) / 2 / k, v: (t + d) / 2 / k, k: Math.max(min, k) };
+  }
+}

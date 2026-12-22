@@ -1,14 +1,15 @@
-import type { AppApi, AudioApi, InputApi, RenderApi, ScreenId } from '../contracts/app';
+import type { AppApi, AudioApi, GameSession, InputApi, RenderApi, ScreenId } from '../contracts/app';
 import type { ActionResult, MetaAction } from '../contracts/meta';
 import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
 import { btn } from './core/widgets';
-import { installFocusNav } from './core/focusnav';
+import { initialFocus, installFocusNav, markFocus, restoreFocus, type FocusMark } from './core/focusnav';
 import { PressGuard } from './core/guard';
+import { ScrollEdges } from './core/edges';
 import { titleScreen } from './screens/title';
 import { selectScreen } from './screens/select';
 import { createScreen } from './screens/create';
-import { lobbyScreen } from './screens/lobby';
+import { lobbyKey, lobbyScreen } from './screens/lobby';
 import { resultScreen } from './screens/result';
 import { createHud } from './hud/hud';
 import { createPanel } from './panels';
@@ -25,25 +26,27 @@ import './styles/buildings.css';
 import './styles/talk.css';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, lobby: lobbyScreen, result: resultScreen };
+/** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
+/** Fließtext wird auch bei kleinster Größe nicht kleiner. */ const MIN_REM = 12;
 
 /** Verwaltet Bildschirme, Fenster, Dialoge und Meldungen. */
 class UiShell implements Ui {
   phone = false; portrait = false; panel: PanelName | null = null;
   private screenLayer = h('div.layer.layer-screen'); private hudLayer = h('div.layer.layer-hud'); private panelLayer = h('div.layer.layer-panel'); private modalLayer = h('div.layer.layer-modal'); private toastBox = h('div.toasts', { role: 'status', 'aria-live': 'polite' });
   private screen: View | null = null; private hud: View | null = null; private panelView: View | null = null; private dialog: { view: View; id: string } | null = null; private asking: ((v: boolean) => void) | null = null;
-  /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen) */ private stack: { name: PanelName; arg?: string }[] = [];
-
-  private guard: PressGuard;
+  /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen), samt Fokus darin */ private stack: { name: PanelName; arg?: string; focus: FocusMark | null }[] = [];
+  /** Fokus unter dem Fenster und unter der Rückfrage */ private below: { panel: FocusMark | null; ask: FocusMark | null } = { panel: null, ask: null };
+  private guard: PressGuard; private lobbySeen = ''; private hudFor: GameSession | null = null;
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
-    installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, h('div.layer.layer-toast', this.toastBox));
-    this.guard = new PressGuard(root); this.measure(); this.applySettings();
+    installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, this.askLayer, h('div.layer.layer-toast', this.toastBox));
+    this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); this.lobbySeen = lobbyKey(app.lobby);
+    const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.modalLayer, this.askLayer]) edges.watch(l);
     addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
-    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else { this.closeAll(); this.dropDialog(); } this.syncKit(); this.mountHud(); });
+    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
-    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
-    app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking;
+    app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged());
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
-    app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') { this.closeAll(); this.dropDialog(); } });
+    app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') this.clear(); });
     app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a) => this.action(a));
     installFocusNav(this, () => this.back());
@@ -59,33 +62,48 @@ class UiShell implements Ui {
   private showScreen(s: ScreenId) {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
     this.rebuilt = false;
-    this.screen?.dispose?.(); this.screen = null; this.closeAll(); this.dropDialog();
+    this.screen?.dispose?.(); this.screen = null; this.clear();
     const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
-    this.mountHud(); this.syncInput();
+    this.mountHud(); this.syncInput(); if (this.screen) this.startFocus(this.screen);
   }
+  /** Je Welt genau eine Anzeige: Beim Weltwechsel melden sich Sitzung und Bildschirm nacheinander. */
   private mountHud() {
-    const want = this.app.screen === 'game' && !!this.app.session; this.hud?.dispose?.(); this.hud = want ? createHud(this) : null;
+    const s = this.app.screen === 'game' ? this.app.session : null; if (s && this.hud && this.hudFor === s) return;
+    this.hud?.dispose?.(); this.hudFor = s; this.hud = s ? createHud(this) : null;
     this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : []));
   }
+  /** Der Ping ändert sich jede Sekunde und betrifft nur die Lobby; ein voller Neuaufbau risse Fingern und Kurzinfos den Boden weg. */
+  private lobbyChanged() { const k = lobbyKey(this.app.lobby); if (k === this.lobbySeen) { if (this.app.screen === 'lobby') this.screen?.update?.(); return; } this.lobbySeen = k; this.refresh(); }
   private refresh() { hideTip(); this.screen?.update?.(); this.panelView?.update?.(); this.hud?.update?.(); }
 
   // ---- Fenster
   open(name: PanelName, arg?: string) {
-    if (this.panel === name && !arg) return; if (this.panel) { if (name === 'settings' || name === 'guide') this.stack.push({ name: this.panel }); else this.stack = []; } else this.audio.ui('open');
+    if (this.panel === name && !arg) return; const focus = markFocus(this.root); if (this.panel) { if (name === 'settings' || name === 'guide') this.stack.push({ name: this.panel, focus }); else this.stack = []; } else { this.below.panel = focus; this.audio.ui('open'); }
     this.mountPanel(name, arg);
   }
-  private mountPanel(name: PanelName, arg?: string) {
+  private mountPanel(name: PanelName, arg?: string, focus: FocusMark | null = null) {
     hideTip(); this.panelView?.dispose?.(); this.panel = name; this.panelView = createPanel(this, name, arg); this.panelView.el.dataset.panel = name;
-    this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput();
+    this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput(); this.startFocus(this.panelView, focus);
   }
   close() {
-    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui('close'); if (prev) return this.mountPanel(prev.name, prev.arg); this.dropPanel();
+    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui('close'); if (prev) return this.mountPanel(prev.name, prev.arg, prev.focus); this.dropPanel(); this.giveBack(this.below.panel);
   }
   closeAll() { this.stack = []; if (this.panel) this.dropPanel(); }
   private dropPanel() { hideTip(); this.panelView?.dispose?.(); this.panelView = null; this.panel = null; this.panelLayer.replaceChildren(); this.syncInput(); }
+  /** Alles schließen, was sich auf die bisherige Lage bezog, auch offene Rückfragen. */
+  private clear() { if (this.asking) this.answer(false); this.closeAll(); this.dropDialog(); }
+  /** Tastatur und Gamepad beginnen an einer sinnvollen Stelle; hat die Ansicht selbst schon gewählt, bleibt es dabei. */
+  private startFocus(view: View, mark: FocusMark | null = null) {
+    if (this.input.device === 'touch') return; requestAnimationFrame(() => {
+      const top = this.asking ? null : this.dialog?.view ?? this.panelView ?? this.screen; if (top !== view || !view.el.isConnected || restoreFocus(this.root, mark)) return;
+      if (!view.el.contains(document.activeElement)) initialFocus(view.el)?.focus({ preventScroll: true });
+    });
+  }
+  /** Nach dem Schließen dorthin zurück, wo der Fokus vorher war. Im Spiel gehören die Tasten der Figur. */
+  private giveBack(mark: FocusMark | null) { if (this.input.device !== 'touch' && (this.panel || this.dialog || this.screen)) restoreFocus(this.root, mark); }
   private showDialog(spec: DialogSpec) {
     this.closeAll(); this.dropDialog(); this.audio.ui('open');
-    const view = dialogView(this, spec); view.el.dataset.dialog = spec.kind; view.el.dataset.dialogId = spec.id; this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
+    const view = dialogView(this, spec); view.el.dataset.dialog = spec.kind; view.el.dataset.dialogId = spec.id; view.el.setAttribute('aria-modal', 'true'); this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
   }
   /** Notausgang für Dialoge, deren Bestätigung nie eintrifft (z. B. nach einem Verbindungsabbruch). */
   dismissDialog() { this.dropDialog(); }
@@ -93,8 +111,13 @@ class UiShell implements Ui {
   /** Spielsteuerung ruht und die Solo-Welt hält an, solange etwas offen ist. */
   private syncInput() {
     const busy = !!(this.panel || this.dialog || this.asking), game = this.app.screen === 'game';
-    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game);
+    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.seal();
     if (game) this.app.setPaused(busy);
+  }
+  /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */
+  private seal() {
+    const top = this.asking ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
+    const rule: [HTMLElement | null, boolean][] = [[touch, top > 1], [this.hudLayer, top > 1], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
     if (this.app.screen !== 'game') return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
@@ -115,17 +138,18 @@ class UiShell implements Ui {
     setTimeout(() => { el.remove(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, tone === 'epic' ? 2850 : 2800);
   }
   private epics: string[] = [];
+  /** Rückfrage. Bei Endgültigem liegt der Fokus auf „Abbrechen“; der letzte Knopf bestätigt. */
   confirm(spec: ConfirmSpec): Promise<boolean> {
-    this.asking?.(false);
-    const yes = btn(this, spec.yes, () => this.answer(true), { tone: spec.danger ? 'danger' : 'primary' });
-    this.askHost?.remove(); this.askHost = h('div.layer.veil.ask-veil', h('div.ask', { role: 'alertdialog', 'aria-label': spec.title }, h('h3', spec.title), h('p', spec.text), h('div.row', btn(this, spec.no ?? 'Abbrechen', () => this.answer(false)), yes)));
-    this.root.append(this.askHost); yes.focus({ preventScroll: true });
-    return new Promise((res) => { this.asking = res; this.syncInput(); });
+    if (this.asking) this.answer(false); this.below.ask = markFocus(this.root); const born = performance.now();
+    const reply = (v: boolean) => () => { if (performance.now() - born < ASK_GUARD_MS) return; this.click(); this.answer(v); };
+    const no = btn(this, spec.no ?? 'Abbrechen', reply(false), { sound: false }), yes = btn(this, spec.yes, reply(true), { tone: spec.danger ? 'danger' : 'primary', sound: false });
+    this.askLayer.replaceChildren(h('div.layer.veil.ask-veil', h('div.ask', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': spec.title, 'aria-describedby': 'ask-text' }, h('h3', spec.title), h('p.scroll', { id: 'ask-text' }, spec.text), h('div.row', no, yes))));
+    return new Promise((res) => { this.asking = res; this.syncInput(); (spec.danger ? no : yes).focus({ preventScroll: true }); });
   }
-  private askHost: HTMLElement | null = null;
-  private answer(v: boolean) { const f = this.asking; this.asking = null; this.askHost?.remove(); this.askHost = null; this.syncInput(); f?.(v); }
+  private askLayer = h('div.layer.layer-ask');
+  private answer(v: boolean) { const f = this.asking; this.asking = null; this.askLayer.replaceChildren(); this.syncInput(); this.giveBack(this.below.ask); f?.(v); }
   act(action: MetaAction, success?: string, sound: Parameters<AudioApi['ui']>[0] = 'success'): ActionResult {
-    this.acting = true; let r: ActionResult; try { r = this.app.act(action); } finally { this.acting = false; } if (r.ok) this.guard.settle(); this.audio.ui(r.ok ? sound : 'error');
+    let r!: ActionResult; this.keepOpen(() => { r = this.app.act(action); }); if (r.ok) this.guard.settle(); this.audio.ui(r.ok ? sound : 'error');
     if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else {
       // Erreichte Ziele hängen an der Meldung der Aktion; auf dem Telefon wird daraus sonst ein Textblock.
       const [own = '', ...goals] = (r.message ?? '').split(/(?: · |^)Ziel erreicht: /); const text = success ?? own;
@@ -133,6 +157,7 @@ class UiShell implements Ui {
     }
     return r;
   }
+  keepOpen(fn: () => void) { const outer = this.acting; this.acting = true; try { fn(); } finally { this.acting = outer; } }
   click() { this.audio.ui('click'); }
   async copy(text: string, done: string) {
     try { await navigator.clipboard.writeText(text); this.toast(done, 'good'); }
@@ -143,13 +168,18 @@ class UiShell implements Ui {
   private measure() {
     const w = innerWidth, ht = innerHeight, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
-    this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${(base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;
+    this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;
     for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait]] as const) this.root.classList.toggle(c, on);
     if (was !== `${phone}${portrait}`) this.refresh();
   }
   /** `touch`/`mouse`/`gamepad` am Wurzelelement folgen dem zuletzt benutzten Gerät. */
   private device = '';
   private syncDevice() { const d = this.input.device ?? (this.input.touch ? 'touch' : 'mouse'); if (d === this.device) return; this.device = d; for (const k of ['touch', 'mouse', 'gamepad']) this.root.classList.toggle(k, k === d); this.hud?.update?.(); }
+  /** Wer im System weniger Bewegung wünscht, muss es hier nicht noch einmal suchen. Danach entscheidet der Schalter in den Einstellungen. */
+  private followSystem() {
+    const q = matchMedia('(prefers-reduced-motion: reduce)'), take = () => { if (this.app.settings.reducedMotion !== q.matches) this.app.updateSettings((s) => { s.reducedMotion = q.matches; }); };
+    if (q.matches && !this.app.profile.characters.length) take(); q.addEventListener('change', take);
+  }
   private applySettings() {
     const s = this.app.settings; this.root.classList.toggle('reduced', s.reducedMotion); this.root.classList.toggle('contrast', !!s.highContrast); this.root.classList.toggle('mirrored', s.touch.mirrored); this.syncDevice(); this.measure();
   }

@@ -2,7 +2,7 @@ import type { GameSession, InputApi, RenderApi } from '../contracts/app';
 import type { SettingsSave } from '../contracts/meta';
 import { BTN, type Actor, type PlayerInput } from '../contracts/sim';
 import { toWorld, type Deck, type Device, type MenuAction } from './deck';
-import { KeyMouse } from './keyboard';
+import { KeyMouse, type Capture } from './keyboard';
 import { ButtonLatch } from './latch';
 import { abilityIn, kitOf, type Kit } from './kit';
 import { PadReader, currentPad } from './gamepad';
@@ -36,10 +36,12 @@ class GameInput implements InputApi, Deck {
   // ---- InputApi
   onAction(fn: (a: MenuAction) => void) { this.subs.push(fn); }
   applySettings(s: SettingsSave) { this.settings = s; this.touchUi.applySettings(s); if (!s.toggleGuard) this.setToggle('guard', false); if (!s.toggleSprint) this.setToggle('sprint', false); }
-  captureKey(fn: (code: string | null) => void) { this.keys.captureKey(fn); }
+  captureKey(fn: Capture | null) { this.keys.captureKey(fn); }
   /** Belegung des Mitspielers melden, solange dem übertragenen Akteur `setup` fehlt; eine vorhandene `setup` geht immer vor. */
   setKit(kit: Kit | null) { this.reported = kit; }
+  /** Die Oberfläche ruft dies bei jedem Fensterwechsel auf: Eine wartende Belegung endet, sonst bekäme die nächste Taste im Spiel einen neuen Platz. */
   setEnabled(v: boolean) {
+    this.keys.captureKey(null);
     if (v === this.enabled) return; this.enabled = v; this.dropAll();
     if (v) { this.keys.resume(); const f = document.activeElement; if (f instanceof HTMLElement && this.ui.contains(f)) f.blur(); } else this.pollWhileDisabled();
   }

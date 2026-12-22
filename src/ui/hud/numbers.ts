@@ -30,6 +30,7 @@ export class Numbers implements HudPart {
     if (prev && amount > 0) { prev.sum += amount; prev.t = Math.min(prev.t, 0.12); setText(prev.el, label(prev.sum)); return; } const n = make(amount); n.key = key; n.sum = amount; n.dot = dot;
   }
   event(e: SimEvent, f: HudFrame) {
+    if (f.busy) return;
     if (e.type === 'synergy') { const d = Synergies.find(e.id); this.spawn('syn', e.name, e.x, 2.9, e.z, 1, 1.7, ELEMENT_COLOR[d?.element ?? 'arcane']); return; }
     if (e.type === 'parry') { this.spawn('word parry', 'Pariert', e.x, 1.2, e.z, 1.15, 1); return; }
     if (!this.ui.app.settings.damageNumbers) return; const a = 'dstId' in e ? f.byId.get(e.dstId) : undefined; if (!a) return;
@@ -47,7 +48,7 @@ export class Numbers implements HudPart {
     const { o } = this;
     for (const big of [true, false]) for (const n of this.pool) {
       if (!n || n.big !== big || n.t >= n.life) continue; n.t += f.dt; if (n.t >= n.life) { setStyle(n.el, 'display', 'none'); continue; }
-      const p = this.ui.render.worldToScreen(n.x, n.y, n.z), q = n.t / n.life, rise = (1 - (1 - q) ** 3) * this.rem * (big ? 1 : 1.5); o.x = p.x + (big ? 0 : n.dx * (0.8 + q * 0.35)); o.y = p.y - rise + n.h / 2;
+      const p = f.cam.at(n.x, n.y, n.z), q = n.t / n.life, rise = (1 - (1 - q) ** 3) * this.rem * (big ? 1 : 1.5); o.x = p.x + (big ? 0 : n.dx * (0.8 + q * 0.35)); o.y = p.y - rise + n.h / 2;
       const free = f.space.fit(o, n.w, n.h, big ? 1e4 : this.rem * 4, true); if (big) f.space.claim(o.x, o.y, n.w, n.h);
       // kurz und weich eintreten, ohne nachzuschwingen
       const pop = n.t < 0.12 && !this.ui.app.settings.reducedMotion ? 1.25 - (n.t / 0.12) * 0.25 : 1, a = Math.min(1, n.t / 0.06 + 0.4) * (q > 0.68 ? (1 - q) / 0.32 : 1);
