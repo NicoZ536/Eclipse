@@ -6,9 +6,10 @@ import { World } from '../src/sim/World';
 import { Abilities, Classes, Regions } from '../src/sim/registry';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { buildSetup } from '../src/meta/setup';
-import { dangersFor, safeSpot, threatAt } from '../src/sim/ai/danger';
+import { dangersFor, projectileThreat, safeSpot, threatAt } from '../src/sim/ai/danger';
 import { currentOrder } from '../src/sim/ai/orders';
 import { navOf } from '../src/sim/ai/nav';
+import { gearCurve } from '../src/sim/ai';
 import { angleTo, dist } from '../src/core/math';
 import { spec } from './helpers';
 
@@ -32,8 +33,11 @@ export function drive(w: World, p: Actor, o: BotOpts = {}) {
   if (!hit) b.sawAt = undefined;
   else { if (b.sawAt === undefined) { b.sawAt = now; b.skip = roll(b) > (o.alert ?? 0.8); }
     if (now - b.sawAt >= (o.react ?? 0.28) && !b.skip) { const s = safeSpot(w, p, list, t ?? undefined, 1.4); if (s) { go(s.x, s.z, 0); if (hit.in < 0.32 && hit.in > 0 && dist(p.x, p.z, s.x, s.z) / 5 > hit.in) inp.buttons |= BTN.dodge; return; } } }
+  if (p.stamina > 50 && w.state.tick % 20 === p.id % 20 && roll(b) < 0.5) { const side = projectileThreat(w, p, 0.35); if (side !== null) { inp.mx = Math.sin(side); inp.mz = Math.cos(side); inp.buttons |= BTN.dodge; return; } }
   const ord = o.orders === false ? null : currentOrder(w); let bound = false;
-  if (ord && (ord.kind === 'hold' || ord.kind === 'safe')) { const pt = ord.points.filter((q) => !q.done).sort((x, y) => dist(p.x, p.z, x.x, x.z) - dist(p.x, p.z, y.x, y.z))[0]; if (pt) { go(pt.x, pt.z, pt.r * 0.35); bound = true; } }
+  if (ord?.kind === 'near') { const q = w.players.find((h) => h !== p && w.isAlive(h) && h.id < p.id); if (q && dist(p.x, p.z, q.x, q.z) > ord.r * 0.6) { go(q.x, q.z, 1); return; } }
+  if (ord && (ord.kind === 'hold' || ord.kind === 'safe')) { const pt = ord.points.filter((q) => !q.done).filter((q, i, l) => ord.kind === 'safe' || l.length < 2 || !w.players.some((h) => h !== p && w.isAlive(h) && h.id < p.id && dist(h.x, h.z, q.x, q.z) <= dist(h.x, h.z, l[1 - i]!.x, l[1 - i]!.z)))
+    .sort((x, y) => dist(p.x, p.z, x.x, x.z) - dist(p.x, p.z, y.x, y.z))[0]; if (pt) { go(pt.x, pt.z, pt.r * 0.35); bound = true; if (dist(p.x, p.z, pt.x, pt.z) > pt.r * 0.8) return; } }
   // Partner aufheben, wenn kein Gegner direkt daneben steht
   const down = w.heroes.find((h) => h.kind === 'player' && h !== p && h.downed && !h.dead); if (!bound && down) { go(down.x, down.z, 1.6); if (dist(p.x, p.z, down.x, down.z) < 2) inp.buttons |= BTN.interact; return; }
   if (!t) return; const gap = dist(p.x, p.z, t.x, t.z) - t.radius; if (!bound) { if (gap > reach * 0.85) go(t.x, t.z, 0); else if (reach > 5 && gap < 4) { inp.mx = -Math.sin(angleTo(p.x, p.z, t.x, t.z)); inp.mz = -Math.cos(angleTo(p.x, p.z, t.x, t.z)); } }
@@ -51,15 +55,16 @@ export function arenaWorld(o: { region?: RegionId; seed?: number; r?: number; di
   w.map.solid.fill(1); w.map.props.length = 0; w.state.gates.length = 0; w.state.interactables.length = 0; for (let z = 0; z < w.map.h; z++) for (let x = 0; x < w.map.w; x++) if (Math.hypot(x + 0.5 - cx, z + 0.5 - cz) <= r) w.map.solid[z * w.map.w + x] = 0;
   w.map.arena = { x: cx, z: cz, r }; w.map.spawn = { x: cx, z: cz + r * 0.7, facing: Math.PI }; return w;
 }
-export function hero(w: World, cls: ClassId, level: number, boost = 1) { const c = newCharacter('Bot', cls); c.level = level; const s = buildSetup(newProfile(), c); s.stats.power *= boost; s.stats.maxHp *= boost; return w.addPlayer(s); }
+/** Held mit üblicher Ausrüstung seiner Stufe (als Faktor auf Kraft und Leben); `boost` weicht davon ab */
+export function hero(w: World, cls: ClassId, level: number, gear = 1) { const boost = gear * gearCurve(level); const c = newCharacter('Bot', cls); c.level = level; const s = buildSetup(newProfile(), c); s.stats.power *= boost; s.stats.maxHp *= boost; return w.addPlayer(s); }
 
 export interface FightResult { won: boolean; time: number; downs: number; events: SimEvent[]; w: World; phases: number[]; damageShare: number; casts: Map<string, number> }
-export interface FightOpts extends BotOpts { region?: RegionId; cls?: ClassId; cls2?: ClassId; companion?: CompanionId | null; level?: number; foes?: EnemyId[]; boss?: boolean; max?: number; difficulty?: DifficultyId; boost?: number; keep?: boolean }
+export interface FightOpts extends BotOpts { region?: RegionId; cls?: ClassId; cls2?: ClassId; companion?: CompanionId | null; level?: number; foes?: EnemyId[]; boss?: boolean; max?: number; difficulty?: DifficultyId; boost?: number; keep?: boolean; /** Arenaradius; echte Bossarenen haben 17 */ r?: number }
 /** Simulierter Kampf bis zum Sieg, zur Niederlage oder zum Zeitlimit. */
 export function fight(o: FightOpts): FightResult {
-  const region = o.region ?? 'valtheris', level = o.level ?? Regions.get(region).level, w = arenaWorld({ region, seed: o.seed, difficulty: o.difficulty }), p = hero(w, o.cls ?? 'guardian', level, o.boost), p2 = o.cls2 ? hero(w, o.cls2, level, o.boost) : null;
+  const region = o.region ?? 'valtheris', level = o.level ?? Regions.get(region).level, w = arenaWorld({ region, seed: o.seed, difficulty: o.difficulty, r: o.r ?? (o.boss ? 17 : 14) }), p = hero(w, o.cls ?? 'guardian', level, o.boost), p2 = o.cls2 ? hero(w, o.cls2, level, o.boost) : null;
   if (o.companion !== null && !p2) w.addCompanion(p.id, o.companion ?? 'c_guardian', level); const a = w.map.arena!, foes: Actor[] = [];
-  if (o.boss) foes.push(w.spawnEnemy(Regions.get(region).boss!, a.x, a.z - 4, { level, roomId: 0 })); (o.foes ?? []).forEach((id, i, l) => { const an = Math.PI + (i / l.length - 0.5) * 2; const e = w.spawnEnemy(id, a.x + Math.sin(an) * 7, a.z + Math.cos(an) * 7, { level, roomId: 0 }); foes.push(e); });
+  if (o.boss) foes.push(w.spawnEnemy(Regions.get(region).boss!, a.x, a.z - 4, { level, roomId: 0 })); if (foes[0]) w.state.run.bossId = foes[0].id; (o.foes ?? []).forEach((id, i, l) => { const an = Math.PI + (i / l.length - 0.5) * 2; const e = w.spawnEnemy(id, a.x + Math.sin(an) * 7, a.z + Math.cos(an) * 7, { level, roomId: 0 }); foes.push(e); });
   const events: SimEvent[] = [], casts = new Map<string, number>(), phases: number[] = []; let byComp = 0, all = 0, t = 0;
   for (; t < (o.max ?? 420) && w.state.run.phase === 'active' && foes.some((f) => !f.dead); t += 1 / 60) {
     drive(w, p, o); if (p2) drive(w, p2, { ...o, seed: (o.seed ?? 1) + 50 }); w.step();

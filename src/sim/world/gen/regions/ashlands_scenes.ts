@@ -1,7 +1,7 @@
 /** Geländeformen und Szenen der Aschelande. Vorn (+z) liegt immer die Raummitte. */
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
-import { GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
+import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
 import type { GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
 import { landmark } from './shared';
@@ -11,7 +11,6 @@ const around = (r: GenRoom, ang: number, d: number): Pt => ({ x: r.x + Math.sin(
 const sdRing = (at: Pt, r: number, half: number): Sdf => (x, z) => Math.abs(Math.hypot(x - at.x, z - at.z) - r) - half;
 
 // ------------------------------------------------------------ Umland
-
 
 /** Lavastrom: fließt vom Krater fort, umgeht Räume und kreuzt Wege möglichst kurz. */
 export function lavaStream(c: MapCanvas, p: Plan, ang: number, half: number) {
@@ -71,16 +70,6 @@ export function emberShore(c: MapCanvas) {
   }
 }
 
-/** Ringstufen um den Krater: Basaltbänder queren die Räume als Bögen, dazwischen festgetretene Asche. */
-export function terraces(c: MapCanvas, p: Plan) {
-  const b = p.boss;
-  for (let i = 0; i < c.ground.length; i++) {
-    if (c.solid[i] || c.ground[i] !== G.ash || c.owner[i] === b.id + 1) continue;
-    const x = i % c.w, z = (i / c.w) | 0, t = (dist(x, z, b.x, b.z) + (c.noise(x, z, 26, 44) - 0.5) * 16) % 15;
-    if (c.owner[i] && p.rooms[c.owner[i]! - 1]!.r > 9 && t < 2.8 && c.noise(x, z, 5, 47) > 0.36) c.ground[i] = G.stone; else if (c.noise(x, z, 7, 22) > 0.76) c.ground[i] = G.dirt;
-  }
-}
-
 /** Widerschein der Lavaflächen entlang begehbarer Ufer. */
 export function lavaGlow(c: MapCanvas, max: number) {
   let n = 0;
@@ -107,24 +96,20 @@ export function lavaRelics(c: MapCanvas) {
 
 /** Lavaspalte, die vom Rand her in den Raum greift; außen speist sie ein Lavabecken. */
 export function fissure(x: RoomCtx, ang: number, tilt = 0, reach = 0.56, half = 1.5) {
-  const r = x.room, from = r.r * reach, mid = around(r, ang, (from + r.r + 3) / 2), len = (r.r + 3 - from) / 2, pool = around(r, ang, r.r + 4);
-  x.c.tint(sdCircle(pool.x, pool.z, 5.5), pool, 8, SOLID.lava, 1.2);
+  const r = x.room, from = r.r * reach, mid = around(r, ang, (from + r.r + 3) / 2), len = (r.r + 3 - from) / 2, pool = around(r, ang, r.r + 5);
+  basin(x.c, pool, 6.5, SOLID.lava);
   x.c.block(sdEllipse(mid.x, mid.z, half, len, ang + tilt), mid, len + 2, SOLID.lava, 0.35);
 }
 
 /** Runder Raum wird zur gemauerten Halle: gerade Wände mit gekappten Ecken, Zugänge bleiben breit. */
 export function hall(x: RoomCtx, ground: number, rot = x.exits[0]!): number {
-  const { c, room: r } = x, half = r.r * 0.86, box = sdBox(r.x, r.z, half, half, rot, r.r * 0.36), reach = r.r + 5;
-  const gates = x.plan.links.filter((l) => l.a === r || l.b === r).flatMap((l) => l.pts.filter((q) => dist(q.x, q.z, r.x, r.z) < reach + 4).map((q) => ({ ...q, h: l.width / 2 + 0.2 })));
+  const { c, room: r } = x, half = r.r * 0.9, box = sdBox(r.x, r.z, half, half, rot, r.r * 0.36), reach = r.r + 5;
+  const gates = x.plan.links.filter((l) => l.a === r || l.b === r).flatMap((l) => l.pts.filter((q) => dist(q.x, q.z, r.x, r.z) < reach + 4).map((q) => ({ ...q, h: Math.max(2.2, l.width / 2 - 0.4) })));
   c.carve(box, r, reach, ground, 0, r.id + 1);
   const outside: Sdf = (px, pz) => { const d = Math.max(0.01 - box(px, pz), Math.hypot(px - r.x, pz - r.z) - r.r - 3); return d > 0 ? d : gates.reduce((m, q) => Math.max(m, q.h - Math.hypot(px - q.x, pz - q.z)), d); };
-  c.block(outside, r, reach, SOLID.ruin); c.paint(box, r, reach, ground);
+  // Hinten und seitlich steht die Festungsmauer, vorn sind nur Grundmauern geblieben
+  c.block(outside, r, reach, SOLID.ruin); c.tint((px, pz) => Math.max(outside(px, pz), (px - r.x + pz - r.z) * 0.7071 - r.r * 0.3), r, reach, SOLID.wall); c.paint(box, r, reach, ground);
   return half;
-}
-
-/** Umlaufendes Plattenband in der Halle, parallel zu den Wänden */
-export function floorFrame(x: RoomCtx, half: number, rot = x.exits[0]!) {
-  const r = x.room, box = sdBox(r.x, r.z, half, half, rot, r.r * 0.3); x.c.paint((px, pz) => Math.abs(box(px, pz) + 0.8) - 0.6, r, r.r + 2, G.tile);
 }
 
 /** Gerader Gusskanal, der radial aus der Hallenwand läuft. */
@@ -138,16 +123,9 @@ export function crescent(x: RoomCtx, ang: number, span: number) {
   x.c.tint(sdRing(r, r.r + 3, 3.5), r, r.r + 9, SOLID.lava, 1); x.c.block(arc, r, r.r + 4, SOLID.lava, 0.4);
 }
 
-/** Sonnenzeichen im Boden: Scheibe, Ring und Strahlen. */
-export function sunFloor(x: RoomCtx, disc: number, ring: number, rays: number, off = 0) {
-  const { c, room: r } = x, len = (ring - disc) / 2 - 0.6;
-  c.paint(sdRing(r, ring, 0.75), r, ring + 2, G.tile); c.paint(sdCircle(r.x, r.z, disc), r, disc + 1, G.tile);
-  for (let i = 0; i < rays; i++) { const a = off + (i / rays) * TAU, p = around(r, a, (disc + ring) / 2); c.paint(sdBox(p.x, p.z, 0.6, len, a), p, len + 2, G.stone); }
-}
-
-/** Nischen der Kraterarena: gleichmäßig verteilt, Zugänge ausgespart. */
+/** Nischen der Kraterarena in ungleichen Abständen, hinten dichter; Zugänge ausgespart. */
 export function niches(x: RoomCtx): number[] {
-  return Array.from({ length: 10 }, (_, i) => wrapAngle(x.exits[0]! + ((i + 0.5) / 10) * TAU)).filter((a) => x.exits.every((e) => Math.abs(wrapAngle(e - a)) > 0.5));
+  return [-1.75, -0.98, -0.3, 0.42, 1.12, 1.85, 2.75].map((a) => wrapAngle(BACK + a)).filter((a) => x.exits.every((e) => Math.abs(wrapAngle(e - a)) > 0.5));
 }
 
 export { bestAxis, lining, place, wilds } from './shared';
@@ -184,30 +162,31 @@ export function field(x: RoomCtx, rot: number, sx: number, sz: number, from: num
   }
 }
 /** Fliehende, die die Asche einholte: ein Strom Erstarrter, alle blicken fort vom Krater */
-export const fleeing = (x: RoomCtx, away: number, from = 0.45) => field(x, away, 2.3, 2.3, from, 0.45, (s, lx, lz) => {
+export const fleeing = (x: RoomCtx, away: number, from = 0.62) => field(x, away, 2.3, 2.3, from, 0.45, (s, lx, lz) => {
   if (s.rng.chance(0.34)) return;
   const kind = s.rng.weighted<PropKind>([{ w: 7, v: 'statue' }, { w: 3, v: 'statue_broken' }, { w: 1, v: 'crate' }, { w: 1, v: 'urn' }]);
   s.put(kind, lx, lz, s.rng.range(-0.25, 0.25), { scale: kind === 'crate' || kind === 'urn' ? 1 : s.rng.range(0.6, 0.8) });
 });
-/** Klingengräber im strengen Raster: jede Waffe steht für den, der sie nicht mehr trägt */
-export const bladeField = (x: RoomCtx) => field(x, x.exits[0]!, 2.6, 2.9, 0.46, 0, (s, lx, lz, i, j) => {
+/** Klingengräber in Reihen, denen Stücke fehlen: jede Waffe steht für den, der sie nicht mehr trägt */
+export const bladeField = (x: RoomCtx) => field(x, x.exits[0]!, 2.6, 2.9, 0.62, 0.22, (s, lx, lz, i, j) => {
+  if (s.rng.chance(0.16)) return;
   const rack = (i + j * 2) % 5 === 0; s.put(rack ? 'weapon_rack' : 'gravestone', lx, lz); if (!rack && (i * 3 + j) % 7 === 0) s.put('candles', lx, lz + 0.8);
 });
 /** Brandwald: verkohlte Stämme, dichter zum Rand hin */
 export const burntWood = (x: RoomCtx) => field(x, 0, 2.7, 2.7, 0.56, 0.7, (s, lx, lz) => { if (s.rng.chance(Math.hypot(lx, lz) / x.room.r - 0.2)) s.put(s.rng.chance(0.85) ? 'charred_tree' : 'stump', lx, lz, 0, { scale: s.rng.range(0.9, 1.5) }); });
 /** Aufgebrochenes Schlotfeld: jeder dritte Kegel atmet noch */
 export const ventField = (x: RoomCtx) => field(x, 0.4, 3.4, 3.4, 0.55, 0.6, (s, lx, lz, i, j) => {
-  if (s.rng.chance(0.3)) return; const live = (i + j * 2) % 3 === 0, p = s.w(lx, lz); if (live) s.c.paint(sdCircle(p.x, p.z, 1.7), p, 3, G.ember, 0.6);
-  s.put(live ? 'lava_vent' : s.rng.pick<PropKind>(['rock', 'rock', 'obsidian']), lx, lz, 0, { scale: s.rng.range(0.7, 1.1) });
+  if (s.rng.chance(0.3)) return; const live = (i + j * 2) % 3 === 0, p = s.w(lx, lz);
+  const put = s.put(live ? 'lava_vent' : s.rng.pick<PropKind>(['rock', 'rock', 'obsidian']), lx, lz, 0, { scale: s.rng.range(0.7, 1.1) }); if (put && live) s.c.paint(sdCircle(p.x, p.z, 1.3), p, 3, G.ember, 0.6);
 });
 /** Schlotgruppe mit aufgeworfenem Gestein */
 export const vents = (s: Stage) => {
-  s.paint(3.4, G.ember, 1.4, 0, -0.8); s.put('lava_vent', 0, -1.2, 0, { scale: 1.3 }); s.put('lava_vent', -2.1, 0.2, 0, { scale: 0.8 }); s.put('lava_vent', 1.9, -0.1, 0, { scale: 0.7 });
+  s.paint(2.6, G.ember, 1.2, 0, -1.6); s.put('lava_vent', 0, -1.2, 0, { scale: 1.3 }); s.put('lava_vent', -2.1, 0.2, 0, { scale: 0.8 }); s.put('lava_vent', 1.9, -0.1, 0, { scale: 0.7 });
   s.put('rock_large', -2.6, -2.6); s.put('rock', 1.7, -2.7); s.put('rock', 3.1, -1.4); s.put('obsidian', 0.3, -3.4, 0, { scale: 1.2 });
 };
 /** Obsidianfächer: im Aufspritzen erstarrte Glut */
 export const obsidianFan = (s: Stage) => {
-  s.paint(3.8, G.stone, 1.2); for (let i = -3; i <= 3; i++) { const a = i * 0.42; s.put('obsidian', Math.sin(a) * 3.4, -3.2 + Math.cos(a) * 2.4, a, { scale: 1.45 - Math.abs(i) * 0.2 }); }
+  s.paint(3.4, G.dirt, 1.4, 0, -1.4); for (let i = -3; i <= 3; i++) { const a = i * 0.42; s.put('obsidian', Math.sin(a) * 3.4, -3.2 + Math.cos(a) * 2.4, a, { scale: 1.45 - Math.abs(i) * 0.2 }); }
   s.put('obsidian', 0, -2.6, 0, { scale: 1.6 }); s.put('bones', 0.9, 0.9);
 };
 /** Ankerstelle der Sonnenkette mit Gebetsresten */
@@ -221,7 +200,7 @@ export const burntHouse = (s: Stage) => {
 };
 /** Feuerstelle der Ascheschamanen */
 export const shamanFire = (s: Stage) => {
-  s.paint(2.8, G.ember, 0.8); s.put('brazier', 0, -0.4, 0, { scale: 1.2 }); s.ring('skull_pile', 5, 2.3, { from: 1.4, to: 4.9 }); s.put('rune_stone', -2.9, -2, 0.5); s.put('rune_stone', 2.9, -2, -0.5); s.put('banner_torn', 0, -3.1); s.put('bones', 1.3, 1); s.put('cage', 3.4, 0, -0.6);
+  s.paint(3, G.dirt, 1.2, 0, -0.6); s.paint(1.3, G.ember, 0.4, 0, -0.4); s.put('brazier', 0, -0.4, 0, { scale: 1.2 }); s.ring('skull_pile', 5, 2.3, { from: 1.4, to: 4.9 }); s.put('rune_stone', -2.9, -2, 0.5); s.put('rune_stone', 2.9, -2, -0.5); s.put('banner_torn', 0, -3.1); s.put('bones', 1.3, 1); s.put('cage', 3.4, 0, -0.6);
 };
 /** Verkohltes Wäldchen, ein Stamm liegt quer */
 export const charredGrove = (s: Stage) => {
@@ -244,8 +223,8 @@ export const chainGang = (s: Stage) => {
 export const ribShelter = (s: Stage) => {
   landmark(s, 'giant_ribs', -1.6, 1, { scale: 1.8 }); landmark(s, 'tent', 0, 1.3, { lx: -3.3, rot: 0.5 }); s.put('crate', 1.8, 0.9, 0.3); s.put('barrel', 2.7, 0.4); s.put('lantern', -1.3, 1); s.put('bones', 0.2, -0.2);
 };
-/** Gussgrube: Formen in Reih und Glied, die letzte Schmelze blieb darin */
+/** Gussgrube: eine lange Form, die letzte Schmelze blieb darin */
 export const mouldPit = (s: Stage) => {
-  slab(s, 3.6, 2.8, G.tile, -1.4); for (const i of [-1, 0, 1]) { const p = s.w(i * 2.2, -1.6); s.c.paint(sdBox(p.x, p.z, 0.6, 1.7, s.rot), p, 4, G.ember); }
+  slab(s, 3.6, 2.8, G.tile, -1.4); { const p = s.w(0, -1.9); s.c.paint(sdBox(p.x, p.z, 2.4, 1, s.rot, 0.6), p, 5, G.ember); }
   s.put('chain_pillar', -3.6, -2.6); s.put('chain_pillar', 3.6, -2.6); s.put('crate', -1.1, -3.4); s.put('crate', 1.1, -3.4); s.put('barrel', 3.2, 0.4); s.c.light(s.x, s.z, '#ff6a22', 10, 8, 0.6, 0.2);
 };

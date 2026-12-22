@@ -65,7 +65,7 @@ export function tryCast(w: World, a: Actor, id: string, aimX: number, aimZ: numb
   setAction(a, d.id, d.windup * sp, d.active * sp, d.recover * sp, d.anim, aim);
   const act = a.action!; act.aimX = aimX; act.aimZ = aimZ; act.targetId = targetId;
   if (a.kind === 'player') a.facing = aim;
-  a.mem.lunge = d.lunge ? { left: a.kind === 'player' ? lunge : Infinity, speed: Math.max(lunge, d.lunge) / Math.max(0.05, act.active), targetId: assisted } satisfies Lunge : undefined;
+  a.mem.lunge = d.lunge ? { left: lunge, speed: Math.max(lunge, d.lunge) / Math.max(0.05, act.active), targetId: assisted } satisfies Lunge : undefined;
   a.mem.armored = !!d.armored; a.mem.cost = { id: d.id, energy, ult }; a.guarding = false;
   const c = ctx(w, a, d, act); d.onStart?.(c); w.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'windup' });
   runEffects(w, a, 'onCast', { ability: d });
@@ -208,8 +208,8 @@ function move(w: World, a: Actor, dt: number) {
   } else if (act?.phase === 'active' && d?.lunge) {
     const l = a.mem.lunge as Lunge | undefined, step = l && !rooted ? Math.min(l.left, l.speed * tempo(w, a) * dt) : 0; if (l) l.left -= step;
     a.vx = (Math.sin(act.aim) * step) / dt; a.vz = (Math.cos(act.aim) * step) / dt;
-  } else if (act?.phase === 'recover' && a.mem.lunge?.targetId) {
-    a.mem.lunge = undefined; a.vx = tx; a.vz = tz; // am Ziel stehen bleiben, statt in es hineinzurutschen
+  } else if (act?.phase === 'recover' && a.mem.lunge && (a.mem.lunge.targetId || a.kind !== 'player')) {
+    a.mem.lunge = undefined; a.vx = tx; a.vz = tz; // am Ziel stehen bleiben, statt hineinzurutschen; Gegner nie weiter als angekündigt
   } else if (act?.phase === 'active') { a.vx = tx; a.vz = tz; }
   else { const s = 1 - Math.exp(-(a.kind === 'player' ? 18 : 9) * dt); a.vx += (tx - a.vx) * s; a.vz += (tz - a.vz) * s; }
 

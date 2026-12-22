@@ -1,5 +1,6 @@
 /**
  * Entwicklerwerkzeug: viele Ansichten in vielen Größen mit einem Browserstart fotografieren.
+ * Standard ist ohne 3D-Bild (Software-GL braucht dafür je Aufnahme 20–40 s statt 5 s). WORLD=1 zeichnet die Welt mit, QUALITY=high in voller Güte.
  * node src/ui/dev/shots.mjs <zielordner> <szenario,szenario|alle> [größe,größe|alle] – Szenarien stehen in scenes.mjs.
  */
 import { chromium } from '@playwright/test';
@@ -13,13 +14,15 @@ let bad = 0;
 for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
   const [width, height, touch] = SIZES[sz];
   for (const name of want === 'alle' ? Object.keys(SCENES) : want.split(',')) {
-    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: +(process.env.DPR ?? (touch ? 1.5 : 1)) }), page = await ctx.newPage(), errors = [];
+    const t0 = Date.now(), ctx = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: +(process.env.DPR ?? (touch ? 1.5 : 1)) }), page = await ctx.newPage(), errors = [];
     page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     try {
+      if (!process.env.WORLD) await page.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });
       await page.goto(url); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
+      await page.evaluate((q) => window.__app.updateSettings((s) => { s.quality = q; }), process.env.QUALITY ?? 'low');
       await SCENES[name](page, { width, height, touch: !!touch }); await page.waitForTimeout(350);
       const over = await page.evaluate(() => [...document.querySelectorAll('#ui *')].filter((e) => { const r = e.getBoundingClientRect(); return e.matches('button,h1,h2,h3,p,input') && r.width && !e.closest('.scroll,.tabs,.floaters,.plates') && getComputedStyle(e).visibility !== 'hidden' && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1 || r.top < -1); }).slice(0, 4).map((e) => e.className + '|' + e.textContent.slice(0, 24)));
-      await page.screenshot({ path: `${dir}/${name}-${sz}.png` }); if (over.length) console.log(name, sz, 'ragt hinaus:', over.join(' ; '));
+      await page.screenshot({ path: `${dir}/${name}-${sz}.png` }); console.log(`${name}-${sz} ${((Date.now() - t0) / 1000).toFixed(1)} s`); if (over.length) console.log(name, sz, 'ragt hinaus:', over.join(' ; '));
     } catch (e) { errors.push(String(e.message).slice(0, 300)); }
     if (errors.length) { bad++; console.log(name, sz, 'FEHLER', errors.slice(0, 3).join(' | ')); } await ctx.close();
   }

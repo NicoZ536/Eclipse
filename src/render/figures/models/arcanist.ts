@@ -1,3 +1,79 @@
-/** Arkanist: drei Fokusse, Rüstungsstufen 0–5. */
+/**
+ * Arkanistin (Klasse „Arkanist“): schlanke Säule in Mitternachtsblau mit hohem, ungleichem Flügelkragen, silbernem Haar bis zur Hüfte,
+ * Schleppe in Spielerfarbe und schwebenden Runentafeln. Drei Fokusse, Rüstungsstufen 0–5.
+ */
+import * as THREE from 'three';
+import type { FigureLook } from '../../../contracts/sim';
+import type { StyleId } from '../anim/clips';
+import { bipedRig, body, type V3 } from '../core/rig';
+import { Sculpt, type Paint } from '../core/sculpt';
+import type { ExtraCtx, FigureModel } from '../model';
+import { arm, boot, fist, glow, leg, skin, tinted, torso } from '../parts/body';
+import { belt, cape, capeChains, skirt, skirtChains } from '../parts/gear';
+import { MOON, arcStaff, bellSleeve, moonCradle, pelerine, runeDisc, runeSlab, shardCrystal, sleeveChains } from './arcanist_gear';
+import { hairChains, moonHead, wingCollar } from './arcanist_head';
 import type { Builder } from './index';
-export const ARCANIST: Record<string, Builder> = {};
+import { dark, goldTrim, jerkin } from './shade_gear';
+import { keepUpright, panel, panelChains, rune } from './shade_panels';
+
+const PI = Math.PI;
+/** Mitternachtsblau je Stufe: ausgewaschen → tief */
+const ROBE: [string, string][] = [['#5d6282', '#444963'], ['#545b85', '#3d4366'], ['#4b548a', '#353c69'], ['#465090', '#30386c'], ['#424b8f', '#2d346b'], ['#3f468e', '#2b3069']];
+const VIOLET_IN: [string, string][] = [['#6b6283', '#51496a'], ['#6c5d8e', '#4f436f'], ['#6b5798', '#4b3b74'], ['#6a529c', '#483677'], ['#694da0', '#46327a'], ['#6a4aa6', '#452e7e']];
+const qa = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), basis = new THREE.Matrix4();
+
+function arcanist(look: FigureLook, detail: number): FigureModel {
+  const t = look.armorTier, wt = look.weaponTier, w = look.weapon === 'runefocus' || look.weapon === 'crystal' ? look.weapon : 'staff', rig = bipedRig(body({ shW: 0.168, hipW: 0.095, legU: 0.475, legL: 0.465, neckH: 0.235, neck: 0.105, head: 0.226, armU: 0.285, armL: 0.27 }));
+  const hip = rig.body.hipH, sh = rig.at('armL')[1], ny = rig.at('neck')[1];
+  // Tuch: Schleppe, enge Robe mit ausgestelltem Saum, Vorderbahn, ungleiche Ärmel, Haar
+  const train = { y0: ny - 0.13, y1: 0.05, w0: 0.15, w1: [0.2, 0.23, 0.26, 0.29, 0.33, 0.37][t]!, z0: -0.13, z1: [-0.34, -0.42, -0.5, -0.56, -0.64, -0.74][t]!, cols: 3, segs: 5 }, back = rig.bone('x_back', 'chest', [0, train.y0, train.z0]), cn = capeChains(rig, { ...train, parent: 'x_back', stiff: 0.05 });
+  const robeShape = { y0: hip + 0.13, y1: 0.05, r0: [0.122, 0.1] as [number, number], r1: [0.255, 0.27] as [number, number], n: 8, segs: 4, az: [0.26, 2 * PI - 0.26] as [number, number] }, rn = skirtChains(rig, { ...robeShape, stiff: 0.13 });
+  const front = panelChains(rig, 'fp', 'hips', [[[0, hip + 0.13, 0.104], [0, hip - 0.2, 0.128], [0, hip - 0.55, 0.16], [0, 0.14, 0.23]]], 4, { out: [0, 0, 1], stiff: 0.13 });
+  sleeveChains(rig, 1.25 + t * 0.07, 0.6); const hair = hairChains(rig, 0.9 + t * 0.06);
+  // schwebende Teile
+  const nRunes = [2, 3, 3, 4, 5, 6][t]!, runes = Array.from({ length: nRunes }, (_, i) => rig.bone('x_rune' + i, 'chest', [0.6 * Math.cos((i / nRunes) * 2 * PI), sh + 0.1, 0.6 * Math.sin((i / nRunes) * 2 * PI)]));
+  const moon = t >= 4 ? rig.bone('x_moon', 'chest', [0, sh + 0.1, -0.06]) : -1, wl = rig.at('wpnL'), foc: number[] = [];
+  if (w === 'runefocus') foc.push(rig.bone('x_core', 'wpnL', [wl[0], wl[1] + 0.22, wl[2] + 0.04]), rig.bone('x_ring', 'wpnL', [wl[0], wl[1] + 0.22, wl[2] + 0.04]));
+  if (w === 'crystal') { foc.push(rig.bone('x_core', 'wpnL', [wl[0], wl[1] + 0.3, wl[2] + 0.03])); for (let i = 0; i < 3 + (wt >= 3 ? 2 : 0); i++) foc.push(rig.bone('x_bit' + i, 'wpnL', [wl[0], wl[1] + 0.3, wl[2] + 0.03])); }
+
+  const s = new Sculpt(rig, detail), robe = dark(...ROBE[t]!), lining = dark(...VIOLET_IN[t]!), coat = tinted('#b0b0bc', '#7c7c88'), gold = goldTrim(t), tr: Paint = t ? gold : dark('#8b88a0'), band: Paint = t ? { c: gold.c, rough: 0.6 } : dark('#8b88a0'), gl = glow(MOON[t]!, 0.85), flesh = skin('#e8cfbd', '#d6b8a6', { stipple: false, raw: true, noise: 0.03, glow: 0.3 }), silver: Paint = { c: '#d3d6e2', c2: '#a3a9c4', raw: true, noise: 0.08 };
+
+  torso(s, robe, { chest: 0.96, waist: 0.84, depth: 0.95, bust: 0.5 }); jerkin(s, robe, lining, tr, { top: 0.72 });
+  s.both((side) => { arm(s, robe, { r: 0.86, from: 0.1, to: 0.56 }); arm(s, side > 0 ? lining : robe, { r: 0.9, from: 0.5 }); fist(s, flesh, { size: 0.9, open: w === 'staff' && side < 0 ? 0 : 1 }); leg(s, robe, { r: 0.78 }); boot(s, dark('#4a4668'), { sole: dark('#2c2840'), shaft: 0.16, size: 0.92, toe: 0.25 }); bellSleeve(s, robe, { hem: band, len: side > 0 ? 1.25 + t * 0.07 : 0.6 }); });
+  skirt(s, rn, robe, { ...robeShape, hem: band, edge: band, folds: 1.1, foldN: 8, nu: 19, nv: 7, wear: t ? 0.02 : 0.09, bulge: -0.26 });
+  const fp = panel(s, front, lining, { w: (v) => 0.05 + 0.055 * v * v + 0.01, nu: 4, nv: 9, folds: 0.005, foldN: 1.5, hem: band, hemW: 0.05, wear: t ? 0 : 0.08 });
+  if (t >= 2) for (let i = 0; i < 3; i++) rune(s, fp.f, i + 1, 0.5, 0.42 + i * 0.17, 0.24, 0.045, { c: gold.c, rough: 0.5 }, { skin: fp.skin, from: fp.from, w: 0.012 });
+  belt(s, tr, { r: [0.128, 0.106], h: 0.02, y: hip + 0.14 });
+  cape(s, cn, coat, { ...train, hem: band, edge: band, folds: 1.35, wear: t ? 0.02 : 0.13, nu: 11, nv: 9, wrap: 0.06 });
+  // Schultern: knapper Mantel in Spielerfarbe, links mit ausgezogener Spitze; darüber der Flügelkragen
+  pelerine(s, coat, { y0: ny + 0.015, drop: 0.2 + t * 0.008, w: 1.2, wing: 0.02 + t * 0.02, hem: band, ph: 0.4, ...(t >= 3 ? { over: { paint: robe, hem: band, to: 0.5 } } : {}) });
+  wingCollar(s, robe, coat, tr, { h: [0.32, 0.42, 0.52, 0.56, 0.6, 0.66][t]!, ...(t >= 4 ? { tips: tr } : {}) });
+  s.gem([0, ny - 0.06, 0.135], 0.028 + t * 0.002, 0.04, t ? gl : tr, { skin: 'chest', noOcc: true });
+  moonHead(s, hair, { skin: flesh, hair: silver, eyes: glow(MOON[Math.max(2, t)]!, 0.9), circlet: tr, stone: t ? gl : tr, tier: t });
+
+  runes.forEach((_, i) => runeSlab(s, 'x_rune' + i, i, tr, { ...gl, glow: 0.95 }, 0.95 + t * 0.03)); if (moon >= 0) moonCradle(s, 'x_moon', tr, gl, t >= 5 ? 0.56 : 0.48, t >= 5 ? 9 : 5);
+  let style: StyleId = 'focus', tip = 0.12; if (w === 'staff') { style = 'staff'; s.weapon('R', (k) => { tip = arcStaff(s, k, wt); }); } else if (w === 'runefocus') runeDisc(s, 'x_core', 'x_ring', wt); else shardCrystal(s, 'x_core', foc.slice(1).map((_, i) => 'x_bit' + i), wt);
+  const disc = w === 'runefocus', free = style === 'staff' ? 1 : -1;
+
+  const crown = rig.id('x_crown');
+  const extra = ({ S, P, t: T, clip, u, view }: ExtraCtx) => {
+    keepUpright(S, P, back, false); keepUpright(S, P, crown);
+    const c = S.p[2]!, off = clip === 'death' ? Math.max(0, 1 - u * 1.3) : 1, cast = clip.startsWith('cast') || clip === 'channel' || clip === 'summon' || clip.startsWith('attack') || clip === 'heavy' ? Math.max(0, 1 - Math.abs(u - 1.2) / 0.9) : 0;
+    // Tafeln schweben im Bogen über Rücken und freier Seite (gegenüber der Fokushand) und wenden ihr Zeichen dem Betrachter zu
+    vz.copy(view); vx.crossVectors(UP, vz).normalize(); vy.crossVectors(vz, vx); basis.makeBasis(vx, vy, vz);
+    runes.forEach((b, i) => {
+      const a = -0.9 + (i / (nRunes - 1) - 0.5) * 3.1 + 0.22 * Math.sin(T * 0.45 + i * 0.4), r = 0.64 - 0.08 * cast + (moon >= 0 ? 0.08 : 0);
+      S.p[b]!.set(c.x + free * Math.cos(a) * r, c.y + 0.2 + 0.12 * Math.sin(i * 2.4) + 0.05 * Math.sin(T * 1.5 + i * 2.1) + 0.22 * cast, c.z + Math.sin(a) * r - 0.02); S.q[b]!.setFromRotationMatrix(basis).multiply(qa.setFromAxisAngle(UP, 0.4 * Math.sin(T * 0.8 + i * 1.9))); S.s[b] = off * (1 + 0.25 * cast);
+    });
+    if (moon >= 0) { S.p[moon]!.y += 0.014 * Math.sin(T * 1.1); S.q[moon]!.multiply(qa.setFromAxisAngle(AX, 0.42 + 0.03 * Math.sin(T * 0.9))).multiply(qa.setFromAxisAngle(UP, 0.08 * Math.sin(T * 0.6))); S.s[moon] = off; }
+    foc.forEach((b, i) => {
+      const p = S.p[b]!, q = S.q[b]!; p.y += 0.018 * Math.sin(T * 1.9) + 0.05 * cast; S.s[b] = off * (1 + 0.18 * cast);
+      if (disc) q.multiply(qa.setFromAxisAngle(AX, 0.36)).multiply(qa.setFromAxisAngle(UP, (i ? -0.7 : 1.1) * T));
+      else if (!i) q.multiply(qa.setFromAxisAngle(UP, T * 0.9));
+      else { const a = T * 1.5 + (i / (foc.length - 1)) * 2 * PI, r = 0.15 + 0.05 * cast; p.x += Math.cos(a) * r; p.z += Math.sin(a) * r; p.y += 0.05 * Math.sin(T * 2.3 + i * 1.7); q.multiply(qa.setFromAxisAngle(UP, -T * 2 + i)); }
+    });
+  };
+  return { key: `arcanist|${w}|${t}|${wt}`, geometry: s.finish(), rig, style, height: 1.9, size: 1.1, wind: 3, tip: [0, 0, tip], extra, gait: { swing: 0.35, swingR: style === 'staff' ? 0.1 : 0.3, stride: 0.8, lift: 0.6, sway: 0.8, lean: 1.3 }, opts: { handL: 'up' },
+    stance: { hip: [0.03, -0.02, 0], hipR: [0, -0.14, 0.05], spine: [-0.02, 0.05, -0.05], chest: [-0.05, 0.05, -0.03], head: [0.06, 0.04, 0.05], ...(style === 'staff' ? { R: [-0.62, -0.4, 0.3] as V3, dR: [-0.1, 1, 0.08] as V3, L: [0.3, -0.5, 0.5] as V3, dL: [0.3, 0.1, 1] as V3 } : { R: [-0.3, -0.72, 0.3] as V3 }) } };
+}
+export const ARCANIST: Record<string, Builder> = { arcanist };

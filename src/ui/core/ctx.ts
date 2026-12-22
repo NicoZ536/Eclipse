@@ -17,7 +17,7 @@ export interface View {
 export interface Ui {
   readonly app: AppApi; readonly input: InputApi; readonly render: RenderApi; readonly audio: AudioApi; readonly root: HTMLElement;
   /** kleines Gerät (kurze Kante < 500 px) */ readonly phone: boolean; readonly portrait: boolean;
-  open(panel: PanelName, arg?: string): void; close(): void; closeAll(): void; readonly panel: PanelName | null;
+  open(panel: PanelName, arg?: string): void; close(): void; closeAll(): void; /** schließt einen Dialog ohne Bestätigung der Simulation */ dismissDialog(): void; readonly panel: PanelName | null;
   toast(text: string, tone?: Tone): void;
   confirm(spec: ConfirmSpec): Promise<boolean>;
   /** Führt eine Spielstand-Aktion aus und meldet das Ergebnis mit Ton und Text. */

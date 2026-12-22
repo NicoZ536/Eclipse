@@ -1,3 +1,4 @@
+/** Gemeinsame Prüfungen für Figurenmodelle: Geometrie, Gewichte, Dreiecksgrenzen, alle Clips. */
 import { describe, expect, it } from 'vitest';
 import type { AnimClip, EnemyId } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';
@@ -28,7 +29,8 @@ function animate(id: string, l: ReturnType<typeof look> | null) {
   }
   for (const s of ['hand', 'offhand', 'weaponTip', 'chest', 'head'] as const) expect(f.socket(s, new THREE.Vector3()).length()).toBeLessThan(200); f.dispose();
 }
-describe('Figurenmodelle', () => {
-  for (const id of Object.keys(HERO_MODELS)) it(`${id}: Waffen, Stufen und Clips`, () => { const ws = CLASS_IDS.includes(id as never) ? CLASS_WEAPONS[id as (typeof CLASS_IDS)[number]] : [({ c_guardian: 'sword_shield', c_arcanist: 'staff', c_hunter: 'bow', c_healer: 'soulstaff' } as Record<string, string>)[id]!]; for (const w of ws) { for (const t of [0, 3, 5]) check(id, look(w, t, t), 17000); animate(id, look(w)); } }, 60000);
-  for (const id of Object.keys(MODELS)) it(`${id}: Geometrie und Clips`, () => { check(id, null, BOSSES.includes(id) ? 26000 : id.startsWith('npc_') ? 15000 : 9500); animate(id, null); }, 60000);
-});
+const COMPANION: Record<string, string> = { c_guardian: 'sword_shield', c_arcanist: 'staff', c_hunter: 'bow', c_healer: 'soulstaff' };
+export const isBoss = (id: string) => BOSSES.includes(id) || id === 'mirror_image';
+export function testHeroes(ids: string[]) { describe('Helden', () => { for (const id of ids) { const ws = CLASS_IDS.includes(id as never) ? CLASS_WEAPONS[id as (typeof CLASS_IDS)[number]] : [COMPANION[id]!]; for (const w of ws) it(`${id}: ${w}`, () => { for (const t of [0, 3, 5]) check(id, look(w, t, t), 17000); animate(id, look(w)); }, 60000); } }); }
+export function testModels(ids: string[]) { describe('Figuren', () => { for (const id of ids) it(`${id}: Geometrie und Clips`, () => { check(id, null, isBoss(id) ? 26000 : id.startsWith('npc_') ? 15000 : 9500); animate(id, null); }, 60000); }); }
+export { HERO_MODELS, MODELS };

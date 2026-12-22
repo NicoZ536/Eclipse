@@ -6,6 +6,7 @@ import { buildField } from '../src/render/environment/field';
 import { THEMES } from '../src/render/environment/theme';
 import { bakeLightMap } from '../src/render/core/lights';
 import { propGeometry } from '../src/render/props';
+import { shadowProxy } from '../src/render/geo/simplify';
 import { PropDefs } from '../src/render/props/kit';
 import { spec } from './helpers';
 
@@ -25,6 +26,10 @@ describe('Gelände', () => {
 });
 describe('Modelle', () => {
   it('gibt es für jede Requisite des Vertrags', () => { expect(kinds.length).toBe(71); expect(kinds.filter((k) => !(k in PropDefs))).toEqual([]); });
+  it('haben sparsame Schattenmodelle, die den Umriss bewahren', () => {
+    let full = 0, low = 0; for (const k of ['tree_pine', 'pillar', 'statue', 'cart', 'barrel', 'arch']) { const g = propGeometry(k, 0, THEMES.woods), s = shadowProxy(g), a = g.boundingBox!, b = s.boundingBox!; full += g.index!.count; low += s.index!.count; for (const c of ['x', 'y', 'z'] as const) expect(Math.abs(a.max[c] - b.max[c])).toBeLessThan(0.3); }
+    expect(low / full).toBeLessThan(0.45);
+  });
   it('sind gültig und halten das Dreiecksbudget', () => {
     const bad: string[] = [];
     for (const k of kinds) for (let v = 0; v < PropDefs[k as keyof typeof PropDefs].n; v++) {
