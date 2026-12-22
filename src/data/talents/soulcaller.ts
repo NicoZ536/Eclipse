@@ -14,10 +14,10 @@ spec('soulcaller', { id: 'c_rufer', name: 'Rufer', desc: 'Der Ruf wird zum Chor:
   { id: 'c_rufer_choir', name: 'Chor der Verlorenen', row: 6, col: 1, kind: 'keystone', requires: ['c_rufer_voice'], text: 'Solange mindestens 3 deiner Geister bestehen, verursachst du {0} % mehr Schaden. Ihre Hiebe richten dann 15 % zusätzlichen Schaden im Element deines letzten Treffers an und heilen dich um 0,5 % deines Lebens.', fx: [['c_choir', 15]] },
 ]);
 
-spec('soulcaller', { id: 'c_hueter', name: 'Hüter', desc: 'Niemand geht verloren: stärkere Heilung, Schilde und Segen für das Duo.' }, [
+spec('soulcaller', { id: 'c_hueter', name: 'Hüter', desc: 'Niemand geht verloren: stärkere Heilung, Schilde und Segen für alle, die mit dir gehen.' }, [
   { id: 'c_hueter_hands', name: 'Warme Hände', row: 0, col: 0, kind: 'passive', max: 3, text: 'Deine Heilung wirkt {0} % stärker.', fx: [['st_heal', 8]] },
   { id: 'c_hueter_shell', name: 'Zähe Hülle', row: 0, col: 2, kind: 'passive', max: 3, text: 'Maximales Leben +{0} %, Widerstand gegen Magie +{1} %.', fx: [['st_hp', 4], ['st_resist', 2]] },
-  { id: 'c_hueter_gift', name: 'Geteilter Funke', row: 1, col: 0, kind: 'upgrade', max: 2, requires: ['c_hueter_hands'], text: 'Ein treffender Seelenfunke gibt dir {0} und deinem Partner {1} Energie zusätzlich.', fx: [['c_spark_gift', 3], ['c_spark_gift_ally', 5]] },
+  { id: 'c_hueter_gift', name: 'Geteilter Funke', row: 1, col: 0, kind: 'upgrade', max: 2, requires: ['c_hueter_hands'], text: 'Ein treffender Seelenfunke gibt dir {0} und dem nächsten Gefährten {1} Energie zusätzlich.', fx: [['c_spark_gift', 3], ['c_spark_gift_ally', 5]] },
   { id: 'c_hueter_return', name: 'Noch nicht', row: 1, col: 2, kind: 'passive', max: 3, requires: ['c_hueter_shell'], text: 'Du belebst {0} % schneller wieder. Gefallene stehen mit {1} % ihres Lebens mehr auf.', fx: [['revive_speed', 20], ['revive_hp', 8]] },
   { id: 'c_hueter_overflow', name: 'Überfließendes Licht', row: 2, col: 1, kind: 'passive', max: 2, requires: ['c_hueter_hands'], text: '{0} % der überschüssigen Heilung deiner Fähigkeiten wird für 6 s zum Schild.', fx: [['c_overflow', 35]] },
   { id: 'c_hueter_leap', name: 'Zweites Leben', row: 3, col: 0, kind: 'upgrade', max: 2, requires: ['c_hueter_gift'], text: 'Heilt Lebensrückgabe, springt sie auf den nächsten Verletzten von euch über und heilt ihn mit {0} % ihrer Stärke.', fx: [['c_return_leap', 40]] },
@@ -37,5 +37,5 @@ spec('soulcaller', { id: 'c_fluch', name: 'Fluch', desc: 'Schwächen, binden, ve
   { id: 'c_fluch_chain', name: 'Seelenkette', row: 3, col: 2, kind: 'alternate', requires: ['c_fluch_depth'], text: 'Seelenbindung verkettet drei Gegner zum Ring: Jeder gibt den geteilten Schaden an den nächsten weiter.', fx: [['c_bind_chain', 1]] },
   { id: 'c_fluch_round', name: 'Chor ringsum', row: 4, col: 0, kind: 'alternate', requires: ['c_fluch_graves'], text: 'Klagelied erschallt im Umkreis von 5 m statt im Kegel und verflucht 5 s lang, statt verstummen zu lassen.', fx: [['c_lament_round', 1]] },
   { id: 'c_fluch_storm', name: 'Gewitter der Seelen', row: 5, col: 2, kind: 'synergy', requires: ['c_fluch_depth'], text: 'Seelengewitter und Seelenernte wirken {0} % stärker. Seelenbindung elektrisiert alle Gebundenen 5 s lang.', fx: [['syn_soulstorm', 35], ['syn_soul_harvest', 35], ['c_storm_bind', 1]] },
-  { id: 'c_fluch_verdict', name: 'Urteil der Vergessenen', row: 6, col: 1, kind: 'keystone', requires: ['c_fluch_spread'], text: 'Gegner, die zugleich verflucht und geschwächt sind, erleiden {0} % mehr Schaden von dir, deinem Partner und euren Geistern.', fx: [['c_verdict', 25]] },
+  { id: 'c_fluch_verdict', name: 'Urteil der Vergessenen', row: 6, col: 1, kind: 'keystone', requires: ['c_fluch_spread'], text: 'Gegner, die zugleich verflucht und geschwächt sind, erleiden {0} % mehr Schaden von euch und euren Geistern.', fx: [['c_verdict', 25]] },
 ]);

@@ -1,4 +1,5 @@
 import type { BackupInfo } from '../../../contracts/meta';
+import { MOVED_TO, moveLink } from '../../../app/move';
 import type { Ui } from '../../core/ctx';
 import { h } from '../../core/dom';
 import { btn } from '../../core/widgets';
@@ -37,8 +38,10 @@ export function vaultPage(ui: Ui): Page {
     ui.audio.ui('success'); ui.toast('Früherer Spielstand wiederhergestellt.', 'good');
   };
   void fill();
+  // ---- Umzug: nur in der letzten Fassung der bisherigen Seite
+  const move = async () => { const link = await moveLink(app.profile, MOVED_TO).catch(() => null); if (link) return void location.assign(link); ui.audio.ui('error'); complain('Dein Stand passt nicht in den Link. Sichere ihn als Datei und lade ihn auf der neuen Seite.'); };
   const el = h('div.set-cols',
-    h('section.set-group', heading('Sichern', 'Dein Fortschritt liegt nur auf diesem Gerät. Eine Kopie schützt ihn und bringt ihn auf ein anderes.'), h('div.set-actions', btn(ui, 'Als Datei sichern', () => void saveCopy(ui), { icon: 'save', tone: 'quiet' }), btn(ui, 'Text kopieren', () => void ui.copy(app.exportSave(), 'Spielstand kopiert.'), { icon: 'copy', tone: 'quiet' })),
+    h('section.set-group', heading('Sichern', 'Dein Fortschritt liegt nur auf diesem Gerät. Eine Kopie schützt ihn und bringt ihn auf ein anderes.'), h('div.set-actions', btn(ui, 'Als Datei sichern', () => void saveCopy(ui), { icon: 'save', tone: 'quiet' }), btn(ui, 'Text kopieren', () => void ui.copy(app.exportSave(), 'Spielstand kopiert.'), { icon: 'copy', tone: 'quiet' }), ...(MOVED_TO ? [btn(ui, 'Stand mitnehmen', () => void move(), { icon: 'portal', tone: 'primary' })] : [])),
       heading('Laden'), area, problem, h('div.set-actions', btn(ui, 'Text laden', () => void load(area.value), { tone: 'primary', cls: 'quiet' }), btn(ui, 'Datei wählen', () => file.click(), { icon: 'scroll', tone: 'quiet' }), file)),
     h('section.set-group', heading('Frühere Spielstände', 'Falls etwas schiefging: Kehre zu einem älteren Stand zurück.'), shelf));
   // Bei jedem Öffnen neu gelesen: Die Antwort des Browsers trifft erst nach dem ersten Speichern ein.

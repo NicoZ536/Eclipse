@@ -42,9 +42,9 @@ effect(
     onEvade: ({ w, a, value, perfect }) => { if (perfect && gate(w, a, 'bMoment', 4)) reduceCooldowns(a, value); },
     onParry: ({ w, a, value }) => { if (gate(w, a, 'bMoment', 4)) reduceCooldowns(a, value); } },
   { id: 'b_accord',
-    onSynergy: ({ w, a, value }) => {
+    onSynergy: ({ w, a, value, mateId }) => {
       if (!gate(w, a, 'bAccord', 1)) return;
-      const b = partnerOf(w, a); for (const h of b ? [a, b] : [a]) w.heal(null, h, (h.stats.maxHp * value) / 100);
+      const b = w.actor(mateId ?? 0) ?? partnerOf(w, a); for (const h of b ? [a, b] : [a]) w.heal(null, h, (h.stats.maxHp * value) / 100);
     } },
   { id: 'b_black_sun', onCast: ({ a, ability }) => { if (ability.slot === 'ultimate') announce(a, 'bSun', ability); }, onTick: ({ w, a, value }) => { if (performed(a, 'bSun')) w.status(a, 'empower', value, { src: a }); } },
   { id: 'b_last_ember',

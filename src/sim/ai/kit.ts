@@ -3,6 +3,7 @@ import type { Element, EnemyId } from '../../contracts/ids';
 import type { Actor, Projectile, Shape, Zone } from '../../contracts/sim';
 import type { StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
+import { foeRoom } from '../party';
 import { navOf } from './nav';
 
 export interface AreaOpts {
@@ -49,7 +50,7 @@ export function blink(w: World, a: Actor, x: number, z: number, anchor: { x: num
 
 /** Beschwört Helfer mit Obergrenze. Sie gehören dem Rufer und verschwinden mit ihm. */
 export function callMinions(w: World, a: Actor, id: EnemyId, n: number, max: number, r = 2.5): number {
-  const own = w.state.actors.filter((b) => !b.dead && b.ownerId === a.id && b.team === a.team).length, c = Math.min(n, max - own);
+  const own = w.state.actors.filter((b) => !b.dead && b.ownerId === a.id && b.team === a.team).length, c = Math.min(n, max - own, foeRoom(w));
   for (let i = 0; i < c; i++) {
     const an = a.facing + ((i + 0.5) / c - 0.5) * 3.2; let k = r; while (k > 0.4 && !navOf(w).walkable(a.x, a.z, a.x + Math.sin(an) * k, a.z + Math.cos(an) * k, 0.4)) k -= 0.4; // nie hinter eine Wand
     const s = w.spawnEnemy(id, a.x + Math.sin(an) * k, a.z + Math.cos(an) * k, { level: a.level, look: 'summon', ownerId: a.id, roomId: a.mem.roomId }); s.mem.alert = true; s.facing = a.facing;

@@ -1,0 +1,66 @@
+import '../../src/sim/content';
+import { randomBytes } from 'node:crypto';
+import type { DifficultyId, RegionId } from '../../src/contracts/ids';
+import type { RunSummary } from '../../src/contracts/meta';
+import type { RunReceipt } from '../../src/contracts/net';
+import type { RunPlayerLoot, RunState } from '../../src/contracts/sim';
+import { applyRunResult } from '../../src/meta/actions';
+import { seedMeta } from '../../src/meta/common';
+import { recordStory } from '../../src/meta/story';
+import { seal } from '../../src/meta/saving/envelope';
+import { FAULT } from '../fault';
+import type { Db } from './db';
+import { type Saves, checkEnvelope } from './saves';
+
+export interface RunStart { /** zufällig, eindeutig */ id: string; region: RegionId; difficulty: DifficultyId; seed: number; players: { accountId: number; characterId: string }[] }
+/** Was ein Spieler aus einem Lauf mitnimmt. `left`: selbst gegangen, zählt wie ein Abbruch · `disconnected`: Trennung oder Ende des Dienstes, alles Gefundene bleibt */
+export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
+interface ResultRow { run_id: string; account_id: number; character_id: string; state: 'open' | 'booked'; payload: string | null; summary: string | null; rev: number | null; region: RegionId; difficulty: DifficultyId; seed: number; ended_at: number | null }
+
+export class Booking {
+  constructor(private db: Db, private saves: Saves, private now: () => number = Date.now) { seedMeta(randomBytes(4).readUInt32LE()); } // Erstsieg-Beute würfelt nur der Server, nicht vorhersehbar
+  /** Beim Aufbruch: hält den Charakter jedes Spielers fest. */
+  open(r: RunStart) {
+    this.db.tx(() => {
+      this.db.run('INSERT INTO runs (id,region,difficulty,seed,party,started_at) VALUES (?,?,?,?,?,?)', r.id, r.region, r.difficulty, r.seed, r.players.length, this.now());
+      for (const p of r.players) { if (!this.saves.profile(p.accountId).profile.characters.some((c) => c.id === p.characterId)) throw FAULT.missing(); this.db.run('INSERT INTO run_results (run_id,account_id,character_id) VALUES (?,?,?)', r.id, p.accountId, p.characterId); }
+    });
+  }
+  /** Zwischenstand gegen Absturz und Stromausfall (etwa alle 30 s und nach jedem geräumten Raum) */
+  checkpoint(runId: string, shares: { accountId: number; share: RunShare }[]) { this.db.tx(() => { for (const s of shares) this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open'", JSON.stringify(s.share), runId, s.accountId); }); }
+  private row(runId: string, accountId: number) { return this.db.get<ResultRow>('SELECT r.*, u.region, u.difficulty, u.seed, u.ended_at FROM run_results r JOIN runs u ON u.id=r.run_id WHERE r.run_id=? AND r.account_id=?', runId, accountId); }
+  private receipt(r: ResultRow): RunReceipt { return { runId: r.run_id, endedAt: r.ended_at ?? 0, characterId: r.character_id, rev: r.rev ?? 0, summary: JSON.parse(r.summary!) as RunSummary }; }
+  /** Verbucht einen Lauf genau einmal: Stand, Laufkennung und Abrechnung in einer Transaktion. Ein zweiter Aufruf liefert dieselbe Abrechnung. */
+  book(runId: string, accountId: number, share: RunShare): RunReceipt {
+    return this.db.tx(() => {
+      const r = this.row(runId, accountId); if (!r) throw FAULT.missing(); if (r.state === 'booked') return this.receipt(r);
+      const { profile, envelopeRev } = this.saves.profile(accountId), c = profile.characters.find((x) => x.id === r.character_id); if (!c) throw FAULT.missing();
+      for (const f of share.story) recordStory(profile, f); const t = this.now(), won = share.outcome === 'victory';
+      const run: RunState = { phase: won ? 'victory' : 'failed', regionId: r.region, difficulty: r.difficulty, seed: r.seed, endT: 0, objective: '', goal: null, discovered: [], enemiesLeft: 0, loot: {}, boons: {}, bossId: 0, ...share.run };
+      const summary = applyRunResult(profile, c, run, share.loot, won, { disconnected: share.outcome === 'disconnected' }); profile.updatedAt = t;
+      const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(profile, Math.max(envelopeRev + 1, t), 'server', t))), 'run', null, 'run');
+      this.db.run("UPDATE run_results SET state='booked', payload=NULL, summary=?, rev=? WHERE run_id=? AND account_id=?", JSON.stringify(summary), rev, runId, accountId);
+      this.db.run('UPDATE runs SET ended_at=coalesce(ended_at,?), outcome=coalesce(outcome,?) WHERE id=?', t, share.outcome, runId); return this.receipt(this.row(runId, accountId)!);
+    });
+  }
+  /**
+   * Beim Start des Dienstes: Läufe, die ein Absturz offen ließ, mit dem letzten Zwischenstand verbuchen. Ohne Zwischenstand gibt es nichts zu holen.
+   * Scheitert einer (etwa Stand aus neuerer Fassung nach dem Zurückrollen), bleibt er offen und kommt beim nächsten Start wieder dran.
+   */
+  recover(): { booked: number; failed: number } {
+    let booked = 0, failed = 0;
+    for (const r of this.db.all<ResultRow>("SELECT * FROM run_results WHERE state='open'")) {
+      try { if (r.payload) { const s = JSON.parse(r.payload) as RunShare; this.book(r.run_id, r.account_id, { ...s, outcome: s.outcome === 'victory' || s.outcome === 'failed' ? s.outcome : 'disconnected' }); booked++; } else this.cancel(r.run_id, r.account_id); } catch { failed++; }
+    }
+    return { booked, failed };
+  }
+  /** Der Lauf kam nicht zustande: gibt den Charakter frei, ohne etwas zu verbuchen. */
+  cancel(runId: string, accountId?: number) { this.db.tx(() => { if (accountId === undefined) this.db.run("DELETE FROM run_results WHERE run_id=? AND state='open'", runId); else this.db.run("DELETE FROM run_results WHERE run_id=? AND account_id=? AND state='open'", runId, accountId); this.db.run('DELETE FROM runs WHERE id=? AND id NOT IN (SELECT run_id FROM run_results)', runId); }); }
+  unseen(accountId: number): RunReceipt[] { return this.db.all<ResultRow>("SELECT r.*, u.region, u.difficulty, u.seed, u.ended_at FROM run_results r JOIN runs u ON u.id=r.run_id WHERE r.account_id=? AND r.state='booked' AND r.seen=0 ORDER BY u.ended_at LIMIT 20", accountId).map((r) => this.receipt(r)); }
+  seen(accountId: number, runIds: string[]) { this.db.tx(() => { for (const id of runIds.slice(0, 100)) this.db.run("UPDATE run_results SET seen=1 WHERE account_id=? AND run_id=? AND state='booked'", accountId, id); }); }
+
+  // ---- Räume über eine Erneuerung hinweg
+  saveRooms(rooms: { code: string; data: unknown }[], until: number) { this.db.tx(() => { for (const r of rooms) this.db.run('INSERT OR REPLACE INTO rooms (code,data,until) VALUES (?,?,?)', r.code, JSON.stringify(r.data), until); }); }
+  /** Liefert die noch gültigen Räume und vergisst alle. */
+  takeRooms(): { code: string; data: unknown }[] { return this.db.tx(() => { const l = this.db.all<{ code: string; data: string }>('SELECT code, data FROM rooms WHERE until>?', this.now()); this.db.run('DELETE FROM rooms'); return l.map((r) => ({ code: r.code, data: JSON.parse(r.data) as unknown })); }); }
+}

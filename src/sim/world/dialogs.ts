@@ -4,6 +4,7 @@
  */
 import type { DialogSpec } from '../../contracts/sim';
 import type { World } from '../World';
+import { presentPlayers } from '../party';
 
 interface Item { spec: DialogSpec; handler: string; data: unknown; must: boolean }
 interface Line { open: (Item & { since: number }) | null; queue: Item[] }
@@ -30,4 +31,4 @@ export function updateDialogs(w: World) {
 /** Offenen Dialog erneut senden, z. B. nach einer Wiederverbindung. */
 export function resendDialog(w: World, playerId: number) { const l = w.mem.dialogLines?.[playerId] as Line | undefined; if (l?.open && !answered(w, playerId, l.open.spec.id)) w.emit({ type: 'dialog', playerId, dialog: l.open.spec }); }
 /** Wartet irgendein Spieler noch auf einen Pflichtdialog? */
-export const pendingDialogs = (w: World) => w.players.some((p) => { const l = w.mem.dialogLines?.[p.id] as Line | undefined; return !!l && (l.queue.some((i) => i.must) || (!!l.open?.must && !answered(w, p.id, l.open.spec.id))); });
+export const pendingDialogs = (w: World) => presentPlayers(w).some((p) => { const l = w.mem.dialogLines?.[p.id] as Line | undefined; return !!l && (l.queue.some((i) => i.must) || (!!l.open?.must && !answered(w, p.id, l.open.spec.id))); });

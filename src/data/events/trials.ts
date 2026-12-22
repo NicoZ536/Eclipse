@@ -6,6 +6,7 @@ import type { World } from '../../sim/World';
 import { dist } from '../../core/math';
 import { dropForAll, eliteMods, giveXp, healOrb, openChest, roomById, runEffect, spawnChest, startFight, startTrial, storyAll } from '../../sim/world/api';
 import { addEvent } from '../../sim/world/events/registry';
+import { isGroup } from '../../sim/party';
 import { EASED, banish, bleed, blessing, centerpiece, depthOf, everyone, foesLeft, fx, lacks, memo, offer, payRes, price, scaled, settle, stalk, type Ctx, type Deal } from './kit';
 
 // ---------------------------------------------------------------- Blutaltar: nach jeder Runde nehmen oder weiter wagen
@@ -61,17 +62,18 @@ addEvent({
 });
 
 // ---------------------------------------------------------------- Der leere Spiegel: ein Duell mit sich selbst
-const SHADOW_LIFE = 3;
+const SHADOW_LIFE = 3, SHADOW_LIFE_GROUP = 2.5;
+const lifeOf = (w: World) => (isGroup(w) ? SHADOW_LIFE_GROUP : SHADOW_LIFE);
 function duel(w: World, i: Interactable) {
   i.state = 1; i.prompt = ''; const names = w.players.map((p) => p.name), mods = (): EliteModId[] => eliteMods(w, depthOf(w, i)).slice(0, 2);
-  const f = startFight(w, i.roomId, { kind: 'trial', lock: true, waves: [names.map(() => ({ id: 'shadow_hunter' as const, elite: mods() }))], onDone: () => {
+  startFight(w, i.roomId, { kind: 'trial', lock: true, waves: [names.map((_, k) => ({ id: 'shadow_hunter' as const, elite: k < 2 ? mods() : undefined }))], onSpawn: (_w, e, k) => { e.name = `Schatten von ${names[k]}`; e.hp = e.stats.maxHp *= lifeOf(w); w.emit({ type: 'bark', actorId: e.id, text: k ? 'Ich war zuerst hier.' : 'Endlich. Ein Umriss, der passt.' }); }, onDone: () => {
     i.state = 2; fx(w, i, 'mirror_break', 'shadow', 4); storyAll(w, 'event_empty_mirror'); const r = roomById(w, i.roomId)!; spawnChest(w, i.roomId, r.x, r.z, 2);
     everyone(w, (p) => { runEffect(w, p, 'w_might', 0.1); giveXp(w, p.id, 60); w.toast(p.id, 'Der Spiegel zeigt noch immer nichts. Aber er verneigt sich. +10 % Schaden.', 'epic'); });
   } });
-  f.ids.forEach((id, k) => { const e = w.actor(id); if (e) { e.name = `Schatten von ${names[k]}`; e.hp = e.stats.maxHp *= SHADOW_LIFE; w.emit({ type: 'bark', actorId: id, text: k ? 'Ich war zuerst hier.' : 'Endlich. Ein Umriss, der passt.' }); } });
 }
+const SHADOWS = ['Ein Schatten tritt heraus: Elite mit dreifachem Leben', 'Zwei Schatten treten heraus: Elite mit dreifachem Leben', 'Drei Schatten treten heraus, zwei davon Elite, alle mit zweieinhalbfachem Leben', 'Vier Schatten treten heraus, zwei davon Elite, alle mit zweieinhalbfachem Leben'];
 const mirrorDeals = ({ w }: Ctx): Deal[] => [
-  { id: 'face', label: 'Hineinsehen', tone: 'shadow', desc: `${w.players.length > 1 ? 'Zwei Schatten treten heraus' : 'Ein Schatten tritt heraus'}: Elite mit dreifachem Leben, Raum verschlossen. Sieg: +10 % Schaden für jeden bis Laufende und eine kostbare Truhe.`, run: ({ i }) => duel(w, i) },
+  { id: 'face', label: 'Hineinsehen', tone: 'shadow', desc: `${SHADOWS[Math.min(4, w.players.length) - 1] ?? SHADOWS[0]}, Raum verschlossen. Sieg: +10 % Schaden für jeden bis Laufende und eine kostbare Truhe.`, run: ({ i }) => duel(w, i) },
   { id: 'smash', label: 'Den Spiegel zerschlagen', tone: 'bad', desc: `Jeder erhält ${scaled(w, 3)} Eclipse-Splitter. Du erleidest bis Laufende 8 % mehr Schaden ${EASED}. Kein Kampf.`, run: ({ a, i }) => { i.state = 2; dropForAll(w, 'shards', 3, i.x, i.z); runEffect(w, a, 'w_brittle', 0.08); fx(w, i, 'mirror_break', 'shadow', 3); w.toast(a.id, 'Sieben Jahre Pech. Ihr habt sie ohnehin nicht.', 'info'); } },
 ];
 addEvent({
@@ -84,8 +86,8 @@ addEvent({
 
 // ---------------------------------------------------------------- Der offene Riss: halten, während Schattlinge kommen
 const RIFT_HOLD = 14, RIFT_CAP = 7;
-/** So viele Schattlinge hat ein Riss insgesamt, allein und zu zweit. */
-const RIFT_SUPPLY = 24, RIFT_SUPPLY_PAIR = 36;
+/** Schattlinge je Welle und Vorrat des Risses, nach Zahl der Spieler */
+const RIFT_WAVE = [2, 3, 4, 4], RIFT_SUPPLY = [24, 36, 47, 58];
 interface Rift { p?: number; next?: number; foes?: number[]; hp?: Record<number, number>; idle?: number; /** Sperrzeit nach einem Treffer */ hurt?: number; /** bisher gerufen, bleibt über Neustarts erhalten */ called?: number }
 addEvent({
   id: 'open_rift', name: 'Der offene Riss', room: 'event', weight: 3, regions: ['valtheris', 'sanctum', 'ashlands', 'citadel'],
@@ -96,7 +98,7 @@ addEvent({
     fx(w, i, 'rift_close', 'arcane', 6); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.7 }); storyAll(w, 'event_rift_closed'); openChest(w, 2, i.x, i.z); healOrb(w, i.x, i.z, 0.2);
     everyone(w, (p) => { giveXp(w, p.id, 70); w.toast(p.id, 'Der Riss schließt sich. Kurz war dahinter Tag.', 'epic'); });
   },
-  /** Fortschritt bleibt beim Loslassen erhalten und sinkt nur langsam; Treffer werfen ihn zurück. Zu zweit geht es doppelt so schnell. */
+  /** Fortschritt bleibt beim Loslassen erhalten und sinkt nur langsam; Treffer werfen ihn zurück. Gemeinsam geht es doppelt so schnell; ab dem dritten Helden kein weiterer Gewinn. */
   tick(w, i, dt) {
     if (i.state === 2) return; const m = memo<Rift>(w, i);
     if (i.state === 0) { if (i.progress <= 0) return; i.state = 1; Object.assign(m, { p: 0, next: 1.2, foes: [], hp: {}, idle: 0, hurt: 0 }); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Der Riss wehrt sich. Haltet ihn, beide Hände, abwechselnd oder zusammen!', 'info'); }
@@ -107,7 +109,7 @@ addEvent({
     i.progress = m.p; m.idle = close.length ? 0 : m.idle! + dt;
     if (m.idle > 6) { i.state = 0; i.progress = 0; banish(w, m.foes!, 'arcane'); for (const p of w.players) w.toast(p.id, 'Der Riss klafft wieder auf.', 'bad'); return; }
     if ((m.next! -= dt) > 0 || !close.length) return; m.next = w.players.length > 1 ? 2.6 : 3.6; m.foes = foesLeft(w, m.foes!);
-    const pair = w.players.length > 1, n = Math.min(pair ? 3 : 2, (pair ? RIFT_SUPPLY_PAIR : RIFT_SUPPLY) - (m.called ?? 0)); if (n <= 0 || m.foes.length >= RIFT_CAP) return;
-    m.called = (m.called ?? 0) + n; m.foes.push(...stalk(w, i, 'shadeling', n, 6.5, i.roomId));
+    const k = Math.min(4, Math.max(1, w.players.length)) - 1, n = Math.min(RIFT_WAVE[k]!, RIFT_SUPPLY[k]! - (m.called ?? 0)); if (n <= 0 || m.foes.length >= RIFT_CAP) return;
+    const came = stalk(w, i, 'shadeling', n, 6.5, i.roomId); m.called = (m.called ?? 0) + came.length; m.foes.push(...came);
   },
 });

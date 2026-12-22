@@ -10,7 +10,7 @@ spec('shade', { id: 's_klinge', name: 'Klinge', desc: 'Tempo, kritische Treffer 
   { id: 's_k_back', name: 'Zwischen die Wirbel', row: 2, col: 2, kind: 'upgrade', max: 2, requires: ['s_k_wound'], text: 'Schattenstoß richtet {0} % mehr Schaden an, jeder direkte Treffer in den Rücken weitere {1} %.', fx: [['dmg_shadowstrike', 15], ['s_back', 4]] },
   { id: 's_k_prey', name: 'Witterung', row: 3, col: 2, kind: 'upgrade', max: 2, requires: ['s_k_back'], text: '+{0} % kritische Trefferchance gegen markierte Ziele. Deine Markierung hält {1} % länger.', fx: [['s_prey_crit', 4], ['dur_mark', 15]] },
   { id: 's_k_verdict', name: 'Letztes Urteil', row: 4, col: 1, kind: 'alternate', requires: ['s_k_blades'], text: 'Vollstreckung reißt eine Schneise: Du stürmst 7 m durch alle Gegner hindurch, und jeder auf dem Weg erleidet den Hieb mit 300 % statt 400 % Grundschaden.', fx: [['s_verdict', 1]] },
-  { id: 's_k_rite', name: 'Blut für zwei', row: 5, col: 2, kind: 'synergy', requires: ['s_k_prey'], text: 'Zangengriff und Blutritus wirken {0} % stärker. Nach jedem der beiden trifft dein nächster Angriff binnen {2} s sicher kritisch.', fx: [['syn_pincer', 40], ['syn_blood_rite', 40], ['s_rite', 4]] },
+  { id: 's_k_rite', name: 'Geteiltes Blut', row: 5, col: 2, kind: 'synergy', requires: ['s_k_prey'], text: 'Zangengriff und Blutritus wirken {0} % stärker. Nach jedem der beiden trifft dein nächster Angriff binnen {2} s sicher kritisch.', fx: [['syn_pincer', 40], ['syn_blood_rite', 40], ['s_rite', 4]] },
   { id: 's_k_flow', name: 'Ohne Atempause', row: 6, col: 1, kind: 'keystone', requires: ['s_k_verdict'], text: 'Jeder kritische Treffer verkürzt alle laufenden Abklingzeiten um {0} s, höchstens fünfmal je Sekunde.', fx: [['s_flow', 0.2]] },
 ]);
 

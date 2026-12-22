@@ -10,6 +10,7 @@ import { gateOpen, isCore, type TalkDef, type TalkGate, type TalkLine } from '..
 import { REST, VISIONS, VISION_TITLE } from '../../data/story/visions';
 import { DialogHandlers } from '../registry';
 import type { World } from '../World';
+import { isGroup } from '../party';
 import { story, storyOf } from './api';
 import { showDialog } from './dialogs';
 
@@ -38,10 +39,10 @@ DialogHandlers.add('story_line', () => {});
 
 // ------------------------------------------------------------ Mehrstufige Gespräche
 function openStep(w: World, playerId: number, data: TalkData) {
-  const s = TALKS.get(data.talk)!.steps[data.step]!, known = storyOf(w, playerId);
+  const s = TALKS.get(data.talk)!.steps[data.step]!, g = isGroup(w) ? s.group : undefined, known = storyOf(w, playerId);
   showDialog(w, playerId, {
-    id: dialogId(w, data.talk), kind: 'talk', title: data.title, speaker: (s.who ?? data.speaker) || undefined, text: s.alt?.find((a) => known.has(a[0]))?.[1] ?? s.text,
-    options: s.options.map(([label, to], k) => ({ id: to === 'close' ? 'close' : `o${k}`, label })),
+    id: dialogId(w, data.talk), kind: 'talk', title: data.title, speaker: (s.who ?? data.speaker) || undefined, text: s.alt?.find((a) => known.has(a[0]))?.[1] ?? g?.text ?? s.text,
+    options: s.options.map(([label, to], k) => ({ id: to === 'close' ? 'close' : `o${k}`, label: g?.labels?.[k] ?? label })),
   }, 'story_talk', data, data.talk === ENDING.id || data.talk === ENDING_AGAIN.id);
 }
 const begin = (w: World, playerId: number, t: TalkDef, title: string, speaker?: string) => openStep(w, playerId, { talk: t.id, step: t.start, title, speaker, marks: [], read: false });

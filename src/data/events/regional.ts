@@ -4,6 +4,7 @@ import type { World } from '../../sim/World';
 import { dist } from '../../core/math';
 import { dropForAll, giveXp, runEffect, story, storyAll } from '../../sim/world/api';
 import { addEvent } from '../../sim/world/events/registry';
+import { isGroup, presentPlayers } from '../../sim/party';
 import { EASED, bleed, blessing, centerpiece, everyone, finish, fx, gain, lacks, memo, offer, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
 
 // ---------------------------------------------------------------- Valtheris: der Schwurstein
@@ -35,7 +36,7 @@ addEvent({
       else if (kept && w.isAlive(a)) { m.oath = undefined; if (o.gift.includes('Trank')) a.potions++; giveXp(w, a.id, 60); w.toast(a.id, 'Der Schwur ist gehalten.', 'epic'); blessing(w, a, { extra: o.extra, title: 'Gehaltenes Wort' }); }
       else open++;
     }
-    if (!open && sworn === w.players.length) i.state = 2;
+    if (!open && (sworn === w.players.length || (isGroup(w) && presentPlayers(w).every((p) => memo<Sworn>(w, i, p.id).done)))) i.state = 2;
   },
 });
 
@@ -65,7 +66,7 @@ addEvent({
 const PULL = 8, SEAR = 0.025;
 interface Chain { p?: number; heat?: number }
 const chainDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'pull', label: 'Das Glied herausziehen', tone: 'fire', desc: `Haltet die Kette ${PULL} Sekunden, zu zweit halb so lang. Wer zieht, verliert bis zu ${Math.round(PULL * SEAR * 200)} % Höchstleben, zu zweit die Hälfte, stirbt aber nicht. Lohn für jeden: ${scaled(w, 6)} Glutglas und +10 % Schaden bis Laufende.`, block: () => (i.state === 0 ? null : 'die Kette bewegt sich schon'), run: () => { i.state = 1; i.hold = PULL; i.prompt = 'Kette ziehen'; Object.assign(memo<Chain>(w, i), { p: 0, heat: 0 }); for (const p of w.players) w.toast(p.id, 'Haltet fest. Nicht loslassen.', 'info'); } },
+  { id: 'pull', label: 'Das Glied herausziehen', tone: 'fire', desc: `Haltet die Kette ${PULL} Sekunden, gemeinsam halb so lang. Wer zieht, verliert bis zu ${Math.round(PULL * SEAR * 200)} % Höchstleben, gemeinsam die Hälfte, stirbt aber nicht. Lohn für jeden: ${scaled(w, 6)} Glutglas und +10 % Schaden bis Laufende.`, block: () => (i.state === 0 ? null : 'die Kette bewegt sich schon'), run: () => { i.state = 1; i.hold = PULL; i.prompt = 'Kette ziehen'; Object.assign(memo<Chain>(w, i), { p: 0, heat: 0 }); for (const p of w.players) w.toast(p.id, 'Haltet fest. Nicht loslassen.', 'info'); } },
   { id: 'quench', label: 'Das Glied löschen', tone: 'ice', desc: 'Preis: 1 Trank. Dafür erhält jeder bis Laufende: +24 % Rüstung, +6 % Widerstand.', block: (c) => (i.state === 0 ? lacks.potion(c) : 'zu spät zum Löschen'), run: ({ a }) => { a.potions--; i.state = 2; fx(w, i, 'steam', 'ice', 3); storyAll(w, 'event_chain_link'); everyone(w, (p) => { runEffect(w, p, 'w_ward', 0.12); w.toast(p.id, 'Das Eisen zischt und wird schwarz. Etwas von seiner Härte bleibt an euch.', 'good'); }); } },
 ];
 addEvent({
@@ -88,13 +89,13 @@ addEvent({
 const echoDeals = ({ w, i }: Ctx): Deal[] => [
   { id: 'hold', label: '„Wir halten.“', tone: 'shadow', desc: `Du allein, bis Laufende: +36 % Rüstung, +9 % Widerstand, aber −20 % Erholung von Ausdauer und Energie ${EASED}.`, run: (c) => { finish(c); runEffect(w, c.a, 'w_ward', 0.18); runEffect(w, c.a, 'w_weary', 0.2); story(w, c.a.id, 'event_echo_hold'); w.toast(c.a.id, '„Ja. So. Noch ein bisschen. Noch hundert Jahre.“', 'bad'); } },
   { id: 'release', label: '„Wir lassen los.“', tone: 'spirit', desc: 'Du allein: Gib alle deine Tränke her (mindestens 1). Dafür: ein Segen mit einem Rang mehr.', block: lacks.potion, run: (c) => { finish(c); c.a.potions = 0; story(w, c.a.id, 'event_echo_release'); blessing(w, c.a, { extra: 1, title: 'Leere Hände' }); } },
-  { id: 'together', label: 'Schweigend beieinander stehen', tone: 'good', desc: 'Euer Gefährte muss nah bei dir sein. Alle werden voll geheilt, jeder erhält +10 % Höchstleben bis Laufende. Nur einmal, und das Echo verstummt.', block: ({ a }) => (w.heroes.some((h) => h !== a && w.isAlive(h) && dist(h.x, h.z, a.x, a.z) < 5) || w.heroes.length === 1 ? null : 'dein Gefährte ist zu weit fort'), run: () => {
+  { id: 'together', label: 'Schweigend beieinander stehen', tone: 'good', desc: `${isGroup(w) ? 'Alle müssen nah bei dir sein.' : 'Euer Gefährte muss nah bei dir sein.'} Alle werden voll geheilt, jeder erhält +10 % Höchstleben bis Laufende. Nur einmal, und das Echo verstummt.`, block: ({ a }) => (isGroup(w) ? (presentPlayers(w).every((h) => h === a || (w.isAlive(h) && dist(h.x, h.z, a.x, a.z) < 5)) ? null : 'nicht alle sind bei dir') : w.heroes.some((h) => h !== a && w.isAlive(h) && dist(h.x, h.z, a.x, a.z) < 5) || w.heroes.length === 1 ? null : 'dein Gefährte ist zu weit fort'), run: () => {
     i.state = 2; for (const p of w.players) runEffect(w, p, 'w_vigor', 0.1); for (const h of w.heroes) if (w.isAlive(h)) w.heal(null, h, h.stats.maxHp); storyAll(w, 'event_echo_together'); fx(w, i, 'echo_rest', 'spirit', 6); for (const p of w.players) w.toast(p.id, 'Das Echo atmet aus. Es hatte vergessen, dass man das darf.', 'epic');
   } },
 ];
 addEvent({
   id: 'echo_of_two', name: 'Das Echo der Zwei', room: 'event', weight: 5, regions: ['citadel'],
   place(s) { s.paint(3.2, GROUND.corrupted, 0.8); centerpiece(s, 'eclipse_shard', 0, { scale: 1.3 }); s.thing('event', 0, 0, { prompt: 'Den Stimmen antworten', hold: 0.6, radius: 1, data: { event: 'echo_of_two' } }); s.put('statue_broken', -2.1, -1.1, 0.5); s.put('statue_broken', 2.1, -1.1, -0.5); s.put('crystal_violet', 0, -2.4); s.put('candles', -1.1, 1); s.put('candles', 1.1, 1); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geantwortet. Die Stimmen warten auf deinen Gefährten.')) offer(c, { speaker: 'Eure eigenen Stimmen', text: '„Halt fest.“ – „Ich halte.“ – „Bist du noch da?“ – „Ich bin da.“ Es sind eure Stimmen, müde, hundert Jahre älter. Dann bemerken sie euch. „Und ihr? Haltet ihr noch?“', deals: echoDeals(c), decline: 'Nicht antworten' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast geantwortet. Die Stimmen warten auf die anderen.')) offer(c, { speaker: 'Eure eigenen Stimmen', text: '„Halt fest.“ – „Ich halte.“ – „Bist du noch da?“ – „Ich bin da.“ Es sind eure Stimmen, müde, hundert Jahre älter. Dann bemerken sie euch. „Und ihr? Haltet ihr noch?“', deals: echoDeals(c), decline: 'Nicht antworten' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, echoDeals); },
 });

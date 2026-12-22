@@ -4,13 +4,21 @@ import type { World } from '../../World';
 import { dist } from '../../../core/math';
 import { clearOrder, giveOrder, type Order } from '../orders';
 import { activeHeroes } from '../util';
+import { callMinions } from '../kit';
+import { Enemies, Regions } from '../../registry';
 
 export interface SealState { ids: number[]; hold: number; until: number }
 const RADIUS = 1.9;
 /** Legt Siegel aus und schickt den Begleiter los. Zustand: actor.mem.seals */
 export function placeSeals(w: World, a: Actor, points: { x: number; z: number }[], hold: number, dur: number) {
   const ids = points.map((p) => w.spawnZone({ look: 'seal', element: 'arcane', team: 'heroes', ownerId: a.id, x: p.x, z: p.z, shape: { k: 'circle', r: RADIUS }, arm: 0, life: dur, tags: ['seal'], progress: 0 }).id);
-  a.mem.seals = { ids, hold, until: w.state.time + dur } satisfies SealState; giveOrder(w, { kind: 'hold', points: points.map((p) => ({ x: p.x, z: p.z, r: RADIUS })), r: RADIUS, dur, by: a.id });
+  a.mem.seals = { ids, hold, until: w.state.time + dur } satisfies SealState; giveOrder(w, { kind: 'hold', points: points.map((p) => ({ x: p.x, z: p.z, r: RADIUS })), r: RADIUS, dur, by: a.id }); disturb(w, a);
+}
+/** Wer in der Gruppe kein Siegel hält, schützt die Haltenden: je weiterem Helden ein schwacher Störer, höchstens zwei. */
+function disturb(w: World, a: Actor) {
+  const n = Math.min(2, activeHeroes(w).length - 2); if (n <= 0) return;
+  const pool = (Regions.find(w.state.spec.regionId)?.enemies ?? []).map((e) => Enemies.get(e.id)).filter((d) => d.role === 'swarm' || d.role === 'skirmisher'); if (!pool.length) return;
+  const first = w.state.actors.length; callMinions(w, a, pool.reduce((p, q) => (q.cost < p.cost ? q : p)).id, n, 2, 3); for (const s of w.state.actors.slice(first)) s.hp = s.stats.maxHp *= 0.6;
 }
 /** Lädt besetzte Siegel. 'done', sobald alle voll und (außer ganz allein) im selben Moment besetzt sind; 'none' ohne aktive Siegel. */
 export function tickSeals(w: World, a: Actor, dt: number): 'none' | 'open' | 'done' {

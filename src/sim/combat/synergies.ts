@@ -5,12 +5,13 @@ import { Synergies } from '../registry';
 import { shapeHits } from './shapes';
 import { fv, mulEffects, runEffects } from './effects';
 import type { DamageSpec } from './damage';
+import { partyOf } from '../party';
 
 let cache: SynergyDef[] | null = null;
 const covers = (z: Zone, a: Actor) => shapeHits(z.shape, z.x, z.z, z.rot, a.x, a.z, a.radius);
 /** Held, dem ein Akteur zugerechnet wird: Geister zählen als ihr Rufer. */
 const rootId = (w: World, id: number) => { const s = w.actor(id); return s?.kind === 'summon' ? s.ownerId : id; };
-/** Erste Vorbereitung, die passt; eine vom Partner geht vor, damit die eigene sie nicht verdeckt. */
+/** Erste Vorbereitung, die passt; eine von einem Mitstreiter geht vor, damit die eigene sie nicht verdeckt. */
 function prefer<T>(w: World, list: T[], by: number, srcOf: (v: T) => number, fits: (v: T) => boolean): T | undefined {
   let own: T | undefined;
   for (const v of list) if (fits(v)) { const id = rootId(w, srcOf(v)); if (id && id !== by) return v; own ??= v; }
@@ -20,7 +21,7 @@ function prefer<T>(w: World, list: T[], by: number, srcOf: (v: T) => number, fit
 /** Umstehende werden von derselben Entladung erfasst und reagieren erst nach halber Sperrzeit selbst – sonst zündete ein Flächentreffer je Gegner, und jede Zündung träfe wieder alle. */
 const PACK = 5;
 function shareLock(w: World, t: Actor, d: SynergyDef) {
-  const until = w.state.time + d.cooldown * 0.5;
+  const until = w.state.time + d.cooldown * partyOf(w).synergyCooldown * 0.5;
   for (const b of w.query(t.x, t.z, PACK, (o) => o.team === t.team && o.id !== t.id)) { const l = (b.mem.syn ??= {}) as Record<string, number>; l[d.id] = Math.max(l[d.id] ?? 0, until); }
 }
 
@@ -41,17 +42,17 @@ export function checkSynergies(w: World, src: Actor, t: Actor, s: DamageSpec, am
     }
     const duo = !!withId && withId !== by;
     if (d.coop && !duo) continue;
-    ready[d.id] = w.state.time + d.cooldown; shareLock(w, t, d);
+    ready[d.id] = w.state.time + d.cooldown * partyOf(w).synergyCooldown; shareLock(w, t, d);
     const owner = w.actor(by) ?? src, other = duo ? w.actor(withId) ?? null : null;
     w.mem.synPower = synergyPower(w, owner, other, d.id);
     w.emit({ type: 'synergy', id: d.id, name: d.name, x: t.x, z: t.z, byId: by, withId });
     d.apply({ w, by: owner, withId, target: t, amount, zone });
-    runEffects(w, owner, 'onSynergy', { id: d.id, target: t }); if (other) runEffects(w, other, 'onSynergy', { id: d.id, target: t });
+    runEffects(w, owner, 'onSynergy', { id: d.id, target: t, mateId: other?.id ?? 0 }); if (other) runEffects(w, other, 'onSynergy', { id: d.id, target: t, mateId: owner.id });
     if (t.dead) return;
   }
 }
 
-/** Zu zweit gut doppelte Wirkung. Boni beider Beteiligten zählen, der höhere gewinnt. */
+/** Gemeinsam gut doppelte Wirkung. Boni beider Beteiligten zählen, der höhere gewinnt. */
 function synergyPower(w: World, by: Actor, other: Actor | null, id: string): number {
   const own = (1 + fv(by, `syn_${id}`) / 100) * mulEffects(w, by, 'synergy', { id });
   const their = other ? (1 + fv(other, `syn_${id}`) / 100) * mulEffects(w, other, 'synergy', { id }) : 0;

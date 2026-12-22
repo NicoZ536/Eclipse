@@ -4,6 +4,7 @@ import { angleDiff, angleTo, dist } from '../../core/math';
 import { chargeTick, halt } from '../enemies/abilities';
 import { area, blink, groundWave, ringWave } from '../../sim/ai/kit';
 import { visibleHeroes } from '../../sim/ai/senses';
+import { inTurn, isGroup } from '../../sim/party';
 import { bossDef, doom, heavy } from './kit';
 
 const wave = { look: 'ground_wave', element: 'physical' as const, len: 13, width: 2.2, speed: 11, arm: 0.38, dmg: 1.1, heavy: true, knockback: 1.2 };
@@ -22,12 +23,13 @@ reg(Abilities,
   } }),
   heavy('fg_pools', 'Schattenfelder', 14, 0.8, 9, { element: 'shadow', anim: 'castGround', telegraph: null, recover: 0.5, onActive: ({ w, a }) => {
     // Felder überlappen nicht: Wer beim Partner steht, wird nicht doppelt getroffen.
-    const set: { x: number; z: number }[] = [], put = (x: number, z: number, arm: number) => { if (set.some((q) => dist(q.x, q.z, x, z) < 3.4)) return; set.push({ x, z }); area(w, a, { x, z, shape: { k: 'circle', r: 2.2 }, look: 'shadow_pool', element: 'shadow', arm, life: 2.6, every: 0.65, dmg: 0.55, status: [{ id: 'weaken', dur: 3 }] }); };
-    const hs = visibleHeroes(w, a); for (const h of hs) { put(h.x, h.z, 1.05); put(h.x + h.vx * 0.9, h.z + h.vz * 0.9, 1.35); } for (let i = hs.length * 2; i < 8; i++) { const an = w.rng.range(0, 6.283), r = w.rng.range(3, 9); put(a.x + Math.sin(an) * r, a.z + Math.cos(an) * r, 1.05 + i * 0.08); }
+    // In der Gruppe liegen mehr davon; zwischen allen bleibt eine Gasse von 2 m.
+    const group = isGroup(w), apart = group ? 6.4 : 3.4, set: { x: number; z: number }[] = [], put = (x: number, z: number, arm: number) => { if (set.some((q) => dist(q.x, q.z, x, z) < apart)) return; set.push({ x, z }); area(w, a, { x, z, shape: { k: 'circle', r: 2.2 }, look: 'shadow_pool', element: 'shadow', arm, life: 2.6, every: 0.65, dmg: 0.55, status: [{ id: 'weaken', dur: 3 }] }); };
+    const hs = visibleHeroes(w, a); for (const h of hs) { put(h.x, h.z, 1.05); put(h.x + h.vx * 0.9, h.z + h.vz * 0.9, 1.35); } for (let i = group ? 0 : hs.length * 2; i < (group ? 24 : 8) && set.length < 8; i++) { const an = w.rng.range(0, 6.283), r = w.rng.range(3, 9); put(a.x + Math.sin(an) * r, a.z + Math.cos(an) * r, 1.05 + (group ? set.length : i) * 0.08); }
   } }),
   // Phase 3: Eclipse-Energie
   heavy('fg_rings', 'Eclipse-Ringe', 9, 1.1, 10, { element: 'arcane', aim: 'self', turn: 0, recover: 1, unblockable: true, hits: [{ at: 0, shape: { k: 'circle', r: 3.4 }, damage: 1.5, heavy: true, knockback: 1.5, fx: 'eclipse_burst' }], onActive: ({ w, a }) => ringWave(w, a, { look: 'eclipse_ring', element: 'arcane', arm: 0.8, radii: [4.6, 8.2, 11.8], width: 2, delay: 0.6, dmg: 1.1, heavy: true }) }),
-  heavy('fg_crescent', 'Eclipse-Klinge', 12, 1, 5, { element: 'arcane', anim: 'sweep', turn: 1.8, telegraph: { k: 'rect', l: 11, w: 1.6 }, onActive: ({ w, a, target, aim }) => { groundWave(w, a, aim, { ...wave, look: 'eclipse_wave', element: 'arcane', width: 1.6, arm: 0.4 }); for (const h of visibleHeroes(w, a)) if (h !== target && Math.abs(angleDiff(aim, angleTo(a.x, a.z, h.x, h.z))) > 0.4) groundWave(w, a, angleTo(a.x, a.z, h.x, h.z), { ...wave, look: 'eclipse_wave', element: 'arcane', width: 1.6, arm: 0.8 }); } }),
+  heavy('fg_crescent', 'Eclipse-Klinge', 12, 1, 5, { element: 'arcane', anim: 'sweep', turn: 1.8, telegraph: { k: 'rect', l: 11, w: 1.6 }, onActive: ({ w, a, target, aim }) => { groundWave(w, a, aim, { ...wave, look: 'eclipse_wave', element: 'arcane', width: 1.6, arm: 0.4 }); const rest = visibleHeroes(w, a).filter((h) => h !== target); for (const h of isGroup(w) ? inTurn(a, 'crescent', rest, 1) : rest) if (Math.abs(angleDiff(aim, angleTo(a.x, a.z, h.x, h.z))) > 0.4) groundWave(w, a, angleTo(a.x, a.z, h.x, h.z), { ...wave, look: 'eclipse_wave', element: 'arcane', width: 1.6, arm: 0.8 }); } }),
   // Mechanik: nur zwei gleichzeitig gehaltene Siegel brechen den Schwur (Ablauf in sim/ai/bosses/fallen_guardian)
   heavy('fg_judgement', 'Gebrochener Schwur', 99, 12.5, 0, { element: 'arcane', aim: 'self', anim: 'channel', turn: 0, unblockable: true, telegraph: null, active: 0.9, recover: 1.2, tags: ['heavy', 'mechanic'], onTick: doom(0.55), onActive: ({ w, a }) => {
     w.emit({ type: 'fx', fx: 'eclipse_nova', x: a.x, z: a.z, r: 16, element: 'arcane' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 1.4 }); w.status(a, 'empower', 8, { src: a });

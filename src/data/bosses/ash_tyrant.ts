@@ -8,6 +8,7 @@ import { aliveHeroes } from '../../sim/ai/util';
 import { arenaOf } from '../../sim/ai/bosses/core';
 import type { Actor, Zone } from '../../contracts/sim';
 import type { World } from '../../sim/World';
+import { inTurn, isGroup } from '../../sim/party';
 import { bossDef, heavy, drain } from './kit';
 
 /** Schwacher Nachbrand: Hier brennt fast alles, der Stapel darf nicht den Kampf entscheiden. */
@@ -45,7 +46,7 @@ reg(Abilities,
     onEnd: ({ w, a, aim }) => fan(w, a, 5, 1.4, { look: 'forge_spark', element: 'fire', dir: aim, speed: 9.5, dmg: 0.42, radius: 0.3, life: 1.5, status: burn(a) }) }),
   // Lavaspalten: erst der Riss, dann Sekunden offener Glut. Je Phase eine Spalte mehr; jeder Held bekommt seine eigene.
   heavy('at_fissures', 'Lavaspalten', 13, 1, 10, { element: 'fire', turn: 1.4, recover: 0.9, telegraph: null, onActive: ({ w, a, aim }) => {
-    const n = 2 + a.boss!.phase, dirs = [aim]; for (const h of visibleHeroes(w, a)) { const d = angleTo(a.x, a.z, h.x, h.z); if (dirs.length < n && dirs.every((o) => Math.cos(o - d) < 0.9)) dirs.push(d); }
+    const n = 2 + a.boss!.phase, dirs = [aim], all = visibleHeroes(w, a); for (const h of isGroup(w) ? inTurn(a, 'fissure', all, 4) : all) { const d = angleTo(a.x, a.z, h.x, h.z); if (dirs.length < n && dirs.every((o) => Math.cos(o - d) < 0.9)) dirs.push(d); }
     for (let i = 1; dirs.length < n; i++) dirs.push(aim + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.62);
     for (const d of dirs) { const x = a.x + Math.sin(d) * a.radius, z = a.z + Math.cos(d) * a.radius; area(w, a, { x, z, rot: d, shape: { k: 'rect', l: reach(w, x, z, d, 13), w: 1.5 }, look: 'lava_fissure', element: 'fire', arm: 1, life: 3.4, every: 0.55, dmg: 0.5, status: burn(a) }); } quake(w, a, 0.6);
   } }),
@@ -57,14 +58,14 @@ reg(Abilities,
     onEnd: ({ w, a }) => { a.y = 0; a.mem.leap = undefined; w.emit({ type: 'fx', fx: 'forge_slam', x: a.x, z: a.z, r: 3.6, element: 'fire' }); quake(w, a, 1.1); if (a.boss!.phase > 1) ringWave(w, a, { look: 'ash_ring', element: 'fire', arm: 0.8, radii: [5.4], width: 1.8, delay: 0, dmg: 0.8, status: burn(a) }); } }),
   // ---- Phase 2 (Regen, Schmieden: Ablauf in sim/ai/bosses/ash_tyrant)
   heavy('at_ashrain', 'Ascheregen', 20, 1.1, 20, { element: 'fire', aim: 'self', anim: 'castUp', turn: 0, recover: 0.7, telegraph: null, onActive: ({ w, a }) => { a.mem.rain = w.state.time + 6.5; quake(w, a, 0.5); } }),
-  heavy('at_call', 'Glut zu Fleisch', 20, 1, 26, { element: 'fire', aim: 'self', anim: 'summon', turn: 0, recover: 0.6, telegraph: null, tags: ['summon'], onActive: ({ w, a }) => { callMinions(w, a, 'ember_fiend', aliveHeroes(w).length > 1 ? 2 : 1, 2, 3); } }),
+  heavy('at_call', 'Glut zu Fleisch', 20, 1, 26, { element: 'fire', aim: 'self', anim: 'summon', turn: 0, recover: 0.6, telegraph: null, tags: ['summon'], onActive: ({ w, a }) => { const h = aliveHeroes(w).length, n = h > 2 ? h - 1 : Math.max(1, h); callMinions(w, a, 'ember_fiend', n, Math.max(2, n), 3); } }),
   heavy('at_forge', 'Weißglut', 99, 9, 0, { element: 'fire', aim: 'self', anim: 'channel', turn: 0, active: 0.3, recover: 1.2, telegraph: null, unblockable: true, tags: ['heavy', 'mechanic'], onActive: ({ w, a }) => {
     a.shield = 0; a.mem.forge = null; w.emit({ type: 'fx', fx: 'white_heat_nova', x: a.x, z: a.z, r: 17, element: 'fire' }); quake(w, a, 1.4);
     for (const h of aliveHeroes(w)) { drain(w, a, h, 0.42, 0.02, 'fire'); w.push(h, angleTo(a.x, a.z, h.x, h.z), 3); } w.status(a, 'enrage', 12, { src: a });
   } }),
   // ---- Phase 3
   heavy('at_hunt', 'Jagende Spalten', 16, 1, 12, { element: 'fire', turn: 2, recover: 0.8, telegraph: null, onActive: ({ w, a }) => {
-    a.mem.hunt = visibleHeroes(w, a).slice(0, 2).map((h) => { const dir = angleTo(a.x, a.z, h.x, h.z); return { id: h.id, dir, x: a.x + Math.sin(dir) * a.radius, z: a.z + Math.cos(dir) * a.radius, left: 15 }; }); quake(w, a, 0.6);
+    const all = visibleHeroes(w, a); a.mem.hunt = (isGroup(w) ? inTurn(a, 'hunt', all, 2) : all.slice(0, 2)).map((h) => { const dir = angleTo(a.x, a.z, h.x, h.z); return { id: h.id, dir, x: a.x + Math.sin(dir) * a.radius, z: a.z + Math.cos(dir) * a.radius, left: 15 }; }); quake(w, a, 0.6);
   } }),
   heavy('at_flood', 'Die Esse läuft über', 99, 1, 0, { element: 'fire', aim: 'self', anim: 'roar', turn: 0, recover: 0.5, telegraph: null, tags: ['heavy', 'mechanic'], onActive: ({ w, a }) => { a.mem.flood = { kind: (a.mem.floods = ((a.mem.floods ?? -1) + 1) % 2), step: 0, at: w.state.time, turn: w.rng.range(0, Math.PI * 2), flip: w.rng.chance(0.5) ? 1 : 0 }; quake(w, a, 1);
     // Die Esse verschlingt die eigenen Glutteufel: Ihr Brand und der Lavabrand zusammen wären tödlich, egal wie gut man steht.
