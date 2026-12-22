@@ -10,11 +10,11 @@ import { keepFocus } from './focus';
 
 type Mode = 'login' | 'register' | 'recover';
 export interface SignInOpts { /** wofür das Konto gerade gebraucht wird */ why?: string; mode?: Mode }
-const PLAIN = 'Ohne Mail. Nur Name und Passwort. Verlierst du es, hilft nur dein Wiederherstellungscode.';
+const PLAIN = 'Du brauchst keine Mailadresse, nur Name und Passwort. Vergisst du das Passwort, hilft nur dein Wiederherstellungscode.';
 const LIST = [{ id: 'login' as Mode, label: 'Anmelden', icon: 'character' }, { id: 'register' as Mode, label: 'Registrieren', icon: 'quill' }];
 
 export function signInSheet(ui: Ui, desk: Desk, o: SignInOpts, done: () => void): Sheet {
-  const { account } = ui.app, host = h('div.acc-swap'), login = desk.memory('login'), shut = h('p.acc-plain', 'Neue Namen werden gerade nicht aufgenommen.');
+  const { account } = ui.app, host = h('div.acc-swap'), login = desk.memory('login'), shut = h('p.acc-plain', 'Zurzeit kann man keine neuen Konten anlegen.');
   let mode: Mode = o.mode ?? 'login', form: Form | null = null, win: HTMLElement | null = null, open = account.state.registration, name = login.flight ? login.user : account.state.name ?? '';
   /** Anfrage läuft: Reiter und Verweise ruhen. */ let busy = false; /** Ihr Ausgang darf nicht ins Leere laufen: Das Blatt bleibt. Eine Anmeldung darf man verlassen. */ let held = false; /** war hier schon ohne offenes Konto zu sehen */ let away = false;
   const link = (label: string, to: Mode) => h('button.acc-link', { type: 'button', onclick: () => { if (busy) return; ui.click(); show(to); } }, label);

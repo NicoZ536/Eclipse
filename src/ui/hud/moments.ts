@@ -51,12 +51,12 @@ export class Titles implements HudPart {
     if (e.type === 'room') {
       const r = f.s.map.rooms.find((x) => x.id === e.roomId), name = r ? roomTitle(r) : '';
       if (e.what === 'enter') { if (++this.rooms > 1 && name && r!.type !== 'start') this.show('room', 2.6, 0, h('h3', name)); }
-      else if (e.what === 'cleared') this.show('note good', 1.7, 1, h('h3', 'Es ist still geworden')); else if (e.what === 'locked') this.show('note bad', 1.6, 1, h('h3', 'Kein Weg zurück')); else this.show('note bad', 1.5, 1, h('h3', 'Sie kommen'));
+      else if (e.what === 'cleared') this.show('note good', 1.7, 1, h('h3', 'Alle Gegner besiegt')); else if (e.what === 'locked') this.show('note bad', 1.6, 1, h('h3', 'Kein Weg zurück')); else this.show('note bad', 1.5, 1, h('h3', 'Sie kommen'));
     } else if (e.type === 'bossPhase') this.show('phase', 2.2, 3, h('span.phase-n', roman(e.phase)), h('h3', PHASE_LINE[Math.min(PHASE_LINE.length - 1, Math.max(0, e.phase - 2))]!));
-    else if (e.type === 'bossDown') { const d = Enemies.find(e.bossId)?.boss; this.show('fallen', 4.4, 4, h('h2', Enemies.find(e.bossId)?.name ?? ''), h('div.zone-rule', h('i')), h('p', d?.epitaph || 'Bezwungen')); }
+    else if (e.type === 'bossDown') { const d = Enemies.find(e.bossId)?.boss; this.show('fallen', 4.4, 4, h('h2', Enemies.find(e.bossId)?.name ?? ''), h('div.zone-rule', h('i')), h('p', d?.epitaph || 'Besiegt')); }
   }
 }
-const PHASE_LINE = ['Die Finsternis hört zu', 'Nichts hält sie mehr zurück'];
+const PHASE_LINE = ['Der Kampf wird härter', 'Jetzt gibt es kein Halten mehr'];
 
 /** Bossauftritt: Tafel mit Namen, während oben und unten schmale Schraffurbalken einlaufen. Sie steht dort, wo der Boss nicht steht. Die Steuerung bleibt frei. */
 export class BossIntro implements HudPart {
@@ -80,7 +80,7 @@ export class BossIntro implements HudPart {
 
 export class LevelUp implements HudPart {
   readonly el: HTMLElement; private n = h('b'); private t = 0; private level: number;
-  constructor(private ui: Ui, private xp: XpTally) { this.level = xp.now().level; this.el = h('div.levelup', h('span.lu-rays', { html: sunburst() }), h('div.lu-n', this.n), h('div.lu-text', h('h3', 'Level erreicht'), h('p', 'Am Feuer warten neue Punkte auf dich'))); }
+  constructor(private ui: Ui, private xp: XpTally) { this.level = xp.now().level; this.el = h('div.levelup', h('span.lu-rays', { html: sunburst() }), h('div.lu-n', this.n), h('div.lu-text', h('h3', 'Level erreicht'), h('p', 'Neue Punkte kannst du am Feuer verteilen'))); }
   slow() { const l = this.xp.now().level; if (l > this.level) { setText(this.n, String(l)); setClass(this.el, 'on', false); requestAnimationFrame(() => setClass(this.el, 'on', true)); this.t = 3.6; this.ui.audio.ui('levelup'); } this.level = l; }
   frame(f: HudFrame) { if (this.t > 0 && (this.t -= f.dt) <= 0) setClass(this.el, 'on', false); }
 }
@@ -108,6 +108,6 @@ export class Fate implements HudPart {
   }
   finish(victory: boolean, f: HudFrame) {
     if (this.ended) return; this.ended = true; const region = Regions.find(f.s.state.run.regionId)?.name ?? '';
-    this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', victory ? 'Die Finsternis weicht' : 'Die Glut verlischt'), h('div.zone-rule', h('i')), h('p', victory ? `${region}, befreit für eine Nacht` : 'Doch etwas trägt euch zurück ans Feuer'));
+    this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', victory ? 'Die Finsternis weicht' : 'Die Glut erlischt'), h('div.zone-rule', h('i')), h('p', victory ? `${region}, befreit für eine Nacht` : 'Gleich wacht ihr wieder am Feuer auf'));
   }
 }

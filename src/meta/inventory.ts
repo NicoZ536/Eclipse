@@ -30,7 +30,7 @@ export const equip = (uid: string, slot?: EquipSlot): MetaAction => (_p, c) => {
   return done(`${at.item.name} angelegt`);
 };
 export const unequip = (slot: EquipSlot): MetaAction => (_p, c) => {
-  const it = c.equipment[slot]; if (!it) return fail('Platz ist leer'); if (c.inventory.length >= INVENTORY_CAP) return fail('Gepäck ist voll');
+  const it = c.equipment[slot]; if (!it) return fail('Platz ist leer'); if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll');
   delete c.equipment[slot]; c.inventory.push(it); return done();
 };
 export const toggleLock = (uid: string): MetaAction => (_p, c) => { const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); at.item.locked = !at.item.locked; return done(at.item.locked ? 'Gesperrt' : 'Entsperrt'); };

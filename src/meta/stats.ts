@@ -81,7 +81,7 @@ const perPoint = (v: number) => `${num(v * 100, 2)} %`;
 /** Was ein Punkt in diesem Attribut für die Klasse bewirkt. */
 export function attributeHint(classId: ClassId, id: (typeof ATTRIBUTE_IDS)[number]): string {
   const lead = Classes.get(classId).primary === id ? `+${perPoint(E.primaryPower)} Kraft, ` : '';
-  return 'Je Punkt: ' + lead + { strength: `+${dec(E.strengthArmor)} Rüstung`, dexterity: `+${perPoint(E.dexterityCrit)} kritische Chance, +${perPoint(E.dexterityCritDamage)} kritischer Schaden, +${perPoint(E.dexteritySpeed)} Angriffstempo`, intelligence: `+${E.intelligenceEnergy} Energie, +${dec(E.intelligenceRegen * 10)} Energie in 10 s, +${perPoint(E.intelligenceHeal)} Heilkraft`, vitality: `+${E.vitalityHp} Lebenspunkte, +${dec(E.vitalityRegen * 10)} LP in 10 s` }[id];
+  return 'Je Punkt: ' + lead + { strength: `+${dec(E.strengthArmor)} Rüstung`, dexterity: `+${perPoint(E.dexterityCrit)} kritische Trefferchance, +${perPoint(E.dexterityCritDamage)} kritischer Schaden, +${perPoint(E.dexteritySpeed)} Angriffstempo`, intelligence: `+${E.intelligenceEnergy} Energie, +${dec(E.intelligenceRegen * 10)} Energie in 10 s, +${perPoint(E.intelligenceHeal)} Heilkraft`, vitality: `+${E.vitalityHp} maximales Leben, +${dec(E.vitalityRegen * 10)} Leben in 10 s` }[id];
 }
 /** Alle Werte des Charakters in lesbaren Gruppen. */
 export function statSheet(p: ProfileSave, c: CharacterSave): StatGroup[] {
@@ -90,18 +90,18 @@ export function statSheet(p: ProfileSave, c: CharacterSave): StatGroup[] {
   const groups: StatGroup[] = [
     { title: 'Attribute', rows: ATTRIBUTE_IDS.map((id) => row(id, ATTRIBUTE_NAME[id], a[id] > c.attributes[id] ? `${int(a[id])} (${c.attributes[id]} + ${int(a[id] - c.attributes[id])})` : int(a[id]), attributeHint(c.classId, id))) },
     { title: 'Angriff', rows: [
-      row('damage', 'Angriffswert', int(r.damage), 'Kraft, Tempo, kritische Treffer und Elemente zusammengefasst.'),
-      row('power', 'Kraft', int(s.power), 'Grundlage jedes Schadens.'), row('critChance', 'Kritische Trefferchance', pct(s.critChance), 'Höchstens 75 %.'),
-      row('critDamage', 'Kritischer Schaden', pct(s.critDamage), 'Schaden eines kritischen Treffers.'), row('attackSpeed', 'Angriffstempo', pct(s.attackSpeed), 'Tempo leichter Angriffe.'),
-      row('cdr', 'Abklingzeit-Verkürzung', pct(s.cdr), 'Höchstens 50 %.'), row('lifesteal', 'Lebensraub', pct(s.lifesteal), 'Anteil des Schadens, der dich heilt.'),
+      row('damage', 'Angriffswert', int(r.damage), 'Fasst Kraft, Tempo, kritische Treffer und Elemente zusammen.'),
+      row('power', 'Kraft', int(s.power), 'Davon hängt dein gesamter Schaden ab.'), row('critChance', 'Kritische Trefferchance', pct(s.critChance), 'Höchstens 75 %.'),
+      row('critDamage', 'Kritischer Schaden', pct(s.critDamage), 'Schaden eines kritischen Treffers.'), row('attackSpeed', 'Angriffstempo', pct(s.attackSpeed), 'So schnell sind deine leichten Angriffe.'),
+      row('cdr', 'Abklingzeitverkürzung', pct(s.cdr), 'Höchstens 50 %.'), row('lifesteal', 'Lebensraub', pct(s.lifesteal), 'Anteil des Schadens, der dich heilt.'),
     ] },
     { title: 'Verteidigung', rows: [
-      row('toughness', 'Zähigkeit', int(r.toughness), 'Lebenspunkte nach Rüstung und Widerstand.'), row('maxHp', 'Lebenspunkte', int(s.maxHp), 'Bei null fällst du.'),
-      row('armor', 'Rüstung', `${int(s.armor)} (−${pct(red)})`, 'Mindert körperlichen Schaden gleichstarker Gegner.'), row('resist', 'Widerstand', pct(s.resist), 'Mindert magischen Schaden.'),
-      row('hpRegen', 'LP-Regeneration', `${dec(s.hpRegen)}/s`, ''), row('healPower', 'Heilkraft', pct(s.healPower), 'Stärke deiner Heilungen.'),
+      row('toughness', 'Zähigkeit', int(r.toughness), 'So viel hältst du mit Rüstung und Widerstand aus.'), row('maxHp', 'Maximales Leben', int(s.maxHp), 'Bei 0 Leben gehst du zu Boden.'),
+      row('armor', 'Rüstung', `${int(s.armor)} (−${pct(red)})`, 'Verringert körperlichen Schaden von Gegnern deines Levels.'), row('resist', 'Widerstand', pct(s.resist), 'Verringert magischen Schaden.'),
+      row('hpRegen', 'Lebensregeneration', `${dec(s.hpRegen)}/s`, ''), row('healPower', 'Heilkraft', pct(s.healPower), 'So stark sind deine Heilungen.'),
     ] },
-    { title: 'Mittel', rows: [
-      row('maxEnergy', 'Energie', int(s.maxEnergy), 'Verbrauchen Fähigkeiten.'), row('energyRegen', 'Energie-Regeneration', `${dec(s.energyRegen)}/s`, ''),
+    { title: 'Energie und Tempo', rows: [
+      row('maxEnergy', 'Energie', int(s.maxEnergy), 'Wird für Fähigkeiten verbraucht.'), row('energyRegen', 'Energieregeneration', `${dec(s.energyRegen)}/s`, ''),
       row('maxStamina', 'Ausdauer', int(s.maxStamina), 'Für Ausweichen, Sprinten, Blocken und schwere Angriffe.'), row('moveSpeed', 'Lauftempo', `${dec(s.moveSpeed)} m/s`, ''),
     ] },
   ];

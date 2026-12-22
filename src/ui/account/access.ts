@@ -33,8 +33,8 @@ export async function together(ui: Ui, then: () => void): Promise<void> {
     for (let step = 0; step < 4; step++) {
       const gate = roomGate(app.account.state); if (gate === 'open') return then();
       if (gate === 'closed') { ui.audio.ui('error'); return ui.toast(NO_SERVER, 'bad'); }
-      if (gate === 'wait') { ui.toast('Die Glut wird geprüft …'); if (!await settled(ui)) return; }
-      else if (gate === 'signin') { if (!await desk(ui).signIn({ why: app.invite ? 'Für die Einladung brauchst du ein Konto.' : 'Für gemeinsame Reisen brauchst du ein Konto.' })) return; }
+      if (gate === 'wait') { ui.toast('Konto wird geprüft …'); if (!await settled(ui)) return; }
+      else if (gate === 'signin') { if (!await desk(ui).signIn({ why: app.invite ? 'Für die Einladung brauchst du ein Konto.' : 'Zum gemeinsamen Spielen brauchst du ein Konto.' })) return; }
       else if (!await desk(ui).decide()) return;
     }
   } finally { walking = false; }

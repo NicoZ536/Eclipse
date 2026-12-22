@@ -6,7 +6,7 @@ import { keyFor, type HudFrame, type HudPart } from './frame';
 import { metres, toView } from './logic';
 import { pointer } from './svg';
 
-const BUTTONS = [['inventory', 'bag', 'Inventar'], ['character', 'character', 'Charakter'], ['map', 'map', 'Karte'], ['menu', 'menu', 'Menü']] as const;
+const BUTTONS = [['inventory', 'bag', 'Gepäck'], ['character', 'character', 'Charakter'], ['map', 'map', 'Karte'], ['menu', 'menu', 'Menü']] as const;
 export class MenuButtons implements HudPart {
   readonly el = h('nav.hud-menu', { 'aria-label': 'Menüs' }); private badge = new Map<string, HTMLElement>(); private keys = new Map<string, HTMLElement>();
   constructor(private ui: Ui) {

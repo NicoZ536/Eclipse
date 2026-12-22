@@ -80,7 +80,7 @@ describe('Raum: Aufbruch und Ende', () => {
   it('zählt beim Erneuern auch Aufbrüche, die gerade entstehen', async () => {
     for (const at of ['map', 'openRun'] as const) {
       const s = serve(), [a] = await party(s, 'guardian'), go = hold(s, at); a!.send({ t: 'start', region: 'woods', difficulty: 'wanderer' }); await settle(); let done = false; void s.rooms.drain().then(() => { done = true; }); await settle(); expect(done).toBe(false); go(); await settle(); await s.run(0.5);
-      if (at === 'map') { expect(done).toBe(true); expect(a!.room!.phase).toBe('hub'); expect(s.backend.runs.size).toBe(0); expect(a!.all('notice').some((n) => n.text.includes('erneuert sich'))).toBe(true); } else { expect(done).toBe(false); expect(a!.room!.phase).toBe('run'); s.world().endRun(false); await s.run(4); expect(done).toBe(true); }
+      if (at === 'map') { expect(done).toBe(true); expect(a!.room!.phase).toBe('hub'); expect(s.backend.runs.size).toBe(0); expect(a!.all('notice').some((n) => n.text.includes('startet gleich neu'))).toBe(true); } else { expect(done).toBe(false); expect(a!.room!.phase).toBe('run'); s.world().endRun(false); await s.run(4); expect(done).toBe(true); }
     }
   });
 });

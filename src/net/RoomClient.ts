@@ -122,7 +122,7 @@ export class RoomClient {
     if (seated) return; const code = this.lobby.code, was = this.room, run = this.phase === 'run';
     // Der Platz ist verfallen. Der Raum besteht vielleicht noch: Dort wieder anfragen, die Expedition von vorhin rechnet das Konto ab.
     // Kam er vor seiner Frist abhanden, lag es nicht an ihm.
-    if (was) { this.restarted = this.env.now() - this.goneAt < LIMITS.rejoinHub * 1000; this.clear(); this.h.gone(this.restarted ? 'stopped' : 'timeout', this.restarted ? 'Dein Platz ist erloschen. Das Spiel fragt noch einmal am Feuer nach.' : 'Du warst zu lange fort. Dein Platz ist vergeben.', run); }
+    if (was) { this.restarted = this.env.now() - this.goneAt < LIMITS.rejoinHub * 1000; this.clear(); this.h.gone(this.restarted ? 'stopped' : 'timeout', this.restarted ? 'Dein Platz im Raum ist weg. Das Spiel meldet dich dort neu an.' : 'Du warst zu lange weg. Dein Platz ist vergeben.', run); }
     this.want = { t: 'join', code }; this.set({ role: 'client', status: 'connecting', players: [], phase: null }); void this.h.prepare().then((r) => { if ('error' in r) this.fail(r.error); else if (this.up) this.send({ t: 'join', code, characterId: this.h.hero().characterId, companion }); });
   }
   private update(r: RoomState) {
@@ -142,7 +142,7 @@ export class RoomClient {
     if (code === 'unauthorized') return this.room ? this.vanish(message) : this.fail(message);
     if (this.room && !this.want) { if (code === 'class_taken' || code === 'no_character' || code === 'in_run') this.h.heroRefused(); return this.h.toast(message, 'bad'); }
     if (code === 'class_taken') { this.want = null; this.stop(); return this.set({ status: 'connecting', note: message, needClass: { taken: taken ?? [] } }); }
-    if (code === 'too_fast' && !this.want) return; this.fail(code === 'no_room' && this.restarted ? 'Der Server musste neu beginnen, euer Feuer ist erloschen. Öffnet einen neuen Raum.' : message);
+    if (code === 'too_fast' && !this.want) return; this.fail(code === 'no_room' && this.restarted ? 'Der Server musste neu starten, euren Raum gibt es nicht mehr. Öffnet einen neuen.' : message);
   }
 
   // ------------------------------------------------------------ Lebenszeichen

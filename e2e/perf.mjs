@@ -54,7 +54,7 @@ function boons() {
   const list = [['Glut', 'fire'], ['Frost', 'ice'], ['Schatten', 'shadow']].map(([label, tone]) => ({ id: tone, label, tone, icon: tone, desc: 'Deine Treffer hinterlassen für vier Sekunden eine Spur.' }));
   // Allein hält die Welt während der Wahl an, darum schließt eine Uhr und nicht der nächste Schritt
   const close = () => { document.querySelector('.gift')?.click(); setTimeout(() => s.out.push({ type: 'dialogClose', playerId: s.localId, id }), 300); };
-  w.step = (dt) => { step(dt); if (++n % 100 !== 30) return; w.emit({ type: 'levelup', actorId: s.localId, level: 17 }); w.emit({ type: 'dialog', playerId: s.localId, dialog: { id: (id = `boon_mess${n}`), kind: 'boon', title: 'Ein Segen antwortet', text: 'Wähle, was euch weiterträgt.', options: list } }); setTimeout(close, 900); };
+  w.step = (dt) => { step(dt); if (++n % 100 !== 30) return; w.emit({ type: 'levelup', actorId: s.localId, level: 17 }); w.emit({ type: 'dialog', playerId: s.localId, dialog: { id: (id = `boon_mess${n}`), kind: 'boon', title: 'Ein neuer Segen', text: 'Wähle einen Segen für diesen Lauf.', options: list } }); setTimeout(close, 900); };
 }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const wide = a.includes('--quer'), page = await browser.newPage({ viewport: wide ? { width: 852, height: 393 } : { width: 393, height: 800 }, hasTouch: true, isMobile: true }), cdp = await page.context().newCDPSession(page), errors = [];

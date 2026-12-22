@@ -109,7 +109,7 @@ export const setAbility = (slot: 0 | 1 | 2 | 3, id: string): MetaAction => (_p, 
   if (other >= 0) a[other] = a[slot]; a[slot] = id; return done();
 };
 export const setUltimate = (id: string): MetaAction => (_p, c) => {
-  if (!learnables(c).some((l) => l.id === id && l.kind === 'ultimate')) return fail('Keine Ultimate deiner Klasse');
+  if (!learnables(c).some((l) => l.id === id && l.kind === 'ultimate')) return fail('Keine ultimative Fähigkeit deiner Klasse');
   if (!c.unlockedAbilities.includes(id)) return fail('Noch nicht erlernt');
   c.loadout.ultimate = id; return done();
 };

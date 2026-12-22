@@ -62,8 +62,8 @@ export class Dial implements HudPart {
     const text = (d: AbilityDef | undefined) => () => describe(d, this.me);
     this.medals.forEach((m, i) => attachTip(this.ui, m.el, () => text(this.ability(i))()));
     attachTip(this.ui, this.disc, () => h('div', describe(Abilities.find(this.kit?.ultimate ?? ''), this.me), h('p.faint', `Ladung ${Math.floor(this.me?.ult ?? 0)} %`)));
-    attachTip(this.ui, this.potion.el, () => h('div', h('b', 'Heiltrank'), h('p.dim', 'Heilt sofort einen großen Teil des Lebens.'), h('p.faint', `Noch ${this.me?.potions ?? 0}`)));
-    attachTip(this.ui, this.special.el, () => { const s = SPECIALS.find((x) => x.id === this.kit?.special); return h('div', h('b', s?.name ?? 'Kein Spezialgegenstand'), h('p.dim', s?.desc ?? 'Im Archiv lassen sich Spezialgegenstände freischalten.')); });
+    attachTip(this.ui, this.potion.el, () => h('div', h('b', 'Heiltrank'), h('p.dim', 'Heilt dich sofort um einen großen Teil deines Lebens.'), h('p.faint', `Noch ${this.me?.potions ?? 0}`)));
+    attachTip(this.ui, this.special.el, () => { const s = SPECIALS.find((x) => x.id === this.kit?.special); return h('div', h('b', s?.name ?? 'Kein Spezialgegenstand'), h('p.dim', s?.desc ?? 'Im Archiv kannst du Spezialgegenstände freischalten.')); });
   }
   private ability = (i: number) => Abilities.find(this.kit?.abilities[i] ?? '');
   /** Tastendruck am HUD spiegeln: zeigt, welche Fähigkeit abgelehnt wurde. */
@@ -116,7 +116,7 @@ function specialCharges(a: Actor, d: (AbilityDef & { charges?: number }) | undef
   const cd = d ? a.cooldowns[d.id] ?? 0 : 0, max = Math.max(1, d?.charges ?? 1), per = d?.cooldown || 1, gone = Math.min(max, Math.ceil(cd / per - 1e-3)); return { max, left: max - gone, next: gone ? cd - (gone - 1) * per : 0 };
 }
 export function describe(d: AbilityDef | undefined, a: Actor | null): HTMLElement {
-  if (!d) return h('div', h('b', 'Leerer Platz'), h('p.dim', 'Lege im Charakterfenster eine Fähigkeit hinein.'));
+  if (!d) return h('div', h('b', 'Leerer Platz'), h('p.dim', 'Belege ihn im Charakterfenster mit einer Fähigkeit.'));
   const cost = [d.energy ? `${num(d.energy)} Energie` : '', d.cooldown && d.slot !== 'ultimate' ? `${num1(d.cooldown * (1 - (a?.stats.cdr ?? 0)))} s Abklingzeit` : '', a?.charges?.[d.id] ? `${a.charges[d.id]!.max} Ladungen` : ''].filter(Boolean).join(' · ');
   return h('div', { style: `--e:${ELEMENT_COLOR[d.element]}` }, h('b.tip-name', d.name), h('p.dim', d.desc), cost ? h('p.faint', cost) : null);
 }

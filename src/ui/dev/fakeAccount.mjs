@@ -4,8 +4,8 @@
  * Im Browser: (await import('/src/ui/dev/fakeAccount.mjs')).install(__app, { status: 'active' })
  */
 const TEXT = {
-  offline: 'Der Spielserver antwortet nicht. Dein Stand bleibt auf diesem Gerät.', too_many_requests: 'Zu viele Versuche. Warte, bis die Glut sich beruhigt hat.', wrong_credentials: 'Name oder Passwort stimmen nicht.', name_taken: 'Diesen Namen trägt schon jemand.',
-  name_invalid: 'Dieser Name ist nicht erlaubt.', password_weak: 'Dieses Passwort errät jeder. Wähle ein anderes.', busy: 'Gerade melden sich viele an. Versuche es gleich noch einmal.', registration_closed: 'Neue Namen werden gerade nicht aufgenommen.', unauthorized: 'Deine Anmeldung ist erloschen.', internal: 'Der Server hat sich verschluckt. Vorgang 7F3A.', save_conflict: 'Inzwischen liegt ein neuerer Stand im Konto.', not_found: 'Diese Fassung gibt es nicht mehr.',
+  offline: 'Der Spielserver antwortet nicht. Dein Stand bleibt auf diesem Gerät.', too_many_requests: 'Zu viele Versuche. Warte, bis die Glut sich beruhigt hat.', wrong_credentials: 'Name oder Passwort stimmen nicht.', name_taken: 'Diesen Namen gibt es schon.',
+  name_invalid: 'Dieser Name ist nicht erlaubt.', password_weak: 'Dieses Passwort errät jeder. Wähle ein anderes.', busy: 'Gerade melden sich viele an. Versuche es gleich noch einmal.', registration_closed: 'Zurzeit kann man keine neuen Konten anlegen.', unauthorized: 'Deine Anmeldung ist abgelaufen.', internal: 'Der Server hat sich verschluckt. Vorgang 7F3A.', save_conflict: 'Inzwischen liegt ein neuerer Stand im Konto.', not_found: 'Diese Fassung gibt es nicht mehr.',
 };
 const DAY = 864e5, ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', fold = (n) => n.normalize('NFC').toLowerCase().replace(/ß/g, 'ss');
 export const SAVES = {

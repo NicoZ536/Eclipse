@@ -30,7 +30,7 @@ export class LinkBar implements HudPart {
 /** Laufzeit der Verbindung: eine Zahl für alle, denn jeder spricht nur mit dem Server. */
 export class PingMark implements HudPart {
   readonly el: HTMLElement; private text = h('span.tnum');
-  constructor(private ui: Ui) { this.el = h('div.hud-ping', { title: 'Laufzeit der Verbindung' }, icon('signal'), this.text); }
+  constructor(private ui: Ui) { this.el = h('div.hud-ping', { title: 'Antwortzeit des Servers' }, icon('signal'), this.text); }
   slow(f: HudFrame) {
     const l = this.ui.app.lobby, on = f.s.role !== 'solo' && l.status === 'connected' && l.ping > 0; setClass(this.el, 'on', on); if (!on) return;
     setText(this.text, `${Math.round(l.ping)}\u00a0ms`); setClass(this.el, 'slow', l.ping > SLOW_PING);

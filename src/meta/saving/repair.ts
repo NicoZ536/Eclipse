@@ -49,7 +49,7 @@ export function repairItem(raw: unknown): ItemInstance | null {
 }
 
 function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uids: Set<string>): CharacterSave | null {
-  if (!isObj(raw) || !CLASS_IDS.includes(raw.classId) || !Classes.find(raw.classId)) { issues.push('Ein Charakter war nicht lesbar.'); return null; }
+  if (!isObj(raw) || !CLASS_IDS.includes(raw.classId) || !Classes.find(raw.classId)) { issues.push('Ein Wanderer war nicht lesbar.'); return null; }
   const classId = raw.classId as ClassId, cls = Classes.get(classId), name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 16) : 'Wanderer', note = (t: string) => issues.push(`${name}: ${t}`);
   let id = typeof raw.id === 'string' && raw.id ? raw.id : newId(); if (ids.has(id)) id = newId(); ids.add(id);
   const level = int(raw.level, 1, MAX_LEVEL, 1), earned = attributePointsAt(level), st = obj(raw.stats), lo = obj(raw.loadout);

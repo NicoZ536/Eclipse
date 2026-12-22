@@ -45,7 +45,7 @@ describe('Die Übrigen', () => {
   });
   it('stoßen nach der Expedition dazu', () => {
     const run = (o: Partial<LobbyState>) => roomHints(guest([seat(0, { inWorld: true }), { ...own, inWorld: false }], { phase: 'run', ...o }));
-    expect(run({ region: 'valtheris' })).toEqual(['Die anderen sind in den Ruinen von Valtheris. Du stößt dazu, sobald sie heimkehren.']); expect(run({ region: null })).toEqual(['Die anderen sind unterwegs. Du stößt dazu, sobald sie heimkehren.']); expect(run({})).toEqual(run({ region: null }));
+    expect(run({ region: 'valtheris' })).toEqual(['Die anderen sind in den Ruinen von Valtheris. Du kommst dazu, sobald sie zurück sind.']); expect(run({ region: null })).toEqual(['Die anderen sind unterwegs. Du kommst dazu, sobald sie zurück sind.']); expect(run({})).toEqual(run({ region: null }));
   });
   it('kommen in die laufende Zuflucht nach', () => { expect(roomHints(guest([seat(0), own], { phase: 'hub' }))[0]).toContain('Melde dich bereit'); expect(roomHints(guest([seat(0), { ...own, ready: true }], { phase: 'hub' }))).toEqual(['Die anderen sitzen schon am Feuer.']); });
   it('kommen auch in die Zuflucht, wenn gerade niemand verbunden ist', () => {
@@ -62,16 +62,16 @@ describe('Zustand des Raums', () => {
     expect(seatState(seat(1, { inWorld: true }), run)).toBe('away'); expect(seatState(seat(1, { inWorld: false }), run)).toBe('waits'); expect(seatState(seat(1), run)).toBe('waits'); expect(seatState(seat(1, { inWorld: true, connected: false }), run)).toBe('lost'); expect(seatState(seat(1, { inWorld: true }), on)).toBe('waits');
   });
   it('meldet einen Leitungswechsel einmal, nie beim Betreten', () => {
-    const a = room([me, seat(1)]), b = room([{ ...me, host: false }, seat(1, { host: true })]); expect(leaderNote(null, a)).toBeNull(); expect(leaderNote(leaderKey(a), a)).toBeNull(); expect(leaderNote(leaderKey(a), b)).toBe('Nyx führt jetzt.'); expect(leaderNote(leaderKey(b), b)).toBeNull(); expect(leaderNote(leaderKey(b), a)).toBe('Du führst jetzt.');
+    const a = room([me, seat(1)]), b = room([{ ...me, host: false }, seat(1, { host: true })]); expect(leaderNote(null, a)).toBeNull(); expect(leaderNote(leaderKey(a), a)).toBeNull(); expect(leaderNote(leaderKey(a), b)).toBe('Nyx leitet jetzt den Raum.'); expect(leaderNote(leaderKey(b), b)).toBeNull(); expect(leaderNote(leaderKey(b), a)).toBe('Du leitest jetzt den Raum.');
     expect(leaderNote(leaderKey(a), { ...b, code: 'ASCHE7' })).toBeNull(); expect(leaderNote(leaderKey(a), room([]))).toBeNull();
     expect(leaderNote(leaderKey(a), room([{ ...me, name: 'Isolde', classId: 'soulcaller' }, seat(1)])), 'anderer Wanderer auf demselben Platz').toBeNull();
   });
   it('sucht nach einer Unterbrechung von selbst und lädt währenddessen niemanden ein', () => {
-    const l = room([me, seat(1)], { status: 'reconnecting' }); expect(searching(l)).toBe(true); expect(roomHints(l)).toEqual(['Das Spiel sucht den Weg von selbst. Dein Platz bleibt frei.']); expect(roomOpen(l)).toBe(false); expect(canReady(l)).toBe(false);
+    const l = room([me, seat(1)], { status: 'reconnecting' }); expect(searching(l)).toBe(true); expect(roomHints(l)).toEqual(['Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.']); expect(roomOpen(l)).toBe(false); expect(canReady(l)).toBe(false);
   });
   it('behauptet beim Verbinden nichts', () => { expect(roomHints(guest([seat(1, { local: true })], { status: 'connecting', phase: null }))).toEqual([]); });
   it('zeichnet neu, wenn sich Phase, Gebiet oder Erneuerung ändern', () => { const l = room([me]); for (const o of [{ phase: 'run' as const }, { region: 'woods' as const }, { draining: true }]) expect(lobbyKey({ ...l, ...o })).not.toBe(lobbyKey(l)); expect(lobbyKey({ ...l, ping: 80 })).toBe(lobbyKey(l)); });
-  it('überlebt den Weggang der Raumleitung nur auf dem Server', () => { const l = room([me, seat(1)]); expect(leaveRoomText(l)).toMatch(/^Nyx übernimmt die Raumleitung\. Mit demselben Code/); expect(leaveRoomText(room([me, seat(1), seat(2)]))).toMatch(/^Ein anderer übernimmt/); expect(leaveRoomText(room([me, seat(1, lost), seat(2)]))).toMatch(/^Elowen übernimmt/); expect(leaveRoomText(room([me, seat(1, lost)]))).toBe('Mit demselben Code findest du zurück, solange ein Platz frei ist.'); expect(leaveRoomText({ ...l, phase: undefined })).toContain('schließt sich der Raum auch für Nyx'); expect(leaveRoomText(room([me]))).toBeNull(); });
+  it('überlebt den Weggang der Raumleitung nur auf dem Server', () => { const l = room([me, seat(1)]); expect(leaveRoomText(l)).toMatch(/^Nyx übernimmt die Raumleitung\. Mit demselben Code/); expect(leaveRoomText(room([me, seat(1), seat(2)]))).toMatch(/^Ein anderer übernimmt/); expect(leaveRoomText(room([me, seat(1, lost), seat(2)]))).toMatch(/^Elowen übernimmt/); expect(leaveRoomText(room([me, seat(1, lost)]))).toBe('Mit demselben Code kommst du zurück, solange ein Platz frei ist.'); expect(leaveRoomText({ ...l, phase: undefined })).toContain('schließt er sich auch für Nyx'); expect(leaveRoomText(room([me]))).toBeNull(); });
   it('findet nach einem Fehlschlag den Weg zurück', () => {
     const none = { role: null, code: '', phase: null }, via = (l: LobbyState) => retryWay(traceOf(traceOf(null, l), none)), g = guest([seat(1, { local: true })]);
     expect(retryWay(traceOf(null, none))).toBeNull(); expect(via(g)).toEqual({ join: 'GLUT42' }); expect(via({ ...g, phase: undefined })).toEqual({ join: 'GLUT42' }); expect(via(room([me])), 'der Raum besteht auf dem Server weiter').toEqual({ join: 'GLUT42' });

@@ -39,7 +39,7 @@ export class App implements AppApi {
       prepare: () => this.upload(), check: () => this.account.check(), changed: () => this.roomChanged(), toast: (text, tone) => this.emit('toast', { text, tone }),
       world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), outdated: () => reloadOnce(() => this.flush()),
     }, env ?? browserRoomEnv());
-    if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Dein Fortschritt endet mit dem Schließen der Seite.';
+    if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Wenn du die Seite schließt, ist dein Fortschritt weg.';
     this.recover(); this.applySettings(); render.onLost?.((v) => this.imageLost(v)); this.on('account', () => this.greet());
     addEventListener('pagehide', () => this.saveNow());
     document.addEventListener('visibilitychange', () => {
@@ -70,7 +70,7 @@ export class App implements AppApi {
     this.profile.characters = this.profile.characters.filter((c) => c.id !== id); if (active) this.profile.activeCharacter = this.profile.characters[0]?.id ?? null;
     if (!this.character && this.session) { this.setSession(null); this.go('title'); } this.touch(); this.save();
   }
-  private denyChange() { this.emit('toast', { text: 'Während einer Expedition bleibt dein Wanderer derselbe.', tone: 'info' }); }
+  private denyChange() { this.emit('toast', { text: 'Während einer Expedition kannst du den Wanderer nicht wechseln.', tone: 'info' }); }
   // ---- Sitzungen
   private setSession(s: GameSession | null) { this.session?.dispose(); this.session = s; this.render.setLevel(s?.map ?? null); this.emit('session', s); }
   /** Allein in die eigene Zuflucht; als Raumleitung alle Bereiten in die gemeinsame. */
@@ -81,12 +81,12 @@ export class App implements AppApi {
   startExpedition(region: RegionId, difficulty: DifficultyId) {
     if (this.coop.seated && !this.coop.isLeader) return { ok: false, message: 'Die Raumleitung wählt das Ziel.' };
     if (region !== 'hub' && !canEnter(this.profile, region, difficulty)) return { ok: false, message: 'Dieses Gebiet ist noch versiegelt.' };
-    if (this.coop.seated) { if (this.lobby.status === 'reconnecting') return { ok: false, message: 'Die Verbindung zum Server fehlt gerade. Einen Augenblick.' }; if (this.lobby.draining) return { ok: false, message: 'Der Server erneuert sich gleich. Neue Wege öffnen sich danach.' }; this.synced(() => this.coop.start(region, difficulty)); } else this.begin(region, difficulty); return { ok: true };
+    if (this.coop.seated) { if (this.lobby.status === 'reconnecting') return { ok: false, message: 'Gerade fehlt die Verbindung zum Server. Einen Moment bitte.' }; if (this.lobby.draining) return { ok: false, message: 'Der Server startet gleich neu. Neue Expeditionen sind erst danach möglich.' }; this.synced(() => this.coop.start(region, difficulty)); } else this.begin(region, difficulty); return { ok: true };
   }
   /** Kein zweiter Mensch in dieser Welt: Sie darf anhalten. */ get alone() { return this.session instanceof LocalSession; }
   private begin(regionId: RegionId, difficulty: DifficultyId) {
     const c = this.character; if (!c) return this.go('create');
-    if (this.awaiting) return this.emit('toast', { text: 'Deine Funde werden noch verbucht. Einen Augenblick.', tone: 'info' });
+    if (this.awaiting) return this.emit('toast', { text: 'Deine Funde werden noch verbucht. Einen Moment bitte.', tone: 'info' });
     if (this.coop.active) this.coop.leave(); // Reste eines gescheiterten oder noch offenen Beitritts
     this.owed = null; // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
     if (this.session) this.settle(this.session); // vor dem Setup: Aufstieg und Beute gelten schon in der neuen Welt
@@ -101,7 +101,7 @@ export class App implements AppApi {
     if (!this.coop.seated) return this.enterHub(); if (this.nextWorld) return this.enterWorld(this.nextWorld);
     if (this.session === this.coop.world && this.session?.state.run.phase === 'hub') { this.waiting = false; this.summary = null; return this.go('game'); } // das Ergebnis kam erst, als das Feuer schon brannte
     if (!this.session || this.lobby.phase !== 'run' && this.lobby.phase !== 'hub') return this.go('lobby');
-    this.waiting = true; this.emit('toast', { text: 'Gleich brennt das Feuer wieder …', tone: 'info' });
+    this.waiting = true; this.emit('toast', { text: 'Gleich geht es zurück ans Feuer …', tone: 'info' });
   }
   abandonRun() { this.setPaused(false); if (!this.coop.seated) return this.command({ cmd: 'abandon' }); if (this.coop.isLeader) this.coop.abandon(); else this.emit('toast', { text: 'Nur die Raumleitung kann die Expedition abbrechen.', tone: 'info' }); }
   /** Ein laufender Lauf zählt beim Verlassen als Abbruch, ein beendeter wird voll abgerechnet. */
@@ -154,7 +154,7 @@ export class App implements AppApi {
     const w = this.awaiting, o = this.owed; if (this.pushIn > 0 && (this.pushIn -= dt) <= 0) void this.syncRoom();
     const world = this.session; if (o && (!world || this.isSettled(world) || (world instanceof ClientSession && world.state.run.phase === 'hub')) && (o.in -= dt) <= 0) { o.in = 5; void this.collect(); }
     if (!w || this.lobby.status === 'reconnecting') return; const before = w.left; w.left -= dt; if (Math.floor(before / 2) !== Math.floor(w.left / 2)) void this.collect(); if (w.left > 0 || this.awaiting !== w) return;
-    this.awaiting = null; this.owed = { stand: null, in: 5 }; this.emit('toast', { text: 'Der Server meldet sich nicht. Deine Abrechnung wartet in deinem Konto.', tone: 'info' });
+    this.awaiting = null; this.owed = { stand: null, in: 5 }; this.emit('toast', { text: 'Der Server antwortet nicht. Deine Auswertung ist in deinem Konto gesichert.', tone: 'info' });
     if (this.nextWorld) this.enterWorld(this.nextWorld); else if (this.screen === 'game') { this.setSession(null); this.go(this.coop.active ? 'lobby' : 'title'); }
   }
   /** Lädt den Stand hoch; vorher muss eine ausstehende Abrechnung da sein. */
@@ -171,7 +171,7 @@ export class App implements AppApi {
   setPaused(v: boolean) { if (this.paused === v) return; this.paused = v; this.emit('paused', v); }
   // ---- Spielstand
   act(a: MetaAction) {
-    const c = this.character; if (!c) return { ok: false, message: 'Kein Charakter' }; if (this.awaiting) return { ok: false, message: 'Deine Funde werden noch verbucht. Einen Augenblick.' };
+    const c = this.character; if (!c) return { ok: false, message: 'Kein Wanderer gewählt' }; if (this.awaiting) return { ok: false, message: 'Deine Funde werden noch verbucht. Einen Moment bitte.' };
     const before = JSON.stringify(this.profile.hub.buildings), r = a(this.profile, c); if (r.ok) this.touch();
     if (r.ok && before !== JSON.stringify(this.profile.hub.buildings)) this.rebuildHub(); return r;
   }
@@ -232,7 +232,7 @@ export class App implements AppApi {
   private write(p: ProfileSave) { if (this.system.conflict) { this.dirty = true; return; } p.updatedAt = this.profile.updatedAt = Date.now(); this.writing = this.store.save(p).then(() => { this.saveFailed = false; if (this.system.saveError && !this.store.volatile) this.setSystem({ saveError: null }); }, (e) => {
     this.dirty = true; if (e instanceof StaleSaveError) return this.conflict(); console.error('Speichern fehlgeschlagen', e);
     const saveError = e instanceof NewerSaveError ? e.message : 'Dein Fortschritt lässt sich auf diesem Gerät gerade nicht sichern.'; if (saveError !== this.system.saveError) this.setSystem({ saveError }); if (this.saveFailed) return; this.saveFailed = true; // nur einmal je Störung melden
-    this.emit('toast', { text: 'Speichern fehlgeschlagen. Sichere deinen Spielstand über den Export in den Einstellungen.', tone: 'bad' });
+    this.emit('toast', { text: 'Speichern fehlgeschlagen. Sichere deinen Spielstand in den Einstellungen unter „Spielstand“ als Datei.', tone: 'bad' });
   }); }
   /**
    * Seite verdeckt oder geschlossen: Der Browser kann den Tab ohne weitere Meldung verwerfen. Eine laufende Expedition geht als Zwischenstand mit
@@ -286,8 +286,8 @@ export class App implements AppApi {
   joinCoop(c: string) { if (this.openLobby(() => this.coop.join(c))) { this.invite = null; history.replaceState(null, '', location.pathname); } else this.invite = cleanCode(c) || this.invite; }
   setReady(v: boolean) { this.synced(() => this.coop.setReady(v)); }
   coopHero(id: string): ActionResult {
-    const c = this.profile.characters.find((x) => x.id === id); if (!c) return { ok: false, message: 'Diesen Wanderer gibt es nicht mehr.' }; if (this.locked) return { ok: false, message: 'Während einer Expedition bleibt dein Wanderer derselbe.' };
-    if (this.coop.taken.includes(c.classId)) return { ok: false, message: 'Diese Klasse sitzt schon am Feuer.' }; this.profile.activeCharacter = id; this.touch(); if (this.lobby.needClass) this.coop.again(); return { ok: true };
+    const c = this.profile.characters.find((x) => x.id === id); if (!c) return { ok: false, message: 'Diesen Wanderer gibt es nicht mehr.' }; if (this.locked) return { ok: false, message: 'Während einer Expedition kannst du den Wanderer nicht wechseln.' };
+    if (this.coop.taken.includes(c.classId)) return { ok: false, message: 'Diese Klasse ist schon vergeben.' }; this.profile.activeCharacter = id; this.touch(); if (this.lobby.needClass) this.coop.again(); return { ok: true };
   }
   kickPlayer(slot: number): ActionResult { if (!this.coop.isLeader) return { ok: false, message: 'Das entscheidet die Raumleitung.' }; if (this.lobby.phase === 'run') return { ok: false, message: 'Während einer Expedition geht das nicht.' }; this.coop.kick(slot); return { ok: true }; }
   /** Raum verlassen. Die anderen spielen weiter; eine gemeinsame Expedition endet hier und wird abgerechnet. */

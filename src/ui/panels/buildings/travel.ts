@@ -17,7 +17,7 @@ export function judge(own: number, need: number): { text: string; tone: 'easy' |
 /** Auswirkungen eines Schwierigkeitsgrads in Worten */
 export function difficultyNotes(d: { hp: number; dmg: number; level: number; reward: number }): string[] {
   const more = (v: number, word: string) => (v === 1 ? null : `${v > 1 ? '+' : '−'}${num1(Math.abs(v - 1) * 100)} % ${word}`), out = [more(d.hp, 'Leben'), more(d.dmg, 'Schaden'), more(d.reward, 'Beute')].filter((x): x is string => !!x);
-  return out.length ? out : ['Gegner und Beute ohne Zuschlag'];
+  return out.length ? out : ['Gegner und Beute wie üblich'];
 }
 /** Vorauswahl: das erste offene, noch nicht bezwungene Gebiet, sonst das zuletzt geöffnete. */
 export function startRegion(p: ProfileSave): RegionId {

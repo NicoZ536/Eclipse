@@ -26,12 +26,12 @@ export const WEAPON_NAME: Record<WeaponType, string> = {
 };
 export const DIFFICULTY_NAME: Record<DifficultyId, string> = { wanderer: 'Wanderer', veteran: 'Veteran', nightmare: 'Albtraum', eclipse: 'Eclipse' };
 export const DIFFICULTY_TEXT: Record<DifficultyId, string> = {
-  wanderer: 'Die Finsternis beobachtet nur.', veteran: 'Gegner sind zäher und schlagen härter zu.', nightmare: 'Jeder Fehler wiegt schwer. Bessere Beute.', eclipse: 'Für Wanderer, die nichts mehr zu verlieren haben.',
+  wanderer: 'Genau richtig für den Anfang.', veteran: 'Gegner sind zäher und schlagen härter zu.', nightmare: 'Fehler sind teuer, dafür ist die Beute besser.', eclipse: 'Die härtesten Gegner und die beste Beute.',
 };
 const BASE_STAT: Record<string, string> = {
   strength: 'Stärke', dexterity: 'Geschicklichkeit', intelligence: 'Intelligenz', vitality: 'Vitalität', critChance: 'Kritische Trefferchance', critDamage: 'Kritischer Schaden', attackSpeed: 'Angriffstempo',
-  moveSpeed: 'Bewegungstempo', armor: 'Rüstung', cdr: 'Abklingzeit verkürzt', hpRegen: 'Lebensregeneration', maxHp: 'Leben', maxEnergy: 'Energie', maxStamina: 'Ausdauer', energyRegen: 'Energieregeneration', staminaRegen: 'Ausdauerregeneration',
-  healPower: 'Heilkraft', lifesteal: 'Lebensraub', resist: 'Widerstand', power: 'Angriffskraft',
+  moveSpeed: 'Lauftempo', armor: 'Rüstung', cdr: 'Abklingzeitverkürzung', hpRegen: 'Lebensregeneration', maxHp: 'Leben', maxEnergy: 'Energie', maxStamina: 'Ausdauer', energyRegen: 'Energieregeneration', staminaRegen: 'Ausdauerregeneration',
+  healPower: 'Heilkraft', lifesteal: 'Lebensraub', resist: 'Widerstand', power: 'Kraft',
 };
 export const statName = (s: AffixStat | keyof StatBlock): string => (s.startsWith('elem_') ? `${ELEMENT_NAME[s.slice(5) as keyof typeof ELEMENT_NAME]}schaden` : BASE_STAT[s] ?? s);
 const PERCENT = new Set(['critChance', 'critDamage', 'attackSpeed', 'moveSpeed', 'cdr', 'healPower', 'lifesteal', 'resist']);
