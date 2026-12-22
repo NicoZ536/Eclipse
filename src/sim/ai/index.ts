@@ -19,13 +19,22 @@ export function runAI(w: World, dt: number) {
     if (a.downed) { a.mem.reviving = 0; continue; }
     if (a.kind === 'summon' && (a.mem.life -= dt) <= 0) { a.dead = true; w.emit({ type: 'fx', fx: 'summon_fade', x: a.x, z: a.z, r: 1, element: 'spirit' }); continue; }
     if (a.kind === 'enemy') {
-      if (!a.mem.awakened) { a.mem.awakened = true; attachPassives(w, a); for (const id of a.elite) EliteMods.find(id)?.onSpawn?.(w, a); }
+      if (!a.mem.awakened) { a.mem.awakened = true; seasoned(a); attachPassives(w, a); for (const id of a.elite) EliteMods.find(id)?.onSpawn?.(w, a); }
       for (const id of a.elite) EliteMods.find(id)?.onTick?.(w, a, dt);
       if (w.has(a, 'stun') || w.has(a, 'freeze')) continue;
     }
     const id = a.kind === 'enemy' ? Enemies.get(a.defId).brain : a.kind === 'companion' ? Companions.get(a.defId).brain : Summons.get(a.defId).brain;
     Brains.get(id)(w, a, dt);
   }
+}
+/**
+ * Ausrüstung wächst schneller als die Stufe: Gegner halten mit einer eigenen Kurve Schritt, geeicht an simulierten Spielständen.
+ * Ab Stufe 30 (Höchststufe der Helden) übernehmen die Schwierigkeitsgrade.
+ */
+export const gearCurve = (level: number) => 1 + (Math.min(level, 30) - 1) * 0.09;
+function seasoned(a: Actor) {
+  if (a.defId === 'training_dummy') return; const k = gearCurve(a.level); if (k === 1) return;
+  a.stats.maxHp = Math.round(a.stats.maxHp * k); a.hp *= k; a.shield *= k; a.stats.power *= k;
 }
 /** Einmalig nach dem Tod: Elite-Nachwirkungen, herrenlose Helfer vergehen. */
 function bury(w: World, a: Actor) {

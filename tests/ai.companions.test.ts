@@ -6,6 +6,7 @@ import { dist } from '../src/core/math';
 import { input, run } from './helpers';
 import { arenaWorld, fight, hero } from './ai.bot';
 import { area } from '../src/sim/ai/kit';
+import { gearCurve } from '../src/sim/ai';
 import { placeSeals } from '../src/sim/ai/bosses/seals';
 
 const duo = (id: CompanionId, r = 16, seed = 4) => { const w = arenaWorld({ seed, r }), p = hero(w, 'guardian', 5), c = w.addCompanion(p.id, id, 5); return { w, p, c }; };
@@ -35,7 +36,7 @@ describe('KI: Begleiter', () => {
   it('unterstützt das Ziel des Spielers', () => { const { w, p, c } = duo('c_hunter'), a = w.spawnEnemy('colossus', 36, 36), b = w.spawnEnemy('colossus', 46, 36); a.mem.alert = b.mem.alert = true; p.stats.maxHp = p.hp = 1e6; input(w, p.id, { targetId: b.id }); run(w, 6); expect(b.stats.maxHp - b.hp).toBeGreaterThan((a.stats.maxHp - a.hp) * 3); expect(c.mem.target).toBe(b.id); });
   it('Renn markiert das gefährlichste Ziel, nicht das nächste', () => { const { w, p } = duo('c_hunter'), a = w.spawnEnemy('lost', 40, 41), b = w.spawnEnemy('colossus', 40, 37, { elite: ['swift'] }); p.stats.maxHp = p.hp = 1e6; for (const e of [a, b]) { e.stats.maxHp = e.hp = 1e6; e.mem.alert = true; } let on = 0; for (let i = 0; i < 1800; i++) { w.step(); for (const e of w.drain()) if (e.type === 'status' && e.on && e.status === 'mark') { expect(e.actorId).toBe(b.id); on++; } } expect(on).toBeGreaterThan(1); });
   it('wächst mit der Ausrüstung des Spielers, nicht mit seiner Klasse', () => {
-    const value = (cls: 'guardian' | 'arcanist', boost: number) => { const w = arenaWorld({ seed: 4 }), p = hero(w, cls, 10, boost), c = w.addCompanion(p.id, 'c_hunter', 10), base = c.stats.power, hp = c.stats.maxHp; run(w, 0.1); return { k: c.stats.power / base, h: c.stats.maxHp / hp, frac: c.hp / c.stats.maxHp }; };
+    const value = (cls: 'guardian' | 'arcanist', boost: number) => { const w = arenaWorld({ seed: 4 }), p = hero(w, cls, 10, boost / gearCurve(10)), c = w.addCompanion(p.id, 'c_hunter', 10), base = c.stats.power, hp = c.stats.maxHp; run(w, 0.1); return { k: c.stats.power / base, h: c.stats.maxHp / hp, frac: c.hp / c.stats.maxHp }; };
     for (const cls of ['guardian', 'arcanist'] as const) { const bare = value(cls, 1), geared = value(cls, 2.5); expect(bare.k).toBeLessThan(1.1); expect(geared.k).toBeCloseTo(2.5, 0); expect(geared.h).toBeCloseTo(2.5, 0); expect(geared.frac).toBeCloseTo(1, 2); }
   });
   it('hebt den Spieler auch während einer Siegelmechanik zuerst auf und hält dann sein Siegel', () => {
