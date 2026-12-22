@@ -16,10 +16,11 @@
 .pin.thing .pin-i{left:-.68rem;top:-.68rem;width:1.36rem!important;height:1.36rem!important;padding:.16rem;border-width:1.2px}.pin.exit_portal .pin-i{color:#4a2b80;border-color:#4a2b80}
 .pin.house .pin-i{left:-1.2rem;top:-1.2rem;width:2.4rem!important;height:2.4rem!important}.pin.house .pin-t{top:1.25rem;font:700 1rem/1.1 var(--display)}
 .pin.rumour b{position:absolute;left:-.8rem;top:-.85rem;width:1.6rem;text-align:center;font:700 1.45rem/1 var(--display);color:var(--ink-2)}
-/* Gold = eigener Held, Türkis = Partner; der Auftrag trägt Knochenweiß auf Tusche */
+/* Gold = eigener Held, Türkis = Gefährte, zu mehreren die Farbe des Mitspielers; der Auftrag trägt Knochenweiß auf Tusche */
 .mk svg{overflow:visible}
 .mk.me svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px}.mk.me path{fill:#ffd58a;stroke:#160f24;stroke-width:6;paint-order:stroke;stroke-linejoin:round}
-.mk.mate .icon{position:absolute;left:-12px;top:-12px;width:24px;height:24px;padding:4px;color:#0b0a10;background:#44e6cf;border-radius:50%;border:2px solid #160f24}
+.mk.mate .icon{position:absolute;left:-12px;top:-12px;width:24px;height:24px;padding:4px;color:#0b0a10;background:var(--c,#44e6cf);border-radius:50%;border:2px solid #160f24}.mk.mate.lost{opacity:.55}.mk.mate.down .icon{outline:2px dashed #7d2b39;outline-offset:1px}
+.mk-by{position:absolute;left:4px;top:-32px;width:17px;height:17px;padding:2.5px;color:#0b0a10;background:var(--c);border-radius:50%;border:1.5px solid #160f24}.mk.flag .mk-by svg{position:static;width:100%;height:100%;color:inherit}.mk.flag .mk-by svg path{stroke-width:0}.map-key .ally .icon{color:var(--c)}
 .mk.goal .icon{position:absolute;left:-13px;top:-13px;width:26px;height:26px;padding:3px;border-radius:50%;color:#fff6e2;background:#160f24}.mk.goal::before{content:'';position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;border:2px dashed #160f24}
 .mk.flag svg{position:absolute;left:-14px;top:-28px;width:28px;height:28px;color:var(--c,#ffd58a)}.mk.flag svg path{stroke:#160f24;stroke-width:6;paint-order:stroke}
 .mk.flag::before{content:'';position:absolute;left:-16px;top:-12px;width:32px;height:24px;border-radius:50%;border:2px solid #160f24;animation:ping 1.4s ease-out infinite}

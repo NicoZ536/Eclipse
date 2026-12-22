@@ -5,7 +5,6 @@ import type { CharacterSave } from '../../../contracts/meta';
 import type { EffectRef } from '../../../contracts/sim';
 import { talentGate, talentStatus, type GoalEntry } from '../../../meta/actions';
 import { Effects, Specs, Talents } from '../../../sim/registry';
-import { nbsp } from '../../core/format';
 
 export interface SpecTree { spec: SpecDef; talents: TalentDef[]; rows: number; /** nötige Punkte je Reihe, 0 = offen */ gates: number[] }
 /** Bäume einer Klasse. Talente ohne registrierte Spezialisierung erhalten einen eigenen Baum, damit nichts verschwindet. */
@@ -54,9 +53,6 @@ export function castCost(d: Pick<AbilityDef, 'id' | 'cooldown' | 'energy'>, cdr:
   const less = (v: number, max: number) => 1 - Math.max(0, Math.min(max, v)), of = (id: string) => (sum.get(id) ?? 0) / 100;
   return { cooldown: d.cooldown * less(cdr, 0.5) * less(of(`cd_${d.id}`), 0.8), energy: Math.round((d.energy ?? 0) * less(of(`en_${d.id}`) + of('st_thrift'), 0.8)) };
 }
-
-/** Zahl und Einheit bleiben in Fließtexten in einer Zeile. */
-export const tie = nbsp;
 
 const TAG_WORD: Record<string, string> = {
   aoe: 'Fläche', heavy: 'Wucht', light: 'Leicht', pull: 'Sog', push: 'Rückstoß', knockback: 'Rückstoß', protect: 'Schutz', shield: 'Schild', heal: 'Heilung', summon: 'Beschwörung', mark: 'Markierung', dash: 'Vorstoß', leap: 'Sprung', teleport: 'Schattensprung', blink: 'Schattensprung',

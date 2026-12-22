@@ -4,6 +4,7 @@
  *    sobald mehrere Finger beteiligt sind, lösen wir den Klick deshalb selbst aus.
  * 2. Nach einer ausgeführten Spielstand-Aktion (`settle`) ruht die Stelle, an der getippt wurde: Ein Doppeltipp träfe sonst, was nach
  *    dem Neuzeichnen dort liegt. Der Rest der Oberfläche bleibt frei. Ausgenommen ist `data-rapid` (z. B. Attributpunkte).
+ *    Dasselbe gilt, wenn ein Tipp das letzte Fenster schließt: Unter dem Kreuz liegt im Spiel die Karte.
  * 3. Gehaltenes Enter oder Leertaste löst einen Knopf nur einmal aus.
  */
 const SLOP = 14, QUIET_MS = 380, SEEN_MS = 220, HOLD_MS = 900, NEAR = 56, ECHO_MS = 350;
@@ -39,9 +40,9 @@ export class PressGuard {
     root.addEventListener('click', this.click, true);
     on('keydown', (e) => { if (e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && (e.target as Element | null)?.closest?.(PRESSABLE)) e.preventDefault(); });
   }
-  /** Nach einer Aktion mit Folgen aufrufen. */
-  settle(ms = QUIET_MS) {
-    const now = performance.now(), l = this.last; this.calm.start(now, l && now - l.t < 1500 ? l : null, ms);
+  /** Nach einer Aktion mit Folgen aufrufen. `within`: Nur wenn der letzte Klick so kurz zurückliegt, war er der Auslöser. */
+  settle(ms = QUIET_MS, within = 1500) {
+    const now = performance.now(), l = this.last; this.calm.start(now, l && now - l.t < within ? l : null, ms);
     requestAnimationFrame(() => requestAnimationFrame(() => this.calm.seen(performance.now())));
   }
 

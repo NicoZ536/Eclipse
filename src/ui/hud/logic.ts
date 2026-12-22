@@ -1,8 +1,9 @@
 /** Reine Rechenregeln der Spielanzeige – ohne DOM, damit sie testbar bleiben. */
 import type { LobbyState, SessionRole } from '../../contracts/app';
 import type { ActionId, CharacterSave } from '../../contracts/meta';
-import type { LevelMap, MapRoom, Shape, SimEvent } from '../../contracts/sim';
+import type { Actor, LevelMap, MapRoom, Shape, SimEvent, Zone } from '../../contracts/sim';
 import { clamp, clamp01 } from '../../core/math';
+import { mates, names, type Member } from '../core/party';
 
 // ---------------------------------------------------------------- Richtungen
 /** Weltvektor → Bildschirmvektor (rechts, unten) bei Kameragier `yaw`; oben auf der Karte = oben im Bild. */
@@ -94,13 +95,35 @@ export interface FeedEntry { key: string; amount: number; t: number }
 export const feedMerges = (last: FeedEntry | undefined, key: string, now: number, window = 2.5) => !!last && !!key && last.key === key && now - last.t < window;
 
 // ---------------------------------------------------------------- Verbindung
-/** Verbindungshinweis oder null, solange alles steht. */
-export function linkNote(role: SessionRole, l: Pick<LobbyState, 'status' | 'players'>): string | null {
-  if (role === 'solo') return null; const mate = l.players.find((p) => !p.local), name = mate?.name ?? 'Partner';
-  if (l.status === 'failed' || l.status === 'offline') return 'Die Verbindung ist abgebrochen';
-  if (l.status === 'reconnecting' || (role === 'client' && l.status === 'connecting')) return role === 'client' ? `Verbindung zu ${name} wird wiederhergestellt …` : `${name} hat die Verbindung verloren. Der Platz bleibt frei …`;
-  return mate && !mate.connected ? `Warte auf ${name} …` : null;
+const has = (n: number) => (n > 1 ? 'haben' : 'hat');
+/** Verbindungshinweis oder null, solange alles steht. `known`: Name des Mitspielers aus der Welt, falls die Lobby ihn gerade nicht führt. */
+export function linkNote(role: SessionRole, l: Pick<LobbyState, 'status' | 'players'>, known = ''): string | null {
+  if (role === 'solo') return null; if (l.status === 'failed' || l.status === 'offline') return 'Die Verbindung ist abgebrochen';
+  const all = mates(l), gone = all.filter((p) => !p.connected).map((p) => p.name), one = all.length > 1 ? '' : all[0]?.name ?? known;
+  if (l.status === 'reconnecting' || (role === 'client' && l.status === 'connecting')) {
+    if (role === 'client') return one ? `Verbindung zu ${one} wird wiederhergestellt\u00a0…` : 'Die Verbindung wird wiederhergestellt\u00a0…';
+    const who = gone.length ? gone : one ? [one] : []; return who.length ? `${names(who)} ${has(who.length)} die Verbindung verloren. ${who.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} frei\u00a0…` : 'Die Verbindung wird wiederhergestellt\u00a0…';
+  }
+  return gone.length ? `Warte auf ${names(gone)}\u00a0…` : null;
 }
+
+// ---------------------------------------------------------------- Gruppe
+/** Zeile unter „Am Boden“: Wer hilft gerade, wer könnte es? */
+export function helpLine(party: readonly Member[], me: Pick<Actor, 'x' | 'z' | 'revive'>): string {
+  const up = party.filter((m) => m.connected && !m.actor.dead && !m.actor.downed);
+  if (me.revive > 0) { let best: Actor | null = null, bd = Infinity; for (const { actor: a } of up) { const d = Math.hypot(a.x - me.x, a.z - me.z); if (d < bd) { bd = d; best = a; } } return `${best?.name ?? party[0]?.actor.name ?? 'Jemand'} richtet dich auf`; }
+  if (!up.length) return 'Niemand ist mehr da, der dir aufhilft'; if (!up[0]!.human) return `${up[0]!.actor.name} kämpft sich zu dir durch`;
+  return `${names(up.map((m) => m.actor.name))} ${up.length > 1 ? 'können' : 'kann'} dich aufrichten`;
+}
+/** Kurznotiz einer Gruppenzeile; '' = nichts zu melden. */
+export const memberNote = (m: Member) => (!m.connected ? 'Getrennt' : m.actor.dead ? 'Gefallen' : m.actor.downed ? (m.actor.revive > 0 ? `Hilfe ${Math.round(m.actor.revive * 100)}\u00a0%` : `Am Boden ${Math.ceil(m.actor.bleedout)}`) : '');
+
+// ---------------------------------------------------------------- Boss
+/** Siegel wollen gehalten werden. Lichter (Kennung `light`) tragen ebenfalls `progress`, meinen damit aber ihre Helligkeit. */
+export const isSeal = (z: Zone) => z.progress !== undefined && z.team === 'heroes' && !z.tags.includes('light');
+/** Zeile unter der Bossleiste, solange die Finsternis nur in Lichtkreisen erträglich ist. */
+export const lightLine = (zones: readonly Zone[]) => { let any = false; for (const z of zones) if (z.tags.includes('light')) { if (z.look === 'shared_light') return 'Bleibt zusammen im Licht'; any = true; } return any ? 'Bleibt im Licht' : ''; };
+export const unseen = (a: Pick<Actor, 'statuses'>) => a.statuses.some((s) => s.id === 'invisible');
 
 // ---------------------------------------------------------------- Karte
 /** Raum, zu dem ein Punkt gehört (Abstand relativ zum Radius). −1 = freies Gelände. */

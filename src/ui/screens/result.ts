@@ -1,5 +1,5 @@
 import type { ResourceId } from '../../contracts/ids';
-import { RARITY_COLOR, RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
+import { RARITY_COLOR, RARITY_NAME, RESOURCE_IDS, RESOURCE_NAME } from '../../contracts/ids';
 import type { ItemInstance, RunSummary } from '../../contracts/meta';
 import { GOALS } from '../../data/goals';
 import { MAX_LEVEL, costText, xpForLevel } from '../../meta/actions';
@@ -10,7 +10,10 @@ import { clock, DIFFICULTY_NAME, itemIcon, num } from '../core/format';
 import { attachTip } from '../core/tip';
 import { bar, btn } from '../core/widgets';
 import { engraved, icon } from '../icons/icon';
+import { rarityMark } from '../panels/hero/raritymark';
 import { itemTip } from '../panels/itemview';
+import { KEEP, markTip, saveCopy, storageOf, tipSeen } from '../panels/settings/keep';
+import { names } from '../core/party';
 import { eclipseEmblem } from './title';
 
 /** Freischaltungen ohne das, was der Bildschirm bereits groß zeigt (Level, Ziele, zerlegte Funde). */
@@ -37,23 +40,28 @@ export function resultScreen(ui: Ui): View {
 
   const ending = endingOf(r), c = app.character, guest = () => app.lobby.role === 'client', resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
   const supply = (k: ResourceId) => { const v = counted(r.kept[k] ?? 0); return later(h('li', { class: 'res-' + k }, icon(k), v.b, h('span', RESOURCE_NAME[k], r.lost[k] ? h('small.bad', `${num(r.lost[k]!)} verloren`) : null)), v.count); };
-  const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': it.name }, icon(itemIcon(it))); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
+  const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': `${it.name}, ${RARITY_NAME[it.rarity]}` }, icon(itemIcon(it)), rarityMark(it.rarity)); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
   const facts = h('div.result-facts', fact('Zeit', r.time, clock), fact('Besiegt', r.kills), fact('Schaden', r.damage), r.secrets ? fact('Geheimnisse', r.secrets) : null, fact('Erfahrung', r.xpGained, (v) => '+' + num(v)));
   const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${r.levelsGained} Aufstiege` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null)) : null;
 
   /** Gast: wartet auf die nächste Welt des Gastgebers */ let waiting = false;
   const home = btn(ui, 'Ans Feuer zurück', () => { if (performance.now() - born < TAP_GUARD) return; finish(); if (guest()) wait(true); app.returnToHub(); }, { tone: 'primary', icon: 'campfire' });
-  const wait = (on: boolean) => { waiting = on; home.disabled = on; home.lastElementChild!.textContent = on ? 'Warte auf den Gastgeber …' : 'Ans Feuer zurück'; };
+  const wait = (on: boolean) => { waiting = on; home.disabled = on; home.lastElementChild!.textContent = on ? 'Warte …' : 'Ans Feuer zurück'; waits.hidden = !on; };
+  const waits = h('p.result-wait', { role: 'status', hidden: true }, 'Der Gastgeber wählt das nächste Ziel.');
+  /** Ab drei Wanderern steht dabei, wer dabei war; zu zweit weiß man es. */
+  const s = app.session, crew = s ? s.state.actors.filter((a) => a.kind === 'player' && a.id !== s.localId).map((a) => a.name) : [];
+  /** Einmal, nach dem ersten beendeten Lauf: Jetzt gibt es etwas zu verlieren. */
+  const risky = !!storageOf(app)?.mayExpire && !tipSeen(app, 'tip_keep'), keep = risky ? later(h('div.result-keep', icon('save'), h('p', KEEP.afterRun), btn(ui, 'Spielstand sichern', () => void saveCopy(ui), { cls: 'quiet', fk: 'keep' }))) : null;
   el.classList.add(ending);
   el.append(h('div.result-box.dlg-slab',
-    h('header.result-head', eclipseEmblem(), h('h1', HEADING[ending]), h('p.dim', `${Regions.find(r.regionId)?.name ?? ''} · ${DIFFICULTY_NAME[r.difficulty]}`), ending === 'cut' ? h('p.result-word', 'Alles, was du gefunden hast, bleibt dir.') : null),
-    h('div.result-body.scroll', facts, level,
+    h('header.result-head', eclipseEmblem(), h('h1', HEADING[ending]), h('p.dim', `${Regions.find(r.regionId)?.name ?? ''} · ${DIFFICULTY_NAME[r.difficulty]}`), crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'cut' ? h('p.result-word', 'Alles, was du gefunden hast, bleibt dir.') : null),
+    h('div.result-body.scroll', facts, level, keep,
       lines.length || goals.length ? h('section.result-news', h('h3', 'Erreicht'), h('ul', lines.map((t) => later(h('li', engraved(newsSign(t)), h('div', h('b', t))))),
         goals.map((g) => later(h('li', engraved(g.icon), h('div', h('b', g.name), h('small', g.desc), ' ', h('small.prize', costText(g.reward)))))))) : null,
       h('div.result-cols',
         h('section', h('h3', ending === 'lost' ? 'Gerettet' : 'Heimgebracht'), resources.length ? h('ul.res-list', resources.map(supply)) : h('p.dim', 'Nichts als Asche an den Händen.')),
         h('section', h('h3', r.itemsKept.length ? `Funde (${r.itemsKept.length})` : 'Funde'), r.itemsKept.length ? h('div.slot-grid', r.itemsKept.map(find)) : h('p.dim', 'Keine Ausrüstung gefunden.'), r.itemsLost ? later(h('p.bad', `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} in der Finsternis zurück.`)) : null, r.autoSalvaged ? later(h('p.dim', `Gepäck voll: ${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund wurde' : 'Funde wurden'} zerlegt.`)) : null))),
-    h('footer.actions', home)));
+    h('footer.actions', waits, home)));
 
   const show = (s: Stage) => { s.el.classList.add('rs-shown'); };
   const finish = () => { if (done) return; done = true; el.classList.add('done'); for (const s of stages) { show(s); if (s.count) setText(s.count.el, s.count.show(s.count.to)); } if (ui.input.device !== 'touch') home.focus({ preventScroll: true }); };
@@ -65,5 +73,5 @@ export function resultScreen(ui: Ui): View {
     if (!open) finish();
   };
   ui.audio.ui(r.levelsGained > 0 ? 'levelup' : r.victory ? 'success' : 'open'); if (app.settings.reducedMotion) finish();
-  return { el, frame, update: () => { if (waiting && !guest()) wait(false); }, dispose: () => removeEventListener('keydown', skip, true), back: () => { if (done) app.returnToHub(); else finish(); return true; } };
+  return { el, frame, update: () => { if (waiting && !guest()) wait(false); }, dispose: () => { removeEventListener('keydown', skip, true); if (risky) markTip(app, 'tip_keep'); }, back: () => { if (done) app.returnToHub(); else finish(); return true; } };
 }

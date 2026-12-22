@@ -1,4 +1,4 @@
-/** Kompakte Werte für Touch: Leben, Energie, Ausdauer, Stufe und Status links oben. Dazu der Partner in beiden Anordnungen. */
+/** Kompakte Werte für Touch: Leben, Energie, Ausdauer, Stufe und Status links oben. Dazu die ausführliche Tafel für genau einen Gefährten; zu mehreren siehe partyrows.ts. */
 import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
 import { h, setClass, setStyle, setText } from '../core/dom';
@@ -40,15 +40,15 @@ export class PartnerPanel implements HudPart {
     this.el = h('div.partner', h('div.p-em', this.crest, this.ring), h('div.p-main', h('div.p-head', this.name, this.note), h('div.vb.life', this.trailEl, this.life, this.shield, h('i.engrave')), h('div.vb.energy', this.energy, h('i.engrave')), h('div.vb.ultbar', this.ult), this.statuses.el));
   }
   frame(f: HudFrame) {
-    const a = f.partner; setStyle(this.el, 'display', a ? '' : 'none'); if (!a) return; const hp = a.dead ? 0 : a.hp / a.stats.maxHp;
+    const a = f.party.length === 1 ? f.party[0]!.actor : null; setStyle(this.el, 'display', a ? '' : 'none'); if (!a) return; const hp = a.dead ? 0 : a.hp / a.stats.maxHp;
     if (this.id !== a.defId + a.id) { this.id = a.defId + a.id; this.crest.innerHTML = `<i class="icon">${emblem(a)}</i>`; }
     fill(this.life, hp); fill(this.trailEl, this.trail.step(hp, f.dt)); fill(this.shield, a.shield / a.stats.maxHp); fill(this.energy, a.energy / (a.stats.maxEnergy || 1)); fill(this.ult, a.ult / 100);
     setClass(this.el, 'down', a.downed && !a.dead); setClass(this.el, 'gone', a.dead); setClass(this.el, 'helped', a.downed && a.revive > 0); setClass(this.el, 'low', hp < 0.3 && alive(a)); setClass(this.el, 'ult', a.ult >= 100); if (a.downed) part(this.ring, a.revive);
   }
   slow(f: HudFrame) {
-    const a = f.partner; if (!a) return; setText(this.name, a.name); this.statuses.update(a.statuses);
-    const l = this.ui.app.lobby, coop = f.s.role !== 'solo' && a.kind === 'player', lost = coop && !!linkNote(f.s.role, l);
+    const m = f.party.length === 1 ? f.party[0]! : null; if (!m) return; const a = m.actor; setText(this.name, a.name); this.statuses.update(a.statuses);
+    const l = this.ui.app.lobby, coop = f.s.role !== 'solo' && a.kind === 'player', lost = coop && (!m.connected || !!linkNote(f.s.role, l));
     setText(this.note, lost ? 'Getrennt' : a.dead ? 'Gefallen' : a.downed ? (a.revive > 0 ? 'Wird aufgerichtet' : `Am Boden, ${Math.ceil(a.bleedout)} s`) : coop && l.ping > 0 ? `${Math.round(l.ping)} ms` : a.kind === 'player' ? `Level ${a.level}` : ''); setClass(this.el, 'lost', lost); setClass(this.note, 'slow', coop && l.ping > 160);
   }
-  event(e: SimEvent, f: HudFrame) { if (e.type === 'revived' && e.actorId === f.partner?.id) dip(this.el, 300); }
+  event(e: SimEvent, f: HudFrame) { if (e.type === 'revived' && e.actorId === f.party[0]?.actor.id) dip(this.el, 300); }
 }

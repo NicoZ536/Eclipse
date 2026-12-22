@@ -11,8 +11,9 @@ export class Stick {
   private home: Spot = { x: 0, y: 0, r: 54 }; private bx = 0; private by = 0; private floating = true;
 
   place(home: Spot, floating: boolean) { this.home = home; this.floating = floating; this.el.style.setProperty('--r', `${home.r.toFixed(1)}px`); if (this.pointer === null) this.rest(); }
-  begin(id: number, px: number, py: number) {
-    this.pointer = id; const r = this.home.r;
+  /** `here`: Mitte genau unter dem Daumen, auch beim festen Joystick (der Daumen lag schon auf) */
+  begin(id: number, px: number, py: number, here = false) {
+    this.pointer = id; const r = this.home.r; if (here) { this.bx = px; this.by = py; setClass(this.el, 'on', true); return this.move(px, py); }
     // Schwebend: Mitte unter dem Daumen, aber nie so nah am Rand, dass eine Richtung unerreichbar wird.
     this.bx = this.floating ? Math.max(r * 0.7, Math.min(innerWidth - r * 0.7, px)) : this.home.x; this.by = this.floating ? Math.min(innerHeight - r * 0.7, py) : this.home.y;
     setClass(this.el, 'on', true); this.move(px, py);
@@ -24,6 +25,8 @@ export class Stick {
     this.x = v.x; this.y = v.y; this.len = v.len; const q = Math.hypot(dx, dy) / r; this.sprint = q > (this.sprint ? SPRINT_OFF : SPRINT_ON);
     setClass(this.el, 'sprint', this.sprint); setStyle(this.el, 'transform', `translate(${this.bx.toFixed(1)}px,${this.by.toFixed(1)}px)`); setStyle(this.knob, 'transform', `translate(${(dx * k).toFixed(1)}px,${(dy * k).toFixed(1)}px)`);
   }
+  /** Verschiebt die Mitte mit, wenn sich das Bild unter dem Daumen bewegt hat. */
+  shift(dx: number, dy: number) { this.bx += dx; this.by += dy; }
   end() { this.pointer = null; this.x = this.y = this.len = 0; this.sprint = false; setClass(this.el, 'on', false); setClass(this.el, 'sprint', false); this.rest(); }
   private rest() { setStyle(this.el, 'transform', `translate(${this.home.x.toFixed(1)}px,${this.home.y.toFixed(1)}px)`); setStyle(this.knob, 'transform', 'translate(0,0)'); }
 }

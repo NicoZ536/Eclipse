@@ -1,10 +1,11 @@
 /** Auswahl der Einführungshinweise: höchstens einer zugleich, jeder nur einmal, dringende zuerst. */
-export type HintId = 'move' | 'attack' | 'heavy' | 'dodge' | 'abilities' | 'potion' | 'interact' | 'block' | 'revive' | 'ultimate' | 'inventory' | 'map';
+export type HintId = 'move' | 'attack' | 'heavy' | 'dodge' | 'abilities' | 'potion' | 'interact' | 'block' | 'revive' | 'ultimate' | 'inventory' | 'map' | 'target' | 'mark';
 /** Was der Spieler gerade erlebt. */
 export interface HintSense {
   foeNear: boolean; foeAttacking: boolean; abilityReady: boolean; lowLife: boolean; potions: number; interact: boolean;
   /** erlittene direkte Treffer */ hurt: number; partnerDown: boolean; ult: boolean; /** gefundene Gegenstände */ items: number; rooms: number; kills: number;
   /** ein gefallener Gefährte wird gerade aufgerichtet */ reviving?: boolean; /** Das Aktionsschild (Touch) steht im Bild */ pill?: boolean;
+  /** Bedienung mit dem Finger: Gesten, die keine Taste zeigt */ touch?: boolean; /** Gegner in der Nähe */ foes?: number; /** Mitspieler im Raum */ mates?: number;
 }
 interface Rule { id: HintId; when(s: HintSense): boolean; after?: HintId }
 const RULES: Rule[] = [
@@ -12,6 +13,8 @@ const RULES: Rule[] = [
   { id: 'move', when: (s) => !s.foeNear }, { id: 'attack', when: (s) => s.foeNear }, { id: 'ultimate', when: (s) => s.ult && s.foeNear },
   { id: 'abilities', when: (s) => s.foeNear && s.abilityReady, after: 'attack' }, { id: 'heavy', when: (s) => s.foeNear && s.kills > 1, after: 'attack' }, { id: 'block', when: (s) => s.foeNear && s.hurt > 2, after: 'dodge' },
   { id: 'interact', when: (s) => s.interact && !s.foeNear }, { id: 'inventory', when: (s) => s.items > 0 && !s.foeNear }, { id: 'map', when: (s) => s.rooms > 2 && !s.foeNear },
+  // Spät und nur am Touchgerät: zuerst muss das Nötige sitzen
+  { id: 'target', when: (s) => !!s.touch && s.foeNear && (s.foes ?? 0) > 1 && s.kills > 5, after: 'abilities' }, { id: 'mark', when: (s) => !!s.touch && !s.foeNear && !!s.mates && s.rooms > 2, after: 'map' },
 ];
 /** Über dem Aktionsschild steht nur, was es erklärt oder was keinen Aufschub duldet; anderes würde das Spielfeld verdecken. */
 const WITH_PILL: readonly HintId[] = ['interact', 'revive', 'dodge', 'potion'];

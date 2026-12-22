@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/contracts/sim';
 import { SOLID } from '../src/contracts/ids';
-import { aimAhead, autoAim, dragAim, keepsLock, nearestToPoint, pickTarget, sightClear, type TargetQuery } from '../src/input/targeting';
+import { aimAhead, autoAim, dragAim, keepsLock, nearestToPoint, pickTarget, sightClear, tapTarget, woundedAlly, type TargetQuery } from '../src/input/targeting';
 import { TargetTracker } from '../src/input/tracker';
 import { touchLayout, TOUCH_IDS, roomTowards } from '../src/input/touch/layout';
 import { PadReader, GAMEPAD_HELP } from '../src/input/gamepad';
+import { fallenInReach, waitsForPeace } from '../src/input/touch/action';
+import { readParty } from '../src/ui/core/party';
 import { deadzone, toWorld, type Deck } from '../src/input/deck';
 import { BTN } from '../src/contracts/sim';
 
@@ -41,6 +43,27 @@ describe('Zielwahl', () => {
     const me = hero({ hp: 90 }), ally = actor(8, 23, 20, { team: 'heroes', kind: 'companion', hp: 30 }), far = actor(2, 20, 32), close = actor(3, 23, 20), base = q([ally, far, close]); base.actors = [me, ally, far, close]; base.me = me;
     expect(autoAim({ range: 8, aim: 'target', tags: ['heal'] }, me, far, false, base).targetId).toBe(8); expect(autoAim({ range: 4, aim: 'direction', tags: [] }, me, far, false, base).targetId).toBe(3); expect(autoAim({ range: 4, aim: 'direction', tags: [] }, me, far, true, base).targetId).toBe(2);
     expect(dragAim({ range: 10, aim: 'point', tags: [] }, me, 1, 0, 1, base)).toEqual({ x: 30, z: 20, targetId: 0 }); expect(dragAim({ range: 10, aim: 'point', tags: [] }, me, 1, 0, 0, base).x).toBeCloseTo(21.2); expect(dragAim({ range: 14, aim: 'target', tags: [] }, me, 0, 1, 0.5, base).targetId).toBe(2);
+  });
+});
+
+describe('Gruppe bis vier', () => {
+  const mate = (id: number, x: number, z: number, o: Partial<Actor> = {}) => actor(id, x, z, { team: 'heroes', kind: 'player', scale: 1, ...o });
+  it('Heilung sucht den Verletztesten von allen, unabhängig von der Reihenfolge', () => {
+    const me = mate(1, 20, 20, { hp: 80 }), a = mate(2, 22, 20, { hp: 50 }), b = mate(3, 18, 20, { hp: 49 }), c = mate(4, 20, 24, { hp: 70 }), down = mate(5, 21, 20, { hp: 0, downed: true }), soul = mate(6, 20, 21, { hp: 1, kind: 'summon' }), far = mate(7, 20, 39, { hp: 5 });
+    for (const l of [[me, a, b, c, down, soul, far], [far, soul, down, c, b, a, me]]) expect(woundedAlly(l, me, 10).id).toBe(3);
+    expect(woundedAlly([me, mate(2, 21, 20, { hp: 79 })], me, 10).id).toBe(1);
+  });
+  it('Antippen meint nie einen Verbündeten', () => {
+    const me = mate(1, 0, 0), foe = actor(9, 100, 100, { scale: 1 }), friend = mate(2, 110, 100), at = (a: Actor) => ({ x: a.x, y: a.z, visible: true }), l = [me, friend, foe];
+    expect(tapTarget(l, me, 112, 100, at)?.id).toBe(9); expect(tapTarget([me, friend], me, 112, 100, at)).toBeUndefined(); expect(tapTarget(l, me, 300, 300, at)).toBeNull(); expect(tapTarget([me, actor(9, 100, 100, { scale: 1, statuses: [{ id: 'invisible' }] as Actor['statuses'] })], me, 100, 100, at)).toBeNull();
+  });
+  it('Aufrichten gilt dem nächsten Gefallenen und springt unter dem Daumen nicht um', () => {
+    const me = mate(1, 20, 20), a = mate(2, 21.5, 20, { downed: true }), b = mate(3, 18.9, 20, { downed: true }), c = mate(4, 25, 20, { downed: true }), party = readParty([me, a, b, c], 1, null), id = (last = 0, held = false) => fallenInReach(party, me, last, held)?.actor.id;
+    expect(id()).toBe(3); expect(id(2)).toBe(3); expect(id(2, true)).toBe(2); b.x = 18.7; expect(id(2)).toBe(2); a.downed = false; expect(id(2, true)).toBe(3); b.dead = true; expect(id(3, true)).toBeUndefined();
+  });
+  it('Truhen und Rohstoffe warten auf das Ende des Kampfes im selben Raum', () => {
+    const rooms = [{ id: 3, x: 20, z: 20, r: 8 }] as unknown as Parameters<typeof waitsForPeace>[2], i = (o: object = {}) => ({ kind: 'resource', roomId: 3, progress: 0, data: {}, ...o }) as Parameters<typeof waitsForPeace>[0], foe = actor(9, 24, 20);
+    expect(waitsForPeace(i(), [foe], rooms)).toBe(true); expect(waitsForPeace(i(), [actor(9, 40, 20)], rooms)).toBe(false); expect(waitsForPeace(i({ kind: 'lever' }), [foe], rooms)).toBe(false); expect(waitsForPeace(i({ kind: 'campfire', data: { hub: true } }), [foe], rooms)).toBe(false); foe.dead = true; expect(waitsForPeace(i(), [foe], rooms)).toBe(false);
   });
 });
 

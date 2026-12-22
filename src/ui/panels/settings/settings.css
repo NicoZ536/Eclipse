@@ -31,13 +31,14 @@
 .set-group .set-head:not(:first-child){margin-top:1.5rem}
 .set-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.2rem 1rem;min-height:3.2rem;padding:.4rem 0;border-bottom:1px solid color-mix(in srgb,var(--edge) 55%,transparent)}
 .set-row.is-toggle{cursor:pointer}
-.set-label{font-size:1.08rem;line-height:1.2}.set-label small{display:block;color:var(--faint);font-size:.92rem;line-height:1.25;margin-top:.1rem;text-wrap:pretty}
+.set-label{font-size:1.08rem;line-height:1.2}.set-label small{display:block;color:var(--faint);font-size:max(12px,.92rem);line-height:1.25;margin-top:.1rem;text-wrap:pretty}
 .set-row.is-slider{display:flex;flex-wrap:wrap}.is-slider .set-label{flex:1 1 7.2rem}.is-slider .slider{flex:1.4 1 8.4rem}
 .segmented{min-width:0}.set-row .segmented button{padding:.3rem .3rem;min-width:0}
 .set-row.is-choice{grid-template-columns:minmax(0,1fr);gap:.45rem;padding:.6rem 0 .7rem}
 .set-row .toggle{border:0;background:var(--edge-hi)}.set-row .toggle::before{content:'';position:absolute;inset:1.6px;clip-path:var(--hex);background:#0e0c15}.set-row .toggle[aria-checked=true]{background:var(--ember)}.set-row .toggle[aria-checked=true]::before{background:#4b3b22}
 .set-row .toggle i{top:50%;margin-top:-.5rem}
 .set-note{color:var(--faint);font-size:.95rem;margin:.6rem 0 0!important}
+.set-keep{display:flex;gap:.6rem;margin:.6rem 0 0!important;padding:.5rem .7rem;border:1px solid var(--edge);border-left:3px solid var(--line);line-height:1.3;text-wrap:pretty}.set-keep .icon{color:var(--line);margin-top:.1em}
 .set-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.9rem}
 .set-error{color:var(--blood);margin:.5rem 0 0!important}
 .phone .set-row{min-height:46px;padding:.25rem 0}.phone .set-row.is-choice{padding:.4rem 0 .5rem}.phone .slider{min-height:44px}.phone .slider input{height:44px}
@@ -45,7 +46,7 @@
 .phone .set-head h3{font-size:1.02rem}.phone .slider{gap:.5rem}.phone .slider output{width:3.1rem}
 .phone.land .set-cols{gap:.5rem 1.6rem}.phone.port .set-cols{grid-template-columns:1fr;gap:1.5rem}.phone.port .folio-page{padding:.9rem .2rem}
 .port:not(.phone) .set-cols{grid-template-columns:minmax(0,42rem);justify-content:center;gap:2rem}
-.phone.land .set-label small{font-size:.88rem;line-height:1.18}
+.phone.land .set-label small{font-size:max(12px,.88rem);line-height:1.18}
 /* Tasten */
 .keycap{display:inline-grid!important;place-items:center;min-width:3.4rem;min-height:2.2rem;padding:.15rem .7rem!important;font:700 1rem/1 var(--text);color:var(--moon);background:var(--slate);border:1px solid var(--edge-hi)!important;border-bottom-width:4px!important;border-bottom-style:double!important;white-space:nowrap}
 .keycap:disabled{color:var(--faint);border-color:var(--edge)!important}.keycap.small{min-width:0;min-height:1.7rem;font-size:.92rem;padding:.1rem .5rem!important}

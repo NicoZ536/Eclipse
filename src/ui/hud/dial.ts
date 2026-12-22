@@ -2,6 +2,7 @@
 import type { ActionId } from '../../contracts/meta';
 import type { AbilityDef } from '../../contracts/defs';
 import type { Actor, SimEvent } from '../../contracts/sim';
+import { chargesOf } from '../../sim/combat/charges';
 import { Abilities } from '../../sim/registry';
 import { SPECIALS, MAX_LEVEL } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
@@ -12,14 +13,14 @@ import { ELEMENT_COLOR, engravedSvg } from '../icons/icon';
 import { BoonRow, StatusRow, fill, part } from './chips';
 import { alive, dip, keyFor, type HudFrame, type HudPart, type Kit } from './frame';
 import { CooldownTrack, DamageTrail, cooldownText, litRays, shownLife } from './logic';
-import { corona, discRim, wingLine } from './svg';
+import { corona, discRim, progressRing, wingLine } from './svg';
 import type { XpTally } from './xp';
 
 /** Eine runde Fähigkeit mit Taste, Abklingzeiger und Zuständen. */
 class Medal {
-  readonly el: HTMLElement; private icon = h('span.m-ic'); private sweep = h('i.m-cd'); private time = h('b.m-t'); private count = h('b.m-n'); private key = h('kbd');
-  private track = new CooldownTrack(); private was = 0; private shown = '';
-  constructor(readonly action: ActionId, cls: string) { this.el = h('div.medal', { class: cls }, h('span.m-plate'), this.icon, this.sweep, this.time, this.count, this.key); }
+  readonly el: HTMLElement; private icon = h('span.m-ic'); private sweep = h('i.m-cd'); private time = h('b.m-t'); private count = h('b.m-n'); private key = h('kbd'); /** feiner Ring: die nächste Ladung füllt sich */ private refill = h('i.m-re', { html: progressRing() });
+  private filling = new CooldownTrack(); private track = new CooldownTrack(); private was = 0; private shown = '';
+  constructor(readonly action: ActionId, cls: string) { this.el = h('div.medal', { class: cls }, h('span.m-plate'), this.icon, this.sweep, this.refill, this.time, this.count, this.key); }
   label(ui: Ui) { setText(this.key, keyFor(ui, this.action)); }
   glyph(id: string, color: string, el?: AbilityDef['element']) { if (this.shown === id) return; this.shown = id; this.icon.innerHTML = engravedSvg(id, el); this.el.style.setProperty('--e', color); }
   /** Abklingzeit in Sekunden; meldet das Ende mit einem kurzen Aufleuchten. */
@@ -27,6 +28,8 @@ class Medal {
     const f = this.track.step(rest); part(this.sweep, Math.ceil(f * 90) / 90); setText(this.time, cooldownText(rest)); setClass(this.el, 'cooling', rest > 0);
     if (this.was > 0 && rest <= 0) this.flash(); this.was = rest;
   }
+  /** `rest` > 0: Eine Ladung ist bereit, die nächste füllt sich */
+  recharge(rest: number) { const f = this.filling.step(rest); setClass(this.el, 'refill', rest > 0); if (rest > 0) part(this.refill, Math.floor((1 - f) * 90) / 90); }
   amount(v: string) { setText(this.count, v); }
   flash() { dip(this.el); }
   shake() { dip(this.el, 160); }
@@ -82,11 +85,11 @@ export class Dial implements HudPart {
     const sealed = a.statuses.some((s) => s.id === 'silence' || s.id === 'stun' || s.id === 'freeze') || a.downed;
     for (let i = 0; i < 4; i++) {
       const m = this.medals[i]!, d = this.ability(i); setClass(m.el, 'none', !d); if (!d) continue;
-      m.glyph(d.icon || d.id, ELEMENT_COLOR[d.element], d.element); m.cooldown(a.cooldowns[d.id] ?? 0); setClass(m.el, 'poor', a.energy < (d.energy ?? 0)); setClass(m.el, 'sealed', sealed);
+      m.glyph(d.icon || d.id, ELEMENT_COLOR[d.element], d.element); m.cooldown(a.cooldowns[d.id] ?? 0); const c = chargesOf(a, d.id); m.amount(c ? String(c.left) : ''); m.recharge(c && c.left > 0 ? c.next : 0); setClass(m.el, 'poor', a.energy < (d.energy ?? 0)); setClass(m.el, 'sealed', sealed);
     }
     this.potion.amount(String(a.potions)); setClass(this.potion.el, 'poor', a.potions < 1); setClass(this.potion.el, 'urgent', a.potions > 0 && hp < 0.35 && alive(a));
     const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setClass(this.special.el, 'none', !sp);
-    if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = charges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setClass(this.special.el, 'poor', c.left < 1); }
+    if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = specialCharges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setClass(this.special.el, 'poor', c.left < 1); }
     this.ultimate(a);
   }
   private ultimate(a: Actor) {
@@ -109,11 +112,11 @@ export class Dial implements HudPart {
   dispose() { this.off(); }
 }
 /** Ladungen eines Spezialgegenstands: ohne Angabe eine; laufende Abklingzeit verteilt sich auf fehlende Ladungen. */
-function charges(a: Actor, d: (AbilityDef & { charges?: number }) | undefined) {
+function specialCharges(a: Actor, d: (AbilityDef & { charges?: number }) | undefined) {
   const cd = d ? a.cooldowns[d.id] ?? 0 : 0, max = Math.max(1, d?.charges ?? 1), per = d?.cooldown || 1, gone = Math.min(max, Math.ceil(cd / per - 1e-3)); return { max, left: max - gone, next: gone ? cd - (gone - 1) * per : 0 };
 }
 export function describe(d: AbilityDef | undefined, a: Actor | null): HTMLElement {
   if (!d) return h('div', h('b', 'Leerer Platz'), h('p.dim', 'Lege im Charakterfenster eine Fähigkeit hinein.'));
-  const cost = [d.energy ? `${num(d.energy)} Energie` : '', d.cooldown && d.slot !== 'ultimate' ? `${num1(d.cooldown * (1 - (a?.stats.cdr ?? 0)))} s Abklingzeit` : ''].filter(Boolean).join(' · ');
+  const cost = [d.energy ? `${num(d.energy)} Energie` : '', d.cooldown && d.slot !== 'ultimate' ? `${num1(d.cooldown * (1 - (a?.stats.cdr ?? 0)))} s Abklingzeit` : '', a?.charges?.[d.id] ? `${a.charges[d.id]!.max} Ladungen` : ''].filter(Boolean).join(' · ');
   return h('div', { style: `--e:${ELEMENT_COLOR[d.element]}` }, h('b.tip-name', d.name), h('p.dim', d.desc), cost ? h('p.faint', cost) : null);
 }

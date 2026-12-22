@@ -1,44 +1,51 @@
 /** Aktionsanzeige am Objekt, Marke über gefallenen Verbündeten und Zielfläche beim Zielen. */
 import type { Actor, Interactable } from '../../contracts/sim';
-import { BLEEDOUT } from '../../sim/combat/downed';
+import { BLEEDOUT, REVIVE_RANGE } from '../../sim/combat/downed';
 import { Abilities } from '../../sim/registry';
 import { nearestInteractable } from '../../sim/world/interactables';
+import { waitsForPeace } from '../../input/touch/action';
 import type { Ui } from '../core/ctx';
-import { h, setAttr, setClass, setStyle, setText } from '../core/dom';
-import { ELEMENT_COLOR, icon } from '../icons/icon';
+import { h, setAttr, setClass, setHtml, setStyle, setText, setVar } from '../core/dom';
+import { nearestFallen } from '../core/party';
+import { ELEMENT_COLOR, iconSvg } from '../icons/icon';
 import { part } from './chips';
 import { alive, keyFor, lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
 import { shapeOutline } from './logic';
 import type { Spot } from './space';
 import { progressRing } from './svg';
 
-export const REVIVE_RANGE = 2.2;
-/** Nächster gefallener Held, dem der Spieler aufhelfen kann. */
-export function reviveTarget(f: HudFrame): Actor | null { const p = f.partner; return p && p.downed && !p.dead && alive(f.me) && Math.hypot(p.x - f.me.x, p.z - f.me.z) < REVIVE_RANGE ? p : null; }
+/** Nächster gefallener Held in Reichweite, dem der Spieler aufhelfen kann. */
+export const reviveTarget = (f: HudFrame): Actor | null => (alive(f.me) ? nearestFallen(f.party, f.me.x, f.me.z, REVIVE_RANGE)?.actor ?? null : null);
 
 export class Prompt implements HudPart {
-  readonly el: HTMLElement; private key = h('b.pr-k'); private ring = h('span.pr-ring', { html: progressRing() }); private text = h('span.pr-t'); private thing: Interactable | null = null; private o: Spot = { x: 0, y: 0 }; private w = 0; private ht = 0; private said = '';
+  readonly el: HTMLElement; private key = h('b.pr-k'); private ring = h('span.pr-ring', { html: progressRing() }); private text = h('span.pr-t'); private thing: Interactable | null = null; private o: Spot = { x: 0, y: 0 }; private w = 0; private ht = 0; private said = ''; /** Im Raum wird noch gekämpft: Das Ding gibt erst danach nach */ private shut = false;
   constructor(private ui: Ui) { this.el = h('div.prompt', { role: 'status' }, h('span.pr-key', this.ring, this.key), this.text); this.refresh(); }
   refresh() { setText(this.key, keyFor(this.ui, 'interact')); this.said = ''; }
-  slow(f: HudFrame) { this.thing = f.touch || !alive(f.me) ? null : nearestInteractable(f.s.state.interactables, f.me.x, f.me.z); }
+  slow(f: HudFrame) { this.thing = f.touch || !alive(f.me) ? null : nearestInteractable(f.s.state.interactables, f.me.x, f.me.z); this.shut = !!this.thing && waitsForPeace(this.thing, f.s.state.actors, f.s.map.rooms); }
   frame(f: HudFrame) {
     const ally = f.touch ? null : reviveTarget(f), i = this.thing, on = !!(ally || (i && i.state !== 2)) && f.s.state.run.phase !== 'victory' && f.s.state.run.phase !== 'failed'; setClass(this.el, 'on', on); if (!on) return;
-    const x = ally ? lerpX(ally, f.s) : i!.x, z = ally ? lerpZ(ally, f.s) : i!.z, p = f.cam.at(x, ally ? 2.2 : 2.1, z), hold = ally || i!.hold > 0;
-    const say = ally ? `${ally.name} aufrichten` : i!.prompt; setText(this.text, say); if (say !== this.said) { this.said = say; this.w = this.el.offsetWidth; this.ht = this.el.offsetHeight; } setClass(this.el, 'hold', !!hold); part(this.ring, ally ? ally.revive : i!.progress);
+    const x = ally ? lerpX(ally, f.s) : i!.x, z = ally ? lerpZ(ally, f.s) : i!.z, p = f.cam.at(x, ally ? 2.2 : 2.1, z), shut = !ally && this.shut, hold = ally || (i!.hold > 0 && !shut);
+    const say = ally ? `${ally.name} aufrichten` : shut ? `${i!.prompt}: erst nach dem Kampf` : i!.prompt; setClass(this.el, 'shut', shut); setText(this.text, say); if (say !== this.said) { this.said = say; this.w = this.el.offsetWidth; this.ht = this.el.offsetHeight; } setClass(this.el, 'hold', !!hold); part(this.ring, ally ? ally.revive : i!.progress);
     const { o, w, ht } = this; o.x = p.x; o.y = p.y; f.space.fit(o, w, ht, 1e4); f.space.claim(o.x, o.y, w, ht);
     setStyle(this.el, 'transform', `translate3d(${o.x.toFixed(0)}px,${o.y.toFixed(0)}px,0) translate(-50%,-100%)`);
   }
 }
 
-/** Ring über einem gefallenen Helden: Restzeit und Fortschritt des Aufrichtens. */
-export class DownMark implements HudPart {
-  readonly el: HTMLElement; private ring = h('span.dm-ring', { html: progressRing() }); private sec = h('b.tnum');
-  constructor() { this.el = h('div.downmark', this.ring, icon('heart'), this.sec); this.refresh(); }
-  private size = 54;
+/** Ringe über gefallenen Helden: Restzeit und Fortschritt des Aufrichtens. Zu mehreren trägt jeder Ring Zeichen und Farbe seines Helden. */
+interface Down { el: HTMLElement; ring: HTMLElement; face: HTMLElement; sec: HTMLElement }
+export class DownMarks implements HudPart {
+  readonly el = h('div.downs'); private marks: Down[] = []; private size = 54;
+  constructor() { this.refresh(); }
   refresh() { this.size = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 3.4; }
+  private mark(i: number): Down { let m = this.marks[i]; if (m) return m; const ring = h('span.dm-ring', { html: progressRing() }), face = h('i.icon'), sec = h('b.tnum'); m = this.marks[i] = { ring, face, sec, el: h('div.downmark', ring, face, sec) }; this.el.append(m.el); return m; }
   frame(f: HudFrame) {
-    const a = f.partner, p = a && a.downed && !a.dead ? f.cam.at(lerpX(a, f.s), 0.9, lerpZ(a, f.s)) : null; setStyle(this.el, 'display', p?.visible ? '' : 'none'); if (!a || !p?.visible) return;
-    f.space.hold(p.x, p.y + this.size / 2, this.size, this.size); part(this.ring, a.revive > 0 ? a.revive : a.bleedout / BLEEDOUT); setClass(this.el, 'helped', a.revive > 0); setText(this.sec, String(Math.ceil(a.bleedout))); setStyle(this.el, 'transform', `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0) translate(-50%,-50%)`);
+    let n = 0; const { size } = this;
+    for (const m of f.party) {
+      const a = m.actor; if (!a.downed || a.dead) continue; const p = f.cam.at(lerpX(a, f.s), 0.9, lerpZ(a, f.s)); if (!p.visible) continue; const d = this.mark(n++);
+      setStyle(d.el, 'display', ''); setHtml(d.face, iconSvg(f.party.length > 1 ? m.glyph : 'heart')); setVar(d.el, '--c', m.color); f.space.hold(p.x, p.y + size / 2, size, size); part(d.ring, a.revive > 0 ? a.revive : a.bleedout / BLEEDOUT);
+      setClass(d.el, 'helped', a.revive > 0); setText(d.sec, String(Math.ceil(a.bleedout))); setStyle(d.el, 'transform', `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0) translate(-50%,-50%)`);
+    }
+    for (let i = n; i < this.marks.length; i++) setStyle(this.marks[i]!.el, 'display', 'none');
   }
 }
 

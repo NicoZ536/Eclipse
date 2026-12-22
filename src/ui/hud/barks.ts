@@ -1,8 +1,8 @@
 /** Kurze Rufe der Figuren als schmale dunkle Tafeln über ihrem Kopf. Weichen Leisten, Tasten, Figuren und einander aus. */
 import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
-import { h, setClass, setStyle } from '../core/dom';
-import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
+import { h, setClass, setStyle, setVar } from '../core/dom';
+import { alive, bodyBox, dip, heroColor, type HudFrame, type HudPart } from './frame';
 import { besideBody, type Rect, type Spot } from './space';
 
 interface Caption { el: HTMLElement; id: number; t: number; w: number; h: number; x: number; y: number; /** gewählte Seite, siehe `besideBody` */ side: number }
@@ -17,7 +17,7 @@ export class Barks implements HudPart {
     if (e.type !== 'bark' || !e.text || f.busy || f.now < this.muted) return;
     if (f.stage) { this.waiting = [...this.waiting.filter((w) => w.e.actorId !== e.actorId), { e, until: f.now + 9 }].slice(-2); return; } const a = f.byId.get(e.actorId); if (!a) return;
     let c = this.list.find((x) => x.id === e.actorId) ?? this.list.find((x) => x.t <= 0); if (!c) { if (this.list.length >= this.max) c = this.list.reduce((m, x) => (x.t < m.t ? x : m)); else { c = { el: h('p.bark'), id: 0, t: 0, w: 0, h: 0, x: 0, y: 0, side: -1 }; this.list.push(c); this.el.append(c.el); } }
-    c.id = e.actorId; c.t = 1.8 + Math.min(5, e.text.length * 0.055); c.el.replaceChildren(h('b', a.name), document.createTextNode(e.text)); const role = a.team === 'foes' ? 'foe' : a.id === f.me.id ? 'own' : 'ally'; for (const k of ['foe', 'own', 'ally']) setClass(c.el, k, k === role); setClass(c.el, 'boss', !!a.boss);
+    c.id = e.actorId; c.t = 1.8 + Math.min(5, e.text.length * 0.055); c.el.replaceChildren(h('b', a.name), document.createTextNode(e.text)); const role = a.team === 'foes' ? 'foe' : a.id === f.me.id ? 'own' : 'ally'; for (const k of ['foe', 'own', 'ally']) setClass(c.el, k, k === role); setClass(c.el, 'boss', !!a.boss); if (role === 'ally') setVar(c.el, '--ally', heroColor(f, a.id));
     setStyle(c.el, 'display', ''); c.w = c.el.offsetWidth; c.h = c.el.offsetHeight + 7; c.x = NaN; c.side = -1;
   }
   frame(f: HudFrame) {
@@ -26,7 +26,7 @@ export class Barks implements HudPart {
     if (!this.speaking) return;
     // Kein Ruf liegt auf Boss, Gefährte oder Sprecher; die Körper zählen nur hier, damit Schadenszahlen weiter auf ihnen stehen dürfen
     const mark = space.used, spots: Rect[] = [], body = (a: Actor) => { const b = bodyBox(f, a); if (b.visible) space.claim(b.x, b.y, b.w, b.h); return b; };
-    if (alive(f.boss)) body(f.boss); if (f.partner && !f.partner.dead) body(f.partner);
+    if (alive(f.boss) && !f.veiled) body(f.boss); for (const m of f.party) if (!m.actor.dead) body(m.actor);
     for (const c of this.list) {
       if (c.t <= 0) continue; c.t -= f.dt; const a = f.byId.get(c.id); if (c.t <= 0 || !a || a.dead) { c.t = 0; setStyle(c.el, 'display', 'none'); continue; }
       const b = body(a); if (a.team === 'foes' && !a.boss) b.h += 24; // über dem Namensschild

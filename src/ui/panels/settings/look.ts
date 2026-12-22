@@ -2,6 +2,7 @@ import type { QualityChoice } from '../../../contracts/meta';
 import type { Ui } from '../../core/ctx';
 import { h, setText } from '../../core/dom';
 import { btn } from '../../core/widgets';
+import { KEEP } from './keep';
 import type { Page } from './folio';
 import { choiceField, group, percent, sliderField, toggleField } from './fields';
 
@@ -19,7 +20,7 @@ export function graphicsPage(ui: Ui): Page {
 
 export function soundPage(ui: Ui): Page {
   const vol = (label: string, key: 'master' | 'music' | 'sfx' | 'voice', hint?: string) => sliderField(ui, label, hint, { min: 0, max: 1, step: 0.05, show: (v) => (v ? percent(v) : 'Aus'), done: () => { if (key === 'sfx' || key === 'master') ui.audio.ui('success'); } }, (s) => s.volume[key], (s, v) => { s.volume[key] = v; });
-  const g = group('Lautstärke', [toggleField(ui, 'Stumm', 'Schweigt vollständig, die Regler bleiben stehen.', (s) => s.muted, (s, v) => { s.muted = v; }), vol('Gesamt', 'master'), vol('Musik', 'music'), vol('Klänge', 'sfx', 'Treffer, Schritte, Zauber und Umgebung.'), vol('Stimmen', 'voice', 'Begleiter, Bosse und Erzähler.')]);
+  const g = group('Lautstärke', [toggleField(ui, 'Stumm', 'Schweigt vollständig, die Regler bleiben stehen.', (s) => s.muted, (s, v) => { s.muted = v; }), vol('Gesamt', 'master'), vol('Musik', 'music'), vol('Klänge', 'sfx', 'Treffer, Schritte, Zauber und Umgebung.'), vol('Stimmen', 'voice', 'Begleiter, Bosse und Erzähler.')], ui.input.touch ? KEEP.mute : undefined);
   return { el: h('div.set-cols.one', g.el), sync: g.sync };
 }
 

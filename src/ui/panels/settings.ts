@@ -5,6 +5,7 @@ import { controlsPage } from './settings/keys';
 import { aimPage } from './settings/aim';
 import { touchPage } from './settings/touch';
 import { vaultPage } from './settings/vault';
+import { accountPage } from '../account/page';
 
 const TOUCH: PageDef = { id: 'touch', label: 'Touch', icon: 'touch', make: touchPage }, KEYS: PageDef = { id: 'keys', label: 'Steuerung', icon: 'keyboard', make: controlsPage };
 
@@ -13,5 +14,5 @@ export function settingsPanel(ui: Ui, arg?: string): View {
   const byTouch = ui.input.device ? ui.input.device === 'touch' : ui.input.touch;
   return folio(ui, { title: 'Einstellungen', icon: 'gear', cls: 'settings', start: arg, pages: [
     { id: 'graphics', label: 'Grafik', icon: 'monitor', make: graphicsPage }, { id: 'sound', label: 'Klang', icon: 'sound', make: soundPage }, ...(byTouch ? [TOUCH] : [KEYS]), { id: 'aim', label: 'Ziel', icon: 'target', make: aimPage }, ...(byTouch ? [KEYS] : [TOUCH]),
-    { id: 'display', label: 'Darstellung', icon: 'eye', make: displayPage }, { id: 'save', label: 'Spielstand', icon: 'save', make: vaultPage } ] });
+    { id: 'display', label: 'Darstellung', icon: 'eye', make: displayPage }, { id: 'save', label: 'Spielstand', icon: 'save', make: vaultPage }, { id: 'account', label: 'Konto', icon: 'character', make: accountPage } ] });
 }

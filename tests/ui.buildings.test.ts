@@ -14,7 +14,7 @@ import { INK } from '../src/ui/icons/engraving';
 import { nightInk, vignetteSvg } from '../src/ui/panels/buildings/vignettes';
 import { Classes } from '../src/sim/registry';
 import { fitStep, fromTo, precious, someOf, toggleRarity } from '../src/ui/panels/buildings/goods';
-import { inCoop } from '../src/ui/panels/buildings/partner';
+import { fellows, holder, inCoop, restText, travelText } from '../src/ui/panels/buildings/partner';
 import type { Ui } from '../src/ui/core/ctx';
 
 describe('Stichel', () => {
@@ -67,6 +67,19 @@ describe('Schmiede, Händler, Training', () => {
     const at = (role: string, players: { local: boolean }[], lobby = 'host', status = 'waiting', actors: { kind: string; id: number }[] = [{ kind: 'player', id: 1 }]) => inCoop({ app: { session: { role, localId: 1, state: { actors } }, lobby: { role: lobby, status, players } } } as unknown as Ui), me = { local: true }, mate = { local: false };
     expect(at('host', [me])).toBe(false); expect(at('host', [me, mate])).toBe(true); expect(at('host', [me, mate], 'host', 'reconnecting')).toBe(true); expect(at('client', [])).toBe(true); expect(at('solo', [])).toBe(false);
     expect(at('host', [me], 'host', 'waiting', [{ kind: 'player', id: 1 }, { kind: 'player', id: 2 }])).toBe(true); expect(at('solo', [me], 'client', 'failed')).toBe(false);
+  });
+  it('führt die Gruppe in fester Reihenfolge und nennt sie beim Namen', () => {
+    const seat = (name: string, classId: string, slot: number, connected = true) => ({ name, classId, slot, connected, level: 5, ready: true, host: !slot, local: name === 'Ich' }), body = (id: number, defId: string, name: string) => ({ id, kind: 'player', defId, name, level: 5 });
+    const app = (players: object[], actors: object[]) => ({ lobby: { players }, session: { localId: 1, state: { actors } } }) as unknown as Parameters<typeof fellows>[0], own = body(1, 'guardian', 'Ich');
+    const four = fellows(app([seat('Ich', 'guardian', 0), seat('Nyx', 'shade', 1), seat('Elowen', 'arcanist', 2, false), seat('Morwen', 'soulcaller', 3)], [own, body(4, 'soulcaller', 'Morwen'), body(3, 'arcanist', 'Elowen'), body(2, 'shade', 'Nyx')]));
+    expect(four.map((f) => f.name)).toEqual(['Nyx', 'Elowen', 'Morwen']); expect(new Set(four.map((f) => f.color)).size).toBe(3); expect(holder(four, 'arcanist')?.name).toBe('Elowen'); expect(holder(four, 'guardian')).toBeUndefined();
+    expect(travelText(four)).toBe('Nyx und Morwen reisen mit dir. Elowen ist gerade getrennt.'); expect(travelText(four.slice(0, 1))).toBe('Dein Partner reist mit dir.'); expect(travelText([])).toBe('Dein Partner reist mit dir.'); expect(travelText(four.map((f) => ({ ...f, connected: false })))).toBe('Nyx, Elowen und Morwen sind gerade getrennt.');
+    // Wer in der Lobby sitzt, aber noch nicht in der Welt steht, zählt mit
+    expect(fellows(app([seat('Ich', 'guardian', 0), seat('Nyx', 'shade', 1)], [own])).map((f) => f.name)).toEqual(['Nyx']); expect(restText(1)).toMatch(/Zu zweit/); expect(restText(3)).toMatch(/Gruppe/);
+  });
+  it('lehrt nur, was die Simulation hält', () => {
+    const s = structuredClone(hero().p.settings); s.touch.attackHold = 'repeat'; const by = (id: string, others = 0) => lessons('guardian', 'hammer', 'touch', s, others).find((l) => l.id === id)!; expect(by('heavy').how).toBe('Vom Angriff wegstreichen'); expect(by('parry').text).not.toMatch(/Rote Flächen/); expect(by('dodge').text).toMatch(/halb so lang/);
+    expect(by('syn').how).toBe('Zu zweit'); expect(by('syn', 2).how).toBe('Gemeinsam');
   });
   it('macht kleine Zuwächse sichtbar', () => { const [a, b] = fromTo('power', 14.02, 14.4); expect(a).not.toBe(b); expect(fromTo('critChance', 0.05, 0.05)[0]).toBe(fromTo('critChance', 0.05, 0.05)[1]); });
   it('erklärt jede Waffe auf jedem Gerät', () => { const s = hero().p.settings; for (const d of ['mouse', 'touch', 'gamepad'] as const) for (const c of Classes.all()) for (const w of c.weapons) for (const l of lessons(c.id, w.type, d, s)) { expect(l.how).toBeTruthy(); expect(l.text).not.toMatch(/undefined|NaN/); } expect(chainLength('gibt_es_nicht')).toBe(0); });

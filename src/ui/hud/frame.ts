@@ -4,16 +4,17 @@ import type { ActionId } from '../../contracts/meta';
 import type { Actor, SimEvent, Zone } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
 import { keyLabel } from '../core/format';
+import { memberOf, type Member } from '../core/party';
 import { PAD_LABEL } from './logic';
 import type { Projector } from './project';
 import type { Space } from './space';
 
 export interface Kit { abilities: readonly string[]; ultimate: string; special: string | null }
 export interface HudFrame {
-  s: GameSession; me: Actor; /** Begleiter oder Mitspieler */ partner: Actor | null; boss: Actor | null;
+  s: GameSession; me: Actor; /** bis zu drei Mitspieler oder der Begleiter, je Bild neu gelesen */ party: Member[]; boss: Actor | null; /** Der Boss ist gerade unsichtbar: Leiste und Marken verraten ihn nicht */ veiled: boolean;
   /** eigene Belegung; beim Mitspieler fehlt `me.setup`, dann gilt der Spielstand */ kit: Kit;
   dt: number; /** Sekunden seit Öffnen des HUD */ now: number;
-  /** Siegel, die Helden halten müssen */ seals: Zone[]; /** Platzordnung für Weltbeschriftungen */ space: Space;
+  /** Siegel, die Helden halten müssen */ seals: Zone[]; /** Zeile zu Lichtkreisen unter der Bossleiste, '' = keine */ light: string; /** Platzordnung für Weltbeschriftungen */ space: Space;
   /** Kamera dieses Bildes: Weltpunkte → Bildschirm */ cam: Projector;
   byId: Map<number, Actor>; touch: boolean;
   /** ein großer Titel läuft: Rufe, Hinweise und Zielzeile warten */ stage: boolean;
@@ -36,8 +37,8 @@ export function bodyBox(f: HudFrame, a: Actor) { const x = lerpX(a, f.s), z = le
 export const headHeight = (a: Actor) => a.y + 1.95 * a.scale;
 export const alive = (a: Actor | null | undefined): a is Actor => !!a && !a.dead && !a.downed && a.hp > 0;
 
-/** Farbrolle eines Helden: Gold = selbst, Türkis = Partner und Begleiter. */
-export const roleColor = (own: boolean) => (own ? 'var(--gold)' : 'var(--partner)');
+/** Farbe eines Helden: Gold = selbst, sonst die Farbe des Mitspielers. */
+export const heroColor = (f: HudFrame, id: number) => (id === f.me.id ? 'var(--gold)' : memberOf(f.party, id)?.color ?? 'var(--partner)');
 /** Kurzes, ruhiges Aufmerken statt Blitzen oder Wackeln. */
 export const dip = (el: Element, ms = 220) => el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' });
 

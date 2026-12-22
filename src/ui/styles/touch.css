@@ -4,6 +4,9 @@
 #ui.in-game.touch:not(.busy) .touch-layer{display:block}
 .t-cluster{position:absolute;inset:0;transition:opacity .2s}
 
+/* Auch ein Rollbereich ohne eigene Angabe darf beim Doppeltipp nicht zoomen; alles Übrige sperrt schon die Seite selbst. */
+:where(#ui *){touch-action:manipulation}
+
 /* Die Anzeige im Spiel lässt Zeiger zur Spielfläche durch; nur ihre Knöpfe fangen sie selbst. */
 .layer-hud>*{pointer-events:none}
 
@@ -20,6 +23,10 @@
 .t-num:empty{display:none}
 .t-tag{position:absolute;display:none;right:-10%;bottom:-8%;min-width:1.7em;height:1.6em;padding:0 .35em;place-items:center;border-radius:.8em;font:700 max(12px,1em)/1 var(--display);color:var(--moon);background:var(--void);border:1.2px solid var(--line)}
 .t-tag.on{display:grid}
+/* Ladungen: Zahl wie beim Trank; feiner Bogen am Rand, solange eine nachlädt */
+.has-charges.spent>.t-tag{color:var(--mist);border-color:color-mix(in srgb,var(--line) 45%,var(--void))}
+.t-refill{position:absolute;inset:-4px;border-radius:50%;display:none;background:conic-gradient(var(--line) var(--p,0deg),color-mix(in srgb,var(--void) 62%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.4px),#000 calc(100% - 1.9px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.4px),#000 calc(100% - 1.9px))}
+.t-btn.refilling .t-refill{display:block}
 .t-sweep{position:absolute;inset:1.5px;border-radius:50%;display:none;background:color-mix(in srgb,var(--void) 68%,transparent);-webkit-mask:conic-gradient(transparent calc(360deg - var(--p,0deg)),#000 0);mask:conic-gradient(transparent calc(360deg - var(--p,0deg)),#000 0)}
 .t-btn.cooling .t-sweep{display:block}.t-btn.cooling .t-icon{opacity:.3}
 .t-btn.cooling .t-plate{border-color:color-mix(in srgb,var(--line) 55%,var(--void))}
@@ -92,5 +99,5 @@
 .t-pill small{font-size:max(12px,.84rem);line-height:1.1;color:var(--mist)}
 .t-pill-fill{position:absolute;inset:1.6px;z-index:-2;clip-path:var(--hex);background:linear-gradient(90deg,var(--f,color-mix(in srgb,var(--line) 34%,var(--night))) var(--p,0%),transparent 0)}
 .t-pill.down{background:var(--gold)}.t-pill.down small{color:var(--moon)}
-.t-pill.urgent{background:var(--partner)}.t-pill.urgent .t-pill-icon{color:var(--partner)}.t-pill.urgent .t-pill-fill{--f:color-mix(in srgb,var(--partner) 34%,var(--night))}
+.t-pill.urgent{background:var(--partner)}.t-pill.urgent .t-pill-icon{color:var(--partner)}.t-pill.urgent.who .t-pill-icon{color:var(--moon)}.t-pill.urgent .t-pill-fill{--f:color-mix(in srgb,var(--partner) 34%,var(--night))}
 .contrast .t-plate{background:var(--void);opacity:1}.contrast .t-btn{opacity:1}
