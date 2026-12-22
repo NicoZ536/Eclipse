@@ -112,7 +112,12 @@ class UiShell implements Ui {
   private answer(v: boolean) { const f = this.asking; this.asking = null; this.askHost?.remove(); this.askHost = null; this.syncInput(); f?.(v); }
   act(action: MetaAction, success?: string, sound: Parameters<AudioApi['ui']>[0] = 'success'): ActionResult {
     const r = this.app.act(action); this.audio.ui(r.ok ? sound : 'error');
-    if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else if (success || r.message) this.toast(success ?? r.message!, 'good'); return r;
+    if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else {
+      // Erreichte Ziele hängen an der Meldung der Aktion; auf dem Telefon wird daraus sonst ein Textblock.
+      const [own = '', ...goals] = (r.message ?? '').split(/(?: · |^)Ziel erreicht: /); const text = success ?? own;
+      if (text) this.toast(text, 'good'); goals.forEach((g) => this.toast(`Ziel erreicht: ${g}`, 'epic'));
+    }
+    return r;
   }
   click() { this.audio.ui('click'); }
   async copy(text: string, done: string) {
