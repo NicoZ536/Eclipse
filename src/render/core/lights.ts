@@ -1,0 +1,42 @@
+import * as THREE from 'three';
+import type { LevelMap, LightPlacement } from '../../contracts/sim';
+import type { QualitySettings } from '../quality';
+
+const C = new THREE.Color();
+/** Alle statischen Lichter als Karte (2 Texel/m, linear, HDR). Alpha = Flackeranteil. */
+export function bakeLightMap(m: LevelMap, lights: LightPlacement[]): THREE.DataTexture {
+  const R = 2, w = m.w * R, h = m.h * R, a = new Float32Array(w * h * 4), fl = new Float32Array(w * h);
+  for (const l of lights) {
+    C.set(l.color); const r = l.range, x0 = Math.max(0, Math.floor((l.x - r) * R)), x1 = Math.min(w - 1, Math.ceil((l.x + r) * R)), z0 = Math.max(0, Math.floor((l.z - r) * R)), z1 = Math.min(h - 1, Math.ceil((l.z + r) * R));
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const dx = (x + 0.5) / R - l.x, dz = (z + 0.5) / R - l.z, d2 = dx * dx + dz * dz, k = d2 / (r * r); if (k >= 1) continue; const e = (l.intensity * 0.3 * (1 - k) ** 2) / (d2 + l.y * l.y * 0.5 + 1.4), i = (z * w + x) * 4; a[i]! += C.r * e; a[i + 1]! += C.g * e; a[i + 2]! += C.b * e; fl[z * w + x]! += e * l.flicker; a[i + 3]! += e; }
+  }
+  const d = new Uint16Array(a.length), H = THREE.DataUtils.toHalfFloat; for (let i = 0; i < fl.length; i++) { for (let k = 0; k < 3; k++) d[i * 4 + k] = H(Math.min(60, a[i * 4 + k]!)); d[i * 4 + 3] = H(a[i * 4 + 3]! > 1e-4 ? Math.min(1, fl[i]! / a[i * 4 + 3]!) : 0); }
+  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+
+interface Flash { x: number; y: number; z: number; r: number; g: number; b: number; i: number; range: number; t: number; dur: number }
+/**
+ * Fester Vorrat an Punktlichtern (keine Shader-Neuübersetzung). Die ersten `skip` beleuchten nur Figuren (nächste Kartenlichter),
+ * die übrigen sind dynamisch: Effekte, Geschosse, Zonen.
+ */
+export class LightPool {
+  readonly skip: { value: number } = { value: 0 }; private stat: THREE.PointLight[] = []; private dyn: THREE.PointLight[] = []; private slot: { l: LightPlacement | null; k: number }[] = []; private flashes: Flash[] = []; private held: Flash[] = []; private t = 0; map: LightPlacement[] = [];
+  constructor(private scene: THREE.Object3D, q: QualitySettings) { this.configure(q); }
+  configure(q: QualitySettings) {
+    for (const l of [...this.stat, ...this.dyn]) { this.scene.remove(l); l.dispose(); } this.stat = []; this.dyn = []; this.slot = [];
+    const d = q.tier === 'low' ? 1 : q.tier === 'medium' ? 2 : 4, s = Math.max(1, q.maxLights - d); this.skip.value = s;
+    for (let i = 0; i < s + d; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); this.scene.add(l); (i < s ? this.stat : this.dyn).push(l); if (i < s) this.slot.push({ l: null, k: 0 }); }
+  }
+  /** kurzer Lichtblitz */
+  flash(x: number, y: number, z: number, color: string | THREE.Color, intensity: number, range = 9, dur = 0.3) { C.set(color); if (this.flashes.length > 24) this.flashes.shift(); this.flashes.push({ x, y, z, r: C.r, g: C.g, b: C.b, i: intensity, range, t: 0, dur }); }
+  /** Dauerlicht nur für dieses Bild anmelden (Geschosse, Zonen) */
+  hold(x: number, y: number, z: number, color: string | THREE.Color, intensity: number, range = 7) { C.set(color); this.held.push({ x, y, z, r: C.r, g: C.g, b: C.b, i: intensity, range, t: 0, dur: 0 }); }
+  update(dt: number, f: THREE.Vector3) {
+    this.t += dt; const near = this.map.filter((l) => Math.hypot(l.x - f.x, l.z - f.z) < l.range + 12).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z)).slice(0, this.stat.length);
+    const free = near.filter((l) => !this.slot.some((s) => s.l === l));
+    this.slot.forEach((s, i) => { const keep = s.l && near.includes(s.l); s.k = Math.min(1, Math.max(0, s.k + (keep ? dt : -dt) * 3)); if (!keep && s.k <= 0) s.l = free.shift() ?? null; const L = this.stat[i]!, l = s.l; if (!l) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); L.color.set(l.color); L.distance = l.range; L.intensity = l.intensity * s.k * (1 - l.flicker * (0.3 + 0.3 * Math.sin(this.t * 11 + l.x) * Math.sin(this.t * 7.3 + l.z))); });
+    for (const q of this.flashes) q.t += dt; this.flashes = this.flashes.filter((q) => q.t < q.dur);
+    const w = (q: Flash) => (q.dur ? q.i * (1 - q.t / q.dur) ** 1.6 : q.i), all = [...this.flashes, ...this.held].sort((a, b) => w(b) / (4 + Math.hypot(b.x - f.x, b.z - f.z)) - w(a) / (4 + Math.hypot(a.x - f.x, a.z - f.z)));
+    this.dyn.forEach((L, i) => { const q = all[i]; if (!q) { L.intensity = 0; return; } L.position.set(q.x, q.y, q.z); L.color.setRGB(q.r, q.g, q.b); L.distance = q.range; L.intensity = w(q); }); this.held.length = 0;
+  }
+}

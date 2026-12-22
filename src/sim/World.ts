@@ -8,7 +8,7 @@ import { Rng, hash2 } from '../core/rng';
 import { clamp, dist2 } from '../core/math';
 import { Classes, Companions, DialogHandlers, Enemies, Summons } from './registry';
 import { ActorGrid } from './spatial';
-import { moveActors, isFree } from './movement';
+import { moveActors, isFree, pathClear } from './movement';
 import { generateLevel } from './world/generator';
 import { updateDirector, initDirector, scaleEnemy } from './world/director';
 import { updateInteractables } from './world/interactables';
@@ -148,18 +148,18 @@ export class World {
     recomputeStats(this, a);
     a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * frac) : 0; a.energy = Math.min(a.energy, a.stats.maxEnergy); a.stamina = Math.min(a.stamina, a.stats.maxStamina);
   }
-  removeActor(id: number) { this.byId.delete(id); this.inputs.delete(id); this.state.actors = this.state.actors.filter((a) => a.id !== id); }
+  removeActor(id: number) { this.closeDialogs(id); this.byId.delete(id); this.inputs.delete(id); this.state.actors = this.state.actors.filter((a) => a.id !== id); }
 
   addCompanion(ownerId: number, companionId: CompanionId, level: number): Actor {
     const d = Companions.get(companionId); const o = this.actor(ownerId);
-    const at = this.freeSpot((o?.x ?? this.map.spawn.x) + 1.5, (o?.z ?? this.map.spawn.z) + 1, 0.5);
+    const at = this.freeSpot((o?.x ?? this.map.spawn.x) + 1.5, (o?.z ?? this.map.spawn.z) + 1, 0.5, o);
     const stats = structuredClone(d.stats); const k = 1 + (level - 1) * 0.13;
     stats.maxHp = Math.round(stats.maxHp * k); stats.power *= k; stats.armor *= k;
     return this.make({ kind: 'companion', team: 'heroes', defId: companionId, name: d.name, level, stats, look: d.look, ownerId, x: at.x, z: at.z, maxPoise: 80, poise: 80 });
   }
 
   spawnEnemy(defId: EnemyId, x: number, z: number, o: SpawnOpts = {}): Actor {
-    const d = Enemies.get(defId); const at = this.freeSpot(x, z, d.radius);
+    const d = Enemies.get(defId); const at = this.freeSpot(x, z, d.radius, o.ownerId ? this.actor(o.ownerId) : undefined);
     const stats = zeroStats();
     stats.maxHp = d.hp; stats.power = d.power; stats.armor = d.armor; stats.moveSpeed = d.speed; stats.maxStamina = 100;
     for (const k in d.resist ?? {}) stats.elem[k as Element] = 0;
@@ -175,7 +175,7 @@ export class World {
   }
 
   spawnSummon(defId: SummonId, owner: Actor, x: number, z: number, life?: number): Actor {
-    const d = Summons.get(defId); const at = this.freeSpot(x, z, d.radius); const stats = zeroStats();
+    const d = Summons.get(defId); const at = this.freeSpot(x, z, d.radius, owner); const stats = zeroStats();
     stats.maxHp = d.hp * (1 + owner.level * 0.12); stats.power = owner.stats.power * d.power; stats.moveSpeed = d.speed;
     const a = this.make({ kind: 'summon', team: owner.team, defId, name: d.name, level: owner.level, stats, radius: d.radius, scale: d.scale, x: at.x, z: at.z, facing: owner.facing, ownerId: owner.id, look: defId === 'shadow_clone' ? owner.look : null });
     a.mem.life = life ?? d.life;
@@ -224,23 +224,44 @@ export class World {
     for (const a of this.query(x, z, r, filter)) { const d = dist2(a.x, a.z, x, z); if (d < bd) { bd = d; best = a; } }
     return best;
   }
-  freeSpot(x: number, z: number, r: number): { x: number; z: number } {
-    if (isFree(this, x, z, r)) return { x, z };
-    for (let d = 0.7; d < 14; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d; const nx = x + Math.sin(an) * d, nz = z + Math.cos(an) * d; if (isFree(this, nx, nz, r)) return { x: nx, z: nz }; }
-    return { x, z };
+  /**
+   * Nächster freier Platz. Mit `from` nur Plätze, die von dort geradlinig erreichbar sind (nicht hinter Wand oder geschlossenem Tor);
+   * gibt es keinen, gilt `from` selbst.
+   */
+  freeSpot(x: number, z: number, r: number, from?: { x: number; z: number }): { x: number; z: number } {
+    const ok = (nx: number, nz: number) => isFree(this, nx, nz, r) && (!from || pathClear(this, from.x, from.z, nx, nz));
+    if (ok(x, z)) return { x, z };
+    for (let d = 0.7; d < 14; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d; const nx = x + Math.sin(an) * d, nz = z + Math.cos(an) * d; if (ok(nx, nz)) return { x: nx, z: nz }; }
+    return from ? { x: from.x, z: from.z } : { x, z };
   }
   room(x: number, z: number) { let best = -1, bd = Infinity; for (const r of this.map.rooms) { const d = Math.hypot(r.x - x, r.z - z) / r.r; if (d < bd) { bd = d; best = r.id; } } return bd < 1.15 ? best : -1; }
 
   // ------------------------------------------------------------ Dialoge, Befehle, Beute
   openDialog(playerId: number, dialog: DialogSpec, handler: string, data: any = {}) {
-    (this.mem.dialogs ??= {})[`${playerId}:${dialog.id}`] = { handler, data, options: dialog.options.filter((o) => !o.disabled).map((o) => o.id) };
+    (this.mem.dialogs ??= {})[`${playerId}:${dialog.id}`] = { playerId, dialog, handler, data, options: dialog.options.filter((o) => !o.disabled).map((o) => o.id) };
     this.emit({ type: 'dialog', playerId, dialog });
+  }
+  /** Stellt noch unbeantwortete Dialoge erneut zu (Mitspieler nach Wiederverbindung). */
+  reopenDialogs(playerId: number) {
+    const p = this.state.run.phase; if (p === 'victory' || p === 'failed') return;
+    for (const d of Object.values<any>(this.mem.dialogs ?? {})) if (d.playerId === playerId) this.emit({ type: 'dialog', playerId, dialog: d.dialog });
+  }
+  /** Nimmt offene Dialoge zurück, ohne ihre Wahl auszuführen (Laufende, Figur entfernt). */
+  private closeDialogs(playerId?: number) {
+    const all = (this.mem.dialogs ?? {}) as Record<string, { playerId: number; dialog: DialogSpec }>;
+    for (const [key, d] of Object.entries(all)) if (playerId === undefined || d.playerId === playerId) { delete all[key]; this.emit({ type: 'dialogClose', playerId: d.playerId, id: d.dialog.id }); }
   }
   command(playerId: number, c: GameCommand) {
     if (c.cmd === 'setup') this.updateSetup(playerId, c.setup);
-    else if (c.cmd === 'ping') this.emit({ type: 'ping', playerId, x: c.x, z: c.z });
+    else if (c.cmd === 'ping') {
+      // Kommt ungeprüft vom Mitspieler: nur echte Zahlen, innerhalb der Karte, höchstens alle 0,3 s.
+      if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) return;
+      const last = (this.mem.pings ??= {}) as Record<number, number>, now = this.state.time; if (now - (last[playerId] ?? -1) < 0.3) return; last[playerId] = now;
+      this.emit({ type: 'ping', playerId, x: clamp(c.x, 0, this.map.w), z: clamp(c.z, 0, this.map.h) });
+    }
     else if (c.cmd === 'abandon') this.endRun(false);
     else {
+      const ph = this.state.run.phase; if (ph !== 'hub' && ph !== 'active') return; // nach Laufende ändert keine späte Antwort mehr das Ergebnis
       const key = `${playerId}:${c.dialogId}`; const d = this.mem.dialogs?.[key];
       if (!d || !(d.options.includes(c.option) || c.option === 'close')) return;
       delete this.mem.dialogs[key]; this.emit({ type: 'dialogClose', playerId, id: c.dialogId });
@@ -250,7 +271,7 @@ export class World {
   lootOf(playerId: number): RunPlayerLoot { return (this.state.run.loot[playerId] ??= { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }); }
   endRun(victory: boolean) {
     const r = this.state.run; if (r.phase !== 'active') return;
-    r.phase = victory ? 'victory' : 'failed'; r.endT = 0; this.emit({ type: 'runEnd', victory });
+    r.phase = victory ? 'victory' : 'failed'; r.endT = 0; this.closeDialogs(); this.emit({ type: 'runEnd', victory });
   }
   toast(playerId: number, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = 'info') { this.emit({ type: 'toast', playerId, text, tone }); }
   clampPower(v: number) { return clamp(v, 0, 1e6); }

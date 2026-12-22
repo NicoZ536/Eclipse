@@ -2,7 +2,7 @@
  * Speichern ohne Datenverlust: Jeder Stand geht in IndexedDB und zusätzlich sofort nach localStorage (überlebt das Schließen der Seite).
  * Geladen wird der neueste unversehrte Stand; Sicherungen rücken gestaffelt nach (Minuten, Stunden, Tage).
  */
-import type { ProfileSave } from '../contracts/meta';
+import type { ProfileSave, BackupInfo } from '../contracts/meta';
 import { newId } from './common';
 import { newProfile } from './profile';
 import { type Backend, type Changes, type Entries, browserBackends, memoryBackend } from './saving/backends';
@@ -10,7 +10,7 @@ import { type Head, NewerSaveError, exportText, importText, open, restoreRaw, se
 import { SAVE_VERSION } from '../contracts/meta';
 
 export interface LoadReport { /** Woher der geladene Stand stammt */ source: 'new' | 'main' | 'backup' | 'repaired'; savedAt: number; issues: string[]; /** Hinweis für den Spieler, null = alles in Ordnung */ message: string | null }
-export interface BackupInfo { id: string; savedAt: number; /** Kurzfassung, z. B. "Astra (Level 12)" */ summary: string }
+export type { BackupInfo } from '../contracts/meta';
 /**
  * In einem anderen Fenster wurde weitergespielt. Nur wenn die App `onConflict` übergibt, hält das Speichern hier an, bis sie neu lädt
  * oder `takeOver()` aufruft; sonst wird wie gewohnt gespeichert und der fremde Stand als Sicherung aufgehoben.

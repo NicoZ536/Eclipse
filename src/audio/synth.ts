@@ -16,7 +16,7 @@ export function renderRecipe(ctx: BaseAudioContext, r: Recipe): AudioBuffer {
   let lo = 0, bp = 0; const ph = (r.tones ?? []).map(() => 0);
   for (let i = 0; i < n; i++) {
     const t = i / sr, k = t / r.dur, env = Math.min(1, t / at) * Math.pow(1 - k, 2.2); let v = 0;
-    if (r.noise) { const [a, b, q, g] = r.noise, f = 2 * Math.sin((Math.PI * Math.min(a * Math.pow(b / a, k), sr / 6)) / sr); lo += f * bp; const hi = Math.random() * 2 - 1 - lo - bp / q; bp += f * hi; v += bp * g; }
+    if (r.noise) { const [a, b, q, g] = r.noise, m = 1 / q, f = Math.min(2 * Math.sin((Math.PI * Math.min(a * Math.pow(b / a, k), sr / 6)) / sr), 0.9 * (Math.sqrt(m * m + 4) - m)); /* Stabilitätsgrenze des Filters */ lo += f * bp; const hi = Math.random() * 2 - 1 - lo - bp / q; bp += f * hi; if (!Number.isFinite(bp + lo)) lo = bp = 0; v += bp * g; }
     r.tones?.forEach(([w, a, b, g], j) => { ph[j] = (ph[j]! + (a * Math.pow(b / a, k)) / sr) % 1; const p = ph[j]!; v += g * (w === 'sine' ? Math.sin(p * 6.2832) : w === 'triangle' ? 1 - 4 * Math.abs(p - 0.5) : w === 'square' ? (p < 0.5 ? 1 : -1) : 2 * p - 1); });
     d[i] = Math.tanh(v * env * 1.2);
   }

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 
 /** Für alle Materialien gemeinsam; zur Laufzeit änderbar (Region, Qualität, Finsternis). */
 export const engraveUniforms = {
-  /** Tuschefarbe */ uInk: { value: new THREE.Color('#0b0d1c') },
+  /** Tuschefarbe */ uInk: { value: new THREE.Color('#160f24') },
   /** Papier-/Lichttönung */ uPaper: { value: new THREE.Color('#f1e6cf') },
   /** Linienabstand in physischen Pixeln (mit Pixelverhältnis setzen: ~4.5 × dpr) */ uLinePx: { value: 5 },
   /** 0 = flächig koloriert, 1 = voll schraffiert */ uHatch: { value: 1 },
@@ -23,6 +23,39 @@ export interface EngraveOptions {
   /** Helligkeitsversatz der Tonwerte, + = heller */ bias?: number;
 }
 
+/** Linienfunktionen für eigene Shader; braucht die Uniforms uLinePx. */
+export const ENGRAVE_GLSL = /* glsl */ `
+// Eine Linienschar. width 0..1 = Anteil Tusche; liefert Deckung 0..1. Gerade Linien bleiben beim Oktavwechsel liegen und
+// schwellen auf doppelte Breite, ungerade dünnen aus: Lage und Gesamtdeckung sind über den Zoom hinweg stetig.
+float engLines(float c, float width) {
+  if (width <= 0.0) return 0.0;
+  float fw = max(fwidth(c), 1e-6), lod = log2(fw * uLinePx), fl = floor(lod), t = lod - fl, k = exp2(-fl);
+  float u = c * k, aa = fw * k * 0.8 + 0.01;
+  float even = abs(fract(u * 0.5 + 0.5) - 0.5) * 2.0, odd = 1.0 - even;
+  float we = 0.5 * width * (1.0 + t), wo = 0.5 * width * (1.0 - t);
+  float ink = max(1.0 - smoothstep(we - aa, we + aa, even), (1.0 - smoothstep(wo - aa, wo + aa, odd)) * smoothstep(0.0, 0.08, wo));
+  return ink * smoothstep(0.0, 0.12, width);
+}
+// Punktierung (Stein, Moos, Laub): Schnittpunkte zweier Linienscharen.
+float engDots(vec3 p, vec3 n, float tone) {
+  p += 0.05 * sin(p.yzx * 4.1 + 0.7) + 0.02 * sin(p.zxy * 13.0);
+  bool flat_ = abs(n.y) > 0.72;
+  vec3 a = flat_ ? vec3(0.8244, 0.1206, 0.5529) : vec3(0.4983, 0.8305, 0.2491), b = flat_ ? vec3(-0.4989, 0.1197, 0.8584) : vec3(0.5872, -0.6992, -0.4078);
+  float w = clamp((1.0 - tone) * 1.05 - 0.06, 0.0, 0.92);
+  return min(engLines(dot(p, a), w), engLines(dot(p, b), w));
+}
+// Schraffur an Punkt p (Ruhe- oder Weltlage) mit Normale n; a0 = Vorzugsrichtung (0 = nach Lage der Fläche).
+float engHatchAt(vec3 p, vec3 n, vec3 a0, float tone) {
+  p += 0.035 * sin(p.yzx * 5.3 + 1.7) + 0.012 * sin(p.zxy * 17.0); // ruhige Hand, keine Maschine
+  bool flat_ = abs(n.y) > 0.72;
+  vec3 a = flat_ ? vec3(0.8244, 0.1206, 0.5529) : vec3(0.2125, 0.9659, 0.1545), b = flat_ ? vec3(-0.4989, 0.1197, 0.8584) : vec3(0.6502, 0.5375, -0.5375);
+  if (dot(a0, a0) > 0.1) { a = normalize(a0); b = normalize(cross(a, n) + a * 0.45); }
+  float dark = 1.0 - tone;
+  float h = engLines(dot(p, a), clamp((dark - 0.16) * 0.95, 0.0, 0.8));
+  h = max(h, engLines(dot(p, b), clamp((dark - 0.56) * 1.25, 0.0, 0.62)));
+  return h;
+}
+`;
 const VERT_HEAD = /* glsl */ `
 varying vec3 vEngPos; varying vec3 vEngNrm;
 #ifdef ENG_DIR
@@ -35,28 +68,13 @@ varying vec3 vEngPos; varying vec3 vEngNrm;
 varying vec3 vEngDir;
 #endif
 uniform vec3 uInk; uniform vec3 uPaper; uniform float uLinePx; uniform float uHatch; uniform float uEngHatch; uniform float uEngBias;
-// Eine Linienschar. width 0..1 = Anteil Tusche; liefert Deckung 0..1.
-float engLines(float c, float width) {
-  if (width <= 0.0) return 0.0;
-  float lod = log2(max(fwidth(c), 1e-6) * uLinePx), fl = floor(lod), t = lod - fl;
-  float u = c * exp2(-fl), id = floor(u), d = abs(fract(u) - 0.5) * 2.0;
-  float odd = step(0.5, fract(id * 0.5) * 2.0 - 0.0001);
-  float w = width * mix(1.0, 1.0 - t, odd) * mix(1.0, 1.18, t * (1.0 - odd));
-  float aa = fwidth(u) * 2.0 + 0.02;
-  return (1.0 - smoothstep(w - aa, w + aa, d)) * smoothstep(0.0, 0.12, w);
-}
+${ENGRAVE_GLSL}
 float engHatch(float tone) {
-  vec3 p = vEngPos, n = normalize(vEngNrm);
-  p += 0.035 * sin(p.yzx * 5.3 + 1.7) + 0.012 * sin(p.zxy * 17.0); // ruhige Hand, keine Maschine
-  vec3 a = abs(n.y) > 0.72 ? normalize(vec3(0.82, 0.12, 0.55)) : normalize(vec3(0.22, 1.0, 0.16));
-  vec3 b = abs(n.y) > 0.72 ? normalize(vec3(-0.5, 0.12, 0.86)) : normalize(vec3(0.75, 0.62, -0.62));
   #ifdef ENG_DIR
-  if (dot(vEngDir, vEngDir) > 0.1) { a = normalize(vEngDir); b = normalize(cross(a, n) + a * 0.45); }
+  return engHatchAt(vEngPos, normalize(vEngNrm), vEngDir, tone);
+  #else
+  return engHatchAt(vEngPos, normalize(vEngNrm), vec3(0.0), tone);
   #endif
-  float dark = 1.0 - tone;
-  float h = engLines(dot(p, a), clamp((dark - 0.16) * 0.95, 0.0, 0.8));
-  h = max(h, engLines(dot(p, b), clamp((dark - 0.56) * 1.25, 0.0, 0.62)));
-  return h;
 }
 `;
 const FRAG_BODY = /* glsl */ `
@@ -87,6 +105,9 @@ export function engrave<T extends THREE.MeshLambertMaterial | THREE.MeshStandard
       #ifdef USE_INSTANCING
         engW = instanceMatrix * engW; engN = mat3(instanceMatrix) * engN;
       #endif
+      #ifdef USE_BATCHING
+        engW = batchingMatrix * engW; engN = mat3(batchingMatrix) * engN;
+      #endif
       vEngPos = (modelMatrix * engW).xyz; vEngNrm = mat3(modelMatrix) * engN;`}
       #ifdef ENG_DIR
         vEngDir = hatchDir;
@@ -108,7 +129,7 @@ export function addOutlineNormals(g: THREE.BufferGeometry): THREE.BufferGeometry
 }
 /** Tuscherand als umgestülpte Hülle mit konstanter Bildschirmbreite. Dasselbe Skelett/dieselbe Geometrie als zweites Mesh rendern. */
 export function outlineMaterial(color?: THREE.ColorRepresentation, scale = 1): THREE.MeshBasicMaterial {
-  const m = new THREE.MeshBasicMaterial({ color: color ?? 0x07080f, side: THREE.BackSide });
+  const m = new THREE.MeshBasicMaterial({ color: color ?? 0x160f24, side: THREE.BackSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution });
     // Die Hüllnormale läuft durch Skelett und Instanzmatrix, indem sie `objectNormal` ersetzt.
@@ -120,6 +141,9 @@ export function outlineMaterial(color?: THREE.ColorRepresentation, scale = 1): T
         #endif
         #ifdef USE_INSTANCING
           oN = mat3(instanceMatrix) * oN;
+        #endif
+        #ifdef USE_BATCHING
+          oN = mat3(batchingMatrix) * oN;
         #endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec2 oD = (projectionMatrix * vec4(normalize(normalMatrix * oN), 0.0)).xy; oD /= max(length(oD), 1e-4);
