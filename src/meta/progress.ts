@@ -8,10 +8,10 @@ import { sanctuaryPerk } from '../data/sanctuary';
 import { type Cost, done, fail, grant, pay } from './common';
 
 export const MAX_LEVEL = 30, ATTRIBUTES_PER_LEVEL = 3, TALENTS_PER_LEVEL = 1;
-/** Erfahrung für den Aufstieg von `level` auf `level + 1`. `character.xp` zählt innerhalb des aktuellen Levels. */
-export const xpForLevel = (level: number): number => Math.round((90 * Math.pow(level, 1.4)) / 5) * 5;
+/** Anfangs etwa gleichmäßig mit den Regionen, ab Level 20 deutlich steiler. Erfahrung für den Aufstieg von `level` auf `level + 1`. `character.xp` zählt innerhalb des aktuellen Levels. */
+export const xpForLevel = (level: number): number => Math.round((230 * level * (1 + (level / 19) ** 3)) / 10) * 10;
 /** Auf Höchstlevel füllt Erfahrung die „Nachglut“: Jede volle Leiste schenkt Rohstoffe. */
-export const AFTERGLOW_XP = xpForLevel(MAX_LEVEL), AFTERGLOW_REWARD: Cost = { gold: 600, essence: 60, shards: 5 };
+export const AFTERGLOW_XP = xpForLevel(MAX_LEVEL), AFTERGLOW_REWARD: Cost = { gold: 1200, essence: 120, shards: 10 };
 
 export const attributePointsAt = (level: number) => (level - 1) * ATTRIBUTES_PER_LEVEL;
 export const talentPointsAt = (level: number) => (level - 1) * TALENTS_PER_LEVEL;

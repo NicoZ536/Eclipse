@@ -7,7 +7,7 @@ import type { QualitySettings } from '../quality';
 import { angleDiff, clamp, clamp01, damp, smoothstep } from '../../core/math';
 import { B, type Rig } from './core/rig';
 import { createFigureMaterial, type FigureMaterial } from './core/material';
-import { washColor } from './core/sculpt';
+import { tintColor } from './core/sculpt';
 import { BoneState, applyRoot, groundWeapon, solveBiped, type BipedOpts } from './anim/biped';
 import { ChainSim, type Capsule } from './anim/chains';
 import { getClip, stancePose } from './anim/clips';
@@ -40,7 +40,7 @@ export class RiggedFigure implements Figure {
   private animT = 0; private last = new THREE.Vector3(NaN, 0, 0); private lastYaw = 0; private vel = new THREE.Vector2(); private turn = 0; private legW = 0; private look = new THREE.Vector2(); private hp = NaN; private kick = new THREE.Vector2(); private kickV = new THREE.Vector2(); private flash = 0; private time = Math.random() * 50; private acc = 0; private frame = (Math.random() * 4) | 0; private phase = 0; private spawnT = 1; private status: StatusVisuals; private hidden = 1; private LL: number; private quad: boolean;
   constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
     const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
-    u.uTint.value.copy(washColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
+    u.uTint.value.copy(tintColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
     this.mesh = new THREE.SkinnedMesh(m.geometry, this.mat.material); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = q.shadows && !m.ghost; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.root.add(this.mesh);
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const g = m.geometry, all = g.index!.count, body = (g.userData.body as number | undefined) ?? all, always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value;

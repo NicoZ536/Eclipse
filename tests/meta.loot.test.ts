@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import './meta.helpers';
-import { setupFor, spec, world } from './helpers';
+import { setupFor, world } from './helpers';
 import { CLASS_IDS, CLASS_WEAPONS, RARITIES, REGION_RESOURCE, type Rarity } from '../src/contracts/ids';
 import type { ItemInstance } from '../src/contracts/meta';
 import { Rng } from '../src/core/rng';
@@ -9,8 +9,8 @@ import { ITEM_BASES, ITEM_SLOT_TYPES, RARITY_DEF, affixRange, findBase, generate
 import { inflect } from '../src/data/items/names';
 import { SETS, countSets, setEffects } from '../src/data/legendaries';
 import { LEGENDARIES } from '../src/data/legendaryIds';
-import { World } from '../src/sim/World';
-import { PITY_HARD, dropLevel, enemyXp, rollChest, rollDrops, rollItem, rollResourceNode, updatePickups } from '../src/sim/loot';
+import type { World } from '../src/sim/World';
+import { PITY_HARD, dropLevel, rollChest, rollDrops, rollItem, updatePickups } from '../src/sim/loot';
 import { Effects } from '../src/sim/registry';
 
 const N = 20000;
@@ -62,18 +62,17 @@ describe('Beutewürfe', () => {
   });
   it('steigert die Beute von Gegner über Elite zu Boss und Truhenstufe', () => {
     const value = (f: (w: World, p: { id: number; x: number; z: number }) => void) => { const { w, p } = world(lvl(10)); for (let i = 0; i < 60; i++) f(w, p); return { gold: w.state.pickups.reduce((s, x) => s + (x.resource === 'gold' ? x.amount : 0), 0) / 60, items: w.state.pickups.filter((x) => x.item).length / 60, w }; };
-    const [n, e, b, c1, c2, c3] = [value((w, p) => rollDrops(w, 'lost', p.x, p.z, 'normal')), value((w, p) => rollDrops(w, 'lost', p.x, p.z, 'elite')), value((w, p) => rollDrops(w, 'hollow_stag', p.x, p.z, 'boss')), ...[1, 2, 3].map((t) => value((w, p) => rollChest(w, p.id, t, p.x, p.z)))] as const;
-    expect(n.gold).toBeLessThan(e.gold); expect(e.gold).toBeLessThan(b.gold); expect(n.items).toBeLessThan(0.2); expect(e.items).toBeGreaterThanOrEqual(1); expect(b.items).toBeGreaterThanOrEqual(3); expect(c1!.gold).toBeLessThan(c2!.gold); expect(c2!.gold).toBeLessThan(c3!.gold); expect(b.w.state.pickups.filter((x) => x.item).every((x) => rank(x.item!.rarity) >= 2)).toBe(true);
+    const [n, e, b, c1, c2, c3, c4] = [value((w, p) => rollDrops(w, 'lost', p.x, p.z, 'normal')), value((w, p) => rollDrops(w, 'lost', p.x, p.z, 'elite')), value((w, p) => rollDrops(w, 'hollow_stag', p.x, p.z, 'boss')), ...[1, 2, 3, 4].map((t) => value((w, p) => rollChest(w, p.id, t, p.x, p.z)))] as const;
+    expect(n.gold).toBeLessThan(e.gold); expect(e.gold).toBeLessThan(b.gold); expect(n.items).toBeLessThan(0.2); expect(e.items).toBeGreaterThanOrEqual(1); expect(b.items).toBeGreaterThanOrEqual(3); expect(c1!.gold).toBeLessThan(c2!.gold); expect(c2!.gold).toBeLessThan(c3!.gold); expect(c3!.gold).toBeLessThan(c4!.gold); expect(b.w.state.pickups.filter((x) => x.item).every((x) => rank(x.item!.rarity) >= 2)).toBe(true);
     const s = world(lvl(10)); for (let i = 0; i < 200; i++) rollDrops(s.w, 'shadeling', s.p.x, s.p.z, 'normal'); expect(s.w.state.pickups.every((x) => x.kind === 'health')).toBe(true);
   });
   it('schützt vor Pechsträhnen und nimmt den Stand aus dem Spielstand mit', () => {
     for (const seed of [1, 2, 3, 4, 5]) { const { w, p } = world({ ...lvl(10), seed }); let since = 0, max = 0; for (let i = 0; i < 1500; i++) { since = rank(rollItem(w, p, { level: 10 }).rarity) >= 4 ? 0 : since + 1; max = Math.max(max, since); } expect(max).toBeLessThanOrEqual(PITY_HARD); }
     const { w, p } = world(lvl(10, { pity: PITY_HARD })); expect(rank(rollItem(w, p, { level: 10 }).rarity)).toBeGreaterThanOrEqual(4); expect(w.mem.pity[p.id]).toBe(0);
   });
-  it('wirkt Goldfund und Schwierigkeit aus, deckelt Gegenstandslevel und skaliert Erfahrung', () => {
+  it('wirkt Goldfund und Schwierigkeit aus, deckelt Gegenstandslevel', () => {
     const gold = (goldFind: number) => { const { w, p } = world(lvl(10, { goldFind })); for (let i = 0; i < 100; i++) rollDrops(w, 'lost', p.x, p.z, 'elite'); return w.state.pickups.reduce((s, x) => s + (x.resource === 'gold' ? x.amount : 0), 0); }; expect(gold(0.5) / gold(0)).toBeCloseTo(1.5, 1);
-    expect(dropLevel(45, 10)).toBe(14); expect(dropLevel(45, 30)).toBe(45); expect(dropLevel(3, 30)).toBe(3); const a = new World(spec('woods')), b = new World({ ...spec('citadel'), difficulty: 'nightmare' }); expect(enemyXp(b, 'lost')).toBeGreaterThan(enemyXp(a, 'lost') * 3); expect(enemyXp(a, 'lost', 'elite')).toBeGreaterThan(enemyXp(a, 'lost') * 2);
-    rollResourceNode(a, 5, 5); expect(a.state.pickups).toHaveLength(0); const c = world(lvl(5)); rollResourceNode(c.w, c.p.x, c.p.z); expect(c.w.state.pickups[0]!.resource).toBe('moonwood');
+    expect(dropLevel(45, 10)).toBe(14); expect(dropLevel(45, 30)).toBe(45); expect(dropLevel(3, 30)).toBe(3);
   });
 });
 

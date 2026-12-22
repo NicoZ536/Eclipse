@@ -26,6 +26,8 @@ const hi = (x: number, y: number, z: number) => { let h = Math.imul(x, 374761393
 /** Farbtexte nur einmal umrechnen */
 const colors = new Map<string | number, THREE.Color>();
 const HSL = { h: 0, s: 0, l: 0 };
+/** Bedeutungsfarbe (Klasse, Partner): kräftiger als die übrige Kolorierung */
+export function tintColor(c: string): THREE.Color { const v = new THREE.Color(c); v.getHSL(HSL, THREE.SRGBColorSpace); return v.setHSL(HSL.h, Math.min(1, HSL.s * 0.95), 0.32 + 0.5 * HSL.l, THREE.SRGBColorSpace); }
 /** Kolorierung wie Aquarell über Tusche: heller und entsättigt, Reihenfolge der Tonwerte bleibt. Fast Schwarzes bleibt schwarz. */
 export function washColor(c: string | number, raw = false): THREE.Color {
   const k = raw ? c + '!' : c; let v = colors.get(k); if (v) return v; v = new THREE.Color(c); if (!raw) { v.getHSL(HSL, THREE.SRGBColorSpace); if (HSL.l > 0.075) v.setHSL(HSL.h, HSL.s * (HSL.s > 0.5 ? 0.52 : 0.66), 0.4 + 0.52 * HSL.l, THREE.SRGBColorSpace); } colors.set(k, v); return v;

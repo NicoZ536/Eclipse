@@ -1,0 +1,38 @@
+# Umsetzung der Stilvorgabe
+
+`docs/GRAFIKSTIL.md` ist die Vorgabe des Auftraggebers und wird nicht verändert. Sie geht bei Widersprüchen älteren Stilhinweisen
+in `ARCHITECTURE.md` und `WORKPACKAGES.md` vor. Diese Datei hält nur fest, wie sie auf den Spielumfang angewendet wird.
+
+## Zuordnung
+Die Stilvorgabe beschreibt sechs Klassen und sieben Gebiete, der Spielumfang (Masterprompt) hat vier Klassen und fünf Regionen.
+Der Umfang bleibt; das Aussehen wird übernommen. Namen im Spiel ändern sich nicht.
+
+| Im Spiel | Aussehen nach Stilvorgabe |
+|---|---|
+| Wächter (`guardian`) | Paladin: Turm mit der Sonne im Rücken, Flügelhelm, Strahlenkranz; Elfenbein, Lapisblau, Gold |
+| Schattenläufer (`shade`) | Schatten: gespannte Feder, Kapuze, zwei Klingen, lange Schalenden; fast schwarzes Leder, grelles Violett |
+| Arkanist (`arcanist`) | Arkanistin: schlanke Säule, hoher Flügelkragen, schwebende Runen; Mitternachtsblau, Violett, Gold |
+| Seelenrufer (`soulcaller`) | Nekromant: hängende Gestalt, Knochenmaske, zerfetzter Mantel, drei Seelenlichter; Grauschwarz, Knochen, Türkis |
+| Heimatbasis (`hub`) | Zuflucht „Letztes Licht“ |
+| Die Verlorenen Wälder (`woods`) | Der flüsternde Wald |
+| Die Ruinen von Valtheris (`valtheris`) | Reich der Finsternis (Gassen, Gericht, Thronhof; Knochen, Schiefer, Altgold, Weinrot) |
+| Das Versunkene Heiligtum (`sanctum`) | Das versunkene Königreich |
+| Die Aschelande (`ashlands`) | Aschelande |
+| Die Zitadelle der Eclipse (`citadel`) | Der Abgrund |
+
+Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; einzelne Motive dürfen bei Gegnern, Begleitern und Bossen einfließen
+(z. B. Geweihkrone beim Hohlen Hirsch, Stahlkeil beim Gefallenen Wächter).
+
+## Feste Werte
+- Kamera: Neigung 55°, Bildwinkel 35°, **keine Drehung** (auch keine Einstellung und keine Taste dafür). Zoom bleibt.
+- Sonne: links oben im Bild, 50° hoch; Schatten fallen nach rechts unten. Da die Kamera sich nie dreht, ist die Richtung in Weltkoordinaten fest.
+- Ausgelegt und abgenommen wird auf 852 × 393 Punkten mit dreifacher Pixeldichte.
+- Tusche `#160f24`; Umgebung unter 25 %, Figuren unter 65 % Sättigung; höchstens zwei Leuchtfarben je Raum (eine kühle, eine warme).
+- Rot `#ff2f14` ausschließlich für gegnerische Angriffe. Keine rote Dekoration, keine roten Knöpfe am Boden, keine roten Eigenfähigkeiten.
+- Bodenringe: eigener Held Koronagold gezackt, Partner und Begleiter Seelentürkis, Gegner dünn rot, Elite und Bosse Runenkreis.
+- Verdeckende Bäume, Säulen und Bögen ziehen sich in ihren Fuß zurück; keine Transparenz.
+- Schriften: Cinzel (Überschriften), Alegreya Sans (Text), lokal gebündelt, Lizenzdatei beilegen.
+
+## Abnahme
+Je Gebiet, Klasse, Gegner und Boss ein Bild bei 852 × 393 gegen die Abschnitte 2 bis 12 der Vorgabe prüfen. Die Leistungsziele für Safari auf dem iPhone gelten weiter:
+Bei „Niedrig“ darf die Schraffur vereinfacht werden, Kontur, zwei Lichtstufen, Farben und Gefahrenflächen bleiben.
