@@ -10,10 +10,12 @@ import { createBackdrop, type BackdropScene } from './backdrop';
 import { CameraRig } from './camera';
 import { LightPool } from './core/lights';
 import { installShadowOnly } from './core/shadowOnly';
+import { installShadowPass } from './core/shadowPass';
 import { flushUploads } from './core/uploads';
 import { createTextures, type BakedTextures } from './core/textures';
 import { CALM, createWorldUniforms } from './core/world';
-import { Post } from './post';
+import { Pacer } from './pacing';
+import { Post, thinFloat } from './post';
 import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, recallTier, rememberTier, topTier, type Phone, type QualitySettings, type Tier } from './quality';
 import { ProgramKeeper, warmDraw } from './core/warm';
@@ -24,21 +26,21 @@ import { Warmup } from './warm';
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
 class Renderer implements RenderApi {
   private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup();
-  private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private mats: EnvDeps['mats'] = new Map();
+  private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private thin?: boolean; private mats: EnvDeps['mats'] = new Map();
   private back: BackdropScene | null = null; private backSpec: Backdrop | null = null;
   private q: QualitySettings; private gov: Governor; private device: Tier; /** geschätzte Stufe ohne gemerkte Senkung: Sie bestimmt die Schärfe der Menübühne */ private guess: Tier; private top: Tier; private phone: Phone; private choice: SettingsSave['quality'] | null = null; private setZoom = NaN; private programs: ProgramKeeper;
-  /** Fläche der Leinwand in Punkten (nicht die des Fensters: iOS verkleinert `innerWidth` beim Hineinzoomen) */ private w = 1; private h = 1; private sized = ''; /** Rechenzeit des ganzen letzten Bildes, von der Hauptschleife gemeldet */ private spent = 0; /** Fenster oder Pause: Die Messung ruht */ private quiet = false;
+  /** Fläche der Leinwand in Punkten (nicht die des Fensters: iOS verkleinert `innerWidth` beim Hineinzoomen) */ private w = 1; private h = 1; private sized = ''; private face = ''; /** Rechenzeit des ganzen letzten Bildes, von der Hauptschleife gemeldet */ private spent = 0; /** Fenster oder Pause: Die Messung ruht */ private quiet = false; private pacer = new Pacer(); /** Kampf läuft: kein Umbau und kein höherer Takt auf Probe */ private fight = false;
   private lastNow = 0; private cpu = 0; private lost = false; private ray = new THREE.Raycaster(); private ndc = new THREE.Vector2(); private v = new THREE.Vector3();
   perf: PerfInfo = { fps: 60, frameMs: 16, tier: 'medium', drawCalls: 0, triangles: 0, pixelRatio: 1, memoryMb: 0 };
 
   constructor(canvas: HTMLCanvasElement) {
     // Schatten entstehen in jedem Bild: Mit halber Rate ziehen sie Laufenden sichtbar nach, gespart wären nur 3 bis 10 Aufrufe
-    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; installShadowOnly(gl); this.scene.matrixAutoUpdate = false; gl.toneMapping = THREE.NeutralToneMapping;
+    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false /* gezeichnet wird ins Bildziel der Nachbearbeitung, die Leinwand braucht keine eigene Tiefe */ })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; installShadowOnly(gl); installShadowPass(gl); this.scene.matrixAutoUpdate = false; gl.toneMapping = THREE.NeutralToneMapping;
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
     const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = new Governor(true, this.device, this.top); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.tellLost(true); });
-    canvas.addEventListener('webglcontextrestored', () => { this.tex.bake(gl); gl.shadowMap.needsUpdate = true; this.lost = false; this.gov.rest(3); this.sized = ''; this.resize(); this.tellLost(false); });
+    canvas.addEventListener('webglcontextrestored', () => { installShadowOnly(gl); installShadowPass(gl); /* der Schattendurchgang ist ein neuer */ this.tex.bake(gl); gl.shadowMap.needsUpdate = true; this.lost = false; this.gov.rest(3); this.sized = this.face = ''; this.resize(); this.tellLost(false); });
     this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(canvas);
   }
@@ -57,7 +59,7 @@ class Renderer implements RenderApi {
 
   // ---- Qualität
   private applyQuality() {
-    const q = this.q; this.post?.dispose(); this.post = q.postfx ? new Post(q.tier === 'high' ? 4 : q.tier === 'medium' ? 2 : 0, q.bloom, this.u) : null; this.sized = ''; if (this.env) this.post?.theme(this.env.theme);
+    const q = this.q; this.post?.dispose(); this.post = q.postfx ? new Post(q.tier === 'high' ? 4 : q.tier === 'medium' ? 2 : 0, q.bloom, this.thin ??= thinFloat(this.gl), this.u) : null; this.sized = ''; if (this.env) this.post?.theme(this.env.theme);
     this.gl.shadowMap.enabled = q.shadows; this.u.uRimInk.value = q.outline === 'hull' ? 1 : 0; this.perf.tier = q.tier;
   }
   /** Stufe wechseln: Lichtvorrat, Effekte, Nachbearbeitung und Umgebung neu aufsetzen, Kameralage bleibt */
@@ -77,12 +79,12 @@ class Renderer implements RenderApi {
   resize() {
     const el = this.gl.domElement, w = (this.w = el.clientWidth || innerWidth), h = (this.h = el.clientHeight || innerHeight), p = pixelScale(w, h, devicePixelRatio, this.sharpness, this.gov.scale), r = p.ratio, canvas = this.post ? p.base : r; this.gov.min = p.min; this.rig.touch = matchMedia('(pointer: coarse)').matches;
     const key = `${w}x${h}@${canvas}/${r}`; if (key === this.sized) return; this.sized = key; // iOS meldet beim Drehen und bei der Leiste vieles mehrfach; jedes Setzen leert das Bild
-    if (this.gl.getPixelRatio() !== canvas) this.gl.setPixelRatio(canvas); this.gl.setSize(w, h, false); this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r;
+    const face = `${w}x${h}@${canvas}`; if (face !== this.face) { /* nicht bei jeder Reglerstufe: Schon das Setzen derselben Größe legt die Leinwand neu an */ this.face = face; if (this.gl.getPixelRatio() !== canvas) this.gl.setPixelRatio(canvas); this.gl.setSize(w, h, false); } this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r;
     engraveUniforms.uResolution.value.set(w * r, h * r); engraveUniforms.uLinePx.value = Math.max(4.4, 4.6 * r); engraveUniforms.uOutlinePx.value = Math.max(1.1, 1.25 * r);
   }
 
   // ---- Welt und Menüs
-  setLevel(map: LevelMap | null) { if (map && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.buildLevel(map); }
+  setLevel(map: LevelMap | null) { this.pacer.onLevel(); if (map && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.buildLevel(map); }
   private buildLevel(map: LevelMap | null) {
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return;
     this.env = createEnvironment(this.deps, map); this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z);
@@ -90,7 +92,7 @@ class Renderer implements RenderApi {
     this.env.update(0.016, this.rig.focus, null, this.rig.cam); const figs = this.stage.preload(map.regionId); for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); }
     this.compile(this.scene, this.rig.cam); for (const f of figs) { this.scene.remove(f.root); f.dispose(); }
   }
-  private compile(scene: THREE.Scene, cam: THREE.Camera) { const { gl } = this; if (this.post) this.post.warm(gl, scene, cam); else gl.compile(scene, cam); warmDraw(gl, scene, cam, this.post?.target ?? null); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.warmup.reset(); this.gov.rest(3); }
+  private compile(scene: THREE.Scene, cam: THREE.Camera) { const { gl } = this; if (this.post) this.post.warm(gl, scene, cam); else gl.compile(scene, cam); warmDraw(gl, scene, cam, this.post?.target ?? null); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.warmup.reset(); this.gov.rest(3); this.pacer.rest(1.5); }
   setBackdrop(b: Backdrop | null) {
     this.backSpec = b; this.gov.enter(b ? 'menu' : 'world'); this.resize();
     this.back?.dispose(); this.back = null; if (!b) { if (this.env) this.post?.theme(this.env.theme); return; }
@@ -106,15 +108,17 @@ class Renderer implements RenderApi {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier') { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize();
     const { gl, rig, back } = this; gl.info.reset();
     let danger = 0;
-    if (back) { this.sight.clear(); back.update(dt, this.w / this.h); }
+    if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); }
     else {
-      if (s) { this.stage.sync(s, dt); danger = s.state.mood.danger; }
+      if (s) { this.stage.sync(s, dt); danger = s.state.mood.danger; } this.gov.busy = this.fight = danger > (this.fight ? 0.1 : 0.3);
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus);
     }
-    flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); gl.info.reset(); }
+    flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
     this.programs.keep(scene); this.cpu = performance.now() - now; this.measure(ms);
   }
+  /** Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = auslassen, siehe pacing.ts */
+  pace(now: number) { return this.pacer.step(now, this.spent, this.fight, this.quiet); }
   /** Fenster, Gespräch oder Rückfrage offen: Die Oberfläche baut um, allein steht dazu die Welt. Beides sagt nichts über die Grafiklast. */
   calm(on: boolean) { this.quiet = on; this.gov.still(2.5); this.resize(); }
   load(ms: number) { this.spent = ms; }
