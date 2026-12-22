@@ -1,7 +1,7 @@
 /** Hirne der normalen Gegner. Jede Rolle hat ein eigenes, erkennbares Verhalten. */
 import type { World } from '../World';
 import type { Actor } from '../../contracts/sim';
-import { Brains } from '../registry';
+import { Abilities, Brains } from '../registry';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { lineClear } from '../movement';
 import { begin, approach, flank, holdsSlot, keepDistance, orbit, ready, releaseSlot, requestSlot, retreat, sidestep, use, weakestAlly, type Ctx } from './tactics';
@@ -88,6 +88,16 @@ brain('colossus', (c) => {
   if (c.gap > 1.2) approach(c); else a.intent.face = c.dir;
 });
 
+/**
+ * Ein gerammter Held fängt den Sturm ab: Kommt die Bestie an seinem Körper kaum noch voran, ist sofort Schluss.
+ * Sonst glitte sie an einem Helden vor der Wand je nach Hundertstelgrad vorbei und taumelte trotz Treffer.
+ * Wer der Bestie ausweicht, fängt sie nicht ab: Dann soll sie gegen die Wand krachen.
+ */
+function stopAtBody(w: World, a: Actor, dt: number) {
+  const m = a.mem, act = a.action; if (act?.id !== 'tb_charge' || act.phase !== 'active' || !m.chargeHit?.length) return; const d = Abilities.get(act.id);
+  if ((a.x - m.chargeX) * Math.sin(act.aim) + (a.z - m.chargeZ) * Math.cos(act.aim) > (d.lunge! / d.active) * dt * 0.3) return;
+  if (m.chargeHit.some((id: number) => { const b = w.actor(id); return b && dist(a.x, a.z, b.x, b.z) < a.radius + b.radius + 0.15; })) { act.phase = 'recover'; act.t = act.windup + act.active; a.vx = a.vz = 0; }
+}
 // Die Bestie nimmt Anlauf: erst Abstand, dann Sturm. Nach einem Treffer bricht sie zur Seite aus.
 brain('thorn_beast', (c) => {
   const { w, a } = c, m = a.mem;
@@ -97,7 +107,7 @@ brain('thorn_beast', (c) => {
   }
   if (c.now < (m.backUntil ?? 0) && c.gap < 4.3 && retreat(c)) return;
   if (c.gap > 2 && requestSlot(c, true) && use(c, 'tb_spikes', [0.9, 1.6])) return; if (requestSlot(c) && use(c, 'tb_bite', [0.7, 1.5])) return; press(c, 3.8, 1);
-});
+}, stopAtBody);
 
 // Der Schütze braucht freie Sicht und Abstand; im Nahkampf tritt er sich frei.
 brain('ruin_archer', (c) => {

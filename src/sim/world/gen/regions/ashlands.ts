@@ -30,10 +30,8 @@ const fights: RoomModule[] = [
   {
     name: 'Gebein des Himmelswals',
     dress: (x) => {
-      // Zwei Rippenreihen, dazwischen führt der Weg durch den Leib; am Ende der Schädel
-      const ribs = [-9, -6, -3, 0, 3, 6, 9].flatMap((z) => [-1, 1].map((k): [number, number, number] => [k * (6.4 - Math.abs(z) * 0.2), z, 1.4 - Math.abs(z) * 0.05])), m = x.mid(A.bestAxis(x, ribs));
-      for (const [lx, lz, k] of ribs) m.put('giant_ribs', lx, lz, lx > 0 ? -1.57 : 1.57, { scale: k });
-      m.put('skull_pile', 0, x.room.r - 1, 0, { scale: 1.7 }); m.litter(['bones'], 8, 7); A.place(x, 2.4, A.ribDig, S.deadCamp);
+      // Ein einziger Leib vom Schädel bis zum Schwanz; die Knochensucher haben erst angefangen
+      A.whale(x); x.mid().litter(['bones'], 5, 6); x.spots.filter((q) => Math.cos(q - BACK) < 0.55).slice(0, 2).forEach((a, i) => (i ? S.deadCamp : A.digSite)(x.at(a, x.room.r * 0.74))); A.lining(x, 9, 1.2, (s, i) => F.broken(s, ['rock', null, 'bones'], i));
     },
   },
   {
@@ -41,23 +39,21 @@ const fights: RoomModule[] = [
     dress: (x) => { A.place(x, 3.4, A.burntHouse); A.fleeing(x, away(x)); x.mid().litter(['urn', 'bones'], 6, 8); },
   },
   {
-    name: 'Friedhof der Klingen', shape: (x) => x.mid().paint(x.room.r * 0.8, G.dirt, 1.6),
+    name: 'Friedhof der Klingen', shape: (x) => x.mid().paint(x.room.r * 0.5, G.dirt, 2.4),
     dress: (x) => { A.place(x, 3, F.rampart, A.shamanFire); A.bladeField(x); A.lining(x, 11, 0.7, (s, i) => F.broken(s, ['banner_torn', 'banner_torn', null], i)); },
   },
   {
     name: 'Hof der Kalten Essen',
     shape: (x) => { A.hall(x, G.stone); sluice(x, x.room.r * 0.6); },
     dress: (x) => {
-      F.masonry(x, x.room.r * 0.9); A.place(x, 3, A.smithy, A.mouldPit, A.smithy, A.oreStore, A.slagHeap);
+      A.place(x, 3, A.smithy, A.mouldPit, A.smithy, A.oreStore, A.slagHeap); F.masonry(x, x.room.r * 0.9);
       A.lining(x, 13, 2, (s, i) => F.broken(s, ['pillar_broken', 'crate', null, 'chain_pillar'], i)); x.rim(5, x.room.r * 0.68, (s, i) => s.put(i % 2 ? 'chain_pillar' : 'brazier', 0, 0));
     },
   },
   {
-    name: 'Hain der Kohlebäume', core: 2, shape: cracks(1),
-    dress: (x) => {
-      x.mid().paint(4.4, G.dirt, 1.6); x.mid().paint(2, G.ember, 0.6); x.mid(x.rng.range(0, TAU)).put('charred_tree', 0, 0, 0, { scale: 2.8 }); x.mid().ring('roots', 7, 2.4, { collide: 0 }); x.c.light(x.room.x, x.room.z, '#ff7a30', 14, 10, 1.6, 0.3);
-      A.place(x, 3.4, A.charredGrove, A.charredGrove); A.burntWood(x);
-    },
+    // Der älteste Stamm ragt hinten auf (LOOM), die Mitte bleibt Lichtung
+    name: 'Hain der Kohlebäume', shape: cracks(1),
+    dress: (x) => { x.mid().paint(4.4, G.dirt, 1.8); x.spot(); A.place(x, 3.4, A.charredGrove, A.charredGrove); A.burntWood(x); },
   },
   {
     name: 'Das Schlotfeld', shape: cracks(2, 0.45),
@@ -68,9 +64,10 @@ const fights: RoomModule[] = [
     shape: (x) => { x.mid().paint(5.6, G.dirt, 1.8); x.mid().paint(2.8, G.corrupted, 1); },
     dress: (x) => {
       // Die Kette läuft quer durch den Raum; in der Mitte schlug der Splitter sie entzwei
-      const line = [5.6, 8, 10.4, 12.8].flatMap((d): [number, number, number][] => [[0, d, 1], [0, -d, 1]]), m = x.mid(A.bestAxis(x, line, true));
+      A.place(x, 2.8, F.breach, A.chainAnchor, S.battlefield);
+      const line = [6.6, 9, 11.4, 13.8].flatMap((d): [number, number, number][] => [[0, d, 1], [0, -d, 1]]), m = x.mid(A.bestAxis(x, line, true));
       m.put('eclipse_shard', 0, 0, 0, { scale: 1.7 }); for (const [, d] of line) m.put('chain_pillar', 0, d, 0, { scale: 1.2, inSolid: true }); m.litter(['rubble'], 5, 5.6);
-      A.place(x, 2.8, F.breach, A.chainAnchor, S.battlefield); A.lining(x, 9, 0.9, (s, i) => s.put(i % 2 ? 'rock' : 'obsidian', 0, 0));
+      A.lining(x, 9, 0.9, (s, i) => s.put(i % 2 ? 'rock' : 'obsidian', 0, 0));
     },
   },
   {
@@ -86,18 +83,19 @@ const fights: RoomModule[] = [
 
 const keys: RoomModule[] = [
   {
-    name: 'Thron der Schlacke', core: 3.2, shape: (x) => { A.hall(x, G.stone); F.blackSun(x, 4.4, 9.8, 10); },
+    name: 'Thron der Schlacke', shape: (x) => { A.hall(x, G.stone); F.blackSun(x, 4.4, 9.8, 10); },
     dress: (x) => {
-      const m = x.mid(x.exits[0]!); m.put('statue_giant', 0, 0); for (const a of [0.55, 1.75, 2.7, 4.1, 5.6]) x.at(x.exits[0]! + a, 7).put('brazier', 0, 0);
-      F.masonry(x, x.room.r * 0.9); A.place(x, 3, A.chainAnchor, A.chainGang, F.rampart); A.lining(x, 15, 2, (s, i) => F.broken(s, ['pillar', 'banner_torn', 'pillar_broken', null], i));
+      // Der Thronende sitzt an der Rückwand und blickt über das Siegel
+      const s = x.at(x.spot()!, x.room.r * 0.9 - 3.4); const n = x.c.props.length; if (landmark(s, 'statue_giant', 0, 2.5, { ground: G.stone })) x.c.props[n]!.variant = 0; for (const k of [-1, 1]) { s.put('brazier', k * 4, 1); s.put('urn', k * 3.2, 1.6); } s.put('candles', -0.9, 3.4); s.put('candles', 0.8, 3.5);
+      A.place(x, 3, A.chainGang, A.chainAnchor); F.masonry(x, x.room.r * 0.9); A.lining(x, 15, 2, (s, i) => F.broken(s, ['pillar', 'banner_torn', 'pillar_broken', null], i));
     },
   },
   {
     name: 'Die Große Esse', core: 3.3,
     shape: (x) => { A.hall(x, G.tile); x.mid().paint(3.9, G.ember, 0.4); sluice(x, 6.8); if (inFront(x)) sluice(x, 7.6); },
     dress: (x) => {
-      x.mid(x.exits[0]!).put('forge_ruin', 0, 0, 0, { scale: 1.1 }); F.masonry(x, x.room.r * 0.9);
-      A.place(x, 3, A.smithy, A.oreStore, A.mouldPit); A.lining(x, 15, 2, (s, i) => F.broken(s, ['weapon_rack', 'pillar', null, 'crate'], i));
+      x.mid(BACK + Math.PI).put('forge_ruin', 0, 0, 0, { scale: 1.1 });
+      A.place(x, 3, A.smithy, A.oreStore, A.mouldPit); F.masonry(x, x.room.r * 0.9); A.lining(x, 15, 2, (s, i) => F.broken(s, ['weapon_rack', 'pillar', null, 'crate'], i));
       for (const e of x.exits) for (const k of [-1, 1]) x.at(e + k * 0.42, x.room.r - 3.4).put('chain_pillar', 0, 0);
     },
   },
@@ -105,8 +103,8 @@ const keys: RoomModule[] = [
     name: 'Ankerplatz der Sonnenkette', core: 1.4,
     shape: (x) => { for (const a of x.spots.slice(1).slice(-2)) A.crescent(x, a, 0.42); F.blackSun(x, 3.4, 8.8, 10); },
     dress: (x) => {
-      const m = x.mid(x.exits[0]!); m.put('monolith', 0, 0, 0, { scale: 1.15 }); m.ring('candles', 9, 2.4, { collide: 0 });
-      x.spots.slice(0, 4).forEach((a) => A.chain(x.mid(a), [0, 5.6], [0, x.room.r + 2.4], 4, 1.15, true));
+      const m = x.mid(BACK + Math.PI); m.put('monolith', 0, 0, 0, { scale: 1.15 }); m.ring('candles', 6, 2.4, { collide: 0 });
+      x.spots.slice(0, 4).forEach((a) => A.chain(x.mid(a), [0, 6.8], [0, x.room.r + 2.4], 4, 1.15, true));
       A.lining(x, 12, 3.4, (s, i) => F.broken(s, ['brazier', 'rune_stone', 'rune_stone', null], i));
       A.place(x, 2.6, F.rampart);
     },
@@ -114,16 +112,16 @@ const keys: RoomModule[] = [
 ];
 
 /** Was hinter einem Raum aufragt, dessen Szenen keinen Blickfang haben; sonst ein ausgebrannter Schlot */
-const LOOM: Record<string, Focus> = { 'Nest im Brustkorb': { kind: 'giant_ribs', size: 1, scale: 1.8 }, 'Windschatten der Riesenrippe': { kind: 'giant_ribs', size: 1, scale: 1.8 }, 'Kammer des Ersten Hammers': { kind: 'forge_ruin', size: 2.4, scale: 0.7 }, 'Obsidiangrotte': { kind: 'monolith', size: 1.1, scale: 1.3 }, 'Prüfplatz der Meister': { kind: 'statue', size: 0.8, scale: 1.6 } };
+const LOOM: Record<string, Focus> = { 'Haus am Schlot': { kind: 'house_ruin', size: 2.8, scale: 1 }, 'Hain der Kohlebäume': { kind: 'charred_tree', size: 0.7, scale: 2.4 }, 'Nest im Brustkorb': { kind: 'giant_ribs', size: 1, scale: 1.8 }, 'Windschatten der Riesenrippe': { kind: 'giant_ribs', size: 1, scale: 1.8 }, 'Kammer des Ersten Hammers': { kind: 'forge_ruin', size: 2.4, scale: 0.7 }, 'Obsidiangrotte': { kind: 'monolith', size: 1.1, scale: 1.3 }, 'Prüfplatz der Meister': { kind: 'statue', size: 0.8, scale: 1.6 } };
 
 export const ashlands: RegionGen = {
   glow: ['#ff7a26', '#8f7bd8'],
   route: 'organic', base: SOLID.cliff, ground: G.ash, gate: 'fire', fights, keys,
   land(c, p) {
-    // Weite Gegenden abwechselnd: Festungsstadt, Lavasee, Einsturzschlund; dazwischen bleibt Basalt stehen
+    // Weite Gegenden abwechselnd: Lavasee, Festungsstadt, Basalt; ein Schlund gehört in den Abgrund, nicht hierher
     A.wilds(p, 11).forEach((q, i) => {
-      const r = q.room + 4.5, kind = (['lava', 'ruin', 'void', 'ruin'] as const)[i % 4]!;
-      if (kind === 'ruin') A.foundations(c, q, r, c.rng.range(0, 1.5)); else A.basin(c, q, kind === 'lava' ? r * 0.8 : r, SOLID[kind]);
+      const r = q.room + 4.5, kind = (['lava', 'ruin', 'lava', 'ruin', null] as const)[i % 5]; if (!kind) return;
+      if (kind === 'ruin') A.foundations(c, q, r, c.rng.range(0, 1.5)); else A.basin(c, q, r * 0.8, SOLID.lava);
     });
     const off = c.rng.range(0, TAU); for (let i = 0; i < 4; i++) A.lavaStream(c, p, off + ((i + c.rng.range(-0.2, 0.2)) / 4) * TAU, c.rng.range(2.6, 3.8));
     F.curtain(c, p); A.calm(c);
@@ -153,8 +151,8 @@ export const ashlands: RegionGen = {
     dress: (x) => {
       // Das Tor schloss einst die Straße; heute steht es hinter den Reisenden und lässt niemanden mehr zurück
       const r = x.room.r, a = x.spot()!, g = x.at(a, r - 0.6), e = x.exits[0]!;
-      landmark(g, 'gatehouse', 0, 2.2); F.wallRow(g, -6.6, -3.4, 0.2, 0.1, true); F.wallRow(g, 3.4, 6.6, 0.5, 0.35, true);
-      g.put('brazier', -2.6, 2); g.put('banner_torn', 2.7, 1.6); g.put('urn', 3.4, 2); g.put('bones', 1.2, 2.4);
+      landmark(g, 'gatehouse', 0, 2.2); F.wallRow(g, -9.4, -5.4, -0.2, 0, true); F.wallRow(g, 6.2, 10, -0.2, 0.35, true);
+      g.put('brazier', -2.6, 2); g.put('urn', 2.4, 2.1); g.put('bones', 1.2, 2.4);
       for (const k of [-1, 1]) x.at(e + k * 0.6, r - 1.8).put(k < 0 ? 'brazier' : 'pillar_broken', 0, 0);
       const b = x.at(x.spot() ?? e + 1.75, r - 1.6); landmark(b, 'cart', 0, 1.1, { rot: 1.2 }); b.put('crate', 1.7, 0.2, 0.4); b.put('barrel', -1.8, 0.1); b.put('charred_tree', 2.8, -0.4, 0, { scale: 1.3 });
       A.lining(x, 9, 1.3, (s, i) => F.broken(s, ['charred_tree', null, 'rubble', 'rock'], i));
@@ -162,15 +160,15 @@ export const ashlands: RegionGen = {
   },
   camp: {
     name: 'Windschatten der Riesenrippe',
-    dress: (x) => { A.place(x, 2.6, A.ribShelter, (s) => { s.put('cart', 0, 0, 1.4); s.put('barrel', 1.8, 0); s.put('barrel', 1.9, -1); s.put('weapon_rack', -2.2, -0.3, 0.4); }); A.lining(x, 7, 1, (s, i) => s.put(i % 2 ? 'charred_tree' : 'rock', 0, 0)); },
+    dress: (x) => { A.place(x, 2.4, A.ribShelter, A.campGear); A.lining(x, 7, 1, (s, i) => s.put(i % 2 ? 'charred_tree' : 'rock', 0, 0)); },
   },
   secret: {
     name: 'Kammer des Ersten Hammers',
     shape: (x) => x.mid().paint(2.8, G.tile, 0.6),
-    dress: (x) => { A.lining(x, 6, 1.2, (s, i) => s.put(i % 2 ? 'chain_pillar' : 'urn', 0, 0, 0, { scale: 0.8 })); A.place(x, 1.4, (s) => { s.put('brazier', -1.6, 0.2, 0, { scale: 0.8 }); s.put('brazier', 1.6, 0.2, 0, { scale: 0.8 }); }); x.mid().ring('candles', 5, 2.6); },
+    dress: (x) => { A.lining(x, 6, 1.2, (s, i) => s.put(i % 2 ? 'chain_pillar' : 'urn', 0, 0, 0, { scale: 0.8 })); A.place(x, 1.4, (s) => s.put('brazier', -1.6, 0.2, 0, { scale: 0.8 })); x.mid().ring('candles', 3, 2.6); },
   },
   boss: {
-    name: 'Krater des Aschefürsten', shape: (x) => F.blackSun(x, 4.6, 12.6, 12),
+    name: 'Krater des Aschefürsten', shape: (x) => F.blackSun(x, 4.4, 10.2, 0),
     dress: (x) => {
       const r = x.room.r, { c } = x;
       A.niches(x).forEach((a, i) => {
@@ -209,10 +207,10 @@ export const ashlands: RegionGen = {
     else if (l.kind === 'side' && i % 4 === 2 && side > 0) s.put('lava_vent', half, 0, 0, { scale: 0.7 });
   },
   finish(c, p) {
-    F.drifts(c, p); F.roads(c, p); c.speckle(G.path, G.dirt, 4, 0.76, 21); A.calm(c, 1); A.emberShore(c); F.towers(c); focus(c, p, G.ash, (r) => LOOM[r.name] ?? { kind: 'tower_ruin', size: 2.6, scale: 0.8 }); lowFront(c);
-    edge(c, 3, 0.4, ['rock', 'charred_tree', 'rock_large', 'charred_tree', 'obsidian'], { fill: [SOLID.cliff, SOLID.void], scale: [0.8, 1.35] });
+    F.drifts(c, p); F.roads(c, p); c.speckle(G.path, G.dirt, 4, 0.76, 21); A.calm(c, 1); A.emberShore(c); F.towers(c); focus(c, p, G.ash, (r) => LOOM[r.name] ?? { kind: 'tower_ruin', size: 2.6, scale: 1 }); lowFront(c);
+    edge(c, 3, 0.4, ['rock', 'charred_tree', 'rock_large', 'charred_tree', 'obsidian'], { fill: [SOLID.cliff], scale: [0.8, 1.35] });
     edge(c, 3, 0.3, ['obsidian', 'rock'], { fill: [SOLID.lava] }); edge(c, 3, 0.4, ['rubble', 'pillar_broken', 'urn'], { fill: [SOLID.ruin] });
-    A.lavaRelics(c); A.lavaGlow(c, 36);
+    A.clearRibs(c); A.lavaRelics(c); A.lavaGlow(c, 36);
     scatter(c, 3.2, 0.3, 9, 23, ['rock', 'rock', 'rock', 'bones'], (g, x, z) => g === G.ash && c.owner[c.idx(x, z)] !== p.boss.id + 1, [0.25, 0.5]);
   },
 };

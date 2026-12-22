@@ -1,5 +1,5 @@
 /** Bot-Spieler für simulierte Kämpfe: mittelmäßige Reaktion, weicht aus, trinkt, folgt Bossmechaniken. */
-import type { Actor, SimEvent } from '../src/contracts/sim';
+import type { Actor, LevelMap, SimEvent } from '../src/contracts/sim';
 import { BTN } from '../src/contracts/sim';
 import type { ClassId, CompanionId, DifficultyId, EnemyId, RegionId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
@@ -49,11 +49,21 @@ export function drive(w: World, p: Actor, o: BotOpts = {}) {
   if (gap <= reach) inp.buttons |= (t.action?.id === 'stagger' || roll(b) < 0.08) && p.stamina > 50 && tick === 3 ? BTN.heavy : tick < 3 ? BTN.attack : 0;
 }
 
-/** Kreisförmige Testarena mit Bossraum-Daten */
+/** Leere Karte mit runder Arena. Bewusst nicht aus dem Generator: Jede Kartenänderung verschöbe sonst Akteur-IDs und damit alle Kampfverläufe. */
+function arenaMap(regionId: RegionId, seed: number, r: number): LevelMap {
+  const w = 80, h = 72, x = 40, z = 35, solid = new Uint8Array(w * h).fill(1);
+  for (let cz = 0; cz < h; cz++) for (let cx = 0; cx < w; cx++) if (Math.hypot(cx + 0.5 - x, cz + 0.5 - z) <= r) solid[cz * w + cx] = 0;
+  return {
+    regionId, seed, w, h, solid, fill: new Uint8Array(w * h), ground: new Uint8Array(w * h), props: [], lights: [], interactables: [], gates: [], arena: { x, z, r },
+    rooms: [{ id: 0, type: 'boss', x, z, r, name: 'Testarena', links: [], depth: 1, tags: [] }], spawn: { x, z: z + r * 0.7, facing: Math.PI },
+  };
+}
+/**
+ * Kreisförmige Testarena mit Bossraum-Daten; Gegner stellt der Test selbst auf.
+ * SEED_SHIFT=1, 2 … verschiebt alle Startwerte: Kein Test darf dabei kippen, sonst hängt er am Zufall statt am Verhalten.
+ */
 export function arenaWorld(o: { region?: RegionId; seed?: number; r?: number; difficulty?: DifficultyId } = {}) {
-  const w = new World({ ...spec(o.region ?? 'valtheris', o.seed ?? 5), difficulty: o.difficulty ?? 'wanderer' }), r = o.r ?? 14, cx = 40, cz = 35; w.mem.spawned = Object.fromEntries(w.map.rooms.map((q) => [q.id, true]));
-  w.map.solid.fill(1); w.map.props.length = 0; w.state.gates.length = 0; w.state.interactables.length = 0; for (let z = 0; z < w.map.h; z++) for (let x = 0; x < w.map.w; x++) if (Math.hypot(x + 0.5 - cx, z + 0.5 - cz) <= r) w.map.solid[z * w.map.w + x] = 0;
-  w.map.arena = { x: cx, z: cz, r }; w.map.spawn = { x: cx, z: cz + r * 0.7, facing: Math.PI }; return w;
+  const region = o.region ?? 'valtheris', seed = (o.seed ?? 5) + 1000 * Number(process.env.SEED_SHIFT ?? 0), w = new World({ ...spec(region, seed), difficulty: o.difficulty ?? 'wanderer' }, arenaMap(region, seed, o.r ?? 14)); w.mem.spawned = { 0: true }; return w;
 }
 /** Held mit üblicher Ausrüstung seiner Stufe (als Faktor auf Kraft und Leben); `boost` weicht davon ab */
 export function hero(w: World, cls: ClassId, level: number, gear = 1) { const boost = gear * gearCurve(level); const c = newCharacter('Bot', cls); c.level = level; const s = buildSetup(newProfile(), c); s.stats.power *= boost; s.stats.maxHp *= boost; return w.addPlayer(s); }

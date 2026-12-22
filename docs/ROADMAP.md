@@ -16,4 +16,4 @@ Status: ☐ offen · ◐ in Arbeit · ☑ fertig und geprüft
 | 10 | Heimatbasis | ◐ im Spiel; Einblendungen nach dem Ausbau offen (G) |
 | 11 | UI und Feinschliff | ◐ Oberfläche nach Stilvorgabe; Feinschliff und Leistung im Kampf offen (F, G) |
 | 12 | Audio (Suno, ElevenLabs) – erst nach fertigem Spiel | ☐ Lead |
-| 13 | QA und Veröffentlichung über GitHub Pages | ◐ Veröffentlichung von `main` eingerichtet; Prüfung auf echten Geräten offen |
+| 13 | QA und Veröffentlichung auf eigenem Server | ◐ Konzept in `SERVER.md`, Umsetzung läuft; GitHub Pages erhält keine neuen Stände mehr; Prüfung auf echten Geräten offen |

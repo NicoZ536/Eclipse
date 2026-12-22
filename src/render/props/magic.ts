@@ -40,7 +40,7 @@ def('brazier', 3, (k, v) => {
   for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; k.add(tube([pol(a, 0.24, 0.24), pol(a, 0.44, 0.34), pol(a, 0.5, 0.66), pol(a, 0.46, 0.98), pol(a, 0.58, 1.14)], [0.036, 0.036, 0.034, 0.034, 0.02], 4), m); }
   for (const [r, y] of [[0.26, 0.24], [0.5, 0.62], [0.47, 0.96]] as const) { const ring: V3[] = []; for (let i = 0; i <= 12; i++) ring.push(pol((i / 12) * 6.283, r, y)); k.add(tube(ring, [0.034], 4), m); }
   for (let i = 0; i < 4; i++) k.add(tube([pol(i * 1.571 + 0.4, 0.24, 0.26), pol(i * 1.571 + 0.4, 0.5, -0.02)], [0.05, 0.045], 5), m); coals(k, 0, 0.62, 0, 0.42, 9); for (let i = 0; i < 4; i++) k.add(tube([pol(i * 1.6, 0.36, 0.5), pol(i * 1.6 + 2.6, 0.2, 1.06)], [0.07, 0.055], 6, 0.2, i), k.bark({ c: '#4a3a32', lo: '#120c0a' })); flames(k, 0, 0.72, 0, 1, 0.36, 6);
-});
+}, true);
 def('lantern', 3, (k, v) => {
   if (v === 1) { // steinernes Wegelicht
     k.add(lathe([[0.42, 0], [0.42, 0.14], [0.3, 0.2]], 6), k.stone()); k.add(lathe([[0.19, 0.18], [0.15, 0.5], [0.15, 0.82], [0.26, 0.96]], 6, 0, false), k.stone()); k.add(lathe([[0.34, 0.94], [0.36, 1.02], [0.3, 1.06]], 6), k.stone()); k.add(lathe([[0.17, 1.06], [0.18, 1.4]], 6), k.glow(k.t.warm, 0.8, { flicker: true }));
@@ -49,7 +49,7 @@ def('lantern', 3, (k, v) => {
   // Pfahl mit geschwungenem Ausleger
   const two = v === 2, wood = k.wood(); k.add(tube([[0, -0.1, 0], [two ? 0.1 : -0.03, 1.1, 0], [two ? -0.04 : 0.02, 2.25, 0], [0, 2.62, 0]], [0.11, 0.095, 0.08, 0.05], 7, 0.16, v), wood); for (let i = 0; i < 4; i++) k.add(rock(0.2, 0.16, 0.18, i + 11, 1).move(...pol(i * 1.571, 0.2, 0.03)), k.rock());
   for (const s of two ? [1, -1] : [1]) { const y = s > 0 ? 2.36 : 1.96, m = iron(k); k.add(tube([[0, y - 0.42, 0], [s * 0.22, y - 0.16, 0], [s * 0.36, y + 0.06, 0], [s * 0.56, y + 0.1, 0], [s * 0.7, y, 0], [s * 0.66, y - 0.1, 0]], [0.036, 0.036, 0.034, 0.032, 0.028, 0.02], 5), m); k.add(lathe([[0.09, 0], [0.11, 0.02], [0.11, 0.07], [0.09, 0.09]], 7).move(0, y - 0.46, 0), m); lanternBody(k, s * 0.6, y + 0.02, 0, s > 0 ? 1.25 : 1); }
-});
+}, true);
 
 // ---------------------------------------------------------------- Kristalle
 const crystal = (k: Kit, v: number, f: Facets, core: string, side = f) => {
@@ -57,12 +57,12 @@ const crystal = (k: Kit, v: number, f: Facets, core: string, side = f) => {
   for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.5; k.add(rock(k.rnd(0.24, 0.38), k.rnd(0.14, 0.24), k.rnd(0.22, 0.34), i + v * 7 + 2, 1).move(...pol(a, o.spread * k.rnd(1.05, 1.35), 0.02)), k.rock()); }
 };
 // Der Abgrund kennt nur Koronagold und Magenta: Blau wird dort zu blassem Gestein, von den violetten leuchtet allein der Hauptkristall
-def('crystal_blue', 3, (k, v) => (k.t.id === 'citadel' ? crystal(k, v, PALE_GEM, '#5a4f6c') : crystal(k, v, BLUE_GEM, '#9fe4ff')));
-def('crystal_violet', 3, (k, v) => (k.t.id === 'citadel' ? crystal(k, v, MAGENTA_GEM, '#b040b4', PALE_GEM) : crystal(k, v, VIOLET_GEM, '#d59bff')));
+def('crystal_blue', 3, (k, v) => (k.t.id === 'citadel' ? crystal(k, v, PALE_GEM, '#5a4f6c') : crystal(k, v, BLUE_GEM, '#9fe4ff')), true);
+def('crystal_violet', 3, (k, v) => (k.t.id === 'citadel' ? crystal(k, v, MAGENTA_GEM, '#b040b4', PALE_GEM) : crystal(k, v, VIOLET_GEM, '#d59bff')), true);
 def('obsidian', 3, (k, v) => {
   const f = glassFacets('#7a7684', '#15141c'), n = [6, 8, 5][v]!, h = [1.7, 1.25, 2.3][v]!; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + k.rnd(-0.3, 0.3), c = i === 0; shard(k, c ? h : h * k.rnd(0.35, 0.72), c ? 0.4 : k.rnd(0.2, 0.32), f, { x: c ? 0 : Math.sin(a) * 0.5, y: -0.08, z: c ? 0 : Math.cos(a) * 0.5, tilt: c ? 0.1 : k.rnd(0.25, 0.75), dir: a, sides: 5, sh: k.rnd(0.35, 0.55), flat: 0.6 }); }
   if (k.t.id === 'ashlands') for (let i = 0; i < 3; i++) k.add(ico(0.13, 0).scale(1, 0.5, 1).move(...pol(i * 2.1 + 0.3, 0.3, 0.03)), k.glow('#ff6a1e', 1, { flicker: true })); for (let i = 0; i < 4; i++) k.add(rock(0.3, 0.17, 0.26, i + v * 5, 1).move(...pol(i * 1.6 + 0.6, 0.78, 0)), k.rock());
-});
+}, true);
 
 // ---------------------------------------------------------------- Runen
 /** keilförmiger Stein: beide Schauseiten neigen sich nach hinten, damit die Zeichen von oben lesbar sind */
@@ -73,7 +73,7 @@ def('rune_stone', 3, (k, v) => {
   if (v === 0) { arc(c, 0, 1.3, 0.25, 0, 6.283, z, 0.06, 14); rune(c, 4, 0, 1.18, 0.24, z, 0.055); for (let i = 0; i < 2; i++) rune(c, i + 1, -0.2 + i * 0.4, 0.5, 0.42, z, 0.06); } else if (v === 1) { for (let i = 0; i < 3; i++) rune(c, i + G, -0.4 + i * 0.4, 0.48, 0.46, z, 0.065); stroke(c.cut, -0.5, 0.3, 0.5, 0.3, 0.1, z); stroke(c.lit, -0.5, 0.3, 0.5, 0.3, 0.05, z + 0.012); } else for (let i = 0; i < 4; i++) rune(c, i + G, 0, 0.32 + i * 0.44, 0.34, z, 0.06);
   applyCarving(k, c, k.t.glow, T); for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.2; k.add(rock(k.rnd(0.18, 0.32), k.rnd(0.14, 0.24), k.rnd(0.18, 0.28), i + v * 9, 1).move(...pol(a, k.rnd(0.66, 0.85), 0.03)), k.rock()); }
   if (v === 1) k.add(box(0.7, 0.24, 0.5, 0.07).rough(0.04, 3, 4).rotX(0.35).rotY(0.7).move(0.75, -0.02, 0.6), tone);
-});
+}, true);
 def('monolith', 3, (k, v) => {
   const dark = k.stone({ c: k.t.id === 'woods' || k.t.id === 'hub' ? '#6d7488' : k.t.stone, lo: '#171527', topAmt: k.t.mossAmt * 0.2, edge: 0.7 }), G = k.t.glow, H = [3.9, 3.1, 4.4][v]!, D = 0.95, z = D / 2 + 0.012, T = wedge(H, 0.5), c = carving();
   for (let i = 0; i < 2; i++) k.block(2.1 - i * 0.5, 0.2, 1.7 - i * 0.45, 0, i * 0.19, 0, k.stone(), { rough: 0.03, segs: 2, bevel: 0.06, ry: i * 0.05 });

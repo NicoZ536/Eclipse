@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SIGHT_GLSL, type WorldMatOpts } from '../../core/world';
+import { SIGHT_GLSL, SIGHT_INK, type WorldMatOpts } from '../../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../../style/engraving';
 import type { EnvCtx } from '../types';
 
@@ -49,11 +49,11 @@ const FRAG: Record<FxKind, string> = {
   // Strahlenkranz: aus dem Fußpunkt auffahrende Striche, zum Ende dünner
   rays: `void main(){ vec2 p=vec2((vP.x-.5)*2.,vP.y); float r=length(p*vec2(.8,1.)),a=atan(p.x,p.y+.12); float id=floor(a*9.+.5),e=h1(id+3.),len=(.35+.65*n1(id*1.7+uTime*.7+uK.y))*uK.x; float g=smoothstep(1.25,.5,abs(a)); float w=(.34*(1.-r/max(len,.01))+.02)*g; float d=abs(fract(a*9.+.5)-.5); float f=fwidth(a*9.)+.01; float s=(1.-smoothstep(w-f,w+f,d))*step(r,len)*smoothstep(.05,.2,r); float core=smoothstep(.34,.1,r)*g; float dash=step(.12,fract(r*7.-uTime*.9+e)); done(mix(uA,uB,smoothstep(0.,.8,r))*(1.1+core*1.2*uK.z),clamp(s*dash+core*.55*uK.z,0.,1.)*uK.x); }`,
   // Wirbel: logarithmische Spirallinien um einen Mond, der verdeckt wird; Rand aus züngelnden Strichen
-  portal: `varying vec3 vT; ${SIGHT_GLSL} void main(){ vec2 p=(vP-.5)*2.; float r=length(p),a=atan(p.y,p.x),T=uTime; float op=uK.x; float edge=(.86+.05*sin(a*7.+T*1.6)+.05*n1(a*4.+20.-T*1.3)*1.5)*op; float q=r/max(edge,.001); if(q>1.) discard; float lr=log(q+.02);
+  portal: `varying vec3 vT; ${SIGHT_GLSL}${SIGHT_INK} void main(){ vec2 p=(vP-.5)*2.; float r=length(p),a=atan(p.y,p.x),T=uTime; float op=uK.x; float edge=(.86+.05*sin(a*7.+T*1.6)+.05*n1(a*4.+20.-T*1.3)*1.5)*op; float q=r/max(edge,.001); if(q>1.) discard; float lr=log(q+.02);
    float sp=a*.95493+lr*2.1+T*.55; float w=.5+.32*sin(lr*3.4-T*1.4+a)-.35*smoothstep(.0,.9,q)*0.; float l1=engLines((a*3.8197+lr*8.4+T*2.2)*.25,clamp(.62-.4*q+.16*sin(sp*6.283),.06,.8)); float band=smoothstep(.35,.65,.5+.5*sin(sp*6.2831853));
    vec3 deep=mix(uB*.16+vec3(.01,.01,.035),uA*.2,q); vec3 c=mix(deep,mix(uB,uA,band)*1.25,l1*(.4+.6*band)); float arms=smoothstep(.72,.9,sin(sp*6.2831853)); c+=uA*arms*(.35+.5*l1);
    float m=length(p-vec2(0.,0.)),lim=.3*op; float aa=fwidth(m)+.003; float corona=smoothstep(lim*2.1,lim,m); float ray=engLines(a*4.,clamp(corona*.9,0.,.75)); c=mix(c,vec3(1.9,1.7,1.5),ray*corona); c=mix(c,vec3(2.6,2.1,1.5),1.-smoothstep(.012,.012+aa,abs(m-lim))); vec2 mc=p-vec2(-.035,.03); c=mix(c,vec3(.012,.01,.04),1.-smoothstep(lim-aa,lim,length(mc))*1.);
-   float rim=smoothstep(.9,.97,q); c=mix(c,uA*2.1+.25,rim*(1.-smoothstep(.985,1.,q)*.6)); c=mix(c,uInk,ln(q-.885,.012)); vec2 sw=sightAt(vT.xy/vT.z,vW); float sm=sw.y*smoothstep(-.04,.46,sw.x); done(c,smoothstep(1.,.985,q)*engLines((vP.x+vP.y)*20.,1.-sm)); }`,
+   float rim=smoothstep(.9,.97,q); c=mix(c,uA*2.1+.25,rim*(1.-smoothstep(.985,1.,q)*.6)); c=mix(c,uInk,ln(q-.885,.012)); vec2 sw=sightAt(vT.xy/vT.z,vW); float sm=sw.y*smoothstep(-.04,.46,sw.x); done(c,smoothstep(1.,.985,q)*sightInk((vP.x+vP.y)*20.,sm)); }`,
   // Schleier: einzelne, zur Kamera gedrehte Bahnen in Metern; gerissener Kopf, stehende Falten, ein schwebendes Zeichen. uK: offen, –, Höhe, Länge
   veil: `void main(){ vec2 m=vP; float T=uTime,sd=vS.x*6.283,H=uK.z*vS.y; float top=H*(.8+.2*n1(T*.45+vS.x*17.))*(.25+.75*uK.x),y=m.y/top; if(y>1.||m.y<0.) discard; float sx=(.13*sin(m.y*1.7-T*1.1+sd)+.05*sin(m.y*4.3-T*2.+sd*2.))*smoothstep(0.,.5,y); float q=m.x-sx; float w=.62*uK.x*(.8+.2*cos(y*4.2+sd))*(1.-pow(y,2.6))+.02-.1*n1(q*9.+vS.x*31.)*y; float d=w-abs(q); if(d<0.) discard;
    float dens=.5+.5*sin(q*8.+sd+sin(m.y*1.1-T*.6)*1.1),fold=smoothstep(.4,.95,dens); float l=engLines(q*1.6+sx*.4,clamp(.3+.4*dens-.25*y,.12,.75)); vec3 c=mix(mix(uB*.32,uA*.42,fold),mix(uB*1.5,uA*1.3,fold),l); float al=mix(.74,1.,l)*(1.-smoothstep(.55,1.,y)*(1.-l)*.8);

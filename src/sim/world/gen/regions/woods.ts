@@ -18,7 +18,7 @@ const fights: RoomModule[] = [
   {
     name: 'Lichtung der Hügelgräber',
     shape: (x) => T.high(x).slice(0, 2).forEach((a, i) => W.barrow(x, a, i ? 0.85 : 1.15)),
-    dress: (x) => { const hills = T.high(x).slice(0, 2), rest = x.spots.filter((a) => !hills.includes(a)); for (const a of hills) W.barrowMouth(x.at(a, x.room.r - 3.2)); if (rest.length) S.graves(x.at(rest[0]!, x.room.r - 4)); lining(x, 9, 1.3, (s, i) => s.put(i % 3 ? 'tree_dead' : 'gravestone', 0, 0)); },
+    dress: (x) => { const hills = T.high(x).slice(0, 2), rest = x.spots.filter((a) => !hills.includes(a)); for (const a of hills) W.barrowMouth(x.at(a, x.room.r - 3.2)); if (rest.length) S.graves(x.at(rest[0]!, x.room.r - 4)); lining(x, 9, 1.3, (s, i) => { if (hills.every((a) => Math.abs(wrapAngle(s.rot - Math.PI - a)) > 0.62)) s.put(i % 3 ? 'tree_dead' : 'gravestone', 0, 0); }); },
   },
   {
     // Der Weiher hat den Tempel hinten verschluckt; die Lichtung davor blieb trocken.
@@ -42,7 +42,7 @@ const fights: RoomModule[] = [
     name: 'Der Steinkreis', core: 2.2, shape: (x) => { x.mid().paint(6.4, G.moss, 1.4); x.mid().paint(2.8, G.stone, 0.9); },
     dress: (x) => {
       x.mid(BACK + Math.PI + 0.2).put('monolith', 0, 0, 0, { scale: 1.3 }); x.mid().ring('candles', 3, 3, { from: 0.2, to: 2.2 });
-      x.rim(13, x.room.r - 3, (s, i) => { const k = x.rng.next(); if (k < 0.45) s.put('obelisk', 0, 0, x.rng.range(-0.2, 0.2), { scale: x.rng.range(0.75, 0.95) }); else if (k < 0.88) s.put(i % 2 ? 'rune_stone' : 'rock', 0, 0, 0, { scale: 1.3 }); }, 0.36); const t = x.at(x.spots[0]!, x.room.r - 0.6); t.put('arch_broken', 0, 0, 0, { inSolid: true, scale: 1.15 }); t.put('vines', 1.4, 0.8);
+      x.rim(13, 0, (_, i, a) => { for (const d of [7.4, 8.4, 9.4]) if (i % 3 === 2 ? x.at(a, d).put(i % 2 ? 'rune_stone' : 'rock', 0, 0, 0, { scale: 1.3 }) : x.at(a, d).put('obelisk', 0, 0, x.rng.range(-0.2, 0.2), { scale: x.rng.range(0.7, 0.9), variant: i % 3 ? 1 : i % 2 ? 0 : 2 })) break; }, 0.26); const t = x.at(x.spots[0]!, x.room.r - 0.6); t.put('arch_broken', 0, 0, 0, { inSolid: true, scale: 1.15 }); t.put('vines', 1.4, 0.8);
       lining(x, 7, 1.2, (s, i) => s.put(i % 2 ? 'rock' : 'tree_pine', 0, 0));
     },
   },
@@ -53,7 +53,7 @@ const fights: RoomModule[] = [
   {
     // Zwei Schanzen, dazwischen das Feld, das niemand gewann.
     name: 'Schlachtfeld der Namenlosen', shape: (x) => x.mid().paint(6.4, G.dirt, 2.6),
-    dress: (x) => { place(x, 3.4, S.battlefield, W.palisade, W.palisade, S.wreck); lining(x, 9, 2.4, (s, i) => s.put(i % 3 ? 'bones' : 'skull_pile', 0, 0)); lining(x, 7, 1.2, (s, i) => s.put(i % 2 ? 'tree_dead' : 'banner_torn', 0, 0)); },
+    dress: (x) => { place(x, 2.8, W.lastStand); place(x, 3.4, W.palisade, S.battlefield, W.palisade); lining(x, 9, 2.4, (s, i) => s.put(i % 3 ? 'bones' : 'skull_pile', 0, 0)); lining(x, 7, 1.2, (s, i) => s.put(i % 2 ? 'tree_dead' : 'banner_torn', 0, 0)); },
   },
   {
     // Der Weiher treibt das Rad schon lange nicht mehr.
@@ -82,13 +82,13 @@ const fights: RoomModule[] = [
 ];
 const keys: RoomModule[] = [
   {
-    name: 'Hain der Erhängten', core: 2.8, shape: (x) => { x.mid().paint(6, G.moss, 1.8); x.mid().paint(3.9, G.corrupted, 1.2); },
-    dress: (x) => { const m = x.mid(BACK + Math.PI); m.put('tree_giant', 0, 0, 0, { scale: 1.25 }); m.ring('roots', 8, 3.8, { collide: 0 }); m.c.light(m.x, m.z, '#b06bff', 16, 12, 2.4, 0.12); x.rim(8, 7.6, (s, i) => { if (i % 2) s.put('cage', 0, 0, 0.3); else s.put('chain_pillar', 0, 0, 0, { scale: 0.8 }); }, 0.4); place(x, 3, T.sidePortal, S.graves, S.rocks); lining(x, 9, 1.3, (s) => s.put('tree_twisted', 0, 0)); },
+    name: 'Hain der Erhängten', shape: (x) => x.mid().paint(5.4, G.moss, 2),
+    dress: (x) => { place(x, 3, T.hangTree, T.sidePortal, S.graves, S.rocks); lining(x, 9, 1.3, (s) => s.put(W.depthOf(s) > -0.2 ? 'tree_twisted' : 'roots', 0, 0)); },
   },
   {
     // Eine Dornenhecke, die nur dort nachgibt, wo Blut geflossen ist.
-    name: 'Altar der Dornen', core: 1.6, shape: (x) => { T.precinct(x, x.spots[0]!, 0.8); x.mid().paint(5.4, G.moss, 1.4); x.mid().paint(2.6, G.corrupted, 1); W.hedge(x, 8.6, 0.6, [...x.exits, BACK + Math.PI - 0.55, BACK + Math.PI + 0.15], 0.42); },
-    dress: (x) => { const m = x.mid(BACK + Math.PI); m.put('altar', 0, 0, 0, { scale: 1.3 }); m.ring('candles', 5, 2.5); m.c.light(m.x, m.z, '#c04bff', 16, 11, 2, 0.15); x.scenes(x.room.r - 2.4, T.templeFront, S.cages); x.rim(12, x.room.r - 1.1, (s, i) => s.put(i % 2 ? 'tree_twisted' : 'roots', 0, 0)); },
+    name: 'Altar der Dornen', core: 1.6, shape: (x) => { T.precinct(x, x.spots[0]!, 0.8); x.mid().paint(5.4, G.moss, 1.4); x.mid().paint(2.6, G.corrupted, 1); },
+    dress: (x) => { const m = x.mid(BACK + Math.PI); m.put('altar', 0, 0, 0, { scale: 1.3 }); m.ring('candles', 5, 2.5); m.c.light(m.x, m.z, '#c04bff', 16, 11, 2, 0.15); W.hedge(x, 7.6, [...x.exits, BACK + Math.PI - 0.1], 0.3); x.scenes(x.room.r - 2.4, T.templeFront, S.cages); x.rim(12, x.room.r - 1.1, (s, i) => s.put(i % 2 ? 'tree_twisted' : 'roots', 0, 0)); },
   },
   {
     name: 'Das Schweigende Dorf', core: 1.4, shape: (x) => { x.mid().paint(6.4, G.dirt, 2.4); x.mid().paint(3.4, G.stone, 1); },
@@ -133,13 +133,13 @@ export const woods: RegionGen = {
     },
   },
   camp: { name: 'Lager der Heimkehrer', shape: (x) => x.mid().paint(4.6, G.dirt, 1.8), dress: (x) => { place(x, 2.6, W.shelter, T.sidePortal, S.well); lining(x, 9, 1.1, (s, i) => s.put(i % 4 ? 'tree_pine' : 'lantern', 0, 0)); } },
-  secret: { name: 'Hohler Hain', shape: (x) => { x.mid().paint(4, G.moss, 1); x.mid().paint(1.6, G.shallow, 0.4); }, dress: (x) => { x.mid().ring('mushroom_glow', 6, x.room.r - 1.4); place(x, 0.8, (s) => { landmark(s, 'tree_giant', -1.4, 2, { ground: G.moss }); s.put('candles', -1.2, 1.4); s.put('candles', 1.2, 1.4); }); x.mid().ring('roots', 5, 3.4); } },
+  secret: { name: 'Hohler Hain', shape: (x) => { x.mid().paint(4, G.moss, 1); x.mid().paint(1.6, G.shallow, 0.4); }, dress: (x) => { x.mid().ring('mushroom_glow', 6, x.room.r - 1.4); place(x, 0.8, (s) => { landmark(s, 'tree_giant', -1.4, 2, { ground: G.moss, scale: W.depthOf(s) > 0.5 ? 1 : 0.72 }); s.put('candles', -1.2, 1.4); s.put('candles', 1.2, 1.4); }); x.mid().ring('roots', 5, 3.4); } },
   boss: {
     name: 'Die Geweihlichtung', shape: (x) => { T.precinct(x, BACK + 0.35, 0.8, 9); x.mid().paint(13, G.moss, 3); W.antlerSeal(x); },
     dress: (x) => {
       // Ein Kranz aus Baumgesichtern und Rippenbögen, hinten hoch und dicht, vorn nur Wurzeln und Knochen
       const r = x.room.r; place(x, 2.4, (s) => { landmark(s, 'altar', 0, 0.9, { ground: G.stone, scale: 1.3 }); s.put('stairs', 0, 2.2, 0, { collide: 1.1, scale: 0.8 }); s.put('arch', 0, -2.4, 0, { inSolid: true, scale: 1.3 }); s.put('pillar', -3, 0.2, 0.2); s.put('pillar_broken', 3.1, 0.4); s.put('rune_stone', -1.9, 1); s.put('candles', 1.5, 0.9); s.put('candles', -1.3, 1.6); });
-      x.rim(9, r - 1.2, (s, i) => { if (i % 3 === 1) { landmark(s, 'giant_ribs', -0.4, 1, { scale: 1.7, ground: G.moss }); s.put('skull_pile', 0, 1.9); } else { landmark(s, 'tree_giant', -1.6, 2, { ground: G.moss }); s.put('roots', -1.8, 1); s.put('roots', 1.8, 1); } if (i % 2) s.put('mushroom_glow', 1.8, 1.5); else s.put('candles', 0.4, 1.4); }, 0.45);
+      let skull = false; x.rim(9, r - 1.2, (s, i) => { const back = W.depthOf(s); if (!skull && back > 0.25 && back < 0.97 && Math.abs(wrapAngle(s.rot - Math.PI - x.spots[0]!)) > 0.6) { skull = true; W.beast(s, -3.6, 1.6); s.put('candles', -3, 1.4); s.put('candles', 3, 1.6, 0, { light: false }); return; } if (back < 0.25) { landmark(s, 'tree_twisted', -0.4, 0.55, { scale: 1.6, ground: G.moss }); s.put('roots', -1.4, 0.8); } else { landmark(s, 'tree_giant', -1.6, 2, { ground: G.moss }); s.put('roots', -1.8, 1); s.put('roots', 1.8, 1); } if (i % 2) s.put('mushroom_glow', 1.8, 1.5); else s.put('candles', 0.4, 1.4); }, 0.45);
       x.rim(26, r - 0.9, (s, i) => s.put(i % 3 === 0 ? 'tree_dead' : i % 3 === 1 ? 'tree_twisted' : 'roots', 0, 0), 0.3); x.rim(9, r - 2.6, (s) => s.put('bones', 0, 0), 0.35);
     },
   },
@@ -150,7 +150,7 @@ export const woods: RegionGen = {
     shrine: [{ name: 'Mooskapelle', shape: (x) => T.precinct(x, x.spots[0]!, 1.1, 6), dress: (x) => { place(x, 2.4, T.colonnade); lining(x, 7, 1.3, (s, i) => s.put((['pillar', 'roots', 'pillar_broken'] as const)[i % 3]!, 0, 0)); } }],
     event: [
       { name: 'Einsame Lichtung', shape: (x) => { if (x.spots[1] !== undefined) W.pool(x, x.spots[1], 3, -0.5); }, dress: (x) => { x.spot(); place(x, 2.6, S.deadfall); lining(x, 7, 1.2, (s, i) => s.put(i % 2 ? 'tree_dead' : 'rock', 0, 0)); } },
-      { name: 'Altes Jagdlager', dress: (x) => { place(x, 2.6, W.shelter, S.hunterBlind); lining(x, 6, 1.1, (s) => s.put('tree_pine', 0, 0)); } },
+      { name: 'Altes Jagdlager', dress: (x) => { place(x, 2.6, W.shelter, S.hunterBlind); lining(x, 6, 0.8, (s) => s.put('tree_pine', 0, 0, 0, { scale: 0.8 })); } },
       { name: 'Der Hexenring', shape: (x) => { x.mid().paint(5.4, G.moss, 1.4); x.mid().paint(2.6, G.dirt, 1.4); }, dress: (x) => { x.rim(9, 4.6, (s, i) => s.put('mushroom_glow', 0, 0, 0, { light: i % 3 ? false : undefined }), 0.3); lining(x, 8, 1.2, (s, i) => s.put(i % 2 ? 'tree_twisted' : 'roots', 0, 0)); } },
     ],
     merchant: [{ name: 'Rastplatz am Karrenweg', shape: (x) => x.mid().paint(4, G.dirt, 1.8), dress: (x) => { place(x, 2.8, S.wreck, S.hunterBlind); lining(x, 7, 1.1, (s, i) => s.put(i % 3 ? 'fence' : 'lantern', 0, 0)); } }],
@@ -161,7 +161,7 @@ export const woods: RegionGen = {
     if (m.water[s.c.idx(s.x, s.z)]) return;
     const main = l.kind === 'main', x = side * (half - 0.2);
     switch (m.track.get(l)) {
-      case 'cart': if (i % 3 === 0 && side > 0) s.put('lantern', half - 0.3, 0, -1.57); else if (i % 2) for (const z of [-1.4, 0, 1.4]) s.put('fence', side * (half + 0.1), z, 1.57); break;
+      case 'cart': if (i % 3 === 0 && side > 0) s.put('lantern', half - 0.3, 0, -1.57); else if (i % 2) for (const z of [-1.65, 1.65]) s.put('fence', side * (half + 0.1), z, 1.57); break;
       case 'procession': if (i % 2 === 0) { s.put('gravestone', x, 0, -side * 1.57); s.put('candles', side * (half - 0.4), 0.9, 0, { light: side > 0 ? undefined : false }); } else s.put(i % 4 === 1 ? 'rune_stone' : 'statue_broken', side * (half + 0.2), 0, -side * 1.57, { scale: 0.8 }); break;
       case 'temple': // Allee aus Pfeilern, von denen kaum einer noch trägt
         if (i === 2 && side > 0) gateway(s, 1.35); else if (s.rng.chance(0.68)) s.put((['pillar_broken', 'pillar', 'statue_broken', 'pillar_broken', 'rubble'] as const)[(i * 2 + (side > 0 ? 1 : 0)) % 5]!, side * (half + 0.35), s.rng.range(-0.5, 0.5), -side * 1.57 + s.rng.range(-0.2, 0.2), { scale: 0.95 });
@@ -178,6 +178,6 @@ export const woods: RegionGen = {
     focus(c, p, G.moss, (r) => (r.type === 'puzzle' || r.type === 'shrine' ? { kind: 'statue_broken', size: 0.8, scale: 1.5 } : { kind: 'tree_twisted', size: 0.55, scale: 1.8 }));
     edge(c, 3, 0.36, ['tree_pine', 'tree_dead', 'tree_pine', 'tree_twisted', 'bush'], { fill: [SOLID.forest], scale: [0.85, 1.3] }); edge(c, 3, 0.35, ['rock', 'rock_large', 'rock'], { fill: [SOLID.cliff] }); edge(c, 3, 0.3, ['pillar_broken', 'rubble', 'roots', 'bush'], { fill: [SOLID.ruin] }); edge(c, 2.4, 0.4, ['reeds'], { fill: [SOLID.water] });
     scatter(c, 2.4, 0.34, 8, 23, ['fern', 'fern', 'bush', 'fern'], (g, x, z) => (g === G.grass || g === G.moss) && calm(x, z)); scatter(c, 6, 0.22, 14, 24, ['mushroom_glow'], (g, x, z) => g === G.moss && calm(x, z), [0.6, 1]);
-    lowFront(c); T.dim(c, 118);
+    lowFront(c); T.lowNear(c); T.dim(c, 118);
   },
 };

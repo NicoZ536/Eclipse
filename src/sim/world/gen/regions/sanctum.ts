@@ -1,7 +1,6 @@
 /** Das Versunkene Heiligtum: stille Wasserflächen zwischen gepflasterten Stegen, Könige und Rippenbögen am Rand, dahinter die ertrunkene Stadt. */
 import { dist } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdBox, sdCircle } from '../canvas';
-import * as S from '../scenes';
 import { Stage } from '../stage';
 import type { RegionGen, RoomModule } from './types';
 import { focus, landmark, landmass, lowFront, place, scatter } from './shared';
@@ -15,7 +14,7 @@ const fights: RoomModule[] = [
     // Alle Gräber blicken zum selben König. Er blickt über sie hinweg.
     name: 'Becken der Stummen Beter',
     shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK, 3.2, G.moss); T.ways(x, 2.6); T.bite(x, T.free(x, FRONT), x.room.r * 0.42); },
-    dress: (x) => { place(x, 2.4, (s) => { D.king()(s); D.prayers(s); }, D.fallenColonnade, D.offerings); T.fringe(x, 9, 1.2, (s, i, b) => s.put(b > 0 && i % 2 ? 'pillar' : i % 3 ? 'reeds' : 'urn', 0, 0)); },
+    dress: (x) => { const a = x.spots[0]!; place(x, 2.4, D.king()); D.prayers(x, a, x.room.r - 3); place(x, 2.4, D.fallenColonnade, D.offerings); T.fringe(x, 9, 1.2, (s, i, b) => s.put(b > 0 && i % 2 ? 'pillar' : i % 3 ? 'reeds' : 'urn', 0, 0)); },
   },
   {
     name: 'Halle der Stillen Glocken',
@@ -27,7 +26,8 @@ const fights: RoomModule[] = [
     name: 'Säulenwald im Flachwasser',
     shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK - 0.6, 2.6, G.moss, 0.05); T.ways(x, 2.4); T.drownedGrove(x, 26, 11); },
     dress: (x) => {
-      place(x, 2.4, D.vault); const grove = (s: Stage, i: number, b: number) => { s.put(b > -0.2 && s.rng.chance(0.75) ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: s.rng.range(0.9, 1.25) }); if (i % 3 === 0) s.put('rubble', 1.5, 0.5, 0, { scale: 0.7 }); if (i % 2) s.put('reeds', -1, 0.5); };
+      for (const o of [-1.25, -0.2, 0.75, 1.7]) { const s = x.at(T.free(x, BACK + o, 0.5), x.room.r * 0.7); for (const [k, lx, lz] of [['pillar', 0, 0], ['pillar', 1.9, -1.1], ['pillar_broken', -1.4, -1.6]] as const) { const q = s.w(lx, lz); if (x.c.clear(q.x, q.z, 1.3)) s.put(k, lx, lz); } s.put('reeds', 0.9, 0.3); }
+      place(x, 2.4, D.vault); const grove = (s: Stage, i: number, b: number) => { if (!x.c.clear(s.x, s.z, 1.4, { solid: true })) return; s.put(b > -0.2 && s.rng.chance(0.75) ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: s.rng.range(0.9, 1.25) }); if (i % 3 === 0) s.put('rubble', 1.5, 0.5, 0, { scale: 0.7 }); if (i % 2) s.put('reeds', -1, 0.5); };
       T.fringe(x, 18, 1.2, grove, { gap: 0.3, keep: 0.85 }); T.fringe(x, 10, 3.4, grove, { from: -0.2, gap: 0.42, keep: 0.8 }); place(x, 3, (s) => { s.put('crystal_blue', 0, 0, 0, { scale: 1.2 }); s.put('coral', 1.3, 0.4, 0, { scale: 0.8 }); }, D.reedBank);
     },
   },
@@ -39,31 +39,31 @@ const fights: RoomModule[] = [
   {
     name: 'Waschhaus der Pilger',
     shape: (x) => { T.flood(x, G.stone); T.bank(x, T.free(x, FRONT), 4, G.shallow, 0.1); T.bank(x, BACK + 0.9, 2.4, G.moss, 0); T.ways(x, x.room.r > 13 ? 4.6 : 3.2); },
-    dress: (x) => { place(x, 3, D.conduit, (s) => { s.put('well', 0, -0.4, 0, { scale: 1.1 }); s.put('urn', 1.7, 0.2); s.put('urn', 2.2, -0.5); s.put('table', -2.1, -0.6, 0.5); s.put('lantern', -1.6, 0.9); }, D.baptistery); T.fringe(x, 10, 1.2, (s, i, b) => { s.put(i % 3 && b > 0 ? 'pillar' : 'pillar_broken', 0, 0); if (i % 2) s.put('banner_torn', 1.4, 0.1); }, { keep: 0.7 }); },
+    dress: (x) => { place(x, 3, D.conduit, (s) => { s.put('well', 0, -0.4, 0, { scale: 1.1 }); s.put('urn', 1.7, 0.2); s.put('urn', 2.2, -0.5); s.put('urn', -1.9, -0.9, 0, { variant: 3 }); s.put('lantern', -2.1, 0.5); }, D.baptistery); T.fringe(x, 10, 1.2, (s, i, b) => { s.put(i % 3 && b > 0 ? 'pillar' : 'pillar_broken', 0, 0); if (i % 2) s.put('banner_torn', 1.4, 0.1); }, { keep: 0.7 }); },
   },
   {
     // Ein steinerner Reif zählt die Gezeiten. Zwei Stunden fehlen ihm.
     name: 'Das Gezeitenrad',
     shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK, 2.6, G.moss, 0.1); T.wheel(x, x.room.r * 0.6, 1.05, G.tile); T.ways(x, 2.8); },
-    dress: (x) => { place(x, 2.2, (s) => { s.paint(2.8, G.stone, 0.8); landmark(s, 'obelisk', 0, 0.8, { scale: 1.7, ground: G.stone }); s.put('crystal_blue', -1.7, 0.6); s.put('rune_stone', 1.8, 0.5, 0.3); s.put('candles', 0.6, 1.5); }); T.fringe(x, 11, 1.6, (s, i, b) => { s.put(b > 0.2 && i % 3 === 0 ? 'chain_pillar' : 'rune_stone', 0, 0, 0, { scale: s.rng.range(0.9, 1.25) }); if (i % 2) s.put('reeds', 1.1, 0.2); }, { keep: 0.75 }); place(x, 3, D.coralBed); },
+    dress: (x) => { place(x, 2.2, (s) => { s.paint(2.8, G.stone, 0.8); landmark(s, 'obelisk', 0, 0.8, { scale: 1.7, ground: G.stone, rot: T.turn(s) }); s.put('crystal_blue', -1.7, 0.6); s.put('rune_stone', 1.8, 0.5, 0.3); s.put('candles', 0.6, 1.5); }); T.fringe(x, 11, 1.6, (s, i, b) => { s.put(b > 0.2 && i % 3 === 0 ? 'chain_pillar' : 'rune_stone', 0, 0, 0, { scale: s.rng.range(0.9, 1.25) }); if (i % 2) s.put('reeds', 1.1, 0.2); }, { keep: 0.75 }); place(x, 3, D.coralBed); },
   },
   {
     name: 'Versunkenes Skriptorium',
     shape: (x) => { T.flood(x, G.stone); T.bank(x, T.free(x, FRONT), x.room.r * 0.5, G.shallow, 0.08); T.ways(x, 3); },
-    dress: (x) => { place(x, 2.6, D.drownedShelves, S.library, D.drownedAltar); T.fringe(x, 9, 1.2, (s, i, b) => { s.put(b > 0 && i % 2 ? 'pillar' : 'pillar_broken', 0, 0); if (i % 3 === 0) s.put('urn', 1.1, 0.4); if (i % 3 === 1) s.put('vines', -1, 0.4); }, { keep: 0.7 }); },
+    dress: (x) => { place(x, 2.6, D.drownedShelves, D.drownedAltar, D.lastPrayer); T.fringe(x, 9, 1.2, (s, i, b) => { s.put(b > 0 && i % 2 ? 'pillar' : 'pillar_broken', 0, 0); if (i % 3 === 0) s.put('urn', 1.1, 0.4); if (i % 3 === 1) s.put('vines', -1, 0.4); }, { keep: 0.7 }); },
   },
   {
     name: 'Kai der Letzten Fähre',
     shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK + 0.3, 5, G.wood, 0); T.bank(x, FRONT - 1.4, 2.4, G.moss, 0); T.ways(x, 2.6); T.bite(x, T.free(x, FRONT), x.room.r * 0.5); },
-    dress: (x) => { place(x, 3, D.ferry, S.sunkenBoats, D.vault); T.fringe(x, 11, 0.9, (s, i, b) => { s.put(b > 0.3 ? (i % 3 ? 'barrel' : 'chain_pillar') : i % 2 ? 'reeds' : 'log', 0, 0, 1.57, { scale: 0.9 }); }, { keep: 0.75 }); },
+    dress: (x) => { place(x, 3, D.ferry, D.vault, D.flotsam); T.fringe(x, 11, 0.9, (s, i, b) => { s.put(b > 0.3 ? (i % 3 ? 'barrel' : 'chain_pillar') : i % 2 ? 'reeds' : 'log', 0, 0, 1.57, { scale: 0.9 }); }, { keep: 0.75 }); },
   },
   {
     // Die Reihen waren einmal vollständig. Die Köpfe nahm niemand mit.
     name: 'Allee der Kopflosen Heiligen',
     shape: (x) => { T.flood(x, G.moss); T.bank(x, T.free(x, FRONT), 3.6, G.shallow, 0.3); const s = x.mid(T.axis(x)), r = x.room.r; x.c.paint(sdBox(s.x, s.z, 2.9, r - 0.5, s.rot), s, r + 3, G.stone, 0.8); T.ways(x); },
     dress: (x) => {
-      const s = x.mid(T.axis(x)), far = x.room.r * 0.4; for (let i = -4; i <= 4; i++) for (const k of [-1, 1]) { const lz = i * 3.3 + k * 0.4, q = s.w(k * 4.4, lz); if (Math.hypot(4.4, lz) < far + 1 || Math.abs(lz) > x.room.r - 1.5 || (i * 2 + k) % 5 === 1) continue; s.put(T.depthOf(Math.atan2(q.x - x.room.x, q.z - x.room.z)) > -0.1 && i % 3 ? 'statue' : 'statue_broken', k * 4.4, lz, -k * 1.57); if (i % 2) s.put('candles', k * 3.4, lz + 0.8, 0, { light: k > 0 ? undefined : false }); }
-      place(x, 2.4, D.king(1.05), D.fallenKing, D.fallenColonnade); T.fringe(x, 14, 1.4, (p, i, b) => { p.put(b > -0.1 && i % 3 ? 'statue' : 'statue_broken', 0, 0, 0, { scale: 1.1 }); if (i % 2) p.put('vines', 0.9, 0.5); if (i % 4 === 0) p.put('candles', -0.9, 0.7); }, { keep: 0.8, gap: 0.34 });
+      const s = x.mid(T.axis(x)), far = x.room.r * 0.4; for (let i = -4; i <= 4; i++) for (const k of [-1, 1]) { const lz = i * 3.3 + k * 0.4, q = s.w(k * 4.4, lz); if (Math.hypot(4.4, lz) < far + 1 || Math.abs(lz) > x.room.r - 1.5 || (i * 2 + k) % 5 === 1) continue; const back = T.depthOf(Math.atan2(q.x - x.room.x, q.z - x.room.z)) > -0.15; if (x.c.isFront(q.x, q.z)) { if (i % 2) s.put('rubble', k * 4.6, lz, 0, { scale: 0.7 }); continue; } s.put(back && i % 3 ? 'statue' : 'statue_broken', k * 4.4, lz, -k * 1.57); if (i % 2 && k > 0) s.put('candles', k * 3.4, lz + 0.8); }
+      place(x, 2.4, D.king(1.05), D.fallenKing); T.fringe(x, 9, 1.4, (p, i, b) => { p.put(b > -0.1 && i % 3 ? 'statue' : 'statue_broken', 0, 0, 0, { scale: 1.1 }); if (i % 2) p.put('vines', 0.9, 0.5); if (i % 4 === 0) p.put('candles', -0.9, 0.7); }, { keep: 0.8, gap: 0.34, from: -0.3 });
     },
   },
 ];
@@ -71,7 +71,7 @@ const keys: RoomModule[] = [
   {
     name: 'Kapelle der Tausend Kerzen',
     shape: (x) => { T.flood(x, G.shallow); T.bank(x, x.spots[0]!, 5.4, G.stone, 0.12); T.apse(x, x.spots[0]!, 4); T.ways(x, 3); },
-    dress: (x) => { T.portals(x); place(x, 2.8, D.candleAltar); T.fringe(x, 13, 1.4, (s, i, b) => { s.put(b > -0.1 && i % 4 ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: 1.1 }); s.put('candles', 0.6, 1.2, 0, { light: i % 4 ? false : undefined }); }); place(x, 3, D.offerings, D.lastPrayer); },
+    dress: (x) => { T.portals(x); place(x, 2.8, D.candleAltar); T.fringe(x, 13, 1.4, (s, i, b) => { s.put(b > -0.1 && i % 4 ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: 1.1 }); if (i % 4 === 0) s.put('candles', 0.6, 1.2); }); place(x, 3, D.offerings, D.lastPrayer); },
   },
   {
     // Das Wasser fließt hinein, seit der erste Stein fiel. Voll wird er nicht.
@@ -82,7 +82,7 @@ const keys: RoomModule[] = [
   {
     name: 'Thronsaal der Flut',
     shape: (x) => { T.flood(x, G.shallow); T.bank(x, x.spots[0]!, 4.4, G.stone, 0.1); T.ways(x, 3.2); const s = x.at(x.spots[0]!, x.room.r * 0.5); x.c.paint(sdBox(s.x, s.z, 1.9, x.room.r * 0.5, s.rot), s, x.room.r, G.tile, 0.6); },
-    dress: (x) => { T.portals(x); place(x, 2.6, D.throne); T.fringe(x, 14, 1.5, (s, i, b) => { if (b > 0) s.put(i % 3 ? 'statue' : 'arch', 0, 0, 0, { scale: 1.1 }); else s.put(i % 2 ? 'statue_broken' : 'rubble', 0, 0, 0, { scale: 0.9 }); if (i % 3 === 1) s.put('brazier', 1.5, 0.5); }, { keep: 0.72 }); place(x, 3, D.coralBed, D.fallenKing); },
+    dress: (x) => { T.portals(x); place(x, 2.6, D.throne); T.fringe(x, 14, 1.5, (s, i, b) => { if (b > 0) { if (i % 3) s.put('statue', 0, 0, 0, { scale: 1.1 }); else if (!T.crowded(x.c, s.x, s.z, 2.8)) s.put('arch', 0, 0, T.turn(s), { scale: 1.1 }); } else s.put(i % 2 ? 'statue_broken' : 'rubble', 0, 0, 0, { scale: 0.9 }); if (i % 3 === 1) s.put('brazier', 1.5, 0.5); }, { keep: 0.72 }); place(x, 3, D.coralBed, D.fallenKing); },
   },
 ];
 
@@ -119,7 +119,7 @@ export const sanctum: RegionGen = {
     shape: (x) => { T.flood(x, G.moss); T.bank(x, FRONT, 5, G.shallow, 0.25); T.corona(x, 5.6, 13, 8.2, G.tile); x.mid().paint(5.6, G.shallow, 0); T.ways(x); x.mid().paint(5.6, G.shallow, 0); },
     dress: (x) => {
       const { c, room: r } = x; T.portals(x);
-      for (const [o, k, sc] of [[0.15, 'statue_giant', 1.35], [-0.72, 'arch', 1.6], [0.95, 'arch', 1.6], [-1.35, 'statue_giant', 1.05], [1.62, 'chain_pillar', 1.5]] as const) { const s = x.at(T.free(x, BACK + o, 0.3), r.r + 2.9), p = { x: s.x, z: s.z }; c.tint(sdCircle(p.x, p.z, 3.8), p, 6, SOLID.water, 0.8); s.put(k, 0, 0, 0, { inSolid: true, scale: sc }); }
+      for (const [o, k, sc] of [[0.15, 'statue_giant', 1.35], [-0.72, 'arch', 1.6], [0.95, 'arch', 1.6], [-1.35, 'statue_giant', 1.05], [1.62, 'chain_pillar', 1.5]] as const) { const s = x.at(T.free(x, BACK + o, 0.3), r.r + 2.9), p = { x: s.x, z: s.z }; c.tint(sdCircle(p.x, p.z, 3.8), p, 6, SOLID.water, 0.8); s.put(k, 0, 0, T.turn(s, 0.6), { inSolid: true, scale: sc }); }
       T.fringe(x, 22, 1, (s, i, b) => { s.put(b > -0.1 && i % 4 ? 'pillar' : 'pillar_broken', 0, 0, 0, { scale: 1.1 }); if (i % 3 === 0) s.put('reeds', 1.2, 0.2); if (i % 3 === 1) s.put('coral', 1.5, 0, 0, { scale: 0.7 }); }, { gap: 0.3, keep: 0.78 });
       T.fringe(x, 9, 2.7, (s, i) => { if (i % 2) s.put('brazier', 0, 0); else { s.put('crystal_blue', 0, 0); s.put('candles', 0.9, 0.6, 0, { light: false }); } }, { gap: 0.35 }); T.drownedNave(x, T.free(x, BACK + 0.55, 0.4), 4);
     },
@@ -134,18 +134,18 @@ export const sanctum: RegionGen = {
       { name: 'Überfluteter Kreuzgang', shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK + 0.6, 3, G.moss, 0.1); T.ways(x, 2.8); }, dress: (x) => { place(x, 2.4, D.vault, D.reedBank); ruinedRim(x, 9); } },
       { name: 'Kammer des Nachhalls', shape: (x) => { T.flood(x, G.stone); T.bank(x, T.free(x, FRONT), 3, G.shallow, 0.15); T.ways(x, 2.6); }, dress: (x) => { place(x, 2.6, D.vault); T.fringe(x, 8, 1.2, (s, i, b) => { s.put(b > 0 && i % 2 ? 'chain_pillar' : 'rune_stone', 0, 0); if (i % 2) s.put('vines', 0.9, 0.3); }, { keep: 0.75 }); } },
     ],
-    merchant: [{ name: 'Anleger der Trockenfüßigen', shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK, 5.4, G.wood, 0.05); T.ways(x, 2.8); }, dress: (x) => { place(x, 2.8, D.ferry, S.sunkenBoats); T.fringe(x, 7, 0.9, (s, i) => s.put(i % 3 ? 'barrel' : 'lantern', 0, 0), { keep: 0.7 }); } }],
+    merchant: [{ name: 'Anleger der Trockenfüßigen', shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK, 5.4, G.wood, 0.05); T.ways(x, 2.8); }, dress: (x) => { place(x, 2.8, D.ferry, D.flotsam); T.fringe(x, 7, 0.9, (s, i) => s.put(i % 3 ? 'barrel' : 'lantern', 0, 0), { keep: 0.7 }); } }],
     puzzle: [{ name: 'Saal der Gezeitenrunen', shape: (x) => { T.flood(x, G.shallow); T.bank(x, BACK, 2.4, G.moss, 0.15); T.ways(x); x.mid().paint(4.9, G.stone, 0.8); }, dress: (x) => { T.fringe(x, 8, 1.1, (s, i, b) => { s.put(b > 0 && i % 2 ? 'pillar' : 'rune_stone', 0, 0); if (i % 2) s.put('reeds', 1, 0.3); }, { keep: 0.75 }); place(x, 2.2, D.reedBank); } }],
   },
   wayside(s, l, i, side, half) {
     const { c } = s, q = T.plaza(l), inWater = { inSolid: true }; if (q && dist(s.x, s.z, q.x, q.z) < q.r + 2.6) return;
     if (l.kind === 'secret') { if (side > 0) s.put('coral', half + 0.9, 0, 0, { ...inWater, scale: 0.8 }); return; }
     // Geländer nur dort, wo wirklich Wasser neben dem Steg liegt; streckenweise ist es fortgespült
-    for (const z of [-2, 0, 2]) { const e = s.w(side * (half + 1.3), z), solid = c.inside(e.x, e.z) && !c.open(e.x, e.z); if (solid && c.noise(e.x, e.z, 9, 33) < 0.56) s.put('bridge_rail', side * (half - 0.1), z, 1.57, inWater); }
+    for (const z of [-1.55, 1.55]) { const e = s.w(side * (half + 1.3), z), solid = c.inside(e.x, e.z) && !c.open(e.x, e.z); if (solid && !T.crowded(c, e.x, e.z, 0.4) && c.noise(e.x, e.z, 9, 33) < 0.56) s.put('bridge_rail', side * (half - 0.1), z, 1.57, inWater); }
     // Hohes steht auf der hinteren Seite des Stegs, vorn bleibt der Blick frei
     const back = side === T.rear(s), k = i % 4;
     if (back) { if (i % 3 === 0) s.put('lantern', side * (half - 0.35), 0, -side * 1.57, { light: i % 2 ? '#4aa8ff' : undefined }); else if (i % 3 === 1) s.put(c.rng.chance(0.6) ? 'chain_pillar' : 'statue', side * (half + 1.5), 0, -side * 1.57, inWater); else if (c.rng.chance(0.35)) s.put('vines', side * (half - 0.4), 0.6); }
-    else if (k === 1) s.put(c.rng.chance(0.5) ? 'pillar_broken' : 'rubble', side * (half + 1.4), 0, 0, inWater); else if (k === 3) s.put('candles', side * (half - 0.45), 0, 0, { light: i % 8 === 3 ? undefined : false });
+    else if (k === 1) s.put(c.rng.chance(0.5) ? 'pillar_broken' : 'rubble', side * (half + 1.4), 0, 0, inWater); else if (i % 12 === 3) s.put('candles', side * (half - 0.45), 0);
   },
   finish(c, p) {
     // Die Mitte der Räume bleibt ein ruhiger Spiegel, Tang und Moos sammeln sich am Rand

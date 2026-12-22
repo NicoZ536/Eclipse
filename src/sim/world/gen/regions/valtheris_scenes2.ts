@@ -72,9 +72,11 @@ export function collapse(c: MapCanvas, r: { id: number; x: number; z: number }, 
   for (const k of [0, 1, 2, 3]) if (c.rng.chance(0.55)) { const side = k % 2, a = k * QUARTER, t = (c.rng.chance(0.5) ? 1 : -1) * (side ? hd : hw) * c.rng.range(0.5, 0.95), d = (side ? hw : hd) + 0.6; bite(r.x + Math.sin(a) * d + (side ? 0 : t), r.z + Math.cos(a) * d + (side ? t : 0), c.rng.range(1.5, 2.4), k < 2 ? front : SOLID.ruin); }
 }
 /** Häuserzeile an Wand `k`: Fassaden stehen in der Mauerflucht und blicken in den Hof. */
-export function facadeRow(h: Court, k: number, from: number, to: number) {
-  for (let t = from + 2.9; t <= to - 2.5; t += 5.9) if (h.solid(k, t, 2.4)) h.wall(k, t + h.x.rng.range(-0.3, 0.3), -1.5).put('house_ruin', 0, 0, h.x.rng.range(-0.05, 0.05), { inSolid: true, scale: h.x.rng.range(0.92, 1.05) });
+export function facadeRow(h: Court, k: number, from: number, to: number, front?: (s: Stage, i: number) => void) {
+  for (let t = from + 2.9, i = 0; t <= to - 2.5; t += 5.9, i++) if (h.solid(k, t, 2.4)) { const s = h.wall(k, t + h.x.rng.range(-0.3, 0.3), -1.5); if (s.put('house_ruin', 0, 0, h.x.rng.range(-0.05, 0.05), { inSolid: true, scale: h.x.rng.range(0.92, 1.05) })) front?.(s, i); }
 }
+/** Von außen verschlossene Tür: Schutt vor der Schwelle, davor Kerzen der Nachbarn. `s` steht in der Hausmitte. */
+export const sealedDoor = (s: Stage, i = 0) => { s.put('rubble', -0.9, 2.7, 0.3, { collide: 0, scale: 0.85 }); s.put('candles', 0.2, 3.3, 0, i % 2 ? { light: VIOLET, collide: 0 } : { collide: 0 }); if (i % 2) s.put('banner_torn', -2.7, 3); else s.put('crate', 1.9, 3.5, 0.3); s.put(i % 3 ? 'barrel' : 'urn', 2.7, 3.2); };
 /** Häuserblock, der als Insel in den Hof ragt und ihn zur Gasse verengt; `sx`/`sz` = Ecke. */
 export function block(x: RoomCtx, sx: number, sz: number, w: number, d: number, fill: number = SOLID.ruin) {
   const h = new Court(x), cx = x.room.x + sx * (h.hw - w / 2), cz = x.room.z + sz * (h.hd - d / 2); h.mask(sdBox(cx, cz, w / 2, d / 2, 0, 1), fill, 0.5); return { x: cx, z: cz };
@@ -85,16 +87,16 @@ export function block(x: RoomCtx, sx: number, sz: number, w: number, d: number, 
 export function focus(x: RoomCtx, inset: number): { s: Stage; corner: boolean } { const h = new Court(x), s = h.head(inset); return s ? { s, corner: false } : { s: x.at(Math.PI * 1.25, Math.min(h.hw, h.hd) * 1.414 - inset - 1.8), corner: true }; }
 /** ein großes Stück, zwei Lichter, ungleiche Begleiter */
 export const bench = (s: Stage, corner: boolean) => { // Richterbank unter dem Standbild mit verbundenen Augen
-  s.put('statue_giant', 0, 0.4, 0, { scale: 0.85 }); for (const k of [-1, 1]) { s.put('banner', k * 2.9, -0.4, 0, { scale: 1.3 }); s.put('table', k * 1.3, 3.4); s.put('brazier', k * 3.1, 3, 0, { light: VIOLET, scale: 1.1 }); }
-  s.put('stairs', 0, 5); if (!corner) { s.put('statue', -5.4, 4.6, 0.35); s.put('statue_broken', 5.5, 4.7, -0.5); } s.put('candles', 0.1, 3.3, 0, { light: false });
+  s.put('statue_giant', 0, 0.4, 0, { scale: 0.85 }); for (const k of [-1, 1]) { s.put('banner', k * 2.9, -0.4, 0, { scale: 1.3 }); s.put('table', k * 3.1, 4.3, Math.PI - k * 0.12); s.put('brazier', k * 4.1, 2, 0, { scale: 1.1 }); }
+  s.put('stairs', 0, 3.7); if (!corner) { s.put('statue', -6.1, 4.6, 0.35); s.put('statue_broken', 6.2, 4.7, -0.5); } s.put('candles', -1.9, 5.3, 0, { light: false });
 };
 /** Der Sternenpfeiler, an dem der Astronom den Tag der Finsternis errechnete */
 export const starPillar = (s: Stage) => { s.put('monolith', 0, 0, 0, { inSolid: true, scale: 1.6 }); for (const k of [-1, 1]) s.put('chain_pillar', k * 2.6, 0.7, 0, { scale: k < 0 ? 1.15 : 0.95 }); s.put('eclipse_shard', 1.9, 2.4); s.put('rune_stone', -2, 2.5, 0.3); s.put('candles', 0.2, 2.2); };
-export const oathTomb = (s: Stage) => { s.put('statue', 0, -0.2, 0, { scale: 1.55 }); for (const k of [-1, 1]) { s.put('coffin', k * 2.1, 0.6, QUARTER + k * 0.06); s.put('brazier', k * 2, 2.5, 0, { light: VIOLET }); } s.put('urn', -1.1, 1.3); s.put('skull_pile', 1.2, 1.7); };
+export const oathTomb = (s: Stage) => { s.put('statue', 0, -0.2, 0, { scale: 1.55 }); for (const k of [-1, 1]) { s.put('coffin', k * 2.1, 0.6, QUARTER + k * 0.06); s.put('brazier', k * 2, 2.5); } s.put('urn', -1.1, 1.3); s.put('skull_pile', 1.2, 1.7); };
 /** Gerippe eines Kolosses, der die Stadt nie verließ: Rückgrat längs der Wand, Schädel im Hof */
 export const colossus: Scene = (s, o) => {
-  s.paint(5, G.ash, 2); s.put('giant_ribs', o * 0.6, -0.6, -o * 1.05, { inSolid: true, scale: 1.7, variant: 1 }); s.put('skull_pile', -o * 2.6, 1.9, 0, { scale: 1.3 }); s.put('skull_pile', o * 3, 2.3); s.put('bones', -o * 1, 2.8, 0, { scale: 1.3 }); s.put('banner_torn', o * 3.3, -3.2, 0.2, { scale: 1.2 }); s.put('candles', -o * 2, 2.9);
-  s.litter(['bones', 'bones', 'skull_pile'], 7, 4.6, 0, 1, { collide: 0 });
+  s.paint(5, G.ash, 2); s.put('giant_ribs', o * 1.4, -1.5, -o * 0.9, { inSolid: true, scale: 1.4, variant: 1 }); s.put('skull_pile', -o * 2.6, 1.9, 0, { scale: 1.3 }); s.put('skull_pile', o * 3, 2.3); s.put('bones', -o * 1, 2.8, 0, { scale: 1.3 }); s.put('banner_torn', o * 3.3, -3.2, 0.2, { scale: 1.2 }); s.put('candles', -o * 2, 2.9);
+  s.litter(['bones'], 5, 2.6, -o * 2.2, 2.2, { collide: 0 });
 };
 /** Knochen, von Räumern sortiert und nie abgeholt */
 export const boneHeap: Scene = (s, o) => { s.paint(3.2, G.ash, 1.8); s.put('skull_pile', o * 1.4, -1.4, 0, { scale: 1.5 }); s.put('skull_pile', o * 2.6, 0, 0, { scale: 1.1 }); s.put('cart', -o * 1.3, -1.7, o * 0.5); s.put('bones', -o * 0.4, 0.5, 0, { scale: 1.2 }); s.put('gravestone', -o * 2.8, 0.4, 0.3); s.litter(['bones'], 5, 3.2, 0, 0, { collide: 0 }); };

@@ -1,6 +1,6 @@
 /** Das Versunkene Heiligtum: Raumformen, Wasserflächen, Wege und Rand der überfluteten Tempelanlage. */
 import type { PropKind } from '../../../../contracts/ids';
-import { TAU, dist, wrapAngle } from '../../../../core/math';
+import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND as G, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
@@ -26,6 +26,12 @@ export function plaza(l: GenLink): (Pt & { r: number; rot: number }) | null {
 export const depthOf = (a: number) => Math.cos(a - BACK);
 /** Welche Seite der Bühne (rechts 1, links -1) liegt weiter hinten im Bild? */
 export const rear = (s: Stage): 1 | -1 => { const p = s.w(1, 0); return p.x + p.z < s.x + s.z ? 1 : -1; };
+
+/** Zusätzliche Drehung zur Kamera hin: Bögen, Regale und Könige am Seitenrand zeigen sonst nur ihre Schmalseite. */
+export const turn = (s: Stage, max = 0.8) => { const d = wrapAngle(BACK + Math.PI - s.rot); return Math.abs(d) > 2.3 ? 0 : clamp(d * 0.6, -max, max); };
+/** Halbe Breite großer Modelle: Reihen am Rand halten Abstand, damit nichts ineinandersteckt. */
+const BULK: Partial<Record<PropKind, number>> = { statue_giant: 3, giant_ribs: 5, arch: 2.7, arch_broken: 2.7, obelisk: 1.5, monolith: 1.5, statue: 1, bookshelf: 1.2, well: 1.5, altar: 1.5, table: 1.1, cart: 2, coffin: 1.3 };
+export const crowded = (c: MapCanvas, x: number, z: number, r = 1) => c.props.some((p) => { const b = BULK[p.kind]; return !!b && Math.hypot(p.x - x, p.z - z) < b * p.scale + r; });
 
 // ---------------------------------------------------------------- Boden
 /** Malt nur auf raumeigene Zellen, damit die Stege davor ihren Belag behalten. */
@@ -91,13 +97,19 @@ export function fringe(x: RoomCtx, n: number, margin: number, fn: (s: Stage, i: 
   const off = x.rng.range(0, TAU);
   for (let i = 0; i < n; i++) {
     const a = wrapAngle(off + ((i + x.rng.range(-0.26, 0.26)) / n) * TAU), b = depthOf(a); if (b < (o.from ?? -1) || gapTo(x, a) < (o.gap ?? 0.42) || !x.rng.chance(o.keep ?? 0.8)) continue;
-    fn(x.at(a, wall(x, a) - margin - x.rng.range(0, 0.5)), i, b);
+    const s = x.at(a, wall(x, a) - margin - x.rng.range(0, 0.5)); if (!crowded(x.c, s.x, s.z)) fn(s, i, b);
   }
 }
 /** Achse einer Statuenallee: der Zugang, neben dem beide Reihen am wenigsten andere Wege kreuzen. */
 export const axis = (x: RoomCtx) => { const cross = (e: number) => x.exits.filter((o) => Math.abs(Math.sin(wrapAngle(o - e))) > 0.3).length; return x.exits.reduce((a, b) => (cross(b) < cross(a) ? b : a)); };
-/** Torbögen über den Zugängen; vorn im Bild bleiben sie weg. */
-export const portals = (x: RoomCtx) => { for (const e of x.exits) { const s = x.at(e, x.room.r + 0.4); if (!x.c.isFront(s.x, s.z)) s.put(x.rng.chance(0.7) ? 'arch' : 'arch_broken', 0, 0, 0, { onLane: true, inSolid: true }); } };
+/** Torbögen über den Stegen kurz vor dem Raum, hinter dem Kampftor; vorn im Bild bleiben sie weg. */
+export const portals = (x: RoomCtx) => {
+  const r = x.room; for (const l of x.plan.links) {
+    if ((l.a !== r && l.b !== r) || l.kind === 'secret') continue; const pts = l.a === r ? l.pts : [...l.pts].reverse(), far = (p?: Pt) => (p ? dist(p.x, p.z, r.x, r.z) : 0), i = pts.findIndex((p) => far(p) > r.r + 4.2), p = pts[i], q = pts[i + 1], o = l.a === r ? l.b : l.a;
+    if (!p || !q || dist(p.x, p.z, o.x, o.z) < o.r + 3 || p.x + p.z > r.x + r.z + r.r * 0.3) continue;
+    x.c.prop(x.rng.chance(0.7) ? 'arch' : 'arch_broken', p.x, p.z, { rot: Math.atan2(p.x - q.x, p.z - q.z), scale: l.kind === 'main' ? 1.2 : 1.05, onLane: true, inSolid: true });
+  }
+};
 
 /** Liegt rundum nur Wasser oder Fels, fern von Räumen und Stegen? */
 const wild = (c: MapCanvas, x: number, z: number, r: number) => { if (!c.inside(x, z, r + 2)) return false; for (let a = 0; a < 8; a++) for (const d of [0, r]) if (!c.solid[c.idx(x + Math.sin(a * 0.785) * d, z + Math.cos(a * 0.785) * d)]) return false; return true; };

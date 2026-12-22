@@ -12,13 +12,13 @@ const shapes = (grow = 0): Shape[] => {
   const circle = (x: number, z: number, r: number, rough: number) => s(sdCircle(F.x + x, F.z + z, r), x, z, r + 3, rough), oval = (x: number, z: number, rx: number, rz: number, rough: number, wild = false) => s(sdEllipse(F.x + x, F.z + z, rx, rz), x, z, Math.max(rx, rz) + 3, rough, wild);
   const box = (x: number, z: number, hw: number, hd: number, cut: number, rough: number) => s(sdBox(F.x + x, F.z + z, hw, hd, 0, cut), x, z, hw + hd, rough);
   return [
-    circle(0, 0, PLAZA_R + 2.4, 0.8), circle(8.4, -8.2, 4.2, 0.5), circle(-10.2, 4.6, 3.2, 0.5), circle(-12.9, -13.5, 5.2, 0.7), // Platz mit zwei Lagernischen, Portal
+    circle(0, 0, PLAZA_R + 2.4, 0.8), circle(8.4, -8.2, 4.2, 0.5), circle(-10.2, 4.6, 3.2, 0.5), circle(-12.9, -13.5, 5.2, 0.7), circle(-13.3, -5.1, 2.4, 0.3), // Platz mit zwei Lagernischen, Portal, Standbild
     oval(8.8, -20, 10.8, 7.6, 1.5), circle(8, -25, 4.8, 0.8), // Schmiedehof
     box(HALL[0], HALL[1], 8.7, 7.2, 1.5, 0.3), // Halle
     oval(-14.5, 18, 9.5, 6.6, 1.4), circle(-19, 17.5, 5, 0.8), circle(POND[0], POND[1], 6, 1.2), // Heiligtum und Weiher
     box(22.5, -6, 11.6, 5.9, 2.4, 1), box(24.5, -11, 4.4, 3.8, 1, 0.4), // Gasse
     box(SAND[0], SAND[1], 10.6, 8.8, 4, 1.1), // Sandplatz
-    circle(-5, -20.5, 5.6, 1.5), circle(32.4, 7.3, 6.7, 1), circle(0, 21.5, 5.2, 1.4), // stille Orte
+    circle(-5, -20.5, 5.6, 1.5), circle(32.2, 8.4, 6.2, 0.9), circle(37.2, 4.8, 3, 0.4), circle(0, 21.5, 5.2, 1.4), // stille Orte
     oval(CAMP[0], CAMP[1], 13, 7.6, 1.4, true), oval(SHORE[0], SHORE[1], 8.6, 5.4, 1.6, true), // Wiesen: vorn bleibt die Bühne offen
   ];
 };
@@ -58,7 +58,10 @@ export function nature(c: MapCanvas) {
   c.speckle(G.grass, G.moss, 8, 0.58, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22);
   edge(c, 2.6, 0.5, ['tree_pine', 'tree_dead', 'tree_pine', 'bush', 'tree_twisted'], { fill: [SOLID.forest], scale: [0.85, 1.25] });
   edge(c, 2.6, 0.45, ['rock', 'rock', 'rock_large'], { fill: [SOLID.cliff, SOLID.void], scale: [0.7, 1] }); edge(c, 1.9, 0.6, ['reeds'], { fill: [SOLID.water] }); edge(c, 2.2, 0.4, ['vines', 'fern'], { fill: [SOLID.ruin, SOLID.wall] });
-  scatter(c, 1.8, 0.6, 7, 23, ['fern', 'fern', 'bush'], (g) => g === G.grass || g === G.moss);
+  // Auf den Wiesen nur niedriger Farn: Büsche verschlucken die Helden bis zur Hüfte und gehören an den Rand
+  scatter(c, 1.5, 0.5, 6, 23, ['fern'], (g) => g === G.grass || g === G.moss, [0.55, 0.95]);
+  const rim = (x: number, z: number) => [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].some(([dx, dz]) => !c.open(x + dx!, z + dz!));
+  scatter(c, 1.5, 0.8, 5, 24, ['bush', 'bush', 'fern'], (_g, x, z) => rim(x, z), [0.7, 1.15]);
   c.lane.set(lane);
 }
 
@@ -94,4 +97,10 @@ function roundPlaza(c: MapCanvas, l: number, worn: (sd: Sdf, o: Pt, reach: numbe
     const r = Math.hypot(x - F.x, z - F.z), u = ((Math.atan2(x - F.x, z - F.z) / (Math.PI * 2) + 1) % 1) * n, k = Math.floor(u), side = Math.abs(u - k - 0.5) * 2 * ((r * Math.PI) / n);
     if (r < 4 || (r < len[k]! && side < 1.4 * (1 - (r - 4) / (len[k]! - 4)) + 0.35)) c.ground[i] = G.dirt; if (r < 2.7) c.ground[i] = G.ash;
   });
+}
+const PLANT = /^(fern|bush|vines)$/, FIRE = /^(candles|torch|brazier|lantern|campfire)$/;
+/** Lichtet Bewuchs, der in Requisiten, Feuern oder Objekten steckt. */
+export function tidy(c: MapCanvas) {
+  const things = c.props.filter((p) => !PLANT.test(p.kind) && (p.collide > 0 || FIRE.test(p.kind)));
+  c.removeProps((p) => PLANT.test(p.kind) && (things.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < Math.max(q.collide, 0.3) + (p.kind === 'bush' ? 1.15 : 0.85) * p.scale) || c.interactables.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.4)));
 }

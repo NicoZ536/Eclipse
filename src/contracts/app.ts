@@ -1,6 +1,7 @@
 /** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
 import type { ClassId, DifficultyId, RegionId, CompanionId, WeaponType } from './ids';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
+import type { ApiErrorCode, DeviceInfo, RoomPhase, SaveBrief, SaveVersion } from './net';
 import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
 
 export type SessionRole = 'solo' | 'host' | 'client';
@@ -18,20 +19,54 @@ export interface GameSession {
 
 export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'lobby' | 'game' | 'result';
 export type NetStatus = 'offline' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
-export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3, 0 = Host; bestimmt Farbe und Reihenfolge */ slot?: number }
+export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3, 0 = Host; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean }
 /** Höchstens vier Spieler je Raum, jede Klasse nur einmal */ export const MAX_PLAYERS = 4;
 export interface LobbyState {
   status: NetStatus; role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
-  /** Verbindung ohne Server: Kopiertexte zum Austausch */ manual: { offer: string; answer: string } | null;
+  /** Wo der Raum gerade steht; null = kein Raum */ phase?: RoomPhase | null; /** Der Server erneuert sich gleich: Aufbruch gesperrt */ draining?: boolean;
+  /** @deprecated Direktverbindung per Kopiertext, entfällt mit dem Spielserver */ manual: { offer: string; answer: string } | null;
   /** Hinweis zum laufenden Verbindungsaufbau; kein Fehler, es geht von selbst weiter */ note?: string | null;
   /** Gast: Die eigene Klasse ist im Raum schon vergeben. `taken` nennt die belegten Klassen; weiter mit AppApi.coopHero() */ needClass?: { taken: ClassId[] } | null;
+}
+
+// ---------------------------------------------------------------- Konto
+/** checking: Anmeldung wird geprüft · unavailable: kein Spielserver (Entwicklung, offline) · guest: nicht angemeldet · active: angemeldet · expired: Anmeldung abgelaufen, der lokale Stand bleibt nutzbar */
+export type AccountStatus = 'checking' | 'unavailable' | 'guest' | 'active' | 'expired';
+/** saved: Server hat alles · pending: lokal gesichert, Übertragung steht aus · sending · offline: Server nicht erreichbar, lokal gesichert · conflict: Entscheidung nötig · blocked: Server lehnt den Stand ab */
+export type SyncStatus = 'saved' | 'pending' | 'sending' | 'offline' | 'conflict' | 'blocked';
+/** Entscheidung zwischen zwei ganzen Ständen. Der nicht gewählte bleibt als ältere Fassung erhalten. */
+export interface SaveChoice {
+  /** adopt: Stand dieses Geräts beim Anmelden gefunden · conflict: zwei Geräte haben weitergespielt · transfer: Stand von der bisherigen Seite mitgebracht */ kind: 'adopt' | 'conflict' | 'transfer';
+  local: SaveBrief; /** null = im Konto liegt noch nichts */ server: SaveBrief | null;
+}
+export interface AccountState {
+  readonly status: AccountStatus; readonly name: string | null; /** Registrierung offen */ readonly registration: boolean; readonly sync: SyncStatus; /** letzter bestätigter Upload, 0 = nie */ readonly syncedAt: number;
+  /** offene Entscheidung; solange sie steht, wird nichts übertragen und nichts überschrieben */ readonly choice: SaveChoice | null;
+}
+export type AccountResult<T = unknown> = ({ ok: true } & T) | { ok: false; code: ApiErrorCode; /** fertiger Text */ message: string; /** Sekunden */ retryAfter?: number };
+export interface AccountApi {
+  readonly state: AccountState;
+  /** Der Code wird nur hier geliefert und nirgends aufbewahrt */ register(name: string, password: string): Promise<AccountResult<{ recoveryCode: string }>>;
+  login(name: string, password: string): Promise<AccountResult>;
+  /** Neues Passwort per Wiederherstellungscode; liefert einen neuen Code und meldet alle Geräte ab */ recover(name: string, code: string, password: string): Promise<AccountResult<{ recoveryCode: string }>>;
+  /** Überträgt vorher Offenes. Gelingt das nicht, kommt `offline` zurück; mit `force` wird trotzdem abgemeldet, der Stand bleibt auf dem Gerät. */ logout(force?: boolean): Promise<AccountResult>;
+  /** Alle anderen Geräte abmelden */ logoutAll(): Promise<AccountResult<{ ended: number }>>;
+  changePassword(current: string, next: string): Promise<AccountResult>;
+  newRecoveryCode(password: string): Promise<AccountResult<{ recoveryCode: string }>>;
+  /** Löscht Konto und Serverstände; der Stand dieses Geräts bleibt als Gaststand */ deleteAccount(password: string): Promise<AccountResult>;
+  devices(): Promise<AccountResult<{ devices: DeviceInfo[] }>>;
+  /** Offene Entscheidung treffen. `later` gibt es nur bei adopt und transfer: Es gilt der Kontostand, der andere bleibt auf dem Gerät. */ choose(pick: 'local' | 'server' | 'later'): Promise<AccountResult>;
+  /** Übernahme des Gaststands dieses Geräts erneut anbieten; false = es gibt keinen */ offerLocal(): boolean;
+  syncNow(): Promise<AccountResult>;
+  /** Ältere Fassungen auf dem Server */ versions(): Promise<AccountResult<{ versions: SaveVersion[] }>>;
+  restoreVersion(rev: number): Promise<AccountResult>;
 }
 
 /** Einziger Zugang der UI zum Spiel. */
 export interface AppApi {
   readonly screen: ScreenId; readonly profile: ProfileSave; readonly character: CharacterSave | null;
   readonly session: GameSession | null; readonly lobby: LobbyState; readonly summary: RunSummary | null; readonly settings: SettingsSave;
-  readonly paused: boolean;
+  readonly paused: boolean; readonly account: AccountApi;
   /** Einladungscode aus dem aufgerufenen Link; joinCoop() löscht ihn */ readonly invite: string | null;
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
@@ -47,14 +82,16 @@ export interface AppApi {
   /** Ältere Spielstände auf diesem Gerät; wiederherstellen sichert den laufenden Stand zuvor */ backups(): Promise<BackupInfo[]>; restoreBackup(id: string): Promise<ActionResult>;
   /** Wie sicher der Browser den Stand aufbewahrt */ storage(): StorageState;
   // Koop
-  hostCoop(): void; joinCoop(code: string): void; hostManual(): void; joinManual(offer: string): void; acceptManual(answer: string): void;
+  hostCoop(): void; joinCoop(code: string): void;
+  /** @deprecated entfällt mit dem Spielserver */ hostManual(): void; /** @deprecated */ joinManual(offer: string): void; /** @deprecated */ acceptManual(answer: string): void;
+  /** Leitung: einen Mitspieler aus dem Raum entfernen */ kickPlayer(slot: number): ActionResult;
   setReady(v: boolean): void; leaveCoop(): void;
   /** Im Raum mit einem anderen eigenen Charakter spielen (nur vor dem Aufbruch); lehnt belegte Klassen ab */ coopHero(characterId: string): ActionResult;
   /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
 export interface AppEvents {
-  screen: ScreenId; profile: void; settings: void; lobby: void; session: GameSession | null; paused: boolean;
+  screen: ScreenId; profile: void; settings: void; lobby: void; /** Konto, Abgleich oder offene Entscheidung verändert */ account: void; session: GameSession | null; paused: boolean;
   /** alle Simulationsereignisse des Frames */ sim: SimEvent; dialog: DialogSpec; panel: PanelId; toast: { text: string; tone: 'info' | 'good' | 'bad' | 'epic' };
   /** je gerendertem Bild, für HUD */ frame: { dt: number };
 }

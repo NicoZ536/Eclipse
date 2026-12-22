@@ -53,11 +53,16 @@ function evade(d: Duo): boolean {
   const { w, a } = d, m = a.mem, frac = a.hp / a.stats.maxHp, saving = !!m.reviving, tough = a.defId === 'c_guardian' && frac > 0.3;
   // Am Gefallenen zählen nur wirklich gefährliche Treffer und nur im letzten Moment; Aldric nimmt blockbare Hiebe mit dem Schild.
   const ho = currentOrder(w), pinned = ho?.kind === 'hold' && frac > 0.35 && ho.points.some((p) => dist(p.x, p.z, a.x, a.z) < p.r); // Wer ein Siegel hält, weicht nur Schwerem
+  const away = ho?.kind === 'hold' && !ho.points.some((p) => dist(p.x, p.z, a.x, a.z) < p.r); if (!away) m.driven = 0;
   const care = pinned ? (h: Danger) => h.heavy : saving && frac > 0.4 ? (h: Danger) => h.heavy : tough ? (h: Danger) => h.zone || h.unblockable || (h.heavy && !statusOf(a, 'fortify')) : undefined;
   const horizon = saving ? 0.6 : 1.5, hit = threatAt(d.dangers, a.x, a.z, a.radius + 0.15, horizon, care);
   if (!hit && tough && !saving && !a.action && a.stamina > 25) { const blow = threatAt(d.dangers, a.x, a.z, a.radius, 0.35, (h) => !h.zone && !h.unblockable), src = blow ? w.actor(blow.srcId) : undefined; if (src) { a.intent.guard = true; a.intent.face = angleTo(a.x, a.z, src.x, src.z); return true; } }
   if (!hit) { m.sawAt = undefined; const p = !a.action && a.stamina > 55 && (m.dodgeAt ?? 0) < d.now ? projectileThreat(w, a, 0.32) : null; if (p !== null) { m.dodgeAt = d.now + 2.4; if (w.rng.chance(0.55)) { a.intent.mx = Math.sin(p); a.intent.mz = Math.cos(p); a.intent.dodge = true; return true; } } return false; }
   m.sawAt ??= d.now; if (d.now - m.sawAt < 0.16) return false; // Reaktionszeit
+  // Ein kreisender Strahl triebe ihn sonst endlos von seinem Siegel weg: Nach gut einer Sekunde rollt er hindurch.
+  if (away && frac > 0.35 && hit.zone && (hit.shape.k === 'rect' || hit.shape.k === 'cone') && (m.driven = (m.driven ?? 0) + d.dt) > 1.2) {
+    if (m.driven > 2.6) m.driven = 0; if (obey(d)) { if (hit.in < 0.05 && !a.action && a.stamina > 30) a.intent.dodge = true; return true; }
+  }
   if (m.fleeTo === undefined || d.now > m.fleeEnd || threatAt(d.dangers, m.fleeTo.x, m.fleeTo.z, a.radius, 1.5)) { m.fleeTo = safeSpot(w, a, d.dangers, d.o, 1.5) ?? undefined; m.fleeEnd = d.now + 0.5; }
   if (!m.fleeTo) return false;
   const an = angleTo(a.x, a.z, m.fleeTo.x, m.fleeTo.z), far = dist(a.x, a.z, m.fleeTo.x, m.fleeTo.z), i = a.intent; i.mx = Math.sin(an); i.mz = Math.cos(an); i.speed = 1.08; i.face = null;
