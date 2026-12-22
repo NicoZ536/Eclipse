@@ -28,6 +28,11 @@ export const GAIN: Record<string, number> = {
   // ui
   click: 0.48, hover: 0.2, open: 0.41, close: 0.47, equip: 0.5, error: 0.46, success: 0.44,
 };
+/**
+ * Gleiche Prozentzahl, gleiche Lautheit: Die Gebietsstücke liegen bei −20 LUFS, Bosse bei −17,5. Treffer kommen mit ihren Pegeln oben auf rund −21, große Zauber und Bossklänge
+ * auf −15 bis −18 (lauteste 400 ms). Mit +1,6 dB steht die Musik bei gleichem Reglerstand auf derselben Höhe.
+ */
+export const MUSIC_TRIM = 1.2;
 export const gainOf = (name: string) => GAIN[name] ?? 0.6;
 
 /** Mindestabstand gleicher Klänge in Sekunden */

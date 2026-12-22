@@ -25,6 +25,16 @@ function lair(id: 'drowned_oracle' | 'ash_tyrant', n: number, seed: number, o: {
 /** Verstreut die Helden zufällig; Zufall aus der Welt, damit der Startwert alles bestimmt. */
 const scatter = (w: World, hs: Actor[], r = 16) => hs.forEach((h) => { const an = w.rng.range(0, 6.283), d = Math.sqrt(w.rng.next()) * r; put(h, CX + Math.sin(an) * d, CZ + Math.cos(an) * d); });
 
+describe('Ertrunkenes Orakel zu zweit', () => {
+  it('Ertränkte Stille: ein getrennter Partner verdirbt dem anderen den Bruch nicht', () => {
+    for (const seed of SEEDS) {
+      const { w, hs, b } = lair('drowned_oracle', 2, seed, { tough: true }); scatter(w, hs); drown(w, b); put(hs[1]!, CX, CZ + 1);
+      for (let t = 0; t < 3.75 * 60; t++) { b.mem.next = 1e9; cut(w, hs[1]!); if (t > 20) walk(w, hs[0]!, nearest(w, hs[0]!)); w.step(); w.drain(); }
+      expect(b.action?.id, `Startwert ${seed}`).toBe('stagger');
+    }
+  });
+});
+
 describe.each([3, 4])('Ertrunkenes Orakel zu %i', (n) => {
   it('Ertränkte Stille: ein Getrennter außerhalb der Blasen verdirbt den anderen den Bruch nicht', () => {
     for (const seed of SEEDS) for (const gone of [1, n - 1]) {

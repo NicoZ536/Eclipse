@@ -7,7 +7,7 @@ import { Rng, hashString } from '../core/rng';
 import { newId } from './common';
 
 export const defaultSettings = (): SettingsSave => ({
-  quality: 'auto', showFps: false, volume: { master: 0.8, music: 0.6, sfx: 0.8, voice: 0.9 }, muted: false,
+  quality: 'auto', showFps: false, volume: { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9 }, muted: false,
   keys: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', attack: 'Mouse0', heavy: 'Mouse2', guard: 'KeyC', dodge: 'Space', sprint: 'ShiftLeft', ability1: 'KeyQ', ability2: 'KeyE', ability3: 'KeyR', ability4: 'KeyF', ultimate: 'KeyV', interact: 'KeyG', potion: 'Digit1', special: 'Digit2', inventory: 'Tab', character: 'KeyK', map: 'KeyM', menu: 'Escape', lockTarget: 'KeyT', ping: 'Mouse1' },
   targetMode: 'smart', autoAim: true, shake: 1, damageNumbers: true, cameraZoom: 1, cameraYaw: 0, touch: { scale: 1, opacity: 0.85, mirrored: false, floatingStick: true }, reducedMotion: false, companion: 'c_guardian', signalingUrl: '',
 });

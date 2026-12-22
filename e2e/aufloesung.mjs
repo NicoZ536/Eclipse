@@ -1,5 +1,5 @@
 /**
- * Die Auflösung bleibt: im Menü, beim Wählen eines Segens und danach, allein und zu zweit. Gestellt wird ein iPhone 15 Pro (393×800, Dichte 3, „Apple GPU“).
+ * Die Auflösung bleibt: im Menü, bei jedem Fenster, Gespräch und jeder Rückfrage, beim Wählen eines Segens und danach, allein und zu zweit. Gestellt wird ein iPhone 15 Pro (393×800, Dichte 3, „Apple GPU“).
  * node e2e/aufloesung.mjs [--nur solo|koop] [--quer] [--fertig: vorhandenen Bau benutzen] [--protokoll datei.json]
  * Die Zeichenaufrufe selbst entfallen: Die gestellte Grafikkarte hat also nichts zu tun, und jede Senkung wäre falsch. Rechenarbeit und Bildtakt sind echt.
  * Nach der Wahl hält die Seite zusätzlich fünfmal 130 ms an, so wie es beim Schließen des Fensters gemessen wurde; sonst hinge das Ergebnis vom Rechner ab.
@@ -30,9 +30,25 @@ async function boon(p, offer, name) {
   await wait(4000); const before = await now(p); await offer(); await until(p, () => !!document.querySelector('button.gift')); await wait(1500);
   await p.evaluate(() => document.querySelector('button.gift').click()); await until(p, () => !document.querySelector('.dialog-veil'), null, 20_000);
   await p.evaluate(() => new Promise((ok) => { let n = 0; const f = () => { const t = performance.now(); while (performance.now() - t < 130); if (++n < 5) setTimeout(f, 40); else ok(); }; f(); }));
-  await wait(8000); const after = await now(p), L = (await p.evaluate(() => window.__bilder)).filter((b) => b.t >= before.t), low = Math.min(...L.map((b) => b.ratio)); out[name] = { before, after, low, bilder: L };
+  await wait(8000); await until(p, (t) => window.__bilder.filter((b) => b.t >= t).length > 100, before.t, 30_000); const after = await now(p), L = (await p.evaluate(() => window.__bilder)).filter((b) => b.t >= before.t), low = Math.min(...L.map((b) => b.ratio)); out[name] = { before, after, low, bilder: L };
   assert.ok(L.length > 100, `nur ${L.length} Bilder`); assert.equal(low, +before.ratio.toFixed(3), `${name}: Auflösung fiel von ${before.ratio.toFixed(2)} auf ${low} Pixel je Punkt`); assert.equal(after.tier, before.tier); assert.equal(after.canvas, before.canvas); assert.equal(after.links, before.links, 'nach dem Laden noch Programme übersetzt');
   s.ok(`${name}: ${before.ratio.toFixed(2)} Pixel je Punkt vor, während und nach der Wahl, längstes Bild ${Math.max(...L.map((b) => b.ms))} ms, nichts übersetzt`);
+}
+/** Anhalten außerhalb der eigenen Rechenzeit, so wie Umbauten der Oberfläche: `n`-mal `ms` Millisekunden */
+const jam = (p, n, ms, gap = 40) => p.evaluate(([n, ms, gap]) => new Promise((ok) => { let i = 0; const f = () => { const t = performance.now(); while (performance.now() - t < ms); if (++i < n) setTimeout(f, gap); else ok(); }; f(); }), [n, ms, gap]);
+const PANELS = ['inventory', 'character', 'map', 'smithy', 'archive', 'sanctuary', 'market', 'training', 'portal', 'pause', 'settings', 'guide'], TALKS = ['talk', 'lore', 'choice', 'merchant'];
+/** Jede Fensterart öffnen, stocken lassen, schließen und weiterspielen. Ein Gespräch und ein Fenster bleiben unter Dauerlast offen: In Räumen läuft die Welt dahinter weiter, senken darf die Automatik trotzdem nicht. */
+async function windows(p, name) {
+  await wait(4000); const before = await now(p), seen = [], open = () => p.evaluate(() => !!document.querySelector('.layer.veil, .dialog-veil')), LONG = [180, 45, 1];
+  const shut = async (what) => { for (let i = 0; i < 8 && (await open()); i++) { await p.keyboard.press('Escape'); await wait(200); } assert.equal(await open(), false, `${what} schließt nicht`); };
+  const check = async (what) => { const n = await now(p), low = await p.evaluate((t) => Math.min(...window.__bilder.filter((b) => b.t >= t).map((b) => b.ratio)), before.t); assert.equal(low, +before.ratio.toFixed(3), `${name}, ${what}: Auflösung fiel von ${before.ratio.toFixed(2)} auf ${low} Pixel je Punkt`); assert.equal(n.canvas, before.canvas, what); assert.equal(n.tier, before.tier, what); seen.push(what); };
+  for (const k of PANELS) { await p.evaluate((k) => window.__app.emit('panel', k), k); await until(p, (k) => !!document.querySelector(`[data-panel="${k}"]`), k, 10_000); await jam(p, ...(k === 'inventory' ? LONG : [3, 130])); await shut(k); await jam(p, 2, 130); await check(k); }
+  for (const k of TALKS) {
+    await p.evaluate((k) => window.__app.emit('dialog', { id: 'probe', kind: k, title: 'Am Wegstein', speaker: 'Orsa', text: 'Der Mond steht still.', options: [{ id: 'a', label: 'Weiter' }] }), k); await until(p, () => !!document.querySelector('.dialog-veil'), null, 10_000); await jam(p, ...(k === 'talk' ? LONG : [3, 130]));
+    await p.evaluate(() => window.__app.emit('sim', { type: 'dialogClose', playerId: window.__app.session.localId, id: 'probe' })); assert.equal(await open(), false, k); await jam(p, 2, 130); await check(k);
+  }
+  await p.evaluate(() => window.__app.emit('panel', 'pause')); await wait(600); await p.evaluate(() => [...document.querySelectorAll('[data-panel="pause"] button')].find((b) => /verlassen|hauptmenü|aufgeben/i.test(b.textContent)).click()); await until(p, () => !!document.querySelector('.ask-veil'), null, 10_000); await jam(p, 3, 130); await shut('Rückfrage'); await check('Rückfrage');
+  await wait(6000); await check('danach'); s.ok(`${name}: ${before.ratio.toFixed(2)} Pixel je Punkt bei ${seen.length - 1} Fensterarten und danach`);
 }
 let code = 0, server = null, g = null;
 try {
@@ -41,6 +57,7 @@ try {
     await wait(4000); const menu = await now(p); assert.ok(menu.ratio >= 2, `Hauptmenü mit ${menu.ratio.toFixed(2)} Pixeln je Punkt`); s.ok(`Hauptmenü: ${menu.ratio.toFixed(2)} Pixel je Punkt`);
     await p.evaluate(() => { const a = window.__app; a.createCharacter('Nyxa', 'shade'); a.profile.story.unlockedRegions = ['woods']; a.startExpedition('woods', 'wanderer'); });
     await boon(p, () => p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), w = window.__app.session.world; offerBoons(w, w.players[0].id, { title: 'Der Kampf hallt nach' }); }), 'Allein');
+    await windows(p, 'Allein');
     await p.evaluate(() => window.__app.quitToTitle()); await wait(3000); assert.equal((await now(p)).ratio, menu.ratio); s.ok('Zurück im Hauptmenü: gleiche Schärfe'); await p.context().close();
   }
   if (only !== 'solo') {
@@ -50,7 +67,7 @@ try {
     await B.evaluate((c) => { window.__app.go('lobby'); window.__app.joinCoop(c); }, await A.evaluate(() => window.__app.lobby.code)); await until(A, () => window.__app.lobby.players.length === 2); await B.evaluate(() => window.__app.setReady(true)); await until(A, () => window.__app.lobby.players.every((q) => q.local || q.ready));
     await A.evaluate(() => window.__app.enterHub()); const both = (r) => window.__app.screen === 'game' && window.__app.session?.state.spec.regionId === r && window.__app.session.state.actors.filter((a) => a.kind === 'player').length === 2; for (const p of [A, B]) await until(p, both, 'hub');
     await until(A, () => window.__app.lobby.players.every((q) => q.inWorld)); await A.evaluate(() => window.__app.startExpedition('woods', 'wanderer')); for (const p of [A, B]) await until(p, both, 'woods'); await g.act({ do: 'calm' }); s.ok('Zu zweit im Wald');
-    await boon(A, () => g.act({ do: 'boon', name: 'Astra' }), 'Zu zweit'); await A.context().close(); await B.context().close();
+    await boon(A, () => g.act({ do: 'boon', name: 'Astra' }), 'Zu zweit'); await windows(A, 'Zu zweit'); await A.context().close(); await B.context().close();
   }
   assert.deepEqual(errors, []);
 } catch (e) { code = 1; console.error('✗ nach:', s.last, '\n', e.message, errors); } finally { if (log) writeFileSync(log, JSON.stringify(out)); await browser.close(); await server?.close(); await g?.close(); process.exit(code); }

@@ -4,6 +4,7 @@ import type { Actor, SimEvent } from '../contracts/sim';
 import { cuesFor } from './cues';
 import { DeckBus } from './decks';
 import { MANIFEST } from './manifest';
+import { MUSIC_TRIM } from './mix';
 import { PRIO, Player, type Cue } from './player';
 import { CORE, Preloader, RARE, bossSounds, kitSounds, regionSounds } from './preload';
 import { Speech } from './speech';
@@ -53,7 +54,7 @@ class AudioEngine implements AudioApi {
   }
   applySettings(s: SettingsSave) {
     this.s = s; if (!this.ctx) return; const v = s.volume, set = (g: GainNode, x: number) => g.gain.setTargetAtTime(x, this.ctx!.currentTime, 0.05), sq = (x: number) => x * x;
-    set(this.bus.master, s.muted ? 0 : sq(v.master)); set(this.bus.music, sq(v.music) * 0.7); set(this.bus.ambience, sq(v.sfx)); set(this.bus.sfx, sq(v.sfx)); set(this.bus.voice, sq(v.voice) * 1.2);
+    set(this.bus.master, s.muted ? 0 : sq(v.master)); set(this.bus.music, sq(v.music) * MUSIC_TRIM); set(this.bus.ambience, sq(v.sfx)); set(this.bus.sfx, sq(v.sfx)); set(this.bus.voice, sq(v.voice) * 1.2);
   }
 
   /** Sitzungswechsel erkennen; auch vor Ereignissen nötig, da diese im selben Bild vor update() eintreffen. */
