@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error reines JavaScript ohne Typen
-import worker from '../server/turn-worker.mjs';
+import worker from '../server/turn/worker.mjs';
 
 const SITE = 'https://nicoz536.github.io', env = { TURN_KEY_ID: 'kennung', TURN_KEY_TOKEN: 'geheim', ALLOWED_ORIGINS: `${SITE}, http://localhost:5173` };
 const ask = (origin: string | null = SITE, e: object = env, method = 'GET'): Promise<Response> => worker.fetch(new Request('https://ice.example/', { method, headers: origin ? { origin } : {} }), e);

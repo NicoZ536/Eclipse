@@ -36,7 +36,7 @@ Der öffentliche PeerJS-Dienst ist ein kostenloses Gemeinschaftsangebot ohne Ver
 | `TURN_URLS`, `TURN_SECRET` | coturn-Adressen und `static-auth-secret`; der Server gibt daraus sechs Stunden gültige Zugänge aus. Das Geheimnis bleibt auf dem Server. |
 
 ### TURN-Zugangsdienst (Cloudflare Worker)
-`server/turn-worker.mjs` gibt der eigenen Seite sechs Stunden gültige Relay-Zugänge und hält den dauerhaften Schlüssel geheim. Einstellungen des Workers: `TURN_KEY_ID`, `TURN_KEY_TOKEN` (als Geheimnis) und `ALLOWED_ORIGINS` (`https://nicoz536.github.io`). Geprüft mit nachgestellten Antworten (`tests/turn.worker.test.ts`), noch nicht gegen den echten Dienst; der Anschluss im Spiel folgt.
+`server/turn/worker.mjs` gibt der eigenen Seite sechs Stunden gültige Relay-Zugänge und hält den dauerhaften Schlüssel geheim. In Cloudflare unter Workers & Pages dieses Repository importieren, Root directory `/server/turn`, Name `eclipse-turn`, Build command leer, Deploy command `npx wrangler deploy`. Danach `TURN_KEY_ID` und `TURN_KEY_TOKEN` als Geheimnisse (Secret) hinterlegen; die erlaubte Seite steht in `server/turn/wrangler.jsonc`. Geprüft mit nachgestellten Antworten (`tests/turn.worker.test.ts`), noch nicht gegen den echten Dienst; der Anschluss im Spiel folgt.
 
 Zugangsdaten gehören nur in die Umgebungsvariablen des Servers, nie in dieses Repository.
 
