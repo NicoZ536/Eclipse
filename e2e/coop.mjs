@@ -4,12 +4,12 @@ import { createServer } from 'vite';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 const args = process.argv.slice(2), alt = args.includes('--peerserver'), shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null, PORT = 9411;
-const sig = alt ? spawn('npx', ['peerjs', '--port', String(PORT), '--path', '/'], { stdio: 'inherit' }) : spawn('node', ['server/signaling.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: 'inherit' });
+const sig = alt ? spawn('npx', ['peerjs', '--port', String(PORT), '--host', '127.0.0.1', '--path', '/'], { stdio: 'inherit' }) : spawn('node', ['server/signaling.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: 'inherit' });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const opts = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] };
 const browsers = [await chromium.launch(opts), await chromium.launch(opts)], errors = [];
 const mk = async (b, n, cls, q = '') => { const p = await b.newPage({ viewport: { width: 480, height: 270 } }); p.on('pageerror', (e) => errors.push(`${n}: ${e.message}`)); await p.goto(url + q); await p.waitForFunction(() => window.__app?.screen === 'title'); await p.evaluate(([name, c, port]) => { const a = window.__app; a.updateSettings((s) => { s.signalingUrl = `ws://127.0.0.1:${port}/peerjs`; s.quality = 'low'; }); a.createCharacter(name, c); }, [n, cls, PORT]); return p; };
-const until = (p, f, arg, ms = 40000) => p.waitForFunction(f, arg, { timeout: ms }); let step = ''; const ok = (s) => { step = s; console.log('✓', s); };
+const until = (p, f, arg, ms = 15000) => p.waitForFunction(f, arg, { timeout: ms }); let step = ''; const ok = (s) => { step = s; console.log('✓', s); };
 let code = 0;
 try {
   await new Promise((r) => setTimeout(r, 1500));
