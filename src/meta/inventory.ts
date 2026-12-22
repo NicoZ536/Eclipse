@@ -1,0 +1,68 @@
+/** Ausrüsten, Sperren, Zerlegen, Verkaufen. */
+import type { EquipSlot, Rarity, RegionId, ResourceId } from '../contracts/ids';
+import { EQUIP_SLOTS, EXPEDITION_REGIONS, REGION_RESOURCE } from '../contracts/ids';
+import type { CharacterSave, ItemInstance, MetaAction } from '../contracts/meta';
+import { rank } from '../data/items';
+import { type Cost, addCost, costText, count, done, fail, findItem, grant } from './common';
+import { itemScore } from './stats';
+
+export const INVENTORY_CAP = 120;
+export const slotsFor = (it: ItemInstance): EquipSlot[] => (it.slot === 'ring' ? ['ring1', 'ring2'] : [it.slot]);
+export const isEquipSlot = (s: unknown): s is EquipSlot => EQUIP_SLOTS.includes(s as EquipSlot);
+export const canEquip = (c: CharacterSave, it: ItemInstance): boolean => !it.classId || it.classId === c.classId;
+
+/** Zielslot beim Anlegen: Wunschslot, sonst freier Ringplatz, sonst der schwächere Ring. */
+export function targetSlot(c: CharacterSave, it: ItemInstance, wish?: EquipSlot): EquipSlot | null {
+  const s = slotsFor(it); if (wish) return s.includes(wish) ? wish : null;
+  const free = s.find((x) => !c.equipment[x]); if (free) return free;
+  return s.reduce((a, b) => (itemScore(c, c.equipment[b]!) < itemScore(c, c.equipment[a]!) ? b : a));
+}
+export const equip = (uid: string, slot?: EquipSlot): MetaAction => (_p, c) => {
+  const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden');
+  if (!canEquip(c, at.item)) return fail('Passt nicht zu deiner Klasse');
+  if (at.slot) { // Ringe zwischen den Händen tauschen
+    if (!slot || slot === at.slot) return fail('Bereits angelegt'); if (!slotsFor(at.item).includes(slot)) return fail('Falscher Platz');
+    const other = c.equipment[slot]; c.equipment[slot] = at.item; if (other) c.equipment[at.slot] = other; else delete c.equipment[at.slot]; return done();
+  }
+  const to = targetSlot(c, at.item, slot); if (!to) return fail('Falscher Platz');
+  const old = c.equipment[to]; at.item.isNew = false; c.equipment[to] = at.item;
+  if (old) c.inventory[at.index] = old; else c.inventory.splice(at.index, 1);
+  return done(`${at.item.name} angelegt`);
+};
+export const unequip = (slot: EquipSlot): MetaAction => (_p, c) => {
+  const it = c.equipment[slot]; if (!it) return fail('Platz ist leer'); if (c.inventory.length >= INVENTORY_CAP) return fail('Gepäck ist voll');
+  delete c.equipment[slot]; c.inventory.push(it); return done();
+};
+export const toggleLock = (uid: string): MetaAction => (_p, c) => { const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); at.item.locked = !at.item.locked; return done(at.item.locked ? 'Gesperrt' : 'Entsperrt'); };
+/** Entfernt die Neu-Markierung; `'*'` gilt für das ganze Gepäck. */
+export const markSeen = (uid: string): MetaAction => (_p, c) => {
+  if (uid === '*') { for (const i of c.inventory) i.isNew = false; return done(); }
+  const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); at.item.isNew = false; return done();
+};
+
+// ---------------------------------------------------------------- Werte
+const SELL: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 4, epic: 9, legendary: 22, mythic: 50 };
+const ESSENCE: Record<Rarity, number> = { common: 1, uncommon: 3, rare: 7, epic: 18, legendary: 45, mythic: 110 };
+const SHARDS: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 0, epic: 2, legendary: 8, mythic: 25 };
+export const sellValue = (it: ItemInstance): number => Math.round((4 + it.itemLevel * 0.9) * SELL[it.rarity] * (1 + it.upgrade * 0.1));
+/** Regionaler Rohstoff, der zu einem Gegenstandslevel gehört. */
+export function regionalFor(itemLevel: number): ResourceId { const i = Math.min(4, Math.max(0, Math.floor((itemLevel - 1) / 5))); return REGION_RESOURCE[EXPEDITION_REGIONS[i] as Exclude<RegionId, 'hub'>]; }
+export function salvageValue(it: ItemInstance): Cost {
+  const out: Cost = { essence: Math.round(ESSENCE[it.rarity] * (1 + it.itemLevel * 0.02) * (1 + it.upgrade * 0.15)) };
+  if (SHARDS[it.rarity]) out.shards = SHARDS[it.rarity]; if (rank(it.rarity) >= 2) out[regionalFor(it.itemLevel)] = rank(it.rarity) - 1; return out;
+}
+function take(c: CharacterSave, uids: string[]): { items: ItemInstance[]; error: string | null } {
+  const want = new Set(uids), found = c.inventory.filter((i) => want.has(i.uid)), items = found.filter((i) => !i.locked);
+  if (!items.length) return { items, error: found.length ? 'Gesperrte Gegenstände sind geschützt' : c && Object.values(c.equipment).some((i) => i && want.has(i.uid)) ? 'Lege den Gegenstand zuerst ab' : 'Gegenstand nicht gefunden' };
+  const gone = new Set(items); c.inventory = c.inventory.filter((i) => !gone.has(i)); return { items, error: null };
+}
+const pieces = (n: number) => (n === 1 ? '1 Gegenstand' : `${n} Gegenstände`);
+export const salvage = (uids: string[]): MetaAction => (p, c) => {
+  const { items, error } = take(c, uids); if (error) return fail(error);
+  const gain = items.reduce<Cost>((s, i) => addCost(s, salvageValue(i)), {}); grant(p, gain); count(p, 'salvaged', items.length);
+  return done(`${pieces(items.length)} zerlegt: ${costText(gain)}`);
+};
+export const sell = (uids: string[]): MetaAction => (p, c) => {
+  const { items, error } = take(c, uids); if (error) return fail(error);
+  const gold = items.reduce((s, i) => s + sellValue(i), 0); grant(p, { gold }); return done(`${pieces(items.length)} verkauft: ${costText({ gold })}`);
+};
