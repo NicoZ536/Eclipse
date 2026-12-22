@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';
 import type { AnimClip, Element } from '../src/contracts/ids';
-import type { Actor, Shape, SimEvent } from '../src/contracts/sim';
+import type { Actor, Shape, SimEvent, Zone } from '../src/contracts/sim';
 import type { GameSession } from '../src/contracts/app';
 import { createEventFx } from '../src/render/fx/events';
 import { ELEM, MATTER } from '../src/render/fx/palette';
@@ -12,6 +12,10 @@ import { SOLID, solidGeometry } from '../src/render/fx/solids';
 import type { FxKit } from '../src/render/fx/types';
 import { releaseOf, spot, type Place } from '../src/render/fx/zonesRelease';
 import { zoneLook } from '../src/render/fx/zonesLooks';
+import { isSafe } from '../src/render/fx/telegraphs';
+import { qualityFor } from '../src/render/quality';
+import { createFigure } from '../src/render/figures';
+import { IDLE_ACTOR } from '../src/render/figures/figure';
 import { getClip, snapU, type StyleId } from '../src/render/figures/anim/clips';
 import { C, newPose, sampleClip } from '../src/render/figures/anim/pose';
 
@@ -61,5 +65,22 @@ describe('Schwung der Helden', () => {
       for (let u = 0.8; u < 2.6; u += 0.01) { const s = v(u); if (s > best) { best = s; at = u; } } expect(at, `${style} ${name}`).toBeGreaterThan(0.88); expect(at, `${style} ${name}`).toBeLessThan(1.25);
       sampleClip(clip, 0.86, p); sampleClip(clip, 1.1, q); let way = 0; for (let i = 0; i < 6; i++) way += Math.abs(q[C.R + i]! - p[C.R + i]!); expect(way, `${style} ${name} Weg`).toBeGreaterThan(0.6);
     }
+  });
+});
+
+describe('Bild folgt der Simulation', () => {
+  it('im Bild des Treffers ist die Waffe unten, auch wenn der Trefferstopp sofort greift', () => {
+    for (const id of ['cursed_knight', 'colossus', 'lost'] as const) {
+      const a = { ...IDLE_ACTOR, kind: 'enemy', defId: id, stats: { maxHp: 100 }, hp: 100, statuses: [], anim: { clip: 'slam', t: 0, dur: 1, seq: 1 }, action: { id: 't', phase: 'windup', t: 0, windup: 0.6, active: 0.15, recover: 0.5, aim: 0, targetId: 0 } } as unknown as Actor, f = createFigure(a, qualityFor('medium')), v = new THREE.Vector3();
+      const tip = () => { f.root.updateMatrixWorld(true); return f.socket('weaponTip', v).y; }; f.update(a, 0.8, null); for (let i = 0; i < 35; i++) { a.anim.t += 1 / 60; f.update(a, 1 / 60, null); } const up = tip();
+      a.anim.t = 0.6; f.update(a, 0.001, null); expect(tip(), id).toBeLessThan(up * 0.7); f.dispose();
+    }
+  });
+  it('wer vor dem Helden auftaucht, bricht sichtbar aus dem Boden, ferne Gegner bleiben still', () => {
+    for (const [far, seen] of [[5, true], [60, false]] as const) { const r = recorder(); Object.assign(r.s!.state, { time: 9 }); r.actors[1]!.x = far; r.step(0.016); r.send({ type: 'spawn', actorId: 2, look: 'none' } as SimEvent); expect(r.log.some((q) => q.op === 'rise'), String(far)).toBe(seen); }
+  });
+  it('rettende Kreise gelten nie als Gefahr, das Echo des Wächters ist Stein und kein Wasser', () => {
+    const z = (l: string, team: string, tags: string[] = []) => ({ look: l, team, tags, element: 'spirit' }) as unknown as Zone; expect(isSafe(z('safe_bubble', 'heroes', ['bubble']))).toBe(true); expect(isSafe(z('tide_gap', 'heroes'))).toBe(true); expect(isSafe(z('eclipse_dark', 'foes', ['light']))).toBe(false); expect(isSafe(z('warding_banner', 'heroes'))).toBe(false);
+    expect(zoneLook({ look: 'echo_wave', element: 'shadow', tags: [], team: 'foes' } as never).ground).toBe('quake');
   });
 });
