@@ -16,15 +16,19 @@ export class ProgramKeeper {
   }
 }
 
+/** Alle Schatten teilen sich einen Stoff, und Three.js wählt dessen Fassung nur beim Wechsel der Netzart neu: Welche es ist, hinge davon ab, was gerade zuerst Schatten wirft. Beim Vorwärmen wählt darum jedes Netz seine eigene. */
+const fresh: THREE.Object3D['onBeforeShadow'] = (_r, _o, _c, _s, _g, depth) => { depth.needsUpdate = true; };
+/** Ein- und zweiseitiger Werfer als Vertreter für Türen, Truhen und Boden, die beim Laden noch fehlen können */
+const CASTERS = [THREE.FrontSide, THREE.DoubleSide].map((side) => { const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, fog: false, toneMapped: false })); m.castShadow = true; m.frustumCulled = false; return m; });
 /**
  * Zeichnet alles einmal in einen einzigen Bildpunkt, auch Unsichtbares, Leeres und außerhalb des Bildes Liegendes. Übersetzen allein genügt nicht: Den fertigen
  * Zeichenzustand legen Treiber (Metal, D3D) erst beim ersten Zeichnen an, und auch Puffer und Texturen gehen erst dann hinüber. So geschieht das beim Laden statt im Kampf.
  */
 export function warmDraw(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null) {
-  const undo: (() => void)[] = [];
+  const undo: (() => void)[] = []; for (const m of CASTERS) scene.add(m);
   scene.traverse((o) => {
     if ((o as THREE.Light).isLight) return; if (!o.visible) { o.visible = true; undo.push(() => { o.visible = false; }); }
-    const m = o as THREE.Mesh; if (!m.isMesh) return; if (m.frustumCulled) { m.frustumCulled = false; undo.push(() => { m.frustumCulled = true; }); }
+    const m = o as THREE.Mesh; if (!m.isMesh) return; if (m.castShadow) { const own = m.onBeforeShadow; m.onBeforeShadow = fresh; undo.push(() => { m.onBeforeShadow = own; }); } if (m.frustumCulled) { m.frustumCulled = false; undo.push(() => { m.frustumCulled = true; }); }
     const g = m.geometry as THREE.InstancedBufferGeometry, i = m as unknown as THREE.InstancedMesh, b = m as unknown as THREE.BatchedMesh;
     if (i.isInstancedMesh && i.count === 0 && i.instanceMatrix.count) { i.count = 1; undo.push(() => { i.count = 0; }); }
     if (g.isInstancedBufferGeometry && g.instanceCount === 0) { g.instanceCount = 1; undo.push(() => { g.instanceCount = 0; }); }
@@ -33,5 +37,5 @@ export function warmDraw(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE
   });
   const old = gl.getRenderTarget(); if (target) { target.scissor.set(0, 0, 1, 1); target.scissorTest = true; }
   try { gl.shadowMap.needsUpdate = true; gl.setRenderTarget(target); gl.render(scene, cam); }
-  finally { for (const f of undo.reverse()) f(); if (target) { target.scissor.set(0, 0, target.width, target.height); target.scissorTest = false; } gl.setRenderTarget(old); }
+  finally { for (const f of undo.reverse()) f(); for (const m of CASTERS) scene.remove(m); if (target) { target.scissor.set(0, 0, target.width, target.height); target.scissorTest = false; } gl.setRenderTarget(old); }
 }

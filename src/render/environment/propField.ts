@@ -3,6 +3,8 @@ import type { EnvCtx, EnvModule, Placed } from './types';
 import { findDef, propGeometry, propLod, propShadow } from '../props';
 
 const TILE = 8;
+/** Der Schattenstapel braucht nur Tiefe. Teilte er das Weltmaterial, zeichnete Three.js die niedrigen Modelle mit seiner Fassung ohne Normalen, ihre eigene bliebe übersetzt und unbenutzt. */
+const SHADOW_ONLY = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false, depthWrite: false, fog: false, toneMapped: false });
 interface Batch { mesh: THREE.BatchedMesh; tiles: Map<number, number[]>; on: Set<number> }
 
 /**
@@ -18,7 +20,7 @@ export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
   const build = (list: Placed[], geo: (p: Placed) => THREE.BufferGeometry, mode: 'low' | 'tall' | 'shadow') => {
     if (!list.length) return; const geos = new Map<THREE.BufferGeometry, number>(); let nv = 0, ni = 0;
     for (const p of list) { const g = geo(p); if (geos.has(g) || !g.index!.count) continue; geos.set(g, -1); nv += g.attributes.position!.count; ni += g.index!.count; } if (!geos.size) return;
-    const mat = ctx.material({ hole: mode === 'tall', side: THREE.DoubleSide }), mesh = new THREE.BatchedMesh(list.length, nv, ni, mat);
+    const mat = mode === 'shadow' ? SHADOW_ONLY : ctx.material({ hole: mode === 'tall', side: THREE.DoubleSide }), mesh = new THREE.BatchedMesh(list.length, nv, ni, mat);
     if (mode === 'shadow') mesh.onBeforeRender = () => { (mesh as unknown as { _multiDrawCount: number })._multiDrawCount = 0; }; // im Hauptbild leer, nur der Schattendurchgang füllt die Liste
     mesh.sortObjects = false; mesh.perObjectFrustumCulled = true; mesh.frustumCulled = false; mesh.castShadow = mode === 'shadow'; mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) geos.set(g, mesh.addGeometry(g));
     const tiles = new Map<number, number[]>();
