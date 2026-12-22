@@ -81,7 +81,12 @@ function repairSettings(raw: unknown): SettingsSave {
   const merge = (d: any, r: unknown): any => { if (!isObj(d)) return typeof r === typeof d && (typeof r !== 'number' || Number.isFinite(r)) ? r : d; const src = obj(r), out: Raw = { ...src }; for (const k in d) out[k] = merge(d[k], src[k]); return out; };
   const d = defaultSettings(), s = merge(d, raw) as SettingsSave; for (const k in s.volume) { const v = k as keyof SettingsSave['volume']; s.volume[v] = num(s.volume[v], 0, 1, d.volume[v] ?? 0.8); }
   s.quality = oneOf(s.quality, ['auto', 'low', 'medium', 'high'], 'auto'); s.targetMode = oneOf(s.targetMode, ['smart', 'nearest', 'facing', 'weakest', 'manual'], 'smart'); s.companion = oneOf(s.companion, COMPANION_IDS, d.companion);
-  s.shake = num(s.shake, 0, 2, 1); s.cameraZoom = num(s.cameraZoom, 0.3, 3, 1); s.touch.scale = num(s.touch.scale, 0.5, 2, 1); s.touch.opacity = num(s.touch.opacity, 0.1, 1, d.touch.opacity); return s;
+  s.shake = num(s.shake, 0, 2, 1); s.cameraZoom = num(s.cameraZoom, 0.3, 3, 1); s.touch.scale = num(s.touch.scale, 0.5, 2, 1); s.touch.opacity = num(s.touch.opacity, 0.1, 1, d.touch.opacity);
+  // Freiwillige Felder: gültig begrenzen, Ungültiges entfernen (dann greift der Standard der Oberfläche)
+  const optional = <T extends object, K extends keyof T>(o: T, k: K, fix: (v: unknown) => T[K] | undefined) => { if (o[k] === undefined) return; const v = fix(o[k]); if (v === undefined) delete o[k]; else o[k] = v; };
+  const limit = (lo: number, hi: number) => (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined), flag = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
+  optional(s, 'uiScale', limit(0.6, 1.8)); optional(s, 'seenHints', (v) => (Array.isArray(v) ? strings(v) : undefined)); for (const k of ['highContrast', 'toggleGuard', 'toggleSprint', 'hints'] as const) optional(s, k, flag);
+  optional(s.touch, 'offsetX', limit(-400, 400)); optional(s.touch, 'offsetY', limit(-400, 400)); optional(s.touch, 'attackHold', (v) => (v === 'heavy' || v === 'repeat' ? v : undefined)); return s;
 }
 
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */
