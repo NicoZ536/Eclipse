@@ -1,37 +1,45 @@
 import type { RegionId } from '../../contracts/ids';
 
-/** Farbwelt einer Region für Modelle, Boden und Licht. Reihenfolge der Bodenfarben entspricht GROUND. */
+/** Farbwelt einer Region für Modelle, Boden und Licht (docs/GRAFIKSTIL.md, Abschnitt 8). Reihenfolge der Bodenfarben entspricht GROUND. */
 export interface Theme {
   id: RegionId;
   stone: string; stoneLo: string; moss: string; mossAmt: number; wood: string; woodLo: string; bark: string; barkLo: string; leafA: string; leafB: string; leafLo: string;
-  metal: string; cloth: string; clothB: string; glow: string; warm: string; rock: string; rockLo: string; bone: string;
+  metal: string; cloth: string; clothB: string; /** kühle bzw. Haupt-Leuchtfarbe */ glow: string; /** warme Leuchtfarbe */ warm: string; rock: string; rockLo: string; bone: string;
   /** je Bodenart: dunkel, hell, Fuge/Zweitfarbe, Leuchten der Zweitfarbe */ ground: [string, string, string, number][];
-  sky: string; ambSky: string; ambGround: string; ambI: number; moon: string; moonI: number; fog: string; fogDeep: string; fogNear: number; fogFar: number; mist: number; wet: number; rim: string; heroGlow: string;
+  sky: string; ambSky: string; ambGround: string; ambI: number; /** Licht der verfinsterten Sonne */ moon: string; moonI: number; fog: string; fogDeep: string; fogNear: number; fogFar: number; mist: number; wet: number; rim: string; heroGlow: string;
   exposure: number; /** Farbkorrektur: Schatten-/Lichtertönung, Sättigung */ gradeLo: string; gradeHi: string; sat: number;
-  grass: number; grassCol: [string, string]; fern: number;
+  grass: number; grassCol: [string, string]; fern: number; /** Lichtsicheln unter Laub und Trümmern 0..1 */ sickles: number;
 }
-const G = (o: Partial<Record<number, [string, string, string, number?]>>, base: [string, string, string, number?][]): [string, string, string, number][] => base.map((b, i) => { const q = o[i] ?? b; return [q[0], q[1], q[2], q[3] ?? 0]; });
+type Row = [string, string, string, number?];
+const G = (o: Partial<Record<number, Row>>, base: Row[]): [string, string, string, number][] => base.map((b, i) => { const q = o[i] ?? b; return [q[0], q[1], q[2], q[3] ?? 0]; });
 //            grass                          path                            stone                           dirt                            shallow                         ash                             tile                            corrupted                             moss                           ember                                 wood
-const BASE: [string, string, string, number?][] = [['#16261c', '#4e7048', '#2c4a2c'], ['#2a251f', '#857660', '#a39a8a'], ['#33363f', '#878d99', '#26331f'], ['#241d18', '#665443', '#4a3b2f'], ['#1b2c30', '#5d7a78', '#93a39c'], ['#25211f', '#7b726b', '#4b413c'], ['#2f323c', '#8b8f9e', '#1c1f26'], ['#120c1a', '#44364f', '#a044ff', 0.9], ['#13241a', '#4c7248', '#6f8f52'], ['#120d0c', '#4a3630', '#ff7420', 1.4], ['#241911', '#80603f', '#0d0907']];
+const BASE: Row[] = [['#4a4c2c', '#9c9a68', '#5f6038'], ['#6a5a44', '#c2b08e', '#d4c6a6'], ['#625d4e', '#b8b09a', '#5a5c3c'], ['#574836', '#a89070', '#8a745a'], ['#4a5a58', '#92a29a', '#b0b4a4'], ['#5a5450', '#a49a90', '#7a7068'], ['#5e5864', '#bab0b0', '#4a4450'], ['#3a3044', '#82708c', '#b04bff', 0.9], ['#464c2a', '#94945c', '#aeac70'], ['#3a2e2a', '#7a6258', '#ff6a14', 1.4], ['#5a4430', '#a8845c', '#3a2a1c']];
 const base: Omit<Theme, 'id'> = {
-  stone: '#8a90a0', stoneLo: '#2b2e3a', moss: '#4c6b3a', mossAmt: 0.6, wood: '#7a5a3c', woodLo: '#2a1d14', bark: '#5c5148', barkLo: '#1d1917', leafA: '#2f5a44', leafB: '#6f9a5c', leafLo: '#0e1f1a',
-  metal: '#7f8794', cloth: '#4a3c78', clothB: '#8a2f3f', glow: '#58d6ff', warm: '#ff9a45', rock: '#737a86', rockLo: '#23262f', bone: '#cfc4a8', ground: G({}, BASE),
-  sky: '#0a1424', ambSky: '#9db2dc', ambGround: '#3c4640', ambI: 1.35, moon: '#d4e2ff', moonI: 2.9, fog: '#14263c', fogDeep: '#04070d', fogNear: 17, fogFar: 40, mist: 0.6, wet: 0, rim: '#4d7cc4', heroGlow: '#44506e', exposure: 1, gradeLo: '#0a1226', gradeHi: '#fff1dc', sat: 1.05,
-  grass: 1, grassCol: ['#12261c', '#5f8a52'], fern: 1,
+  stone: '#aaa290', stoneLo: '#4c4650', moss: '#74783e', mossAmt: 0.6, wood: '#8a6a48', woodLo: '#3a2a20', bark: '#7a6852', barkLo: '#342a2a', leafA: '#666c3a', leafB: '#94904e', leafLo: '#34381f',
+  metal: '#8c8a90', cloth: '#4a3a78', clothB: '#8a6a30', glow: '#44e6cf', warm: '#ffb04a', rock: '#8e8878', rockLo: '#3e3a42', bone: '#e4d8ba', ground: G({}, BASE),
+  sky: '#1d1928', ambSky: '#a59ad0', ambGround: '#6a5e6a', ambI: 1.0, moon: '#fff3e2', moonI: 3.0, fog: '#4a4258', fogDeep: '#1d1630', fogNear: 24, fogFar: 46, mist: 0, wet: 0, rim: '#ffd58a', heroGlow: '#5a5048', exposure: 1, gradeLo: '#160f24', gradeHi: '#fff4e0', sat: 1.02,
+  grass: 1, grassCol: ['#4a4e2a', '#a09c62'], fern: 1, sickles: 1,
 };
 export const THEMES: Record<RegionId, Theme> = {
+  /** Der flüsternde Wald: Oliv, Umbra, Knochengrau; türkise Pilze, Bernsteinlaternen */
   woods: { ...base, id: 'woods' },
-  hub: { ...base, id: 'hub', ambSky: '#94a4d0', ambGround: '#4c3f34', fog: '#121b34', fogDeep: '#04060d', mist: 0.35, moonI: 2.2, warm: '#ff9440', glow: '#7fb4ff', grass: 0.8, grassCol: ['#16241a', '#6a8450'], rim: '#54699f', gradeHi: '#ffe6c4' },
-  valtheris: { ...base, id: 'valtheris', stone: '#9a93a8', stoneLo: '#2c2638', moss: '#5a5a48', mossAmt: 0.35, bark: '#5a4e56', leafA: '#4a4a5c', leafB: '#8a7f8f', leafLo: '#1a1622', cloth: '#5b2f8a', glow: '#b06bff', rock: '#7d7488', rockLo: '#26202f',
-    ground: G({ 0: ['#201f26', '#66645c', '#3e4236'], 1: ['#2c2831', '#857b88', '#a79fae'], 2: ['#36323f', '#9a92a4', '#2a2832'], 6: ['#35303f', '#a49aae', '#1e1a28'], 8: ['#26282a', '#6c7058', '#8a8a62'] }, BASE),
-    sky: '#120e22', ambSky: '#aaa2d4', ambGround: '#443e4c', moon: '#e2daff', moonI: 2.8, fog: '#261f42', fogDeep: '#07050f', mist: 0.45, rim: '#7f63c9', heroGlow: '#4e4870', gradeLo: '#170c30', grass: 0.45, grassCol: ['#25222a', '#8a8470'], fern: 0.3 },
-  sanctum: { ...base, id: 'sanctum', stone: '#7f9c9c', stoneLo: '#1c3338', moss: '#3f7a62', mossAmt: 0.75, bark: '#4a5a58', leafA: '#1f6a62', leafB: '#5fb59a', leafLo: '#08201f', cloth: '#1d6a74', glow: '#35f0c8', rock: '#5f7a7c', rockLo: '#16292d',
-    ground: G({ 0: ['#0f2624', '#3f7060', '#2a5a4a'], 1: ['#22302f', '#6f8782', '#9ab0a6'], 2: ['#223438', '#76908f', '#1b4238'], 6: ['#20343a', '#7fa09e', '#12363a'], 4: ['#12343a', '#4f8f8c', '#8ac0b0'], 8: ['#0f2c24', '#4a8a66', '#6fc090'] }, BASE),
-    sky: '#04161c', ambSky: '#86bcc4', ambGround: '#2a4744', moon: '#ccf4ee', moonI: 2.3, fog: '#0c3038', fogDeep: '#010a0d', mist: 0.6, wet: 0.8, rim: '#38b0a8', heroGlow: '#3a5c60', gradeLo: '#04202a', grass: 0.35, grassCol: ['#0c2622', '#4f9a7c'], fern: 0.5 },
-  ashlands: { ...base, id: 'ashlands', stone: '#74645f', stoneLo: '#241a19', moss: '#6e655f', mossAmt: 0.5, bark: '#2e2624', barkLo: '#0c0908', leafA: '#4a2f28', leafB: '#7a4a34', leafLo: '#160d0b', cloth: '#7a2418', glow: '#ff6a2a', rock: '#574a48', rockLo: '#170f0f', metal: '#6f625c',
-    ground: G({ 0: ['#241a17', '#665048', '#4a3a34'], 1: ['#2a211f', '#7f6c64', '#9a8a80'], 2: ['#2a2322', '#7c6d69', '#1a1210'], 3: ['#231815', '#614a40', '#3e2e28'], 6: ['#2b2322', '#85736c', '#160e0c'], 8: ['#2a211d', '#6c5a4c', '#5a4a3e'] }, BASE),
-    sky: '#1c0b0a', ambSky: '#c49a8e', ambGround: '#54301f', ambI: 1.2, moon: '#ffdcc4', moonI: 2.1, fog: '#3a1812', fogDeep: '#2a0a04', mist: 0.4, rim: '#c4613a', heroGlow: '#64483c', gradeLo: '#260808', gradeHi: '#ffe2c0', sat: 1.08, grass: 0.12, grassCol: ['#1c1412', '#6a5044'], fern: 0 },
-  citadel: { ...base, id: 'citadel', stone: '#6f6690', stoneLo: '#191230', moss: '#4a3a7a', mossAmt: 0.3, bark: '#3f3458', barkLo: '#110b1e', leafA: '#4a2f8a', leafB: '#8a5ac8', leafLo: '#140a26', cloth: '#5a1f8f', glow: '#c04bff', rock: '#544a72', rockLo: '#140e24', metal: '#7a6fa0',
-    ground: G({ 0: ['#1a1430', '#52467a', '#3a2a66'], 1: ['#221b36', '#6e6390', '#8f82b4'], 2: ['#231c3a', '#7a6fa0', '#120c22'], 3: ['#1c1530', '#55487a', '#2f2450'], 6: ['#211a38', '#857ab0', '#4a1f80', 0.25], 8: ['#1c1636', '#5a4a8a', '#7a5ac0'] }, BASE),
-    sky: '#0b0616', ambSky: '#a48edc', ambGround: '#402a5c', ambI: 1.3, moon: '#e4ccff', moonI: 2.3, fog: '#22103f', fogDeep: '#0c0420', mist: 0.4, rim: '#9a50e8', heroGlow: '#4c3f74', gradeLo: '#160630', grass: 0.1, grassCol: ['#1a1230', '#7a58b8'], fern: 0 },
+  /** „Letztes Licht": warmes Pflaster, violetter Abend; Feuer und Laternen */
+  hub: { ...base, id: 'hub', stone: '#b0967a', stoneLo: '#54444e', ambSky: '#a48ad8', ambGround: '#7a5a5a', ambI: 0.95, moon: '#ffe4c6', moonI: 2.6, fog: '#4c3c5e', fogDeep: '#1f1532', warm: '#ff9a3c', glow: '#8fa8ff', grass: 0.7, grassCol: ['#50502e', '#a89c62'], sickles: 0.5,
+    ground: G({ 0: ['#56502f', '#a8986a', '#6a6038'], 1: ['#745c46', '#cdb18c', '#dcc8a4'], 2: ['#70594a', '#ceb090', '#6a5a40'], 6: ['#6c5650', '#ccae92', '#584650'] }, BASE) },
+  /** Reich der Finsternis: Knochen, Schiefer, Altgold, Weinrot; Koronagold und Violett */
+  valtheris: { ...base, id: 'valtheris', stone: '#9a94a0', stoneLo: '#443c4c', moss: '#8a7c58', mossAmt: 0.25, bark: '#6c6060', barkLo: '#2e262c', leafA: '#6e6450', leafB: '#9a8a68', leafLo: '#3a3230', metal: '#a08a54', cloth: '#6a2440', clothB: '#a8863c', glow: '#a05cff', warm: '#ffd58a', rock: '#7e7884', rockLo: '#38323e',
+    ground: G({ 0: ['#524c48', '#a0968a', '#6a6050'], 1: ['#645a56', '#bcb0a0', '#d0c4ac'], 2: ['#565260', '#aaa4ac', '#5a5460'], 6: ['#5c5460', '#beb4ae', '#4a4254'], 8: ['#545040', '#9c9474', '#b0a684'] }, BASE),
+    ambSky: '#a090d0', ambGround: '#645868', moon: '#ffe6c0', fog: '#443a56', fogDeep: '#1a1230', grass: 0.35, grassCol: ['#565040', '#aa9c78'], fern: 0.2, sickles: 0.35 },
+  /** Das versunkene Königreich: Kalkgrau, Petrol, Grünspan, Koralle; Meerblau und Messinglampen */
+  sanctum: { ...base, id: 'sanctum', stone: '#aeaca0', stoneLo: '#3e5058', moss: '#5e9a84', mossAmt: 0.7, bark: '#6a7470', leafA: '#3e7a70', leafB: '#7aaa92', leafLo: '#1e4444', metal: '#a88c50', cloth: '#1e5a6a', clothB: '#c8806c', glow: '#3fa4ff', warm: '#ffc060', rock: '#7e8c8a', rockLo: '#30424a',
+    ground: G({ 0: ['#3c5850', '#8aa694', '#527a6a'], 1: ['#5a645e', '#b2b4a4', '#c6c6b2'], 2: ['#4e5e5e', '#a8b0a4', '#3e7066'], 6: ['#506064', '#b2b6aa', '#3a6a6c'], 4: ['#3a5c62', '#86a8a4', '#a6bcae'], 8: ['#34584e', '#80a890', '#98bca0'] }, BASE),
+    ambSky: '#8aa8d0', ambGround: '#4a6468', moon: '#f4eed4', moonI: 2.8, fog: '#2e4a58', fogDeep: '#0f2434', wet: 0.8, grass: 0.35, grassCol: ['#34584e', '#8ab49a'], fern: 0.4, sickles: 0.5 },
+  /** Aschelande: Aschgrau, Basalt, Ziegel, Ocker; Glutorange */
+  ashlands: { ...base, id: 'ashlands', stone: '#968a82', stoneLo: '#3a302e', moss: '#a49a90', mossAmt: 0.45, wood: '#6e5a4c', bark: '#544a46', barkLo: '#221c1c', leafA: '#7a5a3e', leafB: '#a87c4a', leafLo: '#3e2c22', cloth: '#7a4a2c', clothB: '#a8803c', glow: '#ff8a2a', warm: '#ff6a14', rock: '#6e6460', rockLo: '#2c2526', metal: '#8a7c70',
+    ground: G({ 0: ['#544a44', '#a2968a', '#726860'], 1: ['#665648', '#b8a288', '#c8b49a'], 2: ['#524845', '#a8998e', '#3e3432'], 3: ['#5a4434', '#a88a68', '#84684c'], 6: ['#584a46', '#b0a094', '#3a302e'], 8: ['#5e5240', '#a89672', '#b8a680'] }, BASE),
+    ambSky: '#a890b8', ambGround: '#785046', moon: '#ffe0bc', moonI: 2.8, fog: '#54403f', fogDeep: '#3a1c14', grass: 0.12, grassCol: ['#5a4c40', '#ae9a80'], fern: 0, sickles: 0.15 },
+  /** Der Abgrund: Violettgrau, bleicher Palaststein; Gold strahlt von unten, Magenta in Rissen */
+  citadel: { ...base, id: 'citadel', stone: '#b4aaa6', stoneLo: '#4c4262', moss: '#8a7ca0', mossAmt: 0.25, wood: '#6a5a6c', bark: '#5e5470', barkLo: '#2a2238', leafA: '#6e5a8c', leafB: '#9c86b4', leafLo: '#382c50', cloth: '#4a2a78', clothB: '#b0904a', glow: '#e04bd0', warm: '#ffd58a', rock: '#7c728e', rockLo: '#362e48', metal: '#a8925c',
+    ground: G({ 0: ['#4e4660', '#988eaa', '#6a5e80'], 1: ['#5e566a', '#b2a8b4', '#c8bcc0'], 2: ['#564e68', '#aea4b2', '#403654'], 3: ['#4c4458', '#968aa0', '#6e6280'], 6: ['#5a5068', '#c2b6b4', '#463a5c'], 7: ['#342a44', '#7a6a90', '#e04bd0', 1], 8: ['#4c4460', '#988cac', '#aa9cba'] }, BASE),
+    ambSky: '#a08cdc', ambGround: '#8a6e62', ambI: 1.1, moon: '#ffe8c4', moonI: 2.7, fog: '#40345c', fogDeep: '#2a1a3e', grass: 0.08, grassCol: ['#4c4262', '#a294b8'], fern: 0, sickles: 0 },
 };

@@ -13,7 +13,7 @@ export interface Paint {
 const tmp = new THREE.Color();
 const hsl = { h: 0, s: 0, l: 0 };
 /** Handkolorierung: Farbton bleibt, Helligkeit wandert Richtung Papier, Sättigung sinkt. Dunkelheit liefert die Schraffur. */
-export function washColor(h: string, vivid = false): [number, number, number] { tmp.set(h).getHSL(hsl, THREE.SRGBColorSpace); if (vivid) tmp.setHSL(hsl.h, Math.min(0.7, hsl.s * 0.9), 0.36 + hsl.l * 0.46, THREE.SRGBColorSpace); else tmp.setHSL(hsl.h, Math.min(0.34, hsl.s * 0.46), 0.5 + hsl.l * 0.42, THREE.SRGBColorSpace); return [tmp.r, tmp.g, tmp.b]; }
+export function washColor(h: string, vivid = false): [number, number, number] { tmp.set(h).getHSL(hsl, THREE.SRGBColorSpace); if (vivid) tmp.setHSL(hsl.h, Math.min(0.7, hsl.s * 0.9), 0.36 + hsl.l * 0.46, THREE.SRGBColorSpace); else tmp.setHSL(hsl.h, Math.min(0.22, hsl.s * 0.52), 0.46 + hsl.l * 0.42, THREE.SRGBColorSpace); return [tmp.r, tmp.g, tmp.b]; }
 const lumOf = (h: string) => { tmp.set(h).getHSL(hsl, THREE.SRGBColorSpace); return hsl.l; };
 type RGB = [number, number, number];
 const cache = new Map<string, RGB>(), raw = new Map<string, RGB>(); const L = (h: string, vivid = false) => { const k = vivid ? h + '!' : h; let c = cache.get(k); if (!c) cache.set(k, (c = washColor(h, vivid))); return c; }, R = (h: string) => { let c = raw.get(h); if (!c) { tmp.set(h); raw.set(h, (c = [tmp.r, tmp.g, tmp.b])); } return c; };

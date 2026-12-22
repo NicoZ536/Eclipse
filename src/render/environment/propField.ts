@@ -3,15 +3,15 @@ import type { EnvCtx, EnvModule, Placed } from './types';
 import { findDef, propGeometry } from '../props';
 
 const TILE = 8;
-/** Zeichnet alle statischen Modelle in zwei Stapeln (niedrig / hoch mit Ausblendung). Sichtbarkeit je 8-m-Kachel, darin je Objekt. */
+/** Zeichnet alle statischen Modelle in zwei Stapeln (niedrig / hoch mit Rückzug vor dem Helden). Sichtbarkeit je 8-m-Kachel, darin je Objekt. */
 export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
-  const batches: { mesh: THREE.BatchedMesh; tiles: Map<number, number[]>; on: Set<number> }[] = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
+  const batches: { mesh: THREE.BatchedMesh; tiles: Map<number, number[]>; on: Set<number> }[] = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), H = new THREE.Vector4();
   for (const tall of [false, true]) {
     const list = items.filter((p) => { const d = findDef(p.kind); return !!d && !!d.tall === tall; }); if (!list.length) continue;
     const geos = new Map<THREE.BufferGeometry, number>(); let nv = 0, ni = 0; const gl = list.map((p) => { const g = propGeometry(p.kind, p.variant, ctx.theme); if (!geos.has(g)) { geos.set(g, -1); nv += g.attributes.position!.count; ni += g.index!.count; } return g; });
     const mesh = new THREE.BatchedMesh(list.length, nv, ni, ctx.material({ hole: tall, side: THREE.DoubleSide })); mesh.sortObjects = false; mesh.perObjectFrustumCulled = true; mesh.frustumCulled = false; mesh.castShadow = ctx.q.shadows; mesh.receiveShadow = true;
     for (const g of geos.keys()) geos.set(g, mesh.addGeometry(g)); const tiles = new Map<number, number[]>();
-    list.forEach((p, i) => { const id = mesh.addInstance(geos.get(gl[i]!)!), s = p.scale ?? 1; Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, p.sy ?? s, s))); mesh.setVisibleAt(id, false); const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256; let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id); });
+    list.forEach((p, i) => { const id = mesh.addInstance(geos.get(gl[i]!)!), s = p.scale ?? 1; Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, p.sy ?? s, s))); if (tall) { const b = gl[i]!.boundingBox!, sy = p.sy ?? s; mesh.setColorAt(id, H.set(b.max.y * sy, Math.min(2.6, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) * 0.3 * s), 0, 1)); } mesh.setVisibleAt(id, false); const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256; let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id); });
     ctx.root.add(mesh); batches.push({ mesh, tiles, on: new Set() });
   }
   let fx = 1e9, fz = 1e9; const R = ctx.q.viewDistance * 0.62;

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 
 /** Für alle Materialien gemeinsam; zur Laufzeit änderbar (Region, Qualität, Finsternis). */
 export const engraveUniforms = {
-  /** Tuschefarbe */ uInk: { value: new THREE.Color('#0b0d1c') },
+  /** Tuschefarbe */ uInk: { value: new THREE.Color('#160f24') },
   /** Papier-/Lichttönung */ uPaper: { value: new THREE.Color('#f1e6cf') },
   /** Linienabstand in physischen Pixeln (mit Pixelverhältnis setzen: ~4.5 × dpr) */ uLinePx: { value: 5 },
   /** 0 = flächig koloriert, 1 = voll schraffiert */ uHatch: { value: 1 },
@@ -25,15 +25,24 @@ export interface EngraveOptions {
 
 /** Linienfunktionen für eigene Shader; braucht die Uniforms uLinePx. */
 export const ENGRAVE_GLSL = /* glsl */ `
-// Eine Linienschar. width 0..1 = Anteil Tusche; liefert Deckung 0..1.
+// Eine Linienschar. width 0..1 = Anteil Tusche; liefert Deckung 0..1. Gerade Linien bleiben beim Oktavwechsel liegen und
+// schwellen auf doppelte Breite, ungerade dünnen aus: Lage und Gesamtdeckung sind über den Zoom hinweg stetig.
 float engLines(float c, float width) {
   if (width <= 0.0) return 0.0;
-  float lod = log2(max(fwidth(c), 1e-6) * uLinePx), fl = floor(lod), t = lod - fl;
-  float u = c * exp2(-fl), id = floor(u), d = abs(fract(u) - 0.5) * 2.0;
-  float odd = step(0.5, fract(id * 0.5) * 2.0 - 0.0001);
-  float w = width * mix(1.0, 1.0 - t, odd) * mix(1.0, 1.18, t * (1.0 - odd));
-  float aa = fwidth(u) * 2.0 + 0.02;
-  return (1.0 - smoothstep(w - aa, w + aa, d)) * smoothstep(0.0, 0.12, w);
+  float fw = max(fwidth(c), 1e-6), lod = log2(fw * uLinePx), fl = floor(lod), t = lod - fl, k = exp2(-fl);
+  float u = c * k, aa = fw * k * 0.8 + 0.01;
+  float even = abs(fract(u * 0.5 + 0.5) - 0.5) * 2.0, odd = 1.0 - even;
+  float we = 0.5 * width * (1.0 + t), wo = 0.5 * width * (1.0 - t);
+  float ink = max(1.0 - smoothstep(we - aa, we + aa, even), (1.0 - smoothstep(wo - aa, wo + aa, odd)) * smoothstep(0.0, 0.08, wo));
+  return ink * smoothstep(0.0, 0.12, width);
+}
+// Punktierung (Stein, Moos, Laub): Schnittpunkte zweier Linienscharen.
+float engDots(vec3 p, vec3 n, float tone) {
+  p += 0.05 * sin(p.yzx * 4.1 + 0.7) + 0.02 * sin(p.zxy * 13.0);
+  bool flat_ = abs(n.y) > 0.72;
+  vec3 a = flat_ ? vec3(0.8244, 0.1206, 0.5529) : vec3(0.4983, 0.8305, 0.2491), b = flat_ ? vec3(-0.4989, 0.1197, 0.8584) : vec3(0.5872, -0.6992, -0.4078);
+  float w = clamp((1.0 - tone) * 1.05 - 0.06, 0.0, 0.92);
+  return min(engLines(dot(p, a), w), engLines(dot(p, b), w));
 }
 // Schraffur an Punkt p (Ruhe- oder Weltlage) mit Normale n; a0 = Vorzugsrichtung (0 = nach Lage der Fläche).
 float engHatchAt(vec3 p, vec3 n, vec3 a0, float tone) {
@@ -120,7 +129,7 @@ export function addOutlineNormals(g: THREE.BufferGeometry): THREE.BufferGeometry
 }
 /** Tuscherand als umgestülpte Hülle mit konstanter Bildschirmbreite. Dasselbe Skelett/dieselbe Geometrie als zweites Mesh rendern. */
 export function outlineMaterial(color?: THREE.ColorRepresentation, scale = 1): THREE.MeshBasicMaterial {
-  const m = new THREE.MeshBasicMaterial({ color: color ?? 0x07080f, side: THREE.BackSide });
+  const m = new THREE.MeshBasicMaterial({ color: color ?? 0x160f24, side: THREE.BackSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution });
     // Die Hüllnormale läuft durch Skelett und Instanzmatrix, indem sie `objectNormal` ersetzt.

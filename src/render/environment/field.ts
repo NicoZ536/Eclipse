@@ -31,15 +31,17 @@ export function buildField(m: LevelMap): Field {
   const hc = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const s = sd[i]!, x = (i % w) + 0.5, z = ((i / w) | 0) + 0.5, f = near[i]!; if (s < -1.5) continue; const b = fbm2(x * 0.16, z * 0.16, 3, 5), t = Math.max(0, s);
-    hc[i] = f === SOLID.forest ? ss(0, 5, t) * (0.75 + b * 0.9) + ss(6, 16, t) * 1.2 : f === SOLID.cliff ? ss(0.1, 1.5, t) * (2.5 + b * 1.2) + ss(2.2, 4, t) * (1.8 + b) + ss(5, 8, t) * 2.4
+    hc[i] = f === SOLID.forest ? ss(0, 5, t) * (0.75 + b * 0.9) + ss(6, 16, t) * 1.2 : f === SOLID.cliff ? ss(1, 2.2, t) * (2.35 + b * 0.5) + ss(3.6, 5, t) * (1.9 + b * 0.6) + ss(7, 9, t) * 2.2
       : f === SOLID.void ? -ss(0.1, 2, t) * 7 - ss(1.2, 6, t) * 12 : f === SOLID.water ? -ss(-0.2, 2.6, t) * 1.7 : f === SOLID.lava ? -ss(-0.1, 1.6, t) * 1.3
         : f === SOLID.ruin ? ss(0, 2.5, t) * (0.5 + b * 0.7) + ss(3, 9, t) * (0.6 + b) : ss(1.2, 3, t) * (b * 0.5 - 0.1) - ss(4, 10, t) * 1.4;
   }
+  // Die Kamera steht fest im Südosten (+x+z): was vor der begehbaren Fläche liegt, darf sie nicht verdecken
+  for (let i = 0; i < n; i++) { if (hc[i]! < 0.4) continue; const x = i % w, z = (i / w) | 0; for (let d = 1; d <= 9; d++) { const X = Math.round(x - d * 0.707), Z = Math.round(z - d * 0.707); if (X < 0 || Z < 0) break; if (!m.solid[Z * w + X]) { hc[i] = Math.min(hc[i]!, 0.25 + Math.max(0, d - 0.6) * 0.95); break; } } }
   const H = blur(hc), at = (a: Float32Array, x: number, z: number) => { x = Math.min(w - 1.001, Math.max(0, x - 0.5)); z = Math.min(h - 1.001, Math.max(0, z - 0.5)); const X = x | 0, Z = z | 0, u = x - X, v = z - Z, i = Z * w + X; return (a[i]! * (1 - u) + a[i + 1]! * u) * (1 - v) + (a[i + w]! * (1 - u) + a[i + w + 1]! * u) * v; };
   const cell = (x: number, z: number) => Math.min(h - 1, Math.max(0, Math.floor(z))) * w + Math.min(w - 1, Math.max(0, Math.floor(x)));
   return { w, h, sd, kind, near, sdAt: (x, z) => at(sd, x, z), fillAt: (x, z) => near[cell(x, z)]!, solidAt: (x, z) => x < 0 || z < 0 || x >= w || z >= h || !!m.solid[cell(x, z)],
     heightAt(x, z) {
       const s = at(sd, x, z), f = near[cell(x, z)]!, flat = (noise2(x * 0.7, z * 0.7, 3) - 0.5) * 0.07 * ss(-1.9, -1.1, s); if (s < -0.6) return flat;
-      const k = ss(-0.5, 0.5, s); let y = at(H, x, z) * k + flat; if (f === SOLID.cliff || f === SOLID.void) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 1.5 * k * ss(0, 1.2, s); else y += (noise2(x * 1.1, z * 1.1, 8) - 0.5) * 0.25 * k; return y;
+      const k = ss(-0.5, 0.5, s); let y = at(H, x, z) * k + flat; if (f === SOLID.cliff) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 0.9 * k * ss(1.6, 3.4, s); else if (f === SOLID.void) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 1.5 * k * ss(0, 1.2, s); else y += (noise2(x * 1.1, z * 1.1, 8) - 0.5) * 0.25 * k; return y;
     } };
 }

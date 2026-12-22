@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { FxCtx } from './types';
+import { engraveUniforms } from '../style/engraving';
 
 /** Gemeinsame Uniforms der Effektnetze. uFxT = Effektzeit in Sekunden. */
 export interface FxUniforms { [k: string]: THREE.IUniform }
 export function fxUniforms(ctx: FxCtx, time: THREE.IUniform): FxUniforms {
-  return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon };
+  return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon, uInk: engraveUniforms.uInk };
 }
 
 /** Einheitlicher Ausgang: Tonemapping auf der unvermischten Farbe, danach Vormultiplikation. So stimmt es mit und ohne Nachbearbeitung. */
@@ -19,6 +20,14 @@ void fxOut(vec3 c, float a, float add){
 export const FX_PULL = /* glsl */`
 vec4 fxProject(vec4 mv, float pull){ vec4 g = projectionMatrix * mv; vec4 z = projectionMatrix * vec4(mv.xy, mv.z + pull, 1.); g.z = z.z / z.w * g.w; return g; }
 float fxHash(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
+`;
+/** Tuschelinie mit fester Kantenglättung: d = Abstand, w = halbe Breite (gleiche Einheit) */
+export const FX_LINE = /* glsl */`
+uniform float uFxT; uniform vec3 uInk;
+float fh(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
+float fn1(float x){ float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(fh(i), fh(i + 1.), f); }
+float ln(float d, float w){ float a = fwidth(d) * .75 + 1e-4; return 1. - smoothstep(w - a, w + a, abs(d)); }
+float inside(float d){ float a = fwidth(d) * .75 + 1e-4; return smoothstep(-a, a, d); }
 `;
 
 export function fxMaterial(u: FxUniforms, vertexShader: string, fragmentShader: string, o: Partial<THREE.ShaderMaterialParameters> = {}): THREE.ShaderMaterial {

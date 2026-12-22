@@ -4,6 +4,7 @@ import { noise3 } from '../core/noise';
 import type { Theme } from '../environment/theme';
 import { Geo, SURF, type Paint } from '../geo/Geo';
 import { blade, box, ico, Part, tube, type V3 } from '../geo/Part';
+import { capMarks, leafCap, shadeFrom } from './foliage';
 
 /** Werkzeugkasten eines Modellbauers: Geometrie, Farbwelt, Zufall. */
 export class Kit {
@@ -15,7 +16,7 @@ export class Kit {
   bark(o: Partial<Paint> = {}): Paint { return { c: this.t.bark, lo: this.t.barkLo, top: this.t.moss, topAmt: this.t.mossAmt * 0.6, vary: 0.2, edge: 0.55, surf: SURF.wood, ...o }; }
   metal(o: Partial<Paint> = {}): Paint { return { c: this.t.metal, lo: '#1d1f26', vary: 0.12, edge: 0.8, surf: SURF.metal, ...o }; }
   cloth(o: Partial<Paint> = {}): Paint { return { c: this.t.cloth, lo: '#120f1c', vary: 0.1, edge: 0.2, surf: SURF.cloth, vivid: true, ...o }; }
-  leaf(o: Partial<Paint> = {}): Paint { return { c: this.t.leafB, lo: this.t.leafLo, vary: 0.35, edge: 0, surf: SURF.leaf, noAo: true, gloss: 0.12, sway: 0.035, ...o }; }
+  leaf(o: Partial<Paint> = {}): Paint { return { c: this.t.leafB, lo: this.t.leafLo, vary: 0.16, edge: 0, surf: SURF.leaf, noAo: true, gloss: 0.05, sway: 0.035, ...o }; }
   glow(c = this.t.glow, k = 1, o: Partial<Paint> = {}): Paint { return { c, lo: c, vary: 0.1, edge: 0, glow: k, ...o }; }
   bone(o: Partial<Paint> = {}): Paint { return { c: this.t.bone, lo: '#4a4132', vary: 0.12, edge: 0.4, surf: SURF.stone, ...o }; }
   // ---- Bausteine
@@ -42,11 +43,18 @@ export class Kit {
     if (!depth) { o.tip?.([x, y, z], [dx, dy, dz], len); return; }
     for (let i = 0; i < o.split; i++) { const at = i ? path[Math.max(1, n - i)]! : path[n]!, a = this.rnd(0, 6.283) + i * 2.2, sp = this.rnd(0.55, 1); const d: V3 = [dx + Math.cos(a) * sp, dy * 0.7 + this.rnd(-0.1, 0.35), dz + Math.sin(a) * sp], l = Math.hypot(...d); this.branch(at, [d[0] / l, d[1] / l, d[2] / l], len * this.rnd(0.55, 0.75), radii[Math.max(1, n - i)]! * 0.72, depth - 1, k, o); }
   }
-  /** Blattbüschel: nach außen stehende Blätter auf einem Ellipsoid, dunkler Kern */
+  /** Wolkige Laubmasse aus n/4 Schuppen (≈ 45 Dreiecke je Schuppe), die in Reihen wie Schindeln überlappen: helle, gezackte Ränder über schraffierten Mulden. size = Länge der Randblätter. core füllt das Innere dunkel. */
   clump(x: number, y: number, z: number, rx: number, ry: number, n: number, size: number, k: Paint, core = true) {
-    if (core) this.g.add(ico(1, 1).rough(0.25, 1.5, this.r.int(0, 99)).scale(rx * 0.72, ry * 0.7, rx * 0.72).move(x, y, z), { ...k, c: k.lo ?? this.t.leafLo, lo: k.lo ?? this.t.leafLo, sway: 0, vary: 0.2 });
-    const p = new Part(); for (let i = 0; i < n; i++) { const u = 1 - (2 * i + 1) / n, a = i * 2.39996 + this.rnd(-0.3, 0.3), s = Math.sqrt(1 - u * u), l = size * this.rnd(0.7, 1.35); p.add(blade(l, l * 0.55, 0.9, 2, 0.35).rotX(Math.acos(Math.max(-1, Math.min(1, u))) + this.rnd(-0.1, 0.5)).rotY(a).move(x + Math.sin(a) * s * rx * 0.75, y + u * ry * 0.75, z + Math.cos(a) * s * rx * 0.75)); }
-    this.g.add(p, { y0: y - ry, y1: y + ry, ...k }); return this;
+    const m = Math.max(3, Math.round(n / 4)), a0 = this.rnd(0, 6.283), rn = () => this.r.next(), marks = new Part(), C: number[][] = [], tops = m > 9 ? 2 : 1, mid = Math.round((m - tops) * (m < 6 ? 1 : 0.42));
+    if (core) this.g.add(ico(1, 0).scale(rx * 0.66, ry * 0.62, rx * 0.66).move(x, y - ry * 0.15, z), { ...k, lo: '#000000', top: undefined, sway: 0, y0: y - ry, y1: y + ry * 5 });
+    for (let i = 0; i < m; i++) { const row = i < tops ? 0 : i < tops + mid ? 1 : 2, c = row === 0 ? tops : row === 1 ? mid : m - tops - mid, q = row === 0 ? i : row === 1 ? i - tops : i - tops - mid, a = a0 + row * 0.9 + (q / c) * 6.283 + this.rnd(-0.16, 0.16), u = [0.95, 0.42, -0.22][row]! + this.rnd(-0.08, 0.08), d = row ? [0, 0.56, 0.74][row]! * this.rnd(0.92, 1.12) : tops > 1 ? 0.26 : 0.05;
+      C.push([x + Math.sin(a) * d * rx, y + u * ry * 0.85, z + Math.cos(a) * d * rx, rx * [0.6, 0.52, 0.5][row]! * (m < 6 ? 1.2 : m > 9 ? 0.92 : 1.02) * this.rnd(0.9, 1.1), a, [0.12, 0.5, 0.72][row]! + this.rnd(-0.1, 0.1), row]); }
+    C.forEach(([X, Y, Z, r, a, th, row], i) => { const h = Math.min(r! * 0.62, ry * 0.62), teeth = 2 * Math.max(4, Math.min(7, Math.round((r! * 6.283) / (size * 1.45)))), i0 = this.g.tone.length, lit = [1.12, 1, 0.86][row!]!;
+      this.g.add(leafCap(r!, h, teeth, size * 0.85, this.r.int(0, 999)).rotX(th!).rotY(a!).move(X!, Y!, Z!), { top: this.t.leafB, topAmt: 0.22, smooth: true, ...k, vary: 0.05 });
+      // Mulden: was unter dem Rand einer höheren Schuppe liegt, wird dicht schraffiert
+      shadeFrom(this.g, i0, (px, py, pz) => { let o = 0; for (let j = 0; j < m; j++) { const c = C[j]!; if (j === i || c[1]! < Y! + 0.02) continue; const d = Math.hypot(px - c[0]!, pz - c[2]!) / c[3]!; if (py < c[1]! + 0.1) o = Math.max(o, Math.min(1, Math.max(0, (1.45 - d) * 2.2))); } return lit * (1 - 0.68 * o); });
+      if (row! < 2 || i % 2) marks.add(capMarks(r!, h, row ? 3 : 5, Math.min(0.17, size * 0.46), rn).rotX(th!).rotY(a!).move(X!, Y!, Z!)); });
+    this.g.add(marks, { c: '#0a0d1a', glow: 0.51, sway: k.sway, vary: 0, gloss: 0 }); return this;
   }
   /** Ranken, die an einer Fläche herabhängen */
   vine(x: number, y: number, z: number, len: number, k: Paint = this.leaf({ sway: 0 })) { const p = new Part(); for (let q = 0; q < len; q += 0.13) p.add(blade(0.16, 0.12, 1, 2).rotX(1.9).rotY(this.rnd(-1.2, 1.2)).move(x + Math.sin(q * 3) * 0.05, y - q, z)); this.g.add(p, k); return this; }

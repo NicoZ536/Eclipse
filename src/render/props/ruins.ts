@@ -1,1 +1,4 @@
-import { def, type Kit } from './kit';
+/** Ruinen und Bauwerke, nach Bauart aufgeteilt. */
+import './statues';
+import './masonry';
+import './strongholds';
