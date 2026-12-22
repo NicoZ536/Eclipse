@@ -18,6 +18,13 @@ function findOnset(b: AudioBuffer): number {
   for (let i = 0; i < n; i++) if (Math.abs(d[i]!) > 0.004) return Math.max(0, i / b.sampleRate - 0.002); return 0;
 }
 
+/** Hörbares Ende in s: ab hier bleibt alles 20 dB unter der Spitze. Nur für kurze Klänge, die auf einen Zeitpunkt zulaufen. */
+export function tail(b: AudioBuffer): number {
+  let t = ends.get(b); if (t !== undefined) return t; if (!b.length || !b.getChannelData) return b.duration || 0; const d = b.getChannelData(0); let peak = 0, i = d.length - 1;
+  for (let k = 0; k < d.length; k++) peak = Math.max(peak, Math.abs(d[k]!)); while (i > 0 && Math.abs(d[i]!) < peak * 0.1) i--; ends.set(b, (t = i / b.sampleRate)); return t;
+}
+const ends = new WeakMap<AudioBuffer, number>();
+
 /** Dekodiert mit einer eigenen Abtastrate: 24 statt 48 kHz halbiert den Speicher. Kann der Browser das nicht, gilt die Rate des Kontexts. */
 const decoders = new Map<number, BaseAudioContext | null>();
 function decoder(ctx: BaseAudioContext, rate: number | undefined): BaseAudioContext {
@@ -43,7 +50,7 @@ export class SoundCache {
     try {
       const r = await fetch(this.base + url); if (!r.ok) { forever = r.status < 500 && r.status !== 408 && r.status !== 429; throw new Error(String(r.status)); }
       const raw = await r.arrayBuffer(); forever = true; // ab hier liegt der Fehler an der Datei, nicht am Netz
-      const b = await decoder(this.ctx, rate).decodeAudioData(raw); this.retry.clear(url); starts.set(b, findOnset(b)); this.ready.set(url, b); this.bytes += bytesOf(b); this.trim();
+      const b = await decoder(this.ctx, rate).decodeAudioData(raw); this.retry.clear(url); starts.set(b, findOnset(b)); if (b.duration < 3) tail(b); /* jetzt, nicht erst im Kampf */ this.ready.set(url, b); this.bytes += bytesOf(b); this.trim();
       return b;
     } catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, forever); return null; }
   }

@@ -4,16 +4,18 @@ import { MANIFEST } from './manifest';
 import { Limits, SEND, infoOf, levelOf, limitsOf } from './mix';
 import type { Mixer } from './mixer';
 import { shadeOf, shaded } from './occlusion';
-import { onset } from './sounds';
+import { onset, tail as endOf } from './sounds';
 import { FAR_RANGE, RANGE, airHz, dbToGain, distanceGain, panOf, wetBoost } from './space';
 import { RECIPES, renderRecipe } from './synth';
 import { FADE, GROUP_OF, SLOTS, SLOTS_SMALL, admit, type Running } from './voices';
 
 export { PRIO, type Cue, type Point, type Prio } from './desk';
 /** Mono aus beiden Lautsprechern wäre 3 dB lauter als über den Panoramaregler. */ const CENTER = Math.SQRT1_2;
+/** Material liegt weiter außen */ const WIDE = 2.2, WIDE_MAX = 0.8;
+/** So weit darf Nachstimmen gehen */ const BEND = [0.6, 1.5] as const;
 /** Streuung je Anschlag */ const RATE = 0.04, LEVEL = 1.5;
 
-interface Voice extends Running { id?: string; src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; until: number }
+interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; until: number; id?: string; /** noch zu spielende Länge der Datei ab `since`, für `retime` */ rest: number; since: number; rate: number }
 /** Spielt kurze Klänge: räumlich zum Helden, mit festen Plätzen je Gruppe und Bündelung. */
 export class Player {
   readonly ear: Point = { x: 0, z: 0 }; /** weniger Plätze auf dem Handy */ small = false;
@@ -36,20 +38,25 @@ export class Player {
     const { ctx, mixer } = this, now = ctx.currentTime; if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') return false;
     let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, c.far ? FAR_RANGE : RANGE); if (near < 0.01) return false; }
     if (!this.limits.allow(c.limits ?? limitsOf(c.name), now)) return false;
-    const got = this.take(c.name, c.take) ?? (c.fallback ? this.take(c.fallback) : null); if (!got) return false;
+    const got = this.take(c.name, c.take) ?? (c.fallback ? this.take(c.fallback) : null); if (!got) return false; const { buffer } = got;
     const shade = this.blocked && c.at && !c.level && dist > 5 && shaded(c.bus) ? shadeOf(this.blocked(c.at)) : null, hz = Math.min(c.hz ?? 18000, c.level ? 18000 : airHz(dist), shade?.hz ?? 18000);
-    const tonal = !!infoOf(c.name).tone, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, start = now + (c.when ?? 0);
+    const tonal = !!infoOf(c.name).tone, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, rate = (c.rate ?? 1) * (tonal ? 1 : 1 + (Math.random() * 2 - 1) * RATE);
+    // `end`: rückwärts gerechnet, damit der Klang genau dort aufhört; fehlt Zeit, beginnt er mittendrin
+    const from = c.reverse ? 0 : onset(buffer), span = c.end === undefined ? 0 : (endOf(buffer) - from) / rate, late = c.end === undefined ? 0 : Math.max(0, span - c.end), start = now + (c.end === undefined ? c.when ?? 0 : Math.max(0, c.end - span)), offset = from + late * rate;
+    if (late > span * 0.8) return false; // nur noch ein Knacks
     this.sweep(now); const wish = { name: c.name, group: GROUP_OF[c.bus], prio: c.prio, vol, dist }, room = admit(this.voices, wish, this.small ? SLOTS_SMALL : SLOTS, now);
     if (room === false) return false; if (room !== true) this.cut(room, now);
 
-    const src = ctx.createBufferSource(), gain = ctx.createGain(), nodes: AudioNode[] = [gain], rate = (c.rate ?? 1) * (tonal ? 1 : 1 + (Math.random() * 2 - 1) * RATE), out = mixer.input(c.bus);
-    src.buffer = c.reverse ? this.backwards(got.buffer) : got.buffer; src.playbackRate.value = rate; let tail: AudioNode = gain; src.connect(gain); gain.gain.value = vol;
+    const src = ctx.createBufferSource(), gain = ctx.createGain(), nodes: AudioNode[] = [gain], out = mixer.input(c.bus), mono = buffer.numberOfChannels < 2;
+    src.buffer = c.reverse ? this.backwards(buffer) : buffer; src.playbackRate.value = rate; let tail: AudioNode = gain; src.connect(gain); gain.gain.value = vol; if (late > 0) { gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(vol, now + 0.008); }
     if (hz < 16000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; f.Q.value = 0; tail = tail.connect(f); nodes.push(f); }
     const wet = c.send ?? SEND[c.bus]; if (wet > 0) { const s = ctx.createGain(); s.gain.value = mixer.wet(wet, c.level ? 0 : wetBoost(dist)); tail.connect(s).connect(mixer.hall); nodes.push(s); }
-    if (c.at && got.buffer.numberOfChannels < 2) { const p = ctx.createStereoPanner(); p.pan.value = panOf(c.at, this.ear, this.yaw()); tail.connect(p).connect(out); nodes.push(p); }
-    else { const p = ctx.createGain(); p.gain.value = got.buffer.numberOfChannels < 2 ? CENTER : 1; tail.connect(p).connect(out); nodes.push(p); }
-    const v: Voice = { ...wish, id: c.id, start, src, gain, nodes, until: start + (got.buffer.duration || 0.5) / rate + 0.2 }; this.voices.push(v);
-    src.onended = () => this.drop(v); src.start(c.when ? start : 0, c.reverse ? 0 : onset(got.buffer)); return true;
+    if (c.at && mono) { const p = ctx.createStereoPanner(), x = panOf(c.at, this.ear, this.yaw()); p.pan.value = c.wide ? Math.max(-WIDE_MAX, Math.min(WIDE_MAX, x * WIDE)) : x; tail.connect(p).connect(out); nodes.push(p); }
+    else { const p = ctx.createGain(); p.gain.value = mono ? CENTER : 1; tail.connect(p).connect(out); nodes.push(p); }
+    const v: Voice = { ...wish, id: c.id, start, src, gain, nodes, until: start + ((buffer.duration || 0.5) - offset + from) / rate + 0.2, rest: (c.end === undefined ? buffer.duration : endOf(buffer)) - offset, since: start, rate }; this.voices.push(v);
+    src.onended = () => this.drop(v); src.start(start > now ? start : 0, offset);
+    if (c.len !== undefined && c.len < (buffer.duration - offset) / rate) { const end = start + Math.max(c.len, 2 * FADE); gain.gain.setValueAtTime(vol, end - FADE); gain.gain.linearRampToValueAtTime(0, end); src.stop(end + 0.005); }
+    return true;
   }
   private drop(v: Voice) { const i = this.voices.indexOf(v); if (i >= 0) this.voices.splice(i, 1); for (const n of v.nodes) n.disconnect(); }
   /** Sicherheitsnetz, falls onended ausbleibt */
@@ -64,6 +71,14 @@ export class Player {
   /** Gespiegelte Fassung, je Klang einmal gerechnet (höchstens rund 0,2 MiB) */ private turned = new WeakMap<AudioBuffer, AudioBuffer>();
   private backwards(b: AudioBuffer): AudioBuffer {
     let r = this.turned.get(b); if (r) return r; r = this.ctx.createBuffer(b.numberOfChannels, b.length, b.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) r.getChannelData(c).set(b.getChannelData(c)); for (let c = 0; c < b.numberOfChannels; c++) r.getChannelData(c).reverse(); this.turned.set(b, r); return r;
+  }
+  /** Laufendes mit dieser Kennung endet nun in `end` s: Die Rate gleicht den Unterschied aus. */
+  retime(id: string, end: number) {
+    const now = this.ctx.currentTime;
+    for (const v of this.voices) {
+      if (v.id !== id) continue; if (now > v.since) { v.rest -= (now - v.since) * v.rate; v.since = now; } const left = now + end - v.since; if (v.rest <= 0 || left <= 0.01) continue;
+      v.rate = Math.min(v.rate * BEND[1], Math.max(v.rate * BEND[0], v.rest / left)); v.src.playbackRate.setValueAtTime(v.rate, now); v.until = Math.max(v.until, now + end + 0.4);
+    }
   }
   /** Alles Laufende verstummt in `s` Sekunden, etwa beim Tod des Bosses. Schon Geplantes bleibt. */
   silence(s: number) { const now = this.ctx.currentTime; for (const v of this.voices) { if (v.start > now) continue; const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + s); v.src.stop(now + s + 0.005); } }

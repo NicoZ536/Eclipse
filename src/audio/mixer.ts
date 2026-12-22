@@ -49,13 +49,13 @@ export class Mixer {
     ducks.world.connect(behind); this.widen(ducks.ally, WIDE).connect(behind); const dim = g(); behind.connect(dim).connect(dark); this.dim = dim;
     this.hall = g(); this.hallReturn = g(); this.hallTrim = g(); const cut = ctx.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 200; cut.Q.value = -3;
     this.widen(this.hallReturn.connect(cut).connect(this.hallTrim).connect(ducks.hall), HALL_WIDE).connect(behind);
-    this.music = g(); this.music.connect(ducks.music).connect(slide.music).connect(dark); this.squeeze(rest, REST).connect(slide.master);
+    this.music = g(); this.notch = ctx.createBiquadFilter(); this.notch.type = 'peaking'; this.notch.frequency.value = 2000; this.notch.Q.value = 0.7; this.notch.gain.value = 0; this.music.connect(this.notch).connect(ducks.music).connect(slide.music).connect(dark); this.squeeze(rest, REST).connect(slide.master);
     // Stimme, Oberfläche, Akzente: weder verdichtet noch abgesenkt
     this.voice = g(); this.voice.connect(slide.voice).connect(slide.master); const ui = g(), score = g(); ui.connect(slide.ui).connect(slide.master); this.score = g(); score.connect(this.score).connect(slide.master);
     const shaper = ctx.createWaveShaper(); shaper.curve = clipCurve(); this.squeeze(slide.master, LIMIT).connect(g(1 / CLIP_RANGE)).connect(shaper).connect(out);
     this.inputs = { own: ducks.own, danger: ducks.danger, boss, foe: ducks.foe, ally: ducks.ally, world: ducks.world, ui, score };
   }
-  /** Eingang des gestreamten Weltgrunds */ readonly bed: AudioNode; private bedFilter: BiquadFilterNode; private hallBase = 1; private dark = -1;
+  /** Eingang des gestreamten Weltgrunds */ readonly bed: AudioNode; private bedFilter: BiquadFilterNode; private hallBase = 1; private dark = -1; private notch: BiquadFilterNode; private cleared = false;
   private dim: GainNode; private score: GainNode;
   input(b: BusName): AudioNode { return this.inputs[b]; }
   private squeeze(from: AudioNode, s: Squeeze): AudioNode {
@@ -78,6 +78,8 @@ export class Mixer {
     if (Math.abs(share - this.dark) < 0.01) return; this.dark = share; const t = this.ctx.currentTime, [clear, dark] = DUSK_HZ;
     this.bedFilter.frequency.setTargetAtTime(clear * (dark / clear) ** share, t, 0.5); this.hallTrim.gain.setTargetAtTime(this.hallBase * (1 + DUSK_HALL * share), t, 0.5);
   }
+  /** Spricht jemand, macht die Musik zwischen 1 und 4 kHz Platz. */
+  clear(on: boolean) { if (on === this.cleared) return; this.cleared = on; this.notch.gain.setTargetAtTime(on ? -4 : 0, this.ctx.currentTime, on ? 0.04 : 0.2); }
   setRoom(c: RoomClass) { this.lift = WET_LIFT[c] ?? 0; }
   /** Pegel am Hallzubringer: `send` aus der Tabelle, `boost` dB aus der Entfernung */
   wet(send: number, boost = 0) { return Math.min(WET_MAX, send * dbToGain(WET + boost + (send >= 0.9 ? this.lift : 0))); }

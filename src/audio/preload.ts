@@ -4,7 +4,7 @@ import { Abilities, Classes, Enemies, Regions } from '../sim/registry';
 import type { Bank } from './bank';
 import { FAMILIES, castSound } from './combatCues';
 import { MANIFEST, SOUNDS } from './manifest';
-import { KEY } from './music';
+import { BOSS_KEY, KEY } from './music';
 import { STEP_SOUNDS } from './steps';
 import { ARENA } from './worldCues';
 
@@ -31,11 +31,18 @@ export function foeSounds(id: RegionId): string[] {
   return [...fam.flatMap((f) => ['attack', 'hurt', 'death'].map((k) => `en_${f}_${k}`)), ...(Regions.find(id)?.enemies ?? []).flatMap((e) => attackSounds(e.id))];
 }
 /** Böden, Tore und Truhen eines Gebiets. Alle Böden: Fast jede Karte enthält fast alle, die Arena oft einen eigenen; zusammen 1,1 MiB. */
-export const placeSounds = (id: RegionId): string[] => [...STEP_SOUNDS, ...(id === 'hub' ? HUB : [`gate_${GATES[id]}_close`, `gate_${GATES[id]}_open`, 'chest', 'seal_break']), `ak_aufstieg_${KEY[id] ?? 'd'}`];
+export const placeSounds = (id: RegionId): string[] => [...STEP_SOUNDS, ...(id === 'hub' ? HUB : [`gate_${GATES[id]}_close`, `gate_${GATES[id]}_open`, 'chest', 'seal_break'])];
 export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id)];
 /** Alle Klänge eines Pakets, etwa `fam:lost` oder `klasse:shade`; Schleifen und Gestreamtes nur auf Wunsch */
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
-export const bossSounds = (id: BossId): string[] => [...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...EXTRA[id] ?? [], ...attackSounds(id), 'roar', ARENA[id], `ak_boss_tod_${id}`];
+export const bossSounds = (id: BossId): string[] => [...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...EXTRA[id] ?? [], ...attackSounds(id), 'roar', ARENA[id]];
+/** Akzente, die mitten in einem Bosskampf kommen können */ const ALWAYS = ['gefallen', 'aufgerichtet', 'aufstieg', 'segen'];
+/** … und im übrigen Lauf */ const RUN = ['geraeumt', 'welle', 'elite', 'hinterhalt', 'siegel', 'letztes_siegel'];
+/** Musikalische Akzente samt Puls und Ton. `boss`: sobald ein Siegel gebrochen ist; `fight`: er lebt und kämpft, dann braucht es die des Gebiets nicht. */
+export function scoreSounds(id: RegionId, boss: BossId | null = null, fight = false): string[] {
+  const key = KEY[id] ?? 'd', of = (l: string[], k: string) => l.map((x) => `ak_${x}_${k}`); if (id === 'hub') return [`ak_aufstieg_${key}`];
+  return [...(boss ? [...['auftritt', 'phase', 'tod'].flatMap((x) => (x === 'phase' ? [2, 3].map((n) => `ak_boss_phase_${boss}_${n}`) : [`ak_boss_${x}_${boss}`])), ...of(ALWAYS, BOSS_KEY[boss])] : []), ...of(ALWAYS, key), ...(fight ? [] : of([...RUN, 'puls', ...(boss ? ['ton'] : [])], key))];
+}
 /** Waffe und Fähigkeiten der eigenen Figur. Beim Koop-Gast fehlt setup (nicht übertragen); dort gelten alle freigeschalteten der Klasse. */
 export function kitSounds(a: Actor): string[] {
   const c = Classes.find(a.defId), w = a.setup?.weapon ?? a.look?.weapon;

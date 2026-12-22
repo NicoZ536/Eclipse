@@ -46,10 +46,10 @@ export class Loops {
   }
   private place(l: Loop, v: Live, now: number, quick: boolean) {
     const { cue } = l, d = this.dist(cue), shade = shadeOf(l.wall), set = (p: AudioParam, x: number, t = PICK / 2) => p.setTargetAtTime(x, now, t); set(v.gain.gain, v.base * dbToGain((cue.db ?? 0) + shade.db) * this.near(cue), quick ? CLEAR : FADE / 4); set(v.air.frequency, Math.min(airHz(d), shade.hz), quick ? CLEAR : PICK / 2);
-    set(v.wet.gain, this.mixer.wet(cue.send ?? Math.min(0.5, SEND[cue.bus]), wetBoost(d))); if (v.pan) set(v.pan.pan, panOf(cue.at!, this.ear, this.yaw()));
+    set(v.wet.gain, this.mixer.wet(cue.send ?? Math.min(0.5, SEND[cue.bus]), wetBoost(d))); if (cue.rate) set(v.src.playbackRate, cue.rate); if (v.pan) set(v.pan.pan, panOf(cue.at!, this.ear, this.yaw()));
   }
   private stop(l: Loop) {
-    const v = l.live!; l.live = null; const now = this.ctx.currentTime; v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0, now, FADE / 4); v.src.stop(now + FADE); v.src.onended = () => { v.air.disconnect(); v.wet.disconnect(); v.pan?.disconnect(); };
+    const v = l.live!, fade = l.cue.fade ?? FADE; l.live = null; const now = this.ctx.currentTime; v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0, now, fade / 4); v.src.stop(now + fade); v.src.onended = () => { v.air.disconnect(); v.wet.disconnect(); v.pan?.disconnect(); };
   }
   clear() { for (const l of this.all.values()) if (l.live) this.stop(l); this.all.clear(); }
 }

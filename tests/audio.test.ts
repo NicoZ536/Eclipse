@@ -152,8 +152,8 @@ describe('Sprache', () => {
     expect(files()).toEqual(['A.mp3', 'B.mp3']); expect(started.filter((s) => s.file !== 'synth').map((s) => s.src.stopped)).toEqual([true, false]);
   });
   it('meldet dem Mischer, wann gesprochen wird', async () => {
-    voiced('A'); const talk = vi.spyOn(Ducking.prototype, 'hold'), g = session(), a = createAudio(); await tap(a); await frames(a, g, 'game', 1); expect(talk).toHaveBeenLastCalledWith('speech', false);
-    a.handle(dialog('A'), g); await flush(); await frames(a, g, 'game', 1); expect(talk).toHaveBeenLastCalledWith('speech', true); a.handle({ type: 'dialogClose', playerId: 1, id: 'd' }, g); await frames(a, g, 'game', 1); expect(talk).toHaveBeenLastCalledWith('speech', false);
+    voiced('A'); const talk = vi.spyOn(Ducking.prototype, 'hold'), last = () => talk.mock.calls.filter((c) => c[0] === 'speech').at(-1)?.[1], g = session(), a = createAudio(); await tap(a); await frames(a, g, 'game', 1); expect(last()).toBe(false);
+    a.handle(dialog('A'), g); await flush(); await frames(a, g, 'game', 1); expect(last()).toBe(true); a.handle({ type: 'dialogClose', playerId: 1, id: 'd' }, g); await frames(a, g, 'game', 1); expect(last()).toBe(false);
   });
   it('hält höchstens sechs dekodierte Zeilen', async () => {
     const t = Array.from({ length: 7 }, (_, i) => `Z${i}`); voiced(...t); const g = session(), a = createAudio(); await tap(a); for (const x of t) { a.handle(dialog(x), g); await flush(); } expect(fetches).toHaveLength(7);

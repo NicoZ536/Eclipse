@@ -30,9 +30,12 @@ export interface Cue {
   /** genau diese Fassung statt einer zufälligen */ take?: number;
   /** Der Pegel gilt schon am Ohr: `at` bestimmt nur Richtung und Hall, weder Entfernung noch Wand dämpfen */ level?: 'ear';
   /** Tiefpass in Hz für diesen Anlass */ hz?: number; /** rückwärts abspielen */ reverse?: boolean;
+  /** In so vielen s ist der Klang zu Ende; reicht die Zeit nicht, beginnt er mittendrin. Ersetzt `when`. */ end?: number;
+  /** nach so vielen s ausgeblendet */ len?: number;
+  /** Material: weiter im Bild als der Rest */ wide?: boolean;
 }
 /** Eine Dauerquelle: in jedem Bild wünschen, solange sie klingen soll. */
-export interface LoopCue { name: string; bus: BusName; at?: Point; db?: number; /** Hörweite in m */ range?: number; send?: number; rate?: number }
+export interface LoopCue { name: string; bus: BusName; at?: Point; db?: number; /** Hörweite in m */ range?: number; send?: number; rate?: number; /** Ausblenden in s, sonst 0,6 */ fade?: number }
 
 /** Lage im laufenden Bild */
 export interface Scene {
@@ -40,12 +43,14 @@ export interface Scene {
   /** 0..1 Kampfintensität und Finsternis */ danger: number; eclipse: number;
   /** Uhr des AudioContext und Bildabstand in s */ now: number; dt: number;
   room: RoomClass; /** Index in map.rooms */ roomIndex: number; mood: WorldMood; phone: boolean;
+  /** Sekunden bis zum nächsten Schlag oder Takt der laufenden Musik; null ohne Takt */ beat?(bar?: boolean): number | null;
 }
 export interface Desk {
   play(c: Cue): void;
   /** `id` hält eine Quelle über die Bilder zusammen; wer im nächsten Bild fehlt, blendet aus */ loop(id: string, c: LoopCue): void;
   /** Liegt der Klang bereit? Wenn nicht, wird er vorgemerkt und geladen, sobald kein Kampf ist. Prüfstände dürfen es weglassen. */ ready?(name: string, take?: number): boolean;
   /** Bricht alles mit dieser Kennung ab, auch schon Geplantes */ stop(id: string, fade?: number): void;
+  /** Laufendes mit dieser Kennung endet nun in `end` s (Ausholen durch Unterkühlung verlängert) */ retime(id: string, end: number): void;
   readonly duck: Ducking;
 }
 /** Ein Teil der Klangregie. Alle Methoden laufen im Bildtakt: keine Zuteilungen in Schleifen, nichts dekodieren. */

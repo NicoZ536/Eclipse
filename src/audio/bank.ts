@@ -26,6 +26,8 @@ export class Bank {
   has(name: string) { const c = this.cache(name); return !!MANIFEST.sfx[name]?.some((f) => c.has(f)); }
   complete(name: string) { const c = this.cache(name); return MANIFEST.sfx[name]?.every((f) => c.has(f)) ?? true; }
   hasFile(name: string, file: string) { return this.cache(name).has(file); }
+  /** Dauer der ersten Fassung in s, sobald sie dekodiert ist */
+  duration(name: string): number | undefined { const f = MANIFEST.sfx[name]?.[0]; return f ? this.cache(name).get(f)?.duration : undefined; }
   /** Holt eine Fassung; ohne Angabe alle */
   async load(name: string, file?: string): Promise<void> {
     const c = this.cache(name), rate = infoOf(name).rate; await Promise.all((file ? [file] : MANIFEST.sfx[name] ?? []).map((f) => c.load(f, rate)));
