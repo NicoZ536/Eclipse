@@ -17,14 +17,18 @@ export interface Ring {
   /** Radiusfaktor je Winkel (0 = +x, π/2 = +z) */ f?: (a: number) => number; /** Verlauf 0..1, Standard Ringfortschritt */ v?: number;
 }
 
-const col = new THREE.Color(), col2 = new THREE.Color();
+const col = new THREE.Color();
 const fract = (x: number) => x - Math.floor(x);
 const h3 = (x: number, y: number, z: number) => fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
+const hi = (x: number, y: number, z: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** Farbtexte nur einmal umrechnen */
+const colors = new Map<string | number, THREE.Color>();
+const color = (c: string | number) => { let v = colors.get(c); if (!v) colors.set(c, (v = new THREE.Color(c))); return v; };
 /** weiches 3D-Rauschen 0..1 */
 export function noise3(x: number, y: number, z: number): number {
   const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z); let fx = x - ix, fy = y - iy, fz = z - iz;
   fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz); let s = 0;
-  for (let i = 0; i < 8; i++) { const a = i & 1, b = (i >> 1) & 1, c = i >> 2; s += h3(ix + a, iy + b, iz + c) * (a ? fx : 1 - fx) * (b ? fy : 1 - fy) * (c ? fz : 1 - fz); }
+  for (let i = 0; i < 8; i++) { const a = i & 1, b = (i >> 1) & 1, c = i >> 2; s += hi(ix + a, iy + b, iz + c) * (a ? fx : 1 - fx) * (b ? fy : 1 - fy) * (c ? fz : 1 - fz); }
   return s;
 }
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -87,7 +91,7 @@ export class Sculpt {
   /** Einzelner Vertex in lokalen Koordinaten; liefert den Index. */
   vert(p: V3, paint: Paint, skin: Skin, u = 0, v = 0, shade = 1): number {
     const w = this.tmp.set(p[0], p[1], p[2]).applyMatrix4(this.m), n = paint.noise ?? 0.16;
-    col.set(paint.c); if (paint.c2 !== undefined) col.lerp(col2.set(paint.c2), Math.min(1, Math.max(0, v)));
+    col.copy(color(paint.c)); if (paint.c2 !== undefined) col.lerp(color(paint.c2), Math.min(1, Math.max(0, v)));
     const k = shade * (1 + n * ((noise3(w.x * 9 + 7, w.y * 9, w.z * 9) - 0.5) * 1.6 + (h3(w.x * 31, w.y * 37, w.z * 41) - 0.5) * 0.5));
     this.pos.push(w.x, w.y, w.z); this.col.push(col.r * k, col.g * k, col.b * k);
     this.mat.push(paint.metal ?? 0, paint.rough ?? 0.8, paint.glow ?? 0, paint.tint ?? 0); this.ao.push(paint.ao === false || paint.glow ? 0 : 1);
@@ -217,13 +221,13 @@ export class Sculpt {
     for (let f = 0; f < nf; f++) { const a = F[f * 3]! * 3, b = F[f * 3 + 1]! * 3, c = F[f * 3 + 2]! * 3, ux = P[b]! - P[a]!, uy = P[b + 1]! - P[a + 1]!, uz = P[b + 2]! - P[a + 2]!, vx = P[c]! - P[a]!, vy = P[c + 1]! - P[a + 1]!, vz = P[c + 2]! - P[a + 2]!; fn[f * 3] = uy * vz - uz * vy; fn[f * 3 + 1] = uz * vx - ux * vz; fn[f * 3 + 2] = ux * vy - uy * vx; }
     const outI: number[] = [], src: number[] = [], nrm: number[] = [];
     for (const part of this.parts) {
-      const weld = new Map<string, number[]>(), key = (v: number) => `${Math.round(P[v * 3]! * 2e3)},${Math.round(P[v * 3 + 1]! * 2e3)},${Math.round(P[v * 3 + 2]! * 2e3)}`, keys: string[] = [];
+      const weld = new Map<number, number[]>(), key = (v: number) => ((Math.round(P[v * 3]! * 2e3) + 32768) * 65536 + Math.round(P[v * 3 + 1]! * 2e3) + 32768) * 65536 + Math.round(P[v * 3 + 2]! * 2e3) + 32768, keys: number[] = [];
       for (let i = part.f0; i < part.f1; i++) { const k = key(F[i]!); keys.push(k); let l = weld.get(k); if (!l) weld.set(k, (l = [])); l.push((i / 3) | 0); }
-      const seen = new Map<string, number>();
+      const seen = new Map<number, number>();
       for (let i = part.f0; i < part.f1; i++) {
         const f = (i / 3) | 0, ax = fn[f * 3]!, ay = fn[f * 3 + 1]!, az = fn[f * 3 + 2]!, al = Math.hypot(ax, ay, az); if (al < 1e-10) continue; // entartet
         let x = 0, y = 0, z = 0; for (const g of weld.get(keys[i - part.f0]!)!) { const bx = fn[g * 3]!, by = fn[g * 3 + 1]!, bz = fn[g * 3 + 2]!, bl = Math.hypot(bx, by, bz); if (bl < 1e-10) continue; if ((ax * bx + ay * by + az * bz) / (al * bl) >= part.crease) { x += bx; y += by; z += bz; } }
-        const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const k = `${F[i]},${Math.round(x * 60)},${Math.round(y * 60)},${Math.round(z * 60)}`; let id = seen.get(k);
+        const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const k = ((F[i]! * 128 + Math.round(x * 60) + 64) * 128 + Math.round(y * 60) + 64) * 128 + Math.round(z * 60) + 64; let id = seen.get(k);
         if (id === undefined) { id = src.length; src.push(F[i]!); nrm.push(x, y, z); seen.set(k, id); } outI.push(id);
       }
     }
