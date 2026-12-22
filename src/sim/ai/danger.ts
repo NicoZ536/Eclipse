@@ -5,7 +5,7 @@ import { Abilities } from '../registry';
 import { shapeHits } from '../combat/actions';
 import { navOf } from './nav';
 
-export interface Danger { shape: Shape; x: number; z: number; rot: number; /** Sekunden bis zur Wirkung, ≤ 0 = aktiv */ in: number; srcId: number }
+export interface Danger { shape: Shape; x: number; z: number; rot: number; /** Sekunden bis zur Wirkung, ≤ 0 = aktiv */ in: number; srcId: number; /** schwer, unblockbar oder vom Boss */ heavy: boolean; zone: boolean; unblockable: boolean }
 interface Cache { tick: number; count: number; heroes: Danger[]; foes: Danger[] }
 const caches = new WeakMap<World, Cache>();
 
@@ -21,18 +21,18 @@ export function dangersFor(w: World, team: Team): Danger[] {
       const act = a.action; if (a.dead || !act || act.phase === 'recover') continue; const d = Abilities.find(act.id); if (!d || d.telegraph === null) continue;
       const first = d.hits?.[0], shape = d.telegraph ?? first?.shape; if (!shape) continue;
       const atAim = first?.origin === 'aim';
-      (a.team === 'foes' ? c.heroes : c.foes).push({ shape, x: atAim ? act.aimX : a.x, z: atAim ? act.aimZ : a.z, rot: act.aim, in: act.windup - act.t + (first?.at ?? 0), srcId: a.id });
+      (a.team === 'foes' ? c.heroes : c.foes).push({ shape, x: atAim ? act.aimX : a.x, z: atAim ? act.aimZ : a.z, rot: act.aim, in: act.windup - act.t + (first?.at ?? 0), srcId: a.id, zone: false, unblockable: !!d.unblockable, heavy: !!a.boss || !!d.unblockable || d.tags.includes('heavy') || !!d.hits?.some((h) => h.heavy) });
     }
     for (const z of s.zones) {
       if (!(z.mem.spec || z.tags.includes('danger')) || z.tags.some((t) => IGNORED.includes(t))) continue;
-      (z.team === 'foes' ? c.heroes : c.foes).push({ shape: z.shape, x: z.x, z: z.z, rot: z.rot, in: z.arm - z.t, srcId: z.ownerId });
+      (z.team === 'foes' ? c.heroes : c.foes).push({ shape: z.shape, x: z.x, z: z.z, rot: z.rot, in: z.arm - z.t, srcId: z.ownerId, zone: true, unblockable: true, heavy: !!z.mem.spec?.heavy });
     }
   }
   return c[team];
 }
-export function threatAt(list: Danger[], x: number, z: number, r: number, horizon = 1.6): Danger | null {
+export function threatAt(list: Danger[], x: number, z: number, r: number, horizon = 1.6, care?: (d: Danger) => boolean): Danger | null {
   let best: Danger | null = null;
-  for (const d of list) if (d.in <= horizon && (!best || d.in < best.in) && shapeHits(d.shape, d.x, d.z, d.rot, x, z, r)) best = d;
+  for (const d of list) if (d.in <= horizon && (!best || d.in < best.in) && (!care || care(d)) && shapeHits(d.shape, d.x, d.z, d.rot, x, z, r)) best = d;
   return best;
 }
 /** Nächster sicherer, begehbarer Punkt. Bevorzugt Punkte nahe `near`. */
