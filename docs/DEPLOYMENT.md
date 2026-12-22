@@ -35,6 +35,9 @@ Der öffentliche PeerJS-Dienst ist ein kostenloses Gemeinschaftsangebot ohne Ver
 | `TRUST_PROXY` | Anzahl der Proxys vor dem Server, Standard 0. Hinter einem eigenen Caddy oder nginx `1`; bei Hostern wie Render oder Fly.io die Zahl der Einträge, die deren Proxys an `X-Forwarded-For` anhängen (steht in deren Dokumentation). Bleibt der Wert hinter einem Proxy 0, teilen sich alle Spieler das Limit von 30 Verbindungen je Adresse; ist er zu hoch, lässt sich das Limit mit einem gefälschten Kopf umgehen. |
 | `TURN_URLS`, `TURN_SECRET` | coturn-Adressen und `static-auth-secret`; der Server gibt daraus sechs Stunden gültige Zugänge aus. Das Geheimnis bleibt auf dem Server. |
 
+### TURN-Zugangsdienst (Cloudflare Worker)
+`server/turn-worker.mjs` gibt der eigenen Seite sechs Stunden gültige Relay-Zugänge und hält den dauerhaften Schlüssel geheim. Einstellungen des Workers: `TURN_KEY_ID`, `TURN_KEY_TOKEN` (als Geheimnis) und `ALLOWED_ORIGINS` (`https://nicoz536.github.io`). Geprüft mit nachgestellten Antworten (`tests/turn.worker.test.ts`), noch nicht gegen den echten Dienst; der Anschluss im Spiel folgt.
+
 Zugangsdaten gehören nur in die Umgebungsvariablen des Servers, nie in dieses Repository.
 
 ## Architektur und Anbieterwechsel
