@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelMap, MapRoom } from '../src/contracts/sim';
-import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, hitLabel, linkNote, litRays, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView } from '../src/ui/hud/logic';
+import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, hitLabel, linkNote, litRays, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Space } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
 import { traceContours, walkField } from '../src/ui/hud/contour';
@@ -121,4 +121,8 @@ describe('Hinweise', () => {
     for (let i = 0; i < 40 && !id; i++) id = g.step(0.1, s); expect(id).toBe('potion'); for (let i = 0; i < 120; i++) id = g.step(0.1, base); expect(id).toBe(null); expect(g.takeSeen()).toEqual(['potion']);
   });
   it('was der Spieler schon kann, wird nicht mehr erklärt', () => { const g = new HintGuide([]); g.done('move'); g.done('attack'); let id = null as string | null; for (let i = 0; i < 100; i++) id = g.step(0.1, { ...base, foeNear: true }) ?? id; expect(id).toBe(null); });
+});
+
+describe('Lebensanzeige', () => {
+  it('steht nie über dem Höchstwert und nie auf 0, solange der Held lebt', () => { expect(shownLife(194.4, 194.4)).toBe(194); expect(shownLife(0.2, 194.4)).toBe(1); expect(shownLife(100.1, 194.6)).toBe(101); expect(shownLife(194.6, 194.6)).toBe(195); });
 });

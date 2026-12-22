@@ -7,7 +7,7 @@ import { attachTip } from '../core/tip';
 import { engravedSvg, icon } from '../icons/icon';
 import { StatusRow, boonText, fill, part } from './chips';
 import { alive, dip, type HudFrame, type HudPart } from './frame';
-import { DamageTrail, linkNote } from './logic';
+import { DamageTrail, linkNote, shownLife } from './logic';
 import { progressRing } from './svg';
 import type { XpTally } from './xp';
 
@@ -24,7 +24,7 @@ export class Vitals implements HudPart {
   frame(f: HudFrame) {
     this.f = f; const a = f.me, st = a.stats, hp = a.hp / st.maxHp; if (this.id !== a.defId) { this.id = a.defId; this.crest.innerHTML = `<i class="icon">${emblem(a)}</i>`; this.crest.append(this.lvl); }
     fill(this.life, hp); fill(this.trailEl, this.trail.step(hp, f.dt)); fill(this.shield, a.shield / st.maxHp); fill(this.energy, a.energy / (st.maxEnergy || 1)); fill(this.stamina, a.stamina / (st.maxStamina || 1));
-    setText(this.num, a.shield >= 1 ? `${num(Math.ceil(a.hp))} + ${num(a.shield)}` : `${num(Math.ceil(a.hp))} / ${num(st.maxHp)}`); setClass(this.el, 'low', hp < 0.3 && alive(a));
+    setText(this.num, a.shield >= 1 ? `${num(shownLife(a.hp, st.maxHp))} + ${num(a.shield)}` : `${num(shownLife(a.hp, st.maxHp))} / ${num(st.maxHp)}`); setClass(this.el, 'low', hp < 0.3 && alive(a));
   }
   slow(f: HudFrame) {
     this.statuses.update(f.me.statuses); const x = this.xp.now(), n = f.s.state.run.boons[f.me.id]?.length ?? 0; setText(this.lvl, String(x.level)); fill(this.xpFill, x.frac);

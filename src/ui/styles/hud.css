@@ -327,3 +327,5 @@
 
 /* Nacheinander statt übereinander: Während eines großen Titels tritt die Zielzeile zurück. */
 .hud .objective{transition:opacity .2s}.hud.titled .objective{opacity:0}
+/* In Fenstern liegen Meldungen auf der Kopfzeile statt über Filtern und Listen. */
+#ui.busy .toasts{top:calc(var(--st) + .3rem);z-index:1}#ui.busy .toast{background:var(--void);border:1px solid var(--line)}#ui.busy:not(.phone) .toasts{top:1.6rem}
