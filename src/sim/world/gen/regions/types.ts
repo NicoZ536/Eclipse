@@ -1,0 +1,18 @@
+import type { RoomType } from '../../../../contracts/sim';
+import type { MapCanvas } from '../canvas';
+import type { GenLink, GenRoom, Plan } from '../plan';
+import type { RoomCtx, Stage } from '../stage';
+
+/** Handgefertigter Raumbaustein. */
+export interface RoomModule { name: string; /** Radius eines Wahrzeichens in der Raummitte */ core?: number; /** Gelände formen: Teiche, Felsen, Becken – vor den Requisiten */ shape?(c: RoomCtx): void; dress(c: RoomCtx): void; tags?: string[] }
+export interface RegionGen {
+  route: 'organic' | 'ortho' | 'straight'; base: number; ground: number;
+  /** Umland: welche Füllung liegt zwischen den Räumen? */ land(c: MapCanvas, p: Plan): void;
+  room(c: MapCanvas, r: GenRoom, x: RoomCtx): void;
+  link(c: MapCanvas, l: GenLink): void;
+  fights: RoomModule[]; keys: RoomModule[]; start: RoomModule; camp: RoomModule; boss: RoomModule; secret: RoomModule;
+  sides: Partial<Record<RoomType, RoomModule[]>>;
+  /** Wegbegleiter: Szenen links/rechts einer Verbindung */ wayside(s: Stage, l: GenLink, i: number, side: number, half: number): void;
+  /** Bewuchs und Übergänge zum Schluss */ finish(c: MapCanvas, p: Plan): void;
+  /** Aussehen der Kampftore */ gate: 'thorns' | 'portcullis' | 'veil' | 'fire';
+}

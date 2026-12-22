@@ -1,0 +1,111 @@
+/**
+ * Handgezeichnete Grundrisse je Region. Koordinaten in Metern; der Generator spiegelt, dreht und verschiebt sie leicht.
+ * Aufbau immer gleich lesbar: Start -> Auffächern -> zwei Siegelräume (key) in verschiedenen Flügeln -> Bossarena.
+ */
+import type { RegionId } from '../../../contracts/ids';
+
+export type Slot = 'start' | 'fight' | 'key' | 'side' | 'camp' | 'secret' | 'boss';
+export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string }
+
+export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
+  woods: [
+    {
+      name: 'Mäander', w: 204, h: 184,
+      nodes: {
+        S: ['start', 24, 158, 10], A: ['fight', 57, 142, 12], B: ['side', 40, 106, 8.5], C: ['fight', 88, 160, 12], D: ['side', 124, 166, 8.5], E: ['key', 100, 122, 13],
+        F: ['fight', 68, 84, 12], G: ['camp', 32, 70, 8.5], H: ['fight', 140, 134, 12], I: ['side', 176, 152, 8.5], K: ['key', 42, 34, 13], L: ['fight', 84, 42, 12],
+        M: ['fight', 142, 94, 12], N: ['side', 180, 114, 8.5], O: ['side', 122, 56, 8.5], X: ['boss', 164, 42, 17], Q: ['secret', 118, 20, 6],
+      },
+      links: 'S-A A-C C-E E-F F-G G-K K-L A~B B~F C~D D~H E-H H-M H~I I~N N~M F~L L-O O-X M-X L?Q',
+    },
+    {
+      name: 'Schwarzer See', w: 208, h: 188,
+      nodes: {
+        S: ['start', 104, 170, 10], A: ['fight', 68, 152, 12], B: ['fight', 140, 152, 12], C: ['side', 30, 162, 8.5], D: ['key', 38, 118, 13], E: ['key', 170, 118, 13],
+        F: ['side', 178, 160, 8.5], G: ['fight', 30, 74, 12], H: ['fight', 178, 74, 12], I: ['camp', 66, 92, 8.5], J: ['side', 144, 94, 8.5], K: ['fight', 60, 38, 12],
+        L: ['side', 26, 34, 8], N: ['fight', 150, 40, 12], O: ['side', 184, 32, 8.5], X: ['boss', 104, 30, 17], Q: ['secret', 104, 96, 7],
+      },
+      links: 'S-A S-B A-D B-E D-G E-H G-K H-N K-X N-X A~C C~D B~F F~E D~I I~G E~J J~H G~L L~K N~O O~H J?Q',
+    },
+  ],
+  valtheris: [
+    {
+      name: 'Königsstraße', w: 206, h: 206,
+      nodes: {
+        S: ['start', 102, 186, 10], A: ['fight', 102, 152, 13], B: ['side', 64, 158, 8.5], C: ['fight', 56, 122, 12], D: ['key', 38, 84, 13], E: ['side', 140, 158, 8.5],
+        F: ['fight', 148, 122, 12], G: ['key', 166, 84, 13], H: ['camp', 102, 114, 9.5], I: ['fight', 102, 78, 12], J: ['fight', 56, 44, 11], K: ['side', 150, 46, 8.5],
+        L: ['side', 22, 46, 8.5], M: ['side', 184, 122, 8.5], X: ['boss', 102, 30, 17], Q: ['secret', 184, 26, 6],
+      },
+      links: 'S-A A-H H-C H-F C-D F-G D~I G~I H-I I-X A~B B~C A~E E~F F~M M~G D~L L~J D-J J-X G~K K-X K?Q',
+    },
+    {
+      name: 'Terrassen', w: 210, h: 206,
+      nodes: {
+        S: ['start', 20, 104, 10], A: ['fight', 56, 104, 12], B: ['side', 56, 68, 8.5], C: ['fight', 56, 142, 12], D: ['key', 94, 154, 13], E: ['side', 56, 182, 8.5],
+        F: ['key', 94, 50, 13], G: ['side', 54, 30, 8.5], H: ['camp', 96, 102, 9.5], I: ['fight', 134, 124, 12], J: ['fight', 134, 78, 12], K: ['side', 132, 164, 8.5],
+        L: ['side', 132, 34, 8.5], M: ['fight', 172, 156, 12], N: ['side', 170, 48, 8.5], X: ['boss', 180, 102, 17], Q: ['secret', 192, 18, 6],
+      },
+      links: 'S-A A-H A-C A-B B-F C-D H-I H-J D-I F-J I-X J-X B~G G~F C~E E~D D~K K-M M-X F~L L~N N~X N?Q',
+    },
+  ],
+  sanctum: [
+    {
+      name: 'Zisterne', w: 204, h: 208,
+      nodes: {
+        S: ['start', 102, 190, 10], A: ['fight', 102, 156, 11], C: ['fight', 102, 108, 15], B: ['fight', 58, 134, 11], D: ['key', 40, 90, 13], E: ['side', 24, 138, 8.5],
+        F: ['fight', 146, 134, 11], G: ['key', 164, 90, 13], H: ['side', 180, 138, 8.5], I: ['camp', 26, 48, 8.5], J: ['side', 62, 56, 8.5], K: ['fight', 178, 46, 11],
+        L: ['side', 142, 58, 8.5], X: ['boss', 102, 34, 17], Q: ['secret', 146, 20, 6],
+      },
+      links: 'S-A A-C A-B A-F B-D F-G C-D C-G C-X B~E E~D F~H H~G D~I I~J J~C G~K K~L L~C L?Q',
+    },
+    {
+      name: 'Kaskade', w: 204, h: 204,
+      nodes: {
+        S: ['start', 22, 24, 10], A: ['fight', 58, 30, 11], B: ['side', 92, 20, 8.5], C: ['fight', 50, 68, 12], D: ['key', 92, 62, 13], E: ['side', 20, 100, 8.5],
+        F: ['fight', 132, 38, 11], G: ['side', 170, 28, 8.5], H: ['key', 56, 114, 13], I: ['camp', 98, 104, 9], J: ['fight', 136, 82, 12], K: ['side', 178, 72, 8.5],
+        L: ['fight', 92, 146, 12], M: ['side', 50, 160, 8.5], N: ['fight', 142, 122, 12], X: ['boss', 158, 166, 17], Q: ['secret', 98, 186, 6],
+      },
+      links: 'S-A A-C C-H A-D D-F D~I I~H F-J J-N N-X H-L L-X A~B B~D C~E E~H F~G G~K K~J H~M M~L I~N L?Q',
+    },
+  ],
+  ashlands: [
+    {
+      name: 'Kraterrand', w: 206, h: 200,
+      nodes: {
+        S: ['start', 24, 176, 10], A: ['fight', 62, 170, 12], B: ['side', 97, 182, 8.5], C: ['key', 134, 168, 13], D: ['side', 174, 180, 8.5], E: ['fight', 174, 140, 12],
+        F: ['fight', 184, 98, 12], G: ['fight', 172, 54, 12], H: ['camp', 182, 18, 8.5], I: ['fight', 134, 28, 12], J: ['side', 97, 16, 8.5], K: ['key', 62, 34, 13],
+        L: ['side', 24, 22, 8.5], M: ['fight', 26, 66, 12], N: ['side', 20, 116, 8.5], X: ['boss', 102, 100, 17], Q: ['secret', 140, 132, 6],
+      },
+      links: 'S-A A-C C-E E-F F-G G-I I-K K-M M~N N~S A~B B~C C~D D~E G~H H~I I~J J~K K~L L~M G-X M-X E?Q',
+    },
+    {
+      name: 'Glutader', w: 206, h: 204,
+      nodes: {
+        S: ['start', 182, 24, 10], A: ['fight', 146, 30, 12], B: ['side', 110, 18, 8.5], C: ['fight', 170, 68, 12], D: ['key', 126, 70, 13], E: ['fight', 82, 44, 12],
+        F: ['side', 44, 22, 8.5], G: ['fight', 46, 66, 12], H: ['camp', 88, 92, 8.5], I: ['side', 188, 108, 8.5], J: ['fight', 152, 110, 12], K: ['key', 34, 110, 13],
+        L: ['fight', 76, 132, 12], M: ['side', 122, 144, 8.5], N: ['side', 28, 152, 8.5], O: ['fight', 164, 154, 12], X: ['boss', 106, 182, 17], Q: ['secret', 52, 186, 6],
+      },
+      links: 'S-A S-C A-D C-D A~B B~E D-E E-G G-K K-L L-X E~F F~G D~H H~L C~I I~J J~D J-O O~M M-X K~N N~L N?Q',
+    },
+  ],
+  citadel: [
+    {
+      name: 'Doppelhelix', w: 204, h: 206,
+      nodes: {
+        S: ['start', 102, 190, 10], A: ['fight', 62, 168, 12], B: ['fight', 142, 168, 12], C: ['side', 22, 146, 8.5], D: ['key', 52, 120, 13], E: ['side', 102, 146, 8.5],
+        F: ['key', 152, 120, 13], G: ['side', 182, 146, 8.5], H: ['camp', 102, 106, 9.5], I: ['fight', 34, 76, 12], J: ['fight', 170, 76, 12], M: ['fight', 102, 70, 12],
+        N: ['side', 24, 34, 8.5], O: ['side', 180, 34, 8.5], X: ['boss', 102, 28, 17], Q: ['secret', 60, 22, 6],
+      },
+      links: 'S-A S-B A-D B-F D-I F-J I-M J-M M-X A~C C~D A~E E~B E~H D~H F~H H~M B~G G~F I~N J~O O~X N?Q',
+    },
+    {
+      name: 'Das Auge', w: 214, h: 204,
+      nodes: {
+        S: ['start', 20, 102, 10], A: ['fight', 54, 82, 12], B: ['fight', 54, 122, 12], C: ['side', 38, 44, 8.5], D: ['fight', 92, 56, 12], E: ['fight', 92, 148, 12],
+        F: ['side', 40, 160, 8.5], G: ['key', 136, 40, 13], H: ['key', 136, 164, 13], I: ['camp', 100, 102, 9.5], J: ['side', 180, 30, 8.5], K: ['side', 180, 174, 8.5],
+        L: ['fight', 144, 102, 12], M: ['side', 98, 184, 8.5], N: ['side', 98, 20, 8.5], X: ['boss', 190, 102, 17], Q: ['secret', 196, 60, 6],
+      },
+      links: 'S-A S-B A-D B-E D-G E-H G-L H-L L-X A~I B~I I~L A~C C~D B~F F~E D~N N~G E~M M~H G~J H~K K~X J?Q',
+    },
+  ],
+};
