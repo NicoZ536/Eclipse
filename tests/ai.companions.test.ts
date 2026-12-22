@@ -7,7 +7,7 @@ import { input, run } from './helpers';
 import { arenaWorld, fight, hero } from './ai.bot';
 import { area } from '../src/sim/ai/kit';
 
-const duo = (id: CompanionId, r = 16) => { const w = arenaWorld({ seed: 4, r }), p = hero(w, 'guardian', 5), c = w.addCompanion(p.id, id, 5); return { w, p, c }; };
+const duo = (id: CompanionId, r = 16, seed = 4) => { const w = arenaWorld({ seed, r }), p = hero(w, 'guardian', 5), c = w.addCompanion(p.id, id, 5); return { w, p, c }; };
 describe('KI: Begleiter', () => {
   it.each(COMPANION_IDS)('%s folgt, ohne im Weg zu stehen', (id) => { const { w, p, c } = duo(id); input(w, p.id, { mz: -1 }); run(w, 3.5); expect(dist(c.x, c.z, p.x, p.z)).toBeLessThan(5.5); input(w, p.id, {}); run(w, 2); const x = c.x, z = c.z; run(w, 2); expect(dist(c.x, c.z, x, z)).toBeLessThan(0.5); expect(dist(c.x, c.z, p.x, p.z)).toBeGreaterThan(1.1); });
   it.each(COMPANION_IDS)('%s setzt alle Fähigkeiten sinnvoll ein', (id) => {
@@ -18,7 +18,12 @@ describe('KI: Begleiter', () => {
     for (const a of Companions.get(id).abilities) expect(used, a).toContain(a);
   });
   it('belebt den gefallenen Spieler wieder', () => { for (const id of COMPANION_IDS) { const { w, p, c } = duo(id); c.x = 47; w.damage(null, p, { amount: 1e6, flat: true, element: 'physical' }); expect(p.downed).toBe(true); expect(run(w, 9).some((e) => e.type === 'revived' && e.actorId === p.id && e.byId === c.id), id).toBe(true); } });
-  it('verlässt angekündigte Flächen rechtzeitig', () => { let safe = 0; for (let i = 0; i < 12; i++) { const { w, p, c } = duo(COMPANION_IDS[i % 4]!); const e = w.spawnEnemy('lost', 40, 24); e.stats.moveSpeed = 0; run(w, 0.5 + i * 0.1); const h = c.hp; area(w, e, { x: c.x + (i % 3) * 0.4, z: c.z, shape: { k: 'circle', r: 2.4 }, look: 't', element: 'fire', arm: 1, dmg: 2 }); run(w, 1.3); if (c.hp >= h - 1) safe++; void p; } expect(safe).toBeGreaterThanOrEqual(10); });
+  it('verlässt angekündigte Flächen rechtzeitig, auch wenn der Spieler im Weg steht', () => {
+    const fails: string[] = []; for (let seed = 1; seed <= 20; seed++) for (const i of [seed % 12, (seed * 5 + 3) % 12, (seed * 7 + 6) % 12]) { const { w, c } = duo(COMPANION_IDS[i % 4]!, 16, seed), e = w.spawnEnemy('lost', 40, 24); e.stats.moveSpeed = 0; run(w, 0.5 + i * 0.1); const h = c.hp; area(w, e, { x: c.x + (i % 3) * 0.4, z: c.z, shape: { k: 'circle', r: 2.4 }, look: 't', element: 'fire', arm: 1, dmg: 2 }); run(w, 1.3); if (c.hp < h - 1) fails.push(`${seed}/${i}`); } expect(fails).toEqual([]);
+    // Spieler genau zwischen Begleiter und jeder Himmelsrichtung
+    const { w, p, c } = duo('c_arcanist'), e = w.spawnEnemy('lost', 40, 21); e.stats.moveSpeed = 0;
+    for (let k = 0; k < 16; k++) { const an = (k / 16) * Math.PI * 2; run(w, 2.5); c.x = 40; c.z = 35; c.action = null; c.stamina = 100; p.x = 40 + Math.sin(an) * 0.95; p.z = 35 + Math.cos(an) * 0.95; const h = (c.hp = c.stats.maxHp); area(w, e, { x: c.x, z: c.z, shape: { k: 'circle', r: 2.4 }, look: 't', element: 'fire', arm: 1, dmg: 2 }); run(w, 1.3); expect(c.hp, `Richtung ${k}`).toBeGreaterThanOrEqual(h - 1); }
+  });
   it('teleportiert nach, wenn er abgehängt wird', () => { const { w, p, c } = duo('c_hunter'); for (let z = 0; z < w.map.h; z++) w.map.solid[z * w.map.w + 110] = w.map.solid[z * w.map.w + 111] = w.map.solid[z * w.map.w + 112] = z > 30 && z < 40 ? 0 : 1; p.x = 111.5; p.z = 35; run(w, 5); expect(dist(c.x, c.z, p.x, p.z)).toBeLessThan(5); });
   it('kommt auf kurzer Strecke durch ein geschlossenes Tor nach und rettet auch dort', () => { for (const down of [false, true]) { const { w, p, c } = duo('c_guardian'); w.state.gates.push({ id: 999, x: 40, z: 40, rot: 0, len: 40, closed: true, look: 'portcullis' }); p.x = 40; p.z = 44; c.x = 40; c.z = 36; if (down) w.damage(null, p, { amount: 1e6, flat: true, element: 'physical' }); run(w, down ? 9 : 4); expect(c.z).toBeGreaterThan(40); if (down) expect(p.downed).toBe(false); } });
   it('rettet auch mitten in einer Gruppe', () => { let ok = 0; for (const [i, id] of COMPANION_IDS.entries()) { const { w, p, c } = duo(id); for (let k = 0; k < 4; k++) w.spawnEnemy('lost', 38 + k, 38, { level: 3 }).mem.alert = true; run(w, 2 + i * 0.3); w.damage(null, p, { amount: 1e6, flat: true, element: 'physical' }); if (run(w, 20).some((e) => e.type === 'revived' && e.byId === c.id)) ok++; } expect(ok).toBeGreaterThanOrEqual(3); });

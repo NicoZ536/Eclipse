@@ -7,6 +7,7 @@ import { Abilities, Brains, Companions, Enemies, Regions, Summons } from '../src
 import { angleDiff, angleTo, dist } from '../src/core/math';
 import { run } from './helpers';
 import { arenaWorld, fight, hero } from './ai.bot';
+import { area } from '../src/sim/ai/kit';
 
 const NORMAL: EnemyId[] = ['lost', 'shadow_hunter', 'cursed_knight', 'mist_witch', 'soul_eater', 'colossus', 'shadeling', 'thorn_beast', 'ruin_archer', 'drowned', 'tide_priest', 'ember_fiend', 'ash_shaman', 'eclipse_acolyte'];
 const duel = (id: EnemyId, n = 1, o: { x?: number; z?: number; level?: number } = {}) => { const w = arenaWorld({ seed: 3, r: 16 }), p = hero(w, 'guardian', 1); p.stats.maxHp = p.hp = 1e6; const e = Array.from({ length: n }, (_, i) => w.spawnEnemy(id, (o.x ?? 38) + i * 1.5, o.z ?? 37, { level: o.level ?? 1 })); return { w, p, e }; };
@@ -47,6 +48,10 @@ describe('KI: Verhalten der Gegner', () => {
     expect(front.length).toBeGreaterThan(2); expect(Math.max(...front)).toBeLessThan(Math.min(...rear) * 0.5);
   });
   it('Jäger sucht den Rücken', () => { const { w, p, e } = duel('shadow_hunter'); const angles: number[] = []; p.facing = 0; each(w, 25, (ev) => { p.facing = 0; for (const x of ev) if (x.type === 'cast' && x.phase === 'windup' && ['sh_backstab', 'sh_slash'].includes(x.ability)) angles.push(Math.abs(angleDiff(p.facing, angleTo(p.x, p.z, e[0]!.x, e[0]!.z)))); }); expect(angles.length).toBeGreaterThan(3); expect(angles.filter((a) => a > 1.7).length / angles.length).toBeGreaterThan(0.6); });
+  it('wendige Gegner verlassen Flächen auch, wenn ein Körper im Weg steht', () => {
+    let safe = 0, n = 0; for (let k = 0; k < 12; k++) { const { w, p, e } = duel('ruin_archer', 1, { x: 40, z: 30 }), a = e[0]!; run(w, 1.5); a.action = null; a.x = 40; a.z = 32; a.mem.alert = true; a.mem.evade = true; a.mem.evadeAt = 1e9; const an = (k / 12) * Math.PI * 2, b = w.spawnEnemy('colossus', 40 + Math.sin(an) * 1.9, 32 + Math.cos(an) * 1.9); b.stats.moveSpeed = 0; b.mem.next = 1e9;
+      const z = area(w, p, { x: 40, z: 32, shape: { k: 'circle', r: 1.8 }, look: 't', element: 'fire', arm: 1.1, dmg: 1 }); a.mem.evadeSrc = z.ownerId; a.mem.next = 1e9; const h = a.hp; run(w, 1.3); n++; if (a.hp >= h - 0.01) safe++; } expect(safe).toBeGreaterThanOrEqual(n - 2);
+  });
   it('Hexe ruft Schattlinge mit Obergrenze; sie vergehen mit ihr', () => { const { w, p, e } = duel('mist_witch'); let most = 0; each(w, 50, () => { most = Math.max(most, w.state.actors.filter((a) => a.defId === 'shadeling' && !a.dead).length); }); expect(most).toBeGreaterThanOrEqual(3); expect(most).toBeLessThanOrEqual(4); w.damage(p, e[0]!, { amount: 1e6, flat: true, element: 'physical' }); run(w, 0.1); expect(w.state.actors.filter((a) => a.defId === 'shadeling' && !a.dead)).toHaveLength(0); });
   it('Fernkämpfer halten Abstand', () => { const { w, p, e } = duel('ruin_archer'); run(w, 4); let sum = 0, n = 0; each(w, 12, () => { sum += dist(e[0]!.x, e[0]!.z, p.x, p.z); n++; }); expect(sum / n).toBeGreaterThan(5.5); });
   it('Priester heilt Verletzte', () => { const { w, e } = duel('tide_priest'), d = w.spawnEnemy('drowned', 41, 38); run(w, 1); d.hp = d.stats.maxHp * 0.2; d.stats.moveSpeed = 0; const ev = run(w, 9); expect(ev.some((x) => x.type === 'heal' && x.srcId === e[0]!.id && x.dstId === d.id)).toBe(true); });

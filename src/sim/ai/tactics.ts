@@ -94,11 +94,13 @@ export function flank(c: Ctx, r = 1.4, speed = 1): boolean {
   const s = off > 0 ? -1 : 1, an = angleTo(t.x, t.z, a.x, a.z) + s * 0.7, R = Math.max(r, Math.min(c.gap, 3)) + t.radius + a.radius;
   if (!walkTo(c.w, a, t.x + Math.sin(an) * R, t.z + Math.cos(an) * R, speed)) approach(c, speed); faceTarget(c); return false;
 }
+/** Vorlauf in Sekunden: reicht zu Fuß aus der Mitte einer üblichen Fläche */
+const EVADE_AHEAD = 1.1;
 /** Verlässt feindliche Flächen und angekündigte Hiebe. */
 export function sidestep(c: Ctx, useDodge: boolean): boolean {
-  const { w, a } = c, list = dangersFor(w, a.team), hit = list.length ? threatAt(list, a.x, a.z, a.radius, 0.7) : null; if (!hit) return false;
+  const { w, a } = c, list = dangersFor(w, a.team), hit = list.length ? threatAt(list, a.x, a.z, a.radius, EVADE_AHEAD) : null; if (!hit) return false;
   if (a.mem.evadeSrc !== hit.srcId || (a.mem.evadeAt ?? 0) + 1.2 < c.now) { a.mem.evadeSrc = hit.srcId; a.mem.evadeAt = c.now; a.mem.evade = w.rng.chance(useDodge ? 0.45 : 0.6); }
-  if (!a.mem.evade) return false; const p = safeSpot(w, a, list, undefined, 0.7); if (!p) return false;
+  if (!a.mem.evade) return false; const p = safeSpot(w, a, list, undefined, EVADE_AHEAD); if (!p) return false;
   const an = angleTo(a.x, a.z, p.x, p.z); a.intent.mx = Math.sin(an); a.intent.mz = Math.cos(an); a.intent.speed = 1; a.intent.face = useDodge ? null : c.dir;
   if (useDodge && hit.in > 0 && hit.in < 0.3 && (a.mem.dodgeAt ?? 0) < c.now) { a.intent.dodge = true; a.mem.dodgeAt = c.now + w.rng.range(3.5, 5.5); } return true;
 }
