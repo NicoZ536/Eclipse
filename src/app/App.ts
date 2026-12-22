@@ -9,6 +9,7 @@ import { applyRunResult, canEnter, type RunOutcome } from '../meta/actions';
 import { LocalSession } from './LocalSession';
 import { Coop, cleanCode, type EndMsg } from '../net/Coop';
 import { ClientSession } from '../net/ClientSession';
+import { noAccount } from './account';
 
 /** Ablaufsteuerung: Bildschirme, Spielstand, Sitzungen. Einziger Ort, der alle Teilsysteme kennt. */
 export class App implements AppApi {
@@ -17,6 +18,7 @@ export class App implements AppApi {
   /** Client: neue Welt des Hosts, solange noch der Ergebnisbildschirm offen ist */ private nextWorld: ClientSession | null = null; private waiting = false;
   /** bereits abgerechnete Welten */ private settled = new WeakSet<GameSession>(); /** zuletzt an Welt und Mitspieler gemeldeter Charakter */ private sentSetup = '';
   invite: string | null = /[?&]koop=/i.test(location.search) ? cleanCode(location.search) : null;
+  /** Übergang: bis der Spielserver steht, gibt es keine Konten */ readonly account = noAccount();
   readonly coop = new Coop({
     setup: () => buildSetup(this.profile, this.character!), signalingUrl: () => this.settings.signalingUrl, changed: () => this.emit('lobby', undefined),
     inWorld: () => !!this.session, allReady: () => this.partnerReady(), clientStart: (s) => this.clientStart(s), lostRun: (m) => this.lostRun(m),
@@ -179,6 +181,7 @@ export class App implements AppApi {
   hostManual() { this.openLobby(() => this.coop.hostManual()); } joinManual(o: string) { this.openLobby(() => this.coop.joinManual(o)); } acceptManual(a: string) { void this.coop.acceptManual(a); }
   setReady(v: boolean) { this.coop.setReady(v); }
   coopHero(_id: string): ActionResult { return { ok: false, message: 'Der Wechsel im Raum ist noch nicht möglich.' }; }
+  kickPlayer(_slot: number): ActionResult { return { ok: false, message: 'Das geht erst mit dem Spielserver.' }; }
   /** Duo auflösen. Eine gemeinsame Welt läuft beim Host mit Begleiter weiter, beim Gast endet sie. */
   leaveCoop() { const inWorld = this.coop.partnerInWorld; this.coop.leave(); if (this.session || this.nextWorld) this.partnerGone(inWorld, true); }
   // ---- Bild
