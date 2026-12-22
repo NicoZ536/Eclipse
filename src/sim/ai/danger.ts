@@ -35,16 +35,25 @@ export function threatAt(list: Danger[], x: number, z: number, r: number, horizo
   for (const d of list) if (d.in <= horizon && (!best || d.in < best.in) && (!care || care(d)) && shapeHits(d.shape, d.x, d.z, d.rot, x, z, r)) best = d;
   return best;
 }
-/** Nächster sicherer, begehbarer Punkt. Bevorzugt Punkte nahe `near`. */
+/** Körper, die auf dem Weg stehen. An Spielern, Bossen und Kolossen kommt niemand vorbei, Leichtere lassen sich beiseiteschieben. */
+function crowd(w: World, a: Actor, dir: number, r: number): number {
+  let cost = 0; const fx = Math.sin(dir), fz = Math.cos(dir);
+  w.grid.each(a.x, a.z, r + 1.5, (b) => {
+    if (b === a || b.dead || b.downed) return; const dx = b.x - a.x, dz = b.z - a.z, along = dx * fx + dz * fz; if (along <= 0 || along > r + b.radius) return;
+    if (Math.abs(dx * fz - dz * fx) < (a.radius + b.radius) * 0.95) cost += b.kind === 'player' || b.boss || b.maxPoise >= 200 ? 6 : 1.5;
+  });
+  return cost;
+}
+/** Nächster sicherer, begehbarer Punkt, zu dem weder Wand noch Körper den Weg versperren. Bevorzugt Punkte nahe `near`. */
 export function safeSpot(w: World, a: Actor, list: Danger[], near?: { x: number; z: number }, horizon = 1.6): { x: number; z: number } | null {
   const n = navOf(w); let best: { x: number; z: number } | null = null, bs = Infinity;
   for (let r = 1.2; r <= 8.5; r += 1.2) {
     for (let i = 0; i < 12; i++) {
       const an = (i / 12) * Math.PI * 2 + a.id, x = a.x + Math.sin(an) * r, z = a.z + Math.cos(an) * r;
       if (!n.fits(x, z, a.radius) || threatAt(list, x, z, a.radius + 0.3, horizon + 0.6) || !n.walkable(a.x, a.z, x, z, a.radius)) continue;
-      const s = r + (near ? Math.hypot(near.x - x, near.z - z) * 0.25 : 0); if (s < bs) { bs = s; best = { x, z }; }
+      const s = r + crowd(w, a, an, r) + (near ? Math.hypot(near.x - x, near.z - z) * 0.25 : 0); if (s < bs) { bs = s; best = { x, z }; }
     }
-    if (best && bs < r + 1.2) break;
+    if (best && bs < r + 1.2) break; // weiter außen wird es nicht mehr günstiger
   }
   return best;
 }

@@ -4,7 +4,7 @@
  */
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
-import { Abilities, Brains } from '../registry';
+import { Abilities, Brains, Enemies } from '../registry';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { canCast } from '../combat/actions';
 import { lineClear } from '../movement';
@@ -66,7 +66,6 @@ function evade(d: Duo): boolean {
 function obey(d: Duo): boolean {
   const { w, a, o } = d, ord = currentOrder(w); if (!ord) return false; const i = a.intent;
   if (ord.kind === 'near') { if (dist(a.x, a.z, o.x, o.z) <= ord.r * 0.6 || !w.isAlive(o)) return false; walkTo(w, a, o.x, o.z, 1.1, o.id); return true; }
-  if (ord.kind === 'apart') { const d2 = dist(a.x, a.z, o.x, o.z); if (d2 >= ord.r * 1.15) return false; const n = navOf(w), base = d2 > 0.1 ? angleTo(o.x, o.z, a.x, a.z) : 0; for (const k of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) { const x = a.x + Math.sin(base + k) * 2.5, z = a.z + Math.cos(base + k) * 2.5; if (n.walkable(a.x, a.z, x, z, a.radius) && dist(x, z, o.x, o.z) > d2) { i.mx = Math.sin(base + k); i.mz = Math.cos(base + k); return true; } } return false; }
   const open = ord.points.filter((p) => !p.done); if (!open.length) return false;
   const partner = w.players.filter((p) => w.isAlive(p)); let best = open[0]!, bs = Infinity;
   for (const p of open) {
@@ -138,7 +137,7 @@ function brain(id: string, act: (d: Duo) => boolean, place: (d: Duo, t: Actor) =
     if (evade(d)) return; const busy = !!a.action && a.action.phase !== 'recover'; if (busy) return;
     if (obey(d)) return; if (rescue(d)) return; if (catchUp(d)) return;
     d.t = chooseTarget(d); if (act(d)) return; const t = d.t; if (!t) { follow(d); return; }
-    const ord = currentOrder(w); if (ord && ord.kind !== 'near' && ord.kind !== 'apart' && d.now - (a.mem.holding ?? -9) < 0.3) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; }
+    const ord = currentOrder(w); if (ord && ord.kind !== 'near' && d.now - (a.mem.holding ?? -9) < 0.3) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; }
     place(d, t); if (a.mem.navOk === false && !a.intent.cast && !lineClear(w, a.x, a.z, t.x, t.z)) { a.mem.skipId = t.id; a.mem.skipUntil = d.now + 4; a.mem.target = 0; follow(d); }
   });
 }
@@ -163,7 +162,11 @@ brain('c_arcanist', (d) => {
 brain('c_hunter', (d) => {
   const { w, a, t } = d; if (!t) return false; const close = w.nearest(a.x, a.z, 3, (b) => b.team !== a.team && engaged(b) && !b.boss);
   if (close && cast(d, 'ch_trap', close)) return true;
-  if ((t.boss || t.elite.length > 0 || t.hp > t.stats.maxHp * 0.6) && !statusOf(t, 'mark') && cast(d, 'ch_mark', t)) return true;
+  if (off(d, 'ch_mark')) {
+    // Steht etwas Gefährliches in der Nähe, gilt das Zeichen ihm und Renn nimmt es selbst aufs Korn, solange der Spieler nichts anderes angreift.
+    const peril = (b: Actor) => (b.boss ? 100 : 0) + (b.elite.length ? 20 : 0) + (Enemies.find(b.defId)?.cost ?? 0), prey = w.query(a.x, a.z, 14, (b) => b.team !== a.team && engaged(b) && seen(w, a, b)).sort((p, q) => peril(q) - peril(p))[0];
+    if (prey && !statusOf(prey, 'mark') && (peril(prey) >= 4 || prey === t) && cast(d, 'ch_mark', prey)) { if (!leaderFocus(w, d.o)) a.mem.target = prey.id; return true; }
+  }
   if ((statusOf(t, 'freeze') || statusOf(t, 'mark') || idle(d, 'ch_pierce', 4)) && cast(d, 'ch_pierce', t)) return true; if (idle(d, 'ch_venom', 1.5) && cast(d, 'ch_venom', t)) return true; return cast(d, 'ch_arrow', t);
 }, (d, t) => rangedSpot(d, t, 8.5));
 brain('c_healer', (d) => {

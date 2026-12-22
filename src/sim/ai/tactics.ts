@@ -16,7 +16,7 @@ export interface Ctx { w: World; a: Actor; def: EnemyDef; t: Actor; /** Abstand 
 // ---------------------------------------------------------------- Angriffsplätze
 /** So viele Angreifer dürfen gleichzeitig auf ein Ziel losgehen; der Rest umkreist es. */
 const MELEE_CAP = { wanderer: 2.4, veteran: 3, nightmare: 3.5, eclipse: 4 } as const, RANGED_CAP = { wanderer: 2, veteran: 3, nightmare: 3, eclipse: 4 } as const;
-const slotCost = (d: EnemyDef, a: Actor) => (d.role === 'swarm' ? (d.hp < 40 ? 0.5 : 0.8) : d.role === 'tank' || d.role === 'bruiser' ? 1.4 : 1) * (a.elite.length ? 1.2 : 1);
+const slotCost = (d: EnemyDef, a: Actor) => (d.role === 'swarm' ? (d.cost <= 0.5 ? 0.5 : 0.8) : d.role === 'tank' || d.role === 'bruiser' ? 1.4 : 1) * (a.elite.length ? 1.2 : 1);
 /** Globaler Taktgeber für Atempausen normaler Gegner */
 const REST = 0.7;
 export const holdsSlot = (c: Ctx) => c.a.mem.slotOn === c.t.id && c.a.mem.slotUntil > c.now;
@@ -43,7 +43,7 @@ export function use(c: Ctx, id: string, rest: [number, number] = [0.8, 1.6], o: 
   // Erst ausrichten, dann zuschlagen: kein Angriff aus dem Rücken heraus.
   const dir = angleTo(a.x, a.z, t.x, t.z); if (t.team !== a.team && d.aim !== 'self' && Math.abs(angleDiff(a.facing, dir)) > 0.9) { a.intent.face = dir; return false; }
   const i = a.intent; i.cast = id; i.targetId = t.id; i.aimX = o.aim?.x ?? t.x; i.aimZ = o.aim?.z ?? t.z; i.mx = i.mz = 0; i.face = null; i.guard = false;
-  const len = d.windup + d.active + d.recover; a.mem.next = now + len + w.rng.range(rest[0], rest[1]) * REST * (a.mem.tempo ?? 1); if ((a.mem.slotUntil ?? 0) > now) a.mem.slotUntil = now + len + 0.1; a.mem.lastCast = id; return true;
+  const len = d.windup + d.active + d.recover; a.mem.next = now + len + w.rng.range(rest[0], rest[1]) * REST * (a.mem.tempo ?? 1); if ((a.mem.slotUntil ?? 0) > now) a.mem.slotUntil = now + len + 0.1; a.mem.lastCast = id; if (a.mem.tempo < 1) a.mem.hurry = id; return true;
 }
 export const ready = (c: Ctx, id: string) => (c.a.cooldowns[id] ?? 0) <= 0 && (c.a.mem.next ?? 0) <= c.now;
 
@@ -94,11 +94,13 @@ export function flank(c: Ctx, r = 1.4, speed = 1): boolean {
   const s = off > 0 ? -1 : 1, an = angleTo(t.x, t.z, a.x, a.z) + s * 0.7, R = Math.max(r, Math.min(c.gap, 3)) + t.radius + a.radius;
   if (!walkTo(c.w, a, t.x + Math.sin(an) * R, t.z + Math.cos(an) * R, speed)) approach(c, speed); faceTarget(c); return false;
 }
+/** Vorlauf in Sekunden: reicht zu Fuß aus der Mitte einer üblichen Fläche */
+const EVADE_AHEAD = 1.1;
 /** Verlässt feindliche Flächen und angekündigte Hiebe. */
 export function sidestep(c: Ctx, useDodge: boolean): boolean {
-  const { w, a } = c, list = dangersFor(w, a.team), hit = list.length ? threatAt(list, a.x, a.z, a.radius, 0.7) : null; if (!hit) return false;
+  const { w, a } = c, list = dangersFor(w, a.team), hit = list.length ? threatAt(list, a.x, a.z, a.radius, EVADE_AHEAD) : null; if (!hit) return false;
   if (a.mem.evadeSrc !== hit.srcId || (a.mem.evadeAt ?? 0) + 1.2 < c.now) { a.mem.evadeSrc = hit.srcId; a.mem.evadeAt = c.now; a.mem.evade = w.rng.chance(useDodge ? 0.45 : 0.6); }
-  if (!a.mem.evade) return false; const p = safeSpot(w, a, list, undefined, 0.7); if (!p) return false;
+  if (!a.mem.evade) return false; const p = safeSpot(w, a, list, undefined, EVADE_AHEAD); if (!p) return false;
   const an = angleTo(a.x, a.z, p.x, p.z); a.intent.mx = Math.sin(an); a.intent.mz = Math.cos(an); a.intent.speed = 1; a.intent.face = useDodge ? null : c.dir;
   if (useDodge && hit.in > 0 && hit.in < 0.3 && (a.mem.dodgeAt ?? 0) < c.now) { a.intent.dodge = true; a.mem.dodgeAt = c.now + w.rng.range(3.5, 5.5); } return true;
 }
@@ -113,6 +115,8 @@ export function begin(w: World, a: Actor, dt: number): Ctx | null {
   const m = a.mem, now = w.state.time, def = Enemies.get(a.defId);
   a.stamina = Math.min(a.stats.maxStamina, a.stamina + (a.guarding ? 0 : 14) * dt);
   if (!m.born) { m.born = now || 1e-3; if (w.state.time > 1 && w.nearest(a.x, a.z, 20, (b) => b.team !== a.team)) setAction(a, 'spawn', 0, 0, a.ownerId ? 0.5 : 0.7, 'spawn'); m.next = now + w.rng.range(0.5, 1.3); return null; }
+  // Rasende und Windschnelle erholen auch ihre Fähigkeiten schneller; die Ausholzeit bleibt fair.
+  if (m.hurry && a.cooldowns[m.hurry]) { a.cooldowns[m.hurry]! *= Math.max(0.5, m.tempo); m.hurry = undefined; }
   if (!m.alert) a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * 0.08 * dt);
   if (!m.alert && !m.alarmAt && !statusOf(a, 'taunt')) { if ((w.state.tick + a.id) % 12) { stroll(w, a, now); return null; } }
   if (a.action) { const t = m.target ? w.actor(m.target) : undefined; if (t && a.action.phase === 'windup') { const h = angleTo(a.x, a.z, t.x, t.z); a.intent.mx = Math.sin(h); a.intent.mz = Math.cos(h); } return null; }

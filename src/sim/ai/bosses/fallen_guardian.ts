@@ -4,7 +4,7 @@ import { area, bark } from '../kit';
 import { aliveHeroes } from '../util';
 import { dist } from '../../../core/math';
 
-const CHANNEL = 11;
+const CHANNEL = 12.5;
 /** Der Wächter zieht sich in die Mitte zurück; zwei Siegel müssen gleichzeitig gehalten werden. */
 function oath(b: Boss) {
   const { w, a } = b; toCenter(b); force(b, 'fg_judgement'); w.status(a, 'invulnerable', CHANNEL); const base = w.rng.range(0, Math.PI), r = Math.min(b.arena.r * 0.55, 8);
