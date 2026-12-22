@@ -14,7 +14,7 @@ export interface AreaOpts {
 export function area(w: World, a: Actor, o: AreaOpts): Zone {
   return w.spawnZone({
     look: o.look, element: o.element, team: a.team, ownerId: a.id, x: o.x, z: o.z, rot: o.rot ?? 0, shape: o.shape, arm: o.arm, life: o.life ?? 0.2, followId: o.follow ?? 0, tags: ['aoe', ...(o.tags ?? [])],
-    mem: { ...(o.dmg ? { spec: { amount: o.dmg * a.stats.power, flat: true, element: o.element, heavy: o.heavy, knockback: o.knockback, status: o.status, unblockable: o.unblockable ?? true, tags: ['aoe', ...(o.tags ?? [])] } } : {}), ...(o.every ? { every: o.every } : {}), ...o.mem },
+    mem: { ...(o.dmg ? { spec: { amount: o.dmg * a.stats.power, flat: true, element: o.element, heavy: o.heavy, knockback: o.knockback, status: o.status, unblockable: o.unblockable ?? true, tags: ['aoe', 'zone', ...(o.tags ?? [])] } } : {}), ...(o.every ? { every: o.every } : {}), ...o.mem },
   });
 }
 

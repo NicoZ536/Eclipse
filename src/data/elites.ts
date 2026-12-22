@@ -10,7 +10,7 @@ import { heroNear } from '../sim/ai/util';
 function due(w: World, a: Actor, key: string, every: number, first = every * 0.5): boolean {
   const k = `t_${key}`; a.mem[k] ??= w.state.time + first; if (w.state.time < a.mem[k]) return false; a.mem[k] = w.state.time + every; return true;
 }
-const awake = (w: World, a: Actor, r = 16) => !!a.mem.alert && w.isAlive(a) && !!heroNear(w, a.x, a.z, r);
+const awake = (w: World, a: Actor, r = 16) => !!a.mem.alert && w.isAlive(a) && !w.has(a, 'stun') && !w.has(a, 'freeze') && !!heroNear(w, a.x, a.z, r);
 const mod = (id: EliteModDef['id'], name: string, color: string, desc: string, o: Partial<EliteModDef>): EliteModDef => ({ id, name, color, desc, ...o });
 
 reg(EliteMods,
