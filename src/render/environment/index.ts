@@ -8,6 +8,7 @@ import { bakeLightMap, type LightPool } from '../core/lights';
 import { damp } from '../../core/math';
 import { clearPropCache } from '../props';
 import { buildingLights } from '../props/buildings';
+import { primerGeometry } from '../geo/primer';
 import { buildField, propY, type Field } from './field';
 import { createGround } from './ground';
 import { createPropField } from './propField';
@@ -44,6 +45,8 @@ export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
   if (map.arena) u.uArena.value.set(map.arena.x, map.arena.z, map.arena.r, 0); else u.uArena.value.set(-1e4, -1e4, 1, 0);
   const ground = createGround(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1.25); root.add(ground.group);
   mods.push(createGrass(ctx), createWeather(ctx), createPropField(ctx, placed)); occluders.prepare();
+  // Nur fürs Vorwärmen (warm.ts): einseitiger Schattenwerfer direkt nach dem Schattenstapel. Three.js legt die Schattenfassung je nach Vorgänger an, sonst entstünde diese erst unterwegs
+  const primer = new THREE.Mesh(primerGeometry(['position', 'normal']), mats.get('ground')); primer.visible = false; primer.castShadow = q.shadows; root.add(primer);
   const shade = q.shadows ? null : bakeShadeMap(map.w, map.h, placed, theme); u.uShadeMap.value = shade; u.uShadeK.value = shade ? 0.56 : 0;
   // Mond + Himmelslicht; Schattenkamera folgt dem Fokus auf ganze Texel gerastet
   const moon = new THREE.DirectionalLight(theme.moon, theme.moonI), hemi = new THREE.HemisphereLight(theme.ambSky, theme.ambGround, theme.ambI), dir = SUN_DIR.clone(), ext = { x: 0, y: 0 }; root.add(moon, moon.target, hemi);
@@ -59,6 +62,6 @@ export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
       moon.color.copy(base.moon).lerp(ecl.moon, m.e * 0.8); moon.intensity = theme.moonI * (1 - m.e * 0.35); hemi.color.copy(base.sky).lerp(ecl.sky, m.e * 0.8); hemi.intensity = theme.ambI * (1 - m.e * 0.15); u.uFogCol.value.copy(base.fog).lerp(ecl.fog, m.e * 0.85); u.uMoon.value.copy(dir); u.uMoonCol.value.copy(moon.color).multiplyScalar(moon.intensity * 0.32); (scene.fog as THREE.Fog).color.copy(u.uFogCol.value);
       for (const q2 of mods) q2.update?.(dt, f, s, cam);
     },
-    dispose() { for (const q2 of mods) q2.dispose(); occluders.dispose(); ground.dispose(); lm.dispose(); shade?.dispose(); moon.shadow.map?.dispose(); moon.dispose(); hemi.dispose(); scene.remove(root); d.lights.map = []; },
+    dispose() { for (const q2 of mods) q2.dispose(); occluders.dispose(); primer.geometry.dispose(); ground.dispose(); lm.dispose(); shade?.dispose(); moon.shadow.map?.dispose(); moon.dispose(); hemi.dispose(); scene.remove(root); d.lights.map = []; },
   };
 }

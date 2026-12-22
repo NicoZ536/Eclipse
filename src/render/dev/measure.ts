@@ -81,6 +81,6 @@ export function switchLoad(r: RenderApi, n = 10) {
   const gl = glOf(r), ids: RegionId[] = ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'], rows: string[] = [];
   for (let i = 0; i < n; i++) {
     const regionId = ids[i % ids.length]!, t = performance.now(), map = generateLevel({ regionId, seed: 7, difficulty: 'wanderer', buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 } }), g = performance.now(); r.setLevel(map); const b = performance.now(); r.frame(null, 0.016); r.frame(null, 0.016);
-    const m = gl.info.memory; rows.push(`${regionId}: Geo ${m.geometries} Tex ${m.textures} Prog ${gl.info.programs?.length} Heap ${r.perf.memoryMb} MB Karte ${Math.round(g - t)} ms Aufbau ${Math.round(b - g)} ms`);
+    const m = gl.info.memory; rows.push(`${regionId}: Geo ${m.geometries} Tex ${m.textures} Prog ${gl.info.programs?.length} Heap ${Math.round(((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576)} MB Karte ${Math.round(g - t)} ms Aufbau ${Math.round(b - g)} ms`);
   } return rows;
 }

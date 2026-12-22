@@ -11,6 +11,8 @@ export function npcFigure(npcId: string, q: QualitySettings): NpcFigure | null {
   const make = (Figures as unknown as { createNpcFigure?: (id: string, q: QualitySettings) => NpcFigure }).createNpcFigure; if (typeof make !== 'function' || !(npcId in MODELS || `npc_${npcId}` in MODELS)) return null;
   try { const f = make(npcId, q); return f?.root && typeof f.update === 'function' ? f : null; } catch (e) { console.info('NPC-Figur nicht verfügbar:', npcId, e); return null; }
 }
+/** Modell eines Ansässigen vorab bauen (je nach Gestalt 50 bis 150 ms) */
+export function prepareNpc(npcId: string, q: QualitySettings) { const id = [`npc_${npcId}`, npcId].find((k) => k in MODELS); if (id) for (const _ of Figures.prewarmFigures([id], q)) void _; }
 /** Ruhender Akteur, der einer Figur genügt */
 export function idleActor(npcId: string): Actor {
   const stats: StatBlock = { maxHp: 1, maxEnergy: 1, maxStamina: 1, hpRegen: 0, energyRegen: 0, staminaRegen: 0, power: 1, armor: 0, critChance: 0, critDamage: 1, attackSpeed: 1, moveSpeed: 0, cdr: 0, healPower: 1, lifesteal: 0, elem: { physical: 0, fire: 0, ice: 0, lightning: 0, shadow: 0, arcane: 0, poison: 0, spirit: 0 }, resist: 0 };
