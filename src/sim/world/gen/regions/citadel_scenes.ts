@@ -7,6 +7,7 @@ import { TAU, dist, lerp, wrapAngle } from '../../../../core/math';
 import { GROUND, SOLID, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
+import { gateway } from './shared';
 
 const G = GROUND;
 
@@ -111,7 +112,7 @@ export const twinLight = (s: Stage, lx: number, lz: number, o: PropOpts = {}) =>
 /** Säulenpaar an jedem sichtbaren Zugang */
 export function flank(x: RoomCtx, kind: PropKind | [PropKind, PropKind], d: number, side = 3.9, o: PropOpts = {}) { for (const e of mouths(x)) pair(x.at(e, d), kind, side, 0, 0, o); }
 /** Ein zerbrochener Bogen über jedem sichtbaren Zugang */
-export function archways(x: RoomCtx, d: number) { for (const e of mouths(x)) x.at(e, d).put('arch_broken', 0, 0, 0, { onLane: true }); }
+export function archways(x: RoomCtx, d: number) { for (const e of mouths(x)) gateway(x.at(e, d)); }
 
 // ------------------------------------------------------------ Szenen
 /** Zwei Throne: einer wartet, einer wurde zerschlagen. */

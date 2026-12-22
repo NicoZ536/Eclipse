@@ -5,7 +5,7 @@ import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
 import { vaultAngle } from '../populate';
 import * as S from '../scenes';
 import { RoomCtx } from '../stage';
-import { scatter } from './shared';
+import { gateway, scatter } from './shared';
 import type { RegionGen, RoomModule } from './types';
 import * as V from './valtheris_scenes';
 import { Court, QUARTER, VIOLET } from './valtheris_scenes';
@@ -150,7 +150,7 @@ const start: RoomModule = {
   shape: (x) => { const { c, room: r } = x, k = opposite(x), a = k * QUARTER, p = { x: r.x + Math.sin(a) * (r.r + 1), z: r.z + Math.cos(a) * (r.r + 1) }; c.carve(sdBox(p.x, p.z, 4, 3, a), p, 7, G.tile, 0, r.id + 1); new Court(x).pave((u, v, _w, now) => (octDist(u, v) < 5 || now === G.tile ? G.tile : null)); },
   dress: (x) => {
     const e = x.exits[0]!, k = opposite(x), r = x.room.r, g = x.at(k * QUARTER, r + 1.6); g.put('gatehouse', 0, -1.7, 0, { inSolid: true }); for (const m of [-1, 1]) { g.put('torch', m * 3.2, 0.4); g.put('rubble', m * 3, 2.2, 0, { scale: 0.8 }); }
-    x.at(e, r - 0.6).put('arch_broken', 0, 0, 0, { onLane: true, scale: 1.4 });
+    gateway(x.at(e, r - 0.6), 1.4);
     for (const m of [-1, 1]) { const s = x.at(k * QUARTER + Math.PI + m * 0.74, r + 0.6); s.put('statue', 0, 0, 0, { scale: 1.2 }); s.put('brazier', m * 1.8, 0.2); const t = x.at(k * QUARTER + m * 0.78, r + 0.4); t.put(m > 0 ? 'cart' : 'wall_ruin', 0, 0, 0.4); t.put('crate', 1.6, -0.4); t.put('banner_torn', -1.6, 0); }
   },
 };

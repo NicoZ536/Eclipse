@@ -74,4 +74,6 @@ export function landmark(s: Stage, kind: PropKind, lz: number, size: number, o: 
   }
   return false;
 }
+/** Torbogen über einem Weg. Vorn im Bild entfällt er: Seine niedrige Fassung wäre Schutt mitten auf dem Weg. */
+export function gateway(s: Stage, scale = 1) { if (!s.c.isFront(s.x, s.z)) s.put('arch_broken', 0, 0, 0, { onLane: true, scale }); }
 export { SOLID };

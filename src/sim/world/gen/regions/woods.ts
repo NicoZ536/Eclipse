@@ -4,7 +4,7 @@ import { GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt } fr
 import type { GenLink, Plan } from '../plan';
 import * as S from '../scenes';
 import { Stage } from '../stage';
-import { bestAxis, edge, landmark, landmass, lining, place, scatter } from './shared';
+import { bestAxis, edge, gateway, landmark, landmass, lining, place, scatter } from './shared';
 import type { RegionGen, RoomModule } from './types';
 import * as W from './woods_scenes';
 
@@ -104,7 +104,7 @@ export const woods: RegionGen = {
   start: {
     name: 'Der Vergessene Wegschrein', shape: (x) => { x.mid().paint(5, G.moss, 1); const s = x.at(x.exits[0]! + Math.PI, 4.4); x.c.paint(sdBox(s.x, s.z, 1.1, 4.4, s.rot), s, 7, G.stone, 0.4); },
     dress: (x) => {
-      const e = x.exits[0]!, r = x.room.r; x.at(e, r - 0.5).put('arch_broken', 0, 0, 0, { onLane: true });
+      const e = x.exits[0]!, r = x.room.r; gateway(x.at(e, r - 0.5));
       const h = x.at(e + Math.PI, r - 1.9); landmark(h, 'statue_broken', 0, 0.8, { ground: G.stone, scale: 1.3 }); for (const k of [-1, 1]) { h.put('candles', k * 1.6, 0.6); h.put('pillar_broken', k * 2.6, -0.2); h.put('urn', k * 1.7, -0.6); }
       for (const k of [-1, 1]) { x.at(e + k * 0.62, r - 2).put('lantern', 0, 0); x.at(e + k * 1.25, r - 1.8).put('gravestone', 0, 0); } landmark(x.at(e - 1.75, r - 1.6), 'cart', 0, 1.1, { rot: 1.2, ground: G.dirt }); x.at(e + 1.8, r - 2).put('log', 0, 0, 1.4);
     },
