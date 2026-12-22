@@ -130,5 +130,5 @@ export function oracleLife(c: ExtraCtx) {
   if (c.clip !== 'death') { P[C.hip + 1]! += 0.12 * a * k; P[C.hip]! += 0.05 * s * k; P[C.hipR + 2]! += 0.05 * s * k; P[C.spine]! += 0.04 * b * k; P[C.chest]! += 0.05 * d * k; P[C.chest + 2]! -= 0.05 * Math.sin(t * 0.6 - 0.8) * k; P[C.R + 1]! -= 0.12 * b * k; P[C.L + 1]! -= 0.12 * d * k; P[C.R]! -= 0.06 * d * k; P[C.L]! += 0.06 * b * k; P[C.head]! -= 0.05 * d * k; P[C.head + 2]! += (0.07 * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 0.37)) * k; }
   // Neigung im Lauf: der Leib legt sich in die Strömung
   P[C.hipR]! += 0.24 * c.speed * k; P[C.R + 2]! -= 0.45 * c.speed * k; P[C.L + 2]! -= 0.45 * c.speed * k;
-  if (c.act === 'do_gaze' && c.sig) { const e = c.u < 1 ? 0 : c.u < 2 ? Math.min(1, (c.u - 1) * 18) : Math.max(0, 1 - (c.u - 2) * 3); P[C.root]! += c.sig * e * e * (3 - 2 * e); }
+  if (c.act === 'do_gaze' && c.sig && Number.isFinite(c.sig)) { const e = c.u < 1 ? 0 : c.u < 2 ? Math.min(1, (c.u - 1) * 18) : Math.max(0, 1 - (c.u - 2) * 3); P[C.root]! += c.sig * e * e * (3 - 2 * e); }
 }
