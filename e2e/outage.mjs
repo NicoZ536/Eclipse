@@ -1,5 +1,5 @@
 /**
- * Störungen im echten Browser gegen den fertigen Build: verworfener Tab, Absturz, zweites Fenster, voller Speicher, Verlust des 3D-Bilds, fehlende Programmdatei.
+ * Störungen im echten Browser gegen den fertigen Build: verworfener Tab, Absturz, zweites Fenster, voller Speicher, Verlust des 3D-Bilds, fehlende Programmdatei, stummes IndexedDB.
  * npx vite build && node e2e/outage.mjs [Ordner für Bilder] [Teile, z. B. 1,3]   (ohne Grafikkarte dauert jeder Teil einige Minuten)
  */
 import { chromium } from '@playwright/test';
@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const dist = fileURLToPath(new URL('../dist/', import.meta.url)), shots = process.argv[2] ?? '', parts = (process.argv[3] ?? '1,2,3,4,5').split(','), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
+const dist = fileURLToPath(new URL('../dist/', import.meta.url)), shots = process.argv[2] ?? '', parts = (process.argv[3] ?? '1,2,3,4,5,6').split(','), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
 if (shots) mkdirSync(shots, { recursive: true });
 let broken = false; const server = createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]).replace(/^\/Eclipse\//, ''); if (!p) p = 'index.html'; if (broken && p.endsWith('.js')) { r.writeHead(404); return r.end(); } try { const b = readFileSync(join(dist, p)); r.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 await new Promise((ok) => server.listen(0, ok)); const url = `http://localhost:${server.address().port}/Eclipse/?debug`;
@@ -65,6 +65,16 @@ try {
     broken = true; const ctx = await context(), p = await ctx.newPage(); await p.goto(url, { waitUntil: 'commit', timeout: 180000 }); await p.waitForFunction(() => document.querySelector('#boot button'), null, { timeout: 10000 }); await shot(p, '5-start-gescheitert');
     step('Fehlende Programmdatei: Klartext und Knopf', await p.evaluate(() => /nicht geladen/.test(document.getElementById('boot').innerText) && document.querySelector('#boot button').getBoundingClientRect().height >= 44));
     await ctx.setOffline(true); await p.locator('#boot button').tap(); await p.waitForFunction(() => /Noch keine Verbindung/.test(document.getElementById('boot')?.innerText ?? ''), null, { timeout: 5000 }); await ctx.setOffline(false); broken = false; await p.locator('#boot button').tap(); await ready(p); step('Erneuter Versuch gelingt, ohne Netz bleibt die Seite stehen', true); await ctx.close();
+  }
+  if (parts.includes('6')) { // ---- IndexedDB hängt zurück und schweigt beim Start; mehrere Importe mit offener Expedition
+    const ctx = await context(), p = await open(ctx), shards = (n) => p.evaluate((v) => window.__app.act((s) => { s.resources.shards = v; return { ok: true }; }), n);
+    const idb = () => p.evaluate(() => new Promise((ok) => { const r = window.__open.call(indexedDB, 'rogue-duo-eclipse'); r.onsuccess = () => { const g = r.result.transaction('saves').objectStore('saves').get('main'); g.onsuccess = () => { r.result.close(); ok(JSON.parse(g.result)); }; }; }));
+    await ctx.addInitScript(() => { window.__open = IDBFactory.prototype.open; window.__silent = true; IDBFactory.prototype.open = function (...a) { return window.__silent ? {} : window.__open.apply(this, a); }; }); await p.evaluate(() => { window.__open = IDBFactory.prototype.open; window.__app.createCharacter('Torvald', 'guardian'); }); await shards(1); await p.evaluate(() => window.__app.flush());
+    await p.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('weg', 'AbortError'); }; }); await shards(70); await p.evaluate(() => window.__app.flush()); await p.reload(); await ready(p);
+    const from = await idb(), s = await p.evaluate(() => window.__app.profile.resources.shards); await start(p); await p.evaluate(() => { window.__silent = false; }); step('Geladen ist der neuere Stand aus localStorage, IndexedDB liegt zurück', s === 70 && JSON.parse(from.data).resources.shards === 1, String(s));
+    let now = from, asked = false; for (let i = 0; i < 90 && now.writer === from.writer && !asked; i++) { await p.waitForTimeout(2000); now = await idb(); asked = await p.evaluate(() => window.__app.system.conflict); } step('Erwacht IndexedDB mitten im Lauf: kein falscher Fensterkonflikt, der Stand kommt an', !asked && now.writer !== from.writer && !!JSON.parse(now.data).openRun, `Konflikt ${asked}`);
+    const names = await p.evaluate(async () => { const a = window.__app, mid = a.exportSave(), wait = () => new Promise((ok) => setTimeout(ok, 1500)), l = async () => (await a.backups()).map((b) => b.summary), out = []; a.quitToTitle(); a.character.name = 'Eigen'; for (let i = 0; i < 3; i++) { a.importSave(mid); await wait(); out.push((await l()).some((n) => n.startsWith('Eigen'))); } return out; }); step('Drei Importe mit offener Expedition: Der eigene Stand bleibt', names.every(Boolean), names.join());
+    await p.evaluate((cap) => { const a = window.__app, i = a.character.inventory; a.dismissRecovered(); while (i.length < cap) i.push({ ...structuredClone(a.character.equipment.weapon), uid: `voll${i.length}`, rarity: 'common' }); }, 120); await start(p); await p.reload(); await ready(p); await p.waitForTimeout(600); const text = await p.evaluate(() => document.querySelector('.sys-veil .ask')?.innerText ?? ''); await shot(p, '6-gepaeck-voll'); step('Volles Gepäck: Zerlegtes wird genannt', /Gepäck voll: .* zerlegt/.test(text), text.replace(/\n+/g, ' | ')); await ctx.close();
   }
   step('Keine Fehler auf der Seite', !errors.length, errors.join(' | '));
 } catch (e) { step('Ablauf', false, e.stack); } finally { await browser.close(); server.close(); }

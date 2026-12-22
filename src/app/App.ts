@@ -210,7 +210,7 @@ export class App implements AppApi {
   }
   /** Anderer Spielstand geladen: Welt und Duo gehören zum alten. */
   private adopted() {
-    if (this.coop.active) this.coop.leave(); this.nextWorld?.dispose(); this.nextWorld = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
+    if (this.coop.active) this.coop.leave(); this.nextWorld?.dispose(); this.nextWorld = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.store.adjusted(this.profile); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
   }
   // ---- Koop
   /** Für die Lobby braucht es einen Charakter; ein bestehendes Duo wird vorher sauber beendet. */

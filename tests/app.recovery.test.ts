@@ -4,10 +4,11 @@ import '../src/sim/content';
 import { hero as richHero, item } from './meta.helpers';
 import type { ProfileSave } from '../src/contracts/meta';
 import { seedMeta } from '../src/meta/common';
+import { INVENTORY_CAP } from '../src/meta/inventory';
 import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
-import { localStorageBackend } from '../src/meta/saving/backends';
-import { exportText, open } from '../src/meta/saving/envelope';
+import { type Backend, localStorageBackend, memoryBackend } from '../src/meta/saving/backends';
+import { exportText, open, seal } from '../src/meta/saving/envelope';
 import { repairProfile } from '../src/meta/saving/repair';
 import { emptyInput } from '../src/sim/World';
 import { recoveredText, reloadText, systemWindow } from '../src/ui/system';
@@ -25,8 +26,8 @@ const { App } = await import('../src/app/App');
 const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {}), settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
 /** Öffnet das Spiel wie main.ts mit dem Stand der gemeinsamen Browserablage. */
-async function tab(o: { disk?: Map<string, string>; profile?: ProfileSave } = {}): Promise<any> {
-  const n = () => {}, lost: ((v: boolean) => void)[] = []; let a: any = null; const store = createSaveStore([localStorageBackend(storage(o.disk ?? disk))], { onConflict: () => a?.conflict() }), profile = o.profile ?? await store.load();
+async function tab(o: { disk?: Map<string, string>; profile?: ProfileSave; /** weitere Ablage neben localStorage */ also?: Backend } = {}): Promise<any> {
+  const n = () => {}, lost: ((v: boolean) => void)[] = []; let a: any = null; const store = createSaveStore([...(o.also ? [o.also] : []), localStorageBackend(storage(o.disk ?? disk))], { onConflict: () => a?.conflict() }), profile = o.profile ?? await store.load();
   a = new App(profile, store, { setLevel: n, setBackdrop: n, frame: n, handle: n, resize: n, applySettings: n, onLost: (f: any) => lost.push(f) } as any, { sample: () => emptyInput(), applySettings: n } as any, { handle: n, update: n, applySettings: n } as any);
   a.lose = (v: boolean) => lost.forEach((f) => f(v)); a.toasts = []; a.on('toast', (t: any) => a.toasts.push(t.text)); a.go('title'); apps.push(a); await settle(); return a;
 }
@@ -83,6 +84,19 @@ describe('Unterbrochene Expedition', () => {
     a.dismissRecovered(); expedition(a); const other = richHero({ level: 3 }).p; expect(a.importSave(exportText(other)).ok).toBe(true); expect(a.session).toBeNull(); expect(a.character.stats.runs).toBe(0); await settle(); frames(a, 1); await settle();
     const l = await a.backups(), old = l.find((b: any) => b.summary.startsWith('Torvald')); expect(await a.restoreBackup(old.id)).toEqual({ ok: true }); expect(books(a.profile)).toMatchObject({ runs: 2, kills: 80 }); expect(a.system.recovered).not.toBeNull(); await settle(); kill(a); expect(books((await tab()).profile)).toMatchObject({ runs: 2, kills: 80 });
   });
+  it.each(['Import', 'Sicherung'])('behält den eigenen Stand, wenn nacheinander mehrere Stände mit offener Expedition geladen werden (%s)', async (way) => {
+    const done = async (a: any) => { await settle(); frames(a, 1); await settle(); }, list = async (a: any) => (await a.backups()).map((b: any) => b.summary);
+    const w = await tab({ disk: new Map() }); expedition(w); const mid = w.exportSave(), other = createSaveStore([]).importText(mid); kill(w);
+    // Drei Sicherungen mitten aus Läufen, die jüngste frisch: Der eigene Stand liegt damit nur im Fach vor dem Import
+    disk.clear(); for (const [i, age] of [0, 2 * 3600_000, 48 * 3600_000].entries()) disk.set(`rogue-duo-eclipse:backup${i + 1}`, seal({ ...other, openRun: { ...other.openRun!, id: `lauf${i}` } }, i + 1, 'x', Date.now() - age));
+    const own = richHero({ level: 20 }).p; own.characters[0]!.name = 'Eigen'; const a = await tab({ profile: own }), ids = (await a.backups()).map((b: any) => b.id); a.touch(); await done(a); expect(ids).toHaveLength(3); expect(await list(a)).not.toContain('Eigen (Level 20)');
+    for (const id of ids) { expect(way === 'Import' ? a.importSave(mid) : await a.restoreBackup(id)).toEqual({ ok: true }); expect(a.system.recovered).not.toBeNull(); expect(a.character.stats.runs).toBe(1); await done(a); expect(await list(a)).toContain('Eigen (Level 20)'); }
+    const back = (await a.backups()).find((b: any) => b.summary === 'Eigen (Level 20)'); expect(await a.restoreBackup(back.id)).toEqual({ ok: true }); expect(a.character).toMatchObject({ name: 'Eigen', level: 20 }); await done(a); kill(a);
+  });
+  it('legt einen importierten Stand vor dem nächsten Import ab, sobald darin weitergespielt wurde', async () => {
+    const w = await tab({ disk: new Map() }); expedition(w); const mid = w.exportSave(); kill(w); const a = await tab(); expect(a.importSave(mid).ok).toBe(true); await settle(); a.act((p: any) => { p.resources.shards = 4321; return { ok: true }; }); frames(a, 1); await settle();
+    a.importSave(exportText(richHero({ level: 3 }).p)); await settle(); expect(JSON.parse((open(disk.get('rogue-duo-eclipse:beforeImport')) as any).env.data).resources.shards).toBe(4321);
+  });
 });
 
 describe('Im Duo', () => {
@@ -113,6 +127,12 @@ describe('Zwei Fenster', () => {
     b.act((p: any) => { p.resources.shards = 88; return { ok: true }; }); frames(b, 1); await settle(); expect(b.system.conflict).toBe(true); b.takeOver(); await settle(); expect(saved().resources.shards).toBe(88); a.updateSettings((s: any) => { s.shake = 0.3; }); frames(a, 1); await settle(); expect(a.system.conflict).toBe(true); expect(saved().resources.shards).toBe(88);
   });
   it('bemerkt beim Zurückkehren sofort, dass anderswo weitergespielt wurde', async () => { const a = await tab(); expedition(a); hidden = true; fire('visibilitychange'); const only = { ...events }; const b = await tab(); b.updateSettings((s: any) => { s.shake = 0.2; }); frames(b, 1); await settle(); hidden = false; for (const f of only.visibilitychange!) f(); a.frame(1 / 30); await settle(); expect(a.system.conflict).toBe(true); });
+  it('fragt nicht nach einem anderen Fenster, wenn IndexedDB beim Start schweigt und später einen älteren Stand liefert', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}), idb = memoryBackend(); let dead = false; const slow: Backend = { name: 'indexeddb', read: () => (dead ? Promise.reject(new Error('stumm')) : idb.read()), commit: (plan) => (dead ? Promise.reject(new Error('stumm')) : idb.commit(plan)) };
+    const a = await tab({ also: slow }); a.createCharacter('Torvald', 'guardian'); await settle(); const old = idb.entries.main!; dead = true; a.act((p: any) => { p.resources.shards = 70; return { ok: true }; }); fire('pagehide'); await settle(); kill(a);
+    const b = await tab({ also: slow }); expect(b.profile.resources.shards).toBe(70); expedition(b); frames(b, 1.5); await settle(); dead = false; frames(b, 16); await settle(); expect(b.system.conflict).toBe(false); expect(b.calm()).toBe(false);
+    expect(idb.entries.main).toBe(disk.get('rogue-duo-eclipse:main')); expect(idb.entries.conflictOld).toBe(old); expect(idb.entries.conflict).toBeUndefined(); b.quitToTitle(); await settle(); expect(books(saved())).toMatchObject({ runs: 1, kills: 40 }); warn.mockRestore();
+  });
 });
 
 describe('Speicherfehler und Bildverlust', () => {
@@ -134,6 +154,10 @@ describe('Fenster für Störungen', () => {
   it('nennt Geborgenes und Verlorenes in Klartext', () => {
     const t = recoveredText({ hero: 'Astra', summary: { victory: false, regionId: 'woods', difficulty: 'wanderer', time: 1, kills: 4, damage: 0, secrets: 0, xpGained: 1900, levelsGained: 1, kept: { gold: 1325 }, lost: { gold: 10 }, itemsKept: ['A', 'B', 'C', 'D', 'E'].map((name) => ({ ...item({}), name })), itemsLost: 1, unlocked: ['Level 2 erreicht', 'Neue Region: Valtheris'] } });
     expect(t.title).toBe('Expedition unterbrochen'); expect(t.intro).toContain('Astra'); expect(t.gains).toEqual(['1.900 Erfahrung, ein Aufstieg', '1.325 Gold', '5 Funde: A, B, C und 2 weitere', 'Neue Region: Valtheris']); expect(t.lost).toBe('10 Gold und ein Fund');
+  });
+  it('verschweigt nicht, was bei vollem Gepäck zerlegt wurde', async () => {
+    const a = await tab(), w = expedition(a, false), l = w.lootOf(a.session.localId); while (a.character.inventory.length < INVENTORY_CAP) a.character.inventory.push(item({})); for (let i = 0; i < 6; i++) l.items.push(item({ rarity: 'rare' })); fire('pagehide'); kill(a);
+    const { recovered } = (await tab()).system, n = recovered.summary.autoSalvaged; expect(n).toBeGreaterThan(1); expect(recovered.summary.itemsKept).toHaveLength(0); expect(recoveredText(recovered).gains).toContain(`Gepäck voll: ${n} Funde zerlegt`); expect(recoveredText(recovered).lost).toBe(`${6 - n} Funde`);
   });
 });
 

@@ -18,7 +18,7 @@ export const systemWindow = (s: SystemState, still: boolean): SystemWindow | nul
 export function recoveredText({ hero, summary: s }: NonNullable<SystemState['recovered']>): { title: string; intro: string; gains: string[]; lost: string } {
   const place = Regions.find(s.regionId)?.name ?? 'der Finsternis', names = s.itemsKept.slice(0, 3).map((i) => i.name), more = s.itemsKept.length - names.length, n = s.itemsKept.length, left = costText(s.lost);
   const gains = [s.xpGained ? `${num(s.xpGained)} Erfahrung${s.levelsGained ? `, ${s.levelsGained === 1 ? 'ein Aufstieg' : `${s.levelsGained} Aufstiege`}` : ''}` : '', costText(s.kept), n ? `${n === 1 ? 'Ein Fund' : `${n} Funde`}: ${names.join(', ')}${more > 0 ? ` und ${more} weitere` : ''}` : '',
-    ...s.unlocked.filter((t) => !/^(Level \d|Ziel erreicht|Gepäck voll)/.test(t))].filter(Boolean);
+    ...s.unlocked.filter((t) => !/^(Level \d|Ziel erreicht)/.test(t))].filter(Boolean);
   return {
     title: s.victory ? 'Dein Sieg ist verbucht' : 'Expedition unterbrochen',
     intro: s.victory ? `Die Seite wurde geschlossen, bevor ${hero} die Beute aus „${place}“ zählen konnte.` : `Die Seite wurde geschlossen, während ${hero} in „${place}“ unterwegs war. Der Lauf zählt wie aufgegeben.`,
