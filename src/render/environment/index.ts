@@ -43,7 +43,7 @@ export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
   const C = (h: string) => new THREE.Color(h), base = { fog: C(theme.fog), deep: C(theme.fogDeep), moon: C(theme.moon), sky: C(theme.ambSky), ground: C(theme.ambGround), rim: C(theme.rim) }, ecl = { fog: C('#1c0a38'), moon: C('#c07bff'), sky: C('#5a35a8') };
   u.uLightMap.value = lm; u.uMapInv.value.set(1 / map.w, 1 / map.h); u.uDetail.value = d.tex.detail.texture; u.uFogDeep.value.copy(base.deep); u.uFogP.value.set(theme.fogNear, theme.fogFar, theme.mist, theme.wet); u.uAccent.value.set(theme.glow); u.uHeroGlow.value.set(theme.heroGlow); u.uRim.value.copy(base.rim).multiplyScalar(0.55); u.uMood.value.set(0, 0, 0, 1);
   if (map.arena) u.uArena.value.set(map.arena.x, map.arena.z, map.arena.r, 0); else u.uArena.value.set(-1e4, -1e4, 1, 0);
-  const ground = createGround(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1.25); root.add(ground.group);
+  const ground = createGround(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1.25, q.shadows); root.add(...ground.meshes);
   mods.push(createGrass(ctx), createWeather(ctx), createPropField(ctx, placed)); occluders.prepare();
   // Nur fürs Vorwärmen (warm.ts): einseitiger Schattenwerfer direkt nach dem Schattenstapel. Three.js legt die Schattenfassung je nach Vorgänger an, sonst entstünde diese erst unterwegs
   const primer = new THREE.Mesh(primerGeometry(['position', 'normal']), mats.get('ground')); primer.visible = false; primer.castShadow = q.shadows; root.add(primer);
@@ -58,7 +58,7 @@ export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
   return { theme, field, root, occluders,
     update(dt, f, s, cam) {
       u.uTime.value = (u.uTime.value + dt) % 3600; u.uFocus.value.copy(f); occluders.focus(f.x, f.z); const mood = s?.state.mood; m.e = damp(m.e, mood?.eclipse ?? 0, 1.2, dt); m.d = damp(m.d, mood?.danger ?? 0, 1.5, dt); m.a = damp(m.a, mood?.arena ? 1 : 0, 1.5, dt); u.uMood.value.set(m.e, m.d, m.a, (1 + m.d * 0.7 + m.e) * u.uMotion.value);
-      if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) fit(cam as THREE.PerspectiveCamera, f); const px = (ext.x * 2) / q.shadowMap, py = (ext.y * 2) / q.shadowMap, a = Math.round((f.dot(X) + 1) / px) * px, b = Math.round((f.dot(Y) - 0.8) / py) * py, c = f.dot(Z); moon.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(Z, c); moon.position.copy(moon.target.position).addScaledVector(dir, 38);
+      if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) fit(cam as THREE.PerspectiveCamera, f); const px = (ext.x * 2) / q.shadowMap, py = (ext.y * 2) / q.shadowMap, a = Math.round((f.dot(X) + 1) / px) * px, b = Math.round((f.dot(Y) - 0.8) / py) * py, c = f.dot(Z); moon.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(Z, c); moon.position.copy(moon.target.position).addScaledVector(dir, 38); ground.look(cam); ground.shade(moon.target.position, X, Y, ext.x, ext.y);
       moon.color.copy(base.moon).lerp(ecl.moon, m.e * 0.8); moon.intensity = theme.moonI * (1 - m.e * 0.35); hemi.color.copy(base.sky).lerp(ecl.sky, m.e * 0.8); hemi.intensity = theme.ambI * (1 - m.e * 0.15); u.uFogCol.value.copy(base.fog).lerp(ecl.fog, m.e * 0.85); u.uMoon.value.copy(dir); u.uMoonCol.value.copy(moon.color).multiplyScalar(moon.intensity * 0.32); (scene.fog as THREE.Fog).color.copy(u.uFogCol.value);
       for (const q2 of mods) q2.update?.(dt, f, s, cam);
     },

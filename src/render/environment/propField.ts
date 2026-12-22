@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { EnvCtx, EnvModule, Placed } from './types';
+import { ORDER, type EnvCtx, type EnvModule, type Placed } from './types';
 import { shadowOnly } from '../core/shadowOnly';
 import { uploadBatch, uploadEarly } from '../core/uploads';
 import { primerGeometry } from '../geo/primer';
@@ -34,13 +34,13 @@ export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
       if (mode === 'tall') ctx.occluders.add(g, M, p.kind, (out) => sieve.lift(id, out));
       sieve.add(id, gid); let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id);
     }
-    ctx.root.add(mesh); batches.push({ sieve, tiles, on: new Set(), shadow: mode === 'shadow' });
+    if (mode !== 'shadow') mesh.renderOrder = ORDER[mode]; ctx.root.add(mesh); batches.push({ sieve, tiles, on: new Set(), shadow: mode === 'shadow' });
   };
   build(known.filter((p) => !findDef(p.kind)!.tall), shown, 'low'); build(known.filter((p) => findDef(p.kind)!.tall), shown, 'tall');
   if (ctx.q.shadows) build(known.filter(casts), (p) => propShadow(geoOf(p), high ? 1 : 2), 'shadow');
 
   const single = primerGeometry();
-  const cuts = Array.from({ length: CUTS }, () => { const m = new THREE.Mesh(single, ctx.material({ hole: true, side: THREE.DoubleSide })); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.receiveShadow = true; m.visible = false; ctx.root.add(m); return m; }); ctx.occluders.use(cuts);
+  const cuts = Array.from({ length: CUTS }, () => { const m = new THREE.Mesh(single, ctx.material({ hole: true, side: THREE.DoubleSide })); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.receiveShadow = true; m.visible = false; m.renderOrder = ORDER.hole; ctx.root.add(m); return m; }); ctx.occluders.use(cuts);
   // Die Gruppen der Karte bewegen sich nie: Sonst rechnete Three.js jedes Bild die Lage aller Netze darin neu
   for (const g of [ctx.root, ...ctx.root.children]) if (g instanceof THREE.Group) { g.updateMatrix(); g.matrixAutoUpdate = false; }
   let fx = 1e9, fz = 1e9, eye: THREE.Camera | null = null; const R = ctx.q.viewDistance * 0.62, early = (gl: THREE.WebGLRenderer) => { if (eye) for (const b of batches) if (!b.shadow && b.sieve.early(gl, eye)) uploadBatch(gl, b.sieve.mesh); };
