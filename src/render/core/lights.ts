@@ -20,7 +20,8 @@ interface Flash { x: number; y: number; z: number; r: number; g: number; b: numb
  * die übrigen sind dynamisch: Effekte, Geschosse, Zonen.
  */
 export class LightPool {
-  readonly skip: { value: number } = { value: 0 }; private stat: THREE.PointLight[] = []; private dyn: THREE.PointLight[] = []; private slot: { l: LightPlacement | null; k: number }[] = []; private flashes: Flash[] = []; private held: Flash[] = []; private t = 0; map: LightPlacement[] = [];
+  readonly skip: { value: number } = { value: 0 }; private stat: THREE.PointLight[] = []; private dyn: THREE.PointLight[] = []; private slot: { l: LightPlacement | null; k: number }[] = []; private flashes: Flash[] = []; private held: Flash[] = []; private near: LightPlacement[] = []; private all: Flash[] = []; private pick = 0; private t = 0; private list: LightPlacement[] = [];
+  /** Lichter der aktuellen Karte */ get map() { return this.list; } set map(l) { this.list = l; this.near.length = 0; this.pick = 0; for (const s of this.slot) { s.l = null; s.k = 0; } }
   constructor(private scene: THREE.Object3D, q: QualitySettings) { this.configure(q); }
   configure(q: QualitySettings) {
     for (const l of [...this.stat, ...this.dyn]) { this.scene.remove(l); l.dispose(); } this.stat = []; this.dyn = []; this.slot = [];
@@ -32,11 +33,12 @@ export class LightPool {
   /** Dauerlicht nur für dieses Bild anmelden (Geschosse, Zonen) */
   hold(x: number, y: number, z: number, color: string | THREE.Color, intensity: number, range = 7) { C.set(color); this.held.push({ x, y, z, r: C.r, g: C.g, b: C.b, i: intensity, range, t: 0, dur: 0 }); }
   update(dt: number, f: THREE.Vector3) {
-    this.t += dt; const near = this.map.filter((l) => Math.hypot(l.x - f.x, l.z - f.z) < l.range + 12).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z)).slice(0, this.stat.length);
-    const free = near.filter((l) => !this.slot.some((s) => s.l === l));
-    this.slot.forEach((s, i) => { const keep = s.l && near.includes(s.l); s.k = Math.min(1, Math.max(0, s.k + (keep ? dt : -dt) * 3)); if (!keep && s.k <= 0) s.l = free.shift() ?? null; const L = this.stat[i]!, l = s.l; if (!l) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); L.color.set(l.color); L.distance = l.range; L.intensity = l.intensity * s.k * (1 - l.flicker * (0.3 + 0.3 * Math.sin(this.t * 11 + l.x) * Math.sin(this.t * 7.3 + l.z))); });
-    for (const q of this.flashes) q.t += dt; this.flashes = this.flashes.filter((q) => q.t < q.dur);
-    const w = (q: Flash) => (q.dur ? q.i * (1 - q.t / q.dur) ** 1.6 : q.i), all = [...this.flashes, ...this.held].sort((a, b) => w(b) / (4 + Math.hypot(b.x - f.x, b.z - f.z)) - w(a) / (4 + Math.hypot(a.x - f.x, a.z - f.z)));
+    this.t += dt; const { near } = this;
+    if ((this.pick -= dt) <= 0) { this.pick = 0.25; const D = (l: LightPlacement) => Math.hypot(l.x - f.x, l.z - f.z); near.length = 0; for (const l of this.map) if (D(l) < l.range + 12) near.push(l); near.sort((p, q) => D(p) - D(q)); near.length = Math.min(near.length, this.stat.length); }
+    const free = near.find((l) => !this.slot.some((s) => s.l === l));
+    this.slot.forEach((s, i) => { const keep = s.l && near.includes(s.l); s.k = Math.min(1, Math.max(0, s.k + (keep ? dt : -dt) * 3)); if (!keep && s.k <= 0) s.l = free && !this.slot.some((o) => o.l === free) ? free : null; const L = this.stat[i]!, l = s.l; if (!l) { L.intensity = 0; return; } L.position.set(l.x, l.y, l.z); L.color.set(l.color); L.distance = l.range; L.intensity = l.intensity * s.k * (1 - l.flicker * (0.3 + 0.3 * Math.sin(this.t * 11 + l.x) * Math.sin(this.t * 7.3 + l.z))); });
+    let n = 0; for (const q of this.flashes) if ((q.t += dt) < q.dur) this.flashes[n++] = q; this.flashes.length = n;
+    const w = (q: Flash) => (q.dur ? q.i * (1 - q.t / q.dur) ** 1.6 : q.i), all = this.all; all.length = 0; for (const q of this.flashes) all.push(q); for (const q of this.held) all.push(q); if (all.length > 1) all.sort((a, b) => w(b) / (4 + Math.hypot(b.x - f.x, b.z - f.z)) - w(a) / (4 + Math.hypot(a.x - f.x, a.z - f.z)));
     this.dyn.forEach((L, i) => { const q = all[i]; if (!q) { L.intensity = 0; return; } L.position.set(q.x, q.y, q.z); L.color.setRGB(q.r, q.g, q.b); L.distance = q.range; L.intensity = w(q); }); this.held.length = 0;
   }
 }

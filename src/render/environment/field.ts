@@ -26,6 +26,8 @@ export function buildField(m: LevelMap): Field {
     if (m.solid[i]) { sd[i] = Math.min(40, toWalk.d[i]!) - 0.5; near[i] = m.fill[i] || SOLID.forest; const s = toWalk.src[i]!; kind[i] = near[i] === SOLID.wall ? (s >= 0 ? m.ground[s]! : GROUND.stone) : FILL_KIND[near[i]!] ?? GROUND.dirt; }
     else { sd[i] = -(Math.min(40, toSolid.d[i]!) - 0.5); kind[i] = m.ground[i]!; const s = toSolid.src[i]!; near[i] = s >= 0 ? m.fill[s] || SOLID.forest : SOLID.forest; }
   }
+  // Schmale Füllungsstreifen tief im Abgrund (fern vom Weg) gehören zum Abgrund, sonst durchstoßen sie ihn als Rippe
+  if (near.includes(SOLID.void)) { const toVoid = dist((i) => near[i] === SOLID.void).d; for (let i = 0; i < n; i++) if (m.solid[i] && sd[i]! > 5 && toVoid[i]! < 7) near[i] = SOLID.void; }
   const blur = (a: Float32Array) => { const o = new Float32Array(n); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = (dx ? 1 : 2) * (dz ? 1 : 2); s += a[Z * w + X]! * k; c += k; } o[z * w + x] = s / c; } return o; };
   const smooth = blur(blur(sd)); sd.set(smooth);
   const hc = new Float32Array(n);
