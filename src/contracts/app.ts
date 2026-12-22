@@ -4,8 +4,9 @@ import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, 
 import type { ApiErrorCode, DeviceInfo, RoomPhase, SaveBrief, SaveVersion } from './net';
 import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
 
+/** solo: im Browser gerechnet · client: Welt eines Raums, für alle Spieler gleich; wer führt, sagt nur LobbyState.role · host: @deprecated kommt nicht mehr vor */
 export type SessionRole = 'solo' | 'host' | 'client';
-/** Laufende Welt – lokal simuliert oder vom Host repliziert. Rendering und UI kennen nur diese Sicht. */
+/** Laufende Welt – lokal simuliert oder vom Spielserver übertragen. Rendering und UI kennen nur diese Sicht. */
 export interface GameSession {
   readonly role: SessionRole;
   readonly state: WorldState; readonly map: LevelMap;
@@ -19,14 +20,13 @@ export interface GameSession {
 
 export type ScreenId = 'loading' | 'title' | 'select' | 'create' | 'lobby' | 'game' | 'result';
 export type NetStatus = 'offline' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
-export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3, 0 = Host; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean }
+export interface LobbyPlayer { name: string; classId: ClassId; level: number; ready: boolean; host: boolean; local: boolean; connected: boolean; /** fester Platz 0–3; bestimmt Farbe und Reihenfolge */ slot?: number; /** Kontoname des Spielers */ account?: string; /** steht in der laufenden Welt; false = wartet auf die Rückkehr der anderen */ inWorld?: boolean }
 /** Höchstens vier Spieler je Raum, jede Klasse nur einmal */ export const MAX_PLAYERS = 4;
 export interface LobbyState {
-  status: NetStatus; role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
+  status: NetStatus; /** host = Raumleitung */ role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
   /** Wo der Raum gerade steht; null = kein Raum */ phase?: RoomPhase | null; /** Der Server erneuert sich gleich: Aufbruch gesperrt */ draining?: boolean;
-  /** @deprecated Direktverbindung per Kopiertext, entfällt mit dem Spielserver */ manual: { offer: string; answer: string } | null;
   /** Hinweis zum laufenden Verbindungsaufbau; kein Fehler, es geht von selbst weiter */ note?: string | null;
-  /** Gast: Die eigene Klasse ist im Raum schon vergeben. `taken` nennt die belegten Klassen; weiter mit AppApi.coopHero() */ needClass?: { taken: ClassId[] } | null;
+  /** Die eigene Klasse ist im Raum schon vergeben. `taken` nennt die belegten Klassen; weiter mit AppApi.coopHero() */ needClass?: { taken: ClassId[] } | null;
 }
 
 // ---------------------------------------------------------------- Konto
@@ -79,7 +79,7 @@ export interface AppApi {
   /** Einladungscode aus dem aufgerufenen Link; joinCoop() löscht ihn */ readonly invite: string | null;
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
-  /** Betritt die Heimatbasis mit dem aktiven Charakter (solo oder als Host) */ enterHub(): void;
+  /** Betritt die Heimatbasis mit dem aktiven Charakter (solo); als Raumleitung führt er alle Bereiten dorthin */ enterHub(): void;
   startExpedition(region: RegionId, difficulty: DifficultyId): ActionResult;
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
   setCompanion(id: CompanionId): void;
@@ -92,7 +92,6 @@ export interface AppApi {
   /** Wie sicher der Browser den Stand aufbewahrt */ storage(): StorageState;
   // Koop
   hostCoop(): void; joinCoop(code: string): void;
-  /** @deprecated entfällt mit dem Spielserver */ hostManual(): void; /** @deprecated */ joinManual(offer: string): void; /** @deprecated */ acceptManual(answer: string): void;
   /** Leitung: einen Mitspieler aus dem Raum entfernen */ kickPlayer(slot: number): ActionResult;
   setReady(v: boolean): void; leaveCoop(): void;
   /** Im Raum mit einem anderen eigenen Charakter spielen (nur vor dem Aufbruch); lehnt belegte Klassen ab */ coopHero(characterId: string): ActionResult;

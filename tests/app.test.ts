@@ -5,54 +5,47 @@ import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
 import { DialogHandlers } from '../src/sim/registry';
 import { emptyInput } from '../src/sim/World';
+import { seal } from '../src/meta/saving/envelope';
+import { serve, settle, Wire, type Server } from './rooms.rig';
 
-// Zwei vollständige Apps über Loopback; nur WebRTC und Vermittlung sind ersetzt.
-vi.mock('../src/net/WebRTCTransport', async () => { const { LoopbackTransport } = await import('../src/net/transport'); return { WebRTCTransport: class extends LoopbackTransport { onCandidate = null; constructor() { super({ latency: 0.04, jitter: 0, loss: 0, random: () => 0.5 }); } } }; });
+// Solo läuft die App allein; in Räumen spielen vollständige Apps gegen den echten Raumcode des Servers, nur Leitung und Konto sind nachgebildet.
+
 const events: Record<string, () => void> = {}; let hidden = false; const store = new Map<string, string>();
 beforeEach(() => {
   hidden = false; store.clear(); const on = (t: string, f: () => void) => { const old = events[t]; events[t] = () => { old?.(); f(); }; }; for (const k in events) delete events[k];
-  vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'x', pathname: '/' }); vi.stubGlobal('history', { replaceState: vi.fn() }); vi.stubGlobal('addEventListener', on); vi.stubGlobal('document', { addEventListener: on, get hidden() { return hidden; } });
-  vi.stubGlobal('sessionStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+  vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'https://spiel.example', pathname: '/Eclipse/' }); vi.stubGlobal('history', { replaceState: vi.fn() }); vi.stubGlobal('addEventListener', on); vi.stubGlobal('document', { addEventListener: on, querySelectorAll: () => [], get hidden() { return hidden; } });
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
 });
 const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.coop.leave(); vi.unstubAllGlobals(); });
 
-const { App } = await import('../src/app/App');
-function make(cls: string | null = 'guardian', profile = newProfile()): any {
-  const n = () => {}, st = createSaveStore([]), saves: any[] = []; st.save = async (p) => void saves.push(structuredClone(p));
-  const a: any = new App(profile, st, { setLevel: n, setBackdrop: n, frame: n, handle: n, resize: n, applySettings: (s: any) => s.quality } as any, { sample: () => emptyInput(), applySettings: n } as any, { handle: n, update: n, applySettings: n } as any);
-  a.saves = saves; a.toasts = []; a.on('toast', (t: any) => a.toasts.push(t.text)); if (cls) a.createCharacter('N' + cls, cls); a.go('title'); apps.push(a); return a as AppType;
+const { App } = await import('../src/app/App'), { noAccount } = await import('../src/app/account');
+/** Das Konto, wie die App es sieht, über einer nachgebildeten Leitung */
+const accountOver = (c: any, app: () => any) => Object.assign(noAccount(), { ready: async () => { const r = await c.push(app().profile); return 'error' in r ? { ok: false, code: 'offline', message: r.error } : { ok: true, rev: r.rev }; }, unseenRuns: () => c.unseen(), seenRuns: (l: string[]) => c.seen(l), check: () => c.check(),
+  adoptBooked: async () => { if (c.changed(app().profile)) return { ok: false, code: 'save_conflict', message: '' }; try { const p = await c.pull(); p.settings = structuredClone(app().profile.settings); app().useProfile(p, true); return { ok: true }; } catch { return { ok: false, code: 'offline', message: '' }; } } });
+function make(cls: string | null = 'guardian', profile = newProfile(), cloud?: any, env?: any): any {
+  const n = () => {}, st = createSaveStore([]), saves: any[] = [], lost: ((v: boolean) => void)[] = []; st.save = async (p) => void saves.push(structuredClone(p));
+  const a: any = new App(profile, st, { setLevel: n, setBackdrop: n, frame: n, handle: n, resize: n, applySettings: (s: any) => s.quality, onLost: (f: any) => lost.push(f) } as any, { sample: () => emptyInput(), applySettings: n } as any, { handle: n, update: n, applySettings: n } as any, (cloud ? accountOver(cloud, () => a) : noAccount()) as any, env ?? { connect: () => new Wire(), now: () => 0, every: () => () => {}, store: null, page: '' });
+  a.lose = (v: boolean) => lost.forEach((f) => f(v)); a.saves = saves; a.toasts = []; a.on('toast', (t: any) => a.toasts.push(t.text)); if (cls) a.createCharacter('N' + cls, cls); a.go('title'); apps.push(a); return a as AppType;
 }
-function link(h: any, c: any, first = true) {
-  if (first) { if (!h.coop.active) h.coop.lobby = { ...h.coop.lobby, role: 'host', status: 'waiting' }; if (!c.coop.active) c.coop.lobby = { ...c.coop.lobby, role: 'client', status: 'connecting' }; }
-  const ht = h.coop.make([], null, true), ct = c.coop.make([], null, false); ht.peer = ct; ct.peer = ht; ct.onOpen(); return { ht, ct };
+/** App mit Konto auf dem nachgebildeten Server */
+function guest(s: Server, cls: string, o: { account?: any; profile?: any } = {}): any {
+  const acc = o.account ?? s.backend.register(cls), ticks = new Set<() => void>(), hint = new Map<string, string>(); let base = acc.rev; const text = (p: any) => JSON.stringify([p.characters.map((c: any) => ({ ...c, playTime: 0 })), p.resources, p.hub, p.story]); let last = '';
+  const cloud = { online: true, pushes: 0, push: async (p: any) => { if (!cloud.online) return { error: 'offline' }; if (last === text(p)) return { rev: acc.rev }; const rev = s.backend.put(acc.id, base, seal(p, 1, 't', 1)); if (!rev) return { error: 'Widerspruch' }; cloud.pushes++; last = text(p); return { rev: (base = rev) }; }, pull: async () => { if (!cloud.online) throw new Error('offline'); const p = s.backend.profile(acc.id)!; base = acc.rev; last = text(p); return p; }, unseen: async () => (cloud.online ? s.backend.unseen(acc.id) : []), seen: async (l: string[]) => s.backend.seen(acc.id, l), changed: (p: any) => !!last && text(p) !== last, check: async () => 'ok' as const };
+  const env = { down: false, page: 'https://spiel.example/Eclipse/', store: { getItem: (k: string) => store.get(acc.id + k) ?? null, setItem: (k: string, v: string) => void store.set(acc.id + k, v), removeItem: (k: string) => void store.delete(acc.id + k) }, now: s.now, every: (_ms: number, f: () => void) => { ticks.add(f); return () => void ticks.delete(f); }, connect: () => { const [far, near] = Wire.pair(); if (env.down) { queueMicrotask(() => near.close()); near.open = false; far.open = false; queueMicrotask(() => near.onClose?.('weg')); return near; } a.wire = near; s.rooms.accept(far, { id: acc.id, name: acc.name, session: acc.id }); return near; } };
+  const a = make(o.profile ? null : cls, o.profile ?? newProfile(), cloud, env); Object.assign(a, { acc, cloud: cloud, env, ticks, asleep: false }); void hint; return a;
 }
-const sim = (d: any, sec: number, o: { host?: boolean; guest?: boolean } = {}) => { for (let i = 0; i < Math.round(sec * 60); i++) { if (o.host !== false) d.h.frame(1 / 60); if (o.guest !== false) d.c.frame(1 / 60); d.l.ht.advance(1 / 60); d.l.ct.advance(1 / 60); } };
-function duo() { const d: any = { h: make(), c: make('arcanist') }; d.h.go('lobby'); d.c.go('lobby'); d.l = link(d.h, d.c); sim(d, 0.2); d.h.setReady(true); d.c.setReady(true); sim(d, 0.4); expect([d.h.screen, d.c.screen]).toEqual(['game', 'game']); return d; }
-/** Expedition ohne Gegner; der Gast hat 500 XP und 300 Gold im Lauf. */
-function run(d: any) { d.h.startExpedition('woods', 'wanderer'); sim(d, 0.5); const w = d.h.session.world; w.mem.spawned = Object.fromEntries(w.map.rooms.map((r: any) => [r.id, true])); const id = d.h.coop.link.player.id; w.lootOf(id).xp = 500; w.lootOf(id).resources.gold = 300; return { w, id }; }
+const play = async (s: Server, l: any[], sec: number) => { let n = 0; await s.run(sec, () => { for (const a of l) if (!a.asleep) { a.frame(1 / 60); if (n % 15 === 0) for (const f of [...a.ticks]) f(); } n++; }); };
+async function group(...cls: string[]) {
+  const s = serve(), l = cls.map((c) => guest(s, c)); l[0].hostCoop(); l[0].go('lobby'); await settle(); for (const a of l.slice(1)) { a.joinCoop(l[0].lobby.code); a.go('lobby'); await settle(); await settle(); a.setReady(true); await settle(); }
+  l[0].enterHub(); await settle(); await play(s, l, 0.5); expect(l.map((a) => a.screen)).toEqual(l.map(() => 'game')); return { s, l, sim: (sec: number) => play(s, l, sec) };
+}
+/** Expedition ohne Gegner; jeder hat 500 XP und 300 Gold im Lauf. */
+async function depart(g: Awaited<ReturnType<typeof group>>) { expect(g.l[0].startExpedition('woods', 'wanderer')).toEqual({ ok: true }); await settle(); const w = g.s.world(); w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); await g.sim(0.5); for (const p of w.players) { w.lootOf(p.id).xp = 500; w.lootOf(p.id).resources.gold = 300; } return w; }
 const solo = () => { const a = make(); a.startExpedition('woods', 'wanderer'); a.frame(0.016); const w = a.session.world; w.lootOf(a.session.localId).resources.gold = 300; w.lootOf(a.session.localId).xp = 10; return { a, w }; };
 const booked = (a: any) => [a.character.stats.runs, a.profile.resources.gold > 0];
 const buddies = (a: any) => a.session.state.actors.filter((x: any) => x.kind === 'companion').length;
 
-describe('Laufabrechnung', () => {
-  it('rechnet den Gast ab, wenn der Host sofort weiterklickt', () => {
-    const d = duo(), { w } = run(d); w.endRun(true); while (d.h.screen === 'game') sim(d, 1 / 60); d.h.returnToHub(); sim(d, 0.5);
-    expect(d.c.screen).toBe('result'); expect(d.c.summary.victory).toBe(true); expect(booked(d.c)).toEqual([1, true]); d.c.returnToHub(); expect(d.c.session.state.run.phase).toBe('hub'); sim(d, 0.2); expect(d.c.character.stats.runs).toBe(1);
-  });
-  it('rechnet den Gast ab, dessen Tab beim Laufende keine Bilder zeichnet', () => { const d = duo(), { w } = run(d); w.endRun(true); sim(d, 3.2, { guest: false }); d.h.returnToHub(); sim(d, 0.2, { guest: false }); expect(d.c.screen).toBe('result'); expect(d.c.summary.victory).toBe(true); expect(booked(d.c)).toEqual([1, true]); });
-  it('rechnet einen Sieg ab, wenn der Gast vor dem Eintreffen des Endes geht', () => { const d = duo(), { w } = run(d); w.endRun(true); d.h.frame(1 / 60); sim(d, 0.06, { guest: false }); d.c.quitToTitle(); expect(d.c.summary.victory).toBe(true); expect(d.c.character.stats.runs).toBe(1); });
-  it('rechnet einen Lauf ab, der während der Trennung endete und dessen Welt der Host schon verlassen hat', () => {
-    const d = duo(), { w } = run(d); d.l.ht.close(); sim(d, 0.1); w.endRun(true); sim(d, 3.2); d.h.returnToHub(); sim(d, 0.1); d.l = link(d.h, d.c, false); sim(d, 0.5); expect(d.c.screen).toBe('result'); expect(d.c.summary.victory).toBe(true); expect(booked(d.c)).toEqual([1, true]);
-  });
-  it('rechnet nach einem Neuladen genau einmal ab', () => {
-    const d = duo(), { w } = run(d); clearInterval(d.c.coop.timer); d.c.coop.t.onClose = null; const profile = structuredClone(d.c.profile); d.l.ht.close(); w.endRun(true); for (let i = 0; i < 190; i++) d.h.frame(1 / 60); d.h.returnToHub();
-    const rejoin = (p: any) => { d.c = make(null, p); d.c.coop.lobby = { ...d.c.coop.lobby, role: 'client', status: 'connecting', code: '' }; d.c.coop.seat = JSON.parse(store.get('rogue-duo-eclipse-seat') ?? 'null') ?? seat; d.l = link(d.h, d.c, false); sim(d, 0.4); };
-    const seat = d.c.coop.seat; rejoin(profile); expect(d.c.screen).toBe('result'); expect(booked(d.c)).toEqual([1, true]); const after = structuredClone(d.c.profile); d.l.ht.close(); sim(d, 0.1); rejoin(after); expect(d.c.character.stats.runs).toBe(1); expect(d.c.screen).toBe('game');
-  });
-  it('rechnet auch einen Lauf ab, der ganz ablief, während der Gast noch auf dem Ergebnisbildschirm stand', () => {
-    const d = duo(); for (let i = 0; i < 2; i++) { const { w } = run(d); w.endRun(true); sim(d, 3.6); d.h.returnToHub(); sim(d, 0.3); } expect(d.c.screen).toBe('result'); expect(d.c.character.stats.runs).toBe(2); d.c.returnToHub(); expect(d.c.session.state.run.phase).toBe('hub');
-    run(d).w.endRun(true); sim(d, 3.6); run(d).w.endRun(true); sim(d, 3.6); d.c.quitToTitle(); expect(d.c.character.stats.runs).toBe(4); expect(d.c.nextWorld).toBeNull();
-  });
+describe('Laufabrechnung solo', () => {
   it('gibt die Belohnung auch beim Verlassen in den Sekunden nach dem Sieg', () => { const { a, w } = solo(); w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.bosses).not.toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); });
   it('wertet das Verlassen mitten im Lauf als Abbruch', () => { const { a } = solo(); a.quitToTitle(); expect(a.summary.victory).toBe(false); expect(a.character.stats.runs).toBe(1); expect(a.profile.resources.gold).toBeGreaterThan(0); expect(a.profile.resources.gold).toBeLessThan(300); });
   it.each(['pagehide', 'visibilitychange'])('sichert einen beendeten Lauf bei %s, ohne ihn danach doppelt zu zählen', (type) => {
@@ -61,46 +54,76 @@ describe('Laufabrechnung', () => {
   });
 });
 
-describe('Charakterdaten im Duo', () => {
-  it('meldet dem Host Aufstiege aus der Abrechnung', () => { const d = duo(), { w } = run(d); w.endRun(true); sim(d, 3.6); expect(d.c.character.level).toBeGreaterThan(1); d.c.returnToHub(); d.h.returnToHub(); sim(d, 0.3); expect(d.h.coop.link.player.level).toBe(d.c.character.level); expect(d.c.session.me.level).toBe(d.c.character.level); });
-  it('meldet dem Host einen Charakterwechsel in der Lobby', () => { const d: any = { h: make(), c: make('arcanist') }; d.l = link(d.h, d.c); sim(d, 0.2); d.c.createCharacter('Neu', 'guardian'); sim(d, 0.2); expect(d.h.lobby.players[1].classId).toBe('guardian'); d.h.setReady(true); d.c.setReady(true); sim(d, 0.3); expect(d.h.coop.link.player.defId).toBe('guardian'); });
-  it('schickt je Änderung genau ein Setup', () => { const d = duo(), sent = vi.spyOn(d.c.coop.t, 'sendReliable'); d.c.act((_p: any, c: any) => { c.level = 2; return { ok: true }; }); expect(sent.mock.calls.filter(([t]: any) => t.includes('"t":"setup"')).length).toBe(1); sim(d, 0.2); expect(d.h.coop.link.player.level).toBe(2); });
+describe('Charakterwechsel', () => {
   it('sperrt den Charakterwechsel im Lauf', () => { const a = make(), b = a.createCharacter('Zwei', 'shade'); a.startExpedition('woods', 'wanderer'); const other = a.profile.characters[0].id; a.selectCharacter(other); expect(a.character.id).toBe(b.id); a.deleteCharacter(b.id); expect(a.character.id).toBe(b.id); a.createCharacter('Drei', 'guardian'); expect(a.character.id).toBe(b.id); a.quitToTitle(); a.selectCharacter(other); expect(a.character.id).toBe(other); });
 });
 
-describe('Kommen und Gehen', () => {
-  it('führt den Gast vom Ergebnis in die Lobby, wenn für ihn keine Welt mehr läuft', () => {
-    const d = duo(); run(d); d.l.ht.close(); d.h.coop.dropPartner('weg'); d.c.setReady(false); d.l = link(d.h, d.c, false); sim(d, 0.3); expect([d.c.screen, d.c.session]).toEqual(['result', null]); d.c.returnToHub(); expect(d.c.screen).toBe('lobby'); d.h.returnToHub(); sim(d, 0.3); expect(d.c.screen).toBe('game');
+describe('Im Raum', () => {
+  it('führt vier Apps durch Lobby, Zuflucht, Expedition und Abrechnung', async () => {
+    const g = await group('guardian', 'shade', 'arcanist', 'soulcaller'), [a, b] = g.l; expect(a.lobby).toMatchObject({ role: 'host', phase: 'hub', link: `https://spiel.example/Eclipse/?koop=${a.lobby.code}` }); expect(b.lobby.role).toBe('client'); expect(b.startExpedition('woods', 'wanderer').ok).toBe(false);
+    const w = await depart(g); expect(g.l.map((x) => x.session.state.spec.seed)).toEqual(Array(4).fill(w.state.spec.seed)); expect(b.session.state.actors.filter((x: any) => x.kind === 'player').length).toBe(4); w.endRun(true); await g.sim(4.5);
+    for (const x of g.l) { expect(x.screen).toBe('result'); expect(x.summary).toMatchObject({ victory: true, kept: { gold: 345 } }); expect(x.character.stats.runs).toBe(1); expect(x.profile.resources.gold).toBe(s0(g, x).resources.gold); expect(x.saves.at(-1).characters[0].stats.runs).toBe(1); }
+    b.returnToHub(); await g.sim(0.2); expect(b.screen).toBe('game'); expect(b.session.state.run.phase).toBe('hub'); expect(b.session.me.level).toBe(b.character.level); expect(g.s.errors).toEqual([]);
   });
-  it('stapelt keine Begleiter, wenn Gäste die Lobby nur besuchen', () => { const d: any = { h: make() }; d.h.enterHub(); expect(buddies(d.h)).toBe(1); for (let i = 0; i < 3; i++) { d.c = make('arcanist'); d.l = link(d.h, d.c); sim(d, 0.1); d.c.leaveCoop(); sim(d, 0.2); } expect(d.h.coop.hasPartner).toBe(false); expect(buddies(d.h)).toBe(1); });
-  it('ersetzt den Partner durch genau einen Begleiter und lässt danach wieder pausieren', () => {
-    const d = duo(), { w } = run(d); d.h.setPaused(true); let t = w.state.time; d.h.frame(0.1); expect(w.state.time).toBeGreaterThan(t); d.h.setPaused(false);
-    d.c.quitToTitle(); sim(d, 0.2); expect(buddies(d.h)).toBe(1); d.h.setPaused(true); t = w.state.time; d.h.frame(0.1); expect(w.state.time).toBe(t); d.h.setPaused(false); hidden = true; events.visibilitychange!(); expect(d.h.paused).toBe(true);
+  const s0 = (g: any, a: any) => g.s.backend.profile(a.acc.id);
+  it('sperrt den Spielstand, bis die Abrechnung da ist, und hält Einstellungen des Geräts', async () => {
+    const g = await group('guardian', 'shade'), [a, b] = g.l, w = await depart(g); b.updateSettings((x: any) => { x.shake = 0.3; }); w.endRun(true); await g.sim(1); expect(a.act(() => ({ ok: true })).ok).toBe(false); expect(a.importSave(a.exportSave()).ok).toBe(false); await g.sim(3.5); expect(a.act(() => ({ ok: true })).ok).toBe(true); expect(b.settings.shake).toBe(0.3);
   });
-  it('löst das Duo im Lauf für beide sauber auf', () => {
-    const d = duo(), { w, id } = run(d); sim(d, 0.3); d.h.leaveCoop(); expect(w.actor(id)).toBeUndefined(); expect(buddies(d.h)).toBe(1); sim(d, 0.2); expect(d.c.session).toBeNull(); expect(d.c.character.stats.runs).toBe(1);
-    const e = duo(); run(e); sim(e, 0.3); e.c.leaveCoop(); expect(e.c.session).toBeNull(); expect(e.c.character.stats.runs).toBe(1); expect(e.c.screen).toBe('result'); e.c.returnToHub(); expect(e.c.session.role).toBe('solo');
+  it('lädt Änderungen hoch und meldet sie dem Raum', async () => {
+    const g = await group('guardian', 'shade'), [, b] = g.l, n = b.cloud.pushes; for (let i = 0; i < 5; i++) b.act((_p: any, c: any) => { c.level = 2 + i; return { ok: true }; }); await g.sim(1.6); expect(b.cloud.pushes).toBe(n + 1); expect(g.s.world().players[1]!.level).toBe(6); expect(g.l[0].lobby.players[1].level).toBe(6);
   });
-  it('holt einen neuen Partner sofort in die Zuflucht, sobald er bereit ist', () => { const d: any = { h: make(), c: make('arcanist') }; d.h.enterHub(); d.c.go('lobby'); d.l = link(d.h, d.c); sim(d, 0.2); expect(d.c.screen).toBe('lobby'); d.c.setReady(true); sim(d, 0.3); expect(d.c.screen).toBe('game'); expect(d.h.session.state.actors.filter((a: any) => a.kind === 'player').length).toBe(2); });
-  it('sagt beiden Bescheid, wenn der Host noch im Lauf ist, und nimmt den Gast danach mit', () => { const d: any = { h: make(), c: make('arcanist') }; d.h.startExpedition('woods', 'wanderer'); d.c.go('lobby'); d.l = link(d.h, d.c); sim(d, 0.2); const w = d.h.session.world; d.c.setReady(true); sim(d, 0.2); expect(d.h.session.world).toBe(w); expect(d.h.toasts.join()).toContain('bereit'); expect(d.c.toasts.join()).toContain('Expedition'); w.endRun(false); d.h.returnToHub(); sim(d, 0.3); expect(d.c.screen).toBe('game'); });
-  it('führt den Gast nach zu langer Trennung in Abrechnung und Lobby', () => { const d = duo(); run(d); sim(d, 0.3); d.l.ht.close(); d.h.coop.dropPartner('weg'); d.c.setReady(false); d.l = link(d.h, d.c, false); sim(d, 0.3); expect(d.c.session).toBeNull(); expect(d.c.character.stats.runs).toBe(1); expect(d.c.screen).toBe('result'); expect(d.c.lobby.status).toBe('connected'); });
+  it('wechselt den Wanderer nur auf freie Klassen', async () => {
+    const g = await group('guardian', 'shade'), [, b] = g.l, own = b.character.id; b.createCharacter('Tank', 'guardian'); expect(b.character.id).toBe(own); const tank = b.profile.characters.at(-1).id; expect(b.coopHero(tank).ok).toBe(false); b.selectCharacter(tank); expect(b.character.id).toBe(own); b.createCharacter('Mag', 'arcanist'); await g.sim(1.6); expect(g.l[0].lobby.players[1].classId).toBe('arcanist');
+    await depart(g); expect(b.coopHero(own).ok).toBe(false); expect(g.l[0].kickPlayer(1).ok).toBe(false);
+  });
+  it('fragt bei belegter Klasse nach einem anderen Wanderer und kommt damit hinein', async () => {
+    const g = await group('guardian'), c = guest(g.s, 'guardian'); c.joinCoop(g.l[0].lobby.code); await settle(); await settle(); expect(c.lobby.needClass).toEqual({ taken: ['guardian'] }); expect(c.lobby.status).not.toBe('failed'); c.createCharacter('Nyx', 'shade'); c.enterHub(); await settle(); await settle(); expect(c.lobby).toMatchObject({ needClass: null, status: 'connected' }); expect(c.screen).toBe('lobby'); expect(g.l[0].lobby.players.length).toBe(2);
+  });
+  it('kehrt nach Abbruch der Leitung von selbst in dieselbe Welt zurück', async () => {
+    const g = await group('guardian', 'shade'), [, b] = g.l; await depart(g); const w = b.session; b.env.down = true; b.wire.close(); await g.sim(2); expect(b.lobby.status).toBe('reconnecting'); expect(b.session).toBe(w); b.env.down = false; await g.sim(3); expect(b.lobby.status).toBe('connected'); expect(b.session).toBe(w); expect(g.s.room().seats[1]!.link!.entered).toBe(true);
+  });
+  it('findet nach dem Neuladen der Seite Platz und Lauf wieder', async () => {
+    const g = await group('guardian', 'shade'), [a, b] = g.l, w = await depart(g), id = b.session.localId; b.asleep = true; b.wire.onClose = null; b.wire.close(); await g.sim(0.5); const n = guest(g.s, 'shade', { account: b.acc, profile: structuredClone(b.profile) }); expect(n.resumeCoop()).toBe(true); g.l[1] = n; await g.sim(0.5); expect([n.screen, n.session.localId, n.lobby.phase]).toEqual(['game', id, 'run']);
+    w.endRun(true); await g.sim(4.5); expect([a.screen, n.screen]).toEqual(['result', 'result']); expect(n.character.stats.runs).toBe(1);
+  });
+  it('holt eine Abrechnung nach, die während langer Abwesenheit entstand', async () => {
+    const g = await group('guardian', 'shade'), [, b] = g.l, w = await depart(g); b.asleep = true; b.wire.onClose = null; b.wire.close(); w.endRun(true); await g.sim(4); for (let i = 0; i < 27; i++) { for (const f of [...g.l[0].ticks]) f(); await g.s.skip(5); } expect(g.s.room().seats.length).toBe(1);
+    const n = guest(g.s, 'shade', { account: b.acc, profile: structuredClone(b.profile) }); expect(n.resumeCoop()).toBe(true); g.l[1] = n; await g.sim(1); expect(n.screen).toBe('result'); expect(n.summary.victory).toBe(true); expect(n.character.stats.runs).toBe(1); expect(n.lobby.status).toBe('connected'); n.returnToHub(); expect(n.screen).toBe('lobby');
+  });
+  it('erkennt nach dem Aufwachen eine tote Leitung und verbindet neu', async () => { const g = await group('guardian', 'shade'), [, b] = g.l, dead = b.wire; b.asleep = true; dead.peer.onReliable = dead.peer.onFast = null; await g.sim(12); expect(g.l[0].lobby.players[1].connected).toBe(false); b.asleep = false; hidden = false; b.coop.wake(); await g.sim(4); expect(b.wire).not.toBe(dead); expect(g.l[0].lobby.players[1].connected).toBe(true); });
+  it('rechnet beim Verlassen als Abbruch ab; die anderen spielen weiter', async () => {
+    const g = await group('guardian', 'shade'), [a, b] = g.l; await depart(g); b.leaveCoop(); expect(b.session).toBeNull(); await g.sim(0.5); expect(b.screen).toBe('result'); expect(b.summary.victory).toBe(false); expect(b.character.stats.runs).toBe(1); expect(b.lobby.role).toBeNull(); expect(a.screen).toBe('game'); expect(buddies(a)).toBe(1); b.returnToHub(); expect(b.session.role).toBe('solo');
+    a.quitToTitle(); await g.sim(0.5); expect(a.screen).toBe('title'); expect(a.character.stats.runs).toBe(1); expect(g.s.rooms.rooms.size).toBe(0); expect(a.inMenu).toBe(true);
+  });
+  it('übernimmt die Leitung, wenn die bisherige geht', async () => { const g = await group('guardian', 'shade'), [a, b] = g.l; a.leaveCoop(); await g.sim(0.3); expect(b.lobby.role).toBe('host'); expect(b.startExpedition('woods', 'wanderer').ok).toBe(true); await g.sim(0.6); expect(b.session.state.run.phase).toBe('active'); b.abandonRun(); await g.sim(4.2); expect(b.screen).toBe('result'); });
+  it('wartet nicht ewig auf eine Abrechnung und holt sie später', async () => {
+    const g = await group('guardian', 'shade'), [, b] = g.l, w = await depart(g); const book = g.s.backend.bookRun.bind(g.s.backend); g.s.backend.bookRun = async () => null; w.endRun(true); await g.sim(14.5); expect(b.toasts.join()).toContain('in deinem Konto'); expect(b.screen).toBe('game'); expect(b.session.state.run.phase).toBe('hub'); expect(b.character.stats.runs).toBe(0);
+    await book([...g.s.backend.runs.keys()][0]!, b.acc.id, { phase: 'victory', run: { regionId: 'woods', difficulty: 'wanderer', seed: 1, time: 9, cleared: [1], secrets: 0 }, loot: { xp: 5, resources: { gold: 10 }, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }, story: [] }); b.quitToTitle(); await g.sim(5.5); expect(b.character.stats.runs).toBe(1);
+  });
+  it('merkt sich keinen Zwischenstand: Den Lauf verbucht der Server', async () => { const g = await group('guardian', 'shade'); await depart(g); await g.sim(16); for (const a of g.l) { a.touch(); a.flush(); await settle(); expect(a.saves.at(-1).openRun).toBeUndefined(); } });
+  it('hält die gemeinsame Welt ohne Bild nicht an', async () => { const g = await group('guardian', 'shade'), w = await depart(g); g.l[0].lose(true); expect(g.l[0].system.lost).toBe(true); expect(g.l[0].paused).toBe(false); const t = w.state.time; await g.sim(0.5); expect(w.state.time).toBeGreaterThan(t); });
+  it('ersetzt keinen Stand, mit dem hier weitergespielt wurde', async () => { const g = await group('guardian', 'shade'), [, b] = g.l; await depart(g); b.wire.onClose = null; b.wire.close(); b.asleep = true; await g.s.skip(200); const p = structuredClone(b.profile); p.resources.gold = 5000; const n = guest(g.s, 'shade', { account: b.acc, profile: p }); n.cloud.changed = () => true; n.resumeCoop(); g.l[1] = n; await g.sim(0.5); expect(n.profile.resources.gold).toBe(5000); });
+  it('lädt bei veralteter Fassung neu und behält den Raum', async () => { const g = await group('guardian'), reload = vi.fn(); vi.stubGlobal('location', { ...location, reload }); vi.stubGlobal('sessionStorage', localStorage); (g.s.rooms as any).o.build = 'neu'; const c = guest(g.s, 'shade'); c.coop.h.build = 'alt'; const code = g.l[0].lobby.code; c.joinCoop(code); await settle(); await settle(); expect(reload).toHaveBeenCalledOnce(); expect(c.coop.hint).toBe(code); c.joinCoop(code); await settle(); await settle(); expect(reload).toHaveBeenCalledOnce(); expect(c.lobby.status).toBe('failed'); });
+  it('nennt den Grund, wenn der Dienst fehlt oder die Anmeldung', async () => {
+    const s = serve(), a = guest(s, 'guardian'); a.env.down = true; a.hostCoop(); await play(s, [a], 2); expect(a.lobby.status).toBe('opening'); await play(s, [a], 24); expect(a.lobby).toMatchObject({ status: 'failed', error: expect.stringContaining('nicht erreichbar') });
+    const b = guest(s, 'shade'); b.env.down = true; b.cloud.check = async () => 'unauthorized'; b.hostCoop(); await play(s, [b], 1); expect(b.lobby.error).toContain('Melde dich an'); b.cloud.online = false; b.hostCoop(); await settle(); expect(b.lobby.status).toBe('failed');
+  });
 });
 
 describe('Lobby und Import', () => {
-  it('öffnet nach dem Neuladen den eigenen Raum wieder, lässt aber einer fremden Einladung den Vortritt', () => {
-    const room = JSON.stringify({ code: 'ABCDEF', sig: 's', partner: null, session: 2, at: Date.now() }), fresh = (cls: string | null, invite: string | null) => { store.set('rogue-duo-eclipse-room', room); const a = make(cls); vi.spyOn(a.coop, 'resume').mockResolvedValue(undefined); a.invite = invite; return a; };
+  it('kehrt nach dem Neuladen in den Raum zurück, lässt aber einer fremden Einladung den Vortritt', () => {
+    const fresh = (cls: string | null, invite: string | null, hint = 'ABCDEF') => { const a = make(cls, newProfile(), undefined, { connect: () => new Wire(), now: () => 0, every: () => () => {}, page: '', store: { getItem: () => hint || null, setItem() {}, removeItem() {} } }); vi.spyOn(a.coop, 'resume').mockReturnValue(undefined); a.invite = invite; return a; };
     const a = fresh('guardian', null); expect(a.resumeCoop()).toBe(true); expect(a.screen).toBe('lobby'); expect(a.coop.resume).toHaveBeenCalledOnce(); const own = fresh('guardian', 'ABCDEF'); expect(own.resumeCoop()).toBe(true); expect(own.invite).toBeNull();
-    for (const b of [fresh('guardian', 'GHJKMN'), fresh(null, null)]) { expect(b.resumeCoop()).toBe(false); expect(b.screen).toBe('title'); expect(b.coop.resume).not.toHaveBeenCalled(); }
-    store.delete('rogue-duo-eclipse-room'); expect(make().resumeCoop()).toBe(false);
+    for (const b of [fresh('guardian', 'GHJKMN'), fresh(null, null), fresh('guardian', null, '')]) { expect(b.resumeCoop()).toBe(false); expect(b.screen).toBe('title'); expect(b.coop.resume).not.toHaveBeenCalled(); }
   });
   it('meldet sich beim Zurückkehren auf die Seite sofort wieder an', () => { const a = make(), wake = vi.spyOn(a.coop, 'wake'); hidden = true; events.visibilitychange!(); expect(wake).not.toHaveBeenCalled(); hidden = false; events.visibilitychange!(); expect(wake).toHaveBeenCalledOnce(); });
   it('blockiert nach gescheitertem Beitritt den Solo-Start nicht', () => { const a = make(); a.joinCoop('ABC'); expect(a.lobby.status).toBe('failed'); a.go('title'); expect(a.startExpedition('woods', 'wanderer')).toEqual({ ok: true }); expect(a.screen).toBe('game'); expect(a.session.role).toBe('solo'); expect(a.lobby.role).toBeNull(); });
-  it('leitet ohne Charakter zur Erstellung und behält die Einladung', () => { const a = make(null); a.invite = 'ABCDEF'; for (const f of [() => a.joinCoop('ABCDEF'), () => a.hostCoop(), () => a.hostManual(), () => a.joinManual('x')]) { a.go('lobby'); f(); expect(a.screen).toBe('create'); expect(a.lobby.status).toBe('offline'); } expect(a.invite).toBe('ABCDEF'); expect(history.replaceState).not.toHaveBeenCalled(); });
+  it('leitet ohne Charakter zur Erstellung und behält die Einladung', () => { const a = make(null); a.invite = 'ABCDEF'; for (const f of [() => a.joinCoop('ABCDEF'), () => a.hostCoop()]) { a.go('lobby'); f(); expect(a.screen).toBe('create'); expect(a.lobby.status).toBe('offline'); } expect(a.invite).toBe('ABCDEF'); expect(history.replaceState).not.toHaveBeenCalled(); });
   it('lässt den Spielstand bei unbrauchbarem Import unberührt', () => {
     const a = make(), old = a.profile; for (const t of ['{}', 'null', 'kein json']) expect(a.importSave(t).ok).toBe(false); expect(a.profile).toBe(old);
     for (const p of [{}, null, { ...newProfile(), settings: undefined }]) { a.store.importText = () => p; expect(a.importSave('x').ok).toBe(false); expect(a.profile).toBe(old); } a.saveT = 20; a.frame(0.016); expect(a.saves.at(-1).characters.length).toBe(1);
   });
-  it('beendet beim Import Welt und Duo, sodass eine neue Lobby startet', () => { const a = make(); a.enterHub(); expect(a.importSave(a.exportSave()).ok).toBe(true); expect(a.session).toBeNull(); expect(a.screen).toBe('title'); const d: any = { h: a, c: make('arcanist') }; a.go('lobby'); d.c.go('lobby'); d.l = link(a, d.c); sim(d, 0.2); a.setReady(true); d.c.setReady(true); sim(d, 0.3); expect([a.screen, d.c.screen]).toEqual(['game', 'game']); });
+  it('beendet beim Import Welt und Raum', async () => { const g = await group('guardian'), a = g.l[0]; expect(a.importSave(a.exportSave()).ok).toBe(true); expect(a.session).toBeNull(); expect(a.screen).toBe('title'); expect(a.lobby.role).toBeNull(); await g.sim(0.2); expect(g.s.rooms.rooms.size).toBe(0); });
 });
 
 describe('Speichern und Basis', () => {
@@ -112,7 +135,7 @@ describe('Speichern und Basis', () => {
   it('erlaubt das Laden einer neuen Fassung nur im Hauptmenü und nur mit gesichertem Stand', async () => {
     const a = make(); expect(a.inMenu).toBe(true); a.uiBusy = () => true; expect(a.inMenu).toBe(false); a.uiBusy = () => false; a.enterHub(); expect(a.inMenu).toBe(false); a.startExpedition('woods', 'wanderer'); expect(a.inMenu).toBe(false); a.quitToTitle(); expect(a.inMenu).toBe(a.screen === 'title');
     const n = a.saves.length; a.touch(); expect(await a.flush()).toBe(true); expect(a.saves.length).toBe(n + 1); const log = vi.spyOn(console, 'error').mockImplementation(() => {}); a.store.save = async () => { throw new Error('voll'); }; a.touch(); expect(await a.flush()).toBe(false); log.mockRestore();
-    const d = duo(); d.h.enterHub(); expect(d.h.inMenu).toBe(false);
+    const g = await group('guardian'); expect(g.l[0].inMenu).toBe(false);
   });
   it('meldet einen Speicherfehler einmal je Störung', async () => {
     const a = make(), log = vi.spyOn(console, 'error').mockImplementation(() => {}); let broken = true; a.store.save = async () => { if (broken) throw new Error('voll'); };
@@ -130,11 +153,7 @@ describe('Speichern und Basis', () => {
   });
 });
 
-describe('Abbruch und Bosswertung im Duo', () => {
-  it('lässt dem Gast seine Beute, wenn der Host wegbricht, nicht aber beim eigenen Verlassen', () => {
-    const d = duo(); run(d); sim(d, 0.3); d.c.partnerGone(true); expect(d.c.summary.kept.gold).toBe(300); const e = duo(); run(e); sim(e, 0.3); e.c.leaveCoop(); expect(e.c.summary.kept.gold).toBeLessThan(300);
-  });
-  it('überträgt den gefallenen Boss auch, wenn der Lauf danach scheitert', () => { const d = duo(), { w } = run(d); w.state.run.bossDown = true; w.endRun(false); expect(d.h.coop.link.summary().run.bossDown).toBe(true); sim(d, 3.6); expect(d.c.summary.victory).toBe(false); expect(d.c.profile.story.bosses).not.toEqual({}); });
+describe('Laufende', () => {
   it('nimmt offene Dialoge bei Laufende zurück, ohne die Wahl auszuführen', () => {
     const { a, w } = solo(), id = a.session.localId; let picked = 0; DialogHandlers.add('test_end', () => { picked++; });
     const open = (n: string) => w.openDialog(id, { id: n, title: '', text: '', kind: 'choice', options: [{ id: 'a', label: 'A' }] }, 'test_end'); open('eins'); w.command(id, { cmd: 'dialog', dialogId: 'eins', option: 'a' }); expect(picked).toBe(1);

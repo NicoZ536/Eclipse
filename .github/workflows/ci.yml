@@ -16,7 +16,7 @@ jobs:
       - if: matrix.shard == 1
         run: npm run build
   koop:
-    # zwei echte Browser über WebRTC gegen den eigenen Signalisierungsserver
+    # Browser gegen den echten Dienst: vier Spieler, dann Konto, zwei Geräte und Neustart unter einem Unterpfad
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,3 +25,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node e2e/coop.mjs
+      - run: node e2e/gesamt.mjs --fertig

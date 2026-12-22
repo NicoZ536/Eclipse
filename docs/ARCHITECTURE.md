@@ -1,23 +1,24 @@
 # Architektur – ROGUE DUO: ECLIPSE
 
-Statisches Browserspiel (TypeScript, Three.js/WebGL2, Vite). Läuft ohne Server; Koop nutzt WebRTC. Der Umzug auf einen eigenen Spielserver mit Konten und bis zu vier Spielern ist in `docs/SERVER.md` festgelegt. Konten, Spielstände und Betrieb sind dort schon gebaut: `server/` (Node, ohne DOM), im Browser `src/app/account.ts` (Anmeldung und Abgleich) über `src/net/api.ts`. Ohne erreichbaren Dienst gilt das Konto als nicht verfügbar, alles übrige läuft unverändert.
+Browserspiel (TypeScript, Three.js/WebGL2, Vite). Solo rechnet der Browser allein. Räume für bis zu vier Spieler rechnet der Spielserver mit derselben Simulation; die Browser sind dort alle Gäste und sprechen über eine WebSocket-Verbindung mit ihm. Derselbe Dienst (`server/`, Node ohne DOM) liefert die Seite aus und führt Konten und Spielstände; im Browser stehen dafür `src/app/account.ts` (Anmeldung und Abgleich) und `src/net/api.ts`. Ohne erreichbaren Dienst gilt das Konto als nicht verfügbar, Solo läuft unverändert. Festlegungen: `docs/SERVER.md`.
 
 ```
 Eingabe ─▶ PlayerInput ─▶ World.step (60 Hz, src/sim) ─▶ WorldState + SimEvent[] ─▶ Rendering · Audio · UI
                               ▲                               │
-                      Netz-Client-Eingaben             Netz-Snapshots (Host ▶ Client)
+                      Netz-Client-Eingaben             Netz-Snapshots (Server ▶ alle)
 Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd ─ applyRunResult ─▶ Spielstand
 ```
 
 | Schicht | Ordner | Regel |
 |---|---|---|
 | Verträge | `src/contracts` | Alle geteilten Typen und IDs. Nur additiv ändern. |
-| Simulation | `src/sim` | Kein DOM, kein Three.js, kein `Math.random`/`Date`. Deterministisch über `w.rng`. Host-autoritativ. |
+| Simulation | `src/sim` | Kein DOM, kein Three.js, kein `Math.random`/`Date`. Deterministisch über `w.rng`. Im Raum gilt allein die Welt des Servers. |
 | Inhalte | `src/data` | Definitionen, registriert über `src/sim/registry.ts`, geladen durch `src/sim/content.ts`. |
 | Spielstand | `src/meta` | Reine Funktionen auf `ProfileSave`. Die Simulation kennt den Spielstand nicht. |
 | Darstellung | `src/render` | Liest nur `WorldState`/`SimEvent`, verändert nie die Simulation, liest nie `actor.mem`. |
 | Oberfläche | `src/ui`, `src/input` | Zugriff nur über `AppApi`, `RenderApi`, `InputApi`, `AudioApi`. |
-| Netz | `src/net`, `server` | Transport austauschbar; repliziert `WorldState` ohne `mem`. |
+| Netz | `src/net` | Protokoll, Abgleich und Vorhersage, `RoomClient` (Verbindung des Browsers). Repliziert `WorldState` ohne `mem`. |
+| Spielserver | `server` | `rooms`: Räume, Takt, Plätze, Abrechnung. `socket.ts`: WebSocket. Konten und Spielstände nur über `rooms/backend.ts`; im Dienst erfüllt das `rooms/service.ts`. |
 | App | `src/app` | Einziger Ort, der alle Teile verbindet. |
 
 ## Entscheidungen
@@ -26,7 +27,7 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - **Karte statt Kartendaten:** `generateLevel(MapSpec)` ist deterministisch, über das Netz geht nur `MapSpec`.
 - **Einheiten:** Meter, Sekunden, Radiant. Vorwärts = `(sin f, cos f)`; Modelle blicken nach +Z. Boden liegt bei y = 0, Höhen sind rein optisch.
 - **`actor.mem`, `zone.mem`, `projectile.mem`** sind privat und werden nicht synchronisiert. Was der Client sehen muss, gehört in Vertragsfelder oder ein `SimEvent`.
-- **Fortschritt im Koop:** Charakter, Ausrüstung, Beute, Ressourcen und Geschichte gehören jedem Spieler selbst. Karte, Schwierigkeitsgrad und sichtbare Heimatbasis stellt der Host. Beute ist je Spieler getrennt.
+- **Fortschritt im Koop:** Charakter, Ausrüstung, Beute, Ressourcen und Geschichte gehören jedem Spieler selbst. Region und Schwierigkeitsgrad wählt die Raumleitung, die sichtbare Heimatbasis ist die ihre. Belohnungen bucht der Server, der Browser holt den Stand danach ab. Beute ist je Spieler getrennt.
 - **3D-Modelle sind prozedural** (kein Lizenzrisiko, wenige Kilobyte Download).
 
 ## Bildstil: handkolorierter Kupferstich (Vorgabe des Auftraggebers)
@@ -42,9 +43,9 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Im Spiel, auch in der Basis, erscheint nur ein Hinweis am oberen Rand (`src/ui/updateSign.ts`). Heruntergeladen und nach dem Sichern neu geladen wird ausschließlich im Hauptmenü (`App.inMenu`: kein Fenster offen, kein Koop). Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]`.
 
 ## Unterbrochene Läufe und Störungen
-- **Zwischenstand:** Solange eine eigene Welt (allein oder als Gastgeber) nicht abgerechnet ist, schreibt `App.snapshot()` in jeden Spielstand das Feld `openRun`: beim Verdecken und Verlassen der Seite sofort, nach geräumten Orten, Boss, Laufende und seltenen Funden nach 0,8 s, sonst alle 15 s. Nach der Abrechnung fehlt es; beides ändert sich in einem Speichervorgang.
+- **Zwischenstand:** Solange eine eigene Welt (Solo) nicht abgerechnet ist, schreibt `App.snapshot()` in jeden Spielstand das Feld `openRun`: beim Verdecken und Verlassen der Seite sofort, nach geräumten Orten, Boss, Laufende und seltenen Funden nach 0,8 s, sonst alle 15 s. Nach der Abrechnung fehlt es; beides ändert sich in einem Speichervorgang.
 - **Abrechnung:** `App.recover()` verrechnet `openRun` beim Laden, Importieren und Wiederherstellen einmal nach den Regeln von „Zum Titel“ (`applyRunResult`). Der Zwischenstand gehört zu genau dem Spielstand, in dem er liegt, deshalb zählt kein Stand einen Lauf doppelt. `repairProfile` prüft ihn, Unbrauchbares entfällt. Nach Import und Wiederherstellen meldet die App den verrechneten Stand mit `SaveStore.adjusted()`, damit er beim nächsten Import nicht als eigener gilt und `beforeImport` verdrängt.
-- **Gäste** schreiben keinen Zwischenstand. Für sie gilt der Platz beim Gastgeber (`src/net/Coop.ts`, 60 s).
+- **Im Raum** schreibt der Browser keinen Zwischenstand: Den Lauf verbucht der Server im Konto, auch nach Trennung, Absturz oder Neustart (`docs/SERVER.md`, 1.9 und 2.5). Der Platz wartet 180 s im Lauf und 120 s sonst. Nicht gesehene Abrechnungen zeigt die App nach dem nächsten Anmelden.
 - **Zwei Fenster:** `createSaveStore` hält mit `onConflict` an, statt einen neueren Stand zu ersetzen. Neuer heißt: unbekannt und mit höherem Zähler als der geladene. Ein älterer stammt aus einer Ablage, die beim Laden schwieg, und kommt ohne Frage nach `conflictOld`. `App.system.conflict` steht dann bis „Neu laden“ oder „Hier weiterspielen“.
 - **Anzeige:** Alle Störungen stehen in `AppApi.system`; `src/ui/system.ts` zeigt sie über allem anderen. Startfehler vor dem Programm behandelt das Skript in `index.html`.
 - Prüfung: `tests/app.recovery.test.ts`, `npx vite build && node e2e/outage.mjs [Bildordner]`.
