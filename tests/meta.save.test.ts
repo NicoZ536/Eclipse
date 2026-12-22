@@ -141,9 +141,10 @@ describe('Speicher', () => {
     const s = createSaveStore([localStorageBackend(ls)]); void s.save(gold(7)); void s.save(gold(8)); expect(JSON.parse(JSON.parse(m.get('rogue-duo-eclipse:main')!).data).resources.gold).toBe(8);
     const old = m.get('rogue-duo-eclipse:main')!; for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); quota = old.length * 3.5; await s.save(gold(9)); expect((await createSaveStore([localStorageBackend(ls)]).load()).resources.gold).toBe(9); expect(m.has('rogue-duo-eclipse:backup1')).toBe(true);
     // Fremder Stand bei knappem Platz: die Konfliktkopie geht vor älteren Sicherungen
-    m.clear(); quota = Infinity; const one = createSaveStore([localStorageBackend(ls)]); await one.save(gold(1)); for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); const two = createSaveStore([localStorageBackend(ls)]); await two.load(); await one.save(gold(777)); quota = [...m.values()].reduce((n, v) => n + v.length, 0) + 10; await two.save(gold(3)); expect([goldIn(m.get('rogue-duo-eclipse:main')), goldIn(m.get('rogue-duo-eclipse:conflict'))]).toEqual([3, 777]);
+    m.clear(); quota = Infinity; const one = createSaveStore([localStorageBackend(ls)]), later = Date.now() + 1000; vi.spyOn(Date, 'now').mockImplementation(() => later); /* sonst gälte eine Sicherung aus derselben Millisekunde als neuer */ await one.save(gold(1)); for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); const two = createSaveStore([localStorageBackend(ls)]); await two.load(); await one.save(gold(777)); quota = [...m.values()].reduce((n, v) => n + v.length, 0) + 10; await two.save(gold(3)); expect([goldIn(m.get('rogue-duo-eclipse:main')), goldIn(m.get('rogue-duo-eclipse:conflict'))]).toEqual([3, 777]);
     // Reicht der Platz gar nicht, bleibt alles wie zuvor
     const before = new Map(m); quota = 50; await expect(two.save(gold(4))).rejects.toThrow('voll'); quota = Infinity; expect(m.get('rogue-duo-eclipse:main')).toBe(before.get('rogue-duo-eclipse:main'));
+    vi.restoreAllMocks();
   });
 });
 
