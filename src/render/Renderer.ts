@@ -17,7 +17,7 @@ class Renderer implements RenderApi {
   private focus = new THREE.Vector3(); private dist = 26; private zoom = 1; yaw = Math.PI * 1.25; private ray = new THREE.Raycaster();
   perf: PerfInfo = { fps: 60, frameMs: 16, tier: 'medium', drawCalls: 0, triangles: 0, pixelRatio: 1, memoryMb: 0 };
   constructor(canvas: HTMLCanvasElement) { this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.gl.shadowMap.enabled = true; this.fx = createFx(this.scene, this.q); this.resize(); }
-  setLevel(map: LevelMap | null) { this.env?.dispose(); this.env = null; for (const f of this.figs.values()) f.dispose(); this.figs.clear(); if (map) { this.env = createEnvironment(this.scene, map, this.q); this.focus.set(map.spawn.x, 0, map.spawn.z); } }
+  setLevel(map: LevelMap | null) { this.env?.dispose(); this.env = null; for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); if (map) { this.env = createEnvironment(this.scene, map, this.q); this.focus.set(map.spawn.x, 0, map.spawn.z); } }
   setBackdrop(_b: Backdrop | null) {}
   applySettings(s: SettingsSave) { this.zoom = s.cameraZoom; this.yaw = Math.PI * 1.25 + s.cameraYaw; }
   resize() { const w = innerWidth, h = innerHeight; this.gl.setPixelRatio(Math.min(devicePixelRatio, 2) * this.q.renderScale); this.gl.setSize(w, h, false); const pr = this.gl.getPixelRatio(); engraveUniforms.uResolution.value.set(w * pr, h * pr); engraveUniforms.uLinePx.value = 4.2 * Math.max(1, pr); engraveUniforms.uOutlinePx.value = 1.3 * Math.max(1, pr); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
