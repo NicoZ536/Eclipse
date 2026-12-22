@@ -50,11 +50,13 @@ export class Updater {
   private write(k: string, v: string) { try { this.env.store?.setItem(k, v); } catch { /* gesperrter Speicher: Schleifenschutz entfällt, die Fassung stimmt danach trotzdem */ } }
 }
 
+/** Kennung der laufenden Seite, leer = Entwicklungsserver. Der Spielserver bildet sie genauso aus der ausgelieferten Startseite. */
+export const pageBuild = () => (typeof document === 'undefined' ? '' : versionOf(filesOf([...document.querySelectorAll('script[src],link[rel="stylesheet"]')].map((e) => e.outerHTML).join(''))));
 /** Anbindung an den Browser */
 export function browserEnv(): UpdateEnv {
   const page = location.pathname + location.search; let store: Storage | null = null; try { store = sessionStorage; } catch { /* gesperrt */ }
   return {
-    current: versionOf(filesOf([...document.querySelectorAll('script[src],link[rel="stylesheet"]')].map((e) => e.outerHTML).join(''))), store,
+    current: pageBuild(), store,
     // cache: 'reload' erneuert zugleich den Zwischenspeicher, aus dem das Neuladen die Seite nimmt
     page: async () => { try { const r = await fetch(page, { cache: 'reload' }); return r.ok ? await r.text() : null; } catch { return null; } },
     preload: async (files) => { try { return (await Promise.all(files.map(async (f) => { const r = await fetch(f); if (!r.ok) return false; await r.arrayBuffer(); return true; }))).every(Boolean); } catch { return false; } },

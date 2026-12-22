@@ -38,13 +38,13 @@ describe('Laufende und Verbindungsabbruch', () => {
     const r = line(); r.run(0.7); r.host.world.lootOf(r.link.player.id).xp = 900; r.host.world.endRun(true); r.run(1 / 60); r.drop(); r.run(0.3); r.reconnect(); r.run(0.8);
     expect(r.client.state.run.phase).toBe('victory'); expect(loot(r).client.xp).toBe(900);
   });
-  it('schließt ab, obwohl der Host schon auf dem Ergebnisbildschirm steht', () => {
-    const r = line(); r.run(0.7); r.drop(); const w = r.host.world; w.lootOf(r.link.player.id).xp = 900; give(r, { item: item('X3') }); story(w, r.link.player.id, 'sieg'); w.state.run.secrets = 2; r.run(0.1); w.endRun(true); r.run(0.2);
-    r.hostRuns = false; r.run(0.2); expect(r.client.state.run.phase).toBe('active'); r.reconnect(); r.run(0.6);
+  it('schließt ab, wenn der Lauf während der Trennung endete', () => {
+    const r = line(); r.run(0.7); r.drop(); const w = r.host.world; w.lootOf(r.link.player.id).xp = 900; give(r, { item: item('X3') }); story(w, r.link.player.id, 'sieg'); w.state.run.secrets = 2; r.run(0.1); w.endRun(true); r.run(0.4);
+    expect(r.client.state.run.phase).toBe('active'); r.reconnect(); r.run(0.6);
     expect(r.client.state.run).toMatchObject({ phase: 'victory', secrets: 2 }); expect(loot(r).client).toEqual(loot(r).host); expect(mine(r.events, r.client.localId, 'story').map((e) => e.flag)).toEqual(['sieg']);
   });
-  it('schließt auch ohne einen einzigen Snapshot ab', () => {
-    const r = rig({ latency: 0.06, jitter: 0, loss: 1 }); r.host.world.endRun(false); r.run(0.1); r.hostRuns = false; r.run(0.5); expect(r.client.state.run.phase).toBe('failed'); expect(loot(r).client).toEqual(loot(r).host);
+  it('schließt auch ohne einen einzigen Schnappschuss ab', () => {
+    const r = rig({ latency: 0.06, jitter: 0, loss: 1 }); r.host.world.endRun(false); r.run(0.6); expect(r.client.state.run.phase).toBe('failed'); expect(loot(r).client).toEqual(loot(r).host);
   });
   it('summary() und finish() rechnen einen Lauf ohne Verbindung endgültig ab', () => {
     const r = line(); r.run(0.7); expect(r.link.summary()).toBeNull(); give(r, { item: item('X4') }); r.run(2 / 60); r.host.world.state.run.cleared.push(3); r.host.world.endRun(false); r.run(1 / 60);
@@ -53,7 +53,7 @@ describe('Laufende und Verbindungsabbruch', () => {
     r.client.finish(m); const s = r.client.state.run; expect(s.phase).toBe('failed'); expect(s.cleared).toEqual([3]); expect(s.loot[r.client.localId]!.items.length).toBe(1);
     // Ältere Ticks sind noch unterwegs und dürfen nichts mehr zurückdrehen.
     r.run(0.6, undefined, () => { expect(s.phase).toBe('failed'); expect(s.loot[r.client.localId]!.items.length).toBe(1); });
-    r.client.onHost({ t: 'tick', session: 1, tick: 0, patch: { run: { phase: 'active' }, loot: { id: r.client.localId, set: { xp: 5 }, items: { at: 0, add: [] } } }, ev: [{ type: 'reward', playerId: r.client.localId, xp: 5 }] }); r.run(1 / 60);
+    r.client.onServer({ t: 'tick', session: 1, tick: 0, patch: { run: { phase: 'active' }, loot: { id: r.client.localId, set: { xp: 5 }, items: { at: 0, add: [] } } }, ev: [{ type: 'reward', playerId: r.client.localId, xp: 5 }] }); r.run(1 / 60);
     expect(s.phase).toBe('failed'); expect(s.loot[r.client.localId]).toMatchObject({ xp: 0, items: [{ uid: 'X4' }] });
   });
 });
@@ -93,7 +93,7 @@ describe('Vorhersage der eigenen Figur', () => {
     let revive = 0; reviveActor(w, p, 0); r.run(0.8, undefined, () => { if (me(r.client).anim.clip === 'revive') revive++; }); expect(revive).toBeGreaterThan(5); expect(me(r.client)).toMatchObject({ downed: false }); expect(Math.hypot(me(r.client).x - p.x, me(r.client).z - p.z)).toBeLessThan(0.06);
     p.dead = true; r.run(0.4); expect(me(r.client).anim.clip).toBe('death');
   });
-  it('gibt vom Host ausgeführte, nicht vorhergesagte Einsätze samt Aktion weiter', () => {
+  it('gibt vom Server ausgeführte, nicht vorhergesagte Einsätze samt Aktion weiter', () => {
     const r = line(), p = r.link.player, id = p.setup!.abilities[0]; r.run(0.7); expect(tryCast(r.host.world, p, id, p.x + 3, p.z, 0)).toBe(true); let frames = 0; r.run(0.7, undefined, () => { if (me(r.client).action?.id === id) frames++; });
     expect(mine(r.events, p.id, 'cast').filter((e) => e.phase === 'windup').map((e) => e.ability)).toEqual([id]); expect(frames).toBeGreaterThan(0); expect(me(r.client).cooldowns[id]).toBeGreaterThan(0.5);
   });
@@ -111,14 +111,14 @@ describe('Vorhersage der eigenen Figur', () => {
     const r = line(latency), p = r.link.player, id = p.setup!.abilities[0]; for (let i = 0; i < 5; i++) { const e = r.host.world.spawnEnemy('lost', p.x + 6 + i, p.z); e.stats.power = e.stats.moveSpeed = 0; } r.run(0.8);
     for (let k = 0; k < 6; k++) { p.energy = p.stats.maxEnergy; delete p.cooldowns[id]; p.hp = p.stats.maxHp; r.run(0.6); let seen = false; r.run(0.5, (t) => ({ aimX: p.x + 4, aimZ: p.z, buttons: t < 0.05 ? BTN.a1 : 0 }), () => { const c = me(r.client).cooldowns[id] ?? 0; if (c > 0.5) seen = true; else if (seen) throw new Error('Abklingzeit verschwunden'); }); expect(seen).toBe(true); }
   });
-  it.each([0.03, 0.1])('taumelt nicht länger als der Host (%f s Latenz)', (latency) => {
+  it.each([0.03, 0.1])('taumelt nicht länger als der Server (%f s Latenz)', (latency) => {
     const r = line(latency), p = r.link.player; r.run(0.8); setAction(p, 'stagger', 0, 0, 0.8, 'stagger'); let hostEnd = 0, clientEnd = 0, seen = 0;
     r.run(1.3, undefined, (i) => { if (p.action?.id === 'stagger') hostEnd = i; if (me(r.client).action?.id === 'stagger') { clientEnd = i; seen++; } }); expect(seen).toBeGreaterThan(5); expect(clientEnd).toBeLessThanOrEqual(hostEnd + 1);
   });
-  it('zeigt die Ultimate erst bereit, wenn der Host sie zulässt, und meldet Ablehnungen einmal', () => {
+  it('zeigt die Ultimate erst bereit, wenn der Server sie zulässt, und meldet Ablehnungen einmal', () => {
     const r = line(), p = r.link.player; r.run(0.7); p.ult = 99.9; r.run(0.3); expect(me(r.client).ult).toBeLessThan(100); const ult = (t: number) => ({ buttons: t < 0.1 ? BTN.ult : 0 });
     r.run(0.8, ult); expect(mine(r.events, p.id, 'cast')).toEqual([]); expect(mine(r.events, p.id, 'denied').map((e) => e.reason)).toEqual(['energy']);
-    r.host.world.emit({ type: 'denied', playerId: p.id, reason: 'energy' }); r.run(0.5); expect(mine(r.events, p.id, 'denied').length).toBe(2); // ohne eigene Vorhersage bleibt die Meldung des Hosts
+    r.host.world.emit({ type: 'denied', playerId: p.id, reason: 'energy' }); r.run(0.5); expect(mine(r.events, p.id, 'denied').length).toBe(2); // ohne eigene Vorhersage bleibt die Meldung des Servers
     p.ult = 100; r.run(0.3); expect(me(r.client).ult).toBe(100);
   });
 });

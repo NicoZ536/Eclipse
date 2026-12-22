@@ -2,6 +2,7 @@ import type { MapSpec } from '../../src/contracts/sim';
 import { generateLevel } from '../../src/sim/world/generator';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { heroOf } from '../rooms/hero';
 import { Accounts } from './accounts';
 import { type BackupKind, backupDb, lastBackup } from './backup';
 import { Booking } from './booking';
@@ -18,6 +19,7 @@ export function createJobs(o: JobOptions) {
     ...own(accounts, 'create', 'taken', 'credentials', 'login', 'session', 'logout', 'logoutOthers', 'setPassword', 'recover', 'setRecovery', 'remove', 'devices', 'sweep'),
     saveRead: saves.read.bind(saves), savePut: saves.put.bind(saves), saveKeep: saves.keep.bind(saves), saveList: saves.list.bind(saves), saveRestore: saves.restore.bind(saves), profile: saves.profile.bind(saves),
     runOpen: booking.open.bind(booking), runCheckpoint: booking.checkpoint.bind(booking), runBook: booking.book.bind(booking), runCancel: booking.cancel.bind(booking), runRecover: booking.recover.bind(booking), runUnseen: booking.unseen.bind(booking), runSeen: booking.seen.bind(booking),
+    /** Charakter für einen Raum. Hier gerechnet, damit kein ganzer Stand in den Hauptfaden wandert; die Fassung zuerst, denn das Prüfen kostet. */ hero: (accountId: number, characterId: string, rev = 0) => { if (saves.rev(accountId) < rev) return 'no_save' as const; const s = saves.profile(accountId); return heroOf(s.profile, characterId, s.rev); },
     roomsSave: booking.saveRooms.bind(booking), roomsTake: booking.takeRooms.bind(booking),
     /** Kartenerzeugung dauert bis zu einer Drittelsekunde und darf keinen Raum anhalten */ map: (spec: MapSpec) => generateLevel(spec),
     /** nie zwei Sicherungen zugleich */ backup: (kind: BackupKind) => { const p = backing.then(() => backupDb(db, o.backups, kind, o.backupDays)); backing = p.catch(() => {}); return p; },

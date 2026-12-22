@@ -38,16 +38,16 @@ export function resultScreen(ui: Ui): View {
   const counted = (to: number, show: (v: number) => string = num) => { const b = h('b.tnum', show(0)); return { b, count: { el: b, to, show } }; };
   const fact = (label: string, to: number, show?: (v: number) => string) => { const c = counted(to, show); return later(h('div', c.b, h('small', label)), c.count); };
 
-  const ending = endingOf(r), c = app.character, guest = () => app.lobby.role === 'client', resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
+  const ending = endingOf(r), c = app.character, guest = () => !!app.lobby.phase, resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
   const supply = (k: ResourceId) => { const v = counted(r.kept[k] ?? 0); return later(h('li', { class: 'res-' + k }, icon(k), v.b, h('span', RESOURCE_NAME[k], r.lost[k] ? h('small.bad', `${num(r.lost[k]!)} verloren`) : null)), v.count); };
   const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': `${it.name}, ${RARITY_NAME[it.rarity]}` }, icon(itemIcon(it)), rarityMark(it.rarity)); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
   const facts = h('div.result-facts', fact('Zeit', r.time, clock), fact('Besiegt', r.kills), fact('Schaden', r.damage), r.secrets ? fact('Geheimnisse', r.secrets) : null, fact('Erfahrung', r.xpGained, (v) => '+' + num(v)));
   const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${r.levelsGained} Aufstiege` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null)) : null;
 
-  /** Gast: wartet auf die nächste Welt des Gastgebers */ let waiting = false;
+  /** Raum: wartet auf die gemeinsame Zuflucht */ let waiting = false;
   const home = btn(ui, 'Ans Feuer zurück', () => { if (performance.now() - born < TAP_GUARD) return; finish(); if (guest()) wait(true); app.returnToHub(); }, { tone: 'primary', icon: 'campfire' });
   const wait = (on: boolean) => { waiting = on; home.disabled = on; home.lastElementChild!.textContent = on ? 'Warte …' : 'Ans Feuer zurück'; waits.hidden = !on; };
-  const waits = h('p.result-wait', { role: 'status', hidden: true }, 'Der Gastgeber wählt das nächste Ziel.');
+  const waits = h('p.result-wait', { role: 'status', hidden: true }, 'Gleich brennt euer Feuer wieder.');
   /** Ab drei Wanderern steht dabei, wer dabei war; zu zweit weiß man es. */
   const s = app.session, crew = s ? s.state.actors.filter((a) => a.kind === 'player' && a.id !== s.localId).map((a) => a.name) : [];
   /** Einmal, nach dem ersten beendeten Lauf: Jetzt gibt es etwas zu verlieren. */
