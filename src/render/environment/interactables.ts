@@ -24,7 +24,7 @@ void main(){ float r=length(vQ)*vR,a=atan(vQ.y,vQ.x),e=vR-.06; float fw=fwidth(r
  #include <colorspace_fragment>
 }` });
   const mesh = new THREE.InstancedMesh(g, m, RINGS); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.count = 0; const M = new THREE.Matrix4(); ctx.root.add(mesh);
-  return { begin() { mesh.count = 0; }, add(x: number, y: number, z: number, r: number, c: THREE.Color, a: number) { const n = mesh.count; if (n >= RINGS) return; mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, y, z)); tint.setXYZW(n, c.r, c.g, c.b, a); mesh.count = n + 1; }, end() { mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; tint.needsUpdate = true; }, dispose() { mesh.dispose(); g.dispose(); m.dispose(); } };
+  return { begin() { mesh.count = 0; }, add(x: number, y: number, z: number, r: number, c: THREE.Color, a: number) { const n = mesh.count; if (n >= RINGS) return; mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, y, z)); tint.setXYZW(n, c.r, c.g, c.b, a); mesh.count = n + 1; }, end() { if ((mesh.visible = mesh.count > 0)) mesh.instanceMatrix.needsUpdate = tint.needsUpdate = true; }, dispose() { mesh.dispose(); g.dispose(); m.dispose(); } };
 }
 /** Zeichnet alle Interaktionsobjekte des Zustands; Liste darf sich jederzeit ändern (Zuordnung über id). */
 export function createInteractables(ctx: EnvCtx): EnvModule {
@@ -33,15 +33,15 @@ export function createInteractables(ctx: EnvCtx): EnvModule {
   if (ctx.map.regionId !== 'hub') preload(ctx, [['i_portal', 0], ['i_portal_ring', 0]]);
   return {
     update(dt, f, s, cam) {
-      if (!s) return; t += dt; stamp++; rings.begin(); const hero = ctx.u.uHero.value;
+      if (!s) return; t += dt; stamp++; rings.begin(); let live = 0; const hero = ctx.u.uHero.value;
       for (const i of s.state.interactables) {
         let e = views.get(i.id); if (e && e.kind !== i.kind) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(i.id); e = undefined; }
-        const d = Math.hypot(i.x - f.x, i.z - f.z); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
-        e.stamp = stamp; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
-        const h = Math.hypot(i.x - hero.x, i.z - hero.z), want = v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; v.root.position.x = i.x; v.root.position.z = i.z; v.draw(i, dt, t, s, cam);
+        const d = Math.sqrt((i.x - f.x) ** 2 + (i.z - f.z) ** 2); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
+        e.stamp = stamp; live++; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
+        const h = Math.sqrt((i.x - hero.x) ** 2 + (i.z - hero.z) ** 2), want = v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; v.root.position.x = i.x; v.root.position.z = i.z; v.draw(i, dt, t, s, cam);
         if (v.ring && v.near > 0) rings.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), RING, v.near);
       }
-      rings.end(); for (const [id, e] of views) if (e.stamp !== stamp && !s.state.interactables.some((i) => i.id === id)) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(id); }
+      rings.end(); if (live < views.size) for (const [id, e] of views) if (e.stamp !== stamp && !s.state.interactables.some((i) => i.id === id)) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(id); }
     },
     dispose() { for (const e of views.values()) e.v?.dispose(); views.clear(); M.dispose(); rings.dispose(); ctx.root.remove(group, M.warm); },
   };

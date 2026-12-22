@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { AnimClip } from '../../../contracts/ids';
 import { clamp01, lerp, smoothstep } from '../../../core/math';
 import { HERO, Rig, type V3 } from '../core/rig';
-import { euler, twoBone, type BoneState } from './biped';
+import { euler, turn, twoBone, type BoneState } from './biped';
 import type { ClipSet, StanceOverride } from './clips';
 import { C, bakeClip, poseOf, type Clip, type Key, type Pose } from './pose';
 
@@ -57,6 +57,8 @@ export function quadStance(key: string, over?: StanceOverride): Pose { let p = s
 export function quadClip(clip: AnimClip, key: string, over?: StanceOverride, own?: ClipSet): Clip | null { if (clip === 'idle' || clip === 'walk' || clip === 'run' || clip === 'sprint') return null; const k = `${key}|${clip}`; let c = cache.get(k); if (c) return c; const d = own?.[clip] ?? SET[clip]; if (!d) return null; c = bakeClip(quadStance(key, over), d.k, d.o); cache.set(k, c); return c; }
 
 const fr = (x: number) => x - Math.floor(x), TAU = Math.PI * 2;
+/** Je Bein: Kanal und Taktversatz in Schritt, Trab und Galopp */
+const PACE = [C.fL, 0.25, 0.5, 0.55, C.fR, 0.75, 0, 0.42, C.dL, 0, 0, 0, C.dR, 0.5, 0.5, 0.12];
 export class QuadGait {
   phase = Math.random(); w = 0; run = 0;
   apply(P: Pose, o: QuadOpts, v: number, lx: number, lz: number, turn: number, dt: number, upper: number, legs: number) {
@@ -64,24 +66,25 @@ export class QuadGait {
     const run = smoothstep((v - 2.4 * Math.sqrt(LL)) / (2.6 * Math.sqrt(LL))) * o.gallop, trot = smoothstep((v - 0.9 * Math.sqrt(LL)) / 1.4) * (1 - run); this.run = run;
     const maxS = LL * lerp(1.5, 3.4, run); let T = lerp(1.05, 0.52, Math.max(run, trot * 0.6)) * Math.sqrt(LL); if (v * T > maxS) T = Math.max(0.28, maxS / v); if (turning) T = 0.7; this.phase = fr(this.phase + dt / T);
     const duty = lerp(0.64, 0.38, Math.max(run, trot * 0.6)), stride = Math.min(v * T, maxS) / LL, lift = lerp(0.14, 0.26, run), k = legs * w, walk = 1 - run - trot;
-    const off = (wa: number, tr: number, ga: number) => wa * walk + tr * trot + ga * run;
-    for (const [ch, ph] of [[C.fL, off(0.25, 0.5, 0.55)], [C.fR, off(0.75, 0, 0.42)], [C.dL, off(0, 0, 0)], [C.dR, off(0.5, 0.5, 0.12)]] as const) {
-      const p = fr(this.phase + ph); let a: number, y = 0; if (p < duty) a = stride * duty * (0.5 - p / duty); else { const s = (p - duty) / (1 - duty); a = stride * duty * (-0.5 + s * s * (3 - 2 * s)); y = lift * Math.sin(Math.PI * s); }
+    for (let i = 0; i < 4; i++) {
+      const o = i * 4, ch = PACE[o]!, p = fr(this.phase + (PACE[o + 1]! * walk + PACE[o + 2]! * trot + PACE[o + 3]! * run)); let a: number, y = 0; if (p < duty) a = stride * duty * (0.5 - p / duty); else { const s = (p - duty) / (1 - duty); a = stride * duty * (-0.5 + s * s * (3 - 2 * s)); y = lift * Math.sin(Math.PI * s); }
       P[ch] = lerp(P[ch]!, a * lx, k); P[ch + 1] = lerp(P[ch + 1]!, y, k); P[ch + 2] = lerp(P[ch + 2]!, a * lz, k); }
     const g = Math.sin(TAU * this.phase), c = Math.cos(TAU * this.phase); P[C.hip + 1]! += k * (run * 0.07 * Math.sin(TAU * (this.phase - 0.12)) - 0.02 - (1 - run) * 0.02 * Math.cos(2 * TAU * this.phase)); P[C.hipR]! += k * run * 0.13 * c; P[C.spine]! += k * run * 0.2 * g; P[C.hipR + 2]! += k * walk * 0.05 * g; P[C.spine + 1]! += k * walk * 0.07 * c;
     P[C.chest]! += upper * w * (run * (0.1 - 0.16 * c) + walk * 0.05 * Math.cos(2 * TAU * this.phase)); P[C.head]! += upper * w * run * 0.1 * c; P[C.chest + 1]! += upper * clamp01(Math.abs(turn) / 3) * Math.sign(turn) * 0.35;
   }
 }
 
-const tgt = new THREE.Vector3(), pole = new THREE.Vector3(), q1 = new THREE.Quaternion(), I = new THREE.Quaternion(), e = new THREE.Euler();
+const tgt = new THREE.Vector3(), pole = new THREE.Vector3(), q1 = new THREE.Quaternion(), I = new THREE.Quaternion();
+/** Je Bein: erster Knochen und Kanal; die ersten beiden stehen vorn */
+const LEGS = [Q4.FL, C.fL, Q4.FR, C.fR, Q4.BL, C.dL, Q4.BR, C.dR];
 export function solveQuad(S: BoneState, P: Pose, o: QuadOpts) {
   const q = o.spec, LL = q.back[0] + q.back[1] + q.back[2]; S.p[0]!.copy(S.rest[0]!); // Drehung um die Rumpfmitte
   euler(P, C.hipR, S.q[0]!); tgt.copy(S.rest[1]!).add(pole.set(P[C.hip]! * LL, P[C.hip + 1]! * LL, P[C.hip + 2]! * LL)); S.p[0]!.copy(S.rest[0]!).sub(S.rest[1]!).applyQuaternion(S.q[0]!).add(tgt);
-  S.follow(1); S.q[1]!.multiply(euler(P, C.spine, q1)); S.follow(2); S.q[2]!.multiply(euler(P, C.spine, q1, 0.6)); S.follow(3); S.q[3]!.multiply(euler(P, C.chest, q1, 0.5)); S.follow(4); S.q[4]!.multiply(euler(P, C.chest, q1, 0.5)); S.follow(5); S.q[5]!.multiply(euler(P, C.head, q1)); S.follow(6); S.q[6]!.multiply(q1.setFromEuler(e.set(P[C.jaw]! * 0.6, 0, 0)));
-  for (const [i, ch, front] of [[Q4.FL, C.fL, 1], [Q4.FR, C.fR, 1], [Q4.BL, C.dL, 0], [Q4.BR, C.dR, 0]] as const) {
-    const L = front ? q.front : q.back; S.follow(i); const y = P[ch + 1]!, lifted = clamp01(y * 4), hoof = L[2]; // Mittelfuß steht schräg, klappt beim Heben ein
+  S.follow(1); S.q[1]!.multiply(euler(P, C.spine, q1)); S.follow(2); S.q[2]!.multiply(euler(P, C.spine, q1, 0.6)); S.follow(3); S.q[3]!.multiply(euler(P, C.chest, q1, 0.5)); S.follow(4); S.q[4]!.multiply(euler(P, C.chest, q1, 0.5)); S.follow(5); S.q[5]!.multiply(euler(P, C.head, q1)); S.follow(6); S.q[6]!.multiply(turn(P[C.jaw]! * 0.6, 0, 0, q1));
+  for (let l = 0; l < 8; l += 2) {
+    const i = LEGS[l]!, ch = LEGS[l + 1]!, front = l < 4, L = front ? q.front : q.back; S.follow(i); const y = P[ch + 1]!, lifted = clamp01(y * 4), hoof = L[2]; // Mittelfuß steht schräg, klappt beim Heben ein
     const pitch = front ? 0.1 - lifted * 1.1 : 0.42 - lifted * 1.0; tgt.copy(S.rest[i]!); tgt.x += P[ch]! * LL; tgt.z += P[ch + 2]! * LL + (front ? 0.02 : 0.02 * LL); tgt.y = y * LL; // Hufspitze
     tgt.y += Math.cos(pitch) * hoof; tgt.z -= Math.sin(pitch) * hoof; if (front) pole.set(0, 0.15, -1); else pole.set(0, 0.1, 1);
-    twoBone(S, i, i + 1, i + 2, L[0], L[1], tgt, pole, front ? 1 : -1, I); S.q[i + 2]!.setFromEuler(e.set(-pitch, 0, 0)); // -Y des Fußes zeigt zur Hufspitze
+    twoBone(S, i, i + 1, i + 2, L[0], L[1], tgt, pole, front ? 1 : -1, I); turn(-pitch, 0, 0, S.q[i + 2]!); // -Y des Fußes zeigt zur Hufspitze
   }
 }
