@@ -59,7 +59,7 @@ function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: nu
 }
 /** Wird vom Director bei jedem Gegnertod aufgerufen. Beschworenes (Schattlinge) lässt nur gelegentlich Heilung fallen. */
 export function rollDrops(w: World, enemyId: string, x: number, z: number, r: LootRank, level = areaLevel(w)) {
-  const find = r === 'normal' ? partyOf(w).reward : 1;
+  const party = partyOf(w), find = r === 'normal' ? party.reward : r === 'elite' ? party.eliteReward : 1;
   for (const p of w.players) {
     if (enemyId === 'shadeling' && r === 'normal') { if (w.rng.chance(0.05 * find)) put(w, p, x, z, 0.8, { kind: 'health', amount: 0.08 }); }
     else rollTable(w, p, TABLES[r], x, z, level, find);

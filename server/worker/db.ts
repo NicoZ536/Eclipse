@@ -22,6 +22,8 @@ export class Db {
     if (this.inside) return work(); this.raw.exec('BEGIN IMMEDIATE'); this.inside = true;
     try { const r = work(); this.raw.exec('COMMIT'); return r; } catch (e) { try { this.raw.exec('ROLLBACK'); } catch { /* schon beendet */ } throw e; } finally { this.inside = false; }
   }
+  /** Kennzeichen dieser Datenbank: wechselt nur, wenn eine Sicherung zurückgespielt wird (backup.ts) */ get line() { return this.get<{ value: string }>("SELECT value FROM meta WHERE key='line'")?.value ?? ''; }
+  /** belegte Bytes ohne freie Seiten: Gelöschtes zählt sofort nicht mehr */ get bytes() { const n = (p: string) => Object.values(this.get<Record<string, number>>(`PRAGMA ${p}`)!)[0]!; return (n('page_count') - n('freelist_count')) * n('page_size'); }
   get version() { return this.get<{ user_version: number }>('PRAGMA user_version')!.user_version; }
   /** Ältere Dienste dürfen mit einem neueren Schema weiterarbeiten, solange `min_reader` sie noch zulässt. */
   private migrate() {

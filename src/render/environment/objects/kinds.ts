@@ -5,12 +5,11 @@ import type { Interactable, InteractableKind } from '../../../contracts/sim';
 import { clamp, damp, smoothstep } from '../../../core/math';
 import { hashString } from '../../../core/rng';
 import { propGeometry } from '../../props';
-import { MODELS } from '../../figures/models';
 import type { EnvCtx } from '../types';
 import { trackSolid, type FxKind, type FxMat, type Materials, type Solid, type SolidOpts } from './materials';
 import { CURSE, MOON } from './models';
 import './models2';
-import { idleActor, npcFigure, prepareNpc } from './npc';
+import { idleActor, npcFigure } from './npc';
 
 /** Darstellung eines Interaktionsobjekts. */
 export interface View { root: THREE.Group; /** Radius des Bodenrings, 0 = keiner */ ring: number; /** noch benutzbar */ usable(i: Interactable): boolean; draw(i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera): void; /** Nähe des Helden 0..1, setzt die Verwaltung */ near: number; dispose(): void }
@@ -81,9 +80,4 @@ function person(r: Rig, i: Interactable, v: number, id: string): Spec {
 export function createView(ctx: EnvCtx, M: Materials, i: Interactable): View | null {
   const b = KINDS[i.kind]; if (!b) return null; const r = new Rig(ctx, M); r.root.position.set(i.x, ctx.field.heightAt(i.x, i.z) - 0.02, i.z); r.root.rotation.y = i.rot; const q = b(r, i), solids = r.mats.filter((m): m is Solid => 'hi' in m); for (const m of solids) m.hi.set(q.tint);
   const v: View = { root: r.root, ring: q.ring, near: 0, usable: q.usable ?? ((x) => x.state === 0 && x.prompt !== ''), draw(x, dt, t, s, cam) { for (const m of solids) m.k.y = v.near; q.draw(x, dt, t, s, cam); }, dispose() { q.dispose?.(); r.free(); } }; return v;
-}
-/** Ansässige und ihre Beigaben, siehe person() */ const PEOPLE: Partial<Record<InteractableKind, [version: number, fallback: string]>> = { npc: [0, 'villager'], merchant: [1, 'merchant'], lost_soul: [2, 'lost_soul'] };
-/** Baut alles, was dieses Objekt später braucht: Modelle, Raumgitter der Verdeckung, Stoffe (die gehen in den Vorrat). So stockt der Weg zu ihm nicht. */
-export function prepare(ctx: EnvCtx, M: Materials, i: Interactable) {
-  const who = PEOPLE[i.kind]; if (!who) return createView(ctx, M, i)?.dispose(); const id = String(i.data?.npc ?? who[1]); prepareNpc(id, ctx.q); if (!(id in MODELS || `npc_${id}` in MODELS)) propGeometry('i_figure', who[0], ctx.theme); if (i.kind === 'merchant') propGeometry('i_stall', 0, ctx.theme);
 }

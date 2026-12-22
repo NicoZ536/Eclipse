@@ -5,6 +5,7 @@ import type { ProfileSave } from '../src/contracts/meta';
 import type { LevelMap, MapSpec } from '../src/contracts/sim';
 import { bookRun } from '../src/meta/booking';
 import { open, restoreRaw, seal } from '../src/meta/saving/envelope';
+import { prepareNav } from '../src/sim/ai/nav';
 import { generateLevel } from '../src/sim/world/generator';
 import type { RoomBackend, RunStart } from '../server/rooms/backend';
 import { heroOf } from '../server/rooms/hero';
@@ -19,7 +20,7 @@ export class MemoryBackend implements RoomBackend {
   /** Neue Fassung oder null bei Widerspruch bzw. unlesbarem Stand */
   put(id: string, base: number, envelope: string): number | null { const a = this.accounts.get(id)!; if (a.rev !== base || open(envelope).state !== 'ok') return null; a.envelope = envelope; return ++a.rev; }
   async hero(id: string, characterId: string, rev = 0) { const p = this.profile(id), a = this.accounts.get(id); return p && a && a.rev >= rev ? heroOf(p, characterId, a.rev) : 'no_save'; }
-  async map(spec: MapSpec) { const k = JSON.stringify(spec); let m = this.maps.get(k); if (!m) { m = generateLevel(spec); if (spec.regionId === 'hub') this.maps.set(k, m); } return structuredClone(m); }
+  async map(spec: MapSpec) { const k = JSON.stringify(spec); let m = this.maps.get(k); if (!m) { m = generateLevel(spec); if (spec.regionId === 'hub') this.maps.set(k, m); } return structuredClone({ map: m, nav: prepareNav(m) }); }
   async openRun(r: RunStart) { this.runs.set(r.runId, { start: r, entries: new Map(r.players.map((p) => [p.accountId, { characterId: p.characterId, checkpoint: null, receipt: null, seen: false }])) }); }
   async cancelRun(runId: string, id: string) { this.runs.get(runId)?.entries.delete(id); }
   async checkpoint(runId: string, l: { accountId: string; result: RunResult }[]) { for (const x of l) { const e = this.runs.get(runId)?.entries.get(x.accountId); if (e && !e.receipt) e.checkpoint = structuredClone(x.result); } }

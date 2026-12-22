@@ -1,0 +1,15 @@
+/* Hülle: Regeln fürs Gerät, die über allen Paketen stehen. Eingebunden als letztes Blatt in UI.ts. */
+
+/* Mit dem Finger bedient zeigt nichts einen Fokusrahmen. Setzt ein Skript den Fokus (Rückfrage, Störung, geschlossenes Blatt), hält der Browser ihn sonst
+   für Tastaturbedienung. Eingabefelder behalten ihren goldenen Rand; die erste Taste stellt die Wurzel auf `mouse` und die Rahmen kehren zurück. */
+#ui.touch :focus-visible:not(input:not([type=checkbox],[type=radio],[type=range]),textarea){outline:none!important}
+#ui.touch .acc-check input:focus-visible+.acc-tick{outline:none}
+#ui.touch .btn:focus-visible{background:var(--edge-hi)}#ui.touch .btn:focus-visible::before{inset:1.6px}#ui.touch .btn:focus-visible::after{inset:4px}
+#ui.touch .btn.primary:focus-visible{background:#fff0cf}#ui.touch .btn.danger:focus-visible{background:#b98a86}
+#ui.touch .paper .btn:not(.danger):focus-visible{background:var(--ink)}
+#ui.touch .btn.ghost:focus-visible{background:none;color:var(--mist)}#ui.touch .btn.ghost:focus-visible::before{display:none}
+#ui.touch .acc-list-acts .btn:focus-visible{background:none}
+#ui.touch .toggle:focus-visible::before{background:var(--edge-hi)}#ui.touch .toggle[aria-checked=true]:focus-visible::before{background:var(--ember)}#ui.touch .toggle:focus-visible::after{inset:calc(50% - .95rem + 1.6px) 1.6px}
+
+/* Safari zeichnet unter seiner schwebenden Leiste den Seitengrund. Füllt ein Fenster das Telefon, trägt der Grund dessen Farbe, sonst bliebe dort ein Streifen. */
+html.night,html.night body{background:var(--night)}

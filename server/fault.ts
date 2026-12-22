@@ -15,6 +15,8 @@ export const FAULT = {
   name: () => new Fault(400, 'name_invalid', 'Der Name braucht 3 bis 16 Zeichen: Buchstaben, Ziffern, _ und -. Er beginnt mit einem Buchstaben.'),
   weak: (why: string) => new Fault(400, 'password_weak', why),
   closed: () => new Fault(403, 'registration_closed', 'Neue Namen werden gerade nicht aufgenommen.'),
+  full: () => new Fault(403, 'registration_closed', 'Für heute sind genug neue Namen aufgenommen. Komm morgen wieder.'),
+  nameWait: (retryAfter: number) => new Fault(429, 'too_many_requests', 'Für diesen Namen gab es zu viele Versuche. Warte, oder nimm deinen Wiederherstellungscode: Der gilt sofort.', { retryAfter }),
   tooMany: (retryAfter: number) => new Fault(429, 'too_many_requests', 'Zu viele Versuche. Warte einen Moment.', { retryAfter }),
   busy: (retryAfter = 5) => new Fault(503, 'busy', 'Der Server ist gerade ausgelastet. Versuch es gleich noch einmal.', { retryAfter }),
   conflict: (server: SaveBrief | null) => new Fault(409, 'save_conflict', 'Auf einem anderen Gerät wurde weitergespielt.', server ? { server } : {}),

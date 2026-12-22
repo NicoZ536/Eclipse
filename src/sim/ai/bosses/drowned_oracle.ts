@@ -20,7 +20,7 @@ import { arenaOf, arenaPoint, defineBoss, every, expose, force, stalk, toCenter,
 export { visibleHeroes } from '../senses';
 
 /** Wer die Mechaniken trägt: in der Gruppe nur Anwesende. Ein Getrennter steht reglos da und darf weder Lücken verschieben noch Rätsel verderben. */
-const bearers = (w: World): Actor[] => { const here = isGroup(w) ? activeHeroes(w) : []; return here.length ? here : aliveHeroes(w); };
+const bearers = (w: World): Actor[] => { const here = activeHeroes(w); return here.length ? here : aliveHeroes(w); };
 
 // ---------------------------------------------------------------- Flutwelle
 /** d = Laufrichtung, g = seitlicher Versatz der Lücke, h = halbe Lückenbreite, t0 = Aufbruch, from/to = empfohlener Abschnitt der Gasse */

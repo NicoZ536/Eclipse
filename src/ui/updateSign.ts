@@ -1,9 +1,11 @@
-import type { AppApi } from '../contracts/app';
+import type { AppApi, ScreenId } from '../contracts/app';
 import type { UpdateSign } from '../app/update';
 import { h } from './core/dom';
 import './styles/update.css';
 
 /** Sekunden, bis der Hinweis im Spiel von selbst verschwindet */ const STAY = 12;
+/** Geladen und neu gestartet wird nur vom Titel aus; überall sonst im Menü wäre die Ansage falsch. */
+export const signShown = (s: UpdateSign, screen: ScreenId) => (s === 'available' ? screen === 'game' : s === 'loading' && screen === 'title');
 /**
  * Hinweis am oberen Bildschirmrand auf eine neue Fassung. Im Spiel erscheint er beim Fund und bei jeder Rückkehr in die Basis,
  * hält nichts an und lässt sich wegtippen; im Hauptmenü steht er, solange geladen wird.
@@ -13,8 +15,8 @@ export function updateSign(root: HTMLElement, app: AppApi): (s: UpdateSign) => v
   let state: UpdateSign = 'none', left = 0; root.append(el);
   const hide = () => { left = 0; el.classList.remove('on'); };
   const show = () => {
-    if (state === 'none' || (state === 'available' && app.screen !== 'game')) return hide(); const load = state === 'loading'; el.classList.toggle('load', load); close.hidden = load;
-    title.textContent = load ? 'Update wird geladen' : 'Update verfügbar'; text.textContent = load ? 'Das Spiel startet gleich neu.' : 'Es wird im Hauptmenü geladen.'; left = STAY; el.classList.add('on');
+    const load = state === 'loading'; if (!signShown(state, app.screen)) return hide(); el.classList.toggle('load', load); close.hidden = load;
+    title.textContent = load ? 'Update lädt' : 'Update verfügbar'; text.textContent = load ? 'Neustart folgt.' : 'Es wird im Hauptmenü geladen.'; left = STAY; el.classList.add('on');
   };
   app.on('screen', show); app.on('session', (s) => { if (s?.state.run.phase === 'hub') show(); });
   app.on('frame', ({ dt }) => { if (left > 0 && state === 'available' && (left -= dt) <= 0) hide(); });

@@ -35,9 +35,9 @@ export function createHud(ui: Ui): View {
   const { app } = ui, session = app.session!, xp = new XpTally(app, session.localId);
   const dial = new Dial(ui, xp), vitals = new Vitals(ui, xp), partner = new PartnerPanel(ui), rows = new PartyRows(ui), minimap = new Minimap(ui), menu = new MenuButtons(ui), objective = new Objective(ui);
   const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui.phone ? 3 : 6), levelUp = new LevelUp(ui, xp), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
-  const intro = new BossIntro(), fate = new Fate(ui), space = new Space();
+  const intro = new BossIntro(), fate = new Fate(ui), space = new Space(), plates = new Plates(ui);
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
-  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, new Plates(ui), new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui)];
+  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, plates, new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui)];
   const parts: HudPart[] = [...world, partner, rows, minimap, menu, objective, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints];
   const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, fps);
 
@@ -60,7 +60,7 @@ export function createHud(ui: Ui): View {
   const onSim = (e: SimEvent) => { if (!fresh && !sync()) return; if (!f.me) return; xp.event(e); active().event?.(e, f); for (const p of parts) p.event?.(e, f); };
   const refresh = () => { f.touch = ui.root.classList.contains('touch'); for (const p of parts) p.refresh?.(); dial.refresh(); slowT = SLOW; spaceT = 0; };
 
-  const resized = () => { minimap.refresh(); spaceT = 0; }; addEventListener('resize', resized);
+  const resized = () => { minimap.refresh(); plates.refresh(); spaceT = 0; }; addEventListener('resize', resized);
   const off = [app.on('sim', onSim), () => removeEventListener('resize', resized)];
 
   const calm = () => { for (const a of session.state.actors) if (a.team === 'foes' && !a.dead && a.defId !== 'training_dummy' && Math.hypot(a.x - f.eye.x, a.z - f.eye.z) < CALM) return false; return true; };

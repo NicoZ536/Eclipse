@@ -9,14 +9,16 @@ import { Room, type Conn } from './Room';
 export interface RoomsOptions {
   /** Kennung des ausgelieferten Baus, leer = nicht prüfen (Entwicklung) */ build: string; maxRooms: number; now(): number; log(text: string, e?: unknown): void;
   /** Auslastung des Hauptfadens 0–1; ohne Angabe misst der eigene Takt */ load?: () => number;
+  /** Räume, die von einem Anschluss aus zugleich offen sein dürfen; mindestens einer bleibt immer für andere */ perAddress: number;
+  /** legt die Räume laufend ab, damit ein Absturz sie nicht verliert */ save?: (l: RoomRecord[]) => Promise<unknown>;
 }
-const /** Eingabepakete über der Grenze, die eine stockende Leitung auf einmal nachreichen darf; mehr ist Absicht */ EXCESS = 300, /** Sperre danach */ BAN_MS = 30_000, /** Ist alles belegt, weicht eine Lobby, in der so lange nichts geschah */ LOBBY_MS = 600_000;
+const /** Eingabepakete über der Grenze, die eine stockende Leitung auf einmal nachreichen darf; mehr ist Absicht */ EXCESS = 300, /** Sperre danach */ BAN_MS = 30_000, /** Ist alles belegt, weicht eine Lobby oder Zuflucht, in der so lange nichts geschah */ LOBBY_MS = 600_000, /** Änderungen der Räume gebündelt ablegen */ SAVE_MS = 2000, /** und auch ohne Änderung auffrischen, sie gelten nur begrenzt */ REFRESH_MS = 600_000;
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', HELLO_MS = 5000, JOINS = 20, MAX_BACKLOG = 1_000_000, STUCK_MS = 10_000;
 const TEXT: Record<RoomErrorCode, string> = {
   outdated: 'Eine neue Fassung liegt bereit. Lade die Seite neu.', unauthorized: 'Melde dich an, um gemeinsam zu spielen.', no_room: 'Unter diesem Code brennt kein Feuer. Vergleicht den Code oder öffnet einen neuen Raum.',
   room_full: 'An diesem Feuer sitzen schon vier.', class_taken: 'Diese Klasse sitzt schon am Feuer. Wähle einen anderen Wanderer.', server_full: 'Gerade brennen zu viele Feuer. Versuche es in ein paar Minuten noch einmal.',
   draining: 'Der Server erneuert sich gleich. Neue Wege öffnen sich danach.', not_leader: 'Das entscheidet die Raumleitung.', not_ready: 'Noch sind nicht alle bereit.', locked_region: 'Dieses Gebiet ist für die Raumleitung noch versiegelt.',
-  no_save: 'Dein Wanderer ist noch nicht im Konto gesichert.', no_character: 'Diesen Wanderer kennt dein Konto nicht.', in_run: 'Während einer Expedition geht das nicht.', too_fast: 'Zu viele Versuche. Warte einen Augenblick.', internal: 'Der Server ist gestolpert. Versuche es noch einmal.',
+  no_save: 'Dein Wanderer ist noch nicht im Konto gesichert.', no_character: 'Diesen Wanderer kennt dein Konto nicht.', in_run: 'Während einer Expedition geht das nicht.', too_fast: 'Zu viele Versuche. Warte einen Augenblick.', internal: 'Der Server ist gestolpert. Versuche es noch einmal.', barred: 'Die Raumleitung hat dich von diesem Feuer gewiesen.',
 };
 const num = (v: unknown, or = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : or); // nie `Number(v)`: Ein Objekt des Absenders wirft dabei
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64;
@@ -37,8 +39,8 @@ class Link implements Conn {
 /** Alle Räume des Dienstes: Verbindungen, Codes, Grenzen, Takt, Last. Kennt weder HTTP noch Datenbank. */
 export class Rooms {
   readonly rooms = new Map<string, Room>(); private links = new Map<string, Link>(); private all = new Set<Link>(); private joins = new Map<string, Bucket>(); private heroes = new Map<string, Bucket>(); /** Konto → gesperrt bis */ private banned = new Map<string, number>(); private o: RoomsOptions; readonly clock: Clock;
-  draining = false; private halted = false; private made = 0; private every = 3; private drained: (() => void) | null = null;
-  constructor(private backend: RoomBackend, o: Partial<RoomsOptions> = {}) { this.o = { build: '', maxRooms: 4, now: () => performance.now(), log: (t, e) => console.error(t, e ?? ''), ...o }; this.clock = new Clock(() => this.step(), () => this.care()); }
+  draining = false; private halted = false; private made = 0; private every = 3; private drained: (() => void) | null = null; /** zuletzt abgelegte Räume */ private kept = ''; private keptAt = 0; private lookedAt = 0;
+  constructor(private backend: RoomBackend, o: Partial<RoomsOptions> = {}) { this.o = { build: '', maxRooms: 4, perAddress: 2, now: () => performance.now(), log: (t, e) => console.error(t, e ?? ''), ...o }; this.clock = new Clock(() => this.step(), () => this.care()); }
   get stats() { return { rooms: this.rooms.size, max: this.o.maxRooms, players: this.all.size, runs: this.runs, load: this.load }; }
   private get runs() { let n = 0; for (const r of this.rooms.values()) if (r.inRun) n++; return n; }
   private get load() { return this.o.load?.() ?? this.clock.load; }
@@ -113,18 +115,20 @@ export class Rooms {
     if (!this.bucket(this.joins, id, JOINS, JOINS / 60).take(this.o.now())) return c.refuse('too_fast');
     const old = c.room; if (old && old.code === code && c.seat) return; if (old?.inRun && old.seatOf(id)?.link) return c.refuse('in_run', 'Du stehst noch in einer Expedition. Kehre zurück oder gib sie auf.');
     const check = (make = false): RoomErrorCode | null => (m.t === 'join' ? (this.rooms.has(code) ? null : 'no_room') : this.draining ? 'draining' : !this.capacity(make, old) ? 'server_full' : null);
-    const early = check(); if (early) return c.refuse(early); if (!isId(m.characterId)) return c.refuse('no_character');
+    const early = check(); if (early) return c.refuse(early); if (m.t === 'open' && this.crowded(c, old)) return c.refuse('server_full', 'Von deinem Anschluss brennen schon genug Feuer. Tritt einem davon bei.'); if (this.rooms.get(code)?.barred.has(id)) return c.refuse('barred'); if (!isId(m.characterId)) return c.refuse('no_character');
     const h = await this.backend.hero(id, m.characterId); if (c.closed) return; if (typeof h === 'string') return c.refuse(h);
-    const late = check(true); if (late) return c.refuse(late); const target = m.t === 'join' ? this.rooms.get(code)! : null;
+    const late = check(true); if (late) return c.refuse(late); const target = m.t === 'join' ? this.rooms.get(code)! : null; if (target?.barred.has(id)) return c.refuse('barred'); if (!target && this.crowded(c, old)) return c.refuse('server_full');
     // Erst prüfen, dann den alten Platz aufgeben
     const cls = h.setup.classId; if (target && target.taken(id).includes(cls)) return c.refuse('class_taken', undefined, target.taken(id)); if (target && target.seats.length >= 4) return c.refuse('room_full');
     const seat = c.seat; // Ohne „left“ an ihn selbst: Sein Browser hielte das für das Ende auch des neuen Platzes.
     if (seat) c.room!.remove(seat, 'left', true); const r = target ?? this.create(), e = r.seat(c, h as Hero, companion(m.companion)); if (e) c.refuse(e);
   }
+  /** Ein Anschluss darf nicht alle Räume belegen. Den eigenen, in dem sonst niemand sitzt, gibt der Wechsel gerade frei. */
+  private crowded(c: Link, own: Room | null) { const from = c.account.from; if (!from) return false; let n = 0; for (const r of this.rooms.values()) if (r.from === from && !(r === own && r.seats.length === 1)) n++; return n >= Math.min(this.o.perAddress, Math.max(1, this.o.maxRooms - 1)); }
   /** Platz für einen neuen Raum? Notfalls weicht einer, in dem seit Längerem niemand mehr sitzt oder nichts geschieht; `make` räumt ihn. */
   private capacity(make: boolean, own: Room | null) {
     if (this.load > 0.7) return false; if (this.rooms.size < this.o.maxRooms) return true;
-    const idle = [...this.rooms.values()].find((r) => r !== own && !r.inRun && (r.online.length ? r.phase === 'lobby' && r.idle > LOBBY_MS : r.seats.every((s) => this.o.now() - s.lostAt > LIMITS.rejoinHub * 1000))); if (!idle) return false; if (make) void idle.end('timeout'); return true;
+    const idle = [...this.rooms.values()].find((r) => r !== own && !r.inRun && (r.online.length ? r.idle > LOBBY_MS : r.seats.every((s) => this.o.now() - s.lostAt > LIMITS.rejoinHub * 1000))); if (!idle) return false; if (make) void idle.end('timeout'); return true;
   }
   private create(code?: string): Room {
     while (!code || this.rooms.has(code)) code = Array.from({ length: LIMITS.codeLength }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
@@ -147,7 +151,11 @@ export class Rooms {
       if (c.hello && !c.quiet && (c.seat?.link ? still > LIMITS.silence * 1000 : gone > LIMITS.silenceLobby * 1000)) { c.quiet = true; const s = c.seat; if (s?.conn === c) c.room!.lost(s, true); }
     }
     const every = load > 0.85 ? Math.min(6, this.every + 1) : load < 0.6 ? 3 : this.every; if (every !== this.every) { this.every = every; for (const r of this.rooms.values()) { r.every = every; if (r.world) r.world.every = every; } }
-    for (const l of [this.joins, this.heroes]) if (l.size > 500) l.clear(); for (const [id, t] of this.banned) if (t <= now) this.banned.delete(id); this.checkDrain();
+    for (const l of [this.joins, this.heroes]) if (l.size > 500) l.clear(); for (const [id, t] of this.banned) if (t <= now) this.banned.delete(id); this.checkDrain(); this.keep(now);
+  }
+  private keep(now: number) {
+    if (!this.o.save || this.halted || now - this.lookedAt < SAVE_MS) return; this.lookedAt = now; const l = this.dump(), s = JSON.stringify(l); if (s === this.kept && (!l.length || now - this.keptAt < REFRESH_MS)) return; this.kept = s; this.keptAt = now;
+    this.o.save(l).catch((e) => { this.o.log('Räume nicht abgelegt', e); this.kept = ''; });
   }
 
   // ------------------------------------------------------------ Anhalten und Erneuern
@@ -164,7 +172,7 @@ export class Rooms {
     const late = Math.max(0, ...list.flatMap((x) => x.seats.map((s) => s.joinedAt))), shift = this.o.now() - late;
     for (const x of list) {
       const heroes = await Promise.all(x.seats.map((s) => this.backend.hero(s.account.id, s.characterId).catch(() => null))), ok = x.seats.flatMap((s, i) => { const h = heroes[i]; return h && typeof h !== 'string' ? [{ s, h }] : []; }); if (!ok.length || this.rooms.has(x.code)) continue;
-      const r = this.create(x.code); for (const { s, h } of ok) if (!r.seatOf(s.account.id) && !this.links.get(s.account.id)?.room) r.place(s.slot, s.account, h, companion(s.companion), s.joinedAt + shift); r.leader = r.seats.some((s) => s.slot === x.leader) ? x.leader : -1;
+      const r = this.create(x.code); for (const { s, h } of ok) if (!r.seatOf(s.account.id) && !this.links.get(s.account.id)?.room) r.place(s.slot, s.account, h, companion(s.companion), s.joinedAt + shift); for (const b of x.barred ?? []) r.barred.add(b); r.leader = r.seats.some((s) => s.slot === x.leader) ? x.leader : -1;
     }
   }
   /** Hält alles an und verbucht laufende Expeditionen als „getrennt“. Die Räume bleiben für `dump()` stehen, danach `close()`. */

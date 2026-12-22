@@ -12,8 +12,7 @@ if [ -e "$ORDNER/$MARKE" ]; then ende "In $ORDNER ist der Dienst schon eingerich
 unit_erlaubt; [ ! -e "$UNITDATEI" ] || ende "$UNITDATEI ist noch vorhanden. Entferne zuerst die alte Einrichtung."
 case "$(uname -s)-$(uname -m)" in Linux-x86_64|Linux-aarch64) ;; *) ende 'Nur für Linux auf x86_64 oder arm64.' ;; esac
 paket_pruefen "$PAKET"; dienst show-environment >/dev/null 2>&1 || ende 'Die Dienste dieses Nutzers sind nicht erreichbar (systemctl --user). Melde dich direkt als dieser Nutzer an, nicht über su.'
-frei=$(df -Pm "$HOME" | awk 'NR==2{print $4}'); [ "$frei" -ge 700 ] || ende "Zu wenig Platz: $frei MB frei, 700 MB nötig."
-speicher=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo); [ "$speicher" -ge 700 ] || ende "Zu wenig freier Arbeitsspeicher: $speicher MB, 700 MB nötig."
+platz_pruefen 700 700
 lesen() { [ "$JA" = 0 ] || ende "Es fehlt die Angabe $2."; local a=; printf '%s%s: ' "$1" "${3:+ [$3]}" >&2; read -r a || true; printf '%s' "${a:-$3}"; }
 [ -n "$URSPRUNG" ] || URSPRUNG=$(lesen 'Adresse der Webseite, ohne Unterpfad (https://…)' --ursprung ''); [ -n "$BASIS" ] || BASIS=$(lesen 'Unterpfad des Spiels' --basis /Eclipse/); [ -n "$PORT" ] || { if [ "$JA" = 1 ]; then PORT=8790; else PORT=$(lesen 'Örtlicher Port' --port 8790); fi; }
 passt "$URSPRUNG" 'https://[A-Za-z0-9.-]+(:[0-9]+)?(,https://[A-Za-z0-9.-]+(:[0-9]+)?)*' || ende 'Die Adresse braucht die Form https://spiel.example.org, ohne Unterpfad.'
@@ -38,10 +37,16 @@ ECLIPSE_BASE=$BASIS
 ECLIPSE_ORIGIN=$URSPRUNG
 # open oder closed: neue Konten
 ECLIPSE_REGISTRATION=open
+# höchstens so viele neue Konten in 24 Stunden
+ECLIPSE_NEW_ACCOUNTS_PER_DAY=100
 # gleichzeitige Räume zu je vier Spielern
 ECLIPSE_MAX_ROOMS=4
+# davon höchstens so viele von einem Anschluss
+ECLIPSE_ROOMS_PER_ADDRESS=2
 # Tagessicherungen
 ECLIPSE_BACKUP_DAYS=14
+# Datenbank und Sicherungen zusammen in MB; darüber gibt es keine neuen Konten und weniger ältere Fassungen
+ECLIPSE_MAX_STORAGE_MB=2048
 # eigene Weiterleiter vor dem Dienst
 ECLIPSE_PROXIES=1
 # Grenzen für systemd (100% = ein Kern) und Speicher des Hauptfadens in MB

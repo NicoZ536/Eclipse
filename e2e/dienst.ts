@@ -8,10 +8,11 @@ import { fileLog } from '../server/log';
 import { openRooms } from '../server/rooms';
 import type { Rooms } from '../server/rooms/Rooms';
 import { startService } from '../server/service';
+import { offerBoons } from '../src/sim/world/api';
 import { threadHelper } from '../server/worker/helper';
 import { paths } from '../server/worker/jobs';
 
-interface Wish { do: 'state' | 'calm' | 'foe' | 'fell' | 'gather' | 'end'; name?: string; victory?: boolean }
+interface Wish { do: 'state' | 'calm' | 'boon' | 'foe' | 'fell' | 'gather' | 'end'; name?: string; victory?: boolean }
 const config = readConfig(), at = paths(config.home); let rooms!: Rooms;
 const helper = await threadHelper(pathToFileURL(process.env.ECLIPSE_WORKER!), { db: at.db, backups: at.backups, backupDays: config.backupDays }, (e) => { console.error('Helfer', e); process.exit(1); });
 const service = await startService({ config, helper, log: fileLog(at.log), createRooms: async (d) => { const r = await openRooms(d); rooms = r.rooms; return r; } });
@@ -19,6 +20,7 @@ const service = await startService({ config, helper, log: fileLog(at.log), creat
 function act(x: Wish) {
   const w = [...rooms.rooms.values()][0]?.world?.world; if (!w) return { rooms: rooms.rooms.size }; const p = w.players.find((a) => a.name === x.name); let id = 0;
   if (x.do === 'calm') { w.mem.spawned = Object.fromEntries(w.map.rooms.map((q) => [q.id, true])); for (const e of w.state.actors.filter((a) => a.kind === 'enemy')) w.removeActor(e.id); for (const a of w.players) { const l = w.lootOf(a.id); l.xp ||= 100; l.resources.gold ||= 300; } }
+  if (x.do === 'boon' && p) offerBoons(w, p.id, { title: 'Der Kampf hallt nach' });
   if (x.do === 'foe' && p) { const e = w.spawnEnemy('cursed_knight', p.x + 2, p.z, { level: 1 }); e.stats.moveSpeed = 0; id = e.id; for (const a of w.players) if (a !== p) w.status(a, 'invulnerable', 600); }
   if (x.do === 'fell' && p) { p.statuses = p.statuses.filter((q) => q.id !== 'invulnerable'); w.damage(null, p, { amount: 1e7, flat: true, element: 'physical' }); }
   if (x.do === 'gather' && p) w.players.filter((a) => a !== p).forEach((a, i) => { const f = w.freeSpot(p.x + 1 - i * 2, p.z, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; });

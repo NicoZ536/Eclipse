@@ -8,7 +8,8 @@ export interface PartyScale {
   /** Leben jedes Gegners */ foeHp: number; foeDamage: number; foePoise: number;
   /** zusätzlich zu foeHp, beim Auftritt des Bosses */ bossHp: number; bossPoise: number; /** zusätzlich zu foeDamage: Seine Schläge verteilen sich auf mehr Köpfe */ bossDamage: number; /** Atempause nach Angriffen */ bossRest: number;
   /** Punkte je Welle */ waveBudget: number; /** Köpfe je Welle; was darüber hinausginge, wird zu Eliten */ maxWave: number; /** Eliten in der letzten Welle eines Schlüsselkampfs */ keyElites: number;
-  /** Erfahrung und Fundchance je gewöhnlichem Gegner, je Kopf. Truhen, Bosse und Ereignisse bleiben voll. */ reward: number;
+  /** Erfahrung je Gegner und Fundchance je gewöhnlichem Gegner, je Kopf. Truhen, Bosse und Ereignisse bleiben voll. */ reward: number;
+  /** Fundchance je Elite, je Kopf: Größere Gruppen treffen gut doppelt so viele, und Eliten tragen den größten Teil der Beute. */ eliteReward: number;
   /** Abklingzeit der Synergien je Ziel */ synergyCooldown: number;
   /**
    * Obergrenze gleichzeitig lebender Gegner je Welt; weitere warten, bis Platz ist. Auf dem iPhone sind 40 Figuren einschließlich Helden und
@@ -18,10 +19,10 @@ export interface PartyScale {
 }
 /** 1 und 2 sind die Werte vor dem Umbau und bleiben unverändert; 3 und 4 sind mit Bots eingestellt: Bosskämpfe etwa so lang wie zu zweit, Stürze je Kopf ähnlich, Ertrag je Kopf und Lauf leicht darüber. */
 export const PARTY: Readonly<Record<PartySize, PartyScale>> = {
-  1: { foeHp: 1.25, foeDamage: 1, foePoise: 1, bossHp: 1, bossPoise: 1, bossDamage: 1, bossRest: 1, waveBudget: 1, maxWave: 9, keyElites: 1, reward: 1, synergyCooldown: 1, maxFoes: 24, salvo: 1 },
-  2: { foeHp: 1.6, foeDamage: 1, foePoise: 1, bossHp: 1.28, bossPoise: 1, bossDamage: 1, bossRest: 1, waveBudget: 1.3, maxWave: 9, keyElites: 2, reward: 1, synergyCooldown: 1, maxFoes: 24, salvo: 1 },
-  3: { foeHp: 1.85, foeDamage: 1.05, foePoise: 1.25, bossHp: 1.85, bossPoise: 1.4, bossDamage: 1.15, bossRest: 0.75, waveBudget: 1.65, maxWave: 10, keyElites: 2, reward: 0.82, synergyCooldown: 1.25, maxFoes: 18, salvo: 1.25 },
-  4: { foeHp: 2.1, foeDamage: 1.1, foePoise: 1.5, bossHp: 2.25, bossPoise: 1.8, bossDamage: 1.35, bossRest: 0.55, waveBudget: 2, maxWave: 12, keyElites: 3, reward: 0.72, synergyCooldown: 1.5, maxFoes: 18, salvo: 1.5 },
+  1: { foeHp: 1.25, foeDamage: 1, foePoise: 1, bossHp: 1, bossPoise: 1, bossDamage: 1, bossRest: 1, waveBudget: 1, maxWave: 9, keyElites: 1, reward: 1, eliteReward: 1, synergyCooldown: 1, maxFoes: 24, salvo: 1 },
+  2: { foeHp: 1.6, foeDamage: 1, foePoise: 1, bossHp: 1.28, bossPoise: 1, bossDamage: 1, bossRest: 1, waveBudget: 1.3, maxWave: 9, keyElites: 2, reward: 1, eliteReward: 1, synergyCooldown: 1, maxFoes: 24, salvo: 1 },
+  3: { foeHp: 1.85, foeDamage: 1.05, foePoise: 1.25, bossHp: 1.85, bossPoise: 1.4, bossDamage: 1.15, bossRest: 0.75, waveBudget: 1.65, maxWave: 10, keyElites: 2, reward: 0.82, eliteReward: 0.6, synergyCooldown: 1.25, maxFoes: 18, salvo: 1.25 },
+  4: { foeHp: 2.1, foeDamage: 1.1, foePoise: 1.5, bossHp: 2.25, bossPoise: 1.8, bossDamage: 1.35, bossRest: 0.55, waveBudget: 2, maxWave: 12, keyElites: 3, reward: 0.72, eliteReward: 0.45, synergyCooldown: 1.5, maxFoes: 18, salvo: 1.5 },
 };
 /** Tempo des Aufrichtens nach Zahl der Helfer */ export const REVIVE_SPEED: Readonly<Record<1 | 2 | 3, number>> = { 1: 1, 2: 1.5, 3: 1.8 };
 export const partyScale = (players: number): PartyScale => PARTY[Math.max(1, Math.min(4, Math.round(players) || 1)) as PartySize];

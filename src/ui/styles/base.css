@@ -22,7 +22,7 @@
 :where(#ui) *,:where(#ui) *::before,:where(#ui) *::after{box-sizing:border-box}
 :where(#ui) h1,:where(#ui) h2,:where(#ui) h3,:where(#ui) h4,:where(#ui) p,:where(#ui) ul,:where(#ui) dl,:where(#ui) dd{margin:0;padding:0}
 :where(#ui) ul{list-style:none}
-:where(#ui) small{font-size:max(11.5px,.84em)}
+:where(#ui) small{font-size:max(12px,.84em)}
 :where(#ui) h1,:where(#ui) h2,:where(#ui) h3,:where(#ui) h4{font-family:var(--display);font-weight:500;line-height:1.08;text-wrap:balance}
 :where(#ui) button,:where(#ui) input,:where(#ui) textarea,:where(#ui) select{font:inherit;color:inherit;-webkit-appearance:none;appearance:none}
 :where(#ui) button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
@@ -81,23 +81,29 @@
 /* Die Plakette ist beschnitten, ein Umriss wäre unsichtbar: Der Fokus verstärkt den Rand. */
 .btn:focus-visible,.toggle:focus-visible{outline:none}.btn:focus-visible,.paper .btn:not(.primary):not(.danger):focus-visible{background:var(--moon)}.btn:focus-visible::before{inset:4px}.btn:focus-visible::after{inset:6px}
 .btn.ghost:focus-visible{color:var(--moon)}.btn.ghost:focus-visible::before{display:block;background:var(--night)}.paper .btn.ghost:focus-visible::before{background:var(--paper)}
-.toggle:focus-visible{background:var(--moon)!important}
+.toggle:focus-visible::before{background:var(--moon)}.toggle:focus-visible::after{inset:calc(50% - .95rem + 3.5px) 3.5px}
 .btn:disabled{filter:saturate(.25) brightness(.62)}
 .btn:active:not(:disabled){transform:scale(.97)}
 .icon-btn{width:2.5rem;height:2.5rem;display:grid!important;place-items:center;color:var(--mist);flex:none}
 .icon-btn .icon{width:1.25rem;height:1.25rem}
 @media(hover:hover){.btn:hover:not(:disabled){filter:brightness(1.18)}.btn.ghost:hover,.icon-btn:hover{color:var(--moon)}}
-.phone .btn{min-height:44px}.phone .btn.quiet{min-height:40px}.phone .icon-btn{width:44px;height:44px}
+/* Finger brauchen 44 px, auch auf dem großen Tablett. `.phone` deckt den ersten Augenblick ab, bevor ein Gerät erkannt ist. */
+:is(.phone,.touch) .btn{min-height:44px}:is(.phone,.touch) .icon-btn{width:44px;height:44px}
 
 /* ---- Eingaben */
 .field{display:block;width:100%;min-height:2.6rem;padding:.5rem .8rem;background:#0e0c15;border:1px solid var(--edge);border-radius:0;font-size:max(16px,1.05rem);-webkit-user-select:text;user-select:text;touch-action:manipulation}
 .field:focus{border-color:var(--ember);outline:none}
 .field::placeholder{color:var(--faint)}
 textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,monospace;word-break:break-all}
-.toggle{position:relative;width:3.2rem;height:1.7rem;flex:none;background:#0e0c15;border:1px solid var(--edge-hi);clip-path:var(--hex)}
-.toggle i{position:absolute;top:.28rem;left:.7rem;width:1rem;height:1rem;transform:rotate(45deg) scale(.72);background:var(--faint);transition:left .15s,background .15s}
-.toggle[aria-checked=true]{background:#4b3b22}.toggle[aria-checked=true] i{left:1.45rem;background:var(--ember)}
-.phone .toggle{height:2rem}.phone .toggle i{top:.44rem}
+/* Leer spricht das Feld in gewöhnlicher Schrift; erst der eingefügte Text darf überall umbrechen. */
+textarea.field:placeholder-shown{font-family:var(--text);word-break:normal}
+/* Schalter: Die Plakette zeichnen ::before (Rand) und ::after (Fläche), das Element selbst ist die größere, unsichtbare Tippfläche. */
+.toggle{position:relative;isolation:isolate;width:3.4rem;min-width:44px;height:2.2rem;flex:none}
+.toggle::before,.toggle::after{content:'';position:absolute;z-index:-1;inset:calc(50% - .95rem) 0;clip-path:var(--hex);background:var(--edge-hi)}
+.toggle::after{inset:calc(50% - .95rem + 1.6px) 1.6px;background:#0e0c15}
+.toggle i{position:absolute;top:calc(50% - .5rem);left:.75rem;width:1rem;height:1rem;transform:rotate(45deg) scale(.72);background:var(--faint);transition:left .15s,background .15s}
+.toggle[aria-checked=true]::before{background:var(--ember)}.toggle[aria-checked=true]::after{background:#4b3b22}.toggle[aria-checked=true] i{left:calc(100% - 1.75rem);background:var(--ember)}
+:is(.phone,.touch) .toggle{height:44px}
 .slider{display:flex;align-items:center;gap:.8rem;min-width:0}
 .slider input{flex:1;min-width:0;height:2.2rem;background:none;touch-action:pan-y;margin:0;cursor:pointer}
 .slider input::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--ember) var(--p),var(--edge) var(--p))}
@@ -105,6 +111,7 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 .slider input::-webkit-slider-thumb{-webkit-appearance:none;width:1.2rem;height:1.2rem;margin-top:calc(2px - .6rem);background:var(--ember);border:3px solid #160f24;transform:rotate(45deg)}
 .slider input::-moz-range-thumb{width:.9rem;height:.9rem;background:var(--ember);border:3px solid #160f24;border-radius:0;transform:rotate(45deg)}
 .slider output{width:3.6rem;text-align:right;color:var(--mist);font-variant-numeric:tabular-nums lining-nums}
+:is(.phone,.touch) .field{min-height:44px}:is(.phone,.touch) .slider input{height:44px}
 /* Einzelwahl. Überall gleich: gewählt = goldene Fläche, dunkle Schrift; Kacheln mit Bild bekommen stattdessen --pick-line als Rand. */
 .segmented{display:flex;background:#0e0c15;border:1px solid var(--edge)}
 .segmented button{flex:1 1 auto;padding:.45rem .7rem;color:var(--mist);white-space:nowrap;min-height:2.3rem;transition:background .15s,color .15s}
@@ -112,7 +119,7 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 .segmented :is([aria-checked=true],[aria-pressed=true]){background:var(--pick-bg);color:var(--pick-ink);font-weight:700}
 :is(.segmented,.tabs) :focus-visible{outline-offset:-3px}.segmented [aria-checked=true]:focus-visible{outline-color:var(--pick-ink)}
 @media(hover:hover){.segmented button:not([aria-checked=true]):hover,.tab:not([aria-selected=true]):hover{color:var(--moon)}}
-.phone .segmented button{min-height:42px;padding:.3rem .5rem}
+:is(.phone,.touch) .segmented button{min-height:44px}.phone .segmented button{padding:.3rem .5rem}
 .meter{position:relative;height:.42rem;background:#0b0a10;overflow:hidden;border:1px solid var(--edge)}
 .meter i{position:absolute;inset:0;background:var(--ember);transform-origin:0 50%}
 
@@ -137,13 +144,14 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 .phone .window-body{padding-top:.55rem}
 .phone.port .window-head{flex-wrap:wrap}.phone.port .window-head .tabs{order:3;width:100%}
 .tabs{display:flex;gap:.2rem;align-self:stretch;margin-bottom:calc(-.5rem - 1px);overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+:is(.phone,.touch) .tab{min-height:44px}
 .phone .tabs{margin-bottom:calc(-.2rem - 1px)}
 .tab{position:relative;display:flex!important;align-items:center;gap:.45rem;padding:.3rem .85rem;color:var(--faint);font:500 .92rem/1 var(--display);border-bottom:2px solid transparent!important;white-space:nowrap;min-height:2.4rem}
-.phone .tab{min-height:44px;padding:.3rem .6rem;font-size:max(12px,.82rem)}
+.phone .tab{padding:.3rem .6rem;font-size:max(12px,.82rem)}
 .phone.port .tab{flex:1 0 auto;justify-content:center}
 .tab[aria-selected=true]{color:var(--moon);border-bottom-color:var(--ember)}
 .tab[aria-selected=true] .icon{color:var(--ember)}
-.badge{display:inline-grid;place-items:center;min-width:1.25rem;height:1.25rem;padding:0 .3rem;font:700 max(11.5px,.78rem)/1 var(--text);background:var(--ember);color:#160f24;clip-path:var(--hex)}
+.badge{display:inline-grid;place-items:center;min-width:1.25rem;height:1.25rem;padding:0 .3rem;font:700 max(12px,.78rem)/1 var(--text);background:var(--ember);color:#160f24;clip-path:var(--hex)}
 .rule{display:flex;align-items:center;height:1rem;margin:.4rem 0}
 .rule::before,.rule::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--edge-hi))}
 .rule::after{transform:scaleX(-1)}

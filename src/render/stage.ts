@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
-import type { Actor, FigureLook } from '../contracts/sim';
+import type { Actor } from '../contracts/sim';
 import type { RegionId } from '../contracts/ids';
 import { lerp, lerpAngle } from '../core/math';
-import { Companions, Regions, Summons } from '../sim/registry';
+import { Regions, Summons } from '../sim/registry';
 import type { WorldUniforms } from './core/world';
 import { createFigure, prewarmFigures, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { shadowGeometry } from './figures/core/shadow';
 import { finishSteps, type Steps } from './figures/core/tables';
-import type { RiggedFigure } from './figures/figure';
+import { IDLE_ACTOR, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
 import { Uploads } from './warm';
@@ -34,23 +34,15 @@ export const FINE_PARTY = 2;
 const groupMesh = new WeakMap<FigureModel, THREE.BufferGeometry>();
 function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; const g = yield* thinSteps(m.solid ?? m.far!, { body: hero ? 0.075 : 0.09, keep: hero ? 0.6 : 0.5, hull: m.height / 14, drop: hero ? 0.004 : 0.008 }); groupMesh.set(m, g); }
 
-/** Vorbauen: so lange je Bild (ms), und so lange schon beim Aufbau der Karte, damit die häufigsten Gegner vor dem ersten Schritt dastehen */
-const SLICE = 3, AHEAD = 50;
-/** steht in keiner Gegnerliste, aber Eliten, Hexen und Ereignisse rufen ihn überall herbei */
-const CALLED = 'shadeling';
+/** Vorbauen im Spiel: so lange je Bild (ms) */ const SLICE = 3;
 /** Alle Figuren der Welt: anlegen, bewegen, entfernen, Trefferstopp der Darstellung und schrittweises Vorladen. */
 export class FigureStage {
   readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); private seen = new Set<number>(); private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); private urgent: Steps | null = null; private rank: { f: Rig; d: number; hero: boolean }[] = []; private coarse = new Set<Rig>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0;
   constructor(private scene: THREE.Scene, private u: WorldUniforms, private q: () => QualitySettings) { this.uploads = new Uploads(scene); }
   hitstop(ids: number[], sec: number) { for (const i of ids) this.stops.set(i, Math.max(sec, this.stops.get(i) ?? 0)); }
   clear() { for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.stops.clear(); this.queue = null; this.uploads.clear(); }
-  /** Modelle der Region nach und nach bauen: häufige Gegner zuerst, dann Beschwörungen, Boss, Begleiter */
-  preload(region: RegionId) {
-    const r = Regions.find(region), ids: (string | { id: string; look: FigureLook })[] = [...(r?.enemies ?? [])].sort((a, b) => b.w - a.w).map((e) => e.id); if (region !== 'hub') ids.push(CALLED); ids.push(...Summons.all().map((s) => s.id)); if (r?.boss) ids.push(r.boss); ids.push(...Companions.all().map((c) => (c.look ? { id: c.id, look: c.look } : c.id))); if (region === 'hub') ids.unshift('training_dummy');
-    this.queue = this.prepare(ids, this.q()); this.run(AHEAD);
-  }
-  /** Modelle, Schatten- und Gruppennetze in kleinen Schritten; fertige Netze gehen einzeln auf die Grafikkarte. Netze der Begleiter werden nur gebaut: Welche mitkommen, steht hier noch nicht fest, alle belegten unnötig Grafikspeicher. */
-  private *prepare(ids: (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps {
+  /** Modelle, Schatten- und Gruppennetze in kleinen Schritten; fertige Netze gehen einzeln auf die Grafikkarte. */
+  private *prepare(ids: string[], q: QualitySettings): Steps {
     const done: FigureModel[] = [];
     for (const m of prewarmFigures(ids, q)) {
       if (!m) { yield; continue; } if (m.ghost && q.tier !== 'high') yield* slimGhost(m); done.push(m); const show = !m.key.startsWith('c_');
@@ -75,6 +67,17 @@ export class FigureStage {
     coarse.clear(); this.party = heroes >= 3; if (!this.party) return; rank.sort((p, q) => p.d - q.d);
     for (let i = FINE_PARTY; i < rank.length; i++) { const { f, hero } = rank[i]!, m = f.model!, g = groupMesh.get(m); if (!g) this.wanted.set(m, hero); coarse.add(f); f.mesh!.geometry = g ?? m.far!; }
   }
+  /**
+   * Alle Modelle, die in diesem Gebiet auftauchen können, beim Laden bauen: Gegner, Boss, Beschwörungen, dazu der Schattling, den Rufer und Ereignisse überall holen. Ein Modell kostet 50 bis 400 ms am Stück; nach und nach
+   * im laufenden Spiel gebaut, hielt jedes davon das Bild an. Gebaut wird je Sitzung und Stufe nur einmal. Zurück kommen Probefiguren zum Vorwärmen,
+   * eine davon mit allen Zusatzhüllen (Flammen, Schild, Eis). Fern- und Schattennetze laden danach einzeln hoch, Gruppennetze entstehen in kleinen Schritten. Begleiter anderer Wahl fehlen: Sie wechseln nur in der Zuflucht, dort lädt die Welt ohnehin neu.
+   */
+  preload(region: RegionId): Figure[] {
+    const r = Regions.find(region), hub = region === 'hub', ids = hub ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => e.id as string), ...(r?.boss ? [r.boss] : []), 'shadeling', ...Summons.all().map((s) => s.id)], q = this.q();
+    for (const _ of prewarmFigures(ids, q)); this.queue = this.prepare(ids, q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null } as unknown as Actor, q);
+    const figs = [...new Set([...ids, 'lost_soul'])].map((id) => sample(id, id === r?.boss)); // der Geist hat eigene Programme
+    figs[0]?.tick(0.05, { shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] as Actor['statuses'] }); for (const f of figs.slice(1)) f.tick(0.05); return figs;
+  }
   /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */
   private nearestMate(s: GameSession, view: Actor): number {
     let id = 0, bd = Infinity; for (const a of s.state.actors) { if (a.kind !== 'player' || a.dead || a === view) continue; const d = Math.hypot(a.x - view.x, a.z - view.z) - (a.id === this.mateId ? 1.5 : 0); if (d < bd) { bd = d; id = a.id; } } return id;
@@ -90,5 +93,4 @@ export class FigureStage {
     if (!mate) u.uHero2.value.set(1e4, 0, 1e4); for (const [id, f] of figs) if (!seen.has(id)) { this.scene.remove(f.root); f.dispose(); figs.delete(id); this.stops.delete(id); }
     this.thin(s, view); if (!this.uploads.next()) this.run(SLICE);
   }
-
 }

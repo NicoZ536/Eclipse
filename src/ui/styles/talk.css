@@ -1,62 +1,10 @@
 @import '../panels/settings/settings.css';
 @import '../screens/lobby/lobby.css';
+@import './title.css';
 /* Dunkle Tafel wie `.window`, für alles, was kein Fenster ist */
 .dlg-slab{position:relative;isolation:isolate;background:var(--night);border:28px solid transparent;border-image:var(--frame-plate) 28/28px/0 stretch;clip-path:inset(3px)}
 .dlg-slab::after,.gift::after{content:'';position:absolute;inset:-13px;z-index:-1;pointer-events:none;background:var(--hatch-paper);-webkit-mask:radial-gradient(125% 118% at 42% 34%,transparent 52%,#000);mask:radial-gradient(125% 118% at 42% 34%,transparent 52%,#000)}
 .phone .dlg-slab{border-width:22px;border-image-width:22px}
-
-/* ==== Titel: gestochenes Titelblatt ==== */
-.title{overflow:hidden}
-.title-art{position:absolute;inset:0;--sx:68%;--sy:41%;--art:100%;pointer-events:none;transition:opacity .22s;background:var(--void)}
-.title-art svg,.eclipse-emblem svg{position:absolute;overflow:visible;fill:var(--paper)}
-.title-art svg{height:var(--art);aspect-ratio:1;left:var(--sx);top:var(--sy);transform:translate(-50%,-50%)}
-.ta-sky{opacity:.2}
-.title-art .ta-rays,.eclipse-emblem .ta-rays{fill:var(--gold)}
-.ta-rays.a{animation:ta-breathe 7s ease-in-out infinite alternate}.ta-rays.b{animation:ta-breathe 7s ease-in-out -7s infinite alternate-reverse}
-@keyframes ta-breathe{from{opacity:.95}to{opacity:.5}}
-.ta-moon{fill:var(--void)}.ta-crater{fill:var(--line);opacity:.34}.ta-limb,.ta-bead{fill:var(--gold)}.ta-bead circle{fill:#fff0cf}
-.ta-land{fill:var(--void)}.ta-ridge{fill:none;stroke:var(--paper);stroke-width:1.6;stroke-linejoin:round;opacity:.8}.ta-hatch{opacity:.5}
-.ta-figure{fill:var(--void);stroke:var(--void);stroke-width:3;stroke-linejoin:round}.ta-rim{fill:none;stroke:var(--gold);stroke-width:1.9;stroke-linejoin:round}.ta-rim.soft{stroke:var(--paper);stroke-width:1.1;opacity:.75}
-.title-left{position:relative;isolation:isolate;width:min(100%,27rem)}
-.title-left::before{content:'';position:absolute;z-index:-1;inset:-50vh -14rem -50vh -20rem;background:linear-gradient(90deg,#0b0a10f2 45%,#0b0a10b8 68%,transparent)}
-.has-scene .title-art{opacity:0}
-#ui.phone.land .has-scene .title-left::before{background:linear-gradient(90deg,#0b0a10eb 22%,#0b0a10b3 34%,transparent 46% 52%,#0b0a10e6 66%,#0b0a10f2)}
-/* Wortmarke: Zeilen gleich breit gesetzt, darunter die schwarze Sonne auf der Goldlinie */
-.wordmark{width:max-content;max-width:100%;text-align:center}
-.wm-top{margin:0;font-size:1.72rem;line-height:1;letter-spacing:.33em;padding-left:.33em;color:var(--line)}
-.wm-main{font-size:5.6rem;letter-spacing:.01em;padding:.06em 0 .04em;line-height:.9}
-.wm-rule{position:relative;height:2.6rem;margin-top:-.1rem}
-.wm-rule::before,.wm-rule::after{content:'';position:absolute;top:50%;left:0;right:calc(50% + 1.7rem);height:3px;margin-top:-1.5px;background:var(--line);clip-path:polygon(0 45%,100% 0,100% 100%,0 55%)}
-.wm-rule::after{left:calc(50% + 1.7rem);right:0;transform:scaleX(-1)}
-.sun-mark{position:absolute;left:50%;top:50%;width:2.6rem;height:2.6rem;margin:-1.3rem 0 0 -1.3rem;fill:var(--gold);overflow:visible}.sun-mark circle{fill:var(--void);stroke:var(--gold);stroke-width:4}
-.menu-entry{padding:.4rem;transition:color .15s}.menu-entry .icon{width:1.6rem;height:1.6rem;flex:none}.menu-entry.main b{font-size:1.6rem}
-.menu-entry>span{min-width:0}.menu-entry small{line-height:1.15;color:var(--mist)}
-.menu-minor{display:grid;grid-template-columns:1fr 1.15fr;gap:0 1rem;margin-top:.6rem;padding-top:.5rem;border-top:1px solid var(--edge)}
-.menu-minor .menu-entry{gap:.55rem;padding:.4rem .2rem .4rem .4rem;min-height:2.6rem}.menu-minor .icon{width:1.2rem!important;height:1.2rem!important}.menu-minor b{font:500 1.05rem/1.1 var(--text)!important;white-space:nowrap}
-@media(hover:hover){.menu-entry:hover{color:var(--gold)}}
-.farewell{width:20rem;max-width:100%}.farewell h2{font-size:1.5rem}
-
-/* --big: um so viel übertrifft die gewählte Schriftgröße das Blatt; die Sonne weicht dann nach oben aus */
-.phone.land .title-art{--big:max(0px,27.5rem - 100vh);--sx:calc(47.5% - var(--big)*.12);--sy:calc(40% - var(--big)*.55);--art:92%}
-.phone.land .title-left{position:static;width:100%;gap:1rem}
-.phone.land .title-left::before{inset:0;background:linear-gradient(90deg,#0b0a10d9,#0b0a1070 26%,transparent 42% 52%,#0b0a10e6 66%,#0b0a10f2)}
-.phone.land .title-left>*{position:relative}
-.phone.land .wordmark{margin-left:max(0rem,2vw - .5rem)}.phone.land .wm-main{font-size:min(4.5rem,8.2vw)}.phone.land .wm-top{font-size:min(1.38rem,2.5vw)}
-.phone.land .menu{position:relative;width:19.5rem}.phone.land .menu::before{content:'';position:absolute;z-index:-1;inset:-3rem -4rem -3rem -2.6rem;background:linear-gradient(90deg,transparent,#0b0a10e6 3rem);-webkit-mask:linear-gradient(transparent,#000 3rem calc(100% - 3rem),transparent);mask:linear-gradient(transparent,#000 3rem calc(100% - 3rem),transparent)}.phone.land .menu-entry b{font-size:1.18rem}.phone.land .menu-entry.main b{font-size:1.32rem}.phone.land .menu-entry small{font-size:.92rem}
-.phone.port .title-art{--sx:50%;--sy:23%;--art:62%}
-.phone.port .menu-entry.main b{font-size:1.36rem}.phone.port .title-left{align-items:center;gap:1.2rem}.phone.port .menu{width:min(100%,22rem)}.phone.port .wm-main{font-size:min(5.2rem,19vw)}.phone.port .wm-top{font-size:min(1.6rem,5.8vw)}
-.phone.port .title-left::before{inset:auto -2rem -2rem;height:62vh;background:linear-gradient(0deg,var(--void) 66%,#0b0a10d0 82%,transparent)}
-
-@media(max-width:740px){
-  .phone.land .title-art{--sx:calc(46% - var(--big)*.12);--sy:calc(32% - var(--big)*.3);--art:72%}.phone.land .menu::before{background:linear-gradient(90deg,transparent,#0b0a10a8 3.4rem)}.phone.land .wm-main{font-size:min(3.7rem,8vw)}.phone.land .wm-top{font-size:min(1.13rem,2.44vw)}.phone.land .menu{width:18.6rem}.phone.land .menu-entry.main b{font-size:1.2rem}
-}
-
-/* Einmaliger Hinweis: im Querformat unter der Wortmarke, hochkant am oberen Rand */
-.title-mark{display:flex;flex-direction:column;align-items:flex-start;gap:.7rem}.title-slot:empty{display:none}
-.phone.land .title-mark{max-width:47%}.phone.port .title-mark{position:static}.phone.port .title-slot{position:absolute;left:0;right:0;top:0}
-.title-tip{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .6rem;padding:.35rem .2rem .45rem .7rem;background:#0b0a10e6;border:1px solid var(--edge);border-left:3px solid var(--line);color:var(--mist);animation:fade-in .3s both}
-.title-tip>.icon{color:var(--line)}.title-tip p{flex:1 1 9rem;min-width:0;line-height:1.25;text-wrap:pretty}.title-tip .btn{order:3;margin-left:1.8rem}
-.phone.land .title-tip{font-size:max(12px,.95rem)}
 
 /* ==== Dialoge ==== */
 .dialog-veil{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);background:#0b0a1066;padding:max(1.2rem,var(--st)) max(1.2rem,var(--sr)) max(1.2rem,var(--sb)) max(1.2rem,var(--sl))}

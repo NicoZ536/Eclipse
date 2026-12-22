@@ -96,7 +96,7 @@ function active(ui: Ui): Active {
   void devices.load(); void versions.load(); sync();
 
   const el = h('div.set-cols',
-    h('section.set-group', h('header.acc-head', h('h3', name), h('div.acc-state', sign, word), acts),
+    h('section.set-group', h('header.acc-head', h('h3', { style: `--len:${name.length}` }, name), h('div.acc-state', sign, word), acts),
       heading('Zugang'), h('div.acc-list-acts', plain('Passwort ändern', 'lock', 'acc-password', () => desk(ui).show(passwordSheet(ui, desk(ui), () => void devices.load(true)))), plain('Neuer Wiederherstellungscode', 'scroll', 'acc-code', () => desk(ui).show(newCodeSheet(ui, desk(ui)))),
         app.session ? null : plain('Stand dieses Geräts übernehmen', 'save', 'acc-local', own)),
       heading('Abschied', 'Nach dem Abmelden siehst du den Gaststand dieses Geräts. Dein Konto behält alles.'), h('div.acc-list-acts', leave, app.session ? null : plain('Konto löschen', 'close', 'acc-delete', () => desk(ui).show(deleteSheet(ui, desk(ui)))))),

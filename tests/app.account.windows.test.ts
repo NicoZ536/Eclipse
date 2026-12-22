@@ -58,7 +58,8 @@ describe('Schlechte Verbindung', () => {
     const { s, d, a } = await start(); d.rule = (m) => (m === 'PUT' ? 'hold' : 'ok'); a.gold_(10); await until(() => d.held.length); a.gold_(12); a.app.saveNow(); d.rule = () => 'ok'; a.die(); d.held.forEach((f) => f()); await gold(s, 10); const b = await d.open(); await gold(s, 12); expect(b.st.choice).toBeNull(); expect(b.gold).toBe(12);
   });
   it('übersteht eine abgelaufene Frist, obwohl der Server längst geschrieben hat, auch über mehrere Versuche und einen Neustart', async () => {
-    const { s, d, a } = await start({ timeout: 1500 }); let n = 0; d.rule = (m) => (m === 'PUT' && n++ < 2 ? 'late' : 'ok'); a.gold_(10); await gold(s, 10); a.gold_(12); await until(() => n >= 2); a.gold_(14); a.app.saveNow(); a.die(); await sleep(100); // geschlossen, bevor eine Bestätigung kam
+    const o: { timeout?: number } = {}, { s, d, a: first } = await start(o); first.die(); o.timeout = 1500; const a = await d.open(); let n = 0; // die Frist gilt erst nach dem Registrieren, das unter Last länger braucht
+    d.rule = (m) => (m === 'PUT' && n++ < 2 ? 'late' : 'ok'); a.gold_(10); await gold(s, 10); a.gold_(12); await until(() => n >= 2); a.gold_(14); a.app.saveNow(); a.die(); await sleep(100); // geschlossen, bevor eine Bestätigung kam
     const b = await d.open(); await gold(s, 14); expect(b.st.choice).toBeNull(); expect(await b.settle()).toBe('saved'); expect((await kept(s)).every((v) => v.source !== 'conflict')).toBe(true);
   });
   it('lässt sich von einer sehr späten Antwort nicht zurückwerfen', async () => {
@@ -82,6 +83,9 @@ describe('Entscheidung bei zwei Geräten', () => {
   const clash = async () => { const { s, d, a } = await start(), b = await device(s).open(); await b.account.login('Mira', PASSWORD); b.gold_(50); await gold(s, 50); a.gold_(20); expect(await a.settle('conflict')).toBe('conflict'); return { s, d, a }; };
   it('überträgt auch, was während der Wahl gespielt wurde', async () => {
     const { s, d, a } = await clash(); d.rule = (m) => (m === 'PUT' ? 'hold' : 'ok'); const r = a.account.choose('local'); await until(() => d.held.length); a.gold_(5000); a.hero('Neuer'); d.rule = () => 'ok'; d.held.forEach((f) => f()); expect((await r).ok).toBe(true); await gold(s, 5000); expect((await srv(s))!.names).toBe('Held,Neuer');
+  });
+  it('lässt den Stand des Servers auch dann wählen, wenn er den hiesigen nicht annimmt', async () => {
+    quiet(); const { s, a } = await clash(); a.p.riesig = 'x'.repeat(1_100_000); await a.app.flush(); const before = (await kept(s)).length; expect(await a.account.choose('server')).toEqual({ ok: true }); expect(a.gold).toBe(50); expect(a.st).toMatchObject({ choice: null, sync: 'saved' }); expect(a.toasts.join()).toContain('Sicherungen dieses Geräts'); expect((await kept(s)).length).toBe(before); expect((await a.app.store.backups()).length).toBeGreaterThan(0);
   });
   it('lässt die Auswahl stehen, wenn das Laden scheitert', async () => {
     const { s, d, a } = await clash(); d.rule = (m, p) => (m === 'GET' && p === 'api/save' ? 'offline' : 'ok'); const before = (await kept(s)).length; for (let i = 0; i < 3; i++) expect((await a.account.choose('server')).ok).toBe(false); expect((await kept(s)).length).toBe(before); expect(a.st.choice).toBe('conflict'); expect(a.account.roomReady).toBe(false); d.rule = () => 'ok'; expect((await a.account.choose('server')).ok).toBe(true); expect(a.gold).toBe(50);

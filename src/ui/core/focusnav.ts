@@ -3,8 +3,8 @@ import type { Ui } from './ctx';
 const SEL = 'button:not(:disabled),a[href],summary,input:not(:disabled),textarea,select,[tabindex="0"]';
 const STEP = 64, STICK_SPEED = 1100;
 
-/** Oberste offene Ebene: nur sie nimmt Tasten, Gamepad und Fokus an. */
-export const topLayer = (root: HTMLElement): HTMLElement | null => root.querySelector<HTMLElement>('.ask-veil') ?? root.querySelector<HTMLElement>('.dialog-veil') ?? root.querySelector<HTMLElement>('.layer-panel .veil') ?? root.querySelector<HTMLElement>('.layer-screen');
+/** Oberste offene Ebene: nur sie nimmt Tasten, Gamepad und Fokus an. Störungen liegen auch über Rückfragen. */
+export const topLayer = (root: HTMLElement): HTMLElement | null => root.querySelector<HTMLElement>('.sys-veil') ?? root.querySelector<HTMLElement>('.ask-veil') ?? root.querySelector<HTMLElement>('.dialog-veil') ?? root.querySelector<HTMLElement>('.layer-panel .veil') ?? root.querySelector<HTMLElement>('.layer-screen');
 const visible = (e: HTMLElement) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
 const focusables = (scope: HTMLElement) => [...scope.querySelectorAll<HTMLElement>(SEL)].filter((e) => visible(e) && !e.closest('[inert]'));
 
@@ -16,7 +16,7 @@ export function initialFocus(scope: HTMLElement): HTMLElement | null {
 }
 export interface FocusMark { el: HTMLElement; fk?: string }
 /** Merkt den Fokus, bevor sich etwas darüberlegt; `fk` findet ihn wieder, wenn die Ansicht neu gebaut wurde. */
-export const markFocus = (root: HTMLElement): FocusMark | null => { const e = document.activeElement; return e instanceof HTMLElement && e !== root && root.contains(e) ? { el: e, fk: e.dataset.fk } : null; };
+export const markFocus = (root: HTMLElement, e: Element | null = document.activeElement): FocusMark | null => (e instanceof HTMLElement && e !== root && root.contains(e) ? { el: e, fk: e.dataset.fk } : null);
 export function restoreFocus(root: HTMLElement, m: FocusMark | null): boolean {
   const scope = topLayer(root); if (!scope || !m) return false; const e = m.el.isConnected && scope.contains(m.el) ? m.el : m.fk ? scope.querySelector<HTMLElement>(`[data-fk="${CSS.escape(m.fk)}"]`) : null;
   if (!e || !visible(e)) return false; e.focus({ preventScroll: true }); return document.activeElement === e;

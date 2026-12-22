@@ -10,6 +10,8 @@ export const CORE = [
   'click', 'open', 'close', 'hit', 'swing_light', 'swing_heavy', 'dodge', 'hurt', 'block', 'parry', 'warn', 'hit_heavy', 'hit_metal', 'crit', 'stagger', 'slam', 'heal', 'gold', 'item', 'error', 'success', 'equip',
   'imp_fire', 'imp_ice', 'imp_lightning', 'imp_shadow', 'imp_arcane', 'imp_poison', 'imp_spirit', 'potion', 'break_object', 'spawn', 'downed', 'synergy',
 ];
+/** Selten, aber lang: ohne Datei kostet ihr Ersatzklang beim ersten Mal am meisten Rechenzeit. Kommt zuletzt. */
+export const RARE = ['levelup', 'legendary', 'shrine', 'portal', 'revive'];
 const STEPS: Record<RegionId, string[]> = { hub: ['step', 'step_grass', 'step_stone', 'step_wood'], woods: ['step_grass', 'step'], valtheris: ['step_stone', 'step'], sanctum: ['step_stone', 'step_water'], ashlands: ['step_ash', 'step'], citadel: ['step_stone', 'step_ash'] };
 const EXTRA: Record<BossId, string[]> = { hollow_stag: ['ab_hs_charge'], fallen_guardian: ['ab_fg_wave', 'eclipse_blast'], drowned_oracle: ['flood_burst'], ash_tyrant: ['meteor_impact', 'shield_break'], eclipse_heart: ['ab_eh_dusk', 'ab_eh_beams', 'ab_fg_wave', 'heart_collapse', 'eclipse_blast'] };
 
