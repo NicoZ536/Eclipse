@@ -7,8 +7,6 @@ import type { Theme } from '../theme';
 
 /** Torgeometrie, auf die Länge des Durchgangs zugeschnitten (entlang x, Mitte im Ursprung). Teil „frame“ steht, „move“ fährt. */
 export const GATE_H = 2.5;
-/** Fußpunkte der beiden Pfosten (±x), Halbbreite, Höhe für den Rückzug vor dem Helden */
-export const gateFoot = (look: string, len: number): readonly [number, number, number] => (look === 'portcullis' ? [len / 2 + 0.4, 0.6, 3.6] : [len / 2 + 0.12, 0.3, 2.2]);
 type Out = { frame: Geo | null; move: Geo | null };
 const kit = (t: Theme, seed: number) => { const g = new Geo(seed % 997), k = new Kit(g, t, seed, 0); return { g, k }; };
 
@@ -22,7 +20,7 @@ function thorns(t: Theme, len: number, seed: number): Out {
 }
 /** Sperrgitter: zwei ungleiche Pfosten mit abgebrochenen Sturzstummeln, dazwischen eine Schwelle mit Schlitz. „move“ ist das Speergitter. */
 function portcullis(t: Theme, len: number, seed: number): Out {
-  const { g, k } = kit(t, seed), st = k.stone(), W = gateFoot('portcullis', len)[0], dark = { c: '#14101c', lo: '#14101c', vivid: true, vary: 0, edge: 0, noAo: true };
+  const { g, k } = kit(t, seed), st = k.stone(), W = len / 2 + 0.4, dark = { c: '#14101c', lo: '#14101c', vivid: true, vary: 0, edge: 0, noAo: true };
   for (const s of [-1, 1]) {
     const x = s * W, whole = s < 0, H = whole ? 2.9 : 2.7; k.block(1.1, 0.34, 1.3, x, 0, 0, st, { rough: 0.02, segs: 2 }); k.masonry(0.86, H, 0.95, st, { x, y: 0.34, bh: 0.5, bw: 0.86, top: whole ? undefined : (q) => 2.35 - q * 1.1 });
     if (whole) { k.block(1.15, 0.24, 1.25, x, H + 0.34, 0, st, { rough: 0.02 }); k.add(lathe([[0.36, 0], [0.4, 0.1], [0.12, 0.62], [0, 0.95]], 4).rotY(0.785).move(x, H + 0.56, 0), st); }

@@ -14,11 +14,12 @@ import { createWorldUniforms } from './core/world';
 import { Post } from './post';
 import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessTier, pixelScale, qualityFor, type QualitySettings, type Tier } from './quality';
+import { SightWindows } from './sight';
 import { FigureStage } from './stage';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
 class Renderer implements RenderApi {
-  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q);
+  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q); private sight = new SightWindows(this.scene, this.u);
   private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private mats: EnvDeps['mats'] = new Map();
   private back: BackdropScene | null = null; private backSpec: Backdrop | null = null;
   private q: QualitySettings; private gov: Governor; private device: Tier; private choice: SettingsSave['quality'] | null = null; private setZoom = NaN;
@@ -46,7 +47,7 @@ class Renderer implements RenderApi {
 
   // ---- Qualität
   private applyQuality() {
-    const q = this.q; this.post?.dispose(); this.post = q.postfx ? new Post(q.tier === 'high' ? 4 : q.tier === 'medium' ? 2 : 0, q.bloom) : null; if (this.env) this.post?.theme(this.env.theme);
+    const q = this.q; this.post?.dispose(); this.post = q.postfx ? new Post(q.tier === 'high' ? 4 : q.tier === 'medium' ? 2 : 0, q.bloom, this.u) : null; if (this.env) this.post?.theme(this.env.theme);
     this.gl.shadowMap.enabled = q.shadows; this.u.uRimInk.value = q.outline === 'hull' ? 1 : 0; this.perf.tier = q.tier;
   }
   /** Stufe wechseln: Lichtvorrat, Effekte, Nachbearbeitung und Umgebung neu aufsetzen, Kameralage bleibt */
@@ -70,7 +71,7 @@ class Renderer implements RenderApi {
   // ---- Welt und Menüs
   setLevel(map: LevelMap | null) { if (map && this.gov.onLevel()) { this.map = null; this.setTier(this.gov.tier); } this.buildLevel(map); }
   private buildLevel(map: LevelMap | null) {
-    this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return;
+    this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return;
     this.env = createEnvironment(this.deps, map); this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); this.stage.preload(map.regionId);
     // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze
     this.env.update(0.016, this.rig.focus, null, this.rig.cam); this.compile(this.scene, this.rig.cam);
@@ -90,10 +91,10 @@ class Renderer implements RenderApi {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.gov.frame(ms, this.cpu); this.lastNow = now; if (change === 'tier') this.setTier(this.gov.tier); else if (change === 'scale') this.resize();
     const { gl, rig, back } = this; gl.info.reset(); gl.shadowMap.autoUpdate = this.q.tier === 'high' || !!back; if (!gl.shadowMap.autoUpdate && this.tick++ % 2 === 0) gl.shadowMap.needsUpdate = true; // Mittel: Schatten mit halber Rate
     let danger = 0;
-    if (back) back.update(dt, innerWidth / innerHeight);
+    if (back) { this.sight.clear(); back.update(dt, innerWidth / innerHeight); }
     else {
       if (s) { this.stage.sync(s, dt); danger = s.state.mood.danger; }
-      rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus);
+      rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus);
     }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
     this.cpu = performance.now() - now; this.measure(ms);

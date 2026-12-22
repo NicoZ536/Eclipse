@@ -1,0 +1,44 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import type { GameSession } from '../src/contracts/app';
+import { SIGHT_MAX, createWorldUniforms } from '../src/render/core/world';
+import { Occluders } from '../src/render/environment/occluders';
+import { SightWindows } from '../src/render/sight';
+
+const toCam = new THREE.Vector3(0, Math.sin(0.96), Math.cos(0.96)).normalize(), at = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);
+const pillar = () => new THREE.BoxGeometry(1, 5, 1).translate(0, 2.5, 0);
+/** Tor: zwei Pfosten und ein Sturz, dazwischen frei */
+function arch() { const parts = [new THREE.BoxGeometry(0.6, 4, 0.6).translate(-2, 2, 0), new THREE.BoxGeometry(0.6, 4, 0.6).translate(2, 2, 0), new THREE.BoxGeometry(4.6, 0.6, 0.6).translate(0, 4.3, 0)], pos: number[] = []; for (const p of parts) pos.push(...p.toNonIndexed().attributes.position!.array); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; }
+
+describe('Verdeckung', () => {
+  it('erkennt Säulen vor, aber nicht hinter der Figur', () => {
+    const o = new Occluders(); o.add(pillar(), at(10, 0, 10)); o.focus(10, 10);
+    expect(o.blocked(new THREE.Vector3(10, 0.9, 8.5), toCam)).toBe(true); expect(o.blocked(new THREE.Vector3(10, 0.9, 11.2), toCam)).toBe(false); expect(o.blocked(new THREE.Vector3(12, 0.9, 8.5), toCam)).toBe(false);
+  });
+  it('lässt Durchgänge offen und berücksichtigt Drehung und Streckung', () => {
+    const o = new Occluders(); o.add(arch(), at(10, 0, 10)); o.focus(10, 10);
+    expect(o.blocked(new THREE.Vector3(10, 0.9, 9), toCam)).toBe(false); expect(o.blocked(new THREE.Vector3(12, 0.9, 9), toCam)).toBe(true);
+    const r = new Occluders(); r.add(arch(), new THREE.Matrix4().compose(new THREE.Vector3(10, 0, 10), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), new THREE.Vector3(0.5, 1.4, 0.5))); r.focus(10, 10);
+    expect(r.blocked(new THREE.Vector3(10, 0.9, 8.2), toCam)).toBe(true); expect(r.blocked(new THREE.Vector3(12, 0.9, 8.2), toCam)).toBe(false);
+  });
+  it('folgt bewegten Netzen und vergisst abgemeldete', () => {
+    const o = new Occluders(), root = new THREE.Group(), m = new THREE.Mesh(pillar()); root.add(m); m.position.set(5, 0, 5); root.updateMatrixWorld(true); o.track(m); const p = new THREE.Vector3(5, 0.9, 3.5);
+    expect(o.blocked(p, toCam)).toBe(true); m.position.x = 9; root.updateMatrixWorld(true); expect(o.blocked(p, toCam)).toBe(false); m.position.x = 5; root.updateMatrixWorld(true); o.untrack(m); expect(o.blocked(p, toCam)).toBe(false);
+  });
+});
+
+describe('Sichtfenster', () => {
+  const setup = (foes = 0) => {
+    const u = createWorldUniforms(), scene = new THREE.Scene(), w = new SightWindows(scene, u), cam = new THREE.PerspectiveCamera(35, 2, 1, 160), occ = new Occluders(); cam.position.set(10, 17, 22); cam.lookAt(10, 0.7, 10); cam.updateMatrixWorld();
+    const actors = Array.from({ length: foes + 1 }, (_, i) => ({ id: i + 1, kind: i ? 'enemy' : 'player', team: i ? 'foes' : 'heroes', x: 10, z: 8.5, scale: 1, radius: 0.45, dead: false, boss: false })), figs = new Map(actors.map((a) => [a.id, { root: { position: new THREE.Vector3(a.x, 0, a.z) } }]));
+    const s = { localId: 1, state: { actors } } as unknown as GameSession; occ.add(pillar(), at(10, 0, 10)); occ.focus(10, 10);
+    return { u, scene, actors, step: (n: number, dt = 1 / 60) => { for (let i = 0; i < n; i++) w.update(s, figs as never, cam, dt, occ); }, move: (x: number) => { for (const f of figs.values()) f.root.position.x = x; }, open: (i = 0) => u.uWinB.value[i]!.w, clear: () => w.clear() };
+  };
+  it('öffnet und schließt weich, ohne Sprung', () => {
+    const t = setup(); t.step(1); expect(t.open()).toBeLessThan(0.1); let last = t.open(), jump = 0; for (let i = 0; i < 20; i++) { t.step(1); jump = Math.max(jump, t.open() - last); last = t.open(); } expect(t.open()).toBe(1); expect(jump).toBeLessThan(0.15);
+    t.move(14); t.step(8); expect(t.open()).toBe(1); t.step(45); expect(t.open()).toBe(0);
+  });
+  it('bleibt ohne Verdeckung zu und zeichnet dann keine Kontur', () => { const t = setup(); t.move(14); t.step(30); expect(t.open()).toBe(0); expect(t.scene.children.some((c) => c.visible)).toBe(false); t.move(10); t.step(5); expect(t.scene.children.filter((c) => c.visible).length).toBe(2); t.clear(); expect(t.open()).toBe(0); expect(t.scene.children.some((c) => c.visible)).toBe(false); });
+  it('begrenzt die Zahl der Fenster, der Held behält Vorrang', () => { const t = setup(12); t.step(60); expect(t.u.uWinB.value.every((b) => b.w === 1)).toBe(true); expect(t.u.uWinB.value.length).toBe(SIGHT_MAX); });
+  it('schließt für gefallene Gegner und liefert nie ungültige Werte', () => { const t = setup(2); t.step(30); expect(t.open(2)).toBe(1); t.actors[1]!.dead = t.actors[2]!.dead = true; t.step(40); expect(t.open(0)).toBe(1); expect(t.open(1)).toBe(0); for (const v of [...t.u.uWinA.value, ...t.u.uWinB.value]) expect(v.toArray().every(Number.isFinite)).toBe(true); });
+});
