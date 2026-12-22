@@ -19,13 +19,15 @@ void main(){ float d=vP.z-vP.x-(1.-vP.y)*.55/vL.z,k=1.-d/vP.w; if(d<0.||k<=0.) d
 
 /** Vorlauf: Der Bogen beginnt dort, wo die Klinge beim Treffer schon ist */
 const LEAD = 0.028;
+/** Neigung, bei der die Kamera (fester Blick, 55° steil) den Bogen noch als Fläche sieht: hochkant wäre er nur ein greller Balken über der Figur. */
+export function openTilt(dir: number, tilt: number): number { const side = 0.4055 * (Math.cos(dir) - Math.sin(dir)); let t = tilt; for (let i = 0; i < 12 && Math.abs(0.819 * Math.cos(t) + side * Math.sin(t)) < 0.6; i++) t *= 0.86; return t; }
 export interface SlashOpts { side?: number; tilt?: number; width?: number; hdr?: number }
 export function createSlashes(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
   const base = stripGeometry(40, 2), pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), 48, 16, ['a0', 'a1', 'a2', 'a3'], 24), D = pool.data;
   return { pool,
     slash(x: number, y: number, z: number, dir: number, r: number, arc: number, color: string, life: number, o?: SlashOpts) {
       const now = (time.value as number) - LEAD, i = pool.next(now + life), c = lin(color), h = glow(c, o?.hdr ?? 1.8);
-      D[i] = x; D[i + 1] = y; D[i + 2] = z; D[i + 3] = now; D[i + 4] = dir; D[i + 5] = r; D[i + 6] = arc; D[i + 7] = life; D[i + 8] = c.r * h; D[i + 9] = c.g * h; D[i + 10] = c.b * h; D[i + 11] = 1; D[i + 12] = o?.side ?? 1; D[i + 13] = o?.tilt ?? 0; D[i + 14] = o?.width ?? 0.42; D[i + 15] = Math.random();
+      D[i] = x; D[i + 1] = y; D[i + 2] = z; D[i + 3] = now; D[i + 4] = dir; D[i + 5] = r; D[i + 6] = arc; D[i + 7] = life; D[i + 8] = c.r * h; D[i + 9] = c.g * h; D[i + 10] = c.b * h; D[i + 11] = 1; D[i + 12] = o?.side ?? 1; D[i + 13] = openTilt(dir, o?.tilt ?? 0); D[i + 14] = o?.width ?? 0.42; D[i + 15] = Math.random();
     },
     dispose() { pool.dispose(); base.dispose(); } };
 }

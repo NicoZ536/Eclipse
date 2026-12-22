@@ -21,11 +21,12 @@ export function releaseOf(l: ZoneLook): Release {
 export const hasColumn = (l: ZoneLook) => releaseOf(l) === 'water' && l.ground !== 'wave';
 export interface Place { x: number; z: number; rot: number; shape: Shape; area: number; reach: number }
 /** i-ter von n Punkten in der Form, dazu Abstand 0..1 vom Ursprung (Reihenfolge der Front) */
+const SPOT = { x: 0, z: 0, far: 0 }; // wiederverwendet: gleich auslesen, nicht aufheben
 export function spot(p: Place, i: number, n: number, edge = 0.3): { x: number; z: number; far: number } {
   const s = p.shape, u = (i * 0.618034 + p.x * 0.37) % 1, U = u < 0 ? u + 1 : u, j = (i + 0.5) / n; let lx: number, lz: number, far: number;
   if (s.k === 'rect') { const w = Math.max(0, s.w / 2 - edge), len = Math.max(0.1, s.l - edge * 2); lx = (i % 2 ? 1 : -1) * w * (0.25 + 0.75 * U); lz = (s.offset ?? 0) + edge + len * j; far = j; }
   else { const inner = s.k === 'ring' ? s.inner + edge * 0.5 : 0, R = Math.max(inner, s.r - edge), r = s.k === 'ring' ? inner + (R - inner) * U : R * Math.sqrt(j), a = s.k === 'cone' ? (U - 0.5) * s.arc * 0.86 : s.k === 'ring' ? j * 6.283 : i * 2.39996 + p.z; lx = Math.sin(a) * r; lz = Math.cos(a) * r + (s.k === 'circle' ? s.offset ?? 0 : 0); far = r / Math.max(0.1, s.r); }
-  const sn = Math.sin(p.rot), cs = Math.cos(p.rot); return { x: p.x + cs * lx + sn * lz, z: p.z - sn * lx + cs * lz, far };
+  const sn = Math.sin(p.rot), cs = Math.cos(p.rot); SPOT.x = p.x + cs * lx + sn * lz; SPOT.z = p.z - sn * lx + cs * lz; SPOT.far = far; return SPOT;
 }
 
 /** Feuert der Boden an vielen Stellen zugleich, trägt nur jede dritte Fläche den vollen Stoff */

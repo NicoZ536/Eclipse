@@ -69,16 +69,16 @@ export function createZones(kit: FxKit): FxModule {
   }
   /** Aufrechte Körper aus einem Stück: Wassersäule, Wellenwand, Strahl vom Wirkenden über die Bahn */
   function bodies(v: Vis, env: number, pal: number, sn: number, cs: number, o: Actor | undefined) {
-    const s = v.shape, l = v.look; if (v.burst && hasColumn(l)) { const p = v.age / BURST, up = outBack(v.age / 0.13), m = s.k === 'rect' ? Math.max(1, Math.round(s.l / Math.max(1.4, s.w))) : 1; for (let i = 0; i < m; i++) { const q = m === 1 ? spot(v, 0, 1, 0) : spot(v, i, m, s.k === 'rect' ? s.w / 2 : 0), w = Math.min(3.2, s.k === 'rect' ? s.w * 1.3 : s.k === 'ring' ? 1.6 : s.r * 1.55); upright(UPRIGHT.column, q.x, v.y - 0.1, q.z, w, (1.9 + w * 0.8) * up, frac(v.seed + i * 0.37), 1, pal, p); } }
-    else if (l.ground === 'wave' && s.k === 'rect' && l.pal === 'water') { const m = Math.max(1, Math.round(s.w / 1.6)), w = (s.w / m) * 1.7, mid = (s.offset ?? 0) + s.l * 0.6; for (let i = 0; i < m; i++) { const q = ((i + 0.5) / m - 0.5) * s.w; upright(UPRIGHT.crest, v.x + cs * q + sn * mid, v.y - 0.1, v.z - sn * q + cs * mid, w, 2.1 * Math.min(1, v.age * 5) * env, frac(v.seed + i * 0.61), Math.min(1, env * 2), pal, v.rot); } }
+    const s = v.shape, l = v.look; if (v.burst && hasColumn(l)) { const p = v.age / BURST, up = outBack(v.age / 0.13), m = s.k === 'rect' ? Math.max(1, Math.round(s.l / Math.max(1.4, s.w))) : 1; for (let i = 0; i < m; i++) { const q = spot(v, i, m, s.k === 'rect' ? s.w / 2 : 0), w = Math.min(3.2, s.k === 'rect' ? s.w * 1.3 : s.k === 'ring' ? 1.6 : s.r * 1.55); if (s.k === 'circle') { q.x = v.x - s.r * 0.22; q.z = v.z - s.r * 0.22; } /* knapp hinter der Mitte: der Getroffene bleibt sichtbar */ upright(UPRIGHT.column, q.x, v.y - 0.1, q.z, w, (1.9 + w * 0.8) * up, frac(v.seed + i * 0.37), 1, pal, p); } }
+    else if (l.ground === 'wave' && s.k === 'rect' && l.pal === 'water') { const m = Math.max(1, Math.round(s.w / 1.6)), w = (s.w / m) * 1.7, mid = (s.offset ?? 0) + s.l * 0.45; for (let i = 0; i < m; i++) { const q = ((i + 0.5) / m - 0.5) * s.w; upright(UPRIGHT.crest, v.x + cs * q + sn * mid, v.y - 0.1, v.z - sn * q + cs * mid, w, 2.1 * Math.min(1, v.age * 5) * env, frac(v.seed + i * 0.61), Math.min(1, env * 2), pal, v.rot); } }
     else if (l.beam && s.k === 'rect' && env > 0.1) { // schwarzer Mantel, farbiger Leib, heller Kern: aus dem Auge oder Herzen bis ans Ende der Bahn
       const h = o ? 1.8 * o.scale * (l.beam === 'eye' ? 0.86 : 0.55) + o.y : 1.4, x0 = o ? o.x : v.x, z0 = o ? o.z : v.z, end = (s.offset ?? 0) + s.l, near = l.beam === 'eye' ? Math.min(end, 2.6) : end, [core, main] = palHex(l.pal), k = env * (0.9 + 0.1 * Math.sin(time.value * 31)), w = s.w * 0.34 * k, ax = v.x + sn * near, az = v.z + cs * near, bx = v.x + sn * end, bz = v.z + cs * end;
       const run = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number) => { kit.link(x1, y1, z1, x2, y2, z2, TINT.ink, w * 1.3, 0.3); kit.link(x1, y1, z1, x2, y2, z2, main, w, 0.3); kit.link(x1, y1 + 0.02, z1, x2, y2 + 0.02, z2, core, w * 0.42, 0.6); };
-      if (l.beam === 'eye') { run(x0, h, z0, ax, v.y + 0.35, az); run(ax, v.y + 0.35, az, bx, v.y + 0.3, bz); } else run(x0 + sn * 0.6, h, z0 + cs * 0.6, bx, v.y + 0.6, bz);
+      if (l.beam === 'eye') { run(x0, h, z0, ax, v.y + 0.18, az); run(ax, v.y + 0.18, az, bx, v.y + 0.15, bz); } else run(x0 + sn * 0.6, h, z0 + cs * 0.6, bx, v.y + 0.6, bz);
     }
   }
   function draw(v: Vis, dt: number) {
-    const l = v.look, dying = v.out >= 0, total = v.burst ? BURST : 0, env = v.burst ? Math.max(0, 1 - Math.max(0, v.age - 0.12) / (total - 0.12)) : dying ? Math.max(0, 1 - v.out / FADE) : 1, pal = palIndex(l.pal), sn = Math.sin(v.rot), cs = Math.cos(v.rot);
+    const l = v.look, dying = v.out >= 0, total = v.burst ? BURST : 0, env = v.burst ? Math.max(0, 1 - Math.max(0, v.age - 0.12) / (total - 0.12)) : dying ? Math.max(0, 1 - v.out / (l.fade ?? FADE)) : 1, pal = palIndex(l.pal), sn = Math.sin(v.rot), cs = Math.cos(v.rot);
     const o = ground.push(); if (o >= 0) { G[o] = v.x; G[o + 1] = v.y + 0.04; G[o + 2] = v.z; G[o + 3] = v.rot; writeShape(G, o + 4, v.shape); G[o + 8] = env; G[o + 9] = v.burst ? Math.min(1, v.age / BURST) : -1; G[o + 10] = v.foe && l.ground !== 'seal' ? 1 : 0; G[o + 11] = Math.max(0, v.progress); G[o + 12] = GROUND_STYLE[l.ground]; G[o + 13] = pal; G[o + 14] = v.seed; G[o + 15] = v.age; }
     bodies(v, env, pal, sn, cs, l.beam ? actors?.find((a) => a.id === v.owner) : undefined);
     for (const b of v.bits) {
@@ -109,7 +109,7 @@ export function createZones(kit: FxKit): FxModule {
         v.x = f ? lerp(f.px, f.x, s.alpha) : m.x; v.z = f ? lerp(f.pz, f.z, s.alpha) : m.z; if (f) v.y = ctx.heightAt(v.x, v.z);
       }
       // Dauerflächen unten, Einschläge zuletzt (liegen oben)
-      for (const burst of [false, true]) for (const v of live.values()) { if (v.burst !== burst) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= FADE) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
+      for (const burst of [false, true]) for (const v of live.values()) { if (v.burst !== burst) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= (v.look.fade ?? FADE)) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
       ground.end(); ups.end(); domes.end(); solids.end();
     },
     reset() { motion.clear(); live.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },

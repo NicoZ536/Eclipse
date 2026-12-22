@@ -81,7 +81,7 @@ void sVoid(){
 void sWater(){
  float a=pol(C); float e=D_+.1+.07*sin(a*TAU*7.+T); wash(cD*.9,inside(e)*.72); float x=rr*1.7-T*.7+.2*sin(a*TAU*5.+T*.6)+.3*nz(C*.2); float gap=smoothstep(.2,.5,nz(C*.31+vec2(T*.03,vEx.z))); lay(cM*.95,iso(x,.17*gap)*step(.1,gap)*inside(e)); lay(cK*1.15,iso(x+.13,.035)*gap*inside(e)); lay(cK,ln(e+.04,.022)); }
 void sWave(){
- vec2 u=C/vec2(max(.1,vShp.z*.5),max(.1,vShp.y*.5)); wash(vec3(.03,.008,.07),inside(D_)*.6); for(int k=0;k<3;k++){ float y=u.y+.75*u.x*u.x-.7+float(k)*.55; float w=.16*(1.-u.x*u.x)*(1.-float(k)*.25); lay(k==0?cK*1.6:cM*1.2,ln(y*vShp.y*.5,w)*step(.02,w)*step(abs(u.x),1.)); } lay(cM*.8,engLines(C.x,.3*smoothstep(1.,-.6,u.y))*inside(D_)*.8); }
+ vec2 u=C/vec2(max(.1,vShp.z*.5),max(.1,vShp.y*.5)); wash(vec3(.03,.008,.07),inside(D_)*.6); for(int k=0;k<3;k++){ float y=u.y+.75*u.x*u.x-.7+float(k)*.55; float w=.16*(1.-u.x*u.x)*(1.-float(k)*.25); lay(k==0?cK*1.6:cM*1.2,ln(y*vShp.y*.5,w)*step(.02,w)*step(abs(u.x),1.)); } lay(cM*.8,engLines(C.x,.3*smoothstep(1.,-.6,u.y))*inside(D_)*.8); if(vSt.z>.5){ lay(uInk,ln(D_+.1,.13)*.75); lay(vec3(1.2,.12,.03),ln(D_+.1,.07)); } }
 void sRain(){
  lay(vec3(.06,.05,.07),inside(D_)*.3); lay(uInk,engLines(C.x*.8+C.y*.6,.22)*inside(D_)*.55); for(int k=0;k<2;k++){ float s=.95-float(k)*.22; vec2 g=C/s+float(k)*4.1+vEx.z,id=floor(g); float h=h2(id),ph=fract(T*1.6+h); vec2 f=(fract(g)-.5-(vec2(h2(id+2.),h2(id+6.))-.5)*.5)*s; vec2 cw=C-f; float ok=step(length(cw),R-.2); float l=length(f); lay(uPaper,ln(l-ph*.34,.022*(1.-ph))*ok*step(ph,.95)); lay(uPaper*.9,ln(spoke(f,7.,h),.018*(1.-ph))*step(ph*.2,l)*step(l,ph*.4)*ok); } }
 void sSnare(){

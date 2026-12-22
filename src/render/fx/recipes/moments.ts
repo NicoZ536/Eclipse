@@ -12,8 +12,8 @@ import { chest, rnd, tall, TAU, type Stage } from './util';
 type Ev<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
 /** Nachbild aus Tusche: senkrechte Schraffurstriche in Körperform, die in 0,2 s zerlaufen */
-function afterimage(st: Stage, x: number, z: number, dir: number, color: string) {
-  const k = st.k, cx = Math.cos(dir), cz = -Math.sin(dir); for (let i = 0; i < 7; i++) { const q = (i / 6 - 0.5) * 0.62, w = 1 - Math.abs(q) * 1.9; k.beam(x + cx * q, 0.12 + (1 - w) * 0.5, z + cz * q, x + cx * q * 0.8, 0.75 + w * 1.05, z + cz * q * 0.8, i % 3 === 1 ? color : TINT.ink, 0.075, 0.17 + i * 0.012); }
+function afterimage(st: Stage, x: number, z: number, dir: number, color: string) { // waagrechte Tempostriche in Laufrichtung, wo der Körper eben noch war
+  const k = st.k, sx = Math.sin(dir), sz = Math.cos(dir); for (let i = 0; i < 6; i++) { const side = ((i * 2.618) % 1 - 0.5) * 0.7, y = 0.3 + i * 0.27, l = 0.9 + ((i * 1.618) % 1) * 0.8, f = -0.15 - (i % 3) * 0.12, px = x + sz * side + sx * f, pz = z - sx * side + sz * f; k.beam(px, y, pz, px - sx * l, y, pz - sz * l, i % 2 ? color : TINT.ink, i % 2 ? 0.05 : 0.075, 0.16 + i * 0.012); }
 }
 export function onDodge(st: Stage, a: Actor) {
   const k = st.k, d = Math.hypot(a.vx, a.vz) > 0.5 ? Math.atan2(a.vx, a.vz) : a.facing, shade = a.defId === 'shade', col = shade ? '#8a4ae0' : '#6f86b8'; dust(k, a.x, a.z, 0.4, 7, 0.62, TINT.dust, d + Math.PI, 0.7); chips(k, a.x, a.z, 0.4, 3, 2.6);
