@@ -12,9 +12,9 @@ import { banish, blessing, everyone, fx, greet, memo, offer, settle, stalk, type
 
 const ID = 'lost_soul';
 const VOICES = [
-  '„Ich weiß noch, wie das Gras roch. Nur nicht mehr, wo ich darin liege. Euch rieche ich nicht. Seid ihr auch verloren?“',
-  '„Früher ging man einfach ins Licht. Jetzt gehe ich im Kreis. Irgendwo trägt ein Stein meinen Namen. Bringt ihr mich hin?“',
-  '„Ihr werft keinen Schatten. Verzeiht, das sagt man nicht. Ich suche mein Grab. Es war gar nicht weit.“',
+  '„Ich weiß noch, wie das Gras an meinem Grab gerochen hat, aber ich finde es nicht mehr. Ihr riecht nach gar nichts. Habt ihr euch auch verlaufen?“',
+  '„Früher konnte man einfach ins Licht gehen. Jetzt laufe ich immer nur im Kreis. Irgendwo hier steht ein Stein mit meinem Namen. Bringt ihr mich hin?“',
+  '„Ihr habt ja gar keinen Schatten. Entschuldigung, so etwas sagt man bestimmt nicht. Ich suche mein Grab. Es war doch gar nicht weit. Helft ihr mir?“',
 ];
 const graveOf = (w: World, i: Interactable) => w.state.interactables.find((o) => o.data.event === ID && o.data.grave && o !== i);
 interface Walk { /** Startabstand */ d0?: number; ambush?: number; ping?: number; foes?: number[] }

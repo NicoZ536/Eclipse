@@ -14,7 +14,7 @@ const shrineDeals = ({ w, i }: Ctx): Deal[] => [
 addEvent({
   id: 'cursed_shrine', name: 'Der verfluchte Schrein', room: 'event', weight: 3,
   place(s) { const a = s.rng.int(0, BANES.length - 1), b = (a + s.rng.int(1, BANES.length - 1)) % BANES.length; s.paint(2.8, GROUND.corrupted, 1); s.thing('cursed_shrine', 0, 0, { prompt: 'Am verfluchten Schrein knien', hold: 0.6, radius: 1, data: { event: 'cursed_shrine', a, b } }); s.put('candles', -1.4, 0.5); s.put('candles', 1.4, 0.5); s.put('roots', -2, -1.3); s.put('roots', 2.1, -1.2); s.put('skull_pile', 0.9, -1.8); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Der Schrein hat dir schon geantwortet.')) offer(c, { text: 'Hier betete jemand, bis das Beten kippte. Die Göttin schwieg, etwas anderes hörte zu. Es gibt großzügig. Es vergisst nur nie, was es dafür bekam.', deals: shrineDeals(c), decline: 'Aufstehen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Der Schrein hat dir schon geantwortet.')) offer(c, { text: 'An diesem Schrein hat jemand so lange gebetet, bis nicht mehr die Göttin zuhörte, sondern etwas anderes. Es gibt euch starke Segen, aber es will dafür immer etwas von euch behalten.', deals: shrineDeals(c), decline: 'Aufstehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, shrineDeals); },
 });
 
@@ -31,7 +31,7 @@ const scaleDeals = (x: Ctx): Deal[] => {
 addEvent({
   id: 'soul_scales', name: 'Die Seelenwaage', room: 'event', weight: 2.5,
   place(s) { s.paint(2.6, GROUND.tile, 0.4); centerpiece(s, 'altar'); s.thing('event', 0, 0, { prompt: 'An die Waage treten', radius: 1, data: { event: 'soul_scales' } }); s.put('chain_pillar', -2.3, -1); s.put('chain_pillar', 2.3, -1); s.put('candles', -1.2, 0.8); s.put('urn', 1.3, 0.6); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast hier schon etwas hineingelegt.')) offer(c, { text: 'Zwei Schalen an rostiger Kette. In der einen liegt etwas Dunkles, federleicht. Die andere wartet. Sie wiegt nur einmal, und sie rundet nicht.', deals: scaleDeals(c), decline: 'Nichts auflegen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast hier schon etwas hineingelegt.')) offer(c, { text: 'Eine alte Waage hängt an rostigen Ketten. In der einen Schale liegt etwas Dunkles, die andere ist leer. Wer etwas hineinlegt, bekommt etwas dafür, aber jeder nur einmal.', deals: scaleDeals(c), decline: 'Nichts auflegen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, scaleDeals); },
 });
 
@@ -39,13 +39,13 @@ addEvent({
 /** Antwort 0 ist richtig; gemischt wird je Spieler. */
 const RIDDLES: { q: string; a: [string, string, string] }[] = [
   { q: '„Ich stehe hinter dir, solange etwas vor dir brennt. Lösch die Flamme, und du suchst mich vergebens. Was bin ich?“', a: ['Dein Schatten', 'Dein Feind', 'Dein Gewissen'] },
-  { q: '„Man legt mich über ein Kind, das fiebert. Man legte mich über den Himmel. Was bin ich?“', a: ['Eine Decke', 'Ein Fluch', 'Ein Leichentuch'] },
-  { q: '„Zwei hielten eine Tür. Niemand hat sie verschlossen, niemand hat den Schlüssel. Warum geht sie nicht auf?“', a: ['Weil sie noch halten', 'Weil sie verriegelt ist', 'Weil dahinter nichts ist'] },
+  { q: '„Man legt mich über ein Kind, wenn es friert, und schlägt mich am Morgen wieder zurück. Was bin ich?“', a: ['Eine Decke', 'Ein Fluch', 'Ein Leichentuch'] },
+  { q: '„Eine Tür hat kein Schloss und geht trotzdem nicht auf. Vor langer Zeit haben zwei angefangen, sie zuzuhalten. Warum ist sie noch immer zu?“', a: ['Weil sie nicht loslassen', 'Weil sie verriegelt ist', 'Weil dahinter nichts ist'] },
   { q: '„Je fester du mich hältst, desto weniger bleibt von mir in deiner Hand. Was bin ich?“', a: ['Sand', 'Eisen', 'Ein Schwur'] },
   { q: '„Die Toten suchen mich und gehen im Kreis. Die Lebenden löschen mich, um zu schlafen. Was bin ich?“', a: ['Das Licht', 'Das Grab', 'Die Stille'] },
-  { q: '„Man schnitt mich aus vierhundert Büchern, und wer mich trug, bat darum. Was fehlt?“', a: ['Ein Name', 'Ein Ende', 'Ein Siegel'] },
-  { q: '„Ein Fürst wollte mich ewig. Da begann sein Land zu brennen. Was wollte er?“', a: ['Den Sommer', 'Den Krieg', 'Den Ruhm'] },
-  { q: '„Einer allein wirft mich nicht. Ich brauche einen, der steht, und eines, das leuchtet. Wie viele sind wir zusammen?“', a: ['Drei', 'Zwei', 'Einer'] },
+  { q: '„Ich gehöre dir, und doch benutzen mich die anderen öfter als du. Aus vierhundert Büchern hat man mich herausgeschnitten. Was bin ich?“', a: ['Ein Name', 'Ein Ende', 'Ein Siegel'] },
+  { q: '„Ein Fürst wollte, dass ich niemals ende. Er bekam seinen Willen, und sein Land ging in Flammen auf. Was bin ich?“', a: ['Der Sommer', 'Der Krieg', 'Der Ruhm'] },
+  { q: '„Ich bin ein Schatten. Damit es mich gibt, braucht es noch ein Licht und jemanden, der davorsteht. Wie viele sind wir zusammen?“', a: ['Drei', 'Zwei', 'Einer'] },
 ];
 interface Riddle { n?: number; order?: number[]; done?: boolean }
 const RIDDLE_PRICE = 0.12;
@@ -95,6 +95,6 @@ const wellDeals = (x: Ctx): Deal[] => {
 addEvent({
   id: 'bottomless_well', name: 'Brunnen ohne Grund', room: 'event', weight: 2.5, regions: ['woods', 'valtheris', 'sanctum'],
   place(s) { s.paint(2.6, GROUND.stone); centerpiece(s, 'well'); s.thing('event', 0, 0, { prompt: 'In den Brunnen sprechen', radius: 1.2, data: { event: 'bottomless_well' } }); s.put('lantern', -1.8, -0.7); s.put('fern', -1.4, -2); s.put('fern', 1.6, -1.7); s.put('bones', 1.9, 0.4); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Deinen Wunsch hat der Brunnen schon erfüllt.')) offer(c, { text: 'Ihr beugt euch über den Rand. Das Wasser zeigt Sterne, die längst nicht mehr am Himmel stehen. Kein Gesicht. Eine Münze fällt, und kein Laut kommt zurück.', deals: wellDeals(c), decline: 'Zurücktreten' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Deinen Wunsch hat der Brunnen schon erfüllt.')) offer(c, { text: 'Ihr beugt euch über den Rand. Im Wasser spiegeln sich Sterne, aber eure Gesichter nicht. Wer hier etwas hineinwirft, darf sich etwas wünschen. Den Aufprall hört man nie.', deals: wellDeals(c), decline: 'Zurücktreten' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, wellDeals); },
 });
