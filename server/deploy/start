@@ -10,4 +10,5 @@ set -- --max-old-space-size="${HEAP:-256}" --permission --allow-worker --allow-f
 if [ "$("$N" -p 'process.versions.node.split(".")[0]')" -ge 25 ]; then set -- "$@" --allow-net; fi
 ECLIPSE_VERSION=$(cat "$F/VERSION")
 export ECLIPSE_VERSION ECLIPSE_HOME="$ORDNER" NODE_NO_WARNINGS=1 UV_THREADPOOL_SIZE=2 MALLOC_ARENA_MAX=2
+if [ -f "$F/deploy/schranke.mjs" ]; then set -- "$@" --import="$F/deploy/schranke.mjs"; fi
 exec "$N" "$@" "$F/server/main.mjs"

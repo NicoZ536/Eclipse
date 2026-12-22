@@ -580,7 +580,7 @@ Verzeichnisse 0700, Dateien 0600. Der Ordner gehört außerhalb dessen, was der 
 
 Die Unit steht in `server/deploy/eclipse.service`. **Wird es auf dem Rechner eng, weicht zuerst dieser Dienst:** `Nice=10`, `CPUWeight=20`, niedrigste Plattenpriorität, feste Obergrenzen für Rechenzeit und Speicher, kein Auslagern, `OOMScoreAdjust=900`. Gemessen braucht er im Leerlauf rund 115 MB. Stürzt er fünfmal in fünf Minuten ab, bleibt er aus. Nutzerdienste erhalten vom System üblicherweise nur die Regler für Rechenzeit, Speicher und Prozesszahl; `IOWeight` bleibt dann ohne Wirkung, `IOSchedulingClass` gilt trotzdem. `eclipse status` zeigt, was greift.
 
-**Absicherung:** Weil unter demselben Nutzer anderes liegt, startet Node mit `--permission`: Es liest nur den eigenen Ordner, schreibt nur in `daten`, `sicherungen`, `logs` und `lauf` und kann keine Programme starten. Dazu `NoNewPrivileges` und eingeschränkte Adressfamilien. Eine Lücke im Spiel reicht damit nicht an die übrigen Dateien des Nutzers. Unter `--permission` ist `fsync` gesperrt; Sicherungen schreiben deshalb mit `O_SYNC`, SQLite ist nicht betroffen.
+**Absicherung:** Weil unter demselben Nutzer anderes liegt, startet Node mit `--permission`: Es liest nur den eigenen Ordner, schreibt nur in `daten`, `sicherungen`, `logs` und `lauf` und kann keine Programme starten. Das allein genügt nicht. Ein Arbeitsfaden mit leerem `execArgv` läuft in Node ohne jede Beschränkung, und das Netzrecht gilt auch für den D-Bus des Nutzers, über den systemd Programme außerhalb aller Grenzen startet. Darum lädt `bin/start` zuerst `deploy/schranke.mjs`: Sobald der Helfer läuft und der Steuersockel offen ist, gibt der Dienst das Recht auf weitere Arbeitsfäden und auf neue Verbindungen unwiderruflich ab. **Folge für den Code:** genau ein Arbeitsfaden, und nach dem Start weder `fetch` noch ein weiterer Port; angenommene Verbindungen sind nicht betroffen. Nur das mitgelieferte Node kann Rechte abgeben, mit einem fremden (`--ohne-node`) fehlt dieser Teil. Dazu kommen `NoNewPrivileges`, eingeschränkte Adressfamilien und ein Filter für Systemaufrufe, der Signale an andere Prozesse des Nutzers verwehrt. Belegt wird das in der CI: `server/deploy/pruefung/nachweis.mjs` läuft unter derselben Unit und versucht jeden dieser Wege. Unter `--permission` ist `fsync` gesperrt; Sicherungen schreiben deshalb mit `O_SYNC`, SQLite ist nicht betroffen.
 
 ### 4.5 Webserver davor
 
@@ -592,7 +592,7 @@ Der Dienst spricht nur HTTP auf `127.0.0.1`; HTTPS macht der vorhandene Webserve
 | `htaccess`, `htaccess-klein` | nur, wenn die Seite Dateien aus einem Ordner ausliefert und `AllowOverride FileInfo` gilt | wer in diesen Ordner schreiben darf |
 
 - **Stelle im vHost:** nach vorhandenen Sperrregeln, damit sie auch für das Spiel gelten, und vor jeder Sammelregel. Verwendet wird `RewriteRule … [P]` und nicht `ProxyPass`: `ProxyPass` kommt erst nach allen Rewrite-Regeln an die Reihe und bliebe hinter einer Sammelregel wirkungslos.
-- **Unterpfad:** `/Eclipse` und jede andere Schreibweise führen nach `/Eclipse/`; ein Einladungscode in der Adresse bleibt erhalten. Ob der Webserver den Unterpfad mitgibt oder abschneidet, ist gleichgültig. Die Seite selbst ruft alles relativ auf und kennt den Unterpfad nicht.
+- **Unterpfad:** `/Eclipse` und jede andere Schreibweise führen nach `/Eclipse/`; ein Einladungscode in der Adresse bleibt erhalten. Die Umleitung kommt vom Dienst und nennt nur den Pfad, damit sie auch hinter einem weiteren Webserver stimmt. Ob der Webserver den Unterpfad mitgibt oder abschneidet, ist gleichgültig. Die Seite selbst ruft alles relativ auf und kennt den Unterpfad nicht.
 - **Leerlauf:** Viele Webserver trennen nach 60 s Stille. Der Dienst sendet alle 20 s ein Lebenszeichen.
 - **Geteilter Ursprung:** Unter einem Unterpfad gehört das Spiel zum selben Ursprung wie die übrige Webseite. Cookie und Speicher haben eindeutige Namen und stören sich nicht. Eine Lücke auf der übrigen Seite, die fremde Skripte ausführt, erreichte aber auch angemeldete Spielkonten. Eine eigene Unterdomain vermeidet das: `ECLIPSE_BASE=/` und `ECLIPSE_ORIGIN` ändern genügt, Spielstände auf Geräten ziehen über das Konto um.
 - Andere Webserver: `/Eclipse/` an `http://127.0.0.1:8790` weiterleiten, dabei `Upgrade` und `X-Forwarded-For` mitgeben.
@@ -634,7 +634,9 @@ Schlägt 1 bis 4 fehl, läuft die alte Fassung unbemerkt weiter. Bis zu drei Fas
 
 Wurde dagegen verstoßen, scheitert die Probe mit Begründung und nichts ändert sich. Eine Sicherung einzuspielen verlöre alles seitdem Gespielte und geschieht nur ausdrücklich.
 
-Das Paket entsteht auf dem Entwicklungsrechner oder in der CI: `npm ci && npm run paket` legt `paket/eclipse-<bau>.tar.gz` ab (rund 55 MB). Auf dem Server wird nichts gebaut und nichts nachgeladen.
+Das Paket entsteht auf dem Entwicklungsrechner (Linux oder macOS, Node ab 22.16) oder in der CI: `npm ci && npm run paket` legt `paket/eclipse-<bau>.tar.gz` ab (rund 113 MB; entpackt 219 MB, davon 154 MB Node). Auf dem Server wird nichts gebaut und nichts nachgeladen.
+
+**Inhaltssumme:** Der Bau nennt am Ende eine Summe über den Inhalt ohne Bauzeit und vorgepackte Dateien. Derselbe Quellstand ergibt auf jedem Rechner dieselbe; ihre ersten acht Zeichen stehen im Namen des Baus. Am entpackten Paket: `grep -vE '\.(br|gz)$|  \./VERSION$' PRUEFSUMMEN | sha256sum`. Werte wie `VITE_MOVED_TO` gehen in den Bau und damit in die Summe ein.
 
 ### 4.8 Sicherung
 
@@ -664,6 +666,7 @@ npm run dev                                       # reicht /api an den Dienst we
 | `tests/server.process.test.ts` | gebauter Dienst als Prozess: `SIGKILL` beim Schreiben, belegter Port, Steuerung |
 | `tests/server.deploy.test.ts` | Skripte unter einem gewöhnlichen Nutzer in einem bewohnten Heimverzeichnis; Vergleich davor und danach. `systemctl` ist ein Stellvertreter |
 | `APACHE_ROOT=… npx vitest run tests/server.webserver.test.ts` | Vorlagen gegen ein echtes Apache; ohne eines übersprungen |
+| CI „Serverpaket“ (`.github/workflows/serverpaket.yml`) | Bau auf macOS und Linux mit gleicher Inhaltssumme; der macOS-Bau auf einem frischen Linux mit echtem systemd und Apache: einrichten, Grenzen, Abschirmung, aktualisieren, zurückrollen, sichern, 503, entfernen |
 | `tests/app.account.test.ts` | Konto und Abgleich im Browserteil gegen den echten Dienst, jeder Fall aus 2.4 |
 | `tests/server.socket.test.ts` | Räume im echten Dienst über WebSocket: Anmeldung, Abrechnung im Konto, Abmelden, Anhalten und Neustart |
 | `tests/rooms.test.ts`, `tests/app.test.ts` | Räume mit gestellter Uhr, ganze Apps darin; Konten nachgebildet (`tests/rooms.memory.ts`) |
