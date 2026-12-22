@@ -1,6 +1,6 @@
 /** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
 import type { ClassId, DifficultyId, RegionId, CompanionId } from './ids';
-import type { ActionResult, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave } from './meta';
+import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave } from './meta';
 import type { DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
 
 export type SessionRole = 'solo' | 'host' | 'client';
@@ -41,6 +41,7 @@ export interface AppApi {
   command(c: GameCommand): void;
   setPaused(v: boolean): void;
   exportSave(): string; importSave(text: string): ActionResult;
+  /** Ältere Spielstände auf diesem Gerät; wiederherstellen sichert den laufenden Stand zuvor */ backups(): Promise<BackupInfo[]>; restoreBackup(id: string): Promise<ActionResult>;
   // Koop
   hostCoop(): void; joinCoop(code: string): void; hostManual(): void; joinManual(offer: string): void; acceptManual(answer: string): void;
   setReady(v: boolean): void; leaveCoop(): void;

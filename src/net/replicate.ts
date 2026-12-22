@@ -4,13 +4,16 @@
  *  - langsam (JSON, garantiert): alles Übrige, nur bei Änderung und feldweise generisch – neue Vertragsfelder werden automatisch übertragen.
  * Zeitwerte, die jeden Tick laufen (Status, Aktion, Abklingzeit), gehen als absolute Zeitpunkte über das Netz.
  */
-import type { Actor, WorldState, Zone, Projectile, Pickup, Interactable, Gate, RunState, Mood, MapSpec } from '../contracts/sim';
-import { Reader, Writer, clipIndex, clipName } from './protocol';
+import type { Actor, WorldState, Zone, Projectile, Pickup, Interactable, Gate, RunState, RunPlayerLoot, Mood, MapSpec } from '../contracts/sim';
+import type { ItemInstance } from '../contracts/meta';
+import { Reader, SNAP_EVERY, Writer, clipIndex, clipName } from './protocol';
 import { emptyIntent } from '../sim/World';
 
 type Key = 'actors' | 'projectiles' | 'zones' | 'pickups' | 'interactables' | 'gates';
 const KEYS: Key[] = ['actors', 'projectiles', 'zones', 'pickups', 'interactables', 'gates'];
-export interface SlowPatch { set?: Partial<Record<Key, any[]>>; del?: Partial<Record<Key, number[]>>; run?: any; mood?: Mood; full?: boolean }
+/** Beute des Mitspielers: geänderte Felder; von den Gegenständen nur der Teil ab Index `at`. */
+export interface LootPatch { id: number; set?: Partial<Omit<RunPlayerLoot, 'items'>>; items?: { at: number; add: ItemInstance[] } }
+export interface SlowPatch { set?: Partial<Record<Key, any[]>>; del?: Partial<Record<Key, number[]>>; run?: any; loot?: LootPatch; mood?: Mood; full?: boolean }
 
 /** Felder, die im schnellen Strom liegen, privat oder lokal ableitbar sind. */
 const ACTOR_SKIP = new Set(['mem', 'intent', 'setup', 'x', 'z', 'px', 'pz', 'pf', 'facing', 'vx', 'vz', 'kx', 'kz', 'y', 'hp', 'shield', 'energy', 'stamina', 'ult', 'poise', 'revive', 'anim', 'deadT', 'guarding', 'bleedout', 'statuses', 'action', 'cooldowns']);
@@ -28,10 +31,10 @@ function slowActor(a: Actor, time: number, owner: number): any {
 const strip = <T extends { mem?: any }>(o: T): any => { const { mem, ...r } = o as any; return r; };
 
 export class Replicator {
-  private sent = new Map<string, Map<string, string>>(); private lastRun = ''; private lastMood = '';
+  private sent = new Map<string, Map<string, string>>(); private lastRun = ''; private lastMood = ''; private loot = new Map<string, string>(); private items: ItemInstance[] | null = null;
   constructor(private playerId: number) {}
   /** Vergisst alles Gesendete; der nächste Patch ist vollständig (Beitritt, Wiederverbindung). */
-  reset() { this.sent.clear(); this.lastRun = this.lastMood = ''; }
+  reset() { this.sent.clear(); this.lastRun = this.lastMood = ''; this.loot.clear(); this.items = null; }
   patch(s: WorldState): SlowPatch | null {
     const p: SlowPatch = {}; let any = false; if (!this.sent.size && !this.lastRun) { p.full = true; any = true; }
     const alive = new Set<string>();
@@ -49,8 +52,19 @@ export class Replicator {
     for (const g of s.gates) put('gates', g.id, g);
     for (const k of this.sent.keys()) if (!alive.has(k)) { this.sent.delete(k); const key = KEYS.find((x) => k.startsWith(x))!; (((p.del ??= {})[key] ??= []) as number[]).push(+k.slice(key.length)); any = true; }
     const { time, endT, loot, ...run } = s.run, rj = JSON.stringify(run); if (rj !== this.lastRun) { this.lastRun = rj; p.run = run; any = true; }
+    const l = this.lootPatch(s); if (l) { p.loot = l; any = true; }
     const mood = { ...s.mood, eclipse: round(s.mood.eclipse, 50), danger: round(s.mood.danger, 20) }, mj = JSON.stringify(mood); if (mj !== this.lastMood) { this.lastMood = mj; p.mood = mood; any = true; }
     return any ? p : null;
+  }
+  /** Beute geht als Zustand hinaus, nicht als Summe von Ereignissen: So stimmen auch Ausgaben und Funde während einer Trennung. */
+  private lootPatch(s: WorldState): LootPatch | null {
+    const l = s.run.loot[this.playerId]; if (!l) return null; const { items, ...rest } = l, o: LootPatch = { id: this.playerId }; let any = false;
+    // Schaden und Heilung ändern sich im Kampf ständig und sind nur Statistik: höchstens einmal je Sekunde.
+    const all = !this.items || s.tick % 60 < SNAP_EVERY || s.run.phase === 'victory' || s.run.phase === 'failed';
+    for (const k in rest) { if (!all && (k === 'damage' || k === 'healing')) continue; const v = (rest as any)[k], j = JSON.stringify(v); if (this.loot.get(k) !== j) { this.loot.set(k, j); ((o.set ??= {}) as any)[k] = v; any = true; } }
+    const old = this.items ?? []; let at = 0; while (at < old.length && at < items.length && old[at] === items[at]) at++;
+    if (!this.items || at < old.length || at < items.length) { o.items = { at, add: items.slice(at) }; this.items = [...items]; any = true; }
+    return any ? o : null;
   }
 }
 
@@ -61,11 +75,12 @@ export interface Snapshot { session: number; tick: number; time: number; runTime
 
 export function encodeSnapshot(w: Writer, s: WorldState, session: number, ack: number, viewer: Actor | undefined): Uint8Array {
   w.reset(); w.u8(2); w.u8(session & 255); w.u32(s.tick); w.f32(s.time); w.f32(s.run.time); w.f32(s.run.endT); w.u32(ack);
+  // Ultimate abrunden: 100 darf nur ankommen, wenn der Host sie wirklich zulässt.
   // Interessensgebiet: Weit entfernte Akteure ändern sich für den Betrachter nicht sichtbar.
   const near = s.actors.filter((a) => !viewer || a.team === 'heroes' || a.boss || Math.hypot(a.x - viewer.x, a.z - viewer.z) < 45 || s.tick % 30 < 3);
   w.u16(near.length);
   for (const a of near) {
-    w.u32(a.id); w.pos(a.x); w.pos(a.z); w.angle(a.facing); w.u8(a.y * 25); w.i16(a.vx * 100); w.i16(a.vz * 100); w.f32(a.hp); w.u16(a.shield); w.frac(a.energy / (a.stats.maxEnergy || 1)); w.frac(a.stamina / (a.stats.maxStamina || 1)); w.u8(a.ult * 2); w.frac(a.poise / (a.maxPoise || 1)); w.frac(a.revive);
+    w.u32(a.id); w.pos(a.x); w.pos(a.z); w.angle(a.facing); w.u8(a.y * 25); w.i16(a.vx * 100); w.i16(a.vz * 100); w.f32(a.hp); w.u16(a.shield); w.frac(a.energy / (a.stats.maxEnergy || 1)); w.frac(a.stamina / (a.stats.maxStamina || 1)); w.u8(Math.floor(a.ult * 2)); w.frac(a.poise / (a.maxPoise || 1)); w.frac(a.revive);
     w.u8(a.guarding ? 1 : 0); w.u8(clipIndex(a.anim.clip) ?? 0); w.u8(a.anim.seq & 255); w.u16(a.anim.t * 100); w.u16(a.anim.dur * 100);
   }
   w.u16(s.projectiles.length); for (const p of s.projectiles) { w.u32(p.id); w.pos(p.x); w.pos(p.z); w.angle(p.dir); w.u8(p.speed * 4); w.u8(p.y * 50); }
@@ -91,6 +106,10 @@ export function applyPatch(s: WorldState, p: SlowPatch) {
   for (const k of KEYS) {
     for (const o of p.set?.[k] ?? []) { const cur = (s[k] as any[]).find((e) => e.id === o.id); if (k === 'actors') setActor(s, cur, o); else if (k === 'zones') { const { start, ...r } = o; const z: Zone = cur ? Object.assign(cur, r) : { x: 0, z: 0, mem: {}, ...r }; if (start !== undefined) z.mem.start = start; z.t = Math.max(0, s.time - z.mem.start); if (!cur) s.zones.push(z); } else if (cur) Object.assign(cur, o); else if (k === 'projectiles') s.projectiles.push({ x: 0, z: 0, px: 0, pz: 0, y: 1, dir: 0, speed: 0, life: 1, pierce: 0, homing: 0, targetId: 0, mem: { hidden: true }, ...o } as Projectile); else (s[k] as any[]).push({ t: 0, ...o } as Pickup | Interactable | Gate); }
     const del = p.del?.[k]; if (del) (s as any)[k] = (s[k] as any[]).filter((e) => !del.includes(e.id));
+  }
+  if (p.loot) {
+    const l = (s.run.loot[p.loot.id] ??= { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }); Object.assign(l, p.loot.set);
+    if (p.loot.items) l.items = [...l.items.slice(0, p.loot.items.at), ...p.loot.items.add];
   }
   if (p.run) Object.assign(s.run, p.run as RunState); if (p.mood) s.mood = p.mood;
 }

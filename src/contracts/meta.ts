@@ -42,7 +42,7 @@ export interface CharacterSave {
 export interface HubSave {
   buildings: Record<BuildingId, number>;
   /** Dauerhafte Heiligtum-Verbesserungen: ID -> Rang */ sanctuary: Record<string, number>;
-  /** Aktuelles Händlerangebot */ market: { seed: number; /** Charakter, für den das Angebot gilt */ owner?: string; items: { item: ItemInstance; price: number; sold: boolean }[] };
+  /** Aktuelles Händlerangebot */ market: { seed: number; /** Charakter, für den `items` gilt */ owner?: string; /** Angebote weiterer Charaktere, sobald sie dort gekauft haben */ others?: Record<string, { item: ItemInstance; price: number; sold: boolean }[]>; items: { item: ItemInstance; price: number; sold: boolean }[] };
 }
 
 export interface StorySave {
@@ -96,3 +96,6 @@ export interface RunSummary {
   /** wegen vollem Gepäck automatisch zerlegte Funde */ autoSalvaged?: number;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
 }
+
+/** Älterer Spielstand auf diesem Gerät */
+export interface BackupInfo { id: string; savedAt: number; /** Kurzfassung, z. B. "Astra (Level 12)" */ summary: string }

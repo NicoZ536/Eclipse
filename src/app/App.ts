@@ -1,30 +1,30 @@
 import type { AppApi, AppEvents, AudioApi, GameSession, InputApi, RenderApi, ScreenId } from '../contracts/app';
 import type { ClassId, CompanionId, DifficultyId, RegionId } from '../contracts/ids';
 import type { MetaAction, ProfileSave, RunSummary, SettingsSave } from '../contracts/meta';
-import type { GameCommand, SimEvent } from '../contracts/sim';
+import type { GameCommand, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
 import type { SaveStore } from '../meta/save';
 import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
-import { applyRunResult, canEnter } from '../meta/actions';
+import { applyRunResult, canEnter, type RunOutcome } from '../meta/actions';
 import { LocalSession } from './LocalSession';
-import { Coop, cleanCode } from '../net/Coop';
-import type { ClientSession } from '../net/ClientSession';
-
+import { Coop, cleanCode, type EndMsg } from '../net/Coop';
+import { ClientSession } from '../net/ClientSession';
 
 /** Ablaufsteuerung: Bildschirme, Spielstand, Sitzungen. Einziger Ort, der alle Teilsysteme kennt. */
 export class App implements AppApi {
   screen: ScreenId = 'loading'; session: GameSession | null = null; summary: RunSummary | null = null; paused = false;
-  private ls = new Map<string, Set<(e: any) => void>>(); private saveT = 0; private dirty = false; private endT = 0;
+  private ls = new Map<string, Set<(e: any) => void>>(); private saveT = 0; /** Sekunden bis zum gebündelten Speichern, 0 = keins vorgemerkt */ private saveIn = 0; private saveFailed = false; private dirty = false; private endT = 0;
   /** Client: neue Welt des Hosts, solange noch der Ergebnisbildschirm offen ist */ private nextWorld: ClientSession | null = null; private waiting = false;
+  /** bereits abgerechnete Welten */ private settled = new WeakSet<GameSession>(); /** zuletzt an Welt und Mitspieler gemeldeter Charakter */ private sentSetup = '';
   invite: string | null = /[?&]koop=/i.test(location.search) ? cleanCode(location.search) : null;
   readonly coop = new Coop({
     setup: () => buildSetup(this.profile, this.character!), signalingUrl: () => this.settings.signalingUrl, changed: () => this.emit('lobby', undefined),
-    allReady: () => { if (!this.session) this.enterHub(); }, clientStart: (s) => { if (this.screen === 'result' && !this.waiting) this.nextWorld = s; else this.enterWorld(s); },
-    partnerGone: () => this.partnerGone(), toast: (text, tone) => this.emit('toast', { text, tone }),
+    inWorld: () => !!this.session, allReady: () => this.partnerReady(), clientStart: (s) => this.clientStart(s), lostRun: (m) => this.lostRun(m),
+    partnerGone: (inWorld) => this.partnerGone(inWorld), toast: (text, tone) => this.emit('toast', { text, tone }),
   });
   constructor(public profile: ProfileSave, private store: SaveStore, private render: RenderApi, private input: InputApi, private audio: AudioApi) {
     this.applySettings();
-    addEventListener('pagehide', () => this.save()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.save(); if (this.session?.role === 'solo' && this.screen === 'game') this.setPaused(true); } });
+    addEventListener('pagehide', () => this.saveNow()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.saveNow(); if (this.alone && this.screen === 'game') this.setPaused(true); } });
   }
   get lobby() { return this.coop?.lobby ?? { status: 'offline' as const, role: null, code: '', link: '', error: null, ping: 0, players: [], manual: null }; }
   get character() { return this.profile.characters.find((c) => c.id === this.profile.activeCharacter) ?? null; }
@@ -34,9 +34,16 @@ export class App implements AppApi {
 
   go(s: ScreenId) { this.screen = s; if (s === 'title') this.render.setBackdrop({ kind: 'title' }); else if (s === 'game') this.render.setBackdrop(null); this.emit('screen', s); }
   // ---- Charaktere
-  createCharacter(name: string, classId: ClassId) { const c = newCharacter(name.trim().slice(0, 16) || 'Wanderer', classId); this.profile.characters.push(c); this.profile.activeCharacter = c.id; this.touch(); return c; }
-  selectCharacter(id: string) { this.profile.activeCharacter = id; this.touch(); }
-  deleteCharacter(id: string) { this.profile.characters = this.profile.characters.filter((c) => c.id !== id); if (this.profile.activeCharacter === id) this.profile.activeCharacter = this.profile.characters[0]?.id ?? null; this.touch(); }
+  /** Mitten in einem Lauf steht der Charakter fest: Figur, Vorhersage und Beute gehören zu ihm. */
+  private get locked() { const s = this.session; return !!s && s.state.run.phase !== 'hub' && !this.isSettled(s); }
+  createCharacter(name: string, classId: ClassId) { const c = newCharacter(name.trim().slice(0, 16) || 'Wanderer', classId); this.profile.characters.push(c); if (!this.locked) this.profile.activeCharacter = c.id; this.touch(); this.save(); return c; }
+  selectCharacter(id: string) { if (this.locked) return this.denyChange(); if (!this.profile.characters.some((c) => c.id === id)) return; this.profile.activeCharacter = id; this.touch(); }
+  deleteCharacter(id: string) {
+    const active = this.profile.activeCharacter === id; if (active && this.locked) return this.denyChange();
+    this.profile.characters = this.profile.characters.filter((c) => c.id !== id); if (active) this.profile.activeCharacter = this.profile.characters[0]?.id ?? null;
+    if (!this.character) { this.leaveCoop(); if (this.session) { this.setSession(null); this.go('title'); } } this.touch(); this.save();
+  }
+  private denyChange() { this.emit('toast', { text: 'Während einer Expedition bleibt dein Wanderer derselbe.', tone: 'info' }); }
   // ---- Sitzungen
   private setSession(s: GameSession | null) { this.session?.dispose(); this.session = s; this.render.setLevel(s?.map ?? null); this.emit('session', s); }
   enterHub() { this.begin('hub', 'wanderer'); }
@@ -45,63 +52,162 @@ export class App implements AppApi {
     if (region !== 'hub' && !canEnter(this.profile, region, difficulty)) return { ok: false, message: 'Dieses Gebiet ist noch versiegelt.' };
     this.begin(region, difficulty); return { ok: true };
   }
-  private get isClient() { return this.coop.active && !this.coop.isHost; }
+  private get isClient() { return this.coop.isGuest; }
+  /** Kein zweiter Mensch in dieser Welt: Sie darf anhalten. */ private get alone() { return !!this.session && this.session.role !== 'client' && !this.coop.partnerInWorld; }
   private begin(regionId: RegionId, difficulty: DifficultyId) {
     const c = this.character; if (!c) return this.go('create'); if (this.isClient) return;
+    // Reste eines gescheiterten oder noch offenen Beitritts dürfen den Solo-Start nicht blockieren.
+    if (this.coop.active && (!this.coop.isHost || this.lobby.status === 'failed')) this.coop.leave();
+    if (this.session) this.settle(this.session); // vor dem Setup: Aufstieg und Beute gelten schon in der neuen Welt
     const seed = regionId === 'hub' ? 7 : (Math.random() * 2 ** 31) | 0, duo = this.coop.isHost && this.coop.hasPartner;
     const s = new LocalSession({ regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings } }, buildSetup(this.profile, c), duo ? null : this.settings.companion, this.coop.isHost ? 'host' : 'solo');
     if (duo) this.coop.bind(s); this.enterWorld(s);
   }
-  private enterWorld(s: GameSession) { this.nextWorld = null; this.waiting = false; this.summary = null; this.endT = 0; this.setSession(s); if (s.role === 'client') (s as ClientSession).enter(); this.setPaused(false); this.go('game'); }
+  private enterWorld(s: GameSession) {
+    if (this.session && this.session !== s) this.settle(this.session); if (this.nextWorld === s) this.nextWorld = null; this.dropNext();
+    this.waiting = false; this.summary = null; this.endT = 0; this.setSession(s); if (s.role === 'client') (s as ClientSession).enter(); this.setPaused(false); this.go('game');
+  }
+  /** Gast: Die wartende Welt entfällt. Lief darin ein ganzer Lauf, während er noch auf dem Ergebnisbildschirm stand, gehört ihm dessen Beute trotzdem. */
+  private dropNext(): boolean {
+    const n = this.nextWorld; this.nextWorld = null; if (!n) return false; this.finishRemote(n); const p = n.state.run.phase, done = (p === 'victory' || p === 'failed') && this.settle(n); n.dispose(); return done;
+  }
+  /** Gast: Der Host hat eine neue Welt gestartet. Ein noch offener Lauf wird erst abgerechnet und gezeigt. */
+  private clientStart(s: ClientSession) {
+    const old = this.session, ended = !!old && this.settle(old), skipped = this.dropNext(); if (ended || skipped) { this.setPaused(false); this.go('result'); this.waiting = false; }
+    if (this.screen === 'result' && !this.waiting) this.nextWorld = s; else this.enterWorld(s);
+  }
+  /** Host: Der Mitspieler ist bereit. In der Zuflucht kommt er sofort dazu, im Lauf erst danach. */
+  private partnerReady() {
+    if (!this.session || this.session.state.run.phase === 'hub') return this.enterHub();
+    this.emit('toast', { text: 'Dein Mitspieler ist bereit. Er stößt nach dieser Expedition zu dir.', tone: 'info' }); this.coop.notify('Der Gastgeber ist noch auf einer Expedition. Du stößt danach zu ihm.');
+  }
   returnToHub() {
     if (!this.isClient) return this.enterHub();
-    if (this.nextWorld) this.enterWorld(this.nextWorld); else { this.waiting = true; this.emit('toast', { text: 'Warte auf den Host …', tone: 'info' }); }
+    if (this.nextWorld) return this.enterWorld(this.nextWorld);
+    if (!this.session) return this.go('lobby'); // Platz war weg oder Seite neu geladen: Bereit melden geht nur dort
+    this.waiting = true; this.emit('toast', { text: 'Warte auf den Host …', tone: 'info' });
   }
   abandonRun() { this.setPaused(false); if (this.isClient) this.emit('toast', { text: 'Nur der Host kann die Expedition abbrechen.', tone: 'info' }); else this.command({ cmd: 'abandon' }); }
-  quitToTitle() { this.save(); if (this.coop.active) this.coop.leave(); this.setSession(null); this.go('title'); }
-  /** Mitspieler endgültig weg: Der Host spielt mit KI-Begleiter weiter, der Client kehrt zurück. */
-  private partnerGone() {
-    const s = this.session; if (s instanceof LocalSession) { const c = this.character; if (c && s.state.run.phase !== 'victory' && s.state.run.phase !== 'failed') s.world.addCompanion(s.localId, this.settings.companion, c.level); return; }
-    this.nextWorld = null; if (s && this.screen === 'game') this.finishRun(s); this.setSession(null); if (this.screen !== 'result') this.go('title');
+  /** Ein laufender Lauf zählt beim Verlassen als Abbruch, ein beendeter wird voll abgerechnet. */
+  quitToTitle() { if (this.session) this.settle(this.session); this.dropNext(); this.save(); if (this.coop.active) this.coop.leave(); this.setSession(null); this.go('title'); }
+  /** Mitspieler endgültig weg: Der Host spielt mit KI-Begleiter weiter, der Client rechnet ab und kehrt zurück. */
+  private partnerGone(inWorld: boolean, own = false) {
+    const s = this.session; this.waiting = false;
+    if (s instanceof LocalSession) {
+      const c = this.character, p = s.state.run.phase; if (!inWorld || !c || p === 'victory' || p === 'failed' || s.state.actors.some((a) => a.kind === 'companion' && a.ownerId === s.localId && !a.dead)) return;
+      s.world.addCompanion(s.localId, this.settings.companion, c.level); return;
+    }
+    const ended = !!s && this.settle(s, { disconnected: !own && s.state.run.phase === 'active' }), skipped = this.dropNext(), done = ended || skipped; this.setPaused(false); this.setSession(null);
+    if (done) this.go('result'); else if (this.screen !== 'result') this.go(this.isClient ? 'lobby' : 'title');
   }
-  setCompanion(id: CompanionId) { this.updateSettings((s) => { s.companion = id; }); if (this.session?.role === 'solo' && this.session.state.run.phase === 'hub') this.enterHub(); }
+  setCompanion(id: CompanionId) { this.updateSettings((s) => { s.companion = id; }); if (this.alone && this.session!.state.run.phase === 'hub') this.enterHub(); }
   command(c: GameCommand) { this.session?.command(c); }
   setPaused(v: boolean) { if (this.paused === v) return; this.paused = v; this.emit('paused', v); }
   // ---- Spielstand
   act(a: MetaAction) {
     const c = this.character; if (!c) return { ok: false, message: 'Kein Charakter' };
-    const r = a(this.profile, c); if (r.ok) { this.touch(); this.session?.command({ cmd: 'setup', setup: buildSetup(this.profile, c) }); this.coop.setupChanged(); } return r;
+    const before = JSON.stringify(this.profile.hub.buildings), r = a(this.profile, c); if (r.ok) this.touch();
+    if (r.ok && before !== JSON.stringify(this.profile.hub.buildings)) this.rebuildHub(); return r;
+  }
+  /** Ein Ausbau steht sofort in der Basis: Welt neu aufbauen, alle bleiben an ihrem Platz. */
+  private rebuildHub() {
+    const old = this.session; if (!(old instanceof LocalSession) || old.state.run.phase !== 'hub') return;
+    const at = old.world.players.map((p) => ({ own: p.id === old.localId, x: p.x, z: p.z, facing: p.facing })); this.enterHub();
+    const s = this.session; if (!(s instanceof LocalSession) || s === old) return;
+    for (const p of s.world.players) { const o = at.find((a) => a.own === (p.id === s.localId)); if (o) { const f = s.world.freeSpot(o.x, o.z, p.radius); p.x = p.px = f.x; p.z = p.pz = f.z; p.facing = o.facing; } }
   }
   updateSettings(fn: (s: SettingsSave) => void) { fn(this.profile.settings); this.applySettings(); this.dirty = true; this.emit('settings', undefined); }
   private applySettings() { this.render.applySettings(this.settings); this.input.applySettings(this.settings); this.audio.applySettings(this.settings); }
-  private touch() { this.dirty = true; this.emit('profile', undefined); }
-  private save() { if (!this.dirty) return; this.dirty = false; this.profile.updatedAt = Date.now(); void this.store.save(this.profile).catch((e) => { this.dirty = true; console.error('Speichern fehlgeschlagen', e); }); }
+  /** Änderungen werden kurz gebündelt und dann gespeichert. */
+  private touch() { this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8; this.syncSetup(); this.emit('profile', undefined); }
+  /** Meldet einen geänderten Charakter einheitlich an die eigene Welt und den Mitspieler, unveränderte Werte nicht erneut. */
+  private syncSetup() {
+    const c = this.character; if (!c) return; const setup = buildSetup(this.profile, c), j = JSON.stringify(setup); if (j === this.sentSetup) return; this.sentSetup = j;
+    if (this.session instanceof LocalSession) this.session.command({ cmd: 'setup', setup }); this.coop.setupChanged();
+  }
+  private save() { this.saveIn = 0; if (this.dirty) { this.dirty = false; this.write(this.profile); } }
+  private write(p: ProfileSave) { p.updatedAt = Date.now(); void this.store.save(p).then(() => { this.saveFailed = false; }, (e) => {
+    this.dirty = true; console.error('Speichern fehlgeschlagen', e); if (this.saveFailed) return; this.saveFailed = true; // nur einmal je Störung melden
+    this.emit('toast', { text: 'Speichern fehlgeschlagen. Sichere deinen Spielstand über den Export in den Einstellungen.', tone: 'bad' });
+  }); }
+  /**
+   * Seite verdeckt oder geschlossen: Der Browser kann den Tab ohne weitere Meldung verwerfen. Ein beendeter, noch nicht abgerechneter Lauf
+   * wird deshalb in einer Kopie verrechnet und gesichert. Geht es doch weiter, rechnet das Spiel normal ab und überschreibt sie.
+   */
+  private saveNow() {
+    const s = this.session; if (!s || this.isSettled(s)) return this.save();
+    this.finishRemote(s); const r = s.state.run; if (r.phase !== 'victory' && r.phase !== 'failed') return this.save();
+    const p = structuredClone(this.profile), c = p.characters.find((x) => x.id === p.activeCharacter); if (!c) return this.save();
+    applyRunResult(p, c, r, this.lootOf(s), r.phase === 'victory'); this.dirty = true; this.write(p); if (s instanceof ClientSession) this.coop.markSaved(s);
+  }
   exportSave() { return this.store.exportText(this.profile); }
-  importSave(t: string) { try { this.profile = this.store.importText(t); this.applySettings(); this.touch(); this.save(); this.go('title'); return { ok: true }; } catch (e) { return { ok: false, message: e instanceof Error ? e.message : 'Ungültiger Spielstand' }; } }
+  importSave(t: string) {
+    const old = this.profile;
+    try {
+      const p = this.store.importText(t, this.profile); if (!p || !Array.isArray(p.characters) || !p.settings || !p.hub || !p.story) throw new Error('Das ist kein Spielstand von Rogue Duo: Eclipse.');
+      this.profile = p; this.applySettings();
+    } catch (e) { if (this.profile !== old) { this.profile = old; this.applySettings(); } return { ok: false, message: e instanceof Error ? e.message : 'Ungültiger Spielstand' }; }
+    this.adopted(); return { ok: true };
+  }
+  backups() { return this.store.backups(); }
+  async restoreBackup(id: string) {
+    try { this.profile = await this.store.restore(id, this.profile); } catch (e) { console.error('Wiederherstellen', e); return { ok: false, message: 'Diese Sicherung lässt sich nicht wiederherstellen.' }; }
+    this.applySettings(); this.adopted(); return { ok: true };
+  }
+  /** Anderer Spielstand geladen: Welt und Duo gehören zum alten. */
+  private adopted() {
+    if (this.coop.active) this.coop.leave(); this.nextWorld?.dispose(); this.nextWorld = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
+  }
   // ---- Koop
-  hostCoop() { void this.coop.host(); } joinCoop(c: string) { this.invite = null; history.replaceState(null, '', location.pathname); void this.coop.join(c); }
-  hostManual() { void this.coop.hostManual(); } joinManual(o: string) { void this.coop.joinManual(o); } acceptManual(a: string) { void this.coop.acceptManual(a); }
-  setReady(v: boolean) { this.coop.setReady(v); } leaveCoop() { this.coop.leave(); }
+  /** Für die Lobby braucht es einen Charakter; ein bestehendes Duo wird vorher sauber beendet. */
+  private openLobby(start: () => Promise<void>) {
+    if (!this.character) { this.emit('toast', { text: 'Wähle zuerst deinen Wanderer.', tone: 'info' }); this.go('create'); return false; }
+    if (this.coop.active) this.leaveCoop(); start().catch((e) => { console.error('Koop', e); this.emit('toast', { text: 'Die Verbindung konnte nicht vorbereitet werden.', tone: 'bad' }); }); return true;
+  }
+  hostCoop() { this.openLobby(() => this.coop.host()); }
+  joinCoop(c: string) { if (this.openLobby(() => this.coop.join(c))) { this.invite = null; history.replaceState(null, '', location.pathname); } else this.invite = cleanCode(c) || this.invite; }
+  hostManual() { this.openLobby(() => this.coop.hostManual()); } joinManual(o: string) { this.openLobby(() => this.coop.joinManual(o)); } acceptManual(a: string) { void this.coop.acceptManual(a); }
+  setReady(v: boolean) { this.coop.setReady(v); }
+  /** Duo auflösen. Eine gemeinsame Welt läuft beim Host mit Begleiter weiter, beim Gast endet sie. */
+  leaveCoop() { const inWorld = this.coop.partnerInWorld; this.coop.leave(); if (this.session || this.nextWorld) this.partnerGone(inWorld, true); }
   // ---- Bild
   frame(dt: number) {
     const s = this.session;
     if (s && this.screen === 'game') {
-      if (!(this.paused && s.role === 'solo')) { const c = this.character; if (c) c.playTime += dt; s.update(dt, this.input.sample(s, this.render)); }
+      if (!(this.paused && this.alone)) { const c = this.character; if (c) c.playTime += dt; s.update(dt, this.input.sample(s, this.render)); }
       for (const e of s.drain()) this.onSim(e, s);
       const r = s.state.run; if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (this.endT > 3) this.finishRun(s); }
     }
     this.render.frame(this.session, dt); this.audio.update(this.session, this.screen, dt); this.emit('frame', { dt });
+    if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save();
     if ((this.saveT += dt) > 15) { this.saveT = 0; this.save(); }
   }
   private onSim(e: SimEvent, s: GameSession) {
     this.render.handle(e, s); this.audio.handle(e, s); this.emit('sim', e);
     if ('playerId' in e && e.playerId !== s.localId) return;
     if (e.type === 'dialog') this.emit('dialog', e.dialog); else if (e.type === 'panel') this.emit('panel', e.panel); else if (e.type === 'toast') this.emit('toast', e);
-    else if (e.type === 'story') {
-      const st = this.profile.story; st.flags[e.flag] = (st.flags[e.flag] ?? 0) + 1;
-      if (e.flag.startsWith('lore_')) { const id = e.flag.slice(5); if (!st.lore.includes(id)) st.lore.push(id); }
-      this.touch();
-    }
+    else if (e.type === 'story') this.story(e.flag);
   }
-  private finishRun(s: GameSession) { if (s.state.run.phase === 'hub') return; const c = this.character!; const r = s.state.run, loot = r.loot[s.localId]; this.summary = applyRunResult(this.profile, c, r, loot ?? { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }, r.phase === 'victory'); this.touch(); this.save(); this.go('result'); }
+  private story(flag: string) {
+    const st = this.profile.story; st.flags[flag] = (st.flags[flag] ?? 0) + 1;
+    if (flag.startsWith('lore_')) { const id = flag.slice(5); if (!st.lore.includes(id)) st.lore.push(id); }
+    this.touch();
+  }
+  // ---- Abrechnung: je Welt genau einmal, unabhängig vom Bildschirm
+  private isSettled(s: GameSession) { return this.settled.has(s) || (s instanceof ClientSession && this.coop.isSettled(s)); }
+  private finishRemote(s: GameSession) { if (s instanceof ClientSession) this.coop.complete(s); }
+  private lootOf(s: GameSession): RunPlayerLoot { return s.state.run.loot[s.localId] ?? { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }; }
+  private settle(s: GameSession, outcome?: RunOutcome): boolean {
+    if (s.state.run.phase === 'hub' || !this.character || this.isSettled(s)) return false; this.finishRemote(s);
+    for (const e of s.drain()) if (e.type === 'story' && e.playerId === s.localId) this.story(e.flag); // die Welt wird nicht mehr gezeigt, Geschichte bleibt
+    this.settled.add(s); if (s instanceof ClientSession) this.coop.markSettled(s); this.book(s.state.run, this.lootOf(s), outcome); return true;
+  }
+  private book(r: RunState, loot: RunPlayerLoot, outcome?: RunOutcome) { this.summary = applyRunResult(this.profile, this.character!, r, loot, r.phase === 'victory', outcome); this.touch(); this.save(); }
+  private finishRun(s: GameSession) {
+    if (this.settle(s)) this.go('result');
+    else if (!this.waiting) { this.waiting = true; this.emit('toast', { text: 'Warte auf den Host …', tone: 'info' }); } // nach Neuladen: schon abgerechnet
+  }
+  /** Gast: Das Ergebnis traf erst nach einem Neuladen der Seite ein, seine Welt gibt es hier nicht mehr. */
+  private lostRun(m: EndMsg) { if (!m.run?.regionId || !m.phase || !this.character) return; for (const f of m.story ?? []) if (!this.profile.story.flags[f]) this.story(f);
+    this.book({ ...m.run, phase: m.phase, loot: {} } as RunState, m.loot); this.go('result'); }
 }
