@@ -1,9 +1,9 @@
-// Prüft die Selbstaktualisierung im fertigen Build: node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung>
+// Prüft die Selbstaktualisierung im fertigen Build: node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { cpSync, readFileSync, rmSync } from 'node:fs';
 import { extname, join } from 'node:path';
-const [root, next] = process.argv.slice(2), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
+const [root, next, shots] = process.argv.slice(2), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
 // Zwischenspeicher wie bei GitHub Pages: zehn Minuten
 const server = createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; try { const b = readFileSync(join(root, p)); r.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 await new Promise((ok) => server.listen(0, ok)); const url = `http://localhost:${server.address().port}/Eclipse/?debug`;
@@ -15,12 +15,17 @@ try {
   await app(() => { const a = window.__app; a.createCharacter('Probe', 'guardian'); a.updateSettings((s) => { s.quality = 'low'; }); a.startExpedition('woods', 'wanderer'); }); await page.waitForTimeout(3000);
   rmSync(join(root, 'Eclipse'), { recursive: true }); cpSync(next, join(root, 'Eclipse'), { recursive: true });
   const wake = () => app(() => document.dispatchEvent(new Event('visibilitychange')));
-  await page.waitForTimeout(31000); await wake(); await page.waitForTimeout(12000);
-  step('In der Expedition bleibt das Spiel ungestört', (await script()) === old && (await app(() => window.__app.session?.state.run.phase)) === 'active');
-  await app(() => { window.__app.act((p) => { p.resources.gold = 777; return { ok: true }; }); window.__app.enterHub(); });
-  await page.waitForFunction((o) => document.querySelector('script[src]')?.getAttribute('src') !== o && window.__app?.session?.state.run.phase === 'hub', old, { timeout: 90000 });
-  step('In der Basis lädt die neue Fassung und es geht dort weiter', true, `${old} -> ${await script()}`);
+  const sign = () => app(() => { const e = document.querySelector('.update-sign'); return e?.classList.contains('on') ? e.textContent : ''; }), shot = async (n) => { if (shots) await page.screenshot({ path: join(shots, `update-${n}.png`) }); };
+  const fetched = []; page.on('request', (r) => { if (/assets\/.*\.js/.test(r.url())) fetched.push(r.url()); });
+  await page.waitForTimeout(31000); await wake(); await page.waitForFunction(() => document.querySelector('.update-sign.on'), null, { timeout: 20000 }); await page.waitForTimeout(600); await shot('spiel');
+  step('Expedition: nur ein Hinweis oben, nichts wird heruntergeladen', (await sign()).startsWith('Update verfügbar') && !fetched.length && (await script()) === old, await sign());
+  await page.touchscreen.tap(...(await page.locator('.us-x').boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2]))); await page.waitForTimeout(500); step('Hinweis lässt sich wegtippen', !(await sign()));
+  await app(() => { window.__app.act((p) => { p.resources.gold = 777; return { ok: true }; }); window.__app.enterHub(); }); await page.waitForTimeout(8000);
+  step('Basis: Hinweis erscheint wieder, Spiel läuft weiter', (await sign()).startsWith('Update verfügbar') && !fetched.length && (await app(() => window.__app.session?.state.run.phase)) === 'hub' && (await script()) === old); await shot('basis');
+  await app(() => window.__app.quitToTitle()); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 20000 }); await page.waitForFunction(() => document.querySelector('.update-sign.load.on'), null, { timeout: 15000 }).then(() => shot('menue'), () => step('Hinweis im Hauptmenü', false));
+  await page.waitForFunction((o) => document.querySelector('script[src]')?.getAttribute('src') !== o && window.__app?.screen === 'title', old, { timeout: 90000 });
+  step('Hauptmenü: lädt von selbst die neue Fassung', true, `${old} -> ${await script()}`);
   step('Spielstand ist erhalten', (await app(() => [window.__app.character?.name, window.__app.profile.resources.gold].join())) === 'Probe,777');
-  await page.waitForTimeout(6000); step('Kein erneutes Laden, keine Fehler', (await app(() => window.__app.session?.state.run.phase)) === 'hub' && !errors.length, errors.join(' | '));
+  await page.waitForTimeout(8000); step('Kein erneutes Laden, kein Hinweis, keine Fehler', !(await sign()) && (await app(() => window.__app.screen)) === 'title' && !errors.length, errors.join(' | '));
 } catch (e) { step('Ablauf', false, e.message); } finally { await browser.close(); server.close(); }
 process.exit(failed ? 1 : 0);

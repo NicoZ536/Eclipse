@@ -129,11 +129,8 @@ export class App implements AppApi {
   /** Speichert Offenes und wartet darauf; false = der Stand liegt nicht sicher auf dem Gerät. */
   async flush() { this.save(); await this.writing; return !this.dirty && !this.saveFailed; }
   /** Von der Oberfläche gesetzt: Ein Fenster oder Gespräch ist offen (die Pause zählt nicht). */ uiBusy: () => boolean = () => false;
-  /** Ruhige Stelle für ein Neuladen: Hauptmenü oder allein in der Basis, ohne offenes Fenster. */
-  calm(): false | 'title' | 'hub' {
-    if (this.coop.active || this.nextWorld || this.uiBusy()) return false; if (this.screen === 'title') return 'title';
-    return this.screen === 'game' && this.session instanceof LocalSession && this.session.state.run.phase === 'hub' ? 'hub' : false;
-  }
+  /** Hauptmenü ohne offenes Fenster und ohne Koop: Nur hier darf eine neue Fassung geladen werden. */
+  get inMenu() { return this.screen === 'title' && !this.session && !this.nextWorld && !this.coop.active && !this.uiBusy(); }
   private writing: Promise<void> = Promise.resolve();
   private write(p: ProfileSave) { p.updatedAt = Date.now(); this.writing = this.store.save(p).then(() => { this.saveFailed = false; }, (e) => {
     this.dirty = true; console.error('Speichern fehlgeschlagen', e); if (this.saveFailed) return; this.saveFailed = true; // nur einmal je Störung melden
