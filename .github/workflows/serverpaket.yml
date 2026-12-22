@@ -9,8 +9,7 @@ permissions: { contents: read }
 concurrency: { group: 'serverpaket-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   bauen:
-    strategy: { fail-fast: false, matrix: { os: [macos-latest, ubuntu-latest] } }
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -21,9 +20,23 @@ jobs:
       - name: Prüfsummen für den Vergleich herauslegen
         run: tar xzf paket/eclipse-*.tar.gz -C "$RUNNER_TEMP" && cp "$RUNNER_TEMP"/eclipse-*/PRUEFSUMMEN paket/
       - uses: actions/upload-artifact@v4
-        with: { name: 'paket-${{ matrix.os }}', path: paket/, if-no-files-found: error, compression-level: 0, retention-days: 7 }
+        with: { name: 'paket-ubuntu-latest', path: paket/, if-no-files-found: error, compression-level: 0, retention-days: 7 }
+  bauen-mac:
+    # eigener Auftrag: macOS-Rechner sind oft lange nicht frei, `betrieb` soll darauf nicht warten
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run paket
+      - name: Prüfsummen für den Vergleich herauslegen
+        run: tar xzf paket/eclipse-*.tar.gz -C "$RUNNER_TEMP" && cp "$RUNNER_TEMP"/eclipse-*/PRUEFSUMMEN paket/
+      - uses: actions/upload-artifact@v4
+        with: { name: 'paket-macos-latest', path: paket/, if-no-files-found: error, compression-level: 0, retention-days: 7 }
   vergleichen:
-    needs: bauen
+    needs: [bauen, bauen-mac]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -34,7 +47,6 @@ jobs:
   betrieb:
     # das Paket auf einem frischen Linux: eigener Nutzer, systemd, Apache. Der Linux-Bau, weil macOS-Rechner oft lange nicht frei sind; `vergleichen` belegt den gleichen Inhalt.
     needs: bauen
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
