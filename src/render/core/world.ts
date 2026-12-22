@@ -8,7 +8,7 @@ export function createWorldUniforms() {
     uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null },
     uFogCol: { value: new THREE.Color() }, uFogDeep: { value: new THREE.Color() }, /** nah, fern, Bodennebel, Nässe */ uFogP: { value: new THREE.Vector4(24, 46, 0.3, 0) },
     /** eclipse, danger, arena, Wind */ uMood: { value: new THREE.Vector4(0, 0, 0, 1) }, uArena: { value: new THREE.Vector4(-1e4, -1e4, 1, 0) }, uAccent: { value: new THREE.Color() },
-    uHeroGlow: { value: new THREE.Color(0.25, 0.32, 0.5) }, uRim: { value: new THREE.Color(0.2, 0.3, 0.5) }, uMoon: { value: new THREE.Vector3(0.4, 0.8, -0.3) }, uMoonCol: { value: new THREE.Color(1, 1, 1) },
+    uHeroGlow: { value: new THREE.Color(0.25, 0.32, 0.5) }, uRim: { value: new THREE.Color(0.2, 0.3, 0.5) }, uMoon: { value: new THREE.Vector3(0.4, 0.8, -0.3) }, uMoonCol: { value: new THREE.Color(1, 1, 1) }, /** 1 = Randlinien aus dem Blickwinkel, wenn kein Kantenpass läuft (Niedrig) */ uRimInk: { value: 0 },
   };
 }
 export type WorldUniforms = ReturnType<typeof createWorldUniforms>;
@@ -32,7 +32,7 @@ vec3 worldFog(vec3 c,vec3 p){
 `;
 /** Druckbild: Licht → Tonwert → Kolorierung + Tuschelinien, Nebel als ausdünnende Linien. Farbiges Licht tönt, helles Feuerlicht hebt das Papier an. */
 export const INK_GLSL = /* glsl */`
-uniform vec3 uInk,uPaper; uniform float uLinePx,uHatch;
+uniform vec3 uInk,uPaper; uniform float uLinePx,uHatch,uRimInk;
 ${ENGRAVE_GLSL}
 vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec3 glow,vec3 wp,vec3 ep,vec3 en){
  lit+=loc; float l=dot(lit,vec3(.299,.587,.114)); vec3 tint=lit/max(max(lit.r,max(lit.g,lit.b)),.001);
@@ -83,7 +83,7 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(wNor,0.)).xyz);')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('int i = 0; i < NUM_POINT_LIGHTS', `int i = ${skip.value}; i < NUM_POINT_LIGHTS`))
       .replace('#include <opaque_fragment>', `vec3 wV=normalize(cameraPosition-vWPos); vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor);
- float rim=pow(1.-max(0.,dot(wNor,wV)),3.); lit+=uRim*rim*(.25+.75*max(0.,wNor.y*.5+.5))*1.4;
+ float rim=pow(1.-max(0.,dot(wNor,wV)),3.); ${o.ground ? '' : 'if(uRimInk>0.) inkK=max(inkK,uRimInk*.85*smoothstep(.34,.2,abs(dot(normalize(vWNor),wV))));'} lit+=uRim*rim*(.25+.75*max(0.,wNor.y*.5+.5))*1.4;
  if(glossK>.01){ vec3 hv=normalize(wV+uMoon); lit+=uMoonCol*pow(max(0.,dot(wNor,hv)),38.)*glossK*2.4+worldLight(vWPos,reflect(-wV,wNor))*glossK*.3; }
  outgoingLight=inkPrint(alb,lit,loc,toneK,inkK,hatchK,glowAdd,vWPos,vEng,normalize(vEngN));
  #include <opaque_fragment>`);

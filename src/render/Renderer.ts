@@ -31,7 +31,7 @@ class Renderer implements RenderApi {
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights }; }
   private makeFx() { return createFx({ scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.figs.get(id), shake: (x, z, p) => this.rig.shake(x, z, p), kick: (d, a) => this.rig.kick(d, a), flash: (c, s, d) => this.post?.flash(c, s, d), shock: (x, z, s) => { const p = this.worldToScreen(x, 0.5, z); this.post?.shock(p.x / innerWidth, 1 - p.y / innerHeight, s); }, hitstop: (ids, t) => { for (const i of ids) this.stops.set(i, Math.max(t, this.stops.get(i) ?? 0)); }, heightAt: (x, z) => this.env?.field.heightAt(x, z) ?? 0 }); }
-  private applyQuality() { this.post?.dispose(); this.post = this.q.postfx ? new Post(this.q.tier === 'high' ? 4 : 2) : null; if (this.env) this.post?.theme(this.env.theme); this.gl.shadowMap.enabled = this.q.shadows; this.perf.tier = this.q.tier; }
+  private applyQuality() { this.post?.dispose(); this.post = this.q.postfx ? new Post(this.q.tier === 'high' ? 4 : 2) : null; if (this.env) this.post?.theme(this.env.theme); this.gl.shadowMap.enabled = this.q.shadows; this.u.uRimInk.value = this.q.outline === 'hull' ? 1 : 0; this.perf.tier = this.q.tier; }
   /** Stufe wechseln: Lichtvorrat, Effekte, Nachbearbeitung und Umgebung neu aufsetzen, Kameralage bleibt */
   private setTier(t: Tier) {
     if (this.q.tier === t) return; this.q = qualityFor(t); this.fx.dispose(); this.lights.configure(this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize(); const m = this.map, f = this.rig.focus, x = f.x, z = f.z;
