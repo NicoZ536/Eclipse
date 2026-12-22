@@ -12,43 +12,45 @@ import { BRASS, BRONZE, CHALK, CORAL, DARK, EYES, FACETS, PETROL, TILT, crown, f
 import { add, bell, lerp, phaseEase, ribbon, shag, surge, wisps } from './bosses_a_kit';
 
 const PI = Math.PI;
-const SKIN: Paint = skin('#a5b6ae', '#7c958f'), FACE: Paint = bone('#ece9dc', '#c3cdc2', { ao: false, noise: 0.05 }), HAIR: Paint = cloth('#243243', '#4f7080', { noise: 0.3 }), HAIR2: Paint = cloth('#33475a', '#7492a0', { noise: 0.3 }), KELP: Paint = cloth('#38503f', '#7d8a5c', { noise: 0.35, stipple: true });
+const SKIN: Paint = skin('#a5b6ae', '#7c958f'), FACE: Paint = bone('#eee3c8', '#d8cbab', { ao: false, noise: 0.04, raw: true }), BLIND: Paint = cloth('#24384a', '#3b5a68', { raw: true, noise: 0.2 }), HAIR: Paint = cloth('#243243', '#4f7080', { noise: 0.3 }), HAIR2: Paint = cloth('#33475a', '#7492a0', { noise: 0.3 }), KELP: Paint = cloth('#38503f', '#7d8a5c', { noise: 0.35, stipple: true });
+/** Spiegelbild: Geister kehren Tonwerte um, darum helles Haar (durchsichtig) und mittlerer Gesichtston */
+const MIST_HAIR: Paint = cloth('#b4c4c8', '#dfe6e2', { noise: 0.2 }), MIST_FACE: Paint = bone('#a3aea6', '#7d8c8c', { ao: false, noise: 0.04, raw: true });
 const FLESH: Paint = leather('#4b6970', '#a3b3a8', { noise: 0.25 }), SHELL: Paint = bone('#d9d3c0', '#a8b8ae'), CUP: Paint = bone('#dcc2b4', '#c4a496'), HEM: Paint = cloth('#8fa79c', '#b9c2b0');
 
 /** Hüllform des Rocks: eng an der Hüfte, unten weit, nach hinten als Schleppe. v > 1 = längere Bahnen */
 const ROBE_LEN = [0.86, 0.94, 0.98, 1.12, 1.26, 1.14, 0.96, 0.9];
 const robeAt = (v: number, a: number, k = 1): V3 => { const b = 0.07 * Math.sin(Math.min(1, v) * PI) + 0.1 * v ** 3, z = Math.cos(a); return [Math.sin(a) * (lerp(0.15, 0.5, v) + b) * k, lerp(1.17, 0.02, v), z * (lerp(0.12, 0.44, v) + b) * k - 0.24 * v * v]; };
-/** Haar: schwere Strähnen, die unter dem Kranz hindurch nach hinten und zur Seite treiben */
+/** Haar: schwere Strähnen, die über Schultern und Rücken fallen und nur an den Spitzen treiben */
 const LOCKS: V3[][] = [
-  [[0.08, 1.86, -0.07], [0.26, 1.8, -0.22], [0.46, 1.86, -0.36], [0.66, 1.76, -0.46], [0.88, 1.84, -0.56]], [[-0.08, 1.86, -0.07], [-0.24, 1.76, -0.24], [-0.42, 1.8, -0.4], [-0.62, 1.68, -0.5], [-0.78, 1.72, -0.62]],
-  [[0.06, 1.8, -0.1], [0.19, 1.62, -0.32], [0.34, 1.58, -0.52], [0.44, 1.38, -0.64], [0.62, 1.32, -0.78]], [[-0.06, 1.8, -0.1], [-0.17, 1.6, -0.32], [-0.3, 1.5, -0.5], [-0.5, 1.4, -0.6], [-0.56, 1.18, -0.76]], [[0, 1.86, -0.12], [0.03, 1.7, -0.36], [-0.05, 1.6, -0.6], [0.05, 1.42, -0.76], [-0.02, 1.24, -0.98]],
+  [[0.11, 1.9, -0.05], [0.25, 1.78, -0.15], [0.31, 1.55, -0.2], [0.36, 1.3, -0.24], [0.48, 1.08, -0.3]], [[-0.11, 1.9, -0.05], [-0.23, 1.76, -0.16], [-0.31, 1.54, -0.24], [-0.38, 1.32, -0.28], [-0.4, 1.02, -0.4]],
+  [[0.06, 1.88, -0.13], [0.14, 1.67, -0.29], [0.2, 1.42, -0.34], [0.21, 1.16, -0.42], [0.31, 0.92, -0.52]], [[-0.06, 1.88, -0.13], [-0.13, 1.64, -0.29], [-0.16, 1.38, -0.36], [-0.26, 1.12, -0.42], [-0.2, 0.84, -0.56]], [[0, 1.92, -0.15], [0.02, 1.7, -0.33], [-0.03, 1.44, -0.41], [0.05, 1.14, -0.47], [-0.03, 0.8, -0.62]],
 ];
-/** Fangarme aus dem Schoß: schlängeln sich zwischen den Bahnen hervor und rollen sich ein */
-const REACH: V3[][] = [0.55, 2.2, 3.9, 5.5].map((a, i) => [0, 1, 2, 3, 4, 5].map((k): V3 => { const v = k / 5, sg = i % 2 ? 1 : -1, b = a + sg * (0.45 * Math.sin(v * 4.6) + 0.55 * v * v), r = 0.06 + (0.95 + 0.08 * (i % 3)) * v ** 1.1 - 0.22 * bell(v, 1, 0.2); return [Math.sin(b) * r, 1.0 - 1.06 * Math.sin(Math.min(1, v * 1.15) * PI * 0.5) + 0.42 * bell(v, 1, 0.2) * (0.6 + 0.2 * i), Math.cos(b) * r - 0.05]; }));
+/** Fangarme aus dem Schoß, ungleich verteilt: Winkel, Reichweite, Höhe der Spitze, Drehsinn. Sie winden sich quer unter dem Saum hinaus und rollen sich hoch ein – keiner steht wie ein Bein. */
+const REACH: V3[][] = ([[1.2, 1.0, 0.62, 1], [2.6, 0.92, 0.3, -1], [4.1, 1.08, 0.42, 1], [5.4, 0.86, 0.85, -1]] as const).map(([a, len, tip, sg]) => [0, 1, 2, 3, 4, 5, 6].map((k): V3 => { const v = k / 6, b = a + sg * 1.35 * v ** 1.6, r = 0.08 + len * Math.sin(v * 2.1) / (1 + 0.25 * v); return [Math.sin(b) * r, 0.92 - 0.76 * Math.sin(v * 1.9) + tip * v ** 2.2 * 0.8, Math.cos(b) * r - 0.05]; }));
 const STOLE: V3[] = [[0, 1.2, 0.135], [0, 0.95, 0.22], [0.01, 0.68, 0.29], [0.02, 0.4, 0.34], [0.03, 0.12, 0.35]];
 
 function rigOracle(lite: boolean): { rig: Rig; robe: string[]; tents: number } {
-  const rig = bipedRig(body({ hipW: 0.1, shW: 0.2, legU: 0.5, legL: 0.5, spine: 0.16, chest: 0.21, neckH: 0.25, neck: 0.13, head: 0.235, armU: 0.36, armL: 0.35 }));
+  const rig = bipedRig(body({ hipW: 0.1, shW: 0.2, legU: 0.5, legL: 0.5, spine: 0.16, chest: 0.21, neckH: 0.25, neck: 0.13, head: 0.3, armU: 0.36, armL: 0.35 }));
   const robe: string[] = [], tents = lite ? 2 : 4;
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI, n = 'robe' + String.fromCharCode(97 + i); rig.chain(n, 'hips', [0, 1, 2, 3, 4].map((k) => robeAt((k / 4) * ROBE_LEN[i]!, a)), { stiff: 0.06, gravity: 2, drag: 3.2, pad: 0.02, radial: [Math.sin(a), 0, Math.cos(a)], ...(i ? { side: robe[i - 1]! } : {}) }); robe.push(n); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI, n = 'robe' + String.fromCharCode(97 + i); rig.chain(n, 'hips', [0, 1, 2, 3, 4].map((k) => robeAt((k / 4) * ROBE_LEN[i]!, a)), { stiff: 0.08, gravity: 6, drag: 3.2, pad: 0.02, radial: [Math.sin(a), 0, Math.cos(a)], ...(i ? { side: robe[i - 1]! } : {}) }); robe.push(n); }
   for (let i = 0; i < tents; i++) rig.chain(`tent${i}_`, 'hips', REACH[i]!, { stiff: 0.07, gravity: 0.8, drag: 3.4, collide: false });
-  LOCKS.forEach((p, i) => rig.chain(`hair${i}_`, 'head', p, { stiff: 0.05, gravity: -0.6, drag: 4.2, collide: false }));
+  LOCKS.forEach((p, i) => rig.chain(`hair${i}_`, 'head', p, { stiff: 0.04, gravity: 5, drag: 3.4, collide: false }));
   rig.chain('stole', 'hips', STOLE, { stiff: 0.06, gravity: 3, drag: 3, collide: false });
-  for (const [S, m] of [['L', 1], ['R', -1]] as const) { const f = rig.at('fore' + S), h = rig.at('hand' + S), c: V3 = [(f[0] + h[0]) / 2, (f[1] + h[1]) / 2, 0]; rig.chain(`slv${S}`, 'fore' + S, [[c[0], c[1], -0.02], [c[0] + m * 0.03, c[1] + 0.02, -0.26], [c[0] + m * 0.03, c[1] + 0.05, -0.5], [c[0], c[1] + 0.08, -0.76]], { stiff: 0.02, gravity: 4, drag: 3, collide: false }); }
+  for (const [S, m] of [['L', 1], ['R', -1]] as const) { const f = rig.at('fore' + S), h = rig.at('hand' + S), c: V3 = [(f[0] + h[0]) / 2, (f[1] + h[1]) / 2, 0]; rig.chain(`slv${S}`, 'fore' + S, [[c[0], c[1], -0.02], [c[0] + m * 0.03, c[1] + 0.02, -0.26], [c[0] + m * 0.03, c[1] + 0.05, -0.5], [c[0], c[1] + 0.08, -0.76]], { stiff: 0.012, gravity: 24, drag: 3, collide: false }); }
   haloBones(rig); if (!lite) for (let i = 0; i < FACETS; i++) rig.bone(`x_shard${i}`, 'chest', [0, 1.5, 0]); return { rig, robe, tents };
 }
 const chainPts = (r: Rig, n: string): V3[] => { const c = r.chains.find((x) => x.name === n)!; return [...Array.from({ length: c.count }, (_, i) => r.at(n + i)), c.tip]; };
 type SkinFn = (x: number, y: number, z: number, u: number, v: number) => (string | number)[];
 const chainOf = (s: Sculpt, n: string): SkinFn => { const f = chainSkin(s.rig, [n]) as SkinFn; return (x, y, z, _u, v) => f(x, y, z, 0.5, v); };
 
-function face(s: Sculpt) {
+function face(s: Sculpt, lite: boolean) {
   const h = s.rig.at('head'), H = s.rig.body.head, cy = h[1] + H * 0.5, fn = headShape(s, { gaunt: 1, cheek: 1.3, nose: 0.9, jaw: 1.05, long: 1.12 }), nu = s.seg(22, 12), nv = s.seg(16, 9), part = s.begin({ skin: 'head', crease: 70 }), id: number[][] = [];
-  for (let j = 0; j <= nv; j++) { const row: number[] = []; for (let i = 0; i <= nu; i++) { const q = (i / nu - 0.5) * 2, u = 0.5 + 0.5 * Math.sign(q) * Math.abs(q) ** 1.35, v = Math.min(0.995, Math.max(0.005, j / nv)), x = Math.abs(u - 0.5) * 2; row.push(s.vert(fn(u, v), FACE, 'head', u, 1 - v, 1.4 - 0.4 * bell(x, 0, 0.1) * bell(v, 0.335, 0.012))); } id.push(row); }
+  for (let j = 0; j <= nv; j++) { const row: number[] = []; for (let i = 0; i <= nu; i++) { const q = (i / nu - 0.5) * 2, u = 0.5 + 0.5 * Math.sign(q) * Math.abs(q) ** 1.35, v = Math.min(0.995, Math.max(0.005, j / nv)), x = Math.abs(u - 0.5) * 2; row.push(s.vert(fn(u, v), lite ? MIST_FACE : FACE, 'head', u, 1 - v, 1.4 - 0.4 * bell(x, 0, 0.1) * bell(v, 0.335, 0.012))); } id.push(row); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(part); neck(s, SKIN, 0.85);
   s.tube([[-H * 0.08, h[1] + H * 0.185, h[2] + H * 0.4], [0, h[1] + H * 0.178, h[2] + H * 0.455], [H * 0.08, h[1] + H * 0.185, h[2] + H * 0.4]], H * 0.02, { c: '#4d5f70', noise: 0, ao: false }, { skin: 'head', seg: 4, steps: 4 });
-  hairCap(s, HAIR, { r: 1.13, front: 0.05, back: 1.2 });
-  // breite Augenbinde; eine einzige Tintenspur läuft links darunter hervor
-  s.cloth((u, v) => { const a = u * 2 * PI, f = Math.cos(a), q = 1.03 + 0.03 * Math.sin(v * 9 + a * 2); return [Math.sin(a) * 0.4 * H * q, cy + lerp(0.15, -0.06, v) * H - 0.035 * H * f, h[2] + 0.012 + (f > 0 ? 0.485 : 0.5) * f * H * q]; }, CHALK, { skin: 'head', nu: 18, nv: 3, from: [0, cy, h[2]], thick: 0.008, hatch: PI / 2, shade: (u, v) => 0.95 + 0.25 * Math.sin(v * 9 + u * 12) });
+  hairCap(s, HAIR, { r: 1.12, front: 0.02, back: 1.2 });
+  // schmale dunkle Augenbinde teilt die helle Kalkmaske; eine einzige Tintenspur läuft links darunter hervor
+  s.cloth((u, v) => { const a = u * 2 * PI, f = Math.cos(a), q = 1.03 + 0.02 * Math.sin(v * 7 + a * 2); return [Math.sin(a) * 0.4 * H * q, cy + lerp(0.135, 0.0, v) * H - 0.035 * H * f, h[2] + 0.012 + (f > 0 ? 0.485 : 0.5) * f * H * q]; }, BLIND, { skin: 'head', nu: 18, nv: 2, from: [0, cy, h[2]], thick: 0.008, hatch: PI / 2, shade: (u, v) => 1 + 0.25 * Math.sin(v * 9 + u * 12) });
   s.tube([0, 0.33, 0.66, 1].map((k): V3 => add(fn(0.5 + 0.12 * (1 - 0.2 * k), lerp(0.46, 0.2, k)), [0, 0, 0.002])), (t) => 0.01 * (1 - 0.75 * t), DARK, { skin: 'head', seg: 4, steps: 6, noOcc: true });
 }
 function bust(s: Sculpt, lite: boolean) {
@@ -69,8 +71,8 @@ function bust(s: Sculpt, lite: boolean) {
 
 function depths(s: Sculpt, names: string[], tents: number) {
   for (let i = 0; i < tents; i++) {
-    const p = REACH[i]!, sk = chainOf(s, `tent${i}_`), R = (t: number) => 0.088 * (1 - t) ** 0.75 + 0.008; s.tube(p, R, FLESH, { skin: sk, seg: 8, steps: 16, crease: 60 });
-    for (let k = 0; k < 6; k++) { const t = 0.4 + k * 0.095, c = curve(p, t), w = Math.hypot(c[0], c[2]) || 1, out: V3 = [c[0] / w, 0.25, c[2] / w]; s.ball(add(c, out, R(t) * 0.8), R(t) * 0.5, CUP, { skin: (x, y, z) => sk(x, y, z, 0.5, t), seg: 6, rows: 3, noOcc: true }); }
+    const p = REACH[i]!, sk = chainOf(s, `tent${i}_`), R = (t: number) => 0.088 * (1 - t) ** 0.75 + 0.008; s.tube(p, R, FLESH, { skin: sk, seg: 7, steps: 15, crease: 60 });
+    for (let k = 0; k < 5; k++) { const t = 0.42 + k * 0.11, c = curve(p, t), w = Math.hypot(c[0], c[2]) || 1, out: V3 = [c[0] / w, 0.25, c[2] / w]; s.ball(add(c, out, R(t) * 0.8), R(t) * 0.5, CUP, { skin: (x, y, z) => sk(x, y, z, 0.5, t), seg: 5, rows: 3, noOcc: true }); }
   }
   const closed = chainSkin(s.rig, names, true) as SkinFn, fold = (u: number, v: number) => Math.sin(u * 2 * PI * 9 + v) * 0.6 + Math.sin(u * 2 * PI * 5 + 1.3) * 0.4;
   // ein großer Petrolrock mit tief zerrissenem Saum
@@ -113,11 +115,11 @@ const CLIPS: ClipSet = { death: { o: { phased: false, dur: 1.6, hold: true, full
 
 function build(detail: number, lite: boolean): FigureModel {
   const { rig, robe, tents } = rigOracle(lite), s = new Sculpt(rig, detail);
-  depths(s, robe, tents); bust(s, lite); face(s);
-  LOCKS.forEach((p, i) => wisps(s, i % 2 ? [HAIR, HAIR2] : [HAIR2, HAIR, HAIR], p, 0.085, 3, chainOf(s, `hair${i}_`), { spread: 1.1, seg: 6, steps: 8 }));
+  depths(s, robe, tents); bust(s, lite); face(s, lite);
+  LOCKS.forEach((p, i) => wisps(s, lite ? [MIST_HAIR] : i % 2 ? [HAIR, HAIR2] : [HAIR2, HAIR, HAIR], p, 0.056, lite ? 3 : 5, chainOf(s, `hair${i}_`), { spread: 1.5, seg: 4, steps: 7 }));
   crown(s, lite); halo(s, lite); fins(s, lite); if (!lite) shards(s);
-  return { key: 'drowned_oracle', geometry: s.finish(), rig, style: 'float', height: 2.5, size: 0.95, bound: 2.8, extra: live, clips: CLIPS, wind: 2.2, dissolve: '#7cc6ff', capsules: [{ a: 0, b: 2, r: 0.11 }, { a: 2, b: 3, r: 0.11 }],
-    stance: { hipR: [0.06, 0.12, 0], spine: [0.02, 0.02, 0.03], chest: [-0.04, 0.04, 0.02], head: [0.08, -0.06, -0.06], R: [-0.7, -0.5, 0.34], L: [0.56, -0.06, 0.62] }, opts: { hover: 0.36, handR: 'up', handL: 'up' }, tip: [0, 0, 0.12] };
+  return { key: 'drowned_oracle', geometry: s.finish(), rig, style: 'float', height: 2.5, size: 0.95, bound: 2.8, extra: live, clips: CLIPS, wind: 1.2, dissolve: '#7cc6ff', capsules: [{ a: 0, b: 2, r: 0.11 }, { a: 2, b: 3, r: 0.11 }],
+    stance: { hipR: [0.06, 0.12, 0], spine: [0.02, 0.02, 0.03], chest: [-0.04, 0.04, 0.02], head: [-0.44, -0.06, -0.05], R: [-0.52, -0.42, 0.56], L: [0.56, -0.06, 0.62] }, opts: { hover: 0.36, handR: 'up', handL: 'up' }, tip: [0, 0, 0.12] };
 }
 export const drownedOracle = (_l: FigureLook, detail: number): FigureModel => build(detail, false);
 /** Spiegelbild: blasse, durchscheinende Kopie ohne Scherben, mit weniger Fangarmen */

@@ -49,7 +49,7 @@ export class StatusVisuals {
     const el = a.elite?.length ? eliteColor(a.elite[Math.floor(t * 0.5) % a.elite.length]!) : null; const flick = rim?.[0] === '#cfd8ff' ? (Math.sin(t * 47) > 0.2 ? 1 : 0.3) : 1;
     const L = u.uLine.value, line = rim ? this.c.set(rim[0]) : el ? this.c.set(el) : this.base; // Umriss wechselt von Tusche zur Bedeutungsfarbe
     if (line) { const q = L.w < 0.05 ? 1 : Math.min(1, dt * 9); L.x += (line.r - L.x) * q; L.y += (line.g - L.y) * q; L.z += (line.b - L.z) * q; } L.w = damp(L.w, line ? flick : 0, 12, dt);
-    u.uLineW.value = damp(u.uLineW.value, rim ? rim[1] : el ? 1.9 + 0.3 * Math.sin(t * 3.2) : this.base ? 1.4 : 1, 10, dt);
+    u.uLineW.value = damp(u.uLineW.value, rim ? rim[1] : el ? 1.9 + 0.3 * Math.sin(t * 3.2) : this.base ? 1.05 : 1, 10, dt);
     const alive = a.dead ? 0 : 1; this.overlay('flame', burn * alive, '#ff6a1c', dt, t); this.overlay('shield', a.shield > 0 ? alive * 0.9 : 0, '#6fb4ff', dt, t); this.overlay('ice', ice * alive, '#a8e4ff', dt, t);
   }
   dispose() { for (const o of this.overlays.values()) (o.m.material as THREE.Material).dispose(); this.overlays.clear(); }

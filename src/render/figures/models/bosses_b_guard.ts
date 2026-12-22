@@ -10,7 +10,7 @@ import { BRASS, DARK, EDGE, EMBER, FIRE, HORN, KEEN, STEEL, VOID, brokenHelm, ru
 
 /** matte Kanten der unteren Rüstung, damit die Schultern vorn bleiben */
 const DULL = metal('#66738f', '#4b5672', { raw: true, noise: 0.25 });
-const SHADOW: Paint = { c: '#3d3664', c2: '#2a2448', raw: true, noise: 0.35 }, CLOTH = cloth('#575c88', '#34345a', { raw: true }), FUR = cloth('#5d566c', '#8d8494', { raw: true, stipple: true }), TIPS = cloth('#7d7484', '#cbc1b8', { raw: true, stipple: true }), WING: Paint = { c: '#433a74', c2: '#251f42', raw: true, noise: 0.3 };
+const SHADOW: Paint = { c: '#3d3664', c2: '#2a2448', raw: true, noise: 0.35 }, CLOTH = cloth('#676c98', '#464877', { raw: true }), FUR = cloth('#5d566c', '#8d8494', { raw: true, stipple: true }), TIPS = cloth('#7d7484', '#cbc1b8', { raw: true, stipple: true }), WING: Paint = { c: '#8679b4', c2: '#574c8c', raw: true, noise: 0.3 }, QUILL: Paint = { c: '#c9c0dc', c2: '#8f84b8', raw: true, noise: 0.15 };
 
 export function fallenGuardian(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.5, legL: 0.48, ankle: 0.1, hipW: 0.135, spine: 0.17, chest: 0.24, neckH: 0.27, neck: 0.075, shH: 0.23, shW: 0.335, armU: 0.36, armL: 0.33, head: 0.235, foot: 0.21 }));
@@ -79,8 +79,20 @@ export function fallenGuardian(detail: number): FigureModel {
   // ---- ab Phase 2: Panzersplitter schweben um die Schultern
   bits.forEach((p, i) => { const n = 'x_split' + i, r = 0.1 + 0.05 * hash(i + 2); s.at(p, [hash(i) * 2, hash(i + 5) * 6, hash(i + 9) * 2], 1, () => { const f: Fn = (u, v) => { const x = (u - 0.5) * 2, y = (v - 0.5) * 2; return [x * r * (1 - 0.45 * hash(i) * y), y * r * 1.5, 0.04 - 0.05 * x * x]; }; relic(s, f, i % 3 ? STEEL : DARK, { skin: n, from: [0, 0, -0.2], nu: 3, nv: 3, edge: EDGE, trim: KEEN, trimW: 0.16, sides: i % 2 ? ['v0'] : ['u0'], thick: 0.022, inner: true, cut: { v1: jag(i * 7, 0.45, 3), u1: jag(i * 5 + 1, 0.4, 3) } }); if (i % 2) s.crack(f, [[0.2, 0.2], [0.5, 0.45], [0.45, 0.8]], 0.016, EMBER, { skin: n, from: [0, 0, -0.2], lift: 0.026 }); }); });
   // ---- Phase 3: zerbrochener schwarzer Sonnenring und Schattenflügel
-  eclipseRing(s, rig.at('x_ring'), 0.52, { skin: 'x_ring', body: { c: '#241d3a', raw: true, metal: 0.4 }, rays: [{ c: '#2e2549', raw: true, metal: 0.5 }, { c: '#2e2549', raw: true, metal: 0.5 }], arcs: [[0.25, 2.3], [2.6, 4.35], [4.65, 6.1]], w: 0.085, ray: 0.3, n: 26, seam: FIRE });
-  wing.forEach((_, j) => { const i = j % 5, m = j < 5 ? 1 : -1, n = `x_wing${i}${m > 0 ? 'L' : 'R'}`, o = rig.at(n), a = 0.98 - i * 0.4, l = [1.05, 1.3, 1.22, 0.98, 0.7][i]!; s.cloth((u, v) => { const w = (0.05 + 0.15 * Math.sin(Math.min(1, v * 1.2) * PI * 0.74)) * (1 - v ** 3), d = v * l, b = a - v * v * 0.6; return [o[0] + m * (Math.cos(b) * d - Math.sin(b) * (u - 0.5) * 2 * w), o[1] + Math.sin(a) * d - v * v * l * 0.32 + Math.cos(b) * (u - 0.5) * 2 * w, o[2] - d * 0.36 - 0.06 * Math.sin(u * PI) - i * 0.02]; }, WING, { skin: n, nu: 4, nv: 8, side: m > 0 ? -1 : 1, wear: 0.14, thick: 0.012, shade: (u, v) => 0.75 + 0.5 * Math.abs(Math.sin(v * 9 + u)) }); });
+  eclipseRing(s, rig.at('x_ring'), 0.52, { skin: 'x_ring', body: metal('#66769a', '#4a5878', { raw: true, metal: 0.45, noise: 0.25 }), rays: [KEEN, STEEL], arcs: [[0.25, 2.3], [2.6, 4.35], [4.65, 6.1]], w: 0.085, ray: 0.3, n: 26, seam: FIRE });
+  wing.forEach((_, j) => {
+    const i = j % 5, m = j < 5 ? 1 : -1, n = `x_wing${i}${m > 0 ? 'L' : 'R'}`, o = rig.at(n), a = 0.98 - i * 0.4, l = [1.05, 1.3, 1.22, 0.98, 0.7][i]!;
+    // Mittellinie der Feder, x quer dazu; die Fahne ist beidseits bis zum Kiel eingerissen
+    const vane = (v: number, x: number, h = 0): V3 => { const d = v * l, b = a - v * v * 0.6; return [o[0] + m * (Math.cos(b) * d - Math.sin(b) * x), o[1] + Math.sin(a) * d - v * v * l * 0.32 + Math.cos(b) * x, o[2] - d * 0.36 - i * 0.02 - h]; };
+    const part = s.begin({ skin: n, crease: 20, noOcc: true }), N = 9, wide = (v: number) => (0.05 + 0.16 * Math.sin(Math.min(1, v * 1.2) * PI * 0.74)) * (1 - v ** 4);
+    for (const sd of [1, -1]) for (let k = 0; k < N; k++) { // Äste: jeder steht am Ende über den nächsten hinaus, einzelne sind ausgerissen
+      const v0 = k / N, v1 = (k + 1) / N, torn = hash(j * 11 + k * 3 + sd) > 0.78 ? 0.45 : 1, w0 = sd * wide(v0) * 0.66 * torn, w1 = sd * wide(v1 * 0.98) * (0.9 + 0.3 * hash(j + k * 7 + sd)) * torn, tip = Math.min(1.04, v1 + 0.045);
+      const P = [vane(v0, 0, 0.05), vane(v1, 0, 0.05), vane(tip, w1), vane(v0, w0)];
+      for (const back of [true, false]) { const sh = (back ? 1.12 : 0.95) * (0.9 + 0.2 * hash(j * 5 + k * 13)), q = P.map((p, c) => s.vert([p[0], p[1], p[2] + (back ? 0 : 0.012)], WING, n, c > 1 ? 1 : 0, c === 1 || c === 2 ? v1 : v0, sh, [c > 1 ? Math.abs(w1) : 0, (c === 1 || c === 2 ? v1 : v0) * l, 0.75])) as [number, number, number, number]; if ((sd * m > 0) === back) s.quad(q[0], q[3], q[2], q[1]); else s.quad(...q); }
+    }
+    s.end(part);
+    for (const h of [0.062, -0.016]) s.horn([vane(0, 0, h), vane(0.35, 0, h), vane(0.7, 0, h), vane(1.03, 0, h * 0.4)], 0.02, QUILL, { skin: n, seg: 3, steps: 4, taper: 1.5, noOcc: true }); // heller Kiel auf beiden Seiten
+  });
 
   const chest = rig.id('chest'), extra = (c: ExtraCtx) => {
     const p = phases(c), S = c.S, t = c.t, hot = c.clip === 'channel' || c.clip === 'castGround' || c.clip === 'roar' || c.clip === 'shout' ? 1 : 0, sw = swell(t, 1.3), dead = c.clip === 'death' ? Math.max(0, 1 - c.u * 1.3) : 1;

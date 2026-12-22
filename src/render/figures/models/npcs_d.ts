@@ -1,4 +1,5 @@
-/** Unterwegs: der Wanderhändler und das verlorene Pilgerkind. */
+/** Unterwegs: der Wanderhändler und die verlorene Pilgerseele. */
+import { Euler } from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, noise3, type Ring } from '../core/sculpt';
 import { boot, cloth, fist, glow, hairCap, leather, metal, torso } from '../parts/body';
@@ -50,27 +51,34 @@ const merchant: Builder = (_l, detail) => {
     ...poised({ hip: [0, -0.07, -0.06], hipR: [0.1, -0.05, 0], spine: [0.2, 0, 0.02], chest: [0.14, 0.03, 0.03], head: [-0.36, 0.04, 0.05], R: [-0.36, -0.3, 0.62], dR: [-0.06, 0.93, -0.34], L: [0.0, -0.4, 0.4], dL: [-0.5, 0.6, 0.3], fR: [-0.03, 0, -0.02], fL: [0.03, 0, 0.12] }, { L: [0.3, -0.2, 0.62], dL: [0.2, 0.6, 0.8], spine: [0.28, 0.06, 0.02], head: [-0.42, -0.04, -0.06] }, 2.8, { L: [0.16, -0.3, 0.6], head: [-0.26, -0.04, -0.08] }) };
 };
 
-/** Verlorene Seele: Pilgerkind mit Zipfelkapuze, gesenktem Kopf, Sternlaterne und Stoffpuppe; läuft unten in Dunst aus. */
+/** Verlorene Seele: hagerer junger Pilger, das Haupt gesenkt, Tränenspuren auf der Maske. Trägt eine erloschene Laterne vor sich her, an der anderen Hand hängt schlaff eine zerrissene Puppe; der lange Saum zerfasert zu Dunst. */
 const lostSoul: Builder = (_l, detail) => {
-  const rig = bipedRig(body({ shW: 0.13, hipW: 0.072, spine: 0.1, chest: 0.12, neckH: 0.165, neck: 0.045, shH: 0.135, head: 0.25, armU: 0.185, armL: 0.17, legU: 0.27, legL: 0.26, ankle: 0.07, foot: 0.11 })), h = rig.body.hipH, n = rig.at('neck'), c = rig.at('head'), H = rig.body.head;
-  const robe = { y0: h + 0.08, y1: 0.02, r0: [0.1, 0.09] as [number, number], r1: [0.2, 0.22] as [number, number], n: 7, segs: 3 }, rc = skirtChains(rig, { ...robe, gravity: 1.5, stiff: 0.05, drag: 3 }), mist = { y0: h + 0.1, y1: 0.05, w0: 0.08, w1: 0.12, z0: -0.1, z1: -0.42 }, mc = capeChains(rig, { ...mist, name: 'mist', parent: 'hips', cols: 2, segs: 4, gravity: 0.6 });
-  rig.bone('x_star', 'wpnR', add(rig.at('wpnR'), [0, -0.19, 0]));
-  const s = new Sculpt(rig, detail), light = glow('#ffe6b0', 0.95), core = trunk(s, {});
-  // Gesicht zuerst: es verdeckt Kapuzenfutter und Hinterkopf
-  ghostMask(s, [c[0], c[1] + H * 0.42, c[2] + H * 0.06], PALE, { w: H * 0.37, h: H * 0.47, d: H * 0.4, jaw: 0.52, cheek: 0.07, nu: 14, nv: 14, holes: [{ x: -0.36, y: -0.02, rx: 0.17, ry: 0.13, rot: 0.35 }, { x: 0.36, y: -0.02, rx: 0.17, ry: 0.13, rot: -0.35 }, { x: 0, y: -0.62, rx: 0.13, ry: 0.07 }] });
-  s.both(() => s.tube([[H * 0.14, c[1] + H * 0.36, c[2] + H * 0.46], [H * 0.155, c[1] + H * 0.24, c[2] + H * 0.44], [H * 0.14, c[1] + H * 0.13, c[2] + H * 0.4]], (t) => 0.004 + 0.007 * t, light, { skin: 'head', seg: 5, steps: 3, noOcc: true }));
-  hood(s, VEIL, { r: 1.04, peak: 0.55, brim: 0.0, face: null, collar: false, edge: EDGE });
+  const rig = bipedRig(body({ shW: 0.135, hipW: 0.074, spine: 0.12, chest: 0.14, neckH: 0.18, neck: 0.06, shH: 0.15, head: 0.215, armU: 0.225, armL: 0.21, legU: 0.33, legL: 0.32, ankle: 0.07, foot: 0.11 })), h = rig.body.hipH, n = rig.at('neck'), c = rig.at('head'), H = rig.body.head;
+  const robe = { y0: h + 0.08, y1: -0.08, r0: [0.1, 0.09] as [number, number], r1: [0.21, 0.23] as [number, number], n: 7, segs: 3 }, rc = skirtChains(rig, { ...robe, gravity: 1.5, stiff: 0.05, drag: 3 }), mist = { y0: h + 0.12, y1: -0.04, w0: 0.09, w1: 0.17, z0: -0.1, z1: -0.62 }, mc = capeChains(rig, { ...mist, name: 'mist', parent: 'hips', cols: 2, segs: 4, gravity: 0.6 });
+  const hook = add(rig.at('wpnR'), [0, -0.09, 0]); rig.bone('x_lamp', 'wpnR', hook);
+  const s = new Sculpt(rig, detail), tear = glow('#ffe6b0', 0.95), core = trunk(s, {}), hollow = { c: '#f4f0e6', raw: true, noise: 0, ao: false }, rag = { ...EDGE, c: '#6a6870' };
+  // Schmale Totenmaske mit gesenkten Augen; sie verdeckt Kapuzenfutter und Hinterkopf
+  ghostMask(s, [c[0], c[1] + H * 0.4, c[2] + H * 0.06], PALE, { w: H * 0.36, h: H * 0.52, d: H * 0.4, jaw: 0.4, cheek: 0.1, gaunt: 0.1, nu: 14, nv: 14, holes: [{ x: -0.37, y: 0.0, rx: 0.2, ry: 0.105, rot: 0.42 }, { x: 0.37, y: 0.0, rx: 0.2, ry: 0.105, rot: -0.42 }] });
+  s.both((g) => s.tube([[H * 0.14, c[1] + H * 0.34, c[2] + H * 0.46], [H * 0.155, c[1] + H * 0.2, c[2] + H * 0.44], [H * 0.13, c[1] + H * (g > 0 ? 0.0 : 0.1), c[2] + H * 0.4]], (t) => 0.003 + 0.006 * t, tear, { skin: 'head', seg: 5, steps: 3, noOcc: true, line: false }));
+  hood(s, VEIL, { r: 1.0, peak: 0.5, brim: -0.06, face: null, collar: false, edge: EDGE });
   s.loft([0, 0.25, 0.55, 0.8, 1.05].map((t): Ring => ({ p: core(0, t), r: 0.03 })), VEIL, { skin: ['hips', 'chest'], seg: 4, line: false, noOcc: true });
-  s.both(() => { sleeve(s, VEIL, { r0: 0.056, r1: 0.052, bell: 0.13, cuff: EDGE, cuffLen: 0.02 }); fist(s, PALE, { size: 0.62 }); });
-  skirt(s, rc, VEIL, { ...robe, folds: 1.3, foldN: 6, nu: 20, nv: 7, wear: 0.4, bulge: 0.12 }); cape(s, mc, VEIL, { ...mist, folds: 1.2, wear: 0.5, nu: 8, nv: 8 });
-  cowl(s, VEIL, { w: 1.6, drop: 0.24, h: 0.05, edge: EDGE });
-  // Pilgermuschel
-  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42; s.horn([[0, n[1] - 0.13, 0.15], [Math.sin(a) * 0.03, n[1] - 0.1 + Math.cos(a) * 0.012, 0.16], [Math.sin(a) * 0.052, n[1] - 0.1 + Math.cos(a) * 0.05, 0.15]], 0.013, PALE, { skin: 'chest', seg: 4, steps: 3, flat: 0.6, taper: 4, noOcc: true }); }
-  // Sternlaterne an der Schnur, Puppe im Arm
-  const p = rig.at('x_star'); s.tube([rig.at('wpnR'), p], 0.005, EDGE, { skin: ['wpnR', 'x_star'], seg: 4, steps: 2, noOcc: true }); s.at(p, [0, 0, 0], 1.25, () => { s.gem([0, 0, 0], 0.03, 0.045, light, { skin: 'x_star', seg: 5, noOcc: true }); for (let i = 0; i < 5; i++) { const a = (i / 5) * 2 * PI; s.horn([[Math.sin(a) * 0.022, Math.cos(a) * 0.022, 0], [Math.sin(a) * 0.08, Math.cos(a) * 0.08, 0]], 0.02, light, { skin: 'x_star', seg: 4, steps: 2, taper: 1, noOcc: true }); } });
-  s.held('L', (k) => s.at([0.0, -0.02, 0.04], [0.2, -0.3, -0.4], 1.25, () => { s.ball([0, 0.09, 0], [0.046, 0.048, 0.04], PALE, { skin: k, seg: 7, rows: 4, noOcc: true }); s.loft([{ p: [0, 0.05, 0], r: 0.018 }, { p: [0, 0.0, 0], r: [0.034, 0.028] }, { p: [0, -0.09, 0], r: [0.052, 0.04] }], EDGE, { skin: k, seg: 7, caps: true, flat: true, noOcc: true }); for (const g of [1, -1]) { s.horn([[g * 0.02, 0.12, 0], [g * 0.04, 0.17, 0], [g * 0.05, 0.215, -0.01]], 0.02, PALE, { skin: k, seg: 5, steps: 3, noOcc: true, taper: 2.4 }); s.tube([[g * 0.02, 0.03, 0], [g * 0.055, 0.0, 0.01], [g * 0.07, -0.05, 0]], 0.012, PALE, { skin: k, seg: 5, steps: 3, noOcc: true }); } }));
-  const st = rig.id('x_star');
-  return { key: 'npc_lost_soul', geometry: s.finish(), rig, style: 'float', height: 1.35, ghost: true, spirit: '#94c2c8', rim: '#2b5866', tip: [0, 0, 0.1], opts: { hover: 0.16, handL: 'up' }, wind: 1.6, extra: ({ S, t }) => { S.s[st] = 1 + 0.12 * Math.sin(t * 2.2); },
-    ...poised({ hip: [0, 0, 0], hipR: [0.02, 0, 0], spine: [0.08, 0, 0], chest: [0.06, 0.05, 0], head: [0.1, 0.14, 0.1], R: [-0.5, -0.4, 0.52], dR: [0.1, 0.2, 1], L: [-0.24, -0.5, 0.46], dL: [0, 0, 1] }, { L: [-0.02, -0.2, 0.8], head: [-0.16, 0.04, -0.06], spine: [0.14, 0, 0] }, 3.6, { L: [-0.06, -0.28, 0.76], head: [-0.06, 0.04, 0.08] }) };
+  s.both(() => { sleeve(s, VEIL, { r0: 0.056, r1: 0.05, bell: 0.17, cuff: EDGE, cuffLen: 0.02 }); fist(s, PALE, { size: 0.68 }); });
+  // Gewand: tiefe Falten, langer zerfetzter Saum, dahinter ein Schleppen aus Dunst
+  skirt(s, rc, VEIL, { ...robe, folds: 1.5, foldN: 5, nu: 26, nv: 7, wear: 0.62, bulge: 0.02 }); cape(s, mc, VEIL, { ...mist, folds: 1.3, wear: 0.65, nu: 10, nv: 8 });
+  cowl(s, VEIL, { w: 1.5, drop: 0.3, h: 0.05, edge: EDGE });
+  // Schwarze Sonne auf der Brust: dunkle Scheibe, ungleiche Strahlen
+  s.at([0.012, n[1] - 0.13, 0.192], [PI / 2 - 0.3, 0, 0], 1.05, () => { lathe(s, [0, 0, 0], [[0.034, -0.004], [0.034, 0.006]], hollow, 'chest', { seg: 10 }); for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI, l = i % 2 ? 0.054 : 0.07; s.horn([[Math.sin(a) * 0.034, 0, Math.cos(a) * 0.034], [Math.sin(a) * l, 0, Math.cos(a) * l]], 0.0095, PALE, { skin: 'chest', seg: 4, steps: 1, taper: 1, noOcc: true, line: false }); } });
+  // Erloschene Laterne an kurzer Kette: leeres Glas, nur am Docht ein letzter Funke
+  s.tube([rig.at('wpnR'), hook], 0.006, EDGE, { skin: ['wpnR', 'x_lamp'], seg: 4, steps: 2, noOcc: true }); lantern(s, hook, 1.6, PALE, hollow, 'x_lamp'); s.gem(add(hook, [0, -0.19, 0.066]), 0.014, 0.022, tear, { skin: 'x_lamp', noOcc: true, line: false });
+  // Puppe: hängt am Arm, Kopf vornüber, ein Schlappohr, ein Bein fehlt
+  s.held('L', (k) => s.at([0, -0.01, 0.03], [0.1, -0.35, 0.12], 1.3, () => {
+    s.tube([[0, 0.01, 0], [0.008, -0.05, 0], [0.026, -0.085, 0]], 0.0115, rag, { skin: k, seg: 5, steps: 3, noOcc: true }); s.ball([0.062, -0.082, 0.022], [0.034, 0.038, 0.032], PALE, { skin: k, seg: 7, rows: 4, noOcc: true });
+    s.horn([[0.08, -0.06, 0.012], [0.112, -0.078, 0.016], [0.118, -0.15, 0.02]], 0.0155, PALE, { skin: k, seg: 5, steps: 4, noOcc: true, taper: 1.8 });
+    s.loft([{ p: [0.036, -0.085, 0], r: 0.016 }, { p: [0.034, -0.13, 0], r: [0.027, 0.021] }, { p: [0.03, -0.2, 0], r: [0.034, 0.026] }], rag, { skin: k, seg: 7, caps: true, flat: true, noOcc: true });
+    s.tube([[0.044, -0.195, 0], [0.05, -0.245, 0.006], [0.046, -0.29, 0]], 0.012, rag, { skin: k, seg: 5, steps: 3, noOcc: true }); s.tube([[0.052, -0.1, 0], [0.07, -0.15, 0.006], [0.068, -0.185, 0.01]], 0.01, rag, { skin: k, seg: 5, steps: 3, noOcc: true }); }));
+  const lamp = rig.id('x_lamp');
+  return { key: 'npc_lost_soul', geometry: s.finish(), rig, style: 'float', height: 1.5, ghost: true, spirit: '#94c2c8', rim: '#2b5866', tip: [0, 0, 0.1], opts: { hover: 0.2, handL: 'up' }, wind: 1.5, extra: ({ S, t }) => { S.q[lamp]!.setFromEuler(SWAY.set(0.09 * Math.sin(t * 1.3), 0.5, 0.11 * Math.sin(t * 0.9 + 1))); },
+    ...poised({ hip: [0, 0, 0], hipR: [0.02, 0, 0], spine: [0.06, 0, 0], chest: [0.05, 0.04, 0], head: [0.05, 0.08, 0.07], R: [-0.5, -0.2, 0.72], dR: [0.1, 0.2, 1], L: [0.22, -0.84, 0.2], dL: [0, 0, 1] }, { R: [-0.2, -0.04, 0.86], head: [-0.1, 0.02, -0.04], spine: [0.06, 0, 0] }, 4.4, { R: [-0.24, -0.12, 0.84], head: [0.06, 0.02, 0.04] }) };
 };
+const SWAY = new Euler();
 export const WANDERERS: Record<string, Builder> = { npc_merchant: merchant, npc_lost_soul: lostSoul };

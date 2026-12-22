@@ -1,4 +1,4 @@
-/** Ausrüstung des Schattenläufers: Schnabelkapuze, Maske, Schalwickel, Krähenschulter, Wurfmesser und Klingen. */
+/** Ausrüstung des Schattenläufers: Zipfelkapuze, Maske, Schalwickel, Krähenschulter, Wurfmesser und Klingen. */
 import type { V3 } from '../core/rig';
 import { type Paint, type Sculpt, type Skin } from '../core/sculpt';
 import { armFrame, glow, metal } from '../parts/body';
@@ -13,29 +13,34 @@ export const dark = (c: string, c2?: string, o: Partial<Paint> = {}): Paint => (
 export const goldTrim = (t: number): Paint => (t ? metal(GOLD[t]!, undefined, { metal: 0.7 }) : dark('#6a6272'));
 const grip = dark('#3a3246', '#51475f');
 
-/** Kapuze: Ringe laufen von der hinteren Spitze zur Öffnung (v = 1 vorn), Schnabel über der Stirn, Mittelnaht. */
-export function shadeHood(s: Sculpt, p: Paint, o: { edge: Paint; seam: Paint; beak?: number }) {
-  const H = s.rig.body.head, c = s.rig.at('head'), cy = c[1] + H * 0.44, bk = o.beak ?? 1;
+/**
+ * Kapuze: Ringe laufen von der hinteren Spitze zur Öffnung (v = 1 vorn). Runder Schädel, dahinter ein langer Zipfel, der in den Nacken fällt;
+ * die Öffnung weicht oben zurück, damit die Kamera von schräg oben das Gesicht sieht.
+ */
+export function shadeHood(s: Sculpt, p: Paint, o: { edge: Paint; seam: Paint }) {
+  const H = s.rig.body.head, c = s.rig.at('head'), cy = c[1] + H * 0.44;
   // Stationen: z, Höhe der Achse, halbe Breite, oben, unten
-  const st: [number, number, number, number, number][] = [[-1.5, -0.06, 0.04, 0.04, 0.04], [-1.0, 0.2, 0.2, 0.24, 0.3], [-0.52, 0.17, 0.43, 0.54, 0.6], [-0.1, 0.02, 0.54, 0.72, 0.66], [0.26, 0, 0.52, 0.72, 0.66], [0.52, 0, 0.45, 0.66, 0.62]];
+  const st: [number, number, number, number, number][] = [[-1.5, -0.5, 0.03, 0.03, 0.03], [-0.84, 0.02, 0.15, 0.15, 0.16], [-0.6, 0.08, 0.46, 0.54, 0.54], [-0.2, 0.03, 0.63, 0.76, 0.66], [0.16, 0, 0.61, 0.78, 0.68], [0.44, 0, 0.53, 0.75, 0.7]];
   const at = (v: number) => { const f = Math.min(4.999, v * 5), i = Math.floor(f), k = f - i, e = k * k * (3 - 2 * k) * 0.5 + k * 0.5; return st[i]!.map((x, j) => lerp(x, st[i + 1]![j]!, e)); };
-  const fn = (g: number, dz = 0) => (u: number, v: number): V3 => {
-    const a = (u - 0.5) * 2 * PI, [z, yc, rx, up, dn] = at(v) as [number, number, number, number, number], ca = Math.cos(a), top = Math.max(0, ca), fr = v ** 5, peak = Math.exp(-((a / 0.42) ** 2));
-    return [Math.sin(a) * rx * H * g * (1 - 0.14 * top * top) - 0.52 * H * (1 - Math.min(1, v * 1.7)) ** 2, cy + (yc + ca * (ca > 0 ? up : dn) + 0.07 * peak * (0.3 + 0.7 * v)) * H * g - peak * fr * 0.16 * H * bk, c[2] + (z + fr * (0.34 * bk * Math.exp(-((a / 0.75) ** 2)) - 0.2 * Math.max(0, -ca) - 0.04)) * H + dz];
+  const fn = (g: number) => (u: number, v: number): V3 => {
+    const a = (u - 0.5) * 2 * PI, [z, yc, rx, up, dn] = at(v) as [number, number, number, number, number], ca = Math.cos(a), top = Math.max(0, ca), fr = v ** 5, peak = Math.exp(-((a / 0.4) ** 2));
+    return [Math.sin(a) * rx * H * g * (1 - 0.14 * top * top) - 0.5 * H * (1 - Math.min(1, v * 3.4)) ** 2, cy + (yc + ca * (ca > 0 ? up : dn) + 0.07 * peak * (0.3 + 0.7 * v)) * H * g, c[2] + (z + fr * (0.1 * peak - 0.13 * top - 0.05 * Math.max(0, -ca))) * H];
   };
-  const fold = (u: number, v: number) => Math.sin((u - 0.5) * 38 + v * 2) * (1 - v * 0.75) * 0.34 + Math.sin(Math.abs(u - 0.5) * 20 + v * 6) * 0.16 - 0.45 * Math.exp(-(((v - 0.83) / 0.05) ** 2));
+  // Knoten: bindet den Zipfel ab, damit der runde Hinterkopf für sich steht
+  { const k = at(0.2), q = fn(1)(0.5, 0.2), y = cy + k[1]! * H; s.loft([[0.05, 0.13], [0.02, 0.2], [-0.08, 0.2], [-0.11, 0.13]].map(([z, e]) => ({ p: [q[0], y, c[2] + (k[0]! + z!) * H] as V3, r: e! * H })), o.edge, { skin: 'head', seg: 8, crease: 40, caps: true }); }
+  const fold = (u: number, v: number) => Math.sin((u - 0.5) * 38 + v * 2) * (1 - v * 0.75) * 0.3 + Math.sin(Math.abs(u - 0.5) * 20 + v * 6) * 0.14 - 0.4 * Math.exp(-(((v - 0.83) / 0.05) ** 2));
   s.cloth(fn(1), p, { skin: 'head', nu: 20, nv: 10, from: [0, cy, c[2]], hem: o.edge, hemW: 0.085, thick: 0.016, crease: 62, hatch: 1.25, shade: (u, v) => 1.04 + fold(u, v) });
-  // Scheitelband von der Spitze bis zum Schnabel
+  // Scheitelband vom Zipfel bis zur Stirn
   const rim = fn(1.012); s.cloth((u, v) => { const q = rim(0.5 + (u - 0.5) * lerp(0.13, 0.075, v), 0.1 + v * 0.8); return [q[0], q[1] + 0.004, q[2]]; }, o.seam, { skin: 'head', nu: 3, nv: 9, from: [0, cy, c[2]], thick: 0.004, crease: 60, hatch: 1.4, shade: (_u, v) => 1 + 0.22 * Math.sin(v * 40) });
   // Innenfutter und Schattengesicht
-  s.loft([{ p: [0, cy - 0.5 * H, c[2] - 0.02], r: [0.2 * H, 0.2 * H] }, { p: [0, cy - 0.3 * H, c[2] + 0.02], r: [0.33 * H, 0.33 * H] }, { p: [0, cy + 0.05 * H, c[2] + 0.02], r: [0.42 * H, 0.36 * H] }, { p: [0, cy + 0.42 * H, c[2] + 0.015], r: [0.32 * H, 0.32 * H] }, { p: [0, cy + 0.56 * H, c[2]], r: 0.05 * H }], VOID, { skin: 'head', seg: 12, flat: true, noOcc: true, crease: 80, line: false });
+  s.loft([{ p: [0, cy - 0.5 * H, c[2] - 0.02], r: [0.2 * H, 0.2 * H] }, { p: [0, cy - 0.3 * H, c[2] + 0.02], r: [0.35 * H, 0.33 * H] }, { p: [0, cy + 0.05 * H, c[2] + 0.02], r: [0.46 * H, 0.36 * H] }, { p: [0, cy + 0.42 * H, c[2] + 0.015], r: [0.38 * H, 0.32 * H] }, { p: [0, cy + 0.6 * H, c[2]], r: 0.05 * H }], VOID, { skin: 'head', seg: 12, flat: true, noOcc: true, crease: 80, line: false });
 }
-/** Halbmaske über Nase und Kinn mit Atemschlitzen, darüber schräge Augen. */
+/** Halbmaske über Nase und Kinn mit Atemschlitzen, darüber große schräge Augen: der Lesepunkt der Figur auf Spielgröße. */
 export function shadeMask(s: Sculpt, p: Paint, o: { trim: Paint; eyes: Paint; slits?: Paint }) {
   const H = s.rig.body.head, c = s.rig.at('head'), cy = c[1] + H * 0.44, z0 = c[2] + 0.02;
-  const f = (u: number, v: number): V3 => { const a = lerp(-1.15, 1.15, u), pt = Math.exp(-((a / 0.3) ** 2)), y = lerp(0.0 + 0.1 * pt - 0.05 * Math.abs(a), -0.44 - 0.08 * pt, v), r = 0.4 - 0.11 * v * v; return [Math.sin(a) * r * H * 0.98, cy + y * H, z0 + (Math.cos(a) * r * 0.94 + pt * 0.09 * (1 - v * 0.5)) * H]; };
+  const f = (u: number, v: number): V3 => { const a = lerp(-1.15, 1.15, u), pt = Math.exp(-((a / 0.3) ** 2)), y = lerp(-0.02 + 0.1 * pt - 0.05 * Math.abs(a), -0.46 - 0.08 * pt, v), r = 0.43 - 0.12 * v * v; return [Math.sin(a) * r * H * 0.98, cy + y * H, z0 + (Math.cos(a) * r * 0.94 + pt * 0.09 * (1 - v * 0.5)) * H]; };
   s.plate(f, p, { skin: 'head', trimPaint: o.trim, nu: 8, nv: 3, trim: 0.09, from: [0, cy, z0], thick: 0.006, raise: 0.004, hatch: 0.6 });
-  s.both(() => { s.tube([[0.07 * H, cy + 0.12 * H, z0 + 0.4 * H], [0.18 * H, cy + 0.145 * H, z0 + 0.375 * H], [0.31 * H, cy + 0.22 * H, z0 + 0.28 * H]], (t) => H * 0.05 * (1 - t * 0.7), o.eyes, { skin: 'head', seg: 5, steps: 4, noOcc: true, flat: 0.8, line: false } as never);
+  s.both(() => { s.tube([[0.07 * H, cy + 0.12 * H, z0 + 0.41 * H], [0.2 * H, cy + 0.16 * H, z0 + 0.39 * H], [0.37 * H, cy + 0.29 * H, z0 + 0.27 * H]], (t) => H * 0.092 * (1 - t) ** 0.6 * (0.55 + 0.45 * Math.min(1, t * 4)) + 0.001, o.eyes, { skin: 'head', seg: 6, steps: 5, noOcc: true, flat: 0.8, line: false } as never);
     for (let i = 0; i < 3; i++) { const u = 0.62 + i * 0.075; s.crack(f, [[u, 0.42], [u + 0.015, 0.6], [u + 0.01, 0.78]], 0.006, o.slits ?? VOID, { skin: 'head', from: [0, cy, z0], lift: 0.0085 }); } });
 }
 /** Schalwickel: schräge, übereinanderliegende Lagen um Hals und Schultern. */
