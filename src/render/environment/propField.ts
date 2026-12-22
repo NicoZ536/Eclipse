@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { EnvCtx, EnvModule, Placed } from './types';
-import { findDef, propGeometry, propShadow } from '../props';
+import { findDef, propGeometry, propLod, propShadow } from '../props';
 
 const TILE = 8;
 interface Batch { mesh: THREE.BatchedMesh; tiles: Map<number, number[]>; on: Set<number> }
@@ -11,7 +11,7 @@ interface Batch { mesh: THREE.BatchedMesh; tiles: Map<number, number[]>; on: Set
  */
 export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
   const batches: Batch[] = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), H = new THREE.Vector4(), high = ctx.q.tier === 'high';
-  const geoOf = (p: Placed) => propGeometry(p.kind, p.variant, ctx.theme), known = items.filter((p) => !!findDef(p.kind));
+  const geoOf = (p: Placed) => propGeometry(p.kind, p.variant, ctx.theme), known = items.filter((p) => !!findDef(p.kind)), cell = high ? 0 : ctx.q.tier === 'medium' ? 0.09 : 0.11, shown = (p: Placed) => propLod(geoOf(p), cell);
   // Schatten nur für Spürbares nahe am begehbaren Rand
   const casts = (p: Placed) => ctx.field.sdAt(p.x, p.z) < (high ? 6 : 4) && geoOf(p).boundingBox!.max.y * (p.sy ?? p.scale ?? 1) > (high ? 0.45 : 0.75);
 
@@ -30,8 +30,8 @@ export function createPropField(ctx: EnvCtx, items: Placed[]): EnvModule {
     }
     ctx.root.add(mesh); batches.push({ mesh, tiles, on: new Set() });
   };
-  build(known.filter((p) => !findDef(p.kind)!.tall), geoOf, 'low'); build(known.filter((p) => findDef(p.kind)!.tall), geoOf, 'tall');
-  if (ctx.q.shadows) build(known.filter(casts), (p) => propShadow(geoOf(p)), 'shadow');
+  build(known.filter((p) => !findDef(p.kind)!.tall), shown, 'low'); build(known.filter((p) => findDef(p.kind)!.tall), shown, 'tall');
+  if (ctx.q.shadows) build(known.filter(casts), (p) => propShadow(geoOf(p), high ? 1 : 2), 'shadow');
 
   let fx = 1e9, fz = 1e9; const R = ctx.q.viewDistance * 0.62;
   return {

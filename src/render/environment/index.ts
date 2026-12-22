@@ -41,7 +41,7 @@ export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
   const C = (h: string) => new THREE.Color(h), base = { fog: C(theme.fog), deep: C(theme.fogDeep), moon: C(theme.moon), sky: C(theme.ambSky), ground: C(theme.ambGround), rim: C(theme.rim) }, ecl = { fog: C('#1c0a38'), moon: C('#c07bff'), sky: C('#5a35a8') };
   u.uLightMap.value = lm; u.uMapInv.value.set(1 / map.w, 1 / map.h); u.uDetail.value = d.tex.detail.texture; u.uFogDeep.value.copy(base.deep); u.uFogP.value.set(theme.fogNear, theme.fogFar, theme.mist, theme.wet); u.uAccent.value.set(theme.glow); u.uHeroGlow.value.set(theme.heroGlow); u.uRim.value.copy(base.rim).multiplyScalar(0.55); u.uMood.value.set(0, 0, 0, 1);
   if (map.arena) u.uArena.value.set(map.arena.x, map.arena.z, map.arena.r, 0); else u.uArena.value.set(-1e4, -1e4, 1, 0);
-  const ground = createGround(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1); root.add(ground.group);
+  const ground = createGround(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1.25); root.add(ground.group);
   mods.push(createGrass(ctx), createWeather(ctx), createPropField(ctx, placed));
   const shade = q.shadows ? null : bakeShadeMap(map.w, map.h, placed, theme); u.uShadeMap.value = shade; u.uShadeK.value = shade ? 0.56 : 0;
   // Mond + Himmelslicht; Schattenkamera folgt dem Fokus auf ganze Texel gerastet

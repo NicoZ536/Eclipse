@@ -10,7 +10,7 @@ const HEAD = /* glsl */`
 uniform highp sampler2DArray uGround; uniform highp sampler2D uKind; uniform sampler2D uEdge; uniform vec3 uLo[11],uHi[11],uGap[11],uGapRaw[11]; uniform float uGapGlow[11]; uniform vec3 uRock,uRockLo; uniform float uSickle; float sickle=0.;
 struct GS{ vec3 c; vec2 n; vec3 g; float t; float gl; float w; };
 GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac){ float a=float(k)*1.1; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); if(k==10) r=mat2(1.); vec4 t=textureGrad(uGround,vec3(r*p/6.,float(k)),r*dx/6.,r*dy/6.);
- GS s; float to=clamp(t.b+(mac-.5)*.35,0.,1.); s.c=mix(uLo[k],uHi[k],smoothstep(.1,.8,to)); s.c=mix(s.c,uGap[k],t.a*(uGapGlow[k]>0.?.4:.7)); s.n=(t.rg*2.-1.)*r; s.t=t.b; s.gl=uGapGlow[k]*t.a; s.g=uGapRaw[k]*s.gl*(uGapGlow[k]>1.?2.2:1.1); s.w=k==4?1.:0.; return s; }
+ GS s; float to=clamp(t.b+(mac-.5)*.35,0.,1.); s.c=mix(uLo[k],uHi[k],smoothstep(.1,.8,to)); s.c=mix(s.c,uGap[k],t.a*(uGapGlow[k]>0.?.4:.7)); s.n=(t.rg*2.-1.)*r; s.t=t.b; s.gl=uGapGlow[k]*t.a; s.g=uGapRaw[k]*s.gl*1.5; s.w=k==4?1.:0.; return s; }
 `;
 const FRAG = /* glsl */`
  vec2 P=vWPos.xz, dx=dFdx(P), dy=dFdy(P); vec4 nA=texture2D(uDetail,P*.021), nB=texture2D(uDetail,P*.087+.3), nC=texture2D(uDetail,P*.31);
@@ -19,7 +19,7 @@ const FRAG = /* glsl */`
  GS S=layer(k0,P,dx,dy,nA.a); 
  if(k0!=k1||k0!=k2||k0!=k3){ GS A=layer(k1,P,dx,dy,nA.a),B=layer(k2,P,dx,dy,nA.a),C=layer(k3,P,dx,dy,nA.a); vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); vec4 hh=w+vec4(S.t,A.t,B.t,C.t)*.55*step(.001,w); float m=max(max(hh.x,hh.y),max(hh.z,hh.w))-.22; w=max(hh-m,0.)*step(.001,w); w/=dot(w,vec4(1.));
   S.c=S.c*w.x+A.c*w.y+B.c*w.z+C.c*w.w; S.n=S.n*w.x+A.n*w.y+B.n*w.z+C.n*w.w; S.g=S.g*w.x+A.g*w.y+B.g*w.z+C.g*w.w; S.w=S.w*w.x+A.w*w.y+B.w*w.z+C.w*w.w; S.t=dot(vec4(S.t,A.t,B.t,C.t),w); }
- vec3 col=S.c*(.86+.28*nA.a); float rich=smoothstep(-6.5,-1.2,edge); inkDots=1.; toneK=(.86+.34*nA.a)*mix(mix(.92,.74,rich),1.1,smoothstep(.1,.75,S.t))*mix(1.12,.98,rich); inkK=smoothstep(.36,.14,S.t)*mix(.4,.72,rich); vec3 gn=wNor; vec2 nd=S.n;
+ vec3 col=S.c*(.86+.28*nA.a); float rich=smoothstep(-6.5,-1.2,edge); inkDots=1.; toneK=(.86+.34*nA.a)*mix(mix(.92,.74,rich),1.1,smoothstep(.1,.75,S.t))*mix(1.12,.98,rich); inkK=smoothstep(.36,.14,S.t)*mix(.26,.72,rich)*(.55+.75*nB.a); S.g*=mix(.3,1.,rich); /* Fugen und Risse in der ruhigen Raummitte zurücknehmen */ vec3 gn=wNor; vec2 nd=S.n;
  float steep=smoothstep(.86,.62,wNor.y); if(steep>0.){ vec2 suv=abs(wNor.x)>abs(wNor.z)?vWPos.zy:vWPos.xy; vec4 r1=texture2D(uDetail,suv*.16),r2=texture2D(uDetail,suv*vec2(.05,.4)); float t=clamp(r1.r*.75+r2.b*.45-.15,0.,1.); vec3 rc=mix(uRockLo,uRock,t); col=mix(col,rc,steep); toneK=mix(toneK,.55+.75*t,steep); inkK=mix(inkK,max(r1.g*.8,smoothstep(.36,.2,r2.b)*.5),steep); hatchK=mix(hatchK,1.,steep); S.g*=1.-steep; S.w*=1.-steep; nd*=1.-steep; }
  float ao=mix(.62,1.,smoothstep(.5,-1.6,edge+(nC.r-.5)*1.2)); ao*=mix(1.,.72,smoothstep(3.,12.,edge)); toneK*=ao;
  if(uSickle>0.&&edge<.5){ vec2 cg=P*1.35; vec2 ci=floor(cg); vec2 hs=fract(sin(vec2(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3))))*43758.5453); vec2 cf=fract(cg)-.5-(hs-.5)*.5; float cs=.13+.13*hs.x; float cr=smoothstep(cs,cs-.05,length(cf))*smoothstep(cs-.09,cs-.03,length(cf-vec2(.07,.045)*(.6+hs.y))); sickle=cr*step(.45,hs.y)*uSickle*smoothstep(.5,.62,nB.a+rich*.2)*smoothstep(-7.,-2.5,edge); }

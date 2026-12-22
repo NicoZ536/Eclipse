@@ -6,34 +6,41 @@ import type { RegionId } from '../../../contracts/ids';
 import { SOLID } from '../../../contracts/ids';
 import { fbm2, noise3 } from '../../core/noise';
 import { Spacing, type BorderKit } from './common';
-import { mixHex, pineTier, shadeFrom } from '../../props/foliage';
+import { mixHex, pineSkirt, pineTier, shadeFrom } from '../../props/foliage';
+import { barkPaint, crown, leafLow } from '../../props/natureTrees';
 
-// Sparsame Bäume für die hinteren Reihen: Silhouette aus gestaffelten Zackenschirmen, 250–500 Dreiecke.
+// Sparsame Bäume für die hinteren Reihen: je Baum eine geschlossene Großform mit hellem Saum, 200–400 Dreiecke.
+// bf_* stehen am weitesten hinten: weniger Teile, heller und näher am Dunst, damit der Wald in die Tiefe staffelt statt zuzulaufen.
 function trunk(k: Kit, h: number, r: number, bend: number) {
   const s = k.v * 11 + 2, P: V3[] = []; for (let i = 0; i <= 4; i++) { const t = i / 4; P.push([Math.sin(t * 2.2 + s) * bend * t, t * h - 0.15, Math.cos(t * 1.9 + s) * bend * t]); }
-  k.add(tube(P, [r * 1.55, r, r * 0.8, r * 0.62, r * 0.4], 6, 0.2, s), k.bark()); for (let i = 0; i < 4; i++) { const a = i * 1.57 + s; k.add(tube([[Math.sin(a) * r * 0.7, 0.45, Math.cos(a) * r * 0.7], [Math.sin(a) * r * 2, 0.1, Math.cos(a) * r * 2], [Math.sin(a) * r * 3.6, -0.12, Math.cos(a) * r * 3.6]], [r * 0.5, r * 0.36, r * 0.1], 4), k.bark()); } return P;
+  k.add(tube(P, [r * 1.55, r, r * 0.8, r * 0.62, r * 0.4], 6, 0.2, s), barkPaint(k)); for (let i = 0; i < 4; i++) { const a = i * 1.57 + s; k.add(tube([[Math.sin(a) * r * 0.7, 0.45, Math.cos(a) * r * 0.7], [Math.sin(a) * r * 2, 0.1, Math.cos(a) * r * 2], [Math.sin(a) * r * 3.6, -0.12, Math.cos(a) * r * 3.6]], [r * 0.5, r * 0.36, r * 0.1], 4), barkPaint(k)); } return P;
 }
-/** Laubton der hinteren Reihen: dunkler als vorn, damit der Wald in die Tiefe sinkt */
-const green = (k: Kit, i: number) => mixHex(k.t.leafA, k.t.leafB, [0, 0.22, 0.38][i % 3]!);
-ExtraDefs.bt_pine = { n: 4, tall: true, build(k, v) {
-  const h = [7.4, 8.8, 6.4, 9.8][v]!, L = 5 + (v % 2), R = [2.05, 1.95, 2.15, 2.1][v]!; trunk(k, h * 0.4, 0.22, 0.12);
-  for (let l = 0; l < L; l++) { const t = l / (L - 1), y = h * (0.24 + 0.68 * t ** 0.92), len = R * (1 - t) ** 0.85 + 0.5, i0 = k.g.tone.length, x = k.rnd(-0.08, 0.08);
-    k.add(pineTier(len, Math.round(7 - t * 3), 0.72 - t * 0.1, l * 7 + v * 3 + 50).rotY(l * 1.3).move(x, y, 0), k.leaf({ c: green(k, l % 2), top: k.t.leafB, topAmt: 0.25, smooth: true, y0: y - len * 1.6, y1: y + 0.2, sway: 0.014 })); shadeFrom(k.g, i0, (a, _b, c) => 0.36 + 0.95 * Math.min(1, Math.hypot(a - x, c) / len) ** 1.2); }
-} };
-ExtraDefs.bt_broad = { n: 4, tall: true, build(k, v) {
-  const h = [5.4, 6.4, 5, 7][v]!, P = trunk(k, h * 0.62, 0.3, 0.45), [x, y, z] = P[4]!, R = [1.55, 1.8, 1.45, 1.7][v]!; const i0 = k.g.tone.length; k.clump(x, y + R * 0.5, z, R, R * 0.74, 28, 0.38, k.leaf({ c: green(k, v), sway: 0.012 }));
-  for (let i = 0; i < 2; i++) { const a = i * 2.7 + v * 1.3, d = R * 0.95, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, Y = y + R * (i ? -0.12 : 0.12); k.add(tube([[x * 0.7, y * 0.7, z * 0.7], [(x + X) / 2, (y * 0.8 + Y) / 2, (z + Z) / 2], [X, Y, Z]], [0.13, 0.1, 0.05], 4), k.bark()); k.clump(X, Y, Z, R * 0.66, R * 0.44, 12, 0.4, k.leaf({ c: green(k, v + i + 1), sway: 0.012 }), false); }
+/** Laubton der hinteren Reihen; far mischt violettgrauen Dunst ein */
+const green = (k: Kit, i: number, far = false) => { const c = mixHex(k.t.leafA, k.t.leafB, [0, 0.22, 0.38][i % 3]!); return far ? mixHex(c, '#9a94ac', 0.32) : c; };
+function pine(k: Kit, v: number, far: boolean) {
+  const h = [7.4, 8.8, 6.4, 9.8][v]!, L = 5 + (v % 2), R = [2.05, 1.95, 2.15, 2.1][v]!; if (!far) trunk(k, h * 0.4, 0.22, 0.12);
+  for (let l = 0; l < L; l++) { const t = l / (L - 1), y = h * (0.24 + 0.68 * t ** 0.92), len = (R * (1 - t) ** 0.85 + 0.5) * 1.06, i0 = k.g.tone.length, x = k.rnd(-0.08, 0.08), c = green(k, l % 2, far);
+    k.add((far ? pineSkirt(len, Math.round(15 - t * 6), 0.74 - t * 0.1, l * 7 + v * 3 + 50) : pineTier(len, Math.round(7 - t * 3), 0.72 - t * 0.1, l * 7 + v * 3 + 50)).rotY(l * 1.3).move(x, y, 0), k.leaf({ c, lo: far ? c : leafLow(k), top: far ? c : k.t.leafB, topAmt: 0.25, smooth: true, y0: y - len * 1.6, y1: y + 0.2, sway: 0.014, glow: far ? 0.14 : 0.09 })); shadeFrom(k.g, i0, (a, _b, c) => { const q = Math.min(1, Math.hypot(a - x, c) / len), w = Math.atan2(a - x, c); return (0.7 + 0.6 * q ** 1.6) * (far ? 1 : 0.84 + 0.34 * noise3(Math.sin(w) * 2.6, Math.cos(w) * 2.6, l + v * 9, 61)); }); }
+}
+function broad(k: Kit, v: number, far: boolean) {
+  const h = [5.4, 6.4, 5, 7][v]!, P = trunk(k, h * 0.62, 0.3, 0.45), [x, y, z] = P[4]!, R = [1.55, 1.8, 1.45, 1.7][v]!, i0 = k.g.tone.length, o = far ? { floor: 0.6, lift: 0.14 } : { floor: 0.42, lift: 0.1 }; crown(k, x, y + R * 0.5, z, R, R * 0.74, far ? 20 : 28, 0.38, green(k, v, far), 0.012, o);
+  for (let i = 0; i < (far ? 1 : 2); i++) { const a = i * 2.7 + v * 1.3, d = R * 0.95, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, Y = y + R * (i ? -0.12 : 0.12); if (!far) k.add(tube([[x * 0.7, y * 0.7, z * 0.7], [(x + X) / 2, (y * 0.8 + Y) / 2, (z + Z) / 2], [X, Y, Z]], [0.13, 0.1, 0.05], 4), barkPaint(k)); crown(k, X, Y, Z, R * 0.66, R * 0.44, 12, 0.4, green(k, v + i + 1, far), 0.012, { ...o, core: false }); }
   // Lichtflecken statt einer leeren Kuppe
-  shadeFrom(k.g, i0, (px, py, pz) => 0.66 + 0.5 * noise3(px * 1.5, py * 1.5, pz * 1.5, v + 60));
-} };
+  shadeFrom(k.g, i0, (px, py, pz) => 0.76 + 0.4 * noise3(px * 1.5, py * 1.5, pz * 1.5, v + 60));
+}
+ExtraDefs.bt_pine = { n: 4, tall: true, build: (k, v) => pine(k, v, false) };
+ExtraDefs.bt_broad = { n: 4, tall: true, build: (k, v) => broad(k, v, false) };
+ExtraDefs.bf_pine = { n: 3, tall: true, build: (k, v) => pine(k, v, true) };
+ExtraDefs.bf_broad = { n: 3, tall: true, build: (k, v) => broad(k, v, true) };
+const FAR: Record<string, string> = { bt_pine: 'bf_pine', bt_broad: 'bf_broad' };
 /** kahler Baum mit krallenden Ästen */
 ExtraDefs.bt_bare = { n: 4, tall: true, build(k, v) {
   const h = [5.4, 6.6, 4.6, 7.4][v]!, P = trunk(k, h * 0.6, 0.27, 0.7); for (let i = 0; i < 5; i++) { const q = P[4 - (i % 3)]!, a = i * 1.31 + v; k.branch(q, [Math.sin(a) * 0.95, 0.5, Math.cos(a) * 0.95], h * k.rnd(0.24, 0.36), 0.14, 1, k.bark({ topAmt: 0.15 }), { gnarl: 1.2, up: 0.45, split: 2, sides: 4 }); }
 } };
 /** Gestrüppwall: schließt die Lücke zwischen erster Baumreihe und Weg */
 ExtraDefs.bt_thicket = { n: 4, build(k, v) {
-  const bare = k.t.id === 'ashlands' || k.t.id === 'citadel' || k.t.id === 'valtheris'; for (let i = 0; i < (bare ? 1 : 3); i++) { const x = bare ? 0.3 : (i - 1) * 0.66 + k.rnd(-0.12, 0.12), r = k.rnd(0.44, 0.62); k.clump(x, r * 0.55, k.rnd(-0.28, 0.28), r, r * 0.72, 12, 0.24, k.leaf({ c: green(k, i + v), sway: 0.02 }), false); }
-  for (let i = 0; i < 4; i++) { const a = i * 1.7 + v, l = k.rnd(0.7, 1.3); k.add(tube([[k.rnd(-0.5, 0.5), -0.1, 0], [Math.sin(a) * l * 0.5, l * 0.6, Math.cos(a) * l * 0.4], [Math.sin(a) * l, l * k.rnd(0.35, 0.8), Math.cos(a) * l * 0.8]], [0.055, 0.04, 0.012], 4, 0.2, i), k.bark()); }
+  const bare = k.t.id === 'ashlands' || k.t.id === 'citadel' || k.t.id === 'valtheris'; for (let i = 0; i < (bare ? 1 : 3); i++) { const x = bare ? 0.3 : (i - 1) * 0.66 + k.rnd(-0.12, 0.12), r = k.rnd(0.44, 0.62); crown(k, x, r * 0.55, k.rnd(-0.28, 0.28), r, r * 0.72, 12, 0.24, green(k, i + v), 0.02, { core: false }); }
+  for (let i = 0; i < (bare ? 4 : 2); i++) { const a = i * 1.7 + v, l = k.rnd(0.7, 1.3); k.add(tube([[k.rnd(-0.5, 0.5), -0.1, 0], [Math.sin(a) * l * 0.5, l * 0.6, Math.cos(a) * l * 0.4], [Math.sin(a) * l, l * k.rnd(0.35, 0.8), Math.cos(a) * l * 0.8]], [0.055, 0.04, 0.012], 4, 0.2, i), k.bark()); }
 } };
 /** bemooster Erdwall mit Wurzelwerk an der Waldkante */
 ExtraDefs.bt_bank = { n: 3, build(k, v) {
@@ -61,6 +68,6 @@ export function buildForest(b: BorderKit) {
   // Waldsaum: Büschel in Gruppen, damit die Kante atmet
   b.scatter(b.cells(F, 0.1, 1.6), low, () => 0.72, (0.25 + 0.6 * q) * m.under, (x, z) => { const g = fbm2(x * 0.16, z * 0.16, 2, 31); if (g > 0.05) b.place('bt_bank', x, z, { rot: b.facing(x, z) + r.range(-0.25, 0.25), scale: r.range(0.75, 1.1) }); else if (g > -0.28 || r.chance(0.3)) b.place(r.weighted(m.low), x, z, { scale: r.range(0.8, 1.2) }); else return false; return true; }, 0.4);
   b.scatter(b.cells(F, 1.4, 3), trees, () => m.gap * 0.5 + 0.32, 0.8, (x, z, s) => { if (s < 1.4 || b.headroom(x, z) < 7) return false; b.place(r.weighted(m.front), x, z, { scale: r.range(0.78, 0.98), tx: r.range(-0.05, 0.05), tz: r.range(-0.05, 0.05) }); return true; }, 1);
-  b.scatter(b.cells(F, 3, 11.5), trees, (s) => 0.98 + s * 0.045, 0.35 + 0.5 * q, (x, z, s) => { const room = b.headroom(x, z); if (room < 5.5) { if (r.chance(0.5)) return false; b.place(r.weighted(m.low), x, z, { scale: r.range(1, 1.5) }); return true; } b.place(r.weighted(m.back), x, z, { scale: Math.min(1, room / 8) * (r.range(0.82, 1.08) + s * 0.028), sy: Math.min(1, room / 8.5) * (r.range(0.85, 1.12) + s * 0.03), tx: r.range(-0.06, 0.06), tz: r.range(-0.06, 0.06) }); return true; }, 1);
+  b.scatter(b.cells(F, 3, 11.5), trees, (s) => 0.98 + s * 0.045, 0.35 + 0.5 * q, (x, z, s) => { const room = b.headroom(x, z); if (room < 5.5) { if (r.chance(0.5)) return false; b.place(r.weighted(m.low), x, z, { scale: r.range(1, 1.5) }); return true; } const kind = r.weighted(m.back); b.place(s > 5 ? FAR[kind] ?? kind : kind, x, z, { scale: Math.min(1, room / 8) * (r.range(0.82, 1.08) + s * 0.028), sy: Math.min(1, room / 8.5) * (r.range(0.85, 1.12) + s * 0.03), tx: r.range(-0.06, 0.06), tz: r.range(-0.06, 0.06) }); return true; }, 1);
   b.scatter(b.cells(F, 1.6, 5), low, () => 0.95, 0.4 * q * m.under, (x, z) => { if (!trees.free(x, z, 0.1)) return false; b.place(r.weighted(m.low), x, z, { scale: r.range(0.9, 1.4) }); return true; });
 }

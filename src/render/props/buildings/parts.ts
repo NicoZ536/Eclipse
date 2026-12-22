@@ -3,17 +3,21 @@ import { blade, box, ico, lathe, Part, plate, tube, type V3 } from '../../geo/Pa
 import { Kit } from '../kit';
 import { clad, cross, norm, plane, shingles } from './surface';
 
+/** Gefärbte Stoffe und Dächer der Zuflucht: gedämpft (unter 25 % Sättigung), niemals rot – Rot heißt Gefahr. */
+export const DYE = { linen: '#b9ac90', umber: '#7d6c58', olive: '#6f6e54', slate: '#525c70', night: '#444a62', plum: '#544c64', shingle: '#5a4c42', soot: '#45424c' } as const;
+/** Buchrücken in drei ruhigen Tönen */
+export const TOMES = ['#6a5248', '#4d5668', '#857656'];
 /** Anstriche je Ausbaustufe: grau und bemoost → sauber, warm, mit Gold. */
 export function palette(k: Kit, v: number) {
   const st = ['#8b8780', '#9a9388', '#aaa294', '#b9b0a0'][v]!, moss = [0.75, 0.4, 0.12, 0][v]!, wd = ['#7c736a', '#86705a', '#8a6440', '#85532f'][v]!;
   return {
     stone: k.stone({ c: st, lo: '#4c4a50', topAmt: moss, vary: 0.24 }), stoneB: k.stone({ c: ['#77746f', '#857e76', '#8f8a86', '#8d8c98'][v]!, lo: '#45444c', topAmt: moss * 0.7, vary: 0.2 }), trim: k.stone({ c: ['#938d82', '#a39a8a', '#c2b79f', '#d6c9aa'][v]!, lo: '#5b564e', topAmt: moss * 0.6, vary: 0.12 }),
     wood: k.wood({ c: wd, lo: '#4a3a2e' }), woodD: k.wood({ c: ['#686058', '#6d5a48', '#69482e', '#5f3a24'][v]!, lo: '#3a2c22' }), plank: k.wood({ c: ['#8d857a', '#9c866a', '#a8835a', '#a97c4c'][v]!, lo: '#5b4a3a', vary: 0.3 }),
-    iron: k.metal({ c: ['#7d6a5e', '#7b7672', '#7f8794', '#8b94a6'][v]!, lo: '#3a3c46' }), gold: k.metal({ c: '#e2a846', lo: '#9c5f22', vivid: true, edge: 0.9, vary: 0.2, glow: 0.04 }), rope: k.wood({ c: '#b59f78', lo: '#6a5840' }), canvas: { c: '#cdbf9e', lo: '#7d7058', surf: SURF.cloth, vary: 0.08, edge: 0.15 } as Paint,
+    iron: k.metal({ c: ['#7d6a5e', '#7b7672', '#7f8794', '#8b94a6'][v]!, lo: '#3a3c46' }), gold: k.metal({ c: '#c4a05e', lo: '#75552c', vivid: true, edge: 0.9, vary: 0.2, glow: 0.03 }), rope: k.wood({ c: '#b59f78', lo: '#6a5840' }), canvas: { c: '#cdbf9e', lo: '#7d7058', surf: SURF.cloth, vary: 0.08, edge: 0.15 } as Paint,
   };
 }
 export type Pal = ReturnType<typeof palette>;
-/** kräftiger Dach- oder Tuchton */
+/** Dach- oder Tuchton, bleibt dunkel statt zu verblassen */
 export const tinted = (c: string, lo: string, surf: number = SURF.wood, vivid = true): Paint => ({ c, lo, vivid, vary: 0.26, edge: 0.45, surf });
 
 /** Untergruppe mit eigener Lage und Neigung */
@@ -65,7 +69,7 @@ export function banner(k: Kit, x: number, y: number, z: number, ry: number, w: n
     const s = k.r.int(0, 99), P = (u: number, t: number): V3 => [(u - 0.5) * w * (1 - t * 0.06), -t * h, Math.sin(t * 5 + s) * 0.05 * t + Math.sin(u * 7 + t * 2) * 0.03 * (0.4 + t)], p = new Part(), hem = new Part(), nu = 4, nv = 6;
     const cut = (u: number) => (o.torn ? 0.72 + 0.28 * Math.abs(Math.sin(u * 11 + s)) : 0.82 + 0.18 * Math.abs(u - 0.5) * 2);
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.vert(...P(i / nu, (j / nv) * cut(i / nu)));
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; p.quad(a, a + nu + 1, a + nu + 2, a + 1); } q.add(p, { ...q.cloth({ c, lo: c }), smooth: true, edge: 0.3, glow: 0.16 });
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; p.quad(a, a + nu + 1, a + nu + 2, a + 1); } q.add(p, { ...q.cloth({ c, lo: c }), smooth: true, edge: 0.3, glow: 0.05 });
     if (!o.torn) { for (const e of [0, 1]) for (let j = 0; j < nv; j++) { const u = e ? 0.9 : 0, A = P(u, (j / nv) * cut(u)), B = P(u + 0.1, (j / nv) * cut(u + 0.1)), C = P(u + 0.1, ((j + 1) / nv) * cut(u + 0.1)), D = P(u, ((j + 1) / nv) * cut(u)); for (const v of [A, D, C, B]) hem.vert(v[0], v[1], v[2] + 0.02); const b = hem.v.length / 3 - 4; hem.quad(b, b + 1, b + 2, b + 3); } q.add(hem, pal.gold); }
     if (sign) q.add(emblem(sign).scale(w * 0.72, w * 0.72, 0.5).move(0, -h * 0.42, 0.09), pal.gold);
     if (o.bar !== false) { pole(q, [-w / 2 - 0.12, 0.02, 0], [w / 2 + 0.12, 0.02, 0], 0.045, pal.woodD); for (const e of [-1, 1]) q.add(ico(0.08, 0).move(e * (w / 2 + 0.14), 0.02, 0), o.torn ? pal.iron : pal.gold); }
@@ -87,8 +91,8 @@ export function crate(k: Kit, x: number, z: number, s: number, ry: number, pal: 
 export function sack(k: Kit, x: number, z: number, s: number, c = '#b8a27a', y = 0) { k.add(lathe([[s * 0.7, 0], [s, s * 0.35], [s * 0.85, s * 1.0], [s * 0.36, s * 1.38], [s * 0.5, s * 1.62]], 8).rough(s * 0.12, 4, k.r.int(0, 99)).move(x, y - 0.02, z), { c, lo: '#6a5a40', surf: SURF.cloth, vary: 0.1, smooth: true }); }
 /** offener Korb/Kiste voller Ware: Haufen runder Früchte */
 export function heap(k: Kit, x: number, y: number, z: number, r: number, c: string, pal: Pal, n = 7) { k.add(lathe([[r * 0.75, 0], [r, r * 0.55], [r * 1.06, r * 0.6]], 8, 0, false).move(x, y, z), pal.rope); const p = new Part(); for (let i = 0; i < n; i++) { const a = i * 2.4, d = i ? r * 0.58 : 0; p.add(ico(r * 0.36, 0).move(x + Math.sin(a) * d, y + r * (i ? 0.6 : 0.88), z + Math.cos(a) * d)); } k.add(p, { c, lo: '#3a2418', vivid: true, vary: 0.2 }); }
-/** Bücherreihe entlang x */
-export function books(k: Kit, x0: number, x1: number, y: number, z: number, h: number, colors: string[], gap = 0.1, d = 0.24) { const ps = colors.map(() => new Part()); let x = x0; while (x < x1 - 0.08) { const w = Math.min(x1 - x, k.rnd(0.09, 0.17)), H = h * k.rnd(0.68, 1), lean = k.r.chance(0.15) ? 0.2 : 0; if (!k.r.chance(gap)) ps[k.r.int(0, colors.length - 1)]!.add(box(w - 0.015, H, d, 0).rotZ(lean).move(x + w / 2, y, z)); x += w; } ps.forEach((p, i) => { if (p.f.length) k.add(p, { c: colors[i]!, lo: '#2c2230', vivid: true, vary: 0.24, edge: 0.4, y0: y - h, y1: y + h }); }); }
+/** Bücherreihe entlang x, gleiche Einbände stehen in Gruppen */
+export function books(k: Kit, x0: number, x1: number, y: number, z: number, h: number, colors: string[], gap = 0.1, d = 0.24) { const ps = colors.map(() => new Part()); let x = x0, tone = k.r.int(0, colors.length - 1), run = 0; while (x < x1 - 0.08) { const w = Math.min(x1 - x, k.rnd(0.09, 0.17)), H = h * k.rnd(0.68, 1), lean = k.r.chance(0.15) ? 0.2 : 0; if (!k.r.chance(gap)) ps[tone]!.add(box(w - 0.015, H, d, 0).rotZ(lean).move(x + w / 2, y, z)); x += w; if (++run > 3 && k.r.chance(0.5)) { run = 0; tone = (tone + 1) % colors.length; } } ps.forEach((p, i) => { if (p.f.length) k.add(p, { c: colors[i]!, lo: '#2c2230', vivid: true, vary: 0.24, edge: 0.4, y0: y - h, y1: y + h }); }); }
 export function bookStack(k: Kit, x: number, y: number, z: number, n: number, colors: string[], s = 1) { let h = y; for (let i = 0; i < n; i++) { const t = k.rnd(0.09, 0.14) * s, w = k.rnd(0.36, 0.5) * s, d = w * 0.75, ry = k.rnd(-0.5, 0.5) + 0.4; slab(k, w, t, d, x, h, z, { c: colors[i % colors.length]!, lo: '#2c2230', vivid: true, vary: 0.1 }, { ry }); slab(k, w * 0.96, t * 0.62, d * 0.96, x + Math.sin(ry) * 0.02 + 0.015, h + t * 0.19, z + 0.02, { c: '#e6dcc0', lo: '#9a8c6c', vary: 0.05 }, { ry }); h += t; } return h; }
 export function crystal(k: Kit, x: number, y: number, z: number, h: number, r: number, c: string, tilt = 0, dir = 0, glow = 0.8) { k.add(lathe([[r * 0.7, 0], [r, h * 0.2], [r * 0.78, h * 0.72], [0.004, h]], 5).rotZ(tilt).rotY(dir).move(x, y, z), glow > 0.5 ? k.glow(c, glow, { vary: 0.5 }) : { c, lo: '#20304a', vivid: true, vary: 0.35, edge: 0.8, gloss: 0.6 }); }
 /** Feuer aus gestaffelten Zungen */
@@ -129,5 +133,5 @@ export function weaponRack(k: Kit, x: number, y: number, z: number, ry: number, 
 }
 /** Wappenschild mit Buckel, Vorderseite +z */
 export function shield(k: Kit, x: number, y: number, z: number, r: number, c: string, pal: Pal, tilt = 0, rim = true) {
-  const S = (q: number, d: number) => plate([[-0.8 * q, 0.85 * q], [0, q], [0.8 * q, 0.85 * q], [0.78 * q, 0], [0.45 * q, -0.75 * q], [0, -1.1 * q], [-0.45 * q, -0.75 * q], [-0.78 * q, 0]], d, 0.02); if (rim) k.add(S(r, 0.08).rotX(tilt).move(x, y, z), pal.gold); k.add(S(r * 0.86, 0.1).rotX(tilt).move(x, y, z + 0.02), { ...tinted(c, c, SURF.metal), glow: 0.16 }); k.add(ico(r * 0.24, 0).scale(1, 1, 0.6).rotX(tilt).move(x, y, z + 0.07), rim ? pal.gold : pal.iron);
+  const S = (q: number, d: number) => plate([[-0.8 * q, 0.85 * q], [0, q], [0.8 * q, 0.85 * q], [0.78 * q, 0], [0.45 * q, -0.75 * q], [0, -1.1 * q], [-0.45 * q, -0.75 * q], [-0.78 * q, 0]], d, 0.02); if (rim) k.add(S(r, 0.08).rotX(tilt).move(x, y, z), pal.gold); k.add(S(r * 0.86, 0.1).rotX(tilt).move(x, y, z + 0.02), { ...tinted(c, c, SURF.metal), glow: 0.05 }); k.add(ico(r * 0.24, 0).scale(1, 1, 0.6).rotX(tilt).move(x, y, z + 0.07), rim ? pal.gold : pal.iron);
 }

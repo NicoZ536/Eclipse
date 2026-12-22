@@ -4,7 +4,7 @@ import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 /** Von allen Umgebungsmaterialien geteilte Uniforms. */
 export function createWorldUniforms() {
   return {
-    uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFocus: { value: new THREE.Vector3() },
+    uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFocus: { value: new THREE.Vector3() }, /** nächste Gegner (x, z, Gewicht 0..1): auch vor ihnen ziehen sich hohe Dinge zurück */ uFoe: { value: [new THREE.Vector3(), new THREE.Vector3()] },
     uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null }, /** Randabstand: (r-0.5)*16 m, positiv = Füllung */ uEdgeMap: { value: null as THREE.Texture | null },
     uFogCol: { value: new THREE.Color() }, uFogDeep: { value: new THREE.Color() }, /** nah, fern, Bodennebel, Nässe */ uFogP: { value: new THREE.Vector4(24, 46, 0.3, 0) },
     /** eclipse, danger, arena, Wind */ uMood: { value: new THREE.Vector4(0, 0, 0, 1) }, uArena: { value: new THREE.Vector4(-1e4, -1e4, 1, 0) }, uAccent: { value: new THREE.Color() },
@@ -46,7 +46,7 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
 `;
 /** Hohe Dinge zwischen Kamera und Held ziehen sich in ihren Fuß zurück. Instanzfarbe trägt (Höhe, Halbbreite). */
 const RETRACT = /* glsl */`
-uniform vec3 uHero,uHero2,uFocus;
+uniform vec3 uHero,uHero2,uFocus,uFoe[2];
 float retract(vec2 foot,vec2 h,float height,float rad){ vec2 cd=normalize(cameraPosition.xz-uFocus.xz),r=foot-h; float d=dot(r,cd),l=abs(r.x*cd.y-r.y*cd.x),far=height*.7; return (1.-smoothstep(rad+.5,rad+1.7,l))*smoothstep(-.8*rad-.4,-.8*rad+.5,d)* /* Kronen ragen auch über Helden, die vor dem Stamm stehen */ (1.-smoothstep(far+.6,far+2.2,d)); }
 `;
 export interface WorldMatOpts { /** hohe Objekte: ziehen sich vor dem Helden in ihren Fuß zurück */ hole?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
@@ -75,7 +75,7 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
 #ifdef USE_BATCHING_COLOR
  hs=getBatchingColor(getIndirectIndex(gl_DrawID)).xy;
 #endif
- float rt=max(retract(wA.xz,uHero.xz,hs.x,hs.y),retract(wA.xz,uHero2.xz,hs.x,hs.y)); wP.y=wA.y+(wP.y-wA.y)*(1.-rt*(1.-.45/max(hs.x,.6))); wP.xz=wA.xz+(wP.xz-wA.xz)*mix(1.,clamp(1./max(hs.y,.1),.26,.8),rt);` : ''}
+ float rt=max(retract(wA.xz,uHero.xz,hs.x,hs.y),retract(wA.xz,uHero2.xz,hs.x,hs.y)); if(uFoe[0].z+uFoe[1].z>0.) rt=max(rt,max(uFoe[0].z*retract(wA.xz,uFoe[0].xy,hs.x,hs.y),uFoe[1].z*retract(wA.xz,uFoe[1].xy,hs.x,hs.y))); wP.y=wA.y+(wP.y-wA.y)*(1.-rt*(1.-.45/max(hs.x,.6))); wP.xz=wA.xz+(wP.xz-wA.xz)*mix(1.,clamp(1./max(hs.y,.1),.26,.8),rt);` : ''}
  ${o.ground || o.hole ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
  ${o.vertex ?? ''}
  vWPos=wP.xyz; vWNor=wN; vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`);

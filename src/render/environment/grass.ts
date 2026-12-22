@@ -81,7 +81,7 @@ export function createGrass(ctx: EnvCtx): EnvModule {
         else if (r2 < 0.035 + edge * 0.24) put(r3 < t.mossAmt * 0.75 ? K.cushion : K.litter, x, z, y, 0.7 + r * 0.7, tone, 0, r);
         else if (g !== GROUND.tile && r2 > 0.985 && r < 0.6) put(K.litter, x, z, y, 0.8 + r3 * 0.5, tone, r3, r);
         else if (dens < 0.2 && r2 > 0.972) put(r3 < 0.5 ? K.sprig : K.bloom, x, z, y, 0.7 + r * 0.5, 1, 0, r);
-      } else if ((g === GROUND.corrupted || g === GROUND.ember) && r2 > 0.965) put(t.id === 'citadel' || t.id === 'ashlands' ? K.sprig : K.litter, x, z, y, 0.6 + r * 0.6, tone, 0, r);
+      } else if ((g === GROUND.corrupted || g === GROUND.ember) && r2 > (t.id === 'citadel' ? 0.985 : 0.965)) put(t.id === 'citadel' || t.id === 'ashlands' ? K.sprig : K.litter, x, z, y, 0.6 + r * 0.6, tone, 0, r);
     } return out.map((a) => new Float32Array(a));
   }
   let lx = 1e9, lz = 1e9, ldx = 0, ldz = 0; const dir = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), TILE * 0.71 + 3.2), cnt = new Int32Array(KINDS);
