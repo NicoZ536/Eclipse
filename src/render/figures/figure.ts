@@ -6,6 +6,7 @@ import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { angleDiff, clamp, clamp01, damp, smoothstep } from '../../core/math';
 import { B, type Rig } from './core/rig';
+import { shadowGeometry } from './core/shadow';
 import { createFigureMaterial, type FigureMaterial } from './core/material';
 import { tintColor } from './core/sculpt';
 import { BoneState, applyRoot, groundWeapon, solveBiped, type BipedOpts } from './anim/biped';
@@ -18,6 +19,8 @@ import { StatusVisuals } from './status';
 import type { ExtraCtx, FigureModel } from './model';
 import type { Figure } from './index';
 
+/** gemeinsames Material der Schattennetze (beidseitig, da Rückseiten entfallen) */
+const SHADOW_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
 /** Richtung zur Kamera aus dem letzten Bild (Weltraum) */
 const camDir = new THREE.Vector3(0, 0.82, 0.57);
 const v = new THREE.Vector3(), TAU = Math.PI * 2;
@@ -43,12 +46,14 @@ export class RiggedFigure implements Figure {
   constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
     const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
     u.uTint.value.copy(tintColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
-    this.mesh = new THREE.SkinnedMesh(m.geometry, this.mat.material); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = q.shadows && !m.ghost; this.casts = this.mesh.castShadow; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.root.add(this.mesh);
+    this.mesh = new THREE.SkinnedMesh(m.geometry, this.mat.material); this.mesh.bindMode = THREE.DetachedBindMode; this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.castShadow = false; this.casts = q.shadows && !m.ghost; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.root.add(this.mesh);
+    if (this.casts) { // Schatten wirft ein grobes Netz am selben Skelett, im Hauptbild bleibt es leer
+      const sg = shadowGeometry(m.geometry, m.height), sh = (this.shadow = new THREE.SkinnedMesh(sg, SHADOW_MAT)), n = sg.index!.count; sh.bindMode = THREE.DetachedBindMode; sh.bind(this.skel, new THREE.Matrix4()); sh.boundingSphere = this.mesh.boundingSphere; sh.castShadow = true; sh.onBeforeRender = () => sg.setDrawRange(0, 0); sh.onAfterRender = () => sg.setDrawRange(0, n); this.root.add(sh); }
     if (m.ghost) { // zuerst nur Tiefe schreiben: es zählt die vorderste Fläche, kein Durchblick auf Innenteile
       const pre = (this.pre = new THREE.SkinnedMesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }))); pre.bindMode = THREE.DetachedBindMode; pre.bind(this.skel, new THREE.Matrix4()); pre.boundingSphere = this.mesh.boundingSphere; const G = m.geometry; pre.onBeforeRender = () => G.setDrawRange(0, (G.userData.body as number) ?? Infinity); pre.onAfterRender = () => G.setDrawRange(0, Infinity); this.root.add(pre); this.mesh.renderOrder = 1; }
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const g = m.geometry, all = g.index!.count, body = (g.userData.body as number | undefined) ?? all, always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
-    this.mesh.onBeforeRender = (_r, _s, cam) => { cam.getWorldDirection(camDir).negate(); g.setDrawRange(0, always || line.w > 0.03 ? all : body); }; this.mesh.onBeforeShadow = () => g.setDrawRange(0, body); this.mesh.onAfterRender = this.mesh.onAfterShadow = () => g.setDrawRange(0, all);
+    this.mesh.onBeforeRender = (_r, _s, cam) => { cam.getWorldDirection(camDir).negate(); g.setDrawRange(0, always || line.w > 0.03 ? all : body); }; this.mesh.onAfterRender = () => g.setDrawRange(0, all);
     this.gait = { ...GAIT, ...m.gait }; this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...m.opts }; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
     this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.chains = new ChainSim(this.S, rig.chains, m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; this.status = new StatusVisuals(this);
   }
@@ -56,7 +61,7 @@ export class RiggedFigure implements Figure {
   tick(dt: number, a?: Partial<Actor>) { this.update({ ...IDLE_ACTOR, ...a } as Actor, dt, null); }
   update(a: Actor, dt: number, s: GameSession | null) {
     dt = Math.min(dt, 0.1); this.root.scale.setScalar((a.scale || 1) * (this.model.size ?? 1)); this.time += dt; this.acc += dt; this.frame++;
-    const far = lodDistance(a, s), skip = far > 30 ? 4 : far > 20 ? 2 : 1; if (this.casts) this.mesh.castShadow = far < this.shadowFar && !(a.dead && a.deadT > 1.6); this.effects(a, dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
+    const far = lodDistance(a, s), skip = far > 30 ? 4 : far > 20 ? 2 : 1; if (this.shadow) this.shadow.castShadow = far < this.shadowFar && !(a.dead && a.deadT > 1.6); this.effects(a, dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     this.motion(a, dt); this.animate(a, dt); const S = this.S, m = this.model;
     if (this.quad) solveQuad(S, this.P, m.quad!); else solveBiped(S, this.P, m.rig.body, this.opts);
     const base = this.quad ? Q4.COUNT : B.COUNT, chain0 = m.rig.chains.length ? Math.min(...m.rig.chains.map((c) => c.first)) : S.n; void chain0;
@@ -65,7 +70,7 @@ export class RiggedFigure implements Figure {
     applyRoot(S, this.P, this.LL, S.n); if (this.opts.reach) groundWeapon(S, this.opts.reach); this.root.updateWorldMatrix(true, false); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.dirty = true;
   }
   private get xc(): ExtraCtx { return (this._xc ??= { S: this.S, P: this.P, t: 0, dt: 0, speed: 0, phase: 1, clip: '', u: 0, rig: this.model.rig, view: new THREE.Vector3(0, 0.82, 0.57) }); }
-  private pre: THREE.SkinnedMesh | null = null; private casts = false; private shadowFar = 30; private _xc?: ExtraCtx; private u = 0;
+  private pre: THREE.SkinnedMesh | null = null; private casts = false; private shadow: THREE.SkinnedMesh | null = null; private shadowFar = 30; private _xc?: ExtraCtx; private u = 0;
 
   /** tatsächliche Geschwindigkeit und Drehrate aus der Bewegung der Wurzel */
   private motion(a: Actor, dt: number) {
