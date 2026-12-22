@@ -11,6 +11,7 @@ import { buildSetup } from '../meta/setup';
 import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
 import { recordStory } from '../meta/story';
 import { LocalSession } from './LocalSession';
+import { settleChart } from './chart';
 import { charts } from './charts';
 import { RoomClient, browserRoomEnv, cleanCode, type RoomEnv } from '../net/RoomClient';
 import { ClientSession } from '../net/ClientSession';
@@ -40,7 +41,7 @@ export class App implements AppApi {
     this.coop = new RoomClient({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), hero: () => ({ characterId: this.character?.id ?? '', companion: this.settings.companion, classId: this.character?.classId ?? 'eclipse' as ClassId }),
       prepare: () => this.upload(), check: () => this.account.check(), changed: () => this.roomChanged(), toast: (text, tone) => this.emit('toast', { text, tone }),
-      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), wornLate: (uid, rev) => this.wornLate(uid, rev), outdated: () => reloadOnce(() => this.flush()), map: (spec) => charts.take(spec)?.map,
+      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), wornLate: (uid, rev) => this.wornLate(uid, rev), outdated: () => reloadOnce(() => this.flush()), map: (spec) => { const c = charts.take(spec); return c ? settleChart(c) : undefined; },
     }, env ?? browserRoomEnv());
     if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Wenn du die Seite schließt, ist dein Fortschritt weg.';
     this.recover(); this.applySettings(); render.onLost?.((v) => this.imageLost(v)); this.on('account', () => this.greet());

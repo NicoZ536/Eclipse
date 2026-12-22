@@ -3,8 +3,7 @@ import type { GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent } from '.
 import { TICK } from '../contracts/sim';
 import type { CompanionId, RegionId } from '../contracts/ids';
 import { World } from '../sim/World';
-import { adoptNav } from '../sim/ai/nav';
-import { chart } from './chart';
+import { chart, settleChart } from './chart';
 import { charts } from './charts';
 import { newId } from '../meta/common';
 
@@ -14,7 +13,7 @@ export class LocalSession implements GameSession {
   /** Kennung des Laufs für den Zwischenstand im Spielstand */ readonly runId = newId();
   alpha = 0; /** Gebiete, in die es von hier aus weitergehen kann */ reach?: RegionId[]; private acc = 0; private out: SimEvent[] = [];
   constructor(spec: MapSpec, setup: PlayerSetup, companion: CompanionId | null) {
-    const { map, nav } = charts.take(spec) ?? chart(spec); adoptNav(map, nav); this.world = new World(spec, map);
+    this.world = new World(spec, settleChart(charts.take(spec) ?? chart(spec)));
     this.localId = this.world.addPlayer(setup).id;
     if (companion) this.world.addCompanion(this.localId, companion, setup.level);
     this.collect();
