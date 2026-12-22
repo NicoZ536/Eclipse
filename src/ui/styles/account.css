@@ -55,7 +55,6 @@
 .acc-note,.acc-calm{text-align:center;text-wrap:balance}/* leer ohne Platz, aber für Bildschirmleser stets vorhanden */.acc-note:empty,.acc-calm:empty{position:absolute}.acc-calm{color:var(--mist)}
 .acc-note{margin-bottom:.3rem!important}
 .acc-submit{min-width:min(100%,15rem);flex:none}
-[data-off]{cursor:progress!important}.btn[data-off],.btn[data-off]:hover{filter:saturate(.35) brightness(.72)}.btn[data-off]:active{transform:none!important}
 .acc-link{min-height:44px;padding:0 .6rem!important;color:var(--mist);text-decoration:underline;text-underline-offset:.22em;text-decoration-color:var(--edge-hi)}
 @media(hover:hover){.acc-link:hover{color:var(--moon)}}
 /* Anfrage läuft: Reiter und Verweise ruhen */

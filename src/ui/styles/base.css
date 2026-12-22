@@ -176,3 +176,5 @@ textarea.field{resize:none;font:400 max(16px,.9rem)/1.35 ui-monospace,Menlo,mono
 .paper .btn:not(.primary):not(.danger){background:var(--ink)}.paper .btn:not(.primary):not(.danger):not(.ghost)::before{background:var(--paper)}.paper .btn:not(.primary):not(.danger)::after{background:var(--hatch-ink)}.paper .btn.ghost{background:none}.paper .btn.primary{background:var(--ink)}
 /* Solange Fenster oder Dialoge offen sind, ruht die Kampfanzeige. */
 .busy .layer-hud{visibility:hidden}
+/* Knopf wartet auf Antwort: bleibt fokussierbar, reagiert aber nicht */
+[data-off]{cursor:progress!important}.btn[data-off],.btn[data-off]:hover{filter:saturate(.35) brightness(.72)}.btn[data-off]:active{transform:none!important}
