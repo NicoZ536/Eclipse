@@ -12,7 +12,7 @@ export const brannoc: NpcDef = {
       a: { text: 'Brannoc dreht ein Stück Geweih im Licht der Esse. „Vom Hirsch. Hohl, aber nicht verrottet. Sauber ausgeräumt. Das hat der selbst getan.“ Er legt es weg, sehr vorsichtig.', options: [['Wer gibt freiwillig sein Herz her?', 'heart'], ['Kannst du etwas daraus machen?', 'make']] },
       heart: { text: 'Einer, der danach schlafen will. Andere behalten ihres und liegen wach.', options: [['Schläfst du?', 'sleep'], ['Gute Nacht, Brannoc.']] },
       sleep: { text: 'Ich schmiede. Das ist fast dasselbe, nur lauter.', options: [['Verstehe.']] },
-      make: { text: 'Könnte ich. Mache ich nicht. Aus manchem wird nichts Besseres, nur etwas anderes.', options: [['Dann lass es liegen.']] },
+      make: { text: 'Einen Griff, zwei Knöpfe. Könnte ich. Mache ich nicht. Der hat genug hergegeben.', options: [['Dann lass es liegen.']] },
     }),
     talk('talk_brannoc_guardian', { needs: [B.guardian] }, {
       a: { text: '„Die Rüstung des Wächters. Dritte Nietreihe von oben, eine sitzt schief. Das war mein Lehrjahr.“ Er sagt nicht dazu, wie lange das her sein muss.', options: [['Valtheris fiel vor hundert Jahren.', 'years'], ['Du hast dich gut gehalten.', 'joke']] },
@@ -29,9 +29,18 @@ export const brannoc: NpcDef = {
     }),
     talk('talk_brannoc_tyrant', { needs: [B.tyrant] }, {
       a: { text: '„Die Kette war von vielen. Der Haken war von mir.“ Er hält euch die Hände hin, als wolle er sie abgeben. „Der Fürst sagte: Kein Kind erfriert mehr. Ich hatte im Winter davor eins begraben.“', options: [['Du konntest es nicht wissen.', 'spared', 'story_brannoc_spared'], ['Du hättest fragen müssen.', 'blamed', 'story_brannoc_blamed']] },
-      spared: { text: '„Ich habe den Haken geschärft. Für einen Eimer schärft man keinen Haken. Ich wusste genug.“ Er atmet trotzdem aus, zum ersten Mal, seit ihr ihn kennt.', options: [['Und jetzt?', 'anchor']] },
+      spared: { text: '„Ich habe den Haken geschärft. Für einen Eimer schärft man keinen Haken. Ich wusste genug.“ Trotzdem sinken seine Schultern ein Stück.', options: [['Und jetzt?', 'anchor']] },
       blamed: { text: '„Ja.“ Keine Ausrede, nicht einmal eine Pause. „Das hat mir in hundert Jahren keiner gesagt. Danke.“', options: [['Und jetzt?', 'anchor']] },
       anchor: { text: 'Jetzt schleife ich denen die Klingen, die für meinen Haken bezahlt haben. Oder ihrem Schatten, ist mir gleich. Die Zitadelle hängt an Ankern. Zerschlagt sie. Zerschlagt alles, woran etwas hängt.', options: [['Mit deinen Klingen.']] },
+    }),
+    talk('talk_brannoc_link', { needs: ['event_chain_link'] }, {
+      a: { text: 'Ihr hattet ein Glied von der großen Kette in den Händen. Ich rieche das. Stand eine Nummer darauf?', options: [['Was für eine Nummer?', 'number'], ['Wir haben uns nur verbrannt.', 'burns']] },
+      number: {
+        text: 'Jedes Glied hat eine. Zweitausend Glieder, tausend Leute, und jeder kannte nur seins. So baut man, wenn hinterher keiner etwas gewusst haben soll.',
+        alt: [[B.tyrant, 'Jedes Glied hat eine. Zweitausend Glieder, tausend Leute, und jeder kannte nur seins. Der Haken hatte keine. Den gab es einmal. Da wusste ich auch so, welcher meiner war.']],
+        options: [['Jetzt ist es eines weniger.']],
+      },
+      burns: { text: 'Salbe steht im Regal, gelber Topf. Nicht der blaue. Der blaue ist für Achsen.', options: [['Gelb.']] },
     }),
     talk('talk_brannoc_heart', { needs: [B.heart] }, {
       a: { text: 'In der Schmiede hängt ein Topf an der Wand. An einem Haken. „Der erste“, sagt Brannoc. „Er hält einen Topf. Mehr soll er nicht.“', options: [['Ein guter Haken.', 'pot'], ['Was machen deine Hände?', 'hands']] },
@@ -51,7 +60,7 @@ export const brannoc: NpcDef = {
     }),
   ],
   idle: [
-    { text: 'Stumpf ist nur eine Meinung der Klinge. Meine zählt mehr.' },
+    { text: 'Wer hat das hier geschärft? Ihr? Womit, mit Brot?' },
     { text: 'Nicht anlehnen, das ist heiß. Hier ist alles heiß.' },
     { text: 'Talla hat wieder drei Übungsschwerter zerlegt. Ich baue sie inzwischen aus Zaunlatten. Sie merkt es nicht.' },
     { text: 'Corvin wollte mir Kleiderhaken verkaufen. Er hinkt noch.', until: B.heart },

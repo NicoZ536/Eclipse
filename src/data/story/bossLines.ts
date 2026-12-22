@@ -13,21 +13,21 @@ export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments }> = {
       intro: ['Schon wieder kein Geruch, schon wieder ihr.', 'Ihr habt mich schlafen gelegt. Die Nacht hat mich geweckt.'],
       phase2: ['Es ist so viel Platz in mir. Der Wald zieht ein.', 'Lauft. Ich kenne jeden Weg, ich habe sie alle verschluckt.'],
       phase3: ['Einmal noch. Der Wald will sehen, ob ihr es ernst meint.'],
-      death: ['Gut. Weckt mich, wenn es länger hell bleibt.', 'Legt mich ins Moos. Dort schlägt es noch.'],
+      death: ['Gut. Lasst mich liegen. Die Nacht findet mich früh genug.', 'Legt mich ins Moos. Dort schlägt es noch.'],
     },
   },
   fallen_guardian: {
     first: {
-      intro: ['Halt. Durch dieses Tor geht niemand, bis die Zwei zurückkehren.'],
+      intro: ['Ich warte auf die Zwei. Ihr seid auch zwei. Zwei kann jeder sein.'],
       phase2: ['Dieser Schritt. Woher habt ihr diesen Schritt?'],
       phase3: ['Ich habe nicht geblinzelt! Hundert Jahre lang! Sagt es ihnen!'],
       death: ['Ihr seid es. „Bald“, habt ihr gesagt. … Dann darf ich fallen.'],
     },
     again: {
-      intro: ['Ihr seid zurück. Und ich stehe schon wieder. Die Nacht löst mich nicht ab.', 'Parole? … Schon gut. Ich kenne eure Füße.'],
+      intro: ['Ihr seid zurück. Und ich stehe wieder hier. Die Nacht löst mich nicht ab.', 'Parole? … Schon gut. Ich kenne eure Füße.'],
       phase2: ['Nicht nachlassen. Mir zuliebe.', 'Der Eid ist gelöst. Nur die Rüstung weiß es noch nicht.'],
       phase3: ['Fester! Diesmal will ich länger schlafen!'],
-      death: ['Wachablösung. Endlich pünktlich.', 'Ihr habt Wort gehalten. Schon wieder.'],
+      death: ['Wachablösung. Diesmal pünktlich.', 'Ihr habt Wort gehalten. Mehr wollte ich nicht.'],
     },
   },
   drowned_oracle: {
@@ -40,8 +40,8 @@ export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments }> = {
     again: {
       intro: ['Diese Frage habt ihr schon gestellt. Stellt sie tiefer.', 'Ich wusste, dass ihr wiederkommt. Ich habe trotzdem gehofft.'],
       phase2: ['Das Wasser übt noch, euch zu zeigen.', 'Ihr sucht eine andere Antwort. Es gibt nur mehr davon.'],
-      phase3: ['Ich sah das Ende. Es war nicht das letzte!'],
-      death: ['Zugedeckt. Und jetzt ein wenig aufgedeckt. Ich sehe es glitzern.', 'Still. Endlich stellt das Wasser keine Fragen.'],
+      phase3: ['Ich sage nichts mehr voraus. Ihr haltet euch nie daran!'],
+      death: ['Zugedeckt. Dabei bleibe ich. Den Rest müsst ihr die Zwei fragen.', 'Still. Endlich stellt das Wasser keine Fragen.'],
     },
   },
   ash_tyrant: {
@@ -55,7 +55,7 @@ export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments }> = {
       intro: ['Die Schatten sind zurück. Sagt euren Herren da oben, ich ziehe noch.', 'Asche brennt kein zweites Mal? Dann seht her.'],
       phase2: ['Ich habe mich nicht entschuldigt. Ich habe nur kurz gelegen.', 'Eine Kette hat viele Glieder. Ich zähle jede Nacht nach.'],
       phase3: ['Ein Sommer! Nur ein einziger, der bleibt!'],
-      death: ['Warm. Ohne Kette. Wie macht ihr das?', 'Es gab wieder einen Morgen, sagt man. War er … schön?'],
+      death: ['Warm. Ohne Kette. Wie macht ihr das?', 'Linn? Deck dich zu. Ich … bin gleich da.'],
     },
   },
   eclipse_heart: {

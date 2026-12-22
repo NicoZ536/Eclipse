@@ -3,18 +3,19 @@ import type { PropKind } from '../../../contracts/ids';
 import type { Interactable, InteractableKind, PropPlacement } from '../../../contracts/sim';
 import { TAU, dist, wrapAngle } from '../../../core/math';
 import type { Rng } from '../../../core/rng';
-import { sdCircle, type MapCanvas, type PropOpts, type Pt } from './canvas';
+import { BACK, sdCircle, type MapCanvas, type PropOpts, type Pt } from './canvas';
 import type { GenLink, GenRoom, Plan } from './plan';
 
 export class RoomCtx {
   /** Richtungen der Ausgänge */ exits: number[];
-  /** Freie Richtungen für Szenen, die breiteste Lücke zuerst */ spots: number[];
+  /** Freie Richtungen für Szenen: hinten im Bild und breite Lücken zuerst */ spots: number[];
   private used = 0;
   constructor(readonly c: MapCanvas, readonly plan: Plan, readonly room: GenRoom, readonly rng: Rng) {
     this.exits = plan.links.filter((l) => l.a === room || l.b === room).map((l) => exitAngle(l, room)).sort((a, b) => a - b);
     const gaps = this.exits.map((a, i) => { const n = i + 1 < this.exits.length ? this.exits[i + 1]! : this.exits[0]! + TAU; return { a, w: n - a }; }).sort((p, q) => q.w - p.w), out: { a: number; w: number }[] = [];
     for (const g of gaps) { const inner = g.w - 1, n = Math.max(1, Math.round(inner / 1.25)); if (inner < 0.35) continue; for (let i = 0; i < n; i++) out.push({ a: wrapAngle(g.a + 0.5 + (inner * (i + 0.5)) / n), w: inner / n + (Math.abs(i - (n - 1) / 2) < 0.6 ? 0.3 : 0) }); }
-    this.spots = out.sort((p, q) => q.w - p.w).map((o) => o.a);
+    // Bildaufbau: Die Kamera dreht sich nie. Szenen stehen zuerst hinten und seitlich, vorn zuletzt.
+    this.spots = out.sort((p, q) => q.w * 0.5 + Math.cos(q.a - BACK) - p.w * 0.5 - Math.cos(p.a - BACK)).map((o) => o.a);
     if (!this.spots.length) this.spots.push(wrapAngle(this.exits[0]! + Math.PI));
   }
   /** Nächste freie Richtung (oder undefined, wenn alle belegt sind). */

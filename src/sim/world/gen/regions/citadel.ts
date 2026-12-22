@@ -174,6 +174,7 @@ function eyelids(c: MapCanvas, p: Plan) {
 }
 
 export const citadel: RegionGen = {
+  glow: ['#ffd58a', '#d24bd8'],
   route: 'straight', base: SOLID.void, ground: G.stone, gate: 'veil', fights, keys, boss, sides,
   land(c, p) { islands(c, p); eyelids(c, p); for (const l of p.links) { const m = C.pulpit(p, l); if (m) pulpits.set(l, m); } },
   // Nur der Kern: Umriss und Boden bestimmt der gezogene Baustein.

@@ -5,6 +5,8 @@ import type { World } from '../World';
 import { damp } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
+import { reviveActor } from '../combat/downed';
+import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, storyAll } from './api';
@@ -36,7 +38,7 @@ export function initDirector(w: World) {
 
 export function updateDirector(w: World, dt: number) {
   const s = w.state;
-  readEvents(w);
+  readEvents(w); if (s.run.phase === 'hub' || s.run.phase === 'active') updateDialogs(w); // nach Laufende nichts mehr nachreichen
   if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
   for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (s.run.phase === 'active') { keepRunEffects(w); triggerRooms(w); updateFights(w, dt); updateBoss(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
@@ -64,7 +66,7 @@ function triggerRooms(w: World) {
     const ambush = !locked && r.depth > 0.2 && w.mem.lastKind !== 'ambush' && hash(w, r.id) < 0.45;
     if (locked || ambush ? !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -r.r * 0.45)) : !near(w, r, 15)) continue;
     const kind = locked ? 'arena' : ambush ? 'ambush' : 'guard', first = w.state.run.cleared.length === 0, waves = [compose(w, waveBudget(w, r.depth, first ? 0.75 : 1), r.depth, !first && r.depth > 0.4 && w.rng.chance(0.4) ? 1 : 0)];
-    if (locked || r.depth > 0.3 || w.rng.chance(0.4)) waves.push(compose(w, waveBudget(w, r.depth, 0.75), r.depth)); if (locked && r.depth > 0.55) waves.push(compose(w, waveBudget(w, r.depth, 0.6), r.depth, 1));
+    if (!first || locked) waves.push(compose(w, waveBudget(w, r.depth, 0.8), r.depth)); if (locked) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth, r.depth > 0.5 ? 1 : 0));
     w.mem.lastKind = kind; if (ambush) { w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Hinterhalt!', 'bad'); }
     startFight(w, r.id, { kind, waves, lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Der Kampf hallt nach' }); healOrb(w, r.x, r.z, 0.15); } });
   }
@@ -74,7 +76,7 @@ const near = (w: World, r: MapRoom, pad: number) => w.players.some((p) => inRoom
 const hash = (w: World, id: number) => ((w.state.spec.seed * 31 + id * 7919) % 997) / 997;
 
 function keyFight(w: World, r: MapRoom) {
-  const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 1.15), r.depth, w.players.length > 1 ? 2 : 1)];
+  const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 1.15), r.depth, w.players.length > 1 ? 2 : 1)];
   startFight(w, r.id, {
     kind: 'key', lock: true, waves,
     onDone: () => {
@@ -97,7 +99,7 @@ function updateBoss(w: World, dt: number) {
   // Das Hirn inszeniert Auftritt und Kampfrufe; bleibt der Auftritt aus, übernimmt die Regie. Die Geschichte antwortet versetzt.
   w.mem.introT += dt; if (!w.mem.intro && w.mem.introT > 0.25) { w.mem.intro = true; w.emit({ type: 'bossIntro', actorId: b.id, bossId: b.boss.id }); }
   if (w.mem.intro && !w.mem.introLine) { w.mem.introLine = true; say(w, b, 'intro', 4.2); }
-  if (b.boss.phase > w.mem.bossPhase) { w.mem.bossPhase = b.boss.phase; say(w, b, b.boss.phase === 2 ? 'phase2' : 'phase3', 4); }
+  if (b.boss.phase > w.mem.bossPhase) { w.mem.bossPhase = b.boss.phase; say(w, b, b.boss.phase === 2 ? 'phase2' : 'phase3', b.boss.phase === 2 ? 4.5 : 8); }
 }
 function say(w: World, b: Actor, when: BossMoment, delay: number) { const text = bossLine(w, b.boss!.id, when); if (text) (w.mem.lines ??= []).push({ t: delay, actorId: b.id, text, voice: b.boss!.id }); }
 function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
@@ -106,10 +108,10 @@ function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   w.emit({ type: 'bossDown', bossId: def.id }); storyAll(w, `boss_${def.id}`); s.mood.arena = 0;
   for (const a of [...s.actors]) if (a.team === 'foes' && !a.dead && a.mem.roomId !== undefined && room && inRoom(room, a, 4)) w.damage(null, a, { amount: 1e9, flat: true, element: 'arcane', secondary: true });
   s.zones = s.zones.filter((q) => q.team !== 'foes'); s.projectiles = s.projectiles.filter((q) => q.team !== 'foes');
-  for (const p of w.players) { if (p.downed && !p.dead) p.revive = 1; w.toast(p.id, REGION_TEXT[s.spec.regionId]!.bossDown, 'epic'); }
+  for (const p of w.players) { if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4); w.toast(p.id, REGION_TEXT[s.spec.regionId]!.bossDown, 'epic'); }
   if (room) { setRoomGates(w, room.id, false); if (!s.run.cleared.includes(room.id)) s.run.cleared.push(room.id); w.emit({ type: 'room', roomId: room.id, what: 'cleared' }); }
   spawnChest(w, room?.id ?? -1, x - 2.5, z + 1, 4); const p = w.freeSpot(x + 2.5, z + 1, 1);
-  w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: room?.id ?? -1, data: {} }); healOrb(w, x, z + 3, 0.5); w.mem.bossDown = true; if (def.id === 'eclipse_heart') w.mem.endingT = 6; updateObjective(w);
+  w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: room?.id ?? -1, data: {} }); healOrb(w, x, z + 3, 0.5); w.mem.bossDown = s.run.bossDown = true; if (def.id === 'eclipse_heart') w.mem.endingT = 6; updateObjective(w);
 }
 
 // ---------------------------------------------------------------- Ereignisse der übrigen Systeme

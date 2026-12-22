@@ -4,7 +4,7 @@ import { GROUND, SOLID, sdCircle, sdEllipse } from '../canvas';
 import * as S from '../scenes';
 import type { RoomCtx } from '../stage';
 import * as A from './ashlands_scenes';
-import { edge, scatter } from './shared';
+import { edge, gateway, landmark, scatter } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
 const G = GROUND;
@@ -100,6 +100,7 @@ const keys: RoomModule[] = [
 ];
 
 export const ashlands: RegionGen = {
+  glow: ['#ff7a26', '#8f7bd8'],
   route: 'organic', base: SOLID.cliff, ground: G.ash, gate: 'fire', fights, keys,
   land(c, p) {
     // Weite Gegenden abwechselnd: Lavasee, Einsturzschlund, Schmiedestadt
@@ -133,9 +134,9 @@ export const ashlands: RegionGen = {
   start: {
     name: 'Das Ausgebrannte Zolltor',
     dress: (x) => {
-      const e = x.exits[0]!, r = x.room.r; x.at(e, r - 0.4).put('arch_broken', 0, 0, 0, { onLane: true }); x.at(e + Math.PI, r - 1.8).put('statue_broken', 0, 0);
+      const e = x.exits[0]!, r = x.room.r; gateway(x.at(e, r - 0.4)); landmark(x.at(e + Math.PI, r - 0.6), 'gatehouse', 0, 2.2);
       for (const k of [-1, 1]) { x.at(e + k * 0.6, r - 1.8).put('brazier', 0, 0); x.at(e + k * 0.95, r - 1.5).put('banner_torn', 0, 0); x.at(e + Math.PI + k * 0.35, r - 1.9).put('urn', 0, 0); x.at(e + Math.PI + k * 0.8, r - 1.4).put('charred_tree', 0, 0, 0, { scale: 1.3 }); }
-      x.at(e + 1.75, r - 1.8).put('cart', 0, 0, 1.2); x.at(e + 1.45, r - 1.8).put('crate', 0, 0); x.at(e - 1.7, r - 1.8).put('chain_pillar', 0, 0); x.at(e - 2, r - 1.6).put('chain_pillar', 0, 0, 0, { scale: 0.8 });
+      landmark(x.at(e + 1.75, r - 1.4), 'cart', 0, 1.1, { rot: 1.2 }); x.at(e + 1.42, r - 2).put('crate', 0, 0); x.at(e + 1.3, r - 2.2).put('barrel', 0, 0); x.at(e - 1.7, r - 1.8).put('chain_pillar', 0, 0); x.at(e - 2, r - 1.6).put('chain_pillar', 0, 0, 0, { scale: 0.8 });
     },
   },
   camp: {

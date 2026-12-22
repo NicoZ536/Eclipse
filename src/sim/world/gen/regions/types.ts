@@ -14,5 +14,6 @@ export interface RegionGen {
   sides: Partial<Record<RoomType, RoomModule[]>>;
   /** Wegbegleiter: Szenen links/rechts einer Verbindung */ wayside(s: Stage, l: GenLink, i: number, side: number, half: number): void;
   /** Bewuchs und Übergänge zum Schluss */ finish(c: MapCanvas, p: Plan): void;
+  /** Leuchtfarben des Gebiets: [warm, kühl] */ glow: [string, string];
   /** Aussehen der Kampftore */ gate: 'thorns' | 'portcullis' | 'veil' | 'fire';
 }

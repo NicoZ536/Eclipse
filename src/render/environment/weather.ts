@@ -1,0 +1,88 @@
+import * as THREE from 'three';
+import type { RegionDef } from '../../contracts/defs';
+import type { RegionId } from '../../contracts/ids';
+import { Regions } from '../../sim/registry';
+import { engraveUniforms, ENGRAVE_GLSL } from '../style/engraving';
+import type { EnvCtx, EnvModule } from './types';
+
+/**
+ * Wetter und Schwebeteilchen. Alles steckt im Vertexshader: ein fester Vorrat Vierecke wird um den Fokus gewickelt, die CPU zählt nur die Zeit.
+ * Höchstens drei Drawcalls: Teilchen (alle Arten gemeinsam), Nebelschleier, Mondstrahlen.
+ */
+const enum M { mote, leaf, rain, ring, ash, ember, shard }
+type Mix = [mode: M, count: number][];
+const base: Record<RegionDef['weather'], Mix> = { none: [], fog: [[M.mote, 26]], motes: [[M.mote, 60]], rain: [[M.rain, 420], [M.ring, 170]], ash: [[M.ash, 220]], embers: [[M.ember, 110], [M.ash, 130]] };
+const extra: Partial<Record<RegionId, Mix>> = { woods: [[M.leaf, 46]], hub: [[M.leaf, 16]], citadel: [[M.shard, 46]], sanctum: [[M.mote, 20]] };
+/** Nebelmenge und Helligkeit je Region */
+const MIST: Record<RegionId, [number, number]> = { woods: [20, 0.5], hub: [9, 0.3], valtheris: [12, 0.34], sanctum: [16, 0.42], ashlands: [12, 0.36], citadel: [12, 0.34] };
+const BOX = 40;
+
+const PV = /* glsl */`
+attribute vec4 aSeed; attribute float aMode; uniform float uTime,uPart; uniform vec3 uFocus,uHero; uniform vec4 uMood; varying vec2 vP; varying vec4 vS; varying float vA; flat varying int vM;
+vec3 wrap(vec3 p,float h){ vec3 b=vec3(${BOX}.,h,${BOX}.); vec3 o=vec3(uFocus.x-${BOX / 2}.,0.,uFocus.z-${BOX / 2 - 4}.); return o+mod(p*b-vec3(o.x,0.,o.z),b); }
+void main(){ vP=position.xy; vS=aSeed; vM=int(aMode+.5); float t=uTime, s=aSeed.w; vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), U=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec3 c; vec2 q=position.xy; vA=1.; float w=uMood.w;
+ if(vM==0){ c=wrap(aSeed.xyz+vec3(sin(t*.11+s*20.)*.02,t*.004,cos(t*.09+s*31.)*.02),3.4)+vec3(sin(t*.7+s*40.),sin(t*.9+s*17.)*.5,cos(t*.6+s*23.))*.35; c.y+=.25; float b=sin(t*(.8+s)+s*50.); vA=smoothstep(-.2,.7,b); c+=(R*q.x+U*q.y)*(.13+.07*s); }
+ else if(vM==1){ c=wrap(aSeed.xyz+vec3(t*.018*w,-t*(.05+.03*s),t*.012*w),6.); c.x+=sin(t*1.3+s*30.)*.5; float a=t*(1.2+s)+s*40.,e=t*(.9+s*.7)+s*11.; vec3 x=vec3(cos(a),sin(e)*.6,sin(a)),z=normalize(cross(x,vec3(sin(e),1.,cos(e*.7)))); vA=smoothstep(6.,4.8,c.y)*smoothstep(0.,.3,c.y)*smoothstep(9.,13.,distance(c,cameraPosition))*smoothstep(1.2,2.6,distance(c.xz,uHero.xz)); c+=(normalize(x)*q.x*.55+z*q.y)*(.12+.06*s); }
+ else if(vM==2){ vec3 v=vec3(1.6*w,-19.-5.*s,.9*w); c=wrap(aSeed.xyz+vec3(t*v.x/${BOX}.,t*v.y/11.,t*v.z/${BOX}.),11.); vec3 d=normalize(v),n=normalize(cross(d,c-cameraPosition)); vA=.55+.45*s; c+=d*q.y*(.42+.3*s)+n*q.x*.018; }
+ else if(vM==3){ float k=t*(.9+s*.5)+s*9.,id=floor(k); vP=position.xy; vec2 j=fract(vec2(id*.618+aSeed.x*7.,id*.414+aSeed.z*5.)); c=wrap(vec3(j.x,0.,j.y),1.); c.y=.05; vS.x=fract(k); vA=(1.-vS.x); c.xz+=q*(.12+.42*vS.x)*(.7+.5*s); }
+ else if(vM==4){ c=wrap(aSeed.xyz+vec3(t*.012*w,-t*(.035+.03*s),t*.008),8.); c.x+=sin(t*.8+s*30.)*.4; float a=t*(.5+s)+s*30.; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)); q=r*q*vec2(1.,.55+.45*sin(a*1.7)); vA=smoothstep(8.,6.5,c.y)*smoothstep(1.,2.2,distance(c.xz,uHero.xz)); c+=(R*q.x+U*q.y)*(.035+.045*s); }
+ else if(vM==5){ c=wrap(aSeed.xyz+vec3(t*.012*w,t*(.05+.06*s),t*.01),6.5); c.xz+=vec2(sin(t*1.7+s*30.+c.y),cos(t*1.3+s*20.+c.y*1.3))*.35; vA=smoothstep(6.5,2.5,c.y)*(.55+.45*sin(t*9.*(.5+s)+s*60.)); vec2 v=vec2(sin(t*2.+s*30.)*.5,1.); v/=length(v); q=vec2(v.y*q.x*.42+v.x*q.y,v.y*q.y-v.x*q.x*.42); c+=(R*q.x+U*q.y)*(.05+.06*s); }
+ else { c=wrap(aSeed.xyz+vec3(0.,t*.006*(1.+s),0.),5.5); c.y+=sin(t*.6+s*20.)*.2+.3; vA=smoothstep(5.6,4.5,c.y)*smoothstep(1.4,3.,distance(c.xz,uHero.xz)); float a=sin(t*.4+s*30.)*.5; q=mat2(cos(a),sin(a),-sin(a),cos(a))*q; c+=(R*q.x*.42+U*q.y)*(.1+.16*s); }
+ vA*=smoothstep(${BOX / 2}.,${BOX / 2 - 4}.,max(abs(c.x-uFocus.x),abs(c.z-uFocus.z-4.))); if(vA<.02) c=vec3(0.,-99.,0.); gl_Position=projectionMatrix*viewMatrix*vec4(c,1.); }`;
+/** Harte, gezeichnete Formen; Ausgabe vormultipliziert: Alpha 0 = reines Leuchten, Alpha 1 = Papierfarbe */
+const PF = /* glsl */`
+uniform vec3 uGlow,uInk,uLeafA,uLeafB,uFlake,uEmber; varying vec2 vP; varying vec4 vS; varying float vA; flat varying int vM;
+float sm(float e,float v){ float a=fwidth(v)*.9; return smoothstep(e+a,e-a,v); }
+void main(){ float r=length(vP); vec3 c=vec3(0.); float a=0.;
+ if(vM==0){ float rays=sm(.045,abs(vP.x))+sm(.045,abs(vP.y)); float k=sm(.26,r)*2.2+rays*sm(.95,r)*.55*smoothstep(1.,.3,r)+pow(max(0.,1.-r),2.)*.35; c=uGlow*k*vA; }
+ else if(vM==1){ float w=.78*(1.-vP.y*vP.y)*(1.-.28*vP.y); float in_=sm(w,abs(vP.x)); vec3 b=mix(uLeafA,uLeafB,step(.5,fract(vS.w*7.))); float rib=max(sm(.09,abs(vP.x)),sm(.09,abs(fract(vP.y*2.6-abs(vP.x)*1.3)-.5))*.55); b*=mix(1.,.62,step(0.,vP.x)); c=mix(b,uInk,max(rib,1.-sm(w-.17,abs(vP.x)))*.85); a=in_*vA; c*=a; }
+ else if(vM==2){ a=vA*.38*smoothstep(-1.,.8,-vP.y); c=uFlake*a; a*=.35; }
+ else if(vM==3){ float e=abs(r-.82),h=abs(r-.45); a=(sm(.09,e)+sm(.06,h)*step(.35,vS.x)*.6)*vA*.6; c=uFlake*a; a*=.4; }
+ else if(vM==4){ float k=r+.22*sin(atan(vP.y,vP.x)*3.+vS.w*20.)+.1*sin(atan(vP.y,vP.x)*5.+vS.w*9.); a=sm(.72,k)*vA*.85; c=mix(uFlake,uInk,step(.1,vP.x+vP.y*.6)*.55)*a; }
+ else if(vM==5){ float d=abs(vP.x)*1.2+abs(vP.y); c=mix(uEmber,vec3(1.,.82,.45),sm(.42,d))*sm(.9,d)*2.6*vA; a=sm(.9,d)*vA*.5; }
+ else { float d=abs(vP.x)+abs(vP.y)*.95; float l=step(0.,vP.x+vP.y*.25); vec3 b=mix(uGlow*.35,uGlow*1.25+.12,l); float ed=sm(.9,d); c=mix(uInk,b,sm(.72,d))*ed*vA; a=ed*vA; }
+ float m=max(a,max(c.r,max(c.g,c.b))); if(m<.004) discard; gl_FragColor=vec4(c/m,1.); // erst Farbraum, dann Deckung: gleiches Bild mit und ohne Nachbearbeitung
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*m,a);
+}`;
+/** Nebel als Stich: flache Schleier aus an- und abschwellenden Wellenlinien über einem Hauch Lasur, um die Helden offen */
+const MV = /* glsl */`
+attribute vec4 aSeed; uniform float uTime; uniform vec3 uFocus,uHero,uHero2; uniform vec4 uMood; varying vec2 vP; varying vec3 vW; varying float vA,vR;
+void main(){ vP=position.xy; float s=aSeed.w, B=46.; vec2 o=uFocus.xz-B*.5+vec2(0.,3.); vec2 c=o+mod(aSeed.xz*B+uTime*vec2(.16,.07)*(.6+s)*uMood.w-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-3.)); vA=smoothstep(B*.5,B*.5-6.,edge)*(.65+.35*sin(uTime*.13+s*40.)); float a=.55+(aSeed.y-.5)*.5; vec2 e=vec2(cos(a),-sin(a)); vec2 p=vP*vec2(5.4+3.6*s,1.5+1.1*aSeed.y); vec3 w=vec3(c.x+e.x*p.x-e.y*p.y,.22+.55*aSeed.y,c.y+e.y*p.x+e.x*p.y); w.y+=.18*sin(vP.x*3.+s*20.); vR=s*31.; vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+const MF = /* glsl */`
+uniform sampler2D uDetail,uEdgeMap; uniform vec2 uMapInv; uniform float uTime,uLinePx,uAmt; uniform vec3 uFogCol,uHero,uHero2,uInkM; varying vec2 vP; varying vec3 vW; varying float vA,vR;
+${ENGRAVE_GLSL}
+void main(){ float n=texture2D(uDetail,vP*vec2(.16,.07)+vec2(vR+uTime*.004,vR*.37)).a, n2=texture2D(uDetail,vP*vec2(.34,.2)-vec2(uTime*.007,vR)).a; float env=(1.-vP.x*vP.x)*(1.-pow(min(1.,abs(vP.y*1.12+(n-.5)*1.1+sin(vP.x*3.1+vR)*.24)),2.)); env=smoothstep(.12,.8,env*(.45+1.1*n)); float open=smoothstep(1.8,5.,distance(vW.xz,uHero.xz))*smoothstep(1.8,5.,distance(vW.xz,uHero2.xz)); float solid=(texture2D(uEdgeMap,vW.xz*uMapInv).r-.5)*16.; /* Nebel nur jenseits des Spielfelds */ float k=env*vA*open*uAmt*smoothstep(.3,2.6,solid); if(k<.006) discard;
+ float y=vP.y*1.7+sin(vP.x*3.1+vR+n*4.)*.3+sin(vP.x*7.3-vR)*.06+(n2-.5)*.55; float ln=engLines(y,clamp(.62*env*(.35+.9*n2),0.,.6)); float a=k*(.13+.95*ln); gl_FragColor=vec4(uInkM,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*a,a*.72);
+}`;
+/** Mondstrahlen: schräge Bahnen aus auslaufenden Parallelstrichen */
+const SV = /* glsl */`
+attribute vec4 aSeed; uniform float uTime; uniform vec3 uFocus,uHero,uMoon; varying vec2 vP; varying float vA,vR,vX; 
+void main(){ vP=position.xy; float s=aSeed.w,B=42.; vec2 o=uFocus.xz-B*.5+vec2(0.,5.); vec2 c=o+mod(aSeed.xz*B-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-5.)); vA=smoothstep(B*.5,B*.5-7.,edge)*smoothstep(2.5,6.5,distance(c,uHero.xz))*(.55+.45*sin(uTime*.17+s*30.)); vec3 b=vec3(c.x,0.,c.y),d=normalize(uMoon); float L=9.+4.*s,h=vP.y*.5+.5; vec3 n=normalize(cross(d,cameraPosition-b)); float w=(.7+.9*s)*mix(1.25,.8,h); vX=vP.x*w; vR=s*17.; gl_Position=projectionMatrix*viewMatrix*vec4(b+d*h*L+n*vP.x*w,1.); }`;
+const SF = /* glsl */`
+uniform sampler2D uDetail; uniform float uTime,uLinePx; uniform vec3 uMoonCol; varying vec2 vP; varying float vA,vR,vX;
+${ENGRAVE_GLSL}
+void main(){ float h=vP.y*.5+.5,id=floor(vX*7.),n=texture2D(uDetail,vec2(id*.137+vR,h*.12+uTime*.003)).a; float f=smoothstep(0.,.3,h)*smoothstep(1.,.3,h+(n-.5)*.7)*(1.-vP.x*vP.x); float ln=engLines(vX*1.3,.42*f); float k=vA*f*(.35+ln*.9)*(.5+n); gl_FragColor=vec4(uMoonCol,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ gl_FragColor=vec4(gl_FragColor.rgb*k*.15,0.);
+}`;
+
+export function createWeather(ctx: EnvCtx): EnvModule {
+  const { map, theme: t, q, u, root } = ctx, id = map.regionId, kind = Regions.get(id).weather, quads: { g: THREE.InstancedBufferGeometry; m: THREE.ShaderMaterial; o: THREE.Mesh }[] = []; let sd = map.seed + 1; const rnd = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return ((sd ^ (sd >>> 15)) >>> 0) / 4294967296; };
+  const C = (h: string) => new THREE.Color(h), add = (n: number, vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform>, order: number, modes?: Float32Array) => {
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; const s = new Float32Array(n * 4); for (let i = 0; i < s.length; i++) s[i] = rnd(); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(s, 4)); if (modes) g.setAttribute('aMode', new THREE.InstancedBufferAttribute(modes, 1));
+    const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true }), o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; root.add(o); quads.push({ g, m, o });
+  };
+  const mix = [...base[kind], ...(extra[id] ?? [])].map(([m, c]) => [m, Math.round(c * q.particles)] as [M, number]), total = mix.reduce((a, b) => a + b[1], 0), pale = C(t.fog).lerp(C(t.moon), 0.72);
+  if (total) { const modes = new Float32Array(total); let i = 0; for (const [m, c] of mix) for (let k = 0; k < c; k++) modes[i++] = m;
+    const glow = C(id === 'hub' ? '#ffc070' : t.glow), wet = kind === 'rain', flake = wet ? C('#a8d8dc').multiplyScalar(0.8) : C('#a89a92').multiplyScalar(0.55);
+    add(total, PV, PF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMood: u.uMood, uInk: engraveUniforms.uInk, uGlow: { value: glow }, uLeafA: { value: C('#b58a46').multiplyScalar(0.75) }, uLeafB: { value: C('#8f9a58').multiplyScalar(0.7) }, uFlake: { value: flake }, uEmber: { value: C('#ff6a1e') } }, 6, modes); }
+  const [mn, amt] = MIST[id], fogs = Math.round(mn * (0.4 + 0.6 * q.particles)); add(fogs, MV, MF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uHero2: u.uHero2, uMood: u.uMood, uDetail: u.uDetail, uEdgeMap: u.uEdgeMap, uMapInv: u.uMapInv, uFogCol: u.uFogCol, uLinePx: engraveUniforms.uLinePx, uAmt: { value: amt * 0.55 }, uInkM: { value: pale } }, 4);
+  if (q.tier !== 'low' && (id === 'woods' || id === 'hub')) add(id === 'woods' ? 9 : 5, SV, SF, { uTime: u.uTime, uFocus: u.uFocus, uHero: u.uHero, uMoon: u.uMoon, uMoonCol: u.uMoonCol, uDetail: u.uDetail, uLinePx: engraveUniforms.uLinePx }, 5);
+  return { dispose() { for (const { g, m, o } of quads) { root.remove(o); g.dispose(); m.dispose(); } } };
+}

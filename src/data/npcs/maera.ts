@@ -32,6 +32,24 @@ export const maera: NpcDef = {
       lost: { text: 'Verlorene wissen nicht, wohin. Ihr steht jedes Mal auf und geht in dieselbe Richtung. Ihr seid das Gegenteil.', options: [['Was sagen sie noch?', 'step']] },
       step: { text: 'Dass die Wand wirklich ein Rücken ist. Sagt den Zweien da oben, sie müssen sich nicht einmal umdrehen. Nur einen Schritt zur Seite. Einen einzigen, dann sind alle durch.', options: [['Wir richten es aus.']] },
     }),
+    talk('talk_maera_soul_home', { needs: ['event_soul_home'] }, {
+      a: { text: 'Seit gestern fragt eine weniger nach dem Weg. – Nein, du nicht, du fragst immer noch. – Ihr habt eine Seele an ihr Grab gebracht. Zu Fuß! Das hat seit der Eclipse niemand mehr getan.', options: [['Sie hat ihren Namen wiedererkannt.', 'name'], ['Kommt sie jetzt ins Licht?', 'light']] },
+      name: {
+        text: 'Namen verlieren sie zuerst. Ich schreibe deshalb alle auf. Der Müller heißt übrigens Hadrich. Er freut sich, wenn man es sagt. Er steht hinter euch.',
+        alt: [[B.heart, 'Namen verlieren sie zuerst. Ich schreibe deshalb alle auf. Der Müller hieß Hadrich. Manchmal sage ich es noch in den leeren Raum, aus Gewohnheit.']],
+        options: [['Guten Abend, Hadrich.']],
+      },
+      light: { text: 'Sobald es hell wird. Bis dahin weiß sie, wo sie liegt, und wird nicht wild. Vom Altar aus habe ich das noch nie geschafft.', options: [['Es sind noch viele draußen.']] },
+    }),
+    talk('talk_maera_soul_taken', { needs: ['event_soul_taken'] }, {
+      a: { text: 'Bleibt bitte an der Tür. Die Toten möchten heute nicht neben euch stehen. Ihr habt eine von ihnen verbraucht.', options: [['Wir brauchten die Kraft.', 'need'], ['Kann man das zurückgeben?', 'back']] },
+      need: { text: 'Das glaube ich euch. Sie brauchte sie auch.', options: [['Kann man das zurückgeben?', 'back'], ['Wir gehen.']] },
+      back: {
+        text: 'Nein. Bringt die nächste heim. Und die danach. Ich zähle mit. Tee bekommt ihr trotzdem.',
+        alt: [['event_soul_home', 'Nein. Aber eine andere habt ihr heimgebracht, also wisst ihr, wie es geht. Setzt euch. Der Tee wird kalt.']],
+        options: [['Danke, Maera.']],
+      },
+    }),
     talk('talk_maera_heart', { needs: [B.heart] }, {
       a: { text: 'Es ist still am Altar. Maera sitzt davor, die Hände im Schoß. „Sie sind gegangen. Der Müller hat die Tür gefunden. Es war ihm zu hell, er hat geschimpft.“', options: [['Fehlen sie dir?', 'tea'], ['Und die Göttin?', 'goddess']] },
       tea: { text: 'Ich habe heute früh Tee für sechs gekocht. … Gut, dass ihr kommt. Trinkt. Einer von euch muss drei Becher nehmen.', options: [['Wir teilen.']] },
