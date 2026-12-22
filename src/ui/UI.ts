@@ -4,6 +4,7 @@ import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
 import { btn } from './core/widgets';
 import { installFocusNav } from './core/focusnav';
+import { PressGuard } from './core/guard';
 import { titleScreen } from './screens/title';
 import { selectScreen } from './screens/select';
 import { createScreen } from './screens/create';
@@ -32,9 +33,10 @@ class UiShell implements Ui {
   private screen: View | null = null; private hud: View | null = null; private panelView: View | null = null; private dialog: { view: View; id: string } | null = null; private asking: ((v: boolean) => void) | null = null;
   /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen) */ private stack: { name: PanelName; arg?: string }[] = [];
 
+  private guard: PressGuard;
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
     installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, h('div.layer.layer-toast', this.toastBox));
-    this.measure(); this.applySettings();
+    this.guard = new PressGuard(root); this.measure(); this.applySettings();
     addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else { this.closeAll(); this.dropDialog(); } this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
@@ -122,7 +124,7 @@ class UiShell implements Ui {
   private askHost: HTMLElement | null = null;
   private answer(v: boolean) { const f = this.asking; this.asking = null; this.askHost?.remove(); this.askHost = null; this.syncInput(); f?.(v); }
   act(action: MetaAction, success?: string, sound: Parameters<AudioApi['ui']>[0] = 'success'): ActionResult {
-    this.acting = true; let r: ActionResult; try { r = this.app.act(action); } finally { this.acting = false; } this.audio.ui(r.ok ? sound : 'error');
+    this.acting = true; let r: ActionResult; try { r = this.app.act(action); } finally { this.acting = false; } if (r.ok) this.guard.settle(); this.audio.ui(r.ok ? sound : 'error');
     if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else {
       // Erreichte Ziele hängen an der Meldung der Aktion; auf dem Telefon wird daraus sonst ein Textblock.
       const [own = '', ...goals] = (r.message ?? '').split(/(?: · |^)Ziel erreicht: /); const text = success ?? own;
