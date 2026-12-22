@@ -8,7 +8,7 @@ import { Rng, hash2 } from '../core/rng';
 import { clamp, dist2 } from '../core/math';
 import { Classes, Companions, DialogHandlers, Enemies, Summons } from './registry';
 import { ActorGrid } from './spatial';
-import { moveActors, isFree } from './movement';
+import { moveActors, isFree, pathClear } from './movement';
 import { generateLevel } from './world/generator';
 import { updateDirector, initDirector, scaleEnemy } from './world/director';
 import { updateInteractables } from './world/interactables';
@@ -152,14 +152,14 @@ export class World {
 
   addCompanion(ownerId: number, companionId: CompanionId, level: number): Actor {
     const d = Companions.get(companionId); const o = this.actor(ownerId);
-    const at = this.freeSpot((o?.x ?? this.map.spawn.x) + 1.5, (o?.z ?? this.map.spawn.z) + 1, 0.5);
+    const at = this.freeSpot((o?.x ?? this.map.spawn.x) + 1.5, (o?.z ?? this.map.spawn.z) + 1, 0.5, o);
     const stats = structuredClone(d.stats); const k = 1 + (level - 1) * 0.13;
     stats.maxHp = Math.round(stats.maxHp * k); stats.power *= k; stats.armor *= k;
     return this.make({ kind: 'companion', team: 'heroes', defId: companionId, name: d.name, level, stats, look: d.look, ownerId, x: at.x, z: at.z, maxPoise: 80, poise: 80 });
   }
 
   spawnEnemy(defId: EnemyId, x: number, z: number, o: SpawnOpts = {}): Actor {
-    const d = Enemies.get(defId); const at = this.freeSpot(x, z, d.radius);
+    const d = Enemies.get(defId); const at = this.freeSpot(x, z, d.radius, o.ownerId ? this.actor(o.ownerId) : undefined);
     const stats = zeroStats();
     stats.maxHp = d.hp; stats.power = d.power; stats.armor = d.armor; stats.moveSpeed = d.speed; stats.maxStamina = 100;
     for (const k in d.resist ?? {}) stats.elem[k as Element] = 0;
@@ -175,7 +175,7 @@ export class World {
   }
 
   spawnSummon(defId: SummonId, owner: Actor, x: number, z: number, life?: number): Actor {
-    const d = Summons.get(defId); const at = this.freeSpot(x, z, d.radius); const stats = zeroStats();
+    const d = Summons.get(defId); const at = this.freeSpot(x, z, d.radius, owner); const stats = zeroStats();
     stats.maxHp = d.hp * (1 + owner.level * 0.12); stats.power = owner.stats.power * d.power; stats.moveSpeed = d.speed;
     const a = this.make({ kind: 'summon', team: owner.team, defId, name: d.name, level: owner.level, stats, radius: d.radius, scale: d.scale, x: at.x, z: at.z, facing: owner.facing, ownerId: owner.id, look: defId === 'shadow_clone' ? owner.look : null });
     a.mem.life = life ?? d.life;
@@ -224,10 +224,15 @@ export class World {
     for (const a of this.query(x, z, r, filter)) { const d = dist2(a.x, a.z, x, z); if (d < bd) { bd = d; best = a; } }
     return best;
   }
-  freeSpot(x: number, z: number, r: number): { x: number; z: number } {
-    if (isFree(this, x, z, r)) return { x, z };
-    for (let d = 0.7; d < 14; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d; const nx = x + Math.sin(an) * d, nz = z + Math.cos(an) * d; if (isFree(this, nx, nz, r)) return { x: nx, z: nz }; }
-    return { x, z };
+  /**
+   * Nächster freier Platz. Mit `from` nur Plätze, die von dort geradlinig erreichbar sind (nicht hinter Wand oder geschlossenem Tor);
+   * gibt es keinen, gilt `from` selbst.
+   */
+  freeSpot(x: number, z: number, r: number, from?: { x: number; z: number }): { x: number; z: number } {
+    const ok = (nx: number, nz: number) => isFree(this, nx, nz, r) && (!from || pathClear(this, from.x, from.z, nx, nz));
+    if (ok(x, z)) return { x, z };
+    for (let d = 0.7; d < 14; d += 0.7) for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + d; const nx = x + Math.sin(an) * d, nz = z + Math.cos(an) * d; if (ok(nx, nz)) return { x: nx, z: nz }; }
+    return from ? { x: from.x, z: from.z } : { x, z };
   }
   room(x: number, z: number) { let best = -1, bd = Infinity; for (const r of this.map.rooms) { const d = Math.hypot(r.x - x, r.z - z) / r.r; if (d < bd) { bd = d; best = r.id; } } return bd < 1.15 ? best : -1; }
 
