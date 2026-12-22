@@ -28,16 +28,21 @@ function slowActor(a: Actor, time: number, owner: number): any {
 const strip = <T extends { mem?: any }>(o: T): any => { const { mem, ...r } = o as any; return r; };
 
 export class Replicator {
-  private sent = new Map<string, string>(); private lastRun = ''; private lastMood = '';
+  private sent = new Map<string, Map<string, string>>(); private lastRun = ''; private lastMood = '';
   constructor(private playerId: number) {}
   /** Vergisst alles Gesendete; der nächste Patch ist vollständig (Beitritt, Wiederverbindung). */
   reset() { this.sent.clear(); this.lastRun = this.lastMood = ''; }
   patch(s: WorldState): SlowPatch | null {
     const p: SlowPatch = {}; let any = false; if (!this.sent.size && !this.lastRun) { p.full = true; any = true; }
     const alive = new Set<string>();
-    const put = (key: Key, id: number, o: any, first?: () => any) => { const k = key + id; alive.add(k); const j = JSON.stringify(o), old = this.sent.get(k); if (old === j) return; this.sent.set(k, j); (((p.set ??= {})[key] ??= []) as any[]).push(old === undefined && first ? { ...o, ...first() } : o); any = true; };
+    // Nur geänderte Felder übertragen; `first` ergänzt einmalige Startwerte beim ersten Senden.
+    const put = (key: Key, id: number, o: any, first?: () => any) => {
+      const k = key + id; alive.add(k); let old = this.sent.get(k), diff: any = null; const fresh = !old; if (!old) this.sent.set(k, (old = new Map()));
+      for (const f in o) { const j = JSON.stringify(o[f]) ?? 'null'; if (old.get(f) !== j) { old.set(f, j); (diff ??= { id })[f] = o[f]; } }
+      if (!diff) return; if (fresh && first) Object.assign(diff, first()); (((p.set ??= {})[key] ??= []) as any[]).push(diff); any = true;
+    };
     for (const a of s.actors) put('actors', a.id, slowActor(a, s.time, this.playerId), () => ({ at: [round(a.x), round(a.z), round(a.facing)], hp: a.hp }));
-    for (const q of s.projectiles) { const { mem, x, z, px, pz, dir, speed, life, targetId, homing, pierce, ...r } = q; put('projectiles', q.id, r); }
+    for (const q of s.projectiles) { const { mem, x, z, px, pz, dir, speed, life, targetId, homing, pierce, ...r } = q; put('projectiles', q.id, r, () => ({ x, z, px: x, pz: z, dir, speed })); }
     for (const z of s.zones) { const { t, ...r } = strip(z); if (z.followId) { delete r.x; delete r.z; } else { r.x = round(r.x); r.z = round(r.z); } put('zones', z.id, { ...r, start: round(s.time - z.t, 20) }, () => ({ x: z.x, z: z.z })); }
     for (const q of s.pickups) if (!q.ownerId || q.ownerId === this.playerId) { const { t, ...r } = q; put('pickups', q.id, { ...r, x: round(q.x, 5), z: round(q.z, 5) }, () => ({ t })); }
     for (const i of s.interactables) put('interactables', i.id, i.progress ? { ...i, progress: round(i.progress, 20) } : i);
@@ -84,7 +89,7 @@ const blankStats = () => ({ maxHp: 1, maxEnergy: 100, maxStamina: 100, hpRegen: 
 export function applyPatch(s: WorldState, p: SlowPatch) {
   if (p.full) for (const k of KEYS) (s[k] as any[]).length = 0;
   for (const k of KEYS) {
-    for (const o of p.set?.[k] ?? []) { const cur = (s[k] as any[]).find((e) => e.id === o.id); if (k === 'actors') setActor(s, cur, o); else if (k === 'zones') { const { start, ...r } = o; const z: Zone = cur ? Object.assign(cur, r) : { x: 0, z: 0, mem: { }, ...r }; z.mem.start = start; z.t = Math.max(0, s.time - start); if (!cur) s.zones.push(z); } else if (cur) Object.assign(cur, o); else if (k === 'projectiles') s.projectiles.push({ x: 0, z: 0, px: 0, pz: 0, y: 1, dir: 0, speed: 0, life: 1, pierce: 0, homing: 0, targetId: 0, mem: { hidden: true }, ...o } as Projectile); else (s[k] as any[]).push({ t: 0, ...o } as Pickup | Interactable | Gate); }
+    for (const o of p.set?.[k] ?? []) { const cur = (s[k] as any[]).find((e) => e.id === o.id); if (k === 'actors') setActor(s, cur, o); else if (k === 'zones') { const { start, ...r } = o; const z: Zone = cur ? Object.assign(cur, r) : { x: 0, z: 0, mem: {}, ...r }; if (start !== undefined) z.mem.start = start; z.t = Math.max(0, s.time - z.mem.start); if (!cur) s.zones.push(z); } else if (cur) Object.assign(cur, o); else if (k === 'projectiles') s.projectiles.push({ x: 0, z: 0, px: 0, pz: 0, y: 1, dir: 0, speed: 0, life: 1, pierce: 0, homing: 0, targetId: 0, mem: { hidden: true }, ...o } as Projectile); else (s[k] as any[]).push({ t: 0, ...o } as Pickup | Interactable | Gate); }
     const del = p.del?.[k]; if (del) (s as any)[k] = (s[k] as any[]).filter((e) => !del.includes(e.id));
   }
   if (p.run) Object.assign(s.run, p.run as RunState); if (p.mood) s.mood = p.mood;
@@ -93,7 +98,7 @@ function setActor(s: WorldState, cur: Actor | undefined, o: any) {
   const { st, ac, cd, bo, at, stats, hp, ...r } = o;
   const a: Actor = cur ?? ({ x: at?.[0] ?? 0, z: at?.[1] ?? 0, px: at?.[0] ?? 0, pz: at?.[1] ?? 0, facing: at?.[2] ?? 0, pf: at?.[2] ?? 0, vx: 0, vz: 0, kx: 0, kz: 0, y: 0, hp: hp ?? 1, shield: 0, energy: 0, stamina: 0, ult: 0, poise: 1, revive: 0, bleedout: 0, deadT: 0, guarding: false, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, statuses: [], action: null, cooldowns: {}, setup: null, stats: blankStats(), intent: emptyIntent(), mem: {} } as unknown as Actor);
   Object.assign(a, r); Object.assign(a.stats, stats); if (r.dead && !cur?.mem.wasDead) { a.mem.wasDead = true; a.deadT = 0; }
-  a.mem.st = st; a.mem.ac = ac; if (cd) a.mem.cd = cd; if (bo !== undefined) a.bleedout = bo;
+  if (st) a.mem.st = st; if (ac !== undefined) a.mem.ac = ac; if (cd) a.mem.cd = cd; if (bo !== undefined) a.bleedout = bo;
   if (!cur) s.actors.push(a);
 }
 /** Leitet laufende Zeiten für den aktuellen Darstellungszeitpunkt ab. */
