@@ -22,7 +22,7 @@ export async function brawl(t, foe, ms = 12000) {
 const finish = (page, id) => world(page, (app, s, w, me, a) => { const e = w.actor(a); if (e && !e.dead) w.damage(me, e, { amount: 1e7, flat: true, element: 'arcane', unblockable: true, secondary: true }); }, id);
 
 export class Quest {
-  constructor(t, log) { this.t = t; this.page = t.page; this.log = log; this.used = {}; this.seen = { used: [], fights: 0, boons: 0, dialogs: [], pickups: 0, phases: new Set() }; }
+  constructor(t, log) { this.t = t; this.page = t.page; this.log = log; this.used = {}; this.seen = { overfull: '', used: [], fights: 0, boons: 0, dialogs: [], pickups: 0, phases: new Set() }; }
   /** Beantwortet einen offenen Dialog über seine sichtbaren Knöpfe. */
   async talk() {
     const kind = await this.page.evaluate(() => { const v = document.querySelector('.dialog-veil'); return v && { boon: !!v.querySelector('.gift'), text: v.innerText.replace(/\s+/g, ' ').slice(0, 90) }; }); if (!kind) return;
@@ -31,7 +31,7 @@ export class Quest {
   }
   async gone(sel, ms = 5000) { const end = Date.now() + ms; while (await this.t.find(sel)) { if (Date.now() > end) throw new Error(`Schließt nicht: ${sel}`); await wait(100); } }
   async fight(list) {
-    this.seen.fights++; const boss = list.find((f) => f.boss);
+    this.seen.fights++; const at = await world(this.page, (a, s) => s.state.run.cleared.length); if (at !== this.cleared) { this.cleared = at; this.log(`${at} Räume geräumt, ${this.seen.fights} Kämpfe`); } const boss = list.find((f) => f.boss);
     if (boss) return this.boss(boss);
     if (this.seen.fights === 1) { const r = await brawl(this.t, list[0]); if (r.damage <= 0) throw new Error('Angriffsknopf richtet keinen Schaden an'); this.log(`Erster Kampf mit Touch-Angriffen (${Math.round(r.damage)} Schaden${r.killed ? ', Gegner besiegt' : ''})`); }
     for (const f of await foes(this.page)) await finish(this.page, f.id); await wait(250);
@@ -53,6 +53,7 @@ export class Quest {
       if (Date.now() > end) throw new Error(`Expedition nicht rechtzeitig beendet; Ziel: ${await this.page.evaluate(() => JSON.stringify([window.__app.session?.state.run.objective, window.__app.session?.state.run.goal]))}`);
       const v = await this.t.look(); if (v.screen !== 'game' || v.phase !== 'active') return; if (v.dialog) { await this.talk(); continue; }
       if (o.safe !== false) await world(this.page, (a, s, w, me) => { w.status(me, 'invulnerable', 5); });
+      const over = await this.page.evaluate(() => { for (const e of document.querySelectorAll('.layer-hud *')) { const m = e.children.length ? null : /^([\d.]+) \/ ([\d.]+)$/.exec(e.textContent.trim()); if (m && +m[1].replace('.', '') > +m[2].replace('.', '')) return m[0]; } return ''; }); if (over) this.seen.overfull ||= over;
       const near = await foes(this.page); if (near.length) { await this.fight(near); continue; }
       const found = (await drops(this.page)).filter((d) => d.d < 14 && !this.skip?.has(d.id)); if (found.length) {
         // Funde fliegen dem Helden ab gut 3 m entgegen: Weg ist das Ziel, sobald der Fund verschwunden ist
