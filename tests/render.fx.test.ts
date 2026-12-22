@@ -5,6 +5,7 @@ import { Abilities, Synergies } from '../src/sim/registry';
 import type { Zone } from '../src/contracts/sim';
 import { hasShotLook } from '../src/render/fx/projectiles';
 import { hasZoneLook } from '../src/render/fx/zonesLooks';
+import { Steps } from '../src/render/fx/recipes/steps';
 import { ZoneMotion } from '../src/render/fx/zoneMotion';
 import { hasRecipe, shapeOf } from '../src/render/fx/recipes/named';
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = `${d}/${f}`; return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : []; });
@@ -43,4 +44,11 @@ describe('Darstellungsnamen', () => {
   it('rotierende und wandernde Zonen laufen zwischen den Schritten weich, Sprünge bleiben Sprünge', () => {
     const m = new ZoneMotion(), z = { id: 1, x: 0, z: 0, rot: 3.1 } as Zone; m.at(z, 10, 1); z.rot = -3.1; z.x = 0.2; const a = { ...m.at(z, 11, 0.5) }; expect(Math.abs(Math.abs(a.rot) - Math.PI)).toBeLessThan(0.05); expect(a.x).toBeCloseTo(0.1); expect(m.at(z, 11, 1).x).toBeCloseTo(0.2); z.x = 9; expect(m.at(z, 12, 0.1).x).toBe(9);
   });
+});
+
+describe('Schritte aus der Strecke', () => {
+  const setup = (n = 1, o: object = {}) => { const actors = Array.from({ length: n }, (_, i) => ({ id: (i + 1) * 5, x: 10, y: 0, z: 10, scale: 1, dead: false, action: null, ...o })), s = { state: { actors } } as never, st = new Steps(); let hits = 0, most = 0; return { actors, st, frame(dx = 0, skip = false) { for (const a of actors) a.x += dx; let k = 0; st.update(s, { x: 10, z: 10 }, () => skip, () => { hits++; k++; }); most = Math.max(most, k); }, get hits() { return hits; }, get most() { return most; } }; };
+  it('ein Schritt je 2,1 m, im Stand keiner', () => { const t = setup(); for (let i = 0; i < 30; i++) t.frame(0); expect(t.hits).toBe(0); for (let i = 0; i < 105; i++) t.frame(0.1); expect(t.hits).toBeGreaterThanOrEqual(5); expect(t.hits).toBeLessThanOrEqual(6); });
+  it('Sprünge, Aktionen, Höhe, Tote, Ferne und Unsichtbare zählen nicht', () => { const jump = setup(); for (let i = 0; i < 5; i++) { jump.frame(3); jump.frame(-3); } expect(jump.hits).toBe(0); for (const o of [{ action: {} }, { y: 1 }, { dead: true }, { x: 60 }]) { const t = setup(1, o); for (let i = 0; i < 60; i++) t.frame(0.1); expect(t.hits).toBe(0); } const h = setup(); for (let i = 0; i < 60; i++) h.frame(0.1, true); expect(h.hits).toBe(0); });
+  it('höchstens drei Schritte je Bild', () => { const t = setup(20); for (let i = 0; i < 60; i++) t.frame(0.1); expect(t.hits).toBeGreaterThanOrEqual(6); expect(t.most).toBe(3); });
 });

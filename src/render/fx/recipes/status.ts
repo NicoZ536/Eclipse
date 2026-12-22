@@ -9,7 +9,9 @@ import { chest, rnd, tall, type Stage } from './util';
 /** Aufleuchten beim Beginn eines Status: Farbe und Zeichen über dem Kopf */
 const ON: Partial<Record<StatusId, [string, number]>> = { burn: [ELEM.fire.main, SPR.flame], chill: [ELEM.ice.main, SPR.shard], shock: [ELEM.lightning.main, SPR.bolt], wet: [TINT.water, SPR.splat], poison: [ELEM.poison.main, SPR.bubble], bleed: [TINT.blood, SPR.splat], stun: [TINT.gold, SPR.star], root: ['#8aa05a', SPR.leaf], silence: [TINT.eclipse, SPR.ring], vulnerable: [TINT.gold, SPR.shard], curse: ['#8a35e8', SPR.rune], weaken: ['#7a4ab0', SPR.ash], taunt: ['#ffb060', SPR.impact], haste: [TINT.moon, SPR.streak], empower: ['#ffc04a', SPR.flame], enrage: ['#ffb040', SPR.flame] };
 /** Unsichtbare Gegner dürfen sich durch keinen Effekt verraten */
-const hidden = (a: Actor) => a.team === 'foes' && a.statuses.some((q) => q.id === 'invisible');
+export const hidden = (a: Actor) => a.team === 'foes' && a.statuses.some((q) => q.id === 'invisible');
+/** Verlangsamt: bleierne Striche sinken am Körper herab */
+const weigh = (k: Stage['k'], a: Actor, n: number) => k.emit({ keep: n < 3, sprite: SPR.streak, n, x: a.x, y: chest(a) * 1.25, z: a.z, r: 0.5 * a.scale, rim: true, up: [-1.9 * a.scale, -1.2 * a.scale], life: [0.45, 0.65], size: [0.3 * a.scale, 0.5 * a.scale], stretch: 1, color: '#a9a3d6', color2: '#3a3560', hdr: 1.3 });
 export function onStatus(st: Stage, a: Actor, id: StatusId, on: boolean) {
   if (id !== 'invisible' && hidden(a)) return;
   const k = st.k, y = chest(a), s = a.scale;
@@ -23,6 +25,7 @@ export function onStatus(st: Stage, a: Actor, id: StatusId, on: boolean) {
   if (id === 'mark') { k.emit({ sprite: SPR.rune, n: 1, x: a.x, y: tall(a) + 0.5, z: a.z, life: 0.6, size: 1.6, grow: 0.5, spin: 1.5, color: '#c05bff', hdr: 2.2 }); return; }
   if (id === 'soulbind') { k.emit({ sprite: SPR.ring, n: 1, x: a.x, y, z: a.z, life: 0.4, size: 2.2 * s, grow: 0.4, color: ELEM.spirit.main, hdr: 2 }); return; }
   if (id === 'regen') { motes(k, a.x, a.z, 0.5, 5, TINT.heal); return; }
+  if (id === 'slow') { weigh(k, a, 5); return; }
   const q = ON[id]; if (q) { k.emit({ sprite: q[1], n: 3, x: a.x, y: y + 0.3 * s, z: a.z, r: 0.4 * s, rim: true, speed: [0.3, 1], up: [0.8, 1.8], drag: 1.5, life: [0.35, 0.55], size: [0.35 * s, 0.6 * s], color: q[0], hdr: 1.7 }); if (id !== 'bleed') k.emit({ sprite: SPR.ring, n: 1, x: a.x, y, z: a.z, life: 0.22, size: 0.8 * s, grow: 1.9, color: q[0], hdr: 1.6 }); }
 }
 
@@ -44,6 +47,7 @@ export function createStatusAura(st: Stage) {
       case 'mark': if (due(a, 8, 0)) k.emit({ keep: true, sprite: SPR.rune, n: 1, x, y: tall(a) + 0.45, z, life: 1.05, size: 0.95, spin: 1, color: '#c05bff', hdr: 1.9 }); break;
       case 'curse': case 'weaken': case 'silence': if (due(a, 5, 1)) k.emit({ keep: true, sprite: SPR.ash, n: 1, x, y: y * 1.4, z, r: R, up: [-0.7, -0.2], life: 0.7, size: 0.5, color: '#3a1466', color2: TINT.ink }); break;
       case 'stun': if (due(a, 3, 0)) k.emit({ keep: true, sprite: SPR.star, n: 1, x, y: tall(a) + 0.15, z, r: 0.38 * s, rim: true, life: 0.42, size: 0.42, color: TINT.gold, hdr: 2.2 }); break;
+      case 'slow': if (due(a, 3, 2)) weigh(k, a, 1); break;
       case 'root': if (due(a, 7, 2)) k.emit({ keep: true, sprite: SPR.leaf, n: 1, x, y: 0.25, z, r: R * 1.4, rim: true, up: [0.3, 0.7], life: 0.6, size: 0.32, color: '#7a9a4a', color2: '#3a4a2a' }); break;
       case 'regen': if (due(a, 5, 0)) k.emit({ keep: true, sprite: SPR.leaf, n: 1, x, y: 0.5, z, r: R * 1.2, rim: true, up: [0.9, 1.5], life: 0.75, size: 0.2, color: '#b4f08a', color2: '#2f5a2c', hdr: 1.6, spin: 2 }); break;
       case 'enrage': if (due(a, 3, 1)) k.emit({ keep: true, sprite: SPR.flame, n: 1, x, y: y * rnd(0.8, 1.5), z, r: R, up: [1.2, 2], life: [0.3, 0.5], size: [0.4 * s, 0.65 * s], grow: 0.5, color: '#ffb040', color2: ELEM.fire.dark, hdr: 1.4 }); break;
