@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * Dreiecken; Durchgänge und Lücken zwischen Ästen bleiben dadurch offen. Entscheidet nur über Auf und Zu, das Bild selbst rechnet der Shader.
  */
 interface Grid { x: number; y: number; z: number; nx: number; ny: number; nz: number; cell: number; full: Uint8Array }
-interface Item extends Shape { inv: THREE.Matrix4; box: THREE.Box3; x: number; z: number; /** nur für Werkzeuge */ name: string }
+interface Item extends Shape { inv: THREE.Matrix4; box: THREE.Box3; /** Mitte und Halbmesser am Boden */ x: number; z: number; r: number; /** nur für Werkzeuge */ name: string }
 
 const grids = new WeakMap<THREE.BufferGeometry, Grid>(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), HIT = new THREE.Vector3(), RAY = new THREE.Ray(), INV = new THREE.Matrix4(), BOX = new THREE.Box3(), BOX2 = new THREE.Box3();
 const STEP = 0.2, /** ab hier zählt etwas als vor der Figur */ NEAR = 0.45, /** höchster Punkt, der noch geprüft wird */ TOP = 15, REACH = 18;
@@ -33,25 +33,27 @@ function through(geo: THREE.BufferGeometry, inv: THREE.Matrix4, o: THREE.Vector3
 export interface Shape { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }
 
 export class Occluders {
-  private items: Item[] = []; private near: Item[] = []; private live = new Set<THREE.Mesh>(); private shown = new Set<THREE.BufferGeometry>(); private fx = 1e9; private fz = 1e9;
-  /** feststehendes Modell */ add(geo: THREE.BufferGeometry, m: THREE.Matrix4, name = '') { if (!geo.boundingBox) geo.computeBoundingBox(); const e = m.elements; this.items.push({ geo, matrix: m.clone(), inv: m.clone().invert(), box: geo.boundingBox!.clone().applyMatrix4(m), x: e[12]!, z: e[14]!, name }); this.fx = 1e9; }
+  private items: Item[] = []; private near: Item[] = []; private cand: Item[] = []; private live = new Map<THREE.Mesh, { z: number }>(); private shown = new Set<THREE.BufferGeometry>(); private fx = 1e9; private fz = 1e9;
+  /** feststehendes Modell */ add(geo: THREE.BufferGeometry, m: THREE.Matrix4, name = '') { if (!geo.boundingBox) geo.computeBoundingBox(); const box = geo.boundingBox!.clone().applyMatrix4(m); this.items.push({ geo, matrix: m.clone(), inv: m.clone().invert(), box, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, r: Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2, name }); this.fx = 1e9; }
   /** Gitter vorab bauen: beim Laden, sonst ruckelt die erste Verdeckung */ prepare() { for (const i of this.items) gridOf(i.geo); }
-  /** bewegtes Netz, Lage aus matrixWorld */ track(m: THREE.Mesh) { this.live.add(m); }
+  /** bewegtes Netz, Lage aus matrixWorld; solange es noch aus dem Boden wächst (grown.z < 1), verdeckt es nichts */ track(m: THREE.Mesh, grown = { z: 1 }) { gridOf(m.geometry); this.live.set(m, grown); }
   untrack(m: THREE.Mesh) { this.live.delete(m); }
-  /** Auswahl um den Bildmittelpunkt nachführen */ focus(x: number, z: number) { if (Math.hypot(x - this.fx, z - this.fz) < 3) return; this.fx = x; this.fz = z; this.near = this.items.filter((i) => i.box.max.y > 0.6 && Math.abs(i.x - x) < 32 && Math.abs(i.z - z) < 32); }
+  /** Auswahl um den Bildmittelpunkt nachführen */ focus(x: number, z: number) { if (Math.hypot(x - this.fx, z - this.fz) < 3) return; this.fx = x; this.fz = z; this.near = this.items.filter((i) => i.box.max.y > 0.6 && Math.abs(i.x - x) < 24 + i.r && Math.abs(i.z - z) < 24 + i.r); this.cand = this.near; }
+  /** Vorauswahl für eine Figur: nur was im Streifen zwischen ihr und der Kamera steht. Gilt für blocked() und along() bis zum nächsten Aufruf. */
+  aim(x: number, z: number, d: THREE.Vector3, wide: number) { const l = Math.hypot(d.x, d.z) || 1, ux = d.x / l, uz = d.z / l; this.cand = this.near.filter((i) => { const dx = i.x - x, dz = i.z - z, s = dx * ux + dz * uz, r = i.r + wide; return s > -r && s < r + 11 && Math.abs(dx * uz - dz * ux) < r; }); }
   /** Ist der Punkt o in Richtung der Kamera (d, normiert) verdeckt? */
   blocked(o: THREE.Vector3, d: THREE.Vector3): boolean {
     RAY.origin.copy(o); RAY.direction.copy(d); const to = Math.min(REACH, (TOP - o.y) / Math.max(0.2, d.y));
     const hit = (box: THREE.Box3, geo: THREE.BufferGeometry, inv: () => THREE.Matrix4) => { const inside = box.containsPoint(o); if (!inside && !RAY.intersectBox(box, HIT)) return false; const t0 = inside ? 0 : HIT.distanceTo(o); return t0 <= to && through(geo, inv(), o, d, Math.max(NEAR, t0), Math.min(to, t0 + 14)); };
-    for (const i of this.near) if (hit(i.box, i.geo, () => i.inv)) return true;
-    for (const m of this.live) { if (!m.visible || !m.parent?.visible) continue; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (hit(BOX.copy(g.boundingBox!).applyMatrix4(m.matrixWorld), g, () => INV.copy(m.matrixWorld).invert())) return true; }
+    for (const i of this.cand) if (hit(i.box, i.geo, () => i.inv)) return true;
+    for (const [m, grown] of this.live) { if (grown.z < 1 || !m.visible || !m.parent?.visible) continue; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (hit(BOX.copy(g.boundingBox!).applyMatrix4(m.matrixWorld), g, () => INV.copy(m.matrixWorld).invert())) return true; }
     return false;
   }
   /** Alles, was in der Nähe des Sehstrahls von o zur Kamera steht (höchstens `max`, in `out` angehängt) */
   along(o: THREE.Vector3, d: THREE.Vector3, wide: number, out: Shape[], max: number) {
     RAY.origin.copy(o); RAY.direction.copy(d); const meets = (box: THREE.Box3) => { BOX2.copy(box).expandByScalar(wide); return BOX2.containsPoint(o) || (!!RAY.intersectBox(BOX2, HIT) && HIT.distanceTo(o) < REACH); };
-    for (const m of this.live) if (out.length < max && m.visible && m.parent?.visible && !out.some((q) => q.matrix === m.matrixWorld)) { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (meets(BOX.copy(g.boundingBox!).applyMatrix4(m.matrixWorld))) out.push({ geo: g, matrix: m.matrixWorld }); }
-    for (const i of this.near) if (out.length < max && !out.includes(i) && meets(i.box)) { out.push(i); this.shown.add(i.geo); }
+    for (const [m, grown] of this.live) if (out.length < max && grown.z >= 1 && m.visible && m.parent?.visible && !out.some((q) => q.matrix === m.matrixWorld)) { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (meets(BOX.copy(g.boundingBox!).applyMatrix4(m.matrixWorld))) out.push({ geo: g, matrix: m.matrixWorld }); }
+    for (const i of this.cand) if (out.length < max && !out.includes(i) && meets(i.box)) { out.push(i); this.shown.add(i.geo); }
   }
   /** Einzeln hochgeladene Netze der Kontur freigeben */ dispose() { for (const g of this.shown) g.dispose(); this.shown.clear(); this.items = []; this.near = []; this.live.clear(); }
 }
