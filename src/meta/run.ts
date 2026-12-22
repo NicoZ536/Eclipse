@@ -11,8 +11,9 @@ import { Regions } from '../sim/registry';
 import { COUNTER, type Cost, addCost, count, counter, grant, metaRng, newId } from './common';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
-import { INVENTORY_CAP, salvageValue } from './inventory';
+import { BAG_LIMIT, salvageValue } from './inventory';
 import { gainXp, learnables, xpBonus } from './progress';
+import { elementsOf } from './setup';
 
 export const DIFFICULTY_NAME: Record<DifficultyId, string> = { wanderer: 'Wanderer', veteran: 'Veteran', nightmare: 'Albtraum', eclipse: 'Eclipse' };
 /** Was besiegt sein muss, damit ein Schwierigkeitsgrad offensteht. */
@@ -47,6 +48,8 @@ const FULL_PROGRESS_ROOMS = 9;
 export function keepShare(p: ProfileSave, run: Pick<RunState, 'cleared'>): number {
   return Math.min(0.9, 0.35 + 0.3 * Math.min(1, run.cleared.length / FULL_PROGRESS_ROOMS) + p.hub.buildings.portal * 0.07 + sanctuaryPerk(p.hub.sanctuary, 'keep'));
 }
+/** Wie viele von `n` nicht angelegten Funden eine Niederlage übrig lässt: mindestens einer. Angelegtes zählt nicht mit, es bleibt immer. */
+export const savedFinds = (n: number, share: number): number => (n ? Math.min(n, Math.max(1, Math.ceil(n * share - 1e-9))) : 0);
 const VICTORY_BONUS = 0.15, VICTORY_XP = 0.1;
 const byValue = (a: ItemInstance, b: ItemInstance) => rank(b.rarity) - rank(a.rarity) || b.itemLevel - a.itemLevel;
 
@@ -60,17 +63,17 @@ function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Boss
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: BossId, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
   const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
   p.story.bosses[boss] = on; const area = Regions.get(run.regionId).level + DIFFICULTY[on].level;
-  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= 1 ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon });
+  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= 1 ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c) });
   return { bonus: { shards: 4 + d * 6, essence: 30 + d * 40 }, item };
 }
-/** Packt Funde ein. Was nicht mehr passt, wird zerlegt – Legendäres und Mythisches nie. Liefert die zerlegten Stücke. */
-function stow(p: ProfileSave, c: CharacterSave, items: ItemInstance[]): ItemInstance[] {
+/** Packt Funde ein, auch über die Grenze des Gepäcks hinaus. Erst ab BAG_LIMIT wird Gewöhnliches und Ungewöhnliches zerlegt, das Geringste zuerst. */
+function stow(p: ProfileSave, c: CharacterSave, items: ItemInstance[]): { scrap: ItemInstance[]; gain: Cost } {
   const uids = new Set([...c.inventory, ...Object.values(c.equipment)].map((i) => i?.uid)), scrap: ItemInstance[] = [];
   for (const it of items) {
     if (uids.has(it.uid)) it.uid = newId(); uids.add(it.uid);
-    if (c.inventory.length < INVENTORY_CAP || rank(it.rarity) >= rank('legendary')) c.inventory.push(it); else scrap.push(it);
+    if (c.inventory.length < BAG_LIMIT || rank(it.rarity) >= rank('rare')) c.inventory.push(it); else scrap.push(it);
   }
-  if (scrap.length) grant(p, scrap.reduce<Cost>((s, i) => addCost(s, salvageValue(i)), {})); return scrap;
+  const gain = scrap.reduce<Cost>((s, i) => addCost(s, salvageValue(i)), {}); if (scrap.length) grant(p, gain); return { scrap, gain };
 }
 
 export interface RunOutcome { /** Verbindung zum Host verloren: alles Gefundene bleibt, ohne Siegbonus und ohne Niederlage */ disconnected?: boolean }
@@ -81,9 +84,9 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
     const v = Math.max(0, Math.round(loot.resources[r] ?? 0)); if (!v) continue;
     const keep = victory ? Math.round(v * (1 + VICTORY_BONUS + p.hub.buildings.portal * 0.05)) : Math.ceil(v * share); kept[r] = keep; if (keep < v) lost[r] = v - keep;
   }
-  // Gegenstände: Die seltensten werden zuerst gerettet, mindestens einer.
-  const found = [...loot.items].sort(byValue), n = found.length && Math.min(found.length, Math.max(1, Math.ceil(found.length * share)));
-  const rescued = found.slice(0, n).map((i) => ({ ...structuredClone(i), isNew: true })), itemsLost = found.length - n;
+  // Gegenstände: Angelegtes gehört schon dem Charakter und bleibt. Vom Rest werden die seltensten zuerst gerettet, mindestens einer.
+  const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), found = loot.items.filter((i) => !claimed.has(i.uid)).sort(byValue), n = savedFinds(found.length, share);
+  const rescued = found.slice(0, n).map((i) => ({ ...structuredClone(i), isNew: true })), gone = found.slice(n);
 
   const fell = bossFell(p, run, victory);
   if (fell) {
@@ -92,8 +95,8 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
     unlocked.push(...updateUnlocks(p));
   }
   grant(p, kept);
-  const legendary = rescued.filter((i) => rank(i.rarity) >= rank('legendary')).length, mythic = rescued.filter((i) => i.rarity === 'mythic').length;
-  const scrap = stow(p, c, rescued.sort(byValue)), itemsKept = rescued.filter((i) => !scrap.includes(i)); if (scrap.length) unlocked.push(`Gepäck voll: ${scrap.length === 1 ? '1 Fund' : `${scrap.length} Funde`} zerlegt`);
+  const own = [...worn, ...rescued], legendary = own.filter((i) => rank(i.rarity) >= rank('legendary')).length, mythic = own.filter((i) => i.rarity === 'mythic').length;
+  const { scrap, gain } = stow(p, c, rescued.sort(byValue)), itemsKept = rescued.filter((i) => !scrap.includes(i)); if (scrap.length) unlocked.push(`Gepäck voll: ${scrap.length === 1 ? '1 Fund' : `${scrap.length} Funde`} zerlegt`);
 
   // Zähler und Pechschutz
   if (legendary) count(p, 'legendary', legendary); if (mythic) count(p, 'mythic', mythic); if (run.secrets) count(p, 'secrets', run.secrets);
@@ -111,7 +114,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);
   return {
-    victory, regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost, unlocked,
-    autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(lostHost ? { disconnected: true } : {}),
+    victory, regionId: run.regionId, difficulty: run.difficulty, time: run.time, kills: loot.kills, damage: loot.damage, secrets: run.secrets, xpGained, levelsGained: xp.levels, kept, lost, itemsKept, itemsLost: gone.length, unlocked,
+    autoSalvaged: scrap.length, goals: goals.map((g) => g.id), ...(worn.length ? { itemsWorn: structuredClone(worn) } : {}), ...(gone.length ? { itemsGone: structuredClone(gone) } : {}), ...(scrap.length ? { salvagedItems: scrap, salvageGain: gain } : {}), ...(lostHost ? { disconnected: true } : {}),
   };
 }

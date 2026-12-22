@@ -1,5 +1,5 @@
 import type { AccountApi, AppApi, AppEvents, AudioApi, GameSession, InputApi, RenderApi, ScreenId, SystemState } from '../contracts/app';
-import type { ClassId, CompanionId, DifficultyId, RegionId } from '../contracts/ids';
+import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
 import type { GameCommand, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
 import type { LeaveReason, RunReceipt } from '../contracts/net';
@@ -8,7 +8,7 @@ import { StaleSaveError, type SaveStore } from '../meta/save';
 import { NewerSaveError } from '../meta/saving/envelope';
 import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
-import { applyRunResult, canEnter } from '../meta/actions';
+import { applyRunResult, canEnter, equipFind } from '../meta/actions';
 import { recordStory } from '../meta/story';
 import { LocalSession } from './LocalSession';
 import { RoomClient, browserRoomEnv, cleanCode, type RoomEnv } from '../net/RoomClient';
@@ -28,6 +28,7 @@ export class App implements AppApi {
   /** Ein gemeinsamer Lauf ist zu Ende, seine Abrechnung kommt vom Server. Bis dahin ruht der Spielstand, sonst widersprächen sich beide. `left`: Sekunden bis zur Aufgabe, `show`: danach das Ergebnis zeigen */ private awaiting: { left: number; show: boolean } | null = null; private receipts = new Set<string>();
   /** Eine Abrechnung oder der verbuchte Stand steht noch aus; alle paar Sekunden nachfragen. `stand`: Abrechnung, deren Stand noch fehlt; so lange nichts hochladen */ private owed: { stand: RunReceipt | null; in: number } | null = null; private asking = false; /** Konto, dessen ungesehene Abrechnungen seit dem Anmelden schon geholt wurden */ private greeted = '';
   /** Sekunden bis zum gebündelten Hochladen für den Raum, 0 = keins vorgemerkt */ private pushIn = 0; /** Charakter, mit dem der Raum rechnet */ private seated: string | null = null; /** laufendes Hochladen für den Raum */ private syncing: Promise<void> | null = null;
+  /** Fund, den der Server gerade anlegt */ wearing: string | null = null; /** Der Server hat diesen Stand vielleicht geändert, die Antwort fehlt: erst abgleichen, dann wieder etwas ändern. `in`: Sekunden bis zum nächsten Versuch */ private behind: { rev?: number; in: number } | null = null;
   /** bereits abgerechnete Welten */ private settled = new WeakSet<GameSession>(); /** zuletzt an Welt und Mitspieler gemeldeter Charakter */ private sentSetup = '';
   /** Laufzeit und Wegmarke (geräumte Orte, Boss, seltene Funde), die der letzte Zwischenstand enthält */ private runSaved = -1; private runMark = 0;
   system: SystemState = { lost: false, conflict: false, saveError: null, recovered: null };
@@ -88,7 +89,7 @@ export class App implements AppApi {
     const c = this.character; if (!c) return this.go('create');
     if (this.awaiting) return this.emit('toast', { text: 'Deine Funde werden noch verbucht. Einen Augenblick.', tone: 'info' });
     if (this.coop.active) this.coop.leave(); // Reste eines gescheiterten oder noch offenen Beitritts
-    this.owed = null; // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
+    this.owed = this.behind = null; // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
     if (this.session) this.settle(this.session); // vor dem Setup: Aufstieg und Beute gelten schon in der neuen Welt
     const seed = regionId === 'hub' ? 7 : (Math.random() * 2 ** 31) | 0; this.enterWorld(new LocalSession({ regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings } }, buildSetup(this.profile, c), this.settings.companion));
   }
@@ -124,7 +125,9 @@ export class App implements AppApi {
   }
   private leaveRoom(show: boolean) {
     if (!this.coop.active) return; const s = this.session, run = this.coop.phase === 'run' && s instanceof ClientSession && s.state.run.phase !== 'hub' && !(this.settled.has(s) && !this.awaiting);
-    this.dropNext(); this.waiting = false; if (run) this.settleUp(show); this.coop.leave();
+    // Eben noch umgezogen: Der Server soll mit diesem Stand abrechnen, sonst widersprächen sich beide.
+    const last = this.coop.seated && this.pushIn > 0 && !this.awaiting && !this.behind ? this.account.ready() : undefined; if (last) this.pushIn = 0;
+    this.dropNext(); this.waiting = false; if (run) this.settleUp(show); this.coop.leave(last);
   }
   /** Bis zur Abrechnung ruht der Spielstand. */
   private settleUp(show: boolean) { if (this.session) this.settled.add(this.session); this.awaiting = { left: 10, show }; }
@@ -152,6 +155,7 @@ export class App implements AppApi {
   }
   private roomTime(dt: number) {
     const w = this.awaiting, o = this.owed; if (this.pushIn > 0 && (this.pushIn -= dt) <= 0) void this.syncRoom();
+    if (this.behind && !this.wearing && (this.behind.in -= dt) <= 0) void this.catchUp();
     const world = this.session; if (o && (!world || this.isSettled(world) || (world instanceof ClientSession && world.state.run.phase === 'hub')) && (o.in -= dt) <= 0) { o.in = 5; void this.collect(); }
     if (!w || this.lobby.status === 'reconnecting') return; const before = w.left; w.left -= dt; if (Math.floor(before / 2) !== Math.floor(w.left / 2)) void this.collect(); if (w.left > 0 || this.awaiting !== w) return;
     this.awaiting = null; this.owed = { stand: null, in: 5 }; this.emit('toast', { text: 'Der Server meldet sich nicht. Deine Abrechnung wartet in deinem Konto.', tone: 'info' });
@@ -160,6 +164,7 @@ export class App implements AppApi {
   /** Lädt den Stand hoch; vorher muss eine ausstehende Abrechnung da sein. */
   private async upload(): Promise<{ rev: number } | { error: string }> {
     for (let i = 0; this.awaiting && i < 60; i++) await new Promise((ok) => setTimeout(ok, 200)); if (this.owed || !this.coop.seated) await this.collect();
+    if (this.behind && !(await this.catchUp())) return { error: 'Deine Ausrüstung wird noch abgeglichen. Versuche es gleich noch einmal.' };
     if (this.awaiting || this.owed?.stand) return { error: 'Deine letzte Expedition wird noch verbucht. Versuche es gleich noch einmal.' }; const r = await this.account.ready(); return r.ok ? { rev: r.rev } : { error: r.message };
   }
   private syncRoom(): Promise<void> { const p = this.pushRoom().finally(() => { if (this.syncing === p) this.syncing = null; }); return (this.syncing = p); }
@@ -171,10 +176,34 @@ export class App implements AppApi {
   setPaused(v: boolean) { if (this.paused === v) return; this.paused = v; this.emit('paused', v); }
   // ---- Spielstand
   act(a: MetaAction) {
-    const c = this.character; if (!c) return { ok: false, message: 'Kein Charakter' }; if (this.awaiting) return { ok: false, message: 'Deine Funde werden noch verbucht. Einen Augenblick.' };
+    const c = this.character; if (!c) return { ok: false, message: 'Kein Charakter' }; if (this.awaiting) return { ok: false, message: 'Deine Funde werden noch verbucht. Einen Augenblick.' }; if (this.wearing || this.behind) return { ok: false, message: 'Deine Ausrüstung wird gerade abgeglichen. Einen Augenblick.' };
     const before = JSON.stringify(this.profile.hub.buildings), r = a(this.profile, c); if (r.ok) this.touch();
     if (r.ok && before !== JSON.stringify(this.profile.hub.buildings)) this.rebuildHub(); return r;
   }
+  /** Der Fund gehört danach dem Charakter und ist in der Beute als vergeben vermerkt. Beides liegt im selben Speichervorgang. */
+  async wearFind(uid: string, slot?: EquipSlot): Promise<ActionResult> {
+    const s = this.session, c = this.character, over = { ok: false, message: 'Diese Reise ist schon abgerechnet.' }; if (!s || !c || s.state.run.phase === 'hub' || this.isSettled(s) || this.awaiting) return over;
+    const loot = this.lootOf(s), item = loot.items.find((i) => i.uid === uid && !loot.claimed?.includes(uid)); if (!item) return { ok: false, message: 'Diesen Fund hast du nicht bei dir.' };
+    if (this.wearing || this.behind) return { ok: false, message: 'Deine Ausrüstung wird gerade abgeglichen. Einen Augenblick.' }; const put = equipFind(item, slot);
+    if (s instanceof LocalSession) { const r = put(this.profile, c); if (r.ok) { (loot.claimed ??= []).push(uid); this.touch(); } return r; }
+    if (this.lobby.status === 'reconnecting') return { ok: false, message: 'Die Verbindung zum Server fehlt gerade. Einen Augenblick.' };
+    // Vorschau: Figur und Werte wechseln sofort, der Spielstand erst mit der Zusage des Servers.
+    const p = structuredClone(this.profile), look = p.characters.find((x) => x.id === c.id)!, r = put(p, look); if (!r.ok) return r; this.wearing = uid; s.command({ cmd: 'setup', setup: buildSetup(p, look) }); this.emit('profile', undefined);
+    try { return (await this.askWear(uid, slot)) ? r : { ok: false, message: this.refusal }; }
+    finally { this.wearing = null; this.sentSetup = ''; if (this.session === s) this.syncSetup(); this.emit('profile', undefined); }
+  }
+  private refusal = '';
+  private async askWear(uid: string, slot: EquipSlot | undefined): Promise<boolean> {
+    this.refusal = 'Der Server antwortet nicht. Der Fund bleibt dir erhalten.';
+    for (let again = false; ; again = true) {
+      if (this.pushIn > 0) await this.syncRoom(); else await this.syncing; const u = await this.upload(); if ('error' in u) { this.refusal = u.error; return false; }
+      const a = await this.coop.wear(uid, slot, u.rev); if (!a) { this.behind = { in: 0 }; await this.catchUp(); return !!this.character?.equipment && Object.values(this.character.equipment).some((i) => i?.uid === uid); }
+      if (a.ok) { const l = this.session && this.lootOf(this.session); if (l && !l.claimed?.includes(uid)) l.claimed = [...(l.claimed ?? []), uid]; this.behind = { rev: a.rev, in: 0 }; await this.catchUp(); return true; }
+      this.refusal = a.message ?? this.refusal; if (!a.stale || again) return false; this.behind = { in: 0 }; await this.catchUp();
+    }
+  }
+  /** Holt den Stand, den der Server beim Anlegen geschrieben hat. false = noch nicht gelungen, `roomTime` versucht es weiter */
+  private async catchUp(): Promise<boolean> { const b = this.behind; if (!b) return true; b.in = 3; const r = await this.account.catchUp(b.rev); if ((r.ok || r.code === 'save_conflict') && this.behind === b) this.behind = null; return !this.behind; }
   /** Ein Ausbau steht sofort in der Basis: Welt neu aufbauen, der Held bleibt an seinem Platz. In Räumen tut das der Server. */
   private rebuildHub() {
     const old = this.session; if (!(old instanceof LocalSession) || old.state.run.phase !== 'hub') return;
@@ -265,13 +294,13 @@ export class App implements AppApi {
   /** Das Konto setzt einen anderen Stand ein. `quiet`: Welt, Raum und Bildschirm bleiben (Abrechnung eines Raumlaufs, Abgleich vor dem Beitritt). */
   useProfile(p: ProfileSave, quiet = false) {
     this.profile = p; if (!quiet) { this.applySettings(); return this.adopted(); }
-    this.owed = null; this.pushIn = 0; this.sentSetup = ''; this.applySettings(); this.dirty = true; this.save(); this.emit('profile', undefined); this.emit('settings', undefined);
+    this.owed = this.behind = null; this.pushIn = 0; this.sentSetup = ''; this.applySettings(); this.dirty = true; this.save(); this.emit('profile', undefined); this.emit('settings', undefined);
   }
   /** Keine Welt, kein Raum, nichts offen: Der Spielstand darf gewechselt werden. */
   get idle() { return !this.session && !this.nextWorld && !this.coop.active && !this.awaiting && !this.system.conflict; }
   /** Anderer Spielstand geladen: Welt und Raum gehören zum alten. */
   private adopted() {
-    this.leaveRoom(false); this.owed = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.store.adjusted(this.profile); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
+    this.leaveRoom(false); this.owed = this.behind = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.store.adjusted(this.profile); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
   }
   // ---- Koop
   /** Für den Raum braucht es einen Charakter; ein bestehender Platz wird vorher geräumt. */

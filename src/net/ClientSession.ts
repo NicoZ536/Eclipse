@@ -173,7 +173,7 @@ export class ClientSession implements GameSession {
   private publish() {
     const a = this.state.actors.find((x) => x.id === this.localId), m = this.me; if (!a) return;
     a.x = m.x + this.offX; a.z = m.z + this.offZ; a.px = m.px + this.offX; a.pz = m.pz + this.offZ; a.facing = m.facing; a.pf = m.pf; a.vx = m.vx; a.vz = m.vz; a.y = m.y; a.stamina = m.stamina; a.energy = m.energy; a.cooldowns = m.cooldowns; a.guarding = m.guarding;
-    a.action = m.action; a.anim = m.anim; a.setup = m.setup; // Belegung und Aussehen für Anzeige und Figur; der Server überträgt sie nicht
+    a.action = m.action; a.anim = m.anim; a.setup = m.setup; a.look = m.look; // Belegung und Aussehen für Anzeige und Figur; der Server überträgt sie nicht
   }
   drain() { const e = this.out; this.out = []; return e; }
   /** Die Werte des Charakters rechnet der Server aus dem gespeicherten Stand; hier folgt nur die Vorhersage. Abbrechen darf allein der Raum. */

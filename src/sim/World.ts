@@ -158,7 +158,7 @@ export class World {
     a.setup = setup; a.look = setup.look; a.level = setup.level; a.name = setup.name; a.defId = setup.classId;
     if (this.state.run.phase === 'hub') a.potions = setup.potions;
     recomputeStats(this, a);
-    a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * frac) : 0; a.energy = Math.min(a.energy, a.stats.maxEnergy); a.stamina = Math.min(a.stamina, a.stats.maxStamina);
+    a.hp = a.hp > 0 ? Math.min(a.stats.maxHp, a.stats.maxHp * frac) : 0; /* ohne Mindestwert: sonst heilte Hin- und Herwechseln */ a.energy = Math.min(a.energy, a.stats.maxEnergy); a.stamina = Math.min(a.stamina, a.stats.maxStamina);
   }
   /**
    * Ein Platz wurde endgültig frei (Mitspieler gegangen oder Frist abgelaufen). Lauf und Boss richten sich sofort nach den Verbliebenen;

@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { COMPANION_IDS, DIFFICULTY_IDS, EXPEDITION_REGIONS, type ClassId, type CompanionId } from '../../src/contracts/ids';
+import { COMPANION_IDS, DIFFICULTY_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, type ClassId, type CompanionId } from '../../src/contracts/ids';
 import { LIMITS, ROOM_PROTOCOL, type RoomClientMsg, type RoomErrorCode, type RoomServerMsg } from '../../src/contracts/net';
 import type { Transport } from '../../src/net/transport';
 import type { Hero, RoomAccount, RoomBackend, RoomRecord } from './backend';
@@ -38,7 +38,7 @@ class Link implements Conn {
 
 /** Alle Räume des Dienstes: Verbindungen, Codes, Grenzen, Takt, Last. Kennt weder HTTP noch Datenbank. */
 export class Rooms {
-  readonly rooms = new Map<string, Room>(); private links = new Map<string, Link>(); private all = new Set<Link>(); private joins = new Map<string, Bucket>(); private heroes = new Map<string, Bucket>(); /** Konto → gesperrt bis */ private banned = new Map<string, number>(); private o: RoomsOptions; readonly clock: Clock;
+  readonly rooms = new Map<string, Room>(); private links = new Map<string, Link>(); private all = new Set<Link>(); private joins = new Map<string, Bucket>(); private heroes = new Map<string, Bucket>(); private wears = new Map<string, Bucket>(); /** Konto → gesperrt bis */ private banned = new Map<string, number>(); private o: RoomsOptions; readonly clock: Clock;
   draining = false; private halted = false; private made = 0; private every = 3; private drained: (() => void) | null = null; /** zuletzt abgelegte Räume */ private kept = ''; private keptAt = 0; private lookedAt = 0;
   constructor(private backend: RoomBackend, o: Partial<RoomsOptions> = {}) { this.o = { build: '', maxRooms: 4, perAddress: 2, now: () => performance.now(), log: (t, e) => console.error(t, e ?? ''), ...o }; this.clock = new Clock(() => this.step(), () => this.care()); }
   get stats() { return { rooms: this.rooms.size, max: this.o.maxRooms, players: this.all.size, runs: this.runs, load: this.load }; }
@@ -99,6 +99,10 @@ export class Rooms {
       case 'start': { if (!EXPEDITION_REGIONS.includes(m.region) || !DIFFICULTY_IDS.includes(m.difficulty)) return; const e = r.start(s, m.region, m.difficulty); return e ? no(e.code, e.message) : undefined; }
       case 'abandon': return no(r.abandon(s));
       case 'kick': return no(r.kick(s, num(m.slot, -1)));
+      case 'wear': {
+        if (!isId(m.uid)) return; while (!c.closed && !this.bucket(this.wears, c.account.id, 8, 1).take(this.o.now())) await new Promise<void>((ok) => { c.wake = ok; }); if (c.closed || c.seat !== s) return;
+        const a = await r.wear(s, m.uid, EQUIP_SLOTS.find((x) => x === m.slot), num(m.rev)).catch((e) => { this.o.log('Fund anlegen', e); return { t: 'worn' as const, uid: m.uid, ok: false, message: TEXT.internal }; }); return c.send(a);
+      }
     }
   }
   private bucket(l: Map<string, Bucket>, id: string, size: number, perSec: number) { let b = l.get(id); if (!b) l.set(id, (b = new Bucket(size, perSec, this.o.now()))); return b; }
@@ -151,7 +155,7 @@ export class Rooms {
       if (c.hello && !c.quiet && (c.seat?.link ? still > LIMITS.silence * 1000 : gone > LIMITS.silenceLobby * 1000)) { c.quiet = true; const s = c.seat; if (s?.conn === c) c.room!.lost(s, true); }
     }
     const every = load > 0.85 ? Math.min(6, this.every + 1) : load < 0.6 ? 3 : this.every; if (every !== this.every) { this.every = every; for (const r of this.rooms.values()) { r.every = every; if (r.world) r.world.every = every; } }
-    for (const l of [this.joins, this.heroes]) if (l.size > 500) l.clear(); for (const [id, t] of this.banned) if (t <= now) this.banned.delete(id); this.checkDrain(); this.keep(now);
+    for (const l of [this.joins, this.heroes, this.wears]) if (l.size > 500) l.clear(); for (const [id, t] of this.banned) if (t <= now) this.banned.delete(id); this.checkDrain(); this.keep(now);
   }
   private keep(now: number) {
     if (!this.o.save || this.halted || now - this.lookedAt < SAVE_MS) return; this.lookedAt = now; const l = this.dump(), s = JSON.stringify(l); if (s === this.kept && (!l.length || now - this.keptAt < REFRESH_MS)) return; this.kept = s; this.keptAt = now;

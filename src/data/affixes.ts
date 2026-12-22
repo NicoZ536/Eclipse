@@ -71,11 +71,12 @@ const PRIMARY: Record<ClassId, AttributeId> = { guardian: 'strength', shade: 'de
 const ELEMENT_FOCUS: Record<ClassId, Element[]> = {
   guardian: ['physical', 'fire'], shade: ['physical', 'shadow', 'poison'], arcanist: ['arcane', 'fire', 'ice', 'lightning', 'shadow'], soulcaller: ['spirit', 'shadow', 'lightning'],
 };
-/** Gewicht eines Affixes für eine Klasse: passende Werte erscheinen häufiger, unpassende bleiben möglich. */
-export function affixWeight(a: AffixDef, classId: ClassId): number {
+/** Gewicht eines Affixes für eine Klasse: passende Werte erscheinen häufiger, unpassende bleiben möglich. `used` = Elemente von Waffe und belegten Fähigkeiten; was der Held gar nicht einsetzt, fällt dann kaum noch. */
+export function affixWeight(a: AffixDef, classId: ClassId, used?: readonly Element[]): number {
   if (a.stat === PRIMARY[classId]) return a.weight * 2.4;
   if (a.stat === 'strength' || a.stat === 'dexterity' || a.stat === 'intelligence') return a.weight * 0.45;
   if (a.stat === 'healPower') return a.weight * (classId === 'soulcaller' ? 2 : 0.6);
-  const e = ELEMENTS.find((x) => a.stat === `elem_${x}`); if (e) return a.weight * (ELEMENT_FOCUS[classId].includes(e) ? 1.6 : 0.2);
+  const e = ELEMENTS.find((x) => a.stat === `elem_${x}`); if (e && used?.length) return a.weight * (used.includes(e) ? 2.6 : ELEMENT_FOCUS[classId].includes(e) ? 0.25 : 0.05);
+  if (e) return a.weight * (ELEMENT_FOCUS[classId].includes(e) ? 1.6 : 0.2);
   return a.weight;
 }

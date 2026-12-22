@@ -14,7 +14,7 @@ export function noAccount(): AccountApi & RoomSave {
   return {
     state, register: no, login: no, recover: no, logout: no, logoutAll: no, changePassword: no, newRecoveryCode: no, deleteAccount: no,
     devices: no, choose: no, offerLocal: () => false, syncNow: no, versions: no, restoreVersion: no,
-    ready: no, adoptBooked: no, unseenRuns: async () => [], seenRuns: async () => {}, setRoom: () => {}, check: async () => 'offline',
+    ready: no, adoptBooked: no, catchUp: no, unseenRuns: async () => [], seenRuns: async () => {}, setRoom: () => {}, check: async () => 'offline',
   };
 }
 
@@ -219,8 +219,9 @@ export class Account implements AccountApi, RoomSave {
   async ready(): Promise<AccountResult<{ rev: number }>> { const r = await this.syncNow(true); return r.ok ? { ok: true, rev: this.note.base } : r; }
   /** Im Raum wird gebündelt nach einer Sekunde übertragen. */ setRoom(v: boolean) { this.room = v; if (v && this.open(this.latest)) this.plan(true, this.d.roomEvery ?? 1000); }
   /** Der Server hat einen Lauf verbucht: seine Fassung übernehmen, bevor wieder gespeichert wird. Welt und Bildschirm bleiben. */
-  async adoptBooked(r: RunReceipt): Promise<AccountResult> {
-    try { await this.exclusive(async () => { if (this.note.base >= r.rev && this.trusted) return; await this.meet(null, true); }); } catch (e) { return this.trouble(e); } return this.s.choice ? CONFLICT : { ok: true };
+  adoptBooked(r: RunReceipt): Promise<AccountResult> { return this.catchUp(r.rev); }
+  async catchUp(rev?: number): Promise<AccountResult> {
+    try { await this.exclusive(async () => { const now = rev ?? (await this.d.api.call('GET account')).saveRev; if (this.note.base >= now && this.trusted) return; await this.meet(null, true); }); } catch (e) { return this.trouble(e); } return this.s.choice ? CONFLICT : { ok: true };
   }
   async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { const a = await this.d.api.call('GET account'); return !this.owner || a.id === this.owner ? 'ok' : 'unauthorized'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
   async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }

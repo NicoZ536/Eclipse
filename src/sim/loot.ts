@@ -6,6 +6,7 @@ import { REGION_RESOURCE } from '../contracts/ids';
 import { dist } from '../core/math';
 import { generateItem, rank } from '../data/items';
 import { DIFFICULTY } from './world/director';
+import { usedElements } from './elements';
 import { partyOf } from './party';
 import { Regions } from './registry';
 
@@ -21,10 +22,10 @@ interface Table {
   /** Wahrscheinlichkeit je möglichem Gegenstand */ items: number[]; min: Rarity; luck: number; health: number; potion: number;
 }
 const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table> = {
-  normal: { gold: [5, 10], goldChance: 0.45, essence: [1, 2], essenceChance: 0.2, shards: [0, 0], shardChance: 0, regional: [1, 2], regionalChance: 0.14, items: [0.06], min: 'common', luck: 0, health: 0.08, potion: 0.005 },
-  elite: { gold: [25, 40], goldChance: 1, essence: [5, 8], essenceChance: 1, shards: [1, 1], shardChance: 0.4, regional: [2, 4], regionalChance: 1, items: [1, 0.3], min: 'uncommon', luck: 0.4, health: 0.6, potion: 0.15 },
+  normal: { gold: [5, 10], goldChance: 0.45, essence: [1, 2], essenceChance: 0.2, shards: [0, 0], shardChance: 0, regional: [1, 2], regionalChance: 0.14, items: [0.045], min: 'common', luck: 0.2, health: 0.08, potion: 0.005 },
+  elite: { gold: [25, 40], goldChance: 1, essence: [5, 8], essenceChance: 1, shards: [1, 1], shardChance: 0.4, regional: [2, 4], regionalChance: 1, items: [1, 0.2], min: 'uncommon', luck: 0.5, health: 0.6, potion: 0.15 },
   boss: { gold: [130, 190], goldChance: 1, essence: [22, 32], essenceChance: 1, shards: [3, 5], shardChance: 1, regional: [9, 13], regionalChance: 1, items: [1, 1, 1, 0.4], min: 'rare', luck: 0.8, health: 1, potion: 1 },
-  chest1: { gold: [30, 50], goldChance: 1, essence: [3, 5], essenceChance: 1, shards: [1, 1], shardChance: 0.1, regional: [2, 4], regionalChance: 0.7, items: [1, 0.35], min: 'common', luck: 0.3, health: 0.4, potion: 0.1 },
+  chest1: { gold: [30, 50], goldChance: 1, essence: [3, 5], essenceChance: 1, shards: [1, 1], shardChance: 0.1, regional: [2, 4], regionalChance: 0.7, items: [1, 0.2], min: 'common', luck: 0.4, health: 0.4, potion: 0.1 },
   chest2: { gold: [60, 95], goldChance: 1, essence: [7, 11], essenceChance: 1, shards: [1, 2], shardChance: 0.6, regional: [4, 7], regionalChance: 1, items: [1, 0.7], min: 'uncommon', luck: 0.5, health: 0.5, potion: 0.25 },
   chest3: { gold: [110, 160], goldChance: 1, essence: [14, 20], essenceChance: 1, shards: [2, 3], shardChance: 1, regional: [7, 10], regionalChance: 1, items: [1, 1, 0.4], min: 'rare', luck: 0.8, health: 0.5, potion: 0.5 },
   chest4: { gold: [150, 220], goldChance: 1, essence: [20, 28], essenceChance: 1, shards: [3, 4], shardChance: 1, regional: [10, 14], regionalChance: 1, items: [1, 1, 0.5], min: 'rare', luck: 1, health: 0, potion: 0 },
@@ -43,7 +44,7 @@ const put = (w: World, p: Actor, x: number, z: number, r: number, o: Partial<Pic
 export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number } = {}) {
   const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);
   const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - PITY_SOFT) / 20;
-  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= PITY_HARD && itemLevel >= 5 ? 'legendary' : o.min, prefer: setup.weapon });
+  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= PITY_HARD && itemLevel >= 5 ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup) });
   pity[p.id] = rank(it.rarity) >= rank('legendary') ? 0 : n + 1; return it;
 }
 /** `find` senkt alle Fundchancen: Größere Gruppen erschlagen mehr Gegner, jeder soll je Lauf etwa gleich viel finden. */

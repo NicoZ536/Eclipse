@@ -1,13 +1,16 @@
 import '../../src/sim/content';
 import { randomBytes } from 'node:crypto';
-import type { DifficultyId, RegionId } from '../../src/contracts/ids';
-import type { RunSummary } from '../../src/contracts/meta';
+import type { DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
+import type { ItemInstance, RunSummary } from '../../src/contracts/meta';
 import type { RunReceipt } from '../../src/contracts/net';
 import type { RunPlayerLoot, RunState } from '../../src/contracts/sim';
+import { equipFind } from '../../src/meta/actions';
 import { bookRun } from '../../src/meta/booking';
 import { seedMeta } from '../../src/meta/common';
 import { seal } from '../../src/meta/saving/envelope';
 import { FAULT } from '../fault';
+import type { Worn } from '../rooms/backend';
+import { heroOf } from '../rooms/hero';
 import type { Db } from './db';
 import { type Saves, checkEnvelope } from './saves';
 
@@ -16,6 +19,9 @@ export interface RunStart { /** zufällig, eindeutig */ id: string; region: Regi
 export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
 /** Abgelegte Beute eines offenen Laufs; `final` = Endstand, sonst Zwischenstand */ type KeptShare = RunShare & { final?: true };
 interface ResultRow { run_id: string; account_id: number; character_id: string; state: 'open' | 'booked'; payload: string | null; summary: string | null; rev: number | null; region: RegionId; difficulty: DifficultyId; seed: number; ended_at: number | null }
+
+/** Angelegte Funde gelten, sobald sie einmal vermerkt sind: Ein Zwischenstand, der vorher entstand, nimmt den Vermerk nicht zurück. */
+const withClaims = <T extends RunShare>(s: T, before: string | null | undefined): T => { const old = before ? (JSON.parse(before) as Partial<RunShare>).loot?.claimed : null; return old?.length ? { ...s, loot: { ...s.loot, claimed: [...new Set([...old, ...(s.loot.claimed ?? [])])] } } : s; };
 
 export class Booking {
   constructor(private db: Db, private saves: Saves, private now: () => number = Date.now) { seedMeta(randomBytes(4).readUInt32LE()); } // Erstsieg-Beute würfelt nur der Server, nicht vorhersehbar
@@ -27,13 +33,29 @@ export class Booking {
     });
   }
   /** Zwischenstand gegen Absturz und Stromausfall (etwa alle 30 s und nach jedem geräumten Raum) */
-  checkpoint(runId: string, shares: { accountId: number; share: RunShare }[]) { this.db.tx(() => { for (const s of shares) this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open' AND coalesce(json_extract(payload,'$.final'),0)=0", JSON.stringify(s.share), runId, s.accountId); }); }
+  checkpoint(runId: string, shares: { accountId: number; share: RunShare }[]) {
+    this.db.tx(() => { for (const s of shares) { const r = this.row(runId, s.accountId); if (r?.state === 'open' && !(r.payload && (JSON.parse(r.payload) as KeptShare).final)) this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open'", JSON.stringify(withClaims(s.share, r.payload)), runId, s.accountId); } });
+  }
+  /**
+   * Legt einen Fund des offenen Laufs an. Stand, Vermerk und Zwischenstand gehören in eine Transaktion: Nach einem Absturz hat der Charakter den Fund genau einmal,
+   * angelegt oder in der Beute. Ob es den Fund gibt, weiß nur der Raum; er reicht ihn herein.
+   */
+  wear(runId: string, accountId: number, w: { item: ItemInstance; slot?: EquipSlot; rev: number }, share: RunShare): Worn {
+    return this.db.tx((): Worn => {
+      const r = this.row(runId, accountId), over = { error: 'Diese Reise ist schon abgerechnet.' }; if (!r || r.state !== 'open' || (r.payload && (JSON.parse(r.payload) as KeptShare).final)) return over;
+      const { rev: have, profile, envelopeRev } = this.saves.profile(accountId), c = profile.characters.find((x) => x.id === r.character_id), now = withClaims(share, r.payload), claimed = now.loot.claimed ?? []; if (!c) return over;
+      if (claimed.includes(w.item.uid)) return { hero: heroOf(profile, c.id, have) as Exclude<ReturnType<typeof heroOf>, string> }; // schon geschehen, nur die Antwort ging verloren
+      if (have !== w.rev) return { stale: true }; const done = equipFind(w.item, w.slot)(profile, c); if (!done.ok) return { error: done.message ?? 'Das geht gerade nicht.' };
+      const t = this.now(); profile.updatedAt = t; const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(profile, Math.max(envelopeRev + 1, t), this.saves.mark(accountId), t))), 'run', null, null);
+      this.db.run('UPDATE run_results SET payload=? WHERE run_id=? AND account_id=?', JSON.stringify({ ...now, loot: { ...now.loot, claimed: [...claimed, w.item.uid] } }), runId, accountId); return { hero: heroOf(profile, c.id, rev) as Exclude<ReturnType<typeof heroOf>, string> };
+    });
+  }
   private row(runId: string, accountId: number) { return this.db.get<ResultRow>('SELECT r.*, u.region, u.difficulty, u.seed, u.ended_at FROM run_results r JOIN runs u ON u.id=r.run_id WHERE r.run_id=? AND r.account_id=?', runId, accountId); }
   private receipt(r: ResultRow): RunReceipt { return { runId: r.run_id, endedAt: r.ended_at ?? 0, characterId: r.character_id, rev: r.rev ?? 0, summary: JSON.parse(r.summary!) as RunSummary }; }
   /** Verbucht einen Lauf genau einmal: Stand, Laufkennung und Abrechnung in einer Transaktion. Ein zweiter Aufruf liefert dieselbe Abrechnung. */
   book(runId: string, accountId: number, end: RunShare): RunReceipt {
     // Zuerst für sich allein festhalten: Scheitert die Buchung, wird später genau dieser Endstand nachgeholt und kein älterer Zwischenstand
-    const kept = JSON.stringify({ ...end, final: true } satisfies KeptShare), share = JSON.parse(kept) as RunShare; this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open'", kept, runId, accountId);
+    const kept = JSON.stringify({ ...withClaims(end, this.row(runId, accountId)?.payload), final: true } satisfies KeptShare), share = JSON.parse(kept) as RunShare; this.db.run("UPDATE run_results SET payload=? WHERE run_id=? AND account_id=? AND state='open'", kept, runId, accountId);
     return this.db.tx(() => {
       const r = this.row(runId, accountId); if (!r) throw FAULT.missing(); if (r.state === 'booked') return this.receipt(r);
       const { profile, envelopeRev } = this.saves.profile(accountId), c = profile.characters.find((x) => x.id === r.character_id); if (!c) throw FAULT.missing();
