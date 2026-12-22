@@ -46,7 +46,7 @@ describe('HUD: Verbindung', () => {
   const me = { name: 'Torvald', classId: 'guardian' as const, level: 3, ready: true, host: false, local: true, connected: true }, mate = { ...me, name: 'Nyx', host: true, local: false };
   it('schweigt allein und bei stehender Verbindung, meldet sonst Partner und Zustand', () => {
     expect(linkNote('solo', { status: 'offline', players: [] })).toBe(null); expect(linkNote('client', { status: 'connected', players: [me, mate] })).toBe(null);
-    expect(linkNote('client', { status: 'reconnecting', players: [me, mate] })).toContain('Nyx'); expect(linkNote('host', { status: 'waiting', players: [me, { ...mate, connected: false }] })).toContain('Nyx'); expect(linkNote('host', { status: 'failed', players: [] })).toBeTruthy();
+    expect(linkNote('client', { status: 'reconnecting', players: [me, mate] })).toContain('wiederhergestellt'); expect(linkNote('client', { status: 'connected', players: [me, { ...mate, connected: false }] })).toContain('Nyx'); expect(linkNote('client', { status: 'failed', players: [] })).toBeTruthy();
   });
 });
 

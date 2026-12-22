@@ -1,23 +1,24 @@
 # Architektur – ROGUE DUO: ECLIPSE
 
-Statisches Browserspiel (TypeScript, Three.js/WebGL2, Vite). Läuft ohne Server; Koop nutzt WebRTC. Der Umzug auf einen eigenen Spielserver mit Konten und bis zu vier Spielern ist in `docs/SERVER.md` festgelegt.
+Browserspiel (TypeScript, Three.js/WebGL2, Vite). Solo rechnet der Browser allein. Räume für bis zu vier Spieler rechnet der Spielserver mit derselben Simulation; die Browser sind dort alle Gäste und sprechen über eine WebSocket-Verbindung mit ihm. Festlegungen: `docs/SERVER.md`.
 
 ```
 Eingabe ─▶ PlayerInput ─▶ World.step (60 Hz, src/sim) ─▶ WorldState + SimEvent[] ─▶ Rendering · Audio · UI
                               ▲                               │
-                      Netz-Client-Eingaben             Netz-Snapshots (Host ▶ Client)
+                      Netz-Client-Eingaben             Netz-Snapshots (Server ▶ alle)
 Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd ─ applyRunResult ─▶ Spielstand
 ```
 
 | Schicht | Ordner | Regel |
 |---|---|---|
 | Verträge | `src/contracts` | Alle geteilten Typen und IDs. Nur additiv ändern. |
-| Simulation | `src/sim` | Kein DOM, kein Three.js, kein `Math.random`/`Date`. Deterministisch über `w.rng`. Host-autoritativ. |
+| Simulation | `src/sim` | Kein DOM, kein Three.js, kein `Math.random`/`Date`. Deterministisch über `w.rng`. Im Raum gilt allein die Welt des Servers. |
 | Inhalte | `src/data` | Definitionen, registriert über `src/sim/registry.ts`, geladen durch `src/sim/content.ts`. |
 | Spielstand | `src/meta` | Reine Funktionen auf `ProfileSave`. Die Simulation kennt den Spielstand nicht. |
 | Darstellung | `src/render` | Liest nur `WorldState`/`SimEvent`, verändert nie die Simulation, liest nie `actor.mem`. |
 | Oberfläche | `src/ui`, `src/input` | Zugriff nur über `AppApi`, `RenderApi`, `InputApi`, `AudioApi`. |
-| Netz | `src/net`, `server` | Transport austauschbar; repliziert `WorldState` ohne `mem`. |
+| Netz | `src/net` | Protokoll, Abgleich und Vorhersage, `RoomClient` (Verbindung des Browsers). Repliziert `WorldState` ohne `mem`. |
+| Spielserver | `server` | `rooms`: Räume, Takt, Plätze, Abrechnung. `socket.ts`: Verbindung und Prüfung. Konten nur über `rooms/backend.ts`. |
 | App | `src/app` | Einziger Ort, der alle Teile verbindet. |
 
 ## Entscheidungen
@@ -26,7 +27,7 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - **Karte statt Kartendaten:** `generateLevel(MapSpec)` ist deterministisch, über das Netz geht nur `MapSpec`.
 - **Einheiten:** Meter, Sekunden, Radiant. Vorwärts = `(sin f, cos f)`; Modelle blicken nach +Z. Boden liegt bei y = 0, Höhen sind rein optisch.
 - **`actor.mem`, `zone.mem`, `projectile.mem`** sind privat und werden nicht synchronisiert. Was der Client sehen muss, gehört in Vertragsfelder oder ein `SimEvent`.
-- **Fortschritt im Koop:** Charakter, Ausrüstung, Beute, Ressourcen und Geschichte gehören jedem Spieler selbst. Karte, Schwierigkeitsgrad und sichtbare Heimatbasis stellt der Host. Beute ist je Spieler getrennt.
+- **Fortschritt im Koop:** Charakter, Ausrüstung, Beute, Ressourcen und Geschichte gehören jedem Spieler selbst. Region und Schwierigkeitsgrad wählt die Raumleitung, die sichtbare Heimatbasis ist die ihre. Belohnungen bucht der Server, der Browser holt den Stand danach ab. Beute ist je Spieler getrennt.
 - **3D-Modelle sind prozedural** (kein Lizenzrisiko, wenige Kilobyte Download).
 
 ## Bildstil: handkolorierter Kupferstich (Vorgabe des Auftraggebers)

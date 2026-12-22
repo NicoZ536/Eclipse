@@ -1,56 +1,75 @@
-/** Koop mit zwei echten Browser-Instanzen über WebRTC. node e2e/coop.mjs [--peerserver] [--shots ordner] */
+/** Mehrspieler mit vier echten Browserkontexten gegen den Probedienst. node e2e/coop.mjs [--base /Eclipse/] [--shots ordner] [--fertig: vorhandenen Bau benutzen] */
 import { chromium } from '@playwright/test';
-import { createServer } from 'vite';
+import { build } from 'vite';
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer as createTcp } from 'node:net';
 import assert from 'node:assert/strict';
-const args = process.argv.slice(2), alt = args.includes('--peerserver'), shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
-// Freier Port je Lauf: ein fremder oder übrig gebliebener Server darf das Ergebnis nicht verfälschen.
-const PORT = await new Promise((r) => { const s = createTcp().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
-const sig = alt ? spawn('node', ['node_modules/peer/dist/bin/peerjs.js', '--port', String(PORT), '--host', '127.0.0.1', '--path', '/'], { stdio: 'inherit' }) : spawn('node', ['server/signaling.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: 'inherit' });
-process.on('exit', () => sig.kill());
+const args = process.argv.slice(2), arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null), shots = arg('--shots'), base = arg('--base') ?? '/';
 // Harte Grenze: Ein Fehler in der Bildschleife kann sonst auch das geordnete Schließen blockieren.
 let step = 'Start'; const abort = (why) => { console.error('✗ abgebrochen:', why, 'nach:', step); spawnSync('pkill', ['-KILL', '-P', String(process.pid)]); process.exit(1); }; // nur eigene Kindprozesse
-setTimeout(() => abort('Zeitlimit 280 s'), 280000).unref(); process.on('SIGTERM', () => abort('SIGTERM'));
-const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
-const opts = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] };
-const browsers = [await chromium.launch(opts), await chromium.launch(opts)], errors = [];
-const mk = async (b, n, cls, q = '') => { const p = await b.newPage({ viewport: { width: 480, height: 270 } }); p.on('pageerror', (e) => errors.push(`${n}: ${e.message}`)); await p.goto(url + q); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90000 }); await p.evaluate(([name, c, port]) => { const a = window.__app; a.updateSettings((s) => { s.signalingUrl = `ws://127.0.0.1:${port}/peerjs`; s.quality = 'low'; }); a.createCharacter(name, c); }, [n, cls, PORT]); return p; };
-const until = (p, f, arg, ms = 45000) => p.waitForFunction(f, arg, { timeout: ms }); const ok = (s) => { step = s; console.log('✓', s); };
+setTimeout(() => abort('Zeitlimit 900 s'), 900000).unref(); process.on('SIGTERM', () => abort('SIGTERM'));
+if (!args.includes('--fertig')) { await build({ logLevel: 'error' }); await build({ logLevel: 'error', build: { ssr: 'server/probe.ts', outDir: 'dist-probe' } }); }
+// Freier Port je Lauf: ein fremder oder übrig gebliebener Dienst darf das Ergebnis nicht verfälschen.
+const PORT = await new Promise((r) => { const s = createTcp().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
+const service = spawn('node', ['dist-probe/probe.js'], { env: { ...process.env, ECLIPSE_PORT: String(PORT), ECLIPSE_BASE: base, ECLIPSE_PROBE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] }); process.on('exit', () => service.kill());
+await new Promise((ok, no) => { service.stdout.once('data', ok); service.once('exit', () => no(new Error('Probedienst nicht gestartet'))); });
+const origin = `http://127.0.0.1:${PORT}`, url = origin + base, errors = [], outside = [];
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+// Geprüft wird das Netz, nicht das Bild: Nur jedes sechste Bild zeichnen, sonst läuft die Simulation auf langsamen CI-Rechnern weit unter Echtzeit (dt ist auf 0,1 s begrenzt).
+const thin = (p) => p.evaluate(() => { const r = window.__app.render, draw = r.frame.bind(r); let n = 0; r.frame = (s, dt) => { if (n++ % 6 === 0) draw(s, dt); }; });
+// Vier Seiten mit Softwarezeichnung überfordern kleine Rechner schon beim Laden. Ohne --shots entfallen darum die Zeichenaufrufe selbst; alles andere läuft unverändert.
+const blind = () => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; };
+const until = (p, f, arg, ms = 150000) => p.waitForFunction(f, arg, { timeout: ms }), from = Date.now(), ok = (s) => { step = s; console.log('✓', s, `(${Math.round((Date.now() - from) / 1000)} s)`); };
+const probe = async (x) => (await fetch(`${url}api/probe`, { method: 'POST', body: JSON.stringify(x) })).json();
+const hero = async (name) => (await probe({ do: 'state' })).actors?.find((a) => a.name === name), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const soon = async (what, f, ms = 150000) => { const t = Date.now(); for (;;) { const r = await f(); if (r) return r; if (Date.now() - t > ms) throw new Error(`Zeitlimit: ${what}`); await wait(250); } };
+const visit = async (p, q = '') => { await p.goto(`${url}?debug${q}`); await until(p, () => !!window.__app && window.__app.screen !== 'loading', null, 150000); await thin(p); };
+const pages = new Map();
+const mk = async (name, cls, q = '') => {
+  const c = await browser.newContext({ viewport: { width: 320, height: 180 } }), p = await c.newPage(); pages.set(name, p); if (!shots) await p.addInitScript(blind); p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+  for (const type of ['request', 'websocket']) p.on(type, (r) => { const u = new URL(r.url()); if (/^(http|ws)/.test(u.protocol) && !u.pathname.startsWith(base)) outside.push(u.pathname); });
+  await visit(p, q); assert.equal(await p.evaluate(async (n) => (await fetch('api/register', { method: 'POST', body: JSON.stringify({ name: n, password: 'nur im Probedienst' }) })).status, name), 200);
+  await p.evaluate(([n, k]) => { const a = window.__app; a.updateSettings((s) => { s.quality = 'low'; }); a.createCharacter(n, k); }, [name, cls]); return p;
+};
+const join = (p, code) => p.evaluate((c) => { window.__app.go('lobby'); window.__app.joinCoop(c); }, code);
+/** Der Spieler tut in jedem Bild, was `window.__act` sagt. */
+const steer = (p) => p.evaluate(() => { const s = window.__app.session, o = s.update.bind(s); let n = 0; s.update = (dt, i) => { window.__act?.(i, s, n++); o(dt, i); }; });
 let code = 0;
 try {
-  await new Promise((r) => setTimeout(r, 1500)); assert.equal(sig.exitCode, null, 'Signalisierungsserver nicht gestartet');
-  const A = await mk(browsers[0], 'Astra', 'guardian'); await A.evaluate(() => { window.__app.hostCoop(); window.__app.go('lobby'); }); await until(A, () => window.__app.lobby.status === 'waiting');
-  const room = await A.evaluate(() => window.__app.lobby.code); assert.match(room, /^[A-Z0-9]{6}$/); ok('Host erhält Einladungscode');
-  // Der Host verschickt den Link, sein Browser verwirft dabei den Tab; der Gast tippt sofort darauf.
-  await A.goto('about:blank'); const B = await mk(browsers[1], 'Boreas', 'arcanist'); await B.evaluate((c) => { window.__app.joinCoop(c); window.__app.go('lobby'); }, room);
-  await until(B, () => window.__app.lobby.note?.includes('niemand da')); await B.getByText('Bitte deinen Gastgeber, zu Eclipse zurückzukehren.').waitFor(); assert.equal(await B.evaluate(() => window.__app.lobby.status), 'connecting'); if (shots) await B.screenshot({ path: `${shots}/coop-warten.png` }); ok('Gast wartet auf den abwesenden Host, statt zu scheitern');
-  await A.goto(url); await until(A, () => window.__app?.screen === 'lobby' && window.__app.lobby.role === 'host' && window.__app.lobby.status !== 'opening', null, 60000); assert.equal(await A.evaluate(() => window.__app.lobby.code), room); ok('Host lädt neu: Einladung wieder unter demselben Code offen');
-  await until(B, () => window.__app.lobby.status === 'connected' && window.__app.lobby.players.length === 2, null, 40000); await until(A, () => window.__app.lobby.players.length === 2); ok('Beitritt per Code ohne weiteres Zutun, beide in der Lobby');
-  await A.evaluate(() => window.__app.setReady(true)); await B.evaluate(() => window.__app.setReady(true)); for (const p of [A, B]) await until(p, () => window.__app.screen === 'game' && window.__app.session?.state.actors.filter((a) => a.kind === 'player').length === 2); ok('Gemeinsame Heimatbasis');
-  await A.evaluate(() => window.__app.startExpedition('woods', 'wanderer')); await until(B, () => window.__app.session?.state.spec.regionId === 'woods' && window.__app.session.state.actors.filter((a) => a.kind === 'player').length === 2); assert.deepEqual(await A.evaluate(() => window.__app.session.state.spec), await B.evaluate(() => window.__app.session.state.spec)); ok('Gemeinsame Expedition mit identischer Karte');
-  // Nur der gezielt erzeugte Gegner soll mitspielen: Streifende Gegner könnten die untätige Host-Figur sonst je nach Seed vor der Wiederbelebung fällen.
-  await A.evaluate(() => { const w = window.__app.session.world; w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); for (const e of w.state.actors.filter((a) => a.kind === 'enemy')) w.removeActor(e.id); });
-  const pos = (p, n) => p.evaluate((name) => { const a = window.__app.session.state.actors.find((x) => x.name === name); return { x: a.x, z: a.z, hp: a.hp }; }, n), d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const b0 = await pos(B, 'Boreas'); await B.keyboard.down('KeyS'); await B.waitForTimeout(700); await B.keyboard.up('KeyS'); await B.waitForTimeout(2500); const b1 = await pos(B, 'Boreas'), b2 = await pos(A, 'Boreas'); assert.ok(d(b0, b1) > 0.5, 'Client bewegt sich'); assert.ok(d(b1, b2) < 0.4, `Abweichung ${d(b1, b2)}`); ok('Client-Bewegung synchron');
-  await A.evaluate(() => { const w = window.__app.session.world, p = w.players[1]; const e = w.spawnEnemy('cursed_knight', p.x + 2, p.z, { level: 1 }); e.stats.moveSpeed = 0; window.__e = e.id; w.status(w.players[0], 'invulnerable', 600); }); const eid = await A.evaluate(() => window.__e); await until(B, (id) => window.__app.session.state.actors.some((a) => a.id === id), eid);
-  await B.evaluate((id) => { const s = window.__app.session, o = s.update.bind(s); let n = 0; s.update = (dt, i) => { const e = s.state.actors.find((a) => a.id === id); if (e && window.__fight) { i.aimX = e.x; i.aimZ = e.z; i.buttons = ++n % 8 < 4 ? 1 : 0; } o(dt, i); }; window.__fight = true; }, eid); await until(A, (id) => { const e = window.__app.session.state.actors.find((a) => a.id === id); return !e || e.hp < e.stats.maxHp * 0.7; }, eid, 60000); ok('Angriffe des Clients treffen Gegner beim Host');
-  if (shots) { await A.screenshot({ path: `${shots}/coop-a.png` }); await B.screenshot({ path: `${shots}/coop-b.png` }); }
-  await B.evaluate(() => { window.__fight = false; window.__app.coop.t.pc.close(); window.__app.coop.t.close(); window.__app.coop.lost(); }); await until(B, () => window.__app.lobby.status === 'reconnecting', null, 5000); await until(B, () => window.__app.lobby.status === 'connected', null, 40000); await until(A, () => window.__app.lobby.status === 'connected' && window.__app.coop.link?.entered, null, 40000); await B.waitForTimeout(1500); assert.ok(d(await pos(A, 'Boreas'), await pos(B, 'Boreas')) < 0.5); ok('Wiederverbindung mit derselben Figur');
-  await A.evaluate(() => { const w = window.__app.session.world; w.damage(null, w.players[1], { amount: 1e7, flat: true, element: 'physical' }); }); await until(B, () => window.__app.session.state.actors.find((a) => a.name === 'Boreas').downed); ok('Gefallen-Zustand synchron');
-  await A.evaluate(() => { const w = window.__app.session.world, p = w.players; p[0].x = p[1].x + 1; p[0].z = p[1].z; const s = window.__app.session, o = s.update.bind(s); s.update = (dt, i) => { i.buttons |= 512; o(dt, i); }; }); await until(B, () => !window.__app.session.state.actors.find((a) => a.name === 'Boreas').downed, null, 60000); ok('Wiederbelebung durch Partner');
-  await A.evaluate(() => window.__app.session.world.endRun(true)); for (const p of [A, B]) await until(p, () => window.__app.screen === 'result'); ok('Gemeinsamer Abschluss, Abrechnung auf beiden Seiten');
-  await A.evaluate(() => window.__app.returnToHub()); await B.evaluate(() => window.__app.returnToHub()); await until(B, () => window.__app.screen === 'game' && window.__app.session.state.run.phase === 'hub'); ok('Rückkehr zur Basis');
-  await B.evaluate(() => window.__app.quitToTitle()); await until(A, () => window.__app.session.state.actors.some((a) => a.kind === 'companion') && window.__app.session.state.actors.filter((a) => a.kind === 'player').length === 1); ok('Partner geht: Host spielt mit KI-Begleiter weiter');
-  assert.deepEqual(errors, []);
+  const A = await mk('Astra', 'guardian'); await A.evaluate(() => { window.__app.go('lobby'); window.__app.hostCoop(); }); await until(A, () => window.__app.lobby.status === 'waiting');
+  const { room, link } = await A.evaluate(() => ({ room: window.__app.lobby.code, link: window.__app.lobby.link })); assert.match(room, /^[A-HJKMNP-Z2-9]{6}$/); assert.equal(link, `${url}?koop=${room}`); ok('Raum offen, Einladungslink zeigt auf die Spielseite');
+  // Der Link geht über den Messenger, das Telefon verwirft dabei den Tab.
+  await A.goto('about:blank'); const B = await mk('Boreas', 'guardian', `&koop=${room}`); assert.equal(await B.evaluate(() => window.__app.invite), room);
+  await join(B, room); await until(B, () => window.__app.lobby.needClass?.taken.includes('guardian')); if (shots) await B.screenshot({ path: `${shots}/klasse.png` }); ok('Doppelte Klasse abgewiesen, obwohl die Leitung gerade fort ist');
+  await B.evaluate(() => { const a = window.__app; a.createCharacter('Boreas', 'arcanist'); a.enterHub(); }); await until(B, () => window.__app.lobby.players.length === 2); ok('Wechsel auf freie Klasse führt in den Raum');
+  await visit(A); await until(A, () => window.__app.screen === 'lobby' && window.__app.lobby.role === 'host' && window.__app.lobby.players.length === 2); assert.equal(await A.evaluate(() => window.__app.lobby.code), room); ok('Leitung lädt neu und sitzt wieder auf ihrem Platz');
+  const C = await mk('Cyra', 'shade'), D = await mk('Doran', 'soulcaller'); await join(C, room); await join(D, room); await until(A, () => window.__app.lobby.players.length === 4); ok('Vier Spieler, vier Klassen');
+  const E = await mk('Edda', 'shade'); await join(E, room); await until(E, () => window.__app.lobby.status === 'failed' || window.__app.lobby.needClass); assert.equal(await A.evaluate(() => window.__app.lobby.players.length), 4); await E.context().close(); pages.delete('Edda'); ok('Der Fünfte wird abgewiesen');
+  const all = [A, B, C, D]; await A.evaluate(() => window.__app.enterHub()); await until(A, () => document.body.textContent.includes('nicht alle bereit')); for (const p of [B, C, D]) await p.evaluate(() => window.__app.setReady(true)); await until(A, () => window.__app.lobby.players.filter((p) => !p.local).every((p) => p.ready)); if (shots) await A.screenshot({ path: `${shots}/lobby.png` });
+  await A.evaluate(() => window.__app.enterHub()); const four = () => window.__app.screen === 'game' && window.__app.session?.state.actors.filter((a) => a.kind === 'player').length === 4; for (const p of all) await until(p, four); ok('Gemeinsame Zuflucht erst, wenn alle bereit sind');
+  await until(A, () => window.__app.lobby.players.every((p) => p.inWorld)); assert.equal(await B.evaluate(() => window.__app.startExpedition('woods', 'wanderer').ok), false); assert.equal(await A.evaluate(() => window.__app.startExpedition('woods', 'wanderer').ok), true);
+  for (const p of all) await until(p, () => window.__app.session?.state.spec.regionId === 'woods' && window.__app.session.state.actors.filter((a) => a.kind === 'player').length === 4); await probe({ do: 'calm' });
+  const maps = await Promise.all(all.map((p) => p.evaluate(() => { const s = window.__app.session, m = s.map; return JSON.stringify([s.state.spec, m.rooms.map((r) => [r.id, r.x, r.z, r.r])]); }))); for (const m of maps) assert.equal(m, maps[0]); await until(A, () => window.__app.lobby.players.every((p) => p.inWorld)); ok('Gemeinsame Expedition mit gleicher Karte');
+
+  const at = (p, n) => p.evaluate((name) => { const a = window.__app.session.state.actors.find((x) => x.name === name); return { x: a.x, z: a.z }; }, n), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  for (const p of all) await steer(p); const b0 = await hero('Boreas'); await B.evaluate(() => { window.__act = (i) => { i.mz = 1; }; }); await soon('Boreas läuft', async () => far(await hero('Boreas'), b0) > 1.5); await B.evaluate(() => { window.__act = null; }); await soon('gleicher Ort überall', async () => { const s = await hero('Boreas'); return (await Promise.all([A, B, D].map((p) => at(p, 'Boreas')))).every((q) => far(q, s) < 0.3); }); ok('Bewegung bei Server und Mitspielern gleich');
+  const { id } = await probe({ do: 'foe', name: 'Boreas' }); await until(B, (e) => window.__app.session.state.actors.some((a) => a.id === e), id); await B.evaluate((e) => { window.__act = (i, s, n) => { const x = s.state.actors.find((a) => a.id === e); if (x) { i.aimX = x.x; i.aimZ = x.z; i.buttons = n % 8 < 4 ? 1 : 0; } }; }, id);
+  await soon('Gegner verliert Leben', async () => { const e = (await probe({ do: 'state' })).actors.find((a) => a.id === id); return !e || e.dead || e.hp < e.max * 0.7; }); await until(C, (e) => { const x = window.__app.session.state.actors.find((a) => a.id === e); return !x || x.dead || x.hp < x.stats.maxHp * 0.75; }, id); await B.evaluate(() => { window.__act = null; }); if (shots) await C.screenshot({ path: `${shots}/kampf.png` }); await probe({ do: 'calm' }); ok('Kampf wirkt beim Server und bei allen');
+  await probe({ do: 'fell', name: 'Boreas' }); for (const p of all) await until(p, () => window.__app.session.state.actors.find((a) => a.name === 'Boreas').downed); await probe({ do: 'gather', name: 'Boreas' }); await C.evaluate(() => { window.__act = (i) => { i.buttons |= 512; }; });
+  for (const p of all) await until(p, () => !window.__app.session.state.actors.find((a) => a.name === 'Boreas').downed); await C.evaluate(() => { window.__act = null; }); assert.equal((await hero('Boreas')).dead, false); ok('Gefallen und von einem Gefährten aufgerichtet');
+
+  await D.evaluate(() => window.__app.leaveCoop()); await until(D, () => window.__app.screen === 'result' && window.__app.character.stats.runs === 1 && !window.__app.summary.victory); await until(A, () => window.__app.session.state.actors.filter((a) => a.kind === 'player').length === 3 && !window.__app.session.state.actors.some((a) => a.kind === 'companion')); ok('Einer geht und wird abgerechnet, die anderen spielen weiter');
+  const own = await B.evaluate(() => window.__app.session.localId); await B.goto('about:blank'); await until(A, () => window.__app.lobby.players.some((p) => p.name === 'Boreas' && !p.connected)); await visit(B); await until(B, () => window.__app.screen === 'game' && window.__app.session?.state.spec.regionId === 'woods'); assert.equal(await B.evaluate(() => window.__app.session.localId), own); await until(A, () => window.__app.lobby.players.every((p) => p.connected && p.inWorld)); ok('Einer lädt neu und kehrt in dieselbe Figur zurück');
+  await C.evaluate(() => window.__app.coop.t.ws.close()); await until(C, () => window.__app.lobby.status === 'reconnecting', null, 5000).catch(() => {}); await until(C, () => window.__app.lobby.status === 'connected' && window.__app.lobby.players.every((p) => p.inWorld)); ok('Abgerissene Leitung verbindet sich von selbst neu');
+  await A.evaluate(() => window.__app.quitToTitle()); await until(A, () => window.__app.screen === 'title' && window.__app.character.stats.runs === 1); await until(B, () => window.__app.lobby.role === 'host'); assert.equal(await C.evaluate(() => window.__app.lobby.players.find((p) => p.host).name), 'Boreas'); ok('Leitung geht, der Nächste führt');
+  await probe({ do: 'end', victory: true }); for (const p of [B, C]) await until(p, () => window.__app.screen === 'result' && window.__app.summary.victory && window.__app.character.stats.runs === 1, null, 90000); if (shots) await B.screenshot({ path: `${shots}/ergebnis.png` }); ok('Gemeinsamer Abschluss, Abrechnung für jeden');
+  for (const p of [B, C]) await p.evaluate(() => window.__app.returnToHub()); for (const p of [B, C]) await until(p, () => window.__app.screen === 'game' && window.__app.session.state.run.phase === 'hub'); await C.evaluate(() => window.__app.quitToTitle()); await until(B, () => { const l = window.__app.session.state.actors; return l.some((a) => a.kind === 'companion') && l.filter((a) => a.kind === 'player').length === 1; }); ok('Der Letzte bleibt mit seinem Begleiter am Feuer');
+  assert.deepEqual(errors, []); assert.deepEqual(outside, []); if (base !== '/') { const r = await fetch(origin + base.slice(0, -1) + '?koop=ABCDEF', { redirect: 'manual' }); assert.equal(r.headers.get('location'), `${base}?koop=ABCDEF`); ok('Alles bleibt unter dem Unterpfad'); }
 } catch (e) {
   code = 1; console.error('✗ nach:', step, '\n', e, errors);
-  // Zustand des Hosts ausgeben, damit ein Fehlschlag ohne Wiederholung erklärbar ist.
-  for (const b of browsers) {
-    const p = b.contexts()[0]?.pages()[0]; if (!p) continue;
-    console.error(await p.evaluate(async () => {
-      const a = window.__app, st = a.session?.state, r = st?.run, me = st?.actors.find((q) => q.id === a.session.localId); let n = 0; const t0 = performance.now(); while (performance.now() - t0 < 3000) { await new Promise((ok) => requestAnimationFrame(ok)); n++; }
-      return JSON.stringify({ screen: a.screen, lobby: a.lobby.status, error: a.lobby.error, paused: a.paused, hidden: document.hidden, bilder3s: n, time: st?.time, phase: r?.phase, endT: r?.endT, actors: st?.actors.filter((q) => q.kind !== 'enemy' || (me && Math.hypot(q.x - me.x, q.z - me.z) < 12)).map((q) => ({ n: q.name || q.defId, x: +q.x.toFixed(1), z: +q.z.toFixed(1), hp: Math.round(q.hp), downed: q.downed, dead: q.dead })) });
-    }).catch(String));
-  }
-} finally { for (const b of browsers) await b.close(); sig.kill(); await server.close(); process.exit(code); }
+  // Zustand aller Seiten ausgeben, damit ein Fehlschlag ohne Wiederholung erklärbar ist.
+  for (const [name, p] of pages) console.error(name, await Promise.race([wait(8000).then(() => 'antwortet nicht'), p.evaluate(async () => {
+    const a = window.__app; if (!a) return location.href; const st = a.session?.state; let n = 0; const t0 = performance.now(); while (performance.now() - t0 < 1500) { await new Promise((r) => requestAnimationFrame(r)); n++; }
+    return JSON.stringify({ screen: a.screen, lobby: { ...a.lobby, players: a.lobby.players.map((q) => [q.name, q.classId, q.ready, q.connected, q.inWorld]) }, bilder: n, phase: st?.run.phase, region: st?.spec.regionId, actors: st?.actors.filter((q) => q.kind !== 'enemy').map((q) => [q.name, +q.x.toFixed(1), +q.z.toFixed(1), Math.round(q.hp), q.downed]) });
+  }).catch(String)])); console.error('Dienst', JSON.stringify(await probe({ do: 'state' }).catch(String)).slice(0, 1500));
+} finally { await browser.close(); service.kill(); process.exit(code); }

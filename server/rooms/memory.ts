@@ -1,0 +1,32 @@
+/** Nachbildung von Konten und Spielständen im Arbeitsspeicher, für Tests und den Probedienst (server/probe.ts). Kein Passwortschutz: nie ausliefern. */
+import { randomUUID } from 'node:crypto';
+import type { RunReceipt, RunResult } from '../../src/contracts/net';
+import type { ProfileSave } from '../../src/contracts/meta';
+import type { LevelMap, MapSpec } from '../../src/contracts/sim';
+import { bookRun } from '../../src/meta/booking';
+import { open, restoreRaw, seal } from '../../src/meta/saving/envelope';
+import { generateLevel } from '../../src/sim/world/generator';
+import type { RoomBackend, RunStart } from './backend';
+import { heroOf } from './hero';
+
+export interface MemoryAccount { id: string; name: string; createdAt: number; rev: number; envelope: string }
+interface Entry { characterId: string; checkpoint: RunResult | null; receipt: RunReceipt | null; seen: boolean }
+export class MemoryBackend implements RoomBackend {
+  readonly accounts = new Map<string, MemoryAccount>(); readonly runs = new Map<string, { start: RunStart; entries: Map<string, Entry> }>(); private maps = new Map<string, LevelMap>();
+  register(name: string, profile?: ProfileSave): MemoryAccount { const a: MemoryAccount = { id: randomUUID(), name, createdAt: Date.now(), rev: 0, envelope: '' }; this.accounts.set(a.id, a); if (profile) this.store(a, profile); return a; }
+  private store(a: MemoryAccount, p: ProfileSave) { a.envelope = seal(p, Date.now(), 'server', Date.now()); return ++a.rev; }
+  profile(id: string): ProfileSave | null { const a = this.accounts.get(id), h = open(a?.envelope); return h.state === 'ok' ? restoreRaw(h.raw, h.env.version).profile : null; }
+  /** Neue Fassung oder null bei Widerspruch bzw. unlesbarem Stand */
+  put(id: string, base: number, envelope: string): number | null { const a = this.accounts.get(id)!; if (a.rev !== base || open(envelope).state !== 'ok') return null; a.envelope = envelope; return ++a.rev; }
+  async hero(id: string, characterId: string, rev = 0) { const p = this.profile(id), a = this.accounts.get(id); return p && a && a.rev >= rev ? heroOf(p, characterId, a.rev) : 'no_save'; }
+  async map(spec: MapSpec) { const k = JSON.stringify(spec); let m = this.maps.get(k); if (!m) { m = generateLevel(spec); if (spec.regionId === 'hub') this.maps.set(k, m); } return structuredClone(m); }
+  async openRun(r: RunStart) { this.runs.set(r.runId, { start: r, entries: new Map(r.players.map((p) => [p.accountId, { characterId: p.characterId, checkpoint: null, receipt: null, seen: false }])) }); }
+  async cancelRun(runId: string, id: string) { this.runs.get(runId)?.entries.delete(id); }
+  async checkpoint(runId: string, l: { accountId: string; result: RunResult }[]) { for (const x of l) { const e = this.runs.get(runId)?.entries.get(x.accountId); if (e && !e.receipt) e.checkpoint = structuredClone(x.result); } }
+  async bookRun(runId: string, id: string, r: RunResult): Promise<RunReceipt | null> {
+    const e = this.runs.get(runId)?.entries.get(id), a = this.accounts.get(id), p = this.profile(id); if (!e || !a || !p) return null; if (e.receipt) return e.receipt;
+    const c = p.characters.find((x) => x.id === e.characterId); if (!c) return null; const summary = bookRun(p, c, r); return (e.receipt = { runId, endedAt: Date.now(), characterId: c.id, rev: this.store(a, p), summary });
+  }
+  unseen(id: string): RunReceipt[] { return [...this.runs.values()].flatMap((r) => { const e = r.entries.get(id); return e?.receipt && !e.seen ? [e.receipt] : []; }); }
+  seen(id: string, runIds: string[]) { for (const k of runIds) { const e = this.runs.get(k)?.entries.get(id); if (e?.receipt) e.seen = true; } }
+}

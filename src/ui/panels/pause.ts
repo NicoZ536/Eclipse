@@ -10,28 +10,29 @@ import { bar, btn, frame } from '../core/widgets';
 import { ELEMENT_COLOR, engraved, icon } from '../icons/icon';
 import { tight } from './dialog';
 
+/** solo · host = Raumleitung · client = Teilnehmer. In Räumen ist die Sitzung für alle `client`; wer führt, sagt die Lobby. */
 export type RestRole = GameSession['role'];
 /** Rückfrage vor dem Abbruch: nennt den Anteil, der nach den Regeln des Spielstands erhalten bleibt. */
 export function abandonText(share: number, role: RestRole): string {
   const keep = `Du behältst alle Erfahrung, rund ${Math.round(share * 100)} % der Vorräte und ebenso viele deiner Funde, die seltensten zuerst.`;
-  return `Die Expedition gilt als gescheitert.\n${keep}${role === 'host' ? '\nAuch für deinen Mitspieler endet sie hier.' : ''}`;
+  return `Die Expedition gilt als gescheitert.\n${keep}${role === 'host' ? '\nAuch für deine Mitspieler endet sie hier.' : ''}`;
 }
 /** Rückfrage vor dem Weg zum Titel. Mitten in einer Expedition ginge der Lauf ohne Abrechnung verloren. */
 export function leaveText(role: RestRole, inRun: boolean): ConfirmSpec {
   const lines: string[] = [];
-  if (inRun) lines.push('Diese Expedition wird nicht abgerechnet: Erfahrung, Vorräte und Funde aus ihr gehen verloren.', role === 'client' ? '' : 'Willst du einen Teil behalten, gib sie stattdessen auf.');
-  if (role === 'host') lines.push('Dein Mitspieler verliert mit dir die Welt und kehrt zum Titel zurück.'); else if (role === 'client') lines.push('Der Gastgeber zieht mit einem Begleiter weiter.');
+  if (inRun && role === 'solo') lines.push('Diese Expedition wird nicht abgerechnet: Erfahrung, Vorräte und Funde aus ihr gehen verloren.', 'Willst du einen Teil behalten, gib sie stattdessen auf.'); else if (inRun) lines.push('Für dich gilt die Expedition als aufgegeben. Ein Teil der Vorräte und Funde geht verloren.');
+  if (role !== 'solo') lines.push('Die anderen ziehen weiter.', role === 'host' ? 'Ein anderer übernimmt die Leitung.' : '');
   if (!lines.length) lines.push('Dein Fortschritt ist gesichert. Das Feuer brennt weiter.');
-  return { title: role === 'solo' ? 'Zum Titel zurück?' : 'Das Duo verlassen?', text: lines.filter(Boolean).join('\n'), yes: role === 'solo' ? 'Zum Titel' : 'Verlassen', danger: inRun || role !== 'solo' };
+  return { title: role === 'solo' ? 'Zum Titel zurück?' : 'Den Raum verlassen?', text: lines.filter(Boolean).join('\n'), yes: role === 'solo' ? 'Zum Titel' : 'Verlassen', danger: inRun || role !== 'solo' };
 }
 
 export function pausePanel(ui: Ui, _arg?: string): View {
   const { app } = ui, s = app.session; if (!s) return { el: frame(ui, { title: 'Rast', icon: 'campfire' }, '') };
-  const run = s.state.run, inRun = run.phase === 'active', loot = () => run.loot[s.localId], region = Regions.find(run.regionId), client = s.role === 'client';
+  const run = s.state.run, inRun = run.phase === 'active', loot = () => run.loot[s.localId], region = Regions.find(run.regionId), role: RestRole = s.role === 'solo' ? 'solo' : app.lobby.role ?? 'client', client = role === 'client';
   const go = (label: string, glyph: string, panel: PanelName) => h('button.rest-entry', { type: 'button', 'data-fk': 'rest-' + panel, onclick: () => { ui.click(); ui.open(panel); } }, icon(glyph), h('span', label));
 
-  const abandon = () => void ui.confirm({ title: 'Expedition aufgeben?', text: abandonText(keepShare(app.profile, run), s.role), yes: 'Aufgeben', no: 'Weiterkämpfen', danger: true }).then((ok) => { if (!ok) return; ui.closeAll(); app.abandonRun(); });
-  const leave = (then?: () => void) => void ui.confirm(leaveText(s.role, inRun)).then((ok) => { if (!ok) return; ui.closeAll(); app.quitToTitle(); then?.(); });
+  const abandon = () => void ui.confirm({ title: 'Expedition aufgeben?', text: abandonText(keepShare(app.profile, run), role), yes: 'Aufgeben', no: 'Weiterkämpfen', danger: true }).then((ok) => { if (!ok) return; ui.closeAll(); app.abandonRun(); });
+  const leave = (then?: () => void) => void ui.confirm(leaveText(role, inRun)).then((ok) => { if (!ok) return; ui.closeAll(); app.quitToTitle(); then?.(); });
 
   // ---- Reisetagebuch: laufende Werte ändern nur ihren Text
   const time = h('b.tnum'), kills = h('b.tnum'), xp = h('b.tnum'), items = h('b.tnum'), supplies = h('ul.rest-supplies'), boons = h('div.rest-boons');
@@ -57,12 +58,12 @@ export function pausePanel(ui: Ui, _arg?: string): View {
   };
   sync();
 
-  const note = s.role === 'solo' ? null : h('p.rest-note', icon('duo'), h('span', inRun ? 'Zu zweit steht die Welt nicht still. Sucht euch einen sicheren Ort.' : 'Zu zweit steht die Welt nicht still, während du hier bist.'));
+  const note = s.role === 'solo' ? null : h('p.rest-note', icon('duo'), h('span', inRun ? 'Die Welt läuft weiter. Sucht euch einen sicheren Ort.' : 'Die Welt läuft weiter, während du hier bist.'));
   const el = frame(ui, { title: 'Rast', icon: 'campfire', cls: 'rest' }, [
     h('nav.rest-menu', btn(ui, 'Weiter', () => ui.closeAll(), { tone: 'primary', icon: 'campfire', fk: 'rest-go' }), note,
       h('div.rest-list', go('Inventar', 'bag', 'inventory'), go('Charakter', 'character', 'character'), go('Karte', 'map', 'map'), go('Einstellungen', 'gear', 'settings'), go('Wegweiser', 'book', 'guide'),
         !inRun && s.role === 'solo' ? h('button.rest-entry', { type: 'button', onclick: () => { ui.click(); leave(() => app.go('lobby')); } }, icon('duo'), h('span', 'Koop')) : null),
-      h('div.rest-end', inRun ? h('button.rest-entry.risky', { type: 'button', disabled: client, onclick: () => { ui.click(); abandon(); } }, icon('flag'), h('span', 'Expedition aufgeben', client ? h('small', 'Das entscheidet der Gastgeber.') : null)) : null,
+      h('div.rest-end', inRun ? h('button.rest-entry.risky', { type: 'button', disabled: client, onclick: () => { ui.click(); abandon(); } }, icon('flag'), h('span', 'Expedition aufgeben', client ? h('small', 'Das entscheidet die Raumleitung.') : null)) : null,
         h('button.rest-entry', { type: 'button', onclick: () => { ui.click(); leave(); } }, icon('door'), h('span', s.role === 'solo' ? 'Zum Titel' : 'Verlassen')))),
     h('section.rest-journal', h('div.scroll', { 'data-keep': 'journal' }, inRun ? journal() : hearth()))]);
   if (ui.input.device !== 'touch') requestAnimationFrame(() => el.querySelector<HTMLElement>('[data-fk="rest-go"]')?.focus({ preventScroll: true }));

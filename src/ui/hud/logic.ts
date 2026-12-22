@@ -96,10 +96,10 @@ export const feedMerges = (last: FeedEntry | undefined, key: string, now: number
 // ---------------------------------------------------------------- Verbindung
 /** Verbindungshinweis oder null, solange alles steht. */
 export function linkNote(role: SessionRole, l: Pick<LobbyState, 'status' | 'players'>): string | null {
-  if (role === 'solo') return null; const mate = l.players.find((p) => !p.local), name = mate?.name ?? 'Partner';
+  if (role === 'solo') return null; const away = l.players.filter((p) => !p.local && !p.connected).map((p) => p.name);
   if (l.status === 'failed' || l.status === 'offline') return 'Die Verbindung ist abgebrochen';
-  if (l.status === 'reconnecting' || (role === 'client' && l.status === 'connecting')) return role === 'client' ? `Verbindung zu ${name} wird wiederhergestellt …` : `${name} hat die Verbindung verloren. Der Platz bleibt frei …`;
-  return mate && !mate.connected ? `Warte auf ${name} …` : null;
+  if (l.status === 'reconnecting' || l.status === 'connecting') return 'Die Verbindung wird wiederhergestellt …';
+  return away.length ? `Getrennt: ${away.join(', ')}. ${away.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} frei …` : null;
 }
 
 // ---------------------------------------------------------------- Karte

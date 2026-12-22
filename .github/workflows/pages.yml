@@ -15,11 +15,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-        env:
-          # optional: Repository-Variable mit der wss://-Adresse des Signalisierungsservers
-          VITE_SIGNALING_URL: ${{ vars.SIGNALING_URL }}
-          # optional: Adresse, die Relay-Zugänge (TURN) liefert, siehe docs/DEPLOYMENT.md
-          VITE_RELAY_URL: ${{ vars.RELAY_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

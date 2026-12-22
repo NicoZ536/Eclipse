@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setupFor, spec } from './helpers';
-import { LocalSession } from '../src/app/LocalSession';
-import { HostLink } from '../src/net/HostLink';
+import { RoomWorld } from '../server/rooms/RoomWorld';
 import { ClientSession } from '../src/net/ClientSession';
 import { LoopbackTransport } from '../src/net/transport';
 import { emptyInput } from '../src/sim/World';
@@ -17,10 +16,10 @@ const IDS: ClassId[] = ['guardian', 'shade', 'arcanist', 'soulcaller'];
 
 describe('Belegung der eigenen Figur', () => {
   it('Mitspieler: der übertragene Akteur nutzt die gemeldete Belegung, solange ihm `setup` fehlt', () => {
-    const setup = { ...setupFor('arcanist', { name: 'Zwei' }), special: 'sp_ward' }, sp = spec('woods', 42), host = new LocalSession(sp, setupFor('guardian'), null, 'host'), link = new HostLink(host, 1, setup);
+    const setup = { ...setupFor('arcanist', { name: 'Zwei' }), special: 'sp_ward' }, sp = spec('woods', 42), host = new RoomWorld(1, sp), link = host.add(setup);
     const [ht, ct] = LoopbackTransport.pair({ latency: 0.02, jitter: 0, loss: 0, random: () => 0.5 }), client = new ClientSession(1, sp, link.player.id, setup, ct);
-    ht.onReliable = (t) => { if (JSON.parse(t).t === 'entered') link.entered = true; }; ht.onFast = (b) => link.receive(b); ct.onReliable = (t) => client.onHost(JSON.parse(t)); ct.onFast = (b) => client.onFast(b); link.attach(ht); client.enter();
-    for (let i = 0; i < 40; i++) { host.update(1 / 60, emptyInput()); host.drain(); client.update(1 / 60, emptyInput()); client.drain(); ht.advance(1 / 60); ct.advance(1 / 60); }
+    ht.onReliable = (t) => { if (JSON.parse(t).t === 'entered') link.entered = true; }; ht.onFast = (b) => link.receive(b); ct.onReliable = (t) => client.onServer(JSON.parse(t)); ct.onFast = (b) => client.onFast(b); link.attach(ht); client.enter();
+    for (let i = 0; i < 40; i++) { host.step(); client.update(1 / 60, emptyInput()); client.drain(); ht.advance(1 / 60); ct.advance(1 / 60); }
     const me = client.state.actors.find((a) => a.id === client.localId)!; expect(me).toBeTruthy();
     const bare = { ...me, setup: null } as unknown as Actor; expect(kitOf(bare, null)).toBeNull(); for (const s of SLOTS) expect(abilityIn(null, s)).toBeUndefined();
     const kit = kitOf(bare, setup); expect(SLOTS.map((s) => abilityIn(kit, s)?.id)).toEqual([...setup.abilities, setup.ultimate, 'sp_ward']);

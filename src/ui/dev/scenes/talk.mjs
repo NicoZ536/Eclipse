@@ -26,7 +26,7 @@ const result = async (p, victory, wait = 5200) => {
   await go(p, 'result'); await p.waitForTimeout(wait);
 };
 const lobby = async (p, state, ready = false, gone = false) => {
-  await char(p); await go(p, 'lobby'); await p.evaluate(([s, r, g]) => { const me = { name: 'Torvald', classId: 'guardian', level: 7, ready: r, host: s.role === 'host', local: true, connected: true }, other = { name: 'Nyx', classId: 'shade', level: 6, ready: false, host: s.role !== 'host', local: false, connected: !g }; window.__app.coop.lobby = { status: 'offline', role: null, code: '', link: '', error: null, ping: 0, manual: null, ...s, players: s.status === 'connected' || s.status === 'reconnecting' ? [me, other] : [me] }; window.__app.emit('lobby'); }, [state, ready, gone]);
+  await char(p); await go(p, 'lobby'); await p.evaluate(([s, r, g]) => { const me = { name: 'Torvald', classId: 'guardian', level: 7, ready: r, host: s.role === 'host', local: true, connected: true }, other = { name: 'Nyx', classId: 'shade', level: 6, ready: false, host: s.role !== 'host', local: false, connected: !g }; window.__app.coop.lobby = { phase: 'lobby', status: 'offline', role: null, code: '', link: '', error: null, ping: 0, ...s, players: s.status === 'connected' || s.status === 'reconnecting' ? [me, other] : [me] }; window.__app.emit('lobby'); }, [state, ready, gone]);
 };
 const big = (p) => p.evaluate(() => window.__app.updateSettings((s) => { s.uiScale = 1.3; s.highContrast = true; }));
 export default {
@@ -55,8 +55,7 @@ export default {
   lobbyInvite: async (p) => { await char(p); await p.evaluate(() => { window.__app.invite = 'GLUT42'; }); await go(p, 'lobby'); },
   lobbyWait: (p) => lobby(p, { status: 'waiting', role: 'host', code: 'GLUT42', link: 'https://example.org/Eclipse/?koop=GLUT42' }), lobbyBoth: (p) => lobby(p, { status: 'connected', role: 'client', code: 'GLUT42', ping: 38 }, true),
   lobbyHost: (p) => lobby(p, { status: 'connected', role: 'host', code: 'GLUT42', ping: 41 }), lobbyRejoin: (p) => lobby(p, { status: 'reconnecting', role: 'client', code: 'GLUT42' }, true, true),
-  lobbyFailed: (p) => lobby(p, { status: 'failed', role: 'client', code: 'GLUT42', error: 'Kein Spieler unter diesem Code erreichbar. Code prüfen; hinter strengen Netzwerken wird ein TURN-Server benötigt.' }),
-  lobbyManual: (p) => lobby(p, { status: 'waiting', role: 'host', code: '', manual: { offer: 'eyJ2IjoxLCJ0eXBlIjoib2ZmZXIiLCJzZHAiOiJ2PTAgbz0tIDQ2MTE3MzE4MjkgMiBJTiBJUDQgMTI3LjAuMC4xIHM9LSB0PTAgMCBhPWdyb3VwOkJVTkRMRSAwIn0'.repeat(3), answer: '' } }),
+  lobbyFailed: (p) => lobby(p, { status: 'failed', role: 'client', code: 'GLUT42', error: 'Unter diesem Code brennt kein Feuer. Vergleicht den Code oder öffnet einen neuen Raum.' }),
   /** Titel vor einer hellen 3D-Szene: das Titelkupfer weicht, die Schrift bleibt lesbar */
   titleBright: async (p) => { await char(p); await go(p, 'title'); await p.evaluate(() => { document.getElementById('game').style.visibility = 'hidden'; document.documentElement.style.background = 'linear-gradient(#cfd8e6,#8fa3b8 55%,#dccba6 56%,#e8dcc0)'; document.body.style.background = 'none'; document.querySelector('.screen.title').classList.add('has-scene'); }); await p.waitForTimeout(1600); },
   /** Größte Schrift und hoher Kontrast */

@@ -6,7 +6,7 @@ import { defaultSettings } from '../src/meta/profile';
 import { boonRank, digitIndex, giftSign, readOffer, speakerGlyph, splitBoonOptions, splitLabel, tight } from '../src/ui/panels/dialog';
 import { abandonText, leaveText } from '../src/ui/panels/pause';
 import { KEY_GROUPS, rebind } from '../src/ui/panels/settings/keys';
-import { backupTime, importProblem, saveFileName, signalingProblem } from '../src/ui/panels/settings/vault';
+import { backupTime, importProblem, saveFileName } from '../src/ui/panels/settings/vault';
 import { TARGET_MODES } from '../src/ui/panels/settings/aim';
 import { cleanCode, lobbyKey } from '../src/ui/screens/lobby';
 import { countUp, unlockLines } from '../src/ui/screens/result';
@@ -41,18 +41,17 @@ describe('Einstellungen', () => {
   });
   it('bietet jede Aktion genau einmal zur Belegung an', () => { expect(KEY_GROUPS.flatMap((g) => g.actions).sort()).toEqual(Object.keys(keys).sort()); });
   it('erklärt jede Zielwahl', () => { expect(TARGET_MODES.map((m) => m.id)).toEqual(['smart', 'nearest', 'facing', 'weakest', 'manual']); });
-  it('prüft die Serveradresse', () => { expect(signalingProblem('', true)).toBeNull(); expect(signalingProblem('wss://a.de/peerjs', true)).toBeNull(); expect(signalingProblem('ws://localhost:9000', true)).toBeNull(); for (const u of ['a.de', 'https://a.de', 'ws://a.de']) expect(signalingProblem(u, true)).toBeTruthy(); expect(signalingProblem('ws://a.de', false)).toBeNull(); });
   it('übersetzt technische Lesefehler', () => { expect(importProblem('Unexpected token U in JSON')).toMatch(/keinen gültigen Spielstand/); expect(importProblem('Prüfsumme stimmt nicht.')).toBe('Prüfsumme stimmt nicht.'); expect(saveFileName(new Date(2026, 0, 5))).toBe('rogue-duo-eclipse-2026-01-05.txt'); });
 });
 
 describe('Rast', () => {
-  it('nennt beim Abbruch den erhaltenen Anteil und die Folgen für das Duo', () => { expect(abandonText(0.424, 'solo')).toContain('42 %'); expect(abandonText(0.424, 'solo')).not.toContain('Mitspieler'); expect(abandonText(0.4, 'host')).toContain('Mitspieler'); });
-  it('warnt vor dem Titel nur, wenn etwas verloren geht', () => { expect(leaveText('solo', false).danger).toBe(false); expect(leaveText('solo', true).text).toContain('verloren'); expect(leaveText('client', true).text).toContain('Begleiter'); expect(leaveText('client', true).text).not.toContain('gib sie'); expect(leaveText('host', false).danger).toBe(true); });
+  it('nennt beim Abbruch den erhaltenen Anteil und die Folgen für die anderen', () => { expect(abandonText(0.424, 'solo')).toContain('42 %'); expect(abandonText(0.424, 'solo')).not.toContain('Mitspieler'); expect(abandonText(0.4, 'host')).toContain('Mitspieler'); });
+  it('warnt vor dem Titel nur, wenn etwas verloren geht', () => { expect(leaveText('solo', false).danger).toBe(false); expect(leaveText('solo', true).text).toContain('verloren'); expect(leaveText('client', true).text).toContain('aufgegeben'); expect(leaveText('client', true).text).not.toContain('gib sie'); expect(leaveText('host', false).danger).toBe(true); });
 });
 
 describe('Lobby und Ergebnis', () => {
   it('liest Codes aus Links, Nachrichten und Handschrift', () => { for (const t of ['https://x.github.io/Eclipse/?koop=GLUT42', ' glut 42 ', 'glut-42', 'Komm ans Feuer. Code: GLUT42', '?join=glut42']) expect(cleanCode(t)).toBe('GLUT42'); expect(cleanCode('AB')).toBe('AB'); });
-  it('zeichnet bei neuem Ping nicht neu', () => { const l = { status: 'connected' as const, role: 'host' as const, code: 'A', link: '', error: null, ping: 10, players: [], manual: null }; expect(lobbyKey({ ...l, ping: 99 })).toBe(lobbyKey(l)); expect(lobbyKey({ ...l, error: 'x' })).not.toBe(lobbyKey(l)); });
+  it('zeichnet bei neuem Ping nicht neu', () => { const l = { status: 'connected' as const, role: 'host' as const, code: 'A', link: '', error: null, ping: 10, players: [], phase: 'lobby' as const }; expect(lobbyKey({ ...l, ping: 99 })).toBe(lobbyKey(l)); expect(lobbyKey({ ...l, error: 'x' })).not.toBe(lobbyKey(l)); });
   it('zählt genau auf den Endwert', () => { expect(countUp(1240, 0)).toBe(0); expect(countUp(1240, 1)).toBe(1240); expect(countUp(1240, 0.5)).toBeGreaterThan(620); expect(countUp(7, 0.99)).toBeLessThanOrEqual(7); });
   it('wiederholt nichts, was schon groß zu sehen ist', () => { const unlocked = ['Level 8 erreicht', 'Neue Region: X', 'Ziel erreicht: Y', 'Gepäck voll: 2 Funde zerlegt']; expect(unlockLines({ unlocked, levelsGained: 1, goals: ['g'], autoSalvaged: 2 })).toEqual(['Neue Region: X']); expect(unlockLines({ unlocked, levelsGained: 0 })).toEqual(unlocked); });
 });

@@ -4,14 +4,12 @@ import { TICK } from '../contracts/sim';
 import type { CompanionId } from '../contracts/ids';
 import { World } from '../sim/World';
 
-/** Lokal simulierte Welt: Solo mit KI-Begleiter. Der Host nutzt dieselbe Klasse mit angeschlossenem Netz. */
+/** Lokal simulierte Welt: Solo mit KI-Begleiter. */
 export class LocalSession implements GameSession {
-  readonly role: 'solo' | 'host'; readonly world: World; readonly localId: number;
+  readonly role = 'solo' as const; readonly world: World; readonly localId: number;
   alpha = 0; private acc = 0; private out: SimEvent[] = [];
-  /** wird nach jedem Tick mit dessen Ereignissen aufgerufen (Netz-Host) */ onTick: ((events: SimEvent[]) => void) | null = null;
-  /** wird vor jedem Tick aufgerufen (Netz-Host setzt entfernte Eingaben) */ beforeTick: (() => void) | null = null;
-  constructor(spec: MapSpec, setup: PlayerSetup, companion: CompanionId | null, role: 'solo' | 'host' = 'solo') {
-    this.role = role; this.world = new World(spec); this.localId = this.world.addPlayer(setup).id;
+  constructor(spec: MapSpec, setup: PlayerSetup, companion: CompanionId | null) {
+    this.world = new World(spec); this.localId = this.world.addPlayer(setup).id;
     if (companion) this.world.addCompanion(this.localId, companion, setup.level);
     this.out.push(...this.world.drain());
   }
@@ -20,10 +18,10 @@ export class LocalSession implements GameSession {
   update(dt: number, input: PlayerInput) {
     this.world.inputs.set(this.localId, input);
     this.acc = Math.min(this.acc + dt, 0.12);
-    while (this.acc >= TICK) { this.acc -= TICK; this.beforeTick?.(); this.world.step(TICK); const e = this.world.drain(); this.out.push(...e); this.onTick?.(e); }
+    while (this.acc >= TICK) { this.acc -= TICK; this.world.step(TICK); this.out.push(...this.world.drain()); }
     this.alpha = this.acc / TICK;
   }
   drain() { const e = this.out; this.out = []; return e; }
   command(c: GameCommand) { this.world.command(this.localId, c); }
-  dispose() { this.onTick = null; this.beforeTick = null; }
+  dispose() {}
 }

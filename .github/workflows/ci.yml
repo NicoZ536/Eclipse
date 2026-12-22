@@ -16,7 +16,7 @@ jobs:
       - if: matrix.shard == 1
         run: npm run build
   koop:
-    # zwei echte Browser über WebRTC gegen den eigenen Signalisierungsserver
+    # vier echte Browserkontexte gegen den Probedienst
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

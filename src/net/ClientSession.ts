@@ -6,24 +6,27 @@ import { dodgeOf, playAnim, setAction } from '../sim/combat/actions';
 import { Abilities } from '../sim/registry';
 import { clamp, lerp, lerpAngle } from '../core/math';
 import type { Transport } from './transport';
-import { Writer, encodeInputs, type ClientMsg, type HostMsg } from './protocol';
+import type { RoomClientMsg } from '../contracts/net';
+import { Writer, encodeInputs, type HostMsg } from './protocol';
 import { applyBars, applyFast, applyPatch, decodeSnapshot, emptyState, tickDerived, type Snapshot } from './replicate';
 
 type Tick = Extract<HostMsg, { t: 'tick' }>; type End = Extract<HostMsg, { t: 'end' }>;
-/** So viele Ticks darf der Host einen Tastendruck puffern, bevor er ihn ausführt oder ablehnt (Eingabepuffer in combat/control, aufgerundet). */
+/** Ereignisse, die nur gezeigt und gehört werden. Nach einer Lücke (Seite war verdeckt) spielten sie sich sonst alle auf einmal ab. */
+const FLEETING = new Set<SimEvent['type']>(['hit', 'heal', 'miss', 'parry', 'cast', 'dodge', 'step', 'status', 'stagger', 'spawn', 'fx', 'synergy', 'bark', 'shake', 'ping', 'denied']), /** ältere (Schritte) entfallen */ STALE = 120;
+/** So viele Ticks darf der Server einen Tastendruck puffern, bevor er ihn ausführt oder ablehnt (Eingabepuffer in combat/control, aufgerundet). */
 const HOLD = 20;
 
 /**
- * Welt des Mitspielers: Alles Fremde wird mit kleiner Verzögerung interpoliert, die eigene Figur sofort vorhergesagt.
- * Die Vorhersage nutzt denselben Steuerungs-, Aktions- und Bewegungscode wie der Host; Abweichungen werden weich ausgeglichen.
+ * Welt eines Raums: Alles Fremde wird mit kleiner Verzögerung interpoliert, die eigene Figur sofort vorhergesagt.
+ * Die Vorhersage nutzt denselben Steuerungs-, Aktions- und Bewegungscode wie der Server; Abweichungen werden weich ausgeglichen.
  */
 export class ClientSession implements GameSession {
   readonly role = 'client' as const; readonly state: WorldState; readonly map: LevelMap; alpha = 1;
   private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; cast: boolean }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;
   private snaps: Snapshot[] = []; private msgs: (Tick | End)[] = []; private out: SimEvent[] = [];
   private clock = 0; private offset: number | null = null; private jitter = 0.01; private offX = 0; private offZ = 0; private lastStagger = 0; private final: End | null = null;
-  /** vorhergesagte Einsätze und Ablehnungen, die der Host noch bestätigen muss */ private expect: { key: string; seq: number }[] = []; private refused: { reason: string; at: number }[] = [];
-  /** Eingabe, mit der eine Abklingzeit lokal begann; bis zur Antwort des Hosts gilt die Vorhersage */ private cdSeq = new Map<string, number>();
+  /** vorhergesagte Einsätze und Ablehnungen, die der Server noch bestätigen muss */ private expect: { key: string; seq: number }[] = []; private refused: { reason: string; at: number }[] = [];
+  /** Eingabe, mit der eine Abklingzeit lokal begann; bis zur Antwort des Servers gilt die Vorhersage */ private cdSeq = new Map<string, number>();
   private flags = new Set<string>(); private dialogs = new Set<string>(); private closed = new Set<string>();
   private w = new Writer(); private lastSnapAt = 0; private entered = false; private boons = '';
   constructor(readonly sessionNo: number, spec: MapSpec, readonly localId: number, setup: PlayerSetup, private transport: Transport | null) {
@@ -32,22 +35,23 @@ export class ClientSession implements GameSession {
   }
   attach(t: Transport) { this.transport = t; this.snaps = []; this.msgs = []; this.expect = []; this.refused = []; this.cdSeq.clear(); this.offset = null; const was = this.entered; this.entered = false; if (was) this.enter(); }
   detach() { this.transport = null; }
-  private send(m: ClientMsg) { this.transport?.sendReliable(JSON.stringify(m)); }
-  /** Meldet dem Host, dass der Spieler die Welt wirklich sieht; vorher ist seine Figur geschützt. */
+  private send(m: RoomClientMsg) { this.transport?.sendReliable(JSON.stringify(m)); }
+  /** Meldet dem Server, dass der Spieler die Welt wirklich sieht; vorher ist seine Figur geschützt. */
   enter() { if (this.transport && !this.entered) { this.entered = true; this.send({ t: 'entered', session: this.sessionNo }); } }
-  /** Sekunden seit dem letzten Snapshot (Verbindungsanzeige) */ get silence() { return this.clock - this.lastSnapAt; }
+  /** Schritt des neuesten Schnappschusses */ get seen() { return this.snaps[this.snaps.length - 1]?.tick ?? 0; }
+  /** Sekunden seit dem letzten Schnappschuss (Verbindungsanzeige) */ get silence() { return this.clock - this.lastSnapAt; }
 
-  onHost(m: HostMsg) {
+  onServer(m: HostMsg) {
     // Beides läuft durch dieselbe Warteschlange: Der Abschluss gilt erst nach allen Ereignissen davor.
     if ((m.t === 'tick' || m.t === 'end') && m.session === this.sessionNo) this.msgs.push(m);
   }
-  /** Wendet den Abschluss des Hosts sofort und endgültig an; spätere Ticks ändern Phase und Beute nicht mehr, nur ein neuerer Abschluss. */
+  /** Wendet den Abschluss des Servers sofort und endgültig an; spätere Ticks ändern Phase und Beute nicht mehr, nur ein neuerer Abschluss. */
   finish(m: End) {
     if (m.session !== this.sessionNo || (this.final && (m.tick ?? 0) < (this.final.tick ?? 0))) return; this.final = m; this.settle();
     for (const flag of m.story ?? []) this.emit({ type: 'story', playerId: this.localId, flag });
   }
   private settle() { const m = this.final, r = this.state.run; if (m) { Object.assign(r, m.run, { phase: m.phase }); r.loot[this.localId] = m.loot; } }
-  /** Gibt ein Host-Ereignis weiter. Geschichts-Flags, offene und geschlossene Dialoge sendet der Host nach einer Trennung vorsorglich erneut. */
+  /** Gibt ein Ereignis des Servers weiter. Geschichts-Flags, offene und geschlossene Dialoge sendet er nach einer Trennung vorsorglich erneut. */
   private emit(e: SimEvent) {
     if (e.type === 'story' && e.playerId === this.localId) { if (this.flags.has(e.flag)) return; this.flags.add(e.flag); }
     else if (e.type === 'dialog' && e.playerId === this.localId) { if (this.dialogs.has(e.dialog.id)) return; this.dialogs.add(e.dialog.id); this.closed.delete(e.dialog.id); }
@@ -75,9 +79,9 @@ export class ClientSession implements GameSession {
   update(dt: number, input: PlayerInput) {
     this.clock += dt; const s = this.state;
     if (this.offset !== null) { const target = this.clock + this.offset - clamp(0.075 + this.jitter * 3, 0.08, 0.25); s.time = Math.abs(target - s.time) > 0.5 ? target : Math.max(s.time, lerp(s.time + dt, target, 0.1)); s.tick = Math.round(s.time / TICK); }
-    // Ohne Snapshots (Host steht auf dem Ergebnisbildschirm) läuft keine Uhr: Dann darf der Abschluss nicht warten.
+    // Ohne Schnappschüsse läuft keine Uhr: Dann darf der Abschluss nicht warten.
     const flush = this.offset === null && this.msgs.some((m) => m.t === 'end');
-    while (this.msgs.length) { const m = this.msgs[0]!; if (!flush && (m.tick ?? 0) > s.tick && !(m.t === 'tick' && m.patch?.full)) break; this.msgs.shift(); if (m.t === 'end') this.finish(m); else this.apply(m); }
+    while (this.msgs.length) { const m = this.msgs[0]!; if (!flush && (m.tick ?? 0) > s.tick && !(m.t === 'tick' && m.all?.full)) break; this.msgs.shift(); if (m.t === 'end') this.finish(m); else this.apply(m); }
     this.syncCooldowns(); this.interpolate(); tickDerived(s, dt, this.localId); this.syncPrediction();
     this.acc = Math.min(this.acc + dt, 0.12);
     while (this.acc >= TICK) { this.acc -= TICK; this.predict(input); }
@@ -94,20 +98,20 @@ export class ClientSession implements GameSession {
       else if (e.type === 'denied') { this.refused.push({ reason: e.reason, at: this.clock }); if (this.refused.length > 20) this.refused.shift(); this.out.push({ ...e, playerId: this.localId }); }
     }
     this.pendingInputs.push(i); if (this.pendingInputs.length > 120) this.pendingInputs.shift();
-    if (this.seq % 2 === 0) this.transport?.sendFast(encodeInputs(this.w, this.sessionNo, this.pendingInputs.slice(-8)));
+    if (this.seq % 2 === 0) this.transport?.sendFast(encodeInputs(this.w, this.sessionNo, this.seen, this.pendingInputs.slice(-8)));
   }
   private apply(m: Tick) {
-    if (m.patch) {
-      if (this.final) m.patch.loot = undefined; applyPatch(this.state, m.patch); this.settle(); const a = this.self();
-      if (a && (m.patch.full || m.patch.set?.actors?.some((x) => x.id === this.localId))) this.fromServer(a);
-      if (m.patch.run) this.syncBoons();
-    }
+    if (this.final && m.patch) m.patch.loot = undefined; const all = m.all ?? null; let own = false;
+    for (const p of [all, m.patch]) if (p) { applyPatch(this.state, p); own ||= !!p.full || !!p.set?.actors?.some((x) => x.id === this.localId); }
+    if (all || m.patch) { this.settle(); const a = this.self(); if (a && own) this.fromServer(a); if (all?.run || m.patch?.run) this.syncBoons(); }
+    const old = this.state.tick - m.tick > STALE;
     for (const e of m.ev) {
+      if (old && FLEETING.has(e.type)) continue;
       if ((e.type === 'cast' || e.type === 'dodge') && e.actorId === this.localId) { if (this.foreseen(keyOf(e))) continue; this.adopt(e.type === 'dodge' ? 'dodge' : e.ability); }
       else if (e.type === 'denied' && e.playerId === this.localId && this.alreadyRefused(e.reason)) continue;
       this.emit(e);
     }
-    // Was der Host längst verarbeitet hat, ohne es auszuführen, war eine falsche Vorhersage.
+    // Was der Server längst verarbeitet hat, ohne es auszuführen, war eine falsche Vorhersage.
     const ack = m.ack ?? 0; this.expect = this.expect.filter((q) => q.seq + HOLD >= ack);
   }
   private self() { return this.state.actors.find((x) => x.id === this.localId); }
@@ -121,16 +125,16 @@ export class ClientSession implements GameSession {
   }
   /** Sekunden, die die Vorhersage dem letzten Snapshot voraus ist (noch unbestätigte Eingaben). */
   private get lead() { const l = this.snaps[this.snaps.length - 1]; return l?.ack ? clamp((this.seq - l.ack) * TICK, 0, 0.6) : 0; }
-  /** Host-Zeit, zu der die gerade vorhergesagte Eingabe beim Host wirkt. */
+  /** Serverzeit, zu der die gerade vorhergesagte Eingabe dort wirkt. */
   private hostNow() { const l = this.snaps[this.snaps.length - 1], c = this.clock + (this.offset ?? 0); return l ? Math.max(c, l.time + this.lead) : c; }
-  /** Übernimmt eine nicht vorhergesagte Aktion des Hosts samt bereits verstrichener Zeit. */
+  /** Übernimmt eine nicht vorhergesagte Aktion des Servers samt bereits verstrichener Zeit. */
   private adopt(id: string) {
     const m = this.me, ac = this.self()?.mem.ac; if (!ac || ac.id !== id || m.dead || m.downed || (m.action && m.action.phase !== 'recover')) return;
     const t = Math.max(0, this.hostNow() - ac.start), act = ac.windup + ac.active; if (t >= act + ac.recover) return;
     setAction(m, id, ac.windup, ac.active, ac.recover, Abilities.find(id)?.anim ?? 'dodge', ac.aim); m.anim.t = t; m.facing = ac.aim; m.guarding = false; if (m.mem.buf === id) m.mem.buf = null;
     Object.assign(m.action!, { t, phase: t < ac.windup ? 'windup' : t < act ? 'active' : 'recover', aimX: ac.aimX, aimZ: ac.aimZ, targetId: ac.targetId }); if (id === 'dodge') m.mem.dodge = dodgeOf(m);
   }
-  /** Übernimmt vom Host bestimmte Eigenschaften der eigenen Figur in die Vorhersage. */
+  /** Übernimmt vom Server bestimmte Eigenschaften der eigenen Figur in die Vorhersage. */
   private fromServer(a: Actor) {
     const m = this.me; m.stats = structuredClone(a.stats); m.maxPoise = a.maxPoise; m.level = a.level; m.potions = a.potions; m.radius = a.radius;
     if (a.dead !== m.dead || a.downed !== m.downed) {
@@ -139,7 +143,7 @@ export class ClientSession implements GameSession {
     }
     const ac = a.mem.ac; if (ac && (ac.id === 'stagger' || ac.id === 'hit') && ac.start > this.lastStagger) { this.lastStagger = ac.start; this.stagger(ac); }
   }
-  /** Taumeln endet in der Vorhersage bei derselben Eingabe wie beim Host, also um die bereits verstrichene Zeit früher. */
+  /** Taumeln endet in der Vorhersage bei derselben Eingabe wie beim Server, also um die bereits verstrichene Zeit früher. */
   private stagger(ac: { id: string; start: number; recover: number }) {
     const m = this.me, t = Math.max(0, this.hostNow() - ac.start), own = m.action; if (m.dead || m.downed) return;
     if (own && own.t < t && (t >= ac.recover || (ac.id === 'hit' && own.id === 'dodge'))) return; // Aktion begann erst nach dem Treffer
@@ -147,7 +151,7 @@ export class ClientSession implements GameSession {
     setAction(m, ac.id, 0, 0, ac.recover, ac.id as 'stagger' | 'hit'); m.action!.t = t; m.anim.dur = ac.recover - t;
   }
   private syncBoons() { const bj = JSON.stringify(this.state.run.boons[this.localId] ?? []); if (bj !== this.boons) { this.boons = bj; this.pred.state.run.boons[this.me.id] = JSON.parse(bj); this.me.mem.fx = undefined; } }
-  /** Abklingzeiten des Hosts übernehmen. Eine eben lokal begonnene bleibt, bis der Host sie bestätigt oder die Eingabe sicher abgelehnt hat. */
+  /** Abklingzeiten des Servers übernehmen. Eine eben lokal begonnene bleibt, bis er sie bestätigt oder die Eingabe sicher abgelehnt hat. */
   private syncCooldowns() {
     const cd = this.self()?.mem.cd as Record<string, number> | undefined; if (!cd || this.offset === null) return;
     const m = this.me, now = this.hostNow(), ack = this.snaps[0]?.ack ?? 0;
@@ -167,10 +171,11 @@ export class ClientSession implements GameSession {
   private publish() {
     const a = this.state.actors.find((x) => x.id === this.localId), m = this.me; if (!a) return;
     a.x = m.x + this.offX; a.z = m.z + this.offZ; a.px = m.px + this.offX; a.pz = m.pz + this.offZ; a.facing = m.facing; a.pf = m.pf; a.vx = m.vx; a.vz = m.vz; a.y = m.y; a.stamina = m.stamina; a.energy = m.energy; a.cooldowns = m.cooldowns; a.guarding = m.guarding;
-    a.action = m.action; a.anim = m.anim; a.setup = m.setup; // Belegung und Aussehen für Anzeige und Figur; der Host überträgt sie nicht
+    a.action = m.action; a.anim = m.anim; a.setup = m.setup; // Belegung und Aussehen für Anzeige und Figur; der Server überträgt sie nicht
   }
   drain() { const e = this.out; this.out = []; return e; }
-  command(c: GameCommand) { if (c.cmd === 'dialog') this.dialogs.delete(c.dialogId); if (c.cmd === 'setup') { this.pred.updateSetup(this.me.id, c.setup); this.send({ t: 'setup', setup: c.setup }); } else if (c.cmd !== 'abandon') this.send({ t: 'cmd', c }); }
+  /** Die Werte des Charakters rechnet der Server aus dem gespeicherten Stand; hier folgt nur die Vorhersage. Abbrechen darf allein der Raum. */
+  command(c: GameCommand) { if (c.cmd === 'dialog') this.dialogs.delete(c.dialogId); if (c.cmd === 'setup') this.pred.updateSetup(this.me.id, c.setup); else if (c.cmd !== 'abandon') this.send({ t: 'cmd', c }); }
   dispose() { this.transport = null; }
 }
 const keyOf = (e: Extract<SimEvent, { type: 'cast' | 'dodge' }>) => (e.type === 'dodge' ? 'dodge' : `${e.ability}:${e.phase}`);

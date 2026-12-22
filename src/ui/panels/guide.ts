@@ -75,9 +75,9 @@ const havenPage = (ui: Ui): Page => page('Die Letzte Glut', 'Eure Zuflucht wäch
 function returnPage(ui: Ui): Page {
   const pct = (rooms: number) => `${Math.round(keepShare(ui.app.profile, { cleared: Array.from({ length: rooms }, (_, i) => i) }) * 100)} %`;
   return page('Fallen und Zurückkehren', 'Der Tod ist hier kein Ende, nur ein Umweg.', grid(
-    entry('soulbind', 'Am Boden', 'Fällst du, kann dein Partner oder Begleiter dich aufrichten. Bleib in seiner Nähe, die Zeit läuft.'), entry('skull', 'Niederlage', 'Liegt ihr beide, endet die Expedition. Erfahrung und Freischaltungen bleiben immer.'),
+    entry('soulbind', 'Am Boden', 'Fällst du, kann ein Gefährte oder Begleiter dich aufrichten. Bleib in seiner Nähe, die Zeit läuft.'), entry('skull', 'Niederlage', 'Liegt ihr alle am Boden, endet die Expedition. Erfahrung und Freischaltungen bleiben immer.'),
     entry('bag', 'Was du rettest', `Derzeit zwischen ${pct(0)} und ${pct(99)} der Vorräte und Funde, je nachdem, wie weit ihr kommt. Das Seltenste zuerst, mindestens ein Fund.`), entry('trophy', 'Sieg', 'Alles bleibt, dazu ein Aufschlag. Der erste Sieg über einen Boss schenkt besondere Beute.')),
-  part('Zu zweit', h('p', 'Beute, Level und Geschichte gehören jedem selbst. Karte und Schwierigkeit stellt der Gastgeber; bei ihm muss das Spiel im Vordergrund bleiben. Bricht die Verbindung ab, hält das Spiel deinen Platz eine Minute lang frei.')));
+  part('Gemeinsam', h('p', 'Bis zu vier Wanderer, jede Klasse nur einmal. Beute, Level und Geschichte gehören jedem selbst; Ziel und Schwierigkeit wählt die Raumleitung. Bricht die Verbindung ab, bleibt dein Platz auf einer Expedition drei Minuten frei.')));
 }
 
 /** „Wegweiser“: kurzes, bebildertes Nachschlagewerk. Inhalte stammen aus den Registries, soweit es dort etwas gibt. */
