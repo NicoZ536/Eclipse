@@ -6,13 +6,13 @@ import { Abilities, reg } from '../../sim/registry';
 import { angleTo, clamp, dist } from '../../core/math';
 import { isFree, lineClear } from '../../sim/movement';
 import { applyHit, cooldownOf } from '../../sim/combat/actions';
+import { spendCharge } from '../../sim/combat/charges';
 import { fv } from '../../sim/combat/effects';
-import { blink, burst, callSpirit, dash, field, giveEnergy, pickFoe } from '../../sim/combat/kit';
+import { blink, burst, callSpirit, dash, field, giveEnergy, pickFoe, foesNear } from '../../sim/combat/kit';
 import { inside } from '../../sim/combat/zones';
 import { ability, circle, cone, grow, hit, pulse, shoot, st, ultimate } from './build';
 
 // ------------------------------------------------------------ Helfer
-const foes = (a: Actor) => (b: Actor) => b.team !== a.team;
 /** Steht das Ziel in Griffweite und ohne Wand dazwischen? */
 const reaches = (w: World, a: Actor, t: Actor, extra = 1.2) => dist(a.x, a.z, t.x, t.z) <= a.radius + t.radius + extra && lineClear(w, a.x, a.z, t.x, t.z);
 function turnTo(a: Actor, dir: number) { a.facing = dir; if (a.action) a.action.aim = dir; }
@@ -36,18 +36,11 @@ function throwSpot(w: World, a: Actor, x: number, z: number) {
 /** Gewähltes Ziel, das diese Welt nicht kennt: Die Vorhersage beim Mitspieler rechnet ohne Gegner und wartet dann auf den Host, statt „kein Ziel“ anzunehmen. */
 const unknownTarget = ({ w, a }: AbilityCtx) => { const id = a.action?.targetId; return !!id && !w.actor(id); };
 
-/** Schlüssel der zweiten Ladung in `cooldowns`; so läuft sie wie jede andere Abklingzeit und wird mitverkürzt. */
-export const SPARE = 's_shadowstrike_spare';
-function useCharge(c: AbilityCtx) {
-  const cds = c.a.cooldowns, cd = cooldownOf(c.a, c.def), spare = cds[SPARE] ?? 0;
-  if (spare > 0) { cds[c.def.id] = spare; cds[SPARE] = spare + cd; } else { delete cds[c.def.id]; cds[SPARE] = cd; }
-}
-
 // ------------------------------------------------------------ Einzelne Fähigkeiten
 const STRIKE = { stab: 1.5, wave: 1.2, r: 2.5 };
 function shadowstrike(c: AbilityCtx) {
   const { w, a, def } = c, t = pickFoe(c);
-  if (fv(a, 's_charges')) useCharge(c);
+  spendCharge(a, def.id, cooldownOf(a, def));
   if (t) {
     stepBehind(w, a, t);
     if (reaches(w, a, t)) {
@@ -91,7 +84,7 @@ function miststep({ w, a, def }: AbilityCtx) {
   let decoy: Actor | undefined;
   if (fv(a, 's_image')) {
     decoy = callSpirit(w, a, 'shadow_clone', a.x - Math.sin(a.facing) * 0.8, a.z - Math.cos(a.facing) * 0.8, { life: 5 });
-    for (const e of w.query(decoy.x, decoy.z, 5, foes(a))) w.status(e, 'taunt', 2, { src: decoy });
+    for (const e of foesNear(w, a, decoy.x, decoy.z, 5)) w.status(e, 'taunt', 2, { src: decoy });
   }
   dropThreat(w, a, decoy);
 }
@@ -165,7 +158,7 @@ function executionStart(c: AbilityCtx) {
 function executionTick(c: AbilityCtx, t: number) {
   const { w, a } = c, s = a.mem.sExec as { targetId: number; sweep: boolean; seen: number[]; done: boolean };
   if (s.sweep) {
-    for (const e of w.query(a.x, a.z, a.radius + 0.9 * grow(c), foes(a))) if (!s.seen.includes(e.id) && lineClear(w, a.x, a.z, e.x, e.z)) { s.seen.push(e.id); executeHit(c, e, EXEC.sweep); }
+    for (const e of foesNear(w, a, a.x, a.z, a.radius + 0.9 * grow(c))) if (!s.seen.includes(e.id) && lineClear(w, a.x, a.z, e.x, e.z)) { s.seen.push(e.id); executeHit(c, e, EXEC.sweep); }
     return;
   }
   if (s.done) return;
@@ -182,7 +175,7 @@ function danceTick(c: AbilityCtx, t: number) {
   const { w, a, def } = c, act = a.action!, s = a.mem.sDance as { x: number; z: number; cuts: Record<number, number> };
   if (!w.has(a, 'invulnerable')) w.status(a, 'invulnerable', 0.1); // Kälte dehnt den Tanz, nicht die Deckung
   if (pulse(c, t, DANCE.cuts, DANCE.span)) {
-    const list = w.query(s.x, s.z, DANCE.reach * grow(c), (b) => b.team !== a.team && lineClear(w, a.x, a.z, b.x, b.z));
+    const list = foesNear(w, a, s.x, s.z, DANCE.reach * grow(c), (b) => lineClear(w, a.x, a.z, b.x, b.z));
     const e = list.sort((p, q) => (s.cuts[p.id] ?? 0) - (s.cuts[q.id] ?? 0) || dist(a.x, a.z, p.x, p.z) - dist(a.x, a.z, q.x, q.z) || p.id - q.id)[0];
     if (!e) return;
     s.cuts[e.id] = (s.cuts[e.id] ?? 0) + 1;

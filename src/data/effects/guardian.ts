@@ -4,7 +4,7 @@ import type { Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { dist } from '../../core/math';
 import { effectsOf } from '../../sim/combat/effects';
-import { burst } from '../../sim/combat/kit';
+import { burst, foesNear } from '../../sim/combat/kit';
 import type { DamageSpec } from '../../sim/combat/damage';
 import { effect, flags } from './build';
 
@@ -132,7 +132,7 @@ effect(
   // Jedes Taumeln wird je Wächter nur einmal gewertet: erkennbar am Aktionsobjekt des Gegners.
   { id: 'g_epicenter', onTick: ({ w, a, value }) => {
     const key = `g_quake${a.id}`;
-    for (const e of w.enemiesOf(a, a.x, a.z, 12)) {
+    for (const e of foesNear(w, a, a.x, a.z, 12)) {
       if (e.action?.id !== 'stagger' || e.mem[key] === e.action) continue;
       e.mem[key] = e.action;
       if ((a.mem.g_quakeT ?? 0) > w.state.time) continue;

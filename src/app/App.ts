@@ -116,7 +116,7 @@ export class App implements AppApi {
     const s = this.session; if (!(s instanceof LocalSession) || s === old) return;
     for (const p of s.world.players) { const o = at.find((a) => a.own === (p.id === s.localId)); if (o) { const f = s.world.freeSpot(o.x, o.z, p.radius); p.x = p.px = f.x; p.z = p.pz = f.z; p.facing = o.facing; } }
   }
-  updateSettings(fn: (s: SettingsSave) => void) { fn(this.profile.settings); this.applySettings(); this.dirty = true; this.emit('settings', undefined); }
+  updateSettings(fn: (s: SettingsSave) => void) { fn(this.profile.settings); this.applySettings(); this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8; this.emit('settings', undefined); }
   private applySettings() { this.render.applySettings(this.settings); this.input.applySettings(this.settings); this.audio.applySettings(this.settings); }
   /** Änderungen werden kurz gebündelt und dann gespeichert. */
   private touch() { this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8; this.syncSetup(); this.emit('profile', undefined); }
@@ -126,7 +126,13 @@ export class App implements AppApi {
     if (this.session instanceof LocalSession) this.session.command({ cmd: 'setup', setup }); this.coop.setupChanged();
   }
   private save() { this.saveIn = 0; if (this.dirty) { this.dirty = false; this.write(this.profile); } }
-  private write(p: ProfileSave) { p.updatedAt = Date.now(); void this.store.save(p).then(() => { this.saveFailed = false; }, (e) => {
+  /** Speichert Offenes und wartet darauf; false = der Stand liegt nicht sicher auf dem Gerät. */
+  async flush() { this.save(); await this.writing; return !this.dirty && !this.saveFailed; }
+  /** Von der Oberfläche gesetzt: Ein Fenster oder Gespräch ist offen (die Pause zählt nicht). */ uiBusy: () => boolean = () => false;
+  /** Hauptmenü ohne offenes Fenster und ohne Koop: Nur hier darf eine neue Fassung geladen werden. */
+  get inMenu() { return this.screen === 'title' && !this.session && !this.nextWorld && !this.coop.active && !this.uiBusy(); }
+  private writing: Promise<void> = Promise.resolve();
+  private write(p: ProfileSave) { p.updatedAt = Date.now(); this.writing = this.store.save(p).then(() => { this.saveFailed = false; }, (e) => {
     this.dirty = true; console.error('Speichern fehlgeschlagen', e); if (this.saveFailed) return; this.saveFailed = true; // nur einmal je Störung melden
     this.emit('toast', { text: 'Speichern fehlgeschlagen. Sichere deinen Spielstand über den Export in den Einstellungen.', tone: 'bad' });
   }); }

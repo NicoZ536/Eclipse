@@ -19,6 +19,10 @@ export function partnerOf(w: World, a: Actor): Actor | null {
 export const alliesNear = (w: World, a: Actor, x: number, z: number, r: number, self = true) =>
   w.query(x, z, r, (b) => b.team === a.team && (b.kind === 'player' || b.kind === 'companion') && (self || b.id !== a.id));
 
+/** Gegner von `a` im Umkreis eines Punktes, die nicht hinter einer Wand oder einem geschlossenen Tor stehen. */
+export const foesNear = (w: World, a: Pick<Actor, 'team'>, x: number, z: number, r: number, fits?: (b: Actor) => boolean) =>
+  w.query(x, z, r, (b) => b.team !== a.team && (!fits || fits(b)) && !wallBetween(w, x, z, b.x, b.z));
+
 /** Bestes gegnerisches Ziel: gewähltes Ziel, sonst nahe am Zielpunkt, sonst das nächste in Blickrichtung. */
 export function pickFoe(c: AbilityCtx, range = c.def.range): Actor | null {
   const { w, a, target } = c, hostile = (b: Actor) => b.team !== a.team && !wallBetween(w, a.x, a.z, b.x, b.z);
@@ -59,7 +63,7 @@ export function blink(w: World, a: Actor, x: number, z: number): boolean {
 /** Flächentreffer um einen Punkt. */
 export function burst(w: World, src: Actor, x: number, z: number, r: number, spec: DamageSpec, fx?: string, except = 0): Actor[] {
   if (fx) w.emit({ type: 'fx', fx, x, z, r, element: spec.element });
-  const list = w.query(x, z, r, (b) => b.team !== src.team && b.id !== except && !wallBetween(w, x, z, b.x, b.z));
+  const list = foesNear(w, src, x, z, r, (b) => b.id !== except);
   for (const t of list) w.damage(src, t, { ...spec, x, z });
   return list;
 }
@@ -75,7 +79,8 @@ export function giveEnergy(a: Actor, v: number) { a.energy = Math.min(a.stats.ma
 export function giveUlt(a: Actor, v: number) { if (a.kind === 'player') a.ult = Math.min(100, a.ult + v * (1 + fv(a, 'st_ult') / 100)); }
 /** Verkürzt laufende Abklingzeiten um `sec` (alle oder nur eine Fähigkeit). */
 export function reduceCooldowns(a: Actor, sec: number, only?: string) {
-  for (const k in a.cooldowns) if (!only || k === only) { a.cooldowns[k]! -= sec; if (a.cooldowns[k]! <= 0) delete a.cooldowns[k]; }
+  const spare = only ? a.charges?.[only]?.spare : undefined;
+  for (const k in a.cooldowns) if (!only || k === only || k === spare) { a.cooldowns[k]! -= sec; if (a.cooldowns[k]! <= 0) delete a.cooldowns[k]; }
 }
 /** Der nächste Angriff trifft sicher kritisch und mit Bonus. */
 export function readyStrike(w: World, a: Actor, dur: number, mul = 1) { a.mem.sure = { until: w.state.time + dur, mul, tick: -1 }; }

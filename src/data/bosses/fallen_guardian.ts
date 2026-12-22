@@ -1,7 +1,7 @@
 /** Der Gefallene Wächter: Schwerthiebe und Bodenwellen, dann Schatten, zuletzt der gebrochene Schwur. */
 import { Abilities, Enemies, reg } from '../../sim/registry';
 import { angleDiff, angleTo, dist } from '../../core/math';
-import { chargeTick } from '../enemies/abilities';
+import { chargeTick, halt } from '../enemies/abilities';
 import { area, blink, groundWave, ringWave } from '../../sim/ai/kit';
 import { visibleHeroes } from '../../sim/ai/senses';
 import { bossDef, doom, heavy } from './kit';
@@ -14,7 +14,7 @@ reg(Abilities,
   // Bodenwelle: in Phase 1 eine, danach drei Bahnen
   heavy('fg_wave', 'Bodenwelle', 13, 1.1, 6, { turn: 1.4, recover: 0.9, telegraph: { k: 'rect', l: 4, w: 2.2 }, onActive: ({ w, a, aim }) => { for (const o of a.boss!.phase > 1 ? [-0.7, 0, 0.7] : [0]) groundWave(w, a, aim + o, { ...wave, from: o ? 4.6 : undefined, arm: o ? 0.45 : wave.arm }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.6 }); } }),
   // Phase 2: Schatten
-  heavy('fg_shadowrush', 'Schattensturm', 11, 0.9, 7, { element: 'shadow', anim: 'dash', active: 0.45, lunge: 9.5, recover: 0.4, telegraph: { k: 'rect', l: 12, w: 3 }, onTick: chargeTick({ dmg: 1.2, width: 1.5, knockback: 1.6 }) }),
+  heavy('fg_shadowrush', 'Schattensturm', 11, 0.9, 7, { element: 'shadow', anim: 'dash', active: 0.45, lunge: 9.5, recover: 0.4, telegraph: { k: 'rect', l: 12, w: 3 }, onTick: chargeTick({ dmg: 1.2, width: 1.5, knockback: 1.6 }), onEnd: halt }),
   // Löst sich vom Ziel, um Anlauf zu nehmen
   heavy('fg_fade', 'Schattenschritt', 5, 0.5, 9, { element: 'shadow', aim: 'self', anim: 'dash', telegraph: null, active: 0.1, recover: 0.2, tags: ['blink'], onActive: ({ w, a, target }) => {
     const c = w.map.arena ?? { x: a.x, z: a.z, r: 13 }, base = target ? angleTo(target.x, target.z, a.x, a.z) : a.facing + Math.PI;
@@ -34,5 +34,5 @@ reg(Abilities,
   } }),
 );
 reg(Enemies, bossDef('fallen_guardian', 'Der Gefallene Wächter', 'Letzter Schild von Valtheris', 'Er hielt das Tor, bis es nichts mehr zu bewachen gab.', 'Sein Schwert liegt still. Die Stadt atmet aus.', {
-  hp: 10600, power: 27, armor: 45, speed: 2.7, radius: 1.4, scale: 3.1, xp: 520, abilities: ['fg_cleave', 'fg_backswing', 'fg_overhead', 'fg_wave', 'fg_shadowrush', 'fg_fade', 'fg_pools', 'fg_rings', 'fg_crescent', 'fg_judgement'], resist: { shadow: 0.3, spirit: -0.15 },
+  hp: 12200, power: 27, armor: 45, speed: 2.7, radius: 1.4, scale: 2.6, xp: 520, abilities: ['fg_cleave', 'fg_backswing', 'fg_overhead', 'fg_wave', 'fg_shadowrush', 'fg_fade', 'fg_pools', 'fg_rings', 'fg_crescent', 'fg_judgement'], resist: { shadow: 0.3, spirit: -0.15 },
 }));

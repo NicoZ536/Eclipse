@@ -3,6 +3,7 @@ import type { EffectDef } from '../../contracts/defs';
 import type { ClassId } from '../../contracts/ids';
 import type { World } from '../World';
 import { Boons, Effects } from '../registry';
+import { refreshCharges } from './charges';
 
 type Active = { def: EffectDef; value: number };
 /** Grundhaltung (Haltungswert) je Klasse. */
@@ -37,6 +38,7 @@ export function recomputeStats(w: World, a: Actor) {
   s.critChance = Math.min(0.75, s.critChance); s.attackSpeed = Math.min(2, s.attackSpeed); s.cdr = Math.min(0.5, s.cdr);
   a.maxPoise = POISE[a.setup.classId] * (1 + fv(a, 'st_poise') / 100); a.poise = Math.min(a.poise, a.maxPoise);
   a.hp = Math.min(a.hp, s.maxHp);
+  refreshCharges(a);
 }
 
 type Hook = 'onHit' | 'onHurt' | 'onKill' | 'onCast' | 'onDodge' | 'onEvade' | 'onParry' | 'onHeal' | 'onSynergy';

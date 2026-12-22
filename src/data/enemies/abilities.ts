@@ -42,6 +42,8 @@ export function chargeTick(hit: { dmg: number; width: number; knockback: number;
     m.crashed = now; stagger(w, a); if (hit.stunOnWall) w.status(a, 'vulnerable', hit.stunOnWall);
   };
 }
+/** Sturm endet auf der Stelle: kein Ausrollen über die Warnfläche hinaus. Als onEnd jeder Sturmfähigkeit. */
+export const halt: NonNullable<AbilityDef['onEnd']> = ({ a }) => { a.vx = a.vz = 0; };
 /** Fels, Hindernis oder geschlossenes Tor direkt vor dem Akteur? */
 function wallAhead(w: World, a: Actor, aim: number): boolean {
   for (const o of [0, 0.5, -0.5]) if (resolveCircle(w.map, w.state.gates, a.x + Math.sin(aim + o) * 0.25, a.z + Math.cos(aim + o) * 0.25, a.radius).hit) return true; return false;
@@ -85,7 +87,7 @@ reg(Abilities,
   foe('sl_leap', 'Anspringen', 3.6, 0.5, 5, { element: 'shadow', anim: 'leap', lunge: 2.6, active: 0.2, telegraph: { k: 'rect', l: 4, w: 1.1 }, hits: [{ at: 0.16, shape: { k: 'rect', l: 1.4, w: 1.1 }, damage: 1.1, knockback: 0.2, poise: 8 }] }),
   // ---------------------------------------------------------------- Dornenbestie
   foe('tb_bite', 'Dornenbiss', 2, 0.45, 1.4, { lunge: 0.7, hits: [cone(2.4, 1.3, 1, { status: [{ id: 'bleed', dur: 3, chance: 0.35 }] })] }),
-  foe('tb_charge', 'Dornensturm', 9.5, 0.9, 7, { anim: 'dash', armored: true, turn: 2, active: 0.6, recover: 0.8, lunge: 9.5, telegraph: { k: 'rect', l: 11.2, w: 1.8 }, tags: ['charge', 'heavy'], onTick: chargeTick({ dmg: 1.6, width: 0.85, knockback: 2.4, stunOnWall: 2 }) }),
+  foe('tb_charge', 'Dornensturm', 9.5, 0.9, 7, { anim: 'dash', armored: true, turn: 2, active: 0.6, recover: 0.8, lunge: 9.5, telegraph: { k: 'rect', l: 11.2, w: 1.8 }, tags: ['charge', 'heavy'], onTick: chargeTick({ dmg: 1.6, width: 0.85, knockback: 2.4, stunOnWall: 2 }), onEnd: halt }),
   foe('tb_spikes', 'Dornensalve', 7, 0.7, 8, { anim: 'shout', recover: 0.6, telegraph: { k: 'cone', r: 7.4, arc: 1.25 }, onActive: ({ w, a, aim }) => { fan(w, a, 5, 1.1, { look: 'thorn', element: 'poison', dir: aim, speed: 11, dmg: 0.45, life: 0.58, radius: 0.25, status: [{ id: 'poison', dur: 4 }] }); } }),
   // ---------------------------------------------------------------- Ruinenschütze
   foe('ra_shot', 'Gezielter Schuss', 13, 0.85, 2, { anim: 'bow', move: 0, turn: 2.6, recover: 0.6, telegraph: { k: 'rect', l: 13, w: 0.5 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'arrow', element: 'physical', dir: aim, speed: 17, dmg: 1.1, radius: 0.28, life: 0.75, knockback: 0.4 }); } }),
@@ -102,7 +104,7 @@ reg(Abilities,
   foe('tp_wave', 'Brandungsstoß', 4, 0.85, 8, { element: 'ice', anim: 'castGround', move: 0, telegraph: { k: 'rect', l: 6, w: 3 }, tags: ['heavy'], hits: [{ at: 0, shape: { k: 'rect', l: 6, w: 3 }, damage: 0.9, heavy: true, knockback: 3.2, status: [{ id: 'wet', dur: 6 }], fx: 'water_wave' }] }),
   // ---------------------------------------------------------------- Glutteufel
   foe('ef_slash', 'Glutklaue', 1.6, 0.45, 1.1, { element: 'fire', recover: 0.35, hits: [cone(1.9, 1.6, 0.75, { status: [{ id: 'burn', dur: 3 }] })] }),
-  foe('ef_dash', 'Glutsprung', 5.5, 0.55, 5, { element: 'fire', anim: 'dash', lunge: 4.6, active: 0.28, telegraph: { k: 'rect', l: 5.6, w: 1.1 }, onTick: chargeTick({ dmg: 0.9, width: 0.7, knockback: 0.6, heavy: false }) }),
+  foe('ef_dash', 'Glutsprung', 5.5, 0.55, 5, { element: 'fire', anim: 'dash', lunge: 4.6, active: 0.28, telegraph: { k: 'rect', l: 5.6, w: 1.1 }, onTick: chargeTick({ dmg: 0.9, width: 0.7, knockback: 0.6, heavy: false }), onEnd: halt }),
   foe('ef_detonate', 'Selbstzündung', 2.6, 1, 3, { element: 'fire', anim: 'roar', aim: 'self', unblockable: true, armored: true, move: 0.55, recover: 0.1, tags: ['heavy', 'aoe'], hits: [circle(3, 1.9, 0, { heavy: true, knockback: 2, status: [{ id: 'burn', dur: 4, stacks: 2 }], fx: 'explosion' })], onEnd: ({ w, a }) => { a.mem.detonated = true; w.damage(null, a, { amount: a.hp + a.shield + 1, flat: true, element: 'poison', dot: true }); } }),
   // ---------------------------------------------------------------- Aschenschamane
   foe('as_embers', 'Glutfächer', 9, 0.8, 2.6, { ...spell, element: 'fire', onActive: ({ w, a, aim }) => { fan(w, a, 3, 0.55, { look: 'fire_bolt', element: 'fire', dir: aim, speed: 9.5, dmg: 0.65, life: 1.2, status: [{ id: 'burn', dur: 3 }] }); } }),

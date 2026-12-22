@@ -4,6 +4,7 @@ import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
 import { btn } from './core/widgets';
 import { installFocusNav } from './core/focusnav';
+import { PressGuard } from './core/guard';
 import { titleScreen } from './screens/title';
 import { selectScreen } from './screens/select';
 import { createScreen } from './screens/create';
@@ -32,13 +33,15 @@ class UiShell implements Ui {
   private screen: View | null = null; private hud: View | null = null; private panelView: View | null = null; private dialog: { view: View; id: string } | null = null; private asking: ((v: boolean) => void) | null = null;
   /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen) */ private stack: { name: PanelName; arg?: string }[] = [];
 
+  private guard: PressGuard;
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
     installEngraving(root); root.append(this.hudLayer, this.screenLayer, this.panelLayer, this.modalLayer, h('div.layer.layer-toast', this.toastBox));
-    this.measure(); this.applySettings();
+    this.guard = new PressGuard(root); this.measure(); this.applySettings();
     addEventListener('resize', () => this.measure()); addEventListener('orientationchange', () => setTimeout(() => this.measure(), 250)); visualViewport?.addEventListener('resize', () => this.measure());
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if (this.acting && app.screen === 'game') this.rebuilt = true; else { this.closeAll(); this.dropDialog(); } this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
     app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.refresh());
+    app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking;
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) this.dropDialog(); if (e.type === 'runEnd') { this.closeAll(); this.dropDialog(); } });
     app.on('frame', ({ dt }) => { this.syncDevice(); this.hud?.frame?.(dt); this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
@@ -57,7 +60,7 @@ class UiShell implements Ui {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
     this.rebuilt = false;
     this.screen?.dispose?.(); this.screen = null; this.closeAll(); this.dropDialog();
-    const make = SCREENS[s]; this.screen = make ? make(this) : null; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
+    const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput();
   }
   private mountHud() {
@@ -72,7 +75,7 @@ class UiShell implements Ui {
     this.mountPanel(name, arg);
   }
   private mountPanel(name: PanelName, arg?: string) {
-    hideTip(); this.panelView?.dispose?.(); this.panel = name; this.panelView = createPanel(this, name, arg);
+    hideTip(); this.panelView?.dispose?.(); this.panel = name; this.panelView = createPanel(this, name, arg); this.panelView.el.dataset.panel = name;
     this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput();
   }
   close() {
@@ -82,7 +85,7 @@ class UiShell implements Ui {
   private dropPanel() { hideTip(); this.panelView?.dispose?.(); this.panelView = null; this.panel = null; this.panelLayer.replaceChildren(); this.syncInput(); }
   private showDialog(spec: DialogSpec) {
     this.closeAll(); this.dropDialog(); this.audio.ui('open');
-    const view = dialogView(this, spec); this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
+    const view = dialogView(this, spec); view.el.dataset.dialog = spec.kind; view.el.dataset.dialogId = spec.id; this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
   }
   /** Notausgang für Dialoge, deren Bestätigung nie eintrifft (z. B. nach einem Verbindungsabbruch). */
   dismissDialog() { this.dropDialog(); }
@@ -122,7 +125,7 @@ class UiShell implements Ui {
   private askHost: HTMLElement | null = null;
   private answer(v: boolean) { const f = this.asking; this.asking = null; this.askHost?.remove(); this.askHost = null; this.syncInput(); f?.(v); }
   act(action: MetaAction, success?: string, sound: Parameters<AudioApi['ui']>[0] = 'success'): ActionResult {
-    this.acting = true; let r: ActionResult; try { r = this.app.act(action); } finally { this.acting = false; } this.audio.ui(r.ok ? sound : 'error');
+    this.acting = true; let r: ActionResult; try { r = this.app.act(action); } finally { this.acting = false; } if (r.ok) this.guard.settle(); this.audio.ui(r.ok ? sound : 'error');
     if (!r.ok) this.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); else {
       // Erreichte Ziele hängen an der Meldung der Aktion; auf dem Telefon wird daraus sonst ein Textblock.
       const [own = '', ...goals] = (r.message ?? '').split(/(?: · |^)Ziel erreicht: /); const text = success ?? own;

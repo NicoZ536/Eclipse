@@ -74,8 +74,9 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
   const send = (option: string) => {
     app.command({ cmd: 'dialog', dialogId: spec.id, option });
     // Allein steht die Welt hinter dem Dialog still; sie muss einen Schritt laufen, um die Antwort zu bestätigen.
-    const solo = app.session?.role === 'solo'; if (solo) app.setPaused(false);
-    timer = window.setTimeout(() => { sent = 0; unheard = true; lost.hidden = false; el.classList.remove('answered'); choices.forEach((c) => c.el.classList.remove('picked')); ui.audio.ui('error'); if (solo) app.setPaused(true); }, ANSWER_TIMEOUT);
+    // Hielte die Welt an, bliebe die Antwort liegen. Ob sie anhält, entscheidet die App (auch beim Gastgeber ohne Mitspieler).
+    app.setPaused(false);
+    timer = window.setTimeout(() => { sent = 0; unheard = true; lost.hidden = false; el.classList.remove('answered'); choices.forEach((c) => c.el.classList.remove('picked')); ui.audio.ui('error'); app.setPaused(true); }, ANSWER_TIMEOUT);
   };
   const answer = (option: string, picked?: HTMLElement) => {
     if (sent || performance.now() - born < GUARD_MS[spec.kind]) return; sent = performance.now(); lost.hidden = true;
@@ -96,14 +97,14 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
   const row = (o: DialogOption): HTMLElement => {
     const n = choices.length + 1, label = bargain ? splitLabel(o.label) : { rest: o.label, price: null }, deal = bargain && o.desc ? readOffer(tight(o.desc), o.disabled) : null, price = deal?.price ?? label.price, glyph = toneIcon(o) ?? (deal ? giftSign(deal.gift) : null);
     const why = o.disabled ? deal?.why || (o.desc ? '' : 'Das ist dir gerade verwehrt.') : '';
-    const b: HTMLElement = h('button.talk-row', { type: 'button', class: o.disabled ? 'off' : '', style: toneVar(o), 'aria-disabled': o.disabled ? 'true' : undefined, onclick: onPick(o, () => b) },
+    const b: HTMLElement = h('button.talk-row', { type: 'button', 'data-option': o.id, class: o.disabled ? 'off' : '', style: toneVar(o), 'aria-disabled': o.disabled ? 'true' : undefined, onclick: onPick(o, () => b) },
       h('kbd', n), glyph ? h('span.talk-sign', engraved(glyph, elementOf(o.tone))) : null,
       h('span.talk-label', h('b', label.rest), deal ? h('small', deal.gift) : o.desc ? h('small', o.desc) : null, deal?.cost ? h('small.talk-cost', `Preis: ${deal.cost}`) : null, why ? h('small.talk-why', why) : null), price ? priceTag(price) : null);
     choices.push({ option: o, el: b }); return b;
   };
   const card = (o: DialogOption): HTMLElement => {
     const n = choices.length + 1, def = boonOf(o), e = elementOf(o.tone) ?? def?.element, rarity = def?.rarity ?? 'common', { name, rank } = boonRank(o.label), cls = def?.classId ? Classes.find(def.classId)?.name.replace(/^(Der|Die|Das) /, '') : null;
-    const b: HTMLElement = h('button.gift', { type: 'button', class: `${rarity} ${o.disabled ? 'off' : ''}`, style: `--c:${e ? ELEMENT_COLOR[e] : 'var(--gold)'};--r:${RARITY_COLOR[rarity]}`, 'aria-disabled': o.disabled ? 'true' : undefined, onclick: onPick(o, () => b) },
+    const b: HTMLElement = h('button.gift', { type: 'button', 'data-option': o.id, class: `${rarity} ${o.disabled ? 'off' : ''}`, style: `--c:${e ? ELEMENT_COLOR[e] : 'var(--gold)'};--r:${RARITY_COLOR[rarity]}`, 'aria-disabled': o.disabled ? 'true' : undefined, onclick: onPick(o, () => b) },
       h('kbd', n), h('span.gift-art', h('i.gift-rays'), engraved(o.icon ?? def?.icon ?? 'eclipse', e)),
       h('b', name), h('small.gift-marks', h('em', RARITY_NAME[rarity]), e ? h('i', ELEMENT_NAME[e]) : null, cls ? h('span', cls) : null, rank > 1 ? h('strong', `Rang ${rank}`) : null), h('span.gift-desc', tight(o.desc ?? def?.desc(rank) ?? '')));
     choices.push({ option: o, el: b }); return b;
@@ -120,7 +121,7 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
   const list = (options: DialogOption[]): Child => h('div.talk-options.scroll', { 'data-keep': 'options' }, options.map(row));
   const only = (label: string): DialogOption[] => (spec.options.length ? spec.options : [{ id: 'close', label }]);
   /** schlichter Knopf für Antworten ohne Inhalt: gehen, einstecken, neu würfeln */
-  const plain = (o: DialogOption, cls = ''): HTMLElement => { const b: HTMLElement = h('button.btn.quiet', { type: 'button', class: cls, disabled: o.disabled, onclick: onPick(o, () => b) }, h('span', o.label.replace(/\.$/, ''))); choices.push({ option: o, el: b }); return b; };
+  const plain = (o: DialogOption, cls = ''): HTMLElement => { const b: HTMLElement = h('button.btn.quiet', { type: 'button', 'data-option': o.id, class: cls, disabled: o.disabled, onclick: onPick(o, () => b) }, h('span', o.label.replace(/\.$/, ''))); choices.push({ option: o, el: b }); return b; };
   const build = (): HTMLElement => {
     const glyph = speakerGlyph(bargain ? spec.title : spec.speaker ?? spec.title, spec.kind), seal = () => h('span.seal', h('i.seal-rays'), engraved(glyph)), paper = () => h('div.talk-scroll.scroll', { 'data-keep': 'text', tabindex: spec.kind === 'lore' ? '0' : undefined }, text);
     const twice = !spec.speaker || spec.title.toLowerCase().includes(spec.speaker.toLowerCase());

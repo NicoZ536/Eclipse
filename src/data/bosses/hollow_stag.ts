@@ -1,4 +1,5 @@
 /** Der Hohle Hirsch: Geweih, Hufe und Sturmläufe. Der Nebel nimmt ihm die Gestalt, die Dornen am Ende das Maß. */
+import { halt } from '../enemies/abilities';
 import type { AbilityDef } from '../../contracts/defs';
 import type { Actor, Zone } from '../../contracts/sim';
 import type { World } from '../../sim/World';
@@ -70,7 +71,7 @@ reg(Abilities,
   // Wer sich hinter dem Tier sicher fühlt, lernt die Hinterläufe kennen.
   heavy('hs_kick', 'Auskeilen', 5, 0.8, 5, { aim: 'self', anim: 'heavy', turn: 0, recover: 0.5, hits: [{ at: 0, shape: { k: 'circle', r: 2.4, offset: -2.5 }, damage: 1, heavy: true, knockback: 3 }] }),
   heavy('hs_bound', 'Satz zurück', 5, 0.45, 9, { anim: 'leap', armored: false, active: 0.35, lunge: -7, recover: 0.15, turn: 3, telegraph: null, tags: ['move'], onTick: stayInside }),
-  heavy('hs_charge', 'Sturmlauf', 15, 1.05, 6, { anim: 'dash', turn: 1.2, active: 1.3, lunge: 20, recover: 0.8, telegraph: { k: 'rect', l: 20 + SNOUT, w: 2.9 }, tags: ['heavy', 'charge'], onTick: rush({ dmg: 1.4, width: 1.3, knockback: 2.4 }) }),
+  heavy('hs_charge', 'Sturmlauf', 15, 1.05, 6, { anim: 'dash', turn: 1.2, active: 1.3, lunge: 20, recover: 0.8, telegraph: { k: 'rect', l: 20 + SNOUT, w: 2.9 }, tags: ['heavy', 'charge'], onTick: rush({ dmg: 1.4, width: 1.3, knockback: 2.4 }), onEnd: halt }),
   heavy('hs_roots', 'Geweihranken', 12, 0.8, 9, { element: 'poison', anim: 'castGround', turn: 1.6, recover: 0.7, telegraph: null, tags: ['heavy', 'aoe', 'root'], onActive: ({ w, a, aim, target }) => {
     const p = a.boss!.phase; for (const o of p === 2 ? [-0.8, -0.4, 0, 0.4, 0.8] : [-0.45, 0, 0.45]) { const s = o ? 3.4 : a.radius; rootRow(w, a, a.x + Math.sin(aim + o) * s, a.z + Math.cos(aim + o) * s, aim + o, 13.3 - s, 0.8); } // Äußere Reihen erst, wo sie sich trennen
     if (p < 3) return; const t = target ?? a, c = edge(w, a); // Der Wald selbst greift zu: Ranken von den Seiten
@@ -79,8 +80,8 @@ reg(Abilities,
   heavy('hs_call', 'Ruf der Verlorenen', 30, 1.3, 32, { element: 'spirit', aim: 'self', anim: 'roar', turn: 0, telegraph: null, recover: 0.8, tags: ['summon'], onActive: ({ w, a }) => { const n = Math.min(2, aliveHeroes(w).length); callMinions(w, a, 'thorn_beast', n, n, 3.2); quake(w, a, 0.4); w.emit({ type: 'fx', fx: 'stag_call', x: a.x, z: a.z, r: 7, element: 'spirit' }); } }),
   // Nebeljagd und Sturmkette (Ablauf in sim/ai/bosses/hollow_stag). Die Bahn steht fest, sobald sie erscheint.
   heavy('hs_vanish', 'Im Nebel vergehen', 99, 0.8, 0, { element: 'spirit', aim: 'self', anim: 'roar', turn: 0, telegraph: null, active: 0.1, recover: 0.1, tags: ['mechanic'], onActive: ({ w, a }) => w.emit({ type: 'fx', fx: 'mist_veil', x: a.x, z: a.z, r: 5, element: 'spirit' }) }),
-  heavy('hs_mistrun', 'Nebelsturm', 99, 1.1, 0, { element: 'spirit', anim: 'dash', turn: 0, active: 1.6, lunge: 33, recover: 0.12, telegraph: { k: 'rect', l: 33 + SNOUT, w: 3 }, tags: ['heavy', 'charge', 'mechanic'], onTick: rush({ dmg: 1.1, width: 1.35, knockback: 2, fade: true }) }),
-  heavy('hs_stampede', 'Dornensturm', 99, 0.95, 0, { anim: 'dash', turn: 0, active: 1.2, lunge: 20.5, recover: 0.35, telegraph: { k: 'rect', l: 20.5 + SNOUT, w: 2.9 }, tags: ['heavy', 'charge', 'mechanic'], onTick: rush({ dmg: 1.2, width: 1.3, knockback: 2, sow: true }) }),
+  heavy('hs_mistrun', 'Nebelsturm', 99, 1.1, 0, { element: 'spirit', anim: 'dash', turn: 0, active: 1.6, lunge: 33, recover: 0.12, telegraph: { k: 'rect', l: 33 + SNOUT, w: 3 }, tags: ['heavy', 'charge', 'mechanic'], onTick: rush({ dmg: 1.1, width: 1.35, knockback: 2, fade: true }), onEnd: halt }),
+  heavy('hs_stampede', 'Dornensturm', 99, 0.95, 0, { anim: 'dash', turn: 0, active: 1.2, lunge: 20.5, recover: 0.35, telegraph: { k: 'rect', l: 20.5 + SNOUT, w: 2.9 }, tags: ['heavy', 'charge', 'mechanic'], onTick: rush({ dmg: 1.2, width: 1.3, knockback: 2, sow: true }), onEnd: halt }),
 );
 /** Dornenring: verengt die Arena für den Rest des Kampfes. */
 export const thornRing = (w: World, a: Actor, x: number, z: number, inner: number, r: number) => area(w, a, { x, z, shape: { k: 'ring', r, inner }, look: 'thorn_ring', element: 'poison', arm: 2.5, life: 9999, every: 0.6, dmg: 0.3, status: slow, tags: ['arena'] });
@@ -91,6 +92,6 @@ export function quarry(w: World, a: Actor, n: number): { x: number; z: number; i
 }
 
 reg(Enemies, bossDef('hollow_stag', 'Der Hohle Hirsch', 'Stimme der Verlorenen Wälder', 'Einst führte er Verirrte heim. Dann vergaß auch er den Weg.', 'Im hohlen Geweih singt nur noch der Wind. Die Pfade erinnern sich.', {
-  hp: 11000, power: 28, armor: 22, speed: 4, radius: 1.3, scale: 2.7, xp: 260, resist: { poison: 0.4, fire: -0.15 },
+  hp: 11900, power: 28, armor: 22, speed: 4, radius: 1.3, scale: 2.4, xp: 260, resist: { poison: 0.4, fire: -0.15 },
   abilities: ['hs_gore', 'hs_toss', 'hs_hoof', 'hs_kick', 'hs_bound', 'hs_charge', 'hs_roots', 'hs_call', 'hs_vanish', 'hs_mistrun', 'hs_stampede'],
 }));

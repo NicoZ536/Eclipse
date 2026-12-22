@@ -4,7 +4,8 @@ import { Sculpt, type Paint } from '../core/sculpt';
 import { arm, armFrame, boot, cloth, fist, foreFrame, glow, hairCap, leather, metal, strands, torso } from '../parts/body';
 import { belt, cowl, pauldron, skirt, skirtChains } from '../parts/gear';
 import type { Builder } from './index';
-import { type FaceOpt, facePaint, shapeOf, throat, visage } from './npcs_head';
+import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from './npcs_head';
+import { robeSkirt } from './npcs_robe';
 import { PI, armBand, band, beard, book, box, bronze, faceLine, feather, gold, hoop, iron, lathe, lerp, onHead, openBook, scroll, sleeve, trouser, trunk, wood, wrap, writ, poised } from './npcs_parts';
 
 const EMBER = glow('#ff9a3c', 0.85), SOLE = leather('#2a211d');
@@ -20,7 +21,7 @@ const brannoc: Builder = (_l, detail) => {
   torso(s, linen, form); throat(s, sk, 1.45);
   s.both(() => { trouser(s, pants, { r: 1.18, baggy: 0.1 }); boot(s, dark, { sole: SOLE, shaft: 0.5, size: 1.24, cuff: leather('#5d4f43') }); });
   // rechter Arm: nackt, Hemd hochgekrempelt, Lederband
-  s.right(() => { arm(s, { ...sk, ao: true }, { r: 1.36, muscle: 1.32, from: 0.2 }); sleeve(s, linen, { to: 0.4, r0: 0.1, r1: 0.096, puff: 0.1 }); armBand(s, linen, 0.4, 0.104, 0.03); fist(s, sk, { size: 1.32 }); armBand(s, dark, 0.86, 0.064, 0.05); });
+  s.right(() => { arm(s, limbPaint(face), { r: 1.36, muscle: 1.32, from: 0.2 }); sleeve(s, linen, { to: 0.4, r0: 0.1, r1: 0.096, puff: 0.1 }); armBand(s, linen, 0.4, 0.104, 0.03); fist(s, limbPaint(face), { size: 1.32 }); armBand(s, dark, 0.86, 0.064, 0.05); });
   // linker Arm aus Eisen: Schulterkalotte, Oberarmringe, trommelförmiger Unterarm mit Glutschlitzen
   arm(s, iron, { r: 1.2, muscle: 1.1, from: 0.05 }); pauldron(s, plate, { trim: bronze, size: 1.32, layers: 2, flare: 0.16 }); for (const [t, r] of [[0.3, 0.09], [0.4, 0.084]] as const) armBand(s, plate, t, r, 0.024);
   const L = rig.body.armL; foreFrame(s, () => {
@@ -59,8 +60,10 @@ const ysolde: Builder = (_l, detail) => {
   const face: FaceOpt = { tone: '#cfae94', deep: '#93705f', iris: '#33506a', jaw: 0.82, cheek: 1.15, age: 1, gaunt: 0.5, nose: [1.2, 0.95, 0.7], brow: cloth('#c9c4b8'), browW: 0.9, browTilt: -0.4, lips: '#a87868', smile: 0.4, lids: 0.3, lit: 1.36 };
   const sk = facePaint(face), gown = cloth('#6e6350', '#4f4739'), shawl = cloth('#47587a', '#33425f', { noise: 0.22 }), grey = cloth('#c9c5ba', '#a39e94', { noise: 0.25 }), lth = leather('#5f4e41', '#41352d'), cream = cloth('#d9ccaa', '#b9a985'), ochre: Paint = { c: '#a8823e', noise: 0.1 }, ink: Paint = { c: '#3d3750', noise: 0, raw: true };
   torso(s, gown, form); s.both(() => boot(s, lth, { shaft: 0.2, sole: SOLE }));
-  skirt(s, rc, gown, { ...robe, folds: 1.25, foldN: 7, nu: 28, nv: 7, hem: cream, bulge: 0.06 });
-  s.both(() => { sleeve(s, gown, { r0: 0.074, r1: 0.06, bell: 0.12, puff: 0.1, cuff: cream, cuffLen: 0.07 }); fist(s, sk, { size: 0.9 }); });
+  // Oberrock mit tiefen Falten, rechts vorn aufgeschlagen über dem tintenblauen Unterrock; hinten schleppt der Saum
+  robeSkirt(s, rc, cloth('#4a5674', '#2f3a55', { noise: 0.2 }), { ...robe, part: [-1.5, 0.1], folds: 7, depth: 0.12, nu: 9, nv: 4 });
+  robeSkirt(s, rc, gown, { ...robe, part: [-0.35, 2 * PI - 1.05], folds: 5, depth: 0.26, nu: 28, nv: 6, hem: cream, edge: cream, lap: (t) => 0.02 + 0.02 * t ** 8, rise: (a) => 0.2 * Math.exp(-(((a + 0.35) / 0.5) ** 2)) + 0.16 * Math.exp(-(((a - 2 * PI + 1.05) / 0.45) ** 2)) + 0.022 * Math.sin(a * 3 + 1) + 0.02 });
+  s.both(() => { sleeve(s, gown, { r0: 0.074, r1: 0.06, bell: 0.12, puff: 0.1, cuff: cream, cuffLen: 0.07 }); fist(s, limbPaint(face), { size: 0.9 }); });
   // Schultertuch, links tiefer hängend, in zwei Lagen
   const drape = (y0: number, d: number, w: number, wear: number, hem: Paint) => s.cloth((u, v) => { const a = lerp(0.3, 2 * PI - 0.3, u), f = 0.5 + 0.5 * Math.cos(a), sd = Math.sin(a), q = lerp(0.085, w, v ** 0.7); return [sd * q * 1.14, y0 - d * v * (1 + 0.45 * (1 - f) ** 2 + 0.3 * Math.max(0, sd)) - f * 0.05 * v, Math.cos(a) * q * (0.82 + f * 0.04) - 0.01 + f * 0.045 * v]; }, shawl, { skin: ['chest', 'armL', 'armR', 'spine'], nu: 22, nv: 4, from: [0, y0 - d, 0], thick: 0.013, hem, hemW: 0.11, wear, shade: (u) => 1 + 0.16 * Math.sin(u * 44) });
   drape(1.4, 0.33, 0.275, 0.14, grey); drape(1.44, 0.15, 0.205, 0.08, ochre);

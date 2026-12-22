@@ -109,6 +109,11 @@ export interface Actor {
   action: ActionState | null;
   statuses: StatusInstance[];
   /** Restabklingzeit je Fähigkeit */ cooldowns: Record<string, number>;
+  /**
+   * Fähigkeiten mit mehreren Ladungen: Fähigkeits-ID → Höchstzahl und Schlüssel in `cooldowns`, unter dem die Restzeit bis zur vollen Ladung steht.
+   * Lesen über `chargesOf(actor, id)` aus sim/combat/charges.
+   */
+  charges?: Record<string, { max: number; spare: string }>;
   anim: { clip: AnimClip; /** Laufzeit */ t: number; /** Zieldauer, 0 = Schleife */ dur: number; /** erhöht sich bei jedem Neustart */ seq: number };
   guarding: boolean;
   downed: boolean; /** 0..1 */ revive: number; /** Restzeit bis zum endgültigen Tod */ bleedout: number;

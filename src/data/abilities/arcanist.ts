@@ -5,9 +5,10 @@ import type { World } from '../../sim/World';
 import { angleTo, clamp, dist, dist2 } from '../../core/math';
 import { Abilities, reg } from '../../sim/registry';
 import { cooldownOf } from '../../sim/combat/actions';
+import { spendCharge } from '../../sim/combat/charges';
 import type { DamageSpec } from '../../sim/combat/damage';
 import { fv } from '../../sim/combat/effects';
-import { blink, burst, field, pickFoe } from '../../sim/combat/kit';
+import { blink, burst, field, pickFoe, foesNear } from '../../sim/combat/kit';
 import { stacksOf } from '../../sim/combat/status';
 import { inside } from '../../sim/combat/zones';
 import { ability, circle, grow, hit, pulse, shoot, st, ultimate } from './build';
@@ -22,14 +23,14 @@ function beat(z: Zone, key: string, every: number, first: number, last: number):
   z.mem[key] = n + 1; return true;
 }
 /** Gegner im Umkreis, nächster zuerst. */
-const foesNear = (w: World, a: Actor, x: number, z: number, r: number) =>
-  w.query(x, z, r, (b) => b.team !== a.team).sort((p, q) => dist2(p.x, p.z, x, z) - dist2(q.x, q.z, x, z) || p.id - q.id);
+const foesByDistance = (w: World, a: Actor, x: number, z: number, r: number) =>
+  foesNear(w, a, x, z, r).sort((p, q) => dist2(p.x, p.z, x, z) - dist2(q.x, q.z, x, z) || p.id - q.id);
 
 // ------------------------------------------------------------ Arkane Geschosse
 const MISSILES = 5, VOLLEY = 0.4;
 function missile(c: AbilityCtx, i: number) {
   const { w, a } = c, first = pickFoe(c), side = (i % 2 ? 1 : -1) * (0.25 + 0.12 * i);
-  const list = first ? [first, ...foesNear(w, a, first.x, first.z, 6).filter((b) => b !== first)] : [], t = list[i % Math.max(1, list.length)];
+  const list = first ? [first, ...foesByDistance(w, a, first.x, first.z, 6).filter((b) => b !== first)] : [], t = list[i % Math.max(1, list.length)];
   // Aus nächster Nähe weniger auffächern, damit die Geschosse ihr Ziel nicht umkreisen.
   const d = t ? dist(a.x, a.z, t.x, t.z) : 6, dir = (t ? angleTo(a.x, a.z, t.x, t.z) : c.aim) + side * (t ? clamp(d / 6, 0.1, 1) : 0.4);
   shoot(c, { look: 'arcane_missile', amount: 0.75 * surge(c), dir, targetId: t?.id ?? 0, speed: 16, range: 15, homing: t ? 13 : 0, poise: 7, knockback: 0.1 });
@@ -82,22 +83,17 @@ function chainBolt(c: AbilityCtx) {
     const shield = t.shield, struck = w.damage(a, t, dmg(c, amount, { poise: 16, x: from.x, z: from.z })) > 0 || t.shield < shield;
     if (struck) w.status(t, 'shock', 5, { src: a });
     from = t; amount *= 0.85;
-    t = foesNear(w, a, from.x, from.z, reach).find((b) => !seen.has(b.id));
+    t = foesByDistance(w, a, from.x, from.z, reach).find((b) => !seen.has(b.id));
   }
 }
 
 // ------------------------------------------------------------ Phasenschritt
 function phaseStep(c: AbilityCtx) {
-  const { w, a } = c, i = a.intent, dir = Math.hypot(i.mx, i.mz) > 0.1 ? Math.atan2(i.mx, i.mz) : c.aim, r = 2.8 * grow(c);
+  const { w, a, def } = c, i = a.intent, dir = Math.hypot(i.mx, i.mz) > 0.1 ? Math.atan2(i.mx, i.mz) : c.aim, r = 2.8 * grow(c);
   w.status(a, 'invulnerable', 0.3, { src: a });
   burst(w, a, a.x, a.z, r, dmg(c, 1.8, { knockback: 0.9, poise: 26 }), 'phase_burst');
   blink(w, a, a.x + Math.sin(dir) * 6.5, a.z + Math.cos(dir) * 6.5);
-  if (fv(a, 'a_twin_step')) spendCharge(c);
-}
-/** Zwei Ladungen, eine Aufladung nach der anderen. mem.a_step = Restzeit der laufenden Aufladung (siehe Effekt a_twin_step). */
-function spendCharge({ a, def }: AbilityCtx) {
-  if (a.mem.a_step === undefined) { a.mem.a_step = cooldownOf(a, def); delete a.cooldowns[def.id]; }
-  else { a.cooldowns[def.id] = a.mem.a_step; a.mem.a_stepEmpty = true; }
+  spendCharge(a, def.id, cooldownOf(a, def));
 }
 
 // ------------------------------------------------------------ Himmelsriss
@@ -132,7 +128,7 @@ function meteor(c: AbilityCtx, m: Meteor) {
 function starfall(c: AbilityCtx) {
   const g = grow(c), { aimX: x, aimZ: z } = c;
   if (!fv(c.a, 'a_split')) { meteor(c, { x, z, r: 4 * g, amount: 4.5, delay: 1.1, burn: 3, ground: true }); return; }
-  const foes = foesNear(c.w, c.a, x, z, 5 * g);
+  const foes = foesByDistance(c.w, c.a, x, z, 5 * g);
   for (let i = 0; i < 3; i++) {
     const an = c.aim + (i * Math.PI * 2) / 3, p = foes[i % Math.max(1, foes.length)] ?? { x: x + Math.sin(an) * 2, z: z + Math.cos(an) * 2 };
     meteor(c, { x: p.x, z: p.z, r: 3 * g, amount: 1.8, delay: 1.1 + i * 0.25, burn: 1, ground: false });
@@ -174,7 +170,7 @@ reg(Abilities,
     onActive: (c) => { c.w.emit({ type: 'fx', fx: 'eclipse_gather', x: c.a.x, z: c.a.z, r: 9 * grow(c), element: 'shadow' }); c.w.emit({ type: 'shake', x: c.a.x, z: c.a.z, power: 0.5 }); },
     onTick: (c, t, dt) => {
       const { w, a } = c; if (t >= 0.8) return;
-      for (const e of w.query(a.x, a.z, 9 * grow(c), (b) => b.team !== a.team)) if (dist(e.x, e.z, a.x, a.z) > 1.6) w.push(e, angleTo(e.x, e.z, a.x, a.z), 10 * dt);
+      for (const e of foesNear(w, a, a.x, a.z, 9 * grow(c))) if (dist(e.x, e.z, a.x, a.z) > 1.6) w.push(e, angleTo(e.x, e.z, a.x, a.z), 10 * dt);
     },
     onEnd: (c) => c.w.emit({ type: 'shake', x: c.a.x, z: c.a.z, power: 1 }) }),
   ultimate({ id: 'absolute_zero', name: 'Stillstand', desc: 'Ein Schneesturm von 7 m Umkreis folgt dir 6 s lang: alle 0,5 s 90 % Eisschaden und Unterkühlung. Dann steht die Zeit still: 600 % Eisschaden, und alles gefriert für 2,5 s.',

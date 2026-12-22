@@ -101,6 +101,12 @@ describe('Speichern und Basis', () => {
     const a = make(), n = a.saves.length; expect(n).toBeGreaterThan(0); for (let i = 0; i < 5; i++) a.act((p: any) => { p.resources.gold = i + 1; return { ok: true }; }); expect(a.saves.length).toBe(n);
     for (let i = 0; i < 60; i++) a.frame(1 / 60); expect(a.saves.length).toBe(n + 1); expect(a.saves.at(-1).resources.gold).toBe(5);
   });
+  it('speichert Einstellungen ebenso zeitnah', () => { const a = make(), n = a.saves.length; for (let i = 0; i < 5; i++) a.updateSettings((x: any) => { x.shake = i / 10; }); expect(a.saves.length).toBe(n); for (let i = 0; i < 60; i++) a.frame(1 / 60); expect(a.saves.length).toBe(n + 1); expect(a.saves.at(-1).settings.shake).toBe(0.4); });
+  it('erlaubt das Laden einer neuen Fassung nur im Hauptmenü und nur mit gesichertem Stand', async () => {
+    const a = make(); expect(a.inMenu).toBe(true); a.uiBusy = () => true; expect(a.inMenu).toBe(false); a.uiBusy = () => false; a.enterHub(); expect(a.inMenu).toBe(false); a.startExpedition('woods', 'wanderer'); expect(a.inMenu).toBe(false); a.quitToTitle(); expect(a.inMenu).toBe(a.screen === 'title');
+    const n = a.saves.length; a.touch(); expect(await a.flush()).toBe(true); expect(a.saves.length).toBe(n + 1); const log = vi.spyOn(console, 'error').mockImplementation(() => {}); a.store.save = async () => { throw new Error('voll'); }; a.touch(); expect(await a.flush()).toBe(false); log.mockRestore();
+    const d = duo(); d.h.enterHub(); expect(d.h.inMenu).toBe(false);
+  });
   it('meldet einen Speicherfehler einmal je Störung', async () => {
     const a = make(), log = vi.spyOn(console, 'error').mockImplementation(() => {}); let broken = true; a.store.save = async () => { if (broken) throw new Error('voll'); };
     const save = async () => { a.touch(); a.save(); await Promise.resolve(); await Promise.resolve(); }, count = () => a.toasts.filter((t: string) => t.startsWith('Speichern fehlgeschlagen')).length;

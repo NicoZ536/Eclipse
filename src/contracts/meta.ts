@@ -98,4 +98,9 @@ export interface RunSummary {
 }
 
 /** Älterer Spielstand auf diesem Gerät */
+/** Wie sicher der Browser den Spielstand aufbewahrt */
+export interface StorageState {
+  /** Antwort des Browsers auf die Bitte um dauerhaften Speicher; `unknown` = noch nicht gefragt oder nicht unterstützt */ persistence: 'granted' | 'denied' | 'unknown';
+  /** Browser-Tab von Safari: Der Stand kann nach längerer Pause gelöscht werden, auch bei `granted`. Als Web-App vom Home-Bildschirm `false` */ mayExpire: boolean;
+}
 export interface BackupInfo { id: string; savedAt: number; /** Kurzfassung, z. B. "Astra (Level 12)" */ summary: string }

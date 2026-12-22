@@ -7,14 +7,21 @@ import type { EnvCtx } from '../types';
  * Stoffe beweglicher Objekte. `solid` ist das Weltmaterial mit eigenem Zustand je Objekt (Leuchten, Verkohlen, Schimmer, Versinken);
  * alle teilen ein Programm und werden wiederverwendet. Effektstoffe zeichnen Flammen, Strahlen, Portal und Schleier als Linienzüge.
  */
-export interface Solid { mat: THREE.MeshLambertMaterial; /** Leuchtfaktor, Schimmer 0..1, Wuchs 0..1, Tonwertfaktor */ k: THREE.Vector4; /** Schimmerfarbe */ hi: THREE.Color }
-export type FxKind = 'flame' | 'rays' | 'portal' | 'veil' | 'firewall';
+export interface Solid { mat: THREE.MeshLambertMaterial; /** Leuchtfaktor, Schimmer 0..1, Wuchs 0..1, Tonwertfaktor */ k: THREE.Vector4; /** Schimmerfarbe */ hi: THREE.Color;
+  /** Rückzug vor dem Helden: Fußpunkte bei ±x (negativ: Raster dieser Weite), Halbbreite, Höhe, 1 = an */ ft: THREE.Vector4 }
+export type FxKind = 'flame' | 'rays' | 'portal' | 'veil' | 'firewall' | 'bed';
 export interface FxMat { mat: THREE.ShaderMaterial; /** Deckung, Phase, Breite, Länge */ k: THREE.Vector4; a: THREE.Color; b: THREE.Color }
 
 const VERT = /* glsl */ `
-varying vec2 vP; varying vec3 vW; uniform vec4 uK;
-void main(){ vP=uv; vec4 w;
-#ifdef BILL
+varying vec2 vP,vS; varying vec3 vW; uniform vec4 uK;
+#ifdef STRIP
+attribute vec4 aC; /* Fußpunkt x/z, Zufall, Größe */
+#endif
+void main(){ vP=uv; vS=vec2(0.,1.); vec4 w;
+#ifdef STRIP
+ vS=aC.zw; vP=position.xy*vec2(1.,aC.w); vec3 c=(modelMatrix*vec4(aC.x,position.z,aC.y,1.)).xyz; vec3 v=cameraPosition-c; vec3 r=normalize(vec3(v.z,0.,-v.x)); vec3 u=normalize(mix(vec3(0.,1.,0.),normalize(cross(v,r)),.4)); if(u.y<0.) u=-u;
+ w=vec4(c+r*vP.x+u*vP.y,1.);
+#elif defined(BILL)
  vec3 c=modelMatrix[3].xyz; vec3 v=cameraPosition-c; vec3 r=normalize(vec3(v.z,0.,-v.x)); vec3 u=normalize(mix(vec3(0.,1.,0.),normalize(cross(v,r)),.4)); if(u.y<0.) u=-u;
  w=vec4(c+r*position.x*length(modelMatrix[0].xyz)+u*position.y*length(modelMatrix[1].xyz),1.);
 #else
@@ -22,7 +29,7 @@ void main(){ vP=uv; vec4 w;
 #endif
  vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const HEAD = /* glsl */ `
-varying vec2 vP; varying vec3 vW; uniform vec4 uK; uniform vec3 uA,uB,uInk; uniform float uLinePx,uTime;
+varying vec2 vP,vS; varying vec3 vW; uniform vec4 uK; uniform vec3 uA,uB,uInk; uniform float uLinePx,uTime;
 ${ENGRAVE_GLSL}
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
 float n1(float x){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h1(i),h1(i+1.),f); }
@@ -47,37 +54,43 @@ const FRAG: Record<FxKind, string> = {
    vec3 deep=mix(uB*.16+vec3(.01,.01,.035),uA*.2,q); vec3 c=mix(deep,mix(uB,uA,band)*1.25,l1*(.4+.6*band)); float arms=smoothstep(.72,.9,sin(sp*6.2831853)); c+=uA*arms*(.35+.5*l1);
    float m=length(p-vec2(0.,0.)),lim=.3*op; float aa=fwidth(m)+.003; float corona=smoothstep(lim*2.1,lim,m); float ray=engLines(a*4.,clamp(corona*.9,0.,.75)); c=mix(c,vec3(1.9,1.7,1.5),ray*corona); c=mix(c,vec3(2.6,2.1,1.5),1.-smoothstep(.012,.012+aa,abs(m-lim))); vec2 mc=p-vec2(-.035,.03); c=mix(c,vec3(.012,.01,.04),1.-smoothstep(lim-aa,lim,length(mc))*1.);
    float rim=smoothstep(.9,.97,q); c=mix(c,uA*2.1+.25,rim*(1.-smoothstep(.985,1.,q)*.6)); c=mix(c,uInk,ln(q-.885,.012)); done(c,smoothstep(1.,.985,q)); }`,
-  // Schleier: senkrechte, wogende Linienbündel mit Zeichenband; uK.x öffnet von der Mitte her
-  veil: `void main(){ vec2 m=vec2((vP.x-.5)*uK.w,vP.y*uK.z); float T=uTime,H=uK.z; float side=smoothstep(uK.w*.5,uK.w*.5-.35,abs(m.x)); float hole=(1.-uK.x)*(uK.w*.62+1.); float d=abs(m.x)+.35*n2(vec2(m.y*2.2,T*.8))+.12*sin(m.y*5.+T*2.)-hole; if(uK.x<.999&&d<0.) discard;
-   float sw=.26*sin(m.y*1.35-T*.9+m.x*.6)+.1*sin(m.y*3.1-T*1.7+m.x*1.9); float top=H*(.86+.12*n1(m.x*1.6+T*.35)+.05*sin(m.x*7.+T*2.3)); float y=m.y/top; if(y>1.) discard; float dens=.5+.5*sin((m.x+sw)*4.2+sin(m.y*.7+T*.4)*1.2); float tn=clamp(.34+.42*dens-.3*y*y,.12,.8);
-   float l=engLines((m.x+sw)*1.5,tn),l2=engLines((m.x-sw*.7)*1.5+m.y*.25,clamp(tn-.42,0.,.4)); float fold=smoothstep(.45,.95,dens); vec3 base=mix(uB*.3,uA*.42,fold); vec3 c=mix(base,mix(uB*1.5,uA*1.35,fold),max(l,l2)); float al=mix(.62+.2*fold,1.,max(l,l2))*(1.-smoothstep(.45,1.,y)*(1.-max(l,l2)*.8));
-   float wave=ln(m.y-.34-.05*sin(m.x*3.+T),.02)+ln(m.y-.86-.05*sin(m.x*3.+T+1.),.02); float gx=m.x*1.9+T*.12,gi=floor(gx),gy=(m.y-.6)*2.4; vec2 g=vec2(fract(gx)-.5,gy); float k=h1(gi*3.7); float ru=k<.33?min(abs(g.x),abs(abs(g.x)+g.y-.18)):k<.66?abs(abs(g.x)+abs(g.y)*.7-.2):min(abs(g.x-g.y*.6),abs(g.x+g.y*.6)); float runes=step(abs(gy),.4)*step(abs(g.x),.32)*ln(ru,.045); float ed=ln(d-.05,.05)*step(uK.x,.998); float ink=max(clamp(wave+runes,0.,1.),ed);
-   c=mix(c,vec3(1.9,1.35,2.3),ink); al=max(al,ink); float e2=ln(y-.985+.0,.012); c=mix(c,uA*1.8,e2); done(c,al*side*smoothstep(0.,.1,uK.x)); }`,
-  // Flammenwand: Zungen in Feldern entlang x
-  firewall: `${TONGUE} void main(){ vec2 m=vec2((vP.x-.5)*uK.w,vP.y*uK.z); float T=uTime+uK.y,L=-1.,H=uK.z*uK.x; float c0=floor(m.x/.62); for(int i=-1;i<=2;i++){ float f=c0+float(i),r=h1(f+uK.y*3.1+40.); float x0=(f+.5+(r-.5)*.5)*.62; if(abs(x0)>uK.w*.5-.12) continue; float h=H*(.52+.42*n1(T*1.9+f*3.7)); L=max(L,tongue(vec2(m.x-x0,m.y*1.),0.,h,.42+.12*r,f*2.3,T)); } float base=1.-abs(m.y-.05)/(.34*uK.x+.001)+.12*sin(m.x*7.+T*6.); if(abs(m.x)<uK.w*.5-.05) L=max(L,base); vec4 c=flameInk(L,m.y/max(uK.z,.01),uA,uB); float sp=0.; vec2 g=vec2(m.x*1.4,m.y*1.1-T*1.6); vec2 gi=floor(g),gf=fract(g)-.5; if(h1(gi.x*7.3+gi.y*3.1)>.8) sp=step(abs(gf.x)*1.6+abs(gf.y),.07*(1.-vP.y)); done(mix(c.rgb,uA*2.,sp*(1.-c.a)),max(c.a,sp*step(.3,uK.x))*smoothstep(.06,.3,uK.x)); }`,
+  // Schleier: einzelne, zur Kamera gedrehte Bahnen in Metern; gerissener Kopf, stehende Falten, ein schwebendes Zeichen. uK: offen, –, Höhe, Länge
+  veil: `void main(){ vec2 m=vP; float T=uTime,sd=vS.x*6.283,H=uK.z*vS.y; float top=H*(.8+.2*n1(T*.45+vS.x*17.))*(.25+.75*uK.x),y=m.y/top; if(y>1.||m.y<0.) discard; float sx=(.13*sin(m.y*1.7-T*1.1+sd)+.05*sin(m.y*4.3-T*2.+sd*2.))*smoothstep(0.,.5,y); float q=m.x-sx; float w=.62*uK.x*(.8+.2*cos(y*4.2+sd))*(1.-pow(y,2.6))+.02-.1*n1(q*9.+vS.x*31.)*y; float d=w-abs(q); if(d<0.) discard;
+   float dens=.5+.5*sin(q*8.+sd+sin(m.y*1.1-T*.6)*1.1),fold=smoothstep(.4,.95,dens); float l=engLines(q*1.6+sx*.4,clamp(.3+.4*dens-.25*y,.12,.75)); vec3 c=mix(mix(uB*.32,uA*.42,fold),mix(uB*1.5,uA*1.3,fold),l); float al=mix(.74,1.,l)*(1.-smoothstep(.55,1.,y)*(1.-l)*.8);
+   vec2 g=vec2(q,m.y-1.05-.07*sin(T*1.3+sd)); float k=h1(floor(vS.x*97.)),ru=k<.33?min(abs(g.x),abs(abs(g.x)+g.y-.14)):k<.66?abs(abs(g.x)+abs(g.y)*.7-.16):min(abs(g.x-g.y*.6),abs(g.x+g.y*.6)); float ru1=step(abs(g.y),.3)*step(abs(g.x),.2)*ln(ru,.028)*step(.95,uK.x); c=mix(c,vec3(1.9,1.35,2.3),ru1); al=max(al,ru1);
+   float aa=fwidth(d)+.004,rim=1.-smoothstep(.075-aa,.075+aa,d); c=mix(c,uA*1.7,rim*(1.-y*.5)); al=max(al,rim*.95); c=mix(c,uInk,1.-smoothstep(.035-aa,.035+aa,d)); done(c,al*smoothstep(0.,.12,uK.x)); }`,
+  // Flammenwand: je Bahn ein Flammenkörper aus drei Zungen über einem Glutfuß, in Metern
+  firewall: `${TONGUE} void main(){ vec2 m=vP; float s0=vS.x*13.,T=uTime+s0,H=uK.z*uK.x*vS.y,L=-1.; L=max(L,tongue(m,0.,H*(.78+.22*n1(T*1.7)),.4,s0,T)); L=max(L,tongue(m,-.36,H*(.4+.24*n1(T*2.1+9.)),.27,s0+2.,T)); L=max(L,tongue(m,.34,H*(.46+.24*n1(T*2.4+5.)),.27,s0+4.,T)); L=max(L,(1.-length(vec2(m.x/.66,(m.y-.06)/(.3*uK.x+.001))))*1.2); float y=clamp(m.y/max(uK.z,.01),0.,1.),a=fwidth(L)+.01; vec3 c=mix(uInk,uB,smoothstep(.15-a,.15+a,L)); c=mix(c,mix(uA,uB*1.25,y*.8),smoothstep(.4-a,.4+a,L-y*.12)); c=mix(c,vec3(1.35,.72,.13),smoothstep(.64-a,.64+a,L-y*.3)); c=mix(c,vec3(1.8,1.4,.7),smoothstep(.84-a,.84+a,L-y*.6)); c=mix(c,uInk,engLines((m.x*.7-m.y)*2.6,.34)*smoothstep(.15,.2,L)*(1.-smoothstep(.36,.42,L-y*.12))*.75); done(c,smoothstep(0.,a,L)*smoothstep(.06,.3,uK.x)); }`,
+  // Bodenbahn einer geschlossenen Sperre: gefülltes, gestricheltes Band. uK: offen, –, 1 = Schleier, Länge
+  bed: `void main(){ vec2 m=vec2((vP.x-.5)*uK.w,(vP.y-.5)*1.1); float T=uTime; float hw=(.46-.09*n1(m.x*2.3+sign(m.y)*7.)*(1.-uK.z))*uK.x,d=min(hw-abs(m.y),uK.w*.5-abs(m.x)); if(d<0.) discard; float aa=fwidth(d)+.004; vec3 c;
+   if(uK.z<.5){ float q=n2(m*vec2(2.6,3.4)+vec2(0.,T*.12)),cr=abs(q-.5)*2.; float lit=smoothstep(.62,.12,cr)*(.85+.15*sin(T*3.+m.x*2.)); c=mix(uB*.5,uA*1.25,lit); c=mix(c,uInk,engLines((m.x+m.y)*2.2,.42*(1.-lit))*.85); c=mix(c,vec3(1.8,1.3,.6),smoothstep(.16,.04,cr)); }
+   else { c=mix(uB*.45,uA*.95,engLines((m.x+m.y)*2.4-T*.12,.42)); float gx=fract(m.x/.72+.5)-.5,g=abs(gx*.72)+abs(m.y); c=mix(c,vec3(1.8,1.3,2.2),ln(g-.17,.022)+ln(g-.07,.02)); c=mix(c,uA*1.8,ln(d-.09,.02)); }
+   c=mix(c,uInk,1.-smoothstep(.03-aa,.03+aa,d)); done(c,.94*smoothstep(0.,.1,uK.x)); }`,
 };
-export interface Materials { solid(o?: { hole?: boolean; hatch?: number }): Solid; free(m: Solid | FxMat): void; fx(kind: FxKind, a: string, b: string): FxMat; /** unsichtbare Netze zum Vorübersetzen */ warm: THREE.Group; dispose(): void }
+export interface Materials { solid(o?: { hatch?: number }): Solid; free(m: Solid | FxMat): void; fx(kind: FxKind, a: string, b: string): FxMat; /** unsichtbare Netze zum Vorübersetzen */ warm: THREE.Group; dispose(): void }
 
 export function createMaterials(ctx: EnvCtx): Materials {
   const pool = new Map<string, Solid[]>(), fxPool = new Map<FxKind, FxMat[]>(), all: THREE.Material[] = [], keyOf = new Map<Solid | FxMat, string>(), warm = new THREE.Group(), dot = new THREE.BufferGeometry(); warm.visible = false;
-  for (const [n, c] of [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 4], ['aMat', 4], ['aUv', 2]] as const) dot.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
+  for (const [n, c] of [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 4], ['aMat', 4], ['aUv', 2], ['aC', 4]] as const) dot.setAttribute(n, new THREE.BufferAttribute(new Float32Array(c * 3), c));
   const M: Materials = {
     warm,
     solid(o = {}) {
-      const key = `${o.hole ? 1 : 0}${o.hatch ?? 1}`, f = pool.get(key)?.pop(); if (f) return f;
-      const w: WorldMatOpts = { local: true, side: THREE.DoubleSide, hole: o.hole, hatch: o.hatch, key: 'live', head: 'uniform vec4 uK; uniform vec3 uHi;', vhead: 'uniform vec4 uK;', vertex: 'if(uK.z<1.){ float gx=fract(sin(floor(position.x*1.9)*41.3)*91.7); wP.y-=(1.-smoothstep(gx*.35,.65+gx*.35,uK.z))*2.9; }',
+      const key = `${o.hatch ?? 1}`, f = pool.get(key)?.pop(); if (f) return f;
+      const w: WorldMatOpts = { local: true, side: THREE.DoubleSide, hatch: o.hatch, key: 'live', head: 'uniform vec4 uK; uniform vec3 uHi;', // Fußpunkt je Pfosten statt je Netz: ein 5 bis 9 m breites Tor zieht nur den Pfosten ein, der den Helden verdeckt
+        vhead: `uniform vec4 uK,uFt; float rtr(vec2 foot,vec2 h){ vec2 cd=normalize(cameraPosition.xz-uFocus.xz),r=foot-h; float d=dot(r,cd),l=abs(r.x*cd.y-r.y*cd.x),e=uFt.z*.7; return (1.-smoothstep(uFt.y+.5,uFt.y+1.5,l))*smoothstep(-1.,0.,d)*(1.-smoothstep(e+.6,e+2.2,d)); }`,
+        vertex: 'if(uFt.w>0.){ float fx=uFt.x<0.?(floor(position.x/-uFt.x)+.5)*-uFt.x:sign(position.x)*uFt.x; vec3 fa=(modelMatrix*vec4(fx,0.,0.,1.)).xyz; float fr=max(rtr(fa.xz,uHero.xz),rtr(fa.xz,uHero2.xz)); wP.y=fa.y+(wP.y-fa.y)*(1.-fr*(1.-.45/max(uFt.z,.6))); if(uFt.x>=0.) wP.xz=fa.xz+(wP.xz-fa.xz)*(1.-.25*fr); } if(uK.z<1.){ float gx=fract(sin(floor(position.x*1.9)*41.3)*91.7); wP.y-=(1.-smoothstep(gx*.35,.65+gx*.35,uK.z))*2.9; }',
         fragColor: `float lit0=smoothstep(.5,.56,vSurf.x); glowAdd*=uK.x; alb=mix(alb,vec3(dot(alb,vec3(.33)))*.55+.08,max(lit0,vSurf.x)*(1.-min(uK.x,1.))); toneK*=uK.w; float shn=fract(dot(vWPos,vec3(.1,.22,.06))-uTime*.26),shw=fwidth(shn)+1e-5; glowAdd+=uHi*uK.y*(1.-lit0)*.5*((1.-smoothstep(.0045,.0045+shw,abs(shn-.05)))+(1.-smoothstep(.002,.002+shw,abs(shn-.064))));` };
-      const base = ctx.material(w), mat = base.clone(), k = new THREE.Vector4(1, 0, 1, 1), hi = new THREE.Color(1, 1, 1);
-      mat.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uK = { value: k }; s.uniforms.uHi = { value: hi }; }; mat.customProgramCacheKey = () => base.customProgramCacheKey(); all.push(mat); const q = { mat, k, hi }; keyOf.set(q, key); return q;
+      const base = ctx.material(w), mat = base.clone(), k = new THREE.Vector4(1, 0, 1, 1), hi = new THREE.Color(1, 1, 1), ft = new THREE.Vector4();
+      mat.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uK = { value: k }; s.uniforms.uHi = { value: hi }; s.uniforms.uFt = { value: ft }; }; mat.customProgramCacheKey = () => base.customProgramCacheKey(); all.push(mat); const q = { mat, k, hi, ft }; keyOf.set(q, key); return q;
     },
     fx(kind, a, b) {
       const f = fxPool.get(kind)?.pop(); if (f) { f.a.set(a); f.b.set(b); f.k.set(1, 0, 1, 1); return f; }
       const k = new THREE.Vector4(1, 0, 1, 1), A = new THREE.Color(a), B = new THREE.Color(b), ray = kind === 'rays';
-      const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + FRAG[kind], defines: kind === 'flame' || ray ? { BILL: 1 } : {}, uniforms: { uK: { value: k }, uA: { value: A }, uB: { value: B }, uTime: ctx.u.uTime, uInk: engraveUniforms.uInk, uLinePx: engraveUniforms.uLinePx }, transparent: true, depthWrite: kind === 'portal', side: THREE.DoubleSide, blending: ray ? THREE.AdditiveBlending : THREE.NormalBlending }); all.push(mat); const q = { mat, k, a: A, b: B }; keyOf.set(q, kind); return q;
+      const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + FRAG[kind], defines: kind === 'flame' || ray ? { BILL: 1 } : kind === 'veil' || kind === 'firewall' ? { STRIP: 1 } : {}, uniforms: { uK: { value: k }, uA: { value: A }, uB: { value: B }, uTime: ctx.u.uTime, uInk: engraveUniforms.uInk, uLinePx: engraveUniforms.uLinePx }, transparent: true, depthWrite: kind === 'portal', side: THREE.DoubleSide, blending: ray ? THREE.AdditiveBlending : THREE.NormalBlending }); all.push(mat); const q = { mat, k, a: A, b: B }; keyOf.set(q, kind); return q;
     },
-    free(m) { const key = keyOf.get(m)!; if ('hi' in m) { m.k.set(1, 0, 1, 1); let l = pool.get(key); if (!l) pool.set(key, (l = [])); l.push(m); } else { let l = fxPool.get(key as FxKind); if (!l) fxPool.set(key as FxKind, (l = [])); l.push(m); } },
+    free(m) { const key = keyOf.get(m)!; if ('hi' in m) { m.k.set(1, 0, 1, 1); m.ft.set(0, 0, 0, 0); let l = pool.get(key); if (!l) pool.set(key, (l = [])); l.push(m); } else { let l = fxPool.get(key as FxKind); if (!l) fxPool.set(key as FxKind, (l = [])); l.push(m); } },
     dispose() { for (const m of all) m.dispose(); dot.dispose(); warm.clear(); },
   };
-  const hold: (Solid | FxMat)[] = [M.solid(), M.solid({ hole: true }), M.fx('flame', '#fff', '#fff'), M.fx('rays', '#fff', '#fff'), M.fx('portal', '#fff', '#fff'), M.fx('veil', '#fff', '#fff'), M.fx('firewall', '#fff', '#fff')];
+  const hold: (Solid | FxMat)[] = [M.solid(), M.fx('flame', '#fff', '#fff'), M.fx('rays', '#fff', '#fff'), M.fx('portal', '#fff', '#fff'), M.fx('veil', '#fff', '#fff'), M.fx('firewall', '#fff', '#fff'), M.fx('bed', '#fff', '#fff')];
   for (const h of hold) { const m = new THREE.Mesh(dot, h.mat); m.receiveShadow = true; warm.add(m); M.free(h); } return M;
 }
