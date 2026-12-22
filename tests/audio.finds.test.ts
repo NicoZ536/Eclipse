@@ -8,6 +8,7 @@ import { Combat } from '../src/audio/combat';
 import { FX_SOUND } from '../src/audio/combatCues';
 import type { Cue, Desk, Scene } from '../src/audio/desk';
 import { MANIFEST, SOUNDS } from '../src/audio/manifest';
+import { Limits, limitsOf } from '../src/audio/mix';
 import { WorldMood } from '../src/audio/mood';
 import { START } from '../src/audio/preload';
 import { Footwork, GEAR, VOICES, stepSound } from '../src/audio/steps';
@@ -41,6 +42,13 @@ describe('C3 Schritte', () => {
     // Nachgemessen mit den wirklichen Längen der Dateien statt mit der Schätzung im Code
     const real = x.heard.map((h) => ({ from: h.t, to: h.t + longest(h.cue.name) * 0.92 })), most = Math.max(...real.map((a) => real.filter((b) => b.from <= a.from && b.to > a.from).length)); console.info(`Schrittstimmen: Zähler höchstens ${peak}, nach Dateilängen höchstens ${most}, ${(x.heard.length / 60).toFixed(1)} Starts/s`); expect(most).toBeLessThanOrEqual(VOICES);
     const own = x.heard.filter((h) => h.cue.bus === 'own' && h.cue.name.startsWith('foot')).length; expect(own).toBeGreaterThanOrEqual(Math.floor((60 * 5.8) / 1.55) - 1); for (const h of x.heard) if (h.cue.at && !names.has('x') && h.cue.name.startsWith('foot')) expect(h.cue.db).toBe(-6);
+  });
+  it('sind alle Stimmen belegt, weicht ein fremder Schritt; keiner sperrt den eigenen auf gleichem Boden', () => {
+    const mates = [2, 3, 4].map((id) => actor(id, { defId: 'shade', z: -id })), foes = [10, 11, 12].map((id) => actor(id, { kind: 'enemy', team: 'foes', defId: 'mist_witch', look: null, z: id - 7 })), map = { w: 4000, ground: new Uint8Array(4000 * 40).fill(GROUND.stone) }, x = stage({ actors: [...foes, ...mates], map }), f = new Footwork(), limits = new Limits(), ids = new Map<string, number>(); let peak = 0, blocked = 0, own = 0, cut = 0;
+    // Maschine nachgestellt: echte Mindestabstände, echte Dateilängen
+    const voices: { id?: string; end: number }[] = [], desk = { ...x.desk, ready: () => true, stop: (id: string) => { for (const v of voices) if (v.id === id && v.end > x.s.now) { v.end = x.s.now + 0.03; cut++; } }, play: (c: Cue) => { const ok = limits.allow(c.limits ?? limitsOf(c.name), x.s.now); if (c.bus === 'own') { own++; if (!ok) blocked++; } else ids.set(c.id!, 1); if (ok) voices.push({ id: c.id, end: x.s.now + longest(c.name) }); } } as unknown as Desk;
+    for (const a of x.g.state.actors) { a.z += 20; } for (; x.s.now < 120; x.s.now += 1 / 60) { x.g.state.actors.forEach((a: any, i: number) => { a.vx = 7 + i * 0.05; a.x += a.vx / 60; if (a.id !== 1 && a.x > x.me.x + 6) a.x -= 8; }); f.update(x.s, desk); peak = Math.max(peak, voices.filter((v) => v.end > x.s.now + 0.03).length); }
+    console.info(`Gedränge: ${own} eigene Schrittklänge, davon ${blocked} gesperrt, ${cut} fremde verdrängt, höchstens ${peak} Stimmen`); expect(blocked).toBe(0); expect(own).toBeGreaterThan(700); expect(peak).toBeLessThanOrEqual(VOICES); expect(ids.has(undefined as never)).toBe(false);
   });
   it('im Kampf nur die eigenen und die des Bosses; Schattlinge, Akolythen und Orakel haben keine, der Schattenjäger kaum', () => {
     const hear = (defId: string, danger: number, boss = false) => { const a = actor(9, { kind: 'enemy', team: 'foes', defId, z: 3, boss: boss ? { id: defId } : null }), x = stage({ actors: [a], danger }), f = new Footwork(); for (; x.s.now < 5; x.s.now += 1 / 60) { a.vx = 3; a.x += (x.s.now % 2 < 1 ? 3 : -3) / 60; f.update(x.s, x.desk); } return x.heard.map((h) => h.cue); };

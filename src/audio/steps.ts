@@ -1,6 +1,6 @@
 import { GROUND, type ClassId, type CompanionId, type EnemyId } from '../contracts/ids';
 import type { Actor, LevelMap } from '../contracts/sim';
-import { PRIO, type Cue, type Desk, type Point, type Scene } from './desk';
+import { PRIO, type Cue, type Desk, type Limit, type Point, type Scene } from './desk';
 
 /** Schritte (docs/SOUNDDESIGN.md, 7.4): Sohle nach Boden, Ausrüstung nach Klasse, Nässe nach flachem Wasser. */
 const BY_GROUND: Record<number, string> = {
@@ -46,15 +46,18 @@ const FOES: Partial<Record<EnemyId, [name: string | null, db: number, stride: nu
 
 /** höchstens so viele Schrittklänge zugleich, fremde zusammen halb so viele */ export const VOICES = 6; const OTHERS = 3; /** Länge eines Schrittklangs in s, aufgerundet */ const LENGTH = 0.35;
 /** Gegner in diesem Umkreis, alle 0,25 s neu gewählt */ const FOE_RANGE = 14, FOE_MAX = 3, PICK = 0.25, PARTNER = -6; /** ab hier sind fremde Schritte nur Lärm */ const FIGHT = 0.35; /** Nässe nach flachem Wasser in s */ const DRY = 4;
+/** Kennungen und eigener Mindestabstand fremder Schritte: Sie dürfen den eigenen auf gleichem Boden weder sperren noch ihm eine Stimme nehmen. */ const IDS = Array.from({ length: 8 }, (_, i) => `step:${i}`), farLimits = new Map<string, Limit[]>(), farLimit = (n: string) => { let l = farLimits.get(n); if (!l) farLimits.set(n, (l = [{ key: `far_${n}`, every: 0.05 }])); return l; };
 
 /** Alle Füße: eigene in drei Schichten, Partner und die drei nächsten Gegner. */
 export class Footwork {
-  private own = new Steps(); private gaits = new Map<number, Gait>(); private live: { until: number; own: boolean }[] = []; private foes: number[] = []; private next = 0; private wet = -99; private walked = 0; private still = 0; private airborne = false;
+  private own = new Steps(); private gaits = new Map<number, Gait>(); private live: { until: number; /** nur fremde */ id?: string }[] = []; private count = 0; private foes: number[] = []; private next = 0; private wet = -99; private walked = 0; private still = 0; private airborne = false;
   reset() { this.own.reset(); this.gaits.clear(); this.live = []; this.foes = []; this.next = 0; this.wet = -99; this.walked = this.still = 0; this.airborne = false; }
   /** klingende Schrittstimmen */ voices(now: number) { let n = 0; for (const v of this.live) if (v.until > now) n++; return n; }
   private say(c: Cue, now: number, own: boolean, desk: Desk) {
-    let all = 0, others = 0; for (let i = this.live.length - 1; i >= 0; i--) { const v = this.live[i]!; if (v.until <= now) this.live.splice(i, 1); else { all++; if (!v.own) others++; } }
-    if (all >= VOICES || (!own && others >= OTHERS)) return; this.live.push({ until: now + (c.when ?? 0) + LENGTH, own }); desk.play(c);
+    let all = 0, others = 0; for (let i = this.live.length - 1; i >= 0; i--) { const v = this.live[i]!; if (v.until <= now) this.live.splice(i, 1); else { all++; if (v.id) others++; } }
+    if (!own && (others >= OTHERS || all >= VOICES)) return;
+    if (all >= VOICES) { const i = this.live.findIndex((v) => v.id); if (i < 0) return; desk.stop(this.live.splice(i, 1)[0]!.id!, 0.03); } // der älteste fremde weicht
+    if (!own) { c.id = IDS[this.count++ % IDS.length]!; c.limits = farLimit(c.name); } this.live.push({ until: now + (c.when ?? 0) + LENGTH, id: c.id }); desk.play(c);
   }
   update(s: Scene, desk: Desk) {
     const me = s.me, now = s.now ?? 0; if (!me) return; const map = s.g.map as LevelMap | undefined, step = this.own.update(me, map), gear = GEAR[me.defId as ClassId];

@@ -671,7 +671,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | C1 Ufer je Karte | höchstens 1,6 ms, im Mittel 0,4 ms (24 Karten, bester von fünf Läufen); erster Aufruf 0,7 bis 4,6 ms |
 | C1 Weltschleifen | quer durch zwölf Karten höchstens 6, auf dem Handy 4, im Kampf 3 |
 | C2 30 min Zeitraffer | in keinem Gebiet dieselbe Datei zweimal hintereinander; 59 bis 75 % der Zeit ohne Einzelklang |
-| C3 Schrittstimmen | acht Gegner und drei Partner laufen mit: höchstens 6; eigene Sohlen fallen nie aus |
+| C3 Schrittstimmen | acht Gegner und drei Partner laufen mit: höchstens 6; eigene Schritte: 0 von 1084 gesperrt, fremde weichen |
 | C4 Beute | 32 `fx`-Namen aus Welt und Ereignissen klingen; Beitritt und Wiederverbindung: 0 Beuteklänge |
 | C5 Tor auf | Quelle dahinter nach 0,25 s auf 0,2 dB und 5 % der Filterfrequenz am freien Wert |
 | C6 Aufruf bis Ton | 36 Namen, Median 6 ms, höchstens 18 ms, ohne Ausgabelatenz des Geräts |
