@@ -21,6 +21,8 @@ export interface ItemInstance {
   /** legendärer/mythischer Effekt */ legendary: EffectRef | null;
   /** Schmiedestufe 0..10 */ upgrade: number;
   locked: boolean; isNew: boolean;
+  /** Zugehörigkeit zu einem Set aus data/legendaries */ setId?: string;
+  /** Anzahl neu gewürfelter Affixe (verteuert weitere) */ rerolls?: number;
 }
 
 export interface CharacterSave {
@@ -34,6 +36,7 @@ export interface CharacterSave {
   inventory: ItemInstance[];
   tint: string;
   stats: { kills: number; bosses: number; runs: number; victories: number; deaths: number };
+  /** Funde seit dem letzten legendären Gegenstand (Pechschutz) */ pity?: number;
 }
 
 export interface HubSave {
@@ -61,10 +64,13 @@ export interface SettingsSave {
   /** Aktion -> KeyboardEvent.code oder 'Mouse0'..'Mouse4' */ keys: Record<ActionId, string>;
   targetMode: TargetMode; autoAim: boolean;
   shake: number; damageNumbers: boolean; cameraZoom: number; cameraYaw: number;
-  touch: { scale: number; opacity: number; mirrored: boolean; floatingStick: boolean };
+  touch: { scale: number; opacity: number; mirrored: boolean; floatingStick: boolean; /** Halten der Angriffstaste: schwerer Angriff oder Dauerangriff */ attackHold?: 'heavy' | 'repeat'; /** Verschiebung der Tastengruppe vom Rand in px */ offsetX?: number; offsetY?: number };
   reducedMotion: boolean;
   companion: CompanionId;
   signalingUrl: string;
+  /** Größe der Oberfläche, 1 = normal */ uiScale?: number; highContrast?: boolean;
+  /** Umschalten statt Halten */ toggleGuard?: boolean; toggleSprint?: boolean;
+  /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[];
 }
 
 export const SAVE_VERSION = 1;
@@ -85,5 +91,7 @@ export interface RunSummary {
   xpGained: number; levelsGained: number;
   kept: Partial<Record<ResourceId, number>>; lost: Partial<Record<ResourceId, number>>;
   itemsKept: ItemInstance[]; itemsLost: number;
-  unlocked: string[];
+  /** fertige Anzeigetexte: Level, Regionen, Schwierigkeitsgrade, Ziele */ unlocked: string[];
+  /** wegen vollem Gepäck automatisch zerlegte Funde */ autoSalvaged?: number;
+  /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
 }

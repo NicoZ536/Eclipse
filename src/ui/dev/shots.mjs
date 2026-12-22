@@ -1,0 +1,27 @@
+/**
+ * Entwicklerwerkzeug: viele Ansichten in vielen Größen mit einem Browserstart fotografieren.
+ * node src/ui/dev/shots.mjs <zielordner> <szenario,szenario|alle> [größe,größe|alle] – Szenarien stehen in scenes.mjs.
+ */
+import { chromium } from '@playwright/test';
+import { createServer } from 'vite';
+import { SCENES, SIZES } from './scenes.mjs';
+const [dir, want = 'alle', sizes = 'pc'] = process.argv.slice(2);
+const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
+const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let bad = 0;
+for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
+  const [width, height, touch] = SIZES[sz];
+  for (const name of want === 'alle' ? Object.keys(SCENES) : want.split(',')) {
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: +(process.env.DPR ?? (touch ? 1.5 : 1)) }), page = await ctx.newPage(), errors = [];
+    page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    try {
+      await page.goto(url); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
+      await SCENES[name](page, { width, height, touch: !!touch }); await page.waitForTimeout(350);
+      const over = await page.evaluate(() => [...document.querySelectorAll('#ui *')].filter((e) => { const r = e.getBoundingClientRect(); return e.matches('button,h1,h2,h3,p,input') && r.width && !e.closest('.scroll,.tabs,.floaters,.plates') && getComputedStyle(e).visibility !== 'hidden' && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1 || r.top < -1); }).slice(0, 4).map((e) => e.className + '|' + e.textContent.slice(0, 24)));
+      await page.screenshot({ path: `${dir}/${name}-${sz}.png` }); if (over.length) console.log(name, sz, 'ragt hinaus:', over.join(' ; '));
+    } catch (e) { errors.push(String(e.message).slice(0, 300)); }
+    if (errors.length) { bad++; console.log(name, sz, 'FEHLER', errors.slice(0, 3).join(' | ')); } await ctx.close();
+  }
+}
+await browser.close(); await server.close(); process.exit(bad ? 1 : 0);

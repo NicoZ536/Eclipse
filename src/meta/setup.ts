@@ -1,15 +1,78 @@
-import type { CharacterSave, ProfileSave } from '../contracts/meta';
-import type { EffectRef, PlayerSetup } from '../contracts/sim';
-import { Classes, Talents } from '../sim/registry';
+import type { CharacterSave, ItemInstance, ProfileSave } from '../contracts/meta';
+import type { EffectRef, PlayerSetup, StatBlock } from '../contracts/sim';
+import type { AffixStat, AttributeId } from '../contracts/meta';
+import { ATTRIBUTE_IDS } from '../contracts/meta';
+import type { ClassId, Element } from '../contracts/ids';
 import { RARITIES } from '../contracts/ids';
+import { clamp } from '../core/math';
+import { Abilities, Classes, Effects, Talents } from '../sim/registry';
+import { itemStats } from '../data/items';
+import { setEffects } from '../data/legendaries';
+import { SANCTUARY, sanctuaryPerk } from '../data/sanctuary';
 
-/** Berechnet aus dem Spielstand alles, was die Simulation braucht. Paket „Fortschritt & Beute“ baut dies aus. */
+/** Wirkung eines Attributpunkts. Das Hauptattribut der Klasse erhöht zusätzlich die Kraft. */
+export const ATTRIBUTE_EFFECT = {
+  primaryPower: 0.004, strengthArmor: 1.5, dexterityCrit: 0.001, dexterityCritDamage: 0.002, dexteritySpeed: 0.0008,
+  intelligenceEnergy: 1, intelligenceRegen: 0.02, intelligenceHeal: 0.002, vitalityHp: 7, vitalityRegen: 0.03,
+} as const;
+/** Obergrenzen der fertigen Werte. */
+export const STAT_CAP = { critChance: 0.75, critDamage: 4, attackSpeed: 1.8, moveSpeed: 1.35, cdr: 0.45, lifesteal: 0.15, resist: 0.6 } as const;
+export const BASE_POTIONS = 3;
+
+const pctStat = (n: number) => 1 + n;
+/** Attribute aus Charakter und Ausrüstung. */
+export function totalAttributes(c: CharacterSave): Record<AttributeId, number> {
+  const a = { ...c.attributes }; for (const it of Object.values(c.equipment)) if (it) for (const [k, v] of itemStats(it)) if (ATTRIBUTE_IDS.includes(k as AttributeId)) a[k as AttributeId] += Math.round(v); return a;
+}
+function addAttributes(s: StatBlock, a: Record<AttributeId, number>, classId: ClassId) {
+  const E = ATTRIBUTE_EFFECT;
+  s.armor += a.strength * E.strengthArmor;
+  s.critChance += a.dexterity * E.dexterityCrit; s.critDamage += a.dexterity * E.dexterityCritDamage; s.attackSpeed *= 1 + a.dexterity * E.dexteritySpeed;
+  s.maxEnergy += a.intelligence * E.intelligenceEnergy; s.energyRegen += a.intelligence * E.intelligenceRegen; s.healPower += a.intelligence * E.intelligenceHeal;
+  s.maxHp += a.vitality * E.vitalityHp; s.hpRegen += a.vitality * E.vitalityRegen;
+  s.power *= pctStat(a[Classes.get(classId).primary] * E.primaryPower);
+}
+function addItemStat(s: StatBlock, stat: AffixStat, v: number) {
+  if (stat.startsWith('elem_')) { s.elem[stat.slice(5) as Element] += v; return; }
+  switch (stat) {
+    case 'attackSpeed': s.attackSpeed *= 1 + v; break;
+    case 'moveSpeed': s.moveSpeed *= 1 + v; break;
+    case 'power': case 'armor': case 'maxHp': case 'maxEnergy': case 'hpRegen': case 'energyRegen': case 'critChance': case 'critDamage': case 'cdr': case 'healPower': case 'lifesteal': case 'resist': s[stat] += v; break;
+    default: break; // Attribute laufen über addAttributes
+  }
+}
+
+/** Effekte aus Talenten, legendären Gegenständen und Sets. Doppelt getragene Legendäre zählen nur mit dem höchsten Wert. */
+export function collectEffects(c: CharacterSave): EffectRef[] {
+  const out: EffectRef[] = [], items = Object.values(c.equipment), best = new Map<string, number>();
+  for (const id in c.talents) { const t = Talents.find(id), r = c.talents[id]!; if (t && r > 0) out.push(...t.effects(Math.min(r, t.maxRank))); }
+  for (const it of items) if (it?.legendary) best.set(it.legendary.id, Math.max(best.get(it.legendary.id) ?? 0, it.legendary.value));
+  for (const [id, value] of best) out.push({ id, value });
+  out.push(...setEffects(items)); return out;
+}
+const tierOf = (it?: ItemInstance) => Math.max(0, RARITIES.indexOf(it?.rarity ?? 'common'));
+
+/** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. */
 export function buildSetup(p: ProfileSave, c: CharacterSave): PlayerSetup {
-  const cls = Classes.get(c.classId), stats = structuredClone(cls.base), n = c.level - 1;
-  for (const k in cls.perLevel) (stats as any)[k] += (cls.perLevel as any)[k] * n;
-  stats.power *= 1 + c.attributes[cls.primary] * 0.01; stats.maxHp += c.attributes.vitality * 6;
-  const effects: EffectRef[] = []; for (const id in c.talents) { const t = Talents.find(id); if (t && c.talents[id]) effects.push(...t.effects(c.talents[id]!)); }
-  for (const it of Object.values(c.equipment)) if (it?.legendary) effects.push(it.legendary);
-  const w = c.equipment.weapon, tier = (r?: string) => Math.max(0, RARITIES.indexOf((r ?? 'common') as any));
-  return { name: c.name, classId: c.classId, level: c.level, weapon: w?.weapon ?? cls.weapons[0]!.type, stats, abilities: c.loadout.abilities, ultimate: c.loadout.ultimate, effects, potions: 3, special: c.loadout.special, look: { weapon: w?.weapon ?? cls.weapons[0]!.type, armorTier: tier(c.equipment.chest?.rarity), weaponTier: tier(w?.rarity), tint: c.tint } };
+  const cls = Classes.get(c.classId), s = structuredClone(cls.base), n = c.level - 1;
+  s.maxHp += (cls.perLevel.maxHp ?? 0) * n; s.maxEnergy += (cls.perLevel.maxEnergy ?? 0) * n; s.power += (cls.perLevel.power ?? 0) * n; s.armor += (cls.perLevel.armor ?? 0) * n;
+  const baseMove = s.moveSpeed;
+  for (const it of Object.values(c.equipment)) if (it) for (const [stat, v] of itemStats(it)) addItemStat(s, stat, v);
+  addAttributes(s, totalAttributes(c), c.classId);
+  for (const d of SANCTUARY) { const r = Math.min(p.hub.sanctuary[d.id] ?? 0, d.maxRank); if (r > 0) d.stats?.(s, r); }
+  s.maxHp = Math.round(s.maxHp); s.maxEnergy = Math.round(s.maxEnergy); s.critChance = clamp(s.critChance, 0, STAT_CAP.critChance); s.critDamage = Math.min(s.critDamage, STAT_CAP.critDamage);
+  s.attackSpeed = Math.min(s.attackSpeed, STAT_CAP.attackSpeed); s.moveSpeed = Math.min(s.moveSpeed, baseMove * STAT_CAP.moveSpeed); s.cdr = clamp(s.cdr, 0, STAT_CAP.cdr);
+  s.lifesteal = clamp(s.lifesteal, 0, STAT_CAP.lifesteal); s.resist = clamp(s.resist, 0, STAT_CAP.resist);
+  const w = c.equipment.weapon, weapon = w?.weapon ?? cls.weapons[0]!.type, special = c.loadout.special;
+  return {
+    name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
+    potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
+    look: { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint },
+    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, story: Object.keys(p.story.flags),
+  };
+}
+/** Werte wie im Lauf: Setup plus reine Zahlen-Effekte (Talente, Sets, Legendäre). */
+export function finalStats(setup: PlayerSetup): StatBlock {
+  const s = structuredClone(setup.stats), sum = new Map<string, number>(); for (const e of setup.effects) sum.set(e.id, (sum.get(e.id) ?? 0) + e.value);
+  for (const [id, v] of sum) Effects.find(id)?.stats?.(s, v); return s;
 }

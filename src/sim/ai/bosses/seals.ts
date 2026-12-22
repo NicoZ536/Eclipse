@@ -1,0 +1,25 @@
+/** Siegel: Kreise, die Helden gleichzeitig besetzen müssen. Allein bleibt die Ladung eines verlassenen Siegels erhalten. */
+import type { Actor } from '../../../contracts/sim';
+import type { World } from '../../World';
+import { dist } from '../../../core/math';
+import { clearOrder, giveOrder, type Order } from '../orders';
+import { aliveHeroes } from '../util';
+
+export interface SealState { ids: number[]; hold: number; until: number }
+const RADIUS = 1.9;
+/** Legt Siegel aus und schickt den Begleiter los. Zustand: actor.mem.seals */
+export function placeSeals(w: World, a: Actor, points: { x: number; z: number }[], hold: number, dur: number) {
+  const ids = points.map((p) => w.spawnZone({ look: 'seal', element: 'arcane', team: 'heroes', ownerId: a.id, x: p.x, z: p.z, shape: { k: 'circle', r: RADIUS }, arm: 0, life: dur, tags: ['seal'], progress: 0 }).id);
+  a.mem.seals = { ids, hold, until: w.state.time + dur } satisfies SealState; giveOrder(w, { kind: 'hold', points: points.map((p) => ({ x: p.x, z: p.z, r: RADIUS })), r: RADIUS, dur, by: a.id });
+}
+/** Lädt besetzte Siegel. 'done', sobald alle voll sind; 'none' ohne aktive Siegel. */
+export function tickSeals(w: World, a: Actor, dt: number): 'none' | 'open' | 'done' {
+  const s = a.mem.seals as SealState | undefined; if (!s) return 'none'; const heroes = aliveHeroes(w), alone = heroes.length < 2, order = w.mem.order as Order | undefined; let full = 0;
+  s.ids.forEach((id, i) => {
+    const z = w.state.zones.find((q) => q.id === id); if (!z) return; const was = z.progress ?? 0, held = heroes.some((h) => dist(h.x, h.z, z.x, z.z) <= RADIUS + 0.2);
+    z.progress = Math.max(0, Math.min(1, was + (held ? dt / s.hold : was >= 1 || alone ? 0 : -dt / (s.hold * 2)))); if (z.progress >= 1) full++;
+    if (was < 1 && z.progress >= 1) w.emit({ type: 'fx', fx: 'seal_complete', x: z.x, z: z.z, r: RADIUS, element: 'arcane' }); if (order?.kind === 'hold' && alone && order.points[i]) order.points[i]!.done = z.progress >= 1;
+  });
+  if (full < s.ids.length || !s.ids.length) return 'open'; removeSeals(w, a); return 'done';
+}
+export function removeSeals(w: World, a: Actor) { const s = a.mem.seals as SealState | undefined; if (!s) return; w.state.zones = w.state.zones.filter((z) => !s.ids.includes(z.id)); a.mem.seals = undefined; clearOrder(w); }

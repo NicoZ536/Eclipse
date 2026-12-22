@@ -29,6 +29,7 @@ export interface AppApi {
   readonly screen: ScreenId; readonly profile: ProfileSave; readonly character: CharacterSave | null;
   readonly session: GameSession | null; readonly lobby: LobbyState; readonly summary: RunSummary | null; readonly settings: SettingsSave;
   readonly paused: boolean;
+  /** Einladungscode aus dem aufgerufenen Link; joinCoop() löscht ihn */ readonly invite: string | null;
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
   /** Betritt die Heimatbasis mit dem aktiven Charakter (solo oder als Host) */ enterHub(): void;
@@ -72,6 +73,10 @@ export interface InputApi {
   /** UI-Aktionen (Inventar, Karte, Menü …) */ onAction(fn: (a: 'inventory' | 'character' | 'map' | 'menu') => void): void;
   /** Spielsteuerung sperren, solange ein Menü offen ist */ setEnabled(v: boolean): void;
   applySettings(s: SettingsSave): void;
+  /** zuletzt benutztes Eingabegerät */ readonly device?: 'mouse' | 'touch' | 'gamepad';
+  /** aktuelles Ziel des Zielsystems, 0 = keines */ readonly targetId?: number; /** Ziel vom Spieler festgelegt */ readonly targetLocked?: boolean;
+  /** laufendes Zielen mit einer Fähigkeit (Touch-Ziehen), für die Zielanzeige */ readonly aiming?: { ability: string; x: number; z: number; cancel: boolean } | null;
+  /** nächste Taste für die freie Belegung abfangen; null = abgebrochen */ captureKey?(fn: (code: string | null) => void): void;
 }
 /** Audio reagiert ausschließlich auf Ereignisse und Zustand. */
 export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSession): void; update(session: GameSession | null, screen: ScreenId, dt: number): void; ui(sound: 'click' | 'hover' | 'open' | 'close' | 'equip' | 'error' | 'success' | 'levelup'): void; applySettings(s: SettingsSave): void }

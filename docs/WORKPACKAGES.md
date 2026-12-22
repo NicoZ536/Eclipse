@@ -10,7 +10,7 @@ Integrationszweig: `claude/kind-ptolemy-tos089` (Lead-Session `session_01Dd6Novd
 5. Sichtbares wird angesehen: `node e2e/shot.mjs` macht Screenshots im echten Browser (Optionen im Dateikopf). Bilder mit Read öffnen, ehrlich bewerten, nachbessern. SwiftShader ist langsam: Bildraten dort sagen nichts über echte Geräte; Drawcalls und Dreiecke schon.
 6. Keine Platzhalter, keine toten Knöpfe, keine TODOs in Fertigem. Was nicht geht, im Bericht klar benennen.
 7. Code lesbar halten, Dateien möglichst unter 500 Zeilen, keine neuen Laufzeitabhängigkeiten ohne Rückfrage beim Lead. Texte im Spiel: Deutsch, knapp, stimmungsvoll. Eigene Namen und Ideen, nichts aus fremden Spielen.
-8. Keine Subagenten-Schwärme; ihr seid selbst einer von mehreren parallelen Arbeitern. Keine Modellbezeichnung in Commits oder Dateien.
+8. Der Auftraggeber wünscht Ultracode-Arbeitsweise: gründlich arbeiten, innerhalb des Pakets parallele Agenten/Workflows für unabhängige Teile und für unabhängige Gegenprüfung einsetzen, wo das die Qualität hebt. Jede Datei hat dabei genau einen Bearbeiter; ihr prüft Ergebnisse selbst. Keine Modellbezeichnung in Commits oder Dateien.
 9. Meldung an den Lead per `send_message` genau dann: (a) erster nutzbarer Meilenstein gepusht, (b) Paket fertig, (c) blockiert. Kurz: Zweig, was funktioniert, wie geprüft, was offen ist.
 10. Leistungsziel iPhone: ≤ 150 Drawcalls, ≤ 250 000 Dreiecke im Bild (Mittel), Simulation mit 40 Akteuren < 3 ms je Tick auf dem Entwicklungsrechner, keine Allokationsflut pro Bild.
 
