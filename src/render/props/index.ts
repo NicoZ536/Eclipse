@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Theme } from '../environment/theme';
 import { Geo } from '../geo/Geo';
+import { shadowProxy } from '../geo/simplify';
 import { hashString } from '../../core/rng';
 import { Kit, PropDefs, type PropDef } from './kit';
 import './nature';
@@ -20,4 +21,7 @@ export function propGeometry(kind: string, variant: number, t: Theme): THREE.Buf
   if (!g) { const geo = new Geo(hashString(kind) % 997), kit = new Kit(geo, t, hashString(kind) + v * 101, v); d.build(kit, v); g = geo.build(); cache.set(key, g); }
   return g;
 }
+const proxies = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** grobes Schattenmodell zu einer Requisite */
+export function propShadow(g: THREE.BufferGeometry): THREE.BufferGeometry { let s = proxies.get(g); if (!s) proxies.set(g, (s = shadowProxy(g))); return s; }
 export function clearPropCache(keep: string[] = []) { for (const [k, g] of cache) if (!keep.some((r) => k.startsWith(r + '/'))) { g.dispose(); cache.delete(k); } }
