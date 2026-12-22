@@ -12,7 +12,7 @@ export class MenuButtons implements HudPart {
   constructor(private ui: Ui) {
     for (const [id, glyph, name] of BUTTONS) {
       const b = h('b.badge'), k = h('kbd'); this.badge.set(id, b); this.keys.set(id, k);
-      this.el.append(h('button.hud-btn', { type: 'button', title: name, 'aria-label': name, onclick: () => { ui.click(); ui.open(id === 'menu' ? 'pause' : id); } }, icon(glyph), b, k));
+      this.el.append(h('button.hud-btn', { type: 'button', 'data-id': id, title: name, 'aria-label': name, onclick: () => { ui.click(); ui.open(id === 'menu' ? 'pause' : id); } }, icon(glyph), b, k));
     }
     this.refresh();
   }
@@ -25,11 +25,11 @@ export class MenuButtons implements HudPart {
 
 /** Auftrag des Laufs mit Richtung und Entfernung. */
 export class Objective implements HudPart {
-  readonly el: HTMLElement; private text = h('span.ob-t'); private far = h('span.ob-d.tnum'); private ptr = h('span.ob-p', { html: pointer() }); private way = h('span.ob-w', this.ptr, this.far); private last = '';
+  readonly el: HTMLElement; private text = h('span.ob-t'); private far = h('span.ob-d.tnum'); private ptr = h('span.ob-p', { html: pointer() }); private way = h('span.ob-w', this.ptr, this.far); private last = ''; private calm = 0;
   constructor(private ui: Ui) { this.el = h('div.objective', { role: 'status' }, this.text, this.way); }
   frame(f: HudFrame) { const g = f.s.state.run.goal; if (!g) return; const v = toView(g.x - f.me.x, g.z - f.me.z, this.ui.render.yaw); setStyle(this.ptr, 'transform', `rotate(${Math.round((Math.atan2(v.y, v.x) * 180) / Math.PI / 3) * 3}deg)`); }
   slow(f: HudFrame) {
     const r = f.s.state.run, d = r.goal ? Math.hypot(r.goal.x - f.me.x, r.goal.z - f.me.z) : 0; setText(this.text, r.objective); setStyle(this.way, 'display', r.goal && d > 3 ? '' : 'none'); setText(this.far, metres(d)); setClass(this.el, 'none', !r.objective);
-    if (r.objective !== this.last) { if (this.last) this.el.animate([{ color: '#ffb45e' }, { color: '#ffb45e', offset: 0.6 }, {}], { duration: 2200 }); this.last = r.objective; }
+    if (r.objective !== this.last) { if (this.last) { this.el.classList.add('fresh'); this.calm = f.now + 2.4; } this.last = r.objective; } else if (this.calm && f.now > this.calm) { this.calm = 0; this.el.classList.remove('fresh'); }
   }
 }

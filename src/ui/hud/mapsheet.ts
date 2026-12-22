@@ -13,7 +13,7 @@ export interface MapView { /** Blattmitte */ u: number; v: number; /** Pixel je 
 export interface Bounds { u0: number; v0: number; u1: number; v1: number }
 interface Stamp { id: SymbolId; u: number; v: number; s: number }
 
-const INK = '#1b1a2a', RIM = 13;
+const INK = '#160f24', RIM = 13;
 /** Lavierung je Boden bzw. Umgebung: Rot, Grün, Blau, Deckkraft */
 const WASH: Record<number, [number, number, number, number]> = {
   [GROUND.grass]: [126, 142, 84, 0.42], [GROUND.path]: [190, 150, 84, 0.42], [GROUND.stone]: [138, 134, 130, 0.4], [GROUND.dirt]: [166, 130, 80, 0.42], [GROUND.shallow]: [84, 140, 166, 0.55], [GROUND.ash]: [112, 104, 100, 0.45],
@@ -114,8 +114,8 @@ export class MapSheet {
     const k = view.k * px, W = view.w * px, H = view.h * px, hw = view.w / view.k / 2 + 4, hh = view.h / view.k / 2 + 6; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.setTransform(k, 0, 0, k, W / 2 - view.u * k, H / 2 - view.v * k); g.lineCap = g.lineJoin = 'round';
     // Bei kleinem Maßstab etwas kräftiger stechen, damit die Linien nicht verschwinden
     const b = Math.max(1, 5.2 / view.k), line = (p: Path2D, w: number, color = INK) => { g.strokeStyle = color; g.lineWidth = w * b; g.stroke(p); };
-    this.worldImage(g, this.wash); line(this.marks, 0.13, '#4a4335'); line(this.hot, 0.17, '#a8431c');
-    line(this.rim.hatch, 0.13); line(this.rim.brick, 0.17); line(this.rim.void, 0.2, '#2a2348'); line(this.rim.water, 0.13, '#2c566e'); line(this.rim.lava, 0.18, '#a8391a'); line(this.coast, 0.2); line(this.shade, 0.42);
+    this.worldImage(g, this.wash); line(this.marks, 0.13, '#4d4232'); line(this.hot, 0.17, '#8a3a14');
+    line(this.rim.hatch, 0.13); line(this.rim.brick, 0.17); line(this.rim.void, 0.2, '#2a1f42'); line(this.rim.water, 0.13, '#2b4a5c'); line(this.rim.lava, 0.18, '#8a3a14'); line(this.coast, 0.2); line(this.shade, 0.42);
     for (const s of this.stamps) if (Math.abs(s.u - view.u) < hw && s.v - view.v < hh + 3 && view.v - s.v < hh) drawSymbol(g, SYMBOLS[s.id], s.u, s.v, s.s, b);
     g.globalCompositeOperation = 'destination-in'; this.worldImage(g, this.mask()); g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0);
   }

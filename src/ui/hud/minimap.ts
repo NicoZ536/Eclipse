@@ -9,7 +9,8 @@ import { toView } from './logic';
 import { compass, compassNeedle } from './svg';
 
 const PX = 4, RANGE = 25, TWO = Math.PI * 2;
-const INK = { land: '#262b45', line: '#d8ccb0', hatch: '#8a8371', foe: '#ff6276', elite: '#ffb45e', ally: '#8fb8ff', me: '#fff6e2', goal: '#ffb45e', thing: '#efe3c9', portal: '#b08cff' };
+/** Rollen: Gold = selbst, Türkis = Partner, Rosé = Gegner, Knochen = Orte und Auftrag */
+const INK = { land: '#3a3150', line: '#c9b68e', hatch: '#7d7160', foe: '#dd7a74', me: '#ffd58a', ally: '#44e6cf', goal: '#fff6e2', thing: '#c0b5a2', portal: '#b79aff', edge: '#0b0a10' };
 
 /** Grundkarte in Weltausrichtung, einmal je Karte gezeichnet. */
 function drawBase(m: LevelMap): HTMLCanvasElement {
@@ -30,14 +31,14 @@ export function fogMask(f: Fog, into?: HTMLCanvasElement): HTMLCanvasElement {
 
 export class Minimap implements HudPart {
   readonly el: HTMLElement; private cv = h<HTMLCanvasElement>('canvas'); private needle: HTMLElement; private base: HTMLCanvasElement | null = null; private shown = document.createElement('canvas'); private mask: HTMLCanvasElement | null = null;
-  private map: LevelMap | null = null; private version = -1; private size = 0; private pings: { x: number; z: number; t: number }[] = [];
+  private map: LevelMap | null = null; private version = -1; private size = 0; private pings: { x: number; z: number; t: number; c: string }[] = [];
   constructor(ui: Ui) {
     this.needle = h('span.mm-n', { html: compassNeedle() });
     this.el = h('button.minimap', { type: 'button', 'aria-label': 'Karte öffnen', onclick: () => ui.open('map') }, this.cv, h('span.mm-ring', { html: compass() }), this.needle); this.yaw = () => ui.render.yaw;
   }
   private yaw: () => number;
   refresh() { this.size = 0; }
-  event(e: SimEvent, f: HudFrame) { if (e.type === 'ping') this.pings.push({ x: e.x, z: e.z, t: f.now }); }
+  event(e: SimEvent, f: HudFrame) { if (e.type === 'ping') this.pings.push({ x: e.x, z: e.z, t: f.now, c: e.playerId === f.me.id ? INK.me : INK.ally }); }
   private prepare(f: HudFrame) {
     const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; }
     fog.sync(f.s.state.run.discovered); fog.walk(f.me.x, f.me.z); if (fog.version === this.version) return; this.version = fog.version; this.mask = fogMask(fog, this.mask ?? undefined);
@@ -54,11 +55,12 @@ export class Minimap implements HudPart {
     const at = (x: number, z: number, edge = false) => { const v = toView(x - me.x, z - me.z, yaw), px = v.x * k, py = v.y * k, d = Math.hypot(px, py), lim = R * (edge ? 0.8 : 0.9); if (d > lim && !edge) return null; const q = d > lim ? lim / d : 1; return { x: R + px * q, y: R + py * q, out: q < 1, a: Math.atan2(py, px) }; };
     const fog = fogOf(m);
     for (const i of f.s.state.interactables) { if (i.state === 2 || !i.prompt || i.kind === 'breakable' || i.kind === 'secret_wall' || !fog.seen(i.x, i.z)) continue; const p = at(i.x, i.z); if (p) diamond(g, p.x, p.y, (i.kind === 'exit_portal' ? 5.5 : i.kind === 'building' ? 4.4 : 3.4) * u, i.kind === 'exit_portal' || i.data.building === 'portal' ? INK.portal : INK.thing); }
-    for (const a of f.s.state.actors) if (a.team === 'foes' && !a.dead && a.id !== f.boss?.id && !a.statuses.some((x) => x.id === 'invisible') && fog.seen(a.x, a.z)) { const p = at(a.x, a.z); if (p) { if (a.elite.length) diamond(g, p.x, p.y, 5 * u, INK.elite); else dot(g, p.x, p.y, 2.7 * u, INK.foe); } }
+    for (const a of f.s.state.actors) if (a.team === 'foes' && !a.dead && a.id !== f.boss?.id && !a.statuses.some((x) => x.id === 'invisible') && fog.seen(a.x, a.z)) { const p = at(a.x, a.z); if (p) { if (a.elite.length) diamond(g, p.x, p.y, 5.4 * u, INK.foe); else dot(g, p.x, p.y, 2.7 * u, INK.foe); } }
     const goal = f.s.state.run.goal; if (goal) { const p = at(goal.x, goal.z, true)!; if (p.out) arrow(g, p.x, p.y, p.a, 9.5 * u, INK.goal); else star(g, p.x, p.y, 8 * u, INK.goal); }
+    for (const z of f.seals) { const p = at(z.x, z.z, true)!; g.beginPath(); g.arc(p.x, p.y, 4.6 * u, 0, TWO); g.lineWidth = 3.4 * u; g.strokeStyle = INK.edge; g.stroke(); g.lineWidth = 1.8 * u; g.strokeStyle = INK.ally; g.stroke(); }
     if (f.boss && !f.boss.dead) { const p = at(f.boss.x, f.boss.z, true)!; star(g, p.x, p.y, 7.5 * u, INK.foe); }
-    if (f.partner && !f.partner.dead) this.hero(g, f.partner, at(f.partner.x, f.partner.z, true)!, yaw, u * 0.88, f.partner.downed ? INK.foe : INK.ally);
-    this.pings = this.pings.filter((p) => f.now - p.t < 6); for (const q of this.pings) { const p = at(q.x, q.z, true)!, t = ((f.now - q.t) * 1.2) % 1; g.strokeStyle = INK.me; g.globalAlpha = 1 - t; g.lineWidth = 1.6 * u; g.beginPath(); g.arc(p.x, p.y, (3 + t * 9) * u, 0, TWO); g.stroke(); g.globalAlpha = 1; }
+    if (f.partner && !f.partner.dead) this.hero(g, f.partner, at(f.partner.x, f.partner.z, true)!, yaw, u * 0.88, INK.ally);
+    this.pings = this.pings.filter((p) => f.now - p.t < 6); for (const q of this.pings) { const p = at(q.x, q.z, true)!, t = ((f.now - q.t) * 1.2) % 1; g.strokeStyle = q.c; g.globalAlpha = 1 - t; g.lineWidth = 1.6 * u; g.beginPath(); g.arc(p.x, p.y, (3 + t * 9) * u, 0, TWO); g.stroke(); g.globalAlpha = 1; }
     this.hero(g, me, { x: R, y: R }, yaw, u, INK.me); g.restore();
     // Nordnadel: Welt-Nord (−Z) in Bildrichtung
     const n = toView(0, -1, yaw); setStyle(this.needle, 'transform', `rotate(${((Math.atan2(n.x, -n.y) * 180) / Math.PI).toFixed(0)}deg)`);
@@ -68,7 +70,7 @@ export class Minimap implements HudPart {
   }
 }
 type G = CanvasRenderingContext2D;
-const ink = (g: G, color: string, u: number) => { g.lineWidth = 1.6 * u; g.strokeStyle = '#0b0d1c'; g.lineJoin = 'round'; g.stroke(); g.fillStyle = color; g.fill(); };
+const ink = (g: G, color: string, u: number) => { g.lineWidth = 1.6 * u; g.strokeStyle = INK.edge; g.lineJoin = 'round'; g.stroke(); g.fillStyle = color; g.fill(); };
 const dot = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); g.arc(x, y, r, 0, TWO); ink(g, c, r / 2.7); };
 const diamond = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); ink(g, c, r / 4); };
 const star = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TWO, q = i % 2 ? r * 0.38 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.closePath(); ink(g, c, r / 6); };

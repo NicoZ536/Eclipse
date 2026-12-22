@@ -6,9 +6,9 @@ import { Rng } from '../src/core/rng';
 import { generateItem } from '../src/data/items';
 import { itemScore, salvageValue, sellValue } from '../src/meta/actions';
 import { newCharacter } from '../src/meta/profile';
-import { Specs, Talents } from '../src/sim/registry';
+import { Abilities, Classes, Specs, Talents } from '../src/sim/registry';
 import { activeFilters, arrange, defaultFilter, isValuable, pickUpTo, yieldOf } from '../src/ui/panels/hero/bag';
-import { comboOf, hitPercent, placeOf, sortGoals, specTrees, spentIn, tagWords, treeLinks } from '../src/ui/panels/hero/tree';
+import { castCost, comboOf, detour, effectSums, hitPercent, placeOf, sortGoals, specTrees, spentIn, tagWords, treeLinks } from '../src/ui/panels/hero/tree';
 
 const rng = new Rng(4), make = (o: Partial<Parameters<typeof generateItem>[1]>, patch: Partial<ItemInstance> = {}): ItemInstance => Object.assign(generateItem(rng, { itemLevel: 8, classId: 'guardian', ...o }), { isNew: false }, patch);
 
@@ -47,6 +47,13 @@ describe('Talentbaum', () => {
     const c = newCharacter('Nyx', 'shade'); expect(treeLinks(c, tree).every((l) => l.state === 'dark')).toBe(true); c.talents = { ui_a: 2, ui_b: 1 };
     expect(Object.fromEntries(treeLinks(c, tree).map((l) => [l.to.id, l.state]))).toEqual({ ui_b: 'lit', ui_c: 'open' }); expect(spentIn(c, tree)).toBe(3); expect(spentIn(c, tree, 1)).toBe(2);
   });
+  it('führt Verbindungen um Talente herum, die im Weg liegen', () => {
+    const a = t('a', 's', 0, 0), b = t('b', 's', 3, 0), all = (...x: TalentDef[]) => [a, b, ...x]; expect(detour({ from: a, to: b }, all(t('n', 's', 1, 1)))).toBe(0);
+    expect(detour({ from: a, to: b }, all(t('n', 's', 1, 0)))).toBeGreaterThan(0); expect(detour({ from: t('x', 's', 0, 2), to: t('y', 's', 2, 2) }, [t('n', 's', 1, 2)])).toBeLessThan(0); expect(detour({ from: t('x', 's', 0, 2), to: t('y', 's', 4, 1) }, [t('n', 's', 1, 2)])).toBeLessThan(0);
+  });
+  it('zeigt jede echte Klasse mit drei vollständigen Bäumen', () => {
+    for (const c of ['guardian', 'arcanist', 'soulcaller'] as const) { const l = specTrees(c); expect(l).toHaveLength(3); for (const s of l) { expect(s.talents).toHaveLength(10); expect(new Set(s.talents.map((x) => `${x.row}/${x.col}`)).size).toBe(10); } }
+  });
   it('legt Felder hochkant und quer', () => { expect(placeOf({ row: 0, col: 2 }, 5, false)).toEqual({ x: 2.5 / 3, y: 0.1 }); expect(placeOf({ row: 0, col: 2 }, 5, true)).toEqual({ x: 0.1, y: 2.5 / 3 }); });
 });
 
@@ -55,6 +62,11 @@ describe('Fähigkeiten und Ziele', () => {
     const d = { a: { id: 'a', next: 'b', hits: [{ damage: 1 }] }, b: { id: 'b', next: 'a', hits: [{ damage: 0.5 }, { damage: 0.7 }] } } as unknown as Record<string, AbilityDef>;
     expect(comboOf('a', (id) => d[id]).map((x) => x.id)).toEqual(['a', 'b']); expect(comboOf('fehlt', (id) => d[id])).toEqual([]); expect(hitPercent(d.b!)).toBe(120);
   });
+  it('rechnet Abklingzeit und Energie mit Talenten', () => {
+    const d = { id: 'frost_nova', cooldown: 10, energy: 30 }, sum = effectSums([{ id: 'cd_frost_nova', value: 8 }, { id: 'cd_frost_nova', value: 8 }, { id: 'en_frost_nova', value: 10 }]);
+    expect(castCost(d, 0.1, sum).cooldown).toBeCloseTo(10 * 0.9 * 0.84); expect(castCost(d, 0.1, sum).energy).toBe(27); expect(castCost(d, 0.9, new Map())).toEqual({ cooldown: 5, energy: 30 });
+  });
+  it('kennt zu jedem Schlagwort der Heldenfähigkeiten ein Wort', () => { for (const c of Classes.all()) for (const id of [...c.abilities, ...c.ultimates].map((x) => x.id)) for (const tag of Abilities.get(id).tags) expect(tagWords([tag]), `${id}: ${tag}`).toHaveLength(1); });
   it('übersetzt Schlagworte ohne Doppel und verschweigt Kennungen', () => expect(tagWords(['aoe', 'frost', 'ice', 'interner_haken'])).toEqual(['Fläche', 'Frost']));
   it('stellt weit Fortgeschrittenes nach oben, Erreichtes ans Ende', () => { const g = (progress: number, done = false) => ({ progress, target: 10, done }); expect(sortGoals([g(10, true), g(1), g(8)]).map((x) => x.progress)).toEqual([8, 1, 10]); });
 });

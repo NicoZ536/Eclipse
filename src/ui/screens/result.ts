@@ -13,8 +13,9 @@ import { engraved, icon } from '../icons/icon';
 import { itemTip } from '../panels/itemview';
 import { eclipseEmblem } from './title';
 
-/** Freischaltungen ohne das, was der Bildschirm bereits groß zeigt (Stufe, Ziele, zerlegte Funde). */
-export const unlockLines = (r: Pick<RunSummary, 'unlocked' | 'levelsGained' | 'goals' | 'autoSalvaged'>) => r.unlocked.filter((t) => !(r.levelsGained && /^(Level|Stufe) \d+ erreicht/.test(t)) && !(r.goals?.length && t.startsWith('Ziel erreicht:')) && !(r.autoSalvaged && t.startsWith('Gepäck voll')));
+/** Freischaltungen ohne das, was der Bildschirm bereits groß zeigt (Level, Ziele, zerlegte Funde). */
+export const unlockLines = (r: Pick<RunSummary, 'unlocked' | 'levelsGained' | 'goals' | 'autoSalvaged'>) => r.unlocked.filter((t) => !(r.levelsGained && /^Level \d+ erreicht/.test(t)) && !(r.goals?.length && t.startsWith('Ziel erreicht:')) && !(r.autoSalvaged && t.startsWith('Gepäck voll')));
+const newsSign = (t: string) => (/^Neue Region/.test(t) ? 'map' : /^Neue Schwierigkeit/.test(t) ? 'skull' : /^Im Archiv/.test(t) ? 'archive' : /^Erster Sieg/.test(t) ? 'crown' : /^Nachglut/.test(t) ? 'fire' : 'unlock');
 /** Zählt weich auf den Endwert; t = 0..1. */
 export const countUp = (to: number, t: number) => (t >= 1 ? to : Math.floor(to * (1 - (1 - Math.max(0, t)) ** 3)));
 
@@ -34,20 +35,20 @@ export function resultScreen(ui: Ui): View {
   const supply = (k: ResourceId) => { const v = counted(r.kept[k] ?? 0); return later(h('li', { class: 'res-' + k }, icon(k), v.b, h('span', RESOURCE_NAME[k], r.lost[k] ? h('small.bad', `${num(r.lost[k]!)} verloren`) : null)), v.count); };
   const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': it.name }, icon(itemIcon(it))); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
   const facts = h('div.result-facts', fact('Zeit', r.time, clock), fact('Besiegt', r.kills), fact('Schaden', r.damage), r.secrets ? fact('Geheimnisse', r.secrets) : null, fact('Erfahrung', r.xpGained, (v) => '+' + num(v)));
-  const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Stufe ${c.level} erreicht, ${r.levelsGained} Aufstiege` : r.levelsGained ? `Stufe ${c.level} erreicht` : `Stufe ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)}`)] : null)) : null;
+  const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${r.levelsGained} Aufstiege` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null)) : null;
 
   /** Gast: wartet auf die nächste Welt des Gastgebers */ let waiting = false;
   const home = btn(ui, 'Ans Feuer zurück', () => { if (performance.now() - born < TAP_GUARD) return; finish(); if (guest()) wait(true); app.returnToHub(); }, { tone: 'primary', icon: 'campfire' });
   const wait = (on: boolean) => { waiting = on; home.disabled = on; home.lastElementChild!.textContent = on ? 'Warte auf den Gastgeber …' : 'Ans Feuer zurück'; };
   el.classList.add(r.victory ? 'won' : 'lost');
-  el.append(h('div.result-box',
+  el.append(h('div.result-box.slab',
     h('header.result-head', eclipseEmblem(), h('h1', r.victory ? 'Die Finsternis weicht' : 'Die Finsternis nahm dich'), h('p.dim', `${Regions.find(r.regionId)?.name ?? ''} · ${DIFFICULTY_NAME[r.difficulty]}`)),
     h('div.result-body.scroll', facts, level,
+      lines.length || goals.length ? h('section.result-news', h('h3', 'Erreicht'), h('ul', lines.map((t) => later(h('li', engraved(newsSign(t)), h('div', h('b', t))))),
+        goals.map((g) => later(h('li', engraved(g.icon), h('div', h('b', g.name), h('small', g.desc), ' ', h('small.prize', costText(g.reward)))))))) : null,
       h('div.result-cols',
         h('section', h('h3', r.victory ? 'Heimgebracht' : 'Gerettet'), resources.length ? h('ul.res-list', resources.map(supply)) : h('p.dim', 'Nichts als Asche an den Händen.')),
-        h('section', h('h3', r.itemsKept.length ? `Funde (${r.itemsKept.length})` : 'Funde'), r.itemsKept.length ? h('div.slot-grid', r.itemsKept.map(find)) : h('p.dim', 'Keine Ausrüstung gefunden.'), r.itemsLost ? later(h('p.bad', `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} in der Finsternis zurück.`)) : null, r.autoSalvaged ? later(h('p.dim', `Gepäck voll: ${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund wurde' : 'Funde wurden'} zerlegt.`)) : null)),
-      lines.length || goals.length ? h('section.result-news', h('h3', 'Erreicht'), h('ul', lines.map((t) => later(h('li', engraved(/Region/.test(t) ? 'map' : /Schwierigkeit/.test(t) ? 'skull' : /Archiv/.test(t) ? 'archive' : 'unlock'), h('div', h('b', t))))),
-        goals.map((g) => later(h('li', engraved(g.icon), h('div', h('b', g.name), h('small', g.desc)), h('small.gold', costText(g.reward))))))) : null),
+        h('section', h('h3', r.itemsKept.length ? `Funde (${r.itemsKept.length})` : 'Funde'), r.itemsKept.length ? h('div.slot-grid', r.itemsKept.map(find)) : h('p.dim', 'Keine Ausrüstung gefunden.'), r.itemsLost ? later(h('p.bad', `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} in der Finsternis zurück.`)) : null, r.autoSalvaged ? later(h('p.dim', `Gepäck voll: ${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund wurde' : 'Funde wurden'} zerlegt.`)) : null))),
     h('footer.actions', home)));
 
   const show = (s: Stage) => { s.el.classList.add('shown'); };

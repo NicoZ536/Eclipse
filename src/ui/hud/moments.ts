@@ -50,7 +50,7 @@ export class BossIntro implements HudPart {
 
 export class LevelUp implements HudPart {
   readonly el: HTMLElement; private n = h('b'); private t = 0; private level: number;
-  constructor(private ui: Ui, private xp: XpTally) { this.level = xp.now().level; this.el = h('div.levelup', h('span.lu-rays', { html: sunburst() }), h('div.lu-n', this.n), h('div.lu-text', h('h3', 'Stufe erreicht'), h('p', 'Am Feuer warten neue Punkte auf dich'))); }
+  constructor(private ui: Ui, private xp: XpTally) { this.level = xp.now().level; this.el = h('div.levelup', h('span.lu-rays', { html: sunburst() }), h('div.lu-n', this.n), h('div.lu-text', h('h3', 'Level erreicht'), h('p', 'Am Feuer warten neue Punkte auf dich'))); }
   slow() { const l = this.xp.now().level; if (l > this.level) { setText(this.n, String(l)); setClass(this.el, 'on', false); requestAnimationFrame(() => setClass(this.el, 'on', true)); this.t = 3.6; this.ui.audio.ui('levelup'); } this.level = l; }
   frame(f: HudFrame) { if (this.t > 0 && (this.t -= f.dt) <= 0) setClass(this.el, 'on', false); }
 }
@@ -58,7 +58,7 @@ export class LevelUp implements HudPart {
 /** Eigener Held: Schraffur am Bildrand bei wenig Leben, Ring mit Restzeit am Boden, Schleier am Ende des Laufs. */
 export class Fate implements HudPart {
   readonly el: HTMLElement; private edge = h('div.peril'); private hurt = h('div.peril.struck'); private down: HTMLElement; private ring = h('span.dn-ring', { html: progressRing() }); private sec = h('b.tnum'); private who = h('p'); private end = h('div.finale'); private ended = false; private pulse = 0;
-  constructor(private ui: Ui) { this.down = h('div.downed', h('div.dn-dial', this.ring, icon('heart'), this.sec), h('h2', 'Am Boden'), this.who); this.el = h('div.fate', this.edge, this.hurt, this.down, this.end); }
+  constructor(private ui: Ui) { this.down = h('div.downed', h('div.dn-dial', this.ring, icon('heart'), this.sec), h('h2', 'Am Boden'), this.who); this.el = h('div.hud-fate', this.edge, this.hurt, this.down, this.end); }
   frame(f: HudFrame) {
     const a = f.me, hp = a.hp / a.stats.maxHp, low = a.downed || a.dead ? 0.85 : Math.max(0, 1 - hp / 0.35); this.pulse += f.dt * (3 + low * 3);
     setStyle(this.edge, 'opacity', low > 0 ? (0.35 + low * 0.5 + (this.ui.app.settings.reducedMotion ? 0 : Math.sin(this.pulse) * 0.1)).toFixed(2) : '0');
@@ -72,6 +72,6 @@ export class Fate implements HudPart {
   }
   finish(victory: boolean, f: HudFrame) {
     if (this.ended) return; this.ended = true; const region = Regions.find(f.s.state.run.regionId)?.name ?? '';
-    this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-rays', { html: sunburst(72) }), h('h2', victory ? 'Die Finsternis weicht' : 'Die Glut verlischt'), h('div.zone-rule', h('i')), h('p', victory ? `${region}, befreit für eine Nacht` : 'Doch etwas trägt euch zurück ans Feuer'));
+    this.end.className = `finale on ${victory ? 'won' : 'lost'}`; this.end.replaceChildren(h('span.fin-sun', { html: sunburst(72) }), h('h2', victory ? 'Die Finsternis weicht' : 'Die Glut verlischt'), h('div.zone-rule', h('i')), h('p', victory ? `${region}, befreit für eine Nacht` : 'Doch etwas trägt euch zurück ans Feuer'));
   }
 }

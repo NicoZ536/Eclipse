@@ -77,7 +77,8 @@ export function nextLock(q: TargetQuery, visited: ReadonlySet<number>): Actor | 
 }
 
 type AimDef = Pick<AbilityDef, 'range' | 'aim' | 'tags'>;
-export const isHeal = (d: AimDef) => d.tags.includes('heal');
+/** Gilt Verbündeten: Heilung am Ziel sowie Schutzflächen, die jemand unter sich braucht (Banner, Brunnen). Was am Helden wirkt, folgt weiter dem Gegner. */
+export const isSupport = (d: AimDef) => (d.aim === 'target' && d.tags.includes('heal')) || (d.aim === 'point' && (d.tags.includes('heal') || d.tags.includes('protect')));
 const AHEAD = 6;
 /** Zielpunkt ohne Gegner: in Bewegungs- bzw. Blickrichtung. */
 export function aimAhead(me: Pick<Actor, 'x' | 'z' | 'facing'>, dirX: number, dirZ: number, far = AHEAD): AimPoint {
@@ -89,9 +90,15 @@ export function woundedAlly(actors: readonly Actor[], me: Actor, range: number):
   for (const a of actors) { if (a.team !== me.team || a.kind === 'summon' || a.dead || a.downed || a === me) continue; const hp = a.hp / Math.max(1, a.stats.maxHp); if (hp < bh - 0.02 && reach(a, me.x, me.z) <= range) { bh = hp; best = a; } }
   return best;
 }
+/** Verbündeter, auf den der Daumen zeigt; niemand in der Richtung = man selbst. */
+function allyTowards(actors: readonly Actor[], me: Actor, dx: number, dz: number, range: number): Actor | null {
+  let best: Actor | null = null, bc = Math.cos(0.7);
+  for (const a of actors) { if (a.team !== me.team || a.kind === 'summon' || a.dead || a.downed || a.id === me.id || reach(a, me.x, me.z) > range) continue; const x = a.x - me.x, z = a.z - me.z, c = (x * dx + z * dz) / (Math.hypot(x, z) || 1); if (c > bc) { bc = c; best = a; } }
+  return best;
+}
 /** Autoziel einer Fähigkeit: Reichweite und Zielart der Definition bestimmen, wer getroffen werden soll. */
 export function autoAim(def: AimDef | undefined, me: Actor, target: Actor | null, locked: boolean, q: TargetQuery): AimPoint {
-  if (def && isHeal(def) && def.aim !== 'direction') { const a = woundedAlly(q.actors, me, def.range); return { x: a.x, z: a.z, targetId: a.id }; }
+  if (def && isSupport(def)) { const a = woundedAlly(q.actors, me, def.range); return { x: a.x, z: a.z, targetId: a.id }; }
   const range = def ? Math.max(def.range, 2.5) + 1 : TARGET_RANGE;
   if (target && !locked && def && def.aim !== 'self' && reach(target, me.x, me.z) > range) target = pickTarget({ ...q, range, current: 0 }) ?? target;
   if (target) return { x: target.x, z: target.z, targetId: target.id };
@@ -100,6 +107,7 @@ export function autoAim(def: AimDef | undefined, me: Actor, target: Actor | null
 /** Von Hand gezielt: Richtung (Einheitsvektor, Welt) und Auslenkung 0..1. */
 export function dragAim(def: AimDef | undefined, me: Actor, dx: number, dz: number, k: number, q: TargetQuery): AimPoint {
   const range = def?.range ?? 8;
+  if (def?.aim === 'target' && isSupport(def)) { const t = allyTowards(q.actors, me, dx, dz, range); return t ? { x: t.x, z: t.z, targetId: t.id } : { x: me.x, z: me.z, targetId: me.id }; }
   if (def?.aim === 'target') { const t = pickTarget({ ...q, mode: 'facing', dirX: dx, dirZ: dz, cone: 0.6, range: range + 1, current: 0 }); if (t) return { x: t.x, z: t.z, targetId: t.id }; }
   const d = def?.aim === 'point' ? Math.min(range, 1.2) + Math.max(0, range - 1.2) * k : range; return { x: me.x + dx * d, z: me.z + dz * d, targetId: 0 };
 }

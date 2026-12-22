@@ -13,7 +13,7 @@ import { ELEMENT_COLOR, ELEMENT_NAME, engraved, icon } from '../../icons/icon';
 import type { HeroPage } from '../character';
 import { draggable } from './dragdrop';
 import { costRow } from './parts';
-import { comboOf, hitPercent, tagWords } from './tree';
+import { castCost, comboOf, effectSums, hitPercent, tagWords, tie } from './tree';
 
 type Slot = '0' | '1' | '2' | '3' | 'ultimate' | 'special';
 interface Entry extends Learnable { icon: string; element: Element; desc: string; learned: boolean }
@@ -46,32 +46,34 @@ export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
     return h('button.ab-card', { type: 'button', style: tint(e.element), class: [at ? 'placed' : '', sel === e.id ? 'sel' : '', e.learned ? '' : 'sealed', active && !fits(active, e) ? 'mute' : active && e.learned ? 'offer' : ''].join(' '), 'data-fk': 'ab-' + e.id, onclick: () => tapEntry(e) }, rune,
       h('span.ab-text', h('b', e.name), h('small', e.learned ? brief(e) : block ?? 'Im Archiv erlernbar')), at ? h('i.ab-at', at === 'ultimate' || at === 'special' ? icon('check') : `${+at + 1}`) : null);
   };
-  let cdr = 0;
-  const brief = (e: Entry) => { const d = e.def; return !d ? ELEMENT_NAME[e.element] : d.slot === 'ultimate' ? 'Lädt sich im Kampf auf' : [d.cooldown ? `${num1(d.cooldown * (1 - cdr))} s` : '', d.energy ? `${d.energy} Energie` : ''].filter(Boolean).join(' · ') || ELEMENT_NAME[e.element]; };
+  let cdr = 0, sums: ReadonlyMap<string, number> = new Map();
+  const brief = (e: Entry) => { const d = e.def; return !d ? ELEMENT_NAME[e.element] : d.slot === 'ultimate' ? 'Lädt sich im Kampf auf' : costText(d) || ELEMENT_NAME[e.element]; };
+  const costText = (d: AbilityDef) => { const k = castCost(d, cdr, sums); return [d.cooldown ? `${num1(k.cooldown)} s` : '', k.energy ? `${k.energy} Energie` : ''].filter(Boolean).join(' · '); };
   const facts = (d: AbilityDef | undefined): [string, string][] => {
-    if (!d) return []; const out: [string, string][] = [], dmg = hitPercent(d);
-    if (d.slot === 'ultimate') out.push(['Aufladung', 'durch Treffer im Kampf']); else if (d.cooldown) out.push(['Abklingzeit', `${num1(d.cooldown * (1 - cdr))} s`]);
-    if (d.energy) out.push(['Energie', `${d.energy}`]); if (dmg) out.push(['Schaden', `${dmg} %`]); if (d.range && d.aim !== 'self') out.push(['Reichweite', `${num1(d.range)} m`]); return out;
+    // Schaden steht in der Beschreibung: Die meisten Fähigkeiten rechnen ihn erst im Kampf, eine Zahl hier wäre lückenhaft.
+    if (!d) return []; const out: [string, string][] = [], k = castCost(d, cdr, sums);
+    if (d.slot === 'ultimate') out.push(['Aufladung', 'durch Treffer im Kampf']); else if (d.cooldown) out.push(['Abklingzeit', `${num1(k.cooldown)} s`]);
+    if (k.energy) out.push(['Energie', `${k.energy}`]); if (d.range && d.aim !== 'self') out.push(['Reichweite', `${num1(d.range)} m`]); return out;
   };
   const weaponView = (): Child => {
     const c = hero(), cls = Classes.get(c.classId), type = c.equipment.weapon?.weapon ?? cls.weapons[0]!.type, w = cls.weapons.find((x) => x.type === type); if (!w) return null;
     const chain = comboOf(w.light, (id) => Abilities.find(id)), heavy = Abilities.find(w.heavy), most = Math.max(1, ...chain.map(hitPercent), heavy ? hitPercent(heavy) : 0);
-    const blow = (d: AbilityDef, label: string, cls_ = '') => h('li', { class: cls_, style: `--p:${(hitPercent(d) / most).toFixed(2)};${tint(d.element)}` }, h('i'), h('b', hitPercent(d) ? `${hitPercent(d)} %` : '–'), h('small', label));
+    const known = chain.some(hitPercent), blow = (d: AbilityDef, label: string, cls_ = '') => { const p = hitPercent(d); return h('li', { class: cls_, style: `--p:${p ? (p / most).toFixed(2) : '.6'};${tint(d.element)}` }, h('i'), p ? h('b', `${p} %`) : null, h('small', label)); };
     return [h('header.ab-head', h('span.rune.big', engraved(type)), h('div', h('h3', w.name), h('p.dim', c.equipment.weapon?.name ?? 'Keine Waffe angelegt')), sheetClose()), h('div.detail-scroll.scroll', h('p', w.desc),
-      h('h4.sub', 'Leichte Kette'), h('ol.chain', chain.map((d, i) => blow(d, `${i + 1}. Schlag`))), h('p.dim.small', 'Schaden je Schlag in Prozent deiner Kraft.'),
+      h('h4.sub', 'Leichte Kette'), h('ol.chain', chain.map((d, i) => blow(d, `${i + 1}. Schlag`))), known ? h('p.dim.small', 'Schaden je Schlag in Prozent deiner Kraft.') : null,
       heavy ? [h('h4.sub', 'Schwerer Angriff'), h('ol.chain', blow(heavy, heavy.stamina ? `${heavy.stamina} Ausdauer` : 'Wucht', 'heavy')), h('p', heavy.desc)] : null)];
   };
   const sheetClose = () => iconBtn(ui, 'close', 'Schließen', () => { sel = active = null; again(); }, 'sheet-close');
   const detail = (e: Entry): Child => {
     const words = [...new Set([ELEMENT_NAME[e.element], ...tagWords(e.def?.tags ?? [])])], block = learnBlock(app.profile, hero(), e.id), cost = abilityCost(app.profile, hero(), e.id), used = inSlot(e.kind === 'special' ? 'special' : 'ultimate') === e.id;
     return [h('header.ab-head', { style: tint(e.element) }, h('span.rune.big', { class: e.kind === 'ultimate' ? 'ult' : '' }, engraved(e.icon, e.element)), h('div', h('h3', e.name), h('p.words', words.map((w, i) => h('span', { class: i ? '' : 'el' }, w)))), sheetClose()),
-      h('div.detail-scroll.scroll', { 'data-keep': 'ab-' + e.id }, h('p.ab-desc', e.desc), h('dl.mini-stats', facts(e.def).map(([k, v]) => [h('dt', k), h('dd', v)]))),
+      h('div.detail-scroll.scroll', { 'data-keep': 'ab-' + e.id }, h('p.ab-desc', tie(e.desc)), h('dl.mini-stats', facts(e.def).map(([k, v]) => [h('dt', k), h('dd', v)]))),
       h('footer.detail-foot', !e.learned ? h('div.sealed-note', icon('lock'), h('span', block ?? 'Im Archiv erlernbar', cost && !block ? costRow(cost) : null, block && !block.startsWith('Ab Level') ? null : h('small.dim', `Freigabe ab Level ${e.level}`)))
         : e.kind === 'ability' ? [h('small.dim', 'Auf Platz legen'), h('div.place-row', (['0', '1', '2', '3'] as const).map((s) => { const on = inSlot(s) === e.id; return h('button.place', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), 'aria-label': `${e.name} auf Platz ${+s + 1} legen`, 'data-fk': 'place-' + s, onclick: () => { if (!on) assign(s, e); } }, `${+s + 1}`); }))]
           : btn(ui, used ? (e.kind === 'special' ? 'Ablegen' : 'Gewählt') : e.kind === 'special' ? 'Einstecken' : 'Als Ultimate wählen', () => { if (used) { if (e.kind === 'special') ui.act(setSpecial(null), undefined, 'equip'); } else assign(e.kind as Slot, e); }, { tone: used ? undefined : 'primary', disabled: used && e.kind === 'ultimate', fk: 'ab-use', sound: false }))];
   };
   const view = () => {
-    const c = hero(); list = collect(); cdr = finalStats(buildSetup(app.profile, c)).cdr; if (sel === null && !ui.portrait) sel = c.loadout.abilities[0];
+    const c = hero(); list = collect(); const setup = buildSetup(app.profile, c); cdr = finalStats(setup).cdr; sums = effectSums(setup.effects); if (sel === null && !ui.portrait) sel = c.loadout.abilities[0];
     const chosen = list.find((e) => e.id === sel), weapon = c.equipment.weapon?.weapon ?? Classes.get(c.classId).weapons[0]!.type;
     return [
       h('section.loadout', h('h3', 'Belegung'), h('div.load-slots', SLOTS.map(slotCell), h('button.load-slot.weapon', { type: 'button', class: sel === '@weapon' ? 'active' : '', 'data-fk': 'slot-weapon', 'aria-label': 'Waffe und Angriffskette', onclick: () => { ui.click(); active = null; sel = '@weapon'; again(); } }, h('span.rune', engraved(weapon)), h('span.load-text', h('b', 'Waffe'), h('small', 'Angriffskette'))))),

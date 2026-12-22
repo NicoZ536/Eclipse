@@ -13,6 +13,7 @@ import { GROUPS, SORTS, activeFilters, arrange, defaultFilter, isValuable, pickU
 import { doll } from './hero/doll';
 import { itemDetail, multiDetail, overview, type DetailHooks } from './hero/itemdetail';
 import { purse, rarityGem } from './hero/parts';
+import { tie } from './hero/tree';
 import { isBetter, itemCell } from './itemview';
 
 type Pick = { uid: string; from: 'bag' | 'worn' | 'run' };
@@ -62,7 +63,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     const free = items.filter((i) => !i.locked), dear = free.filter(isValuable), y = yieldOf(free); if (!free.length) return ui.toast('Gesperrte Gegenstände sind geschützt.');
     if (dear.length || free.length > 1) {
       const gain = how === 'salvage' ? costText(y.salvage) : costText({ gold: y.gold }), names = dear.slice(0, 4).map((i) => i.name).join(', ') + (dear.length > 4 ? ` und ${dear.length - 4} weitere` : '');
-      const ok = await ui.confirm({ title: free.length === 1 ? `${free[0]!.name} ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?` : `${free.length} Gegenstände ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?`, text: `${free.length > 1 && dear.length ? `Darunter Wertvolles: ${names}.\n` : ''}Du erhältst ${gain}.`, yes: how === 'salvage' ? 'Zerlegen' : 'Verkaufen', danger: dear.length > 0 });
+      const ok = await ui.confirm({ title: free.length === 1 ? `${free[0]!.name} ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?` : `${free.length} Gegenstände ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?`, text: `${free.length > 1 && dear.length ? `Darunter Wertvolles: ${names}.\n` : ''}Du erhältst ${tie(gain)}.`, yes: how === 'salvage' ? 'Zerlegen' : 'Verkaufen', danger: dear.length > 0 });
       if (!ok || closed) return;
     }
     const ids = free.map((i) => i.uid), next = multi ? null : neighbor(new Set(ids)), r = perform(how === 'salvage' ? salvage(ids) : sell(ids)); if (!r.ok) return; if (multi) multi = null; sel = next; draw(); refocus();
@@ -122,7 +123,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   let signature = '';
 
   if (!app.character) return { el: frame(ui, { title: 'Inventar', icon: 'bag' }, h('div.empty', icon('bag'), h('p', 'Noch kein Held erwacht.'))) };
-  const el = frame(ui, { title: 'Inventar', icon: 'bag', cls: 'inv', tools: [purseHost, iconBtn(ui, 'character', 'Charakter', () => ui.open('character'))] }, [dollHost, bagHost, detailHost]);
+  const el = frame(ui, { title: 'Inventar', icon: 'bag', cls: 'inv hv', tools: [purseHost, iconBtn(ui, 'character', 'Charakter', () => ui.open('character'))] }, [dollHost, bagHost, detailHost]);
   el.querySelector('.window-title')?.append(count);
   const start = arg ? hero().inventory.find((i) => i.uid === arg) : null; if (start) sel = { uid: start.uid, from: 'bag' };
   draw();
