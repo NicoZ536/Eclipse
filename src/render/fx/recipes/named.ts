@@ -3,6 +3,7 @@ import type { HitSpec } from '../../../contracts/defs';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, Shape, SimEvent } from '../../../contracts/sim';
 import { Abilities } from '../../../sim/registry';
+import { bossFx } from './bossesA';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
 import { ground, sprinkle } from './casts';
@@ -228,7 +229,7 @@ export function eclipse(st: Stage, x: number, z: number, r: number, p: number) {
 /** Hat dieser Effektname ein eigenes Rezept? (Prüfung in Tests) */
 export const hasRecipe = (id: string) => id in NAMED || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
 export function onFx(st: Stage, e: FxEv) {
-  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id]; if (own) return own(st, e, c);
+  const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e)) return; if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id]; if (own) return own(st, e, c);
   if (id.startsWith('syn_')) { const syn = SYNERGY[id.slice(4)]; if (syn) return syn(st, e.x, e.z, e.r); }
   if (id.startsWith('break_')) { dust(st.k, e.x, e.z, 0.5, 5, 0.55); chips(st.k, e.x, e.z, 0.8, 9, 4.5, '#8a6a4a'); return; }
   // Unbekannter Name: neutral in Element und wahrer Form, ohne Deutung des Wortes

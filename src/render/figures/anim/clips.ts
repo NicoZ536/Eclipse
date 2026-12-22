@@ -202,4 +202,9 @@ export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base, o
   const snap = !own?.[clip] && style !== 'bow' && (STRIKES.has(clip) || clip === 'roar') && d.o?.phased !== false;
   c = bakeClip(stancePose(style, key, over), snap ? tension(d.k).map((q) => ({ ...q, u: snapU(q.u) })) : d.k, d.o); cache.set(k, c); return c;
 }
+/** Eigene Bewegungen einer Figur je Aktionskennung (`at_hammer`), wahlweise je Clip darin (`at_forge:slam`) oder für Zustände (`intro`, `phase`, `stagger`). */
+export type MoveSet = Record<string, { k: Key[]; o?: ClipOpt }>;
+export function getMove(style: StyleId, id: string, key: string, over: Base | undefined, own: MoveSet): Clip | null {
+  const d = own[id]; if (!d) return null; const k = `${style}|${key}|#${id}`; let c = cache.get(k); if (!c) cache.set(k, (c = bakeClip(stancePose(style, key, over), d.k, d.o))); return c;
+}
 export type { Base as StanceOverride, Set1 as ClipSet };

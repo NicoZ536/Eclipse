@@ -9,7 +9,8 @@ import { TINT } from './palette';
 import { createRelease, hasColumn, releaseOf, spot } from './zonesRelease';
 import { zoneLook, type ZoneLook } from './zonesLooks';
 import { ZONE_SOLID, zoneGeometries } from './zonesModels';
-import { DOME_FRAG, DOME_VERT, domeGeometry, UPRIGHT, UPRIGHT_FRAG, UPRIGHT_VERT } from './zonesUpright';
+import { DOME_FRAG, DOME_VERT, domeGeometry, FORM, UPRIGHT, UPRIGHT_FRAG, UPRIGHT_VERT } from './zonesUpright';
+import { drawZoneForm, tideEnds } from './zonesForms';
 import { reportDanger } from './telegraphs';
 import { SPR, type FxKit, type FxModule } from './types';
 
@@ -19,7 +20,7 @@ interface Vis {
   id: number; look: ZoneLook; shape: Shape; x: number; y: number; z: number; rot: number; foe: boolean; owner: number; seed: number; bits: Bit[];
   /** Zeit seit dem Scharfwerden */ age: number; /** Einschlag statt Dauerfläche */ burst: boolean; /** Ausklang: Zeit seit dem Ende, -1 = lebt */ out: number; /** Restzeit laut Simulation */ left: number; progress: number; seen: number; /** Abschwächung in einer größeren Kuppel 0..1, weich nachgeführt; -1 = noch nie gezeichnet */ over: number; emit: number; area: number; reach: number;
 }
-const BURST = 0.7, FADE = 0.55, SNAP = 0.45, tint = new THREE.Color(1, 1, 1);
+const BURST = 0.7, FADE = 0.55, SNAP = 0.45, white = new THREE.Color(1, 1, 1), tint = new THREE.Color(1, 1, 1);
 const frac = (n: number) => n - Math.floor(n), rnd = (a: number, b: number) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
 const outBack = (t: number) => { t = Math.min(1, Math.max(0, t)) - 1; return 1 + t * t * (2.6 * t + 1.6); };
 
@@ -35,7 +36,8 @@ export function createZones(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), sc = ctx.scene, dense = 0.45 + 0.55 * ctx.q.particles;
   const ground = new InstMesh(sc, unitQuad(), drawMaterial(u, AREA_VERT, GROUND_FRAG), 72, ['iPos', 'iShp', 'iSt', 'iEx'], 2), G = ground.data, ups = new InstMesh(sc, unitQuad(), drawMaterial(u, UPRIGHT_VERT, UPRIGHT_FRAG), 260, ['iPos', 'iSz', 'iEx'], 7), U = ups.data;
   const domes = new InstMesh(sc, domeGeometry(), drawMaterial(u, DOME_VERT, DOME_FRAG, { side: THREE.FrontSide }), 10, ['iPos', 'iSt'], 8), O = domes.data, solids = new SolidBatch(ctx, zoneGeometries(), 180);
-  const live = new Map<number, Vis>(), release = createRelease(kit); let tick = 0;
+  const live = new Map<number, Vis>(), release = createRelease(kit), eye = new THREE.Vector3(); let tick = 0;
+  const put = (kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, sy: number) => solids.put(kind, x, y, z, ry, rx, rz, s, white, sy);
 
   const upright = (kind: number, x: number, y: number, z: number, w: number, h: number, seed: number, a: number, pal: number, phase = 0, lean = 0, hdr = 1) => { const o = ups.push(); if (o < 0) return; U[o] = x; U[o + 1] = y; U[o + 2] = z; U[o + 3] = kind; U[o + 4] = w; U[o + 5] = h; U[o + 6] = seed; U[o + 7] = a; U[o + 8] = pal; U[o + 9] = phase; U[o + 10] = lean; U[o + 11] = hdr; };
   let actors: readonly Actor[] | null = null;
@@ -47,7 +49,7 @@ export function createZones(kit: FxKit): FxModule {
   }
   function begin(z: Zone): Vis {
     const look = zoneLook(z), burst = z.life <= SNAP && z.progress === undefined, v: Vis = { id: z.id, look, shape: z.shape, x: z.x, y: ctx.heightAt(z.x, z.z), z: z.z, rot: z.rot, foe: z.team === 'foes', owner: z.ownerId, seed: frac(z.id * 0.7548) * 7, bits: [], age: Math.max(0, z.t - z.arm), burst, out: -1, left: 1, progress: z.progress ?? -1, seen: tick, over: -1, emit: 0, area: areaOf(z.shape), reach: areaReach(z.shape) };
-    if (burst && (look.solid === 'ice' || look.solid === 'rock' || look.solid === 'shade')) v.look = { ...look, solid: undefined }; /* Einschläge werfen ihren Stoff selbst auf */ plan(v); if (burst || (v.age < 0.12 && z.progress === undefined && (v.foe || look.ground === 'fire'))) release(v, look, time.value, burst); return v;
+    if (burst && (look.solid === 'ice' || look.solid === 'rock' || look.solid === 'shade')) v.look = { ...look, solid: undefined }; /* Einschläge werfen ihren Stoff selbst auf */ plan(v); if (burst || (v.age < 0.12 && z.progress === undefined && (v.foe || look.ground === 'fire'))) release(v, look, time.value, burst, !!look.form); return v;
   }
   /** sparsamer Dauerstrom, etwa jede Zehntelsekunde ein Stoß */
   function stream(v: Vis) {
@@ -74,8 +76,8 @@ export function createZones(kit: FxKit): FxModule {
   }
   /** Aufrechte Körper aus einem Stück: Wassersäule, Wellenwand, Strahl vom Wirkenden über die Bahn */
   function bodies(v: Vis, env: number, pal: number, sn: number, cs: number, o: Actor | undefined) {
-    const s = v.shape, l = v.look; if (v.burst && hasColumn(l)) { const p = v.age / BURST, up = outBack(v.age / 0.13), m = s.k === 'rect' ? Math.max(1, Math.round(s.l / Math.max(1.4, s.w))) : 1; for (let i = 0; i < m; i++) { const q = spot(v, i, m, s.k === 'rect' ? s.w / 2 : 0), w = Math.min(3.2, s.k === 'rect' ? s.w * 1.3 : s.k === 'ring' ? 1.6 : s.r * 1.55); if (s.k === 'circle') { q.x = v.x - s.r * 0.22; q.z = v.z - s.r * 0.22; } /* knapp hinter der Mitte: der Getroffene bleibt sichtbar */ upright(UPRIGHT.column, q.x, v.y - 0.1, q.z, w, (1.9 + w * 0.8) * up, frac(v.seed + i * 0.37), 1, pal, p); } }
-    else if (l.ground === 'wave' && s.k === 'rect' && l.pal === 'water') { const m = Math.max(1, Math.round(s.w / 1.6)), w = (s.w / m) * 1.7, mid = (s.offset ?? 0) + s.l * 0.45; for (let i = 0; i < m; i++) { const q = ((i + 0.5) / m - 0.5) * s.w; upright(UPRIGHT.crest, v.x + cs * q + sn * mid, v.y - 0.1, v.z - sn * q + cs * mid, w, 2.1 * Math.min(1, v.age * 5) * env, frac(v.seed + i * 0.61), Math.min(1, env * 2), pal, v.rot); } }
+    const s = v.shape, l = v.look; if (l.form) return; /* zonesForms.ts stellt den Körper */ if (v.burst && hasColumn(l)) { const p = v.age / BURST, up = outBack(v.age / 0.13), m = s.k === 'rect' ? Math.max(1, Math.round(s.l / Math.max(1.4, s.w))) : 1; for (let i = 0; i < m; i++) { const q = spot(v, i, m, s.k === 'rect' ? s.w / 2 : 0), w = Math.min(3.2, s.k === 'rect' ? s.w * 1.3 : s.k === 'ring' ? 1.6 : s.r * 1.55); if (s.k === 'circle') { q.x = v.x - s.r * 0.22; q.z = v.z - s.r * 0.22; } /* knapp hinter der Mitte: der Getroffene bleibt sichtbar */ upright(FORM.column, q.x, v.y - 0.1, q.z, w, (2.1 + w * 0.7) * up * (1 - 0.35 * p * p), frac(v.seed + i * 0.37), 1, pal, p); } }
+    else if (l.ground === 'wave' && s.k === 'rect' && l.pal === 'water') { const mid = (s.offset ?? 0) + s.l * 0.45; upright(FORM.wave, v.x + sn * mid, v.y - 0.1, v.z + cs * mid, s.w, 2.1 * Math.min(1, v.age * 5) * env, v.x * cs - v.z * sn, Math.min(1, env * 2), pal, 3, v.rot); }
     else if (l.beam && s.k === 'rect' && env > 0.1) { // schwarzer Mantel, farbiger Leib, heller Kern: aus dem Auge oder Herzen bis ans Ende der Bahn
       const h = o ? 1.8 * o.scale * (l.beam === 'eye' ? 0.86 : 0.55) + o.y : 1.4, x0 = o ? o.x : v.x, z0 = o ? o.z : v.z, end = (s.offset ?? 0) + s.l, near = l.beam === 'eye' ? Math.min(end, 2.6) : end, [core, main] = palHex(l.pal), k = env * (0.9 + 0.1 * Math.sin(time.value * 31)), w = s.w * 0.34 * k, ax = v.x + sn * near, az = v.z + cs * near, bx = v.x + sn * end, bz = v.z + cs * end;
       const run = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number) => { kit.link(x1, y1, z1, x2, y2, z2, TINT.ink, w * 1.3, 0.3); kit.link(x1, y1, z1, x2, y2, z2, main, w, 0.3); kit.link(x1, y1 + 0.02, z1, x2, y2 + 0.02, z2, core, w * 0.42, 0.6); };
@@ -98,6 +100,7 @@ export function createZones(kit: FxKit): FxModule {
       else { const ice = l.solid === 'ice', sh = l.solid === 'shade', kind = ice ? b.kind % 3 : sh ? ZONE_SOLID.shadeSpike : ZONE_SOLID.rockA + (b.kind & 1), hop = !ice && !sh ? Math.sin(Math.min(1, v.age / 0.4) * 3.14) * 0.55 * b.s * (1 - far * 0.5) : 0, k = v.burst ? outBack(v.age / 0.14) * Math.min(1, env * 3) : grow * Math.min(1, env * 1.6), base = ice ? (v.burst ? 1.25 : 0.95) : 0.9; if (k <= 0.01) continue; tint.setScalar(1);
         solids.put(kind, x, v.y - 0.04 + hop, z, b.rot, Math.cos(b.rot - v.rot) * 0.3 * far + (hop ? b.tilt * 2 : 0), b.tilt * 0.5, b.s * base * (1.1 - 0.35 * far * (ice ? -0.4 : 1)), tint, b.s * base * k * (1.15 - 0.3 * far)); }
     }
+    if (l.form) drawZoneForm(v, env, l.formPal ? palIndex(l.formPal) : pal, l.form === 'tide' ? tideEnds(v, live.values()) : 0, l.form === 'gaze' ? ctx.figure(v.owner)?.socket('head', eye) ?? null : null, upright, put);
     if (l.bolt) { const k = v.age < 0.34 ? 1 - v.age / 0.34 : 0; if (k > 0) upright(UPRIGHT.bolt, v.x, v.y, v.z, 2.6, 11, frac(v.seed), Math.min(1, k * 2.2), pal); }
     if (l.dome && v.shape.k !== 'rect') { const d = domes.push(); if (d >= 0) { O[d] = v.x; O[d + 1] = v.y; O[d + 2] = v.z; O[d + 3] = v.shape.r * (0.7 + 0.3 * outBack(v.age / 0.3)); O[d + 4] = pal; O[d + 5] = v.burst ? env : dying ? env * env : Math.min(1, v.age * 5); let over = 0; for (const q of live.values()) if (q !== v && q.look.dome && q.out < 0 && q.shape.k !== 'rect' && (q.shape.r > v.shape.r || (q.shape.r === v.shape.r && q.id < v.id)) && Math.hypot(q.x - v.x, q.z - v.z) < q.shape.r) over++; over = Math.min(1, over * 0.75); O[d + 6] = v.over = v.over < 0 ? over : damp(v.over, over, 7, dt); /* Mitte liegt in einer größeren Kuppel: fast nur noch Linien, sonst verschwinden die Helden darin */ O[d + 7] = v.age; } }
     if (l.ground === 'seal' && v.progress >= 1 && !dying) for (let i = 0; i < 6; i++) { const a = i * 1.047 + time.value * 0.25; upright(UPRIGHT.rays, v.x + Math.sin(a) * v.reach * 0.9, v.y, v.z + Math.cos(a) * v.reach * 0.9, 1.1, 2.1, i * 0.17, 0.9, pal, 0, 0, 1.2); }
@@ -111,13 +114,13 @@ export function createZones(kit: FxKit): FxModule {
       if (s) for (const z of s.state.zones) {
         if (z.t < z.arm) continue; if (z.team === 'foes' && z.progress === undefined) reportDanger(kit, z.x, z.z, z.rot, z.shape); let v = live.get(z.id); if (!v) live.set(z.id, (v = begin(z)));
         v.seen = tick; v.shape = z.shape; const m = motion.at(z, s.state.tick, s.alpha); v.rot = m.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? s.state.actors.find((a) => a.id === z.followId) : undefined;
-        v.x = f ? lerp(f.px, f.x, s.alpha) : m.x; v.z = f ? lerp(f.pz, f.z, s.alpha) : m.z; if (f) v.y = ctx.heightAt(v.x, v.z);
+        const nx = f ? lerp(f.px, f.x, s.alpha) : m.x, nz = f ? lerp(f.pz, f.z, s.alpha) : m.z; if (f || nx !== v.x || nz !== v.z) v.y = ctx.heightAt(nx, nz); /* wandernde Flächen folgen dem Gelände, sonst versinken sie */ v.x = nx; v.z = nz;
       }
       // Dauerflächen unten, Einschläge zuletzt (liegen oben)
       for (const burst of [false, true]) for (const v of live.values()) { if (v.burst !== burst) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= (v.look.fade ?? FADE)) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
-      ground.end(); ups.end(); domes.end(); solids.end();
+      if (s) kit.forms?.spare(s.state.actors); kit.forms?.update(dt, upright, put); ground.end(); ups.end(); domes.end(); solids.end();
     },
-    reset() { motion.clear(); live.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },
+    reset() { motion.clear(); live.clear(); kit.forms?.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },
     dispose() { live.clear(); for (const m of [ground, ups, domes, solids]) m.dispose(); },
   };
 }

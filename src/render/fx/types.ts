@@ -6,6 +6,7 @@ import type { BakedTextures } from '../core/textures';
 import type { WorldUniforms } from '../core/world';
 import type { Figure } from '../figures';
 import type { QualitySettings } from '../quality';
+import type { Forms } from './forms';
 
 /** Was Effekte vom Renderer benutzen dürfen. */
 export interface FxCtx {
@@ -51,6 +52,7 @@ export interface Rise { shape: SolidShape; n: number; x: number; z: number; r?: 
 export interface FxKit {
   ctx: FxCtx; emit(b: Burst): void; /** Teilchen für ein einziges Bild (höchstens 64) */ hold(b: Held): void;
   /** gestochene Brocken im Flug */ debris(b: Debris): void; /** Zacken, Platten, Dornen aus dem Boden */ rise(b: Rise): void;
+  /** große gezeichnete Körper (Säule, Welle, Sichel, Staubwand, Dorn, Platte) */ forms: Forms;
   /** Bodenabdruck: Risse, Brandfleck, Ring, Runenkreis */ decal(d: Decal): void;
   /** Blitz/Strahl zwischen zwei Punkten */ beam(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: string, width: number, life: number, jag?: number): void;
   /** Schwungspur: Bogen um (x,z), Richtung dir, Gesamtwinkel arc, tilt neigt die Ebene; side ±1 = Schlagrichtung */ slash(x: number, y: number, z: number, dir: number, r: number, arc: number, color: string, life: number, o?: { side?: number; tilt?: number; width?: number; hdr?: number }): void;
