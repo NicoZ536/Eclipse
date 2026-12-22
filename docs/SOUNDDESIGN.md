@@ -556,7 +556,7 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Spitze am Ausgang | bis +9 dBFS (rechnerisch) | ≤ −1 dBTP |
 | Bossangriffe ohne Ansage | 42 von 55 | 0 |
 | Gesamtlautheit | – | −18 ± 2 LUFS, jede Szene |
-| Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,38–0,69 | ≥ 0,55, jede Zeile |
+| Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,39–0,69 | ≥ 0,55, jede Zeile |
 | Musik über die ganze Schleife | – | je Gebiet −26 ± 1, je Bossphase −23,5 ± 1,5 LUFS |
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −27,5 LUFS |
 | dekodierter Speicher | nicht gemessen | ≤ 60 MB |
@@ -673,7 +673,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Gefahr über der Mischung, Median je Szene | ≥ 3 dB | 4,1 bis 13,5 dB |
 | „jetzt“ | ≥ 3 dB | 6,3 bis 17,5 dB |
 | schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 6,9 / ab 7,0 dB |
-| Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,56 bis 0,81; vorher 0,38 bis 0,69 |
+| Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,56 bis 0,81; vorher 0,39 bis 0,69 |
 | Bossmusik samt Absenkung (Phase 2) | ≥ −27,5 LUFS | −26,5 bis −27,1 |
 | Musik über die ganze Schleife | siehe 10 | Gebiete −26,0 bis −26,7; je Phase innerhalb ±1,5 |
 | leichter Treffer, alle Schichten | −20 LUFS | −20,5; schwer +3,5, tödlich +4,9 dB |
