@@ -228,7 +228,7 @@ stimme, oberfläche ──────────────────┘
 | Dauerklang | Ziel am Ausgang (integriert) |
 |---|---|
 | Sprache | −19 LUFS |
-| Musik Gebiet / Kampf / Boss | −27 / −26 / −24 LUFS |
+| Musik Gebiet / Kampf / Boss | −27 / −26 / −23,5 LUFS |
 | Weltgrund, gemessen über 350 Hz | −40 LUFS; schweigt die Musik: +6 dB |
 | Kampf zu viert, gesamt | −18 ± 2 LUFS |
 | Spitze, immer | ≤ −1 dBTP |
@@ -435,7 +435,7 @@ Bosse behalten **ein** Stück und springen zwischen Abschnitten. Beide Dateien e
 
 Näherungen [M]; vor dem Schnitt auf das gemessene Taktraster setzen und **in Zeiten der geschnittenen Dateien umrechnen** (`docs/MUSIK.md`: einige Dateien beginnen später). Der Zielabschnitt wird 8 Prozentpunkte vor der Lebensschwelle (68 %, 36 %) dekodiert. Phase 1 mit 8 Takten ist kurz und braucht Verlängerung aus Phase 2 ohne Schlagwerk.
 
-**Steigerung:** Phase 1 schlank (−20 LUFS), Phase 2 +1,9 dB, Phase 3 noch einmal +1,9 dB mit dichteren Trommeln, Holzschlägen und Blechstößen. Im Spiel liegt Phase 2 auf dem Ziel −24 LUFS, Phase 1 und 3 weichen halb so weit ab wie in der Aufnahme (rund −25 und −23,5), damit der Anfang nicht untergeht. Naht jeder Schleife höchstens 3 dB Pegelunterschied. Orakel: Bis zur Neufassung gleichen Rampen über zwei Takte den Sprung aus; die Neufassung braucht in Phase 1 mindestens 16 Takte (heute 8). Hirsch Phase 3 ist um +14 Cent gestimmt.
+**Steigerung:** Phase 1 schlank (−20 LUFS), Phase 2 +1,9 dB, Phase 3 noch einmal +1,9 dB mit dichteren Trommeln, Holzschlägen und Blechstößen. Im Spiel liegt Phase 2 auf dem Ziel −23,5 LUFS, Phase 1 und 3 weichen halb so weit ab wie in der Aufnahme (rund −24,5 und −23), damit der Anfang nicht untergeht. Naht jeder Schleife höchstens 3 dB Pegelunterschied. Orakel: Bis zur Neufassung gleichen Rampen über zwei Takte den Sprung aus; die Neufassung braucht in Phase 1 mindestens 16 Takte (heute 8). Hirsch Phase 3 ist um +14 Cent gestimmt.
 
 ### 8.4 Sprache
 **Dateien sind trocken.** Kein Echo, kein Hall in der Datei; Figuren bekommen Tiefe nur durch eine leise, unter 500 Hz begrenzte Zweitlage. Der Raum kommt aus dem Hall des Spiels: Vorlauf 20–40 ms, unter laufender Sprache −6 dB, am Satzende in 250 ms hoch. Alle Zeilen: −18,5 ± 0,5 LUFS, Spitze höchstens −1,5 dBTP nach MP3, S-Laute höchstens +2 dB gegen das Präsenzband (Ausreißer bis +2,2). Je Schlüssel ein Hallzubringer: `tools/audio/listen/stimme.json`.
@@ -557,7 +557,7 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Bossangriffe ohne Ansage | 42 von 55 | 0 |
 | Gesamtlautheit | – | −18 ± 2 LUFS, jede Szene |
 | Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,38–0,69 | ≥ 0,55, jede Zeile |
-| Musik über die ganze Schleife | – | je Gebiet −26 ± 1, je Bossphase −24 ± 1,5 LUFS |
+| Musik über die ganze Schleife | – | je Gebiet −26 ± 1, je Bossphase −23,5 ± 1,5 LUFS |
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −27,5 LUFS |
 | dekodierter Speicher | nicht gemessen | ≤ 60 MB |
 
@@ -629,7 +629,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Geräumt, Welle, Bosstod, Niederlage: Effekt oder Musik? | **Musik** (`ak_*`, Stück `defeat`); Weltklänge dafür entfallen | nie zwei Schlussgesten zugleich |
 | Legendärer Fund: Effekt oder Musikakzent? | **Effekt** `drop_*`, auf die Tonart gestimmt; Musik weicht nur | ein Klang am Ort des Gegenstands |
 | Gefahrenbett der Welt? | entfällt, die Musik trägt Spannung, die Welt schweigt | sonst zwei Spannungsflächen |
-| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −27 / −26 / −24 LUFS, dazu Absenken durch Ereignisse | heute kaum hörbar; Klarheit kommt aus dem Absenken |
+| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −27 / −26 / −23,5 LUFS, dazu Absenken durch Ereignisse | heute kaum hörbar; Klarheit kommt aus dem Absenken |
 | Herzschlag nach eigenem Puls oder Takt? | Einzelschläge auf dem Takt der Musik | zwei Zeitmaße klingen nach Fehler |
 | Bossruf sofort oder nach Stille? | 0,5 s Stille, dann Ruf, dann Motiv | ein Auftritt, eine Uhr |
 | Phasenakzent und 0,6 s Stille? | Akzent beginnt sofort, seine ersten 0,6 s sind fast still | beides erfüllt |
@@ -662,22 +662,27 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 
 **Umgesetzt:** Blöcke A bis E. Jeder Klang der Listen hat einen Auslöser, `tools/audio/offen.json` ist leer. 64 ersetzte Altklänge (135 Dateien) sind entfernt, dazu 5 Musik- und 6 Umgebungsdateien.
 
-**Gemessen im Messstand** (`node e2e/audio.mjs`, Chromium; sieben nachgestellte Kämpfe mit Musik, Hall und einer Sprechzeile, jeweils Kopfhörer / Handy)
+**Gemessen im Messstand** (`node e2e/audio.mjs`, Chromium; zwölf nachgestellte Kämpfe mit Musik, Hall und ein bis drei Sprechzeilen; schlechteste Szene, Kopfhörer / Handy)
 | Prüfung | Ziel | Ergebnis |
 |---|---|---|
-| Spitze am Ausgang | ≤ −1 dBTP | ≤ −2,7 |
-| Anschläge je Sekunde | ≤ 25 | 19,6–23,1 / 18,3–22,2 |
-| eigene Treffer stumm; vor 80 ms verdrängt | 0; 0 | 0 von 463; 0 |
-| Bossangriffe ohne Ansage | 0 | 0 von 57 (harmloses Ausweichen zählt nicht) |
-| Gefahr / „jetzt“ über der Mischung | ≥ 3 dB | 8,5 und 12,0 / 9,5 und 12,5 dB |
-| schwerer Treffer / Schaden an mir über der Mischung | ≥ 3 dB | 12,6 und 9,9 / 13,1 und 10,0 dB |
-| leichter Treffer, alle Schichten | −20 LUFS | −19,3; schwer +4,6, tödlich +5,9 dB |
+| Spitze am Ausgang | ≤ −1 dBTP | ≤ −2,8 |
+| Gesamtlautheit | −18 ± 2 LUFS | −16,4 bis −18,7 |
+| Anschläge je Sekunde | ≤ 25 | bis 24,5 / 23,5 |
+| eigene Treffer stumm; vor 80 ms verdrängt | 0; 0 | 0; 0 |
+| Bossangriffe ohne Ansage | 0 | 0 von 54 (harmloses Ausweichen zählt nicht) |
+| Gefahr über der Mischung, Median je Szene | ≥ 3 dB | 4,1 bis 13,5 dB |
+| „jetzt“ | ≥ 3 dB | 6,3 bis 17,5 dB |
+| schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 6,9 / ab 7,0 dB |
+| Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,56 bis 0,81; vorher 0,38 bis 0,69 |
+| Bossmusik samt Absenkung (Phase 2) | ≥ −27,5 LUFS | −26,5 bis −27,1 |
+| Musik über die ganze Schleife | siehe 10 | Gebiete −26,0 bis −26,7; je Phase innerhalb ±1,5 |
+| leichter Treffer, alle Schichten | −20 LUFS | −20,5; schwer +3,5, tödlich +4,9 dB |
 | Einzelpegel, 961 Fassungen | ±1,5 dB | kein Ausreißer |
 | eingestimmte Töne, 115 | ≤ 10 Cent | höchstens 4 |
-| dekodierter Speicher, teuerster Fall | ≤ 60 MB | 59,9, also ohne Luft: Neues im Kern sprengt ihn |
-| Klangregie je Bild | – | im Mittel 0,1 ms, einzelne Bilder bis 10,4 ms auf ausgelastetem Rechner |
+| dekodierter Speicher, teuerster Fall | ≤ 60 MB | 60, also ohne Luft: Neues im Kern sprengt ihn |
+| Klangregie je Bild | – | im Mittel 0,05 bis 0,09 ms, einzelne Bilder bis 10 ms auf ausgelastetem Rechner |
 
-Die Abhebung ist das Mittel der Szenenmediane. Einzelne Klänge gehen unter: zu viert mit 18 Gegnern liegen 42 % der Schadensklänge unter 3 dB (Median 5,3), je nach Zufall des Laufs.
+Je Szene geprüft wird der Median ab fünf Fällen; was seltener vorkommt, steht nur da (Schaden beim Gefallenen Wächter: ein Fall, am Handy 1,3 dB). **Einzelne Klänge gehen weiter unter:** zu viert mit 18 Gegnern liegen 32 bis 37 % der Schadensklänge unter 3 dB, beim Hohlen Hirsch die Hälfte von acht Warnungen. Die Zahlen gelten für einen festen Zufall; mit anderen Startwerten (`--zufall=2`) wandern die Mediane kleiner Gruppen um 1 bis 3 dB. Ein STOI um 0,6 heißt: Der Satz ist zu verstehen, aber nicht mühelos.
 
 Die Abhebung vergleicht in den lautesten 50 ms des Klangs seine Leistung über 350 Hz mit allem anderen zur selben Zeit. Sie sagt, ob er sich durchsetzt, nicht, ob er gut klingt.
 
@@ -686,8 +691,9 @@ Die Abhebung vergleicht in den lautesten 50 ms des Klangs seine Leistung über 3
 |---|---|
 | Ablauf | Menü, Basis, je Gebiet ein Kampf, Hohler Hirsch; am Handy Menü, Basis, Wald, Hohler Hirsch. Ein Bot spielt, seine Lebenspunkte werden gestützt |
 | Konsole, fehlende Dateien | 0 Fehler, 0 fehlen; Anfragen an den Spielserver beantwortet die Prüfung selbst |
-| dekodiert im Kampf | 0 Klänge; 4 bis 6 Musikabschnitte in rund 8 s |
-| Speicher | Menü 2,6, Basis 16,5, Kampf 42,4 bis 44,2, Boss 42,4 MB; Handy Boss 40,1 MB; jeder Posten unter seinem Deckel |
+| dekodiert im Kampf | 0 Klänge; Musikabschnitte und Zurufe schon (4 bis 8 und 0 bis 1 in 8 bis 12 s) |
+| Kampf sofort nach dem Betreten, 50 ms und 12 Mbit/s (`frueh`) | @@FRUEH@@ |
+| Speicher | @@MEM@@ |
 | Pausenmenü | Welt −12, Musik −9 dB, danach wieder 0 |
 
 Ohne Grafikkarte läuft das Spiel dort mit wenigen Bildern je Sekunde. Über Ruckeln und Ladezeiten auf echten Geräten sagt das nichts; das Vorladen in der Handy-Ansicht dauerte dabei je Karte bis zu vier Minuten.

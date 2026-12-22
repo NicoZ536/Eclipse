@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { Combat } from '../src/audio/combat';
+import { signOf } from '../src/audio/danger';
 import type { Cue, Desk, LoopCue, Scene } from '../src/audio/desk';
 import { MANIFEST } from '../src/audio/manifest';
 import { levelOf } from '../src/audio/mix';
@@ -8,7 +9,7 @@ import { WorldMood } from '../src/audio/mood';
 import { BUDGET, Player } from '../src/audio/player';
 import { SAFE, SLOTS, SLOTS_SMALL, total } from '../src/audio/voices';
 import { CLASS_WEAPONS, COMPANION_IDS, EXPEDITION_REGIONS, type ClassId } from '../src/contracts/ids';
-import { Regions } from '../src/sim/registry';
+import { Abilities, Enemies, Regions } from '../src/sim/registry';
 import { drive } from './combat.bot';
 import { arena, setupFor } from './combat.kit';
 import { factories } from './audio.kit';
@@ -45,6 +46,11 @@ describe('Last im Kampf', () => {
     for (const bus of ['danger', 'own', 'boss']) expect(of(calm, bus), bus).toBeGreaterThanOrEqual(of(full, bus)); expect(of(calm, 'foe') + of(calm, 'ally')).toBeLessThan((of(full, 'foe') + of(full, 'ally')) * 0.75); dice.mockRestore();
   });
   it('Parade, Warnung und Schaden an mir erklingen immer', () => { const r = replay(crowd); for (const s of r.shots) if (s.cue.prio === 3 && s.cue.bus === 'own') expect(s.ok || r.shots.some((o) => o.ok && o.cue.name === s.cue.name && s.t - o.t < 0.2 && s.t >= o.t), s.cue.name).toBe(true); });
+  it('die Warnzeichen aller Gegner liegen schon in der Basis bereit: Der erste Kampf dekodiert nichts mehr', () => {
+    const { w, p } = arena('guardian'); w.state.spec.regionId = 'hub'; const g = { localId: p.id, state: w.state, map: w.map } as unknown as Scene['g'];
+    const ready = new Set(new Combat().wants({ g, screen: 'game', me: p, boss: null, danger: 0, eclipse: 0, now: 0, dt: 1 / 60, room: 'platz', roomIndex: 0, mood: new WorldMood(), phone: false }));
+    for (const r of EXPEDITION_REGIONS) for (const id of Regions.get(r).enemies.map((e) => e.id)) for (const a of Enemies.get(id).abilities) { const sign = signOf(Abilities.get(a)); if (sign) expect(ready.has(sign), `${r}, ${id}, ${a}: ${sign}`).toBe(true); }
+  });
   it('jeder gewünschte Klang hat einen Pegel im Verzeichnis', () => { for (const w of [...crowd.wishes, ...solo.wishes]) if ('cue' in w) expect(Number.isFinite(levelOf(w.cue.name)), w.cue.name).toBe(true); });
 });
 
