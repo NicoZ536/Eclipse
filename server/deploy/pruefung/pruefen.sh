@@ -7,7 +7,7 @@ PAKET=$(realpath -e "$1") || exit 2; HIER=$(cd "$(dirname "$0")" && pwd -P); WER
 teil() { printf '\n== %s\n' "$1"; printf '\n### %s\n\n' "$1" >> "$BERICHT"; }
 melde() { printf '%s %s\n' "$1" "$2"; printf -- '- %s %s\n' "$1" "$2" >> "$BERICHT"; }
 gut() { melde ✅ "$1"; }; schlecht() { melde ❌ "$1"; FEHLER=$((FEHLER + 1)); [ -z "${2:-}" ] || printf '%s\n' "$2" | tail -n 25 | sed 's/^/      /'; }
-soll() { if [[ $2 == "$3" ]]; then gut "$1: ${2:0:120}"; else schlecht "$1: „${2:0:200}“ statt „$3“"; fi; } # Text, ist, Muster
+soll() { if [[ $2 == $3 ]]; then gut "$1: ${2:0:120}"; else schlecht "$1: „${2:0:200}“ statt „$3“"; fi; } # Text, ist, Muster
 abbruch() { schlecht "$1" "${2:-}"; als "$EIGEN/bin/eclipse protokoll" 2>&1 | tail -n 40; exit 1; }
 # Wie eine frische SSH-Anmeldung dieses Nutzers, aber ohne XDG_RUNTIME_DIR: Das müssen die Skripte selbst finden
 als() { sudo -u "$WER" env -i HOME="$HEIM" USER="$WER" LANG=C.UTF-8 PATH=/usr/bin:/bin ECLIPSE_WARTEN=5 ECLIPSE_LEERLAUFEN=5 bash -c "cd; $1"; }
@@ -16,7 +16,7 @@ eigenschaft() { sysd show "$UNIT" -p "$1" --value; }
 hole() { curl -sS --max-time 15 "$@"; }
 status() { hole -o /dev/null -w '%{http_code}' "$@"; }
 # Alles im Heimverzeichnis außer dem Ordner und der Unit des Spiels
-rest() { find "$HEIM" -path "$EIGEN" -prune -o -path "$HEIM/pakete" -prune -o -name "$UNIT" -prune -o -path "$HEIM/.config/systemd/user" -prune -o -printf '%M %u %s %T@ %p\n' | sort; find "$HEIM" -path "$EIGEN" -prune -o -path "$HEIM/pakete" -prune -o -type f ! -name "$UNIT" -print0 | sort -z | xargs -0 sha256sum; }
+rest() { find "$HEIM" -mindepth 1 -path "$EIGEN" -prune -o -path "$HEIM/pakete" -prune -o -name "$UNIT" -prune -o -path "$HEIM/.config/systemd/user" -prune -o -printf '%M %u %s %T@ %p\n' | sort; find "$HEIM" -path "$EIGEN" -prune -o -path "$HEIM/pakete" -prune -o -type f ! -name "$UNIT" -print0 | sort -z | xargs -0 sha256sum; }
 
 teil 'Vorbereitung'
 . /etc/os-release; echo "$PRETTY_NAME, Kern $(uname -r), systemd $(systemctl --version | awk 'NR==1{print $2}')"
@@ -89,7 +89,7 @@ $(cat "$EIGEN/webserver/vhost.conf")
 RewriteRule ^/(.*)\$ http://127.0.0.1:8099/\$1 [P,L]
 </VirtualHost>
 ENDE
-a2enmod -q ssl rewrite proxy proxy_http proxy_wstunnel; a2dissite -q 000-default 2>/dev/null; a2ensite -q pruefung; A=$(apachectl configtest 2>&1) && gut 'configtest' || abbruch configtest "$A"; systemctl restart apache2
+a2enmod -q ssl rewrite proxy proxy_http proxy_wstunnel; a2dissite -q 000-default 2>/dev/null; a2ensite -q pruefung; A=$(apachectl configtest 2>&1) && gut 'configtest' || abbruch configtest "$A"; printf '# keine weiteren Ports\n' > /etc/apache2/ports.conf; A=$(systemctl restart apache2 2>&1) || abbruch 'Apache startet nicht' "$A $(journalctl -u apache2 -n 15 --no-pager; ss -Hltnp)"
 web() { hole -k --resolve "$HOST:8443:127.0.0.1" "$@"; }; W=https://$HOST:8443; for _ in $(seq 20); do web -o /dev/null "$W/" 2>/dev/null && break; sleep 0.5; done
 soll 'übrige Seite unberührt' "$(web "$W/")" Hauptseite; soll 'Spiel unter /Eclipse/' "$(web -o /dev/null -w '%{http_code}' "$W/Eclipse/") $(web "$W/Eclipse/" | grep -c '<title>')" '200 1'
 D=$(web "$W/Eclipse/" | grep -oE '(src|href)="\./assets/[^"]+' | head -n 1 | cut -d/ -f2-); soll 'gepackte Spieldatei' "$(web -o /dev/null -D - -H 'Accept-Encoding: br' "$W/Eclipse/$D" | tr -d '\r' | awk 'NR==1{print $2} tolower($1)=="content-encoding:"{print $2}' | paste -sd' ')" '200 br'
