@@ -12,7 +12,7 @@ export const LOOPS_MAX = { all: 8, fight: 4, world: 6, worldInFight: 3 }, LOOPS_
 
 const worldly = (c: LoopCue) => c.bus === 'world' || c.bus === 'air';
 
-interface Loop { cue: LoopCue; wanted: number; loud: number; /** Material zum Ohr in m */ wall: number; /** ausgewählt */ on: boolean; live: Live | null }
+interface Loop { id: string; cue: LoopCue; wanted: number; loud: number; /** Material zum Ohr in m */ wall: number; /** ausgewählt */ on: boolean; live: Live | null }
 interface Live { src: AudioBufferSourceNode; gain: GainNode; air: BiquadFilterNode; pan: StereoPannerNode | null; wet: GainNode; base: number }
 /** Dauerquellen mit begrenzter Zahl: Die lautesten klingen, der Rest wartet stumm. */
 export class Loops {
@@ -21,11 +21,11 @@ export class Loops {
   /** klingende Schleifen */ get active() { let n = 0; for (const l of this.all.values()) if (l.live) n++; return n; }
   /** Ein Tor hat sich bewegt: Verdeckung im selben Bild neu bestimmen und rasch angleichen. */ refresh() { this.next = 0; this.quick = true; }
   /** In jedem Bild wünschen; `id` hält die Quelle zusammen. */
-  want(id: string, cue: LoopCue) { const l = this.all.get(id); if (l && l.cue.name === cue.name) { l.cue = cue; l.wanted = this.frame; return; } if (l?.live) this.stop(l); this.all.set(id, { cue, wanted: this.frame, loud: 0, wall: 0, on: false, live: null }); if (!worldly(cue)) this.next = 0; /* Kampf wartet nicht auf die nächste Auswahl */ }
+  want(id: string, cue: LoopCue) { const l = this.all.get(id); if (l && l.cue.name === cue.name) { l.cue = cue; l.wanted = this.frame; return; } if (l?.live) this.stop(l); this.all.set(id, { id, cue, wanted: this.frame, loud: 0, wall: 0, on: false, live: null }); if (!worldly(cue)) this.next = 0; /* Kampf wartet nicht auf die nächste Auswahl */ }
   /** Nach allen Wünschen eines Bildes. `hold`: im Kampf wird nichts dekodiert. */
   update(fight: boolean, hold: boolean) {
     const now = this.ctx.currentTime, frame = this.frame++;
-    for (const [id, l] of this.all) if (l.wanted !== frame) { if (l.live) this.stop(l); if (!l.live) this.all.delete(id); }
+    for (const l of this.all.values()) if (l.wanted !== frame) { if (l.live) this.stop(l); this.all.delete(l.id); }
     if (now < this.next) return; this.next = now + PICK; const max = this.small ? LOOPS_SMALL : LOOPS_MAX, room = { all: max.all, fight: max.fight, world: fight ? max.worldInFight : max.world };
     const list = [...this.all.values()].filter((l) => l.wanted === frame);
     for (const l of list) l.loud = dbToGain(infoOf(l.cue.name).level + (l.cue.db ?? 0)) * this.nearness(l.cue) * (l.live ? STAY : 1) * (l.cue.bus === 'boss' || l.cue.bus === 'own' ? FIRST : 1);

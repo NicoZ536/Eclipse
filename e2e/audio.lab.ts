@@ -8,12 +8,15 @@ import { MANIFEST, PIECES, SOUNDS } from '../src/audio/manifest';
 import { REFERENCE, levelOf } from '../src/audio/mix';
 import { CLOSE, LIMIT, Mixer, REST } from '../src/audio/mixer';
 import { Loops } from '../src/audio/loops';
-import { trimOf } from '../src/audio/music';
+import { LOUDNESS, trimOf } from '../src/audio/music';
 import { Hits } from '../src/audio/hits';
 import { Player } from '../src/audio/player';
 import { ROOT, SINGS, octaves, tuned } from '../src/audio/tuning';
 import { BANDS, ROOMS, decayOf, fadeOf, renderRoom } from '../src/audio/reverb';
 import type { RoomClass } from '../src/audio/rooms';
+import { VOICE_GAIN, voiceKey } from '../src/audio/speech';
+import { BOSS_LINES } from '../src/data/story/bossLines';
+import type { BossId } from '../src/contracts/ids';
 import { SoundCache } from '../src/audio/sounds';
 import { dbToGain } from '../src/audio/space';
 
@@ -45,37 +48,51 @@ function lifts(own: Float64Array, rest: Float64Array, times: number[], span: num
   return times.map((t) => { let best = -99, top = 0; for (let i = Math.round(t * SR), end = i + Math.round(span * SR); i + n <= end + 1; i += n) { const o = e(own, i); if (o > top) { top = o; best = 10 * Math.log10((o + 1e-12) / (e(rest, i) + 1e-12)); } } return best; }).filter((v) => v > -90);
 }
 
-/** Ein Kampf samt Musik, Weltgrund, Hall und einer Sprechzeile; Kanäle 1–2 am Ausgang, 3–4 vor Begrenzer und Kappung, 5–12 Gefahr, Eigenes, beides verdichtet und alles Übrige */
+/** Verständlichkeit nach STOI (Taal 2011) 0..1: Ähnlichkeit der Hüllkurven in 15 Terzbändern zwischen reiner Stimme und Gesamtmischung, je 384 ms */
+function clarity(voice: Float32Array, mix: Float32Array): number[] {
+  const rate = 12000, step = SR / rate, N = 256, F = 512, low = (d: Float32Array) => { const h = Array.from({ length: 49 }, (_, i) => { const x = (i - 24) / step; return (x ? Math.sin(Math.PI * x * 0.85) / (Math.PI * x) : 0.85) * (0.5 + 0.5 * Math.cos((Math.PI * (i - 24)) / 25)); }), o = new Float32Array(Math.floor(d.length / step)); for (let i = 0; i < o.length; i++) { let v = 0; for (let k = 0; k < 49; k++) v += (d[i * step + k - 24] ?? 0) * h[k]!; o[i] = v; } return o; };
+  const x = low(voice), y = low(mix), bands = Array.from({ length: 15 }, (_, k) => { const c = 150 * 2 ** (k / 3); return [Math.ceil((c / 2 ** (1 / 6)) * F / rate), Math.ceil((c * 2 ** (1 / 6)) * F / rate)] as const; }), win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 1)) / (N + 1)));
+  const cos = Float64Array.from({ length: F }, (_, i) => Math.cos((2 * Math.PI * i) / F)), sin = Float64Array.from({ length: F }, (_, i) => Math.sin((2 * Math.PI * i) / F));
+  const spec = (d: Float32Array, at: number) => bands.map(([a, b]) => { let e = 0; for (let f = a; f < b; f++) { let re = 0, im = 0; for (let i = 0; i < N; i++) { const v = d[at + i]! * win[i]!, q = (i * f) % F; re += v * cos[q]!; im -= v * sin[q]!; } e += re * re + im * im; } return Math.sqrt(e); });
+  const frames: { e: number; x: number[]; y: number[] }[] = []; for (let at = 0; at + N <= Math.min(x.length, y.length); at += N / 2) { let e = 0; for (let i = 0; i < N; i++) e += (x[at + i]! * win[i]!) ** 2; frames.push({ e, x: spec(x, at), y: spec(y, at) }); }
+  const top = Math.max(...frames.map((f) => f.e)), use = frames.filter((f) => f.e > top * 1e-4), M = 36, out: number[] = [];
+  for (let m = M; m <= use.length; m += 4) { let sum = 0; for (let b = 0; b < 15; b++) { const a = use.slice(m - M, m).map((f) => f.x[b]!), c = use.slice(m - M, m).map((f) => f.y[b]!), norm = (v: number[]) => Math.sqrt(v.reduce((p, q) => p + q * q, 0)) + 1e-12, k = norm(a) / norm(c), q = c.map((v, i) => Math.min(v * k, a[i]! * (1 + 10 ** 0.75))), mean = (v: number[]) => v.reduce((p, w) => p + w, 0) / M, ma = mean(a), mq = mean(q), da = a.map((v) => v - ma), dq = q.map((v) => v - mq); sum += da.reduce((p, v, i) => p + v * dq[i]!, 0) / (norm(da) * norm(dq)); } out.push(sum / 15); } return out;
+}
+/** Zeilen für den Kampf: bei Bossen ihre eigenen, sonst die der Begleiter und Helden */
+const linesFor = (name: string): string[] => { const id = name.replace(/^boss_/, '') as BossId, l = BOSS_LINES[id]?.first, of = (t: string[]) => t.map((x) => MANIFEST.voice[voiceKey(x)]).filter((x): x is string => !!x); return l ? of([...l.intro, ...l.phase2, ...l.phase3]) : [40, 77, 120].map((i) => Object.values(MANIFEST.voice)[i]!); };
+/** Ein Kampf samt Musik, Weltgrund, Hall und drei Sprechzeilen; Kanäle 1–2 am Ausgang, 3–4 vor Begrenzer und Kappung, 5–12 Gefahr, Eigenes, beides verdichtet und alles Übrige, 13–14 Musik nach der Absenkung, 15 Stimme */
 export async function scene(name: string, seconds = SCENES[name]!.seconds, speaker = false) {
-  const rec = record(name), region = 'valtheris', boss = name.startsWith('boss_'), ctx = offline(12, seconds), merge = ctx.createChannelMerger(12), tap = (from: number) => { const g = ctx.createGain(), s = ctx.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.connect(s); s.connect(merge, 0, from); s.connect(merge, 1, from + 1); return g; }; merge.connect(ctx.destination);
-  const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25), loops = new Loops(ctx, mixer, bank, player.ear, () => Math.PI * 1.25); const { sliders } = mixer as any; sliders.master.connect(tap(2)); mixer.input('danger').connect(tap(4)); mixer.input('own').connect(tap(6)); sliders.close.connect(tap(8)); (mixer as any).rest.connect(tap(10)); mixer.setOutput(speaker); player.small = loops.small = speaker;
+  const rec = record(name), region = SCENES[name]!.region ?? 'valtheris', boss = name.startsWith('boss_'), ctx = offline(15, seconds), merge = ctx.createChannelMerger(15), tap = (from: number) => { const g = ctx.createGain(), s = ctx.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.connect(s); s.connect(merge, 0, from); s.connect(merge, 1, from + 1); return g; }; merge.connect(ctx.destination);
+  const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25), loops = new Loops(ctx, mixer, bank, player.ear, () => Math.PI * 1.25); const { sliders } = mixer as any; sliders.master.connect(tap(2)); mixer.input('danger').connect(tap(4)); mixer.input('own').connect(tap(6)); sliders.close.connect(tap(8)); (mixer as any).rest.connect(tap(10)); sliders.music.connect(tap(12)); const spoken = ctx.createGain(); spoken.channelCount = 1; spoken.channelCountMode = 'explicit'; sliders.voice.connect(spoken).connect(merge, 0, 14); mixer.setOutput(speaker); player.small = loops.small = speaker;
   const shots: { cue: Cue; t: number; at: number; ok: boolean; cut: number }[] = [], live = player as any, cutOff = live.cut.bind(player); live.cut = (v: any, now: number, fade?: number) => { if (v.shot) v.shot.cut = now; cutOff(v, now, fade); }; const stop = player.stop.bind(player); player.stop = (id, fade) => { const was = shots.map((x) => x.cut); stop(id, fade); shots.forEach((x, i) => { x.cut = was[i]!; });};
   const play = (cue: Cue, t: number) => { const ok = player.play(cue), v = ok ? live.voices.at(-1) : null, shot = { cue, t, at: v?.start ?? t, ok, cut: Infinity }; if (v) v.shot = shot; shots.push(shot); };
   // Die Szenen mischen Gegner aller Gebiete: Die Deckel des Spiels gelten hier nicht (Speicher prüft der Punkt „speicher“).
   for (const c of Object.values((bank as any).posts) as any[]) c.maxBytes = Infinity; (bank as any).load = async (n: string) => { const c = (bank as any).cache(n); for (const f of MANIFEST.sfx[n] ?? []) await c.load(f, SOUNDS[n]!.rate); };
   const names = new Set(rec.wishes.flatMap((w) => ('cue' in w ? [w.cue.name, ...(w.cue.fallback ? [w.cue.fallback] : [])] : 'loop' in w ? [w.loopCue.name] : []))); for (const n of names) await bank.load(n);
-  const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = await renderRoom(`arena_${region}`, SR); mixer.setRoom(`arena_${region}`); mixer.hall.connect(conv).connect(mixer.hallReturn);
-  const raw = new SoundCache(BASE, ctx), piece = boss ? name : region, start = PIECES[piece]!.loops.at(-1)![0] / SR, trim = ctx.createGain(); trim.gain.value = dbToGain(trimOf(piece, boss ? 0 : 2)); trim.connect(mixer.music);
+  const conv = ctx.createConvolver(); conv.normalize = false; if (speaker) { conv.channelCount = 1; conv.channelCountMode = 'explicit'; } conv.buffer = await renderRoom(`arena_${region}` as RoomClass, SR, speaker); mixer.setRoom(`arena_${region}` as RoomClass); mixer.hall.connect(conv).connect(mixer.hallReturn);
+  const raw = new SoundCache(BASE, ctx), piece = boss ? name : region, part = boss ? 1 : 0, start = PIECES[piece]!.loops[part]![0] / SR, trim = ctx.createGain(); trim.gain.value = dbToGain(trimOf(piece, 2, part)); trim.connect(mixer.music);
   for (const [i, f] of PIECES[piece]!.files.entries()) { const src = ctx.createBufferSource(); src.buffer = await raw.load(f); if (i) { const s = ctx.createChannelSplitter(2); src.connect(s); for (const c of [0, 1]) { const g = ctx.createGain(); s.connect(g, c); g.connect(trim); } } else src.connect(trim); src.start(0, start); }
-  const line = ctx.createBufferSource(), say = ctx.createGain(); line.buffer = await raw.load(Object.values(MANIFEST.voice)[40]!); say.gain.value = dbToGain(-0.5) * Math.SQRT1_2; line.connect(say).connect(mixer.voice); line.start(6);
+  const lines: { from: number; to: number }[] = []; let free = 3; for (const f of linesFor(name)) { const line = ctx.createBufferSource(), say = ctx.createGain(); line.buffer = await raw.load(f); if (!line.buffer || free + line.buffer.duration > seconds - 1) continue; say.gain.value = VOICE_GAIN; line.connect(say).connect(mixer.voice); line.start(free); lines.push({ from: free, to: free + line.buffer.duration }); free += line.buffer.duration + 4; }
   let i = 0, spent = 0, worst = 0, frames = 0; const quantum = 128 / SR;
   for (let t = quantum; t < seconds - 0.02; t += 1 / 60) {
     const at = Math.round(t / quantum) * quantum; void ctx.suspend(at).then(() => {
-      const from = performance.now(); if (Math.abs(at - 6) < 0.01) mixer.duck.hold('speech', true); if (Math.abs(at - 6 - (line.buffer?.duration ?? 0)) < 0.01) mixer.duck.hold('speech', false);
+      const from = performance.now(); const talk = lines.some((l) => at >= l.from && at < l.to); /* wie Audio.talk */ mixer.duck.hold('speech', talk && boss); mixer.duck.hold('speechSoft', talk && !boss); mixer.clear(talk, true);
       for (; i < rec.wishes.length && rec.wishes[i]!.t <= at; i++) { const w = rec.wishes[i]!; Object.assign(player.ear, w.ear); if ('cue' in w) play(w.cue, at); else if ('stop' in w) player.stop(w.stop); else if ('retime' in w) player.retime(w.retime, w.end); else if ('loop' in w) loops.want(w.loop, w.loopCue); else if (w.held !== undefined) mixer.duck.hold(w.duck, w.held); else mixer.duck.trigger(w.duck, w.hold); } loops.update(true, false);
       const ms = performance.now() - from; spent += ms; worst = Math.max(worst, ms); frames++; void ctx.resume();
     });
   }
-  const out = await ctx.startRendering(), ch = Array.from({ length: 12 }, (_, c) => out.getChannelData(c)), low = (c: Float32Array[]) => { const p = weighted(c); let s = 0; for (const v of p) s += v; return -0.691 + 10 * Math.log10(s / p.length); };
+  const out = await ctx.startRendering(), ch = Array.from({ length: 15 }, (_, c) => out.getChannelData(c)), low = (c: Float32Array[]) => { const p = weighted(c); let s = 0; for (const v of p) s += v; return -0.691 + 10 * Math.log10(s / p.length); };
   // Abhebung: Gefahr und Eigenes nach der Verdichtung (deren Anteil steckt im Verhältnis Ausgang zu Eingang)
   const pair = (i: number) => present(ch.slice(i, i + 2)), danger = pair(4), own = pair(6), close = pair(8), rest = pair(10), both = present([0, 1].map((c) => ch[4 + c]!.map((v, i) => v + ch[6 + c]![i]!))), pull = (a: Float64Array) => a.map((v, i) => (both[i]! > 1e-12 ? v * Math.min(4, close[i]! / both[i]!) : v)); const n = Math.round(0.02 * SR);
   for (const p of [danger, own, close, rest, both]) for (let i = 0; i < p.length; i += n) { let s = 0; const end = Math.min(p.length, i + n); for (let k = i; k < end; k++) s += p[k]!; p.fill(s / (end - i), i, end); }
   const d = pull(danger), o = pull(own), vsDanger = o.map((v, i) => v + rest[i]!), vsOwn = d.map((v, i) => v + rest[i]!), when = (ok: (c: Cue) => boolean) => [...new Set(shots.filter((s) => s.ok && s.at < seconds - 0.4 && ok(s.cue)).map((s) => +s.at.toFixed(3)))];
-  const lift = { gefahr: lifts(d, vsDanger, when((c) => c.bus === 'danger' && /^dg_/.test(c.name) && !/_go$/.test(c.name) && (c.db ?? 0) >= 0), 0.35), jetzt: lifts(d, vsDanger, when((c) => /^dg_.*_go$/.test(c.name)), 0.4), schwer: lifts(o, vsOwn, when((c) => c.bus === 'own' && /^bd_(heavy|kill)$/.test(c.name)), 0.12), schaden: lifts(o, vsOwn, when((c) => /^hurt_/.test(c.name) && c.bus === 'own'), 0.12) };
+  const lift = { gefahr: lifts(d, vsDanger, when((c) => c.bus === 'danger' && /^dg_/.test(c.name) && !/_go$/.test(c.name) && (c.db ?? 0) >= -3.01), 0.35), jetzt: lifts(d, vsDanger, when((c) => /^dg_.*_go$/.test(c.name)), 0.4), schwer: lifts(o, vsOwn, when((c) => c.bus === 'own' && /^bd_(heavy|kill)$/.test(c.name)), 0.12), schaden: lifts(o, vsOwn, when((c) => /^hurt_/.test(c.name) && c.bus === 'own'), 0.12) };
   const mute = rec.ownHits.filter((t) => t < seconds - 0.1 && !shots.some((s) => s.ok && s.cue.bus === 'own' && /^(bd_light|bd_heavy|bd_kill|hit_metal|mt_ward)$/.test(s.cue.name) && Math.abs(s.t - t) < 0.035)).length;
   /* Ausweichschritte ohne Schaden bleiben mit Absicht still */ const casts = rec.bossCasts.filter((c) => c.windup > 0.25 && (GEFAHR[c.ability] !== null || BOSS_CUES[c.ability]?.[0])), unsaid = casts.filter((c) => c.t < seconds - 0.5 && !shots.some((s) => s.ok && (s.cue.bus === 'danger' || s.cue.bus === 'boss') && s.t > c.t - 0.03 && s.t < c.t + c.windup)).map((c) => c.ability);
-  const facts = { starts: round(shots.filter((s) => s.ok).length / seconds, 1), hits: rec.ownHits.length, mute, stolen: shots.filter((s) => s.cut >= s.at && s.cut < s.at + 0.0799).map((s) => s.cue.name), casts: casts.length, unsaid, lift: Object.fromEntries(Object.entries(lift).map(([k, v]) => [k, { n: v.length, db: round(median(v), 1), over: round(v.filter((x) => x >= 3).length / Math.max(1, v.length)) }])) };
-  return { ...facts, peak: round(truePeak(ch.slice(0, 2))), before: round(truePeak(ch.slice(2))), loud: round(low(ch.slice(0, 2)), 1), wishes: rec.wishes.length, ms: round(spent / frames, 3), msMax: round(worst, 1), missing: [...names].filter((n) => !bank.has(n) && MANIFEST.sfx[n]) };
+  // Sprache: Verständlichkeit in der Mischung und Lautheit der Stimme gegen alles andere
+  const cutTo = (c: number, l: { from: number; to: number }) => ch[c]!.slice(Math.round(l.from * SR), Math.round(l.to * SR)), mono = (a: Float32Array, b: Float32Array) => a.map((v, i) => (v + b[i]!) / 2), speech = lines.map((l) => { const q = clarity(cutTo(14, l), mono(cutTo(0, l), cutTo(1, l))); return { stoi: round(q.reduce((a, b) => a + b, 0) / Math.max(1, q.length)), voice: round(low([cutTo(14, l), cutTo(14, l)]), 1) }; }), sum = (i: number) => round(low(ch.slice(i, i + 2)), 1);
+  const facts = { speech, music: sum(12), buses: { gefahr: sum(4), eigenes: sum(6), nah: sum(8), rest: sum(10) }, starts: round(shots.filter((s) => s.ok).length / seconds, 1), hits: rec.ownHits.length, mute, stolen: shots.filter((s) => s.cut >= s.at && s.cut < s.at + 0.0799).map((s) => s.cue.name), casts: casts.length, unsaid, lift: Object.fromEntries(Object.entries(lift).map(([k, v]) => [k, { n: v.length, db: round(median(v), 1), over: round(v.filter((x) => x >= 3).length / Math.max(1, v.length)) }])) };
+  return { ...facts, peak: round(truePeak(ch.slice(0, 2))), before: round(truePeak(ch.slice(2, 4))), loud: sum(0), wishes: rec.wishes.length, ms: round(spent / frames, 3), msMax: round(worst, 1), missing: [...names].filter((n) => !bank.has(n) && MANIFEST.sfx[n]) };
 }
 
 /** Jede Fassung einzeln (nach 0,5 s, weil sich die Verdichter erst einpendeln) durch Player und Mischpult: Abweichung vom Zielpegel in dB */
@@ -101,12 +118,14 @@ export async function strikes(n = 6) {
       hits.handle({ type: 'hit', srcId: 1, dstId: 2, x: 0.5, z: 0.5, amount: 10, element: 'physical', heavy: stop > 0.06, crit: false, stop } as any, me, me, foe, desk); hits.flush({ me, now: 0 } as any, desk); const r = await ctx.startRendering(), ch = [r.getChannelData(0), r.getChannelData(1)]; short.push(loudest(ch)); long.push(loudest(ch, 0.4)); }
     const mean = (x: number[]) => round(10 * Math.log10(x.reduce((a, b) => a + 10 ** (b / 10), 0) / x.length), 1); out[name] = { short: mean(short), long: mean(long) }; } return out;
 }
-/** Lautheit der Kampfmusik je Gebiet am Ausgang, 20 s ab dem Kampfteil; Regler in Vorgabe */
+/** Lautheit der Musik am Ausgang ohne Absenkung, über die ganze Schleife: Kampf je Gebiet, je Boss die drei Phasen; `parts`: leiseste und lauteste 20 s */
 export async function tracks() {
-  const out: Record<string, number> = {}, raw = new SoundCache(BASE, new OfflineAudioContext(2, 1, SR));
-  for (const region of ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']) { const p = PIECES[region]!, start = p.loops.at(-1)![0] / SR, ctx = offline(2, 20), mixer = new Mixer(ctx, ctx.destination), trim = ctx.createGain(); trim.gain.value = dbToGain(trimOf(region, 2)); trim.connect(mixer.music);
+  const out: Record<string, { all: number; parts: [number, number]; want: number; off: number }> = {}, raw = new SoundCache(BASE, new OfflineAudioContext(2, 1, SR));
+  for (const [name, p] of Object.entries(PIECES)) for (const [k, loop] of p.loops.entries()) { const boss = name.startsWith('boss_'); if (!boss && p.files.length < 2) continue;
+    const start = loop[0] / SR, seconds = (loop[1] - loop[0]) / SR, ctx = offline(2, seconds), mixer = new Mixer(ctx, ctx.destination), trim = ctx.createGain(); trim.gain.value = dbToGain(trimOf(name, 2, k)); trim.connect(mixer.music);
     for (const [i, f] of p.files.entries()) { const src = ctx.createBufferSource(); src.buffer = await raw.load(f); if (i) { const s = ctx.createChannelSplitter(2); src.connect(s); for (const c of [0, 1]) { const g = ctx.createGain(); s.connect(g, c); g.connect(trim); } } else src.connect(trim); src.start(0, start); }
-    const r = await ctx.startRendering(), w = weighted([r.getChannelData(0), r.getChannelData(1)]); let s = 0; for (const v of w) s += v; out[region] = round(-0.691 + 10 * Math.log10(s / w.length), 1); raw.keep(() => false); }
+    const r = await ctx.startRendering(), w = weighted([r.getChannelData(0), r.getChannelData(1)]), lufs = (a: number, b: number) => { let s = 0; for (let i = a; i < b; i++) s += w[i]!; return round(-0.691 + 10 * Math.log10(s / (b - a) + 1e-12), 1); }, step = 5 * SR, parts: number[] = []; for (let a = 0; !a || a + 4 * step <= w.length; a += step) parts.push(lufs(a, Math.min(w.length, a + 4 * step)));
+    out[boss ? `${name} ${k + 1}` : name] = { all: lufs(0, w.length), parts: [Math.min(...parts), Math.max(...parts)], want: boss ? LOUDNESS.boss : LOUDNESS.fight, off: boss ? 1.5 : 1 }; if (k === p.loops.length - 1) raw.keep(() => false); }
   return out;
 }
 /** Eingestimmte Klänge in jeder Tonart: größter Fehler in Cent, gemessen am fertigen Ton */

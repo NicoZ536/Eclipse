@@ -11,21 +11,21 @@ export interface DuckRow {
 }
 const back = (world: number, music: number, ally = 0, foe = 0) => ({ world, hall: world, music, ally, foe });
 export const DUCKS = {
-  /** Gefahr gilt mir, bis zum Einschlag */ danger: { db: { ...back(-5, -4, -10, -7), own: -2, boss: -4 }, in: 0.015, hold: null, out: 0.15 },
-  /** Rot, „jetzt ausweichen“ */ dangerGo: { db: { ...back(-7, -6, -14, -10), own: -3, boss: -5 }, in: 0.01, hold: 0.28, out: 0.15 },
-  heavyHit: { db: back(-3, -2, -5, -3), in: 0.005, hold: 0.1, out: 0.12 },
-  heavyHurt: { db: back(-4, -4, -8, -6), in: 0.005, hold: 0.16, out: 0.2 },
-  /** Jeder andere Schaden an mir; die Musik bleibt */ hurt: { db: back(-3, 0, -7, -5), in: 0.005, hold: 0.12, out: 0.15 },
-  parry: { db: back(-7, -7, -7, -7), in: 0.005, hold: 0.22, out: 0.15 },
+  /** Gefahr gilt mir, bis zum Einschlag */ danger: { db: { ...back(-5, -2, -10, -7), own: -2, boss: -5 }, in: 0.015, hold: null, out: 0.15 },
+  /** Rot, „jetzt ausweichen“ */ dangerGo: { db: { ...back(-8, -5, -14, -10), own: -3, boss: -7 }, in: 0.01, hold: 0.28, out: 0.15 },
+  heavyHit: { db: back(-3, -1, -5, -3), in: 0.005, hold: 0.1, out: 0.12 },
+  heavyHurt: { db: { ...back(-5, -4, -9, -7), boss: -5 }, in: 0.005, hold: 0.16, out: 0.2 },
+  /** Jeder andere Schaden an mir; die Musik bleibt */ hurt: { db: { ...back(-5, 0, -9, -7), boss: -5 }, in: 0.005, hold: 0.12, out: 0.15 },
+  parry: { db: back(-7, -5, -7, -7), in: 0.005, hold: 0.22, out: 0.15 },
   parryHeavy: { db: back(-10, -10, -10, -10), in: 0.005, hold: 0.35, out: 0.2 },
   dodgePerfect: { db: back(-9, -9, -9), in: 0.03, hold: 0.25, out: 0.2, lowpass: 1200 },
   downed: { db: back(-9, -9, -9), in: 0.08, hold: null, out: 0.5, lowpass: 1200 },
-  ultimate: { db: back(-8, -8, -12, -10), in: 0.08, hold: null, out: 0.5 },
-  bossChannel: { db: back(-4, -4, -6), in: 0.3, hold: null, out: 0.4 },
+  ultimate: { db: back(-8, -4, -12, -10), in: 0.08, hold: null, out: 0.5 },
+  bossChannel: { db: back(-4, -2, -6), in: 0.3, hold: null, out: 0.4 },
   bossCall: { db: back(-10, FLOOR, -12, -10), in: 0.06, hold: 0.9, out: 0.6 },
   accent: { db: back(-3, -4), in: 0.04, hold: null, out: 0.3 },
-  speech: { db: back(-4, -6, -4, -2), in: 0.08, hold: null, out: 0.6 },
-  /** Stück mit Schichten: weicht weniger, dafür öffnet der Mixer die Sprachmitte */ speechSoft: { db: back(-4, -3.5, -4, -2), in: 0.08, hold: null, out: 0.6 },
+  /** Auch Boss und Eigenes treten zurück, Gefahr nie; dazu öffnet der Mixer die Sprachmitte. */ speech: { db: { ...back(-8, -6, -8, -7), own: -3, boss: -6 }, in: 0.08, hold: null, out: 0.6 },
+  /** Stück mit Schichten: die Musik weicht weniger */ speechSoft: { db: { ...back(-8, -3.5, -8, -7), own: -3, boss: -6 }, in: 0.08, hold: null, out: 0.6 },
   /** Wahl eines Segens */ choice: { db: { music: -3 }, in: 0.3, hold: null, out: 0.6 },
   /** Wandlung: Die Musik sinkt selbst (decks.ts), der Rest macht Platz */ bossPhase: { db: { ...back(-10, 0, -12, -10) }, in: 0.06, hold: 0.9, out: 0.6 },
   /** Schadensfenster öffnet sich */ expose: { db: back(-4, -6, -4, -4), in: 0.04, hold: 1.4, out: 0.8 },
@@ -63,26 +63,30 @@ export class Ducking {
   /** Beendet eine offene Absenkung; `after` s Nachlauf */
   release(h: DuckHandle | null | undefined, after = 0) { const now = this.clock(), end = Math.max(now, h?.at ?? 0) + after; if (h && h.end > end) { h.end = Math.max(end, h.at + h.row.in); this.plan(h.row, now); } }
   /** Schaltet eine offene Zeile nach Lage ein und aus */
-  hold(name: DuckName, on: boolean) { const a = this.active.find((x) => x.name === name && x.end === Infinity); if (on && !a) this.trigger(name); else if (!on && a) this.release(a); }
-  clear() { const now = this.clock(); for (const a of this.active) if (a.end > now) a.end = Math.max(now, a.at); for (const b of DUCK_BUSES) this.write(this.params[b], now, (t) => this.level(b, t), (v) => 10 ** (v / 20)); this.darken(now); }
+  hold(name: DuckName, on: boolean) { let a: Active | null = null; for (const x of this.active) if (x.name === name && x.end === Infinity) { a = x; break; } if (on && !a) this.trigger(name); else if (!on && a) this.release(a); }
+  clear() { const now = this.clock(); for (const a of this.active) if (a.end > now) a.end = Math.max(now, a.at); for (const b of DUCK_BUSES) this.write(b, now); this.write(null, now); }
 
   /** Absenkung in dB zur Zeit t */
-  level(bus: DuckBus, t = this.clock()): number { let min = 0; for (const a of this.active) min = Math.min(min, (a.row.db[bus] ?? 0) * share(a, t)); return Math.max(FLOOR, min); }
+  level(bus: DuckBus, t = this.clock()): number { let min = 0; for (const a of this.active) { const db = a.row.db[bus]; if (db) min = Math.min(min, db * share(a, t)); } return Math.max(FLOOR, min); }
   /** Grenzfrequenz des Hintergrunds zur Zeit t */
   cutoff(t = this.clock()): number { return OPEN_HZ * 2 ** this.octaves(t); }
   private octaves(t: number) { let min = 0; for (const a of this.active) if (a.row.lowpass) min = Math.min(min, Math.log2(a.row.lowpass / OPEN_HZ) * share(a, t)); return min; }
+  /** Reglerwert eines Busses, null = Hintergrundfilter */
+  private value(b: DuckBus | null, t: number) { return b ? 10 ** (this.level(b, t) / 20) : this.cutoff(t); }
 
-  private plan(row: DuckRow, now: number) { for (const b of DUCK_BUSES) if (row.db[b]) this.write(this.params[b], now, (t) => this.level(b, t), (v) => 10 ** (v / 20)); if (row.lowpass) this.darken(now); }
-  private darken(now: number) { this.write(this.filter ?? undefined, now, (t) => this.octaves(t), (v) => OPEN_HZ * 2 ** v); }
+  private plan(row: DuckRow, now: number) { for (const b of DUCK_BUSES) if (row.db[b]) this.write(b, now); if (row.lowpass) this.write(null, now); }
+  /** Zeitpunkte des laufenden Plans, wiederverwendet: Im Kampf wird mehrmals je Sekunde neu geplant. */ private times: number[] = [];
+  /** Nimmt nur Zeilen, die diesen Regler überhaupt bewegen; sortiert beim Einfügen, Gleiches einmal. */
+  private mark(t: number, now: number) { const { times } = this; if (!(t > now && t < Infinity)) return; let i = times.length; while (i > 1 && times[i - 1]! > t) i--; if (t - times[i - 1]! < 1e-4) return; times.push(0); for (let k = times.length - 1; k > i; k--) times[k] = times[k - 1]!; times[i] = t; }
   /** Knickpunkte aller Hüllkurven, dazwischen Geraden in dB: genau das, was exponentialRamp zieht. Wo zwei sich schneiden, hilft ein Zwischenpunkt. */
-  private write(p: DuckParam | undefined, now: number, level: (t: number) => number, unit: (v: number) => number) {
-    if (!p) return; const times = [now];
-    for (const a of this.active) for (const t of [a.at, a.at + a.row.in, a.end, a.end + a.row.out]) if (t > now && t < Infinity) times.push(t);
-    times.sort((x, y) => x - y); p.cancelScheduledValues(now); p.setValueAtTime(unit(level(now)), now);
+  private write(b: DuckBus | null, now: number) {
+    const p = b ? this.params[b] : this.filter; if (!p) return; const { times } = this; times.length = 0; times.push(now); let n = 0;
+    for (const a of this.active) { if (b ? !a.row.db[b] : !a.row.lowpass) continue; n++; this.mark(a.at, now); this.mark(a.at + a.row.in, now); this.mark(a.end, now); this.mark(a.end + a.row.out, now); }
+    p.cancelScheduledValues(now); p.setValueAtTime(this.value(b, now), now);
     for (let i = 1; i < times.length; i++) {
-      const a = times[i - 1]!, b = times[i]!; if (b - a < 1e-4) continue;
-      if (this.active.length > 1) for (let k = 1; k < 4; k++) { const t = a + ((b - a) * k) / 4; p.exponentialRampToValueAtTime(unit(level(t)), t); }
-      p.exponentialRampToValueAtTime(unit(level(b)), b);
+      const from = times[i - 1]!, to = times[i]!;
+      if (n > 1) for (let k = 1; k < 4; k++) { const t = from + ((to - from) * k) / 4; p.exponentialRampToValueAtTime(this.value(b, t), t); }
+      p.exponentialRampToValueAtTime(this.value(b, to), to);
     }
   }
 }

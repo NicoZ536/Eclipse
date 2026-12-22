@@ -141,7 +141,7 @@ Synergie: `sy_core` plus beide Elemente, zu zweit (`withId ≠ byId`) zusätzlic
 | dg_blade | lost_claw, lost_lunge, ra_kick, ck_cleave, ck_bash, co_sweep, dr_slam, dr_grab, sh_*, sl_*, tb_bite, ef_slash, se_bite | hs_gore, hs_toss, hs_kick, fg_cleave, fg_backswing, at_sweep, do_lash, eh_lash |
 | dg_ground | co_quake, tp_wave, mw_mist, as_pool, ea_rifts, dr_spew | hs_hoof, hs_roots, fg_wave, fg_pools, do_geysers, do_tide, do_crosstide, at_fissures, at_ashrain, at_hunt, at_flood, eh_thorns, eh_rifts, eh_fold, eh_nova |
 | dg_shot | ra_shot, ra_volley, tb_spikes, co_boulder | at_sparks |
-| dg_magic | mw_bolt, mw_hex, tp_bolt, ea_orb, as_embers | do_tears, fg_crescent, eh_spiral |
+| dg_magic | mw_bolt, mw_hex, tp_bolt, ea_orb, as_embers | do_tears, do_echo (Spiegelbild: −5 dB, ohne „wann“), fg_crescent, eh_spiral |
 | dg_charge | tb_charge, ef_dash | hs_bound, hs_charge, hs_mistrun, hs_stampede, fg_shadowrush |
 | dg_fuse | ef_detonate; Zonen volatile, crystal_mine | – |
 | dg_pull | se_drain, se_burst | do_undertow |
@@ -151,7 +151,7 @@ Synergie: `sy_core` plus beide Elemente, zu zweit (`withId ≠ byId`) zusätzlic
 
 `sh_*` meint hier Angriffe des Schattenjägers, nicht die Klangnamen der Schattenläuferin. Unbekanntes: `unblockable` → `dg_red`, sonst `dg_blade`. Grenzfälle (`dr_grab`, `co_boulder`) beim Einbau an der Trefferform prüfen.
 
-**Wer darf warnen:** gilt mir oder ich stehe in der Zone: voll · näher als 6 m, gilt anderen: −8 dB, ohne „wann“ · Zone in 6 m: −5 dB · weiter weg: stumm, außer Boss und Rot (−8 dB). Höchstens drei Ansagen zugleich, höchstens zwei gleiche; Auswahl nach Restzeit bis zum Einschlag. Außerhalb des Bilds +2 dB.
+**Wer darf warnen:** gilt mir oder ich stehe in der Zone: voll · näher als 6 m, gilt anderen: −8 dB, ohne „wann“ · Zone in 6 m: −5 dB · weiter weg: stumm, außer Boss und Rot (−8 dB). Höchstens drei Ansagen zugleich, höchstens zwei gleiche; Auswahl nach Restzeit bis zum Einschlag; jede, die zu einer laufenden dazukommt, −3 dB. Außerhalb des Bilds +2 dB.
 
 **Abbruch** (Taumeln, Einfrieren, Betäuben, Tod): Ansage in 50 ms aus, geplantes „wann“ gelöscht. `chill` verlängert das Ausholen: Startzeit neu rechnen.
 
@@ -205,7 +205,7 @@ musik ──┤                            │
 hall ───┘                            │
 stimme, oberfläche ──────────────────┘
 ```
-- **Zwei Verdichter vor der Summe:** `eigen` + `gefahr` Schwelle −9 dB, Verhältnis 2, Knie 8, Anstieg 25 ms, Rückkehr 120 ms (der Anschlag bleibt stehen); alles Übrige Schwelle −18 dB, Verhältnis 2,5, **Knie 6**, Anstieg 8 ms, Rückkehr 160 ms. Bossbus fest −2 dB. Hinter dem zweiten Verdichter hebt eine Mitte-Seite-Matrix den Seitenanteil von Gegner und Partner um 4 dB, vom Hall um 2 dB; Eigenes, Gefahr, Boss, Musik und Welt bleiben unverändert (die Betten sind schon breit, mehr löscht sich am Handy aus).
+- **Zwei Verdichter vor der Summe:** `eigen` + `gefahr` Schwelle −17 dB, Verhältnis 3, Knie 8, Anstieg 15 ms, Rückkehr 120 ms (der Anschlag bleibt stehen, das Gedränge zu viert wird gehalten); alles Übrige Schwelle −18 dB, Verhältnis 2,5, **Knie 6**, Anstieg 8 ms, Rückkehr 160 ms. Bossbus fest −2 dB. Hinter dem zweiten Verdichter hebt eine Mitte-Seite-Matrix den Seitenanteil von Gegner und Partner um 4 dB, vom Hall um 2 dB; Eigenes, Gefahr, Boss, Musik und Welt bleiben unverändert (die Betten sind schon breit, mehr löscht sich am Handy aus).
 - **Der Begrenzer ist Pflicht, kein Sicherheitsnetz:** Die gemessenen Szenen erreichen davor bis +4,2 dBFS. Test: jede Kampfszene offline mitschneiden, Spitze ≤ −1 dBTP; ohne Begrenzer muss derselbe Test durchfallen.
 - Begrenzer: `DynamicsCompressorNode`, Schwelle −4 dB, Verhältnis 20, Knie 0, Anstieg 1 ms, Rückkehr 70 ms; danach `WaveShaper` mit weicher Kappung bei −1 dBFS. Der Kompressorknoten hebt den Pegel selbst an; ausgleichen und offline nachmessen.
 - Heute gibt es keinen Begrenzer, Spitzen erreichen rechnerisch +7 bis +9 dBFS [M].
@@ -262,16 +262,16 @@ Verdrängte Klänge in 25 ms ausblenden, **nie in ihren ersten 80 ms**.
 ### 5.4 Absenktabelle
 | Auslöser | Welt, Hall | Musik | fremd | Gegner | an / halten / zurück ms |
 |---|---|---|---|---|---|
-| Gefahr gilt mir (`eigen` −2, Boss −4) | −5 | −4 | −10 | −7 | 15 / bis Einschlag / 150 |
-| Rot, „wann“ (`eigen` −3, Boss −5) | −7 | −6 | −14 | −10 | 10 / 280 / 150 |
-| eigener schwerer Treffer | −3 | −2 | −5 | −3 | 5 / 100 / 120 |
-| schwerer Schaden an mir | −4 | −4 | −8 | −6 | 5 / 160 / 200 |
-| übriger Schaden an mir | −3 | – | −7 | −5 | 5 / 120 / 150 |
-| Ultimate Ansage → Entladung | −8 | −8 | −12 | −10 | 80 / bis Entladung + 500 / 500 |
-| Bosskanal | −4 | −4 | −6 | – | 300 / Dauer / 400 |
+| Gefahr gilt mir (`eigen` −2, Boss −5) | −5 | −2 | −10 | −7 | 15 / bis Einschlag / 150 |
+| Rot, „wann“ (`eigen` −3, Boss −7) | −8 | −5 | −14 | −10 | 10 / 280 / 150 |
+| eigener schwerer Treffer | −3 | −1 | −5 | −3 | 5 / 100 / 120 |
+| schwerer Schaden an mir (Boss −5) | −5 | −4 | −9 | −7 | 5 / 160 / 200 |
+| übriger Schaden an mir (Boss −5) | −5 | – | −9 | −7 | 5 / 120 / 150 |
+| Ultimate Ansage → Entladung | −8 | −4 | −12 | −10 | 80 / bis Entladung + 500 / 500 |
+| Bosskanal | −4 | −2 | −6 | – | 300 / Dauer / 400 |
 | Bossruf | −10 | aus | −12 | −10 | 60 / 900 / 600 |
 | Musikakzent | −3 | −4 | – | – | 40 / Länge / 300 |
-| Sprache | −4 | siehe 8.4 | −4 | −2 | 80 / Satz / 600 |
+| Sprache (`eigen` −3, Boss −6, Gefahr nie) | −8 | siehe 8.4 | −8 | −7 | 80 / Satz / 600 |
 | legendäre / mythische Beute | −5 / −9 | −5 / −9 | – | – | 40 / 1.200 / 2.000 |
 | Fenster offen / Pause | −6 / −12, Tiefpass 2,5 kHz | −3 / −9 | – | – | 200 / offen / 200 |
 
@@ -435,12 +435,12 @@ Bosse behalten **ein** Stück und springen zwischen Abschnitten. Beide Dateien e
 
 Näherungen [M]; vor dem Schnitt auf das gemessene Taktraster setzen und **in Zeiten der geschnittenen Dateien umrechnen** (`docs/MUSIK.md`: einige Dateien beginnen später). Der Zielabschnitt wird 8 Prozentpunkte vor der Lebensschwelle (68 %, 36 %) dekodiert. Phase 1 mit 8 Takten ist kurz und braucht Verlängerung aus Phase 2 ohne Schlagwerk.
 
-**Steigerung:** Phase 1 schlank (−20 LUFS), Phase 2 +1,9 dB, Phase 3 noch einmal +1,9 dB mit dichteren Trommeln, Holzschlägen und Blechstößen. Naht jeder Schleife höchstens 3 dB Pegelunterschied. Orakel: Bis zur Neufassung gleichen Rampen über zwei Takte den Sprung aus; die Neufassung braucht in Phase 1 mindestens 16 Takte (heute 8). Hirsch Phase 3 ist um +14 Cent gestimmt.
+**Steigerung:** Phase 1 schlank (−20 LUFS), Phase 2 +1,9 dB, Phase 3 noch einmal +1,9 dB mit dichteren Trommeln, Holzschlägen und Blechstößen. Im Spiel liegt Phase 2 auf dem Ziel −24 LUFS, Phase 1 und 3 weichen halb so weit ab wie in der Aufnahme (rund −25 und −23,5), damit der Anfang nicht untergeht. Naht jeder Schleife höchstens 3 dB Pegelunterschied. Orakel: Bis zur Neufassung gleichen Rampen über zwei Takte den Sprung aus; die Neufassung braucht in Phase 1 mindestens 16 Takte (heute 8). Hirsch Phase 3 ist um +14 Cent gestimmt.
 
 ### 8.4 Sprache
 **Dateien sind trocken.** Kein Echo, kein Hall in der Datei; Figuren bekommen Tiefe nur durch eine leise, unter 500 Hz begrenzte Zweitlage. Der Raum kommt aus dem Hall des Spiels: Vorlauf 20–40 ms, unter laufender Sprache −6 dB, am Satzende in 250 ms hoch. Alle Zeilen: −18,5 ± 0,5 LUFS, Spitze höchstens −1,5 dBTP nach MP3, S-Laute höchstens +2 dB gegen das Präsenzband (Ausreißer bis +2,2). Je Schlüssel ein Hallzubringer: `tools/audio/listen/stimme.json`.
 
-Schlagwerk und Blech −4 dB, Bett −3 dB und dort 1–4 kHz zusätzlich −4 dB. Solange ein Stück noch keine Schichten hat: ganzes Stück −6 dB. `dialog` vom Typ `boon`: Musik −3 dB, kein Zustandswechsel.
+**Verständlich auch im Kampf:** Stücke mit Schichten −3,5 dB, ohne −6 dB; alles Übrige nach 5.4. Um 2 kHz (Güte 0,7) zusätzlich −6 dB in Musik, Welt, Gegnern, Partnern und Boss, −5 dB in Eigenem. Beginnt eine Zeile im Kampf, ist die Stimme 3 dB lauter. Gefahr weicht der Stimme nie. Bosszeilen reden aus: Die nächste wartet bis zu 2 s, die neueste zählt; nur „JETZT!“ und der Tod des Bosses schneiden ab. `dialog` vom Typ `boon`: Musik −3 dB, kein Zustandswechsel.
 
 ### 8.5 Leitmotiv und Akzente
 **Glutmotiv** aus dem Titelstück: Stufen 5–2–3–2–♭7–1, in D-Moll **A–E–F–E–C–D**. Kopf A–E–F: geräumt. Schluss C–D: Segen, aufgerichtet. Offen A–E: gefallen. Verfinstert A–Es–F–Es–C–Des: Herz, Phasenwechsel. Aufgehellt mit Fis: letztes Siegel.

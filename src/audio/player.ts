@@ -26,7 +26,7 @@ export class Player {
   /** Material in m zwischen Ohr und Quelle; Audio.ts verbindet es mit der Karte */ blocked: ((at: Point) => number) | null = null;
   private synth = new Map<string, AudioBuffer>(); private limits = new Limits(); private voices: Voice[] = []; private told = new Set<string>();
   /** Anschläge der letzten Sekunde als Ring */ private starts = new Float64Array(48).fill(-9); private turn = 0; budget = BUDGET.full;
-  private crowded(now: number) { let n = 0; for (const t of this.starts) if (now - t < 1) n++; return n >= this.budget; }
+  private crowded(now: number) { let n = 0; const s = this.starts; for (let i = 0; i < s.length; i++) if (now - s[i]! < 1) n++; return n >= this.budget; }
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, readonly bank: Bank, private yaw: () => number) {}
   /** laufende Stimmen */ get active(): readonly Running[] { return this.voices; }
 

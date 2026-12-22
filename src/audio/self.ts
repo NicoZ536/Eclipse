@@ -45,9 +45,10 @@ export class Self {
     }
   }
 
+  private desk: Desk | null = null; private own = (name: string, prio: Cue['prio'], o: Partial<Cue> = {}) => { this.desk?.play({ name, bus: 'own', prio, ...o }); };
   update(s: Scene, desk: Desk) {
     const me = s.me; this.time = s.now; this.partners(s, desk); if (!me) { this.evade = this.perfect = false; return; }
-    const own = (name: string, prio: Cue['prio'], o: Partial<Cue> = {}) => desk.play({ name, bus: 'own', prio, ...o }), first = this.id !== me.id;
+    this.desk = desk; const { own } = this, first = this.id !== me.id;
     if (first) { this.reset(); this.id = me.id; this.low = this.beat = 0; this.ult = me.ult >= 100; this.spent = me.stamina < 1; this.downed = false; this.shield = me.shield; }
     if (this.evade && this.perfect) { own('pd_in', PRIO.key, { limits: FLAT }); own('pd_chime', PRIO.key, { when: 0.06, limits: FLAT }); desk.duck.trigger('dodgePerfect'); } this.evade = this.perfect = false;
     if (me.guarding) this.guard = s.now;
@@ -67,7 +68,7 @@ export class Self {
   /** Lange Abklingzeiten: Wer einmal deutlich wartete, meldet sein Ende genau einmal. */
   private ready(me: Actor, first: boolean, own: (n: string, p: Cue['prio'], o?: Partial<Cue>) => void) {
     for (const k in me.cooldowns) { const v = me.cooldowns[k]!; if (v > 1) { if (!this.waiting.has(k) && (Abilities.find(k)?.cooldown ?? 0) >= LONG) this.waiting.set(k, v); } }
-    for (const k of this.waiting.keys()) if ((me.cooldowns[k] ?? 0) <= 0) { this.waiting.delete(k); if (!first && !me.downed) own('cd_ready', PRIO.back, { limits: READY }); }
+    if (this.waiting.size) for (const k of this.waiting.keys()) if ((me.cooldowns[k] ?? 0) <= 0) { this.waiting.delete(k); if (!first && !me.downed) own('cd_ready', PRIO.back, { limits: READY }); }
   }
   private states(me: Actor, now: number, first: boolean, own: (n: string, p: Cue['prio'], o?: Partial<Cue>) => void) {
     for (const x of me.statuses) { const n = MY_STATUS[x.id]; if (!n) continue; const was = this.held.get(n); this.held.set(n, now); if (first || (was !== undefined && now - was < GONE)) continue; own(n, n === 'st_boon' ? PRIO.normal : PRIO.own, { limits: FLAT, db: n === 'st_boon' ? 0 : 2 }); }

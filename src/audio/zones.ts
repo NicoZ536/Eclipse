@@ -30,27 +30,29 @@ export const ZONE_LOOP: Record<string, string> = {
 
 interface Seen { zone: Zone; x: number; z: number; left: number }
 /** Nächster Punkt einer Zone zum Helden; steht er darin, ist es sein eigener Ort. */
-export function nearest(z: Zone, p: Point & { radius?: number }, out: Point = { x: 0, z: 0 }): { at: Point; gap: number } {
+export function nearest(z: Zone, p: Point & { radius?: number }): { at: Point; gap: number } { const at = { x: 0, z: 0 }, gap = nearestTo(z, p, at); return { at, gap }; }
+/** Dasselbe ohne neue Objekte, für den Bildtakt: schreibt den Ort nach `out`, liefert den Abstand */
+function nearestTo(z: Zone, p: Point & { radius?: number }, out: Point): number {
   const s = z.shape, fx = Math.sin(z.rot), fz = Math.cos(z.rot), dx = p.x - z.x, dz = p.z - z.z;
-  if (shapeHits(s, z.x, z.z, z.rot, p.x, p.z, p.radius ?? 0)) { out.x = p.x; out.z = p.z; return { at: out, gap: 0 }; }
+  if (shapeHits(s, z.x, z.z, z.rot, p.x, p.z, p.radius ?? 0)) { out.x = p.x; out.z = p.z; return 0; }
   if (s.k === 'rect') { const f = Math.max(s.offset ?? 0, Math.min((s.offset ?? 0) + s.l, dx * fx + dz * fz)), q = Math.max(-s.w / 2, Math.min(s.w / 2, dx * fz - dz * fx)); out.x = z.x + fx * f + fz * q; out.z = z.z + fz * f - fx * q; }
   else { const o = s.k === 'circle' ? s.offset ?? 0 : 0, cx = z.x + fx * o, cz = z.z + fz * o, d = Math.hypot(p.x - cx, p.z - cz) || 1, r = s.k === 'ring' && d < s.inner ? s.inner : Math.min(d, s.r); out.x = cx + ((p.x - cx) / d) * r; out.z = cz + ((p.z - cz) / d) * r; }
-  return { at: out, gap: Math.hypot(out.x - p.x, out.z - p.z) };
+  return Math.hypot(out.x - p.x, out.z - p.z);
 }
 
 /** Einschläge und Schleifen der Zonen, gelesen am Zustand: So klingt es auch beim Koop-Gast. */
 export class ZoneWatch {
-  private waiting = new Map<number, Seen>(); private known = new Set<number>(); private time = 0;
+  private waiting = new Map<number, Seen>(); private known = new Set<number>(); private alive = new Set<number>(); private time = 0;
   reset() { this.waiting.clear(); this.known.clear(); }
   update(s: Scene, desk: Desk) {
-    const { zones, time } = s.g.state, dt = Math.max(0, time - this.time), alive = new Set<number>(); this.time = time;
+    const { zones, time } = s.g.state, dt = Math.max(0, time - this.time), { alive } = this; alive.clear(); this.time = time;
     for (const z of zones ?? []) {
       if (!ZONE_SOUND[z.look]) continue; alive.add(z.id); const left = z.arm - z.t;
       if (left > 0) { const w = this.waiting.get(z.id); if (w) { w.x = z.x; w.z = z.z; w.left = left; } else this.waiting.set(z.id, { zone: z, x: z.x, z: z.z, left }); this.known.add(z.id); }
       else if (this.waiting.delete(z.id) || (z.arm <= 0 && z.t < 0.2 && !this.known.has(z.id))) { this.known.add(z.id); this.hit(z, z, s, desk); }
     }
     // Kurzlebiges verschwindet im selben Schritt, in dem es zuschlägt; dann entscheidet die Restzeit. Sonst wurde es abgebrochen.
-    for (const [id, w] of this.waiting) if (!alive.has(id)) { this.waiting.delete(id); if (w.left <= dt + 0.04) this.hit(w.zone, w, s, desk); }
+    if (this.waiting.size) for (const [id, w] of this.waiting) if (!alive.has(id)) { this.waiting.delete(id); if (w.left <= dt + 0.04) this.hit(w.zone, w, s, desk); }
     if (this.known.size > 300) for (const id of this.known) if (!alive.has(id)) this.known.delete(id);
     this.sustain(s, desk);
   }
@@ -60,15 +62,23 @@ export class ZoneWatch {
     desk.play({ name: d.name, bus, prio, at: p, db, rate: d.rate, limits: [{ key: `zone:${d.name}`, every: d.every }] }); if (d.plus) desk.play({ name: d.plus, bus, prio: PRIO.back, at: p, db: db + 2, limits: [{ key: `zone:${d.plus}+`, every: d.every }] });
   }
   /** Je Klang nur die nächste Zone: Drei Glutfelder nebeneinander sind ein Feuer. Vorrang: ich stehe darin, näher, größer. */
-  private best = new Map<string, { z: Zone; at: Point; gap: number }>();
+  private best: Ring[] = []; private rings = new Map<string, Ring>(); private spot: Point = { x: 0, z: 0 };
   private sustain(s: Scene, desk: Desk) {
-    const me = s.me, { best } = this; if (!me) return; best.clear();
+    const me = s.me, { best, spot } = this; best.length = 0; if (!me) return;
     for (const z of s.g.state.zones ?? []) {
-      const name = ZONE_LOOP[z.look]; if (!name || z.t < z.arm - (name === 'zl_roll' ? EARLY : 0) || z.t > z.arm + z.life - 0.05) continue; const n = nearest(z, me); if (n.gap > HEARD) continue;
-      let id = name; if (name === 'zl_beam') for (let i = 1; i < BEAMS && best.has(id) && best.get(id)!.z.id !== z.id; i++) id = `${name}${i + 1}`; const b = best.get(id); if (!b || n.gap < b.gap || (n.gap === b.gap && z.team === 'foes' && b.z.team !== 'foes')) best.set(id, { z, at: { ...n.at }, gap: n.gap });
+      const name = ZONE_LOOP[z.look]; if (!name || z.t < z.arm - (name === 'zl_roll' ? EARLY : 0) || z.t > z.arm + z.life - 0.05) continue; const gap = nearestTo(z, me, spot); if (gap > HEARD) continue;
+      let id = name, b = this.taken(id); if (name === 'zl_beam') for (let i = 1; i < BEAMS && b && b.zone !== z.id; i++) b = this.taken((id = `${name}${i + 1}`));
+      if (b && !(gap < b.gap || (gap === b.gap && z.team === 'foes' && !b.foe))) continue; if (!b) best.push((b = this.ring(id, name)));
+      b.zone = z.id; b.foe = z.team === 'foes'; b.gap = gap; b.rank = gap - reach(z); b.at.x = spot.x; b.at.z = spot.z; b.cue.bus = b.foe ? 'foe' : z.ownerId === me.id ? 'own' : 'ally'; b.cue.db = b.foe ? FOE : 0;
     }
-    const list = [...best].sort((a, b) => a[1].gap - reach(a[1].z) - (b[1].gap - reach(b[1].z))).slice(0, s.phone ? MANY - 1 : MANY);
-    for (const [id, { z, at }] of list) { const c: LoopCue = { name: ZONE_LOOP[z.look]!, bus: z.team === 'foes' ? 'foe' : z.ownerId === me.id ? 'own' : 'ally', at, range: HEARD + 2, db: z.team === 'foes' ? FOE : 0, fade: FADE, send: 0.2 }; desk.loop(`zone:${id}`, c); }
+    if (best.length > 1) best.sort(nearer); const n = Math.min(best.length, s.phone ? MANY - 1 : MANY); for (let i = 0; i < n; i++) desk.loop(best[i]!.id, best[i]!.cue);
+  }
+  private taken(id: string): Ring | undefined { for (const b of this.best) if (b.key === id) return b; return undefined; }
+  /** Je Schleife ein Wunsch, der nur nachgeführt wird: Im Kampf laufen sie in jedem Bild. */
+  private ring(key: string, name: string): Ring {
+    let r = this.rings.get(key); if (!r) { const at = { x: 0, z: 0 }; this.rings.set(key, (r = { key, id: `zone:${key}`, zone: 0, foe: false, gap: 0, rank: 0, at, cue: { name, bus: 'foe', at, range: HEARD + 2, db: 0, fade: FADE, send: 0.2 } })); } return r;
   }
 }
+interface Ring { key: string; id: string; zone: number; foe: boolean; gap: number; rank: number; at: Point; cue: LoopCue }
+const nearer = (a: Ring, b: Ring) => a.rank - b.rank;
 /** Größe zählt beim Vorrang wie bis zu 1,5 m Nähe */ const reach = (z: Zone) => Math.min(1.5, (z.shape.k === 'rect' ? Math.max(z.shape.l, z.shape.w) : z.shape.r) * 0.2);

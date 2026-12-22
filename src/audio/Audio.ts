@@ -124,16 +124,24 @@ class AudioEngine implements AudioApi {
     const rest = !!scene && this.rests; if (rest && !this.rested) for (const p of this.parts) p.rest?.(this.desk); this.rested = rest;
     if (scene) for (const p of this.parts) if (!rest || !p.rest) p.update?.(scene, this.desk);
     this.mixer.duck.hold('window', playing && this.dim === 'window'); this.mixer.duck.hold('pause', playing && this.dim === 'pause');
-    this.loops.update(danger >= 0.35 || !!boss, hold); this.fetch(scene, hold, dt); this.background(g, screen, me, boss, danger, hold, dt); this.talk();
+    this.loops.update(danger >= 0.35 || !!boss, hold); this.fetch(scene, hold, dt); this.background(g, screen, me, boss, danger, hold, dt); this.talk(hold);
   }
   /** Raumklasse und Hall. Gerechnet und eingesetzt wird nur bei einer neuen Karte, im Kampf nie. */
   private surroundings(g: GameSession, dt: number, hold: boolean) {
     if ((this.looked += dt) < LOOK && this.rooms?.map === g.map) return; this.looked = 0; if (!g.map?.rooms?.length) return; if (this.rooms?.map !== g.map) this.rooms = new RoomMap(g.map);
     const a = this.player.ear; this.rooms.update(a.x, a.z); if (!hold) { void this.reverb.load(this.rooms); this.reverb.fit(this.rooms.current); } this.reverb.enter(this.rooms.current); this.reverb.tidy();
   }
+  /** Hat sich etwas geändert, wonach geladen wird? Erst dann entsteht der Schlüssel: Das läuft in jedem Bild. */
+  private moved(s: Scene | null): boolean {
+    let heroes = 0; if (s) for (const x of s.g.state.actors) if (x.kind === 'player' || x.kind === 'companion') heroes++; const { last } = this, region = s?.g.state.spec.regionId ?? '', boss = s?.boss?.boss?.id ?? '', cleared = s?.g.state.run.cleared?.length ?? 0;
+    if (last.region === region && last.boss === boss && last.cleared === cleared && last.kits === this.kits && last.heroes === heroes && last.speaker === this.speaker && last.some === !!s && this.lot) return false;
+    last.region = region; last.boss = boss; last.cleared = cleared; last.kits = this.kits; last.heroes = heroes; last.speaker = this.speaker; last.some = !!s; return true;
+  }
+  private last = { some: false, region: '', boss: '', cleared: 0, kits: 0, heroes: 0, speaker: false };
   /** Klänge der neuen Lage im Hintergrund holen, alte freigeben. */
   private fetch(s: Scene | null, hold: boolean, dt: number) {
     const a = s?.me, region = s?.g.state.spec.regionId, kit = a?.setup ?? a?.defId ?? null; if (kit !== this.kit) { this.kit = kit; this.kits++; } if (a?.kind === 'player') this.bank.own = a.defId as ClassId;
+    if (!this.moved(s)) { if (this.ctx!.state === 'running') this.preload.pump(dt, hold && !this.thrown); return; }
     const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}/${s.g.state.actors.reduce((n, x) => n + +(x.kind === 'player' || x.kind === 'companion'), 0)}/${+this.speaker}` : 'start';
     const list = (l: Scene) => { // In der Basis zuerst ihre eigenen Klänge, dann schon die des ersten Kampfes; draußen zuerst der Kampf
       const id = l.g.state.spec.regionId, parts = this.parts.map((p) => p.wants?.(l) ?? []), rest = scoreSounds(id, bossAhead(l), !!l.boss); return id === 'hub' ? [...START, ...parts.reverse().flat(), ...rest] : urgent([...START, ...parts.flat(), ...rest]);
@@ -151,12 +159,12 @@ class AudioEngine implements AudioApi {
     this.player.key = score.key; const next = score.take(now, music?.mark); if (next) this.accent(next, now);
     let file = MANIFEST.music[want.piece]; if (boss && music && !music.usable(file)) file = MANIFEST.music.boss;
     // Der Pegel folgt der Schicht erst, wenn sie einsetzt
-    if (now >= want.at) this.level = want.level; music?.want(file, !/^(victory|defeat)$/.test(want.piece), dbToGain(trimOf(want.piece, this.level)), dt, want, want.cut ? 3 / DEATH.cut : undefined); music?.voice(want);
+    if (now >= want.at) this.level = want.level; music?.want(file, !/^(victory|defeat)$/.test(want.piece), dbToGain(trimOf(want.piece, this.level, want.section)), dt, want, want.cut ? 3 / DEATH.cut : undefined); music?.voice(want);
     this.under?.want(want.state === 'tense' ? `ak_puls_${score.key}` : want.state === 'gate' ? `ak_ton_${score.key}` : '', want.state === 'tense' ? this.two : null, hold); this.mixer.duck.hold('choice', score.choosing);
     const bed = region ? `bed_${region}` : '', quiet = !want.piece || want.bed === -Infinity; ambience?.want(region ? MANIFEST.ambience[region] : undefined, true, (bed ? dbToGain(levelOf(bed)) : 1) * Math.max(this.mood.level.bed, boss ? 0 : 0.05) * dbToGain(this.mood.bedDb) * (quiet ? ALONE : 1), dt);
   }
   /** Unter Sprache treten Bett und Schlagwerk zurück und lassen dem Verständlichen Platz; ein Stück ohne Schichten weicht ganz. */
-  private talk() { const on = this.speech.active, layered = !!this.decks.music?.layered; this.mixer.duck.hold('speech', on && !layered); this.mixer.duck.hold('speechSoft', on && layered); this.mixer.clear(on); }
+  private talk(fight: boolean) { const on = this.speech.active, layered = !!this.decks.music?.layered; this.mixer.duck.hold('speech', on && !layered); this.mixer.duck.hold('speechSoft', on && layered); this.mixer.clear(on, fight); }
   private bankHas = (name: string) => this.bank.has(name);
   private two = (lead: number) => { const at = this.decks.music?.mark('two', lead) ?? null; return at === null ? null : at - this.ctx!.currentTime; };
   /** Musikalischer Akzent zu seiner Zeit; der verdrängte weicht genau dann. */

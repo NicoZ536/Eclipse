@@ -14,7 +14,8 @@ export const KEY: Record<RegionId, 'c' | 'd' | 'e' | 'f' | 'h'> = { hub: 'd', wo
 export const BOSS_KEY: Record<BossId, 'c' | 'd' | 'f'> = { hollow_stag: 'd', fallen_guardian: 'c', drowned_oracle: 'c', ash_tyrant: 'f', eclipse_heart: 'd' };
 
 /** Verstärkung in dB für ein Stück. `level` 0..2: Bett, mit Schlagwerk, mit Blech – jede Schicht macht das Ganze lauter, das gleicht der Regler aus. */
-export function trimOf(name: string, level = 0): number {
+export function trimOf(name: string, level = 0, section = 1): number {
   const p = PIECES[name]; if (!p) return 0; const layered = p.files.length > 1, target = name === 'title' ? LOUDNESS.title : name === 'hub' ? LOUDNESS.hub : name.startsWith('boss_') ? LOUDNESS.boss : p.loops.length ? (level ? LOUDNESS.fight : LOUDNESS.region) : LOUDNESS.end;
-  return target - (layered ? p.lufs[Math.min(level, p.lufs.length - 1)]! : p.lufs.at(p.loops.length > 1 ? 1 : 0)!);
+  /* Boss: die zweite Phase liegt auf dem Ziel, die anderen je halb so weit daneben wie aufgenommen */ if (p.loops.length > 1) return target - (p.lufs[1]! + (p.lufs[Math.min(section, p.lufs.length - 1)] ?? p.lufs[1]!)) / 2;
+  return target - (layered ? p.lufs[Math.min(level, p.lufs.length - 1)]! : p.lufs[0]!);
 }

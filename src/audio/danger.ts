@@ -50,7 +50,7 @@ export const BOSS_CUES: Record<string, [say: string, hit: string]> = {
 export const strikeOf = (defId: string): string | null => { const b = BEING[defId], f = Enemies.find(defId)?.family; return b === 'drowned' ? 'fa_drowned' : b === 'ember' ? 'fa_ember' : b && f ? `en_${f}_attack` : null; };
 
 /** So nah betrifft mich, was anderen gilt */ const CLOSE = 6;
-const LEVEL = { mine: 0, near: -8, far: -8, zone: -5, minor: -5 } as const;
+const LEVEL = { mine: 0, near: -8, far: -8, zone: -5, minor: -5 } as const; /** dB für jede Ansage, die zu einer laufenden dazukommt: Das Gewirr soll nicht lauter werden als das Einzelne. */ const CROWD = -3;
 /** Höchstens so viele Ansagen zugleich, davon gleiche */ const MANY = 3, ALIKE = 2;
 /** Ansage lohnt nur mit so viel Rest */ const WORTH = 0.18;
 /** Länge des „jetzt“ und Vorlauf der Planung */ export const GO_LEN = { dg_red_go: 0.28, dg_blade_go: 0.2 } as const; const LEAD = 0.05;
@@ -63,9 +63,9 @@ const nearer = (d: number) => Math.min(8, -20 * Math.log10(Math.max(0.05, distan
 /** Der Ausgang des Angriffs trifft diesen Punkt */
 export function threatens(d: AbilityDef, a: Actor, me: Actor): boolean {
   const act = a.action!; if (act.targetId === me.id && signOf(d) !== 'dg_call') return true; const r = me.radius + 0.4, one = (s: Shape) => shapeHits(s, a.x, a.z, a.facing, me.x, me.z, r);
-  return d.telegraph ? one(d.telegraph) : !!d.hits?.some((h) => one(h.shape));
+  if (d.telegraph) return one(d.telegraph); if (d.hits) for (const h of d.hits) if (one(h.shape)) return true; return false;
 }
-interface Alarm { id: string; ability: string; t: number; sign: Sign; /** gilt mir */ mine: boolean; /** Rest bis zum Wirken in s */ left: number; db: number; /** erklingt */ on: boolean; /** Uhrzeit, auf der das „jetzt“ endet; 0 = noch nicht bestellt */ due: number; seen: number; lead: string; go: ReturnType<typeof goOf>; x: number; z: number; gap: number; being: string; boss: boolean }
+interface Alarm { owner: number; id: string; ability: string; t: number; sign: Sign; /** gilt mir */ mine: boolean; /** Rest bis zum Wirken in s */ left: number; db: number; /** erklingt */ on: boolean; /** Uhrzeit, auf der das „jetzt“ endet; 0 = noch nicht bestellt */ due: number; seen: number; lead: string; go: ReturnType<typeof goOf>; x: number; z: number; gap: number; being: string; boss: boolean }
 
 export class Danger {
   private alarms = new Map<number, Alarm>(); private zones = new Map<number, number>(); private laid = new Map<number, number>(); private frame = 0; private wait: Alarm[] = [];
@@ -77,14 +77,14 @@ export class Danger {
       const act = a.action; if (a.team !== 'foes' || !act || a.dead) continue; const late = LATE.has(act.id); if (act.phase !== 'windup' && !(late && act.phase === 'active')) continue;
       const d = Abilities.find(act.id); if (!d) continue; const minor = a.kind === 'summon'; if (minor && !GEFAHR[act.id]) continue; /* Spiegelbilder melden sich leiser und ohne „jetzt“ */ let l = this.alarms.get(a.id);
       if (l && (l.ability !== act.id || act.t < l.t - 0.2)) { this.drop(l, desk); l = undefined; }
-      const sign = signOf(d), say = a.boss ? BOSS_CUES[act.id]?.[0] ?? '' : BEING[a.defId] ? `fw_${BEING[a.defId]}` : '';
-      if (!l) { if (!sign && !say) continue; this.alarms.set(a.id, (l = { id: `dg:${a.id}`, ability: act.id, t: act.t, sign: sign ?? 'dg_call', mine: false, left: 0, db: 0, on: false, due: 0, seen: frame, lead: !sign || placed(d) ? '' : sign, go: minor ? null : goOf(d), x: 0, z: 0, gap: 0, being: say, boss: !!a.boss })); }
+      const sign = signOf(d), say = l ? '' : a.boss ? BOSS_CUES[act.id]?.[0] ?? '' : BEING[a.defId] ? `fw_${BEING[a.defId]}` : '';
+      if (!l) { if (!sign && !say) continue; this.alarms.set(a.id, (l = { owner: a.id, id: `dg:${a.id}`, ability: act.id, t: act.t, sign: sign ?? 'dg_call', mine: false, left: 0, db: 0, on: false, due: 0, seen: frame, lead: !sign || placed(d) ? '' : sign, go: minor ? null : goOf(d), x: 0, z: 0, gap: 0, being: say, boss: !!a.boss })); }
       l.t = act.t; l.seen = frame; l.left = Math.max(0, (act.windup + (late ? act.active : 0) - act.t) / slowed(a)); l.x = a.x; l.z = a.z;
       l.gap = me ? Math.hypot(a.x - me.x, a.z - me.z) : 0; l.mine = !!me && !me.dead && threatens(d, a, me);
       if (l.mine) { if (l.lead) threat = true; if (l.go) this.call(l, s, desk); }
       if (!l.on && l.left > WORTH) { const loud = l.mine || l.gap < CLOSE || l.boss || l.sign === 'dg_red'; if (loud) { l.db = l.mine ? LEVEL.mine + nearer(l.gap) : l.gap < CLOSE ? LEVEL.near : LEVEL.far; if (minor) l.db += LEVEL.minor; this.wait.push(l); } }
     }
-    for (const [id, l] of this.alarms) if (l.seen !== frame) { this.alarms.delete(id); const a = s.g.state.actors.find((x) => x.id === id), done = a && !a.dead && a.action?.id === l.ability; if (!done && l.left > 0.04) this.drop(l, desk); }
+    for (const l of this.alarms.values()) if (l.seen !== frame) { const id = l.owner; this.alarms.delete(id); const a = s.g.state.actors.find((x) => x.id === id), done = a && !a.dead && a.action?.id === l.ability; if (!done && l.left > 0.04) this.drop(l, desk); }
     if (this.wait.length) { this.wait.sort((a, b) => +b.mine - +a.mine || a.left - b.left); for (const l of this.wait) this.say(l, desk); this.wait.length = 0; }
     this.ground(s, desk); desk.duck.hold('danger', threat);
   }
@@ -93,7 +93,7 @@ export class Danger {
     if (l.lead) {
       let many = 0, alike = 0, weak: Alarm | null = null; for (const o of this.alarms.values()) { if (!o.on || !o.lead) continue; many++; if (o.sign === l.sign) alike++; if (!o.mine && (!weak || o.left > weak.left)) weak = o; }
       if (many >= MANY || alike >= ALIKE) { if (!l.mine || !weak || (many < MANY && weak.sign !== l.sign)) return; desk.stop(weak.id, 0.05); weak.lead = ''; }
-      desk.play({ name: l.lead, bus: 'danger', prio: PRIO.key, at: { x: l.x, z: l.z }, db: l.db, id: l.id, len: l.left, limits: [] });
+      desk.play({ name: l.lead, bus: 'danger', prio: PRIO.key, at: { x: l.x, z: l.z }, db: l.db + (many ? CROWD : 0), id: l.id, len: l.left, limits: [] });
     }
     l.on = true; if (l.being) desk.play({ name: l.being, bus: l.boss ? 'boss' : 'foe', prio: l.boss ? PRIO.own : PRIO.normal, at: { x: l.x, z: l.z }, db: Math.min(l.db, 4), id: l.id, limits: l.boss ? [] : FEW });
   }

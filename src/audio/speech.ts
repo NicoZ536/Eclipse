@@ -4,7 +4,7 @@ import { SoundCache } from './sounds';
 
 export const voiceKey = (text: string) => hashString(text).toString(36);
 /** höchstens so viele dekodierte Zeilen und Bytes im Speicher; Sprache kommt mit 24 kHz aus (rund 0,5 MB je 5 s) */ const LINES = 6, BYTES = 3 * 1024 * 1024, RATE = 24000;
-/** Aufnahmen liegen bei −18,5 LUFS, Ziel sind −19; mono aus beiden Lautsprechern zählt doppelt. */ const LEVEL = 10 ** (-0.5 / 20) * Math.SQRT1_2;
+/** Aufnahmen liegen bei −18,5 LUFS, Ziel sind −19; mono aus beiden Lautsprechern zählt doppelt. */ export const VOICE_GAIN = 10 ** (-0.5 / 20) * Math.SQRT1_2;
 /** Hall unter laufender Sprache tritt um 6 dB zurück; Vorlauf des Raums in s */ const UNDER = -6, PRE = 0.025, SEND = -20;
 /** So lange nach dem Ende wiederholt sich dieselbe Dialogzeile nicht (der Händler bietet nach jedem Kauf neu an). */ const FRESH = 12;
 /** Ein Zuruf, der erst nach dieser Zeit geladen ist, passt nicht mehr zur Lage. */ const STALE = 4;
@@ -45,7 +45,7 @@ export class Speech {
     const f = MANIFEST.voice[voiceKey(text)]; if (!f) return; const id = ++this.id, asked = this.ctx.currentTime; this.talk = dialog; this.rank = rank;
     const b = await this.cache.load(f, RATE); if (id !== this.id) return;
     if (!b || (rank && this.ctx.currentTime - asked > STALE)) { this.talk = null; this.rank = 0; return this.follow(); }
-    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), p = { src, gain }; gain.gain.value = vol * LEVEL; src.buffer = b; src.connect(gain); gain.connect(this.out);
+    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), p = { src, gain }; gain.gain.value = vol * VOICE_GAIN; src.buffer = b; src.connect(gain); gain.connect(this.out);
     if (this.hall) { const wet = this.ctx.createGain(), late = this.ctx.createDelay(0.1); late.delayTime.value = PRE; wet.gain.value = 10 ** (((VOICE_SEND[voiceKey(text)] ?? SEND) + UNDER) / 20); gain.connect(wet).connect(late).connect(this.hall); } this.playing = p;
     src.onended = () => { gain.disconnect(); if (this.playing === p) { if (this.talk !== null) this.said.at = this.ctx.currentTime; this.playing = null; this.talk = null; this.rank = 0; this.follow(); } }; src.start();
   }
