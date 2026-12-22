@@ -24,7 +24,7 @@ export class ClientSession implements GameSession {
   private clock = 0; private offset: number | null = null; private jitter = 0.01; private offX = 0; private offZ = 0; private lastStagger = 0; private final: End | null = null;
   /** vorhergesagte Einsätze und Ablehnungen, die der Host noch bestätigen muss */ private expect: { key: string; seq: number }[] = []; private refused: { reason: string; at: number }[] = [];
   /** Eingabe, mit der eine Abklingzeit lokal begann; bis zur Antwort des Hosts gilt die Vorhersage */ private cdSeq = new Map<string, number>();
-  private flags = new Set<string>(); private dialogs = new Set<string>();
+  private flags = new Set<string>(); private dialogs = new Set<string>(); private closed = new Set<string>();
   private w = new Writer(); private lastSnapAt = 0; private entered = false; private boons = '';
   constructor(readonly sessionNo: number, spec: MapSpec, readonly localId: number, setup: PlayerSetup, private transport: Transport | null) {
     this.pred = new World(spec); this.map = this.pred.map; this.state = emptyState(spec);
@@ -47,11 +47,11 @@ export class ClientSession implements GameSession {
     for (const flag of m.story ?? []) this.emit({ type: 'story', playerId: this.localId, flag });
   }
   private settle() { const m = this.final, r = this.state.run; if (m) { Object.assign(r, m.run, { phase: m.phase }); r.loot[this.localId] = m.loot; } }
-  /** Gibt ein Host-Ereignis weiter. Geschichts-Flags und offene Dialoge sendet der Host nach einer Trennung vorsorglich erneut. */
+  /** Gibt ein Host-Ereignis weiter. Geschichts-Flags, offene und geschlossene Dialoge sendet der Host nach einer Trennung vorsorglich erneut. */
   private emit(e: SimEvent) {
     if (e.type === 'story' && e.playerId === this.localId) { if (this.flags.has(e.flag)) return; this.flags.add(e.flag); }
-    else if (e.type === 'dialog' && e.playerId === this.localId) { if (this.dialogs.has(e.dialog.id)) return; this.dialogs.add(e.dialog.id); }
-    else if (e.type === 'dialogClose') this.dialogs.delete(e.id);
+    else if (e.type === 'dialog' && e.playerId === this.localId) { if (this.dialogs.has(e.dialog.id)) return; this.dialogs.add(e.dialog.id); this.closed.delete(e.dialog.id); }
+    else if (e.type === 'dialogClose' && e.playerId === this.localId) { if (this.closed.has(e.id)) return; this.closed.add(e.id); this.dialogs.delete(e.id); }
     this.out.push(e);
   }
   onFast(b: Uint8Array) {

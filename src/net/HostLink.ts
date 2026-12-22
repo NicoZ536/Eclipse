@@ -13,7 +13,7 @@ export class HostLink {
   private ev: SimEvent[] = []; private w = new Writer(); private transport: Transport | null = null; private starved = 0;
   /** zuletzt gesendeter Abschluss, leer = noch keiner */ private lastEnd = ''; private lastFinds = '';
   /** Geschichts-Flags des Mitspielers aus dieser Welt: Die Simulation meldet jedes nur einmal, hier überstehen sie Trennungen. */ private stories: string[] = [];
-  /** während einer Trennung geschlossene Dialoge */ private missed: SimEvent[] = [];
+  /** geschlossene Dialoge des Mitspielers; ihre Meldung kann mit der Verbindung verloren gehen, seine Oberfläche bliebe dann gesperrt */ private closed = new Set<string>();
   private inWorld = false;
   /** Client hat die Welt betreten; bis dahin ist seine Figur geschützt */ get entered() { return this.inWorld; }
   set entered(v: boolean) { const fresh = v && !this.inWorld; this.inWorld = v; if (fresh) this.welcome(); }
@@ -41,7 +41,7 @@ export class HostLink {
   /** Nach Betreten der Welt: alles nachliefern, was Ereignis war und verloren gegangen sein kann. Der Client verwirft Bekanntes. */
   private welcome() {
     if (!this.connected) return; const w = this.host.world, id = this.player.id;
-    this.ev.push(...this.stories.map((flag): SimEvent => ({ type: 'story', playerId: id, flag })), ...this.missed); this.missed = []; w.reopenDialogs(id);
+    this.ev.push(...this.stories.map((flag): SimEvent => ({ type: 'story', playerId: id, flag })), ...[...this.closed].map((c): SimEvent => ({ type: 'dialogClose', playerId: id, id: c }))); w.reopenDialogs(id);
     // Auf dem Ergebnisbildschirm tickt der Host nicht mehr; der Abschluss darf nicht auf afterTick warten.
     if (this.over) { this.rep.reset(); this.sendTick(); this.sendEnd(true); this.sendSnapshot(); }
   }
@@ -54,8 +54,11 @@ export class HostLink {
   }
   private afterTick(e: SimEvent[]) {
     const s = this.host.world.state, id = this.player.id;
-    for (const x of e) if (x.type === 'story' && x.playerId === id && !this.stories.includes(x.flag)) this.stories.push(x.flag);
-    if (!this.connected) { for (const x of e) if (x.type === 'dialogClose' && x.playerId === id) this.missed.push(x); return; }
+    for (const x of e) {
+      if (x.type === 'story' && x.playerId === id) { if (!this.stories.includes(x.flag)) this.stories.push(x.flag); }
+      else if (x.type === 'dialogClose' && x.playerId === id) this.closed.add(x.id); else if (x.type === 'dialog' && x.playerId === id) this.closed.delete(x.dialog.id);
+    }
+    if (!this.connected) return;
     for (const x of e) if (x.type !== 'step' && !('playerId' in x && x.playerId !== id && x.type !== 'boon' && x.type !== 'ping')) this.ev.push(x);
     const first = this.over && !this.lastEnd; if (s.tick % SNAP_EVERY && !first) return;
     // 'end' immer hinter dem 'tick' mit den Ereignissen bis zu diesem Zeitpunkt; später Aufgesammeltes löst ein neues 'end' aus.

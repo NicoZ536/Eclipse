@@ -71,6 +71,10 @@ describe('Nachlieferung nach Wiederverbindung', () => {
   it('fragt erneut, wenn die Antwort verloren ging', () => {
     const r = line(), id = r.client.localId, w = r.host.world; r.run(0.7); w.openDialog(id, dialog('d3'), 'netztest'); r.run(0.5); r.client.command({ cmd: 'dialog', dialogId: 'd3', option: 'a' }); r.drop(); r.run(0.2); r.reconnect(); r.run(0.8); expect(r.events.filter((e) => e.type === 'dialog').length).toBe(2);
   });
+  it.each([4, 6, 8])('schließt einen beantworteten Dialog, auch wenn die Leitung %i Frames nach der Antwort abreißt', (frames) => {
+    const r = line(), id = r.client.localId, w = r.host.world; r.run(0.7); w.openDialog(id, dialog('d4'), 'netztest'); r.run(0.5); r.client.command({ cmd: 'dialog', dialogId: 'd4', option: 'a' }); r.run(frames / 60); expect(w.mem.dialogs).toEqual({}); r.drop(); r.run(0.2); r.reconnect(); r.run(0.8);
+    expect(r.events.filter((e) => e.type === 'dialog').length).toBe(1); expect(mine(r.events, id, 'dialogClose').length).toBe(1);
+  });
   it('World.reopenDialogs meldet nur offene Dialoge des Spielers', () => {
     const { w, p } = world({ empty: true }); w.openDialog(p.id, dialog('x'), 'netztest'); w.openDialog(p.id, dialog('y'), 'netztest'); w.command(p.id, { cmd: 'dialog', dialogId: 'x', option: 'a' }); w.drain();
     w.reopenDialogs(p.id + 99); expect(w.drain()).toEqual([]); w.reopenDialogs(p.id); expect(w.drain()).toEqual([{ type: 'dialog', playerId: p.id, dialog: dialog('y') }]);
