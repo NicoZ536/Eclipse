@@ -100,7 +100,7 @@ export class App implements AppApi {
     const ended = !!s && this.settle(s, { disconnected: !own && s.state.run.phase === 'active' }), skipped = this.dropNext(), done = ended || skipped; this.setPaused(false); this.setSession(null);
     if (done) this.go('result'); else if (this.screen !== 'result') this.go(this.isClient ? 'lobby' : 'title');
   }
-  setCompanion(id: CompanionId) { this.updateSettings((s) => { s.companion = id; }); if (this.alone && this.session!.state.run.phase === 'hub') this.enterHub(); }
+  setCompanion(id: CompanionId) { this.updateSettings((s) => { s.companion = id; }); if (this.alone && this.session!.state.run.phase === 'hub') this.rebuildHub(); }
   command(c: GameCommand) { this.session?.command(c); }
   setPaused(v: boolean) { if (this.paused === v) return; this.paused = v; this.emit('paused', v); }
   // ---- Spielstand
