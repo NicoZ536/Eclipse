@@ -43,6 +43,18 @@ describe('KI: Wegfindung', () => {
       expect(seen.size, `Startwert ${seed}`).toBe(open.length);
     }
   });
+  // Echte Bewegung mit Kollision auf Karten, auf denen früher jemand hängen blieb: Helden an Baumstämmen, mittlere Gegner in Spalten neben Kisten und Felsen
+  it.each([['woods', 7], ['woods', 1], ['valtheris', 2], ['sanctum', 1], ['ashlands', 5], ['citadel', 6]] as const)('bleibt zwischen Requisiten nirgends hängen: %s, Startwert %i', (region, seed) => {
+    const { w } = world({ region, seed, empty: true }), n = navOf(w), rooms = w.map.rooms.filter((r) => r.type !== 'secret'), stuck: string[] = []; for (const g of w.state.gates) g.closed = false; n.reach = 400;
+    for (const radius of [0.45, 0.69]) for (const [i, a] of rooms.entries()) for (const step of [1, 4]) {
+      const b = rooms[(i + step) % rooms.length]!, from = w.freeSpot(a.x, a.z, radius), to = w.freeSpot(b.x, b.z, radius), p = { ...from, vx: 0, vz: 0, kx: 0, kz: 0, radius }; let lx = p.x, lz = p.z;
+      for (let t = 1; dist(p.x, p.z, to.x, to.z) > 1; t++) {
+        w.state.tick++; n.sync(w); const q = n.waypoint(p.x, p.z, to.x, to.z, radius); if (q) { const d = dist(p.x, p.z, q.x, q.z) || 1, v = Math.min(5, d * 60); p.vx = ((q.x - p.x) / d) * v; p.vz = ((q.z - p.z) / d) * v; } integrate(w.map, w.state.gates, p, 1 / 60);
+        if (t % 60 === 0) { if (dist(p.x, p.z, lx, lz) < 0.15 || t > 3600) { stuck.push(`Radius ${radius}, Raum ${a.id} → ${b.id} bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`); break; } lx = p.x; lz = p.z; }
+      }
+    }
+    expect(stuck).toEqual([]);
+  });
   it('bleibt mit 40 Akteuren unter 3 ms je Tick', () => {
     const w = arenaWorld({ r: 20 }), p = hero(w, 'guardian', 1); for (let i = 0; i < 38; i++) w.spawnEnemy((['lost', 'shadow_hunter', 'mist_witch', 'ruin_archer', 'cursed_knight'] as const)[i % 5]!, 30 + (i % 8) * 2.4, 26 + Math.floor(i / 8) * 3).mem.alert = true; w.addCompanion(p.id, 'c_arcanist', 1);
     p.stats.maxHp = p.hp = 1e6; run(w, 1); const c0 = process.cpuUsage(); run(w, 5); const c = process.cpuUsage(c0); expect((c.user + c.system) / 1000 / 300).toBeLessThan(budget(3));
