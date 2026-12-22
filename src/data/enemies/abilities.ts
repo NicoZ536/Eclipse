@@ -6,6 +6,10 @@ import type { AbilityDef, HitSpec } from '../../contracts/defs';
 import { Abilities, reg } from '../../sim/registry';
 import { angleTo, dist } from '../../core/math';
 import { stagger } from '../../sim/combat/damage';
+import { lineClear, resolveCircle } from '../../sim/movement';
+import { seen } from '../../sim/ai/senses';
+import type { World } from '../../sim/World';
+import type { Actor } from '../../contracts/sim';
 import { addShield, area, beam, blink, callMinions, fan, ringWave, shot } from '../../sim/ai/kit';
 import { navOf } from '../../sim/ai/nav';
 
@@ -21,25 +25,32 @@ const spell = { telegraph: null, anim: 'cast' as const, move: 0, recover: 0.6 };
 /** Vorwärtssturm: Wer in der Bahn steht, wird einmal getroffen; eine Wand beendet ihn mit Taumeln. */
 export function chargeTick(hit: { dmg: number; width: number; knockback: number; heavy?: boolean; stunOnWall?: number }): NonNullable<AbilityDef['onTick']> {
   return ({ w, a, def, aim }, t, dt) => {
-    const m = a.mem; if (t <= dt * 1.5) { m.chargeSeen = []; m.chargeX = a.x; m.chargeZ = a.z; m.chargeStill = 0; }
+    const m = a.mem, now = w.state.time;
+    if (!(t > (m.chargeT ?? Infinity)) || now > m.chargeNow + 0.1) { m.chargeSeen = []; m.chargeX = a.x; m.chargeZ = a.z; m.chargeStill = 0; }
+    m.chargeT = t; m.chargeNow = now;
     for (const b of w.enemiesOf(a, a.x + Math.sin(aim) * a.radius * 0.6, a.z + Math.cos(aim) * a.radius * 0.6, hit.width)) {
       if (m.chargeSeen.includes(b.id)) continue; m.chargeSeen.push(b.id);
       w.damage(a, b, { amount: hit.dmg, element: def.element, heavy: hit.heavy ?? true, knockback: hit.knockback, unblockable: def.unblockable, tags: def.tags });
     }
     if (t > dt * 2.5 && Math.hypot(a.x - m.chargeX, a.z - m.chargeZ) < (def.lunge! / def.active) * dt * 0.3) m.chargeStill++; else m.chargeStill = 0;
     m.chargeX = a.x; m.chargeZ = a.z;
-    if (m.chargeStill < 3) return;
+    if (m.chargeStill < 3 || !a.action) return;
+    if (!wallAhead(w, a, aim)) { a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; return; } // an einem Körper hängen geblieben: Sturm endet ohne Taumeln
     w.emit({ type: 'fx', fx: 'wall_crash', x: a.x + Math.sin(aim) * a.radius, z: a.z + Math.cos(aim) * a.radius, r: a.radius + 0.8, element: 'physical', dir: aim }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.5 });
-    m.crashed = w.state.time; stagger(w, a); if (hit.stunOnWall) w.status(a, 'vulnerable', hit.stunOnWall);
+    m.crashed = now; stagger(w, a); if (hit.stunOnWall) w.status(a, 'vulnerable', hit.stunOnWall);
   };
+}
+/** Fels, Hindernis oder geschlossenes Tor direkt vor dem Akteur? */
+function wallAhead(w: World, a: Actor, aim: number): boolean {
+  for (const o of [0, 0.5, -0.5]) if (resolveCircle(w.map, w.state.gates, a.x + Math.sin(aim + o) * 0.25, a.z + Math.cos(aim + o) * 0.25, a.radius).hit) return true; return false;
 }
 
 reg(Abilities,
   // ---------------------------------------------------------------- Verlorener
   foe('lost_claw', 'Klauenhieb', 1.9, 0.5, 1.2, { hits: [cone(2.2, 1.5, 1)] }),
-  foe('lost_lunge', 'Verzweifelter Sprung', 4.4, 0.65, 6, { anim: 'leap', lunge: 3, active: 0.22, recover: 0.8, telegraph: { k: 'rect', l: 4.4, w: 1.3 }, hits: [{ ...cone(1.9, 2, 1.25), at: 0.18 }] }),
+  foe('lost_lunge', 'Verzweifelter Sprung', 4.4, 0.65, 6, { anim: 'leap', lunge: 3, active: 0.22, recover: 0.8, telegraph: { k: 'rect', l: 4.8, w: 1.5 }, hits: [{ at: 0.18, shape: { k: 'rect', l: 1.8, w: 1.5 }, damage: 1.25, knockback: 0.4 }] }),
   // ---------------------------------------------------------------- Schattenjäger
-  foe('sh_slash', 'Schattenschnitt', 2, 0.45, 1.4, { element: 'shadow', active: 0.35, recover: 0.4, lunge: 0.8, hits: [cone(2.3, 1.7, 0.7), cone(2.3, 1.7, 0.7, { at: 0.26 })] }),
+  foe('sh_slash', 'Schattenschnitt', 2, 0.45, 1.4, { element: 'shadow', active: 0.35, recover: 0.4, lunge: 0.8, telegraph: { k: 'cone', r: 3, arc: 1.7 }, hits: [cone(2.3, 1.7, 0.7), cone(2.3, 1.7, 0.7, { at: 0.26 })] }),
   foe('sh_backstab', 'Rückenstich', 2, 0.5, 5, { element: 'shadow', anim: 'thrust', lunge: 0.8, telegraph: { k: 'rect', l: 2.6, w: 1.1 }, hits: [{ at: 0, shape: { k: 'rect', l: 2.6, w: 1.1 }, damage: 1.7, status: [{ id: 'bleed', dur: 4 }] }] }),
   foe('sh_shadowstep', 'Schattenschritt', 9, 0.55, 9, { ...spell, element: 'shadow', active: 0.1, recover: 0.25, anim: 'dash', tags: ['blink'],
     onActive: ({ w, a, target }) => { if (!target) return; for (const o of [0, 0.7, -0.7, 1.5, -1.5]) { const an = target.facing + Math.PI + o; if (blink(w, a, target.x + Math.sin(an) * 1.9, target.z + Math.cos(an) * 1.9, target, 'shadowstep')) { a.facing = a.pf = angleTo(a.x, a.z, target.x, target.z); return; } } } }),
@@ -53,10 +64,10 @@ reg(Abilities,
   foe('mw_call', 'Schattlinge rufen', 14, 1.3, 15, { ...spell, element: 'shadow', anim: 'summon', recover: 0.9, tags: ['summon'], onActive: ({ w, a }) => { callMinions(w, a, 'shadeling', 3, 4); } }),
   foe('mw_mist', 'Nebelschritt', 5, 0.45, 8, { ...spell, element: 'shadow', active: 0.1, recover: 0.3, tags: ['blink'], onActive: ({ w, a, target }) => { escapeBlink(w, a, target, 6, 'mist_step'); } }),
   // ---------------------------------------------------------------- Seelenfresser
-  foe('se_bite', 'Seelenbiss', 1.9, 0.5, 1.5, { element: 'spirit', lunge: 0.6, hits: [cone(2.2, 1.4, 0.95)], onEnd: ({ w, a }) => { for (const b of w.enemiesOf(a, a.x, a.z, 2.4)) b.energy = Math.max(0, b.energy - 8); } }),
+  foe('se_bite', 'Seelenbiss', 1.9, 0.5, 1.5, { element: 'spirit', lunge: 0.6, tags: ['leech'], hits: [cone(2.2, 1.4, 0.95)] }),
   foe('se_drain', 'Seelensog', 6.5, 0.9, 8, { ...spell, element: 'spirit', anim: 'channel', active: 2.2, turn: 2, recover: 0.6, tags: ['drain'],
     onTick: ({ w, a, target }, t, dt) => {
-      if (!w.isAlive(target) || dist(a.x, a.z, target.x, target.z) > 8.5) { if (a.action) { a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; } return; }
+      if (!target || !seen(w, a, target) || dist(a.x, a.z, target.x, target.z) > 8.5 || !lineClear(w, a.x, a.z, target.x, target.z)) { if (a.action) { a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; } return; }
       a.facing = angleTo(a.x, a.z, target.x, target.z); if (Math.floor(t / 0.4) === Math.floor((t - dt) / 0.4) && t > dt) return;
       beam(w, 'soul_drain', target, a, 'spirit'); const got = w.damage(a, target, { amount: 0.32, element: 'spirit', dot: true, secondary: true }); target.energy = Math.max(0, target.energy - 7); w.heal(a, a, got * 1.5 + a.stats.maxHp * 0.015);
     } }),
@@ -69,13 +80,13 @@ reg(Abilities,
   foe('co_boulder', 'Felswurf', 14, 1.1, 9, { ...spell, anim: 'throw', aim: 'point', armored: true, recover: 1, tags: ['heavy'], onActive: ({ w, a, aimX, aimZ }) => { w.emit({ type: 'fx', fx: 'boulder', x: a.x, z: a.z, r: 1, element: 'physical', x2: aimX, z2: aimZ }); area(w, a, { x: aimX, z: aimZ, shape: { k: 'circle', r: 2.6 }, look: 'boulder', element: 'physical', arm: 0.95, dmg: 1.1, heavy: true, knockback: 1.6 }); } }),
   // ---------------------------------------------------------------- Schattling
   foe('sl_scratch', 'Kratzen', 1.4, 0.45, 1, { element: 'shadow', recover: 0.35, hits: [cone(1.7, 1.5, 0.9, { knockback: 0.1, poise: 6 })] }),
-  foe('sl_leap', 'Anspringen', 3.6, 0.5, 5, { element: 'shadow', anim: 'leap', lunge: 2.6, active: 0.2, telegraph: { k: 'rect', l: 3.6, w: 0.9 }, hits: [{ ...cone(1.4, 2, 1.1, { knockback: 0.2, poise: 8 }), at: 0.16 }] }),
+  foe('sl_leap', 'Anspringen', 3.6, 0.5, 5, { element: 'shadow', anim: 'leap', lunge: 2.6, active: 0.2, telegraph: { k: 'rect', l: 4, w: 1.1 }, hits: [{ at: 0.16, shape: { k: 'rect', l: 1.4, w: 1.1 }, damage: 1.1, knockback: 0.2, poise: 8 }] }),
   // ---------------------------------------------------------------- Dornenbestie
   foe('tb_bite', 'Dornenbiss', 2, 0.45, 1.4, { lunge: 0.7, hits: [cone(2.4, 1.3, 1, { status: [{ id: 'bleed', dur: 3, chance: 0.35 }] })] }),
   foe('tb_charge', 'Dornensturm', 9.5, 0.9, 7, { anim: 'dash', armored: true, turn: 2, active: 0.6, recover: 0.8, lunge: 9.5, telegraph: { k: 'rect', l: 10.2, w: 1.7 }, tags: ['charge', 'heavy'], onTick: chargeTick({ dmg: 1.6, width: 0.85, knockback: 2.4, stunOnWall: 2 }) }),
-  foe('tb_spikes', 'Dornensalve', 7, 0.7, 8, { anim: 'shout', recover: 0.6, telegraph: { k: 'cone', r: 6, arc: 1.1 }, onActive: ({ w, a, aim }) => { fan(w, a, 5, 1.1, { look: 'thorn', element: 'poison', dir: aim, speed: 11, dmg: 0.45, life: 0.62, radius: 0.25, status: [{ id: 'poison', dur: 4 }] }); } }),
+  foe('tb_spikes', 'Dornensalve', 7, 0.7, 8, { anim: 'shout', recover: 0.6, telegraph: { k: 'cone', r: 7.4, arc: 1.25 }, onActive: ({ w, a, aim }) => { fan(w, a, 5, 1.1, { look: 'thorn', element: 'poison', dir: aim, speed: 11, dmg: 0.45, life: 0.58, radius: 0.25, status: [{ id: 'poison', dur: 4 }] }); } }),
   // ---------------------------------------------------------------- Ruinenschütze
-  foe('ra_shot', 'Gezielter Schuss', 13, 0.85, 2, { anim: 'bow', move: 0, turn: 2.6, recover: 0.6, telegraph: { k: 'rect', l: 13, w: 0.5 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'arrow', element: 'physical', dir: aim, speed: 17, dmg: 1.1, radius: 0.28, life: 0.9, knockback: 0.4 }); } }),
+  foe('ra_shot', 'Gezielter Schuss', 13, 0.85, 2, { anim: 'bow', move: 0, turn: 2.6, recover: 0.6, telegraph: { k: 'rect', l: 13, w: 0.5 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'arrow', element: 'physical', dir: aim, speed: 17, dmg: 1.1, radius: 0.28, life: 0.75, knockback: 0.4 }); } }),
   foe('ra_volley', 'Pfeilregen', 13, 0.6, 10, { ...spell, anim: 'bow', aim: 'point', onActive: ({ w, a, aimX, aimZ }) => { area(w, a, { x: aimX, z: aimZ, shape: { k: 'circle', r: 2.5 }, look: 'arrow_rain', element: 'physical', arm: 0.95, life: 1.3, every: 0.45, dmg: 0.5 }); } }),
   foe('ra_kick', 'Tritt', 1.8, 0.45, 4, { anim: 'thrust', recover: 0.35, hits: [cone(2.1, 1.3, 0.5, { knockback: 2.4 })] }),
   // ---------------------------------------------------------------- Ertrunkener
@@ -103,7 +114,7 @@ reg(Abilities,
 );
 
 /** Fluchtsprung: von mehreren Punkten den mit dem größten Abstand zum Ziel, der begehbar ist. */
-function escapeBlink(w: Parameters<NonNullable<AbilityDef['onActive']>>[0]['w'], a: Parameters<NonNullable<AbilityDef['onActive']>>[0]['a'], t: typeof a | null, r: number, fx: string) {
+function escapeBlink(w: World, a: Actor, t: Actor | null, r: number, fx: string) {
   const base = t ? angleTo(t.x, t.z, a.x, a.z) : a.facing + Math.PI, n = navOf(w); let best: { x: number; z: number } | null = null, bd = -1;
   for (const o of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, 2.8]) for (const k of [r, r * 0.6]) { const x = a.x + Math.sin(base + o) * k, z = a.z + Math.cos(base + o) * k; if (!n.walkable(a.x, a.z, x, z, a.radius)) continue; const d = t ? dist(x, z, t.x, t.z) : k; if (d > bd) { bd = d; best = { x, z }; } }
   if (best) blink(w, a, best.x, best.z, a, fx);

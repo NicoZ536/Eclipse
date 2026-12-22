@@ -4,7 +4,7 @@ import { ELEMENTS, RARITY_NAME } from '../contracts/ids';
 import type { AffixStat, CharacterSave, ItemInstance, ProfileSave } from '../contracts/meta';
 import { ATTRIBUTE_IDS, ATTRIBUTE_NAME } from '../contracts/meta';
 import type { StatBlock } from '../contracts/sim';
-import { AFFIXES, affixDef, affixWeight, formatStat, formatValue, statUnit } from '../data/affixes';
+import { AFFIXES, affixDef, affixWeight, formatStat, formatValue, num, statUnit } from '../data/affixes';
 import { SLOT_NAME, affixRange, findBase, itemStats, upgradeFactor } from '../data/items';
 import { countSets, findSet } from '../data/legendaries';
 import { LEGENDARIES } from '../data/legendaryIds';
@@ -70,12 +70,12 @@ export function compareItem(p: ProfileSave, c: CharacterSave, it: ItemInstance, 
 
 export interface StatRow { id: string; label: string; text: string; hint: string }
 export interface StatGroup { title: string; rows: StatRow[] }
-const int = (v: number) => Math.round(v).toLocaleString('de-DE'), dec = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 }), pct = (v: number) => `${dec(v * 100)} %`;
-const perPoint = (v: number) => `${(v * 100).toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`;
+const int = (v: number) => num(Math.round(v)), dec = (v: number) => num(v, 1), pct = (v: number) => `${dec(v * 100)} %`;
+const perPoint = (v: number) => `${num(v * 100, 2)} %`;
 /** Was ein Punkt in diesem Attribut für die Klasse bewirkt. */
 export function attributeHint(classId: ClassId, id: (typeof ATTRIBUTE_IDS)[number]): string {
   const lead = Classes.get(classId).primary === id ? `+${perPoint(E.primaryPower)} Kraft, ` : '';
-  return 'Je Punkt: ' + lead + { strength: `+${dec(E.strengthArmor)} Rüstung`, dexterity: `+${perPoint(E.dexterityCrit)} kritische Chance, +${perPoint(E.dexterityCritDamage)} kritischer Schaden, +${perPoint(E.dexteritySpeed)} Angriffstempo`, intelligence: `+${E.intelligenceEnergy} Energie, +${(E.intelligenceRegen * 10).toLocaleString('de-DE')} Energie in 10 s, +${perPoint(E.intelligenceHeal)} Heilkraft`, vitality: `+${E.vitalityHp} Lebenspunkte, +${dec(E.vitalityRegen * 10)} LP in 10 s` }[id];
+  return 'Je Punkt: ' + lead + { strength: `+${dec(E.strengthArmor)} Rüstung`, dexterity: `+${perPoint(E.dexterityCrit)} kritische Chance, +${perPoint(E.dexterityCritDamage)} kritischer Schaden, +${perPoint(E.dexteritySpeed)} Angriffstempo`, intelligence: `+${E.intelligenceEnergy} Energie, +${dec(E.intelligenceRegen * 10)} Energie in 10 s, +${perPoint(E.intelligenceHeal)} Heilkraft`, vitality: `+${E.vitalityHp} Lebenspunkte, +${dec(E.vitalityRegen * 10)} LP in 10 s` }[id];
 }
 /** Alle Werte des Charakters in lesbaren Gruppen. */
 export function statSheet(p: ProfileSave, c: CharacterSave): StatGroup[] {

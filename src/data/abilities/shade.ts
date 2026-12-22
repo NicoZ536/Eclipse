@@ -112,7 +112,7 @@ function markprey(c: AbilityCtx) {
 }
 
 function venomFan(c: AbilityCtx) {
-  const n = 5 + fv(c.a, 's_fan_more'), step = Math.min(0.17, 1.2 / n);
+  const n = 5 + fv(c.a, 's_fan_more'), step = Math.min(0.2, 1.7 / n);
   c.w.emit({ type: 'fx', fx: 'venom_fan', x: c.a.x, z: c.a.z, r: 2, element: 'poison', dir: c.aim });
   for (let i = 0; i < n; i++) shoot(c, { look: 'venom_dagger', amount: 0.6, dir: c.aim + (i - (n - 1) / 2) * step, speed: 20, range: 9, radius: 0.3 * grow(c), poise: 7, status: [st('poison', 6, 2)] });
 }
@@ -192,9 +192,9 @@ reg(Abilities,
     classId: 'shade', element: 'shadow', cooldown: 12, energy: 15, windup: 0.06, active: 0.04, recover: 0.1, anim: 'throw', move: 0.8, range: 14, aim: 'target', tags: ['mark', 'ranged', 'shadow'], onActive: markprey }),
   ability({ id: 'venom_fan', name: 'Giftfächer', desc: 'Wirft fünf Dolche im Fächer. Jeder verursacht 60 % Giftschaden und fügt 2 Stapel Gift für 6 s zu.',
     classId: 'shade', element: 'poison', cooldown: 7, energy: 22, windup: 0.12, active: 0.06, recover: 0.2, anim: 'throw', move: 0.5, range: 8, tags: ['ranged', 'poison'], onActive: venomFan }),
-  ability({ id: 'shadow_snare', name: 'Schattenfalle', desc: 'Legt in bis zu 8 m eine Falle, die 12 s lauert. Betritt sie ein Gegner, trifft sie alle im Umkreis von 2,5 m mit 180 % Schattenschaden, hält sie 2 s fest und schwächt sie 4 s. Höchstens zwei zugleich.',
+  ability({ id: 'shadow_snare', name: 'Schattenfalle', desc: 'Legt in bis zu 8 m eine Falle, die nach 0,4 s scharf ist und 12 s lauert. Betritt sie ein Gegner, trifft sie alle im Umkreis von 2,5 m mit 180 % Schattenschaden, hält sie 2 s fest und schwächt sie 4 s. Höchstens zwei zugleich.',
     classId: 'shade', element: 'shadow', cooldown: 11, energy: 25, windup: 0.14, active: 0.06, recover: 0.2, anim: 'castGround', move: 0.4, range: 8, aim: 'point', tags: ['aoe', 'trap', 'shadow'], onActive: shadowSnare }),
-  ability({ id: 'blade_storm', name: 'Klingenwirbel', desc: 'Wirbelt 1,2 s lang in vollem Lauf und trifft sechsmal alle Gegner im Umkreis von 2,8 m mit je 50 % Schaden. Durch Ausweichen abbrechbar.',
+  ability({ id: 'blade_storm', name: 'Klingenwirbel', desc: 'Wirbelt 1,2 s lang fast in vollem Lauf und trifft sechsmal alle Gegner im Umkreis von 2,8 m mit je 50 % Schaden. Durch Ausweichen abbrechbar.',
     classId: 'shade', cooldown: 10, energy: 30, windup: 0.08, active: 1.2, recover: 0.15, dodgeCancel: true, anim: 'spin', move: 0.85, range: 2.6, aim: 'self', tags: ['melee', 'aoe'],
     hits: [0, 1, 2, 3, 4, 5].map((i) => hit({ at: 0.02 + i * 0.2, shape: circle(2.8), damage: 0.5, knockback: 0.05, poise: 8, fx: 'blade_storm' })) }),
   ability({ id: 'execution', name: 'Vollstreckung', desc: 'Stürzt sich aus bis zu 7 m auf das Ziel: 250 % schwerer Schaden, dazu bis zu 150 % je nach fehlendem Leben. Tötet der Hieb, ist die Fähigkeit sofort wieder bereit.',
@@ -209,7 +209,7 @@ reg(Abilities,
     classId: 'shade', element: 'shadow', windup: 0.4, active: 0.15, recover: 0.3, anim: 'summon', move: 0.2, range: 8, aim: 'self', tags: ['summon', 'shadow'],
     onActive: ({ w, a }) => {
       w.emit({ type: 'fx', fx: 'night_of_knives', x: a.x, z: a.z, r: 5, element: 'shadow' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.7 });
-      for (const i of [0, 1, 2]) { const dir = a.facing + (i * Math.PI * 2) / 3; callSpirit(w, a, 'shadow_clone', a.x + Math.sin(dir) * 1.6, a.z + Math.cos(dir) * 1.6, { life: 8 }); }
+      for (const i of [0, 1, 2]) { const dir = a.facing + (i * Math.PI * 2) / 3; callSpirit(w, a, 'shadow_clone', a.x + Math.sin(dir) * 1.6, a.z + Math.cos(dir) * 1.6, { life: 8, power: 0.55 }); }
       w.status(a, 'haste', 8, { src: a }); w.status(a, 'empower', 8, { src: a });
     } }),
 );

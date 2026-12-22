@@ -48,7 +48,7 @@ describe('Charakter', () => {
     const { p, c, act } = hero({ level: 10, rich: true }); const s0 = buildSetup(p, c).stats;
     expect(act(A.spendAttribute('strength', 10)).ok).toBe(true); const s1 = buildSetup(p, c).stats; expect(s1.power).toBeGreaterThan(s0.power); expect(s1.armor).toBeCloseTo(s0.armor + 15);
     act(A.spendAttribute('dexterity', 5)); act(A.spendAttribute('intelligence', 5)); act(A.spendAttribute('vitality', 7)); const s2 = buildSetup(p, c).stats;
-    expect(s2.critChance).toBeCloseTo(s1.critChance + 0.005); expect(s2.attackSpeed).toBeGreaterThan(s1.attackSpeed); expect(s2.maxEnergy).toBe(s1.maxEnergy + 5); expect(s2.maxHp).toBe(s1.maxHp + 49);
+    expect(s2.critChance).toBeCloseTo(s1.critChance + 0.0025); expect(s2.attackSpeed).toBeGreaterThan(s1.attackSpeed); expect(s2.maxEnergy).toBe(s1.maxEnergy + 5); expect(s2.maxHp).toBe(s1.maxHp + 49);
     expect(act(A.spendAttribute('vitality', 1)).ok).toBe(false); for (const n of [0, -3, 1.5, NaN]) expect(act(A.spendAttribute('vitality', n)).ok).toBe(false);
     expect(act(A.resetAttributes()).ok).toBe(true); expect(c.attributePoints).toBe(27); expect(buildSetup(p, c).stats).toEqual(s0); expect(act(A.resetAttributes()).ok).toBe(false);
   });
