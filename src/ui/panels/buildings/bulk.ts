@@ -17,7 +17,7 @@ export function bulkPane(ui: Ui, redraw: () => void, o: BulkOpts): () => Child {
   const go = async (items: ItemInstance[]) => {
     // Wie im Inventar: Nachfragen, sobald Kostbares dabei ist oder mehr als ein Stück geht.
     const fine = precious(items), one = items.length === 1; if ((fine.length || !one) && !(await ui.confirm({ title: `${one ? items[0]!.name : items.length + ' Gegenstände'} ${o.verb.toLowerCase()}?`, text: `${fine.length && !one ? `Darunter Kostbares: ${someOf(fine.map((i) => i.name + (i.upgrade ? ` +${i.upgrade}` : '')), 3)}.\n` : ''}${o.warn}`, yes: o.verb, danger: fine.length > 0 }))) return;
-    ui.act(o.run(items.map((i) => i.uid)), undefined, 'equip');
+    ui.act(o.run(items.map((i) => i.uid)), undefined, o.key === 'trade' ? 'trade' : 'equip');
   };
   return () => {
     const bag = [...(ui.app.character?.inventory ?? [])].sort(byWorth); chosen = new Set(bag.filter((i) => chosen.has(i.uid) && !i.locked).map((i) => i.uid)); const items = bag.filter((i) => chosen.has(i.uid));

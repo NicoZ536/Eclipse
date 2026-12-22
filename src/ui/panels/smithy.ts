@@ -41,7 +41,7 @@ export function smithyPanel(ui: Ui, arg?: string): View {
       itemHead(it), sparks(it.uid), h('div.bl-heat', { 'aria-label': `Schmiedestufe ${it.upgrade} von ${MAX_UPGRADE}` }, Array.from({ length: MAX_UPGRADE }, (_, i) => h('i', { class: i < it.upgrade ? 'on' : i === it.upgrade && cost ? 'next' : i >= cap ? 'shut' : '' })), h('span', full ? 'Vollendet' : `+${it.upgrade} → +${it.upgrade + 1}`)),
       full ? h('p.dim', 'Besser wird dieses Stück nicht mehr.') : h('ul.bl-shift', rows.map(({ l, n }) => { const [a, b] = fromTo(l.stat, l.value, n.value); return h('li', h('span', affixDef(l.stat).label), h('small', a), h('i', '→'), h('b', b)); })),
       now.legendary ? h('p.bl-note', 'Legendäre Wirkungen und Set-Boni bleiben unverändert.') : null,
-    ], actBar(ui, { label: 'Verstärken', icon: 'hammer', cost, block: full ? 'Höchste Schmiedestufe erreicht' : cost ? null : `Diese Schmiede schafft nur +${cap}. Baue sie aus.`, run: () => { if (ui.act(upgradeItem(it.uid), undefined, 'equip').ok) { struck = { uid: it.uid, at: performance.now() }; view.redraw(); } } })));
+    ], actBar(ui, { label: 'Verstärken', icon: 'hammer', cost, block: full ? 'Höchste Schmiedestufe erreicht' : cost ? null : `Diese Schmiede schafft nur +${cap}. Baue sie aus.`, run: () => { if (ui.act(upgradeItem(it.uid), undefined, 'forge').ok) { struck = { uid: it.uid, at: performance.now() }; view.redraw(); } } })));
   };
 
   // ---- Umschmieden
@@ -54,7 +54,7 @@ export function smithyPanel(ui: Ui, arg?: string): View {
       h('div.bl-affixes', { role: 'radiogroup', 'aria-label': 'Eigenschaft' }, lines.map((l, i) => h('button.bl-row', { type: 'button', role: 'radio', 'aria-checked': String(i === affix), 'data-fk': 'afx' + i, class: mine && i === affix ? 'fresh' : '', onclick: () => { ui.click(); affix = i; struck = null; view.redraw(); } },
         h('i.dot'), h('span', h('b', l.text), h('small', mine?.old && i === affix ? h('s', mine.old) : `möglich ${l.range}`)), h('i.roll', { style: `--q:${(l.quality ?? 1).toFixed(3)}` }, h('i'))))),
       h('p.bl-note', it.rerolls ? `Schon ${it.rerolls === 1 ? 'einmal' : it.rerolls + '-mal'} umgeschmiedet. Jeder weitere Versuch kostet mehr.` : 'Die neue Eigenschaft ist zufällig und unterscheidet sich von allen vorhandenen.'),
-    ], actBar(ui, { label: 'Umschmieden', icon: 'refresh', cost, block: cost ? null : 'Benötigt Schmiede Stufe 1', run: () => { const old = lines[affix]!.text; if (ui.act(rerollAffix(it.uid, affix), undefined, 'equip').ok) { struck = { uid: it.uid, at: performance.now(), old }; view.redraw(); } } })));
+    ], actBar(ui, { label: 'Umschmieden', icon: 'refresh', cost, block: cost ? null : 'Benötigt Schmiede Stufe 1', run: () => { const old = lines[affix]!.text; if (ui.act(rerollAffix(it.uid, affix), undefined, 'forge').ok) { struck = { uid: it.uid, at: performance.now(), old }; view.redraw(); } } })));
   };
 
   // ---- Herstellen
@@ -71,7 +71,7 @@ export function smithyPanel(ui: Ui, arg?: string): View {
       h('footer.bl-act', canEquip(c, fresh) ? btn(ui, 'Anlegen', () => { if (ui.act(equip(fresh.uid), undefined, 'equip').ok) { made = null; view.redraw(); } }, { tone: 'primary', icon: 'check', fk: 'made-equip', sound: false }) : h('span'), btn(ui, 'Weiter', () => { made = null; view.redraw(); }, { icon: 'smithy', fk: 'made-next' }))));
     return split(choice, detail('craft', [h('div.bl-blank', { style: `--r:${RARITY_COLOR[r]}` }, h('span.bl-mould', engraved(slot === 'weapon' ? w : slot)), h('div', h('h3', what), h('p', { class: 'rar' }, RARITY_NAME[r]), h('p.dim', `Gegenstandslevel ${craftLevel(p, c)}`))),
       h('ul.bl-facts', h('li', icon('empower'), 'Grundwerte passend zu deinem Level'), affixes[1] ? h('li', icon('star'), affixes[0] === affixes[1] ? `${affixes[0]} zufällige Eigenschaften` : `${affixes[0]} bis ${affixes[1]} zufällige Eigenschaften`) : h('li', icon('minus'), 'Keine weiteren Eigenschaften'), rank(r) >= rank('legendary') ? h('li', icon('eclipse'), 'Legendäre Wirkung oder Teil eines Sets') : null)],
-    actBar(ui, { label: 'Schmieden', icon: 'smithy', cost, block: c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll' : null, run: () => { const had = new Set(c.inventory.map((i) => i.uid)); if (ui.act(craftItem({ slot, weapon: slot === 'weapon' ? w : undefined, rarity: r }), undefined, 'equip').ok) { made = hero().inventory.find((i) => !had.has(i.uid))?.uid ?? null; view.redraw(); } } })));
+    actBar(ui, { label: 'Schmieden', icon: 'smithy', cost, block: c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll' : null, run: () => { const had = new Set(c.inventory.map((i) => i.uid)); if (ui.act(craftItem({ slot, weapon: slot === 'weapon' ? w : undefined, rarity: r }), undefined, 'forge').ok) { made = hero().inventory.find((i) => !had.has(i.uid))?.uid ?? null; view.redraw(); } } })));
   };
 
   const scrap = bulkPane(ui, () => view.redraw(), {

@@ -5,6 +5,7 @@ import type { SimEvent } from '../src/contracts/sim';
 import { newProfile } from '../src/meta/profile';
 import { createAudio, voiceKey } from '../src/audio/Audio';
 import { MANIFEST } from '../src/audio/manifest';
+import { Player } from '../src/audio/player';
 import { RECIPES, renderRecipe } from '../src/audio/synth';
 
 // ---- Nachbildung der Browserteile. Audio-Elemente verlangen wie iOS je Element einmal play() innerhalb einer Geste.
@@ -134,6 +135,10 @@ describe('Sprache', () => {
   it('behält die Dialogstimme, die im ersten Bild einer neuen Sitzung beginnt', async () => {
     voiced('A', 'B'); const a = createAudio(); await tap(a); const g1 = session(), g2 = session(); a.handle(dialog('A'), g1); a.update(g1, 'game', 0.1); await flush(); a.handle(dialog('B'), g2); a.update(g2, 'game', 0.1); await flush();
     expect(files()).toEqual(['A.mp3', 'B.mp3']); expect(started.filter((s) => s.file !== 'synth').map((s) => s.src.stopped)).toEqual([true, false]);
+  });
+  it('meldet dem Mischer, wann gesprochen wird', async () => {
+    voiced('A'); const talk = vi.spyOn(Player.prototype, 'talk'), g = session(), a = createAudio(); await tap(a); await frames(a, g, 'game', 1); expect(talk).toHaveBeenLastCalledWith(false);
+    a.handle(dialog('A'), g); await flush(); await frames(a, g, 'game', 1); expect(talk).toHaveBeenLastCalledWith(true); a.handle({ type: 'dialogClose', playerId: 1, id: 'd' }, g); await frames(a, g, 'game', 1); expect(talk).toHaveBeenLastCalledWith(false);
   });
   it('hält höchstens sechs dekodierte Zeilen', async () => {
     const t = Array.from({ length: 7 }, (_, i) => `Z${i}`); voiced(...t); const g = session(), a = createAudio(); await tap(a); for (const x of t) { a.handle(dialog(x), g); await flush(); } expect(fetches).toHaveLength(7);

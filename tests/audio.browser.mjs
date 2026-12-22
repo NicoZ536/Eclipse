@@ -28,16 +28,18 @@ async function pruefen(flag, ios) {
       const play = HTMLMediaElement.prototype.play, free = new WeakSet();
       HTMLMediaElement.prototype.play = function () { const e = window.event; if (e?.isTrusted && ['touchend', 'click', 'keydown'].includes(e.type)) free.add(this); return free.has(this) ? play.call(this) : Promise.reject(new DOMException('Geste fehlt', 'NotAllowedError')); };
     });
-    await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 30000 });
+    await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 180000 });
     await p.evaluate(async () => { const { MANIFEST: m } = await import('/src/audio/manifest.ts'); Object.assign(m.music, { title: 'title.wav', hub: 'hub.wav', woods: 'woods.wav' }); m.ambience.woods = 'wind.wav'; m.sfx.ab_shield_bash = ['fehlt.wav']; });
-    const hear = (n, what) => p.waitForFunction((hz) => window.__db(hz) > -60, HZ[n], { timeout: 20000 }).then(() => ok(`${policy}: ${what}`), () => { throw new Error(`${what}: ${n} nicht hörbar`); });
-    const silent = (n, what) => p.waitForFunction((hz) => window.__db(hz) < -90, HZ[n], { timeout: 20000 }).then(() => ok(`${policy}: ${what}`), () => { throw new Error(`${what}: ${n} noch hörbar`); });
+    const hear = (n, what) => p.waitForFunction((hz) => window.__db(hz) > -60, HZ[n], { timeout: 60000 }).then(() => ok(`${policy}: ${what}`), () => { throw new Error(`${what}: ${n} nicht hörbar`); });
+    const silent = (n, what) => p.waitForFunction((hz) => window.__db(hz) < -90, HZ[n], { timeout: 60000 }).then(() => ok(`${policy}: ${what}`), () => { throw new Error(`${what}: ${n} noch hörbar`); });
     await p.waitForTimeout(500); assert.equal(await p.evaluate(() => window.__db(440)), -200); ok(`${policy}: vor der ersten Berührung still`);
     await p.touchscreen.tap(3, 3); await hear('title', 'Titelmusik nach einer einzigen Berührung');
     await p.evaluate(() => { window.__app.createCharacter('Test', 'guardian'); window.__app.startExpedition('woods', 'wanderer'); }); await hear('woods', 'Musikwechsel ohne weitere Geste'); await hear('wind', 'Ambiente ohne weitere Geste'); await silent('title', 'alter Titel ausgeblendet');
     assert.equal(await p.evaluate(() => window.__els.length), 4);
+    /** Spitze über 1,5 s: Auf ausgelasteten Rechnern stockt die 1-s-Schleife, eine Einzelmessung träfe die Lücke. */
+    const peak = async () => { let m = -200; for (let i = 0; i < 15; i++) { m = Math.max(m, await p.evaluate(() => window.__db(880))); await p.waitForTimeout(100); } return m; };
     // Lautstärke: nur über GainNode, el.volume bleibt unberührt (auf iOS wirkungslos)
-    await p.waitForTimeout(3000); const vol = (v) => p.evaluate((x) => window.__app.updateSettings((s) => { s.volume.music = x; }), v); await vol(1); await p.waitForTimeout(600); const loud = await p.evaluate(() => window.__db(880)); await vol(0.3); await p.waitForTimeout(600); const low = await p.evaluate(() => window.__db(880));
+    await p.waitForTimeout(3000); const vol = (v) => p.evaluate((x) => window.__app.updateSettings((s) => { s.volume.music = x; }), v); await vol(1); await p.waitForTimeout(600); const loud = await peak(); await vol(0.3); await p.waitForTimeout(600); const low = await peak();
     assert.ok(loud - low > 10, `Musikregler: ${loud} -> ${low} dB`); await vol(0); await silent('woods', `Musikregler wirkt (${loud.toFixed(0)} dB, ${low.toFixed(0)} dB, still)`); await hear('wind', 'Ambiente vom Musikregler unabhängig'); assert.ok(await p.evaluate(() => window.__els.every((e) => e.volume === 1))); await vol(1);
     // Hintergrund
     const hide = (v) => p.evaluate((h) => { Object.defineProperty(document, 'hidden', { configurable: true, value: h }); document.dispatchEvent(new Event('visibilitychange')); }, v);

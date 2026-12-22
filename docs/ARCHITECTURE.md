@@ -38,6 +38,26 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - Boden ruhiger (`hatch` ≈ 0.4–0.6), Figuren voll schraffiert mit Umriss: Lesbarkeit im Kampf geht vor.
 - UI im selben Geist: gestochene Rahmen, Strichicons, alte Landkarte.
 
+## Audio
+Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulation. Herkunft, Besetzung und Neuerzeugung: `docs/AUDIO.md`.
+
+| Datei in `src/audio` | Aufgabe |
+|---|---|
+| `Audio.ts` | AudioContext, Busse, Freischaltung und Rückkehr nach Anruf/Hintergrund; verteilt an die übrigen Teile |
+| `cues.ts` | Ereignis → Klangname, Lautstärke, Vorrang (ohne Browser testbar) |
+| `zones.ts`, `steps.ts` | verzögerte Einschläge aus `state.zones`; Schritte aus Strecke und Bodenart |
+| `player.ts`, `mix.ts` | Stimmen, Panorama, Vorrang; Lautstärken und Mindestabstände |
+| `preload.ts`, `sounds.ts` | Hintergrundladen; Abruf, Dekodierung, Speichergrenze |
+| `speech.ts` | Dialogstimmen und Zurufe |
+| `decks.ts` | Musik und Umgebung (gestreamt) |
+| `synth.ts`, `manifest.ts` | prozeduraler Rückfall; erzeugtes Dateiverzeichnis |
+
+- **Vorrang:** Beiwerk (Schritte, fremde Hiebe) < Normales < Eigenes und Boss < Lebenswichtiges (Warnung, eigener Treffer, Parade, Bossauftritt). Höchstens 26 Stimmen, je Stufe ein Anteil; ist alles belegt, weicht das Unwichtigste. Lebenswichtiges senkt Beiwerk für einen Augenblick ab.
+- **Laden:** Eigene Fähigkeiten sofort, danach im Hintergrund (zwei Abrufe zugleich) die Kampfklänge, Rufe, Angriffe und Böden des Gebiets, beim Bossauftritt dessen Klänge. Welcher Klang zu einer Fähigkeit gehört, sagt überall `castSound`. Alles Übrige bei Bedarf; bis dahin und bei Fehlern spielt `synth.ts`.
+- **Speicher (iPhone):** dekodierte Klänge höchstens 24 MB, Sprache 6 Zeilen und 12 MB; am längsten Unbenutztes geht zuerst. Musik und Umgebung werden gestreamt.
+- **Sprache:** Schlüssel ist der Hash des Textes. Immer nur eine Stimme: Gespräch vor Boss vor Begleiter. Weiterklicken blendet die Zeile in unter 0,1 s aus; Sprache senkt Musik auf 45 %, die Umgebung auf 67 %, Beiwerk und Normales um 5 dB (`Player.talk`); eigene Treffer, Boss, Warnung und Parade bleiben voll.
+- **iOS:** Audio-Elemente brauchen je eine Geste, darum zwei feste je Spur. Umgebungsschleifen überblenden sich selbst (MP3-Lücke bei `el.loop`), der MP3-Vorlauf wird beim Abspielen übersprungen.
+
 ## Selbstaktualisierung
 Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Im Spiel, auch in der Basis, erscheint nur ein Hinweis am oberen Rand (`src/ui/updateSign.ts`). Heruntergeladen und nach dem Sichern neu geladen wird ausschließlich im Hauptmenü (`App.inMenu`: kein Fenster offen, kein Koop). Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]`.
 
