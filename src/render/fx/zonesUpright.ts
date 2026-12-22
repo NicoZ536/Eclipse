@@ -10,7 +10,7 @@ export const UPRIGHT_VERT = PULL_GLSL + /* glsl */`
 attribute vec4 iPos,iSz,iEx; varying vec2 vU; flat varying vec4 vSz,vEx; flat varying float vK;
 void main(){ vU=vec2(position.x*2.-1.,position.y); vSz=iSz; vEx=iEx; vK=iPos.w; vec3 r=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x); vec3 up=normalize(vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y)*.55+vec3(0.,1.,0.));
  if(iPos.w==1.) up=vec3(0.,1.,0.); vec3 w=iPos.xyz+r*(vU.x*iSz.x*.5+vU.y*vU.y*iEx.z*iSz.y)+up*(vU.y*iSz.y); int k=int(iPos.w+.5); if(k>=5){ float s=sin(iEx.z),c=cos(iEx.z); vec2 cam=normalize(cameraPosition.xz-iPos.xz+1e-4); float away=-(s*cam.x+c*cam.y); // Wände lehnen sich von der Kamera weg, sonst stünden sie auf der Kante
-  vec3 q=vec3(c,0.,-s),f=vec3(s,0.,c); if(k==5){ q=r; f=vec3(0.,1.,0.); } else if(k==6) f=normalize(vec3(0.,1.,0.)+f*away*.85); else if(k==7) f=normalize(vec3(0.,.8,0.)+f*away*.9); else if(k==9){ q=normalize(q+r*(dot(q,r)<0.?-1.4:1.4)); f=normalize(vec3(0.,1.,0.)+f*away*.4); } else if(k==10){ q=r; f=up; }
+  vec3 q=vec3(c,0.,-s),f=vec3(s,0.,c); if(k==5){ q=r; f=vec3(0.,1.,0.); } else if(k==6) f=normalize(vec3(0.,1.,0.)+f*away*.85); else if(k==7) f=normalize(vec3(0.,.8,0.)+f*away*.9); else if(k==9){ q=normalize(q+r*(dot(q,r)<0.?-1.4:1.4)); f=normalize(vec3(0.,1.,0.)+f*away*.4); } else if(k==10){ float tl=(fract(iSz.z*7.3)-.5)*.42,ct=cos(tl),st=sin(tl); q=r*ct+up*st; f=up; }
   w=iPos.xyz+q*(vU.x*iSz.x*.5)+f*(vU.y*iSz.y); if(k==8) w.y-=iEx.y*vU.y; }
  gl_Position=fxPull(w,.25); }`;
 export const UPRIGHT_FRAG = /* glsl */`
@@ -45,19 +45,18 @@ void wave(){ float W=vSz.x*.5,lat=vSz.z+vU.x*W; vec2 p=vec2(vU.x*W,vU.y*vSz.y); 
 // Sichel: Mond mit den Hörnern nach hinten, dunkler Leib, glühende Schneide
 void sickle(){ vec2 q=vec2(vU.x,vU.y*2.-1.); float W=vSz.x*.5; metric(q*W); float a=length(q-vec2(0.,-.12))-.93,b=.99-length(q-vec2(0.,-.66)); float d=max(a,b)*W; float an=atan(q.x,q.y+.5); lay(cD*.5,inside(d)); lay(cM*.8,inside(d)*smoothstep(-.42,-.05,a)); lay(cM*1.5,engLines(an*W*1.5,.32)*inside(d+.05)*smoothstep(-.5,-.1,a)*.9); lay(cK*1.8,ln(a*W+.1,.055)*inside(d+.03)); lay(uInk,ln(d,.05)); lay(cM*1.2,ln(b*W-.14,.02)*step(a,0.)*.0); L*=cut(q*W,vEx.y,.45); }
 // Strahl vom Auge zum Boden: heller Kern, dunkler Mantel, ausgezackte Tuschekante, Wellen laufen hinaus
-void ray(){ vec2 p=vec2(vU.x*vSz.x*.5,vU.y*vSz.y); metric(p); float y=vU.y,tk=floor(T*11.),i=floor(p.y*2.2),f=fract(p.y*2.2); float j=mix(h1(i+tk*3.+sign(p.x)*7.),h1(i+1.+tk*3.+sign(p.x)*7.),f); float hw=vSz.x*.5*mix(.24,.74,smoothstep(0.,.35,y)); float d=abs(p.x)-hw-.17*(j-.35); lay(cD*.8,inside(d)*.95); lay(cM,inside(d+.1)); lay(cK*.95,iso(p.y*.75-T*4.+abs(p.x)*.9,.16)*inside(d+.14)); lay(cK*1.6,inside(abs(p.x)-hw*.36-.03*sin(p.y*5.-T*30.))); lay(uInk,ln(d,.045)); L*=smoothstep(1.,.96,y); }
+void ray(){ vec2 p=vec2(vU.x*vSz.x*.5,vU.y*vSz.y); metric(p); float y=vU.y,tk=floor(T*11.),i=floor(p.y*2.2),f=fract(p.y*2.2); float j=mix(h1(i+tk*3.+sign(p.x)*7.),h1(i+1.+tk*3.+sign(p.x)*7.),f); float hw=vSz.x*.5*mix(vEx.y>.01?.3:.76,.76,smoothstep(0.,.5,y)); float d=abs(p.x)-hw-.17*(j-.35); lay(cD*.8,inside(d)*.95); lay(cM,inside(d+.1)); lay(cK*.95,iso(p.y*.75-T*4.+abs(p.x)*.9,.16)*inside(d+.14)); lay(cK*1.6,inside(abs(p.x)-hw*.36-.03*sin(p.y*5.-T*30.))); lay(uInk,ln(d,.045)); L*=smoothstep(1.,.96,y); }
 // Staubwand: quellende Ballen auf geschlossenem Leib, Schattenseite in Bogenstrichen, eingerollte Haken, der Fuß verliert sich im Boden
 void crest(){ vec2 p=vec2(vU.x*vSz.x*.5,vU.y*vSz.y); metric(p); float ph=vEx.y,sd=vSz.z*37.,H=vSz.y,W=vSz.x*.5,y=vU.y,xx=vU.x*vU.x; float d=max(p.y-H*(.36+.12*sin(p.x*1.9+sd))*(1.-xx),abs(p.x)-W*.8),sh=9.; vec2 c0=vec2(0.),c1=vec2(0.); float r0=.1,r1=.1;
- for(int k=0;k<7;k++){ float fk=float(k),x=(fk/6.-.5)*1.5+.05*sin(fk*4.+sd),u=h1(fk+sd),r=min(H*(.17+.15*h1(fk*3.+sd))*(1.+.25*ph),W*.3); vec2 o=vec2(x*W,H*(.2+.44*u)*(1.-.9*x*x)),q=(p-o)*vec2(.72,1.); float l=length(q)-r; if(k==2){ c0=o; r0=r; } if(k==4){ c1=o; r1=r; } d=min(d,l); sh=min(sh,length(q-vec2(-.24,.36)*r)-r*.74); }
+ for(int k=0;k<7;k++){ float fk=float(k),x=(fk/6.-.5)*1.36+.05*sin(fk*4.+sd),u=h1(fk+sd),r=min(H*(.17+.15*h1(fk*3.+sd))*(1.+.25*ph),W*.22); vec2 o=vec2(x*W,H*(.2+.44*u)*(1.-.9*x*x)),q=(p-o)*vec2(.72,1.); float l=length(q)-r; if(k==2){ c0=o; r0=r; } if(k==4){ c1=o; r1=r; } d=min(d,l); sh=min(sh,length(q-vec2(-.24,.36)*r)-r*.74); }
  float in_=inside(d); lay(cM,in_); lay(mix(cK,cM,.25),inside(sh)*in_*.9); lay(cD,inside(-sh)*in_*engLines(p.y*1.2+.16*sin(p.x*2.6+sd),.42)*.7);
  for(int k=0;k<2;k++){ vec2 c=(p-(k==0?c0:c1))*vec2(.8,1.); float R=k==0?r0:r1,r=length(c),sp=r/(R*.62)-pol(c)*(k==0?1.:-1.); lay(mix(cD,uInk,.35),iso(sp,min(fwidth(sp),length(fwidth(p))/(R*.62)),.06)*step(R*.12,r)*step(r,R*.72)*in_*.85); }
  lay(uInk,ln(d+.015,.034)*smoothstep(.12,.34,y)); L*=cut(p,ph,.3)*smoothstep(.0,.2,y+.05*sin(p.x*7.)); }
-// Nebelbank: flache Ballen auf einer gemeinsamen Sohle, oben gerundet, unten auslaufend, zwei eingerollte Haken
-void swath(){ vec2 p=vec2(vU.x*vSz.x*.5,(vU.y-.4)*vSz.y); metric(p); float ph=vEx.y,sd=vSz.z*29.,W=vSz.x*.5,H=vSz.y; float d=9.,sh=9.;
- for(int k=0;k<6;k++){ float fk=float(k),x=(fk/5.-.5)*1.3+.06*sin(T*.8+fk*2.+sd),r=min(H*(.2+.22*h1(fk+sd)*(1.-x*x*.8)),W*.17); vec2 o=vec2(x*W,H*.06*sin(fk*2.3+sd+T)); vec2 q=(p-o)*vec2(.62,1.); d=min(d,length(q)-r); sh=min(sh,length(q-vec2(-.1,.32)*r)-r*.84); }
- float in_=inside(d),pm=smoothstep(.12,.4,dot(cM,vec3(.3,.59,.11))); lay(mix(cM,uPaper,.52*pm)*mix(1.,.82,pm),in_*.8); lay(mix(cK,uPaper,.3*pm)*mix(.7,1.04,pm),inside(sh)*in_*.85); lay(mix(cD,cM,.25),inside(-sh)*in_*engLines(p.y*1.1+.05*sin(p.x*3.+T),.34)*.7);
- for(int k=0;k<2;k++){ vec2 c=p-vec2((k==0?-.34:.3)*W,H*.05); float r=length(c),an=pol(c); float sp=r/(H*.26)-an*(k==0?1.:-1.); lay(mix(cD,uInk,.4),iso(sp,min(fwidth(sp),length(fwidth(p))/(H*.26)),.055)*step(.03,r)*step(r,H*.27)*in_*.9); }
- lay(uInk,ln(d+.01,.026)*smoothstep(-.42,-.05,p.y/H)*.92); L*=cut(p,ph,.25)*smoothstep(0.,.1,ph+.03)*smoothstep(-.4,-.16,p.y/H+.05*sin(p.x*4.)); }
+// Nebelschwade: lange, ungleiche Zunge aus wenigen Ballen; Strichlagen statt Fläche, Umriss nur stückweise, vor dem Rand der Zeichenfläche längst verlaufen
+void swath(){ vec2 p=vec2(vU.x*vSz.x*.5,(vU.y-.42)*vSz.y); metric(p); float ph=vEx.y,sd=vSz.z*29.,W=vSz.x*.5,H=vSz.y,n=3.+floor(h1(sd)*3.); float d=9.,sh=9.;
+ for(int k=0;k<6;k++){ float fk=float(k); if(fk>=n) break; float u=h1(fk*3.+sd),x=(fk/(n-1.)-.5)*1.15+.12*(u-.5)+.05*sin(T*.7+fk*2.+sd),r=min(H*(.12+.24*u*(1.-x*x)),W*.2); vec2 o=vec2(x*W,H*(.1*sin(fk*2.3+sd+T*.8)+.12*(h1(fk+sd*2.)-.5))),q=(p-o)*vec2(.42+.2*u,1.); d=min(d,length(q)-r); sh=min(sh,length(q-vec2(-.12,.36)*r)-r*.84); }
+ float in_=inside(d),pm=smoothstep(.12,.4,dot(cM,vec3(.3,.59,.11))),nn=nz(p*.24+sd+vec2(T*.02,0.)),thin=smoothstep(.2,.55,nn); lay(mix(cM,uPaper,.35*pm)*mix(1.,.85,pm),in_*(.2+.3*thin)); lay(mix(cK,uPaper,.3*pm)*mix(.7,1.02,pm),inside(sh)*in_*.4*thin); lay(mix(cD,cM,.2),inside(-sh)*in_*engLines(p.y*1.25+.07*sin(p.x*2.2+T*.7+sd),.36)*.75); lay(mix(cK,uPaper,.4*pm)*.95,inside(sh)*in_*engLines(p.y*1.1+.08*sin(p.x*1.7+sd),.22)*.7);
+ lay(uInk,ln(d+.01,.022)*step(.46,nz(p*.33+sd+4.))*.8); L*=cut(p,ph,.2)*smoothstep(0.,.1,ph+.03)*smoothstep(1.,.8,abs(vU.x))*smoothstep(-.42,-.3,p.y/H)*smoothstep(.58,.46,p.y/H); }
 void main(){ T=uFxT+vSz.z*13.; cK=pal(vEx.x,0)*vEx.w; cM=pal(vEx.x,1)*vEx.w; cD=pal(vEx.x,2); int k=int(vK+.5); if(k==0) flame(); else if(k==1) bolt(); else if(k==2) curl(); else if(k==3) rays(); else if(k==4) wisp(); else if(k==5) column(); else if(k==6) wave(); else if(k==7) sickle(); else if(k==8) ray(); else if(k==9) crest(); else swath(); L*=vSz.w; outFx(); }`;
 
 /** Kuppel: iPos xyz + Radius · iSt Farbe, Deckung, Zufall, Alter */
@@ -67,10 +66,8 @@ void main(){ vN=position; vSt=iSt; vR=iPos.w; vec3 w=iPos.xyz+position*iPos.w*ve
 export const DOME_FRAG = /* glsl */`
 varying vec3 vN,vV; flat varying vec4 vSt; flat varying float vR;
 void main(){ vec3 n=normalize(vN),v=normalize(vV); float ndv=abs(dot(n,v)),fr=pow(1.-ndv,2.2); vec3 cK=pal(vSt.x,0),cM=pal(vSt.x,1),cD=pal(vSt.x,2);
- // Wabennetz längentreu vom Scheitel abgewickelt
- vec2 p=n.xz/max(length(n.xz),1e-4)*acos(clamp(n.y,-1.,1.))*vR; metric(p); float cs=vR*.24+.16; vec2 q=p/cs,s=vec2(1.,1.732),h=s*.5; vec2 A=mod(q,s)-h,B=mod(q-h,s)-h; vec2 g=dot(A,A)<dot(B,B)?A:B; vec2 id=q-g; g=abs(g); float hx=(.5-max(dot(g,vec2(.5,.866)),g.x))*cs;
- float wave=smoothstep(.55,1.,sin(n.y*7.-uFxT*2.1)); float cell=step(.82,h2(floor(id*3.+.5)+floor(uFxT*.7)));
- float q1=1.-.8*vSt.z; lay(cM*.55,(.09+.3*fr)*q1); lay(cM*.8,cell*.16*q1); lay(cM*(.8+.5*fr),ln(hx,.016)*(.3+.55*fr+.35*wave)*q1); lay(cK*1.4,ln(hx,.007+.01*wave)*(.18+.5*fr+.6*wave)*q1);
- lay(cM*.9,engLines(p.x*.7+p.y*.7,.3*fr)*.5*fr); float edge=smoothstep(.16,.05,ndv); lay(uInk,smoothstep(.2,.12,ndv)*.5); lay(cK*1.6,edge*.9);
- lay(cK*1.5,ln(n.y*vR*.86-.05,.035)); L*=vSt.y; outFx(); }`;
+ // wenige geschwungene Schleierlinien steigen am unteren Rand auf und reißen über Kniehöhe ab; darüber bleibt alles frei
+ float h=n.y*vR*.86,a=atan(n.x,n.z)/TAU,sd=vSt.w*0.+vR; vec2 p=vec2(a*TAU*vR,h); metric(p); float q1=1.-.7*vSt.z,top=.55+.5*nz(vec2(a*3.,.2+uFxT*.02))+.3*sin(a*TAU*3.+uFxT*.5),veil=1.-smoothstep(top*.55,top,h);
+ for(int k=0;k<3;k++){ float fk=float(k),y=h-(.18+.3*fk)-.16*sin(a*TAU*(2.+fk)+uFxT*(.5+.2*fk)+fk*2.)-.05*sin(a*TAU*7.-uFxT+fk); float br=step(.34,nz(vec2(a*4.+fk*.37,.5+fk*.21))); lay(uInk,ln(y-.035,.02)*br*veil*.7*q1); lay(mix(cM,cK,.4)*1.1,ln(y,.028)*br*veil*.95*q1); }
+ lay(cM*.9,engLines(p.y*1.4+.16*sin(a*TAU*4.+uFxT*.6),.3)*veil*.5*q1); lay(uInk,smoothstep(.13,.06,ndv)*.35*q1); lay(cK*1.3,smoothstep(.1,.04,ndv)*.6*q1); lay(cK*1.3,ln(h-.05,.03)*.9); L*=vSt.y; outFx(); }`;
 export function domeGeometry(): THREE.BufferGeometry { const g = new THREE.SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2); g.deleteAttribute('normal'); g.deleteAttribute('uv'); return g; }

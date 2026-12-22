@@ -13,6 +13,7 @@ export interface Figure {
   update(a: Actor, dt: number, s: GameSession | null): void;
   /** Aktualisierung ohne Simulation (Menüs, NPCs); `a` überschreibt einzelne Felder, z. B. anim */ tick(dt: number, a?: Partial<Actor>): void;
   /** Weltposition von Waffe/Hand für Effekte */ socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3;
+  /** Weltposition eines benannten Knochens; null, wenn das Modell ihn nicht hat */ bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null;
   /** Ruck eines schweren Treffers in Richtung dir (Welt) */ jolt?(dir: number, power?: number): void;
   dispose(): void;
 }

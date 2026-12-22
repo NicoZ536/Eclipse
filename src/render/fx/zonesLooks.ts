@@ -5,7 +5,7 @@ import type { GroundStyle } from './zonesGround';
 import type { Pal } from './zonesGl';
 
 /** großer aufrechter Körper einer Zone, siehe zonesForms.ts */
-export type ZoneForm = 'tide' | 'geyser' | 'sickle' | 'heave' | 'wall' | 'thorns' | 'gaze';
+export type ZoneForm = 'tide' | 'geyser' | 'sickle' | 'heave' | 'wall' | 'thorns' | /** leichte Dornenspur */ 'briar' | 'gaze';
 export interface ZoneLook {
   form?: ZoneForm; /** Farbe des Körpers, sonst wie der Boden */ formPal?: Pal;
   ground: GroundStyle; pal: Pal;
@@ -31,7 +31,7 @@ const NAMED: Record<string, ZoneLook> = {
   crystal_mine: { ...RUNE, pal: 'ice' }, sky_tear: { ground: 'sky', pal: 'lightning', light: 20, sky: true }, smoke: SMOKE, shade_mist: SMOKE, shadow_echo: SHADOW, prey_mark: { ...RUNE, pal: 'shadow' }, void_heart: VORTEX, maw: { ...QUAKE, solidN: 0.6 }, oath_ring: OATH, wrath_aura: OATH, judgement_mark: { ...OATH, light: 20, fade: 0.06 }, judgement_pull: { ...VORTEX, pal: 'gold' },
   stone_calm: { ground: 'ward', pal: 'gold', light: 4 }, warding_banner: WARD, bulwark: WARD, life_thread: HEAL, grave_hands: SOUL, open_graves: SOUL, soul_well: { ...VORTEX, pal: 'spirit' },
   // Bosse
-  aftershock: QUAKE, leap_landing: { ...QUAKE, quiet: true }, hoof_ring: { ground: 'wave', pal: 'physical', form: 'wall', formPal: 'dust' }, antler_roots: { ground: 'quake', pal: 'poison', form: 'thorns' }, thorn_ring: { ground: 'quake', pal: 'poison', form: 'thorns' }, thorn_trail: { ground: 'quake', pal: 'poison', form: 'thorns' }, hunting_fissure: { ...FIRE, light: 12, bare: true }, void_rift_line: { ...RIFT, quiet: true }, fold_scar: RIFT, fold_exit: { ...RIFT, light: 20, quiet: true },
+  aftershock: QUAKE, leap_landing: { ...QUAKE, quiet: true }, hoof_ring: { ground: 'wave', pal: 'physical', form: 'wall', formPal: 'dust' }, antler_roots: { ground: 'quake', pal: 'poison', form: 'thorns' }, thorn_ring: { ground: 'quake', pal: 'poison', form: 'thorns' }, thorn_trail: { ground: 'quake', pal: 'poison', form: 'briar' }, hunting_fissure: { ...FIRE, light: 12, bare: true }, void_rift_line: { ...RIFT, quiet: true }, fold_scar: RIFT, fold_exit: { ...RIFT, light: 20, quiet: true },
   geyser: { ...WATER, light: 10, form: 'geyser' }, cold_spring: WATER, drowning_flood: WATER, undertow: { ...VORTEX, pal: 'water' }, tidal_wave: { ground: 'wave', pal: 'water', form: 'tide' }, /* warm und still gegen die blaue Flut: hier bleibt es trocken */ tide_gap: { ground: 'ward', pal: 'gold', light: 6 }, safe_bubble: { ...WARD, pal: 'water' }, mirror_burst: { ...FROST, pal: 'water' }, gaze_beam: { ground: 'rune', pal: 'water', light: 16, form: 'gaze' },
   lava_fissure: { ...FIRE, bare: true }, lava_flood: FIRE, ember_pool: FIRE, ember_burst: { ...FIRE, light: 26 }, forge_embers: { ...FIRE, bare: true }, ash_meteor: { ...FIRE, light: 34, quiet: true }, ash_ring: { ground: 'wave', pal: 'fire', light: 12 },
   void_beam: { ...VOID, light: 18 }, /* Vorlauf: blass, damit nur der Strahl selbst tödlich aussieht */ void_beam_lead: { ground: 'lead', pal: 'eclipse' }, void_thorn: { ...RIFT, solidN: 1.6, bare: true }, wandering_void: VORTEX, eclipse_dark: { ground: 'dusk', pal: 'eclipse' }, shared_light: LAMP, lone_light: LAMP, fallen_light: LAMP, heart_ring: { ...ECLIPSE, bare: true }, heart_counter_ring: { ground: 'wave', pal: 'eclipse', light: 12 },

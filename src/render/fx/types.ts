@@ -39,7 +39,7 @@ export interface Burst {
   /** 0 = deckend, 1 = additiv */ add?: number; /** Helligkeit > 1 löst Bloom aus */ hdr?: number; /** Streckung entlang der Geschwindigkeit */ stretch?: number; spin?: number; /** gehört zur Figur und darf über ihr stehen bleiben (Statuszeichen) */ keep?: boolean;
 }
 /** Bodenabdruck, liegt unter Zonen und Gegnerflächen. ring, rune, cracks, impact, star, splat/smoke werden am Boden gestochen scharf berechnet, übrige Felder aus dem Atlas. */
-export interface Decal { sprite: number; x: number; z: number; r: number; rot?: number; color: string; life: number; /** Startgröße als Faktor von r */ from?: number; alpha?: number; add?: number; hdr?: number; /** fissure: halbe Breite / halbe Länge · fan, wedge: halber Öffnungswinkel */ form?: number }
+export interface Decal { sprite: number; x: number; z: number; r: number; rot?: number; color: string; life: number; /** Startgröße als Faktor von r */ from?: number; alpha?: number; add?: number; hdr?: number; /** fissure: halbe Breite / halbe Länge · fan, wedge: halber Öffnungswinkel · ring: 0 = ohne Teilstriche */ form?: number }
 /** Teilchen, das nur für das laufende Bild gilt und jedes Bild neu gemeldet wird: hängt so fest an Hand oder Klinge */
 export interface Held { sprite: number; x: number; y: number; z: number; size: number; color: string; hdr?: number; alpha?: number; add?: number; rot?: number; /** Flugrichtung für gestreckte Striche */ vx?: number; vy?: number; vz?: number; stretch?: number }
 /** Körper der Brocken: Stein, Bodenplatte, Zacken, Kristall, Splitter (richtet sich nach der Flugbahn), Tropfen, Dorn (gebogen), Kralle (biegt sich zur Mitte) */

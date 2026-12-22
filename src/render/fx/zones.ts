@@ -8,9 +8,9 @@ import { GROUND_FRAG, GROUND_STYLE } from './zonesGround';
 import { TINT } from './palette';
 import { createRelease, hasColumn, releaseOf, spot } from './zonesRelease';
 import { zoneLook, type ZoneLook } from './zonesLooks';
-import { ZONE_SOLID, zoneGeometries } from './zonesModels';
+import { briarGeometry, ZONE_SOLID, zoneGeometries } from './zonesModels';
 import { DOME_FRAG, DOME_VERT, domeGeometry, FORM, UPRIGHT, UPRIGHT_FRAG, UPRIGHT_VERT } from './zonesUpright';
-import { drawZoneForm, tideEnds } from './zonesForms';
+import { BRIAR, BRIAR_CAP, briarEach, drawZoneForm, tideEnds } from './zonesForms';
 import { reportDanger } from './telegraphs';
 import { SPR, type FxKit, type FxModule } from './types';
 
@@ -35,10 +35,11 @@ const areaOf = (s: Shape) => (s.k === 'rect' ? s.l * s.w : s.k === 'cone' ? (s.a
 export function createZones(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), sc = ctx.scene, dense = 0.45 + 0.55 * ctx.q.particles;
   const ground = new InstMesh(sc, unitQuad(), drawMaterial(u, AREA_VERT, GROUND_FRAG), 72, ['iPos', 'iShp', 'iSt', 'iEx'], 2), G = ground.data, ups = new InstMesh(sc, unitQuad(), drawMaterial(u, UPRIGHT_VERT, UPRIGHT_FRAG), 260, ['iPos', 'iSz', 'iEx'], 7), U = ups.data;
-  const domes = new InstMesh(sc, domeGeometry(), drawMaterial(u, DOME_VERT, DOME_FRAG, { side: THREE.FrontSide }), 10, ['iPos', 'iSt'], 8), O = domes.data, solids = new SolidBatch(ctx, zoneGeometries(), 180);
+  const domes = new InstMesh(sc, domeGeometry(), drawMaterial(u, DOME_VERT, DOME_FRAG, { side: THREE.FrontSide }), 10, ['iPos', 'iSt'], 8), O = domes.data, solids = new SolidBatch(ctx, zoneGeometries(), 180), briars = new SolidBatch(ctx, [briarGeometry()], BRIAR_CAP, false);
   const live = new Map<number, Vis>(), release = createRelease(kit), eye = new THREE.Vector3(); let tick = 0;
   const put = (kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, sy: number) => solids.put(kind, x, y, z, ry, rx, rz, s, white, sy);
 
+  BRIAR.put = (x, y, z, ry, rx, rz, s, sy) => briars.put(0, x, y, z, ry, rx, rz, s, white, sy);
   const upright = (kind: number, x: number, y: number, z: number, w: number, h: number, seed: number, a: number, pal: number, phase = 0, lean = 0, hdr = 1) => { const o = ups.push(); if (o < 0) return; U[o] = x; U[o + 1] = y; U[o + 2] = z; U[o + 3] = kind; U[o + 4] = w; U[o + 5] = h; U[o + 6] = seed; U[o + 7] = a; U[o + 8] = pal; U[o + 9] = phase; U[o + 10] = lean; U[o + 11] = hdr; };
   let actors: readonly Actor[] | null = null;
   function plan(v: Vis) {
@@ -66,7 +67,7 @@ export function createZones(kit: FxKit): FxModule {
   }
   /** Wolken kreisen am Rand hoch über der Fläche, zwischen ihnen zucken Vorblitze: man sieht, woher der Einschlag kommt */
   function sky(v: Vis, r: number, main: string) {
-    const T = time.value; for (let i = 0; i < 3; i++) { const a = 3.93 + (Math.random() - 0.5) * 3.6, q = r * (0.86 + 0.2 * Math.random()); kit.emit({ sprite: SPR.smoke, n: 1, x: v.x + Math.sin(a) * q, y: v.y + 2.1 + Math.random() * 0.6 + 0.3 * Math.sin(T + a), z: v.z + Math.cos(a) * q, dir: a + Math.PI / 2, spread: 0.1, speed: q * 0.45, life: [0.8, 1.2], size: [0.9, 1.6], grow: 1.25, color: '#6a6790', color2: '#1d1830', alpha: 0.95, spin: 0.4 }); } // nur an der abgewandten Seite, Figuren bleiben frei
+    if (Math.random() < 0.3) { const a = 3.93 + (Math.random() - 0.5) * 3.4, q = r * (0.9 + 0.2 * Math.random()); kit.forms.add({ kind: 'swath', x: v.x + Math.sin(a) * q, y: 2.1 + Math.random() * 0.7, z: v.z + Math.cos(a) * q, w: 1.8 + Math.random() * 2.2, h: 0.6 + 0.4 * Math.random(), pal: 'smoke', life: 1.3, rise: 0.3, vx: Math.cos(a) * r * 0.3, vz: -Math.sin(a) * r * 0.3, grow: 1.25, alpha: 0.75 }); } // drei bis vier flache Wolken, nur an der abgewandten Seite
     if (Math.random() < 0.3) { const a = 3.93 + (Math.random() - 0.5) * 2.6, b = a + 0.4 + Math.random() * 0.5; kit.beam(v.x + Math.sin(a) * r * 0.95, v.y + 2.2, v.z + Math.cos(a) * r * 0.95, v.x + Math.sin(b) * r * 0.95, v.y + 2.6, v.z + Math.cos(b) * r * 0.95, main, 0.08, 0.16, 0.7); }
   }
   /** Laufende Welle: an der Front brechen Schollen, Zacken oder Gischt auf */
@@ -105,7 +106,7 @@ export function createZones(kit: FxKit): FxModule {
   const motion = new ZoneMotion();
   return {
     update(dt, s) {
-      time.value = (time.value + dt) % 3600; tick++; ground.begin(); ups.begin(); domes.begin(); solids.begin(); actors = s?.state.actors ?? null;
+      time.value = (time.value + dt) % 3600; tick++; ground.begin(); ups.begin(); domes.begin(); solids.begin(); briars.begin(); solids.limit = solids.cap - 48; /* Reserve für die Körper der Rezepte */ let fields = 0; for (const v of live.values()) if (v.look.form === 'briar') fields++; BRIAR.each = briarEach(fields); actors = s?.state.actors ?? null;
       if (s) for (const z of s.state.zones) {
         if (z.t < z.arm) continue; if (z.team === 'foes' && z.progress === undefined) reportDanger(kit, z.x, z.z, z.rot, z.shape); let v = live.get(z.id); if (!v) live.set(z.id, (v = begin(z)));
         v.seen = tick; v.shape = z.shape; const m = motion.at(z, s.state.tick, s.alpha); v.rot = m.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? s.state.actors.find((a) => a.id === z.followId) : undefined;
@@ -113,9 +114,9 @@ export function createZones(kit: FxKit): FxModule {
       }
       // Finsternis zuunterst, dann Dauerflächen, Einschläge zuletzt (liegen oben)
       for (let pass = 0; pass < 3; pass++) for (const v of live.values()) { if (pass !== (v.burst ? 2 : v.look.ground === 'dusk' ? 0 : 1)) continue; v.age += dt; if (v.seen !== tick) v.out = v.out < 0 ? 0 : v.out + dt; if (v.burst ? v.age >= BURST : v.out >= (v.look.fade ?? FADE)) { if (v.seen !== tick) { live.delete(v.id); continue; } if (v.burst) continue; } draw(v, dt); }
-      if (s) kit.forms?.spare(s.state.actors); kit.forms?.update(dt, upright, put); ground.end(); ups.end(); domes.end(); solids.end();
+      solids.limit = solids.cap; if (s) kit.forms?.spare(s.state.actors, s.state.zones); kit.forms?.update(dt, upright, put); ground.end(); ups.end(); domes.end(); solids.end(); briars.end();
     },
-    reset() { motion.clear(); live.clear(); kit.forms?.clear(); for (const m of [ground, ups, domes, solids]) { m.begin(); m.end(); } },
-    dispose() { live.clear(); for (const m of [ground, ups, domes, solids]) m.dispose(); },
+    reset() { motion.clear(); live.clear(); kit.forms?.clear(); for (const m of [ground, ups, domes, solids, briars]) { m.begin(); m.end(); } },
+    dispose() { live.clear(); for (const m of [ground, ups, domes, solids, briars]) m.dispose(); },
   };
 }

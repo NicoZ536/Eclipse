@@ -147,6 +147,7 @@ export class RiggedFigure implements Figure {
     if (this.pre) this.pre.visible = seen && u.uDissolve.value === 0 && u.uFade.value >= 1; this.status.update(a, dt, this.time, gone);
   }
   boneWorld(i: number, out: THREE.Vector3, off?: readonly [number, number, number]) { const S = this.S; if (off) out.set(off[0], off[1], off[2]).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }
+  bone(name: string, out: THREE.Vector3): THREE.Vector3 | null { const i = this.model.rig.names.indexOf(name); if (i < 0) return null; this.root.updateWorldMatrix(true, false); return this.boneWorld(i, out); }
   socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3 {
     this.root.updateWorldMatrix(true, false); const q = this.quad, m = this.model, r = m.rig;
     switch (name) { case 'hand': return this.boneWorld(q ? Q4.head : B.wpnR, out); case 'offhand': return this.boneWorld(q ? Q4.chest : B.wpnL, out); case 'weaponTip': return this.boneWorld(q ? Q4.head : B.wpnR, out, m.tip ?? [0, 0, 0.15]); case 'chest': return this.boneWorld(2, out, [0, q ? 0 : 0.08, 0]); default: return this.boneWorld(r.id('head'), out, [0, r.body.head * 0.5, 0]); }
