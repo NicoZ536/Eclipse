@@ -14,6 +14,7 @@ export interface HudFrame {
   dt: number; /** Sekunden seit Öffnen des HUD */ now: number;
   /** Siegel, die Helden halten müssen */ seals: Zone[]; /** Platzordnung für Weltbeschriftungen */ space: Space;
   byId: Map<number, Actor>; touch: boolean;
+  /** ein großer Titel läuft: Rufe, Hinweise und Zielzeile warten */ stage: boolean;
   /** kein Gegner in der Nähe: Kurzinfos dürfen die Maus abfangen */ calm: boolean;
 }
 export interface HudPart {

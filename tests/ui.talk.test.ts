@@ -6,7 +6,7 @@ import { defaultSettings } from '../src/meta/profile';
 import { boonRank, digitIndex, giftSign, readOffer, speakerGlyph, splitBoonOptions, splitLabel, tight } from '../src/ui/panels/dialog';
 import { abandonText, leaveText } from '../src/ui/panels/pause';
 import { KEY_GROUPS, rebind } from '../src/ui/panels/settings/keys';
-import { importProblem, saveFileName, signalingProblem } from '../src/ui/panels/settings/vault';
+import { backupTime, importProblem, saveFileName, signalingProblem } from '../src/ui/panels/settings/vault';
 import { TARGET_MODES } from '../src/ui/panels/settings/aim';
 import { cleanCode, lobbyKey } from '../src/ui/screens/lobby';
 import { countUp, unlockLines } from '../src/ui/screens/result';
@@ -55,4 +55,13 @@ describe('Lobby und Ergebnis', () => {
   it('zeichnet bei neuem Ping nicht neu', () => { const l = { status: 'connected' as const, role: 'host' as const, code: 'A', link: '', error: null, ping: 10, players: [], manual: null }; expect(lobbyKey({ ...l, ping: 99 })).toBe(lobbyKey(l)); expect(lobbyKey({ ...l, error: 'x' })).not.toBe(lobbyKey(l)); });
   it('zählt genau auf den Endwert', () => { expect(countUp(1240, 0)).toBe(0); expect(countUp(1240, 1)).toBe(1240); expect(countUp(1240, 0.5)).toBeGreaterThan(620); expect(countUp(7, 0.99)).toBeLessThanOrEqual(7); });
   it('wiederholt nichts, was schon groß zu sehen ist', () => { const unlocked = ['Level 8 erreicht', 'Neue Region: X', 'Ziel erreicht: Y', 'Gepäck voll: 2 Funde zerlegt']; expect(unlockLines({ unlocked, levelsGained: 1, goals: ['g'], autoSalvaged: 2 })).toEqual(['Neue Region: X']); expect(unlockLines({ unlocked, levelsGained: 0 })).toEqual(unlocked); });
+});
+
+describe('Frühere Spielstände', () => {
+  it('nennt den Zeitpunkt so, wie man ihn sagen würde', () => {
+    const now = new Date(2026, 11, 22, 8, 0);
+    expect(backupTime(new Date(2026, 11, 22, 7, 5).getTime(), now)).toBe('heute, 7:05');
+    expect(backupTime(new Date(2026, 11, 21, 23, 59).getTime(), now)).toBe('gestern, 23:59');
+    expect(backupTime(new Date(2026, 10, 3, 12, 0).getTime(), now)).toBe('3.11.2026, 12:00');
+  });
 });

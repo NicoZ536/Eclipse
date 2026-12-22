@@ -57,7 +57,7 @@ class UiShell implements Ui {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
     this.rebuilt = false;
     this.screen?.dispose?.(); this.screen = null; this.closeAll(); this.dropDialog();
-    const make = SCREENS[s]; this.screen = make ? make(this) : null; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
+    const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput();
   }
   private mountHud() {
@@ -72,7 +72,7 @@ class UiShell implements Ui {
     this.mountPanel(name, arg);
   }
   private mountPanel(name: PanelName, arg?: string) {
-    hideTip(); this.panelView?.dispose?.(); this.panel = name; this.panelView = createPanel(this, name, arg);
+    hideTip(); this.panelView?.dispose?.(); this.panel = name; this.panelView = createPanel(this, name, arg); this.panelView.el.dataset.panel = name;
     this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput();
   }
   close() {
@@ -82,7 +82,7 @@ class UiShell implements Ui {
   private dropPanel() { hideTip(); this.panelView?.dispose?.(); this.panelView = null; this.panel = null; this.panelLayer.replaceChildren(); this.syncInput(); }
   private showDialog(spec: DialogSpec) {
     this.closeAll(); this.dropDialog(); this.audio.ui('open');
-    const view = dialogView(this, spec); this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
+    const view = dialogView(this, spec); view.el.dataset.dialog = spec.kind; view.el.dataset.dialogId = spec.id; this.dialog = { view, id: spec.id }; this.modalLayer.replaceChildren(h('div.layer.dialog-veil', view.el)); this.syncInput();
   }
   /** Notausgang für Dialoge, deren Bestätigung nie eintrifft (z. B. nach einem Verbindungsabbruch). */
   dismissDialog() { this.dropDialog(); }

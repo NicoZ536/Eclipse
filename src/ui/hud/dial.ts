@@ -11,7 +11,7 @@ import { attachTip } from '../core/tip';
 import { ELEMENT_COLOR, engravedSvg } from '../icons/icon';
 import { BoonRow, StatusRow, fill, part } from './chips';
 import { alive, dip, keyFor, type HudFrame, type HudPart, type Kit } from './frame';
-import { CooldownTrack, DamageTrail, cooldownText, litRays } from './logic';
+import { CooldownTrack, DamageTrail, cooldownText, litRays, shownLife } from './logic';
 import { corona, discRim, wingLine } from './svg';
 import type { XpTally } from './xp';
 
@@ -77,7 +77,7 @@ export class Dial implements HudPart {
   frame(f: HudFrame) {
     this.kit = f.kit; const a = (this.me = f.me), st = a.stats, hp = a.hp / st.maxHp, en = a.energy / (st.maxEnergy || 1);
     fill(this.life.body, hp); fill(this.life.trail, this.trail.step(hp, f.dt)); fill(this.life.over, a.shield / st.maxHp); fill(this.energy.body, en); fill(this.stamina, a.stamina / (st.maxStamina || 1));
-    setText(this.life.text, a.shield >= 1 ? `${num(Math.ceil(a.hp))} + ${num(a.shield)}` : `${num(Math.ceil(a.hp))} / ${num(st.maxHp)}`); setText(this.energy.text, `${num(Math.floor(a.energy))} / ${num(st.maxEnergy)}`);
+    setText(this.life.text, a.shield >= 1 ? `${num(shownLife(a.hp, st.maxHp))} + ${num(a.shield)}` : `${num(shownLife(a.hp, st.maxHp))} / ${num(st.maxHp)}`); setText(this.energy.text, `${num(Math.floor(a.energy))} / ${num(st.maxEnergy)}`);
     setClass(this.life.el, 'low', hp < 0.3 && alive(a)); setClass(this.stamina.parentElement!, 'spent', a.stamina < 17);
     const sealed = a.statuses.some((s) => s.id === 'silence' || s.id === 'stun' || s.id === 'freeze') || a.downed;
     for (let i = 0; i < 4; i++) {

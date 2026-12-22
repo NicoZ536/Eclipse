@@ -10,7 +10,7 @@ import { shapeHits, wallBetween } from '../src/sim/combat/shapes';
 import { tryCast } from '../src/sim/combat/actions';
 import { Abilities, Classes, Statuses, Synergies } from '../src/sim/registry';
 import { arena, buddy, cast, dealt, foe, has, input, run } from './combat.kit';
-import { cpuMs } from './helpers';
+import { budget, cpuMs } from './helpers';
 
 describe('Schadensformel', () => {
   it('rechnet Kraft, Rüstung, Elementbonus und Widerstand ein', () => {
@@ -611,7 +611,7 @@ describe('Leistung', () => {
         w.step();
         w.drain();
       }),
-    ).toBeLessThan(3);
+    ).toBeLessThan(budget(3));
   });
 });
 

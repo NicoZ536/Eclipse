@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import './helpers';
 import { arenaWorld, hero } from './ai.bot';
-import { cpuMs, run, world } from './helpers';
+import { budget, cpuMs, run, world } from './helpers';
 import { Nav, navOf } from '../src/sim/ai/nav';
 import { dist } from '../src/core/math';
 import { integrate } from '../src/sim/movement';
@@ -45,6 +45,6 @@ describe('KI: Wegfindung', () => {
   });
   it('bleibt mit 40 Akteuren unter 3 ms je Tick', () => {
     const w = arenaWorld({ r: 20 }), p = hero(w, 'guardian', 1); for (let i = 0; i < 38; i++) w.spawnEnemy((['lost', 'shadow_hunter', 'mist_witch', 'ruin_archer', 'cursed_knight'] as const)[i % 5]!, 30 + (i % 8) * 2.4, 26 + Math.floor(i / 8) * 3).mem.alert = true; w.addCompanion(p.id, 'c_arcanist', 1);
-    p.stats.maxHp = p.hp = 1e6; run(w, 1); const c0 = process.cpuUsage(); run(w, 5); const c = process.cpuUsage(c0); expect((c.user + c.system) / 1000 / 300).toBeLessThan(3);
+    p.stats.maxHp = p.hp = 1e6; run(w, 1); const c0 = process.cpuUsage(); run(w, 5); const c = process.cpuUsage(c0); expect((c.user + c.system) / 1000 / 300).toBeLessThan(budget(3));
   });
 });
