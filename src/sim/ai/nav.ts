@@ -31,6 +31,7 @@ export class Nav {
   private gates: Gate[] = [];
   private tick = -1; private built = 0;
   /** Zähler für Tests und Leistungsmessung */ rebuilds = 0;
+  /** Suchweite in Metern; Fernziele (Testspieler) dürfen sie erhöhen */ reach = REACH;
 
   constructor(private map: LevelMap) {
     this.w = map.w; this.h = map.h;
@@ -126,7 +127,7 @@ export class Nav {
     return best;
   }
   private flood(f: Field) {
-    const { w, h, clear, buckets } = this, need = CLASSES[f.cls]!, cost = f.cost, max = REACH * 10; cost.fill(INF); for (const b of buckets) b.length = 0;
+    const { w, h, clear, buckets } = this, need = CLASSES[f.cls]!, cost = f.cost, max = this.reach * 10; cost.fill(INF); for (const b of buckets) b.length = 0;
     // Zielumgebung großzügig: Ein Held an der Wand bleibt auch für große Gegner erreichbar.
     const room = f.cls === 1 ? this.wide : clear, lax = f.cls === 1 ? 1 : 2, open = (i: number) => room[i]! >= need || (clear[i]! >= 0.25 && Math.abs((i % w) - f.gx) <= lax && Math.abs(Math.floor(i / w) - f.gz) <= lax);
     const strict = f.cls !== TIGHT; cost[f.goal] = 0; buckets[0]!.push(f.goal); let left = 1;
