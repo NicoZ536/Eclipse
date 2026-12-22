@@ -205,7 +205,7 @@ musik ──┤                            │
 hall ───┘                            │
 stimme, oberfläche ──────────────────┘
 ```
-- **Zwei Verdichter vor der Summe:** `eigen` + `gefahr` Schwelle −17 dB, Verhältnis 3, Knie 8, Anstieg 15 ms, Rückkehr 120 ms (der Anschlag bleibt stehen, das Gedränge zu viert wird gehalten); alles Übrige Schwelle −18 dB, Verhältnis 2,5, **Knie 6**, Anstieg 8 ms, Rückkehr 160 ms. Bossbus fest −2 dB. Hinter dem zweiten Verdichter hebt eine Mitte-Seite-Matrix den Seitenanteil von Gegner und Partner um 4 dB, vom Hall um 2 dB; Eigenes, Gefahr, Boss, Musik und Welt bleiben unverändert (die Betten sind schon breit, mehr löscht sich am Handy aus).
+- **Zwei Verdichter vor der Summe:** `eigen` + `gefahr` Schwelle −16 dB, Verhältnis 3, Knie 8, Anstieg 15 ms, Rückkehr 120 ms (der Anschlag bleibt stehen, das Gedränge zu viert wird gehalten); alles Übrige Schwelle −18 dB, Verhältnis 2,5, **Knie 6**, Anstieg 8 ms, Rückkehr 160 ms. Bossbus fest −2 dB. Hinter dem zweiten Verdichter hebt eine Mitte-Seite-Matrix den Seitenanteil von Gegner und Partner um 4 dB, vom Hall um 2 dB; Eigenes, Gefahr, Boss, Musik und Welt bleiben unverändert (die Betten sind schon breit, mehr löscht sich am Handy aus).
 - **Der Begrenzer ist Pflicht, kein Sicherheitsnetz:** Die gemessenen Szenen erreichen davor bis +4,2 dBFS. Test: jede Kampfszene offline mitschneiden, Spitze ≤ −1 dBTP; ohne Begrenzer muss derselbe Test durchfallen.
 - Begrenzer: `DynamicsCompressorNode`, Schwelle −4 dB, Verhältnis 20, Knie 0, Anstieg 1 ms, Rückkehr 70 ms; danach `WaveShaper` mit weicher Kappung bei −1 dBFS. Der Kompressorknoten hebt den Pegel selbst an; ausgleichen und offline nachmessen.
 - Heute gibt es keinen Begrenzer, Spitzen erreichen rechnerisch +7 bis +9 dBFS [M].

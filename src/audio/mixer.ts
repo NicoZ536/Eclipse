@@ -13,7 +13,7 @@ import { dbToGain } from './space';
  *   voice, ui, score ────────────────────────────────────────────────────┘
  */
 interface Squeeze { threshold: number; ratio: number; knee: number; attack: number; release: number; /** Eigenverstärkung des Browserknotens in dB, an Sinustönen gemessen (e2e/audio.mjs); wird zurückgenommen */ makeup: number }
-export const CLOSE: Squeeze = { threshold: -17, ratio: 3, knee: 8, attack: 0.015, release: 0.12, makeup: 5.32 };
+export const CLOSE: Squeeze = { threshold: -16, ratio: 3, knee: 8, attack: 0.015, release: 0.12, makeup: 4.92 };
 export const REST: Squeeze = { threshold: -18, ratio: 2.5, knee: 6, attack: 0.008, release: 0.16, makeup: 5.49 };
 export const LIMIT: Squeeze = { threshold: -4, ratio: 20, knee: 0, attack: 0.001, release: 0.07, makeup: 2.28 };
 /** Kappung: bis KNEE unverändert, darüber weich gegen CEILING. Die Decke liegt unter −1 dBFS, weil Spitzen zwischen zwei Abtastwerten höher steigen. */
