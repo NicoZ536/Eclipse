@@ -6,7 +6,7 @@ import '../src/sim/content';
 import { propGeometry, findDef } from '../src/render/props';
 import { footprint } from '../src/render/props/footprint';
 import { THEMES } from '../src/render/environment/theme';
-import { COLLIDE } from '../src/sim/world/gen/canvas';
+import { COLLIDE, OPENWORK } from '../src/sim/world/gen/canvas';
 
 /** Stamm genügt: Äste, Laub und dünne Stäbe darüber streift man */
 const ROUND = /^(tree_(dead|pine|twisted)|charred_tree|stump|coral|crystal_|urn|torch|banner|lantern|brazier)/;
@@ -37,7 +37,7 @@ export function fit(kind: string, v: number): number[][] {
   const b = g.boundingBox!, deep = Math.max(DEEP, 0.06 * Math.min(b.max.x - b.min.x, b.max.z - b.min.z)), S: number[][] = [], far = () => { let m = 0; for (const [x, z] of T) m = Math.max(m, Math.min(...S.map((s) => seg(x, z, s)))); return m; };
   // Gierige Überdeckung: Der Gewinn einer Form sinkt nur, also genügt es, die jeweils beste neu zu zählen
   const step = area > 1200 ? 3 : 1, gain = (c: number[]) => { let n = 0; for (let i = 0; i < left.length; i += step) if (seg(left[i]![0], left[i]![1], c) <= 0) n += step; return n - (c.length > 3 ? 0.5 : 0); }, heap = cand.map((c) => ({ c, g: gain(c) })).sort((a, b) => a.g - b.g);
-  while (S.length < (kind === 'giant_ribs' ? 14 : MAX) && left.length && heap.length) {
+  while (S.length < (kind === 'giant_ribs' || kind === 'b_training' ? 14 : MAX) && left.length && heap.length) {
     for (;;) { const e = heap.pop()!, g = gain(e.c); if (!heap.length || g >= heap[heap.length - 1]!.g) { if (g >= 3) S.push(e.c); else heap.length = 0; break; } e.g = g; let lo = 0, hi = heap.length; while (lo < hi) { const m = (lo + hi) >> 1; if (heap[m]!.g < g) lo = m + 1; else hi = m; } heap.splice(lo, 0, e); }
     const best = S[S.length - 1]; if (!best || !heap.length) break; left = left.filter(([x, z]) => seg(x, z, best) > 0); if (far() < deep) break;
   }
@@ -52,8 +52,8 @@ function round(kind: string, v: number, R: number) {
   const hi = footprint(g, Math.min(0.45, top * 0.6), 1.7, C).pts; for (let j = 0; j < hi.length; j += 2) if (Math.hypot(hi[j]!, hi[j + 1]!) > R + 0.25) far++; return worst < 0.15 && far * C * C < 0.08;
 }
 export function table(): string {
-  // Knochenhaufen halten nur Platz frei; flache Risse in der Asche überschreitet man
-  const rows = ['  bones: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...OWN]) {
+  // Knochen und Ranken halten nur Platz frei; flache Risse in der Asche überschreitet man
+  const rows = ['  bones: [[]],', '  vines: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...OWN]) {
     if (ROUND.test(k)) continue; if (!R) continue; const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean)) continue;
     rows.push(`  ${k}: [${Array.from({ length: n }, (_, v) => JSON.stringify(k === 'lava_vent' && v === 2 ? [] : q[v] ? [[0, 0, R]] : fit(k, v))).join(', ')}],`);
   }

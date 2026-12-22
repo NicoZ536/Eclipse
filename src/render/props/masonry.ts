@@ -63,9 +63,9 @@ ruin('arch_broken', 2, (k, v) => {
   const S = carved(k), cy = PY + 0.28, X = SPAN + 0.41, P = v ? 0.22 : 0; pier(k, -X, PY); pier(k, X, 1.6, profileTop([[-0.4, 1.3], [0.4, 0.7]], 0.1, 3));
   k.add(voussoirs(k, SPAN, SPAN + 0.62, 0.86, 9, { cy, from: v ? 4 : 5, point: P, key: false }), S); k.add(voussoirs(k, SPAN + 0.62, SPAN + 0.78, 0.98, 9, { cy, from: 6, point: P, key: false, bevel: 0 }), k.stone());
   wall(k, 2.2, 1.9, 0.72, { bh: 0.4, bw: 0.72, hole: (x, y) => Math.hypot(x - 1.1, y) < SPAN + 0.72, top: profileTop([[-1.1, 1.6], [0, 1.7], [0.7, 1.2]], 0.2, 4), xf: (p) => p.move(-1.1, cy, 0) });
-  // gestürzte Keilsteine
-  for (let i = 0; i < 4; i++) { const a = i * 1.3 + v; k.add(voussoirs(k, SPAN, SPAN + 0.62, 0.84, 9, { from: 4, to: 5, key: false }).move(0, -SPAN - 0.3, 0).rotX(k.rnd(-1.3, 1.3)).rotZ(k.rnd(-0.6, 0.6)).rotY(a).move(0.15 + Math.sin(a) * 0.75, 0.24, 0.35 + Math.cos(a) * 0.85), S); }
-  heap(k, 8, 0.8, 0.28, 1.5, 0.7, k.stone()); ivy(k, -2.0, -1.1, cy + 1.3, 0.42, 4, 1.4); for (const s of [1, -1]) { tuft(k, s * 2.4, 0.4); tuft(k, s * 1.0, -0.6); }
+  // gestürzte Keilsteine liegen um den Stumpf, die Durchfahrt bleibt frei
+  for (let i = 0; i < 4; i++) { const a = i * 1.3 + v, [x, z] = [[1.85, 1.1], [2.6, 0.65], [2.35, -0.95], [1.8, -1.15]][i]!; k.add(voussoirs(k, SPAN, SPAN + 0.62, 0.84, 9, { from: 4, to: 5, key: false }).move(0, -SPAN - 0.3, 0).rotX(k.rnd(-1.3, 1.3)).rotZ(k.rnd(-0.6, 0.6)).rotY(a).move(x!, 0.24, z!), S); }
+  heap(k, 8, 0.7, 0.28, 1.9, 0.7, k.stone()); ivy(k, -2.0, -1.1, cy + 1.3, 0.42, 4, 1.4); for (const s of [1, -1]) { tuft(k, s * 2.4, 0.4); tuft(k, s * 1.0, -0.6); }
 }, true);
 
 // ---- Treppe: breite, ausgetretene Stufen zwischen Wangen

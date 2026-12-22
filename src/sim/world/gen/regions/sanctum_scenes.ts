@@ -102,12 +102,12 @@ export function fringe(x: RoomCtx, n: number, margin: number, fn: (s: Stage, i: 
 }
 /** Achse einer Statuenallee: der Zugang, neben dem beide Reihen am wenigsten andere Wege kreuzen. */
 export const axis = (x: RoomCtx) => { const cross = (e: number) => x.exits.filter((o) => Math.abs(Math.sin(wrapAngle(o - e))) > 0.3).length; return x.exits.reduce((a, b) => (cross(b) < cross(a) ? b : a)); };
-/** Torbögen über den Stegen kurz vor dem Raum, hinter dem Kampftor; vorn im Bild bleiben sie weg. */
+/** Torbögen über den Stegen kurz vor dem Raum, hinter dem Kampftor; vorn im Bild bleiben sie weg. So weit gespannt, dass auch ein Koloss hindurchpasst. */
 export const portals = (x: RoomCtx) => {
   const r = x.room; for (const l of x.plan.links) {
     if ((l.a !== r && l.b !== r) || l.kind === 'secret') continue; const pts = l.a === r ? l.pts : [...l.pts].reverse(), far = (p?: Pt) => (p ? dist(p.x, p.z, r.x, r.z) : 0), i = pts.findIndex((p) => far(p) > r.r + 4.2), p = pts[i], q = pts[i + 1], o = l.a === r ? l.b : l.a;
     if (!p || !q || dist(p.x, p.z, o.x, o.z) < o.r + 3 || p.x + p.z > r.x + r.z + r.r * 0.3) continue;
-    x.c.prop(x.rng.chance(0.7) ? 'arch' : 'arch_broken', p.x, p.z, { rot: Math.atan2(p.x - q.x, p.z - q.z), scale: l.kind === 'main' ? 1.2 : 1.05, onLane: true, inSolid: true });
+    x.c.prop(x.rng.chance(0.7) ? 'arch' : 'arch_broken', p.x, p.z, { rot: Math.atan2(p.x - q.x, p.z - q.z), scale: l.kind === 'main' ? 1.5 : 1.4, onLane: true, inSolid: true });
   }
 };
 

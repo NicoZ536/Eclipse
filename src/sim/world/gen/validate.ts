@@ -1,6 +1,6 @@
 /** Nachweis der Begehbarkeit und Tore, die Räume wirklich abschließen. */
 import type { Gate, PropPlacement } from '../../../contracts/sim';
-import { SOLID, type MapCanvas } from './canvas';
+import { OPENWORK, SOLID, type MapCanvas } from './canvas';
 import { bodiesOf, bodyDist } from '../../colliders';
 import type { GenLink, GenRoom, Plan } from './plan';
 
@@ -72,7 +72,11 @@ export function settle(c: MapCanvas) {
 /** Niedriges, das im seichten Wasser schon untergeht */
 const LOW = new Set<string>(['rock', 'rubble', 'log', 'crate', 'barrel', 'coffin', 'gravestone', 'stump', 'lava_vent', 'obsidian', 'fence', 'table', 'campfire', 'urn', 'pillar_broken', 'coral']);
 /** Was in Abgrund oder Wasser versinkt, hält niemanden auf: Dort sperrt schon das Gelände, der Körper ragte nur unsichtbar über die Kante. Hohes bleibt Deckung. */
-export function sink(c: MapCanvas) { for (const p of c.props) { const i = c.idx(p.x, p.z), f = c.fill[i]; if (p.collide > 0 && c.solid[i] && (f === SOLID.void || ((f === SOLID.water || f === SOLID.lava) && LOW.has(p.kind)))) p.collide = 0; } }
+export function sink(c: MapCanvas) {
+  // Bögen mitten im Wasser erreicht niemand: Sie behalten ihren Stand auf dem Grund
+  const ashore = (p: PropPlacement) => bodiesOf(p).some((b) => { const d = b.r + 1; for (let z = Math.floor(b.z - d); z <= b.z + d; z++) for (let x = Math.floor(b.x - d); x <= b.x + d; x++) if (c.open(x, z)) return true; return false; });
+  for (const p of c.props) { const i = c.idx(p.x, p.z), f = c.fill[i], wet = f === SOLID.water || f === SOLID.lava; if (p.collide > 0 && c.solid[i] && (f === SOLID.void || (wet && (LOW.has(p.kind) || (p.kind in OPENWORK && !ashore(p)))))) p.collide = 0; }
+}
 
 /** Füllt abgeschnittene Taschen, setzt Raumtore und entfernt Hindernisse, die etwas Wichtiges versperren. */
 export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number) {

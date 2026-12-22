@@ -15,7 +15,7 @@ import { propY } from './field';
 /** Kleidet jede Füllung am Rand der begehbaren Fläche ein. Reine Platzierung (Stapel zeichnet propField), deterministisch aus map.seed. */
 export function createBorders(env: EnvCtx): EnvModule {
   // Mitschrift dessen, was wirklich im Weg steht, damit am Ende keine gesperrte Kante leer bleibt
-  const cover = new Cover(env.map, env.field, env.theme, 5), c: EnvCtx = { ...env, place(p) { env.place(p); cover.add(p); } }; for (const p of env.map.props) cover.add({ ...p, y: propY(env.field, p) }, p.collide > 0);
+  const cover = new Cover(env.map, env.field, env.theme, 5), c: EnvCtx = { ...env, place(p) { env.place(p); cover.add(p); } }; for (const p of env.map.props) cover.add({ ...p, y: propY(env.field, p) });
   const b = new BorderKit(c), used = new Set<number>(); for (let i = 0; i < c.field.sd.length; i++) if (c.map.solid[i] && c.field.sd[i]! < 12) used.add(c.field.near[i]!);
   if (used.has(SOLID.forest)) buildForest(b); const lines = contours(c, 0.08);
   if (used.has(SOLID.cliff)) buildCliffs(b, lines); if (used.has(SOLID.wall)) buildWalls(b, lines); if (used.has(SOLID.ruin)) buildRuins(b, lines);

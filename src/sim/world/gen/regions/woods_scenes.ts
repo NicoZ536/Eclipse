@@ -102,12 +102,12 @@ export function barrow(x: RoomCtx, ang: number, k = 1) {
 }
 /** Achse des Raums: der Zugang, dem gegenüber am meisten Wand liegt. */
 export const axis = (x: RoomCtx) => { const free = (e: number) => Math.min(...x.exits.map((o) => Math.abs(wrapAngle(o - e - Math.PI)))); return x.exits.reduce((a, b) => (free(b) > free(a) + 1e-6 ? b : a)); };
-/** Dornenhecke im Ring: niedrig genug, um darüber zu sehen, dicht genug, um nicht hindurchzukommen. `gaps` = Richtungen der Öffnungen; Laufwege bleiben von selbst frei. */
+/** Dornenhecke im Ring: niedrig genug, um darüber zu sehen, dicht und dunkel genug, dass jeder das Hindernis erkennt. `gaps` = Richtungen der Öffnungen; Laufwege bleiben von selbst frei. */
 export function hedge(x: RoomCtx, r: number, gaps: number[], width: number) {
   const n = Math.round((TAU * r) / 1.45);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU; if (gaps.some((g) => Math.abs(wrapAngle(a - g)) < width)) continue; const s = x.at(a, r + x.rng.range(-0.25, 0.25));
-    s.put('bush', 0, 0, x.rng.range(0, 6), { scale: x.rng.range(1.15, 1.5), collide: 0.68, variant: i % 2 ? 1 : 2 }); if (i % 2) s.put('roots', 0.5, 0.3, x.rng.range(0, 6), { scale: 1.15 }); if (i % 5 === 2) s.put('bones', 0.2, 1.2);
+    s.put('thorns', 0, 0, x.rng.range(0, 6), { scale: x.rng.range(1.15, 1.35), variant: i % 3 }); if (i % 2) s.put('roots', 0.5, 0.3, x.rng.range(0, 6), { scale: 1.15 }); if (i % 5 === 2) s.put('bones', 0.2, 1.2);
   }
 }
 /** Zeichen des Hirsches: die Schwarze Sonne zwischen zwei Geweihstangen, aufrecht im Bild. Die Stangen sind kahle Erde, kein Pflaster: Sie weisen keinen Weg. Eine Sprosse ist abgebrochen. */
@@ -135,6 +135,7 @@ export const elderTree = (s: Stage) => { s.paint(4, G.moss, 1.2, 0, 1.4); s.pain
 /** Der gefallene Riese: ein einziger Stamm, länger als ein Haus */
 export const fallenGiant = (s: Stage) => {
   // Mitten durchgebrochen: Die Splitter beider Hälften zeigen zueinander. Der Stamm liegt quer vor der Wand, links der Wurzelteller.
+  // Die Ranken halten nur den Platz an den Stammenden frei, anstoßen kann man an ihnen nicht.
   s.paint(3.4, G.dirt, 1.2, -3.4, 0.4); const trunk = (x: number, z: number, rot: number, scale: number) => { s.put('log', x, z, rot, { scale, variant: 1, inSolid: true, collide: 0.8 }); for (const k of [-1.3, 1.3]) s.put('vines', x + k * scale, z - Math.sin(rot) * Math.sign(Math.cos(rot)) * k * scale, rot, { scale: 0.7, inSolid: true, collide: 0.62 * scale }); };
   trunk(-2.6, -0.5, 0.06, 1.75); trunk(3.6, -0.1, Math.PI - 0.12, 1.35);
   s.put('roots', -5.7, -0.4, 0, { scale: 1.7, inSolid: true }); s.put('roots', -5.3, 0.9, 1.2, { scale: 1.2 }); s.put('rock', -6.1, 0.8, 0, { inSolid: true }); s.put('mushroom_glow', -1.6, 1.1); s.put('mushroom_glow', 2.4, 1.2, 0, { light: false }); s.put('fern', 0.5, 0.9); s.put('fern', -3.6, 1.4); s.put('stump', 5.9, 1.1, 0, { scale: 0.8 });

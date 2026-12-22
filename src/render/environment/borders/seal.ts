@@ -28,6 +28,8 @@ export function sealEdges(b: BorderKit, lines: Contour[], cover: Cover) {
     else if (s.fill === SOLID.ruin && r.chance(0.45)) { const k = Math.min(1.1, Math.max(0.7, len / 2.2)); put('bh_heap', ...at(0.75 * k), rot, k); }
     else put('bw_seg', ...at(0.42), rot, Math.min(1.15, Math.max(0.6, (len + 0.1) / 2)), { variant: r.weighted([{ w: 2, v: 7 }, { w: 2, v: 8 }, { w: 3, v: 9 }]), sy: s.fill === SOLID.ruin ? r.range(0.62, 0.9) : r.range(0.9, 1), y: -0.04 });
   };
+  /** Schmale Rinnen glättet das Gelände fast weg: Dort sieht man das Ufer nicht. */
+  const shallow = (s: Stop) => { for (let d = 0.1; d < 0.65; d += 0.1) if (c.field.heightAt(s.x + s.nx * d, s.z + s.nz * d) < -0.14) return false; return true; };
   for (const line of lines) {
     let run: Stop[] = []; const flush = () => {
       if (run.length) { const a = run[0]!, z = run[run.length - 1]!, m = run[run.length >> 1]!, len = Math.hypot(z.x - a.x, z.z - a.z) + 0.4, mid = { ...m, x: (a.x + z.x + m.x * 2) / 4, z: (a.z + z.z + m.z * 2) / 4 }; if (len > 1.35) { if (clear(mid.x, mid.z, 1.2)) wide(mid, len); } else if (clear(mid.x, mid.z, 0.8)) small(mid, len); }
@@ -42,7 +44,7 @@ export function sealEdges(b: BorderKit, lines: Contour[], cover: Cover) {
   }
   // Nachlese an den Zellkanten selbst: Ecken und Stufen, an denen die geglättete Linie vorbeiläuft
   for (let z = 1; z < h - 1; z++) for (let x = 1; x < w - 1; x++) {
-    const i = z * w + x; if (!solid[i] || OPEN.has(c.field.near[i]!)) continue;
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { if (solid[i + dx + dz * w]) continue; const s = { x: x + 0.5 + dx * 0.5, z: z + 0.5 + dz * 0.5, nx: -dx, nz: -dz, fill: c.field.near[i]! }; if (cover.dist(s.x + s.nx * 0.05, s.z + s.nz * 0.05, 0.7) > REACH + 0.05 && clear(s.x, s.z, 0.7)) small(s, 0.9); }
+    const i = z * w + x; if (!solid[i]) continue; const open = OPEN.has(c.field.near[i]!);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { if (solid[i + dx + dz * w]) continue; const s = { x: x + 0.5 + dx * 0.5, z: z + 0.5 + dz * 0.5, nx: -dx, nz: -dz, fill: c.field.near[i]! }; if (open && !shallow(s)) continue; if (cover.dist(s.x + s.nx * 0.05, s.z + s.nz * 0.05, 0.7) > (open ? 0.5 : REACH + 0.05) && clear(s.x, s.z, 0.7)) small(s, 0.9); }
   }
 }

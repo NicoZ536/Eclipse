@@ -6,7 +6,7 @@ import type { Theme } from './theme';
 import type { Placed } from './types';
 
 /** Bewuchs und Kleinkram, durch den man anderswo hindurchläuft, zählt nicht als Hindernis */
-const SOFT = new Set(['fern', 'bush', 'mushroom_glow', 'mushrooms', 'vines', 'reeds', 'roots', 'bones', 'candles', 'skull_pile', 'bs_lily', 'be_edge', 'bl_crust']);
+export const SOFT = new Set(['fern', 'bush', 'mushroom_glow', 'mushrooms', 'vines', 'reeds', 'roots', 'bones', 'candles', 'skull_pile', 'bs_lily', 'be_edge']);
 const CELL = 0.2, /** ab dieser Höhe hält man etwas für ein Hindernis */ LOW = 0.28, HIGH = 1.7;
 
 /** Grundriss eines Modells: belegte Rasterzellen (x, z) und je Zelle, in welchen Höhenstufen dort etwas ist */
@@ -29,8 +29,8 @@ export class Cover {
   private readonly on: Uint8Array; private readonly W: number; private readonly H: number;
   /** `inner`: so weit vom Rand entfernt zählt auf begehbarem Grund noch etwas mit */
   constructor(map: LevelMap, private readonly field: Field, private readonly theme: Theme, private readonly inner = 1e9) { this.W = Math.ceil(map.w / CELL); this.H = Math.ceil(map.h / CELL); this.on = new Uint8Array(this.W * this.H); }
-  /** `firm`: sperrt laut Karte, auch wenn die Art sonst als Bewuchs gilt */ add(p: Placed, firm = false) {
-    const d = findDef(p.kind); if (!d || (!firm && SOFT.has(p.kind))) return; const s = this.field.sdAt(p.x, p.z); if (s > 6 || s < -this.inner) return;
+  add(p: Placed) {
+    const d = findDef(p.kind); if (!d || SOFT.has(p.kind)) return; const s = this.field.sdAt(p.x, p.z); if (s > 6 || s < -this.inner) return;
     const k = p.scale ?? 1, sy = p.sy ?? k, y = p.y ?? this.field.heightAt(p.x, p.z) - 0.03, lo = Math.max(0, Math.round(((LOW - y) / sy - FLOOR) / BAND)), hi = Math.min(32, Math.round(((HIGH - y) / sy - FLOOR) / BAND)); if (hi <= lo) return;
     const band = ((hi > 31 ? 0xffffffff : 2 ** hi - 1) - (2 ** lo - 1)) | 0, { xz, bits } = planOf(propGeometry(p.kind, p.variant, this.theme)), c = Math.cos(p.rot) * k, n = Math.sin(p.rot) * k;
     for (let i = 0; i < bits.length; i++) { if (!(bits[i]! & band)) continue; const a = xz[i * 2]!, b = xz[i * 2 + 1]!, x = Math.floor((p.x + a * c + b * n) / CELL), z = Math.floor((p.z + b * c - a * n) / CELL); if (x >= 0 && z >= 0 && x < this.W && z < this.H) this.on[z * this.W + x] = 1; }
