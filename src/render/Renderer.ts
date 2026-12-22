@@ -8,6 +8,7 @@ import { createEnvironment, type Environment } from './environment';
 import { createFx, type Fx } from './fx';
 import type { QualitySettings } from './quality';
 import { qualityFor } from './quality';
+import { engraveUniforms } from './style/engraving';
 
 /** Verbindet Kamera, Umgebung, Figuren und Effekte. Eigentümer: Paket „Umgebung, Effekte & Performance“. */
 class Renderer implements RenderApi {
@@ -19,7 +20,7 @@ class Renderer implements RenderApi {
   setLevel(map: LevelMap | null) { this.env?.dispose(); this.env = null; for (const f of this.figs.values()) f.dispose(); this.figs.clear(); if (map) { this.env = createEnvironment(this.scene, map, this.q); this.focus.set(map.spawn.x, 0, map.spawn.z); } }
   setBackdrop(_b: Backdrop | null) {}
   applySettings(s: SettingsSave) { this.zoom = s.cameraZoom; this.yaw = Math.PI * 1.25 + s.cameraYaw; }
-  resize() { const w = innerWidth, h = innerHeight; this.gl.setPixelRatio(Math.min(devicePixelRatio, 2) * this.q.renderScale); this.gl.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  resize() { const w = innerWidth, h = innerHeight; this.gl.setPixelRatio(Math.min(devicePixelRatio, 2) * this.q.renderScale); this.gl.setSize(w, h, false); const pr = this.gl.getPixelRatio(); engraveUniforms.uResolution.value.set(w * pr, h * pr); engraveUniforms.uLinePx.value = 4.2 * Math.max(1, pr); engraveUniforms.uOutlinePx.value = 1.3 * Math.max(1, pr); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   rotateCamera(d: number) { this.yaw += d; } zoomCamera(d: number) { this.zoom = Math.min(1.4, Math.max(0.7, this.zoom + d)); }
   handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); }
   frame(s: GameSession | null, dt: number) {
