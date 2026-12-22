@@ -17,7 +17,9 @@ for (const [n, v] of sfx) if (v.sort((a, b) => a - b).some((x, i) => x !== i + 1
 const music = list('music'), ambience = list('ambience'), voice = list('voice');
 for (const m of music) if (!MUSIC.includes(m)) throw new Error(`Unbekanntes Musikstück: ${m}`); for (const a of ambience) if (!REGIONS.includes(a)) throw new Error(`Unbekannte Umgebung: ${a}`);
 
-const text = `/**
+const text = `import { MUSIC } from './music';
+
+/**
  * ERZEUGT von tools/audiomanifest.mjs aus public/audio – nicht von Hand ändern.
  * Fehlt ein Klang (\`sfx\`), übernimmt synth.ts; Musik, Ambiente und Sprache bleiben ohne Datei still.
  * \`sfx\`: Name -> Dateien (zufällige Variante); \`ab_<Fähigkeits-ID>\` ersetzt den allgemeinen Klang einer Fähigkeit, auch bei Ultimates. \`music\`/\`ambience\`: eine Datei. \`voice\`: Text-Hash (voiceKey) -> Datei.
@@ -31,7 +33,7 @@ export const MANIFEST: AudioManifest = {
   sfx: many(\`
 ${wrap([...sfx].map(([n, v]) => `${n}:${v.length}`))}
   \`),
-  music: one('music', '${music.join(' ')}'),
+  music: MUSIC,
   ambience: one('ambience', '${ambience.join(' ')}'),
   voice: one('voice', \`
 ${wrap(voice)}

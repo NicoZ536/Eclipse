@@ -1,3 +1,5 @@
+import { MUSIC } from './music';
+
 /**
  * ERZEUGT von tools/audiomanifest.mjs aus public/audio – nicht von Hand ändern.
  * Fehlt ein Klang (`sfx`), übernimmt synth.ts; Musik, Ambiente und Sprache bleiben ohne Datei still.
@@ -27,7 +29,7 @@ export const MANIFEST: AudioManifest = {
   swing_light:4 synergy:2 trade:2 ult:2 wall_crash:2 wall_crumble:1 warn:2 wp_crystal:3 wp_cursedbook:2 wp_daggers:4 wp_greatsword:3 wp_hammer:3 wp_runefocus:3
   wp_shadowblades:2 wp_shortsword:3 wp_soulstaff:3 wp_staff:3 wp_sword_shield:2 wp_totem:3
   `),
-  music: one('music', ''),
+  music: MUSIC,
   ambience: one('ambience', 'ashlands citadel hub sanctum valtheris woods'),
   voice: one('voice', `
   10g714h 10jcnd 10y50aj 10ysuhf 113c41t 1174xgu 119irn8 119kdaq 11gwtld 11khu6p 11pwo64 11q4l58 11xqv6m 122vd36 12mqspd 12qtep8 12t5pgl 1325a6t 13fyhqe 13lqfxf 13qgry2
