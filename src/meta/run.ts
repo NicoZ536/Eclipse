@@ -33,6 +33,7 @@ export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string 
 export function updateUnlocks(p: ProfileSave): string[] {
   const out: string[] = [], s = p.story;
   EXPEDITION_REGIONS.forEach((r, i) => { const prev = EXPEDITION_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer')))) { s.unlockedRegions.push(r); out.push(`Neue Region: ${Regions.get(r).name}`); } });
+  s.unlockedRegions.sort((a, b) => EXPEDITION_REGIONS.indexOf(a) - EXPEDITION_REGIONS.indexOf(b));
   for (const d of DIFFICULTY_IDS) if (d !== 'wanderer' && !s.unlockedDifficulties.includes(d) && beaten(p, DIFFICULTY_GATE[d].boss, DIFFICULTY_GATE[d].on)) { s.unlockedDifficulties.push(d); out.push(`Neue Schwierigkeit: ${DIFFICULTY_NAME[d]}`); }
   return out;
 }
