@@ -57,9 +57,10 @@ export class Player {
     const pick = admit(this.voices, { name: c.name, prio: c.prio, vol }); if (pick === false) return; if (pick !== true) this.cut(pick);
     this.last.set(c.name, now); const src = ctx.createBufferSource(), gain = ctx.createGain(), rate = (c.rate ?? 1) * (0.94 + Math.random() * 0.12), bus = c.prio >= PRIO.own ? this.out : this.back;
     src.buffer = b; src.playbackRate.value = rate; gain.gain.value = vol; src.connect(gain);
-    if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; gain.connect(p).connect(bus); } else gain.connect(bus);
+    const side = pan && ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (side) { side.pan.value = pan; gain.connect(side).connect(bus); } else gain.connect(bus);
     const v: Voice = { name: c.name, prio: c.prio, vol, start: now, src, gain, until: now + (b.duration || 0.5) / rate + 0.2 }; this.voices.push(v);
-    src.onended = () => { this.voices = this.voices.filter((x) => x !== v); gain.disconnect(); }; src.start(0, onset(b));
+    // Alles abhängen, auch das Panorama: Was am Bus hängen bleibt, rechnet der Tonfaden bis zur nächsten Speicherbereinigung weiter, im Kampf nach Minuten mehrere hundert Knoten
+    src.onended = () => { this.voices = this.voices.filter((x) => x !== v); src.disconnect(); gain.disconnect(); side?.disconnect(); }; src.start(0, onset(b));
     if (c.prio === PRIO.key) { this.back.gain.setTargetAtTime(0.5, now, 0.01); this.back.gain.setTargetAtTime(1, now + 0.22, 0.12); }
   }
   /** Weicht einem wichtigeren Klang; kurz ausgeblendet, damit es nicht knackt. */
