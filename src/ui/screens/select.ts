@@ -7,6 +7,7 @@ import { Classes } from '../../sim/registry';
 import { buildSetup } from '../../meta/setup';
 import { playtime } from '../core/format';
 import { createFrom } from './create';
+import { together } from '../account/access';
 
 export function selectScreen(ui: Ui): View {
   const { app } = ui, el = h('div.screen.select'); let shown = '';
@@ -19,7 +20,7 @@ export function selectScreen(ui: Ui): View {
         h('button.char-row.new', { type: 'button', onclick: () => { ui.click(); createFrom(app, 'select'); } }, h('span.crest', icon('plus')), h('span', h('b', 'Neuer Wanderer')))),
       h('aside.char-card', { style: `--c:${cls.color}` }, h('div.eyebrow', cls.title), h('h2', c.name), h('p.dim', `${cls.name}, Level ${c.level}`), rule(),
         h('dl.sel-facts', [['Spielzeit', playtime(c.playTime)], ['Expeditionen', c.stats.runs], ['Siege', c.stats.victories], ['Bosse besiegt', c.stats.bosses], ['Gegner besiegt', c.stats.kills]].map(([k, v]) => [h('dt', k as string), h('dd', v as string)])),
-        h('div.actions', btn(ui, 'Ans Feuer', () => app.enterHub(), { tone: 'primary', icon: 'campfire', fk: 'enter' }), btn(ui, app.invite ? 'Einladung annehmen' : 'Koop', () => { if (app.invite) app.joinCoop(app.invite); app.go('lobby'); }, { icon: 'duo' }),
+        h('div.actions', btn(ui, 'Ans Feuer', () => app.enterHub(), { tone: 'primary', icon: 'campfire', fk: 'enter' }), btn(ui, app.invite ? 'Einladung annehmen' : 'Koop', () => void together(ui, () => { if (app.invite) app.joinCoop(app.invite); app.go('lobby'); }), { icon: 'duo' }),
           btn(ui, 'Verabschieden', () => void ui.confirm({ title: `${c.name} verabschieden?`, text: 'Dieser Wanderer verlässt das Feuer für immer. Ausrüstung und Level gehen verloren, Zuflucht und Vorräte bleiben.', yes: 'Verabschieden', danger: true }).then((ok) => { if (!ok) return; app.deleteCharacter(c.id); if (!app.profile.characters.length) app.go('title'); }), { tone: 'ghost' }))),
     ]);
   };

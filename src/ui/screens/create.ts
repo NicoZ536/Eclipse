@@ -11,6 +11,7 @@ import { nbsp } from '../core/format';
 import { freeClasses } from '../core/party';
 import { classWord } from './classword';
 import { takenIn } from './lobby/seats';
+import { roomsOpen } from '../account/access';
 
 const NAMES: Record<ClassId, string[]> = { guardian: ['Torvald', 'Brannwen', 'Isolde', 'Harkon'], shade: ['Nyx', 'Corvo', 'Silas', 'Yara'], arcanist: ['Elowen', 'Thalor', 'Mirela', 'Orin'], soulcaller: ['Morwen', 'Caelis', 'Ravia', 'Edric'] };
 const DIFF = ['', 'Leicht zu lernen', 'Fordernd', 'Anspruchsvoll'];
@@ -31,7 +32,7 @@ export function createScreen(ui: Ui): View {
   const choose = (c: ClassId) => { id = c; suggest(); input.placeholder = suggestion; ui.render.setBackdrop({ kind: 'select', classId: c, look: buildSetup(app.profile, newCharacter('', c)).look }); draw(); };
   const start = () => {
     if (taken().includes(id)) { ui.audio.ui('error'); return ui.toast('Diese Klasse sitzt inzwischen schon am Feuer.', 'bad'); }
-    const c = app.createCharacter(name.trim() || suggestion, id), code = app.invite;
+    const c = app.createCharacter(name.trim() || suggestion, id), code = roomsOpen(ui) ? app.invite : null;
     if (from === 'lobby') { const r = app.coopHero(c.id); app.go('lobby'); if (!r.ok) { ui.audio.ui('error'); ui.toast(r.message ?? 'Mit diesem Wanderer geht es hier nicht.', 'bad'); } return; }
     if (from === 'coop' && !code) return app.go('lobby'); if (code) { app.joinCoop(code); app.go('lobby'); } else app.enterHub();
   };

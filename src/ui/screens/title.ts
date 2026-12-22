@@ -6,6 +6,7 @@ import { swell } from '../icons/engraving';
 import { Classes } from '../../sim/registry';
 import { KEEP, env, inIphoneTab, markTip, tipSeen, titleTip } from '../panels/settings/keep';
 import { createFrom } from './create';
+import { accessArea, gated, together } from '../account/access';
 
 /** Wortmarke; die Linie darunter trägt das Leitmotiv, damit es auch vor der 3D-Szene erscheint. */
 export const wordmark = () => h('div.wordmark', { 'aria-label': 'Rogue Duo: Eclipse', role: 'img' }, h('span.wm-top', 'Rogue Duo'), h('span.wm-main', 'Eclipse'), h('div.wm-rule', { html: sunMark() }));
@@ -90,7 +91,7 @@ const SCENE_CALLS = 6;
 const TIP_READ_MS = 1500;
 
 export function titleScreen(ui: Ui): View {
-  const { app } = ui, body = h('div.title-left'), art = titleArt(), slot = h('div.title-slot'), el = h('div.screen.title', art, body), here = env(); let left = false, seen = 0;
+  const { app } = ui, body = h('div.title-left'), art = titleArt(), slot = h('div.title-slot'), access = accessArea(ui), el = h('div.screen.title', art, body, access.el), here = env(); let left = false, seen = 0;
   ui.render.setBackdrop({ kind: 'title' });
   const entry = (label: string, sub: string, glyph: string, fn: () => void, main = false) => h('button.menu-entry', { type: 'button', class: main ? 'main' : '', 'data-autofocus': main, 'data-fk': label, onclick: () => { ui.click(); fn(); } }, icon(glyph), h('span', h('b', label), sub ? h('small', sub) : null));
   const coop = () => { if (!app.character) { ui.toast('Wecke zuerst deinen Wanderer.'); createFrom(app, 'coop'); } else app.go('lobby'); };
@@ -106,13 +107,13 @@ export function titleScreen(ui: Ui): View {
       next === 'tip_install' && saved ? btn(ui, 'Stand kopieren', () => void ui.copy(app.exportSave(), 'Spielstand kopiert.'), { icon: 'copy', cls: 'quiet' }) : null, iconBtn(ui, 'close', 'Hinweis schließen', close))]));
   };
   const draw = () => {
-    drawTip(); const c = app.character, count = app.profile.characters.length, invited = !!app.invite;
+    drawTip(); const c = app.character, count = app.profile.characters.length, invited = !!app.invite && app.account.state.status !== 'unavailable', ready = app.account.state.status === 'active'; access.el.hidden = left;
     if (left) return redraw(body, [wordmark(), h('div.farewell', h('h2', 'Das Feuer brennt weiter'), h('p.dim', 'Dein Spielstand ist gesichert. Du kannst dieses Fenster jetzt schließen.'), btn(ui, 'Zurück zum Feuer', () => { left = false; draw(); }))]);
     redraw(body, [h('div.title-mark', wordmark(), slot), h('nav.menu', { 'aria-label': 'Hauptmenü' },
-      invited ? entry('Einladung annehmen', `Code ${app.invite}. ${count ? 'Wähle, wer dich begleitet.' : 'Wecke deinen Wanderer.'}`, 'duo', follow, true) : null,
+      invited ? entry('Einladung annehmen', `Code ${app.invite}. ${count ? 'Wähle, wer dich begleitet.' : 'Wecke deinen Wanderer.'}`, 'duo', () => void together(ui, follow), true) : null,
       c ? entry('Fortsetzen', `${c.name} · ${Classes.find(c.classId)?.name ?? ''} · Level ${c.level}`, 'campfire', () => app.enterHub(), !invited) : null,
-      invited && !count ? null : entry('Neues Spiel', count ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c && !invited),
-      invited ? null : entry('Koop', 'Zu zweit, zu dritt oder zu viert', 'duo', coop),
+      invited && !count && ready ? null : entry('Neues Spiel', count ? 'Einen weiteren Wanderer wecken' : 'Der erste Schritt aus der Finsternis', 'star', () => app.go('create'), !c && !invited),
+      invited ? null : gated(ui, entry('Gemeinsam', 'Koop für zwei bis vier Wanderer', 'duo', () => void together(ui, coop))),
       // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn in Safari schon ein Wanderer wartet.
       here.app && !count ? entry('Spielstand laden', 'Den kopierten Stand aus Safari einfügen', 'save', () => ui.open('settings', 'save')) : null,
       h('div.menu-minor', count ? entry('Wanderer', '', 'character', () => app.go('select')) : null, entry('Einstellungen', '', 'gear', () => ui.open('settings')), entry('Wegweiser', '', 'book', () => ui.open('guide')),
@@ -120,8 +121,8 @@ export function titleScreen(ui: Ui): View {
   };
   draw();
   return {
-    el, update: draw, back: () => { if (left) { left = false; draw(); } return true; },
-    dispose: () => { gone = true; if (tip && performance.now() - tipAt > TIP_READ_MS) markTip(app, tip); },
+    el, update: () => { draw(); access.update(); }, back: () => { if (left) { left = false; draw(); } return true; },
+    dispose: () => { gone = true; access.dispose(); if (tip && performance.now() - tipAt > TIP_READ_MS) markTip(app, tip); },
     frame: () => { if (seen < 0) return; seen = ui.render.perf.drawCalls >= SCENE_CALLS ? seen + 1 : 0; if (seen > 20) { seen = -1; el.classList.add('has-scene'); } },
   };
 }
