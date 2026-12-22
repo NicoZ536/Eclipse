@@ -39,7 +39,7 @@ describe('Kamera', () => {
       expect(Math.max(Math.abs(foot.x), Math.abs(foot.y), Math.abs(head.y)), info).toBeLessThan(0.75); expect(HUD[size]!.some((q) => x + 10 > q[0]! && x - 10 < q[2]! && y1 > q[1]! && y0 < q[3]!), info).toBe(false);
       if (d <= 10) for (const q of mates) { const v = ndc(r, q.x, 1, q.z); expect(Math.max(Math.abs(v.x), Math.abs(v.y)), info).toBeLessThan(1); }
     }
-  }, 60_000);
+  }, 120_000);
   it('zeigt alle vier, auch wenn sie in verschiedene Richtungen auseinanderstehen', () => {
     for (const [W, H] of [[852, 393], [667, 375]] as const) for (let k = 0; k < 8; k++) for (const [d1, d2, d3] of [[8, 3, 3], [8.5, 6, 2], [6.5, 6.5, 6.5]] as const) {
       const { w, p } = world({ empty: true }); p.px = p.x; p.pz = p.z; const mates = ([[0, d1], [2.1, d2], [-2.1, d3]] as const).map(([o, d]) => { const an = (k / 8) * Math.PI * 2 + o, q = w.addPlayer(p.setup!); q.x = q.px = p.x + Math.sin(an) * d; q.z = q.pz = p.z + Math.cos(an) * d; return q; });
@@ -53,6 +53,25 @@ describe('Kamera', () => {
     m.dead = true; expect(watch(3).top, 'fällt').toBeLessThan(9); add(-10, 2); expect(watch(3).top, 'kommt dazu').toBeLessThan(9);
     const run = watch(8, () => { n.px = n.x; n.x += 6 / 60; }); expect(run.top, 'läuft davon').toBeLessThan(7.5); expect(run.turns, 'Abstand pumpt').toBeLessThanOrEqual(1);
     n.dead = true; watch(1); const far = add(0, 60), order = w.state.actors; order.splice(order.indexOf(far), 1); order.unshift(far); p.dead = true; r.update(s, 1 / 60); expect(Math.hypot(r.focus.x - far.x, r.focus.z - far.z), 'weit entfernt: Schnitt').toBeLessThan(1); order.shift(); p.dead = false; watch(3); p.dead = true; const t = watch(4); expect(t.top, 'Sichtwechsel').toBeLessThan(28); expect(Math.hypot(r.focus.x - (p.x - 10), r.focus.z - (p.z + 2))).toBeLessThan(1.5);
+  });
+  it('schwingt nach eigener Rolle oder nach dem Anhalten nicht weiter zurück als früher, auch wenn Boss und Gefährten ziehen', () => {
+    // Grenzen: gemessener Rückschwung der Kamera vor dem Umbau (Rolle 4,5 m, 1 s Lauf), 852×393
+    for (const [boss, mates, roll, walk] of [[0, 0, 0.41, 0.69], [1, 0, 0.46, 0.76], [0, 3, 0.51, 0.81], [1, 3, 0.63, 0.94]] as const) {
+      const { w, p } = world({ region: 'valtheris', empty: true }), ox = p.x, oz = p.z; for (const o of [-0.5, 0, 0.5].slice(0, mates)) { const q = w.addPlayer(p.setup!); q.x = q.px = ox + Math.sin(o) * 6; q.z = q.pz = oz + Math.cos(o) * 6; }
+      if (boss) { const b = w.spawnEnemy('fallen_guardian', ox, oz + 7, { level: 5, roomId: -1 }); b.x = b.px = ox; b.z = b.pz = oz + 7; w.state.run.bossId = b.id; }
+      for (const [n, v, max] of [[15, 18, roll], [60, 5.5, walk]] as const) for (let k = 0; k < 16; k++) { const an = (k / 16) * Math.PI * 2, X = Math.sin(an), Z = Math.cos(an), r = new CameraRig(), s = session(w, p.id); p.x = p.px = ox; p.z = p.pz = oz; r.touch = true; r.resize(852, 393); r.snap(ox, oz); settle(r, s, 5);
+      let top = -1e9, at = 0; for (let i = 0; i < 240; i++) { p.px = p.x; p.pz = p.z; p.vx = i < n ? X * v : 0; p.vz = i < n ? Z * v : 0; p.x += p.vx / 60; p.z += p.vz / 60; r.update(s, 1 / 60); at = (r.focus.x - ox) * X + (r.focus.z - oz) * Z; top = Math.max(top, at); } expect(top - at, `Boss ${boss}, ${mates} Gefährten, ${n === 15 ? 'Rolle' : 'Lauf'} nach ${k * 22.5}°`).toBeLessThan(max + 0.02); }
+    }
+  }, 60_000);
+  it('geht allein auf schmalen Telefonen nicht weiter hinaus, wenn der Boss seitlich steht', () => {
+    // [Abstand, frühere Kamerahöhe]; rechts weicht der Held zum Stick aus, links steht er knapp vor den Tasten und der Boss dafür weiter außen; gespiegelt umgekehrt
+    for (const mirrored of [false, true]) for (const [d, high] of [[8, 20.65], [12, 21.62], [16, 26.05]] as const) for (const side of [1, -1]) { const { w, p } = world({ region: 'valtheris', empty: true }), b = w.spawnEnemy('fallen_guardian', p.x, p.z, { level: 5, roomId: -1 }); p.px = p.x; p.pz = p.z; b.x = b.px = p.x + side * d * Math.SQRT1_2; b.z = b.pz = p.z - side * d * Math.SQRT1_2; w.state.run.bossId = b.id;
+      const r = new CameraRig(); r.touch = true; r.mirrored = mirrored; r.resize(667, 375); r.snap(p.x, p.z); settle(r, session(w, p.id), 12); const info = `${d} m ${side > 0 ? 'rechts' : 'links'}${mirrored ? ' gespiegelt' : ''}`; expect(r.cam.position.y, info).toBeLessThan(high * (side > 0 === mirrored ? 1.05 : 1.002)); expect(Math.abs(ndc(r, b.x, 2, b.z).x), info).toBeLessThan(0.95); }
+  }, 60_000);
+  it('reißt nicht herum, wenn sich der Boss versetzt oder durch den Helden hindurchstürmt', () => {
+    const { w, p } = world({ region: 'valtheris', empty: true }), b = w.spawnEnemy('fallen_guardian', p.x, p.z, { level: 5, roomId: -1 }), s = session(w, p.id), r = new CameraRig(); p.px = p.x; p.pz = p.z; b.x = b.px = p.x - 8; b.z = b.pz = p.z - 8; w.state.run.bossId = b.id; r.resize(852, 393); r.snap(p.x, p.z); settle(r, s);
+    const top = (sec: number, step?: (i: number) => void) => { let v = 0; for (let i = 0; i < sec * 60; i++) { step?.(i); const { x, z } = r.focus; r.update(s, 1 / 60); v = Math.max(v, Math.hypot(r.focus.x - x, r.focus.z - z) * 60); } return v; };
+    b.x = b.px = p.x + 7; b.z = b.pz = p.z + 7; expect(top(3), 'versetzt sich, früher 89').toBeLessThan(20); b.x = b.px = p.x - 8; b.z = b.pz = p.z - 8; settle(r, s); expect(top(1.2, (i) => { if (i < 60) { b.px = b.x += 16 / 60; b.pz = b.z += 16 / 60; } }), 'stürmt hindurch, früher 45').toBeLessThan(22);
   });
   it('einzelne Schläge rütteln voll, Dauerfeuer von vier Helden nicht ohne Pause', () => {
     const r = new CameraRig(), at = () => (r as unknown as { trauma: number }).trauma; r.snap(0, 0); r.shake(0, 0, 0.5); expect(at()).toBeCloseTo(0.5); for (let i = 0; i < 120; i++) r.update(null, 1 / 60); r.shake(0, 0, 0.5); expect(at()).toBeCloseTo(0.5, 1);

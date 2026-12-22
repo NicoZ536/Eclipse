@@ -123,6 +123,7 @@ export interface RenderApi {
   /** Kamera-Gierwinkel (für kamerabezogene Bewegung) */ readonly yaw: number;
   rotateCamera(delta: number): void; zoomCamera(delta: number): void;
   readonly perf: PerfInfo;
+  /** Spieler im Raum: Bodenringe folgen damit demselben Platz wie die Gruppenanzeige */ seats?: () => readonly LobbyPlayer[];
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
 export interface InputApi {

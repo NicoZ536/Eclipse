@@ -37,11 +37,12 @@ class Renderer implements RenderApi {
     this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
+  seats?: RenderApi['seats'];
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
   private makeFx() {
     return createFx({
-      scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.stage.figs.get(id), heightAt: (x, z) => this.env?.field.heightAt(x, z) ?? 0,
+      scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.stage.figs.get(id), heightAt: (x, z) => this.env?.field.heightAt(x, z) ?? 0, seats: () => this.seats?.() ?? [],
       shake: (x, z, p) => this.rig.shake(x, z, p), kick: (d, a) => this.rig.kick(d, a), hitstop: (ids, t) => this.stage.hitstop(ids, t),
       flash: (c, s, d) => this.post?.flash(c, this.rig.reduced ? Math.min(0.12, s * 0.3) : s, d),
       shock: (x, z, s) => { if (this.rig.reduced) return; const p = this.worldToScreen(x, 0.5, z); this.post?.shock(p.x / innerWidth, 1 - p.y / innerHeight, s); },
@@ -62,7 +63,7 @@ class Renderer implements RenderApi {
   private dropMaterials() { for (const m of this.mats.values()) m.dispose(); this.mats.clear(); }
   applySettings(s: SettingsSave) {
     if (s.cameraZoom !== this.setZoom) this.rig.zoom = this.setZoom = s.cameraZoom; // von Hand gewählter Zoom bleibt bei anderen Änderungen; cameraYaw alter Spielstände wird ignoriert
-    this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion;
+    this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion; this.rig.mirrored = s.touch.mirrored;
     if (s.quality !== this.choice) { this.choice = s.quality; const t = s.quality === 'auto' ? this.device : s.quality; this.gov = new Governor(s.quality === 'auto', t); this.setTier(t); this.resize(); }
   }
   resize() {

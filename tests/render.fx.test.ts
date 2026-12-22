@@ -2,14 +2,18 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { Abilities, Synergies } from '../src/sim/registry';
-import type { Zone } from '../src/contracts/sim';
+import type { LobbyPlayer } from '../src/contracts/app';
+import type { Actor, Zone } from '../src/contracts/sim';
 import { hasShotLook } from '../src/render/fx/projectiles';
 import { hasZoneLook } from '../src/render/fx/zonesLooks';
 import { Steps } from '../src/render/fx/recipes/steps';
 import * as THREE from 'three';
 import { FxPool } from '../src/render/fx/pool';
+import { createZones } from '../src/render/fx/zones';
+import { createWorldUniforms } from '../src/render/core/world';
+import { qualityFor } from '../src/render/quality';
 import { MATE_COLORS, mateIndex } from '../src/render/fx/rings';
-import { ALLY_COLORS } from '../src/ui/core/party';
+import { ALLY_COLORS, readParty } from '../src/ui/core/party';
 import { ZoneMotion } from '../src/render/fx/zoneMotion';
 import { hasRecipe, shapeOf } from '../src/render/fx/recipes/named';
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = `${d}/${f}`; return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : []; });
@@ -68,8 +72,34 @@ describe('Ringpuffer der Effekte', () => {
       p.flush(now); for (const o of live.keys()) expect(o / 4).toBeLessThan(p.count); for (const o of fresh) expect(buf.updateRanges.some((r) => o >= r.start && o + 4 <= r.start + r.count), `Bild ${i}`).toBe(true); }
   });
 });
+describe('Voller Ringpuffer', () => {
+  const pool = (cap: number) => new FxPool(new THREE.Scene(), new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial(), cap, 4, ['a0'], 1, 0);
+  it('nimmt erst jede Lücke und ersetzt dann den ältesten Eintrag', () => {
+    const p = pool(8), at = Array.from({ length: 8 }, (_, i) => p.next(i === 5 ? 2 : 100) / 4); p.flush(1); p.flush(3); expect(p.next(100) / 4, 'Lücke').toBe(at[5]); for (const i of [0, 1, 2, 3, 4, 6, 7, 5, 0]) expect(p.next(100) / 4, `Alter ${i}`).toBe(at[i]);
+  });
+  it('trifft unter Überlast nach vielen Sprüngen immer noch das Älteste', () => {
+    const p = pool(60), live = new Map<number, { until: number; n: number }>(); let now = 1, seed = 3, n = 0, full = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 2000; i++) { now += 1 / 30; for (const [o, e] of live) if (e.until <= now - 1 / 30) live.delete(o); for (let k = Math.floor(rnd() * 8); k > 0; k--) { const o = p.next(now + 0.2 + rnd()), old = live.get(o); if (old) { full++; expect(live.size).toBe(60); expect(old.n).toBe(Math.min(...[...live.values()].map((e) => e.n))); } live.set(o, { until: Math.fround(now + 0.2), n: ++n }); live.get(o)!.until = (p as unknown as { until: Float32Array }).until[o / 4]!; } p.flush(now); }
+    expect(full).toBeGreaterThan(100);
+  });
+});
+describe('Überlagerte Schutzkuppeln', () => {
+  /** Kuppeln in echten Zonen zeichnen und die Abschwächung je Kuppel auslesen */
+  const stage = () => { const scene = new THREE.Scene(), tex = { texture: new THREE.Texture() }, ctx = { scene, u: createWorldUniforms(), q: qualityFor('medium'), tex: { sprites: tex, detail: tex }, heightAt: () => 0, lights: { hold() {}, flash() {} } }, m = createZones({ ctx, emit() {}, decal() {}, beam() {}, slash() {}, lance() {}, pillar() {}, danger() {}, link() {} } as never), state = { zones: [] as Zone[], actors: [], tick: 0 };
+    const add = (id: number, r: number, x = 0) => { const z = { id, x, z: 0, rot: 0, t: 5, arm: 0, life: 20, team: 'heroes', element: 'spirit', look: 'warding_banner', tags: [], shape: { k: 'circle', r } } as unknown as Zone; state.zones.push(z); return z; }, mesh = () => scene.children.find((o) => o.renderOrder === 8 && (o as THREE.Mesh).geometry.attributes.iSt) as THREE.Mesh;
+    return { state, add, frame(n = 1) { let most = 0, last = this.over(); for (let i = 0; i < n; i++) { state.tick++; m.update!(1 / 60, { state, alpha: 1, localId: 0 } as never, new THREE.PerspectiveCamera()); const v = this.over(); if (v.length === last.length) v.forEach((q, k) => { most = Math.max(most, Math.abs(q - last[k]!)); }); last = v; } return most; }, over() { const g = mesh().geometry as THREE.InstancedBufferGeometry, a = g.attributes.iSt!; return Array.from({ length: g.instanceCount }, (_, i) => a.getZ(i)); } }; };
+  it('treten weich zurück und kommen weich wieder, statt im selben Bild umzuschalten', () => {
+    const t = stage(); t.add(1, 3); t.frame(60); expect(t.over()).toEqual([0]); const big = t.add(2, 6); t.frame(); expect(t.frame(90)).toBeLessThan(0.12); expect(t.over()[0]).toBeCloseTo(0.75, 1); t.state.zones.splice(t.state.zones.indexOf(big), 1); expect(t.frame(25)).toBeLessThan(0.12); t.frame(90); expect(t.over()[0]).toBeCloseTo(0, 1);
+  });
+  it('gilt nur, wenn die Mitte in der größeren Kuppel liegt', () => { const t = stage(); t.add(1, 3, 7); t.add(2, 6); t.frame(30); expect(t.over()).toEqual([0, 0]); const s = stage(); s.add(1, 3, 5); s.add(2, 6); s.frame(30); expect(s.over()[0]).toBeCloseTo(0.75); expect(s.over()[1]).toBe(0); });
+});
 describe('Platzfarben', () => {
   it('Bodenringe tragen dieselben Farben wie die Gruppenanzeige, der eigene Held zählt nicht mit', () => {
-    expect([...MATE_COLORS]).toEqual([...ALLY_COLORS]); const l = [4, 9, 2, 7].map((id) => ({ id, kind: 'player' })).concat([{ id: 1, kind: 'enemy' }]) as never; expect([2, 7, 9].map((id) => mateIndex(l, 4, id))).toEqual([0, 1, 2]); expect(mateIndex(l, 2, 4)).toBe(0);
+    expect([...MATE_COLORS]).toEqual([...ALLY_COLORS]); const l = [4, 9, 2, 7].map((id) => ({ id, kind: 'player' })).concat([{ id: 1, kind: 'enemy' }]) as never as Actor[], at = (own: number, id: number) => mateIndex(l, own, l.find((a) => a.id === id)!); expect([2, 7, 9].map((id) => at(4, id))).toEqual([0, 1, 2]); expect(at(2, 4)).toBe(0);
+  });
+  it('und denselben Platz im Raum, auch wenn ein Rückkehrer die höchste Akteur-ID trägt', () => {
+    const cls = ['guardian', 'arcanist', 'shade', 'soulcaller'] as const, l = ([[30, 0], [32, 2], [33, 3], [37, 1]] as const).map(([id, k]) => ({ id, kind: 'player', defId: cls[k] })) as never as Actor[], all = cls.map((classId, slot) => ({ classId, slot }));
+    for (const own of l) { const players = all.map((p) => ({ ...p, local: p.classId === own.defId })) as never as LobbyPlayer[], party = readParty(l, own.id, { players }); for (const m of party) expect(MATE_COLORS[mateIndex(l, own.id, m.actor, players)], `${own.defId} sieht ${m.actor.defId}`).toBe(m.color); }
+    const players = all.map((p) => ({ ...p, local: !p.slot })) as never as LobbyPlayer[]; expect([37, 32, 33].map((id) => mateIndex(l, 30, l.find((a) => a.id === id)!, players))).toEqual([0, 1, 2]);
   });
 });

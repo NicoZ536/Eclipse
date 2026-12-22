@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { lerp } from '../../core/math';
 import { EliteMods } from '../../sim/registry';
+import type { LobbyPlayer } from '../../contracts/app';
 import type { Actor } from '../../contracts/sim';
 import type { FxKit, FxModule } from './types';
 
-/** Farben der Mitspieler in Beitrittsreihenfolge, dieselben wie in der Anzeige (ui/core/party.ts): einer allein bleibt Seelentürkis */
+/** Farben der Mitspieler nach ihrem Platz im Raum, dieselben wie in der Anzeige (ui/core/party.ts): einer allein bleibt Seelentürkis */
 export const MATE_COLORS = ['#44e6cf', '#9dbdf0', '#cda4f4'] as const;
-/** Platz eines Mitspielers unter allen außer dem eigenen Helden, nach Akteur-ID */
-export function mateIndex(actors: readonly Actor[], ownId: number, id: number): number { let n = 0; for (const a of actors) if (a.kind === 'player' && a.id !== ownId && a.id < id) n++; return n; }
+type Seats = readonly Pick<LobbyPlayer, 'classId' | 'local' | 'slot'>[];
+/** Fester Platz im Raum (jede Klasse gibt es dort einmal); ohne Angabe die Akteur-ID. In der Zuflucht nimmt ein Rückkehrer den freien Platz ein, seine ID aber ist die höchste. */
+const rank = (a: Actor, seats: Seats) => { for (const p of seats) if (!p.local && p.classId === a.defId) return p.slot ?? 100 + a.id; return 100 + a.id; };
+/** Stelle eines Mitspielers unter allen außer dem eigenen Helden, wie in readParty() der Anzeige */
+export function mateIndex(actors: readonly Actor[], own: number, mate: Actor, seats: Seats = []): number { const r = rank(mate, seats); let n = 0; for (const a of actors) if (a.kind === 'player' && a.id !== own && a !== mate && rank(a, seats) < r) n++; return n; }
 const MATES = MATE_COLORS.map((c) => new THREE.Color(c));
 const MAX = 64, GOLD = new THREE.Color('#ffd58a'), TEAL = new THREE.Color('#44e6cf'), RED = new THREE.Color('#ff2f14'), VIOLET = new THREE.Color('#b04bff');
 const VERT = /* glsl */`
@@ -46,7 +50,7 @@ function ringLayer(k: FxKit, order: number, players: boolean): Required<Pick<FxM
       let n = 0; if (s) for (const a of s.state.actors) {
         if ((a.kind === 'player') !== players || n >= MAX || a.defId === 'training_dummy') continue; const hidden = a.dead || a.y > 2.5 || a.statuses.some((q) => q.id === 'invisible' && a.team === 'foes'); let f = fade.get(a.id) ?? 0; f = Math.max(0, Math.min(1, f + (hidden ? -dt * 3 : dt * 4))); fade.set(a.id, f); if (f <= 0) continue;
         const x = lerp(a.px, a.x, s.alpha), z = lerp(a.pz, a.z, s.alpha); if (Math.hypot(x - cam.position.x, z - cam.position.z) > 46) continue;
-        const me = a.id === s.localId, foe = a.team === 'foes', big = foe && (!!a.boss || a.elite.length > 0), st = me ? 0 : !foe ? 1 : big ? 3 : 2, c = me ? GOLD : a.kind === 'player' ? MATES[mateIndex(s.state.actors, s.localId, a.id) % MATES.length]! : !foe ? TEAL : a.boss ? VIOLET : big ? eliteColor(a) : RED, r = me ? 0.86 : !foe ? (a.kind === 'summon' ? 0.55 : 0.72) : big ? a.radius * 1.35 + 0.35 : a.radius * 1.15 + 0.22;
+        const me = a.id === s.localId, foe = a.team === 'foes', big = foe && (!!a.boss || a.elite.length > 0), st = me ? 0 : !foe ? 1 : big ? 3 : 2, c = me ? GOLD : a.kind === 'player' ? MATES[mateIndex(s.state.actors, s.localId, a, k.ctx.seats?.()) % MATES.length]! : !foe ? TEAL : a.boss ? VIOLET : big ? eliteColor(a) : RED, r = me ? 0.86 : !foe ? (a.kind === 'summon' ? 0.55 : 0.72) : big ? a.radius * 1.35 + 0.35 : a.radius * 1.15 + 0.22;
         tmp.copy(c); pos.setXYZW(n, x, k.ctx.heightAt(x, z) + 0.05, z, r); col.setXYZW(n, tmp.r, tmp.g, tmp.b, f * (me ? 0.95 : a.kind === 'summon' ? 0.5 : foe && !big ? 0.7 : 0.85) * (a.downed ? 0.5 : 1)); style.setXY(n, st, a.id % 17); n++;
       }
       g.instanceCount = n; mesh.visible = n > 0; if (n) { pos.needsUpdate = col.needsUpdate = style.needsUpdate = true; } if (fade.size > 200) fade.clear();
