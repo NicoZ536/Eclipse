@@ -66,7 +66,10 @@ reg(Abilities,
   heavy('at_hunt', 'Jagende Spalten', 16, 1, 12, { element: 'fire', turn: 2, recover: 0.8, telegraph: null, onActive: ({ w, a }) => {
     a.mem.hunt = visibleHeroes(w, a).slice(0, 2).map((h) => { const dir = angleTo(a.x, a.z, h.x, h.z); return { id: h.id, dir, x: a.x + Math.sin(dir) * a.radius, z: a.z + Math.cos(dir) * a.radius, left: 15 }; }); quake(w, a, 0.6);
   } }),
-  heavy('at_flood', 'Die Esse läuft über', 99, 1, 0, { element: 'fire', aim: 'self', anim: 'roar', turn: 0, recover: 0.5, telegraph: null, tags: ['heavy', 'mechanic'], onActive: ({ w, a }) => { a.mem.flood = { kind: (a.mem.floods = ((a.mem.floods ?? -1) + 1) % 2), step: 0, at: w.state.time, turn: w.rng.range(0, Math.PI * 2), flip: w.rng.chance(0.5) ? 1 : 0 }; quake(w, a, 1); } }),
+  heavy('at_flood', 'Die Esse läuft über', 99, 1, 0, { element: 'fire', aim: 'self', anim: 'roar', turn: 0, recover: 0.5, telegraph: null, tags: ['heavy', 'mechanic'], onActive: ({ w, a }) => { a.mem.flood = { kind: (a.mem.floods = ((a.mem.floods ?? -1) + 1) % 2), step: 0, at: w.state.time, turn: w.rng.range(0, Math.PI * 2), flip: w.rng.chance(0.5) ? 1 : 0 }; quake(w, a, 1);
+    // Die Esse verschlingt die eigenen Glutteufel: Ihr Brand und der Lavabrand zusammen wären tödlich, egal wie gut man steht.
+    for (const f of [...w.state.actors]) if (f.ownerId === a.id && !f.dead) { w.emit({ type: 'fx', fx: 'explosion', x: f.x, z: f.z, r: 1.2, element: 'fire' }); w.damage(null, f, { amount: 1e9, flat: true, element: 'arcane', secondary: true }); }
+  } }),
 );
 reg(Enemies, bossDef('ash_tyrant', 'Karhaz, der Aschefürst', 'König über nichts', 'Er schmiedete eine Krone für ein Reich. Als sie fertig war, gab es nur noch Asche, die er damit regieren konnte.', 'Die Esse erkaltet. Zwischen den Schlacken liegt eine Krone, die niemandem passt.', {
   hp: 13300, power: 20.5, armor: 12, speed: 2.5, radius: 1.5, scale: 2.5, xp: 620, resist: { fire: 0.6, ice: -0.2 },

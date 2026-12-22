@@ -107,7 +107,7 @@ defineBoss({
     { id: 'at_sweep', w: 3.5, then: (b) => (b.phase > 1 && b.w.rng.chance(0.4) ? ['at_hammer'] : []) },
     { id: 'at_sparks', w: 2.5 }, { id: 'at_leap', w: 3.5, max: 99, when: (b) => !b.m.rain && visibleHeroes(b.w, b.a).some((h) => dist(h.x, h.z, b.a.x, b.a.z) > 5.5) },
     { id: 'at_fissures', w: 3, when: (b) => !b.m.flood && !b.m.hunt?.length },
-    { id: 'at_ashrain', w: 4, phases: [2, 3], when: (b) => !b.m.flood }, { id: 'at_call', w: 2, phases: [2, 3], when: (b) => !b.m.flood },
+    { id: 'at_ashrain', w: 4, phases: [2, 3], when: (b) => !b.m.flood }, { id: 'at_call', w: 2, phases: [2, 3], when: (b) => !b.m.flood && !(b.phase > 2 && b.m.ev_flood - b.now < 8) },
     { id: 'at_hunt', w: 8, phases: [3], when: (b) => !b.m.flood && !b.m.rain },
   ],
   onPhase(b) { reset(b.w, b.a); },

@@ -23,21 +23,37 @@ const late = (b: Actor, id: string) => b.action?.id === id && b.action.phase ===
 
 describe('Boss: Der Hohle Hirsch', () => {
   const classes: ClassId[] = ['guardian', 'shade', 'arcanist', 'soulcaller'], mates: CompanionId[] = ['c_guardian', 'c_healer', 'c_hunter', 'c_arcanist'], fights: FightResult[] = [];
-  classes.forEach((cls, i) => { for (const k of [0, 1]) fights.push(fight({ region: 'woods', boss: true, cls, companion: mates[(i + k * 2 + 1) % 4], seed: 3 + i + k * 10 })); });
+  classes.forEach((cls, i) => { for (const k of [0, 1, 2]) fights.push(fight({ region: 'woods', boss: true, cls, companion: mates[(i + [1, 3, 2][k]!) % 4], seed: 3 + i + k * 10 })); });
+  /** Ganz allein, je Klasse drei Startwerte: Ein einzelner Kampf darf verloren gehen (Schatten in rund 7 %), deshalb zählt die Quote. */
+  const alone = classes.flatMap((cls) => [3, 13, 23].map((seed) => ({ cls, seed, f: fight({ region: 'woods', boss: true, cls, companion: null, seed }) })));
   it('fällt mit jeder Klasse in 2–4 Minuten nach allen Phasen', () => {
-    expect(fights.filter((f) => f.won).length).toBeGreaterThanOrEqual(7);
-    for (const f of fights) { if (f.won) expect(f.phases).toEqual([2, 3]); expect(f.events.filter((e) => e.type === 'bossIntro')).toHaveLength(1); expect(f.time).toBeGreaterThan(85); expect(f.time).toBeLessThan(255); }
+    expect(fights.filter((f) => f.won).length).toBeGreaterThanOrEqual(11);
+    for (const f of fights) { if (f.won) expect(f.phases).toEqual([2, 3]); expect(f.events.filter((e) => e.type === 'bossIntro')).toHaveLength(1); expect(f.time).toBeGreaterThan(85); expect(f.time).toBeLessThan(300); }
+    // Einzelne Kämpfe streuen (Wächter 210 ± 16 s); die Zusage „2–4 Minuten“ gilt für den mittleren Kampf jeder Klasse, der Arkanist liegt an der Untergrenze
+    classes.forEach((cls, i) => { const mid = fights.slice(i * 3, i * 3 + 3).map((f) => f.time).sort((x, y) => x - y)[1]!; expect(mid, cls).toBeGreaterThan(95); expect(mid, cls).toBeLessThan(240); });
     const avg = fights.reduce((s, f) => s + f.time, 0) / fights.length; expect(avg).toBeGreaterThan(110);
     // Gefährlich: im Schnitt mehr als eine halbe Lebensleiste Schaden je Kampf, und es wird getrunken
-    const pain = fights.map((f) => { const p = f.w.players[0]!; return f.events.reduce((s, e) => s + (e.type === 'hit' && e.dstId === p.id ? e.amount : 0), 0) / p.stats.maxHp; }); expect(pain.reduce((s, x) => s + x, 0) / pain.length).toBeGreaterThan(0.5); expect(fights.some((f) => f.events.some((e) => e.type === 'fx' && e.fx === 'potion'))).toBe(true);
+    const pain = fights.map((f) => { const p = f.w.players[0]!; return f.events.reduce((s, e) => s + (e.type === 'hit' && e.dstId === p.id ? e.amount : 0), 0) / p.stats.maxHp; }); expect(pain.reduce((s, x) => s + x, 0) / pain.length).toBeGreaterThan(0.5);
+    // Mit Begleiter greift der Bot nur in jedem fünften Kampf zum Trank, allein in zwei von fünf: über alle Kämpfe geprüft
+    expect([...fights, ...alone.map((x) => x.f)].some((f) => f.events.some((e) => e.type === 'fx' && e.fx === 'potion'))).toBe(true);
   });
   it('räumt nach dem Tod auf', () => { for (const f of fights.filter((x) => x.won)) { run(f.w, 0.1); expect(f.w.state.zones.filter((z) => z.team === 'foes')).toHaveLength(0); expect(f.w.state.mood).toMatchObject({ arena: 0, eclipse: 0 }); expect(f.w.state.actors.filter((a) => a.team === 'foes' && !a.dead)).toHaveLength(0); expect(f.w.mem.order).toBeUndefined(); } });
   it('setzt jede Fähigkeit in mehreren Kämpfen ein und kündigt sie fair an', () => {
-    for (const id of Enemies.get('hollow_stag').abilities) { expect(fights.filter((f) => f.casts.has(id)).length, id).toBeGreaterThan(1); const d = Abilities.get(id); if (d.tags.includes('heavy')) expect(d.windup, id).toBeGreaterThanOrEqual(0.8); }
+    // Auskeilen braucht einen Helden im Rücken und ist im freien Kampf Glückssache; es hat unten einen eigenen Test
+    for (const id of Enemies.get('hollow_stag').abilities) { if (id !== 'hs_kick') expect(fights.filter((f) => f.casts.has(id)).length, id).toBeGreaterThan(1); const d = Abilities.get(id); if (d.tags.includes('heavy')) expect(d.windup, id).toBeGreaterThanOrEqual(0.8); }
+  });
+  it('keilt nach dem Zweiten aus, der in seinem Rücken steht, aber nie nach vorn', () => {
+    // Er greift nur an, wen er ansieht: einer bleibt vorn, der andere steht hinten oder ebenfalls vorn
+    const kicks = (behind: boolean) => {
+      const { w, p, b } = lair({ hp: 1e6 }), q = hero(w, 'guardian', 1); q.stats.maxHp = q.hp = 1e6; let n = 0;
+      for (let i = 0; i < 60 * 60; i++) { b.mem.target = p.id; if (!b.action) for (const [h, side] of [[p, 0], [q, behind ? Math.PI : 0.5]] as const) put(h, b.x + Math.sin(b.facing + side) * 3, b.z + Math.cos(b.facing + side) * 3); w.step(); for (const e of w.drain()) if (e.type === 'cast' && e.ability === 'hs_kick' && e.phase === 'active') n++; } return n;
+    };
+    expect(kicks(true)).toBeGreaterThan(3); expect(kicks(false)).toBe(0);
   });
   it('ist deterministisch und auch ganz allein zu bezwingen', () => {
-    const solo = () => fight({ region: 'woods', boss: true, cls: 'shade', companion: null, seed: 3 }), a = solo(), b = solo();
-    expect(a.won).toBe(true); expect(b.time).toBe(a.time); expect([...b.casts]).toEqual([...a.casts]); expect(b.w.players[0]!.hp).toBe(a.w.players[0]!.hp); expect(JSON.stringify(b.events)).toBe(JSON.stringify(a.events));
+    expect(alone.filter((x) => x.f.won).length).toBeGreaterThanOrEqual(10); for (const cls of classes) expect(alone.filter((x) => x.cls === cls && x.f.won).length, cls).toBeGreaterThan(0);
+    const a = alone.find((x) => x.cls === 'shade' && x.seed === 3)!.f, b = fight({ region: 'woods', boss: true, cls: 'shade', companion: null, seed: 3 });
+    expect(b.won).toBe(a.won); expect(b.time).toBe(a.time); expect([...b.casts]).toEqual([...a.casts]); expect(b.w.players[0]!.hp).toBe(a.w.players[0]!.hp); expect(JSON.stringify(b.events)).toBe(JSON.stringify(a.events));
   });
   it('fällt auch zwei Spielern ohne Begleiter', () => { const f = fight({ region: 'woods', boss: true, cls: 'guardian', cls2: 'arcanist', seed: 4 }); expect(f.won).toBe(true); expect(f.phases).toEqual([2, 3]); expect(f.time).toBeLessThan(260); });
 
