@@ -17,10 +17,10 @@ import { bark } from './kit';
 export interface Duo { w: World; a: Actor; /** Anführer (Besitzer) */ o: Actor; t: Actor | null; now: number; dt: number; dangers: Danger[] }
 
 /** Nur wache Gegner zählen: Verbündete wecken keine schlafenden Gruppen und beginnen keinen Bosskampf. */
-export const engaged = (b: Actor) => (b.boss ? !!b.mem.introAt : !!b.mem.alert || !!b.mem.threat);
+export const engaged = (b: Actor) => !!b.mem.alert;
 /** Worauf kämpft der Spieler gerade? Gewähltes Ziel, sonst das zuletzt beschädigte in seiner Nähe. */
 export function leaderFocus(w: World, o: Actor): Actor | null {
-  const sel = o.intent.targetId ? w.actor(o.intent.targetId) : undefined; if (w.isAlive(sel) && sel.team !== o.team && (engaged(sel) || sel.mem.threat?.[o.id])) return sel;
+  const sel = o.intent.targetId ? w.actor(o.intent.targetId) : undefined; if (w.isAlive(sel) && sel.team !== o.team && engaged(sel)) return sel;
   let best: Actor | null = null, bs = 0; for (const b of w.state.actors) { if (b.team === o.team || !w.isAlive(b) || b.defId === 'training_dummy') continue; const d = dist(b.x, b.z, o.x, o.z); if (d > 14) continue; const s = (b.mem.threat?.[o.id] ?? 0) / b.stats.maxHp + (b.mem.target === o.id ? 0.4 : 0) - d * 0.02; if (s > bs) { bs = s; best = b; } }
   return best;
 }
@@ -83,7 +83,7 @@ function rescue(d: Duo): boolean {
   for (const h of w.heroes) if (h !== a && h.downed && !h.dead) { const k = dist(h.x, h.z, a.x, a.z) - (h.kind === 'player' ? 12 : 0); if (k < bd) { bd = k; t = h; } }
   a.mem.reviving = 0; if (!t) return false; if (!a.mem.rescueBark) { a.mem.rescueBark = true; bark(w, a, 'Halte durch. Ich bin bei dir!'); }
   if (a.defId === 'c_guardian' && dist(a.x, a.z, t.x, t.z) < 5 && cast(d, 'cg_challenge', a)) return true;
-  if (dist(a.x, a.z, t.x, t.z) > 1.5) { if (!walkTo(w, a, t.x, t.z, 1.15, t.id)) return false; } else a.intent.face = angleTo(a.x, a.z, t.x, t.z);
+  if (dist(a.x, a.z, t.x, t.z) > 1.5) { if (walkTo(w, a, t.x, t.z, 1.15, t.id)) a.mem.cutOff = 0; else if ((a.mem.cutOff = (a.mem.cutOff ?? 0) + d.dt) > 1) { a.mem.cutOff = 0; warp(d, t); } } else a.intent.face = angleTo(a.x, a.z, t.x, t.z);
   if (dist(a.x, a.z, t.x, t.z) < 2.1) a.mem.reviving = t.id; return true;
 }
 // ---------------------------------------------------------------- Folgen
@@ -95,13 +95,18 @@ function follow(d: Duo): boolean {
   if (m.following ? dl < 2.8 && !moving : dl < 4.2) { m.following = false; if (!moving && d.now > (m.lookAt ?? 0)) { m.lookAt = d.now + w.rng.range(2, 5); m.look = o.facing + w.rng.range(-1, 1); } i.face = m.look ?? null; return true; }
   m.following = true; walkTo(w, a, dl > 8 ? o.x : x, dl > 8 ? o.z : z, dl > 7 ? 1.3 : dl > 3.5 ? 1.05 : 0.8, dl > 8 ? o.id : 0); return true;
 }
+/** Rückt sofort neben einen Verbündeten. */
+function warp(d: Duo, o: Actor) {
+  const { w, a } = d, m = a.mem, n = navOf(w); let p = w.freeSpot(o.x, o.z, a.radius);
+  search: for (const k of [Math.PI, 2.4, -2.4, 1.6, -1.6, 0.8, -0.8, 0]) for (const r of [2, 1.2]) { const x = o.x + Math.sin(o.facing + k) * r, z = o.z + Math.cos(o.facing + k) * r; if (n.fits(x, z, a.radius) && n.walkable(o.x, o.z, x, z, a.radius)) { p = { x, z }; break search; } }
+  w.emit({ type: 'fx', fx: 'companion_step', x: a.x, z: a.z, r: 1, element: 'spirit', x2: p.x, z2: p.z }); a.x = a.px = p.x; a.z = a.pz = p.z; a.vx = a.vz = 0; m.navUntil = 0; m.lostT = 0; m.target = 0; m.reach = true;
+}
 function catchUp(d: Duo): boolean {
   const { w, a, o } = d, m = a.mem, dl = dist(a.x, a.z, o.x, o.z), n = navOf(w);
   if (d.now > (m.reachAt ?? 0)) { m.reachAt = d.now + 0.25; m.reach = dl < 24 && n.waypoint(a.x, a.z, o.x, o.z, a.radius, o.id) !== null; }
   if (dl < 12 && m.reach) { m.lostT = 0; return false; }
   m.lostT = (m.lostT ?? 0) + d.dt * (m.reach ? (dl > 16 ? 1 : 0.3) : 2.5); if (dl < 26 && m.lostT < 3) return false;
-  for (const k of [Math.PI, 2.4, -2.4, 1.6, -1.6, 0.8, -0.8, 0]) for (const r of [2, 1.2]) { const x = o.x + Math.sin(o.facing + k) * r, z = o.z + Math.cos(o.facing + k) * r; if (!n.fits(x, z, a.radius) || !n.walkable(o.x, o.z, x, z, a.radius)) continue; w.emit({ type: 'fx', fx: 'companion_step', x: a.x, z: a.z, r: 1, element: 'spirit', x2: x, z2: z }); a.x = a.px = x; a.z = a.pz = z; a.vx = a.vz = 0; m.navUntil = 0; m.lostT = 0; m.target = 0; return true; }
-  const p = w.freeSpot(o.x, o.z, a.radius); a.x = a.px = p.x; a.z = a.pz = p.z; m.lostT = 0; return true;
+  warp(d, o); return true;
 }
 
 // ---------------------------------------------------------------- Stellung im Kampf

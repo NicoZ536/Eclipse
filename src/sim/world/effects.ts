@@ -15,6 +15,11 @@ export type RunEffectId = 'w_might' | 'w_swift' | 'w_ward' | 'w_soul' | 'w_vigor
 /** Hängt einen Laufeffekt an; gleiche IDs addieren sich. */
 export function runEffect(w: World, a: Actor, id: RunEffectId, value: number) { if (!a.setup) return; const l = (a.mem.runFx ??= []) as { id: string; value: number }[]; l.push({ id, value }); attach(w, a); }
 export function clearRunEffects(w: World, a: Actor, ids: RunEffectId[]) { const l = a.mem.runFx as { id: RunEffectId; value: number }[] | undefined; if (!l || !a.setup) return false; const keep = l.filter((e) => !ids.includes(e.id)), hit = keep.length < l.length; a.mem.runFx = keep; attach(w, a); return hit; }
+/** Lindert Effekte um einen Anteil (Rast). Liefert true, wenn etwas zu lindern war. */
+export function easeRunEffects(w: World, a: Actor, ids: RunEffectId[], factor = 0.5): boolean {
+  const l = a.mem.runFx as { id: RunEffectId; value: number }[] | undefined; if (!a.setup || !l?.some((e) => ids.includes(e.id))) return false;
+  a.mem.runFx = l.map((e) => (ids.includes(e.id) ? { ...e, value: e.value * factor } : e)); attach(w, a); return true;
+}
 function attach(w: World, a: Actor) {
   const base = a.setup!.effects.filter((e) => !e.id.startsWith('w_')), frac = a.hp / a.stats.maxHp;
   a.setup = { ...a.setup!, effects: [...base, ...(a.mem.runFx ?? [])] }; a.mem.runSetup = a.setup; recomputeStats(w, a); if (a.hp > 0) a.hp = Math.max(1, a.stats.maxHp * frac);

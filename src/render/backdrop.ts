@@ -1,0 +1,27 @@
+import type * as THREE from 'three';
+import type { Backdrop } from '../contracts/app';
+import type { EnvDeps } from './environment';
+import type { Theme } from './environment/theme';
+import { createSelect } from './backdrop/select';
+import { createStage, type Stage } from './backdrop/stage';
+import { createTitle } from './backdrop/title';
+/** Eigenständige Menüszene mit Kamera; nutzt dieselben Materialien und Texturen wie die Spielwelt. */
+export interface BackdropScene { scene: THREE.Scene; camera: THREE.PerspectiveCamera; theme: Theme; update(dt: number, aspect: number): void; dispose(): void }
+type Deps = Omit<EnvDeps, 'scene'>;
+
+/** Teure Bühnen überleben kurze Wechsel (Klasse, Titel ↔ Auswahl) und werden nach KEEP ungenutzt freigegeben. */
+const KEEP = 6000;
+interface Kept<T> { key: string; value: T; timer: number; busy: boolean }
+class Keeper<T extends { dispose(): void }> {
+  private slot: Kept<T> | null = null;
+  take(key: string, make: () => T): T { const s = this.slot; if (s && s.key === key && !s.busy) { clearTimeout(s.timer); s.busy = true; return s.value; } if (s && !s.busy) this.free(); const value = make(); this.slot = { key, value, timer: 0, busy: true }; return value; }
+  /** Nach Gebrauch zurückgeben; gehört der Wert nicht mehr zum Platz, sofort freigeben */
+  give(v: T) { const s = this.slot; if (!s || s.value !== v) { v.dispose(); return; } s.busy = false; s.timer = window.setTimeout(() => this.free(), KEEP); }
+  private free() { const s = this.slot; if (!s) return; clearTimeout(s.timer); this.slot = null; s.value.dispose(); }
+}
+const stages = new Keeper<Stage>(), titles = new Keeper<BackdropScene>();
+
+export function createBackdrop(b: Backdrop, d: Deps): BackdropScene | null {
+  if (b.kind === 'select') { const s = stages.take(d.q.tier, () => createStage(d)); return createSelect(b, d, s, () => stages.give(s)); }
+  const t = titles.take(d.q.tier, () => createTitle(d)); return { scene: t.scene, camera: t.camera, theme: t.theme, update: t.update, dispose: () => titles.give(t) };
+}

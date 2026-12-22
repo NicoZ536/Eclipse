@@ -1,4 +1,38 @@
+/** Trainingsplatz: Begleiter, Wanderer am Feuer, Kampflektionen. */
+import type { WeaponType } from '../../contracts/ids';
+import { Abilities, Classes, Companions } from '../../sim/registry';
 import type { Ui, View } from '../core/ctx';
-import { frame } from '../core/widgets';
+import { h } from '../core/dom';
+import { playtime } from '../core/format';
+import { btn } from '../core/widgets';
+import { ELEMENT_COLOR, engraved, icon } from '../icons/icon';
+import { lessons, temper, type Device } from './buildings/lessons';
+import { actBar, buildingView, detail, split, type BuildingView } from './buildings/shared';
 
-export function trainingPanel(ui: Ui, _arg?: string): View { return { el: frame(ui, { title: 'Trainingsplatz', icon: 'training' }, '') }; }
+/** Verbunden mit einem Mitspieler oder gerade dabei */
+export const inCoop = (ui: Ui) => (!!ui.app.session && ui.app.session.role !== 'solo') || ['connected', 'reconnecting'].includes(ui.app.lobby.status);
+
+export function trainingPanel(ui: Ui, arg?: string): View {
+  const { app } = ui; let mate: string = app.settings.companion, hero = app.character?.id ?? '', weapon: WeaponType | null = null;
+  const mates = () => {
+    const all = Companions.all(), cur = all.find((c) => c.id === mate) ?? all[0]!, own = app.settings.companion === cur.id, coop = inCoop(ui);
+    const list = h('div.tr-mates.scroll', { 'data-keep': 'mates' }, all.map((c) => h('button.tr-mate', { type: 'button', 'aria-pressed': String(c === cur), 'data-fk': c.id, style: `--c:${c.look?.tint ?? '#9d937a'}`, onclick: () => { ui.click(); mate = c.id; view.redraw(); } }, h('span.tr-crest', engraved(c.id)), h('span', h('b', c.name), h('small', c.role), app.settings.companion === c.id ? h('small.gold', coop ? 'Wartet am Feuer' : 'An deiner Seite') : null))));
+    const kit = cur.abilities.map((id) => Abilities.find(id)).filter((a) => !!a);
+    return split(list, detail('mate-' + cur.id, [h('div.al-head', h('span.tr-crest', { style: `--c:${cur.look?.tint ?? '#9d937a'}` }, engraved(cur.id)), h('div', h('h3', cur.name), h('p.dim', cur.role))), h('p', cur.desc), kit.length ? [h('h4', 'Fertigkeiten'), h('ul.kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', engraved(a.icon || a.id, a.element)), h('span', h('b', a.name), a.desc ? h('small', a.desc) : null))))] : null],
+      actBar(ui, { label: own ? 'Begleitet dich' : 'Mitnehmen', icon: own ? 'check' : 'duo', block: coop ? 'Zu zweit ruht dein Begleiter. Er springt ein, wenn dein Partner geht.' : null, settled: own, note: own ? 'Diese Seele geht bereits mit dir.' : 'Tritt sofort in der Zuflucht an deine Seite.', run: () => { ui.audio.ui('success'); app.setCompanion(cur.id); ui.toast(`${cur.name} begleitet dich.`, 'good'); } })), 'mates');
+  };
+  const heroes = () => {
+    const all = app.profile.characters, cur = all.find((c) => c.id === hero) ?? app.character!, cls = Classes.get(cur.classId), active = cur.id === app.character?.id, coop = inCoop(ui);
+    const list = h('div.bl-grid.scroll', { 'data-keep': 'heroes' }, h('div.ar-rows', all.map((c) => h('button.bl-row', { type: 'button', 'aria-pressed': String(c === cur), 'data-fk': c.id, style: `--c:${Classes.get(c.classId).color}`, onclick: () => { ui.click(); hero = c.id; view.redraw(); } }, h('span.crest', engraved(c.classId)), h('span', h('b', c.name), h('small', Classes.get(c.classId).name.replace(/^(Der|Die) /, ''), c.id === app.character?.id ? h('span.gold', ', im Einsatz') : null)), h('span.tr-lvl', c.level))),
+      h('button.bl-row.far', { type: 'button', disabled: coop, 'data-fk': 'new', onclick: () => { ui.click(); app.go('create'); } }, h('span.crest', icon('plus')), h('span', h('b', 'Neuer Wanderer'), h('small', 'Eine andere Klasse wählen')))));
+    return split(list, detail('hero-' + cur.id, [h('div.al-head', { style: `--c:${cls.color}` }, h('span.crest.big', engraved(cur.classId)), h('div', h('h3', cur.name), h('p.dim', `${cls.name}, Level ${cur.level}`))), h('p', cls.desc), h('dl.facts', [['Spielzeit', playtime(cur.playTime)], ['Expeditionen', cur.stats.runs], ['Siege', cur.stats.victories], ['Bosse besiegt', cur.stats.bosses]].map(([k, v]) => [h('dt', k!), h('dd', v!)])), h('p.bl-note', 'Vorräte, Gebäude und Geschichte teilen sich alle deine Wanderer. Level und Ausrüstung bleiben bei jedem selbst.')],
+      actBar(ui, { label: active ? 'Im Einsatz' : 'Wechseln', icon: 'character', block: coop ? 'Zu zweit nicht möglich. Trenne zuerst die Verbindung.' : null, settled: active, note: active ? 'Mit diesem Wanderer bist du gerade hier.' : 'Kommt sogleich ans Feuer.', run: () => { ui.click(); app.selectCharacter(cur.id); app.enterHub(); } })));
+  };
+  const yard = () => {
+    const c = app.character!, cls = Classes.get(c.classId), kinds = cls.weapons, held = c.equipment.weapon?.weapon, w = weapon && kinds.some((k) => k.type === weapon) ? weapon : kinds.some((k) => k.type === held) ? held! : kinds[0]!.type, device: Device = ui.input.device ?? (ui.input.touch ? 'touch' : 'mouse');
+    return h('div.tr-yard.scroll', { 'data-keep': 'yard' }, h('header', h('p.bl-ask', `„${temper(c.classId)}“`), h('div.bl-quick', { role: 'radiogroup', 'aria-label': 'Waffe' }, kinds.map((k) => h('button.bl-chip', { type: 'button', role: 'radio', 'aria-checked': String(k.type === w), 'data-fk': 'yw-' + k.type, onclick: () => { ui.click(); weapon = k.type; view.redraw(); } }, icon(k.type), h('span', k.name))))),
+      h('div.tr-lessons', lessons(c.classId, w, device, app.settings).map((l) => h('section', engraved(l.icon), h('div', h('h3', l.title), h('kbd', l.how), h('p', l.text))))), h('footer', h('p.dim', 'Die Puppen draußen auf dem Platz halten jedem Schlag stand. Es kostet nichts, dort zu scheitern.'), btn(ui, 'Zu den Puppen', () => ui.close(), { icon: 'training' })));
+  };
+  const view: BuildingView = buildingView(ui, 'training', [{ id: 'mates', label: 'Begleiter', icon: 'duo', draw: mates }, { id: 'heroes', label: 'Wanderer', icon: 'character', draw: heroes }, { id: 'yard', label: 'Übungsplatz', short: 'Übung', icon: 'training', draw: yard }], { start: arg });
+  return view;
+}

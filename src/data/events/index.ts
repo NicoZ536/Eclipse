@@ -1,4 +1,7 @@
-import { addEvent } from '../../sim/world/events/registry';
-addEvent({ id: 'probe', name: 'Probe', room: 'event', weight: 1, place(s) { s.thing('shrine', 0, 0, { prompt: 'x', data: { event: 'probe' } }); }, use() {} });
-addEvent({ id: 'probe2', name: 'Probe', room: 'event', weight: 1, place(s) { s.thing('shrine', 0, 0, { prompt: 'x', data: { event: 'probe2' } }); }, use() {} });
-addEvent({ id: 'probem', name: 'Probe', room: 'merchant', weight: 1, place(s) { s.thing('merchant', 0, 0, { prompt: 'x', data: { event: 'probem' } }); }, use() {} });
+/** Alle Ereignisse. Jedes Modul meldet seine Definitionen selbst an; die Reihenfolge bestimmt den Zufallsablauf der Karten. */
+import './merchants';
+import './souls';
+import './trials';
+import './bargains';
+import './journeys';
+import './regional';

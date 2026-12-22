@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import '../src/sim/content';
+import { generateLevel } from '../src/sim/world/generator';
+import { buildField } from '../src/render/environment/field';
+import { THEMES } from '../src/render/environment/theme';
+import { bakeLightMap } from '../src/render/core/lights';
+import { propGeometry } from '../src/render/props';
+import { PropDefs } from '../src/render/props/kit';
+import { spec } from './helpers';
+
+const src = readFileSync('src/contracts/ids.ts', 'utf8'), block = src.slice(src.indexOf('export type PropKind')), kinds = [...block.slice(0, block.indexOf(';')).matchAll(/'([a-z_0-9]+)'/g)].map((m) => m[1]!);
+const BIG = new Set(['tree_giant', 'statue_giant', 'gatehouse', 'tower_ruin', 'house_ruin', 'giant_ribs', 'forge_ruin']);
+
+describe('Gelände', () => {
+  it('ist auf begehbaren Zellen flach und in Füllungen geformt', () => {
+    const m = generateLevel(spec('woods', 3)), f = buildField(m);
+    for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) if (!m.solid[z * m.w + x] && f.sdAt(x + 0.5, z + 0.5) < -1) expect(Math.abs(f.heightAt(x + 0.5, z + 0.5))).toBeLessThan(0.12);
+    expect(f.sdAt(m.spawn.x, m.spawn.z)).toBeLessThan(0);
+  });
+  it('legt Lichter an der richtigen Stelle in die Lichtkarte', () => {
+    const m = generateLevel(spec('hub', 7)), t = bakeLightMap(m, [{ x: 20, z: 30, y: 1, color: '#ffffff', intensity: 10, range: 6, flicker: 0 }]), d = t.image.data as Uint16Array, w = t.image.width as number, at = (x: number, z: number) => d[(Math.floor(z * 2) * w + Math.floor(x * 2)) * 4]!;
+    expect(at(20, 30)).toBeGreaterThan(at(23, 30)); expect(at(30, 30)).toBe(0);
+  });
+});
+describe('Modelle', () => {
+  it('gibt es für jede Requisite des Vertrags', () => { expect(kinds.length).toBe(71); expect(kinds.filter((k) => !(k in PropDefs))).toEqual([]); });
+  it('sind gültig und halten das Dreiecksbudget', () => {
+    const bad: string[] = [];
+    for (const k of kinds) for (let v = 0; v < PropDefs[k as keyof typeof PropDefs].n; v++) {
+      const g = propGeometry(k, v, THEMES[k.startsWith('b_') ? 'hub' : 'woods']), t = g.index!.count / 3, max = k.startsWith('b_') ? 9500 : BIG.has(k) ? 6500 : 2800, p = g.attributes.position!.array;
+      if (t < 20 || t > max) bad.push(`${k}/${v}: ${t}`); for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i]!)) { bad.push(`${k}/${v}: NaN`); break; }
+    } expect(bad).toEqual([]);
+  });
+});
