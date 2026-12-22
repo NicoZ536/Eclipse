@@ -8,6 +8,7 @@ import { clamp } from '../core/math';
 import { Abilities, Classes, Effects, Talents } from '../sim/registry';
 import { itemStats } from '../data/items';
 import { setEffects } from '../data/legendaries';
+import { COUNTER } from './common';
 import { SANCTUARY, sanctuaryPerk } from '../data/sanctuary';
 
 /** Wirkung eines Attributpunkts. Das Hauptattribut der Klasse erhöht zusätzlich die Kraft. */
@@ -50,6 +51,8 @@ export function collectEffects(c: CharacterSave): EffectRef[] {
   for (const [id, value] of best) out.push({ id, value });
   out.push(...setEffects(items)); return out;
 }
+/** Geschichts-Flags für NPC-Dialoge und Fundstücke; Zählwerke der Ziele (n_…) bleiben außen vor. */
+const storyFlags = (p: ProfileSave): Partial<PlayerSetup> & { story: string[] } => ({ story: Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER)) });
 const tierOf = (it?: ItemInstance) => Math.max(0, RARITIES.indexOf(it?.rarity ?? 'common'));
 
 /** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. */
@@ -68,7 +71,7 @@ export function buildSetup(p: ProfileSave, c: CharacterSave): PlayerSetup {
     name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
     potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
     look: { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint },
-    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0,
+    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, ...storyFlags(p),
   };
 }
 /** Werte wie im Lauf: Setup plus reine Zahlen-Effekte (Talente, Sets, Legendäre). */

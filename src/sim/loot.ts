@@ -1,4 +1,4 @@
-/** Beute im Lauf: Würfe je Spieler (Gegner, Elite, Boss, Truhe, Rohstoffe), Erfahrung und Aufsammeln. */
+/** Beute im Lauf: Würfe je Spieler (Gegner, Elite, Boss, Truhe, Rohstoffe) und Aufsammeln. */
 import type { World } from './World';
 import type { Actor, Pickup } from '../contracts/sim';
 import type { DifficultyId, Rarity, ResourceId } from '../contracts/ids';
@@ -6,7 +6,7 @@ import { REGION_RESOURCE } from '../contracts/ids';
 import { dist } from '../core/math';
 import { generateItem, rank } from '../data/items';
 import { DIFFICULTY } from './world/director';
-import { Enemies, Regions } from './registry';
+import { Regions } from './registry';
 
 export type LootRank = 'normal' | 'elite' | 'boss';
 /** Fundglück je Schwierigkeitsgrad: bessere Seltenheiten statt bloß mehr Gegenstände. */
@@ -19,13 +19,14 @@ interface Table {
   gold: Range; goldChance: number; essence: Range; essenceChance: number; shards: Range; shardChance: number; regional: Range; regionalChance: number;
   /** Wahrscheinlichkeit je möglichem Gegenstand */ items: number[]; min: Rarity; luck: number; health: number; potion: number;
 }
-const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3', Table> = {
+const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table> = {
   normal: { gold: [5, 10], goldChance: 0.45, essence: [1, 2], essenceChance: 0.2, shards: [0, 0], shardChance: 0, regional: [1, 2], regionalChance: 0.14, items: [0.06], min: 'common', luck: 0, health: 0.08, potion: 0.005 },
   elite: { gold: [25, 40], goldChance: 1, essence: [5, 8], essenceChance: 1, shards: [1, 1], shardChance: 0.4, regional: [2, 4], regionalChance: 1, items: [1, 0.3], min: 'uncommon', luck: 0.7, health: 0.6, potion: 0.15 },
   boss: { gold: [130, 190], goldChance: 1, essence: [22, 32], essenceChance: 1, shards: [3, 5], shardChance: 1, regional: [9, 13], regionalChance: 1, items: [1, 1, 1, 0.4], min: 'rare', luck: 1.5, health: 1, potion: 1 },
   chest1: { gold: [30, 50], goldChance: 1, essence: [3, 5], essenceChance: 1, shards: [1, 1], shardChance: 0.1, regional: [2, 4], regionalChance: 0.7, items: [1, 0.35], min: 'common', luck: 0.3, health: 0.4, potion: 0.1 },
   chest2: { gold: [60, 95], goldChance: 1, essence: [7, 11], essenceChance: 1, shards: [1, 2], shardChance: 0.6, regional: [4, 7], regionalChance: 1, items: [1, 0.7], min: 'uncommon', luck: 0.8, health: 0.5, potion: 0.25 },
   chest3: { gold: [110, 160], goldChance: 1, essence: [14, 20], essenceChance: 1, shards: [2, 3], shardChance: 1, regional: [7, 10], regionalChance: 1, items: [1, 1, 0.4], min: 'rare', luck: 1.2, health: 0.5, potion: 0.5 },
+  chest4: { gold: [150, 220], goldChance: 1, essence: [20, 28], essenceChance: 1, shards: [3, 4], shardChance: 1, regional: [10, 14], regionalChance: 1, items: [1, 1, 0.5], min: 'rare', luck: 2, health: 0, potion: 0 },
 };
 
 /** Gegnerlevel des laufenden Gebiets. */
@@ -33,11 +34,6 @@ export const areaLevel = (w: World): number => (Regions.find(w.state.spec.region
 export const regionResource = (w: World): ResourceId | null => { const r = w.state.spec.regionId; return r === 'hub' ? null : REGION_RESOURCE[r]; };
 /** Gegenstandslevel: folgt dem Gegner, bleibt aber für den Träger nutzbar (Koop mit stärkerem Host). Höchstlevel ohne Deckel. */
 export const dropLevel = (enemyLevel: number, playerLevel: number): number => (playerLevel >= 30 ? enemyLevel : Math.min(enemyLevel, playerLevel + 4));
-
-/** Erfahrung für einen besiegten Gegner; der Director schreibt sie jedem Spieler gut. */
-export function enemyXp(w: World, enemyId: string, r: LootRank = 'normal', level = areaLevel(w)): number {
-  return Math.round(Enemies.get(enemyId).xp * (1 + (level - 1) * 0.11) * (r === 'elite' ? 2.5 : 1) * Math.sqrt(DIFFICULTY[w.state.spec.difficulty].reward));
-}
 
 const scatter = (w: World, x: number, z: number, r: number) => { const a = w.rng.range(0, Math.PI * 2), d = w.rng.range(0.4, r); return w.freeSpot(x + Math.sin(a) * d, z + Math.cos(a) * d, 0.25); };
 const put = (w: World, p: Actor, x: number, z: number, r: number, o: Partial<Pickup> & Pick<Pickup, 'kind' | 'amount'>) => { const at = scatter(w, x, z, r); w.spawnPickup({ ...o, ownerId: p.id, x: at.x, z: at.z }); };
@@ -66,15 +62,10 @@ export function rollDrops(w: World, enemyId: string, x: number, z: number, r: Lo
     else rollTable(w, p, TABLES[r], x, z, level);
   }
 }
-/** Truheninhalt für einen Spieler. Stufe 1 = am Weg, 2 = Abzweig/Ereignis, 3 = Geheimnis/Bossbelohnung. */
+/** Truheninhalt für einen Spieler. Stufe 1 = am Weg, 2 = Abzweig/Ereignis, 3 = Geheimnis, 4 = Bosstruhe. */
 export function rollChest(w: World, playerId: number, tier: number, x: number, z: number) {
-  const p = w.actor(playerId); if (p?.kind === 'player') rollTable(w, p, TABLES[tier >= 3 ? 'chest3' : tier >= 2 ? 'chest2' : 'chest1'], x, z, areaLevel(w));
+  const p = w.actor(playerId); if (p?.kind === 'player') rollTable(w, p, TABLES[`chest${Math.min(4, Math.max(1, Math.round(tier) || 1)) as 1 | 2 | 3 | 4}`], x, z, areaLevel(w));
 }
-/** Abgebauter Rohstoff (Erzader, Mondholz …) für alle Spieler. */
-export function rollResourceNode(w: World, x: number, z: number, size = 1) {
-  const r = regionResource(w); if (!r) return; for (const p of w.players) put(w, p, x, z, 1, { kind: 'resource', resource: r, amount: Math.max(1, Math.round(w.rng.range(3, 6) * size * Math.sqrt(DIFFICULTY[w.state.spec.difficulty].reward))) });
-}
-
 const REACH = 0.9, MAGNET = 3.2, SETTLE = 0.45;
 function collect(w: World, a: Actor, p: Pickup) {
   const l = w.lootOf(a.id);
