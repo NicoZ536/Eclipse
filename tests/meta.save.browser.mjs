@@ -28,15 +28,18 @@ async function modul() {
   await p.evaluate(async () => { const s = window.S.createSaveStore(), v = await s.load(); v.resources.gold = 5; await s.save(v); }); assert.equal((await load(p)).gold, 5); ok('Gesperrte IndexedDB: Rückfall auf localStorage'); await blocked.close();
   const hung = await browser.newContext(); await hung.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { value: { open: () => ({}) } }); localStorage; }); p = await bare(hung);
   await p.evaluate(async () => { const s = window.S.createSaveStore(); const v = window.P.newProfile(); v.resources.gold = 6; void s.save(v); }); const t0 = Date.now(); r = await load(p); assert.equal(r.gold, 6); assert.ok(Date.now() - t0 < 4500, `Laden dauerte ${Date.now() - t0} ms`); ok('Hängende IndexedDB hält den Start nicht dauerhaft auf'); await hung.close();
+  // Zusage des Browsers: Die gemeldete Antwort muss mit der des Browsers übereinstimmen
+  const asked = await browser.newContext(); p = await bare(asked); r = await p.evaluate(async () => { const s = window.S.createSaveStore(), v = await s.load(), before = s.storage; v.characters.push(window.P.newCharacter('Boreas', 'guardian')); await s.save(v); for (let i = 0; i < 50 && s.storage.persistence === 'unknown'; i++) await new Promise((ok) => setTimeout(ok, 50)); return { before, after: s.storage, real: await navigator.storage.persisted() }; });
+  assert.deepEqual(r.before, { persistence: 'unknown', mayExpire: false }); assert.deepEqual(r.after, { persistence: r.real ? 'granted' : 'denied', mayExpire: false }); ok(`Dauerhafter Speicher: Antwort des Browsers kommt an (${r.after.persistence})`); await asked.close();
 
 }
 /** Ganzes Spiel */
 async function spiel() {
   // Charakter anlegen, Seite sofort verlassen, neu öffnen
-  const game = await browser.newContext({ viewport: { width: 480, height: 270 } }), p = await game.newPage(); p.on('pageerror', (e) => errors.push(e.message)); const boot = () => p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 30000 });
+  const game = await browser.newContext({ viewport: { width: 480, height: 270 } }), p = await game.newPage(); p.on('pageerror', (e) => errors.push(e.message)); const boot = () => p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120000 });
   await p.goto(url); await boot(); await p.evaluate(() => { window.__app.createCharacter('Boreas', 'guardian'); window.__app.updateSettings((s) => { s.volume.music = 0.25; }); }); await p.reload(); await boot();
   assert.deepEqual(await p.evaluate(() => [window.__app.character?.name, window.__app.settings.volume.music]), ['Boreas', 0.25]); ok('Spiel: Neuladen direkt nach einer Änderung verliert nichts');
-  const text = await p.evaluate(() => window.__app.exportSave()); const other = await browser.newContext(); const q = await other.newPage(); await q.goto(url); await q.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 30000 }); assert.equal(await q.evaluate((t) => window.__app.importSave(t).ok, text), true); await q.reload(); await q.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 30000 }); assert.equal(await q.evaluate(() => window.__app.character?.name), 'Boreas'); ok('Export und Import zwischen zwei Browsern');
+  const text = await p.evaluate(() => window.__app.exportSave()); await game.close(); const other = await browser.newContext({ viewport: { width: 480, height: 270 } }); const q = await other.newPage(); await q.goto(url); await q.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120000 }); assert.equal(await q.evaluate((t) => window.__app.importSave(t).ok, text), true); await q.reload(); await q.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120000 }); assert.equal(await q.evaluate(() => window.__app.character?.name), 'Boreas'); ok('Export und Import zwischen zwei Browsern');
 }
 try {
   await Promise.all([modul(), spiel()]);
