@@ -139,6 +139,7 @@ export interface Zone {
   /** Laufzeit */ t: number; /** Vorwarnzeit bis zur Wirkung; 0 = sofort */ arm: number; /** Wirkdauer nach `arm` */ life: number;
   /** Folgt diesem Akteur (0 = fest) */ followId: number;
   tags: string[];
+  /** 0..1 Aufladung, z. B. von Siegeln, die Helden halten müssen */ progress?: number;
   mem: Record<string, any>;
 }
 
