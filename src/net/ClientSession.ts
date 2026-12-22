@@ -1,5 +1,6 @@
 import type { GameSession } from '../contracts/app';
 import type { Actor, GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent, WorldState, LevelMap, RunPlayerLoot } from '../contracts/sim';
+import type { RegionId } from '../contracts/ids';
 import { TICK } from '../contracts/sim';
 import { World } from '../sim/World';
 import { dodgeOf, playAnim, setAction } from '../sim/combat/actions';
@@ -23,7 +24,7 @@ const FADE = 0.4;
  * Die Vorhersage nutzt denselben Steuerungs-, Aktions- und Bewegungscode wie der Server; Abweichungen werden weich ausgeglichen.
  */
 export class ClientSession implements GameSession {
-  readonly role = 'client' as const; readonly state: WorldState; readonly map: LevelMap; alpha = 1;
+  readonly role = 'client' as const; readonly state: WorldState; readonly map: LevelMap; reach?: RegionId[]; alpha = 1;
   private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; cast: boolean }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;
   private snaps: Snapshot[] = []; private msgs: (Tick | End)[] = []; private out: SimEvent[] = [];
   private clock = 0; private offset: number | null = null; private jitter = 0.01; private offX = 0; private offZ = 0; private lastStagger = 0; private final: End | null = null;
@@ -31,8 +32,8 @@ export class ClientSession implements GameSession {
   /** Eingabe, mit der eine Abklingzeit lokal begann; bis zur Antwort des Servers gilt die Vorhersage */ private cdSeq = new Map<string, number>();
   private flags = new Set<string>(); private dialogs = new Set<string>(); private closed = new Set<string>();
   private w = new Writer(); private lastSnapAt = 0; private entered = false; /** Der Spieler will hinein; die Meldung geht hinaus, sobald eine Leitung steht */ private wanted = false; private boons = '';
-  constructor(readonly sessionNo: number, spec: MapSpec, readonly localId: number, setup: PlayerSetup, private transport: Transport | null) {
-    this.pred = new World(spec); this.map = this.pred.map; this.state = emptyState(spec);
+  constructor(readonly sessionNo: number, spec: MapSpec, readonly localId: number, setup: PlayerSetup, private transport: Transport | null, /** schon vorhandene Karte */ map?: LevelMap) {
+    this.pred = new World(spec, map); this.map = this.pred.map; this.state = emptyState(spec);
     this.pred.state.interactables = []; this.me = this.pred.addPlayer(setup); this.pred.drain();
   }
   attach(t: Transport) { this.transport = t; this.snaps = []; this.msgs = []; this.expect = []; this.refused = []; this.cdSeq.clear(); this.offset = null; this.entered = false; if (this.wanted) this.enter(); }
@@ -69,7 +70,7 @@ export class ClientSession implements GameSession {
   private reconcile(s: Snapshot) {
     const f = s.actors.get(this.localId); if (!f) return; const m = this.me; m.hp = f.hp; m.shield = f.shield; m.ult = f.ult; m.poise = f.poise * m.maxPoise;
     if (s.ack <= this.ack && this.ack) return; this.ack = s.ack;
-    this.pendingInputs = this.pendingInputs.filter((i) => i.seq > s.ack); const i = this.hist.findIndex((h) => h.seq === s.ack), h = this.hist[i];
+    let done = 0; while (done < this.pendingInputs.length && this.pendingInputs[done]!.seq <= s.ack) done++; if (done) this.pendingInputs.splice(0, done); const i = this.hist.findIndex((h) => h.seq === s.ack), h = this.hist[i];
     if (!h) { if (!this.hist.length || hypot(f.x - m.x, f.z - m.z) > 3) this.snapTo(f.x, f.z, f.f); return; }
     this.hist.splice(0, i); const ex = f.x - h.x, ez = f.z - h.z, e = hypot(ex, ez);
     if (e > 0.03) { for (const q of this.hist) { q.x += ex; q.z += ez; } m.x += ex; m.z += ez; m.px += ex; m.pz += ez; if (e < 3) { this.offX -= ex; this.offZ -= ez; } else this.offX = this.offZ = 0; }
@@ -116,7 +117,7 @@ export class ClientSession implements GameSession {
     // Was der Server längst verarbeitet hat, ohne es auszuführen, war eine falsche Vorhersage.
     const ack = m.ack ?? 0; this.expect = this.expect.filter((q) => q.seq + HOLD >= ack);
   }
-  private self() { return this.state.actors.find((x) => x.id === this.localId); }
+  private self() { for (const a of this.state.actors) if (a.id === this.localId) return a; return undefined; }
   /** Hat die Vorhersage diesen Einsatz schon gezeigt? Bei Angriffsketten darf das Glied abweichen. */
   private foreseen(key: string) {
     let i = this.expect.findIndex((q) => q.key === key); const light = lightPhase(key); if (i < 0 && light) i = this.expect.findIndex((q) => lightPhase(q.key) === light);
@@ -157,12 +158,13 @@ export class ClientSession implements GameSession {
   private syncCooldowns() {
     const cd = this.self()?.mem.cd as Record<string, number> | undefined; if (!cd || this.offset === null) return;
     const m = this.me, now = this.hostNow(), ack = this.snaps[0]?.ack ?? 0;
-    for (const k of new Set([...Object.keys(cd), ...Object.keys(m.cooldowns)])) {
-      const left = (cd[k] ?? 0) - now, own = this.cdSeq.get(k); if (own !== undefined) { if (left < 0.3 && ack < own + HOLD) continue; this.cdSeq.delete(k); }
-      if (Math.abs(Math.max(0, left) - (m.cooldowns[k] ?? 0)) < 0.06) continue; if (left > 0) m.cooldowns[k] = left; else delete m.cooldowns[k];
-    }
+    for (const k in cd) this.syncCooldown(k, cd[k]! - now, ack); for (const k in m.cooldowns) if (!(k in cd)) this.syncCooldown(k, -now, ack);
   }
-  private syncPrediction() { const a = this.state.actors.find((x) => x.id === this.localId); if (a) this.me.statuses = a.statuses.map((x) => ({ ...x })); this.pred.state.gates = this.state.gates; this.pred.state.run.phase = this.state.run.phase; }
+  private syncCooldown(k: string, left: number, ack: number) {
+    const c = this.me.cooldowns, own = this.cdSeq.get(k); if (own !== undefined) { if (left < 0.3 && ack < own + HOLD) return; this.cdSeq.delete(k); }
+    if (Math.abs(Math.max(0, left) - (c[k] ?? 0)) < 0.06) return; if (left > 0) c[k] = left; else delete c[k];
+  }
+  private syncPrediction() { const a = this.self(); if (a && (a.statuses.length || this.me.statuses.length)) this.me.statuses = a.statuses.map((x) => ({ ...x })); this.pred.state.gates = this.state.gates; this.pred.state.run.phase = this.state.run.phase; }
   private interpolate() {
     const s = this.state, l = this.snaps; if (!l.length) return; while (l.length > 2 && l[1]!.time <= s.time) l.shift();
     const p = l[0]!, n = l[1] ?? p, k = n === p ? 0 : clamp((s.time - p.time) / (n.time - p.time), 0, 1.25); s.run.time = lerp(p.runTime, n.runTime, k); s.run.endT = s.run.phase === 'victory' || s.run.phase === 'failed' ? n.endT : 0;
@@ -171,11 +173,11 @@ export class ClientSession implements GameSession {
   }
   /** Schreibt die Vorhersage in den sichtbaren Zustand. */
   private publish() {
-    const a = this.state.actors.find((x) => x.id === this.localId), m = this.me; if (!a) return;
+    const a = this.self(), m = this.me; if (!a) return;
     a.x = m.x + this.offX; a.z = m.z + this.offZ; a.px = m.px + this.offX; a.pz = m.pz + this.offZ; a.facing = m.facing; a.pf = m.pf; a.vx = m.vx; a.vz = m.vz; a.y = m.y; a.stamina = m.stamina; a.energy = m.energy; a.cooldowns = m.cooldowns; a.guarding = m.guarding;
     a.action = m.action; a.anim = m.anim; a.setup = m.setup; a.look = m.look; // Belegung und Aussehen für Anzeige und Figur; der Server überträgt sie nicht
   }
-  drain() { const e = this.out; this.out = []; return e; }
+  drain() { const e = this.out; if (e.length) this.out = []; return e; }
   /** Die Werte des Charakters rechnet der Server aus dem gespeicherten Stand; hier folgt nur die Vorhersage. Abbrechen darf allein der Raum. */
   command(c: GameCommand) { if (c.cmd === 'dialog') this.dialogs.delete(c.dialogId); if (c.cmd === 'setup') this.pred.updateSetup(this.me.id, c.setup); else if (c.cmd !== 'abandon') this.send({ t: 'cmd', c }); }
   dispose() { this.transport = null; }

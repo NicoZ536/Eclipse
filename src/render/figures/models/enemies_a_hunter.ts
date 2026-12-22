@@ -16,9 +16,10 @@ const CLIPS: ClipSet = { stagger: { o: { phased: false, dur: 1.1, fullBody: true
 ] } };
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), q0 = new THREE.Quaternion(), qi = new THREE.Quaternion();
 /** Klingen im Lauf seitlich nach hinten legen wie angelegte Schwingen; keine Spitze taucht in den Boden. */
+/** Hand, Klinge, Seite und Länge */ const HANDS = [[B.handR, B.wpnR, -1, 0.92], [B.handL, B.wpnL, 1, 0.8]] as const;
 function trailBlades({ S, speed, clip, u }: ExtraCtx) {
   const k = clamp01((speed - 0.42) / 0.25) * (clip ? clamp01(1 - u * 4) : 1);
-  for (const [hand, wpn, side, y] of [[B.handR, B.wpnR, -1, 0.92], [B.handL, B.wpnL, 1, 0.8]] as const) {
+  for (const [hand, wpn, side, y] of HANDS) {
     const q = S.q[wpn]!, tip = v0.set(0, -0.26, y), len = tip.length(); tip.applyQuaternion(q).divideScalar(len);
     if (k > 0) { q0.setFromUnitVectors(tip, v1.set(side * 0.72, 0.16, -0.68).normalize()); qi.identity().slerp(q0, k); q.premultiply(qi); tip.applyQuaternion(qi); qi.identity().slerp(q0, k * 0.45); S.q[hand]!.premultiply(qi); }
     const low = Math.min(0.9, (0.05 - S.p[wpn]!.y) / len); if (tip.y < low) { const h = Math.hypot(tip.x, tip.z) || 1, w = Math.sqrt(1 - low * low) / h; q.premultiply(q0.setFromUnitVectors(tip, v1.set(tip.x * w, low, tip.z * w))); }

@@ -149,14 +149,23 @@ function setActor(s: WorldState, cur: Actor | undefined, o: any) {
   if (st) a.mem.st = st; if (ac !== undefined) a.mem.ac = ac; if (cd) a.mem.cd = cd; if (bo !== undefined) a.bleedout = bo;
   if (!cur) s.actors.push(a);
 }
+/** Statusliste mit laufenden Restzeiten. Neue Objekte gibt es nur, wenn der Server eine neue Liste schickt (`mem.st`); dazwischen laufen nur die Zeiten. */
+function runStatuses(a: Actor, time: number) {
+  const m = a.mem, src: any[] | undefined = m.st; if (m.stOf !== src) { m.stOf = src; m.stAll = (src ?? []).map((x) => ({ ...x })); a.statuses = []; } const all: any[] | undefined = m.stAll, out: any[] = a.statuses; if (!all) return;
+  let n = 0; for (const x of all) { x.t = x.end - time; if (x.t > -0.3) out[n++] = x; } if (out.length !== n) out.length = n;
+}
+/** Laufende Aktion eines Fremden; ein neues Objekt je Aktion (`mem.ac`). */
+function runAction(a: Actor, time: number) {
+  const m = a.mem, ac = m.ac; if (!ac) { a.action = null; return; } const t = time - ac.start, total = ac.windup + ac.active + ac.recover; if (t > total + 0.3) { a.action = null; return; }
+  if (m.acOf !== ac) { m.acOf = ac; m.acRun = { ...ac, t: 0, hit: 0, phase: 'windup' }; } const r = m.acRun; r.t = Math.max(0, t); r.phase = t < ac.windup ? 'windup' : t < ac.windup + ac.active ? 'active' : 'recover'; a.action = r;
+}
 /** Leitet laufende Zeiten für den aktuellen Darstellungszeitpunkt ab. */
 export function tickDerived(s: WorldState, dt: number, localId: number) {
   for (const a of s.actors) {
     if (a.dead) a.deadT += dt;
     // Beim Aufrichten ruht die Blutungszeit auf dem Server. Der Fortschritt kommt in Stufen, darum gilt er kurz nach.
     if (a.downed) { const up = a.revive - (a.mem.rv ?? 0); a.mem.rv = a.revive; a.mem.held = up > 0 ? 0.2 : up < 0 ? 0 : (a.mem.held ?? 0) - dt; if (a.mem.held <= 0) a.bleedout = Math.max(0, a.bleedout - dt); }
-    a.statuses = (a.mem.st ?? []).map((x: any) => ({ ...x, t: x.end - s.time })).filter((x: any) => x.t > -0.3);
-    if (a.id !== localId) { const ac = a.mem.ac; if (!ac) a.action = null; else { const t = s.time - ac.start, total = ac.windup + ac.active + ac.recover; a.action = t > total + 0.3 ? null : { ...ac, t: Math.max(0, t), hit: 0, phase: t < ac.windup ? 'windup' : t < ac.windup + ac.active ? 'active' : 'recover' }; } }
+    runStatuses(a, s.time); if (a.id !== localId) runAction(a, s.time);
   }
   for (const z of s.zones) { z.t = Math.max(0, s.time - z.mem.start); if (z.followId) { const f = s.actors.find((a) => a.id === z.followId); if (f) { z.x = f.x; z.z = f.z; } } }
   for (const p of s.pickups) p.t += dt;
