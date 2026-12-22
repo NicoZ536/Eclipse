@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GameSession } from '../../../contracts/app';
 import type { Element } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
-import { Crowd } from '../pool';
+import { actorOf, Crowd } from '../pool';
 import type { FxKit } from '../types';
 
 export const TAU = Math.PI * 2;
@@ -34,7 +34,7 @@ export class Stage {
   /** Wievielter Treffer in diesem Bild (ab 0): Zusätze zeichnet nur der erste, ab dem vierten bleibt es beim Funken */ nth(): number { if (this.hitAt !== this.time) { this.hitAt = this.time; this.hits = 0; } return this.hits++; }
   /** Platz für eine große Entladung: höchstens `max` gleichzeitig je 3-m-Kreis */ room(x: number, z: number, life: number, max = 1) { return this.crowd.take(0, x, z, this.time, life, max); }
   /** Bildtönung, bewusst nur ein Hauch: das Licht macht die Punktlampe */ flash(color: string, strength = 0.06, dur = 0.12) { this.k.ctx.flash(color, Math.min(0.08, strength), Math.min(0.12, dur)); }
-  actor(id: number): Actor | undefined { return id ? this.s?.state.actors.find((a) => a.id === id) : undefined; }
+  actor(id: number): Actor | undefined { return id && this.s ? actorOf(this.s.state.actors, id) : undefined; }
   local(id: number) { return !!this.s && id === this.s.localId; }
   /** Weltpunkt eines Sockels, ohne Figur geschätzt; der Vektor gilt bis zum nächsten Aufruf */
   socket(a: Actor, name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head'): THREE.Vector3 {

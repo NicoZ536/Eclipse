@@ -4,6 +4,7 @@
  * Schichten je Schlag: heller Kern (0,1 s), gezeichneter Körper (Platte, Dorn, Säule, Staubwand), Bruchstücke, Bodenspur.
  */
 import type { Actor, SimEvent } from '../../../contracts/sim';
+import { hasStatus } from '../../figures/status';
 import { TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
 import type { Pal } from '../zonesGl';
@@ -220,7 +221,7 @@ export class BossTrails {
   update(st: Stage, dt: number) {
     const a = st.s?.state.run.bossId ? st.actor(st.s.state.run.bossId) : undefined; if (!a || a.dead || !mine(a.defId)) { this.id = 0; return; } if (a.id !== this.id) { this.id = a.id; this.x = a.x; this.z = a.z; this.run = this.drag = this.beat = 0; this.act = ''; }
     const k = st.k, d = Math.hypot(a.x - this.x, a.z - this.z), jump = d > 3, act = a.action?.id ?? '', ph = a.action?.phase ?? '', dir = d > 0.01 ? Math.atan2(a.x - this.x, a.z - this.z) : a.facing; this.x = a.x; this.z = a.z; if (jump) return; this.beat += dt;
-    if (a.statuses.some((s) => s.id === 'invisible')) { this.act = act; this.phase = ph; return; }
+    if (hasStatus(a, 'invisible')) { this.act = act; this.phase = ph; return; }
     if (a.defId === 'hollow_stag') this.stag(st, k, a, d, dir, act, ph); else if (a.defId === 'fallen_guardian') this.guard(st, k, a, d, dir, act, ph); else this.oracle(st, k, a, d, dir, act, ph, dt);
     this.act = act; this.phase = ph;
   }

@@ -62,6 +62,7 @@ export function createProjectiles(kit: FxKit): FxModule {
       for (let s = 0; s < 2; s++) { const o = (base + i * 2 + s) * 12; T[o] = x; T[o + 1] = y; T[o + 2] = z; T[o + 3] = s ? 1 : -1; T[o + 4] = tx; T[o + 5] = ty; T[o + 6] = tz; T[o + 7] = wid; T[o + 8] = code; T[o + 9] = full; T[o + 10] = v.seed; T[o + 11] = k; }
     }
   }
+  /** Stellvertreter für den Bodenschatten eines noch fernen Sterns */ const dummy = { dir: 0, seed: 0, l: LOB.meteor, age: 0, foe: false } as Vis;
   const lobs: Lob[] = [], stars = new Map<number, Lob>(); let lobId = -1;
   const make = (l: Look, dir: number, seed: number, foe: boolean, scale: number): Vis => { const v = free.pop() ?? ({ pts: new Float32Array(N * 3) } as Vis); v.id = lobId--; v.l = l; v.n = 0; v.dir = dir; v.age = 0; v.out = -1; v.seed = seed; v.foe = foe; v.emit = 0; v.scale = scale; live.set(v.id, v); return v; };
   /** Körper in der Luft: Modell, Schweif, Bodenschatten (k = 0 oben … 1 Aufprall), Staub oder Flammen im Flug */
@@ -103,7 +104,7 @@ export function createProjectiles(kit: FxKit): FxModule {
       // Sterne: der Bodenschatten wächst über die ganze Ankündigung, der Brocken stürzt am Ende schräg von links oben herein
       if (s) for (const z of s.state.zones) {
         if (!isMeteor(z.look) || z.t >= z.arm || z.shape.k !== 'circle') continue; const left = z.arm - z.t, k = 1 - Math.min(1, left / FALL), g0 = ctx.heightAt(z.x, z.z); let q = stars.get(z.id);
-        if (left > FALL) { const dummy = { dir: 0, seed: (z.id * 0.618) % 1, l: LOB.meteor, age: 0, foe: false } as Vis; head(dummy, HEAD.blot, z.x, g0 + 0.06, z.z, z.shape.r * 0.42 * (z.t / z.arm + 0.2), 0.5 * Math.min(1, z.t * 4)); continue; }
+        if (left > FALL) { dummy.seed = (z.id * 0.618) % 1; head(dummy, HEAD.blot, z.x, g0 + 0.06, z.z, z.shape.r * 0.42 * (z.t / z.arm + 0.2), 0.5 * Math.min(1, z.t * 4)); continue; }
         if (!q) stars.set(z.id, (q = { v: make(LOB.meteor, z.id, (z.id * 0.618) % 1, z.team === 'foes', 0.62 + z.shape.r * 0.2), x: z.x, z: z.z, x2: 0, z2: 0, t: 0, dur: 0, seen: 0, from: 0, arc: 0, blot: 0 })); q.seen = tick; const off = (1 - k) * HIGH; q.v.x = z.x + off * FROM[0]; q.v.z = z.z + off * FROM[1]; q.v.y = g0 + 0.3 + off; air(q.v, z.x, z.z, k, z.shape.r * 0.42, dt);
       }
       if (stars.size) for (const [id, q] of stars) if (q.seen !== tick) stars.delete(id);

@@ -1,6 +1,7 @@
 import type { StatusId } from '../../../contracts/ids';
 import type { GameSession } from '../../../contracts/app';
 import type { Actor } from '../../../contracts/sim';
+import { hasStatus } from '../../figures/status';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR } from '../types';
 import { chips, dust, motes, scatter, ward } from './elements';
@@ -29,7 +30,7 @@ const bloodDrops = (k: Stage['k'], a: Actor, y: number, n: number) => k.debris({
 /** Wurzeln: Ranken stehen rund um die Füße, solange der Halt dauert */
 function roots(st: Stage, a: Actor, dur: number) { const k = st.k, s = a.scale; k.decal({ sprite: SPR.cracks, x: a.x, z: a.z, r: 1.15 * s, color: '#8aa05a', life: Math.min(4, dur + 0.4), from: 1 }); k.rise({ shape: 'claw', n: 5, x: a.x, z: a.z, r: 0.62 * s, rim: true, even: true, turn: a.facing + 0.6, lean: [-0.3, -0.12], time: 0.12, life: Math.min(6, dur / 0.8), size: [0.8 * s, 1.25 * s], width: 0.11, color: '#8fae58', lo: '#2c3d16' }); dust(k, a.x, a.z, 0.5 * s, 5, 0.5); }
 /** Unsichtbare Gegner dürfen sich durch keinen Effekt verraten */
-export const hidden = (a: Actor) => a.team === 'foes' && a.statuses.some((q) => q.id === 'invisible');
+export const hidden = (a: Actor) => a.team === 'foes' && hasStatus(a, 'invisible');
 /** Verlangsamt: bleierne Striche sinken am Körper herab */
 const weigh = (k: Stage['k'], a: Actor, n: number) => k.emit({ keep: n < 3, sprite: SPR.streak, n, x: a.x, y: chest(a) * 1.25, z: a.z, r: 0.5 * a.scale, rim: true, up: [-1.9 * a.scale, -1.2 * a.scale], life: [0.45, 0.65], size: [0.3 * a.scale, 0.5 * a.scale], stretch: 1, color: '#a9a3d6', color2: '#3a3560', hdr: 1.3 });
 export function onStatus(st: Stage, a: Actor, id: StatusId, on: boolean) {
@@ -86,7 +87,7 @@ export function createStatusAura(st: Stage) {
     if (top === 'stun') { for (let i = 0; i < 3; i++) { const g = t * 5 + (i / 3) * TAU; put(SPR.star, x + Math.sin(g) * 0.42 * s, y + Math.cos(g * 0.5) * 0.03, z + Math.cos(g) * 0.42 * s, (0.36 + 0.08 * Math.cos(g + 0.8)) * s, TINT.gold, 1.8, t * 2 + i); } return; }
     if (top === 'mark') { put(SPR.splat, x, y + 0.2 + bob, z, 0.75 * s, TINT.ink, 1, 0, 0.7); put(SPR.rune, x, y + 0.2 + bob, z, 0.8 * s, '#d070ff', 1.9, t * 0.8); return; }
     if (top === 'silence') { put(SPR.ring, x, y + bob, z, 0.55 * s, TINT.eclipse, 1.5); put(SPR.streak, x, y + bob, z, 0.55 * s, TINT.eclipse, 1.6, 0.8); return; }
-    if (top === 'slow') { for (let i = 0; i < 2; i++) { const d = ((t * 0.9 + i * 0.5) % 1) * 0.3; for (const q of [-1, 1]) { put(SPR.streak, x + q * 0.1 * s, y + 0.27 - d, z - q * 0.1 * s, 0.36 * s, '#dfe6f4', 1.3, -q * 0.75); } } return; } // Winkel sinken: schwere Füße
+    if (top === 'slow') { for (let i = 0; i < 2; i++) { const d = ((t * 0.9 + i * 0.5) % 1) * 0.3; for (let q = -1; q < 2; q += 2) { put(SPR.streak, x + q * 0.1 * s, y + 0.27 - d, z - q * 0.1 * s, 0.36 * s, '#dfe6f4', 1.3, -q * 0.75); } } return; } // Winkel sinken: schwere Füße
     if (top === 'chill') { for (let i = 0; i < 3; i++) put(SPR.streak, x, y + 0.12 + bob, z, 0.56 * s, '#bfeaff', 1.6, t * 0.5 + (i * Math.PI) / 3); return; } // Schneestern
     if (top === 'wet') { for (let i = 0; i < 2; i++) { const d = (t * 0.8 + i * 0.5) % 1; put(SPR.flame, x + (i - 0.5) * 0.3 * s, y + 0.3 - d * 0.34, z - (i - 0.5) * 0.3 * s, 0.34 * s * Math.min(1, d * 5), '#6fc4e8', 1.2); } return; } // Tropfen
     if (top === 'curse') { put(SPR.splat, x, y + 0.12 + bob, z, 0.62 * s, TINT.ink, 1, 0, 0.85); put(SPR.flame, x, y + 0.16 + bob, z, (0.5 + 0.05 * Math.sin(t * 9)) * s, '#b45cff', 1.7); return; } // dunkle Flamme
@@ -106,4 +107,4 @@ export function createStatusAura(st: Stage) {
     },
   };
 }
-const bound = (a: Actor | undefined) => !!a?.statuses.some((q) => q.id === 'soulbind');
+const bound = (a: Actor | undefined) => !!a && hasStatus(a, 'soulbind');

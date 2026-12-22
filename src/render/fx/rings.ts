@@ -13,8 +13,9 @@ export const MATE_COLORS = ['#44e6cf', '#9dbdf0', '#cda4f4'] as const;
 type Seats = readonly Pick<LobbyPlayer, 'classId' | 'local' | 'slot'>[];
 /** Fester Platz im Raum (jede Klasse gibt es dort einmal); ohne Angabe die Akteur-ID. In der Zuflucht nimmt ein Rückkehrer den freien Platz ein, seine ID aber ist die höchste. */
 const rank = (a: Actor, seats: Seats) => { for (const p of seats) if (!p.local && p.classId === a.defId) return p.slot ?? 100 + a.id; return 100 + a.id; };
+const NO_SEATS: Seats = [];
 /** Stelle eines Mitspielers unter allen außer dem eigenen Helden, wie in readParty() der Anzeige */
-export function mateIndex(actors: readonly Actor[], own: number, mate: Actor, seats: Seats = []): number { const r = rank(mate, seats); let n = 0; for (const a of actors) if (a.kind === 'player' && a.id !== own && a !== mate && rank(a, seats) < r) n++; return n; }
+export function mateIndex(actors: readonly Actor[], own: number, mate: Actor, seats: Seats = NO_SEATS): number { const r = rank(mate, seats); let n = 0; for (const a of actors) if (a.kind === 'player' && a.id !== own && a !== mate && rank(a, seats) < r) n++; return n; }
 const MATES = MATE_COLORS.map((c) => new THREE.Color(c));
 const MAX = 64, GOLD = new THREE.Color('#ffd58a'), TEAL = new THREE.Color('#44e6cf'), RED = new THREE.Color('#ff2f14'), VIOLET = new THREE.Color('#b04bff');
 const SEGS = 20;

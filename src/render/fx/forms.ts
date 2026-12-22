@@ -28,7 +28,7 @@ export class Forms {
     const H = this.heroes, D = this.danger; let n = 0; for (const a of actors) if (a.kind === 'player' && !a.dead && n < 8) { H[n * 2] = a.x; H[n * 2 + 1] = a.z; n++; } this.seen = n; for (const a of actors) if (a.kind !== 'player' && !a.boss && !a.dead && n < 24) { H[n * 2] = a.x; H[n * 2 + 1] = a.z; n++; } this.all = n;
     this.nd = 0; if (zones) for (const z of zones) { if (z.team !== 'foes' || z.t >= z.arm || this.nd >= 48) continue; const o = this.nd++ * 6, s = z.shape, c = s.k === 'rect' ? (s.offset ?? 0) + s.l / 2 : s.k === 'circle' ? s.offset ?? 0 : 0; D[o] = z.x + Math.sin(z.rot) * c; D[o + 1] = z.z + Math.cos(z.rot) * c; D[o + 2] = Math.sin(z.rot); D[o + 3] = Math.cos(z.rot); D[o + 4] = s.k === 'rect' ? s.w / 2 : s.r; D[o + 5] = s.k === 'rect' ? s.l / 2 : 0; }
   }
-  private room(x: number, z: number, mist: boolean) { const H = this.heroes; let d = 9; for (let i = 0, n = mist ? this.all : this.seen; i < n; i++) d = Math.min(d, Math.hypot(x - H[i * 2]!, z - H[i * 2 + 1]!)); return Math.min(1, Math.max(0, (d - 1.5) / 1.4)); }
+  private room(x: number, z: number, mist: boolean) { const H = this.heroes; let d2 = 81; for (let i = 0, n = mist ? this.all : this.seen; i < n; i++) { const dx = x - H[i * 2]!, dz = z - H[i * 2 + 1]!, q = dx * dx + dz * dz; if (q < d2) d2 = q; } return d2 >= 8.41 ? 1 : Math.max(0, (Math.sqrt(d2) - 1.5) / 1.4); }
   /** Steht hier ein Held oder gewöhnlicher Gegner? */
   crowded(x: number, z: number, r: number) { const H = this.heroes; for (let i = 0; i < this.all; i++) { const dx = x - H[i * 2]!, dz = z - H[i * 2 + 1]!; if (dx * dx + dz * dz < r * r) return true; } return false; }
   /** Lädt hier eine Gefahrenfläche? Dann bleibt alles am Boden, die Warnung ist wichtiger */

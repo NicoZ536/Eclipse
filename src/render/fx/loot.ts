@@ -4,6 +4,7 @@ import { RARITIES, RARITY_COLOR, type Rarity } from '../../contracts/ids';
 import type { Pickup } from '../../contracts/sim';
 import { lerp } from '../../core/math';
 import { drawMaterial, InstMesh, PULL_GLSL, SolidBatch, unitQuad, zoneUniforms } from './zonesGl';
+import { actorOf } from './pool';
 import { itemModel, LOOT, lootGeometries, resourceModel, type LootModel } from './lootModels';
 import { TINT } from './palette';
 import { SPR, type FxKit, type FxModule } from './types';
@@ -74,7 +75,7 @@ export function createLoot(kit: FxKit): FxModule {
         if (v.seen !== tick && v.pull < 0) { // ohne Ereignis verschwunden: zum nächsten Helden, sonst einfach weg
           let best = 0, bd = 3.5; if (s) for (const a of s.state.actors) if (a.kind === 'player') { const d = Math.hypot(a.x - v.x, a.z - v.z); if (d < bd) { bd = d; best = a.id; } } if (!best) { live.delete(v.id); continue; } v.pull = 0; v.hero = best; v.sx = v.x; v.sy = v.y; v.sz = v.z; }
         if (v.pull >= 0) {
-          v.pull += dt; const a = s?.state.actors.find((q) => q.id === v.hero); if (v.pull >= PULL || !a || !s) { if (a) kit.emit({ sprite: SPR.streak, n: 5 + Math.max(0, v.l.rank) * 3, x: a.x, y: a.y + 1.1, z: a.z, r: 0.2, speed: [0.6, 2], up: [0.5, 2.4], gravity: 3, life: [0.25, 0.5], size: [0.06, 0.13], color: '#ffffff', color2: v.l.color, hdr: 1.8, stretch: 2 }); live.delete(v.id); continue; }
+          v.pull += dt; const a = s ? actorOf(s.state.actors, v.hero) : undefined; if (v.pull >= PULL || !a || !s) { if (a) kit.emit({ sprite: SPR.streak, n: 5 + Math.max(0, v.l.rank) * 3, x: a.x, y: a.y + 1.1, z: a.z, r: 0.2, speed: [0.6, 2], up: [0.5, 2.4], gravity: 3, life: [0.25, 0.5], size: [0.06, 0.13], color: '#ffffff', color2: v.l.color, hdr: 1.8, stretch: 2 }); live.delete(v.id); continue; }
           const k = (v.pull / PULL) ** 2; v.x = lerp(v.sx, lerp(a.px, a.x, s.alpha), k); v.z = lerp(v.sz, lerp(a.pz, a.z, s.alpha), k); v.y = lerp(v.sy, a.y + 1.15, k) + Math.sin(k * Math.PI) * 0.5;
         }
         draw(v, dt);

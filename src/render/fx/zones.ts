@@ -11,11 +11,12 @@ import { zoneLook, type ZoneLook } from './zonesLooks';
 import { briarGeometry, ZONE_SOLID, zoneGeometries } from './zonesModels';
 import { DOME_FRAG, DOME_VERT, domeGeometry, FORM, hullGeometry, UPRIGHT, UPRIGHT_FRAG, UPRIGHT_VERT } from './zonesUpright';
 import { BRIAR, BRIAR_CAP, briarEach, drawZoneForm, tideEnds } from './zonesForms';
+import { actorOf } from './pool';
 import { reportDanger } from './telegraphs';
 import { SPR, type FxKit, type FxModule } from './types';
 
 /** Ein aufgestellter Teil: Ort relativ zur Zone, Größe, Zufall */
-interface Bit { x: number; z: number; s: number; k: number; rot: number; tilt: number; up: boolean; kind: number }
+interface Bit { x: number; z: number; s: number; k: number; rot: number; tilt: number; up: boolean; kind: number; /** Abstand zur Mitte als Anteil der Reichweite */ far: number }
 interface Vis {
   id: number; look: ZoneLook; shape: Shape; x: number; y: number; z: number; rot: number; foe: boolean; owner: number; seed: number; bits: Bit[];
   /** Zeit seit dem Scharfwerden */ age: number; /** Einschlag statt Dauerfläche */ burst: boolean; /** Ausklang: Zeit seit dem Ende, -1 = lebt */ out: number; /** Restzeit laut Simulation */ left: number; progress: number; seen: number; /** Abschwächung in einer größeren Kuppel 0..1, weich nachgeführt; -1 = noch nie gezeichnet */ over: number; emit: number; area: number; reach: number;
@@ -44,10 +45,10 @@ export function createZones(kit: FxKit): FxModule {
   const upright = (kind: number, x: number, y: number, z: number, w: number, h: number, seed: number, a: number, pal: number, phase = 0, lean = 0, hdr = 1) => { const o = ups.push(); if (o < 0) return; U[o] = x; U[o + 1] = y; U[o + 2] = z; U[o + 3] = kind; U[o + 4] = w; U[o + 5] = h; U[o + 6] = seed; U[o + 7] = a; U[o + 8] = pal; U[o + 9] = phase; U[o + 10] = lean; U[o + 11] = hdr; };
   let actors: readonly Actor[] | null = null;
   function plan(v: Vis) {
-    const l = v.look, add = (n: number, up: boolean, rim: boolean) => { for (let i = 0; i < n; i++) { const { x, z } = inShape(v.shape, frac(i * 0.618 + v.seed), rnd(i + v.seed * 9, 1.7), rim), k = rnd(i, v.seed + 3); v.bits.push({ x, z, s: 0.55 + 0.8 * rnd(i + 5, v.seed), k, rot: k * 6.283, tilt: (rnd(i + 2, v.seed + 7) - 0.5) * 0.6, up, kind: i }); } };
+    const l = v.look, add = (n: number, up: boolean, rim: boolean) => { for (let i = 0; i < n; i++) { const { x, z } = inShape(v.shape, frac(i * 0.618 + v.seed), rnd(i + v.seed * 9, 1.7), rim), k = rnd(i, v.seed + 3); v.bits.push({ x, z, s: 0.55 + 0.8 * rnd(i + 5, v.seed), k, rot: k * 6.283, tilt: (rnd(i + 2, v.seed + 7) - 0.5) * 0.6, up, kind: i, far: Math.hypot(x, z) / Math.max(0.5, v.reach) }); } };
     const ring = l.ground === 'fire' && !v.foe && v.shape.k !== 'rect'; // eigenes Feuer brennt nur am Rand
     if (l.up) { const n = ring ? Math.max(5, Math.round(v.reach * 4.4 * dense)) : Math.min(v.burst ? 14 : 20, Math.max(3, Math.round(v.area * (l.upN ?? 1) * (l.ground === 'fire' ? 0.6 : 1) * dense))); add(n, true, ring || !!l.upRim); }
-    if (l.solid === 'jaw') v.bits.push({ x: 0, z: 0, s: 1.15, k: 0, rot: 0, tilt: 0, up: false, kind: 0 }); else if (l.solid) add(Math.min(22, Math.max(3, Math.round(v.area * (l.solidN ?? 1) * (0.6 + 0.4 * dense)))), false, l.solid === 'ice');
+    if (l.solid === 'jaw') v.bits.push({ x: 0, z: 0, s: 1.15, k: 0, rot: 0, tilt: 0, up: false, kind: 0, far: 0 }); else if (l.solid) add(Math.min(22, Math.max(3, Math.round(v.area * (l.solidN ?? 1) * (0.6 + 0.4 * dense)))), false, l.solid === 'ice');
   }
   function begin(z: Zone): Vis {
     const look = zoneLook(z), burst = z.life <= SNAP && z.progress === undefined, v: Vis = { id: z.id, look, shape: z.shape, x: z.x, y: ctx.heightAt(z.x, z.z), z: z.z, rot: z.rot, foe: z.team === 'foes', owner: z.ownerId, seed: frac(z.id * 0.7548) * 7, bits: [], age: Math.max(0, z.t - z.arm), burst, out: -1, left: 1, progress: z.progress ?? -1, seen: tick, over: -1, emit: 0, area: areaOf(z.shape), reach: areaReach(z.shape) };
@@ -86,7 +87,7 @@ export function createZones(kit: FxKit): FxModule {
     const o = l.quiet && v.burst ? -1 : ground.push(); if (o >= 0) { G[o] = v.x; G[o + 1] = v.y + 0.04; G[o + 2] = v.z; G[o + 3] = v.rot; writeShape(G, o + 4, v.shape); G[o + 8] = env; G[o + 9] = v.burst ? Math.min(1, v.age / BURST) : -1; G[o + 10] = v.foe && l.ground !== 'seal' ? 1 : 0; G[o + 11] = Math.max(0, v.progress); G[o + 12] = GROUND_STYLE[l.ground]; G[o + 13] = pal; G[o + 14] = v.seed; G[o + 15] = v.age; }
     bodies(v, env, pal, sn, cs);
     for (const b of v.bits) {
-      const x = v.x + cs * b.x + sn * b.z, z = v.z - sn * b.x + cs * b.z, far = Math.hypot(b.x, b.z) / Math.max(0.5, v.reach), grow = outBack((v.age - far * 0.16) / 0.26);
+      const x = v.x + cs * b.x + sn * b.z, z = v.z - sn * b.x + cs * b.z, far = b.far, grow = outBack((v.age - far * 0.16) / 0.26);
       if (b.up) {
         const small = l.ground === 'fire' ? Math.min(1, 0.35 + v.reach * 0.24) : 1, w = (l.upSize?.[0] ?? 0.7) * small, h = (l.upSize?.[1] ?? 1) * small; if (l.up === 'curl') { const ph = frac(time.value * 0.22 + b.k), a = Math.min(1, ph * 5) * env; upright(UPRIGHT.curl, x + Math.sin(b.rot) * ph * 0.5, v.y - 0.35 + ph * 0.75, z + Math.cos(b.rot) * ph * 0.5, w * b.s * (0.6 + ph * 0.7), h * b.s * (0.6 + ph * 0.7), b.k, a * 0.92, pal, ph); }
         else { const k = v.burst ? Math.min(1, v.age * 9) * Math.max(0, 1 - v.age / BURST) * 1.5 : grow * (0.25 + 0.75 * env) * (env <= 0 ? 0 : 1), bob = l.up === 'wisp' ? 0.25 + 0.2 * Math.sin(time.value * 1.6 + b.rot) : 0; if (k > 0.02) upright(UPRIGHT[l.up!], x, v.y + bob, z, w * b.s * (0.5 + 0.5 * k), h * b.s * k * (1.12 - 0.4 * far), b.k, Math.min(1, env * 2.2), pal, 0, b.tilt * 0.25, v.burst ? 1.2 : 1); }
@@ -110,7 +111,7 @@ export function createZones(kit: FxKit): FxModule {
       time.value = (time.value + dt) % 3600; tick++; ground.begin(); ups.begin(); domes.begin(); solids.begin(); briars.begin(); solids.limit = solids.cap - 48; /* Reserve für die Körper der Rezepte */ let fields = 0; for (const v of live.values()) if (v.look.form === 'briar') fields++; BRIAR.each = briarEach(fields); actors = s?.state.actors ?? null;
       if (s) for (const z of s.state.zones) {
         if (z.t < z.arm) continue; if (z.team === 'foes' && z.progress === undefined) reportDanger(kit, z.x, z.z, z.rot, z.shape); let v = live.get(z.id); if (!v) live.set(z.id, (v = begin(z)));
-        v.seen = tick; v.shape = z.shape; const m = motion.at(z, s.state.tick, s.alpha); v.rot = m.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? s.state.actors.find((a) => a.id === z.followId) : undefined;
+        v.seen = tick; v.shape = z.shape; const m = motion.at(z, s.state.tick, s.alpha); v.rot = m.rot; if (z.progress !== undefined) v.progress = z.progress; const f = z.followId ? actorOf(s.state.actors, z.followId) : undefined;
         const nx = f ? lerp(f.px, f.x, s.alpha) : m.x, nz = f ? lerp(f.pz, f.z, s.alpha) : m.z; if (f || nx !== v.x || nz !== v.z) v.y = ctx.heightAt(nx, nz); /* wandernde Flächen folgen dem Gelände, sonst versinken sie */ v.x = nx; v.z = nz;
       }
       // Finsternis zuunterst, dann Dauerflächen, Einschläge zuletzt (liegen oben)

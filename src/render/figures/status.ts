@@ -30,6 +30,11 @@ const FS: Record<OverlayKind, string> = {
 };
 function overlayMaterial(k: OverlayKind, color: string) { return new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color(color) }, uInk: engraveUniforms.uInk }, vertexShader: VS, fragmentShader: `uniform float uT, uA; uniform vec3 uC, uInk; varying vec2 vUv; varying vec3 vN, vV, vP; ${NOISE} void main(){ ${FS[k]} \n#include <colorspace_fragment>\n }`, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); }
 
+/** Stoffe gestorbener Figuren warten hier auf die nächste brennende: Ein neuer kostete beim ersten Zeichnen den vollen Programmschlüssel, mitten im Kampf */
+const idle = new Map<OverlayKind, THREE.ShaderMaterial[]>(); const IDLE_MAX = 16;
+const borrow = (k: OverlayKind, color: string) => { const m = idle.get(k)?.pop(); if (!m) return overlayMaterial(k, color); (m.uniforms.uC!.value as THREE.Color).copy(lin(color)); m.uniforms.uA!.value = 0; return m; };
+const giveBack = (k: OverlayKind, m: THREE.ShaderMaterial) => { let l = idle.get(k); if (!l) idle.set(k, (l = [])); if (l.length < IDLE_MAX) l.push(m); else m.dispose(); };
+
 /** Schleierfarbe je Zustand (Anteil 0..1); spätere gewinnen */
 const WASH: Partial<Record<StatusId, [string, number]>> = { bleed: ['#7a3040', 0.28], weaken: ['#4a3a66', 0.35], curse: ['#5a2a80', 0.35], chill: ['#7fc4f0', 0.35], wet: ['#3b6c92', 0.35], burn: ['#ff7430', 0.28], poison: ['#6fc93a', 0.35], shock: ['#b9c4ff', 0.3], enrage: ['#ff8a2a', 0.3], stun: ['#d8c890', 0.12] };
 /** Umrissfarbe je Zustand und Breitenfaktor */
@@ -45,7 +50,7 @@ export class StatusVisuals {
   private armWash?: [string, number]; private armRim?: [string, number];
   constructor(private f: RiggedFigure) { this.base = f.model.rim ? new THREE.Color(f.model.rim) : null; }
   private overlay(k: OverlayKind, on: number, color: string, dt: number, t: number) {
-    let o = this.overlays.get(k); if (!o) { if (!on) return; const m = new THREE.Mesh(overlayGeometry(k), overlayMaterial(k, color)), M = this.f.model, r = M.rig.kind === 'quad' ? M.height * 0.6 : Math.max(0.42, M.height * 0.27); m.renderOrder = 3;
+    let o = this.overlays.get(k); if (!o) { if (!on) return; const m = new THREE.Mesh(overlayGeometry(k), borrow(k, color)), M = this.f.model, r = M.rig.kind === 'quad' ? M.height * 0.6 : Math.max(0.42, M.height * 0.27); m.renderOrder = 3;
       if (k === 'shield') { m.position.y = M.height * 0.5; m.scale.set(r * 1.45, M.height * 0.57, r * 1.45); } else if (k === 'flame') m.scale.set(r * 0.95, M.height * 0.95, r * 0.95); else m.scale.set(r * 1.05, M.height * 0.5, r * 1.05); this.f.root.add(m); o = { m, a: 0 }; this.overlays.set(k, o); }
     o.a = damp(o.a, on, 9, dt); const mat = o.m.material as THREE.ShaderMaterial; o.m.visible = o.a > 0.02; mat.uniforms.uA!.value = o.a; mat.uniforms.uT!.value = t; if (on) (mat.uniforms.uC!.value as THREE.Color).copy(lin(color));
   }
@@ -61,5 +66,5 @@ export class StatusVisuals {
     const wide = rim ? rim[1] : el ? 1.9 + 0.3 * Math.sin(t * 3.2) : this.base ? 1.05 : 1, now = damp(u.uLineW.value, wide, 10, dt); u.uLineW.value = Math.abs(now - wide) < GONE ? wide : now;
     const alive = a.dead || gone ? 0 : 1; this.overlay('flame', burn * alive, '#ff6a1c', dt, t); this.overlay('shield', a.shield > 0 && !this.f.model.armour ? alive * 0.9 : 0, '#6fb4ff', dt, t); this.overlay('ice', ice * alive, '#a8e4ff', dt, t);
   }
-  dispose() { for (const o of this.overlays.values()) (o.m.material as THREE.Material).dispose(); this.overlays.clear(); }
+  dispose() { for (const [k, o] of this.overlays) giveBack(k, o.m.material as THREE.ShaderMaterial); this.overlays.clear(); }
 }

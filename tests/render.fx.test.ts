@@ -75,6 +75,17 @@ describe('Ringpuffer der Effekte', () => {
       p.flush(now); for (const o of live.keys()) expect(o / 4).toBeLessThan(p.count); for (const o of fresh) expect(buf.updateRanges.some((r) => o >= r.start && o + 4 <= r.start + r.count), `Bild ${i}`).toBe(true); }
   });
 });
+describe('Aufrücken im Ringpuffer', () => {
+  it('nimmt im Dauerkampf Abgelaufenes heraus: Laufendes bleibt vollzählig, in alter Reihenfolge und angemeldet', () => {
+    const p = new FxPool(new THREE.Scene(), new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial(), 3000, 4, ['a0'], 1, 4), buf = (p as unknown as { buf: THREE.InstancedInterleavedBuffer }).buf, gpu = new Float32Array(p.data.length); let now = 1, id = 0, seed = 11, most = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, live = new Map<number, number>();
+    for (let i = 0; i < 1800; i++) {
+      now += 1 / 30; for (let n = Math.floor(rnd() * 20); n > 0; n--) { const until = now + (rnd() < 0.03 ? 6 : 0.3 + rnd() * 0.4), o = p.next(until); p.data[o] = ++id; live.set(id, until); } p.flush(now);
+      for (const r of buf.updateRanges) gpu.set(p.data.subarray(r.start, r.start + r.count), r.start); buf.clearUpdateRanges(); for (const [k, t] of live) if (Math.fround(t) <= now) live.delete(k);
+      const drawn = Array.from({ length: p.count - 4 }, (_, k) => gpu[(k + 4) * 4]!), at = new Map(drawn.map((v, k) => [v, k])); for (const k of live.keys()) expect(at.has(k), `Bild ${i}`).toBe(true); expect(drawn.length - at.size, 'nichts doppelt').toBe(0); if (i > 300) most = Math.max(most, p.count - live.size);
+    }
+    expect(most, 'höchstens so viele tote Plätze werden mitgezeichnet').toBeLessThan(700);
+  });
+});
 describe('Voller Ringpuffer', () => {
   const pool = (cap: number) => new FxPool(new THREE.Scene(), new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial(), cap, 4, ['a0'], 1, 0);
   it('nimmt erst jede Lücke und ersetzt dann den ältesten Eintrag', () => {
