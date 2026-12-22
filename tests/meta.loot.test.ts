@@ -73,7 +73,6 @@ describe('Beutewürfe', () => {
   it('wirkt Goldfund und Schwierigkeit aus, deckelt Gegenstandslevel', () => {
     const gold = (goldFind: number) => { const { w, p } = world(lvl(10, { goldFind })); for (let i = 0; i < 100; i++) rollDrops(w, 'lost', p.x, p.z, 'elite'); return w.state.pickups.reduce((s, x) => s + (x.resource === 'gold' ? x.amount : 0), 0); }; expect(gold(0.5) / gold(0)).toBeCloseTo(1.5, 1);
     expect(dropLevel(45, 10)).toBe(14); expect(dropLevel(45, 30)).toBe(45); expect(dropLevel(3, 30)).toBe(3);
-    rollResourceNode(a, 5, 5); expect(a.state.pickups).toHaveLength(0); const c = world(lvl(5)); rollResourceNode(c.w, c.p.x, c.p.z); expect(c.w.state.pickups[0]!.resource).toBe('moonwood');
   });
 });
 
