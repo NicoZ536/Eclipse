@@ -65,7 +65,7 @@ class Renderer implements RenderApi {
   }
   resize() {
     const w = innerWidth, h = innerHeight, p = pixelScale(w, h, devicePixelRatio, this.q, this.gov.scale), r = p.ratio, canvas = this.post ? p.base : r; this.gov.min = p.min;
-    if (this.gl.getPixelRatio() !== canvas) this.gl.setPixelRatio(canvas); this.gl.setSize(w, h, false); this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r;
+    if (this.gl.getPixelRatio() !== canvas) this.gl.setPixelRatio(canvas); this.gl.setSize(w, h, false); this.rig.touch = matchMedia('(pointer: coarse)').matches; this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r;
     engraveUniforms.uResolution.value.set(w * r, h * r); engraveUniforms.uLinePx.value = Math.max(4.4, 4.6 * r); engraveUniforms.uOutlinePx.value = Math.max(1.1, 1.25 * r);
   }
 

@@ -6,6 +6,10 @@ import type { Zone } from '../src/contracts/sim';
 import { hasShotLook } from '../src/render/fx/projectiles';
 import { hasZoneLook } from '../src/render/fx/zonesLooks';
 import { Steps } from '../src/render/fx/recipes/steps';
+import * as THREE from 'three';
+import { FxPool } from '../src/render/fx/pool';
+import { MATE_COLORS, mateIndex } from '../src/render/fx/rings';
+import { ALLY_COLORS } from '../src/ui/core/party';
 import { ZoneMotion } from '../src/render/fx/zoneMotion';
 import { hasRecipe, shapeOf } from '../src/render/fx/recipes/named';
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = `${d}/${f}`; return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : []; });
@@ -51,4 +55,21 @@ describe('Schritte aus der Strecke', () => {
   it('ein Schritt je 2,1 m, im Stand keiner', () => { const t = setup(); for (let i = 0; i < 30; i++) t.frame(0); expect(t.hits).toBe(0); for (let i = 0; i < 105; i++) t.frame(0.1); expect(t.hits).toBeGreaterThanOrEqual(5); expect(t.hits).toBeLessThanOrEqual(6); });
   it('Sprünge, Aktionen, Höhe, Tote, Ferne und Unsichtbare zählen nicht', () => { const jump = setup(); for (let i = 0; i < 5; i++) { jump.frame(3); jump.frame(-3); } expect(jump.hits).toBe(0); for (const o of [{ action: {} }, { y: 1 }, { dead: true }, { x: 60 }]) { const t = setup(1, o); for (let i = 0; i < 60; i++) t.frame(0.1); expect(t.hits).toBe(0); } const h = setup(); for (let i = 0; i < 60; i++) h.frame(0.1, true); expect(h.hits).toBe(0); });
   it('höchstens drei Schritte je Bild', () => { const t = setup(20); for (let i = 0; i < 60; i++) t.frame(0.1); expect(t.hits).toBeGreaterThanOrEqual(6); expect(t.most).toBe(3); });
+});
+
+describe('Ringpuffer der Effekte', () => {
+  const pool = (cap = 40, held = 0) => new FxPool(new THREE.Scene(), new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial(), cap, 4, ['a0'], 1, held);
+  it('zeichnet im Dauerkampf nur, was noch läuft, statt den ganzen Vorrat', () => {
+    const p = pool(200); let now = 1, most = 0; for (let i = 0; i < 600; i++) { now += 1 / 30; p.next(now + 0.3); p.flush(now); if (i > 60) most = Math.max(most, p.count); } expect(most).toBeLessThan(40); for (let i = 0; i < 20; i++) p.flush((now += 0.1)); expect(p.count).toBe(0);
+  });
+  it('überschreibt nichts Laufendes, solange Platz ist, und meldet jeden neuen Eintrag zum Hochladen an', () => {
+    const p = pool(64, 2), live = new Map<number, number>(); let now = 1, seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, buf = (p as unknown as { buf: THREE.InstancedInterleavedBuffer }).buf;
+    for (let i = 0; i < 3000; i++) { now += 1 / 30; buf.clearUpdateRanges(); const fresh: number[] = []; for (const [o, t] of live) if (t <= now) live.delete(o); for (let n = Math.floor(rnd() * 3); n > 0; n--) { const until = now + 0.1 + rnd() * 0.8, o = p.next(until); expect(live.has(o), `Bild ${i}`).toBe(false); expect(o / 4).toBeGreaterThanOrEqual(2); live.set(o, until); fresh.push(o); }
+      p.flush(now); for (const o of live.keys()) expect(o / 4).toBeLessThan(p.count); for (const o of fresh) expect(buf.updateRanges.some((r) => o >= r.start && o + 4 <= r.start + r.count), `Bild ${i}`).toBe(true); }
+  });
+});
+describe('Platzfarben', () => {
+  it('Bodenringe tragen dieselben Farben wie die Gruppenanzeige, der eigene Held zählt nicht mit', () => {
+    expect([...MATE_COLORS]).toEqual([...ALLY_COLORS]); const l = [4, 9, 2, 7].map((id) => ({ id, kind: 'player' })).concat([{ id: 1, kind: 'enemy' }]) as never; expect([2, 7, 9].map((id) => mateIndex(l, 4, id))).toEqual([0, 1, 2]); expect(mateIndex(l, 2, 4)).toBe(0);
+  });
 });

@@ -27,6 +27,8 @@ export class SightWindows {
     for (const [s, h] of PROBES) { this.o.set(w.x - (dz / l) * s * w.r, w.y + h * w.h, w.z + (dx / l) * s * w.r); if (occ.blocked(this.o, this.d.copy(cam.position).sub(this.o).normalize())) { n++; wide = Math.max(wide, occ.hitR); } }
     if (n) w.bigTo = 1 + 0.6 * smoothstep((wide - 3.2) / 2.5); return n / PROBES.length;
   }
+  /** Mitspieler außerhalb des Bilds bekommen keinen Platz, sonst fehlt er vor den Augen */
+  private inView(a: Actor, cam: THREE.Camera) { const v = this.v.set(a.x, 1, a.z).project(cam); return Math.abs(v.x) < 1.12 && Math.abs(v.y) < 1.2; }
   update(s: GameSession, figs: ReadonlyMap<number, Figure>, cam: THREE.PerspectiveCamera, dt: number, occ: Occluders) {
     const t = ++this.tick, me = viewActor(s), { wins, list } = this; let i = 0;
     const take = (a: Actor, rank: number) => {
@@ -35,14 +37,15 @@ export class SightWindows {
       if ((t + i++) % 3 === 0) w.hid = this.probe(w, cam, occ); // reihum, je Figur jedes dritte Bild
       if (w.hid >= OPEN_AT) { w.want = true; w.hold = HOLD; } else if (w.hid <= CLOSE_AT && (w.hold -= dt) <= 0) w.want = false;
     };
-    if (me) for (const a of s.state.actors) { if (a.dead) continue; if (a.id === me.id) take(a, 0); else if (a.kind === 'player') take(a, 1); else if (a.team === 'foes') { const d = Math.hypot(a.x - me.x, a.z - me.z) - (a.boss ? 8 : 0); if (d < RANGE) take(a, a.boss ? 2 : 3 + d); } }
+    if (me) for (const a of s.state.actors) { if (a.dead) continue; if (a.id === me.id) take(a, 0); else if (a.kind === 'player') { if (this.inView(a, cam)) take(a, 1); } else if (a.team === 'foes') { const d = Math.hypot(a.x - me.x, a.z - me.z) - (a.boss ? 8 : 0); if (d < RANGE) take(a, a.boss ? 2 : 3 + d); } }
     // Plätze nach Rang: Held und Partner zuerst, dann Boss und die nächsten Gegner; wer keinen bekommt, schließt weich, bevor ein anderer nachrückt
     list.length = 0; for (const w of wins.values()) { if (w.seen !== t) w.want = false; if (w.want || w.open > 0) list.push(w); }
     list.sort((a, b) => a.rank - b.rank - (a.open > 0 ? STAY : 0) + (b.open > 0 ? STAY : 0)); let want = 0, busy = 0; for (const w of list) if (w.open > 0) busy++;
     for (const w of list) { const on = w.want && want < SIGHT_MAX && (w.open > 0 || busy < SIGHT_MAX); if (w.want) want++; if (on && w.open <= 0) busy++; if (w.open <= 0) w.big = w.bigTo; else w.big = damp(w.big, w.bigTo, 5, dt); w.open = Math.min(1, Math.max(0, w.open + dt * (on ? RISE : -FALL))); }
     for (const [id, w] of wins) if (w.open <= 0 && w.seen !== t) wins.delete(id);
     this.list = list.filter((w) => w.open > 0); this.write(cam);
-    this.shapes.length = 0; for (const w of this.list) { this.d.copy(cam.position).sub(this.o.set(w.x, w.y + w.h * 0.5, w.z)).normalize(); occ.aim(w.x, w.z, this.d, w.r + 0.5); occ.along(this.o, this.d, w.r + 0.5, this.shapes, SHAPES); } this.contour.show(this.shapes);
+    const { shapes } = this, n = this.list.length; shapes.length = 0; // Konturen gerecht verteilt: erst jedem Fenster sein Anteil, dann der Rest der Reihe nach
+    for (const share of n > 1 ? [Math.ceil(SHAPES / n), SHAPES] : [SHAPES]) for (const w of this.list) { if (shapes.length >= SHAPES) break; this.d.copy(cam.position).sub(this.o.set(w.x, w.y + w.h * 0.5, w.z)).normalize(); occ.aim(w.x, w.z, this.d, w.r + 0.5); occ.along(this.o, this.d, w.r + 0.5, shapes, Math.min(SHAPES, shapes.length + share)); } this.contour.show(shapes);
   }
   /** Bildlage als Tangenten des Sehwinkels: unabhängig von Auflösung und Seitenverhältnis */
   private write(cam: THREE.PerspectiveCamera) {
