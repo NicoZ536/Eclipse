@@ -3,6 +3,7 @@ import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { Abilities, Classes } from '../registry';
 import { canCast, canDodge } from './actions';
+import { takeInput } from '../intake';
 
 /** So lange merkt sich die Steuerung einen zu frühen Tastendruck. */
 const BUFFER = 0.28, /** … und so lange, wenn nur der eigene laufende Waffenschlag im Weg steht */ BUFFER_SWING = 0.75, POTION_COOLDOWN = 1;
@@ -23,7 +24,7 @@ function patience(a: Actor): number {
 export function controlPlayers(w: World, _dt: number) {
   for (const a of w.state.actors) {
     if (a.kind !== 'player') continue;
-    const inp = w.inputs.get(a.id), i = a.intent; i.cast = null; i.dodge = false;
+    const raw = w.inputs.get(a.id), inp = raw && takeInput(raw, a), i = a.intent; if (inp && inp !== raw) w.inputs.set(a.id, inp); i.cast = null; i.dodge = false;
     if (!inp || a.dead || a.downed) { i.mx = i.mz = 0; i.guard = i.sprint = false; a.mem.prev = inp?.buttons ?? 0; a.mem.buf = null; continue; }
     const b = inp.buttons, down = b & ~(a.mem.prev ?? 0); a.mem.prev = b;
     const l = Math.hypot(inp.mx, inp.mz), n = l > 1 ? 1 / l : 1;

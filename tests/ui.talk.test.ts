@@ -99,7 +99,7 @@ describe('Raum für vier', () => {
     expect(takenIn(roomOf([me, nyx]))).toEqual(['shade']); expect(takenIn(roomOf([me], { needClass: { taken: ['guardian'] } }))).toEqual(['guardian']);
     const c = (id: string, classId: string, level: number) => ({ id, classId, level }) as CharacterSave; expect(sortHeroes([c('a', 'shade', 9), c('b', 'arcanist', 2), c('c', 'guardian', 4)], ['shade']).map((x) => x.id)).toEqual(['c', 'b', 'a']);
   });
-  it('fragt vor dem Verlassen nur, wenn es jemanden betrifft', () => { expect(leaveRoomText(roomOf([me]))).toBeNull(); expect(leaveRoomText(roomOf([me, nyx]))).toContain('für Nyx'); expect(leaveRoomText(roomOf([me, nyx, elowen]))).toContain('die anderen'); expect(leaveRoomText(roomOf([me, nyx], { role: 'client' }))).toContain('Code'); });
+  it('fragt vor dem Verlassen nur, wenn es jemanden betrifft', () => { expect(leaveRoomText(roomOf([me]))).toBeNull(); expect(leaveRoomText(roomOf([me, nyx]))).toContain('führt Nyx'); expect(leaveRoomText(roomOf([me, nyx, elowen]))).toContain('einer der anderen'); expect(leaveRoomText(roomOf([me, nyx], { role: 'client' }))).toContain('Code'); });
 });
 
 describe('Aufbewahrung und iPhone', () => {

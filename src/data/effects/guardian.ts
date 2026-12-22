@@ -4,7 +4,7 @@ import type { Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { dist } from '../../core/math';
 import { effectsOf } from '../../sim/combat/effects';
-import { burst, foesNear } from '../../sim/combat/kit';
+import { away, burst, foesNear } from '../../sim/combat/kit';
 import type { DamageSpec } from '../../sim/combat/damage';
 import { effect, flags } from './build';
 
@@ -18,15 +18,17 @@ export function lend(w: World, a: Actor, def: EffectDef) {
   if (!list.some((e) => e.def === def)) list.push({ def, value: 1 });
 }
 
-/** Banner der Wacht. mem.g_ward: { until, cut } – cut = Anteil des abgewehrten Schadens. */
+/** Banner der Wacht. mem.g_ward: { until, cut, by } – cut = Anteil des abgewehrten Schadens, by = Wächter, von dem er stammt. */
 export const WARD: EffectDef = {
   id: 'g_aura_ward',
   incoming: ({ w, a }) => (a.mem.g_ward?.until > w.state.time ? 1 - a.mem.g_ward.cut : 1),
 };
-export function ward(w: World, a: Actor, cut: number) {
-  const now = w.state.time, cur = a.mem.g_ward as { until: number; cut: number } | undefined;
+/** Bei mehreren Bannern zählt das stärkste. Nur sein eigener Wächter verlängert es, sonst hielte ein schwächeres den höheren Wert fest. */
+export function ward(w: World, a: Actor, cut: number, by: number) {
+  const now = w.state.time, cur = a.mem.g_ward as { until: number; cut: number; by: number } | undefined;
   lend(w, a, WARD);
-  a.mem.g_ward = { until: now + 0.1, cut: cur && cur.until > now ? Math.max(cur.cut, cut) : cut };
+  if (cur && cur.until > now && cur.by !== by && cur.cut > cut) return;
+  a.mem.g_ward = { until: now + 0.1, cut, by };
 }
 
 interface Oath { until: number; by: number; share: number }
@@ -35,7 +37,8 @@ function oathOf(w: World, a: Actor): { link: Oath; keeper: Actor } | null {
   const link = a.mem.g_oath as Oath | undefined;
   if (!link || link.until <= w.state.time || a.mem.g_oathBusy) return null;
   const keeper = w.actor(link.by);
-  return w.isAlive(keeper) ? { link, keeper } : null;
+  if (!w.isAlive(keeper) || away(w, keeper)) return null; // Getrennte sind unverwundbar und tragen nichts
+  return { link, keeper };
 }
 /** Getragener Schaden lässt dem Wächter immer den letzten Lebenspunkt, ohne „Letzter Stand“ zu verbrauchen. */
 const STEADFAST: EffectDef = { id: 'g_aura_steadfast', onLethal: ({ a }) => { if (!a.mem.g_oathBusy) return false; a.hp = Math.min(a.hp, 1); return true; } };

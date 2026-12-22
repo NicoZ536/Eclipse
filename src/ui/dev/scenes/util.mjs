@@ -51,7 +51,7 @@ export const party = (page, n = 4, opts = {}) => page.evaluate(async ([count, o]
   const mates = cls.map((classId, i) => ({ id: 0, classId, name: o.names?.[i] ?? NAMES[classId], state: states[i] ?? 'ok', slot: client ? (i ? i + 1 : 0) : i + 1, ready: o.ready?.[i], level: o.level ?? Math.max(1, own.level - i) }));
   const row = (m, local) => ({ name: m.name, classId: m.classId, level: m.level, ready: m.ready ?? true, host: m.slot === 0, local, connected: m.state !== 'lost', slot: m.slot });
   const players = [row({ name: own.name, classId: own.classId, level: own.level, slot: client ? 1 : 0, ready: o.meReady }, true), ...mates.map((m) => row(m, false))].sort((x, y) => x.slot - y.slot);
-  const lobby = { status: 'connected', role: client ? 'client' : 'host', code: 'K7RM-4TQX', link: 'https://example.org/#k=K7RM-4TQX', error: null, note: null, ping: 48, manual: null, needClass: null, ...o.lobby, players: o.lobby?.players ?? players };
+  const lobby = { status: 'connected', role: client ? 'client' : 'host', code: 'K7RM-4TQX', link: 'https://example.org/#k=K7RM-4TQX', error: null, note: null, ping: 48, needClass: null, ...o.lobby, players: o.lobby?.players ?? players };
   Object.defineProperty(a, 'lobby', { configurable: true, get: () => lobby });
   if (w) {
     for (const x of w.state.actors.filter((x) => x.kind === 'companion' || (x.kind === 'player' && x !== me))) w.removeActor(x.id);

@@ -4,7 +4,7 @@ import { partyScale } from '../party';
 import { shrinkFights } from './encounters';
 
 export function rescaleParty(w: World, from: number, to: number) {
-  if (from > 2) w.mem.wasGroup = true; // lebende Gegner bleiben für die Gruppe bemessen, siehe ai/companions
+  if (from > 2) { dropBonds(w); w.mem.wasGroup = true; } // lebende Gegner bleiben für die Gruppe bemessen, siehe ai/companions
   if (w.state.run.phase !== 'active') return; shrinkFights(w, from, to); const p = partyScale(to), old = partyScale(from);
   for (const a of w.state.actors) {
     if (!a.boss || a.dead || !a.mem.partyHp) continue;
@@ -15,3 +15,5 @@ export function rescaleParty(w: World, from: number, to: number) {
     if (a.mem.introAt) a.mem.steady = p.bossPoise; if (a.mem.hpSeen) a.mem.hpSeen *= k;
   }
 }
+/** Verlässt jemand eine Gruppe, vergehen seine Geister (auch spätere, siehe ai/summons) und der Ring seines Blutschwurs, der ohne ihn nichts mehr trägt. */
+function dropBonds(w: World) { w.mem.ghostsFade = true; w.state.zones = w.state.zones.filter((z) => z.look !== 'oath_ring' || !!w.actor(z.ownerId)); }

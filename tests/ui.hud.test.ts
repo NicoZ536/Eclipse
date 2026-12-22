@@ -84,16 +84,12 @@ describe('HUD: Verbindung', () => {
   const me = { name: 'Torvald', classId: 'guardian' as const, level: 3, ready: true, host: false, local: true, connected: true }, mate = { ...me, name: 'Nyx', host: true, local: false };
   it('schweigt allein und bei stehender Verbindung, meldet sonst Partner und Zustand', () => {
     expect(linkNote('solo', { status: 'offline', players: [] })).toBe(null); expect(linkNote('client', { status: 'connected', players: [me, mate] })).toBe(null);
-    expect(linkNote('client', { status: 'reconnecting', players: [me, mate] })).toContain('Nyx'); expect(linkNote('host', { status: 'waiting', players: [me, { ...mate, connected: false }] })).toContain('Nyx'); expect(linkNote('host', { status: 'failed', players: [] })).toBeTruthy();
-  });
-  it('nennt den Namen aus der Welt, wenn die Lobby den Mitspieler nicht mehr führt, und bleibt ohne Namen grammatisch', () => {
-    expect(linkNote('client', { status: 'reconnecting', players: [me] }, 'Astra')).toContain('Verbindung zu Astra wird'); expect(linkNote('client', { status: 'reconnecting', players: [me] })).toBe('Die Verbindung wird wiederhergestellt\u00a0…');
-    expect(linkNote('host', { status: 'reconnecting', players: [me, mate] })).toContain('Nyx hat die Verbindung verloren. Der Platz bleibt frei');
+    expect(linkNote('client', { status: 'reconnecting', players: [me, mate] })).toContain('wiederhergestellt'); expect(linkNote('client', { status: 'connected', players: [me, { ...mate, connected: false }] })).toContain('Nyx'); expect(linkNote('client', { status: 'failed', players: [] })).toBeTruthy();
   });
   it('nennt zu mehreren genau die Fehlenden', () => {
     const e = { ...mate, name: 'Elowen', connected: false }, m = { ...mate, name: 'Morwen', connected: false };
-    expect(linkNote('host', { status: 'connected', players: [me, mate, e] })).toBe('Warte auf Elowen\u00a0…'); expect(linkNote('client', { status: 'connected', players: [me, mate, e, m] })).toBe('Warte auf Elowen und Morwen\u00a0…');
-    expect(linkNote('host', { status: 'reconnecting', players: [me, mate, e, m] })).toBe('Elowen und Morwen haben die Verbindung verloren. Die Plätze bleiben frei\u00a0…'); expect(linkNote('client', { status: 'reconnecting', players: [me, mate, e] })).toBe('Die Verbindung wird wiederhergestellt\u00a0…');
+    expect(linkNote('client', { status: 'connected', players: [me, mate, e] })).toBe('Warte auf Elowen\u00a0…'); expect(linkNote('client', { status: 'connected', players: [me, mate, e, m] })).toBe('Warte auf Elowen und Morwen\u00a0…');
+    expect(linkNote('client', { status: 'reconnecting', players: [me, mate, e] })).toBe('Die Verbindung wird wiederhergestellt\u00a0…');
   });
 });
 

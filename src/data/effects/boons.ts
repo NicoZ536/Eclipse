@@ -44,7 +44,8 @@ effect(
   { id: 'b_accord',
     onSynergy: ({ w, a, value, mateId }) => {
       if (!gate(w, a, 'bAccord', 1)) return;
-      const b = w.actor(mateId ?? 0) ?? partnerOf(w, a); for (const h of b ? [a, b] : [a]) w.heal(null, h, (h.stats.maxHp * value) / 100);
+      // Liegt der Beteiligte am Boden, geht die Heilung an den nächsten Gefährten.
+      const mate = w.actor(mateId ?? 0), b = w.isAlive(mate) ? mate : partnerOf(w, a); for (const h of b ? [a, b] : [a]) w.heal(null, h, (h.stats.maxHp * value) / 100);
     } },
   { id: 'b_black_sun', onCast: ({ a, ability }) => { if (ability.slot === 'ultimate') announce(a, 'bSun', ability); }, onTick: ({ w, a, value }) => { if (performed(a, 'bSun')) w.status(a, 'empower', value, { src: a }); } },
   { id: 'b_last_ember',
