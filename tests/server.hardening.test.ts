@@ -100,7 +100,7 @@ describe('Fremde sperren niemanden aus', () => {
     await enter(s, 'Mira', { ip: '10.4.0.1' }); await enter(s, 'Mira', { ip: '10.4.0.2' }); expect((await browser(s.url, { ip: '10.4.9.9' }).json('POST', 'api/login', { name: 'Mira', password: PASSWORD })).status).toBe(429);
   }, 20_000);
   it('bremst Raten von vielen Anschlüssen, ohne den gewohnten Anschluss des Besitzers zu sperren', async () => {
-    const s = await serve(); await join_(s, 'Mira', { ip: '10.5.0.1' }); for (let i = 0; i < 60; i++) expect((await wrong(s, `10.5.1.${i}`)).status).toBe(401); for (const name of ['Mira', 'mIRA']) expect((await wrong(s, '10.5.2.1', name)).status).toBe(429);
+    const s = await serve(); await join_(s, 'Mira', { ip: '10.5.0.1' }); for (let i = 0; i < 60; i++) expect((await wrong(s, `10.5.1.${i}`)).status).toBe(401); for (const name of ['Mira', 'mIRA']) { const r = await wrong(s, '10.5.2.1', name); expect(r.status).toBe(429); expect(r.body.message).toContain('Wiederherstellungscode'); }
     await enter(s, 'Mira', { ip: '10.5.0.1' }); s.clock.ahead = 2 * 36e5; expect((await wrong(s, '10.5.2.2')).status).toBe(401);
   }, 60_000);
   it('zählt Passwortabfragen eines angemeldeten Geräts getrennt', async () => {

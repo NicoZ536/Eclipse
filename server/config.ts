@@ -7,7 +7,8 @@ export interface Config {
   /** Unterpfad der Webseite, beginnt und endet mit `/` */ base: string;
   /** erlaubte Ursprünge, z. B. `https://spiel.example.org` */ origins: string[];
   /** gebaute Spielseite */ web: string; /** Seiten älterer Fassungen: deren `assets/` bleiben für offene Seiten abrufbar */ oldWeb: string[];
-  registration: 'open' | 'closed'; maxRooms: number; backupDays: number;
+  registration: 'open' | 'closed'; /** neue Konten in 24 Stunden, über alle Anschlüsse */ newAccounts: number; maxRooms: number; /** Räume, die von einem Anschluss aus zugleich offen sein dürfen */ roomsPerAddress: number; backupDays: number;
+  /** Datenbank und Sicherungen zusammen; darüber gibt es keine neuen Konten und weniger ältere Fassungen */ storageMb: number;
   /** Zahl eigener Weiterleiter vor dem Dienst; `X-Forwarded-For` zählt nur von 127.0.0.1 */ proxies: number;
   /** Cookie nur über HTTPS; aus nur bei einem Ursprung auf dem eigenen Rechner */ secure: boolean; cookie: string;
 }
@@ -36,7 +37,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env, here = process.
   const secure = origins.some((o) => o.startsWith('https:')), registration = env.ECLIPSE_REGISTRATION?.trim() || 'open'; if (registration !== 'open' && registration !== 'closed') throw new ConfigError('ECLIPSE_REGISTRATION ist open oder closed.');
   return {
     home, port, base, origins, web: real(env.ECLIPSE_WEB?.trim() || join(home, 'aktuell', 'web')), oldWeb: (env.ECLIPSE_OLD_WEB ?? join(home, 'vorige', 'web')).split(',').map((s) => s.trim()).filter(Boolean).map(real),
-    registration, maxRooms: whole(env, 'ECLIPSE_MAX_ROOMS', 4, 0, 64), backupDays: whole(env, 'ECLIPSE_BACKUP_DAYS', 14, 1, 365), proxies: whole(env, 'ECLIPSE_PROXIES', 1, 0, 5), secure,
+    registration, newAccounts: whole(env, 'ECLIPSE_NEW_ACCOUNTS_PER_DAY', 100, 0, 100_000), storageMb: whole(env, 'ECLIPSE_MAX_STORAGE_MB', 2048, 100, 1_000_000), roomsPerAddress: whole(env, 'ECLIPSE_ROOMS_PER_ADDRESS', 2, 1, 64), maxRooms: whole(env, 'ECLIPSE_MAX_ROOMS', 4, 0, 64), backupDays: whole(env, 'ECLIPSE_BACKUP_DAYS', 14, 1, 365), proxies: whole(env, 'ECLIPSE_PROXIES', 1, 0, 5), secure,
     // Eindeutig, weil derselbe Ursprung andere Seiten trägt. `__Host-` verlangt Path=/, im Unterpfad gilt `__Secure-`.
     cookie: secure ? (base === '/' ? '__Host-rogue-duo-eclipse' : '__Secure-rogue-duo-eclipse') : 'rogue-duo-eclipse-lokal',
   };

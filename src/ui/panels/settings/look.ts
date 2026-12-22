@@ -11,7 +11,7 @@ const TIER = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' } as const;
 export function graphicsPage(ui: Ui): Page {
   const live = h('p.set-note'), quality = choiceField<QualityChoice>(ui, 'Bildqualität', 'Automatisch misst dein Gerät und passt sich an.', [{ id: 'auto', label: 'Auto' }, { id: 'low', label: 'Niedrig' }, { id: 'medium', label: 'Mittel' }, { id: 'high', label: 'Hoch' }], (s) => s.quality, (s, v) => { s.quality = v; });
   const picture = group('Bild', [quality, toggleField(ui, 'Bildrate anzeigen', undefined, (s) => s.showFps, (s, v) => { s.showFps = v; }),
-    sliderField(ui, 'Kameraabstand', 'Im Spiel auch über Mausrad oder zwei Finger.', { min: 0.75, max: 1.35, step: 0.05, show: percent }, (s) => s.cameraZoom, (s, v) => { s.cameraZoom = v; })], undefined, live);
+    sliderField(ui, 'Kameraabstand', ui.input.touch ? 'Im Spiel auch mit zwei Fingern.' : 'Im Spiel auch mit dem Mausrad.', { min: 0.75, max: 1.35, step: 0.05, show: percent }, (s) => s.cameraZoom, (s, v) => { s.cameraZoom = v; })], undefined, live);
   const motion = group('Kampfgefühl', [toggleField(ui, 'Schadenszahlen', undefined, (s) => s.damageNumbers, (s, v) => { s.damageNumbers = v; }),
     sliderField(ui, 'Kamerabeben', 'Erschütterung bei schweren Treffern.', { min: 0, max: 1.5, step: 0.1, show: (v) => (v ? percent(v) : 'Aus') }, (s) => s.shake, (s, v) => { s.shake = v; })]);
   let t = 0; const measure = () => { const p = ui.render.perf; setText(live, `Gerade: ${TIER[p.tier]}, ${Math.round(p.fps)} Bilder pro Sekunde`); }; measure();

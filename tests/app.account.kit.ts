@@ -23,7 +23,7 @@ export function device(s: Served, o: { quota?: number; every?: number; retry?: n
     const profile = await account.start(moved);
     app = new App(profile, account.store, { setLevel: n, setBackdrop: n, frame: n, handle: n, resize: n, applySettings: n, onLost: n } as any, { sample: () => emptyInput(), applySettings: n } as any, { handle: n, update: n, applySettings: n } as any, account);
     const toasts: string[] = []; app.on('toast', (t: any) => toasts.push(t.text));
-    account.attach({ get profile() { return app.profile; }, useProfile: (p, q) => app.useProfile(p, q), get idle() { return app.idle; }, flush: () => app.flush(), changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
+    account.attach({ get profile() { return app.profile; }, useProfile: (p, q) => app.useProfile(p, q), get idle() { return app.idle; }, flush: () => app.flush(), leave: () => { if (app.session) app.quitToTitle(); }, changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
     app.go('title');
     const w = {
       app, account, toasts, get p() { return app.profile; }, get gold() { return app.profile.resources.gold as number; }, get names() { return app.profile.characters.map((c: any) => c.name).join(); }, get st() { const { status, sync, choice, name } = account.state; return { status, sync, choice: choice?.kind ?? null, name }; },

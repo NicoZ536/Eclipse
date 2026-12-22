@@ -25,14 +25,21 @@ function drawBase(m: LevelMap): HTMLCanvasElement {
   }
   g.fillStyle = INK.land; g.fill(land, 'evenodd'); g.strokeStyle = INK.hatch; g.lineWidth = 0.28; g.stroke(ticks); g.strokeStyle = INK.line; g.lineWidth = 0.5; g.lineJoin = 'round'; g.stroke(land); return c;
 }
-/** Nebel als Alphamaske in Zellauflösung. */
-export function fogMask(f: Fog, into?: HTMLCanvasElement): HTMLCanvasElement {
-  const { w, h } = f.map, c = into ?? document.createElement('canvas'); if (c.width !== w) { c.width = w; c.height = h; } const g = c.getContext('2d')!, d = g.createImageData(w, h);
-  for (let i = 0; i < f.cells.length; i++) d.data[i * 4 + 3] = f.cells[i]!; g.putImageData(d, 0, 0); return c;
+/** Nebel als Alphamaske in Zellauflösung. Übernimmt nur, was sich seit dem letzten Mal geändert hat. */
+class Mask {
+  readonly cv = document.createElement('canvas'); private data: ImageData; private g: CanvasRenderingContext2D;
+  /** zuletzt geänderter Ausschnitt in Zellen, Ende ausschließlich */ x0 = 0; y0 = 0; x1 = 0; y1 = 0;
+  constructor(private f: Fog) { const { w, h } = f.map; this.cv.width = w; this.cv.height = h; this.g = this.cv.getContext('2d')!; this.data = this.g.createImageData(w, h); }
+  /** false = nichts geändert */
+  update(): boolean {
+    const { w, h } = this.f.map, { cells } = this.f, d = this.data.data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (d[i * 4 + 3] !== cells[i]) { d[i * 4 + 3] = cells[i]!; if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; y1 = y + 1; }
+    if (!x1) return false; this.x0 = x0; this.y0 = y0; this.x1 = x1; this.y1 = y1; this.g.putImageData(this.data, 0, 0, x0, y0, x1 - x0, y1 - y0); return true;
+  }
 }
 
 export class Minimap implements HudPart {
-  readonly el: HTMLElement; private cv = h<HTMLCanvasElement>('canvas'); private needle: HTMLElement; private base: HTMLCanvasElement | null = null; private shown = document.createElement('canvas'); private mask: HTMLCanvasElement | null = null;
+  readonly el: HTMLElement; private cv = h<HTMLCanvasElement>('canvas'); private needle: HTMLElement; private base: HTMLCanvasElement | null = null; private shown = document.createElement('canvas'); private mask: Mask | null = null;
   private map: LevelMap | null = null; private version = -1; private size = 0; private pings: { x: number; z: number; t: number; c: string }[] = [];
   constructor(ui: Ui) {
     this.needle = h('span.mm-n', { html: compassNeedle() });
@@ -42,9 +49,11 @@ export class Minimap implements HudPart {
   refresh() { this.size = 0; }
   event(e: SimEvent, f: HudFrame) { if (e.type === 'ping') this.pings.push({ x: e.x, z: e.z, t: f.now, c: e.playerId === f.me.id ? INK.me : memberOf(f.party, e.playerId)?.color ?? INK.ally }); }
   private prepare(f: HudFrame) {
-    const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; }
-    fog.sync(f.s.state.run.discovered); fog.walk(f.eye.x, f.eye.z); if (fog.version === this.version) return; this.version = fog.version; this.mask = fogMask(fog, this.mask ?? undefined);
-    const g = this.shown.getContext('2d')!; g.globalCompositeOperation = 'copy'; g.drawImage(this.mask, 0, 0, this.shown.width, this.shown.height); g.globalCompositeOperation = 'source-in'; g.drawImage(this.base!, 0, 0);
+    const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; this.mask = new Mask(fog); }
+    fog.sync(f.s.state.run.discovered); fog.walk(f.eye.x, f.eye.z); if (fog.version === this.version) return; this.version = fog.version; const k = this.mask!; if (!k.update()) return;
+    // Nur den neuen Fleck neu zeichnen; eine Zelle Rand, weil die Vergrößerung zwischen Nachbarn mittelt
+    const g = this.shown.getContext('2d')!; g.save(); g.beginPath(); g.rect((k.x0 - 1) * PX, (k.y0 - 1) * PX, (k.x1 - k.x0 + 2) * PX, (k.y1 - k.y0 + 2) * PX); g.clip();
+    g.globalCompositeOperation = 'copy'; g.drawImage(k.cv, 0, 0, this.shown.width, this.shown.height); g.globalCompositeOperation = 'source-in'; g.drawImage(this.base!, 0, 0); g.restore();
   }
   slow(f: HudFrame) {
     this.prepare(f); const dpr = Math.min(2.5, devicePixelRatio || 1);

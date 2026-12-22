@@ -6,7 +6,7 @@ import type { ProfileSave, BackupInfo, StorageState } from '../contracts/meta';
 import { newId } from './common';
 import { newProfile } from './profile';
 import { type Backend, type Changes, type Entries, browserBackends, memoryBackend } from './saving/backends';
-import { type Head, NewerSaveError, exportText, importText, open, restoreRaw, seal } from './saving/envelope';
+import { type Envelope, type Head, NewerSaveError, exportText, importText, open, restoreRaw, seal, wrap } from './saving/envelope';
 import { SAVE_VERSION } from '../contracts/meta';
 import { contentSum } from './saving/compare';
 
@@ -39,6 +39,15 @@ const MAIN: unique symbol = Symbol('Hauptstand');
 const content = (p: unknown): string => JSON.stringify({ ...(p as ProfileSave), updatedAt: 0 });
 type Good = Extract<Head, { raw: unknown }>;
 const intact = (t: string | undefined): Good | null => { const h = open(t); return h.state === 'ok' ? h : null; };
+/** Kopf eines heilen Standes ohne den Inhalt */
+type Label = Pick<Envelope, 'version' | 'rev' | 'savedAt' | 'writer' | 'checksum'>;
+/**
+ * Beim Speichern liegen in jeder Ablage dieselben Texte wie zuletzt: Hauptstand und drei Sicherungen. Jeden davon jedes Mal zu zerlegen und
+ * nachzurechnen kostete mitten im Spiel mehrere Millisekunden. Gemerkt wird je ganzem Text; ein auch nur um ein Zeichen anderer wird neu geprüft.
+ */
+const labels = new Map<string, Label | null>(), LABELS = 12;
+function note(text: string, l: Label | null): Label | null { labels.delete(text); labels.set(text, l && { version: l.version, rev: l.rev, savedAt: l.savedAt, writer: l.writer, checksum: l.checksum }); if (labels.size > LABELS) labels.delete(labels.keys().next().value!); return l; }
+const label = (t: string | undefined): Label | null => { if (t === undefined) return null; const l = labels.get(t); return l !== undefined ? note(t, l) : note(t, intact(t)?.env ?? null); };
 
 interface SaveContext {
   writer: string; /** Prüfsummen der beim Laden gelesenen Hauptstände: alles andere von fremder Hand kam danach */ known: ReadonlySet<string>; /** davon der tatsächlich geladene */ loaded?: string; /** sein Zähler: Nur höhere kamen danach */ since?: number; time: number;
@@ -56,20 +65,20 @@ export function planSave(now: Entries, text: string, o: SaveContext): Changes {
   const out: Changes = { main: text }; if (o.keep && o.keep !== MAIN) out.beforeImport = o.keep;
   if (o.settled && now.conflict !== undefined) { out.conflictOld = now.conflict; out.conflict = now.conflict2 ?? null; if (now.conflict2 !== undefined) out.conflict2 = null; }
   if (now.main === undefined) return out;
-  const main = intact(now.main); if (!main) return { ...out, broken: now.main };
-  if (o.keep === MAIN && !o.imported?.has(content(main.raw))) out.beforeImport = now.main;
-  if (main.env.version > SAVE_VERSION) throw new NewerSaveError();
+  const main = label(now.main); if (!main) return { ...out, broken: now.main };
+  if (o.keep === MAIN && !o.imported?.has(content(intact(now.main)!.raw))) out.beforeImport = now.main;
+  if (main.version > SAVE_VERSION) throw new NewerSaveError();
   // Der Zähler steigt über den vorgefundenen Stand hinaus, auch wenn die Uhr zurückgestellt wurde
-  const own = JSON.parse(text) as { rev: number }; if (own.rev <= main.env.rev) out.main = JSON.stringify({ ...own, rev: main.env.rev + 1 });
-  if (main.env.writer !== o.writer) {
+  if (label(text)!.rev <= main.rev) out.main = JSON.stringify({ ...JSON.parse(text) as Envelope, rev: main.rev + 1 });
+  if (main.writer !== o.writer) {
     // Unbekannt, aber nicht neuer als der geladene Stand: kein anderes Fenster, sondern eine Ablage, die beim Laden schwieg oder zurückhing
-    const unknown = !o.known.has(main.env.checksum); if (unknown && (o.since === undefined || main.env.rev > o.since)) {
+    const unknown = !o.known.has(main.checksum); if (unknown && (o.since === undefined || main.rev > o.since)) {
       if (o.guard) throw new StaleSaveError();
-      const waiting = o.settled ? null : intact(now.conflict); if (waiting && waiting.env.writer !== main.env.writer && waiting.env.writer !== o.writer) out.conflict2 = now.conflict!; // drittes Fenster
+      const waiting = o.settled ? null : label(now.conflict); if (waiting && waiting.writer !== main.writer && waiting.writer !== o.writer) out.conflict2 = now.conflict!; // drittes Fenster
       out.conflict = now.main;
-    } else if (unknown || (o.loaded && main.env.checksum !== o.loaded)) out.conflictOld ??= now.main; // die andere Ablage hatte einen neueren Stand
+    } else if (unknown || (o.loaded && main.checksum !== o.loaded)) out.conflictOld ??= now.main; // die andere Ablage hatte einen neueren Stand
   }
-  const b = BACKUPS.map((k) => ({ text: now[k], t: intact(now[k])?.env.savedAt ?? null })), age = (a: number, c: number) => Math.abs(a - c);
+  const b = BACKUPS.map((k) => ({ text: now[k], t: label(now[k])?.savedAt ?? null })), age = (a: number, c: number) => Math.abs(a - c);
   if (b[0]!.t === null || age(o.time, b[0]!.t) >= STEP[0]) {
     if (b[0]!.t !== null && (b[1]!.t === null || age(b[0]!.t, b[1]!.t) >= STEP[1])) {
       if (b[1]!.t !== null && (b[2]!.t === null || age(b[1]!.t, b[2]!.t) >= STEP[2])) out.backup3 = b[1]!.text!;
@@ -144,7 +153,7 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
     // Ab dem ersten Charakter darum bitten, dass der Browser den Speicher nicht von sich aus räumt
     if (!asked && p.characters.length) { asked = true; void askPersistence(true); }
     const time = Date.now(); rev = Math.max(rev + 1, time); // fensterübergreifend steigend
-    const text = seal(p, rev, writer, time), o: SaveContext = { writer, known, loaded, since, time, keep, imported, settled, guard }; // sofort festhalten: das Profil ändert sich weiter
+    const { text, env } = wrap(JSON.stringify(p), p.version, rev, writer, time); note(text, env); const o: SaveContext = { writer, known, loaded, since, time, keep, imported, settled, guard }; // sofort festhalten: das Profil ändert sich weiter
     const plan = (now: Entries) => planSave(now, text, o), first = guard ? stores.findIndex((s) => s.name === 'localstorage') : -1;
     // Mit `onConflict` entscheidet zuerst localStorage (sofort): Hält es an, schreibt auch keine andere Ablage
     const results: PromiseSettledResult<void>[] = []; if (first >= 0) { const [r] = await Promise.allSettled([lanes[first]!(plan)]); if (r!.status === 'rejected' && r!.reason instanceof StaleSaveError) { options.onConflict?.(r!.reason.message); throw r!.reason; } results[first] = r!; }

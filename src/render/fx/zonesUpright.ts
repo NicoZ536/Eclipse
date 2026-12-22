@@ -38,7 +38,7 @@ void main(){ vec3 n=normalize(vN),v=normalize(vV); float ndv=abs(dot(n,v)),fr=po
  // Wabennetz längentreu vom Scheitel abgewickelt
  vec2 p=n.xz/max(length(n.xz),1e-4)*acos(clamp(n.y,-1.,1.))*vR; metric(p); float cs=vR*.24+.16; vec2 q=p/cs,s=vec2(1.,1.732),h=s*.5; vec2 A=mod(q,s)-h,B=mod(q-h,s)-h; vec2 g=dot(A,A)<dot(B,B)?A:B; vec2 id=q-g; g=abs(g); float hx=(.5-max(dot(g,vec2(.5,.866)),g.x))*cs;
  float wave=smoothstep(.55,1.,sin(n.y*7.-uFxT*2.1)); float cell=step(.82,h2(floor(id*3.+.5)+floor(uFxT*.7)));
- lay(cM*.55,.09+.3*fr); lay(cM*.8,cell*.16); lay(cM*(.8+.5*fr),ln(hx,.016)*(.3+.55*fr+.35*wave)); lay(cK*1.4,ln(hx,.007+.01*wave)*(.18+.5*fr+.6*wave));
+ float q1=1.-.8*vSt.z; lay(cM*.55,(.09+.3*fr)*q1); lay(cM*.8,cell*.16*q1); lay(cM*(.8+.5*fr),ln(hx,.016)*(.3+.55*fr+.35*wave)*q1); lay(cK*1.4,ln(hx,.007+.01*wave)*(.18+.5*fr+.6*wave)*q1);
  lay(cM*.9,engLines(p.x*.7+p.y*.7,.3*fr)*.5*fr); float edge=smoothstep(.16,.05,ndv); lay(uInk,smoothstep(.2,.12,ndv)*.5); lay(cK*1.6,edge*.9);
  lay(cK*1.5,ln(n.y*vR*.86-.05,.035)); L*=vSt.y; outFx(); }`;
 export function domeGeometry(): THREE.BufferGeometry { const g = new THREE.SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2); g.deleteAttribute('normal'); g.deleteAttribute('uv'); return g; }

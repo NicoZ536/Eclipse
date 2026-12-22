@@ -80,6 +80,14 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 ## Selbstaktualisierung
 Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Im Spiel, auch in der Basis, erscheint nur ein Hinweis am oberen Rand (`src/ui/updateSign.ts`). Heruntergeladen und nach dem Sichern neu geladen wird ausschließlich im Hauptmenü (`App.inMenu`: kein Fenster offen, kein Koop). Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]`.
 
+## Auflösung und Ruckler
+- **Volle Schärfe ist der Normalfall** (`Governor` in `src/render/quality.ts`). Gesenkt wird nur bei anhaltender Grafiklast (vier schlechte Sekunden in Folge, die langsamsten Bilder jeder Sekunde zählen nicht), in Schritten von 0,1, nie unter drei Viertel, und nur solange es das Bild nachweislich beschleunigt. Bremst die eigene Rechenzeit (`RenderApi.load`), bleibt die Schärfe. Zurück geht es nach drei guten Sekunden. Bei offenem Fenster und Pause ruht die Messung (`RenderApi.calm`). Menü und Spielwelt haben je einen eigenen Faktor.
+- **Gleichmäßige 30 Bilder** sind meist der Stromsparmodus des iPhones, können aber auch Grafiklast sein. Das klärt ein Versuch von gut zwei Sekunden je Sitzung.
+- **Stufen** wechseln beim Kartenwechsel: Ein Wechsel baut die ganze Welt neu und hält das Bild an. Mitten im Spiel geschieht das nur in Not (unter 27 Bilder je Sekunde trotz kleinster Auflösung). Eine erzwungene Senkung merkt sich das Gerät zwei Wochen (`rd-bildstufe`).
+- **iPhones:** Safari nennt kein Modell, die Bildschirmbreite verrät ab iPhone 14 Pro die schnelleren (`guessPhone`). Sie zeichnen 2,25 Pixel je Punkt, die übrigen 2,0. Handys steigen nicht von selbst auf Hoch.
+- **Nichts Teures zum ersten Mal im Kampf:** `warmDraw` zeichnet beim Laden alles einmal in einen Bildpunkt (auch Unsichtbares), `ProgramKeeper` hält übersetzte Programme fest, `FigureStage.preload` baut alle Figuren des Gebiets, `createInteractables` und `createGates` alle Objektarten und Sperren. Neue Effekte gehören beim Laden in die Szene, notfalls unsichtbar.
+- Prüfung: `tests/render.quality.test.ts`, `node e2e/aufloesung.mjs [--nur solo|koop] [--quer]`.
+
 ## Unterbrochene Läufe und Störungen
 - **Zwischenstand:** Solange eine eigene Welt (Solo) nicht abgerechnet ist, schreibt `App.snapshot()` in jeden Spielstand das Feld `openRun`: beim Verdecken und Verlassen der Seite sofort, nach geräumten Orten, Boss, Laufende und seltenen Funden nach 0,8 s, sonst alle 15 s. Nach der Abrechnung fehlt es; beides ändert sich in einem Speichervorgang.
 - **Abrechnung:** `App.recover()` verrechnet `openRun` beim Laden, Importieren und Wiederherstellen einmal nach den Regeln von „Zum Titel“ (`applyRunResult`). Der Zwischenstand gehört zu genau dem Spielstand, in dem er liegt, deshalb zählt kein Stand einen Lauf doppelt. `repairProfile` prüft ihn, Unbrauchbares entfällt. Nach Import und Wiederherstellen meldet die App den verrechneten Stand mit `SaveStore.adjusted()`, damit er beim nächsten Import nicht als eigener gilt und `beforeImport` verdrängt.
@@ -87,3 +95,10 @@ Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nac
 - **Zwei Fenster:** `createSaveStore` hält mit `onConflict` an, statt einen neueren Stand zu ersetzen. Neuer heißt: unbekannt und mit höherem Zähler als der geladene. Ein älterer stammt aus einer Ablage, die beim Laden schwieg, und kommt ohne Frage nach `conflictOld`. `App.system.conflict` steht dann bis „Neu laden“ oder „Hier weiterspielen“.
 - **Anzeige:** Alle Störungen stehen in `AppApi.system`; `src/ui/system.ts` zeigt sie über allem anderen. Startfehler vor dem Programm behandelt das Skript in `index.html`.
 - Prüfung: `tests/app.recovery.test.ts`, `npx vite build && node e2e/outage.mjs [Bildordner]`.
+
+## Hauptfaden ohne Hänger
+- **Messen:** `npx vite build && node e2e/perf.mjs` (gut eine Minute, gedrosselt) zeigt je Szene Rechenzeit, Teile, lange Aufgaben samt Ursache, erzwungene Layouts, Müll und Schreibmengen. Zeiten schwanken auf belegten Rechnern stark, gezählte Größen kaum.
+- **Ersatzklänge** (`synth.ts`) entstehen erst, wenn sie erklingen, und einzeln. Vorladen (`Player.load`) holt nur Dateien; seltene lange Klänge wie der Aufstieg stehen am Ende der Liste (`RARE`).
+- **Speichern:** `planSave` merkt sich je Text dessen Kopf und zerlegt nur, was es noch nicht kennt. Die Hülle für den Server entsteht erst beim Übertragen.
+- **Anzeige:** Je Bild erst alles schreiben, dann gesammelt messen, und nur, was seine Größe geändert hat (`plates.ts`).
+- **Simulation:** `resolveAt` und die Flussfelder sind auf Tempo geschrieben und müssen bitgenau dasselbe liefern wie die einfache Fassung (`tests/sim.speed.test.ts`). `LocalSession` rechnet das Wegenetz beim Betreten der Welt.

@@ -22,7 +22,7 @@ export const KNEE = 0.6, CEILING = 0.84;
 /** Bosse sind auch ohne Vorsprung groß genug */ const BOSS = -2;
 /** Hallweg: Grundpegel und Zuschlag für große Zubringer in Räumen, die selbst wenig nachhallen */ const WET = -16, WET_MAX = dbToGain(-3);
 const WET_LIFT: Partial<Record<RoomClass, number>> = { platz: 13, hof: 5, wald: 4, wasserhalle: 3, wasserflaeche: 4, schlucht: 2, halle: 1, arena_woods: 3, arena_valtheris: 2, arena_sanctum: 2, arena_ashlands: 4 };
-/** Standardstellung der Regler: Hier stimmen die Pegel aus den Listen. */ export const DEFAULTS = { master: 0.8, music: 0.6, sfx: 0.8, voice: 0.9 };
+/** Standardstellung der Regler: Hier stimmen die Pegel aus den Listen. */ export const DEFAULTS = { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9 };
 /** Finsternis: Der Weltgrund wird dumpf, der Hall wächst um ein Viertel. */ const DUSK_HZ: [clear: number, dark: number] = [18000, 3500], DUSK_HALL = 0.25;
 const slider = (v: number, standard: number) => (v / standard) ** 2;
 

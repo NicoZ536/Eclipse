@@ -1,4 +1,4 @@
-/* Hinweis auf eine neue Fassung: schmale Tafel am oberen Rand, über der Zielzeile */
+/* Hinweis auf eine neue Fassung. Im Spiel eine schmale Tafel am oberen Rand über der Zielzeile, im Hauptmenü eine einzelne Zeile an freier Stelle. */
 .update-sign{position:absolute;z-index:70;left:50%;top:max(.3rem,var(--st));display:flex;align-items:center;gap:.2rem;max-width:min(calc(100vw - 2rem),30rem);padding:.1rem .1rem .1rem 1.1rem;background:#0b0a10f4;border:1px solid var(--gold);color:var(--bone,#efe6cf);visibility:hidden;opacity:0;transform:translate(-50%,-130%);transition:transform .3s,opacity .3s,visibility 0s .3s;pointer-events:none!important}
 .update-sign.on{visibility:visible;opacity:1;transform:translate(-50%,0);transition:transform .3s,opacity .3s}
 .update-sign.on .us-x{pointer-events:auto}
@@ -6,7 +6,14 @@
 .us-t b{font:700 1rem/1.2 var(--display);color:var(--gold)}
 .us-x{min-width:44px;min-height:44px;margin:-.1rem 0;padding:0;border:0;background:none;color:inherit;font:400 1.6rem/1 var(--text)}
 .us-x[hidden]{display:none}
-.update-sign.load{padding-right:1.1rem}
+/* Im Menü: quer rechts oben über dem Menü, der Zugang links bleibt frei; hochkant unter dem Zugang. Blendet nur ein, ohne sich zu bewegen. */
+.update-sign.load{left:auto;right:max(1.2rem,calc(max(var(--sl),var(--sr)) + .5rem));top:max(.6rem,var(--st));padding:0 .7rem;transform:none;font-size:max(12px,.92rem);white-space:nowrap}
+.update-sign.load .us-t{flex-wrap:nowrap;padding:.3rem 0}.update-sign.load b{font-size:max(12px,.95rem)}
+.phone.port .update-sign.load{right:50%;transform:translateX(50%);top:calc(max(.6rem,var(--st)) + 44px + 3.4rem)}
+/* Gleich startet das Spiel neu: Der einmalige Hinweis wartet. Ein offenes Fenster hält das Neuladen an, dann stimmt auch die Ansage nicht. */
+#ui:has(.update-sign.load.on) .title-slot{visibility:hidden}
+#ui:has(.veil,.acc-veil,.dialog-veil,.ask-veil) .update-sign.load{visibility:hidden}
 .update-sign.load::after{content:'';position:absolute;left:0;bottom:-1px;height:2px;width:30%;background:var(--ember);animation:us-run 1.2s ease-in-out infinite alternate}
 @keyframes us-run{to{left:70%}}
 @media (prefers-reduced-motion:reduce){.update-sign,.update-sign.on{transition:none}.update-sign.load::after{animation:none;width:100%}}
+.reduced .update-sign.load::after{animation:none;width:100%}

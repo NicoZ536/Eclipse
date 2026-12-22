@@ -4,6 +4,7 @@ import type { Actor } from '../src/contracts/sim';
 import type { ClassId, RegionId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { Enemies } from '../src/sim/registry';
+import { rollDrops } from '../src/sim/loot';
 import { PARTY, inTurn, livingFoes, partyScale, type PartySize } from '../src/sim/party';
 import { compose, fightsOf, startFight, waveBudget } from '../src/sim/world/encounters';
 
@@ -14,11 +15,11 @@ const slay = (w: World) => { for (const a of w.state.actors) if (a.team === 'foe
 
 describe('Skalierung nach Gruppengröße', () => {
   it('lässt allein und zu zweit die bisherigen Werte stehen', () => {
-    expect(PARTY[1]).toMatchObject({ foeHp: 1.25, foeDamage: 1, foePoise: 1, bossHp: 1, bossPoise: 1, bossDamage: 1, bossRest: 1, waveBudget: 1, maxWave: 9, keyElites: 1, reward: 1, synergyCooldown: 1, salvo: 1 });
-    expect(PARTY[2]).toMatchObject({ foeHp: 1.6, foeDamage: 1, foePoise: 1, bossHp: 1.28, bossPoise: 1, bossDamage: 1, bossRest: 1, waveBudget: 1.3, maxWave: 9, keyElites: 2, reward: 1, synergyCooldown: 1, salvo: 1 });
+    expect(PARTY[1]).toMatchObject({ foeHp: 1.25, foeDamage: 1, foePoise: 1, bossHp: 1, bossPoise: 1, bossDamage: 1, bossRest: 1, waveBudget: 1, maxWave: 9, keyElites: 1, reward: 1, eliteReward: 1, synergyCooldown: 1, salvo: 1 });
+    expect(PARTY[2]).toMatchObject({ foeHp: 1.6, foeDamage: 1, foePoise: 1, bossHp: 1.28, bossPoise: 1, bossDamage: 1, bossRest: 1, waveBudget: 1.3, maxWave: 9, keyElites: 2, reward: 1, eliteReward: 1, synergyCooldown: 1, salvo: 1 });
   });
   it('steigt mit jedem Spieler, der Ertrag je Gegner sinkt; Unsinn fällt auf gültige Größen', () => {
-    for (const n of [2, 3, 4] as const) { const a = PARTY[(n - 1) as PartySize], b = PARTY[n]; for (const k of ['foeHp', 'foeDamage', 'foePoise', 'bossHp', 'bossPoise', 'bossDamage', 'waveBudget', 'maxWave', 'keyElites'] as const) expect(b[k], `${k} ${n}`).toBeGreaterThanOrEqual(a[k]); expect(b.reward).toBeLessThanOrEqual(a.reward); expect(b.bossRest).toBeLessThanOrEqual(a.bossRest); }
+    for (const n of [2, 3, 4] as const) { const a = PARTY[(n - 1) as PartySize], b = PARTY[n]; for (const k of ['foeHp', 'foeDamage', 'foePoise', 'bossHp', 'bossPoise', 'bossDamage', 'waveBudget', 'maxWave', 'keyElites'] as const) expect(b[k], `${k} ${n}`).toBeGreaterThanOrEqual(a[k]); expect(b.reward).toBeLessThanOrEqual(a.reward); expect(b.eliteReward).toBeLessThanOrEqual(a.eliteReward); expect(b.bossRest).toBeLessThanOrEqual(a.bossRest); }
     expect(partyScale(0)).toBe(PARTY[1]); expect(partyScale(7)).toBe(PARTY[4]); expect(partyScale(NaN)).toBe(PARTY[1]);
   });
   it.each(SIZES)('zu %i: Leben, Schaden und Standfestigkeit gewöhnlicher Gegner', (n) => {
@@ -59,6 +60,11 @@ describe('Obergrenzen', () => {
 describe('Erfahrung und Beute je Spieler', () => {
   it.each(SIZES)('zu %i: jeder erhält gleich viel, gewöhnliche Gegner geben den Gruppenanteil', (n) => {
     const { w, all } = group(n); const e = w.spawnEnemy('lost', all[0]!.x + 5, all[0]!.z); w.damage(all[0]!, e, { amount: 1e6, flat: true, element: 'physical' }); run(w, 0.1); for (const h of all) expect(w.lootOf(h.id).xp).toBeCloseTo(Enemies.get('lost').xp * PARTY[n].reward, -0.5);
+  });
+  it('Eliten geben je Kopf so viel weniger, wie die Gruppe mehr davon trifft; Bosse geben voll', () => {
+    const finds = (n: number, r: 'elite' | 'boss') => { const { w, all } = group(n); let k = 0; for (let i = 0; i < 400; i++) { rollDrops(w, 'lost', 10, 10, r); k += w.state.pickups.filter((o) => o.kind === 'item').length; w.state.pickups = []; } return k / 400 / all.length; };
+    const elite = finds(1, 'elite'), boss = finds(1, 'boss'); for (const n of SIZES.slice(1)) { expect(finds(n, 'elite') / elite, `Elite ${n}`).toBeCloseTo(PARTY[n].eliteReward, 0.7); expect(finds(n, 'boss') / boss, `Boss ${n}`).toBeCloseTo(1, 0.7); }
+    expect(PARTY[4].eliteReward).toBeLessThan(0.6);
   });
   it.each(SIZES)('zu %i: der Boss gibt jedem volle Erfahrung und eigene Beute', (n) => {
     const xp = (k: number) => { const { w, all } = group(k), at = w.map.arena!; for (const h of all) put(h, at.x, at.z + 5); const b = w.spawnEnemy('hollow_stag', at.x, at.z, { level: 1 }); w.state.run.bossId = b.id; w.damage(all[0]!, b, { amount: 1e9, flat: true, element: 'physical' }); run(w, 0.1); return all.map((h) => ({ xp: w.lootOf(h.id).xp, own: w.state.pickups.some((o) => o.ownerId === h.id) || w.lootOf(h.id).items.length > 0 })); };

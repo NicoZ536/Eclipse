@@ -1,0 +1,36 @@
+import * as THREE from 'three';
+import { IDLE_ACTOR, RiggedFigure } from './figures/figure';
+import type { Figure } from './figures';
+import type { QualitySettings } from './quality';
+import type { Actor } from '../contracts/sim';
+
+/**
+ * Vorwärmen: zeichnet zu Kartenbeginn ein Probebild, in dem alles vorkommt, was später erst auftaucht (Effekte, Geister, Flammen, Schild, Eis,
+ * Konturen, Schattenvarianten). Übersetzen allein genügt nicht: Die Schattenvarianten entstehen erst im Schattendurchgang, und Safari baut die
+ * Zeichenzustände seiner Grafikschnittstelle beim ersten Zeichnen. Das Probebild wird im selben Bild vom echten überschrieben, zu sehen ist es nie.
+ * Die Probefiguren bleiben bestehen: Three.js wirft ein Programm weg, sobald das letzte Material dazu verschwindet, und übersetzte es sonst jedes Mal neu.
+ */
+export class Warmup {
+  private keep: RiggedFigure[] = []; private q: QualitySettings | null = null; private cold = true;
+  /** neue Karte oder Stufe: beim nächsten Bild wieder vorwärmen */ reset() { this.cold = true; }
+  /** true, wenn gerade vorgewärmt wurde */
+  run(scene: THREE.Scene, figs: Iterable<Figure>, q: QualitySettings, draw: () => void): boolean {
+    if (!this.cold) return false; let hero: RiggedFigure | null = null; for (const f of figs) if (f instanceof RiggedFigure && !f.model.ghost) { hero = f; break; } if (!hero) return false; this.cold = false;
+    if (this.q !== q) { const old = this.keep; this.keep = [false, true].map((ghost) => new RiggedFigure({ ...hero.model, ghost }, q)); for (const f of old) f.dispose(); this.q = q; }
+    const a = { ...IDLE_ACTOR, hp: 1, shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] } as unknown as Actor;
+    for (const f of this.keep) { f.root.position.copy(hero.root.position); f.update(a, 0.05, null); scene.add(f.root); }
+    const undo = reveal(scene); try { draw(); } finally { undo(); for (const f of this.keep) scene.remove(f.root); } return true;
+  }
+  dispose() { for (const f of this.keep) f.dispose(); this.keep = []; this.q = null; }
+}
+/** Alles in der Szene für ein Bild sichtbar machen; leere Instanznetze zeichnen einen Eintrag. */
+function reveal(scene: THREE.Scene): () => void {
+  const undo: (() => void)[] = [];
+  scene.traverse((o) => {
+    if (!o.visible) { o.visible = true; undo.push(() => { o.visible = false; }); } if (!(o instanceof THREE.Mesh)) return;
+    if (o.frustumCulled) { o.frustumCulled = false; undo.push(() => { o.frustumCulled = true; }); }
+    const g = o.geometry as THREE.BufferGeometry; if (g instanceof THREE.InstancedBufferGeometry && !g.instanceCount) { g.instanceCount = 1; undo.push(() => { g.instanceCount = 0; }); }
+    if (o instanceof THREE.InstancedMesh && !o.count) { o.count = 1; undo.push(() => { o.count = 0; }); }
+  });
+  return () => { for (const f of undo) f(); };
+}

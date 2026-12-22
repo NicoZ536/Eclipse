@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { GameSession } from '../../contracts/app';
+import type { GameSession, LobbyPlayer } from '../../contracts/app';
 import type { SimEvent } from '../../contracts/sim';
 import type { LightPool } from '../core/lights';
 import type { BakedTextures } from '../core/textures';
@@ -17,6 +17,7 @@ export interface FxCtx {
   /** Druckwelle als Bildverzerrung */ shock(x: number, z: number, strength: number): void;
   /** Trefferstopp der Darstellung für Akteure in Sekunden */ hitstop(ids: number[], sec: number): void;
   heightAt(x: number, z: number): number;
+  /** Spieler im Raum mit ihren festen Plätzen; leer ohne Raum */ seats?(): readonly LobbyPlayer[];
 }
 export interface Fx { handle(e: SimEvent, s: GameSession): void; update(dt: number, s: GameSession | null, cam: THREE.Camera): void; /** Karte gewechselt: alles leeren */ reset(): void; dispose(): void }
 

@@ -30,10 +30,13 @@ void main(){ float r=length(vQ)*vR,a=atan(vQ.y,vQ.x),e=vR-.06; float fw=fwidth(r
 export function createInteractables(ctx: EnvCtx): EnvModule {
   const M = createMaterials(ctx), rings = hintRings(ctx), views = new Map<number, { v: View | null; kind: string; stamp: number }>(), group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
   for (const i of ctx.map.interactables) { const l = LIGHT[i.kind], res = i.kind === 'resource' ? RES_LIGHT[resourceOf(i, ctx.theme.id)] : undefined, p: LightPlacement | null = l ? { x: i.x, z: i.z, y: l[0], color: l[1] === 'warm' ? ctx.theme.warm : l[1], intensity: l[2], range: l[3], flicker: l[4] } : res ? { x: i.x, z: i.z, y: 0.8, color: res, intensity: 4, range: 6, flicker: 0.06 } : null; if (p && !ctx.map.lights.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.5)) ctx.light(p); }
-  if (ctx.map.regionId !== 'hub') preload(ctx, [['i_portal', 0], ['i_portal_ring', 0]]);
+  if (ctx.map.regionId !== 'hub') preload(ctx, [['i_portal', 0], ['i_portal_ring', 0]]); // die Zuflucht steht ohnehin vom ersten Bild an im Blick
+  // Jede Art einmal beim Laden bauen, statt beim ersten Näherkommen das Bild anzuhalten. Truhen setzt auch die Welt nach. Die Muster stehen bis zum ersten echten Bild da, damit auch ihre Programme gezeichnet sind.
+  let samples = ctx.map.regionId === 'hub' ? [] : [...ctx.map.interactables, ...[1, 2, 3, 4].map((tier) => ({ kind: 'chest', x: 0, z: 0, rot: 0, state: 0, data: { tier } }))].flatMap((i) => createView(ctx, M, i as Interactable) ?? []); for (const v of samples) group.add(v.root);
+  const clear = () => { for (const v of samples) { group.remove(v.root); v.dispose(); } samples = []; };
   return {
     update(dt, f, s, cam) {
-      if (!s) return; t += dt; stamp++; rings.begin(); const hero = ctx.u.uHero.value;
+      if (!s) return; if (samples.length) clear(); t += dt; stamp++; rings.begin(); const hero = ctx.u.uHero.value;
       for (const i of s.state.interactables) {
         let e = views.get(i.id); if (e && e.kind !== i.kind) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(i.id); e = undefined; }
         const d = Math.hypot(i.x - f.x, i.z - f.z); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
@@ -43,6 +46,6 @@ export function createInteractables(ctx: EnvCtx): EnvModule {
       }
       rings.end(); for (const [id, e] of views) if (e.stamp !== stamp && !s.state.interactables.some((i) => i.id === id)) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(id); }
     },
-    dispose() { for (const e of views.values()) e.v?.dispose(); views.clear(); M.dispose(); rings.dispose(); ctx.root.remove(group, M.warm); },
+    dispose() { clear(); for (const e of views.values()) e.v?.dispose(); views.clear(); M.dispose(); rings.dispose(); ctx.root.remove(group, M.warm); },
   };
 }

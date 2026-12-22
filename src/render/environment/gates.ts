@@ -33,9 +33,12 @@ function strips(len: number, rot: number, step: number, jitter: number): THREE.B
 }
 export function createGates(ctx: EnvCtx): EnvModule {
   const M = createMaterials(ctx), views = new Map<number, GateView>(), geos = new Map<string, THREE.BufferGeometry | null>(), group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
+  // Jede Bauart und Länge einmal beim Laden bauen: Ein Gitter kostet so viel Rechenzeit wie viele Bilder und entstand sonst genau beim Betreten des Kampfraums. Die Muster stehen bis zum ersten echten Bild da, damit auch ihre Programme gezeichnet sind.
+  let samples = [...new Map(ctx.map.gates.filter((g) => LOOKS.includes(g.look)).map((g) => [`${g.look}/${Math.max(1.5, g.len).toFixed(1)}`, g])).values()].map((g) => createGate(ctx, M, geos, { ...g, id: -1 }, 1)); for (const v of samples) group.add(v.root);
+  const clear = () => { for (const v of samples) { group.remove(v.root); v.dispose(); } samples = []; };
   return {
     update(dt, f, s) {
-      if (!s) return; t += dt; stamp++;
+      if (!s) return; if (samples.length) clear(); t += dt; stamp++;
       for (const g of s.state.gates) {
         if (!LOOKS.includes(g.look)) continue; // „hidden“: die Geheimwand zeigt sich selbst
         let v = views.get(g.id); const d = Math.hypot(g.x - f.x, g.z - f.z); if (v && (v.look !== g.look || v.len !== g.len)) { group.remove(v.root); v.dispose(); views.delete(g.id); v = undefined; }
@@ -44,6 +47,6 @@ export function createGates(ctx: EnvCtx): EnvModule {
       }
       if (views.size > s.state.gates.length) for (const [id, v] of views) if (v.stamp !== stamp) { group.remove(v.root); v.dispose(); views.delete(id); }
     },
-    dispose() { for (const v of views.values()) v.dispose(); views.clear(); for (const g of geos.values()) g?.dispose(); M.dispose(); ctx.root.remove(group, M.warm); },
+    dispose() { clear(); for (const v of views.values()) v.dispose(); views.clear(); for (const g of geos.values()) g?.dispose(); M.dispose(); ctx.root.remove(group, M.warm); },
   };
 }

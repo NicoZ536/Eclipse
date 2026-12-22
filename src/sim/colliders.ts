@@ -21,16 +21,24 @@ export const bodyAt = (b: Body, x: number, z: number) => { const t = ((x - b.x) 
 export const bodyDist = (b: Body, x: number, z: number) => { const t = bodyAt(b, x, z), ex = x - b.x - b.dx * t, ez = z - b.z - b.dz * t; return Math.sqrt(ex * ex + ez * ez) - b.r; };
 
 const BUCKET = 4, /** größter Akteur plus Reserve */ REACH = 1.5, NONE: Body[] = [];
-interface Index { all: Body[]; cells: Map<number, Body[]> }
+/** `cells` ist ein lückenloses Raster ab (ox, oz); außerhalb liegt nichts */
+interface Index { all: Body[]; cells: Body[][]; ox: number; oz: number; w: number; h: number }
 const index = new WeakMap<LevelMap, Index>();
 function indexOf(map: LevelMap): Index {
-  let i = index.get(map); if (i) return i; i = { all: [], cells: new Map() }; index.set(map, i);
+  const known = index.get(map); if (known) return known; const all: Body[] = [], cells = new Map<number, Body[]>(); let ox = Infinity, oz = Infinity, ex = -Infinity, ez = -Infinity;
   for (const p of map.props) for (const b of bodiesOf(p)) {
-    i.all.push(b); const m = b.r + REACH, x0 = Math.floor((Math.min(b.x, b.x + b.dx) - m) / BUCKET), x1 = Math.floor((Math.max(b.x, b.x + b.dx) + m) / BUCKET), z0 = Math.floor((Math.min(b.z, b.z + b.dz) - m) / BUCKET), z1 = Math.floor((Math.max(b.z, b.z + b.dz) + m) / BUCKET);
-    for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = cx * 4096 + cz, l = i.cells.get(k); if (l) l.push(b); else i.cells.set(k, [b]); }
+    all.push(b); const m = b.r + REACH, x0 = Math.floor((Math.min(b.x, b.x + b.dx) - m) / BUCKET), x1 = Math.floor((Math.max(b.x, b.x + b.dx) + m) / BUCKET), z0 = Math.floor((Math.min(b.z, b.z + b.dz) - m) / BUCKET), z1 = Math.floor((Math.max(b.z, b.z + b.dz) + m) / BUCKET);
+    for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = (cx + 2048) * 4096 + cz + 2048, l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]); }
+    ox = Math.min(ox, x0); oz = Math.min(oz, z0); ex = Math.max(ex, x1); ez = Math.max(ez, z1);
   }
-  return i;
+  const w = all.length ? ex - ox + 1 : 0, h = all.length ? ez - oz + 1 : 0, i: Index = { all, cells: Array.from({ length: w * h }, () => NONE), ox, oz, w, h };
+  for (const [k, l] of cells) i.cells[((k % 4096) - 2048 - oz) * w + Math.floor(k / 4096) - 2048 - ox] = l;
+  index.set(map, i); return i;
 }
+/** Zuletzt gefragte Karte: spart das Nachschlagen, solange dieselbe Welt rechnet */ let recent: LevelMap | null = null, recentIndex: Index | null = null;
 /** Alle Körper, die ein Akteur an dieser Stelle berühren kann */
-export const bodiesNear = (map: LevelMap, x: number, z: number): Body[] => indexOf(map).cells.get(Math.floor(x / BUCKET) * 4096 + Math.floor(z / BUCKET)) ?? NONE;
+export function bodiesNear(map: LevelMap, x: number, z: number): Body[] {
+  if (map !== recent) { recentIndex = indexOf(map); recent = map; }
+  const i = recentIndex!, cx = Math.floor(x / BUCKET) - i.ox, cz = Math.floor(z / BUCKET) - i.oz; return cx >= 0 && cz >= 0 && cx < i.w && cz < i.h ? i.cells[cz * i.w + cx]! : NONE;
+}
 export const allBodies = (map: LevelMap): Body[] => indexOf(map).all;

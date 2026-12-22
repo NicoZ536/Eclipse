@@ -36,6 +36,15 @@ export function clientIp(req: IncomingMessage, proxies: number): string {
   const l = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean), ip = l.at(-proxies) ?? peer; return /^[0-9a-f:.%]{2,64}$/i.test(ip) ? ip : peer;
 }
 
+/**
+ * Unlesbare oder zu langsame Anfragen. Browser öffnen Leitungen auf Vorrat; läuft deren Frist ab, ohne dass je etwas kam, wird wortlos getrennt:
+ * Eine Antwort darauf hielte der Browser für die Antwort auf seine nächste Anfrage, und ein Klang gälte als fehlend.
+ */
+export function refuse(e: NodeJS.ErrnoException, s: Duplex & { bytesRead?: number }) {
+  const late = e.code === 'ERR_HTTP_REQUEST_TIMEOUT'; if (!s.writable || (late && !s.bytesRead)) { s.destroy(); return; }
+  s.end(`HTTP/1.1 ${late ? '408 Request Timeout' : e.code === 'HPE_HEADER_OVERFLOW' ? '431 Request Header Fields Too Large' : '400 Bad Request'}\r\nConnection: close\r\n\r\n`);
+}
+
 export function createHttp(d: HttpDeps): Server {
   const { config, log, helper, site } = d, general = new Window(d.perMinute ?? 300, 60_000), origins = new Set(config.origins), sockets = config.origins.map((o) => o.replace(/^http/, 'ws')).join(' ');
   // Alles stammt von der eigenen Seite. `data:`/`blob:` brauchen Bilder und Klänge, die das Spiel selbst erzeugt; ältere Safari-Fassungen zählen wss nicht zu 'self'.
@@ -79,7 +88,7 @@ export function createHttp(d: HttpDeps): Server {
     // Nie zwischenspeichern: Eine Datei kann mit der nächsten Fassung entstehen.
     res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.writeHead(404).end('Hier ist nichts.');
   });
-  server.maxConnections = 400; server.on('clientError', (e: NodeJS.ErrnoException, s) => { if (s.writable) s.end(`HTTP/1.1 ${e.code === 'HPE_HEADER_OVERFLOW' ? '431 Request Header Fields Too Large' : '400 Bad Request'}\r\nConnection: close\r\n\r\n`); else s.destroy(); });
+  server.maxConnections = 400; server.on('clientError', refuse);
   /** WebSocket: Pfad, Ursprung und Sitzung werden geprüft, bevor der Raumteil die Verbindung annimmt. */
   server.on('upgrade', async (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     socket.on('error', () => socket.destroy()); const deny = (s: string) => reject(socket, s);

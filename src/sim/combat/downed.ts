@@ -9,6 +9,8 @@ import { REVIVE_SPEED, isGroup } from '../party';
 export const REVIVE_TIME = 3, BLEEDOUT = 45, REVIVE_RANGE = 2.2;
 /** So lange liegt ein Begleiter ohne Hilfe, bevor er sich selbst aufrafft. */
 const COMPANION_RISE = 20;
+/** Sind alle Verbundenen verblutet und steht nur noch ein Getrennter, warten sie so lange auf ihn. */
+export const FORSAKEN = 15;
 
 export function knockDown(w: World, a: Actor) {
   if (w.state.run.phase === 'hub') { a.hp = a.stats.maxHp; return; }
@@ -21,9 +23,9 @@ export function reviveActor(w: World, a: Actor, byId: number, frac = 0.4) {
   a.downed = false; a.revive = 0; a.hp = a.stats.maxHp * Math.min(1, frac + fv(w.actor(byId), 'revive_hp') / 100); a.poise = a.maxPoise; a.stamina = Math.max(a.stamina, a.stats.maxStamina * 0.5);
   playAnim(a, 'revive', 0.8); w.status(a, 'invulnerable', 1.5); w.emit({ type: 'revived', actorId: a.id, byId });
 }
-/** In der Gruppe kehrt zurück, wer verblutet ist, sobald ein Siegel fällt, der Boss liegt oder das Feuer brennt. Zu zweit bleibt er bis zum Laufende liegen. */
+/** In der Gruppe kehrt zurück, wer verblutet ist, sobald ein Siegel fällt, der Boss liegt oder das Feuer brennt. Zu zweit bleibt er bis zum Laufende liegen, außer die beiden sind der Rest einer Gruppe. */
 export function raiseFallen(w: World, at: { x: number; z: number }, frac = 0.4) {
-  if (!isGroup(w)) return; const up = w.heroes.filter((h) => w.isAlive(h)); if (!up.length) return;
+  if (!isGroup(w) && !w.mem.wasGroup) return; const up = w.heroes.filter((h) => w.isAlive(h)); if (!up.length) return;
   w.players.filter((p) => p.dead).forEach((a, k) => {
     const by = up.reduce((b, h) => (dist(h.x, h.z, at.x, at.z) < dist(b.x, b.z, at.x, at.z) ? h : b)), an = k * 2.1, p = w.freeSpot(by.x + Math.sin(an) * 1.4, by.z + Math.cos(an) * 1.4, a.radius, by);
     a.x = a.px = p.x; a.z = a.pz = p.z; a.dead = false; a.deadT = 0; a.downed = true; w.emit({ type: 'fx', fx: 'portal_pull', x: p.x, z: p.z, r: 1.5, element: 'spirit' }); reviveActor(w, a, 0, frac);
@@ -54,5 +56,6 @@ export function updateDowned(w: World, dt: number) {
   const players = heroes.filter((h) => h.kind === 'player');
   if (!players.length) return;
   const helper = heroes.some((h) => h.kind === 'companion' && w.isAlive(h));
-  if (players.every((p) => p.dead) || (players.every((p) => p.dead || p.downed) && !helper)) w.endRun(false);
+  if (players.every((p) => p.dead) || (players.every((p) => p.dead || p.downed) && !helper)) return w.endRun(false);
+  const here = players.filter((p) => !p.mem.absent); w.mem.forsaken = here.length && here.every((p) => p.dead) && !helper ? ((w.mem.forsaken as number | undefined) ?? 0) + dt : 0; if (w.mem.forsaken > FORSAKEN) w.endRun(false);
 }

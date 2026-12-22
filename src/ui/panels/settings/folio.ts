@@ -19,11 +19,14 @@ export function folio(ui: Ui, o: { title: string; icon: string; cls: string; pag
     const at = Math.max(0, o.pages.findIndex((p) => p.id === id)), def = o.pages[at]!; page?.dispose?.(); current = def.id; lastPage.set(o.cls, current); page = def.make(ui);
     tabs.forEach((t, i) => { t.setAttribute('aria-selected', String(i === at)); t.toggleAttribute('data-autofocus', i === at); });
     host.replaceChildren(h('div.folio-page.scroll', { role: 'tabpanel', 'aria-label': def.label, tabindex: o.reading ? '0' : undefined }, page.el));
-    const tab = tabs[at]!; requestAnimationFrame(() => { if (tab.isConnected) nav.scrollTo({ left: tab.offsetLeft - nav.clientWidth / 2 + tab.offsetWidth / 2, top: tab.offsetTop - nav.clientHeight / 2 + tab.offsetHeight / 2 }); });
+    requestAnimationFrame(centre);
   };
+  /** Der gewählte Reiter bleibt zu sehen, auch nach dem Drehen oder wenn Safari seine Leiste ein- und ausfährt. */
+  const centre = () => { const tab = tabs.find((t) => t.getAttribute('aria-selected') === 'true'); if (tab?.isConnected) nav.scrollTo({ left: tab.offsetLeft - nav.clientWidth / 2 + tab.offsetWidth / 2, top: tab.offsetTop - nav.clientHeight / 2 + tab.offsetHeight / 2 }); };
+  const sized = new ResizeObserver(centre); sized.observe(nav);
   show(o.start ?? lastPage.get(o.cls) ?? o.pages[0]!.id);
   return {
     el: frame(ui, { title: o.title, icon: o.icon, cls: 'folio ' + o.cls }, [nav, host]),
-    update: () => page?.sync?.(), frame: (dt) => page?.frame?.(dt), dispose: () => page?.dispose?.(), back: () => page?.back?.() ?? false,
+    update: () => page?.sync?.(), frame: (dt) => page?.frame?.(dt), dispose: () => { sized.disconnect(); page?.dispose?.(); }, back: () => page?.back?.() ?? false,
   };
 }

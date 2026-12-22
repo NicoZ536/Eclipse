@@ -66,7 +66,7 @@ async function quickHome() {
 const PARTS = {
   async klassen() {
     await device();
-    await step('Titelbild mit Hauptmenü', async () => { for (const e of ['Neues Spiel', 'Koop', 'Einstellungen']) await t.see('.menu-entry', e); await shot('titel'); });
+    await step('Titelbild mit Hauptmenü', async () => { for (const e of ['Neues Spiel', 'Gemeinsam', 'Einstellungen']) await t.see('.menu-entry', e); await shot('titel'); });
     for (const [cls, name] of [['guardian', 'Torvald'], ['arcanist', 'Elowen'], ['soulcaller', 'Morwen'], ['shade', 'Nyxa']])
       await step(`Charakter anlegen: ${name} (${cls})`, async () => { if ((await get(() => window.__app.screen)) !== 'title') await toTitle(); await wake(cls, name); assert.equal(await get(() => window.__app.session.state.actors.find((a) => a.id === window.__app.session.localId).defId), cls); await shot(`basis-${cls}`); });
     await step('Vier Wanderer stehen zur Wahl', async () => { await toTitle(); await t.tap('.menu-entry[data-fk="Wanderer"]'); for (const n of ['Torvald', 'Elowen', 'Morwen', 'Nyxa']) await t.see('.char-row', n); await t.tap('.char-row', 'Elowen'); await t.see('.char-card', 'Elowen'); await t.tap('.char-card button', 'Ans Feuer'); await inHub(); assert.equal((await hero()).name, 'Elowen'); });

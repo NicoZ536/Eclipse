@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
+import { WebSocket } from 'ws';
+import { ROOM_PROTOCOL } from '../src/contracts/net';
+import { startAdmin } from '../server/admin';
 import { verify } from '../server/worker/backup';
 import { ORIGIN, PASSWORD, browser, envelope, profile, site } from './server.kit';
 
@@ -29,6 +32,20 @@ describe('Dienst als Prozess', () => {
   it('bricht bei belegtem Port ab, ohne etwas anzulegen, und startet im selben Ordner nie doppelt', async () => {
     const s = await run(join(top, 'b')), other = join(top, 'c'), x = await run(other); expect(await x.end).toBe(78); expect(x.out()).toContain('ist belegt'); expect(existsSync(join(other, 'daten'))).toBe(false); const keep = port; port = 0; const y = await run(join(top, 'b')); expect(await y.end).toBe(78); expect(y.out()).toContain('läuft der Dienst schon'); port = keep; expect((await fetch(`${url()}api/status`)).status).toBe(200); s.p.kill('SIGTERM'); expect(await s.end).toBe(0);
   });
+  it('behält Räume über einen Absturz', async () => {
+    const home = join(top, 'g'), b = browser(url()), p = profile('Mira', 'guardian'); let s = await run(home); await b.json('POST', 'api/register', { name: 'Mira', password: PASSWORD }); await b.put(0, envelope(p)); const { build } = (await b.json('GET', 'api/status')).body;
+    const dial = async (first: object | null) => { const w = new WebSocket(`${url().replace('http', 'ws')}api/raum`, { headers: { origin: ORIGIN, cookie: b.cookie } }), got: any[] = []; w.on('error', () => {}); w.on('message', (d, bin) => { if (!bin) got.push(JSON.parse(String(d))); }); await new Promise((r) => w.on('open', r)); w.send(JSON.stringify({ t: 'hello', v: ROOM_PROTOCOL, build })); if (first) w.send(JSON.stringify(first)); for (let i = 0; i < 300 && !got.some((m) => m.t === 'room'); i++) await new Promise((r) => setTimeout(r, 20)); return got.find((m) => m.t === 'room')?.room; };
+    const room = await dial({ t: 'open', characterId: p.characters[0]!.id, companion: 'c_healer' }); expect(room.code).toHaveLength(6); await new Promise((r) => setTimeout(r, 4000)); s.p.kill('SIGKILL'); await s.end; s = await run(home); expect((await dial(null)).code).toBe(room.code); s.p.kill('SIGTERM'); expect(await s.end).toBe(0);
+  }, 40_000);
+  it('beginnt nicht leer, wenn die Datenbank fehlt, aber Sicherungen da sind', async () => {
+    const home = join(top, 'e'); mkdirSync(join(home, 'sicherungen', 'taeglich'), { recursive: true }); writeFileSync(join(home, 'sicherungen', 'taeglich', 'spiel-2026-01-01.db.gz'), 'x'); const s = await run(home); expect(await s.end).toBe(78); expect(s.out()).toContain('eclipse wiederherstellen'); expect(existsSync(join(home, 'daten'))).toBe(false);
+  });
+  it('gibt die Sperre frei, wenn das Warten endet, abgebrochen wird oder das Skript dahinter verschwindet', async () => {
+    const home = join(top, 'f'), calls: boolean[] = [], admin = await startAdmin(join(home, 'lauf', 'steuerung.sock'), { drain: (v: boolean) => { calls.push(v); }, rooms: { status: () => ({ runs: 1 }) } } as never), until = async (v: boolean) => { for (let i = 0; i < 300 && calls.at(-1) !== v; i++) await new Promise((r) => setTimeout(r, 50)); expect(calls.at(-1)).toBe(v); };
+    expect((await tool(home, 'ruhe', '1', 'halten')).code).toBe(3); expect(calls.at(-1)).toBe(false); const args = [join(dist, 'steuerung.mjs'), 'ruhe', '60', 'halten'];
+    for (const s of ['SIGHUP', 'SIGTERM'] as const) { const p = spawn(process.execPath, args, { env: env(home), stdio: 'ignore' }); running.add(p); await until(true); p.kill(s); await until(false); running.delete(p); }
+    const p = spawn('bash', ['-c', '"$@"; true', 'x', process.execPath, ...args], { env: env(home), stdio: 'ignore' }); running.add(p); await until(true); p.kill('SIGKILL'); await until(false); running.delete(p); admin.close();
+  }, 60_000);
   it('lässt sich steuern: Stand, Sicherung, Code, Leerlaufen, Probe', async () => {
     const home = join(top, 'd'), s = await run(home), b = browser(url()); await b.json('POST', 'api/register', { name: 'Mira', password: PASSWORD }); expect((await tool(home, 'status')).out).toMatch(/Konten +1/); const file = (await tool(home, 'sichern', 'vor-update')).out.trim(); expect(existsSync(file)).toBe(true); const code = (await tool(home, 'code', 'mira')).out.trim(); expect((await b.json('POST', 'api/recover', { name: 'Mira', code, password: 'ein-neues-wort' })).status).toBe(200); expect((await tool(home, 'code', 'Niemand')).out).toContain('Kein Konto');
     await tool(home, 'leerlaufen', 'an'); expect((await b.json('GET', 'api/status')).body.draining).toBe(true); await tool(home, 'leerlaufen', 'aus'); expect((await tool(home, 'ruhe', '1')).code).toBe(0); const pr = await tool(home, 'probe', web, file); expect(pr).toMatchObject({ code: 0 }); expect(pr.out).toContain('1 Konten'); expect(existsSync(join(home, 'lauf', 'probe'))).toBe(false); expect((await tool(home, 'status')).out).toMatch(/Konten +1/);

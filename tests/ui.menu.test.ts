@@ -1,0 +1,34 @@
+import { describe, expect, it, vi } from 'vitest';
+// core/tip meldet sich beim Laden am Fenster an; hier wird nur reine Logik geprüft.
+vi.hoisted(() => { (globalThis as { addEventListener?: unknown }).addEventListener ??= () => {}; });
+import '../src/sim/content';
+import type { AccountStatus } from '../src/contracts/app';
+import { tipText, titleTip } from '../src/ui/panels/settings/keep';
+import { menuEntries, type MenuState } from '../src/ui/screens/title';
+import { signShown } from '../src/ui/updateSign';
+
+const HERO = { name: 'Morgendämmerung', classId: 'soulcaller', level: 100 } as const, ALL: AccountStatus[] = ['checking', 'unavailable', 'guest', 'active', 'expired'];
+const state = (p: Partial<MenuState> = {}): MenuState => ({ hero: null, count: 0, invite: null, status: 'guest', app: false, ...p }), ids = (p?: Partial<MenuState>) => { const m = menuEntries(state(p)); return [m.big.map((e) => e.id), m.small.map((e) => e.id)]; };
+
+describe('Hauptmenü', () => {
+  it('zeigt ohne und mit Wanderer genau das, was etwas bewirkt', () => {
+    expect(ids()).toEqual([['new', 'coop'], ['settings', 'guide']]); expect(ids({ hero: HERO, count: 1 })).toEqual([['resume', 'new', 'coop'], ['heroes', 'settings', 'guide']]);
+    expect(ids({ hero: HERO, count: 2, invite: 'GLUT42', status: 'active' })[0]).toEqual(['invite', 'resume', 'new']); expect(ids({ app: true })[0]).toContain('load'); expect(ids({ app: true, hero: HERO, count: 1 })[0]).not.toContain('load');
+  });
+  it('hebt in jeder Lage genau einen Eintrag hervor und hält unten eine einzige Zeile', () => {
+    for (const status of ALL) for (const invite of [null, 'GLUT42']) for (const hero of [null, HERO]) for (const app of [false, true]) {
+      const m = menuEntries(state({ status, invite, hero, count: hero ? 1 : 0, app })); expect(m.big.filter((e) => e.main)).toHaveLength(1); expect(m.small.length).toBeGreaterThanOrEqual(2); expect(m.small.length).toBeLessThanOrEqual(3); expect(m.big.length).toBeLessThanOrEqual(3);
+    }
+  });
+  it('sperrt Gemeinsam ohne Spielserver mit Grund und verschweigt dann die Einladung', () => {
+    const m = menuEntries(state({ status: 'unavailable', invite: 'GLUT42' })), c = m.big.find((e) => e.id === 'coop')!; expect(c.closed).toBe(true); expect(c.sub).toMatch(/nicht erreichbar/); expect(m.big.some((e) => e.id === 'invite')).toBe(false);
+  });
+  it('trennt Namen und Angaben, damit nur der Name gekürzt wird und das Level nie umbricht', () => { const e = menuEntries(state({ hero: HERO, count: 1 })).big[0]!; expect(e.hero).toBe('Morgendämmerung'); expect(e.sub).toBe('Seelenrufer · Level\u00a0100'); });
+});
+describe('Hinweise auf dem Titel', () => {
+  const tip = (p: Partial<Parameters<typeof titleTip>[0]> = {}) => titleTip({ iphoneTab: true, tall: false, hints: true, seen: () => false, status: 'guest', ...p });
+  it('nennt höchstens einen, hochkant zuerst das Drehen', () => { expect(tip({ tall: true })).toBe('tip_turn'); expect(tip()).toBe('tip_install'); expect(tip({ hints: false })).toBeNull(); expect(tip({ seen: () => true })).toBeNull(); expect(tip({ iphoneTab: false })).toBeNull(); });
+  it('wartet, bis feststeht, wo der Stand liegt', () => { expect(tip({ status: 'checking' })).toBeNull(); expect(tip({ status: 'expired' })).toBeNull(); });
+  it('bietet das Kopieren nur Gästen mit Wanderer an', () => { expect(tipText('tip_install', 'active', true).copy).toBe(false); expect(tipText('tip_install', 'guest', true).copy).toBe(true); expect(tipText('tip_install', 'guest', false).copy).toBe(false); expect(tipText('tip_turn', 'guest', true).copy).toBe(false); });
+});
+it('Update-Hinweis steht nur, wo seine Ansage stimmt', () => { expect(signShown('loading', 'title')).toBe(true); expect(signShown('loading', 'lobby')).toBe(false); expect(signShown('available', 'game')).toBe(true); expect(signShown('available', 'title')).toBe(false); });

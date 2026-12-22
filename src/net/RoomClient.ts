@@ -20,7 +20,7 @@ export interface RoomHooks {
 export interface RoomEnv { connect(): Transport; now(): number; every(ms: number, fn: () => void): () => void; store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null; /** Adresse der Spielseite ohne Zusätze */ page: string }
 
 const HINT = 'rogue-duo-eclipse:raum', BEAT = 250, PING = 1000, /** Stille bis zur Unterbrechung */ SILENCE = 7000, /** Antwortzeit nach dem Aufwachen */ WAKE = 2000, /** Zeit bis zur ersten Antwort */ OPEN = 10_000, RETRY = [300, 1000, 2000, 3000, 5000];
-/** so lange sucht das Spiel einen Raum, in dem noch kein Platz bestand */ const SEEK = 20_000, /** so lange eine verlorene Verbindung zum eigenen Platz */ KEEP = LIMITS.rejoinRun * 1000 + 30_000, /** so lange wartet ein Abschied auf seine Abrechnung */ FAREWELL = 10_000;
+/** so lange sucht das Spiel einen Raum, in dem noch kein Platz bestand */ const SEEK = 20_000, /** so lange eine verlorene Verbindung zum eigenen Platz: Der Raum wartet in einer Expedition kürzer als am Feuer */ keepFor = (run: boolean) => (run ? LIMITS.rejoinRun + 30 : LIMITS.emptyRoom) * 1000, /** so lange wartet ein Abschied auf seine Abrechnung */ FAREWELL = 10_000;
 export const cleanCode = (t: string) => { const m = /[?&#]koop=([A-Z0-9]+)/i.exec(t); return (m ? m[1]! : t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LIMITS.codeLength); };
 const blank = (): LobbyState => ({ status: 'offline', role: null, code: '', link: '', error: null, ping: 0, players: [], note: null, phase: null, draining: false, needClass: null });
 
@@ -35,7 +35,7 @@ export class RoomClient {
   lobby: LobbyState = blank(); /** Welt des Raums */ world: ClientSession | null = null; private room: RoomState | null = null;
   private t: Transport | null = null; private up = false; private greeted = false; private gen = 0; private stopBeat: (() => void) | null = null;
   /** was nach der Begrüßung zu tun ist */ private want: { t: 'open' } | { t: 'join'; code: string } | { t: 'resume' } | null = null; private wantReady = false;
-  private heardAt = 0; private beatAt = 0; private pingAt = 0; private openedAt = 0; private wakeBy = 0; private retryAt = 0; private tries = 0; private lostAt = 0; private asking = false;
+  private heardAt = 0; private beatAt = 0; private pingAt = 0; private openedAt = 0; private wakeBy = 0; private retryAt = 0; private tries = 0; private lostAt = 0; /** Beginn der Unterbrechung; anders als `lostAt` zählt hier auch die Zeit, in der die Seite angehalten war */ private goneAt = 0; private asking = false; /** Der Platz verschwand vor seiner Frist: Der Server hat neu begonnen. */ private restarted = false;
   constructor(private h: RoomHooks, private env: RoomEnv = browserRoomEnv()) {}
 
   get active() { return this.lobby.role !== null; } get isLeader() { return this.lobby.role === 'host'; }
@@ -54,7 +54,7 @@ export class RoomClient {
   }
   /** Nach dem Neuladen: Das Konto genügt, um den Platz wiederzufinden; sonst gilt der gemerkte Code. */
   resume() { const code = this.hint; if (code) this.begin({ t: 'resume' }, { role: 'client', status: 'connecting', code, note: 'Dein Platz wird gesucht.' }); }
-  private begin(want: NonNullable<RoomClient['want']>, l: Partial<LobbyState>) { this.end(); this.want = want; this.wantReady = false; this.lobby = blank(); this.set(l); this.lostAt = this.beatAt = this.env.now(); this.stopBeat = this.env.every(BEAT, () => this.beat()); void this.dial(); }
+  private begin(want: NonNullable<RoomClient['want']>, l: Partial<LobbyState>) { this.end(); this.want = want; this.wantReady = this.restarted = false; this.lobby = blank(); this.set(l); this.lostAt = this.beatAt = this.env.now(); this.stopBeat = this.env.every(BEAT, () => this.beat()); void this.dial(); }
   private async dial() {
     const g = ++this.gen; this.retryAt = 0; this.hang();
     // Nur wer neu hereinkommt, lädt vorher hoch; ein bestehender Platz soll sofort wieder stehen.
@@ -66,16 +66,16 @@ export class RoomClient {
   private hang() { const t = this.t; this.t = null; this.up = this.greeted = false; this.wakeBy = 0; this.world?.detach(); t?.close(); }
   /** Verbindung weg: der Platz wartet, das Spiel sucht den Weg von selbst. */
   private dropped() {
-    const was = this.greeted, now = this.env.now(); this.hang(); if (!this.want && !this.room) return; if (was || !this.lostAt) { this.lostAt = now; this.tries = 0; }
-    if (now - this.lostAt > (this.room ? KEEP : SEEK)) return this.room ? this.vanish('Der Spielserver ist nicht erreichbar. Deine Funde sind dort gesichert.') : this.fail('Der Spielserver ist nicht erreichbar. Prüfe deine Internetverbindung.');
+    this.paused(); const was = this.greeted, now = this.env.now(); this.hang(); if (!this.want && !this.room) return; if (was || !this.lostAt) { this.lostAt = this.goneAt = now; this.tries = 0; }
+    if (now - this.lostAt > (this.room ? keepFor(this.phase === 'run') : SEEK)) return this.room ? this.vanish('Der Spielserver ist nicht erreichbar. Deine Funde sind dort gesichert.', true) : this.fail('Der Spielserver ist nicht erreichbar. Prüfe deine Internetverbindung.');
     this.retryAt = now + RETRY[Math.min(this.tries++, RETRY.length - 1)]!; if (this.room) this.set({ status: 'reconnecting', note: null }); if (was || this.asking) return;
     // Lehnt der Dienst die Verbindung ab, erfährt der Browser den Grund nur über die Konto-Schnittstelle.
     this.asking = true; const g = this.gen; void this.h.check().then((r) => { if (g !== this.gen && this.up) return; if (r === 'unauthorized' && this.active) { const text = 'Melde dich an, um gemeinsam zu spielen.'; if (this.room) this.vanish(text); else this.fail(text); } }).finally(() => { this.asking = false; });
   }
   private fail(error: string) { this.want = null; this.remember(null); this.stop(); this.set({ status: 'failed', error, note: null, needClass: null }); }
   private stop() { this.gen++; this.stopBeat?.(); this.stopBeat = null; this.retryAt = 0; this.hang(); }
-  /** Der Platz ist ohne Abschied verloren gegangen. */
-  private vanish(message: string) { const run = this.phase === 'run'; this.want = null; this.remember(null); this.stop(); this.clear(); this.lobby = blank(); this.h.gone('lost', message, run); this.h.changed(); }
+  /** Der Platz ist ohne Abschied verloren gegangen. `maybe`: Der Raum besteht vielleicht noch, sein Code bleibt gemerkt. */
+  private vanish(message: string, maybe = false) { const run = this.phase === 'run'; this.want = null; if (!maybe) this.remember(null); this.stop(); this.clear(); this.lobby = blank(); this.h.gone('lost', message, run); this.h.changed(); }
   private clear() { this.world = null; this.room = null; }
 
   // ------------------------------------------------------------ Gehen
@@ -121,11 +121,12 @@ export class RoomClient {
     if (w?.t === 'open') return this.send({ t: 'open', characterId, companion }); if (w?.t === 'join') return this.send({ t: 'join', code: w.code, characterId, companion });
     if (seated) return; const code = this.lobby.code, was = this.room, run = this.phase === 'run';
     // Der Platz ist verfallen. Der Raum besteht vielleicht noch: Dort wieder anfragen, die Expedition von vorhin rechnet das Konto ab.
-    if (was) { this.clear(); this.h.gone('timeout', 'Du warst zu lange fort. Dein Platz ist vergeben.', run); }
+    // Kam er vor seiner Frist abhanden, lag es nicht an ihm.
+    if (was) { this.restarted = this.env.now() - this.goneAt < LIMITS.rejoinHub * 1000; this.clear(); this.h.gone(this.restarted ? 'stopped' : 'timeout', this.restarted ? 'Dein Platz ist erloschen. Das Spiel fragt noch einmal am Feuer nach.' : 'Du warst zu lange fort. Dein Platz ist vergeben.', run); }
     this.want = { t: 'join', code }; this.set({ role: 'client', status: 'connecting', players: [], phase: null }); void this.h.prepare().then((r) => { if ('error' in r) this.fail(r.error); else if (this.up) this.send({ t: 'join', code, characterId: this.h.hero().characterId, companion }); });
   }
   private update(r: RoomState) {
-    const first = !this.room, inside = this.room?.code === r.code && this.room.phase !== 'lobby'; this.room = r; this.want = null; this.lostAt = 0; this.remember(r.code); if (r.phase === 'lobby') this.world = null;
+    const first = !this.room, inside = this.room?.code === r.code && this.room.phase !== 'lobby'; this.room = r; this.want = null; this.lostAt = 0; this.restarted = false; this.remember(r.code); if (r.phase === 'lobby') this.world = null;
     const me = r.seats.find((s) => s.slot === r.you), players = r.seats.map((s): LobbyPlayer => ({ name: s.name, classId: s.classId, level: s.level, ready: s.ready, host: s.slot === r.leader, local: s.slot === r.you, connected: s.online, slot: s.slot, account: s.account, inWorld: s.inWorld }));
     this.set({ status: players.length > 1 ? 'connected' : 'waiting', role: r.you === r.leader ? 'host' : 'client', code: r.code, link: `${this.env.page}?koop=${r.code}`, error: null, note: null, needClass: null, players, phase: r.phase, draining: r.draining });
     if (first && this.wantReady && !me?.ready) this.setReady(true);
@@ -141,17 +142,22 @@ export class RoomClient {
     if (code === 'unauthorized') return this.room ? this.vanish(message) : this.fail(message);
     if (this.room && !this.want) { if (code === 'class_taken' || code === 'no_character' || code === 'in_run') this.h.heroRefused(); return this.h.toast(message, 'bad'); }
     if (code === 'class_taken') { this.want = null; this.stop(); return this.set({ status: 'connecting', note: message, needClass: { taken: taken ?? [] } }); }
-    if (code === 'too_fast' && !this.want) return; this.fail(message);
+    if (code === 'too_fast' && !this.want) return; this.fail(code === 'no_room' && this.restarted ? 'Der Server musste neu beginnen, euer Feuer ist erloschen. Öffnet einen neuen Raum.' : message);
   }
 
   // ------------------------------------------------------------ Lebenszeichen
   private ping() { const now = this.env.now(); if (!this.up || now - this.pingAt < PING) return; this.pingAt = now; this.send({ t: 'ping', at: now, seen: this.world?.seen ?? 0 }); }
+  /** Die Seite war angehalten: Das war weder Stille der Leitung noch vergebliches Suchen. */
+  private paused() {
+    const now = this.env.now(), gap = now - this.beatAt; this.beatAt = now; if (gap <= 3000) return; if (this.lostAt) this.lostAt += gap;
+    this.heardAt = Math.max(this.heardAt, now - SILENCE + WAKE); if (this.t && !this.up) this.openedAt = Math.max(this.openedAt, now - OPEN + WAKE);
+  }
   private beat() {
-    const now = this.env.now(), slept = now - this.beatAt > 3000; this.beatAt = now; if (slept) { this.heardAt = Math.max(this.heardAt, now - SILENCE + WAKE); if (this.t && !this.up) this.openedAt = Math.max(this.openedAt, now - OPEN + WAKE); } // Die Seite war angehalten, das war keine Stille der Leitung.
+    this.paused(); const now = this.env.now();
     if (this.retryAt && now >= this.retryAt) return void this.dial(); if (!this.t) return;
     if (this.up ? now - this.heardAt > SILENCE || (this.wakeBy && now > this.wakeBy) : now - this.openedAt > OPEN) return this.dropped(); this.ping();
   }
   /** Seite wieder sichtbar. iOS lässt Verbindungen im Hintergrund einschlafen, ohne es zu melden: nachfragen und notfalls sofort neu verbinden. */
-  wake() { if (!this.active || !this.stopBeat) return; const now = this.env.now(); if (this.retryAt) { this.tries = 0; return void this.dial(); } if (this.up) { this.wakeBy = now + WAKE; this.pingAt = 0; this.ping(); } }
+  wake() { if (!this.active || !this.stopBeat) return; this.paused(); const now = this.env.now(); if (this.retryAt) { this.tries = 0; return void this.dial(); } if (this.up) { this.wakeBy = now + WAKE; this.pingAt = 0; this.ping(); } }
 }
 const parse = (x: string): RoomServerMsg | null => { try { const m = JSON.parse(x) as RoomServerMsg; return m && typeof m === 'object' ? m : null; } catch { return null; } };

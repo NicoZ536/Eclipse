@@ -141,9 +141,10 @@ describe('Speicher', () => {
     const s = createSaveStore([localStorageBackend(ls)]); void s.save(gold(7)); void s.save(gold(8)); expect(JSON.parse(JSON.parse(m.get('rogue-duo-eclipse:main')!).data).resources.gold).toBe(8);
     const old = m.get('rogue-duo-eclipse:main')!; for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); quota = old.length * 3.5; await s.save(gold(9)); expect((await createSaveStore([localStorageBackend(ls)]).load()).resources.gold).toBe(9); expect(m.has('rogue-duo-eclipse:backup1')).toBe(true);
     // Fremder Stand bei knappem Platz: die Konfliktkopie geht vor älteren Sicherungen
-    m.clear(); quota = Infinity; const one = createSaveStore([localStorageBackend(ls)]); await one.save(gold(1)); for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); const two = createSaveStore([localStorageBackend(ls)]); await two.load(); await one.save(gold(777)); quota = [...m.values()].reduce((n, v) => n + v.length, 0) + 10; await two.save(gold(3)); expect([goldIn(m.get('rogue-duo-eclipse:main')), goldIn(m.get('rogue-duo-eclipse:conflict'))]).toEqual([3, 777]);
+    m.clear(); quota = Infinity; const one = createSaveStore([localStorageBackend(ls)]), later = Date.now() + 1000; vi.spyOn(Date, 'now').mockImplementation(() => later); /* sonst gälte eine Sicherung aus derselben Millisekunde als neuer */ await one.save(gold(1)); for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); const two = createSaveStore([localStorageBackend(ls)]); await two.load(); await one.save(gold(777)); quota = [...m.values()].reduce((n, v) => n + v.length, 0) + 10; await two.save(gold(3)); expect([goldIn(m.get('rogue-duo-eclipse:main')), goldIn(m.get('rogue-duo-eclipse:conflict'))]).toEqual([3, 777]);
     // Reicht der Platz gar nicht, bleibt alles wie zuvor
     const before = new Map(m); quota = 50; await expect(two.save(gold(4))).rejects.toThrow('voll'); quota = Infinity; expect(m.get('rogue-duo-eclipse:main')).toBe(before.get('rogue-duo-eclipse:main'));
+    vi.restoreAllMocks();
   });
 });
 
@@ -163,5 +164,17 @@ describe('Dauerhafter Speicher des Browsers', () => {
   });
   it('warnt im Safari-Tab unabhängig von der Zusage, nicht in der Web-App und nicht anderswo', () => {
     const s = createSaveStore([disk()]); browser({}, { standalone: false }); expect(s.storage.mayExpire).toBe(true); browser({}, { standalone: true }); expect(s.storage.mayExpire).toBe(false); browser({}); expect(s.storage.mayExpire).toBe(false);
+  });
+});
+
+describe('Speichern im Spiel bleibt billig', () => {
+  const twin = (): [Backend, Backend & { entries: Record<string, string> }] => { const m = memoryBackend(); return [m, m]; };
+  it('zerlegt unveränderte Stände und Sicherungen nicht bei jedem Speichern erneut', async () => {
+    let now = 1.7e12; vi.spyOn(Date, 'now').mockImplementation(() => now); const [b, m] = twin(), s = createSaveStore([b]), p = gold(1); await s.load(); for (let i = 0; i < 12; i++) { now += 11 * 60_000 * (i + 1); p.resources.gold = i; await s.save(p); } expect(Object.keys(m.entries)).toEqual(expect.arrayContaining(['main', 'backup1', 'backup2']));
+    const parse = vi.spyOn(JSON, 'parse'); for (let i = 0; i < 5; i++) { now += 15_000; p.resources.gold = 100 + i; await s.save(p); } expect(parse).not.toHaveBeenCalled(); parse.mockRestore(); expect(goldIn(m.entries.main)).toBe(104); vi.restoreAllMocks();
+  });
+  it('bemerkt trotzdem jeden von außen veränderten Hauptstand', async () => {
+    const [b, m] = twin(), s = createSaveStore([b]); await s.load(); await s.save(gold(1)); await s.save(gold(2)); const hurt = (m.entries.main = damage(m.entries.main!)); await s.save(gold(3)); expect(m.entries.broken).toBe(hurt); expect(goldIn(m.entries.main)).toBe(3);
+    const other = seal(gold(77), Date.now() + 1e6, 'fremd', Date.now()); m.entries.main = other; await s.save(gold(4)); expect(m.entries.conflict).toBe(other); expect(goldIn(m.entries.main)).toBe(4); expect((open(m.entries.main) as any).env.rev).toBeGreaterThan((open(other) as any).env.rev);
   });
 });
