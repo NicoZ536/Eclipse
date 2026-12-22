@@ -3,7 +3,7 @@ import { GLYPHS } from './glyphs';
 import { ALIASES, KEYWORDS } from './aliases';
 
 export const ELEMENT_COLOR: Record<Element, string> = {
-  physical: '#e4dac4', fire: '#ff9a55', ice: '#a5dcf2', lightning: '#f5dc83', shadow: '#b08cff', arcane: '#8fb8ff', poison: '#a9d26c', spirit: '#7ddcc0',
+  physical: '#e4d8ba', fire: '#ff8a3c', ice: '#a5dcf2', lightning: '#f3dd8a', shadow: '#b79aff', arcane: '#9dbdf0', poison: '#a9d26c', spirit: '#6fdcc9',
 };
 export const ELEMENT_NAME: Record<Element, string> = {
   physical: 'Körperlich', fire: 'Feuer', ice: 'Frost', lightning: 'Blitz', shadow: 'Schatten', arcane: 'Arkan', poison: 'Gift', spirit: 'Geist',
