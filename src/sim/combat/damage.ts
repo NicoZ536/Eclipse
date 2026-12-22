@@ -9,7 +9,7 @@ import { runEffects, mulEffects, critBonus, preventDeath, fv } from './effects';
 import { checkSynergies } from './synergies';
 import { knockDown } from './downed';
 import { guardCheck, guardOf } from './guard';
-import { chainLightning, shareSoulbind } from './elements';
+import { chainLightning, shadowTouch, shareSoulbind } from './elements';
 import { giveEnergy, giveUlt } from './kit';
 
 export interface DamageSpec {
@@ -120,6 +120,7 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
     for (const st of s.status ?? []) if (st.chance === undefined || w.rng.chance(st.chance)) w.status(t, st.id, st.dur, { src, stacks: st.stacks, value: st.value });
   }
   if (src && !s.dot && amount > 0 && s.element === 'lightning' && !s.secondary) chainLightning(w, src, t, amount);
+  if (direct && amount > 0 && s.element === 'shadow') shadowTouch(w, src!, t);
   if (!s.linked && amount > 0) shareSoulbind(w, src, t, amount);
   if (direct && !blocked) runEffects(w, src, 'onHit', { target: t, amount, crit, heavy: !!s.heavy, element: s.element, tags });
   if (amount > 0) runEffects(w, t, 'onHurt', { source: src, amount });

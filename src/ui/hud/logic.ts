@@ -56,6 +56,8 @@ export function projectXp(c: Pick<CharacterSave, 'level' | 'xp'>, gained: number
 /** Grenzen der Bossphasen als Anteile der Leiste, absteigend. */
 export const phaseNotches = (phases: number[] | undefined) => (phases ?? []).filter((p) => p > 0.01 && p < 0.99).sort((a, b) => b - a);
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+/** Leben aufgerundet (wer lebt, zeigt nie 0), aber nie über dem gerundeten Höchstwert. */
+export const shownLife = (hp: number, max: number) => Math.min(Math.round(max), Math.ceil(hp));
 export const roman = (n: number) => ROMAN[n] ?? String(n);
 export const metres = (d: number) => (d < 100 ? `${Math.round(d)} m` : `${Math.round(d / 5) * 5} m`);
 

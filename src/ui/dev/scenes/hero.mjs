@@ -30,6 +30,8 @@ const kits = Object.fromEntries(CLASSES.map((c) => [`ab${c[0].toUpperCase()}${c.
 const chests = Object.fromEntries(CLASSES.map((c) => [`inv${c[0].toUpperCase()}${c.slice(1)}`, async (p) => { await open(p, 'inventory', c, 18); await pick(p, '.bag-grid .cell'); }]));
 
 export default {
+  /** Meldung über offenem Inventar */
+  invToast: async (p) => { await play(p, 'hub'); await p.evaluate(() => { window.__app.emit('panel', 'inventory'); window.__app.emit('toast', { text: 'Eidbrecher des Winters angelegt', tone: 'good' }); }); await p.waitForTimeout(300); },
   ...trees, ...kits, ...chests,
   heroFigures: async (p) => { await p.evaluate(async () => {
     const { heroFigure } = await import('/src/ui/panels/hero/figure.ts'), { Classes } = await import('/src/sim/registry.ts');

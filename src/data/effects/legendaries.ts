@@ -6,7 +6,7 @@ import type { World } from '../../sim/World';
 import { angleTo, dist } from '../../core/math';
 import { armorFactor, healActor } from '../../sim/combat/damage';
 import { mulEffects } from '../../sim/combat/effects';
-import { burst, callSpirit, field, reduceCooldowns, spiritsOf } from '../../sim/combat/kit';
+import { burst, callSpirit, field, reduceCooldowns, spiritsOf, foesNear } from '../../sim/combat/kit';
 import { hitShape } from '../../sim/combat/shapes';
 import { effect } from './build';
 import { announce, bindCharge, chainBolt, charge, countHits, gate, lendAura, partnerNear, performed, spendCharge } from './procs';
@@ -19,7 +19,7 @@ function spreadBurn(w: World, a: Actor, t: Actor, stacks: number) {
   if (t.mem.lgEmberDone) return;
   t.mem.lgEmberDone = true;
   w.emit({ type: 'fx', fx: 'ember_oath', x: t.x, z: t.z, r: 5, element: 'fire' });
-  for (const f of w.enemiesOf(a, t.x, t.z, 5)) if (f.id !== t.id) w.status(f, 'burn', 4, { src: a, stacks });
+  for (const f of foesNear(w, a, t.x, t.z, 5)) if (f.id !== t.id) w.status(f, 'burn', 4, { src: a, stacks });
 }
 
 // ------------------------------------------------------------ Echoklinge
@@ -137,7 +137,7 @@ effect(
     onEvade: ({ w, a, perfect }) => {
       if (!perfect) return;
       a.mem.lgFirst = w.state.time + 3; w.emit({ type: 'fx', fx: 'first_shadow', x: a.x, z: a.z, r: 5, element: 'shadow' });
-      for (const t of w.enemiesOf(a, a.x, a.z, 5)) w.status(t, 'slow', 3, { src: a });
+      for (const t of foesNear(w, a, a.x, a.z, 5)) w.status(t, 'slow', 3, { src: a });
     },
     crit: ({ w, a }) => ((a.mem.lgFirst ?? -1) > w.state.time ? 1 : 0) } // „garantiert“, auch wenn der Fund unter 100 % gewürfelt ist,
 );

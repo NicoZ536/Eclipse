@@ -3,6 +3,7 @@ import type { World } from '../World';
 import { angleTo, turnTowards } from '../../core/math';
 import { blocksShot } from '../movement';
 import { guardOf } from './guard';
+import { foesNear } from './kit';
 import type { DamageSpec } from './damage';
 
 /** mem.spec: DamageSpec beim Treffer; mem.explode: { r, amount } Flächenschaden; mem.onHit?: (w,p,target). */
@@ -39,5 +40,8 @@ function reflect(p: Projectile, by: Actor) {
 function impact(w: World, p: Projectile, hitId: number, explode = true) {
   p.life = 0; p.mem.done = true; const ex = explode ? (p.mem.explode as { r: number; amount: number } | undefined) : undefined;
   w.emit({ type: 'fx', fx: `impact_${p.look}`, x: p.x, z: p.z, r: ex?.r ?? 0.6, element: p.element, dir: p.dir });
-  if (ex) for (const a of w.query(p.x, p.z, ex.r, (b) => b.team !== p.team && b.id !== hitId)) w.damage(w.actor(p.ownerId) ?? null, a, { ...(p.mem.spec as DamageSpec), amount: ex.amount, x: p.x, z: p.z });
+  if (!ex) return;
+  // Geschosse zerspringen im Fels: Die Druckwelle geht vom Punkt knapp davor aus.
+  let x = p.x, z = p.z; for (let i = 0; i < 4 && blocksShot(w, x, z, 0.05); i++) { x -= Math.sin(p.dir) * 0.3; z -= Math.cos(p.dir) * 0.3; }
+  for (const a of foesNear(w, p, x, z, ex.r, (b) => b.id !== hitId)) w.damage(w.actor(p.ownerId) ?? null, a, { ...(p.mem.spec as DamageSpec), amount: ex.amount, x, z });
 }

@@ -3,7 +3,7 @@ import type { ActionState, Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { Abilities } from '../../sim/registry';
 import { cooldownOf, energyOf } from '../../sim/combat/actions';
-import { burst, grantShield } from '../../sim/combat/kit';
+import { burst, grantShield, foesNear } from '../../sim/combat/kit';
 import { stacksOf } from '../../sim/combat/status';
 import { effect, flags } from './build';
 
@@ -30,7 +30,7 @@ effect(
     if (element !== 'fire' || stacksOf(target, 'burn') < 5 || !free(target)) return;
     w.emit({ type: 'fx', fx: 'ignition', x: target.x, z: target.z, r: IGNITE_R, element: 'fire' }); w.emit({ type: 'shake', x: target.x, z: target.z, power: 0.3 });
     const { x, z } = target;
-    for (const e of w.query(x, z, IGNITE_R, (b) => b.team !== a.team && free(b))) { e.mem.a_ignite = now + IGNITE_LOCK; w.damage(a, e, { amount: value / 100, element: 'fire', secondary: true, knockback: 0.4, poise: 24, x, z }); }
+    for (const e of foesNear(w, a, x, z, IGNITE_R, (b) => free(b))) { e.mem.a_ignite = now + IGNITE_LOCK; w.damage(a, e, { amount: value / 100, element: 'fire', secondary: true, knockback: 0.4, poise: 24, x, z }); }
   } },
 );
 
@@ -38,7 +38,7 @@ effect(
 const chilled = (w: World, t: Actor) => w.has(t, 'freeze') || w.has(t, 'chill');
 function freezeAround(w: World, a: Actor, t: Actor, sec: number) {
   w.emit({ type: 'fx', fx: 'frost_spread', x: t.x, z: t.z, r: 4, element: 'ice' });
-  for (const e of w.query(t.x, t.z, 4, (b) => b.team !== a.team && b.id !== t.id)) w.status(e, 'freeze', sec, { src: a });
+  for (const e of foesNear(w, a, t.x, t.z, 4, (b) => b.id !== t.id)) w.status(e, 'freeze', sec, { src: a });
 }
 effect(
   { id: 'a_crit_frozen', crit: ({ w, value, target }) => (w.has(target, 'freeze') ? value / 100 : 0) },

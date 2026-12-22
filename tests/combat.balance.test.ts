@@ -5,27 +5,53 @@ import type { ClassId } from '../src/contracts/ids';
 import { Classes } from '../src/sim/registry';
 import { dps, duo } from './combat.bot';
 
-const show = (s: string) => { if (process.env.BALANCE) process.stdout.write(`BAL ${s}\n`); };
+const show = (s: string) => {
+  if (process.env.BALANCE) process.stdout.write(`BAL ${s}\n`);
+};
 /** Zielwerte mit Startfähigkeiten: [ein Ziel, vier Ziele], Mittel über die drei Waffen. */
 const TARGET: Record<ClassId, [number, number]> = { guardian: [4.6, 13], shade: [6.4, 10.7], arcanist: [5.3, 15], soulcaller: [5.2, 11.5] };
-const near = (v: number, want: number, tol: number, what: string) => { expect(v, what).toBeGreaterThan(want * (1 - tol)); expect(v, what).toBeLessThan(want * (1 + tol)); };
+const near = (v: number, want: number, tol: number, what: string) => {
+  expect(v, what).toBeGreaterThan(want * (1 - tol));
+  expect(v, what).toBeLessThan(want * (1 + tol));
+};
 
 describe('Balance', () => {
-  for (const c of CLASS_IDS) it(`Schadensleistung ${c}`, () => {
-    let one = 0, four = 0; const list = Classes.get(c).weapons;
-    for (const wp of list) {
-      const s = { cls: c, weapon: wp.type }, a = dps(s, 1, 45), b = dps(s, 4, 30); one += a / list.length; four += b / list.length;
-      show(`${wp.type.padEnd(13)} Waffe ${dps(s, 1, 20, { abilities: false, ult: false }).toFixed(2)} ohneUlt ${dps(s, 1, 45, { ult: false }).toFixed(2)} eins ${a.toFixed(2)} vier ${b.toFixed(2)}`);
-      near(a, TARGET[c][0], 0.2, wp.type); near(b, TARGET[c][1], 0.35, wp.type);
-    }
-    near(one, TARGET[c][0], 0.12, c); near(four, TARGET[c][1], 0.2, c);
-  }, 60000);
-  for (const [i, a] of CLASS_IDS.entries()) it(`Synergien mit ${a}: spürbar, nicht dominant`, () => {
-    for (const b of CLASS_IDS.slice(i)) {
-      let on = 0, off = 0; const count: Record<string, number> = {};
-      for (const seed of [7, 11, 23, 31]) { const x = duo({ cls: a }, { cls: b }, true, 40, seed); on += x.damage; off += duo({ cls: a }, { cls: b }, false, 40, seed).damage; for (const k in x.count) count[k] = (count[k] ?? 0) + x.count[k]!; }
-      const gain = on / off - 1; show(`${a}+${b}: ${(gain * 100).toFixed(1)} % ${JSON.stringify(count)}`);
-      expect(gain, `${a}+${b}`).toBeGreaterThan(0.02); expect(gain, `${a}+${b}`).toBeLessThan(0.35);
-    }
-  }, 60000);
+  for (const c of CLASS_IDS)
+    it(`Schadensleistung ${c}`, () => {
+      let one = 0,
+        four = 0;
+      const list = Classes.get(c).weapons;
+      for (const wp of list) {
+        const s = { cls: c, weapon: wp.type },
+          a = dps(s, 1, 45),
+          b = dps(s, 4, 30);
+        one += a / list.length;
+        four += b / list.length;
+        show(
+          `${wp.type.padEnd(13)} Waffe ${dps(s, 1, 20, { abilities: false, ult: false }).toFixed(2)} ohneUlt ${dps(s, 1, 45, { ult: false }).toFixed(2)} eins ${a.toFixed(2)} vier ${b.toFixed(2)}`,
+        );
+        near(a, TARGET[c][0], 0.2, wp.type);
+        near(b, TARGET[c][1], 0.35, wp.type);
+      }
+      near(one, TARGET[c][0], 0.12, c);
+      near(four, TARGET[c][1], 0.2, c);
+    }, 60000);
+  for (const [i, a] of CLASS_IDS.entries())
+    it(`Synergien mit ${a}: spürbar, nicht dominant`, () => {
+      for (const b of CLASS_IDS.slice(i)) {
+        let on = 0,
+          off = 0;
+        const count: Record<string, number> = {};
+        for (const seed of [7, 11, 23, 31]) {
+          const x = duo({ cls: a }, { cls: b }, true, 40, seed);
+          on += x.damage;
+          off += duo({ cls: a }, { cls: b }, false, 40, seed).damage;
+          for (const k in x.count) count[k] = (count[k] ?? 0) + x.count[k]!;
+        }
+        const gain = on / off - 1;
+        show(`${a}+${b}: ${(gain * 100).toFixed(1)} % ${JSON.stringify(count)}`);
+        expect(gain, `${a}+${b}`).toBeGreaterThan(0.05);
+        expect(gain, `${a}+${b}`).toBeLessThan(0.3);
+      }
+    }, 60000);
 });

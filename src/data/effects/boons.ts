@@ -1,6 +1,6 @@
 /** Verhalten der Segen (Präfix b_). Reine Werte kommen aus stats.ts; Zahlen und Texte stehen in data/boons.ts. */
 import { isBehind } from '../../sim/combat/damage';
-import { bolt, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, reduceCooldowns, spiritsOf } from '../../sim/combat/kit';
+import { bolt, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, reduceCooldowns, spiritsOf, foesNear } from '../../sim/combat/kit';
 import type { Actor } from '../../contracts/sim';
 import { angleTo, dist2 } from '../../core/math';
 import { effect } from './build';
@@ -81,7 +81,7 @@ effect(
     onTick: ({ w, a, value }) => {
       if (performed(a, 'bVerse')) a.mem.bVerseN = (a.mem.bVerseN ?? 0) + 1;
       if ((a.mem.bVerseN ?? 0) < 3) return;
-      const foes = w.query(a.x, a.z, 10, (b) => b.team !== a.team).sort((p, q) => dist2(p.x, p.z, a.x, a.z) - dist2(q.x, q.z, a.x, a.z) || p.id - q.id);
+      const foes = foesNear(w, a, a.x, a.z, 10).sort((p, q) => dist2(p.x, p.z, a.x, a.z) - dist2(q.x, q.z, a.x, a.z) || p.id - q.id);
       if (!foes.length) return; // wartet, bis jemand zuhört
       a.mem.bVerseN = 0;
       for (let i = 0; i < 3; i++) { const t = foes[i % foes.length]!; bolt(w, a, { look: 'verse_star', element: 'arcane', amount: value / 100, dir: angleTo(a.x, a.z, t.x, t.z) + (i - 1) * 0.3, side: (i - 1) * 0.35, speed: 15, range: 14, homing: 9, targetId: t.id, secondary: true, poise: 12 }); }

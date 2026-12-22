@@ -78,3 +78,5 @@
 .touch-fields{display:flex;flex-direction:column;gap:1.4rem}
 .phone.land .touch-layout{gap:1rem}.phone.land .touch-mini{padding:.3rem}
 .phone.port .touch-layout{display:flex;flex-direction:column;align-items:stretch}.phone.port .touch-figure{background:var(--night);margin:-.9rem 0 0;padding:.9rem 0 .5rem}.phone.port .touch-figure figcaption{display:none}.touch-mini.tall{padding:.4rem}.touch-mini.tall svg{height:min(16rem,32vh);width:auto;overflow:hidden}
+
+.backups{border-top:1px solid var(--edge)}.backups li{display:flex;align-items:center;gap:.8rem;padding:.45rem 0;border-bottom:1px solid var(--edge)}.backups li>div{flex:1;min-width:0}.backups b{display:block;font-weight:500}.backups small{color:var(--mist)}
