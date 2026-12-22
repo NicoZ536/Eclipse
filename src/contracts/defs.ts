@@ -69,6 +69,7 @@ export interface SpecDef { id: string; classId: ClassId; name: string; desc: str
 /** Effektmodul: Verhalten von Talenten, Legendären, Segen und Heiligtum-Boni. Jeder Haken ist optional. */
 export interface EffectDef {
   id: string;
+  /** weitere Effekte, die dieser mitbringt (z. B. Kennwerte) */ grants?(value: number): EffectRef[];
   /** verändert die fertigen Werte vor dem Lauf (nur Zahlen) */ stats?(s: StatBlock, value: number): void;
   onHit?(c: EffectCtx & { target: Actor; amount: number; crit: boolean; heavy: boolean; element: Element; tags: string[] }): void;
   onHurt?(c: EffectCtx & { source: Actor | null; amount: number }): void;

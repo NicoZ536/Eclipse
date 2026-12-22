@@ -13,3 +13,5 @@ export function world(o: { cls?: ClassId; region?: RegionId; seed?: number; setu
 export const input = (w: World, id: number, i: Partial<PlayerInput>) => w.inputs.set(id, { seq: 0, mx: 0, mz: 0, aimX: 0, aimZ: 0, buttons: 0, targetId: 0, ...i });
 /** simuliert `sec` Sekunden und sammelt alle Ereignisse */
 export function run(w: World, sec: number) { const ev = []; for (let i = 0; i < Math.round(sec * 60); i++) { w.step(); ev.push(...w.drain()); } return ev; }
+/** Rechenzeit je Aufruf in ms (Prozessorzeit statt Wanduhr): unempfindlich gegen andere Last auf der Maschine. */
+export function cpuMs(n: number, fn: (i: number) => void) { const a = process.cpuUsage(); for (let i = 0; i < n; i++) fn(i); const d = process.cpuUsage(a); return (d.user + d.system) / 1000 / n; }

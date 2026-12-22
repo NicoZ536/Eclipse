@@ -8,7 +8,7 @@ import { stagger } from '../../sim/combat/damage';
 import { reviveActor } from '../../sim/combat/downed';
 import { fv, mulEffects } from '../../sim/combat/effects';
 import { alliesNear, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, pickAlly, pickFoe } from '../../sim/combat/kit';
-import { Abilities, Enemies, reg } from '../../sim/registry';
+import { Abilities, reg } from '../../sim/registry';
 import { ability, circle, cone, grow, hit, pulse, shoot, st, ultimate } from './build';
 
 /** Heilung einer Fähigkeit. Mit `c_overflow` wird ein Teil des Überschusses zum Schild. */
@@ -49,7 +49,8 @@ function lifeReturn(c: AbilityCtx) {
   const { w, a } = c, down = fallen(w, a, c.def.range);
   if (down) {
     beam(w, 'life_return', a, down); down.revive += 0.5;
-    if (down.revive >= 1) reviveActor(w, down, a.id); else holdRevive(w, a, down);
+    // Der gehaltene Stand schwankt um einen Tick Verfall.
+    if (down.revive >= 0.99) reviveActor(w, down, a.id); else holdRevive(w, a, down);
     return;
   }
   const t = pickAlly(c), amount = (h: Actor) => h.stats.maxHp * 0.22 + a.stats.power * 1.2, leap = fv(a, 'c_return_leap') / 100;
@@ -80,7 +81,7 @@ function soulBind(c: AbilityCtx) {
 function spiritGuardian(c: AbilityCtx) {
   const { w, a, def, aimX, aimZ } = c, more = fv(a, 'c_twin_guard'), r = 4 * grow(c), swarm = fv(a, 'c_swarm') > 0;
   let x = aimX, z = aimZ, guard: Actor | null = null;
-  if (swarm) for (let i = 0, n = 3 + more; i < n; i++) { const p = around(i, n, 1.3, aimX, aimZ); callSpirit(w, a, 'lost_soul', p.x, p.z, { life: 12 }); }
+  if (swarm) for (let i = 0, n = 3 + more; i < n; i++) { const p = around(i, n, 1.3, aimX, aimZ); callSpirit(w, a, 'lost_soul', p.x, p.z, { life: 12, power: 0.5 }); }
   else { guard = callSpirit(w, a, 'spirit_guard', aimX, aimZ, { life: 20, max: 1 + more }); x = guard.x; z = guard.z; }
   w.emit({ type: 'shake', x, z, power: 0.25 });
   for (const t of burst(w, a, x, z, r, { amount: 0.8, element: 'spirit', knockback: 0.4, poise: 26, tags: def.tags, ability: def.id }, 'spirit_arrival')) if (guard) w.status(t, 'taunt', 2, { src: guard });
@@ -96,8 +97,6 @@ function lament({ w, a, def, aim, aimX, aimZ }: AbilityCtx) {
     if (!w.isAlive(t) || t.boss) continue;
     // Ausholende Gegner verlieren den Angriff, auch wenn ihre Haltung noch steht.
     if (!t.mem.armored && t.action?.phase === 'windup') stagger(w, t);
-    // Verstummte Gegner behalten ihre Hiebe, aber keine Magie.
-    if (!round && w.has(t, 'silence')) for (const id of Enemies.find(t.defId)?.abilities ?? []) if (Abilities.find(id)?.element !== 'physical') t.cooldowns[id] = Math.max(2, t.cooldowns[id] ?? 0);
   }
 }
 
@@ -161,7 +160,7 @@ reg(Abilities,
     classId: 'soulcaller', element: 'spirit', cooldown: 14, energy: 35, windup: 0.26, active: 0.1, recover: 0.26, anim: 'summon', aim: 'point', range: 7, tags: ['summon', 'aoe'], onActive: spiritGuardian }),
   ability({ id: 'soul_bind', name: 'Seelenbindung', desc: 'Verbindet das Ziel und den nächsten Gegner im Umkreis von 8 m für 8 s: beide erleiden 80 % Geistschaden und teilen 40 % allen weiteren Schadens. Ohne zweiten Gegner wird das Ziel 4 s verwundbar.',
     classId: 'soulcaller', element: 'spirit', cooldown: 12, energy: 20, windup: 0.18, active: 0.08, recover: 0.22, anim: 'cast', aim: 'target', move: 0.3, range: 11, tags: ['ranged', 'spirit'], onActive: soulBind }),
-  ability({ id: 'life_return', name: 'Lebensrückgabe', desc: 'Heilt den am schwersten Verletzten von euch in 14 m um 22 % seines Lebens plus 120 % deiner Kraft. Liegt dein Partner gefallen in Reichweite, füllt sie stattdessen 50 % der Wiederbelebung und hält diesen Stand 12 s.',
+  ability({ id: 'life_return', name: 'Lebensrückgabe', desc: 'Heilt den gewählten, sonst den am schwersten verletzten Helden in 14 m um 22 % seines Lebens plus 120 % deiner Kraft. Liegt dein Partner gefallen in Reichweite, füllt sie stattdessen 50 % der Wiederbelebung und hält diesen Stand 12 s.',
     classId: 'soulcaller', element: 'spirit', cooldown: 10, energy: 35, windup: 0.22, active: 0.08, recover: 0.22, anim: 'castUp', aim: 'target', move: 0.4, range: 14, tags: ['heal'], onActive: lifeReturn }),
   ability({ id: 'lament', name: 'Klagelied', desc: 'Schrei der Toten in einem Kegel von 6 m: 120 % Schattenschaden, unterbricht Angriffe, schwächt 5 s und lässt 2 s verstummen (keine Magie).',
     classId: 'soulcaller', element: 'shadow', cooldown: 9, energy: 25, windup: 0.18, active: 0.12, recover: 0.24, anim: 'shout', range: 6, tags: ['aoe'], onActive: lament }),
@@ -181,7 +180,7 @@ reg(Abilities,
     },
     onTick: (c, t) => {
       const i = c.a.action!.hit; if (!pulse(c, t, 6, 1)) return;
-      const p = around(i, 6, 2.4, c.a.x, c.a.z, c.aim); callSpirit(c.w, c.a, 'lost_soul', p.x, p.z, { life: 12 });
+      const p = around(i, 6, 2.4, c.a.x, c.a.z, c.aim); callSpirit(c.w, c.a, 'lost_soul', p.x, p.z, { life: 12, power: 0.5 });
       c.w.emit({ type: 'fx', fx: 'soul_rise', x: p.x, z: p.z, r: 1.2, element: 'spirit' });
     } }),
   ultimate({ id: 'requiem', name: 'Requiem', desc: 'Ein letztes Lied im Umkreis von 12 m: Verbündete erhalten 50 % ihres Lebens, ein gefallener Partner steht sofort mit 60 % wieder auf. Gegner erleiden 350 % schweren Geistschaden und sind 5 s geschwächt.',

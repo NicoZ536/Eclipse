@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import './helpers';
 import { arenaWorld, hero } from './ai.bot';
-import { run, world } from './helpers';
+import { cpuMs, run, world } from './helpers';
 import { navOf } from '../src/sim/ai/nav';
 import { dist } from '../src/core/math';
 import type { World } from '../src/sim/World';
