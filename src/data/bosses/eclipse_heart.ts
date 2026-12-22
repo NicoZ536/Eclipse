@@ -97,6 +97,6 @@ reg(Abilities,
   } }),
 );
 reg(Enemies, bossDef('eclipse_heart', 'Das Herz der Eclipse', 'Was zurückblieb', 'Jeder Tod der Wanderer ließ etwas hier. Es hat gelernt, zu schlagen.', 'Es war nie ein Feind. Es war alles, was die Wanderer zurückließen, um noch einmal aufstehen zu können.', {
-  hp: 11000, power: 20, armor: 35, speed: 3, radius: 1.5, scale: 3, poise: 560, xp: 1200, resist: { shadow: 0.25, arcane: 0.1, spirit: -0.15 },
+  hp: 12000, power: 20, armor: 35, speed: 3, radius: 1.5, scale: 3, poise: 560, xp: 1200, resist: { shadow: 0.25, arcane: 0.1, spirit: -0.15 },
   abilities: ['eh_lash', 'eh_thorns', 'eh_nova', 'eh_spiral', 'eh_rifts', 'eh_fold', 'eh_echo_stag', 'eh_echo_guardian', 'eh_echo_oracle', 'eh_echo_tyrant', 'eh_dusk', 'eh_beams', 'eh_sealed'],
 }));

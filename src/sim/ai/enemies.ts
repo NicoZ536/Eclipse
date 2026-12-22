@@ -30,6 +30,7 @@ brain('shadeling', (c) => {
 brain('shadow_hunter', (c) => {
   const m = c.a.mem; if (sidestep(c, true)) return;
   if (m.lastCast === 'sh_slash' || m.lastCast === 'sh_backstab') { m.lastCast = ''; m.fleeUntil = c.now + c.w.rng.range(0.9, 1.6) * (m.tempo ?? 1); m.fleeSide = c.w.rng.chance(0.5) ? 1 : -1; releaseSlot(c.a); }
+  if (m.fleeUntil > c.now && c.gap >= 4.4) return orbit(c, 4.8, 0.7); // weit genug gelöst: umkreisen statt zwischen Flucht und Annäherung zu pendeln
   if (m.fleeUntil > c.now && c.gap < 5) { if (retreat(c)) return; }
   if (c.gap > 3 && requestSlot(c) && use(c, 'sh_shadowstep', [0, 0.05])) return;
   if (!requestSlot(c)) return orbit(c, 4.4, 0.7);

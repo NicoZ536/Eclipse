@@ -9,6 +9,7 @@ import { buildSetup } from '../src/meta/setup';
 import { dangersFor, projectileThreat, safeSpot, threatAt } from '../src/sim/ai/danger';
 import { currentOrder } from '../src/sim/ai/orders';
 import { navOf } from '../src/sim/ai/nav';
+import { gearCurve } from '../src/sim/ai';
 import { angleTo, dist } from '../src/core/math';
 import { spec } from './helpers';
 
@@ -54,7 +55,8 @@ export function arenaWorld(o: { region?: RegionId; seed?: number; r?: number; di
   w.map.solid.fill(1); w.map.props.length = 0; w.state.gates.length = 0; w.state.interactables.length = 0; for (let z = 0; z < w.map.h; z++) for (let x = 0; x < w.map.w; x++) if (Math.hypot(x + 0.5 - cx, z + 0.5 - cz) <= r) w.map.solid[z * w.map.w + x] = 0;
   w.map.arena = { x: cx, z: cz, r }; w.map.spawn = { x: cx, z: cz + r * 0.7, facing: Math.PI }; return w;
 }
-export function hero(w: World, cls: ClassId, level: number, boost = 1) { const c = newCharacter('Bot', cls); c.level = level; const s = buildSetup(newProfile(), c); s.stats.power *= boost; s.stats.maxHp *= boost; return w.addPlayer(s); }
+/** Held mit üblicher Ausrüstung seiner Stufe (als Faktor auf Kraft und Leben); `boost` weicht davon ab */
+export function hero(w: World, cls: ClassId, level: number, gear = 1) { const boost = gear * gearCurve(level); const c = newCharacter('Bot', cls); c.level = level; const s = buildSetup(newProfile(), c); s.stats.power *= boost; s.stats.maxHp *= boost; return w.addPlayer(s); }
 
 export interface FightResult { won: boolean; time: number; downs: number; events: SimEvent[]; w: World; phases: number[]; damageShare: number; casts: Map<string, number> }
 export interface FightOpts extends BotOpts { region?: RegionId; cls?: ClassId; cls2?: ClassId; companion?: CompanionId | null; level?: number; foes?: EnemyId[]; boss?: boolean; max?: number; difficulty?: DifficultyId; boost?: number; keep?: boolean; /** Arenaradius; echte Bossarenen haben 17 */ r?: number }
