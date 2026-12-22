@@ -36,3 +36,18 @@ describe('Stoff und Körper', () => {
     expect(r.stretch, 'Dehnung').toBeLessThan(0.01); expect(r.shiver, 'Zittern in Ruhe').toEqual([]); expect(r.through, 'Stoff durch den Körper').toEqual([]);
   }, 30000);
 });
+
+/** Weg eines Punkts am Körper von Bild zu Bild: Bei 480 Bildern je Sekunde ist echte Bewegung klein, ein Sprung bleibt groß. Und wer liegt, bei dem liegt auch der Stoff. */
+describe('Stoff springt nicht', () => {
+  const build = (id: string) => { const random = Math.random; Math.random = () => 0.5; const hero = id in HERO_MODELS, a = { ...IDLE_ACTOR, kind: hero ? 'player' : 'enemy', defId: id, look: hero ? { weapon: weaponOf(id), armorTier: 3, weaponTier: 2, tint: '#5a3fa0' } : null, stats: { maxHp: 100 }, hp: 100 } as unknown as Actor, f = createFigure(a, qualityFor('medium')) as any; Math.random = random; return { a, f }; };
+  const at = (f: any) => { const out: number[] = []; for (const s of f.chains.sims) { const k = s.def.parent; q.copy(f.S.q[k]).invert(); for (let i = 1; i < s.n; i++) { v.copy(f.S.p[s.def.first + i]).sub(f.S.p[k]).applyQuaternion(q); out.push(v.x, v.y, v.z); } } return out; };
+  const jump = (a: number[], b: number[]) => { let m = 0; for (let j = 0; j < a.length; j += 3) m = Math.max(m, Math.hypot(a[j]! - b[j]!, a[j + 1]! - b[j + 1]!, a[j + 2]! - b[j + 2]!)); return m; };
+  for (const id of ['guardian', 'shade', 'arcanist', 'soulcaller', 'c_healer', 'tide_priest', 'mist_witch', 'lost']) it(id, () => {
+    const run = build(id), dt = 1 / 480; run.a.anim = { clip: 'run', t: 0, dur: 0.6, seq: 2 } as Actor['anim']; let last: number[] = [], most = 0, z = 0, yaw = 0, x = 0;
+    for (let i = 1; i <= 960; i++) { const want = i > 600 ? 3 : 0; yaw += Math.sign(want - yaw) * Math.min(Math.abs(want - yaw), 14 * dt); x += Math.sin(yaw) * 5.5 * dt; z += Math.cos(yaw) * 5.5 * dt; run.a.anim.t += dt; run.f.root.position.set(x, 0, z); run.f.root.rotation.y = yaw; run.f.update(run.a, dt, null); const now = at(run.f); if (i > 240) most = Math.max(most, jump(now, last)); last = now; }
+    run.f.dispose(); expect(most, 'Sprung im Lauf').toBeLessThan(0.06);
+    const lie = build(id); (lie.a as { downed: boolean }).downed = true; lie.a.anim = { clip: 'downed', t: 0, dur: 1, seq: 2 } as Actor['anim']; let rest = 0, low = 0;
+    for (let i = 1; i <= 240; i++) { lie.a.anim.t += DT; lie.f.update(lie.a, DT, null); const now = at(lie.f); if (i > 180) { rest = Math.max(rest, jump(now, last)); for (const s of lie.f.chains.sims) for (let k = 1; k < s.n; k++) low = Math.min(low, lie.f.S.p[s.def.first + k].y); } last = now; }
+    lie.f.dispose(); expect(rest, 'Unruhe im Liegen').toBeLessThan(0.015); expect(low, 'unter dem Boden').toBeGreaterThan(-0.05);
+  }, 30000);
+});
