@@ -16,7 +16,7 @@ import { ARENA, worldCues } from './worldCues';
 /** Der Riegel fällt nach den Toren, in s */ const LOCK = 0.1;
 /** Münzreihe: Wer rasch hintereinander aufsammelt, hört je Münze einen halben Ton mehr, höchstens sechs Stufen. */ const RUN = 0.8, STEPS = 6;
 /** Im Lauf immer bereit: Beute und Raum, auch wenn sie mitten im Kampf kommen */ const RUN_SOUNDS = ['room_locked', 'drop_common', 'drop_rare', 'drop_epic', 'chest_burst', 'chest_creak', 'break_urn', 'break_barrel', 'drop_legendary', 'drop_mythic', 'ui_boon_offer', 'ui_dialog_next', 'ui_map_open', 'ui_map_close', 'ui_attribute'];
-/** ab dem ersten Siegel */ const DUSK_SOUNDS = ['eclipse_bed', 'eclipse_shift'];
+/** Die Finsternis steigt auch ohne Boss mit der Tiefe, in der Zitadelle bis 0,8 */ const DUSK_SOUNDS = ['eclipse_bed', 'eclipse_shift'];
 
 /** Klangregie der Welt: Quellen (sources), Zufall und Wetter (scatter), Heimatbasis (hub), Schritte (steps), Beute und Truhen (finds), Ereignisse (worldCues). */
 export class WorldPart implements Part {
@@ -37,7 +37,7 @@ export class WorldPart implements Part {
   wants(s: Scene) {
     const { regionId } = s.g.state.spec, gear = GEAR[s.me?.defId as ClassId], base = [...placeSounds(regionId), ...(gear ? [gear] : []), LAND, WET]; if (regionId === 'hub') return [...base, 'ui_dialog_next', ...packSounds('basis', true)];
     const region = Regions.find(regionId), late = !!s.boss || s.g.state.run.cleared?.length > 0, feet = [...(region?.enemies ?? []).map((e) => e.id), ...(late && region?.boss ? [region.boss] : [])].flatMap((id) => foeStep(id)?.[0] ?? []);
-    return [...base, ...feet, ...RUN_SOUNDS, ...(late ? DUSK_SOUNDS : [])];
+    return [...base, ...feet, ...RUN_SOUNDS, ...DUSK_SOUNDS];
   }
   private coin() { const c = this.coins; c.n = this.now - c.at < RUN ? Math.min(STEPS, c.n + 1) : 0; c.at = this.now; return 2 ** (c.n / 12); }
   private flush(ear: Point, desk: Desk) {

@@ -56,8 +56,11 @@ export class Player {
   private sweep(now: number) { for (let i = this.voices.length - 1; i >= 0; i--) if (this.voices[i]!.until < now) this.drop(this.voices[i]!); }
   /** Weicht einem wichtigeren Klang; kurz ausgeblendet, damit es nicht knackt. */
   private cut(v: Voice, now: number, fade = FADE) { this.voices.splice(this.voices.indexOf(v), 1); const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + fade); v.src.stop(now + fade + 0.005); }
-  /** Beendet alle Stimmen mit dieser Kennung, auch noch nicht begonnene. */
-  stop(id: string, fade: number) { const now = this.ctx.currentTime; for (let i = this.voices.length - 1; i >= 0; i--) { const v = this.voices[i]!; if (v.id !== id) continue; if (v.start > now) { v.src.stop(); this.drop(v); } else this.cut(v, now, fade); } }
+  /** Alles mit dieser Kennung endet in `fade` s; Geplantes erklingt gar nicht erst. */
+  stop(id: string, fade = FADE) {
+    const now = this.ctx.currentTime;
+    for (let i = this.voices.length - 1; i >= 0; i--) { const v = this.voices[i]!; if (v.id !== id) continue; if (v.start <= now) this.cut(v, now, fade); else { v.src.onended = null; v.src.stop(); this.drop(v); } }
+  }
   /** Gespiegelte Fassung, je Klang einmal gerechnet (höchstens rund 0,2 MiB) */ private turned = new WeakMap<AudioBuffer, AudioBuffer>();
   private backwards(b: AudioBuffer): AudioBuffer {
     let r = this.turned.get(b); if (r) return r; r = this.ctx.createBuffer(b.numberOfChannels, b.length, b.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) r.getChannelData(c).set(b.getChannelData(c)); for (let c = 0; c < b.numberOfChannels; c++) r.getChannelData(c).reverse(); this.turned.set(b, r); return r;

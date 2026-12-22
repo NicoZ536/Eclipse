@@ -11,7 +11,7 @@ const DENSE: Record<number, number> = { [SOLID.cliff]: 1, [SOLID.wall]: 1, [SOLI
 /** ab so viel Material ändert sich nichts mehr */ const FULL = 4.5;
 
 export interface Shade { db: number; hz: number }
-export const shadeOf = (metres: number): Shade => ({ db: Math.max(WORST, PER_M * metres), hz: Math.max(DULL, OPEN * 0.5 ** metres) });
+export const shadeOf = (metres: number): Shade => ({ db: metres ? Math.max(WORST, PER_M * metres) : 0, hz: Math.max(DULL, OPEN * 0.5 ** metres) });
 /** Eigenes, Gefahr, Bosse und Oberfläche dämpft nie eine Wand: Was mich trifft, muss ich hören. */
 export const shaded = (b: BusName) => b === 'foe' || b === 'ally' || b === 'world';
 

@@ -5,6 +5,7 @@ import type { Bank } from './bank';
 import { FAMILIES, castSound } from './combatCues';
 import { MANIFEST, SOUNDS } from './manifest';
 import { KEY } from './music';
+import { STEP_SOUNDS } from './steps';
 import { ARENA } from './worldCues';
 
 /** In jedem Kampf gebraucht; lädt nach der ersten Geste im Hintergrund. Alles andere kommt bei Bedarf. */
@@ -17,7 +18,6 @@ export const START = ['ui_tap', 'hover', 'ui_panel_open', 'ui_panel_close', 'ui_
 /** Selten, darf aber im Kampf nicht erst geladen werden. Kommt zuletzt. */
 export const RARE = ['down_self', 'legendary', 'item_mythic', 'item_epic', 'shrine', 'portal', 'equip', 'ui_talent'];
 /** Klänge der Dienste im Lager */ const HUB = ['forge', 'trade'];
-const STEPS: Record<RegionId, string[]> = { hub: ['foot_dirt', 'foot_grass', 'foot_stone', 'foot_wood'], woods: ['foot_grass', 'foot_dirt'], valtheris: ['foot_stone', 'foot_tile', 'foot_dirt'], sanctum: ['foot_stone', 'foot_tile', 'step_water'], ashlands: ['step_ash', 'foot_dirt', 'foot_stone'], citadel: ['foot_stone', 'foot_crystal', 'step_ash'] };
 const GATES: Record<RegionId, string> = { hub: '', woods: 'thorns', valtheris: 'portcullis', sanctum: 'veil', ashlands: 'fire', citadel: 'veil' };
 const EXTRA: Record<BossId, string[]> = { hollow_stag: ['ab_hs_charge'], fallen_guardian: ['ab_fg_wave', 'eclipse_blast'], drowned_oracle: ['flood_burst'], ash_tyrant: ['meteor_impact', 'shield_break'], eclipse_heart: ['ab_eh_dusk', 'ab_eh_beams', 'ab_fg_wave', 'heart_collapse', 'eclipse_blast'] };
 
@@ -30,8 +30,8 @@ export function foeSounds(id: RegionId): string[] {
   const fam = [...new Set((Regions.find(id)?.enemies ?? []).map((e) => Enemies.find(e.id)?.family as string))].filter((f) => FAMILIES.includes(f));
   return [...fam.flatMap((f) => ['attack', 'hurt', 'death'].map((k) => `en_${f}_${k}`)), ...(Regions.find(id)?.enemies ?? []).flatMap((e) => attackSounds(e.id))];
 }
-/** Böden, Tore und Truhen eines Gebiets */
-export const placeSounds = (id: RegionId): string[] => [...STEPS[id] ?? ['foot_dirt'], ...(id === 'hub' ? HUB : [`gate_${GATES[id]}_close`, `gate_${GATES[id]}_open`, 'chest', 'seal_break']), `ak_aufstieg_${KEY[id] ?? 'd'}`];
+/** Böden, Tore und Truhen eines Gebiets. Alle Böden: Fast jede Karte enthält fast alle, die Arena oft einen eigenen; zusammen 1,1 MiB. */
+export const placeSounds = (id: RegionId): string[] => [...STEP_SOUNDS, ...(id === 'hub' ? HUB : [`gate_${GATES[id]}_close`, `gate_${GATES[id]}_open`, 'chest', 'seal_break']), `ak_aufstieg_${KEY[id] ?? 'd'}`];
 export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id)];
 /** Alle Klänge eines Pakets, etwa `fam:lost` oder `klasse:shade`; Schleifen und Gestreamtes nur auf Wunsch */
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));

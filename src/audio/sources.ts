@@ -35,15 +35,16 @@ const drift = (x: number, z: number) => { const f = Math.sin(x * 12.99 + z * 78.
 
 /** Uferkacheln je Art als x, z, x, z, … Nur Kacheln, an die man herankommt. */
 export function shoresOf(m: Pick<LevelMap, 'w' | 'h' | 'solid' | 'fill' | 'ground'>): Record<Shore, number[]> {
-  const w = Math.ceil(m.w / TILE), h = Math.ceil(m.h / TILE), kinds: Shore[] = ['water', 'lava', 'void', 'brook'], count = kinds.map(() => new Uint8Array(w * h)), free = new Uint8Array(w * h);
-  for (let z = 0, i = 0; z < m.h; z++) { const row = (z >> 2) * w; for (let x = 0; x < m.w; x++, i++) {
-    const t = row + (x >> 2); if (m.solid[i]) { const f = m.fill[i], k = f === SOLID.water ? 0 : f === SOLID.lava ? 1 : f === SOLID.void ? 2 : -1; if (k >= 0) count[k]![t]!++; } else { free[t] = 1; if (m.ground[i] === GROUND.shallow) count[3]![t]!++; }
-  } }
-  const out: Record<Shore, number[]> = { water: [], brook: [], lava: [], void: [] };
-  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
-    const t = z * w + x; if (!(count[0]![t]! | count[1]![t]! | count[2]![t]! | count[3]![t]!)) continue;
+  // Einmal über 40 000 Zellen, auch im kalten Lauf: nur Zahlenfelder, keine Zuteilung je Zelle.
+  const mw = m.w, mh = m.h, { solid, fill, ground } = m, w = Math.ceil(mw / TILE), h = Math.ceil(mh / TILE), size = w * h, count = new Uint8Array(size * 4), free = new Uint8Array(size), kind = new Int8Array(256).fill(-1);
+  kind[SOLID.water] = 0; kind[SOLID.lava] = 1; kind[SOLID.void] = 2; const brook = size * 3, shallow = GROUND.shallow;
+  for (let z = 0, i = 0; z < mh; z++) for (let x = 0, t = (z >> 2) * w; x < mw; t++) for (const end = Math.min(mw, x + TILE); x < end; x++, i++) {
+    if (solid[i] === 0) { free[t] = 1; if (ground[i] === shallow) count[brook + t]!++; } else { const k = kind[fill[i]!]!; if (k >= 0) count[k * size + t]!++; }
+  }
+  const lists: number[][] = [[], [], [], []], out: Record<Shore, number[]> = { water: lists[0]!, lava: lists[1]!, void: lists[2]!, brook: lists[3]! };
+  for (let z = 0, t = 0; z < h; z++) for (let x = 0; x < w; x++, t++) {
     if (!(free[t] || (x > 0 && free[t - 1]) || (x < w - 1 && free[t + 1]) || (z > 0 && free[t - w]) || (z < h - 1 && free[t + w]))) continue;
-    for (let k = 0; k < 4; k++) if (count[k]![t]! >= 3) out[kinds[k]!].push(x * TILE + TILE / 2, z * TILE + TILE / 2);
+    for (let k = 0; k < 4; k++) if (count[k * size + t]! >= 3) lists[k]!.push(x * TILE + TILE / 2, z * TILE + TILE / 2);
   }
   return out;
 }

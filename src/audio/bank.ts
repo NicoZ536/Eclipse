@@ -4,7 +4,7 @@ import { infoOf } from './mix';
 import { SoundCache } from './sounds';
 
 /** Deckel für dekodierte Klänge je Posten in MiB (docs/SOUNDDESIGN.md, 9.1). Mit Hall 3, Stimme 3 und Musik 10 bleiben alle zusammen unter 60 MB; darüber beendet Safari den Tab. */
-export const CAPS = { core: 14.1, kit: 3.9, party: 2.1, foes: 5.4, boss: 3.6, world: 1.5, ui: 4.8, loops: 7, demand: 2.8, air: 1.6 } as const;
+export const CAPS = { core: 14.1, kit: 3.9, party: 2.1, foes: 5.4, boss: 3.6, world: 2.4, ui: 4.8, loops: 7, demand: 4.8, air: 1.6 } as const;
 /** Obergrenze für alle Posten zusammen: 57 MiB ohne Hall, Stimme und Musik. Wird es eng, weichen zuerst die Gegner. */ export const TOTAL = 41;
 export type Post = keyof typeof CAPS;
 export const MIB = 1024 * 1024;

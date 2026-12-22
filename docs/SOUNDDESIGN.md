@@ -652,7 +652,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 
 ## 14. Stand und Offenes
 
-**Umgesetzt:** Block A (A1–A9), E1 und E3. Die Blöcke B, C und D bauen darauf auf; welche Klänge noch keinen Auslöser haben, steht nach Block getrennt in `tools/audio/offen.json`.
+**Umgesetzt:** Block A (A1–A9), Block C (C1–C6), E1 und E3. Die Blöcke B und D bauen darauf auf; welche Klänge noch keinen Auslöser haben, steht nach Block getrennt in `tools/audio/offen.json`.
 
 **Gemessen** (`node e2e/audio.mjs`, Chromium, sieben nachgestellte Kämpfe mit Musik, Hall und einer Sprechzeile)
 | Prüfung | Ergebnis |
@@ -665,7 +665,25 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Hauptfaden | Vergabe im Mittel unter 0,1 ms je Bild, einzelne Bilder bis 5 ms auf einem ausgelasteten Rechner |
 | dekodierter Speicher | Wald mit gebrochenen Siegeln: 21 MiB im laufenden Spiel; alle Gebiete, Klassen und Waffen samt Boss liegen gerechnet unter den Deckeln |
 
+**Gemessen, Welt (Block C)** (`npx vitest run tests/audio.places tests/audio.finds`, `node e2e/audio.welt.mjs`; Chromium, ausgelasteter Rechner)
+| Prüfung | Ergebnis |
+|---|---|
+| C1 Ufer je Karte | höchstens 1,6 ms, im Mittel 0,4 ms (24 Karten, bester von fünf Läufen); erster Aufruf 0,7 bis 4,6 ms |
+| C1 Weltschleifen | quer durch zwölf Karten höchstens 6, auf dem Handy 4, im Kampf 3 |
+| C2 30 min Zeitraffer | in keinem Gebiet dieselbe Datei zweimal hintereinander; 59 bis 75 % der Zeit ohne Einzelklang |
+| C3 Schrittstimmen | acht Gegner und drei Partner laufen mit: höchstens 6; eigene Sohlen fallen nie aus |
+| C4 Beute | 32 `fx`-Namen aus Welt und Ereignissen klingen; Beitritt und Wiederverbindung: 0 Beuteklänge |
+| C5 Tor auf | Quelle dahinter nach 0,25 s auf 0,2 dB und 5 % der Filterfrequenz am freien Wert |
+| C6 Aufruf bis Ton | 36 Namen, Median 6 ms, höchstens 18 ms, ohne Ausgabelatenz des Geräts |
+| Weltregie | im Mittel höchstens 0,06 ms je Bild |
+| Dekodieren im Kampf | 0 Klänge, auch beim Bossbeginn nach gebrochenem Siegel; Musikabschnitte und Zurufe wie geplant |
+
 **Abweichungen vom Plan**
+- Posten im Speicher: Oberfläche 4,8 MiB (der Hub hält alle Klänge der Gebäude), Welt 2,4 (alle Böden liegen immer bereit), Bedarf 4,8, neu Zufallsklänge 1,6. Die Obergrenze aller Posten bleibt 41 MiB.
+- Einige Zufallsklänge haben nur eine Fassung (`far_*`, `sig_ravens`, `sig_pages`, drei ferne Schichten). Sie folgen nie direkt aufeinander, kehren aber innerhalb ihrer Schicht wieder.
+- Ersatz statt eigener Aufnahme: tiefe Glocke des Heiligtums ist `sc_valtheris_far` verlangsamt, der Tropfen auf Stufe 0 `sc_sanctum_near`, die klappernde Plane `sc_hub_mid`.
+- Legendäres und Mythisches senken die Mischung beim Fund ab, nicht erst beim Aufheben.
+- Absenkung bei offenem Fenster und Pause (`window`, `pause`) ist noch nicht verdrahtet.
 - Die Verbreiterung von Gegner, Partner und Hall sitzt vor statt hinter Verdichter 2.
 - Je Karte liegen höchstens drei Hallräume bereit (Arena und die zwei häufigsten); andere Räume nehmen den ähnlichsten. Auf Touchgeräten ist der Hall mono und 0,8 s lang.
 - Sehr laute Klänge erreichen ihren Zielpegel nicht ganz: Verdichter und Begrenzer halten sie bis zu 4,5 dB darunter.
