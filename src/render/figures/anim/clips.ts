@@ -191,6 +191,8 @@ SPECIAL.float = {
 };
 
 const cache = new Map<string, Clip>(), stances = new Map<string, Pose>();
+/** Letzte Spannung: Wer keinen eigenen Haltepunkt vor dem Schlag hat, bleibt bis u = 0,9 in der Ausholhaltung, statt langsam ins Ziel zu treiben. */
+const tension = (k: Key[]): Key[] => { let hold: Key | undefined; for (const q of k) if (q.u < 0.8 && (!hold || q.u >= hold.u)) hold = q; return !hold || k.some((q) => q.u >= 0.8 && q.u < 1) ? k : [...k, { ...hold, u: 0.9 }].sort((x, y) => x.u - y.u); };
 /** Grundhaltung eines Stils, optional mit figurspezifischen Abweichungen (Buckel, Krallen …). */
 export function stancePose(style: StyleId, key = '', over?: Base): Pose { const k = style + key; let p = stances.get(k); if (!p) stances.set(k, (p = poseOf({ ...STANCE[style], ...over }))); return p; }
 export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base, own?: Set1): Clip | null {
@@ -198,6 +200,6 @@ export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base, o
   const k = `${style}|${key}|${clip}`; let c = cache.get(k); if (c) return c;
   const base = { ...STANCE[style], ...over }, d = own?.[clip] ?? SPECIAL[style]?.[clip] ?? common(base)[clip] ?? (clip === 'roar' ? common(base).shout : undefined); if (!d) return null;
   const snap = !own?.[clip] && style !== 'bow' && (STRIKES.has(clip) || clip === 'roar') && d.o?.phased !== false;
-  c = bakeClip(stancePose(style, key, over), snap ? d.k.map((q) => ({ ...q, u: snapU(q.u) })) : d.k, d.o); cache.set(k, c); return c;
+  c = bakeClip(stancePose(style, key, over), snap ? tension(d.k).map((q) => ({ ...q, u: snapU(q.u) })) : d.k, d.o); cache.set(k, c); return c;
 }
 export type { Base as StanceOverride, Set1 as ClipSet };
