@@ -23,7 +23,7 @@ export interface LobbyPlayer { name: string; classId: ClassId; level: number; re
 /** Höchstens vier Spieler je Raum, jede Klasse nur einmal */ export const MAX_PLAYERS = 4;
 export interface LobbyState {
   status: NetStatus; role: 'host' | 'client' | null; /** Einladungscode */ code: string; link: string; error: string | null; ping: number; players: LobbyPlayer[];
-  /** Wo der Raum gerade steht; null = kein Raum */ phase?: RoomPhase | null; /** Der Server erneuert sich gleich: Aufbruch gesperrt */ draining?: boolean;
+  /** Wo der Raum gerade steht; null = kein Raum */ phase?: RoomPhase | null; /** Gebiet der laufenden Expedition (phase 'run'), für „Die anderen sind in …“ */ region?: RegionId | null; /** Der Server erneuert sich gleich: Aufbruch gesperrt */ draining?: boolean;
   /** @deprecated Direktverbindung per Kopiertext, entfällt mit dem Spielserver */ manual: { offer: string; answer: string } | null;
   /** Hinweis zum laufenden Verbindungsaufbau; kein Fehler, es geht von selbst weiter */ note?: string | null;
   /** Gast: Die eigene Klasse ist im Raum schon vergeben. `taken` nennt die belegten Klassen; weiter mit AppApi.coopHero() */ needClass?: { taken: ClassId[] } | null;
@@ -86,6 +86,7 @@ export interface AppApi {
   /** @deprecated entfällt mit dem Spielserver */ hostManual(): void; /** @deprecated */ joinManual(offer: string): void; /** @deprecated */ acceptManual(answer: string): void;
   /** Leitung: einen Mitspieler aus dem Raum entfernen */ kickPlayer(slot: number): ActionResult;
   setReady(v: boolean): void; leaveCoop(): void;
+  /** Noch nicht gesehene Abrechnungen aus Mehrspielerläufen: `summary` zeigt die vorderste, `left` zählt die weiteren, `next()` hakt sie ab und legt die nächste nach (ohne weitere: zurück zum vorigen Bildschirm) */ readonly receipts?: { readonly left: number; next(): void } | null;
   /** Im Raum mit einem anderen eigenen Charakter spielen (nur vor dem Aufbruch); lehnt belegte Klassen ab */ coopHero(characterId: string): ActionResult;
   /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
@@ -109,6 +110,7 @@ export interface RenderApi {
   worldToScreen(x: number, y: number, z: number): { x: number; y: number; visible: boolean };
   /** Kamera-Gierwinkel (für kamerabezogene Bewegung) */ readonly yaw: number;
   rotateCamera(delta: number): void; zoomCamera(delta: number): void;
+  /** Zuschauen nach dem eigenen Tod: Akteur-ID des Mitspielers, dem die Kamera folgt; null = von selbst wählen. Fehlt die Funktion, bietet die Oberfläche kein Wechseln an. */ watch?(actorId: number | null): void;
   readonly perf: PerfInfo;
 }
 export interface InputApi {
