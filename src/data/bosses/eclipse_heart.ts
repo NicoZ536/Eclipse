@@ -11,12 +11,13 @@ import { area, blink, groundWave, ringWave, shot, type AreaOpts } from '../../si
 import { arenaOf, arenaPoint } from '../../sim/ai/bosses/core';
 import { navOf } from '../../sim/ai/nav';
 import { aliveHeroes } from '../../sim/ai/util';
+import { visibleHeroes } from '../../sim/ai/senses';
 import { bossDef, heavy, drain } from './kit';
 
 const late = (a: Actor, phase = 2) => (a.boss?.phase ?? 1) >= phase;
 const shake = (w: World, a: { x: number; z: number }, power: number) => w.emit({ type: 'shake', x: a.x, z: a.z, power });
 /** Helden, die weit genug auseinanderstehen, um je einen eigenen Angriff zu bekommen */
-const spread = (w: World, min: number) => aliveHeroes(w).reduce<Actor[]>((l, h) => (l.some((o) => dist(o.x, o.z, h.x, h.z) < min) ? l : [...l, h]), []);
+const spread = (w: World, a: Actor, min: number) => visibleHeroes(w, a).reduce<Actor[]>((l, h) => (l.some((o) => dist(o.x, o.z, h.x, h.z) < min) ? l : [...l, h]), []);
 /** Gerade begehbare Strecke durch einen Punkt: Anfang und Länge */
 function lane(w: World, x: number, z: number, dir: number, back: number, ahead: number) {
   const n = navOf(w), sx = Math.sin(dir), sz = Math.cos(dir); let b = 0, f = 0;
@@ -65,13 +66,13 @@ reg(Abilities,
   } }),
   // Faltet sich zum fernsten Helden: Niemand steht hier hinten in Sicherheit. Der Austritt ist angekündigt, die Narbe am alten Ort bleibt.
   heavy('eh_fold', 'Faltung', 16, 0.85, 7, { element: 'shadow', anim: 'castUp', telegraph: null, turn: 0, active: 0.1, recover: 0.5, onStart: ({ w, a }) => {
-    const t = aliveHeroes(w).reduce((f, h) => (dist(h.x, h.z, a.x, a.z) > dist(f.x, f.z, a.x, a.z) ? h : f), a), ar = arenaOf(w, a), d = dist(t.x, t.z, ar.x, ar.z), p = arenaPoint({ w, arena: ar }, Math.atan2(t.x - ar.x, t.z - ar.z), Math.min(d, ar.r - a.radius - 0.6), a.radius); a.mem.foldTo = p;
+    const t = visibleHeroes(w, a).reduce((f, h) => (dist(h.x, h.z, a.x, a.z) > dist(f.x, f.z, a.x, a.z) ? h : f), a), ar = arenaOf(w, a), d = dist(t.x, t.z, ar.x, ar.z), p = arenaPoint({ w, arena: ar }, Math.atan2(t.x - ar.x, t.z - ar.z), Math.min(d, ar.r - a.radius - 0.6), a.radius); a.mem.foldTo = p;
     area(w, a, { ...p, shape: { k: 'circle', r: 2.7 }, look: 'fold_exit', element: 'shadow', arm: 0.98, dmg: 1.25, heavy: true, knockback: 1.6 });
   }, onActive: ({ w, a }) => { const p = a.mem.foldTo, x = a.x, z = a.z; if (p && blink(w, a, p.x, p.z, arenaOf(w, a), 'heart_fold') && late(a)) area(w, a, { x, z, shape: { k: 'circle', r: 2.2 }, look: 'fold_scar', element: 'shadow', arm: 0.9, life: 4, every: 0.6, dmg: 0.4 }); } }),
   // ---------------------------------------------------------------- Echos: Erinnerungen an die vier Bosse
   heavy('eh_echo_stag', 'Echo: Geistersturm', 15, 0.85, 6, { ...echo, element: 'spirit', onActive: ({ w, a }) => {
     const run = (x: number, z: number, dir: number, arm: number) => { const l = lane(w, x, z, dir, 12, 12), life = l.len / 24; area(w, a, { x: l.x, z: l.z, rot: dir, shape: { k: 'rect', l: l.len, w: 2.6 }, look: 'echo_stag_lane', element: 'spirit', arm, life, tags: ['danger'], mem: { onArm: (q: World) => { const o = q.actor(a.id); if (o) shot(q, o, { x: l.x, z: l.z, look: 'echo_stag', element: 'spirit', dir, speed: 24, dmg: 1.3, radius: 0.95, life, pierce: 9, heavy: true, knockback: 2, unblockable: true }); } } }); };
-    for (const h of spread(w, 2.5)) { const d = w.rng.range(0, 6.283); run(h.x, h.z, d, 1.05); if (late(a)) run(h.x + h.vx * 0.6, h.z + h.vz * 0.6, d + 1.9, 1.75); }
+    for (const h of spread(w, a, 2.5)) { const d = w.rng.range(0, 6.283); run(h.x, h.z, d, 1.05); if (late(a)) run(h.x + h.vx * 0.6, h.z + h.vz * 0.6, d + 1.9, 1.75); }
   } }),
   heavy('eh_echo_guardian', 'Echo: Torwelle', 13, 1, 6, { ...echo, anim: 'slam', telegraph: { k: 'rect', l: 4, w: 2.2 }, onActive: ({ w, a, aim }) => { for (const o of late(a) ? [-0.95, -0.48, 0, 0.48, 0.95] : [-0.55, 0, 0.55]) groundWave(w, a, aim + o, { look: 'echo_wave', element: 'physical', len: 14, width: 2.1, speed: 11, arm: 0.7, dmg: 1.15, heavy: true, knockback: 1.2 }); shake(w, a, 0.7); } }),
   // Flutwand quer durch die Arena mit zwei Lücken, eine davon nahe am Ziel
@@ -84,7 +85,7 @@ reg(Abilities,
   } }),
   heavy('eh_echo_tyrant', 'Echo: Schmiedehammer', 15, 0.9, 6, { ...echo, element: 'fire', onActive: ({ w, a }) => {
     const hammer = (x: number, z: number, arm: number) => { area(w, a, { x, z, shape: { k: 'circle', r: 2.9 }, look: 'echo_hammer', element: 'fire', arm, dmg: 1.5, heavy: true, knockback: 1.8, status: [{ id: 'burn', dur: 3 }] }); area(w, a, { x, z, shape: { k: 'ring', r: 6.6, inner: 5 }, look: 'echo_shockring', element: 'fire', arm: arm + 0.55, dmg: 0.8 }); area(w, a, { x, z, shape: { k: 'circle', r: 1.7 }, look: 'echo_embers', element: 'fire', arm: arm + 0.3, life: 4, every: 0.7, dmg: 0.3 }); };
-    for (const h of spread(w, 4)) { hammer(h.x, h.z, 1.2); if (late(a)) hammer(h.x + h.vx * 0.8, h.z + h.vz * 0.8, 2.3); }
+    for (const h of spread(w, a, 4)) { hammer(h.x, h.z, 1.2); if (late(a)) hammer(h.x + h.vx * 0.8, h.z + h.vz * 0.8, 2.3); }
   } }),
   // ---------------------------------------------------------------- Mechaniken
   heavy('eh_dusk', 'Finsternis', 99, 1.4, 0, { element: 'shadow', anim: 'roar', aim: 'self', turn: 0, telegraph: null, recover: 0.6, tags: ['heavy', 'mechanic'], onActive: ({ w, a }) => { a.mem.duskAt = w.state.time; w.emit({ type: 'fx', fx: 'eclipse_dusk', x: a.x, z: a.z, r: arenaOf(w, a).r, element: 'shadow' }); } }),

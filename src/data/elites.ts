@@ -5,6 +5,7 @@ import type { World } from '../sim/World';
 import { EliteMods, reg } from '../sim/registry';
 import { addShield, area, beam, callMinions } from '../sim/ai/kit';
 import { heroNear } from '../sim/ai/util';
+import { visibleHeroes } from '../sim/ai/senses';
 
 /** Zeitgeber je Modifikator: true, wenn `every` Sekunden vergangen sind */
 function due(w: World, a: Actor, key: string, every: number, first = every * 0.5): boolean {
@@ -26,5 +27,5 @@ reg(EliteMods,
   mod('swift', 'Windschnell', '#e8f06a', 'Bewegt sich und greift schneller an.', { onSpawn: (_w, a) => { a.stats.moveSpeed *= 1.35; a.mem.tempo = 0.65; } }),
   mod('vampiric', 'Blutdurstig', '#d86aa8', 'Heilt sich mit jedem Hieb, der sein Ziel erreicht.', { onHit: (w, a, t) => { if ((a.mem.bloodAt ?? 0) > w.state.time) return; a.mem.bloodAt = w.state.time + 1; beam(w, 'blood_drain', t, a, 'shadow'); w.heal(a, a, a.stats.maxHp * 0.045); } }),
   mod('frostbound', 'Frostgebunden', '#9fe8ff', 'Seine Treffer kühlen aus, um ihn bricht Eis hervor.', { onHit: (w, a, t) => { w.status(t, 'chill', 3, { src: a }); }, onTick: (w, a) => { if (awake(w, a, 7) && due(w, a, 'frost', 7, 3)) for (let i = 0; i < 6; i++) { const an = (i / 6) * Math.PI * 2 + a.id; area(w, a, { x: a.x + Math.sin(an) * 3.2, z: a.z + Math.cos(an) * 3.2, shape: { k: 'circle', r: 1.2 }, look: 'ice_burst', element: 'ice', arm: 1.1, dmg: 0.7, status: [{ id: 'chill', dur: 3 }] }); } } }),
-  mod('stormcharged', 'Sturmgeladen', '#7aa8ff', 'Blitze schlagen dort ein, wo du eben noch standest.', { onHit: (w, a, t) => { w.status(t, 'shock', 4, { src: a }); }, onTick: (w, a) => { if (!awake(w, a, 12) || !due(w, a, 'storm', 3.4, 2)) return; for (const h of w.heroes) if (w.isAlive(h) && Math.hypot(h.x - a.x, h.z - a.z) < 12) area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: 1.5 }, look: 'lightning_strike', element: 'lightning', arm: 0.9, dmg: 0.8, status: [{ id: 'shock', dur: 4 }] }); } }),
+  mod('stormcharged', 'Sturmgeladen', '#7aa8ff', 'Blitze schlagen dort ein, wo du eben noch standest.', { onHit: (w, a, t) => { w.status(t, 'shock', 4, { src: a }); }, onTick: (w, a) => { if (!awake(w, a, 12) || !due(w, a, 'storm', 3.4, 2)) return; for (const h of visibleHeroes(w, a)) if (Math.hypot(h.x - a.x, h.z - a.z) < 12) area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: 1.5 }, look: 'lightning_strike', element: 'lightning', arm: 0.9, dmg: 0.8, status: [{ id: 'shock', dur: 4 }] }); } }),
 );

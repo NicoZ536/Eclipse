@@ -1,4 +1,4 @@
-/** Die vier Begleiter und ihre Fähigkeiten. Schaden etwa 60 % eines Spielers gleicher Stufe. */
+/** Die vier Begleiter und ihre Fähigkeiten. Schaden je nach Rolle etwa 40–60 % eines Spielers gleicher Stufe; Wächter und Heilerin weniger, weil sie schützen. */
 import type { AbilityDef } from '../contracts/defs';
 import type { StatBlock } from '../contracts/sim';
 import { Abilities, Companions, reg } from '../sim/registry';
@@ -36,8 +36,8 @@ reg(Abilities,
 );
 const st = (hp: number, power: number, armor: number, o: Partial<StatBlock> = {}): StatBlock => ({ ...zeroStats(), maxHp: hp, power, armor, moveSpeed: 5.8, hpRegen: 1.5, resist: 0.1, ...o });
 reg(Companions,
-  { id: 'c_guardian', name: 'Aldric', role: 'Wächter', desc: 'Lenkt Gegner ab und fängt Schaden für dich ab.', brain: 'c_guardian', stats: st(340, 27, 55, { resist: 0.2 }), abilities: ['cg_challenge', 'cg_ward', 'cg_crush', 'cg_bash', 'cg_strike'], look: { weapon: 'sword_shield', armorTier: 2, weaponTier: 1, tint: '#4a6a9c' } },
+  { id: 'c_guardian', name: 'Aldric', role: 'Wächter', desc: 'Lenkt Gegner ab und fängt Schaden für dich ab.', brain: 'c_guardian', stats: st(340, 30, 55, { resist: 0.2 }), abilities: ['cg_challenge', 'cg_ward', 'cg_crush', 'cg_bash', 'cg_strike'], look: { weapon: 'sword_shield', armorTier: 2, weaponTier: 1, tint: '#4a6a9c' } },
   { id: 'c_arcanist', name: 'Ilvara', role: 'Arkanist', desc: 'Flächenmagie aus der Distanz, schwächt Gegner.', brain: 'c_arcanist', stats: st(215, 19, 18), abilities: ['ca_rift', 'ca_frost', 'ca_fire', 'ca_chain', 'ca_bolt'], look: { weapon: 'staff', armorTier: 1, weaponTier: 2, tint: '#4a7fd0' } },
-  { id: 'c_hunter', name: 'Renn', role: 'Jäger', desc: 'Markiert gefährliche Ziele und erlegt sie mit dem Bogen.', brain: 'c_hunter', stats: st(230, 21, 22, { critChance: 0.12, moveSpeed: 6 }), abilities: ['ch_mark', 'ch_trap', 'ch_venom', 'ch_pierce', 'ch_arrow'], look: { weapon: 'bow', armorTier: 1, weaponTier: 1, tint: '#5c7a45' } },
-  { id: 'c_healer', name: 'Seraphe', role: 'Seelenheiler', desc: 'Heilt, schützt mit Schilden und stärkt dich.', brain: 'c_healer', stats: st(225, 20, 20), abilities: ['he_heal', 'he_shield', 'he_bless', 'he_bind', 'he_bolt'], look: { weapon: 'soulstaff', armorTier: 1, weaponTier: 2, tint: '#3fae8c' } },
+  { id: 'c_hunter', name: 'Renn', role: 'Jäger', desc: 'Markiert gefährliche Ziele und erlegt sie mit dem Bogen.', brain: 'c_hunter', stats: st(230, 23, 22, { critChance: 0.12, moveSpeed: 6 }), abilities: ['ch_mark', 'ch_trap', 'ch_venom', 'ch_pierce', 'ch_arrow'], look: { weapon: 'bow', armorTier: 1, weaponTier: 1, tint: '#5c7a45' } },
+  { id: 'c_healer', name: 'Seraphe', role: 'Seelenheiler', desc: 'Heilt, schützt mit Schilden und stärkt dich.', brain: 'c_healer', stats: st(225, 23, 20), abilities: ['he_heal', 'he_shield', 'he_bless', 'he_bind', 'he_bolt'], look: { weapon: 'soulstaff', armorTier: 1, weaponTier: 2, tint: '#3fae8c' } },
 );

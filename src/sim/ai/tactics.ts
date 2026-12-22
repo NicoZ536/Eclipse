@@ -16,7 +16,7 @@ export interface Ctx { w: World; a: Actor; def: EnemyDef; t: Actor; /** Abstand 
 // ---------------------------------------------------------------- Angriffsplätze
 /** So viele Angreifer dürfen gleichzeitig auf ein Ziel losgehen; der Rest umkreist es. */
 const MELEE_CAP = { wanderer: 2.4, veteran: 3, nightmare: 3.5, eclipse: 4 } as const, RANGED_CAP = { wanderer: 2, veteran: 3, nightmare: 3, eclipse: 4 } as const;
-const slotCost = (d: EnemyDef, a: Actor) => (d.role === 'swarm' ? (d.hp < 40 ? 0.5 : 0.8) : d.role === 'tank' || d.role === 'bruiser' ? 1.4 : 1) * (a.elite.length ? 1.2 : 1);
+const slotCost = (d: EnemyDef, a: Actor) => (d.role === 'swarm' ? (d.cost <= 0.5 ? 0.5 : 0.8) : d.role === 'tank' || d.role === 'bruiser' ? 1.4 : 1) * (a.elite.length ? 1.2 : 1);
 /** Globaler Taktgeber für Atempausen normaler Gegner */
 const REST = 0.7;
 export const holdsSlot = (c: Ctx) => c.a.mem.slotOn === c.t.id && c.a.mem.slotUntil > c.now;
@@ -43,7 +43,7 @@ export function use(c: Ctx, id: string, rest: [number, number] = [0.8, 1.6], o: 
   // Erst ausrichten, dann zuschlagen: kein Angriff aus dem Rücken heraus.
   const dir = angleTo(a.x, a.z, t.x, t.z); if (t.team !== a.team && d.aim !== 'self' && Math.abs(angleDiff(a.facing, dir)) > 0.9) { a.intent.face = dir; return false; }
   const i = a.intent; i.cast = id; i.targetId = t.id; i.aimX = o.aim?.x ?? t.x; i.aimZ = o.aim?.z ?? t.z; i.mx = i.mz = 0; i.face = null; i.guard = false;
-  const len = d.windup + d.active + d.recover; a.mem.next = now + len + w.rng.range(rest[0], rest[1]) * REST * (a.mem.tempo ?? 1); if ((a.mem.slotUntil ?? 0) > now) a.mem.slotUntil = now + len + 0.1; a.mem.lastCast = id; return true;
+  const len = d.windup + d.active + d.recover; a.mem.next = now + len + w.rng.range(rest[0], rest[1]) * REST * (a.mem.tempo ?? 1); if ((a.mem.slotUntil ?? 0) > now) a.mem.slotUntil = now + len + 0.1; a.mem.lastCast = id; if (a.mem.tempo < 1) a.mem.hurry = id; return true;
 }
 export const ready = (c: Ctx, id: string) => (c.a.cooldowns[id] ?? 0) <= 0 && (c.a.mem.next ?? 0) <= c.now;
 
@@ -115,6 +115,8 @@ export function begin(w: World, a: Actor, dt: number): Ctx | null {
   const m = a.mem, now = w.state.time, def = Enemies.get(a.defId);
   a.stamina = Math.min(a.stats.maxStamina, a.stamina + (a.guarding ? 0 : 14) * dt);
   if (!m.born) { m.born = now || 1e-3; if (w.state.time > 1 && w.nearest(a.x, a.z, 20, (b) => b.team !== a.team)) setAction(a, 'spawn', 0, 0, a.ownerId ? 0.5 : 0.7, 'spawn'); m.next = now + w.rng.range(0.5, 1.3); return null; }
+  // Rasende und Windschnelle erholen auch ihre Fähigkeiten schneller; die Ausholzeit bleibt fair.
+  if (m.hurry && a.cooldowns[m.hurry]) { a.cooldowns[m.hurry]! *= Math.max(0.5, m.tempo); m.hurry = undefined; }
   if (!m.alert) a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * 0.08 * dt);
   if (!m.alert && !m.alarmAt && !statusOf(a, 'taunt')) { if ((w.state.tick + a.id) % 12) { stroll(w, a, now); return null; } }
   if (a.action) { const t = m.target ? w.actor(m.target) : undefined; if (t && a.action.phase === 'windup') { const h = angleTo(a.x, a.z, t.x, t.z); a.intent.mx = Math.sin(h); a.intent.mz = Math.cos(h); } return null; }

@@ -11,12 +11,12 @@ import { shapeHits } from '../../combat/actions';
 import { addShield, area, bark, blink } from '../kit';
 import { navOf } from '../nav';
 import { clearOrder, giveOrder, type OrderPoint } from '../orders';
-import { seen } from '../senses';
+import { visibleHeroes } from '../senses';
 import { aliveHeroes, heroNear } from '../util';
 import { arenaOf, arenaPoint, defineBoss, every, expose, force, stalk, toCenter, type Boss } from './core';
 
 /** Unsichtbare sieht auch sie nicht: Tränen, Geysire und Abbilder zielen nur auf sichtbare Helden. */
-export const visibleHeroes = (w: World, a: Actor) => aliveHeroes(w).filter((h) => seen(w, a, h));
+export { visibleHeroes } from '../senses';
 
 // ---------------------------------------------------------------- Flutwelle
 /** d = Laufrichtung, g = seitlicher Versatz der Lücke, h = halbe Lückenbreite, t0 = Aufbruch, from/to = empfohlener Abschnitt der Gasse */

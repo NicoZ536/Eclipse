@@ -40,5 +40,5 @@ reg(Abilities,
 );
 reg(Summons, { id: 'mirror_image', name: 'Spiegelbild', brain: 'mirror_image', hp: 105, power: 1, speed: 2.6, radius: 0.9, scale: 2.5, life: 20, abilities: ['do_echo'] });
 reg(Enemies, bossDef('drowned_oracle', 'Das Ertrunkene Orakel', 'Sie sah alles, nur nicht das Ende', 'Sie las die Zukunft im Wasser, bis das Wasser zurücksah.', 'Die Flut zieht sich zurück. Zum ersten Mal weiß niemand, was kommt.', {
-  hp: 9700, power: 26, armor: 22, speed: 3, radius: 1.1, scale: 2.7, keep: 6, xp: 720, abilities: ['do_tears', 'do_lash', 'do_geysers', 'do_tide', 'do_crosstide', 'do_undertow', 'do_fade', 'do_mirrors', 'do_drown', 'do_gaze'], resist: { ice: 0.35, lightning: -0.2, fire: 0.1 },
+  hp: 9700, power: 24, armor: 22, speed: 3, radius: 1.1, scale: 2.7, keep: 6, xp: 720, abilities: ['do_tears', 'do_lash', 'do_geysers', 'do_tide', 'do_crosstide', 'do_undertow', 'do_fade', 'do_mirrors', 'do_drown', 'do_gaze'], resist: { ice: 0.35, lightning: -0.2, fire: 0.1 },
 }));

@@ -3,7 +3,7 @@ import { Abilities, Enemies, reg } from '../../sim/registry';
 import { angleTo, clamp01, dist } from '../../core/math';
 import { area, callMinions, fan, ringWave } from '../../sim/ai/kit';
 import { navOf } from '../../sim/ai/nav';
-import { seen } from '../../sim/ai/senses';
+import { visibleHeroes } from '../../sim/ai/senses';
 import { aliveHeroes } from '../../sim/ai/util';
 import { arenaOf } from '../../sim/ai/bosses/core';
 import type { Actor, Zone } from '../../contracts/sim';
@@ -13,7 +13,7 @@ import { bossDef, heavy, drain } from './kit';
 /** Schwacher Nachbrand: Hier brennt fast alles, der Stapel darf nicht den Kampf entscheiden. */
 export const burn = (a: Actor) => [{ id: 'burn' as const, dur: 2, value: a.stats.power * 0.022 }];
 /** Helden, die Karhaz sieht: Unsichtbare holt er weder ein, noch zielt er auf sie. */
-export const visibleHeroes = (w: World, a: Actor) => aliveHeroes(w).filter((h) => seen(w, a, h));
+export { visibleHeroes } from '../../sim/ai/senses';
 /** Setzt einen unterbrochenen Sprung sauber ab. */
 export function ground(w: World, a: Actor) { if (!a.y && !a.mem.leap) return; a.y = 0; a.mem.leap = undefined; const p = w.freeSpot(a.x, a.z, a.radius); a.x = p.x; a.z = p.z; }
 /** Netz am Landeplatz: Wer im Sprung taumelt, fällt spätestens jetzt – auch wenn das Bossgehirn ruht, weil alle geflohen sind. */
