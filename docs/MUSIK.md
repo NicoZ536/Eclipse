@@ -2,32 +2,42 @@
 
 **Herkunft:** Alle Stücke unter `public/audio/music` wurden mit Suno erzeugt und danach geschnitten, für die Schleife überblendet und in der Lautheit angeglichen. Für Nutzung und Weitergabe gelten die Bedingungen des Suno-Kontos, mit dem sie erzeugt wurden.
 
-| Name | Länge | Schleife in der Datei | LUFS | Größe |
+| Name | Dateien | Schleifen in s | LUFS | MB |
 |---|---|---|---|---|
-| title | 131.6 s | 7.529 – 131.123 s (123.6 s) | -20.0 | 2.11 MB |
-| hub | 121.2 s | 41.700 – 120.716 s (79.0 s) | -20.0 | 1.94 MB |
-| woods | 110.1 s | 24.513 – 109.569 s (85.1 s) | -20.0 | 1.76 MB |
-| valtheris | 122.5 s | 11.979 – 122.025 s (110.0 s) | -20.0 | 1.96 MB |
-| sanctum | 137.9 s | 13.939 – 137.362 s (123.4 s) | -20.0 | 2.21 MB |
-| ashlands | 137.5 s | 45.931 – 136.956 s (91.0 s) | -20.0 | 2.20 MB |
-| citadel | 135.3 s | 53.097 – 134.763 s (81.7 s) | -20.0 | 2.16 MB |
-| boss_hollow_stag | 138.7 s | 27.702 – 138.235 s (110.5 s) | -17.5 | 2.22 MB |
-| boss_fallen_guardian | 129.7 s | 43.267 – 129.230 s (86.0 s) | -17.4 | 2.08 MB |
-| boss_drowned_oracle | 133.5 s | 7.107 – 133.006 s (125.9 s) | -17.5 | 2.14 MB |
-| boss_ash_tyrant | 140.4 s | 14.614 – 139.913 s (125.3 s) | -17.5 | 2.25 MB |
-| boss_eclipse_heart | 122.6 s | 29.329 – 122.132 s (92.8 s) | -17.5 | 1.96 MB |
-| victory | 21.1 s | keine | -17.5 | 0.34 MB |
-| defeat | 23.3 s | keine | -17.5 | 0.37 MB |
+| woods | Bett + Kampf | 24.5–109.6 | −25.0 / −22.2 / −19.0 | 1.76 + 1.76 |
+| ashlands | Bett + Kampf | 45.9–137.0 | −25.2 / −22.8 / −20.7 | 2.20 + 2.20 |
+| sanctum | Bett + Kampf | 13.9–137.4 | −24.1 / −21.1 / −18.6 | 2.20 + 2.20 |
+| citadel | Bett + Kampf | 53.1–134.8 | −23.4 / −20.8 / −19.3 | 2.16 + 2.16 |
+| valtheris | Bett + Kampf | 12.0–121.2 | −25.2 / −22.1 / −19.5 | 1.95 + 1.95 |
+| boss_hollow_stag | eine | 0.0–27.7 · 28.1–83.3 · 83.7–111.4 | −19.8 / −17.8 / −15.8 | 1.79 |
+| boss_fallen_guardian | eine | 0.0–28.7 · 29.1–72.1 · 72.5–101.2 | −19.8 / −17.8 / −15.9 | 1.63 |
+| boss_ash_tyrant | eine | 0.0–28.3 · 28.7–71.1 · 71.5–113.8 | −19.7 / −17.8 / −15.9 | 1.83 |
+| boss_eclipse_heart | eine | 0.0–27.2 · 27.6–81.6 · 82.0–108.9 | −19.8 / −17.8 / −15.9 | 1.75 |
+| boss_drowned_oracle | eine | 0.0–12.2 · 12.6–50.1 · 50.5–74.5 | −19.6 / −17.7 / −15.8 | 1.20 |
+| title | eine | 7.5–131.1 | −20.0 | 2.10 |
+| hub | eine | 41.7–120.7 | −20.1 | 1.94 |
+| victory | eine | keine | −17.5 | 0.34 |
+| defeat | eine | keine | −17.3 | 0.37 |
 
-`boss` ist im Verzeichnis ein Verweis auf `boss_fallen_guardian` und springt ein, wenn das Stück eines Bosses fehlt.
+LUFS: bei Gebieten Bett / mit Schlagwerk / mit Blech, bei Bossen je Phase. `boss` springt ein, wenn das Stück eines Bosses fehlt. Dazu Akzente `ak_<Anlass>_<Tonart>` und `ak_boss_*`.
 
 ## Wiedergabe
-`src/audio/track.ts` hält die Datei komprimiert im Speicher, dekodiert Abschnitte von 8 s und reiht sie auf den Abtastwert genau aneinander. Grund: `loop` an Audio-Elementen setzt in Safari an der Naht aus, ein ganz dekodiertes Stück belegt rund 50 MB. Höchstens drei Abschnitte je Stück liegen dekodiert vor (rund 9 MB), dazu die Datei selbst.
+`src/audio/track.ts` hält die Dateien komprimiert im Speicher, dekodiert Abschnitte von 3 s und reiht sie auf den Abtastwert genau aneinander. Grund: `loop` an Audio-Elementen setzt in Safari an der Naht aus, ein ganz dekodiertes Stück belegt rund 50 MB.
+- **Gebiete:** `<name>_bett.mp3` und `<name>_kampf.mp3` laufen auf derselben Uhr. In der Kampfschicht liegt links das Schlagwerk, rechts das Blech; beide spielen in der Mitte. Fehlt sie, läuft das Bett allein.
+- **Bosse:** ein Abschnitt je Phase, Wechsel genau auf der nächsten Eins.
+- **Zustände:** `src/audio/score.ts`. **Pegel:** Ziele in `LOUDNESS` (`music.ts`), die Verstärkung folgt aus der gemessenen Lautheit.
+
+## Neufassung einbauen
+Reiner Dateitausch, kein Code:
+1. Dateien unter `public/audio/music` ersetzen. Neuer Dateiname, sonst passt eine Datei aus dem Browsercache nicht zur neuen Schleife.
+2. In `tools/audio/listen/stuecke.json` Dateien, `schleifen`, `schlaege` und `einsen` eintragen (Abtastwerte bei 48 kHz).
+3. `python3 tools/audio/messen.py --nur music/` und `node tools/audiomanifest.mjs`, dann `npx vitest run tests/audio`.
+
+Neufassungen von Heiligtum, Zitadelle, Aschelande, Valtheris und Orakel stehen noch aus.
 
 ## Anforderungen an neue Stücke
 - MP3 mit 48 kHz, fester Bitrate, **ohne Bitreservoir**, ohne Xing- und ID3-Kopf. Nur so ist jeder Rahmen gleich lang und einzeln dekodierbar; `tests/audio.music.test.ts` prüft das.
   `ffmpeg -i ein.wav -map_metadata -1 -c:a libmp3lame -b:a 128k -reservoir 0 -write_xing 0 -id3v2_version 0 -write_id3v1 0 name.mp3`
 - Aufbau: Einleitung, Schleife, danach mindestens 0,2 s Fortsetzung wie nach dem Schleifenanfang. Das Stück ist kurz vor dem Schleifenende schon in den Schleifenanfang übergeblendet. Am Sprung selbst klingen beide Seiten also gleich.
-- Lautheit: Titel, Zuflucht und Regionen -20 LUFS, Bosse, Sieg und Niederlage -17,5 LUFS, True Peak höchstens -1,5 dB.
-- Eintrag in `LOOPS` (`src/audio/music.ts`) mit Schleife in Abtastwerten, `null` ohne Schleife.
-- Geänderte Stücke unter neuem Dateinamen ablegen, sonst passt eine Datei aus dem Browsercache nicht zur neuen Schleife.
+- True Peak höchstens −1,5 dB. Die Lautheit gleicht das Spiel aus; große Unterschiede zwischen Abschnitten bleiben hörbar.
+- Bett und Kampfschicht sind auf den Abtastwert gleich lang und beginnen gleichzeitig.
