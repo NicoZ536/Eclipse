@@ -26,7 +26,7 @@ const TEXT: Record<HintId, [Say, string | ((n: Now) => string)]> = {
   block: [(k, _m, n) => [k('guard'), n.shield ? ' hebt den Schild. Drückst du erst kurz vor dem Treffer, parierst du und wirfst Geschosse zurück' : ' hebt die Deckung. Drückst du erst kurz vor dem Treffer, parierst du und erleidest keinen Schaden'], (n) => (n.shield ? 'Halte den Schild gedrückt. Drückst du ihn erst kurz vor dem Treffer, parierst du und wirfst Geschosse zurück' : 'Halte die Deckung gedrückt. Drückst du sie erst kurz vor dem Treffer, parierst du und erleidest keinen Schaden')],
   revive: [(k, _m, n) => [n.who ? `${n.who} liegt am Boden. Geh hin und halte ` : 'Dein Gefährte liegt am Boden. Geh hin und halte ', k('interact')], (n) => (n.near ? 'Halte unten „Aufrichten“ gedrückt' : n.who ? `${n.who} liegt am Boden. Geh hin und hilf` : 'Dein Gefährte liegt am Boden. Geh hin und hilf')],
   ultimate: [(k) => ['Deine ultimative Fähigkeit ist bereit: ', k('ultimate')], 'Ultimative Fähigkeit bereit: Tippe auf die schwarze Sonne'],
-  inventory: [(k) => ['Neue Beute. ', k('inventory'), ' öffnet dein Gepäck'], 'Neue Beute: Dein Gepäck ist oben rechts'],
+  inventory: [(k) => ['Neue Beute kannst du sofort anlegen: ', k('inventory')], 'Neue Beute kannst du sofort anlegen: Tippe oben rechts auf die Tasche'],
   map: [(k) => [k('map'), ' zeigt die Karte. Dort kannst du einen Ort markieren'], 'Tippe auf die kleine Karte, um sie zu öffnen'],
   target: [(k) => [k('lockTarget'), ' legt dein Ziel fest'], 'Tippe einen Gegner an, um ihn als Ziel festzulegen'],
   mark: [(k) => [k('ping'), ' zeigt den anderen eine Stelle'], (n) => `Halte ${n.side === 'links' ? 'rechts' : 'links'} im Bild auf freien Boden, um eine Stelle zu zeigen`],

@@ -62,7 +62,7 @@ Das Herzstück: direkt, reaktionsschnell, befriedigend.
 - `buildSetup`: Attribute → Werte (Stärke, Geschick, Intelligenz, Vitalität mit klarer Wirkung), Ausrüstung, Talente, Heiligtum, Schmiedestufe, Trankzahl.
 - Level 1–30: Erfahrungskurve, Attribut-/Talentpunkte, Fähigkeitsfreischaltungen, Schwierigkeitsgrade, Regionen über Bosse, Ziele/Erfolge mit Belohnung.
 - Alle Funktionen in `meta/actions.ts` echt umsetzen (Signaturen bleiben; Ergänzungen erlaubt): Schmiede (aufwerten, herstellen, Affix neu würfeln, zerlegen), Händler (Angebot je Gebäudestufe, kaufen/verkaufen, erneuern), Heiligtum (dauerhafte Verbesserungen `data/sanctuary`, Tausch), Archiv (Fähigkeiten freischalten), Gebäudeausbau. Vorschau-/Kostenfunktionen für die UI, `compareItem`, `describeItem`, `statSheet`.
-- Tod: `applyRunResult` – Sieg behält alles plus Bonus; Niederlage behält Erfahrung und Freischaltungen, Teil der Ressourcen (abhängig vom Fortschritt) und einen Teil der Gegenstände (seltenste zuerst). Gleiche Regeln in beiden Modi.
+- Tod: `applyRunResult` – Sieg behält alles plus Bonus; Niederlage behält Erfahrung und Freischaltungen, alle Gegenstände und einen Teil der Ressourcen (abhängig vom Fortschritt). Gleiche Regeln in beiden Modi.
 - Tests: Lootverteilung, Werte, Migration, Beschädigung, jede Aktion, Laufabrechnung.
 
 ## E – Figuren & Animation

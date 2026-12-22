@@ -93,6 +93,8 @@ export function shapeOutline(s: Shape, x: number, z: number, dir: number, steps 
 // ---------------------------------------------------------------- Meldungsspalte
 export interface FeedEntry { key: string; amount: number; t: number }
 /** Gleiche Funde kurz hintereinander zählen auf einer Zeile weiter. */
+/** Welche Zeile weicht, wenn der Platz ausgeht: Vorräte vor Funden, Funde vor besseren Funden, je Rang die älteste. Die neueste bleibt. */
+export const feedDrop = (rows: readonly { rank: number }[]): number => { let at = 0; for (let i = 1; i < rows.length - 1; i++) if (rows[i]!.rank < rows[at]!.rank) at = i; return at; };
 export const feedMerges = (last: FeedEntry | undefined, key: string, now: number, window = 2.5) => !!last && !!key && last.key === key && now - last.t < window;
 
 // ---------------------------------------------------------------- Verbindung

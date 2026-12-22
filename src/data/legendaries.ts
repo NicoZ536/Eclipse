@@ -37,7 +37,7 @@ export const SETS: readonly SetDef[] = [
   },
 ];
 /** Effekte, die nur für bestimmte Klassen Sinn ergeben, erscheinen nur bei ihnen als Zufallsfund. */
-export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'] };
+export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'], lg_ember_oath: ['arcanist'] };
 export const findSet = (id: string | undefined): SetDef | undefined => id ? SETS.find((s) => s.id === id) : undefined;
 
 /** Anzahl getragener Teile je Set (verschiedene Slots; zwei gleiche Ringe zählen einmal). */

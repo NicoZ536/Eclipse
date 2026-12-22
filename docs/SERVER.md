@@ -120,6 +120,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | `open`, `join {code}` mit `characterId`, `companion` | Lobby | Charakter muss im gespeicherten Stand liegen; Klasse frei; 20 Beitritte je Minute und Konto |
 | `hero {characterId, companion, rev}` | nach jedem Hochladen, das den Charakter ändert | Server rechnet `buildSetup` aus Fassung `rev`; Charakterwechsel nur außerhalb des Laufs, auch nicht mehr während des Aufbruchs. Fünfmal sofort, dann alle 2 s; es zählt die neueste Nachricht |
 | `ready {v}` | Lobby | |
+| `wear {uid, slot?, rev}` | Fund der laufenden Reise anlegen | nur eigene Funde dieses Laufs, noch nicht vergeben; Klasse und Platz passen; `rev` ist der neueste Stand. Achtmal sofort, dann einmal je Sekunde |
 | `hub`, `start {region, difficulty}`, `abandon`, `kick {slot}` | Leitung | sonst `not_leader`; `start` prüft `canEnter` am Stand der Leitung |
 | `entered {session}` | Karte ist gebaut | bis dahin ist die Figur geschützt |
 | `cmd` (`dialog`, `ping`) | Welt | `setup` und `abandon` werden auf diesem Weg nie angenommen |
@@ -132,6 +133,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | `room` | ganzer Raumzustand bei jeder Änderung |
 | `refuse`, `left`, `notice`, `draining` | Ablehnung mit Code und Text; Ende des Platzes; Hinweis; Erneuerung angekündigt |
 | `start`, `tick`, `end`, `pong` | wie bisher |
+| `worn {uid, ok, rev, stale, message}` | Antwort auf `wear`: neue Fassung des Spielstands oder Ablehnung; `stale` = erst abgleichen |
 | `booked {receipt}` | Lauf ist verbucht: Abrechnung und neue Fassung des Spielstands |
 | Binär | Schnappschuss, 20-mal je Sekunde |
 
@@ -317,6 +319,13 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 5. Lädt der Browser danach noch einen Stand mit alter Basis hoch, ist das ein gewöhnlicher Konflikt. War darin nichts Eigenes offen, löst er sich still.
 6. Scheitert die Buchung (etwa `save_newer` nach einem Rückrollen), bleibt der Eintrag mit dem vollen Endstand offen. Nachgeholt wird er beim nächsten `GET account` dieses Kontos oder beim Start des Dienstes.
 
+**Umziehen im Lauf.** Ein Fund lässt sich schon auf der Reise anlegen. Der Browser lädt erst Offenes hoch und schickt `wear`. Der Raum kennt die Funde (`world.lootOf`), nicht der Browser. Der Speicherprozess legt in **einer** Transaktion den Fund an, schreibt die neue Fassung und vermerkt die Kennung im offenen Laufeintrag (`claimed`). Die Abrechnung überspringt vermerkte Stücke; ein Stück, das der Charakter schon besitzt, gilt ebenfalls als vermerkt. So geht bei Absturz, Trennung oder Neustart nichts verloren, und nichts entsteht doppelt. Bleibt die Antwort aus, holt der Browser den Stand vom Server, bevor er wieder etwas ändert; trifft die Zusage danach doch noch ein (`RoomHooks.wornLate`), gilt sie.
+Welche Funde angelegt sind, weiß allein der Laufeintrag, nicht der Raum. Löst eine Wahl, ein Import oder eine zurückgeholte Fassung den Stand ab und fehlt darin ein angelegter Fund, streicht `Saves.release` den Vermerk: Der Fund liegt wieder lose in der Beute und wird verbucht. `Hero.claims` sagt es dem Raum. Verkauftes und Zerlegtes kommt nicht wieder.
+**Verlassen.** Der Browser meldet sich erst ab, wenn sein letztes Hochladen angekommen ist, auch ein schon laufendes (höchstens 8 s, so lange bleibt der Platz besetzt). Überschneiden sich Hochladen und Buchung trotzdem und wurde hier nur umgerüstet, überträgt `carryGear` (`src/meta/saving/gear.ts`) die Griffe auf den verbuchten Stand; gefragt wird nur, wenn hier mehr geschah. Ausgangspunkt ist die Fassung `base` vom Server; hat er sie schon ausgedünnt, fragt das Spiel.
+Meldet ein Browser über `hero` einen Helden mit Funden, die der Server ihm nicht zugesagt hat, weist der Raum ihn ab.
+
+**Niederlage.** Alle Funde bleiben, angelegt oder nicht; `keepShare` gilt nur für Vorräte. Ist das Gepäck übervoll (`BAG_LIMIT`, 180), werden nur gewöhnliche und ungewöhnliche Funde zerlegt; die Abrechnung nennt sie und den Ertrag. Ab 300 Stücken (`BAG_FULL`) bricht niemand auf, bis aufgeräumt ist, sonst wüchse der Stand über `LIMITS.saveBytes`.
+
 In der Zuflucht eines Raums handelt, schmiedet und lernt der Browser wie im Solo; `MetaAction` sind Funktionen und lassen sich nicht verschicken. Der Server sieht das Ergebnis als neue Fassung.
 
 ### 2.6 Prüfung eines Spielstands
@@ -339,7 +348,7 @@ Der Server legt die Hülle bytegenau ab. Migriert und bereinigt wird nur im Spei
 | Kann er | Kann er nicht |
 |---|---|
 | Solo-Fortschritt, Gegenstände und Ressourcen in den Grenzen von `repairProfile` | Werte außerhalb dieser Grenzen in einen Raum bringen |
-| Ergebnisse des Handelns in der Zuflucht, auch im Raum | Beute, Erfahrung, Sieg oder Schaden eines Mehrspielerlaufs |
+| Ergebnisse des Handelns in der Zuflucht, auch im Raum | Beute, Erfahrung, Sieg oder Schaden eines Mehrspielerlaufs; Funde anlegen, die er nicht gemacht hat |
 | Eingaben automatisieren | schneller laufen, durch Wände gehen, Abklingzeiten umgehen, unverwundbar sein |
 | Karte und verborgene Orte vorab kennen (der Seed ist bekannt, der Browser baut die Karte selbst) | fremde Spielstände, Sitzungen oder Räume ohne Code sehen |
 | Verbindung im verlorenen Kampf kappen und so den Fund retten, ohne Sieg | denselben Lauf zweimal abrechnen, eine belegte Klasse spielen |

@@ -4,7 +4,7 @@ import '../src/sim/content';
 import { hero as richHero, item } from './meta.helpers';
 import type { ProfileSave } from '../src/contracts/meta';
 import { seedMeta } from '../src/meta/common';
-import { INVENTORY_CAP } from '../src/meta/inventory';
+import { BAG_LIMIT } from '../src/meta/inventory';
 import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
 import { type Backend, localStorageBackend, memoryBackend } from '../src/meta/saving/backends';
@@ -119,8 +119,8 @@ describe('Fenster für Störungen', () => {
     expect(t.title).toBe('Expedition unterbrochen'); expect(t.intro).toContain('Astra'); expect(t.gains).toEqual(['1.900 Erfahrung, ein Aufstieg', '1.325 Gold', '5 Funde: A, B, C und 2 weitere', 'Neue Region: Valtheris']); expect(t.lost).toBe('10 Gold und ein Fund');
   });
   it('verschweigt nicht, was bei vollem Gepäck zerlegt wurde', async () => {
-    const a = await tab(), w = expedition(a, false), l = w.lootOf(a.session.localId); while (a.character.inventory.length < INVENTORY_CAP) a.character.inventory.push(item({})); for (let i = 0; i < 6; i++) l.items.push(item({ rarity: 'rare' })); fire('pagehide'); kill(a);
-    const { recovered } = (await tab()).system, n = recovered.summary.autoSalvaged; expect(n).toBeGreaterThan(1); expect(recovered.summary.itemsKept).toHaveLength(0); expect(recoveredText(recovered).gains).toContain(`Gepäck voll: ${n} Funde zerlegt`); expect(recoveredText(recovered).lost).toBe(`${6 - n} Funde`);
+    const a = await tab(), w = expedition(a, false), l = w.lootOf(a.session.localId); while (a.character.inventory.length < BAG_LIMIT) a.character.inventory.push(item({})); for (let i = 0; i < 6; i++) l.items.push(item({ rarity: 'uncommon' })); fire('pagehide'); kill(a);
+    const { recovered } = (await tab()).system, n = recovered.summary.autoSalvaged; expect(n).toBe(6); expect(recovered.summary.itemsKept).toHaveLength(0); expect(recoveredText(recovered).gains).toContain(`Gepäck voll: ${n} Funde zerlegt`); expect(recovered.summary.itemsGone).toBeUndefined(); expect(recovered.summary.itemsLost).toBe(0); expect(recovered.summary.salvagedItems).toHaveLength(n); expect(recovered.summary.salvageGain.essence).toBeGreaterThan(0);
   });
 });
 

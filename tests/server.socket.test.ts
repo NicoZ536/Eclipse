@@ -5,6 +5,7 @@ import type { ClassId } from '../src/contracts/ids';
 import { openRooms } from '../server/rooms';
 import type { Rooms } from '../server/rooms/Rooms';
 import type { RoomPort } from '../server/ports';
+import { item } from './meta.helpers';
 import { ORIGIN, PASSWORD, browser, cleanup, envelope, profile, serve } from './server.kit';
 
 // Räume im echten Dienst: Anmeldung, Datenbank und WebSocket sind echt, nur der Browser ist nachgebildet.
@@ -44,6 +45,22 @@ describe('Raumverbindung im echten Dienst', () => {
     const s = await service(), { a, b } = await pair(s), w = await depart(s, a, b), info = (await a.b.json('GET', 'api/status')).body; expect(info.rooms).toEqual({ open: 1, max: 4 }); w.endRun(true); await until(() => a.last('booked') && b.last('booked'), 20_000);
     for (const p of [a, b]) { const q = await p.save(), r = p.last('booked')!.receipt; expect(r.summary).toMatchObject({ victory: true }); expect(q.characters[0]!.stats.runs).toBe(1); expect(q.resources.gold).toBeGreaterThan(0); const { headers } = await p.b.json('GET', 'api/save'); expect(headers.get('etag')).toBe(`"${r.rev}"`); }
     await until(() => a.room?.phase === 'hub');
+  }, 40_000);
+  it('legt Funde sofort an, nimmt nur eigene an und behält sie nach einer Niederlage', async () => {
+    const s = await service(), { a, b } = await pair(s), w = await depart(s, a, b), [pa, pb] = w.players, helm = item({ slot: 'helm', rarity: 'epic' }), foreign = item({ slot: 'helm', rarity: 'legendary' }), more = Array.from({ length: 5 }, () => item({ rarity: 'rare' })); w.lootOf(pa!.id).items.push(helm, ...more); w.lootOf(pb!.id).items.push(foreign);
+    const rev = async () => Number(/\d+/.exec((await a.b.json('GET', 'api/save')).headers.get('etag')!)![0]), ask = async (uid: string, r: number, slot?: any) => { a.msgs = a.msgs.filter((m) => m.t !== 'worn'); a.send({ t: 'wear', uid, slot, rev: r }); await until(() => a.last('worn')); return a.last('worn')!; };
+    expect((await ask(foreign.uid, await rev())).ok).toBe(false); expect((await ask('erfunden', await rev())).ok).toBe(false); expect(await ask(helm.uid, 99)).toMatchObject({ ok: false, stale: true }); const hp = pa!.stats.maxHp, old = await rev(), r = await ask(helm.uid, old, 'helm'); expect(r).toMatchObject({ ok: true, rev: old + 1 });
+    expect((await a.save()).characters[0]!.equipment.helm!.uid).toBe(helm.uid); expect(pa!.setup!.stats).not.toEqual({}); expect(pa!.stats.maxHp + pa!.stats.armor).toBeGreaterThan(hp); expect(w.lootOf(pa!.id).claimed).toEqual([helm.uid]); expect(await ask(helm.uid, old)).toMatchObject({ ok: true });
+    a.send({ t: 'leave' }); await until(() => a.last('booked')); const q = await a.save(), all = [...Object.values(q.characters[0]!.equipment), ...q.characters[0]!.inventory].map((i) => i!.uid); expect(q.characters[0]!.equipment.helm!.uid).toBe(helm.uid); expect(new Set(all).size).toBe(all.length); expect(all).not.toContain(foreign.uid); const { summary } = a.last('booked')!.receipt; expect(summary.itemsWorn).toHaveLength(1); expect(summary.itemsKept.map((i) => i.uid).sort()).toEqual(more.map((i) => i.uid).sort()); expect(summary.itemsLost).toBe(0); for (const i of more) expect(all).toContain(i.uid);
+  }, 40_000);
+  it('legt einen angelegten Fund zurück in die Beute, wenn während der Reise ein älterer Stand gewählt wird', async () => {
+    const s = await service(), { a, b } = await pair(s), w = await depart(s, a, b), l = () => w.lootOf(w.players[0]!.id), helm = item({ slot: 'helm', rarity: 'epic' }), old = await a.save(); l().items.push(helm); a.send({ t: 'wear', uid: helm.uid, rev: 1 }); await until(() => a.last('worn')?.ok); expect(l().claimed).toEqual([helm.uid]);
+    const put = await a.b.put(2, envelope(old), { 'x-save-reason': 'resolve' }); expect(put.status).toBe(200); a.send({ t: 'hero', characterId: a.id, companion: 'c_healer', rev: put.body.rev }); await until(() => l().claimed?.length === 0); expect(l().items.some((i) => i.uid === helm.uid)).toBe(true);
+    a.msgs = []; a.send({ t: 'wear', uid: helm.uid, rev: put.body.rev }); await until(() => a.last('worn')); expect(a.last('worn')).toMatchObject({ ok: true }); a.send({ t: 'leave' }); await until(() => a.last('booked')); const c = (await a.save()).characters[0]!; expect(c.equipment.helm!.uid).toBe(helm.uid); expect(c.inventory.some((i) => i.uid === helm.uid)).toBe(false);
+  }, 40_000);
+  it('hält Angelegtes und Gefundenes über Absturz und Neustart des Dienstes', async () => {
+    const s = await service(), { a, b } = await pair(s), w = await depart(s, a, b), helm = item({ slot: 'helm' }), boots = item({ slot: 'boots' }); w.lootOf(w.players[0]!.id).items.push(helm, boots); a.send({ t: 'wear', uid: helm.uid, rev: 1 }); await until(() => a.last('worn')?.ok); await s.stop();
+    const n = await service({ home: s.home, web: `${s.home}/web` }), id = (await n.helper.credentials({ name: 'Mira' }))!.id, c = (await n.helper.profile(id)).profile.characters[0]!; expect(c.equipment.helm!.uid).toBe(helm.uid); expect(c.inventory.filter((i) => i.uid === boots.uid)).toHaveLength(1); expect(c.inventory.some((i) => i.uid === helm.uid)).toBe(false);
   }, 40_000);
   it('trennt nach dem Abmelden genau dieses Gerät', async () => { const s = await service(), { a, b } = await pair(s); expect((await b.b.json('POST', 'api/logout', {})).status).toBeLessThan(300); await until(() => b.closed); expect(b.last('refuse')?.code).toBe('unauthorized'); expect(a.closed).toBe(false); await until(() => a.room!.seats[1]!.online === false); });
   it('verbucht beim Anhalten laufende Expeditionen und hält den Raum über den Neustart', async () => {

@@ -76,6 +76,10 @@ export default {
   bPartyHeroes: async (p) => { await group(p, 3, { states: [] }, 'training', '[data-fk="tab-heroes"]', () => { const a = window.__app, id = a.character.id; a.createCharacter('Skadi', 'shade'); a.selectCharacter(id); a.enterHub(); }); await press(p, '.ar-rows .bl-row:nth-child(2)'); need(/führt schon Nyx/.test(await p.locator('.bl-why').innerText()), 'belegte Klasse wird benannt'); },
   bPortal: (p) => at(p, 'portal', { click: ['[data-fk="rg-valtheris"]', '[data-fk="df-veteran"]'] }),
   bPortalNew: (p) => at(p, 'portal', { lvl: 1, prep: () => { const s = window.__app.profile.story; s.unlockedRegions = ['woods']; s.unlockedDifficulties = ['wanderer']; s.bosses = {}; }, click: ['[data-fk="rg-citadel"]'] }),
+  /** Gepäck über der Grenze: Das Portal warnt vor dem Aufbruch */
+  bPortalBag: (p) => at(p, 'portal', { prep: async () => { const c = window.__app.character, { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), rng = new Rng(5); while (c.inventory.length < 126) c.inventory.push(generateItem(rng, { itemLevel: 6, classId: c.classId })); } }),
+  /** Nach dem Kauf lässt sich die Ware gleich anlegen */
+  bMarketWear: async (p) => { await at(p, 'market', { prep: forged, click: ['[data-fk="ware0"]'] }); await p.evaluate(() => { window.__app.profile.resources.gold = 99999; window.__app.emit('profile'); }); const pick = async (sel) => { await p.locator(sel).first().click(); await p.waitForTimeout(1200); }; for (let i = 0; i < 4 && !(await p.locator('[data-fk="wear"]').count()); i++) await pick('.bl-act .btn, [data-fk="act"]'); need(await p.locator('[data-fk="wear"]').count(), 'gekaufte Ware bietet Anlegen'); await calm(p); },
   bPortalAll: (p) => at(p, 'portal', { lvl: 22, prep: wide }),
   bTeach: (p) => at(p, 'archive', { cls: 'arcanist', prep: () => { window.__app.character.level = 3; } }), bRecords: (p) => at(p, 'archive', { prep: found, tab: 'records' }), bStory: (p) => at(p, 'archive', { prep: found, tab: 'story' }),
   bSyn: (p) => at(p, 'archive', { tab: 'syn', click: ['[data-fk="synshadowburn"]'] }), bBeasts: (p) => at(p, 'archive', { tab: 'beasts' }),

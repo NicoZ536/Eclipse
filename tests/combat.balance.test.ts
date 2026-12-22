@@ -1,8 +1,9 @@
 /** Leitplanken der Klassenbalance. Zahlen ausgeben: `BALANCE=1 npx vitest run tests/combat.balance.test.ts`. Einheit: Vielfache von stats.power je Sekunde. */
 import { describe, expect, it } from 'vitest';
 import { CLASS_IDS } from '../src/contracts/ids';
-import type { ClassId } from '../src/contracts/ids';
+import type { ClassId, WeaponType } from '../src/contracts/ids';
 import { Classes } from '../src/sim/registry';
+import { WEAPON_RATE } from '../src/data/fightRates';
 import { dps, duo } from './combat.bot';
 
 const show = (s: string) => {
@@ -20,11 +21,13 @@ describe('Balance', () => {
     it(`Schadensleistung ${c}`, () => {
       let one = 0,
         four = 0;
-      const list = Classes.get(c).weapons;
+      const list = Classes.get(c).weapons,
+        got: [WeaponType, number, number][] = [];
       for (const wp of list) {
         const s = { cls: c, weapon: wp.type },
           a = dps(s, 1, 45),
           b = dps(s, 4, 30);
+        got.push([wp.type, a, b]);
         one += a / list.length;
         four += b / list.length;
         show(
@@ -33,6 +36,8 @@ describe('Balance', () => {
         near(a, TARGET[c][0], 0.2, wp.type);
         near(b, TARGET[c][1], 0.35, wp.type);
       }
+      // Der Vergleich im Inventar rechnet mit diesen Verhältnissen: Er darf nicht von dem abweichen, was im Kampf ankommt.
+      for (const [type, a, b] of got) near(0.6 * (a / one) + 0.4 * (b / four), WEAPON_RATE[type], 0.06, `Vergleichswert ${type}`);
       near(one, TARGET[c][0], 0.12, c);
       near(four, TARGET[c][1], 0.2, c);
     }, 60000);

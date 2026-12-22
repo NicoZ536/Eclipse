@@ -4,38 +4,52 @@ import { EQUIP_SLOTS, EXPEDITION_REGIONS, REGION_RESOURCE } from '../contracts/i
 import type { CharacterSave, ItemInstance, MetaAction, ProfileSave } from '../contracts/meta';
 import { rank } from '../data/items';
 import { type Cost, addCost, costText, count, done, fail, findItem, grant } from './common';
-import { itemScore } from './stats';
+import { betterHand, itemScore } from './stats';
 
 export const INVENTORY_CAP = 120;
+/** Bis hierhin nimmt das Gepäck Funde aus Reisen auch über die Grenze hinaus an; erst darüber wird Gewöhnliches und Ungewöhnliches zerlegt. */
+export const BAG_LIMIT = 180;
+/** Ab hier beginnt keine neue Reise: Funde ab Selten werden nie still zerlegt, und ein Spielstand darf nicht über die Grenze des Servers wachsen (LIMITS.saveBytes). */
+export const BAG_FULL = 300;
 export const slotsFor = (it: ItemInstance): EquipSlot[] => (it.slot === 'ring' ? ['ring1', 'ring2'] : [it.slot]);
 export const isEquipSlot = (s: unknown): s is EquipSlot => EQUIP_SLOTS.includes(s as EquipSlot);
 export const canEquip = (c: CharacterSave, it: ItemInstance): boolean => !it.classId || it.classId === c.classId;
 
-/** Zielslot beim Anlegen: Wunschslot, sonst freier Ringplatz, sonst der schwächere Ring. */
-export function targetSlot(c: CharacterSave, it: ItemInstance, wish?: EquipSlot): EquipSlot | null {
+/** Zielslot beim Anlegen: Wunschslot, sonst freier Ringplatz, sonst die Hand, an der ein Ring mehr bringt. Ohne `p` entscheidet die grobe Stärke. */
+export function targetSlot(c: CharacterSave, it: ItemInstance, wish?: EquipSlot, p?: ProfileSave): EquipSlot | null {
   const s = slotsFor(it); if (wish) return s.includes(wish) ? wish : null;
-  const free = s.find((x) => !c.equipment[x]); if (free) return free;
+  const free = s.find((x) => !c.equipment[x]); if (free) return free; if (s.length > 1 && p && canEquip(c, it)) return betterHand(p, c, it);
   return s.reduce((a, b) => (itemScore(c, c.equipment[b]!) < itemScore(c, c.equipment[a]!) ? b : a));
 }
-export const equip = (uid: string, slot?: EquipSlot): MetaAction => (_p, c) => {
+export const equip = (uid: string, slot?: EquipSlot): MetaAction => (p, c) => {
   const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden');
   if (!canEquip(c, at.item)) return fail('Passt nicht zu deiner Klasse');
   if (at.slot) { // Ringe zwischen den Händen tauschen
     if (!slot || slot === at.slot) return fail('Bereits angelegt'); if (!slotsFor(at.item).includes(slot)) return fail('Falscher Platz');
     const other = c.equipment[slot]; c.equipment[slot] = at.item; if (other) c.equipment[at.slot] = other; else delete c.equipment[at.slot]; return done();
   }
-  const to = targetSlot(c, at.item, slot); if (!to) return fail('Falscher Platz');
+  const to = targetSlot(c, at.item, slot, p); if (!to) return fail('Falscher Platz');
   const old = c.equipment[to]; at.item.isNew = false; c.equipment[to] = at.item;
   if (old) c.inventory[at.index] = old; else c.inventory.splice(at.index, 1);
   return done(`${at.item.name} angelegt`);
+};
+/**
+ * Legt einen Fund der laufenden Reise an. Das abgelegte Stück kommt immer ins Gepäck, auch wenn es voll ist. Wer die Aktion ruft, steht dafür ein, dass der
+ * Fund echt ist, und vermerkt ihn im Lauf (`claimed`). Rechnet überall gleich: Browser und Server kommen zum selben Stand.
+ */
+export const equipFind = (find: ItemInstance, slot?: EquipSlot): MetaAction => (p, c) => {
+  if (findItem(c, find.uid)) return fail('Diesen Fund hast du schon'); if (!canEquip(c, find)) return fail('Passt nicht zu deiner Klasse');
+  const to = targetSlot(c, find, slot, p); if (!to) return fail('Falscher Platz'); const old = c.equipment[to];
+  c.equipment[to] = { ...structuredClone(find), isNew: false }; if (old) c.inventory.push(old); return done(`${find.name} angelegt`);
 };
 export const unequip = (slot: EquipSlot): MetaAction => (_p, c) => {
   const it = c.equipment[slot]; if (!it) return fail('Platz ist leer'); if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll');
   delete c.equipment[slot]; c.inventory.push(it); return done();
 };
 export const toggleLock = (uid: string): MetaAction => (_p, c) => { const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); at.item.locked = !at.item.locked; return done(at.item.locked ? 'Gesperrt' : 'Entsperrt'); };
-/** Entfernt die Neu-Markierung; `'*'` gilt für das ganze Gepäck. */
-export const markSeen = (uid: string): MetaAction => (_p, c) => {
+/** Entfernt die Neu-Markierung; `'*'` gilt für das ganze Gepäck, eine Liste für genau diese Stücke. */
+export const markSeen = (uid: string | readonly string[]): MetaAction => (_p, c) => {
+  if (typeof uid !== 'string') { for (const i of c.inventory) if (uid.includes(i.uid)) i.isNew = false; return done(); }
   if (uid === '*') { for (const i of c.inventory) i.isNew = false; return done(); }
   const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); at.item.isNew = false; return done();
 };

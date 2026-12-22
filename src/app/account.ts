@@ -3,6 +3,7 @@ import type { ProfileSave } from '../contracts/meta';
 import type { AccountInfo, RunReceipt, SaveBrief } from '../contracts/net';
 import { StaleSaveError, type SaveStore } from '../meta/save';
 import { briefOf, contentSum, meantFor, ownerMark } from '../meta/saving/compare';
+import { carryGear } from '../meta/saving/gear';
 import { NewerSaveError, checksum, importText, open, seal, wrap } from '../meta/saving/envelope';
 import { ApiFault, type ApiClient, OFFLINE } from '../net/api';
 import type { RoomSave } from './roomSave';
@@ -14,7 +15,7 @@ export function noAccount(): AccountApi & RoomSave {
   return {
     state, register: no, login: no, recover: no, logout: no, logoutAll: no, changePassword: no, newRecoveryCode: no, deleteAccount: no,
     devices: no, choose: no, offerLocal: () => false, syncNow: no, versions: no, restoreVersion: no,
-    ready: no, adoptBooked: no, unseenRuns: async () => [], seenRuns: async () => {}, setRoom: () => {}, check: async () => 'offline',
+    ready: no, adoptBooked: no, catchUp: no, unseenRuns: async () => [], seenRuns: async () => {}, setRoom: () => {}, check: async () => 'offline',
   };
 }
 
@@ -170,13 +171,20 @@ export class Account implements AccountApi, RoomSave {
       if (quiet || h.idle) return this.take(s, quiet); // mitten in einer Reise wird die Welt nicht ausgetauscht
       this.settled = false; this.set({ sync: 'pending' }); this.later = async () => { const a = await this.d.api.call('GET account'); await this.exclusive(() => this.compare(a)); }; return;
     }
+    // Hier wurde nur umgerüstet, der Server verbuchte derweil einen Lauf oder einen angelegten Fund: beides gilt, es gibt nichts zu entscheiden
+    if (this.trusted && (this.note.line ?? '') === this.line && s.rev > this.note.base && h.profile.characters.length) {
+      const base = await this.basis(), carry = (p: ProfileSave) => base && carryGear(base, h.profile, p);
+      if (carry(theirs)) { if (quiet || h.idle) return this.take(s, true, carry); this.settled = false; this.set({ sync: 'pending' }); this.later = async () => { const a = await this.d.api.call('GET account'); await this.exclusive(() => this.compare(a)); }; return; }
+    }
     this.halt(); this.rival = s; const env = open(s.text); this.set({ sync: 'conflict', choice: { kind: 'conflict', local: briefOf(h.profile, { rev: null, savedAt: h.profile.updatedAt, device: null }), server: brief?.rev === s.rev ? brief : briefOf(theirs, { rev: s.rev, savedAt: env.state === 'broken' ? 0 : env.env.savedAt, device: null }) } });
   }
-  /** Übernimmt einen Stand des Servers. Der bisherige liegt danach bei den örtlichen Sicherungen, die Einstellungen des Geräts bleiben. */
-  private async take(s: { rev: number; text: string }, quiet = false): Promise<void> {
-    const h = this.host!, fresh = this.store_.report.source === 'new' && !h.profile.characters.length && !this.trusted && !this.guestSettings, settings = h.profile.settings, p = this.store_.importText(s.text, h.profile); if (!fresh) p.settings = structuredClone(settings);
+  /** Der Stand, auf dem dieses Gerät aufbaut. Ältere Fassungen dünnt der Server aus: Dann fragt das Spiel eben. */
+  private async basis(): Promise<ProfileSave | null> { try { const p = importText((await this.load(this.note.base)).text).profile; return contentSum(p) === this.note.sum ? p : null; } catch { return null; } }
+  /** Übernimmt einen Stand des Servers. Der bisherige liegt danach bei den örtlichen Sicherungen, die Einstellungen des Geräts bleiben. `carry` überträgt hiesige Griffe darauf, sie gehen dann gleich wieder hinüber. */
+  private async take(s: { rev: number; text: string }, quiet = false, carry?: (p: ProfileSave) => ProfileSave | null): Promise<void> {
+    const h = this.host!, fresh = this.store_.report.source === 'new' && !h.profile.characters.length && !this.trusted && !this.guestSettings, settings = h.profile.settings, told = this.store_.importText(s.text, h.profile), p = carry?.(told) ?? told; if (!fresh) p.settings = structuredClone(settings);
     if (quiet) { const old = h.profile; if (p.characters.some((c) => c.id === old.activeCharacter)) p.activeCharacter = old.activeCharacter; for (const c of p.characters) c.playTime = Math.max(c.playTime, old.characters.find((x) => x.id === c.id)?.playTime ?? 0); } // beides zählt nicht zum Inhalt
-    const sum = contentSum(p); this.note = { ...this.note, base: s.rev, sum, local: sum, at: Date.now(), sent: undefined, back: undefined, line: this.line }; this.trusted = true; this.settled = true; this.rival = null; this.latest = null; this.sentFull = ''; h.useProfile(p, quiet); await h.flush(); this.sentFull = (this.latest as Snap | null)?.full ?? ''; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at, choice: this.s.choice?.kind === 'conflict' ? null : this.s.choice });
+    const sum = contentSum(told); this.note = { ...this.note, base: s.rev, sum, local: sum, at: Date.now(), sent: undefined, back: undefined, line: this.line }; this.trusted = true; this.settled = true; this.rival = null; this.latest = null; this.sentFull = ''; h.useProfile(p, quiet); await h.flush(); this.sentFull = (this.latest as Snap | null)?.full ?? ''; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at, choice: this.s.choice?.kind === 'conflict' ? null : this.s.choice }); if (carry) { this.sentFull = ''; if (this.open(this.latest)) { this.set({ sync: 'pending' }); this.plan(true, 0); } }
   }
   /** Hat dieses Gerät schon eigene Einstellungen? Als Gast gespielt oder verstellt */ private get guestSettings() { return !!this.guest && (this.guest.characters.length > 0 || this.guest.updatedAt > this.guest.createdAt + 1000); }
 
@@ -216,11 +224,12 @@ export class Account implements AccountApi, RoomSave {
 
   // ---------------------------------------------------------------- Für Räume
   /** Vor dem Betreten eines Raums und nach jeder Änderung am Charakter: Der Server kennt danach diesen Stand. */
-  async ready(): Promise<AccountResult<{ rev: number }>> { const r = await this.syncNow(true); return r.ok ? { ok: true, rev: this.note.base } : r; }
+  async ready(): Promise<AccountResult<{ rev: number }>> { let r = await this.syncNow(true); if (r.ok && !this.settled) r = await this.syncNow(true); /* der Abgleich wurde eben aufgeschoben: hier darf er still geschehen */ return r.ok ? { ok: true, rev: this.note.base } : r; }
   /** Im Raum wird gebündelt nach einer Sekunde übertragen. */ setRoom(v: boolean) { this.room = v; if (v && this.open(this.latest)) this.plan(true, this.d.roomEvery ?? 1000); }
   /** Der Server hat einen Lauf verbucht: seine Fassung übernehmen, bevor wieder gespeichert wird. Welt und Bildschirm bleiben. */
-  async adoptBooked(r: RunReceipt): Promise<AccountResult> {
-    try { await this.exclusive(async () => { if (this.note.base >= r.rev && this.trusted) return; await this.meet(null, true); }); } catch (e) { return this.trouble(e); } return this.s.choice ? CONFLICT : { ok: true };
+  adoptBooked(r: RunReceipt): Promise<AccountResult> { return this.catchUp(r.rev); }
+  async catchUp(rev?: number): Promise<AccountResult> {
+    try { await this.exclusive(async () => { const now = rev ?? (await this.d.api.call('GET account')).saveRev; if (this.note.base >= now && this.trusted) return; await this.meet(null, true); }); } catch (e) { return this.trouble(e); } return this.s.choice ? CONFLICT : { ok: true };
   }
   async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { const a = await this.d.api.call('GET account'); return !this.owner || a.id === this.owner ? 'ok' : 'unauthorized'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
   async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }

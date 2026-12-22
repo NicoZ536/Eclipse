@@ -2,6 +2,7 @@ import type { AppApi, AudioApi, GameSession, InputApi, RenderApi, ScreenId } fro
 import type { ActionResult, MetaAction } from '../contracts/meta';
 import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
+import { bestNews } from './core/finds';
 import { btn } from './core/widgets';
 import { initialFocus, installFocusNav, markFocus, restoreFocus, topLayer, type FocusMark } from './core/focusnav';
 import { PressGuard } from './core/guard';
@@ -154,7 +155,7 @@ class UiShell implements Ui {
   }
   private action(a: 'inventory' | 'character' | 'map' | 'menu') {
     if (this.app.screen !== 'game' || this.system.window) return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.desk.open) { if (a === 'menu') this.desk.back(); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
-    if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) this.closeAll(); else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a);
+    if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) this.closeAll(); else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a, a === 'inventory' ? bestNews(this.app)?.uid : undefined);
   }
   private back() {
     if (this.system.back()) return; if (this.asking) return this.answer(false); if (this.desk.open) return this.desk.back(); if (this.dialog) return void this.dialog.view.back?.();

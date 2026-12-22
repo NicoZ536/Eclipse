@@ -8,6 +8,7 @@ import { formatStat } from '../data/affixes';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
 import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
 import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
+import { elementsOf } from './setup';
 
 // ---------------------------------------------------------------- Gebäude
 export const MAX_BUILDING = 3;
@@ -27,7 +28,7 @@ export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string
   sanctuary: ['Erste Verbesserungen und Tausch mit hohem Verlust.', 'Weitere Ränge der Verbesserungen, besserer Tausch.', 'Höhere Ränge, Gelübde, besserer Tausch.', 'Alle Verbesserungen, bester Tausch.'],
   market: ['4 Angebote bis Selten.', '6 Angebote bis Episch.', '8 Angebote, 10 % günstiger.', '10 Angebote bis Legendär, 20 % günstiger.'],
   training: ['Klasse und Begleiter wählen.', '+5 % Erfahrung, Zurücksetzen zum halben Preis.', '+10 % Erfahrung, Zurücksetzen kostenlos.', '+15 % Erfahrung.'],
-  portal: ['Reise in freigeschaltete Gebiete.', '+5 % Vorräte bei einem Sieg, +7 % gerettete Beute bei einer Niederlage.', '+10 % Vorräte bei einem Sieg, +14 % gerettete Beute bei einer Niederlage.', '+15 % Vorräte bei einem Sieg, +21 % gerettete Beute bei einer Niederlage.'],
+  portal: ['Reise in freigeschaltete Gebiete.', '+5 % Vorräte bei einem Sieg, +7 % gerettete Vorräte bei einer Niederlage.', '+10 % Vorräte bei einem Sieg, +14 % gerettete Vorräte bei einer Niederlage.', '+15 % Vorräte bei einem Sieg, +21 % gerettete Vorräte bei einer Niederlage.'],
 };
 export const buildingCost = (p: ProfileSave, id: BuildingId): Cost | null => BUILDING_COST[id][p.hub.buildings[id]] ?? null;
 export const buildingInfo = (p: ProfileSave, id: BuildingId) => { const level = p.hub.buildings[id]; return { id, name: BUILDING_NAME[id], level, max: MAX_BUILDING, cost: buildingCost(p, id), current: BUILDING_EFFECT[id][level]!, next: BUILDING_EFFECT[id][level + 1] ?? null }; };
@@ -56,7 +57,7 @@ export function rerollCost(p: ProfileSave, it: ItemInstance): Cost | null {
 export const rerollAffix = (uid: string, index: number): MetaAction => (p, c) => {
   const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); const it = at.item; if (!it.affixes[index]) return fail('Keine Eigenschaft gewählt');
   const cost = rerollCost(p, it); if (!cost) return fail('Benötigt Schmiede Stufe 1'); const no = pay(p, cost); if (no) return no;
-  const a = rollAffix(metaRng(), it.slot, it.itemLevel, it.rarity, it.classId ?? c.classId, it.affixes.map((x) => x.stat))!;
+  const a = rollAffix(metaRng(), it.slot, it.itemLevel, it.rarity, it.classId ?? c.classId, it.affixes.map((x) => x.stat), elementsOf(c))!;
   it.affixes[index] = a; it.rerolls = (it.rerolls ?? 0) + 1; return done(`Neu: ${formatStat(a.stat, a.value)}`);
 };
 const CRAFT_BASE: Record<Rarity, Cost | null> = {
@@ -74,7 +75,7 @@ export const craftItem = (o: { slot: ItemInstance['slot']; weapon?: WeaponType; 
   if (o.slot === 'weapon' && o.weapon && !CLASS_WEAPONS[c.classId].includes(o.weapon)) return fail('Diese Waffe kann deine Klasse nicht tragen');
   const cost = craftCost(p, o.rarity); if (!cost) return fail(o.rarity === 'mythic' ? 'Mythisches lässt sich nicht schmieden' : 'Dafür muss die Schmiede ausgebaut werden');
   if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll'); const no = pay(p, cost); if (no) return no;
-  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity });
+  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity, elements: elementsOf(c) });
   c.inventory.push(it); count(p, 'crafted'); return done(`Geschmiedet: ${it.name} (${RARITY_NAME[it.rarity]})`);
 };
 
@@ -87,7 +88,7 @@ const PRICE: Record<Rarity, number> = { common: 5, uncommon: 6, rare: 8, epic: 1
 export const buyPrice = (it: ItemInstance): number => sellValue(it) * PRICE[it.rarity];
 function rollMarket(p: ProfileSave, c: CharacterSave, seed: number): MarketOffer[] {
   const rng = new Rng(hash2(seed, 0x3a7)), b = p.hub.buildings.market, weapon = c.equipment.weapon?.weapon;
-  return Array.from({ length: OFFERS[b]! }, (_, i) => { const item = generateItem(rng, { itemLevel: Math.max(1, c.level + rng.int(-1, 1 + b)), classId: c.classId, luck: 0.3 + b * 0.35, min: i === 0 ? 'rare' : 'uncommon', max: MARKET_MAX[b], prefer: weapon }); return { item, price: Math.round(buyPrice(item) * DISCOUNT[b]!), sold: false }; });
+  return Array.from({ length: OFFERS[b]! }, (_, i) => { const item = generateItem(rng, { itemLevel: Math.max(1, c.level + rng.int(-1, 1 + b)), classId: c.classId, luck: 0.3 + b * 0.35, min: i === 0 ? 'rare' : 'uncommon', max: MARKET_MAX[b], prefer: weapon, elements: elementsOf(c) }); return { item, price: Math.round(buyPrice(item) * DISCOUNT[b]!), sold: false }; });
 }
 /** Aktuelles Angebot. Solange nichts gekauft wurde, entsteht es deterministisch aus dem Startwert – die UI liest immer hierüber. */
 export function marketOffers(p: ProfileSave, c: CharacterSave): MarketOffer[] {
