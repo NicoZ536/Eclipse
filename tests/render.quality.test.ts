@@ -173,3 +173,4 @@ describe('Bildtakt', () => {
     g = strong(); s = new Screen(new Pacer(), 120); let low = 1; const r = s.run(120, () => 24 * (0.15 + 0.85 * g.scale ** 2), { each: (ms) => { g.frame(ms, 4); low = Math.min(low, g.scale); } }); expect(low).toBeLessThan(1); expect(g.tier).toBe('medium'); expect(120e3 / r.gaps.length).toBeLessThan(21.5); // ohne Senkung wären es 24 ms
   });
 });
+it('zeichnet jede Stufe über die Nachbearbeitung: Die Leinwand selbst hat keine Tiefe', () => { for (const t of ['low', 'medium', 'high'] as const) for (const p of ['none', 'sharp', 'strong'] as const) expect(qualityFor(t, p).postfx).toBe(true); });

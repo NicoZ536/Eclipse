@@ -28,7 +28,7 @@ function makeMap({ width: w, height: h }: THREE.Vector2, name: string) {
   d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return map;
 }
 type Pass = { render: (lights: THREE.Light[], scene: THREE.Scene, cam: THREE.Camera) => void; enabled: boolean };
-/** Nach einem Kontextverlust erneut aufrufen: Three.js legt den Schattendurchgang dabei neu an */
+/** Vor `installShadowOnly` aufrufen, denn erst dort werden die reinen Werfer sichtbar. Nach einem Kontextverlust erneut: Three.js legt den Schattendurchgang dabei neu an */
 export function installShadowPass(gl: THREE.WebGLRenderer) {
   const pass = gl.shadowMap as unknown as Pass, render = pass.render, ctx = gl.getContext() as WebGL2RenderingContext, plain = new WeakSet<THREE.WebGLRenderTarget>();
   /** Zeichenpuffer der Karte abmelden: Das Farbbild wird weder geladen noch gespeichert. Three.js merkt sich seinen Stand je Bildpuffer und setzt ihn nicht zurück. */
