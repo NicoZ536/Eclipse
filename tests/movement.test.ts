@@ -48,6 +48,11 @@ describe('Trainingspuppe', () => {
     glide(w, 120, () => { p.vx = 5.4; p.vz = 0; e.vx = -3.3; e.vz = 0; });
     expect(d.x).toBe(40); expect(d.z).toBe(Z); expect(d.x - p.x).toBeGreaterThan(0.85); expect(e.x - d.x).toBeGreaterThan(0.85);
   });
+  it.each([36, 36.25, 36.5, 36.75])('eine Rolle, die in der Puppe endet, löst sich ohne Sprung: ab x=%s', (x) => {
+    const w = arenaWorld(), p = place(hero(w, 'guardian', 6), x), d = place(w.spawnEnemy('training_dummy', 40, Z), 40); let step = 0; p.stamina = 100; expect(startDodge(w, p, Math.PI / 2)).toBe(true);
+    for (let i = 0; i < 80; i++) { input(w, p.id, {}); w.step(); w.drain(); step = Math.max(step, Math.hypot(p.x - p.px, p.z - p.pz)); }
+    expect(step).toBeLessThan(0.25); expect(Math.abs(d.x - p.x)).toBeGreaterThan((d.radius + p.radius) * 0.94); expect(d.x).toBe(40);
+  });
   it('betäubte Gegner bleiben verschiebbar', () => {
     const w = arenaWorld(), p = place(hero(w, 'guardian', 6), 38), e = place(w.spawnEnemy('lost', 40, Z), 40); w.status(e, 'stun', 60); for (let i = 0; i < 60; i++) { input(w, p.id, { mx: 1 }); w.step(); w.drain(); } expect(e.x).toBeGreaterThan(41);
   });

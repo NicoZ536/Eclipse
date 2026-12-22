@@ -104,18 +104,19 @@ const yields = (a: Actor) => a.kind === 'companion' || a.kind === 'summon';
 /** Akteure mit Grundgeschwindigkeit 0 (Trainingspuppe) sind unverrückbar. Status wie Betäubung zählt nicht. */
 const fixed = (a: Actor) => a.kind === 'enemy' && Enemies.find(a.defId)?.speed === 0;
 const mass = (a: Actor) => (fixed(a) ? Infinity : a.kind === 'player' ? 1000 : a.boss ? 5000 : a.kind === 'companion' ? 2 : a.kind === 'summon' ? 1 : a.radius * a.radius * 30 * (a.maxPoise >= 200 ? 8 : 1));
-/** So weit weicht ein Boss je Tick höchstens vor einem Spieler zurück (6 m/s); schnellere Sturmangriffe gehen durch ihn hindurch. */
-const BOSS_YIELD = 0.1;
+/** So weit löst sich je Tick höchstens eine Überlappung mit Bossen oder Unverrückbaren (6 m/s): kein Sprung nach einer Rolle; schnelle Bossstürme gehen durch den Spieler hindurch. */
+const EASE = 0.1;
 
 /** Löst die Überlappung `o` auf; (ux, uz) zeigt von a nach b. */
 function separate(w: World, a: Actor, b: Actor, ux: number, uz: number, o: number) {
   const ma = mass(a), mb = mass(b); let sa: number, sb: number;
-  if (ma === Infinity || mb === Infinity) { if (ma === mb) return; sa = ma === Infinity ? 0 : o; sb = o - sa; }
+  /** Eigener Weg dieses Ticks auf den anderen zu, höchstens die Überlappung */
+  const own = (m: Actor) => clamp(((m.x - m.px) * ux + (m.z - m.pz) * uz) * (m === a ? 1 : -1), 0, o);
+  if (ma === Infinity || mb === Infinity) { if (ma === mb) return; sa = ma === Infinity ? 0 : Math.min(o, own(a) + EASE); sb = mb === Infinity ? 0 : Math.min(o, own(b) + EASE); }
   else if (a.team !== b.team && (a.kind === 'player') !== (b.kind === 'player')) {
     const pa = a.kind === 'player', p = pa ? a : b, foe = pa ? b : a; let sp = 0, sf = o;
     if (foe.boss) { // Der Spieler schiebt keine Bosse weg: Er nimmt höchstens den eigenen Weg dieses Ticks zurück, wird also gebremst, nie geschoben.
-      const own = ((p.x - p.px) * ux + (p.z - p.pz) * uz) * (pa ? 1 : -1);
-      sp = clamp(own, 0, o); sf = Math.min(o - sp, BOSS_YIELD);
+      sp = own(p); sf = Math.min(o - sp, EASE);
     }
     sa = pa ? sp : sf; sb = pa ? sf : sp;
   } else { sa = o * (mb / (ma + mb)); sb = o * (ma / (ma + mb)); }
