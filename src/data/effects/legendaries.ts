@@ -9,7 +9,7 @@ import { mulEffects } from '../../sim/combat/effects';
 import { burst, callSpirit, field, reduceCooldowns, spiritsOf } from '../../sim/combat/kit';
 import { hitShape } from '../../sim/combat/shapes';
 import { effect } from './build';
-import { announce, bindCharge, chainBolt, charge, gate, grantFlags, lendAura, partnerNear, performed, spendCharge } from './procs';
+import { announce, bindCharge, chainBolt, charge, gate, lendAura, partnerNear, performed, spendCharge } from './procs';
 
 const TWIN_RANGE = 8, WATCH_LOCK = 90, HUNGER_TIME = 10, HUNGER_MAX = 5, CHOIR_MAX = 4;
 
@@ -57,8 +57,8 @@ effect(
   { id: 'lg_soul_anchor', healing: ({ a, value, target }) => (target.id !== a.id && target.kind !== 'summon' ? 1 + value / 100 : 1) },
   { id: 'lg_ember_oath',
     onKill: ({ w, a, target }) => { const s = target.statuses.find((x) => x.id === 'burn'); if (s) spreadBurn(w, a, target, s.stacks); },
+    grants: (value) => [{ id: 'pow_burn', value }],
     onTick: (c) => {
-      grantFlags(c, 'lg_ember_on', [{ id: 'pow_burn', value: c.value }]);
       // Auch wenn jemand anderes das brennende Ziel tötet: Stand des letzten Ticks merken.
       const { w, a } = c, tick = w.state.tick;
       for (const t of w.state.actors) {
@@ -94,7 +94,7 @@ effect(
       callSpirit(w, a, 'lost_soul', target.x, target.z, { life: 8, power: value / 100 }).mem.choir = true;
       w.emit({ type: 'fx', fx: 'grave_choir', x: target.x, z: target.z, r: 1.4, element: 'spirit' });
     } },
-  { id: 'lg_plague_thread', onTick: (c) => grantFlags(c, 'lg_plague_on', [{ id: 'pow_poison', value: c.value }, { id: 'add_poison', value: 1 }]) },
+  { id: 'lg_plague_thread', grants: (value) => [{ id: 'pow_poison', value }, { id: 'add_poison', value: 1 }] },
   { id: 'lg_last_watch',
     onLethal: ({ w, a, value }) => {
       if (!gate(w, a, 'lgWatch', WATCH_LOCK)) return false;

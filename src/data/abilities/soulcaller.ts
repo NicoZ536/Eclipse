@@ -8,7 +8,7 @@ import { stagger } from '../../sim/combat/damage';
 import { reviveActor } from '../../sim/combat/downed';
 import { fv, mulEffects } from '../../sim/combat/effects';
 import { alliesNear, burst, callSpirit, field, giveEnergy, grantShield, partnerOf, pickAlly, pickFoe } from '../../sim/combat/kit';
-import { Abilities, Enemies, reg } from '../../sim/registry';
+import { Abilities, reg } from '../../sim/registry';
 import { ability, circle, cone, grow, hit, pulse, shoot, st, ultimate } from './build';
 
 /** Heilung einer Fähigkeit. Mit `c_overflow` wird ein Teil des Überschusses zum Schild. */
@@ -97,8 +97,6 @@ function lament({ w, a, def, aim, aimX, aimZ }: AbilityCtx) {
     if (!w.isAlive(t) || t.boss) continue;
     // Ausholende Gegner verlieren den Angriff, auch wenn ihre Haltung noch steht.
     if (!t.mem.armored && t.action?.phase === 'windup') stagger(w, t);
-    // Verstummte Gegner behalten ihre Hiebe, aber keine Magie.
-    if (!round && w.has(t, 'silence')) for (const id of Enemies.find(t.defId)?.abilities ?? []) if (Abilities.find(id)?.element !== 'physical') t.cooldowns[id] = Math.max(2, t.cooldowns[id] ?? 0);
   }
 }
 

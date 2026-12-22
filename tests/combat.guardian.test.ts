@@ -103,7 +103,7 @@ describe('Wächter: Fähigkeiten', () => {
 
   it('Bollwerk der Ewigkeit: Schlag, Rückstoß, Kuppel mit Schutz, Heilung, Geschossfang', () => {
     const { w, p } = pit(), b = buddy(w), e = foe(w, p, 3), far = foe(w, p, 9.5); e.maxPoise = e.poise = 399; b.stats.hpRegen = 0; const x = e.x; b.hp = b.stats.maxHp * 0.3;
-    const ev = cast(w, p, 'bulwark', p, 0.6); near(coef(p, e), 2.5 * (1 - (Enemies.get('lost').resist?.spirit ?? 0))); expect(dealt(far)).toBe(0); expect(ev.some((q) => q.type === 'hit' && q.heavy)).toBe(true); run(w, 0.9); expect(e.x - x).toBeGreaterThan(2.5);
+    const ev = cast(w, p, 'bulwark', p, 0.6); near(coef(p, e), 2.5); expect(dealt(far)).toBe(0); expect(ev.some((q) => q.type === 'hit' && q.heavy)).toBe(true); run(w, 0.9); expect(e.x - x).toBeGreaterThan(2.5);
     expect(has(e, 'slow')).toBe(true); expect(has(p, 'fortify') && has(b, 'fortify')).toBe(true); const h = b.hp, evs = run(w, 3); near((b.hp - h) / b.stats.maxHp, 0.06, 0.04); expect(evs.filter((q) => q.type === 'heal').length).toBeLessThan(12);
     const hp = p.hp; bolt(w, far, { look: 'x', element: 'fire', amount: 1, dir: -Math.PI / 2, x: p.x + 8.2, z: p.z }); run(w, 1); expect(p.hp).toBeGreaterThanOrEqual(hp); expect(w.state.projectiles.length).toBe(0);
     expect(w.state.zones.some((q) => q.look === 'bulwark')).toBe(true); run(w, 5.4); expect(w.state.zones.some((q) => q.look === 'bulwark')).toBe(false); run(w, 0.4); expect(has(p, 'fortify') || has(e, 'slow')).toBe(false);

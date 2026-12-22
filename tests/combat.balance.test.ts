@@ -13,6 +13,10 @@ describe('Balance', () => {
     }
   }, 60000);
   for (const [i, a] of CLASS_IDS.entries()) it(`Synergien mit ${a}`, () => {
-    for (const b of CLASS_IDS.slice(i)) { const on = duo({ cls: a }, { cls: b }, true, 40), off = duo({ cls: a }, { cls: b }, false, 40); show(`${a}+${b}: ${((on.damage / off.damage - 1) * 100).toFixed(1)} % ${JSON.stringify(on.count)}`); }
+    for (const b of CLASS_IDS.slice(i)) {
+      let on = 0, off = 0; const count: Record<string, number> = {};
+      for (const seed of [7, 11, 23, 31]) { const x = duo({ cls: a }, { cls: b }, true, 25, seed); on += x.damage; off += duo({ cls: a }, { cls: b }, false, 25, seed).damage; for (const k in x.count) count[k] = (count[k] ?? 0) + x.count[k]!; }
+      show(`${a}+${b}: ${((on / off - 1) * 100).toFixed(1)} % ${JSON.stringify(count)}`);
+    }
   }, 60000);
 });

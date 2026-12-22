@@ -15,6 +15,7 @@ export function effectsOf(w: World, a: Actor): Active[] {
   const add = (l: EffectRef[]) => { for (const e of l) sum.set(e.id, (sum.get(e.id) ?? 0) + e.value); };
   if (a.setup) { add([{ id: `cls_${a.setup.classId}`, value: 1 }]); add(a.setup.effects); }
   for (const b of w.state.run.boons[a.id] ?? []) { const d = Boons.find(b.id); if (d) add(d.effects(b.rank)); }
+  for (const [id, value] of [...sum]) { const g = Effects.find(id)?.grants?.(value); if (g) add(g); }
   const out: Active[] = [];
   for (const [id, value] of sum) { const def = Effects.find(id); if (def) out.push({ def, value }); }
   a.mem.fxv = sum;

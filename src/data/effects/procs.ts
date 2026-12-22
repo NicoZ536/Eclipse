@@ -1,6 +1,6 @@
 /** Gemeinsame Auslöser für Segen und Legendäre. Registriert selbst nichts. */
-import type { AbilityDef, EffectCtx, EffectDef } from '../../contracts/defs';
-import type { ActionState, Actor, EffectRef } from '../../contracts/sim';
+import type { AbilityDef, EffectDef } from '../../contracts/defs';
+import type { ActionState, Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { dist, dist2 } from '../../core/math';
 import { effectsOf } from '../../sim/combat/effects';
@@ -63,11 +63,6 @@ export function spendCharge(w: World, a: Actor, key: string): boolean {
 }
 
 // ------------------------------------------------------------ Weitergereichte Effekte
-/** In onTick: legt Kennwerte (z. B. pow_burn) auf die eigene Wertetabelle, die das Kampfsystem mit `fv` liest. Nach jeder Neuberechnung einmal. */
-export function grantFlags({ a }: EffectCtx, key: string, refs: EffectRef[]) {
-  const m = a.mem.fxv as Map<string, number> | undefined; if (!m || m.has(key)) return;
-  m.set(key, 1); for (const r of refs) m.set(r.id, (m.get(r.id) ?? 0) + r.value);
-}
 /** Hängt einem anderen Helden eine Aura an. Die Aura prüft selbst, ob sie noch gilt. */
 export function lendAura(w: World, to: Actor, def: EffectDef, value: number) {
   const l = effectsOf(w, to), cur = l.find((e) => e.def === def);
