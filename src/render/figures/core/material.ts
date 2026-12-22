@@ -51,7 +51,7 @@ function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boole
       if (uIce > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .74, .9) * (.6 + .7 * lum), uIce * .85);`)
     .replace('#include <emissivemap_fragment>', /* glsl */ `
       float pulse = .88 + .12 * sin(uTime * 2.6 + vRest.y * 5. + vRest.x * 3.);
-      totalEmissiveRadiance += vColor.rgb * vMatl.z * vMatl.z * 1.5 * uGlow * pulse + uDissolveCol * edgeBurn * 2.;`)
+      totalEmissiveRadiance += vColor.rgb * vMatl.z * vMatl.z * 1.8 * uGlow * pulse + uDissolveCol * edgeBurn * 2.;`)
     .replace('#include <aomap_fragment>', /* glsl */ `
       // Tonwerte für den Stich: gebackene Verschattung wird Schraffur, Metall bekommt harte Glanzbänder aus Papierweiß
       vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
