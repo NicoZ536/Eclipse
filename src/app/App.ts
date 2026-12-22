@@ -64,13 +64,17 @@ export class App implements AppApi {
     if (duo) this.coop.bind(s); this.enterWorld(s);
   }
   private enterWorld(s: GameSession) {
-    if (this.session && this.session !== s) this.settle(this.session); if (this.nextWorld !== s) this.nextWorld?.dispose();
-    this.nextWorld = null; this.waiting = false; this.summary = null; this.endT = 0; this.setSession(s); if (s.role === 'client') (s as ClientSession).enter(); this.setPaused(false); this.go('game');
+    if (this.session && this.session !== s) this.settle(this.session); if (this.nextWorld === s) this.nextWorld = null; this.dropNext();
+    this.waiting = false; this.summary = null; this.endT = 0; this.setSession(s); if (s.role === 'client') (s as ClientSession).enter(); this.setPaused(false); this.go('game');
+  }
+  /** Gast: Die wartende Welt entfällt. Lief darin ein ganzer Lauf, während er noch auf dem Ergebnisbildschirm stand, gehört ihm dessen Beute trotzdem. */
+  private dropNext(): boolean {
+    const n = this.nextWorld; this.nextWorld = null; if (!n) return false; this.finishRemote(n); const p = n.state.run.phase, done = (p === 'victory' || p === 'failed') && this.settle(n); n.dispose(); return done;
   }
   /** Gast: Der Host hat eine neue Welt gestartet. Ein noch offener Lauf wird erst abgerechnet und gezeigt. */
   private clientStart(s: ClientSession) {
-    const old = this.session; if (old && this.settle(old)) { this.setPaused(false); this.go('result'); this.waiting = false; }
-    if (this.screen === 'result' && !this.waiting) { this.nextWorld?.dispose(); this.nextWorld = s; } else this.enterWorld(s);
+    const old = this.session, ended = !!old && this.settle(old), skipped = this.dropNext(); if (ended || skipped) { this.setPaused(false); this.go('result'); this.waiting = false; }
+    if (this.screen === 'result' && !this.waiting) this.nextWorld = s; else this.enterWorld(s);
   }
   /** Host: Der Mitspieler ist bereit. In der Zuflucht kommt er sofort dazu, im Lauf erst danach. */
   private partnerReady() {
@@ -79,11 +83,13 @@ export class App implements AppApi {
   }
   returnToHub() {
     if (!this.isClient) return this.enterHub();
-    if (this.nextWorld) this.enterWorld(this.nextWorld); else { this.waiting = true; this.emit('toast', { text: 'Warte auf den Host …', tone: 'info' }); }
+    if (this.nextWorld) return this.enterWorld(this.nextWorld);
+    if (!this.session) return this.go('lobby'); // Platz war weg oder Seite neu geladen: Bereit melden geht nur dort
+    this.waiting = true; this.emit('toast', { text: 'Warte auf den Host …', tone: 'info' });
   }
   abandonRun() { this.setPaused(false); if (this.isClient) this.emit('toast', { text: 'Nur der Host kann die Expedition abbrechen.', tone: 'info' }); else this.command({ cmd: 'abandon' }); }
   /** Ein laufender Lauf zählt beim Verlassen als Abbruch, ein beendeter wird voll abgerechnet. */
-  quitToTitle() { if (this.session) this.settle(this.session); this.save(); if (this.coop.active) this.coop.leave(); this.setSession(null); this.go('title'); }
+  quitToTitle() { if (this.session) this.settle(this.session); this.dropNext(); this.save(); if (this.coop.active) this.coop.leave(); this.setSession(null); this.go('title'); }
   /** Mitspieler endgültig weg: Der Host spielt mit KI-Begleiter weiter, der Client rechnet ab und kehrt zurück. */
   private partnerGone(inWorld: boolean) {
     const s = this.session; this.waiting = false;
@@ -91,7 +97,7 @@ export class App implements AppApi {
       const c = this.character, p = s.state.run.phase; if (!inWorld || !c || p === 'victory' || p === 'failed' || s.state.actors.some((a) => a.kind === 'companion' && a.ownerId === s.localId && !a.dead)) return;
       s.world.addCompanion(s.localId, this.settings.companion, c.level); return;
     }
-    const done = !!s && this.settle(s); this.nextWorld?.dispose(); this.nextWorld = null; this.setPaused(false); this.setSession(null);
+    const ended = !!s && this.settle(s), skipped = this.dropNext(), done = ended || skipped; this.setPaused(false); this.setSession(null);
     if (done) this.go('result'); else if (this.screen !== 'result') this.go(this.isClient ? 'lobby' : 'title');
   }
   setCompanion(id: CompanionId) { this.updateSettings((s) => { s.companion = id; }); if (this.alone && this.session!.state.run.phase === 'hub') this.enterHub(); }
@@ -143,7 +149,7 @@ export class App implements AppApi {
   hostManual() { this.openLobby(() => this.coop.hostManual()); } joinManual(o: string) { this.openLobby(() => this.coop.joinManual(o)); } acceptManual(a: string) { void this.coop.acceptManual(a); }
   setReady(v: boolean) { this.coop.setReady(v); }
   /** Duo auflösen. Eine gemeinsame Welt läuft beim Host mit Begleiter weiter, beim Gast endet sie. */
-  leaveCoop() { const inWorld = this.coop.partnerInWorld; this.coop.leave(); if (this.session) this.partnerGone(inWorld); }
+  leaveCoop() { const inWorld = this.coop.partnerInWorld; this.coop.leave(); if (this.session || this.nextWorld) this.partnerGone(inWorld); }
   // ---- Bild
   frame(dt: number) {
     const s = this.session;

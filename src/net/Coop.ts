@@ -133,21 +133,23 @@ export class Coop {
 
   // ------------------------------------------------------------ gemeinsam
   private release(t: WebRTCTransport) { for (const [k, x] of this.pendingT) if (x === t) this.pendingT.delete(k); }
+  /** Verbindung endet, bevor der Mitspieler angenommen ist. Beim Kopiertext braucht der Host dann einen neuen Einladungstext. */
+  private discard(t: WebRTCTransport) { const manual = this.isHost && this.pendingT.get('manual') === t; t.close(); this.release(t); if (manual) { clearTimeout(this.manualT); void this.inviteManual('Die Verbindung ist abgebrochen, bevor dein Mitspieler beitreten konnte. Sende ihm den neuen Einladungstext.'); } }
   private make(ice: RTCIceServer[], cand: ((c: RTCIceCandidateInit | null) => void) | null, asHost: boolean, manual = false): WebRTCTransport {
     const t = new WebRTCTransport(ice, asHost ? GUEST : undefined, manual), g = this.gen; t.onCandidate = cand; let budget = 0, since = Date.now();
     t.onReliable = (x) => {
       if (g !== this.gen) return; if (t === this.t) this.lastHeard = Date.now();
       if (asHost) { if (Date.now() - since > 1000) { since = Date.now(); budget = 0; } if (++budget > 120) return; }
-      let m: any; try { m = JSON.parse(x); } catch { return; } if (!m || typeof m !== 'object') return; asHost ? this.fromClient(t, m) : this.fromHost(m);
+      let m: any; try { m = JSON.parse(x); } catch { return; } if (!m || typeof m !== 'object') return; if (asHost) this.fromClient(t, m); else if (t === this.t) this.fromHost(m);
     };
     t.onFast = (b) => { if (g !== this.gen || t !== this.t) return; this.lastHeard = Date.now(); asHost ? this.link?.receive(b) : this.client?.onFast(b); };
-    t.onClose = () => { if (g !== this.gen) return; if (t === this.t) this.lost(); else this.release(t); };
+    t.onClose = () => { if (g !== this.gen) return; if (t === this.t) this.lost(); else this.discard(t); };
     if (!asHost) t.onOpen = () => { if (g !== this.gen) return; clearTimeout(this.manualT); this.release(t); this.t = t; this.lastHeard = Date.now(); this.sendHost({ t: 'hello', v: PROTOCOL, token: this.seat?.token ?? null, setup: this.h.setup(), ready: this.ready }); };
     return t;
   }
   private sendHost(m: ClientMsg) { this.t?.sendReliable(JSON.stringify(m)); } private sendClient(m: ToClient, t = this.t) { t?.sendReliable(JSON.stringify(m)); }
 
-  private refuse(t: WebRTCTransport, reason: string) { this.sendClient({ t: 'refuse', reason }, t); setTimeout(() => { if (t !== this.t) { t.close(); this.release(t); } }, 500); }
+  private refuse(t: WebRTCTransport, reason: string) { this.sendClient({ t: 'refuse', reason }, t); setTimeout(() => { if (t !== this.t) this.discard(t); }, 500); }
   private partnerSetup(raw: unknown) { if (!this.partner) return; try { this.partner.setup = sanitizeSetup(raw); } catch { return; } this.link?.host.world.updateSetup(this.link.player.id, this.partner.setup); this.refresh(); }
   private fromClient(t: WebRTCTransport, m: ClientMsg) {
     if (m.t === 'hello') {
@@ -155,7 +157,9 @@ export class Coop {
       if (m.v !== PROTOCOL) return this.refuse(t, 'Unterschiedliche Spielversionen. Bitte beide die Seite neu laden.');
       if (this.partner && m.token !== this.partner.token) return this.refuse(t, 'Dieses Duo ist bereits vollständig.');
       let setup: PlayerSetup; try { setup = sanitizeSetup(m.setup); } catch { return this.refuse(t, 'Ungültige Charakterdaten.'); }
-      const back = !!this.partner, old = this.t; this.release(t); this.t = t; old?.close(); clearTimeout(this.manualT); this.lostAt = 0; this.lastHeard = Date.now();
+      // Ein noch verbundenes altes Fenster (z. B. duplizierter Tab) muss gehen, sonst holen sich beide den Platz endlos gegenseitig zurück.
+      const back = !!this.partner, old = this.t; this.release(t); this.t = t; clearTimeout(this.manualT); this.lostAt = 0; this.lastHeard = Date.now();
+      if (old?.open) this.refuse(old, 'Dein Platz wurde in einem anderen Fenster übernommen.'); else old?.close();
       this.partner = { setup, ready: !!m.ready, token: this.partner?.token ?? crypto.randomUUID() };
       if (this.last && this.last.token === m.token) this.sendClient(this.last.m);
       this.sendClient({ t: 'welcome', token: this.partner.token, resumed: back }); this.set({ status: 'connected', error: null });

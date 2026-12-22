@@ -65,6 +65,10 @@ describe('Verlust und Rückkehr', () => {
   it('kommt mit demselben Code zurück, auch wenn der Gast während der Unterbrechung abgebrochen hat', async () => {
     const { host, guest, code } = await duo(); const d = noRedial(guest); guest.t.pc.close(); guest.lost(); await wait(200); guest.leave(); d.mockRestore(); void guest.join(code); await wait(1500); expect(guest.lobby.status).toBe('connected'); expect(host.lobby.players.length).toBe(2);
   });
+  it('gibt den Platz bei einem duplizierten Tab dem neuen Fenster, ohne dass beide ihn sich endlos abnehmen', async () => {
+    const { host, guest, code } = await duo(); host.bind(hub()); await wait(300); const copy = makeCoop('Gast'); void copy.join(code); await wait(1500); const n = net.pcs.length; await wait(30_000);
+    expect(net.pcs.length).toBe(n); expect([host.lobby.status, copy.lobby.status, guest.lobby.status]).toEqual(['connected', 'connected', 'failed']); expect(guest.lobby.error).toContain('anderen Fenster'); expect(guest.log).toContain('partnerGone true');
+  });
   it('vergisst den Platz nach einem zugestellten Abschied', async () => { const { host, guest } = await duo(); guest.leave(); await wait(300); expect(host.hasPartner).toBe(false); expect(sessionStorage.getItem('rogue-duo-eclipse-seat')).toBeNull(); });
   it('übernimmt bei der Rückkehr geänderte Ausrüstung in die laufende Welt', async () => {
     const { host, guest } = await duo(); host.bind(hub()); await wait(200); const before = host.link.player.stats.power; guest.t.pc.close(); guest.lost(); await wait(50); const s = setupFor('guardian', { name: 'Gast' }); s.stats.power += 7; guest.h.setup = () => s; await wait(5000);
@@ -98,6 +102,10 @@ describe('Verbinden per Kopiertext', () => {
     const { host, guest } = await start(), old = host.lobby.manual.offer; net.link = false; void host.acceptManual(guest.lobby.manual.answer); await wait(1000); expect(host.lobby.status).toBe('connecting'); await wait(31_000);
     expect(host.lobby.status).toBe('failed'); expect(host.lobby.error).toBeTruthy(); expect(host.lobby.manual.offer).not.toBe(old); expect(host.lobby.manual.offer).not.toBe('');
     net.link = true; void guest.joinManual(host.lobby.manual.offer); await wait(50); void host.acceptManual(guest.lobby.manual.answer); await wait(500); expect(host.lobby.status).toBe('connected'); expect(host.lobby.error).toBeNull();
+  });
+  it.each(['abgelehnt', 'abgebrochen'])('bietet dem Host einen neuen Text an, wenn die offene Verbindung vor dem Beitritt %s wird', async (how) => {
+    const { host, guest } = await start(), old = host.lobby.manual.offer; guest.h.setup = () => ({ ...setupFor('guardian'), classId: 'fehlt' }); if (how === 'abgebrochen') guest.sendHost = () => guest.t.close(); else guest.refresh = () => {};
+    void host.acceptManual(guest.lobby.manual.answer); await wait(2000); expect(host.lobby.status).toBe('failed'); expect(host.lobby.error).toBeTruthy(); expect(host.lobby.manual.offer).not.toBe(old); expect(host.lobby.manual.offer).not.toBe('');
   });
   it('gibt beim Gast nach langer Wartezeit auf und schließt die Verbindung beim Verlassen', async () => {
     const { guest } = await start(); await wait(300_000); expect(guest.lobby.status).toBe('connecting'); await wait(301_000); expect(guest.lobby.status).toBe('failed'); expect(net.pcs[1]!.closed).toBe(true);

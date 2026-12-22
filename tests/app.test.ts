@@ -48,6 +48,10 @@ describe('Laufabrechnung', () => {
     const rejoin = (p: any) => { d.c = make(null, p); d.c.coop.lobby = { ...d.c.coop.lobby, role: 'client', status: 'connecting', code: '' }; d.c.coop.seat = JSON.parse(store.get('rogue-duo-eclipse-seat') ?? 'null') ?? seat; d.l = link(d.h, d.c, false); sim(d, 0.4); };
     const seat = d.c.coop.seat; rejoin(profile); expect(d.c.screen).toBe('result'); expect(booked(d.c)).toEqual([1, true]); const after = structuredClone(d.c.profile); d.l.ht.close(); sim(d, 0.1); rejoin(after); expect(d.c.character.stats.runs).toBe(1); expect(d.c.screen).toBe('game');
   });
+  it('rechnet auch einen Lauf ab, der ganz ablief, während der Gast noch auf dem Ergebnisbildschirm stand', () => {
+    const d = duo(); for (let i = 0; i < 2; i++) { const { w } = run(d); w.endRun(true); sim(d, 3.6); d.h.returnToHub(); sim(d, 0.3); } expect(d.c.screen).toBe('result'); expect(d.c.character.stats.runs).toBe(2); d.c.returnToHub(); expect(d.c.session.state.run.phase).toBe('hub');
+    run(d).w.endRun(true); sim(d, 3.6); run(d).w.endRun(true); sim(d, 3.6); d.c.quitToTitle(); expect(d.c.character.stats.runs).toBe(4); expect(d.c.nextWorld).toBeNull();
+  });
   it('gibt die Belohnung auch beim Verlassen in den Sekunden nach dem Sieg', () => { const { a, w } = solo(); w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.bosses).not.toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); });
   it('wertet das Verlassen mitten im Lauf als Abbruch', () => { const { a } = solo(); a.quitToTitle(); expect(a.summary.victory).toBe(false); expect(a.character.stats.runs).toBe(1); expect(a.profile.resources.gold).toBeGreaterThan(0); expect(a.profile.resources.gold).toBeLessThan(300); });
   it.each(['pagehide', 'visibilitychange'])('sichert einen beendeten Lauf bei %s, ohne ihn danach doppelt zu zählen', (type) => {
@@ -64,6 +68,9 @@ describe('Charakterdaten im Duo', () => {
 });
 
 describe('Kommen und Gehen', () => {
+  it('führt den Gast vom Ergebnis in die Lobby, wenn für ihn keine Welt mehr läuft', () => {
+    const d = duo(); run(d); d.l.ht.close(); d.h.coop.dropPartner('weg'); d.c.setReady(false); d.l = link(d.h, d.c, false); sim(d, 0.3); expect([d.c.screen, d.c.session]).toEqual(['result', null]); d.c.returnToHub(); expect(d.c.screen).toBe('lobby'); d.h.returnToHub(); sim(d, 0.3); expect(d.c.screen).toBe('game');
+  });
   it('stapelt keine Begleiter, wenn Gäste die Lobby nur besuchen', () => { const d: any = { h: make() }; d.h.enterHub(); expect(buddies(d.h)).toBe(1); for (let i = 0; i < 3; i++) { d.c = make('arcanist'); d.l = link(d.h, d.c); sim(d, 0.1); d.c.leaveCoop(); sim(d, 0.2); } expect(d.h.coop.hasPartner).toBe(false); expect(buddies(d.h)).toBe(1); });
   it('ersetzt den Partner durch genau einen Begleiter und lässt danach wieder pausieren', () => {
     const d = duo(), { w } = run(d); d.h.setPaused(true); let t = w.state.time; d.h.frame(0.1); expect(w.state.time).toBeGreaterThan(t); d.h.setPaused(false);
