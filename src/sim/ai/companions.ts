@@ -136,7 +136,7 @@ const lowest = (d: Duo, max: number): Actor | null => { let b: Actor | null = nu
 const chance = (d: Duo, p: number) => d.w.rng.chance(p);
 
 brain('c_guardian', (d) => {
-  const { w, a, o, t } = d; const hurt = lowest(d, 0.5); if (hurt && cast(d, 'cg_ward', hurt)) return true; if (!t) return false;
+  const { w, a, o, t } = d; const hurt = lowest(d, 0.6); if (hurt && cast(d, 'cg_ward', hurt)) return true; if (!t) return false;
   const near = w.enemiesOf(a, a.x, a.z, 6.5).filter((b) => engaged(w, b)); if (off(d, 'cg_challenge') && (near.length >= 3 || near.some((b) => b.mem.target === o.id && (b.elite.length > 0 || o.hp < o.stats.maxHp * 0.6))) && a.hp > a.stats.maxHp * 0.3 && cast(d, 'cg_challenge', a)) return true;
   if ((statusOf(t, 'freeze') || t.action?.id === 'stagger' || chance(d, 0.05)) && cast(d, 'cg_crush', t)) return true;
   if ((t.action?.phase === 'windup' || w.enemiesOf(a, a.x, a.z, 3).length > 2) && !t.boss && cast(d, 'cg_bash', t)) return true; return cast(d, 'cg_strike', t);
