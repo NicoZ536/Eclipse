@@ -10,7 +10,7 @@ import { arena, foe, input, setupFor } from './combat.kit';
 const SLOT = [BTN.a1, BTN.a2, BTN.a3, BTN.a4];
 export function drive(w: World, p: Actor, o: { abilities?: boolean; ult?: boolean } = {}) {
   const t = w.nearest(p.x, p.z, 40, (b) => b.team === 'foes');
-  if (!t || p.downed || p.dead) return input(w, p.id, {});
+  if (!t || p.downed || p.dead) { input(w, p.id, {}); return; }
   const su = p.setup!, wp = Classes.get(su.classId).weapons.find((x) => x.type === su.weapon)!, reach = Abilities.get(wp.light).range, d = Math.hypot(t.x - p.x, t.z - p.z), want = Math.min(reach * 0.8, 7) + t.radius;
   const dir = Math.atan2(t.x - p.x, t.z - p.z), mv = d > want + 0.3 ? 1 : d < want * 0.5 && reach > 5 ? -0.8 : 0;
   let b = 0; const busy = p.action && p.action.phase !== 'recover', even = w.state.tick % 2 === 0;

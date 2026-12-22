@@ -135,8 +135,9 @@ describe('Gefallen und Wiederbelebung', () => {
   it('Mitspieler belebt durch Halten der Interaktionstaste', () => {
     const { w, p } = arena('guardian'), b = buddy(w); w.damage(null, b, { amount: 1e6, flat: true, element: 'fire' }); expect(b.downed).toBe(true); input(w, p.id, { buttons: BTN.interact }); run(w, 2); expect(b.downed).toBe(true); expect(b.revive).toBeGreaterThan(0.5); run(w, 1.3); expect(b.downed).toBe(false); expect(has(b, 'invulnerable')).toBe(true); expect(w.state.run.phase).toBe('active');
   });
-  it('ohne Hilfe verblutet ein Spieler, Begleiter raffen sich auf', () => {
-    const { w } = arena('guardian'), b = buddy(w), c = w.addCompanion(b.id, 'c_healer', 1); for (const x of [b, c]) w.damage(null, x, { amount: 1e6, flat: true, element: 'fire' }); run(w, 21); expect(c.downed).toBe(false); run(w, 25); expect(b.dead).toBe(true);
+  it('ohne Hilfe verblutet ein Spieler, Begleiter raffen sich auf und helfen', () => {
+    const alone = arena('guardian'), b = buddy(alone.w); alone.w.damage(null, b, { amount: 1e6, flat: true, element: 'fire' }); run(alone.w, 44); expect(b.dead).toBe(false); run(alone.w, 2); expect(b.dead).toBe(true);
+    const { w } = arena('guardian'), q = buddy(w), c = w.addCompanion(q.id, 'c_healer', 1); for (const x of [q, c]) w.damage(null, x, { amount: 1e6, flat: true, element: 'fire' }); run(w, 19); expect(c.downed).toBe(true); run(w, 2); expect(c.downed).toBe(false); run(w, 15); expect(q.downed).toBe(false);
   });
 });
 
