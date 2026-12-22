@@ -9,6 +9,7 @@ import { shapeHits } from '../../sim/combat/actions';
 import { area, callMinions, ringWave } from '../../sim/ai/kit';
 import { navOf } from '../../sim/ai/nav';
 import { aliveHeroes } from '../../sim/ai/util';
+import { inTurn, isGroup } from '../../sim/party';
 import { bossDef, heavy } from './kit';
 
 export const THORNS = 'thorns';
@@ -85,9 +86,12 @@ reg(Abilities,
 );
 /** Dornenring: verengt die Arena für den Rest des Kampfes. */
 export const thornRing = (w: World, a: Actor, x: number, z: number, inner: number, r: number) => area(w, a, { x, z, shape: { k: 'ring', r, inner }, look: 'thorn_ring', element: 'poison', arm: 2.5, life: 9999, every: 0.6, dmg: 0.3, status: slow, tags: ['arena'] });
-/** Wen der nächste Lauf gilt: reihum, wen er sieht. Sind alle unsichtbar, stürmt er blind durch die Mitte. */
+/**
+ * Wen der nächste Lauf gilt: reihum, wen er sieht. Sind alle unsichtbar, stürmt er blind durch die Mitte.
+ * In der Gruppe merkt er sich die Reihe über Jagden hinweg (drei Läufe erreichten den Vierten sonst nie) und lässt Getrennte aus.
+ */
 export function quarry(w: World, a: Actor, n: number): { x: number; z: number; id?: number } | null {
-  const all = aliveHeroes(w), l = all.filter((h) => !w.has(h, 'invisible')); if (l.length || !all.length) return l.length ? l[n % l.length]! : null;
+  const all = aliveHeroes(w), group = isGroup(w), l = all.filter((h) => !w.has(h, 'invisible') && !(group && h.mem.absent)); if (l.length || !all.length) return l.length ? (group ? inTurn(a, 'run', l, 1)[0]! : l[n % l.length]!) : null;
   const c = edge(w, a), an = w.rng.range(0, Math.PI * 2), d = w.rng.range(2, 5); return { x: c.x + Math.sin(an) * d, z: c.z + Math.cos(an) * d };
 }
 

@@ -6,7 +6,9 @@ import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { Abilities, Brains, Classes, Enemies } from '../registry';
 import { angleDiff, angleTo, clamp, dist } from '../../core/math';
+import { isGroup, presentPlayers } from '../party';
 import { canCast } from '../combat/actions';
+import { BLEEDOUT } from '../combat/downed';
 import { lineClear } from '../movement';
 import { navOf, walkTo } from './nav';
 import { dangersFor, projectileThreat, safeSpot, threatAt, type Danger } from './danger';
@@ -49,15 +51,22 @@ function cluster(d: Duo, t: Actor, r: number): { x: number; z: number; n: number
 }
 
 // ---------------------------------------------------------------- Überleben
+/**
+ * Ging eine Gruppe auseinander, kämpfen Begleiter und Letzter gegen Wellen, die für drei oder vier bemessen sind. Wer dort jedem Hieb und Pfeil
+ * ausweicht, kommt nie beim Gefallenen an: Liegt er schon eine Weile, zählt nur noch Schweres.
+ */
+const LINGER = 4;
+const pressing = (w: World) => !!w.mem.wasGroup && w.players.some((p) => p.downed && !p.dead && p.bleedout < BLEEDOUT - LINGER);
 function evade(d: Duo): boolean {
-  const { w, a } = d, m = a.mem, frac = a.hp / a.stats.maxHp, saving = !!m.reviving, tough = a.defId === 'c_guardian' && frac > 0.3;
+  const { w, a } = d, m = a.mem, frac = a.hp / a.stats.maxHp, urgent = pressing(w), saving = !!m.reviving || urgent, tough = a.defId === 'c_guardian' && frac > 0.3;
   // Am Gefallenen zählen nur wirklich gefährliche Treffer und nur im letzten Moment; Aldric nimmt blockbare Hiebe mit dem Schild.
   const ho = currentOrder(w), pinned = ho?.kind === 'hold' && frac > 0.35 && ho.points.some((p) => dist(p.x, p.z, a.x, a.z) < p.r); // Wer ein Siegel hält, weicht nur Schwerem
   const away = ho?.kind === 'hold' && !ho.points.some((p) => dist(p.x, p.z, a.x, a.z) < p.r); if (!away) m.driven = 0;
-  const care = pinned ? (h: Danger) => h.heavy : saving && frac > 0.4 ? (h: Danger) => h.heavy : tough ? (h: Danger) => h.zone || h.unblockable || (h.heavy && !statusOf(a, 'fortify')) : undefined;
+  const rush = urgent || (away && !!w.mem.wasGroup); // zum Siegel: Störer, die einer Gruppe galten, hielten ihn sonst mit leichten Hieben auf
+  const care = pinned || (rush && !urgent && frac > 0.35) ? (h: Danger) => h.heavy : saving && frac > 0.4 ? (h: Danger) => h.heavy : tough ? (h: Danger) => h.zone || h.unblockable || (h.heavy && !statusOf(a, 'fortify')) : undefined;
   const horizon = saving ? 0.6 : 1.5, hit = threatAt(d.dangers, a.x, a.z, a.radius + 0.15, horizon, care);
   if (!hit && tough && !saving && !a.action && a.stamina > 25) { const blow = threatAt(d.dangers, a.x, a.z, a.radius, 0.35, (h) => !h.zone && !h.unblockable), src = blow ? w.actor(blow.srcId) : undefined; if (src) { a.intent.guard = true; a.intent.face = angleTo(a.x, a.z, src.x, src.z); return true; } }
-  if (!hit) { m.sawAt = undefined; const p = !a.action && a.stamina > 55 && (m.dodgeAt ?? 0) < d.now ? projectileThreat(w, a, 0.32) : null; if (p !== null) { m.dodgeAt = d.now + 2.4; if (w.rng.chance(0.55)) { a.intent.mx = Math.sin(p); a.intent.mz = Math.cos(p); a.intent.dodge = true; return true; } } return false; }
+  if (!hit) { m.sawAt = undefined; const p = !rush && !a.action && a.stamina > 55 && (m.dodgeAt ?? 0) < d.now ? projectileThreat(w, a, 0.32) : null; if (p !== null) { m.dodgeAt = d.now + 2.4; if (w.rng.chance(0.55)) { a.intent.mx = Math.sin(p); a.intent.mz = Math.cos(p); a.intent.dodge = true; return true; } } return false; }
   m.sawAt ??= d.now; if (d.now - m.sawAt < 0.16) return false; // Reaktionszeit
   // Ein kreisender Strahl triebe ihn sonst endlos von seinem Siegel weg: Nach gut einer Sekunde rollt er hindurch.
   if (away && frac > 0.35 && hit.zone && (hit.shape.k === 'rect' || hit.shape.k === 'cone') && (m.driven = (m.driven ?? 0) + d.dt) > 1.2) {
@@ -151,9 +160,14 @@ function keepPace(a: Actor, o: Actor) {
   const k = clamp(force(su.stats, Math.max(0, ...Object.values(su.stats.elem)), su.effects.length) / bare, 1, 25), kh = clamp(su.stats.maxHp / hp, 1, 12), f = a.hp / a.stats.maxHp, armor = c.base.armor + (c.perLevel.armor ?? 0) * n;
   a.stats.power = plain.power * k; a.stats.maxHp = Math.round(plain.maxHp * kh); a.stats.armor = plain.armor * clamp(su.stats.armor / Math.max(1, armor), 1, 12); a.stats.resist = Math.max(a.stats.resist, su.stats.resist * 0.8); a.hp = a.stats.maxHp * f;
 }
+/** Wem folgt er? Seinem Besitzer; ist der tot oder fort, dem ersten Lebenden, unter mehreren dem nächsten, der wirklich da ist. */
+function leaderOf(w: World, a: Actor): Actor | undefined {
+  const own = w.actor(a.ownerId); if (own && !own.dead && !(isGroup(w) && own.mem.absent)) return own; if (!isGroup(w)) return w.players.find((p) => !p.dead) ?? own;
+  const here = presentPlayers(w), up = here.filter((p) => w.isAlive(p)); return (up.length ? up : here).reduce((b, p) => (dist(p.x, p.z, a.x, a.z) < dist(b.x, b.z, a.x, a.z) ? p : b));
+}
 function brain(id: string, act: (d: Duo) => boolean, place: (d: Duo, t: Actor) => void) {
   Brains.add(id, (w, a, dt) => {
-    a.stamina = Math.min(a.stats.maxStamina, a.stamina + 22 * dt); let o = w.actor(a.ownerId); if (!o || o.dead) o = w.players.find((p) => !p.dead) ?? o; if (!o) return;
+    a.stamina = Math.min(a.stats.maxStamina, a.stamina + 22 * dt); const o = leaderOf(w, a); if (!o) return;
     if (o.setup) { const mark = `${o.id}:${o.setup.level}:${o.setup.stats.power.toFixed(2)}:${o.setup.stats.maxHp.toFixed(0)}`; if (a.mem.tuned !== mark) { a.mem.tuned = mark; keepPace(a, o); } }
     const d: Duo = { w, a, o, t: null, now: w.state.time, dt, dangers: dangersFor(w, 'heroes') };
     if (a.action?.id === 'dodge' || a.action?.id === 'stagger') return; if (w.state.run.phase === 'hub') { if (!catchUp(d)) follow(d); return; }

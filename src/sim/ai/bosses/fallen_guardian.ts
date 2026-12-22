@@ -2,13 +2,22 @@ import { defineBoss, arenaPoint, every, expose, force, toCenter, type Boss } fro
 import { placeSeals, removeSeals, tickSeals } from './seals';
 import { area, bark } from '../kit';
 import { activeHeroes, aliveHeroes } from '../util';
+import { isGroup } from '../../party';
 import { dist } from '../../../core/math';
 
-const CHANNEL = 12.5;
+const CHANNEL = 12.5, RAIN = 1.8;
 /** Der Wächter zieht sich in die Mitte zurück; zwei Siegel müssen gleichzeitig gehalten werden. */
 function oath(b: Boss) {
   const { w, a } = b; toCenter(b); force(b, 'fg_judgement'); w.status(a, 'invulnerable', CHANNEL); const base = w.rng.range(0, Math.PI), r = Math.min(b.arena.r * 0.55, 8);
   placeSeals(w, a, [arenaPoint(b, base, r), arenaPoint(b, base + Math.PI, r)], activeHeroes(w).length > 1 ? 3 : 2.4, CHANNEL); bark(w, a, 'Zwei Siegel. Zwei Seelen. Beweist, was ich nicht konnte!');
+}
+/** Regen auf jeden abseits der Siegel. In der Gruppe trifft er nur Anwesende, und wer schon unter einem Einschlag steht, zieht keinen zweiten an: Sonst träfen vier Beisammenstehende einander vierfach. */
+function rain(b: Boss) {
+  const { w, a } = b, group = isGroup(w), set: { x: number; z: number }[] = [];
+  for (const h of group ? activeHeroes(w) : aliveHeroes(w)) {
+    if (w.state.zones.some((z) => z.tags.includes('seal') && dist(z.x, z.z, h.x, h.z) < 3.2) || (group && set.some((q) => dist(q.x, q.z, h.x, h.z) < RAIN))) continue;
+    set.push({ x: h.x, z: h.z }); area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: RAIN }, look: 'eclipse_burst', element: 'arcane', arm: 1, dmg: 0.7 });
+  }
 }
 defineBoss({
   id: 'fallen_guardian', intro: 'Kein Lebender tritt durch dieses Tor. Das … habe ich geschworen.', lines: ['Mein Schild ist zerbrochen. Mein Schatten nicht.', 'Sieh, was mein Schwur mich gekostet hat!'], death: 'Das Tor … steht offen. Endlich.',
@@ -27,7 +36,7 @@ defineBoss({
     const { w, a } = b; if (b.phase < 3) return;
     if (a.action?.id === 'fg_judgement') {
       const s = tickSeals(w, a, b.dt); if (s === 'done') { expose(w, a, 5, 'Der Schwur … bricht …'); return true; } if (a.action.phase !== 'windup') removeSeals(w, a);
-      else if (every(b, 'rain', 1.7, 2.5)) for (const h of aliveHeroes(w)) if (!w.state.zones.some((z) => z.tags.includes('seal') && dist(z.x, z.z, h.x, h.z) < 3.2)) area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: 1.8 }, look: 'eclipse_burst', element: 'arcane', arm: 1, dmg: 0.7 });
+      else if (every(b, 'rain', 1.7, 2.5)) rain(b);
       return true;
     }
     if (b.m.seals) { removeSeals(w, a); w.clearStatus(a, 'invulnerable'); } if (!a.action && !b.m.queue.length && every(b, 'oath', 34)) { oath(b); return true; } return;
