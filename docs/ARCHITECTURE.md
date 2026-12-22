@@ -72,6 +72,13 @@ Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nac
 - **Nichts Teures zum ersten Mal im Kampf:** `warmDraw` zeichnet beim Laden alles einmal in einen Bildpunkt (auch Unsichtbares), `ProgramKeeper` hält übersetzte Programme fest, `FigureStage.preload` baut alle Figuren des Gebiets, `createInteractables` und `createGates` alle Objektarten und Sperren. Neue Effekte gehören beim Laden in die Szene, notfalls unsichtbar.
 - Prüfung: `tests/render.quality.test.ts`, `node e2e/aufloesung.mjs [--nur solo|koop] [--quer]`.
 
+## Funde und Ausrüstung
+- **Anlegen auf der Reise:** `App.wearFind(uid, slot?)` legt einen losen Fund sofort an, solo über `equipFind`, im Raum über den Server (`docs/SERVER.md`, 2.5). Der Fund bleibt in `RunPlayerLoot.items` und steht zusätzlich in `claimed`; wer Funde anzeigt oder verrechnet, nimmt `claimed` aus (`runFinds` in `src/ui/core/finds.ts`).
+- **Niederlage:** Angelegtes bleibt, für lose Funde gilt `keepShare`. Das ersetzte Stück liegt im Gepäck, auch über `INVENTORY_CAP` hinaus.
+- **Leben beim Umziehen** bleibt anteilig (`World.updateSetup`), im Kampf wie in Ruhe.
+- **Vergleich:** `rating` rechnet mit gemessenen Verhältnissen je Waffenart und Klasse (`src/data/fightRates.ts`; `tests/combat.balance.test.ts` misst nach). Wer Waffen oder Fähigkeiten ändert, gleicht die Tabelle ab. Pfeil = stärker, goldene Sichel = besondere Wirkung kommt dazu oder ginge verloren (`judge` in `panels/hero/better.ts`).
+- **Figur:** `FigureStage` baut die Figur neu, sobald sich `look` ändert.
+
 ## Unterbrochene Läufe und Störungen
 - **Zwischenstand:** Solange eine eigene Welt (Solo) nicht abgerechnet ist, schreibt `App.snapshot()` in jeden Spielstand das Feld `openRun`: beim Verdecken und Verlassen der Seite sofort, nach geräumten Orten, Boss, Laufende und seltenen Funden nach 0,8 s, sonst alle 15 s. Nach der Abrechnung fehlt es; beides ändert sich in einem Speichervorgang.
 - **Abrechnung:** `App.recover()` verrechnet `openRun` beim Laden, Importieren und Wiederherstellen einmal nach den Regeln von „Zum Titel“ (`applyRunResult`). Der Zwischenstand gehört zu genau dem Spielstand, in dem er liegt, deshalb zählt kein Stand einen Lauf doppelt. `repairProfile` prüft ihn, Unbrauchbares entfällt. Nach Import und Wiederherstellen meldet die App den verrechneten Stand mit `SaveStore.adjusted()`, damit er beim nächsten Import nicht als eigener gilt und `beforeImport` verdrängt.
