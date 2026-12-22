@@ -82,6 +82,10 @@ describe('Im Raum', () => {
   it('kehrt nach Abbruch der Leitung von selbst in dieselbe Welt zurück', async () => {
     const g = await group('guardian', 'shade'), [, b] = g.l; await depart(g); const w = b.session; b.env.down = true; b.wire.close(); await g.sim(2); expect(b.lobby.status).toBe('reconnecting'); expect(b.session).toBe(w); b.env.down = false; await g.sim(3); expect(b.lobby.status).toBe('connected'); expect(b.session).toBe(w); expect(g.s.room().seats[1]!.link!.entered).toBe(true);
   });
+  it('übernimmt den verbuchten Stand auch auf dem Ergebnisbild, wenn das Konto erst später wieder antwortet', async () => {
+    const g = await group('guardian', 'shade'), [a] = g.l, w = await depart(g), pull = a.cloud.pull, seen = a.cloud.seen; a.cloud.pull = async () => { throw new Error('fort'); }; a.cloud.seen = async () => {}; w.endRun(true); await g.sim(4.5); expect(a.screen).toBe('result'); expect(a.character.stats.runs).toBe(0); a.cloud.pull = pull; a.cloud.seen = seen; await g.sim(6); expect(a.screen).toBe('result'); expect(a.character.stats.runs).toBe(1); expect(await a.cloud.unseen()).toEqual([]);
+  });
+  it('nimmt ohne Verbindung keinen Aufbruch an, der verloren ginge', async () => { const g = await group('guardian', 'shade'), [a] = g.l; a.env.down = true; a.wire.close(); await g.sim(0.5); expect(a.lobby.status).toBe('reconnecting'); expect(a.startExpedition('woods', 'wanderer').ok).toBe(false); });
   it('findet nach dem Neuladen der Seite Platz und Lauf wieder', async () => {
     const g = await group('guardian', 'shade'), [a, b] = g.l, w = await depart(g), id = b.session.localId; b.asleep = true; b.wire.onClose = null; b.wire.close(); await g.sim(0.5); const n = guest(g.s, 'shade', { account: b.acc, profile: structuredClone(b.profile) }); expect(n.resumeCoop()).toBe(true); g.l[1] = n; await g.sim(0.5); expect([n.screen, n.session.localId, n.lobby.phase]).toEqual(['game', id, 'run']);
     w.endRun(true); await g.sim(4.5); expect([a.screen, n.screen]).toEqual(['result', 'result']); expect(n.character.stats.runs).toBe(1);

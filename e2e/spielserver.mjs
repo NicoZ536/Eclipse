@@ -34,7 +34,7 @@ export async function game(base = '/') {
 export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 
 // Geprüft wird das Netz, nicht das Bild: Nur jedes sechste Bild zeichnen, sonst läuft die Simulation auf langsamen CI-Rechnern weit unter Echtzeit (dt ist auf 0,1 s begrenzt).
-export const thin = (p) => p.evaluate(() => { const r = window.__app.render, draw = r.frame.bind(r); let n = 0; r.frame = (s, dt) => { if (n++ % 6 === 0) draw(s, dt); }; });
+export const thin = (p) => p.evaluate(() => { const a = window.__app; window.__said = []; a.on('toast', (t) => window.__said.push(t.text)); const r = a.render, draw = r.frame.bind(r); let n = 0; r.frame = (s, dt) => { if (n++ % 6 === 0) draw(s, dt); }; });
 /** Vier Seiten mit Softwarezeichnung überfordern kleine Rechner schon beim Laden. Ohne Bilder entfallen darum die Zeichenaufrufe selbst; alles andere läuft unverändert. */
 const blind = () => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; };
 /** Eigene Abfrage: `waitForFunction` braucht eval, und das verbietet die Seite. Während des Neuladens schlägt eine Abfrage fehl. */
@@ -57,7 +57,7 @@ export function devices(browser, g, base, shots) {
   /** Zustand aller Seiten, damit ein Fehlschlag ohne Wiederholung erklärbar ist */
   const report = async () => { for (const [name, p] of pages) console.error(name, await Promise.race([wait(8000).then(() => 'antwortet nicht'), p.evaluate(async () => {
     const a = window.__app; if (!a) return location.href; const st = a.session?.state; let n = 0; const t0 = performance.now(); while (performance.now() - t0 < 1500) { await new Promise((r) => requestAnimationFrame(r)); n++; }
-    return JSON.stringify({ screen: a.screen, konto: a.account.state, lobby: { ...a.lobby, players: a.lobby.players.map((q) => [q.name, q.classId, q.ready, q.connected, q.inWorld]) }, bilder: n, phase: st?.run.phase, region: st?.spec.regionId, actors: st?.actors.filter((q) => q.kind !== 'enemy').map((q) => [q.name, +q.x.toFixed(1), +q.z.toFixed(1), Math.round(q.hp), q.downed]) });
+    return JSON.stringify({ screen: a.screen, meldungen: window.__said, konto: a.account.state, lobby: { ...a.lobby, players: a.lobby.players.map((q) => [q.name, q.classId, q.ready, q.connected, q.inWorld]) }, bilder: n, phase: st?.run.phase, region: st?.spec.regionId, actors: st?.actors.filter((q) => q.kind !== 'enemy').map((q) => [q.name, +q.x.toFixed(1), +q.z.toFixed(1), Math.round(q.hp), q.downed]) });
   }).catch(String)])); console.error('Dienst', JSON.stringify(await g.act({ do: 'state' }).catch(String)).slice(0, 1500), '\n', g.log()); };
   return { device, visit, reload, close, report, errors, outside, pages };
 }

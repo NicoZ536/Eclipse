@@ -49,6 +49,6 @@ describe('Raumverbindung im echten Dienst', () => {
   it('verbucht beim Anhalten laufende Expeditionen und hält den Raum über den Neustart', async () => {
     const s = await service(), { a, b } = await pair(s); await depart(s, a, b); const code = a.room!.code; await s.stop(); await until(() => a.closed && b.closed); expect(a.last('booked')!.receipt.summary).toMatchObject({ disconnected: true, kept: { gold: 300 } });
     const n = await service({ home: s.home, web: `${s.home}/web` }); expect([...n.rooms.rooms.keys()]).toEqual([code]); await b.connect(n); expect(b.last('welcome')!.seated).toBe(true); await until(() => b.room?.code === code); expect(b.room!.phase).toBe('lobby'); await a.connect(n); await until(() => a.room?.seats.length === 2 && a.room.seats.every((x) => x.online));
-    a.send({ t: 'ready', v: true }); b.send({ t: 'ready', v: true }); await until(() => b.room?.phase === 'hub'); const again = browser(n.url); again.cookie = b.b.cookie; expect((await again.json('GET', 'api/runs/unseen')).body).toHaveLength(1);
+    a.send({ t: 'ready', v: true }); b.send({ t: 'ready', v: true }); await until(() => b.room?.phase === 'hub' && a.room!.seats.every((x) => x.inWorld)); a.send({ t: 'start', region: 'woods', difficulty: 'wanderer' }); await until(() => b.room?.phase === 'run' || a.last('refuse')); expect(a.last('refuse')).toBeUndefined(); const again = browser(n.url); again.cookie = b.b.cookie; expect((await again.json('GET', 'api/runs/unseen')).body).toHaveLength(1);
   }, 40_000);
 });
