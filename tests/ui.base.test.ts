@@ -23,6 +23,7 @@ describe('Rollkanten', () => {
   const box = (o: object) => ({ scrollTop: 0, scrollLeft: 0, scrollHeight: 100, scrollWidth: 100, clientHeight: 100, clientWidth: 100, ...o });
   it('meldet verdeckte Seiten', () => { expect(hiddenSides(box({}))).toBe(0); expect(hiddenSides(box({ scrollHeight: 300 }))).toBe(2); expect(hiddenSides(box({ scrollHeight: 300, scrollTop: 80 }))).toBe(3); expect(hiddenSides(box({ scrollHeight: 300, scrollTop: 200 }))).toBe(1); expect(hiddenSides(box({ scrollWidth: 180, scrollLeft: 40 }))).toBe(12); });
   it('übersieht Rundungsreste', () => { expect(hiddenSides(box({ scrollHeight: 103, scrollWidth: 104 }))).toBe(0); });
+  it('zählt den leeren Innenrand unten nicht als verdeckt', () => { const b = box({ scrollHeight: 300, scrollTop: 188 }); expect(hiddenSides(b)).toBe(3); expect(hiddenSides(b, 11)).toBe(1); expect(hiddenSides(box({ scrollHeight: 300 }), 11)).toBe(2); });
   it('kennt das Ende', () => { const s = { scrollTop: 0, scrollHeight: 300, clientHeight: 100 }; expect(canScroll(s, 1)).toBe(true); expect(canScroll(s, -1)).toBe(false); expect(canScroll({ ...s, scrollTop: 200 }, 1)).toBe(false); });
 });
 

@@ -104,6 +104,7 @@ export interface RunSummary {
   /** Lauf endete ohne eigenes Zutun (Verbindung zum Host verloren): keine Niederlage */ disconnected?: boolean;
   /** wegen vollem Gepäck automatisch zerlegte Funde */ autoSalvaged?: number;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
+  /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean }[];
 }
 
 /** Älterer Spielstand auf diesem Gerät */

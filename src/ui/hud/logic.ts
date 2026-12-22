@@ -3,7 +3,8 @@ import type { LobbyState, SessionRole } from '../../contracts/app';
 import type { ActionId, CharacterSave } from '../../contracts/meta';
 import type { Actor, LevelMap, MapRoom, Shape, SimEvent, Zone } from '../../contracts/sim';
 import { clamp, clamp01 } from '../../core/math';
-import { mates, names, type Member } from '../core/party';
+import { REVIVE_RANGE } from '../../sim/combat/downed';
+import { mates, names, roughly, type Member } from '../core/party';
 
 // ---------------------------------------------------------------- Richtungen
 /** Weltvektor → Bildschirmvektor (rechts, unten) bei Kameragier `yaw`; oben auf der Karte = oben im Bild. */
@@ -95,23 +96,56 @@ export interface FeedEntry { key: string; amount: number; t: number }
 export const feedMerges = (last: FeedEntry | undefined, key: string, now: number, window = 2.5) => !!last && !!key && last.key === key && now - last.t < window;
 
 // ---------------------------------------------------------------- Verbindung
-/** Verbindungshinweis oder null, solange alles steht. Unterbrochen ist immer die eigene Leitung zum Spielserver; fehlt ein anderer, sagt das sein Platz. */
-export function linkNote(role: SessionRole, l: Pick<LobbyState, 'status' | 'players'>): string | null {
-  if (role === 'solo') return null; if (l.status === 'failed' || l.status === 'offline') return 'Die Verbindung ist abgebrochen';
-  if (l.status === 'reconnecting' || l.status === 'connecting') return 'Die Verbindung wird wiederhergestellt\u00a0…';
-  const gone = mates(l).filter((p) => !p.connected).map((p) => p.name); return gone.length ? `Warte auf ${names(gone)}\u00a0…` : null;
+/**
+ * Verbindungshinweis oder null, solange alles steht. In Räumen des Spielservers ist jede Sitzung `client`: Bricht die Verbindung, ist es die eigene.
+ * Nur wer die Welt noch selbst rechnet (`host`, Direktverbindung), meint mit `reconnecting` den anderen. Wer führt, spielt hier keine Rolle.
+ * `known`: Name aus der Welt, falls der Raum den Mitspieler gerade nicht nennt; `left`: längste Restzeit der Fehlenden in Sekunden, 0 = unbekannt.
+ */
+export function linkNote(session: SessionRole, l: Pick<LobbyState, 'status' | 'players'>, known = '', left = 0): string | null {
+  if (session === 'solo') return null; if (l.status === 'failed' || l.status === 'offline') return 'Die Verbindung ist abgebrochen';
+  const all = mates(l), gone = all.filter((p) => !p.connected).map((p) => p.name);
+  if (session === 'client' && (l.status === 'reconnecting' || l.status === 'connecting' || l.status === 'opening')) return 'Das Spiel sucht den Weg von selbst. Dein Platz bleibt frei.';
+  if (l.status === 'reconnecting') { const one = all.length > 1 ? '' : all[0]?.name ?? known, who = gone.length ? gone : one ? [one] : []; return who.length ? `${names(who)} ${who.length > 1 ? 'suchen' : 'sucht'} den Weg zurück. ${who.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} frei.` : 'Die Verbindung wird wiederhergestellt\u00a0…'; }
+  return gone.length ? `Warte auf ${names(gone)}${left > 0 ? `, noch etwa ${roughly(left)}` : '\u00a0…'}` : null;
 }
 
 // ---------------------------------------------------------------- Gruppe
-/** Zeile unter „Am Boden“: Wer hilft gerade, wer könnte es? */
-export function helpLine(party: readonly Member[], me: Pick<Actor, 'x' | 'z' | 'revive'>): string {
-  const up = party.filter((m) => m.connected && !m.actor.dead && !m.actor.downed);
-  if (me.revive > 0) { let best: Actor | null = null, bd = Infinity; for (const { actor: a } of up) { const d = Math.hypot(a.x - me.x, a.z - me.z); if (d < bd) { bd = d; best = a; } } return `${best?.name ?? party[0]?.actor.name ?? 'Jemand'} richtet dich auf`; }
-  if (!up.length) return 'Niemand ist mehr da, der dir aufhilft'; if (!up[0]!.human) return `${up[0]!.actor.name} kämpft sich zu dir durch`;
-  return `${names(up.map((m) => m.actor.name))} ${up.length > 1 ? 'können' : 'kann'} dich aufrichten`;
+/** Lange Aufzählungen werden zur Zahl; die Namen stehen ohnehin in der Gruppe links oben. */
+export const shortNames = (list: readonly string[], most = 24) => { const t = names(list); return list.length < 2 || t.length <= most ? t : `${['', '', 'Zwei', 'Drei'][list.length] ?? list.length} Gefährten`; };
+/** Packt jemand mit an? Übertragen wird nur der Fortschritt: Steigt er, hilft jemand; sinkt er, hat er losgelassen. */
+export class ReviveTrack {
+  private seen = new Map<number, { at: number; up: boolean }>();
+  /** Jedes Bild; ein unveränderter Wert sagt nichts Neues. */
+  see(a: Pick<Actor, 'id' | 'downed' | 'dead' | 'revive'>) {
+    if (!a.downed || a.dead) { this.seen.delete(a.id); return; } const m = this.seen.get(a.id);
+    if (!m) this.seen.set(a.id, { at: a.revive, up: a.revive > 0 }); else if (a.revive !== m.at) { m.up = a.revive > m.at; m.at = a.revive; }
+  }
+  helped(a: Pick<Actor, 'id' | 'revive'>) { return a.revive > 0 && !!this.seen.get(a.id)?.up; }
 }
-/** Kurznotiz einer Gruppenzeile; '' = nichts zu melden. */
-export const memberNote = (m: Member) => (!m.connected ? 'Getrennt' : m.actor.dead ? 'Gefallen' : m.actor.downed ? (m.actor.revive > 0 ? `Hilfe ${Math.round(m.actor.revive * 100)}\u00a0%` : `Am Boden ${Math.ceil(m.actor.bleedout)}`) : '');
+/** Wer hilft mir? Nur wenn ein Einziger dafür nah genug ist und nichts anderes tut, steht es fest. Stehen mehrere da, kann einer bloß zusehen. */
+export function helperOf(party: readonly Member[], me: Pick<Actor, 'x' | 'z'>): Member | null {
+  const near = party.filter(({ actor: a, connected }) => connected && !a.dead && !a.downed && !a.action && Math.hypot(a.x - me.x, a.z - me.z) < REVIVE_RANGE + 0.3); return near.length === 1 ? near[0]! : null;
+}
+/** Zeile unter „Am Boden“: Wer hilft gerade (`helped`), wer könnte es? */
+export function helpLine(party: readonly Member[], me: Pick<Actor, 'x' | 'z'>, helped: boolean): string {
+  const up = party.filter((m) => m.connected && !m.actor.dead && !m.actor.downed);
+  if (helped) { const by = helperOf(party, me); return by ? `${by.actor.name} richtet dich auf` : 'Du wirst aufgerichtet'; }
+  if (!up.length) return 'Niemand ist mehr da, der dir aufhilft'; if (!up[0]!.human) return `${up[0]!.actor.name} kämpft sich zu dir durch`;
+  return `${shortNames(up.map((m) => m.actor.name))} ${up.length > 1 ? 'können' : 'kann'} dich aufrichten`;
+}
+/** Wer steht noch, während ich zuschaue? `eye` = wen ich sehe. */
+export function fightLine(party: readonly Member[], eye: number): string {
+  const up = party.filter((m) => m.human && m.connected && !m.actor.dead && !m.actor.downed), low = party.filter((m) => m.human && m.connected && !m.actor.dead && m.actor.downed);
+  if (!up.length) return ''; if (up.length > 1) return `${shortNames(up.map((m) => m.actor.name), 34)} kämpfen weiter`;
+  const one = up[0]!.actor; return low.length ? `${one.name} kämpft weiter, ${shortNames(low.map((m) => m.actor.name))} ${low.length > 1 ? 'liegen' : 'liegt'} am Boden` : one.id === eye ? 'Niemand sonst steht noch' : `${one.name} kämpft weiter`;
+}
+export type MemberState = '' | 'down' | 'helped' | 'dead' | 'lost' | 'away';
+/** Was eine Gruppenzeile statt des Lebensbalkens sagt; '' = nichts zu melden. `helped`: jemand richtet ihn gerade auf. */
+export const memberState = (m: Pick<Member, 'connected' | 'actor'>, helped: boolean): MemberState => (m.actor.dead ? 'dead' : !m.connected ? 'lost' : m.actor.downed ? (helped ? 'helped' : 'down') : '');
+/** `left`: Restzeit eines Getrennten, 0 = unbekannt */
+export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> | null, left = 0): string {
+  switch (s) { case 'dead': return 'Gefallen'; case 'lost': return left > 0 ? `Getrennt, noch etwa ${roughly(left)}` : 'Getrennt'; case 'away': return 'Wartet am Feuer'; case 'helped': return `Wird aufgerichtet, ${Math.round(a!.revive * 100)}\u00a0%`; case 'down': return `Am Boden, noch ${Math.max(0, Math.ceil(a!.bleedout))}\u00a0s`; default: return ''; }
+}
 
 // ---------------------------------------------------------------- Boss
 /** Siegel wollen gehalten werden. Lichter (Kennung `light`) tragen ebenfalls `progress`, meinen damit aber ihre Helligkeit. */

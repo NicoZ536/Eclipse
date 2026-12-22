@@ -1,40 +1,99 @@
 /** Die vier Plätze am Feuer und was der Raum gerade braucht. Reine Logik, getestet. */
 import { MAX_PLAYERS, type LobbyPlayer, type LobbyState } from '../../../contracts/app';
-import type { ClassId } from '../../../contracts/ids';
+import type { ClassId, RegionId } from '../../../contracts/ids';
 import { ALLY_COLORS, mates, names } from '../../core/party';
 
-export interface Seat { player: LobbyPlayer | null; color: string; own: boolean; /** Verbindung verloren */ gone: boolean }
-type Room = Pick<LobbyState, 'players' | 'role' | 'status'>;
+/**
+ * Zwei Welten: Räume auf dem Spielserver nennen `phase`; dort hängt nichts am Gerät der Raumleitung. Die alte Direktverbindung nennt sie nicht,
+ * ihr Raum lebt auf dem Gerät des Einladenden. Wer führt, sagt in beiden allein `lobby.role`.
+ */
+export type Room = Pick<LobbyState, 'players' | 'role' | 'status' | 'phase' | 'region'>;
+const served = (l: Pick<LobbyState, 'phase'>) => !!l.phase;
 
-/** Jeder auf seinem festen Platz; ohne Angabe rückt er in Beitrittsreihenfolge auf, der Gastgeber vorn. Farben wie im Spiel: Gold bin ich, die anderen der Reihe nach. */
+// ---------------------------------------------------------------- Plätze
+export interface Seat { player: LobbyPlayer | null; color: string; own: boolean; /** Verbindung verloren */ gone: boolean }
+/** Jeder auf seinem festen Platz; ohne Angabe rückt er in Beitrittsreihenfolge auf, die Raumleitung vorn. Farben wie im Spiel: Gold bin ich, die anderen der Reihe nach. */
 export function seatsOf(players: readonly LobbyPlayer[]): Seat[] {
   const at: (LobbyPlayer | null)[] = Array.from({ length: MAX_PLAYERS }, () => null), late: LobbyPlayer[] = [];
   for (const p of players) { const s = p.slot; if (s !== undefined && s >= 0 && s < MAX_PLAYERS && !at[s]) at[s] = p; else late.push(p); }
   for (const p of late.sort((a, b) => Number(b.host) - Number(a.host))) { const i = at.indexOf(null); if (i >= 0) at[i] = p; }
   let ally = 0; return at.map((player) => ({ player, own: !!player?.local, gone: !!player && !player.local && !player.connected, color: !player ? '' : player.local ? 'var(--gold)' : ALLY_COLORS[ally++ % ALLY_COLORS.length]! }));
 }
+/** Wer im Raum führt, solange er bekannt ist */
+export const leaderOf = (l: Pick<LobbyState, 'players'>) => l.players.find((p) => p.host);
+
+export type SeatState = 'lost' | 'away' | 'ready' | 'leads' | 'waits';
+/** Zustand eines Platzes. Unterwegs ist, wer in der laufenden Expedition steht; wer auf ihre Rückkehr wartet, sitzt hier. */
+export const seatState = (p: LobbyPlayer, l: Pick<LobbyState, 'phase'>): SeatState => (!p.local && !p.connected ? 'lost' : l.phase === 'run' && p.inWorld ? 'away' : p.ready ? 'ready' : p.host ? 'leads' : 'waits');
+
 /** Klassen, die ich nicht wählen kann */
 export const takenIn = (l: Pick<LobbyState, 'players' | 'needClass'>): ClassId[] => l.needClass?.taken ?? mates(l).map((p) => p.classId);
+/** Ist schon bekannt, wer hier sitzt? Vorher darf nichts über freie Plätze und Klassen behauptet werden. */
+export const roomKnown = (l: Pick<LobbyState, 'status'>) => l.status === 'connected' || l.status === 'waiting' || l.status === 'reconnecting';
+/** Die eigene Verbindung sucht noch; bei der Direktverbindung fehlt dem Einladenden nur sein Gast. */
+export const searching = (l: Pick<LobbyState, 'status' | 'role' | 'phase'>) => l.status === 'reconnecting' && (l.role === 'client' || served(l));
 /** Kann noch jemand dazukommen? */
-export const roomOpen = (l: Pick<LobbyState, 'players' | 'code' | 'role' | 'status'>) => !!l.role && !!l.code && (l.status === 'waiting' || l.status === 'connected') && l.players.length < MAX_PLAYERS;
+export const roomOpen = (l: Pick<LobbyState, 'players' | 'code' | 'role' | 'status' | 'phase'>) => !!l.role && !!l.code && roomKnown(l) && !searching(l) && l.players.length < MAX_PLAYERS;
+
+// ---------------------------------------------------------------- Aufbruch ans Feuer
 /** Anwesende Mitspieler; Getrennte zählen nicht, niemand wartet auf sie. */
-const here = (l: Room) => mates(l).filter((p) => p.connected);
-export const allReady = (l: Room) => here(l).length > 0 && l.players.every((p) => p.ready || (!p.local && !p.connected));
-export const canReady = (l: Room) => l.status === 'connected' && here(l).length > 0;
+const here = (l: Pick<LobbyState, 'players'>) => mates(l).filter((p) => p.connected);
+export const allReady = (l: Pick<LobbyState, 'players'>) => here(l).length > 0 && l.players.every((p) => p.ready || (!p.local && !p.connected));
+/** Bereit melden sich alle außer der Raumleitung; ihr Zeichen ist der Aufbruch selbst. In die offene Zuflucht darf man auch, wenn gerade niemand verbunden ist. */
+export const canReady = (l: Room) => (l.phase === 'hub' ? roomKnown(l) && !searching(l) : l.status === 'connected' && here(l).length > 0);
+/** Den Wanderer wechselt man nicht, solange eine Expedition läuft; wer noch keinen Platz hat, muss trotzdem wählen. */
+export const canSwap = (l: Pick<LobbyState, 'phase' | 'needClass'>) => l.phase !== 'run' || !!l.needClass;
+/** Führt der Spielserver diesen Raum? Er allein nennt eine Phase oder weist eine vergebene Klasse zurück. */
+export const onRoomServer = (l: Pick<LobbyState, 'phase' | 'needClass'>) => served(l) || !!l.needClass;
+/** Darf die Raumleitung ans Feuer gehen? Allein, wenn nur Getrennte fehlen und wenn alle Anwesenden bereit sind; nicht, solange andere unterwegs sind. */
+export function canGo(l: Room): boolean {
+  if (l.role !== 'host' || !roomKnown(l) || searching(l) || l.phase === 'run') return false;
+  return l.phase === 'hub' || !here(l).length || allReady({ players: l.players.filter((p) => !p.host) });
+}
+/** Platz räumen darf nur die Raumleitung, nie im Lauf und nur, wo Plätze Nummern tragen (die Direktverbindung vergibt keine). */
+export const canKick = (l: Room, p: LobbyPlayer) => l.role === 'host' && !p.local && p.slot !== undefined && l.phase !== 'run' && roomKnown(l) && !searching(l);
+
+// ---------------------------------------------------------------- Worte
+export const DRAINING = 'Der Server erneuert sich gleich. Neue Expeditionen warten.';
+/** Meldungen der alten Direktverbindung nennen Dinge, mit denen niemand etwas anfangen kann. */
+const TECHNICAL = /Vermittlung|Kopiertext/;
+export const plainError = (t: string | null) => (t && TECHNICAL.test(t) ? 'Der Weg zu den anderen ist gerade versperrt. Prüfe deine Internetverbindung und versuche es erneut.' : t ?? 'Die Verbindung kam nicht zustande.');
+export const plainNote = (t: string | null | undefined) => (t && TECHNICAL.test(t) ? 'Der Weg zu den anderen ist gerade versperrt. Das Spiel versucht es von selbst weiter.' : t ?? null);
+
+/** „Die anderen sind …“: Ortsnamen gebeugt (Namen in src/data/regions.ts) */
+export const WHERE: Record<RegionId, string> = { hub: 'in der Zuflucht', woods: 'in den Verlorenen Wäldern', valtheris: 'in den Ruinen von Valtheris', sanctum: 'im Versunkenen Heiligtum', ashlands: 'in den Aschelanden', citadel: 'in der Zitadelle der Eclipse' };
 
 /** Zeilen unter dem Raum: wer fehlt und wie es weitergeht. */
 export function roomHints(l: Room): string[] {
-  const out: string[] = [], me = l.players.find((p) => p.local), gone = mates(l).filter((p) => !p.connected), with_ = here(l), late = with_.filter((p) => !p.ready);
-  if (l.status === 'reconnecting') return ['Das Spiel findet von selbst zurück. Dein Platz bleibt eine Weile frei.'];
+  if (searching(l)) return ['Das Spiel sucht den Weg von selbst. Dein Platz bleibt frei.']; if (!roomKnown(l)) return [];
+  const out: string[] = [], me = l.players.find((p) => p.local), gone = mates(l).filter((p) => !p.connected), with_ = here(l), late = with_.filter((p) => !p.ready && !p.host), lead = l.role === 'host';
+  if (l.phase === 'run' && !me?.inWorld) out.push(`Die anderen sind ${(l.region && WHERE[l.region]) || 'unterwegs'}. Du stößt dazu, sobald sie heimkehren.`);
   if (gone.length) out.push(`${names(gone.map((p) => p.name))} ${gone.length > 1 ? 'haben' : 'hat'} die Verbindung verloren. ${gone.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} eine Weile frei.`);
-  if (l.status !== 'connected' && l.status !== 'waiting') return out;
-  if (!with_.length) { if (l.role === 'host' && !gone.length) out.push('Teile die Einladung. Du kannst auch vorgehen: Wer später kommt, stößt zu dir.'); return out; }
-  if (allReady(l)) { if (l.role === 'client') out.push('Gleich sitzt ihr am Feuer deines Gastgebers.'); return out; }
-  out.push(me?.ready ? `Warte auf ${names(late.map((p) => p.name))}. Dann geht es von selbst weiter.` : with_.length > 1 ? 'Sind alle bereit, geht es von selbst weiter.' : 'Seid ihr beide bereit, geht es von selbst weiter.');
+  if (l.phase === 'run') return out;
+  if (!with_.length) { if (l.phase === 'hub' && !lead && !me?.ready) out.push('Melde dich bereit, dann kommst du in die Zuflucht.'); if (lead) out.push(gone.length ? 'Du kannst schon vorgehen.' : 'Du kannst schon vorgehen. Wer später kommt, stößt zu dir.'); return out; }
+  if (l.phase === 'hub') { out.push(`Die anderen sitzen schon am Feuer.${lead || me?.ready ? '' : ' Melde dich bereit, dann stößt du dazu.'}`); return out; }
+  if (late.length && (lead || me?.ready)) out.push(`Warte auf ${names(late.map((p) => p.name))}.`);
+  else if (!lead && me?.ready) { const h = leaderOf(l); if (h?.connected) out.push(`Warte auf ${h.name}.`); }
+  else if (!lead) out.push(`${leaderOf(l)?.name ?? 'Die Raumleitung'} führt euch ans Feuer, sobald alle bereit sind.`);
   return out;
 }
-/** Rückfrage vor dem Verlassen; allein im Raum braucht es keine. */
-export function leaveRoomText(l: Room): string | null {
-  const n = mates(l).length; if (!n) return null;
-  return l.role === 'host' ? `Gehst du, ${n > 1 ? 'führt einer der anderen' : `führt ${names(mates(l).map((p) => p.name))}`} den Raum weiter.` : 'Mit demselben Code findest du zurück, solange ein Platz frei ist.';
+/** Kennung der Raumleitung, um einen Wechsel zu bemerken; null = noch unbekannt. Ohne feste Plätze (Direktverbindung) wechselt sie nie. */
+export const leaderKey = (l: Pick<LobbyState, 'players' | 'code'>) => { const h = leaderOf(l); return h?.slot === undefined ? null : `${l.code}|${h.slot}`; };
+/** Hinweis beim Wechsel der Raumleitung. Der erste bekannte Stand und ein anderer Raum sind kein Wechsel. */
+export function leaderNote(was: string | null, l: Pick<LobbyState, 'players' | 'code'>): string | null {
+  const now = leaderKey(l), h = leaderOf(l); if (!was || !now || !h || was === now || was.split('|')[0] !== l.code) return null; return h.local ? 'Du führst jetzt.' : `${h.name} führt jetzt.`;
 }
+/** Rückfrage vor dem Verlassen; allein im Raum braucht es keine. Nachfolger wird nur ein Anwesender, darum schweigt sie, wenn alle anderen getrennt sind. */
+export function leaveRoomText(l: Room): string | null {
+  const n = mates(l).length; if (!n) return null; const back = 'Mit demselben Code findest du zurück, solange ein Platz frei ist.'; if (l.role !== 'host') return back;
+  const next = here(l); return served(l) ? (next.length ? `${next.length > 1 ? 'Ein anderer' : next[0]!.name} übernimmt die Raumleitung. ${back}` : back) : `Du hast dieses Feuer entfacht. Gehst du, schließt sich der Raum auch für ${n > 1 ? 'die anderen' : names(mates(l).map((p) => p.name))}.`;
+}
+
+// ---------------------------------------------------------------- Noch einmal
+export interface Trace { role: 'host' | 'client'; code: string; /** Raum auf dem Spielserver */ served: boolean }
+/** Merkt sich den Raum, solange er eine Rolle nennt; ohne Rolle bleibt der letzte stehen. */
+export function traceOf(was: Trace | null, l: Pick<LobbyState, 'role' | 'code' | 'phase'>): Trace | null {
+  return l.role ? { role: l.role, code: l.code, served: served(l) || (!!was?.served && !!l.code && was.code === l.code) } : was;
+}
+/** Wie es nach einem Fehlschlag weitergeht: demselben Code folgen, selbst neu öffnen oder gar nicht. Der Raum auf dem Spielserver besteht auch ohne seine Leitung. */
+export const retryWay = (t: Trace | null): 'host' | { join: string } | null => (!t ? null : t.code && (t.served || t.role === 'client') ? { join: t.code } : t.role === 'host' ? 'host' : null);

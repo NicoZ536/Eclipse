@@ -198,6 +198,7 @@
 .rm-grades [aria-checked=true]{background:var(--pick-bg)!important;color:var(--pick-ink);font-weight:700}.rm-effect{margin-top:.4rem!important;line-height:1.25;color:var(--mist)}.rm-effect b{display:block;font-weight:500;color:var(--moon)}
 .rm-card footer{display:flex;flex-direction:column;gap:.5rem;align-items:stretch}.rm-card footer .btn{width:100%}
 .rm-why,.rm-lock{display:flex;gap:.45rem;align-items:center;color:var(--blood);line-height:1.2}.rm-why.calm{color:var(--partner)}.rm-lock{margin-top:.8rem!important;font-weight:700}
+.rm-band{display:flex;gap:.45rem;align-items:center;padding:.3rem .2rem;border:solid var(--line);border-width:1px 0;color:var(--moon);line-height:1.2}.rm-band .icon{color:var(--line)}
 .bl-strip{flex:none;display:grid;grid-template-columns:auto minmax(0,15rem) minmax(0,1fr);gap:1rem;align-items:center}.bl-strip .bl-cameo{width:4.2rem}.bl-say h3{font-size:1.15rem}.bl-say h3 small{margin-left:.5em;font:400 .9rem/1 var(--text);color:var(--mist)}.bl-say p{font-weight:500;line-height:1.3}
 .bl-strip .bl-works{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.3rem 1.2rem;align-items:center;padding-left:1.2rem;border-left:3px double var(--edge)}.bl-strip .bl-level{flex-direction:column;align-items:flex-start;gap:.45rem;white-space:nowrap}
 .bl-strip .bl-steps{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.1rem .7rem;font-size:.94rem;align-items:baseline}.bl-strip .bl-steps dt{margin:0!important;white-space:nowrap}.bl-strip .bl-steps dd{line-height:1.2}
@@ -248,7 +249,7 @@
 /* Reisekarte auf dem Telefon */
 .phone .rm-sheet{grid-template-columns:minmax(0,1fr) min(18.6rem,42%);gap:.8rem}.phone .rm-card{gap:.4rem}.phone .building .rm-paper{padding:.2rem}
 .phone .rm-card h3{font-size:1.12rem}.phone .rm-sub{margin-top:0!important}.phone .rm-desc{line-height:1.28;margin-top:.35rem!important}.phone .rm-facts{gap:.2rem;margin-top:.35rem!important;padding:.3rem 0!important}.phone .rm-facts .icon{width:1.15rem;height:1.15rem}.phone .rm-seen{margin-top:.3rem!important;line-height:1.28}
-.phone .rm-card{container-type:size}@container (max-height:18.5rem){.phone .rm-effect{display:none}.phone .rm-card .bl-fellows small{display:none}}
+.phone .rm-card{container-type:size}@container (max-height:18.5rem){.phone .rm-effect{display:none}.phone .rm-card .bl-fellows li:not(.late,.away) small,.phone .rm-card footer:has(.rm-band) .bl-fellows{display:none}}
 /* hier fehlt die Höhe: lieber alle Gegner ganz als zwei halbe Absätze; die Beschreibung steht im Archiv */
 .phone .rm-info:has(.rm-facts) .rm-desc{display:none}
 /* Schrift auf der Karte wächst höchstens mit der Karte, sonst überdecken sich die Orte bei „Sehr groß“ */

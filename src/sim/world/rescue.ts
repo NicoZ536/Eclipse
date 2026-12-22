@@ -29,8 +29,8 @@ function nearest(w: World, area: Uint8Array, a: P, reach: number, ok: (x: number
 }
 
 export const isTrapped = (w: World, a: P) => !reached(reachable(w), w.map.w, a.x, a.z, 0.5);
-/** Steht der Akteur innerhalb der geschlossenen Tore dieses Raums? */
-export const isInside = (w: World, roomId: number, a: P) => reached(interior(w, roomId), w.map.w, a.x, a.z, 0.5);
+/** Steht der Akteur innerhalb der geschlossenen Tore dieses Raums? Nischen zwischen genauen Kollisionskörpern fehlen im Halbmeterraster, daher 0,75 m Spielraum; ein Tor sperrt 1,5 m tief. */
+export const isInside = (w: World, roomId: number, a: P) => reached(interior(w, roomId), w.map.w, a.x, a.z, 0.75);
 /** Freie Stelle im Raum möglichst nah an `near`, mindestens `gap` Meter von den Helden entfernt */
 export function spotInside(w: World, roomId: number, near: P, radius: number, gap = 0): P {
   const far = (x: number, z: number) => !gap || w.heroes.every((h) => !w.isAlive(h) || Math.hypot(h.x - x, h.z - z) >= gap), area = interior(w, roomId), free = (x: number, z: number) => isFree(w, x, z, radius);

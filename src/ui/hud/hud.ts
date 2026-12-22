@@ -2,7 +2,7 @@
 import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui, View } from '../core/ctx';
 import { h, setClass, setStyle, setText } from '../core/dom';
-import { readParty } from '../core/party';
+import { awaySeats, readParty } from '../core/party';
 import { BossBar } from './boss';
 import { MenuButtons, Objective } from './corner';
 import { Dial } from './dial';
@@ -10,43 +10,45 @@ import { Feed } from './feed';
 import { bodyBox, type HudFrame, type HudPart, type Kit } from './frame';
 import { fogOf } from './fog';
 import { Hints } from './hints';
-import { isSeal, lightLine, unseen } from './logic';
+import { ReviveTrack, isSeal, lightLine, unseen } from './logic';
 import { sheetFor, type MapSheet } from './mapsheet';
 import { Minimap } from './minimap';
 import { BossIntro, Fate, LevelUp, Titles } from './moments';
-import { LinkBar } from './link';
+import { LinkBar, PingMark, followRoom } from './link';
 import { Barks } from './barks';
 import { Numbers } from './numbers';
 import { Plates } from './plates';
-import { Beacons, Reticle } from './pointers';
+import { Beacons, Reticle, SealArrows } from './pointers';
 import { AimArea, DownMarks, Prompt } from './prompt';
-import { PartyRows } from './partyrows';
+import { PartyRows, inRows } from './partyrows';
 import { SealMarks } from './seals';
 import { Projector } from './project';
 import { Space, measureSpace } from './space';
 import { PartnerPanel, Vitals } from './vitals';
+import { Watch } from './watch';
 import { XpTally } from './xp';
 
-const NO_KIT: Kit = { abilities: [], ultimate: '', special: null }, SLOW = 0.1, CALM = 13;
+const NO_KIT: Kit = { abilities: [], ultimate: '', special: null }, NOBODY: HudFrame['away'] = [], SLOW = 0.1, CALM = 13;
 
 export function createHud(ui: Ui): View {
+  followRoom(ui);
   const { app } = ui, session = app.session!, xp = new XpTally(app, session.localId);
-  const dial = new Dial(ui, xp), vitals = new Vitals(ui, xp), partner = new PartnerPanel(ui), rows = new PartyRows(), minimap = new Minimap(ui), menu = new MenuButtons(ui), objective = new Objective(ui);
-  const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), feed = new Feed(ui.phone ? 3 : 6), levelUp = new LevelUp(ui, xp), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
+  const dial = new Dial(ui, xp), vitals = new Vitals(ui, xp), partner = new PartnerPanel(ui), rows = new PartyRows(ui), minimap = new Minimap(ui), menu = new MenuButtons(ui), objective = new Objective(ui);
+  const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui.phone ? 3 : 6), levelUp = new LevelUp(ui, xp), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
   const intro = new BossIntro(), fate = new Fate(ui), space = new Space();
-  // Reihenfolge = Vorrang beim Platz: Aktion, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
-  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), barks, new Plates(ui), new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui)];
-  const parts: HudPart[] = [...world, partner, rows, minimap, menu, objective, boss, link, titles, feed, intro, fate, levelUp, hints];
-  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, menu.el), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, fps);
+  // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
+  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, new Plates(ui), new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui)];
+  const parts: HudPart[] = [...world, partner, rows, minimap, menu, objective, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints];
+  const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, fps);
 
-  const f = { s: session, me: null as unknown as Actor, kit: NO_KIT, party: [], boss: null, veiled: false, light: '', dt: 0, now: 0, byId: new Map(), seals: [], space, cam: new Projector(), touch: false, calm: true, busy: false, stage: true } as HudFrame;
+  const f = { s: session, me: null as unknown as Actor, eye: null as unknown as Actor, kit: NO_KIT, party: [], away: [], mends: new ReviveTrack(), boss: null, veiled: false, light: '', dt: 0, now: 0, byId: new Map(), seals: [], space, cam: new Projector(), touch: false, calm: true, busy: false, stage: true } as HudFrame;
   let slowT = SLOW, spaceT = 0, fresh = false, greeted = false;
   /** Akteure dieses Bildes nachschlagen; false, solange die eigene Figur noch nicht da ist. */
   const sync = () => {
     fresh = true; f.byId.clear(); f.boss = null; const st = session.state; f.seals.length = 0; for (const z of st.zones) if (isSeal(z)) f.seals.push(z); f.light = lightLine(st.zones);
-    for (const a of st.actors) f.byId.set(a.id, a);
+    for (const a of st.actors) { f.byId.set(a.id, a); if (a.team === 'heroes') f.mends.see(a); }
     const me = f.byId.get(session.localId); if (!me) return false; f.me = me; f.kit = me.setup ?? app.character?.loadout ?? NO_KIT;
-    readParty(st.actors, me.id, app.lobby, f.party);
+    readParty(st.actors, me.id, app.lobby, f.party); f.away = session.role === 'solo' ? NOBODY : awaySeats(app.lobby, f.party); f.eye = watch.eye(st.actors, me);
     for (const a of st.actors) if (a.boss && a.team === 'foes' && (!f.boss || a.id === st.run.bossId)) f.boss = a;
     f.veiled = !!f.boss && unseen(f.boss); return true;
   };
@@ -61,9 +63,9 @@ export function createHud(ui: Ui): View {
   const resized = () => { minimap.refresh(); spaceT = 0; }; addEventListener('resize', resized);
   const off = [app.on('sim', onSim), () => removeEventListener('resize', resized)];
 
-  const calm = () => { for (const a of session.state.actors) if (a.team === 'foes' && !a.dead && a.defId !== 'training_dummy' && Math.hypot(a.x - f.me.x, a.z - f.me.z) < CALM) return false; return true; };
+  const calm = () => { for (const a of session.state.actors) if (a.team === 'foes' && !a.dead && a.defId !== 'training_dummy' && Math.hypot(a.x - f.eye.x, a.z - f.eye.z) < CALM) return false; return true; };
   const slow = () => {
-    f.calm = calm(); setClass(el, 'calm', f.calm); setClass(el, 'hub', session.state.run.phase === 'hub'); setClass(el, 'crowd', f.party.length > 1); const show = app.settings.showFps, p = ui.render.perf; setStyle(fps, 'display', show ? '' : 'none');
+    f.calm = calm(); setClass(el, 'calm', f.calm); setClass(el, 'hub', session.state.run.phase === 'hub'); setClass(el, 'crowd', inRows(f)); const show = app.settings.showFps, p = ui.render.perf; setStyle(fps, 'display', show ? '' : 'none');
     if (show) setText(fps, `${Math.round(p.fps)} B/s · ${p.frameMs.toFixed(1)} ms · ${p.drawCalls} Aufrufe · ${Math.round(p.triangles / 1000)}k`);
     active().slow?.(f); for (const x of parts) x.slow?.(f); if ((spaceT -= SLOW) <= 0) { spaceT = 0.3; measureSpace(space, ui.root); }
   };
@@ -77,9 +79,10 @@ export function createHud(ui: Ui): View {
       if ((slowT += dt) >= SLOW) { slowT = 0; slow(); }
       f.stage = titles.big || intro.playing; setClass(el, 'titled', f.stage);
       if (space.stale) measureSpace(space, ui.root);
-      f.cam.read(look, f.me.x, f.me.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.me); space.claim(hero.x, hero.y, hero.w, hero.h); // der eigene Held bleibt frei
+      f.cam.read(look, f.eye.x, f.eye.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.eye); space.claim(hero.x, hero.y, hero.w, hero.h); // der Held in der Bildmitte bleibt frei
       active().frame?.(f); for (const p of parts) p.frame?.(f); sketch(f.dt);
-      setClass(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setClass(el, 'over', session.state.run.phase === 'victory' || session.state.run.phase === 'failed'); setClass(el, 'cinema', intro.playing); setClass(el, 'fallen', f.me.downed);
+      setClass(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setClass(el, 'over', session.state.run.phase === 'victory' || session.state.run.phase === 'failed'); setClass(el, 'cinema', intro.playing); setClass(el, 'fallen', f.me.downed && !f.me.dead);
+      const dead = f.me.dead && f.eye !== f.me; if (el.classList.contains('dead') !== dead) { setClass(el, 'dead', dead); space.stale = true; } setClass(el, 'turning', watch.turning);
     },
     dispose() { for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };

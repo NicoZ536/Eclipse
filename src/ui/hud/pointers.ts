@@ -13,7 +13,7 @@ export class Reticle implements HudPart {
   readonly el = h('div.target-mark', { html: reticle() }); private id = 0; private spin = 0;
   constructor(private ui: Ui) {}
   frame(f: HudFrame) {
-    const a = f.byId.get(this.ui.input.targetId ?? 0); if (!a || a.dead) { setStyle(this.el, 'display', 'none'); this.id = 0; return; }
+    const a = f.byId.get(this.ui.input.targetId ?? 0); if (!a || a.dead || f.me.downed || f.me.dead) { setStyle(this.el, 'display', 'none'); this.id = 0; return; }
     const { render, input } = this.ui, x = lerpX(a, f.s), z = lerpZ(a, f.s), c = f.cam.at(x, 0.05, z), e = f.cam.at(x - Math.cos(render.yaw) * (a.radius + 0.55), 0.05, z + Math.sin(render.yaw) * (a.radius + 0.55)), r = Math.max(16, Math.hypot(e.x - c.x, e.y - c.y));
     this.spin = input.targetLocked || this.ui.app.settings.reducedMotion ? 0 : (this.spin + f.dt * 14) % 360; setStyle(this.el, 'display', c.visible ? '' : 'none'); setClass(this.el, 'locked', !!input.targetLocked);
     setStyle(this.el, 'transform', `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0) scale(1,${TILT}) rotate(${this.spin.toFixed(0)}deg) scale(${(r / 50).toFixed(3)})`);
@@ -22,27 +22,40 @@ export class Reticle implements HudPart {
 }
 
 /** Maße der Randmarke in Pixeln: Halbmesser, Beschriftung, Pfeilspitze (wie .bc-f, .bc-d und .bc-p im Stylesheet) */
-const SIZE = { half: 21, label: 15, tip: 32 };
+const NEAR = 6, SIZE = { half: 21, label: 15, tip: 32 };
 /** Marke, die im Bild am Ort steht und sonst als Pfeil am freien Rand klebt – nie unter Leisten, Joystick oder Tasten. */
 class Beacon {
   readonly el: HTMLElement; private ptr = h('span.bc-p', { html: pointer() }); private face = h('span.bc-f'); /** kleines Zusatzzeichen: gefallen oder wessen Ping */ private sign = h('span.bc-s'); private far = h('span.bc-d'); private shown = ''; private o: Spot = { x: 0, y: 0 }; private x = NaN; private y = 0;
   constructor(cls: string) { this.el = h('div.beacon', { class: cls }, this.ptr, this.face, this.sign, this.far); setStyle(this.el, 'display', 'none'); setStyle(this.sign, 'display', 'none'); }
   /** `key` steht für den ganzen Anblick; `sign` = kleines Zusatzzeichen */
   glyph(key: string, html: string, color: string, sign = '') { if (this.shown === key) return; this.shown = key; this.face.innerHTML = `<i class="icon">${html}</i>`; this.el.style.setProperty('--c', color); setStyle(this.sign, 'display', sign ? '' : 'none'); this.sign.innerHTML = sign ? iconSvg(sign) : ''; }
+  /** hält den Platz einer Randmarke von Rufen und Namen frei */ hold(f: HudFrame) { if (!Number.isNaN(this.x)) f.space.hold(this.x, this.y + SIZE.half + SIZE.label, SIZE.half * 2, SIZE.half * 2 + SIZE.label * 2); }
   hide() { setStyle(this.el, 'display', 'none'); this.x = NaN; }
-  place(ui: Ui, f: HudFrame, x: number, y: number, z: number, onlyEdge: boolean, /** ohne freien Platz lieber schweigen */ shy = false) {
-    const { space } = f, me = f.cam.at(f.me.x, 0.9, f.me.z), p = f.cam.at(x, y, z), v = toView(x - f.me.x, z - f.me.z, ui.render.yaw), { half, label, tip } = SIZE;
-    const on = p.visible && p.x > 8 && p.y > 8 && p.x < space.w - 8 && p.y < space.h - 8 && !space.blocked(p.x, p.y + 6, 12, 12); if (on && onlyEdge) return this.hide(); setStyle(this.el, 'display', ''); setClass(this.el, 'edge', !on);
+  /** Von dem aus, dessen Sicht gilt. Ohne freien Platz schweigt die Marke lieber, als auf einer Taste zu liegen: Die Minimap kennt die Richtung. Nur der Pfeil zu einem Gefallenen sucht weiter. */
+  place(ui: Ui, f: HudFrame, x: number, y: number, z: number, onlyEdge: boolean, /** Im Bild trägt ein Gefallener immer seinen Ring (prompt.ts), darum gilt der Pfeil nur außerhalb */ ring = false) {
+    const { space, eye } = f, me = f.cam.at(eye.x, 0.9, eye.z), p = f.cam.at(x, y, z), v = toView(x - eye.x, z - eye.z, ui.render.yaw), { half, label, tip } = SIZE;
+    const on = space.inside(p) && (ring || !space.blocked(p.x, p.y + 6, 12, 12)); if (on && onlyEdge) return this.hide(); setStyle(this.el, 'display', ''); setClass(this.el, 'edge', !on);
     if (on) { this.x = NaN; setStyle(this.el, 'transform', `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0)`); setText(this.far, ''); return; }
     // Hinter der Kamera kippt die Projektion um; darum zählt die Weltrichtung.
-    const dx = v.x, dy = v.y * TILT, o = space.edge(this.o, me.x, me.y, dx, dy, half, label, tip); if ((shy && space.cramped) || (onlyEdge && p.visible && Math.hypot(o.x - p.x, o.y - p.y) < half * 2.6)) return this.hide(); /* steht die Marke fast auf dem Ort selbst, zeigt sie nichts */ const k = Number.isNaN(this.x) ? 1 : 1 - Math.exp(-f.dt * 12); if (k === 1) { this.x = o.x; this.y = o.y; } else { this.x += (o.x - this.x) * k; this.y += (o.y - this.y) * k; }
-    setClass(this.el, 'lbl-up', labelAbove(dx, dy)); setStyle(this.el, 'transform', `translate3d(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px,0)`); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - f.me.x, z - f.me.z)));
+    const dx = v.x, dy = v.y * TILT, o = space.edge(this.o, me.x, me.y, dx, dy, half, label, tip, ring); if (space.cramped || (onlyEdge && !ring && p.visible && (Math.hypot(o.x - p.x, o.y - p.y) < half * 2.6 || Math.hypot(x - eye.x, z - eye.z) < NEAR))) return this.hide(); /* steht die Marke fast auf dem Ort selbst oder der Ort gleich nebenan, zeigt sie nichts */ const k = Number.isNaN(this.x) ? 1 : 1 - Math.exp(-f.dt * 12); if (k === 1) { this.x = o.x; this.y = o.y; } else { this.x += (o.x - this.x) * k; this.y += (o.y - this.y) * k; }
+    setClass(this.el, 'lbl-up', labelAbove(dx, dy)); setStyle(this.el, 'transform', `translate3d(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px,0)`); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - eye.x, z - eye.z)));
   }
 }
 interface Ping { b: Beacon; x: number; z: number; t: number; by: number }
 const PING_TIME = 6, PINGS = 4;
+/** Pfeile zu den Siegeln kommen vor allem anderen an den Rand: Sie sind Aufgabe und Frist zugleich. Rufe weichen ihnen aus (`space.hold`). */
+export class SealArrows implements HudPart {
+  readonly el = h('div.beacons'); private seals: Beacon[] = [];
+  constructor(private ui: Ui) {}
+  frame(f: HudFrame) {
+    const { seals } = f; for (let i = 0; i < Math.max(seals.length, this.seals.length); i++) {
+      let b = this.seals[i]; if (!b) { b = this.seals[i] = new Beacon('oath'); b.glyph('seal', iconSvg('lock'), 'var(--partner)'); this.el.append(b.el); }
+      const z = seals[i]; if (z && (z.progress ?? 0) < 1) { b.place(this.ui, f, z.x, 0.1, z.z, true); b.hold(f); } else b.hide();
+    }
+  }
+}
 export class Beacons implements HudPart {
-  readonly el = h('div.beacons'); private allies: Beacon[] = []; private goal = new Beacon('goal'); private pings: Ping[] = []; private seals: Beacon[] = [];
+  readonly el = h('div.beacons'); private allies: Beacon[] = []; private goal = new Beacon('goal'); private pings: Ping[] = []; private order: number[] = [];
   constructor(private ui: Ui) { this.el.append(this.goal.el); this.refresh(); }
   refresh() { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; SIZE.half = rem * 1.45; SIZE.label = Math.max(15, rem * 1.05); SIZE.tip = rem * 2.35; }
   event(e: SimEvent, f: HudFrame) {
@@ -52,18 +65,15 @@ export class Beacons implements HudPart {
     p.x = e.x; p.z = e.z; p.t = PING_TIME; p.by = e.playerId; p.b.glyph(`ping${e.playerId}${color}${group}`, iconSvg('ping'), color, group && from ? from.glyph : ''); p.b.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
   }
   frame(f: HudFrame) {
-    const { ui } = this, r = f.s.state.run, g = r.goal, seals = f.seals; // Der Zielpfeil schweigt im Kampf
-    for (let i = 0; i < Math.max(seals.length, this.seals.length); i++) {
-      let b = this.seals[i]; if (!b) { b = this.seals[i] = new Beacon('oath'); b.glyph('seal', iconSvg('lock'), 'var(--partner)'); this.el.append(b.el); }
-      const z = seals[i]; if (z && (z.progress ?? 0) < 1) b.place(ui, f, z.x, 0.1, z.z, true); else b.hide();
-    }
-    const group = f.party.length > 1;
-    for (let i = 0; i < Math.max(f.party.length, this.allies.length); i++) {
-      let b = this.allies[i]; if (!b) { b = this.allies[i] = new Beacon('ally'); this.el.append(b.el); } const m = f.party[i]; if (!m || m.actor.dead) { b.hide(); continue; }
+    const { ui, order } = this, r = f.s.state.run, g = r.goal;
+    const group = f.party.length > 1; order.length = 0; f.party.forEach((m, i) => { if (m.actor.downed) order.push(i); }); f.party.forEach((m, i) => { if (!m.actor.downed) order.push(i); }); // Gefallene suchen sich zuerst einen Platz
+    for (const i of order) {
+      let b = this.allies[i]; if (!b) { b = this.allies[i] = new Beacon('ally'); this.el.append(b.el); } const { actor: a, glyph, color, connected } = f.party[i]!; if (a.dead || a === f.eye) { b.hide(); continue; }
       // Zu mehreren bleibt das Klassenzeichen stehen, das Herz tritt klein daneben
-      const { actor: a, glyph, color } = m; b.glyph(glyph + a.downed + color + group, engravedSvg(a.downed && !group ? 'heart' : glyph), color, a.downed && group ? 'heart' : ''); setClass(b.el, 'lost', !m.connected); b.place(ui, f, a.x, 0.9, a.z, true);
+      b.glyph(glyph + a.downed + color + group, engravedSvg(a.downed && !group ? 'heart' : glyph), color, a.downed && group ? 'heart' : ''); setClass(b.el, 'lost', !connected); b.place(ui, f, a.x, 0.9, a.z, true, a.downed);
     }
-    if (g && f.calm && r.phase === 'active' && Math.hypot(g.x - f.me.x, g.z - f.me.z) > 9) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, 0.5, g.z, true, true); } else this.goal.hide();
+    for (let i = f.party.length; i < this.allies.length; i++) this.allies[i]?.hide();
+    if (g && f.calm && r.phase === 'active' && Math.hypot(g.x - f.eye.x, g.z - f.eye.z) > 9) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, 0.5, g.z, true); } else this.goal.hide(); // Der Zielpfeil schweigt im Kampf
     for (const q of this.pings) { if (q.t <= 0) continue; q.t -= f.dt; if (q.t <= 0) q.b.hide(); else q.b.place(ui, f, q.x, 0.2, q.z, false); }
   }
 }

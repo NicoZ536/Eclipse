@@ -11,7 +11,7 @@ export const KEEP = {
   expires: 'Safari kann deinen Spielstand löschen, wenn du das Spiel länger nicht öffnest. Sichere eine Kopie. Auf dem Home-Bildschirm hat das Spiel einen eigenen Speicher: Übertrage den Stand dorthin als Text.',
   tight: 'Dein Browser kann den Spielstand löschen, wenn der Speicherplatz knapp wird. Sichere ab und zu eine Kopie.',
   afterRun: 'Safari kann deinen Spielstand löschen, wenn du das Spiel länger nicht öffnest.',
-  install: 'Ohne Adressleiste spielen: „Teilen“, dann „Zum Home-Bildschirm“.', installNew: 'Dort hat das Spiel einen eigenen Speicher.', installSave: 'Dort hat das Spiel einen eigenen Speicher: Kopiere vorher deinen Stand und lade ihn dort.',
+  install: 'Ohne Adressleiste spielen: „Teilen“, dann „Zum Home-Bildschirm“.', installNew: 'Dort hat das Spiel einen eigenen Speicher.', installSave: 'Kopiere vorher deinen Stand, dort hat das Spiel einen eigenen Speicher.',
   turn: 'Quer gehalten siehst du mehr vom Kampf.',
   mute: 'Hörst du nichts? Auf dem iPhone schweigt das Spiel, solange der Lautlosmodus (Stummschalter) an ist.',
 } as const;
