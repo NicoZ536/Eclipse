@@ -44,6 +44,9 @@ export interface PlayerSetup {
   potions: number;
   /** ID des Spezialgegenstands (Taste 2) oder null */ special: string | null;
   look: FigureLook;
+  /** Fundglück: 0.2 = +20 % Gewicht seltener Beute */ luck?: number;
+  /** 0.1 = +10 % Gold */ goldFind?: number;
+  /** Gegenstände ohne legendären Fund (Pechschutz über Läufe hinweg) */ pity?: number;
 }
 
 export const BTN = {
@@ -136,6 +139,7 @@ export interface Zone {
   /** Laufzeit */ t: number; /** Vorwarnzeit bis zur Wirkung; 0 = sofort */ arm: number; /** Wirkdauer nach `arm` */ life: number;
   /** Folgt diesem Akteur (0 = fest) */ followId: number;
   tags: string[];
+  /** 0..1 Aufladung, z. B. von Siegeln, die Helden halten müssen */ progress?: number;
   mem: Record<string, any>;
 }
 

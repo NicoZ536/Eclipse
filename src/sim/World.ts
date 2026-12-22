@@ -50,8 +50,9 @@ export class World {
   private byId = new Map<number, Actor>();
   private nextId = 1;
 
-  constructor(spec: MapSpec) {
-    this.map = generateLevel(spec);
+  /** `map`: bereits erzeugte Karte wiederverwenden (Client-Vorhersage). */
+  constructor(spec: MapSpec, map?: LevelMap) {
+    this.map = map ?? generateLevel(spec);
     this.rng = new Rng(hash2(spec.seed, 0x51ab));
     this.state = {
       tick: 0, time: 0, spec, actors: [], projectiles: [], zones: [], pickups: [],
@@ -88,6 +89,15 @@ export class World {
     updatePickups(this, dt);
     updateDirector(this, dt);
     this.cleanup(dt);
+  }
+
+  /** Nur Steuerung, Aktionen und Bewegung – für die Vorhersage der eigenen Figur auf dem Client. */
+  stepPredicted(dt = TICK) {
+    const s = this.state; s.tick++; s.time += dt;
+    for (const a of s.actors) { a.px = a.x; a.pz = a.z; a.pf = a.facing; }
+    controlPlayers(this, dt); updateActions(this, dt); moveActors(this, dt);
+    s.projectiles.length = 0; s.zones.length = 0; s.pickups.length = 0;
+    if (s.actors.length > 1) { for (const a of s.actors.slice(1)) this.byId.delete(a.id); s.actors.length = 1; }
   }
 
   private cleanup(dt: number) {

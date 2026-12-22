@@ -7,4 +7,8 @@ import '../data/effects';
 import '../data/talents';
 import '../data/boons';
 import '../data/enemies';
+import '../data/elites';
+import '../data/companions';
+import '../data/bosses';
 import '../data/regions';
+import '../data/legendaries';

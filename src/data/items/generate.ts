@@ -1,0 +1,105 @@
+/** Erzeugt Gegenstände. Rein und deterministisch über den übergebenen Zufall – nutzbar in Simulation, Schmiede und Handel. */
+import type { Rng } from '../../core/rng';
+import type { ClassId, Rarity, WeaponType } from '../../contracts/ids';
+import { RARITIES } from '../../contracts/ids';
+import type { AffixStat, ItemInstance, ItemSlotType } from '../../contracts/meta';
+import { AFFIXES, affixWeight, roundStat, statUnit } from '../affixes';
+import { LEGENDARIES, type LegendarySpec } from '../legendaryIds';
+import { SETS, type SetDef } from '../legendaries';
+import { ITEM_BASES, TIER_LEVEL, type ItemBase } from './bases';
+import { itemName } from './names';
+
+export interface RarityDef {
+  /** Grundgewicht beim Würfeln */ weight: number; /** wie stark Fundglück wirkt (Exponent) */ luck: number;
+  affixes: [number, number]; /** Wertebereich als Faktor der Einheitsgröße */ quality: [number, number]; /** Faktor auf Grundwerte */ base: number; minLevel: number;
+}
+export const RARITY_DEF: Record<Rarity, RarityDef> = {
+  common: { weight: 500, luck: 0, affixes: [0, 0], quality: [0.8, 1], base: 1, minLevel: 1 },
+  uncommon: { weight: 330, luck: 0.4, affixes: [1, 2], quality: [0.75, 1], base: 1.05, minLevel: 1 },
+  rare: { weight: 135, luck: 0.9, affixes: [2, 3], quality: [0.8, 1.1], base: 1.12, minLevel: 1 },
+  epic: { weight: 30, luck: 1.3, affixes: [3, 4], quality: [0.9, 1.2], base: 1.2, minLevel: 3 },
+  legendary: { weight: 5, luck: 1.6, affixes: [4, 4], quality: [1, 1.3], base: 1.3, minLevel: 5 },
+  mythic: { weight: 0.5, luck: 2, affixes: [5, 5], quality: [1.2, 1.45], base: 1.42, minLevel: 24 },
+};
+export const rank = (r: Rarity): number => RARITIES.indexOf(r);
+export const MAX_ITEM_LEVEL = 50;
+
+/** Würfelt eine Seltenheit. `luck` 0 = normal; `min`/`max` begrenzen das Ergebnis, soweit das Level es zulässt. */
+export function rollRarity(rng: Rng, o: { itemLevel: number; luck?: number; min?: Rarity; max?: Rarity }): Rarity {
+  const lo = o.min ? rank(o.min) : 0, hi = o.max ? rank(o.max) : RARITIES.length - 1, luck = 1 + Math.max(0, o.luck ?? 0);
+  const list = RARITIES.filter((r, i) => i >= lo && i <= hi && (i === lo || o.itemLevel >= RARITY_DEF[r].minLevel)).map((v) => ({ v, w: RARITY_DEF[v].weight * luck ** RARITY_DEF[v].luck }));
+  return list.length ? rng.weighted(list) : RARITIES[lo]!;
+}
+
+export interface GenerateOpts {
+  itemLevel: number; /** für diese Klasse passend */ classId: ClassId;
+  slot?: ItemSlotType; weapon?: WeaponType; rarity?: Rarity; luck?: number; min?: Rarity; max?: Rarity;
+  /** bestimmter legendärer Effekt */ legendary?: string; /** bestimmtes Set */ set?: string;
+  /** dieser Waffentyp erscheint bevorzugt */ prefer?: WeaponType;
+}
+
+const SLOT_WEIGHT: { v: ItemSlotType; w: number }[] = [
+  { v: 'weapon', w: 1.5 }, { v: 'offhand', w: 1 }, { v: 'helm', w: 1 }, { v: 'chest', w: 1 }, { v: 'gloves', w: 1 }, { v: 'legs', w: 1 }, { v: 'boots', w: 1 }, { v: 'amulet', w: 0.9 }, { v: 'ring', w: 1.4 },
+];
+const hex = (rng: Rng) => Math.floor(rng.next() * 0x100000000).toString(16).padStart(8, '0');
+
+function pickBase(rng: Rng, slot: ItemSlotType, o: GenerateOpts, weight?: ItemBase['weight']): ItemBase {
+  const level = Math.max(TIER_LEVEL[0], o.itemLevel);
+  let fits = ITEM_BASES.filter((b) => b.slot === slot && (!b.classId || b.classId === o.classId) && b.minLevel <= level);
+  const best = Math.max(...fits.map((b) => b.tier)); fits = fits.filter((b) => b.tier === best);
+  const narrowed = fits.filter((b) => (!o.weapon || !b.weapon || b.weapon === o.weapon) && (!weight || b.weight === weight));
+  if (narrowed.length) fits = narrowed;
+  return rng.weighted(fits.map((v) => ({ v, w: o.prefer && v.weapon === o.prefer ? 2 : 1 })));
+}
+
+/** Würfelt ein Affix, das auf den Slot passt und noch nicht vorhanden ist. */
+export function rollAffix(rng: Rng, slot: ItemSlotType, itemLevel: number, rarity: Rarity, classId: ClassId, taken: readonly AffixStat[]): { stat: AffixStat; value: number } | null {
+  const pool = AFFIXES.filter((a) => a.slots.includes(slot) && !taken.includes(a.stat)); if (!pool.length) return null;
+  const a = rng.weighted(pool.map((v) => ({ v, w: affixWeight(v, classId) }))), [lo, hi] = RARITY_DEF[rarity].quality;
+  return { stat: a.stat, value: roundStat(a.stat, statUnit(a.stat, itemLevel) * rng.range(lo, hi)) };
+}
+/** Möglicher Wertebereich eines Affixes (für Tooltips und Prüfungen). */
+export function affixRange(stat: AffixStat, itemLevel: number, rarity: Rarity): [number, number] {
+  const u = statUnit(stat, itemLevel), [lo, hi] = RARITY_DEF[rarity].quality; return [roundStat(stat, u * lo), roundStat(stat, u * hi)];
+}
+
+/** Anteil der Set-Teile an legendären Funden, sofern der Slot eines kennt */
+const SET_SHARE = 0.35;
+
+export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
+  const itemLevel = Math.max(1, Math.min(MAX_ITEM_LEVEL, Math.round(o.itemLevel)));
+  const spec = o.legendary ? LEGENDARIES.find((l) => l.id === o.legendary) : undefined, wantSet = o.set ? SETS.find((s) => s.id === o.set) : undefined;
+  if (o.legendary && !spec) throw new Error(`Legendärer Gegenstand unbekannt: ${o.legendary}`);
+  const rarity: Rarity = spec ? (spec.mythic ? 'mythic' : 'legendary') : wantSet ? 'legendary' : o.rarity ?? rollRarity(rng, { itemLevel, luck: o.luck, min: o.min, max: o.max });
+  let slot: ItemSlotType = spec?.slot ?? o.slot ?? (o.weapon ? 'weapon' : wantSet ? rng.pick(wantSet.pieces).slot : rng.weighted(SLOT_WEIGHT));
+
+  let unique: LegendarySpec | undefined = spec, set: SetDef | undefined = wantSet?.pieces.some((p) => p.slot === slot) ? wantSet : undefined;
+  if (!unique && !set && rank(rarity) >= rank('legendary')) {
+    const mythic = rarity === 'mythic', specs = (s?: ItemSlotType) => LEGENDARIES.filter((l) => !!l.mythic === mythic && (!s || l.slot === s));
+    let options = specs(slot);
+    if (!options.length && !o.slot) { options = specs(); slot = rng.pick(options).slot; options = specs(slot); }
+    const sets = mythic ? [] : SETS.filter((s) => s.pieces.some((p) => p.slot === slot));
+    if (sets.length && (!options.length || rng.chance(SET_SHARE))) set = rng.pick(sets); else if (options.length) unique = rng.pick(options);
+  }
+
+  const piece = set?.pieces.find((p) => p.slot === slot), base = pickBase(rng, slot, { ...o, itemLevel }, piece?.weight), def = RARITY_DEF[rarity];
+  const affixes: ItemInstance['affixes'] = [];
+  for (let n = rng.int(def.affixes[0], def.affixes[1]); n > 0; n--) { const a = rollAffix(rng, slot, itemLevel, rarity, o.classId, affixes.map((x) => x.stat)); if (a) affixes.push(a); }
+  const item: ItemInstance = {
+    uid: `i${hex(rng)}${hex(rng)}`, baseId: base.id, name: '', slot, rarity, itemLevel, classId: base.classId,
+    base: base.stats.map(({ stat, k }) => ({ stat, value: roundStat(stat, statUnit(stat, itemLevel, slot === 'weapon') * k * def.base * rng.range(0.94, 1.06)) })),
+    affixes, legendary: unique ? { id: unique.id, value: Math.round(unique.value * rng.range(0.9, 1.15)) } : null, upgrade: 0, locked: false, isNew: true,
+  };
+  item.name = unique?.item ?? piece?.name ?? itemName(rng, base, rarity, affixes.map((a) => a.stat));
+  if (base.weapon) item.weapon = base.weapon; if (set) item.setId = set.id;
+  return item;
+}
+
+export const MAX_UPGRADE = 10;
+/** Schmiedestufen stärken Grundwerte deutlich, Affixe leicht. */
+export const upgradeFactor = (upgrade: number, kind: 'base' | 'affix'): number => 1 + upgrade * (kind === 'base' ? 0.05 : 0.02);
+/** Wirksame Werte eines Gegenstands inklusive Schmiedestufe. */
+export function itemStats(it: ItemInstance): Map<AffixStat, number> {
+  const m = new Map<AffixStat, number>(), add = (l: ItemInstance['base'], f: number) => { for (const { stat, value } of l) m.set(stat, (m.get(stat) ?? 0) + value * f); };
+  add(it.base, upgradeFactor(it.upgrade, 'base')); add(it.affixes, upgradeFactor(it.upgrade, 'affix')); return m;
+}

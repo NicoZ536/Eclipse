@@ -1,0 +1,181 @@
+/**
+ * Wegfindung auf dem Kartenraster: Freiraumkarte (Wände, Hindernisse, geschlossene Tore) plus Flussfelder,
+ * die sich alle Akteure mit demselben Ziel teilen. Deterministisch, ohne Zustand in WorldState.
+ */
+import type { Actor, Gate, LevelMap } from '../../contracts/sim';
+import type { World } from '../World';
+
+const INF = 65535;
+/** weiteste Suche in Zellen */
+const REACH = 90;
+/** Freiraumklassen (klein, mittel, groß): so viel Platz braucht die Zellmitte. Die letzte ist der Notbehelf für schiefe Engstellen zwischen Hindernissen. */
+const CLASSES = [0.45, 0.72, 1.3, 0.25];
+const TIGHT = 3;
+const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
+const FIELD_LIMIT = 28, REBUILD_TICKS = 14, REBUILDS_PER_TICK = 3;
+
+interface Field { key: number; cls: number; goal: number; gx: number; gz: number; built: number; used: number; version: number; cost: Uint16Array }
+
+export const sizeClass = (radius: number) => (radius <= 0.52 ? 0 : radius <= 0.85 ? 1 : 2);
+
+export class Nav {
+  readonly w: number; readonly h: number;
+  private base: Float32Array; private clear: Float32Array;
+  private sig = ''; private version = 0;
+  private fields: Field[] = []; private buckets: number[][] = Array.from({ length: 16 }, () => []);
+  private tick = -1; private built = 0;
+  /** Zähler für Tests und Leistungsmessung */ rebuilds = 0;
+
+  constructor(private map: LevelMap) {
+    this.w = map.w; this.h = map.h;
+    this.base = new Float32Array(this.w * this.h); this.clear = new Float32Array(this.w * this.h);
+    this.computeBase();
+  }
+
+  // ------------------------------------------------------------ Freiraum
+  private computeBase() {
+    const { w, h, base, map } = this;
+    for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+      const i = z * w + x;
+      if (map.solid[i] === 1) { base[i] = -1; continue; }
+      let best = 2;
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx, nz = z + dz;
+        if (nx >= 0 && nz >= 0 && nx < w && nz < h && map.solid[nz * w + nx] !== 1) continue;
+        const ex = Math.max(0, Math.abs(dx) - 0.5), ez = Math.max(0, Math.abs(dz) - 0.5), d = Math.hypot(ex, ez);
+        if (d < best) best = d;
+      }
+      base[i] = best;
+    }
+    for (const p of map.props) if (p.collide > 0) this.carve(base, p.x, p.z, p.collide + 2, (x, z) => Math.hypot(x - p.x, z - p.z) - p.collide);
+  }
+  private carve(out: Float32Array, x: number, z: number, r: number, d: (x: number, z: number) => number) {
+    const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(this.w - 1, Math.floor(x + r)), z0 = Math.max(0, Math.floor(z - r)), z1 = Math.min(this.h - 1, Math.floor(z + r));
+    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) { const i = cz * this.w + cx; out[i] = Math.min(out[i]!, d(cx + 0.5, cz + 0.5)); }
+  }
+  /** Tore und aufbrechbare Wände ändern sich zur Laufzeit; dann gelten alle Felder als veraltet. */
+  sync(w: World) {
+    if (this.tick === w.state.tick) return;
+    this.tick = w.state.tick; this.built = 0;
+    let sig = ''; for (const g of w.state.gates) sig += g.closed ? '1' : '0';
+    let walls = ''; for (const i of w.state.interactables) if (i.kind === 'secret_wall' || i.kind === 'sealed_gate') walls += i.state;
+    if (this.version && sig + '|' + walls === this.sig) return;
+    if (this.version && walls !== this.sig.split('|')[1]) this.computeBase();
+    this.sig = sig + '|' + walls; this.version++;
+    this.clear.set(this.base); for (const g of w.state.gates) if (g.closed) this.addGate(g);
+  }
+  private addGate(g: Gate) {
+    const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), half = g.len / 2;
+    this.carve(this.clear, g.x, g.z, half + 2.3, (x, z) => { const al = Math.max(-half, Math.min(half, (x - g.x) * ux + (z - g.z) * uz)); return Math.hypot(x - g.x - ux * al, z - g.z - uz * al) - 0.3; });
+  }
+  /** freier Radius um die Zellmitte an dieser Stelle, negativ = blockiert */
+  clearance(x: number, z: number): number {
+    const cx = Math.floor(x), cz = Math.floor(z); return cx < 0 || cz < 0 || cx >= this.w || cz >= this.h ? -1 : this.clear[cz * this.w + cx]!;
+  }
+  fits(x: number, z: number, radius: number) { return this.clearance(x, z) >= CLASSES[sizeClass(radius)]!; }
+  /** Ist die gerade Strecke für diesen Radius begehbar? */
+  walkable(ax: number, az: number, bx: number, bz: number, radius: number): boolean {
+    const need = CLASSES[sizeClass(radius)]!, d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.45));
+    for (let i = 1; i <= n; i++) { const t = i / n; if (this.clearance(ax + (bx - ax) * t, az + (bz - az) * t) < need) return false; }
+    return true;
+  }
+
+  // ------------------------------------------------------------ Flussfelder
+  /** Feld zum Ziel. `key` > 0 bezeichnet ein bewegtes Ziel (Akteur-ID); leicht veraltete Felder werden weiterverwendet. */
+  private field(x: number, z: number, cls: number, key: number): Field | null {
+    const gx = Math.floor(x), gz = Math.floor(z); if (gx < 0 || gz < 0 || gx >= this.w || gz >= this.h) return null;
+    const goal = gz * this.w + gx, k = key || -goal - 1;
+    let f = this.fields.find((e) => e.key === k && e.cls === cls);
+    if (f && f.version === this.version && (f.goal === goal || (this.tick - f.built < REBUILD_TICKS && Math.abs(f.gx - gx) + Math.abs(f.gz - gz) < 5))) { f.used = this.tick; return f; }
+    if (this.built >= REBUILDS_PER_TICK) return f && f.version === this.version ? f : null;
+    if (!f) {
+      if (this.fields.length >= FIELD_LIMIT) { f = this.fields.reduce((a, b) => (b.used < a.used ? b : a)); f.key = k; f.cls = cls; }
+      else this.fields.push((f = { key: k, cls, goal, gx, gz, built: 0, used: 0, version: 0, cost: new Uint16Array(this.w * this.h) }));
+    }
+    f.goal = goal; f.gx = gx; f.gz = gz; f.built = f.used = this.tick; f.version = this.version; this.built++; this.rebuilds++;
+    this.flood(f); return f;
+  }
+  private flood(f: Field) {
+    const { w, h, clear, buckets } = this, need = CLASSES[f.cls]!, cost = f.cost, max = REACH * 10; cost.fill(INF); for (const b of buckets) b.length = 0;
+    // Zielumgebung großzügig: Ein Held an der Wand bleibt auch für große Gegner erreichbar.
+    const open = (i: number) => clear[i]! >= need || (clear[i]! >= 0.2 && Math.abs((i % w) - f.gx) <= 2 && Math.abs(Math.floor(i / w) - f.gz) <= 2);
+    cost[f.goal] = 0; buckets[0]!.push(f.goal); let left = 1;
+    for (let c = 0; left > 0 && c < max; c++) {
+      const b = buckets[c & 15]!;
+      for (let n = 0; n < b.length; n++) {
+        const i = b[n]!; left--; if (cost[i] !== c) continue; const x = i % w, z = (i / w) | 0;
+        for (let d = 0; d < 8; d++) {
+          const nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+          const j = nz * w + nx; if (!open(j)) continue; if (d > 3 && !(open(z * w + nx) && open(nz * w + x))) continue;
+          const nc = c + (d > 3 ? 14 : 10); if (nc < cost[j]!) { cost[j] = nc; buckets[nc & 15]!.push(j); left++; }
+        }
+      }
+      b.length = 0;
+    }
+  }
+  /** Weglänge in Metern oder Infinity */
+  pathLength(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): number {
+    const r = this.route(ax, az, bx, bz, radius, key); return r ? r.f.cost[r.i]! / 10 : Infinity;
+  }
+  /** Feld und Startzelle; kleine Akteure dürfen sich notfalls durch Engstellen zwängen. */
+  private route(ax: number, az: number, bx: number, bz: number, radius: number, key: number): { f: Field; i: number } | null {
+    const cls = sizeClass(radius);
+    for (const c of cls === 0 ? [0, TIGHT] : [cls]) { const f = this.field(bx, bz, c, key); if (!f) return null; const i = this.start(f, ax, az); if (i >= 0) return { f, i }; }
+    return null;
+  }
+  /** beste Startzelle: eigene Zelle oder die günstigste in der Nähe */
+  private start(f: Field, x: number, z: number): number {
+    const cx = Math.floor(x), cz = Math.floor(z), own = cz * this.w + cx; if (cx >= 0 && cz >= 0 && cx < this.w && cz < this.h && f.cost[own]! < INF) return own;
+    let best = -1, bc = Infinity;
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+      const nx = cx + dx, nz = cz + dz; if (nx < 0 || nz < 0 || nx >= this.w || nz >= this.h) continue;
+      const j = nz * this.w + nx, c = f.cost[j]!; if (c === INF || this.map.solid[j] === 1) continue; const v = c + Math.hypot(dx, dz) * 20; if (v < bc) { bc = v; best = j; }
+    }
+    return best;
+  }
+  /** Nächster Wegpunkt Richtung Ziel; `null` = nicht erreichbar. Kürzt den Weg ab, solange die Gerade frei ist. */
+  waypoint(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): { x: number; z: number } | null {
+    if (this.walkable(ax, az, bx, bz, radius)) return { x: bx, z: bz };
+    const r = this.route(ax, az, bx, bz, radius, key); if (!r) return null; const f = r.f; let i = r.i;
+    const { w, h } = this, cost = f.cost; let x = i % w, z = (i / w) | 0, out = { x: x + 0.5, z: z + 0.5 }, moved = false;
+    for (let s = 0; s < 9 && cost[i]! > 0; s++) {
+      let bi = -1, bc = cost[i]!;
+      for (let d = 0; d < 8; d++) {
+        const nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (cost[j]! >= bc) continue;
+        if (d > 3 && (cost[z * w + nx] === INF || cost[nz * w + x] === INF)) continue; bc = cost[j]!; bi = j;
+      }
+      if (bi < 0) break; i = bi; x = i % w; z = (i / w) | 0;
+      if (moved && !this.walkable(ax, az, x + 0.5, z + 0.5, radius)) break;
+      out = { x: x + 0.5, z: z + 0.5 }; moved = true;
+    }
+    return out;
+  }
+}
+
+const navs = new WeakMap<World, Nav>();
+export function navOf(w: World): Nav { let n = navs.get(w); if (!n) navs.set(w, (n = new Nav(w.map))); n.sync(w); return n; }
+
+/**
+ * Bewegungsrichtung zu einem Punkt (Radiant) oder null, wenn unerreichbar. Wegpunkte gelten einige Ticks;
+ * kommt der Akteur nicht vom Fleck, weicht er kurz seitlich aus.
+ */
+export function heading(w: World, a: Actor, tx: number, tz: number, key = 0): number | null {
+  const m = a.mem, now = w.state.tick, n = navOf(w);
+  if (m.navUntil === undefined || now >= m.navUntil || Math.hypot(tx - m.navTx, tz - m.navTz) > 1.2 || Math.hypot(m.navX - a.x, m.navZ - a.z) < 0.35) {
+    const p = n.waypoint(a.x, a.z, tx, tz, a.radius, key);
+    m.navOk = !!p; if (p) { m.navX = p.x; m.navZ = p.z; } m.navTx = tx; m.navTz = tz; m.navUntil = now + 7 + (a.id % 4);
+  } else if (m.navOk && m.navX === m.navTx && m.navZ === m.navTz) { m.navX = m.navTx = tx; m.navZ = m.navTz = tz; }
+  // Festhängen erkennen: alle halbe Sekunde Fortschritt messen
+  if (m.stuckAt === undefined || now - m.stuckAt > 45) { m.stuckAt = now; m.stuckX = a.x; m.stuckZ = a.z; }
+  else if (now - m.stuckAt >= 30) {
+    const moved = Math.hypot(a.x - m.stuckX, a.z - m.stuckZ); if (moved < 0.25 && Math.hypot(tx - a.x, tz - a.z) > a.radius + 0.8 && !a.action) { m.freeUntil = now + 24; m.freeSide = w.rng.chance(0.5) ? 1.4 : -1.4; }
+    m.stuckAt = now; m.stuckX = a.x; m.stuckZ = a.z;
+  }
+  if (!m.navOk) return null;
+  const dir = Math.atan2(m.navX - a.x, m.navZ - a.z); return m.freeUntil > now ? dir + m.freeSide : dir;
+}
+/** Setzt die Bewegungsabsicht zu einem Punkt. Liefert false, wenn kein Weg existiert. */
+export function walkTo(w: World, a: Actor, x: number, z: number, speed = 1, key = 0): boolean {
+  const h = heading(w, a, x, z, key); if (h === null) return false;
+  a.intent.mx = Math.sin(h); a.intent.mz = Math.cos(h); a.intent.speed = speed; return true;
+}

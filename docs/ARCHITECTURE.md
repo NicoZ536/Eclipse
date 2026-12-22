@@ -28,3 +28,11 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - **`actor.mem`, `zone.mem`, `projectile.mem`** sind privat und werden nicht synchronisiert. Was der Client sehen muss, gehört in Vertragsfelder oder ein `SimEvent`.
 - **Fortschritt im Koop:** Charakter, Ausrüstung, Beute, Ressourcen und Geschichte gehören jedem Spieler selbst. Karte, Schwierigkeitsgrad und sichtbare Heimatbasis stellt der Host. Beute ist je Spieler getrennt.
 - **3D-Modelle sind prozedural** (kein Lizenzrisiko, wenige Kilobyte Download).
+
+## Bildstil: handkolorierter Kupferstich (Vorgabe des Auftraggebers)
+3D, aber wie gezeichnet. Tonwerte entstehen aus Tuschelinien, nicht aus Verläufen.
+- Alle Oberflächen nutzen `src/render/style/engraving.ts` (`engravedMaterial`, `engrave`, `outlineMaterial`, `addOutlineNormals`). Linien hängen am Objekt bzw. an der Welt und sind in der Dichte stabilisiert.
+- Albedo hell und entsättigt anlegen (Pergament, Knochen, verwaschene Tinte, Moosgrau); die Dunkelheit liefert die Schraffur. Zu dunkle Grundfarben verschlucken die Linien.
+- Kräftige Farbe nur als Bedeutungsträger: Mondblau, Eclipse-Violett, Glut-Gold, Warnrot, Seltenheiten. Magie und Feuer leuchten emissiv und unschraffiert.
+- Boden ruhiger (`hatch` ≈ 0.4–0.6), Figuren voll schraffiert mit Umriss: Lesbarkeit im Kampf geht vor.
+- UI im selben Geist: gestochene Rahmen, Strichicons, alte Landkarte.
