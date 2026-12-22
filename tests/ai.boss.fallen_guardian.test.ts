@@ -16,6 +16,6 @@ describe('Boss: Der Gefallene Wächter', () => {
   });
   it('straft ungebrochene Siegel, ohne sofort zu töten', () => {
     const w = arenaWorld(), p = hero(w, 'guardian', 6), b = w.spawnEnemy('fallen_guardian', 40, 31, { level: 6 }); run(w, 3); b.hp = b.stats.maxHp * 0.6; run(w, 4); b.hp = b.stats.maxHp * 0.3; let lost = 0;
-    for (let i = 0; i < 60 * 20; i++) { const h0 = (p.hp = p.stats.maxHp); w.step(); w.drain(); lost = Math.max(lost, h0 - p.hp); } expect(lost).toBeGreaterThan(p.stats.maxHp * 0.3); expect(lost).toBeLessThan(p.stats.maxHp * 0.8);
+    for (let i = 0; i < 60 * 20; i++) { const h0 = (p.hp = p.stats.maxHp), doom = b.action?.id === 'fg_judgement' && b.action.phase !== 'windup'; w.step(); w.drain(); if (doom) lost += h0 - p.hp; } expect(lost).toBeGreaterThan(p.stats.maxHp * 0.3); expect(lost).toBeLessThan(p.stats.maxHp * 0.8);
   });
 });

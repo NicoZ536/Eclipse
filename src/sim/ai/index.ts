@@ -3,7 +3,7 @@ import type { World } from '../World';
 import { Brains, Companions, EliteMods, Enemies, Summons } from '../registry';
 import { attachPassives } from './passives';
 import { navOf } from './nav';
-import './enemies';
+import { AFTERMATH } from './enemies';
 import './companions';
 import './summons';
 import './bosses';
@@ -30,6 +30,6 @@ export function runAI(w: World, dt: number) {
 /** Einmalig nach dem Tod: Elite-Nachwirkungen, herrenlose Helfer vergehen. */
 function bury(w: World, a: Actor) {
   if (a.boss) endBoss(w, a);
-  a.mem.buried = true; for (const id of a.elite) EliteMods.find(id)?.onDeath?.(w, a);
+  a.mem.buried = true; if (!a.ownerId || w.actor(a.ownerId)?.dead === false) AFTERMATH[a.defId]?.(w, a); for (const id of a.elite) EliteMods.find(id)?.onDeath?.(w, a);
   for (const b of w.state.actors) if (b.ownerId === a.id && !b.dead && b.team === a.team) { b.dead = true; b.deadT = 0; b.action = null; w.emit({ type: 'fx', fx: 'summon_fade', x: b.x, z: b.z, r: 1, element: 'shadow' }); }
 }

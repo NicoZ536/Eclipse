@@ -13,8 +13,9 @@ export function drive(w: World, p: Actor, o: { abilities?: boolean; ult?: boolea
   if (!t || p.downed || p.dead) { input(w, p.id, {}); return; }
   const su = p.setup!, wp = Classes.get(su.classId).weapons.find((x) => x.type === su.weapon)!, reach = Abilities.get(wp.light).range, d = Math.hypot(t.x - p.x, t.z - p.z), want = Math.min(reach * 0.8, 7) + t.radius;
   const dir = Math.atan2(t.x - p.x, t.z - p.z), mv = d > want + 0.3 ? 1 : d < want * 0.5 && reach > 5 ? -0.8 : 0;
-  let b = 0; const busy = p.action && p.action.phase !== 'recover', even = w.state.tick % 2 === 0;
-  if (!busy && even) {
+  let b = 0;
+  // Jeden zweiten Tick drücken: Die Simulation wertet Flanken, der Eingabepuffer wartet das Ende der laufenden Aktion ab.
+  if (w.state.tick % 2 === 0 && !p.mem.buf?.length || (w.state.tick % 2 === 0 && p.mem.buf === 'light')) {
     if (o.ult !== false && canCast(w, p, Abilities.get(su.ultimate)) === 'ok' && d < 6) b = BTN.ult;
     else if (o.abilities !== false) { const i = su.abilities.findIndex((id) => { const a = Abilities.get(id); return canCast(w, p, a) === 'ok' && d <= Math.max(a.range, 2.5) + t.radius; }); if (i >= 0) b = SLOT[i]!; }
     if (!b && p.stamina > 70 && d < reach) b = BTN.heavy;

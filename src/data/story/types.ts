@@ -1,0 +1,39 @@
+/** Datenform für Gespräche, Visionen und das Ende. Die Ausführung liegt in `sim/world/talk.ts`. */
+
+/** Antwort: Beschriftung, nächster Schritt (fehlt = Ende, 'close' = folgenlos gehen), gemerktes Flag */
+export type TalkOption = [label: string, to?: string, mark?: string];
+export interface TalkStep {
+  /** Sprecher, falls abweichend von der Figur; '' = Erzählstimme */ who?: string;
+  text: string;
+  /** Ersatztexte, sobald ein Flag gesetzt ist (erstes passendes gilt) */ alt?: [flag: string, text: string][];
+  options: TalkOption[];
+}
+export interface TalkGate {
+  /** Flags, die alle gesetzt sein müssen */ needs?: string[];
+  /** entfällt, sobald dieses Flag gesetzt ist */ until?: string;
+  /** Flag, das schon vor dem Betreten dieser Welt gesetzt war (erst beim nächsten Besuch) */ later?: string;
+}
+export interface TalkDef extends TalkGate {
+  /** zugleich das Flag, das nach dem Lesen gesetzt wird */ id: string;
+  title?: string;
+  start: string; steps: Record<string, TalkStep>;
+}
+export interface TalkLine extends TalkGate { text: string }
+export interface NpcDef {
+  id: string; name: string; role: string;
+  talks: TalkDef[]; /** kurze Alltagszeilen, wenn nichts Neues ansteht */ idle: TalkLine[];
+  /** Beschriftung zum Verlassen der Alltagszeile */ bye: string;
+}
+
+export const BOSS_FLAG = {
+  stag: 'boss_hollow_stag', guardian: 'boss_fallen_guardian', oracle: 'boss_drowned_oracle', tyrant: 'boss_ash_tyrant', heart: 'boss_eclipse_heart',
+} as const;
+
+/** Der erste Schritt ist der Einstieg. */
+export function talk(id: string, gate: TalkGate & { title?: string }, steps: Record<string, TalkStep>): TalkDef {
+  return { id, ...gate, start: Object.keys(steps)[0]!, steps };
+}
+/** Ein Schritt gilt als Kern, sobald das Gespräch dort enden darf: Wer ihn gesehen hat, hat das Gespräch gelesen. */
+export const isCore = (s: TalkStep) => s.options.some((o) => o[1] === undefined);
+export const gateOpen = (g: TalkGate, flags: Set<string>, before: Set<string>) =>
+  (g.needs ?? []).every((f) => flags.has(f)) && !(g.until && flags.has(g.until)) && !(g.later && !before.has(g.later));

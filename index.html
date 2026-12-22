@@ -3,17 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#07080f" />
-  <meta name="description" content="Isometrisches Dark-Fantasy-Action-RPG für zwei Wanderer – solo mit KI-Begleiter oder im Online-Koop." />
   <title>ROGUE DUO – ECLIPSE</title>
+  <meta name="description" content="Isometrisches Dark-Fantasy-Action-RPG für zwei Wanderer – solo mit KI-Begleiter oder im Online-Koop." />
+  <meta name="theme-color" content="#07080f" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Eclipse" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-180.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <style>
-    html,body{margin:0;height:100%;background:#07080f;color:#d9dcef;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    @font-face{font-family:Folio;font-weight:400 700;font-display:swap;src:url(/src/ui/fonts/im-fell-dw-pica-latin-400-normal.woff2) format('woff2')}
+    html,body{margin:0;height:100%;background:#07080f;color:#f1e6cf;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
     #game{position:fixed;inset:0;width:100%;height:100%;display:block}#ui{position:fixed;inset:0;pointer-events:none}
-    #boot{position:fixed;inset:0;display:grid;place-items:center;font:500 16px/1.5 Georgia,serif;letter-spacing:.12em;background:#07080f;padding:24px;text-align:center}
+    #boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;background:#07080f;padding:24px;box-sizing:border-box;text-align:center;font:400 clamp(17px,2.6vmin,24px)/1.4 Folio,Georgia,serif;color:#bdb5a3}
+    #boot svg{width:min(62vmin,30em);display:block;overflow:visible;animation:boot-glow 2.4s ease-in-out infinite alternate}
+    #boot b{font-weight:400;font-size:2.9em;line-height:.9;color:#f1e6cf;margin-top:.12em}
+    @keyframes boot-glow{from{opacity:.55}}
+    @media(prefers-reduced-motion:reduce){#boot svg{animation:none}}
   </style>
 </head>
-<body><canvas id="game"></canvas><div id="ui"></div><div id="boot">Die Finsternis lichtet sich …</div><script type="module" src="/src/main.ts"></script></body>
+<body>
+  <canvas id="game"></canvas><div id="ui"></div>
+  <div id="boot" role="status"><svg viewBox="-250 -190 500 380" aria-hidden="true"><path d="M-48.8 -78Q-24.4 -69 -5.9 -69M-66.1 -64Q-33 -55 -7.9 -55M-77.2 -50Q-38.6 -41 -9.3 -41M-84.7 -36Q-42.3 -27 -10.2 -27M-89.3 -22Q-44.7 -13 -10.7 -13M-91.7 -8Q-45.8 1 -11 1M-91.8 6Q-45.9 15 -11 15M-89.8 20Q-44.9 29 -10.8 29M-85.5 34Q-42.7 43 -10.3 43M-78.5 48Q-39.2 57 -9.4 57M-68 62Q-34 71 -8.2 71M-51.8 76Q-25.9 85 -6.2 85" fill="none" stroke="#eee2c8" stroke-opacity=".42" stroke-width="2.4"/><path fill="#eee2c8" d="M116 2L195.6 0L116 -2ZM115.4 12.1L196.3 17.2L115.7 8.1ZM113.9 22.1L206.1 36.3L114.6 18.2ZM111.5 32L179.6 48.1L112.6 28.1ZM108.3 41.6L214.4 78L109.7 37.8ZM104.3 50.8L181.2 84.5L106 47.2ZM99.5 59.7L184.5 106.5L101.5 56.3ZM93.9 68.2L161 112.7L96.2 64.9ZM87.6 76.1L160.1 134.3L90.1 73ZM80.6 83.4L127.2 127.2L83.4 80.6ZM73 90.1L129 153.8L76.1 87.6ZM64.9 96.2L98.8 141.2L68.2 93.9ZM56.3 101.5L92.4 160.1L59.7 99.5ZM47.2 106L72.2 154.9L50.8 104.3ZM37.8 109.7L62.1 170.7L41.6 108.3ZM28.1 112.6L41.7 155.6L32 111.5ZM18.2 114.6L27.6 156.4L22.1 113.9ZM8.1 115.7L12.4 141.3L12.1 115.4ZM-2 116L0 163.2L2 116ZM-12.1 115.4L-12.6 144L-8.1 115.7ZM-22.1 113.9L-25.8 146.3L-18.2 114.6ZM-32 111.5L-37.2 138.8L-28.1 112.6ZM-41.6 108.3L-56.5 155.2L-37.8 109.7ZM-50.8 104.3L-58.5 125.4L-47.2 106ZM-59.7 99.5L-85.4 147.9L-56.3 101.5ZM-68.2 93.9L-78.3 111.9L-64.9 96.2ZM-76.1 87.6L-106.5 126.9L-73 90.1ZM-83.4 80.6L-99.9 99.9L-80.6 83.4ZM-90.1 73L-128.5 107.9L-87.6 76.1ZM-96.2 64.9L-132 92.5L-93.9 68.2ZM-101.5 56.3L-134.1 77.4L-99.5 59.7ZM-106 47.2L-134.4 62.7L-104.3 50.8ZM-109.7 37.8L-163.1 59.4L-108.3 41.6ZM-112.6 28.1L-161.4 43.2L-111.5 32ZM-114.6 18.2L-182.3 32.2L-113.9 22.1ZM-115.7 8.1L-163.1 14.3L-115.4 12.1ZM-116 -2L-182.3 0L-116 2ZM-115.4 -12.1L-177.9 -15.6L-115.7 -8.1ZM-113.9 -22.1L-192.8 -34L-114.6 -18.2ZM-111.5 -32L-189 -50.7L-112.6 -28.1ZM-108.3 -41.6L-201.2 -73.2L-109.7 -37.8ZM-104.3 -50.8L-180.9 -84.4L-106 -47.2ZM-99.5 -59.7L-186.1 -107.4L-101.5 -56.3ZM-93.9 -68.2L-146.9 -102.9L-96.2 -64.9ZM-87.6 -76.1L-153.3 -128.6L-90.1 -73ZM-80.6 -83.4L-116.4 -116.4L-83.4 -80.6ZM-73 -90.1L-119.6 -142.5L-76.1 -87.6ZM-64.9 -96.2L-90.6 -129.4L-68.2 -93.9ZM-56.3 -101.5L-97.5 -168.8L-59.7 -99.5ZM-47.2 -106L-72.8 -156.1L-50.8 -104.3ZM-37.8 -109.7L-60.7 -166.9L-41.6 -108.3ZM-28.1 -112.6L-41.7 -155.5L-32 -111.5ZM-18.2 -114.6L-27.8 -157.4L-22.1 -113.9ZM-8.1 -115.7L-13.1 -150L-12.1 -115.4ZM2 -116L0 -150.3L-2 -116ZM12.1 -115.4L12.8 -146.5L8.1 -115.7ZM22.1 -113.9L26.1 -147.9L18.2 -114.6ZM32 -111.5L40.6 -151.6L28.1 -112.6ZM41.6 -108.3L52.7 -144.8L37.8 -109.7ZM50.8 -104.3L64.4 -138.2L47.2 -106ZM59.7 -99.5L77.4 -134.1L56.3 -101.5ZM68.2 -93.9L76.9 -109.8L64.9 -96.2ZM76.1 -87.6L103.4 -123.2L73 -90.1ZM83.4 -80.6L102.8 -102.8L80.6 -83.4ZM90.1 -73L115.5 -96.9L87.6 -76.1ZM96.2 -64.9L114.1 -79.9L93.9 -68.2ZM101.5 -56.3L147.1 -85L99.5 -59.7ZM106 -47.2L128.7 -60L104.3 -50.8ZM109.7 -37.8L153.3 -55.8L108.3 -41.6ZM112.6 -28.1L154.3 -41.3L111.5 -32ZM114.6 -18.2L182.3 -32.1L113.9 -22.1ZM115.7 -8.1L171.8 -15L115.4 -12.1Z"/><path fill="#fff1d2" fill-rule="evenodd" d="M0-107A107 107 0 1 1 0 107 107 107 0 1 1 0-107ZM-5-95A97 97 0 1 0-5 99 97 97 0 1 0-5-95Z"/><path fill="#ffb45e" d="M0-52C4-9 9-4 52 0 9 4 4 9 0 52-4 9-9 4-52 0-9-4-4-9 0-52Z" transform="translate(71 -71) rotate(12)"/><circle cx="71" cy="-71" r="9" fill="#fff8e8"/></svg><b>Eclipse</b><span>Die Finsternis lichtet sich …</span></div>
+  <noscript><style>#boot{display:none!important}.no-script{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:400 20px/1.5 Folio,Georgia,serif}</style><p class="no-script">Diese Welt lebt in JavaScript. Schalte es in deinem Browser ein und lade die Seite neu.</p></noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
 </html>

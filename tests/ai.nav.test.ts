@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import './helpers';
 import { arenaWorld, hero } from './ai.bot';
-import { run, world } from './helpers';
+import { cpuMs, run, world } from './helpers';
 import { navOf } from '../src/sim/ai/nav';
 import { dist } from '../src/core/math';
 import type { World } from '../src/sim/World';
@@ -20,6 +20,8 @@ describe('KI: Wegfindung', () => {
     const { w } = setup(33, 37); w.state.gates.push({ id: 999, x: 40.5, z: 35, rot: Math.PI / 2, len: 5, closed: true, look: 'portcullis' }); w.step(); expect(navOf(w).pathLength(34, 35, 46, 35, 0.45)).toBe(Infinity);
     w.state.gates[0]!.closed = false; w.step(); expect(navOf(w).pathLength(34, 35, 46, 35, 0.45)).toBeLessThan(16);
   });
+  it('lässt mittlere Gegner durch zwei Meter breite Türen, nicht durch ein Meter breite', () => { const n = navOf(setup(34, 36).w), m = navOf(setup(34, 35).w); expect(n.pathLength(32, 30, 46, 35, 0.6)).toBeLessThan(30); expect(m.pathLength(32, 30, 46, 35, 0.6)).toBe(Infinity); });
+  it('sucht den Umweg, statt gegen eine nahe Wand zu drücken', () => { const { w } = setup(45, 49), p = navOf(w).waypoint(39.3, 35.5, 44, 35.5, 0.45)!; expect(p.x).toBeLessThan(40); expect(p.z).toBeGreaterThan(36); });
   it('teilt Flussfelder: viele Gegner lösen wenige Berechnungen aus', () => {
     const { w, p } = setup(45, 49); for (let i = 0; i < 30; i++) w.spawnEnemy('lost', 30 + (i % 6), 28 + Math.floor(i / 6)).mem.alert = true;
     for (let i = 0; i < 180; i++) { p.hp = p.stats.maxHp; w.step(); w.drain(); } expect(navOf(w).rebuilds).toBeLessThan(60);
@@ -38,6 +40,6 @@ describe('KI: Wegfindung', () => {
   });
   it('bleibt mit 40 Akteuren unter 3 ms je Tick', () => {
     const w = arenaWorld({ r: 20 }), p = hero(w, 'guardian', 1); for (let i = 0; i < 38; i++) w.spawnEnemy((['lost', 'shadow_hunter', 'mist_witch', 'ruin_archer', 'cursed_knight'] as const)[i % 5]!, 30 + (i % 8) * 2.4, 26 + Math.floor(i / 8) * 3).mem.alert = true; w.addCompanion(p.id, 'c_arcanist', 1);
-    p.stats.maxHp = p.hp = 1e6; run(w, 1); const t0 = performance.now(); run(w, 5); expect((performance.now() - t0) / 300).toBeLessThan(3);
+    p.stats.maxHp = p.hp = 1e6; run(w, 1); const c0 = process.cpuUsage(); run(w, 5); const c = process.cpuUsage(c0); expect((c.user + c.system) / 1000 / 300).toBeLessThan(3);
   });
 });
