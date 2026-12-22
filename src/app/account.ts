@@ -22,6 +22,7 @@ export interface AccountHost {
   /** Einen anderen Stand einsetzen und speichern. `quiet`: Welt und Bildschirm bleiben, wie sie sind (nach einer Abrechnung im Raum) */ useProfile(p: ProfileSave, quiet?: boolean): void;
   /** keine Welt und kein Raum offen: Der Stand darf gewechselt werden */ readonly idle: boolean;
   /** offene Änderungen aufs Gerät schreiben */ flush(): Promise<boolean>;
+  /** Eine offene Welt abrechnen und verlassen, wie der Weg zum Titel */ leave?(): void;
   changed(): void; toast(text: string, tone: 'info' | 'good' | 'bad'): void;
 }
 export interface AccountDeps {
@@ -33,10 +34,11 @@ export interface AccountDeps {
  * Merkzettel neben der Hülle. `base`/`sum`: Fassung und Inhalt, die der Server zuletzt bestätigt hat. `local`: Inhalt, der dazu auf dem Gerät liegt.
  * Passt `local` nicht zum gefundenen Stand (anderes Fenster, abgebrochenes Schreiben), gilt die Herkunft als unbekannt und nichts wird überschrieben.
  */
-interface Note { base: number; sum: string; local: string; at: number; /** Gaststand wurde schon angeboten */ asked?: boolean }
+interface Note { base: number; sum: string; local: string; at: number; /** Gaststand wurde schon angeboten */ asked?: boolean; /** Inhalte, die seit `base` unterwegs waren: Ging nur die Antwort verloren, erkennt das Gerät daran den eigenen Stand auf dem Server */ sent?: string[] }
 interface Snap { text: string; sum: string; full: string }
 const NOTE = 'rogue-duo-eclipse-sync:', WHO = 'rogue-duo-eclipse-konto', BYE = 'rogue-duo-eclipse-abmelden', MOVE = 'rogue-duo-eclipse-umzug';
 type Fail = Extract<AccountResult, { ok: false }>;
+/** So viele unbestätigte Übertragungen merkt sich ein Gerät; bei einem Versuch je halbe Minute über anderthalb Stunden */ const SENT_MAX = 200;
 const failed = (e: unknown): Fail => (e instanceof ApiFault ? { ok: false, code: e.code, message: e.message, ...(e.retryAfter ? { retryAfter: e.retryAfter } : {}) } : (console.error('Konto', e), { ok: false, code: 'internal', message: 'Das ist fehlgeschlagen. Versuch es noch einmal.' }));
 const CONFLICT: Fail = { ok: false, code: 'save_conflict', message: 'Auf zwei Geräten wurde weitergespielt. Entscheide zuerst, welcher Stand gilt.' };
 
@@ -76,7 +78,7 @@ export class Account implements AccountApi {
   }
   /** Hier weiterspielen: ab der Fassung, die das andere Fenster zuletzt übertrug. Sie bleibt als Fassung im Konto. */
   private takeOver() {
-    this.store_.takeOver(); if (!this.stale) return; this.stale = false; const n = this.readJson<Note>(NOTE + this.owner); if (n && Number.isSafeInteger(n.base)) { this.note.base = n.base; this.note.sum = String(n.sum); } this.replaced = true;
+    this.store_.takeOver(); if (!this.stale) return; this.stale = false; const n = this.readJson<Note>(NOTE + this.owner); if (n && Number.isSafeInteger(n.base)) { this.note.base = n.base; this.note.sum = String(n.sum); this.note.sent = sentOf(n); } this.replaced = true;
   }
   /** Gibt es etwas, das der Server noch nicht hat? */
   private open(s: Snap | null) { return !!s && (s.sum !== this.note.sum || (s.full !== this.sentFull && !!this.sentFull)) && !(this.note.base === 0 && !this.hasHeroes); }
@@ -113,7 +115,7 @@ export class Account implements AccountApi {
   /** Anmeldung gilt: Ablage des Kontos einsetzen und abgleichen. */
   private async enter(a: AccountInfo): Promise<void> {
     await this.exclusive(async () => {
-      const h = this.host!, same = this.owner === a.id; if (!same) { await h.flush(); if (!this.owner) this.guest = structuredClone(h.profile); }
+      const h = this.host!, same = this.owner === a.id; if (!same) { await h.flush(); if (!this.owner) this.guest = structuredClone(h.profile); else if (this.s.name && nameKey(this.s.name) === nameKey(a.name)) await this.orphaned(this.owner); }
       if (!same) {
         this.halt(); const settings = h.profile.settings; this.owner = a.id; this.store_ = this.d.stores(a.id); const p = await this.store_.load(); this.trust(); if (this.store_.report.source === 'new') p.settings = structuredClone(settings); this.latest = null; this.sentFull = ''; this.urgent = null; h.useProfile(p); await h.flush();
         if (this.store_.report.message) h.toast(this.store_.report.message, 'info');
@@ -123,15 +125,20 @@ export class Account implements AccountApi {
     });
     if (!this.s.choice) this.offerMoved(); if (!this.s.choice && !this.note.asked) this.offerLocal();
   }
+  /** Derselbe Name, ein anderes Konto: Das vorige wurde an einem anderen Gerät gelöscht. Sein Stand kommt an kein Konto mehr heran und wird, wie beim Löschen hier, zum Gaststand. */
+  private async orphaned(id: string): Promise<void> {
+    const p = structuredClone(this.host!.profile), g = this.d.stores(null); if (!p.characters.length) return; this.guest = p;
+    try { await g.save(g.importText(g.exportText(p), await g.load())); this.write(NOTE + id, null); await this.d.forget(id); } catch (e) { console.error('Konto', e); } // bleibt dann am bisherigen Ort liegen
+  }
   /** Merkzettel lesen und entscheiden, ob er zum gefundenen Stand gehört. */
   private trust() {
     const n = this.readJson<Note>(NOTE + this.owner), r = this.store_.report; this.trusted = !!n && Number.isSafeInteger(n.base) && r.source === 'main' && n.local === r.sum;
-    this.note = { base: 0, sum: '', local: r.sum ?? '', at: Number(n?.at) || 0, asked: !!n?.asked }; if (this.trusted) { this.note.base = n!.base; this.note.sum = String(n!.sum); } this.s.syncedAt = this.note.at; this.settled = false;
+    this.note = { base: 0, sum: '', local: r.sum ?? '', at: Number(n?.at) || 0, asked: !!n?.asked }; if (this.trusted) { this.note.base = n!.base; this.note.sum = String(n!.sum); this.note.sent = sentOf(n!); } this.s.syncedAt = this.note.at; this.settled = false;
   }
   /** Start und Rückkehr: Tabelle aus docs/SERVER.md 2.4 */
   private async compare(a: AccountInfo): Promise<void> {
     const h = this.host!, p = h.profile, rev = a.saveRev; this.settled = true;
-    if (rev === 0) { this.note.base = 0; this.note.sum = ''; this.writeNote(); this.latest = snap(p, contentSum(p)); if (p.characters.length) await this.send('client'); else this.set({ sync: 'saved' }); return; }
+    if (rev === 0) { this.note.base = 0; this.note.sum = ''; this.note.sent = undefined; this.trusted = true; this.writeNote(); this.latest = snap(p, contentSum(p)); if (p.characters.length) await this.send('client'); else this.set({ sync: 'saved' }); return; }
     if (this.trusted && rev === this.note.base) { this.latest = snap(p, contentSum(p)); if (this.dirty) await this.send('client'); else { this.sentFull = this.latest.full; this.set({ sync: 'saved' }); } return; }
     await this.meet(a.save);
   }
@@ -139,10 +146,11 @@ export class Account implements AccountApi {
   private async meet(brief: SaveBrief | null, quiet = false): Promise<void> {
     const h = this.host!; let s: { rev: number; text: string }, theirs: ProfileSave; try { s = await this.d.api.load(); theirs = importText(s.text).profile; } catch (e) { if (e instanceof NewerSaveError) { this.set({ sync: 'blocked' }); h.toast('Dein Stand stammt aus einer neueren Fassung. Lade die Seite neu.', 'bad'); return; } throw e; }
     const mine = contentSum(h.profile), sum = contentSum(theirs);
-    if (mine === sum) { this.note = { ...this.note, base: s.rev, sum: mine, at: Date.now() }; this.trusted = true; this.sentFull = ''; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at }); return; }
-    // Der Server trägt noch den Inhalt, auf dem dieser Stand beruht (ein anderes Gerät änderte nur Einstellungen oder Spielzeit): einfach weiterschreiben
-    if (this.trusted && sum === this.note.sum && s.rev > this.note.base) { this.note.base = s.rev; this.writeNote(); this.latest = snap(h.profile, mine); this.set({ sync: 'pending' }); this.plan(true, 0); return; }
-    const untouched = this.trusted && mine === this.note.sum && s.rev > this.note.base; if (untouched || !h.profile.characters.length && (!this.trusted || this.store_.report.source === 'new')) {
+    if (mine === sum) { this.note = { ...this.note, base: s.rev, sum: mine, at: Date.now(), sent: undefined }; this.trusted = true; this.sentFull = ''; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at }); return; }
+    // Der Server trägt noch den Inhalt, auf dem dieser Stand beruht (ein anderes Gerät änderte nur Einstellungen oder Spielzeit), oder einen, den dieses Gerät
+    // selbst schickte, ohne die Antwort zu erhalten (Dienst oder Netz weg, Seite verdeckt und neu geladen): einfach weiterschreiben
+    if (this.trusted && (sum === this.note.sum || this.note.sent?.includes(sum)) && s.rev > this.note.base) { this.note.base = s.rev; this.note.sum = sum; this.writeNote(); this.latest = snap(h.profile, mine); this.set({ sync: 'pending' }); this.plan(true, 0); return; }
+    const untouched = this.trusted && mine === this.note.sum && s.rev > this.note.base; if (untouched || !h.profile.characters.length && (!this.trusted || !this.note.base || this.store_.report.source === 'new')) {
       if (quiet || h.idle) return this.take(s, quiet); // mitten in einer Reise wird die Welt nicht ausgetauscht
       this.settled = false; this.set({ sync: 'pending' }); this.later = async () => { const a = await this.d.api.call('GET account'); await this.exclusive(() => this.compare(a)); }; return;
     }
@@ -152,7 +160,7 @@ export class Account implements AccountApi {
   private async take(s: { rev: number; text: string }, quiet = false): Promise<void> {
     const h = this.host!, fresh = this.store_.report.source === 'new' && !h.profile.characters.length && !this.trusted && !this.guestSettings, settings = h.profile.settings, p = this.store_.importText(s.text, h.profile); if (!fresh) p.settings = structuredClone(settings);
     if (quiet) { const old = h.profile; if (p.characters.some((c) => c.id === old.activeCharacter)) p.activeCharacter = old.activeCharacter; for (const c of p.characters) c.playTime = Math.max(c.playTime, old.characters.find((x) => x.id === c.id)?.playTime ?? 0); } // beides zählt nicht zum Inhalt
-    const sum = contentSum(p); this.note = { ...this.note, base: s.rev, sum, local: sum, at: Date.now() }; this.trusted = true; this.settled = true; this.rival = null; this.latest = null; this.sentFull = ''; h.useProfile(p, quiet); await h.flush(); this.sentFull = (this.latest as Snap | null)?.full ?? ''; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at, choice: this.s.choice?.kind === 'conflict' ? null : this.s.choice });
+    const sum = contentSum(p); this.note = { ...this.note, base: s.rev, sum, local: sum, at: Date.now(), sent: undefined }; this.trusted = true; this.settled = true; this.rival = null; this.latest = null; this.sentFull = ''; h.useProfile(p, quiet); await h.flush(); this.sentFull = (this.latest as Snap | null)?.full ?? ''; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at, choice: this.s.choice?.kind === 'conflict' ? null : this.s.choice });
   }
   /** Hat dieses Gerät schon eigene Einstellungen? Als Gast gespielt oder verstellt */ private get guestSettings() { return !!this.guest && (this.guest.characters.length > 0 || this.guest.updatedAt > this.guest.createdAt + 1000); }
 
@@ -171,11 +179,13 @@ export class Account implements AccountApi {
   /** Nur innerhalb von `exclusive`. null = erledigt */
   private async send(reason: 'client' | 'adopt' | 'resolve', leaving = false, again = false): Promise<Fail | null> {
     this.halt(); if (!leaving) await this.saving; let s = this.latest; if (leaving && s && s.sum === this.packed?.sum) s = this.packed; if (!this.canSend) return this.s.choice ? CONFLICT : this.s.sync === 'blocked' ? { ok: false, code: 'save_invalid', message: 'Der Server nimmt diesen Stand nicht an.' } : { ok: false, code: 'offline', message: OFFLINE }; if (!s || !this.open(s)) { this.set({ sync: 'saved' }); return null; }
-    this.set({ sync: 'sending' }); this.lastSend = Date.now(); const why = this.replaced && reason === 'client' ? 'adopt' : reason;
+    this.set({ sync: 'sending' }); this.lastSend = Date.now(); this.underway(s); const why = this.replaced && reason === 'client' ? 'adopt' : reason;
     try { const { rev } = await this.d.api.store(this.note.base, why, s.text, leaving); this.replaced = false; this.confirmed(rev, s); return null; }
     catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { try { await this.meet(e.server ?? null); } catch (e2) { return this.trouble(e2); } if (this.s.choice) return CONFLICT; return !again && this.canSend && this.open(this.latest) ? this.send(reason, leaving, true) : null; } return this.trouble(e); }
   }
-  private confirmed(rev: number, s: Snap) { this.note = { ...this.note, base: rev, sum: s.sum, at: Date.now() }; this.trusted = true; this.sentFull = s.full; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at }); if (this.latest !== s && this.open(this.latest)) this.plan(); }
+  /** Vor dem Absenden festhalten: Danach kann die Seite jederzeit enden. */
+  private underway(s: Snap) { const l = this.note.sent ?? []; if (l.includes(s.sum)) return; this.note.sent = [...l, s.sum].slice(-SENT_MAX); this.writeNote(); }
+  private confirmed(rev: number, s: Snap) { this.note = { ...this.note, base: rev, sum: s.sum, at: Date.now(), sent: undefined }; this.trusted = true; this.sentFull = s.full; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at }); if (this.latest !== s && this.open(this.latest)) this.plan(); }
   private trouble(e: unknown): Fail {
     const f = failed(e); if (f.code === 'unauthorized') this.set({ status: 'expired', sync: 'offline' });
     else if (f.code === 'save_invalid' || f.code === 'save_too_large' || f.code === 'save_newer') this.set({ sync: 'blocked' });
@@ -203,20 +213,20 @@ export class Account implements AccountApi {
   login(name: string, password: string): Promise<AccountResult> { return this.sign(() => this.d.api.call('POST login', { name, password })); }
   recover(name: string, code: string, password: string) { return this.sign(() => this.d.api.call('POST recover', { name, code, password })); }
   async logout(force = false): Promise<AccountResult> {
-    if (!this.owner) return { ok: true }; if (this.s.status !== 'expired') { const r: AccountResult = this.trusted && !this.dirty ? { ok: true } : await this.syncNow(); if (!r.ok && !force) return r.code === 'save_conflict' ? r : { ...r, code: 'offline' }; } else if (!force && this.dirty) return { ok: false, code: 'offline', message: 'Noch nicht alles ist gesichert.' };
+    if (!this.owner) return { ok: true }; this.host?.leave?.(); /* die Beute einer laufenden Reise gehört noch in dieses Konto */ if (this.s.status !== 'expired') { const r: AccountResult = this.trusted && !this.dirty ? { ok: true } : await this.syncNow(); if (!r.ok && !force) return r.code === 'save_conflict' ? r : { ...r, code: 'offline' }; } else if (!force && this.dirty) return { ok: false, code: 'offline', message: 'Noch nicht alles ist gesichert.' };
     // Das Cookie kann nur der Server löschen. Ist er nicht erreichbar, holt es der nächste Start nach.
     try { await this.d.api.call('POST logout'); } catch { this.write(BYE, '1'); } await this.toGuest(); return { ok: true };
   }
-  private async toGuest(p?: ProfileSave) {
-    await this.exclusive(async () => { this.halt(); this.stale = false; this.write(WHO, null); this.owner = null; this.store_ = this.d.stores(null); const g = await this.store_.load(); this.guest = null; this.latest = null; this.rival = null; this.settled = false; this.later = null; this.note = { base: 0, sum: '', local: '', at: 0 }; Object.assign(this.s, { status: 'guest', name: null, sync: 'saved', syncedAt: 0, choice: null });
-      this.host!.useProfile(p ? this.store_.importText(this.store_.exportText(p), g) : g); await this.host!.flush(); this.set({}); });
+  /** false = der Gaststand liegt nicht sicher auf dem Gerät */ private async toGuest(p?: ProfileSave): Promise<boolean> {
+    return this.exclusive(async () => { this.halt(); this.stale = false; this.write(WHO, null); this.owner = null; this.store_ = this.d.stores(null); const g = await this.store_.load(); this.guest = null; this.latest = null; this.rival = null; this.settled = false; this.later = null; this.note = { base: 0, sum: '', local: '', at: 0 }; Object.assign(this.s, { status: 'guest', name: null, sync: 'saved', syncedAt: 0, choice: null });
+      this.host!.useProfile(p ? this.store_.importText(this.store_.exportText(p), g) : g); const ok = await this.host!.flush(); this.set({}); return ok; });
   }
   async logoutAll(): Promise<AccountResult<{ ended: number }>> { try { return { ok: true, ...(await this.d.api.call('POST logout-all')) }; } catch (e) { return this.asked(e); } }
   async changePassword(current: string, next: string): Promise<AccountResult> { try { await this.d.api.call('POST password', { current, next }); return { ok: true }; } catch (e) { return this.asked(e); } }
   async newRecoveryCode(password: string): Promise<AccountResult<{ recoveryCode: string }>> { try { return { ok: true, ...(await this.d.api.call('POST recovery-code', { password })) }; } catch (e) { return this.asked(e); } }
   async deleteAccount(password: string): Promise<AccountResult> {
     const id = this.owner; if (!id || !this.host) return { ok: false, code: 'unauthorized', message: 'Du bist nicht angemeldet.' }; await this.host.flush(); try { await this.d.api.call('POST delete-account', { password }); } catch (e) { return this.asked(e); }
-    const p = structuredClone(this.host.profile); await this.toGuest(p.characters.length ? p : undefined); this.write(NOTE + id, null); await this.d.forget(id); return { ok: true }; // ein früherer Gaststand liegt danach bei den Sicherungen
+    const p = structuredClone(this.host.profile); if (await this.toGuest(p.characters.length ? p : undefined)) { this.write(NOTE + id, null); await this.d.forget(id); } return { ok: true }; // ein früherer Gaststand liegt danach bei den Sicherungen
   }
   /** Meldet ab und löscht den Stand dieses Kontos vom Gerät; im Konto bleibt er. */
   async forgetDevice(): Promise<AccountResult> { const id = this.owner; if (!id) return { ok: true }; const r = await this.logout(); if (!r.ok) return r; this.write(NOTE + id, null); await this.d.forget(id); return { ok: true }; }
@@ -224,7 +234,7 @@ export class Account implements AccountApi {
   async devices() { try { return { ok: true as const, devices: await this.d.api.call('GET devices') }; } catch (e) { return this.asked(e); } }
   async versions() { try { return { ok: true as const, versions: await this.d.api.call('GET saves') }; } catch (e) { return this.asked(e); } }
   async restoreVersion(rev: number): Promise<AccountResult> {
-    if (this.host && !this.host.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' }; const r = await this.syncNow(); if (!r.ok) return r; // der jetzige Stand liegt danach als Fassung im Konto
+    this.host?.leave?.(); if (this.host && !this.host.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' }; const r = await this.syncNow(); if (!r.ok) return r; // der jetzige Stand liegt danach als Fassung im Konto
     try { await this.exclusive(async () => { await this.d.api.call('POST saves/restore', { rev, base: this.note.base }); await this.take(await this.d.api.load()); }); return { ok: true }; } catch (e) { return this.asked(e); }
   }
 
@@ -248,7 +258,7 @@ export class Account implements AccountApi {
       if (pick === 'local') {
         const p = importText(text).profile; p.settings = structuredClone(h.profile.settings);
         await this.exclusive(async () => {
-          if (this.owner) { await h.flush(); const s = snap(p, contentSum(p)); let rev: number; try { ({ rev } = await this.d.api.store(this.note.base, 'adopt', s.text)); } catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { this.set({ choice: null }); await this.meet(e.server ?? null); return; } throw e; } this.note = { ...this.note, base: rev, sum: s.sum, at: Date.now() }; this.trusted = true; this.settled = true; this.sentFull = s.full; }
+          if (this.owner) { await h.flush(); const s = snap(p, contentSum(p)); let rev: number; try { ({ rev } = await this.d.api.store(this.note.base, 'adopt', s.text)); } catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { this.set({ choice: null }); await this.meet(e.server ?? null); return; } throw e; } this.note = { ...this.note, base: rev, sum: s.sum, at: Date.now(), sent: undefined }; this.trusted = true; this.settled = true; this.sentFull = s.full; }
           this.store_.importText(text, h.profile); this.set({ choice: null }); h.useProfile(p); await h.flush(); this.writeNote(); if (this.owner) this.set({ sync: 'saved', syncedAt: this.note.at });
         }); if (this.s.choice) return CONFLICT;
       } else if (c.kind === 'transfer' && pick === 'server' && this.owner) await this.d.api.keep(text);
@@ -259,7 +269,7 @@ export class Account implements AccountApi {
   /** Konflikt: Der gewählte Stand gilt, der andere bleibt 30 Tage als Fassung im Konto. */
   private async decide(pick: 'local' | 'server'): Promise<Fail | null> {
     const h = this.host!, r = this.rival!, p = h.profile, s = snap(p, contentSum(p));
-    if (pick === 'local') { let rev: number; try { ({ rev } = await this.d.api.store(r.rev, 'resolve', s.text)); } catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { this.set({ choice: null }); await this.meet(e.server ?? null); return this.s.choice ? CONFLICT : null; } throw e; } this.rival = null; this.latest = s; this.s.choice = null; this.confirmed(rev, s); return null; }
+    if (pick === 'local') { let rev: number; this.underway(s); try { ({ rev } = await this.d.api.store(r.rev, 'resolve', s.text)); } catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { this.set({ choice: null }); await this.meet(e.server ?? null); return this.s.choice ? CONFLICT : null; } throw e; } this.rival = null; this.latest = s; this.s.choice = null; this.confirmed(rev, s); return null; }
     if (!h.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' }; await this.d.api.keep(s.text); this.s.choice = null; await this.take(await this.d.api.load()); return null;
   }
 
@@ -272,5 +282,7 @@ export class Account implements AccountApi {
   private write(k: string, v: string | null) { try { if (v === null) this.d.local?.removeItem(k); else this.d.local?.setItem(k, v); } catch { /* voll oder gesperrt: Der nächste Start fragt dann lieber einmal zu viel */ } }
   private writeNote() { if (this.owner) this.write(NOTE + this.owner, JSON.stringify(this.note)); }
 }
+/** wie der Server Namen vergleicht (server/auth/names.ts) */ const nameKey = (n: string) => n.normalize('NFC').toLowerCase().replace(/ß/g, 'ss');
+const sentOf = (n: Note) => (Array.isArray(n.sent) ? n.sent.map(String) : undefined);
 /** Zum Übertragen: ohne laufende Expedition, die rechnet nur das Gerät ab, auf dem sie begann */
 const snap = ({ openRun: _, ...p }: ProfileSave, sum: string): Snap => { const text = seal(p, 1, 'konto', p.updatedAt); return { text, sum, full: checksum(JSON.stringify({ ...p, updatedAt: 0 })) }; };

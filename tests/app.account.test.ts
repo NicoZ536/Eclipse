@@ -17,12 +17,12 @@ function device(s: Served) {
   async function open(moved: string | null = null, connect = true, /** wie im Spiel: anhalten, wenn ein anderes Fenster weiterspielt */ guard = false) {
     const account = new Account({ api: createApi(() => s.url, net.fetch), stores: (o) => createSaveStore([memoryBackend(place(o))], guard ? { onConflict: () => { page.halted++; } } : {}), forget: async (o) => { places.delete(o); }, local: ls, every: 60, retry: 80, roomEvery: 5 });
     const page = {
-      account, profile: await account.start(moved), idle: true, worlds: 0, toasts: [] as string[], quiet: 0, halted: 0,
+      account, profile: await account.start(moved), idle: true, worlds: 0, toasts: [] as string[], quiet: 0, halted: 0, leave: () => {}, written: true,
       save: () => { page.profile.updatedAt = Date.now(); return account.store.save(page.profile); }, change: async (f: (p: ProfileSave) => void) => { f(page.profile); await page.save(); },
       gold: (n: number) => page.change((p) => { p.resources.gold = n; }), hero: (name: string) => page.change((p) => { const c = newCharacter(name, 'guardian'); p.characters.push(c); p.activeCharacter = c.id; }), names: () => page.profile.characters.map((c) => c.name).join(),
       settle: async (want: string = 'saved') => { for (let i = 0; i < 200 && account.state.sync !== want; i++) await new Promise((r) => setTimeout(r, 10)); expect(account.state.sync).toBe(want); },
     };
-    const host: AccountHost = { get profile() { return page.profile; }, get idle() { return page.idle; }, useProfile: (p, quiet) => { page.profile = p; if (quiet) page.quiet++; else page.worlds++; void page.save(); }, flush: async () => { await page.save(); return true; }, changed: () => {}, toast: (t) => { page.toasts.push(t); } }; account.attach(host); if (connect) await account.connect(); return page;
+    const host: AccountHost = { get profile() { return page.profile; }, get idle() { return page.idle; }, useProfile: (p, quiet) => { page.profile = p; if (quiet) page.quiet++; else page.worlds++; void page.save(); }, flush: async () => { await page.save(); return page.written; }, leave: () => page.leave(), changed: () => {}, toast: (t) => { page.toasts.push(t); } }; account.attach(host); if (connect) await account.connect(); return page;
   }
   return { net, places, local, open };
 }
@@ -49,6 +49,14 @@ describe('Anmelden und Übernehmen', () => {
   it('lässt nach dem Löschen des Kontos den Stand als Gaststand zurück', async () => {
     const s = await serve(), d = device(s), a = await d.open(); await a.hero('AlterGast'); await a.account.register('Mira', PASSWORD); await a.account.choose('later'); await a.hero('Held'); expect((await a.account.deleteAccount('falsch-falsch')).ok).toBe(false); expect((await a.account.deleteAccount(PASSWORD)).ok).toBe(true); expect([a.account.state.status, a.names()]).toEqual(['guest', 'Held']); expect((await a.account.store.backups()).map((x) => x.summary).join()).toContain('AlterGast'); expect([...d.places.keys()]).toEqual(['gast']); const b = await d.open(); expect(b.names()).toBe('Held');
   });
+  it('lässt den Stand des Kontos liegen, wenn der Gaststand nach dem Löschen nicht sicher geschrieben ist', async () => {
+    const s = await serve(), d = device(s), a = await d.open(); await a.account.register('Mira', PASSWORD); await a.hero('Held'); await a.settle(); a.written = false; expect((await a.account.deleteAccount(PASSWORD)).ok).toBe(true); expect(a.names()).toBe('Held'); expect(d.places.size).toBe(2);
+  });
+  it('bietet den Stand eines anderswo gelöschten Kontos an, sobald der Name neu vergeben ist', async () => {
+    const s = await serve(), d = device(s), a = await d.open(); await a.hero('Gast'); await a.account.register('Größe', PASSWORD); await a.account.choose('later'); await a.hero('Held'); await a.settle(); const b = await device(s).open(); await b.account.login('größe', PASSWORD); await b.account.deleteAccount(PASSWORD);
+    await a.gold(9); await a.account.syncNow(); expect(a.account.state.status).toBe('expired'); const c = await d.open(); expect([c.names(), c.profile.resources.gold]).toEqual(['Held', 9]); await c.account.register('GRÖSSE', PASSWORD); expect(c.account.state.choice).toMatchObject({ kind: 'adopt', local: { characters: [{ name: 'Held' }] } }); await c.account.choose('later'); expect(d.places.size).toBe(2);
+    const e = await d.open(); expect(e.names()).toBe(''); expect(e.account.offerLocal()).toBe(true); await e.account.choose('local'); expect([e.names(), (await server(s, 2)).gold]).toEqual(['Held', 9]); await e.account.logout(); expect((await e.account.store.backups()).map((x) => x.summary).join()).toContain('Gast');
+  });
 });
 
 describe('Abgleich', () => {
@@ -65,6 +73,30 @@ describe('Abgleich', () => {
     const { s, d1, a } = await two(); d1.net.offline = true; await a.gold(90); await a.settle('offline'); const b = await d1.open(); expect([b.account.state.status, b.account.state.name, b.account.state.sync, b.profile.resources.gold]).toEqual(['active', 'Mira', 'offline', 90]); await b.gold(91); d1.net.offline = false; await b.account.connect(); await b.settle(); expect((await server(s)).gold).toBe(91);
   });
   it('holt eine gescheiterte Übertragung von selbst nach', async () => { const { s, d1, a } = await two(); d1.net.offline = true; await a.gold(15); await a.settle('offline'); d1.net.offline = false; await a.settle('saved'); expect((await server(s)).gold).toBe(15); });
+  describe('Antwort verloren: Der Server hat gespeichert, das Gerät weiß es nicht', () => {
+    /** `deaf`: Übertragungen kommen an, ihre Antwort nicht */
+    const deaf = async () => { const t = await two(), send = t.d1.net.fetch, ear = { deaf: false }; t.d1.net.fetch = (async (u: string, i: RequestInit) => { const r = await send(u, i); if (ear.deaf && i.method === 'PUT') throw new TypeError('abgerissen'); return r; }) as typeof fetch; const a = await t.d1.open(); return { ...t, a, ear }; };
+    it('hält den eigenen Stand nicht für den eines anderen Geräts', async () => {
+      const { s, a, ear } = await deaf(); ear.deaf = true; await a.gold(5); await a.settle('offline'); expect((await server(s)).gold).toBe(5); await a.gold(6); ear.deaf = false; await a.settle(); expect((await server(s)).gold).toBe(6); expect(a.account.state.choice).toBeNull();
+    });
+    it('auch nicht nach weiteren vergeblichen Versuchen und dem Neuladen', async () => {
+      const { s, d1, a, ear } = await deaf(); ear.deaf = true; await a.gold(5); await a.settle('offline'); d1.net.offline = true; await a.gold(6); await a.account.syncNow(); await a.gold(7); await a.account.syncNow(); expect((await server(s)).gold).toBe(5);
+      ear.deaf = d1.net.offline = false; const b = await d1.open(null, false); b.profile.resources.gold = 8; /* geborgener Lauf */ await b.save(); await b.account.connect(); await b.settle(); expect(b.account.state.choice).toBeNull(); expect((await server(s)).gold).toBe(8);
+    });
+    it('fragt trotzdem, wenn danach wirklich ein anderes Gerät weiterspielt', async () => {
+      const { s, a, b, d2, ear } = await deaf(); void b; ear.deaf = true; await a.gold(5); await a.settle('offline'); const c = await d2.open(); expect(c.profile.resources.gold).toBe(5); await c.gold(50); await c.settle(); ear.deaf = false; await a.gold(6); await a.settle('conflict'); expect((await server(s)).gold).toBe(50);
+      await a.account.choose('server'); ear.deaf = true; await a.gold(51); await a.settle('offline'); ear.deaf = false; await a.gold(52); await a.settle(); expect((await server(s)).gold).toBe(52);
+    });
+    it('schon bei der allerersten Übertragung', async () => {
+      const s = await serve(), d = device(s), send = d.net.fetch; let on = false; d.net.fetch = (async (u: string, i: RequestInit) => { const r = await send(u, i); if (on && i.method === 'PUT') throw new TypeError('abgerissen'); return r; }) as typeof fetch;
+      const a = await d.open(); await a.account.register('Mira', PASSWORD); on = true; await a.hero('Held'); await a.settle('offline'); await a.gold(3); on = false; await a.settle(); expect([a.account.state.choice, (await server(s)).gold]).toEqual([null, 3]);
+    });
+  });
+  it('ein Gerät ohne Wanderer nimmt den Kontostand ohne Frage', async () => { const s = await serve(), d1 = device(s), a = await d1.open(); await a.account.register('Mira', PASSWORD); await a.save(); const b = await device(s).open(); await b.account.login('Mira', PASSWORD); await b.hero('Held'); await b.settle(); const c = await d1.open(); expect([c.account.state.choice, c.names()]).toEqual([null, 'Held']); });
+  it('rechnet eine laufende Reise ab, bevor es abmeldet oder eine ältere Fassung zurückholt', async () => {
+    const { s, a, b } = await two(); a.idle = false; a.leave = () => { if (a.idle) return; a.profile.resources.gold += 40; a.idle = true; }; expect((await a.account.logout()).ok).toBe(true); expect((await server(s)).gold).toBe(41);
+    await b.account.connect(); expect(b.profile.resources.gold).toBe(41); b.idle = false; b.leave = () => { if (b.idle) return; b.profile.resources.gold += 9; b.idle = true; }; const r = (await b.account.versions()) as any; expect((await b.account.restoreVersion(r.versions.find((v: any) => !v.current).rev)).ok).toBe(true); expect(b.profile.resources.gold).not.toBe(50); expect(((await b.account.versions()) as any).versions.length).toBeGreaterThan(r.versions.length - 1);
+  });
   it('lädt nie einen leeren Stand über einen vollen, wenn der Gerätespeicher verschwindet', async () => {
     const { s, d1 } = await two(); for (const e of d1.places.values()) for (const k in e) delete e[k]; const a = await d1.open(); expect([a.names(), a.profile.resources.gold]).toEqual(['Held', 1]); expect((await server(s)).rev).toBeGreaterThan(0);
     for (const e of d1.places.values()) for (const k in e) delete e[k]; d1.net.offline = true; const b = await d1.open(); expect(b.names()).toBe(''); await b.hero('Offline'); d1.net.offline = false; await b.account.connect(); expect(b.account.state.choice).toMatchObject({ kind: 'conflict', local: { characters: [{ name: 'Offline' }] }, server: { characters: [{ name: 'Held' }] } }); expect((await server(s)).names).toBe('Held');

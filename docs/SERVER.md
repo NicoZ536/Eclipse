@@ -240,7 +240,7 @@ JSON unter `api/`, relativ zur Spielseite. Fehler: passender HTTP-Status und `{e
 - **Gleiche Antwort:** Ein unbekannter Name durchläuft dieselbe Berechnung gegen einen Scheinhash. Text, Status und Aufwand sind gleich. Beim Registrieren lässt sich nicht verbergen, dass ein Name vergeben ist; dort begrenzt nur die Drosselung das Durchprobieren.
 - **Sitzung:** 32 zufällige Bytes im Cookie, in der Datenbank nur deren SHA-256. `HttpOnly; Secure; SameSite=Strict`, `Path` ist der Unterpfad. Name `__Secure-rogue-duo-eclipse`, an der Wurzel `__Host-rogue-duo-eclipse`. Gültig 90 Tage ab letzter Nutzung. Höchstens zehn Geräte, das älteste fällt heraus.
 - **Wiederherstellungscode:** 20 Zeichen in vier Gruppen, 100 Bit, einmal angezeigt, nur als SHA-256 gespeichert. Einlösen setzt ein neues Passwort, beendet alle Sitzungen und liefert einen neuen Code. Wer Passwort **und** Code verliert, kann nur noch vom Betreiber einen neuen Code erhalten (4.6).
-- **Passwort ändern** beendet alle anderen Sitzungen. **Überall abmelden** ebenso. **Konto löschen** verlangt das Passwort und lässt den Stand auf dem Gerät.
+- **Passwort ändern** beendet alle anderen Sitzungen. **Überall abmelden** ebenso. **Konto löschen** verlangt das Passwort und lässt den Stand auf dem Gerät. Andere Geräte merken die Löschung nur als erloschene Anmeldung; wird dort derselbe Name neu registriert, wird ihr Stand zum Gaststand und zur Übernahme angeboten.
 - **Ursprung:** Jeder Zugriff außer `GET` und jeder WebSocket verlangt ein `Origin`, das genau einem Eintrag in `ECLIPSE_ORIGIN` entspricht. Fehlt es oder weicht es ab: 403 `bad_origin`. CORS-Freigaben gibt es nicht.
 
 | Drosselung | je Konto | je Adresse (IPv6: /64) |
@@ -257,7 +257,7 @@ Die Wartezeit je Konto sperrt nur neue Anmeldungen; bestehende Sitzungen spielen
 
 ### 2.4 Abgleich
 
-**Auf dem Gerät.** Die Ablage wird nach Besitzer getrennt: Der bisherige Ort gehört dem Gast, jedes Konto erhält einen eigenen mit seiner öffentlichen Kennung (`rogue-duo-eclipse:<id>`, für IndexedDB und localStorage). Daneben, außerhalb der Hülle, liegt ein Merkzettel (`rogue-duo-eclipse-sync:<id>`): die Fassung des Servers, auf der der Stand beruht, eine Prüfsumme über dessen Inhalt und eine über den zuletzt örtlich gespeicherten.
+**Auf dem Gerät.** Die Ablage wird nach Besitzer getrennt: Der bisherige Ort gehört dem Gast, jedes Konto erhält einen eigenen mit seiner öffentlichen Kennung (`rogue-duo-eclipse:<id>`, für IndexedDB und localStorage). Daneben, außerhalb der Hülle, liegt ein Merkzettel (`rogue-duo-eclipse-sync:<id>`): die Fassung des Servers, auf der der Stand beruht, eine Prüfsumme über dessen Inhalt und eine über den zuletzt örtlich gespeicherten. Dazu kommen die Summen aller Stände, die seither unterwegs waren: Ging nur die Antwort verloren (Dienst weg, Seite verdeckt und geschlossen), erkennt das Gerät daran den eigenen Stand und fragt nicht nach einem zweiten Gerät.
 
 Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Merker ginge verloren, wenn der Browser zwischen zwei Schreibvorgängen endet oder den Speicher räumt; eine Summe, die nicht zum vorgefundenen Stand passt, führt dagegen zur Rückfrage und nie zum stillen Überschreiben. In die Summe gehen `updatedAt`, Einstellungen, aktiver Charakter und Spielzeit nicht ein: Allein ihretwegen fragt niemand.
 
@@ -276,7 +276,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 | nichts offen | gleiche oder neuere Fassung | Serverstand gilt; der lokale wird vorher ins Fach `beforeImport` gelegt |
 | offen, `baseRev` = Serverfassung | – | hochladen |
 | offen, `baseRev` älter | inhaltlich gleich | nur Fassung übernehmen |
-| offen, `baseRev` älter | noch der Inhalt, auf dem dieser Stand beruht | hochladen |
+| offen, `baseRev` älter | noch der Inhalt, auf dem dieser Stand beruht, oder einer, den dieses Gerät ohne Antwort abschickte | hochladen |
 | beliebig, `baseRev` höher als der Server | Sicherung zurückgespielt, verschieden | **Konflikt** |
 | offen, `baseRev` älter | verschieden | **Konflikt** |
 | Server nicht erreichbar | – | lokal weiterspielen, Vermerk `offline` |
@@ -288,7 +288,7 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 
 **Umzug von der bisherigen Seite.** Ein anderer Ursprung sieht deren Speicher nicht. Die alte Seite erhält eine letzte Fassung mit dem Knopf „Stand mitnehmen“. Er öffnet die neue Seite mit dem gepackten Export hinter `#umzug=`. Der Teil hinter `#` wird nie an einen Server gesendet; gemessen sind es 6 KB für einen, 26 KB für sechs volle Charaktere. Über 60 KB oder ohne Packfunktion bleibt der vorhandene Export als Datei oder Text. Die neue Seite prüft den Inhalt wie jeden Import, entfernt ihn aus der Adresse und zeigt dieselbe Auswahl wie oben. Die alte Seite löscht nichts und bleibt erreichbar. Ihr Ziel kommt beim Bauen aus `VITE_MOVED_TO`; ohne diesen Wert erscheint kein Knopf.
 
-**Abmelden** lädt Offenes hoch und zeigt danach den Gaststand. Der Kontostand bleibt auf dem Gerät, bis sich dort jemand mit diesem Konto anmeldet; „Konto von diesem Gerät entfernen“ löscht ihn nach Rückfrage.
+**Abmelden** rechnet eine laufende Reise ab, lädt Offenes hoch und zeigt danach den Gaststand. Der Kontostand bleibt auf dem Gerät, bis sich dort jemand mit diesem Konto anmeldet; „Konto von diesem Gerät entfernen“ löscht ihn nach Rückfrage.
 
 **Fassungen auf dem Server:** die aktuelle, dazu je eine, die mindestens 10 Minuten, 1 Stunde, 1 Tag und 1 Woche alt ist; jede Fassung unmittelbar vor einer Laufabrechnung 7 Tage; Konfliktstände, vor einer Wiederherstellung und vor einer Übernahme abgelöste Stände 30 Tage (höchstens fünf). Wiederherstellen erzeugt eine neue Fassung, es dreht nie zurück.
 
@@ -656,6 +656,7 @@ npm run dev                                       # reicht /api an den Dienst we
 | `APACHE_ROOT=… npx vitest run tests/server.webserver.test.ts` | Vorlagen gegen ein echtes Apache; ohne eines übersprungen |
 | `tests/app.account.test.ts` | Konto und Abgleich im Browserteil gegen den echten Dienst, jeder Fall aus 2.4 |
 | `node e2e/konto.mjs` | fertiger Build im Browser unter `/Eclipse/`, samt Selbstaktualisierung |
+| `node e2e/account.mjs [Bilderordner] [Teile]` | Konto mit dem Finger auf dem Telefon: Formulare, zwei Geräte, Störungen, Verlustpfade, Seite ohne Server (2 bis 3½ Minuten) |
 
 ---
 
