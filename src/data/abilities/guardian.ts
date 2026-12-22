@@ -108,7 +108,7 @@ reg(Abilities,
       w.emit({ type: 'fx', fx: 'warding_banner', x, z, r, element: 'spirit' }); wardShield(w, a, x, z, r);
       field(w, a, { look: 'warding_banner', element: 'spirit', x, z, r, life: 8, followId: carried ? a.id : 0, tags: ['protect'],
         allies: (w2, _z, t, dt) => {
-          ward(w2, t, cut);
+          ward(w2, t, cut, a.id);
           if (carried) healActor(w2, a, t, t.stats.maxHp * 0.01 * dt, true); else t.stamina = Math.min(t.stats.maxStamina, t.stamina + 15 * dt);
         } });
     } }),

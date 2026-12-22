@@ -10,10 +10,10 @@ import { bar, btn, frame } from '../core/widgets';
 import { roomOpen } from '../screens/lobby/seats';
 import { ELEMENT_COLOR, engraved, icon } from '../icons/icon';
 
-/** Wer hängt an dieser Welt? Entscheidend ist der Mitspieler, nicht die Rolle: Ein Gastgeber ohne Gast spielt allein. */
+/** Wer hängt an dieser Welt? Entscheidend ist der Mitspieler, nicht die Rolle: Ein Gastgeber ohne Gast spielt allein. In Räumen ist die Sitzung für alle `client`; wer führt (`host`), sagt die Lobby. */
 export type RestRole = 'solo' | /** allein, der eigene Raum steht offen */ 'open' | /** Gast wartet in der Lobby auf das Ende des Laufs */ 'joining' | 'host' | 'client';
 export function restRole(session: Pick<GameSession, 'role' | 'state'> | null, lobby: Pick<LobbyState, 'role' | 'status' | 'players'>): RestRole {
-  if (session?.role === 'client') return 'client'; if (session && session.state.actors.filter((a) => a.kind === 'player').length > 1) return 'host';
+  if (session?.role === 'client') return lobby.role !== 'host' ? 'client' : crewSize(session, lobby) ? 'host' : 'open'; if (session && session.state.actors.filter((a) => a.kind === 'player').length > 1) return 'host';
   return lobby.players.some((p) => !p.local) ? 'joining' : lobby.role === 'host' && lobby.status === 'waiting' ? 'open' : 'solo';
 }
 /** Andere Menschen, die es betrifft: in dieser Welt oder wartend im Raum */
@@ -25,8 +25,8 @@ export const abandonText = (share: number | null, role: RestRole, crew = 1) => [
 /** Rückfrage vor dem Weg zum Titel. Auch dieser Weg rechnet einen laufenden Lauf ab, genau wie das Aufgeben. */
 export function leaveText(role: RestRole, inRun: boolean, share: number | null = null, crew = 1): ConfirmSpec {
   const lines = inRun ? settled(share) : [], duo = role === 'host' || role === 'client' || role === 'joining', many = crew > 1;
-  if (role === 'host') lines.push(many ? (inRun ? 'Auch für deine Mitspieler endet die Reise. Sie behalten alles, was sie gefunden haben.' : 'Deine Mitspieler verlieren mit dir die Welt und kehren zum Titel zurück.') : inRun ? 'Auch für deinen Mitspieler endet die Reise. Er behält alles, was er gefunden hat.' : 'Dein Mitspieler verliert mit dir die Welt und kehrt zum Titel zurück.');
-  else if (role === 'client') lines.push(many ? 'Die anderen ziehen ohne dich weiter.' : 'Der Gastgeber zieht mit einem Begleiter weiter.'); else if (role === 'joining') lines.push(many ? 'Deine Mitspieler warten noch auf dich. Auch sie kehren zum Titel zurück.' : 'Dein Mitspieler wartet noch auf dich. Auch er kehrt zum Titel zurück.');
+  if (role === 'host') lines.push(many ? 'Die anderen ziehen ohne dich weiter, einer von ihnen führt.' : 'Dein Mitspieler zieht ohne dich weiter und führt den Raum.');
+  else if (role === 'client') lines.push(many ? 'Die anderen ziehen ohne dich weiter.' : 'Dein Mitspieler zieht mit einem Begleiter weiter.'); else if (role === 'joining') lines.push(many ? 'Deine Mitspieler warten noch auf dich. Auch sie kehren zum Titel zurück.' : 'Dein Mitspieler wartet noch auf dich. Auch er kehrt zum Titel zurück.');
   else if (!inRun) lines.push('Dein Fortschritt ist gesichert. Das Feuer brennt weiter.');
   if (role === 'open') lines.push('Dein offener Raum schließt sich.');
   return { title: duo ? (many ? 'Die Gruppe verlassen?' : 'Das Duo verlassen?') : 'Zum Titel zurück?', text: lines.join('\n'), yes: duo ? 'Verlassen' : 'Zum Titel', danger: inRun || duo };
@@ -34,7 +34,7 @@ export function leaveText(role: RestRole, inRun: boolean, share: number | null =
 
 export function pausePanel(ui: Ui, _arg?: string): View {
   const { app } = ui, s = app.session; if (!s) return { el: frame(ui, { title: 'Rast', icon: 'campfire' }, '') };
-  const run = s.state.run, inRun = run.phase === 'active', loot = () => run.loot[s.localId], region = Regions.find(run.regionId), client = s.role === 'client', role = () => restRole(s, app.lobby), crew = () => crewSize(s, app.lobby);
+  const run = s.state.run, inRun = run.phase === 'active', loot = () => run.loot[s.localId], region = Regions.find(run.regionId), client = s.role === 'client' && app.lobby.role !== 'host', role = () => restRole(s, app.lobby), crew = () => crewSize(s, app.lobby);
   const go = (label: string, glyph: string, panel: PanelName) => h('button.rest-entry', { type: 'button', 'data-fk': 'rest-' + panel, onclick: () => { ui.click(); ui.open(panel); } }, icon(glyph), h('span', label));
 
   /** Anteil, der beim Abbruch bleibt. Ohne jeden Fortschritt zählt der Lauf nicht (vgl. meta/run). */

@@ -1,19 +1,21 @@
 /** Vertrag zwischen Browser und Spielserver: Konto-API, Raumnachrichten, Grenzen. Beschreibung in docs/SERVER.md. */
 import type { ClassId, CompanionId, DifficultyId, RegionId } from './ids';
 import type { RunSummary } from './meta';
-import type { GameCommand } from './sim';
-import type { HostMsg } from '../net/protocol';
+import type { GameCommand, RunPlayerLoot } from './sim';
+import type { HostMsg, RunBrief } from '../net/protocol';
 
 /** Fassung der Raumnachrichten; 3 = Spielserver statt Direktverbindung */ export const ROOM_PROTOCOL = 3;
-/** Pfade relativ zur Spielseite, damit auch ein Unterverzeichnis funktioniert */ export const API_BASE = 'api/', SOCKET_PATH = 'api/raum';
+/** Pfade relativ zur Spielseite: Das Spiel liegt in einem Unterverzeichnis einer anderen Webseite */ export const API_BASE = 'api/', SOCKET_PATH = 'api/raum';
 
 /** Grenzen, die Seite und Dienst gleich kennen müssen. Zeiten in Sekunden. */
 export const LIMITS = {
   nameMin: 3, nameMax: 16, passwordMin: 8, passwordMax: 128,
   /** Hülle des Spielstands, entpackt, in Bytes */ saveBytes: 1_000_000,
   codeLength: 6, /** Platz in Zuflucht und Lobby */ rejoinHub: 120, /** Platz in einer laufenden Expedition */ rejoinRun: 180,
+  /** Raum ohne Anwesende und ohne laufende Expedition: Wer den Link verschickt, sitzt oft minutenlang im Messenger */ emptyRoom: 1800,
   /** ohne Eingabe aller Spieler endet der Lauf wie bei einer Trennung */ idleRun: 1200,
-  /** geordnete Nachricht vom Browser, Bytes */ textBytes: 8192, /** Eingabepaket, Bytes */ inputBytes: 1024, /** geordnete Nachrichten je Sekunde */ textRate: 30,
+  /** geordnete Nachricht vom Browser, Bytes */ textBytes: 8192, /** Eingabepaket, Bytes */ inputBytes: 1024, /** geordnete Nachrichten je Sekunde */ textRate: 30, /** Eingabepakete je Sekunde, im Mittel */ inputRate: 60,
+  /** Lebenszeichen des Dienstes; Webserver trennen stille Verbindungen nach rund 60 s */ heartbeat: 20, /** Stille, ab der ein Spieler als abwesend gilt; meldet er sich wieder, geht es auf derselben Verbindung weiter */ silence: 8, /** dasselbe ohne Welt: Dort zählt auch die Antwort des Browsers auf `heartbeat`, denn verdeckte Reiter weckt er nur einmal je Minute */ silenceLobby: 45, /** Stille, nach der die Verbindung geschlossen wird */ dead: 60,
 } as const;
 /** Erlaubte Kontonamen. Verglichen wird ohne Groß/Klein-Unterschied, ß zählt als ss. */
 export const NAME_PATTERN = /^[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9_-]{2,15}$/;
@@ -55,10 +57,13 @@ export interface ApiRoutes {
   /** Rumpf: Hülle als Text (gzip erlaubt); Basisfassung im Kopf If-Match, 0 = noch keine; Grund im Kopf X-Save-Reason */ 'PUT save': { in: { base: number; reason: 'client' | 'adopt' | 'resolve'; envelope: string }; out: { rev: number } };
   /** Bewahrt den unterlegenen Stand eines Konflikts auf, ohne den aktuellen zu ändern */ 'POST save/keep': { in: { envelope: string }; out: { rev: number } };
   'GET saves': { in: void; out: SaveVersion[] };
-  'POST saves/restore': { in: { rev: number; base: number }; out: { rev: number } };
+  /** `account`: öffentliche Kennung des erwarteten Kontos; ein anderes Fenster kann sich inzwischen anders angemeldet haben */ 'POST saves/restore': { in: { rev: number; base: number; account?: string }; out: { rev: number } };
   'GET runs/unseen': { in: void; out: RunReceipt[] };
   'POST runs/seen': { in: { runIds: string[] }; out: void };
 }
+
+/** Ergebnis eines Mehrspielerlaufs für einen Spieler, wie es verbucht wird. lost = getrennt: Alles Gefundene bleibt, kein Siegbonus, keine Niederlage */
+export interface RunResult { phase: 'victory' | 'failed' | 'lost'; run: RunBrief; loot: RunPlayerLoot; /** Geschichts-Flags aus diesem Lauf */ story: string[] }
 
 // ---------------------------------------------------------------- Raum (WebSocket: Text = geordnet, Binär = Eingaben und Schnappschüsse)
 export type RoomPhase = 'lobby' | 'hub' | 'run';
@@ -78,9 +83,9 @@ export type RoomClientMsg =
   /** Charakter gewechselt oder verändert: Der Server rechnet die Werte aus der gespeicherten Fassung `rev` neu */ | { t: 'hero'; characterId: string; companion: CompanionId; rev: number }
   | { t: 'ready'; v: boolean }
   /** Leitung: alle in die Zuflucht */ | { t: 'hub' } /** Leitung: Aufbruch */ | { t: 'start'; region: RegionId; difficulty: DifficultyId } /** Leitung: Expedition abbrechen */ | { t: 'abandon' } /** Leitung */ | { t: 'kick'; slot: number }
-  | { t: 'entered'; session: number } | { t: 'cmd'; c: Exclude<GameCommand, { cmd: 'setup' | 'abandon' }> } | { t: 'ping'; at: number } | { t: 'leave' };
+  | { t: 'entered'; session: number } | { t: 'cmd'; c: Exclude<GameCommand, { cmd: 'setup' | 'abandon' }> } | { t: 'ping'; at: number; /** Schritt des neuesten Schnappschusses, siehe encodeInputs */ seen?: number } | { t: 'leave' };
 export type RoomServerMsg =
-  | { t: 'welcome'; build: string; accountId: string; draining: boolean } | { t: 'room'; room: RoomState }
+  | { t: 'welcome'; build: string; accountId: string; draining: boolean; /** Dieses Konto hat noch einen Platz; der Raumzustand folgt */ seated: boolean } | { t: 'room'; room: RoomState }
   /** Eine Anfrage wurde abgelehnt; `taken` bei class_taken */ | { t: 'refuse'; code: RoomErrorCode; message: string; taken?: ClassId[] }
   | { t: 'left'; reason: LeaveReason; message: string }
   /** Weltstand unverändert wie bisher zwischen Host und Gast */ | Extract<HostMsg, { t: 'start' | 'tick' | 'end' | 'pong' }>

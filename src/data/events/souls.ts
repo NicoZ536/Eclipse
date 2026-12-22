@@ -1,10 +1,11 @@
 /** Die verlorene Seele: heimbringen oder verbrauchen. Das Grab liegt in einem ruhigen Raum und wird mit der Karte gesetzt. */
-import type { Interactable } from '../../contracts/sim';
+import type { Actor, Interactable } from '../../contracts/sim';
 import { GROUND } from '../../contracts/ids';
 import { TAU, clamp, dist } from '../../core/math';
 import type { World } from '../../sim/World';
 import { dropForAll, giveXp, healOrb, roomById, runEffect, storyAll } from '../../sim/world/api';
 import { addEvent } from '../../sim/world/events/registry';
+import { isGroup } from '../../sim/party';
 import { distances } from '../../sim/world/gen/plan';
 import { Stage, type RoomCtx } from '../../sim/world/gen/stage';
 import { banish, blessing, everyone, fx, greet, memo, offer, settle, stalk, type Ctx, type Deal } from './kit';
@@ -42,7 +43,8 @@ function placeGrave(s: Stage, x: RoomCtx) {
 /** Die Seele schwebt ihrem Führer nach; zweimal unterwegs riechen Schattlinge ihr Licht. */
 function walk(w: World, i: Interactable, dt: number) {
   const g = graveOf(w, i), m = memo<Walk>(w, i); if (!g) return;
-  let lead = w.actor(i.data.follow); if (!w.isAlive(lead)) { lead = w.players.find((p) => w.isAlive(p)); if (!lead) return; i.data.follow = lead.id; }
+  const leads = (p: Actor | undefined): p is Actor => w.isAlive(p) && !(isGroup(w) && p.mem.absent); // wer die Verbindung verlor, geht nirgendwohin
+  let lead = w.actor(i.data.follow); if (!leads(lead)) { lead = w.players.find(leads); if (!lead) return; i.data.follow = lead.id; }
   const home = dist(i.x, i.z, g.x, g.z), near = dist(lead.x, lead.z, g.x, g.z) < 5, to = near ? g : lead, d = dist(i.x, i.z, to.x, to.z), stop = near ? 0.2 : 1.7;
   if (d > stop) { const v = Math.min(d - stop, clamp(d * 1.6, 1.5, 11) * dt); i.x += ((to.x - i.x) / d) * v; i.z += ((to.z - i.z) / d) * v; i.rot = Math.atan2(to.x - i.x, to.z - i.z); }
   if ((m.ping = (m.ping ?? 0) - dt) <= 0) { m.ping = 9; w.emit({ type: 'ping', playerId: lead.id, x: g.x, z: g.z }); }

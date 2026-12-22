@@ -34,5 +34,13 @@ export function rotate(dir: string, kind: BackupKind, keep: number, now = new Da
   for (const f of files) if (!stay.has(f)) rmSync(join(dir, f));
 }
 export function lastBackup(dir: string): BackupResult | null { const to = join(dir, 'taeglich'); if (!existsSync(to)) return null; const f = readdirSync(to).filter((x) => NAME.test(x)).sort().at(-1); if (!f) return null; const s = statSync(join(to, f)); return { file: join(to, f), bytes: s.size, at: s.mtimeMs }; }
+/**
+ * Macht eine ausgepackte Sicherung bereit, die laufende Datenbank zu ersetzen. Geräte kennen spätere Fassungen, als sie enthält: Bekämen neue Stände
+ * dieselben Nummern noch einmal, hielte ein Gerät den fremden Stand für seinen eigenen und überschriebe ihn. Neue Fassungen beginnen darum bei der
+ * Uhrzeit in Sekunden; so schnell zählt kein Konto. Anmeldungen enden, sonst lebten seither abgemeldete Geräte wieder auf.
+ */
+export function prepareRestore(path: string, now = Date.now()) {
+  const d = new DatabaseSync(path); try { d.exec('BEGIN IMMEDIATE'); d.prepare("INSERT INTO meta (key,value) VALUES ('rev_floor',?) ON CONFLICT(key) DO UPDATE SET value=max(CAST(value AS INTEGER),CAST(excluded.value AS INTEGER))").run(String(Math.floor(now / 1000))); d.exec('DELETE FROM sessions; COMMIT'); } finally { d.close(); }
+}
 /** Packt eine Sicherung aus und prüft sie; ersetzt nichts. */
 export async function unpack(file: string, to: string): Promise<number> { rmSync(to, { force: true }); if (file.endsWith('.gz')) await pipeline(createReadStream(file), createGunzip(), createWriteStream(to, DURABLE)); else await pipeline(createReadStream(file), createWriteStream(to, DURABLE)); try { return verify(to); } catch (e) { rmSync(to, { force: true }); throw e; } }
