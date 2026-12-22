@@ -16,7 +16,7 @@ export const MY_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze
 /** So lange muss ein Zustand weg gewesen sein, um neu zu gelten: Der Abgleich im Koop lässt ihn kurz flackern. */ const GONE = 0.4;
 
 /** Ruf des gefallenen Partners */ const CALL = 4;
-const HEAL = [{ key: 'heal', every: 1 }], HEALED = [{ key: 'heal:ally', every: 2 }], ABSORB = [{ key: 'absorb', every: 0.25 }], HALF = [{ key: 'deny', every: 0.5 }], READY = [{ key: 'cd_ready', every: 0.4 }], POP = [{ key: 'pop', every: 0.5 }], GAIN = [{ key: 'gain', every: 0.5 }], FLAT: never[] = [];
+const HEAL = [{ key: 'heal', every: 1 }], HEALED = [{ key: 'heal:ally', every: 2 }], ABSORB = [{ key: 'absorb', every: 0.25 }], HALF = [{ key: 'deny', every: 0.5 }], READY = [{ key: 'cd_ready', every: 0.4 }], POP = [{ key: 'pop', every: 0.5 }], GAIN = [{ key: 'gain', every: 0.3 }], FLAT: never[] = [];
 
 export class Self {
   private id = 0; private low = 0; private beat = 0; private ult = false; private spent = false; private downed = false; private shield = 0; private hit = -9; private evade = false; private perfect = false; private guard = -9; private broken = false; private time = 0;

@@ -39,13 +39,14 @@ export class Fatigue {
   /** dB für den nächsten leichten Treffer */
   next(now: number): number { if (now - (this.times.at(-1) ?? -9) > 1.5) this.times.length = 0; while (this.times.length && now - this.times[0]! > 4) this.times.shift(); this.times.push(now); return Math.max(-4, -0.5 * Math.max(0, this.times.length - 7)); }
 }
-interface Batch { n: number; weight: Weight; crit: boolean; blocked: number; shielded: number; direct: boolean; element: Element; at: Point; gap: number; materials: string[]; spots: Point[] }
+interface Batch { n: number; weight: Weight; crit: boolean; blocked: number; shielded: number; /** Rest eines Bosspanzers 0..1; je dünner, desto heller klingt er */ ward: number; direct: boolean; element: Element; at: Point; gap: number; materials: string[]; spots: Point[] }
 /** Rang der Gewichte und der Schichten beim Verdrängen: Erst Element und Handschrift, dann Material. */ const RANK: Record<Weight, number> = { light: 0, heavy: 1, kill: 2 };
 /** Schwerer eigener Schaden ab diesem Anteil am Leben */ const HARD = 0.18;
-/** Partner zusammen höchstens so oft */ const ALLIES = [{ key: 'ally', every: 1 / 6 }], FOREIGN = [{ key: 'foreign_imp', every: 0.5 }], NOW: never[] = [], KILL = [{ key: 'tl_kill', every: 0.25 }], ABSORB = [{ key: 'absorb', every: 0.25 }], DOT = [{ key: 'dot:me', every: 1 }], BRUISE = [{ key: 'bruise', every: 0.15 }];
+/** So viel Schild am Boss gilt als heil, Anteil am Leben */ const PLATE = 0.08;
+/** Partner zusammen höchstens so oft */ const ALLIES = [{ key: 'ally', every: 1 / 6 }], FOREIGN = [{ key: 'foreign_imp', every: 0.5 }], NOW: never[] = [], KILL = [{ key: 'tl_kill', every: 0.25 }], ABSORB = [{ key: 'absorb', every: 0.25 }], DOT = [{ key: 'dot:me', every: 1 }], BRUISE = [{ key: 'bruise', every: 0.15 }], HURT = [{ key: 'hurt', every: 0.35 }];
 
 export class Hits {
-  private own: Batch | null = null; private spare: Batch = { n: 0, weight: 'light', crit: false, blocked: 0, shielded: 0, direct: false, element: 'physical', at: { x: 0, z: 0 }, gap: 0, materials: [], spots: [] };
+  private own: Batch | null = null; private spare: Batch = { n: 0, weight: 'light', crit: false, blocked: 0, shielded: 0, ward: 1, direct: false, element: 'physical', at: { x: 0, z: 0 }, gap: 0, materials: [], spots: [] };
   private fatigue = new Fatigue(); private mine: { hard: boolean; blocked: boolean; shield: boolean; hurt: boolean } | null = null; private ally: { heavy: boolean; at: Point; element: Element } | null = null;
   /** Zuschlag auf eigene Treffer in dB, solange ein Boss offen liegt */ boost = 0;
   /** eigener Treffer im laufenden Bild */ get landed() { return !!this.own; }
@@ -59,14 +60,15 @@ export class Hits {
     }
     if (e.dot) return;
     if (me && e.srcId === me.id) {
-      const b = this.own ?? this.start(e), gap = Math.hypot(e.x - me.x, e.z - me.z), w = weightOf(e.stop), solid = !e.blocked && !e.shielded; b.n++; if (e.blocked) b.blocked++; else if (e.shielded) b.shielded++;
+      const b = this.own ?? this.start(e), gap = Math.hypot(e.x - me.x, e.z - me.z), w = weightOf(e.stop), solid = !e.blocked && !e.shielded; b.n++; if (e.blocked) b.blocked++; else if (e.shielded) { b.shielded++; if (dst?.boss) b.ward = Math.min(1, dst.shield / (dst.stats.maxHp * PLATE)); }
       if (e.stop) b.direct = true; if (e.crit) b.crit = true; if (RANK[w] > RANK[b.weight]) b.weight = w; if (e.element !== 'physical') b.element = e.element;
       if (gap < b.gap) { b.gap = gap; b.at.x = e.x; b.at.z = e.z; } const mt = solid && dst ? MATERIAL[dst.defId] : undefined; if (mt && b.materials.length < 2 && !b.materials.includes(mt)) { b.materials.push(mt); b.spots.push({ x: e.x, z: e.z }); }
     } else if (dst && dst.team === 'heroes') desk.play({ name: 'bd_light', bus: 'foe', prio: PRIO.back, at: { x: e.x, z: e.z }, db: -8, limits: BRUISE });
     else if (src?.team !== 'foes') { if (!this.ally) this.ally = { heavy: e.heavy, at: { x: e.x, z: e.z }, element: e.element }; else if (e.heavy && !this.ally.heavy) this.ally = { heavy: true, at: { x: e.x, z: e.z }, element: e.element }; }
-    const f = dst?.kind === 'enemy' && !dst.boss ? familyOf(dst) : null; if (f) desk.play({ name: `en_${f}_hurt`, bus: 'foe', prio: PRIO.back, at: { x: e.x, z: e.z }, limits: [{ key: 'hurt', every: 0.35 }, { key: `hurt:${e.dstId}`, calm: 0.8 }] });
+    // Schwere Treffer entlocken einen Laut; leichte nur, wenn Platz ist, und nie im Trommelfeuer. Den Todesschlag beantwortet der Tod.
+    const f = dst?.kind === 'enemy' && !dst.boss && dst.hp > 0 ? familyOf(dst) : null; if (f) desk.play({ name: `en_${f}_hurt`, bus: 'foe', prio: e.heavy ? PRIO.normal : PRIO.back, at: { x: e.x, z: e.z }, limits: e.heavy ? HURT : [HURT[0]!, { key: `hurt:${e.dstId}`, calm: 0.8 }] });
   }
-  private start(e: Point): Batch { const b = this.spare; b.n = b.blocked = b.shielded = 0; b.weight = 'light'; b.crit = b.direct = false; b.element = 'physical'; b.gap = Infinity; b.at = { x: e.x, z: e.z }; b.materials.length = b.spots.length = 0; return (this.own = b); }
+  private start(e: Point): Batch { const b = this.spare; b.n = b.blocked = b.shielded = 0; b.ward = 1; b.weight = 'light'; b.crit = b.direct = false; b.element = 'physical'; b.gap = Infinity; b.at = { x: e.x, z: e.z }; b.materials.length = b.spots.length = 0; return (this.own = b); }
 
   /** Einmal je Bild nach allen Ereignissen */
   flush(s: Scene, desk: Desk) {
@@ -83,7 +85,7 @@ export class Hits {
       for (let i = 0; i < b.materials.length; i++) layer(b.materials[i]!, LAYERS.material[w]! - (i ? 3 : 0), PRIO.normal, { at: b.spots[i], when: 0.008 + 0.004 * i, wide: true, send });
       if (heavy && s.me) layer(`cs_${s.me.defId}`, LAYERS.class[w], PRIO.back);
     }
-    if (b.blocked) layer('hit_metal', heavy ? 2 : 0, PRIO.own); if (b.shielded) layer('mt_ward', heavy ? 6 : 3, PRIO.own);
+    if (b.blocked) layer('hit_metal', heavy ? 2 : 0, PRIO.own); if (b.shielded) layer('mt_ward', heavy ? 6 : 3, PRIO.own, { rate: 1.2 - 0.2 * b.ward });
     const n = impactSound(b.element); if (n) layer(n, LAYERS.element[w], PRIO.back, { when: 0.015 }); if (w === 'kill') desk.play({ name: 'tl_kill', bus: 'own', prio: PRIO.normal, at, db: 1, when: 0.05, limits: KILL });
   }
   private suffer(m: NonNullable<Hits['mine']>, s: Scene, desk: Desk) {

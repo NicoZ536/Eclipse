@@ -1,5 +1,6 @@
 import type { BossId } from '../contracts/ids';
 import type { Actor, SimEvent } from '../contracts/sim';
+import { BossBody } from './bossBody';
 import { BOSS_CUES, BOSS_HOW } from './danger';
 import { PRIO, type Cue, type Desk, type Scene } from './desk';
 
@@ -7,7 +8,7 @@ import { PRIO, type Cue, type Desk, type Scene } from './desk';
  * Uhr der Bosskämpfe (docs/SOUNDDESIGN.md, 4): Auftritt, Wandlung, Schadensfenster, lange Kanäle, Tod.
  * Musik und Akzente laufen im selben Takt über score.ts. Kanäle werden am Zustand abgelesen, damit Abbruch und Koop-Gast von selbst stimmen.
  */
-/** Zeiten nach dem Ereignis in s */ export const CLOCK = { /** Stille vor dem Ruf */ roar: 0.5, /** Bis die Musik einsetzt, gehört der Raum ihm */ hush: 2.4, /** Stille nach dem Todesschlag */ death: 0.35, /** Er kniet, nachdem man hört, warum */ kneel: 0.18, /** Einatmen vor dem Ende des Schadensfensters */ inhale: 0.7 };
+/** Zeiten nach dem Ereignis in s */ export const CLOCK = { /** Stille vor dem Ruf */ roar: 0.5, /** Bis die Musik einsetzt, gehört der Raum ihm */ hush: 2.4, /** Stille nach dem Todesschlag */ death: 0.35, /** Er kniet, nachdem man hört, warum */ kneel: 0.18, /** Einatmen vor dem Ende des Schadensfensters */ inhale: 0.7, /** Nach dem Schrei der Wandlung zieht die Finsternis auf */ shift: 1.25 };
 /** Lange Kanäle: Schleife, Rate von bis, Pegel von bis */
 const CHANNEL: Record<string, { name: string; rate: [number, number]; db: [number, number] }> = {
   fg_judgement: { name: 'fg_judge_loop', rate: [0.8, 1.35], db: [-4, 3] }, at_forge: { name: 'at_bellows', rate: [0.85, 1.3], db: [-3, 3] }, eh_sealed: { name: 'eh_sealed_loop', rate: [0.8, 1.4], db: [-4, 3] }, do_drown: { name: '', rate: [1, 1], db: [0, 0] },
@@ -21,11 +22,11 @@ const RUSH = new Set(['hs_charge', 'hs_mistrun', 'hs_stampede']);
 /** Herzschläge je Minute ohne Takt, je Phase */ const PULSE = [46, 60, 76];
 /** Ab hier dringt das Wasser ins Ohr */ const FLOODED = 2;
 /** Der Hirsch bleibt so lange nach dem letzten Lauf im Nebel */ const MIST = 1.3;
-const FLAT: never[] = [];
+const FLAT: never[] = [], /** Abprallen */ WARD: Partial<Cue> = { prio: PRIO.normal, rate: 1.2, db: 2, limits: [{ key: 'ward:boss', every: 0.15 }] };
 
 export class BossClock {
-  private id: BossId | null = null; private last = ''; private cause = { name: '', at: -9 }; private warned = false; private now = 0; private down = false; private open = false; private strokes = 0; private toll = 0; private mist = -9; private gap = 0; private bar = -9; private beat = 0; private seals = new Map<number, number>(); private images = new Set<number>();
-  reset() { this.id = null; this.last = ''; this.cause = { name: '', at: -9 }; this.warned = this.down = this.open = false; this.strokes = this.toll = this.beat = 0; this.mist = this.bar = -9; this.gap = 0; this.seals.clear(); this.images.clear(); }
+  private id: BossId | null = null; private last = ''; private cause = { name: '', at: -9 }; private warned = false; private now = 0; private down = false; private open = false; private strokes = 0; private toll = 0; private mist = -9; private gap = 0; private bar = -9; private beat = 0; private seals = new Map<number, number>(); private images = new Set<number>(); private body = new BossBody(); private hero: Actor | undefined;
+  reset() { this.body.reset(); this.hero = undefined; this.id = null; this.last = ''; this.cause = { name: '', at: -9 }; this.warned = this.down = this.open = false; this.strokes = this.toll = this.beat = 0; this.mist = this.bar = -9; this.gap = 0; this.seals.clear(); this.images.clear(); }
   /** Er liegt offen da: eigene Treffer klingen voller. */ get exposed() { return this.open; }
 
   /** true, wenn das Ereignis damit erledigt ist */
@@ -33,15 +34,19 @@ export class BossClock {
     const say = (name: string, at?: { x: number; z: number }, o: Partial<Cue> = {}) => desk.play({ name, bus: 'boss', prio: PRIO.own, at: at && { x: at.x, z: at.z }, far: true, limits: FLAT, ...o });
     switch (e.type) {
       case 'bossIntro': say(`boss_${e.bossId}_roar`, undefined, { prio: PRIO.key, when: CLOCK.roar }); desk.duck.trigger('bossCall', CLOCK.hush); return true;
-      case 'bossPhase': desk.stop('heart', 0.05); desk.stop('fall', 0.1); say(`boss_${e.bossId}_phase`, undefined, { prio: PRIO.key }); desk.duck.trigger('bossPhase'); this.cause.name = ''; return true;
+      case 'bossPhase': desk.stop('heart', 0.05); desk.stop('fall', 0.1); say(`boss_${e.bossId}_phase`, undefined, { prio: PRIO.key }); say('eclipse_shift', undefined, { when: CLOCK.shift, db: 5 }); desk.duck.trigger('bossPhase'); this.cause.name = ''; return true;
       case 'bossDown': this.down = true; desk.stop('heart', 0.05); say(`boss_${e.bossId}_death`, undefined, { prio: PRIO.key, when: CLOCK.death }); return true;
       case 'death': if (e.defId !== 'mirror_image') return e.boss; say('do_mirror_off', e, { prio: PRIO.normal, limits: [{ key: 'mirror', every: 0.15 }] }); return true;
       case 'cast': {
         const a = find(e.actorId); if (!a?.boss) return a?.defId === 'mirror_image'; if (e.phase !== 'active') return true; const n = BOSS_CUES[e.ability]?.[1]; const how = BOSS_HOW[e.ability]; if (n) say(n, a, { limits: [{ key: n, every: 0.1 }], ...how?.hit }); if (how?.more) for (const m of how.more) say(m.name, a, m); if (e.ability === 'hs_vanish') this.mist = this.now + MIST; return true;
       }
       case 'stagger': { const a = find(e.actorId); if (!a?.boss) return false; this.fall(a, desk, say); return true; }
+      // Treffer auf Unverwundbare prallen ab, damit man es merkt
+      case 'miss': { const a = e.reason === 'invulnerable' ? find(e.dstId) : undefined; if (a?.boss && !a.dead) say('mt_ward', a, WARD); return false; }
       case 'fx': {
-        const boss = this.id; if (!boss) return false; if (FALL[e.fx]) { this.cause = { name: e.fx, at: this.now }; return true; }
+        const boss = this.id; if (!boss) return false; if (e.fx === 'mirror_ward' || (e.fx === 'shot_absorbed' && !this.open)) { say('mt_ward', e, WARD); return true; }
+        if (e.fx === 'dark_bite') { const me = this.hero; if (me && Math.hypot(e.x - me.x, e.z - me.z) < 0.3) desk.play({ name: 'imp_dark', bus: 'own', prio: PRIO.normal, db: 2, rate: 0.85, limits: [{ key: 'bite', every: 0.4 }] }); return true; }
+        if (e.fx === 'flood_burst' && boss === 'drowned_oracle') { say('flood_burst', undefined, { prio: PRIO.key, limits: [{ key: 'flood_burst', every: 0.3 }] }); return true; } if (FALL[e.fx]) { this.cause = { name: e.fx, at: this.now }; return true; }
         if (e.fx === 'eclipse_nova' && this.last !== 'fg_judgement') return false; const doom = DOOM[e.fx]; if (doom) { say(doom, e, { prio: PRIO.key }); return true; }
         if (e.fx === 'forge_strike') { say('at_blow', e, { rate: 1 + 0.03 * this.strokes++, db: -3 }); return true; } if (e.fx === 'seal_complete') { say('fg_seal_done', e); return true; }
         return e.fx === 'forge_slam' || e.fx === 'water_burst' || e.fx === 'eclipse_burst' || e.fx === 'slam'; // das trägt schon der Schlag selbst
@@ -55,12 +60,15 @@ export class BossClock {
     if (why) say(why, a, { id: 'fall', prio: PRIO.key }); say('stag_boss', a, { id: 'fall', when: why ? CLOCK.kneel : 0, db: why ? -2 : 0 }); desk.duck.trigger('expose');
   }
 
+  /** Schwerer Treffer auf den Boss */ struck(a: Actor, desk: Desk) { this.body.hurt(a, this.now, desk); }
+
   update(s: Scene, landed: boolean, desk: Desk) {
-    this.now = s.now; if (this.down) { this.down = false; if (!landed) desk.play({ name: 'bd_kill', bus: 'own', prio: PRIO.key, limits: FLAT }); }
+    this.now = s.now; this.hero = s.me; if (this.down) { this.down = false; if (!landed) desk.play({ name: 'bd_kill', bus: 'own', prio: PRIO.key, limits: FLAT }); }
     const b = s.boss, { duck } = desk; this.id = b?.boss?.id ?? null; if (!b || !this.id) { this.open = false; duck.hold('mist', false); duck.hold('drown', false); duck.hold('bossChannel', false); return; }
     const act = b.action, at = { x: b.x, z: b.z }, id = act?.id ?? '', channel = act?.phase === 'windup' ? CHANNEL[id] : undefined;
     // Schadensfenster
     this.open = id === 'stagger'; if (this.open) { const left = act!.windup + act!.active + act!.recover - act!.t; if (!this.warned && left <= CLOCK.inhale + 0.02 && left > 0.3) { this.warned = true; desk.play({ name: 'expose_in', bus: 'boss', prio: PRIO.own, at, far: true, limits: FLAT }); } }
+    this.body.update(b, s, this.open, desk);
     // Kanäle
     duck.hold('bossChannel', !!channel); const full = this.sealsOf(s, desk);
     if (channel?.name) { const k = Math.min(1, act!.t / act!.windup), mix = ([x, y]: [number, number]) => x + (y - x) * k; desk.loop('channel', { name: channel.name, bus: 'boss', at, range: 40, rate: mix(channel.rate), db: mix(channel.db) - full * SEALED, fade: 0.12, send: 0.4 }); }

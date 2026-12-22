@@ -4,6 +4,7 @@ import type { Actor } from '../contracts/sim';
 import { EXPEDITION_REGIONS } from '../contracts/ids';
 import { Abilities, Classes, Enemies, Regions } from '../sim/registry';
 import type { Bank } from './bank';
+import { bodySounds } from './bossBody';
 import { BEING, BOSS_CUES, BOSS_HOW, signOf, strikeOf } from './danger';
 import type { Scene } from './desk';
 import { FAMILIES, MATERIAL, touchOf, weaponOf } from './hits';
@@ -26,12 +27,12 @@ export const CORE = [
 /** Oberfläche: alles, was schon das Titelbild braucht (Paket `start`) */
 export const START = ['ui_tap', 'hover', 'ui_panel_open', 'ui_panel_close', 'ui_deny', 'ui_confirm', 'ui_tab', 'ui_toggle_on', 'ui_toggle_off', 'ui_slide'];
 /** Selten, darf aber im Kampf nicht erst geladen werden. Kommt zuletzt. */
-export const RARE = ['legendary', 'item_mythic', 'item_epic', 'item_rare', 'shrine', 'portal', 'equip', 'ui_talent', 'el_shield_pop', 'el_frenzy'];
+export const RARE = ['legendary', 'item_mythic', 'item_epic', 'item_rare', 'shrine', 'portal', 'equip', 'ui_talent', 'el_shield_pop', 'el_frenzy', 'steam_hiss'];
 /** Klänge der Dienste im Lager */ const HUB = ['forge', 'trade'];
 /** Kampftore je Gebiet, */ const GATES: Record<RegionId, string> = { hub: '', woods: 'thorns', valtheris: 'portcullis', sanctum: 'veil', ashlands: 'fire', citadel: 'veil' };
 /** … dazu überall: Bossräume schließt der Schleier (gen/validate.ts), Nebenkammern ein Fallgitter (gen/populate.ts). */ const ALL_GATES = ['veil', 'portcullis'];
 /** Was ein Boss außer seinem Paket braucht */
-const EXTRA: Record<BossId, string[]> = { hollow_stag: [], fallen_guardian: ['eclipse_blast'], drowned_oracle: ['flood_burst'], ash_tyrant: ['meteor_impact'], eclipse_heart: ['ab_hs_charge', 'ab_fg_wave', 'boss_drowned_oracle_tide', 'boss_ash_tyrant_hammer', 'fg_seal_on', 'fg_seal_done'] };
+const EXTRA: Record<BossId, string[]> = { hollow_stag: [], fallen_guardian: ['eclipse_blast', 'knight_step'], drowned_oracle: ['flood_burst'], ash_tyrant: ['meteor_impact'], eclipse_heart: ['ab_hs_charge', 'ab_fg_wave', 'boss_drowned_oracle_tide', 'boss_ash_tyrant_hammer', 'fg_seal_on', 'fg_seal_done'] };
 /** Begleiter des Bosses, deren Laute bleiben, wenn die Gegner des Gebiets weichen */ const PACK: Partial<Record<BossId, string[]>> = { hollow_stag: ['thorn_beast'], ash_tyrant: ['ember_fiend'] };
 
 /** Gefahrenzeichen und Material eines Gegners */
@@ -50,7 +51,7 @@ export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
 export function bossSounds(id: BossId): string[] {
   const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => [...(BOSS_CUES[a] ?? []), ...(BOSS_HOW[a]?.more ?? []).map((m) => m.name)]).filter(Boolean);
-  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...(PACK[id] ?? []).flatMap(voicesOf), ARENA[id]])];
+  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...(PACK[id] ?? []).flatMap(voicesOf), ARENA[id]])];
 }
 /** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt. */
 export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? (open(s.g) ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);

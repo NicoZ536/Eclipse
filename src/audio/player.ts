@@ -8,7 +8,7 @@ import { shadeOf, shaded } from './occlusion';
 import { onset, tail as endOf } from './sounds';
 import { FAR_RANGE, RANGE, airHz, dbToGain, distanceGain, panOf, wetBoost } from './space';
 import { RECIPES, renderRecipe } from './synth';
-import { FADE, GROUP_OF, SLOTS, SLOTS_SMALL, admit, type Running } from './voices';
+import { BUSES, FADE, GROUP_OF, SLOTS, SLOTS_SMALL, admit, type Running } from './voices';
 
 export { PRIO, type Cue, type Point, type Prio } from './desk';
 /** Mono aus beiden Lautsprechern wäre 3 dB lauter als über den Panoramaregler. */ const CENTER = Math.SQRT1_2;
@@ -16,7 +16,13 @@ export { PRIO, type Cue, type Point, type Prio } from './desk';
 /** So weit darf Nachstimmen gehen */ const BEND = [0.6, 1.5] as const;
 /** Streuung je Anschlag */ const RATE = 0.04, LEVEL = 1.5;
 
-/** Ab so vielen Anschlägen je Sekunde schweigt Fremdes; Eigenes, Gefahr und Boss nie */ export const BUDGET = { full: 22, calm: 13 };
+/**
+ * Dichte: Ab so vielen Klängen je Sekunde schweigt fremdes Beiwerk, etwas später auch fremdes Normales. Eigenes, Gefahr, Boss und Wichtiges
+ * (Tod, naher Angriff) nie. Schichten eines Ereignisses zählen als ein Anschlag; `sounds` begrenzt zusätzlich die Zahl der Stimmen.
+ */
+export interface Density { /** Anschläge je s */ events: number; /** Klänge je s */ sounds: number }
+export const BUDGET: Record<'full' | 'calm', Density> = { full: { events: 17, sounds: 23 }, calm: { events: 8, sounds: 12 } };
+/** So viel früher schweigt Beiwerk */ const EARLIER = 3; /** Näher beieinander ist es dasselbe Ereignis, m */ const TOGETHER = 1.5;
 
 interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; until: number; id?: string; /** noch zu spielende Länge der Datei ab `since`, für `retime` */ rest: number; since: number; rate: number }
 /** Spielt kurze Klänge: räumlich zum Helden, mit festen Plätzen je Gruppe und Bündelung. */
@@ -25,8 +31,16 @@ export class Player {
   /** Holt einen Klang, der beim Erklingen fehlt. Audio.ts stellt ihn im Kampf hinten an, statt sofort zu dekodieren; Unwichtiges wartet das Ende des Kampfes ab. */ fetch = (name: string, _vital: boolean): void => { void this.bank.load(name); };
   /** Material in m zwischen Ohr und Quelle; Audio.ts verbindet es mit der Karte */ blocked: ((at: Point) => number) | null = null;
   private synth = new Map<string, AudioBuffer>(); private limits = new Limits(); private voices: Voice[] = []; private told = new Set<string>();
-  /** Anschläge der letzten Sekunde als Ring */ private starts = new Float64Array(48).fill(-9); private turn = 0; budget = BUDGET.full;
-  private crowded(now: number) { let n = 0; const s = this.starts; for (let i = 0; i < s.length; i++) if (now - s[i]! < 1) n++; return n >= this.budget; }
+  /** Klänge der letzten Sekunde als Ring; `heads` gilt nur für den ersten jedes Ereignisses */ private starts = new Float64Array(64).fill(-9); private heads = new Float64Array(64).fill(-9); private places = new Float64Array(192); private turn = 0; budget = BUDGET.full;
+  private crowded(now: number, back: boolean) {
+    let n = 0, m = 0; for (let i = 0; i < this.starts.length; i++) if (now - this.starts[i]! < 1) { n++; if (now - this.heads[i]! < 1) m++; } const less = back ? EARLIER : 0; return m >= this.budget.events - less || n >= this.budget.sounds - less;
+  }
+  /** Trägt einen Klang ein. Gleicher Augenblick, gleicher Bus, gleicher Ort: weitere Schicht desselben Anschlags. */
+  private count(c: Cue, now: number) {
+    const { starts, heads, places, turn: k } = this, bus = BUSES.indexOf(c.bus), x = c.at?.x ?? this.ear.x, z = c.at?.z ?? this.ear.z; let layer = false;
+    for (let i = 0; i < starts.length && !layer; i++) layer = now - starts[i]! < 1e-3 && places[i * 3] === bus && Math.abs(places[i * 3 + 1]! - x) + Math.abs(places[i * 3 + 2]! - z) < TOGETHER;
+    starts[k] = now; heads[k] = layer ? -9 : now; places[k * 3] = bus; places[k * 3 + 1] = x; places[k * 3 + 2] = z; this.turn = (k + 1) % starts.length;
+  }
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, readonly bank: Bank, private yaw: () => number) {}
   /** laufende Stimmen */ get active(): readonly Running[] { return this.voices; }
 
@@ -42,8 +56,8 @@ export class Player {
   play(c: Cue): boolean {
     const { ctx, mixer } = this, now = ctx.currentTime; if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') return false;
     let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, c.far ? FAR_RANGE : RANGE); if (near < 0.01) return false; }
-    if (c.prio < PRIO.own && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now)) return false;
-    if (!this.limits.allow(c.limits ?? limitsOf(c.name), now)) return false;
+    if (c.prio < PRIO.own && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now, c.prio === PRIO.back)) return false;
+    const limits = c.limits ?? limitsOf(c.name); if (!this.limits.free(limits, now)) return false;
     const vital = c.prio >= PRIO.own && c.bus !== 'ally' && c.bus !== 'world', got = this.take(c.name, c.take, vital) ?? (c.fallback ? this.take(c.fallback, undefined, vital) : null); if (!got) return false; const { buffer } = got;
     const shade = this.blocked && c.at && !c.level && dist > 5 && shaded(c.bus) ? shadeOf(this.blocked(c.at)) : null, hz = Math.min(c.hz ?? 18000, c.level ? 18000 : airHz(dist), shade?.hz ?? 18000);
     const tonal = !!infoOf(got.name).tone || got.name in OLD, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, rate = tonal ? tuned(got.name, got.take, this.key, c.rate) : (c.rate ?? 1) * (1 + (Math.random() * 2 - 1) * RATE);
@@ -53,7 +67,7 @@ export class Player {
     this.sweep(now); const wish = { name: c.name, group: GROUP_OF[c.bus], prio: c.prio, vol, dist }, room = admit(this.voices, wish, this.small ? SLOTS_SMALL : SLOTS, now);
     if (room === false) return false; if (room !== true) this.cut(room, now);
 
-    this.starts[this.turn] = now; this.turn = (this.turn + 1) % this.starts.length;
+    this.limits.take(limits, now); this.count(c, now); // erst jetzt: Was nicht erklingt, sperrt auch nichts
     const src = ctx.createBufferSource(), gain = ctx.createGain(), nodes: AudioNode[] = [gain], out = mixer.input(c.bus), mono = buffer.numberOfChannels < 2;
     src.buffer = c.reverse ? this.backwards(buffer) : buffer; src.playbackRate.value = rate; let tail: AudioNode = gain; src.connect(gain); gain.gain.value = vol; if (late > 0) { gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(vol, now + 0.008); }
     if (hz < 16000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; f.Q.value = 0; tail = tail.connect(f); nodes.push(f); }
