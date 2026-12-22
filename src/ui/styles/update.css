@@ -6,10 +6,13 @@
 .us-t b{font:700 1rem/1.2 var(--display);color:var(--gold)}
 .us-x{min-width:44px;min-height:44px;margin:-.1rem 0;padding:0;border:0;background:none;color:inherit;font:400 1.6rem/1 var(--text)}
 .us-x[hidden]{display:none}
-/* Im Menü: quer rechts oben über dem Menü, der Zugang links bleibt frei; hochkant unter dem Zugang. Blendet nur ein, ohne sich zu bewegen. */
-.update-sign.load{left:auto;right:max(1.2rem,calc(max(var(--sl),var(--sr)) + .5rem));top:max(.6rem,var(--st));padding:0 .7rem;transform:none;font-size:max(12px,.92rem);white-space:nowrap}
-.update-sign.load .us-t{flex-wrap:nowrap;padding:.3rem 0}.update-sign.load b{font-size:max(12px,.95rem)}
-.phone.port .update-sign.load{right:50%;transform:translateX(50%);top:calc(max(.6rem,var(--st)) + 44px + 3.4rem)}
+/* Im Menü eine Tafel wie Zugang und Hinweis (Maße in title.css): quer oben über dem Menü und bündig damit, am großen Schirm rechts oben,
+   hochkant dort, wo sonst der Hinweis steht. Blendet nur ein, ohne sich zu bewegen. */
+.update-sign.load{left:auto;right:var(--t-in);top:var(--t-top);min-height:calc(44px + 2px);padding:0 1rem 0 var(--t-pad);background:var(--t-panel);border-color:var(--edge);transform:none;font-size:max(12px,.92rem);white-space:nowrap}
+.update-sign.load .us-t{flex-wrap:nowrap;padding:.3rem 0}.update-sign.load b{font-size:1.03em}
+.phone.land .update-sign.load{min-height:0;padding-block:.1rem;font-size:max(12px,min(.92rem,1.7vw));right:auto;left:calc(100vw - var(--t-in) - var(--t-w))}
+.port .update-sign.load{right:auto;left:calc(50vw - var(--t-w)/2);top:calc(var(--t-top) + 46px + .6rem)}
+.port:has(.acc-gone) .update-sign.load{top:calc(var(--t-top) + 46px + 3.4rem)}
 /* Gleich startet das Spiel neu: Der einmalige Hinweis wartet. Ein offenes Fenster hält das Neuladen an, dann stimmt auch die Ansage nicht. */
 #ui:has(.update-sign.load.on) .title-slot{visibility:hidden}
 #ui:has(.veil,.acc-veil,.dialog-veil,.ask-veil) .update-sign.load{visibility:hidden}

@@ -13,3 +13,13 @@
 
 /* Safari zeichnet unter seiner schwebenden Leiste den Seitengrund. Füllt ein Fenster das Telefon, trägt der Grund dessen Farbe, sonst bliebe dort ein Streifen. */
 html.night,html.night body{background:var(--night)}
+
+/* Rückfragen und Störungen bleiben im Bild: Die Zeile des Schleiers darf nicht mit dem Inhalt wachsen, sonst gilt ihre größte Höhe nicht. Reicht der Platz
+   nicht (Telefon quer mit Adressleiste, sehr große Schrift), rollt das Störungsfenster und seine Knöpfe haften unten. */
+.ask-veil{grid-template-rows:minmax(0,1fr)}
+.sys-veil .ask>p{flex:none}.sys-veil .ask{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}.sys-veil .ask::-webkit-scrollbar{display:none}
+.sys-veil .ask .row{position:sticky;bottom:0;z-index:1;margin-top:0;padding-top:1.1rem;background:linear-gradient(transparent,var(--night) .8rem)}
+.phone.land .sys-veil .ask{padding-block:0}.phone.land .sys-veil .ask .row{margin-top:0;padding-top:.7rem}.phone.land .sys-veil .ask h3{margin-bottom:.3rem!important}
+
+/* Blätter richten ihre Höhe nach dem sichtbaren Ausschnitt. Fährt Safaris Adressleiste, ist er kurz niedriger als die Seite: Der Rest trägt dieselbe Farbe. */
+#ui.phone .layer-account>.veil{box-shadow:0 0 0 100vmax var(--night)}

@@ -12,15 +12,15 @@ const tap = (p, sel, text) => p.locator(sel, text ? { hasText: text } : {}).firs
 /** Bildschirmtastatur: Das iPhone verkleinert nur den sichtbaren Ausschnitt, nicht die Seite. */
 const keyboard = (p, on = true) => app(p, (v) => { const w = window.visualViewport; if (v) Object.defineProperty(w, 'height', { configurable: true, get: () => Math.round(innerHeight > innerWidth ? innerHeight - 336 : innerHeight - 200) }); else delete w.height; w.dispatchEvent(new Event('resize')); }, on);
 /** Orte aller sichtbaren Knöpfe, Felder und Texte: Nach dem Drehen und Zurückdrehen muss alles genau dort liegen, wo es vorher lag. */
-const places = (p) => app(p, () => [...document.querySelectorAll('#ui :is(button,input,h1,h2,h3,p,b,small,label,.wordmark,.window,.ask)')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName}.${e.classList[0] ?? ''} ${(e.textContent || e.name || '').trim().slice(0, 20)} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`; }));
+const places = (p) => app(p, () => [...document.querySelectorAll('#ui :is(button,input,h1,h2,h3,p,b,small,label,.wordmark,.window,.ask)')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName}.${e.classList[0] ?? ''} ${(e.textContent || e.name || '').trim().replace(/\d+/g, '#').slice(0, 20)} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`; }));
 /** Quer, hoch, quer; mehrmals, einmal davon schneller, als sich alles setzen kann. */
 const turning = async (p) => {
-  await p.turn('852x393'); await sleep(500); const before = await places(p); for (const [size, ms] of [['390x844', 500], ['852x393', 60], ['390x664', 40], ['852x331', 60], ['390x844', 400], ['852x393', 700]]) { await p.turn(size); await sleep(ms); }
+  await p.turn('852x393'); await sleep(500); const before = await places(p); for (const [size, ms] of [['390x844', 500], ['852x393', 60], ['393x660', 40], ['852x331', 60], ['390x844', 400], ['852x393', 700]]) { await p.turn(size); await sleep(ms); }
   const after = await places(p), off = before.filter((x) => !after.includes(x)); if (off.length || before.length !== after.length) throw new Error(`nach dem Drehen verschoben (${off.length}): ${off.slice(0, 3).join(' | ')} → ${after.filter((x) => !before.includes(x)).slice(0, 3).join(' | ')}`);
   const at = await app(p, () => `${scrollX},${scrollY}`); if (at !== '0,0') throw new Error(`Seite verschoben: ${at}`);
 };
 /** Finger ohne Umweg über Playwright: zwei Tipps im Abstand eines Doppeltipps. Gezählt wird, was bei den Ansichten wirklich ankommt. */
-const watchClicks = (p) => app(p, () => { window.__hits = []; window.__watch ??= (document.addEventListener('click', (e) => window.__hits.push((e.target.closest('button,input,label')?.textContent ?? e.target.tagName).trim().slice(0, 30))), 1); });
+const watchClicks = (p) => app(p, () => { window.__hits = []; window.__watch ??= (document.addEventListener('click', (e) => { const b = e.target.closest('button,a,input,label'); if (b) window.__hits.push(`${b.getAttribute('aria-label') ?? b.textContent}`.trim().slice(0, 30)); }), 1); });
 const twice = async (p, sel, gone) => {
   const b = await p.locator(sel).first().boundingBox(), at = { x: b.x + b.width / 2, y: b.y + b.height / 2 }; await watchClicks(p);
   for (let i = 0; i < 2; i++) { await p.finger('touchStart', [at]); await sleep(20); await p.finger('touchEnd', []); await sleep(110); }
@@ -54,7 +54,7 @@ export const STATES = {
     const gold = (x, v) => app(x, (g) => { window.__app.act((s) => { s.resources.gold = g; return { ok: true }; }); return window.__app.account.syncNow(); }, v);
     await gold(p, 77); await gold(q, 99); await saved(q); await p.unroute('**/api/**'); await gold(p, 78).catch(() => {}); await until(p, () => !!window.__app.account.state.choice); await sleep(500);
   },
-  konfliktSpaeter: async (p, d) => { await STATES.konflikt(p, d); await p.keyboard.press('Escape'); await sleep(400); },
+  konfliktSpaeter: async (p, d) => { await STATES.konflikt(p, d); await tap(p, '[data-fk=acc-close]'); await sleep(400); },
   serverAus: async (p) => { await p.route('**/api/**', (r) => r.abort()); await p.open(); await until(p, () => window.__app.account.state.status !== 'checking', null, 60_000); await calm(p); await wake(p, HERO); },
   serverAusNeu: async (p) => { await p.route('**/api/**', (r) => r.abort()); await p.open(); await until(p, () => window.__app.account.state.status !== 'checking', null, 60_000); await calm(p); },
   keinNetz: async (p) => { await member(p); await p.context().setOffline(true); await app(p, () => { const a = window.__app; a.act((q) => { q.resources.gold += 5; return { ok: true }; }); void a.account.syncNow(); }); await sleep(2500); },
@@ -88,7 +88,8 @@ export const STATES = {
   // ---- Wechsel, während das Menü offen steht
   hinweisZu: async (p) => { await p.open(); await guest(p); await wake(p, HERO); await tap(p, '.title-tip .icon-btn'); await p.locator('.title-tip').waitFor({ state: 'detached' }); },
   serverZurueck: async (p) => {
-    await STATES.serverAus(p); await p.unroute('**/api/**'); await app(p, () => window.__app.account.wake?.(true)); await until(p, () => window.__app.account.state.status === 'guest', null, 60_000); await sleep(300);
+    await STATES.serverAus(p); await p.unroute('**/api/**'); await sleep(5200); await app(p, () => window.__app.account.wake(true)); // frühestens fünf Sekunden nach dem letzten Versuch
+    await until(p, () => window.__app.account.state.status === 'guest', null, 60_000); await sleep(300);
     if (!await p.locator('.menu-entry[data-fk=Gemeinsam]').isEnabled()) throw new Error('„Gemeinsam“ bleibt gesperrt, obwohl der Server wieder antwortet');
   },
   gastAngemeldet: async (p) => {
@@ -120,17 +121,37 @@ export const STATES = {
     await start(p); await tap(p, '.acc-door'); await p.locator('.acc-sheet input[name=username]').fill('Nachtfalke'); await p.locator('.acc-sheet input[name=password]').tap(); await keyboard(p); await turning(p);
     const at = await app(p, () => [document.activeElement?.name, document.querySelector('.acc-sheet input[name=username]')?.value].join()); if (at !== 'password,Nachtfalke') throw new Error(`Feld oder Eingabe beim Drehen verloren: ${at}`);
   },
+  /** Fahrende Adressleiste: Der sichtbare Ausschnitt ist kurz niedriger als die Seite, ohne dass eine Tastatur offen ist. */
+  leisteFaehrt: async (p) => { await start(p); await tap(p, '.acc-door'); await p.locator('.acc-sheet').waitFor(); await app(p, () => { const w = window.visualViewport; Object.defineProperty(w, 'height', { configurable: true, get: () => innerHeight - 56 }); w.dispatchEvent(new Event('resize')); }); },
   tastaturZu: async (p) => {
     await STATES.drehenTastatur(p); await keyboard(p, false); await app(p, () => document.activeElement.blur()); await tap(p, '[data-fk=acc-close]'); await sleep(400); await noRing(p, 'nach der Tastatur'); const at = await app(p, () => [scrollX, scrollY, document.querySelector('#ui').getBoundingClientRect().top, document.querySelector('.layer-screen').inert].join()); if (at !== '0,0,0,false') throw new Error(`nach der Tastatur verschoben oder gesperrt: ${at}`);
+  },
+  /** Zurück aus dem Seitenspeicher: Inzwischen wurde gedreht, und die Meldung über die neue Größe kam nie an. */
+  seitenspeicher: async (p) => {
+    await member(p); await p.turn('393x660'); await sleep(400); const want = await places(p); await p.turn('852x331'); await sleep(400);
+    await app(p, () => { window.__deaf = (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }; for (const t of ['resize', 'orientationchange']) addEventListener(t, window.__deaf, true); }); await p.turn('393x660'); await app(p, () => { for (const t of ['resize', 'orientationchange']) removeEventListener(t, window.__deaf, true); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await sleep(400);
+    const off = (await places(p)).filter((x) => !want.includes(x)); if (off.length) throw new Error(`nach der Rückkehr verschoben: ${off.slice(0, 3).join(' | ')}`); await tap(p, '.menu-entry[data-fk=Einstellungen]'); await p.locator('.window').waitFor(); await tap(p, '.window-tools .icon-btn');
+  },
+  /** Zusammenziehen, Doppeltipp und Federn: Safari hört auf keine Angabe im Kopf der Seite, nur auf verhinderte Ereignisse. */
+  gesten: async (p) => {
+    await start(p); await wake(p, HERO); const free = async (where) => { const r = await app(p, () => {
+      const out = [], at = [...document.querySelectorAll('.menu-entry,.wordmark,.window-title,.window p,.acc-sheet label,.layer-screen .screen')].filter((e) => e.getClientRects().length && !e.closest('[inert]')).slice(0, 8), send = (e, ev) => !e.dispatchEvent(ev);
+      for (const e of at) { for (const t of ['gesturestart', 'gesturechange', 'dblclick']) if (!send(e, new Event(t, { bubbles: true, cancelable: true }))) out.push(`${t} auf ${e.className}`);
+        const f = (id, x) => new Touch({ identifier: id, target: e, clientX: x, clientY: 200 }), move = (list) => new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: list, targetTouches: list, changedTouches: list }); if (!send(e, move([f(1, 100), f(2, 200)]))) out.push(`zwei Finger auf ${e.className}`); }
+      return out; }); if (r.length) throw new Error(`${where}: Safari würde zoomen: ${r.slice(0, 3).join(', ')}`); };
+    const pull = async (where, sel) => { const b = await p.locator(sel).first().boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await app(p, () => { window.__free = 0; addEventListener('touchmove', (e) => { if (!e.defaultPrevented) window.__free++; }, { passive: true }); }); await p.finger('touchStart', [{ x, y }]); for (let i = 1; i < 6; i++) { await p.finger('touchMove', [{ x, y: y + i * 12 }]); await sleep(16); } await p.finger('touchEnd', []); if (await app(p, () => window.__free)) throw new Error(`${where}: Die Seite federt mit`); };
+    await free('Menü'); await pull('Menü', '.wordmark'); await tap(p, '.menu-entry[data-fk=Wegweiser]'); await free('Wegweiser'); await pull('Wegweiser', '.window-title'); await tap(p, '.window-tools .icon-btn'); await sleep(400); await tap(p, '.acc-door'); await p.locator('.acc-sheet').waitFor(); await free('Anmelden'); await pull('Anmelden', '.acc-sheet .window-title'); await tap(p, '[data-fk=acc-close]');
+    if (await app(p, () => visualViewport.scale) !== 1) throw new Error('Seite gezoomt');
   },
   // ---- Störungen über dem Menü
   stoerung: async (p) => {
     await member(p); await app(p, () => { const a = window.__app; a.system.conflict = true; a.emit('system', undefined); }); await p.locator('.sys-veil').waitFor(); await noRing(p, 'Störung');
     const open = await app(p, () => [...document.querySelectorAll('#ui>.layer:not(.layer-system,.layer-toast),#ui>.touch-layer')].filter((e) => !e.inert).map((e) => e.className)); if (open.length) throw new Error(`unter der Störung noch bedienbar: ${open.join(', ')}`);
   },
+  stoerungGross: async (p) => { await member(p); await app(p, () => { const a = window.__app; a.updateSettings((s) => { s.uiScale = 1.3; }); a.system.conflict = true; a.emit('system', undefined); }); },
   stoerungUeberFrage: async (p) => {
     await STATES.wanderer(p); await tap(p, '.btn', 'Löschen'); await sleep(300); await app(p, () => { const a = window.__app; a.system.conflict = true; a.emit('system', undefined); }); await sleep(200); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
     if (!await app(p, () => !!document.activeElement?.closest('.sys-veil'))) throw new Error('Tab erreicht das Störungsfenster nicht'); await app(p, () => { const a = window.__app; a.system.conflict = false; a.emit('system', undefined); }); await sleep(150);
-    if (!await app(p, () => !!document.activeElement?.closest('.ask'))) throw new Error('Fokus kehrt nicht zur Rückfrage zurück'); await app(p, () => { const a = window.__app; a.system.conflict = true; a.emit('system', undefined); });
+    if (!await app(p, () => !!document.activeElement?.closest('.layer-ask'))) throw new Error('Fokus kehrt nicht zur Rückfrage zurück'); await app(p, () => { const a = window.__app; a.system.conflict = true; a.emit('system', undefined); }); await tap(p, '.sys-veil h3'); // wieder mit dem Finger
   },
 };

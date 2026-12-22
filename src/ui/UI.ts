@@ -137,8 +137,11 @@ class UiShell implements Ui {
     if (game) this.app.setPaused(busy && worldRests(this.app.session));
     this.render.calm?.(busy); // auch in Räumen, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
-  /** Seitengrund in der Farbe dessen, was den unteren Bildrand füllt (shell.css) */
-  private ground() { document.documentElement.classList.toggle('night', this.phone && !!(this.panel || this.desk.open)); }
+  /** Seitengrund in der Farbe dessen, was den Bildrand füllt (shell.css): Fenster füllen das Telefon, Rückfragen und Störungen verdunkeln es wieder. Safari bis 18 färbt seine Leisten nach `theme-color`, ab 26 nach dem Seitengrund. */
+  private ground() {
+    const night = this.phone && !!(this.panel || this.desk.open) && !this.asking && !this.system?.window; document.documentElement.classList.toggle('night', night);
+    const meta = document.querySelector<HTMLMetaElement>('meta[name=theme-color]'), tone = night ? '#1d1928' : '#0b0a10'; if (meta && meta.content !== tone) meta.content = tone;
+  }
   /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */
   private seal() {
     const lost = !!this.system?.window, top = lost ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');

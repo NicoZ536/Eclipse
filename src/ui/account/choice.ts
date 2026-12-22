@@ -3,7 +3,7 @@ import type { SaveChoice } from '../../contracts/app';
 import type { SaveBrief } from '../../contracts/net';
 import type { Ui } from '../core/ctx';
 import { h, type Child } from '../core/dom';
-import { btn } from '../core/widgets';
+import { btn, longName } from '../core/widgets';
 import { engraved } from '../icons/icon';
 import { Classes } from '../../sim/registry';
 import { brief, choiceFace, choiceKey, choiceText } from './logic';
@@ -44,7 +44,7 @@ function cards(ui: Ui, c: SaveChoice, pick: (p: Pick) => void, close: () => void
   const card = (b: SaveBrief, side: 'local' | 'server'): Child => {
     const v = brief(b, Date.now()), id = 'acc-card-' + side;
     return h('article.acc-card', { 'aria-labelledby': id }, h('header', h('h3', { id }, t[side].head), h('p', v.device === 'Unbekanntes Gerät' ? null : h('b', v.device), h('span', v.when))),
-      h('div.acc-heroes.scroll', v.heroes.length ? h('ul', { class: v.heroes.length > 3 ? 'many' : '' }, v.heroes.map((x) => h('li', { style: `--c:${Classes.find(x.classId)?.color ?? 'var(--moon)'}` }, engraved(x.classId), h('b', x.name), h('small', h('span', 'Level\u00a0'), x.level)))) : h('p.dim', 'Noch kein Wanderer')),
+      h('div.acc-heroes.scroll', v.heroes.length ? h('ul', { class: v.heroes.length > 3 ? 'many' : '' }, v.heroes.map((x) => h('li', { style: `--c:${Classes.find(x.classId)?.color ?? 'var(--moon)'}` }, engraved(x.classId), h('b', { class: longName(x.name) }, x.name), h('small', h('span', 'Level\u00a0'), x.level)))) : h('p.dim', 'Noch kein Wanderer')),
       h('p.acc-sum', h('span', `Spielzeit ${v.play}`), h('span', v.regions)), knob(side, t[side].pick));
   };
   const el = plate(ui, { title: t.title, glyph: 'swap', cls: 'acc-choice', close, about: 'acc-choice-text' }, h('div.acc-choose', h('p.acc-lead', { id: 'acc-choice-text' }, t.text),

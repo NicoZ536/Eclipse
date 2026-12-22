@@ -24,6 +24,9 @@
 .port .folio-tab{flex-direction:column;justify-content:center;gap:.2rem;min-height:3.7rem;min-width:4.9rem;padding:.3rem .6rem!important;font-size:1rem;text-align:center;white-space:nowrap}
 .port .folio-tab[aria-selected=true]::after{left:0;right:0;top:auto;bottom:0;width:auto;height:4px;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .port:not(.phone) .folio-nav{justify-content:center}
+/* Hochkant auf dem Telefon stehen alle acht Reiter in zwei Reihen: nichts angeschnitten, nichts zu suchen. */
+.phone.port .folio-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}.phone.port .folio-tab{min-width:0;min-height:max(46px,3.2rem);padding:.3rem .1rem!important;gap:.15rem;font-size:clamp(12px,3.75vw,1rem)}
+.phone.port .folio-tab .icon{width:1.25rem;height:1.25rem}
 
 /* ---- Einstellungen */
 .set-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16.4rem),1fr));gap:1rem 2.4rem;align-items:start}.set-cols.one{grid-template-columns:minmax(0,38rem)}
@@ -37,23 +40,23 @@
 .set-row.is-slider{display:flex;flex-wrap:wrap}.is-slider .set-label{flex:1 1 7.2rem}.is-slider .slider{flex:1.4 1 8.4rem}
 .segmented{min-width:0}.set-row .segmented button{padding:.3rem .3rem;min-width:0}
 .set-row.is-choice{grid-template-columns:minmax(0,1fr);gap:.45rem;padding:.6rem 0 .7rem}
-.set-note{color:var(--faint);font-size:.95rem;margin:.6rem 0 0!important}
+.set-note{color:var(--faint);font-size:max(12px,.95rem);margin:.6rem 0 0!important}
 .set-keep{display:flex;gap:.6rem;margin:.6rem 0 0!important;padding:.5rem .7rem;border:1px solid var(--edge);border-left:3px solid var(--line);line-height:1.3;text-wrap:pretty}.set-keep .icon{color:var(--line);margin-top:.1em}
 .set-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.9rem}
-.set-actions:has(.btn+.btn) .btn{flex:1 1 auto}
+.set-actions:has(.btn+.btn) .btn{flex:1 1 auto}.phone .set-actions{gap:.45rem}.phone .set-actions .btn{padding-inline:.65rem}
 .set-error{color:var(--blood);margin:.5rem 0 0!important}
 .phone .set-row{min-height:46px;padding:.25rem 0}.phone .set-row.is-choice{padding:.4rem 0 .5rem}.phone .slider{min-height:44px}
 :is(.phone,.touch) .slider input::-webkit-slider-thumb{width:1.7rem;height:1.7rem;margin-top:calc(2px - .85rem);border-width:4px}
 .phone .set-head h3{font-size:1.02rem}.phone .slider{gap:.5rem}.phone .slider output{width:3.1rem}
-.phone.land .set-cols{gap:.5rem 1.6rem}.phone.port .set-cols{grid-template-columns:1fr;gap:1.5rem}.phone.port .folio-page{padding:.9rem .2rem}
+.phone .set-cols.one{grid-template-columns:minmax(0,1fr)}.phone.land .set-cols{gap:.5rem 1.6rem}.phone.port .set-cols{grid-template-columns:1fr;gap:1.5rem}.phone.port .folio-page{padding:.9rem .2rem}
 .port:not(.phone) .set-cols{grid-template-columns:minmax(0,42rem);justify-content:center;gap:2rem}
 .phone.land .set-label small{font-size:max(12px,.88rem);line-height:1.18}
 /* Tasten */
 .keycap{display:inline-grid!important;place-items:center;min-width:3.4rem;min-height:2.2rem;padding:.15rem .7rem!important;font:700 1rem/1 var(--text);color:var(--moon);background:var(--slate);border:1px solid var(--edge-hi)!important;border-bottom-width:4px!important;border-bottom-style:double!important;white-space:nowrap}
-.keycap:disabled{color:var(--faint);border-color:var(--edge)!important}.keycap.small{min-width:0;min-height:1.7rem;font-size:.92rem;padding:.1rem .5rem!important}
+.keycap:disabled{color:var(--faint);border-color:var(--edge)!important}.keycap.small{min-width:0;min-height:1.7rem;font-size:max(12px,.92rem);padding:.1rem .5rem!important}
 .keycap.waiting{background:var(--ember);color:var(--ink);border-color:#fff0cf!important}
 @media(hover:hover){.keycap:not(:disabled):not(.small):hover{border-color:var(--ember)!important}}
-:is(.phone,.touch) .set-row .keycap{min-height:44px}
+:is(.phone,.touch) .set-row .keycap{min-width:3.4rem;min-width:max(44px,3.4rem);min-height:44px}
 .key-groups{margin-top:.6rem;columns:2;column-gap:2.4rem}.key-group{break-inside:avoid;padding-bottom:1rem}.key-group h4{color:var(--mist);font:700 1rem/1.2 var(--text);margin:0 0 .1rem}
 .set-row.key{min-height:2.7rem;padding:.2rem 0}
 .phone.port .key-groups{columns:1}
@@ -64,25 +67,27 @@
 .aim-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 2rem;align-items:start}.set-stack>.set-head{margin-bottom:-.9rem}
 .aim-modes{display:flex;flex-direction:column;gap:.5rem}
 .aim-mode{text-align:left;padding:.55rem .9rem!important;border:1px solid var(--edge)!important;border-left:3px solid var(--edge)!important;min-height:44px}
-.aim-mode b{display:block;font:700 1.08rem/1.2 var(--text)}.aim-mode small{display:block;color:var(--mist);font-size:.96rem;line-height:1.25;margin-top:.1rem}
+.aim-mode b{display:block;font:700 1.08rem/1.2 var(--text)}.aim-mode small{display:block;color:var(--mist);font-size:max(12px,.96rem);line-height:1.25;margin-top:.1rem}
 .aim-mode[aria-checked=true]{border-color:var(--ember)!important;background:var(--slate)}.aim-mode[aria-checked=true] b{color:var(--ember)}
 .aim-sketch{border:1px solid var(--edge);background:var(--void)}.aim-sketch svg{display:block;width:100%;fill:var(--faint);overflow:hidden}
 .aim-sketch .ground{stroke:var(--edge);stroke-width:1;fill:none}.aim-sketch .bar{stroke:var(--edge);stroke-width:3;fill:none}.aim-sketch .hp{stroke:var(--life);stroke-width:3;fill:none}.aim-sketch .on{fill:var(--moon)}.aim-sketch .on circle{fill:none;stroke:var(--ember);stroke-width:1.6}.aim-sketch .tick{stroke:var(--ember);stroke-width:1.6}.aim-sketch .ray{stroke:var(--ember);stroke-width:1;stroke-dasharray:3 3}.aim-sketch .hero,.aim-sketch .look{fill:var(--gold)}
 .aim-side .set-group{margin-top:.6rem}
-.phone.port .aim-layout{display:flex;flex-direction:column;align-items:stretch}.phone.port .aim-side{order:-1}
+/* Hochkant: flache Skizze, darunter gleich die Wahl, die Zielhilfe zum Schluss. */
+.phone.port .aim-layout{display:flex;flex-direction:column;align-items:stretch}.phone.port .aim-side{display:contents}.phone.port .aim-sketch{order:-1}.phone.port .aim-sketch svg{height:min(8.4rem,20vh)}.phone.port .aim-side .set-group{margin:0}
 .phone.land .aim-layout{gap:1rem}.phone.land .aim-side{position:sticky;top:0}
 /* Touch-Vorschau */
 .touch-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 2rem;align-items:start}
-.touch-figure{margin:0;position:sticky;top:0;z-index:2}.touch-figure figcaption{color:var(--faint);font-size:.95rem;margin-top:.5rem}
+.touch-figure{margin:0;position:sticky;top:0;z-index:2}.touch-figure figcaption{color:var(--faint);font-size:max(12px,.95rem);margin-top:.5rem}
 .touch-mini{display:grid;place-items:center;background:var(--hatch-paper),var(--slate);border:1px solid var(--edge);padding:.8rem}.touch-mini svg{width:100%;height:auto;display:block;overflow:visible}
 .touch-mini .glass{fill:var(--void);stroke:var(--edge-hi);stroke-width:3}.touch-mini circle{fill:var(--slate);stroke:var(--moon);stroke-width:.07}.touch-mini .k-attack circle{stroke:var(--ember);stroke-width:.09}.touch-mini .k-ult circle{stroke:var(--violet);stroke-width:.09}
 .touch-mini text{font:700 1px var(--text);fill:var(--moon)}.touch-mini .ic{fill:var(--moon)}
 .touch-mini .knob{fill:var(--moon)}.touch-mini .stick.floating>circle:first-child{stroke-dasharray:.18 .14}
 .touch-fields{display:flex;flex-direction:column;gap:1.4rem}
 .phone.land .touch-layout{gap:1rem}.phone.land .touch-mini{padding:.3rem}
-.phone.port .touch-layout{display:flex;flex-direction:column;align-items:stretch}.phone.port .touch-figure{background:var(--night);margin:-.9rem 0 0;padding:.9rem 0 .5rem}.phone.port .touch-figure figcaption{display:none}.touch-mini.tall{padding:.4rem}.touch-mini.tall svg{height:min(16rem,32vh);width:auto;overflow:hidden}
+.phone.port .touch-layout{display:flex;flex-direction:column;align-items:stretch}.phone.port .touch-figure{background:var(--night);/* je nach Browser haftet es an der Kante oder am Innenrand, siehe core/edges.ts */top:calc(-.9rem*var(--ovk,0));margin:-.9rem 0 -.4rem;padding:.5rem 0 .3rem}.phone.port .touch-figure figcaption{display:none}.touch-mini.tall{padding:.4rem}.touch-mini.tall svg{height:min(11.5rem,23vh);width:auto;overflow:hidden}
 
 .backups{border-top:1px solid var(--edge)}.backups li{display:flex;align-items:center;gap:.8rem;padding:.45rem 0;border-bottom:1px solid var(--edge)}.backups li>div{flex:1;min-width:0}.backups b{display:block;font-weight:500}.backups small{color:var(--mist)}
 .backups li{min-height:46px;line-height:1.25}
 /* Wegweiser: Warnflächen brauchen die ganze Zeile, die sechs Zeichen stehen auf dem Telefon in zwei gleichen Reihen. */
 .folio .guide-warns{grid-template-columns:minmax(0,1fr)}.phone .folio .guide-rarity{display:grid;grid-template-columns:repeat(3,auto);justify-content:start}
+.folio .guide-page small{font-size:max(12px,.95rem)}.folio .guide-page>header p{text-wrap:balance}

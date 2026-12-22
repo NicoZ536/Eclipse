@@ -2,24 +2,23 @@
 .layer-account{z-index:40}
 .acc-swap{display:contents}
 
-/* ---- Zugang auf dem Titel: eigener Platz im Raster (title.css), auch leer 44 px hoch, damit beim Laden nichts rückt */
-.acc-access{grid-area:access;position:relative;align-self:start;display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:24rem;min-height:44px;color:var(--mist);line-height:1.3}
-.acc-door{display:flex!important;align-items:center;gap:.6rem;min-height:44px;max-width:100%;padding:.2rem .6rem .2rem .15rem!important;margin-left:-.15rem;color:var(--moon);font:500 1.08rem/1.15 var(--text);text-align:left;transition:color .15s}
-.acc-door>.icon{width:1.3rem;height:1.3rem;color:var(--edge-hi)}.acc-door>span{min-width:0}
-.acc-door:not(.own)>span{border-bottom:1px solid var(--edge-hi);padding-bottom:.08em}
+/* ---- Zugang auf dem Titel: eine kleine Tafel auf eigenem Platz im Raster (title.css), auch leer schon so hoch, damit beim Laden nichts rückt.
+   Gestalt und Maße teilt sie mit dem Hinweis darunter: Zeichen in der Spalte --t-ic, Text bündig dahinter. */
+.acc-access{grid-area:access;position:relative;align-self:start;justify-self:start;display:flex;flex-direction:column;min-width:0;max-width:100%;min-height:calc(44px + 2px);border:1px solid transparent;color:var(--mist);line-height:1.3}
+.acc-access:not([data-kind=none]){background:var(--t-panel);border-color:var(--edge);animation:acc-in .3s both}
+.acc-door{display:flex!important;align-items:center;gap:var(--t-gap);min-height:44px;max-width:100%;padding:.2rem 1rem .2rem var(--t-pad)!important;color:var(--moon);font:500 1.08rem/1.15 var(--text);text-align:left;transition:color .15s}
+.acc-access .icon{width:var(--t-ic);height:var(--t-ic);flex:none;color:var(--edge-hi)}.acc-door>span{min-width:0}
 .acc-door b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.acc-door small{display:block;font-size:max(12px,.84em);color:var(--mist)}
 @media(hover:hover){.acc-door:hover{color:var(--gold)}}
 .acc-sync{display:grid;place-items:center;width:1.45rem;height:1.45rem;flex:none;border:1px solid var(--edge);color:var(--mist);transform:rotate(45deg) scale(.86)}
-.acc-sync .icon{width:.9rem;height:.9rem;color:inherit;transform:rotate(-45deg)}
+.acc-sync .icon,.acc-access .acc-sync .icon{width:.9rem;height:.9rem;color:inherit;transform:rotate(-45deg)}
 .acc-sync.calm{color:var(--gold);border-color:var(--edge-hi)}
 .acc-sync.call{color:var(--ink);background:var(--gold);border-color:var(--gold)}
 /* Erklärung unter dem Knopf, bündig mit seinem Wort */
-.acc-gone{margin:-.35rem 0 0 1.9rem!important;font-size:max(12px,.94rem);line-height:1.25;text-wrap:balance}
-.acc-checking{color:var(--mist);min-height:44px;display:flex;align-items:center;animation:acc-in .4s both}
+.acc-access .acc-gone{margin-top:-.4rem;padding:0 1rem .55rem calc(var(--t-pad) + var(--t-ic) + var(--t-gap));font-size:max(12px,.94rem);line-height:1.25}.acc-gone span{display:block}
+.phone.land .acc-access[data-kind=expired]{margin-bottom:.3rem}.phone.land .acc-access .acc-gone{font-size:max(12px,min(.94rem,1.7vw))}
+.acc-access .acc-checking{display:flex;align-items:center;gap:var(--t-gap);min-height:44px;padding:0 1rem 0 var(--t-pad)}
 @keyframes acc-in{from{opacity:0}}
-/* Hinter dem Zugang stehen hochkant die hellen Strahlen: Er bekommt eine eigene kleine Tafel. */
-.phone.port .acc-access{align-items:stretch}.phone.port .acc-access>:is(.acc-door,.acc-gone,.acc-checking){align-self:start;width:max-content;max-width:100%;margin:0!important;background:#0b0a10e6!important;border:1px solid var(--edge)}
-.phone.port .acc-door{padding:.15rem .8rem .15rem .6rem!important}.phone.port .acc-gone{margin-top:-1px!important;padding:.4rem .7rem}.phone.port .acc-checking{padding:0 .8rem}
 /* Gesperrt: Der Eintrag tritt zurück, der Grund bleibt lesbar */
 .menu-entry.acc-locked>.icon,.menu-entry.acc-locked b{opacity:.5}.menu-entry.acc-locked:hover,.menu-entry.acc-locked:hover .icon{color:var(--mist)}
 /* Im Spiel meldet nur dieses Zeichen einen offenen Stand: am Menüknopf, in der Pause an den Einstellungen, dort am Reiter. */
@@ -33,7 +32,7 @@
 .phone .acc-veil{padding:0}
 .window.acc-sheet{width:min(100%,31rem);height:auto;max-height:100%}
 .phone .window.acc-sheet{width:100%;height:100%}
-.acc-sheet .window-title{min-width:0}.acc-sheet .window-title h2{white-space:normal}
+.acc-sheet .window-title{min-width:0}/* Ein langer Titel bricht um, der Schließen-Knopf bleibt oben rechts. */.phone.port .acc-sheet .window-head:not(:has(.tabs)){flex-wrap:nowrap}.acc-sheet .window-title{flex:0 1 auto}.acc-sheet .window-title h2{white-space:normal}
 .acc-form{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:1.1rem;padding:.2rem}
 .acc-fields{display:flex;flex-direction:column;gap:.9rem;flex:none;overflow:visible}
 .acc-side{display:flex;flex-direction:column;align-items:center;gap:.3rem;flex:none}
@@ -49,7 +48,7 @@
 .acc-field [aria-invalid=true]{border-color:#e39a94}
 .acc-field [readonly]{color:var(--mist)}
 .acc-error,.acc-note{color:#e39a94;line-height:1.3}.acc-error{margin-top:.25rem!important}
-.acc-hint{color:var(--faint);font-size:.95rem;margin-top:.2rem!important}.acc-error:not([hidden])+.acc-hint{display:none}
+.acc-hint{color:var(--faint);font-size:max(12px,.95rem);margin-top:.2rem!important}.acc-error:not([hidden])+.acc-hint{display:none}
 .acc-plain{color:var(--mist);line-height:1.35;text-wrap:pretty}
 .acc-side .acc-plain{text-align:center;margin-top:.3rem}
 .acc-why{color:var(--gold);font-weight:500}
@@ -71,10 +70,14 @@
 .phone.land .acc-side{--first:calc(1.63rem + 1px);min-height:0;overflow:auto;border-left:1px solid var(--edge);padding:var(--first) 0 0 1.6rem}
 .phone.land .acc-form:has(.acc-why) .acc-side{--first:calc(3.6rem + 1px)}.phone.land .acc-delete .acc-side{--first:0;justify-content:safe center}
 .phone.land .acc-submit{width:100%;min-width:0}
-.phone.land .acc-hint,.phone.land .acc-plain{font-size:.96rem;line-height:1.28}
+.phone.land .acc-hint,.phone.land .acc-plain{font-size:max(12px,.96rem);line-height:1.28}
 .phone.land .acc-veil.tight .window-head,.acc-veil.tight .acc-plain,.acc-veil.tight .acc-why,.acc-veil.tight .acc-calm,.acc-veil.tight .acc-side .acc-link,.acc-veil.tight .acc-stay{display:none}
 .phone .acc-veil.tight .window{padding-top:max(.3rem,var(--st));padding-bottom:.3rem}
-.phone .acc-veil.typing .window{padding-bottom:.5rem}/* Fährt die Tastatur ein oder aus, blitzt darunter nicht die Seite dahinter auf. */.phone .acc-veil.typing{box-shadow:0 100vh 0 var(--night)}
+.phone .acc-veil.typing .window{padding-bottom:.5rem}
+/* Fährt die Tastatur ein oder aus, blitzt darunter nicht die Seite dahinter auf. */.phone .acc-veil.typing::after{content:'';position:absolute;inset:100% 0 auto;height:100vh;background:var(--night)}
+.phone.port .acc-veil.low :is(.tabs,.acc-plain,.acc-why){display:none}.phone.port .acc-veil.low .acc-fields:has(>.acc-field:nth-child(3)) .acc-hint{display:none}
+/* Hochkant über der Tastatur rücken die Zeilen zusammen: Beide Felder und der Knopf bleiben zu sehen. */
+.phone.port .acc-veil.typing .acc-form{gap:.6rem}.phone.port .acc-veil.typing .acc-fields{gap:.45rem}.phone.port .acc-veil.typing .window-body{padding-top:.2rem}.phone.port .acc-veil.typing .acc-field label{margin-bottom:.1rem}
 .phone.land .acc-veil.tight .window-body{padding-top:0}
 .phone.land .acc-veil.tight .acc-side{--first:calc(1.63rem + 1px)!important;justify-content:flex-start}
 .phone.port .acc-submit{width:100%}
@@ -120,16 +123,16 @@
 .acc-heroes{flex:1 1 auto;min-height:3rem}
 .acc-heroes ul{display:grid;gap:.15rem .9rem}.acc-heroes ul.many{grid-template-columns:repeat(2,minmax(0,1fr))}
 .acc-heroes li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.55rem;min-height:2.1rem}
-.acc-heroes .icon{width:1.75rem;height:1.75rem;color:var(--c)}.acc-heroes b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;line-height:1.25}.acc-heroes small{color:var(--mist);white-space:nowrap}
+.acc-heroes .icon{width:1.75rem;height:1.75rem;color:var(--c)}.acc-heroes b{font-weight:700;line-height:1.15;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}.acc-heroes b.long{font-size:max(12px,.88rem)}.acc-heroes small{color:var(--mist);white-space:nowrap}
 .acc-heroes .many small{position:relative}.acc-heroes .many small span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .acc-sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1rem;padding-top:.5rem;border-top:1px solid var(--edge);color:var(--mist)}
 .acc-card .btn{align-self:stretch}
 .acc-foot{display:flex;justify-content:center;flex:none}
 /* Quer zählt die Höhe: „Später“ rückt neben den Einleitungssatz. */
-.phone.land .acc-choose{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) auto;gap:.35rem 1rem;align-items:center}.phone.land .acc-choose>.acc-lead{grid-area:1/1;text-align:left;font-size:.98rem;line-height:1.2}.phone.land .acc-foot{grid-area:1/2;margin:-.3rem 0}.phone.land .acc-foot .btn{padding:0 .8rem}.phone.land .acc-choose>.acc-note{grid-area:2/1/3/3;margin:0!important}
-.phone.land .acc-cards{grid-area:3/1/4/3;align-self:stretch;gap:.8rem}.phone.land .acc-card{padding:.4rem .8rem .5rem;gap:.25rem}.phone.land .acc-card h3{font-size:1.04rem}.phone.land .acc-card header p{margin:0;font-size:.95rem;line-height:1.2}.phone.land .acc-sum{padding-top:.2rem;font-size:.95rem;line-height:1.2}
+.phone.land .acc-choose{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) auto;gap:.35rem 1rem;align-items:center}.phone.land .acc-choose>.acc-lead{grid-area:1/1;text-align:left;font-size:max(12px,.98rem);line-height:1.2}.phone.land .acc-foot{grid-area:1/2;margin:-.3rem 0}.phone.land .acc-foot .btn{padding:0 .8rem}.phone.land .acc-choose>.acc-note{grid-area:2/1/3/3;margin:0!important}
+.phone.land .acc-cards{grid-area:3/1/4/3;align-self:stretch;gap:.8rem}.phone.land .acc-card{padding:.4rem .8rem .5rem;gap:.25rem}.phone.land .acc-card h3{font-size:1.04rem}.phone.land .acc-card header p{margin:0;font-size:max(12px,.95rem);line-height:1.2}.phone.land .acc-sum{padding-top:.2rem;font-size:max(12px,.95rem);line-height:1.2}
 .phone.land .acc-heroes li{min-height:1.7rem}.phone.land .acc-heroes .icon{width:1.45rem;height:1.45rem}
-.phone.port .acc-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}.phone.port .acc-cards.one{flex:0 1 auto;grid-auto-rows:minmax(0,auto)}
+.phone.port .acc-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(12.6rem,1fr)}/* Reicht die Höhe nicht für beide Karten, rollen sie als Ganzes. */.phone.port .acc-card{gap:.4rem;padding:.7rem .9rem .8rem}.phone.port .acc-card header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 .8rem}.phone.port .acc-card header p{margin:0}.phone.port .acc-cards.one{flex:0 1 auto;grid-auto-rows:minmax(0,auto)}
 
 /* ---- Einstellungen, Reiter Konto */
 .acc-away{display:flex;flex-direction:column;align-items:center;gap:.6rem;max-width:30rem;margin:2.2rem auto 0;text-align:center;color:var(--mist);text-wrap:pretty}

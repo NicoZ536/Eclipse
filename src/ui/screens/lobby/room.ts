@@ -3,7 +3,7 @@ import type { LobbyPlayer, LobbyState } from '../../../contracts/app';
 import type { Ui } from '../../core/ctx';
 import { h, type Child } from '../../core/dom';
 import { nbsp } from '../../core/format';
-import { btn, iconBtn } from '../../core/widgets';
+import { btn, iconBtn, longName } from '../../core/widgets';
 import { engraved, icon } from '../../icons/icon';
 import { classWord } from '../classword';
 import { canGo, canKick, canReady, DRAINING, plainNote, roomHints, roomKnown, roomOpen, searching, seatsOf, seatState, type Seat, type SeatState } from './seats';
@@ -30,13 +30,13 @@ function seatView(ui: Ui, l: LobbyState, s: Seat, first: boolean, o: RoomActions
   const p = s.player; if (!p) return h('li.lobby-seat.free', h('span.crest', icon('person')), h('div', h('b', first ? 'Frei. Hier ist Platz für vier.' : 'Frei')));
   const kick = canKick(l, p), open = kick && o.menu === p.slot, st = seatState(p, l), [glyph, word] = STATE[st];
   return h('li.lobby-seat', { class: [s.own ? 'own' : '', st, kick ? 'has-menu' : ''].filter(Boolean).join(' '), style: `--c:${s.color}` }, h('span.crest', engraved(p.classId)),
-    open ? h('div.lobby-menu', { role: 'group', 'aria-label': `Menü zu ${p.name}` }, h('b.lobby-name', { title: p.name }, p.name), btn(ui, 'Entfernen', () => o.kick(p), { tone: 'danger', cls: 'quiet', fk: 'kick', title: `${p.name} aus dem Raum entfernen` }))
-      : h('div', h('b', h('span.lobby-name', { title: p.name }, p.name), p.host ? h('i.lobby-host', { title: 'Raumleitung', role: 'img', 'aria-label': 'Raumleitung' }, icon('crown')) : null),
+    open ? h('div.lobby-menu', { role: 'group', 'aria-label': `Menü zu ${p.name}` }, h('b.lobby-name', { class: longName(p.name), title: p.name }, p.name), btn(ui, 'Entfernen', () => o.kick(p), { tone: 'danger', cls: 'quiet', fk: 'kick', title: `${p.name} aus dem Raum entfernen` }))
+      : h('div', h('b', h('span.lobby-name', { class: longName(p.name), title: p.name }, p.name), p.host ? h('i.lobby-host', { title: 'Raumleitung', role: 'img', 'aria-label': 'Raumleitung' }, icon('crown')) : null),
         p.account && p.account !== p.name ? h('small.lobby-account', { title: `Konto ${p.account}` }, p.account) : null,
         h('small.lobby-kind', h('span', classWord(p.classId)), h('span', '\u00a0·\u00a0'), h('span', nbsp(`Level ${p.level}`))), roomKnown(l) ? h('span.lobby-state', icon(glyph), h('span', word)) : null),
     kick ? moreBtn(ui, open, p, () => o.openMenu(open ? null : p.slot!)) : null);
 }
-/** Welche Klassen noch frei sind und wer die übrigen spielt; jede gibt es im Raum nur einmal. */
+/** Welche Klassen noch frei sind und wer die übrigen spielt; jede gibt es im Raum nur einmal. Sitzen vier am Feuer, sagen das schon ihre Plätze. */
 function classRow(seats: Seat[]): Child {
   return h('ul.lobby-classes', { 'aria-label': 'Klassen im Raum' }, CLASS_IDS.map((c) => { const s = seats.find((x) => x.player?.classId === c);
     return h('li', { class: s ? 'taken' : '' }, engraved(c), h('span', h('b', classWord(c)), h('small', s ? (s.own ? 'du' : s.player!.name) : 'frei'))); }));
@@ -46,11 +46,11 @@ function classRow(seats: Seat[]): Child {
 export function roomView(ui: Ui, l: LobbyState, o: RoomActions): Child {
   const { app } = ui, known = roomKnown(l), all = seatsOf(l.players), seats = known ? all : all.filter((s) => s.own), me = l.players.find((p) => p.local), firstFree = seats.findIndex((s) => !s.player), lead = l.role === 'host', note = plainNote(l.note);
   return h('div.lobby-room', h('div.lobby-flow.scroll', { 'data-keep': 'room' },
-    h('div.lobby-ring.scroll', { 'data-keep': 'seats' }, h('ul.lobby-seats', { class: known ? '' : 'solo', 'aria-label': 'Plätze im Raum' }, seats.map((s, i) => seatView(ui, l, s, i === firstFree, o))), known ? classRow(seats) : null),
+    h('div.lobby-ring.scroll', { 'data-keep': 'seats' }, h('ul.lobby-seats', { class: known ? '' : 'solo', 'aria-label': 'Plätze im Raum' }, seats.map((s, i) => seatView(ui, l, s, i === firstFree, o))), known && firstFree >= 0 ? classRow(seats) : null),
     h('div.lobby-info.scroll', { 'data-keep': 'info' },
       l.code ? h('div.lobby-invite', h('small', 'Einladungscode'), h('div.lobby-big', { 'aria-label': l.code.split('').join(' ') }, l.code),
         roomOpen(l) ? h('div.row', btn(ui, 'Einladen', () => sendInvite(ui, l), { icon: 'share', title: 'Einladung teilen', fk: 'invite' }), btn(ui, 'Link', () => void ui.copy(l.link || l.code, 'Link kopiert.'), { icon: 'link', title: 'Link kopieren', fk: 'link' })) : known && seats.every((s) => s.player) ? h('small', 'Alle vier Plätze sind besetzt.') : null) : null,
-      l.error ? h('p.bad', { role: 'alert' }, l.error) : null, note ? h('p.dim', { role: 'status' }, note) : null, h('div.lobby-hints', { role: 'status' }, roomHints(l).map((t) => h('p.dim', nbsp(t)))))),
+      l.error ? h('p.bad', { role: 'alert' }, l.error) : null, note ? h('p.dim', { role: 'status' }, note) : null, h('div.lobby-hints', { role: 'status' }, (known || l.error ? roomHints(l) : [lead ? 'Dein Raum wird geöffnet …' : 'Verbindung zum Raum wird aufgebaut …']).map((t) => h('p.dim', nbsp(t)))))),
     h('div.lobby-acts',
       known && lead ? mainBtn(ui, o.going ? 'Einen Moment …' : 'Ans Feuer', o.go, !canGo(l) || o.going, { tone: 'primary', icon: 'campfire', fk: 'go' }) : null,
       known && !lead && me && !searching(l) ? mainBtn(ui, me.ready ? 'Doch nicht bereit' : 'Bereit', () => app.setReady(!me.ready), !canReady(l), { tone: me.ready ? undefined : 'primary', icon: me.ready ? undefined : 'check', fk: 'ready' }) : null,

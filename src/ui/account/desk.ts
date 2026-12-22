@@ -24,6 +24,8 @@ export interface Sheet {
 }
 /** Darunter liegt neben der Bildschirmtastatur nur noch Platz für Feld und Knopf. */
 const TIGHT = 270;
+/** Hochkant über der Tastatur eines kleinen Telefons: Reiter und Erklärung treten zurück, damit der Knopf zu sehen bleibt. */
+const LOW = 350;
 /** So lange gilt ein Tippen noch dem, was vorher an der Stelle lag. */
 const CALM_MS = 400;
 
@@ -86,7 +88,7 @@ export class Desk {
   /** Das Blatt füllt, was die Bildschirmtastatur übrig lässt. Das iPhone verkleinert dabei nur den sichtbaren Ausschnitt, nicht die Seite. */
   private fit() {
     const v = this.veil; if (!v) return; const vv = visualViewport, ht = Math.round(vv?.height ?? innerHeight), top = Math.round(vv?.offsetTop ?? 0), key = `${ht}|${top}`; if (v.dataset.fit === key) return; v.dataset.fit = key;
-    const typing = innerHeight - ht > 90; v.style.height = `${ht}px`; v.style.top = `${top}px`; v.style.bottom = 'auto'; v.classList.toggle('tight', ht < TIGHT); v.classList.toggle('typing', typing || ht < TIGHT);
+    const typing = innerHeight - ht > 90; v.style.height = `${ht}px`; v.style.top = `${top}px`; v.style.bottom = 'auto'; v.classList.toggle('tight', ht < TIGHT); v.classList.toggle('typing', typing || ht < TIGHT); v.classList.toggle('low', typing && ht < LOW);
     const a = document.activeElement; if (a instanceof HTMLElement && v.contains(a)) requestAnimationFrame(() => { const f = a.closest<HTMLElement>('.acc-field'); if (f?.isConnected) reveal(f); });
   }
 }

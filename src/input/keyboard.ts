@@ -54,7 +54,9 @@ export class KeyMouse {
   }
 
   private keyDown = (e: KeyboardEvent) => {
-    if (e.defaultPrevented && e.code !== 'Escape') return; const typing = isTyping(e.target); if (typing && e.code !== 'Escape') return;
+    // Tab und Pfeile, die den Fokus im Fenster bewegt haben, sind hier schon behandelt; auch sie zeigen, dass jetzt eine Tastatur im Spiel ist.
+    const typing = isTyping(e.target), moved = e.defaultPrevented || e.code === 'Tab'; if (moved && !e.repeat && (!typing || e.code === 'Tab') && !this.deck.enabled) this.deck.used('mouse');
+    if ((e.defaultPrevented || typing) && e.code !== 'Escape') return;
     // Browserkürzel (Strg+R, Cmd+C …) bleiben dem Browser, solange die Umschalttaste selbst nicht belegt ist.
     if ((e.ctrlKey && !this.bound('ControlLeft') && !this.bound('ControlRight')) || (e.metaKey && !/^Meta/.test(e.code))) return;
     const playing = this.ui.classList.contains('in-game') && this.deck.enabled;
