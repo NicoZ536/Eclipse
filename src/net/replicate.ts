@@ -1,0 +1,115 @@
+/**
+ * Replikation des WorldState vom Host zum Client in zwei Strömen:
+ *  - schnell (binär, verlustbehaftet, 20 Hz): Transformationen, Balken, Animation
+ *  - langsam (JSON, garantiert): alles Übrige, nur bei Änderung und feldweise generisch – neue Vertragsfelder werden automatisch übertragen.
+ * Zeitwerte, die jeden Tick laufen (Status, Aktion, Abklingzeit), gehen als absolute Zeitpunkte über das Netz.
+ */
+import type { Actor, WorldState, Zone, Projectile, Pickup, Interactable, Gate, RunState, Mood, MapSpec } from '../contracts/sim';
+import { Reader, Writer, clipIndex, clipName } from './protocol';
+import { emptyIntent } from '../sim/World';
+
+type Key = 'actors' | 'projectiles' | 'zones' | 'pickups' | 'interactables' | 'gates';
+const KEYS: Key[] = ['actors', 'projectiles', 'zones', 'pickups', 'interactables', 'gates'];
+export interface SlowPatch { set?: Partial<Record<Key, any[]>>; del?: Partial<Record<Key, number[]>>; run?: any; mood?: Mood; full?: boolean }
+
+/** Felder, die im schnellen Strom liegen, privat oder lokal ableitbar sind. */
+const ACTOR_SKIP = new Set(['mem', 'intent', 'setup', 'x', 'z', 'px', 'pz', 'pf', 'facing', 'vx', 'vz', 'kx', 'kz', 'y', 'hp', 'shield', 'energy', 'stamina', 'ult', 'poise', 'revive', 'anim', 'deadT', 'guarding', 'bleedout', 'statuses', 'action', 'cooldowns']);
+const round = (v: number, d = 100) => Math.round(v * d) / d;
+
+function slowActor(a: Actor, time: number, owner: number): any {
+  const o: any = {}; for (const k in a) if (!ACTOR_SKIP.has(k)) o[k] = (a as any)[k];
+  if (a.id !== owner) o.stats = { maxHp: a.stats.maxHp, maxEnergy: a.stats.maxEnergy, maxStamina: a.stats.maxStamina, moveSpeed: a.stats.moveSpeed };
+  o.st = a.statuses.map((s) => { const { t, ...r } = s; return { ...r, end: round(time + t, 10) }; });
+  o.ac = a.action ? (({ t, phase, hit, ...r }) => ({ ...r, aimX: round(r.aimX), aimZ: round(r.aimZ), aim: round(r.aim), start: round(time - t, 30) }))(a.action) : null;
+  if (a.id === owner) { o.cd = {}; for (const k in a.cooldowns) o.cd[k] = round(time + a.cooldowns[k]!, 10); }
+  if (a.downed) o.bo = Math.ceil(a.bleedout);
+  return o;
+}
+const strip = <T extends { mem?: any }>(o: T): any => { const { mem, ...r } = o as any; return r; };
+
+export class Replicator {
+  private sent = new Map<string, string>(); private lastRun = ''; private lastMood = '';
+  constructor(private playerId: number) {}
+  /** Vergisst alles Gesendete; der nächste Patch ist vollständig (Beitritt, Wiederverbindung). */
+  reset() { this.sent.clear(); this.lastRun = this.lastMood = ''; }
+  patch(s: WorldState): SlowPatch | null {
+    const p: SlowPatch = {}; let any = false; if (!this.sent.size && !this.lastRun) { p.full = true; any = true; }
+    const alive = new Set<string>();
+    const put = (key: Key, id: number, o: any, first?: () => any) => { const k = key + id; alive.add(k); const j = JSON.stringify(o), old = this.sent.get(k); if (old === j) return; this.sent.set(k, j); (((p.set ??= {})[key] ??= []) as any[]).push(old === undefined && first ? { ...o, ...first() } : o); any = true; };
+    for (const a of s.actors) put('actors', a.id, slowActor(a, s.time, this.playerId), () => ({ at: [round(a.x), round(a.z), round(a.facing)], hp: a.hp }));
+    for (const q of s.projectiles) { const { mem, x, z, px, pz, dir, speed, life, targetId, homing, pierce, ...r } = q; put('projectiles', q.id, r); }
+    for (const z of s.zones) { const { t, ...r } = strip(z); if (z.followId) { delete r.x; delete r.z; } else { r.x = round(r.x); r.z = round(r.z); } put('zones', z.id, { ...r, start: round(s.time - z.t, 20) }, () => ({ x: z.x, z: z.z })); }
+    for (const q of s.pickups) if (!q.ownerId || q.ownerId === this.playerId) { const { t, ...r } = q; put('pickups', q.id, { ...r, x: round(q.x, 5), z: round(q.z, 5) }, () => ({ t })); }
+    for (const i of s.interactables) put('interactables', i.id, i.progress ? { ...i, progress: round(i.progress, 20) } : i);
+    for (const g of s.gates) put('gates', g.id, g);
+    for (const k of this.sent.keys()) if (!alive.has(k)) { this.sent.delete(k); const key = KEYS.find((x) => k.startsWith(x))!; (((p.del ??= {})[key] ??= []) as number[]).push(+k.slice(key.length)); any = true; }
+    const { time, endT, loot, ...run } = s.run, rj = JSON.stringify(run); if (rj !== this.lastRun) { this.lastRun = rj; p.run = run; any = true; }
+    const mood = { ...s.mood, eclipse: round(s.mood.eclipse, 50), danger: round(s.mood.danger, 20) }, mj = JSON.stringify(mood); if (mj !== this.lastMood) { this.lastMood = mj; p.mood = mood; any = true; }
+    return any ? p : null;
+  }
+}
+
+// ---------------------------------------------------------------- schneller Strom
+export interface FastActor { id: number; x: number; z: number; f: number; y: number; vx: number; vz: number; hp: number; shield: number; energy: number; stamina: number; ult: number; poise: number; revive: number; guarding: boolean; clip: number; seq: number; at: number; dur: number }
+export interface FastProjectile { id: number; x: number; z: number; dir: number; speed: number; y: number }
+export interface Snapshot { session: number; tick: number; time: number; runTime: number; endT: number; ack: number; actors: Map<number, FastActor>; projectiles: Map<number, FastProjectile> }
+
+export function encodeSnapshot(w: Writer, s: WorldState, session: number, ack: number, viewer: Actor | undefined): Uint8Array {
+  w.reset(); w.u8(2); w.u8(session & 255); w.u32(s.tick); w.f32(s.time); w.f32(s.run.time); w.f32(s.run.endT); w.u32(ack);
+  // Interessensgebiet: Weit entfernte Akteure ändern sich für den Betrachter nicht sichtbar.
+  const near = s.actors.filter((a) => !viewer || a.team === 'heroes' || a.boss || Math.hypot(a.x - viewer.x, a.z - viewer.z) < 45 || s.tick % 30 < 3);
+  w.u16(near.length);
+  for (const a of near) {
+    w.u32(a.id); w.pos(a.x); w.pos(a.z); w.angle(a.facing); w.u8(a.y * 25); w.i16(a.vx * 100); w.i16(a.vz * 100); w.f32(a.hp); w.u16(a.shield); w.frac(a.energy / (a.stats.maxEnergy || 1)); w.frac(a.stamina / (a.stats.maxStamina || 1)); w.u8(a.ult * 2); w.frac(a.poise / (a.maxPoise || 1)); w.frac(a.revive);
+    w.u8(a.guarding ? 1 : 0); w.u8(clipIndex(a.anim.clip) ?? 0); w.u8(a.anim.seq & 255); w.u16(a.anim.t * 100); w.u16(a.anim.dur * 100);
+  }
+  w.u16(s.projectiles.length); for (const p of s.projectiles) { w.u32(p.id); w.pos(p.x); w.pos(p.z); w.angle(p.dir); w.u8(p.speed * 4); w.u8(p.y * 50); }
+  return w.done();
+}
+export function decodeSnapshot(b: Uint8Array): Snapshot | null {
+  const r = new Reader(b); if (r.left < 24 || r.u8() !== 2) return null;
+  const s: Snapshot = { session: r.u8(), tick: r.u32(), time: r.f32(), runTime: r.f32(), endT: r.f32(), ack: r.u32(), actors: new Map(), projectiles: new Map() };
+  for (let n = r.u16(); n > 0; n--) { const a: FastActor = { id: r.u32(), x: r.pos(), z: r.pos(), f: r.angle(), y: r.u8() / 25, vx: r.i16() / 100, vz: r.i16() / 100, hp: r.f32(), shield: r.u16(), energy: r.frac(), stamina: r.frac(), ult: r.u8() / 2, poise: r.frac(), revive: r.frac(), guarding: r.u8() === 1, clip: r.u8(), seq: r.u8(), at: r.u16() / 100, dur: r.u16() / 100 }; s.actors.set(a.id, a); }
+  for (let n = r.u16(); n > 0; n--) { const p: FastProjectile = { id: r.u32(), x: r.pos(), z: r.pos(), dir: r.angle(), speed: r.u8() / 4, y: r.u8() / 50 }; s.projectiles.set(p.id, p); }
+  return s;
+}
+
+// ---------------------------------------------------------------- Client
+export function emptyState(spec: MapSpec): WorldState {
+  return { tick: 0, time: 0, spec, actors: [], projectiles: [], zones: [], pickups: [], interactables: [], gates: [], mood: { eclipse: 0, danger: 0, arena: 0 },
+    run: { phase: spec.regionId === 'hub' ? 'hub' : 'active', regionId: spec.regionId, difficulty: spec.difficulty, seed: spec.seed, time: 0, endT: 0, objective: '', goal: null, discovered: [], cleared: [], enemiesLeft: 0, loot: {}, boons: {}, bossId: 0, secrets: 0 } };
+}
+const blankStats = () => ({ maxHp: 1, maxEnergy: 100, maxStamina: 100, hpRegen: 0, energyRegen: 0, staminaRegen: 0, power: 0, armor: 0, critChance: 0, critDamage: 1, attackSpeed: 1, moveSpeed: 5, cdr: 0, healPower: 1, lifesteal: 0, elem: { physical: 0, fire: 0, ice: 0, lightning: 0, shadow: 0, arcane: 0, poison: 0, spirit: 0 }, resist: 0 });
+
+export function applyPatch(s: WorldState, p: SlowPatch) {
+  if (p.full) for (const k of KEYS) (s[k] as any[]).length = 0;
+  for (const k of KEYS) {
+    for (const o of p.set?.[k] ?? []) { const cur = (s[k] as any[]).find((e) => e.id === o.id); if (k === 'actors') setActor(s, cur, o); else if (k === 'zones') { const { start, ...r } = o; const z: Zone = cur ? Object.assign(cur, r) : { x: 0, z: 0, mem: { }, ...r }; z.mem.start = start; z.t = Math.max(0, s.time - start); if (!cur) s.zones.push(z); } else if (cur) Object.assign(cur, o); else if (k === 'projectiles') s.projectiles.push({ x: 0, z: 0, px: 0, pz: 0, y: 1, dir: 0, speed: 0, life: 1, pierce: 0, homing: 0, targetId: 0, mem: { hidden: true }, ...o } as Projectile); else (s[k] as any[]).push({ t: 0, ...o } as Pickup | Interactable | Gate); }
+    const del = p.del?.[k]; if (del) (s as any)[k] = (s[k] as any[]).filter((e) => !del.includes(e.id));
+  }
+  if (p.run) Object.assign(s.run, p.run as RunState); if (p.mood) s.mood = p.mood;
+}
+function setActor(s: WorldState, cur: Actor | undefined, o: any) {
+  const { st, ac, cd, bo, at, stats, hp, ...r } = o;
+  const a: Actor = cur ?? ({ x: at?.[0] ?? 0, z: at?.[1] ?? 0, px: at?.[0] ?? 0, pz: at?.[1] ?? 0, facing: at?.[2] ?? 0, pf: at?.[2] ?? 0, vx: 0, vz: 0, kx: 0, kz: 0, y: 0, hp: hp ?? 1, shield: 0, energy: 0, stamina: 0, ult: 0, poise: 1, revive: 0, bleedout: 0, deadT: 0, guarding: false, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, statuses: [], action: null, cooldowns: {}, setup: null, stats: blankStats(), intent: emptyIntent(), mem: {} } as unknown as Actor);
+  Object.assign(a, r); Object.assign(a.stats, stats); if (r.dead && !cur?.mem.wasDead) { a.mem.wasDead = true; a.deadT = 0; }
+  a.mem.st = st; a.mem.ac = ac; if (cd) a.mem.cd = cd; if (bo !== undefined) a.bleedout = bo;
+  if (!cur) s.actors.push(a);
+}
+/** Leitet laufende Zeiten für den aktuellen Darstellungszeitpunkt ab. */
+export function tickDerived(s: WorldState, dt: number, localId: number) {
+  for (const a of s.actors) {
+    if (a.dead) a.deadT += dt; if (a.downed) a.bleedout = Math.max(0, a.bleedout - dt);
+    a.statuses = (a.mem.st ?? []).map((x: any) => ({ ...x, t: x.end - s.time })).filter((x: any) => x.t > -0.3);
+    if (a.id !== localId) { const ac = a.mem.ac; if (!ac) a.action = null; else { const t = s.time - ac.start, total = ac.windup + ac.active + ac.recover; a.action = t > total + 0.3 ? null : { ...ac, t: Math.max(0, t), hit: 0, phase: t < ac.windup ? 'windup' : t < ac.windup + ac.active ? 'active' : 'recover' }; } }
+  }
+  for (const z of s.zones) { z.t = Math.max(0, s.time - z.mem.start); if (z.followId) { const f = s.actors.find((a) => a.id === z.followId); if (f) { z.x = f.x; z.z = f.z; } } }
+  for (const p of s.pickups) p.t += dt;
+}
+export function applyFast(a: Actor, p: FastActor, n: FastActor, k: number, lerpAngle: (a: number, b: number, t: number) => number) {
+  const jump = Math.hypot(n.x - p.x, n.z - p.z) > 4; const m = jump ? (k < 0.5 ? 0 : 1) : k;
+  a.x = a.px = p.x + (n.x - p.x) * m; a.z = a.pz = p.z + (n.z - p.z) * m; a.facing = a.pf = lerpAngle(p.f, n.f, m); a.y = p.y + (n.y - p.y) * k; a.vx = n.vx; a.vz = n.vz;
+  applyBars(a, k < 0.5 ? p : n);
+  const q = k < 0.5 ? p : n; if (a.anim.seq !== q.seq || a.anim.clip !== clipName(q.clip)) { a.anim.seq = q.seq; a.anim.clip = clipName(q.clip); } a.anim.dur = q.dur; a.anim.t = q.seq === n.seq && q.seq === p.seq ? p.at + (n.at - p.at) * k : q.at;
+}
+export function applyBars(a: Actor, q: FastActor) { a.hp = q.hp; a.shield = q.shield; a.energy = q.energy * a.stats.maxEnergy; a.stamina = q.stamina * a.stats.maxStamina; a.ult = q.ult; a.poise = q.poise * a.maxPoise; a.revive = q.revive; a.guarding = q.guarding; }
