@@ -14,7 +14,7 @@ export function createFxGallery(dev: Dev) {
   const k = () => { if (kit) return kit; const r = dev.render; kit = createKit({ scene: r.scene, q: r.q, u: r.u, tex: r.tex, lights: r.lights, figure: (i: number) => r.figs.get(i), shake() {}, kick() {}, flash() {}, shock() {}, hitstop() {}, heightAt: (x: number, z: number) => r.env?.field.heightAt(x, z) ?? 0 }); const f = r.fx, up = f.update.bind(f); f.update = (dt: number, s: any, cam: any) => { up(dt, s, cam); kit!.update(dt, cam); }; return kit; };
   /** Bildschirmraster um den Helden: i nach rechts, j nach unten (Kamera-Gierwinkel 225°) */
   const at = (i: number, j: number) => { const m = me(), y = Math.PI * 1.25, rx = -Math.cos(y), rz = Math.sin(y); return { x: m.x + rx * i - Math.sin(y) * j, z: m.z + rz * i - Math.cos(y) * j }; };
-  const clone = (id: number, x: number, z: number, o: any = {}) => { const m = me(), a = structuredClone(m); Object.assign(a, { id, x, z, px: x, pz: z, kind: 'enemy', team: 'foes', defId: 'lost', statuses: [], action: null, setup: null, look: null, boss: null, elite: [], ...o }); dev.state.actors.push(a); return a; };
+  const clone = (id: number, x: number, z: number, o: any = {}) => { const m = me(), a = structuredClone({ ...m, mem: {} }); Object.assign(a, { id, x, z, px: x, pz: z, kind: 'enemy', team: 'foes', defId: 'lost', statuses: [], action: null, setup: null, look: null, boss: null, elite: [], ...o }); dev.state.actors.push(a); return a; };
   let shot = 0;
   return {
     /** je Ansicht der nächste Zeitpunkt (in 60stel) derselben Szene */ seq(times: number[], fn: () => void) { this.clear(); fn(); dev.step(times[shot++ % times.length]!, 1 / 60); },

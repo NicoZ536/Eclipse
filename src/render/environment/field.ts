@@ -8,7 +8,7 @@ export interface Field {
   /** >0 in der Füllung, <0 begehbar, Meter bis zum Rand */ sd: Float32Array; /** Bodenart je Zelle */ kind: Uint8Array; /** Füllung je Zelle, begehbare Zellen erben die nächste */ near: Uint8Array;
   sdAt(x: number, z: number): number; heightAt(x: number, z: number): number; fillAt(x: number, z: number): number; solidAt(x: number, z: number): boolean;
 }
-const FILL_KIND: Record<number, number> = { [SOLID.void]: GROUND.stone, [SOLID.cliff]: GROUND.moss, [SOLID.forest]: GROUND.moss, [SOLID.water]: GROUND.shallow, [SOLID.lava]: GROUND.ember, [SOLID.ruin]: GROUND.dirt };
+const FILL_KIND: Record<number, number> = { [SOLID.void]: GROUND.stone, [SOLID.cliff]: GROUND.moss, [SOLID.forest]: GROUND.moss, [SOLID.water]: GROUND.shallow, [SOLID.lava]: GROUND.stone, [SOLID.ruin]: GROUND.dirt };
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export function buildField(m: LevelMap): Field {
