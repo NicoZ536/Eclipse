@@ -15,7 +15,7 @@ spec('soulcaller', { id: 'c_rufer', name: 'Rufer', desc: 'Der Ruf wird zum Chor:
 ]);
 
 spec('soulcaller', { id: 'c_hueter', name: 'Hüter', desc: 'Niemand geht verloren: stärkere Heilung, Schilde und Segen für das Duo.' }, [
-  { id: 'c_hueter_hands', name: 'Warme Hände', row: 0, col: 0, kind: 'passive', max: 3, text: 'Deine Heilung wirkt {0} % stärker.', fx: [['st_heal', 5]] },
+  { id: 'c_hueter_hands', name: 'Warme Hände', row: 0, col: 0, kind: 'passive', max: 3, text: 'Deine Heilung wirkt {0} % stärker.', fx: [['st_heal', 8]] },
   { id: 'c_hueter_shell', name: 'Zähe Hülle', row: 0, col: 2, kind: 'passive', max: 3, text: 'Maximales Leben +{0} %, Widerstand gegen Magie +{1} %.', fx: [['st_hp', 4], ['st_resist', 2]] },
   { id: 'c_hueter_gift', name: 'Geteilter Funke', row: 1, col: 0, kind: 'upgrade', max: 2, requires: ['c_hueter_hands'], text: 'Ein treffender Seelenfunke gibt dir {0} und deinem Partner {1} Energie zusätzlich.', fx: [['c_spark_gift', 3], ['c_spark_gift_ally', 5]] },
   { id: 'c_hueter_return', name: 'Noch nicht', row: 1, col: 2, kind: 'passive', max: 3, requires: ['c_hueter_shell'], text: 'Du belebst {0} % schneller wieder. Gefallene stehen mit {1} % ihres Lebens mehr auf.', fx: [['revive_speed', 20], ['revive_hp', 8]] },
