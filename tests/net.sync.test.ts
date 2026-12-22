@@ -125,3 +125,9 @@ describe('Vorhersage der eigenen Figur', () => {
 
 it('gibt dem eigenen Akteur des Gastes seine Belegung', () => { const r = line(); r.run(0.7); const a = me(r.client); expect(a.setup?.abilities).toEqual(r.link.player.setup!.abilities); r.client.command({ cmd: 'setup', setup: { ...a.setup!, level: 3 } }); r.run(0.3); expect(me(r.client).setup!.level).toBe(3); });
 it('meldet der Simulation, ob der Mitspieler gerade fehlt', () => { const r = line(), a = r.link.player; r.run(0.7); expect(a.mem.absent).toBe(false); r.drop(); r.run(0.1); expect(a.mem.absent).toBe(true); r.reconnect(); r.client.enter(); r.run(0.5); expect(a.mem.absent).toBe(false); });
+it('Zustände und Aktionen Fremder laufen weiter, ohne je Bild neue Objekte anzulegen', () => {
+  const r = line(), w = r.host.world, foe = w.spawnEnemy('lost', r.link.player.x + 4, r.link.player.z); foe.stats.maxHp = foe.hp = 1e5; r.run(0.3); w.status(foe, 'burn', 5); setAction(foe, 'probe', 1, 1, 1, 'attack1', 0); r.run(0.4);
+  const a = r.client.state.actors.find((x) => x.id === foe.id)!, st = a.statuses.find((x) => x.id === 'burn')!, act = a.action!, t = st.t, at = act.t; expect(act.phase).toBe('windup'); r.run(0.1);
+  expect(a.statuses.find((x) => x.id === 'burn')).toBe(st); expect(st.t).toBeCloseTo(t - 0.1, 1); expect(a.action).toBe(act); expect(act.t).toBeGreaterThan(at);
+  r.run(1); expect(a.action?.phase).toBe('active'); r.run(5.5); expect(a.statuses.some((x) => x.id === 'burn')).toBe(false); expect(a.action?.id).not.toBe('probe');
+});
