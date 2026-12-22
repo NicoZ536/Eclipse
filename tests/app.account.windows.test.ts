@@ -20,6 +20,10 @@ describe('Zwei Fenster, zwei Konten', () => {
     const { s, d, a } = await start(), w = await d.open(); await w.account.logout(); await w.account.register('Jon', PASSWORD); w.hero('VonJon'); for (const g of [22, 23, 24]) { w.gold_(g); await gold(s, g, 2); }
     a.app.updateSettings((x: any) => { x.shake = 0.2; }); a.app.save(); await until(() => a.st.status === 'expired'); expect(a.names).toBe('Held'); expect((await srv(s, 2))!.gold).toBe(24);
   });
+  it('führt Kontoaktionen eines alten Fensters nicht am fremden Konto aus', async () => {
+    const { s, d, a } = await start(), w = await d.open(); await w.account.logout(); await w.account.register('Jon', PASSWORD); const phone = await device(s).open(); await phone.account.login('Jon', PASSWORD);
+    expect(await a.account.logoutAll()).toMatchObject({ ok: false, code: 'unauthorized' }); expect((await a.account.versions()).ok).toBe(false); expect((await a.account.deleteAccount(PASSWORD)).ok).toBe(false); expect(a.st.status).toBe('expired'); expect(a.names).toBe('Held'); expect((await phone.account.devices()).ok).toBe(true); expect((await w.account.logoutAll())).toMatchObject({ ok: true, ended: 1 });
+  });
   it('weist auf dem Server Hüllen für ein anderes Konto ab', async () => {
     const { s, d, a } = await start(), mark = (id: string) => JSON.stringify({ ...JSON.parse(envelope(profile())), writer: ownerMark(id) }), id = (await d.net.json('GET', 'api/account')).body.id as string, rev = a.account.rev;
     expect((await d.net.put(rev, mark('fremd'))).body.error).toBe('unauthorized'); expect((await d.net.json('POST', 'api/save/keep', mark('fremd'), { 'content-type': 'text/plain' })).status).toBe(401); expect((await d.net.json('POST', 'api/saves/restore', { rev, base: rev, account: 'fremd' })).status).toBe(401); expect((await d.net.put(rev, mark(id))).status).toBe(200);
@@ -31,6 +35,10 @@ describe('Übernehmen und Umziehen', () => {
   it('bewahrt offenen Kontofortschritt als Fassung', async () => {
     const s = await serve(), d = device(s), g = await d.open(); g.hero('Gast'); await g.account.register('Mira', PASSWORD); await g.account.choose('later'); g.hero('Held'); await g.settle(); await sleep(100); d.rule = (m) => (m === 'PUT' ? 'offline' : 'ok'); g.gold_(4000); await sleep(100); expect(g.account.offerLocal()).toBe(true); d.rule = () => 'ok';
     expect((await g.account.choose('local')).ok).toBe(true); expect(g.names).toBe('Gast'); expect((await kept(s)).some((v) => v.gold === 4000 && v.names === 'Held')).toBe(true);
+  });
+  it('lässt auch dann übernehmen, wenn der Server den jetzigen Stand nicht annimmt', async () => {
+    quiet(); const s = await serve(), d = device(s), g = await d.open(); g.hero('Gast'); await g.account.register('Mira', PASSWORD); await g.account.choose('later'); g.hero('Held'); await g.settle(); await sleep(100); g.p.riesig = 'x'.repeat(1_100_000); g.gold_(5); expect(await g.settle('blocked')).toBe('blocked');
+    expect(g.account.offerLocal()).toBe(true); expect((await g.account.choose('local')).ok).toBe(true); expect(g.names).toBe('Gast'); expect((await srv(s))!.names).toBe('Gast');
   });
   it('behält den mitgebrachten Stand, wenn ein anderes Gerät dazwischenkommt', async () => {
     const { s, d, a } = await start(), text = old(); a.die(); const b = await device(s).open(); await b.account.login('Mira', PASSWORD); const c = await d.open(text); expect(c.st.choice).toBe('transfer'); b.gold_(50); await gold(s, 50);
@@ -63,7 +71,7 @@ describe('Entscheidung bei zwei Geräten', () => {
     const { s, d, a } = await clash(); d.rule = (m) => (m === 'PUT' ? 'hold' : 'ok'); const r = a.account.choose('local'); await until(() => d.held.length); a.gold_(5000); a.hero('Neuer'); d.rule = () => 'ok'; d.held.forEach((f) => f()); expect((await r).ok).toBe(true); await gold(s, 5000); expect((await srv(s))!.names).toBe('Held,Neuer');
   });
   it('lässt die Auswahl stehen, wenn das Laden scheitert', async () => {
-    const { d, a } = await clash(); d.rule = (m, p) => (m === 'GET' && p === 'api/save' ? 'offline' : 'ok'); expect((await a.account.choose('server')).ok).toBe(false); expect(a.st.choice).toBe('conflict'); expect(a.account.roomReady).toBe(false); d.rule = () => 'ok'; expect((await a.account.choose('server')).ok).toBe(true); expect(a.gold).toBe(50);
+    const { s, d, a } = await clash(); d.rule = (m, p) => (m === 'GET' && p === 'api/save' ? 'offline' : 'ok'); const before = (await kept(s)).length; for (let i = 0; i < 3; i++) expect((await a.account.choose('server')).ok).toBe(false); expect((await kept(s)).length).toBe(before); expect(a.st.choice).toBe('conflict'); expect(a.account.roomReady).toBe(false); d.rule = () => 'ok'; expect((await a.account.choose('server')).ok).toBe(true); expect(a.gold).toBe(50);
   });
 });
 

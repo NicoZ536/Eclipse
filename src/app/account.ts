@@ -199,8 +199,8 @@ export class Account implements AccountApi {
   async adoptBooked(r: RunReceipt): Promise<AccountResult> {
     try { await this.exclusive(async () => { if (this.note.base >= r.rev && this.trusted) return; await this.meet(null, true); }); } catch (e) { return this.trouble(e); } return this.s.choice ? CONFLICT : { ok: true };
   }
-  async unseenRuns(): Promise<RunReceipt[]> { try { return await this.d.api.call('GET runs/unseen'); } catch { return []; } }
-  async seenRuns(runIds: string[]): Promise<void> { try { if (runIds.length) await this.d.api.call('POST runs/seen', { runIds }); } catch { /* kommt beim nächsten Start noch einmal */ } }
+  async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }
+  async seenRuns(runIds: string[]): Promise<void> { try { if (runIds.length) await this.mine(() => this.d.api.call('POST runs/seen', { runIds })); } catch { /* kommt beim nächsten Start noch einmal */ } }
 
   // ---------------------------------------------------------------- Anmelden
   private async sign<T extends { account: AccountInfo }>(ask: () => Promise<T>): Promise<AccountResult<Omit<T, 'account'>>> {
@@ -224,20 +224,22 @@ export class Account implements AccountApi {
     this.turn++; return this.exclusive(async () => { this.halt(); this.stale = false; this.write(WHO, null); this.owner = null; this.store_ = this.d.stores(null); const g = await this.store_.load(); this.guest = null; this.latest = null; this.rival = null; this.settled = false; this.later = null; this.note = { base: 0, sum: '', local: '', at: 0 }; Object.assign(this.s, { status: 'guest', name: null, sync: 'saved', syncedAt: 0, choice: null });
       this.host!.useProfile(p ? this.store_.importText(this.store_.exportText(p), g) : g); const kept = await this.host!.flush(); this.set({}); return kept; });
   }
-  async logoutAll(): Promise<AccountResult<{ ended: number }>> { try { return { ok: true, ...(await this.d.api.call('POST logout-all')) }; } catch (e) { return this.asked(e); } }
-  async changePassword(current: string, next: string): Promise<AccountResult> { try { await this.d.api.call('POST password', { current, next }); return { ok: true }; } catch (e) { return this.asked(e); } }
-  async newRecoveryCode(password: string): Promise<AccountResult<{ recoveryCode: string }>> { try { return { ok: true, ...(await this.d.api.call('POST recovery-code', { password })) }; } catch (e) { return this.asked(e); } }
+  async logoutAll(): Promise<AccountResult<{ ended: number }>> { try { return { ok: true, ...(await this.mine(() => this.d.api.call('POST logout-all'))) }; } catch (e) { return this.asked(e); } }
+  async changePassword(current: string, next: string): Promise<AccountResult> { try { await this.mine(() => this.d.api.call('POST password', { current, next })); return { ok: true }; } catch (e) { return this.asked(e); } }
+  async newRecoveryCode(password: string): Promise<AccountResult<{ recoveryCode: string }>> { try { return { ok: true, ...(await this.mine(() => this.d.api.call('POST recovery-code', { password }))) }; } catch (e) { return this.asked(e); } }
   async deleteAccount(password: string): Promise<AccountResult> {
     const id = this.owner; if (!id || !this.host) return { ok: false, code: 'unauthorized', message: 'Du bist nicht angemeldet.' }; await this.host.flush();
     // Ging die Antwort auf einen früheren Versuch verloren, war er erfolgreich: Die Anmeldung gilt danach nicht mehr
-    try { await this.d.api.call('POST delete-account', { password }); } catch (e) { const f = failed(e); if (f.code === 'offline') this.erased = id; if (f.code !== 'unauthorized' || this.erased !== id) return this.asked(e); } this.erased = null;
+    try { await this.mine(() => this.d.api.call('POST delete-account', { password })); } catch (e) { const f = failed(e); if (f.code === 'offline') this.erased = id; if (f.code !== 'unauthorized' || this.erased !== id) return this.asked(e); } this.erased = null;
     const p = structuredClone(this.host.profile); const kept = await this.toGuest(p.characters.length ? p : undefined); this.write(NOTE + id, null); await this.d.forget(id); if (!kept) await this.host.flush(); /* erst jetzt ist Platz dafür */ return { ok: true }; // ein früherer Gaststand liegt danach bei den Sicherungen
   }
   /** Meldet ab und löscht den Stand dieses Kontos vom Gerät; im Konto bleibt er. */
   async forgetDevice(): Promise<AccountResult> { const id = this.owner; if (!id) return { ok: true }; const r = await this.logout(); if (!r.ok) return r; this.write(NOTE + id, null); await this.d.forget(id); return { ok: true }; }
+  /** Kontoaktion nur, wenn die gemeinsame Anmeldung noch zu diesem Fenster gehört: sonst träfe sie das Konto eines anderen */
+  private async mine<T>(work: () => Promise<T>): Promise<T> { if (this.owner && (await this.d.api.call('GET account')).id !== this.owner) throw FOREIGN(); return work(); }
   private asked(e: unknown): Fail { const f = failed(e); if (f.code === 'unauthorized') this.set({ status: 'expired', sync: 'offline' }); return f; }
-  async devices() { try { return { ok: true as const, devices: await this.d.api.call('GET devices') }; } catch (e) { return this.asked(e); } }
-  async versions() { try { return { ok: true as const, versions: await this.d.api.call('GET saves') }; } catch (e) { return this.asked(e); } }
+  async devices() { try { return { ok: true as const, devices: await this.mine(() => this.d.api.call('GET devices')) }; } catch (e) { return this.asked(e); } }
+  async versions() { try { return { ok: true as const, versions: await this.mine(() => this.d.api.call('GET saves')) }; } catch (e) { return this.asked(e); } }
   async restoreVersion(rev: number): Promise<AccountResult> {
     if (this.host && !this.host.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' }; const r = await this.syncNow(); if (!r.ok) return r; // der jetzige Stand liegt danach als Fassung im Konto
     try { await this.exclusive(async () => { await this.d.api.call('POST saves/restore', { rev, base: this.note.base, account: this.owner! }); await this.take(await this.load()); }); return { ok: true }; } catch (e) { return this.asked(e); }
@@ -264,7 +266,7 @@ export class Account implements AccountApi {
         const p = importText(text).profile; p.settings = structuredClone(h.profile.settings);
         await this.exclusive(async () => {
           if (this.owner) {
-            await h.flush(); if (this.dirty && h.profile.characters.length) await this.d.api.keep(this.snap(h.profile, '').text); // was der Server noch nicht hat, bleibt als Fassung im Konto
+            await h.flush(); if (this.dirty && h.profile.characters.length) await this.d.api.keep(this.snap(h.profile, '').text).catch((e) => { if (!(e instanceof ApiFault && /^save_(invalid|too_large|newer)$/.test(e.code))) throw e; }); // was der Server noch nicht hat, bleibt als Fassung im Konto; nimmt er es grundsätzlich nicht an, darf das den Ausweg nicht versperren
             const s = this.snap(p, contentSum(p)); let rev: number; try { ({ rev } = await this.d.api.store(this.note.base, 'adopt', s.text)); } catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { this.set({ choice: null }); await this.meet(e.server ?? null); if (!this.s.choice) { again = true; this.set({ choice: { ...c, server: this.current() } }); } return; } throw e; }
             this.note = { ...this.note, base: rev, sum: s.sum, at: Date.now(), sent: undefined }; this.trusted = true; this.settled = true; this.sentFull = s.full;
           }
@@ -278,8 +280,8 @@ export class Account implements AccountApi {
   /** Konflikt: Der gewählte Stand gilt, der andere bleibt 30 Tage als Fassung im Konto. */
   private async decide(pick: 'local' | 'server'): Promise<Fail | null> {
     const h = this.host!, r = this.rival!, p = h.profile, s = this.snap(p, contentSum(p));
-    if (pick === 'local') { this.sending(s.sum); let rev: number; try { ({ rev } = await this.d.api.store(r.rev, 'resolve', s.text)); } catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { this.set({ choice: null }); await this.meet(e.server ?? null); return this.s.choice ? CONFLICT : null; } throw e; } this.rival = null; this.s.choice = null; this.confirmed(rev, s); return null; } // `latest` bleibt: Währenddessen kann weitergespielt worden sein
-    if (!h.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' }; await this.d.api.keep(s.text); const l = await this.load(); this.s.choice = null; await this.take(l); return null;
+    if (pick === 'local') { this.latest = s; this.sending(s.sum); let rev: number; try { ({ rev } = await this.d.api.store(r.rev, 'resolve', s.text)); } catch (e) { if (e instanceof ApiFault && e.code === 'save_conflict') { this.set({ choice: null }); await this.meet(e.server ?? null); return this.s.choice ? CONFLICT : null; } throw e; } this.rival = null; this.s.choice = null; this.confirmed(rev, s); return null; } // `latest` nicht zurücksetzen: Währenddessen kann weitergespielt worden sein
+    if (!h.idle) return { ok: false, code: 'invalid_request', message: 'Beende zuerst deine Reise.' }; const l = await this.load(); await this.d.api.keep(s.text); /* erst laden: Jeder gescheiterte Versuch legte sonst eine weitere Fassung an */ this.s.choice = null; await this.take(l); return null;
   }
 
   // ---------------------------------------------------------------- Kleinkram
