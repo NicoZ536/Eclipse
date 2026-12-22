@@ -11,7 +11,7 @@ import { group, heading, toggleField } from './fields';
 export const ACTION_NAME: Record<ActionId, string> = {
   up: 'Vorwärts', down: 'Rückwärts', left: 'Links', right: 'Rechts', sprint: 'Sprinten', dodge: 'Ausweichen', attack: 'Angriff', heavy: 'Schwerer Angriff', guard: 'Blocken und Parieren', lockTarget: 'Ziel festlegen',
   ability1: 'Fähigkeit 1', ability2: 'Fähigkeit 2', ability3: 'Fähigkeit 3', ability4: 'Fähigkeit 4', ultimate: 'Ultimative Fähigkeit', potion: 'Heiltrank', special: 'Spezialgegenstand',
-  interact: 'Interagieren, Wiederbeleben', ping: 'Stelle markieren', inventory: 'Inventar', character: 'Charakter', map: 'Karte', menu: 'Rast und Zurück',
+  interact: 'Interagieren, Aufrichten', ping: 'Stelle markieren', inventory: 'Inventar', character: 'Charakter', map: 'Karte', menu: 'Rast und Zurück',
 };
 export const KEY_GROUPS: { title: string; actions: ActionId[] }[] = [
   { title: 'Bewegung', actions: ['up', 'down', 'left', 'right', 'sprint', 'dodge'] }, { title: 'Kampf', actions: ['attack', 'heavy', 'guard', 'lockTarget'] },
@@ -45,5 +45,7 @@ export function controlsPage(ui: Ui): Page {
     h('section.set-group', heading('Tastatur und Maus', 'Wähle eine Taste an und drücke die neue. Escape bricht ab.'), h('div.key-groups', KEY_GROUPS.map((g) => h('div.key-group', h('h4', g.title), g.actions.map(keyRow)))),
       h('p.set-note', 'Das Mausrad ändert den Abstand der Kamera.'), h('div.set-actions', btn(ui, 'Belegung zurücksetzen', reset, { icon: 'refresh', tone: 'quiet' }))),
     h('section.set-group', heading('Gamepad', 'Knöpfe nach Xbox-Beschriftung, dahinter PlayStation.'), h('dl.pad-list', GAMEPAD_HELP.map((g) => h('div', h('dt', h('span.keycap.small', g.button), g.ps !== g.button ? h('small', g.ps) : null), h('dd', g.text))))));
-  sync(); return { el, sync: () => { hold.sync(); sync(); }, back: () => waiting !== null };
+  sync(); return { el, sync: () => { hold.sync(); sync(); }, back: () => waiting !== null,
+    // Schließt das Fenster ohne Zutun des Spielers (neue Welt des Gastgebers), darf die nächste Taste nichts mehr umbelegen.
+    dispose: () => { if (waiting === null) return; waiting = null; (ui.input as { captureKey?(fn: null): void }).captureKey?.(null); } };
 }

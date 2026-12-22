@@ -5,6 +5,7 @@ import type { Actor, SimEvent, Zone } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
 import { keyLabel } from '../core/format';
 import { PAD_LABEL } from './logic';
+import type { Projector } from './project';
 import type { Space } from './space';
 
 export interface Kit { abilities: readonly string[]; ultimate: string; special: string | null }
@@ -13,8 +14,10 @@ export interface HudFrame {
   /** eigene Belegung; beim Mitspieler fehlt `me.setup`, dann gilt der Spielstand */ kit: Kit;
   dt: number; /** Sekunden seit Öffnen des HUD */ now: number;
   /** Siegel, die Helden halten müssen */ seals: Zone[]; /** Platzordnung für Weltbeschriftungen */ space: Space;
+  /** Kamera dieses Bildes: Weltpunkte → Bildschirm */ cam: Projector;
   byId: Map<number, Actor>; touch: boolean;
   /** ein großer Titel läuft: Rufe, Hinweise und Zielzeile warten */ stage: boolean;
+  /** Ein Fenster verdeckt die Anzeige: Nur Zeitkritisches läuft weiter */ busy: boolean;
   /** kein Gegner in der Nähe: Kurzinfos dürfen die Maus abfangen */ calm: boolean;
 }
 export interface HudPart {
@@ -27,6 +30,8 @@ export interface HudPart {
 }
 export const lerpX = (a: Actor, s: GameSession) => a.px + (a.x - a.px) * s.alpha;
 export const lerpZ = (a: Actor, s: GameSession) => a.pz + (a.z - a.pz) * s.alpha;
+/** Körper eines Akteurs im Bild: Mitte unten, Breite und Höhe. */
+export function bodyBox(f: HudFrame, a: Actor) { const x = lerpX(a, f.s), z = lerpZ(a, f.s), foot = f.cam.at(x, a.y, z), head = f.cam.at(x, headHeight(a), z), h = Math.max(24, foot.y - head.y); return { x: foot.x, y: foot.y + 4, w: h * (a.boss ? 1.2 : 0.7), h: h + 8, top: head.y, visible: foot.visible || head.visible }; }
 /** Höhe über dem Boden, an der Namen und Zahlen eines Akteurs ansetzen. */
 export const headHeight = (a: Actor) => a.y + 1.95 * a.scale;
 export const alive = (a: Actor | null | undefined): a is Actor => !!a && !a.dead && !a.downed && a.hp > 0;

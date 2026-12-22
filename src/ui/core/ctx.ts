@@ -22,6 +22,8 @@ export interface Ui {
   confirm(spec: ConfirmSpec): Promise<boolean>;
   /** Führt eine Spielstand-Aktion aus und meldet das Ergebnis mit Ton und Text. */
   act(action: MetaAction, success?: string, sound?: Parameters<AudioApi['ui']>[0]): ActionResult;
+  /** Führt `fn` aus; baut sie die Zuflucht neu auf (Begleiter wechseln, Ausbau), bleibt das offene Fenster stehen. */
+  keepOpen(fn: () => void): void;
   click(): void;
   copy(text: string, done: string): Promise<void>;
 }

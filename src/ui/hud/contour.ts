@@ -15,21 +15,21 @@ const CASES: number[][] = [[], [L, T], [T, R], [L, R], [R, B], [L, T, R, B], [T,
 
 /** Geschlossene Linien als x,z-Folgen in Weltkoordinaten (Zellmitten bei +0,5). */
 export function traceContours(f: Float32Array, w: number, h: number, smooth = 2): Float32Array[] {
-  const W = w + 2, at = (x: number, z: number) => (x < 0 || z < 0 || x >= w || z >= h ? 0 : f[z * w + x]!), next = new Map<number, number>();
-  // Kantenschlüssel: waagerechte Kante ab Ecke (x,z) = 2·i, senkrechte = 2·i+1
-  const edge = (x: number, z: number, e: number) => { const i = (ex: number, ez: number) => (ez + 1) * W + ex + 1; return e === T ? 2 * i(x, z) : e === B ? 2 * i(x, z + 1) : e === L ? 2 * i(x, z) + 1 : 2 * i(x + 1, z) + 1; };
-  for (let z = -1; z < h; z++) for (let x = -1; x < w; x++) {
-    const c = CASES[(at(x, z) > ISO ? 1 : 0) | (at(x + 1, z) > ISO ? 2 : 0) | (at(x + 1, z + 1) > ISO ? 4 : 0) | (at(x, z + 1) > ISO ? 8 : 0)]!;
-    for (let i = 0; i < c.length; i += 2) next.set(edge(x, z, c[i]!), edge(x, z, c[i + 1]!));
+  const W = w + 2, at = (x: number, z: number) => (x < 0 || z < 0 || x >= w || z >= h ? 0 : f[z * w + x]!);
+  // Raster mit leerem Rand: Ecke (x, z) liegt bei (z+1)·W + x+1. Kantenschlüssel: waagerecht ab Ecke i = 2·i, senkrecht = 2·i+1.
+  const land = new Uint8Array(W * (h + 2)), next = new Int32Array(land.length * 2).fill(-1), starts: number[] = [], step = [0, 3, 2 * W, 1];
+  for (let z = 0, i = 0; z < h; z++) for (let x = 0; x < w; x++, i++) if (f[i]! > ISO) land[(z + 1) * W + x + 1] = 1;
+  for (let i = 0; i < land.length - W - 1; i++) {
+    const n = land[i]! | (land[i + 1]! << 1) | (land[i + W + 1]! << 2) | (land[i + W]! << 3); if (!n || n === 15 || i % W === W - 1) continue;
+    const c = CASES[n]!; for (let j = 0; j < c.length; j += 2) { const from = 2 * i + step[c[j]!]!; next[from] = 2 * i + step[c[j + 1]!]!; starts.push(from); }
   }
   const point = (k: number, out: number[]) => {
     const i = k >> 1, x = (i % W) - 1, z = Math.floor(i / W) - 1, a = at(x, z), b = k & 1 ? at(x, z + 1) : at(x + 1, z), t = (ISO - a) / (b - a || 1);
     out.push(x + 0.5 + (k & 1 ? 0 : t), z + 0.5 + (k & 1 ? t : 0));
   };
   const lines: Float32Array[] = [];
-  while (next.size) {
-    const start = next.keys().next().value!, pts: number[] = []; let k: number | undefined = start;
-    while (k !== undefined) { const n: number | undefined = next.get(k); next.delete(k); if (n === undefined) break; point(k, pts); k = n; if (k === start) break; }
+  for (const start of starts) {
+    const pts: number[] = []; for (let k = start, n = next[k]!; n >= 0; n = next[k]!) { next[k] = -1; point(k, pts); k = n; }
     if (pts.length >= 16) lines.push(chaikin(pts, smooth));
   }
   return lines;

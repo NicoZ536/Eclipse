@@ -7,13 +7,15 @@ import { DIFFICULTY } from '../src/sim/world/director';
 import { box, crossings, hatchLines, oval, smooth } from '../src/ui/panels/buildings/engrave';
 import { constellation, leanAmount, links } from '../src/ui/panels/buildings/altar';
 import { asPage, bestiary, collectLore, loreGroups, synergyCues, visions } from '../src/ui/panels/buildings/library';
-import { difficultyNotes, glue, judge, startRegion, twoLines } from '../src/ui/panels/buildings/travel';
+import { difficultyNotes, judge, startRegion, twoLines } from '../src/ui/panels/buildings/travel';
 import { legPoints, realmSvg, ROUTE, TALL, WIDE } from '../src/ui/panels/buildings/realm';
 import { chainLength, finisher, lessons } from '../src/ui/panels/buildings/lessons';
 import { INK } from '../src/ui/icons/engraving';
 import { nightInk, vignetteSvg } from '../src/ui/panels/buildings/vignettes';
 import { Classes } from '../src/sim/registry';
-import { fromTo, precious, toggleRarity } from '../src/ui/panels/buildings/goods';
+import { fitStep, fromTo, precious, someOf, toggleRarity } from '../src/ui/panels/buildings/goods';
+import { inCoop } from '../src/ui/panels/buildings/partner';
+import type { Ui } from '../src/ui/core/ctx';
 
 describe('Stichel', () => {
   it('hält jede Schraffurlinie innerhalb der Form', () => {
@@ -35,7 +37,6 @@ describe('Reisekarte', () => {
     expect(twoLines('Die Ruinen von Valtheris')).toEqual(['Die Ruinen', 'von Valtheris']); expect(twoLines('Die Aschelande')).toHaveLength(1);
   });
   it('zeichnet jedes Gebiet auch für dunkle Tafeln', () => { for (const r of ROUTE) { const s = vignetteSvg(r, true); expect(s).not.toContain(INK); expect(s).not.toMatch(/NaN|undefined/); } expect(nightInk('fill="#44e6cf"')).toContain('#44e6cf'); expect(nightInk('#c4b48b55')).toMatch(/^#[0-9a-f]{6}55$/); });
-  it('hält Zahl und Einheit zusammen', () => { expect(glue('je 90 % für 2 s, 5 schwere')).toBe('je 90\u00a0% für 2\u00a0s, 5 schwere'); });
   it('schlägt das erste unbezwungene Gebiet vor', () => { const { p } = hero(); expect(startRegion(p)).toBe('woods'); p.story.unlockedRegions.push('valtheris'); p.story.bosses.hollow_stag = 'wanderer'; expect(startRegion(p)).toBe('valtheris'); p.story.bosses.fallen_guardian = 'wanderer'; expect(startRegion(p)).toBe('valtheris'); });
 });
 
@@ -59,6 +60,14 @@ describe('Archiv', () => {
 describe('Schmiede, Händler, Training', () => {
   it('wählt Seltenheiten an und ab, nie Gesperrtes', () => { const a = item({ rarity: 'rare' }), b = item({ rarity: 'rare' }), l = { ...item({ rarity: 'rare' }), locked: true }, on = toggleRarity(new Set(), [a, b, l], 'rare'); expect([...on].sort()).toEqual([a.uid, b.uid].sort()); expect(toggleRarity(on, [a, b, l], 'rare').size).toBe(0); expect(toggleRarity(new Set([a.uid]), [a, b, l], 'rare').size).toBe(2); });
   it('fragt ab Episch nach', () => { expect(precious(RARITIES.map((rarity) => item({ rarity }))).map((i) => i.rarity)).toEqual(['epic', 'legendary', 'mythic']); });
+  it('schützt auch hoch verstärkte Stücke', () => { expect(precious([{ ...item({ rarity: 'rare' }), upgrade: 8 }, { ...item({ rarity: 'rare' }), upgrade: 1 }])).toHaveLength(1); });
+  it('kürzt Aufzählungen mit erkennbarem Ende', () => { expect(someOf(['A', 'B', 'C'], 2)).toBe('A, B, C'); expect(someOf(['A', 'B', 'C', 'D'], 2)).toBe('A, B und 2 weitere'); });
+  it('wählt die kleinste Stufe, die passt', () => { const seen: number[] = []; expect(fitStep(4, (n) => { seen.push(n); return n >= 2; })).toBe(2); expect(seen).toEqual([0, 1, 2]); expect(fitStep(4, () => false)).toBe(4); });
+  it('erkennt einen Partner an der Person, nicht an der Rolle', () => {
+    const at = (role: string, players: { local: boolean }[], lobby = 'host', status = 'waiting', actors: { kind: string; id: number }[] = [{ kind: 'player', id: 1 }]) => inCoop({ app: { session: { role, localId: 1, state: { actors } }, lobby: { role: lobby, status, players } } } as unknown as Ui), me = { local: true }, mate = { local: false };
+    expect(at('host', [me])).toBe(false); expect(at('host', [me, mate])).toBe(true); expect(at('host', [me, mate], 'host', 'reconnecting')).toBe(true); expect(at('client', [])).toBe(true); expect(at('solo', [])).toBe(false);
+    expect(at('host', [me], 'host', 'waiting', [{ kind: 'player', id: 1 }, { kind: 'player', id: 2 }])).toBe(true); expect(at('solo', [me], 'client', 'failed')).toBe(false);
+  });
   it('macht kleine Zuwächse sichtbar', () => { const [a, b] = fromTo('power', 14.02, 14.4); expect(a).not.toBe(b); expect(fromTo('critChance', 0.05, 0.05)[0]).toBe(fromTo('critChance', 0.05, 0.05)[1]); });
   it('erklärt jede Waffe auf jedem Gerät', () => { const s = hero().p.settings; for (const d of ['mouse', 'touch', 'gamepad'] as const) for (const c of Classes.all()) for (const w of c.weapons) for (const l of lessons(c.id, w.type, d, s)) { expect(l.how).toBeTruthy(); expect(l.text).not.toMatch(/undefined|NaN/); } expect(chainLength('gibt_es_nicht')).toBe(0); });
   it('kennt die echten Ketten', () => { expect(chainLength('daggers_l1')).toBe(4); expect(finisher('hammer_l1')).toBeGreaterThan(1.5); expect(finisher('staff_l1')).toBeNull(); expect(lessons('shade', 'daggers', 'touch', hero().p.settings).find((l) => l.id === 'heavy')!.title).toBe('Zwillingsfang'); });

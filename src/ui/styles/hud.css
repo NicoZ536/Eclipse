@@ -43,16 +43,16 @@
 .st.bad{border-color:var(--blood)}
 .st .icon{width:1.2rem;height:1.2rem}
 .st-b{position:absolute;left:0;right:0;bottom:-1px;height:2.5px;background:var(--line);transform-origin:0 50%}.st.bad .st-b{background:var(--blood)}
-.st-n{position:absolute;right:-.3rem;top:-.4rem;min-width:1.15em;padding:0 .18em;text-align:center;font:700 .78rem/1.15 var(--text);color:var(--ink);background:var(--paper)}.st-n:empty{display:none}
+.st-n{position:absolute;right:-.3rem;top:-.4rem;min-width:1.15em;padding:0 .18em;text-align:center;font:700 max(11px,.78rem)/1.15 var(--text);color:var(--ink);background:var(--paper)}.st-n:empty{display:none}
 .st-t{display:none}
 .st-row.hero .st{width:2rem;height:2rem;margin-bottom:.95rem}.st-row.hero .st .icon{width:1.4rem;height:1.4rem}
 .st-row.hero .st-t{display:block;position:absolute;top:calc(100% + .12rem);font:700 .82rem/1 var(--text);color:var(--moon)}
-.st-row.mini{gap:.16rem}.st-row.mini .st{width:1.2rem;height:1.2rem;border-width:1px}.st-row.mini .st .icon{width:.92rem;height:.92rem}.st-row.mini .st-n{font-size:.72rem;line-height:1;right:-.25rem;top:-.35rem}.st-row.mini .st-b{height:2px}
+.st-row.mini{gap:.16rem}.st-row.mini .st{width:1.2rem;height:1.2rem;border-width:1px}.st-row.mini .st .icon{width:.92rem;height:.92rem}.st-row.mini .st-n{font-size:max(11px,.72rem);line-height:1;right:-.25rem;top:-.35rem}.st-row.mini .st-b{height:2px}
 .boons{display:flex;gap:.28rem;align-items:flex-end}
 .boon{position:relative;width:2rem;height:2rem;display:grid;place-items:center;color:var(--e);background:var(--pl-2);border-radius:50%;border:1.2px solid var(--fine)}
 .boon.rare{border:1.6px solid #6f9fe0}.boon.epic{border:1.6px solid #a57be0}
 .boon .icon{width:1.35rem;height:1.35rem}
-.boon b{position:absolute;right:-.2rem;bottom:-.25rem;padding:0 .2em;font:700 .74rem/1.15 var(--text);color:var(--ink);background:var(--paper)}
+.boon b{position:absolute;right:-.2rem;bottom:-.25rem;padding:0 .2em;font:700 max(11px,.74rem)/1.15 var(--text);color:var(--ink);background:var(--paper)}
 .boon-more{align-self:center;font-weight:700;color:var(--mist)}
 .boons.new .boon:last-child{animation:soft-in .22s ease-out}
 @keyframes soft-in{from{opacity:0}}
@@ -163,7 +163,7 @@
 .objective.none,.has-boss .objective{display:none}
 .ob-t{font:500 1.06rem/1.15 var(--text);text-wrap:balance}.objective.fresh{border-color:var(--gold)}.objective.fresh .ob-t{color:var(--gold)}
 .ob-w{display:inline-flex;align-items:center;gap:.25rem;flex:none;color:var(--mist);font-weight:700}
-.ob-p{width:.95rem;height:.95rem;color:var(--line)}.ptr path{fill:currentColor;stroke:#0b0a10;stroke-width:2.4;paint-order:stroke}
+.ob-p{width:1.2rem;height:1.2rem;color:var(--line)}.ptr path{fill:currentColor;stroke:#0b0a10;stroke-width:2.4;paint-order:stroke}
 .linkbar{display:none;align-items:center;gap:.45rem;padding:.2rem .8rem;font-size:1rem;line-height:1.15;color:var(--moon);background:var(--pl-2);border:1px solid color-mix(in srgb,var(--partner) 55%,#0b0a10)}
 .linkbar.on{display:inline-flex}.linkbar .icon{width:1.1rem;height:1.1rem;color:var(--partner);animation:wait 1.6s ease-in-out infinite alternate}
 @keyframes wait{to{opacity:.35}}
@@ -184,7 +184,7 @@
 
 /* ---- Über den Köpfen */
 .plates,.floaters,.barks,.beacons,.seals{position:absolute;inset:0}
-.seals{z-index:0}.target-mark,.aim,.downmark{z-index:1}.plates{z-index:2}.floaters{z-index:3}.beacons{z-index:4}.barks{z-index:5}.prompt{z-index:6}
+.seals{z-index:0}.target-mark,.aim{z-index:1}.plates{z-index:2}.floaters{z-index:3}.beacons,.downmark{z-index:4}.barks{z-index:5}.prompt{z-index:6}
 .plate{position:absolute;left:0;top:0;display:grid;justify-items:center;will-change:transform;transition:opacity .15s}.plate.under{opacity:0}
 .pl-bar{position:relative;width:3.2rem;height:.34rem;background:var(--pl-2);outline:1px solid #0b0a10;overflow:hidden}.pl-bar .fill{background:var(--foe)}
 .pl-name,.pl-mods{display:none;white-space:nowrap}
@@ -202,22 +202,23 @@
 .dmg.crit{color:var(--gold)}.dmg.own{color:var(--blood)}.dmg.heal{color:var(--heal)}.dmg.blocked{color:var(--mist)}.dmg.far{font-size:.98rem}
 .dmg.word{color:var(--mist);font:700 1.05rem/1 var(--text)}.dmg.word.shield{color:var(--shield)}.dmg.parry{color:var(--gold)}
 .dmg.syn{font:700 1.4rem/1 var(--display);-webkit-text-stroke-width:4px}
-.bark{position:absolute;left:0;top:0;max-width:min(17rem,44vw);width:max-content;padding:.3rem .75rem .4rem;color:var(--moon);background:var(--pl-2);border:1px solid var(--fine);line-height:1.2;text-align:center;font-size:1rem}
-.bark b{display:block;font:500 .82rem/1.2 var(--display);color:var(--mist)}.bark.ally b{color:var(--partner)}.bark.own b{color:var(--gold)}
+.bark{position:absolute;left:0;top:0;max-width:min(17rem,44vw);width:max-content;padding:.3rem .75rem .4rem;color:var(--moon);background:var(--pl-2);border:1px solid var(--fine);line-height:1.2;text-align:center;text-wrap:balance;font-size:1rem}
+.bark b{display:block;font:500 max(11.5px,.82rem)/1.2 var(--display);color:var(--mist)}.bark.ally b{color:var(--partner)}.bark.own b{color:var(--gold)}
 .bark.ally{border-color:color-mix(in srgb,var(--partner) 50%,#0b0a10)}
 .bark::after{content:'';position:absolute;left:50%;bottom:-.3rem;width:.5rem;height:.5rem;margin-left:-.25rem;transform:rotate(45deg);background:#0b0a10;border:solid;border-color:inherit;border-width:0 1px 1px 0}.bark.away::after{display:none}
 .bark.boss{font-size:1.12rem;border-color:var(--line)}
 .beacon{position:absolute;left:0;top:0;width:0;height:0;color:var(--c)}
 .bc-f{position:absolute;left:-1rem;top:-1rem;width:2rem;height:2rem;display:grid;place-items:center;border-radius:50%;background:var(--pl-2);border:1.2px solid currentColor}.bc-f .icon{width:1.25rem;height:1.25rem}
-.bc-p{position:absolute;left:-1.7rem;top:-1.7rem;width:3.4rem;height:3.4rem;display:none}.bc-p svg{position:absolute;right:-.45rem;top:50%;width:1.2rem;height:1.2rem;margin-top:-.6rem}
+.bc-p{position:absolute;left:-1.7rem;top:-1.7rem;width:3.4rem;height:3.4rem;display:none}.bc-p svg{position:absolute;right:-.55rem;top:50%;width:1.35rem;height:1.35rem;margin-top:-.675rem}
 .beacon.edge .bc-p{display:block}
-.bc-d{position:absolute;top:1.05rem;left:-3rem;width:6rem;text-align:center;font-weight:700;font-size:.86rem;line-height:1.2;color:var(--moon)}
-.beacon.goal .bc-f{width:1.45rem;height:1.45rem;left:-.725rem;top:-.725rem;border-radius:0;transform:rotate(45deg)}.beacon.goal .icon{width:.95rem;height:.95rem;transform:rotate(-45deg)}.beacon.goal .bc-d{top:1rem}
+.bc-d{position:absolute;top:1.05rem;left:-3rem;width:6rem;text-align:center;font-weight:700;font-size:max(12px,.86rem);line-height:1.2;color:var(--moon)}
+.beacon.lbl-up .bc-d{top:auto;bottom:1.05rem}
+.beacon.goal .bc-f{width:1.45rem;height:1.45rem;left:-.725rem;top:-.725rem;border-radius:0;transform:rotate(45deg)}.beacon.goal .icon{width:.95rem;height:.95rem;transform:rotate(-45deg)}
 .beacon.ping:not(.edge)::before{content:'';position:absolute;left:-1.6rem;top:-1.3rem;width:3.2rem;height:2.6rem;border-radius:50%;border:2px solid var(--c);animation:ping 1.4s ease-out infinite}
 .beacon.ping:not(.edge) .bc-f{top:-2.6rem}
 @keyframes ping{from{transform:scale(.4)}to{transform:scale(1.3);opacity:0}}
 .downmark{position:absolute;left:0;top:0;width:3.4rem;height:3.4rem;display:grid;place-items:center;color:var(--partner)}
-.dm-ring{position:absolute;inset:0;color:var(--heal)}.downmark .icon{width:1.2rem;height:1.2rem;margin-top:-1rem;position:relative}.downmark b{position:absolute;bottom:.5rem;font:700 1.05rem/1 var(--text);color:var(--moon)}
+.dm-ring{position:absolute;inset:0}.downmark .icon{width:1.2rem;height:1.2rem;margin-top:-1rem;position:relative}.downmark b{position:absolute;bottom:.5rem;font:700 1.05rem/1 var(--text);color:var(--moon)}
 .downmark.helped{color:var(--heal)}
 .beacons{transition:opacity .2s}.hud:has(.zone.region:not(.out)) .beacons{opacity:0}
 /* Siegel, die Helden halten müssen */
@@ -244,16 +245,18 @@
 /* ---- Titel und große Augenblicke */
 .titles{position:absolute;left:0;right:0;top:20%}
 .zone{position:absolute;left:50%;top:0;width:max-content;max-width:min(52rem,92vw);transform:translateX(-50%);text-align:center;animation:soft-in .3s ease-out;transition:opacity .25s}.zone.out{opacity:0}
-.zone h2{font-size:2.7rem;-webkit-text-stroke-width:5px}.zone h3{font-size:1.55rem;-webkit-text-stroke-width:4px}.zone p{color:var(--moon);font-weight:500;font-size:1.15rem;-webkit-text-stroke-width:2px}
-.zone.note h3{font-size:1.3rem}.zone.fallen h2{color:var(--gold)}
-.zone.phase h3{font-size:1.8rem}.phase-n{display:block;font:700 1.4rem/1 var(--display);color:var(--line);margin-bottom:.3rem}
-.zone-rule{display:flex;align-items:center;gap:.6rem;width:min(26rem,70vw);margin:.5rem auto .45rem}.zone-rule::before,.zone-rule::after{content:'';flex:1;height:3px;border:solid var(--line);border-width:1px 0}.zone-rule i{width:.55rem;height:.55rem;border-radius:50%;background:#0b0a10;outline:1.4px solid var(--gold);outline-offset:1px}
+.zone h2{font-size:2.7em;-webkit-text-stroke-width:5px}.zone h3{font-size:1.55em;-webkit-text-stroke-width:4px}.zone p{color:var(--moon);font-weight:500;font-size:1.15em;-webkit-text-stroke-width:2px}
+.zone.note h3{font-size:1.3em}.zone.fallen h2{color:var(--gold)}
+.zone.phase h3{font-size:1.8em}.phase-n{display:block;font:700 1.4em/1 var(--display);color:var(--line);margin-bottom:.3rem}
+.zone-rule{display:flex;align-items:center;gap:.6rem;width:min(26em,70vw);margin:.5em auto .45em}.zone-rule::before,.zone-rule::after{content:'';flex:1;height:3px;border:solid var(--line);border-width:1px 0}.zone-rule i{width:.55rem;height:.55rem;border-radius:50%;background:#0b0a10;outline:1.4px solid var(--gold);outline-offset:1px}
 .intro{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .22s,visibility 0s .22s}.intro.on{visibility:visible;opacity:1;transition:opacity .22s}
 .lb{position:absolute;left:0;right:0;height:2.4rem;background:var(--hatch-paper),#0b0a10}
 .lb.top{top:0;border-bottom:1px solid var(--line)}.lb.bot{bottom:0;border-top:1px solid var(--line)}
-.intro-band{position:absolute;left:0;right:0;top:18%;padding:.8rem 1rem .95rem;text-align:center;background:var(--hatch-paper),#1d1928e0;border:solid var(--line);border-width:1px 0}
+/* unten über der Leiste; mit `at-top` oben an der Stelle von Auftrag und Bossleiste */
+.intro-band{position:absolute;left:50%;bottom:calc(var(--sb) + 12.6rem);width:max-content;min-width:min(32rem,92vw);max-width:92vw;transform:translateX(-50%);padding:.6rem 2.4rem .8rem;text-align:center;background:var(--hatch-paper),#1d1928ec;border:solid var(--line);border-width:1px 0}
+.intro.at-top .intro-band{bottom:auto;top:3.2rem}
 .intro-band::before{content:'';position:absolute;inset:3px 0;border:solid #d9b36a55;border-width:1px 0}
-.intro-band h2{position:relative;font-size:2.9rem;color:var(--moon)}.intro-band p{position:relative;font:500 1.2rem/1.2 var(--text);color:var(--line)}
+.intro-band h2{position:relative;font-size:2.5rem;color:var(--moon)}.intro-band p{position:relative;font:500 1.2rem/1.2 var(--text);color:var(--line)}
 .levelup{position:absolute;left:50%;top:24%;transform:translateX(-50%);display:none;grid-template-columns:auto auto;align-items:center;gap:1rem}.levelup.on{display:grid;animation:soft-in .22s ease-out}
 .lu-n{position:relative;width:4.2rem;height:4.2rem;display:grid;place-items:center;border-radius:50%;background:#0b0a10;border:1.6px solid var(--gold)}.lu-n b{font:700 1.9rem/1 var(--display);color:var(--gold)}
 .lu-rays{position:absolute;left:-2.65rem;top:50%;width:9.5rem;height:9.5rem;margin-top:-4.75rem}.lu-rays path{fill:var(--gold)}
@@ -273,15 +276,15 @@
 .fin-sun::before{content:'';position:absolute;inset:29%;border-radius:50%;background:var(--hatch-paper),#0b0a10;border:1.5px solid var(--line)}.finale.lost .fin-sun::before{border-color:#57493a}
 .hud.over :is(.dial-box,.hud-tl,.hud-tr,.hud-tc,.hint,.titles,.hud-world,.peril),.hud.fallen .titles,.hud:has(.levelup.on) .titles,#ui:has(.toast + .toast) .titles{opacity:0!important;transition:opacity .3s}
 #ui:has(.hud.over) .touch-layer{opacity:0;transition:opacity .3s}
-.hud.cinema :is(.hud-tc,.titles,.hud-tr,.partner,.feed,.v-extra){opacity:0;transition:opacity .2s}
-.hint{position:absolute;left:50%;bottom:calc(var(--sb) + 13.2rem);transform:translateX(-50%);width:max-content;max-width:min(38rem,92vw);padding:.4rem 1.1rem;text-align:center;font-size:1.08rem;line-height:1.3;background:var(--pl-2);border:solid var(--line);border-width:1px 0;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}.hint.on{opacity:1;visibility:visible;transition:opacity .2s}
+.hud.cinema :is(.barks,.hud-tc,.titles,.hud-tr,.partner,.feed,.v-extra){opacity:0;transition:opacity .2s}
+.hint{position:absolute;left:50%;bottom:calc(var(--sb) + 13.2rem);transform:translateX(-50%);width:max-content;max-width:min(38rem,92vw);padding:.4rem 1.1rem;text-align:center;text-wrap:balance;font-size:1.08rem;line-height:1.3;background:var(--pl-2);border:solid var(--line);border-width:1px 0;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}.hint.on{opacity:1;visibility:visible;transition:opacity .2s}
 .hint kbd{font-size:.9rem;margin:0 .12rem;vertical-align:middle;background:var(--paper);color:var(--ink)}.busy :is(.hint,.prompt,.barks){visibility:hidden}
 .fps{position:absolute;left:var(--left);bottom:.5rem;margin-left:6rem;font-size:.86rem;color:var(--mist)}
 .touch .fps{margin:0;left:50%;bottom:max(.3rem,var(--sb));transform:translateX(-50%)}
 .in-game .toasts{top:calc(var(--st) + 6.4rem)}
 
 /* ---- Telefon: Leben | Auftrag/Boss | Tasten, Minimap in einer Zeile */
-.phone .hud{--top:max(.45rem,var(--st));--left:max(.6rem,var(--sl));--right:max(.5rem,var(--sr));--tl:13.2rem;--mm:min(80px,21vh);--mb:40px}
+.phone .hud{--top:max(.45rem,var(--st));--left:max(.6rem,var(--sl));--right:max(.5rem,var(--sr));--tl:min(13.2rem,27vw);--mm:min(80px,21vh);--mb:40px}
 .phone .vitals{width:var(--tl)}.phone .v-crest{width:2.45rem;height:2.45rem}.phone .vb.life{height:1.05rem}.phone .partner .vb.life{height:.48rem}
 .phone .hud-tr{display:flex;align-items:flex-start;gap:4px;flex-direction:row-reverse}
 .phone .minimap{width:var(--mm);height:var(--mm)}
@@ -294,35 +297,37 @@
 .phone:not(.touch) .hud-tc{right:calc(var(--right) + var(--mm) + var(--mb)*4 + .8rem)}
 .phone .objective{padding:.12rem .7rem .16rem}.phone .ob-t{font-size:1rem;line-height:1.1}.phone .ob-w{font-size:.92rem}.phone .linkbar{font-size:.95rem;padding:.12rem .6rem}
 .phone .bb-head h3{font-size:1rem}.phone .bb-ph{font-size:.86rem}.phone .bb-head{gap:.5rem}.phone .bb-bar{height:.72rem;margin-top:.12rem}.phone .bossbar .st-row{margin-top:.2rem}.phone .sealrow{font-size:.95rem;margin-top:.15rem}.phone .sr-pip{width:1.4rem;height:1.4rem}
-.phone .titles{top:20%}.phone .zone h2{font-size:1.75rem;-webkit-text-stroke-width:3.5px}.phone .zone h3{font-size:1.2rem}.phone .zone.note h3{font-size:1.1rem}.phone .zone.phase h3{font-size:1.35rem}.phone .phase-n{font-size:1.1rem;margin-bottom:.15rem}.phone .zone p{font-size:1rem}.phone .zone-rule{margin:.3rem auto}
+.phone .titles{top:20%}.phone .zone h2{font-size:1.75em;-webkit-text-stroke-width:3.5px}.phone .zone h3{font-size:1.2em}.phone .zone.note h3{font-size:1.1em}.phone .zone.phase h3{font-size:1.35em}.phone .phase-n{font-size:1.1em;margin-bottom:.15em}.phone .zone p{font-size:1em}.phone .zone-rule{margin:.3em auto;width:min(22em,70vw)}
 .phone .lb{height:calc(.9rem + var(--st))}.phone .lb.bot{height:calc(.9rem + var(--sb))}
-.phone .intro-band{top:25%;padding:.45rem 1rem .55rem}.phone .intro-band h2{font-size:1.8rem}.phone .intro-band p{font-size:1.02rem}
+.phone .intro-band{bottom:calc(var(--sb) + 1.3rem);padding:.2rem .6rem .35rem;min-width:0}.phone.land .intro-band{left:calc(var(--left) + var(--tl) + .6rem);right:calc(var(--left) + var(--tl) + .6rem);width:auto;max-width:none;transform:none}.phone .intro.at-top .intro-band{bottom:auto;top:calc(var(--st) + 1.2rem)}.phone .intro-band h2{font-size:min(1.45rem,24px)}.phone .intro-band p{font-size:min(1rem,15px);line-height:1.15}
+.phone.touch.land .intro:not(.at-top) .intro-band{left:calc(var(--sl) + var(--stick-w,150px) + .6rem);right:calc(var(--touch-w,280px) + .4rem)}.phone.touch.mirrored.land .intro:not(.at-top) .intro-band{left:calc(var(--touch-w,280px) + .4rem);right:calc(var(--sr) + var(--stick-w,150px) + .6rem)}
 .phone .levelup{top:25%;gap:.8rem}.phone .lu-n{width:3.2rem;height:3.2rem}.phone .lu-n b{font-size:1.45rem}.phone .lu-rays{width:7.2rem;height:7.2rem;left:-2rem;margin-top:-3.6rem}.phone .lu-text h3{font-size:1.15rem}
 .phone .downed{top:21%}.phone .dn-dial{width:4rem;height:4rem}.phone .dn-dial .icon{width:1.3rem;height:1.3rem;margin-top:-1.2rem}.phone .dn-dial b{bottom:.7rem;font-size:1.15rem}.phone .downed h2{font-size:1.3rem}.phone .downed p{font-size:1rem}
 .phone .finale h2{font-size:1.6rem}.phone .finale .zone-rule{width:13rem}.phone.port .fin-sun{width:175vw}.phone.port .finale h2{font-size:1.35rem}.phone .finale p{font-size:1.1rem}
-.phone .pl-bar{width:2.6rem}.phone .plate.elite .pl-name{font-size:.84rem}.phone .plate.aimed:not(.elite) .pl-name{font-size:.92rem}.phone .plate.elite .pl-bar,.phone .plate.elite.aimed .pl-bar{width:5rem}
-.phone .bark{max-width:14rem;padding:.2rem .6rem .28rem;font-size:.95rem;line-height:1.15}.phone .bark b{font-size:.82rem}.phone .dmg.syn{font-size:1.2rem}
+.phone .pl-bar{width:2.6rem}.phone .plate.elite .pl-name{font-size:max(11.5px,.84rem)}.phone .plate.aimed:not(.elite) .pl-name{font-size:.92rem}.phone .plate.elite .pl-bar,.phone .plate.elite.aimed .pl-bar{width:5rem}
+.phone .bark{max-width:14rem;padding:.2rem .6rem .28rem;font-size:.95rem;line-height:1.15}.phone .dmg.syn{font-size:1.2rem}
 /* Hinweise stehen zwischen Joystick und Tastenfeld, unterhalb der Figur */
 .phone.touch .hint{left:calc(var(--sl) + var(--stick-w,150px) + 1.6rem);right:calc(var(--touch-w,280px) + .6rem);width:fit-content;max-width:none;margin-inline:auto;transform:none;bottom:calc(var(--sb)*.6 + 12px);padding:.25rem .8rem;font-size:1rem;line-height:1.2;transition:opacity .2s,visibility 0s .2s,bottom .18s}
 #ui.phone.touch.land:has(.t-pill.on) .hint{bottom:calc(var(--sb)*.6 + 70px)}
 .phone.touch.mirrored .hint{left:calc(var(--touch-w,280px) + .6rem);right:calc(var(--sr) + var(--stick-w,150px) + 1.6rem)}
-.phone.touch.port .hint{left:1rem;right:1rem;bottom:calc(var(--touch-h,340px) + 70px)}
+/* im Hochformat steht die Gruppe knapp über den Tasten: Hinweise liegen unter Auftrag oder Bossleiste */
+.phone.touch.port .hint{left:1rem;right:1rem;bottom:auto;top:calc(var(--top) + 172px)}.phone.touch.port .has-boss .hint{top:calc(var(--top) + 214px)}#ui.phone.touch.port:has(.toast) .hint{opacity:0}
 .phone .dial-box{--u:min(1rem,2.15vw)}
 .phone:not(.touch) .partner{grid-template-columns:auto 9rem}
 .phone.in-game .toasts{top:calc(var(--st) + 3.9rem)}.phone.land:has(.toast) .titles{top:calc(20% + 28px)}
 /* Hochformat: Auftrag und Boss unter der ersten Zeile */
-.phone.port .hud{--mm:84px;--tl:12.4rem}
+.phone.port .hud{--mm:84px;--tl:min(12.4rem,50vw)}
 .phone.port .hud-tr{flex-direction:column;align-items:flex-end;gap:0}.phone.port .hud-menu{margin:0 -4px 0 0}
 .phone.port .hud-tc{left:var(--left);right:var(--right);top:calc(var(--top) + 130px)}.phone.port .objective{align-self:flex-end}
 .phone.port .feed{position:fixed;left:var(--left);top:calc(var(--top) + 168px)}.phone.port .has-boss .feed{top:calc(var(--top) + 200px)}.phone.port .fd.item{max-width:60vw}
-.phone.port :is(.titles,.intro-band,.levelup,.downed){top:29%}.phone.port .zone{width:92vw}.phone.port.in-game .toasts{top:calc(var(--st) + 13rem)}
+.phone.port :is(.titles,.levelup,.downed){top:29%}.phone.port .intro-band{width:calc(100vw - 2rem);bottom:calc(var(--touch-h,340px) + .8rem)}.phone.port .intro.at-top .intro-band{top:calc(var(--top) + 7rem)}.phone.port .zone{width:92vw}.phone.port.in-game .toasts{top:calc(var(--st) + 13rem)}
 /* Linkshänder: das Tastenfeld liegt unter dem Partner, Funde wandern nach rechts */
-.phone.touch.mirrored.land .feed{position:fixed;right:var(--right);top:calc(var(--top) + 92px);align-items:flex-end}
+.phone.touch.mirrored.land .feed{position:fixed;left:auto;right:var(--right);top:calc(var(--top) + 92px);align-items:flex-end}
 .phone.touch.mirrored.land .partner{grid-template-columns:auto 5rem auto}.phone.touch.mirrored.land .p-note{display:none}
 /* Gamepad am Telefon */
 .phone .hud-btn kbd{display:none}
 .phone.land:not(.touch) .hint{bottom:auto;top:calc(var(--st) + 4.3rem)}
-.phone:not(.touch) .fps{margin:0;bottom:1.7rem}
+.phone:not(.touch) .fps{margin:0;bottom:auto;top:calc(var(--top) + 5.4rem)}
 .contrast .hud{--pl:#0b0a10ee;--pl-2:#0b0a10fa;--fine:#ffdf9f}
 
 /* Nacheinander statt übereinander: Während eines großen Titels tritt die Zielzeile zurück. */

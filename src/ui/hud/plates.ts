@@ -32,7 +32,7 @@ export class Plates implements HudPart {
     for (const a of f.s.state.actors) {
       if (a.team !== 'foes' || a.dead || a.boss) continue; const elite = a.elite.length > 0, aimed = a.id === target, fresh = f.now - (this.hit.get(a.id) ?? -99) < FRESH; if (!elite && !aimed && !fresh) continue;
       const x = lerpX(a, f.s), z = lerpZ(a, f.s); if (elite && !aimed && !fresh && Math.hypot(x - f.me.x, z - f.me.z) > 14) continue;
-      const q = this.ui.render.worldToScreen(x, headHeight(a) + 0.15, z); if (!q.visible) continue; const p = this.take(a); if (!p) continue; p.used = true; setStyle(p.el, 'display', ''); setClass(p.el, 'aimed', aimed); if (aimed !== p.aimed) { p.aimed = aimed; p.w = 0; }
+      const q = f.cam.at(x, headHeight(a) + 0.15, z); if (!q.visible) continue; const p = this.take(a); if (!p) continue; p.used = true; setStyle(p.el, 'display', ''); setClass(p.el, 'aimed', aimed); if (aimed !== p.aimed) { p.aimed = aimed; p.w = 0; }
       if (slow) p.st.update(a.statuses); if (slow || !p.w) { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; }
       // Unter Tasten und Leisten weicht die Tafel ein Stück; was zu weit wandern müsste, tritt zurück.
       o.x = q.x; o.y = q.y; const free = f.space.fit(o, p.w, p.h, aimed ? 90 : 34); setClass(p.el, 'under', !free); if (!free) { o.x = q.x; o.y = q.y; } else f.space.claim(o.x, o.y, p.w, p.h);

@@ -56,7 +56,7 @@ export class Minimap implements HudPart {
     const fog = fogOf(m);
     for (const i of f.s.state.interactables) { if (i.state === 2 || !i.prompt || i.kind === 'breakable' || i.kind === 'secret_wall' || !fog.seen(i.x, i.z)) continue; const p = at(i.x, i.z); if (p) diamond(g, p.x, p.y, (i.kind === 'exit_portal' ? 5.5 : i.kind === 'building' ? 4.4 : 3.4) * u, i.kind === 'exit_portal' || i.data.building === 'portal' ? INK.portal : INK.thing); }
     for (const a of f.s.state.actors) if (a.team === 'foes' && !a.dead && a.id !== f.boss?.id && !a.statuses.some((x) => x.id === 'invisible') && fog.seen(a.x, a.z)) { const p = at(a.x, a.z); if (p) { if (a.elite.length) diamond(g, p.x, p.y, 5.4 * u, INK.foe); else dot(g, p.x, p.y, 2.7 * u, INK.foe); } }
-    const goal = f.s.state.run.goal; if (goal) { const p = at(goal.x, goal.z, true)!; if (p.out) arrow(g, p.x, p.y, p.a, 9.5 * u, INK.goal); else star(g, p.x, p.y, 8 * u, INK.goal); }
+    const goal = f.s.state.run.goal; if (goal) { const p = at(goal.x, goal.z, true)!; const q = R * 0.91 - 10 * u; if (p.out) arrow(g, R + Math.cos(p.a) * q, R + Math.sin(p.a) * q, p.a, 10 * u, INK.goal); else star(g, p.x, p.y, 8 * u, INK.goal); }
     for (const z of f.seals) { const p = at(z.x, z.z, true)!; g.beginPath(); g.arc(p.x, p.y, 4.6 * u, 0, TWO); g.lineWidth = 3.4 * u; g.strokeStyle = INK.edge; g.stroke(); g.lineWidth = 1.8 * u; g.strokeStyle = INK.ally; g.stroke(); }
     if (f.boss && !f.boss.dead) { const p = at(f.boss.x, f.boss.z, true)!; star(g, p.x, p.y, 7.5 * u, INK.foe); }
     if (f.partner && !f.partner.dead) this.hero(g, f.partner, at(f.partner.x, f.partner.z, true)!, yaw, u * 0.88, INK.ally);
@@ -66,7 +66,7 @@ export class Minimap implements HudPart {
     const n = toView(0, -1, yaw); setStyle(this.needle, 'transform', `rotate(${((Math.atan2(n.x, -n.y) * 180) / Math.PI).toFixed(0)}deg)`);
   }
   private hero(g: CanvasRenderingContext2D, a: Actor, p: { x: number; y: number }, yaw: number, u: number, color: string) {
-    const v = toView(Math.sin(a.facing), Math.cos(a.facing), yaw); g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(v.y, v.x)); g.beginPath(); g.moveTo(7 * u, 0); g.lineTo(-5 * u, 4.6 * u); g.lineTo(-2.6 * u, 0); g.lineTo(-5 * u, -4.6 * u); g.closePath(); ink(g, color, u); g.restore();
+    const v = toView(Math.sin(a.facing), Math.cos(a.facing), yaw); g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(v.y, v.x)); g.beginPath(); g.moveTo(8.4 * u, 0); g.lineTo(-5.4 * u, 4.3 * u); g.lineTo(-3.4 * u, 0); g.lineTo(-5.4 * u, -4.3 * u); g.closePath(); ink(g, color, u); g.restore();
   }
 }
 type G = CanvasRenderingContext2D;
@@ -74,4 +74,6 @@ const ink = (g: G, color: string, u: number) => { g.lineWidth = 1.6 * u; g.strok
 const dot = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); g.arc(x, y, r, 0, TWO); ink(g, c, r / 2.7); };
 const diamond = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); ink(g, c, r / 4); };
 const star = (g: G, x: number, y: number, r: number, c: string) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TWO, q = i % 2 ? r * 0.38 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.closePath(); ink(g, c, r / 6); };
-const arrow = (g: G, x: number, y: number, a: number, r: number, c: string) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(r, 0); g.lineTo(-r * 0.6, r * 0.8); g.lineTo(-r * 0.2, 0); g.lineTo(-r * 0.6, -r * 0.8); g.closePath(); ink(g, c, r / 6); g.restore(); };
+/** Pfeil mit Schaft wie `pointer()` in svg.ts, Spitze bei 1 */
+const ARROW = [[1, 0], [0.02, 0.62], [0.2, 0.17], [-1, 0.17], [-1, -0.17], [0.2, -0.17], [0.02, -0.62]] as const;
+const arrow = (g: G, x: number, y: number, a: number, r: number, c: string) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); ARROW.forEach(([x, y]) => g.lineTo(x * r, y * r)); g.closePath(); ink(g, c, r / 7); g.restore(); };

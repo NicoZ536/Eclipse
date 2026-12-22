@@ -10,15 +10,16 @@ import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { greeting } from './buildings/keepers';
 import { realmSvg, ROUTE, TALL, WIDE } from './buildings/realm';
+import { someOf } from './buildings/goods';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
+import { inCoop } from './buildings/partner';
 import { buildingView, keeperStrip, type BuildingView } from './buildings/shared';
-import { inCoop } from './training';
 
 type Goal = Exclude<RegionId, 'hub'>;
 export function portalPanel(ui: Ui, arg?: string): View {
   const { app } = ui, said = greeting('portal'); let region: Goal = startRegion(app.profile) as Goal, diff: DifficultyId = 'wanderer', drawn = '';
   const choose = (r: Goal) => { if (r === region) return; ui.click(); region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; view.redraw(); };
-  /** Nur der Host bestimmt das Ziel */
+  /** Nur der Gastgeber bestimmt das Ziel */
   const guest = () => app.session?.role === 'client' || app.lobby.role === 'client';
 
   const map = () => {
@@ -34,12 +35,12 @@ export function portalPanel(ui: Ui, arg?: string): View {
     const p = app.profile, c = app.character!, r = Regions.get(region), open = p.story.unlockedRegions.includes(region), hint = entryHint(p, region, 'wanderer'), foe = r.boss ? Enemies.find(r.boss) : null, won = r.boss ? p.story.bosses[r.boss] : undefined;
     if (!open) return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', 'Weißer Fleck'), h('p.rm-sub', 'Hier endet, was die Karte weiß.'), h('p.rm-desc', 'Veyra hat an dieser Stelle nur einen Kreis gezogen. Sie sagt, er sei schon da gewesen.'), h('p.rm-lock', icon('lock'), hint)), h('footer', h('p.rm-why', 'Der Weg dorthin ist noch versiegelt.')));
     const level = r.level + DIFFICULTY[diff].level, j = judge(c.level, level), fact = (glyph: string, k: string, v: unknown, cls = '') => h('li', { class: cls }, icon(glyph), h('span', h('small', k), v as string));
-    const why = guest() ? 'Der Host wählt das Ziel.' : canEnter(p, region, diff) ? null : entryHint(p, region, diff);
-    // Entscheidendes zuerst: Level, Rohstoff und Herr des Gebiets stehen ohne Blättern da, die Beschreibung darunter.
+    const why = guest() ? 'Der Gastgeber wählt das Ziel.' : canEnter(p, region, diff) ? null : entryHint(p, region, diff);
+    // Entscheidendes zuerst: Level, Rohstoff und Herr des Gebiets stehen ohne Blättern da, die Beschreibung darunter. Bestandene Grade tragen die Krone.
     return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', r.name), h('p.rm-sub', r.subtitle),
       h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(REGION_RESOURCE[region], 'Rohstoff', h('b', RESOURCE_NAME[REGION_RESOURCE[region]]), 'res-' + REGION_RESOURCE[region]), fact(won ? 'crown' : 'skull', won ? 'Bezwungen' : 'Herr des Gebiets', won && foe ? h('b', foe.name) : h('b', 'Noch namenlos'))),
-      h('p.rm-desc', r.desc), h('p.rm-seen', h('b', 'Gesichtet: '), r.enemies.map((e) => Enemies.find(e.id)?.name).filter(Boolean).join(', '), won ? [h('br'), h('b', 'Schwerste Prüfung: '), DIFFICULTY_NAME[won]] : null)),
-      h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Schwierigkeit' }, DIFFICULTY_IDS.map((d) => { const ok = canEnter(p, region, d); return h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === diff), 'data-fk': 'df-' + d, class: ok ? '' : 'shut', 'aria-label': DIFFICULTY_NAME[d] + (ok ? '' : `, verschlossen: ${entryHint(p, region, d)}`), onclick: () => { ui.click(); diff = d; view.redraw(); } }, ok ? null : icon('lock'), h('span', DIFFICULTY_NAME[d])); })),
+      h('p.rm-desc', r.desc), h('p.rm-seen', h('b', 'Gesichtet: '), someOf(r.enemies.map((e) => Enemies.find(e.id)?.name).filter((n): n is string => !!n), ui.phone ? 4 : 6))),
+      h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Schwierigkeit' }, DIFFICULTY_IDS.map((d) => { const ok = canEnter(p, region, d), done = !!won && DIFFICULTY_IDS.indexOf(d) <= DIFFICULTY_IDS.indexOf(won); return h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === diff), 'data-fk': 'df-' + d, class: ok ? '' : 'shut', 'aria-label': DIFFICULTY_NAME[d] + (ok ? done ? ', hier bestanden' : '' : `, verschlossen: ${entryHint(p, region, d)}`), onclick: () => { ui.click(); diff = d; view.redraw(); } }, ok ? done ? icon('crown') : null : icon('lock'), h('span', DIFFICULTY_NAME[d])); })),
         h('p.rm-effect', h('b', DIFFICULTY_TEXT[diff]), h('span', difficultyNotes(DIFFICULTY[diff]).join(', ')))),
       h('footer', why ? h('p.rm-why', { class: guest() ? 'calm' : '' }, icon(guest() ? 'duo' : 'lock'), why) : inCoop(ui) ? h('p.rm-why.calm', icon('duo'), 'Dein Partner reist mit dir.') : null, guest() ? null : btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(region, diff); ui.audio.ui(res.ok ? 'success' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal bleibt stumm.', 'bad'); }, { tone: 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false })));
   };

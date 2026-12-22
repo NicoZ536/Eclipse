@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
 import type { LevelMap, MapRoom } from '../src/contracts/sim';
-import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, hitLabel, linkNote, litRays, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
-import { Space } from '../src/ui/hud/space';
+import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, hitLabel, linkNote, litRays, mapFit, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
+import { Projector } from '../src/ui/hud/project';
+import { Space, besideBody, labelAbove, titleFits } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
 import { traceContours, walkField } from '../src/ui/hud/contour';
 import { Fog } from '../src/ui/hud/fog';
@@ -36,9 +38,40 @@ describe('HUD: Platzordnung', () => {
     expect(s.fit(near, 80, 20, 40)).toBe(true); expect(s.blocked(near.x, near.y, 80, 20)).toBe(false); expect(s.fit(deep, 80, 20, 40)).toBe(false);
     const free = { x: 426, y: 200 }; expect(s.fit(free, 80, 20, 0)).toBe(true); expect(free).toEqual({ x: 426, y: 200 });
   });
+  it('Randpfeile halten Platz für Entfernung und Spitze; die Entfernung steht der Spitze gegenüber', () => {
+    expect(labelAbove(0, 1)).toBe(true); expect(labelAbove(1, 1)).toBe(true); expect(labelAbove(1, 0)).toBe(false); expect(labelAbove(-1, -1)).toBe(false);
+    const s = space(), o = { x: 0, y: 0 }; s.begin(); s.edge(o, 426, 196, 0, 1, 21, 15, 34); expect(o.y + 34).toBeLessThanOrEqual(393 - 6); s.begin(); s.edge(o, 426, 196, 0, -1, 21, 15, 34); expect(o.y - 34).toBeGreaterThanOrEqual(6);
+    // Tafel am unteren Rand (Hinweis): weder Marke noch Zahl liegen darunter
+    s.rects.push({ x0: 300, y0: 340, x1: 560, y1: 380 }); s.begin(); s.edge(o, 426, 196, 0.2, 1, 21, 15, 34); expect(o.y + 21).toBeLessThanOrEqual(340); s.begin(); s.edge(o, 426, 196, -1, 0.2, 21, 15, 34); expect(s.blocked(o.x, o.y + 36, 42, 57)).toBe(false);
+  });
+  it('fest belegte Stellen verdrängen auch Namen, vergebene nur Rufe und Zahlen', () => {
+    const s = space(), n = { x: 426, y: 210 }; s.begin(); s.claim(426, 210, 50, 50); expect(s.fit(n, 80, 20, 60)).toBe(true); expect(n).toEqual({ x: 426, y: 210 });
+    s.hold(426, 210, 50, 50); expect(s.fit(n, 80, 20, 60)).toBe(true); expect(n.y <= 160 || n.y - 20 >= 210 || Math.abs(n.x - 426) >= 65).toBe(true); s.begin(); const m = { x: 426, y: 210 }; s.fit(m, 80, 20, 0); expect(m.y).toBe(210);
+  });
+  it('Rufe stehen über dem Kopf, bei großen Bossen am oberen Rand daneben, und ohne Platz gar nicht', () => {
+    const s = space(), o = { x: 0, y: 0 }, small = { x: 420, y: 240, w: 24, h: 40 }, giant = { x: 500, y: 155, w: 100, h: 110 };
+    s.begin(); s.claim(small.x, small.y, small.w, small.h); expect(besideBody(s, o, small, 180, 40, -1)).toBe(0); expect(o).toEqual({ x: 420, y: 193 });
+    s.rects.push({ x0: 280, y0: 0, x1: 620, y1: 50 }); s.begin(); s.claim(giant.x, giant.y, giant.w, giant.h); const side = besideBody(s, o, giant, 180, 45, -1); expect(side).toBeGreaterThan(0);
+    const clear = o.x + 90 <= giant.x - 50 || o.x - 90 >= giant.x + 50 || o.y <= giant.y - 110 || o.y - 45 >= giant.y; expect(clear).toBe(true); expect(besideBody(s, { ...o }, giant, 180, 45, side)).toBe(side);
+    s.rects.push({ x0: -10, y0: -10, x1: 900, y1: 400 }); expect(besideBody(s, o, small, 180, 40, -1)).toBe(-1);
+  });
+  it('Titel rücken unter die Leiste und melden, wenn der Platz nicht reicht', () => {
+    const s = space(), hero = { x0: 412, y0: 180, x1: 440, y1: 230 }, line = { x0: 300, y0: 70, x1: 560, y1: 100 }; expect(titleFits(s, [line], [hero], 40)).toBe(0);
+    s.rects.push({ x0: 280, y0: 0, x1: 620, y1: 80 }); const dy = titleFits(s, [line], [hero], 40)!; expect(dy).toBeGreaterThanOrEqual(10); expect(line.y1 + dy).toBeLessThan(180); expect(titleFits(s, [{ ...line, y1: 170 }], [hero], 40)).toBe(null);
+    expect(titleFits(s, [{ x0: 500, x1: 720, y0: 230, y1: 260 }], [], 20)).toBe(null); // unter den Tasten
+  });
   it('Rufe überdecken einander nicht und bleiben im Bild', () => {
     const s = space(); s.begin(); const a = { x: 400, y: 200 }, b = { x: 410, y: 195 }, c = { x: 840, y: 20 }; s.fit(a, 160, 40, 1e4, true); s.claim(a.x, a.y, 160, 40); expect(s.fit(b, 160, 40, 1e4, true)).toBe(true); expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(40);
     s.fit(c, 160, 40, 1e4, true); expect(c.x + 80).toBeLessThanOrEqual(846); expect(c.y - 40).toBeGreaterThanOrEqual(6); s.begin(); const d = { x: 400, y: 200 }; expect(s.fit(d, 160, 40, 0, true)).toBe(true);
+  });
+});
+
+describe('HUD: Kamera', () => {
+  it('sechs Stichproben genügen für jeden Punkt der Welt, auch weit weg und hinter der Kamera', () => {
+    const cam = new PerspectiveCamera(35, 852 / 393, 1, 160), v = new Vector3(), w = 852, h = 393; cam.position.set(48, 17.2, 71); cam.lookAt(39.4, 0.7, 62.1); cam.rotateZ(0.011); cam.updateMatrixWorld();
+    const real = (x: number, y: number, z: number) => { v.set(x, y, z).project(cam); return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 }; };
+    let calls = 0; const p = new Projector(); p.read((x, y, z) => { calls++; return real(x, y, z); }, 40, 63, w, h); expect(calls).toBe(6);
+    for (const [x, y, z] of [[40, 0, 63], [36, 4.7, 58], [44, 1, 66], [10, 0.5, 20], [52, 0, 40], [60, 0, 90]] as const) { const a = p.at(x, y, z), b = real(x, y, z); expect(a.x).toBeCloseTo(b.x, 3); expect(a.y).toBeCloseTo(b.y, 3); expect(a.visible).toBe(b.visible); }
   });
 });
 
@@ -90,6 +123,10 @@ describe('Karte', () => {
     const m = { rooms: [room(0, 0, 0, [1, 2]), room(1, 9, 0, [0, 3]), room(2, 0, 9, [0], 'secret'), room(3, 18, 0, [1])] };
     expect(rumoured(m, [0]).map((r) => r.id)).toEqual([1]); expect(rumoured(m, [0, 1]).map((r) => r.id)).toEqual([3]);
   });
+  it('Ausschnitt zeigt auch die Beschriftungen am oberen und unteren Rand', () => {
+    const b = { u0: 0, v0: 0, u1: 100, v1: 60 }, f = mapFit(b, [{ u: 50, v: 1, w: 30, h: 32 }, { u: 40, v: 59, w: 30, h: 32 }], 560, 300, 7, 1, 7), y = (v: number) => 150 + (v - f.v) * f.k;
+    expect(y(1) - 32).toBeGreaterThanOrEqual(0); expect(y(59) + 32).toBeLessThanOrEqual(300); expect(f.k).toBeGreaterThan(3); expect(mapFit(b, [], 560, 300, 7, 1, 7).k).toBeGreaterThan(f.k); expect(mapFit(b, [], 50, 30, 7, 2, 7).k).toBe(2);
+  });
   it('Küstenlinien sind geschlossen und umschließen die begehbare Fläche', () => {
     const m = map(20, 20, (x, z) => Math.hypot(x + 0.5 - 10, z + 0.5 - 10) < 6 && Math.hypot(x + 0.5 - 10, z + 0.5 - 10) > 2), lines = traceContours(walkField(m), m.w, m.h);
     expect(lines.length).toBe(2);
@@ -119,6 +156,14 @@ describe('Hinweise', () => {
   it('wählt das Dringendste, überspringt Gesehenes und läuft nach einigen Sekunden ab', () => {
     const g = new HintGuide(['move', 'attack']); let id = null as string | null; const s = { ...base, foeNear: true, lowLife: true };
     for (let i = 0; i < 40 && !id; i++) id = g.step(0.1, s); expect(id).toBe('potion'); for (let i = 0; i < 120; i++) id = g.step(0.1, base); expect(id).toBe(null); expect(g.takeSeen()).toEqual(['potion']);
+  });
+  it('neben dem Aktionsschild wartet Unwichtiges, ohne als gesehen zu gelten', () => {
+    const g = new HintGuide(['move']), run = (n: number, s: HintSense) => { let id: string | null = null; for (let i = 0; i < n; i++) id = g.step(0.1, s); return id; }, fight = { ...base, foeNear: true };
+    expect(run(20, fight)).toBe('attack'); expect(run(1, { ...fight, pill: true })).toBe(null); expect(run(20, { ...fight, pill: true })).toBe(null); expect(g.takeSeen()).toEqual([]); expect(run(20, { ...fight, pill: true, foeAttacking: true })).toBe('dodge'); g.done('dodge'); for (let i = 0; i < 40; i++) g.step(0.1, base); expect(run(30, fight)).toBe('attack');
+  });
+  it('der Hinweis zum Aufrichten endet, sobald aufgerichtet wird oder niemand mehr liegt', () => {
+    const down = { ...base, partnerDown: true, pill: true }, make = () => { const g = new HintGuide(['move']); for (let i = 0; i < 20; i++) g.step(0.1, down); expect(g.step(0.1, down)).toBe('revive'); return g; };
+    const a = make(); expect(a.step(0.1, { ...down, reviving: true })).toBe(null); expect(a.takeSeen()).toEqual(['revive']); const b = make(); expect(b.step(0.1, base)).toBe(null); expect(b.takeSeen()).toEqual([]);
   });
   it('was der Spieler schon kann, wird nicht mehr erklärt', () => { const g = new HintGuide([]); g.done('move'); g.done('attack'); let id = null as string | null; for (let i = 0; i < 100; i++) id = g.step(0.1, { ...base, foeNear: true }) ?? id; expect(id).toBe(null); });
 });

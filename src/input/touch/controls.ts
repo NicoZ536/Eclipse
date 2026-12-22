@@ -135,7 +135,7 @@ export class TouchControls {
   }
   private prompt(g: GameSession, me: Actor) {
     let ally: Actor | undefined; if (!me.dead && !me.downed) for (const a of g.state.actors) if (a.downed && !a.dead && a !== me && a.team === me.team && Math.hypot(a.x - me.x, a.z - me.z) < REVIVE_RANGE) ally = a;
-    if (ally) return this.pill.show('life_return', 'Wiederbeleben', ally.name + ' · halten', ally.revive, true);
+    if (ally) return this.pill.show('life_return', 'Aufrichten', ally.name + ' · halten', ally.revive, true);
     const i = me.dead || me.downed ? null : nearestInteractable(g.state.interactables, me.x, me.z);
     if (i) this.pill.show(i.kind === 'chest' ? 'chestbox' : i.kind, i.prompt, i.hold > 0 ? 'Halten' : 'Antippen', i.progress, false); else { this.releasePill(); this.pill.hide(); }
   }

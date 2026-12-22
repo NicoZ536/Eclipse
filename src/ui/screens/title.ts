@@ -88,7 +88,7 @@ const SCENE_CALLS = 6;
 export function titleScreen(ui: Ui): View {
   const { app } = ui, body = h('div.title-left'), art = titleArt(), el = h('div.screen.title', art, body); let left = false, seen = 0;
   ui.render.setBackdrop({ kind: 'title' });
-  const entry = (label: string, sub: string, glyph: string, fn: () => void, main = false) => h('button.menu-entry', { type: 'button', class: main ? 'main' : '', 'data-fk': label, onclick: () => { ui.click(); fn(); } }, icon(glyph), h('span', h('b', label), sub ? h('small', sub) : null));
+  const entry = (label: string, sub: string, glyph: string, fn: () => void, main = false) => h('button.menu-entry', { type: 'button', class: main ? 'main' : '', 'data-autofocus': main, 'data-fk': label, onclick: () => { ui.click(); fn(); } }, icon(glyph), h('span', h('b', label), sub ? h('small', sub) : null));
   const coop = () => { if (!app.character) { ui.toast('Wecke zuerst deinen Wanderer.'); app.go('create'); } else app.go('lobby'); };
   /** Mit Einladung: erst den Wanderer wählen oder wecken, dann führt jene Ansicht in die Lobby. */
   const follow = () => app.go(app.profile.characters.length ? 'select' : 'create');
