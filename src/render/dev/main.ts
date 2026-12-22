@@ -1,4 +1,5 @@
 /** Entwicklungsseite (nicht Teil des Builds): `environment.html?region=woods`. Steuerung über window.__dev, siehe shot.mjs. */
+import * as THREE from 'three';
 import '../../sim/content';
 import type { Backdrop, GameSession } from '../../contracts/app';
 import type { RegionId } from '../../contracts/ids';
@@ -21,8 +22,16 @@ const view: GameSession = { role: 'solo', state: st, map, localId: s.localId, al
 const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };
 (window as any).__dev = {
   index: test.index, map, state: st, session: s, render: r, buildMs, go,
-  /** Sprung zu Kartenpunkt oder Namen (Requisite, g_<boden>, s_<rand>) und n Bilder rechnen */
-  look(at: string | [number, number], zoom = 1, yaw = 0, frames = 30, dt = 0.033) { const q = typeof at === 'string' ? (/^r\d+$/.test(at) ? map.rooms.find((q) => q.id === +at.slice(1)) : at === 'boss' ? map.arena ?? undefined : test.index[at]) ?? { x: map.spawn.x, z: map.spawn.z } : { x: at[0], z: at[1] }; go(q.x, q.z); set.cameraZoom = zoom; set.cameraYaw = yaw; r.applySettings(set); me.vx = me.vz = 0; for (let i = 0; i < frames; i++) { r.frame(view, i ? dt : 0.5); } return r.perf; },
+  /** Sprung zu Kartenpunkt oder Namen (Requisite, g_<boden>, s_<rand>; „tree_giant@2“ = 2 m dahinter) und n Bilder rechnen */
+  look(at: string | [number, number], zoom = 1, yaw = 0, frames = 30, dt = 0.033) { const [name, back] = typeof at === 'string' ? at.split('@') : [at, 0]; if (typeof at === 'string') at = name as string; const q = typeof at === 'string' ? (/^r\d+$/.test(at) ? map.rooms.find((q) => q.id === +at.slice(1)) : at === 'boss' ? map.arena ?? undefined : test.index[at]) ?? { x: map.spawn.x, z: map.spawn.z } : { x: at[0], z: at[1] }, b = Number(back ?? 0) * Math.SQRT1_2; go(q.x - b, q.z - b); set.cameraZoom = zoom; set.cameraYaw = yaw; r.applySettings(set); me.vx = me.vz = 0; for (let i = 0; i < frames; i++) { r.frame(view, i ? dt : 0.5); } return r.perf; },
+  /** Begehbare Stellen, an denen der Held verdeckt ist: [x, z, nächstes hohes Modell], je Modellart höchstens `per` */
+  hidden(per = 1, only = /./) {
+    const env = (r as any).env, occ = env.occluders, o = new THREE.Vector3(), d = new THREE.Vector3(0.7071 * 0.5736, 0.8192, 0.7071 * 0.5736).normalize(), out: [number, number, string][] = [], n: Record<string, number> = {};
+    for (let z = 2; z < map.h - 2; z += 0.75) for (let x = 2; x < map.w - 2; x += 0.75) {
+      if (env.field.sdAt(x, z) > -0.5 || map.props.some((q) => q.collide > 0 && Math.hypot(q.x - x, q.z - z) < q.collide + 0.5)) continue; occ.focus(x, z); if (![0.3, 0.9, 1.6].every((y) => occ.blocked(o.set(x, y, z), d))) continue;
+      const hit = [...occ.near].sort((a: any, b: any) => a.box.distanceToPoint(o.set(x + 1, 1.5, z + 1)) - b.box.distanceToPoint(o))[0], k = `${hit?.name ?? '?'}`; if (!only.test(k) || (n[k] = (n[k] ?? 0) + 1) > per) continue; out.push([+x.toFixed(2), +z.toFixed(2), k]);
+    } return out;
+  },
   /** Ereignis an die Effekte geben */ emit(e: SimEvent) { r.handle(e, view); },
   /** Menühintergrund setzen, null = Spielwelt; Ergebnis: Aufbauzeit in ms */ backdrop(b: Backdrop | null) { const t = performance.now(); r.setBackdrop(b); return performance.now() - t; },
   /** Messungen, siehe measure.ts */ combatLoad: (kind: 'boss' | 'crowd', n?: number) => combatLoad(s, view, r, kind, n), switchLoad: (n?: number) => switchLoad(r, n),

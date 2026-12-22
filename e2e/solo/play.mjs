@@ -13,11 +13,11 @@ const loot = (page) => world(page, (app, s, w, me) => { const l = s.state.run.lo
  * weniger Schläge zu). `damage` ist der eigene Schaden laut Abrechnung, gleich an welchem Gegner: Die Zielhilfe darf ein näheres Ziel wählen.
  */
 export async function brawl(t, foe, ms = 12000) {
-  const state = () => world(t.page, (app, s, w, me) => ({ clock: s.state.time, damage: s.state.run.loot[me.id].damage })), begin = await state(), wall = Date.now() + ms * 8; let presses = 0, killed = false;
-  for (let n = 0; Date.now() < wall && (await state()).clock - begin.clock < ms / 1000;) {
+  const state = () => world(t.page, (app, s, w, me) => ({ clock: s.state.time, damage: s.state.run.loot[me.id].damage })), begin = await state(), wall = Date.now() + ms * 8; let presses = 0, killed = false, hits = false, n = 0;
+  while (Date.now() < wall && (await state()).clock - begin.clock < ms / 1000) {
     const f = (await foes(t.page, 30)).find((x) => x.id === foe.id); if (!f) { killed = true; break; }
     if (f.d > 2.6 + f.r) { const r = await t.walk(async () => (await foes(t.page, 40)).find((x) => x.id === foe.id) ?? f, { near: 2.2 + f.r, ms: 9000 }); if (r !== 'da') break; continue; }
-    const b = await t.find(++n % 7 === 0 ? '.t-a1' : '.t-attack'); if (!b?.inside) throw new Error('Angriffsknopf nicht zu sehen'); await t.press(b.x, b.y, 80); presses++; await wait(120);
+    /* Fähigkeit erst, wenn der Angriffsknopf allein getroffen hat: sonst bliebe ein wirkungsloser unbemerkt */ hits ||= (await state()).damage > begin.damage; const b = await t.find(hits && ++n % 7 === 0 ? '.t-a1' : '.t-attack'); if (!b?.inside) throw new Error('Angriffsknopf nicht zu sehen'); await t.press(b.x, b.y, 80); presses++; await wait(120);
   }
   await wait(400); return { damage: (await state()).damage - begin.damage, killed, presses };
 }
