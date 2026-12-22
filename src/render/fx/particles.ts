@@ -1,0 +1,52 @@
+import * as THREE from 'three';
+import type { Burst, FxCtx, Range } from './types';
+import { SPR } from './types';
+import { FX_LINE, FxPool, fxMaterial, lin, type FxUniforms } from './pool';
+
+const TAU = Math.PI * 2;
+const VERT = /* glsl */`
+attribute vec4 a0,a1,a2,a3,a4,a5; uniform float uFxT; varying vec2 vUv,vP; flat varying vec4 vA,vB; flat varying vec3 vL;
+void main(){
+ float t=uFxT-a0.w,u=t/a1.w; if(t<0.||u>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+ float k=max(a3.y,.05),d=exp(-k*t),e=(1.-d)/k; vec3 p=a0.xyz+a1.xyz*e; p.y-=a3.x*(t-e)/k; vec3 v=a1.xyz*d; v.y-=a3.x*e;
+ if(a3.x>0.&&p.y<.07){ p.y=.07; v=vec3(0.); }
+ float g=1.-(1.-u)*(1.-u),s=a2.x*mix(1.,a2.y,g)*.5; if(floor(a3.w)==2.||floor(a3.w)==3.||a3.w<1.) s*=1.-smoothstep(.55,1.,u)*.75; vec4 mv=viewMatrix*vec4(p,1.); vec2 w=(viewMatrix*vec4(v,0.)).xy; float sp=length(w); vec2 up;
+ if(a3.z>0.&&sp>.08) up=w/sp; else { float an=a2.z+a2.w*e; up=vec2(-sin(an),cos(an)); }
+ float L=1.+a3.z*min(1.6,sp*.2); vec2 c=position.xy; mv.xy+=vec2(up.y,-up.x)*c.x*s+up*c.y*s*L;
+ float id=floor(a3.w),seed=fract(a3.w); vP=c; vec2 q=c; if(seed>.5) q.x=-q.x; vUv=(vec2(mod(id,4.),floor(id*.25))+q*.488+.5)*.25;
+ vA=vec4(a4.rgb,a4.a*smoothstep(0.,.035,t)); vB=vec4(a5.rgb,a5.a); vL=vec3(u,seed,id); gl_Position=fxProject(mv,.95);
+}`;
+const FRAG = FX_LINE + /* glsl */`
+uniform sampler2D uAtlas; varying vec2 vUv,vP; flat varying vec4 vA,vB; flat varying vec3 vL;
+void main(){
+ vec4 t=texture2D(uAtlas,vUv); float u=vL.x; bool soft=vL.z>13.5&&vL.z<14.5;
+ // Ausklang: Form wird weggeätzt statt weich ausgeblendet
+ float er=smoothstep(.5,1.,u)*1.15; bool light=vL.z<.5||abs(vL.z-3.)<1.5; float a=t.a*(soft?1.-u*u:light?1.-smoothstep(.6,1.,u):smoothstep(er-.16,er,t.b+.02));
+ if(vL.z>.5&&vL.z<1.5) a=max(a*(1.-smoothstep(.12,.6,u)*.8),t.a*t.g*smoothstep(er-.1,er+.06,t.b+.3)); // Rauch dünnt zur Strichzeichnung aus
+ vec3 c=mix(vA.rgb,vB.rgb,smoothstep(.12,.85,u)); float hot=max(c.r,max(c.g,c.b));
+ c=mix(c,mix(c,vec3(hot),.72)*1.35,t.r*(1.-smoothstep(.25,.8,u))*step(.45,hot));
+ float ink=t.g*(1.-smoothstep(.75,1.,u)*.5); c=mix(c,mix(uInk,c*.12,.35),ink); fxOut(c,a*vA.a,vB.a*(1.-ink)*(1.-t.r*.35)); }`;
+
+const pick = (r: Range | undefined, d: number) => (r === undefined ? d : typeof r === 'number' ? r : r[0] + (r[1] - r[0]) * Math.random());
+/** Sprites, die ohne Drehangabe aufrecht stehen */
+const UPRIGHT = 1 << SPR.flame | 1 << SPR.rune | 1 << SPR.ring | 1 << SPR.bubble | 1 << SPR.bolt;
+
+export function createParticles(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
+  const base = new THREE.PlaneGeometry(2, 2), q = ctx.q.particles, pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG), Math.max(700, Math.round(3000 * q)), 24, ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'], 30), D = pool.data;
+  return { pool,
+    emit(b: Burst) {
+      const now = time.value as number, raw = b.n <= 3 ? b.n : b.n * q, n = Math.floor(raw) + (Math.random() < raw % 1 ? 1 : 0), c = lin(b.color), e = lin(b.color2 ?? b.color), h = b.hdr ?? 1, r = b.r ?? 0, off = Math.random();
+      for (let i = 0; i < n; i++) {
+        const t0 = now + pick(b.delay, 0), life = Math.max(0.05, pick(b.life, 0.4)), o = pool.next(t0 + life);
+        const ring = ((i + 0.15 + Math.random() * 0.7) / n + off) * TAU, rad = b.rim ? r : r * Math.sqrt(Math.random()), dx = Math.sin(ring), dz = Math.cos(ring);
+        const yaw = b.dir === undefined ? ring : b.dir + (Math.random() * 2 - 1) * (b.spread ?? 0), sp = pick(b.speed, 0);
+        const rot = b.spin === undefined ? (UPRIGHT >> b.sprite & 1 ? (Math.random() - 0.5) * 0.3 : Math.random() * TAU) : b.spin === 0 ? 0 : Math.random() * TAU;
+        D[o] = b.x + dx * rad; D[o + 1] = b.y + (r && !b.rim && b.y > 0.35 ? (Math.random() - 0.5) * Math.min(r, 0.6) : 0); D[o + 2] = b.z + dz * rad; D[o + 3] = t0;
+        D[o + 4] = Math.sin(yaw) * sp; D[o + 5] = pick(b.up, 0); D[o + 6] = Math.cos(yaw) * sp; D[o + 7] = life;
+        D[o + 8] = pick(b.size, 0.3); D[o + 9] = b.grow ?? 1; D[o + 10] = rot; D[o + 11] = (b.spin ?? 0) * (Math.random() < 0.5 ? -1 : 1);
+        D[o + 12] = b.gravity ?? 0; D[o + 13] = b.drag ?? 0; D[o + 14] = b.stretch ?? 0; D[o + 15] = b.sprite + Math.random() * 0.98;
+        D[o + 16] = c.r * h; D[o + 17] = c.g * h; D[o + 18] = c.b * h; D[o + 19] = b.alpha ?? 1; D[o + 20] = e.r * h; D[o + 21] = e.g * h; D[o + 22] = e.b * h; D[o + 23] = b.add ?? 0;
+      }
+    },
+    dispose() { pool.dispose(); base.dispose(); } };
+}

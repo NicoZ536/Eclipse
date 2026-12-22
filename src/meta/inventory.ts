@@ -1,7 +1,7 @@
 /** Ausrüsten, Sperren, Zerlegen, Verkaufen. */
 import type { EquipSlot, Rarity, RegionId, ResourceId } from '../contracts/ids';
 import { EQUIP_SLOTS, EXPEDITION_REGIONS, REGION_RESOURCE } from '../contracts/ids';
-import type { CharacterSave, ItemInstance, MetaAction } from '../contracts/meta';
+import type { CharacterSave, ItemInstance, MetaAction, ProfileSave } from '../contracts/meta';
 import { rank } from '../data/items';
 import { type Cost, addCost, costText, count, done, fail, findItem, grant } from './common';
 import { itemScore } from './stats';
@@ -46,21 +46,23 @@ const ESSENCE: Record<Rarity, number> = { common: 1, uncommon: 3, rare: 7, epic:
 const SHARDS: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 0, epic: 2, legendary: 8, mythic: 25 };
 export const sellValue = (it: ItemInstance): number => Math.round((4 + it.itemLevel * 0.9) * SELL[it.rarity] * (1 + it.upgrade * 0.1));
 /** Regionaler Rohstoff, der zu einem Gegenstandslevel gehört. */
-export function regionalFor(itemLevel: number): ResourceId { const i = Math.min(4, Math.max(0, Math.floor((itemLevel - 1) / 5))); return REGION_RESOURCE[EXPEDITION_REGIONS[i] as Exclude<RegionId, 'hub'>]; }
+export function regionalFor(itemLevel: number, p?: ProfileSave): ResourceId {
+  // Kosten verlangen nie Rohstoffe aus einer Region, die noch versiegelt ist
+  const open = p ? Math.max(0, ...p.story.unlockedRegions.map((r) => EXPEDITION_REGIONS.indexOf(r))) : 4, i = Math.min(open, Math.max(0, Math.floor((itemLevel - 1) / 5))); return REGION_RESOURCE[EXPEDITION_REGIONS[i] as Exclude<RegionId, 'hub'>]; }
 /** Preisfaktor der Seltenheit in der Schmiede */
 export const rarityCost = (it: ItemInstance): number => 1 + rank(it.rarity) * 0.35;
 /** Kosten der Schmiedestufe `n` (1..10). */
-export function upgradeStepCost(it: ItemInstance, n: number): Cost {
+export function upgradeStepCost(it: ItemInstance, n: number, p?: ProfileSave): Cost {
   const f = n * (1 + it.itemLevel * 0.06) * rarityCost(it), out: Cost = { gold: Math.round(18 * f), essence: Math.round(2 * f) };
-  if (n >= 4) out[regionalFor(it.itemLevel)] = Math.round((n - 2) * rarityCost(it)); if (n >= 7) out.shards = (n - 6) * 2; return out;
+  if (n >= 4) out[regionalFor(it.itemLevel, p)] = Math.round((n - 2) * rarityCost(it)); if (n >= 7) out.shards = (n - 6) * 2; return out;
 }
-/** Anteil der Aufwertungskosten, den Zerlegen zurückgibt – Umsteigen auf bessere Funde soll sich lohnen. */
+/** Anteil von Gold, Essenz und Splittern der Aufwertung, den Zerlegen zurückgibt – Umsteigen auf bessere Funde soll sich lohnen. */
 export const UPGRADE_REFUND = 0.6;
 export function salvageValue(it: ItemInstance): Cost {
   let out: Cost = { essence: Math.round(ESSENCE[it.rarity] * (1 + it.itemLevel * 0.02)) };
   if (SHARDS[it.rarity]) out.shards = SHARDS[it.rarity]; if (rank(it.rarity) >= 2) out[regionalFor(it.itemLevel)] = rank(it.rarity) - 1;
   let spent: Cost = {}; for (let n = 1; n <= it.upgrade; n++) spent = addCost(spent, upgradeStepCost(it, n));
-  for (const r in spent) { const v = Math.floor(spent[r as ResourceId]! * UPGRADE_REFUND); if (v) out = addCost(out, { [r]: v }); } return out;
+  for (const r of ['gold', 'essence', 'shards'] as const) { const v = Math.floor((spent[r] ?? 0) * UPGRADE_REFUND); if (v) out = addCost(out, { [r]: v }); } return out;
 }
 function take(c: CharacterSave, uids: string[]): { items: ItemInstance[]; error: string | null } {
   const want = new Set(uids), found = c.inventory.filter((i) => want.has(i.uid)), items = found.filter((i) => !i.locked);

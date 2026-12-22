@@ -20,8 +20,8 @@ export function runAI(w: World, dt: number) {
     if (a.kind === 'summon' && (a.mem.life -= dt) <= 0) { a.dead = true; w.emit({ type: 'fx', fx: 'summon_fade', x: a.x, z: a.z, r: 1, element: 'spirit' }); continue; }
     if (a.kind === 'enemy') {
       if (!a.mem.awakened) { a.mem.awakened = true; attachPassives(w, a); for (const id of a.elite) EliteMods.find(id)?.onSpawn?.(w, a); }
-      if (w.has(a, 'stun') || w.has(a, 'freeze')) continue;
       for (const id of a.elite) EliteMods.find(id)?.onTick?.(w, a, dt);
+      if (w.has(a, 'stun') || w.has(a, 'freeze')) continue;
     }
     const id = a.kind === 'enemy' ? Enemies.get(a.defId).brain : a.kind === 'companion' ? Companions.get(a.defId).brain : Summons.get(a.defId).brain;
     Brains.get(id)(w, a, dt);

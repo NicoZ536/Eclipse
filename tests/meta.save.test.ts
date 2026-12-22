@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { hero, item } from './meta.helpers';
 import type { ProfileSave } from '../src/contracts/meta';
 import { SAVE_VERSION } from '../src/contracts/meta';
-import { createSaveStore, planSave } from '../src/meta/save';
+import { StaleSaveError, createSaveStore, planSave } from '../src/meta/save';
 import { type Backend, localStorageBackend, memoryBackend } from '../src/meta/saving/backends';
 import { NewerSaveError, checksum, exportText, importText, open, seal } from '../src/meta/saving/envelope';
 import { MIGRATIONS, migrate } from '../src/meta/saving/migrate';
@@ -14,6 +14,7 @@ const full = () => { const { p, c } = hero({ level: 14, rich: true, hub: 2 }); c
 const same = (a: ProfileSave, b: ProfileSave) => expect(JSON.parse(JSON.stringify(a))).toEqual(JSON.parse(JSON.stringify(b)));
 const gold = (n: number) => { const p = newProfile(); p.resources.gold = n; return p; };
 const damage = (t: string) => { const e = JSON.parse(t); e.data = e.data.replace('"gold":', '"gald":'); return JSON.stringify(e); };
+const goldIn = (t: string | undefined): number => JSON.parse((open(t) as any).env.data).resources.gold;
 const quiet = () => vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 describe('Prüfen und Reparieren', () => {
@@ -63,8 +64,43 @@ describe('Speicher', () => {
     const b = memoryBackend(); await createSaveStore([b]).save(gold(1)); const one = createSaveStore([b]), two = createSaveStore([b]); await one.load(); await two.load(); const conflict = () => JSON.parse((open(b.entries.conflict) as any).env.data).resources.gold;
     await one.save(gold(10)); expect(b.entries.conflict).toBeUndefined(); await two.save(gold(20)); expect(conflict()).toBe(10); await one.save(gold(11)); expect(conflict()).toBe(20); expect((await one.backups()).some((x) => x.id)).toBe(true);
   });
-  it('sichert den alten Stand vor einem Import', async () => { const b = memoryBackend(), s = createSaveStore([b]); await s.save(gold(5)); await s.save(gold(6)); const p = s.importText(exportText(full())); await s.save(p); expect(JSON.parse((open(b.entries.backup1) as any).env.data).resources.gold).toBe(6); });
-  it('überschreibt nie einen Stand aus einer neueren Spielversion', async () => { const t = seal({ ...gold(9), version: SAVE_VERSION + 1 }, 3, 'x', 1), b = memoryBackend({ main: t }), s = createSaveStore([b]); await expect(s.load()).rejects.toThrow(NewerSaveError); await expect(s.save(gold(0))).rejects.toThrow(NewerSaveError); expect(b.entries.main).toBe(t); expect(() => planSave({ main: t }, 'x', { writer: 'a', seen: 9, time: 1 })).toThrow(NewerSaveError); });
+  it('sichert den alten Stand vor einem Import', async () => { const b = memoryBackend(), s = createSaveStore([b]); await s.save(gold(5)); await s.save(gold(6)); const p = s.importText(exportText(full())); await s.save(p); expect(goldIn(b.entries.beforeImport)).toBe(6); });
+  it('behält bei mehreren Importen den eigenen, auch ungespeicherten Stand', async () => {
+    const b = memoryBackend(), s = createSaveStore([b]), mine = gold(5); await s.save(mine); mine.resources.gold = 4321; let cur = mine; for (const n of [1, 2, 3]) { cur = s.importText(exportText(gold(n)), cur); await s.save(cur); } expect(goldIn(b.entries.main)).toBe(3); expect(goldIn(b.entries.beforeImport)).toBe(4321);
+    const id = (open(b.entries.beforeImport) as any).env.checksum; expect((await s.backups()).some((x) => x.id === id)).toBe(true); const back = await s.restore(id, cur); expect(back.resources.gold).toBe(4321);
+  });
+  it('behält den eigenen Stand auch bei zwei Importen ohne Angabe des laufenden', async () => { const b = memoryBackend(), s = createSaveStore([b]); await s.save(gold(1)); await s.save(gold(9100)); for (const n of [1, 2]) await s.save(s.importText(exportText(gold(n)))); expect([goldIn(b.entries.main), goldIn(b.entries.beforeImport)]).toEqual([2, 9100]); });
+  it('erkennt fremde Stände bei stehender und springender Uhr', async () => {
+    let r = 11; const rnd = (n: number) => (r = (r * 48271) % 2147483647) % n;
+    for (let i = 0; i < 300; i++) {
+      vi.useFakeTimers({ now: 1e12, toFake: ['Date'] }); const b = memoryBackend(), pre = createSaveStore([b]); for (let k = rnd(5); k >= 0; k--) await pre.save(gold(1));
+      const one = createSaveStore([b]), two = createSaveStore([b]); await one.load(); for (let k = rnd(4); k > 0; k--) await one.save(gold(50)); await two.load(); for (let k = rnd(3); k >= 0; k--) { if (!rnd(3)) vi.setSystemTime(Date.now() + rnd(3) - 1); await one.save(gold(777)); }
+      await two.save(gold(3)); vi.useRealTimers(); expect([goldIn(b.entries.main), goldIn(b.entries.conflict)]).toEqual([3, 777]);
+    }
+  });
+  it('verkraftet eine zurückgestellte Uhr', async () => {
+    const b = memoryBackend(), day = 24 * 3600_000; vi.useFakeTimers({ now: 1e12 + day }); await createSaveStore([b]).save(gold(1)); vi.setSystemTime(1e12); const one = createSaveStore([b]), two = createSaveStore([b]); await one.load(); await two.load(); for (let i = 0; i < 45; i++) { vi.advanceTimersByTime(15_000); await one.save(gold(1000 + i)); } for (let i = 0; i < 28; i++) { vi.advanceTimersByTime(15_000); await two.save(gold(5000 + i)); }
+    const n = createSaveStore([b]), p = await n.load(); vi.useRealTimers(); expect(p.resources.gold).toBe(5027); expect(n.report.source).toBe('main'); expect(goldIn(b.entries.conflict)).toBe(1044);
+  });
+  it('meldet bei drei Fenstern nacheinander beide fremden Stände', async () => {
+    const b = memoryBackend(); await createSaveStore([b]).save(gold(1)); const l = [1, 2, 3].map(() => createSaveStore([b])); for (const s of l) await s.load(); await l[0]!.save(gold(1119)); await l[1]!.save(gold(2)); await l[2]!.save(gold(3)); const seen: number[] = []; for (let i = 0; i < 3; i++) { const s = createSaveStore([b]), p = await s.load(); if (s.report.message) seen.push(goldIn(b.entries.conflict)); await s.save(p); } expect(seen).toEqual([2, 1119]); expect(goldIn(b.entries.conflictOld)).toBe(1119);
+  });
+  it('hebt einen abweichenden Stand der zweiten Ablage auf', async () => { const a = memoryBackend(), b = memoryBackend(); await createSaveStore([a]).save(gold(5)); await createSaveStore([b]).save(gold(6)); const s = createSaveStore([a, b]), p = await s.load(), other = p.resources.gold === 6 ? a : b; await s.save(p); expect(goldIn(other.entries.conflictOld)).toBe(p.resources.gold === 6 ? 5 : 6); expect(s.report.message).toBeNull(); });
+  it('hält auf Wunsch an, statt den Stand eines anderen Fensters zu ersetzen', async () => {
+    const b = memoryBackend(); await createSaveStore([b]).save(gold(1)); const calls: string[] = [], old = createSaveStore([b], { onConflict: (m) => calls.push(m) }), other = createSaveStore([b]); await old.load(); await other.load(); await other.save(gold(5000));
+    await expect(old.save(gold(1))).rejects.toThrow(StaleSaveError); expect(calls[0]).toContain('anderen Fenster'); expect(goldIn(b.entries.main)).toBe(5000); old.takeOver(); await old.save(gold(2)); expect([goldIn(b.entries.main), goldIn(b.entries.conflict)]).toEqual([2, 5000]);
+  });
+  it('meldet beim Laden den Stand eines anderen Fensters genau einmal und behält ihn', async () => {
+    const b = memoryBackend(); await createSaveStore([b]).save(gold(1)); const a = createSaveStore([b]), c = createSaveStore([b]); await a.load(); await c.load(); await c.save(gold(5000)); await a.save(gold(2)); const n = createSaveStore([b]), p = await n.load(); expect(p.resources.gold).toBe(2); expect(n.report.message).toContain('anderen Fenster'); await n.save(p); const m = createSaveStore([b]); await m.load(); expect(m.report.message).toBeNull(); expect(goldIn(b.entries.conflictOld)).toBe(5000);
+  });
+  it('erkennt fremde Stände auch bei drei Fenstern in beliebiger Folge', async () => {
+    vi.useFakeTimers({ now: 1e12 }); const tick = () => vi.advanceTimersByTime(1000), b = memoryBackend(); await createSaveStore([b]).save(gold(1)); const one = createSaveStore([b]), two = createSaveStore([b]); await one.load(); await two.load(); for (let i = 0; i < 40; i++) { tick(); await two.save(gold(100 + i)); } tick(); await one.save(gold(7)); const three = createSaveStore([b]); await three.load(); tick(); await one.save(gold(8)); tick(); await three.save(gold(3)); vi.useRealTimers(); expect(goldIn(b.entries.conflict)).toBe(8);
+  });
+  it('nimmt den neuesten heilen Stand aus allen Fächern', async () => {
+    quiet(); const t = (n: number, rev: number) => seal(gold(n), rev, 'x', rev), s = createSaveStore([memoryBackend({ main: 'kaputt', backup1: t(9000, 900) }), memoryBackend({ main: t(10, 5) })]); expect((await s.load()).resources.gold).toBe(9000); expect(s.report.source).toBe('backup');
+    const only = createSaveStore([memoryBackend({ main: 'kaputt', conflict: t(77, 3) })]); expect((await only.load()).resources.gold).toBe(77); const none = createSaveStore([]); await none.load(); expect(none.report.message).toContain('speichert nichts');
+  });
+  it('überschreibt nie einen Stand aus einer neueren Spielversion', async () => { const t = seal({ ...gold(9), version: SAVE_VERSION + 1 }, 3, 'x', 1), b = memoryBackend({ main: t }), s = createSaveStore([b]); await expect(s.load()).rejects.toThrow(NewerSaveError); await expect(s.save(gold(0))).rejects.toThrow(NewerSaveError); expect(b.entries.main).toBe(t); expect(() => planSave({ main: t }, 'x', { writer: 'a', known: new Set(), time: 1 })).toThrow(NewerSaveError); });
   it('nutzt die jeweils neuere Ablage und kommt mit dem Ausfall einer Ablage zurecht', async () => {
     quiet(); const a = memoryBackend(), b = memoryBackend(); await createSaveStore([a, b]).save(gold(1)); const s = createSaveStore([b]); await s.load(); await s.save(gold(2)); expect((await createSaveStore([a, b]).load()).resources.gold).toBe(2);
     const dead: Backend = { name: 'indexeddb', read: () => Promise.reject(new Error('tot')), commit: () => Promise.reject(new Error('tot')) }, t = createSaveStore([dead, b]); expect((await t.load()).resources.gold).toBe(2); await t.save(gold(3)); expect((await createSaveStore([b]).load()).resources.gold).toBe(3); const x = createSaveStore([dead]); await x.load(); expect(x.report.message).toContain('antwortet nicht'); await expect(x.save(gold(1))).rejects.toThrow('tot');
@@ -73,5 +109,9 @@ describe('Speicher', () => {
     const m = new Map<string, string>(); let quota = Infinity; const ls = { get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null, getItem: (k: string) => m.get(k) ?? null, removeItem: (k: string) => void m.delete(k), clear: () => m.clear(), setItem: (k: string, v: string) => { let n = v.length; for (const [q, w] of m) if (q !== k) n += w.length; if (n > quota) throw new Error('voll'); m.set(k, v); } } as Storage;
     const s = createSaveStore([localStorageBackend(ls)]); void s.save(gold(7)); void s.save(gold(8)); expect(JSON.parse(JSON.parse(m.get('rogue-duo-eclipse:main')!).data).resources.gold).toBe(8);
     const old = m.get('rogue-duo-eclipse:main')!; for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); quota = old.length * 3.5; await s.save(gold(9)); expect((await createSaveStore([localStorageBackend(ls)]).load()).resources.gold).toBe(9); expect(m.has('rogue-duo-eclipse:backup1')).toBe(true);
+    // Fremder Stand bei knappem Platz: die Konfliktkopie geht vor älteren Sicherungen
+    m.clear(); quota = Infinity; const one = createSaveStore([localStorageBackend(ls)]); await one.save(gold(1)); for (const k of ['backup1', 'backup2', 'backup3']) m.set(`rogue-duo-eclipse:${k}`, old); const two = createSaveStore([localStorageBackend(ls)]); await two.load(); await one.save(gold(777)); quota = [...m.values()].reduce((n, v) => n + v.length, 0) + 10; await two.save(gold(3)); expect([goldIn(m.get('rogue-duo-eclipse:main')), goldIn(m.get('rogue-duo-eclipse:conflict'))]).toEqual([3, 777]);
+    // Reicht der Platz gar nicht, bleibt alles wie zuvor
+    const before = new Map(m); quota = 50; await expect(two.save(gold(4))).rejects.toThrow('voll'); quota = Infinity; expect(m.get('rogue-duo-eclipse:main')).toBe(before.get('rogue-duo-eclipse:main'));
   });
 });

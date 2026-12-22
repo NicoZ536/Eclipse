@@ -16,11 +16,11 @@ export function sanitizeSetup(raw: any): PlayerSetup {
   const cls = Classes.find(String(raw.classId)); if (!cls) throw new Error('Unbekannte Klasse');
   const id = cls.id as ClassId, level = Math.round(num(raw.level, 1, MAX_LEVEL, 1)), b = cls.base, r = raw.stats ?? {}, k = level / MAX_LEVEL;
   const weapon = (CLASS_WEAPONS[id].includes(raw.weapon) ? raw.weapon : CLASS_WEAPONS[id][0]) as WeaponType;
-  const cap = (base: number, factor: number) => base * (2 + factor * k);
+  const cap = (base: number, factor: number, floor: number) => base * (floor + factor * k); // Luft für beste Ausrüstung je Stufe
   const elem = { ...b.elem }; for (const e in elem) (elem as any)[e] = num(r.elem?.[e], 0, 2, 0);
   const stats: StatBlock = {
-    maxHp: num(r.maxHp, 1, cap(b.maxHp, 22), b.maxHp), maxEnergy: num(r.maxEnergy, 1, 500, b.maxEnergy), maxStamina: num(r.maxStamina, 1, 300, b.maxStamina), hpRegen: num(r.hpRegen, 0, 60, b.hpRegen), energyRegen: num(r.energyRegen, 0, 60, b.energyRegen), staminaRegen: num(r.staminaRegen, 0, 100, b.staminaRegen),
-    power: num(r.power, 0, cap(b.power, 40), b.power), armor: num(r.armor, 0, 5000, b.armor), critChance: num(r.critChance, 0, 1, b.critChance), critDamage: num(r.critDamage, 1, 6, b.critDamage), attackSpeed: num(r.attackSpeed, 0.5, 2.5, b.attackSpeed), moveSpeed: num(r.moveSpeed, 1, b.moveSpeed * 1.6, b.moveSpeed), cdr: num(r.cdr, 0, 0.5, 0), healPower: num(r.healPower, 0, 4, 1), lifesteal: num(r.lifesteal, 0, 0.3, 0), elem, resist: num(r.resist, 0, 0.75, 0),
+    maxHp: num(r.maxHp, 1, cap(b.maxHp, 22, 6), b.maxHp), maxEnergy: num(r.maxEnergy, 1, 1200, b.maxEnergy), maxStamina: num(r.maxStamina, 1, 300, b.maxStamina), hpRegen: num(r.hpRegen, 0, 60, b.hpRegen), energyRegen: num(r.energyRegen, 0, 60, b.energyRegen), staminaRegen: num(r.staminaRegen, 0, 100, b.staminaRegen),
+    power: num(r.power, 0, cap(b.power, 40, 5), b.power), armor: num(r.armor, 0, 5000, b.armor), critChance: num(r.critChance, 0, 1, b.critChance), critDamage: num(r.critDamage, 1, 6, b.critDamage), attackSpeed: num(r.attackSpeed, 0.5, 2.5, b.attackSpeed), moveSpeed: num(r.moveSpeed, 1, b.moveSpeed * 1.6, b.moveSpeed), cdr: num(r.cdr, 0, 0.5, 0), healPower: num(r.healPower, 0, 4, 1), lifesteal: num(r.lifesteal, 0, 0.3, 0), elem, resist: num(r.resist, 0, 0.75, 0),
   };
   const own = new Set([...cls.abilities.filter((a) => a.level <= level).map((a) => a.id), ...cls.startAbilities]), abilities = cls.startAbilities.map((d, i) => { const a = raw.abilities?.[i]; return typeof a === 'string' && own.has(a) ? a : d; }) as PlayerSetup['abilities'];
   const ultimate = cls.ultimates.some((u) => u.id === raw.ultimate && u.level <= level) ? raw.ultimate : cls.ultimate;

@@ -102,7 +102,7 @@ export class Nav {
   /** Feld zum Ziel; `undefined`, wenn das Rechenbudget dieses Ticks erschöpft ist. `key` > 0 bezeichnet ein bewegtes Ziel (Akteur-ID); leicht veraltete Felder werden weiterverwendet. */
   private field(x: number, z: number, cls: number, key: number): Field | null | undefined {
     let gx = Math.floor(x), gz = Math.floor(z); if (gx < 0 || gz < 0 || gx >= this.w || gz >= this.h) return null;
-    if (this.clear[gz * this.w + gx]! < 0.2) { const o = this.nearestOpen(gx, gz); if (!o) return null; gx = o[0]; gz = o[1]; }
+    if (this.clear[gz * this.w + gx]! < 0.25) { const o = this.nearestOpen(gx, gz); if (!o) return null; gx = o[0]; gz = o[1]; }
     const goal = gz * this.w + gx, k = key || -goal - 1;
     let f = this.fields.find((e) => e.key === k && e.cls === cls);
     if (f && f.version === this.version && (f.goal === goal || (this.tick - f.built < REBUILD_TICKS && Math.abs(f.gx - gx) + Math.abs(f.gz - gz) < 5))) { f.used = this.tick; return f; }
@@ -126,7 +126,7 @@ export class Nav {
   private flood(f: Field) {
     const { w, h, clear, buckets } = this, need = CLASSES[f.cls]!, cost = f.cost, max = REACH * 10; cost.fill(INF); for (const b of buckets) b.length = 0;
     // Zielumgebung großzügig: Ein Held an der Wand bleibt auch für große Gegner erreichbar.
-    const room = f.cls === 1 ? this.wide : clear, lax = f.cls === 1 ? 1 : 2, open = (i: number) => room[i]! >= need || (clear[i]! >= 0.2 && Math.abs((i % w) - f.gx) <= lax && Math.abs(Math.floor(i / w) - f.gz) <= lax);
+    const room = f.cls === 1 ? this.wide : clear, lax = f.cls === 1 ? 1 : 2, open = (i: number) => room[i]! >= need || (clear[i]! >= 0.25 && Math.abs((i % w) - f.gx) <= lax && Math.abs(Math.floor(i / w) - f.gz) <= lax);
     cost[f.goal] = 0; buckets[0]!.push(f.goal); let left = 1;
     for (let c = 0; left > 0 && c < max; c++) {
       const b = buckets[c & 15]!;
