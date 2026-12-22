@@ -1,17 +1,43 @@
 /** Das Herz der Eclipse: schwarze Sonne mit goldenem Strahlenkranz, davor eine schwebende Gestalt aus schwarzem Glas mit Goldnähten, Porzellanmaske und schlagendem Kristallherz. */
-import { Quaternion, Vector3 } from 'three';
+import { type BufferGeometry, Quaternion, Vector3 } from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint, type Skin } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
-import { cloth } from '../parts/body';
+import { cloth, glow, metal } from '../parts/body';
 import { chainSkin, skirt, skirtChains } from '../parts/gear';
 import { floatClips } from './bosses_b_clips';
 import { DEEP, EDGE, GLASS, GOLD, SEAM, VOID, blackSun, crystalHeart, facelessMask, glassArm, shard } from './bosses_b_heart_parts';
-import { PI, hash, jag, lerp, phases, pose, relic, swell, tuck, type Fn } from './bosses_b_parts';
+import { PI, hash, jag, lerp, onto, phases, pose, relic, swell, tuck, type Fn } from './bosses_b_parts';
 
 const ROBE = cloth('#403a5a', '#1f1b30', { raw: true, noise: 0.25 }), VEIL = cloth('#58517a', '#2a2540', { raw: true, noise: 0.25 }), RIFT: Paint = { c: '#8b80a8', raw: true, metal: 0.4, noise: 0.2 }, GILT: Paint = { c: '#b08a48', raw: true, noise: 0.3 };
 
-const FALL = new Vector3(), FLAT = new Quaternion(), AXIS = new Vector3(1, 0, 0);
+/** Lage der Nabe zur Sonnenmitte: Mitte der Öffnung in blackSun */
+const HUB: V3 = [0.072, -0.096, 0], OFF = new Vector3(), FALL = new Vector3(), FLAT = new Quaternion(), AXIS = new Vector3(1, 0, 0);
+
+const KERNEL = glow('#b8581c', 0.6, '#ffe2a0'), CRUST = metal('#5a4f7c', '#3a3258', { raw: true, metal: 0.8, noise: 0.1 });
+/** Radius der Sonnenöffnung in blackSun (HOLE · R) und Sprungversatz dort, damit die Risse der Nabe die Goldnähte der Scheibe fortsetzen */
+const HOLE = 0.23, seamAt = (cuts: number[], e: number, R: number, h: V3) => { const i = e % (cuts.length - 1), a = cuts[e]! + (hash(i * 5.3 + HOLE * 9) - 0.5) * (0.12 / HOLE), t = Math.atan2(Math.sin(a) * R - h[0], Math.cos(a) * R - h[1]); return e && t < 0.8 ? t + 2 * PI : t; };
+/** Vorderseite der Nabe: glühende Kernsonne mit eigenem Flammenkranz unter einer geborstenen Glaskruste. Die Krustenstücke hängen an den Sonnenstücken: Phase 1 fast geschlossen, danach reißt sie auf und gibt den Kern frei. */
+function hub(s: Sculpt, c: V3, h: V3, R: number, cuts: number[], pieces: string[], core: string) {
+  const o: V3 = [c[0] + h[0], c[1] + h[1], c[2]], at = (a: number, k: number, z: number): V3 => [o[0] + Math.sin(a) * k, o[1] + Math.cos(a) * k, o[2] + z];
+  // Kernsonne: flach geschliffen, Spitze außermittig
+  onto(s, at(0, 0, 0.1), [0, 0, 1], 0.4, () => s.loft([{ p: [0, -0.02, 0], r: 0.172, v: 0 }, { p: [0, 0.004, 0], r: 0.155, v: 0.15 }, { p: [0.008, 0.018, 0.006], r: 0.082, v: 0.7 }, { p: [0.02, 0.026, 0.012], r: 0.004, v: 1 }], KERNEL, { skin: core, seg: 9, flat: true, crease: 8, noOcc: true }));
+  // kleine schwarze Sonne auf dem Kern: Fleck mit ungleichen Strahlen, ein zusammenhängendes Teil, damit die Netzvereinfachung es behält
+  const star = s.begin({ skin: core, crease: 60, noOcc: true, line: false }), dark = (a: number, k: number) => s.vert(at(a, k, 0.118 + 0.018 * (1 - k / 0.17)), VOID, core), mid = dark(0, 0.001), foot = Array.from({ length: 8 }, (_, i) => dark((i / 8) * 2 * PI, 0.026));
+  for (let i = 0; i < 8; i++) { const a = ((i + 0.5 + 0.35 * (hash(i + 30) - 0.5)) / 8) * 2 * PI, l = i % 2 ? 0.105 : 0.16, p = foot[i]!, q = foot[(i + 1) % 8]!, x = dark(a - 0.13, l * 0.55), y = dark(a + 0.13, l * 0.55), e = dark(a + 0.16 * (hash(i + 5) - 0.5), l); s.tri(mid, q, p); s.quad(p, q, y, x); s.tri(x, y, e); }
+  s.end(star);
+  // Flammenkranz: lange Zungen unter der Kruste hervor, dazwischen Glutrippen die schwarze Flanke hinauf; von schräg oben bliebe sie sonst ein leerer dunkler Rand
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI + 0.25 * (hash(i + 20) - 0.5), l = 0.085 + 0.03 * hash(i + 7); if (i % 2) s.horn([at(a, 0.198, -0.03), at(a + 0.1, 0.2, 0.03), at(a - 0.06, 0.172, 0.095)], 0.034, SEAM, { skin: core, seg: 3, steps: 2, flat: 0.5, taper: 1.1, noOcc: true }); else s.horn([at(a, 0.145, 0.088), at(a + 0.06, 0.165 + l * 0.5, 0.092), at(a + 0.2, 0.17 + l, 0.082)], 0.036, SEAM, { skin: core, seg: 3, steps: 2, flat: 0.5, taper: 1.3, noOcc: true }); }
+  s.tube(Array.from({ length: 13 }, (_, i) => at((i / 12) * 2 * PI + 0.2, 0.192 + 0.012 * hash((i % 12) + 40), -0.03)), (t) => 0.017 * (0.75 + 0.5 * Math.abs(Math.sin(t * 9.42))), GOLD, { skin: core, seg: 3, steps: 12, noOcc: true });
+  pieces.forEach((skin, q) => {
+    const a0 = seamAt(cuts, q, R, h), a1 = seamAt(cuts, q + 1, R, h), out = 0.172 + 0.014 * hash(q + 2);
+    relic(s, (u, v) => { const k = lerp(0.022, out - 0.02 * Math.abs(u - 0.4), v), g = 0.011 / k, a = lerp(a0 + g, a1 - g, u); return at(a, k, 0.118 + 0.05 * Math.sqrt(Math.max(0, 1 - (k / 0.2) ** 2)) + 0.01 * hash(q)); }, CRUST, { skin, from: [o[0], o[1], o[2] - 0.2], nu: 2, nv: 2, edge: GOLD, thick: 0.014, hatch: q % 2 ? 0.1 : 1.4 });
+  });
+}
+/** Nachbarstücke der Sonne teilen sich exakt dieselben Bruchkanten; die Netzvereinfachung (core/lod.ts) verschweißt solche Punkte und spannt beim Auseinanderdriften schwarze Bahnen. Ein Millimeter Abstand trennt sie. */
+function part(g: BufferGeometry, bones: number[], cuts: number[]): BufferGeometry {
+  const P = g.getAttribute('position'), B = g.getAttribute('skinIndex'); for (let i = 0; i < P.count; i++) { const q = bones.indexOf(B.getX(i)); if (q < 0) continue; const a = (cuts[q]! + cuts[q + 1]!) / 2; P.setX(i, P.getX(i) + Math.sin(a) * 0.001); P.setY(i, P.getY(i) + Math.cos(a) * 0.001); } return g;
+}
 
 export function eclipseHeart(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.5, legL: 0.5, ankle: 0.1, hipW: 0.1, spine: 0.2, chest: 0.3, neckH: 0.36, neck: 0.1, shH: 0.27, shW: 0.34, armU: 0.5, armL: 0.5, head: 0.36, foot: 0.14 }));
@@ -22,7 +48,7 @@ export function eclipseHeart(detail: number): FigureModel {
   const bands = [[0.0, 1.0, 0.13], [0.95, 0.84, 0.12], [2.1, 1.05, 0.14], [3.3, 1.16, 0.16], [4.35, 0.98, 0.14], [5.45, 0.88, 0.12]].map(([a, l, w], i) => { const pts: V3[] = [0, 1, 2, 3, 4].map((k) => { const t = k / 4, r = 0.17 + 0.4 * t ** 0.75; return [Math.sin(a! + t * 0.12) * r * 1.06, hip + 0.18 - t * l! * 1.12, Math.cos(a! + t * 0.12) * r - t * t * 0.08]; }), n = 'bahn' + 'abcdef'[i]!; rig.chain(n, 'hips', pts, { stiff: 0.07, gravity: 1.6, drag: 2.4, collide: false }); return { n, a: a!, w: w!, pts }; });
   const f0 = rig.at('foreL'), h0 = rig.at('handL'), sleeve: V3[] = [0, 1, 2, 3].map((k) => [lerp(f0[0], h0[0], 0.45) + k * 0.02, lerp(f0[1], h0[1], 0.45) - k * 0.2, -0.05 - k * 0.07]); for (const [n, m] of [['schleierL', 1], ['schleierR', -1]] as const) rig.chain(n, m > 0 ? 'foreL' : 'foreR', sleeve.map(([x, y, z]): V3 => [m * x, y, z]), { stiff: 0.06, gravity: 3, drag: 2.2, collide: false });
   // Zusatzknochen
-  const SC: V3 = [0, sh + 0.2, -0.56], cuts = [0.35, 1.5, 2.75, 3.75, 5.1, 0.35 + 2 * PI], pieces = cuts.slice(0, 5).map((_, i) => 'x_sonne' + i), sun = pieces.map((n) => rig.bone(n, 'chest', SC)), back = rig.bone('x_sonnenherz', 'chest', [SC[0] + 0.072, SC[1] - 0.096, SC[2]]), heart = rig.bone('x_herz', 'chest', HC), halo = rig.bone('x_glut', 'chest', HC);
+  const SC: V3 = [0, sh + 0.2, -0.56], cuts = [0.35, 1.5, 2.75, 3.75, 5.1, 0.35 + 2 * PI], pieces = cuts.slice(0, 5).map((_, i) => 'x_sonne' + i), sun = pieces.map((n) => rig.bone(n, 'chest', SC)), back = rig.bone('x_sonnenherz', 'chest', [SC[0] + HUB[0], SC[1] + HUB[1], SC[2]]), heart = rig.bone('x_herz', 'chest', HC), halo = rig.bone('x_glut', 'chest', HC);
   const doorL = rig.bone('x_rippenL', 'chest', [0.25, HC[1], 0.0]), doorR = rig.bone('x_rippenR', 'chest', [-0.25, HC[1], 0.0]), hd = rig.at('head'), mk = (['x_maskeL', 'x_maskeR', 'x_maskeM'] as const).map((n, i) => rig.bone(n, 'head', [[0.08, -0.08, -0.05][i]!, hd[1] + [0.16, 0.12, 0.34][i]!, 0.12]));
   const orbit = Array.from({ length: 7 }, (_, i) => rig.bone('x_splitter' + i, 'chest', [0, HC[1] - 0.15 + (i % 3) * 0.16, 0]));
   const s = new Sculpt(rig, detail), from: V3 = [0, ch + 0.1, 0], trunk: Skin = ['hips', 'spine', 'chest'];
@@ -56,7 +82,7 @@ export function eclipseHeart(detail: number): FigureModel {
   s.loft([{ p: [0, hip + 0.14, 0], r: [0.17, 0.145] }, { p: [0, hip + 0.15, 0], r: [0.195, 0.165] }, { p: [0, hip + 0.2, 0], r: [0.19, 0.16] }, { p: [0, hip + 0.21, 0], r: [0.16, 0.13] }], GOLD, { skin: ['hips', 'spine'], seg: 14, flat: true, crease: 25 });
 
   // ---- Sonne und kreisende Splitter
-  blackSun(s, SC, 0.8, cuts, pieces, 'x_sonnenherz');
+  blackSun(s, SC, 0.8, cuts, pieces, 'x_sonnenherz'); hub(s, SC, HUB, 0.8, cuts, pieces, 'x_sonnenherz');
   orbit.forEach((_, i) => { const n = 'x_splitter' + i, l = 0.14 + 0.09 * hash(i); s.at(rig.at(n), [0.4 * hash(i), i, 0.5], 1, () => { s.loft([{ p: [0, -l, 0], r: [0.005, 0.005] }, { p: [0.01, -l * 0.2, 0], r: [0.07, 0.03] }, { p: [0, l * 0.4, 0], r: [0.055, 0.028] }, { p: [-0.01, l * 1.3, 0], r: [0.004, 0.004] }], GLASS, { skin: n, seg: 5, crease: 10 }); s.tube([[0.03, -l * 0.6, 0.026], [0.015, l * 0.2, 0.034], [0, l * 0.9, 0.012]], 0.009, GOLD, { skin: n, seg: 4, noOcc: true }); }); });
 
   const extra = (c: ExtraCtx) => {
@@ -74,8 +100,10 @@ export function eclipseHeart(detail: number): FigureModel {
       }
     }
     // Herzschein in der Sonnenmitte: leuchtet nach hinten, wo Leib und Sonne das Herz selbst verdecken; wächst je Phase
-    if (dead < 0.02) tuck(S, back, 2); else pose(S, back, 0, 0.02 * swell(t, 0.9) - low, 0, tilt, turn, 0, dead * (0.92 + 0.12 * beat + 0.2 * p.a + 0.3 * p.b));
+    if (dead < 0.02) tuck(S, back, 2); else { // dreht um die Sonnenmitte wie die Stücke, sonst rutscht die Nabe beim Neigen aus ihrer Öffnung
+      S.p[back]!.sub(OFF.set(...HUB).applyQuaternion(S.q[back]!)); pose(S, back, 0, 0.02 * swell(t, 0.9) - low, 0, tilt, turn, 0, dead * (0.92 + 0.12 * beat + 0.2 * p.a + 0.3 * p.b)); S.p[back]!.add(OFF.set(...HUB).applyQuaternion(S.q[back]!));
+    }
     for (let i = 0; i < orbit.length; i++) { const b = orbit[i]!, on = (i < 2 ? 1 : i < 5 ? p.a : p.b) * dead; if (on < 0.02) { tuck(S, b, 0); continue; } const w = t * (0.4 + 0.1 * (i % 3) + 0.3 * p.b) + (i * 2 * PI) / (i < 2 ? 2 : 5) + i, r = 0.8 + 0.1 * (i % 3) + 0.12 * p.b + 0.1 * hot; pose(S, b, Math.sin(w) * r * on, swell(t, 1.1, i * 2) * 0.09, Math.cos(w) * r * on, t * 0.4 + i, t * 0.7, 0.4 * swell(t, 1, i), on); }
   };
-  return { key: 'eclipse_heart', geometry: s.finish(), rig, style: 'float', height: 2.6, size: 0.95, bound: 3.4, tip: [0, 0, 0.3], extra, clips: floatClips(), dissolve: '#c56bff', wind: 1.6, opts: { hover: 0.3, reach: 0 }, stance: { R: [-0.66, -0.55, 0.36], L: [0.62, -0.62, 0.3], dR: [-0.2, 0.1, 1], dL: [0.3, -0.1, 1], spine: [0.0, 0, 0], chest: [-0.06, 0.06, 0], head: [0.14, 0.02, 0.05] } };
+  return { key: 'eclipse_heart', geometry: part(s.finish(), sun, cuts), rig, style: 'float', height: 2.6, size: 0.95, bound: 3.4, tip: [0, 0, 0.3], extra, clips: floatClips(), dissolve: '#c56bff', wind: 1.6, opts: { hover: 0.3, reach: 0 }, stance: { R: [-0.66, -0.55, 0.36], L: [0.62, -0.62, 0.3], dR: [-0.2, 0.1, 1], dL: [0.3, -0.1, 1], spine: [0.0, 0, 0], chest: [-0.06, 0.06, 0], head: [0.14, 0.02, 0.05] } };
 }

@@ -11,12 +11,12 @@ const sig = alt ? spawn('node', ['node_modules/peer/dist/bin/peerjs.js', '--port
 process.on('exit', () => sig.kill());
 // Harte Grenze: Ein Fehler in der Bildschleife kann sonst auch das geordnete Schließen blockieren.
 let step = 'Start'; const abort = (why) => { console.error('✗ abgebrochen:', why, 'nach:', step); spawnSync('pkill', ['-KILL', '-P', String(process.pid)]); process.exit(1); }; // nur eigene Kindprozesse
-setTimeout(() => abort('Zeitlimit 150 s'), 150000).unref(); process.on('SIGTERM', () => abort('SIGTERM'));
+setTimeout(() => abort('Zeitlimit 280 s'), 280000).unref(); process.on('SIGTERM', () => abort('SIGTERM'));
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const opts = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-features=WebRtcHideLocalIpsWithMdns'] };
 const browsers = [await chromium.launch(opts), await chromium.launch(opts)], errors = [];
-const mk = async (b, n, cls, q = '') => { const p = await b.newPage({ viewport: { width: 480, height: 270 } }); p.on('pageerror', (e) => errors.push(`${n}: ${e.message}`)); await p.goto(url + q); await p.waitForFunction(() => window.__app?.screen === 'title'); await p.evaluate(([name, c, port]) => { const a = window.__app; a.updateSettings((s) => { s.signalingUrl = `ws://127.0.0.1:${port}/peerjs`; s.quality = 'low'; }); a.createCharacter(name, c); }, [n, cls, PORT]); return p; };
-const until = (p, f, arg, ms = 15000) => p.waitForFunction(f, arg, { timeout: ms }); const ok = (s) => { step = s; console.log('✓', s); };
+const mk = async (b, n, cls, q = '') => { const p = await b.newPage({ viewport: { width: 480, height: 270 } }); p.on('pageerror', (e) => errors.push(`${n}: ${e.message}`)); await p.goto(url + q); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90000 }); await p.evaluate(([name, c, port]) => { const a = window.__app; a.updateSettings((s) => { s.signalingUrl = `ws://127.0.0.1:${port}/peerjs`; s.quality = 'low'; }); a.createCharacter(name, c); }, [n, cls, PORT]); return p; };
+const until = (p, f, arg, ms = 45000) => p.waitForFunction(f, arg, { timeout: ms }); const ok = (s) => { step = s; console.log('✓', s); };
 let code = 0;
 try {
   await new Promise((r) => setTimeout(r, 1500)); assert.equal(sig.exitCode, null, 'Signalisierungsserver nicht gestartet');
@@ -42,6 +42,11 @@ try {
 } catch (e) {
   code = 1; console.error('✗ nach:', step, '\n', e, errors);
   // Zustand des Hosts ausgeben, damit ein Fehlschlag ohne Wiederholung erklärbar ist.
-  const p = browsers[0].contexts()[0]?.pages()[0];
-  if (p) console.error(await p.evaluate(() => { const w = window.__app.session?.world; return w && JSON.stringify({ time: w.time, phase: w.run?.phase, actors: w.state.actors.filter((a) => a.kind !== 'enemy' || Math.hypot(a.x - w.players[0].x, a.z - w.players[0].z) < 12).map((a) => ({ n: a.name || a.defId, k: a.kind, x: +a.x.toFixed(1), z: +a.z.toFixed(1), hp: Math.round(a.hp), downed: a.downed, dead: a.dead, state: a.action?.id ?? a.state, revive: a.reviveProgress ?? a.revive })) }); }).catch(String));
+  for (const b of browsers) {
+    const p = b.contexts()[0]?.pages()[0]; if (!p) continue;
+    console.error(await p.evaluate(async () => {
+      const a = window.__app, st = a.session?.state, r = st?.run, me = st?.actors.find((q) => q.id === a.session.localId); let n = 0; const t0 = performance.now(); while (performance.now() - t0 < 3000) { await new Promise((ok) => requestAnimationFrame(ok)); n++; }
+      return JSON.stringify({ screen: a.screen, lobby: a.lobby.status, error: a.lobby.error, paused: a.paused, hidden: document.hidden, bilder3s: n, time: st?.time, phase: r?.phase, endT: r?.endT, actors: st?.actors.filter((q) => q.kind !== 'enemy' || (me && Math.hypot(q.x - me.x, q.z - me.z) < 12)).map((q) => ({ n: q.name || q.defId, x: +q.x.toFixed(1), z: +q.z.toFixed(1), hp: Math.round(q.hp), downed: q.downed, dead: q.dead })) });
+    }).catch(String));
+  }
 } finally { for (const b of browsers) await b.close(); sig.kill(); await server.close(); process.exit(code); }

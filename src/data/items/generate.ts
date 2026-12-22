@@ -13,6 +13,8 @@ export interface RarityDef {
   /** Grundgewicht beim Würfeln */ weight: number; /** wie stark Fundglück wirkt (Exponent) */ luck: number;
   affixes: [number, number]; /** Wertebereich als Faktor der Einheitsgröße */ quality: [number, number]; /** Faktor auf Grundwerte */ base: number; minLevel: number;
 }
+/** Würfelbereich legendärer Stärken als Faktor des Standardwerts; gilt auch beim Laden gefundener Stücke */
+export const LEGENDARY_ROLL: [number, number] = [0.9, 1.15];
 export const RARITY_DEF: Record<Rarity, RarityDef> = {
   common: { weight: 500, luck: 0, affixes: [0, 0], quality: [0.8, 1], base: 1, minLevel: 1 },
   uncommon: { weight: 330, luck: 0.4, affixes: [1, 2], quality: [0.75, 1], base: 1.05, minLevel: 1 },
@@ -88,7 +90,7 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
   const item: ItemInstance = {
     uid: `i${hex(rng)}${hex(rng)}`, baseId: base.id, name: '', slot, rarity, itemLevel, classId: base.classId,
     base: base.stats.map(({ stat, k }) => ({ stat, value: roundStat(stat, statUnit(stat, itemLevel, slot === 'weapon') * k * def.base * rng.range(0.94, 1.06)) })),
-    affixes, legendary: unique ? { id: unique.id, value: Math.round(unique.value * rng.range(0.9, 1.15)) } : null, upgrade: 0, locked: false, isNew: true,
+    affixes, legendary: unique ? { id: unique.id, value: Math.round(unique.value * rng.range(...LEGENDARY_ROLL)) } : null, upgrade: 0, locked: false, isNew: true,
   };
   item.name = unique?.item ?? piece?.name ?? itemName(rng, base, rarity, affixes.map((a) => a.stat));
   if (base.weapon) item.weapon = base.weapon; if (set) item.setId = set.id;

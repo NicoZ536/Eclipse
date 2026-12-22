@@ -8,15 +8,18 @@ const foes = (page, r = 16) => world(page, (app, s, w, me, a) => s.state.actors.
 const drops = (page) => world(page, (app, s, w, me) => s.state.pickups.filter((k) => (!k.ownerId || k.ownerId === me.id) && k.kind !== 'health').map((k) => ({ id: k.id, x: k.x, z: k.z, kind: k.kind, d: Math.hypot(k.x - me.x, k.z - me.z) })).sort((p, q) => p.d - q.d));
 const loot = (page) => world(page, (app, s, w, me) => { const l = s.state.run.loot[me.id]; return { items: l.items.length, gold: l.resources.gold ?? 0, xp: l.xp }; });
 
-/** Echter Kampf mit den Touch-Knöpfen gegen einen Gegner, bis er fällt oder die Zeit um ist. Liefert den angerichteten Schaden. */
+/**
+ * Echter Kampf mit den Touch-Knöpfen gegen einen Gegner, bis er fällt oder die Zeit um ist (Spielzeit: ein ausgelasteter Rechner lässt
+ * weniger Schläge zu). `damage` ist der eigene Schaden laut Abrechnung, gleich an welchem Gegner: Die Zielhilfe darf ein näheres Ziel wählen.
+ */
 export async function brawl(t, foe, ms = 12000) {
-  const end = Date.now() + ms, start = foe.hp; let last = foe.hp, n = 0;
-  while (Date.now() < end) {
-    const f = (await foes(t.page, 30)).find((x) => x.id === foe.id); if (!f) return { damage: start, killed: true }; last = f.hp;
-    if (f.d > 2.6 + f.r) { const r = await t.walk({ x: f.x, z: f.z }, { near: 2.2 + f.r, ms: 6000 }); if (r !== 'da') break; continue; }
-    const b = await t.find(++n % 7 === 0 ? '.t-a1' : '.t-attack'); if (!b?.inside) throw new Error('Angriffsknopf nicht zu sehen'); await t.press(b.x, b.y, 80); await wait(120);
+  const state = () => world(t.page, (app, s, w, me) => ({ clock: s.state.time, damage: s.state.run.loot[me.id].damage })), begin = await state(), wall = Date.now() + ms * 8; let presses = 0, killed = false, hits = false, n = 0;
+  while (Date.now() < wall && (await state()).clock - begin.clock < ms / 1000) {
+    const f = (await foes(t.page, 30)).find((x) => x.id === foe.id); if (!f) { killed = true; break; }
+    if (f.d > 2.6 + f.r) { const r = await t.walk(async () => (await foes(t.page, 40)).find((x) => x.id === foe.id) ?? f, { near: 2.2 + f.r, ms: 9000 }); if (r !== 'da') break; continue; }
+    /* Fähigkeit erst, wenn der Angriffsknopf allein getroffen hat: sonst bliebe ein wirkungsloser unbemerkt */ hits ||= (await state()).damage > begin.damage; const b = await t.find(hits && ++n % 7 === 0 ? '.t-a1' : '.t-attack'); if (!b?.inside) throw new Error('Angriffsknopf nicht zu sehen'); await t.press(b.x, b.y, 80); presses++; await wait(120);
   }
-  return { damage: start - last, killed: false };
+  await wait(400); return { damage: (await state()).damage - begin.damage, killed, presses };
 }
 /** Verkürzt den Rest: Schaden in Spielernamen über die normale Schadensrechnung, Beute und Folgen entstehen regulär. */
 const finish = (page, id) => world(page, (app, s, w, me, a) => { const e = w.actor(a); if (e && !e.dead) w.damage(me, e, { amount: 1e7, flat: true, element: 'arcane', unblockable: true, secondary: true }); }, id);
@@ -33,7 +36,7 @@ export class Quest {
   async fight(list) {
     this.seen.fights++; const at = await world(this.page, (a, s) => s.state.run.cleared.length); if (at !== this.cleared) { this.cleared = at; this.log(`${at} Räume geräumt, ${this.seen.fights} Kämpfe`); } const boss = list.find((f) => f.boss);
     if (boss) return this.boss(boss);
-    if (this.seen.fights === 1) { const r = await brawl(this.t, list[0]); if (r.damage <= 0) throw new Error('Angriffsknopf richtet keinen Schaden an'); this.log(`Erster Kampf mit Touch-Angriffen (${Math.round(r.damage)} Schaden${r.killed ? ', Gegner besiegt' : ''})`); }
+    if (!this.fought && this.seen.fights <= 5) { const r = await brawl(this.t, list[0]); /* Dialog oder Sturz vor den ersten Schlägen: beim nächsten Kampf erneut */ if (r.damage <= 0 && (r.presses >= 8 || this.seen.fights === 5)) throw new Error(`Angriffsknopf richtet keinen Schaden an (${r.presses} Schläge)`); this.fought = r.damage > 0; if (this.fought) this.log(`Erster Kampf mit Touch-Angriffen (${Math.round(r.damage)} Schaden${r.killed ? ', Gegner besiegt' : ''})`); }
     for (const f of await foes(this.page)) await finish(this.page, f.id); await wait(250);
   }
   async boss(b) {
