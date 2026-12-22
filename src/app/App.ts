@@ -27,7 +27,7 @@ export class App implements AppApi {
   /** Raum: nächste Welt, solange noch der Ergebnisbildschirm offen ist */ private nextWorld: ClientSession | null = null; private waiting = false;
   /** Ein gemeinsamer Lauf ist zu Ende, seine Abrechnung kommt vom Server. Bis dahin ruht der Spielstand, sonst widersprächen sich beide. `left`: Sekunden bis zur Aufgabe, `show`: danach das Ergebnis zeigen */ private awaiting: { left: number; show: boolean } | null = null; private receipts = new Set<string>();
   /** Eine Abrechnung oder der verbuchte Stand steht noch aus; alle paar Sekunden nachfragen. `stand`: Abrechnung, deren Stand noch fehlt; so lange nichts hochladen */ private owed: { stand: RunReceipt | null; in: number } | null = null; private asking = false; /** Konto, dessen ungesehene Abrechnungen seit dem Anmelden schon geholt wurden */ private greeted = '';
-  /** Sekunden bis zum gebündelten Hochladen für den Raum, 0 = keins vorgemerkt */ private pushIn = 0; /** Charakter, mit dem der Raum rechnet */ private seated: string | null = null;
+  /** Sekunden bis zum gebündelten Hochladen für den Raum, 0 = keins vorgemerkt */ private pushIn = 0; /** Charakter, mit dem der Raum rechnet */ private seated: string | null = null; /** laufendes Hochladen für den Raum */ private syncing: Promise<void> | null = null;
   /** bereits abgerechnete Welten */ private settled = new WeakSet<GameSession>(); /** zuletzt an Welt und Mitspieler gemeldeter Charakter */ private sentSetup = '';
   /** Laufzeit und Wegmarke (geräumte Orte, Boss, seltene Funde), die der letzte Zwischenstand enthält */ private runSaved = -1; private runMark = 0;
   system: SystemState = { lost: false, conflict: false, saveError: null, recovered: null };
@@ -99,6 +99,7 @@ export class App implements AppApi {
   private dropNext() { this.nextWorld?.dispose(); this.nextWorld = null; }
   returnToHub() {
     if (!this.coop.seated) return this.enterHub(); if (this.nextWorld) return this.enterWorld(this.nextWorld);
+    if (this.session === this.coop.world && this.session?.state.run.phase === 'hub') { this.waiting = false; this.summary = null; return this.go('game'); } // das Ergebnis kam erst, als das Feuer schon brannte
     if (!this.session || this.lobby.phase !== 'run' && this.lobby.phase !== 'hub') return this.go('lobby');
     this.waiting = true; this.emit('toast', { text: 'Gleich brennt das Feuer wieder …', tone: 'info' });
   }
@@ -130,8 +131,9 @@ export class App implements AppApi {
   /** Der Server hat einen Lauf verbucht: seinen Stand übernehmen, dann das Ergebnis zeigen. Kann mehrfach eintreffen. */
   private async booked(r: RunReceipt) {
     if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); const s = this.session, world = s instanceof ClientSession && s.state.run.phase !== 'hub', show = this.awaiting ? this.awaiting.show : world || this.screen !== 'game';
-    if (world) this.settled.add(s); await this.adoptBooked(r); this.awaiting = null; void this.account.seenRuns([r.runId]);
-    if (!show) return; this.summary = r.summary; this.setPaused(false); this.waiting = false; this.go('result');
+    if (world) this.settled.add(s); if (this.coop.seated) this.awaiting ??= { left: 10, show }; // eine Welt, die währenddessen eintrifft, wartet in nextWorld
+    await this.adoptBooked(r); this.awaiting = null; void this.account.seenRuns([r.runId]);
+    if (!show) { if (this.nextWorld) this.enterWorld(this.nextWorld); return; } this.summary = r.summary; this.setPaused(false); this.waiting = false; this.go('result');
   }
   /** Stand mit der Abrechnung übernehmen (`useProfile`, still). Wurde hier inzwischen weitergespielt, ersetzt ihn das Konto nicht, sondern lässt den Spieler wählen. */
   private async adoptBooked(r: RunReceipt) { const q = await this.account.adoptBooked(r); this.owed = q.ok || q.code === 'save_conflict' ? null : { stand: r, in: 5 }; }
@@ -157,9 +159,10 @@ export class App implements AppApi {
     for (let i = 0; this.awaiting && i < 60; i++) await new Promise((ok) => setTimeout(ok, 200)); if (this.owed || !this.coop.seated) await this.collect();
     if (this.awaiting || this.owed?.stand) return { error: 'Deine letzte Expedition wird noch verbucht. Versuche es gleich noch einmal.' }; const r = await this.account.ready(); return r.ok ? { rev: r.rev } : { error: r.message };
   }
-  private async syncRoom() { this.pushIn = 0; if (this.awaiting || !this.coop.seated) return; const r = await this.upload(); if ('error' in r) { if (!this.awaiting && this.coop.seated) this.emit('toast', { text: r.error, tone: 'bad' }); } else this.coop.hero(r.rev); }
+  private syncRoom(): Promise<void> { const p = this.pushRoom().finally(() => { if (this.syncing === p) this.syncing = null; }); return (this.syncing = p); }
+  private async pushRoom() { this.pushIn = 0; if (this.awaiting || !this.coop.seated) return; const r = await this.upload(); if ('error' in r) { if (!this.awaiting && this.coop.seated) this.emit('toast', { text: r.error, tone: 'bad' }); } else this.coop.hero(r.rev); }
   /** Erst den eigenen Stand melden, dann handeln: Der Server rechnet mit dem, was er kennt. */
-  private synced(then: () => void) { if (this.pushIn > 0) void this.syncRoom().then(then); else then(); }
+  private synced(then: () => void) { const p = this.pushIn > 0 ? this.syncRoom() : this.syncing; if (p) void p.then(then); else then(); }
   setCompanion(id: CompanionId) { this.updateSettings((s) => { s.companion = id; }); if (this.coop.seated) this.pushIn ||= 1; else if (this.alone && this.session!.state.run.phase === 'hub') this.rebuildHub(); }
   command(c: GameCommand) { this.session?.command(c); }
   setPaused(v: boolean) { if (this.paused === v) return; this.paused = v; this.emit('paused', v); }

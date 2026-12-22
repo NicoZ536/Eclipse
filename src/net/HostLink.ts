@@ -9,11 +9,12 @@ import { BTN } from '../contracts/sim';
 
 /** Unbestätigte Schnappschüsse (in Schritten), ab denen keine neuen folgen, bis der Empfänger aufgeholt hat */ const LAG = 60;
 /** Wartende Bytes, ab denen Schnappschüsse entfallen */ const FULL = 65_536;
+/** So viele Schritte wird der Eingabepuffer gemessen; blieben immer mehr als SPARE liegen, entfällt einer. */ const SPAN = 90, SPARE = 1;
 
 /** Bindet einen Spieler an die Welt des Spielservers: Eingabepuffer hinein, Schnappschüsse und Ereignisse hinaus. Den für alle gleichen Teil kodiert die Welt einmal (server/rooms/RoomWorld). */
 export class HostLink {
   readonly player: Actor; private own: OwnDiff; private queue: PlayerInput[] = []; private last: PlayerInput = emptyInput(); private lastSeq = 0; private consumed = 0; /** erste Eingabe nach (Wieder-)Verbindung setzt die Zählung: Nach einem Neuladen beginnt der Spieler bei null */ private first = true;
-  private ev: SimEvent[] = []; private transport: Transport | null = null; private starved = 0;
+  private ev: SimEvent[] = []; private transport: Transport | null = null; private starved = 0; /** kleinster Pufferstand und Schritte der laufenden Messung */ private low = Infinity; private measured = 0;
   /** hat seit der Verbindung noch keinen vollständigen Stand erhalten */ fresh = true;
   /** neuester Schnappschuss, den der Spieler bestätigt hat, und der neueste gesendete */ private seen = 0; private sent = 0; /** ausgelassene Schnappschüsse */ skipped = 0;
   /** zuletzt gesendeter Abschluss, leer = noch keiner */ private lastEnd = ''; private lastFinds = '';
@@ -31,14 +32,16 @@ export class HostLink {
     const d = decodeInputs(b); if (!d || d.session !== (this.session & 255) || !this.entered) return; this.acknowledge(d.seen);
     if (this.first && d.list.length) { this.first = false; this.lastSeq = d.list[0]!.seq - 1; }
     for (const i of d.list) if (i.seq > this.lastSeq && i.seq < this.lastSeq + 6000) { this.lastSeq = i.seq; this.queue.push(i); if (i.buttons || i.mx || i.mz) this.activeAt = this.world.state.tick; }
-    if (this.queue.length > 30) this.queue.splice(0, this.queue.length - 30);
+    if (this.queue.length > 30) { const old = this.queue.splice(0, this.queue.length - 30); this.queue[0]!.buttons |= old.reduce((b, i) => b | i.buttons, 0); } // Tastendrücke überstehen auch ein langes Loch
   }
   acknowledge(tick: unknown) { if (typeof tick === 'number' && tick > this.seen && tick <= this.world.state.tick) this.seen = tick; }
   beforeTick() {
     const w = this.world, a = this.player; a.mem.absent = !this.entered || !this.connected; // solange zählen Siegel ihn nicht mit
     if (a.mem.absent) { this.last = { ...emptyInput(), aimX: a.x, aimZ: a.z }; w.inputs.set(a.id, this.last); if (w.state.run.phase === 'active' && w.state.tick % 30 === 0 && w.isAlive(a)) w.status(a, 'invulnerable', 0.8); return; }
     let i = this.queue.shift();
-    if (i) { this.starved = 0; while (this.queue.length > 5) { const n = this.queue.shift()!; i = { ...n, buttons: n.buttons | i.buttons }; } // Rückstau abbauen, Tastendrücke behalten
+    // Nach einem Aussetzer bliebe der Puffer sonst für immer voll und jede Aktion käme später an.
+    this.low = Math.min(this.low, this.queue.length); const spare = ++this.measured >= SPAN && this.low > SPARE; if (this.measured >= SPAN) { this.measured = 0; this.low = Infinity; }
+    if (i) { this.starved = 0; const most = spare ? this.queue.length - 1 : 5; while (this.queue.length > Math.min(5, most)) { const n = this.queue.shift()!; i = { ...n, buttons: n.buttons | i.buttons }; } // Rückstau abbauen, Tastendrücke behalten
       this.consumed = i.seq; this.last = sanitizeInput(i, a.x, a.z);
     } else if (++this.starved > 15) this.last = { ...this.last, mx: 0, mz: 0, buttons: this.last.buttons & BTN.guard }; // Lücke: auslaufen lassen
     w.inputs.set(a.id, this.last);

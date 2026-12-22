@@ -97,7 +97,7 @@ Eingestellt sind ab Werk **100 % und 4 Räume**, unabhängig vom Rechner: Er tr�
 - **Code:** sechs Zeichen aus `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, kryptografisch gewürfelt. Link: `<Spielseite>?koop=CODE`.
 - **Plätze:** vier, nummeriert 0–3. Ein Platz gehört einem Konto, nicht einer Verbindung. Er bestimmt Farbe und Reihenfolge und ändert sich nicht.
 - **Klasse:** Der Server vergibt sie beim Beitritt nach dem **gespeicherten** Charakter. Ist sie belegt, antwortet er `refuse class_taken` mit den belegten Klassen; der Spieler wählt einen anderen Charakter. Auch ein getrennter Spieler behält Platz und Klasse bis zum Ablauf seiner Frist.
-- **Raumleitung:** wer den Raum öffnet. Sie öffnet das Portal, bricht ab und kann Spieler entfernen (nicht im Lauf). Geht sie oder läuft ihre Frist ab, übernimmt der Anwesende, der am längsten im Raum ist. Gibt es keinen Anwesenden, wartet die Leitung auf den ersten Rückkehrer. Eine kurze Trennung wechselt die Leitung nicht; wer zurückkehrt, nachdem gewechselt wurde, bleibt einfacher Teilnehmer.
+- **Raumleitung:** wer den Raum öffnet. Sie öffnet das Portal, bricht ab und kann Spieler entfernen (nicht im Lauf). Geht sie oder läuft ihre Frist ab, übernimmt der Anwesende, der am längsten im Raum ist; während einer Expedition jemand, der mitspielt. Gibt es keinen Anwesenden, wartet die Leitung auf den ersten Rückkehrer. Eine kurze Trennung wechselt die Leitung nicht; wer zurückkehrt, nachdem gewechselt wurde, bleibt einfacher Teilnehmer.
 - **Von der Leitung stammen** Ausbau der Zuflucht, freigeschaltete Gebiete und Grade. Alles andere gehört jedem selbst. Wechselt die Leitung, gilt ihr Ausbau ab der nächsten Welt.
 
 | Phase | Bedeutung | Übergang |
@@ -116,7 +116,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 |---|---|---|
 | `hello {v, build}` | erste Nachricht, binnen 5 s | andere Fassung → `refuse outdated`, Seite lädt neu |
 | `open`, `join {code}` mit `characterId`, `companion` | Lobby | Charakter muss im gespeicherten Stand liegen; Klasse frei; 20 Beitritte je Minute und Konto |
-| `hero {characterId, companion, rev}` | nach jedem Hochladen, das den Charakter ändert | Server rechnet `buildSetup` aus Fassung `rev`; Charakterwechsel nur außerhalb des Laufs |
+| `hero {characterId, companion, rev}` | nach jedem Hochladen, das den Charakter ändert | Server rechnet `buildSetup` aus Fassung `rev`; Charakterwechsel nur außerhalb des Laufs, auch nicht mehr während des Aufbruchs. Fünfmal sofort, dann alle 2 s; es zählt die neueste Nachricht |
 | `ready {v}` | Lobby | |
 | `hub`, `start {region, difficulty}`, `abandon`, `kick {slot}` | Leitung | sonst `not_leader`; `start` prüft `canEnter` am Stand der Leitung |
 | `entered {session}` | Karte ist gebaut | bis dahin ist die Figur geschützt |
@@ -133,7 +133,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | `booked {receipt}` | Lauf ist verbucht: Abrechnung und neue Fassung des Spielstands |
 | Binär | Schnappschuss, 20-mal je Sekunde |
 
-Grenzen: Text 8 KB, Eingabepaket 1 KB, 30 Textnachrichten je Sekunde (`LIMITS`). Wer sie überschreitet, wird getrennt und darf zurückkehren. Unbekannte Nachrichten werden verworfen. `permessage-deflate` bleibt aus (Speicher und Rechenzeit je Verbindung).
+Grenzen: Text 8 KB, Eingabepaket 1 KB, 30 Textnachrichten je Sekunde (`LIMITS`). Wer sie überschreitet, wird getrennt und darf zurückkehren. Unbekannte Nachrichten werden verworfen. Eingabepakete über der Grenze entfallen; mehr als 300 davon auf einmal gelten als Flut, dann ist das Konto 30 s gesperrt. Je Konto stehen höchstens zwei Verbindungen offen, die sich noch nicht gemeldet haben, je Anschluss 40, insgesamt 200. Löst eine Nachricht einen Fehler aus, endet nur ihre Verbindung; scheitert ein Raum, endet nur dieser, und es zählt der letzte Zwischenstand. `permessage-deflate` bleibt aus (Speicher und Rechenzeit je Verbindung).
 
 **Anmeldung der Verbindung:** Sitzungscookie und `Origin` werden beim Aufbau geprüft, vor `101`. Je Konto gibt es eine Raumverbindung; eine zweite übernimmt den Platz, die erste erhält `left replaced`. Abmelden, Passwortwechsel und Löschen trennen offene Verbindungen des betroffenen Geräts.
 
@@ -169,18 +169,21 @@ Ein laufender Raum wird nie wegen Last beendet. Kontozugriff und Solo sind davon
 | Fall | Verhalten |
 |---|---|
 | Verbindung weg | Figur bleibt stehen, ist geschützt und zählt für Mechaniken nicht (`mem.absent`). Frist: 180 s im Lauf, 120 s sonst. Der Browser verbindet sich von selbst neu, auch nach Neuladen der Seite; das Konto genügt, um den Platz wiederzufinden. |
+| Verbindung steht, aber es kommt nichts | In einer Welt gilt der Spieler nach 8 s als fort. In der Lobby zählt auch die Antwort des Browsers auf das Lebenszeichen des Dienstes (alle 20 s): Verdeckte Reiter bleiben am Platz, erst nach 45 s ohne sie gilt er als fort. |
+| Expedition nie betreten | Nach 90 s beginnt trotz bestehender Verbindung die Frist von 180 s. |
 | Rückkehr | voller Zustand, dieselbe Figur. Verpasste Geschichten und geschlossene Gespräche werden nachgereicht. |
 | Frist abgelaufen im Lauf | Platz frei, Figur verschwindet. Abrechnung „getrennt“: Alles Gefundene bleibt, kein Siegbonus, keine Niederlage. |
 | Selbst gegangen im Lauf | zählt wie ein Abbruch: Anteil nach `keepShare`. |
 | Alle getrennt | Die Welt steht still. Nach 180 s endet der Lauf für alle als „getrennt“. |
-| Alle getrennt, keine Expedition | Der Raum wartet 30 Minuten: Wer den Link verschickt, sitzt oft lange im Messenger. Die Fristen der Übrigen beginnen erst, wenn der Erste zurück ist. |
-| 20 Minuten keine Eingabe von irgendwem | wie „alle getrennt“ |
+| Alle getrennt, keine Expedition | Der Raum wartet 30 Minuten: Wer den Link verschickt, sitzt oft lange im Messenger. Die Fristen der Übrigen ruhen so lange. |
+| Alle Räume belegt | Eine Lobby, in der seit 10 Minuten nichts geschah, weicht einem neuen Raum. |
+| 20 Minuten keine Eingabe von irgendwem (andere Nachrichten zählen nicht) | wie „alle getrennt“ |
 | Lauf endet, während jemand getrennt ist | Der Server verbucht für ihn mit; die Abrechnung wartet im Konto (`runs/unseen`). |
 | Letzter verlässt den Raum | Raum wird geschlossen, Code verfällt |
 
 ### 1.10 Anhalten und Erneuern
 
-1. **Leerlaufen.** Der Dienst kündigt die Erneuerung an (`draining`). Laufende Expeditionen spielen zu Ende, neue Expeditionen und Räume sind gesperrt, Zuflucht, Konto und Solo gehen weiter.
+1. **Leerlaufen.** Der Dienst kündigt die Erneuerung an (`draining`). Laufende Expeditionen spielen zu Ende, ein Aufbruch, dessen Karte noch entsteht, unterbleibt, neue Expeditionen und Räume sind gesperrt, Zuflucht, Konto und Solo gehen weiter.
 2. Sobald kein Lauf mehr offen ist, schreibt der Dienst die Räume (Code, Leitung, Konten, Plätze) in die Datenbank und beendet sich.
 3. Die neue Fassung stellt diese Räume für fünf Minuten wieder her. Browser verbinden sich neu und finden ihren Platz; wer in der gemeinsamen Welt stand, meldet sich von selbst bereit, sodass alle wieder in der Zuflucht zusammenkommen. Hat sich die Seite geändert, lädt sie sich vorher neu.
 

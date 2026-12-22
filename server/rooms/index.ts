@@ -1,4 +1,5 @@
 import type { RoomDeps, RoomPort } from '../ports';
+import { sender } from '../auth/throttle';
 import { roomSockets } from '../socket';
 import type { RoomRecord } from './backend';
 import { Rooms } from './Rooms';
@@ -13,7 +14,7 @@ export async function openRooms({ config, log, build, helper }: RoomDeps): Promi
   rooms.start(); let stopped: Promise<void> | null = null;
   return {
     rooms,
-    upgrade: (req, socket, head, who) => { if (stopped) { socket.destroy(); return; } sockets.accept(req, socket, head, (t) => rooms.accept(t, { id: String(who.accountId), publicId: who.publicId, name: who.name, session: String(who.sessionId) })); },
+    upgrade: (req, socket, head, who, ip) => { if (stopped) { socket.destroy(); return; } sockets.accept(req, socket, head, (t) => rooms.accept(t, { id: String(who.accountId), publicId: who.publicId, name: who.name, session: String(who.sessionId) }), sender(ip)); },
     sessionsEnded: (ids) => rooms.dismiss(new Set(ids.map(String))),
     status: () => { const s = rooms.stats; return { open: s.rooms, max: s.max, players: s.players, runs: s.runs }; },
     drain: (v) => { void rooms.drain(v); },

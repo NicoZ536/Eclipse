@@ -4,7 +4,6 @@ import { Fault } from '../fault';
 import type { RunShare } from '../ports';
 import type { Helper } from '../worker/jobs';
 import type { RoomBackend, RunStart } from './backend';
-import { heroOf } from './hero';
 
 const share = (r: RunResult): RunShare => ({ run: { time: r.run.time, cleared: r.run.cleared, secrets: r.run.secrets, bossDown: r.run.bossDown }, loot: r.loot, story: r.story, outcome: r.phase === 'lost' ? 'disconnected' : r.phase });
 const missing = (e: unknown) => e instanceof Fault && e.code === 'not_found';
@@ -13,7 +12,7 @@ const missing = (e: unknown) => e instanceof Fault && e.code === 'not_found';
 export class ServiceBackend implements RoomBackend {
   constructor(private helper: Helper) {}
   async hero(accountId: string, characterId: string, rev = 0) {
-    try { const s = await this.helper.profile(Number(accountId)); return s.rev >= rev ? heroOf(s.profile, characterId, s.rev) : 'no_save' as const; } catch (e) { if (missing(e)) return 'no_save' as const; throw e; }
+    try { return await this.helper.hero(Number(accountId), characterId, rev); } catch (e) { if (missing(e)) return 'no_save' as const; throw e; }
   }
   map(spec: MapSpec) { return this.helper.map(spec); }
   async openRun(r: RunStart) { await this.helper.runOpen({ id: r.runId, region: r.region, difficulty: r.difficulty, seed: r.seed, players: r.players.map((p) => ({ accountId: Number(p.accountId), characterId: p.characterId })) }); }

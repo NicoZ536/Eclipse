@@ -14,10 +14,13 @@ export class Clock {
   get load() { const o = this.samples[0]; return o ? performance.eventLoopUtilization(performance.eventLoopUtilization(), o.elu).utilization : performance.eventLoopUtilization(this.elu).utilization; }
   private wake = () => {
     const now = performance.now(); let idle = false;
-    if (now - this.due > DROP) { this.dropped += now - this.due - STEP; this.due = now - STEP; }
-    for (let n = 0; this.due <= now && n < BURST; n++) { this.due += STEP; if ((idle = !this.step())) break; }
-    if (now - this.careAt >= IDLE) { this.careAt = now; this.care(); if (!this.samples.length || now - this.samples[this.samples.length - 1]!.at >= 3000) { this.samples.push({ at: now, elu: performance.eventLoopUtilization() }); while (this.samples.length > 1 && now - this.samples[1]!.at >= 30_000) this.samples.shift(); } }
-    // Ruht jede Welt, genügt ein langsamer Takt: Der Dienst soll seinem Rechner nicht auffallen.
-    if (idle) this.due = performance.now() + IDLE; this.timer = setTimeout(this.wake, Math.max(1, Math.min(IDLE, this.due - performance.now())));
+    try {
+      if (now - this.due > DROP) { this.dropped += now - this.due - STEP; this.due = now - STEP; }
+      for (let n = 0; this.due <= now && n < BURST; n++) { this.due += STEP; if ((idle = !this.step())) break; }
+      if (now - this.careAt >= IDLE) { this.careAt = now; this.care(); if (!this.samples.length || now - this.samples[this.samples.length - 1]!.at >= 3000) { this.samples.push({ at: now, elu: performance.eventLoopUtilization() }); while (this.samples.length > 1 && now - this.samples[1]!.at >= 30_000) this.samples.shift(); } }
+    } finally { // Der Takt geht auch nach einem Fehler weiter.
+      // Ruht jede Welt, genügt ein langsamer Takt: Der Dienst soll seinem Rechner nicht auffallen.
+      if (idle) this.due = performance.now() + IDLE; this.timer = setTimeout(this.wake, Math.max(1, Math.min(IDLE, this.due - performance.now())));
+    }
   };
 }
