@@ -3,7 +3,7 @@ import type { ClassId, CompanionId, DifficultyId, RegionId } from './ids';
 import type { FigureLook, RunPlayerLoot, RunState } from './sim';
 
 export const SOCIAL = {
-  /** Spieler je Zuflucht-Instanz */ hubSize: 16, /** Spieler je Gruppe und Mission */ partySize: 4, friends: 100, /** offene Anfragen je Konto, gestellte wie erhaltene */ requests: 50, blocked: 200,
+  /** Spieler je Zuflucht-Instanz */ hubSize: 16, /** Spieler je Gruppe und Mission */ partySize: 4, friends: 100, /** offene Anfragen je Konto, gestellte wie erhaltene */ requests: 50, /** Tage, nach denen eine unbeantwortete Anfrage verfällt */ requestDays: 14, blocked: 200,
   /** Zeichen je Nachricht */ chatLength: 200, /** aufbewahrte Nachrichten je Freundespaar */ dmKeep: 100, /** Tage */ dmDays: 30,
   /** Sekunden, die eine Einladung und die Frage „Kommst du mit?“ gelten */ inviteTtl: 60, embarkTtl: 20, /** Einladungslink */ linkTtl: 3600,
   /** Ortsmeldungen je Sekunde, höchstens */ moveRate: 10, /** bis zu diesem Abstand lassen sich andere in der Zuflucht ansprechen (m) */ reach: 3,

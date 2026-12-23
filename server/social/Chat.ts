@@ -1,10 +1,10 @@
 import { QUICK_IDS, type ChatChannel, type ChatLine, type QuickId, type SocialErrorCode } from '../../src/contracts/social';
-import type { ReportLine, StoredLine } from '../worker/social';
+import { EVIDENCE_MS, type ReportLine, type StoredLine } from '../worker/social';
 import type { Limits } from './limits';
 import type { People, Person } from './Person';
 import { gist, links, mask, tidy } from './words';
 
-/** Zeilen je Verfasser, die für eine Meldung bereitliegen, und wie lange (ms) */ const KEEP = 40, KEEP_MS = 1_800_000, /** Zeilen je Meldung */ REPORTED = 10, /** Wiederholt ist, was in dieser Zeit noch einmal kommt (ms), oder öfter als `TIMES` in einer Minute */ AGAIN = 10_000, MINUTE = 60_000, TIMES = 4, /** Links je Nachricht und je Minute */ LINKS = 2;
+/** Zeilen je Verfasser, die für eine Meldung bereitliegen */ const KEEP = 40, /** Zeilen je Meldung */ REPORTED = 10, /** Wiederholt ist, was in dieser Zeit noch einmal kommt (ms), oder öfter als `TIMES` in einer Minute */ AGAIN = 10_000, MINUTE = 60_000, TIMES = 4, /** Links je Nachricht und je Minute */ LINKS = 2;
 interface Said { at: number; ch: ChatChannel; text: string; /** innere Nummern derer, die es lesen konnten */ heard: Set<number> }
 interface Habit { last: { at: number; gist: string; to: string }[]; links: number[] }
 
@@ -38,6 +38,6 @@ export class Chat {
   evidence(reader: number, author: string): ReportLine[] { return (this.said.get(author) ?? []).filter((x) => x.heard.has(reader)).slice(-REPORTED).map(({ at, ch, text }) => ({ at, ch, text })); }
   /** Zeile einer Unterhaltung aus der Sicht von `me` mit `peer` */
   static friend(me: { publicId: string; name: string }, num: number, peer: { publicId: string; name: string }, l: StoredLine): ChatLine { const by = l.from === num ? me : peer; return { id: `d${l.id}`, ch: 'friend', from: { id: by.publicId, name: by.name }, peer: peer.publicId, text: l.text, at: l.at }; }
-  care() { const old = this.d.date() - KEEP_MS, now = this.d.now(); for (const [k, l] of this.said) { const r = l.filter((x) => x.at > old); if (r.length) this.said.set(k, r); else this.said.delete(k); } for (const [k, h] of this.habits) if (h.last.every((x) => now - x.at >= MINUTE) && h.links.every((t) => now - t >= MINUTE)) this.habits.delete(k); }
+  care() { const old = this.d.date() - EVIDENCE_MS, now = this.d.now(); for (const [k, l] of this.said) { const r = l.filter((x) => x.at > old); if (r.length) this.said.set(k, r); else this.said.delete(k); } for (const [k, h] of this.habits) if (h.last.every((x) => now - x.at >= MINUTE) && h.links.every((t) => now - t >= MINUTE)) this.habits.delete(k); }
   forget(p: Person) { this.said.delete(p.publicId); this.habits.delete(p.id); }
 }
