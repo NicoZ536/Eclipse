@@ -8,7 +8,10 @@ import type { Pal } from './zonesGl';
 export type ZoneForm = 'tide' | 'geyser' | 'sickle' | 'heave' | 'wall' | 'thorns' | /** leichte Dornenspur */ 'briar' | 'gaze';
 /** Körper der Frostkrone, siehe zonesFrost.ts */
 export type FrostForm = 'icicle' | 'spires' | 'thread' | 'floe' | 'slide' | 'dump' | 'heap' | 'mound' | 'sledge' | 'blaze' | 'lantern';
+/** Orte hinter vereisten Türen, siehe zonesDoors.ts */
+export type DoorForm = 'floor' | 'turn' | 'stone' | 'plank' | 'trap' | 'shut' | 'landing' | 'wax' | 'snuff' | 'soot' | 'peal' | 'weight' | 'flood' | 'slick' | 'plinth' | 'wavelet' | 'hole' | 'sunk' | 'net' | 'hammer' | 'links' | 'fume' | 'trail' | 'coals' | 'lamp';
 export interface ZoneLook {
+  door?: DoorForm; /** ohne Bodenbild: Der Körper zeigt schon alles */ hide?: boolean; /** ganzer Raum: Ankündigung nur als Schraffur, damit Boden und rettende Kreise lesbar bleiben */ wide?: boolean; /** gehört Gegnern, tut aber nicht weh: keine Ankündigung in Rot */ still?: boolean;
   frost?: FrostForm; /** keine Gefahr: ohne roten Saum, auch wenn sie Gegnern gehört */ calm?: boolean;
   form?: ZoneForm; /** Farbe des Körpers, sonst wie der Boden */ formPal?: Pal;
   ground: GroundStyle; pal: Pal;
@@ -42,6 +45,14 @@ const NAMED: Record<string, ZoneLook> = {
   // Frostkrone
   icicle: { ...ICY, frost: 'icicle', light: 7 }, ice_spikes: { ...ICY, frost: 'spires' }, frost_thread: { ...ICY, frost: 'thread', light: 5 }, ice_crack: { ...ICY, frost: 'floe' }, roof_slide: { ...DRIFT, frost: 'slide' }, snow_load: { ...DRIFT, frost: 'dump' }, snow_heap: { ...DRIFT, frost: 'heap', calm: true, fade: 1 }, snow_mound: { ...DRIFT, frost: 'mound', calm: true, fade: 0.35 },
   sledge_run: { ...DRIFT, frost: 'sledge' }, lantern_ring: { ...FIRE, up: undefined, light: 26, frost: 'blaze' }, linn_lantern: { ground: 'hearth', pal: 'gold', calm: true, light: 15, fade: 0.7, frost: 'lantern' },
+  // Orte hinter vereisten Türen
+  mill_floor: { ground: 'plain', pal: 'dust', door: 'floor', hide: true, calm: true, fade: 0.05 }, mill_turn: { ground: 'turn', pal: 'gold', door: 'turn', calm: true, fade: 0.3 }, millstone_drop: { ...QUAKE, quiet: true, solid: undefined }, millstone: { ground: 'plain', pal: 'dust', door: 'stone', hide: true, fade: 0.02 }, millstone_path: { ground: 'plain', pal: 'physical', quiet: true, hide: true, fade: 0.02 }, plank_burst: { ground: 'quake', pal: 'physical', door: 'plank' },
+  trap: { ground: 'snare', pal: 'physical', door: 'trap' }, trap_shut: { ground: 'plain', pal: 'physical', door: 'shut', hide: true, calm: true, fade: 0.4 }, pounce_landing: { ground: 'quake', pal: 'physical', door: 'landing' },
+  lamp_light: { ground: 'lamp', pal: 'gold', door: 'lamp', calm: true, light: 13, fade: 0.4 }, snuff: { ground: 'shadow', pal: 'soot', door: 'snuff' }, hot_wax: { ground: 'fire', pal: 'gold', door: 'wax', light: 12 }, dark_ring: { ground: 'wave', pal: 'soot', door: 'soot' },
+  straw_mat: { ground: 'plain', pal: 'gold', hide: true, calm: true }, bell_toll: { ground: 'plain', pal: 'gold', hide: true, wide: true, quiet: true }, bell_ring: { ground: 'wave', pal: 'physical', door: 'peal' }, bell_weight: { ground: 'quake', pal: 'physical', door: 'weight' },
+  ice_flood: { ground: 'flood', pal: 'water', door: 'flood', wide: true, calm: true, fade: 1.3 }, bath_refuge: { ground: 'ward', pal: 'gold', light: 5 }, bath_ice: { ground: 'flood', pal: 'ice', door: 'slick', wide: true, calm: true, still: true, fade: 0.9 }, plinth_ice: { ...ICY, door: 'plinth', calm: true, light: 7 }, bucket_wave: { ground: 'water', pal: 'water', door: 'wavelet' },
+  ice_hole: { ground: 'hole', pal: 'ice', door: 'hole', fade: 0.7 }, warden_sunk: { ground: 'plain', pal: 'ice', door: 'sunk', hide: true, calm: true, fade: 0.5 }, fish_net: { ground: 'net', pal: 'dust', door: 'net', fade: 0.3 },
+  drop_hammer: { ground: 'quake', pal: 'physical', door: 'hammer' }, chain_roll: { ground: 'quake', pal: 'physical', door: 'links', fade: 0.4 }, smoke_fill: { ground: 'fume', pal: 'smoke', door: 'fume', fade: 0.6 }, smoke_trail: { ground: 'fume', pal: 'smoke', door: 'trail', fade: 0.5 }, coal_spill: { ...FIRE, upN: 0.7, light: 12, door: 'coals' },
   echo_embers: { ...FIRE, pal: 'eclipse', bare: true }, echo_flood: { ...WATER, pal: 'eclipse', quiet: true }, echo_wave: { ground: 'quake', pal: 'eclipse', quiet: true }, echo_hammer: { ...QUAKE, pal: 'eclipse', quiet: true }, echo_shockring: { ground: 'wave', pal: 'eclipse', light: 8 }, echo_stag_lane: { ...SHADOW, pal: 'eclipse' },
 };
 /** eigene Zuordnung vorhanden (kein Rückfall auf Wortbestandteile oder Element)? */

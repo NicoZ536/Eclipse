@@ -5,6 +5,7 @@ import type { Actor, Shape, SimEvent } from '../../../contracts/sim';
 import { Abilities } from '../../../sim/registry';
 import { bossFx } from './bossesA';
 import { FROST_FX } from './frost';
+import { DOOR_FX } from './doors';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
 import { ground, sprinkle } from './casts';
@@ -209,6 +210,7 @@ const NAMED: Record<string, Draw> = {
   heart_collapse(st, e, c) { drawIn(st, e.x, e.z, Math.min(9, e.r), c.main, 0.1); st.later(0.34, () => eclipse(st, e.x, e.z, e.r, 1)); },
 };
 for (const id in FROST_FX) { const draw = FROST_FX[id]!; NAMED[id] = (st, e) => draw(st, e, shapeOf); }
+Object.assign(NAMED, DOOR_FX);
 NAMED.void_heart = NAMED.pull = NAMED.void_implosion = NAMED.implosion!; NAMED.mirror = NAMED.reflect!;
 
 /** Dampf oder Nebel: Ballen quellen vom Rand der Mitte nach außen, dazwischen steigen Schwaden auf */

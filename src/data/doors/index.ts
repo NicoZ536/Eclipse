@@ -1,8 +1,8 @@
 /** Vereiste Türen: was hinter jeder liegt. Regel und Kampf stehen in sim/world/doors, Raum und Szene in sim/world/gen/annex. */
 import type { DoorId, MiniBossId, RegionId } from '../../contracts/ids';
 
-/** Erst wenn alle acht Orte fertig und geprüft sind, erscheinen Türen, Gespräche und Aufgaben im Spiel. */
-export const DOORS_READY = false;
+/** Schalter der Etappe: Türen, Gespräche und Aufgaben erscheinen zusammen oder gar nicht. */
+export const DOORS_READY: boolean = true;
 export interface DoorDef {
   id: DoorId; region: RegionId; name: string;
   /** Wärter aus Karhaz' Truppe */ warden: MiniBossId;

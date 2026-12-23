@@ -3,8 +3,9 @@ import type * as THREE from 'three';
 import { Geo, SURF, type Paint } from '../geo/Geo';
 import { box, lathe, plate, rock, tube, type V3 } from '../geo/Part';
 import { frostSolids } from './frostModels';
+import { doorSolids } from './doorModels';
 
-export const ZONE_SOLID = { spikeA: 0, spikeB: 1, spikeC: 2, rockA: 3, rockB: 4, arrow: 5, jaw: 6, shadeSpike: 7, thorn: 8, slab: 9, /** Frostkrone, siehe frostModels.ts */ icicle: 10, floe: 11, spire: 12, burrow: 13, heap: 14, clod: 15, sledge: 16, lantern: 17 } as const;
+export const ZONE_SOLID = { spikeA: 0, spikeB: 1, spikeC: 2, rockA: 3, rockB: 4, arrow: 5, jaw: 6, shadeSpike: 7, thorn: 8, slab: 9, /** Frostkrone, siehe frostModels.ts */ icicle: 10, floe: 11, spire: 12, burrow: 13, heap: 14, clod: 15, sledge: 16, lantern: 17, /** Orte hinter vereisten Türen, siehe doorModels.ts */ millfloor: 18, wheel: 19, trap: 20, jawhalf: 21, plank: 22, weight: 23, hammer: 24, link: 25, chainbit: 26, coal: 27 } as const;
 /** Kristallprisma mit schräger Spitze, wächst in +y */
 export const prism = (r: number, h: number, sides: number, lean: number, ax: number, tip = 0.24) => lathe([[r * 0.72, -0.12], [r, h * 0.12], [r * 0.86, h * (1 - tip)], [0.004, h]], sides, 0, false).map((x, y, z) => { const t = Math.max(0, y) * lean; return [x + Math.sin(ax) * t + (y > h * 0.7 ? r * 0.35 : 0), y, z + Math.cos(ax) * t]; });
 const ICE: Paint = { c: '#d3f1ff', lo: '#7fb6dc', vivid: true, vary: 0.22, edge: 0.9, y0: -0.1, y1: 0.8, gloss: 0.8, glow: 0.3 }, SHADE: Paint = { c: '#7a4ab8', lo: '#150a26', vivid: true, vary: 0.2, edge: 0.9, gloss: 0.5, glow: 0.25 };
@@ -35,5 +36,5 @@ export function zoneGeometries(): THREE.BufferGeometry[] {
   // Fangeisen: zwei Bügel mit Zähnen, Platte und Feder
   const jaw = new Geo(9); for (const s of [1, -1]) { const arc: V3[] = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI; arc.push([Math.cos(a) * 0.62, 0.05 + Math.sin(a) * 0.34, s * (0.08 + Math.sin(a) * 0.34)]); } jaw.add(tube(arc, [0.045], 6), iron); for (let i = 1; i < 10; i++) { const p = arc[i]!; jaw.add(lathe([[0.045, 0], [0.002, 0.22]], 4, 0, false).rotX(-s * 0.7).move(p[0], p[1], p[2]), iron); } }
   jaw.add(lathe([[0.3, 0], [0.3, 0.05], [0.12, 0.08]], 10), iron); jaw.add(box(1.5, 0.05, 0.12, 0.02), iron);
-  return [spike(1, ICE, 1.45, 4, '#dff6ff'), spike(2, ICE, 1, 3, '#dff6ff'), spike(5, ICE, 0.68, 3, '#dff6ff'), shard(2), shard(8), arrowGeo(1.05, 0.026, iron, { c: '#8a6a48', lo: '#3a2818', surf: SURF.wood }, { c: '#e6dcc6', lo: '#6a6052' }).build(false), jaw.build(), spike(3, SHADE, 0.95, 4, '#c46bff'), thorn.build(), slab.build(), ...frostSolids()];
+  return [spike(1, ICE, 1.45, 4, '#dff6ff'), spike(2, ICE, 1, 3, '#dff6ff'), spike(5, ICE, 0.68, 3, '#dff6ff'), shard(2), shard(8), arrowGeo(1.05, 0.026, iron, { c: '#8a6a48', lo: '#3a2818', surf: SURF.wood }, { c: '#e6dcc6', lo: '#6a6052' }).build(false), jaw.build(), spike(3, SHADE, 0.95, 4, '#c46bff'), thorn.build(), slab.build(), ...frostSolids(), ...doorSolids()];
 }
