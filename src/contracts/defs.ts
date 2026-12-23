@@ -1,6 +1,6 @@
 /** Definitionen (statische Inhalte). Inhalte sind Daten plus kleine Verhaltensfunktionen und werden über sim/registry registriert. */
 import type { World } from '../sim/World';
-import type { AnimClip, BossId, ClassId, CompanionId, Element, EliteModId, EnemyId, RegionId, StatusId, SummonId, WeaponType } from './ids';
+import type { AnimClip, BossId, ClassId, CompanionId, Element, EliteModId, EnemyId, MidbossId, RegionId, StatusId, SummonId, WeaponType } from './ids';
 import type { Actor, EffectRef, Projectile, Shape, StatBlock, Zone } from './sim';
 
 export interface AbilityCtx { w: World; a: Actor; def: AbilityDef; /** Zielrichtung */ aim: number; aimX: number; aimZ: number; target: Actor | null }
@@ -120,6 +120,7 @@ export interface EnemyDef {
   /** Wahrnehmungsradius */ sense: number; /** bevorzugter Abstand */ keep: number;
   /** Kosten im Begegnungsbudget */ cost: number;
   boss?: { id: BossId; title: string; /** Phasenwechsel unterhalb dieser Lebensanteile */ phases: number[]; epitaph: string };
+  /** Zwischengegner: Gebiet, Beiname, Lebensanteil der Wendung */ midboss?: { id: MidbossId; region: RegionId; title: string; turn: number };
 }
 export interface CompanionDef { id: CompanionId; name: string; role: string; desc: string; brain: string; stats: StatBlock; abilities: string[]; look: Actor['look'] }
 export interface SummonDef { id: SummonId; name: string; brain: string; hp: number; power: number; speed: number; radius: number; scale: number; life: number; abilities: string[] }

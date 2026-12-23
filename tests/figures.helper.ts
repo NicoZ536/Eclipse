@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnimClip, EnemyId } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';
-import { CLASS_IDS, CLASS_WEAPONS } from '../src/contracts/ids';
+import { CLASS_IDS, CLASS_WEAPONS, MIDBOSS_IDS } from '../src/contracts/ids';
 import { qualityFor } from '../src/render/quality';
 import { createFigure, figureModel } from '../src/render/figures';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
@@ -21,7 +21,7 @@ function check(id: string, l: ReturnType<typeof look> | null, max: number) {
 }
 /** Spielt jeden Clip ab und prüft alle Knochenlagen auf gültige, begrenzte Werte. */
 function animate(id: string, l: ReturnType<typeof look> | null) {
-  const boss = BOSSES.includes(id), a = { ...IDLE_ACTOR, kind: id in HERO_MODELS ? 'player' : 'enemy', defId: id as EnemyId, look: l, stats: { maxHp: 100 }, hp: 100, boss: boss ? { id, phase: 2, phases: 3, transition: 0 } : null } as unknown as Actor, f = createFigure(a, qualityFor('high')), S = (f as unknown as { S: { p: THREE.Vector3[]; q: THREE.Quaternion[] } }).S, limit = figureModel(id, l).height * 5; let seq = 0;
+  const boss = BOSSES.includes(id), a = { ...IDLE_ACTOR, kind: id in HERO_MODELS ? 'player' : 'enemy', defId: id as EnemyId, look: l, stats: { maxHp: 100 }, hp: 100, boss: boss ? { id, phase: 2, phases: 3, transition: 0 } : null, midboss: MIDBOSS_IDS.includes(id as never) ? { id, phase: 2, phases: 2, transition: 0 } : undefined } as unknown as Actor, f = createFigure(a, qualityFor('high')), S = (f as unknown as { S: { p: THREE.Vector3[]; q: THREE.Quaternion[] } }).S, limit = figureModel(id, l).height * 5; let seq = 0;
   for (const clip of CLIPS) {
     a.dead = clip === 'death'; a.downed = clip === 'downed'; a.anim = { clip, t: 0, dur: 0.8, seq: ++seq }; a.action = PHASED.has(clip) ? ({ id: 't', phase: 'windup', t: 0, windup: 0.3, active: 0.15, recover: 0.35, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } as Actor['action']) : null;
     for (let i = 0; i < 50; i++) { a.anim.t += 1 / 60; if (clip === 'run') f.root.position.z += 0.08; f.update(a, 1 / 60, null); }
@@ -32,5 +32,5 @@ function animate(id: string, l: ReturnType<typeof look> | null) {
 const COMPANION: Record<string, string> = { c_guardian: 'sword_shield', c_arcanist: 'staff', c_hunter: 'bow', c_healer: 'soulstaff' };
 export const isBoss = (id: string) => BOSSES.includes(id) || id === 'mirror_image';
 export function testHeroes(ids: string[]) { describe('Helden', () => { for (const id of ids) { const ws = CLASS_IDS.includes(id as never) ? CLASS_WEAPONS[id as (typeof CLASS_IDS)[number]] : [COMPANION[id]!]; for (const w of ws) it(`${id}: ${w}`, () => { for (const t of [0, 3, 5]) check(id, look(w, t, t), 17000); animate(id, look(w)); }, 60000); } }); }
-export function testModels(ids: string[]) { describe('Figuren', () => { for (const id of ids) it(`${id}: Geometrie und Clips`, () => { check(id, null, isBoss(id) ? 26000 : id.startsWith('npc_') ? 15000 : 9500); animate(id, null); }, 60000); }); }
+export function testModels(ids: string[]) { describe('Figuren', () => { for (const id of ids) it(`${id}: Geometrie und Clips`, () => { check(id, null, isBoss(id) ? 26000 : id.startsWith('npc_') || MIDBOSS_IDS.includes(id as never) /* steht immer allein im Feld */ ? 15000 : 9500); animate(id, null); }, 60000); }); }
 export { HERO_MODELS, MODELS };

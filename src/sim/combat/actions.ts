@@ -168,7 +168,7 @@ export function updateActions(w: World, dt: number) {
     if ((a.mem.poiseT = (a.mem.poiseT ?? 0) - dt) <= 0) a.poise = Math.min(a.maxPoise, a.poise + a.maxPoise * 0.5 * dt);
     if (w.has(a, 'stun') || w.has(a, 'freeze')) {
       a.vx = a.vz = 0; a.guarding = false; endDash(a);
-      if (a.action && !a.boss) { refundCast(a); a.action = null; }
+      if (a.action && !a.boss && !a.midboss) { refundCast(a); a.action = null; }
       if (a.anim.clip !== 'stun') playAnim(a, 'stun');
       continue;
     }

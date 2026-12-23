@@ -14,6 +14,7 @@ import { giveXp, healOrb, offerBoons, spawnChest, storyAll, storyOf } from './ap
 import { COMPANION_LINES } from '../../data/story/companions';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
+import { midbossReward } from './midboss';
 import { updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, endingFor } from './talk';
@@ -27,7 +28,7 @@ export function scaleEnemy(w: World, a: Actor) {
   const d = DIFFICULTY[w.state.spec.difficulty], k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1;
   a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
-  a.mem.partyHp = party.foeHp; a.mem.steady = a.boss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
+  a.mem.partyHp = party.foeHp; a.mem.steady = a.boss || a.midboss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
 }
 
 const isKey = (r: MapRoom) => r.tags.includes('key');
@@ -136,7 +137,7 @@ function readEvents(w: World) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId) continue; // Beschwörungen zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
-    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss ? 1 : partyOf(w).reward)); rollDrops(w, e.defId, e.x, e.z, e.boss ? 'boss' : e.elite ? 'elite' : 'normal'); }
+    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyOf(w).reward)); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss ? 'boss' : e.elite ? 'elite' : 'normal'); }
     if (e.boss && d.boss) bossFallen(w, e);
   }
 }
@@ -170,7 +171,7 @@ function updateObjective(w: World) {
 }
 
 function updateMood(w: World, dt: number) {
-  const m = w.state.mood, boss = w.actor(w.state.run.bossId), bossUp = !!boss && !boss.dead, engaged = w.state.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead && a.mem.alert ? (a.elite.length ? 2 : 1) : 0), 0);
+  const m = w.state.mood, boss = w.actor(w.state.run.bossId), bossUp = !!boss && !boss.dead, engaged = w.state.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead && a.mem.alert ? (a.elite.length ? 2 : a.midboss ? 5 : 1) : 0), 0);
   m.danger = damp(m.danger, bossUp ? 1 : Math.min(0.85, engaged * 0.12), bossUp ? 2 : 0.9, dt);
   if (bossUp) return; // während des Bosskampfs führt sein Hirn die Finsternis
   const here = roomById(w, w.mem.here ?? 0); m.eclipse = damp(m.eclipse, w.mem.bossDown ? 0 : (REGION_TEXT[w.state.spec.regionId]?.gloom ?? 0.2) * (0.35 + 0.65 * (here?.depth ?? 0)), 0.25, dt);
