@@ -27,7 +27,7 @@ const two: Repertoire = {
   attack3: [strike({ ...G.greatChop, hop: 0.14 }), strike({ ...G.greatRD, drive: 1.5, heft: 1 }), strike({ ...G.greatR, whirl: 1, drive: 0.8, heft: 1 })],
   heavy: [strike({ ...G.greatChop, hop: 0.26, drive: 1.6 }), strike({ ...G.greatRD, twist: 1.35, pitch: 0.42, drive: 1.6, heft: 1 }), strike(G.greatScoop)],
   thrust: [strike(G.greatStab), strike({ ...G.greatStab, load: [[-0.34, 0.14, 0.02], [0.14, -0.1, 1]], via: [[-0.24, 0.08, 0.44], [0.06, -0.1, 1]], pitch: 0.2, sink: 0 })],
-  sweep: [strike({ ...G.greatR, load: [[-0.46, -0.28, -0.06], [-0.65, 0, -0.75]], hit: [[-0.02, -0.36, 0.82], [-0.24, -0.05, 1]], end: [[0.54, -0.34, 0.46], [0.86, 0.02, -0.5]], twist: 1.6, sink: 0.14 }), strike({ ...G.greatL, load: [[0.44, -0.26, 0.26], [0.75, 0.05, -0.65]], hit: [[0.02, -0.36, 0.82], [0.24, -0.05, 1]], twist: -1.5, sink: 0.14 })],
+  sweep: [strike({ ...G.greatR, load: [[-0.46, -0.28, -0.06], [-0.65, 0, -0.75]], hit: [[-0.02, -0.36, 0.82], [-0.24, -0.05, 1]], end: [[0.54, -0.34, 0.46], [0.86, 0.02, -0.5]], twist: 1.6, sink: 0.14 }), strike({ ...G.greatL, load: [[0.44, -0.26, 0.38], [0.96, 0.12, -0.26]], hit: [[0.02, -0.36, 0.82], [0.24, -0.05, 1]], twist: -1.5, sink: 0.14 })],
   slam: [smash({ R: [0.05, -0.62, 0.66], dR: [0, -0.5, 0.86], two: 1 }), smash({ R: [0.05, -0.62, 0.66], dR: [0.05, -0.5, 0.86], two: 1, side: -1, twist: 0.7 })],
 };
 const hammer = (hop: number, side = 0) => smash({ R: [0.05, -0.62, 0.66], dR: [0, -0.5, 0.86], two: 1, hop, side, twist: side ? 0.8 : 0.25 });
@@ -39,6 +39,7 @@ const staffHit: Repertoire = {
   attack3: [strike({ ...B.stab, drive: 1, load: [[-0.42, -0.3, -0.3], [0.1, 0.35, 0.95]], hit: [[0, -0.16, 0.92], [0.02, 0.2, 1]], end: [[0.08, -0.14, 0.94], [0.02, 0.2, 1]] }), strike({ ...S0, whirl: 1, load: [[-0.52, -0.1, -0.16], [-0.5, 0.8, -0.35]], hit: [[-0.1, -0.24, 0.86], [-0.1, 0.35, 0.95]], end: [[0.42, -0.4, 0.56], [0.75, 0.35, 0.45]] })],
 };
 const totR: Partial<Blow> & Pick<Blow, 'load' | 'hit' | 'end'> = { load: [[-0.62, 0.02, -0.24], [-0.45, 0.75, -0.5]], hit: [[-0.18, -0.2, 0.9], [-0.15, 0.25, 0.95]], end: [[0.55, -0.36, 0.5], [0.85, 0.15, 0.2]], twist: 0.9 }, totL: typeof totR = { load: [[0.5, -0.05, 0.42], [0.75, 0.6, -0.2]], hit: [[-0.12, -0.2, 0.92], [0.12, 0.25, 0.95]], end: [[-0.72, -0.24, 0.32], [-0.8, 0.3, 0.1]], twist: -0.8 };
+/** Kopfschwere Stäbe gehen aufrecht vor dem Gesicht vorbei zur Rückhand */ const PAST: Key[] = [{ u: 0.3, R: [0, -0.3, 0.66], dR: [0.1, 0.94, 0.32] }];
 const up: [V3, V3, V3] = [[0, 1, 0.05], [0.02, 0.96, 0.25], [0.02, 1, 0.12]], aimed: [V3, V3, V3] = [[-0.2, 0.95, -0.2], [0.04, 0.3, 0.98], [0.04, 0.42, 0.92]];
 const casts = (dir: [V3, V3, V3]): Move[] => [
   // Stoß: Stab nach vorn, freie Hand zurück
@@ -129,7 +130,7 @@ export const REPERTOIRE: Record<StyleId | 'common', Repertoire> = {
     thrust: [strike({ ...B.stab, off: [[0.36, -0.3, 0.36], [0.4, -0.3, 0.5], [0.5, -0.4, 0.2]] }), both({ ...B.stab, twist: 0.2 }, B.stab, 0.02)],
   },
   bow: { attack1: shots, attack2: shots, attack3: shots, heavy: [shots[2]!, shots[0]!], cast: shots, castUp: [shot({ y: 0.45, lean: -0.16 }), shots[1]!] },
-  totem: { ...rod, attack1: [strike({ ...S0, ...totR }), strike({ ...B.cutRD, drive: 0.8 })], attack2: [strike({ ...S0, ...totL }), strike({ ...B.cutLD, drive: 0.7 })], attack3: [strike({ ...B.chop, two: 0 }), strike({ ...B.cutRD, drive: 1.2 })], heavy: [hammer(0.12), hammer(0.08, -1)], castGround: [smash({ R: [0, -0.5, 0.76], dR: [0, 0.8, 0.6], hop: 0.06 }), ...ground(up)], cast: [palms[0]!, palms[1]!, push] },
+  totem: { ...rod, attack1: [strike({ ...S0, ...totR }), strike({ ...B.cutRD, drive: 0.8, end: [[0.52, -0.6, 0.56], [0.84, -0.4, 0.4]] })], attack2: [strike({ ...S0, ...totL, more: PAST }), strike({ ...B.cutLD, drive: 0.7, load: [[0.44, 0.42, 0.5], [0.72, 0.68, -0.1]], more: PAST })], attack3: [strike({ ...B.chop, two: 0 }), strike({ ...B.cutRD, drive: 1.2 })], heavy: [hammer(0.12), hammer(0.08, -1)], castGround: [smash({ R: [0, -0.5, 0.76], dR: [0, 0.8, 0.6], hop: 0.06 }), ...ground(up)], cast: [palms[0]!, palms[1]!, push] },
   float: {
     attack1: [both({ ...claws, drive: 0, lead: 'none' }, { ...claws, twist: 0.2 }, 0.16), both({ ...rake, drive: 0, lead: 'none' }, rake, 0.1)], attack2: [mirrored(strike({ ...claws, drive: 0, lead: 'none' })), mirrored(strike({ ...rake, drive: 0, lead: 'none' }))], heavy: [both({ ...overhead, lead: 'none', heft: 1 }, overhead, 0.03)],
     cast: [push, palms[0]!, palms[1]!].map((m) => ({ ...m, k: m.k.map(({ fR: _r, fL: _l, ...k }) => k) })), summon: raise().map((m) => ({ ...m, k: m.k.map(({ fR: _r, fL: _l, ...k }) => k) })),

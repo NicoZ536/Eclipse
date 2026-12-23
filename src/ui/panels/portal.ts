@@ -33,7 +33,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
   const isOpen = (r: RegionId) => app.profile.story.unlockedRegions.includes(r), bossOf = (r: RegionId) => Regions.find(r)?.boss ?? null, beatenOn = (r: RegionId) => { const b = bossOf(r); return b ? app.profile.story.bosses[b] : undefined; };
   const beaten = () => GOALS.filter((r) => beatenOn(r));
   const march = () => setHtml(trail, trailSvg(sheet, { open: GOALS.filter(isOpen), beaten: beaten(), target: region, miles: milestones(app.profile) }));
-  const choose = (r: Goal) => { ui.click(); if (r !== region) { region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; aim(); march(); } view.pick(r); };
+  const choose = (r: Goal) => { ui.audio.ui(r === region ? 'click' : 'ui_travel'); if (r !== region) { region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; aim(); march(); } view.pick(r); };
 
   // ---- Karte
   const spot = (r: Goal): Child => {
@@ -80,7 +80,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
   const land = (r: Goal): Sheet => {
     const p = app.profile, own = app.character!.level, d = Regions.get(r), v = chapter(), about = [bossCard(r), h('p', d.desc), foes(r)];
     /** Solange nur Wanderer offen ist, gibt es im Kapitel nichts zu wählen */ const choice = !v || DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(p, r, g)) ? grades(r) : null;
-    if (v) return { key: 'quest-' + r, step: step(r), head: sheetHead(null, d.name, stageLine(v), stageDots(v)), brief: [leadCard(v), questList(v, own, wanted[r], (id) => { ui.click(); wanted[r] = id; aim(); view.pick(r); })], more: [choice, about], foot: foot() };
+    if (v) return { key: 'quest-' + r, step: step(r), head: sheetHead(null, d.name, stageLine(v), stageDots(v)), brief: [leadCard(v), questList(v, own, wanted[r], (id) => { ui.audio.ui('ui_map_slip'); wanted[r] = id; aim(); view.pick(r); })], more: [choice, about], foot: foot() };
     const level = d.level + DIFFICULTY[diff].level, j = judge(own, level), res = REGION_RESOURCE[r];
     return { key: 'land-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(res, 'Rohstoff', h('b', RESOURCE_NAME[res]), 'res-' + res)), choice], more: about, foot: foot() };
   };
