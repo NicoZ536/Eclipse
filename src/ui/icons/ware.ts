@@ -55,7 +55,7 @@ export function patches(b: ItemBase): Patch[] {
   // Paare und Schwert samt Schild werden eigens angeordnet: Im Bauplan liegen sie für das Zeichen zu eng beieinander
   if (look.side && look.item && PAIRS.has(b.weapon ?? '')) { add(traceSolids(look.side, -0.72, 2.1), 84, 48, 48); add(traceSolids(look.main, 0.72, 2.1), 84, 48, 48); }
   else if (look.side && b.weapon === 'sword_shield') { add(traceSolids(look.main, 0.79, 2.3), 88, 50, 46); add(traceSolids(look.side, 0, 1), 64, 38, 57); }
-  else add(trace(look, study?.tilt ?? lean, 1.4).list, 86, 48, 48);
+  else add(trace(look, study?.tilt ?? lean ?? (b.weapon === 'totem' ? 0.79 : undefined), 1.4).list, 86, 48, 48);
   flip = 1;
   if (sign && nth >= 0) { // Hände, Beine und Füße zeigen das Wappen ihrer Familie, sonst glichen sie einander zu sehr
     const x = sign[0] + (lean ? (turn === 2 ? -1 : 1) * (b.slot === 'gloves' ? -7 : 2) : 0); add([{ pts: disc(0.055, BADGE[nth % BADGE.length]!, 1, nth % 2 ? 0 : Math.PI / BADGE[nth % BADGE.length]!), m: nth % 2 ? 'trim' : 'dark', z: 1 }], sign[2] + 5, x, sign[1]); add(traceSolids([mark(FAMILIES[nth]!.mark, 0.05, [0, 0, 0], nth % 2 ? 'dark' : 'trim')], 0, 1), sign[2] - 1.5, x, sign[1]);
