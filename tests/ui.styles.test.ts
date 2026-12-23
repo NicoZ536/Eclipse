@@ -25,6 +25,10 @@ function sheets(dir: string): string[] { return readdirSync(dir, { withFileTypes
 
 describe('Stylesheets', () => {
   const files = sheets('src/ui').map((path) => ({ name: basename(path), css: readFileSync(path, 'utf8') }));
+  it('gezeichnete Maustasten bleiben klein, obwohl Symbole der Anzeige ihren Platz füllen', () => {
+    // `.hud svg` (100 %) schlägt eine einfache Klasse: Der Hinweis zum Blocken zeigte dadurch eine Maus von 300 × 386 Punkten
+    const css = files.find((f) => f.name === 'hud.css')!.css; expect(css).toMatch(/\.hud svg\{[^}]*width:100%/); expect(css).toMatch(/\.hud \.mouse-key\{[^}]*height:1\.35em;width:auto/);
+  });
   it('erkennt, was ungeschützt ist', () => {
     expect([...bareClasses('.a{x:1}.b .c,.phone .d:hover{y:2}@media(min-width:1px){.e::before{z:3}}.f.g{q:1}#ui.phone.land .h[hidden]{w:1}:where(.hv) .i{v:1}').keys()].sort()).toEqual(['a', 'd', 'e', 'h']);
   });

@@ -108,7 +108,7 @@ export class RiggedFigure implements Figure {
     if (a.anim.seq !== this.seq || name !== this.clipName) { this.seq = a.anim.seq; this.play(name, a); }
     // kurz vor dem Auslösen übernimmt wieder die Bewegung der Aktion selbst
     if (this.inserted && a.action && a.action.t > a.action.windup - 0.45) this.play(name, a, true);
-    const goal = this.clip && !this.inserted && this.resumed ? a.action?.t ?? a.anim.t : a.anim.t; this.animT += dt; const err = goal - this.animT; if (Math.abs(err) > 0.12) this.animT = goal; else this.animT += err * 0.25;
+    const goal = this.clip && !this.inserted && this.resumed ? a.action?.t ?? a.anim.t : a.anim.t; this.animT += dt; const err = goal - this.animT; if (Math.abs(err) > 0.12) this.animT = goal; else this.animT += err * (1 - 0.75 ** (dt * 60));
     const T = this.T; let c = this.clip; T.set(this.stance); this.time += 0; let active = 0;
     if (c) {
       let u: number; if (c.phased) { const x = a.action; if (x) { const w = x.windup, ac = x.active, t = a.anim.t >= w ? Math.max(this.animT, w) : this.animT; u = t < w ? t / w : t < w + ac ? 1 + (t - w) / ac : 2 + Math.min(1, (t - w - ac) / Math.max(0.01, x.recover)); active = t > w * 0.9 && t < w + ac ? 1 : 0; if (w > 0.05 && ac < 0.4 && u >= 1 && u < CONTACT) { u = CONTACT; this.blendT = this.blendD; } /* der Trefferstopp soll die getroffene Haltung einfrieren, nicht die ausgeholte */ } else { const d = a.anim.dur || 0.8; u = (this.animT / d) * 3; if (u > 3) c = null; } u = Math.min(3, u); }
