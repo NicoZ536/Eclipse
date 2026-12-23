@@ -1,3 +1,4 @@
+import './standIns';
 import type { Element, StatusId } from '../contracts/ids';
 import type { AbilityDef } from '../contracts/defs';
 import type { Actor, SimEvent } from '../contracts/sim';

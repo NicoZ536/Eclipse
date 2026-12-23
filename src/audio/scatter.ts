@@ -1,3 +1,4 @@
+import './standIns';
 import type { BossId, RegionId } from '../contracts/ids';
 import { Regions } from '../sim/registry';
 import { PRIO, type Desk, type Point, type Scene } from './desk';

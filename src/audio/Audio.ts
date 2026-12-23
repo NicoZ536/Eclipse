@@ -1,3 +1,4 @@
+import './standIns';
 import type { AudioApi, GameSession, ScreenId, UiSound } from '../contracts/app';
 import type { BossId, ClassId, RegionId } from '../contracts/ids';
 import type { SettingsSave } from '../contracts/meta';

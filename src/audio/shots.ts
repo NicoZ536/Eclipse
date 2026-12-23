@@ -7,8 +7,8 @@ import { LAUNCH } from './kits';
 /** Vorbei heißt: näher als so viele m */ const CLOSE = 1.6;
 const BY = [{ key: 'by', every: 1 / 3 }], MANY = 3, HEARD = 12;
 const HUM: Partial<Record<Element, number>> = { ice: 1.08, arcane: 1, shadow: 0.88, fire: 0.94, spirit: 1.14, poison: 0.9 };
-/** Geschosse mit eigenem Abschussklang */ const FIRED: Record<string, [name: string, every: number, db?: number, rate?: number]> = { arrow: ['pj_bow', 0.06], heavy_arrow: ['pj_bow', 0.06], oracle_tear: ['do_tear', 0.05], echo_tear: ['do_tear', 0.2, -5, 1.25], /* die erste Salve trägt der Schlag */ forge_spark: ['at_spark', 0.2, -2] };
-/** Einschlag gegnerischer Geschosse, wo sie vergehen: Klang, dB, Rate, Mindestabstand */ const LANDED: Record<string, [name: string, db: number, rate: number, every: number]> = { oracle_tear: ['imp_ice', -6, 1, 0.12], echo_tear: ['imp_ice', -9, 1.25, 0.12], forge_spark: ['imp_fire', -8, 1.3, 0.12], heart_orb: ['imp_arcane', -10, 1, 0.15] };
+/** Geschosse mit eigenem Abschussklang */ const FIRED: Record<string, [name: string, every: number, db?: number, rate?: number]> = { arrow: ['pj_bow', 0.06], ice_bolt: ['pj_bow', 0.06, 2, 0.85], heavy_arrow: ['pj_bow', 0.06], oracle_tear: ['do_tear', 0.05], echo_tear: ['do_tear', 0.2, -5, 1.25], /* die erste Salve trägt der Schlag */ forge_spark: ['at_spark', 0.2, -2] };
+/** Einschlag gegnerischer Geschosse, wo sie vergehen: Klang, dB, Rate, Mindestabstand */ const LANDED: Record<string, [name: string, db: number, rate: number, every: number]> = { oracle_tear: ['imp_ice', -6, 1, 0.12], ice_bolt: ['imp_ice', -8, 1.1, 0.12], ice_needle: ['imp_ice', -8, 1.25, 0.12], snowball: ['slam', -4, 1, 0.2], echo_tear: ['imp_ice', -9, 1.25, 0.12], forge_spark: ['imp_fire', -8, 1.3, 0.12], heart_orb: ['imp_arcane', -10, 1, 0.15] };
 interface Track { gap: number; done: boolean; seen: number; p: Projectile }
 
 /** Geschosse, am Zustand gelesen: Abschuss, Vorbeiflug und das Summen der langsamen. */

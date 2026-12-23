@@ -1,3 +1,4 @@
+import './standIns';
 import { Bank } from './bank';
 import { PRIO, type Cue, type Point } from './desk';
 import { MANIFEST } from './manifest';

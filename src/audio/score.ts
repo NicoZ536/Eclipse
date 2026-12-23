@@ -1,3 +1,4 @@
+import './standIns';
 import type { GameSession, ScreenId } from '../contracts/app';
 import type { BossId, RegionId } from '../contracts/ids';
 import type { RunState, SimEvent } from '../contracts/sim';

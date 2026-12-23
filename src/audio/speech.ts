@@ -1,3 +1,4 @@
+import './standIns';
 import { hashString } from '../core/rng';
 import { MANIFEST, VOICE_SEND } from './manifest';
 import { SoundCache } from './sounds';

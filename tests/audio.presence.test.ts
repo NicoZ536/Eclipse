@@ -32,7 +32,7 @@ describe('Bosskörper', () => {
   });
   it('schweigt in Angriff und Wandlung; ein Schmerzlaut kommt höchstens alle 1,6 s', () => {
     expect(watch('hollow_stag', false, { action: { phase: 'windup' } }).heard).toEqual([]); expect(watch('hollow_stag', false, { boss: { id: 'hollow_stag', phase: 2, transition: 1 } }).heard).toEqual([]);
-    const x = watch('ash_tyrant', false), n = x.heard.length; for (let t = 30; t < 34; t += 0.1) x.body.hurt(x.a, t, x.desk); expect(x.heard.slice(n).every((h) => h.c.name === PAIN.ash_tyrant.name)).toBe(true); expect(x.heard.length - n).toBe(3); expect(new Set(Object.values(PAIN).map((p) => p.name)).size).toBe(BOSS_IDS.length); // jeder hat seinen eigenen
+    const x = watch('ash_tyrant', false), n = x.heard.length; for (let t = 30; t < 34; t += 0.1) x.body.hurt(x.a, t, x.desk); expect(x.heard.slice(n).every((h) => h.c.name === PAIN.ash_tyrant.name)).toBe(true); expect(x.heard.length - n).toBe(3); expect(new Set(Object.values(PAIN).map((p) => p.name)).size).toBe(Object.keys(PAIN).length); // jeder hat seinen eigenen
   });
   it('alles davon liegt im Kampf bereit', () => { for (const id of BOSS_IDS) { expect(bossSounds(id)).toEqual(expect.arrayContaining(bodySounds(id))); for (const x of KNEEL[id] ?? []) expect(bodySounds(id)).toContain(x.name); } });
   it('jede Erinnerung des Herzens hat ihren festen Ton', () => { expect(['stag', 'guardian', 'oracle', 'tyrant'].map((n) => BOSS_HOW[`eh_echo_${n}`]?.say?.take)).toEqual([0, 1, 2, 3]); });

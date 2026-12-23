@@ -14,15 +14,15 @@ const table = (rows: Record<Sign, string>): Record<string, Sign | null> => Objec
 /** Fähigkeit -> Zeichen; null = eigene Dramaturgie oder harmlos */
 export const GEFAHR: Record<string, Sign | null> = {
   ...table({
-    dg_red: 'ck_judgement co_slam at_hammer at_hammer_chain at_leap fg_overhead fg_rings eh_echo_tyrant',
-    dg_blade: 'lost_claw lost_lunge ra_kick ck_cleave ck_bash co_sweep dr_slam dr_grab sh_slash sh_backstab sl_scratch sl_leap tb_bite ef_slash se_bite hs_gore hs_toss hs_kick fg_cleave fg_backswing at_sweep do_lash eh_lash',
-    dg_ground: 'co_quake tp_wave mw_mist as_pool ea_rifts dr_spew hs_hoof hs_roots fg_wave fg_pools do_geysers do_tide do_crosstide at_fissures at_ashrain at_hunt at_flood eh_thorns eh_rifts eh_fold eh_nova eh_echo_guardian eh_echo_oracle',
-    dg_shot: 'ra_shot ra_volley tb_spikes co_boulder at_sparks',
-    dg_magic: 'mw_bolt mw_hex tp_bolt ea_orb as_embers do_tears do_echo fg_crescent eh_spiral',
-    dg_charge: 'tb_charge ef_dash hs_bound hs_charge hs_mistrun hs_stampede fg_shadowrush eh_echo_stag',
-    dg_fuse: 'ef_detonate', dg_pull: 'se_drain se_burst do_undertow', dg_beam: 'ea_beam do_gaze eh_beams', dg_call: 'mw_call as_rally tp_mend tp_veil hs_call at_call',
+    dg_red: 'ck_judgement gl_slam sn_erupt hv_slam ed_staff co_slam at_hammer at_hammer_chain at_leap fg_overhead fg_rings eh_echo_tyrant',
+    dg_blade: 'rw_wedge rw_crush ih_bite ih_pounce sn_claw wa_butt wt_grab gl_sweep hv_sweep hv_push ed_swing lost_claw lost_lunge ra_kick ck_cleave ck_bash co_sweep dr_slam dr_grab sh_slash sh_backstab sl_scratch sl_leap tb_bite ef_slash se_bite hs_gore hs_toss hs_kick fg_cleave fg_backswing at_sweep do_lash eh_lash',
+    dg_ground: 'wa_icicles we_threads hv_load hv_avalanche ed_icicles ed_sledge ed_storm co_quake tp_wave mw_mist as_pool ea_rifts dr_spew hs_hoof hs_roots fg_wave fg_pools do_geysers do_tide do_crosstide at_fissures at_ashrain at_hunt at_flood eh_thorns eh_rifts eh_fold eh_nova eh_echo_guardian eh_echo_oracle',
+    dg_shot: 'wa_bolt wa_volley gl_roll ed_embers ra_shot ra_volley tb_spikes co_boulder at_sparks',
+    dg_magic: 'we_needle mw_bolt mw_hex tp_bolt ea_orb as_embers do_tears do_echo fg_crescent eh_spiral',
+    dg_charge: 'hv_plow tb_charge ef_dash hs_bound hs_charge hs_mistrun hs_stampede fg_shadowrush eh_echo_stag',
+    dg_fuse: 'ef_detonate', dg_pull: 'wt_sap wt_flare se_drain se_burst do_undertow', dg_beam: 'ea_beam do_gaze eh_beams', dg_call: 'ih_howl we_shell we_snuff ed_gather ed_hounds mw_call as_rally tp_mend tp_veil hs_call at_call',
   }),
-  ea_blink: null, sh_shadowstep: null, hs_vanish: null, fg_fade: null, fg_judgement: null, do_fade: null, do_mirrors: null, do_drown: null, at_forge: null, eh_dusk: null, eh_sealed: null,
+  ea_blink: null, sh_shadowstep: null, hs_vanish: null, fg_fade: null, fg_judgement: null, do_fade: null, do_mirrors: null, do_drown: null, at_forge: null, ed_lullaby: null, sn_dive: null, eh_dusk: null, eh_sealed: null,
 };
 /** Zeichen einer Fähigkeit; Unbekanntes warnt nach Blockbarkeit */
 export const signOf = (d: Pick<AbilityDef, 'id' | 'unblockable'>): Sign | null => (d.id in GEFAHR ? GEFAHR[d.id]! : d.unblockable ? 'dg_red' : 'dg_blade');
@@ -35,10 +35,12 @@ export const goOf = (d: AbilityDef): 'dg_red_go' | 'dg_blade_go' | null => {
 
 /** Wesen hinter dem Angriff: leise unter dem Zeichen */
 export const BEING: Record<string, string> = {
-  lost: 'lost', ruin_archer: 'lost', drowned: 'drowned', cursed_knight: 'knight', mist_witch: 'caster', tide_priest: 'caster', ash_shaman: 'caster', eclipse_acolyte: 'caster', colossus: 'giant', thorn_beast: 'beast', ember_fiend: 'ember', shadow_hunter: 'shade', soul_eater: 'shade', shadeling: 'shade',
+  rime_walker: 'lost', crown_archer: 'knight', frost_weaver: 'caster', warmth_thief: 'shade', glacier: 'giant', ice_hound: 'beast', snow_lurker: 'beast', lost: 'lost', ruin_archer: 'lost', drowned: 'drowned', cursed_knight: 'knight', mist_witch: 'caster', tide_priest: 'caster', ash_shaman: 'caster', eclipse_acolyte: 'caster', colossus: 'giant', thorn_beast: 'beast', ember_fiend: 'ember', shadow_hunter: 'shade', soul_eater: 'shade', shadeling: 'shade',
 };
 /** Boss: Ansage beim Ausholen, Schlag beim Wirken. Leer = das übernimmt eine Zone, ein fx oder bossClock.ts. */
 export const BOSS_CUES: Record<string, [say: string, hit: string]> = {
+  hv_sweep: ['fg_draw', 'swing_big'], hv_push: ['fg_draw', 'swing_big'], hv_plow: ['fg_draw', 'ab_hs_charge'], hv_slam: ['fg_draw', 'slam'], hv_load: ['fg_draw', 'swing_big'], hv_avalanche: ['fg_draw', 'slam'],
+  ed_swing: ['do_breath', 'swing_big'], ed_staff: ['do_breath', 'slam'], ed_icicles: ['do_breath', ''], ed_embers: ['do_breath', 'at_spark'], ed_gather: ['do_breath', 'do_mirror_on'], ed_storm: ['do_breath', 'flood_burst'], ed_sledge: ['do_breath', ''], ed_hounds: ['do_breath', 'hs_call2'], ed_lullaby: ['do_drown_up', ''],
   hs_gore: ['hs_gore_w', 'hs_antler'], hs_toss: ['hs_gore_w', 'hs_antler'], hs_kick: ['hs_hoof_w', 'hs_antler'], hs_hoof: ['hs_hoof_w', 'slam'], hs_bound: ['hs_hoof_w', 'hs_leap'], hs_charge: ['hs_gore_w', 'ab_hs_charge'], hs_mistrun: ['hs_gore_w', 'ab_hs_charge'], hs_stampede: ['hs_gore_w', 'ab_hs_charge'], hs_roots: ['hs_hoof_w', 'hs_root_plant'], hs_call: ['', 'hs_call2'], hs_vanish: ['hs_vanish_w', 'hs_vanish2'],
   fg_cleave: ['fg_draw', 'fg_cut'], fg_backswing: ['fg_draw', 'fg_cut'], fg_overhead: ['fg_draw', 'fg_ring'], fg_wave: ['fg_draw', 'ab_fg_wave'], fg_shadowrush: ['fg_draw', 'fg_rush'], fg_pools: ['fg_draw', ''], fg_rings: ['fg_draw', 'fg_ring'], fg_crescent: ['fg_draw', 'fg_cut'], fg_fade: ['fg_fade_out', ''], fg_judgement: ['fg_ring', ''],
   do_tears: ['do_breath', ''], do_lash: ['do_breath', 'do_whip'], do_geysers: ['do_breath', ''], do_tide: ['do_breath', ''], do_crosstide: ['do_breath', ''], do_undertow: ['do_breath', 'flood_burst'], do_gaze: ['do_breath', ''], do_fade: ['do_fade_out', ''], do_mirrors: ['do_breath', 'do_mirror_on'], do_drown: ['do_drown_up', ''],

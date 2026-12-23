@@ -1,0 +1,13 @@
+/**
+ * Stellvertreter: Solange die Frostkrone keine eigenen Aufnahmen hat, klingt sie mit vorhandenen Dateien (Klangliste in docs/INHALTE.md).
+ * Eigene Aufnahmen im Verzeichnis gehen immer vor. Muss vor allem geladen werden, was aus dem Verzeichnis Tabellen ableitet.
+ */
+import { MANIFEST, PIECES, SOUNDS } from './manifest';
+
+const BOSS: Record<string, string> = { frost_nurse: 'drowned_oracle', snow_warden: 'fallen_guardian' }, REGION: Record<string, string> = { frostcrown: 'valtheris' };
+const sound = (name: string, from: string, pack: string) => { const f = MANIFEST.sfx[from], s = SOUNDS[from]; if (!f || MANIFEST.sfx[name]) return; MANIFEST.sfx[name] = f; if (s) SOUNDS[name] = { ...s, pack }; };
+for (const [id, as] of Object.entries(BOSS)) {
+  for (const n of Object.keys(MANIFEST.sfx)) if (n.startsWith(`boss_${as}_`) || (n.startsWith('ak_boss_') && n.includes(as))) sound(n.replace(as, id), n, `boss:${id}`);
+  MANIFEST.music[`boss_${id}`] ??= MANIFEST.music[`boss_${as}`]!; PIECES[`boss_${id}`] ??= PIECES[`boss_${as}`]!;
+}
+for (const [id, as] of Object.entries(REGION)) { MANIFEST.music[id] ??= MANIFEST.music[as]!; PIECES[id] ??= PIECES[as]!; MANIFEST.ambience[id] ??= MANIFEST.ambience[as]!; sound(`bed_${id}`, `bed_${as}`, `region:${id}`); }
