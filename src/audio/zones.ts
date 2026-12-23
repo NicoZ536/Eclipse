@@ -20,7 +20,7 @@ export const ZONE_SOUND: Record<string, Impact> = {
   smoke: Z('sp_smoke_burst', 0.1), arrow_rain: Z('arrow_rain', 0.3), poison_pool: Z('pool_poison', 0.25), snare: Z('co_trap_snap', 0.2),
 };
 /** Klingt, sobald die Fläche daliegt */ export const LAID: Record<string, Impact> = { tide_gap: Z('do_gap', 0.6, { prio: PRIO.key }), snare: Z('co_trap_set', 0.3), stone_calm: Z('sh_gain', 1, { db: -3, rate: 0.8 }), /* der Schatten bleibt zurück */ shadow_echo: Z('imp_dark', 0.3, { db: 1, rate: 0.7 }) };
-/** Flächen, die dem Helden den Weg weisen: Sie weichen nicht mit dem Übrigen, wenn Gefahr droht */ const GUIDE = new Set(['tide_gap']); /** Dauer schon in der Vorwarnzeit */ const RISING = new Set(['drowning_flood']);
+/** Flächen, die dem Helden den Weg weisen: Sie weichen nicht mit dem Übrigen, wenn Gefahr droht */ const GUIDE = new Set(['tide_gap']); /** Strahlen reißen bei ihrem Ursprung ab, nicht am fernen Ende */ const BEAM = new Set(['gaze_beam', 'void_beam']); /** Dauer schon in der Vorwarnzeit */ const RISING = new Set(['drowning_flood']);
 /** Schleife je Zone, solange sie wirkt. Wände in Bewegung (`WALL_LOOP`) klingen schon kurz vorher. */
 export const ZONE_LOOP: Record<string, string> = {
   fire_pool: 'zl_fire', ember_pool: 'zl_fire', burning_ground: 'zl_fire', flame_circle: 'zl_fire', fire_trail: 'zl_fire', lava_fissure: 'zl_fire', hunting_fissure: 'zl_fire', echo_embers: 'zl_fire', wrath_aura: 'zl_fire',
@@ -66,14 +66,14 @@ export class ZoneWatch {
   update(s: Scene, desk: Desk) {
     const { zones, time } = s.g.state, { lying } = this, dt = Math.max(0, time - this.time), { alive } = this; alive.clear(); this.time = time;
     for (const z of zones ?? []) {
-      const sound = !!ZONE_SOUND[z.look], parts = !!PARTING[z.look], laid = LAID[z.look]; if (!sound && !parts && !laid) continue; alive.add(z.id); if (laid && !this.lying.has(z.id)) { this.lying.add(z.id); if (z.t < 0.3) this.hit(z, z, s, desk, laid); } if (parts) this.leaving.set(z.id, z.t >= z.arm ? z : null); if (!sound) continue; const left = z.arm - z.t; if (left > 0 && RISE[z.look] && z.team === 'foes' && !this.rising.has(z.id)) this.fresh.push(z);
+      const sound = !!ZONE_SOUND[z.look], parts = !!PARTING[z.look], laid = LAID[z.look]; if (!sound && !parts && !laid) continue; alive.add(z.id); if (laid && !this.lying.has(z.id)) { this.lying.add(z.id); if (z.t < 0.3) { /* eine lange Gasse meldet sich dort, wo sie mir am nächsten ist */ if (s.me && z.shape.k === 'rect') nearestTo(z, s.me, this.spot); this.hit(z, s.me && z.shape.k === 'rect' ? this.spot : z, s, desk, laid); } } if (parts) this.leaving.set(z.id, z.t >= z.arm ? z : null); if (!sound) continue; const left = z.arm - z.t; if (left > 0 && RISE[z.look] && z.team === 'foes' && !this.rising.has(z.id)) this.fresh.push(z);
       if (left > 0) { const w = this.waiting.get(z.id); if (w) { w.x = z.x; w.z = z.z; w.left = left; } else this.waiting.set(z.id, { zone: z, x: z.x, z: z.z, left }); this.known.add(z.id); }
       else if (this.waiting.delete(z.id) || (z.arm <= 0 && z.t < 0.2 && !this.known.has(z.id))) { this.known.add(z.id); this.hit(z, z, s, desk); }
     }
     if (this.fresh.length) { this.rise(s, desk); this.fresh.length = 0; } if (this.rising.size) for (const [id, until] of this.rising) if (!alive.has(id)) { this.rising.delete(id); if (until - time > 0.06) desk.stop(`rise:${id}`, 0.06); }
     // Kurzlebiges verschwindet im selben Schritt, in dem es zuschlägt; dann entscheidet die Restzeit. Sonst wurde es abgebrochen.
     if (this.waiting.size) for (const [id, w] of this.waiting) if (!alive.has(id)) { this.waiting.delete(id); if (w.left <= dt + 0.04) this.hit(w.zone, w, s, desk); }
-    if (this.leaving.size) for (const [id, z] of this.leaving) if (!alive.has(id)) { this.leaving.delete(id); if (z && !gone(this.owner(z, s))) this.hit(z, z.shape.k === 'rect' ? { x: z.x + Math.sin(z.rot) * z.shape.l, z: z.z + Math.cos(z.rot) * z.shape.l } : z, s, desk, PARTING[z.look]); }
+    if (this.leaving.size) for (const [id, z] of this.leaving) if (!alive.has(id)) { this.leaving.delete(id); if (z && !gone(this.owner(z, s))) this.hit(z, z.shape.k === 'rect' && !BEAM.has(z.look) ? { x: z.x + Math.sin(z.rot) * z.shape.l, z: z.z + Math.cos(z.rot) * z.shape.l } : z, s, desk, PARTING[z.look]); }
     if (this.known.size > 300) for (const id of this.known) if (!alive.has(id)) this.known.delete(id); if (lying.size > 60) for (const id of lying) if (!alive.has(id)) lying.delete(id);
     this.sustain(s, desk);
   }

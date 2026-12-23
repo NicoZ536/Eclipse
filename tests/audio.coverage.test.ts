@@ -34,7 +34,11 @@ describe('Flächen und Schilde', () => {
   const hero: any = { id: 1, kind: 'player', team: 'heroes', defId: 'guardian', x: 0, y: 0, z: 0, vx: 0, vz: 0, radius: 0.5, hp: 100, shield: 0, stamina: 100, ult: 0, statuses: [], cooldowns: {}, elite: [], action: null, boss: null, look: { armorTier: 1 }, stats: { maxHp: 100, maxStamina: 100 } }, foe = (o: object = {}): any => ({ ...hero, id: 9, kind: 'enemy', team: 'foes', defId: 'tide_priest', x: 3, ...o });
   it('die Lücke in der Flut meldet sich einmal und ruft, solange sie offen ist; sie weicht nicht mit den Partnern', () => {
     const x = new Bench(structuredClone(hero)), z: any = { id: 3, look: 'tide_gap', x: 0, z: -8, rot: 0, t: 0, arm: 0, life: 3, team: 'heroes', ownerId: 9, shape: { k: 'rect', l: 20, w: 4 }, tags: [] }; x.state.zones = [z]; for (let i = 0; i < 60; i++) { z.t += 1 / 60; x.frame(); }
-    expect(x.cues.filter((c) => c.name === LAID.tide_gap!.name)).toMatchObject([{ bus: 'own' }]); expect([...x.loops]).toContain('do_gap_loop'); x.clear(); x.state.zones = []; x.frame(5); expect([...x.loops]).not.toContain('do_gap_loop');
+    expect(x.cues.filter((c) => c.name === LAID.tide_gap!.name)).toMatchObject([{ bus: 'own', at: { x: 0, z: 0 } }]); /* nicht am fernen Anfang der Gasse */ expect([...x.loops]).toContain('do_gap_loop'); x.clear(); x.state.zones = []; x.frame(5); expect([...x.loops]).not.toContain('do_gap_loop');
+  });
+  it('ein Strahl reißt bei seinem Ursprung ab, nicht am fernen Ende', () => {
+    const b = foe({ defId: 'drowned_oracle', boss: { id: 'drowned_oracle', phase: 1, transition: 0 } }), x = new Bench(structuredClone(hero), [b]), z: any = { id: 3, look: 'gaze_beam', x: 3, z: 0, rot: 0, t: 1, arm: 0.5, life: 3, team: 'foes', ownerId: 9, shape: { k: 'rect', l: 18, w: 1.5 }, tags: [] };
+    x.state.zones = [z]; x.frame(3); x.state.zones = []; x.clear(); x.frame(3); expect(x.cues.filter((c) => c.name === 'beam_out')).toMatchObject([{ at: { x: 3, z: 0 } }]);
   });
   it('ein Schild entsteht hörbar, aber nicht schon beim ersten Anblick', () => {
     const f = foe({ shield: 20 }), x = new Bench(structuredClone(hero), [f]); expect(x.heard).not.toContain('foe_shield_on'); f.shield = 0; x.frame(); f.shield = 30; x.clear(); x.frame(); expect(x.cues.filter((c) => c.name === 'foe_shield_on')).toMatchObject([{ bus: 'foe', at: { x: 3, z: 0 } }]); x.clear(); f.shield = 25; x.frame(30); expect(x.heard).not.toContain('foe_shield_on');
