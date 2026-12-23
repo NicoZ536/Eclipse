@@ -2,37 +2,37 @@
  {
   "who": "Veyra",
   "where": "talk_veyra_frost/a",
-  "text": "Ihr wart oben auf dem Pass? Dann zieht erst mal die nassen Stiefel aus, ich habe Suppe auf dem Feuer. Und die Amme, habt ihr sie gefunden?"
+  "text": "Ihr wart oben auf dem Pass? Setzt euch ans Feuer, ich habe Suppe für euch. Habt ihr Edda getroffen, die Amme von Linn?"
  },
  {
   "who": "Veyra",
   "where": "talk_veyra_frost/knew",
-  "text": "Als ich klein war, hieß es, auf dem Pass singt nachts eine Frau. Die Erwachsenen haben gesagt, das ist nur der Wind, und dann haben sie schnell die Läden zugemacht."
+  "text": "Nur aus Erzählungen. Sie ist damals Holz holen gegangen, und als sie zurückkam, war Linn erfroren. Das hat sie sich nie verziehen."
  },
  {
   "who": "Veyra",
   "where": "talk_veyra_frost/wait",
-  "text": "Das kann ich gut verstehen. Man stellt jeden Abend einen Teller hin, weil man denkt, wenn man ihn wegräumt, kommt bestimmt keiner mehr."
+  "text": "Hundert Jahre lang hat sie sich um ein Kind gekümmert, das nicht mehr da ist. Jetzt darf sie aufhören. Das habt ihr gut gemacht."
  },
  {
   "who": "Veyra",
   "where": "talk_veyra_frost/blankets",
-  "text": "„Die liegen da, weil es nachts zieht.“ Veyra faltet eine der Decken neu, obwohl sie schon ordentlich gefaltet war. „So, und jetzt esst, sonst wird die Suppe kalt.“"
+  "text": "Wenn die Sonne wieder jeden Tag aufgeht, taut auch der Pass. Darauf freue ich mich. Und jetzt esst, sonst wird die Suppe kalt."
  },
  {
   "who": "Veyra",
   "where": "veyra/idle",
-  "text": "Bei klarer Luft sieht man oben am Pass eine Burg. Da schneit es noch immer, schon mein ganzes Leben lang."
+  "text": "Oben am Pass steht die Winterburg von Karhaz. Dort ist seine Tochter Linn erfroren, und seitdem schneit es da oben ohne Pause."
  },
  {
   "who": "Veyra",
   "where": "veyra/idle",
-  "text": "In der Burg am Pass ist nachts jetzt ein Fenster hell. Ich schaue jeden Abend nach, ob es noch brennt."
+  "text": "Edda sammelt kein Feuer mehr. Seitdem brennen oben in der Burg wieder Lichter, ich sehe sie von hier aus."
  },
  {
   "who": "Brannoc",
   "where": "talk_brannoc_frost/a",
-  "text": "„Diese Laterne kenne ich. Die hat mein Meister für das Kinderzimmer gemacht.“ Brannoc dreht sie um und zeigt auf eine Kerbe am Boden. „Da bin ich mit der Feile abgerutscht. Ich war noch Lehrling.“"
+  "text": "„Diese Laterne hat meine Familie gebaut. Hier unten ist unser Zeichen.“ Brannoc dreht sie um. „Sie war für Linn, die Tochter von Karhaz, weil sie Angst im Dunkeln hatte.“"
  },
  {
   "who": "Brannoc",
@@ -42,7 +42,7 @@
  {
   "who": "Brannoc",
   "where": "talk_brannoc_frost/linn",
-  "text": "Ich habe sie einmal gesehen, beim Abliefern. Sie wollte wissen, ob das Licht auch brennt, wenn sie schläft. Ich habe gesagt, dafür ist es da."
+  "text": "Ja. Erst haben wir ihm diese Laterne gemacht, und nach Linns Tod die Kette für die Sonne. Auf die Laterne bin ich stolz."
  },
  {
   "who": "Brannoc",
@@ -57,12 +57,12 @@
  {
   "who": "Ysolde",
   "where": "talk_ysolde_frost/coach",
-  "text": "Er ist ins Tal gelaufen, um Hilfe zu holen, und hat auf dem Rückweg den Pass freigeräumt. Das ist belegt. Es ist nicht belegt, dass er je damit aufgehört hat."
+  "text": "Er ist ins Tal gelaufen, um Hilfe zu holen, und hat auf dem Rückweg den Pass freigeräumt. Der Schlitten ist nie gekommen, aber niemand hat es ihm gesagt."
  },
  {
   "who": "Ysolde",
   "where": "talk_ysolde_frost/linn",
-  "text": "Ein einziger Satz: „Linn hat heute allein die Stiefel angezogen, rechts und links vertauscht.“ So etwas trägt man nicht in ein Burgbuch ein. Ich habe es trotzdem nicht gestrichen."
+  "text": "Linn ist in jener Nacht im Schlitten erfroren, während Edda Holz suchte. Kurz danach hat ihr Vater Karhaz die Kette für die Sonne bestellt. Der Auftrag liegt in demselben Buch."
  },
  {
   "who": "Ysolde",
@@ -72,7 +72,7 @@
  {
   "who": "Ysolde",
   "where": "ysolde/idle",
-  "text": "Karhaz besaß eine Winterburg am Pass, die Frostkrone. Von dort ist seine Tochter nicht zurückgekehrt. Mehr steht in diesem Band nicht."
+  "text": "Karhaz besaß eine Winterburg am Pass, die Frostkrone. Auf dem Weg dorthin ist seine Tochter Linn erfroren. Edda, ihre Amme, wird seitdem auf dem Pass gesehen."
  },
  {
   "who": "Maera",
@@ -82,7 +82,7 @@
  {
   "who": "Maera",
   "where": "talk_maera_frost/sum",
-  "text": "Das Kind ist gestorben, als die Sonne noch offen war. Damals sind alle einfach hindurchgegangen. Linn ist also längst dort, wo es warm ist, und nur die Amme sitzt noch hier und wartet auf sie."
+  "text": "Linn ist gestorben, bevor Karhaz die Sonne angekettet hat. Damals sind die Toten noch nicht wieder aufgestanden. Linn hat also längst ihre Ruhe, und nur Edda hat das nicht gewusst."
  },
  {
   "who": "Maera",
@@ -137,37 +137,37 @@
  {
   "who": "Erzählstimme",
   "where": "vision_frost/a",
-  "text": "Im Feuer liegt Schnee. Auf dem Pass steht ein Schlitten schief, und unter drei Decken schaut ein Kind hervor. „Ich bin gleich wieder da“, sagt eine Frau und nimmt die Axt."
+  "text": "Im Feuer liegt Schnee. Auf dem Pass steht ein Schlitten schief, und unter drei Decken schaut ein Kind hervor. „Ich bin gleich wieder da, Linn“, sagt Edda, die Amme, und nimmt die Axt."
  },
  {
   "who": "Erzählstimme",
   "where": "vision_frost/wood",
-  "text": "Sie hat den Arm voll Holz, als der Wind sich dreht. Ihre Spur ist zugeschneit. Sie ruft, und weit unten antwortet ein Mann, der in die falsche Richtung läuft."
+  "text": "Edda hat den Arm voll Holz, aber der Sturm hat ihre Spur zugeschneit. Sie findet den Weg nicht mehr. Halvar, der Kutscher, ist ins Tal gelaufen, um Hilfe zu holen."
  },
  {
   "who": "Erzählstimme",
   "where": "vision_frost/child",
-  "text": "Das Kind zählt die Laternen am Weg und kommt bis vier. Die fünfte ist aus, also fängt es noch einmal von vorn an."
+  "text": "Linn hält ihre Laterne fest und passt auf, dass sie nicht ausgeht. Sie wartet auf Edda und wird immer müder."
  },
  {
   "who": "Erzählstimme",
   "where": "vision_frost/end",
-  "text": "Dann liegt wieder nur Holz in der Glut. Es knackt, und ihr rückt ein Stück näher heran."
+  "text": "Als Edda den Schlitten wiederfindet, ist Linn erfroren. Ihr Vater Karhaz lässt danach die Kette für die Sonne schmieden, damit nie wieder ein Kind friert."
  },
  {
   "who": "Erzählstimme",
   "where": "arrival/frostcrown",
-  "text": "Hier oben ist der Winter nie zu Ende gegangen. Ohne Feuer hält das keiner lange aus."
+  "text": "Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Ohne Feuer hält das hier keiner lange aus."
  },
  {
   "who": "Erzählstimme",
   "where": "arrival/frostcrown",
-  "text": "In einem Fenster der Burg brennt noch Licht. Jemand hat es für den Schlitten angelassen."
+  "text": "Es hat über Nacht geschneit. Halvar räumt bestimmt schon wieder den Pass."
  },
  {
   "who": "Erzählstimme",
   "where": "arrival/frostcrown",
-  "text": "Auf der Südseite tropft ein Eiszapfen. Sonst ist es kalt wie immer."
+  "text": "An der Burgmauer tropfen die Eiszapfen. Tagsüber scheint hier jetzt manchmal die Sonne."
  },
  {
   "who": "Erzählstimme",
@@ -187,12 +187,12 @@
  {
   "who": "Erzählstimme",
   "where": "lore",
-  "text": "Pass geräumt.\nPass geräumt.\nPass geräumt, danach Schneefall.\nPass geräumt. Zwei Leute gesehen, die keine Fußspuren machen. Habe ihnen gesagt, sie sollen trotzdem außen herumgehen.\nPass geräumt."
+  "text": "Pass geräumt.\nPass geräumt.\nPass geräumt, danach Schneefall.\nPass geräumt. Edda hat gerufen, sie braucht mich nicht mehr. Ich habe gesagt, der Schlitten braucht mich noch.\nPass geräumt."
  },
  {
   "who": "Erzählstimme",
   "where": "lore",
-  "text": "An die Burg Frostkrone: Ihr habt in einer Woche vierzig Wagen Brennholz bestellt. Ich liefere gern. Aber über euren Dächern steht kein Rauch, und ich wüsste doch gern, wohin das ganze Feuer verschwindet."
+  "text": "An die Burg Frostkrone: Ihr habt in einer Woche vierzig Wagen Brennholz bestellt. Ich liefere gern. Aber meine Fahrer sagen, eure Amme trägt jedes Feuer in den Hof zu dem leeren Schlitten. Bitte kümmert sich jemand um die Frau."
  },
  {
   "who": "Erzählstimme",
@@ -202,7 +202,7 @@
  {
   "who": "Erzählstimme",
   "where": "lore",
-  "text": "Eins brennt hell und zwei brennt klein,\ndrei scheint mir ins Bett hinein,\nvier steht draußen vor der Tür,\nfünf ist aus. Wer kann dafür?"
+  "text": "Am Weg stehen fünf Laternen. Wenn ich die fünfte sehe, sind wir da. Papa wartet dann schon oben am Tor.\n\nLinn"
  },
  {
   "who": "Erzählstimme",
@@ -212,22 +212,22 @@
  {
   "who": "frost_nurse",
   "where": "boss/frost_nurse/first/intro",
-  "text": "Leise, das Kind schläft. Und macht die Tür zu, ihr lasst ja die ganze Wärme hinaus."
+  "text": "Ich bin Edda, die Amme von Linn. Das Kind friert, also brauche ich jedes Feuer. Eures auch!"
  },
  {
   "who": "frost_nurse",
   "where": "boss/frost_nurse/first/phase2",
-  "text": "Ihr habt Feuer gemacht! Gebt es her, meine Kleine hat eiskalte Hände!"
+  "text": "Gebt mir das Feuer! Linn hat eiskalte Hände, und ihr steht hier und wärmt euch!"
  },
  {
   "who": "frost_nurse",
   "where": "boss/frost_nurse/first/phase3",
-  "text": "Ich war nur Holz holen! Ich war doch nur ganz kurz weg!"
+  "text": "Ich war nur kurz Holz holen! Als ich zurückkam, war sie schon erfroren!"
  },
  {
   "who": "frost_nurse",
   "where": "boss/frost_nurse/first/death",
-  "text": "Der Schlitten ist leer. … Das weiß ich schon lange. Lasst ihr bitte ein Licht an?"
+  "text": "Linn ist tot. … Das weiß ich schon lange. Nehmt ihre Laterne mit, sie soll nicht hier im Dunkeln stehen."
  },
  {
   "who": "frost_nurse",
@@ -237,7 +237,7 @@
  {
   "who": "frost_nurse",
   "where": "boss/frost_nurse/again/intro",
-  "text": "Habt ihr Linn gesehen? Sie wollte nur kurz hinaus in den Schnee."
+  "text": "Heute Nacht ist es wieder so kalt. Da brauche ich eben doch noch ein Feuer für Linn."
  },
  {
   "who": "frost_nurse",
@@ -257,7 +257,7 @@
  {
   "who": "frost_nurse",
   "where": "boss/frost_nurse/again/death",
-  "text": "Ich setze mich nur kurz hin. Weckt mich, wenn der Schlitten kommt."
+  "text": "Ihr habt ja recht. Linn friert nicht mehr, und ich darf mich ausruhen."
  },
  {
   "who": "frost_nurse",
@@ -267,7 +267,7 @@
  {
   "who": "snow_warden",
   "where": "boss/snow_warden/first/intro",
-  "text": "Halt! Hier kommt gleich ein Schlitten durch, und ich bin noch nicht fertig!"
+  "text": "Halt! Ich bin Halvar, ich räume den Pass. Gleich kommt der Schlitten mit Linn, also geht mir aus dem Weg!"
  },
  {
   "who": "snow_warden",
@@ -277,7 +277,7 @@
  {
   "who": "snow_warden",
   "where": "boss/snow_warden/first/death",
-  "text": "Der Pass ist frei. Sagt in der Burg Bescheid, dass sie losfahren können."
+  "text": "Der Schlitten kommt gar nicht mehr, oder? … Dann darf ich ja endlich aufhören."
  },
  {
   "who": "snow_warden",
@@ -302,7 +302,7 @@
  {
   "who": "frost_nurse",
   "where": "sim/ai/bosses/frost_nurse.ts",
-  "text": "Schlaf jetzt. Ich mache das Licht aus, dann friert keiner mehr."
+  "text": "Schlaf ein, Linn. Ich hole nur noch die letzten Feuer herein."
  },
  {
   "who": "frost_nurse",

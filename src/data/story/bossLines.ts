@@ -76,23 +76,23 @@ export const BOSS_LINES: Record<BossId, { first: Moments; again: Moments; group?
   },
   frost_nurse: {
     first: {
-      intro: ['Leise, das Kind schläft. Und macht die Tür zu, ihr lasst ja die ganze Wärme hinaus.'],
-      phase2: ['Ihr habt Feuer gemacht! Gebt es her, meine Kleine hat eiskalte Hände!'],
-      phase3: ['Ich war nur Holz holen! Ich war doch nur ganz kurz weg!'],
-      death: ['Der Schlitten ist leer. … Das weiß ich schon lange. Lasst ihr bitte ein Licht an?'],
+      intro: ['Ich bin Edda, die Amme von Linn. Das Kind friert, also brauche ich jedes Feuer. Eures auch!'],
+      phase2: ['Gebt mir das Feuer! Linn hat eiskalte Hände, und ihr steht hier und wärmt euch!'],
+      phase3: ['Ich war nur kurz Holz holen! Als ich zurückkam, war sie schon erfroren!'],
+      death: ['Linn ist tot. … Das weiß ich schon lange. Nehmt ihre Laterne mit, sie soll nicht hier im Dunkeln stehen.'],
     },
     again: {
-      intro: ['Da seid ihr ja wieder. Kommt herein, aber zieht die nassen Stiefel aus.', 'Habt ihr Linn gesehen? Sie wollte nur kurz hinaus in den Schnee.'],
+      intro: ['Da seid ihr ja wieder. Kommt herein, aber zieht die nassen Stiefel aus.', 'Heute Nacht ist es wieder so kalt. Da brauche ich eben doch noch ein Feuer für Linn.'],
       phase2: ['Das Feuer bleibt hier! Ich habe lange genug daran gesammelt!', 'Wer hat euch erlaubt, mit dem Feuer zu spielen?'],
       phase3: ['Noch einmal lasse ich sie nicht allein! Diesmal bleibe ich bei ihr!'],
-      death: ['Ich setze mich nur kurz hin. Weckt mich, wenn der Schlitten kommt.', 'Es ist gar nicht mehr so kalt, oder? Dann kann ich ja aufhören.'],
+      death: ['Ihr habt ja recht. Linn friert nicht mehr, und ich darf mich ausruhen.', 'Es ist gar nicht mehr so kalt, oder? Dann kann ich ja aufhören.'],
     },
   },
   snow_warden: {
     first: {
-      intro: ['Halt! Hier kommt gleich ein Schlitten durch, und ich bin noch nicht fertig!'],
+      intro: ['Halt! Ich bin Halvar, ich räume den Pass. Gleich kommt der Schlitten mit Linn, also geht mir aus dem Weg!'],
       phase2: ['Jetzt habt ihr mir alles wieder zugetrampelt!'], phase3: [],
-      death: ['Der Pass ist frei. Sagt in der Burg Bescheid, dass sie losfahren können.'],
+      death: ['Der Schlitten kommt gar nicht mehr, oder? … Dann darf ich ja endlich aufhören.'],
     },
     again: {
       intro: ['Ihr schon wieder. Und über Nacht hat es wieder geschneit.', 'Geht außen herum! In der Mitte habe ich gerade geräumt.'],

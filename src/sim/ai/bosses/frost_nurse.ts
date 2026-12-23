@@ -40,7 +40,7 @@ function storm(b: Boss) {
 // ---------------------------------------------------------------- Wiegenlied
 function startSong(b: Boss) {
   const { w, a, m } = b; m.storm = null; clearOrder(w); sweep(w, a, 'arena'); toCenter(b, 'snow_step'); for (const i of burning(w, a)) setBowl(w, i, false);
-  force(b, 'ed_lullaby', a); w.status(a, 'invulnerable', 18); m.song = { need: needed(w), best: 0 }; m.ev_note = b.now + 2.2; bark(w, a, 'Schlaf jetzt. Ich mache das Licht aus, dann friert keiner mehr.', 0, 'frost_nurse');
+  force(b, 'ed_lullaby', a); w.status(a, 'invulnerable', 18); m.song = { need: needed(w), best: 0 }; m.ev_note = b.now + 2.2; bark(w, a, 'Schlaf ein, Linn. Ich hole nur noch die letzten Feuer herein.', 0, 'frost_nurse');
 }
 function sing(b: Boss): boolean {
   const { w, a, m } = b, s = m.song; if (!s) return false;
@@ -56,7 +56,7 @@ function sing(b: Boss): boolean {
 function reset(w: World, a: Actor) { a.mem.storm = a.mem.song = null; clearOrder(w); }
 
 defineBoss({
-  id: 'frost_nurse', intro: 'Leise, das Kind schläft. Und macht die Tür zu, ihr lasst ja die ganze Wärme hinaus.', lines: ['Ihr habt Feuer gemacht! Gebt es her, meine Kleine hat eiskalte Hände!', 'Ich war nur Holz holen! Ich war doch nur ganz kurz weg!'], death: 'Der Schlitten ist leer. … Das weiß ich schon lange. Lasst ihr bitte ein Licht an?',
+  id: 'frost_nurse', intro: 'Ich bin Edda, die Amme von Linn. Das Kind friert, also brauche ich jedes Feuer. Eures auch!', lines: ['Gebt mir das Feuer! Linn hat eiskalte Hände, und ihr steht hier und wärmt euch!', 'Ich war nur kurz Holz holen! Als ich zurückkam, war sie schon erfroren!'], death: 'Linn ist tot. … Das weiß ich schon lange. Nehmt ihre Laterne mit, sie soll nicht hier im Dunkeln stehen.',
   keep: 1.6, rest: [[1.1, 1.8], [0.9, 1.5], [0.8, 1.3]], speed: [0.95, 1.2, 1.2], arena: [0, 1, 2], eclipse: [0.1, 0.25, 0.4],
   moves: [
     { id: 'ed_swing', w: 4, then: (b) => (b.phase > 1 && b.w.rng.chance(0.45) ? ['ed_staff'] : []) }, { id: 'ed_staff', w: 3 }, { id: 'ed_icicles', w: 3 }, { id: 'ed_embers', w: 2.5, min: 2 },

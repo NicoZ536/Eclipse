@@ -38,8 +38,8 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { needs: [B.heart], text: 'Die Zwei halten sich wieder fest. Sie haben einfach im Schlaf zugegriffen.' },
   ],
   frostcrown: [
-    { text: 'Hier oben ist der Winter nie zu Ende gegangen. Ohne Feuer hält das keiner lange aus.' },
-    { needs: [B.nurse], text: 'In einem Fenster der Burg brennt noch Licht. Jemand hat es für den Schlitten angelassen.' },
-    { needs: [B.heart], text: 'Auf der Südseite tropft ein Eiszapfen. Sonst ist es kalt wie immer.' },
+    { text: 'Auf diesem Pass ist Linn erfroren, die Tochter von Karhaz. Ohne Feuer hält das hier keiner lange aus.' },
+    { needs: [B.nurse], text: 'Es hat über Nacht geschneit. Halvar räumt bestimmt schon wieder den Pass.' },
+    { needs: [B.heart], text: 'An der Burgmauer tropfen die Eiszapfen. Tagsüber scheint hier jetzt manchmal die Sonne.' },
   ],
 };

@@ -25,66 +25,103 @@ heute: die Expedition in vier Schwierigkeitsgraden. Die Zahlen ab E2 sind Planun
 - **Danach neu:** ein Werkzeug, ein Weg oder eine Spielweise. Höhere Zahlen allein zählen nicht.
 - **Eigene Regel:** Jeder neue Ort ändert, wie man sich bewegt oder kämpft, und sein Boss prüft genau diese Regel.
 - **Kein toter Menüpunkt:** Was noch nicht fertig ist, kommt im Spiel nicht vor, auch nicht als „bald“. Gerüchte erscheinen erst mit ihrer Etappe.
-- **Handlung:** ergänzt, ändert nicht. Karhaz, Linn, die Kette, die vier Splitter und das Ende bleiben. Neue Orte erzählen, wen jener Winter noch traf.
+- **Handlung:** ergänzt, ändert nicht. Karhaz, Linn, die Kette, die Splitter und das Ende bleiben. Jede Etappe beantwortet die Fragen aus
+  Abschnitt 3 in einfachen Sätzen, und das Spiel sagt es ebenso einfach.
 - **Technik:** neue Dateien, additive Verträge, alte Spielstände laden unverändert. Gebiete der Haupthandlung behalten ihre Reihenfolge.
   Neue Gebiete hängen über `REGION_GATE` an einem Boss und nicht an der Kette.
 - **Maß:** allein mit Begleiter bis zu viert; Dreiecke, Zeichenaufrufe und Ladezeit wie bei den vorhandenen Gebieten.
 
-## 3. Etappen
+## 3. Die Geschichte der acht Etappen
+**Roter Faden:** Das Spiel erzählt, warum Karhaz die Sonne angekettet hat. Die Etappen erzählen, was aus den Menschen wurde, die er dafür im
+Stich ließ, und wie das Land wieder hell wird. E1 bis E4 folgen seiner Tat zurück bis zu der Frau, die ihm zeigte, wie es geht. E5 bis E8
+räumen nach dem Sieg auf: Kette, Geflüchtete, Eingeschlossene, die letzten Verlorenen.
 
-### E1 · Die Frostkrone (Gebiet, Level 19)
-- **Vorfreude:** Auf der Karte steht oben im Gebirge eine verschneite Burg. Bewohner erzählen vom Pass, auf dem noch immer jener Winter herrscht.
-  Der Weg öffnet sich, wenn Karhaz besiegt ist, also neben der Zitadelle und nicht davor. Wer das Spiel schon durch hat, kann sofort hin.
-- **Regel Kälte:** Abseits von Feuern friert man in Stufen. Feuerschalen lassen sich entzünden; wer sich dort aufwärmt, kämpft eine Weile stärker.
-  Gegner löschen Feuer. Man plant den Weg von Feuer zu Feuer und entscheidet, wer kämpft und wer Feuer macht.
-- **Handlung:** Hier ist Linn erfroren. Ihre Amme Edda sammelt seitdem jedes Feuer ein, weil sie glaubt, das Kind friere noch.
-- **Neu:** sieben Gegner, Zwischenboss Halvar (räumt seit hundert Jahren den Pass für einen Schlitten, der nicht kommt), Boss Edda mit drei
-  Phasen, fünf Ereignisse, zwei Grundrisse, eigene Raumbausteine, Rohstoff Wintersilber.
-- **Öffnet:** Linns Laterne, ein Werkzeug für Taste 2: ein Feuer zum Mitnehmen. Sie ist der Schlüssel zu E2.
+**Himmel:** E1 bis E4 gehen vor und nach dem Sieg. Vorher ist es immer dunkel; nachher zieht sich die Kette nachts wieder zusammen, und gereist
+wird nachts. Der Himmel passt also immer, nur Gespräche über die Sonne brauchen zwei Fassungen. E5 bis E8 gibt es erst nach dem Sieg.
+**Licht bedeutet überall dasselbe:** Es macht Verlorene schwach, weil sie sich darin erinnern, wer sie waren. Im Dunkeln vergessen sie es.
 
-### E2 · Vereiste Türen (Nebenwege in den alten Gebieten)
-- **Vorfreude:** Nach Edda trägt man die Laterne an Türen vorbei, hinter denen Licht brennt. Jedes alte Gebiet bekommt sie.
-- **Neu:** acht Nebenorte mit je einer Regel und einem Zwischenboss (z. B. Mühle, in der sich der Boden dreht; Archiv ohne Licht; Glockenturm,
-  dessen Schlag alles anhält). Der Eingang wechselt je Reise.
-- **Öffnet:** Abstecher als Entscheidung im Lauf (mehr Gefahr, eigener Lohn) und Spuren der Gesuchten aus E3.
+### E1 · Die Frostkrone (Gebiet, Level 19; ab dem Sieg über Karhaz)
+- **Warum es den Ort gibt:** Es ist Karhaz' Winterburg. Auf dem Pass davor ist seine Tochter Linn erfroren, deshalb hat er die Sonne angekettet.
+- **Warum jetzt:** Karhaz ist besiegt, niemand sperrt mehr den Weg. Die Helden wollen wissen, was damals wirklich passiert ist.
+- **Wer kämpft:** Edda, Linns Amme. Sie war nur Holz holen, als das Kind erfror, und nimmt nun jedem das Feuer weg, damit Linn es warm hat.
+  Zwischenboss Halvar, der Kutscher, räumt noch immer den Pass für Linns Schlitten.
+- **Danach:** Edda hört auf zu warten und schenkt den Helden Linns Laterne. Reesa erfährt, wie Linn starb; Brannocs Familie hat die Laterne gebaut.
+- **Regel Kälte:** Abseits von Feuern friert man in Stufen, an Feuerschalen wird man warm und stärker. Gegner löschen Feuer.
+- **Neu:** sieben Gegner, zwei Bosse, fünf Ereignisse, zwei Grundrisse, Rohstoff Wintersilber. **Öffnet:** die Laterne, ein Feuer zum Mitnehmen.
+- **Führt weiter:** In der Laterne brennt noch Feuer aus der Zeit vor der Dunkelheit. Nur dieses Feuer taut das Eis jenes Winters.
 
-### E3 · Das Jagdbrett (Aufträge und Jagden)
-- **Vorfreude:** Am Tor der Zuflucht steht ein leeres Brett. Wer drei Spuren aus E2 mitbringt, dem folgt die Jägerin nach Hause.
-- **Neu:** zwölf benannte Gegner, die Spuren hinterlassen, fliehen und ihre Gewohnheiten haben; Aufträge aller Bewohner, die den Lauf verändern
-  („bring den Topf heil heim“); eine neue Bewohnerin.
-- **Öffnet:** selbst gewählte Ziele je Reise. Trophäen verändern die Zuflucht sichtbar.
+### E2 · Vereiste Türen (acht Nebenorte in den alten Gebieten; vor und nach dem Sieg)
+- **Warum:** Für die Schmiede der Kette ließ Karhaz überall Brennholz und Eisen einsammeln. Wer sich wehrte, wurde ohne Feuer eingesperrt, und
+  die Türen froren zu. Er wollte den Winter beenden und ließ dafür andere erfrieren.
+- **Warum jetzt:** Mit Linns Laterne lassen sich diese Türen zum ersten Mal auftauen. Dahinter schlafen Menschen im Eis, die man noch retten kann.
+- **Wer kämpft:** je Tür ein Wärter aus Karhaz' Truppe. Er hatte den Befehl, niemanden herauszulassen, und keiner hat ihn aufgehoben.
+- **Danach:** Gerettete ziehen in die Zuflucht. Corvin fragt jeden nach seiner Familie, Ysolde schreibt die Namen auf.
+- **Neu:** je Ort eine Regel und ein Zwischenboss (Mühle mit drehendem Boden, Archiv ohne Licht, Glockenturm, dessen Schlag alles anhält).
+  **Öffnet:** Abstecher als Entscheidung im Lauf.
+- **Führt weiter:** Unter den Geretteten ist Jorid, eine Jägerin. Sie hat gesehen, wer die Befehle gab, und kennt alle zwölf Hauptleute.
 
-### E4 · Die vergessene Wüste (Gebiet)
-- **Vorfreude:** Ein Gesuchter aus E3 flieht durch ein Tor im Sand. Danach steht die Wüste auf der Karte.
-- **Regel Sonnenuhr:** Der Schatten großer Uhren wandert. Im Licht sind die Toten schnell, im Schatten verwundbar; Hebel drehen die Uhr.
-- **Öffnet:** die Sanduhr, mit der man einen Raum einmal je Reise zurückdreht. Sie treibt E5 an.
+### E3 · Das Jagdbrett (Aufträge und Jagden; vor und nach dem Sieg)
+- **Warum:** Zwölf Hauptleute haben für Karhaz die Kette zur Sonne hinaufgezogen. Jeder behielt ein Glied davon als Lohn, und das lässt ihn nicht sterben.
+- **Warum jetzt:** Aus diesen Gliedern ließe sich eine neue Kette schmieden. Brannoc will sie alle einschmelzen, weil seine Familie die erste gebaut hat.
+- **Wer kämpft:** die Hauptleute. Sie wollen ihr Glied behalten, denn ohne es sind sie tot. Jeder flieht, hinterlässt Spuren und hat Gewohnheiten.
+- **Danach:** Mit jedem Glied sieht man an der Schmiede, wie viel von Brannocs Schuld abgetragen ist. Jorid bekommt Gerechtigkeit.
+- **Neu:** zwölf benannte Gegner, Aufträge der Bewohner, die den Lauf verändern. **Öffnet:** selbst gewählte Ziele je Expedition.
+- **Führt weiter:** Der zwölfte Hauptmann ist in die Wüste geflohen, zu der Frau, die Karhaz gezeigt hat, wie man die Sonne einfängt.
 
-### E5 · Die Kette hinauf (tägliche Prüfung und Endlosweg)
-- **Vorfreude:** Nach dem Ende hängt im Krater ein Rest der Kette, der nach oben führt.
-- **Neu:** Aufstieg ohne Ende mit Rastplätzen und selbst gewählten Erschwernissen; täglich eine feste Karte für alle mit eigener Regel und
-  Bestenliste der Gruppe. Zwei Wächter der Kette.
-- **Öffnet:** ein Ziel für jeden Tag und Zeichen am Umhang. Keine Belohnung, die Fehltage bestraft.
+### E4 · Die Wüste am Leuchtturm (Gebiet; vor und nach dem Sieg)
+- **Warum:** Hier steht der Turm der Lichtwärterin Nesrin. Karhaz bat sie um Hilfe für ein warmes Zimmer, und sie zeigte ihm, wie man Sonnenlicht
+  mit Spiegeln einfängt. Er hat daraus die Kette gemacht.
+- **Warum jetzt:** Der letzte Hauptmann ist hier, und Nesrin weiß, wie die Kette am Himmel befestigt ist.
+- **Wer kämpft:** Nesrin. In ihrem Turm brennt das letzte Sonnenlicht von damals. Sie hält alle für Karhaz' Leute, die auch dieses Licht holen wollen.
+- **Danach:** Sie glaubt den Helden, erzählt die Wahrheit und schickt Reesa einen Funken echten Tageslichts.
+- **Regel Leuchtfeuer:** Das Licht des Turms streicht über die Wüste, große Steine werfen wandernde Schatten. Im Licht sind Verlorene schwach, aber
+  die Hitze trifft auch die Helden. Kurbeln drehen das Licht. (Ersetzt die Sonnenuhr, denn eine Sonne gibt es hier noch nicht.)
+- **Öffnet:** einen Handspiegel, mit dem man Licht auf Gegner lenkt. (Ersetzt die Sanduhr, für die es keinen Grund gab.)
+- **Führt weiter:** Nesrin sagt: Die Kette hängt oben an einem Haken. Solange er hält, wächst sie jede Nacht nach.
 
-### E6 · Das Nebelmeer (Seefahrt, vier Inseln)
-- **Vorfreude:** Das Schiff auf der Reisekarte bekommt ein Ziel, sobald von der Kette aus Inseln zu sehen sind.
-- **Regel Boot:** Die Gruppe rudert selbst zwischen kleinen Inseln und wählt Reihenfolge und Risiko. Ebbe und Flut öffnen Wege.
-- **Öffnet:** Hafen und zwei Bewohner. Die Gruppe legt ihre Route selbst fest.
+### E5 · Die Kette hinauf (Endlosweg und tägliche Prüfung; nach dem Sieg)
+- **Warum:** Die Kette ist gerissen, aber ihre Reste ziehen sich nachts zusammen, und die Bosse kehren zurück. Das obere Ende hängt noch am Haken.
+- **Warum jetzt:** Es wird jeden Morgen hell und jeden Abend wieder dunkel wie früher. Wer jede Nacht Glieder löst, hält die Tage lang.
+- **Wer kämpft:** zwei Schmiede aus Brannocs Familie, Vater und Tochter. Karhaz hat ihnen erzählt, dass ohne Kette die Sonne auf das Land fällt.
+  Deshalb flicken sie jede Nacht. Sie wollen alle beschützen.
+- **Danach:** Brannoc überzeugt seine Vorfahren mit ihrem eigenen Zeichen, dass sie aufhören dürfen. Der Rest der Kette wächst schwächer nach.
+- **Neu:** Aufstieg ohne Ende mit Rastplätzen, täglich eine feste Karte für alle, Bestenliste der Gruppe. Keine Strafe für Fehltage.
+- **Führt weiter:** Von oben sieht man zum ersten Mal über den Nebel: Draußen auf dem Meer brennen Lichter.
 
-### E7 · Die Unterstadt von Valtheris (Gebiet)
-- **Vorfreude:** Gitter im Pflaster von Valtheris, unter denen Laternen wandern. Der Schlüssel liegt auf der letzten Insel.
-- **Regel Stille:** Lärm weckt, Licht verrät. Man kann ganze Räume umgehen oder Gegner aufeinanderhetzen.
-- **Öffnet:** Abkürzungen zwischen den alten Gebieten, also Reisen durch zwei Gebiete in einem Lauf.
+### E6 · Das Nebelmeer (Seefahrt, vier Inseln; nach dem Sieg)
+- **Warum:** Als es dunkel wurde, flohen Hunderte mit Schiffen. Ohne Sonne stieg Nebel auf, und keiner fand zurück. Ihre Nachkommen leben noch dort.
+- **Warum jetzt:** Seit die Sonne wieder scheint, reißt der Nebel auf. Auf den Inseln weiß niemand, dass es wieder Tage gibt.
+- **Wer kämpft:** Kapitänin Runa, die die Flotte anführte. Sie starb und wacht noch immer darüber, dass niemand an die Küste mit den Toten zurückfährt.
+- **Danach:** Corvin findet die Familie, von der seine Großeltern erzählt haben, und damit ein Zuhause. Zwei Inselbewohner ziehen in die Zuflucht.
+- **Regel Boot:** Die Gruppe rudert selbst und wählt Reihenfolge und Risiko. Ebbe und Flut öffnen Wege. **Öffnet:** den Hafen.
+- **Führt weiter:** Auf der letzten Insel liegt ein Schlüssel. Die Geflüchteten erzählen, dass man in Valtheris nicht alle mitgenommen hat.
 
-### E8 · Das Land im Morgen (Gebiet nach dem Ende)
-- **Vorfreude:** Nach jedem Sieg über das Herz bleibt es länger hell. Eine Uhr am Hof zeigt, wie lange.
-- **Regel Tageslicht:** Die Helden sind Schatten. In der Sonne sind sie schnell und zerbrechlich, im Schatten stark.
-- **Öffnet:** die alten Gebiete bei Tag, mit anderen Gegnern und Aufgaben, und einen neuen Bewohner, der nicht im Dunkeln gelebt hat.
+### E7 · Die Unterstadt von Valtheris (Gebiet; nach dem Sieg)
+- **Warum:** Als die Toten aufstanden, flohen viele in die Keller der Stadt. Der Rat schloss von außen ab, damit kein Verlorener herauskommt, und
+  verschwieg es allen. Die Leute unten sind gestorben und wissen nicht, dass oben wieder Tag ist.
+- **Warum jetzt:** Mit dem Schlüssel von der Insel kann man endlich aufschließen.
+- **Wer kämpft:** Ratsherr Osric. Er hat damals abgeschlossen, bereute es, ging selbst hinunter und hält die Tür zu, weil er sich vor der Rache fürchtet.
+- **Danach:** Maera verabschiedet die Toten, Ysolde schreibt ihre Namen auf und beendet damit ihr Buch.
+- **Regel Stille:** Nach hundert Jahren im Dunkeln sind die Verlorenen hier blind, aber sie hören alles. Wer leise ist, kommt vorbei; Lärm lockt sie weg.
+- **Öffnet:** die Gänge, die sie gegraben haben: Expeditionen durch zwei Gebiete in einem Lauf.
+- **Führt weiter:** Der längste Gang führt nach Osten, dorthin, wo die Sonne zuerst aufgeht.
+
+### E8 · Das Land im Morgen (Gebiet; nach dem Sieg, bei Sonnenaufgang)
+- **Warum:** Im Osten wird es jeden Tag zuerst hell. Im Sonnenlicht erinnern sich die Verlorenen, wer sie waren, legen sich hin und ruhen.
+  Viele wandern deshalb hierher, und andere fliehen vor dem Licht, weil sie sich nicht erinnern wollen.
+- **Warum jetzt:** Reesa will noch einmal einen ganzen Sonnenaufgang sehen. Hier ist er am schönsten, und der Weg ist seit E7 offen.
+- **Wer kämpft:** Albrecht, der Haushofmeister von Karhaz. Er hat damals entschieden, bei Schnee loszufahren, und so den Schlitten in den Sturm
+  geschickt. Er hält das Tal mit Tüchern und Läden dunkel, weil er sich im Licht daran erinnern muss.
+- **Danach:** Linns Laterne aus E1 wird hier abgestellt, denn man braucht sie nicht mehr. Reesa sieht ihren Sonnenaufgang.
+- **Regel Morgen:** Die Sonne steigt während des Laufs. Man reißt Tücher herunter und öffnet Läden; jeder helle Platz bleibt hell, heilt die Helden
+  und lässt Verlorene ruhen. Im Schatten sind sie stark. (Ersetzt „Die Helden sind Schatten“.)
+- **Öffnet:** die alten Gebiete am frühen Morgen, mit anderen Gegnern und Aufgaben.
 
 ## 4. Reihenfolge und Abnahme
 Jede Etappe ist für sich fertig und veröffentlichbar; die nächste braucht höchstens den Schlüssel der vorigen. Abgenommen wird je Etappe:
 Typprüfung und ganze Testsuite, Kartenbau über viele Startwerte (alles erreichbar), jeder Boss mit ein bis vier Spielern in der Simulation,
 kompletter Durchlauf im Browser hochkant und quer mit gesichteten Bildern, Dreiecke und Zeichenaufrufe gegen ein vorhandenes Gebiet, alter
-Spielstand geladen. Fehlende Klänge und Aufnahmen stehen am Ende dieser Datei.
+Spielstand geladen. Fehlende Klänge stehen am Ende dieser Datei.
 
 ## 5. Offene Klänge
 Bis eigene Aufnahmen da sind, klingen vorhandene Dateien (`src/audio/standIns.ts`); eine eigene Datei gleichen Namens geht automatisch vor.
@@ -102,4 +139,4 @@ Bis eigene Aufnahmen da sind, klingen vorhandene Dateien (`src/audio/standIns.ts
 | Eishunde, Schneelaurer, Gletscher | Hecheln, Graben, berstendes Eis | verwandte Gegner |
 | Schneesturm | Aufziehen, Schleife, Ende | Windschleifen |
 
-Neue Sprechzeilen ohne Aufnahme stehen in `tools/audio/stimmen-offen.json` (68). `npx tsx tools/voicelines.ts --merken` schreibt sie neu.
+Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda und Halvar brauchen solche Laute (müde, streng, traurig).
