@@ -8,6 +8,7 @@ import { bakeSteps } from './core/sculpt';
 import { knownShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
 import { finishSteps, type Steps } from './core/tables';
+import type { Act } from './anim/stir';
 import { RiggedFigure } from './figure';
 import { HERO_MODELS, MODELS } from './models';
 import type { FigureModel } from './model';
@@ -19,6 +20,7 @@ export interface Figure {
   /** Weltposition von Waffe/Hand für Effekte */ socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3;
   /** Weltposition eines benannten Knochens; null, wenn das Modell ihn nicht hat */ bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null;
   /** Ruck eines schweren Treffers in Richtung dir (Welt) */ jolt?(dir: number, power?: number): void;
+  /** Handlung außerhalb des Kampfs: trinken, anlegen, jubeln, aufhelfen */ emote?(act: Act, delay?: number): void;
   /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number;
   dispose(): void;
 }

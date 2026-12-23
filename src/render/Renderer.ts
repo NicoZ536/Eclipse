@@ -119,7 +119,7 @@ export class Renderer implements RenderApi {
   /** Die Stilvorgabe legt die Blickrichtung fest. */
   rotateCamera(_d: number) {}
   zoomCamera(d: number) { this.rig.zoomBy(d); }
-  handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); }
+  handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); this.stage.handle(e, s); }
   watch(actorId: number | null) { watchActor(actorId); }
   levelUp(actorId: number) { this.fx.levelUp?.(actorId); }
 
