@@ -54,7 +54,7 @@ describe('Menschen in Aufträgen', () => {
     const go = (fps: number) => { const a = actor({}), s = world([hero(3)]), st = stancePose('staff'), f = new Folk(st, 'staff', 'npc_maera', () => {}), P = newPose(), Q = newPose(); (f as Any).seed = 0.3; Q.set(st); let most = 0; const dt = 1 / fps; for (let i = 0; i < fps * 3; i++) { if (i === fps) s.state.actors.push(foe(3)); P.set(st); f.apply(P, dt, 1, 1, 0, a, s); for (let c = 0; c < C.N; c++) most = Math.max(most, Math.abs(P[c]! - Q[c]!) / dt); Q.set(P); } return { P, most }; };
     const a = go(30), b = go(60), c = go(144); for (let i = 0; i < C.N; i++) { expect(Math.abs(a.P[i]! - b.P[i]!), `Kanal ${i}`).toBeLessThan(0.06); expect(Math.abs(c.P[i]! - b.P[i]!), `Kanal ${i}`).toBeLessThan(0.06); } for (const x of [a, b, c]) expect(x.most).toBeLessThan(12);
   });
-  it('kostet niemanden sonst etwas: gewöhnliche Figuren haben keine Haltungsebene', () => { expect(Folk.wants(actor({ defId: 'wolf', kind: 'enemy' }), world([]))).toBe(false); expect(Folk.wants(actor({ kind: 'player', defId: 'guardian' }), world([], null))).toBe(false); expect(Folk.wants(actor({}), null)).toBe(false); });
+  it('kostet niemanden sonst etwas: gewöhnliche Figuren haben keine Haltungsebene', () => { expect(Folk.wants(actor({ defId: 'wolf', kind: 'enemy' }), world([]))).toBe(false); expect(Folk.wants(actor({ kind: 'player', defId: 'guardian' }), world([], null))).toBe(false); expect(Folk.wants(actor({}), null)).toBe(false); expect(Folk.wants(actor({ kind: 'player', defId: 'guardian' }), { state: { actors: [] } } as Any), 'im Raum läuft noch kein Durchgang').toBe(false); });
 });
 
 const OWN = [...MIDBOSS_IDS, 'thorn_beast', 'ember_fiend', 'ash_shaman'];
