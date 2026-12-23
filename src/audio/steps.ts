@@ -36,15 +36,14 @@ function sole(a: Point, map: LevelMap | undefined, bus: Cue['bus']): Cue { const
 export const GEAR: Record<ClassId, string> = { guardian: 'gear_guardian', shade: 'gear_shade', arcanist: 'gear_arcanist', soulcaller: 'gear_soulcaller' };
 const AS_CLASS: Record<CompanionId, ClassId> = { c_guardian: 'guardian', c_arcanist: 'arcanist', c_hunter: 'shade', c_healer: 'soulcaller' };
 /** Rüstung ab Stufe 0 leiser, ab Stufe 3 voll; Sprint trägt stärker auf */ const gearDb = (a: Actor) => Math.min(1.5, ((a.look?.armorTier ?? 1) - 3) * 1.5) + (sprints(a) ? 2 : 0);
-/** Zweite Schicht unter dem Schritt eines Bosses */ interface Under { name: string; db: number; rate: number }
-/** Eigener Klang je Gegner: Name (null = Sohle nach Boden), dB, Strecke je Fuß, Rate, zweite Schicht */
-const FOES: Partial<Record<EnemyId, [name: string | null, db: number, stride: number, rate?: number, under?: Under]>> = {
+/** Eigener Klang je Gegner: Name (null = Sohle nach Boden), dB, Strecke je Fuß, Rate */
+const FOES: Partial<Record<EnemyId, [name: string | null, db: number, stride: number, rate?: number]>> = {
   lost: ['bone_step', 0, 1.1], ruin_archer: ['bone_step', 0, 1.2], cursed_knight: ['knight_step', 0, 1.3], thorn_beast: ['paw_step', 0, 0.75], drowned: ['wet_step', 0, 1.1], colossus: ['heavy_step', 0, 1.9], 
-  /* Man soll hören, woher er kommt: Rüstung über dem Tritt, Glut darin */ fallen_guardian: ['heavy_step', 5, 1.8, 1, { name: 'knight_step', db: 6, rate: 0.8 }], ash_tyrant: ['heavy_step', 5, 2, 0.9, { name: 'mt_ember', db: -4, rate: 0.75 }], hollow_stag: ['hoof_step', 5, 0.95, 0.9],
+  /* Man soll hören, woher er kommt */ fallen_guardian: ['fg_step', 0, 2], ash_tyrant: ['at_step', 0, 2], hollow_stag: ['hoof_step', 5, 0.95, 0.9],
   /** sucht den ungeschützten Rücken: fast lautlos */ shadow_hunter: [null, -14, 1.5], mist_witch: [null, -6, 1.2], tide_priest: [null, -4, 1.2], ember_fiend: [null, -4, 1.3], ash_shaman: [null, -4, 1.2],
 };
 /** Schattlinge, Akolythen, Seelenfresser, Orakel und Herz schweben oder huschen: keine Schritte. */ export const foeStep = (id: string) => FOES[id as EnemyId] ?? null;
-/** Klänge seiner Schritte samt zweiter Schicht */ export const treadsOf = (id: string): string[] => { const f = foeStep(id); return [f?.[0], f?.[4]?.name].filter((n): n is string => !!n); };
+/** Klänge seiner Schritte */ export const treadsOf = (id: string): string[] => { const n = foeStep(id)?.[0]; return n ? [n] : []; };
 /** Schritte je Gebiet, die aus Gegnerpaketen stammen und vorab liegen sollen */ export const WET = 'wet_step', LAND = 'cloak_land';
 
 /** höchstens so viele Schrittklänge zugleich, fremde zusammen halb so viele */ export const VOICES = 6; const OTHERS = 3; /** Länge eines Schrittklangs in s, aufgerundet */ const LENGTH = 0.35;
@@ -80,7 +79,6 @@ export class Footwork {
       const foe = partner ? null : foeStep(a.defId); if (!partner && !foe) continue; let g = this.gaits.get(a.id); if (!g) this.gaits.set(a.id, (g = new Gait()));
       if (!g.tick(a, partner ? strideOf(Math.hypot(a.vx, a.vz), sprints(a)) : foe![2], partner ? 1.5 : 0.5) || Math.hypot(a.x - me.x, a.z - me.z) > 20) continue; const at = { x: a.x, z: a.z }, bus = a.boss ? 'boss' : 'world';
       this.say(foe?.[0] ? { name: foe[0], bus, prio: PRIO.back, at, db: foe[1], rate: foe[3], send: 0.6 } : { ...sole(a, map, bus), at, db: partner ? PARTNER : foe![1] }, now, false, desk);
-      const under = foe?.[4]; if (under) this.say({ name: under.name, bus, prio: PRIO.back, at, db: under.db, rate: under.rate, when: 0.025, send: 0.6 }, now, false, desk);
       if (partner) { const own = GEAR[(AS_CLASS[a.defId as CompanionId] ?? a.defId) as ClassId]; if (own && desk.ready?.(own)) this.say({ name: own, bus, prio: PRIO.back, at, db: PARTNER + gearDb(a), send: 0.3 }, now, false, desk); }
     }
   }

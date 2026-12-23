@@ -9,7 +9,7 @@ export const LOOPS: Record<string, Loop> = Object.fromEntries(Object.values(PIEC
 
 /** So viel nimmt die Verdichtung einem dichten Bossstück am Ausgang wieder weg */ const PRESSED = 0.5;
 /** Ziel am Ausgang in LUFS, integriert, bei Standardreglern. Auf derselben Prozentzahl sollen Musik und Klänge etwa gleich laut wirken. */
-export const LOUDNESS = { title: -22.5, hub: -25, region: -25, fight: -24, boss: -21.5, end: -20.5 };
+export const LOUDNESS = { title: -22.5, hub: -25, region: -25, fight: -24.4, boss: -21.5, end: -20.5 };
 /** Grundton je Gebiet: Akzente gibt es in fünf Tonarten. */
 export const KEY: Record<RegionId, 'd' | 'e' | 'f' | 'g'> = { hub: 'd', woods: 'e', valtheris: 'g', sanctum: 'g', ashlands: 'f', citadel: 'd' };
 export const BOSS_KEY: Record<BossId, 'c' | 'd' | 'f'> = { hollow_stag: 'd', fallen_guardian: 'c', drowned_oracle: 'c', ash_tyrant: 'f', eclipse_heart: 'd' };

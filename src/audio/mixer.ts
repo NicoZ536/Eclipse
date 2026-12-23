@@ -25,6 +25,7 @@ const WET_LIFT: Partial<Record<RoomClass, number>> = { platz: 13, hof: 5, wald: 
 /** Standardstellung der Regler: Hier stimmen die Pegel aus den Listen. */ export const DEFAULTS = { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, ambience: 0.7 };
 /** Finsternis: Der Weltgrund wird dumpf, der Hall wächst um ein Viertel. */ const DUSK_HZ: [clear: number, dark: number] = [18000, 3500], DUSK_HALL = 0.25;
 /** Unter Sprache, dB bei 2 kHz */ const NOTCH = { own: -8, rest: -8 }; /** Um so viel dB wird die Stimme im Kampf lauter: gegen Bosse mehr, dort ist die Mischung sonst leiser */ export const SHOUT = { fight: 2, boss: 3.5 };
+/** Dem Handylautsprecher fehlt der tiefe Anteil der Warnzeichen, dafür sind sie dort lauter */ const WARN_SMALL = 2;
 /** Eigenes und Gefahr treten hinter ihrer Verdichtung etwas zurück, damit die Musik im Kampf Platz hat und die Summe unter −16 LUFS bleibt */ export const CLOSE_TRIM = -0.8;
 const slider = (v: number, standard: number) => (v / standard) ** 2;
 
@@ -44,7 +45,7 @@ export class Mixer {
     this.duck = new Ducking(Object.fromEntries(DUCK_BUSES.map((b) => [b, ducks[b].gain])), dark.frequency, () => ctx.currentTime);
     // Eigenes und Gefahr
     const notch = () => { const f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2000; f.Q.value = 0.7; f.gain.value = 0; return f; }; this.notches = [notch(), notch()];
-    const close = low(); ducks.own.connect(this.notches[0]).connect(close); ducks.danger.connect(close); (this.close = this.squeeze(close.connect(slide.close), CLOSE).connect(g(dbToGain(CLOSE_TRIM)))).connect(slide.master);
+    const close = low(); ducks.own.connect(this.notches[0]).connect(close); ducks.danger.connect((this.warn = g())).connect(close); (this.close = this.squeeze(close.connect(slide.close), CLOSE).connect(g(dbToGain(CLOSE_TRIM)))).connect(slide.master);
     // Übriges
     const front = low(), behind = low(), rest = g(); slide.rest.connect(rest); front.connect(slide.rest); dark.connect(rest);
     ducks.boss.gain.value = 1; const boss = g(dbToGain(BOSS)); boss.connect(ducks.boss).connect(front); this.widen(ducks.foe, WIDE).connect(front);
@@ -60,7 +61,7 @@ export class Mixer {
     this.inputs = { own: ducks.own, danger: ducks.danger, boss, foe: ducks.foe, ally: ducks.ally, world, air: slide.air, ui, score };
   }
   /** Eingang des gestreamten Weltgrunds */ readonly bed: AudioNode; private bedFilter: BiquadFilterNode; private hallBase = 1; private dark = -1; /** Sprachmitte in Eigenem und in allem Übrigen */ private notches: [own: BiquadFilterNode, rest: BiquadFilterNode]; private cleared = false;
-  /** Eigenes und Gefahr, Übriges hinter ihrer Verdichtung */ private close: AudioNode; private rest: AudioNode; /** Partner und Hall; Welt */ private dim: GainNode; private world: GainNode; private score: GainNode; /** Stimme im Kampf lauter */ private said: GainNode;
+  /** Gefahr hinter ihrer Absenkung */ private warn: GainNode; /** Eigenes und Gefahr, Übriges hinter ihrer Verdichtung */ private close: AudioNode; private rest: AudioNode; /** Partner und Hall; Welt */ private dim: GainNode; private world: GainNode; private score: GainNode; /** Stimme im Kampf lauter */ private said: GainNode;
   input(b: BusName): AudioNode { return this.inputs[b]; }
   private squeeze(from: AudioNode, s: Squeeze): AudioNode {
     const c = this.ctx.createDynamicsCompressor(), back = this.ctx.createGain(); for (const k of ['threshold', 'ratio', 'knee', 'attack', 'release'] as const) c[k].value = s[k];
@@ -78,7 +79,7 @@ export class Mixer {
   /** Der Handylautsprecher gibt unter 120 Hz nichts wieder, die Tiefen kosten dort nur Aussteuerung. */
   setOutput(speaker: boolean) {
     const t = this.ctx.currentTime, set = (p: AudioParam, x: number) => { if (t > 0) p.setTargetAtTime(x, t, 0.05); else p.value = x; };
-    this.hallBase = dbToGain(speaker ? -3 : 0); for (const f of this.low) set(f.frequency, speaker ? 120 : 10); set(this.hallTrim.gain, this.hallBase * (1 + DUSK_HALL * Math.max(0, this.dark)));
+    set(this.warn.gain, dbToGain(speaker ? WARN_SMALL : 0)); this.hallBase = dbToGain(speaker ? -3 : 0); for (const f of this.low) set(f.frequency, speaker ? 120 : 10); set(this.hallTrim.gain, this.hallBase * (1 + DUSK_HALL * Math.max(0, this.dark)));
   }
   /** 0..1: wie weit die Finsternis den Ort verändert (eclipseShare) */
   dusk(share: number) {

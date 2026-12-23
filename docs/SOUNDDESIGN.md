@@ -76,10 +76,14 @@ Auslöser ist `hit`. Das Gewicht steht in `hit.stop`: 0,02 leicht · 0,05 kritis
 ### 2.2 Gegnerischer Angriff
 | Schicht | Zeitpunkt | Klang |
 |---|---|---|
-| Was droht | Beginn des Ausholens | Zeichen `dg_*` |
+| Was droht | Beginn des Ausholens | Zeichen `dg_*`; am Handylautsprecher +2 dB (`WARN_SMALL`), weil dort ihr tiefer Anteil fehlt |
 | Wer | gleichzeitig, −9 dB unter dem Zeichen | Wesen `fw_*`, beim Boss seine Ansage (`hs_gore_w`, `fg_draw`, `at_lift` …) |
 | Wann | endet auf dem Wirken: Rot 0,28 s, Klinge 0,20 s vorher | `dg_red_go`, `dg_blade_go` |
 | Schlag | Wirken | `en_*_attack` (**zieht vom Ausholen hierher um**), `fa_drowned`, `fa_ember`, Bossschlag |
+| Wo er nun ist | nach einem Sprung ohne Weg | `foe_blink` am neuen Ort |
+| Heilung | beim Geheilten, höchstens alle 0,4 s | `foe_heal` |
+| Elite | einmal unter 16 m; beim Fall 40 ms nach dem Todeslaut | `elite_mark`; `elite_death` |
+| Hinterhalt | mit der Meldung, mittig | `ambush_hit` |
 
 ### 2.3 Fähigkeit und Ultimate
 Ansage der Klasse (`cs_*`, auf das Ausholen geschnitten, „kurz“ 60–120 ms, „voll“ 180–280 ms) → eigenes Zeichen → Dauer (Zone) → Einschlag als Treffer → Ausklang. Abbruch blendet die Ansage in 40 ms aus. Vom Partner hört man nur das Zeichen.
@@ -111,7 +115,7 @@ Synergie: `sy_core` plus beide Elemente, zu zweit (`withId ≠ byId`) zusätzlic
 ### 2.5 Zustände, Geschosse, Zonen
 - **Zustände:** am eigenen Helden Einfrieren, Betäuben, Fesseln, Schweigen, Fluch, Stärkung. An Gegnern nur `freeze`, `stun`, `root` in 10 m, −8 dB, höchstens zwei je 0,3 s. `slow`, `weaken`, `taunt`, `haste`, `regen` bleiben absichtlich stumm.
 - **Geschosse:** schnelle (`speed` ab 9) nur `by_*` beim größten Annähern unter 1,6 m, höchstens 3 je Sekunde; langsame `pj_loop_magic`, höchstens drei.
-- **Zonen:** `look` → `zl_*`, höchstens vier im Kampf. Vorrang: Ich stehe darin > näher > größer. Gegnerischer Boden +3 dB. Ende in 0,3 s ausblenden.
+- **Zonen:** `look` → `zl_*` (Fluten `do_wave_loop`), höchstens vier im Kampf. Vorrang: Ich stehe darin > näher > größer. Gegnerischer Boden +3 dB. Ende in 0,3 s ausblenden.
 
 ---
 
@@ -180,7 +184,22 @@ Synergie: `sy_core` plus beide Elemente, zu zweit (`withId ≠ byId`) zusätzlic
 | 2,8 s | letzte Zeile | Sprache über Nachhall |
 | 8–12 s | Truhe, Portal | Stille, dann Bett ohne Schlagwerk |
 
-**Körper (`bossBody.ts`).** Ein Boss soll nie länger als eine Sekunde schweigen (gemessen: eine Lücke von 1,02 s in 15 Kämpfen): Zwischen zwei Angriffen atmet oder rasselt er alle 1,1 bis 1,5 s, nie im Gleichmaß. Liegt er offen, klagt er im Wechsel oder als leise Schleife. Schwere Treffer entlocken Hirsch, Wächter und Tyrann höchstens alle 1,6 s einen Schmerzlaut; Orakel und Herz haben keinen passenden. Alles aus vorhandenen Klängen der eigenen Gattung, tiefer gestimmt. Eigene Ansagen und Schläge je Angriff samt Rate, Pegel und fester Fassung stehen in `BOSS_HOW` (`danger.ts`), etwa ein eigener Ton je Erinnerung des Herzens.
+**Körper (`bossBody.ts`).** Ein Boss soll nie länger als eine Sekunde schweigen: Zwischen zwei Angriffen regt er sich alle 0,9 bis 1,3 s, nie im Gleichmaß, davon jedes dritte Mal mit einem eigenen Atemzug (`hs_breath`, `fg_breath`, `do_idle`, `at_breath`), dazwischen mit Klängen seiner Gattung. Das Herz hat seinen Schlag, nur alle 4 bis 5 s spannt sich seine Haut (`eh_breath`). **Holt er aus, bricht der Atem in 0,12 s ab**, damit die Ansage frei steht. Liegt er offen, müht er sich hörbar (`*_strain_loop`; Wächter: Atem und Platten im Wechsel, Herz: versiegende Leere). Schwere Treffer entlocken jedem höchstens alle 1,6 s seinen eigenen Schmerzlaut (`*_hurt`). Eigene Ansagen und Schläge je Angriff samt Rate, Pegel und fester Fassung stehen in `BOSS_HOW` (`danger.ts`), etwa ein eigener Ton je Erinnerung des Herzens.
+
+**Was kommt, klingt vor dem Einschlag** (`RISE` in `zones.ts`): Meteor `at_meteor_fall`, Sprung des Tyrannen `at_leap_fall`, Geysir `do_gurgle`, Hammer der Erinnerung `eh_hammer_fall`, Dornenring `hs_ring_grow`. Der Klang wird rückwärts gerechnet und endet auf dem Scharfwerden der Zone; verschwindet sie vorher, bricht er ab. Gleiches höchstens ein- bis dreimal zugleich, das Nächste zuerst. Eine Flutwand rollt 0,7 s vorher los (`do_wave_go`) und rauscht, solange sie läuft (`do_wave_loop`), einmal je Wand statt je Bahn. Lange Reihen (Bodenplatten, Klingen, Dornen) sind `soft`: Sie rücken auch aus der Nähe nicht auf und verdrängen keine Ansage. Endet eine Zone, die gewirkt hat, klingt das nach (`PARTING`): Das Wasser läuft ab (`do_drain`), das Licht kehrt zurück (`boss_open`).
+
+**Zustände des Bosses** (`bossClock.ts`), am Zustand oder an Ereignissen abgelesen, die auch den Koop-Gast erreichen: neuer Ort nach Schattenschritt oder Nebel (`hs_mist_out`, `fg_fade_in`, `do_fade_in`, `eh_fold_in`), Landung `hs_land`, Rutschen nach einem Lauf ins Leere `hs_skid`, Gleiten des Orakels `do_glide` nach Tempo, Panzer `at_ward_on`, Siegel erscheinen `seal_appear` nacheinander, gestärkt `boss_empower`, wieder verwundbar oder wieder schwach `boss_open` (nicht, wenn der Sturz es schon sagt), Treffer auf Unverwundbare `ward_deflect`.
+
+**Stille je Kampf** (drei nachgestellte Kämpfe je Boss: allein, zu viert, vier ohne Treffer; Anteil der Zeit ohne Klang von Boss, Gefahr oder Gegnern, in %; dahinter Lücken ab 1 s). Musik, Welt und Eigenes zählen nicht mit.
+| Boss | vorher | nachher |
+|---|---|---|
+| Hohler Hirsch | 8,8 / 2,4 / 2,7; 0 | 8,1 / 2,3 / 4,4; 0 |
+| Gefallener Wächter | 9,9 / 1,9 / 4,7; 3 (bis 1,08 s) | 8,0 / 1,3 / 4,0; 0 |
+| Ertrunkenes Orakel | 8,1 / 1,8 / 3,3; 0 | 2,7 / 0,8 / 2,1; 0 |
+| Aschentyrann | 6,2 / 0,9 / 2,5; 1 (bis 1,02 s) | 6,2 / 1,7 / 3,1; 0 |
+| Herz der Eclipse | 2,8 / 0,7 / 0,4; 0 | 2,3 / 0,8 / 0,4; 0 |
+
+Gerechnet mit echten Klanglängen und festen Plätzen, ohne Pegel: Es sagt, ob etwas läuft, nicht, ob man es heraushört. Wo der Anteil leicht steigt, sind die eigenen Schmerzlaute und Schritte kürzer als der alte Ersatz.
 
 Die Zeiten der Bosszeilen stammen aus dem Musikteil und sind beim Einbau gegen `bark` zu prüfen.
 
@@ -230,7 +249,7 @@ stimme, oberfläche ──────────────────┘
 | Dauerklang | Ziel am Ausgang (integriert) |
 |---|---|
 | Sprache | −19 LUFS |
-| Musik Gebiet / Kampf / Boss | −25 / −24 / −21,5 LUFS; Eigenes und Gefahr dafür −0,8 dB (`CLOSE_TRIM` in `mixer.ts`) |
+| Musik Gebiet / Kampf / Boss | −25 / −24,4 / −21,5 LUFS; Eigenes und Gefahr dafür −0,8 dB (`CLOSE_TRIM` in `mixer.ts`) |
 | Weltgrund, gemessen über 350 Hz | −40 LUFS; schweigt die Musik: +6 dB |
 | Kampf zu viert, gesamt | −18 ± 2 LUFS |
 | Spitze, immer | ≤ −1 dBTP |
@@ -493,19 +512,19 @@ Safari beendet den Tab bei rund 60 MB; 4 MB bleiben Reserve. Gerechnet aus den g
 | eigene Klasse | 3,3 | 3,3 | 3,3 | 3,3 | 3,7 |
 | Zeichen der Partner | 3,1 | 3,1 | 3,1 | 3,1 | 3,1 |
 | Gegner | 4,7 | 4,7 | 3,2 | 1,2 | 5,0 |
-| Boss | – | – | 3,5 | 4,0 | 4,4 |
+| Boss | – | – | 4,7 | 5,4 | 5,6 |
 | Welt sofort (Schritte, Tore) | 1,6 | 2,2 | 2,2 | 2,2 | 2,9 |
 | Oberfläche | 3,6 | 0,4 | 0,4 | 0,4 | 4,4 |
-| Kampfschleifen | 2,6 | 4,6 | 5,8 | 6,1 | 7,0 |
-| Bedarf | 3,0 | 2,4 | 2,4 | 3,1 | 6,2 |
+| Kampfschleifen | 2,6 | 4,6 | 5,8 | 6,1 | 6,4 |
+| Bedarf | 3,0 | 2,4 | 2,4 | 3,5 | 5,6 |
 | Ortsschleifen, Zufallsklänge, Vorrat | Rest | Rest | Rest | Rest | 4,8 / 1,6 / – |
-| **gewünscht zusammen** | **34,2** | **32,2** | **34,7** | **34,0** | **38,0** |
+| **gewünscht zusammen** | **34,2** | **32,2** | **35,1** | **35,7** | **38,0** |
 | Hall, Stimme, Musik | | | | | 2 + 3 + 10 |
 
 Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. **Was die Lage verlangt, weicht nie**, auch nicht zu viert: Platz machen nur Ortsschleifen, Zufallsklänge und der Vorrat. Der Vorrat sind geholte, noch nicht dekodierte Dateien:
 - in der Basis Gegner, Schritte, Tore und Böden aller Gebiete (die Warnzeichen aller Gegner sind schon dekodiert),
-- im Lauf Fund, Truhen, Aufstieg und Oberfläche (`SPARE` in `preload.ts`). Der Auftrag wartet beim ersten Mal ein bis wenige Bilder auf das Dekodieren,
-- am Bosstor die späten Klänge des Bosses: Wandlung, Tod, Schleifen langer Kanäle (`TAIL`). Sie werden in den ersten Sekunden seines Kampfes dekodiert.
+- im Lauf Fund, Truhen, Aufstieg, Oberfläche, Eliten und Hinterhalt (`SPARE` in `preload.ts`). Der Auftrag wartet beim ersten Mal ein bis wenige Bilder auf das Dekodieren,
+- am Bosstor die späten Klänge des Bosses: Wandlung, Tod, Schleifen langer Kanäle, alles, was erst nach den ersten Angriffen kommt (`TAIL`). Sie werden in den ersten Sekunden seines Kampfes dekodiert.
 
 Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner entfallen dort, der Tod klingt allgemein. Ist der Boss gefallen und verklungen, geht sein Paket, und die Gegner kehren zurück. Passt eine Ortsschleife nicht mehr hinein, bleibt der Ort still (zu viert höchstens in 1 von 84 Räumen, allein nie).
 
@@ -521,11 +540,11 @@ Ohne diese Regeln wären es rund 80 MiB.
 | | MB |
 |---|---|
 | Kampf | 2,6 |
-| Gegner und Bosse | 1,4 |
+| Gegner und Bosse | 2,3 |
 | Welt, Oberfläche, Grund | 9,9 |
 | Akzente und Musikschichten | 3,1 |
 | entfallende Altdateien | −2,6 |
-| **zusätzlich, Obergrenze 18** | **14,4** |
+| **zusätzlich, Obergrenze 18** | **15,3** |
 
 Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, Weltgrund stereo 96. Lange Musikstücke tauschen in etwa größengleich und zählen darum nicht mit; das ist nach der Fertigung zu messen.
 
@@ -571,7 +590,7 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Bossangriffe ohne Ansage | 42 von 55 | 0 |
 | Gesamtlautheit | – | −18 ± 2 LUFS, jede Szene |
 | Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,39–0,69 | ≥ 0,55, jede Zeile |
-| Musik über die ganze Schleife | – | je Gebiet −24 ± 1, je Bossphase −21,5 ± 1,5 LUFS |
+| Musik über die ganze Schleife | – | je Gebiet −24,4 ± 1, je Bossphase −21,5 ± 1,5 LUFS |
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −25,5 LUFS |
 | Musik im Kampf, solange ich stehe: Verlust durch Absenken | nicht gemessen | ≤ 4 dB, jede Szene |
 | … Abstand unter Eigenem und Gefahr, Raumkämpfe, auf die ganze Schleife umgerechnet | nicht gemessen | ≤ 12 dB (hält den Stand fest, kein Hörziel) |
@@ -645,7 +664,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Geräumt, Welle, Bosstod, Niederlage: Effekt oder Musik? | **Musik** (`ak_*`, Stück `defeat`); Weltklänge dafür entfallen | nie zwei Schlussgesten zugleich |
 | Legendärer Fund: Effekt oder Musikakzent? | **Effekt** `drop_*`, auf die Tonart gestimmt; Musik weicht nur | ein Klang am Ort des Gegenstands |
 | Gefahrenbett der Welt? | entfällt, die Musik trägt Spannung, die Welt schweigt | sonst zwei Spannungsflächen |
-| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −25 / −24 / −21,5 LUFS, dazu Absenken durch Ereignisse. Zuerst 2 dB leiser geplant; der Auftraggeber verlangt bei gleicher Prozentzahl etwa gleiche Lautstärke, und im dichten Kampf wären es über 10 dB Abstand gewesen | heute kaum hörbar; Klarheit kommt aus dem Absenken |
+| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −25 / −24,4 / −21,5 LUFS, dazu Absenken durch Ereignisse. Zuerst 2 dB leiser geplant; der Auftraggeber verlangt bei gleicher Prozentzahl etwa gleiche Lautstärke, und im dichten Kampf wären es über 10 dB Abstand gewesen | heute kaum hörbar; Klarheit kommt aus dem Absenken |
 | Herzschlag nach eigenem Puls oder Takt? | Einzelschläge auf dem Takt der Musik | zwei Zeitmaße klingen nach Fehler |
 | Bossruf sofort oder nach Stille? | 0,5 s Stille, dann Ruf, dann Motiv | ein Auftritt, eine Uhr |
 | Phasenakzent und 0,6 s Stille? | Akzent beginnt sofort, seine ersten 0,6 s sind fast still | beides erfüllt |
@@ -662,7 +681,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 
 | Liste | Inhalt |
 |---|---|
-| `kampf.json`, `gegner.json`, `welt.json` | 143, 61 und 156 neue Klänge mit Auslöser, Block, Paket, Ladeart, Rate und Zielpegel `rel_db` |
+| `kampf.json`, `gegner.json`, `welt.json` | 143, 117 und 161 neue Klänge mit Auslöser, Block, Paket, Ladeart, Rate und Zielpegel `rel_db` |
 | `akzente.json`, `stuecke.json` | musikalische Akzente je Tonart und Boss; Stücke mit Schleifen und Taktraster |
 | `bestand.json` | weitergenutzte ältere Klänge |
 | `stimme.json` | Hallzubringer je Sprechzeile |
@@ -683,19 +702,19 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 |---|---|---|
 | Spitze am Ausgang | ≤ −1 dBTP | ≤ −2,8 |
 | Gesamtlautheit | −18 ± 2 LUFS | −16,1 bis −18,5 |
-| Anschläge je Sekunde | ≤ 25 | bis 23,9 / 22,9 |
+| Anschläge je Sekunde | ≤ 25 | bis 24,0 / 23,1 |
 | eigene Treffer stumm; vor 80 ms verdrängt | 0; 0 | 0; 0 |
 | Bossangriffe ohne Ansage | 0 | 0 von 54 (harmloses Ausweichen zählt nicht) |
-| Gefahr über der Mischung, Median je Szene | ≥ 3 dB | ab 3 dB, im Mittel 7,8 / 8,3 dB |
-| „jetzt“ | ≥ 3 dB | ab 4,6 dB |
-| schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 3,7 / ab 3,0 dB (Median ab fünf Fällen) |
-| Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,55 bis 0,80; vorher 0,39 bis 0,69 |
+| Gefahr über der Mischung, Median je Szene | ≥ 3 dB | ab 4,6 dB, im Mittel 7,9 / 9,8 dB |
+| „jetzt“ | ≥ 3 dB | ab 5,3 dB |
+| schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 3,1 / ab 4,3 dB (Median ab fünf Fällen) |
+| Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,58 bis 0,79; vorher 0,39 bis 0,69 |
 | Bossmusik samt Absenkung (Phase 2) | ≥ −25,5 LUFS | −23,9 bis −24,5 |
-| Musik über die ganze Schleife | siehe 10 | Gebiete −24,3 bis −24,8; je Phase innerhalb ±1,5 |
+| Musik über die ganze Schleife | siehe 10 | Gebiete −24,7 bis −25,2; je Phase innerhalb ±1,5 |
 | leichter Treffer, alle Schichten | −20 LUFS | −21,4; schwer +3,5, tödlich +4,9 dB |
-| Einzelpegel, 957 Fassungen | ±1,5 dB | kein Ausreißer |
-| eingestimmte Töne, 115 | ≤ 10 Cent | höchstens 4 |
-| dekodierter Speicher, teuerster Fall | ≤ 56 MB | 53,2 |
+| Einzelpegel, 1044 Fassungen | ±1,5 dB | kein Ausreißer |
+| eingestimmte Töne, 110 | ≤ 10 Cent | höchstens 4 |
+| dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,6 |
 | Klangregie je Bild | – | nur Abspielen und Schleifen: im Mittel 0,05 bis 0,15 ms, einzelne Bilder bis 15 ms auf ausgelastetem Rechner; samt Regie siehe 9.3 |
 
 Je Szene geprüft wird der Median ab fünf Fällen; was seltener vorkommt, steht nur da (Schaden beim Gefallenen Wächter: ein Fall, am Handy 1,3 dB). **Einzelne Klänge gehen weiter unter:** zu viert mit 18 Gegnern liegen 32 bis 37 % der Schadensklänge unter 3 dB, beim Hohlen Hirsch die Hälfte von acht Warnungen. Die Zahlen gelten für einen festen Zufall; mit anderen Startwerten (`--zufall=2`) wandern die Mediane kleiner Gruppen um 1 bis 3 dB. Ein STOI um 0,6 heißt: Der Satz ist zu verstehen, aber nicht mühelos.
@@ -746,6 +765,8 @@ Ohne Grafikkarte läuft das Spiel dort mit wenigen Bildern je Sekunde. Über Ruc
 - **iPhone:** Speicher, Dekodierzeit, Verdichterverhalten, Anruf und Rückkehr aus dem Hintergrund sind auf echten Geräten ungeprüft, nur nachgestellt. Alle Schichten eines Stücks hängen an einem Zähler und setzen darum an derselben Stelle fort. Stummschalter: Safari behandelt reines Web Audio als Umgebungston, der Schalter bringt das Spiel zum Schweigen. Das bleibt so (`navigator.audioSession` wird nicht gesetzt); die Einstellungen sagen es.
 - Akzente: Segen und Elite, Siegel und letztes Siegel, Gefallen und Aufgerichtet liegen im Mel-Abstand nur bei 3,6–5 dB.
 - Gefahrenzeichen untereinander: `dg_charge`/`dg_beam` 7,1, `dg_shot`/`dg_pull` 7,6, `dg_shot`/`dg_beam` 7,8 statt 8. `dg_magic_2` hebt sich im Getümmel um 2,8 statt 3 dB ab, `dg_fuse` nur während der Ticks.
+- Neue Aufnahmen vom 23.12.2026, die nicht im Spiel sind, weil die Messung keine Verbesserung zeigt (Klangerkennung an alter und neuer Datei, kein Hörurteil): `eh_strain_loop` (knisternd wie Papier), `eh_void_open` (Plopp), `fg_judge_start` und `fg_strain_loop` (musikalisch), `fg_void_fall`, `fg_void_grow` (Hufgetrappel), `portal_rise` (Motor), `foe_shield_on` (Schere), `pool_fire` (Bruch statt Auflodern), Fassung 2 von `do_idle` (Sprachanteil).
+- Ohne eigenen Klang bleiben: Portal baut sich auf, Schild eines Gegners entsteht, Boden des Dornenstreifens, Lücke in der Flut, Ende des Blicks, Gesang des Herzens, viele Talente und Fundstücke.
 - Klänge mit `vorlaeufig` in den Listen sind Ableitungen aus Vorhandenem und sollen durch eigene Aufnahmen ersetzt werden.
 - Kampf- und Bossdauern sind nicht erhoben; Schwellen der Musik sind Startwerte.
 - „Halle“ folgt dem Raumnamen; das Bild zeigt keine Dächer. Das ist eine künstlerische Setzung.

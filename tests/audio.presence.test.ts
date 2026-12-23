@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
-import { BossBody, IDLE, KNEEL, KNEEL_LOOP, PAIN, bodySounds } from '../src/audio/bossBody';
+import { BossBody, IDLE, KNEEL, KNEEL_LOOP, PAIN, SLOW, bodySounds } from '../src/audio/bossBody';
 import { BOSS_HOW } from '../src/audio/danger';
 import { PRIO, type Cue, type Desk, type LoopCue, type Scene } from '../src/audio/desk';
 import { BUDGET, Player } from '../src/audio/player';
@@ -25,14 +25,14 @@ describe('Dichte', () => {
 
 describe('Bosskörper', () => {
   const act = (id: string, o: object = {}): any => ({ id: 9, x: 3, z: 0, action: null, boss: { id, phase: 1, transition: 0 }, ...o });
-  const watch = (id: string, open: boolean, o: object = {}) => { const heard: { t: number; c: Cue }[] = [], loops = new Set<string>(), s = { now: 0 } as Scene, desk = { play: (c: Cue) => heard.push({ t: s.now, c }), loop: (_: string, l: LoopCue) => loops.add(l.name) } as unknown as Desk, body = new BossBody(), a = act(id, o); for (let i = 0; i < 1200; i++) { s.now = i / 60; body.update(a, s, open, desk); } return { heard, loops, body, desk, a }; };
+  const watch = (id: string, open: boolean, o: object = {}) => { const heard: { t: number; c: Cue }[] = [], loops = new Set<string>(), s = { now: 0 } as Scene, desk = { play: (c: Cue) => heard.push({ t: s.now, c }), loop: (_: string, l: LoopCue) => loops.add(l.name), stop: () => {} } as unknown as Desk, body = new BossBody(), a = act(id, o); for (let i = 0; i < 1200; i++) { s.now = i / 60; body.update(a, s, open, desk); } return { heard, loops, body, desk, a }; };
   it.each(BOSS_IDS.map((id) => [id]))('%s: kniet hörbar, und zwischen den Angriffen liegen höchstens 1,6 s ohne Lebenszeichen', (id) => {
     const down = watch(id, true); expect(down.heard.length + down.loops.size).toBeGreaterThan(0); if (KNEEL_LOOP[id]) expect([...down.loops]).toEqual([KNEEL_LOOP[id]!.name]); else for (let i = 1; i < down.heard.length; i++) expect(down.heard[i]!.t - down.heard[i - 1]!.t).toBeLessThan(1.6);
-    const up = watch(id, false).heard; if (!IDLE[id]) return expect(up).toEqual([]); /* das Herz schlägt */ const gaps = up.slice(1).map((h, i) => h.t - up[i]!.t); expect(Math.max(...gaps)).toBeLessThan(1.6); expect(new Set(gaps.map((g) => g.toFixed(1))).size).toBeGreaterThan(2); // nie im Gleichmaß
+    const up = watch(id, false).heard; /* das Herz schlägt; seine Haut spannt sich nur ab und zu */ if (!IDLE[id]) { expect(new Set(up.map((h) => h.c.name))).toEqual(new Set([SLOW[id]!.name])); return expect(up.slice(1).every((h, i) => h.t - up[i]!.t >= 3.9 && h.t - up[i]!.t < 5)).toBe(true); } const gaps = up.slice(1).map((h, i) => h.t - up[i]!.t); expect(Math.max(...gaps)).toBeLessThan(1.6); expect(new Set(gaps.map((g) => g.toFixed(1))).size).toBeGreaterThan(2); // nie im Gleichmaß
   });
   it('schweigt in Angriff und Wandlung; ein Schmerzlaut kommt höchstens alle 1,6 s', () => {
     expect(watch('hollow_stag', false, { action: { phase: 'windup' } }).heard).toEqual([]); expect(watch('hollow_stag', false, { boss: { id: 'hollow_stag', phase: 2, transition: 1 } }).heard).toEqual([]);
-    const x = watch('ash_tyrant', false), n = x.heard.length; for (let t = 30; t < 34; t += 0.1) x.body.hurt(x.a, t, x.desk); expect(x.heard.slice(n).every((h) => h.c.name === PAIN.ash_tyrant!.name)).toBe(true); expect(x.heard.length - n).toBe(3); expect(PAIN.eclipse_heart).toBeUndefined();
+    const x = watch('ash_tyrant', false), n = x.heard.length; for (let t = 30; t < 34; t += 0.1) x.body.hurt(x.a, t, x.desk); expect(x.heard.slice(n).every((h) => h.c.name === PAIN.ash_tyrant.name)).toBe(true); expect(x.heard.length - n).toBe(3); expect(new Set(Object.values(PAIN).map((p) => p.name)).size).toBe(BOSS_IDS.length); // jeder hat seinen eigenen
   });
   it('alles davon liegt im Kampf bereit', () => { for (const id of BOSS_IDS) { expect(bossSounds(id)).toEqual(expect.arrayContaining(bodySounds(id))); for (const x of KNEEL[id] ?? []) expect(bodySounds(id)).toContain(x.name); } });
   it('jede Erinnerung des Herzens hat ihren festen Ton', () => { expect(['stag', 'guardian', 'oracle', 'tyrant'].map((n) => BOSS_HOW[`eh_echo_${n}`]?.say?.take)).toEqual([0, 1, 2, 3]); });
