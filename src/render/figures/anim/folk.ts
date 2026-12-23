@@ -15,8 +15,8 @@ import { C, newPose, poseOf, sampleClip, type Clip, type Key, type Pose } from '
 import type { Move } from './strikes';
 import { clamp01, lerp } from '../../../core/math';
 
-/** Schleife von `dur` Sekunden: Schlüssel in Sekunden, der erste steht bei 0 und schließt sie auch */
-const loop = (dur: number, ...k: Key[]): Move => ({ k: [...k.map((q) => ({ ...q, u: q.u / dur })), { ...k[0]!, u: 1 }], o: { phased: false, dur, loop: true } });
+/** Schleife von `dur` Sekunden: Schlüssel in Sekunden, der erste steht bei 0 und schließt sie auch. Was ihm fehlt, übernimmt er vom letzten Schlüssel, der es angibt: So springt am Ende nichts */
+const loop = (dur: number, ...k: Key[]): Move => { const first: Key = { ...Object.assign({}, ...k), ...k[0]!, u: 0 }; return { k: [first, ...k.slice(1).map((q) => ({ ...q, u: q.u / dur })), { ...first, u: 1 }], o: { phased: false, dur, loop: true } }; };
 /** Schlüssel einer Schleife, die alle dieselbe Haltung teilen und nur Einzelnes ändern */
 const around = (base: Partial<Key>, ...k: Key[]): Key[] => k.map((q) => ({ ...base, ...q }));
 const KNEEL: Partial<Key> = { two: 0, hip: [0, -0.54, 0], fR: [-0.1, 0.02, -0.46, 1.3], fL: [0.12, 0, 0.26] };
