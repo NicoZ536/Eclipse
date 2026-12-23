@@ -2,4 +2,6 @@
 import type { Builder } from './index';
 import { GUESTS_WOODS } from './guests_a';
 import { GUESTS_VALTHERIS } from './guests_b';
-export const GUEST_MODELS: Record<string, Builder> = { ...GUESTS_WOODS, ...GUESTS_VALTHERIS };
+import { GUESTS_SANCTUM } from './guests_c';
+import { GUESTS_ASH } from './guests_d';
+export const GUEST_MODELS: Record<string, Builder> = { ...GUESTS_WOODS, ...GUESTS_VALTHERIS, ...GUESTS_SANCTUM, ...GUESTS_ASH };

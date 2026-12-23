@@ -1,11 +1,11 @@
 /** Gerettete aus den Wäldern: Bertil der Müller mit seiner Tochter Svea, Jorid die Jägerin. */
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, noise3, type Paint, type Ring } from '../core/sculpt';
-import { arm, boot, cloth, fist, hairCap, leather, metal, strands, torso } from '../parts/body';
-import { belt, fur, skirt, skirtChains } from '../parts/gear';
+import { arm, boot, cloth, fist, hairCap, leather, strands, torso } from '../parts/body';
+import { belt, skirt, skirtChains } from '../parts/gear';
 import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
 import type { Builder } from './index';
-import { PI, add, armBand, band, beard, box, braid, bronze, faceLine, feather, hoop, iron, lathe, lerp, onHead, poised, sleeve, trouser, trunk, wood, wrap } from './npcs_parts';
+import { PI, add, armBand, box, braid, bronze, faceLine, feather, hoop, iron, lathe, lerp, onHead, poised, sleeve, trouser, trunk, wood, wrap } from './npcs_parts';
 import { FLOUR, LINEN, SOLE, SOOT, blot, gest, inKid, kidBones, kidLife, kidSculpt, pulse, stay, thaw } from './guests_kit';
 
 /** Müller: kugelrund, von der Mütze bis zum Schuh bestäubt, Mehlsack auf der rechten Schulter. Links lehnt Svea an ihm und hält sich an seiner Schürze. */
@@ -64,28 +64,29 @@ const bertil: Builder = (_l, detail) => {
   return { key: 'npc_guest_mill', geometry: s.finish(), rig, style: 'sword', height: 1.72, bound: 2, tip: [0, 0, 0.12], gait: { sway: 1.6, bob: 1.2, swing: 0.2, swingR: 0 }, opts: { handL: 'up', wide: 0.05, toeOut: 0.36 },
     extra: (x) => { const t = x.idle === 1 ? x.it : -1; x.S.s[puff] = 1.15 * Math.max(pulse(t, 0.72, 1.35), pulse(t, 1.22, 2.1)); x.S.p[puff]!.y += Math.max(0, t - 0.7) * 0.09; svea(x); },
     rest: [
-      gest(3.6, { u: 0.4, hip: [0.02, -0.12, 0], chest: [0.1, 0, 0.03], R: [-0.42, -0.06, 0.58] }, { u: 0.75, hip: [0.02, 0.0, 0], chest: [-0.1, 0, -0.06], R: [-0.42, 0.2, 0.56], head: [-0.05, 0.1, 0.12] }, { u: 1.15, hip: [0.02, -0.05, 0], chest: [0.04, 0.02, 0.02], R: [-0.42, 0.04, 0.6] }, ...stay({ u: 1.8, head: [-0.14, -0.15, 0], chest: [-0.06, 0, 0] }, 2.6)), // wuchtet den Sack zurecht, pustet durch
+      gest(3.6, { u: 0.4, hip: [0.02, -0.12, 0], chest: [0.1, 0, 0.03], R: [-0.3, 0.1, 0.66] }, { u: 0.75, hip: [0.02, 0.0, 0], chest: [-0.1, 0, -0.06], R: [-0.3, 0.3, 0.64], head: [-0.05, 0.1, 0.12] }, { u: 1.15, hip: [0.02, -0.05, 0], chest: [0.04, 0.02, 0.02], R: [-0.3, 0.19, 0.67] }, ...stay({ u: 1.8, head: [-0.14, -0.15, 0], chest: [-0.06, 0, 0] }, 2.6)), // wuchtet den Sack zurecht, pustet durch
       gest(3.2, { u: 0.45, L: [-0.05, -0.5, 0.66], head: [0.3, 0, 0] }, { u: 0.7, L: [-0.2, -0.74, 0.5], head: [0.36, 0, 0] }, { u: 0.95, L: [-0.05, -0.56, 0.68] }, { u: 1.2, L: [-0.22, -0.8, 0.5] }, { u: 1.6, L: [0.0, -0.5, 0.66], head: [0.2, 0.1, 0] }), // klopft Mehl aus der Schürze
       gest(4, ...stay({ u: 0.7, head: [0.24, 0.62, 0.12], chest: [0.05, 0.12, 0.02] }, 3, { head: [0.28, 0.66, 0.08] }), { u: 1.2, L: [0.42, -0.6, 0.18] }, { u: 1.7, L: [0.34, -0.6, 0.3] }, { u: 2.2, L: [0.42, -0.6, 0.18] }, { u: 2.7, L: [0.34, -0.6, 0.3] }), // streicht Svea übers Haar
     ],
-    ...poised({ hip: [0.02, -0.05, 0], hipR: [-0.04, 0.05, -0.02], spine: [-0.04, 0, 0.03], chest: [0, 0.03, -0.02], head: [0.03, 0.1, 0.05], R: [-0.42, 0.02, 0.6], dR: [0.3, 0.2, 1], L: [0.36, -0.62, 0.26], dL: [0.3, 0, 1], fR: [-0.03, 0, -0.03], fL: [0.03, 0, 0.06] }, { L: [0.24, -0.2, 0.68], head: [-0.06, 0.02, 0.02], chest: [-0.03, 0.08, 0] }, 3.2, { L: [0.4, -0.26, 0.58], head: [0.04, -0.04, -0.04] }) };
+    ...poised({ hip: [0.02, -0.05, 0], hipR: [-0.04, 0.05, -0.02], spine: [-0.04, 0, 0.03], chest: [0, 0.03, -0.02], head: [0.03, 0.1, 0.05], R: [-0.3, 0.17, 0.68], dR: [0.3, 0.2, 1], L: [0.36, -0.62, 0.26], dL: [0.3, 0, 1], fR: [-0.03, 0, -0.03], fL: [0.03, 0, 0.06] }, { L: [0.24, -0.2, 0.68], head: [-0.06, 0.02, 0.02], chest: [-0.03, 0.08, 0] }, 3.2, { L: [0.4, -0.26, 0.58], head: [0.04, -0.04, -0.04] }) };
 };
 
-/** Jägerin: lang und hager, silberner Wolfskragen, der Bogen steht quer über ihren Rücken hinaus. Was sie gesehen hat, zeichnet sie auf ein Brett. */
+/** Jägerin: lang und hager, dunkler Wolfskragen, der Bogen steht quer über ihren Rücken hinaus. Was sie gesehen hat, zeichnet sie auf ein Brett. */
 const jorid: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.178, hipW: 0.088, spine: 0.14, chest: 0.18, neckH: 0.245, neck: 0.095, head: 0.224, armU: 0.3, armL: 0.29, legU: 0.48, legL: 0.48 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
   const coat = { name: 'coat', y0: h + 0.08, y1: 0.56, r0: [0.118, 0.1] as [number, number], r1: [0.235, 0.22] as [number, number], n: 7, segs: 2, az: [0.3, 2 * PI - 0.3] as [number, number] }, cc = skirtChains(rig, coat), tail: V3[] = [[0.03, c[1] + H * 0.6, c[2] - H * 0.52], [0.06, n[1] + 0.12, -0.2], [0.075, n[1] - 0.06, -0.25], [0.08, n[1] - 0.2, -0.25]];
   rig.chain('schweif', 'head', tail, { stiff: 0.05, gravity: 7, drag: 3, pad: 0.1, radial: [0, 0, -1] });
   const s = new Sculpt(rig, detail), form = { chest: 0.95, waist: 0.82, depth: 0.9, bust: 0.3, gaunt: 0.4 }, core = trunk(s, form);
   const face: FaceOpt = { tone: '#c69a7c', deep: '#875f4c', iris: '#5d7a4a', jaw: 0.88, cheek: 1.8, gaunt: 1.1, browRidge: 1, long: 1.06, nose: [1.15, 0.75, 0.6], brow: cloth('#4c4238'), browW: 1, browTilt: 0.9, smile: -0.2, lids: 0.4, age: 0.35, lips: '#a5705e', lit: 1.36 };
-  const loden = cloth('#66654a', '#4a4a37', { noise: 0.3 }), hide = leather('#8c6c49', '#654c35'), dark = leather('#453a31', '#322a24'), wolf = cloth('#c3bfb6', '#85807a', { noise: 0.35 }), hair = cloth('#6b5a48', '#4c3f34', { noise: 0.3 }), pants = leather('#5d5344', '#453d33'), horn = wood('#a27c4d', '#76563a');
+  const loden = cloth('#66654a', '#4a4a37', { noise: 0.3 }), hide = leather('#8c6c49', '#654c35'), dark = leather('#453a31', '#322a24'), wolf = cloth('#7f7263', '#574d44', { noise: 0.4 }), silver = cloth('#c3bfb6', '#85807a', { noise: 0.3 }), hair = cloth('#6b5a48', '#4c3f34', { noise: 0.3 }), pants = leather('#5d5344', '#453d33'), horn = wood('#a27c4d', '#76563a');
   torso(s, LINEN, form); throat(s, facePaint(face), 0.95); s.both(() => { trouser(s, pants, { r: 0.82 }); boot(s, dark, { sole: SOLE, shaft: 0.72, size: 0.98, cuff: wolf }); sleeve(s, loden, { r0: 0.064, r1: 0.048, puff: 0.06, to: 0.92, cuff: hide, cuffLen: 0.22, cuffR: 0.008 }); fist(s, limbPaint(face), { size: 0.92 }); });
   // Lodenrock, links über rechts geschlossen, hinten geschlitzt
   wrap(s, loden, core, { t0: -0.02, t1: 1.0, az: [0.32, 2 * PI - 0.05], grow: 0.018, nu: 18, nv: 6, edge: hide, edgeW: 0.03, folds: 0.4 }); skirt(s, cc, loden, { ...coat, hem: hide, edge: hide, folds: 0.8, foldN: 5, nu: 22, nv: 5, wear: 0.08, bulge: 0.06 }); belt(s, dark, { y: h + 0.09, r: [0.132, 0.113], h: 0.027, buckle: bronze, pouch: hide, pouches: 1 });
   // Messer am Gurt, quer vor der Hüfte
   s.at([-0.105, h + 0.05, 0.135], [0.12, -0.4, -0.55], 1.3, () => { s.tube([[0, 0.02, 0], [0, 0.13, 0.004]], 0.015, horn, { skin: 'hips', seg: 6, steps: 2, noOcc: true }); box(s, [0, 0.015, 0], [0.026, 0.009, 0.014], bronze, 'hips'); s.loft([{ p: [0, 0, 0], r: [0.024, 0.012] }, { p: [0, -0.13, 0], r: [0.02, 0.01] }, { p: [0.012, -0.19, 0], r: [0.005, 0.005] }], dark, { skin: 'hips', seg: 6, caps: true, noOcc: true }); });
-  // Wolfskragen: vorn offen, zwei Zipfel fallen über die Brust
-  fur(s, wolf, { r: 1.2, y: n[1] + 0.012, len: 0.125, rows: 3, thick: 1.15, n: 20 }); for (const [x, y, z, l] of [[0.085, 1.34, 0.15, 0.24], [-0.07, 1.35, 0.15, 0.17]] as const) strands(s, wolf, [-1, 0, 1].map((i) => ({ pts: [[x + i * 0.022, n[1] - 0.06, z - 0.03], [x * 1.05 + i * 0.03, y - 0.04, z + 0.02], [x * 0.95 + i * 0.022, y - l, z + 0.012 - i * i * 0.012]] as V3[], r: 0.03 })), 'chest');
+  // Wolfskragen: vorn weit offen, damit das Gesicht von oben frei steht; im Nacken dick, rechts hängt der Balg tiefer
+  { const ny = n[1], rim: V3[] = []; for (let i = 0; i <= 12; i++) { const a = lerp(0.62, 2 * PI - 0.62, i / 12), f = 0.5 - 0.5 * Math.cos(a); rim.push([Math.sin(a) * 0.128, ny - 0.035 + 0.055 * f, Math.cos(a) * 0.105 - 0.025]); } s.tube(rim, (t) => 0.03 + 0.03 * Math.sin(t * PI) ** 0.6, wolf, { skin: ['chest', 'neck'], seg: 7, steps: 14 });
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 14 - r; i++) { const a = lerp(0.6, 2 * PI - 0.6, (i + 0.5 * (r % 2)) / (13 - r)), sa = Math.sin(a), ca = Math.cos(a), f = 0.5 - 0.5 * ca, R = 0.125 + r * 0.03, l = 0.085 + 0.02 * ((i * 5 + r) % 3) + 0.05 * Math.max(0, -sa) * r * 0.5, y = ny + 0.045 * f - r * 0.042; strands(s, (i * 3 + r) % 5 === 1 ? silver : wolf, [{ pts: [[sa * R, y, ca * R * 0.82 - 0.02], [sa * (R + l * 0.6), y - 0.008, ca * (R + l * 0.6) * 0.84 - 0.02], [sa * (R + l * 0.92), y - l * 0.75, ca * (R + l * 0.92) * 0.84 - 0.02]], r: 0.036 }], ['chest', 'shL', 'shR']); } }
   // Bogen: von der linken Hüfte über die rechte Schulter, Sehne läuft über die Brust
   const limb: V3[] = [[0.42, 0.62, -0.2], [0.44, 0.82, -0.235], [0.3, 1.02, -0.25], [0.08, 1.2, -0.235], [-0.16, 1.44, -0.24], [-0.36, 1.68, -0.25], [-0.43, 1.88, -0.22], [-0.4, 1.99, -0.17]];
   s.tube(limb, (t) => 0.0125 + 0.0135 * Math.sin(t * PI) ** 0.7, horn, { skin: 'chest', seg: 6, steps: 18, noOcc: true, flat: 1.25 }); s.tube([[0.12, 1.17, -0.238], [0.03, 1.25, -0.234], [-0.05, 1.33, -0.236]], 0.031, dark, { skin: 'chest', seg: 6, steps: 3, noOcc: true }); for (const i of [0, 7]) { const p = limb[i]!; s.ball(p, [0.018, 0.024, 0.018], bronze, { skin: 'chest', seg: 6, rows: 4, noOcc: true }); }
@@ -94,7 +95,7 @@ const jorid: Builder = (_l, detail) => {
   s.at([-0.17, h - 0.03, -0.11], [-0.62, 0.35, -0.12], 1, () => { lathe(s, [0, 0, 0], [[0.036, -0.24], [0.05, -0.23], [0.056, 0.13], [0.064, 0.14], [0.062, 0.17], [0.05, 0.165]], hide, 'hips', { seg: 8 }); for (const [x, z, l, p] of [[0.02, 0.012, 0.3, '#e2d9c2'], [-0.022, 0.014, 0.26, '#c7b27a'], [0.002, -0.024, 0.34, '#e2d9c2']] as const) { s.tube([[x, 0.1, z], [x * 1.3, l, z * 1.2]], 0.0065, horn, { skin: 'hips', seg: 4, steps: 1, noOcc: true }); feather(s, [[x * 1.1, l - 0.1, z], [x * 1.25, l - 0.03, z], [x * 1.35, l + 0.03, z * 1.2]], 0.026, cloth(p), 'hips', { side: [0.7, 0, 0.7], n: 4 }); } });
   // Kopf: straff zurückgebunden, graue Strähne, Hasenscharte aus alter Zeit
   visage(s, face); const fs = shapeOf(face), at = onHead(s, fs, 0); hairCap(s, hair, { r: 1.06, front: 0.1, back: 0.7 }); faceLine(s, fs, [[-0.34, 0.12], [-0.42, -0.12], [-0.36, -0.36]], 0.0065, { c: '#e2bda6', noise: 0, ao: false }, 0.009);
-  strands(s, hair, [{ pts: [at(0.3, 0.84), at(0.95, 0.5), at(1.25, 0.05), at(1.2, -0.3)].map((q): V3 => [q[0] * 1.07, q[1], q[2] * 1.05]), r: 0.017 }]); strands(s, wolf, [{ pts: [at(-0.2, 0.86), at(-1.1, 0.72), at(-2.1, 0.5), at(-2.9, 0.3)].map((q): V3 => [q[0] * 1.09, q[1] + 0.006, q[2] * 1.09]), r: 0.021 }]);
+  strands(s, hair, [{ pts: [at(0.3, 0.84), at(0.95, 0.5), at(1.25, 0.05), at(1.2, -0.3)].map((q): V3 => [q[0] * 1.07, q[1], q[2] * 1.05]), r: 0.017 }]); strands(s, silver, [{ pts: [at(-0.2, 0.86), at(-1.1, 0.72), at(-2.1, 0.5), at(-2.9, 0.3)].map((q): V3 => [q[0] * 1.09, q[1] + 0.006, q[2] * 1.09]), r: 0.021 }]);
   lathe(s, tail[0]!, [[0.026, -0.016], [0.034, 0], [0.026, 0.016]], hide, 'head', { seg: 7, rot: [1.1, 0, 0] }); strands(s, hair, [[-0.018, 0.028], [0.0, 0.036], [0.02, 0.027]].map(([x, r]) => ({ pts: tail.map((p): V3 => [p[0] + x!, p[1], p[2] - Math.abs(x!) * 0.4]), r: r!, flat: 0.7 })), ['head', 'schweif0', 'schweif1', 'schweif2']);
   // Zeichenbrett mit angefangener Skizze: Tannen, Tür, das Zeichen auf dem Befehl
   s.held('L', (k) => s.at([-0.13, 0.05, 0.05], [-0.62, 0.1, 0.04], 1, () => {
@@ -114,4 +115,3 @@ const jorid: Builder = (_l, detail) => {
 };
 type Key2 = import('../anim/pose').Key;
 export const GUESTS_WOODS: Record<string, Builder> = { npc_guest_mill: bertil, npc_guest_lodge: jorid };
-void beard; void band; void metal;

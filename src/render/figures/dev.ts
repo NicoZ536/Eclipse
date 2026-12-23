@@ -1,6 +1,6 @@
 /**
  * Figurenvorschau (nur Entwicklung): figures.html?id=guardian&weapon=sword_shield&tier=2&wt=2&clip=attack1&view=close|game|back|side|top
- * Bilderbogen: &sheet=<clip,clip,…>&n=<Bilder je Clip> · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light
+ * Bilderbogen (auch ~0,~1,~2 für eigene Ruhegesten): &sheet=<clip,clip,…>&n=<Bilder je Clip> · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light
  */
 import * as THREE from 'three';
 import { installShadowOnly } from '../core/shadowOnly';
@@ -9,7 +9,9 @@ import type { Actor, FigureLook } from '../../contracts/sim';
 import { qualityFor, type Tier } from '../quality';
 import { engraveUniforms, engravedMaterial } from '../style/engraving';
 import { IDLE_ACTOR, RiggedFigure } from './figure';
-import { createFigure, type Figure } from './index';
+import { bakeMove } from './anim/clips';
+import { createFigure, figureModel, type Figure } from './index';
+import type { FigureModel } from './model';
 import { HERO_MODELS, MODELS } from './models';
 
 const Q = new URLSearchParams(location.search), get = (k: string, d: string) => Q.get(k) ?? d, list = (k: string) => get(k, '').split(',').filter(Boolean);
@@ -28,8 +30,10 @@ export function makeActor(id: string, o: Partial<Actor> = {}): Actor {
 const PH: [number, number, number] = get('timing', '0.3,0.18,0.42').split(',').map(Number) as [number, number, number], PHASED = new Set<string>(['attack1', 'attack2', 'attack3', 'heavy', 'thrust', 'sweep', 'slam', 'spin', 'leap', 'dash', 'cast', 'castUp', 'castGround', 'channel', 'summon', 'throw', 'bow', 'shout', 'roar', 'parry']), DUR: Record<string, number> = { dodge: 0.42, hit: 0.35, stagger: 1.1, death: 1.2, revive: 0.8, spawn: 0.9 }, SPEED: Record<string, number> = { walk: 1.7, run: 4.6, sprint: 7 };
 /** `@intro`, `@phase`, `@<Aktion>:<Clip>`: eigene Bewegung einer Aktion ansehen */ const ACT: Record<string, number> = { intro: 2.6, phase: 3.2 };
 export const clipLength = (c: string) => (c[0] === '@' ? ACT[c.slice(1)] ?? PH[0] + PH[1] + PH[2] : PHASED.has(c) ? PH[0] + PH[1] + PH[2] : DUR[c] ?? (c in SPEED ? 0.8 : 2));
+/** `~0`, `~1` …: eigene Ruhegeste der Figur (FigureModel.rest) */ const restOf = (id: string, c: string) => (c[0] === '~' && MODELS[id] ? figureModel(id, null, 1).rest?.[+c.slice(1)] : undefined);
+function startRest(n: Unit, c: string) { if (c[0] !== '~') return; const f = n.f as unknown as { model: FigureModel; stance: Float32Array; gesture: unknown; gestT: number; lastGesture: unknown }, m = f.model.rest?.[+c.slice(1)]; if (m) { f.gesture = bakeMove(m, f.stance); f.gestT = 0; f.lastGesture = m; } }
 /** Setzt den Clip so, wie die Simulation es täte. */
-export function setClip(a: Actor, c: string) { if (c[0] === '@') { const [id = '', clip = 'roar'] = c.slice(1).split(':'), own = id in ACT, L = clipLength(c); if (id === 'phase' && a.boss) a.boss.phase = 2; a.dead = a.downed = false; a.anim = { clip: clip as AnimClip, t: 0, dur: L, seq: ++seq }; a.action = { id, phase: 'windup', t: 0, windup: own ? 0 : PH[0], active: own ? 0 : PH[1], recover: own ? L : PH[2], aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } as unknown as Actor['action']; return; } a.dead = c === 'death'; a.deadT = 0; a.downed = c === 'downed'; a.guarding = c === 'guard'; a.anim = { clip: c as AnimClip, t: 0, dur: PHASED.has(c) ? PH[0] + PH[1] + PH[2] : DUR[c] ?? 0, seq: ++seq }; a.action = PHASED.has(c) ? { id: 'dev', phase: 'windup', t: 0, windup: PH[0], active: PH[1], recover: PH[2], aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } : null; }
+export function setClip(a: Actor, c: string) { if (c[0] === '@') { const [id = '', clip = 'roar'] = c.slice(1).split(':'), own = id in ACT, L = clipLength(c); if (id === 'phase' && a.boss) a.boss.phase = 2; a.dead = a.downed = false; a.anim = { clip: clip as AnimClip, t: 0, dur: L, seq: ++seq }; a.action = { id, phase: 'windup', t: 0, windup: own ? 0 : PH[0], active: own ? 0 : PH[1], recover: own ? L : PH[2], aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } as unknown as Actor['action']; return; } if (c[0] === '~') c = 'idle'; a.dead = c === 'death'; a.deadT = 0; a.downed = c === 'downed'; a.guarding = c === 'guard'; a.anim = { clip: c as AnimClip, t: 0, dur: PHASED.has(c) ? PH[0] + PH[1] + PH[2] : DUR[c] ?? 0, seq: ++seq }; a.action = PHASED.has(c) ? { id: 'dev', phase: 'windup', t: 0, windup: PH[0], active: PH[1], recover: PH[2], aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } : null; }
 interface Unit { f: Figure; a: Actor; x: number; z: number; yaw: number; clip: string }
 const units: Unit[] = []; const treadmill = get('move', '0') === '0';
 function advance(n: Unit, dt: number) {
@@ -47,7 +51,7 @@ function frameCam(w: number, h: number, zoom: number) { const el = view === 'gam
 const H = +get('h', '2.1'), zoom = +get('zoom', '1'), face = +get('yaw', String(YAW[view] ?? 0.6));
 if (sheet.length) { // Zeilen = Clips, Spalten = Zeitpunkte
   const n = +get('n', '8'), sp = +get('gap', String(H * 0.8)), rowH = H * 1.18; cx.set(((n - 1) * sp) / 2, (-(sheet.length - 1) * rowH) / 2 + H * 0.48, 0); floor.visible = false; warm.visible = false; scene.background = new THREE.Color('#cbbd9c');
-  sheet.forEach((c, r) => { const L = clipLength(c); for (let i = 0; i < n; i++) { const u = place(id, i * sp, 0, face, 'idle'); u.f.root.parent!.position.y = -r * rowH; for (let k = 0; k < 20; k++) advance(u, 1 / 60); u.clip = c; const loop = c in SPEED; setClip(u.a, c); const T = loop ? 1.2 + (i / n) * L : (L * (i + 0.5)) / n; if (loop) (u.f as unknown as { loco: { phase: number } }).loco && ((u.f as unknown as { loco: { phase: number } }).loco.phase = 0); for (let t = 0; t < T; t += 1 / 60) advance(u, 1 / 60); const p = u.f.root.position; u.f.root.parent!.position.set(u.x - p.x, -r * rowH - u.a.y, -p.z); } });
+  sheet.forEach((c, r) => { const L = restOf(id, c)?.o?.dur ?? clipLength(c); for (let i = 0; i < n; i++) { const u = place(id, i * sp, 0, face, 'idle'); u.f.root.parent!.position.y = -r * rowH; for (let k = 0; k < 20; k++) advance(u, 1 / 60); u.clip = c; startRest(u, c); const loop = c in SPEED; setClip(u.a, c); const T = loop ? 1.2 + (i / n) * L : (L * (i + 0.5)) / n; if (loop) (u.f as unknown as { loco: { phase: number } }).loco && ((u.f as unknown as { loco: { phase: number } }).loco.phase = 0); for (let t = 0; t < T; t += 1 / 60) advance(u, 1 / 60); const p = u.f.root.position; u.f.root.parent!.position.set(u.x - p.x, -r * rowH - u.a.y, -p.z); } });
   frameCam(n * sp + 0.3, sheet.length * rowH, zoom); Object.assign(window, { __ready: true }); gl.render(scene, cam);
 } else {
   const ids = lineup.length ? lineup : [id], gap = +get('gap', '1.5'); ids.forEach((k, i) => place(k, (i - (ids.length - 1) / 2) * gap, 0, face, get('clip', 'idle'))); cx.y = view === 'game' ? 0.8 : +get('cy', String(H * 0.46)); radius = ids.length * gap; frameCam(ids.length > 1 ? radius + 0.5 : H * 0.9, H, zoom);

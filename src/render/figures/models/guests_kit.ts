@@ -21,10 +21,16 @@ export function thaw(s: Sculpt, at: V3[], len: number, r: number, skin: Skin) { 
 export function blot(s: Sculpt, fn: (u: number, v: number) => V3, c: [number, number], r: [number, number], p: Paint, skin: Skin, from: V3, lift = 0.006) {
   s.later(() => {
     const e = 0.01, q = (u: number, v: number) => new THREE.Vector3(...fn(u, v)), o = q(...c), n = q(c[0] + e, c[1]).sub(o).cross(q(c[0], c[1] + e).sub(o)).normalize(); if (n.dot(o.clone().sub(new THREE.Vector3(...from))) < 0) n.negate();
-    const part = s.begin({ skin, noOcc: true, line: false }), N = 9, put = (v: THREE.Vector3): number => s.vert([v.x + n.x * lift, v.y + n.y * lift, v.z + n.z * lift], p, skin), mid = put(o), ring: number[] = [], side = q(c[0] + e, c[1]).sub(o).cross(q(c[0], c[1] + e).sub(o)).dot(n) > 0;
-    for (let i = 0; i < N; i++) { const a = (i / N) * 2 * PI, k = 0.72 + 0.28 * Math.sin(i * 2.7 + c[0] * 40); ring.push(put(q(c[0] + Math.cos(a) * r[0] * k, c[1] + Math.sin(a) * r[1] * k))); }
+    const part = s.begin({ skin, noOcc: true, line: false }), N = 11, put = (v: THREE.Vector3): number => s.vert([v.x + n.x * lift, v.y + n.y * lift, v.z + n.z * lift], p, skin), mid = put(o), ring: number[] = [], side = q(c[0] + e, c[1]).sub(o).cross(q(c[0], c[1] + e).sub(o)).dot(n) > 0;
+    for (let i = 0; i < N; i++) { const a = (i / N) * 2 * PI, k = 0.86 + 0.14 * Math.sin(i * 1.75 + c[0] * 40); ring.push(put(q(c[0] + Math.cos(a) * r[0] * k, c[1] + Math.sin(a) * r[1] * k))); }
     for (let i = 0; i < N; i++) { const a = ring[i]!, b = ring[(i + 1) % N]!; if (side) s.tri(mid, a, b); else s.tri(mid, b, a); } s.end(part);
   });
+}
+
+/** Kopftuch: liegt eng am Schädel, vorn als gerollter Rand über der Stirn, hinten tief in den Nacken */
+export function kerchief(s: Sculpt, p: Paint, trim: Paint) {
+  const H = s.rig.body.head, c = s.rig.at('head'), at = (u: number, v: number): V3 => { const a = u * 2 * PI, f = 0.5 + 0.5 * Math.cos(a), low = -0.62 + 1.16 * f ** 1.7, e = PI / 2 + (low - PI / 2) * v, r = 1.17 + 0.035 * Math.sin(a * 5 + v * 3) * v; return [c[0] + Math.sin(a) * Math.cos(e) * 0.38 * H * r, c[1] + H * 0.46 + Math.sin(e) * 0.55 * H * r, c[2] + (Math.cos(a) * Math.cos(e) * 0.46 - 0.01) * H * r]; };
+  s.cloth(at, p, { skin: 'head', nu: 20, nv: 6, from: [c[0], c[1] + H * 0.46, c[2]], thick: 0.012, crease: 60, hatch: 0.2, shade: (u, v) => 1 + 0.12 * Math.sin(u * 2 * PI * 5 + v * 3) }); const rim: V3[] = []; for (let i = 0; i <= 16; i++) rim.push(at(i / 16, 0.985)); s.tube(rim, 0.0125, trim, { skin: 'head', seg: 5, steps: 20, caps: false });
 }
 
 // ---------------------------------------------------------------- Gesten

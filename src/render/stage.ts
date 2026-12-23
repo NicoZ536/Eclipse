@@ -5,7 +5,7 @@ import type { RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
 import { Companions, Regions, Summons } from '../sim/registry';
 import type { WorldUniforms } from './core/world';
-import { FAR, createFigure, draftFigures, hasModel, lookKey, prewarmFigures, type Figure } from './figures';
+import { FAR, createFigure, draftFigures, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { shadowGeometry } from './figures/core/shadow';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
@@ -108,10 +108,20 @@ export class FigureStage {
   }
   /** Steht das Modell dieses Mitspielers? Wer erst unterwegs dazukommt, dessen Modell entsteht in Scheiben, und die Figur erscheint, sobald es fertig ist: Am Stück gebaut hielte es bei allen das Bild an. */
   private arrived(a: Actor): boolean { const q = this.q(), look = a.look ?? a.setup?.look; if (!look || hasModel(a, q)) return true; this.urgent ??= this.gather([{ id: a.defId as string, look }], q); return false; }
+  /**
+   * Gerettete stehen nur im Hof, wenn einer der Spieler ihren Ort befreit hat, darum fehlen sie in HUB_FOLK. Wen der Spielstand schon kennt, der entsteht im ersten Bild der Karte, noch zur Ladezeit.
+   * Kommt später jemand dazu, baut die Bühne in Scheiben, und die Figur erscheint, sobald ihr Modell steht (`Awaited` in figures/index.ts).
+   */
+  private guests(s: GameSession, first: boolean) {
+    const q = this.q(); let ids: string[] | null = null; const want = (id: unknown) => { if (typeof id === 'string' && isGuest(id) && !hasNpc(id, q)) (ids ??= []).push('npc_' + id); };
+    for (const i of s.state.interactables ?? []) if (i.kind === 'npc') want(i.data.npc); if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) if (f.startsWith('door_')) want('guest_' + f.slice(5));
+    if (!ids) return; if (first) for (const _ of prewarmFigures(new Set<string>(ids), q)); else this.urgent ??= this.prepare(ids, q);
+  }
   sync(s: GameSession, dt: number) {
     const { figs, u } = this, frame = ++this.frame, actors = s.state.actors, al = s.alpha, view = viewActor(s), first = !this.mates; let mate = false;
     // Im Raum kann jederzeit ein Begleiter dazukommen (ein Mitspieler geht, der Begleiter wechselt). Darum entstehen alle im ersten Bild der Karte, noch zur Ladezeit.
     if (!this.mates) { this.mates = true; if (s.role !== 'solo') for (const _ of prewarmFigures(Companions.all().map((c) => (c.look ? { id: c.id, look: c.look } : c.id)), this.q())); }
+    this.guests(s, first);
     if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) draftFigures(castOf(r), this.q()); }
     this.mateId = view ? this.nearestMate(s, view) : 0;
     for (const a of actors) {

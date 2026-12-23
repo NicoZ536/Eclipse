@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { Group } from 'three';
 import type { Actor, FigureLook } from '../../contracts/sim';
 import { CLASS_IDS, type ClassId } from '../../contracts/ids';
 import type { GameSession } from '../../contracts/app';
@@ -28,7 +29,7 @@ const NEAR = { hero: { body: 0.038, keep: 0.7, drop: 0.0012 }, mate: { body: 0.0
 export const FAR = { hero: { body: 0.09, keep: 0.55, drop: 0.006 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.13, keep: 0.45, drop: 0.012 }, boss: { body: 0.07, keep: 0.58, drop: 0.005 } };
 /** Netze fürs Spiel: vereinfacht für die Spielansicht und die Ferne, dazu eine grobe Hülle, die nur farbige Umrisse trägt. Das volle Netz (`solid`) kommt nur ins Bild, wenn die Kamera ganz nah ist. */
 function* slim(m: FigureModel, id: string, detail: number): Steps {
-  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / 24, full = m.geometry;
+  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / 24, full = m.geometry;
   const near = NEAR[kind].body * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
   m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near, hull, fine }); m.far = yield* thinSteps(full, { ...FAR[kind], hull, fine }); m.solid = full; full.userData.unseen = true;
 }
@@ -61,7 +62,23 @@ export function createFigure(a: Actor, q: QualitySettings): Figure {
 /** Vorschaufigur für Menüs. */
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
-export function createNpcFigure(npcId: string, q: QualitySettings): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(id in MODELS ? id : npcId, null, detailFor(q, true)), q); }
+export function createNpcFigure(npcId: string, q: QualitySettings): Figure { return isGuest(npcId) && !hasNpc(npcId, q) ? new Awaited(npcId, q) : npcNow(npcId, q); }
+/** Gerettete stehen erst im Hof, wenn ihr Ort befreit ist: Ihr Kommen kann mitten ins Spiel fallen. */
+export const isGuest = (npcId: string) => npcId.startsWith('guest_') && 'npc_' + npcId in MODELS;
+/** Steht das Modell dieses Bewohners bereit? */
+export const hasNpc = (npcId: string, q: QualitySettings): boolean => cache.has(`npc_${npcId}|${detailFor(q, true)}`);
+/** Platzhalter ohne Bild für einen Geretteten, dessen Modell noch entsteht (Bühne, in Scheiben). Sobald es steht, erscheint die Figur; am Stück gebaut hielte sie das Bild an. Menüs (`tick`) warten nicht. */
+class Awaited implements Figure {
+  readonly root: THREE.Object3D = new Group(); private f: Figure | null = null;
+  constructor(private id: string, private q: QualitySettings) {}
+  private come(): Figure { const f = (this.f = npcNow(this.id, this.q)); this.root.add(f.root); return f; }
+  update(a: Actor, dt: number, s: GameSession | null) { const f = this.f ?? (hasNpc(this.id, this.q) ? this.come() : null); f?.update(a, dt, s); }
+  tick(dt: number, a?: Partial<Actor>) { (this.f ?? this.come()).tick(dt, a); }
+  socket(name: Parameters<Figure['socket']>[0], out: THREE.Vector3) { return this.f ? this.f.socket(name, out) : this.root.getWorldPosition(out); }
+  bone(name: string, out: THREE.Vector3) { return this.f?.bone?.(name, out) ?? null; }
+  dispose() { this.f?.dispose(); }
+}
+function npcNow(npcId: string, q: QualitySettings): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(id in MODELS ? id : npcId, null, detailFor(q, true)), q); }
 const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, detailFor(q, id.startsWith('npc_') || id in BOSS || CLASS_IDS.includes(id as ClassId))); };
 /** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */
 export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) stepsOf(id, q).next(); }
