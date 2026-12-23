@@ -44,7 +44,7 @@ export const OF_WHO: Record<string, Book> = {
   npc_merchant: { calm: { 0: [['ge_strap', 0.62, 2, 0.8]], 1: [['ge_strap', 0.45, 0, 0.92], ['ge_tap', 0.8, -5, 1.4], ['ge_tap', 1.05, -6, 1.25]] } }, npc_lost_soul: { calm: { 0: [['ge_scrape', 0.5, -4, 1.6]] } },
 };
 /** Handlungen: Der Trank klingt schon beim Trinken */ const ACTS: Record<string, Beat[]> = { wear: [['ge_strap', 0.25]], help: [['ge_strap', 0.15, 0, 0.86]], cheer: [['ge_strap', 0.45, -2, 1.1]], drink: [] };
-/** Tragen Speer oder Axt im Stil der Zauberer: keine Glyphen */ const PLAIN = /^(raven_hunter|npc_woodcutter\d?)$/;
+/** Tragen Speer oder Axt im Stil der Zauberer: keine Glyphen */ const PLAIN = /^(raven_hunter|npc_woodcutter(_[a-z]+)?\d?)$/;
 /** Stoff und Riemen, wo sonst nichts klingt */ const CLOTH: Record<string, string> = { guardian: 'gear_guardian', c_guardian: 'gear_guardian', shade: 'gear_shade', c_hunter: 'gear_shade', arcanist: 'gear_arcanist', c_arcanist: 'gear_arcanist', soulcaller: 'gear_soulcaller', c_healer: 'gear_soulcaller' };
 /** Weiter weg ist es nicht zu hören, m */ const HEARD = 12, BOSS = 30; const LIMIT = [{ key: 'gesture', every: 0.35 }], FLAT: never[] = [];
 

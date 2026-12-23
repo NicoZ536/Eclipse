@@ -14,6 +14,7 @@ Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, 
 - Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26), also ab dem empfohlenen Level des Gebiets statt 19 und 25: Mit der Erfahrung der Bots kommt man mit Level 14 und 17 dort an.
 - Je Kapitel gibt es einen Wunsch (`ChapterDef.wish`): ein freier Auftrag, der ab einer Etappe einmal bevorzugt angeboten wird.
 - Kapitel gehören zur Welt (`src/meta/worlds.ts`): Jedes neue Spiel beginnt vorn. Einziger Zugriff ist `src/meta/chapters.ts`.
+- Jeder Auftrag hat am Ziel eine kleine Szene (`src/sim/world/quests/dress.ts`), bei Jagden Spuren des Gesuchten in allen drei Räumen. Ein neuer Auftrag braucht dort einen Eintrag, sonst schlägt `tests/world.quests.dress.test.ts` an. Die Kleidung der Gefangenen steht in `src/data/chapters/folk.ts`. Alle Schauplätze im Bild: `docs/befunde/kapitel-schauplaetze.jpg`.
 - Kennungen der Zwischengegner: raven_hunter, wall_captain, high_priest, chain_smith, chain_master.
 
 **Ziel:** Ein normaler Spieler besiegt das Herz der Eclipse im ersten Durchgang nach rund 30 Stunden (25 bis 35), mit den fünf vorhandenen Gebieten. Level 30 liegt etwa am Ende der Geschichte, Vollausbau und Mythisches danach.
