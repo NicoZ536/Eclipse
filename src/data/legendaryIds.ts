@@ -13,7 +13,7 @@ export const LEGENDARIES: LegendarySpec[] = [
   { id: 'lg_blood_moon', item: 'Blutmondsiegel', slot: 'ring', value: 35, text: 'Hast du weniger als die Hälfte deines Lebens, verursachst du {v} % mehr Schaden, und deine Treffer heilen dich um 5 % ihres Schadens.' },
   { id: 'lg_grave_choir', item: 'Chor der Gräber', slot: 'offhand', value: 45, text: 'Tötest du einen Gegner, kämpft er 10 s lang als Verlorene Seele mit {v} % Stärke für dich. Höchstens sechs zugleich.' },
   { id: 'lg_plague_thread', item: 'Pestfaden', slot: 'legs', value: 70, text: 'Wenn du vergiftest, gibt es einen Stapel Gift mehr. Dein Gift verursacht {v} % mehr Schaden.' },
-  { id: 'lg_pilgrims_burden', item: 'Last des Steinernen Pilgers', slot: 'legs', value: 20, text: 'Jeder Gegner in deiner Nähe verringert den Schaden, den du erleidest. Bei fünf sind es {v} %.' },
+  { id: 'lg_pilgrims_burden', item: 'Last des Steinernen Pilgers', slot: 'legs', value: 20, text: 'Je mehr Gegner im Umkreis von 6 m stehen, desto weniger Schaden erleidest du. Ab fünf Gegnern sind es {v} % weniger.' },
   { id: 'lg_last_watch', item: 'Die Letzte Wache', slot: 'chest', value: 30, text: 'Erleidest du tödlichen Schaden, stirbst du nicht, sondern wirst auf {v} % Leben geheilt. Höchstens alle 90 s.' },
   { id: 'lg_twin_fates', item: 'Zwillingsschicksal', slot: 'amulet', value: 20, text: 'Ist ein Gefährte höchstens 6 m entfernt, verursacht ihr beide {v} % mehr Schaden.' },
   { id: 'lg_kingbreaker', item: 'Königsbrecher', slot: 'weapon', value: 35, text: 'Taumelnde Gegner und Bosse erleiden {v} % mehr Schaden.' },
