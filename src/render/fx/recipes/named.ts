@@ -4,6 +4,7 @@ import type { Element } from '../../../contracts/ids';
 import type { Actor, Shape, SimEvent } from '../../../contracts/sim';
 import { Abilities } from '../../../sim/registry';
 import { bossFx } from './bossesA';
+import { FROST_FX } from './frost';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR, type FxKit } from '../types';
 import { ground, sprinkle } from './casts';
@@ -207,6 +208,7 @@ const NAMED: Record<string, Draw> = {
   rune_on: omen(), rune_off(st, e) { st.k.emit({ sprite: SPR.smoke, n: 3, x: e.x, y: 0.3, z: e.z, r: 0.4, up: [0.4, 1], life: [0.35, 0.6], size: [0.4, 0.6], grow: 1.4, color: TINT.smoke, color2: TINT.ink }); }, chest_open(st, e) { motes(st.k, e.x, e.z, 0.7, 10, TINT.gold); }, harvest(st, e) { chips(st.k, e.x, e.z, 0.7, 7, 4, '#a8c8e8'); },
   heart_collapse(st, e, c) { drawIn(st, e.x, e.z, Math.min(9, e.r), c.main, 0.1); st.later(0.34, () => eclipse(st, e.x, e.z, e.r, 1)); },
 };
+for (const id in FROST_FX) { const draw = FROST_FX[id]!; NAMED[id] = (st, e) => draw(st, e, shapeOf); }
 NAMED.void_heart = NAMED.pull = NAMED.void_implosion = NAMED.implosion!; NAMED.mirror = NAMED.reflect!;
 
 /** Dampf oder Nebel: Ballen quellen vom Rand der Mitte nach außen, dazwischen steigen Schwaden auf */

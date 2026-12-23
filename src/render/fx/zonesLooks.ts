@@ -6,7 +6,10 @@ import type { Pal } from './zonesGl';
 
 /** großer aufrechter Körper einer Zone, siehe zonesForms.ts */
 export type ZoneForm = 'tide' | 'geyser' | 'sickle' | 'heave' | 'wall' | 'thorns' | /** leichte Dornenspur */ 'briar' | 'gaze';
+/** Körper der Frostkrone, siehe zonesFrost.ts */
+export type FrostForm = 'icicle' | 'spires' | 'thread' | 'floe' | 'slide' | 'dump' | 'heap' | 'mound' | 'sledge' | 'blaze' | 'lantern';
 export interface ZoneLook {
+  frost?: FrostForm; /** keine Gefahr: ohne roten Saum, auch wenn sie Gegnern gehört */ calm?: boolean;
   form?: ZoneForm; /** Farbe des Körpers, sonst wie der Boden */ formPal?: Pal;
   ground: GroundStyle; pal: Pal;
   /** aufrechte Zeichnungen je Quadratmeter Fläche (Höchstzahl begrenzt zones.ts) */ up?: 'flame' | 'wisp' | 'curl' | 'rays'; upN?: number; upSize?: [w: number, h: number]; /** nur am Rand */ upRim?: boolean;
@@ -21,6 +24,7 @@ const FIRE: ZoneLook = { ground: 'fire', pal: 'fire', up: 'flame', upN: 1.1, upS
 const ECLIPSE: ZoneLook = { ground: 'rune', pal: 'eclipse', light: 12 }, VOID: ZoneLook = { ground: 'void', pal: 'eclipse' }, LAMP: ZoneLook = { ground: 'lamp', pal: 'gold', light: 11 };
 
 const RIFT: ZoneLook = { ...SHADOW, up: undefined, solid: 'shade', solidN: 1.2, light: 14 }, OATH: ZoneLook = { ...RUNE, pal: 'gold' };
+const ICY: ZoneLook = { ground: 'frost', pal: 'ice', light: 4 }, DRIFT: ZoneLook = { ground: 'snow', pal: 'snow' };
 const NAMED: Record<string, ZoneLook> = {
   fire_pool: FIRE, fire_burst: { ...FIRE, light: 26 }, volatile: { ...FIRE, light: 34 }, frost_field: FROST, ice_burst: { ...FROST, solidN: 1.4 }, poison_pool: POISON, shadow_pool: SHADOW, void_rift: VORTEX,
   rift: RIFT, hex: { ...RUNE, pal: 'shadow', light: 14 }, quake: QUAKE, boulder: { ...QUAKE, solidN: 1.1 }, ground_wave: { ground: 'quake', pal: 'physical', form: 'heave', formPal: 'dust' },
@@ -35,10 +39,15 @@ const NAMED: Record<string, ZoneLook> = {
   geyser: { ...WATER, light: 10, form: 'geyser' }, cold_spring: WATER, drowning_flood: WATER, undertow: { ...VORTEX, pal: 'water' }, tidal_wave: { ground: 'wave', pal: 'water', form: 'tide' }, /* warm und still gegen die blaue Flut: hier bleibt es trocken */ tide_gap: { ground: 'ward', pal: 'gold', light: 6 }, safe_bubble: { ...WARD, pal: 'water' }, mirror_burst: { ...FROST, pal: 'water' }, gaze_beam: { ground: 'rune', pal: 'water', light: 16, form: 'gaze' },
   lava_fissure: { ...FIRE, bare: true }, lava_flood: FIRE, ember_pool: FIRE, ember_burst: { ...FIRE, light: 26 }, forge_embers: { ...FIRE, bare: true }, ash_meteor: { ...FIRE, light: 34, quiet: true }, ash_ring: { ground: 'wave', pal: 'fire', light: 12 },
   void_beam: { ...VOID, light: 18 }, /* Vorlauf: blass, damit nur der Strahl selbst tödlich aussieht */ void_beam_lead: { ground: 'lead', pal: 'eclipse' }, void_thorn: { ...RIFT, solidN: 1.6, bare: true }, wandering_void: VORTEX, eclipse_dark: { ground: 'dusk', pal: 'eclipse' }, shared_light: LAMP, lone_light: LAMP, fallen_light: LAMP, heart_ring: { ...ECLIPSE, bare: true }, heart_counter_ring: { ground: 'wave', pal: 'eclipse', light: 12 },
+  // Frostkrone
+  icicle: { ...ICY, frost: 'icicle', light: 7 }, ice_spikes: { ...ICY, frost: 'spires' }, frost_thread: { ...ICY, frost: 'thread', light: 5 }, ice_crack: { ...ICY, frost: 'floe' }, roof_slide: { ...DRIFT, frost: 'slide' }, snow_load: { ...DRIFT, frost: 'dump' }, snow_heap: { ...DRIFT, frost: 'heap', calm: true, fade: 1 }, snow_mound: { ...DRIFT, frost: 'mound', calm: true, fade: 0.35 },
+  sledge_run: { ...DRIFT, frost: 'sledge' }, lantern_ring: { ...FIRE, up: undefined, light: 26, frost: 'blaze' }, linn_lantern: { ground: 'hearth', pal: 'gold', calm: true, light: 15, fade: 0.7, frost: 'lantern' },
   echo_embers: { ...FIRE, pal: 'eclipse', bare: true }, echo_flood: { ...WATER, pal: 'eclipse', quiet: true }, echo_wave: { ground: 'quake', pal: 'eclipse', quiet: true }, echo_hammer: { ...QUAKE, pal: 'eclipse', quiet: true }, echo_shockring: { ground: 'wave', pal: 'eclipse', light: 8 }, echo_stag_lane: { ...SHADOW, pal: 'eclipse' },
 };
 /** eigene Zuordnung vorhanden (kein Rückfall auf Wortbestandteile oder Element)? */
 export const hasZoneLook = (look: string) => look in NAMED;
+/** Zuordnung allein nach dem Namen, ohne Zuteilung: für Fragen, die je Bild gestellt werden */
+export const namedLook = (look: string): ZoneLook | undefined => NAMED[look];
 const RULES: [RegExp, ZoneLook][] = [
   [/seal/, NAMED.seal!], [/heal|sanct|regen|bless|bloom|grove/, HEAL], [/protect|ward|shield|barrier|dome|aegis|bulwark/, WARD], [/smoke|fog|mist|veil|cloud|haze/, SMOKE], [/vortex|pull|gravity|void_?rift|singularity|black_?hole|maelstrom|suck/, VORTEX],
   [/eclipse/, ECLIPSE], [/meteor|fire|flame|burn|lava|ember|magma|ash|inferno/, FIRE], [/frost|ice|blizzard|snow|freez|glaci/, FROST], [/poison|venom|toxic|acid|plague|spore/, POISON], [/lightning|storm|thunder|shock|static/, STORM],

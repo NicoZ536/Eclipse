@@ -2,6 +2,7 @@ import type { SimEvent } from '../../../contracts/sim';
 import { ELEM, TINT } from '../palette';
 import { SPR } from '../types';
 import { chips, dust, motes, scatter, strike } from './elements';
+import { FROST_FOES, iceHit } from './frost';
 import { chest, rnd, tall, type Stage } from './util';
 
 type Ev<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
@@ -13,6 +14,7 @@ export function onHit(st: Stage, e: Ev<'hit'>) {
     const s = e.element === 'fire' ? SPR.flame : e.element === 'poison' ? SPR.bubble : e.element === 'physical' ? SPR.splat : SPR.star;
     k.emit({ sprite: s, n: 2, x, y, z, r: 0.35, up: [0.6, 1.5], life: [0.25, 0.45], size: [0.22, 0.45], grow: 0.6, color: e.element === 'physical' ? TINT.blood : c.main, color2: c.dark, hdr: e.element === 'physical' ? 1 : 1.9 }); return;
   }
+  if (e.shielded && !e.blocked && a && FROST_FOES.has(a.defId)) { iceHit(st, x, y, z, e.dir, e.heavy); if (mine) k.ctx.kick(e.dir, e.heavy ? 0.13 : 0.04); return; }
   if (e.blocked || e.shielded) {
     const col = e.shielded ? '#7fb4ff' : '#ffe0a0';
     if (e.shielded) { const h = a ? tall(a) : 1.8; k.emit({ sprite: SPR.bubble, n: 1, x: a?.x ?? x, y: h * 0.55, z: a?.z ?? z, life: 0.28, size: h * 1.25, grow: 1.08, color: col, hdr: 1.6, alpha: 0.85, add: 0.4 }); k.emit({ sprite: SPR.shard, n: e.heavy ? 9 : 5, x, y, z, dir: e.dir + Math.PI, spread: 1, speed: [2, 5], up: [0.5, 3], gravity: 11, life: [0.35, 0.6], size: [0.14, 0.32], color: col, color2: '#2a4a90', hdr: 1.8, spin: 6 }); }

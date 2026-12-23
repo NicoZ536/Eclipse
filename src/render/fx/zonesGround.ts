@@ -2,7 +2,7 @@
 import { AREA_GLSL } from './zonesGl';
 
 /** Zeichenstil am Boden (iEx.x) */
-export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, sky: 19, dusk: 20, lamp: 21, lead: 22 } as const;
+export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, sky: 19, dusk: 20, lamp: 21, lead: 22, snow: 23, hearth: 24 } as const;
 export type GroundStyle = keyof typeof GROUND_STYLE;
 
 /** Rand der Bodenbilder: Nur Einschläge reißen weiter auf. Eigenes Feuer lässt die Mitte frei. */
@@ -108,9 +108,18 @@ void sLamp(){
  float on=step(pol(-C)+.5,clamp(vSt.w,0.,1.)); lay(vec3(1.02,.92,.7),inside(D_)*(.42-.16*rr/R)); lay(uInk,ln(D_+.09,.17)*.9); lay(mix(cM*.42,cK*1.55,on),ln(D_+.09,.1)); lay(mix(cM*.5,cK*1.1,on),ln(D_+.42,.022)*.85); }
 // blasser Vorlauf: hierher wandert der Strahl als Nächstes, noch ungefährlich
 void sLead(){ float in_=inside(D_); lay(vec3(.07,.02,.16),in_*.2); lay(mix(cM,cK,.25)*1.05,engLines((vP.x+vP.y)*.72,.17)*in_*.62); lay(cM*1.1,ln(D_+.03,.02)*.8); }
+// Schnee: aufgeworfene Fläche mit abgetreppter Kante, Schattenseite blauviolett gestrichelt
+void sSnow(){
+ float n=nz(C*.3+vEx.z),e=D_+.12+(n-.5)*.7; lay(cD*.9,inside(e-.09)*.6); lay(uPaper*vec3(.9,.98,1.12),inside(e)); float sh=dot(C,vec2(.45,-.7))/R; lay(cD,engLines(C.x*.8+C.y*.5+.1*n,.02+.4*smoothstep(-.1,.9,sh+.6*(n-.5)))*inside(e+.05)*.75);
+ lay(cM*.95,iso(n*3.2+rr*.35,.07)*inside(e+.12)*.8); lay(uInk,ln(e,.028)*step(.3,nz(C*.5+vEx.z+3.))*.85); }
+// Wärme von Linns Laterne: der Schnee bleibt sichtbar, warmes Licht darauf, am Rand kleine Strahlen und tauende Zungen
+void sHearth(){
+ float a=pol(C),q=rr/R,pu=.5+.5*sin(T*1.6),in_=inside(D_); lay(vec3(1.4,.86,.32),in_*(.27-.18*q)); lay(vec3(1.25,.8,.3),engLines(rr-T*.12,.13*(1.-q)+.03)*in_*.55);
+ float n=36.,k=a*n,h=h1(mod(floor(k),n)+2.),x=abs(fract(k)-.5)/n*TAU*rr,l=.22+.3*h+.08*pu; lay(uInk,ln(x,.04*(1.-clamp((-D_-.16)/l,0.,1.)))*step(.16,-D_)*step(-D_,.16+l)*.5); lay(vec3(1.5,.98,.36),ln(x,.024*(1.-clamp((-D_-.16)/l,0.,1.)))*step(.16,-D_)*step(-D_,.16+l));
+ float w=.02*sin(a*TAU*9.+T*.6)+.02*sin(a*TAU*17.-T*.8); lay(uInk,ln(D_+.08+w,.05)*.6); lay(vec3(1.5,1.,.4),ln(D_+.08+w,.028)); }
 // Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
 void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.75+vEx.z*3.); float H=areaH();
- bool wet=s==14,hot=s==0,dark=s==3||s==4||s==13||s==15,cold=s==1; float torn=D_+.04+(n-.42)*.7*min(1.,H);
+ bool wet=s==14,hot=s==0,dark=s==3||s==4||s==13||s==15,cold=s==1||s==23; float torn=D_+.04+(n-.42)*.7*min(1.,H);
  if(hot){ lay(vec3(.05,.03,.035),inside(torn)*.78*min(1.,f*2.)); lay(cM*1.1,iso(n*4.4,.03+.05*f)*inside(torn+.15)*f); }
  else if(wet){ lay(cD*.8,inside(torn)*.62*min(1.,f*1.8)); float w=(q-b*1.1)*3.2; lay(cK*.95,ln(fract(w)-.5,.05*f)*step(q,b*1.15)*inside(torn+.1)*step(.35,m)); }
  else if(dark){ lay(vec3(.02,.006,.045),inside(torn)*.8*min(1.,f*1.7)); lay(cM*.9,iso(n*3.8+m*.4,.02+.04*f)*inside(torn+.12)*f); }
@@ -124,7 +133,7 @@ void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>
  /* halbierend suchen: fünf Vergleiche statt bis zu zweiundzwanzig */
  if(s<8){ if(s<4){ if(s<2){ if(s==0) sFire(); else sFrost(); } else if(s==2) sPoison(); else sShadow(); } else if(s<6){ if(s==4) sVortex(); else sRune(); } else if(s==6) sStorm(); else sSoul(); }
  else if(s<16){ if(s<12){ if(s<10){ if(s==8) sWard(); else sHeal(); } else if(s==10) sSmoke(); else sQuake(); } else if(s<14){ if(s==12) sSeal(); else sVoid(); } else if(s==14) sWater(); else sWave(); }
- else if(s<20){ if(s<18){ if(s==16) sRain(); else sSnare(); } else if(s==18) sPlain(); else sSky(); } else if(s==20) sDusk(); else if(s==21) sLamp(); else sLead();
+ else if(s<20){ if(s<18){ if(s==16) sRain(); else sSnare(); } else if(s==18) sPlain(); else sSky(); } else if(s==20) sDusk(); else if(s==21) sLamp(); else if(s==22) sLead(); else if(s==23) sSnow(); else sHearth();
  L*=mask; float ea=min(1.,env*1.6);
  if(b>=0.) burst(b,s);
  else if(s!=12&&s<20&&D_>(vSt.z>.5?-.27:-.2)-1.2*gPx){ /* tiefer innen ist vom Rand nichts mehr zu sehen */ float k=clamp(areaH()/.8,.4,1.);

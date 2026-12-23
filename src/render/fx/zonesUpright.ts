@@ -4,7 +4,7 @@ import { PULL_GLSL } from './zonesGl';
 
 export const UPRIGHT = { flame: 0, bolt: 1, curl: 2, rays: 3, wisp: 4 } as const;
 /** Große Körper der Bosskämpfe, siehe forms.ts. Säule und Nebelbank: zur Kamera gedreht. Welle, Sichel, Staubwand: Breite quer zur Richtung iEx.z. Strahl: Fläche entlang iEx.z, iSz.y = Länge, iEx.y = Gefälle. */
-export const FORM = { column: 5, wave: 6, sickle: 7, ray: 8, crest: 9, swath: 10 } as const;
+export const FORM = { column: 5, wave: 6, sickle: 7, ray: 8, crest: 9, swath: 10, /** Schneefahne: Breite längs der Windrichtung iEx.z */ banner: 11 } as const;
 /**
  * Umriss je Art statt des vollen Rechtecks: vier Höhen und die halbe Breite dort (Anteile), so eng wie die weiteste Bewegung der Zeichnung es zulässt. Bei der Flamme
  * ist die Seite der kleinen Zunge schmaler. Luft für geglättete Kanten kommt im Eckpunkt dazu. Arten ohne Eintrag füllen ihr Rechteck.
@@ -24,7 +24,7 @@ void main(){ int kind=int(iPos.w+.5),row=int(position.y+.5); vec4 hy=vec4(0.,.33
  float side=position.x*2.-1.; if(kind==0&&row==2&&side*(iSz.z>.5?1.:-1.)>0.) hw.z=.56; vec2 px=-5.*(viewMatrix*vec4(iPos.xyz,1.)).z/(projectionMatrix[1][1]*uResolution.y*max(iSz.xy*vec2(.5,1.),1e-3));
  vU=vec2(side*min(hw[row]+px.x,1.),clamp(hy[row]+(row==0?-px.y:row==3?px.y:0.),0.,1.)); vSz=iSz; vEx=iEx; vK=iPos.w; if(kind==2){ /* Rauchballen: Ort und Größe stehen je Zeichnung fest */ float sd=iSz.z*20.; for(int k=0;k<5;k++){ float a=sd+float(k+1)*1.257; vPuff[k]=vec3(sin(a)*.5,cos(a)*.38,(.24+.1*fract(sin((float(k+1)+sd)*91.3458)*47453.5453))*(.94+.06*sin((uFxT+iSz.z*13.)*1.3+a))); } } vec3 r=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x); vec3 up=normalize(vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y)*.55+vec3(0.,1.,0.));
  if(iPos.w==1.) up=vec3(0.,1.,0.); vec3 w=iPos.xyz+r*(vU.x*iSz.x*.5+vU.y*iEx.z*iSz.y)+up*(vU.y*iSz.y); int k=int(iPos.w+.5); if(k>=5){ float s=sin(iEx.z),c=cos(iEx.z); vec2 cam=normalize(cameraPosition.xz-iPos.xz+1e-4); float away=-(s*cam.x+c*cam.y); // Wände lehnen sich von der Kamera weg, sonst stünden sie auf der Kante
-  vec3 q=vec3(c,0.,-s),f=vec3(s,0.,c); if(k==5){ q=r; f=vec3(0.,1.,0.); } else if(k==6) f=normalize(vec3(0.,1.,0.)+f*away*.85); else if(k==7) f=normalize(vec3(0.,.8,0.)+f*away*.9); else if(k==9){ q=normalize(q+r*(dot(q,r)<0.?-1.4:1.4)); f=normalize(vec3(0.,1.,0.)+f*away*.4); } else if(k==10){ float tl=(fract(iSz.z*7.3)-.5)*.42,ct=cos(tl),st=sin(tl); q=r*ct+up*st; f=up; }
+  vec3 q=vec3(c,0.,-s),f=vec3(s,0.,c); if(k==5){ q=r; f=vec3(0.,1.,0.); } else if(k==6) f=normalize(vec3(0.,1.,0.)+f*away*.85); else if(k==7) f=normalize(vec3(0.,.8,0.)+f*away*.9); else if(k==9){ q=normalize(q+r*(dot(q,r)<0.?-1.4:1.4)); f=normalize(vec3(0.,1.,0.)+f*away*.4); } else if(k==10){ float tl=(fract(iSz.z*7.3)-.5)*.42,ct=cos(tl),st=sin(tl); q=r*ct+up*st; f=up; } else if(k==11){ /* längs im Wind, die Höhe steht im Bild quer dazu */ vec3 cu=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y); vec2 d=normalize(vec2(dot(f,r),dot(f,cu))+1e-4); q=f; f=(r*-d.y+cu*d.x)*(d.x<0.?-1.:1.); }
   w=iPos.xyz+q*(vU.x*iSz.x*.5)+f*(vU.y*iSz.y); if(k==8) w.y-=iEx.y*vU.y; }
  gl_Position=fxPull(w,.25); }`;
 export const UPRIGHT_FRAG = /* glsl */`
@@ -72,7 +72,12 @@ void swath(){ vec2 p=vec2(vU.x*vSz.x*.5,(vU.y-.42)*vSz.y); metric(p); float ph=v
  for(int k=0;k<6;k++){ float fk=float(k); if(fk>=n) break; float u=h1(fk*3.+sd),x=(fk/(n-1.)-.5)*1.15+.12*(u-.5)+.05*sin(T*.7+fk*2.+sd),r=min(H*(.12+.24*u*(1.-x*x)),W*.2); vec2 o=vec2(x*W,H*(.1*sin(fk*2.3+sd+T*.8)+.12*(h1(fk+sd*2.)-.5))),q=(p-o)*vec2(.42+.2*u,1.); d=min(d,length(q)-r); sh=min(sh,length(q-vec2(-.12,.36)*r)-r*.84); }
  float in_=inside(d),pm=smoothstep(.12,.4,dot(cM,vec3(.3,.59,.11))),nn=nz(p*.24+sd+vec2(T*.02,0.)),thin=smoothstep(.2,.55,nn); lay(mix(cM,uPaper,.35*pm)*mix(1.,.85,pm),in_*(.2+.3*thin)); lay(mix(cK,uPaper,.3*pm)*mix(.7,1.02,pm),inside(sh)*in_*.4*thin); lay(mix(cD,cM,.2),inside(-sh)*in_*engLines(p.y*1.25+.07*sin(p.x*2.2+T*.7+sd),.36)*.75); lay(mix(cK,uPaper,.4*pm)*.95,inside(sh)*in_*engLines(p.y*1.1+.08*sin(p.x*1.7+sd),.22)*.7);
  lay(uInk,ln(d+.01,.022)*step(.46,nz(p*.33+sd+4.))*.8); L*=cut(p,ph,.2)*smoothstep(0.,.1,ph+.03)*smoothstep(1.,.8,abs(vU.x))*smoothstep(-.42,-.3,p.y/H)*smoothstep(.58,.46,p.y/H); }
-void main(){ T=uFxT+vSz.z*13.; cK=pal(vEx.x,0)*vEx.w; cM=pal(vEx.x,1)*vEx.w; cD=pal(vEx.x,2); int k=int(vK+.5); if(k==0) flame(); else if(k==1) bolt(); else if(k==2) curl(); else if(k==3) rays(); else if(k==4) wisp(); else if(k==5) column(); else if(k==6) wave(); else if(k==7) sickle(); else if(k==8) ray(); else if(k==9) crest(); else swath(); L*=vSz.w; outFx(); }`;
+// Schneefahne: ein Bündel geschwungener Striche, vorn dicht, hinten ausgefranst; dazwischen bleibt alles frei
+void banner(){ vec2 p=vec2(vU.x*vSz.x*.5,(vU.y-.5)*vSz.y); metric(p); float sd=vSz.z*41.,W=vSz.x*.5,H=vSz.y,x=vU.x,ph=vEx.y,env=smoothstep(-1.,-.55,x)*smoothstep(1.,.5,x);
+ for(int k=0;k<7;k++){ float fk=float(k),u=h1(fk*3.7+sd),o=(fk/6.-.5)*.8+.08*(u-.5),a=-.9+.7*u,b=.35+.65*h1(fk+sd*2.); float y=p.y-H*(o+.07*sin(x*3.2+sd+fk*.8-T*3.)+.03*sin(x*9.-T*6.+fk)),t=clamp((x-a)/(b-a),0.,1.),w=H*(.018+.05*u)*sin(t*3.1416)*env*step(a,x)*step(x,b); if(w<=.002) continue; float br=step(.24,nz(vec2(p.x*.09-T*.35,fk*.37+sd)));
+  lay(cD,ln(y+w*.7,w*.75)*br*.8); lay(mix(cM,cK,.85),ln(y,w*.85)*br); if(k==2||k==4) lay(uInk,ln(y+w*1.7,.012)*br*.7); }
+ vec2 g=vec2(p.x*1.1-T*9.,p.y*1.9)+sd,id=floor(g); float h=h2(id); vec2 q=(fract(g)-.5-(vec2(h2(id+3.),h)-.5)*.5)/vec2(1.1,1.9); float fl=length(q*vec2(.45,1.))-.035*h; lay(cD,inside(fl-.018)*step(.45,h)*env*step(abs(p.y),H*.42)); lay(cK,inside(fl)*step(.45,h)*env*step(abs(p.y),H*.42)); L*=smoothstep(0.,.12,ph)*smoothstep(1.,.75,ph); }
+void main(){ T=uFxT+vSz.z*13.; cK=pal(vEx.x,0)*vEx.w; cM=pal(vEx.x,1)*vEx.w; cD=pal(vEx.x,2); int k=int(vK+.5); if(k==0) flame(); else if(k==1) bolt(); else if(k==2) curl(); else if(k==3) rays(); else if(k==4) wisp(); else if(k==5) column(); else if(k==6) wave(); else if(k==7) sickle(); else if(k==8) ray(); else if(k==9) crest(); else if(k==10) swath(); else banner(); L*=vSz.w; outFx(); }`;
 
 /** Kuppel: iPos xyz + Radius · iSt Farbe, Deckung, Zufall, Alter */
 export const DOME_VERT = PULL_GLSL + /* glsl */`

@@ -7,6 +7,7 @@ import { bossDown, bossIntro, bossPhase, bossStagger } from './bossesA';
 import { ELEM, MATTER, TINT } from '../palette';
 import { SPR } from '../types';
 import { chips, dust, embers, erupt, mark, motes, nova } from './elements';
+import { FROST_FOES, SNOW, SNOW_LO, clods, powder, splinters } from './frost';
 import { eclipse, vanish } from './named';
 import { chest, rnd, tall, TAU, type Stage } from './util';
 
@@ -29,6 +30,8 @@ export function onStep(st: Stage, a: Actor) {
   const k = st.k, m = st.s?.map; if (!m || (a.kind !== 'player' && Math.random() < 0.6)) return; const g = m.ground[Math.floor(a.z) * m.w + Math.floor(a.x)], x = a.x, z = a.z, big = a.scale > 1.5;
   if (FLOATS.test(a.defId) && a.kind !== 'player') return; if (big) { dust(k, x, z, 0.42 * a.scale, 7, 0.5 * Math.sqrt(a.scale)); if (a.scale > 2) { chips(k, x, z, 0.5 * a.scale, 3, 2.4); k.decal({ sprite: SPR.splat, x, z, r: 0.42 * a.scale, color: TINT.ink, life: 1, alpha: 0.3, from: 0.8 }); k.ctx.shake(x, z, 0.06); } } const puff = (color: string, size = 0.42) => k.emit({ /* flach an der Ferse, verdeckt die Figur nicht */ keep: true, sprite: SPR.smoke, n: 1, x: x - Math.sin(a.facing) * 0.4, y: 0.14, z: z - Math.cos(a.facing) * 0.4, r: 0.12, dir: a.facing + Math.PI, spread: 0.7, speed: [0.5, 1.1], up: [0.2, 0.5], drag: 2, life: [0.4, 0.55], size, grow: 1.7, color, color2: color, alpha: 0.95 });
   if (g === GROUND.shallow) { k.decal({ sprite: SPR.ring, x, z, r: 0.8, color: TINT.water, life: 0.55, alpha: 0.9 }); k.emit({ sprite: SPR.splat, n: 2, x, y: 0.1, z, speed: [0.5, 1.4], up: [1, 2.2], gravity: 11, life: 0.35, size: [0.08, 0.16], color: TINT.water, hdr: 1.2 }); }
+  else if (g === GROUND.snow) { /* Tritt im Schnee: eine Kuhle mit blauem Schatten, ein wenig Pulver */ puff(SNOW, 0.36); const q = Math.floor(x * 2 + z * 3) % 2 ? 0.14 : -0.14; k.decal({ sprite: SPR.splat, x: x + Math.cos(a.facing) * q, z: z - Math.sin(a.facing) * q, r: 0.24 * Math.sqrt(a.scale), color: SNOW_LO, life: 2.2, alpha: 0.6, from: 0.9 }); }
+  else if (g === GROUND.ice) k.emit({ sprite: SPR.shard, n: 1, x, y: 0.08, z, speed: [0.4, 1], up: [0.6, 1.3], gravity: 9, life: 0.35, size: [0.07, 0.13], color: '#dff2ff', color2: SNOW_LO, spin: 4 });
   else if (g === GROUND.path || g === GROUND.dirt) puff('#f2e6c8'); else if (g === GROUND.ash) puff('#a8a09a', 0.48); else if (g === GROUND.ember) { puff('#94847c'); k.emit({ sprite: SPR.streak, n: 1, x, y: 0.1, z, up: [1, 2], life: 0.4, size: 0.16, stretch: 1, color: '#ff9a40', hdr: 2.4 }); }
   else if (g === GROUND.corrupted) k.emit({ sprite: SPR.ash, n: 1, x, y: 0.15, z, r: 0.2, up: [0.4, 0.9], life: 0.5, size: 0.3, color: '#5a1f9a', color2: TINT.ink, hdr: 1.4 }); else if ((g === GROUND.grass || g === GROUND.moss) && Math.random() < 0.35) k.emit({ sprite: SPR.leaf, n: 1, x, y: 0.1, z, speed: [0.3, 0.8], up: [0.8, 1.4], gravity: 4, life: 0.5, size: 0.14, color: '#7a9a5a', color2: '#4a6a3a', spin: 4 });
 }
@@ -43,6 +46,7 @@ const FAMILY: Record<string, { el: Element; soul: string }> = { lost: { el: 'spi
 export function onDeath(st: Stage, e: Ev<'death'>) {
   const k = st.k, a = st.actor(e.actorId), s = a?.scale ?? 1, h = 1.8 * s, { x, z } = e, f = FAMILY[Enemies.find(e.defId)?.family ?? 'lost'] ?? FAMILY.lost!, c = ELEM[f.el], p = e.boss ? 3 : e.elite ? 1.7 : 1;
   if (e.boss) return; // bossDown übernimmt
+  if (FROST_FOES.has(e.defId)) { splinters(k, x, h * 0.5, z, 9 * s, 4, 4, { r: 0.4 * s, size: 0.22 }); clods(k, x, z, 5 * s, 2.4, 3.4, { r: 0.4 * s, y: h * 0.4 }); powder(k, x, z, 0.5 * s, 5, 0.7 * s); } // Eis und Schnee fallen von ihm ab
   // Körper zerfällt in Aschefetzen, die Seele steigt als Flämmchen auf
   k.emit({ sprite: SPR.ash, n: 16 * p, x, y: h * 0.5, z, r: 0.45 * s, speed: [0.4, 2], up: [0.6, 2.8], drag: 1.4, life: [0.6, 1.1], size: [0.4, 0.85], spin: 1.5, color: '#3a3444', color2: TINT.ink }); k.emit({ sprite: SPR.splat, n: 1, x, y: h * 0.5, z, life: 0.3, size: 1.5 * s, grow: 1.3, color: TINT.ink });
   k.emit({ sprite: SPR.impact, n: 1, x, y: h * 0.5, z, life: 0.26, size: 1.6 * s, grow: 1.6, color: f.soul, hdr: 2 }); st.later(0.12, () => { k.emit({ sprite: SPR.flame, n: 3 * p, x, y: h * 0.4, z, r: 0.35 * s, up: [1.4, 2.6], drag: 0.4, life: [0.8, 1.2], size: [0.45, 0.8], grow: 0.35, color: f.soul, color2: c.dark, hdr: 2 }); motes(k, x, z, 0.6 * s, 8 * p, f.soul, h * 0.3); });
@@ -74,7 +78,7 @@ export function onBossDown(st: Stage, x: number, z: number, s: number, def = '')
   st.later(1.1, () => { eclipse(st, x, z, 16, 1.5); k.ctx.flash('#fff0d0', 0.22, 0.4); k.pillar(x, z, 14, 2.8, '#ffe2a0', 1.8, 2.4); k.emit({ sprite: SPR.flame, n: 26, x, y: 1.5, z, r: 1.4 * s, speed: [0.6, 3], up: [1.6, 4.5], drag: 0.8, life: [1, 1.9], size: [0.6, 1.3], grow: 0.35, color: '#ffe0b0', color2: '#7a3ad0', hdr: 2.2 }); k.emit({ sprite: SPR.ash, n: 50, x, y: 1.4, z, r: 1.6 * s, speed: [1, 5], up: [1, 5], drag: 1.2, life: [1, 2], size: [0.5, 1.1], spin: 2, color: '#3a2a50', color2: TINT.ink }); mark(k, 'shadow', x, z, 5, 4); motes(k, x, z, 5, 40, TINT.gold); });
 }
 
-const LOOT: Record<string, string> = { gold: TINT.gold, essence: '#5fe0c8', shards: TINT.eclipse, moonwood: '#a8d8a0', valtherite: '#b48aff', tidepearl: '#8fe8f0', emberglass: '#ff8a40', voidcore: '#c04bff' };
+const LOOT: Record<string, string> = { gold: TINT.gold, essence: '#5fe0c8', shards: TINT.eclipse, moonwood: '#a8d8a0', valtherite: '#b48aff', tidepearl: '#8fe8f0', emberglass: '#ff8a40', voidcore: '#c04bff', wintersilver: '#bfe8ff' };
 export function onPickup(st: Stage, a: Actor, e: Ev<'pickup'>) { const k = st.k, col = e.kind === 'item' && e.item ? RARITY_COLOR[e.item.rarity] : e.kind === 'health' || e.kind === 'potion' ? TINT.heal : LOOT[e.resource ?? 'gold'] ?? TINT.gold, big = e.kind === 'item'; k.emit({ sprite: SPR.glow, n: big ? 9 : 4, x: a.x, y: 0.5, z: a.z, r: 0.7, rim: true, speed: [-1.2, -0.6], up: [1.4, 2.6], life: [0.35, 0.6], size: [0.16, 0.3], grow: 0.3, color: col, hdr: 2.3 }); if (big) { k.emit({ sprite: SPR.star, n: 1, x: a.x, y: 1.3, z: a.z, life: 0.35, size: 1.7, grow: 0.5, spin: 0, color: col, hdr: 2.4 }); k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 1.3, color: col, life: 0.45, hdr: 2 }); } }
 export function onReward(st: Stage, a: Actor, xp: number) { if (xp < 1) return; motes(st.k, a.x, a.z, 0.6, Math.min(12, 2 + xp * 0.04), '#c8b8ff'); if (xp >= 100) st.k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 1.8, color: '#c8b8ff', life: 0.6, hdr: 1.8 }); }
 /** Aufstieg: schmale Lichtsäule, eine wachsende gravierte Rune, zwölf Goldplättchen steigen im Wirbel */

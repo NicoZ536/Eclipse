@@ -3,6 +3,7 @@ import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
 import { Abilities } from '../../../sim/registry';
 import { bossCast } from './bossesA';
+import { frostCast } from './frost';
 import { ELEM, TINT } from '../palette';
 import { SPR } from '../types';
 import { isSpell } from './charge';
@@ -16,7 +17,7 @@ const SWING: Record<string, [number, number]> = { attack1: [1, 0.22], attack2: [
 const cur = (st: Stage, id: number) => { const a = st.actor(id); return a && !a.dead ? a : null; };
 
 export function onCast(st: Stage, e: Extract<SimEvent, { type: 'cast' }>) {
-  const a = st.actor(e.actorId), d = Abilities.find(e.ability); if (!a || !d || bossCast(st, a, d.id, e.phase)) return;
+  const a = st.actor(e.actorId), d = Abilities.find(e.ability); if (!a || !d || bossCast(st, a, d.id, e.phase) || frostCast(st, a, d.id, e.phase)) return;
   if (e.phase === 'windup') windup(st, a, d); else active(st, a, d);
 }
 

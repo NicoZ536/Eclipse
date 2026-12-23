@@ -29,11 +29,11 @@ export class Stage {
   at(g: Grip, t: number, fn: (b: Actor, i: number) => void) { if (this.acts.length < 160) this.acts.push({ g, at: t, gap: 0, end: 0, i: 0, fn }); }
   /** Takt entlang der Aktion von `from` bis `end` */ beats(g: Grip, from: number, end: number, gap: number, fn: (b: Actor, i: number) => void) { if (from < end && this.acts.length < 160) this.acts.push({ g, at: from, gap, end, i: 0, fn }); }
   private act() { const q = this.acts; for (let i = 0; i < q.length; ) { const e = q[i]!, b = e.g(), t = b?.action?.t ?? 0; if (b && t < e.at) { i++; continue; } const n = e.i++; if (b && e.gap > 0) e.at = Math.max(e.at + e.gap, t - e.gap); if (!b || e.gap <= 0 || e.at >= e.end) { q[i] = q[q.length - 1]!; q.pop(); } else i++; if (b) e.fn(b, n); } }
-  reset() { this.acts.length = 0; this.queue.length = 0; this.crowd.clear(); this.time = 0; }
+  reset() { this.acts.length = 0; this.queue.length = 0; this.crowd.clear(); this.time = 0; this.flashed = -1; }
   private hitAt = -1; private hits = 0;
   /** Wievielter Treffer in diesem Bild (ab 0): Zusätze zeichnet nur der erste, ab dem vierten bleibt es beim Funken */ nth(): number { if (this.hitAt !== this.time) { this.hitAt = this.time; this.hits = 0; } return this.hits++; }
   /** Platz für eine große Entladung: höchstens `max` gleichzeitig je 3-m-Kreis */ room(x: number, z: number, life: number, max = 1) { return this.crowd.take(0, x, z, this.time, life, max); }
-  /** Bildtönung, bewusst nur ein Hauch: das Licht macht die Punktlampe */ flash(color: string, strength = 0.06, dur = 0.12) { this.k.ctx.flash(color, Math.min(0.08, strength), Math.min(0.12, dur)); }
+  /** Bildtönung, bewusst nur ein Hauch: das Licht macht die Punktlampe */ flash(color: string, strength = 0.06, dur = 0.12) { this.flashed = this.time + dur; this.k.ctx.flash(color, Math.min(0.08, strength), Math.min(0.12, dur)); }
   actor(id: number): Actor | undefined { return id && this.s ? actorOf(this.s.state.actors, id) : undefined; }
   local(id: number) { return !!this.s && id === this.s.localId; }
   /** Weltpunkt eines Sockels, ohne Figur geschätzt; der Vektor gilt bis zum nächsten Aufruf */
@@ -41,6 +41,7 @@ export class Stage {
     const f = this.k.ctx.figure(a.id); if (f) return f.socket(name, this.v); const h = tall(a);
     return name === 'chest' ? this.v.set(a.x, h * 0.6, a.z) : name === 'head' ? this.v.set(a.x, h * 0.95, a.z) : this.v.set(a.x + Math.sin(a.facing) * 0.6, h * 0.6, a.z + Math.cos(a.facing) * 0.6);
   }
+  /** bis dahin läuft eine kurze Bildtönung; der Eisrand wartet so lange */ flashed = -1;
   light(x: number, y: number, z: number, color: string, power: number, range = 8, dur = 0.3) { this.k.ctx.lights.flash(x, y, z, color, power, range, dur); }
 }
 /** Höhe und Brusthöhe eines Akteurs */
