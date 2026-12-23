@@ -47,7 +47,7 @@ function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean,
   const portal = w.state.run.objective.startsWith('Kehrt') && (!back || w.mem.botHome) ? w.state.interactables.find((i) => i.kind === 'exit_portal') : undefined, t = near ?? portal ?? tour ?? w.state.run.goal; if (!t) return;
   const thing = near ?? portal, d = dist(h.x, h.z, t.x, t.z); if (thing && d < thing.radius + 1.35) { inp.buttons = BTN.interact; h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold > 240) { skip.add(thing.id); h.mem.botHold = 0; } return; }
   // Ein Wegpunkt gilt, bis er erreicht ist: Auf der Scheitellinie zweier gleich langer Wege pendelt der Bot sonst.
-  const key = `${t.x},${t.z}`, old = h.mem.botWp as { key: string; x: number; z: number; until: number } | undefined, wp = old && old.key === key && w.state.tick < old.until && dist(h.x, h.z, old.x, old.z) > 0.4 ? old : way(w, h, t); if (!wp) { if (near) skip.add(near.id); const push = angleTo(h.x, h.z, t.x, t.z); inp.mx = Math.sin(push); inp.mz = Math.cos(push); return; } // ohne Weg drückt er wie ein Mensch Richtung Ziel
+  const key = `${t.x},${t.z}`, old = h.mem.botWp as { key: string; x: number; z: number; until: number } | undefined, wp = old && old.key === key && w.state.tick < old.until && dist(h.x, h.z, old.x, old.z) > 0.4 ? old : way(w, h, t, !thing); if (!wp) { if (near) skip.add(near.id); const push = angleTo(h.x, h.z, t.x, t.z); inp.mx = Math.sin(push); inp.mz = Math.cos(push); return; } // ohne Weg drückt er wie ein Mensch Richtung Ziel
   if (wp !== old) h.mem.botWp = { key, x: wp.x, z: wp.z, until: w.state.tick + 50 };
   if (Math.hypot(h.x - h.px, h.z - h.pz) < 0.02) h.mem.botJam = (h.mem.botJam ?? 0) + 1; else if (h.mem.botJam > 0 && h.mem.botJam < 20) h.mem.botJam = 0; if (h.mem.botJam > 60) h.mem.botJam = 0;
   const a = angleTo(h.x, h.z, wp.x, wp.z) + (h.mem.botJam >= 20 ? (Math.floor(w.state.tick / 90) % 2 ? 1.3 : -1.3) : 0); if (h.mem.botJam >= 20) h.mem.botJam++; inp.mx = Math.sin(a); inp.mz = Math.cos(a); inp.aimX = wp.x; inp.aimZ = wp.z;
@@ -56,13 +56,16 @@ function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean,
 /** Eigene Wegsuche über die ganze Karte (die der KI reicht nur 90 m): Entfernungsfeld je Ziel, Halbmeterraster. */
 interface Way { key: string; dist: Int32Array }
 const ways = new WeakMap<World, Way[]>();
-function way(w: World, h: Actor, t: { x: number; z: number }): { x: number; z: number } | null {
-  const W = w.map.w * 2, sig = w.state.gates.map((g) => (g.closed ? 1 : 0)).join(''), cell = (x: number, z: number) => Math.floor(z * 2) * W + Math.floor(x * 2), key = `${cell(t.x, t.z)}|${sig}`; let l = ways.get(w); if (!l) ways.set(w, (l = []));
+function way(w: World, h: Actor, t: { x: number; z: number }, /** Raum statt Gegenstand: ungefähr dorthin genügt */ about: boolean): { x: number; z: number } | null {
+  const W = w.map.w * 2, sig = w.state.gates.map((g) => (g.closed ? 1 : 0)).join(''), cell = (x: number, z: number) => Math.floor(z * 2) * W + Math.floor(x * 2), key = `${cell(t.x, t.z)}|${sig}|${about}`; let l = ways.get(w); if (!l) ways.set(w, (l = []));
   let f = l.find((o) => o.key === key);
   if (!f) {
     const mask = walkMask({ w: w.map.w, h: w.map.h, solid: w.map.solid, props: w.map.props }, h.radius + 0.03, w.state.gates.filter((g) => g.closed)), d = new Int32Array(mask.length).fill(-1), q: number[] = [];
-    for (let r = 0; r < 16 && !q.length; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const i = cell(t.x, t.z) + dz * W + dx; if (mask[i] === 0 && d[i] === -1) { d[i] = 0; q.push(i); } }
-    for (let k = 0; k < q.length; k++) for (const o of [1, -1, W, -W]) { const n = q[k]! + o; if (n >= 0 && n < mask.length && !mask[n] && d[n] === -1) { d[n] = d[q[k]!]! + 1; q.push(n); } }
+    // Liegt das Ziel in einer umstellten Lücke (Lagerfeuer), zählt die nächste Stelle, von der aus man weiterkommt
+    for (let r = 0, k = 0; r < 16 && q.length < (about ? 400 : 1); r++) {
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const i = cell(t.x, t.z) + dz * W + dx; if (mask[i] === 0 && d[i] === -1) { d[i] = 0; q.push(i); } }
+      for (; k < q.length; k++) for (const o of [1, -1, W, -W]) { const n = q[k]! + o; if (n >= 0 && n < mask.length && !mask[n] && d[n] === -1) { d[n] = d[q[k]!]! + 1; q.push(n); } }
+    }
     f = { key, dist: d }; l.push(f); if (l.length > 6) l.shift();
   }
   let at = cell(h.x, h.z); if (f.dist[at]! < 0) { const here = at; let best = -1; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const i = here + dz * W + dx, v = f.dist[i] ?? -1; if (v >= 0 && (best < 0 || Math.abs(dx) + Math.abs(dz) < best)) { best = Math.abs(dx) + Math.abs(dz); at = i; } } if (best < 0) return null; }
