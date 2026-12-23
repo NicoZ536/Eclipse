@@ -10,7 +10,7 @@ export function hypot3(x: number, y: number, z: number): number {
 export class KeyTable {
   private keys: Float64Array; private vals: Int32Array; private stamp: Int32Array; private mask: number; private epoch = 1; /** Zahl der Einträge */ size = 0;
   /** `max`: so viele verschiedene Schlüssel kommen höchstens vor */
-  constructor(max: number) { let n = 64; while (n < max * 2) n *= 2; this.mask = n - 1; this.keys = new Float64Array(n); this.vals = new Int32Array(n); this.stamp = new Int32Array(n); }
+  constructor(readonly max: number) { let n = 64; while (n < max * 2) n *= 2; this.mask = n - 1; this.keys = new Float64Array(n); this.vals = new Int32Array(n); this.stamp = new Int32Array(n); }
   clear() { this.epoch++; this.size = 0; }
   /** Nummer des Schlüssels; unbekannte bekommen die nächste (dann ist sie gleich dem vorigen `size`). */
   id(k: number): number {
@@ -19,6 +19,15 @@ export class KeyTable {
     stamp[h] = epoch; keys[h] = k; return (this.vals[h] = this.size++);
   }
 }
+
+/** Tabellen zum Wiederverwenden: Der erste Zugriff auf mehrere frische Megabyte dauert länger als die Rechnung selbst und hielte den Bau in kleinen Schritten auf. */
+const spare: KeyTable[] = [], SPARE = 3;
+/** Leere Tabelle für höchstens `max` Schlüssel ausleihen */
+export function borrowTable(max: number): KeyTable { let at = -1; spare.forEach((t, i) => { if (t.max >= max && (at < 0 || t.max < spare[at]!.max)) at = i; }); return at < 0 ? new KeyTable(max) : spare.splice(at, 1)[0]!; }
+/** Ausgeliehenes zurückgeben; behalten werden die größten */
+export function returnTable(t: KeyTable) { t.clear(); spare.push(t); if (spare.length > SPARE) spare.sort((a, b) => b.max - a.max).pop(); }
+/** Vorrat freigeben, wenn nichts mehr gebaut wird */
+export function dropTables() { spare.length = 0; }
 
 /** Punkte from[0..n) eines Felds mit `size` Werten je Punkt in ein neues Feld gleicher Art. Kopiert wortweise, damit dieselbe Schleife für Gleitkomma und Bytes gilt; ein Punkt muss ganze vier Byte belegen. */
 export function pickPoints<T extends Float32Array | Uint8Array>(a: T, size: number, from: Int32Array, n: number): T {

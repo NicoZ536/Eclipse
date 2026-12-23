@@ -59,10 +59,13 @@ export function createFigure(a: Actor, q: QualitySettings): Figure {
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
 export function createNpcFigure(npcId: string, q: QualitySettings): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(id in MODELS ? id : npcId, null, detailFor(q, true)), q); }
+const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, detailFor(q, id.startsWith('npc_') || id in BOSS || CLASS_IDS.includes(id as ClassId))); };
+/** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */
+export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) stepsOf(id, q).next(); }
 /** Baut Modelle samt Schattennetz vorab in kleinen Schritten; liefert jedes fertige Modell, dazwischen null. Klassen und Begleiter mit ihrem `look` angeben. */
 export function* prewarmFigures(ids: Iterable<string | { id: string; look: FigureLook }>, q: QualitySettings): Generator<FigureModel | null, void, void> {
   for (const e of ids) {
-    const id = typeof e === 'string' ? e : e.id, steps = figureModelSteps(id, typeof e === 'string' ? null : e.look, detailFor(q, id.startsWith('npc_') || id in BOSS || CLASS_IDS.includes(id as ClassId))); let r = steps.next(); while (!r.done) { yield null; r = steps.next(); }
+    const steps = stepsOf(e, q); let r = steps.next(); while (!r.done) { yield null; r = steps.next(); }
     const m = r.value; if (q.shadows && !m.ghost) for (const s = shadowSteps(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34); !s.next().done; ) yield null;
     yield m;
   }

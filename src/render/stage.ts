@@ -5,10 +5,10 @@ import type { RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
 import { Companions, Regions, Summons } from '../sim/registry';
 import type { WorldUniforms } from './core/world';
-import { createFigure, hasModel, lookKey, prewarmFigures, type Figure } from './figures';
+import { createFigure, draftFigures, hasModel, lookKey, prewarmFigures, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { shadowGeometry } from './figures/core/shadow';
-import { finishSteps, type Steps } from './figures/core/tables';
+import { dropTables, finishSteps, type Steps } from './figures/core/tables';
 import { IDLE_ACTOR, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
@@ -42,10 +42,10 @@ function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e 
 function castOf(region: RegionId): string[] { const r = Regions.find(region); return region === 'hub' ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => e.id as string), ...(r?.boss ? [r.boss] : []), 'shadeling', ...Summons.all().map((s) => s.id)]; }
 /** Alle Figuren der Welt: anlegen, bewegen, entfernen, Trefferstopp der Darstellung und schrittweises Vorladen. */
 export class FigureStage {
-  readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); /** laufende Nummer des Bildes, siehe `Figure.seenAt` */ private frame = 1; private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); /** `queue` baut für später */ private spare = false; private urgent: Steps | null = null; private rank: Ranked[] = []; /** Einträge der Rangliste zum Wiederverwenden */ private ranked: Ranked[] = []; /** Aussehen, mit dem eine Heldenfigur gebaut wurde */ private looks = new Map<number, string>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0; /** Begleiter dieses Aufbaus sind bereit */ private mates = false; /** schon vorgebaute spätere Gebiete */ private scouted = new Set<RegionId>();
+  readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); /** laufende Nummer des Bildes, siehe `Figure.seenAt` */ private frame = 1; private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); /** `queue` baut für später */ private spare = false; private urgent: Steps | null = null; private rank: Ranked[] = []; /** Einträge der Rangliste zum Wiederverwenden */ private ranked: Ranked[] = []; /** Aussehen, mit dem eine Heldenfigur gebaut wurde */ private looks = new Map<number, string>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0; /** Begleiter dieses Aufbaus sind bereit */ private mates = false; /** Figuren späterer Gebiete sind begonnen */ private drafted = false; /** schon vorgebaute spätere Gebiete */ private scouted = new Set<RegionId>();
   constructor(private scene: THREE.Scene, private u: WorldUniforms, private q: () => QualitySettings) { this.uploads = new Uploads(scene); }
   hitstop(ids: number[], sec: number) { for (const i of ids) this.stops.set(i, Math.max(sec, this.stops.get(i) ?? 0)); }
-  clear() { for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.ranked.length = this.rank.length = 0; this.stops.clear(); this.looks.clear(); this.mates = this.spare = false; this.queue = null; this.uploads.clear(); }
+  clear() { for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.ranked.length = this.rank.length = 0; this.stops.clear(); this.looks.clear(); this.mates = this.drafted = this.spare = false; this.queue = null; this.uploads.clear(); }
   /** Modelle, Schatten- und Gruppennetze in kleinen Schritten; fertige Netze gehen einzeln auf die Grafikkarte. */
   private *prepare(ids: string[], q: QualitySettings): Steps {
     const done: FigureModel[] = [];
@@ -62,7 +62,7 @@ export class FigureStage {
   private run(ms: number) {
     const t = performance.now(); do {
       if (!this.urgent && this.wanted.size) for (const [m, hero] of this.wanted) { this.wanted.delete(m); this.urgent = this.group(m, hero); break; }
-      const g = this.urgent ?? this.queue; if (!g) return; if (g.next().done) { if (g === this.urgent) this.urgent = null; else this.queue = null; }
+      const g = this.urgent ?? this.queue; if (!g) return; if (g.next().done) { if (g === this.urgent) this.urgent = null; else { this.queue = null; dropTables(); } }
     } while (performance.now() - t < ms);
   }
   /** Netze der Gruppe: über das gemeinsame Kontingent hinaus das grobe Netz (Rang mit Vorsprung für den, der das feine schon trägt); ganz Zerfallenes zeichnet nichts mehr */
@@ -101,6 +101,7 @@ export class FigureStage {
     const { figs, u } = this, frame = ++this.frame, actors = s.state.actors, al = s.alpha, view = viewActor(s); let mate = false;
     // Im Raum kann jederzeit ein Begleiter dazukommen (ein Mitspieler geht, der Begleiter wechselt). Darum entstehen alle im ersten Bild der Karte, noch zur Ladezeit.
     if (!this.mates) { this.mates = true; if (s.role !== 'solo') for (const _ of prewarmFigures(Companions.all().map((c) => (c.look ? { id: c.id, look: c.look } : c.id)), this.q())); }
+    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) draftFigures(castOf(r), this.q()); }
     this.mateId = view ? this.nearestMate(s, view) : 0;
     for (const a of actors) {
       let f = figs.get(a.id); if (!f) f = this.add(a); else if (a.kind === 'player') f = this.redress(a, f, a.id === s.localId, s.state.mood.danger); f.seenAt = frame;

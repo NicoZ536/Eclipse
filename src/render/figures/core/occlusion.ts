@@ -49,7 +49,7 @@ function trace(g: Grid, pos: Float32Array, nrm: Float32Array, on: Uint8Array, st
 /** `P` und `tris`: verschattende Dreiecke; `out` erhält je Punkt mit `on` die Helligkeit 0..1, sonst 1 */
 export function* occlusionSteps(P: Float64Array, tris: Int32Array, pos: Float32Array, nrm: Float32Array, on: Uint8Array, reach: number, ground: number, out: Float32Array): Steps {
   out.fill(1); if (!tris.length) return; const g = makeGrid(P, tris), steps = Math.ceil((reach * Math.max(1, g.size / 2.2)) / g.cell); yield;
-  for (let t = 0; t < tris.length; t += 900) { raster(g, P, tris, t, Math.min(tris.length, t + 900)); yield; }
+  for (let t = 0; t < tris.length; t += 300) { raster(g, P, tris, t, Math.min(tris.length, t + 300)); yield; }
   openSpace(g); yield;
-  for (let i = 0; i < on.length; i += 256) { trace(g, pos, nrm, on, steps, ground, out, i, Math.min(on.length, i + 256)); yield; }
+  for (let i = 0; i < on.length; i += 96) { trace(g, pos, nrm, on, steps, ground, out, i, Math.min(on.length, i + 96)); yield; }
 }

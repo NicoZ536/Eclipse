@@ -3,7 +3,7 @@
  * Punkte am selben Ort und Knochen (Farb- und Kantennähte) wandern immer gemeinsam: es entstehen keine Risse. Leuchtende Teile, der Kopf und dünne Einzelteile werden feiner gerastert.
  */
 import * as THREE from 'three';
-import { finishSteps, hypot3, KeyTable, pickPoints, type Steps } from './tables';
+import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
 
 export interface ThinOpts { /** Rasterweite des Körpers in Metern; 0 = unverändert */ body: number; /** Rasterweite der Umrisshülle */ hull: number; /** Anteil der Fläche, den jedes Einzelteil behalten muss */ keep: number; /** Einzelteile mit weniger Oberfläche (m²) entfallen, sofern sie nicht leuchten oder an einem feinen Knochen sitzen (Brauen, Lippen) */ drop?: number; /** Knochen mit halber Rasterweite */ fine?: Set<number> }
 const COPY = ['normal', 'color', 'hatchDir', 'aMat', 'skinIndex', 'skinWeight'] as const;
@@ -32,7 +32,7 @@ class Section {
   /** je Dreiecksecke und je Punkt der Ort; je Ort ein Punkt und ob er leuchtet */ private corner: Int32Array; private spotOf: Int32Array; private first: Int32Array; private glow: Uint8Array; private ns = 0;
   /** Einzelteile: Orte und Dreiecke von Teil p stehen in list[start[p]..start[p + 1]) */ pieces = 0; spotStart!: Int32Array; private spotList!: Int32Array; private triStart!: Int32Array; private triList!: Int32Array;
   /** Zelle je Ort (-1 = entfallen), Mittelpunkt und Zahl der Orte je Zelle */ private cellOf!: Int32Array; private mid!: Float64Array; private hits!: Int32Array; private cells = 0; private table: KeyTable;
-  constructor(private t: Thinner, private a: number, readonly nc: number, private cell: number, private keep: number, private drop: number, private fine: Set<number> | undefined) { const m = Math.min(t.nv, nc); this.table = new KeyTable(m); this.corner = new Int32Array(nc); this.spotOf = new Int32Array(t.nv).fill(-1); this.first = new Int32Array(m); this.glow = new Uint8Array(m); }
+  constructor(private t: Thinner, private a: number, readonly nc: number, private cell: number, private keep: number, private drop: number, private fine: Set<number> | undefined) { const m = Math.min(t.nv, nc); this.table = borrowTable(m); this.corner = new Int32Array(nc); this.spotOf = new Int32Array(t.nv).fill(-1); this.first = new Int32Array(m); this.glow = new Uint8Array(m); }
   /** 1. Punkte am selben Ort und Hauptknochen verschweißen (getrennt bewegte Teile können in der Ruhelage aufeinanderliegen) */
   weld(from: number, to: number) {
     const { t: { src, P, M, B }, a, corner, first, glow, table, spotOf } = this; let { ns } = this;
@@ -70,7 +70,7 @@ class Section {
   private seen!: KeyTable; private base = 0;
   /** 4. Punkte zusammenlegen, wenn auch Knochen, Richtung, Farbe und Schraffurlage zueinander passen (sonst verschmieren Kanten und Nähte) */
   merge(from: number, to: number) {
-    const t = this.t, { a, corner, cellOf } = this, { src, index, idOf } = t, Q = this.cells; if (!from) { this.table.clear(); this.seen = new KeyTable(this.nc / 3); this.base = t.n; } const seen = this.seen; let ni = t.ni;
+    const t = this.t, { a, corner, cellOf } = this, { src, index, idOf } = t, Q = this.cells; if (!from) { this.table.clear(); this.seen = borrowTable(this.nc / 3); this.base = t.n; } const seen = this.seen; let ni = t.ni;
     for (let i = from; i < to; i += 3) {
       const x = cellOf[corner[i]!]!, y = cellOf[corner[i + 1]!]!, z = cellOf[corner[i + 2]!]!; if (x < 0 || x === y || y === z || x === z) continue;
       const k = x < y && x < z ? (x * Q + y) * Q + z : y < z ? (y * Q + z) * Q + x : (z * Q + x) * Q + y, known = seen.size; if (seen.id(k) !== known) continue; // gleiche Fläche gleicher Drehrichtung zählt einmal
@@ -87,14 +87,15 @@ class Section {
     const id = this.base + this.table.id(k); if (id === t.n) { t.from[id] = v; pos[id * 3] = mid[q * 3]!; pos[id * 3 + 1] = mid[q * 3 + 1]!; pos[id * 3 + 2] = mid[q * 3 + 2]!; t.n++; } return (t.idOf[v] = id);
   }
   *steps(): Steps {
-    for (let i = 0; i < this.nc; i += 6000) { this.weld(i, Math.min(this.nc, i + 6000)); yield; } this.split(); yield; let work = 0; for (let p = 0; p < this.pieces; p++) { this.gather(p); if ((work += this.spotStart[p + 1]! - this.spotStart[p]!) > 600) { work = 0; yield; } }
-    for (let i = 0; i < this.nc; i += 3000) { this.merge(i, Math.min(this.nc, i + 3000)); yield; }
+    yield; for (let i = 0; i < this.nc; i += 1500) { this.weld(i, Math.min(this.nc, i + 1500)); yield; } this.split(); yield; let work = 0; for (let p = 0; p < this.pieces; p++) { this.gather(p); if ((work += this.spotStart[p + 1]! - this.spotStart[p]!) > 200) { work = 0; yield; } }
+    for (let i = 0; i < this.nc; i += 900) { this.merge(i, Math.min(this.nc, i + 900)); yield; }
+    returnTable(this.table); returnTable(this.seen);
   }
 }
 function root(up: Int32Array, s: number): number { while (up[s] !== s) s = up[s] = up[up[s]!]!; return s; }
 
 export function* thinSteps(g: THREE.BufferGeometry, o: ThinOpts): Steps<THREE.BufferGeometry> {
-  const t = new Thinner(g), all = t.src.length, body = (g.userData.body as number | undefined) ?? all, drop = o.drop ?? 0;
+  const t = new Thinner(g); yield; const all = t.src.length, body = (g.userData.body as number | undefined) ?? all, drop = o.drop ?? 0;
   yield* new Section(t, 0, body, o.body, o.keep, drop, o.fine).steps(); const nb = t.ni; if (body < all) yield* new Section(t, body, all - body, o.hull, 0.3, drop, o.fine).steps(); return t.result(nb);
 }
 /** Neues Attribut aus den Punkten from[0..n) */

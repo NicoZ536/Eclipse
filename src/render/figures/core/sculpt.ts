@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Rig, V3 } from './rig';
 import { occlusionSteps } from './occlusion';
 import { HULL, STIPPLE } from './material';
-import { finishSteps, hypot3, KeyTable, pickPoints, type Steps } from './tables';
+import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
 
 /** Oberflächenwerte: Metall (harte Glanzbänder), Rauheit (ohne Wirkung im Stich), Leuchten, Anteil der Spielerfarbe. */
 export interface Mat { metal?: number; rough?: number; glow?: number; tint?: number }
@@ -280,17 +280,17 @@ export class Sculpt {
   finish(o: FinishOpt = {}): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); open.set(g, () => this.bake(g, o)); return g; }
 
   private *bake(g: THREE.BufferGeometry, o: FinishOpt): Steps {
-    for (const draw of this.plan) { const r = draw(); if (r) yield* r; yield; } const { pos: P } = this, parts = this.slots.flat(), F = this.faces.subarray(0, this.fcount), nv = this.count, b = new Baker(P, F, nv); b.normals(); yield; let work = 0;
-    for (let p = 0; p < parts.length; p++) { const part = parts[p]!; b.smooth(part, p + 1); if ((work += part.f1 - part.f0) > 2400) { work = 0; yield; } }
-    const body = b.ni; b.beginHull(); for (const part of parts) if (part.line) { b.hull(part); if ((work += part.f1 - part.f0) > 12000) { work = 0; yield; } } b.endHull(); yield;
+    for (const draw of this.plan) { const r = draw(); if (r) yield* r; yield; } const { pos: P } = this, parts = this.slots.flat(), F = this.faces.subarray(0, this.fcount), nv = this.count, b = new Baker(P, F, nv); yield; b.normals(); yield; let work = 0;
+    for (let p = 0; p < parts.length; p++) { const part = parts[p]!; b.smooth(part, p + 1); if ((work += part.f1 - part.f0) > 600) { work = 0; yield; } }
+    const body = b.ni; b.beginHull(); for (const part of parts) if (part.line) { b.hull(part); if ((work += part.f1 - part.f0) > 2400) { work = 0; yield; } } b.endHull(); yield;
     // Farben, Material und Gewichte der gezeichneten Punkte, danach auf die Netzpunkte verteilt
-    const look: Look = { col: new Float32Array(nv * 3), mat: new Uint8Array(nv * 4), bi: new Uint8Array(nv * 4), bw: new Float32Array(nv * 4), ao: new Uint8Array(nv) }, { runs } = this;
-    for (let r = 0, v = 0; r < runs.length; r++) for (const end = runs[r + 1]?.v0 ?? nv; v < end; ) { const to = Math.min(end, v + 250); this.dress(runs[r]!, v, to, look); if ((work += to - v) >= 250) { work = 0; yield; } v = to; }
-    const n = b.nb + b.nh, src = b.src.subarray(0, n), pos = new Float32Array(n * 3), aoOn = new Uint8Array(n), normal = b.nrm.slice(0, n * 3), color = pickPoints(look.col, 3, src, n), hat = pickPoints(this.hat, 3, src, n); yield;
-    const mat = pickPoints(look.mat, 4, src, n), si = pickPoints(look.bi, 4, src, n), sw = pickPoints(look.bw, 4, src, n);
+    const look: Look = { col: new Float32Array(nv * 3), mat: new Uint8Array(nv * 4), bi: new Uint8Array(nv * 4), bw: new Float32Array(nv * 4), ao: new Uint8Array(nv) }, { runs } = this; yield;
+    for (let r = 0, v = 0; r < runs.length; r++) for (const end = runs[r + 1]?.v0 ?? nv; v < end; ) { const to = Math.min(end, v + 100); this.dress(runs[r]!, v, to, look); if ((work += to - v) >= 100) { work = 0; yield; } v = to; }
+    const n = b.nb + b.nh, src = b.src.subarray(0, n), pos = new Float32Array(n * 3), aoOn = new Uint8Array(n), normal = b.nrm.slice(0, n * 3); yield; const color = pickPoints(look.col, 3, src, n), hat = pickPoints(this.hat, 3, src, n); yield;
+    const mat = pickPoints(look.mat, 4, src, n), si = pickPoints(look.bi, 4, src, n), sw = pickPoints(look.bw, 4, src, n); yield;
     for (let i = 0; i < n; i++) { const v = src[i]!; pos[i * 3] = P[v * 3]!; pos[i * 3 + 1] = P[v * 3 + 1]!; pos[i * 3 + 2] = P[v * 3 + 2]!; if (i < b.nb) aoOn[i] = look.ao[v]!; else hat[i * 3 + 2] = HULL; } yield;
     // Verschattung wirkt auf das Licht (Schraffur), nicht auf die Farbe
-    const amt = o.ao ?? 1, ao = new Float32Array(n).fill(1), occ = new Int32Array(F.length); let no = 0; for (const p of parts) if (p.occ) { occ.set(F.subarray(p.f0, p.f1), no); no += p.f1 - p.f0; }
+    const amt = o.ao ?? 1, ao = new Float32Array(n).fill(1), occ = new Int32Array(F.length); let no = 0; for (const p of parts) if (p.occ) { occ.set(F.subarray(p.f0, p.f1), no); no += p.f1 - p.f0; } yield;
     if (amt > 0) yield* occlusionSteps(P, occ.subarray(0, no), pos, normal, aoOn, o.aoReach ?? 0.4, o.ground ?? 1, ao);
     for (let i = 0; i < b.nb; i++) mat[i * 4 + 1] = byte(((1 - amt * (1 - ao[i]!)) * this.shade[src[i]!]!) / 1.4);
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(color, 3));
@@ -335,7 +335,7 @@ class Baker {
   /** je Punkt: zuletzt gesehen in Teil/Gruppe, Nummer seines Orts, erster Netzpunkt (danach `next`) */ private mark: Int32Array; private spot: Int32Array; private head: Int32Array; private next: Int32Array; private code: Int32Array;
   /** Flächen je Ort */ private start: Int32Array; private list: Int32Array; private table: KeyTable; private hn!: Float64Array; private group = 0; private first = 0; private tag = 0;
   constructor(private P: Float64Array, private F: Int32Array, private nv: number) {
-    const nc = F.length; this.fn = new Float32Array(nc); this.fl = new Float64Array(nc / 3); this.out = new Int32Array(nc * 2); this.src = new Int32Array(nc + nv); this.nrm = new Float32Array((nc + nv) * 3); this.table = new KeyTable(nv);
+    const nc = F.length; this.fn = new Float32Array(nc); this.fl = new Float64Array(nc / 3); this.out = new Int32Array(nc * 2); this.src = new Int32Array(nc + nv); this.nrm = new Float32Array((nc + nv) * 3); this.table = borrowTable(nv);
     this.mark = new Int32Array(nv); this.spot = new Int32Array(nv); this.head = new Int32Array(nv); this.next = new Int32Array(nc); this.code = new Int32Array(nc); this.start = new Int32Array(nv + 1); this.list = new Int32Array(nc);
   }
   normals() {
@@ -368,7 +368,7 @@ class Baker {
       hn[a * 3]! += x; hn[a * 3 + 1]! += y; hn[a * 3 + 2]! += z; hn[b * 3]! += x; hn[b * 3 + 1]! += y; hn[b * 3 + 2]! += z; hn[c * 3]! += x; hn[c * 3 + 1]! += y; hn[c * 3 + 2]! += z; out[ni] = nb + a; out[ni + 1] = nb + c; out[ni + 2] = nb + b; ni += 3;
     } this.ni = ni;
   }
-  endHull() { const { hn, nrm, nb } = this; for (let q = 0; q < this.nh; q++) { const a = q * 3, b = (nb + q) * 3, l = hypot3(hn[a]!, hn[a + 1]!, hn[a + 2]!) || 1; nrm[b] = hn[a]! / l; nrm[b + 1] = hn[a + 1]! / l; nrm[b + 2] = hn[a + 2]! / l; } }
+  endHull() { returnTable(this.table); const { hn, nrm, nb } = this; for (let q = 0; q < this.nh; q++) { const a = q * 3, b = (nb + q) * 3, l = hypot3(hn[a]!, hn[a + 1]!, hn[a + 2]!) || 1; nrm[b] = hn[a]! / l; nrm[b + 1] = hn[a + 1]! / l; nrm[b + 2] = hn[a + 2]! / l; } }
 }
 /** Netz sofort fertigstellen */
 export const bakeNow = (g: THREE.BufferGeometry) => finishSteps(bakeSteps(g));
