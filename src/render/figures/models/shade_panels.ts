@@ -29,7 +29,7 @@ export function keepUpright(S: BoneState, P: Pose, bone: number, world = true) {
   const q = S.q[bone]!; q.set(0, q.y, 0, Math.abs(q.y) + Math.abs(q.w) < 1e-3 ? 1 : q.w).normalize(); if (!world) return;
   root.setFromEuler(euler.set(P[C.root + 1]!, P[C.root]!, P[C.root + 2]!, 'YXZ')); yaw.set(0, root.y, 0, Math.abs(root.y) + Math.abs(root.w) < 1e-3 ? 1 : root.w).normalize(); q.premultiply(yaw).premultiply(root.invert());
 }
-export interface PanelOpt { hem?: Paint; hemW?: number; edge?: Paint; edgeW?: number; wear?: number; /** Faltentiefe in Metern */ folds?: number; foldN?: number; nu?: number; nv?: number; /** Saum läuft spitz zu: Kürzung je u */ cut?: (u: number) => number; hatch?: number; /** halbe Breite bei nur einer Stützlinie, je v */ w?: (v: number) => number; side?: V3; phase?: number }
+export interface PanelOpt { hem?: Paint; hemW?: number; edge?: Paint; edgeW?: number; wear?: number; /** Faltentiefe in Metern */ folds?: number; foldN?: number; nu?: number; nv?: number; /** Saum läuft spitz zu: Kürzung je u */ cut?: (u: number) => number; hatch?: number; /** halbe Breite bei nur einer Stützlinie, je v */ w?: (v: number) => number; /** Ränder weichen bei einer Stützlinie so weit zurück (m, je v) und verschwinden unter der Nachbarbahn */ bow?: (v: number) => number; side?: V3; phase?: number }
 /** Zeichnet das Tuch über den Stützlinien und liefert die Flächenfunktion (für Runen und Risse). */
 export function panel(s: Sculpt, p: Panel, paint: Paint, o: PanelOpt = {}) {
   const fo = o.folds ?? 0.012, fn = o.foldN ?? 3, ph = o.phase ?? 0, sd = o.side ?? [1, 0, 0], one = p.cols.length === 1;
@@ -37,6 +37,7 @@ export function panel(s: Sculpt, p: Panel, paint: Paint, o: PanelOpt = {}) {
   const f = (u: number, v0: number): V3 => {
     const v = v0 * (o.cut ? 1 - o.cut(u) : 1), w = wave(u, v) * fo; let q: V3;
     if (one) { const c = curve(p.cols[0]!, v), x = (u * 2 - 1) * (o.w ? o.w(v) : 0.08); q = [c[0] + sd[0] * x, c[1] + sd[1] * x, c[2] + sd[2] * x]; } else q = curve(p.cols.map((c) => curve(c, v)), u);
+    if (one && o.bow) { const b = -o.bow(v) * (u * 2 - 1) ** 2; q = [q[0] + p.out[0] * b, q[1] + p.out[1] * b, q[2] + p.out[2] * b]; }
     return [q[0] + p.out[0] * w, q[1] + p.out[1] * w, q[2] + p.out[2] * w];
   };
   const m = f(0.5, 0.5), from: V3 = [m[0] - p.out[0], m[1] - p.out[1], m[2] - p.out[2]], skin = chainSkin(s.rig, p.names);

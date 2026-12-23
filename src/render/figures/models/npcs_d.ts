@@ -5,7 +5,7 @@ import { Sculpt, noise3, type Ring } from '../core/sculpt';
 import { boot, cloth, fist, glow, hairCap, leather, metal, torso } from '../parts/body';
 import { belt, cape, capeChains, cowl, hood, skirt, skirtChains } from '../parts/gear';
 import type { Builder } from './index';
-import { type FaceOpt, shapeOf, visage } from './npcs_head';
+import { type FaceOpt, shapeOf, visage } from '../parts/face';
 import { PI, add, beard, box, bronze, gold, hat, hoop, iron, lantern, lathe, scroll, sleeve, trouser, trunk, wood, poised } from './npcs_parts';
 import { EDGE, PALE, VEIL, ghostMask } from './summons_parts';
 

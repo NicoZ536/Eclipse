@@ -4,7 +4,7 @@ import { Sculpt, type Paint } from '../core/sculpt';
 import { arm, armFrame, boot, cloth, fist, foreFrame, glow, hairCap, leather, metal, strands, torso } from '../parts/body';
 import { belt, cowl, pauldron, skirt, skirtChains } from '../parts/gear';
 import type { Builder } from './index';
-import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from './npcs_head';
+import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
 import { robeSkirt } from './npcs_robe';
 import { PI, armBand, band, beard, book, box, bronze, faceLine, feather, gold, hoop, iron, lathe, lerp, onHead, openBook, scroll, sleeve, trouser, trunk, wood, wrap, writ, poised } from './npcs_parts';
 
