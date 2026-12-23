@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { Actor, FigureLook } from '../../contracts/sim';
+import { GEAR_SLOTS, type Actor, type FigureLook } from '../../contracts/sim';
 import { CLASS_IDS, type ClassId } from '../../contracts/ids';
 import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
@@ -27,23 +27,27 @@ const DEFAULT_LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, 
 const NEAR = { hero: { body: 0.038, keep: 0.7, drop: 0.0012 }, mate: { body: 0.046, keep: 0.7, drop: 0.0015 }, ally: { body: 0.06, keep: 0.64 }, foe: { body: 0.09, keep: 0.58, drop: 0.002 }, boss: { body: 0.044, keep: 0.66 } };
 export const FAR = { hero: { body: 0.09, keep: 0.55, drop: 0.006 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.13, keep: 0.45, drop: 0.012 }, boss: { body: 0.07, keep: 0.58, drop: 0.005 } };
 /** Netze fürs Spiel: vereinfacht für die Spielansicht und die Ferne, dazu eine grobe Hülle, die nur farbige Umrisse trägt. Das volle Netz (`solid`) kommt nur ins Bild, wenn die Kamera ganz nah ist. */
-function* slim(m: FigureModel, id: string, detail: number): Steps {
+/** So viele Dreiecke hat der Körper eines Helden in der Spielansicht höchstens (Stufe Mittel), gleich was er trägt. Reicht das Raster nicht, wird es gröber. */
+const HERO_BODY: Partial<Record<string, number>> = { guardian: 8500, shade: 7650, arcanist: 7500, soulcaller: 7650 }, COARSER = [1, 1.18, 1.38, 1.6, 1.85];
+function* slim(m: FigureModel, id: string, detail: number, geared: boolean): Steps {
   const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set([m.rig.id('head')]), hull = m.height / 24, full = m.geometry;
   const near = NEAR[kind].body * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
-  m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near, hull, fine }); m.far = yield* thinSteps(full, { ...FAR[kind], hull, fine }); m.solid = full; full.userData.unseen = true;
+  const cap = geared ? (HERO_BODY[id] ?? Infinity) * (high ? 1.45 : 1) * 3 : Infinity;
+  for (const k of COARSER) { m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near * k, hull, fine, ...(k > 1 ? { drop: 0.0012 * k ** 4 } : {}) }); if ((m.geometry.userData.body as number) <= cap) break; }
+  m.far = yield* thinSteps(full, { ...FAR[kind], hull, fine, ...(geared ? { body: FAR[kind].body * 1.15, drop: 0.009 } : {}) }); m.solid = full; full.userData.unseen = true;
 }
 const cache = new Map<string, FigureModel>();
 /** angefangene Modelle; wer eines davon braucht, führt es zu Ende */
 const building = new Map<string, Steps<FigureModel>>();
 function* build(k: string, id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   const b = [HERO_MODELS[id], MODELS[id], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, m = b(look, detail);
-  yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id, detail); cache.set(k, m); return m;
+  yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id, detail, !!look.gear); cache.set(k, m); if (CLASS_IDS.includes(id as ClassId)) trimHeroes(); return m;
 }
 /** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. */
 export function* figureModelSteps(id: string, look: FigureLook | null, detail = 1): Steps<FigureModel> {
-  const l = look ?? DEFAULT_LOOK, k = `${id}|${detail}` + (id in HERO_MODELS ? `|${l.weapon}|${l.armorTier}|${l.weaponTier}` : '');
+  const l = look ?? DEFAULT_LOOK, k = `${id}|${detail}` + (id in HERO_MODELS ? `|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}` : '');
   for (;;) { // ein anderer Aufrufer darf dasselbe Modell zwischendurch fertigstellen
-    const m = cache.get(k); if (m) return m; let g = building.get(k); if (!g) building.set(k, (g = build(k, id, l, detail)));
+    const m = cache.get(k); if (m) { if (l.gear) { cache.delete(k); cache.set(k, m); } return m; } let g = building.get(k); if (!g) building.set(k, (g = build(k, id, l, detail)));
     let done = true; try { done = !!g.next().done; } finally { if (done) building.delete(k); } if (!done) yield;
   }
 }
@@ -51,10 +55,14 @@ export function* figureModelSteps(id: string, look: FigureLook | null, detail = 
 export function figureModel(id: string, look: FigureLook | null, detail = 1): FigureModel { return finishSteps(figureModelSteps(id, look, detail)); }
 /** Aufwand je Stufe; genau 1 heißt Menüvorschau: volles Netz ohne Vereinfachung. Über 0,85 zeichnet Sculpt auch die Nahstufe (Nieten, Nähte, Lider). */
 const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 0.9);
+const gearKey = (l: FigureLook): string => (l.gear ? GEAR_SLOTS.map((s) => l.gear![s] ?? '').join() : '');
+/** Heldenmodelle im Zwischenspeicher: Bei jeder Kombination getragener Teile entsteht ein eigenes. Die ältesten weichen; wer eines davon noch trägt, behält es. */
+const HERO_CACHE = 16;
+function trimHeroes() { let n = 0; for (const k of cache.keys()) if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) n++; for (const k of cache.keys()) { if (n <= HERO_CACHE) return; if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) { cache.delete(k); n--; } } }
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
-export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}` : '');
+export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}|${gearKey(l)}` : '');
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
-export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${a.defId}|${detailFor(q, a.kind === 'player' || !!a.boss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}`); };
+export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${a.defId}|${detailFor(q, a.kind === 'player' || !!a.boss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
 export function createFigure(a: Actor, q: QualitySettings): Figure {
   const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }
