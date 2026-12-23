@@ -12,8 +12,8 @@ export const valtheris: ChapterTalks = {
     }),
     talk('talk_veyra_market', { needs: [done('wall')], until: [done('market'), B.guardian] }, {
       a: { tone: 'happy', text: 'Ohne ihre Hauptfrau bewachen die Schützen die Stadtmauer nicht mehr. Dann kommen wir jetzt an den Marktplatz heran. Darauf habe ich gewartet!', options: [['Was wollen wir am Marktplatz?', 'stones']] },
-      stones: { tone: 'neutral', text: 'Ein zweites Portal! Es öffnet sich nur an einem Feuer, in dem Glut aus unserem Hof brennt. Dann müsst ihr nicht mehr durch die halbe Stadt laufen.', options: [['Und was ist daran schwierig?', 'light']] },
-      light: { tone: 'think', text: 'Das Feuer muss brennen, bis das Portal fest steht, und die Verlorenen wollen es löschen. Holt vorher genug Holz und legt immer wieder nach.', options: [['Das schaffen wir.']] },
+      stones: { tone: 'neutral', text: 'Ein zweites Portal! Am Marktplatz steht ein alter Portalstein, er braucht nur zwei Kristalle. Dann müsst ihr nicht mehr durch die halbe Stadt laufen.', options: [['Und was ist daran schwierig?', 'light']] },
+      light: { tone: 'think', text: 'Bis das Portal fest steht, dauert es eine Weile, und die Verlorenen wollen es zerstören. Beschützt es, und setzt neue Kristalle ein, wenn es schwächer wird.', options: [['Das schaffen wir.']] },
     }),
   ],
   talla: [
