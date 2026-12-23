@@ -139,7 +139,7 @@ export class Score {
   /** Zustand, den die Lage verlangt; wann er kommt, entscheidet das Raster. */
   private want(i: ScoreInput, danger: number, hot: boolean, elite: boolean, alone: boolean): State {
     const { now } = i, s = this.state, bar = i.bar ?? 0, held = now - this.since, high = danger >= UP[1] || now - this.wave < WAVE || (elite && hot);
-    const rest = (): State => (this.hushed(now) ? 'still' : now - this.near < CALM ? 'tense' : i.gate ? 'gate' : s === 'still' && now < this.worldTo ? 'still' : now >= this.musicTo && !this.choosing ? 'still' : 'roam');
+    /* Aus der Stille beginnt keine Musik mehr, wenn Gegner in Hörweite sind: Der Kampf risse sie nach wenigen Tönen ab */ const rest = (): State => (this.hushed(now) ? 'still' : now - this.near < CALM ? 'tense' : i.gate ? 'gate' : s === 'still' && (now < this.worldTo || (i.foe ?? Infinity) < FAR) ? 'still' : now >= this.musicTo && !this.choosing ? 'still' : 'roam');
     if (this.spent && now - this.hit > HIT) return rest(); // eben geräumt
     if (alone) return i.foe === Infinity ? rest() : hot ? (high ? 'fight' : 'tense') : rest(); // nur der Partner kämpft: eine Stufe tiefer; ohne Gegner ist es vorbei
     if (s === 'high') { if (now - this.calmFrom > CALM) return rest(); return now - this.lowFrom > 0.5 && held >= (bar ? HIGH_BARS * bar : CALM) ? 'fight' : 'high'; }
