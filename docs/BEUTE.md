@@ -53,6 +53,7 @@ Alle neuen Grundformen mit einem Satz zur Silhouette stehen in `docs/BEUTE-FORME
 
 - **Grundform:** eine Zeile in `arsenal.ts` (Waffen), `sidearms.ts` (Nebenhände), `wardrobe.ts` (Rüstungsfamilie) oder `jewelry.ts`: Kennung, Name, Geschlecht, Fundort, Mischung, Bauplan.
 - **Einzelstück:** Grundform in `relics.ts`, Eintrag mit `from` und `base` in `legendaryIds.ts`, Motiv in `wareStudies.ts`, Verhalten in `data/effects`, Effektname in `render/fx/recipes/named.ts`.
+- **Bilderbögen:** `docs/befunde/beute-motive.jpg`, `beute-einzelstuecke.jpg`, `beute-figuren.jpg`.
 - **Prüfen:** `tests/meta.arsenal.test.ts` verlangt eigenen Namen, eigene Form, eigenes Zeichen, Bodenmodell, Fundort, faire Werte und Dreieckszahl. Ansehen: `figures.html?id=guardian&weapon=hammer&gear=weapon:w_hammer_emberkiln,helm:a_helm_kiln`.
 
 ## Zusagen
