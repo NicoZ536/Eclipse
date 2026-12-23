@@ -119,6 +119,7 @@ export interface AppApi {
   /** Sichert und lädt die Seite neu; bei einem Konflikt gilt der Stand des anderen Fensters */ reload(): Promise<void>;
   /** Bei einem Konflikt: Der Stand dieses Fensters gilt, der andere bleibt als Sicherung */ takeOver(): void; /** Meldung über die abgerechnete Expedition gelesen */ dismissRecovered(): void;
   /** Die Oberfläche meldet hier offene Fenster und Gespräche, damit eine neue Fassung nicht dazwischen geladen wird */ uiBusy?: () => boolean;
+  /** Was die Oberfläche für eine neue Karte vorzeichnet, in Schritten: Es läuft hinter dem Ladebild */ draft?: ((map: LevelMap) => Generator<void, unknown, void>) | null;
   on<K extends keyof AppEvents>(type: K, fn: (e: AppEvents[K]) => void): () => void;
 }
 /** Der Anfang des Spiels, siehe docs/ANFANG.md */
@@ -136,6 +137,8 @@ export interface AppEvents {
 
 export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium' | 'high'; drawCalls: number; triangles: number; pixelRatio: number; memoryMb: number; /** Dichte des Bewuchses, 0..1 */ detail?: number; /** Das Gerät lässt gerade nur 30 Bilder zu (Wärme, Stromsparmodus), weniger Pixel helfen nicht */ held?: boolean }
 export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook } | { kind: 'film'; id: FilmId; cast: FilmCast };
+/** Rechenzeit eines Bildes nach Teilen, siehe render/trace.ts */
+export interface Laps { add(part: string, ms: number): void; /** Mittel je Bild seit dem letzten Abholen, in ms */ take(): Map<string, number>; /** Das Bild ist fertig und dauerte so viele ms */ close(ms: number): void }
 export interface RenderApi {
   setLevel(map: LevelMap | null): void;
   /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap): Generator<void, void, void>;
@@ -155,6 +158,7 @@ export interface RenderApi {
   /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Bei jedem Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = diesen Takt auslassen. Fehlt die Funktion, wird jeder Takt gezeichnet. */ pace?(now: number): number;
   /** Bericht der letzten zehn Minuten als Text: Bildrate, Rechen- und Grafikzeit je Abschnitt. Ohne Namen, Konto oder Spielstand. */ report?(): string;
+  /** Nur für das Messblatt (app/messen.ts): Rechenzeit nach Teilen mitschreiben und eigene Zähler in den Bericht geben */ probe?(extra: () => [string, string][]): Laps;
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
 export interface InputApi {

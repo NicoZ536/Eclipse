@@ -5,9 +5,9 @@ import type { Key } from './pose';
 import type { Move } from './strikes';
 
 /** Geste von `dur` Sekunden; Schlüssel in Sekunden, Anfang und Ende sind die Haltung */
-const g = (dur: number, ...k: Key[]): Move => ({ k: [...k.map((q) => ({ ...q, u: q.u / dur })), { u: 1 }], o: { phased: false, dur } });
+export const g = (dur: number, ...k: Key[]): Move => ({ k: [...k.map((q) => ({ ...q, u: q.u / dur })), { u: 1 }], o: { phased: false, dur } });
 /** hält eine Stelle bis `to` mit leichtem Weiterwandern */
-const stay = (k: Key, to: number, d: Partial<Key> = {}): Key[] => [k, { ...k, ...d, u: to }];
+export const stay = (k: Key, to: number, d: Partial<Key> = {}): Key[] => [k, { ...k, ...d, u: to }];
 const look: Move[] = [
   g(3.6, ...stay({ u: 0.6, head: [-0.04, 0.75, 0.05], chest: [0, 0.18, 0], spine: [0.02, 0.1, 0] }, 1.3, { head: [-0.06, 0.82, 0.05] }), ...stay({ u: 2, head: [0, -0.6, -0.05], chest: [0, -0.14, 0], spine: [0.02, -0.08, 0] }, 2.8, { head: [0.02, -0.66, -0.05] })),
   g(2.6, { u: 0.4, head: [0.2, 0.2, 0.25] }, { u: 0.8, head: [-0.1, 0.35, 0.3] }, { u: 1.25, head: [-0.24, 0, 0] }, { u: 1.7, head: [-0.05, -0.35, -0.3], chest: [-0.04, 0, 0] }, { u: 2.1, head: [0.18, -0.1, -0.15] }), // Nacken lockern

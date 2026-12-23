@@ -4,6 +4,7 @@ import type { ItemInstance } from '../../contracts/meta';
 import { Rng, hashString } from '../../core/rng';
 import { Classes } from '../../sim/registry';
 import { generateItem } from '../items';
+import { pace } from '../pace';
 import { findTrait } from '../traits';
 
 /** Die erste Prägung, die jemand sieht, versteht jeder sofort: Der erste Treffer gegen jeden Gegner ist stärker. */
@@ -14,5 +15,5 @@ export function foundWeapon(classId: ClassId): ItemInstance {
 }
 export const foundId = (classId: ClassId) => `strasse_${classId}`;
 /** Reicht für das erste Verstärken an der Schmiede und ein Stück des ersten Ausbaus. */
-export const PROLOG_RESOURCES: Partial<Record<ResourceId, number>> = { gold: 360, essence: 24, moonwood: 12 };
+export const PROLOG_RESOURCES: Partial<Record<ResourceId, number>> = { get gold() { return pace().prolog.gold; }, get essence() { return pace().prolog.essence; }, moonwood: 12 };
 export const PROLOG_LEVEL = 2;

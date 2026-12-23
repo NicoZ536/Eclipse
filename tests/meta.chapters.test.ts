@@ -3,13 +3,15 @@ import './helpers';
 import type { CharacterSave, ProfileSave } from '../src/contracts/meta';
 import type { QuestSpec, RunState } from '../src/contracts/sim';
 import { CHAPTERS, questText } from '../src/data/chapters';
-import { CHAPTER_QUESTS, QUEST_MERCY } from '../src/data/pace';
+import { CHAPTER_QUESTS, QUEST_MERCY, usePace } from '../src/data/pace';
 import { chapterRuns, chapterView, questFlags, questFor } from '../src/meta/chapters';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { applyRunResult } from '../src/meta/run';
 import { repairProfile } from '../src/meta/saving/repair';
 import { siteOf } from '../src/sim/world/gen/sites';
 import { Rng } from '../src/core/rng';
+
+usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 
 const hero = () => { const p = newProfile(), c = newCharacter('Test', 'guardian'); p.characters.push(c); p.activeCharacter = c.id; return { p, c }; };
 /** Ergebnis eines Auftrags verbuchen */

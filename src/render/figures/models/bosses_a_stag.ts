@@ -15,12 +15,12 @@ import { add, cross, leaves, lerp, phaseEase, ribbon, shag, surge, unit, vapor }
 const PI = Math.PI, TRUNK: Skin = ['hips', 'spine', 'chest'];
 const SPEC: QuadSpec = { hipH: 1.16, shH: 1.36, len: 1.1, hipW: 0.2, shW: 0.25, front: [0.46, 0.44, 0.42], back: [0.4, 0.36, 0.36], neckAt: [0, 1.4, 0.68], neck: [0, 0.26, 0.4], headOff: [0, -0.03, 0.05], tail: [[0, 1.26, -0.88], [0, 1.16, -1.02], [0, 0.98, -1.09], [0, 0.76, -1.1]], tailOpt: { stiff: 0.1, gravity: 5 } };
 const HEAD: V3 = [0, 1.66, 1.08];
-const BARK: Paint = leather('#3a322d', '#574a3d', { noise: 0.45 }), BARK2: Paint = leather('#4a4035', '#695945', { noise: 0.45 }), WOOD: Paint = leather('#7f6e54', undefined, { noise: 0.3 }), ROOT: Paint = leather('#3b2f2a', '#5b4938', { noise: 0.35 }), THORN: Paint = leather('#4b3c30', '#cbb78c', { noise: 0.3 }), HOOF: Paint = leather('#332c2c', '#574b42');
+const BARK: Paint = leather('#6a4c40', '#8f6c50', { noise: 0.3, raw: true }), BARK2: Paint = leather('#7d5d48', '#a58258', { noise: 0.3, raw: true }), WOOD: Paint = leather('#7f6e54', undefined, { noise: 0.3 }), ROOT: Paint = leather('#5e4438', '#866648', { noise: 0.3, raw: true }), THORN: Paint = leather('#7a4c44', '#f0dcae', { noise: 0.2, raw: true }), HOOF: Paint = leather('#4a3c46', '#7a6a62', { raw: true });
 /** dunkles Moos unter den Blättern, damit zwischen ihnen kein brauner Fleck aufblitzt */
-const UNDER = cloth('#465030', '#4d5232', { noise: 0.1, stipple: true });
+const UNDER = cloth('#4c6a45', '#6d7440', { noise: 0.1, stipple: true, raw: true });
 /** Moos über 1,6 m Höhe, darunter stetig zu Ocker */
-const tone = (y: number) => Math.min(1, Math.max(0, (1.6 - y) / 0.95));
-const HEART = glow('#e6ffe9', 1), EMBER = glow('#83d8be', 0.62), LINING = glow('#4f9c86', 0.42), MIST = glow('#3b8876', 0.42, '#77bba8');
+const tone = (y: number) => Math.min(1, Math.max(0, (1.5 - y) / 0.6));
+const HEART = glow('#e6ffe9', 1), EMBER = glow('#83d8be', 0.62), LINING = glow('#4f9c86', 0.42), MIST = glow('#4fb39a', 0.6, '#a8ecd6');
 
 /** Rumpfquerschnitte: z, Achshöhe, halbe Breite, Höhe über und unter der Achse */
 const FORE = [[0.13, 1.25, 0.2, 0.24, 0.2], [0.21, 1.26, 0.31, 0.37, 0.3], [0.41, 1.28, 0.38, 0.44, 0.37], [0.62, 1.25, 0.33, 0.37, 0.36], [0.79, 1.2, 0.21, 0.24, 0.27], [0.88, 1.17, 0.08, 0.1, 0.11]] as const;
@@ -58,20 +58,20 @@ function trunk(s: Sculpt) {
   s.ball([0, 1.22, 0.15], [0.2, 0.24, 0.05], LINING, { skin: TRUNK, seg: 10, rows: 5, noOcc: true, line: false }); s.ball([0, 1.18, -0.36], [0.19, 0.2, 0.045], LINING, { skin: TRUNK, seg: 10, rows: 5, noOcc: true, line: false });
   // Rückgrat: über dem Kern herausgebrochen, zwei Stümpfe mit Dornfortsätzen
   for (const [back, n] of [[[[0, 1.34, -0.72], [0, 1.4, -0.5], [0.01, 1.47, -0.36]], 3], [[[0, 1.62, 0.3], [-0.01, 1.61, 0.16], [0.02, 1.56, 0.05]], 1]] as [V3[], number][]) {
-    s.horn(back, 0.06, BONE, { skin: TRUNK, seg: 7, steps: 8, ribs: 0.12, tip: 0.6 });
-    for (let i = 0; i < n; i++) { const b = curve(back, 0.15 + i * 0.33); s.horn([b, add(b, [0, 0.09, 0]), add(b, [0.03 * (i % 2 ? 1 : -1), 0.17, -0.06])], 0.036, BONE, { skin: TRUNK, seg: 5, steps: 3, flat: 1.6 }); }
+    s.horn(back, 0.08, BONE, { skin: TRUNK, seg: 7, steps: 8, ribs: 0.12, tip: 0.6 });
+    for (let i = 0; i < n; i++) { const b = curve(back, 0.15 + i * 0.33); s.horn([b, add(b, [0, 0.11, 0]), add(b, [0.03 * (i % 2 ? 1 : -1), 0.2, -0.06])], 0.05, BONE, { skin: TRUNK, seg: 5, steps: 3, flat: 1.6 }); }
   }
   // Rippen wachsen aus dem Brustbein und umgreifen den Kern wie Finger, oben offen; je Seite eine gebrochen
   s.both((sd) => RIBZ.forEach((z, i) => {
     const k = RIBK[i]!, cut = sd < 0 ? i === 2 : i === 1, lean = 0.05 * (i - 1), pts: V3[] = [[0.05, 0.83, z], [0.24 * k, 0.88, z], [0.36 * k, 1.07, z - 0.01], [0.375 * k, 1.3, z - 0.02], [0.28 * k, 1.5, z - 0.02 - lean], [0.13, 1.61 + 0.03 * i, z - 0.01 - lean * 2]];
-    s.tube(cut ? pts.slice(0, 5) : pts, (t) => (cut ? 0.046 - 0.03 * t ** 4 : 0.05 * (1 - 0.8 * t ** 2.2)), BONE, { skin: `x_ribL${i}`, seg: 6, steps: cut ? 9 : 11, flat: 0.72, crease: 45 });
+    s.tube(cut ? pts.slice(0, 5) : pts, (t) => (cut ? 0.064 - 0.035 * t ** 4 : 0.068 * (1 - 0.7 * t ** 2.2)), BONE, { skin: `x_ribL${i}`, seg: 6, steps: cut ? 9 : 11, flat: 0.72, crease: 45 });
   }));
   for (let j = 0; j < 3; j++) { const p: V3[] = []; for (let i = 0; i <= 8; i++) { const t = i / 8, a = t * 6 + j * 2.1; p.push([Math.cos(a) * 0.055, 0.82 + 0.1 * t * t + Math.sin(a) * 0.04, lerp(0.4, -0.52, t)]); } s.tube(p, (t) => 0.034 - 0.008 * t, ROOT, { skin: TRUNK, seg: 5, steps: 12, crease: 50 }); } // Brustbein aus Wurzeln
   // Kern: eine große fahle Glut, von dunklen Wurzelfingern gehalten
   s.ball(CORE, [0.23, 0.26, 0.2], EMBER, { skin: 'x_core', seg: 12, rows: 8, noOcc: true }); s.ball(add(CORE, [0, 0.07, 0]), [0.19, 0.225, 0.165], HEART, { skin: 'x_core', seg: 11, rows: 7, noOcc: true, line: false });
   for (let j = 0; j < 6; j++) { // jede zweite Wurzel greift über den Scheitel
     const a = (j / 6) * 2 * PI + 0.25, x = Math.sin(a), z = Math.cos(a), h = 0.08 * noise3(j * 3.1, 1.7, 4.4), P: V3[] = [[x * 0.05, 0.84, CORE[2] + z * 0.05], [x * 0.22, 1.0, CORE[2] + z * 0.18], [x * 0.262, 1.2 + h, CORE[2] + z * 0.23], [x * 0.2 + 0.05 * z, 1.4 + h, CORE[2] + z * 0.17]]; if (j % 2) P.push([x * 0.06 + 0.07 * z, 1.55, CORE[2] + z * 0.05]);
-    s.horn(P, 0.032, ROOT, { skin: 'x_core', seg: 5, steps: 8, taper: 2.2, noOcc: true });
+    s.horn(P, 0.045, ROOT, { skin: 'x_core', seg: 5, steps: 8, taper: 2.2, noOcc: true });
   }
   for (const [x, z, l] of [[0.05, 0.1, 0.24], [-0.06, -0.12, 0.3], [0.03, -0.34, 0.2], [-0.02, 0.3, 0.17]] as const) s.horn([[x, 0.8, z], [x * 1.4, 0.8 - l * 0.5, z + 0.03], [x * 0.6, 0.8 - l, z - 0.03]], 0.024, ROOT, { skin: TRUNK, seg: 4, steps: 4, noOcc: true });
 }
@@ -81,10 +81,10 @@ function coat(s: Sculpt) {
   const n = s.rig.at('neck'), m = s.rig.at('neck2'), h = s.rig.at('head'), path: V3[] = [[0, 1.3, 0.5], add(n, [0, -0.03, 0]), m, add(h, [0, 0, -0.04])], nk: Skin = ['chest', 'neck', 'neck2', 'head'];
   s.loft([{ p: path[0]!, r: [0.26, 0.28] }, { p: path[1]!, r: [0.23, 0.25] }, { p: path[2]!, r: [0.16, 0.19] }, { p: path[3]!, r: [0.11, 0.125] }], MOSS2, { skin: nk, seg: 10, crease: 55, caps: true, hatch: 0.1 });
   // Bug: Reihen vom unteren Rand zum Widerrist, große Büschel, unten Ocker, oben Moos
-  s.both((sd) => { for (const [j, [a, k, fall]] of ([[-0.18, 5, 0.55], [0.24, 5, 0.6], [0.66, 5, 0.6], [1.12, 4, 0.5]] as const).entries()) leaves(s, COAT, k, (q) => along(FORE, Math.max(0.24, lerp(0.86, 0.2, q)), a, -0.27, -fall), { skin: TRUNK, w: 0.135, seed: j * 3 + sd, tone }); });
-  leaves(s, COAT, 7, (q) => along(FORE, lerp(0.8, 0.28, q), PI / 2 + (Math.round(q * 7) % 2 ? 0.22 : -0.22), -0.3, 0), { skin: TRUNK, w: 0.17, seed: 5, tone }); // Widerrist
+  s.both((sd) => { for (const [j, [a, k, fall]] of ([[-0.18, 5, 0.55], [0.24, 5, 0.6], [0.66, 5, 0.6], [1.12, 4, 0.5]] as const).entries()) leaves(s, COAT, k, (q) => along(FORE, Math.max(0.24, lerp(0.86, 0.2, q)), a, -0.27, -fall), { skin: TRUNK, w: 0.17, seed: j * 3 + sd, tone }); });
+  leaves(s, COAT, 7, (q) => along(FORE, lerp(0.8, 0.28, q), PI / 2 + (Math.round(q * 7) % 2 ? 0.22 : -0.22), -0.3, 0), { skin: TRUNK, w: 0.2, seed: 5, tone }); // Widerrist
   // Halskragen in vier Lagen, von der Brust zum Genick
-  for (let i = 0; i < 4; i++) { const t = 0.36 + i * 0.19, c = curve(path, t), ax = unit(add(curve(path, t + 0.03), curve(path, t - 0.03), -1)), up = cross(ax, [1, 0, 0]), r = lerp(0.245, 0.12, i / 3), len = lerp(0.36, 0.2, i / 3); leaves(s, COAT, 8 - i, (q) => { const a = q * 2 * PI, o = add([Math.cos(a), 0, 0], up, Math.sin(a) * 1.1); return [add(c, o, r), [o[0] * len * 0.3 - ax[0] * len * 0.5, o[1] * len * 0.2 - len * 0.6, o[2] * len * 0.2 - ax[2] * len * 0.5], o]; }, { skin: nk, w: 0.115, seed: i + 20, tone }); }
+  for (let i = 0; i < 4; i++) { const t = 0.36 + i * 0.19, c = curve(path, t), ax = unit(add(curve(path, t + 0.03), curve(path, t - 0.03), -1)), up = cross(ax, [1, 0, 0]), r = lerp(0.245, 0.12, i / 3), len = lerp(0.36, 0.2, i / 3); leaves(s, COAT, 8 - i, (q) => { const a = q * 2 * PI, o = add([Math.cos(a), 0, 0], up, Math.sin(a) * 1.1); return [add(c, o, r), [o[0] * len * 0.3 - ax[0] * len * 0.5, o[1] * len * 0.2 - len * 0.6, o[2] * len * 0.2 - ax[2] * len * 0.5], o]; }, { skin: nk, w: 0.14, seed: i + 20, tone }); }
   shag(s, MOSS, 7, (q) => add(h, [lerp(-0.12, 0.12, q), 0.15 - 0.07 * (2 * q - 1) ** 2, -0.1]), (q) => [(q - 0.5) * 0.1, -0.12, -0.2], () => [0, 0.6, -1], { skin: 'head', seed: 31, puff: 0.04 }); // Schopf
   // Bahnen: Schulterbehang, Mähne, Lende, Bart, Schweif – jeweils mit Blattspitzen
   const pts = (nm: string): V3[] => { const c = s.rig.chains.find((x) => x.name === nm)!; return [...Array.from({ length: c.count }, (_, i) => s.rig.at(nm + i)), c.tip]; };
@@ -131,14 +131,14 @@ function legs(s: Sculpt) {
 
 /** Verborgene Teile der späteren Phasen: Wurzeldornen, Risse, Nebelmähne */
 function wounds(s: Sculpt) {
-  const spike = (n: string, b: V3, d: V3, l: number, r: number) => { const u = unit(d), e = add(b, u, l); s.horn([add(b, u, -0.06), add(b, u, l * 0.4), add(add(b, u, l * 0.75), [0, 0.03, -0.05]), add(e, [0, -0.04, -0.14])], r, THORN, { skin: n, seg: 5, steps: 6, taper: 1.5, flat: 0.8, noOcc: true }); };
+  const spike = (n: string, b: V3, d: V3, l0: number, r0: number) => { const l = l0 * 1.3, r = r0 * 1.5, u = unit(d), e = add(b, u, l); s.horn([add(b, u, -0.06), add(b, u, l * 0.4), add(add(b, u, l * 0.75), [0, 0.03, -0.05]), add(e, [0, -0.04, -0.14])], r, THORN, { skin: n, seg: 5, steps: 6, taper: 1.5, flat: 0.8, noOcc: true }); };
   for (const [d, l, o] of [[[0.75, 0.75, 0.1], 0.62, [0, 0, 0]], [[0.35, 1, -0.3], 0.5, [-0.06, 0.05, -0.1]], [[1, 0.35, -0.1], 0.46, [0.1, -0.12, 0.06]]] as [V3, number, V3][]) spike('x_thornL', add(THORNS[0]!.at, o), d, l, 0.06);
   for (const [d, l, o] of [[[-0.9, 0.55, 0.15], 0.5, [0, 0, 0]], [[-0.5, 1, -0.1], 0.44, [0.06, 0.08, -0.12]]] as [V3, number, V3][]) spike('x_thornR', add(THORNS[1]!.at, o), d, l, 0.052);
   for (const [d, l, o] of [[[0.7, 0.8, -0.3], 0.5, [0.2, 0.05, 0]], [[-0.1, 1, -0.6], 0.42, [0.08, 0.06, -0.14]], [[-0.85, 0.35, -0.4], 0.4, [-0.14, -0.04, -0.06]]] as [V3, number, V3][]) spike('x_thornB', add(THORNS[2]!.at, o), d, l, 0.05);
   // Risse: gezackte Glutbänder, in Ruhe unter der Haut (Knochen verkleinert)
   const rent = (sk: string, p: V3[], w: number) => s.tube(p, (t) => w * Math.sin(Math.min(1, t * 1.1 + 0.04) * PI) + 0.003, SOUL, { skin: sk, seg: 4, steps: 8, flat: 0.6, noOcc: true });
-  s.both((sd) => { rent('x_rent', [hull(FORE, 0.24, 0.9, 1.06), hull(FORE, 0.36, 0.55, 1.16), hull(FORE, 0.4, 0.2, 1.1), hull(FORE, 0.54, -0.1, 1.17), hull(FORE, 0.58, -0.45, 1.1)], 0.045); rent('x_rentB', [hull(HIND, -0.44, 0.95, 1.1), hull(HIND, -0.54, 0.6, 1.2), hull(HIND, -0.56, 0.3, 1.14), hull(HIND, -0.7, 0.05, 1.2)], 0.04 + 0.006 * sd); });
-  MISTS.forEach((b, i) => { for (let j = 0; j < (i ? 2 : 1); j++) { const sd = i === 0 ? 0.6 : i % 2 ? 1 : -1, x = sd * (0.12 + 0.07 * j), l = 0.5 + 0.11 * ((i * 2 + j) % 3); vapor(s, [add(b, [sd * 0.02, -0.08, 0.05]), add(b, [x * 0.7, 0.16, -l * 0.15]), add(b, [x * 1.7, 0.26 + 0.05 * j, -l * 0.5]), add(b, [x * 1.2, 0.42, -l * 0.7]), add(b, [x * 1.9, 0.56 + 0.07 * j, -l * 0.95])], 0.044, MIST, `x_mist${i}`, { steps: 9, seg: 5, flat: 0.6, peak: 0.25, line: true }); } });
+  s.both((sd) => { rent('x_rent', [hull(FORE, 0.24, 0.9, 1.06), hull(FORE, 0.36, 0.55, 1.16), hull(FORE, 0.4, 0.2, 1.1), hull(FORE, 0.54, -0.1, 1.17), hull(FORE, 0.58, -0.45, 1.1)], 0.07); rent('x_rentB', [hull(HIND, -0.44, 0.95, 1.1), hull(HIND, -0.54, 0.6, 1.2), hull(HIND, -0.56, 0.3, 1.14), hull(HIND, -0.7, 0.05, 1.2)], 0.062 + 0.006 * sd); });
+  MISTS.forEach((b, i) => { for (let j = 0; j < (i ? 2 : 1); j++) { const sd = i === 0 ? 0.6 : i % 2 ? 1 : -1, x = sd * (0.12 + 0.07 * j), l = 0.5 + 0.11 * ((i * 2 + j) % 3); vapor(s, [add(b, [sd * 0.02, -0.08, 0.05]), add(b, [x * 0.7, 0.16, -l * 0.15]), add(b, [x * 1.7, 0.26 + 0.05 * j, -l * 0.5]), add(b, [x * 1.2, 0.42, -l * 0.7]), add(b, [x * 1.9, 0.56 + 0.07 * j, -l * 0.95])], 0.085, MIST, `x_mist${i}`, { steps: 9, seg: 5, flat: 0.6, peak: 0.25, line: true }); } });
 }
 
 const TURN = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0), PARTS = { bloom: THORNS.map((t) => t.n), mist: MISTS.map((_, i) => `x_mist${i}`), ribs: RIBZ.map((_, i) => [[`x_ribL${i}`, 1], [`x_ribR${i}`, -1]] as const) };
@@ -158,7 +158,7 @@ function live(c: ExtraCtx) {
   PARTS.mist.forEach((n, i) => { const q = show(c, n, p3 * on * (0.95 + 0.12 * Math.sin(c.t * 2.3 + i))); S.q[q]!.multiply(TURN.setFromAxisAngle(X, 0.16 * Math.sin(c.t * 1.7 + i * 1.3) - c.speed * 0.25)).multiply(TURN.setFromAxisAngle(Z, 0.2 * Math.sin(c.t * 1.3 + i * 2.1))); });
 }
 
-const CLIPS: ClipSet = { death: { o: { phased: false, dur: 1.4, hold: true, fullBody: true, blend: 0.06 }, k: STAG_DEATH } };
+const CLIPS: ClipSet = { death: { o: { phased: false, dur: 2.7, fix: true, hold: true, fullBody: true, blend: 0.06 }, k: STAG_DEATH } };
 /** Lebenszeichen: tiefes Atmen, Gewicht wandert, das Haupt wittert reihum und schnaubt; Ohrzucken als kurzer Ruck */
 function life(c: ExtraCtx) {
   if (c.clip === 'death') return; const p = c.P, t = c.t, q = (c.clip ? 0.25 : 1) * (1 - Math.min(1, c.speed * 1.6)), br = Math.sin(t * 1.55), sway = Math.sin(t * 0.62), slow = Math.sin(t * 0.41), sniff = Math.max(0, Math.sin(t * 0.47 + 1.3)) ** 6, twitch = Math.max(0, Math.sin(t * 1.13)) ** 40;
@@ -172,5 +172,5 @@ function life(c: ExtraCtx) {
 
 export function hollowStag(_l: unknown, detail: number): FigureModel {
   const rig = rigStag(), s = new Sculpt(rig, detail); for (const part of [trunk, coat, legs, wounds, skull, antlers]) part(s);
-  return { key: 'hollow_stag', geometry: s.finish(), rig, style: 'claw', quad: { spec: SPEC, gallop: 1, heavy: 0.8, fold: 0.66 }, stance: { hip: [0, -0.075, 0], chest: [0.02, 0, 0], head: [0.02, 0, 0] }, clips: CLIPS, moves: STAG_MOVES, life, extra: live, tip: [0, 0.4, 0.6], height: 2.5, size: 1.12, bound: 2.8, wind: 1.4, dissolve: '#7fe8cc', decay: [1.15, 1.5] };
+  return { key: 'hollow_stag', geometry: s.finish(), rig, style: 'claw', quad: { spec: SPEC, gallop: 1, heavy: 0.8, fold: 0.66 }, stance: { hip: [0, -0.075, 0], chest: [0.02, 0, 0], head: [0.02, 0, 0] }, clips: CLIPS, moves: STAG_MOVES, life, extra: live, tip: [0, 0.4, 0.6], height: 2.5, size: 1.12, bound: 2.8, wind: 1.4, dissolve: '#7fe8cc', decay: [2.1, 1.6] };
 }

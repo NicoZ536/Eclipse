@@ -7,12 +7,12 @@ import { Regions } from '../sim/registry';
 import { costText, missing } from './common';
 import { BUILDING_NAME, buildingCost } from './hub';
 import { learnBlock, learnables } from './progress';
-import { DIFFICULTY_NAME, entryHint, waitingRegion } from './run';
+import { DIFFICULTY_NAME, entryHint, waitingHere } from './run';
 
 export interface NextStep { kind: 'region' | 'difficulty' | 'ability' | 'building'; icon: string; title: string; text: string }
 
 function road(p: ProfileSave, c: CharacterSave): NextStep | null {
-  const wait = waitingRegion(p); if (wait) return { kind: 'region', icon: 'map', title: 'Ein neues Gebiet', text: `Öffnet sich ab Level ${wait.from}.` };
+  const wait = waitingHere(p); if (wait) return { kind: 'region', icon: 'map', title: 'Ein neues Gebiet', text: `Öffnet sich ab Level ${wait.from}.` };
   const id = EXPEDITION_REGIONS.find((r) => p.story.unlockedRegions.includes(r) && !p.story.bosses[Regions.get(r).boss!]);
   if (id) { const r = Regions.get(id); return { kind: 'region', icon: 'map', title: r.name, text: `Besiege den Boss. Empfohlen: Level ${r.level}${c.level < r.level ? `, du bist Level ${c.level}` : ''}.` }; }
   const d = DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)); return d ? { kind: 'difficulty', icon: 'skull', title: `Schwierigkeit ${DIFFICULTY_NAME[d]}`, text: `${entryHint(p, 'woods', d)}.` } : null;

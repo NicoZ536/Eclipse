@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
 import type { App as AppType } from '../src/app/App';
+import { usePace } from '../src/data/pace';
 import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
 import { DialogHandlers } from '../src/sim/registry';
@@ -32,7 +33,7 @@ function make(cls: string | null = 'guardian', profile = newProfile(), cloud?: a
 }
 /** App mit Konto auf dem nachgebildeten Server */
 function guest(s: Server, cls: string, o: { account?: any; profile?: any } = {}): any {
-  const acc = o.account ?? s.backend.register(cls), ticks = new Set<() => void>(), hint = new Map<string, string>(); let base = acc.rev; const text = (p: any) => JSON.stringify([p.characters.map((c: any) => ({ ...c, playTime: 0 })), p.resources, p.hub, p.story]); let last = '';
+  const acc = o.account ?? s.backend.register(cls), ticks = new Set<() => void>(), hint = new Map<string, string>(); let base = acc.rev; const text = (p: any) => JSON.stringify([p.characters.map((c: any) => ({ ...c, playTime: 0, playedAt: 0 })), p.resources, p.hub, p.story]); let last = '';
   const cloud = { online: true, pushes: 0, push: async (p: any) => { if (!cloud.online) return { error: 'offline' }; if (last === text(p)) return { rev: acc.rev }; const rev = s.backend.put(acc.id, base, seal(p, 1, 't', 1)); if (!rev) return { error: 'Widerspruch' }; cloud.pushes++; last = text(p); return { rev: (base = rev) }; }, pull: async () => { if (!cloud.online) throw new Error('offline'); const p = s.backend.profile(acc.id)!; base = acc.rev; last = text(p); return p; }, unseen: async () => (cloud.online ? s.backend.unseen(acc.id) : []), seen: async (l: string[]) => s.backend.seen(acc.id, l), changed: (p: any) => !!last && text(p) !== last, check: async () => 'ok' as const };
   const env = { down: false, page: 'https://spiel.example/Eclipse/', store: { getItem: (k: string) => store.get(acc.id + k) ?? null, setItem: (k: string, v: string) => void store.set(acc.id + k, v), removeItem: (k: string) => void store.delete(acc.id + k) }, now: s.now, every: (_ms: number, f: () => void) => { ticks.add(f); return () => void ticks.delete(f); }, connect: () => { const [far, near] = Wire.pair(); if (env.down) { queueMicrotask(() => near.close()); near.open = false; far.open = false; queueMicrotask(() => near.onClose?.('weg')); return near; } a.wire = near; s.rooms.accept(far, { id: acc.id, name: acc.name, session: acc.id }); return near; } };
   const a = make(o.profile ? null : cls, o.profile ?? newProfile(), cloud, env); Object.assign(a, { acc, cloud: cloud, env, ticks, asleep: false }); void hint; return a;
@@ -49,7 +50,8 @@ const booked = (a: any) => [a.character.stats.runs, a.profile.resources.gold > 0
 const buddies = (a: any) => a.session.state.actors.filter((x: any) => x.kind === 'companion').length;
 
 describe('Laufabrechnung solo', () => {
-  it('gibt die Belohnung auch beim Verlassen in den Sekunden nach dem Sieg', () => { const { a, w } = solo(); w.state.run.quest!.complete = true; w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.chapters.woods.free).toBe(1); expect(a.profile.story.bosses).toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); });
+  it('gibt die Belohnung auch beim Verlassen in den Sekunden nach dem Sieg', () => { const { a, w } = solo(); w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.bosses).not.toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); });
+  it('neues Tempo: Ein Auftrag zählt fürs Kapitel, nicht als Bosssieg', () => { usePace(true); try { const { a, w } = solo(); w.state.run.quest!.complete = true; w.endRun(true); a.frame(0.016); a.quitToTitle(); expect(booked(a)).toEqual([1, true]); expect(a.profile.story.chapters.woods.free).toBe(1); expect(a.profile.story.bosses).toEqual({}); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); } finally { usePace(); } });
   it('wertet das Verlassen mitten im Lauf als Abbruch', () => { const { a } = solo(); a.quitToTitle(); expect(a.summary.victory).toBe(false); expect(a.character.stats.runs).toBe(1); expect(a.profile.resources.gold).toBeGreaterThan(0); expect(a.profile.resources.gold).toBeLessThan(300); });
   it.each(['pagehide', 'visibilitychange'])('sichert einen beendeten Lauf bei %s, ohne ihn danach doppelt zu zählen', (type) => {
     const { a, w } = solo(); w.endRun(true); a.frame(0.016); hidden = true; events[type]!(); expect(a.saves.at(-1).characters[0].stats.runs).toBe(1); expect(a.saves.at(-1).resources.gold).toBeGreaterThan(0); expect(a.character.stats.runs).toBe(0);

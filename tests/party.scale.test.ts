@@ -5,7 +5,8 @@ import type { ClassId, RegionId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { Enemies } from '../src/sim/registry';
 import { rollDrops } from '../src/sim/loot';
-import { PARTY, inTurn, livingFoes, partyScale, type PartySize } from '../src/sim/party';
+import { partyXp, PARTY, inTurn, livingFoes, partyScale, type PartySize } from '../src/sim/party';
+import { withPace } from '../src/data/pace';
 import { compose, fightsOf, startFight, waveBudget } from '../src/sim/world/encounters';
 
 const CLASSES: ClassId[] = ['guardian', 'arcanist', 'shade', 'soulcaller'], SIZES: PartySize[] = [1, 2, 3, 4];
@@ -19,7 +20,7 @@ describe('Skalierung nach Gruppengröße', () => {
     expect(PARTY[2]).toMatchObject({ foeHp: 1.6, foeDamage: 1, foePoise: 1, bossHp: 1.28, bossPoise: 1, bossDamage: 1, bossRest: 1, waveBudget: 1.3, maxWave: 9, keyElites: 2, reward: 1, eliteReward: 1, synergyCooldown: 1, salvo: 1 });
   });
   it('steigt mit jedem Spieler, der Ertrag je Gegner sinkt; Unsinn fällt auf gültige Größen', () => {
-    for (const n of [2, 3, 4] as const) { const a = PARTY[(n - 1) as PartySize], b = PARTY[n]; for (const k of ['foeHp', 'foeDamage', 'foePoise', 'bossHp', 'bossPoise', 'bossDamage', 'waveBudget', 'maxWave', 'keyElites'] as const) expect(b[k], `${k} ${n}`).toBeGreaterThanOrEqual(a[k]); expect(b.reward).toBeLessThanOrEqual(a.reward); expect(b.xp).toBeLessThan(a.xp); expect(b.eliteReward).toBeLessThanOrEqual(a.eliteReward); expect(b.bossRest).toBeLessThanOrEqual(a.bossRest); }
+    for (const n of [2, 3, 4] as const) { const a = PARTY[(n - 1) as PartySize], b = PARTY[n]; for (const k of ['foeHp', 'foeDamage', 'foePoise', 'bossHp', 'bossPoise', 'bossDamage', 'waveBudget', 'maxWave', 'keyElites'] as const) expect(b[k], `${k} ${n}`).toBeGreaterThanOrEqual(a[k]); expect(b.reward).toBeLessThanOrEqual(a.reward); expect(b.eliteReward).toBeLessThanOrEqual(a.eliteReward); expect(b.bossRest).toBeLessThanOrEqual(a.bossRest); }
     expect(partyScale(0)).toBe(PARTY[1]); expect(partyScale(7)).toBe(PARTY[4]); expect(partyScale(NaN)).toBe(PARTY[1]);
   });
   it.each(SIZES)('zu %i: Leben, Schaden und Standfestigkeit gewöhnlicher Gegner', (n) => {
@@ -59,7 +60,7 @@ describe('Obergrenzen', () => {
 
 describe('Erfahrung und Beute je Spieler', () => {
   it.each(SIZES)('zu %i: jeder erhält gleich viel, gewöhnliche Gegner geben den Gruppenanteil', (n) => {
-    const { w, all } = group(n); const e = w.spawnEnemy('lost', all[0]!.x + 5, all[0]!.z); w.damage(all[0]!, e, { amount: 1e6, flat: true, element: 'physical' }); run(w, 0.1); for (const h of all) expect(w.lootOf(h.id).xp).toBeCloseTo(Enemies.get('lost').xp * PARTY[n].xp, -0.5);
+    const { w, all } = group(n); const e = w.spawnEnemy('lost', all[0]!.x + 5, all[0]!.z); w.damage(all[0]!, e, { amount: 1e6, flat: true, element: 'physical' }); run(w, 0.1); for (const h of all) expect(w.lootOf(h.id).xp).toBeCloseTo(Enemies.get('lost').xp * PARTY[n].reward, -0.5);
   });
   it('Eliten geben je Kopf so viel weniger, wie die Gruppe mehr davon trifft; Bosse geben voll', () => {
     const finds = (n: number, r: 'elite' | 'boss') => { const { w, all } = group(n); let k = 0; for (let i = 0; i < 400; i++) { rollDrops(w, 'lost', 10, 10, r); k += w.state.pickups.filter((o) => o.kind === 'item').length; w.state.pickups = []; } return k / 400 / all.length; };
@@ -81,4 +82,8 @@ describe('Mehrere Welten in einem Prozess', () => {
     const all = plans.map((p) => make(...p)); for (let t = 0; t < T; t++) for (const w of t % 2 ? all : [...all].reverse()) play(w, t); expect(all.map(hash)).toEqual(alone);
   });
   it('Räumen einer Welt lässt die andere unberührt', () => { const a = make(4, 'woods', 5), b = make(4, 'woods', 5); run(a, 0.5); run(b, 0.5); const n = livingFoes(b); expect(n).toBeGreaterThan(0); slay(a); run(a, 0.1); expect(livingFoes(b)).toBe(n); });
+});
+it('neues Tempo: Erfahrung je Kopf sinkt mit der Gruppe, je Lauf bleibt sie für alle zusammen mehr', () => {
+  expect([1, 2, 3, 4].map((n) => [partyXp(n), PARTY[n as PartySize].reward])).toEqual([1, 2, 3, 4].map((n) => [PARTY[n as PartySize].reward, PARTY[n as PartySize].reward])); // bisherige Stellung: wie die Fundchance
+  withPace(true, () => { for (const n of [2, 3, 4]) { expect(partyXp(n)).toBeLessThan(partyXp(n - 1)); expect(partyXp(n) * n).toBeGreaterThan(partyXp(n - 1) * (n - 1)); } });
 });

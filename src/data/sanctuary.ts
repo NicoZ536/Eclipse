@@ -1,7 +1,7 @@
 /** Dauerhafte Verbesserungen des Heiligtums. Gelten für das ganze Profil. */
 import type { ResourceId } from '../contracts/ids';
 import type { StatBlock } from '../contracts/sim';
-import { SANCTUARY_PACE } from './pace';
+import { pace } from './pace';
 type Cost = Partial<Record<ResourceId, number>>;
 export interface SanctuaryDef {
   id: string; name: string; icon: string; maxRank: number;
@@ -16,7 +16,7 @@ export type Perk = 'potions' | 'gold' | 'xp' | 'luck' | 'keep';
 
 const REGIONAL: ResourceId[] = ['moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore'];
 /** Kosten steigen je Rang; höhere Ränge verlangen Rohstoffe späterer Regionen. */
-const curve = (essence: number, growth = 1.75) => (r: number): Cost => ({ essence: Math.round((essence * SANCTUARY_PACE.first * (growth * SANCTUARY_PACE.growth) ** (r - 1)) / 5) * 5, [REGIONAL[Math.min(4, r - 1)]!]: 6 + r * 4, ...(r >= 4 ? { shards: (r - 3) * 6 } : {}) });
+const curve = (essence: number, growth = 1.75) => (r: number): Cost => ({ essence: Math.round((essence * pace().sanctuary.first * (growth * pace().sanctuary.growth) ** (r - 1)) / 5) * 5, [REGIONAL[Math.min(4, r - 1)]!]: 6 + r * 4, ...(r >= 4 ? { shards: (r - 3) * 6 } : {}) });
 const five = [0, 1, 1, 2, 3], three = [0, 1, 2];
 const vow = (id: string, name: string, desc: string, stats: (s: StatBlock) => void): SanctuaryDef => ({ id, name, icon: id, maxRank: 1, building: [2], group: 'vow', desc: () => desc, cost: () => ({ essence: 260, shards: 12 }), stats });
 

@@ -1,33 +1,65 @@
 /**
  * Tempo des Fortschritts: alle Stellschrauben, die bestimmen, wie lange der Weg von Level 1 bis zum Vollausbau dauert (docs/FORTSCHRITT.md).
- * Nachmessen: `TEMPO=1 npx vitest run tests/meta.tempo.test.ts`. Seltenheit der Funde: `RARITY_DEF` (data/items/generate.ts) und Pechschutz (sim/loot.ts).
+ * Nachmessen: `TEMPO=1 npx vitest run tests/meta.tempo.test.ts`. Zwei Stellungen, ein Schalter: `CHAPTERS_LIVE`.
  */
 import type { DifficultyId, RegionId } from '../contracts/ids';
 
-/** Fassung der Erfahrungskurve. Bei jeder Änderung an `XP` erhöhen und die alte Kurve in `OLD_XP` aufnehmen: Angefangene Balken behalten so ihren Anteil. */
-export const XP_CURVE = 2;
-/** Bedarf wächst mit `level ** grow`; dazu ein Anstieg, der ab Level `bend` überwiegt. */
-const XP = { base: 480, grow: 1.32, bend: 24, steep: 9 };
-/** Erfahrung für den Aufstieg von `level` auf `level + 1`. */
-export const xpForLevel = (level: number): number => Math.round((XP.base * level ** XP.grow * (1 + (level / XP.bend) ** XP.steep)) / 10) * 10;
-/** Auf Höchstlevel: so viel Erfahrung füllt eine Leiste der „Nachglut“, etwa eine gute Expedition. */
-export const AFTERGLOW_XP = 50000;
-/** Frühere Kurven: Bedarf je Level und Nachglut. */
-export const OLD_XP: Record<number, { level(l: number): number; afterglow: number }> = {
-  1: { level: (l) => Math.round((230 * l * (1 + (l / 19) ** 3)) / 10) * 10, afterglow: 34060 },
+/**
+ * DER Schalter für den Umbau zu Kapiteln (docs/FORTSCHRITT.md). `false`: Das Spiel verhält sich wie Fassung 34, also freie Expeditionen, bisherige Kurve,
+ * Kosten und Freischaltungen, und `story.chapters` wird nie geschrieben. `true`: Kapitel mit Aufträgen und das langsamere Tempo.
+ */
+export const CHAPTERS_LIVE = false;
+
+/** Alles, worin sich die beiden Stellungen unterscheiden */
+export interface Pace {
+  /** Aufträge statt freier Expedition */ chapters: boolean;
+  /** Fassung der Erfahrungskurve, siehe `CURVES` */ curve: number;
+  /** Ab diesem Level öffnet sich ein Gebiet oder Grad, sobald der Boss davor besiegt ist; fehlt = sofort. Offenes bleibt immer offen. */ regionFrom: Partial<Record<RegionId, number>>; difficultyFrom: Partial<Record<DifficultyId, number>>;
+  /** Aufschlag auf die Grundkosten der Gebäude je Stufe: Gold und alles übrige */ building: { gold: readonly number[]; goods: readonly number[] };
+  /** Essenz im Heiligtum: Faktor auf den ersten Rang, und um so viel steiler steigt jeder weitere */ sanctuary: { first: number; growth: number };
+  /** Verstärken: Faktor auf Gold und Essenz; ab Schmiedestufe 6 kostet jede Stufe um `late` mehr. Mehr Expeditionen je Level sollen Helden nicht stärker in dieselben Gebiete schicken. */ forge: { cost: number; late: number };
+  /** Gewicht und Mindestlevel der seltenen Stufen beim Würfeln */ rarity: Record<'epic' | 'legendary' | 'mythic', { weight: number; minLevel: number }>;
+  /** Pechschutz: ab `soft` Funden ohne Legendäres steigt das Glück, bei `hard` ist der nächste sicher, ab Gegenstandslevel `from` */ pity: { soft: number; hard: number; from: number };
+  /** erster Schwierigkeitsgrad, dessen erster Bosssieg Legendäres bringt (1 = Veteran) */ bossLegend: number;
+  /** Lohn der ersten Mission */ prolog: { gold: number; essence: number };
+  /** Erfahrung je Gegner und Kopf nach Gruppengröße 1 bis 4 */ partyXp: readonly number[];
+  /** Schattenläufer: etwas zäher, weil er mit Bots am häufigsten fiel */ shade: { lifesteal: number; hp: number; note: string };
+}
+const BEFORE: Pace = {
+  chapters: false, curve: 1, regionFrom: {}, difficultyFrom: {}, building: { gold: [1, 1, 1], goods: [1, 1, 1] }, sanctuary: { first: 1, growth: 1 }, forge: { cost: 1, late: 0 },
+  rarity: { epic: { weight: 30, minLevel: 3 }, legendary: { weight: 5, minLevel: 5 }, mythic: { weight: 0.5, minLevel: 24 } }, pity: { soft: 30, hard: 75, from: 5 }, bossLegend: 1,
+  prolog: { gold: 180, essence: 12 }, partyXp: [1, 1, 0.82, 0.72], shade: { lifesteal: 0, hp: 16, note: '' },
 };
-
-/** Ab diesem Level öffnet sich ein Gebiet, sobald der Boss davor besiegt ist: etwa drei Expeditionen je Gebiet. Offenes bleibt immer offen. */
+/** Gebiete im neuen Tempo: etwa drei Expeditionen je Gebiet. Grade folgen nicht im Paket auf den Endboss, und niemand gerät viel zu früh hinein. */
 export const REGION_FROM: Partial<Record<RegionId, number>> = { valtheris: 4, sanctum: 6, ashlands: 9, citadel: 12 };
-/** Dasselbe für Schwierigkeitsgrade: Sie folgen nicht im Paket auf den Endboss, und niemand gerät viel zu früh hinein. */
 export const DIFFICULTY_FROM: Partial<Record<DifficultyId, number>> = { nightmare: 16, eclipse: 27 };
+const CHAPTERS_PACE: Pace = {
+  chapters: true, curve: 2, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 4], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 },
+  rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2,
+  prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' },
+};
+let current = CHAPTERS_LIVE ? CHAPTERS_PACE : BEFORE;
+/** Die geltende Stellung. Immer beim Rechnen fragen, nie beim Laden eines Moduls festhalten. */
+export const pace = (): Pace => current;
+/** Andere Stellung für Tests, Bots und `?kapitel` (nur beim Entwickeln, app/kapitel.ts). Ohne Angabe gilt wieder der Schalter. Das Spiel selbst ruft das nie auf. */
+export function usePace(chapters: boolean = CHAPTERS_LIVE) { current = chapters ? CHAPTERS_PACE : BEFORE; }
+/** Rechnet `work` in einer Stellung und stellt danach die vorige wieder her. */
+export function withPace<T>(chapters: boolean, work: () => T): T { const was = current; usePace(chapters); try { return work(); } finally { current = was; } }
 
-/** Aufschlag auf die Grundkosten der Gebäude je Stufe: Gold und alles übrige. */
-export const BUILDING_PACE = { gold: [1.8, 2, 4], goods: [1, 2, 3] };
-/** Essenz im Heiligtum: Faktor auf den ersten Rang, und um so viel steiler steigt jeder weitere. */
-export const SANCTUARY_PACE = { first: 1.8, growth: 1.15 };
-/** Verstärken: Faktor auf Gold und Essenz; ab Schmiedestufe 6 kostet jede Stufe um `late` mehr. Mehr Expeditionen je Level sollen Helden nicht stärker in dieselben Gebiete schicken. */
-export const FORGE_PACE = { cost: 2, late: 0.2 };
+const ten = (n: number) => Math.round(n / 10) * 10;
+/**
+ * Erfahrungskurven nach Fassung: Bedarf je Level und Nachglut (so viel füllt auf Höchstlevel eine Leiste, etwa eine gute Expedition).
+ * Nie ändern, nur anhängen: Angefangene Balken behalten so beim Wechsel ihren Anteil. In 2 wächst der Bedarf anfangs mit `level ** 1.32`, ab etwa Level 24 überwiegt der Anstieg.
+ */
+export const CURVES: Record<number, { level(l: number): number; afterglow: number }> = {
+  1: { level: (l) => ten(230 * l * (1 + (l / 19) ** 3)), afterglow: 34060 },
+  2: { level: (l) => ten(480 * l ** 1.32 * (1 + (l / 24) ** 9)), afterglow: 50000 },
+};
+/** Erfahrung für den Aufstieg von `level` auf `level + 1`. */
+export const xpForLevel = (level: number): number => CURVES[current.curve]!.level(level);
+export const afterglowXp = (): number => CURVES[current.curve]!.afterglow;
+/** Vermerk der Kurve an einem Charakter. Die erste steht nie im Stand: So gleicht er Zeichen für Zeichen dem früheren Aufbau. */
+export const curveMark = (): { xpCurve?: number } => (current.curve > 1 ? { xpCurve: current.curve } : {});
 
 /**
  * Freie Aufträge je Etappe, bevor der Schritt der Geschichte kommt. Die einzige Stellschraube für die Länge eines Kapitels:

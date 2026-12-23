@@ -4,7 +4,8 @@ import type { Actor, Pickup } from '../contracts/sim';
 import type { DifficultyId, Rarity, ResourceId } from '../contracts/ids';
 import { REGION_RESOURCE } from '../contracts/ids';
 import { dist } from '../core/math';
-import { RARITY_DEF, generateItem, rank } from '../data/items';
+import { generateItem, rank } from '../data/items';
+import { pace } from '../data/pace';
 import { DIFFICULTY } from './world/director';
 import { fv } from './combat/effects';
 import { usedElements } from './elements';
@@ -14,8 +15,6 @@ import { Regions } from './registry';
 export type LootRank = 'normal' | 'elite' | 'boss';
 /** Fundglück je Schwierigkeitsgrad: bessere Seltenheiten statt bloß mehr Gegenstände. */
 export const DIFFICULTY_LUCK: Record<DifficultyId, number> = { wanderer: 0, veteran: 0.4, nightmare: 0.9, eclipse: 1.6 };
-/** Pechschutz: ab SOFT Funden ohne Legendäres steigt das Glück, bei HARD ist der nächste sicher. */
-export const PITY_SOFT = 50, PITY_HARD = 100;
 
 type Range = [number, number];
 interface Table {
@@ -44,8 +43,8 @@ const put = (w: World, p: Actor, x: number, z: number, r: number, o: Partial<Pic
 /** Würfelt einen Gegenstand für einen Spieler (Klasse, Glück, Pechschutz) – ohne ihn abzulegen. */
 export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number } = {}) {
   const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);
-  const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - PITY_SOFT) / 20;
-  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= PITY_HARD && itemLevel >= RARITY_DEF.legendary.minLevel ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup) });
+  const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - pace().pity.soft) / 20;
+  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= pace().pity.hard && itemLevel >= pace().pity.from ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup) });
   pity[p.id] = rank(it.rarity) >= rank('legendary') ? 0 : n + 1; return it;
 }
 /** `find` senkt alle Fundchancen: Größere Gruppen erschlagen mehr Gegner, jeder soll je Lauf etwa gleich viel finden. */

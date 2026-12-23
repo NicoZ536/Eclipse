@@ -11,6 +11,8 @@ export type Surf = (u: number, v: number) => V3;
 /** Höhlungen und Schlünde */
 export const VOID: Paint = { c: '#08080d', rough: 1, noise: 0, ao: false };
 
+/** Zeichnet um den Punkt c vergrößert: übergroße Masken, Hauben und Fäuste, die in Spielgröße den Umriss tragen */
+export const about = (s: Sculpt, c: V3, k: number, fn: () => void) => s.at([c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k)], [0, 0, 0], k, fn);
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

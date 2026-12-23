@@ -1,7 +1,7 @@
 import type { AccountApi, AppApi, AppEvents, AudioApi, Curtain, GameSession, InputApi, LoadView, RenderApi, ScreenId, SystemState } from '../contracts/app';
 import { EXPEDITION_REGIONS, type ClassId, type CompanionId, type DifficultyId, type EquipSlot, type RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
-import type { GameCommand, MapSpec, QuestSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
+import type { GameCommand, LevelMap, MapSpec, QuestSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
 import type { LeaveReason, RunReceipt } from '../contracts/net';
 import { rank } from '../data/items';
 import { StaleSaveError, type SaveStore } from '../meta/save';
@@ -11,6 +11,7 @@ import { buildSetup } from '../meta/setup';
 import { questFor } from '../meta/chapters';
 import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
 import { recordStory } from '../meta/story';
+import { activate, inWorldOf, removeCharacter, startWorld } from '../meta/worlds';
 import { LocalSession } from './LocalSession';
 import { settleChart } from './chart';
 import { charts } from './charts';
@@ -94,16 +95,19 @@ export class App implements AppApi {
   // ---- Charaktere
   /** Mitten in einem Lauf steht der Charakter fest: Figur, Vorhersage und Beute gehören zu ihm. */
   private get locked() { const s = this.session; return !!this.awaiting || (!!s && s.state.run.phase !== 'hub' && !this.isSettled(s)); }
+  /** Neues Spiel: Jeder neue Wanderer bekommt einen eigenen Spielstand (meta/worlds.ts). */
   createCharacter(name: string, classId: ClassId) {
-    const c = newCharacter(name.trim().slice(0, 16) || 'Wanderer', classId); this.profile.characters.push(c); if (!this.locked && !(this.coop.seated && this.coop.taken.includes(classId))) this.profile.activeCharacter = c.id; this.prolog?.reborn(); this.touch(); this.save(); return c;
+    const c = newCharacter(name.trim().slice(0, 16) || 'Wanderer', classId); startWorld(this.profile, c); if (!this.locked && !(this.coop.seated && this.coop.taken.includes(classId))) this.play(c.id); this.touch(); this.save(); return c;
   }
+  /** Wechselt den Wanderer und mit ihm Vorräte, Zuflucht und Geschichte. */
+  private play(id: string) { activate(this.profile, id); this.goal = this.lastRegion = null; }
   selectCharacter(id: string) {
     if (this.coop.seated || this.lobby.needClass) { const r = this.coopHero(id); if (!r.ok) this.emit('toast', { text: r.message!, tone: 'bad' }); return; }
-    if (this.locked) return this.denyChange(); if (!this.profile.characters.some((c) => c.id === id)) return; this.profile.activeCharacter = id; this.touch();
+    if (this.locked) return this.denyChange(); if (!this.profile.characters.some((c) => c.id === id)) return; this.play(id); this.touch();
   }
   deleteCharacter(id: string) {
     const active = this.profile.activeCharacter === id; if (active && this.locked) return this.denyChange(); if (active && this.coop.active) this.leaveCoop();
-    this.profile.characters = this.profile.characters.filter((c) => c.id !== id); if (active) this.profile.activeCharacter = this.profile.characters[0]?.id ?? null;
+    removeCharacter(this.profile, id);
     if (!this.character && this.session) { this.setSession(null); this.go('title'); } this.touch(); this.save();
   }
   private denyChange() { this.emit('toast', { text: 'Während einer Expedition kannst du den Wanderer nicht wechseln.', tone: 'info' }); }
@@ -136,6 +140,7 @@ export class App implements AppApi {
   private *raise(s: GameSession): LoadSteps {
     const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map); else this.render.setLevel(s.map);
+    if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
   }
   /** `ready`: Alles Nötige lud schon hinter einem Film, die Ankunft wartet auf nichts mehr. */
   private enter(s: GameSession, sent: string, ready = false) {
@@ -217,7 +222,7 @@ export class App implements AppApi {
     const s = this.session; if (this.coop.phase === 'lobby' && s instanceof ClientSession && this.screen === 'game' && !this.awaiting && !this.isSettled(s)) { if (s.state.run.phase !== 'hub') this.settleUp(true); else { this.setSession(null); this.go('lobby'); } }
     this.emit('lobby', undefined);
   }
-  private heroRefused() { const id = this.seated; if (!id || id === this.profile.activeCharacter || !this.profile.characters.some((c) => c.id === id)) return; this.profile.activeCharacter = id; this.touch(); }
+  private heroRefused() { const id = this.seated; if (!id || id === this.profile.activeCharacter || !this.profile.characters.some((c) => c.id === id)) return; this.play(id); this.touch(); }
   /** Der Platz ist weg, ohne dass der Spieler gegangen ist. */
   private roomGone(why: LeaveReason | 'lost', text: string, inRun: boolean) {
     const loading = this.unload(); this.dropNext(); this.waiting = false; const world = loading || this.session instanceof ClientSession; if (inRun) this.settleUp(true); this.setPaused(false); if (world) this.setSession(null);
@@ -340,7 +345,7 @@ export class App implements AppApi {
   private recover() {
     const r = this.profile.openRun; if (!r) return; delete this.profile.openRun; const p = structuredClone(this.profile), c = p.characters.find((x) => x.id === r.characterId);
     if (c && p.lastRun !== r.id) try {
-      const summary = applyRunResult(p, c, r as unknown as RunState, r.loot, r.phase === 'victory'); p.lastRun = r.id; this.profile = p;
+      const summary = inWorldOf(p, c, () => applyRunResult(p, c, r as unknown as RunState, r.loot, r.phase === 'victory')); p.lastRun = r.id; this.profile = p;
       if (summary.xpGained || summary.itemsKept.length || summary.unlocked.length || Object.keys(summary.kept).length) this.setSystem({ recovered: { hero: c.name, summary } });
     } catch (e) { console.error('Unterbrochene Expedition nicht abrechenbar', e); }
     this.dirty = true; this.save();
@@ -355,6 +360,7 @@ export class App implements AppApi {
   async reload() { this.saveNow(); await Promise.race([this.writing, new Promise((ok) => setTimeout(ok, 1500))]); location.reload(); }
   /** Speichert Offenes und wartet darauf; false = der Stand liegt nicht sicher auf dem Gerät. */
   async flush() { this.save(); await this.writing; return !this.dirty && !this.saveFailed && !this.system.conflict; }
+  /** Von der Oberfläche gesetzt: was sie für eine neue Karte vorzeichnet, in Schritten hinter dem Ladebild */ draft: ((map: LevelMap) => Generator<void, unknown, void>) | null = null;
   /** Von der Oberfläche gesetzt: Ein Fenster oder Gespräch ist offen (die Pause zählt nicht). */ uiBusy: () => boolean = () => false;
   /** Hauptmenü ohne offenes Fenster, ohne Störung und ohne Raum: Nur hier darf eine neue Fassung geladen werden. */
   get inMenu() { const { lost, conflict, recovered } = this.system; return this.screen === 'title' && !this.session && !this.nextWorld && !this.coop.active && !this.awaiting && !lost && !conflict && !recovered && !this.uiBusy(); }
@@ -418,7 +424,7 @@ export class App implements AppApi {
   setReady(v: boolean) { this.synced(() => this.coop.setReady(v)); }
   coopHero(id: string): ActionResult {
     const c = this.profile.characters.find((x) => x.id === id); if (!c) return { ok: false, message: 'Diesen Wanderer gibt es nicht mehr.' }; if (this.locked) return { ok: false, message: 'Während einer Expedition kannst du den Wanderer nicht wechseln.' };
-    if (this.coop.taken.includes(c.classId)) return { ok: false, message: 'Diese Klasse ist schon vergeben.' }; this.profile.activeCharacter = id; this.touch(); if (this.lobby.needClass) this.coop.again(); return { ok: true };
+    if (this.coop.taken.includes(c.classId)) return { ok: false, message: 'Diese Klasse ist schon vergeben.' }; this.play(id); this.touch(); if (this.lobby.needClass) this.coop.again(); return { ok: true };
   }
   kickPlayer(slot: number): ActionResult { if (!this.coop.isLeader) return { ok: false, message: 'Das entscheidet die Raumleitung.' }; if (this.lobby.phase === 'run') return { ok: false, message: 'Während einer Expedition geht das nicht.' }; this.coop.kick(slot); return { ok: true }; }
   /** Raum verlassen. Die anderen spielen weiter; eine gemeinsame Expedition endet hier und wird abgerechnet. */
@@ -427,7 +433,7 @@ export class App implements AppApi {
   frame(dt: number) {
     this.loader.tick(); const s = this.session;
     if (s && this.screen === 'game') {
-      if (!((this.paused || this.system.lost || this.system.conflict) && this.alone) && !this.arrives(s) && !(this.alone && this.loader.veiled)) { const c = this.character; if (c) c.playTime += dt; s.update(dt, this.input.sample(s, this.render)); }
+      if (!((this.paused || this.system.lost || this.system.conflict) && this.alone) && !this.arrives(s) && !(this.alone && this.loader.veiled)) { const c = this.character; if (c) { c.playTime += dt; c.playedAt = Date.now(); } s.update(dt, this.input.sample(s, this.render)); }
       for (const e of s.drain()) this.onSim(e, s);
       const r = s.state.run; if (isProlog(s)) this.prolog?.follow(dt); else if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (!this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
     }

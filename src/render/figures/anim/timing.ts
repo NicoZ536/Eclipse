@@ -16,6 +16,16 @@ export function strikeU(t: number, windup: number, active: number, recover: numb
   const s = t - windup, end = lerp(2.3, 3, clamp01((all - a - 0.2) / 0.4)), rest = Math.max(0.01, all - a), out = Math.min((0.9 * (THROUGH - CONTACT)) / a, (1.3 * (end - THROUGH)) / rest);
   return s < a ? bend(s / a, CONTACT, THROUGH, hit, out, a) : bend(Math.min(1, (s - a) / rest), THROUGH, end, out, (0.8 * (end - THROUGH)) / rest, rest);
 }
+/**
+ * Anhaltende Wirkung (Strahl, Sturm, Sprung, Wirbel): Ausholen, Schlag und Durchschwung wie bei `strikeU`, danach läuft die Zeit gleichmäßig bis zum Ende der Wirkung (2) und durch die Erholung (3).
+ * So behält jede Haltung im Wirkteil ihren Augenblick, etwa die Landung eines Sprungs.
+ */
+export function sustainU(t: number, windup: number, active: number, recover: number, swing = SWING, follow = FOLLOW): number {
+  const f = Math.min(follow, active * 0.6), hold = active - f, rate = (2 - THROUGH) / hold, hit = Math.min((1.5 * (THROUGH - CONTACT)) / f, 6);
+  if (t < windup) { const go = Math.min(windup * clamp(swing / windup, 0.02, 0.6), Math.max(swing, 0.14)), load = windup - go, turn = Math.min((LOAD / load) * 0.8, ((CONTACT - LOAD) / go) * 1.2); return t < load ? bend(t / load, 0, LOAD, (LOAD / load) * 1.1, turn, load) : bend((t - load) / go, LOAD, CONTACT, turn, Math.min(hit, (2.9 * (CONTACT - LOAD)) / go), go); }
+  const s = t - windup; if (s < f) return bend(s / f, CONTACT, THROUGH, hit, Math.min(rate, (2.9 * (THROUGH - CONTACT)) / f), f);
+  return s < active ? THROUGH + (s - f) * rate : 2 + Math.min(1, (s - active) / Math.max(0.01, recover));
+}
 /** Alle übrigen Bewegungen: gleichmäßig je Abschnitt; die letzten Hundertstel des Ausholens führen ohne Sprung in die Berührung. */
 export function phaseU(t: number, windup: number, active: number, recover: number): number {
   const hits = windup > 0.05 && active < 0.4;

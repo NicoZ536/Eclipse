@@ -2,7 +2,9 @@
 import './helpers';
 import type { ClassId } from '../src/contracts/ids';
 import { CHAPTERS } from '../src/data/chapters';
+import { usePace } from '../src/data/pace';
 import { playRun } from './world.bot';
+usePace(true);
 const all = Object.values(CHAPTERS).flatMap((c) => [...c.stages.map((s) => ({ t: s.story, level: s.level })), { t: c.boss, level: c.bossLevel }, ...c.pool.map((t) => ({ t, level: 2 }))]);
 const want = process.env.QUEST?.split(','), seeds = (process.env.SEEDS ?? '1').split(',').map(Number), classes = (process.env.CLS ?? 'guardian,arcanist').split(',') as ClassId[];
 for (const { t, level } of all) if (!want || want.includes(t.id)) for (const site of t.sites) for (const seed of seeds) {

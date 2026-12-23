@@ -1,12 +1,13 @@
 /**
  * Kapitel: Welche Aufträge stehen zur Wahl, was zählt, wann geht es weiter? Einzige Stelle, die `story.chapters` liest und schreibt.
+ * Ist der Schalter `CHAPTERS_LIVE` aus (data/pace.ts), gibt es keine Kapitel: Nichts steht zur Wahl, nichts wird geschrieben.
  * Alles folgt allein aus dem Spielstand: Neu laden ändert die Auswahl nicht, erst ein gespielter Auftrag tut es.
  */
 import type { DifficultyId, RegionId } from '../contracts/ids';
-import type { ChapterSave, ProfileSave, RunSummary } from '../contracts/meta';
+import type { ChapterSave, CharacterSave, ProfileSave, RunSummary, WorldSave } from '../contracts/meta';
 import type { QuestSpec, RunState } from '../contracts/sim';
 import { CHAPTERS, doneFlag, dueFlag, type ChapterDef, type QuestText } from '../data/chapters';
-import { CHAPTER_QUESTS, QUEST_MERCY } from '../data/pace';
+import { CHAPTER_QUESTS, QUEST_MERCY, pace } from '../data/pace';
 import { Regions } from '../sim/registry';
 import { siteOf } from '../sim/world/gen/sites';
 
@@ -16,11 +17,13 @@ export interface ChapterView {
   /** freie Aufträge dieser Etappe: erledigt und nötig */ free: number; need: number; /** Boss besiegt */ done: boolean;
   /** nächster Schritt der Geschichte oder der Boss */ step: { id: string; name: string; why: string; due: boolean } | null; offers: QuestOffer[];
 }
+/** Kapitel gehören zur Welt (worlds.ts): Es rechnet die offene des Profils oder jede einzelne für sich. */
+type World = Pick<WorldSave, 'story'>;
 /** So viele Aufträge merkt sich ein Kapitel, damit sich nichts bald wiederholt */
 const LOG = 24;
 const fresh = (): ChapterSave => ({ stage: 0, free: 0, have: 0, fails: 0, n: 0, log: [] });
-const saved = (p: ProfileSave, r: RegionId): ChapterSave => p.story.chapters?.[r] ?? fresh();
-const beaten = (p: ProfileSave, r: RegionId) => { const b = Regions.find(r)?.boss; return !!b && p.story.bosses[b] !== undefined; };
+const saved = (p: World, r: RegionId): ChapterSave => p.story.chapters?.[r] ?? fresh();
+const beaten = (p: World, r: RegionId) => { const b = Regions.find(r)?.boss; return !!b && p.story.bosses[b] !== undefined; };
 const needOf = (c: ChapterDef, stage: number) => CHAPTER_QUESTS[c.region]?.[stage] ?? 2;
 const stepOf = (c: ChapterDef, stage: number): QuestText => c.stages[stage]?.story ?? c.boss;
 const isDue = (c: ChapterDef, s: ChapterSave) => s.stage >= c.stages.length || s.free >= needOf(c, s.stage);
@@ -53,8 +56,8 @@ function freeOffers(c: ChapterDef, s: ChapterSave, count: number, extra: boolean
   return out;
 }
 /** Stand eines Kapitels für Portal, Reisekarte und Gespräche; `null`, wenn das Gebiet keines hat. */
-export function chapterView(p: ProfileSave, region: RegionId): ChapterView | null {
-  const c = CHAPTERS[region]; if (!c) return null; const s = saved(p, region), done = beaten(p, region), stage = done ? c.stages.length : Math.min(s.stage, c.stages.length), at = { ...s, stage }, due = isDue(c, at), step = stepOf(c, stage);
+export function chapterView(p: World, region: RegionId): ChapterView | null {
+  const c = CHAPTERS[region]; if (!c || !pace().chapters) return null; const s = saved(p, region), done = beaten(p, region), stage = done ? c.stages.length : Math.min(s.stage, c.stages.length), at = { ...s, stage }, due = isDue(c, at), step = stepOf(c, stage);
   const offers = done ? [] : due ? [offer(c, at, step, stage < c.stages.length ? 'story' : 'boss', pickSite(step, s)), ...freeOffers(c, at, 2, true)] : freeOffers(c, at, 3, false);
   return { region, stages: c.stages.map((g, i) => ({ name: g.name, level: g.level, done: i < stage })), stage, free: Math.min(s.free, needOf(c, stage)), need: stage < c.stages.length ? needOf(c, stage) : 0, done, step: done ? null : { id: step.id, name: step.name, why: step.why, due }, offers };
 }
@@ -62,12 +65,12 @@ export function chapterView(p: ProfileSave, region: RegionId): ChapterView | nul
  * Der Auftrag, mit dem eine Expedition aufbricht: der gewählte oder, wenn er nicht (mehr) zur Wahl steht, der erste angebotene.
  * `null` heißt freie Expedition: höhere Schwierigkeit, Kapitel abgeschlossen oder Gebiet ohne Kapitel.
  */
-export function questFor(p: ProfileSave, region: RegionId, difficulty: DifficultyId, id?: string): QuestSpec | null {
+export function questFor(p: World, region: RegionId, difficulty: DifficultyId, id?: string): QuestSpec | null {
   if (difficulty !== 'wanderer') return null; const l = chapterView(p, region)?.offers ?? []; return (l.find((o) => o.spec.id === id) ?? l[0])?.spec ?? null;
 }
 /** Verbucht einen Auftrag. Es zählt nur, was auch im eigenen Kapitel ansteht; Mitreisende auf einer anderen Etappe bekommen allein den Lohn. */
-export function bookQuest(p: ProfileSave, run: Pick<RunState, 'regionId' | 'quest'>, o: { /** Niederlage aus eigener Kraft: zählt für die Erleichterung */ lost: boolean; /** War das Kapitel schon vor diesem Lauf abgeschlossen? */ before: boolean }): NonNullable<RunSummary['quest']> | null {
-  const q = run.quest, c = CHAPTERS[run.regionId]; if (!q || !c) return null; const complete = q.complete;
+export function bookQuest(p: World, run: Pick<RunState, 'regionId' | 'quest'>, o: { /** Niederlage aus eigener Kraft: zählt für die Erleichterung */ lost: boolean; /** War das Kapitel schon vor diesem Lauf abgeschlossen? */ before: boolean }): NonNullable<RunSummary['quest']> | null {
+  const q = run.quest, c = CHAPTERS[run.regionId]; if (!q || !c || !pace().chapters) return null; const complete = q.complete;
   if (o.before) return { id: q.id, complete, next: '' };
   const s = structuredClone(saved(p, run.regionId)), mine = q.stage === s.stage, own = mine && (q.step === 'free' || (stepOf(c, s.stage).id === q.id && isDue(c, s))); let stageUp = false;
   s.log = [...s.log, { id: q.id, site: q.site }].slice(-LOG);
@@ -79,18 +82,18 @@ export function bookQuest(p: ProfileSave, run: Pick<RunState, 'regionId' | 'ques
   (p.story.chapters ??= {})[run.regionId] = s; return { id: q.id, complete, ...(stageUp ? { stageUp } : {}), next: nextLine(p, run.regionId) };
 }
 /** Was jetzt im Kapitel ansteht, in einem Satz */
-export function nextLine(p: ProfileSave, region: RegionId): string {
+export function nextLine(p: World, region: RegionId): string {
   const v = chapterView(p, region); if (!v?.step) return ''; if (v.step.due) return `Als Nächstes: ${v.step.name}`;
   const n = v.need - v.free; return `Noch ${n === 1 ? 'ein Auftrag' : `${n} Aufträge`}, dann: ${v.step.name}`;
 }
 /** Abgeleitete Gesprächsflags: erledigte Schritte, der anstehende Schritt und ob noch freie Aufträge fehlen */
-export function questFlags(p: ProfileSave): string[] {
+export function questFlags(p: World): string[] {
   const out: string[] = []; for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r], v = c && chapterView(p, r); if (!c || !v) continue; c.stages.slice(0, v.stage).forEach((g) => out.push(doneFlag(g.story.id))); if (v.step) out.push(v.step.due ? dueFlag(v.step.id) : `open_${v.step.id}`); }
   return out;
 }
 /** Alte Stände ohne Kapitel: Wo ein Gebiet schon offen war, bleibt der Weg zum Boss offen. */
-export function adoptChapters(p: ProfileSave) {
-  if (p.story.chapters) return; const old = p.characters.some((c) => c.stats.runs > 0), out: NonNullable<ProfileSave['story']['chapters']> = {};
+export function adoptChapters(p: World, crew: readonly Pick<CharacterSave, 'stats'>[]) {
+  if (p.story.chapters || !pace().chapters) return; const old = crew.some((c) => c.stats.runs > 0) || Object.keys(p.story.bosses).length > 0, out: NonNullable<ProfileSave['story']['chapters']> = {};
   if (old) for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r]; if (c) out[r] = { ...fresh(), stage: c.stages.length }; } p.story.chapters = out;
 }
 /** Prüft gespeicherte Kapitel: unbekannte Gebiete und unsinnige Zahlen fallen heraus. */

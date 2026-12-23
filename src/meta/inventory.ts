@@ -3,7 +3,7 @@ import type { EquipSlot, Rarity, RegionId, ResourceId } from '../contracts/ids';
 import { EQUIP_SLOTS, EXPEDITION_REGIONS, REGION_RESOURCE } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, MetaAction, ProfileSave } from '../contracts/meta';
 import { rank } from '../data/items';
-import { FORGE_PACE } from '../data/pace';
+import { pace } from '../data/pace';
 import { traitWorth } from '../data/traits';
 import { type Cost, addCost, costText, count, done, fail, findItem, grant } from './common';
 import { betterHand, itemScore } from './stats';
@@ -48,6 +48,11 @@ export const unequip = (slot: EquipSlot): MetaAction => (_p, c) => {
   const it = c.equipment[slot]; if (!it) return fail('Platz ist leer'); if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll');
   delete c.equipment[slot]; c.inventory.push(it); return done();
 };
+/** Mehrere Plätze in einem Zug umrüsten; ohne `uid` wird der Platz leer. Klappt einer nicht, bleibt alles, wie es war. Erst anlegen, dann ablegen: So ist im Gepäck wieder frei, was vorher frei war. */
+export const wearAll = (want: readonly { slot: EquipSlot; uid: string | null }[]): MetaAction => (p, c) => {
+  const t: CharacterSave = { ...c, equipment: { ...c.equipment }, inventory: [...c.inventory] };
+  for (const w of [...want].sort((a, b) => Number(!a.uid) - Number(!b.uid))) { const r = (w.uid ? equip(w.uid, w.slot) : unequip(w.slot))(p, t); if (!r.ok) return r; } c.equipment = t.equipment; c.inventory = t.inventory; return done();
+};
 export const toggleLock = (uid: string): MetaAction => (_p, c) => { const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); at.item.locked = !at.item.locked; return done(at.item.locked ? 'Gesperrt' : 'Entsperrt'); };
 /** Entfernt die Neu-Markierung; `'*'` gilt für das ganze Gepäck, eine Liste für genau diese Stücke. */
 export const markSeen = (uid: string | readonly string[]): MetaAction => (_p, c) => {
@@ -70,7 +75,7 @@ export function regionalFor(itemLevel: number, p?: ProfileSave): ResourceId {
 export const rarityCost = (it: ItemInstance): number => 1 + rank(it.rarity) * 0.35;
 /** Kosten der Schmiedestufe `n` (1..10). */
 export function upgradeStepCost(it: ItemInstance, n: number, p?: ProfileSave): Cost {
-  const f = n * FORGE_PACE.cost * (1 + Math.max(0, n - 5) * FORGE_PACE.late) * (1 + it.itemLevel * 0.06) * rarityCost(it), out: Cost = { gold: Math.round(18 * f), essence: Math.round(2 * f) };
+  const f = n * pace().forge.cost * (1 + Math.max(0, n - 5) * pace().forge.late) * (1 + it.itemLevel * 0.06) * rarityCost(it), out: Cost = { gold: Math.round(18 * f), essence: Math.round(2 * f) };
   if (n >= 4) out[regionalFor(it.itemLevel, p)] = Math.round((n - 2) * rarityCost(it)); if (n >= 7) out.shards = (n - 6) * 2; return out;
 }
 /** Anteil von Gold, Essenz und Splittern der Aufwertung, den Zerlegen zurückgibt – Umsteigen auf bessere Funde soll sich lohnen. */

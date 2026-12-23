@@ -7,7 +7,7 @@ import { THEMES } from '../../environment/theme';
 import { Geo, SURF, type Paint } from '../../geo/Geo';
 import { blade, box, ico, lathe, Part } from '../../geo/Part';
 import { act, breathe, shift, type Hold } from '../act';
-import { blink, setLids } from '../cast/kit';
+import { blink } from '../cast/kit';
 import { girl, GIRL } from '../cast/girl';
 import { DAWN, DUSK } from '../moods';
 import { acting, type Puppet } from '../puppet';
@@ -51,8 +51,8 @@ export class HillSet extends SetBase {
     s.st.spread(corn(7, true, true), s.plain, at.filter((p) => near(p) && deep(p))); s.st.spread(corn(5, false, true), s.plain, at.filter((p) => !near(p) && deep(p))); yield;
     const grass = new Geo(9); for (let i = 0; i < 6; i++) { const a = i * 1.9; grass.add(blade(0.2 + (i % 3) * 0.07, 0.024, 0.7, 2).rotY(a).move(Math.sin(a) * 0.09, 0, Math.cos(a) * 0.09), { c: '#b7a552', lo: '#6c6430', surf: SURF.leaf, noAo: true, sway: 0.08, y0: 0, y1: 0.28 }); } const g2: typeof at = []; for (let i = 0; i < 620; i++) { const a = r.range(0, TAU), d = Math.sqrt(r.next()) * 8.5, x = Math.sin(a) * d, z = Math.cos(a) * d - 1.6; g2.push({ x, y: hillAt(x, z) - 0.02, z, r: a * 7, s: r.range(0.7, 1.5) }); } s.st.spread(grass, s.group, g2); yield;
     const role = { scale: GIRL, soft: 0.8 }; s.child = s.puppet(yield* own(() => girl('veyra', 1)), { ...role, gait: { swing: 1.3, swingR: 1.3 }, pace: line([0, 3.1], [4.4, 3.1], [5.5, 0.7], [5.95, 0]),
-      play: acting(RUN, (P, t, dt) => { const pant = smooth(4.6, 5.6, t) * (1 - 0.6 * smooth(7, 10.5, t)); breathe(P, t, 0.4 + 2.2 * pant, 0.3 + 0.75 * pant); const ha = smooth(7.7, 8.1, t) * smooth(9.4, 8.9, t); P[C.chest]! += 0.03 * ha * Math.sin(t * 27); P[C.head]! += 0.035 * ha * Math.sin(t * 27 - 0.8); if (t > 6) shift(P, t, 0.5); void dt; }), after: (c, t) => setLids(c, blink(t, [6.9, 9.05], 0.25 * smooth(7.7, 8, t) * smooth(9.6, 9, t))) });
-    s.awe = s.puppet(yield* own(() => girl('awe', 1)), { ...role, play: acting(FEAR, (P, t) => { breathe(P, t, 1 + 1.4 * smooth(1.6, 2.4, t), 0.55); }), after: (c, t) => setLids(c, blink(t, [0.7, 2.45], -0.2)) });
+      play: acting(RUN, (P, t, dt) => { const pant = smooth(4.6, 5.6, t) * (1 - 0.6 * smooth(7, 10.5, t)); breathe(P, t, 0.4 + 2.2 * pant, 0.3 + 0.75 * pant); const ha = smooth(7.7, 8.1, t) * smooth(9.4, 8.9, t); P[C.chest]! += 0.03 * ha * Math.sin(t * 27); P[C.head]! += 0.035 * ha * Math.sin(t * 27 - 0.8); if (t > 6) shift(P, t, 0.5); void dt; }), mien: (t) => { const ha = smooth(7.7, 8.1, t) * smooth(9.6, 9, t); return { lids: blink(t, [6.9, 9.05], 0.25 * ha), smile: 0.7 + 0.3 * ha, talk: 0.35 * smooth(4.6, 5.6, t) * (0.6 + 0.4 * Math.sin(t * 9)) * smooth(9, 7, t), brows: 0.4 }; } });
+    s.awe = s.puppet(yield* own(() => girl('awe', 1)), { ...role, play: acting(FEAR, (P, t) => { breathe(P, t, 1 + 1.4 * smooth(1.6, 2.4, t), 0.55); }), mien: (t) => ({ lids: blink(t, [0.7, 2.45]), talk: 0.45 * smooth(0.9, 2, t), brows: 0.6 * smooth(0.6, 1.8, t), tilt: smooth(0.4, 1.8, t), look: [0, 0.4] }) });
     for (let i = 0; i < 5; i++) s.shard.push(new THREE.Vector3([-120, -46, 18, 74, 150][i]!, 0, [-250, -200, -300, -180, -260][i]!)); return s;
   }
   private mesh(g: Geo, cast = true) { return this.st.mesh(g, this.group, cast); }

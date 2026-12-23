@@ -25,7 +25,7 @@ Vor hundert Jahren hat Fürst Karhaz die Sonne an seine Zitadelle gekettet, um s
 
 ## Die Leute im Hof
 Jeder: ein Beruf, eine Eigenart, ein Wunsch. Der Wunsch löst sich im Lauf der Geschichte.
-- **Reesa**, Portalwächterin, die Älteste. Ruhig, warm, direkt. War als Kind dabei, als die Sonne verschwand, und hat ihren Splitter seitdem bewahrt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen.
+- **Reesa**, Portalwächterin. Herzlich, ruhig, direkt, ein wenig schelmisch. 107 Jahre alt, aber jung geblieben: Der Splitter lässt sie nicht altern. War als Kind dabei, als die Sonne verschwand, und hat ihren Splitter seitdem bewahrt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen.
 - **Brannoc**, Schmied. Brummig, kurz, ehrlich. Seine Familie hat für Karhaz die Kette geschmiedet; das sagt er nach dem Wächter offen. Wunsch: das wiedergutmachen.
 - **Talla**, Ausbilderin. Laut, herzlich, lobt gern. Wunsch: dass endlich niemand mehr stirbt, den sie ausgebildet hat.
 - **Maera**, Priesterin. Freundlich, müde, trockener Humor. Hilft den Seelen der Verlorenen zur Ruhe. Wunsch: ihren Bruder unter den Verlorenen finden; das gelingt im Heiligtum.

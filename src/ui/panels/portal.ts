@@ -1,6 +1,6 @@
 /** Portal: Reisekarte des Reichs, Ziel und Schwierigkeit wählen, aufbrechen. */
 import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
-import { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, canEnter, entryHint, waitingRegion } from '../../meta/actions';
+import { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, canEnter, entryHint, waitingHere } from '../../meta/actions';
 import { Enemies, Regions } from '../../sim/registry';
 import { DIFFICULTY } from '../../sim/world/director';
 import type { Ui, View } from '../core/ctx';
@@ -33,7 +33,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
   };
   const card = () => {
     const p = app.profile, c = app.character!, r = Regions.get(region), open = p.story.unlockedRegions.includes(region), hint = entryHint(p, region, 'wanderer'), foe = r.boss ? Enemies.find(r.boss) : null, won = r.boss ? p.story.bosses[r.boss] : undefined;
-    if (!open) return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', 'Noch verschlossen'), h('p.rm-sub', 'Dieses Gebiet kannst du noch nicht betreten.'), h('p.rm-desc', waitingRegion(p)?.id === region ? 'Der Boss davor ist besiegt. Reesa öffnet dir das Portal, sobald du stark genug bist.' : 'Besiege zuerst den Boss des Gebiets davor. Sein Splitter öffnet dir den Weg hierher.'), h('p.rm-lock', icon('lock'), hint)), h('footer', h('p.rm-why', 'Der Weg dorthin ist noch zu.')));
+    if (!open) return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', 'Noch verschlossen'), h('p.rm-sub', 'Dieses Gebiet kannst du noch nicht betreten.'), h('p.rm-desc', waitingHere(p)?.id === region ? 'Der Boss davor ist besiegt. Reesa öffnet dir das Portal, sobald du stark genug bist.' : 'Besiege zuerst den Boss des Gebiets davor. Sein Splitter öffnet dir den Weg hierher.'), h('p.rm-lock', icon('lock'), hint)), h('footer', h('p.rm-why', 'Der Weg dorthin ist noch zu.')));
     const level = r.level + DIFFICULTY[diff].level, j = judge(c.level, level), fact = (glyph: string, k: string, v: unknown, cls = '') => h('li', { class: cls }, icon(glyph), h('span', h('small', k), v as string));
     const guest = isGuest(ui), group = fellows(app), why = guest ? chooserText(ui) : canEnter(p, region, diff) ? null : entryHint(p, region, diff), waits = inCoop(ui) && !!app.lobby.draining;
     // Entscheidendes zuerst: Level, Rohstoff und Herr des Gebiets stehen ohne Blättern da, die Beschreibung darunter. Bestandene Grade tragen die Krone.

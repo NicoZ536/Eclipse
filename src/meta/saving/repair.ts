@@ -4,7 +4,7 @@
  */
 import type { ClassId, EquipSlot, Rarity } from '../../contracts/ids';
 import { BOSS_IDS, BUILDING_IDS, CLASS_IDS, CLASS_WEAPONS, COMPANION_IDS, DIFFICULTY_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, RARITIES, RESOURCE_IDS } from '../../contracts/ids';
-import type { CharacterSave, ItemInstance, OpenRun, ProfileSave, SettingsSave } from '../../contracts/meta';
+import type { CharacterSave, ItemInstance, OpenRun, ProfileSave, SettingsSave, WorldSave } from '../../contracts/meta';
 import { ATTRIBUTE_IDS, SAVE_VERSION } from '../../contracts/meta';
 import { isAffixStat, statUnit } from '../../data/affixes';
 import { ITEM_SLOT_TYPES, LEGENDARY_ROLL, MAX_ITEM_LEVEL, MAX_UPGRADE, SLOT_NAME, findBase } from '../../data/items';
@@ -13,14 +13,15 @@ import { LEGENDARIES } from '../../data/legendaryIds';
 import { repairTraits } from '../../data/traits';
 import { SANCTUARY } from '../../data/sanctuary';
 import { Classes, Talents } from '../../sim/registry';
-import { RESOURCE_CAP, newId } from '../common';
+import { RESOURCE_CAP, newId, worldOf } from '../common';
 import { slotsFor } from '../inventory';
 import { defaultSettings, newProfile } from '../profile';
-import { XP_CURVE } from '../../data/pace';
-import { MAX_LEVEL, attributePointsAt, barOf, carryXp, learnables, talentPointsAt } from '../progress';
+import { curveMark, pace } from '../../data/pace';
+import { MAX_LEVEL, attributePointsAt, carryXp, learnables, talentPointsAt } from '../progress';
 import { questText } from '../../data/chapters';
 import { adoptChapters, repairChapters } from '../chapters';
-import { updateUnlocks } from '../run';
+import { topLevel, updateUnlocks } from '../run';
+import { activate, allWorlds } from '../worlds';
 
 export interface Repaired { profile: ProfileSave; /** verständliche Hinweise auf Korrekturen */ issues: string[] }
 type Raw = Record<string, any>;
@@ -53,9 +54,10 @@ export function repairItem(raw: unknown): ItemInstance | null {
   if (weapon) out.weapon = weapon; else delete out.weapon; if (set) out.setId = set.id; else delete out.setId; if (raw.rerolls !== undefined) out.rerolls = int(raw.rerolls, 0, 1e6, 0); return out;
 }
 
-function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uids: Set<string>): CharacterSave | null {
+function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uidsIn: (world: string) => Set<string>): CharacterSave | null {
   if (!isObj(raw) || !CLASS_IDS.includes(raw.classId) || !Classes.find(raw.classId)) { issues.push('Ein Wanderer war nicht lesbar.'); return null; }
   const classId = raw.classId as ClassId, cls = Classes.get(classId), name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 16) : 'Wanderer', note = (t: string) => issues.push(`${name}: ${t}`);
+  const world = typeof raw.world === 'string' && raw.world ? raw.world : undefined, uids = uidsIn(worldOf({ world }));
   let id = typeof raw.id === 'string' && raw.id ? raw.id : newId(); if (ids.has(id)) id = newId(); ids.add(id);
   const level = int(raw.level, 1, MAX_LEVEL, 1), earned = attributePointsAt(level), st = obj(raw.stats), lo = obj(raw.loadout);
 
@@ -78,12 +80,14 @@ function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uids:
   const unlockedAbilities = [...new Set([...cls.startAbilities, cls.ultimate, ...strings(raw.unlockedAbilities).filter((a) => can.has(a))])], has = (a: unknown, kind: string) => typeof a === 'string' && unlockedAbilities.includes(a) && all.some((l) => l.id === a && l.kind === kind);
   const picked: string[] = [0, 1, 2, 3].map((i) => list(lo.abilities)[i]).map((a, i, l) => (has(a, 'ability') && l.indexOf(a) === i ? a : '')), rest = [...cls.startAbilities, ...unlockedAbilities.filter((a) => has(a, 'ability'))].filter((a) => !picked.includes(a));
   const abilities = picked.map((a) => a || rest.shift()!) as CharacterSave['loadout']['abilities'];
-  return {
-    ...(raw as CharacterSave), id, name, classId, createdAt: num(raw.createdAt, 0, 1e15, Date.now()), playTime: num(raw.playTime, 0, 1e10, 0), level, xp: carryXp(level, int(raw.xp, 0, 1e9, 0), raw.xpCurve), xpCurve: int(raw.xpCurve, XP_CURVE, 99, XP_CURVE),
+  const out: CharacterSave = {
+    ...(raw as CharacterSave), id, name, classId, createdAt: num(raw.createdAt, 0, 1e15, Date.now()), playTime: num(raw.playTime, 0, 1e10, 0), level, xp: carryXp(level, int(raw.xp, 0, 1e9, 0), raw.xpCurve), ...curveMark(),
     attributes, attributePoints: earned - spent, talents, talentPoints: talentPointsAt(level) - ranks, unlockedAbilities,
     loadout: { ...lo, abilities, ultimate: has(lo.ultimate, 'ultimate') ? lo.ultimate : cls.ultimate, special: has(lo.special, 'special') ? lo.special : null }, equipment, inventory,
     tint: /^#[0-9a-f]{6}$/i.test(raw.tint) ? raw.tint : cls.color, stats: { ...st, kills: int(st.kills, 0, 1e9, 0), bosses: int(st.bosses, 0, 1e9, 0), runs: int(st.runs, 0, 1e9, 0), victories: int(st.victories, 0, 1e9, 0), deaths: int(st.deaths, 0, 1e9, 0) }, pity: int(raw.pity, 0, 1e6, 0),
   };
+  if (!curveMark().xpCurve) delete out.xpCurve;
+  if (world) out.world = world; else delete out.world; if (raw.playedAt !== undefined) out.playedAt = num(raw.playedAt, 0, 1e15, 0); return out;
 }
 
 /** Übernimmt vorhandene Einstellungen, deren Typ zum Standard passt; Unbekanntes bleibt erhalten. */
@@ -121,22 +125,35 @@ function repairOpenRun(raw: unknown): OpenRun | null {
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */
 export function assertSave(raw: unknown): asserts raw is Raw { if (!isObj(raw) || (!Array.isArray(raw.characters) && !isObj(raw.resources))) throw new Error('Das ist kein Spielstand von Rogue Duo: Eclipse.'); }
 const offers = (v: unknown): ProfileSave['hub']['market']['items'] => list(v).flatMap((o) => { const item = repairItem(o?.item); return item && Number.isFinite(o.price) && o.price >= 0 ? [{ ...o, item, price: Math.round(o.price), sold: o.sold === true }] : []; });
-export function repairProfile(raw: unknown): Repaired {
-  assertSave(raw);
-  const issues: string[] = [], d = newProfile(), hub = obj(raw.hub), story = obj(raw.story), market = obj(hub.market), sanct = obj(hub.sanctuary), ids = new Set<string>(), uids = new Set<string>();
-  const characters = list(raw.characters).map((c) => repairCharacter(c, issues, ids, uids)).filter((c) => c !== null);
+/** Vorräte, Zuflucht und Geschichte einer Welt; `ids`: alle Charaktere des Profils */
+function repairWorld(raw: Raw, ids: ReadonlySet<string>): WorldSave {
+  const hub = obj(raw.hub), story = obj(raw.story), market = obj(hub.market), sanct = obj(hub.sanctuary);
   const sanctuary: Record<string, number> = {}; let vow = false; for (const s of SANCTUARY) { const r = int(sanct[s.id], 0, s.maxRank, 0); if (r && !(s.group && vow)) { sanctuary[s.id] = r; vow ||= !!s.group; } }
   const bosses: ProfileSave['story']['bosses'] = {}; for (const b of BOSS_IDS) if (DIFFICULTY_IDS.includes(obj(story.bosses)[b])) bosses[b] = obj(story.bosses)[b];
   const flags: Record<string, number> = {}; for (const [k, v] of Object.entries(obj(story.flags))) if (typeof v === 'number' && Number.isFinite(v)) flags[k] = v; else if (v === true) flags[k] = 1;
-  const profile: ProfileSave = {
-    ...(raw as ProfileSave), version: SAVE_VERSION, createdAt: num(raw.createdAt, 0, 1e15, d.createdAt), updatedAt: num(raw.updatedAt, 0, 1e15, d.updatedAt), characters, activeCharacter: characters.some((c) => c.id === raw.activeCharacter) ? raw.activeCharacter : characters[0]?.id ?? null,
+  return {
     resources: Object.fromEntries(RESOURCE_IDS.map((r) => [r, int(obj(raw.resources)[r], 0, RESOURCE_CAP, 0)])) as ProfileSave['resources'],
     hub: { ...hub, buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, int(obj(hub.buildings)[b], 0, 3, 0)])) as ProfileSave['hub']['buildings'], sanctuary,
       market: { ...market, seed: int(market.seed, 1, 2 ** 32, 1), items: offers(market.items), ...(isObj(market.others) ? { others: Object.fromEntries(Object.entries(market.others).filter(([k]) => ids.has(k)).map(([k, v]) => [k, offers(v)])) } : {}) } },
-    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals), chapters: repairChapters(story.chapters) },
-    settings: repairSettings(raw.settings),
+    story: { ...story, flags, lore: strings(story.lore), bosses, unlockedRegions: EXPEDITION_REGIONS.filter((r) => r === 'woods' || list(story.unlockedRegions).includes(r)), unlockedDifficulties: DIFFICULTY_IDS.filter((x) => x === 'wanderer' || list(story.unlockedDifficulties).includes(x)), goals: strings(story.goals), ...(pace().chapters ? { chapters: repairChapters(story.chapters) } : {}) },
   };
+}
+export function repairProfile(raw: unknown): Repaired {
+  assertSave(raw);
+  const issues: string[] = [], d = newProfile(), ids = new Set<string>(), uids = new Map<string, Set<string>>();
+  // Kennungen von Gegenständen sind je Welt eindeutig: Die gefundene Waffe der ersten Mission trägt in jeder dieselbe
+  const uidsIn = (w: string) => { let s = uids.get(w); if (!s) uids.set(w, (s = new Set())); return s; };
+  const characters = list(raw.characters).map((c) => repairCharacter(c, issues, ids, uidsIn)).filter((c) => c !== null);
+  const profile: ProfileSave = {
+    ...(raw as ProfileSave), version: SAVE_VERSION, createdAt: num(raw.createdAt, 0, 1e15, d.createdAt), updatedAt: num(raw.updatedAt, 0, 1e15, d.updatedAt), characters, activeCharacter: characters.some((c) => c.id === raw.activeCharacter) ? raw.activeCharacter : characters[0]?.id ?? null,
+    ...repairWorld(raw, ids), settings: repairSettings(raw.settings),
+  };
+  if (typeof raw.world !== 'string' || !raw.world) delete profile.world; const open = worldOf(profile);
+  profile.worlds = Object.fromEntries(Object.entries(obj(raw.worlds)).filter(([id, w]) => id && id !== open && isObj(w)).map(([id, w]) => [id, repairWorld(w, ids)]));
+  // Wessen Welt fehlt, der lebt in der offenen weiter: Ein Charakter geht nie verloren
+  for (const c of characters) if (worldOf(c) !== open && !Object.hasOwn(profile.worlds, worldOf(c))) { if (profile.world) c.world = profile.world; else delete c.world; }
+  activate(profile, profile.activeCharacter);
   if (raw.openRun !== undefined) { const r = repairOpenRun(raw.openRun); if (r) profile.openRun = r; else { delete profile.openRun; issues.push('Eine unterbrochene Expedition war nicht lesbar.'); } }
   if (typeof profile.lastRun !== 'string') delete profile.lastRun;
-  updateUnlocks(profile); adoptChapters(profile); return { profile, issues };
+  const homes = [worldOf(profile), ...Object.keys(profile.worlds ?? {})]; allWorlds(profile).forEach((w, i) => { const crew = characters.filter((c) => worldOf(c) === homes[i]); updateUnlocks(w, topLevel(crew)); adoptChapters(w, crew); }); return { profile, issues };
 }

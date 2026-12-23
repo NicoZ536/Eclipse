@@ -1,6 +1,18 @@
 # Fortschritt
 
-# Teil 1: Plan für 30 Stunden (zur Freigabe, noch nichts davon gebaut)
+**Schalter:** `CHAPTERS_LIVE` in `src/data/pace.ts`, zurzeit `false`. Aus gleicht das Spiel Fassung 34: freie Expeditionen, bisherige Kurve, Kosten, Funde, Freischaltungen und Texte, und `story.chapters` wird nie geschrieben. An gelten Kapitel (Teil 1) und Tempo (Teil 2). Beim Entwickeln schaltet `?kapitel` das eigene Fenster ein, im fertigen Spiel nur zusammen mit `?debug`. Tests nehmen `usePace(true)` oder `withPace(true, …)`; beide Stellungen prüft `tests/pace.test.ts`.
+
+# Teil 1: Plan für 30 Stunden (freigegeben, im Bau)
+
+Stand: Bauteil A und die Auftragsarten Spuren, Befreien, Siegel, Jagd und Boss sind gebaut, dazu Kapitel 1 als Daten (`src/data/chapters/woods.ts`).
+
+**Auflagen aus der Freigabe**, sie gehen dem Text darunter vor:
+
+- Kapitel 1 hat höchstens 11 Läufe bis zum Hirsch und nie mehr als drei hintereinander auf demselben Grundriss. Der dritte Grundriss (Rabenhang) und die alte Straße gehören dazu. Die Zeit verteilt sich auf Kapitel 2 bis 5, dort sind es je 19 Läufe.
+- Die Zahl der freien Aufträge je Etappe steht nur in `CHAPTER_QUESTS` (`src/data/pace.ts`). Es bleibt bei der geschätzten Dauer je Lauf, auf dem Server gibt es noch nicht genug Spielstände zum Messen.
+- Im Code heißen Aufträge `Quest…`, der Plan sagt noch „order“.
+- Kapitel gehören zur Welt (`src/meta/worlds.ts`): Jedes neue Spiel beginnt vorn. Einziger Zugriff ist `src/meta/chapters.ts`.
+- Kennungen der Zwischengegner: raven_hunter, wall_captain, high_priest, chain_smith, chain_master.
 
 **Ziel:** Ein normaler Spieler besiegt das Herz der Eclipse im ersten Durchgang nach rund 30 Stunden (25 bis 35), mit den fünf vorhandenen Gebieten. Level 30 liegt etwa am Ende der Geschichte, Vollausbau und Mythisches danach.
 
@@ -96,7 +108,7 @@ Kleinste spielbare Stufe zum Ausprobieren: A, B, G und Kapitel 1. Erst danach di
 
 Gilt, bis Teil 1 umgesetzt ist. „Nachher“ beginnt mit Anfangsfilm und erster Mission (zusammen 13 Minuten, Level 2), „vorher“ ohne sie.
 
-Alle Stellschrauben stehen in `src/data/pace.ts`. Dazu kommen die Seltenheiten (`RARITY_DEF` in `src/data/items/generate.ts`), der Pechschutz (`src/sim/loot.ts`) und die Erfahrung je Kopf in Gruppen (`xp` in `src/sim/party.ts`).
+Alle Stellschrauben stehen in `src/data/pace.ts`, je Stellung des Schalters ein Satz (`Pace`): Kurve, Schwellen, Kosten, Seltenheiten, Pechschutz, Erfahrung je Kopf in Gruppen und die Werte des Schattenläufers. „Vorher“ ist die Stellung Aus, „nachher“ die Stellung An.
 
 ## Messen
 
@@ -179,14 +191,14 @@ Erfahrung je Kopf mit Bots, allein = 100:
 | zu zweit | 124 | 111 | 125 | 113 |
 | zu viert | 137 | 111 | 143 | 118 |
 
-Dafür hat Erfahrung in `PARTY` einen eigenen Wert (`xp`: 1 / 0,85 / 0,68 / 0,55). Die Fundchancen sind unverändert. Zu dritt ist nicht gemessen, der Wert liegt dazwischen.
+Dafür hat Erfahrung einen eigenen Wert (`partyXp`: 1 / 0,85 / 0,68 / 0,55). Die Fundchancen sind unverändert. Zu dritt ist nicht gemessen, der Wert liegt dazwischen.
 
 ## Vorhandene Spielstände
 
 - Level, Punkte, Gebäude, Ausrüstung, Gebiete und Grade bleiben, auch unterhalb der neuen Schwellen.
 - Der angefangene Erfahrungsbalken behält seinen **Anteil**: halb voll bleibt halb voll. `xpCurve` am Charakter merkt sich die Fassung der Kurve, umgerechnet wird genau einmal, in Browser und Server durch dieselbe Funktion (`repairCharacter`).
 - Kein neues Speicherformat. Ein noch offener alter Client kennt `xpCurve` nicht und behält das Feld. Er kürzt höchstens den angefangenen Balken, nie ein Level.
-- **Kurve ändern:** `XP_CURVE` erhöhen und die bisherige Formel in `OLD_XP` aufnehmen.
+- **Kurve ändern:** eine neue Fassung in `CURVES` anhängen und in der Stellung An eintragen. Umgerechnet wird in beide Richtungen, auch wenn der Schalter wieder ausgeht.
 
 ## Was als Nächstes kommt
 

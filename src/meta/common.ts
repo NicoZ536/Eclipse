@@ -1,6 +1,6 @@
 import type { EquipSlot, ResourceId } from '../contracts/ids';
 import { RESOURCE_IDS, RESOURCE_NAME } from '../contracts/ids';
-import type { ActionResult, CharacterSave, ItemInstance, ProfileSave } from '../contracts/meta';
+import type { ActionResult, CharacterSave, ItemInstance, ProfileSave, WorldSave } from '../contracts/meta';
 import { Rng } from '../core/rng';
 import { num } from '../data/affixes';
 
@@ -45,4 +45,10 @@ export function findItem(c: CharacterSave, uid: string): ItemPlace | null {
 export const COUNTER = 'n_';
 export const counter = (p: ProfileSave, id: string): number => p.story.flags[COUNTER + id] ?? 0;
 export function count(p: ProfileSave, id: string, n = 1) { p.story.flags[COUNTER + id] = counter(p, id) + n; }
+
+// ---- Welten (Regeln und Wechsel: worlds.ts)
+const FIRST_WORLD = 'first';
+/** Welt eines Charakters oder die offene des Profils; ohne Vermerk die erste */ export const worldOf = (o: { world?: string }): string => o.world ?? FIRST_WORLD;
+/** Welt, in der dieser Charakter lebt; bei einem noch nicht angelegten (Vorschau) die offene */ export const worldFor = (p: ProfileSave, c: { world?: string }): WorldSave => (worldOf(c) !== worldOf(p) && p.worlds?.[worldOf(c)]) || p;
+/** Charaktere derselben Welt */ export const housemates = (p: Pick<ProfileSave, 'characters' | 'worlds'>, of: { world?: string }): CharacterSave[] => (p.worlds ? p.characters.filter((c) => worldOf(c) === worldOf(of)) : p.characters);
 export const activeCharacter = (p: ProfileSave): CharacterSave | null => p.characters.find((c) => c.id === p.activeCharacter) ?? p.characters[0] ?? null;

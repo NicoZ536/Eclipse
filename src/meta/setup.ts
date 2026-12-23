@@ -1,4 +1,4 @@
-import type { CharacterSave, ItemInstance, ProfileSave } from '../contracts/meta';
+import type { CharacterSave, ItemInstance, ProfileSave, WorldSave } from '../contracts/meta';
 import type { EffectRef, PlayerSetup, StatBlock } from '../contracts/sim';
 import type { AffixStat, AttributeId } from '../contracts/meta';
 import { ATTRIBUTE_IDS } from '../contracts/meta';
@@ -10,11 +10,11 @@ import { Abilities, Classes, Effects, Talents } from '../sim/registry';
 import { itemStats } from '../data/items';
 import { setEffects } from '../data/legendaries';
 import { wornTraits } from '../data/traits';
-import { COUNTER } from './common';
+import { COUNTER, housemates, worldFor } from './common';
 import { SANCTUARY, sanctuaryPerk } from '../data/sanctuary';
 import { waitFlag } from '../data/story/types';
 import { questFlags } from './chapters';
-import { waitingRegion } from './run';
+import { topLevel, waitingRegion } from './run';
 
 /** Wirkung eines Attributpunkts. Das Hauptattribut der Klasse erhöht zusätzlich die Kraft. */
 export const ATTRIBUTE_EFFECT = {
@@ -59,11 +59,12 @@ export function collectEffects(c: CharacterSave): EffectRef[] {
   out.push(...setEffects(items), ...wornTraits(items)); return out;
 }
 /** Geschichts-Flags für NPC-Dialoge und Fundstücke; Zählwerke der Ziele (n_…) bleiben außen vor. */
-const storyFlags = (p: ProfileSave): string[] => { const wait = waitingRegion(p); return [...Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER)), ...(wait ? [waitFlag(wait.id)] : []), ...questFlags(p)]; };
+const storyFlags = (p: WorldSave, top: number): string[] => { const wait = waitingRegion(p, top); return [...Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER)), ...(wait ? [waitFlag(wait.id)] : []), ...questFlags(p)]; };
 const tierOf = (it?: ItemInstance) => Math.max(0, RARITIES.indexOf(it?.rarity ?? 'common'));
 
 /** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. */
-export function buildSetup(p: ProfileSave, c: CharacterSave): PlayerSetup {
+export function buildSetup(profile: ProfileSave, c: CharacterSave): PlayerSetup {
+  const p = worldFor(profile, c); // auch wer gerade nicht der aktive ist, bringt seine eigene Welt mit
   const cls = Classes.get(c.classId), s = structuredClone(cls.base), n = c.level - 1;
   s.maxHp += (cls.perLevel.maxHp ?? 0) * n; s.maxEnergy += (cls.perLevel.maxEnergy ?? 0) * n; s.power += (cls.perLevel.power ?? 0) * n; s.armor += (cls.perLevel.armor ?? 0) * n;
   const baseMove = s.moveSpeed;
@@ -78,7 +79,7 @@ export function buildSetup(p: ProfileSave, c: CharacterSave): PlayerSetup {
     name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
     potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
     look: { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint },
-    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, story: storyFlags(p),
+    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, story: storyFlags(p, topLevel(housemates(profile, c))),
   };
 }
 /** Werte wie im Lauf: Setup plus reine Zahlen-Effekte (Talente, Sets, Legendäre). */

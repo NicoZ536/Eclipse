@@ -44,7 +44,7 @@ export function createHud(ui: Ui): View {
   const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, night, fps);
 
   const f = { s: session, me: null as unknown as Actor, eye: null as unknown as Actor, kit: NO_KIT, party: [], away: [], mends: new ReviveTrack(), boss: null, veiled: false, light: '', dt: 0, now: 0, byId: new Map(), seals: [], space, cam: new Projector(), touch: false, calm: true, busy: false, stage: true } as HudFrame;
-  let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false;
+  let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false, settled = false;
   /** Akteure dieses Bildes nachschlagen; false, solange die eigene Figur noch nicht da ist. */
   const sync = () => {
     fresh = true; f.byId.clear(); f.boss = null; const st = session.state; f.seals.length = 0; for (const z of st.zones) if (isSeal(z)) f.seals.push(z); f.light = lightLine(st.zones);
@@ -74,6 +74,7 @@ export function createHud(ui: Ui): View {
   };
   return {
     el, update: refresh,
+    prepare() { if (settled || !sync()) return; settled = true; refresh(); survey(); minimap.slow(f); }, // der erste Umbruch und die Karte kosten am meisten
     frame(dt) {
       fresh = false; f.busy = ui.root.classList.contains('busy'); if (!sync()) return; fresh = false; f.dt = Math.min(dt, 0.1); setFlag(night, 'on', !!session.state.run.prolog?.dark);
       // Hinter einem Fenster ist die Anzeige unsichtbar: Hinweise, Titel, Rufe und Funde warten, bis man sie sehen kann. Der Bossauftritt richtet sich nach der Welt.
@@ -87,7 +88,7 @@ export function createHud(ui: Ui): View {
       const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
       setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(el, 'turning', watch.turning);
       // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
-      setFlag(el, 'naming', titles.naming); setFlag(el, 'rising', levelUp.playing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root));
+      setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', titles.showing); setFlag(el, 'rising', levelUp.playing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root));
     },
     dispose() { setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };

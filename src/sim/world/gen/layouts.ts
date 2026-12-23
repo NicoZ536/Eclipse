@@ -5,7 +5,7 @@
 import type { RegionId } from '../../../contracts/ids';
 
 export type Slot = 'start' | 'fight' | 'key' | 'side' | 'camp' | 'secret' | 'boss';
-export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string }
+export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true }
 
 export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
   woods: [
@@ -29,7 +29,7 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
     },
     {
       // Der Weg läuft außen um den Hang herum und dann nach innen auf die Lichtung zu.
-      name: 'Rabenhang', w: 208, h: 192,
+      name: 'Rabenhang', quest: true, w: 208, h: 192,
       nodes: {
         S: ['start', 24, 146, 10], A: ['fight', 58, 154, 12], B: ['side', 90, 174, 8.5], C: ['fight', 114, 146, 12], D: ['key', 160, 154, 13], E: ['side', 186, 118, 8.5],
         F: ['fight', 162, 90, 12], G: ['camp', 184, 52, 8.5], H: ['fight', 146, 30, 12], I: ['side', 108, 20, 8.5], J: ['key', 70, 32, 13], K: ['fight', 32, 62, 12],

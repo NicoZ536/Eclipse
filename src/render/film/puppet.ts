@@ -9,6 +9,7 @@ import { GAIT, Locomotion, type Gait } from '../figures/anim/locomotion';
 import { C, type Pose } from '../figures/anim/pose';
 import { RiggedFigure } from '../figures/figure';
 import type { ExtraCtx, FigureModel } from '../figures/model';
+import type { Mien } from '../figures/parts/fineface';
 import { Follow, sample, type Act } from './act';
 
 const v = new THREE.Vector3(), q = new THREE.Quaternion();
@@ -17,6 +18,7 @@ export interface Role {
   /** Pose zur Szenenzeit; ohne Angabe bleibt die Haltung des Spiels */ play?: (P: Pose, t: number, dt: number, me: Puppet) => void;
   /** Hände greifen nach festen Punkten, nachdem der Rumpf steht */ hands?: (t: number, out: Hands) => void;
   /** Knochen nachträglich (Lider, Zusatzteile) */ after?: (c: ExtraCtx, t: number) => void;
+  /** Mienenspiel feiner Gesichter zur Szenenzeit */ mien?: (t: number) => Mien;
   /** Stärke des Nachschwingens 0..1 */ soft?: number; gait?: Partial<Gait>; scale?: number; tint?: string; actor?: Partial<Actor>;
   /** Geschwindigkeit nach vorn (m/s) zur Szenenzeit: treibt den Gang, damit Füße haften */ pace?: (t: number) => number;
 }
@@ -25,7 +27,7 @@ export class Puppet {
   constructor(model: FigureModel, quality: QualitySettings, role: Role) {
     this.role = role; this.body = model.rig.body; this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: 0, ...model.opts };
     const own = model.life, after = model.extra, biped = model.rig.kind === 'biped';
-    const m: FigureModel = { ...model, life: (c) => { own?.(c); if (biped) this.pose(c); else this.role.play?.(c.P, this.t, c.dt, this); }, extra: (c) => { after?.(c); this.role.after?.(c, this.t); } };
+    const m: FigureModel = { ...model, life: (c) => { own?.(c); if (biped) this.pose(c); else this.role.play?.(c.P, this.t, c.dt, this); }, extra: (c) => { if (this.role.mien) c.mien = this.role.mien(this.t); after?.(c); this.role.after?.(c, this.t); } };
     this.fig = new RiggedFigure(m, quality, role.tint ?? model.tint); this.root = this.fig.root; this.loco.phase = 0;
   }
   /** Neue Rolle, z. B. in der nächsten Einstellung */

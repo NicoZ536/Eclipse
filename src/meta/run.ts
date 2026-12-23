@@ -5,12 +5,12 @@ import type { CharacterSave, ItemInstance, ProfileSave, RunSummary } from '../co
 import type { RunPlayerLoot, RunState } from '../contracts/sim';
 import { generateItem, rank } from '../data/items';
 import { CHAPTERS } from '../data/chapters';
-import { DIFFICULTY_FROM, REGION_FROM } from '../data/pace';
+import { pace } from '../data/pace';
 import { sanctuaryPerk } from '../data/sanctuary';
 import { dropLevel } from '../sim/loot';
 import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
-import { COUNTER, type Cost, addCost, count, counter, grant, metaRng, newId } from './common';
+import { COUNTER, type Cost, addCost, count, counter, grant, housemates, metaRng, newId } from './common';
 import { bookQuest, chapterView } from './chapters';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
@@ -25,27 +25,30 @@ const DIFFICULTY_GATE: Record<Exclude<DifficultyId, 'wanderer'>, { boss: BossId;
   nightmare: { boss: 'eclipse_heart', on: 'wanderer', text: 'Besiege das Herz der Eclipse' },
   eclipse: { boss: 'eclipse_heart', on: 'nightmare', text: 'Besiege das Herz der Eclipse auf Albtraum' },
 };
-/** Höchstes Level unter allen Wanderern: Gebiete gehören dem ganzen Spielstand. */
-const topLevel = (p: ProfileSave) => Math.max(1, ...p.characters.map((c) => c.level));
+/** Höchstes Level einer Welt: Gebiete gehören allen, die in ihr leben. */
+export const topLevel = (crew: readonly { level: number }[]) => Math.max(1, ...crew.map((c) => c.level));
+const topHere = (p: ProfileSave) => topLevel(housemates(p, p));
 /** Gebiet, dessen Boss davor schon besiegt ist, dem aber noch Level fehlen. */
-export const waitingRegion = (p: ProfileSave): { id: RegionId; from: number } | null => { const i = EXPEDITION_REGIONS.findIndex((r) => !p.story.unlockedRegions.includes(r)), id = EXPEDITION_REGIONS[i], from = id && REGION_FROM[id]; return id && from && beaten(p, Regions.get(EXPEDITION_REGIONS[i - 1]!).boss, 'wanderer') && topLevel(p) < from ? { id, from } : null; };
+export const waitingRegion = (p: Pick<ProfileSave, 'story'>, top: number): { id: RegionId; from: number } | null => { const i = EXPEDITION_REGIONS.findIndex((r) => !p.story.unlockedRegions.includes(r)), id = EXPEDITION_REGIONS[i], from = id && pace().regionFrom[id]; return id && from && beaten(p, Regions.get(EXPEDITION_REGIONS[i - 1]!).boss, 'wanderer') && top < from ? { id, from } : null; };
+/** dasselbe für die offene Welt */
+export const waitingHere = (p: ProfileSave) => waitingRegion(p, topHere(p));
 const level = (d: DifficultyId) => DIFFICULTY_IDS.indexOf(d);
 const previous = (d: DifficultyId): DifficultyId => DIFFICULTY_IDS[Math.max(0, level(d) - 1)]!;
-const beaten = (p: ProfileSave, boss: BossId | null | undefined, on: DifficultyId) => !!boss && p.story.bosses[boss] !== undefined && level(p.story.bosses[boss]!) >= level(on);
+const beaten = (p: Pick<ProfileSave, 'story'>, boss: BossId | null | undefined, on: DifficultyId) => !!boss && p.story.bosses[boss] !== undefined && level(p.story.bosses[boss]!) >= level(on);
 
 export const canEnter = (p: ProfileSave, r: RegionId, d: DifficultyId): boolean => p.story.unlockedRegions.includes(r) && p.story.unlockedDifficulties.includes(d);
 /** Hinweis für versiegelte Portalziele; null = offen. */
 export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string | null {
-  if (!p.story.unlockedRegions.includes(r)) { const before = EXPEDITION_REGIONS[EXPEDITION_REGIONS.indexOf(r) - 1]; return !before ? 'Noch versiegelt' : waitingRegion(p)?.id === r ? `Öffnet sich ab Level ${REGION_FROM[r]}` : `Besiege zuerst den Boss: ${Regions.get(before).name}`; }
+  if (!p.story.unlockedRegions.includes(r)) { const before = EXPEDITION_REGIONS[EXPEDITION_REGIONS.indexOf(r) - 1]; return !before ? 'Noch versiegelt' : waitingHere(p)?.id === r ? `Öffnet sich ab Level ${pace().regionFrom[r]}` : `Besiege zuerst den Boss: ${Regions.get(before).name}`; }
   if (p.story.unlockedDifficulties.includes(d) || d === 'wanderer') return null;
-  const next = (DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)) ?? d) as keyof typeof DIFFICULTY_GATE, gate = DIFFICULTY_GATE[next]; return beaten(p, gate.boss, gate.on) && topLevel(p) < (DIFFICULTY_FROM[next] ?? 1) ? `Öffnet sich ab Level ${DIFFICULTY_FROM[next]}` : gate.text; // zuerst den nächsten offenen Schritt nennen
+  const next = (DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)) ?? d) as keyof typeof DIFFICULTY_GATE, gate = DIFFICULTY_GATE[next]; return beaten(p, gate.boss, gate.on) && topHere(p) < (pace().difficultyFrom[next] ?? 1) ? `Öffnet sich ab Level ${pace().difficultyFrom[next]}` : gate.text; // zuerst den nächsten offenen Schritt nennen
 }
 /** Leitet Freischaltungen aus den besiegten Bossen und dem höchsten Level ab. Regionen und Grade öffnen sich der Reihe nach, auch wenn ein Host weiter ist. */
-export function updateUnlocks(p: ProfileSave): string[] {
+export function updateUnlocks(p: Pick<ProfileSave, 'story'>, top: number): string[] {
   const out: string[] = [], s = p.story;
-  EXPEDITION_REGIONS.forEach((r, i) => { const prev = EXPEDITION_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer') && topLevel(p) >= (REGION_FROM[r] ?? 1)))) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); } });
+  EXPEDITION_REGIONS.forEach((r, i) => { const prev = EXPEDITION_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer') && top >= (pace().regionFrom[r] ?? 1)))) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); } });
   s.unlockedRegions.sort((a, b) => EXPEDITION_REGIONS.indexOf(a) - EXPEDITION_REGIONS.indexOf(b));
-  for (const d of DIFFICULTY_IDS) if (d !== 'wanderer' && !s.unlockedDifficulties.includes(d) && s.unlockedDifficulties.includes(previous(d)) && beaten(p, DIFFICULTY_GATE[d].boss, DIFFICULTY_GATE[d].on) && topLevel(p) >= (DIFFICULTY_FROM[d] ?? 1)) { s.unlockedDifficulties.push(d); out.push(`Neue Schwierigkeit: ${DIFFICULTY_NAME[d]}`); }
+  for (const d of DIFFICULTY_IDS) if (d !== 'wanderer' && !s.unlockedDifficulties.includes(d) && s.unlockedDifficulties.includes(previous(d)) && beaten(p, DIFFICULTY_GATE[d].boss, DIFFICULTY_GATE[d].on) && top >= (pace().difficultyFrom[d] ?? 1)) { s.unlockedDifficulties.push(d); out.push(`Neue Schwierigkeit: ${DIFFICULTY_NAME[d]}`); }
   return out;
 }
 
@@ -68,7 +71,7 @@ function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Boss
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: BossId, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
   const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
   p.story.bosses[boss] = on; const area = Regions.get(run.regionId).level + DIFFICULTY[on].level;
-  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= 2 ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c) });
+  const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c) });
   return { bonus: { shards: 4 + d * 6, essence: 30 + d * 40 }, item };
 }
 /** Packt Funde ein, auch über die Grenze des Gepäcks hinaus. Erst ab BAG_LIMIT wird Gewöhnliches und Ungewöhnliches zerlegt, das Geringste zuerst. */
@@ -96,6 +99,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   if (fell) {
     const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
     if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
+    if (!pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); // im neuen Tempo erst nach der Erfahrung, sie zählt dort mit
   }
   grant(p, kept);
   const own = [...worn, ...rescued], legendary = own.filter((i) => rank(i.rarity) >= rank('legendary')).length, mythic = own.filter((i) => i.rarity === 'mythic').length;
@@ -114,7 +118,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
   if (quest?.stageUp) unlocked.push(`Etappe geschafft: ${CHAPTERS[run.regionId]!.stages[run.quest!.stage]!.name}`);
-  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); unlocked.push(...updateUnlocks(p)); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
+  const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))), xp = gainXp(p, c, xpGained); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
   for (const id of xp.learnable) { const l = learnables(c).find((x) => x.id === id)!; unlocked.push(l.archive > p.hub.buildings.archive ? `Neu ab Archiv Stufe ${l.archive}: ${l.name}` : `Im Archiv erlernbar: ${l.name}`); }
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');
   const goals = settleGoals(p, c); for (const g of goals) unlocked.push(`Ziel erreicht: ${g.name}`);

@@ -1,6 +1,6 @@
 /** Lange Röcke der Bewohner: wenige tiefe Falten, Schlitz mit zweiter Stoffbahn darunter, unregelmäßiger Saum. */
 import type { V3 } from '../core/rig';
-import type { Paint, Sculpt } from '../core/sculpt';
+import type { Paint, Sculpt, Skin } from '../core/sculpt';
 import { chainSkin, type SkirtShape } from '../parts/gear';
 import { PI, lerp } from './npcs_parts';
 
@@ -16,5 +16,5 @@ export function robeSkirt(s: Sculpt, names: string[], p: Paint, o: RobeOpt) {
   const az = (u: number) => lerp(a0, a1, u), ease = (v: number) => Math.min(1, v * 1.5) ** 0.85;
   const ridge = (u: number, v: number) => Math.abs(Math.sin((az(u) / 2) * n + 0.4 * Math.sin(az(u) + 0.7) + 0.25 * v)) ** 0.8; // 0 = Tal, 1 = Steg; ungleiche Breiten
   const at = (u: number, v: number): V3 => { const a = az(u), k = 1 + de * ease(v) * (ridge(u, v) - 0.72) + (o.bulge ?? 0.03) * Math.sin(v * PI), g = o.lap?.(u) ?? 0; return [Math.sin(a) * (lerp(r0[0]!, r1[0]!, v) * k + g), lerp(y0, y1 + (o.rise?.(a) ?? 0), v), Math.cos(a) * (lerp(r0[1]!, r1[1]!, v) * k + g)]; };
-  s.cloth(at, p, { skin: typeof chain === 'function' ? (x, y, z, u, v) => chain(x, y, z, (((az(u) / (2 * PI)) % 1) + 1) % 1, v) : chain, nu: o.nu ?? 30, nv: o.nv ?? 6, from: [0, (y0 + y1) / 2, 0], thick: 0.012, crease: 80, wear: o.wear ?? 0, ...(o.hem ? { hem: o.hem, hemW: o.hemW ?? 0.055 } : {}), ...(o.edge ? { edge: o.edge, edgeW: o.edgeW ?? 0.03 } : {}), shade: (u, v) => 1.08 - 0.95 * ease(v) * (1 - ridge(u, v)) });
+  const skin: Skin = typeof chain === 'function' ? (x, y, z, u, v) => chain(x, y, z, (((az(u) / (2 * PI)) % 1) + 1) % 1, v) : chain; s.cloth(at, p, { skin, nu: o.nu ?? 30, nv: o.nv ?? 6, from: [0, (y0 + y1) / 2, 0], thick: 0.012, crease: 80, wear: o.wear ?? 0, ...(o.hem ? { hem: o.hem, hemW: o.hemW ?? 0.055 } : {}), ...(o.edge ? { edge: o.edge, edgeW: o.edgeW ?? 0.03 } : {}), shade: (u, v) => 1.08 - 0.95 * ease(v) * (1 - ridge(u, v)) }); return { fn: at, skin };
 }

@@ -8,14 +8,17 @@ import { createSaveStore } from './meta/save';
 import { browserBackends, forgetPlace } from './meta/saving/backends';
 import { Account } from './app/account';
 import { readMove } from './app/move';
+import { wanted } from './app/messwunsch';
 import { createApi } from './net/api';
 import { mountUI } from './ui/UI';
 import { createFilm } from './app/film';
 import { previewFilm } from './app/filmPreview';
+import { chaptersByAddress } from './app/kapitel';
 import { Updater, browserEnv } from './app/update';
 import { updateSign } from './ui/updateSign';
 
 async function boot() {
+  chaptersByAddress(); // vor dem Laden des Spielstands
   watchViewport();
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   // Stand von der bisherigen Seite: aus der Adresse nehmen, bevor irgendetwas sie weitergibt
@@ -30,8 +33,9 @@ async function boot() {
   addEventListener('resize', () => render.resize()); addEventListener('orientationchange', () => setTimeout(() => render.resize(), 200));
   // Auf iOS gelten touchend und click als Geste, pointerdown nicht. capture: auch wenn die Oberfläche das Ereignis stoppt.
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => audio.unlock(), { passive: true, capture: true });
+  let frame = (dt: number) => app.frame(dt); if (wanted()) frame = (await import('./app/messen')).mountMessen(app, render, audio, input)(frame);
   let last = performance.now();
-  const loop = (now: number) => { requestAnimationFrame(loop); const dt = render.pace ? render.pace(now) : Math.min(0.1, (now - last) / 1000); last = now; if (dt <= 0) return; const t = performance.now(); app.frame(dt); render.load?.(performance.now() - t); };
+  const loop = (now: number) => { requestAnimationFrame(loop); const dt = render.pace ? render.pace(now) : Math.min(0.1, (now - last) / 1000); last = now; if (dt <= 0) return; const t = performance.now(); frame(dt); render.load?.(performance.now() - t); };
   const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app) }, browserEnv());
   document.getElementById('boot')?.remove(); app.go('title'); previewFilm(film, render, root); requestAnimationFrame(loop);
   // Erst anmelden, dann zurück in den Raum: Ohne Konto gibt es dort keinen Platz.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { hero, loot, runState } from './meta.helpers';
 import { CLASSES, MILESTONES, logTable, tempo, when, type Career } from './meta.tempo';
 import { BUILDING_IDS, EXPEDITION_REGIONS } from '../src/contracts/ids';
-import { DIFFICULTY_FROM, OLD_XP, REGION_FROM, XP_CURVE, xpForLevel } from '../src/data/pace';
+import { CURVES, DIFFICULTY_FROM, REGION_FROM, pace, usePace, xpForLevel } from '../src/data/pace';
 import { Regions } from '../src/sim/registry';
 import { restoreRaw } from '../src/meta/saving/envelope';
 import * as A from '../src/meta/actions';
@@ -14,6 +14,8 @@ import { buildSetup } from '../src/meta/setup';
 import { waitFlag } from '../src/data/story/types';
 import { repairProfile } from '../src/meta/saving/repair';
 
+usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
+
 const MODE = process.env.TEMPO;
 it.runIf(MODE)('Messung', () => {
   const real = MODE === 'real', l = CLASSES.flatMap((cls) => (real ? [1] : [1, 2, 3]).map((seed) => tempo({ cls, seed, runs: real ? 24 : 100, real })));
@@ -23,19 +25,19 @@ it.runIf(MODE)('Messung', () => {
 describe('Erfahrungskurve', () => {
   it('beginnt schnell und wird stetig steiler', () => {
     expect(xpForLevel(1)).toBeLessThanOrEqual(500); // auch eine gescheiterte erste Expedition reicht für Level 2
-    for (let l = 2; l < A.MAX_LEVEL; l++) { expect(xpForLevel(l)).toBeGreaterThan(xpForLevel(l - 1)); expect(xpForLevel(l + 1) - xpForLevel(l)).toBeGreaterThanOrEqual(xpForLevel(l) - xpForLevel(l - 1) - 10); expect(xpForLevel(l)).toBeGreaterThan(OLD_XP[1]!.level(l)); }
+    for (let l = 2; l < A.MAX_LEVEL; l++) { expect(xpForLevel(l)).toBeGreaterThan(xpForLevel(l - 1)); expect(xpForLevel(l + 1) - xpForLevel(l)).toBeGreaterThanOrEqual(xpForLevel(l) - xpForLevel(l - 1) - 10); expect(xpForLevel(l)).toBeGreaterThan(CURVES[1]!.level(l)); }
   });
 });
 
 describe('Vorhandene Spielstände', () => {
   const old = (level: number, xp: number) => { const { p, c } = hero({ level }); c.xp = xp; delete c.xpCurve; return { p, c }; };
   it('behalten Level und den Anteil des angefangenen Balkens', () => {
-    for (let level = 1; level <= A.MAX_LEVEL; level++) { const full = level === A.MAX_LEVEL ? OLD_XP[1]!.afterglow : OLD_XP[1]!.level(level); for (const part of [0, 0.25, 0.5, 0.99]) { const xp = Math.floor(full * part), k = repairProfile(structuredClone(old(level, xp).p)).profile.characters[0]!; expect(k.level).toBe(level); expect(k.xpCurve).toBe(XP_CURVE); expect(k.xp / barOf(level)).toBeCloseTo(xp / full, 2); expect(k.xp).toBeLessThan(barOf(level)); } }
+    for (let level = 1; level <= A.MAX_LEVEL; level++) { const full = level === A.MAX_LEVEL ? CURVES[1]!.afterglow : CURVES[1]!.level(level); for (const part of [0, 0.25, 0.5, 0.99]) { const xp = Math.floor(full * part), k = repairProfile(structuredClone(old(level, xp).p)).profile.characters[0]!; expect(k.level).toBe(level); expect(k.xpCurve).toBe(pace().curve); expect(k.xp / barOf(level)).toBeCloseTo(xp / full, 2); expect(k.xp).toBeLessThan(barOf(level)); } }
   });
   it('werden genau einmal umgerechnet, auf jedem Weg gleich', () => {
     const { p } = old(12, 2000), once = repairProfile(structuredClone(p)).profile, xp = once.characters[0]!.xp; expect(xp).toBeGreaterThan(2000); expect(repairProfile(structuredClone(once)).profile.characters[0]!.xp).toBe(xp); expect(restoreRaw(structuredClone(p), p.version).profile.characters[0]!.xp).toBe(xp); expect(restoreRaw(structuredClone(once), once.version).profile.characters[0]!.xp).toBe(xp);
   });
-  it('nehmen auch an der Grenze keinen Aufstieg vorweg', () => { for (const level of [1, 7, 29, 30]) for (const xp of [-5, 0, 1e9]) { const v = carryXp(level, xp, undefined); expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(barOf(level)); const { p, c } = hero({ level }); c.xp = v; expect(gainXp(p, c, 0)).toMatchObject({ levels: 0, afterglow: 0 }); } expect(carryXp(9, 77, XP_CURVE)).toBe(77); expect(carryXp(9, 77, 'x')).toBe(carryXp(9, 77, 1)); });
+  it('nehmen auch an der Grenze keinen Aufstieg vorweg', () => { for (const level of [1, 7, 29, 30]) for (const xp of [-5, 0, 1e9]) { const v = carryXp(level, xp, undefined); expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(barOf(level)); const { p, c } = hero({ level }); c.xp = v; expect(gainXp(p, c, 0)).toMatchObject({ levels: 0, afterglow: 0 }); } expect(carryXp(9, 77, pace().curve)).toBe(77); expect(carryXp(9, 77, 'x')).toBe(carryXp(9, 77, 1)); });
   it('behalten offene Gebiete, Gebäude und Schmiedestufen auch unterhalb der neuen Schwellen', () => {
     const { p, c } = old(5, 100); p.story.unlockedRegions = [...EXPEDITION_REGIONS]; p.story.unlockedDifficulties = ['wanderer', 'veteran']; for (const b of BUILDING_IDS) p.hub.buildings[b] = 3; c.equipment.weapon!.upgrade = 10;
     const r = repairProfile(structuredClone(p)).profile; expect(r.story.unlockedRegions).toEqual(EXPEDITION_REGIONS); expect(r.story.unlockedDifficulties).toEqual(['wanderer', 'veteran']); expect(r.hub.buildings).toEqual(p.hub.buildings); expect(r.characters[0]!.equipment.weapon!.upgrade).toBe(10); expect(A.canEnter(r, 'citadel', 'veteran')).toBe(true);
@@ -45,8 +47,8 @@ describe('Vorhandene Spielstände', () => {
 describe('Freischaltungen', () => {
   const beat = (p: ReturnType<typeof hero>['p'], c: ReturnType<typeof hero>['c'], region: 'woods' | 'valtheris', xp = 0) => A.applyRunResult(p, c, runState({ region, cleared: 9 }), loot({ xp }), true);
   it('ein Gebiet öffnet sich nach dem Boss, sobald das Level reicht, auch nach einer Niederlage', () => {
-    const { p, c } = hero(), s = beat(p, c, 'woods'); expect(s.unlocked.join()).not.toContain('Neues Gebiet'); expect(A.entryHint(p, 'valtheris', 'wanderer')).toBe('Öffnet sich ab Level 4'); expect(A.entryHint(p, 'sanctum', 'wanderer')).toContain('Valtheris'); expect(A.waitingRegion(p)).toEqual({ id: 'valtheris', from: 4 });
-    c.level = 3; c.xp = xpForLevel(3) - 1; const t = A.applyRunResult(p, c, runState({ cleared: 2 }), loot({ xp: 5 }), false); expect(c.level).toBe(4); expect(t.unlocked).toContain('Neues Gebiet: Die Ruinen von Valtheris'); expect(A.waitingRegion(p)).toBeNull();
+    const { p, c } = hero(), s = beat(p, c, 'woods'); expect(s.unlocked.join()).not.toContain('Neues Gebiet'); expect(A.entryHint(p, 'valtheris', 'wanderer')).toBe('Öffnet sich ab Level 4'); expect(A.entryHint(p, 'sanctum', 'wanderer')).toContain('Valtheris'); expect(A.waitingHere(p)).toEqual({ id: 'valtheris', from: 4 });
+    c.level = 3; c.xp = xpForLevel(3) - 1; const t = A.applyRunResult(p, c, runState({ cleared: 2 }), loot({ xp: 5 }), false); expect(c.level).toBe(4); expect(t.unlocked).toContain('Neues Gebiet: Die Ruinen von Valtheris'); expect(A.waitingHere(p)).toBeNull();
   });
   it('Grade folgen ebenso einzeln, vorhandene Spielstände behalten ihre', () => {
     const { p, c } = hero({ level: 12 }); for (const r of EXPEDITION_REGIONS) p.story.bosses[Regions.get(r).boss!] = 'wanderer'; A.applyRunResult(p, c, runState({ cleared: 3 }), loot({ xp: 5 }), false); expect(p.story.unlockedDifficulties).toEqual(['wanderer', 'veteran']); expect(A.entryHint(p, 'woods', 'nightmare')).toBe(`Öffnet sich ab Level ${DIFFICULTY_FROM.nightmare}`);
@@ -55,7 +57,7 @@ describe('Freischaltungen', () => {
   it('die Bewohner erfahren, dass für ein Gebiet noch Level fehlt; gespeichert wird das nie', () => {
     const { p, c } = hero(); expect(buildSetup(p, c).story!.join()).not.toContain('wait_'); beat(p, c, 'woods'); expect(buildSetup(p, c).story).toContain(waitFlag('valtheris')); c.level = 4; expect(buildSetup(p, c).story!.join()).not.toContain('wait_'); expect(Object.keys(p.story.flags).join()).not.toContain('wait_');
   });
-  it('die erste Mission hebt auf Level 2, ohne den Balken zu füllen', () => { const p = newProfile(), c = newCharacter('Neu', 'shade'); p.characters.push(c); completeProlog(p, c); expect([c.level, c.xp, c.attributePoints, c.talentPoints, c.xpCurve]).toEqual([2, 0, 3, 1, XP_CURVE]); expect(completeProlog(p, c)).toBe(false); expect(c.level).toBe(2); });
+  it('die erste Mission hebt auf Level 2, ohne den Balken zu füllen', () => { const p = newProfile(), c = newCharacter('Neu', 'shade'); p.characters.push(c); completeProlog(p, c); expect([c.level, c.xp, c.attributePoints, c.talentPoints, c.xpCurve]).toEqual([2, 0, 3, 1, pace().curve]); expect(completeProlog(p, c)).toBe(false); expect(c.level).toBe(2); });
   it('das höchste Level im Spielstand zählt, Boss und Level sind beide nötig', () => {
     const a = hero({ level: 30 }); A.applyRunResult(a.p, a.c, runState({ cleared: 3 }), loot({ xp: 5 }), false); expect(a.p.story.unlockedRegions).toEqual(['woods']);
     const { p, c } = hero(); p.characters.push({ ...structuredClone(c), id: 'zwei', level: 9 }); beat(p, c, 'woods'); expect(p.story.unlockedRegions).toEqual(['woods', 'valtheris']);

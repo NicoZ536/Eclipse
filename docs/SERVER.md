@@ -240,7 +240,7 @@ JSON unter `api/`, relativ zur Spielseite. Fehler: passender HTTP-Status und `{e
 | `POST delete-account` | `password` | 204 | 401, 429, 503 |
 | `GET devices` | – | `DeviceInfo[]` | 401 |
 | `GET save` | `?rev=` wahlweise | Hülle als Text, `ETag: "<rev>"` | 401; 404 |
-| `PUT save` | Hülle als Text (gzip erlaubt), `If-Match: "<base>"`, `X-Save-Reason` | `{rev}` | 409 `save_conflict` mit `server`; 409 `character_in_run`; 413 `save_too_large`; 422 `save_invalid`, `save_newer`; 429 |
+| `PUT save` | Hülle als Text (gzip erlaubt), `If-Match: "<base>"`, `X-Save-Reason`, `X-Save-Reads` | `{rev}` | 409 `save_conflict` mit `server`; 409 `character_in_run`; 413 `save_too_large`; 422 `save_invalid`, `save_newer`; 429 |
 | `POST save/keep` | Hülle als Text | `{rev}` | 413, 422, 429 |
 | `GET saves` | – | `SaveVersion[]` | 401 |
 | `POST saves/restore` | `rev`, `base` | `{rev}` | 404, 409 |
@@ -299,6 +299,8 @@ Statt eines Merkers `dirty` entscheiden diese Summen, ob etwas offen ist. Ein Me
 | Server nicht erreichbar | – | lokal weiterspielen, Vermerk `offline` |
 | Hülle neuer als die Seite | – | `save_newer`: nichts schreiben, Seite neu laden |
 
+**Formatfassung.** Ein Stand trägt immer die niedrigste, die ihn beschreibt: 1 mit einer Welt (Aufbau und Prüfsumme wie immer), 2 mit mehreren (`src/meta/worlds.ts`). Fassung 2 weisen Fenster und Dienste von davor ab, statt sie zu überschreiben: örtlich hält das Speichern an, zum Server hin ruht der Abgleich, und das Spiel bittet ums Neuladen. Zurückrollen auf einen Dienst, der nur 1 kennt, verweigert die Selbstprüfung, sobald ein Konto mehrere Welten hat.
+
 **Konflikt.** Hochladen ruht, lokal wird weiter gespeichert. Der Spieler sieht beide Stände mit Gerät, Zeit, Charakteren, Leveln und Spielzeit und wählt einen ganzen. Der andere bleibt 30 Tage als Fassung im Konto (`save/keep` bei Wahl des Serverstands, sonst die abgelöste Fassung selbst). Nimmt der Server den Stand des Geräts nicht an (beschädigt, zu groß, neuer), lässt sich dessen Stand trotzdem wählen; der hiesige bleibt dann nur in den Sicherungen des Geräts, und das Spiel sagt es. Zusammengeführt wird nie. Bis zur Wahl sind Räume gesperrt.
 
 **Mehrere Fenster, verschiedene Konten.** Alle Fenster teilen das Cookie. Meldet sich in einem jemand anders an, hielte ein älteres Fenster dessen Stand für den eigenen. Darum trägt jede Hülle zwischen Gerät und Server außen im Feld `writer` das Konto (`konto:<öffentliche Kennung>`; `saves/restore` nennt es als `account`). Passt es nicht zur Anmeldung, antwortet der Server mit 401 und ändert nichts; das Fenster gilt als abgemeldet und speichert nur örtlich. Beim Laden prüft der Browser denselben Vermerk.
@@ -339,6 +341,8 @@ In der Zuflucht eines Raums handelt, schmiedet und lernt der Browser wie im Solo
 | Vor dem Aufbauen: höchstens 150 000 Werte und 500 Zahlen als Schlüssel, danach höchstens 100 Charaktere (ein voller Stand mit sechs hat 33 000 Werte, keine solchen Schlüssel) | 422 `save_invalid` |
 | Hülle lesbar, `format` stimmt, Prüfsumme über `data` stimmt | 422 `save_invalid` |
 | `version` nicht höher als bekannt | 422 `save_newer` |
+| Der Stand auf dem Server hat eine höhere Formatfassung, als der Absender lesen kann (`X-Save-Reads`; fehlt = 1) | 422 `save_newer` |
+| höchstens 100 Welten | 422 `save_invalid` |
 | `restoreRaw` läuft durch | 422 `save_invalid` |
 | `issues` nicht leer | annehmen, Original unverändert ablegen, Hinweise speichern, vorige Fassung 30 Tage behalten |
 | kein Charakter, vorher mindestens einer | annehmen, vorige Fassung 30 Tage behalten |

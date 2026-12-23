@@ -18,3 +18,5 @@ export function lids(s: Sculpt, skin: Paint, deep: Paint) {
 export function setLids(c: ExtraCtx, k: number) { const s = Math.max(0.02, k); for (const n of ['x_lidL', 'x_lidR']) { const i = c.rig.id(n); c.S.s[i] = s; } }
 /** Lidschlag zu festen Zeiten; ein Schlag dauert rund 0,2 s */
 export const blink = (t: number, at: number[], base = 0): number => { let k = base; for (const a of at) { const d = t - a; if (d > -0.07 && d < 0.17) k = Math.max(k, d < 0 ? 1 + d / 0.07 : d < 0.05 ? 1 : 1 - (d - 0.05) / 0.12); } return k; };
+/** Reesa trägt im Film eine eigene, frei geführte Laterne; die am Modell verschwindet */
+export const noLamp = (c: ExtraCtx) => { c.S.s[c.rig.id('x_lamp')] = 0.0001; };

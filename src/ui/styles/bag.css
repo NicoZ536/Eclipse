@@ -1,0 +1,150 @@
+/* ==== Ausrüstungsbilder und Zellen (panels/wares, panels/itemview.ts) ==== */
+.ware{position:absolute;inset:4px;background:center/contain no-repeat;pointer-events:none}
+.cell.it{background:radial-gradient(circle at 42% 36%,color-mix(in srgb,var(--r) 34%,#120f1a),color-mix(in srgb,var(--r) 9%,#120f1a) 74%)}
+.cell.q-common{background:color-mix(in srgb,var(--r) 9%,#120f1a)}
+/* Legendäres und Mythisches: Strahlenkranz hinter dem Stück */
+.cell.q-legendary::after,.cell.q-mythic::after{content:'';position:absolute;inset:3px;z-index:0;background:repeating-conic-gradient(from 4deg at 50% 46%,color-mix(in srgb,var(--r) 46%,#120f1a) 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(circle at 50% 46%,#000 30%,transparent 72%);mask:radial-gradient(circle at 50% 46%,#000 30%,transparent 72%);pointer-events:none}
+.cell.q-legendary,.cell.q-mythic{border-width:2.5px;border-style:double}.cell.it>*{z-index:1}
+.cell.off>.ware,.cell.off>.icon:first-child{opacity:.38}
+.rk-mark{position:absolute;z-index:1;display:grid;place-items:center;color:var(--moon);pointer-events:none}.rk-mark svg{display:block}
+.cell>.rk-mark{left:50%;top:-6px;height:10px;padding:0 1.5px;transform:translateX(-50%);background:linear-gradient(transparent 28%,var(--void) 0 82%,transparent 0)}
+.cell .c-up{position:absolute;right:3px;bottom:2px;font:700 max(12px,.8rem)/1 var(--text);color:var(--moon);text-shadow:0 0 2px var(--void),0 0 3px var(--void),0 0 3px var(--void)}
+.cell .c-new{display:none;position:absolute;top:-5px;right:-5px;width:12px;height:12px;transform:rotate(45deg);background:var(--ember);border:2px solid var(--night)}.cell.new .c-new{display:block}
+.cell .c-lock{display:none;position:absolute;top:4px;right:4px;width:16px;height:16px;padding:1px;color:var(--gold);background:var(--void)}.cell.locked .c-lock{display:block}.cell .c-lock .icon{width:100%;height:100%;opacity:1}
+.cell .c-set{position:absolute;left:4px;bottom:4px;width:8px;height:8px;border:1.5px solid var(--moon);transform:rotate(45deg);background:var(--void)}
+.cell .c-better{position:absolute;top:4px;right:4px;width:.85rem;height:.85rem;color:var(--good);background:var(--void)}.cell .c-better .icon{width:100%;height:100%;opacity:1}.cell .c-better.odd{color:var(--gold)}.cell.locked .c-better{top:22px}
+/* Zelle mit Fußstreifen: Schaden links, Zähigkeit rechts */
+.cell.gauged{aspect-ratio:auto;height:auto;padding-bottom:20px}.cell.gauged .ware{inset:5px 5px 23px}.cell.gauged .c-up{bottom:23px}.cell.gauged .c-set{bottom:26px}.cell.off.gauged::before{bottom:22px}
+.c-gauge{position:absolute;inset:auto 2px 2px;height:19px;display:flex;align-items:center;justify-content:space-around;background:#0b0a10;border-top:1px solid color-mix(in srgb,var(--r) 45%,#120f1a);font-size:12.5px;line-height:1;color:var(--mist)}
+.c-gauge b{display:inline-flex;align-items:center;gap:2px;font:700 12.5px/1 var(--text);letter-spacing:-.01em;white-space:nowrap}.cell .c-gauge b .icon{width:10px;height:10px;opacity:.7;color:var(--mist)}
+.c-gauge .good{color:var(--good)}.c-gauge .bad{color:var(--blood)}.c-gauge .none{font-weight:500;font-size:12px;color:var(--faint)}.c-gauge.up{background:#17301c}
+.cell .c-traits{position:absolute;left:3px;top:6px;display:grid;gap:1px}.cell .c-traits .icon{width:14px;height:14px;padding:1.5px;color:var(--r);background:#0b0a10d9;opacity:1}
+button.cell.it.sel{background:radial-gradient(circle at 42% 36%,color-mix(in srgb,var(--r) 58%,#120f1a),color-mix(in srgb,var(--r) 20%,#120f1a) 74%);border:2.5px solid var(--moon);box-shadow:0 0 0 2px var(--void)}
+.bag-ghost{position:fixed!important;z-index:60;margin:0!important;pointer-events:none;will-change:transform}
+.drag-ghost.cell{width:4.4rem;height:4.4rem}.drag-ghost .c-gauge,.drag-ghost .c-traits{display:none}
+
+/* ==== Prägungen: Siegel mit Zeichen der Art und Stufe ==== */
+.seal{position:relative;flex:none;width:2.5rem;height:2.5rem;display:grid;place-items:center;color:var(--r);background:#120f1a;border:1.5px solid var(--r);border-radius:50%;box-shadow:inset 0 0 0 2px #120f1a,inset 0 0 0 3px color-mix(in srgb,var(--r) 45%,#120f1a)}
+.seal .icon{width:1.2rem;height:1.2rem;margin-top:-.15rem}.seal b{position:absolute;left:50%;bottom:-.35rem;transform:translateX(-50%);padding:0 .28rem;font:700 max(12px,.76rem)/1.1 var(--text);color:var(--ink);background:var(--r)}
+.item-traits{padding:.55rem 0 .3rem;border-block:1px solid color-mix(in srgb,var(--r) 55%,var(--night))}.item-traits h4{font-size:1rem;color:var(--moon);margin-bottom:.25rem}.item-traits li{display:flex;gap:.75rem;padding:.35rem 0 .45rem;line-height:1.28}
+.item-traits li div{min-width:0}.item-traits li div b{display:block;color:var(--r);font:500 1.06rem/1.15 var(--display)}.item-traits li span{display:block;color:var(--moon);font-size:max(12px,.96rem)}.item-traits small{display:block;color:var(--faint);font-size:max(12px,.82rem)}
+.item-legend+.item-traits{border-top:0;padding-top:0}.item-tip .seal{width:1.9rem;height:1.9rem}.item-tip .seal .icon{width:.95rem;height:.95rem}.tight .item-traits li{padding:.1rem 0}.tight .item-traits h4{break-after:avoid}
+.trait-chips{display:flex;flex-wrap:wrap;gap:0 .9rem}.trait-chip{display:flex;align-items:center;gap:.45rem;min-height:44px;color:var(--moon);font-weight:700;line-height:1.1;text-align:left}.trait-chip[aria-expanded=true]>span{color:var(--r)}.trait-say{line-height:1.3;padding-bottom:.2rem}.trait-say b{color:var(--r)}.item-traits li b em{font:400 max(12px,.86rem) var(--text);font-style:normal;color:var(--mist);margin-left:.5rem}.trait-chips .seal{width:30px;height:30px}.trait-chips .seal .icon{width:15px;height:15px}
+.cmp-heads{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;padding-top:.6rem;border-top:1px solid var(--edge)}.cmp-heads>div{display:flex;align-items:center;gap:.5rem;min-width:0}.cmp-heads>div>span:last-child{min-width:0}.cmp-heads .cell{width:3rem;height:3rem;min-width:0;min-height:0;flex:none}.cmp-heads small{display:block;color:var(--mist);font-size:max(12px,.82rem)}.cmp-heads b{display:block;font:700 .98rem/1.12 var(--text);color:var(--r,var(--mist));overflow-wrap:anywhere}
+.quick-note{color:var(--gold);line-height:1.25;font-size:max(12px,.92rem)}
+.versus{border-block:1px solid var(--edge)}.versus>p{padding:.35rem 0 0;color:var(--mist);line-height:1.2}.versus>p b{color:var(--r)}.versus .verdict{border:0}
+
+/* ==== Gepäck: Figur, Fächer, Einzelblatt ==== */
+.hv.inv .window-body{display:grid;grid-template-columns:clamp(15rem,27%,22rem) minmax(0,1fr) clamp(16rem,29%,24rem);gap:0}
+:where(.hv) .inv-doll,:where(.hv) .inv-bag,:where(.hv) .inv-detail{min-height:0;min-width:0;display:flex;flex-direction:column}
+:where(.hv) .inv-bag{padding:0 1.1rem;border-inline:1px solid var(--edge)}:where(.hv) .inv-doll{padding-right:1.1rem}:where(.hv) .inv-detail{padding-left:1.1rem;position:relative}
+:where(.hv) .bag-count{color:var(--mist);font:400 1rem var(--text);white-space:nowrap}:where(.hv) .purse-host{display:flex}
+/* Figur auf ihrem Sockel aus Licht */
+:where(.hv) .doll{display:flex;flex-direction:column;height:100%;min-height:0;gap:.6rem}
+:where(.hv) .doll-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .7rem;padding-bottom:.45rem;border-bottom:1px solid var(--edge)}:where(.hv) .doll-name b{font:500 1.35rem/1.1 var(--display)}:where(.hv) .doll-name span{color:var(--mist)}:where(.hv) .doll-name :is(i,em){font-style:normal}:where(.hv) .doll-name em{color:var(--faint);font-size:max(12px,.85rem)}
+:where(.hv) .doll-slots{flex:1;min-height:0;display:grid;grid-template:repeat(5,minmax(0,1fr)) auto/auto minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:'helm f f amulet' 'chest f f weapon' 'gloves f f offhand' 'legs f f ring1' 'boots f f ring2' 'dmg dmg tgh tgh';align-items:center;gap:.4rem}
+:where(.hv) .doll .cell{width:auto;height:min(100%,4.9rem);aspect-ratio:1;z-index:1}:where(.hv) .doll .vacant{background:#0b0a10d0}
+:where(.hv) .doll-figure{grid-area:f;align-self:stretch;position:relative;background:radial-gradient(ellipse 60% 48% at 50% 50%,color-mix(in srgb,var(--c) 26%,transparent),transparent)}:where(.hv) .doll-figure .figure{position:absolute;inset:0 -1.6rem;width:auto;height:auto}
+.doll-stat{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 .55rem;padding:.45rem .1rem 0;border-top:1px solid var(--edge);align-self:end}.doll-stat>.icon{grid-row:1/3;width:1.7rem;height:1.7rem;color:var(--c)}.doll-stat small{grid-column:2/4;color:var(--mist);line-height:1.1;font-size:max(12px,.86rem)}.doll-stat b{font:500 1.5rem/1 var(--display)}
+.at-damage{grid-area:dmg}.at-toughness{grid-area:tgh}
+.moved{font:700 max(12px,.95rem)/1 var(--text);font-style:normal;animation:soft-in .25s ease-out}.moved.good{color:var(--good)}.moved.bad{color:var(--blood)}
+.doll .cell.accepts{border-color:var(--good);border-style:solid}.doll .cell.over{background:color-mix(in srgb,var(--good) 34%,var(--void))}.inv-bag.accepts.over{outline:1.5px solid var(--good);outline-offset:-2px}
+
+/* Werkzeuge */
+:where(.hv) .bag-tools{display:flex;align-items:stretch;justify-content:space-between;gap:.3rem;min-height:3.1rem}:where(.hv) .bag-more{display:flex;margin-left:auto}
+:where(.hv) .bag-tools .groups{gap:0;min-width:0}.bag-tools .groups .bag-tool{font:500 max(12px,.84rem)/1 var(--text)}
+.bag-tool{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;min-width:3.6rem;min-height:3rem;padding:.2rem .4rem!important;color:var(--mist);font:500 max(12px,.84rem)/1 var(--text);border-bottom:2px solid transparent}
+.bag-tool .icon{width:1.35rem;height:1.35rem}.bag-tool .badge{position:absolute;right:.5rem;top:0}
+.bag-tool:is([aria-checked=true],[aria-pressed=true],[aria-expanded=true],.on){color:var(--moon)}.bag-tool:is([aria-checked=true],[aria-pressed=true],[aria-expanded=true],.on) .icon{color:var(--ember)}.bag-tool:is([aria-checked=true],[aria-pressed=true]){border-bottom-color:var(--ember)}.bag-tool:disabled{opacity:.4}
+:where(.hv) .bag-filter{display:none;flex-direction:column;gap:.5rem;padding:.5rem 0 .7rem;border-bottom:1px solid var(--edge)}:where(.hv) .bag-filter.open{display:flex}
+:where(.hv) .bag-chips{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}:where(.hv) .bag-chips>span{color:var(--mist);margin-right:.2rem}
+:where(.hv) .gems{display:flex;gap:.2rem;min-width:0}:where(.hv) .gem-btn{flex:0 1 48px;min-width:0;height:2.6rem;display:grid!important;place-items:center}:where(.hv) .gem-btn .rgem{width:34px;height:26px}:where(.hv) .rgem .rk-mark{position:static}
+:where(.hv) .gem-btn[aria-pressed=true] .rgem{background:color-mix(in srgb,var(--r) 34%,var(--night));box-shadow:0 0 0 2px var(--night),0 0 0 3.5px var(--moon)}
+:where(.hv) .chip{display:inline-flex!important;align-items:center;justify-content:center;gap:.4rem;padding:.25rem .7rem!important;min-height:2.3rem;min-width:2.6rem;border:1px solid var(--edge)!important;color:var(--mist);white-space:nowrap}
+:where(.hv) .chip[aria-pressed=true]{background:var(--ember);color:var(--ink);border-color:var(--ember)!important}:where(.hv) .chip .icon{width:1.1rem;height:1.1rem}
+:where(.hv) .chip.sort{margin-left:auto}:where(.hv) .slot-chip{align-self:center;border-color:var(--ember)!important;color:var(--moon);font:700 1rem/1 var(--text)}:where(.hv) .slot-chip .icon{width:.75rem;height:.75rem;color:var(--ember)}
+
+/* Fächer */
+:where(.hv) .bag-scroll{flex:1;min-height:0;padding:.35rem .35rem .9rem 0}
+.shelf{contain:layout style}.shelf+.shelf{margin-top:.55rem}
+.shelf-head{display:flex;align-items:center;gap:.5rem;min-height:2.3rem;font:500 1rem/1.1 var(--display);color:var(--mist)}.shelf-head>.icon{width:1.15rem;height:1.15rem}.shelf-head::after{content:'';flex:1;order:1;height:1px;background:var(--edge)}.shelf-head small{font:400 max(12px,.9rem) var(--text);color:var(--faint)}.shelf-head .btn{order:2;padding:.2rem .9rem;font-size:max(12px,.86rem)}
+.shelf.at-better .shelf-head{color:var(--good)}.shelf.at-better .shelf-head>.icon{color:var(--good)}.shelf.run-finds .shelf-head{color:var(--ember)}
+:where(.hv) .bag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.65rem .5rem;padding:7px 5px 2px 2px}
+:where(.hv) .bag-grid .cell{width:100%;min-width:0;height:auto;aspect-ratio:1/1.2}
+:where(.hv) .inv-bag.multi .cell.locked{opacity:.4}.inv-bag.multi button.cell.it.sel{border-color:var(--gold)}.inv-bag.multi .cell.sel::before{content:'';position:absolute;right:0;top:0;z-index:2;width:26px;height:26px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%)}.inv-bag.multi .cell.sel .c-better{color:var(--ink);background:none;top:1px;right:1px}
+:where(.hv) .bag-none{display:grid;justify-items:center;gap:.7rem;margin:12% auto 0;max-width:17rem;text-align:center;color:var(--mist)}:where(.hv) .bag-none>.icon{width:2.6rem;height:2.6rem;color:var(--edge-hi)}
+:where(.hv) .stakes{font-size:max(12px,.92rem)}
+
+/* Einzelblatt */
+:where(.hv) .detail-head{display:flex;gap:.4rem;align-items:flex-start;padding-bottom:.6rem}.detail-head .item-head{flex:1;min-width:0}.detail-head .cell.big{width:5.4rem;height:5.4rem}:where(.hv) .detail-tools{display:flex;flex-direction:column;margin:-.3rem -.4rem 0 0}:where(.hv) .detail-tools .on{color:var(--ember)}:where(.hv) .sheet-close{display:none!important}
+:where(.hv) .acts .btn{width:100%}
+:where(.hv) .yields{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}:where(.hv) .yield{display:flex!important;align-items:center;gap:.5rem;padding:.35rem .55rem!important;border:1px solid var(--edge)!important;text-align:left;min-height:2.9rem}:where(.hv) .yield>.icon{color:var(--mist);width:1.3rem;height:1.3rem}:where(.hv) .yield b{display:block;font:700 1rem/1.1 var(--text)}.yield .res{font-size:max(12px,.88rem);line-height:1.15}:where(.hv) .yield:disabled{opacity:.42}
+:where(.hv) .worth{display:none}:where(.hv) .run-note{display:flex;gap:.5rem;align-items:center;color:var(--ember);line-height:1.25}
+:where(.hv) .better-note{display:flex;align-items:center;gap:.6rem;line-height:1.25;border-block:1px solid var(--edge);padding:.45rem 0}:where(.hv) .better-note span{flex:1;min-width:0}:where(.hv) .better-note>.icon{color:var(--good)}:where(.hv) .better-note .btn{font-size:max(12px,.86rem);padding:.2rem .9rem}
+:where(.hv) .detail-empty .how{margin-top:auto;font-size:max(12px,.95rem);line-height:1.35}:where(.hv) .how .icon{display:inline-block;width:1.05rem;height:1.05rem;vertical-align:-.15rem;margin-right:.3rem}
+:where(.hv) .multi-sum{flex:1;display:flex;flex-direction:column;gap:.6rem}:where(.hv) .multi-sum>*{flex:none}:where(.hv) .multi-head{display:flex;flex-wrap:wrap;gap:0 .5rem;align-items:center;justify-content:space-between;min-height:2.6rem}:where(.hv) .multi-sum h3{font-size:1.25rem}:where(.hv) .quick{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .5rem;color:var(--mist)}:where(.hv) .rar-count{display:flex;flex-wrap:wrap;gap:.25rem 1rem}:where(.hv) .rar-count li{display:flex;align-items:center;gap:.45rem;color:var(--mist)}:where(.hv) .rar-count b{color:var(--moon)}
+:where(.hv) .multi-warn{display:flex;gap:.5rem;align-items:center;color:var(--gold);line-height:1.25}:where(.hv) .settling{pointer-events:none!important}
+.inv-detail .segmented button{flex:1 1 0;min-width:0;white-space:normal;line-height:1.15;font-size:.95rem;overflow-wrap:anywhere}
+@media(hover:hover){button.cell.it:hover{border-color:var(--moon)}:where(.hv) .yield:hover:not(:disabled),:where(.hv) .chip:hover{border-color:var(--moon)!important}.bag-tool:hover:not(:disabled){color:var(--moon)}}
+
+.worn-traits{border-top:1px solid var(--edge);padding-top:.6rem}.worn-traits h4{font-size:1rem;margin-bottom:.2rem}.worn-traits li{display:grid;grid-template-columns:auto 1fr auto;gap:0 .6rem;align-items:start;padding:.3rem 0;line-height:1.25}.worn-traits li>.icon{width:1.15rem;height:1.15rem;color:var(--ember);margin-top:.1rem}.worn-traits b{display:block}.worn-traits small{display:block;color:var(--mist);font-size:max(12px,.86rem)}.worn-traits em{font:700 1rem/1.25 var(--text);color:var(--moon)}
+/* Auf großen Schirmen ist Platz: Filter und Sortierung stehen immer da */
+@media (min-width:1360px) and (min-height:800px){#ui:not(.phone) .bag-filter{display:flex;flex-flow:row wrap;align-items:center;gap:.4rem .8rem}#ui:not(.phone) .filter-btn{display:none!important}#ui:not(.phone) .bag-filter .gem-btn{width:36px;flex:none}#ui:not(.phone) .bag-filter .gem-btn .rgem{width:28px;height:22px}#ui:not(.phone) .bag-filter .chip{min-height:2rem;min-width:2.1rem;padding:.2rem .5rem!important}#ui:not(.phone) .bag-filter .chip.sort{margin-left:0}}
+/* ---- Telefon */
+.phone :where(.hv) .chip{min-height:44px;min-width:44px}.phone :where(.hv) .gem-btn{height:44px;flex:none;width:44px}.phone :where(.hv) .gems{gap:0}.phone :where(.hv) .quick{flex-wrap:wrap;gap:0 .6rem}.phone :where(.hv) .bag-tools{min-height:50px}.phone .bag-tools .bag-tool{font-size:clamp(12px,.84rem,13px)}.phone .bag-tool{min-width:46px;min-height:48px;padding:.15rem .2rem!important;gap:3px}.phone .shelf-head{min-height:34px;font-size:max(12px,.95rem)}.phone .shelf-head:has(.btn){min-height:46px}.phone .shelf-head .btn{min-height:44px}
+.phone :where(.hv) .bag-count{font-size:max(12px,.9rem)}.phone :where(.hv) .bag-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px 8px;padding:7px 4px 2px 2px}.phone :where(.hv) .bag-scroll{padding:0 .1rem .6rem 0}
+.phone :where(.hv) .bag-tools .groups button{flex:0 0 auto;min-width:46px;padding:.15rem .2rem}.phone :where(.hv) .bag-tools .groups button span{display:block}
+.phone :where(.hv) .detail-head{padding-bottom:.4rem}.phone .detail-head .cell.big{width:68px;height:68px}.phone :where(.hv) .yield{min-height:44px;padding:.2rem .45rem!important}.phone .seal{width:34px;height:34px}.phone .seal .icon{width:17px;height:17px}
+/* hochkant: Figur oben, Fächer darunter, Werkzeuge am Daumen; das Einzelblatt schiebt sich von unten darüber */
+.phone.port .hv.inv .window-body{display:flex;flex-direction:column;position:relative;padding-top:.3rem}
+.phone.port :where(.hv) .inv-doll{padding:0;flex:none}.phone.port .unstaged .inv-doll{display:none}.phone.port :where(.hv) .inv-bag{flex:1;padding:0;border:0}
+.phone.port :where(.hv) .doll-name{display:none}.phone.port :where(.hv) .doll{height:auto}
+.phone.port :where(.hv) .doll-slots{height:196px;flex:none;grid-template:repeat(3,56px)/56px 56px minmax(0,1fr) 56px 56px;grid-template-areas:'helm chest f weapon amulet' 'gloves legs f offhand ring1' 'boots dmg f tgh ring2';gap:8px 6px;padding:4px 0 6px;border-bottom:1px solid var(--edge)}
+.phone.port :where(.hv) .doll .cell{width:56px;height:56px}
+.phone.port .doll-stat{display:grid;grid-template-columns:1fr;justify-items:center;align-content:center;align-self:stretch;padding:0;border:0;gap:1px}.phone.port .doll-stat>.icon{grid-row:auto;width:15px;height:15px}.phone.port .doll-stat small{grid-column:auto;font-size:12px}.phone.port .doll-stat b{font-size:17px}.phone.port .doll-stat{position:relative}.phone.port .moved{position:absolute;top:-7px;font-size:13px;background:var(--night);padding:0 3px}
+.phone.port :where(.hv) .bag-tools{order:3;border-top:1px solid var(--edge)}.phone.port :where(.hv) .bag-filter{order:2;border-top:1px solid var(--edge);border-bottom:0;padding:.6rem 0}.phone.port .bag-tool{border-bottom:0;border-top:2px solid transparent}.phone.port .bag-tool:is([aria-checked=true],[aria-pressed=true]){border-top-color:var(--ember)}
+.phone.port :where(.hv) .inv-detail{display:none;position:absolute;inset:auto calc(-1*max(.9rem,var(--sr))) 0 calc(-1*max(.9rem,var(--sl)));max-height:78%;padding:.7rem max(.9rem,var(--sr)) .6rem max(.9rem,var(--sl));background:var(--night);border-top:3px double var(--edge-hi);z-index:2}
+.phone.port :where(.hv) .inv-detail.open{display:flex}.phone.port :where(.hv) .sheet-close{display:grid!important}.phone.port :where(.hv) .sheet-close.lone{position:absolute;right:.4rem;top:.3rem}
+/* Beim Sammeln steht das Blatt im Fluss statt der Figur, sonst rollt das Gepäck darüber hinaus: Keine Zelle bleibt für immer verdeckt */
+.phone.port .hv.inv .window-body:has(.inv-bag.multi) .inv-doll,.phone.port .inv-bag.multi .stage-btn{display:none!important}.phone.port :where(.hv) .inv-bag.multi+.inv-detail{position:static;flex:none;max-height:52%;padding-top:.3rem;margin:0 calc(-1*max(.9rem,var(--sr))) 0 calc(-1*max(.9rem,var(--sl)))}
+/* Erst liegt das Blatt über dem Raster (Doppeltipp), dann rückt es in die Spalte: Werkzeuge weichen, auf kurzen Schirmen auch die Figur, die gewählte Reihe bleibt zu sehen */
+.phone.port .waiting .bag-scroll{padding-bottom:18rem}
+.phone.port .docked .inv-detail{position:static;flex:none;margin:0 calc(-1*max(.9rem,var(--sr))) 0 calc(-1*max(.9rem,var(--sl)))}.phone.port .docked :is(.bag-tools,.bag-filter){display:none}
+@media (max-height:760px){.phone.port .raised:not(.on-doll) .inv-doll{display:none}}@media (max-height:600px){.phone.port .raised .inv-doll{display:none}}
+.phone.port .raised:not(.docked) .bag-scroll{padding-bottom:72vh}
+.phone.port :where(.hv) .detail-empty>.better-note,.phone.port :where(.hv) .detail-empty>.how{display:none}
+/* Zuerst nur Urteil, Prägungen und Tasten; der Griff zieht die Werte auf */
+.phone.port :where(.hv) .inv-detail:not(.full) .detail-scroll{display:none}.phone.port :where(.hv) .inv-detail.full{height:90%;max-height:90%}
+.sheet-bar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:-.7rem -.3rem 0;height:44px}.sheet-bar .icon-btn{width:44px;height:44px;color:var(--mist)}.sheet-bar .icon-btn .icon{width:1rem;height:1rem;transform:rotate(90deg)}.sheet-bar .prev .icon{transform:rotate(-90deg)}.sheet-bar .icon-btn:disabled{opacity:.25}
+.sheet-grip{display:grid!important;justify-items:center;align-content:center;gap:.25rem;height:44px;width:100%;touch-action:none;color:var(--mist);font-size:max(12px,.82rem);line-height:1}.sheet-grip i{width:2.6rem;height:3px;border-block:1px solid var(--edge-hi)}
+.phone.port :where(.hv) .detail-tools{flex-direction:row;margin-top:0}.phone.port .inv-detail:not(.full) .item-name p.dim{display:none}
+.phone.port .detail-quick{display:flex;flex-direction:column;gap:.5rem;padding-bottom:.5rem}.phone.port :where(.hv) .inv-detail .detail-foot:has(.yields){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.phone.port :where(.hv) .inv-detail.full .detail-foot:has(.yields),.phone.port :where(.hv) .multi-sum+.detail-foot:has(.yields){display:flex;align-items:stretch}
+/* Zerlegen und Verkaufen: Zeichen über dem Wort, nie nur ein Bild; den Ertrag nennen das große Blatt und die Rückfrage */
+:is(.phone.port .inv-detail:not(.full),.phone.land .inv-detail) .acts+.yields{grid-template-columns:auto auto;gap:.35rem}:is(.phone.port .inv-detail:not(.full),.phone.land .inv-detail) .acts+.yields .yield{flex-direction:column;justify-content:center;gap:.15rem;min-width:62px;height:50px;padding:0 .3rem!important}:is(.phone.port .inv-detail:not(.full),.phone.land .inv-detail) .acts+.yields .yield .icon{width:1.25rem;height:1.25rem}:is(.phone.port .inv-detail:not(.full),.phone.land .inv-detail) .acts+.yields .yield b{font-size:12.5px;line-height:1}:is(.phone.port .inv-detail:not(.full),.phone.land .inv-detail) .acts+.yields .res-row{display:none}.phone.port .inv-detail:not(.full) .acts .btn{min-height:50px}
+/* quer: links die Figur oder das gewählte Stück, rechts das Gepäck */
+.phone.land .hv.inv .window-body{grid-template-columns:minmax(0,43fr) minmax(0,57fr);padding-top:.25rem}.phone.land .inv-doll,.phone.land .inv-detail{grid-area:1/1}.phone.land .inv-bag{grid-area:1/2}
+.phone.land :where(.hv) .inv-doll,.phone.land :where(.hv) .inv-detail{padding:0 .8rem 0 0}.phone.land :where(.hv) .inv-bag{padding:0 0 0 .8rem;border-right:0}
+.phone.land :where(.hv) .inv-detail:not(.open){display:none}.phone.land :where(.hv) .inv-doll:has(~.inv-detail.open){display:none}.phone.land :where(.hv) .sheet-close{display:grid!important}.phone.land :where(.hv) .sheet-close.lone{position:absolute;right:.4rem;top:0}
+.phone.land :where(.hv) .doll-name{display:none}.phone.land :where(.hv) .doll-slots{gap:3px 6px;grid-template-rows:repeat(5,minmax(44px,1fr));grid-template-areas:'helm f f amulet' 'chest f f weapon' 'gloves f f offhand' 'legs f f ring1' 'boots f f ring2'}/* Zahlen zu Füßen der Figur statt in eigener Zeile: Quer zählt jede Höhe */.phone.land :where(.hv) .doll .cell{min-width:0;min-height:44px}.phone.land .doll-figure .figure{bottom:30px}.phone.land .doll-stat{grid-area:f;z-index:1;align-self:end;justify-self:start;display:grid;grid-template-columns:auto auto;gap:0 .3rem;padding:0;border:0}.phone.land .at-toughness{justify-self:end}.phone.land .doll-stat>.icon{display:none}.phone.land .doll-stat small{grid-column:1/3}.phone.land .doll-stat b{font-size:1.05rem}.phone.land .doll-stat small{line-height:1}
+.phone.land .detail-head .cell.big{width:56px;height:56px}.phone.land :where(.hv) .detail-tools{flex-direction:row}
+.phone.land :where(.hv) .inv-detail .detail-foot:has(.acts+.yields){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.phone.land :where(.hv) .worth{display:grid;gap:.2rem;color:var(--mist);font-size:max(12px,.88rem);border-top:1px solid var(--edge);padding-top:.4rem}.phone.land :where(.hv) .worth p{display:flex;justify-content:space-between;gap:.5rem}
+/* Der Reiter nennt das Fenster schon beim Namen: Quer bleibt der Kopf für die Reiter frei */
+.phone.land .hv.tabbed .window-title h2{display:none}.phone.land .hv.tabbed .window-head{gap:.3rem}
+@media (max-width:760px){.phone.land .hv.tabbed :is(.window-title,.tab)>.icon{display:none}}
+#ui.touch:not(.phone) .bag-filter :is(.chip,.gem-btn){min-height:44px!important;min-width:44px}
+.idle-note{font-size:max(12px,.86em)!important}
+/* „Alles anlegen“: vorher zeigen, danach zurücknehmen können */
+.ask.roomy{width:min(100%,40rem)}.phone .ask.roomy{width:min(100% - .6rem,40rem)}.ask>.plan{flex:0 1 auto}.ask.roomy .row{margin-top:.8rem;flex-wrap:nowrap}.plan{min-height:0;text-align:left;display:flex;flex-direction:column;gap:.7rem}.ask .plan p{text-wrap:initial}
+.plan-sums{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;border-block:1px solid var(--edge);padding:.5rem 0}.plan-sum{display:grid;grid-template-columns:auto 1fr;gap:0 .5rem;align-items:center}.plan-sum .icon{grid-row:1/4;width:1.4rem;height:1.4rem;color:var(--steel)}.plan-sum small{color:var(--mist);font-size:max(12px,.86rem)}.plan-sum b{font:500 1.15rem/1.15 var(--display)}.plan-sum em,.plan-list em{font-style:normal;font-weight:700}
+.plan>*{flex:none}.plan-rows li+li{border-top:1px solid color-mix(in srgb,var(--edge) 60%,transparent)}.plan-row{display:grid;grid-template-columns:46px 14px 46px minmax(0,1fr) auto 26px;gap:.5rem;align-items:center;width:100%;min-height:62px;padding:.35rem .2rem;text-align:left}.plan-row .cell{width:46px;height:46px;pointer-events:none}.plan-row>.icon{width:12px;height:12px;transform:rotate(90deg);color:var(--mist)}
+.plan-name{line-height:1.15}.plan-name b{display:block;color:var(--r);font-size:1rem}.plan-name small{display:block;color:var(--mist);font-size:max(12px,.84rem);margin-top:.15rem}.plan-gain{display:grid;gap:.15rem;justify-items:end}.plan-gain b{display:flex;align-items:center;gap:.25rem;font-size:max(12px,.92rem)}.plan-gain .icon{width:.8rem;height:.8rem;opacity:.7}
+.plan-check{width:24px;height:24px;border:1px solid var(--edge-hi);display:grid;place-items:center}.plan-check .icon{width:14px;height:14px;color:var(--ink)}[aria-checked=true]>.plan-check{background:var(--ember);border-color:var(--ember)}[aria-checked=false]>.plan-check .icon{visibility:hidden}.plan-rows .out>button>:not(.plan-check){opacity:.42}
+.plan-list h4{font-size:1rem;margin-bottom:.15rem}.plan-list.loses h4{color:var(--blood)}.plan-list.wins h4{color:var(--good)}.plan-list li{padding:.2rem 0;line-height:1.25}.plan-list b{display:flex;justify-content:space-between;gap:.6rem}.plan-list li>span{color:var(--mist);font-size:max(12px,.9rem)}
+.undo-bar{display:flex;align-items:center;gap:.6rem;min-height:48px;padding:.1rem .3rem;border-bottom:1px solid var(--good);color:var(--moon)}.undo-bar>.icon{width:1.1rem;height:1.1rem;color:var(--good)}.undo-bar>span{flex:1}.phone .undo-bar .btn{min-height:44px}
+.phone.land .ask.roomy{width:min(100% - 1rem,54rem);padding-block:.2rem}.phone.land .ask.roomy h3{font-size:1.3rem;margin-bottom:.3rem!important}.phone.land .ask.roomy .row{margin-top:.4rem}.phone.land .plan{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:repeat(3,auto) 1fr;gap:.5rem 1.4rem;align-items:start}.phone.land .plan>*{grid-column:2}.phone.land .plan>.plan-rows{grid-area:1/1/5/2}.phone.land .plan-sums{border-top:0;padding-top:0}
+/* Große Schrift quer: Reiter ohne Zeichen, sonst liegen sie unter den Vorräten */
+.phone.land .hv.tabbed .window-head{container-type:inline-size}@container (max-width:42rem){.phone.land .hv.tabbed .tab{padding-inline:.35rem}.phone.land .hv.tabbed .tab>.icon,.phone.land .hv.tabbed .window-title>:not(.icon){display:none}}
+/* Tablet hochkant und schmale Fenster: Figur und Blatt nebeneinander, das Gepäck darunter in voller Breite */
+@media (max-width:1040px) and (min-height:760px){#ui:not(.phone) .hv.tabbed :is(.window-title h2,.window-title>.icon,.tab>.icon){display:none}#ui:not(.phone) .hv.tabbed .tab{padding-inline:.35rem;font-size:.95rem}
+#ui:not(.phone) .hv.tabbed .bl-purse>:nth-child(n+3){display:none}#ui:not(.phone) .hv.inv{height:min(100%,76rem)}#ui:not(.phone) .hv.inv .window-body{grid-template:minmax(0,44fr) minmax(0,56fr)/minmax(0,1fr) minmax(0,1fr)}#ui:not(.phone) .hv.inv .inv-doll{grid-area:1/1}#ui:not(.phone) .hv.inv .inv-detail{grid-area:1/2;border-left:1px solid var(--edge)}#ui:not(.phone) .hv.inv .inv-bag{grid-area:2/1/3/3;border:0;border-top:1px solid var(--edge);padding:.4rem 0 0}}

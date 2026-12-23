@@ -225,7 +225,7 @@ describe('Prüfungen', () => {
 // ------------------------------------------------------------ Stille Entscheidungen
 describe('Preise und Wetten', () => {
   it('verfluchter Schrein: genannter Nachteil, Segen mit Zusatzrang, je Spieler einmal', () => {
-    const s = scene('cursed_shrine'); choose(s, s.p, 'bane0'); expect(s.p.mem.runFx.length).toBe(1); expect(takeBoon(s, s.p)).toBe(2); s.log.length = 0; expect(use(s, s.p)).toBeNull(); expect(s.i.state).toBe(0); choose(s, s.q, 'gold'); expect(res(s, s.q, 'gold')).toBe(890); expect(s.q.mem.runFx ?? []).toEqual([]); expect(takeBoon(s, s.q)).toBe(1); expect(s.i.state).toBe(2); const t = scene('cursed_shrine'); choose(t, t.p, 'bane1'); expect(t.p.mem.runFx[0].id).not.toBe(s.p.mem.runFx[0].id);
+    const s = scene('cursed_shrine'); choose(s, s.p, 'bane0'); expect(s.p.mem.runFx.length).toBe(1); expect(takeBoon(s, s.p)).toBe(2); s.log.length = 0; expect(use(s, s.p)).toBeNull(); expect(s.i.state).toBe(0); choose(s, s.q, 'gold'); expect(res(s, s.q, 'gold')).toBe(920); expect(s.q.mem.runFx ?? []).toEqual([]); expect(takeBoon(s, s.q)).toBe(1); expect(s.i.state).toBe(2); const t = scene('cursed_shrine'); choose(t, t.p, 'bane1'); expect(t.p.mem.runFx[0].id).not.toBe(s.p.mem.runFx[0].id);
   });
   it('Seelenwaage: vier Tauschgeschäfte, eines je Spieler', () => {
     let s = scene('soul_scales'); choose(s, s.p, 'potion'); expect(s.p.potions).toBe(2); expect(takeBoon(s, s.p)).toBe(1); choose(s, s.q, 'life'); expect(res(s, s.q, 'essence')).toBe(32); expect(fxOf(s.q, 'w_frail')).toBeCloseTo(0.1); expect(s.i.state).toBe(2);

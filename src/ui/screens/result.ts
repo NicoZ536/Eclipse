@@ -4,6 +4,7 @@ import type { GameSession, LobbyState } from '../../contracts/app';
 import type { ItemInstance, RunSummary } from '../../contracts/meta';
 import { GOALS } from '../../data/goals';
 import { Classes, Regions } from '../../sim/registry';
+import { pace } from '../../data/pace';
 import { MAX_LEVEL, costText, nextSteps, xpForLevel } from '../../meta/actions';
 import type { Ui, View } from '../core/ctx';
 import { append, h, setText, type Child } from '../core/dom';
@@ -72,7 +73,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const fact = (label: string, to: number, show?: (v: number) => string) => { const c = counted(to, show); return later(h('div', c.b, h('small', label)), c.count); };
 
   // Nachgereichte Abrechnungen können zu einem anderen Wanderer gehören: Dann stehen Level und Erfahrung des aktiven hier falsch.
-  const ending = endingOf(r), c = app.moreReceipts ? null : app.character, next = c ? nextSteps(app.profile, c) : [], resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
+  const ending = endingOf(r), c = app.moreReceipts ? null : app.character, next = c && pace().chapters ? nextSteps(app.profile, c) : [], resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
   const supply = (k: ResourceId) => { const v = counted(r.kept[k] ?? 0); return later(h('li', { class: 'res-' + k }, icon(k), v.b, h('span', RESOURCE_NAME[k], r.lost[k] ? h('small.bad', `${num(r.lost[k]!)} verloren`) : null)), v.count); };
   const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': `${it.name}, ${RARITY_NAME[it.rarity]}` }, icon(itemIcon(it)), rarityMark(it.rarity)); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
   /** Wer dabei war: aus der Abrechnung mit Taten, dort steht auch der eigene Schaden. */ const deeds = deedsOf(r.party);
