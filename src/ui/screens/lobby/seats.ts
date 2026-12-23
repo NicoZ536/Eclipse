@@ -97,6 +97,9 @@ export function leaveRoomText(l: Room): string | null {
   const next = here(l); return served(l) ? (next.length ? `${next.length > 1 ? 'Ein anderer' : next[0]!.name} übernimmt die Raumleitung. ${back}` : back) : `Du hast den Raum geöffnet. Wenn du gehst, schließt er sich auch für ${n > 1 ? 'die anderen' : names(mates(l).map((p) => p.name))}.`;
 }
 
+/** Von der Leitung gewiesen: Dieser Raum lässt einen nicht mehr ein, ein neuer Versuch wäre vergeblich. */
+export const isBarred = (l: Pick<LobbyState, 'status' | 'refusal'>) => l.status === 'failed' && l.refusal === 'barred';
+
 // ---------------------------------------------------------------- Noch einmal
 export interface Trace { role: 'host' | 'client'; code: string; /** Raum auf dem Spielserver */ served: boolean }
 /** Merkt sich den Raum, solange er eine Rolle nennt; ohne Rolle bleibt der letzte stehen. */

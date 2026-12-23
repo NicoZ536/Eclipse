@@ -9,6 +9,7 @@ import { heading } from '../panels/settings/fields';
 import type { Page } from '../panels/settings/folio';
 import { ago, heroLine, NO_SERVER, shownSync, SYNC_SIGN, syncText, versionNote } from './logic';
 import { desk } from './desk';
+import { stayGuest } from './access';
 import { keepFocus, toTop } from './focus';
 import { saveFile } from './code';
 import { deleteSheet, newCodeSheet, passwordSheet } from './secure';
@@ -27,7 +28,7 @@ function away(ui: Ui): HTMLElement {
   const s = ui.app.account.state, box = (title: string, text: string, act?: Child) => h('section.acc-away', icon('character'), h('h3', title), h('p', text), act);
   const go = () => btn(ui, 'Anmelden', () => void desk(ui).signIn(), { tone: 'primary', fk: 'acc-signin' });
   if (s.status === 'checking') return box('Konto', 'Konto wird geprüft …'); if (s.status === 'unavailable') return box('Konto', `${NO_SERVER} Dein Stand bleibt auf diesem Gerät.`);
-  if (s.status === 'expired') return box('Deine Anmeldung ist abgelaufen', 'Dein Spielstand liegt auf diesem Gerät. Melde dich an, damit er wieder in deinem Konto gesichert wird.', go());
+  if (s.status === 'expired') return box('Deine Anmeldung ist abgelaufen', 'Dein Spielstand liegt auf diesem Gerät. Melde dich an, damit er wieder in deinem Konto gesichert wird.', h('div.acc-ways', go(), ui.app.account.playAsGuest ? btn(ui, 'Ohne Konto weiterspielen', () => void stayGuest(ui), { tone: 'ghost', fk: 'acc-guest' }) : null));
   return box('Du spielst ohne Konto', 'Dein Spielstand liegt nur auf diesem Gerät. Mit einem Konto ist er auf dem Server gesichert und du kannst mit anderen spielen. Name und Passwort reichen.', ui.app.session ? h('p.dim', 'Geh zuerst zum Titel zurück, dort kannst du dich anmelden.') : go());
 }
 

@@ -7,7 +7,7 @@ import { btn, iconBtn } from '../core/widgets';
 import { engraved, icon } from '../icons/icon';
 import { heroView } from './lobby/heroes';
 import { drainBand, roomView } from './lobby/room';
-import { canGo, canKick, canSwap, leaderKey, leaderNote, leaveRoomText, onRoomServer, plainError, retryWay, traceOf, type Trace } from './lobby/seats';
+import { canGo, canKick, canSwap, isBarred, leaderKey, leaderNote, leaveRoomText, onRoomServer, plainError, retryWay, traceOf, type Trace } from './lobby/seats';
 import { titleArt } from './title';
 
 export const NET_TEXT: Record<NetStatus, string> = {
@@ -47,6 +47,9 @@ export function lobbyScreen(ui: Ui): View {
       h('section.lobby-card', engraved('campfire'), h('h2', 'Eigener Raum'), h('p.dim', 'Du leitest den Raum und lädst bis zu drei Mitspieler in deine Zuflucht ein.'), btn(ui, 'Raum öffnen', () => app.hostCoop(), { tone: app.invite ? undefined : 'primary' })),
       h('section.lobby-card.join', { class: app.invite ? 'invited' : '' }, engraved('duo'), h('h2', app.invite ? 'Du bist eingeladen' : 'Raum beitreten'), h('p.dim', app.invite ? 'Der Code aus deiner Einladung steht schon bereit.' : 'Gib den Code ein oder füge den Link ein.'), h('div.lobby-code-row', code, btn(ui, 'Beitreten', join, { tone: 'primary' })))),
     h('p.lobby-foot', 'Jede Klasse gibt es im Raum nur einmal. Beute, Level und Geschichte behält jeder für sich. Ziel und Schwierigkeit wählt die Raumleitung.')];
+  /** Hier hilft kein neuer Versuch, nur ein anderer Raum. */
+  const barred = (l: LobbyState): Child => h('div.lobby-lost', engraved('eclipse'), h('h2', 'Dieser Raum ist für dich geschlossen'), h('p', { role: 'alert' }, plainError(l.error)), h('p.dim', 'Alle anderen Räume stehen dir offen.'),
+    h('div.actions', btn(ui, 'Eigenen Raum öffnen', () => app.hostCoop(), { tone: 'primary', fk: 'own' }), btn(ui, 'Anderen Code eingeben', () => { leave(); code.value = ''; }, { tone: 'ghost', fk: 'other' })));
   const failed = (l: LobbyState): Child => {
     const way = retryWay(trace), again = () => { if (way === 'host') app.hostCoop(); else if (way) app.joinCoop(way.join); };
     return h('div.lobby-lost', engraved('eclipse'), h('h2', 'Kein Zugang zum Raum'), h('p', { role: 'alert' }, plainError(l.error)), h('div.actions', way ? btn(ui, 'Erneut versuchen', again, { icon: 'refresh', tone: 'primary', fk: 'again' }) : null, btn(ui, 'Zurück', leave, { tone: way ? 'ghost' : undefined })));
@@ -85,9 +88,9 @@ export function lobbyScreen(ui: Ui): View {
     const turn = leaderNote(leader, l); leader = leaderKey(l) ?? (on ? leader : null); if (turn) ui.toast(turn);
     const typing = document.activeElement === code, held = body.contains(document.activeElement), was = sight, now = (sight = sightOf(l));
     const out = iconBtn(ui, 'back', on && !picking ? 'Raum verlassen' : 'Zurück', back); out.dataset.fk = 'back';
-    redraw(body, [h('header.screen-head', out, h('h1', 'Gemeinsam'), on ? h('div.lobby-net', { class: netTone(l.status), role: 'status' }, icon('signal'), h('span', NET_TEXT[l.status]), ping) : null), drainBand(l),
+    redraw(body, [h('header.screen-head', out, h('h1', 'Gemeinsam'), on ? h('div.lobby-net', { class: netTone(l.status), role: 'status' }, icon('signal'), h('span', isBarred(l) ? 'Kein Zutritt' : NET_TEXT[l.status]), ping) : null), drainBand(l),
       now === 'room' ? h('div.lobby-body', roomView(ui, l, { hero: app.session || !canSwap(l) ? null : choose, go, going: !!going, menu, openMenu, kick }))
-        : h('div.lobby-body.scroll', { 'data-keep': now }, now === 'failed' ? failed(l) : now === 'heroes' ? heroes(l) : [entrance(), l.error ? h('p.bad.center', { role: 'alert' }, plainError(l.error)) : null])]);
+        : h('div.lobby-body.scroll', { 'data-keep': now }, now === 'failed' ? (isBarred(l) ? barred(l) : failed(l)) : now === 'heroes' ? heroes(l) : [entrance(), l.error ? h('p.bad.center', { role: 'alert' }, plainError(l.error)) : null])]);
     if (typing) code.focus({ preventScroll: true }); focusAfter(was, now, held);
   };
   /** Fiel das fokussierte Element weg, stehen Tastatur und Gamepad wieder an einer harmlosen Stelle, nie auf dem Aufbruch: Den wählt man selbst. */

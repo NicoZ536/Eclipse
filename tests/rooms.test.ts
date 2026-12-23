@@ -54,7 +54,7 @@ describe('Raum: Leitung, Zuflucht, Aufbruch', () => {
     a!.send({ t: 'abandon' }); await settle(); await s.run(3.6); expect(b.all('start').length).toBe(1); expect(b.all('booked')).toEqual([]); expect(runs(b)).toBe(0); expect(heroes(s).length).toBe(2);
   });
   it('gibt die Leitung an den weiter, der am längsten da ist', async () => {
-    const s = serve(), [a, b, c] = await party(s, 'guardian', 'shade', 'arcanist'); a!.send({ t: 'leave' }); await settle(); expect(b!.room!.leader).toBe(1); expect(c!.room!.seats.length).toBe(2); expect(b!.all('notice').some((n) => n.text.includes('leitet jetzt den Raum'))).toBe(true);
+    const s = serve(), [a, b, c] = await party(s, 'guardian', 'shade', 'arcanist'); a!.send({ t: 'leave' }); await settle(); expect(b!.room!.leader).toBe(1); expect(c!.room!.seats.length).toBe(2); for (const p of [b!, c!]) expect(p.all('notice').filter((n) => n.text.includes('leitet jetzt')), 'den Wechsel meldet das Gerät, sonst stünde er zweimal da').toEqual([]);
     b!.send({ t: 'start', region: 'woods', difficulty: 'wanderer' }); await settle(); await s.run(0.1); expect(c!.room!.phase).toBe('run'); expect(a!.last('left')!.reason).toBe('left');
   });
   it('weist auf Wunsch der Leitung jemanden hinaus, nicht aber im Lauf', async () => {

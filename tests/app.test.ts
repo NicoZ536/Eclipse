@@ -98,6 +98,11 @@ describe('Im Raum', () => {
     const g = await group('guardian', 'shade'), [, b] = g.l, own = b.character.id; b.createCharacter('Tank', 'guardian'); expect(b.character.id).toBe(own); const tank = b.profile.characters.at(-1).id; expect(b.coopHero(tank).ok).toBe(false); b.selectCharacter(tank); expect(b.character.id).toBe(own); b.createCharacter('Mag', 'arcanist'); await g.sim(1.6); expect(g.l[0].lobby.players[1].classId).toBe('arcanist');
     await depart(g); expect(b.coopHero(own).ok).toBe(false); expect(g.l[0].kickPlayer(1).ok).toBe(false);
   });
+  it('nennt Gewiesenen den Grund, statt sie es immer wieder versuchen zu lassen; andere Fehler sehen anders aus', async () => {
+    const g = await group('guardian', 'shade'), [a, b] = g.l, { code } = a.lobby; expect(a.kickPlayer(1).ok).toBe(true); await settle(); expect(b.lobby.status).toBe('offline'); b.joinCoop(code); await settle(); await settle();
+    expect(b.lobby).toMatchObject({ status: 'failed', refusal: 'barred', error: expect.stringContaining('Raumleitung') }); b.joinCoop('ZZZZZZ'); await settle(); await settle(); expect(b.lobby).toMatchObject({ status: 'failed', refusal: 'no_room' });
+    b.hostCoop(); await settle(); await settle(); expect(b.lobby).toMatchObject({ role: 'host', error: null }); expect(b.lobby.refusal ?? null).toBeNull();
+  });
   it('fragt bei belegter Klasse nach einem anderen Wanderer und kommt damit hinein', async () => {
     const g = await group('guardian'), c = guest(g.s, 'guardian'); c.joinCoop(g.l[0].lobby.code); await settle(); await settle(); expect(c.lobby.needClass).toEqual({ taken: ['guardian'] }); expect(c.lobby.status).not.toBe('failed'); c.createCharacter('Nyx', 'shade'); c.enterHub(); await settle(); await settle(); expect(c.lobby).toMatchObject({ needClass: null, status: 'connected' }); expect(c.screen).toBe('lobby'); expect(g.l[0].lobby.players.length).toBe(2);
   });

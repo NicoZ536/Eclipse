@@ -37,6 +37,7 @@ export class HostLink {
   acknowledge(tick: unknown) { if (typeof tick === 'number' && tick > this.seen && tick <= this.world.state.tick) this.seen = tick; }
   beforeTick() {
     const w = this.world, a = this.player; a.mem.absent = !this.entered || !this.connected; // solange zählen Siegel ihn nicht mit
+    if (!!a.away !== a.mem.absent) a.away = a.mem.absent; // dasselbe für die Geräte der anderen
     if (a.mem.absent) { this.last = { ...emptyInput(), aimX: a.x, aimZ: a.z }; w.inputs.set(a.id, this.last); if (w.state.run.phase === 'active' && w.state.tick % 30 === 0 && w.isAlive(a)) w.status(a, 'invulnerable', 0.8); return; }
     let i = this.queue.shift();
     // Nach einem Aussetzer bliebe der Puffer sonst für immer voll und jede Aktion käme später an.

@@ -101,8 +101,8 @@ export class Room {
     if (this.leader === seat.slot) this.handOver(); if (!this.online.length && !this.emptyAt) this.emptyAt = this.env.now();
     if (w && this.world === w && !w.links.length) this.abandonWorld(); this.changed();
   }
-  /** Der Anwesende, der am längsten da ist, im Lauf einer, der mitspielt; ohne Anwesende wartet die Leitung auf den ersten Rückkehrer. */
-  private handOver() { const l = this.online.sort((a, b) => a.joinedAt - b.joinedAt), next = (this.run && l.find((s) => s.link)) || l[0]; this.leader = next?.slot ?? -1; if (next) this.notice(`${next.hero.setup.name} leitet jetzt den Raum.`); }
+  /** Der Anwesende, der am längsten da ist, im Lauf einer, der mitspielt; ohne Anwesende wartet die Leitung auf den ersten Rückkehrer. Den Wechsel melden die Geräte selbst: Sie sprechen die neue Leitung mit „Du“ an. */
+  private handOver() { const l = this.online.sort((a, b) => a.joinedAt - b.joinedAt), next = (this.run && l.find((s) => s.link)) || l[0]; this.leader = next?.slot ?? -1; }
   /** Niemand steht mehr in der Welt, aber jemand wartet noch im Raum. */
   private abandonWorld() { this.world = null; this.run = null; this.build = 0; this.phase = 'lobby'; this.region = this.difficulty = null; if (this.seats.some((s) => s.ready)) void this.toHub(); }
   private close() { if (this.closed) return; this.closed = true; this.world = null; this.env.closed(this); }
