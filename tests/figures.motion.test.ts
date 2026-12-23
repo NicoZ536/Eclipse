@@ -10,6 +10,7 @@ import { C, sampleClip } from '../src/render/figures/anim/pose';
 import { quadVariants } from '../src/render/figures/anim/quad';
 import type { Side } from '../src/render/figures/anim/reactions';
 import { CONTACT, LOAD, THROUGH, strikeU, sustainU } from '../src/render/figures/anim/timing';
+import { PEOPLE, SIGNATURE } from '../src/render/figures/anim/people';
 import { speech, stirsFor } from '../src/render/figures/anim/stir';
 import { B } from '../src/render/figures/core/rig';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
@@ -203,6 +204,10 @@ describe('Bewegung', () => {
     a.action = { id: 't', phase: 'windup', t: 0, windup: w, active: 0.1, recover: 0.6, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 }; a.anim = { clip: 'heavy', t: 0, dur: L, seq: 2 }; let most = 0, was = 0;
     for (let t = dt; t < L - 0.05; t += dt) { a.anim.t = a.action.t = t; f.update(a, t > w && t < w + 0.2 ? dt * 0.06 : dt, null); if (t > w + 0.2) most = Math.max(most, f.animT - was); was = f.animT; }
     expect(most).toBeLessThan(dt * 2); expect(Math.abs(f.animT - a.anim.t)).toBeLessThan(0.05); f.dispose();
+  });
+  it('Begleiter und Bewohner: eigene Szenen je Person, je Fähigkeit ein anderes Ausholen', () => {
+    for (const [id, own] of Object.entries(PEOPLE)) { expect(own.calm!.length, id).toBeGreaterThan(1); const others = Object.entries(PEOPLE).filter(([k]) => k !== id).flatMap(([, o]) => o.calm!); for (const m of own.calm!) expect(others.includes(m), id).toBe(false); }
+    for (const [id, moves] of Object.entries(SIGNATURE)) { const st = stancePose(figureModel(id, null, 1).style), seen: [string, Float32Array][] = []; for (const [act, own] of Object.entries(moves)) { expect(Abilities.find(act), act).toBeTruthy(); const p = new Float32Array(C.N); sampleClip(bakeMove(own, st), LOAD, p); for (const [was, q] of seen) { let d = 0; for (const c of [C.R, C.L]) d = Math.max(d, Math.hypot(p[c]! - q[c]!, p[c + 1]! - q[c + 1]!, p[c + 2]! - q[c + 2]!)); expect(d, `${act} gegen ${was}`).toBeGreaterThan(0.2); } seen.push([act, p]); } }
   });
   it('Vierbeiner setzen die Füße in echter Folge', () => {
     const falls = (speed: number) => { const out: [number, number][] = [], was = [1, 1, 1, 1]; let air = 0, n = 0; play('thorn_beast', null, [{ t: 0, run: [0, speed] }], 3.2, 120, (f, t) => { if (t < 1.6) return; const p = f.feet.planted; n++; if (!(p[0] + p[1] + p[2] + p[3])) air++; for (let i = 0; i < 4; i++) { if (p[i] && !was[i]) out.push([i, t]); was[i] = p[i]; } }); return { order: out.map((o) => 'abcd'[o[0]]).join(''), out, air: air / n }; };
