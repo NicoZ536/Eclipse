@@ -7,7 +7,7 @@ import { LocalSession } from '../src/app/LocalSession';
 import { Rng } from '../src/core/rng';
 import { World } from '../src/sim/World';
 import { Nav, navOf } from '../src/sim/ai/nav';
-import { allBodies, bodiesNear, bodyAt, bodyDist } from '../src/sim/colliders';
+import { allBodies, bodiesNear, bodyAt, bodyDist, GIANT, lintelsOf } from '../src/sim/colliders';
 import { resolveCircle, solidAt } from '../src/sim/movement';
 import { setupFor, spec } from './helpers';
 
@@ -23,7 +23,7 @@ function plain(map: LevelMap, gates: Gate[], x: number, z: number, r: number) {
       const edge = (a: number, b: number, v: number) => (solidAt(map, cx + a + 0.5, cz + b + 0.5) ? v + 10 : v), l = edge(-1, 0, x - cx), ri = edge(1, 0, cx + 1 - x), t = edge(0, -1, z - cz), b = edge(0, 1, cz + 1 - z), m = Math.min(l, ri, t, b);
       if (m === l) x = cx - r; else if (m === ri) x = cx + 1 + r; else if (m === t) z = cz - r; else z = cz + 1 + r;
     }
-    for (const b of bodiesNear(map, x, z)) { const t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r, d = Math.hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
+    for (const b of [...bodiesNear(map, x, z), ...(r >= GIANT ? lintelsOf(map) : [])]) { const t = bodyAt(b, x, z), px = b.x + b.dx * t, pz = b.z + b.dz * t, dx = x - px, dz = z - pz, rr = r + b.r, d = Math.hypot(dx, dz); if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 0; x = k ? px + dx * k : px + rr; z = k ? pz + dz * k : pz; } }
     for (const g of gates) if (g.closed) { const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, al = clamp(dx * ux + dz * uz, -g.len / 2, g.len / 2), nx = g.x + ux * al, nz = g.z + uz * al, ex = x - nx, ez = z - nz, d = Math.hypot(ex, ez), rr = r + 0.3; if (d < rr) { hit = true; const k = d > 1e-4 ? rr / d : 1; x = nx + ex * k; z = nz + ez * k; } }
     if (x === ox && z === oz) break;
   }

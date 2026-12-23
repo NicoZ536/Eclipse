@@ -15,6 +15,15 @@ export function bodiesOf(p: PropPlacement): Body[] {
     return { x: p.x + f[0]! * c + f[1]! * s, z: p.z + f[1]! * c - f[0]! * s, dx, dz, q: l > 0 ? 1 / l : 0, r: f[2]! * p.scale, cover, prop: p };
   });
 }
+/** Ab diesem Halbmesser ist ein Akteur so hoch (Koloss: gut 4 m), dass er sich unter niedrigen Bögen den Kopf stieße */
+export const GIANT = 1.2;
+/** Bogen mit genügend Platz zwischen den Pfeilern, aber zu niedrigem Scheitel: ab diesen Größen passt auch ein Riese hindurch */
+const HEADROOM: Partial<Record<PropPlacement['kind'], number>> = { arch: 1.38, arch_broken: 1.2 };
+/** Sperre unter dem Scheitel, die nur Riesen aufhält */
+function lintelOf(p: PropPlacement): Body | null {
+  const min = HEADROOM[p.kind]; if (!min || p.collide <= 0 || p.scale >= min) return null;
+  const half = 1.3 * p.scale, dx = Math.cos(p.rot) * half * 2, dz = -Math.sin(p.rot) * half * 2; return { x: p.x - dx / 2, z: p.z - dz / 2, dx, dz, q: 1 / (dx * dx + dz * dz), r: 0.3 * p.scale, cover: false, prop: p };
+}
 /** Lage des nächsten Punkts auf der Achse, 0..1 */
 export const bodyAt = (b: Body, x: number, z: number) => { const t = ((x - b.x) * b.dx + (z - b.z) * b.dz) * b.q; return t < 0 ? 0 : t > 1 ? 1 : t; };
 /** Abstand eines Punkts zur Oberfläche, innen negativ */
@@ -22,7 +31,7 @@ export const bodyDist = (b: Body, x: number, z: number) => { const t = bodyAt(b,
 
 const BUCKET = 4, /** größter Akteur plus Reserve */ REACH = 1.5, NONE: Body[] = [];
 /** `cells` ist ein lückenloses Raster ab (ox, oz); außerhalb liegt nichts */
-interface Index { all: Body[]; cells: Body[][]; ox: number; oz: number; w: number; h: number }
+interface Index { all: Body[]; lintels: Body[]; cells: Body[][]; ox: number; oz: number; w: number; h: number }
 const index = new WeakMap<LevelMap, Index>();
 function indexOf(map: LevelMap): Index {
   const known = index.get(map); if (known) return known; const all: Body[] = [], cells = new Map<number, Body[]>(); let ox = Infinity, oz = Infinity, ex = -Infinity, ez = -Infinity;
@@ -31,7 +40,7 @@ function indexOf(map: LevelMap): Index {
     for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = (cx + 2048) * 4096 + cz + 2048, l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]); }
     ox = Math.min(ox, x0); oz = Math.min(oz, z0); ex = Math.max(ex, x1); ez = Math.max(ez, z1);
   }
-  const w = all.length ? ex - ox + 1 : 0, h = all.length ? ez - oz + 1 : 0, i: Index = { all, cells: Array.from({ length: w * h }, () => NONE), ox, oz, w, h };
+  const w = all.length ? ex - ox + 1 : 0, h = all.length ? ez - oz + 1 : 0, i: Index = { all, lintels: map.props.map(lintelOf).filter((b): b is Body => !!b), cells: Array.from({ length: w * h }, () => NONE), ox, oz, w, h };
   for (const [k, l] of cells) i.cells[((k % 4096) - 2048 - oz) * w + Math.floor(k / 4096) - 2048 - ox] = l;
   index.set(map, i); return i;
 }
@@ -41,4 +50,6 @@ export function bodiesNear(map: LevelMap, x: number, z: number): Body[] {
   if (map !== recent) { recentIndex = indexOf(map); recent = map; }
   const i = recentIndex!, cx = Math.floor(x / BUCKET) - i.ox, cz = Math.floor(z / BUCKET) - i.oz; return cx >= 0 && cz >= 0 && cx < i.w && cz < i.h ? i.cells[cz * i.w + cx]! : NONE;
 }
+/** Niedrige Bogenscheitel der Karte, gelten nur für Akteure ab `GIANT` */
+export function lintelsOf(map: LevelMap): Body[] { if (map !== recent) { recentIndex = indexOf(map); recent = map; } return recentIndex!.lintels; }
 export const allBodies = (map: LevelMap): Body[] => indexOf(map).all;
