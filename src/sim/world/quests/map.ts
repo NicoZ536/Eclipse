@@ -14,7 +14,7 @@ export function planQuest(q: QuestSpec, p: Plan, s: Site): GenRoom[] {
   const marks = s.marks.map((k) => p.byKey[k]!); marks.forEach((r, n) => r.tags.push(`mark:${n}`)); (p.byKey[s.end] ?? p.start).tags.push('end'); QuestKinds.get(q.kind).plan?.(marks); return marks;
 }
 export function placeMark(q: QuestSpec, s: Stage, n: number) {
-  const m = questText(q.id)?.mark, d = QuestKinds.get(q.kind); if (d.place) d.place(s, m, n); else if (m) putMark(s, m, n);
+  const text = questText(q.id), m = text?.mark, d = QuestKinds.get(q.kind); if (d.place) d.place(s, m, n, text); else if (m) putMark(s, m, n);
 }
 /** Größe, damit man das Ziel auch zwischen anderen Requisiten erkennt */
 const SIZE: Partial<Record<QuestMark['look'], number>> = { rune_stone: 1.5, altar: 1.3, gravestone: 1.7, roots: 1.5, mushroom_glow: 1.7, crate: 1.1, cage: 1.4, brazier: 1.4, bookshelf: 1.1, banner_torn: 1.5, rift: 1.2, coffin: 1.3, lantern: 1.3, crystal_violet: 1.3, urn: 1.5, coral: 1.6, weapon_rack: 1.2, crystal_blue: 1.6 };

@@ -66,6 +66,8 @@ Jedes Gebiet ist ein Kapitel aus **fünf Etappen** (Wälder: vier) und dem Boss.
 | `salvage` | Drei Lasten einzeln zum Karren tragen. Wer trägt, ist langsam und wird verfolgt; jede Aktion legt die Last ab. Am Karren folgt ein Schlusskampf in zwei Wellen. | nur wenn alle fallen | `mark.look` die Last, `mark.prompt` Aufheben, `goal`, `then` Schlusskampf |
 | `dark` | Drei Risse schließen, die Gefahr steigt alle 75 s und mit jedem Riss um eine Stufe, höchstens auf 7. Das Portal steht von Anfang an offen, nach dem ersten Riss zählt der Auftrag und es gibt den Lohn der Karte, nach dem dritten noch einmal. | nur wenn alle fallen | `mark.look` und `mark.prompt` der Riss, `goal`, `then` nach dem ersten Riss |
 
+Alle vier erwarten drei Ziele (`marks`). `found` liest die Meldungen der Reihe nach: `escort`, `salvage` und `dark` je drei, `hold` zwei (nach dem Holz). `won` kommt am Ende. Nach einer Niederlage zählt `have` die erledigten Teile weiter: besuchte Orte, geholtes Holz (der Vorrat ist trotzdem voll), verladene Lasten, geschlossene Risse. Bei `hold` ersetzt `keep` (`QuestKeep`) das Feuer durch etwas anderes, zum Beispiel ein Portal, samt allen Zeilen und dem Vorrat.
+
 Für die Anzeige stehen in `run.quest`: `guard` (Name, Anteil Leben, übrige Stürze), `carrier` (wer trägt), `danger` (1 bis 7). Alle vier laufen auf jedem Kartenausschnitt mit `marks` (`src/sim/world/gen/sites.ts`); gemessen wurden je 144 Läufe allein, der Bot gewinnt 87 bis 97 % davon. Messen: `KIND=hold REGION=ashlands SEEDS=1,2 CLS=shade npx vite-node tests/quests.kinds.ts`.
 
 Bei der Jagd auf einen Zwischengegner mit eigenen Daten sind die Begleiter in den ersten beiden Treffen wenige, im letzten Raum kämpft er allein.
