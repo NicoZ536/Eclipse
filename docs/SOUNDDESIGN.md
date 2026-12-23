@@ -677,17 +677,17 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 |---|---|---|
 | Spitze am Ausgang | ≤ −1 dBTP | ≤ −2,8 |
 | Gesamtlautheit | −18 ± 2 LUFS | −16,4 bis −18,7 |
-| Anschläge je Sekunde | ≤ 25 | bis 24,5 / 23,5 |
+| Anschläge je Sekunde | ≤ 25 | bis 23,9 / 22,9 |
 | eigene Treffer stumm; vor 80 ms verdrängt | 0; 0 | 0; 0 |
 | Bossangriffe ohne Ansage | 0 | 0 von 54 (harmloses Ausweichen zählt nicht) |
-| Gefahr über der Mischung, Median je Szene | ≥ 3 dB | 4,1 bis 13,5 dB |
-| „jetzt“ | ≥ 3 dB | 6,3 bis 17,5 dB |
-| schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 6,9 / ab 7,0 dB |
-| Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,56 bis 0,81; vorher 0,39 bis 0,69 |
+| Gefahr über der Mischung, Median je Szene | ≥ 3 dB | 3,5 bis 12,9 dB |
+| „jetzt“ | ≥ 3 dB | ab 6,1 dB |
+| schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 6,0 / ab 6,0 dB |
+| Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,55 bis 0,80; vorher 0,39 bis 0,69 |
 | Bossmusik samt Absenkung (Phase 2) | ≥ −27,5 LUFS | −26,5 bis −27,1 |
 | Musik über die ganze Schleife | siehe 10 | Gebiete −26,0 bis −26,7; je Phase innerhalb ±1,5 |
 | leichter Treffer, alle Schichten | −20 LUFS | −20,5; schwer +3,5, tödlich +4,9 dB |
-| Einzelpegel, 961 Fassungen | ±1,5 dB | kein Ausreißer |
+| Einzelpegel, 963 Fassungen | ±1,5 dB | kein Ausreißer |
 | eingestimmte Töne, 115 | ≤ 10 Cent | höchstens 4 |
 | dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,0 |
 | Klangregie je Bild | – | im Mittel 0,05 bis 0,09 ms, einzelne Bilder bis 10 ms auf ausgelastetem Rechner |
@@ -702,7 +702,7 @@ Die Abhebung vergleicht in den lautesten 50 ms des Klangs seine Leistung über 3
 | Ablauf | Menü, Basis, je Gebiet ein Kampf, Hohler Hirsch; am Handy Menü, Basis, Wald, Hohler Hirsch. Ein Bot spielt, seine Lebenspunkte werden gestützt |
 | Konsole, fehlende Dateien | 0 Fehler, 0 fehlen; Anfragen an den Spielserver beantwortet die Prüfung selbst |
 | dekodiert im Kampf, alles geladen | Wald 0, Hohler Hirsch 5 (seine späten Klänge), nie zwei zugleich; dazu 5 bis 8 Musikabschnitte |
-| Kampf sofort nach dem Betreten, 50 ms und 12 Mbit/s, leerer Zwischenspeicher | `frueh` (10 s Basis): Welt läuft 1,8 s nach dem Aufbruch, 0 von 316 Aufträgen ohne den richtigen Klang. `sofort` (0 s Basis): 2,2 s, 0 von 251, davon einer kurz verspätet; 155 Klänge im Kampf dekodiert, nie zwei zugleich. Vorher fehlten dort 84 bis 94 % |
+| Kampf sofort nach dem Betreten, 50 ms und 12 Mbit/s, leerer Zwischenspeicher, je zwei Läufe | `frueh` (10 s Basis): Welt läuft 1,8 / 2,8 s nach dem Aufbruch, 0 von 316 / 2 von 310 Aufträgen ohne den richtigen Klang. `sofort` (0 s Basis): 2,2 / 3,1 s, 0 von 251 / 7 von 280, ab der fünften Kampfsekunde 0; rund 155 Klänge im Kampf dekodiert, nie zwei zugleich. Der zweite Lauf auf stark ausgelastetem Rechner. Vorher fehlten 84 bis 94 % |
 | Speicher | Menü bis 2,6, Basis 32 bis 34, Kampf 34 bis 41, Boss 44 MB; Handy Kampf (Aschelande) 41 MB; jeder Posten unter seinem Deckel |
 | Pausenmenü | Welt −12, Musik −9 dB, danach wieder 0 |
 
