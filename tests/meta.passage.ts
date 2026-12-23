@@ -31,12 +31,7 @@ import { rating } from '../src/meta/stats';
 /** Gemessen: Gegner, Eliten, Truhen der Stufen 1 und 2, Erfahrung auf Gebietslevel 1, Rohstoffe aus Vorkommen. Die Truhe am Ende öffnet ein Mensch immer. */
 const SCOPE: Record<QuestKind, { foes: number; elites: number; chests: [number, number]; xp: number; ore: number }> = {
   traces: { foes: 62, elites: 3, chests: [0.3, 0.4], xp: 910, ore: 16 }, free: { foes: 58, elites: 3.3, chests: [0.4, 0.4], xp: 825, ore: 16 }, seals: { foes: 71, elites: 2.8, chests: [0.2, 0.5], xp: 915, ore: 16 }, hunt: { foes: 43, elites: 2, chests: [0.4, 0.6], xp: 725, ore: 16 }, boss: { foes: 40, elites: 3, chests: [0.3, 0.8], xp: 1315, ore: 18 },
-<<<<<<< HEAD
-  // später nachgemessen (82 Läufe, alle Klassen), abgeglichen an 69 Läufen der Art traces
-  escort: { foes: 66, elites: 1.9, chests: [0.4, 0.4], xp: 960, ore: 16 }, hold: { foes: 65, elites: 3.9, chests: [0.4, 0.4], xp: 1110, ore: 16 }, salvage: { foes: 64, elites: 2.9, chests: [0.3, 0.3], xp: 980, ore: 16 }, dark: { foes: 67, elites: 4.3, chests: [0.2, 1.8], xp: 1110, ore: 16 },
-=======
   escort: { foes: 72, elites: 1.6, chests: [0.6, 0], xp: 920, ore: 16 }, hold: { foes: 62, elites: 3.3, chests: [0.3, 0.4], xp: 1030, ore: 16 }, salvage: { foes: 75, elites: 2.6, chests: [0.2, 0.3], xp: 1050, ore: 16 }, dark: { foes: 80, elites: 3.9, chests: [0.3, 1.6], xp: 1100, ore: 16 },
->>>>>>> origin/claude/eclipse-h-beute
 };
 const CROWD: Record<Exclude<RegionId, 'hub'>, number> = { woods: 1.2, valtheris: 1.05, sanctum: 1.25, ashlands: 0.9, citadel: 0.65 };
 /** Stunden je Lauf samt Zuflucht (docs/FORTSCHRITT.md, geschätzt) */
@@ -121,11 +116,7 @@ function liftOf(p: ProfileSave, c: CharacterSave, old: Gear): number {
   const base = ratingOf(p, { ...c, equipment: was }); return might(p, c, c.equipment, base) - might(p, c, was, base);
 }
 export function passage(o: { cls: ClassId; seed: number; /** höchstens so viele Läufe */ runs?: number; skill?: number; /** hält vor diesem Lauf an, etwa vor einem Boss */ until?: (p: ProfileSave, next: { region: RegionId; step: string; level: number }) => boolean }): Passage {
-<<<<<<< HEAD
   seedMeta(o.seed); seedIds(o.seed); const rng = new Rng(o.seed * 7 + 1), p = newProfile(), c = newCharacter('Reise', o.cls), log: Leg[] = [], named: Passage['named'] = [], seen = new Set<string>(); p.characters.push(c); p.activeCharacter = c.id; completeProlog(p, c);
-=======
-  seedMeta(o.seed); const rng = new Rng(o.seed * 7 + 1), p = newProfile(), c = newCharacter('Reise', o.cls), log: Leg[] = [], named: Passage['named'] = [], seen = new Set<string>(); c.id = `reise-${o.cls}-${o.seed}`; p.characters.push(c); p.activeCharacter = c.id; completeProlog(p, c);
->>>>>>> origin/claude/eclipse-h-beute
   const spec = Talents.all().find((t) => t.classId === o.cls)!.spec; let h = HOUR_OF_PROLOG, hoard = c.inventory.length;
   const note = (how: 'find' | 'market' | 'craft', n: number, items: ItemInstance[]) => items.forEach((i) => { const id = nameOf(i); if (id && rank(i.rarity) >= rank('legendary')) named.push({ id, n, how }); });
   const rest = (n: number) => {

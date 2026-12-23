@@ -189,7 +189,7 @@ export interface MapRoom {
   id: number; type: RoomType; x: number; z: number; /** ungefährer Radius */ r: number; name: string;
   /** Raum-IDs der Nachbarn */ links: number[]; /** 0..1 Fortschritt vom Start zum Boss */ depth: number; tags: string[];
 }
-export interface PropPlacement { kind: PropKind; x: number; z: number; rot: number; scale: number; variant: number; /** Kollisionsradius, 0 = keiner */ collide: number; /** nur Körper: Das Bild kommt vom Objekt an gleicher Stelle */ hidden?: true }
+export interface PropPlacement { kind: PropKind; x: number; z: number; rot: number; scale: number; variant: number; /** Kollisionsradius, 0 = keiner */ collide: number; /** nur Körper: Das Bild kommt vom Objekt an gleicher Stelle */ hidden?: true; /** nur Bild: hält niemanden auf, `collide` ist dann bloß der Platzbedarf */ soft?: true; /** Spielart, deren Form anstößt, falls eine andere gezeichnet wird */ body?: number }
 export interface LightPlacement { x: number; z: number; y: number; color: string; intensity: number; range: number; flicker: number }
 
 export interface LevelMap {
@@ -201,11 +201,13 @@ export interface LevelMap {
   /** Startzustände, die World in den Zustand kopiert */
   interactables: Omit<Interactable, 'id' | 'progress'>[];
   gates: Omit<Gate, 'id'>[];
+  /** nur Zuflucht, siehe MapSpec.life */ life?: number;
+  /** nur Zuflucht: Leute, die mit den Kapiteln einziehen. Reines Bild: kein Akteur, kein Objekt, kein Hindernis. `path` = Rundlauf statt festem Platz */ folk?: { model: string; x: number; z: number; rot: number; path?: { x: number; z: number }[]; lag?: number }[];
   /** Mittelpunkt/Radius der Bossarena */ arena: { x: number; z: number; r: number } | null;
 }
 
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat */ dawn?: true; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
 
 // ---------------------------------------------------------------- Aufträge
 
