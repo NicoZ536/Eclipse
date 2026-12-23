@@ -64,6 +64,7 @@ export interface ChapterSave {
   /** Niederlagen in Folge am laufenden Schritt */ fails: number;
   /** erfüllte Aufträge dieses Kapitels; bestimmt, was als Nächstes zur Wahl steht */ n: number;
   /** zuletzt gespielte Aufträge samt Kartenausschnitt, der jüngste am Ende */ log: { id: string; site: string }[];
+  /** Der Wunsch des Bewohners ist erfüllt */ wish?: true;
 }
 
 export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';

@@ -24,4 +24,5 @@ export interface StageDef { /** Gebietslevel der Etappe */ level: number; /** Na
 export interface ChapterDef {
   region: Exclude<RegionId, 'hub'>; stages: StageDef[]; boss: QuestText; bossLevel: number;
   /** freie Aufträge; jede Etappe bietet drei davon an */ pool: QuestText[];
+  /** Wunsch eines Bewohners: ab Etappe `from` (ab 0) einmal unter den freien Aufträgen */ wish?: { from: number; quest: QuestText };
 }

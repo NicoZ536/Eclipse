@@ -5,7 +5,9 @@ import { woods } from './woods';
 
 export type { ChapterDef, QuestMark, QuestText, StageDef } from './types';
 export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = { woods };
-const TEXTS = new Map(Object.values(CHAPTERS).flatMap((c) => [...c.stages.map((s) => s.story), c.boss, ...c.pool]).map((q) => [q.id, q]));
+/** Alle Aufträge eines Kapitels: Schritte, Boss, freie Aufträge und der Wunsch */
+export const questsOf = (c: ChapterDef): QuestText[] => [...c.stages.map((s) => s.story), c.boss, ...c.pool, ...(c.wish ? [c.wish.quest] : [])];
+const TEXTS = new Map(Object.values(CHAPTERS).flatMap(questsOf).map((q) => [q.id, q]));
 export const questText = (id: string): QuestText | undefined => TEXTS.get(id);
 /** Gesprächsflags zum laufenden und zu erledigten Schritten; nie gespeichert, `buildSetup` leitet sie ab. */
 export const dueFlag = (questId: string) => `due_${questId}`;
