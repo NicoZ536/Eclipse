@@ -14,9 +14,9 @@ export async function buildAll(ready) {
   await build({ configFile: false, publicDir: false, logLevel: 'error', build: { ssr: 'e2e/dienst.ts', target: 'node22', outDir: 'dist-e2e', emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'dienst.mjs' } } } });
 }
 /** Dienst auf einem freien Port; der Ordner überdauert Neustarts. */
-export async function game(base = '/') {
+export async function game(base = '/', more = {}) {
   const top = mkdtempSync(join(tmpdir(), 'eclipse-e2e-')), port = await new Promise((r) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); }), origin = `http://localhost:${port}`; let child = null, n = 0; const open = new Map();
-  const env = { PATH: process.env.PATH, ECLIPSE_HOME: join(top, 'heim'), ECLIPSE_PORT: String(port), ECLIPSE_BASE: base, ECLIPSE_ORIGIN: origin, ECLIPSE_WEB: resolve('dist'), ECLIPSE_OLD_WEB: '', ECLIPSE_WORKER: resolve('dist-server/worker.mjs') };
+  const env = { PATH: process.env.PATH, ECLIPSE_HOME: join(top, 'heim'), ECLIPSE_PORT: String(port), ECLIPSE_BASE: base, ECLIPSE_ORIGIN: origin, ECLIPSE_WEB: resolve('dist'), ECLIPSE_OLD_WEB: '', ECLIPSE_WORKER: resolve('dist-server/worker.mjs'), ...more };
   const g = {
     origin, url: origin + base, home: env.ECLIPSE_HOME,
     /** `real`: genau die Datei, die ausgeliefert wird; dann ohne Eingriffe */
@@ -48,7 +48,7 @@ export function devices(browser, g, base, shots) {
   const reload = async (p) => { await p.reload(); await until(p, () => !!window.__app && window.__app.screen !== 'loading'); await thin(p); };
   const device = async (name, q = '', viewport = { width: 320, height: 180 }) => {
     // Die Drosselung zählt je Anschluss; der Dienst glaubt der Angabe, weil sie wie vom Webserver auf demselben Rechner kommt.
-    const c = await browser.newContext({ viewport, extraHTTPHeaders: { 'x-forwarded-for': `10.0.0.${++n}` } }), p = await c.newPage(); pages.set(name, p); if (!shots) await p.addInitScript(blind);
+    const { touch, ...size } = viewport, c = await browser.newContext({ viewport: size, hasTouch: !!touch, isMobile: !!touch, extraHTTPHeaders: { 'x-forwarded-for': `10.0.0.${++n}` } }), p = await c.newPage(); pages.set(name, p); if (!shots) await p.addInitScript(blind);
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
     for (const type of ['request', 'websocket']) p.on(type, (r) => { const u = new URL(r.url()); if (/^(http|ws)/.test(u.protocol) && !u.pathname.startsWith(base)) outside.push(u.pathname); });
     await visit(p, q); await until(p, () => window.__app.account.state.status !== 'checking'); await p.evaluate(() => window.__app.updateSettings((s) => { s.quality = 'low'; })); return p;
