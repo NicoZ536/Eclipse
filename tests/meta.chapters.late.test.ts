@@ -6,10 +6,10 @@ import type { CharacterSave, ProfileSave } from '../src/contracts/meta';
 import type { QuestSpec, RunState } from '../src/contracts/sim';
 import { Rng } from '../src/core/rng';
 import { CHAPTERS, questsOf } from '../src/data/chapters';
-import { ashlandsTalks } from '../src/data/npcs/chapters/ashlands';
-import type { ChapterTalks } from '../src/data/npcs/chapters/types';
+import { ashlands, ashlandsIdle } from '../src/data/story/chapters/ashlands';
+import type { ChapterTalks } from '../src/data/story/chapters';
 import { usePace } from '../src/data/pace';
-import { BOSS_FLAG, gateOpen } from '../src/data/story/types';
+import { BOSS_FLAG, gateOpen, type TalkLine } from '../src/data/story/types';
 import { chapterRuns, chapterView, questFlags } from '../src/meta/chapters';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { applyRunResult } from '../src/meta/run';
@@ -20,9 +20,9 @@ import { siteOf } from '../src/sim/world/gen/sites';
 usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 
 const ORDER: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
-const CASES: [RegionId, ChapterTalks][] = [['ashlands', ashlandsTalks]];
+const CASES: [RegionId, ChapterTalks, Record<string, TalkLine[]>][] = [['ashlands', ashlands, ashlandsIdle]];
 
-describe.each(CASES)('Kapitel %s', (region, talks) => {
+describe.each(CASES)('Kapitel %s', (region, talks, idle) => {
   const ch = CHAPTERS[region]!, before = ORDER.slice(0, ORDER.indexOf(region)), boss = Regions.get(region).boss!;
   const hero = () => { const p = newProfile(), c = newCharacter('Test', 'shade'); c.level = 20; p.characters.push(c); p.activeCharacter = c.id; for (const r of before) p.story.bosses[Regions.get(r).boss!] = 'wanderer'; p.story.unlockedRegions = [...before, region]; p.story.chapters = {}; return { p, c }; };
   const book = (p: ProfileSave, c: CharacterSave, q: QuestSpec, complete = true) => { const need = q.kind === 'boss' ? 1 : 3; return applyRunResult(p, c, { regionId: region, difficulty: 'wanderer', seed: 1, time: 700, cleared: [1, 2], secrets: 0, quest: { ...q, need, done: complete ? need : 1, complete, marks: [], what: '' }, ...(q.kind === 'boss' && complete ? { bossDown: true } : {}) } as unknown as RunState, { xp: 50, resources: {}, items: [], kills: 3, damage: 1, healing: 0, downs: 0 }, complete); };
@@ -52,9 +52,9 @@ describe.each(CASES)('Kapitel %s', (region, talks) => {
     expect(seen).toBe(1); const back = repairProfile(structuredClone(p)).profile; expect(back.story.chapters![region]!.wish).toBe(true); expect(mine(back)).toContain(`done_${id}`);
   });
   it('zu jedem Schritt spricht jemand: vorher, warum, danach, was sich geändert hat', () => {
-    const { p, c } = hero(), all = Object.values(talks).flatMap((t) => t.talks), flags = () => new Set([...questFlags(p), ...before.map((r) => `boss_${Regions.get(r).boss!}`), ...(p.story.bosses[boss] ? [`boss_${boss}`] : []), 'talk_brannoc_confession', 'talk_veyra_after_oracle', 'talk_veyra_after_tyrant']), open = () => all.filter((t) => gateOpen(t, flags(), flags())).map((t) => t.id), met = new Set<string>();
+    const { p, c } = hero(), all = Object.values(talks).flat(), flags = () => new Set([...questFlags(p), ...before.map((r) => `boss_${Regions.get(r).boss!}`), ...(p.story.bosses[boss] ? [`boss_${boss}`] : []), 'talk_brannoc_confession', 'talk_veyra_after_oracle', 'talk_veyra_after_tyrant']), open = () => all.filter((t) => gateOpen(t, flags(), flags())).map((t) => t.id), met = new Set<string>();
     let last = open(); expect(last.length, 'Einstieg').toBeGreaterThan(0); for (const t of last) met.add(t);
-    while (!chapterView(p, region)!.done) { const v = chapterView(p, region)!, o = v.offers.find((q) => q.wish) ?? v.offers[0]!; if (v.step!.due && o.spec.step === 'story') expect(talks.veyra!.idle.some((l) => l.needs?.includes(`due_${v.step!.id}`)), v.step!.id).toBe(true); book(p, c, o.spec); const now = open(); if (o.spec.step === 'story') expect(now.filter((t) => !last.includes(t)).length, `nach ${o.spec.id}`).toBeGreaterThan(0); for (const t of now) met.add(t); last = now; }
+    while (!chapterView(p, region)!.done) { const v = chapterView(p, region)!, o = v.offers.find((q) => q.wish) ?? v.offers[0]!; if (v.step!.due && o.spec.step === 'story') expect(idle.veyra!.some((l) => l.needs?.includes(`due_${v.step!.id}`)), v.step!.id).toBe(true); book(p, c, o.spec); const now = open(); if (o.spec.step === 'story') expect(now.filter((t) => !last.includes(t)).length, `nach ${o.spec.id}`).toBeGreaterThan(0); for (const t of now) met.add(t); last = now; }
     expect([...met].sort()).toEqual(all.map((t) => t.id).sort()); for (const t of all) for (const f of t.needs ?? []) expect(/^(done|open|due)_/.test(f) ? questsOf(ch).some((q) => f.endsWith(q.id)) : Object.values(BOSS_FLAG).includes(f as never) || f.startsWith('talk_') || f.startsWith('done_'), f).toBeTruthy();
   });
 });

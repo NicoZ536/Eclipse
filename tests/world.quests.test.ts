@@ -3,7 +3,7 @@ import './helpers';
 import { run, setupFor, spec } from './helpers';
 import { playRun } from './world.bot';
 import type { LevelMap, QuestSpec } from '../src/contracts/sim';
-import { CHAPTERS, type QuestText } from '../src/data/chapters';
+import { CHAPTERS, questsOf, type QuestText } from '../src/data/chapters';
 import { usePace } from '../src/data/pace';
 import { World } from '../src/sim/World';
 import { SITES, siteOf } from '../src/sim/world/gen/sites';
@@ -13,7 +13,7 @@ import { QuestKinds } from '../src/sim/world/quests';
 
 usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 
-const texts = Object.values(CHAPTERS).flatMap((c) => [...c.stages.map((s) => s.story), c.boss, ...c.pool]);
+const texts = Object.values(CHAPTERS).flatMap(questsOf);
 export const questSpec = (t: QuestText, site = t.sites[0]!, o: Partial<QuestSpec> = {}): QuestSpec => ({ id: t.id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}), ...o });
 const pairs = texts.flatMap((t) => t.sites.map((s) => [t.id, s, t] as const));
 

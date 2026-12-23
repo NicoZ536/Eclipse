@@ -2,8 +2,8 @@
 import './helpers';
 import type { ClassId } from '../src/contracts/ids';
 import { CHAPTERS, questsOf } from '../src/data/chapters';
-import { siteOf } from '../src/sim/world/gen/sites';
 import { usePace } from '../src/data/pace';
+import { siteOf } from '../src/sim/world/gen/sites';
 import { playRun } from './world.bot';
 usePace(true);
 const region = process.env.REGION, party = process.env.PARTY?.split(',') as ClassId[] | undefined, [part, parts] = (process.env.PART ?? '1/1').split('/').map(Number) as [number, number]; let n = 0;

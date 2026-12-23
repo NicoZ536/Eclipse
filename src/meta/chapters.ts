@@ -11,7 +11,7 @@ import { CHAPTER_QUESTS, QUEST_MERCY, pace } from '../data/pace';
 import { Regions } from '../sim/registry';
 import { siteOf } from '../sim/world/gen/sites';
 
-export interface QuestOffer { spec: QuestSpec; name: string; why: string; /** Schauplatz */ place: string; /** freiwillig: bringt Lohn, aber die Etappe nicht voran */ extra: boolean; /** der Wunsch eines Bewohners */ wish?: true }
+export interface QuestOffer { spec: QuestSpec; name: string; why: string; /** Schauplatz */ place: string; /** wer darum bittet (data/npcs) */ by?: string; /** freiwillig: bringt Lohn, aber die Etappe nicht voran */ extra: boolean; /** der Wunsch eines Bewohners */ wish?: true }
 export interface ChapterView {
   region: RegionId; stages: { name: string; level: number; done: boolean }[]; /** laufende Etappe; gleich ihrer Zahl: Der Boss wartet */ stage: number;
   /** freie Aufträge dieser Etappe: erledigt und nötig */ free: number; need: number; /** Boss besiegt */ done: boolean;
@@ -43,7 +43,7 @@ function spec(c: ChapterDef, s: ChapterSave, t: QuestText, step: QuestSpec['step
   const help = step !== 'free' && s.fails >= QUEST_MERCY, level = c.stages[s.stage]?.level ?? c.bossLevel;
   return { id: t.id, kind: t.kind, step, stage: s.stage, level: Math.max(1, level - (help ? 1 : 0)), site, ...(t.foe ? { foe: t.foe } : {}), ...(step === 'story' && s.have ? { have: s.have } : {}), ...(help ? { help: true } : {}) };
 }
-const offer = (c: ChapterDef, s: ChapterSave, t: QuestText, step: QuestSpec['step'], site: string, extra = false): QuestOffer => ({ spec: spec(c, s, t, step, site), name: t.name, why: t.why, place: siteOf(site)?.place ?? '', extra, ...(t === c.wish?.quest ? { wish: true as const } : {}) });
+const offer = (c: ChapterDef, s: ChapterSave, t: QuestText, step: QuestSpec['step'], site: string, extra = false): QuestOffer => ({ spec: spec(c, s, t, step, site), name: t.name, why: t.why, place: siteOf(site)?.place ?? '', ...(t.by ? { by: t.by } : {}), extra, ...(t === c.wish?.quest ? { wish: true as const } : {}) });
 /** Freie Aufträge: nie die Art von eben, nie die des anstehenden Schritts, möglichst verschiedene Arten und Grundrisse nebeneinander */
 function freeOffers(c: ChapterDef, s: ChapterSave, count: number, extra: boolean): QuestOffer[] {
   const wish = wishOf(c, s), texts = new Map(questsOf(c).map((q) => [q.id, q])), last = s.log.at(-1), lastKind = last && texts.get(last.id)?.kind, soon = extra || s.free >= needOf(c, s.stage) - 1 ? stepOf(c, s.stage).kind : null;

@@ -1,5 +1,5 @@
 /** Brannoc, Schmied: brummig, kurz, ehrlich. Seine Familie hat die Kette geschmiedet; das sagt er nach dem Wächter. Wunsch: es wiedergutmachen. */
-import { doneFlag } from '../chapters';
+import { doneFlag } from '../chapters/flags';
 import { BOSS_FLAG as B, talk, type NpcDef } from '../story/types';
 export const brannoc: NpcDef = {
   id: 'brannoc', name: 'Brannoc', role: 'Schmied', bye: 'Bis später, Brannoc.',

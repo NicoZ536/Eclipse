@@ -57,6 +57,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       },
       links: 'S-A A-H A-C A-B B-F C-D H-I H-J D-I F-J I-X J-X B~G G~F C~E E~D D~K K-M M-X F~L L~N N~X N?Q',
     },
+    {
+      // Außen zieht sich der Wehrgang um die Stadt, innen führen zwei Gassen quer zurück; das Königstor liegt am Ende des Wehrgangs.
+      name: 'Stadtmauer', quest: true, w: 210, h: 206,
+      nodes: {
+        S: ['start', 24, 170, 10], A: ['fight', 64, 170, 12], B: ['side', 105, 176, 8.5], C: ['fight', 146, 172, 12], D: ['key', 184, 146, 13], E: ['camp', 64, 130, 9],
+        F: ['fight', 105, 134, 12], G: ['side', 145, 130, 8.5], H: ['fight', 184, 100, 12], I: ['side', 24, 116, 8.5], J: ['fight', 64, 88, 12], K: ['key', 28, 56, 13],
+        L: ['side', 105, 92, 8.5], M: ['fight', 146, 86, 12], N: ['fight', 184, 52, 12], O: ['side', 66, 30, 8.5], X: ['boss', 124, 38, 17], Q: ['secret', 186, 16, 6],
+      },
+      links: 'S-A A-B B-C C-D D-H H-N N-X A-E E-J J-K K-O O-X I~E I~K E~F F~G G~H F~L L~M M~H J~L M-X N?Q',
+    },
   ],
   sanctum: [
     {
