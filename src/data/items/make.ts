@@ -8,7 +8,7 @@ import { SOURCE_LEVEL, SOURCE_WORTH, type Source } from './sources';
 export type Mix = Partial<Record<AffixStat, number>>;
 export type Named = readonly [id: string, name: string, gender: Gender, from: Source, mix: Mix];
 /** Was eine Einheit eines Werts kostet, gemessen am Nutzen im Vergleich */
-const COST: Partial<Record<AffixStat, number>> = { armor: 0.8, maxHp: 0.85, resist: 0.9, moveSpeed: 1.4, lifesteal: 1.25, attackSpeed: 1.1, strength: 1.15, dexterity: 1.15, intelligence: 1.15, vitality: 1.05 };
+const COST: Partial<Record<AffixStat, number>> = { armor: 0.8, maxHp: 0.85, resist: 0.9, moveSpeed: 1.4, lifesteal: 1.25, attackSpeed: 1.1, strength: 1.15, dexterity: 1.15, intelligence: 1.15, vitality: 1.05, ...Object.fromEntries(ELEMENTS.map((e) => [`elem_${e}`, 1.2])) };
 /** Ringe tragen nur einen kleinen Grundwert, davon zwei zugleich: Kraft und Leben kosten hier, was sie im Vergleich wirklich bringen */
 export const RING_COST: typeof COST = { ...COST, power: 1.9, maxHp: 1.8, vitality: 1.6, strength: 1.4, dexterity: 1.4, intelligence: 1.4, ...Object.fromEntries(ELEMENTS.map((e) => [`elem_${e}`, 1.4])) };
 /** Auch an der Rüstung ist Angriff teuer: Sonst tauschte der neue Bestand Schutz gegen Schaden, statt eine Wahl zu sein (tests/meta.balance) */

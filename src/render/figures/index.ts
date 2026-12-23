@@ -30,7 +30,7 @@ export const FAR = { hero: { body: 0.09, keep: 0.55, drop: 0.006 }, mate: { body
 /** So viele Dreiecke hat der Körper eines Helden in der Spielansicht höchstens (Stufe Mittel), gleich was er trägt. Reicht das Raster nicht, wird es gröber. */
 const HERO_BODY: Partial<Record<string, number>> = { guardian: 8500, shade: 7650, arcanist: 7500, soulcaller: 7650 }, COARSER = [1, 1.18, 1.38, 1.6, 1.85];
 function* slim(m: FigureModel, id: string, detail: number, geared: boolean): Steps {
-  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set([m.rig.id('head')]), hull = m.height / 24, full = m.geometry;
+  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / 24, full = m.geometry;
   const near = NEAR[kind].body * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
   const cap = geared ? (HERO_BODY[id] ?? Infinity) * (high ? 1.45 : 1) * 3 : Infinity;
   for (const k of COARSER) { m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near * k, hull, fine, ...(k > 1 ? { drop: 0.0012 * k ** 4 } : {}) }); if ((m.geometry.userData.body as number) <= cap) break; }

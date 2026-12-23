@@ -1,6 +1,6 @@
 /** Bausteine für Fähigkeiten von Gegnern, Begleitern und Bossen. Nutzt nur die World-Fassade. */
 import type { Element, EnemyId } from '../../contracts/ids';
-import type { Actor, Projectile, Shape, Zone } from '../../contracts/sim';
+import type { Actor, Projectile, Shape, Tone, Zone } from '../../contracts/sim';
 import type { StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
 import { foeRoom } from '../party';
@@ -61,4 +61,4 @@ export const addShield = (w: World, a: Actor, amount: number) => { a.shield = Ma
 /** Verbindungsstrahl zwischen zwei Akteuren */
 export const beam = (w: World, fx: string, a: Actor, b: { x: number; z: number }, element: Element) => w.emit({ type: 'fx', fx, x: a.x, z: a.z, r: 0.4, element, x2: b.x, z2: b.z });
 /** Ausruf, höchstens alle `gap` Sekunden je Akteur */
-export function bark(w: World, a: Actor, text: string, gap = 0, voice?: string) { if (gap && (a.mem.barkAt ?? -99) + gap > w.state.time) return; a.mem.barkAt = w.state.time; w.emit({ type: 'bark', actorId: a.id, text, ...(voice ? { voice } : {}) }); }
+export function bark(w: World, a: Actor, text: string, gap = 0, voice?: string, tone?: Tone) { if (gap && (a.mem.barkAt ?? -99) + gap > w.state.time) return; a.mem.barkAt = w.state.time; w.emit({ type: 'bark', actorId: a.id, text, ...(voice ? { voice } : {}), ...(tone ? { tone } : {}) }); }

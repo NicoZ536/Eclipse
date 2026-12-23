@@ -30,11 +30,11 @@ const OLD = 123, before = ITEM_BASES.slice(0, OLD), added = ITEM_BASES.slice(OLD
 const plain = (b: ItemBase, itemLevel = 30): ItemInstance => ({ uid: b.id, baseId: b.id, name: b.name, slot: b.slot, rarity: 'epic', itemLevel, classId: b.classId, base: b.stats.map(({ stat, k }) => ({ stat, value: roundStat(stat, statUnit(stat, itemLevel, b.slot === 'weapon') * k * RARITY_DEF.epic.base) })), affixes: [], legendary: null, upgrade: 0, locked: false, isNew: false, ...(b.weapon ? { weapon: b.weapon } : {}) });
 
 describe('Alter Bestand', () => {
-  it('Grundformen, Einzelstücke und Sets haben Kennung, Name, Werte und Text behalten', () => {
+  it('Grundformen, Einzelstücke und Sets haben Kennung, Name und Werte behalten', () => {
     expect(before.every((b) => !b.from && !b.look)).toBe(true); expect(added.every((b) => !!b.from)).toBe(true);
     expect(hash(before.map((b) => [b.id, b.name, b.gender, b.slot, b.tier, b.minLevel, b.kind, b.classId, b.weapon ?? 0, b.weight ?? 0, b.stats]))).toBe(3916390961);
     const l = LEGENDARIES.filter((x) => !x.from), s = SETS.filter((x) => !x.from); expect([l.length, s.length]).toEqual([21, 3]);
-    expect(hash(l.map((x) => [x.id, x.item, x.slot, x.value, x.text, !!x.mythic]))).toBe(4000703742); expect(hash(s.map((x) => [x.id, x.name, x.pieces.map((p) => [p.slot, p.name]), x.bonuses]))).toBe(2477458636);
+    expect(hash(l.map((x) => [x.id, x.item, x.slot, x.value, !!x.mythic]))).toBe(598544475); expect(hash(s.map((x) => [x.id, x.name, x.pieces.map((p) => [p.slot, p.name]), x.bonuses.map((b) => [b.count, b.effect])]))).toBe(3276002046);
   });
   it('ein alter Gegenstand sieht aus wie zuvor: keine neue Gestalt, altes Zeichen', () => {
     for (const b of before) { const it = plain(b); expect(itemIcon(it), b.id).not.toMatch(/^gear:/); }

@@ -3,7 +3,7 @@
  * Flutwellen mit Lücke, Spiegelbilder, Ertränkte Stille (Luftblasen) und der Blick (kreisende Strahlen).
  * Laufende Mechaniken stehen in actor.mem: tides, images, beams.
  */
-import type { Actor, Zone } from '../../../contracts/sim';
+import type { Actor, Tone, Zone } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { Abilities, Brains } from '../../registry';
 import { angleTo, dist } from '../../../core/math';
@@ -84,7 +84,7 @@ function watchImages(b: Boss): boolean {
     area(w, a, { x: s.x, z: s.z, shape: { k: 'circle', r: 2.7 }, look: 'mirror_burst', element: 'ice', arm: 0.8, dmg: 0.7, knockback: 1.2, status: [{ id: 'chill', dur: 4, stacks: 2 }] });
   }
   m.images = left; if (left.length) { m.taken = 0.3; if (a.hp < (m.hpSeen ?? 0) - 1 && every(b, 'ward', 0.5, 0)) w.emit({ type: 'fx', fx: 'mirror_ward', x: a.x, z: a.z, r: a.radius + 0.6, element: 'ice' }); m.hpSeen = a.hp; return true; }
-  if (m.faded) { addShield(w, a, a.stats.maxHp * 0.03 * m.faded); bark(w, a, 'Alle meine Spiegelbilder kommen zu mir zurück.'); } else expose(w, a, 5, 'Nein … welches Spiegelbild war ich?'); return false;
+  if (m.faded) { addShield(w, a, a.stats.maxHp * 0.03 * m.faded); bark(w, a, 'Zu langsam! Meine Spiegelbilder beschützen mich jetzt!', 0, 'drowned_oracle', 'triumph'); } else expose(w, a, 5, 'Ihr habt mich gefunden? Aber wie?', 'surprised'); return false;
 }
 function dismissImages(w: World, a: Actor) { for (const id of (a.mem.images ?? []) as number[]) { const s = w.actor(id); if (s && !s.dead) { s.dead = true; s.action = null; w.emit({ type: 'fx', fx: 'summon_fade', x: s.x, z: s.z, r: 1, element: 'ice' }); } } a.mem.images = []; }
 /** Abbilder gleiten stumm umher und werfen nur matte Tropfen; allein das Original weint, peitscht und ruft Geysire. */
@@ -108,7 +108,7 @@ export function drown(w: World, a: Actor) {
   area(w, a, { x: c.x, z: c.z, shape: { k: 'circle', r: range }, look: 'drowning_flood', element: 'ice', arm: DROWN, life: 0.8, tags: ['global', 'flood'], mem: { onArm: (w2: World, z: Zone) => {
     const o = w2.actor(z.ownerId); if (!o || o.dead) return; const up = bearers(w2); let safe = 0, wet = 0; w2.emit({ type: 'fx', fx: 'flood_burst', x: z.x, z: z.z, r: c.r, element: 'ice' }); w2.emit({ type: 'shake', x: z.x, z: z.z, power: 1 });
     for (const h of aliveHeroes(w2)) if (pts.some((p) => dist(p.x, p.z, h.x, h.z) <= BUBBLE + 0.25)) { if (up.includes(h)) safe++; } else if (dist(z.x, z.z, h.x, h.z) <= range) { if (up.includes(h)) wet++; w2.damage(o, h, { amount: h.stats.maxHp * 0.42, flat: true, element: 'ice', heavy: true, unblockable: true, canCrit: false, status: [{ id: 'wet', dur: 8 }, { id: 'silence', dur: 3 }] }); }
-    if (safe && !wet) expose(w2, o, 4, 'Ihr atmet … noch immer?');
+    if (safe && !wet) expose(w2, o, 4, 'Ihr seid nicht ertrunken? Das habe ich nicht vorhergesehen!', 'surprised');
   } } });
 }
 
@@ -138,16 +138,16 @@ function guide(b: Boss) {
 }
 
 // ---------------------------------------------------------------- Vorzeichen
-const OMENS: Record<number, { id: string; line: string }[]> = {
-  2: [{ id: 'do_mirrors', line: 'Seht ihr mich? Seht ihr mich? Seht ihr mich?' }, { id: 'do_drown', line: 'Das Wasser steigt! Nur in den Blasen gibt es noch Luft!' }],
-  3: [{ id: 'do_gaze', line: 'Mein Blick kreist, bis er jeden von euch gefunden hat.' }, { id: 'do_drown', line: 'Das Wasser kommt zurück! Sucht euch wieder eine Luftblase!' }],
+const OMENS: Record<number, { id: string; line: string; tone: Tone }[]> = {
+  2: [{ id: 'do_mirrors', line: 'Welche von uns ist die echte? Ratet doch!', tone: 'threat' }, { id: 'do_drown', line: 'Das Wasser steigt! Nur in den Luftblasen könnt ihr noch atmen!', tone: 'threat' }],
+  3: [{ id: 'do_gaze', line: 'Mein Blick dreht sich im Kreis und verbrennt jeden, den er trifft!', tone: 'threat' }, { id: 'do_drown', line: 'Das Wasser kommt zurück! Diesmal holt es euch!', tone: 'angry' }],
 };
 function omen(b: Boss) {
   const { w, a, m } = b, list = OMENS[b.phase]!; if (!m.due) m.omens = (m.omens ?? 0) + 1; const o = list[m.omens % 2 === 1 ? 0 : 1]!, d = Abilities.get(o.id); if (o.id === 'do_mirrors') m.due = true; else toCenter(b, 'tide_step');
-  force(b, o.id); bark(w, a, o.line); m.next = b.now + d.windup + d.active + d.recover + 1; m.crossed = 0;
+  force(b, o.id); bark(w, a, o.line, 0, 'drowned_oracle', o.tone); m.next = b.now + d.windup + d.active + d.recover + 1; m.crossed = 0;
 }
 defineBoss({
-  id: 'drowned_oracle', intro: 'Ich habe euch schon sterben sehen. Es ging ganz leise.', lines: ['Der Spiegel zerbricht. Zählt ruhig nach, wie oft ihr mich jetzt seht.', 'Dann seht euch an, was ich gesehen habe! SEHT HIN!'], death: 'Das … habe ich nicht … kommen sehen.',
+  id: 'drowned_oracle', 
   keep: 6, rest: [[1.2, 1.9], [1, 1.6], [0.8, 1.4]], speed: [0.9, 1, 1.1], arena: [0, 1, 2], eclipse: [0.2, 0.45, 0.8],
   moves: [
     { id: 'do_tears', w: 3.5, min: 2 }, { id: 'do_lash', w: 5, max: 3.6, then: (b) => (b.phase > 1 && b.w.rng.chance(0.35) ? ['do_fade'] : []) },

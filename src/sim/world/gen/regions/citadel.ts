@@ -21,7 +21,7 @@ const fights: RoomModule[] = [
     dress: (x) => { x.mid().put('eclipse_shard', 0, 0, 0, { inSolid: true, scale: 1.4 }); stand(x, 3.2, S.monoliths, S.image, S.goneGate); fringe(x, 1); },
   },
   { // Regale stehen nur noch an der Rückwand; davor zwei Schreibplätze
-    name: 'Bibliothek der Ungeschriebenen Tage',
+    name: 'Bibliothek der Leeren Bücher',
     shape: (x) => { lay(x, floe(x, 0.98, 1.12)); C.apse(x, 1.25, 3); ways(x); plaza(x, x.room.r * 0.78); splits(x, 2, 2.6); },
     dress: (x) => {
       const a = x.spot()!, sh = (t: number, d: number) => { if (clearOf(x, t, 0.36)) x.at(t, d).put(x.rng.chance(0.12) ? 'candles' : 'bookshelf', 0, 0, x.rng.range(-0.06, 0.06)); };
@@ -64,7 +64,7 @@ const fights: RoomModule[] = [
     dress: (x) => { stand(x, 3.4, S.lastStand, S.expedition, S.lastStand); C.flank(x, 'banner_torn', x.room.r - 1.2, 3.8, 0.5); x.mid().litter(['bones'], 6, 7, 0, 0, FLAT); fringe(x, 1, 6, ['rubble', 'rock', 'gravestone']); },
   },
   { // zwei verwachsene Schollen: hier sollen die Zwei erwacht sein
-    name: 'Wiege der Zwei',
+    name: 'Kammer der Zwei Stimmen',
     shape: (x) => { const r = x.room, m = x.mid(C.quiet(x)), p = [-1, 1].map((k) => m.w(0, k * r.r * 0.52)) as [Pt, Pt]; lay(x, C.both(floe(x, 0.84, 0.94), C.crag(x.c, p[0], r.r * 0.66, r.r * 0.78), C.crag(x.c, p[1], r.r * 0.6, r.r * 0.74))); ways(x); p.forEach((q, i) => { C.tone(x, C.crag(x.c, q, 4.2 - i * 0.6, 5.4 - i), G.stone, 0.9); C.tone(x, C.crag(x.c, q, 2.6 - i * 0.9, 3.4 - i), G.tile, 0.5); }); const e = m.w(1, 0); vein(x, Math.atan2(e.x - r.x, e.z - r.z), r.r, -r.r * 0.5, 0.7); splits(x, 1); },
     dress: (x) => { const q = C.quiet(x), two = [q, q + Math.PI].sort((a, b) => Math.cos(b - BACK) - Math.cos(a - BACK)); two.forEach((t, i) => { const s = x.at(t, wall(x, t) - 3.1); s.put('coffin', 0.2, 0.3, Math.PI / 2 + i * 0.3, { variant: i * 2 }); s.put(i ? 'statue_broken' : 'statue', 0, -1.6, i * 0.3, { scale: 1.15 }); s.put('candles', -1.7, 0.1); if (!i) { C.druse(s.sub(3.4, -0.9), 1.3); s.put('crystal_violet', -2.9, -1.1, 1, { scale: 0.7, light: false }); } });
       C.free(x, 6, 0.55, 0.9).filter((t) => Math.min(Math.abs(wrapAngle(t - q)), Math.abs(wrapAngle(t - q - Math.PI))) > 0.75).slice(0, 2).forEach((t, i) => (i ? S.monoliths : S.reaching)(x.at(t, wall(x, t) - 3.2))); fringe(x, 0, 5); },
@@ -78,12 +78,12 @@ const hall = (x: RoomCtx) => { const a = C.quiet(x) + Math.PI / 2; return Math.c
 
 const keys: RoomModule[] = [
   { // ein Altar für jede Hälfte, dazwischen klafft, was fehlt
-    name: 'Altar der Geteilten Seele', core: 3.2,
+    name: 'Der Zerbrochene Altar', core: 3.2,
     shape: (x) => { const a = C.rearmost(x) + 0.2; lay(x, floe(x, 0.96, 1.14)); C.apse(x, 1, 3); ways(x); plaza(x, x.room.r * 0.66); vein(x, a, x.room.r, 0.5, 0.8); vein(x, a + Math.PI - 0.4, 0, x.room.r * 0.7, 0.7); splits(x, 2); },
     dress: (x) => { const m = x.mid(C.rearmost(x) + Math.PI + 0.2); m.put('altar', -1.6, 0.1, Math.PI / 2, { scale: 1.1 }); m.put('altar', 1.6, -0.2, -Math.PI / 2 + 0.25); m.put('rift', 0, 0); for (const [t, l] of [[0.5, 1], [1.1, 0], [2.2, 0], [3.7, 1], [4.4, 0], [5.6, 0]] as const) m.put('candles', Math.sin(t) * 3.5, Math.cos(t) * 3.4, 0, l ? {} : { light: false }); stand(x, 3.2, S.sleepers, S.monoliths, S.reaching); C.flank(x, 'statue', x.room.r - 1.6, 4.1); fringe(x, 1); },
   },
   { // Prozessionsweg zu zwei Sitzen, die niemand haben wollte
-    name: 'Halle der Abgelehnten Throne',
+    name: 'Halle der Leeren Throne',
     shape: (x) => { const a = x.spots[0]!, r = x.room; lay(x, floe(x, 0.98, 1.12)); C.apse(x, 1.1, 3.6); ways(x); plaza(x, 5.4); const p = polar(r, a, r.r * 0.4); C.tone(x, sdBox(p.x, p.z, 2.4, r.r * 0.46, a), G.stone, 0.8); C.tone(x, sdBox(p.x, p.z, 1.3, r.r * 0.42, a), G.tile, 0.5); splits(x, 2); },
     dress: (x) => { const a = x.spot()!, r = x.room.r, m = x.mid(a + Math.PI); S.thrones(x.at(a, r - 4.6)); m.put('statue', -4.9, -5.4, Math.PI / 2); m.put('statue', 5.1, -5.1, -Math.PI / 2); m.put('statue_broken', -5.6, -2.6, 1.2, { variant: 0 }); m.put('rubble', 5.4, -2.4, 0, { scale: 0.8 }); C.flank(x, 'pillar', r - 1.6, 4.1, 0.15); gates(x); stand(x, 3.2, S.image, S.reliquary); fringe(x, 1); },
   },
@@ -98,7 +98,7 @@ const keys: RoomModule[] = [
 /** Umriss der Arena: gebrochene Scholle mit zwei spitzen Augenwinkeln in Richtung `a` */
 const lids = (r: GenRoom, a: number) => C.both(sdCircle(r.x, r.z, r.r), C.lens(r, r.r * C.EYE, r.r * 0.9, a + Math.PI / 2));
 const boss: RoomModule = {
-  name: 'Das Auge, das nicht blinzelt',
+  name: 'Vor dem Herzen der Eclipse',
   shape: (x) => { const r = x.room.r, a = C.eyeAxis(x.plan); lay(x, C.both(floe(x, 0.98, 1.1, 15), lids(x.room, a)), G.dirt, 0.7); C.tone(x, C.crag(x.c, x.room, r * 0.8, r * 0.92, 17), G.stone, 1.1); ways(x, 2.4); /* Scheibe und Strahlen zeichnet der Bossboden selbst: hier nur ruhiger Grund, die dunkle Mitte und ein Ring darum */ C.tone(x, sdCircle(x.room.x, x.room.z, r * 0.64), G.dirt); C.tone(x, C.arc(x.room, r * 0.71, 0.9, (t) => Math.abs(wrapAngle(t - a - 0.9)) < 0.16 || Math.abs(wrapAngle(t - a + 2)) < 0.1), G.tile); C.tone(x, sdCircle(x.room.x, x.room.z, r * 0.265), G.corrupted); splits(x, 3, 3, [a, a + Math.PI]); },
   dress: (x) => {
     const { c } = x, r = x.room.r, a = C.eyeAxis(x.plan);
@@ -119,9 +119,9 @@ const moon = (x: RoomCtx) => { if (x.spots.length > 2) C.bite(x, x.spots[x.spots
 
 const sides: RegionGen['sides'] = {
   treasure: [
-    { name: 'Strandgut der Welten', shape: isle((x) => { x.mid().paint(4.4, G.ash, 1.8, 1, 1); moon(x); }), dress: (x) => { stand(x, 3, S.flotsam, S.flotsam); fringe(x, 1, 6, ['rubble', 'crate', 'barrel', 'rock']); } },
+    { name: 'Schwebende Trümmer', shape: isle((x) => { x.mid().paint(4.4, G.ash, 1.8, 1, 1); moon(x); }), dress: (x) => { stand(x, 3, S.flotsam, S.flotsam); fringe(x, 1, 6, ['rubble', 'crate', 'barrel', 'rock']); } },
     { name: 'Versiegeltes Reliquiar', shape: isle((x) => { plaza(x, 5.2); C.apse(x, 1, 2.5); }), dress: (x) => { stand(x, 3, S.reliquary, S.image); C.flank(x, 'pillar', x.room.r - 1.5, 3.4, 0.4); fringe(x, 1, 3); } },
-    { name: 'Hort der Leeren Hände', shape: isle((x) => { plaza(x, 4.4, 0.6, -0.4); vein(x, x.spots[0]! + 0.5, x.room.r, 1.5); }), dress: (x) => { stand(x, 2.8, S.sleepers, S.monoliths); fringe(x, 1, 4); } },
+    { name: 'Verlassene Schatzkammer', shape: isle((x) => { plaza(x, 4.4, 0.6, -0.4); vein(x, x.spots[0]! + 0.5, x.room.r, 1.5); }), dress: (x) => { stand(x, 2.8, S.sleepers, S.monoliths); fringe(x, 1, 4); } },
   ],
   shrine: [{ name: 'Schrein der Zwillingsmonde', shape: isle((x) => { const m = x.mid(x.spots[0]!); for (const [k, g] of [[-1, 2.5], [1, 1.9]] as const) { const p = m.w(k * 2.7, k * 0.5); C.tone(x, sdCircle(p.x, p.z, g + 0.9), G.stone, 0.5); C.tone(x, sdCircle(p.x, p.z, g), k < 0 ? G.tile : G.moss); } C.apse(x, 0.9, 2.4); }), dress: (x) => { const b = C.free(x, 3, 0.5, 1)[1]; if (b !== undefined) pair(x.at(b, x.room.r - 1.4), 'statue', 1.5, 0, 0.3); fringe(x, 2, 4, ['pillar_broken', 'rubble', 'rubble']); } }],
   event: [
@@ -129,7 +129,7 @@ const sides: RegionGen['sides'] = {
     { name: 'Halbmond der Stimmen', shape: isle((x) => { plaza(x, 3.8, -0.5, 0.5); moon(x); }), dress: (x) => { stand(x, 2.8, S.image, S.boundRift); fringe(x, 1, 6, ['rune_stone', 'rubble', 'urn']); } },
     { name: 'Hof der Vergessenen Gäste', shape: isle((x) => { plaza(x, 4.8); C.apse(x, 1.1, 2.4); }), dress: (x) => { stand(x, 2.8, S.waiting, S.sleepers); C.flank(x, 'statue', x.room.r - 1.5, 3.5, 0.2); fringe(x, 1, 4, ['statue_broken', 'rubble', 'rubble']); } },
   ],
-  merchant: [{ name: 'Letzter Stand vor der Leere', shape: isle((x) => { plaza(x, 4.2); C.apse(x, 0.8, 2.2, SOLID.ruin); }), dress: (x) => { stand(x, 3, S.flotsam, S.expedition); C.flank(x, 'lantern', x.room.r - 1.3, 3.2, 0.2); fringe(x, 0, 5, ['crate', 'barrel', 'rubble', 'urn']); } }],
+  merchant: [{ name: 'Stand am Abgrund', shape: isle((x) => { plaza(x, 4.2); C.apse(x, 0.8, 2.2, SOLID.ruin); }), dress: (x) => { stand(x, 3, S.flotsam, S.expedition); C.flank(x, 'lantern', x.room.r - 1.3, 3.2, 0.2); fringe(x, 0, 5, ['crate', 'barrel', 'rubble', 'urn']); } }],
   puzzle: [{ name: 'Uhrwerk der Angehaltenen Stunde', shape: isle((x) => { plaza(x, 6); const a = x.spots[0]!; for (const [t, l] of [[0, 2.4], [2.1, 1.6]] as const) { const p = polar(x.room, a + t, l); C.tone(x, sdBox(p.x, p.z, 0.75, l, a + t), G.ash); } }), dress: (x) => { for (const t of C.free(x, 5, 0.5, 0.75)) x.at(t, x.room.r - 1).put('obelisk', 0, 0, 0, { scale: x.rng.range(0.8, 1.15) }); fringe(x, 1, 5, ['urn', 'rune_stone', 'rubble']); } }],
 };
 
@@ -187,15 +187,15 @@ export const citadel: RegionGen = {
     const m = pulpits.get(l); if (m) { const own = (sd: (x: number, z: number) => number, g: number) => c.paint(sd, m, 7, g, 0.6); c.carve(C.crag(c, m, 4.7, 6.2, 10), m, 8, G.dirt, 0.4); own(C.crag(c, m, 3.6, 4.6), G.stone); own(C.crag(c, m, 2.2, 3), G.tile); }
   },
   start: {
-    name: 'Schwelle ohne Schatten', shape: (x) => { const n = polar(x.room, C.rearmost(x, 0.5), 5.4); lay(x, C.both(floe(x, 0.98, 1.16), C.crag(x.c, n, 5, 5.8))); C.apse(x, 1, 3); ways(x, 2); plaza(x, 6.4); vein(x, x.spots[0]!, x.room.r + 1, x.room.r - 3.4); splits(x, 2, 2.4); },
+    name: 'Tor der Zitadelle', shape: (x) => { const n = polar(x.room, C.rearmost(x, 0.5), 5.4); lay(x, C.both(floe(x, 0.98, 1.16), C.crag(x.c, n, 5, 5.8))); C.apse(x, 1, 3); ways(x, 2); plaza(x, 6.4); vein(x, x.spots[0]!, x.room.r + 1, x.room.r - 3.4); splits(x, 2, 2.4); },
     dress: (x) => { const r = x.room.r, q = C.rearmost(x, 0.5), b = x.at(q, wall(x, q) - 1.7); gates(x); for (const m of [2, 1.7, 1.4, 1.1, 0.9]) if (pair(x.at(q, wall(x, q) - m), ['statue', 'statue_broken'], 1.75, 0, 0.12)) break; b.put('rift', 0, 0, 0, { scale: 0.8 }); b.put('candles', -3, 0.4); b.put('candles', 2.7, 0.7, 0, { light: false }); C.flank(x, ['pillar', 'pillar_broken'], r - 1.5, 3.8, 0); const t = x.spots[1]; if (t !== undefined) pair(x.at(t, r - 1.5), 'gravestone', 0.8, 0); fringe(x, 1, 6, ['rubble', 'urn', 'pillar_broken']); },
   },
   camp: {
-    name: 'Rast im Windschatten der Welt', shape: (x) => { lay(x, floe(x, 0.96, 1.16)); C.apse(x, 1.3, 3.4, SOLID.cliff); ways(x, 1.6); x.mid().paint(4.6, G.ash, 1.4); splits(x, 1, 2.2); },
+    name: 'Rast im Windschatten', shape: (x) => { lay(x, floe(x, 0.96, 1.16)); C.apse(x, 1.3, 3.4, SOLID.cliff); ways(x, 1.6); x.mid().paint(4.6, G.ash, 1.4); splits(x, 1, 2.2); },
     dress: (x) => { stand(x, 3.2, S.expedition, S.sleepers); C.flank(x, 'lantern', x.room.r - 1.2, 3.4, 0.25); fringe(x, 0, 5, ['rubble', 'crate', 'rock']); },
   },
   secret: {
-    name: 'Kammer der Ersten Erinnerung', shape: (x) => { lay(x, floe(x, 1, 1.26, 9)); C.apse(x, 1.2, 2.2); plaza(x, 3.8); vein(x, x.exits[0]!, x.room.r * 1.1, 1.5); },
+    name: 'Die Stille Kammer', shape: (x) => { lay(x, floe(x, 1, 1.26, 9)); C.apse(x, 1.2, 2.2); plaza(x, 3.8); vein(x, x.exits[0]!, x.room.r * 1.1, 1.5); },
     dress: (x) => { const a = x.spots[0]!, r = x.room.r; x.at(a - 1.1, r - 0.6).put('statue', 0, 0); x.at(a + 1.2, r - 0.4).put('statue', 0, 0, 0.3, { scale: 0.9, variant: 1 }); C.druse(x.at(a + 1.95, r - 0.6), 0.9); for (const t of [-1.7, 0.75, 2.4]) if (clearOf(x, a + t, 0.5)) x.at(a + t, r - 0.6).put('candles', 0, 0, 0, t > 0 ? { light: false } : {}); fringe(x, 0, 4, ['urn', 'rubble']); },
   },
   wayside(s, l, i, side, half) {

@@ -16,7 +16,7 @@ export interface SetDef {
 }
 export const SETS: readonly SetDef[] = [
   {
-    id: 'last_oath', name: 'Eid der Letzten Mauer', lore: 'Sie hielten das Tor, bis es kein Tor mehr gab.',
+    id: 'last_oath', name: 'Eid der Letzten Mauer', lore: 'Die Rüstung der Wachen von Valtheris. Sie haben ihre Stadt bis zuletzt verteidigt.',
     pieces: [{ slot: 'helm', name: 'Stirn der Letzten Mauer', weight: 'heavy' }, { slot: 'chest', name: 'Herzplatte der Letzten Mauer', weight: 'heavy' }, { slot: 'gloves', name: 'Fäuste der Letzten Mauer', weight: 'heavy' }, { slot: 'boots', name: 'Stand der Letzten Mauer', weight: 'heavy' }],
     bonuses: [
       { count: 2, effect: { id: 'set_last_oath_2', value: 12 }, text: '+12 % maximales Leben und Rüstung.' },
@@ -24,7 +24,7 @@ export const SETS: readonly SetDef[] = [
     ],
   },
   {
-    id: 'moonless_hunt', name: 'Mondlose Jagd', lore: 'In der Nacht ohne Mond jagt nur, wer selbst kein Licht wirft.',
+    id: 'moonless_hunt', name: 'Mondlose Jagd', lore: 'Die Kleidung der besten Jäger im Wald. Damit hört und sieht dich niemand kommen.',
     pieces: [{ slot: 'helm', name: 'Maske der Mondlosen Jagd', weight: 'light' }, { slot: 'gloves', name: 'Krallen der Mondlosen Jagd', weight: 'light' }, { slot: 'legs', name: 'Pirsch der Mondlosen Jagd', weight: 'light' }, { slot: 'boots', name: 'Pfoten der Mondlosen Jagd', weight: 'light' }],
     bonuses: [
       { count: 2, effect: { id: 'set_moonless_hunt_2', value: 6 }, text: '+6 % kritische Trefferchance und +5 % Lauftempo.' },
@@ -32,7 +32,7 @@ export const SETS: readonly SetDef[] = [
     ],
   },
   {
-    id: 'ash_voices', name: 'Stimmen unter der Asche', lore: 'Wer sie trägt, spricht jeden Zauber zweimal.',
+    id: 'ash_voices', name: 'Stimmen unter der Asche', lore: 'Magier aus den Aschelanden haben sie getragen. Ihre Zauber wirken darin stärker.',
     pieces: [{ slot: 'helm', name: 'Lauschende Asche', weight: 'cloth' }, { slot: 'chest', name: 'Flüsternde Asche', weight: 'cloth' }, { slot: 'amulet', name: 'Kehle der Asche' }, { slot: 'ring', name: 'Schwur der Asche' }],
     bonuses: [
       { count: 2, effect: { id: 'set_ash_voices_2', value: 15 }, text: '+15 % Energieregeneration und +6 % Abklingzeitverkürzung.' },

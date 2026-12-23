@@ -12,11 +12,12 @@ import { PRIO, type Cue, type Desk, type Scene } from '../src/audio/desk';
 import { CORE, Preloader, RARE } from '../src/audio/preload';
 import { Player } from '../src/audio/player';
 import { SoundCache, onset } from '../src/audio/sounds';
-import { Speech, voiceKey } from '../src/audio/speech';
+import { ALERT, Mixer } from '../src/audio/mixer';
+import { GAP, NEAREST, Utter, peopleFor, personOf, takesOf } from '../src/audio/utter';
 import { stepSound } from '../src/audio/steps';
 import { ZoneWatch } from '../src/audio/zones';
 import { WorldMood } from '../src/audio/mood';
-import { GROUND } from '../src/contracts/ids';
+import { BOSS_IDS, GROUND } from '../src/contracts/ids';
 import { Abilities } from '../src/sim/registry';
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
@@ -30,10 +31,23 @@ describe('Nichts bleibt am Bus hängen', () => {
     for (let i = 0; i < 20; i++) { ctx.currentTime += 1; expect(p.play({ name: 'slam', bus: 'foe', prio: PRIO.normal, at: { x: 5, z: -3 } })).toBe(true); expect(wired.size).toBeGreaterThan(3); srcs.at(-1).onended(); expect(wired.size).toBe(0); }
     expect(srcs).toHaveLength(20); expect(p.active).toHaveLength(0);
   });
-  it('auch eine gesprochene Zeile löst ihren Weg zum Hall, ob ausgesprochen oder weitergeklickt', async () => {
-    const wired = new Set<object>(), srcs: any[] = [], node = (o: object = {}) => { const p = () => ({ value: 1, setTargetAtTime() {} }), n: any = { gain: p(), delayTime: p(), connect: (to: any) => { wired.add(n); return to; }, disconnect: () => { wired.delete(n); }, ...o }; return n; };
-    vi.stubGlobal('fetch', async (u: string) => ({ ok: true, status: 200, arrayBuffer: async () => u })); MANIFEST.voice[voiceKey('A')] = 'A'; const ctx: any = { currentTime: 1, createGain: () => node(), createDelay: () => node(), decodeAudioData: async (f: string) => ({ f }), createBufferSource: () => { const s = node({ start() {}, stop() {} }); srcs.push(s); return s; } }, s = new Speech(ctx, node(), '', node());
-    for (let i = 0; i < 6; i++) { s.say('A', `d${i}`); await flush(); expect(srcs).toHaveLength(i + 1); expect(wired.size).toBe(4); if (i % 2) s.stop(); srcs.at(-1).onended(); expect(wired.size).toBe(0); ctx.currentTime += 60; }
+  it('auch ein Laut löst seinen Weg zum Hall, ob ausgeklungen oder weitergeklickt', async () => {
+    const wired = new Set<object>(), srcs: any[] = [], node = (o: object = {}) => { const p = () => ({ value: 1, setTargetAtTime() {} }), n: any = { gain: p(), delayTime: p(), pan: p(), frequency: p(), Q: p(), playbackRate: p(), connect: (to: any) => { wired.add(n); return to; }, disconnect: () => { wired.delete(n); }, ...o }; return n; };
+    vi.stubGlobal('fetch', async (u: string) => ({ ok: true, status: 200, arrayBuffer: async () => u })); const ctx: any = { currentTime: 1, createGain: () => node(), createDelay: () => node(), createStereoPanner: () => node(), createBiquadFilter: () => node(), decodeAudioData: async (f: string) => ({ f }), createBufferSource: () => { const s = node({ start() {}, stop() {} }); srcs.push(s); return s; } }, u = new Utter(ctx, node(), '', node());
+    for (let i = 0; i < 6; i++) { if (i % 3 === 2) { u.close(); u.call('hollow_stag', 'threat', { x: 9, z: 9 }, true); } else u.say('veyra', 'neutral', `A${i}`, `d${i}`); await flush(); expect(srcs).toHaveLength(i + 1); expect(wired.size).toBeGreaterThan(3); if (i % 2) u.stop(); srcs.at(-1).onended(); expect(wired.size).toBe(0); ctx.currentTime += 60; }
+  });
+});
+
+describe('Vorrang der Warnzeichen', () => {
+  it('nur Warnzeichen, die mir gelten, öffnen die Lücke, und zwar zu ihrem Einsatz', () => {
+    const param = () => ({ value: 1, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }), node = (o: object = {}) => ({ gain: param(), pan: param(), frequency: param(), Q: param(), playbackRate: param(), connect: (to: unknown) => to, disconnect() {}, start() {}, stop() {}, ...o }), at: number[] = [];
+    const ctx: any = { state: 'running', currentTime: 1, sampleRate: 8000, createGain: () => node(), createStereoPanner: () => node(), createBiquadFilter: () => node(), createBufferSource: () => node() }, data = new Float32Array(1600).fill(0.5);
+    const p = new Player(ctx, { input: () => node(), hall: node(), wet: () => 0, alert: (t: number) => at.push(t) } as any, { has: () => true, pick: () => ({ take: 0, buffer: { duration: 0.2, length: 1600, sampleRate: 8000, numberOfChannels: 1, getChannelData: () => data } }) } as any, () => 0), say = (o: object) => { ctx.currentTime += 1; return p.play({ name: 'dg_blade', bus: 'danger', prio: PRIO.key, limits: [], ...o } as any); };
+    expect(say({ db: 0 })).toBe(true); expect(at).toEqual([2]); say({ db: -9 }); say({ name: 'by_sharp' }); say({ name: 'slam', bus: 'foe' }); expect(at).toHaveLength(1); say({ name: 'dg_blade_go', end: 0.6 }); expect(at[1]).toBeGreaterThan(6.3); expect(at[1]).toBeLessThan(6.6);
+  });
+  it('die Lücke ist schmal, trifft Gefahr nie und schließt erst nach dem letzten Zeichen', () => {
+    const plan: [number, number][] = [], gap = () => ({ gain: { cancelScheduledValues: (t: number) => { while (plan.length && plan.at(-1)![1] >= t) plan.pop(); }, setTargetAtTime: (v: number, t: number) => plan.push([v, t]) } }), m = { alerted: 0, gaps: [gap(), { gain: { cancelScheduledValues() {}, setTargetAtTime() {} } }] };
+    Mixer.prototype.alert.call(m as any, 5); Mixer.prototype.alert.call(m as any, 5.2); expect(plan).toEqual([[ALERT.own, 5], [ALERT.own, 5.2], [0, 5.2 + ALERT.hold]]); Mixer.prototype.alert.call(m as any, 5.1); expect(plan.at(-1)).toEqual([0, 5.2 + ALERT.hold]); expect(ALERT.own).toBeGreaterThan(ALERT.rest);
   });
 });
 
@@ -108,17 +122,43 @@ describe('Verzögerte Einschläge', () => {
   it('nicht bei Abbruch, unbekannter Zone oder schon scharfer Zone', () => { expect(run([0, [zone(0.2)]], [0.02, []])).toEqual([]); expect(run([0, [zone(0.9, { look: 'burning_ground' })]], [0.2, [zone(1.1, { look: 'burning_ground' })]])).toEqual([]); expect(run([0, [zone(2)]], [0.1, [zone(2.1)]])).toEqual([]); });
 });
 
-describe('Stimmen', () => {
+describe('Laute', () => {
   const setup = () => {
-    const played: { f: string; src: any }[] = [], ctx: any = { currentTime: 1, createGain: () => ({ gain: { value: 1, setTargetAtTime() {} }, connect: (n: any) => n, disconnect() {} }), decodeAudioData: async (f: string) => ({ f }), createBufferSource() { const s: any = { disconnect() {}, connect: (n: any) => n, stopAt: 0, start() { played.push({ f: s.buffer.f, src: s }); }, stop(t: number) { s.stopAt = t; } }; return s; } };
-    vi.stubGlobal('fetch', async (u: string) => ({ ok: true, status: 200, arrayBuffer: async () => u })); for (const t of ['A', 'B', 'Z']) MANIFEST.voice[voiceKey(t)] = t; return { s: new Speech(ctx, {} as any, ''), played, ctx };
+    const played: { f: string; at: number; pan: number; gain: any; src: any }[] = [], ctx: any = { currentTime: 1 }; let pan: any = null, gain: any = null; const node = (o: object = {}) => ({ gain: { value: 1, setTargetAtTime() {} }, delayTime: {}, frequency: {}, Q: {}, connect: (n: any) => n, disconnect() {}, ...o });
+    Object.assign(ctx, { createGain: () => { const g = node(); gain ??= g; return g; }, createDelay: () => node(), createBiquadFilter: () => node(), createStereoPanner: () => (pan = node({ pan: { value: 0 } })), decodeAudioData: async (f: string) => ({ f }), createBufferSource() { pan = gain = null; const s: any = { ...node(), playbackRate: { value: 1 }, stopAt: 0, start(at: number) { played.push({ f: s.buffer.f, at, pan: pan?.pan.value ?? 0, gain: gain.gain.value, src: s }); }, stop(t: number) { s.stopAt = t; } }; return s; } });
+    vi.stubGlobal('fetch', async (u: string) => ({ ok: true, status: 200, arrayBuffer: async () => u })); const u = new Utter(ctx, {} as any, '', null, { x: 0, z: 0 }, () => Math.PI); return { u, played, ctx, who: () => played.map((p) => p.f.split('/')[1]) };
   };
-  it('Weiterklicken blendet kurz aus statt abzuhacken', async () => { const { s, played, ctx } = setup(); s.say('A', 'd'); await flush(); s.say('B', 'e'); await flush(); expect(played.map((p) => p.f)).toEqual(['A', 'B']); expect(played[0]!.src.stopAt).toBeGreaterThan(ctx.currentTime); expect(played[0]!.src.stopAt).toBeLessThan(ctx.currentTime + 0.15); });
-  it('Zurufe stören weder Gespräch noch laufenden Zuruf, nur der Boss fällt Begleitern ins Wort', async () => {
-    const { s, played } = setup(); s.say('A', 'd'); await flush(); s.call('Z', 1, true); await flush(); expect(played).toHaveLength(1); s.stop(); s.call('B', 1, false); await flush(); s.call('Z', 1, false); await flush(); expect(played.map((p) => p.f)).toEqual(['A', 'B']); s.call('Z', 1, true); await flush(); expect(played.map((p) => p.f)).toEqual(['A', 'B', 'Z']); expect(s.active).toBe(true); played[2]!.src.onended(); expect(s.active).toBe(false);
+  const here = { x: 2, z: 2 };
+  it('jede Zeile macht genau einen Laut der Person in ihrer Stimmung; der alte klingt weich aus', async () => {
+    const { u, played, ctx } = setup(); u.say('brannoc', 'laugh', 'A', 'd'); await flush(); expect(played.map((p) => p.f)).toEqual([expect.stringMatching(/^voice\/brannoc\/laugh_\d\.mp3$/)]); ctx.currentTime += 1; u.say('brannoc', 'sad', 'B', 'e'); await flush();
+    expect(played).toHaveLength(2); expect(played[1]!.f).toContain('brannoc/sad_'); expect(played[0]!.src.stopAt).toBeGreaterThan(ctx.currentTime); expect(played[0]!.src.stopAt).toBeLessThan(ctx.currentTime + 0.2); expect(u.active).toBe(true); played[1]!.src.onended(); expect(u.active).toBe(false);
   });
-  it('dieselbe Zeile wiederholt sich nicht nach jedem Kauf, später aber schon', async () => { const { s, played, ctx } = setup(); s.say('A', 'd1'); await flush(); s.stop(); s.say('A', 'd2'); await flush(); expect(played).toHaveLength(1); ctx.currentTime += 60; s.say('A', 'd3'); await flush(); expect(played).toHaveLength(2); });
-  it('ein zu spät geladener Zuruf entfällt', async () => { const { s, played, ctx } = setup(); s.call('Z', 1, true); ctx.currentTime += 9; await flush(); expect(played).toHaveLength(0); s.call('Z', 1, false); await flush(); expect(played).toHaveLength(1); });
+  it('nie zweimal dieselbe Fassung hintereinander, jede kommt vor, die Tonhöhe schwankt leicht', async () => {
+    const { u, played, ctx } = setup(); for (let i = 0; i < 40; i++) { u.say('talla', 'neutral', `Z${i}`, 'd'); await flush(); ctx.currentTime += 2; } expect(played).toHaveLength(40); for (let i = 1; i < 40; i++) expect(played[i]!.f).not.toBe(played[i - 1]!.f); expect(new Set(played.map((p) => p.f)).size).toBe(3);
+    const rates = played.map((p) => p.src.playbackRate.value as number); expect(new Set(rates).size).toBeGreaterThan(20); expect(Math.max(...rates)).toBeLessThan(1.05); expect(Math.min(...rates)).toBeGreaterThan(0.95);
+  });
+  it('schnelles Weiterklicken plappert nicht: Zwischen zwei Lauten liegt ein Mindestabstand, Übersprungenes erklingt nie', async () => {
+    const { u, played, ctx } = setup(); for (let i = 0; i < 5; i++) { u.say('maera', 'neutral', `Z${i}`, 'd'); await flush(); ctx.currentTime += 0.05; } const heard = played.filter((p) => !p.src.stopAt || p.src.stopAt > p.at + 0.1); expect(played[0]!.at).toBe(1); expect(heard).toHaveLength(1 + (played[0]!.src.stopAt > 1.1 ? 1 : 0)); expect(heard.at(-1)!.at).toBeCloseTo(1 + GAP, 5);
+  });
+  it('Zurufe stören kein Gespräch; Begleiter warten auf den Boss, er verdrängt sie', async () => {
+    const { u, played, ctx, who } = setup(); u.say('veyra', 'neutral', 'A', 'd'); await flush(); played[0]!.src.onended(); u.call('hollow_stag', 'threat', here, true); u.call('c_hunter', 'happy', here, false); await flush(); expect(who()).toEqual(['veyra']); // das Gespräch ist noch offen
+    u.close('anderes'); expect(u.dialog).toBe('d'); u.close('d'); ctx.currentTime += 3; u.call('c_hunter', 'happy', here, false); await flush(); u.call('hollow_stag', 'threat', here, true); await flush(); expect(who()).toEqual(['veyra', 'c_hunter', 'hollow_stag']); expect(played[1]!.src.stopAt).toBeGreaterThan(0);
+    u.call('c_healer', 'sad', here, false); await flush(); expect(who()).toHaveLength(3); played[2]!.src.onended(); await flush(); expect(who().at(-1)).toBe('c_healer');
+  });
+  it('steht im Raum: links und rechts, leiser in der Ferne, außer Hörweite gar nicht; ein Boss bleibt hörbar', async () => {
+    const { u, played, ctx } = setup(), at = async (x: number, boss = false) => { u.stop(); ctx.currentTime += 3; u.call(boss ? 'ash_tyrant' : 'c_healer', 'neutral', { x, z: 0 }, boss); await flush(); return played.at(-1)!; };
+    const a = await at(8), b = await at(-8); expect(Math.sign(a.pan)).toBe(-Math.sign(b.pan)); expect(Math.abs(a.pan)).toBeGreaterThan(0.2); expect((await at(25)).gain).toBeLessThan(a.gain * 0.7); const n = played.length; await at(60); expect(played).toHaveLength(n); expect((await at(60, true)).gain).toBeGreaterThan(0.5);
+  });
+  it('dieselbe Zeile wiederholt ihren Laut nicht nach jedem Kauf, später aber schon', async () => { const { u, played, ctx } = setup(); u.say('corvin', 'happy', 'A', 'd1'); await flush(); u.say('corvin', 'happy', 'A', 'd2'); await flush(); expect(played).toHaveLength(1); expect(u.dialog).toBe('d2'); ctx.currentTime += 60; u.say('corvin', 'happy', 'A', 'd3'); await flush(); expect(played).toHaveLength(2); });
+  it('ein zu spät geladener Laut entfällt', async () => { const { u, played, ctx } = setup(); u.call('ash_tyrant', 'angry', here, true); ctx.currentTime += 9; await flush(); expect(played).toHaveLength(0); u.call('ash_tyrant', 'angry', here, true); await flush(); expect(played).toHaveLength(1); });
+  it('fehlt eine Stimmung, kommt die nächstliegende, nie Stille; Erzähler und Schriftstücke schweigen', async () => {
+    for (const b of BOSS_IDS) for (const t of Object.keys(NEAREST) as (keyof typeof NEAREST)[]) expect(takesOf(b, t).length, `${b}/${t}`).toBeGreaterThan(1); expect(takesOf('hollow_stag', 'surprised')).toEqual(MANIFEST.voice.hollow_stag!.hurt);
+    expect(personOf('talla')).toBe('talla'); expect(personOf(undefined, 'Händler ohne Gesicht')).toBe('merchant'); expect(personOf(undefined, 'Obelisk')).toBeNull(); expect(personOf('guardian', 'Wer auch immer')).toBeNull(); const { u, played } = setup(); u.say(null, 'neutral', 'Es war einmal', 'd'); await flush(); expect(played).toHaveLength(0); expect(u.dialog).toBe('d');
+  });
+  it('der Vorrat kommt in der Reihenfolge der Lage und ruht im Kampf', async () => {
+    expect(peopleFor('hub', ['c_healer'], null).slice(0, 9)).toEqual(['veyra', 'brannoc', 'talla', 'maera', 'corvin', 'ysolde', 'merchant', 'lost_soul', 'c_healer']); expect(peopleFor('hub', [], null)).toHaveLength(17); expect(peopleFor('woods', ['c_healer'], 'hollow_stag')).toEqual(['c_healer', 'hollow_stag', 'merchant', 'lost_soul']);
+    const { u } = setup(), got: string[] = []; vi.stubGlobal('fetch', async (f: string) => { got.push(f); return { ok: true, status: 200, arrayBuffer: async () => f }; }); u.want(['talla']); u.pump(true); await flush(); expect(got).toEqual([]); u.pump(false); for (let i = 0; i < 40; i++) await flush(); expect(got).toHaveLength(23); expect(new Set(got.slice(0, 10).map((f) => f.split('/')[2]!.split('_')[0])).size).toBe(10);
+  });
 });
 
 describe('Schleifennaht der Umgebung', () => {

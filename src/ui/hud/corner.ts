@@ -33,7 +33,7 @@ export class Objective implements HudPart {
   constructor(private ui: Ui) { this.el = h('div.objective', { role: 'status' }, this.text, this.way); }
   frame(f: HudFrame) { const g = f.s.state.run.goal; if (!g) return; const v = toView(g.x - f.eye.x, g.z - f.eye.z, this.ui.render.yaw); const deg = Math.round((Math.atan2(v.y, v.x) * 180) / Math.PI / 3) * 3; if (deg !== this.deg) { this.deg = deg; setStyle(this.ptr, 'transform', `rotate(${deg}deg)`); } }
   slow(f: HudFrame) {
-    const r = f.s.state.run, d = r.goal ? Math.hypot(r.goal.x - f.eye.x, r.goal.z - f.eye.z) : 0; setText(this.text, r.objective); setStyle(this.way, 'display', r.goal && d > 3 ? '' : 'none'); setText(this.far, metres(d)); setFlag(this.el, 'none', !r.objective);
+    const r = f.s.state.run, d = r.goal ? Math.hypot(r.goal.x - f.eye.x, r.goal.z - f.eye.z) : 0; setText(this.text, r.objective); setStyle(this.way, 'display', r.goal && d > 3 ? '' : 'none'); setText(this.far, r.prolog ? '' : metres(d)); /* In der ersten Mission zählt das Ziel nur bis zur nächsten Wegbiegung: Die Zahl spränge ständig */ setFlag(this.el, 'none', !r.objective);
     if (r.objective !== this.last) { if (this.last) { this.el.classList.add('fresh'); this.calm = f.now + 2.4; } this.last = r.objective; } else if (this.calm && f.now > this.calm) { this.calm = 0; this.el.classList.remove('fresh'); }
   }
 }

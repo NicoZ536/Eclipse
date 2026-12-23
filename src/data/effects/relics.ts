@@ -143,7 +143,7 @@ effect(
     },
     onHit: ({ w, a, target }) => { if (a.mem.lgWord === target.id && w.isAlive(target)) kill(w, target, a); },
     onKill: ({ w, a, target }) => {
-      if (a.mem.lgWord !== target.id) return; a.mem.lgWord = 0; for (const k in a.cooldowns) if (k !== 'potion') a.cooldowns[k] = Math.max(0, a.cooldowns[k]! - 1);
+      if (a.mem.lgWord !== target.id) return; a.mem.lgWord = 0; for (const k in a.cooldowns) if (k !== 'potion' && (a.cooldowns[k]! -= 1) <= 0) delete a.cooldowns[k];
       if (gate(w, a, 'lgWordFx', 0.4)) w.emit({ type: 'fx', fx: 'last_word', x: target.x, z: target.z, r: 1.4, element: 'shadow' });
     } },
   { id: 'lg_second_moon', // erneutes Ausweichen verlängert; der Takt hängt am Helden, zwei Klingen treffen nie doppelt
