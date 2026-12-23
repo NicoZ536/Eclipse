@@ -1,7 +1,12 @@
-/** Helfer von `props.ts`: baut die Requisiten einer Karte und übergibt ihre Felder ohne Kopie. */
+/** Helfer von `props.ts`: erzeugt die Karte, baut ihre Requisiten und verschickt sie in Paketen. */
 import { buildPropsOf } from '../render/environment/propsOf';
-import { packProps } from '../render/props/pack';
-import type { PropsJob } from './props';
+import { PropsPacker } from '../render/props/pack';
+import { generateLevel } from '../sim/world/generator';
+import type { PropsJob, PropsNote } from './props';
 
-const port = self as unknown as { onmessage: ((e: MessageEvent<PropsJob>) => void) | null; postMessage(m: unknown, transfer: Transferable[]): void };
-port.onmessage = ({ data: { map, q } }) => { buildPropsOf(map, q); const { props, buffers } = packProps(); port.postMessage(props, buffers); };
+/** Modelle je Paket */ const PARCEL = 24;
+const port = self as unknown as { onmessage: ((e: MessageEvent<PropsJob>) => void) | null; postMessage(m: unknown, hand?: ArrayBuffer[]): void };
+port.onmessage = ({ data: { spec, q } }) => {
+  const packer = new PropsPacker(), send = (note: PropsNote) => { const { props, buffers } = packer.next(); port.postMessage(note); port.postMessage(props, buffers); };
+  let n = 0; buildPropsOf(generateLevel(spec), q, () => { if (++n % PARCEL === 0) send('teil'); }); send('schluss');
+};

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Gate } from '../../contracts/sim';
 import { clamp01, damp, smoothstep } from '../../core/math';
 import { buildGate, GATE_H } from './objects/gateModels';
+import { propCache } from '../props';
 import { createMaterials, trackSolid, type FxMat, type Materials, type Solid } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 
@@ -9,8 +10,12 @@ const RANGE = 42, LOOKS = ['thorns', 'portcullis', 'veil', 'fire'];
 interface GateView { root: THREE.Group; look: string; len: number; stamp: number; draw(closed: boolean, dt: number, t: number): void; dispose(): void }
 
 const spanOf = (g: Pick<Gate, 'len'>) => Math.max(1.5, g.len), keyOf = (g: Pick<Gate, 'look' | 'len'>) => `${g.look}/${spanOf(g).toFixed(1)}`;
-/** Modell je Bauart und Länge, einmal je Karte */
-function gateGeometry(ctx: EnvCtx, geos: Map<string, THREE.BufferGeometry | null>, g: Pick<Gate, 'look' | 'len'>) { const key = keyOf(g); if (geos.has(key + 'f')) return; const b = buildGate(g.look, ctx.theme, spanOf(g)); geos.set(key + 'f', b.frame?.build() ?? null); geos.set(key + 'm', b.move?.build() ?? null); for (const q of [geos.get(key + 'f'), geos.get(key + 'm')]) if (q) { const m = new THREE.Mesh(q); ctx.occluders.track(m); ctx.occluders.untrack(m); } /* rechnet das Raumgitter für die Verdeckung gleich mit */ }
+/** Modell je Bauart und Länge, einmal je Karte. Es liegt bei den Requisiten im Zwischenspeicher: So bringt es auch der Helfer mit (`propsOf.ts`), und die nächste Karte desselben Gebiets findet es vor. */
+function gateGeometry(ctx: EnvCtx, geos: Map<string, THREE.BufferGeometry | null>, g: Pick<Gate, 'look' | 'len'>) {
+  const key = keyOf(g), at = (part: string) => `${ctx.theme.id}/tor_${key.replace('/', '_')}/${part}`; if (geos.has(key + 'f')) return;
+  if (!propCache.has(at('f')) && !propCache.has(at('m'))) { const b = buildGate(g.look, ctx.theme, spanOf(g)); if (b.frame) propCache.set(at('f'), b.frame.build()); if (b.move) propCache.set(at('m'), b.move.build()); }
+  geos.set(key + 'f', propCache.get(at('f')) ?? null); geos.set(key + 'm', propCache.get(at('m')) ?? null); for (const q of [geos.get(key + 'f'), geos.get(key + 'm')]) if (q) { const m = new THREE.Mesh(q); ctx.occluders.track(m); ctx.occluders.untrack(m); } /* rechnet das Raumgitter für die Verdeckung gleich mit */
+}
 /** Sperren eines Raums: Dornenhecke, Fallgitter, Schleier, Flammenwand. `closed` wird je Bauart weich umgesetzt. */
 function createGate(ctx: EnvCtx, M: Materials, geos: Map<string, THREE.BufferGeometry | null>, g: Gate, start: number): GateView {
   const root = new THREE.Group(), mats: (Solid | FxMat)[] = [], shades: THREE.Mesh[] = [], len = spanOf(g), key = keyOf(g); root.position.set(g.x, ctx.field.heightAt(g.x, g.z) - 0.03, g.z); root.rotation.y = g.rot;
@@ -50,6 +55,6 @@ export function createGates(ctx: EnvCtx): EnvModule {
       }
       if (views.size > s.state.gates.length) for (const [id, v] of views) if (v.stamp !== stamp) { group.remove(v.root); v.dispose(); views.delete(id); }
     },
-    dispose() { clear(); for (const v of views.values()) v.dispose(); views.clear(); for (const g of geos.values()) g?.dispose(); M.dispose(); ctx.root.remove(group, M.warm); },
+    dispose() { clear(); for (const v of views.values()) v.dispose(); views.clear(); for (const g of geos.values()) g?.dispose(); /* gibt nur den Grafikspeicher frei */ M.dispose(); ctx.root.remove(group, M.warm); },
   };
 }

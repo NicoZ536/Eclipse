@@ -38,4 +38,9 @@ describe('Figuren in der Gruppe', () => {
     p.px = p.x - 0.1; for (let i = 0; i < 40; i++) stage.sync(s, 1 / 60); expect((stage as any).queue).toBeNull(); const kids = scene.children.length;
     p.px = p.x; p.pz = p.z; stage.sync(s, 1 / 60); for (let i = 0; i < 4000 && (stage as any).queue; i++) stage.sync(s, 1 / 60); expect(known()).toBe(true); expect(scene.children.length).toBe(kids);
   });
+  it('zieht das am Portal gewählte Gebiet vor; Angefangenes geht danach weiter', () => {
+    const { w, p } = world({ region: 'hub', empty: true }), q = { ...qualityFor('low') }, stage = new FigureStage(new THREE.Scene(), createWorldUniforms(), () => q), s = { localId: p.id, state: w.state, map: w.map, alpha: 1, reach: ['sanctum', 'valtheris'] } as unknown as GameSession, st = stage as unknown as { ahead: string | null; queue: unknown; scouted: Set<string> };
+    p.px = p.x; p.pz = p.z; for (let i = 0; i < 3; i++) stage.sync(s, 1 / 60); expect(st.ahead).toBe('sanctum'); s.reach = ['valtheris', 'sanctum']; stage.sync(s, 1 / 60); expect(st.ahead).toBe('valtheris'); expect([...st.scouted]).toEqual(['valtheris']);
+    for (let i = 0; i < 8000 && (st.queue || st.scouted.size < 2); i++) stage.sync(s, 1 / 60); expect([...st.scouted]).toEqual(['valtheris', 'sanctum']); expect(st.queue).toBeNull();
+  });
 });

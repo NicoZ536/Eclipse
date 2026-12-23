@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { LevelMap } from '../../contracts/sim';
+import { tablesOf, type Plan } from '../geo/tables';
 import { findDef, propGeometry } from '../props';
 import type { Field } from './field';
 import type { Theme } from './theme';
@@ -9,11 +10,9 @@ import type { Placed } from './types';
 export const SOFT = new Set(['fern', 'bush', 'mushroom_glow', 'mushrooms', 'vines', 'reeds', 'roots', 'bones', 'candles', 'skull_pile', 'bs_lily', 'be_edge']);
 const CELL = 0.2, /** ab dieser Höhe hält man etwas für ein Hindernis */ LOW = 0.28, HIGH = 1.7;
 
-/** Grundriss eines Modells: belegte Rasterzellen (x, z) und je Zelle, in welchen Höhenstufen dort etwas ist */
-interface Plan { xz: Float32Array; bits: Uint32Array }
-const BAND = 0.15, FLOOR = -0.6, TOP = FLOOR + BAND * 32, plans = new WeakMap<BufferGeometry, Plan>();
-function planOf(g: BufferGeometry): Plan {
-  const had = plans.get(g); if (had) return had; const p = g.attributes.position!.array, ix = g.index!.array; if (!g.boundingBox) g.computeBoundingBox();
+const BAND = 0.15, FLOOR = -0.6, TOP = FLOOR + BAND * 32;
+export function planOf(g: BufferGeometry): Plan {
+  const own = tablesOf(g); if (own.plan) return own.plan; const p = g.attributes.position!.array, ix = g.index!.array; if (!g.boundingBox) g.computeBoundingBox();
   const b = g.boundingBox!, x0 = Math.floor(b.min.x / CELL), z0 = Math.floor(b.min.z / CELL), W = Math.floor(b.max.x / CELL) - x0 + 1, H = Math.floor(b.max.z / CELL) - z0 + 1, on = new Uint32Array(W * H); let n = 0;
   for (let i = 0; i < ix.length; i += 3) {
     const a = ix[i]! * 3, q = ix[i + 1]! * 3, c = ix[i + 2]! * 3, ax = p[a]!, ay = p[a + 1]!, az = p[a + 2]!, ux = p[q]! - ax, uy = p[q + 1]! - ay, uz = p[q + 2]! - az, vx = p[c]! - ax, vy = p[c + 1]! - ay, vz = p[c + 2]! - az;
@@ -21,7 +20,7 @@ function planOf(g: BufferGeometry): Plan {
     const m = Math.max(1, Math.ceil(Math.max(Math.abs(ux), Math.abs(uz), Math.abs(vx), Math.abs(vz), Math.abs(ux - vx), Math.abs(uz - vz), Math.abs(uy), Math.abs(vy), Math.abs(uy - vy)) / (BAND * 0.9)));
     for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const y = Math.floor((ay + (uy * u + vy * v) / m - FLOOR) / BAND); if (y < 0 || y > 31) continue; const X = Math.min(W - 1, Math.max(0, Math.floor((ax + (ux * u + vx * v) / m) / CELL) - x0)), Z = Math.min(H - 1, Math.max(0, Math.floor((az + (uz * u + vz * v) / m) / CELL) - z0)), k = Z * W + X; if (!on[k]) n++; on[k] = on[k]! | (1 << y); }
   }
-  const r: Plan = { xz: new Float32Array(n * 2), bits: new Uint32Array(n) }; n = 0; for (let k = 0; k < on.length; k++) if (on[k]) { r.xz[n * 2] = (x0 + (k % W) + 0.5) * CELL; r.xz[n * 2 + 1] = (z0 + Math.floor(k / W) + 0.5) * CELL; r.bits[n++] = on[k]!; } plans.set(g, r); return r;
+  const r: Plan = { xz: new Float32Array(n * 2), bits: new Uint32Array(n) }; n = 0; for (let k = 0; k < on.length; k++) if (on[k]) { r.xz[n * 2] = (x0 + (k % W) + 0.5) * CELL; r.xz[n * 2 + 1] = (z0 + Math.floor(k / W) + 0.5) * CELL; r.bits[n++] = on[k]!; } return (own.plan = r);
 }
 
 /** Raster dessen, was am Boden sichtbar im Weg steht: Grundrisse der gezeichneten Modelle in Knie- bis Kopfhöhe. */

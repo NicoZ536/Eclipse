@@ -23,10 +23,8 @@ export class Charts {
     for (const s of specs) if (s.regionId === 'hub') for (const [k, r] of this.ready) if (r.spec.regionId === 'hub' && k !== keyOf(s)) this.ready.delete(k);
     this.todo = specs.filter((s) => { const k = keyOf(s); return !this.ready.has(k) && (!this.busy || k !== keyOf(this.busy)); }); this.next();
   }
-  /** Startwert eines vorbereiteten oder begonnenen Gebiets, sonst ein frischer */
-  seed(region: RegionId): number { for (const r of this.ready.values()) if (r.spec.regionId === region) return r.spec.seed; return this.busy?.regionId === region ? this.busy.seed : (Math.random() * 2 ** 31) | 0; }
-  /** Blick auf eine fertige Karte, ohne sie auszugeben */
-  peek(region: RegionId) { if (!this.busy) for (const r of this.ready.values()) if (r.spec.regionId === region) return r.e.data.map; return null; }
+  /** Startwert eines vorbereiteten, begonnenen oder vorgemerkten Gebiets, sonst ein frischer */
+  seed(region: RegionId): number { for (const s of [...[...this.ready.values()].map((r) => r.spec), this.busy, ...this.todo]) if (s?.regionId === region) return s.seed; return (Math.random() * 2 ** 31) | 0; }
   /** kein Helfer verfügbar */ get off() { return this.broken; }
   /** Karte zu dieser Welt oder `null`. Ein Gebiet wird nur einmal ausgegeben, die Zuflucht jedes Mal als eigene Fassung. */
   take(spec: MapSpec): Chart | null {

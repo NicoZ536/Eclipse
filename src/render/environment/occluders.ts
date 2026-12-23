@@ -1,21 +1,21 @@
 import * as THREE from 'three';
+import { tablesOf, type Grid } from '../geo/tables';
 
 /**
  * Beantwortet, ob eine Figur aus Sicht der Kamera verdeckt ist. Jedes hohe Modell bekommt dafür einmalig ein grobes Raumgitter aus seinen
  * Dreiecken; Durchgänge und Lücken zwischen Ästen bleiben dadurch offen. Entscheidet nur über Auf und Zu, das Bild selbst rechnet der Shader.
  */
-interface Grid { x: number; y: number; z: number; nx: number; ny: number; nz: number; cell: number; full: Uint8Array }
 interface Item extends Shape { inv: THREE.Matrix4; box: THREE.Box3; /** Mitte und Halbmesser am Boden */ x: number; z: number; r: number; /** nur für Werkzeuge */ name: string; /** aus dem Stapel nehmen bzw. zurückgeben */ lift?: (out: boolean) => void }
 /** bewegtes Netz: Wuchs und Wechsel auf das Material mit Fenster */
 interface Live extends Shape { mesh: THREE.Mesh; grown: { z: number }; window?: (open: boolean) => void; /** hat gerade das Fenstermaterial */ open: boolean }
 
-const grids = new WeakMap<THREE.BufferGeometry, Grid>(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), HIT = new THREE.Vector3(), RAY = new THREE.Ray(), ROOM = new THREE.Box3(), INV = new THREE.Matrix4(), BOX = new THREE.Box3();
+const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), HIT = new THREE.Vector3(), RAY = new THREE.Ray(), ROOM = new THREE.Box3(), INV = new THREE.Matrix4(), BOX = new THREE.Box3();
 const STEP = 0.2, /** ab hier zählt etwas als vor der Figur */ NEAR = 0.45, /** höchster Punkt, der noch geprüft wird */ TOP = 15, REACH = 18;
 
-function gridOf(g: THREE.BufferGeometry): Grid {
-  let q = grids.get(g); if (q) return q; if (!g.boundingBox) g.computeBoundingBox();
+export function gridOf(g: THREE.BufferGeometry): Grid {
+  const own = tablesOf(g); if (own.grid) return own.grid; if (!g.boundingBox) g.computeBoundingBox();
   const b = g.boundingBox!, sx = b.max.x - b.min.x, sy = b.max.y - b.min.y, sz = b.max.z - b.min.z, cell = Math.max(0.22, Math.max(sx, sy, sz) / 48), n = (s: number) => Math.max(1, Math.ceil(s / cell + 1e-6));
-  q = { x: b.min.x, y: b.min.y, z: b.min.z, nx: n(sx), ny: n(sy), nz: n(sz), cell, full: new Uint8Array(n(sx) * n(sy) * n(sz)) }; grids.set(g, q);
+  const q: Grid = { x: b.min.x, y: b.min.y, z: b.min.z, nx: n(sx), ny: n(sy), nz: n(sz), cell, full: new Uint8Array(n(sx) * n(sy) * n(sz)) }; own.grid = q;
   const p = g.attributes.position!, ix = g.index, count = ix ? ix.count : p.count, at = (v: number, lo: number, m: number) => Math.min(m - 1, Math.max(0, Math.floor((v - lo) / cell)));
   for (let i = 0; i + 2 < count; i += 3) {
     A.fromBufferAttribute(p, ix ? ix.getX(i) : i); B.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1); C.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2);

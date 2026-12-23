@@ -43,7 +43,7 @@ export class App implements AppApi {
     this.coop = new RoomClient({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), hero: () => ({ characterId: this.character?.id ?? '', companion: this.settings.companion, classId: this.character?.classId ?? 'eclipse' as ClassId }),
       prepare: () => this.upload(), check: () => this.account.check(), changed: () => this.roomChanged(), toast: (text, tone) => this.emit('toast', { text, tone }),
-      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (region) => this.audio.prepare?.(region), outdated: () => reloadOnce(() => this.flush()), map: (spec) => { const c = charts.take(spec); return c ? settleChart(c) : undefined; },
+      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r) => void this.booked(r), heroRefused: () => this.heroRefused(), wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (region) => this.head(region), outdated: () => reloadOnce(() => this.flush()), map: (spec) => { const c = charts.take(spec); return c ? settleChart(c) : undefined; },
     }, env ?? browserRoomEnv());
     if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Wenn du die Seite schließt, ist dein Fortschritt weg.';
     this.recover(); this.applySettings(); render.onLost?.((v) => this.imageLost(v)); this.on('account', () => this.greet());
@@ -85,16 +85,21 @@ export class App implements AppApi {
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden. Expeditionen eines Raums würfelt der Server, dort lohnt nur die Zuflucht. */
   private scout() {
     const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { charts.plan([hub]); return this.furnish(this.hubSeen ? [] : ['hub']); }
-    if (s.state.run.phase === 'hub' && !this.coop.active) { charts.plan(this.open.map((r) => this.specOf(r, 'wanderer', charts.seed(r)))); this.furnish([...new Set([this.open[0]!, ...(this.lastRegion && this.open.includes(this.lastRegion) ? [this.lastRegion] : [])])]); }
+    if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
+    if (!this.coop.active) charts.plan([...new Set([...goals, ...this.open])].map((r) => this.specOf(r, 'wanderer', charts.seed(r)))); this.furnish(goals); // Requisiten auch im Raum: Sie gleichen sich von Karte zu Karte fast ganz
   }
-  /** Danach die Requisiten: höchstens zwei Gebiete (das neueste und das zuletzt besuchte), sie belegen je rund 30 MB */
+  /** am Portal gewähltes Gebiet */ private goal: RegionId | null = null;
+  /** Ziel steht fest: Dieses Gebiet kommt bei Karte, Requisiten und Figuren zuerst. Kurz gewartet wird, falls jemand die Karte durchblättert. */
+  private head(region: RegionId) { this.audio.prepare?.(region); const s = this.session; if (region === 'hub' || s?.state.run.phase !== 'hub') return; this.goal = region; s.reach = [...new Set([region, ...(s.reach ?? [])])]; this.scoutIn = 0.3; }
+  /** Danach die Requisiten: höchstens zwei Gebiete (das gewählte, das neueste, das zuletzt besuchte), sie belegen je rund 30 MB */
   private props = new PropsAhead(); private hubSeen = false; private lastRegion: RegionId | null = null;
   private furnish(regions: RegionId[]) {
-    const left = regions.filter((r) => !this.props.has(r)); if (!left.length || charts.off || this.props.off) return; const map = this.props.busy ? null : charts.peek(left[0]!), tier = this.render.perf.tier; if (map) this.props.build({ map, q: { tier, shadows: tier !== 'low' } }); this.scoutIn = 1;
+    this.props.focus(regions); const left = regions.filter((r) => !this.props.has(r)); if (!left.length || this.props.off) return; const r = left[0]!, tier = this.render.perf.tier;
+    if (!this.props.busy) this.props.build({ spec: this.specOf(r, 'wanderer', r === 'hub' ? HUB_SEED : charts.seed(r)), q: { tier, shadows: tier !== 'low' } }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
   private setSession(s: GameSession | null) {
-    this.session?.dispose(); this.session = s; if (s) { const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else this.lastRegion = r; }
+    this.session?.dispose(); this.session = s; if (s) { const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; } }
     this.render.setLevel(s?.map ?? null); this.emit('session', s);
   }
   /** Allein in die eigene Zuflucht; als Raumleitung alle Bereiten in die gemeinsame. */
@@ -103,7 +108,7 @@ export class App implements AppApi {
     if (this.coop.seated) { if (!this.coop.isLeader) { this.coop.setReady(true); return this.go('lobby'); } return this.synced(() => this.coop.hub()); } this.begin('hub', 'wanderer');
   }
   /** Am Portal gewählt, noch nicht aufgebrochen: Der erste Kampf dieses Gebiets lädt schon, im Raum bei allen. */
-  aim(region: RegionId) { this.audio.prepare?.(region); this.coop.aim(region); }
+  aim(region: RegionId) { this.head(region); this.coop.aim(region); }
   startExpedition(region: RegionId, difficulty: DifficultyId) {
     const r = this.depart(region, difficulty); if (r.ok) this.audio.prepare?.(region); return r;
   }
