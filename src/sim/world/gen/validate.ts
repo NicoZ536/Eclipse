@@ -113,12 +113,49 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
   const passes = [{ gates: [] as MapCanvas['gates'], goals: [...p.rooms.map(room), ...c.interactables.map(goal)] }, { gates: c.gates.filter((g) => g.closed), goals: [...p.rooms.filter((r) => r.slot !== 'boss' && r.slot !== 'secret').map(room), ...c.interactables.filter((i) => early.has(i.kind)).map(goal)] }];
   // Lange Modelle ragen über ihren Platzbedarf hinaus: nie in den Startplatz
   c.removeProps((q) => bodiesOf(q).some((b) => bodyDist(b, p.start.x, p.start.z) < 5.6));
+  const shown = (q: { x: number; z: number }) => c.interactables.some((i) => (i.kind === 'event' || i.kind === 'quest') && hypot(i.x - q.x, i.z - q.z) < 0.3); // die Requisite IST das Ereignis
   for (const { gates, goals } of passes) for (let t = 0; t < 8; t++) {
     const mask = walkMask(c, 0.6, gates), seen = flood(mask, c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) break;
-    const shown = (q: { x: number; z: number }) => c.interactables.some((i) => (i.kind === 'event' || i.kind === 'quest') && hypot(i.x - q.x, i.z - q.z) < 0.3); // die Requisite IST das Ereignis
     // Zuerst nur, was wirklich wie ein Riegel zwischen erreichtem und abgeschnittenem Gelände steht
     if (t < 4) { let cut = 0; const lost: Uint8Array[] = []; for (const g of bad) if (!lost.some((m) => reached(m, c.w, g.x, g.z, 1))) { const m = flood(mask, c.w, g.x, g.z); if (!m.some((v, i) => v && seen[i])) lost.push(m); }
       const side = (m: Uint8Array, q: PropPlacement) => bodiesOf(q).some((b) => [0, 0.5, 1].some((u) => reached(m, c.w, b.x + b.dx * u, b.z + b.dz * u, b.r + 1.4))); if (lost.length) c.removeProps((q) => { const hit = q.collide > 0 && !shown(q) && side(seen, q) && lost.some((m) => side(m, q)); if (hit) cut++; return hit; }); if (cut) continue; }
     c.removeProps((q) => q.collide > 0 && !shown(q) && bad.some((g) => hypot(q.x - g.x, q.z - g.z) < 4 + (t % 4) * 3));
   }
+  clearRoads(c, p, shown);
+}
+
+/** So viel länger als die Straße darf der Fußweg zwischen zwei verbundenen Räumen sein */ const DETOUR = 1.5, SLACK = 12;
+/**
+ * Jede Verbindung muss auch selbst begehbar sein: Auf Rundkarten ist ein Raum über die andere Seite erreichbar, der Wegweiser zeigt aber die Straße entlang.
+ * Führt nur ein großer Umweg zum Nachbarraum, weichen die wenigen Requisiten, die auf dem kürzesten Weg liegen.
+ */
+function clearRoads(c: MapCanvas, p: Plan, shown: (q: PropPlacement) => boolean) {
+  const W = c.w * RES, dist = new Int32Array(W * c.h * RES); let mask = walkMask(c, 0.6);
+  for (const l of p.links) {
+    if (l.kind === 'secret') continue;
+    const road = l.pts.reduce((n, q, i) => (i ? n + hypot(q.x - l.pts[i - 1]!.x, q.z - l.pts[i - 1]!.z) : 0), 0), far = Math.ceil((road * DETOUR + SLACK) * RES);
+    // Felder unter Requisiten sind teuer, aber nicht verboten: So geht der Weg durch möglichst wenige hindurch. Bleibt der Umweg damit billiger, wird der Durchgang günstiger.
+    for (const cost of [20, 6, 2]) {
+      if (near(mask, W, dist, l, far)) break; const bare = walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.6), way = through(mask, bare, W, l, cost);
+      c.removeProps((q) => q.collide > 0 && !shown(q) && bodiesOf(q).some((b) => way.some((i) => bodyDist(b, ((i % W) + 0.5) / RES, (Math.floor(i / W) + 0.5) / RES) < 0.6))); mask = walkMask(c, 0.6);
+    }
+  }
+}
+const cellOf = (W: number, q: { x: number; z: number }) => Math.floor(q.z * RES) * W + Math.floor(q.x * RES);
+/** Kommt man vom einen Raum in höchstens `far` Schritten an den Kern des anderen? */
+function near(mask: Uint8Array, W: number, dist: Int32Array, l: GenLink, far: number): boolean {
+  const queue: number[] = [], R = (l.a.core + 3) * RES, D = ((l.b.core + 3) * RES) ** 2, ax = Math.floor(l.a.x * RES), az = Math.floor(l.a.z * RES), bx = l.b.x * RES, bz = l.b.z * RES;
+  const put = (i: number, d: number) => { if (i >= 0 && i < mask.length && !mask[i] && !dist[i]) { dist[i] = d; queue.push(i); } }; let found = false;
+  for (let z = -Math.floor(R); z <= R; z++) for (let x = -Math.floor(R); x <= R; x++) if (x * x + z * z <= R * R) put((az + z) * W + ax + x, 1);
+  for (let k = 0; k < queue.length && !found; k++) { const i = queue[k]!, d = dist[i]!, x = (i % W) + 0.5 - bx, z = Math.floor(i / W) + 0.5 - bz; if (x * x + z * z <= D) found = true; else if (d < far) { put(i - 1, d + 1); put(i + 1, d + 1); put(i - W, d + 1); put(i + W, d + 1); } }
+  for (const i of queue) dist[i] = 0; return found;
+}
+/** Günstigster Weg von Raummitte zu Raummitte über freies Gelände `bare`; ein Feld unter einer Requisite zählt `cost` Schritte. */
+function through(mask: Uint8Array, bare: Uint8Array, W: number, l: GenLink, cost: number): number[] {
+  const from = cellOf(W, l.a), to = cellOf(W, l.b), best = new Int32Array(mask.length).fill(-1), prev = new Int32Array(mask.length).fill(-1), steps: number[][] = [[from]]; best[from] = 0;
+  for (let d = 0; d < steps.length; d++) for (const i of steps[d] ?? []) {
+    if (best[i] !== d) continue; if (i === to) { const way = [to]; for (let k = to; prev[k]! >= 0; k = prev[k]!) way.push(prev[k]!); return way; }
+    for (const n of [i - 1, i + 1, i - W, i + W]) { if (n < 0 || n >= mask.length || (bare[n] && n !== to)) continue; const v = d + (mask[n] ? cost : 1); if (best[n]! < 0 || v < best[n]!) { best[n] = v; prev[n] = i; (steps[v] ??= []).push(n); } }
+  }
+  return [];
 }
