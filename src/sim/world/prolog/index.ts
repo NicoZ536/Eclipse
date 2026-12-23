@@ -62,7 +62,7 @@ const WAIT: Record<Lesson, number> = { move: 4, attack: 4, heavy: 6, dodge: 6, b
 /** So lange steht er höchstens, danach Ruhe */ const SHOW = 12, REST = 10;
 function teach(c: Ctx) {
   const { w, f, p, mate, dt } = c, v = view(w), low = p.hp < p.stats.maxHp * 0.42 && p.potions > 0;
-  const need: Lesson | null = low ? 'potion' : STEPS[f.i]!.need?.(c) ?? (mate?.downed && STEPS[f.i]!.id !== 'many' && dist(mate.x, mate.z, p.x, p.z) < 12 ? 'revive' : null);
+  const need: Lesson | null = low ? 'potion' : STEPS[f.i]!.need?.(c) ?? (mate?.downed && STEPS[f.i]!.id !== 'many' && dist(mate.x, mate.z, p.x, p.z) < 12 ? 'revive' : null) ?? (w.state.actors.some((x) => x.team === 'foes' && !x.dead) ? null : 'move');
   if (low && w.isAlive(mate)) say(c, 'potion', 1.5); if (need !== f.need) { f.need = need; f.idle = Math.min(0, f.idle); f.shown = 0; v.hint = null; } if (!need) return; f.idle += dt;
   if (v.hint) { if ((f.shown += dt) > SHOW) { v.hint = null; f.idle = -REST; f.shown = 0; } return; }
   if (f.idle >= WAIT[need] * (f.did[need] ? 2.2 : 1)) { v.hint = need; f.shown = 0; } // wer es schon kann, wird in Ruhe gelassen
@@ -78,5 +78,5 @@ function listen(c: Ctx) {
     else if (e.type === 'dodge' && e.actorId === p.id) did(c, 'dodge'); else if (e.type === 'interact' && e.actorId === p.id) did(c, 'interact'); else if (e.type === 'revived' && e.byId === p.id) did(c, 'revive');
     else if (e.type === 'hit' && e.dstId === p.id && !e.dot && !e.blocked) f.s.struck = true; else if (e.type === 'hit' && e.srcId === p.id && e.heavy && e.blocked) f.s.heavy = true;
   }
-  if (p.guarding) { if (!f.s.guard) { f.s.guard = true; did(c, 'block'); } } else f.s.guard = false; if (p.potions < f.potions) did(c, 'potion'); f.potions = p.potions; if (f.need === 'move' && Math.hypot(p.vx, p.vz) > 1) f.idle = 0;
+  if (p.guarding) { if (!f.s.guard) { f.s.guard = true; did(c, 'block'); } } else f.s.guard = false; if (p.potions < f.potions) did(c, 'potion'); f.potions = p.potions; if (Math.hypot(p.vx, p.vz) > 1 && !p.downed) { if (c.u > 3) f.did.move ??= 1; if (f.need === 'move') { f.idle = 0; f.shown = 0; view(w).hint = null; } } // wer steht, bekommt den Weg erst nach längerer Ruhe erklärt
 }

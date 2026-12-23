@@ -64,6 +64,13 @@ describe('Erste Mission: Hinweise', () => {
   it('wer es schon tut, sieht nichts', () => {
     const { w, p } = prologWorld({ cls: 'guardian' }); for (let i = 0; i < 60 * 5; i++) { input(w, p.id, { mx: -0.7, mz: -0.7 }); w.step(); w.drain(); expect(w.state.run.prolog!.hint).toBeNull(); }
   });
+  it('wer irgendwo auf ruhiger Straße stehen bleibt, hört nach einer Weile vom Weiterlaufen; der erste Schritt räumt es weg', () => {
+    for (const [rest, u, v0] of [[0, 9, 0.6], [0, 45, 0], [1, 95, 3], [3, 178, -3]] as const) {
+      const { w, p } = prologWorld({ cls: 'guardian', rest }), v = w.state.run.prolog!, q = rest ? p : at(u, v0); p.x = p.px = q.x; p.z = p.pz = q.z; let seen = 0;
+      for (let i = 0; i < 60 * 20 && !seen; i++) { input(w, p.id, {}); w.step(); w.drain(); if (v.hint) seen = i; } expect(v.hint, `${rest} ${u}`).not.toBeNull();
+      if (v.hint !== 'move') continue; for (let i = 0; i < 20; i++) { input(w, p.id, { mx: -0.7, mz: -0.7 }); w.step(); w.drain(); } expect(v.hint).toBeNull();
+    }
+  });
   it('die Handlung lässt den Hinweis verschwinden', () => {
     const { w, p } = prologWorld({ cls: 'guardian' }), v = w.state.run.prolog!; const q = at(25.8, 3.4); p.x = p.px = q.x; p.z = p.pz = q.z; for (let i = 0; i < 60 * 9 && v.hint !== 'attack'; i++) { input(w, p.id, {}); w.step(); w.drain(); } expect(v.hint).toBe('attack');
     for (let i = 0; i < 40; i++) { input(w, p.id, { buttons: BTN.attack, aimX: 0, aimZ: 0 }); w.step(); w.drain(); } expect(v.hint).toBeNull();
