@@ -19,9 +19,9 @@ const GOODS: Good[] = [
   { id: 'clock', label: 'Der Zeiger einer Turmuhr', cost: ({ w }) => `${price(w, 90)} Gold`, gift: () => 'Fähigkeiten laden 8 % schneller bis Laufende', lack: (c) => lacks.gold(price(c.w, 90))(c), trade: ({ w, a }) => { payRes(w, a, 'gold', price(w, 90)); runEffect(w, a, 'w_haste', 0.08); } },
 ];
 const PATTER = [
-  'Wo ein Gesicht sein sollte, ist glattes Wachs. „Gold? Auch. Aber Jahre glänzen schöner. Such dir etwas aus. Ich habe Zeit. Fremde, meistens.“',
+  'Wo sein Gesicht sein müsste, ist nur glattes Wachs. „Ich nehme auch Gold, aber Lebensjahre sind mir lieber. Such dir in Ruhe etwas aus. Ich habe genug Zeit, wenn auch selten meine eigene.“',
   '„Ein guter Tausch. Vermisst du schon etwas? Nein? Dann war es ein sehr guter Tausch.“',
-  '„Merkwürdig. Ich wollte dir deinen Schatten abhandeln, aber du führst keinen mit.“',
+  '„Ich hätte dir gern noch deinen Schatten abgekauft, aber du hast gar keinen dabei. Das ist mir noch nie passiert.“',
 ];
 const wares = (c: Ctx): Deal[] => {
   const p = purse(c);
@@ -61,7 +61,7 @@ const stall = (c: Ctx): Deal[] => {
     } },
   ];
 };
-const showStall = (c: Ctx) => offer(c, { kind: 'merchant', text: 'Waren, sauber aufgereiht. Eine Schale. Ein Zettel: „Nehmt, was ihr braucht. Zahlt, was es kostet. Wer alle drei bezahlt, erhält einen Segen. Ich sehe euch, auch wenn ihr euch nicht seht.“', deals: stall(c), decline: 'Alles liegen lassen' });
+const showStall = (c: Ctx) => offer(c, { kind: 'merchant', text: 'Auf dem Tisch liegen sauber aufgereihte Waren, daneben eine Schale und ein Zettel: „Nehmt, was ihr braucht, und bezahlt, was es kostet. Wer alle drei Sachen kauft, bekommt einen Segen. Ich sehe euch, auch wenn ihr mich nicht seht.“', deals: stall(c), decline: 'Alles liegen lassen' });
 addEvent({
   id: 'honest_stall', name: 'Der Stand ohne Hüter', room: 'merchant', weight: 2,
   place(s) {

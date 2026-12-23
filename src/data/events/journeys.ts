@@ -24,7 +24,7 @@ const caravanDeals = ({ w }: Ctx): Deal[] => {
 addEvent({
   id: 'caravan_rest', name: 'Rast der Karawane', room: 'event', weight: 2.5, regions: ['woods', 'valtheris', 'ashlands'],
   place(s) { s.paint(3.4, GROUND.dirt, 1); centerpiece(s, 'campfire'); s.thing('event', 0, 0, { prompt: 'Am Lager rasten', radius: 0.9, data: { event: 'caravan_rest' } }); s.put('cart', -2.6, -1.4, 0.6); s.put('tent', 2.6, -1.9, -0.5); s.put('log', 1.9, 0.8, 1.2); s.put('crate', -1.2, -2.3, 0.3); s.put('barrel', 0.2, -2.6); s.put('lantern', -1.7, 0.9); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Für mehr hast du hier keine Zeit.')) offer(c, { text: 'Die Karawane ist fort, der Kessel noch warm. Auf der Büchse steht: „Für die, die nach uns kommen.“ Die Zeit reicht für eine Sache, nicht für zwei.', deals: caravanDeals(c), decline: 'Weiterziehen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Für mehr hast du hier keine Zeit.')) offer(c, { text: 'Die Karawane ist weitergezogen, aber ihr Kessel ist noch warm. Auf einer Büchse steht: „Für die, die nach uns kommen.“ Jeder von euch hat Zeit für eine einzige Sache.', deals: caravanDeals(c), decline: 'Weiterziehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, caravanDeals); },
 });
 
@@ -50,7 +50,7 @@ addEvent({
   id: 'memorial_fire', name: 'Das Gedenkfeuer', room: 'event', weight: 2.5,
   place(s) { s.paint(3, GROUND.stone, 0.7); centerpiece(s, 'brazier', 0, { scale: 1.3 }); s.thing('event', 0, 0, { prompt: 'Ans Gedenkfeuer treten', hold: 0.4, radius: 0.8, data: { event: 'memorial_fire' } }); for (const k of [-2, -1, 1, 2]) s.put('gravestone', k * 1.15, -2 + Math.abs(k) * 0.25, k * -0.12); s.put('candles', -1.5, 0.5); s.put('candles', 1.5, 0.5); },
   canUse: (_w, i) => i.state === 0,
-  use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Namen im Stein, sorgfältig gemeißelt. Zwei Zeilen sind glatt geschliffen, sauber und ohne Zorn. Die Glut riecht nach Zuhause.', deals: fireDeals(c), decline: 'Weitergehen' }); },
+  use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Um eine Feuerschale stehen Grabsteine mit sorgfältig gemeißelten Namen. Zwei Zeilen hat jemand sauber abgeschliffen. Die Glut riecht nach Zuhause.', deals: fireDeals(c), decline: 'Weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, fireDeals); },
   tick(w, i, dt) {
     if (i.state !== 1) return; const m = memo<Vigil>(w, i) as Required<Vigil>, up = w.players.filter((p) => w.isAlive(p) && !(isGroup(w) && (p.mem.absent || (m.who && !m.who.includes(p.id))))), inside = up.filter((p) => dist(p.x, p.z, i.x, i.z) < GLOW);

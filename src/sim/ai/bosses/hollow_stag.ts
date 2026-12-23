@@ -34,7 +34,7 @@ function hunt(b: Boss, h: Hunt): true {
 }
 function endHunt(b: Boss, scent: boolean) {
   const { w, a, m } = b; m.hunt = undefined; reveal(b); m.next = b.now + 0.9;
-  if (scent) { w.status(a, 'empower', 7, { src: a }); bark(w, a, 'Ich höre deine Angst. Sie klingt nach Zuhause.'); }
+  if (scent) { w.status(a, 'empower', 7, { src: a }); bark(w, a, 'Jetzt weiß ich, wo ihr seid. Ich höre eure Angst.'); }
   else expose(w, a, 5, 'Keine Fährte … kein Weg … wo bin ich?');
 }
 /** Sturmkette: drei Läufe hintereinander, jeder sät Dornen. Reife Dornen halten auch ihn. */
@@ -48,7 +48,7 @@ function stampede(b: Boss, c: Chain): true {
 const helpers = (b: Boss) => b.w.state.actors.filter((x) => x.ownerId === b.a.id && !x.dead && x.team === b.a.team).length;
 
 defineBoss({
-  id: 'hollow_stag', intro: 'So viele kamen, um heimzufinden. Hör hin … sie rufen noch.', lines: ['Der Nebel kennt jeden Weg. Du kennst keinen.', 'Wachst, meine Dornen! Niemand geht mehr verloren. Niemand geht.'], death: 'Dort … zwischen den Bäumen … ein Licht.',
+  id: 'hollow_stag', intro: 'So viele haben hier den Heimweg gesucht. Hört ihr sie noch rufen?', lines: ['Der Nebel kennt hier jeden Weg. Ihr kennt keinen einzigen.', 'Wachst, Dornen! Hier geht keiner mehr verloren, und keiner geht mehr weg!'], death: 'Dort … zwischen den Bäumen … ein Licht.',
   keep: KEEP, rest: [[1.3, 2.1], [1, 1.7], [0.8, 1.4]], speed: SPEED, arena: [0, 1, 2], eclipse: [0.1, 0.25, 0.45],
   moves: [
     { id: 'hs_gore', w: 4, then: (b) => (b.phase > 1 && b.w.rng.chance(0.55) ? ['hs_toss'] : []) },
@@ -73,12 +73,12 @@ defineBoss({
     if (act?.phase === 'windup' && act.targetId && act.windup - act.t < (LOCK[act.id] ?? 0)) { act.targetId = 0; act.aimX = a.x + Math.sin(a.facing) * 9; act.aimZ = a.z + Math.cos(a.facing) * 9; }
     if (m.crash) {
       const snared = m.crash === THORNS; m.crash = m.hunt = m.chain = undefined; reveal(b); expose(w, a, snared ? 6.5 : 3.6);
-      if (snared) { for (const z of w.state.zones) if (z.ownerId === a.id && z.tags.includes(THORNS)) wither(z); w.status(a, 'vulnerable', 6.5); bark(w, a, 'Meine eigenen Dornen … sie halten … mich!'); } else bark(w, a, 'Der Wald … weicht nicht.', 25);
+      if (snared) { for (const z of w.state.zones) if (z.ownerId === a.id && z.tags.includes(THORNS)) wither(z); w.status(a, 'vulnerable', 6.5); bark(w, a, 'Meine eigenen Dornen … sie halten … mich!'); } else bark(w, a, 'Der Wald … lässt mich nicht durch.', 25);
       return true;
     }
     if (m.hunt) return hunt(b, m.hunt as Hunt); if (m.chain) return stampede(b, m.chain as Chain);
     if (a.action || a.intent.cast || m.queue.length || m.exposed > b.now || !aliveHeroes(w).length) return;
-    if (b.phase === 2 && every(b, 'hunt', 32)) { m.hunt = { left: RUNS, n: 0, stage: 'vanish', at: 0, until: b.now + 16, hits: 0 } satisfies Hunt; force(b, 'hs_vanish', a); bark(w, a, 'Lauf. Das haben sie alle getan.'); return true; }
+    if (b.phase === 2 && every(b, 'hunt', 32)) { m.hunt = { left: RUNS, n: 0, stage: 'vanish', at: 0, until: b.now + 16, hits: 0 } satisfies Hunt; force(b, 'hs_vanish', a); bark(w, a, 'Lauft nur. Das haben vor euch auch alle getan.'); return true; }
     if (b.phase === 3 && every(b, 'chain', 19)) { m.chain = { left: 3, n: 0, at: -1, until: b.now + 12, to: 0 } satisfies Chain; return true; }
     return;
   },

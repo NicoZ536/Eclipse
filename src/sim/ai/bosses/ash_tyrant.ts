@@ -31,7 +31,7 @@ function rain(b: Boss) {
 // ---------------------------------------------------------------- Weißglut
 /** Sprung zum Amboss in der Mitte, dort schmieden. Zustand: m.forge = { work, until, strokes, warned, n = Helden, g = Schildanteil } */
 function startForge(b: Boss) {
-  b.m.rain = 0; b.m.forge = { work: false, until: b.now + 4 }; bark(b.w, b.a, 'Zum Amboss. Aus mir selbst schlage ich die nächste Krone!', 0, 'ash_tyrant');
+  b.m.rain = 0; b.m.forge = { work: false, until: b.now + 4 }; bark(b.w, b.a, 'Zum Amboss! Die nächste Krone schmiede ich aus mir selbst!', 0, 'ash_tyrant');
   if (dist(b.a.x, b.a.z, b.arena.x, b.arena.z) > 1.2) force(b, 'at_leap', { x: b.arena.x, z: b.arena.z });
 }
 function forge(b: Boss) {
@@ -56,7 +56,7 @@ function forge(b: Boss) {
     playAnim(a, 'slam', 1.4); w.emit({ type: 'fx', fx: 'forge_strike', x: a.x, z: a.z, r: 2.4, element: 'fire' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.35 });
     if ((f.strokes = (f.strokes ?? 0) + 1) % 2 === 0) for (const h of visibleHeroes(w, a)) area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: 1.6 }, look: 'forge_embers', element: 'fire', arm: 1, dmg: 0.6, status: burn(a) });
   }
-  if (!f.warned && act.t > act.windup - 2.6) { f.warned = true; bark(w, a, 'Weiß … weißer … JETZT!', 0, 'ash_tyrant'); }
+  if (!f.warned && act.t > act.windup - 2.6) { f.warned = true; bark(w, a, 'Heißer … noch heißer … JETZT!', 0, 'ash_tyrant'); }
 }
 
 // ---------------------------------------------------------------- Jagende Spalten
@@ -101,7 +101,7 @@ function flood(b: Boss) {
 function reset(w: World, a: Actor) { ground(w, a); a.shield = 0; a.mem.rain = 0; a.mem.hunt = []; a.mem.forge = a.mem.flood = null; }
 
 defineBoss({
-  id: 'ash_tyrant', intro: 'Kniet. Es ist niemand mehr da, der stehen dürfte.', lines: ['Ihr schlagt auf Eisen ein. Eisen wird davon nur härter!', 'Dann regiere ich eben die Asche – und euch darin!'], death: 'Die Krone … sie ist noch … warm …',
+  id: 'ash_tyrant', intro: 'Kniet nieder! In meinem Reich steht keiner außer mir!', lines: ['Schlagt nur zu! Eisen wird davon bloß härter!', 'Dann herrsche ich eben über Asche, und ihr liegt mit darin!'], death: 'Die Krone … sie ist noch … warm …',
   keep: 1.4, rest: [[1.1, 1.8], [0.9, 1.5], [0.8, 1.3]], speed: [1, 1.1, 1.2], arena: [0, 1, 2], eclipse: [0.15, 0.3, 0.55],
   onLeave: ground,
   moves: [

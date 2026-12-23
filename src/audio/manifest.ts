@@ -613,29 +613,29 @@ export const MANIFEST: AudioManifest = {
   music: { ...Object.fromEntries(Object.entries(PIECES).map(([n, p]) => [n, p.files[0]!])), boss: 'music/boss_fallen_guardian.mp3' },
   ambience: beds,
   voice: Object.fromEntries(words(`
-  10g714h 10jcnd 10y50aj 10ysuhf 113c41t 1174xgu 119irn8 119kdaq 11gwtld 11khu6p 11pwo64 11q4l58 11xqv6m 122vd36 12mqspd 12qtep8 12t5pgl 1325a6t 13fyhqe 13lqfxf 13qgry2
-  142tp7n 14ilquw 14l1ikk 14mgjrb 14o7jlj 14s2e4i 14xb146 14xks2q 14zjrgg 1535lac 158dxbg 15a81jq 15azqpn 15b17h1 15e3z8l 15fer9t 15g3jqj 15gocqr 15helpd 15i4a4f 15yy76x
-  1616wfi 164fllw 164sjar 167gm0 168cuup 169cu37 16attgm 16esszx 16j5xlo 16mf4g3 16szym5 16td5cx 1724nut 172wskb 17bwnfi 17gv372 17hknq8 17i18ve 17j85yi 17koa3m 17ldm8b
-  17q9qdr 17s4nrz 17wv1k6 1829gq0 187zelv 18dpkdu 18gkjyx 18h6lmm 18my56s 18s2dz6 18wzm3p 199mhj7 199vvj4 19acant 19ig0rp 19m53h9 19vuspb 1abmqf7 1afi498 1ahva7n 1aiwxjf
-  1aj7c0y 1as3z5v 1av47ay 1b0uj8e 1b1k2xl 1b31720 1b639ng 1bbahqc 1bhatw7 1bjacbs 1bq14xo 1bzmprj 1c1bvtn 1c1u0uk 1c2cb4t 1c40hm 1c7cvfj 1cckv0p 1cdxm4j 1cmhz6b 1cpwk3v
-  1cszwxf 1cufk4u 1cv6nkn 1cwt5zy 1czfqzv 1d1nx0d 1d2rxkq 1d85rj4 1d8rn5c 1douq9v 1e2jco9 1e4vebs 1e51l0q 1eda4xz 1edpmk4 1eenxq8 1ekst5j 1emzn1t 1fczsdq 1fh2wj7 1fp388c
-  1fqa2nz 1g11wy1 1g3t76k 1ggefo 1h19dbw 1h35yl1 1h3ocro 1h8sjt7 1h8ylh8 1hiuxt3 1hp61bk 1hr9ql0 1hrvrbr 1hvpa65 1hwjqzd 1hxwl5q 1i1ni5n 1i5rfeo 1i6zvyz 1i7dlhm 1i9o481
-  1iesraa 1ihsw0r 1ippwgt 1iq8ex6 1iw7wd8 1j6a2ac 1jdag8k 1jed78z 1jh7775 1jkac2z 1ju8kt6 1jvenq1 1k1cie4 1k7thyp 1k9yhsg 1kfjf1y 1kozxwh 1kt6i6z 1ktrks0 1kz7irx 1l2wbii
-  1l6lmhz 1l6z8kq 1lgb81j 1liwuwi 1lvpk3j 1m1tq7v 1m2syv0 1m4fogk 1me09qp 1mejiyp 1mg5c2d 1mmwzog 1moo0rk 1mp3wim 1mr6gju 1mt1pxs 1myqmes 1n7qjhy 1nauwrl 1nemh3q 1ngp51c
-  1nqlsht 1nr0c7y 1nyg35z 1o2nxya 1o3zkf1 1o4xf2b 1oigtrd 1omlv8z 1p1o75m 1pbwk6j 1pcpmvn 1pieeom 1pkp4nj 1pkywcm 1pldc0k 1pplnoi 1pqtwvx 1pulwgb 1pw9xp9 1pwcnqy 1pwdx9y
-  1q5uim3 1qbrfvk 1qcmrte 1qkeclj 1qs1ka3 1qya484 1qypz5b 1r4eqyo 1rbeoy1 1rm5urq 1rpqkuu 1rr2nao 1rug3mp 1rwucua 1s0nc9z 1s1elmx 1s1piq5 1s1quvq 1s7cvtv 1snk8vs 1svb2nl
-  1t0c0y0 1t3e6k3 1tm4ay7 1u5rebs 1uaz8cl 1ubow80 1uci217 1ug6h5r 1urkpao 1uuztiv 1uvw7e9 1ux3qcc 1v52g6r 1v6ilgl 1ve3ho1 1vj57hm 1vlobb5 1vrwxwn 1vvn1ay 1w6d8hn 1w7wqk9
-  1w8rfsr 1wazudx 1whwapn 1wjw1xi 1wodk1z 1wvjnc1 1wxqvd 1wzoges 1x02rwq 1x9z4x8 1xfzv11 1xgmi7u 1xjup4e 1xpq5n8 1xwqkez 1y2d4lk 1y2md0k 1y4muu7 1y8xj0q 1zeytg 24os9b
-  27rski 2821aw 2ang18 2i389a 2s5uhs 2u68wl 33wkdh 34al2a 34yet5 3hyzsi 3j1zb3 3o9z9i 3oewch 3wi8kx 3x1941 3zis6v 40hs3d 41phpo 46rcnz 479xs3 47rib7 4nh4yz 4p70f9 4ue594
-  4wijo4 4yb1ge 50dko2 561f9i 5amika 5c1jbr 5qsny2 5tvmu7 6bp4uu 6c64u7 6p69ei 6uznka 6w8wna 71el4m 71jya8 71x26e 7456u1 78mql3 7dnr1o 7kkyth 7q68cu 7uwcif 7wztwt 7zftqh
-  83cxrd 8h601j 8lwlb0 8m99b3 8rgilu 8vytpj 8waqc3 915tkj 91p2p2 93iog 98dt3k 98zff4 9chcwl 9iubwm 9kt17w 9olmmo 9vcc1i a6njdk a6uds5 a9on3w afbwbl ansk8h aqtqa8 ayw7hh
-  bajt2t bgqyyl bmipip bn151c bo4xke bpucv1 bt1xzv c9a6li cbz0ly ceg79t cfzc9d cjk4ez cmrk96 cn4a8j cn7c2h csckyu d5x2ou do13jl dvjjol ei0fhi eims3b ek9bag ekuaga enajej
-  enf4ei f34x8h feqkud ffabrq fsc5b3 fvmr90 fw2klk g2ynx4 g3b5ca guomfn gvpxi7 gyov8w h3epgl h9njgr hglt73 hkcorg hrycr2 hsl64i hz3zmd ipubgt itu89h iw8zzy ixr32m j2ckfs
-  j4ipqz j77kk7 jeekzv jeysh jr904r jt4lyd k2f76a k8cdc3 k918sk khurbo ksylqf kuvw41 kzk2zy l1fqfs l87tuo la6s7r lnp512 lq7aus lsx8s7 lx329f lxtd0b m30iug m9o72g mewnjy
-  mjkg3s mpk3iq mtz3ey mun0dg my73wn mz80iy n0h1f4 ndc1cc ni0b3f nmsb25 nnwmay noi8gr o0nwva o2lcph o55x0l o5ekex o5oey0 o5ua63 o7jd05 o81gjw o8vahu oa604t odrz0j ofl6t9
-  ong2tk oop7mx owr23c p3lrjv p99uh6 peua94 pjn8v3 pkt0bc pp1ei ppdob9 pra8xn pxdjel pzjhkz q9rxrf qblyne qfg6b0 qui7va r2sh2t r9h4nc r9o5hv rbv5ny rdc14m rh5xl2 rlxb0u
-  rmdzu9 rn48ej s3ho2m s9h36c sbr1lv sfgvpo sfx0p3 shczkx sl5r4f sntxn9 spg2ex sw7e6i sy84vn t0k4sz t54g74 t6irj ta0bdu tas4v tcgxhv tcu3hz twl1q6 u5odb2 u6uv88 u8nmd8
-  uazuh9 uiaz3v uj9gmh up246p urm4mx ut3xfd uv6x0v valyly vos32k vpwkjg w5s8ph wc3hh4 wcuxor wgdtti wmg89a wrrfx3 wyr7hb x3miaf x4f5co ximy3w xked1j xmopgi xns400 xnylne
-  xttqvf xytwpg y14n6t yjkd80 yzrg90 z136we z1g0jk z1zoyw z26zpb zdfarx ze02cy zr4waw
+  1027lbc 105xd7l 107tiic 10uxhef 10xhdpt 10y50aj 11gu3tk 11ig3es 11oanx0 11pwo64 11tzw7w 11xtewk 12436gg 12mqspd 1303i1m 1325a6t 1362uig 13fkm7 13fyhqe 13hsmvc 13lqfxf
+  13ua3n0 145kjy9 14a3mmd 14c8o2d 14c9ssu 14l1ikk 14n1on9 14nhte3 14zjrgg 1525a4f 15a81jq 15e3z8l 15i8pu9 15n9xus 15vzp3d 1616wfi 164fllw 167gm0 168cuup 16fe01t 16onref
+  16s3ps0 16sgh2k 1791sr4 17f0oze 17hknq8 17icvui 17q9qdr 17r0gd1 17t0jy9 17vlg2t 17wv1k6 17wyrvc 1829gq0 186b4yv 18a5ck2 18c35xo 18dpkdu 18lp7cr 18mzj50 18mztm4 18uz3k2
+  18wzm3p 192j5d3 1963utp 199mhj7 19acant 19e9hpe 19gfetd 1a274my 1a572pi 1a5s8u1 1a74wqm 1a8jwfy 1ady49t 1alyip7 1aquimk 1as3z5v 1at4kdl 1b3jsqm 1b72y5c 1b8eojn 1bhatw7
+  1bhduzd 1bjacbs 1bsfy4h 1c09xx3 1c2cb4t 1c7cvfj 1cba0kf 1ce9zoc 1cfx18g 1ci35u4 1cjez1z 1cr0108 1csypo6 1cufk4u 1d1luj9 1dd8il5 1dpr2w3 1drmc8n 1e0a4gq 1e47f1q 1e76o3q
+  1e7bbbk 1e86y3a 1eaqbw8 1eda4xz 1edm12g 1emzn1t 1f9f9f6 1fadbts 1fbing5 1fl9ng3 1fsnt9b 1fvnh1a 1fxqaeh 1g3t76k 1ghbqq4 1gk7utb 1gqf8xg 1gr8i3q 1h2b1gi 1h3ocro 1h67pot
+  1h6djub 1h8sjt7 1h8tq17 1hh8g3p 1hiuxt3 1hkzsym 1hojd3b 1i7fohr 1idpqiv 1ik0y8g 1imwufn 1it4pef 1j179e1 1j63i76 1j6a2ac 1jhfa9k 1jk6tgx 1jvv4et 1k20qs7 1k4yxe1 1k712qj
+  1kdp9hw 1kgzzvs 1kqjul9 1ktusg6 1kwu0vj 1kyw63e 1lfykob 1lidxah 1liwuwi 1lvnj79 1lz2dtt 1m1tq7v 1m1u928 1mg5c2d 1mhoo0y 1mlyo59 1moo0rk 1mqhtop 1n34o1r 1n7qjhy 1n89tog
+  1ndnv3o 1nemh3q 1ngp51c 1np1o5q 1nr0c7y 1o2nxya 1o319sy 1o3zkf1 1o4xf2b 1o58rey 1obj1pz 1odr783 1ohnz8c 1oo3gm1 1ooip61 1p1o75m 1p84csg 1p8xb4k 1pcpmvn 1pdd852 1pieeom
+  1pu2l3g 1pv1l4g 1py74yr 1qm3xth 1qq2yrb 1qv2l0g 1r2itn4 1rds7oe 1rixhdr 1rug3mp 1rwmgaq 1rwqqpd 1rwucua 1s1quvq 1s2fd20 1s6us60 1sakj3y 1satp2h 1sgk2f3 1sk5neq 1stvy7
+  1t3e6k3 1tj04tz 1tj4wta 1tj853z 1tjw1pk 1tk9rps 1tl2blk 1trubic 1u2ue9k 1u5rebs 1uqlcc 1uuztiv 1uwpp1a 1v1p0b3 1v6ilgl 1v7zi5v 1vj57hm 1vonewj 1vrocpq 1vsuvpl 1vtdync
+  1vvhd8s 1w4nm6v 1w8rfsr 1wdcr0v 1wg5ykn 1wil2i1 1wjw1xi 1ws8df 1wtw256 1wvjnc1 1wywj1w 1wzoges 1x3iczd 1x9z4x8 1xeanzq 1xiwrnp 1y24f99 1y8xj0q 1y9lw3w 1yinv50 1ymuly0
+  1ysdyiw 1yyq8c8 248jjp 24hqtz 25ucxf 27rski 2a6251 2ang18 2dljrh 2k8mw5 2kflde 2mtjnc 2pr233 2ri1i8 2s5uhs 34yet5 361vnt 36drno 36tdqr 3ascz7 3hyzsi 3k0fjv 3ktn74 3s2fzt
+  3uqor0 3w2zyg 44fu00 44yqvu 4bedmu 4d06w9 4myytk 4oi6gj 4p70f9 4s4e47 4wijo4 4ybxl4 5a4agh 5c3j9j 5du010 5hj3pv 5lnu4y 5mgssx 5ueurz 61kfcz 633qal 64ky71 681wmd 6j38c3
+  6jwsxw 6m6m18 6nr498 6o2nav 6qmj31 71x26e 7dks5p 7onlzu 7qkp01 7tcavq 7zftqh 7zv4gh 8e0qgs 8k8fu4 8o7zj 8qsqep 8rslwl 8si20l 8yej8w 8zjjx4 93df7s 93iog 93yk4w 98dt3k
+  9j8ln8 9olmmo 9uiqr1 9zp8oc a09bgx a5gyuu a9on3w a9u8sl aaywe5 b2n0xb b56924 b5tjzv b70g8j bcihu be9fp9 bfv03p bhxq3j bn151c bnvqr1 bpucv1 brcv5o c68jwr c6oey4 cbz0ly
+  cdx45h cfibyc cga49a csckyu d5x2ou d6ma4o d9juze ddxmq1 dfcy2g dhpvdo dnurx3 dxi75t e0jvh6 e2ald1 e2fli5 e5esot e7uiro e9d4fs ecq3xc ee5eg1 eitlcw enf4ei er89mt esa8mb
+  esjxs2 ex0g72 f52gd2 f7m6g7 f9fh2o fb7708 fd99h4 fdv3aw fjnp69 fknu5m fw2klk fyku1r g2if70 g6k6i3 gbr2wi gczavg glh4fv gmh1hp gp4r08 gpmgi8 gsrzte h9e448 hac7qc hb84s9
+  hkcorg i1ky4 i7vu9q ieuy94 imt7ar ini9iv iva8fv ixr32m j4ipqz jeekzv jir5i5 jk6fkn jmvxo7 juaq3c jukdrr k2os7t k2us8t k521en klgy9f ksylqf ktubar l8j7oa l8wvkb leez6r
+  leiw2n lhwoa4 lqxdn0 lwcoz0 ma7957 mamu8i mf45fo mhs4nn mipgdv mj6iir mnitzt msx877 mu83gr na9i5z ndifoe nhrbug ni0b3f njiedr nn0191 o3ncny o5ua63 ocml06 oczbzh odrz0j
+  odu7rf olqe61 ong2tk pjn8v3 pjq98j pkt0bc px993x pxdjel q822ns q9w8f7 qfg6b0 qmxtp0 qmyp76 qo8emi qsd4ll qujxo5 qv26z qzewx4 r83znr r8ypn0 r9h4nc rbv5ny rdc14m rknjbi
+  rlxb0u rn6agp rtcpib s9u3ne spm15r srgdu4 sxlrqt t3nwsn t54g74 thz6u0 tib72g tj4u57 tkfn0x tmd6d2 tn30kj ts13aa twl1q6 tx3t3a u1tbn u3m9tz u6p0gw uc2xbo uj9gmh upylnk
+  uszhpk uuzuf4 uw50yc v6i5y7 valyly vicbj3 vjfxeb vos32k vqcm34 vrlyve vwhdw4 vygh3e w5wrb2 w6bsp1 w94d7z wa8b5y wd3hxp wht3c1 wwf39a x3g90f x4f5co xked1j xkumrx xu4kw9
+  xxdl6m y0v5g0 y9dqc5 yjkd80 ylzywa you9jv yswl2z yw8aew z686wo zhh7iz zi1364 zvqavk
   `).map((k) => [k, `voice/${k}.mp3`])),
 };

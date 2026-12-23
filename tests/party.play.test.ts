@@ -77,7 +77,7 @@ describe('Räume, Dialoge, Ziele', () => {
   });
   it('das Ziel richtet sich nach dem Helden, der ihm am nächsten steht', () => { const { w, all } = group(3), at = { x: all[0]!.x + 20, z: all[0]!.z }; put(all[2]!, at.x - 2, at.z); expect(leadPlayer(w, [at])).toBe(all[2]); all[2]!.downed = true; expect(leadPlayer(w, [at])).not.toBe(all[2]); });
   it('gleiche Truhe, eigene Beute für jeden', () => { const { w, all } = group(4, { seed: 2 }), i = w.state.interactables.find((q) => q.kind === 'chest' && !!q.prompt && !q.data.sealed); if (!i) throw new Error('keine Truhe'); InteractableHandlers.get('chest').use(w, i, all[1]!); run(w, 0.3); for (const h of all) expect(w.state.pickups.some((o) => o.ownerId === h.id) || w.lootOf(h.id).items.length + Object.keys(w.lootOf(h.id).resources).length > 0).toBe(true); });
-  it('Bosszeilen, die eine Zahl nennen, passen zur Gruppe', () => { const line = (n: number) => bossLine(group(n).w, 'fallen_guardian', 'intro'); expect(line(2)).toContain('auch zwei'); for (const n of [3, 4]) expect(line(n)).toContain('Ihr seid mehr'); });
+  it('Bosszeilen, die eine Zahl nennen, passen zur Gruppe', () => { const line = (n: number) => bossLine(group(n).w, 'fallen_guardian', 'intro'); expect(line(2)).toContain('zu zweit'); for (const n of [3, 4]) expect(line(n)).toContain('schon mal zu viele'); });
 });
 
 describe('Zusammenspiel mehrerer Helden', () => {
