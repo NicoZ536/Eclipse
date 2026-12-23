@@ -1,7 +1,7 @@
 /**
  * Bilderbogen aller Spielfenster: Gepäck, Charakter, Stationen, Karte, Pause in den drei Abnahmegrößen, mit gut gefülltem Spielstand und echten Gegenständen.
  *   node src/ui/dev/panels.mjs <zielordner> [auswahl|alle] [hoch,quer,pc]     auswahl: Namen mit Komma, `*` am Ende erlaubt (bag*,smithy)
- * Umgebung: ITEMS=200 Stücke im Gepäck (sonst 60) · CLS=shade Klasse · DPR=2 · KONTRAST=1 · RUHE=1 weniger Bewegung · GROSS=1.3 Schrift · PRUEFEN=1 misst Tippflächen, Schrift, Überstand
+ * Umgebung: ITEMS=200 Stücke im Gepäck (sonst 60) · CLS=shade Klasse · DPR=2 · KONTRAST=1 · RUHE=1 weniger Bewegung · GROSS=1.3 Schrift · PRUEFEN=1 misst Tippflächen, Schrift, Überstand · MESSEN=1 nennt die Zeit zum Öffnen des Gepäcks und zum Wählen eines Stücks
  */
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -50,6 +50,14 @@ async function device(touch) {
 const devices = {}; /** Das andere Gerät ist fertig und soll dem nächsten nicht die Rechenzeit nehmen */ const only = async (k) => { for (const d of Object.keys(devices)) if (d !== String(k)) { await devices[d].context().close(); delete devices[d]; } };
 for (const sz of sizes.split(',')) {
   const [width, height, ...inset] = SIZES[sz], touch = !['pc', 'lap'].includes(sz), p = (await only(touch), (devices[touch] ??= await device(touch))); await p.setViewportSize({ width, height }); await p.evaluate((s) => { ['l', 'r', 't', 'b'].forEach((k, i) => document.documentElement.style.setProperty(`--s${k}`, `${s[i] ?? 0}px`)); }, inset); await p.waitForTimeout(500);
+  if (env.MESSEN) console.log(`${sz} Gepäck, Millisekunden im Mittel:`, await p.evaluate(async () => {
+    const a = window.__app, frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r))), mid = (l) => +l.sort((x, y) => x - y)[l.length >> 1].toFixed(1), out = { öffnen: [], 'wählen: Aufbau': [], 'wählen: Satz': [], 'rollen, je Bild': [] };
+    const shut = async () => { for (let k = 0; k < 6 && document.querySelector('.bag-scroll'); k++) { [...document.querySelectorAll('.window button')].find((b) => b.getAttribute('aria-label') === 'Schließen')?.click(); await new Promise((r) => setTimeout(r, 400)); } };
+    for (let i = 0; i < 9; i++) {
+      await shut(); let t = performance.now(); a.emit('panel', 'inventory'); while (!document.querySelector('.bag-scroll .cell.it') && performance.now() - t < 5000) await new Promise((r) => setTimeout(r)); document.body.offsetHeight; out.öffnen.push(performance.now() - t); await frame(); await frame();
+      const c = document.querySelectorAll('.bag-scroll .cell.it')[3 + i]; t = performance.now(); c.click(); out['wählen: Aufbau'].push(performance.now() - t); t = performance.now(); document.body.offsetHeight; out['wählen: Satz'].push(performance.now() - t);
+      await new Promise((r) => setTimeout(r, 700)); const box = document.querySelector('.bag-scroll'); for (let k = 0; k < 12; k++) { t = performance.now(); box.scrollTop += 90; await frame(); out['rollen, je Bild'].push(performance.now() - t); }
+    } await shut(); return Object.entries(out).map(([k, l]) => `${k} ${mid(l)}`).join(', '); }));
   for (const name of names) {
     const t0 = Date.now(); try {
       await STATES[name](p); await p.mouse.move(2, 2).catch(() => {}); await p.waitForTimeout(500); await p.screenshot({ path: `${dir}/${name}-${sz}.png` });

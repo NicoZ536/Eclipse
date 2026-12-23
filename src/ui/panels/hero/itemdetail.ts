@@ -10,9 +10,10 @@ import { SLOT_NAME, nbsp } from '../../core/format';
 import { btn, iconBtn, segmented } from '../../core/widgets';
 import { icon } from '../../icons/icon';
 import { runFinds } from '../../core/finds';
+import { findTrait, traitAmount, traitText, wornTraits } from '../../../data/traits';
 import { isBetter, verdictNotes } from './better';
 import { compareVerdict, itemBody, itemCompare, itemHead, itemTitle, rarityStyle, traitChips } from '../itemview';
-import { yieldOf } from './bag';
+import { TRAIT_GROUPS, yieldOf } from './bag';
 import { blessed } from './doll';
 import { costRow, rarityGem } from './parts';
 import { rarityMark } from './raritymark';
@@ -66,11 +67,13 @@ export function overview(ui: Ui, slot: EquipSlot | null, fitting: number, on: De
   const c = ui.app.character!;
   if (slot) return h('div.detail-empty', h('h3', SLOT_NAME[slot]), h('p', 'Hier ist noch nichts angelegt.'), h('p.dim', fitting ? `${fitting === 1 ? 'Ein Gegenstand passt' : `${fitting} Gegenstände passen`} auf diesen Platz.` : 'In deinem Gepäck ist nichts Passendes. Sieh beim Schmied oder beim Händler nach.'));
   const better = [...runFinds(ui.app), ...c.inventory].filter((i) => isBetter(ui.app.profile, c, i)).length, groups = statSheet(ui.app.profile, c), rows = groups.flatMap((g) => g.rows).filter((r) => ['damage', 'toughness', 'maxHp', 'critChance', 'attackSpeed', 'armor'].includes(r.id));
+  const worn = wornTraits(Object.values(c.equipment)).sort((a, b) => TRAIT_GROUPS.findIndex((g) => g.id === findTrait(a.id)!.group) - TRAIT_GROUPS.findIndex((g) => g.id === findTrait(b.id)!.group));
   const sets = new Map(Object.values(c.equipment).filter((i) => i?.setId).map((i) => [i!.setId!, describeItem(i!, c).set!]));
   return h('div.detail-empty.scroll', { 'data-keep': 'overview' }, h('h3', 'Deine Ausrüstung', blessed(ui) ? h('small', ' ohne Segen') : null),
     better ? h('div.better-note', icon('arrow'), h('span', better === 1 ? 'Ein Gegenstand ist stärker als das, was du trägst.' : `${better} Gegenstände sind stärker als das, was du trägst.`), btn(ui, 'Ansehen', on.showBetter, { tone: 'quiet', fk: 'better' })) : null,
     runFinds(ui.app).length ? h('p.run-note', icon('flag'), 'Deine Funde behältst du auch bei einer Niederlage.') : null,
     h('dl.mini-stats', rows.map((r) => [h('dt', r.label), h('dd', r.text)])),
+    worn.length ? h('div.worn-traits', h('h4', 'Deine Prägungen'), h('ul', worn.map((t) => { const d = findTrait(t.id)!; return h('li', { title: nbsp(traitText(t)), tabindex: '0' }, icon(TRAIT_GROUPS.find((g) => g.id === d.group)!.icon), h('span', h('b', d.name), h('small', nbsp(traitText(t)))), h('em', nbsp(traitAmount(d, t.value)))); }))) : null,
     [...sets.values()].map((s) => h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)), h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', nbsp(b.text))))))),
     h('p.dim.how', icon('physical'), icon('guardian'), `Unter jedem Stück steht, wie sich Schaden und Zähigkeit ändern. Wähle einen Gegenstand zum Vergleichen. ${{ touch: 'Zweimal antippen', mouse: 'Ein Doppelklick', gamepad: 'Noch einmal bestätigen' }[ui.input.device ?? 'mouse']} legt ihn an.`));
 }

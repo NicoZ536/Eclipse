@@ -50,7 +50,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   const select = (p: Pick | null) => {
     const it = lookup(p); hideTip(); hole = -1; if (sel?.uid !== p?.uid) ring = null; sel = it ? p : null; if (!it) full = false; was = null; if (it && p!.from === 'run') markFindSeen(it.uid);
     if (it?.isNew && p!.from === 'bag') { quiet = true; app.act(markSeen(it.uid)); quiet = false; }
-    patch(); drawDetail(); drawDoll(); settle();
+    settle(); patch(); drawDetail(); drawDoll();
   };
   /**
    * Das Blatt liegt über dem Raster. Solange ein zweiter Tipp noch zum Doppeltipp gehören kann, geht er durch das Blatt hindurch zur Zelle;
@@ -58,8 +58,11 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
    */
   let calm = 0;
   const settle = () => {
-    if (!sheet() || !sel || multi) return; clearTimeout(calm); detailHost.classList.add('settling'); calm = window.setTimeout(() => { detailHost.classList.remove('settling'); reveal(); }, SETTLE);
+    if (!sheet() || !sel || multi) return; clearTimeout(calm); detailHost.classList.add('settling'); calm = window.setTimeout(() => { settled(); reveal(); }, SETTLE);
   };
+  const settled = () => { clearTimeout(calm); detailHost.classList.remove('settling'); stand(); };
+  /** Stand des Blatts am Fenster: `docked` rückt es in die Spalte, `on-doll` heißt, dass die Wahl an der Figur liegt */
+  const stand = () => { const open = !multi && detailHost.classList.contains('open'), rest = !detailHost.classList.contains('settling'); setClass(el, 'docked', open && rest && !full); setClass(el, 'raised', open && rest); setClass(el, 'waiting', open && !rest); setClass(el, 'on-doll', !!slot || sel?.from === 'worn'); };
   const reveal = () => {
     const e = sel && cells.get(sel.from + sel.uid), box = bagHost.querySelector<HTMLElement>('.bag-scroll'); if (!e || !box || closed) return; const r = e.getBoundingClientRect(), b = box.getBoundingClientRect(), floor = (sheet() ? Math.min(b.bottom, detailHost.getBoundingClientRect().top) : b.bottom) - 6;
     if (r.bottom > floor) box.scrollTop += r.bottom - floor; else if (r.top < b.top) box.scrollTop -= b.top - r.top + 4;
@@ -115,7 +118,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     unequip: (s) => { const it = hero().equipment[s], before = marksOf(ui); if (it && perform(unequip(s), undefined, 'equip').ok) { sel = { uid: it.uid, from: 'bag' }; was = before; draw(); } },
     lock: (it) => { if (perform(toggleLock(it.uid), undefined, 'click').ok) { patch(); drawDetail(); drawDoll(); signature = sign(); } }, salvage: (l) => void dispose_(l, 'salvage'), sell: (l) => void dispose_(l, 'sell'),
     ring: (s) => { ring = s; drawDetail(); }, close: () => { full = false; if (f.slot || slot) { sel = null; return clearSlot(); } select(null); }, pick: (r) => setMulti(new Set(r ? pickUpTo(visible(), r, (i) => isBetter(app.profile, hero(), i)) : [])), pickWeaker: () => setMulti(new Set(pickWeaker(visible(), (i) => gauge(app.profile, hero(), i)))), showBetter: () => { onlyBetter = true; f.slot = slot = null; draw(); },
-    stretch: () => { full = !full; drawDetail(); reveal(); }, step: (by) => { const l = row(), i = place(l), to = l[i + (Number.isInteger(i) ? by : by / 2)]; if (to) { select(to); clearTimeout(calm); detailHost.classList.remove('settling'); reveal(); } },
+    stretch: () => { full = !full; drawDetail(); reveal(); }, step: (by) => { const l = row(), i = place(l), to = l[i + (Number.isInteger(i) ? by : by / 2)]; if (to) { select(to); settled(); reveal(); } },
   };
 
   /** Stelle des gewählten Stücks; nach dem Anlegen die Lücke, die es ließ, damit die Pfeile zu seinen Nachbarn führen */
@@ -166,7 +169,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   bagHost.dataset.drop = 'bag';
   const drawDoll = () => redraw(dollHost, [doll(ui, sel?.from === 'worn' ? wornSlot(sel.uid) : slot, pickSlot, { was, dress: (e, s) => dress(e, hero().equipment[s]!, 'worn', s) })]);
   const drawDetail = () => {
-    const it = lookup(sel), l = it && sheet() ? row() : [], i = place(l); setClass(detailHost, 'open', !!it || !!multi || !!slot); setClass(detailHost, 'full', full);
+    const it = lookup(sel), l = it && sheet() ? row() : [], i = place(l); setClass(detailHost, 'open', !!it || !!multi || !!slot); setClass(detailHost, 'full', full); stand(); // vor dem Aufbau, sonst rechnet der Browser den Satz zweimal
     redraw(detailHost, [multi ? multiDetail(ui, hero().inventory.filter((i) => multi!.has(i.uid)), on) : it ? itemDetail(ui, it, { worn: wornSlot(it.uid), run: sel!.from === 'run', busy: waits(it.uid), ring: ring ?? (slot === 'ring1' || slot === 'ring2' ? slot : null), sheet: sheet() ? (full ? 'full' : 'short') : null, at: i <= -1 || !l.length ? null : { i, n: l.length } }, on) : [overview(ui, slot, slot ? row().filter((x) => canEquip(hero(), lookup(x)!)).length : 0, on), slot ? iconBtn(ui, 'close', 'Auswahl schließen', clearSlot, 'sheet-close lone') : null]]);
   };
   const count = h('small.bag-count');
