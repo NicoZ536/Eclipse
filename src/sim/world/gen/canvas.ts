@@ -31,6 +31,7 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   tent: 1.3, crate: 0.5, barrel: 0.4, cart: 1.1, banner: 0.2, banner_torn: 0.2, cage: 0.8, weapon_rack: 0.6, bookshelf: 0.8, table: 0.8, urn: 0.25,
   campfire: 0.7, torch: 0.2, brazier: 0.4, lantern: 0.2, crystal_blue: 0.5, crystal_violet: 0.5, rune_stone: 0.5, monolith: 1.1, chain_pillar: 0.8, eclipse_shard: 0.7,
   lava_vent: 0.7, charred_tree: 0.4, obsidian: 0.7, giant_ribs: 1, forge_ruin: 2.4,
+  ice_spire: 0.6, snow_drift: 0.8, sledge: 1.1, frozen_traveler: 0.45, frozen_fountain: 2.2, firewood: 0.8,
   b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
 };
 
@@ -44,6 +45,7 @@ const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   crystal_blue: { y: 1, color: '#58b8ff', intensity: 10, range: 8, flicker: 0.05 }, crystal_violet: { y: 1, color: '#b06bff', intensity: 10, range: 8, flicker: 0.05 },
   eclipse_shard: { y: 1.4, color: '#c04bff', intensity: 13, range: 9, flicker: 0.12 }, rift: { y: 1.4, color: '#a53cff', intensity: 16, range: 10, flicker: 0.25 },
   lava_vent: { y: 0.6, color: '#ff5a1e', intensity: 14, range: 9, flicker: 0.25 }, forge_ruin: { y: 1.4, color: '#ff6a22', intensity: 20, range: 12, flicker: 0.25 },
+  ice_spire: { y: 1.2, color: '#8fd8ff', intensity: 8, range: 7, flicker: 0.04 }, frozen_fountain: { y: 1.6, color: '#8fd8ff', intensity: 14, range: 11, flicker: 0.04 },
 };
 
 /** Richtung zum oberen Bildrand. Die Kamera blickt immer entlang (-x, -z); vorn im Bild liegt (+x, +z). */
@@ -52,6 +54,7 @@ export const BACK = Math.atan2(-1, -1);
 const LOW: Partial<Record<PropKind, PropKind | null>> = {
   tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
   house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
+  ice_spire: 'snow_drift', frozen_fountain: 'snow_drift',
 };
 
 export interface PropOpts { /** steht auch vorn im Raum in voller Höhe (Körper eines Ereignisses, Wahrzeichen) */ tall?: boolean; rot?: number; scale?: number; variant?: number; /** Standard: nach Art */ collide?: number; /** Licht unterdrücken oder umfärben */ light?: false | string; /** auch auf Wegen erlaubt (z. B. Torbögen) */ onLane?: boolean; /** darf in Wänden/Wasser stehen */ inSolid?: boolean }

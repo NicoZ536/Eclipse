@@ -108,6 +108,26 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       links: 'S-A S-B A-D B-E D-G E-H G-L H-L L-X A~I B~I I~L A~C C~D B~F F~E D~N N~G E~M M~H G~J H~K K~X J?Q',
     },
   ],
-  frostcrown: [],
+  frostcrown: [
+    {
+      // Die Passstraße steigt in Kehren zur Burg; zwei Flügel, oben der Hof
+      name: 'Kehren', w: 208, h: 204,
+      nodes: {
+        S: ['start', 24, 180, 10], A: ['fight', 62, 172, 12], B: ['side', 100, 185, 8.5], C: ['fight', 100, 154, 12], D: ['key', 143, 168, 13], E: ['side', 187, 172, 8.5],
+        F: ['fight', 178, 130, 12], G: ['camp', 138, 122, 9], H: ['fight', 97, 109, 12], I: ['side', 58, 132, 8.5], J: ['key', 54, 92, 13], M: ['fight', 60, 47, 12],
+        N: ['side', 21, 66, 8.5], O: ['fight', 164, 82, 12], P: ['side', 191, 49, 8.5], X: ['boss', 114, 46, 17], Q: ['secret', 164, 19, 6.5],
+      },
+      links: 'S-A A-C C-D D-F F-O O-X C-H H-J J-M M-X A~B B~D D~E E~F A~I I~J G~F G~H G~O J~N N~M O~P P?Q',
+    },
+    {
+      // Am Torzwinger teilt sich der Weg: außen um die Mauer oder durch den alten Burghof
+      name: 'Zwinger', w: 210, h: 200,
+      nodes: {
+        S: ['start', 24, 172, 10], A: ['fight', 60, 154, 12], C: ['fight', 98, 172, 12], D: ['key', 50, 110, 13], E: ['side', 133, 187, 8.5], F: ['fight', 141, 152, 12],
+        G: ['key', 184, 150, 13], H: ['fight', 32, 68, 12], I: ['side', 24, 28, 8.5], J: ['fight', 70, 38, 12], K: ['camp', 97, 129, 9], L: ['side', 98, 84, 9.5],
+        M: ['side', 142, 107, 8.5], N: ['fight', 186, 105, 12], O: ['fight', 114, 40, 12], R: ['side', 144, 14, 8], X: ['boss', 172, 54, 17], Q: ['secret', 172, 188, 6.5],
+      },
+      links: 'S-A A-C C-F F-G G-N N-X A-D D-H H-J J-O O-X D-L L-O A~K C~K K~L L~M F~M M~N C~E E~F H~I I~J O~R R~X E?Q',
+    },
+  ],
 };
-LAYOUTS.frostcrown = LAYOUTS.valtheris; // vorläufig
