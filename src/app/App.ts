@@ -259,7 +259,7 @@ export class App implements AppApi {
   private oldLink = /[?&]koop=/i.test(location.search);
 
   // ---- Jemand kommt in die eigene Mission
-  private hand: Hand | null = null; /** Läufe, die vielleicht schon dem Server gehören, mit ihrem Ticket */ private handed = new WeakMap<GameSession, string>(); /** Dieselbe Mission vom Server, noch ohne vollständigen Stand */ private incoming: ClientSession | null = null; private incomingT = 0; private handRest = 0; /** Neues Ticket, das schon kam, während das alte noch unterwegs war */ private nextTicket = ''; /** Läufe, die je hinübergingen: Taucht ihre Welt doch noch auf, gilt sie */ private tried = new WeakSet<GameSession>(); /** Eine Übergabe ist unterwegs; bis dahin sagt keine Auskunft etwas */ private handing = false; private askIn = 0;
+  private hand: Hand | null = null; /** Läufe, die vielleicht schon dem Server gehören, mit ihrem Ticket */ private handed = new WeakMap<GameSession, string>(); /** … und die Kennung, unter der er sie führt */ private takenAs = new WeakMap<GameSession, string>(); /** Dieselbe Mission vom Server, noch ohne vollständigen Stand */ private incoming: ClientSession | null = null; private incomingT = 0; private handRest = 0; /** Neues Ticket, das schon kam, während das alte noch unterwegs war */ private nextTicket = ''; /** Läufe, die je hinübergingen: Taucht ihre Welt doch noch auf, gilt sie */ private tried = new WeakSet<GameSession>(); /** Eine Übergabe ist unterwegs; bis dahin sagt keine Auskunft etwas */ private handing = false; private askIn = 0;
   /** Gehört diese Welt des Servers zur eigenen Mission, die er gerade übernimmt? */
   private continues(spec: MapSpec) { const s = this.session; return s instanceof LocalSession && s.state.run.phase === 'active' && this.tried.has(s) && !this.isSettled(s) && spec.seed === s.state.run.seed && spec.regionId === s.state.run.regionId; }
   private offered(ticket: string) { const s = this.session; if (!(s instanceof LocalSession) || s.state.run.phase !== 'active' || this.isSettled(s) ) return; if (this.hand && this.hand.stage !== 'wait') { this.nextTicket = ticket; return; } this.hand = { ticket, stage: 'wait', left: 0, ask: 0 }; }
@@ -272,7 +272,7 @@ export class App implements AppApi {
     try {
       // Der Vermerk muss auf dem Gerät liegen, bevor der Server etwas weiß: Nach einem Absturz fragt das Spiel dann erst ihn.
       this.dirty = true; const kept = await this.flush(), r = kept ? await this.upload() : null; if (!here()) return; if (!r || 'error' in r || !this.account.handOver) return this.keepRun(true);
-      this.handing = true; const a = await this.account.handOver({ v: 1, ticket: h.ticket, characterId: this.character!.id, rev: r.rev, openRun: s.runId, ...giveHandover(s.world, s.localId) }).finally(() => { this.handing = false; this.doubtIn = 1.5; }); if (!here()) return;
+      this.handing = true; const a = await this.account.handOver({ v: 1, ticket: h.ticket, characterId: this.character!.id, rev: r.rev, openRun: s.runId, ...giveHandover(s.world, s.localId) }).finally(() => { this.handing = false; this.doubtIn = 1.5; }); if (a.ok) this.takenAs.set(s, a.runId); if (!here()) return;
       if (a.ok) { h.stage = 'start'; h.left = HAND_OVER; } else if (a.code === 'offline' || a.code === 'internal') { h.stage = 'doubt'; h.left = HAND_DOUBT; h.ask = 1.5; } else this.keepRun(true);
     } catch (e) { console.error('Übergabe', e); if (here()) this.keepRun(true); }
   }
@@ -319,8 +319,10 @@ export class App implements AppApi {
   private settleUp(show: boolean, left = 10) { if (this.session) this.settled.add(this.session); this.awaiting = { left, show }; }
   /** Der Server hat einen Lauf verbucht: seinen Stand übernehmen, dann das Ergebnis zeigen. Kann mehrfach eintreffen. */
   private async booked(r: RunReceipt, here = false) {
-    if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); const s = this.session, world = s instanceof ClientSession && (here || this.isSettled(s)), show = this.awaiting ? this.awaiting.show : !this.loader.busy && (world || this.screen !== 'game');
-    if (world) { this.settled.add(s); this.awaiting ??= { left: 10, show }; } // eine Welt, die währenddessen eintrifft, wartet in nextWorld
+    if (this.receipts.has(r.runId)) return; this.receipts.add(r.runId); for (let i = 0; this.handing && i < 60; i++) await new Promise((ok) => setTimeout(ok, 50));
+    /** Die eigene Mission, schon beim Umzug abgerechnet: Ihre Welt kommt nicht mehr. */ const s = this.session, ended = s instanceof LocalSession && !this.isSettled(s) && this.takenAs.get(s) === r.runId; if (ended) this.dropHand();
+    const world = ended || (s instanceof ClientSession && (here || this.isSettled(s))), show = this.awaiting ? this.awaiting.show : !this.loader.busy && (world || this.screen !== 'game');
+    if (world && s) { this.settled.add(s); this.awaiting ??= { left: 10, show }; } // eine Welt, die währenddessen eintrifft, wartet in nextWorld
     await this.adoptBooked(r); this.awaiting = null; void this.account.seenRuns([r.runId]);
     if (!show) { if (this.nextWorld) this.enterRoom(this.nextWorld); else if (!world && this.screen === 'game') this.emit('toast', { text: 'Eine gemeinsame Mission ist verbucht. Deine Funde liegen im Gepäck.', tone: 'good' }); return; } this.summary = r.summary; this.setPaused(false); this.waiting = false; this.go('result');
   }

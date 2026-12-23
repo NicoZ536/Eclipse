@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { World } from '../src/sim/World';
+import { describe, expect, it, vi } from 'vitest';
 import './app.kit';
 import { mission, real } from './app.real';
 
@@ -48,5 +49,10 @@ describe('Eine ganze Mission am echten Dienst', () => {
     // Über einen Link, mit eben erst angelegtem Wanderer: gleich in Gruppe und laufende Mission
     a.startExpedition('woods', 'wanderer'); await run(0.5); if (a.departing) { b.social.answerEmbark(false); await run(1); } expect(a.session.role).toBe('solo'); a.session.world.mem.spawned = own.mem.spawned; const url = a.social.inviteLink(); await run(0.5); const c = await join('Runa', 'shade', new URL((await url)!).searchParams.get('mit')!); await run(5); expect([a.session.role, c.session?.role, c.invite, c.sorries]).toEqual(['client', 'client', null, []]); c.quitToTitle(); a.quitToTitle(); await run(1); c.social.leaveParty(); await run(1);
     a.enterHub(); b.enterHub(); await run(1.5); expect([a.session.role, a.social.visitors.length, a.social.party.members.length, a.sorries, b.sorries, w.errors]).toEqual(['solo', 1, 2, [], [], []]);
+  }, 60_000);
+  it('scheitert das Aufstellen beim Server nach der Übernahme, sieht der Spieler die Abrechnung und sie zählt genau einmal', async () => {
+    const { w, run, l: [a, b] } = await mission('Mira', 'Tarn'); a.enterHub(); b.enterHub(); await run(1); a.social.invite(b.acc.id); await run(0.5); b.social.answerInvite(b.social.invites[0].id, true); await run(0.5); a.startExpedition('woods', 'wanderer'); await run(0.5); b.social.answerEmbark(false); await run(1);
+    const own = a.session.world, gold = a.profile.resources.gold ?? 0; own.mem.spawned = Object.fromEntries(own.map.rooms.map((r: any) => [r.id, true])); own.lootOf(a.session.localId).resources.gold = 60; await run(1); const broken = vi.spyOn(World.prototype, 'join').mockImplementation(() => { throw new Error('kaputt'); }); b.social.joinRun(true); await run(3); expect(broken).toHaveBeenCalled(); broken.mockRestore(); await run(6);
+    expect([a.screen, a.character.stats.runs, a.profile.openRun, a.paused]).toEqual(['result', 1, undefined, false]); expect(a.profile.resources.gold).toBeGreaterThan(gold); const st = await a.stored(); expect(st.profile.characters[0]!.stats.runs).toBe(1); expect(await w.helper.runUnseen(a.num)).toEqual([]); a.returnToHub(); await run(30); expect([a.session.role, a.session.state.run.phase, a.character.stats.runs, b.session.state.run.phase]).toEqual(['solo', 'hub', 1, 'hub']);
   }, 60_000);
 });

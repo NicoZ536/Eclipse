@@ -180,6 +180,8 @@ Regeln und Nachrichten stehen in `docs/ZUSAMMENSPIEL.md` und `docs/SERVER.md`. O
 - **Aufbruch in der Gruppe:** `startExpedition` fragt die anderen (`departing`). Kommt niemand oder schweigt der Server, geht es allein im Browser los.
 - **Umzug einer laufenden Mission** (jemand will dazu): auf Ruhe warten, anhalten, Stand hochladen, am offenen Lauf `handed: <Ticket>` vermerken, `POST expedition`. Die alte Welt bleibt im Bild, bis die neue die eigene Figur kennt; Karte, Kamera und Figur bleiben stehen (`App.crossOver`, `FigureStage.moved`). Scheitert es, geht es ungestört weiter. Ruhe und Format kommen aus `src/sim/world/quiet.ts` und `handover.ts`; `releaseRun` ruft nur der Server, denn ein hier geänderter `lastRun` sähe wie eigener Fortschritt aus.
 - **Nie doppelt, nie verloren:** Ein Lauf mit `handed` wird hier erst verbucht, wenn der Server auf `GET expedition` sagt, dass er ihn nicht kennt. Bis dahin bleibt er im Zwischenstand liegen, auch über Neuladen und die nächste Mission hinweg (`OpenRun.earlier`).
+- **Zweites Gerät:** Eine Leitung je Konto. Wer an einem Gerät wieder spielt (Fokus, Tippen, Taste), holt sie dorthin zurück.
+- **Umzug, der beim Server scheitert:** Kommt die Abrechnung schon, bevor die Welt da ist (`takenAs`), endet der Lauf hier mit seinem Ergebnis.
 - **Einladungslink:** `?mit=CODE` wartet, bis Konto, Leitung und Wanderer da sind und der Server den Wanderer kennt (`App.useInvite`).
 - **Farben:** Bodenringe (`render/fx/rings.ts`) und Anzeige (`ui/core/party.ts`) ordnen `src/data/mates.ts` nach derselben Regel zu: Platz in der Gruppe ohne den eigenen Helden.
 - Prüfung: `tests/app.real.test.ts` (echter Dienst im Speicher), `node e2e/coop.mjs`, `node src/ui/dev/live.mjs <ordner> freunde,lauf`.
