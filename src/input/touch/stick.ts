@@ -1,3 +1,4 @@
+import { viewH } from '../viewport';
 import { h, setClass, setStyle } from '../../ui/core/dom';
 import { deadzone } from '../deck';
 import type { Spot } from './layout';
@@ -15,7 +16,7 @@ export class Stick {
   begin(id: number, px: number, py: number, here = false) {
     this.pointer = id; const r = this.home.r; if (here) { this.bx = px; this.by = py; setClass(this.el, 'on', true); return this.move(px, py); }
     // Schwebend: Mitte unter dem Daumen, aber nie so nah am Rand, dass eine Richtung unerreichbar wird.
-    this.bx = this.floating ? Math.max(r * 0.7, Math.min(innerWidth - r * 0.7, px)) : this.home.x; this.by = this.floating ? Math.min(innerHeight - r * 0.7, py) : this.home.y;
+    this.bx = this.floating ? Math.max(r * 0.7, Math.min(innerWidth - r * 0.7, px)) : this.home.x; this.by = this.floating ? Math.min(viewH() - r * 0.7, py) : this.home.y;
     setClass(this.el, 'on', true); this.move(px, py);
   }
   move(px: number, py: number) {

@@ -22,6 +22,7 @@ export interface ItemInstance {
   /** Schmiedestufe 0..10 */ upgrade: number;
   locked: boolean; isNew: boolean;
   /** Zugehörigkeit zu einem Set aus data/legendaries */ setId?: string;
+  /** Prägungen (data/traits): besondere Eigenschaften nach Seltenheit; fehlt bei Gewöhnlichem und bei Stücken, die seit ihrer Einführung nicht geladen wurden */ traits?: EffectRef[];
   /** Anzahl neu gewürfelter Affixe (verteuert weitere) */ rerolls?: number;
 }
 
@@ -73,7 +74,7 @@ export interface SettingsSave {
   /** Wo der Ton herauskommt; ohne Angabe nach Gerät: Touch = Lautsprecher */ audioOutput?: AudioOutput; /** Dichte der Klänge im Getümmel; Eigenes und Gefahr klingen immer */ soundDensity?: 'full' | 'calm';
   /** Größe der Oberfläche, 1 = normal */ uiScale?: number; highContrast?: boolean;
   /** Umschalten statt Halten */ toggleGuard?: boolean; toggleSprint?: boolean;
-  /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[];
+  /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[]; /** Nummer der neuesten gelesenen Patchnotes; fehlt = Stand von davor */ notesSeen?: number;
 }
 
 /**

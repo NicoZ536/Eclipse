@@ -6,6 +6,7 @@ import { REGION_RESOURCE } from '../contracts/ids';
 import { dist } from '../core/math';
 import { generateItem, rank } from '../data/items';
 import { DIFFICULTY } from './world/director';
+import { fv } from './combat/effects';
 import { usedElements } from './elements';
 import { partyOf } from './party';
 import { Regions } from './registry';
@@ -51,9 +52,9 @@ export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; l
 function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: number, find = 1) {
   if (!p.setup) return; const rng = w.rng, reward = DIFFICULTY[w.state.spec.difficulty].reward, spread = 0.9 + t.items.length * 0.45, regional = regionResource(w);
   const res = (resource: ResourceId, [a, b]: Range, chance: number, f: number) => { if (rng.chance(chance * find)) put(w, p, x, z, spread, { kind: 'resource', resource, amount: Math.max(1, Math.round(rng.range(a, b) * f)) }); };
-  const growth = reward ** 0.6, wealth = 1 + (level - 1) * 0.05, matter = 1 + (level - 1) * 0.03, fine = reward ** 0.4;
-  res('gold', t.gold, t.goldChance, wealth * growth * (1 + (p.setup.goldFind ?? 0))); res('essence', t.essence, t.essenceChance, matter * growth);
-  res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine);
+  const growth = reward ** 0.6, wealth = 1 + (level - 1) * 0.05, matter = 1 + (level - 1) * 0.03, fine = reward ** 0.4, more = 1 + fv(p, 'find_matter') / 100;
+  res('gold', t.gold, t.goldChance, wealth * growth * (1 + (p.setup.goldFind ?? 0) + fv(p, 'find_gold') / 100)); res('essence', t.essence, t.essenceChance, matter * growth * more);
+  res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine * more);
   for (const chance of t.items) if (rng.chance(chance * find)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
   if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 * find : t.health * find)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });
   if (rng.chance(t.potion * find)) put(w, p, x, z, spread, { kind: 'potion', amount: 1 });
@@ -85,7 +86,7 @@ export function updatePickups(w: World, dt: number) {
     if (won && (p.kind === 'item' || p.kind === 'resource')) { const a = players.find((x) => !p.ownerId || x.id === p.ownerId); if (a) { collect(w, a, p); taken = true; } }
     else if (p.t >= SETTLE) for (const a of players) {
       if (!w.isAlive(a) || (p.ownerId && p.ownerId !== a.id) || (p.kind === 'health' && a.hp >= a.stats.maxHp - 0.5)) continue; const d = dist(a.x, a.z, p.x, p.z);
-      if (d < MAGNET && d > REACH * 0.8) { const k = Math.min(1, (dt * 9) / d); p.x += (a.x - p.x) * k; p.z += (a.z - p.z) * k; }
+      if (d < MAGNET * (1 + fv(a, 'find_reach') / 100) && d > REACH * 0.8) { const k = Math.min(1, (dt * 9) / d); p.x += (a.x - p.x) * k; p.z += (a.z - p.z) * k; }
       if (d <= REACH) { collect(w, a, p); taken = true; break; }
     }
     if (!taken) list[keep++] = p;

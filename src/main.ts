@@ -2,6 +2,7 @@ import './sim/content';
 import { App } from './app/App';
 import { createRenderer } from './render/Renderer';
 import { createInput } from './input/Input';
+import { watchViewport } from './input/viewport';
 import { createAudio } from './audio/Audio';
 import { createSaveStore } from './meta/save';
 import { browserBackends, forgetPlace } from './meta/saving/backends';
@@ -13,6 +14,7 @@ import { Updater, browserEnv } from './app/update';
 import { updateSign } from './ui/updateSign';
 
 async function boot() {
+  watchViewport();
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   // Stand von der bisherigen Seite: aus der Adresse nehmen, bevor irgendetwas sie weitergibt
   let moved: string | null = null, movedFault = ''; if (location.hash) { try { moved = await readMove(location.hash); } catch (e) { movedFault = e instanceof Error ? e.message : String(e); } if (location.hash.startsWith('#umzug=')) history.replaceState(null, '', location.pathname + location.search); }

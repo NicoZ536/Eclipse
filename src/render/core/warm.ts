@@ -33,7 +33,7 @@ export function warmDraw(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE
     if (i.isInstancedMesh && i.count === 0 && i.instanceMatrix.count) { i.count = 1; undo.push(() => { i.count = 0; }); }
     if (g.isInstancedBufferGeometry && g.instanceCount === 0) { g.instanceCount = 1; undo.push(() => { g.instanceCount = 0; }); }
     if (g.drawRange.count === 0) { const { start } = g.drawRange; g.setDrawRange(start, 3); undo.push(() => g.setDrawRange(start, 0)); }
-    if (b.isBatchedMesh && b.instanceCount && !b.getVisibleAt(0)) { b.setVisibleAt(0, true); undo.push(() => b.setVisibleAt(0, false)); }
+    if (b.isBatchedMesh && b.instanceCount && !b.getVisibleAt(0)) { b.setVisibleAt(0, true); undo.push(() => { const own = b.userData.sieve as { settle(id: number): void } | undefined; if (own) own.settle(0); else b.setVisibleAt(0, false); }); }
   });
   const old = gl.getRenderTarget(); if (target) { target.scissor.set(0, 0, 1, 1); target.scissorTest = true; }
   try { gl.shadowMap.needsUpdate = true; gl.setRenderTarget(target); gl.render(scene, cam); }
