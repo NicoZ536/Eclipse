@@ -4,7 +4,7 @@
 
 # Teil 1: Plan für 30 Stunden (freigegeben, im Bau)
 
-Stand: Bauteil A und die Auftragsarten Spuren, Befreien, Siegel, Jagd und Boss sind gebaut, dazu Kapitel 1 als Daten (`src/data/chapters/woods.ts`).
+Stand: Bauteil A und die Auftragsarten Spuren, Befreien, Siegel, Jagd und Boss sind gebaut, dazu Kapitel 1 bis 3 als Daten (`src/data/chapters`), je mit drittem Grundriss, der nur in Aufträgen vorkommt.
 
 **Auflagen aus der Freigabe**, sie gehen dem Text darunter vor:
 

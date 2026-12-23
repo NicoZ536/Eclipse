@@ -1,0 +1,4 @@
+import { chromium } from '@playwright/test'; import { createServer } from 'vite';
+let n=0; const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 900, height: 600 } });
+await p.goto(`http://127.0.0.1:${server.httpServer.address().port}/figures.html?lineup=npc_joren,npc_woodcutter,npc_maera&bg=light&yaw=0.5`); p.on('pageerror',e=>console.log(e.message)); for (const t of [1500,1500,2000]) { await p.waitForTimeout(t); await p.screenshot({ path: process.argv[2].replace('.png', '_'+(n++)+'.png') }); } await b.close(); process.exit(0);
