@@ -48,10 +48,10 @@ export function arm(s: Sculpt, p: Paint, o: { r?: number; sleeve?: number; from?
   armFrame(s, () => s.loft(prof.filter(([t]) => t >= (o.from ?? -1) && t <= (o.to ?? 1)).map(([t, x, z, dx, dz]): Ring => ({ p: t < 0 ? [t * 0.36, 0.028 + t * 0.09, 0] : [dx, -t * L, dz], r: [x * r * (1 + sl * 0.3), z * r * (1 + sl * 0.45)] })), p, { skin: ['shL', 'armL', 'foreL'], seg: 9, crease: 58, caps: true }));
 }
 /** Bein von der Hüfte bis zum Knöchel (links): Oberschenkel vorn gewölbt, Kniescheibe, Wade hinten, schmaler Knöchel. */
-export function leg(s: Sculpt, p: Paint, o: { r?: number; muscle?: number; baggy?: number; to?: number } = {}) {
+export function leg(s: Sculpt, p: Paint, o: { r?: number; muscle?: number; baggy?: number; to?: number; from?: number } = {}) { // from: unter Roben tiefer ansetzen, sonst steht die Hüfte über den Bund
   const b = s.rig.body, L = b.legU + b.legL, r = o.r ?? 1, m = o.muscle ?? 1, bg = 1 + (o.baggy ?? 0), hip = s.rig.at('legL');
   const prof: [number, number, number, number][] = [[-0.07, 0.085, 0.09, 0], [0.06, 0.094 * m * bg, 0.1 * m * bg, 0], [0.22, 0.082 * m * bg, 0.09 * m * bg, 0.009], [0.38, 0.064 * bg, 0.072 * bg, 0.01], [0.47, 0.055 * bg, 0.061 * bg, 0.01], [0.53, 0.053, 0.06, 0.006], [0.6, 0.056, 0.062, -0.008], [0.71, 0.058 * m, 0.067 * m, -0.017], [0.85, 0.043, 0.049, -0.008], [1, 0.035, 0.042, 0]];
-  s.loft(prof.filter(([t]) => t <= (o.to ?? 1)).map(([t, x, q, z]): Ring => ({ p: [hip[0] + (t < 0.1 ? 0.004 : t > 0.55 && t < 0.8 ? 0.003 : 0), hip[1] - t * L, z], r: [x * r, q * r] })), p, { skin: ['legL', 'shinL'], seg: 9, crease: 58, flat: true });
+  s.loft(prof.filter(([t]) => t <= (o.to ?? 1) && t >= (o.from ?? -1)).map(([t, x, q, z]): Ring => ({ p: [hip[0] + (t < 0.1 ? 0.004 : t > 0.55 && t < 0.8 ? 0.003 : 0), hip[1] - t * L, z], r: [x * r, q * r] })), p, { skin: ['legL', 'shinL'], seg: 9, crease: 58, flat: true });
 }
 /** Hand (links), standardmäßig um einen Griff geschlossen: Handrücken mit Knöcheln, vier gegliederte Finger um die Achse +Z, Daumen mit Ballen darüber. `open` streckt die Finger. */
 export function fist(s: Sculpt, p: Paint, o: { size?: number; open?: number; claw?: Paint; clawLen?: number } = {}) {

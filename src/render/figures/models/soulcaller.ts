@@ -49,7 +49,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   const cl = cloth(...ROBE[t]!), linen = cloth(...LINEN[t]!), wrap = cloth('#7d7361', '#5d5447'), lth = leather('#4a3f37', '#332c28'), mantle = tinted('#45454d', '#26262d', 0.42), cap = tinted('#73737d', '#45454f', 0.72), rags = tinted('#5a5a64', '#3a3a44', 0.7), hem: Paint = t >= 3 ? { c: ['#7f8f8c', '#a9a68c', '#c9c19c'][t - 3]!, rough: 0.7 } : tinted('#6a6a74', '#4a4a54', 0.6);
   torso(s, cl, { chest: 0.96, waist: 0.72, hip: 0.84, gaunt: 0.85, depth: 0.96 }); neck(s, wrap);
   s.both((sd) => {
-    arm(s, cl, { r: 0.92, to: 0.56 }); arm(s, wrap, { r: 0.86, from: 0.5 }); leg(s, cl, { r: 0.9 }); boot(s, lth, { sole: leather('#2a2421'), shaft: 0.36, cuff: wrap, size: 0.94 });
+    arm(s, cl, { r: 0.92, to: 0.56 }); arm(s, wrap, { r: 0.86, from: 0.5 }); leg(s, cl, { r: 0.9, from: 0.06 }); boot(s, lth, { sole: leather('#2a2421'), shaft: 0.36, cuff: wrap, size: 0.94 });
     fist(s, old, { size: 1.06, claw: bn, clawLen: 0.035, open: (w !== 'soulstaff' && w !== 'totem') || sd > 0 ? 1 : 0 });
     bellSleeve(s, mantle, { ...(t >= 2 ? { hem } : {}), r: 0.118 + t * 0.005, drop: 0.3, wear: 0.34 - t * 0.04 });
   });

@@ -55,7 +55,8 @@ float figLines(float lt) {
   float mid = smoothstep(.62, .40, lt), low = smoothstep(.40, .06, lt); if (mid + 2. * fwidth(mid) <= .01) return 0.;
   vec2 p = vEngPos.xy + .010 * sin(vEngPos.yx * 7.3 + 1.7) + .004 * sin(vEngPos.yx * 23.), a = vEngDir.xy, b = normalize(vec2(-a.y, a.x) + a * .45);
   float c = dot(p, a), d = dot(p, vec2(-a.y, a.x)), v = .5 + .28 * sin(d * 9. + 2.3 * sin(c * 5.)) + .22 * sin(d * 23. - c * 11.);
-  float h = engLine(c, fwidth(c), (.15 * mid + .33 * low) * (.55 + .9 * v)) * mix(smoothstep(.30, .52, v + .45 * mid - .2), 1., smoothstep(.02, .3, low));
+  float met = smoothstep(.15, .45, vMatl.x), fw = fwidth(c) * mix(1., .7, met * smoothstep(5., 9., uLinePx)); // Platte: feiner und schmaler gestochen als Tuch, sonst stehen auf hellem Metall Zebrastreifen
+  float h = engLine(c, fw, (.15 * mid + .33 * low) * (.55 + .9 * v) * mix(1., .58, met)) * mix(smoothstep(.30, .52, v + .45 * mid - .2), 1., smoothstep(.02, .3, low));
   float e = dot(p, b), deep = smoothstep(.18, .02, lt); return max(h, engLine(e, fwidth(e), .26 * deep * (.5 + v)));
 }
 float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06) : figLines(lt); }
