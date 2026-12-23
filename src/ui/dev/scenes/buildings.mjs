@@ -84,7 +84,7 @@ export default {
   bTeach: (p) => at(p, 'archive', { cls: 'arcanist', prep: () => { window.__app.character.level = 3; } }), bRecords: (p) => at(p, 'archive', { prep: found, tab: 'records' }), bStory: (p) => at(p, 'archive', { prep: found, tab: 'story' }),
   bSyn: (p) => at(p, 'archive', { tab: 'syn', click: ['[data-fk="synshadowburn"]'] }), bBeasts: (p) => at(p, 'archive', { tab: 'beasts' }),
   bMates: (p) => at(p, 'training', { click: ['[data-fk="c_hunter"]'] }), bHeroes: (p) => at(p, 'training', { tab: 'heroes' }), bYard: (p) => at(p, 'training', { tab: 'yard' }),
-  bVisions: async (p) => { await at(p, 'archive', { prep: found, tab: 'story' }); await p.locator('.ar-visions').evaluate((e) => e.scrollIntoView()); },
+  bVisions: async (p) => { await at(p, 'archive', { prep: found, tab: 'story' }); await p.locator('.lib-visions').evaluate((e) => e.scrollIntoView()); },
   /** Übungsplatz und Lehren je Klasse mit echten Waffenketten */
   bYardShade: (p) => at(p, 'training', { cls: 'shade', tab: 'yard' }), bYardArc: (p) => at(p, 'training', { cls: 'arcanist', tab: 'yard' }), bYardSoul: (p) => at(p, 'training', { cls: 'soulcaller', tab: 'yard' }),
   bTeachG: (p) => at(p, 'archive', { cls: 'guardian', click: ['[data-fk="teachwarding_banner"]'] }), bTeachS: (p) => at(p, 'archive', { cls: 'shade', click: ['[data-fk="teachdance_of_darkness"]'] }), bTeachC: (p) => at(p, 'archive', { cls: 'soulcaller', click: ['[data-fk="teachlament"]'] }),

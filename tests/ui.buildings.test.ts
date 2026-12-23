@@ -1,18 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hero, item } from './meta.helpers';
 import { EXPEDITION_REGIONS, RARITIES } from '../src/contracts/ids';
-import type { SynergyDef } from '../src/contracts/defs';
+import type { EnemyDef, SynergyDef } from '../src/contracts/defs';
 import { exchangeYield } from '../src/meta/actions';
 import { DIFFICULTY } from '../src/sim/world/director';
 import { box, crossings, hatchLines, oval, smooth } from '../src/ui/panels/buildings/engrave';
 import { constellation, leanAmount, links } from '../src/ui/panels/buildings/altar';
-import { asPage, bestiary, collectLore, loreGroups, synergyCues, visions } from '../src/ui/panels/buildings/library';
+import { asPage, bestiary, collectLore, familyOf, loreGroups, rankOf, roleOf, synergyCues, traitsOf, visions } from '../src/ui/panels/buildings/library';
 import { difficultyNotes, judge, startRegion, twoLines } from '../src/ui/panels/buildings/travel';
 import { legPoints, realmSvg, ROUTE, TALL, WIDE } from '../src/ui/panels/buildings/realm';
 import { chainLength, finisher, lessons } from '../src/ui/panels/buildings/lessons';
 import { INK } from '../src/ui/icons/engraving';
 import { nightInk, vignetteSvg } from '../src/ui/panels/buildings/vignettes';
-import { Classes } from '../src/sim/registry';
+import { Classes, Enemies, Regions } from '../src/sim/registry';
+import { KEEPER } from '../src/ui/panels/buildings/keepers';
+import { portraitUrl } from '../src/ui/panels/stations/portrait';
 import { fitStep, fromTo, precious, someOf, toggleRarity } from '../src/ui/panels/buildings/goods';
 import { chooserText, fellows, holder, inCoop, isGuest, onServer, restText, travelText, withOthers } from '../src/ui/panels/buildings/partner';
 import type { Ui } from '../src/ui/core/ctx';
@@ -55,6 +57,17 @@ describe('Archiv', () => {
   it('zählt Funde je Region und übergeht Kennungen alter Spielstände', () => { const { p } = hero(); p.story.lore = ['a', 'fremd']; const g = loreGroups(p, [asPage({ id: 'a', text: 'x', region: 'woods' })!, asPage({ id: 'b', text: 'y', region: 'woods' })!]); expect(g.map((x) => [x.region, x.found.length, x.total])).toEqual([['woods', 1, 2]]); });
   it('übersetzt Synergien in Vorbereitung und Auslöser', () => { const s = { id: 'x', setup: { status: ['freeze'], zoneTag: 'pull' }, trigger: { heavy: true, tags: ['heavy', 'unbekannt_neu'] } } as unknown as SynergyDef, q = synergyCues(s); expect(q.setup).toHaveLength(2); expect(q.trigger.map((c) => c.word)).toEqual(['Schwerer Treffer', 'Unbekannt neu']); });
   it('verschweigt Bosse bis zu ihrem Fall', () => { const { p } = hero(), stag = () => bestiary(p).find((b) => b.def.id === 'hollow_stag')!; expect(stag().known).toBe(false); p.story.bosses.hollow_stag = 'wanderer'; expect(stag().known).toBe(true); expect(bestiary(p).some((b) => b.def.family === 'dummy')).toBe(false); });
+});
+
+describe('Bestiarium', () => {
+  it('nimmt neue Gegner allein aus den Daten auf', () => {
+    const { p } = hero(), woods = Regions.get('woods') as unknown as { guardians?: { id: string }[] }, base = Enemies.get('lost'), def = { ...base, id: 'probe_hueter', name: 'Probehüter', role: 'warden', family: 'wraith' } as unknown as EnemyDef, before = bestiary(p).length;
+    const real = Enemies.all.bind(Enemies), spy = vi.spyOn(Enemies, 'all').mockImplementation(() => [...real(), def]);
+    try { expect(bestiary(p)).toHaveLength(before); woods.guardians = [{ id: 'probe_hueter' }]; const b = bestiary(p).find((x) => (x.def.id as string) === 'probe_hueter')!; expect(b).toMatchObject({ known: true, rank: 'mid', regions: ['woods'] }); expect(familyOf(def).word).toBe('Wesen'); expect(roleOf(def)).toBe(''); expect(traitsOf(def).every((t) => t.n === 3)).toBe(true); }
+    finally { spy.mockRestore(); delete woods.guardians; }
+  });
+  it('ordnet gewöhnliche Gegner vor Bosse und misst sie in fünf Stufen', () => { const all = bestiary(hero().p), ranks = all.map((b) => b.rank); expect(ranks.lastIndexOf('common')).toBeLessThan(ranks.indexOf('boss')); expect(rankOf(Enemies.get('hollow_stag'))).toBe('boss'); for (const b of all) for (const t of traitsOf(b.def)) { expect(t.n).toBeGreaterThanOrEqual(1); expect(t.n).toBeLessThanOrEqual(5); } });
+  it('hat für jeden Gegner, Begleiter und Hüter ein Bildnis oder kommt ohne aus', () => { expect(portraitUrl('lost')).toBeTruthy(); expect(portraitUrl('gibt_es_nicht')).toBeUndefined(); for (const k of Object.values(KEEPER)) expect(portraitUrl('npc_' + k.npc), k.name).toBeTruthy(); });
 });
 
 describe('Schmiede, Händler, Training', () => {
