@@ -68,6 +68,8 @@ Adresse mit `?messen` öffnen, `?messen=aus` beendet es. Der Knopf „Bericht ko
 - In woods ist der Unterschied klein (Auswahl 0,135 / 0,140 / 0,120). Mit umgekehrter Reihenfolge der Bäume in citadel: Kacheln 0,081 -> 0,037, Auswahl 0,222 -> 0,156, ganzes Bild 0,61 -> 0,59.
 - Fassung 33 kostet im ganzen Bild auf ruhigem Rechner nicht mehr als Fassung 32 (woods 0,60 -> 0,57, citadel gleich). Teurer war nur `TileSheet`: Bei jeder Änderung ging die ganze Dreiecksliste neu hinüber, und mit vier Feldern je Kachel ändert sie sich öfter. Jetzt wird erst ab dem ersten geänderten Feld geschrieben und hochgeladen; die Reihenfolge der Dreiecke bleibt gleich. Geändert ist dafür nur `environment/tileSheet.ts`, der Aufbau der Kacheln nicht.
 
+- Geprüft gegen Fassung 33: Bildvergleich auf Mittel in 28 Szenen, auf Hoch und Niedrig je 8 (woods, sanctum), größte Abweichung 0. Testsuite 3324 grün, 4 übersprungen.
+
 **Nach einem wilden Kampf** (`node e2e/nachkampf.mjs`, 60 s gegen 24 Gegner, dieselbe Stelle davor und danach): Bild 1,20 / 3,90 / 1,10 ms (davor, im Kampf, danach), Aufrufe 31 / 87 / 33, Szenenobjekte 117 / 196 / 120. In Echtzeit 45 s: 2,0 / 5,9 / 2,2 ms, Tonknoten 104 / 431 / 107. Es bleibt also keine Last liegen. Was danach noch bremst, wäre der Bildtakt (Abschnitt 2, behoben) oder das Gerät selbst.
 **Dauerkämpfe** (`e2e/dauerlauf.mjs --horde 20`, fünf Gebiete): Netze in der Zuflucht gleich bleibend 95, Rechenfelder ab dem zweiten Besuch 164 bis 170 MB.
 
