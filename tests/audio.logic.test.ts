@@ -30,6 +30,11 @@ describe('Nichts bleibt am Bus hängen', () => {
     for (let i = 0; i < 20; i++) { ctx.currentTime += 1; expect(p.play({ name: 'slam', bus: 'foe', prio: PRIO.normal, at: { x: 5, z: -3 } })).toBe(true); expect(wired.size).toBeGreaterThan(3); srcs.at(-1).onended(); expect(wired.size).toBe(0); }
     expect(srcs).toHaveLength(20); expect(p.active).toHaveLength(0);
   });
+  it('auch eine gesprochene Zeile löst ihren Weg zum Hall, ob ausgesprochen oder weitergeklickt', async () => {
+    const wired = new Set<object>(), srcs: any[] = [], node = (o: object = {}) => { const p = () => ({ value: 1, setTargetAtTime() {} }), n: any = { gain: p(), delayTime: p(), connect: (to: any) => { wired.add(n); return to; }, disconnect: () => { wired.delete(n); }, ...o }; return n; };
+    vi.stubGlobal('fetch', async (u: string) => ({ ok: true, status: 200, arrayBuffer: async () => u })); MANIFEST.voice[voiceKey('A')] = 'A'; const ctx: any = { currentTime: 1, createGain: () => node(), createDelay: () => node(), decodeAudioData: async (f: string) => ({ f }), createBufferSource: () => { const s = node({ start() {}, stop() {} }); srcs.push(s); return s; } }, s = new Speech(ctx, node(), '', node());
+    for (let i = 0; i < 6; i++) { s.say('A', `d${i}`); await flush(); expect(srcs).toHaveLength(i + 1); expect(wired.size).toBe(4); if (i % 2) s.stop(); srcs.at(-1).onended(); expect(wired.size).toBe(0); ctx.currentTime += 60; }
+  });
 });
 
 describe('Vorladen und Speicher', () => {

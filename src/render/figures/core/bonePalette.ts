@@ -7,29 +7,39 @@
 import * as THREE from 'three';
 import { uploadEarly } from '../../core/uploads';
 
-/** Knochen je Zeile (Breite 2048 Texel), Zeilen, Knochen je Block */
-const ROW = 512, ROWS = 4, BLOCK = 16, BLOCKS = (ROW * ROWS) / BLOCK, OFFSET = 3;
-const LOOKUP = 'int j = int( i ) * 4;', chunk = THREE.ShaderChunk as { skinning_pars_vertex: string };
-const SHIFTED = `int j = ( int( i ) + int( bindMatrixInverse[ 0 ][ ${OFFSET} ] ) ) * 4;`;
-chunk.skinning_pars_vertex = chunk.skinning_pars_vertex.replace(LOOKUP, SHIFTED); if (!chunk.skinning_pars_vertex.includes(SHIFTED)) throw new Error('Knochentextur: Three.js liest Knochen anders als erwartet');
+/** Zahlen und Bildpunkte je Knochen: drei Zeilen einer Matrix, die vierte ist immer 0 0 0 1. Ein Viertel weniger Hochladen und Nachschlagen je Eckpunkt */ const BONE = 12, TEXELS = BONE / 4;
+/** Knochen je Block, Blöcke je Zeile (Breite 2016 Bildpunkte), Zeilen */
+const BLOCK = 16, PER_ROW = 42, ROWS = 4, BLOCKS = PER_ROW * ROWS, OFFSET = 3, STRIDE = BLOCK * BONE, LINE = PER_ROW * STRIDE;
+const chunk = THREE.ShaderChunk as { skinning_pars_vertex: string }, READ = /int j = int\( i \) \* 4;([\s\S]*?)vec4 v4 = [^;]+;\s*return mat4\( v1, v2, v3, v4 \);/;
+if (!READ.test(chunk.skinning_pars_vertex)) throw new Error('Knochentextur: Three.js liest Knochen anders als erwartet');
+chunk.skinning_pars_vertex = chunk.skinning_pars_vertex.replace(READ, (_, rest: string) => `int j = ( int( i ) + int( bindMatrixInverse[ 0 ][ ${OFFSET} ] ) ) * ${TEXELS};${rest}return mat4( v1.x, v2.x, v3.x, 0.0, v1.y, v2.y, v3.y, 0.0, v1.z, v2.z, v3.z, 0.0, v1.w, v2.w, v3.w, 1.0 );`);
 
 const boneTexture = (data: Float32Array<ArrayBuffer>, w: number, h: number) => { const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
-const data = new Float32Array(ROW * ROWS * 16), shared = boneTexture(data, ROW * 4, ROWS), used = new Uint8Array(BLOCKS), ranges = Array.from({ length: ROWS }, () => ({ start: 0, count: 0 })); let top = 0, dirty = false;
-/** Belegte Zeilen zum Hochladen anmelden */
-function mark() { if (!dirty) return; dirty = false; shared.updateRanges.length = 0; for (let r = 0, left = top * BLOCK * 16; left > 0; r++, left -= ROW * 16) { const q = ranges[r]!; q.start = r * ROW * 16; q.count = Math.min(left, ROW * 16); shared.updateRanges.push(q); } shared.needsUpdate = true; }
-const upload = (gl: THREE.WebGLRenderer) => { mark(); gl.initTexture(shared); };
+const data = new Float32Array(LINE * ROWS), shared = boneTexture(data, LINE / 4, ROWS), used = new Uint8Array(BLOCKS);
+/** je Zeile die geänderten Blöcke lo..hi (hi = 0: keine) und die Meldung an Three.js */
+const lo = new Uint8Array(ROWS), hi = new Uint8Array(ROWS), ranges = Array.from({ length: ROWS }, () => ({ start: 0, count: 0 })); let dirty = false;
+/** Blöcke at..at+n einer Zeile haben sich geändert */
+function change(at: number, n: number) { const r = (at / PER_ROW) | 0, a = at - r * PER_ROW; if (!hi[r] || a < lo[r]!) lo[r] = a; if (a + n > hi[r]!) hi[r] = a + n; dirty = true; }
+/** Geändertes zum Hochladen anmelden. `whole`: Diese Grafikkarte kennt die Textur noch nicht, ein Ausschnitt genügt nicht. */
+function mark(whole: boolean) {
+  if (!dirty) return; dirty = false; shared.updateRanges.length = 0; shared.needsUpdate = true;
+  for (let r = 0; r < ROWS; r++) { if (!hi[r]) continue; const q = ranges[r]!; q.start = r * LINE + lo[r]! * STRIDE; q.count = (hi[r]! - lo[r]!) * STRIDE; hi[r] = 0; if (!whole) shared.updateRanges.push(q); }
+}
+const upload = (gl: THREE.WebGLRenderer) => { mark(!(gl.properties?.get(shared) as { __webglInit?: boolean } | undefined)?.__webglInit); gl.initTexture(shared); };
+/** Erste Lücke von n Blöcken innerhalb einer Zeile, sonst -1: Je weniger Zeilen belegt sind, desto weniger Aufrufe je Bild */
+function gap(n: number): number { for (let r = 0; r < BLOCKS; r += PER_ROW) for (let k = r, run = 0; k < r + PER_ROW; k++) { run = used[k] ? 0 : run + 1; if (run === n) return k - n + 1; } return -1; }
 
-/** Skelett ohne Szenenknoten: Matrizen liegen direkt im Modellraum. */
+/** Skelett ohne Szenenknoten: Matrizen liegen direkt im Modellraum, je Knochen zwölf Zahlen (drei Zeilen). */
 export class FlatSkeleton extends THREE.Skeleton {
   /** erster Knochen in der gemeinsamen Textur */ readonly first: number = 0; private blocks: number; private own = false; private fresh = true;
   constructor(n: number) {
-    super([], []); const need = (this.blocks = Math.ceil(n / BLOCK)); let at = 0; for (let run = 0; at < BLOCKS && run < need; at++) run = used[at] ? 0 : run + 1; at -= need;
-    if (at >= 0 && !used.subarray(at, at + need).includes(1)) { used.fill(1, at, at + need); top = Math.max(top, at + need); this.first = at * BLOCK; this.boneMatrices = data.subarray(this.first * 16, (this.first + need * BLOCK) * 16); this.boneTexture = shared; this.boneMatrices.fill(0); dirty = true; } // Reste einer früheren Figur dürfen nicht aufblitzen
-    else { const size = Math.max(4, Math.ceil(Math.sqrt(n * 4) / 4) * 4), m = new Float32Array(size * size * 4); this.own = true; this.boneMatrices = m; this.boneTexture = boneTexture(m, size, size); } // alles belegt: eigene Textur
+    super([], []); const need = (this.blocks = Math.ceil(n / BLOCK)), at = gap(need);
+    if (at >= 0) { used.fill(1, at, at + need); this.first = at * BLOCK; this.boneMatrices = data.subarray(at * STRIDE, (at + need) * STRIDE); this.boneTexture = shared; this.boneMatrices.fill(0); change(at, need); } // Reste einer früheren Figur dürfen nicht aufblitzen
+    else { const size = Math.ceil(Math.sqrt(n * TEXELS) / TEXELS) * TEXELS, m = new Float32Array(size * size * 4); this.own = true; this.boneMatrices = m; this.boneTexture = boneTexture(m, size, size); } // alles belegt: eigene Textur
   }
-  /** Matrizen haben sich geändert */ touch() { if (this.own) this.fresh = true; else { dirty = true; uploadEarly(upload); } }
-  /** ruft Three.js vor dem Zeichnen auf */ override update() { if (!this.own) mark(); else if (this.fresh) { this.fresh = false; this.boneTexture!.needsUpdate = true; } }
-  override dispose() { if (this.own) return super.dispose(); if (!this.blocks) return; const at = this.first / BLOCK; used.fill(0, at, at + this.blocks); this.blocks = 0; while (top > 0 && !used[top - 1]) top--; }
+  /** Matrizen haben sich geändert */ touch() { if (this.own) this.fresh = true; else { change(this.first / BLOCK, this.blocks); uploadEarly(upload); } }
+  /** ruft Three.js vor dem Zeichnen auf; meist ist dann schon hochgeladen */ override update() { if (!this.own) mark(true); else if (this.fresh) { this.fresh = false; this.boneTexture!.needsUpdate = true; } }
+  override dispose() { if (this.own) return super.dispose(); if (!this.blocks) return; const at = this.first / BLOCK; used.fill(0, at, at + this.blocks); this.blocks = 0; }
 }
 
 /** Figurennetz am gemeinsamen Skelett: liegt genau auf seiner Wurzel, teilt deren Weltmatrix und muss darum nie neu gerechnet werden. */

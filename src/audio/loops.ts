@@ -50,7 +50,7 @@ export class Loops {
     set(v.wet.gain, this.mixer.wet(cue.send ?? Math.min(0.5, SEND[cue.bus]), wetBoost(d))); if (cue.rate) set(v.src.playbackRate, cue.rate); if (v.pan) set(v.pan.pan, panOf(cue.at!, this.ear, this.yaw()));
   }
   private stop(l: Loop) {
-    const v = l.live!, fade = l.cue.fade ?? FADE; l.live = null; const now = this.ctx.currentTime; v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0, now, fade / 4); v.src.stop(now + fade); v.src.onended = () => { v.air.disconnect(); v.wet.disconnect(); v.pan?.disconnect(); };
+    const v = l.live!, fade = l.cue.fade ?? FADE; l.live = null; const now = this.ctx.currentTime; v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0, now, fade / 4); v.src.stop(now + fade); v.src.onended = () => { v.src.disconnect(); v.gain.disconnect(); v.air.disconnect(); v.wet.disconnect(); v.pan?.disconnect(); };
   }
   clear() { for (const l of this.all.values()) if (l.live) this.stop(l); this.all.clear(); }
 }

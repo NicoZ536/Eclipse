@@ -22,12 +22,12 @@ export class Under {
     const got = this.bank.pick(name); if (!got) return; const [from, to] = infoOf(name).loop?.[got.take] ?? [0, got.buffer.duration], lead = Math.max(SEAM + 0.02, this.next - now - 0.25), wait = mark?.(lead) ?? null, at = wait !== null ? now + wait : this.next || now + SEAM + 0.02;
     const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), g = gain.gain, vol = dbToGain(levelOf(name, got.take)) * Math.SQRT1_2, start = Math.max(now, at - SEAM), end = at + to - from; for (const r of this.live) if (r.end > at) this.leave(r, at);
     src.buffer = got.buffer; g.setValueAtTime(0, start); g.linearRampToValueAtTime(vol, at); g.setValueAtTime(vol, end); g.linearRampToValueAtTime(0, end + SEAM); src.connect(gain).connect(this.out!); src.start(start, Math.max(0, from - (at - start)), end + SEAM - start);
-    const r: Round = { src, gain, end }; this.live.push(r); this.next = end; src.onended = () => { gain.disconnect(); this.live.splice(this.live.indexOf(r) >>> 0, 1); };
+    const r: Round = { src, gain, end }; this.live.push(r); this.next = end; src.onended = () => { src.disconnect(); gain.disconnect(); this.live.splice(this.live.indexOf(r) >>> 0, 1); };
   }
   /** Vorzeitige Eins: Die laufende Runde weicht dort, wo die neue beginnt. */
   private leave(r: Round, at: number) { const g = r.gain.gain; g.cancelScheduledValues(at - SEAM); g.setTargetAtTime(0, at, SEAM / 3); r.src.stop(at + SEAM * 2); r.end = at; }
   private fade() {
     const { out } = this, now = this.ctx.currentTime; this.name = ''; this.next = 0; if (!out) return; this.out = null; out.gain.cancelScheduledValues(now); out.gain.setTargetAtTime(0, now, OUT / 4);
-    for (const r of this.live) r.src.stop(now + OUT); const last = this.live.at(-1); if (last) last.src.onended = () => { last.gain.disconnect(); out.disconnect(); }; else out.disconnect(); this.live = [];
+    const last = this.live.at(-1); for (const r of this.live) { r.src.stop(now + OUT); r.src.onended = () => { r.src.disconnect(); r.gain.disconnect(); if (r === last) out.disconnect(); }; } if (!last) out.disconnect(); this.live = [];
   }
 }

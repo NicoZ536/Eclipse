@@ -5,6 +5,10 @@ import { Occluders } from '../src/render/environment/occluders';
 import { Sieve } from '../src/render/environment/sieve';
 import { FlatMesh, FlatSkeleton } from '../src/render/figures/core/bonePalette';
 import { createFigureMaterial } from '../src/render/figures/core/material';
+import { createFigure } from '../src/render/figures';
+import type { BoneState } from '../src/render/figures/anim/biped';
+import { IDLE_ACTOR } from '../src/render/figures/figure';
+import { qualityFor } from '../src/render/quality';
 import { FxPool } from '../src/render/fx/pool';
 
 const shader = () => ({ uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader });
@@ -19,9 +23,21 @@ describe('gemeinsame Knochentextur', () => {
     expect(THREE.ShaderChunk.skinning_pars_vertex).toContain('int( bindMatrixInverse[ 0 ][ 3 ] )'); const pad = new FlatSkeleton(30), s = new FlatSkeleton(30), root = new THREE.Group(), m = new FlatMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()).bindTo(s, root, new THREE.Sphere());
     root.position.set(3, 0, 4); root.updateMatrixWorld(); expect(m.matrixWorld.elements[12]).toBe(3); expect(m.bindMatrixInverse.elements[3]).toBe(s.first); expect(s.first).toBeGreaterThan(0); const v = new THREE.Vector3(1, 2, 3).applyMatrix3(new THREE.Matrix3().setFromMatrix4(m.bindMatrixInverse)); expect(v.toArray()).toEqual([1, 2, 3]); pad.dispose(); s.dispose();
   });
-  it('gibt jenseits des Vorrats eigene Texturen aus und lädt nur belegte Zeilen', () => {
+  it('gibt jenseits des Vorrats eigene Texturen aus', () => {
     const all = Array.from({ length: 40 }, () => new FlatSkeleton(120)), own = all.filter((s) => s.boneTexture !== all[0]!.boneTexture); expect(own.length).toBeGreaterThan(0); expect(all.length - own.length).toBeGreaterThanOrEqual(15); for (const s of own) expect(s.first).toBe(0); for (const s of all) s.dispose();
-    const s = new FlatSkeleton(33), tex = s.boneTexture as THREE.DataTexture, v = tex.version; s.touch(); s.update(); s.update(); expect(tex.version).toBe(v + 1); expect(tex.updateRanges).toEqual([{ start: 0, count: 48 * 16 }]); s.dispose();
+    expect(new Set(all.filter((s) => !own.includes(s)).flatMap((s) => [Math.floor(s.first / 672), Math.floor((s.first + 127) / 672)])).size).toBe(4);
+    for (const s of all) if (!own.includes(s)) expect(Math.floor(s.first / 672), 'nie über den Zeilenrand').toBe(Math.floor((s.first + 127) / 672));
+  });
+  it('lädt nur, was sich geändert hat, in einem Aufruf je Zeile; eine neue Grafikkarte bekommt alles', () => {
+    const l = Array.from({ length: 12 }, () => new FlatSkeleton(120)), tex = l[0]!.boneTexture as THREE.DataTexture, sent: { start: number; count: number }[][] = [], state = { __webglInit: false }, gl = { properties: { get: () => state }, initTexture: () => { sent.push(tex.updateRanges.map((r) => ({ ...r }))); tex.clearUpdateRanges(); state.__webglInit = true; } } as never, go = () => { flushUploads(gl); return sent.at(-1)!; };
+    l[7]!.touch(); expect(go()).toEqual([]); // erster Kontakt: ganze Textur
+    l[1]!.touch(); l[2]!.touch(); expect(go()).toEqual([{ start: 128 * 12, count: 256 * 12 }]); l[7]!.touch(); expect(go()).toEqual([{ start: (672 + 256) * 12, count: 128 * 12 }]); l[0]!.touch(); l[11]!.touch(); expect(go()).toHaveLength(2);
+    const n = sent.length, v = tex.version; flushUploads(gl); expect(sent).toHaveLength(n); l[3]!.touch(); l[3]!.update(); l[3]!.update(); expect(tex.version).toBe(v + 1); expect(tex.updateRanges).toEqual([]); // ohne Voranmeldung: ganz
+    flushUploads(gl); state.__webglInit = false; l[4]!.touch(); expect(go()).toEqual([]); for (const s of l) s.dispose();
+  });
+  it('schreibt drei Zeilen je Knochen, die zusammen dieselbe Matrix ergeben', () => {
+    const S = createFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: 'lost', boss: null } as never, qualityFor('medium')) as unknown as { S: BoneState }, b = S.S, out = new Float32Array(b.n * 12).fill(9); b.q[3]!.set(0.1, 0.5, -0.2, 0.7).normalize(); b.p[3]!.set(1, 2, 3); b.s[3] = 1.5; b.toMatrices(out);
+    for (const i of [0, 3, b.n - 1]) { const p = new THREE.Vector3(0.3, 1.1, -0.4), want = p.clone().sub(b.rest[i]!).multiplyScalar(b.s[i]!).applyQuaternion(b.q[i]!).add(b.p[i]!), r = (k: number) => out[i * 12 + k * 4]! * p.x + out[i * 12 + k * 4 + 1]! * p.y + out[i * 12 + k * 4 + 2]! * p.z + out[i * 12 + k * 4 + 3]!; expect(r(0)).toBeCloseTo(want.x, 5); expect(r(1)).toBeCloseTo(want.y, 5); expect(r(2)).toBeCloseTo(want.z, 5); }
   });
 });
 

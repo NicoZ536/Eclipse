@@ -15,12 +15,14 @@ export class BoneState {
     const a = this.rig.parent[i]!; if (a < 0) return; const q = this.q[a]!, p = this.p[a]!, s = this.s[a]!, r = this.rel, j = i * 3, x = r[j]! * s, y = r[j + 1]! * s, z = r[j + 2]! * s, qx = q.x, qy = q.y, qz = q.z, qw = q.w;
     const tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x); this.q[i]!.set(qx, qy, qz, qw); this.p[i]!.set(x + qw * tx + qy * tz - qz * ty + p.x, y + qw * ty + qz * tx - qx * tz + p.y, z + qw * tz + qx * ty - qy * tx + p.z); this.s[i] = s;
   }
+  /** drei Zeilen je Knochen, siehe bonePalette.ts */
   toMatrices(out: Float32Array) {
     for (let i = 0; i < this.n; i++) {
-      const q = this.q[i]!, p = this.p[i]!, r = this.rest[i]!, s = this.s[i]!, x = q.x, y = q.y, z = q.z, w = q.w, o = i * 16;
+      const q = this.q[i]!, p = this.p[i]!, r = this.rest[i]!, s = this.s[i]!, x = q.x, y = q.y, z = q.z, w = q.w, o = i * 12;
       const a = (1 - 2 * (y * y + z * z)) * s, b = 2 * (x * y + z * w) * s, c = 2 * (x * z - y * w) * s, d = 2 * (x * y - z * w) * s, f = (1 - 2 * (x * x + z * z)) * s, g = 2 * (y * z + x * w) * s, h = 2 * (x * z + y * w) * s, k = 2 * (y * z - x * w) * s, l = (1 - 2 * (x * x + y * y)) * s;
-      out[o] = a; out[o + 1] = b; out[o + 2] = c; out[o + 3] = 0; out[o + 4] = d; out[o + 5] = f; out[o + 6] = g; out[o + 7] = 0; out[o + 8] = h; out[o + 9] = k; out[o + 10] = l; out[o + 11] = 0;
-      out[o + 12] = p.x - (a * r.x + d * r.y + h * r.z); out[o + 13] = p.y - (b * r.x + f * r.y + k * r.z); out[o + 14] = p.z - (c * r.x + g * r.y + l * r.z); out[o + 15] = 1;
+      out[o] = a; out[o + 1] = d; out[o + 2] = h; out[o + 3] = p.x - (a * r.x + d * r.y + h * r.z);
+      out[o + 4] = b; out[o + 5] = f; out[o + 6] = k; out[o + 7] = p.y - (b * r.x + f * r.y + k * r.z);
+      out[o + 8] = c; out[o + 9] = g; out[o + 10] = l; out[o + 11] = p.z - (c * r.x + g * r.y + l * r.z);
     }
   }
 }

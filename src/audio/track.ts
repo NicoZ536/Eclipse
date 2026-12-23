@@ -66,12 +66,12 @@ export class SliceTrack {
   jump(loop: NonNullable<Loop>, at: number, out?: AudioNode) {
     this.gen++; this.busy = false; this.leap = null; const now = this.ctx.currentTime, t = Math.max(at, now + 0.05), leap = { loop, at: this.live.size ? t : 0, out };
     if (this.live.size && t > this.at + 1e-6) this.leap = leap; else this.land(leap); // liegt der Sprung noch nicht im Eingeplanten, wird bis dorthin weitergespielt
-    for (const l of this.live) if (l.start >= t) { l.src.onended = null; l.src.stop(); l.gain.disconnect(); this.live.delete(l); } else if (l.start + l.len > t) this.leave(l, t);
+    for (const l of this.live) if (l.start >= t) { l.src.onended = null; l.src.stop(); l.src.disconnect(); l.gain.disconnect(); this.live.delete(l); } else if (l.start + l.len > t) this.leave(l, t);
     this.tick();
   }
   private leave(l: { src: AudioBufferSourceNode; gain: GainNode; start: number; len: number }, t: number) { const g = l.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + LEAVE); l.src.stop(t + LEAVE + 0.005); l.len = t - l.start; }
   private land(l: { loop: NonNullable<Loop>; at: number; out: AudioNode | undefined }) { this.leap = null; this.loop = l.loop; this.next = l.loop[0]; this.at = l.at; this.fixed = l.at > 0; if (l.out) this.layers[0]!.out = l.out; }
-  private silence() { this.gen++; this.busy = false; for (const l of this.live) { l.src.onended = null; l.src.stop(); l.gain.disconnect(); } this.live.clear(); }
+  private silence() { this.gen++; this.busy = false; for (const l of this.live) { l.src.onended = null; l.src.stop(); l.src.disconnect(); l.gain.disconnect(); } this.live.clear(); }
 
   private async fetch(l: Layer) {
     let forever = false;
@@ -100,7 +100,7 @@ export class SliceTrack {
       for (const [i, buf] of bufs.entries()) {
         if (!buf) continue; const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), g = gain.gain;
         src.buffer = buf; g.setValueAtTime(0, start); g.linearRampToValueAtTime(1, start + enter); g.setValueAtTime(1, stop); g.linearRampToValueAtTime(0, stop + BLEND); src.connect(gain).connect(ready[i]!.out); src.start(start, from / 48000 - (a * FRAME) / 48000 + skip, len + BLEND);
-        const l = { src, gain, from: from + skip * 48000, start, len, bytes }; this.live.add(l); src.onended = () => { gain.disconnect(); this.live.delete(l); };
+        const l = { src, gain, from: from + skip * 48000, start, len, bytes }; this.live.add(l); src.onended = () => { src.disconnect(); gain.disconnect(); this.live.delete(l); };
       }
       this.at = stop; this.fixed = false; this.next = this.loop && to >= end ? this.loop[0] : to; this.ready = true;
     }, (e) => { if (gen === this.gen) this.onError(String(e), true); });

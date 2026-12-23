@@ -45,9 +45,9 @@ export class Speech {
     const f = MANIFEST.voice[voiceKey(text)]; if (!f) return; const id = ++this.id, asked = this.ctx.currentTime; this.talk = dialog; this.rank = rank;
     const b = await this.cache.load(f, RATE); if (id !== this.id) return;
     if (!b || (rank && this.ctx.currentTime - asked > STALE)) { this.talk = null; this.rank = 0; return this.follow(); }
-    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), p = { src, gain }; gain.gain.value = vol * VOICE_GAIN; src.buffer = b; src.connect(gain); gain.connect(this.out);
-    if (this.hall) { const wet = this.ctx.createGain(), late = this.ctx.createDelay(0.1); late.delayTime.value = PRE; wet.gain.value = 10 ** (((VOICE_SEND[voiceKey(text)] ?? SEND) + UNDER) / 20); gain.connect(wet).connect(late).connect(this.hall); } this.playing = p;
-    src.onended = () => { gain.disconnect(); if (this.playing === p) { if (this.talk !== null) this.said.at = this.ctx.currentTime; this.playing = null; this.talk = null; this.rank = 0; this.follow(); } }; src.start();
+    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), p = { src, gain }, chain: AudioNode[] = [src, gain]; gain.gain.value = vol * VOICE_GAIN; src.buffer = b; src.connect(gain); gain.connect(this.out);
+    if (this.hall) { const wet = this.ctx.createGain(), late = this.ctx.createDelay(0.1); late.delayTime.value = PRE; wet.gain.value = 10 ** (((VOICE_SEND[voiceKey(text)] ?? SEND) + UNDER) / 20); gain.connect(wet).connect(late).connect(this.hall); chain.push(wet, late); } this.playing = p;
+    src.onended = () => { for (const n of chain) n.disconnect(); /* auch der Weg zum Hall, sonst rechnet der Tonfaden ihn weiter */ if (this.playing === p) { if (this.talk !== null) this.said.at = this.ctx.currentTime; this.playing = null; this.talk = null; this.rank = 0; this.follow(); } }; src.start();
   }
   private follow() { const n = this.next; this.next = null; if (n && this.ctx.currentTime <= n.until) void this.start(n.text, n.vol, null, 2); }
 }
