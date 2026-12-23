@@ -9,7 +9,8 @@ import { ARRIVAL } from '../src/data/story/arrival';
 import { BOSS_LINES } from '../src/data/story/bossLines';
 import { ENDING, ENDING_AGAIN } from '../src/data/story/ending';
 import { REGION_TEXT, bossLine, type BossMoment } from '../src/data/story/regions';
-import { isCore, type TalkDef } from '../src/data/story/types';
+import { isCore, waitFlag, type TalkDef } from '../src/data/story/types';
+import { REGION_FROM } from '../src/data/pace';
 import { COMPANION_LINES } from '../src/data/story/companions';
 import { REST, VISIONS } from '../src/data/story/visions';
 import { arrivalLine, endingFor, hasNews, openTalk, openVision, readLore } from '../src/sim/world/talk';
@@ -199,7 +200,16 @@ describe('Handlung', () => {
       wait(); expect(w.state.run.objective, `${k}`).toBe('Sprecht mit Reesa am Portal'); expect(w.state.run.goal).toEqual({ x: npc.x, z: npc.z });
       const said: string[] = []; w.drain(); while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); said.push(...play(w, p.id, first).seen.map((d) => d.text)); }
       const next = EXPEDITION_REGIONS[k]; wait(); if (next) { const name = Regions.get(next).name.replace(/^D/, 'd'); expect(w.state.run.objective).toBe(`Geht durch das Portal in ${name}`); if (k) expect(said.join(' ')).toContain(Regions.get(next).name); } else expect(w.state.run.objective).toMatch(/besiegt die Bosse noch einmal/);
-      const idle = NPCS[0]!.idle.filter((l) => (l.needs ?? []).every((f) => BOSS_FLAGS.slice(0, k).includes(f)) && !(l.until && BOSS_FLAGS.slice(0, k).includes(l.until)) && (l.needs || l.until)); expect(idle.length, `Alltagszeile zum Ziel ${k}`).toBeGreaterThanOrEqual(1);
+      const idle = NPCS[0]!.idle.filter((l) => (l.needs ?? []).every((f) => BOSS_FLAGS.slice(0, k).includes(f)) && ![l.until ?? []].flat().some((f) => BOSS_FLAGS.slice(0, k).includes(f)) && (l.needs || l.until)); expect(idle.length, `Alltagszeile zum Ziel ${k}`).toBeGreaterThanOrEqual(1);
+    }
+  });
+  it('sagt klar, ab wann es weitergeht, solange für das nächste Gebiet Level fehlt', () => {
+    for (let k = 1; k < BOSS_FLAGS.length; k++) {
+      const next = EXPEDITION_REGIONS[k]!, from = `Level ${REGION_FROM[next]}`, { w, p } = hub([...BOSS_FLAGS.slice(0, k), waitFlag(next)]), said: string[] = []; w.drain();
+      while (hasNews(w, p.id, 'veyra')) { openTalk(w, p.id, 'veyra'); said.push(...play(w, p.id, first).seen.map((d) => d.text)); }
+      const all = said.join(' '); expect(all).toContain(`ab ${from}`); expect(all).toContain(Regions.get(next).name.split(' ').at(-1)); expect(all).not.toContain(`Wählt am Portal „${Regions.get(next).name}“`); expect(all).not.toMatch(/Jetzt ist die Zitadelle offen/);
+      for (let i = 0; i < 90; i++) w.step(1 / 30); expect(w.state.run.objective).toContain(from);
+      const idle = new Set<string>(); for (let i = 0; i < 12; i++) { w.drain(); openTalk(w, p.id, 'veyra'); idle.add(play(w, p.id, first).seen[0]!.text); } expect([...idle].some((t) => t.includes(from))).toBe(true); expect([...idle].join(' ')).not.toMatch(/Wählt (es )?am Portal|das Portal bringt euch hin|Geht durch das Portal/);
     }
   });
   it('nennt nach jedem ersten Sieg den Splitter und den Weg zu Reesa', () => {

@@ -2,6 +2,7 @@ import type { ClassDef } from '../contracts/defs';
 import type { StatBlock } from '../contracts/sim';
 import type { WeaponType } from '../contracts/ids';
 import { Classes, reg } from '../sim/registry';
+import { pace } from './pace';
 
 const base = (o: Partial<StatBlock>): StatBlock => ({ maxHp: 200, maxEnergy: 100, maxStamina: 100, hpRegen: 1, energyRegen: 6, staminaRegen: 26, power: 20, armor: 20, critChance: 0.06, critDamage: 1.6, attackSpeed: 1, moveSpeed: 5.4, cdr: 0, healPower: 1, lifesteal: 0, elem: { physical: 0, fire: 0, ice: 0, lightning: 0, shadow: 0, arcane: 0, poison: 0, spirit: 0 }, resist: 0.05, ...o });
 const wp = (type: WeaponType, name: string, desc: string): ClassDef['weapons'][number] => ({ type, name, desc, light: `${type}_l1`, heavy: `${type}_h` });
@@ -34,3 +35,12 @@ reg(Classes,
     startAbilities: ['soul_spark', 'spirit_guardian', 'soul_bind', 'life_return'], later: ['lament', 'soul_well', 'grave_grasp', 'soul_exchange'], ultimate: 'army_of_lost', ultimate2: 'requiem',
     weapons: [wp('soulstaff', 'Seelenstab', 'Schnelle Geisterstrahlen. Die schwere Woge heilt Verbündete.'), wp('totem', 'Beschwörungsfokus', 'Nahkampf. Beschworene Geister sind 25 % stärker.'), wp('cursedbook', 'Verfluchtes Buch', 'Zielsuchende Buchseiten, die schwächen und verfluchen.')], color: '#4fe0b0', difficulty: 2 }),
 );
+
+// Der Schattenläufer hängt am Tempo (data/pace.ts): Mit den Kapiteln kommt er zäher daher.
+{
+  const shade = Classes.get('shade'), { base: b, perLevel: up, desc } = shade;
+  Object.defineProperties(shade, {
+    base: { enumerable: true, get: () => ({ ...b, lifesteal: pace().shade.lifesteal }) }, perLevel: { enumerable: true, get: () => ({ ...up, maxHp: pace().shade.hp }) },
+    desc: { enumerable: true, get: () => `${desc.slice(0, -1)}${pace().shade.note}.` },
+  });
+}

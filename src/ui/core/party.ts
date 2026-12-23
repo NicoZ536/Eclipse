@@ -7,6 +7,7 @@ import type { LobbyPlayer, LobbyState } from '../../contracts/app';
 import type { ClassId } from '../../contracts/ids';
 import { LIMITS } from '../../contracts/net';
 import type { Actor } from '../../contracts/sim';
+import { tintOf } from '../../data/tints';
 
 export const ALLY_COLORS = ['#44e6cf', '#9dbdf0', '#cda4f4'] as const;
 export interface Member {
@@ -30,6 +31,7 @@ export function readParty(actors: readonly Actor[], ownId: number, lobby: Seats 
   out.length = n; if (n > 1) { const rank = (m: Member) => seatOf(lobby, m.actor)?.slot ?? 100 + m.actor.id; out.sort((x, y) => rank(x) - rank(y)); }
   const known = !!lobby && out.every((m) => m.human && seatOf(lobby, m.actor)); // kennt der Raum einen nicht, zählt für alle die Reihenfolge
   for (let i = 0; i < n; i++) out[i]!.color = known ? seatColor(lobby, seatOf(lobby, out[i]!.actor)!) : ALLY_COLORS[i % ALLY_COLORS.length]!;
+  for (const m of out) { const t = tintOf(m.actor.defId, m.actor.tint); if (t) m.color = t.badge; } // gleiche Klasse: Das Zeichen ist dasselbe, also trägt die Anzeige die Farbe der Figur
   return out;
 }
 /** Plätze ohne Figur in der laufenden Welt. Fehlt die Angabe, wird nichts behauptet. */

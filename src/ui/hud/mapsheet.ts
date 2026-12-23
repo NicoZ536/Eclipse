@@ -69,7 +69,7 @@ export class MapSheet {
     const { map } = this, dist = yield* this.distances();
     for (const l of this.lines) { this.coast.ring(l); yield* this.hachures(l); }
     yield* this.shoreLines(dist); yield* this.scatter(dist); yield* this.paintWash(dist); yield;
-    for (const p of map.props) { const s = PROP[p.kind]; if (!s) continue; const q = this.uv(p.x, p.z); this.stamps.push({ id: s[0], u: q.x, v: q.y, s: s[1] * Math.min(1.4, p.scale || 1) }); }
+    for (const p of map.props) { const s = PROP[p.kind]; if (!s || p.hidden) continue; const q = this.uv(p.x, p.z); this.stamps.push({ id: s[0], u: q.x, v: q.y, s: s[1] * Math.min(1.4, p.scale || 1) }); }
     this.stamps.sort((x, y) => x.v - y.v); yield* this.weave();
     const b = this.bounds, pad = 14, w = b.u1 - b.u0 + pad * 2, h = b.v1 - b.v0 + pad * 2, scale = Math.min(7, 1000 / Math.max(w, h)), img = document.createElement('canvas'); img.width = Math.ceil(w * scale); img.height = Math.ceil(h * scale);
     this.plain = { img, u0: b.u0 - pad, v0: b.v0 - pad, scale }; yield* this.ink(img.getContext('2d')!, { u: b.u0 - pad + w / 2, v: b.v0 - pad + h / 2, k: scale, w: w * scale, h: h * scale }, 1); // Breite und Höhe in Pixeln, sonst rutscht das Blatt aus dem Bild

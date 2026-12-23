@@ -7,6 +7,7 @@ import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
 import { bestNews } from './core/finds';
 import { warmWares } from './panels/wares';
+import { readyStill } from './panels/hero/still';
 import { btn } from './core/widgets';
 import { initialFocus, installFocusNav, markFocus, restoreFocus, topLayer, type FocusMark } from './core/focusnav';
 import { PressGuard } from './core/guard';
@@ -36,6 +37,8 @@ import './styles/touch.css';
 import './styles/panels.css';
 import './styles/bag.css';
 import './styles/buildings.css';
+import './styles/stations.css';
+import './styles/chapters.css';
 import './styles/talk.css';
 import './styles/account.css';
 import './core/shell.css';
@@ -108,7 +111,7 @@ class UiShell implements Ui {
     this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : [])); this.warm();
   }
   /** In der Zuflucht ist Zeit: Die Bilder der eigenen Ausrüstung entstehen dort im Voraus. */
-  private warm() { const c = this.app.character; if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); }
+  private warm() { const c = this.app.character; if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') { warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); readyStill(this, c); } }
   /** Der Ping ändert sich jede Sekunde und betrifft nur die Lobby; ein voller Neuaufbau risse Fingern und Kurzinfos den Boden weg. */
   private lobbyChanged() { const k = lobbyKey(this.app.lobby); if (k === this.lobbySeen) { if (this.app.screen === 'lobby') this.screen?.update?.(); return; } this.lobbySeen = k; this.noteCrew(); this.refresh(); }
   /** Wer kommt, geht oder sich bereit meldet, ist zu hören; ein Klang je Änderung. */ private crew = crewOf([]);

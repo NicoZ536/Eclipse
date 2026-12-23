@@ -62,6 +62,15 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
   },
   secret_wall(r, i) { const m = r.solid({ tall: true }), e = new Ease(1.3), len = num(i.data?.len, 3), n = clamp(Math.round(len / 3), 1, 5), p = r.part('i_secret', n - 1, m); p.scale.x = clamp(len / (3 * n), 0.6, 1.5); return { tint: r.ctx.theme.glow, ring: 0, usable: (i) => i.state === 0, draw(q, dt, t) { const o = e.to(on(q), dt); p.position.set(o > 0.02 && o < 0.97 ? Math.sin(t * 47) * 0.025 : 0, -3.1 * o * o, 0); p.visible = o < 0.985; m.k.x = q.state ? 1.2 : 0.2 + 0.2 * Math.max(0, Math.sin(t * 1.6)); } }; },
   breakable(r, i) { const kind = BREAK.indexOf(String(i.data?.look ?? i.data?.kind ?? '')), v = kind >= 0 ? kind : i.id % 3, m = r.solid(), a = r.part('i_break', v, m); let was = -1, pop = 1; const whole = a.geometry, shards = propGeometry('i_break_x', v, r.ctx.theme); r.root.rotation.y += (i.id * 1.7) % 6; return { tint: '#ffd890', ring: 0, usable: (q) => q.state === 0, draw(q, dt) { const now = on(q); if (now !== was) { a.geometry = now ? shards : whole; if (was >= 0) pop = 0; was = now; } if (pop < 1) { pop = Math.min(1, pop + dt * 6); a.scale.set(0.45 + 0.55 * pop, 1 + (1 - pop) * 1.4, 0.45 + 0.55 * pop); } } }; },
+  quest(r, i) {
+    const look = String(i.data?.look ?? 'rune_stone'), cage = look === 'cage', lit = !!i.data?.lit, picked = look === 'mushroom_glow', m = r.solid({ tall: true }), p = r.part(cage ? 'i_cage' : look, 0, m), e = new Ease(2.2), size = num(i.data?.scale, 1), shut = p.geometry; let broken: THREE.BufferGeometry | null = null, burst = 0, was = -1; p.scale.setScalar(size);
+    // Was noch zu tun ist, trägt einen Schein: Gold lädt ein, Violett heißt versiegelt. Entzündetes leuchtet erst danach.
+    const sealed = !i.prompt, ray = r.fx('rays', lit || !sealed ? '#fff2cc' : '#e0c0ff', lit ? r.ctx.theme.glow : sealed ? CURSE : '#ffd58a', 2.6, 2.2, 0.3);
+    return { tint: sealed ? CURSE : '#ffd58a', ring: cage ? 1.7 : 1.35, draw(q, dt, t) {
+      const o = e.to(used(q), dt); if (was >= 0 && q.state >= 2 && was < 2) burst = 1; was = q.state; burst = Math.max(0, burst - dt * 0.9); if (cage && q.state >= 2 && p.geometry === shut) p.geometry = broken ??= propGeometry('i_cage', 1, r.ctx.theme);
+      m.k.x = lit ? 0.12 + 1.7 * o + burst : picked ? 1.2 * (1 - o) + 0.1 : 1 - 0.6 * o; if (picked) p.scale.set(size * (1 - 0.35 * o), size * (1 - 0.7 * o), size * (1 - 0.35 * o));
+      const a = lit ? 0.75 * o : 0.45 * (1 - o); ray.f.k.x = (a + q.progress * 0.5 + burst) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = ray.f.k.x > 0.03; } };
+  },
   npc: (r, i) => person(r, i, 0, String(i.data?.npc ?? 'villager')), merchant: (r, i) => person(r, i, 1, String(i.data?.npc ?? 'merchant')), lost_soul: (r, i) => person(r, i, 2, String(i.data?.npc ?? 'lost_soul')),
 };
 /** Siegel eines Sperrgitters: Ringhälften, zerspringt beim Lösen */
@@ -71,10 +80,13 @@ function floatingSeal(r: Rig): Spec {
 }
 /** Ansässige: echte Figur, falls vorhanden, sonst verhüllte Gestalt; Händler mit Auslage, Seele schwebend */
 function person(r: Rig, i: Interactable, v: number, id: string): Spec {
-  const fig = npcFigure(id, r.ctx.q), m = r.solid(), act = fig ? idleActor(id) : null, e = new Ease(1.5), body = new THREE.Group(); r.root.add(body); if (fig) body.add(fig.root); else r.part('i_figure', v, m, body);
+  const crew = num(i.data?.n, 0), fig = (crew ? npcFigure(id + (crew % 3), r.ctx.q) : null) ?? npcFigure(id, r.ctx.q), walks = i.data?.n !== undefined, m = r.solid(), act = fig ? idleActor(id) : null, e = new Ease(1.5), body = new THREE.Group(), at = { x: i.x, z: i.z }; let turn = i.rot; r.root.add(body); if (fig) body.add(fig.root); else r.part('i_figure', v, m, body);
   if (v === 1) { const st = r.part('i_stall', 0, r.solid({ tall: true })); st.position.set(0.25, 0, -1.55); }
   return { tint: v === 2 ? '#7ff5dc' : v === 1 ? '#ffb648' : '#ffe2a8', ring: v === 1 ? 0 : 0.75, usable: (q) => q.state < 2, dispose: () => fig?.dispose?.(), draw(q, dt, t, s) {
-    if (fig && act) { act.anim.t += dt; act.x = act.px = q.x; act.z = act.pz = q.z; act.facing = act.pf = q.rot; fig.update(act, dt, s); } else { body.scale.set(1, 1 + Math.sin(t * 1.6 + i.id) * 0.008, 1); body.rotation.z = Math.sin(t * 0.7 + i.id) * 0.015; }
+    if (fig && act) { act.anim.t += dt; act.x = act.px = q.x; act.z = act.pz = q.z; act.facing = act.pf = q.rot;
+      // Wer mitläuft: Die Figur liest ihr Tempo aus der eigenen Lage. Darum steht sie in Weltkoordinaten, der Rahmen gleicht es aus.
+      if (walks) { r.root.rotation.y = 0; r.root.position.y = r.ctx.field.heightAt(q.x, q.z) - 0.02; at.x += (q.x - at.x) * Math.min(1, dt * 12); at.z += (q.z - at.z) * Math.min(1, dt * 12); if (Math.abs(q.x - at.x) + Math.abs(q.z - at.z) > 6) { at.x = q.x; at.z = q.z; } body.position.set(-q.x, 0, -q.z); fig.root.position.set(at.x, 0, at.z); fig.root.rotation.y = turn = turn + Math.atan2(Math.sin(q.rot - turn), Math.cos(q.rot - turn)) * Math.min(1, dt * 9); r.root.visible &&= !(q.state >= 2 && !q.data?.freed); }
+      fig.update(act, dt, s); } else { body.scale.set(1, 1 + Math.sin(t * 1.6 + i.id) * 0.008, 1); body.rotation.z = Math.sin(t * 0.7 + i.id) * 0.015; }
     if (v === 2) { const l = e.to(1 - used(q), dt); body.position.y = 0.16 + Math.sin(t * 1.2) * 0.07 + (1 - l) * 1.6; body.scale.setScalar(Math.max(0.001, l)); body.visible = l > 0.03; m.k.x = 1 + (1 - l) + 0.12 * Math.sin(t * 1.9); } } };
 }
 export function createView(ctx: EnvCtx, M: Materials, i: Interactable): View | null {

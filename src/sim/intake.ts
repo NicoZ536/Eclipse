@@ -6,6 +6,7 @@ import { CLASS_WEAPONS, ELEMENTS } from '../contracts/ids';
 import type { ClassId, WeaponType } from '../contracts/ids';
 import type { Actor, PlayerInput, PlayerSetup, StatBlock } from '../contracts/sim';
 import { clamp } from '../core/math';
+import { visibleGear } from '../data/items';
 import { Abilities, Classes } from './registry';
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -42,11 +43,12 @@ export function takeSetup(raw: PlayerSetup, fallback: ClassId = 'guardian'): Pla
   const stats = {} as StatBlock, st = r.stats ?? {}; for (const k in RANGE) { const key = k as keyof typeof RANGE; stats[key] = num(st[key], ...RANGE[key], cls.base[key]); }
   stats.elem = { ...cls.base.elem }; for (const e of ELEMENTS) stats.elem[e] = num(st.elem?.[e], -10, 100, 0);
   const slot = (v: any, kind: string, other: string | null) => take(v, v === null || v === '' || (typeof v === 'string' && Abilities.find(v)?.slot === kind), other), four = Array.isArray(r.abilities) ? r.abilities : [];
-  const look = r.look ?? {}, clean: PlayerSetup = {
+  const look = r.look ?? {}, gear = visibleGear((s) => look.gear?.[s], id, weapon); if (look.gear !== undefined && JSON.stringify(gear) !== JSON.stringify(look.gear)) bad = true;
+  const clean: PlayerSetup = {
     name: text(r.name, 'Wanderer'), classId: id, level: take(r.level, Number.isInteger(r.level) && r.level >= 1 && r.level <= 1000, 1), weapon, stats,
     abilities: cls.startAbilities.map((d, k) => slot(four[k], 'active', d)) as PlayerSetup['abilities'], ultimate: slot(r.ultimate, 'ultimate', cls.ultimate)!, special: slot(r.special, 'special', null),
     effects: list(r.effects, (e) => typeof e?.id === 'string' && e.id.length <= TEXT && finite(e.value) && Math.abs(e.value) <= EFFECT, 400), potions: num(r.potions, 0, 1e4, 0),
-    look: { weapon: take(look.weapon, typeof look.weapon === 'string' && look.weapon.length <= TEXT, weapon), armorTier: num(look.armorTier, 0, 5, 0), weaponTier: num(look.weaponTier, 0, 5, 0), tint: take(look.tint, typeof look.tint === 'string' && look.tint.length <= TEXT, cls.color) },
+    look: { weapon: take(look.weapon, typeof look.weapon === 'string' && look.weapon.length <= TEXT, weapon), armorTier: num(look.armorTier, 0, 5, 0), weaponTier: num(look.weaponTier, 0, 5, 0), tint: take(look.tint, typeof look.tint === 'string' && look.tint.length <= TEXT, cls.color), ...(gear ? { gear } : {}) },
     luck: optional(r.luck, 100), goldFind: optional(r.goldFind, 100), pity: optional(r.pity, 1e6), story: r.story === undefined ? undefined : list(r.story, (f) => typeof f === 'string' && f.length <= TEXT, 5000),
   };
   return bad ? clean : raw;
