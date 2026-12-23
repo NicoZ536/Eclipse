@@ -50,7 +50,7 @@ export function itemHead(it: ItemInstance): HTMLElement {
 }
 
 const lineValue = (l: ItemLine) => l.text.slice(0, l.text.length - affixDef(l.stat).label.length).trim();
-const statLabel = (l: ItemLine) => h('span', affixDef(l.stat).label, l.idle ? h('em', ' (nutzt du nicht)') : null);
+const statLabel = (l: ItemLine) => h('span', affixDef(l.stat).label, l.idle ? h('em.idle-note', ' (nutzt du nicht)') : null);
 const affixLine = (l: ItemLine, brief?: boolean) => h('li', { class: l.idle ? 'idle' : (l.quality ?? 0) >= 0.95 ? 'peak' : '' }, h('b', lineValue(l)), statLabel(l),
   l.quality === undefined ? null : h('i.roll', { style: `--q:${l.quality.toFixed(3)}`, title: `Möglich: ${l.range}` }, h('i')), l.range && !brief ? h('small', l.range) : null);
 

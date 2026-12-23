@@ -207,7 +207,7 @@
 /* ==== Telefon ==== */
 .phone .building{width:100vw;min-width:0}.phone .building .window-body{gap:0}.phone .bl-split{gap:.8rem;grid-template-columns:minmax(0,1fr) minmax(0,46%)}
 .phone .bl-detail{padding:.55rem .75rem}.phone .bl-page{gap:.5rem}.phone .bl-act{padding-top:.45rem;gap:.5rem}
-.phone .bl-purse{min-height:44px;gap:.6rem}.phone .bl-chip{min-height:40px}.phone .bl-row{min-height:44px;padding:.35rem .6rem!important}
+:is(.phone,.touch) .bl-purse{min-height:44px}.phone .bl-purse{gap:.6rem}.phone .bl-chip{min-height:40px}.phone .bl-row{min-height:44px;padding:.35rem .6rem!important}
 .phone .bl-cells .cell{width:3.5rem;height:3.5rem}
 .phone .bl-cost{gap:.1rem .7rem}.phone .bl-hush .bl-cameo{width:4.6rem}.phone .bl-hush{gap:.3rem;padding:.2rem}.phone .bl-hush p{font-size:1.1rem}
 .phone .building .item-head{gap:.6rem}.phone .bl-blank{flex-direction:row;text-align:left;margin:0;gap:.9rem}.phone .bl-mould{width:4.6rem;height:4.6rem}.phone .bl-mould .icon{width:3rem;height:3rem}.phone .bl-facts{margin:0!important}
