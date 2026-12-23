@@ -21,8 +21,8 @@ export const MIDBOSS_TALES: Record<MidbossId, MidbossTale> = {
   raven_hunter: {
     tale: 'Er war der beste Fallensteller im Wald und hat die Holzfäller mit Fleisch versorgt. Als der Hirsch krank wurde und die Wege zuwuchsen, liefen ihm die Tiere davon, und er ist verhungert. Nun jagt er als Toter weiter, nur dass in seinen Fallen keine Hasen mehr sitzen, sondern Menschen.',
     tips: ['Lock ihn bei der Sauhatz gegen einen Baum, dann ist er kurz betäubt.', 'Rolle über Fangeisen hinweg oder geh um sie herum. Wer hineintritt, hängt fest.', 'Seine Raben fliegen in geraden Bahnen. Dazwischen ist Platz.'], image: image('raven_hunter'),
-    before: { who: 'talla', tone: 'angry', text: 'Im Wald hält ein toter Jäger Holzfäller gefangen und wartet, dass jemand sie holen kommt. Er nennt sich Rabenjäger. Holt sie da raus, aber schaut auf den Boden!' },
-    after: { who: 'talla', tone: 'happy', text: 'Die Holzfäller sind frei, und der Rabenjäger stellt keine Fallen mehr. Das habt ihr großartig gemacht!' },
+    before: { who: 'talla', tone: 'angry', text: 'Der Rabenjäger hat unsere Holzfäller als Köder benutzt! Jetzt sind sie frei, aber er stellt schon neue Fallen auf. Besiegt ihn, und schaut dabei auf den Boden!' },
+    after: { who: 'talla', tone: 'happy', text: 'Der Rabenjäger stellt keine Fallen mehr, und die Holzfäller können wieder in den Wald. Das habt ihr großartig gemacht!' },
   },
   wall_captain: {
     tale: 'Während der Belagerung von Valtheris führte sie die Schützen auf der Stadtmauer. Ihr Hauptmann befahl ihr, niemanden durchzulassen, damit die Familien fliehen können. Vierhundert Menschen kamen davon, aber sie fiel mit ihren Schützen, bevor ihr jemand sagen konnte, dass es geklappt hat.',

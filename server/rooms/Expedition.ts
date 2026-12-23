@@ -22,9 +22,10 @@ const LEFT: Record<'left' | 'timeout' | 'stopped' | 'crash', string> = { left: '
 
 /** Eine Mission: bis zu vier Spieler in einer Welt, Beitritt bei Ruhe, Trennung und Wiederkehr, Zwischenstände und eine Abrechnung je Spieler. */
 export class Mission implements Expedition {
+  get quest() { return this.world.world.state.spec.quest?.id; }
   readonly id: string; readonly region: RegionId; readonly difficulty: DifficultyId; readonly world: RoomWorld; seats: Seat[] = []; private guests: Guest[] = []; private o: MissionOptions;
   /** Es gibt sie nicht mehr. */ closed = false; private settling = false; private endedAt = 0; private savedAt: number; private cleared = 0; private found = 0; private activeAt: number; private entries = 1; private shown = '';
-  /** alle, die dabei waren, auch wer inzwischen ging; wer wiederkam, hat mehrere Figuren */ private crew = new Map<string, { slot: number; name: string; classId: ClassId; ids: number[] }>(); private bookings = new Set<Promise<unknown>>();
+  /** alle, die dabei waren, auch wer inzwischen ging; wer wiederkam, hat mehrere Figuren */ private crew = new Map<string, { slot: number; name: string; classId: ClassId; tint?: number; ids: number[] }>(); private bookings = new Set<Promise<unknown>>();
   constructor(o: MissionOptions, private env: ExpeditionEnv, private gone: (m: Mission) => void) { this.o = o; this.id = o.id; this.region = o.region; this.difficulty = o.difficulty; this.world = o.world; this.savedAt = this.activeAt = env.now(); }
 
   // ------------------------------------------------------------ Zustand
@@ -43,7 +44,7 @@ export class Mission implements Expedition {
   place(who: Traveler, entry: string, link: HostLink): Seat {
     const now = this.env.now(), { account, hero, companion, slot, tint } = who, line = who.line?.t.open ? who.line : null, was = this.crew.get(account.id), id = link.player.id;
     const seat: Seat = { account: { id: account.id, name: account.name }, hero, companion, slot, tint, line, link, entry, open: true, lostAt: now, outAt: now, activeAt: 0, gear: new Set(hero.gear.all), from: { cleared: 0, secrets: 0 }, last: null };
-    this.seats.push(seat); this.crew.set(account.id, { slot, name: hero.setup.name, classId: hero.setup.classId, ids: [...(was?.ids ?? []), id] }); return seat;
+    this.seats.push(seat); this.crew.set(account.id, { slot, name: account.name || hero.setup.name, classId: hero.setup.classId, ...(tint ? { tint } : {}), ids: [...(was?.ids ?? []), id] }); return seat;
   }
   /** Nach dem Aufstellen aller: Begleiter für einen Einzelnen, dann bekommt jeder seine Welt gezeigt. */
   begin() { this.balance(); for (const s of this.seats) this.show(s); this.tell(); }

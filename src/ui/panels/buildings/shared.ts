@@ -14,7 +14,7 @@ import { fitStep } from './goods';
 // ---------------------------------------------------------------- Vorräte und Kosten
 /** Vorräte, die der Spieler kennt: Grundstoffe, bereiste Regionen oder ein Bestand. */
 export const knownResources = (p: ProfileSave): ResourceId[] => RESOURCE_IDS.filter((r) => ['gold', 'essence', 'shards'].includes(r) || p.resources[r] > 0 || exchangeable(p, r));
-const stockList = (p: ProfileSave) => h('ul.bl-stock', knownResources(p).map((r) => h('li', { class: 'res-' + r }, icon(r), h('span', RESOURCE_NAME[r]), h('b', num(p.resources[r])))));
+export const stockList = (p: ProfileSave) => h('ul.bl-stock', knownResources(p).map((r) => h('li', { class: 'res-' + r }, icon(r), h('span', RESOURCE_NAME[r]), h('b', num(p.resources[r])))));
 /** Vorratsleiste: die Grundstoffe; Schweben oder Antippen nennt alle Namen und Mengen. */
 export function purse(ui: Ui, only?: ResourceId[]): HTMLElement {
   const p = ui.app.profile, list = only ?? ((ui.phone ? ['gold', 'essence'] : ['gold', 'essence', 'shards']) as ResourceId[]);
@@ -49,7 +49,7 @@ export const pips = (n: number, max: number, cls = '') => h('span.bl-pips', { cl
 export interface BuildingTab { id: string; label: string; /** Kurzform für das Telefon */ short?: string; icon: string; badge?(): number; draw(): Child }
 export interface BuildingView extends View { redraw(): void; show(tab: string): void; readonly tab: string }
 /** Ausbau: Stufe, jetzige und nächste Wirkung, Kosten. */
-function works(ui: Ui, id: BuildingId): Child {
+export function works(ui: Ui, id: BuildingId): Child {
   const b = buildingInfo(ui.app.profile, id), cost = b.cost, lack = lackText(ui.app.profile, cost);
   return h('div.bl-works', h('div.bl-level', pips(b.level, b.max, 'big'), h('span', b.level ? `Stufe ${b.level} von ${b.max}` : 'Noch verfallen')),
     h('dl.bl-steps.scroll', { 'data-keep': 'steps' }, h('dt', 'Jetzt'), h('dd', b.current), b.next ? [h('dt.next', `Stufe ${b.level + 1}`), h('dd.next', b.next)] : [h('dt.next', 'Fertig'), h('dd.next', 'Dieses Gebäude ist voll ausgebaut.')]),
@@ -84,5 +84,3 @@ export function buildingView(ui: Ui, id: BuildingId, list: BuildingTab[], o: { s
   // Der erste Aufbau folgt nach der Rückgabe, damit Reiter auf die Ansicht zugreifen können.
   const view: BuildingView = { el, redraw: draw, update: draw, dispose: () => watch.disconnect(), show, get tab() { return tab; } }; queueMicrotask(draw); requestAnimationFrame(reveal); return view;
 }
-/** Hüter und Ausbau als waagerechter Streifen (Portal) */
-export const keeperStrip = (ui: Ui, id: BuildingId, said: string) => { const k = KEEPER[id]; return h('div.bl-strip', h('span.bl-cameo', { html: cameo(id) }), h('div.bl-say', h('h3', k.name, h('small', k.role)), h('p', `„${said}“`)), works(ui, id)); };

@@ -43,6 +43,55 @@ export const SITES: Site[] = [
   site('w_hirsch_1', 'woods', 'Mäander', 'Die Geweihlichtung', { keep: 'S A C D E H I M N X', start: 'S', slots: { N: 'camp' } }),
   site('w_hirsch_2', 'woods', 'Schwarzer See', 'Die Geweihlichtung', { keep: 'S A B F E J H O N X', start: 'S', slots: { J: 'camp' } }),
   site('w_hirsch_3', 'woods', 'Rabenhang', 'Die Geweihlichtung', { keep: 'H G I J K L M X A Q', start: 'H' }),
+
+  site('v_tor', 'valtheris', 'Königsstraße', 'In der Unterstadt', { keep: 'S A B C D E F G H I M', start: 'S', marks: 'C I G', end: 'A' }),
+  site('v_gassen', 'valtheris', 'Königsstraße', 'Im Handwerkerviertel', { keep: 'K G M F H I D C B L J', start: 'K', marks: 'F D J', end: 'G' }),
+  site('v_koenig', 'valtheris', 'Königsstraße', 'An der Königsstraße', { keep: 'M F G H A B C D I J X', start: 'M', marks: 'A D X', end: 'F', slots: { X: 'key' } }),
+  site('v_terrasse', 'valtheris', 'Terrassen', 'Auf den unteren Terrassen', { keep: 'S A B C D E F G H I J', start: 'S', marks: 'D I F', end: 'A' }),
+  site('v_garten', 'valtheris', 'Terrassen', 'In den Terrassengärten', { keep: 'E C A B D F G H I J L', start: 'E', marks: 'A F J', end: 'C' }),
+  site('v_oben', 'valtheris', 'Terrassen', 'Auf den oberen Terrassen', { keep: 'N L F J H I D K M X', start: 'N', marks: 'F D X', slots: { X: 'key' } }),
+  site('v_mauer', 'valtheris', 'Stadtmauer', 'Auf der Stadtmauer', { keep: 'S A B C D E F G H L M N', start: 'S', marks: 'C H M', end: 'A' }),
+  site('v_turm', 'valtheris', 'Stadtmauer', 'Am alten Mauerturm', { keep: 'O K I E J L F M X N', start: 'O', marks: 'J F X', end: 'K', slots: { X: 'key' } }),
+  site('v_west', 'valtheris', 'Stadtmauer', 'An der Westmauer', { keep: 'H G F D C B A E I J K', start: 'H', marks: 'C A K', end: 'D' }),
+  // Der Weg zum Wächter
+  site('v_waechter_1', 'valtheris', 'Königsstraße', 'Das Königstor', { keep: 'S A H C F D G E I J X', start: 'S' }),
+  site('v_waechter_2', 'valtheris', 'Terrassen', 'Das Königstor', { keep: 'S A B H I J C D K M X', start: 'S' }),
+  site('v_waechter_3', 'valtheris', 'Stadtmauer', 'Das Königstor', { keep: 'S A E I F J K L M O X', start: 'S' }),
+  site('s_zisterne', 'sanctum', 'Zisterne', 'Rund um die Zisterne', { keep: 'S A B C D E F G H J L', start: 'S', marks: 'B D G', end: 'A' }),
+  site('s_kanal', 'sanctum', 'Zisterne', 'Am Westkanal', { keep: 'I D E B A F G H C J', start: 'I', marks: 'D A G', end: 'J' }),
+  site('s_tief', 'sanctum', 'Zisterne', 'In den tiefen Becken', { keep: 'K G L C X D J I B', start: 'K', marks: 'G X D', end: 'L', slots: { X: 'key' } }),
+  site('s_fall', 'sanctum', 'Kaskade', 'Oben an den Kaskaden', { keep: 'S A B C D E F G H I', start: 'S', marks: 'C F H', end: 'A' }),
+  site('s_becken', 'sanctum', 'Kaskade', 'An den mittleren Kaskaden', { keep: 'G F K J D N I H A B', start: 'G', marks: 'D N H', end: 'K' }),
+  site('s_grund', 'sanctum', 'Kaskade', 'Am Grund der Kaskaden', { keep: 'M L H X N I J D K', start: 'M', marks: 'H X J', end: 'L', slots: { X: 'key' } }),
+  site('s_damm', 'sanctum', 'Alter Damm', 'Auf dem alten Damm', { keep: 'S A B C D E F M N L K', start: 'S', marks: 'C F N', end: 'A' }),
+  site('s_ufer', 'sanctum', 'Alter Damm', 'Am Fuß des Damms', { keep: 'G F H I J K L N M E', start: 'G', marks: 'F J M', end: 'H' }),
+  site('s_schleuse', 'sanctum', 'Alter Damm', 'Bei den alten Schleusen', { keep: 'B C D E F X N M A', start: 'B', marks: 'D X M', end: 'A', slots: { X: 'key' } }),
+  // Der Weg zum Orakel
+  site('s_orakel_1', 'sanctum', 'Zisterne', 'Das Orakelbecken', { keep: 'S A B F C D G J L X', start: 'S' }),
+  site('s_orakel_2', 'sanctum', 'Kaskade', 'Das Orakelbecken', { keep: 'S A C H I L D F J N X', start: 'S' }),
+  site('s_orakel_3', 'sanctum', 'Alter Damm', 'Das Orakelbecken', { keep: 'S A B C D E F M N L K X', start: 'S' }),
+  // ---- Kapitel 4: Aschelande
+  site('a_zoll', 'ashlands', 'Kraterrand', 'Hinter dem alten Zolltor', { keep: 'S A B C D E F G X M N', start: 'S', marks: 'C F X', end: 'S', slots: { D: 'camp', X: 'key' } }),
+  site('a_rand', 'ashlands', 'Kraterrand', 'Am Nordrand des Kraters', { keep: 'H G F I J K L M N X', start: 'H', marks: 'I K X', end: 'G', slots: { F: 'camp', X: 'key' } }),
+  site('a_ader', 'ashlands', 'Glutader', 'An der Glutader', { keep: 'S A B C D E F G K L H', start: 'S', marks: 'E K L', end: 'D', slots: { L: 'key' } }),
+  site('a_erzweg', 'ashlands', 'Glutader', 'Am alten Erzweg', { keep: 'N K L X M O J I D H', start: 'N', marks: 'K X J', end: 'L', slots: { X: 'key' } }),
+  site('a_haus', 'ashlands', 'Schmiedegassen', 'Bei Karhaz’ altem Haus', { keep: 'S A B C D E G I J K', start: 'S', marks: 'D J I', end: 'B' }),
+  site('a_gassen', 'ashlands', 'Schmiedegassen', 'In den Schmiedegassen', { keep: 'M L N O X K J I H F G', start: 'M', marks: 'N X H', end: 'L', slots: { X: 'key' } }),
+  // Der Weg zu Karhaz
+  site('a_karhaz_1', 'ashlands', 'Kraterrand', 'Der Krater', { keep: 'S A B C D E F G H X', start: 'S' }),
+  site('a_karhaz_2', 'ashlands', 'Glutader', 'Der Krater', { keep: 'S C D I J O M X L H', start: 'S' }),
+  site('a_karhaz_3', 'ashlands', 'Schmiedegassen', 'Der Krater', { keep: 'F H I G J K L M N O X', start: 'F' }),
+  // ---- Kapitel 5: Zitadelle
+  site('z_vorhof', 'citadel', 'Doppelhelix', 'Im Vorhof der Zitadelle', { keep: 'S A B C D E F G H M', start: 'S', marks: 'D M F', end: 'S' }),
+  site('z_hallen', 'citadel', 'Doppelhelix', 'In den oberen Hallen', { keep: 'N I D H M J F O X G', start: 'N', marks: 'D F X', end: 'I', slots: { X: 'key' } }),
+  site('z_sued', 'citadel', 'Das Auge', 'An der Südmauer', { keep: 'S B F E M H K L I A', start: 'S', marks: 'E H L', end: 'A' }),
+  site('z_nord', 'citadel', 'Das Auge', 'An der Nordmauer', { keep: 'J G N D C A I L X K', start: 'J', marks: 'G A X', end: 'L', slots: { X: 'key' } }),
+  site('z_turm', 'citadel', 'Nordturm', 'Am Nordturm', { keep: 'F E G O N H D K L M', start: 'F', marks: 'G K L', end: 'D' }),
+  site('z_ketten', 'citadel', 'Nordturm', 'In den Kettenhallen', { keep: 'S A B C D E H I J K L', start: 'S', marks: 'E K L', end: 'C' }),
+  // Der Weg zum Herzen
+  site('z_herz_1', 'citadel', 'Doppelhelix', 'Das Herz der Zitadelle', { keep: 'S A C D E H I M N X', start: 'S' }),
+  site('z_herz_2', 'citadel', 'Das Auge', 'Das Herz der Zitadelle', { keep: 'S A C D N G J I L X', start: 'S' }),
+  site('z_herz_3', 'citadel', 'Nordturm', 'Das Herz der Zitadelle', { keep: 'S C I J K L M D H N X', start: 'S' }),
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);

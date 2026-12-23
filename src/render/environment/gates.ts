@@ -5,21 +5,22 @@ import { buildGate, GATE_H } from './objects/gateModels';
 import { propCache } from '../props';
 import { createMaterials, trackSolid, type FxMat, type Materials, type Solid } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
+import { finishSteps, type Steps } from '../figures/core/tables';
 
 const RANGE = 42, LOOKS = ['thorns', 'portcullis', 'veil', 'fire', 'trunk', 'cross'];
 interface GateView { root: THREE.Group; look: string; len: number; stamp: number; draw(closed: boolean, dt: number, t: number): void; dispose(): void }
 
 const spanOf = (g: Pick<Gate, 'len'>) => Math.max(1.5, g.len), keyOf = (g: Pick<Gate, 'look' | 'len'>) => `${g.look}/${spanOf(g).toFixed(1)}`;
 /** Modell je Bauart und Länge, einmal je Karte. Es liegt bei den Requisiten im Zwischenspeicher: So bringt es auch der Helfer mit (`propsOf.ts`), und die nächste Karte desselben Gebiets findet es vor. */
-function gateGeometry(ctx: EnvCtx, geos: Map<string, THREE.BufferGeometry | null>, g: Pick<Gate, 'look' | 'len'>) {
+function* gateSteps(ctx: EnvCtx, geos: Map<string, THREE.BufferGeometry | null>, g: Pick<Gate, 'look' | 'len'>): Steps {
   const key = keyOf(g), at = (part: string) => `${ctx.theme.id}/tor_${key.replace('/', '_')}/${part}`; if (geos.has(key + 'f')) return;
-  if (!propCache.has(at('f')) && !propCache.has(at('m'))) { const b = buildGate(g.look, ctx.theme, spanOf(g)); if (b.frame) propCache.set(at('f'), b.frame.build()); if (b.move) propCache.set(at('m'), b.move.build()); }
-  geos.set(key + 'f', propCache.get(at('f')) ?? null); geos.set(key + 'm', propCache.get(at('m')) ?? null); for (const q of [geos.get(key + 'f'), geos.get(key + 'm')]) if (q) { const m = new THREE.Mesh(q); ctx.occluders.track(m); ctx.occluders.untrack(m); } /* rechnet das Raumgitter für die Verdeckung gleich mit */
+  if (!propCache.has(at('f')) && !propCache.has(at('m'))) { const b = buildGate(g.look, ctx.theme, spanOf(g)); yield; if (b.frame) propCache.set(at('f'), b.frame.build()); yield; if (b.move) propCache.set(at('m'), b.move.build()); }
+  geos.set(key + 'f', propCache.get(at('f')) ?? null); geos.set(key + 'm', propCache.get(at('m')) ?? null); for (const q of [geos.get(key + 'f'), geos.get(key + 'm')]) if (q) { yield; const m = new THREE.Mesh(q); ctx.occluders.track(m); ctx.occluders.untrack(m); } /* rechnet das Raumgitter für die Verdeckung gleich mit */
 }
 /** Sperren eines Raums: Dornenhecke, Fallgitter, Schleier, Flammenwand. `closed` wird je Bauart weich umgesetzt. */
 function createGate(ctx: EnvCtx, M: Materials, geos: Map<string, THREE.BufferGeometry | null>, g: Gate, start: number): GateView {
   const root = new THREE.Group(), mats: (Solid | FxMat)[] = [], shades: THREE.Mesh[] = [], len = spanOf(g), key = keyOf(g); root.position.set(g.x, ctx.field.heightAt(g.x, g.z) - 0.03, g.z); root.rotation.y = g.rot;
-  gateGeometry(ctx, geos, g);
+  finishSteps(gateSteps(ctx, geos, g));
   const mesh = (part: string, m: Solid) => { const q = geos.get(key + part); if (!q) return null; const o = new THREE.Mesh(q, m.mat); o.castShadow = ctx.q.shadows; o.receiveShadow = true; root.add(o); trackSolid(ctx, o, m); shades.push(o); return o; }, solid = () => { const m = M.solid({ tall: true }); mats.push(m); return m; };
   let v = start, vel = 0, shake = 0; const base = { root, look: g.look, len: g.len, stamp: 0, dispose() { for (const m of mats) M.free(m); for (const o of shades) ctx.occluders.untrack(o); } };
   if (g.look === 'thorns') { // Ranken schieben sich versetzt aus dem Boden und sinken wieder ein
@@ -42,10 +43,11 @@ function strips(len: number, rot: number, step: number, jitter: number): THREE.B
   for (let i = 0; i < n; i++) { const x = near * (-len / 2 + 0.15 + ((i + 0.5) / n) * (len - 0.3)), z = (h(i) - 0.5) * 2 * jitter, b = i * 4; for (const [u, w] of [[-0.8, 0], [0.8, 0], [0.8, 2.7], [-0.8, 2.7]] as const) { pos.push(u, w, 0); at.push(x, z, h(i + 40), (i % 2 ? 0.74 : 0.96) + h(i + 80) * 0.24); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 8), 2)); g.setAttribute('aC', new THREE.Float32BufferAttribute(at, 4)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), len / 2 + 3); return g;
 }
-export function createGates(ctx: EnvCtx): EnvModule {
+export const createGates = (ctx: EnvCtx): EnvModule => finishSteps(gatesSteps(ctx));
+export function* gatesSteps(ctx: EnvCtx): Steps<EnvModule> {
   const M = createMaterials(ctx), views = new Map<number, GateView>(), geos = new Map<string, THREE.BufferGeometry | null>(), group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
   // Jede Bauart und Länge einmal beim Laden bauen: Ein Gitter kostet so viel Rechenzeit wie viele Bilder und entstand sonst genau beim Betreten des Kampfraums. Die Muster stehen bis zum ersten echten Bild da, damit auch ihre Programme gezeichnet sind.
-  let samples = [...new Map(ctx.map.gates.filter((g) => LOOKS.includes(g.look)).map((g) => [keyOf(g), g])).values()].map((g) => createGate(ctx, M, geos, { ...g, id: -1 }, 1)); for (const v of samples) group.add(v.root);
+  let samples: GateView[] = []; for (const g of new Map(ctx.map.gates.filter((g) => LOOKS.includes(g.look)).map((g) => [keyOf(g), g])).values()) { yield* gateSteps(ctx, geos, g); samples.push(createGate(ctx, M, geos, { ...g, id: -1 }, 1)); yield; } for (const v of samples) group.add(v.root);
   const clear = () => { for (const v of samples) { group.remove(v.root); v.dispose(); } samples = []; };
   return {
     update(dt, f, s) {

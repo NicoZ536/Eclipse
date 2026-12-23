@@ -10,15 +10,17 @@ import { FlatMesh, FlatSkeleton } from './core/bonePalette';
 import { shadowGeometry } from './core/shadow';
 import { pickStage, seeFrom, sizeAt, type Stage } from './core/stages';
 import { createFigureMaterial, type FigureMaterial } from './core/material';
+import { wearTint } from './core/dye';
 import { tintColor } from './core/sculpt';
 import { BoneState, applyRoot, clearFloor, groundWeapon, settleHips, solveBiped, type BipedOpts } from './anim/biped';
 import { BodyDynamics } from './anim/body';
 import { ChainSim, type Capsule } from './anim/chains';
 import { bakeMove, fan, getClip, stancePose, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
+import { Folk } from './anim/folk';
 import { SIGNATURE } from './anim/people';
 import { bulkOf } from './anim/bulk';
-import { HURT, actsOf, speech, stirsFor, type Act, type Stirs } from './anim/stir';
+import { HURT, actsOf, listener, speech, stirsFor, type Act, type Stirs } from './anim/stir';
 import type { Side } from './anim/reactions';
 import type { Move } from './anim/strikes';
 import { Feet } from './anim/feet';
@@ -71,9 +73,10 @@ export class RiggedFigure implements Figure {
   private skel: FlatSkeleton; private chains: ChainSim; /** fertige Pose, die letzten beiden Clipposen (Abstand `gap` Sekunden), Rechenpuffer */ private P = newPose(); private A = newPose(); private B = newPose(); private gap = 0; private V = newPose(); private K = newPose(); private N = newPose(); private stance: Float32Array;
   private loco = new Locomotion(); private pace = new Pace(); private gait4 = new QuadGait(); private gait: Gait; private opts: BipedOpts; private feet: Feet | null = null; readonly body: BodyDynamics; private inertia = new Inertia(); private seq = -1; /** Drehung des ganzen Leibs im Bild davor */ private pivot = 0; private clip: Clip | null = null; private clipName = ''; /** Überblendzeit des gerade begonnenen Clips, 0 = keiner */ private cut = 0;
   private animT = 0; private last = new THREE.Vector3(NaN, 0, 0); private lastYaw = 0; /** Weg und Drehung seit dem letzten Bild im Figurenraum (m, rad) */ private mx = 0; private mz = 0; private turn = 0; /** Geschwindigkeit in der Welt (Modellmaßstab) */ private vx = 0; private vz = 0; private course = new Course(); private legW = new Spring(); private upW = new Spring(); private restW = new Spring(); /** Stand 0..1, träge: Bei einer Umkehr steht die Figur nur ein Bild lang */ private stillW = new Spring(); private look = new Spring(); private sag = new Spring(); private hp = NaN; private flash = 0; private time = Math.random() * 50; private acc = 0; private frame = (Math.random() * 4) | 0; private phase = 0; private spawnT = 1; private status: StatusVisuals; private hidden = 1; private LL: number; private quad: boolean;
+  /** Umhangfarbe des Farbsatzes 0 und der gerade getragene Satz */ private cloak: string; private tinted = 0;
   constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
     const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); { const need = new Set<number>(), from: number = this.quad ? Q4.COUNT : B.COUNT, hung = (i: number) => rig.chains.some((c) => i >= c.first && i < c.first + c.count); for (let i: number = from; i < rig.names.length; i++) if (!hung(i)) for (let j = i; j >= from; j = rig.parent[j]!) need.add(j); this.stiff = [...need].sort((a, b) => a - b); } this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
-    u.uTint.value.copy(tintColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
+    u.uTint.value.copy(tintColor((this.cloak = tint ?? m.tint ?? '#5a3fa0'))); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
     const bound = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.mesh = new FlatMesh(m.geometry, this.mat.material).bindTo(this.skel, this.root, bound); this.mesh.castShadow = false; this.casts = q.shadows && !m.ghost; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost;
     if (this.casts) { // Schatten wirft ein grobes Netz am selben Skelett, im Hauptbild kommt es nicht vor
       const sg = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34), sh = (this.shadow = new FlatMesh(sg, SHADOW_MAT).bindTo(this.skel, this.root, bound)); sh.customDepthMaterial = SHADOW_DEPTH; sh.castShadow = true; }
@@ -89,6 +92,7 @@ export class RiggedFigure implements Figure {
   /** Aktualisierung ohne Simulation (Menü, NPC). */
   tick(dt: number, a?: Partial<Actor>) { this.update({ ...IDLE_ACTOR, ...a } as Actor, dt, null); }
   update(a: Actor, dt: number, s: GameSession | null) {
+    if ((a.tint ?? 0) !== this.tinted) wearTint(this.mat.u, a.defId, (this.tinted = a.tint ?? 0), this.cloak);
     dt = Math.min(dt, 0.1); this.root.scale.setScalar((a.scale || 1) * (this.model.size ?? 1)); this.time += dt; this.acc += dt; this.frame++;
     const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 || (far > lodNear && !a.boss && !a.midboss && a.kind !== 'player' && dt < 0.0115) ? 2 : 1; /* bei 120 Bildern genügen der hinteren Reihe 60 */ if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss || !!a.midboss); this.near = far; this.effects(a, dt, s); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;
@@ -185,9 +189,9 @@ export class RiggedFigure implements Figure {
     const blow = !!c && c.phased && this.u > 0.9 && this.u < 2, away = name === 'dodge' && !!c && this.u > 0.7 && speed > 2.2 && off(P[C.root + 1]!) + off(P[C.root + 2]!) < 0.5, legs = clamp01(this.legW.step(!c || away ? 1 : c.fullBody || (blow && !c.run) ? 0 : clamp01((speed - 0.7) / 1.1), away ? 40 : 26, 1, dt)), up = clamp01(this.upW.step(!c ? 1 : c.fullBody ? 0 : c.loop ? 0.45 : 0.25, 16, 1, dt)), whole = !!c?.fullBody;
     if (away && !this.away && this.feet && !this.quad) this.loco.enter(this.feet, hx, hz); this.away = away; // wer noch in Fahrt ist, kommt aus der Rolle ins Laufen, statt auf stehenden Füßen auszugleiten
     if (this.quad) this.gait4.apply(P, this.model.quad!, this.feet!, this.LL, speed, lx, lz, hx, hz, dt, up, legs);
-    else if (this.feet) { this.loco.hurt = this.body.tired * 0.5; const I = this.pace; I.LL = this.LL; I.v = speed; I.lx = lx; I.lz = lz; I.hx = hx; I.hz = hz; I.wx = W.x; I.wz = W.z; I.dt = dt; I.upper = up; I.legs = legs; this.loco.walk(P, this.gait, this.feet, I); }
+    else if (this.feet) { this.loco.hurt = this.body.tired * 0.5; const I = this.pace; I.LL = this.LL; I.v = speed; I.lx = lx; I.lz = lz; I.hx = hx; I.hz = hz; I.wx = W.x; I.wz = W.z; I.dt = dt; I.upper = up; I.legs = legs; this.loco.walk(P, this.role ? this.role.stride(this.gait) : this.gait, this.feet, I); }
     else { const k = clamp01(speed / 4) * (c ? 0.4 : 1); P[C.hipR]! += 0.34 * k * lz; P[C.hipR + 2]! -= 0.3 * k * lx; P[C.head]! -= 0.28 * k * lz; P[C.hip + 1]! += sin(this.time * 1.7) * 0.035 + sin(this.time * 0.9 + 1) * 0.02; P[C.fR + 2]! -= 0.25 * k; P[C.fL + 2]! -= 0.32 * k; }
-    const still = clamp01(this.stillW.step(1 - clamp01(speed / 2), 15, 1, dt)), rest = clamp01(this.restW.step(c ? 0 : 1, 13, 1, dt)); this.mood(a, dt, s); if (rest > 0) this.settle(P, rest, still); this.stir(P, dt, rest, still, !!c, a); B0.breathe(P, dt, rest, still, this.root.scale.x, a.dead);
+    const still = clamp01(this.stillW.step(1 - clamp01(speed / 2), 15, 1, dt)), rest = clamp01(this.restW.step(c ? 0 : 1, 13, 1, dt)); this.mood(a, dt, s); if (rest > 0) this.settle(P, rest, still); this.act(P, dt, rest, still, speed, a, s); this.stir(P, dt, rest, still, !!c, a); B0.breathe(P, dt, rest, still, this.root.scale.x, a.dead);
     this.aim(a, dt, P, !!c, s); const free = 1 - 0.72 * clamp01(this.wholeW.step(whole ? 1 : 0, 22, 1, dt)); B0.apply(P, dt, free, free); if (this.quad) { const b = clamp(B0.lead, -1.2, 1.2); P[C.spine + 1]! -= b * 0.24; P[C.chest + 1]! -= b * 0.2; } // Vierbeiner biegen sich in die Wendung
     if (this.feet) {
       const L = this.LL, F = this.feet, loose = a.dead || this.high > 0 || off(P[C.root]!) * 0.4 + off(P[C.root + 1]!) + off(P[C.root + 2]!) > 0.35, gy = P[C.root]!, dy = gy - this.pivot, cy = gy ? Math.cos(gy) : 1, sy = gy ? Math.sin(gy) : 0; F.spin = dt > 0 ? (dy / dt) * 0.25 : 0; this.pivot = gy; F.mx = (this.mx * cy - this.mz * sy) / L; F.mz = (this.mx * sy + this.mz * cy) / L; F.turn = this.turn + (Math.abs(dy) < 1 ? dy : 0); F.lag = B0.lag; F.gait = this.quad ? this.gait4.legs : this.loco.legs; F.slack = c && !c.loop ? 0.2 : still > 0.98 ? 0.09 : 0.14; F.bx = clamp(-B0.fx * 0.03, -0.2, 0.2); F.bz = clamp(-B0.fz * 0.03, -0.2, 0.26); F.step(P, dt, loose, this.clipName === 'dodge');
@@ -200,6 +204,11 @@ export class RiggedFigure implements Figure {
     if (a.action && a.action.id !== 'interact') this.fought = this.time; const foe = a.team === 'foes', heat = this.time - this.fought < 3.5 || (foe ? !!a.intent?.targetId : (s?.state.mood.danger ?? 0) > 0.05), max = a.stats?.maxHp ?? 0; this.calm = !!s && !foe;
     this.body.mood(heat ? 1 : 0, max > 0 && !a.boss && !a.dead ? clamp01((0.32 - a.hp / max) * 6) : 0, dt);
   }
+  /** Schützling, Befreiter oder Träger: Haltung nach der Lage (folk.ts) */ private role: Folk | null = null;
+  private act(P: Pose, dt: number, rest: number, still: number, speed: number, a: Actor, s: GameSession | null) {
+    if (this.quad || !this.feet) return; if (!this.role) { if (!Folk.wants(a, s)) return; this.role = new Folk(this.stance, this.model.style, nameOf(this.model.key), (k, d) => this.emote(k, d)); }
+    this.role.apply(P, dt, rest, still, speed, a, s); if (!this.role.busy && !Folk.wants(a, s)) this.role = null;
+  }
   private fought = -9; /** Clipebene steht in der Haltung, nichts zu tun */ private resting = false; private calm = false; private gesture: Clip | null = null; private gestT = 0; private gestW = new Spring(); private gestAt = this.time + 5 + Math.random() * 6; private lastGesture: Move | null = null; private carry: Pose | null; private ease: Pose | null; private G = newPose();
   /** Ohne laufenden Clip: Waffe im Lauf tragen, in Ruhe senken, ab und zu eine Geste */
   private settle(P: Pose, rest: number, still: number) {
@@ -209,16 +218,22 @@ export class RiggedFigure implements Figure {
     this.eased = ease;
   }
   private eased = 0; /** Haltung eines Verletzten */ private wound: Pose | null = null; private stirs: Stirs;
-  /** laufende Geste: Ruhe, Gefecht, Handlung (trinken, anlegen …) oder Gespräch */ private kind: 'calm' | 'alert' | 'act' | 'talk' = 'calm'; private stirAt = 0; private wish: { m: Move; at: number } | null = null;
+  /** laufende Geste: Ruhe, Gefecht, Handlung (trinken, anlegen …) oder Gespräch */ private kind: 'calm' | 'alert' | 'act' | 'talk' = 'calm'; private stirAt = 0; private wish: { m: Move; at: number; act: Act } | null = null;
   /** Handlung außerhalb des Kampfs, in `delay` Sekunden; verfällt, wenn die Figur bis dahin nicht dazu kommt */
-  emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay }; }
+  emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
+  /** letzte Handlung */ private doing: Act | undefined;
+  /** Meldet die begonnene Geste, damit man sie an der Figur hört */
+  private announce(m: Move, kind: RiggedFigure['kind']) {
+    const at = this.root.matrixWorld.elements, i = kind === 'act' ? 0 : this.stirs[kind].indexOf(m), shared = kind === 'act' ? 0 : this.stirs.shared[kind], own = i >= shared;
+    listener.tell!({ who: nameOf(this.model.key), style: this.quad ? 'quad' : this.model.style, kind, nr: own ? i - shared : i, own, act: kind === 'act' ? this.doing : undefined, x: at[12]!, z: at[14]!, dur: this.gesture!.dur });
+  }
   /** Gesten zwischen den Handlungen: auftragen, was läuft, und auswählen, was als Nächstes kommt */
   private stir(P: Pose, dt: number, rest: number, still: number, busy: boolean, a: Actor) {
-    const B0 = this.body, gone = a.dead || a.downed, quiet = !busy && !gone && still > 0.97 && B0.alert < 0.15 && B0.tired < 0.2, fight = !busy && !gone && B0.alert > 0.6, W = this.wish, talks = this.folk && !gone && this.near < 3.8 && performance.now() < speech.until;
+    const B0 = this.body, gone = a.dead || a.downed, posed = !!this.role && this.role.w > 0.05, quiet = !posed && !busy && !gone && still > 0.97 && B0.alert < 0.15 && B0.tired < 0.2, fight = !posed && !busy && !gone && B0.alert > 0.6, W = this.wish, talks = this.folk && !gone && this.near < 3.8 && performance.now() < speech.until;
     if (!quiet) this.gestAt = Math.max(this.gestAt, this.time + 3.5); if (!fight) this.stirAt = Math.max(this.stirAt, this.time + (a.boss ? 0.25 : 0.7));
-    const start = (m: Move | undefined, kind: RiggedFigure['kind']) => { if (!m) return; this.lastGesture = m; this.kind = kind; this.gesture = bakeMove(m, this.stance, this.quad); this.gestT = 0; };
+    const start = (m: Move | undefined, kind: RiggedFigure['kind']) => { if (!m) return; this.lastGesture = m; this.kind = kind; this.gesture = bakeMove(m, this.stance, this.quad); this.gestT = 0; if (listener.tell) this.announce(m, kind); };
     const from = (l: readonly Move[]) => { const n = l.length; let m = l[Math.floor(Math.random() * n)]; if (m && m === this.lastGesture) m = l[(l.indexOf(m) + 1) % n]; return m; };
-    if (W && this.time >= W.at) { if (this.time > W.at + 3 || gone) this.wish = null; else if (!busy && (!this.gesture || this.kind !== 'act')) { if (this.gesture) this.gestW.set(0); start(W.m, 'act'); this.wish = null; } }
+    if (W && this.time >= W.at) { if (this.time > W.at + 3 || gone) this.wish = null; else if (!busy && (!this.gesture || this.kind !== 'act')) { if (this.gesture) this.gestW.set(0); this.doing = W.act; start(W.m, 'act'); this.wish = null; } }
     else if (talks && this.kind !== 'talk' && this.gesture) this.kind = 'talk'; // was gerade läuft, geht im Gespräch auf
     else if (!this.gesture) { if (talks) { if (this.time > this.talkAt) start(from(this.stirs.talk), 'talk'); } else if (quiet && this.time > this.gestAt) start(from(this.stirs.calm), 'calm'); else if (fight && this.time > this.stirAt) start(from(this.stirs.alert), 'alert'); }
     const G = this.gesture; if (!G) return; const kind = this.kind, on = !busy && !gone && (kind === 'calm' ? quiet : kind === 'alert' ? fight : kind === 'talk' ? still > 0.9 : true); this.gestT += dt; const w = this.gestW.step(on ? 1 : 0, on ? 9 : 14, 1, dt), over = this.gestT >= G.dur;

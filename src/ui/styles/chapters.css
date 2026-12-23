@@ -1,0 +1,23 @@
+/* Auftrag auf der Karte und im Ergebnis */
+.map-task .map-why{color:var(--mist);line-height:1.25}
+.result-chapter{display:grid;gap:.1rem;max-width:30rem;width:100%;margin:0 auto}.result-chapter p{text-align:center;color:var(--mist)}.result-chapter .rm-stages{margin:.2rem 0 0!important}
+/* Aufträge eines Kapitels: Etappen als Punkte, darunter die Wahl; die gewählte Karte ist aufgeschlagen */
+.mile{fill:#c4b48b;stroke:var(--ink);stroke-width:2.4}.mile.done{fill:var(--gold)}.mile.now{fill:var(--paper);stroke-width:4}
+.rm-stages{display:flex;align-items:center;margin:.55rem 0 .7rem!important;padding:0!important}
+.rm-stages li{flex:1;display:flex;align-items:center;justify-content:flex-end;position:relative;height:1.1rem}
+.rm-stages li::before{content:'';flex:1;height:2px;background:var(--edge-hi)}.rm-stages li:not(.boss)::after{content:'';width:.7rem;height:.7rem;transform:rotate(45deg);margin:0 .2rem;border:1.5px solid var(--faint)}
+.rm-stages li:first-child:not(.boss){flex:none}.rm-stages li:first-child:not(.boss)::before{display:none}
+.rm-stages .done::before{background:var(--line)}.rm-stages .done::after{background:var(--line);border-color:var(--line)!important}.rm-stages .now::after{border-color:var(--gold)!important;background:var(--night);outline:1.5px solid var(--gold);outline-offset:2px}
+.rm-stages .boss{color:var(--faint)}.rm-stages .boss .icon{width:1.2rem;height:1.2rem;margin-left:.25rem}.rm-stages .boss.now{color:var(--gold)}
+.rm-quests{display:grid;gap:.45rem}.rm-quest{display:grid!important;grid-template-columns:3.1rem minmax(0,1fr);gap:.1rem .75rem;align-items:center;text-align:left;padding:.35rem .65rem .35rem .35rem!important;min-height:44px;background:var(--void);border:1px solid var(--edge);line-height:1.25}
+/* Wer darum bittet, als Bild im Feld; das Zeichen der Auftragsart sitzt an der Ecke */
+.rq-who{position:relative;display:block;width:3.1rem;height:3.1rem;background:var(--slate);border:1px solid var(--edge-hi)}.rq-who .icon{position:absolute;right:-.35rem;bottom:-.3rem;width:1.35rem;height:1.35rem;padding:.16rem;color:var(--moon);background:var(--night);border:1px solid var(--edge-hi)}
+.rq-who.alone{display:grid;place-items:center}.rq-who.alone .icon{position:static;width:62%;height:62%;padding:0;background:none;border:0}
+.rq-head{display:grid}.rq-head b{font:600 1.05rem/1.2 var(--display)}.rq-head em{font:700 max(12px,.86rem)/1.1 var(--text);color:var(--ember)}.rm-quest small{color:var(--mist);font-size:.94em}
+.rm-quest.story .rq-head b,.rm-quest.story .rq-who .icon{color:var(--gold)}.rm-quest.story .rq-who{border-color:var(--line)}.rm-quest[aria-checked=true]{border-color:var(--line);background:var(--slate);box-shadow:inset 3px 0 var(--line);padding-left:.55rem!important}
+.rq-more{grid-column:1/-1;display:grid;gap:.35rem;margin-top:.4rem;font-weight:400}.rq-how{color:var(--mist)}.rq-have{color:var(--good)}
+.rq-facts{display:flex;flex-wrap:wrap;gap:.1rem .9rem;justify-content:space-between;padding-top:.35rem;border-top:1px solid var(--edge)}.rq-facts b{font-weight:700}
+.rq-lead{display:grid;grid-template-columns:1.6rem minmax(0,1fr) auto;gap:.1rem .7rem;align-items:center;padding:.1rem .1rem .55rem;border-bottom:1px solid var(--edge);line-height:1.2}.rq-lead>.icon{width:1.6rem;height:1.6rem;color:var(--gold)}.rq-lead div{display:grid}.rq-lead small{color:var(--ember);font-size:max(12px,.88rem);font-weight:700}.rq-lead b{font:600 1.05rem/1.2 var(--display)}.rq-lead div span{color:var(--mist)}
+.rq-pips{display:flex;gap:.3rem}.rq-pips i{width:.8rem;height:.8rem;transform:rotate(45deg);border:1.5px solid var(--faint)}.rq-pips .on{background:var(--gold);border-color:var(--gold)}
+@media(hover:hover){.rm-quest:not([aria-checked=true]):hover{border-color:var(--edge-hi)}}
+.phone .rm-quest{grid-template-columns:2.6rem minmax(0,1fr);gap:.1rem .7rem}.phone .rq-who{width:2.6rem;height:2.6rem}.phone .rm-quests{gap:.35rem}.phone .rq-more{margin-top:.25rem;gap:.25rem;line-height:1.22}.phone .rq-lead{padding-bottom:.4rem}

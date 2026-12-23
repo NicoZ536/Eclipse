@@ -6,6 +6,7 @@ import { MATE_COLORS } from '../../data/mates';
 import type { PartyMember, PartyState } from '../../contracts/social';
 import { SOCIAL } from '../../contracts/social';
 import type { Actor } from '../../contracts/sim';
+import { tintOf } from '../../data/tints';
 
 export interface Member {
   actor: Actor; /** So kennt man ihn: der Name aus der Freundesliste, sonst der seiner Figur */ name: string; /** Zeichen: Klasse bzw. Begleiter-ID */ glyph: string; color: string;
@@ -21,9 +22,9 @@ export function memberFor(p: Crew | null, a: Pick<Actor, 'defId' | 'tint' | 'nam
   for (const m of p.members) { if (m.id === p.you || m.hero?.classId !== a.defId) continue; if (m.tint === (a.tint ?? 0)) return m; if (m.hero.name === a.name) named = m; }
   return named;
 }
-/** Farbe eines Mitglieds: seine Stelle unter den Mitspielern, auch derer ohne Figur in der Welt. So tragen Freundesfenster, Chat und Spiel dieselben Farben. */
+/** Farbe eines Mitglieds: Spielt noch jemand seine Klasse, die Farbe seiner Figur, sonst seine Stelle unter den Mitspielern, auch derer ohne Figur in der Welt. So tragen Freundesfenster, Chat und Spiel dieselben Farben. */
 export function mateColor(p: Crew, id: string): string {
-  if (id === p.you) return 'var(--gold)'; const own = p.members.find((m) => m.id === id); if (!own) return 'var(--moon)';
+  if (id === p.you) return 'var(--gold)'; const own = p.members.find((m) => m.id === id); if (!own) return 'var(--moon)'; const dyed = own.hero && tintOf(own.hero.classId, own.tint); if (dyed) return dyed.badge;
   let i = 0; for (const m of p.members) if (m.id !== p.you && m !== own && m.slot < own.slot) i++; return MATE_COLORS[i % MATE_COLORS.length]!;
 }
 
@@ -37,6 +38,7 @@ export function readParty(actors: readonly Actor[], ownId: number, crew: Crew | 
   out.length = n; if (n > 1) { const rank = (m: Member) => memberFor(crew, m.actor)?.slot ?? 100 + m.actor.id; out.sort((x, y) => rank(x) - rank(y)); }
   const known = !!crew && out.every((m) => m.human && memberFor(crew, m.actor)); // ist einer unbekannt, zählt für alle die Reihenfolge
   for (let i = 0; i < n; i++) out[i]!.color = known ? mateColor(crew, memberFor(crew, out[i]!.actor)!.id) : MATE_COLORS[i % MATE_COLORS.length]!;
+  for (const m of out) { const t = tintOf(m.actor.defId, m.actor.tint); if (t) m.color = t.badge; } // gleiche Klasse: Das Zeichen ist dasselbe, also trägt die Anzeige die Farbe der Figur
   return out;
 }
 /** Mitglieder ohne Figur in der laufenden Welt */

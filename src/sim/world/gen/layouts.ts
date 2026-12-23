@@ -57,6 +57,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       },
       links: 'S-A A-H A-C A-B B-F C-D H-I H-J D-I F-J I-X J-X B~G G~F C~E E~D D~K K-M M-X F~L L~N N~X N?Q',
     },
+    {
+      // Außen zieht sich der Wehrgang um die Stadt, innen führen zwei Gassen quer zurück; das Königstor liegt am Ende des Wehrgangs.
+      name: 'Stadtmauer', quest: true, w: 210, h: 206,
+      nodes: {
+        S: ['start', 24, 170, 10], A: ['fight', 64, 170, 12], B: ['side', 105, 176, 8.5], C: ['fight', 146, 172, 12], D: ['key', 184, 146, 13], E: ['camp', 64, 130, 9],
+        F: ['fight', 105, 134, 12], G: ['side', 145, 130, 8.5], H: ['fight', 184, 100, 12], I: ['side', 24, 116, 8.5], J: ['fight', 64, 88, 12], K: ['key', 28, 56, 13],
+        L: ['side', 105, 92, 8.5], M: ['fight', 146, 86, 12], N: ['fight', 184, 52, 12], O: ['side', 66, 30, 8.5], X: ['boss', 124, 38, 17], Q: ['secret', 186, 16, 6],
+      },
+      links: 'S-A A-B B-C C-D D-H H-N N-X A-E E-J J-K K-O O-X I~E I~K E~F F~G G~H F~L L~M M~H J~L M-X N?Q',
+    },
   ],
   sanctum: [
     {
@@ -76,6 +86,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
         L: ['fight', 92, 146, 12], M: ['side', 50, 160, 8.5], N: ['fight', 142, 122, 12], X: ['boss', 158, 166, 17], Q: ['secret', 98, 186, 6],
       },
       links: 'S-A A-C C-H A-D D-F D~I I~H F-J J-N N-X H-L L-X A~B B~D C~E E~H F~G G~K K~J H~M M~L I~N L?Q',
+    },
+    {
+      // Der Damm läuft im Ring um das Becken, in dessen Mitte das Orakel wartet.
+      name: 'Alter Damm', quest: true, w: 206, h: 206,
+      nodes: {
+        S: ['start', 24, 26, 10], A: ['fight', 64, 24, 11], B: ['side', 102, 20, 8.5], C: ['fight', 142, 28, 12], D: ['key', 180, 52, 13], E: ['side', 184, 94, 8.5],
+        F: ['fight', 172, 134, 12], G: ['camp', 182, 178, 8.5], H: ['fight', 136, 170, 12], I: ['side', 98, 184, 8.5], J: ['key', 58, 168, 13], K: ['fight', 24, 136, 12],
+        L: ['side', 20, 96, 8.5], M: ['fight', 48, 66, 12], N: ['fight', 66, 114, 12], X: ['boss', 118, 98, 17], Q: ['secret', 142, 62, 6],
+      },
+      links: 'S-A A-B B-C C-D D-E E-F F-H H-J J-K K-N N-X S-M M-N F-X A~M M~L L~K F~G G~H H~I I~J D?Q',
     },
   ],
   ashlands: [
@@ -97,6 +117,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
       },
       links: 'S-A S-C A-D C-D A~B B~E D-E E-G G-K K-L L-X E~F F~G D~H H~L C~I I~J J~D J-O O~M M-X K~N N~L N?Q',
     },
+    {
+      // Zwei Schleifen, die sich in der Mitte kreuzen: die Schmiedegassen im Osten, die Wohnhäuser im Westen
+      name: 'Schmiedegassen', quest: true, w: 208, h: 196,
+      nodes: {
+        S: ['start', 104, 176, 10], A: ['fight', 66, 158, 12], B: ['fight', 142, 158, 12], C: ['side', 28, 150, 8.5], D: ['key', 36, 112, 13], E: ['fight', 78, 118, 12],
+        F: ['side', 180, 152, 8.5], G: ['camp', 112, 124, 8.5], H: ['key', 172, 112, 13], I: ['fight', 134, 92, 12], J: ['fight', 92, 78, 12], K: ['side', 52, 74, 8.5],
+        L: ['fight', 176, 66, 12], M: ['side', 184, 28, 8.5], N: ['fight', 142, 40, 12], O: ['side', 100, 36, 8.5], X: ['boss', 42, 30, 17], Q: ['secret', 14, 70, 6],
+      },
+      links: 'S-A S-B A-E D-E H-I B-I E-J I-J J-X H-L L-N O-X A~C C~D B~F F~H E~G G~I L~M M~N N~O J~K K~X D~K K?Q',
+    },
   ],
   citadel: [
     {
@@ -116,6 +146,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
         L: ['fight', 144, 102, 12], M: ['side', 98, 184, 8.5], N: ['side', 98, 20, 8.5], X: ['boss', 190, 102, 17], Q: ['secret', 196, 60, 6],
       },
       links: 'S-A S-B A-D B-E D-G E-H G-L H-L L-X A~I B~I I~L A~C C~D B~F F~E D~N N~G E~M M~H G~J H~K K~X J?Q',
+    },
+    {
+      // Der Weg steigt schräg durch die Zitadelle; oben rechts der Nordturm, unten links die alten Kammern
+      name: 'Nordturm', quest: true, w: 208, h: 204,
+      nodes: {
+        S: ['start', 184, 180, 10], A: ['fight', 146, 172, 12], B: ['side', 108, 184, 8.5], C: ['fight', 178, 136, 12], D: ['key', 134, 128, 13], E: ['fight', 90, 146, 12],
+        F: ['side', 50, 172, 8.5], G: ['key', 44, 126, 13], H: ['camp', 92, 102, 9.5], I: ['fight', 176, 90, 12], J: ['side', 186, 48, 8.5], K: ['fight', 138, 74, 12],
+        L: ['fight', 144, 28, 12], M: ['side', 104, 42, 8.5], N: ['fight', 60, 78, 12], O: ['side', 20, 84, 8.5], X: ['boss', 42, 30, 17], Q: ['secret', 98, 14, 6],
+      },
+      links: 'S-A S-C A-D C-D D-E E-G G-N D-H H-N N-X C-I I-K K-D K-L L-M M-X A~B B~E E~F F~G G~O O~N I~J J~L K~H M?Q',
     },
   ],
 };

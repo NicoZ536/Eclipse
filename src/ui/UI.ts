@@ -7,6 +7,7 @@ import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
 import { bestNews } from './core/finds';
 import { warmWares } from './panels/wares';
+import { readyStill } from './panels/hero/still';
 import { btn } from './core/widgets';
 import { initialFocus, installFocusNav, markFocus, restoreFocus, topLayer, type FocusMark } from './core/focusnav';
 import { PressGuard } from './core/guard';
@@ -36,6 +37,11 @@ import './styles/touch.css';
 import './styles/panels.css';
 import './styles/bag.css';
 import './styles/buildings.css';
+import './styles/stations.css';
+import './styles/forge.css';
+import './styles/portal.css';
+import './styles/hero.css';
+import './styles/chapters.css';
 import './styles/talk.css';
 import './styles/account.css';
 import './core/shell.css';
@@ -43,7 +49,8 @@ import './social/social.css';
 import './cursor/cursor.css';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, result: resultScreen };
-/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open' };
+/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
+/** … und schließt sich so */ const SHUTS: Partial<Record<PanelName, UiSound>> = { map: 'ui_map_close', inventory: 'ui_bag_close' };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
 warmFonts();
 /** Fließtext wird auch bei kleinster Größe nicht kleiner. */ const MIN_REM = 12;
@@ -114,7 +121,7 @@ class UiShell implements Ui {
   /** Wer mit wem spielt: Portal, Karte und Übungsplatz hängen daran. Besucher und Laufzeit ändern sich ständig und zählen hier nicht. */ private groupSeen = '';
   private groupKey() { const { party } = this.app.social; return JSON.stringify([party?.id, party?.you, party?.run, party?.members]); }
   /** In der Zuflucht ist Zeit: Die Bilder der eigenen Ausrüstung entstehen dort im Voraus. */
-  private warm() { const c = this.app.character; if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); }
+  private warm() { const c = this.app.character; if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') { warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); readyStill(this, c); } }
   private refresh() { hideTip(); this.screen?.update?.(); this.panelView?.update?.(); this.hud?.update?.(); }
 
   // ---- Fenster
@@ -132,7 +139,7 @@ class UiShell implements Ui {
     this.panelLayer.replaceChildren(h('div.layer.veil', { onclick: (e: MouseEvent) => { if (e.target === e.currentTarget && !this.phone) this.close(); } }, this.panelView.el)); this.syncInput(); this.startFocus(this.panelView, focus);
   }
   close() {
-    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui(this.panel === 'map' ? 'ui_map_close' : 'close'); if (prev) return this.mountPanel(prev.name, prev.arg, prev.focus); this.dropPanel(); this.uncover(); this.giveBack(this.below.panel);
+    if (!this.panel) return; const prev = this.stack.pop(); this.audio.ui(SHUTS[this.panel] ?? 'close'); if (prev) return this.mountPanel(prev.name, prev.arg, prev.focus); this.dropPanel(); this.uncover(); this.giveBack(this.below.panel);
   }
   closeAll() { this.stack = []; if (this.panel) { this.dropPanel(); this.uncover(); } }
   /** Schloss ein Tipp das letzte Fenster, ruht seine Stelle kurz: Der zweite eines Doppeltipps träfe sonst, was darunter lag. */
@@ -189,7 +196,7 @@ class UiShell implements Ui {
     if (a === 'quickchat') { if (!down || (this.app.screen === 'game' && !this.root.classList.contains('busy') && !this.loading.up)) this.wheel.hold(down); return; }
     if (this.app.screen !== 'game' || this.system.window || this.loading.up) return; if (this.asking) { if (a === 'menu') this.answer(false); return; } if (this.desk.open) { if (a === 'menu') this.desk.back(); return; } if (this.dialog) { if (a === 'menu') this.dialog.view.back?.(); return; }
     if (a === 'menu') { if (this.wheel.up) this.wheel.close(); else if (this.panel) this.back(); else this.open('pause'); return; }
-    if (a === 'interact') return this.approach(); if (this.panel === a) { this.audio.ui(a === 'map' ? 'ui_map_close' : 'close'); return this.closeAll(); }
+    if (a === 'interact') return this.approach(); if (this.panel === a) { this.audio.ui(SHUTS[a] ?? 'close'); return this.closeAll(); }
     if (!this.panel || ['inventory', 'character', 'map', 'friends'].includes(this.panel)) this.open(a, a === 'inventory' ? bestNews(this.app)?.uid : undefined);
   }
   /** Die Taste zum Interagieren spricht auch andere Spieler an, solange an der Stelle nichts anderes auf sie wartet. */

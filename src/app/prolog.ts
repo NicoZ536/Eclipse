@@ -20,7 +20,7 @@ export interface PrologHost {
   readonly profile: ProfileSave; readonly character: CharacterSave | null; readonly session: GameSession | null; readonly screen: ScreenId; /** In einer gemeinsamen Mission gilt nur deren Welt */ readonly roomed: boolean;
   spec(seed: number): MapSpec; hubSpec(): MapSpec; /** Zuflucht für den aktiven Wanderer */ home(): LocalSession;
   /** Räumt die bisherige Welt und Reste einer gemeinsamen Mission ab. false = gerade nicht möglich */ clear(): boolean;
-  /** Baut eine Welt auf und liefert den Schritt hinein. `quiet`: ohne Ladebild, ein Film deckt den Aufbau */ stage(view: LoadView, make: () => LocalSession, quiet: boolean): Promise<() => void>;
+  /** Baut eine Welt auf und liefert den Schritt hinein. `quiet`: ohne Ladebild, ein Film deckt den Aufbau */ stage(view: LoadView, make: () => LocalSession, quiet: boolean, spec: MapSpec): Promise<() => void>;
   turn(s: ScreenId): void; failed(e: unknown): void; /** Spielstand geändert: melden und sichern */ changed(): void; /** Fragt, ob jetzt gespielt werden soll. false = niemand kann fragen */ offer(): boolean; enterHub(): void; prepareSounds(): void;
 }
 /** Die Karte ist von Hand gebaut, der Startwert streut nur das Beiwerk. */ const SEED = 11;
@@ -50,6 +50,8 @@ export class Prolog implements PrologApi {
     const { profile: p, character } = this.h, f = p.story.flags, c = cls ? newCharacter('', cls) : character; if (!c || this.h.roomed || this.h.session || (!cls && (prologDone(p) || seasoned(p) || f[FILM_SEEN] || f[PROLOG_REST]))) return;
     charts.plan([this.h.spec(SEED)]); this.film.prepare('kette', this.castOf(c));
   }
+  /** Karte der ersten Mission, falls das nächste Losspielen allein dorthin führt */
+  get first(): MapSpec | null { const { profile: p, session, roomed } = this.h; return session || roomed || prologDone(p) || seasoned(p) ? null : this.h.spec(SEED); }
   accept() { const f = this.h.profile.story.flags; void this.road(!f[FILM_SEEN] && !f[PROLOG_REST], false); }
   /** Nein danke: Der Lohn gilt trotzdem, das Angebot kommt nicht wieder. */
   decline() { this.book(); this.h.enterHub(); }
@@ -67,7 +69,7 @@ export class Prolog implements PrologApi {
     const next = new Promise<() => void>((a, b) => { ready = a; broken = b; }); next.then((f) => { enter = f; }, () => {});
     const over = () => { if (inside || nr !== this.nr || !enter) return; inside = true; this.going = false; if (id === 'kette') this.seen(); enter(); };
     const end = id ? film.play(id, this.cast, { next, handover: over }) : null, quiet = !!id && !!film.playing;
-    if (quiet) { h.turn('film'); await this.charted(spec, nr); if (nr !== this.nr) return; } h.stage(view, make, quiet).then(ready, broken);
+    if (quiet) { h.turn('film'); await this.charted(spec, nr); if (nr !== this.nr) return; } h.stage(view, make, quiet, spec).then(ready, broken);
     await end; if (nr !== this.nr || inside) return; // übersprungen oder nicht zeigbar: sobald die Welt steht, geht es ohne Übergabe hinein
     try { await next; over(); } catch (e) { if (nr === this.nr) { this.nr++; this.going = false; film.stop(); h.failed(e); } }
   }

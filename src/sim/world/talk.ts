@@ -91,10 +91,16 @@ export function readLore(w: World, playerId: number, region: RegionId): boolean 
 }
 
 // ------------------------------------------------------------ Ankunft und Ende
+/** Steht mit diesem Spieler noch das Gespräch aus, auf das der Satz anspielt: beim ersten das Kennenlernen, sonst das zum selben Sieg? */
+function reesaOwes(w: World, playerId: number, line: TalkLine): boolean {
+  const talks = npcById('veyra')?.talks ?? [], known = storyOf(w, playerId), won = line.needs?.at(-1); return talks.some((t) => !known.has(t.id) && (won ? !!t.needs?.includes(won) && !t.later : t === talks[0]));
+}
 /** Ein Satz beim Betreten der Region; ein Begleiter hat eigene Worte. Es zählt nur, was alle Spieler schon erlebt haben. */
 export function arrivalLine(w: World, companion?: CompanionId): TalkLine | null {
   const players = w.players, fits = (l: TalkLine) => (l.needs ?? []).every((f) => players.length > 0 && players.every((p) => storyOf(w, p.id).has(f)));
   const line = ARRIVAL[w.state.spec.regionId].filter(fits).at(-1), own = companion && COMPANION_LINES[companion].arrival[w.state.spec.regionId];
+  // In der Zuflucht verweist der Satz auf Reesa: Er kommt, solange ihr Gespräch dazu noch aussteht, nicht bei jeder Heimkehr des Kapitels und nicht, wenn sie gleich selbst spricht
+  if (line && w.state.spec.regionId === 'hub' && players.length && (w.mem.wake || !players.some((p) => reesaOwes(w, p.id, line)))) return null;
   return own && line === ARRIVAL[w.state.spec.regionId][0] ? own : line ?? null;
 }
 /** Nach dem Sieg über das Herz: beim ersten Mal das ganze Ende, später die kurze Fassung. */

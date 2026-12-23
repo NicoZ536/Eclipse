@@ -1,18 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hero, item } from './meta.helpers';
-import { EXPEDITION_REGIONS, RARITIES } from '../src/contracts/ids';
-import type { SynergyDef } from '../src/contracts/defs';
+import { existsSync } from 'node:fs';
+import { EXPEDITION_REGIONS, MIDBOSS_IDS, RARITIES } from '../src/contracts/ids';
+import { beatenFlag, metFlag } from '../src/data/story/midbossTales';
+import type { EnemyDef, SynergyDef } from '../src/contracts/defs';
 import { exchangeYield } from '../src/meta/actions';
 import { DIFFICULTY } from '../src/sim/world/director';
 import { box, crossings, hatchLines, oval, smooth } from '../src/ui/panels/buildings/engrave';
-import { constellation, leanAmount, links } from '../src/ui/panels/buildings/altar';
-import { asPage, bestiary, collectLore, loreGroups, synergyCues, visions } from '../src/ui/panels/buildings/library';
+import { leanAmount } from '../src/ui/panels/buildings/altar';
+import { rose } from '../src/ui/panels/stations/art/chapel';
+import { asPage, bestiary, collectLore, familyOf, loreGroups, rankOf, roleOf, synergyCues, traitsOf, visions } from '../src/ui/panels/buildings/library';
 import { difficultyNotes, judge, startRegion, twoLines } from '../src/ui/panels/buildings/travel';
-import { legPoints, realmSvg, ROUTE, TALL, WIDE } from '../src/ui/panels/buildings/realm';
+import { legPoints, realmSvg, ROUTE, TALL, trailSvg, WIDE } from '../src/ui/panels/buildings/realm';
 import { chainLength, finisher, lessons } from '../src/ui/panels/buildings/lessons';
 import { INK } from '../src/ui/icons/engraving';
 import { nightInk, vignetteSvg } from '../src/ui/panels/buildings/vignettes';
-import { Classes } from '../src/sim/registry';
+import { Classes, Enemies, Regions } from '../src/sim/registry';
+import { KEEPER } from '../src/ui/panels/buildings/keepers';
+import { portraitUrl } from '../src/ui/panels/stations/portrait';
 import { fitStep, fromTo, precious, someOf, toggleRarity } from '../src/ui/panels/buildings/goods';
 import { fellows, travelText } from '../src/ui/panels/buildings/partner';
 import type { Ui } from '../src/ui/core/ctx';
@@ -28,7 +33,9 @@ describe('Stichel', () => {
 
 describe('Reisekarte', () => {
   it('zeichnet offene Gebiete und lässt verschlossene weiß', () => {
-    for (const l of [WIDE, TALL]) { const few = realmSvg(l, { open: ['woods'], beaten: [], target: 'woods' }), all = realmSvg(l, { open: EXPEDITION_REGIONS, beaten: [], target: 'citadel' }); expect(all.length).toBeGreaterThan(few.length * 1.5); expect(few + all).not.toMatch(/NaN|undefined/); expect(few.match(/class="march/g)).toHaveLength(1); expect(all.match(/class="march/g)).toHaveLength(5); }
+    for (const l of [WIDE, TALL]) {
+      const none = { beaten: [], miles: [] }, land = [realmSvg(l, ['woods']), realmSvg(l, EXPEDITION_REGIONS)]; expect(land.join('')).not.toMatch(/NaN|undefined/); expect(land.map((s) => s.match(/opacity="\.46"/g)?.length ?? 0), 'verschlossene Gebiete bleiben blasse Zeichnungen').toEqual([4, 0]);
+      const few = trailSvg(l, { ...none, open: ['woods'], target: 'woods' }), all = trailSvg(l, { ...none, open: EXPEDITION_REGIONS, target: 'citadel' }); expect(all.length).toBeGreaterThan(few.length * 1.5); expect(few + all).not.toMatch(/NaN|undefined/); expect(few.match(/class="march/g)).toHaveLength(1); expect(all.match(/class="march/g)).toHaveLength(5); }
   });
   it('hält Orte und Wege im Blatt', () => { for (const l of [WIDE, TALL]) for (const r of ROUTE) { const p = l.places[r]; expect(p.x).toBeGreaterThan(0); expect(p.y).toBeLessThan(l.h - 40); for (const [x, y] of legPoints(l, r)) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(l.w); expect(y).toBeLessThan(l.h); } } });
   it('schätzt Gefahr und Schwierigkeit ein', () => {
@@ -41,7 +48,10 @@ describe('Reisekarte', () => {
 });
 
 describe('Heiligtum', () => {
-  it('verteilt beliebig viele Lichter ohne Überschneidung', () => { for (const n of [0, 1, 5, 10, 16]) { const { outer } = constellation(n, 3); expect(outer).toHaveLength(n); outer.forEach((a, i) => outer.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(9))); } expect(links(1, 2)).toEqual({ ring: [], vow: [[0, 1]] }); });
+  it('verteilt beliebig viele Lichter ohne Überschneidung und füllt je Rang ein Feld', () => {
+    const panes = (n: number, k: string) => Array.from({ length: n }, (_, i) => ({ id: k + i, color: '#fff', rank: i % 4, max: 3 }));
+    for (const n of [0, 1, 5, 10, 16]) { const plan = rose(panes(n, 'o'), panes(3, 'v')), at = Object.values(plan.at); expect(at).toHaveLength(n + 3); at.forEach((a, i) => { expect(Math.hypot(a.x - 50, a.y - 50)).toBeLessThan(45); at.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(9)); }); expect(plan.svg).not.toMatch(/NaN|undefined/); expect(plan.svg.match(/class="on"/g) ?? []).toHaveLength([...panes(n, 'o'), ...panes(3, 'v')].reduce((s, p) => s + p.rank, 0)); }
+  });
   it('nimmt beim Tausch nur, was Ertrag bringt', () => { const { p } = hero({ rich: true }); for (const n of [1, 17, 100, 999, 12480]) { const y = exchangeYield(p, 'gold', 'essence', n), lean = leanAmount(p, 'gold', 'essence', n); expect(exchangeYield(p, 'gold', 'essence', lean)).toBe(y); if (y) expect(exchangeYield(p, 'gold', 'essence', lean - 1)).toBeLessThan(y); } });
 });
 
@@ -55,6 +65,24 @@ describe('Archiv', () => {
   it('zählt Funde je Region und übergeht Kennungen alter Spielstände', () => { const { p } = hero(); p.story.lore = ['a', 'fremd']; const g = loreGroups(p, [asPage({ id: 'a', text: 'x', region: 'woods' })!, asPage({ id: 'b', text: 'y', region: 'woods' })!]); expect(g.map((x) => [x.region, x.found.length, x.total])).toEqual([['woods', 1, 2]]); });
   it('übersetzt Synergien in Vorbereitung und Auslöser', () => { const s = { id: 'x', setup: { status: ['freeze'], zoneTag: 'pull' }, trigger: { heavy: true, tags: ['heavy', 'unbekannt_neu'] } } as unknown as SynergyDef, q = synergyCues(s); expect(q.setup).toHaveLength(2); expect(q.trigger.map((c) => c.word)).toEqual(['Schwerer Treffer', 'Unbekannt neu']); });
   it('verschweigt Bosse bis zu ihrem Fall', () => { const { p } = hero(), stag = () => bestiary(p).find((b) => b.def.id === 'hollow_stag')!; expect(stag().known).toBe(false); p.story.bosses.hollow_stag = 'wanderer'; expect(stag().known).toBe(true); expect(bestiary(p).some((b) => b.def.family === 'dummy')).toBe(false); });
+});
+
+describe('Bestiarium', () => {
+  it('nimmt neue Gegner allein aus den Daten auf', () => {
+    const { p } = hero(), woods = Regions.get('woods') as unknown as { guardians?: { id: string }[] }, base = Enemies.get('lost'), def = { ...base, id: 'probe_hueter', name: 'Probehüter', role: 'warden', family: 'wraith' } as unknown as EnemyDef, before = bestiary(p).length;
+    const real = Enemies.all.bind(Enemies), spy = vi.spyOn(Enemies, 'all').mockImplementation(() => [...real(), def]);
+    try { expect(bestiary(p)).toHaveLength(before); woods.guardians = [{ id: 'probe_hueter' }]; const b = bestiary(p).find((x) => (x.def.id as string) === 'probe_hueter')!; expect(b).toMatchObject({ known: true, rank: 'mid', regions: ['woods'] }); expect(familyOf(def).word).toBe('Wesen'); expect(roleOf(def)).toBe(''); const own = traitsOf(def); expect(own).toHaveLength(4); for (const t of own) { expect(t.n).toBeGreaterThanOrEqual(1); expect(t.n).toBeLessThanOrEqual(5); } /* gemessen an den Zwischengegnern, neben denen er steht */ expect(own.find((t) => t.label === 'Leben')!.n).toBe(1); }
+    finally { spy.mockRestore(); delete woods.guardians; }
+  });
+  it('führt Zwischengegner nur, wenn Kapitel gespielt werden, und verbirgt sie bis zur ersten Begegnung', () => {
+    const { p } = hero(), mids = (live: boolean) => bestiary(p, live).filter((b) => b.def.midboss); p.story.unlockedRegions = [...EXPEDITION_REGIONS];
+    expect(mids(false)).toEqual([]); expect(bestiary(p, true)).toHaveLength(bestiary(p, false).length + MIDBOSS_IDS.length);
+    expect(mids(true).map((b) => b.def.id)).toEqual([...MIDBOSS_IDS]); expect(mids(true).every((b) => !b.known && b.rank === 'mid' && b.regions.length === 1 && b.tale!.tips.length > 0)).toBe(true);
+    p.story.flags[metFlag('high_priest')] = 1; expect(mids(true).filter((b) => b.known).map((b) => b.def.id)).toEqual(['high_priest']); expect(mids(true).some((b) => b.tale!.beaten)).toBe(false);
+    p.story.flags[beatenFlag('high_priest')] = 1; expect(mids(true).filter((b) => b.tale!.beaten)).toHaveLength(1); for (const b of mids(true)) expect(existsSync('public/' + b.tale!.image), b.def.id).toBe(true);
+  });
+  it('ordnet gewöhnliche Gegner vor Bosse und misst sie in fünf Stufen', () => { const all = bestiary(hero().p), ranks = all.map((b) => b.rank); expect(ranks.lastIndexOf('common')).toBeLessThan(ranks.indexOf('boss')); expect(rankOf(Enemies.get('hollow_stag'))).toBe('boss'); for (const b of all) for (const t of traitsOf(b.def)) { expect(t.n).toBeGreaterThanOrEqual(1); expect(t.n).toBeLessThanOrEqual(5); } });
+  it('hat für jeden Gegner, Begleiter und Hüter ein Bildnis oder kommt ohne aus', () => { expect(portraitUrl('lost')).toBeTruthy(); expect(portraitUrl('gibt_es_nicht')).toBeUndefined(); for (const k of Object.values(KEEPER)) expect(portraitUrl('npc_' + k.npc), k.name).toBeTruthy(); });
 });
 
 describe('Schmiede, Händler, Training', () => {

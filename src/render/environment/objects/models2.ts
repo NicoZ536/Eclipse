@@ -3,7 +3,6 @@ import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
 import { noise3 } from '../../core/noise';
 import { ExtraDefs } from '../../props';
-import { cage } from '../../props/camp';
 import { relight } from '../../props/stonework';
 import type { Kit, PropDef } from '../../props/kit';
 import { arc, carving, gem, glassFacets, horn, lanternBody, sagChain, shard } from '../../props/magicKit';
@@ -121,4 +120,24 @@ add('i_stall', 1, (k) => {
   for (let i = 0; i < 5; i++) { const x = -0.6 + i * 0.3, c = ['#c8bc98', '#8fa8d8', '#d8a050', '#c8bc98', '#d8a050'][i]!; k.add(lathe([[0.075, 0], [0.1, 0.07], [0.085, 0.15], [0.035, 0.2], [0.035, 0.26], [0.05, 0.28]], 8).move(x, 0.95, 0.28 + (i % 2) * 0.2), { c, lo: c, vivid: true, glow: 0.3, gloss: 0.8, vary: 0.05 }); } k.add(box(0.36, 0.2, 0.26, 0.03).rotY(0.3).move(0.82, 0.92, 0.36), gold(k)); lanternBody(k, -0.98, 1.95, 0.72, 0.85); sagChain(k, [-1.05, 2.0, 0.62], [-0.98, 1.92, 0.72], 0, 0.06); k.add(rock(0.32, 0.36, 0.3, 4, 1).move(1.35, 0.1, 0.5), { c: '#b89a68', lo: '#5a4426', surf: SURF.cloth }); const c = carving(); arc(c, 0, 0, 0.1, 0, 6.283, 0, 0.04, 8); k.add(c.lit.move(0, 0.66, 0.79), gold(k));
 });
 // ---- Käfig eines Auftrags: ohne Knochen, damit jemand darin stehen kann
-add('i_cage', 2, (k, v) => { cage(k, v, false); relight(k, 2.2); });
+/** Tempelglocke am Querbalken im Bogen, mit grüner Patina und hellem Schlagring */
+add('i_bell', 1, (k) => {
+  const bronze = k.metal({ c: '#8f9a78', lo: '#2c3a34', edge: 1 }), bright = k.metal({ c: '#d8b060', lo: '#5a4420', vivid: true, edge: 1 }), y = 0.72;
+  k.add(box(1.9, 0.13, 0.15, 0.02).move(0, y + 1.32, 0), k.wood()); for (const s of [-1, 1]) k.add(box(0.05, 0.24, 0.2, 0.01).move(s * 0.24, y + 1.26, 0), bronze);
+  k.add(lathe([[0.48, 0.0], [0.6, 0.03], [0.61, 0.1], [0.48, 0.27], [0.39, 0.56], [0.35, 0.8], [0.23, 0.98], [0.001, 1.05]], 14).move(0, y, 0), bronze);
+  k.add(lathe([[0.6, 0.07], [0.645, 0.12], [0.59, 0.19]], 14, 0, false).move(0, y, 0), bright); k.add(lathe([[0.36, 0.72], [0.4, 0.76], [0.355, 0.81]], 14, 0, false).move(0, y, 0), bright);
+  k.add(tube([[0, y + 1.1, 0], [0, y + 0.5, 0.02], [0.02, y - 0.06, 0.05]], [0.03, 0.022], 5), bronze); k.add(ico(0.09, 1).move(0.02, y - 0.1, 0.05), bright);
+});
+/**
+ * Käfig für Gefangene: 0 zu, 1 aufgebrochen. Gebaut für den Blick von schräg oben: Der Reifen sitzt tief, darüber wölben sich nur sechs Stäbe zu einer
+ * hohen Haube. Zwischen den beiden vorderen (+z) sieht man, wer darin steht.
+ */
+add('i_cage', 2, (k, v) => {
+  const M = iron(k), r = 0.76, h = 0.95, top = 1.92, hoop = (y: number) => k.add(lathe([[r - 0.02, y], [r + 0.035, y], [r + 0.035, y + 0.07], [r - 0.02, y + 0.07]], 18, 0, false), M);
+  k.add(lathe([[r + 0.1, 0], [r + 0.1, 0.09], [r, 0.13], [0, 0.13]], 14), k.wood()); hoop(0.12); hoop(h);
+  for (let i = 0; i < 6; i++) { if (v && (i === 0 || i === 5)) continue; const a = ((i + 0.5) / 6) * 6.283, s = Math.sin(a), c = Math.cos(a), bend = v && i === 1 ? 1.16 : 1; k.add(tube([[s * r, 0.1, c * r], [s * r * bend, h * 0.55, c * r], [s * r, h, c * r], [s * r * 0.92, h + 0.42, c * r * 0.92], [s * r * 0.56, top - 0.14, c * r * 0.56], [s * 0.05, top, c * 0.05]], [0.024], 5), M); }
+  k.add(lathe([[0.12, top - 0.04], [0.1, top + 0.05], [0.001, top + 0.12]], 8, 0, false), M); const ring: V3[] = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * 6.283; ring.push([Math.sin(a) * 0.1, top + 0.2 + Math.cos(a) * 0.1, 0]); } k.add(tube(ring, [0.024], 4), M);
+  if (!v) k.add(box(0.17, 0.2, 0.09, 0.02).move(0, h - 0.13, r + 0.06), k.metal({ c: '#c9a45a', vivid: true })); // das Schloss
+  else { for (let i = 0; i < 3; i++) k.add(tube([[-0.3 + i * 0.28, 0.05, r + 0.25], [-0.42 + i * 0.3, 0.05, r + 1.05]], [0.024], 4), M); for (const z of [0.4, 0.85]) k.add(box(0.8, 0.05, 0.05, 0.01).move(-0.06, 0.06, r + z), M); k.chain([0.6, 0.7, 0.5], [1, 0.05, 0.95], 0.05, M); }
+  relight(k, 2.2);
+});

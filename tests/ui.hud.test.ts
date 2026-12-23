@@ -4,7 +4,7 @@ import type { Actor, LevelMap, MapRoom, Zone } from '../src/contracts/sim';
 import { World } from '../src/sim/World';
 import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
-import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
+import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, scripted, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
 import { Space, aside, besideBody, labelAbove, titleFits, underBars } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
@@ -204,6 +204,11 @@ describe('HUD: Werte', () => {
   });
 });
 
+describe('HUD: Schadenszahlen', () => {
+  it('Reesas Licht zeigt keine Millionen, ein Volltreffer und Brand ohne Angreifer dagegen schon', () => {
+    expect(scripted({ srcId: 0, amount: 1.2e6 }, 90)).toBe(true); expect(scripted({ srcId: 7, amount: 1.2e6 }, 90)).toBe(false); expect(scripted({ srcId: 0, amount: 300 }, 90)).toBe(false);
+  });
+});
 describe('HUD: Zielanzeige', () => {
   it('Kegel, Rechteck, Kreis und Ring liegen in Blickrichtung', () => {
     const cone = shapeOutline({ k: 'cone', r: 4, arc: 1 }, 1, 2, 0).outer; expect(cone.slice(0, 2)).toEqual([1, 2]);

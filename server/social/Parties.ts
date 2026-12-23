@@ -2,7 +2,7 @@ import { randomInt, randomBytes } from 'node:crypto';
 import { DIFFICULTY_IDS, EXPEDITION_REGIONS, type CompanionId, type DifficultyId, type RegionId } from '../../src/contracts/ids';
 import { LIMITS } from '../../src/contracts/net';
 import { SOCIAL, type Invite, type PartyState, type SocialClientMsg, type SocialErrorCode, type Tint, type Whereabouts } from '../../src/contracts/social';
-import type { RoomAccount } from '../rooms/backend';
+import { tasks, type RoomAccount } from '../rooms/backend';
 import type { Hubs } from './Hubs';
 import type { Limits } from './limits';
 import { freeTint, type People, type Person } from './Person';
@@ -56,8 +56,8 @@ export class Parties implements Tickets {
     const l = party.members.map((m) => m.p).filter((p) => p.solo && p.online && !p.mission); return (party.host = l.find((p) => p === party.host) ?? l.find((p) => p === party.lead) ?? l.sort((a, b) => a.solo!.since - b.solo!.since)[0] ?? null);
   }
   private run(party: Party): PartyState['run'] {
-    const e = this.expedition(party); if (e) { const o = party.members.find((m) => m.p.id === e.members[0]) ?? party.members.find((m) => m.p.mission === e)!; return { region: e.region, difficulty: e.difficulty, owner: o.p.publicId, solo: false, door: e.door }; }
-    const h = this.host(party); return h ? { region: h.solo!.region, difficulty: h.solo!.difficulty, owner: h.publicId, solo: true, door: this.tickets.has(h) ? 'quiet' : 'open' } : null;
+    const e = this.expedition(party); if (e) { const o = party.members.find((m) => m.p.id === e.members[0]) ?? party.members.find((m) => m.p.mission === e)!; return { region: e.region, difficulty: e.difficulty, ...(e.quest ? { quest: e.quest } : {}), owner: o.p.publicId, solo: false, door: e.door }; }
+    const h = this.host(party); return h ? { region: h.solo!.region, difficulty: h.solo!.difficulty, ...(h.solo!.quest ? { quest: h.solo!.quest } : {}), owner: h.publicId, solo: true, door: this.tickets.has(h) ? 'quiet' : 'open' } : null;
   }
 
   // ------------------------------------------------------------ Einladen
@@ -133,9 +133,9 @@ export class Parties implements Tickets {
     if (p.mission || party.embark?.by === p) return; if (party.embark || party.starting) return p.sorry('busy', `${party.embark?.by.name ?? 'Deine Gruppe'} bricht gerade auf.`, 'embark');
     if (!p.hero.base.regions.includes(region) || !p.hero.base.difficulties.includes(difficulty)) return p.sorry('not_allowed', 'Dieses Gebiet oder dieser Grad ist für dich noch versiegelt.', 'embark'); if (this.expedition(party)) return alone('Deine Gruppe ist schon unterwegs.');
     const asked = party.members.filter((m) => m.p !== p && m.p.online && m.p.hero), shut = asked.length ? this.d.closed(p) : null; if (!asked.length || shut) return alone(shut ?? undefined);
-    party.embark = { by: p, region, difficulty, quest, end: this.d.now() + SOCIAL.embarkTtl * 1000, until: this.d.date() + SOCIAL.embarkTtl * 1000, asked: new Map(asked.map((m) => [m.p, null])) }; for (const m of asked) this.ask(party.embark, m.p);
+    const open = tasks(p.hero, region, difficulty); quest = (open.find((q) => q.id === quest) ?? open[0])?.id; /* derselbe, den Expeditions.open wählt */ party.embark = { by: p, region, difficulty, quest, end: this.d.now() + SOCIAL.embarkTtl * 1000, until: this.d.date() + SOCIAL.embarkTtl * 1000, asked: new Map(asked.map((m) => [m.p, null])) }; for (const m of asked) this.ask(party.embark, m.p);
   }
-  private ask(e: Embark, p: Person) { p.send({ t: 'embark', by: e.by.publicId, name: e.by.name, region: e.region, difficulty: e.difficulty, until: e.until }); }
+  private ask(e: Embark, p: Person) { p.send({ t: 'embark', by: e.by.publicId, name: e.by.name, region: e.region, difficulty: e.difficulty, ...(e.quest ? { quest: e.quest } : {}), until: e.until }); }
   reply(p: Person, yes: boolean) { const party = p.party, e = party?.embark; if (!e?.asked.has(p)) return yes ? p.sorry('expired', 'Der Aufbruch ist schon vorbei.', 'embark.answer') : undefined; e.asked.set(p, yes); this.settle(party!); }
   /** Haben alle geantwortet, geht es sofort los. */
   private settle(party: Party) { const e = party.embark; if (e && [...e.asked.values()].every((v) => v !== null)) void this.depart(party).catch((x) => this.d.log('Aufbruch', x)); }

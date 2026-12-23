@@ -15,10 +15,13 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 - **Rahmen** (`frame`, `.framed`): Am Rechner und quer stehen die Reiter im Kopf. Hochkant liegen Reiter und Schließen als Leiste am unteren Rand, jede Fläche mindestens 48 Punkte hoch.
 - **Heldenbuch** (`hero/nav.ts`): Gepäck, Werte, Fähigkeiten, Talente und Ziele sind fünf Reiter eines Buchs. Ein Tipp wechselt, ohne zu schließen.
 - **Ausrüstungsbilder** (`panels/wares`): 41 kolorierte Stiche in je drei Güteklassen. Höhere Güte fügt Formen hinzu, nicht nur Gold. Jedes Bild entsteht einmal und wird von allen Zellen geteilt.
+- **Held** (`hero/still.ts`, `render/still.ts`): das echte Modell als Standbild. Der Renderer zeichnet es einmal in einem freien Augenblick, danach ist es ein gewöhnliches Bild; neu entsteht es nur, wenn sich das Aussehen ändert (jedes sichtbar getragene Teil, Rang von Brust und Waffe, Farbe). Bis es da ist oder falls es ausbleibt, steht der gestochene Held. Ansehen: `node src/render/dev/still.mjs <ordner>`.
 - **Zelle:** Bild; Grund und Rangzeichen für die Seltenheit; am linken Rand die Art jeder Prägung; im Fuß die Veränderung von Schaden und Zähigkeit in Prozent. Grün hinterlegt heißt: stärker als das Angelegte. Farbe steht nie allein, immer mit Zeichen oder Zahl.
 - **Siegel:** Prägungen tragen ein rundes Siegel mit Art und Stufe und stehen vor den Zahlenwerten.
 - **Einzelblatt:** hochkant ein Bodenblatt mit Bild, Urteil, Siegeln und Tasten; der Griff zieht alle Werte auf. Quer nimmt es den Platz der Figur ein. Am Rechner ist es die dritte Spalte.
 - **Bühne** (für die Stationen): oben oder links das Bild der Station, das auf jede Handlung antwortet; darunter eine durchgehende Liste; die Handlungsleiste mit Kosten und Ergebnis steht immer fest unten. Nie zwei Rollbereiche übereinander.
+- **Umsetzung der Bühne** (`panels/stations/stage.ts`, Stile `styles/stations.css`): Eine Station nennt je Reiter Liste, Blatt und Vorauswahl; Aufteilung, Griff, Schließen, Ausbau und Hüter kommen von dort. Bilder zeichnet `stations/art` mit demselben Stichel wie die Ausrüstung.
+- **Bildnisse** (`panels/stations/portraits`): Hüter, Begleiter, Gegner und Bosse sind die Figuren des Spiels, freigestellt gezeichnet von `node src/ui/dev/portraits.mjs [kennungen]`. Nach neuen oder geänderten Figuren einmal laufen lassen; bis dahin steht dort das Zeichen der Art.
 - **Rückmeldung:** höchstens 0,4 s, nur Bewegung und Deckkraft, dazu ein vorhandener Klang. „Weniger Bewegung“ schaltet sie ab. Nichts läuft dauernd.
 - **Schutz:** Gesperrtes ist nie wählbar. Ab Selten, bei Stärkerem und bei mehreren Stücken wird gefragt, und die Frage nennt Ertrag und Wertvolles beim Namen.
 
@@ -30,17 +33,22 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 | **Charakter** | Werte als vier Säulen, die mit jedem Punkt wachsen; daneben steht vorher, was der Punkt bringt. |
 | **Talente** | Drei Sternbilder in Gestalt ihres Baums (Schild, Faust, Riss). Gelernte Sterne leuchten, Linien zeigen den Weg. Das Blatt nennt jetzige und nächste Wirkung nebeneinander. |
 | **Händler** | Corvins Auslage: Tuch, Haken und Borde, jedes Angebot hängt oder liegt als Ware da, mit Preisschild. Verkauft wird, indem Stücke in die Waagschale wandern; das Gold gegenüber wächst mit. |
-| **Portal** | Die Reisekarte füllt das Fenster. Der Weg zum gewählten Gebiet zeichnet sich ein, das Siegel der Schwierigkeit hängt daran, „Aufbrechen“ liegt am Daumen. |
+| **Portal** | Die Reisekarte füllt das Fenster: nächtliches Meer, darauf fünf Gebiete. Offene sind ausgemalt, verschlossene bleiben eine blasse Zeichnung hinter Wolken. Der Weg zum gewählten Gebiet zeichnet sich ein, die Splittersonne zeigt, wie weit man ist. Das Blatt nennt Lage und Schwierigkeit oder, mit Kapiteln, Etappe, Hauptauftrag und Aufträge; „Aufbrechen“ liegt am Daumen. Hochkant steigt die Karte von der Letzten Glut zur Zitadelle auf und lässt sich hinter dem Blatt verschieben. Platz für Freunde und Einladungen: ein weiterer Reiter in `portal.ts` neben der Reisekarte. |
 | **Archiv** | Ein Regal mit fünf Borden statt fünf gleicher Listen. Lehren sind Buchrücken, Bestien Tafeln eines Bestiariums, Schriften Blätter. Ein Tipp schlägt das Buch auf. |
 | **Heiligtum** | Ein Kirchenfenster: Jedes Seelenlicht ist eine Scheibe. Entzünden füllt sie mit Farbe, jeder Rang macht sie heller. Der Tausch wird zur Opferschale mit zwei Seiten. |
 | **Trainingsplatz** | Die Begleiter stehen als gestochene Figuren in einer Reihe. Wer mitkommt, tritt vor. Der Übungskampf zeigt die Puppe und die letzten Ergebnisse. |
-| **Karte** | Volle Fläche. Legende und Auftrag liegen als Zettel am Rand und lassen sich wegklappen. |
+| **Karte** | Volle Fläche. Auftrag und Legende liegen als Zettel am Rand und lassen sich wegklappen; am Telefon ist die Legende anfangs zu. Beim Öffnen liegt alles Bekannte samt Ziel neben oder unter dem Zettel. |
 | **Rast** | Ein Lagerfeuer in der Mitte, die Wege als große Tafeln darum, „Weiter“ am Daumen. Vorräte und Ziele rücken auf ein eigenes Blatt. |
 
-Einstellungen und Wegweiser bekommen nur den Rahmen.
+| **Wegweiser** | Ein aufgeschlagenes Buch auf hellem Papier: Lesezeichen, je Kapitel ein Kopfbild mit der Person, die davon erzählt, unten weiterblättern. |
+
+Einstellungen bekommen nur den Rahmen.
 
 ## Reihenfolge
-Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster.
+Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster. Gepäck, Schmiede, Charakter und Talente, Händler, Archiv, Heiligtum, Trainingsplatz, Rast, Wegweiser, Portal und Karte sind fertig; `node e2e/stationen.mjs` spielt sie in drei Größen durch.
+
+## Neue Gegner im Bestiarium
+Ein Gegner erscheint von selbst, sobald ihn ein Gebiet in `src/data/regions.ts` nennt, gleich in welcher Liste. Mit Bossangabe steht er bei den Bossen, mit einer unbekannten Rolle bei den Zwischengegnern. Sein Bildnis zeichnet `node src/ui/dev/portraits.mjs <kennung>`.
 
 ## Neues Motiv hinzufügen
 Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen. Grundformen mit Bauplan (`look`, siehe `docs/BEUTE.md`) brauchen keins: `motif()` leitet ihr Bild aus dem Bauplan ab.
@@ -57,3 +65,12 @@ Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beisp
 3. `npx vitest run tests/ui.bag.test.ts` nennt fehlende Motive je `baseId` und Motive ohne Grundform.
 
 Mehr ist nicht nötig: Zellen, Blatt, Schmiede und Händler finden das Bild über die `baseId`. Fehlt es, steht dort das gestochene Zeichen des Platzes in der Farbe der Seltenheit.
+
+## Schmiede
+- `panels/smithy.ts` baut die vier Reiter auf der Bühne der Stationen. Das Blatt ist immer offen (`fixed`), sein Kopf ist die Szene aus `panels/forge/stage.ts`.
+- `forge/scene.ts` zeichnet Esse, Amboss und Tiegel als Grafik, `forge/stage.ts` legt Stück, Kerben und Funken darüber. `strike`, `blaze` und `melt` laufen erst nach dem Neuaufbau, sonst wären sie sofort zu Ende. Mit „Weniger Bewegung“ bleiben sie aus.
+- `forge/gain.ts` sagt vorher, was danach gilt: Werte der nächsten Stufe, mögliche Ergebnisse beim Umschmieden, mögliche Formen beim Herstellen. Es nutzt dieselben Listen, aus denen gewürfelt wird (`basePool`, `affixRange`, `traitRange`); `tests/ui.forge.test.ts` hält beides zusammen.
+
+## Charakter und Talente
+- **Werte** (`panels/hero/attributes.ts`, `pillars.ts`, `styles/hero.css`): Je Attribut eine Säule, gemessen an der höchsten. Der Stein ist das Eigene, der bronzene Aufsatz kommt aus der Ausrüstung. `pointGain` rechnet die Werteliste einmal mit den gewählten Punkten und nennt nur, was sich ändert.
+- **Talente** (`talents.ts`, `figures.ts`): Hinter jedem Baum steht seine Figur, eine je Spezialisierung. Sie wird mit jedem Punkt heller. Zum gewählten Stern leuchtet der Weg. Eine neue Spezialisierung braucht einen Eintrag in `OF`, sonst steht dort ein schlichter Stern; `tests/ui.pillars.test.ts` meldet das.

@@ -10,16 +10,17 @@ import { clearPropCache } from '../props';
 import { buildingLights } from '../props/buildings';
 import { primerGeometry } from '../geo/primer';
 import { buildField, propY, type Field } from './field';
-import { createGround } from './ground';
-import { createPropField } from './propField';
-import { createBorders } from './borders';
-import { createLiquids } from './liquids';
+import type { Steps } from '../figures/core/tables';
+import { groundSteps } from './ground';
+import { propFieldSteps } from './propField';
+import { borderSteps } from './borders';
+import { liquidSteps } from './liquids';
 import { createGrass } from './grass';
 import { createWeather } from './weather';
-import { createGates } from './gates';
-import { createInteractables } from './interactables';
+import { gatesSteps } from './gates';
+import { interactableSteps } from './interactables';
 import { propLight } from './propLights';
-import { bakeShadeMap } from './shadeMap';
+import { shadeMapSteps } from './shadeMap';
 import { themeOf, type Theme } from './theme';
 import { Occluders } from './occluders';
 import type { EnvCtx, EnvModule, Placed } from './types';
@@ -31,23 +32,30 @@ const SCREEN_UP = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
 export interface Environment { readonly theme: Theme; readonly field: Field; readonly root: THREE.Group; readonly occluders: Occluders; update(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }
 export interface EnvDeps { scene: THREE.Scene; q: QualitySettings; u: WorldUniforms; tex: BakedTextures; lights: LightPool; /** über Kartenwechsel geteilte Weltmaterialien */ mats: Map<string, THREE.MeshLambertMaterial> }
 
-/** Baut aus einer LevelMap die vollständige Umgebung. Reihenfolge: Felder → Platzierungen → Lichtkarte → Netze. */
-export function createEnvironment(d: EnvDeps, map: LevelMap): Environment {
-  const { scene, u, q } = d, theme = themeOf(map), field = buildField(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']);
+/**
+ * Baut aus einer LevelMap die vollständige Umgebung, in kleinen Schritten. Reihenfolge: Felder → Platzierungen → Lichtkarte → Netze.
+ * Hört jemand mittendrin auf (`return()`), verschwindet das Halbfertige aus der Szene.
+ */
+export function* environmentSteps(d: EnvDeps, map: LevelMap): Steps<Environment> {
+  const undo: (() => void)[] = []; let whole = false;
+  try { const env = yield* raise(d, map, undo); whole = true; return env; } finally { if (!whole) for (const f of undo.reverse()) f(); }
+}
+function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environment> {
+  const { scene, u, q } = d, theme = themeOf(map), field = buildField(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']); undo.push(() => { scene.remove(root); occluders.dispose(); }); yield;
   const ctx: EnvCtx = { root, map, field, theme, q, u, tex: d.tex, occluders, place: (p) => placed.push(p), light: (l) => lights.push(l),
     material(w: WorldMatOpts = {}) { const o = w.hole ? { ...w, smooth: q.tier !== 'low' } : w, k = JSON.stringify([o.hole, o.firm, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
   for (const p of map.props) { if (p.hidden) continue; placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }
     const l = propLight(p, theme); if (l && !lights.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.8)) lights.push(l); }
-  const mods: EnvModule[] = [createBorders(ctx), createLiquids(ctx), createInteractables(ctx), createGates(ctx)];
-  const lm = bakeLightMap(map, lights); d.lights.map = lights;
+  const mods: EnvModule[] = []; undo.push(() => { for (const m of mods) m.dispose(); }); for (const make of [borderSteps, liquidSteps, (c: EnvCtx) => interactableSteps(c), gatesSteps]) { mods.push(yield* make(ctx)); yield; }
+  const lm = bakeLightMap(map, lights); undo.push(() => { lm.dispose(); if (d.lights.map === lights) d.lights.map = []; }); yield; d.lights.map = lights;
   const C = (h: string) => new THREE.Color(h), base = { fog: C(theme.fog), deep: C(theme.fogDeep), moon: C(theme.moon), sky: C(theme.ambSky), ground: C(theme.ambGround), rim: C(theme.rim) }, ecl = { fog: C('#1c0a38'), moon: C('#c07bff'), sky: C('#5a35a8') };
   u.uLightMap.value = lm; u.uMapInv.value.set(1 / map.w, 1 / map.h); u.uDetail.value = d.tex.detail.texture; u.uFogDeep.value.copy(base.deep); u.uFogP.value.set(theme.fogNear, theme.fogFar, theme.mist, theme.wet); u.uAccent.value.set(theme.glow); u.uHeroGlow.value.set(theme.heroGlow); u.uRim.value.copy(base.rim).multiplyScalar(0.55); u.uMood.value.set(0, 0, 0, 1);
   if (map.arena) u.uArena.value.set(map.arena.x, map.arena.z, map.arena.r, 0); else u.uArena.value.set(-1e4, -1e4, 1, 0);
-  const ground = createGround(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1.25, q.shadows); root.add(...ground.meshes);
-  mods.push(createGrass(ctx), createWeather(ctx), createPropField(ctx, placed)); occluders.prepare();
+  const ground = yield* groundSteps(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1.25, q.shadows); root.add(...ground.meshes); undo.push(() => ground.dispose()); yield;
+  mods.push(createGrass(ctx)); yield; mods.push(createWeather(ctx)); yield; mods.push(yield* propFieldSteps(ctx, placed)); yield; occluders.prepare();
   // Nur fürs Vorwärmen (warm.ts): einseitiger Schattenwerfer direkt nach dem Schattenstapel. Three.js legt die Schattenfassung je nach Vorgänger an, sonst entstünde diese erst unterwegs
   const primer = new THREE.Mesh(primerGeometry(['position', 'normal']), mats.get('ground')); primer.visible = false; primer.castShadow = q.shadows; root.add(primer);
-  const shade = q.shadows ? null : bakeShadeMap(map.w, map.h, placed, theme); u.uShadeMap.value = shade; u.uShadeK.value = shade ? 0.56 : 0;
+  const shade = q.shadows ? null : yield* shadeMapSteps(map.w, map.h, placed, theme); u.uShadeMap.value = shade; u.uShadeK.value = shade ? 0.56 : 0;
   // Mond + Himmelslicht; Schattenkamera folgt dem Fokus auf ganze Texel gerastet
   const moon = new THREE.DirectionalLight(theme.moon, theme.moonI), hemi = new THREE.HemisphereLight(theme.ambSky, theme.ambGround, theme.ambI), dir = SUN_DIR.clone(), down = SUN_DIR.clone().negate(), ext = { x: 0, y: 0 }; root.add(moon, moon.target, hemi);
   moon.castShadow = q.shadows; moon.shadow.mapSize.set(q.shadowMap, q.shadowMap); moon.shadow.camera.near = 1; moon.shadow.camera.far = 64; moon.shadow.camera.up.copy(SCREEN_UP); moon.shadow.bias = -0.0006; moon.shadow.normalBias = 0.05; moon.shadow.radius = 2.2;

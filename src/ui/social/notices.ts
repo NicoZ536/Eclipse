@@ -57,10 +57,10 @@ export class Notices {
     return this.card(i.from.hero?.classId ?? 'person', i.from.name, i.region ? `lädt dich ein: ${regionName(i.region)}` : 'lädt dich ein', [no, btn(ui, 'Annehmen', () => void accept(ui, i), { tone: 'primary', cls: 'soc-act', title: `Einladung von ${i.from.name} annehmen` })], true, `${t.title}. ${t.sub}`);
   }
   private embark(e: NonNullable<Ui['app']['social']['embark']>) {
-    const { ui } = this, s = ui.app.social; return this.card('portal', 'Kommst du mit?', `${e.name} bricht auf: ${placeText(e.region, e.difficulty)}`, [iconBtn(ui, 'close', 'Diesmal nicht', () => s.answerEmbark(false)), btn(ui, 'Mitkommen', () => { s.answerEmbark(true); ui.closeAll(); }, { tone: 'primary', cls: 'soc-act' })], true);
+    const { ui } = this, s = ui.app.social; return this.card('portal', 'Kommst du mit?', `${e.name} bricht auf: ${placeText(e.region, e.difficulty, e.quest)}`, [iconBtn(ui, 'close', 'Diesmal nicht', () => s.answerEmbark(false)), btn(ui, 'Mitkommen', () => { s.answerEmbark(true); ui.closeAll(); }, { tone: 'primary', cls: 'soc-act' })], true);
   }
   /** Ich breche selbst auf: Solange die anderen überlegen, läuft die Frist sichtbar ab. */
-  private asked(e: NonNullable<Ui['app']['social']['embark']>) { return this.card('portal', 'Gleich geht es los', `Die anderen werden gefragt: ${placeText(e.region, e.difficulty)}`, [], true); }
+  private asked(e: NonNullable<Ui['app']['social']['embark']>) { return this.card('portal', 'Gleich geht es los', `Die anderen werden gefragt: ${placeText(e.region, e.difficulty, e.quest)}`, [], true); }
   private wait(w: NonNullable<Ui['app']['social']['waiting']>) {
     const { ui } = this; return this.card('duo', w.kind === 'you' ? 'Gleich geht es los' : 'Verstärkung kommt', waitText(w), [w.kind === 'you' ? iconBtn(ui, 'close', 'Nicht mehr warten', () => ui.app.social.joinRun(false)) : null], false);
   }

@@ -8,6 +8,7 @@ import { ELEM, MATTER, TINT } from '../palette';
 import { SPR } from '../types';
 import { chips, dust, embers, erupt, mark, motes, nova } from './elements';
 import { eclipse, vanish } from './named';
+import { gust } from './hits';
 import { chest, rnd, tall, TAU, type Stage } from './util';
 
 type Ev<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
@@ -18,7 +19,7 @@ function afterimage(st: Stage, x: number, z: number, dir: number, color: string)
 }
 export function onDodge(st: Stage, a: Actor) {
   const k = st.k, d = Math.hypot(a.vx, a.vz) > 0.5 ? Math.atan2(a.vx, a.vz) : a.facing, shade = a.defId === 'shade', col = shade ? '#8a4ae0' : '#6f86b8'; dust(k, a.x, a.z, 0.4, 7, 0.62, TINT.dust, d + Math.PI, 0.7); chips(k, a.x, a.z, 0.4, 3, 2.6);
-  afterimage(st, a.x, a.z, d, col); st.later(0.08, () => { const b = st.actor(a.id); if (b) afterimage(st, b.x, b.z, d, col); });
+  gust(st, a.x, a.z, a.scale, d, shade ? '#b48aff' : undefined); afterimage(st, a.x, a.z, d, col); st.later(0.08, () => { const b = st.actor(a.id); if (b) afterimage(st, b.x, b.z, d, col); });
   if (shade) st.repeat(3, 0.07, () => { const b = st.actor(a.id); if (b) k.emit({ sprite: SPR.ash, n: 4, x: b.x, y: 0.9, z: b.z, r: 0.35, up: [0.1, 0.7], life: [0.3, 0.5], size: [0.5, 0.9], color: '#2a0d4c', color2: TINT.ink }); });
   st.later(0.3, () => { const b = st.actor(a.id); if (b) dust(k, b.x + Math.sin(d) * 0.3, b.z + Math.cos(d) * 0.3, 0.35, 6, 0.55, TINT.dust, d, 0.8); });
 }
@@ -45,12 +46,12 @@ export function onDeath(st: Stage, e: Ev<'death'>) {
   if (e.boss) return; // bossDown übernimmt
   // Körper zerfällt in Aschefetzen, die Seele steigt als Flämmchen auf
   k.emit({ sprite: SPR.ash, n: 16 * p, x, y: h * 0.5, z, r: 0.45 * s, speed: [0.4, 2], up: [0.6, 2.8], drag: 1.4, life: [0.6, 1.1], size: [0.4, 0.85], spin: 1.5, color: '#3a3444', color2: TINT.ink }); k.emit({ sprite: SPR.splat, n: 1, x, y: h * 0.5, z, life: 0.3, size: 1.5 * s, grow: 1.3, color: TINT.ink });
-  k.emit({ sprite: SPR.impact, n: 1, x, y: h * 0.5, z, life: 0.26, size: 1.6 * s, grow: 1.6, color: f.soul, hdr: 2 }); st.later(0.12, () => { k.emit({ sprite: SPR.flame, n: 3 * p, x, y: h * 0.4, z, r: 0.35 * s, up: [1.4, 2.6], drag: 0.4, life: [0.8, 1.2], size: [0.45, 0.8], grow: 0.35, color: f.soul, color2: c.dark, hdr: 2 }); motes(k, x, z, 0.6 * s, 8 * p, f.soul, h * 0.3); });
+  k.emit({ sprite: SPR.impact, n: 1, x, y: h * 0.5, z, life: 0.26, size: 1.35 * s, grow: 1.5, color: f.soul, hdr: 1.7 }); st.later(0.12, () => { /* die Seele löst sich und steigt: Dieses Zeichen gibt es nur beim Tod */ k.emit({ sprite: SPR.soul, n: 1, x, y: h * 0.55, z, up: 2.1, drag: 0.9, life: 1.25, size: 0.95 * Math.sqrt(s) * (e.elite ? 1.4 : 1), grow: 0.8, rot: 0, color: f.soul, color2: c.dark, hdr: 1.35, keep: true }); motes(k, x, z, 0.6 * s, 8 * p, f.soul, h * 0.3); });
   k.decal({ sprite: SPR.splat, x, z, r: 0.95 * s, color: TINT.ink, life: 2.4, alpha: 0.75, from: 0.4 }); st.light(x, 1.2, z, f.soul, 10 * p, 7, 0.4); if (f.el === 'physical') chips(k, x, z, 0.8 * s, 7, 4); if (f.el === 'fire') embers(k, x, z, 1, 12);
   if (e.elite) { nova(st, f.el, x, z, 2.6, 0.9); motes(k, x, z, 1, 14, TINT.gold); k.decal({ sprite: SPR.rune, x, z, r: 1.7, color: f.soul, life: 0.6, hdr: 1.6, from: 0.5 }); k.ctx.shake(x, z, 0.3); k.ctx.shock(x, z, 0.35); if (st.local(e.killerId)) st.flash('#ffe0a8'); }
 }
 /** Gefallen: Tuschefleck und seelentürkiser Ruf nach Hilfe, kein Rot (Rot heißt Gefahr) */
-export function onDowned(st: Stage, a: Actor) { const k = st.k; k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 2.4, color: TINT.soul, life: 0.6, hdr: 1.5 }); k.decal({ sprite: SPR.splat, x: a.x, z: a.z, r: 1.4, color: TINT.ink, life: 3, alpha: 0.75, from: 0.3 }); k.emit({ sprite: SPR.ash, n: 14, x: a.x, y: 1, z: a.z, r: 0.5, up: [0.5, 2], life: [0.6, 1], size: [0.4, 0.8], color: '#2a2438', color2: TINT.ink }); k.emit({ sprite: SPR.flame, n: 3, x: a.x, y: 0.8, z: a.z, r: 0.25, up: [1.4, 2.4], life: [0.6, 0.9], size: [0.4, 0.6], grow: 0.4, color: TINT.soul, color2: ELEM.spirit.dark, hdr: 1.5 }); if (st.local(a.id)) { k.ctx.flash('#8a1420', 0.2, 0.35); k.ctx.shake(a.x, a.z, 0.5); } }
+export function onDowned(st: Stage, a: Actor) { const k = st.k; k.decal({ sprite: SPR.ring, x: a.x, z: a.z, r: 2.4, color: TINT.soul, life: 0.6, hdr: 1.5 }); k.decal({ sprite: SPR.splat, x: a.x, z: a.z, r: 1.4, color: TINT.ink, life: 3, alpha: 0.75, from: 0.3 }); k.emit({ sprite: SPR.ash, n: 14, x: a.x, y: 1, z: a.z, r: 0.5, up: [0.5, 2], life: [0.6, 1], size: [0.4, 0.8], color: '#2a2438', color2: TINT.ink }); k.emit({ sprite: SPR.soul, n: 1, x: a.x, y: 1.1, z: a.z, up: 1.9, drag: 1, life: 1.4, size: 1.15, grow: 0.85, rot: 0, keep: true, color: TINT.soul, color2: ELEM.spirit.dark, hdr: 1.5 }); if (st.local(a.id)) { k.ctx.flash('#8a1420', 0.2, 0.35); k.ctx.shake(a.x, a.z, 0.5); } }
 export function onRevived(st: Stage, a: Actor) { const k = st.k; k.pillar(a.x, a.z, 6, 0.9, '#ffe2a0', 0.7, 1.8); k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 2.3, color: '#ffd070', life: 0.6, hdr: 1.7, from: 0.4 }); nova(st, 'spirit', a.x, a.z, 3, 1, true); motes(k, a.x, a.z, 1.3, 20, '#ffe2a0'); k.emit({ sprite: SPR.leaf, n: 10, x: a.x, y: 0.4, z: a.z, r: 0.9, rim: true, up: [1.5, 3], life: [0.8, 1.2], size: [0.25, 0.42], color: '#fff0c8', color2: TINT.gold, hdr: 1.6, spin: 2 }); if (st.local(a.id)) st.flash('#ffe8b8', 0.08); }
 
 export function onSpawn(st: Stage, a: Actor, look: Ev<'spawn'>['look']) {
@@ -81,7 +82,7 @@ export function onReward(st: Stage, a: Actor, xp: number) { if (xp < 1) return; 
 export function onLevel(st: Stage, a: Actor) {
   const k = st.k, { x, z } = a; k.pillar(x, z, 6.5, 0.42, '#ffe9b8', 0.9, 1.9); k.decal({ sprite: SPR.rune, x, z, r: 2.7, color: '#ffcf6a', life: 0.9, hdr: 1.6, from: 0.15 }); k.decal({ sprite: SPR.ring, x, z, r: 3.3, color: '#ffe2a0', life: 0.6, hdr: 1.6, from: 0.1 });
   for (let i = 0; i < 12; i++) st.later(i * 0.035, () => { const g = i * 1.7; k.debris({ shape: 'slab', n: 1, x: x + Math.sin(g) * 0.95, y: 0.3 + i * 0.09, z: z + Math.cos(g) * 0.95, dir: g + 1.5, spread: 0.2, speed: 0.9, up: [3.2, 4.2], gravity: 4.5, life: [0.9, 1.2], size: [0.08, 0.14], color: '#ffd65a', lo: '#8a5210', hdr: 1.25 }); });
-  k.emit({ sprite: SPR.star, n: 1, x, y: 2.7, z, life: 0.16, size: 2.4, grow: 0.6, color: '#fff2c8', hdr: 2.2, keep: true }); k.emit({ sprite: SPR.streak, n: 14, x, y: 0.4, z, r: 0.9, rim: true, up: [4, 8], drag: 1.5, life: [0.4, 0.8], size: [0.3, 0.6], stretch: 1.5, color: '#ffdf9a', hdr: 2, keep: true }); dust(k, x, z, 1, 10, 0.6); st.light(x, 2, z, '#ffd888', 34, 10, 0.9);
+  /* die Sonne geht auf und bleibt über dem Helden stehen, danach rieseln goldene Blätter */ k.emit({ sprite: SPR.sun, n: 1, x, y: 0.7, z, up: 6.4, drag: 2.6, life: 1.45, size: 1.15, grow: 1.7, rot: 0, color: '#ffc64a', color2: '#e08a2a', hdr: 1.6, keep: true }); k.emit({ sprite: SPR.leaf, n: 14, x, y: 3, z, r: 1.1, rim: true, speed: [0.3, 1], up: [-0.4, 0.8], gravity: 2, drag: 1.2, delay: [0.5, 0.9], life: [0.9, 1.3], size: [0.2, 0.34], color: '#ffd65a', color2: '#8a5210', hdr: 1.2, spin: 2.5, keep: true }); k.emit({ sprite: SPR.streak, n: 14, x, y: 0.4, z, r: 0.9, rim: true, up: [4, 8], drag: 1.5, life: [0.4, 0.8], size: [0.3, 0.6], stretch: 1.5, color: '#ffdf9a', hdr: 2, keep: true }); dust(k, x, z, 1, 10, 0.6); st.light(x, 2, z, '#ffd888', 34, 10, 0.9);
 }
 export function onBoon(st: Stage, a: Actor, id: string) { const k = st.k, c = ELEM[Boons.find(id)?.element ?? 'arcane']; k.decal({ sprite: SPR.rune, x: a.x, z: a.z, r: 2.6, color: c.main, life: 0.6, hdr: 1.6, from: 0.4 }); k.pillar(a.x, a.z, 5, 0.8, c.main, 0.7, 1.8); k.emit({ sprite: SPR.star, n: 1, x: a.x, y: 2.9, z: a.z, life: 0.5, size: 1.5, grow: 0.6, spin: 0, color: c.core, hdr: 2.6 }); motes(k, a.x, a.z, 1.4, 22, c.main); st.light(a.x, 2, a.z, c.main, 28, 9, 0.8); }
 

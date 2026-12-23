@@ -1,4 +1,5 @@
 /** Maera, Priesterin: freundlich, müde, trockener Humor. Hilft Seelen zur Ruhe. Wunsch: ihren Bruder Joren finden; das gelingt im Heiligtum. */
+import { adoptedFlag, doneFlag } from '../chapters/flags';
 import { BOSS_FLAG as B, talk, type NpcDef } from '../story/types';
 export const maera: NpcDef = {
   id: 'maera', name: 'Maera', role: 'Priesterin', bye: 'Schlaf gut, Maera.',
@@ -18,7 +19,7 @@ export const maera: NpcDef = {
       below: { tone: 'neutral', text: 'Schon gut. Ein Soldat aus der Stadt hat mir gesagt, dass Joren hinunter ins Heiligtum gestiegen ist. Er wartet also nur noch eine Treppe tiefer.', options: [['Dort müssen wir sowieso hin.']] },
     }),
     talk('talk_maera_after_oracle', { needs: [B.oracle, 'talk_maera_after_guardian'] }, {
-      a: { tone: 'happy', text: 'Ich habe meinen Bruder gefunden! Seit ihr das Orakel besiegt habt, steht im Heiligtum weniger Wasser, also bin ich hingegangen. Da saß Joren auf der Treppe, mit seinem roten Schal.', options: [['Hat er dich erkannt?', 'knew'], ['Wie geht es ihm jetzt?', 'rest']] },
+      a: { tone: 'happy', text: 'Ich habe meinen Bruder gefunden! Seit ihr das Orakel besiegt habt, steht im Heiligtum weniger Wasser, also bin ich hingegangen. Da saß Joren auf der Treppe, mit seinem roten Schal.', alt: [[doneFlag('sanctum_brother'), 'Ich war bei meinem Bruder! Seit ihr das Orakel besiegt habt, steht im Heiligtum weniger Wasser, und ich konnte endlich zu ihm. Joren saß unten an der Treppe, mit seinem roten Schal.', 'happy']], options: [['Hat er dich erkannt?', 'knew'], ['Wie geht es ihm jetzt?', 'rest']] },
       knew: { tone: 'laugh', text: 'Ja. Er hat gesagt, dass ich alt geworden bin. Da wusste ich, dass er es wirklich ist.', options: [['Und wie geht es ihm jetzt?', 'rest']] },
       rest: { tone: 'sad', text: 'Er schläft. Ich habe seine Hand gehalten und das Gebet gesprochen, und er steht nicht mehr auf. Danke. Ohne euch wäre ich nie zu ihm gekommen.', options: [['Das haben wir gern getan.']] },
     }),
@@ -48,7 +49,8 @@ export const maera: NpcDef = {
     { tone: 'neutral', text: 'Bringt mir Seelenessenz. Am Altar tausche ich sie gegen Verbesserungen, die für immer bleiben.' },
     { tone: 'laugh', text: 'Ich habe die Augen nicht zu, weil ich bete. Ich bin nur kurz eingeschlafen.' },
     { tone: 'neutral', text: 'Trefft ihr unterwegs eine verlorene Seele, dann bringt sie zu ihrem Grab. Sie bedankt sich mit einem Segen.' },
-    { tone: 'sad', text: 'Mein Bruder Joren trägt einen roten Schal. Sagt mir bitte Bescheid, wenn ihr ihn seht.', until: B.oracle },
+    { tone: 'sad', text: 'Mein Bruder Joren trägt einen roten Schal. Sagt mir bitte Bescheid, wenn ihr ihn seht.', until: [B.oracle, doneFlag('sanctum_brother')] },
+    { tone: 'sad', text: 'Mein Bruder sitzt im Heiligtum unten an der Treppe. Sobald das Wasser weg ist, gehe ich zu ihm.', needs: [doneFlag('sanctum_brother')], until: [B.oracle, adoptedFlag('sanctum')] },
     { tone: 'happy', text: 'Mein Bruder hat jetzt seine Ruhe. Seitdem schlafe ich auch besser.', needs: ['talk_maera_after_oracle'] },
     { tone: 'neutral', text: 'Besiegt ruhig jeden Verlorenen, den ihr seht. Ihr tut ihnen damit einen Gefallen.' },
   ],

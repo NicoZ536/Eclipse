@@ -64,6 +64,7 @@ export interface ChapterSave {
   /** Niederlagen in Folge am laufenden Schritt */ fails: number;
   /** erfüllte Aufträge dieses Kapitels; bestimmt, was als Nächstes zur Wahl steht */ n: number;
   /** zuletzt gespielte Aufträge samt Kartenausschnitt, der jüngste am Ende */ log: { id: string; site: string }[];
+  /** Der Wunsch des Bewohners ist erfüllt */ wish?: true;
 }
 
 export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';
@@ -130,7 +131,7 @@ export interface RunSummary {
   /** zerlegte Funde und ihr Ertrag */ salvagedItems?: ItemInstance[]; salvageGain?: Partial<Record<ResourceId, number>>;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
   /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
-  /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean }[];
+  /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean; /** Farbsatz seiner Figur (data/tints.ts); fehlt = 0 */ tint?: number }[];
 }
 
 /** Taten eines Beteiligten in der Abrechnung */ export type RunDeed = NonNullable<RunSummary['party']>[number];

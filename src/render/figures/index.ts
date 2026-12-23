@@ -73,12 +73,13 @@ const HERO_CACHE = 16;
 function trimHeroes() { let n = 0; for (const k of cache.keys()) if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) n++; for (const k of cache.keys()) { if (n <= HERO_CACHE) return; if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) { cache.delete(k); n--; } } }
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}|${gearKey(l)}` : '');
+/** Schützlinge tragen die Gestalt eines Bewohners */ const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && n in MODELS ? n : a.defId; };
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
-export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${a.defId}|${detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
+export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
 /** Gibt ein Heldenmodell wieder frei, das niemand mehr trägt. Es entsteht bei Bedarf neu. */
 export function forgetModel(m: FigureModel) { for (const [k, x] of cache) if (x === m) { cache.delete(k); for (const g of new Set([m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)])) g?.dispose(); return; } }
 export function createFigure(a: Actor, q: QualitySettings): Figure {
-  const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
+  const look = a.look ?? a.setup?.look ?? null, id = figureId(a); const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }
 /** Vorschaufigur für Menüs. */
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
@@ -88,10 +89,10 @@ const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySetting
 /** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */
 export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) stepsOf(id, q).next(); }
 /** Baut Modelle samt Schattennetz vorab in kleinen Schritten; liefert jedes fertige Modell, dazwischen null. Klassen und Begleiter mit ihrem `look` angeben. */
-export function* prewarmFigures(ids: Iterable<string | { id: string; look: FigureLook }>, q: QualitySettings): Generator<FigureModel | null, void, void> {
+export function* prewarmFigures(ids: Iterable<string | { id: string; look: FigureLook }>, q: QualitySettings, /** Zeilen des Schattennetzes */ rows = 18): Generator<FigureModel | null, void, void> {
   for (const e of ids) {
     const steps = stepsOf(e, q); let r = steps.next(); while (!r.done) { yield null; r = steps.next(); }
-    const m = r.value; if (q.shadows && !m.ghost) for (const s = shadowSteps(m.solid ?? m.geometry, m.height, m.solid ? 18 : 34); !s.next().done; ) yield null; // gröber als der Rückfall in figure.ts: die Hände, Hörner und Waffen sind dicker geworden
+    const m = r.value; if (q.shadows && !m.ghost) for (const s = shadowSteps(m.solid ?? m.geometry, m.height, m.solid ? rows : 34); !s.next().done; ) yield null; // gröber als der Rückfall in figure.ts: die Hände, Hörner und Waffen sind dicker geworden
     yield m;
   }
 }

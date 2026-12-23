@@ -6,9 +6,9 @@ export interface MidbossLines { intro: BossLine; turn: BossLine; death: BossLine
 export const MIDBOSS_LINES: Record<MidbossId, MidbossLines> = {
   // Geduldig und höflich; für ihn ist alles Beute
   raven_hunter: {
-    intro: { tone: 'threat', text: 'Guten Abend. Ich bin der Rabenjäger. Die Holzfäller sind mein Köder, und ihr seid mir schön in die Falle gegangen.' },
-    turn: { tone: 'angry', text: 'Ihr wehrt euch gut. Dann jage ich euch eben aus dem Schwarm heraus!' },
-    death: { tone: 'sad', text: 'Kein Köder mehr, keine Jagd. Bindet die Holzfäller los und lasst meine Raben fliegen.' },
+    intro: { tone: 'threat', text: 'Guten Abend. Ich bin der Rabenjäger. Ihr habt mir meine Köder weggenommen, die Holzfäller. Dann jage ich jetzt eben euch.' },
+    turn: { tone: 'angry', text: 'Ihr wehrt euch gut. Mal sehen, ob ihr mich zwischen meinen Raben auch noch trefft!' },
+    death: { tone: 'sad', text: 'Keine Köder mehr, keine Jagd. Dann ist es wohl gut. Lasst nur meine Raben fliegen.' },
     calls: { snare: { tone: 'happy', text: 'Vorsicht, wo ihr hintretet!' } },
   },
   // Knapp und pflichtbewusst; niemand hat ihren Befehl je aufgehoben

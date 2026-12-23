@@ -14,7 +14,7 @@ export interface Traveler { account: RoomAccount; hero: Hero; companion: Compani
 export type Door = 'open' | 'quiet' | 'full' | 'closed';
 /** Eine laufende Mission */
 export interface Expedition {
-  readonly id: string; readonly region: RegionId; readonly difficulty: DifficultyId; readonly door: Door;
+  readonly id: string; readonly region: RegionId; readonly difficulty: DifficultyId; /** Kennung des Auftrags */ readonly quest?: string; readonly door: Door;
   /** Kontokennungen, die in der Welt stehen oder deren Platz noch gilt */ readonly members: readonly string[];
   /** Reiht jemanden ein; er betritt die Welt bei der nächsten Ruhe. false = geht nicht mehr */ join(who: Traveler, /** neben wem er erscheint */ beside: string): boolean; /** Wunsch zurückgenommen */ unjoin(accountId: string): void;
   /** Leitung weg oder wieder da */ lost(accountId: string): void; resume(accountId: string, line: Line): void; leave(accountId: string): void;

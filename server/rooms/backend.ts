@@ -38,3 +38,5 @@ export interface RoomBackend {
   /** Verbucht einen Spieler in einer Transaktion. Ein zweiter Aufruf liefert dieselbe Quittung. null: Geht gerade nicht, der Eintrag bleibt offen. */
   bookRun(runId: string, accountId: string, result: RunResult): Promise<RunReceipt | null>;
 }
+/** Aufträge, die für diesen Charakter dort anstehen; höhere Grade sind freie Expeditionen */
+export const tasks = (hero: Hero | null | undefined, region: RegionId, difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? hero?.base.quests?.[region] ?? [] : []);

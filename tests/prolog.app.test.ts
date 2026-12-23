@@ -37,6 +37,11 @@ const scene = (a: any) => a.session?.map.scene ?? a.session?.map.regionId;
 const win = async (a: any) => { a.session.world.endRun(true); for (let i = 0; i < 80; i++) a.frame(1 / 60); await calm(); };
 
 describe('Der Anfang: Ablauf', () => {
+  it('hinter dem Titel entstehen die Requisiten des Gebiets, in das es zuerst geht', () => {
+    const jobs: any[] = [], look = (a: any) => { a.render.perf = { tier: 'high' }; a.props = { focus() {}, has: () => false, off: false, busy: false, build: (j: any) => jobs.push(j.spec) }; a.scoutIn = 0.01; a.frame(1 / 60); };
+    look(make()); look(fresh()); expect(jobs.map((s) => [s.regionId, s.scene])).toEqual([['woods', 'prolog'], ['woods', 'prolog']]); // auch ohne Wanderer: Er beginnt mit der Mission
+    const a = fresh(); completeProlog(a.profile, a.character); look(a); expect([jobs[2].regionId, jobs[2].scene]).toEqual(['hub', undefined]);
+  });
   it('neuer Wanderer: Mission, dann mit Lohn ans Feuer, wo Reesa ihn anspricht', async () => {
     for (const cls of CLASS_IDS) {
       const a = fresh(cls); a.setOut(); await calm(); expect(scene(a)).toBe('prolog'); expect(a.prolog.active).toBe(true); expect(a.session.state.actors.find((x: any) => x.kind === 'companion').defId).toBe(cls === 'guardian' ? 'c_arcanist' : 'c_guardian');

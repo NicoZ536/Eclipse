@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
  * unbemerkt die Ansichten des anderen (so sind schon zwei Fehler entstanden). Neue Klassen tragen deshalb das Kürzel ihres Pakets
  * oder stehen hinter einem Rahmen wie `.building …`.
  */
-/** Paket je Datei; eine unbekannte Datei zählt als eigenes. */ const OWNER: Record<string, string> = { 'base.css': 'Grundlage', /* Fokus für Finger, gilt über allen Paketen */ 'shell.css': 'Grundlage', 'buildings.css': 'Gebäude', 'hud.css': 'Anzeige', 'map.css': 'Anzeige', 'touch.css': 'Eingabe', 'panels.css': 'Held', 'bag.css': 'Held', 'settings.css': 'Einstellungen', 'screens.css': 'Bildschirme', 'lobby.css': 'Bildschirme', 'talk.css': 'Bildschirme', 'update.css': 'Bildschirme', 'title.css': 'Bildschirme' };
+/** Paket je Datei; eine unbekannte Datei zählt als eigenes. */ const OWNER: Record<string, string> = { 'base.css': 'Grundlage', /* Fokus für Finger, gilt über allen Paketen */ 'shell.css': 'Grundlage', 'buildings.css': 'Gebäude', 'chapters.css': 'Kapitel', 'hud.css': 'Anzeige', 'map.css': 'Anzeige', 'touch.css': 'Eingabe', 'panels.css': 'Held', 'bag.css': 'Held', 'hero.css': 'Held', 'settings.css': 'Einstellungen', 'screens.css': 'Bildschirme', 'lobby.css': 'Bildschirme', 'talk.css': 'Bildschirme', 'update.css': 'Bildschirme', 'title.css': 'Bildschirme' };
 /** Gewollte Anpassungen gemeinsamer Bausteine aus base.css: Klasse → Dateien, die sie zusätzlich fassen dürfen */
 const ALLOWED: Record<string, string[]> = { 'item-head': ['panels.css'], tip: ['panels.css'], segmented: ['settings.css'], slider: ['settings.css'], toast: ['hud.css'], toasts: ['hud.css'] };
 /** Zustände der Wurzel (Gerät, Lage, Schalter) grenzen nichts ein: `.phone .x` gilt überall. */

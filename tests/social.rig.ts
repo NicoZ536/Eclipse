@@ -56,7 +56,7 @@ export function world(o: Partial<RoomsOptions> = {}, use: { helper?: Helper; clo
     all<T extends Msg['t']>(t: T) { return this.msgs.filter((m) => m.t === t) as Extract<Msg, { t: T }>[]; } last<T extends Msg['t']>(t: T) { return this.all(t).at(-1); } clear() { this.msgs = []; return this; }
     get party() { return this.last('party')?.party ?? null; } get state() { return this.last('social')!.state; } get sorry() { return (this.last('sorry') as { code: string } | undefined)?.code; } get lines() { return (this.all('chat') as unknown as { line: { text: string; from: { name: string }; ch: string; quick?: string } }[]).map((m) => m.line); }
     async hub() { return this.say({ t: 'presence', where: 'hub', characterId: this.characterId, companion: 'c_healer' }); } async menu() { return this.say({ t: 'presence', where: 'menu', characterId: this.characterId, companion: 'c_healer' }); }
-    async solo(region: RegionId = 'woods', difficulty: DifficultyId = 'wanderer') { return this.say({ t: 'presence', where: 'run', characterId: this.characterId, companion: 'c_healer', region, difficulty }); }
+    async solo(region: RegionId = 'woods', difficulty: DifficultyId = 'wanderer', quest?: string) { return this.say({ t: 'presence', where: 'run', characterId: this.characterId, companion: 'c_healer', region, difficulty, quest }); }
     async drop() { this.wire!.close(); await settle(); }
     /** lädt den Freund ein, und der nimmt an */
     async bring(o: P) { await this.say({ t: 'invite', id: o.id }); const i = o.last('invited')!.invite; await o.say({ t: 'invite.answer', id: i.id, yes: true }); }

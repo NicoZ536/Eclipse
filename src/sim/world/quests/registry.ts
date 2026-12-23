@@ -1,6 +1,6 @@
 /** Auftragsarten: Jede bringt eigenes Ziel und eigenes Ende mit. Umsetzungen in data/quests. */
 import type { Actor, QuestKind } from '../../../contracts/sim';
-import type { QuestMark } from '../../../data/chapters';
+import type { QuestMark, QuestText } from '../../../data/chapters';
 import type { World } from '../../World';
 import type { GenRoom } from '../gen/plan';
 import type { Stage } from '../gen/stage';
@@ -10,11 +10,13 @@ import { Registry } from '../../registry';
 export interface QuestAim { text: string; at?: { x: number; z: number } | null; rooms?: number[] }
 export interface QuestDef {
   /** beim Bau der Karte: Rolle der Zielräume festlegen, z. B. absperrbar */ plan?(marks: GenRoom[]): void;
-  /** beim Bau der Karte: Objekt und Requisiten eines Zielraums; `n` = Nummer des Ziels. Fehlt es, steht dort das Objekt aus dem Kapitel */ place?(s: Stage, mark: QuestMark | undefined, n: number): void;
+  /** beim Bau der Karte: Objekt und Requisiten eines Zielraums; `n` = Nummer des Ziels. Fehlt es, steht dort das Objekt aus dem Kapitel */ place?(s: Stage, mark: QuestMark | undefined, n: number, text?: QuestText): void;
   setup(w: World): void; update(w: World, dt: number): void; aim(w: World): QuestAim;
   /** Letzter Akt: zählt wie ein Bosskampf, bis zum Ende kommt niemand mehr dazu (world/quiet.ts) */ finale?(w: World): boolean;
   /** Umzug auf den Server (world/handover.ts): eigener Merker als kleine Zahl … */ note?(w: World): number;
-  /** … und was aus ihm und den erledigten Zielen folgt. Der Merker kommt vom Browser. */ resume?(w: World, hero: Actor, note: number): void;
+  /** … die Orte beweglicher Ziele; angenommen wird nur, was frei liegt und in besuchtem Gelände … */ moved?(w: World): { n: number; x: number; z: number }[];
+  /** … und was aus ihm und den erledigten Zielen folgt. Der Merker kommt vom Browser. */ resume?(w: World, hero: Actor, note: number, moved: { n: number; x: number; z: number }[]): void;
+  /** Der Auftrag ist schon erfüllt, es gibt aber noch mehr zu holen: Das Ziel bleibt bei `aim`, statt zum Portal zu weisen */ more?(w: World): boolean;
 }
 export const QuestKinds = new Registry<QuestDef>('Auftragsart');
 export const addQuest = (kind: QuestKind, d: QuestDef) => QuestKinds.add(kind, d);

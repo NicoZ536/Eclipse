@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishSteps, waitFor, type Steps } from '../figures/core/tables';
 
 /**
  * Übersetzte Programme behalten. Three.js wirft ein Programm weg, sobald sein letzter Stoff freigegeben ist: Starb der letzte Geist oder erlosch die letzte
@@ -9,7 +10,7 @@ export class ProgramKeeper {
   private held = new WeakSet<object>(); private known = -1;
   constructor(private gl: THREE.WebGLRenderer) {}
   /** Nach jedem Bild aufrufen; arbeitet nur, wenn Programme hinzukamen oder wegfielen */
-  keep(scene: THREE.Object3D) { const n = this.gl.info.programs?.length ?? 0; if (n !== this.known) { this.known = n; this.scan(scene); } }
+  keep(scene: THREE.Object3D) { const n = this.gl.info?.programs?.length ?? 0; if (n !== this.known) { this.known = n; this.scan(scene); } }
   scan(scene: THREE.Object3D) {
     const props = (this.gl as unknown as { properties: { get(m: object): { programs?: Map<string, object> } } }).properties;
     scene.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) for (const x of Array.isArray(m) ? m : [m]) { let first = false; props.get(x).programs?.forEach((p) => { if (!this.held.has(p)) { this.held.add(p); first = true; } }); if (first) x.dispose = () => {}; } });
@@ -20,11 +21,48 @@ export class ProgramKeeper {
 const fresh: THREE.Object3D['onBeforeShadow'] = (_r, _o, _c, _s, _g, depth) => { depth.needsUpdate = true; };
 /** Ein- und zweiseitiger Werfer als Vertreter für Türen, Truhen und Boden, die beim Laden noch fehlen können */
 const CASTERS = [THREE.FrontSide, THREE.DoubleSide].map((side) => { const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, fog: false, toneMapped: false })); m.castShadow = true; m.frustumCulled = false; return m; });
+/** So lange (ms) wird höchstens auf den Übersetzer der Grafikkarte gewartet */ const LINK_MS = 4000;
+/** Wartet, bis die Grafikkarte alles bisher Aufgetragene erledigt hat. Fragte man sie vorher etwas, stünde der Hauptfaden bis dahin still. */
+function* settled(gl: THREE.WebGLRenderer): Steps {
+  const c = gl.getContext() as WebGL2RenderingContext, mark = c.fenceSync?.(c.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!mark) return; c.flush();
+  try { yield* waitFor(() => c.getSyncParameter(mark, c.SYNC_STATUS) === c.SIGNALED || c.isContextLost(), LINK_MS); } finally { c.deleteSync(mark); }
+}
+/** Bindet die übersetzten Programme einzeln: Das erste Zeichnen wartete sonst im Stillstand auf alle zugleich. Übersetzt die Grafikkarte nebenher, wird erst auf sie gewartet. */
+export function* linked(gl: THREE.WebGLRenderer): Steps {
+  const unbound = ([...(gl.info.programs ?? [])] as unknown as { isReady?(): boolean; getUniforms?(): unknown }[]).filter((p) => !bound.has(p)); if (!unbound.length) return; // im nächsten Gebiet meist: nichts Neues, also auch nichts abzuwarten
+  if (unbound.length > FEW) yield* settled(gl); yield* waitFor(() => unbound.every((p) => p.isReady?.() ?? true), LINK_MS); for (const p of unbound) { p.getUniforms?.(); bound.add(p); yield; }
+}
+/** Schon gebundene Programme */ const bound = new WeakSet<object>(); /** So wenige binden schneller, als die Grafikkarte ihre übrige Arbeit beendet */ const FEW = 4;
+/** Alles auf einmal, siehe `warmSteps` */
+export function warmDraw(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null) { finishSteps(warmSteps(gl, scene, cam, target, { first: Infinity })); }
+/** Ebene für alles, was gerade nicht an der Reihe ist */ const ASIDE = 31;
+/** So lange soll eine Portion dauern (ms): darüber schrumpft die nächste, weit darunter wächst sie */ const PORTION = 40;
+/** Woran ein neues Programm hängt, Schatten eingeschlossen: Je Kennung genügt ein Vertreter, um es anzulegen. */
+function kindOf(o: THREE.Object3D): string {
+  const m = o as THREE.SkinnedMesh & THREE.InstancedMesh & THREE.BatchedMesh, side = (x: THREE.Material | undefined) => (x ? `${x.type}/${x.customProgramCacheKey()}/${x.side}/${x.alphaTest}/${x.transparent}/${x.vertexColors}/${!!(x as THREE.MeshBasicMaterial).map}` : '-');
+  return [o.type, m.isSkinnedMesh, m.isInstancedMesh && !!m.instanceColor, m.isBatchedMesh, m.castShadow, m.receiveShadow, ...[m.material].flat().map(side), side(m.customDepthMaterial), m.geometry && Object.keys(m.geometry.attributes).sort().join()].join('|');
+}
+const weight = (o: THREE.Object3D) => { let n = 0; const g = (o as THREE.Mesh).geometry; if (g) for (const k in g.attributes) n += g.attributes[k]!.array?.byteLength ?? 0; return n; };
+/** Von jeder Kennung das leichteste Netz */
+function samplesOf(all: THREE.Object3D[]): THREE.Object3D[] { const best = new Map<string, [o: THREE.Object3D, w: number]>(); for (const o of all) { const k = kindOf(o), w = weight(o), b = best.get(k); if (!b || w < b[1]) best.set(k, [o, w]); } return [...best.values()].map((b) => b[0]); }
+/** Wie vorgewärmt wird: `samples` nur je ein Vertreter; `done` merkt sich, was schon an der Reihe war; `first` Größe der ersten Portion */
+export interface WarmPlan { samples?: boolean; done?: WeakSet<THREE.Object3D>; first?: number }
 /**
  * Zeichnet alles einmal in einen einzigen Bildpunkt, auch Unsichtbares, Leeres und außerhalb des Bildes Liegendes. Übersetzen allein genügt nicht: Den fertigen
  * Zeichenzustand legen Treiber (Metal, D3D) erst beim ersten Zeichnen an, und auch Puffer und Texturen gehen erst dann hinüber. So geschieht das beim Laden statt im Kampf.
+ * In Portionen: Das erste Zeichnen eines Programms wartet auf seine Übersetzung, alle zusammen hielten die Seite spürbar an. Darum kommen je Programm zuerst leichte Vertreter;
+ * bis die großen Puffer unterwegs sind, wird die Grafikkarte nichts mehr gefragt. Lichter bleiben immer dabei, denn ihre Zahl bestimmt die Fassung der Programme.
  */
-export function warmDraw(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null) {
+export function* warmSteps(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null, { samples = false, done = new WeakSet(), first = 1 }: WarmPlan = {}): Steps {
+  const list = () => { const out: THREE.Object3D[] = []; scene.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) out.push(o); }); return out; };
+  const todo = list().filter((o) => !done.has(o)), lead = samplesOf(todo), led = new Set(lead), all = samples ? lead : [...lead, ...todo.filter((o) => !led.has(o))];
+  for (let at = 0, n = first; at < all.length || !at; ) {
+    const from = performance.now(), known = gl.info?.programs?.length, some = all.slice(at, at + n), turn = new Set(some), rest = list().filter((o) => !turn.has(o)), masks = rest.map((o) => o.layers.mask); for (const o of rest) o.layers.set(ASIDE);
+    try { portion(gl, scene, cam, target); } finally { rest.forEach((o, i) => { o.layers.mask = masks[i]!; }); } for (const o of some) done.add(o); for (const p of gl.info?.programs ?? []) bound.add(p); // Gezeichnetes ist gebunden, alles Übrige war es vorher
+    at += Math.max(1, some.length); const ms = performance.now() - from; n = ms > PORTION ? Math.max(1, n >> 1) : ms < PORTION / 2 ? n * 2 : n; yield; if (at < all.length && gl.info?.programs?.length !== known) yield* settled(gl); // nach der letzten fragt niemand mehr
+  }
+}
+function portion(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null) {
   const undo: (() => void)[] = []; for (const m of CASTERS) scene.add(m);
   scene.traverse((o) => {
     if ((o as THREE.Light).isLight) return; if (!o.visible) { o.visible = true; undo.push(() => { o.visible = false; }); }

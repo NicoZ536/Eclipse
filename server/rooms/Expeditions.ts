@@ -10,6 +10,7 @@ import { adoptTerrain } from '../../src/sim/world/rescue';
 import { Fault } from '../fault';
 import { expeditionRoutes } from '../api/expedition';
 import type { Expedition, ExpeditionEnv, Expeditions, Missions, Traveler } from '../social/ports';
+import { tasks } from './backend';
 import { Mission } from './Expedition';
 import { RoomWorld } from './RoomWorld';
 
@@ -33,7 +34,7 @@ export class MissionList implements Expeditions {
   private keep(m: Mission, more: Parameters<Mission['enter']>[0] = []) { if (this.every) m.world.every = this.every; this.list.add(m); try { m.begin(); if (more.length) m.enter(more); } catch (e) { m.crash('Aufstellen', e); } return m; }
   private mission(id: string, spec: MapSpec, world: RoomWorld) { return new Mission({ id, region: spec.regionId, difficulty: spec.difficulty, seed: spec.seed, world, elsewhere: (who) => this.busy.has(who) || [...this.list].some((o) => o.id !== id && !!o.seatOf(who)) }, this.env, (m) => this.list.delete(m)); }
 
-  /** Aufträge, die für ihn anstehen; höhere Grade sind freie Expeditionen */ private quests = ({ hero }: Pick<Traveler, 'hero'>, region: RegionId, difficulty: DifficultyId) => (difficulty === 'wanderer' ? hero.base.quests?.[region] ?? [] : []);
+  /** Aufträge, die für ihn anstehen; höhere Grade sind freie Expeditionen */ private quests = ({ hero }: Pick<Traveler, 'hero'>, region: RegionId, difficulty: DifficultyId) => tasks(hero, region, difficulty);
   open(leader: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId, quest?: string): Promise<Expedition | string> {
     const who = [leader, ...others], { base } = leader.hero; if (!base.regions.includes(region) || !base.difficulties.includes(difficulty)) return Promise.resolve('Dieses Gebiet ist für dich noch versiegelt.');
     const full = who.find((t) => t.hero.gear.all.length - t.hero.gear.worn.length >= BAG_FULL); if (full) return Promise.resolve(`${full.hero.setup.name} muss erst Platz im Gepäck schaffen.`);

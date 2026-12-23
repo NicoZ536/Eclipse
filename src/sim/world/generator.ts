@@ -5,7 +5,8 @@
 import type { RegionId } from '../../contracts/ids';
 import type { LevelMap, MapSpec } from '../../contracts/sim';
 import { Rng, hash2 } from '../../core/rng';
-import { MapCanvas, sdCircle } from './gen/canvas';
+import { wrapAngle } from '../../core/math';
+import { BACK, MapCanvas, sdCircle } from './gen/canvas';
 import { generateHub } from './gen/hub';
 import { LAYOUTS } from './gen/layouts';
 import { generateProlog, generateRoad } from './gen/prolog';
@@ -15,7 +16,8 @@ import { REGION_GENS } from './gen/regions';
 import type { RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
 import { finalize } from './gen/validate';
-import { placeMark, planQuest, questSite } from './quests/map';
+import { questText } from '../../data/chapters';
+import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 export function generateLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);
@@ -27,7 +29,14 @@ export function generateLevel(spec: MapSpec): LevelMap {
 }
 /** Fester, freier Platz für das Ziel eines Auftrags; hinten im Bild zuerst */
 function markSpot(x: RoomCtx): Stage {
+  // Seitlich stehende Ziele wenden sich halb der Kamera zu: Bücher, Altäre und Siegel sind sonst nur von der Kante zu sehen
+  const s = placeOf(x), off = wrapAngle(s.rot - BACK - Math.PI); if (Math.abs(off) < 1 || Math.abs(off) > 2.2) return s;
+  return new Stage(x.c, x.rng, s.x, s.z, BACK + Math.PI + Math.sign(off), x.room.id);
+}
+function placeOf(x: RoomCtx): Stage {
   const { room: r, c } = x, dry = (s: Stage) => c.clear(s.x, s.z, 1.7, { lane: true }) && c.clear(s.x, s.z, 1); let a: number | undefined, first: Stage | null = null;
+  // Zuerst eine Stelle, um die herum auch die kleine Szene des Auftrags Platz hat; die anderen Richtungen bleiben den Bausteinen des Raums
+  const roomy = x.take((ang) => [r.r - 4.6, r.r - 5.8, r.core + 3.2].some((d) => { const s = x.at(ang, d), n = [-2.4, 2.4].filter((k) => { const p = s.w(k, -0.9); return c.clear(p.x, p.z, 0.9); }).length; if (n < 2 || !dry(s)) return false; first = s; return true; })); if (roomy !== undefined) return first!;
   while ((a = x.spot()) !== undefined) for (const d of [r.r - 4.6, r.r - 5.8, r.core + 3.2]) { const s = x.at(a, d); if (dry(s)) return s; first ??= s; }
   for (let i = 0; i < 32; i++) { const s = x.at(i * 2.4, Math.max(r.core + 2.6, r.r * (0.7 - i * 0.015))); if (c.clear(s.x, s.z, 1.5, { lane: true })) return s; }
   return first ?? x.at(0, r.core + 3);
@@ -45,9 +54,9 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
   for (const [id, s] of sides) if (s.vault) carveVault(c, plan.rooms[id]!, s.vault.ang, g.ground);
 
   // Raumbausteine ziehen, ohne Wiederholung innerhalb eines Laufs
-  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, fight = deck(g.fights), key = deck(g.keys), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!)]));
+  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, themed = marks.map((_, n) => { const name = questText(spec.quest!.id)?.rooms?.[n]; return name ? [...g.fights, ...g.keys, ...g.extra ?? []].find((m) => m.name === name) : undefined; }), free = (l: RoomModule[]) => l.filter((m) => !themed.includes(m)), fight = deck(free(g.fights)), key = deck(free(g.keys)), side = new Map(Object.entries(g.sides).map(([k, l]) => [k, deck(l!)]));
   const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight() : r.slot === 'key' ? key() : r.slot === 'side' ? side.get(r.type)!() : g[r.slot];
-  const mods = new Map(plan.rooms.map((r) => { const m = pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
+  const mods = new Map(plan.rooms.map((r) => { const m = themed[marks.indexOf(r)] ?? pick(r); r.name = m.name; r.core = m.core ?? 0; r.tags.push(...(m.tags ?? [])); return [r.id, m]; }));
 
   // Laufwege freihalten: Verbindungen bis zur Raummitte, Ring um Wahrzeichen, freie Kampffläche
   for (const l of plan.links) c.keepPath(l.pts, l.kind === 'secret' ? 1.2 : 1.6);
@@ -64,7 +73,7 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number)
     const s = new Stage(c, c.rng, p.x, p.z, Math.atan2(b.x - a.x, b.z - a.z)); for (const side of [-1, 1]) g.wayside(s, l, n, side, l.width / 2);
   }
   sprinkle(c, plan, ctx, region);
-  g.finish(c, plan);
+  g.finish(c, plan); if (site) openView(c);
   finalize(c, plan, g.gate, g.base); c.tone(...g.glow);
 
   const s = plan.start, b = plan.boss, first = plan.rooms[s.links[0]!]!;

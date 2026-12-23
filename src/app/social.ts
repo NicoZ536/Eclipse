@@ -67,7 +67,7 @@ export class Social implements SocialApi {
       case 'invited': this.reckon(m.invite.until, SOCIAL.inviteTtl); if (this.invites.some((i) => i.id === m.invite.id)) this.invites = this.invites.map((i) => (i.id === m.invite.id ? m.invite : i)); else { this.invites = [...this.invites, m.invite]; this.emit('invite', m.invite); } break;
       case 'invite.gone': this.invites = without(this.invites, m.id); break;
       case 'invite.link': this.link?.done(m.url); return;
-      case 'embark': this.reckon(m.until, SOCIAL.embarkTtl); this.embark = { by: m.by, name: m.name, region: m.region, difficulty: m.difficulty, until: m.until }; break;
+      case 'embark': this.reckon(m.until, SOCIAL.embarkTtl); this.embark = { by: m.by, name: m.name, region: m.region, difficulty: m.difficulty, ...(m.quest ? { quest: m.quest } : {}), until: m.until }; break;
       case 'embark.gone': this.embark = null; break;
       case 'handover': this.callers = m.who; break;
       case 'handover.cancel': this.callers = []; break;

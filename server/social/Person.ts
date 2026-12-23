@@ -14,7 +14,7 @@ export class Person {
   readonly id: string; /** innere Kontonummer, wie die Datenbank sie führt */ readonly num: number; readonly publicId: string; readonly name: string;
   /** null = getrennt */ line: Line | null = null; /** Die Leitung steht, es kommt nur nichts mehr */ quiet = false;
   hero: Hero | null = null; companion: CompanionId = 'c_guardian'; private shown: PlayerCard['hero'] = null;
-  where: 'menu' | 'hub' | 'run' = 'menu'; /** Mission, die er allein im Browser spielt */ solo: { region: RegionId; difficulty: DifficultyId; since: number } | null = null;
+  where: 'menu' | 'hub' | 'run' = 'menu'; /** Mission, die er allein im Browser spielt */ solo: { region: RegionId; difficulty: DifficultyId; quest?: string; since: number } | null = null;
   /** Mission auf dem Server, in der er steht */ mission: Expedition | null = null; /** seit wann, oder seit er dorthin zurückkam (ms) */ missionAt = 0; /** Leitung, die die Mission zuletzt von ihm bekam */ missionLine: Line | null = null; /** Meldung während der Mission: gilt, sobald sie endet */ later: Presence | null = null;
   /** letzter Platz in einer Mission; behält er in einer neuen Gruppe, solange die Mission läuft */ kept: { slot: number; tint: Tint; classId: ClassId | undefined } | null = null;
   party: Party | null = null; spot: Spot | null = null;

@@ -24,7 +24,7 @@ export interface PartyMember extends PlayerCard { /** 0–3: Reihenfolge und Far
 export interface PartyState {
   id: string; /** Kennung des eigenen Platzes */ you: string; /** hat die Gruppe begonnen und darf entfernen; geht er, rückt der Dienstälteste nach */ lead: string; members: PartyMember[];
   /** Laufende Mission der Gruppe. `solo`: Ein Mitglied spielt noch allein im Browser, der Beitritt zieht die Mission auf den Server um. */
-  run: { region: RegionId; difficulty: DifficultyId; owner: string; solo: boolean; /** quiet: wartet auf eine Kampfpause · closed: Der Boss ist gefallen, niemand kommt mehr dazu */ door: 'open' | 'quiet' | 'full' | 'closed' } | null;
+  run: { region: RegionId; difficulty: DifficultyId; /** Kennung des Auftrags; fehlt in freien Expeditionen */ quest?: string; owner: string; solo: boolean; /** quiet: wartet auf eine Kampfpause · closed: Der Boss ist gefallen, niemand kommt mehr dazu */ door: 'open' | 'quiet' | 'full' | 'closed' } | null;
   /** Einladungen, die noch offen sind */ invited: { id: string; name: string; until: number }[];
 }
 /** Einladung an dich. `region`: Es geht gleich in eine laufende Mission. */
@@ -45,7 +45,7 @@ export type ReportReason = 'insult' | 'spam' | 'name' | 'other';
 // ---------------------------------------------------------------- Nachrichten auf der einen Leitung (`api/raum`)
 export type SocialErrorCode = 'not_found' | 'self' | 'already' | 'limit' | 'blocked' | 'offline' | 'busy' | 'party_full' | 'expired' | 'not_allowed' | 'muted' | 'too_fast' | 'closed' | 'server_full';
 export type SocialClientMsg =
-  /** Wo du bist. `hub` betritt eine Zuflucht-Instanz, alles andere verlässt sie. `run`: Mission allein im Browser. */ | { t: 'presence'; where: 'menu' | 'hub' | 'run'; characterId: string; companion: CompanionId; region?: RegionId; difficulty?: DifficultyId }
+  /** Wo du bist. `hub` betritt eine Zuflucht-Instanz, alles andere verlässt sie. `run`: Mission allein im Browser. */ | { t: 'presence'; where: 'menu' | 'hub' | 'run'; characterId: string; companion: CompanionId; region?: RegionId; difficulty?: DifficultyId; /** Auftrag der Mission, die er allein spielt */ quest?: string }
   | { t: 'move'; x: number; z: number; f: number }
   | { t: 'friend'; do: 'ask'; id?: string; /** Kontoname, falls die Kennung unbekannt ist */ name?: string } | { t: 'friend'; do: 'accept' | 'decline' | 'cancel' | 'remove' | 'block' | 'unblock'; id: string }
   | { t: 'invite'; id: string } | { t: 'invite.answer'; id: string; yes: boolean } | { t: 'invite.link' } | { t: 'invite.use'; code: string }
@@ -56,7 +56,7 @@ export type SocialClientMsg =
   | { t: 'report'; id: string; reason: ReportReason };
 export type SocialServerMsg =
   | { t: 'social'; state: SocialState } | { t: 'party'; party: PartyState | null } | { t: 'invited'; invite: Invite } | { t: 'invite.gone'; id: string } | { t: 'invite.link'; url: string; until: number }
-  /** Jemand aus der Gruppe bricht auf */ | { t: 'embark'; by: string; name: string; region: RegionId; difficulty: DifficultyId; until: number } | { t: 'embark.gone'; /** An den, der aufbrechen wollte: Niemand kommt mit, er spielt allein im Browser */ alone?: boolean }
+  /** Jemand aus der Gruppe bricht auf */ | { t: 'embark'; by: string; name: string; region: RegionId; difficulty: DifficultyId; /** Auftrag, der tatsächlich gespielt wird */ quest?: string; until: number } | { t: 'embark.gone'; /** An den, der aufbrechen wollte: Niemand kommt mit, er spielt allein im Browser */ alone?: boolean }
   /** An den, der allein spielt: Jemand will dazu. Sobald Ruhe ist, die Welt anhalten und mit `POST expedition` übergeben. */ | { t: 'handover'; ticket: string; who: string[] } | { t: 'handover.cancel'; ticket: string }
   /** Betreten einer Instanz: alle, die schon da sind, mit ihrer Nummer `n` */ | { t: 'hub'; instance: number; you: number; visitors: (Visitor & { n: number })[]; /** eigener Farbsatz in dieser Instanz. Ändert er sich, kommt `hub` noch einmal. */ tint?: Tint }
   /** Kommt eine Nummer noch einmal, hat sich etwas geändert: Der neue Eintrag ersetzt den alten. */ | { t: 'hub.in'; visitor: Visitor & { n: number } } | { t: 'hub.out'; n: number } | { t: 'hub.move'; m: VisitorMove[] }
@@ -68,7 +68,7 @@ export type SocialServerMsg =
 export interface Handover {
   v: 1; ticket: string; characterId: string; /** Fassung des Spielstands, auf der die Mission läuft */ rev: number; /** Kennung des offenen Laufs im Spielstand (`OpenRun.id`), damit nichts doppelt verbucht wird */ openRun: string;
   spec: { regionId: RegionId; seed: number; difficulty: DifficultyId; /** Kennung des Auftrags; den Auftrag selbst nimmt der Server aus dem Spielstand */ quest?: string };
-  run: Pick<RunState, 'time' | 'discovered' | 'cleared' | 'secrets' | 'bossDown'> & { boons: { id: string; rank: number }[]; /** erledigte Ziele des Auftrags, `note` = Merker seiner Art */ quest?: { done: number[]; note?: number } }; loot: RunPlayerLoot;
+  run: Pick<RunState, 'time' | 'discovered' | 'cleared' | 'secrets' | 'bossDown'> & { boons: { id: string; rank: number }[]; /** erledigte Ziele des Auftrags, `note` = Merker seiner Art */ quest?: { done: number[]; note?: number; /** Ziele, die nicht mehr am Anfangsort liegen (Bergen) */ moved?: { n: number; x: number; z: number }[] } }; loot: RunPlayerLoot;
   hero: { x: number; z: number; f: number; hp: number; energy: number; ult: number; potions: number };
   /** Zustand der Dinge und Tore in Kartenreihenfolge, dazu die einfachen Merker der Regie und der Ereignisse */ world: { things: unknown[]; gates: boolean[]; mem: Record<string, unknown> };
 }
@@ -77,7 +77,7 @@ export interface HandoverReply { runId: string }
 // ---------------------------------------------------------------- Zugang der Oberfläche
 export type SocialStatus = /** kein Konto */ 'guest' | 'connecting' | 'online' | 'offline';
 export interface SocialApi {
-  readonly status: SocialStatus; readonly state: SocialState; readonly party: PartyState | null; /** Einladungen an dich, älteste zuerst */ readonly invites: readonly Invite[]; /** Frage „Kommst du mit?“ */ readonly embark: { by: string; name: string; region: RegionId; difficulty: DifficultyId; until: number } | null;
+  readonly status: SocialStatus; readonly state: SocialState; readonly party: PartyState | null; /** Einladungen an dich, älteste zuerst */ readonly invites: readonly Invite[]; /** Frage „Kommst du mit?“ */ readonly embark: { by: string; name: string; region: RegionId; difficulty: DifficultyId; /** Kennung des Auftrags */ quest?: string; until: number } | null;
   /** andere in deiner Zuflucht */ readonly visitors: readonly Visitor[]; /** wer in Reichweite steht, nächster zuerst; null = niemand */ readonly nearby: Visitor | null; /** Nummer der Instanz, 0 = keine */ readonly instance: number;
   /** letzte Zeilen je Kanal, älteste zuerst; bei `friend` je Freund */ lines(ch: ChatChannel, peer?: string): readonly ChatLine[]; readonly unread: { near: number; party: number; friends: number };
   /** Du wartest auf eine Kampfpause der anderen, oder jemand wartet auf eine bei dir */ readonly waiting: { kind: 'you' | 'others'; names: string[] } | null;
