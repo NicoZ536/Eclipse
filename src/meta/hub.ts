@@ -86,7 +86,7 @@ export const craftItem = (o: { slot: ItemInstance['slot']; weapon?: WeaponType; 
   if (o.slot === 'weapon' && o.weapon && !CLASS_WEAPONS[c.classId].includes(o.weapon)) return fail('Diese Waffe kann deine Klasse nicht tragen');
   const cost = craftCost(p, o.rarity); if (!cost) return fail(o.rarity === 'mythic' ? 'Mythisches lässt sich nicht schmieden' : 'Dafür muss die Schmiede ausgebaut werden');
   if (c.inventory.length >= INVENTORY_CAP) return fail('Dein Gepäck ist voll'); const no = pay(p, cost); if (no) return no;
-  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity, elements: elementsOf(c) });
+  const it = generateItem(metaRng(), { itemLevel: craftLevel(p, c), classId: c.classId, slot: o.slot, weapon: o.slot === 'weapon' ? o.weapon : undefined, rarity: o.rarity, elements: elementsOf(c), at: p.hub.buildings.smithy >= 2 ? ['smithy', 'smithy2'] : ['smithy'] });
   c.inventory.push(it); count(p, 'crafted'); return done(`Geschmiedet: ${it.name} (${RARITY_NAME[it.rarity]})`);
 };
 
@@ -99,7 +99,7 @@ const PRICE: Record<Rarity, number> = { common: 5, uncommon: 6, rare: 8, epic: 1
 export const buyPrice = (it: ItemInstance): number => sellValue(it) * PRICE[it.rarity];
 function rollMarket(p: ProfileSave, c: CharacterSave, seed: number): MarketOffer[] {
   const rng = new Rng(hash2(seed, 0x3a7)), b = p.hub.buildings.market, weapon = c.equipment.weapon?.weapon;
-  return Array.from({ length: OFFERS[b]! }, (_, i) => { const item = generateItem(rng, { itemLevel: Math.max(1, c.level + rng.int(-1, 1 + b)), classId: c.classId, luck: 0.3 + b * 0.35, min: i === 0 ? 'rare' : 'uncommon', max: MARKET_MAX[b], prefer: weapon, elements: elementsOf(c) }); return { item, price: Math.round(buyPrice(item) * DISCOUNT[b]!), sold: false }; });
+  return Array.from({ length: OFFERS[b]! }, (_, i) => { const item = generateItem(rng, { itemLevel: Math.max(1, c.level + rng.int(-1, 1 + b)), classId: c.classId, luck: 0.3 + b * 0.35, min: i === 0 ? 'rare' : 'uncommon', max: MARKET_MAX[b], prefer: weapon, elements: elementsOf(c), at: b >= 2 ? ['market', 'market2'] : ['market'] }); return { item, price: Math.round(buyPrice(item) * DISCOUNT[b]!), sold: false }; });
 }
 /** Aktuelles Angebot. Solange nichts gekauft wurde, entsteht es deterministisch aus dem Startwert – die UI liest immer hierüber. */
 export function marketOffers(p: ProfileSave, c: CharacterSave): MarketOffer[] {

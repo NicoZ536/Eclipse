@@ -7,7 +7,7 @@ import { RARITIES } from '../contracts/ids';
 import { clamp } from '../core/math';
 import { usedElements } from '../sim/elements';
 import { Abilities, Classes, Effects, Talents } from '../sim/registry';
-import { itemStats } from '../data/items';
+import { itemStats, visibleGear } from '../data/items';
 import { setEffects } from '../data/legendaries';
 import { wornTraits } from '../data/traits';
 import { COUNTER, housemates, worldFor } from './common';
@@ -74,11 +74,11 @@ export function buildSetup(profile: ProfileSave, c: CharacterSave): PlayerSetup 
   s.maxHp = Math.round(s.maxHp); s.maxEnergy = Math.round(s.maxEnergy); s.critChance = clamp(s.critChance, 0, STAT_CAP.critChance); s.critDamage = Math.min(s.critDamage, STAT_CAP.critDamage);
   s.attackSpeed = Math.min(s.attackSpeed, STAT_CAP.attackSpeed); s.moveSpeed = Math.min(s.moveSpeed, baseMove * STAT_CAP.moveSpeed); s.cdr = clamp(s.cdr, 0, STAT_CAP.cdr);
   s.lifesteal = clamp(s.lifesteal, 0, STAT_CAP.lifesteal); s.resist = clamp(s.resist, 0, STAT_CAP.resist);
-  const w = c.equipment.weapon, weapon = w?.weapon ?? cls.weapons[0]!.type, special = c.loadout.special;
+  const w = c.equipment.weapon, weapon = w?.weapon ?? cls.weapons[0]!.type, special = c.loadout.special, gear = visibleGear((slot) => c.equipment[slot]?.baseId, c.classId, weapon);
   return {
     name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
     potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
-    look: { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint },
+    look: { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint, ...(gear ? { gear } : {}) },
     luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, story: storyFlags(p, topLevel(housemates(profile, c))),
   };
 }
