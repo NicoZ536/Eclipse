@@ -82,10 +82,10 @@ class UiShell implements Ui {
   // ---- Bildschirme
   /** Ein Ausbau baut die Zuflucht mitten in einer Aktion neu auf; das Fenster, aus dem er kam, bleibt dann offen. */
   private acting = false; private rebuilt = false; /** Dasselbe, wenn der Aufbau erst hinter dem Ladebild folgt */ private keeping = false;
-  /** Das Ladebild kam oder ging. Solange es steht, nimmt darunter nichts etwas an. */
+  /** Das Ladebild kam oder ging. Solange es steht, nimmt darunter nichts etwas an; beim Umbau der Zuflucht bleiben offene Fenster bedienbar. */
   private veiled(up: boolean) {
-    if (up) { this.keeping = this.acting; this.below.load = markFocus(this.root); hideTip(); return this.syncInput(); }
-    this.keeping = false; this.syncInput(); const mark = this.below.load, top = this.dialog?.view ?? this.panelView ?? this.screen; this.below.load = null; if (top && !this.asking && !this.desk.open && !this.system.window) this.startFocus(top, mark);
+    this.keeping = up && this.acting; if (!this.loading.solid) return this.syncInput(); if (up) { this.below.load = markFocus(this.root); hideTip(); return this.syncInput(); }
+    this.syncInput(); const mark = this.below.load, top = this.dialog?.view ?? this.panelView ?? this.screen; this.below.load = null; if (top && !this.asking && !this.desk.open && !this.system.window) this.startFocus(top, mark);
   }
   private showScreen(s: ScreenId) {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
@@ -158,8 +158,8 @@ class UiShell implements Ui {
   }
   /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */
   private seal() {
-    const lost = !!this.system?.window, top = lost ? 6 : this.loading.up ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
-    const rule: [HTMLElement | null, boolean][] = [[touch, top > 1], [this.hudLayer, top > 1], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3], [this.desk.layer, top > 4 || !!this.asking], [this.askLayer, top > 4]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
+    const lost = !!this.system?.window, top = lost ? 6 : this.loading.up && this.loading.solid ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
+    const rule: [HTMLElement | null, boolean][] = [[touch, top > 1 || this.loading.up], [this.hudLayer, top > 1 || this.loading.up], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3], [this.desk.layer, top > 4 || !!this.asking], [this.askLayer, top > 4]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
   }
   /** Eine Störung kam oder ging. Danach steht der Fokus wieder dort, wo er vorher war; vom Finger bedient braucht es keinen. */
   private disturbed() {
@@ -171,7 +171,7 @@ class UiShell implements Ui {
     if (a === 'menu') { if (this.panel) this.back(); else this.open('pause'); } else if (this.panel === a) { this.audio.ui(a === 'map' ? 'ui_map_close' : 'close'); this.closeAll(); } else if (!this.panel || ['inventory', 'character', 'map'].includes(this.panel)) this.open(a, a === 'inventory' ? bestNews(this.app)?.uid : undefined);
   }
   private back() {
-    if (this.system.back() || this.loading.up) return; if (this.asking) return this.answer(false); if (this.desk.open) return this.desk.back(); if (this.dialog) return void this.dialog.view.back?.();
+    if (this.system.back() || (this.loading.up && this.loading.solid)) return; if (this.asking) return this.answer(false); if (this.desk.open) return this.desk.back(); if (this.dialog) return void this.dialog.view.back?.();
     if (this.panel) { if (!this.panelView?.back?.()) this.close(); return; } this.screen?.back?.();
   }
 

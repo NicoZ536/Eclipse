@@ -19,7 +19,7 @@ export function followRoom(ui: Ui) {
 /** Ab hier spürt man die Verzögerung (ms) */ const SLOW_PING = 160;
 export class LinkBar implements HudPart {
   readonly el: HTMLElement; private text = h('span'); private crew = icon('duo'); private ring = loadRing(); /** Die Leiste steht im Bild */ on = false;
-  constructor(private ui: Ui) { this.el = h('div.linkbar', { role: 'status' }, this.ring, this.crew, this.text); }
+  constructor(private ui: Ui) { this.el = h('div.linkbar', { role: 'status' }, this.ring, this.crew, this.text); this.ring.hidden = true; }
   slow(f: HudFrame) {
     const l = this.ui.app.lobby, now = performance.now() / 1000, gone = mates(l).filter((p) => !p.connected), hub = f.s.state.run.phase === 'hub';
     // Unterwegs steht jeder Getrennte samt Restzeit schon in der Gruppe links oben: Die Leiste schweigt, solange die eigene Verbindung steht

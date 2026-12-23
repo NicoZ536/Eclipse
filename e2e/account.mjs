@@ -108,7 +108,7 @@ try {
   if (parts.includes('4')) { // ---- Verlustpfade
     await fresh('4'); const c = await phone(), p = await open(c); await born(p, 'Gast'); await register(p, 'Mira'); await keepCode(p); await choose(p, 'later'); await born(p, 'Held'); await gold(p, 10);
     // ---- Abmelden mitten im Lauf
-    await run(p); await wait(300); await hit(p, '.hud-btn[data-id="menu"]'); await tap(p, 'Einstellungen', '.rest-list'); await leaf(p, 'account'); await hit(p, '[data-fk="acc-leave"]'); await shot(p, '4-abmelden-im-lauf'); await confirm(p, 'Abmelden'); await idle(p, 'guest'); let s = await look(p); await step('Abmelden im Lauf: Gaststand da', s.hero === 'Gast' && s.screen === 'title', s);
+    await run(p); await wait(300); await hit(p, '.hud-btn[data-id="menu"]'); await tap(p, 'Einstellungen', '.rest-list'); await leaf(p, 'account'); await hit(p, '[data-fk="acc-leave"]'); await shot(p, '4-abmelden-im-lauf'); await confirm(p, 'Abmelden'); await idle(p, 'guest'); await until(p, () => window.__app.screen !== 'loading'); let s = await look(p); await step('Abmelden im Lauf: Gaststand da', s.hero === 'Gast' && s.screen === 'title', s);
     const d = await phone(WIDE), b = await open(d); await signIn(b, 'Mira', PW); s = await look(b); await step('… und die Beute des Laufs ist im Konto', s.runs === 1 && s.kills === 40 && s.gold > 10, s); last = p;
     await signIn(p, 'Mira', PW); s = await look(p); await step('… auch hier, ohne Frage und nicht doppelt', s.runs === 1 && s.kills === 40 && !s.choice, s); if (s.choice) await choose(p, 'local');
     // ---- Mitten im Lauf eine ältere Fassung zurückholen

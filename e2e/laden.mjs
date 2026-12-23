@@ -1,5 +1,5 @@
 /**
- * Ladebild im fertigen Bau: npm run build && node e2e/laden.mjs [Bilderordner]   (gut eine Minute)
+ * Ladebild im fertigen Bau: npm run build && node e2e/laden.mjs [Bilderordner]   (wenige Minuten)
  * Steht es, bevor gerechnet wird, bewegt es sich bei blockiertem Hauptfaden weiter, und ist es danach wieder fort? Hochkant, quer und am PC.
  * Die Bilder liefert der Compositor selbst (Screencast), ein gewöhnliches Bildschirmfoto wartete auf den Hauptfaden.
  */
