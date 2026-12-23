@@ -100,7 +100,7 @@ function dressPlaza(s: Stage, l: number) {
   for (const w of SITES) { if (w.id === 'portal' || w.id === 'training') continue; const a = mouth(w); for (const d of [-0.25, 0.25]) { if (w.id === 'archive' && d < 0) continue; /* dort steht die Säule des Portalwegs */ const x = Math.sin(a + d) * 10.1, z = Math.cos(a + d) * 10.1; if (l > 2 || (l === 2 && d > 0)) s.put('banner', x, z, a + Math.PI); else if (!l && d > 0) s.put('banner_torn', x, z, a + 2.8); } }
 }
 
-/** Lokal: Portal im Ursprung, Feuer bei z = 19.5. Die Säulen stehen weit auseinander, sonst verdeckt jede die nächste und Veyra. */
+/** Lokal: Portal im Ursprung, Feuer bei z = 19.5. Die Säulen stehen weit auseinander, sonst verdeckt jede die nächste und Reesa. */
 function dressPortal(s: Stage, l: number) {
   for (let i = 0; i < 3; i++) for (const k of [-1, 1]) {
     const z = 5.4 + i * 2.65, whole = l > 1 || (l === 1 ? i < 2 || k > 0 : i === 0 && k > 0) || (i === 2 && k < 0);

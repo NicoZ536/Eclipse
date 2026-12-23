@@ -7,8 +7,8 @@ Auftrag: „eine richtige Anfangs-Cutscene mit richtig filmmäßigen Animationen
 ## Ablauf
 1. Neuer Wanderer erstellt → **Film „Die Kette“** (75 bis 95 s).
 2. Ohne Ladebild-Bruch weiter in die **erste Mission „Die alte Straße“** (8 bis 12 Minuten): Die letzte Einstellung des Films zeigt den eigenen Helden von hinten auf der Straße, die Kamera hebt sich in die Spielsicht, die Steuerung geht auf. Der Spielort lädt hinter dem Film.
-3. Am Ende der Mission kurze Szene **„Die Laterne“** (12 bis 18 s): Veyra rettet die Gruppe.
-4. Aufwachen am Feuer in der Letzten Glut. Veyra spricht einen an. Ab hier das normale Spiel.
+3. Am Ende der Mission kurze Szene **„Die Laterne“** (12 bis 18 s): Reesa rettet die Gruppe.
+4. Aufwachen am Feuer in der Letzten Glut. Reesa spricht einen an. Ab hier das normale Spiel.
 
 **Wer sieht das?** Jeder Spielstand ohne `story.flags` `prolog_done`, der noch keine Expedition gespielt hat. Bestehende Spielstände mit Fortschritt bekommen `prolog_done` still gesetzt. Ein zweiter Wanderer im selben Spielstand beginnt am Feuer. Am Feuer („Am Feuer“, Vision „Der Überfall“) und in den Einstellungen lässt sich der Film jederzeit wieder ansehen; am Feuer auch die Mission wiederholen (ohne Belohnung ein zweites Mal).
 **Überspringen:** Film und Laterne jederzeit: Halten auf dem Bildschirm oder einer Taste füllt einen kleinen Ring (0,7 s), beim ersten Antippen erscheint der Hinweis dazu. Die Mission: im Pausenmenü „Mission überspringen“ mit einer Rückfrage; danach geht es mit denselben Belohnungen ans Feuer.
@@ -16,17 +16,17 @@ Auftrag: „eine richtige Anfangs-Cutscene mit richtig filmmäßigen Animationen
 **Abbruch:** Seite geschlossen oder Absturz in der Mission: Beim nächsten Start beginnt die Mission am letzten Rastpunkt (vier Stück) oder, wenn das zu aufwendig ist, von vorn ohne Film. Nie hängen bleiben.
 
 ## Film „Die Kette“
-Erzählerin ist **Veyra**, alt, warm, ruhig. Dass sie es ist, erfährt man erst in Einstellung 7. Sie spricht wirklich (Sprachaufnahme), dazu Untertitel (abschaltbar, folgt der Einstellung für Untertitel; ohne Ton trotzdem verständlich).
+Erzählerin ist **Reesa**, alt, warm, ruhig. Dass sie es ist, erfährt man erst in Einstellung 7. Sie spricht wirklich (Sprachaufnahme), dazu Untertitel (abschaltbar, folgt der Einstellung für Untertitel; ohne Ton trotzdem verständlich).
 
 | # | Bild | Bewegung | Text |
 |---|---|---|---|
-| 1 | Goldener Morgen über Feldern, hinten Valtheris. Ein Kind (Veyra, 7) rennt lachend einen Hügel hinauf und bleibt stehen, das Licht im Gesicht. | Kamera fliegt tief über das Korn, steigt mit dem Kind auf, die Sonne geht hinter der Stadt auf. | „Ich war sieben Jahre alt, als ich die Sonne zum letzten Mal gesehen habe.“ |
+| 1 | Goldener Morgen über Feldern, hinten Valtheris. Ein Kind (Reesa, 7) rennt lachend einen Hügel hinauf und bleibt stehen, das Licht im Gesicht. | Kamera fliegt tief über das Korn, steigt mit dem Kind auf, die Sonne geht hinter der Stadt auf. | „Ich war sieben Jahre alt, als ich die Sonne zum letzten Mal gesehen habe.“ |
 | 2 | Verschneiter Hof. Fürst Karhaz kniet, seine Tochter Linn im Arm. Er senkt den Kopf auf ihre Stirn. Dann hebt er ihn, der Blick geht zur blassen Wintersonne. | Langsame Fahrt auf sein Gesicht, Schnee treibt durchs Bild. | „In jenem Winter war die Tochter von Fürst Karhaz erfroren. Er schwor: Nie wieder soll es Winter werden.“ |
 | 3 | Zitadelle, Schmiedefeuer. Eine riesige Kette schießt in den Himmel, wickelt sich um die Sonne. Zwei helle Gestalten, Bruder und Schwester, halten dagegen und werden mit umschlungen. Unten zieht Karhaz mit beiden Armen. | Kamera reist an der fliegenden Kette entlang nach oben, Umschnitt auf den Ruck, das Bild bebt. | „Also ließ er eine Kette schmieden und zog die Sonne zu sich herunter, damit sie nur noch für ihn scheint.“ |
 | 4 | Die Sonne reißt und wird schwarz. Fünf leuchtende Splitter fallen. Ein Schatten rollt über Felder und Stadt, Fenster gehen aus. Das Kind steht auf dem Hügel, der Schatten geht über es hinweg. | Stille für einen Moment, dann Weitwinkel mit fallenden Splittern. | „Aber die Sonne zerbrach. Fünf Splitter fielen vom Himmel. Und überall wurde es dunkel.“ |
 | 5 | Altes Schlachtfeld im Mondlicht. Eine Hand greift aus der Erde, Verlorene stehen auf, einer nach dem anderen, Augen glühen auf. | Fahrt knapp über dem Boden zwischen den Aufstehenden hindurch. | „Seitdem bleiben die Toten nicht mehr liegen. Wir nennen sie die Verlorenen.“ |
 | 6 | Vier kurze Bilder: der Hohle Hirsch im Nebel, der Gefallene Wächter am Tor, das Ertrunkene Orakel unter Wasser, Karhaz auf dem Thron aus Asche. In jedem glimmt ein Splitter. | Jedes Bild ein eigener harter Schnitt auf einen Schlag der Musik, kleine Bewegung: Kopf drehen, Schwert heben, Augen öffnen, Hand schließen. | „Vier Splitter gehören heute den mächtigsten Wesen im Land. Wer sie alle holt, kann die Sonne befreien. Viele sind losgezogen. Keiner kam zurück.“ |
-| 7 | Das Kind hebt im Dunkeln einen kleinen Splitter auf, er erhellt sein Gesicht; Verlorene weichen zurück. Überblendung: dieselbe Geste, alte Hände, eine Laterne. Veyra blickt auf. | Kamera umkreist die Hände, das Gesicht ist erst Kind, dann die alte Frau. | „Den fünften habe ich gefunden. Sein Licht hält die Verlorenen fern, und es hält mich am Leben, seit hundert Jahren.“ |
+| 7 | Das Kind hebt im Dunkeln einen kleinen Splitter auf, er erhellt sein Gesicht; Verlorene weichen zurück. Überblendung: dieselbe Geste, alte Hände, eine Laterne. Reesa blickt auf. | Kamera umkreist die Hände, das Gesicht ist erst Kind, dann die alte Frau. | „Den fünften habe ich gefunden. Sein Licht hält die Verlorenen fern, und es hält mich am Leben, seit hundert Jahren.“ |
 | 8 | Nächtliche Straße, zwei Wanderer von hinten: der eigene Held mit seiner Klasse und Ausrüstung und sein Gefährte. Am Straßengraben regt sich etwas. | Kamera folgt auf Schulterhöhe, hebt sich in die Spielsicht, Bildbalken fahren auf, Steuerung frei. | „Und dann kamt ihr die alte Straße entlang. Mitten in der Nacht.“ |
 
 „Ihr“ gilt dem Helden und seinem Gefährten. Der Text darf beim Einsprechen leicht geglättet werden, Inhalt und Kürze bleiben.
@@ -56,8 +56,8 @@ Eigene, von Hand gebaute Karte (`MapSpec.scene = 'prolog'`), Nacht, Straße durc
 | 12 Zu viele | Der Karrenführer fällt. Dann stehen ringsum Dutzende auf. Man kämpft, solange man will; irgendwann sinkt man auf die Knie. Kein Game over: Ein Licht kommt die Straße entlang. | Übergang in „Die Laterne“ |
 
 **Tod vorher:** Man steht an der letzten sicheren Stelle wieder auf, der Gefährte hat einen weggezogen („Ich hab dich. Weiter.“). Gegner werden beim zweiten Mal etwas schwächer.
-**Belohnung:** Stufe 2, die gefundene Waffe, etwas Glut und Material. Der Aufstieg am Feuer führt zu Talla (Talente, Attribute), Material zu Brannoc (Schmiede), Veyra zum Portal: Die Wege in der Zuflucht zeigen so nacheinander, wozu die Gebäude da sind, wieder ohne Anleitung.
-**Szene „Die Laterne“:** Der Held kniet, Verlorene schließen den Kreis. Laternenlicht fällt durch sie hindurch, sie weichen, zerfallen, fliehen. Veyra tritt ins Bild, hebt die Laterne, sieht einen an. Veyra (gesprochen): „Steh auf, mein Kind. Hier draußen bleibt keiner lange tot. Und keiner lange am Leben.“ Weißblende ins Feuer der Letzten Glut.
+**Belohnung:** Stufe 2, die gefundene Waffe, etwas Glut und Material. Der Aufstieg am Feuer führt zu Talla (Talente, Attribute), Material zu Brannoc (Schmiede), Reesa zum Portal: Die Wege in der Zuflucht zeigen so nacheinander, wozu die Gebäude da sind, wieder ohne Anleitung.
+**Szene „Die Laterne“:** Der Held kniet, Verlorene schließen den Kreis. Laternenlicht fällt durch sie hindurch, sie weichen, zerfallen, fliehen. Reesa tritt ins Bild, hebt die Laterne, sieht einen an. Reesa (gesprochen): „Steh auf, mein Kind. Hier draußen bleibt keiner lange tot. Und keiner lange am Leben.“ Weißblende ins Feuer der Letzten Glut.
 
 ## Schnittstellen
 `src/contracts/film.ts` (Film), `MapSpec.scene`, `ScreenId 'film'`, `Backdrop { kind: 'film' }`, Flags `prolog_done`, `film_seen`.

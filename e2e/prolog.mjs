@@ -1,5 +1,5 @@
 /**
- * Der ganze Anfang wie für einen neuen Spieler: Wanderer erstellen, „Die Kette“, „Die alte Straße“, „Die Laterne“, Zuflucht, dann Veyra, Talla, Brannoc und Portal.
+ * Der ganze Anfang wie für einen neuen Spieler: Wanderer erstellen, „Die Kette“, „Die alte Straße“, „Die Laterne“, Zuflucht, dann Reesa, Talla, Brannoc und Portal.
  * node e2e/prolog.mjs [bildordner] [--cls shade] [--size 393x852] [--maus] [--schnell] [--ratlos] [--quality low]
  * --maus: Tastatur und Maus statt Daumen · --schnell: überspringt die Kette durch Halten.
  * --ratlos: Der Spieler steht an jeder Stelle erst da, bis ein Hinweis kommt. Der muss erscheinen.
@@ -69,7 +69,7 @@ try {
     await wait(250);
   }
   assert.deepEqual(missed, [], 'Ohne Hinweis geblieben'); assert.ok((await film('laterne', [1, 2, 3], false)) >= 2, 'Die Laterne lief nicht');
-  await until(() => window.__app.session?.state.run.phase === 'hub' && window.__app.screen === 'game' && !window.__app.curtain?.up && !window.__app.prolog.filming); await t.see('.dialog-veil', 'Veyra', 60000); await wait(600); await shot('veyra');
+  await until(() => window.__app.session?.state.run.phase === 'hub' && window.__app.screen === 'game' && !window.__app.curtain?.up && !window.__app.prolog.filming); await t.see('.dialog-veil', 'Reesa', 60000); await wait(600); await shot('veyra');
   const c = await get(() => ({ level: window.__app.character.level, bag: window.__app.character.inventory.map((i) => i.uid), done: window.__app.profile.story.flags.prolog_done, gold: window.__app.profile.resources.gold })); console.log(JSON.stringify(c)); assert.equal(c.level, 2); assert.equal(c.done, 1); assert.ok(c.bag.includes(`strasse_${cls}`));
   // Zuflucht: jedes Gespräch zu Ende, das Fenster danach zu, weiter zur Zielmarke
   const goal = () => get(() => window.__app.session.state.run.objective), talk = async () => { for (let i = 0; i < 14; i++) { if (!(await t.find('.dialog-veil .talk-row'))) { await wait(1200); if (!(await t.find('.dialog-veil .talk-row'))) return; } await t.tap('.dialog-veil .talk-row', undefined, { ms: 15000 }).catch((e) => console.log('  ' + e.message)); } };

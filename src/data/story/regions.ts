@@ -11,7 +11,7 @@ export interface RegionText {
   /** spätere Siege */ again: { bossDown: string; leave: string };
   /** Grundfinsternis 0..1 */ gloom: number;
 }
-const HOME = 'Bringt den Splitter durch das Portal zu Veyra';
+const HOME = 'Bringt den Splitter durch das Portal zu Reesa';
 export const REGION_TEXT: Partial<Record<RegionId, RegionText>> = {
   woods: { seals: 'Brecht die Dornensiegel', sealBroken: 'Ein Dornensiegel ist gebrochen. Eines versperrt noch den Weg.', bossOpen: 'Beide Siegel sind gebrochen. Der Weg zum Hohlen Hirsch ist frei!', toBoss: 'Geht zum Hohlen Hirsch', bossDown: 'Ihr habt den ersten Splitter der Sonne!', leave: HOME, again: { bossDown: 'Der Hohle Hirsch hat wieder Ruhe.', leave: 'Kehrt heim oder erkundet den Wald' }, gloom: 0.25 },
   valtheris: { seals: 'Brecht die Torsiegel', sealBroken: 'Ein Torsiegel ist gebrochen. Eines hält das Königstor noch zu.', bossOpen: 'Beide Siegel sind gebrochen. Das Königstor steht offen!', toBoss: 'Geht zum Gefallenen Wächter', bossDown: 'Ihr habt den zweiten Splitter der Sonne!', leave: HOME, again: { bossDown: 'Der Gefallene Wächter ist abgelöst.', leave: 'Kehrt heim oder erkundet die Ruinen' }, gloom: 0.35 },

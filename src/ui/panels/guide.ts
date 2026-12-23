@@ -27,7 +27,7 @@ const grid = (...items: Child[]) => h('div.guide-grid', items);
 
 function journeyPage(ui: Ui): Page {
   const open = ui.app.profile.story.unlockedRegions, steps: [string, string, string][] = [
-    ['campfire', 'Sprich mit Veyra am Portal', 'Sie sagt dir, wohin es als Nächstes geht. Im Hof kannst du auch schmieden, üben und deinen Begleiter wählen.'], ['portal', 'Geh durch das Portal', 'Von Gebiet und Schwierigkeit hängen Gegner und Beute ab.'],
+    ['campfire', 'Sprich mit Reesa am Portal', 'Sie sagt dir, wohin es als Nächstes geht. Im Hof kannst du auch schmieden, üben und deinen Begleiter wählen.'], ['portal', 'Geh durch das Portal', 'Von Gebiet und Schwierigkeit hängen Gegner und Beute ab.'],
     ['map', 'Such den Boss des Gebiets', 'In geräumten Orten bekommst du Segen, Truhen und Geheimnisse. Ein Zeiger weist dir die Richtung.'], ['skull', 'Besiege den Boss', 'Er hat einen Splitter der Sonne. Danach öffnet sich das nächste Gebiet, bei manchen Bossen auch eine neue Schwierigkeit.']];
   return page('Deine Reise', 'Fürst Karhaz hat die Sonne an seine Zitadelle gekettet. Hol dir von vier Bossen je einen Splitter der Sonne. Damit öffnest du die Zitadelle und befreist sie.', h('ol.guide-steps', steps.map(([g, t, d], i) => h('li', h('span.guide-sign', engraved(g)), h('div', h('b', `${i + 1}. ${t}`), h('p', d))))),
     part('Die fünf Gebiete', h('div.guide-lands', EXPEDITION_REGIONS.map((id) => { const r = Regions.find(id); return r ? h('div', { class: open.includes(id) ? '' : 'sealed' }, icon(open.includes(id) ? 'flag' : 'lock'), h('b', r.name), h('small', open.includes(id) ? `ab Level ${r.level}` : 'versiegelt')) : null; }))));

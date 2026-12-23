@@ -4,14 +4,14 @@ export interface LoreDef { id: string; region: RegionId; title: string; text: st
 /** Seiten eines Schreibers: Kennung, Überschrift, Text */
 const pages = (region: RegionId, list: [id: string, title: string, text: string][]): LoreDef[] => list.map(([id, title, text]) => ({ id, region, title, text }));
 export const LORE: LoreDef[] = [
-  // Die Letzte Glut: Veyra als Kind und wie der Hof entstand
+  // Die Letzte Glut: Reesa als Kind und wie der Hof entstand
   ...pages('hub', [
-    ['veyra_1', 'Veyras Tagebuch, Tag 1', 'Ich heiße Veyra und bin sieben. Heute ist die Sonne weggegangen. Auf unserem Feld lag danach ein Stein, der leuchtet und warm ist. Mama sagt, ich soll ihn niemandem zeigen.'],
-    ['veyra_2', 'Veyras Tagebuch, Tag 3', 'Unser Nachbar ist gestorben und am nächsten Tag wieder aufgestanden. Er wollte in unser Haus. Da habe ich ihm den warmen Stein gezeigt, und er ist weggelaufen.'],
-    ['veyra_3', 'Veyras Tagebuch, Tag 40', 'Mama hat den Stein ins Feuer gelegt. Seitdem kommt kein Toter mehr auf unseren Hof. Elf Leute wohnen jetzt bei uns. Ich muss mein Bett mit zwei Kindern teilen.'],
-    ['veyra_4', 'Veyras Tagebuch, Jahr 12', 'Wir nennen unseren Hof jetzt „Die Letzte Glut“. Mama ist im Herbst gestorben. Sie ist nicht wieder aufgestanden, das Feuer hat sie beschützt. Jetzt passe ich darauf auf.'],
-    ['veyra_5', 'Veyras Tagebuch, Jahr 60', 'Ein Reisender hat erzählt, dass es noch vier Splitter gibt. Mächtige Wesen bewachen sie. Mit allen vieren könnte man die Zitadelle öffnen. Wir bräuchten nur jemanden, der sich das traut.'],
-    ['veyra_6', 'Veyras Tagebuch, Jahr 100', 'Heute Nacht habe ich Wanderer von der Straße geholt. Sie waren fast tot, aber der Splitter im Feuer hat sie gerettet. Sobald sie wach sind, frage ich sie, ob sie uns helfen.'],
+    ['veyra_1', 'Reesas Tagebuch, Tag 1', 'Ich heiße Reesa und bin sieben. Heute ist die Sonne weggegangen. Auf unserem Feld lag danach ein Stein, der leuchtet und warm ist. Mama sagt, ich soll ihn niemandem zeigen.'],
+    ['veyra_2', 'Reesas Tagebuch, Tag 3', 'Unser Nachbar ist gestorben und am nächsten Tag wieder aufgestanden. Er wollte in unser Haus. Da habe ich ihm den warmen Stein gezeigt, und er ist weggelaufen.'],
+    ['veyra_3', 'Reesas Tagebuch, Tag 40', 'Mama hat den Stein ins Feuer gelegt. Seitdem kommt kein Toter mehr auf unseren Hof. Elf Leute wohnen jetzt bei uns. Ich muss mein Bett mit zwei Kindern teilen.'],
+    ['veyra_4', 'Reesas Tagebuch, Jahr 12', 'Wir nennen unseren Hof jetzt „Die Letzte Glut“. Mama ist im Herbst gestorben. Sie ist nicht wieder aufgestanden, das Feuer hat sie beschützt. Jetzt passe ich darauf auf.'],
+    ['veyra_5', 'Reesas Tagebuch, Jahr 60', 'Ein Händler hat erzählt, dass es noch vier Splitter gibt. Mächtige Wesen bewachen sie. Mit allen vieren könnte man die Zitadelle öffnen. Wir bräuchten nur jemanden, der sich das traut.'],
+    ['veyra_6', 'Reesas Tagebuch, Jahr 100', 'Heute Nacht habe ich Wanderer von der Straße geholt. Sie waren fast tot, aber der Splitter im Feuer hat sie gerettet. Sobald sie wach sind, frage ich sie, ob sie uns helfen.'],
   ]),
   // Die Verlorenen Wälder: Jost, der Holzfäller, sieht, wie der Hirsch den Splitter verschluckt
   ...pages('woods', [

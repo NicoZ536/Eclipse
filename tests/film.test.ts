@@ -18,7 +18,7 @@ const cast: FilmCast = { hero: { classId: 'guardian', look: {} as never }, mate:
 describe('Drehbuch', () => {
   it('sagt genau, was im Bauplan steht', () => {
     const plan = readFileSync(`${root}docs/ANFANG.md`, 'utf8'), rows = plan.split('\n').filter((l) => /^\| [1-8] \|/.test(l)).slice(0, 8).map((l) => /„(.+)“ \|/.exec(l.split('|').slice(4).join('|'))![1]!);
-    expect(flat(SCRIPTS.kette.captions.map((c) => c.text).join(' '))).toBe(flat(rows.join(' '))); const lamp = /Veyra \(gesprochen\): „([^“]+)“/.exec(plan)![1]!; expect(flat(SCRIPTS.laterne.captions.map((c) => c.text).join(' '))).toBe(flat(lamp));
+    expect(flat(SCRIPTS.kette.captions.map((c) => c.text).join(' '))).toBe(flat(rows.join(' '))); const lamp = /Reesa \(gesprochen\): „([^“]+)“/.exec(plan)![1]!; expect(flat(SCRIPTS.laterne.captions.map((c) => c.text).join(' '))).toBe(flat(lamp));
   });
   it('hat die verabredete Länge und schließt lückenlos an', () => {
     expect(SCRIPTS.kette.dur).toBeGreaterThanOrEqual(75); expect(SCRIPTS.kette.dur).toBeLessThanOrEqual(95); expect(SCRIPTS.laterne.dur).toBeGreaterThanOrEqual(12); expect(SCRIPTS.laterne.dur).toBeLessThanOrEqual(18); expect(new Set(SCRIPTS.kette.cuts.map((c) => c.shot)).size).toBe(8);

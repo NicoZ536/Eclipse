@@ -82,7 +82,7 @@ export class Prolog implements PrologApi {
     if (run.phase === 'active') { if (!prologDone(profile) && rest > (profile.story.flags[PROLOG_REST] ?? 0)) { profile.story.flags[PROLOG_REST] = rest; this.h.changed(); } return; }
     if (this.ending !== s) { this.ending = s; this.dusk = 0; this.book(); charts.plan([this.h.hubSpec()]); this.film.prepare('laterne', this.cast); } else if (this.dusk >= 0 && (this.dusk += dt) > FADE) { this.dusk = -1; void this.wake('laterne'); }
   }
-  /** Aufwachen am Feuer; Veyra ist schon da. */
+  /** Aufwachen am Feuer; Reesa ist schon da. */
   private wake(film: FilmId | null) { return this.cross(film, { place: 'hub' }, this.h.hubSpec(), () => { const s = this.h.home(); s.world.mem.wake = true; return s; }); }
   /** Lohn und Merker, höchstens einmal */
   private book() {

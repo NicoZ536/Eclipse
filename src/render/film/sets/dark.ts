@@ -16,7 +16,7 @@ import { acting, type Hands, type Puppet } from '../puppet';
 import type { FilmStage } from '../stage';
 import { kit, mix, named, own, PI, rng, SetBase, smooth, TAU, type Shot } from './common';
 
-/** Laterne der alten Veyra: Messingkäfig um den Splitter, Griffring oben. Ursprung = Ringmitte */
+/** Laterne der alten Reesa: Messingkäfig um den Splitter, Griffring oben. Ursprung = Ringmitte */
 export function lanternGeo(): Geo {
   const k = kit(THEMES.hub, 5), g = k.g, m = k.metal({ c: '#b98f48', lo: '#5a3c22' }); g.add(lathe([[0.075, 0], [0.09, 0.015], [0.085, 0.035], [0.055, 0.045]], 8).move(0, -0.37, 0), m); g.add(lathe([[0.06, 0], [0.095, 0.012], [0.07, 0.05], [0.02, 0.09], [0.012, 0.11]], 8).move(0, -0.145, 0), m); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, x = Math.sin(a), z = Math.cos(a); g.add(tube([[x * 0.075, -0.33, z * 0.075], [x * 0.1, -0.24, z * 0.1], [x * 0.078, -0.14, z * 0.078]], [0.006, 0.006, 0.006], 5), m); } const ring = []; for (let i = 0; i <= 14; i++) { const a = (i / 14) * TAU; ring.push([Math.sin(a) * 0.036, Math.cos(a) * 0.036, 0] as [number, number, number]); } g.add(tube(ring, ring.map(() => 0.006), 5), m); g.add(ico(1, 0).scale(0.026, 0.07, 0.022).rough(0.006, 20, 2).move(0, -0.235, 0), k.glow('#ffd27a', 1)); return g;
 }
