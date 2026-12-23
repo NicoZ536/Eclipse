@@ -33,6 +33,8 @@ export interface Cue {
   /** In so vielen s ist der Klang zu Ende; reicht die Zeit nicht, beginnt er mittendrin. Ersetzt `when`. */ end?: number;
   /** nach so vielen s ausgeblendet */ len?: number;
   /** Material: weiter im Bild als der Rest */ wide?: boolean;
+  /** Urheber: Panorama und Pegel folgen ihm, solange der Klang läuft. Nur für wenige lange Klänge rasender Bosse. */ follow?: number;
+  /** eigener Platz statt eines aus der Gruppe des Busses */ slot?: 'pulse';
 }
 /** Eine Dauerquelle: in jedem Bild wünschen, solange sie klingen soll. */
 export interface LoopCue { name: string; bus: BusName; at?: Point; db?: number; /** Hörweite in m */ range?: number; send?: number; rate?: number; /** Ausblenden in s, sonst 0,6 */ fade?: number }
@@ -51,6 +53,7 @@ export interface Desk {
   /** Liegt der Klang bereit? Wenn nicht, wird er vorgemerkt und geladen, sobald kein Kampf ist. Prüfstände dürfen es weglassen. */ ready?(name: string, take?: number): boolean;
   /** Bricht alles mit dieser Kennung ab, auch schon Geplantes */ stop(id: string, fade?: number): void;
   /** Laufendes mit dieser Kennung endet nun in `end` s (Ausholen durch Unterkühlung verlängert) */ retime(id: string, end: number): void;
+  /** Laufendes mit dieser Kennung wird in 50 ms um so viele dB lauter: Der Angriff gilt nun mir. Prüfstände dürfen es weglassen. */ lift?(id: string, db: number): void;
   readonly duck: Ducking;
 }
 /** Ein Teil der Klangregie. Alle Methoden laufen im Bildtakt: keine Zuteilungen in Schleifen, nichts dekodieren. */

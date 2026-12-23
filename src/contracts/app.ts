@@ -82,6 +82,7 @@ export interface AppApi {
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
   /** Betritt die Heimatbasis mit dem aktiven Charakter (solo); als Raumleitung führt er alle Bereiten dorthin */ enterHub(): void;
   startExpedition(region: RegionId, difficulty: DifficultyId): ActionResult;
+  /** Ziel am Portal gewählt, noch kein Aufbruch */ aim?(region: RegionId): void;
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
   setCompanion(id: CompanionId): void;
   act(action: MetaAction): ActionResult;

@@ -1,12 +1,12 @@
 import type { BusName, Prio } from './desk';
 
 /** Feste Plätze statt eines Topfs (docs/SOUNDDESIGN.md, 5.3): Fremdes kann Eigenes und Gefahr nie verdrängen. */
-export type Group = 'danger' | 'own' | 'boss' | 'foe' | 'ally' | 'world' | 'score';
+export type Group = 'danger' | 'own' | 'boss' | 'foe' | 'ally' | 'world' | 'score' | /** Herzschlag des letzten Bosses: Er darf nie zufällig ausfallen, denn seine Pause heißt „Schadensfenster offen“. */ 'pulse';
 export const GROUP_OF: Record<BusName, Group> = { danger: 'danger', own: 'own', boss: 'boss', foe: 'foe', ally: 'ally', world: 'world', air: 'world', ui: 'world', score: 'score' };
 /** Reihenfolge nur zum Vergleichen */ export const BUSES = Object.keys(GROUP_OF) as BusName[];
-export const SLOTS: Record<Group, number> = { danger: 6, own: 10, boss: 4, foe: 5, ally: 3, world: 4, score: 1 };
-/** Handy */ export const SLOTS_SMALL: Record<Group, number> = { danger: 5, own: 8, boss: 3, foe: 3, ally: 2, world: 3, score: 1 };
-/** Einzelklänge zusammen; der musikalische Akzent zählt wie die Schleifen für sich */ export const total = (s: Record<Group, number>) => Object.values(s).reduce((a, b) => a + b, 0) - s.score;
+export const SLOTS: Record<Group, number> = { danger: 6, own: 10, boss: 4, foe: 5, ally: 3, world: 4, score: 1, pulse: 2 };
+/** Handy */ export const SLOTS_SMALL: Record<Group, number> = { danger: 5, own: 8, boss: 3, foe: 3, ally: 2, world: 3, score: 1, pulse: 2 };
+/** Einzelklänge zusammen; musikalischer Akzent und Herzschlag (nur beim letzten Boss, selten zwei zugleich) zählen wie die Schleifen für sich */ export const total = (s: Record<Group, number>) => Object.values(s).reduce((a, b) => a + b, 0) - s.score - s.pulse;
 /** So lange ist ein Klang unantastbar: Ein abgehackter Anschlag fällt mehr auf als ein fehlender. */ export const SAFE = 0.08;
 /** Ausblenden eines verdrängten Klangs in s */ export const FADE = 0.025;
 /** Derselbe Klang liegt höchstens so oft übereinander */ const SAME = 4;

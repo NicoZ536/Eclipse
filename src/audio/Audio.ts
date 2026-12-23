@@ -60,7 +60,7 @@ class AudioEngine implements AudioApi {
   private open(c: AudioContext) {
     this.ctx = c; this.phone = !!window.matchMedia?.('(pointer: coarse)').matches; this.mixer = new Mixer(c, c.destination); this.speaker = this.phone; this.mixer.setOutput(this.speaker); const yaw = () => this.yaw?.() ?? BASE_YAW + (this.s?.cameraYaw ?? 0);
     this.bank = new Bank(BASE, c); this.player = new Player(c, this.mixer, this.bank, yaw); this.loops = new Loops(c, this.mixer, this.bank, this.player.ear, yaw); this.player.small = this.loops.small = this.phone; this.loops.fetch = (n) => this.preload.ask(n);
-    this.reverb = new Reverb(c, this.mixer, this.phone); this.speech = new Speech(c, this.mixer.voice, BASE, this.mixer.hall); this.preload = new Preloader(this.bank, LANES); this.player.fetch = (n, vital) => this.preload.ask(n, vital); this.desk = { play: this.play, loop: (id, l) => this.loops.want(id, l), ready: (n, take) => this.preload.soon(n, take), stop: (id, fade) => this.player.stop(id, fade), retime: (id, end) => this.player.retime(id, end), duck: this.mixer.duck };
+    this.reverb = new Reverb(c, this.mixer, this.phone); this.speech = new Speech(c, this.mixer.voice, BASE, this.mixer.hall); this.preload = new Preloader(this.bank, LANES); this.player.fetch = (n, vital) => this.preload.ask(n, vital); this.desk = { play: this.play, loop: (id, l) => this.loops.want(id, l), ready: (n, take) => this.preload.soon(n, take), stop: (id, fade) => this.player.stop(id, fade), retime: (id, end) => this.player.retime(id, end), lift: (id, db) => this.player.lift(id, db), duck: this.mixer.duck };
     this.under = new Under(c, this.mixer.music, this.bank); this.player.blocked = this.loops.blocked = (at) => this.hearing.between(this.player.ear, at);
     if (this.s) this.applySettings(this.s); this.preload.want('start', () => START); this.preload.pump();
     const back = () => { if (document.hidden) return; this.wake(); this.eachDeck((d) => d.resume()); };
@@ -84,7 +84,9 @@ class AudioEngine implements AudioApi {
   /** Das Ziel steht fest, vielleicht noch bevor es losgeht: Sein erster Kampf lädt ab jetzt vor allem anderen. */
   prepare(region: RegionId) { this.aim = region === 'hub' ? null : region; }
   /** Fehlen dieser Welt noch Klänge für den ersten Kampf, und kommen sie voran? Ohne Ton, bei Fehlern und in der Basis: nein. */
-  settling(g: GameSession): boolean { if (!this.ctx || this.ctx.state !== 'running' || g.state.spec.regionId === 'hub') return false; return g !== this.seen || !this.lot ? true : this.preload.missing > 0; }
+  settling(g: GameSession): boolean { if (!this.ctx || this.ctx.state !== 'running' || g.state.spec.regionId === 'hub' || this.silent) return false; return g !== this.seen || !this.lot ? true : this.preload.missing > 0; }
+  /** Stumm gestellt oder alle Kampfklänge auf null: Dann gibt es nichts, worauf man warten könnte. */
+  private get silent() { const s = this.s; return !!s && (s.muted || s.volume.master <= 0 || s.volume.sfx <= 0); }
   /** Dekodierter Speicher je Posten in Byte (docs/SOUNDDESIGN.md, 9.1) */
   bytes(): Record<Post | 'hall' | 'voice' | 'music' | 'total', number> {
     const b = { ...(this.bank?.bytes() ?? ({} as Record<Post, number>)), hall: this.reverb?.bytes ?? 0, voice: this.speech?.bytes ?? 0, music: this.decks.music?.bytes ?? 0 }; return { ...b, total: Object.values(b).reduce((x, y) => x + y, 0) };
@@ -92,7 +94,7 @@ class AudioEngine implements AudioApi {
 
   /** Sitzungswechsel erkennen; auch vor Ereignissen nötig, da diese im selben Bild vor update() eintreffen. */
   private sync(g: GameSession | null) {
-    if (g === this.seen) return; this.seen = g; for (const p of this.parts) p.reset?.(); this.speech.reset(); this.mixer.duck.clear(); this.mood.reset(); this.score.reset(); this.loops.clear(); this.rooms = null; this.calm = this.thrown = false; this.age = 0; this.fell = -99; if (g) this.aim = null; this.lot = '';
+    if (g === this.seen) return; this.seen = g; for (const p of this.parts) p.reset?.(); this.speech.reset(); this.mixer.duck.clear(); this.mood.reset(); this.score.reset(); this.loops.clear(); this.rooms = null; this.calm = this.thrown = false; this.age = 0; this.fell = -99; if (g && g.state.spec.regionId !== 'hub') this.aim = null; this.lot = '';
     const a = g?.state.actors.find((x) => x.id === g.localId); if (a) this.hear(a);
   }
   private hear(a: { x: number; z: number }) { this.player.ear.x = a.x; this.player.ear.z = a.z; }
@@ -128,7 +130,7 @@ class AudioEngine implements AudioApi {
     const rest = !!scene && this.rests; if (rest && !this.rested) for (const p of this.parts) p.rest?.(this.desk); this.rested = rest;
     if (scene) for (const p of this.parts) if (!rest || !p.rest) p.update?.(scene, this.desk);
     this.mixer.duck.hold('window', playing && this.dim === 'window'); this.mixer.duck.hold('pause', playing && this.dim === 'pause');
-    this.loops.update(danger >= 0.35 || !!boss, hold); this.player.catchUp(); this.fetch(scene, hold, dt); this.background(g, screen, me, boss, danger, hold, dt); this.talk(hold);
+    this.loops.update(danger >= 0.35 || !!boss, hold); this.player.catchUp(); if (s) this.player.follow(s.actors); this.fetch(scene, hold, dt); this.background(g, screen, me, boss, danger, hold, dt); this.talk(hold);
   }
   /** Raumklasse und Hall. Gerechnet und eingesetzt wird nur bei einer neuen Karte, im Kampf nie. */
   private surroundings(g: GameSession, dt: number, hold: boolean) {

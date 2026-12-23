@@ -19,7 +19,7 @@ import { buildingView, keeperStrip, type BuildingView } from './buildings/shared
 type Goal = Exclude<RegionId, 'hub'>;
 export function portalPanel(ui: Ui, arg?: string): View {
   const { app } = ui, said = greeting('portal'); let region: Goal = startRegion(app.profile) as Goal, diff: DifficultyId = 'wanderer', drawn = '';
-  /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */ const aim = () => { if (!isGuest(ui) && canEnter(app.profile, region, diff)) ui.audio.prepare?.(region); }; aim();
+  /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */ const aim = () => { if (!isGuest(ui) && canEnter(app.profile, region, diff)) app.aim?.(region); }; aim();
   const choose = (r: Goal) => { if (r === region) return; ui.click(); region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; aim(); view.redraw(); };
 
   const map = () => {

@@ -36,7 +36,7 @@ export class Bank {
   duration(name: string): number | undefined { const f = MANIFEST.sfx[name]?.[0]; return f ? this.cache(name).get(f)?.duration : undefined; }
   /** Holt eine Datei, ohne sie zu dekodieren */ async stock(file: string) { const ok = await this.larder.stock(file); this.trim(); return ok; }
   /** Größe im Vorrat in Byte, 0 = liegt nicht dort */ weight(file: string) { return this.larder.size(file); }
-  /** Zurzeit nicht zu bekommen */ failed(file: string) { return this.larder.blocked(file); }
+  /** Zurzeit nicht zu bekommen */ failed(file: string) { return this.larder.blocked(file); } /** Endgültig nicht */ gone(file: string) { return this.larder.gone(file); }
   /** Liegt im Vorrat oder ist nicht zu bekommen */ stocked(file: string) { return this.larder.has(file) || this.larder.blocked(file); }
   /** Holt eine Fassung; ohne Angabe alle, von einer Schleife genau eine. `now` dekodiert auch im Kampf; das bestimmt allein der Preloader. */
   async load(name: string, file?: string, now = false): Promise<void> {

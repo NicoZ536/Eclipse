@@ -66,6 +66,10 @@ describe('Ankunft und Klänge des ersten Kampfs', () => {
       a.enterHub(); a.frame(0.05); expect(time()).toBeGreaterThan(0); a.enterHub(); const b = make(); b.startExpedition('woods', 'wanderer'); b.frame(0.05); expect(b.session.state.time).toBeGreaterThan(0); // ohne Ton, ohne Antwort: kein Warten
     } finally { clock.mockRestore(); }
   });
+  it('im Raum erfahren alle das Ziel schon, wenn die Leitung es am Portal wählt; Gäste melden keins', async () => {
+    const g = await group('guardian', 'shade'), [a, b] = g.l, own = tune(a, () => false), theirs = tune(b, () => false); b.aim('woods'); await g.sim(0.1); expect(own).toEqual([]); theirs.length = 0; a.aim('woods'); await g.sim(0.1); expect(own).toEqual(['woods']); expect(theirs).toEqual(['woods']);
+    a.aim('citadel'); await g.sim(0.1); expect(theirs).toEqual(['woods']); /* dort war er noch nie */ expect(a.session.state.spec.regionId).toBe('hub'); await depart(g); expect(g.s.errors).toEqual([]);
+  });
   it('ein abgelehnter Aufbruch lädt nichts vor; im Raum wartet niemand', async () => {
     const a = make(), aims = tune(a, () => true); expect(a.startExpedition('citadel', 'wanderer').ok).toBe(false); expect(aims).toEqual([]);
     const g = await group('guardian', 'shade'); for (const x of g.l) tune(x, () => true); await depart(g); const t = g.l.map((x) => x.session.state.time); await g.sim(0.5); for (const [i, x] of g.l.entries()) expect(x.session.state.time).toBeGreaterThan(t[i]!);

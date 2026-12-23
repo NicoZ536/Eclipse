@@ -39,18 +39,20 @@ export const BEING: Record<string, string> = {
 };
 /** Boss: Ansage beim Ausholen, Schlag beim Wirken. Leer = das übernimmt eine Zone, ein fx oder bossClock.ts. */
 export const BOSS_CUES: Record<string, [say: string, hit: string]> = {
-  hs_gore: ['hs_gore_w', 'hs_antler'], hs_toss: ['hs_gore_w', 'hs_antler'], hs_kick: ['hs_hoof_w', 'hs_antler'], hs_hoof: ['hs_hoof_w', 'slam'], hs_bound: ['hs_hoof_w', 'hoof_step'], hs_charge: ['hs_gore_w', 'ab_hs_charge'], hs_mistrun: ['hs_gore_w', 'ab_hs_charge'], hs_stampede: ['hs_gore_w', 'ab_hs_charge'], hs_roots: ['hs_hoof_w', 'boss_hollow_stag_roots'], hs_call: ['', 'hs_call2'], hs_vanish: ['', 'hs_vanish2'],
+  hs_gore: ['hs_gore_w', 'hs_antler'], hs_toss: ['hs_gore_w', 'hs_antler'], hs_kick: ['hs_hoof_w', 'hs_antler'], hs_hoof: ['hs_hoof_w', 'slam'], hs_bound: ['hs_hoof_w', 'hoof_step'], hs_charge: ['hs_gore_w', 'ab_hs_charge'], hs_mistrun: ['hs_gore_w', 'ab_hs_charge'], hs_stampede: ['hs_gore_w', 'ab_hs_charge'], hs_roots: ['hs_hoof_w', 'boss_hollow_stag_roots'], hs_call: ['', 'hs_call2'], hs_vanish: ['hs_vanish2', 'hs_vanish2'],
   fg_cleave: ['fg_draw', 'fg_cut'], fg_backswing: ['fg_draw', 'fg_cut'], fg_overhead: ['fg_draw', 'fg_ring'], fg_wave: ['fg_draw', 'ab_fg_wave'], fg_shadowrush: ['fg_draw', 'fg_rush'], fg_pools: ['fg_draw', ''], fg_rings: ['fg_draw', 'fg_ring'], fg_crescent: ['fg_draw', 'fg_cut'], fg_fade: ['fg_rush', 'fg_rush'], fg_judgement: ['fg_ring', ''],
   do_tears: ['do_breath', ''], do_lash: ['do_breath', 'do_whip'], do_geysers: ['do_breath', ''], do_tide: ['do_breath', ''], do_crosstide: ['do_breath', ''], do_undertow: ['do_breath', 'flood_burst'], do_gaze: ['do_breath', ''], do_fade: ['', 'step_water'], do_mirrors: ['do_breath', 'do_mirror_on'], do_drown: ['do_drown_up', ''],
   at_hammer: ['at_lift', 'at_blow'], at_hammer_chain: ['at_lift', 'at_blow'], at_sweep: ['at_lift', 'swing_big'], at_sparks: ['at_lift', 'at_spark'], at_leap: ['at_lift', 'slam'], at_fissures: ['at_lift', 'at_blow'], at_ashrain: ['at_lift', 'boss_ash_tyrant_roar'], at_call: ['at_lift', 'boss_ash_tyrant_roar'], at_hunt: ['at_lift', 'at_blow'], at_flood: ['at_lift', 'boss_ash_tyrant_roar'], at_forge: ['at_ward_break', ''],
-  eh_lash: ['eh_draw', 'eh_lash2'], eh_thorns: ['eh_draw', 'eh_lash2'], eh_nova: ['eh_draw', 'eh_nova2'], eh_spiral: ['eh_draw', 'eh_nova2'], eh_rifts: ['eh_draw', 'eh_lash2'], eh_fold: ['eh_draw', 'eh_fold2'], eh_beams: ['eh_draw', 'ab_eh_beams'], eh_dusk: ['', 'ab_eh_dusk'], eh_sealed: ['', ''],
+  eh_lash: ['eh_draw', 'eh_lash2'], eh_thorns: ['eh_draw', 'eh_lash2'], eh_nova: ['eh_draw', 'eh_nova2'], eh_spiral: ['eh_draw', 'eh_nova2'], eh_rifts: ['eh_draw', 'eh_lash2'], eh_fold: ['eh_draw', 'eh_fold2'], eh_beams: ['eh_draw', 'ab_eh_beams'], eh_dusk: ['ab_eh_dusk', 'ab_eh_dusk'], eh_sealed: ['', ''],
   eh_echo_stag: ['eh_echo', 'ab_hs_charge'], eh_echo_guardian: ['eh_echo', 'ab_fg_wave'], eh_echo_oracle: ['eh_echo', ''], eh_echo_tyrant: ['eh_echo', ''],
 };
 /** Wie ein Bossklang gespielt wird, wenn nicht wie im Verzeichnis. `more`: weitere Schichten auf demselben Schlag */
-export interface How { db?: number; rate?: number; take?: number; when?: number; end?: number; reverse?: boolean }
+export interface How { /** Ansage schwillt an und endet mit dem Ausholen */ swell?: boolean; db?: number; rate?: number; take?: number; when?: number; end?: number; reverse?: boolean }
 export const BOSS_HOW: Record<string, { say?: How; hit?: How; more?: (How & { name: string })[] }> = {
   // Satz zurück: Absprung, nach dem Flug beide Hufe
   hs_bound: { hit: { db: 5 }, more: [{ name: 'hoof_step', rate: 0.8, db: 7, when: 0.35 }, { name: 'slam', db: -9, when: 0.35 }] }, hs_roots: { hit: { rate: 0.75, db: -2 } },
+  // Verschwinden und Finsternis kündigen sich mit ihrem eigenen Klang an, rückwärts und leise
+  hs_vanish: { say: { reverse: true, swell: true, db: -7 } }, eh_dusk: { say: { reverse: true, swell: true, db: -8 } },
   // Schattenschritt: saugt sich ein, reißt am neuen Ort auf
   fg_fade: { say: { reverse: true, db: -4 }, hit: { rate: 1.2, db: -4 } }, fg_judgement: { say: { rate: 0.7 } },
   do_fade: { hit: { rate: 0.6, db: 14 } },
@@ -72,12 +74,15 @@ const LEVEL = { mine: 0, near: -8, far: -8, zone: -5, minor: -5 } as const; /** 
 const slowed = (a: Actor) => { let k = 1; for (const s of a.statuses) { if (s.id === 'chill') k *= 0.85; else if (s.id === 'haste') k *= 1.12; } return k; };
 /** Entfernung bis `x/z` in dB, wieder aufgeholt: Was mir gilt, klingt überall gleich laut. */
 const nearer = (d: number) => Math.min(8, -20 * Math.log10(Math.max(0.05, distanceGain(d)))) + (d > 10 ? 2 : 0);
+/** Verteilt sich suchend auf alle Helden: gilt jedem */ const SPRAY = new Set(['do_tears']);
 /** Der Ausgang des Angriffs trifft diesen Punkt */
 export function threatens(d: AbilityDef, a: Actor, me: Actor): boolean {
-  const act = a.action!; if (act.targetId === me.id && signOf(d) !== 'dg_call') return true; const r = me.radius + 0.4, one = (s: Shape) => shapeHits(s, a.x, a.z, a.facing, me.x, me.z, r);
+  const act = a.action!; if ((act.targetId === me.id && signOf(d) !== 'dg_call') || SPRAY.has(d.id)) return true; const r = me.radius + 0.4, one = (s: Shape) => shapeHits(s, a.x, a.z, a.facing, me.x, me.z, r);
   if (d.telegraph) return one(d.telegraph); if (d.hits) for (const h of d.hits) if (one(h.shape)) return true; return false;
 }
-interface Alarm { owner: number; id: string; ability: string; t: number; sign: Sign; /** gilt mir */ mine: boolean; /** Rest bis zum Wirken in s */ left: number; db: number; /** erklingt */ on: boolean; /** Uhrzeit, auf der das „jetzt“ endet; 0 = noch nicht bestellt */ due: number; seen: number; lead: string; go: ReturnType<typeof goOf>; x: number; z: number; gap: number; being: string; boss: boolean }
+/** Steht dieser Held, wo der Sprung landet? */
+const lands = (s: Scene, owner: number, me: Actor) => s.g.state.zones.some((z) => z.look === 'leap_landing' && z.ownerId === owner && shapeHits(z.shape, z.x, z.z, z.rot, me.x, me.z, me.radius));
+interface Alarm { owner: number; id: string; ability: string; t: number; sign: Sign; /** gilt mir */ mine: boolean; /** Zeichen, das einem anderen weichen musste */ lost: string; /** Rest bis zum Wirken in s */ left: number; db: number; /** erklingt */ on: boolean; /** Uhrzeit, auf der das „jetzt“ endet; 0 = noch nicht bestellt */ due: number; seen: number; lead: string; go: ReturnType<typeof goOf>; x: number; z: number; gap: number; being: string; boss: boolean }
 
 export class Danger {
   private alarms = new Map<number, Alarm>(); private zones = new Map<number, number>(); private laid = new Map<number, number>(); private frame = 0; private wait: Alarm[] = [];
@@ -90,9 +95,11 @@ export class Danger {
       const d = Abilities.find(act.id); if (!d) continue; const minor = a.kind === 'summon'; if (minor && !GEFAHR[act.id]) continue; /* Spiegelbilder melden sich leiser und ohne „jetzt“ */ let l = this.alarms.get(a.id);
       if (l && (l.ability !== act.id || act.t < l.t - 0.2)) { this.drop(l, desk); l = undefined; }
       const sign = signOf(d), say = l ? '' : a.boss ? BOSS_CUES[act.id]?.[0] ?? '' : BEING[a.defId] ? `fw_${BEING[a.defId]}` : '';
-      if (!l) { if (!sign && !say) continue; this.alarms.set(a.id, (l = { owner: a.id, id: `dg:${a.id}`, ability: act.id, t: act.t, sign: sign ?? 'dg_call', mine: false, left: 0, db: 0, on: false, due: 0, seen: frame, lead: !sign || placed(d) ? '' : sign, go: minor ? null : goOf(d), x: 0, z: 0, gap: 0, being: say, boss: !!a.boss })); }
+      if (!l) { if (!sign && !say) continue; this.alarms.set(a.id, (l = { owner: a.id, id: `dg:${a.id}`, ability: act.id, t: act.t, sign: sign ?? 'dg_call', mine: false, lost: '', left: 0, db: 0, on: false, due: 0, seen: frame, lead: !sign || placed(d) ? '' : sign, go: minor ? null : goOf(d), x: 0, z: 0, gap: 0, being: say, boss: !!a.boss })); }
       l.t = act.t; l.seen = frame; l.left = Math.max(0, (act.windup + (late ? act.active : 0) - act.t) / slowed(a)); l.x = a.x; l.z = a.z;
-      l.gap = me ? Math.hypot(a.x - me.x, a.z - me.z) : 0; l.mine = !!me && !me.dead && threatens(d, a, me);
+      l.gap = me ? Math.hypot(a.x - me.x, a.z - me.z) : 0; l.mine = !!me && !me.dead && (threatens(d, a, me) || (late && act.phase === 'active' && lands(s, a.id, me)));
+      // Galt er beim Ausholen einem anderen und nun mir: Laufendes auf vollen Pegel, Verdrängtes meldet sich neu
+      if (l.mine && l.on && l.db < LEVEL.mine) { const db = LEVEL.mine + nearer(l.gap) + (minor ? LEVEL.minor : 0); if (l.lost && l.left > WORTH) { l.lead = l.lost; l.lost = l.being = ''; l.on = false; } desk.lift?.(l.id, db - l.db); l.db = db; }
       if (l.mine) { if (l.lead) threat = true; if (l.go) this.call(l, s, desk); }
       if (!l.on && l.left > WORTH) { const loud = l.mine || l.gap < CLOSE || l.boss || l.sign === 'dg_red'; if (loud) { l.db = l.mine ? LEVEL.mine + nearer(l.gap) : l.gap < CLOSE ? LEVEL.near : LEVEL.far; if (minor) l.db += LEVEL.minor; this.wait.push(l); } }
     }
@@ -104,10 +111,10 @@ export class Danger {
   private say(l: Alarm, desk: Desk) {
     if (l.lead) {
       let many = 0, alike = 0, weak: Alarm | null = null; for (const o of this.alarms.values()) { if (!o.on || !o.lead) continue; many++; if (o.sign === l.sign) alike++; if (!o.mine && (!weak || o.left > weak.left)) weak = o; }
-      if (many >= MANY || alike >= ALIKE) { if (!l.mine || !weak || (many < MANY && weak.sign !== l.sign)) return; desk.stop(weak.id, 0.05); weak.lead = ''; }
+      if (many >= MANY || alike >= ALIKE) { if (!l.mine || !weak || (many < MANY && weak.sign !== l.sign)) return; desk.stop(weak.id, 0.05); weak.lost = weak.lead; weak.lead = ''; }
       desk.play({ name: l.lead, bus: 'danger', prio: PRIO.key, at: { x: l.x, z: l.z }, db: l.db + (many ? CROWD : 0), id: l.id, len: l.left, limits: [] });
     }
-    l.on = true; if (!l.being) return; const how = l.boss ? BOSS_HOW[l.ability]?.say : undefined; desk.play({ name: l.being, bus: l.boss ? 'boss' : 'foe', prio: l.boss ? PRIO.own : PRIO.normal, at: { x: l.x, z: l.z }, id: l.id, limits: l.boss ? [] : FEW, ...how, db: Math.min(l.db, 4) + (how?.db ?? 0) });
+    l.on = true; if (!l.being) return; const how = l.boss ? BOSS_HOW[l.ability]?.say : undefined; desk.play({ name: l.being, bus: l.boss ? 'boss' : 'foe', prio: l.boss ? PRIO.own : PRIO.normal, at: { x: l.x, z: l.z }, id: l.id, limits: l.boss ? [] : FEW, ...how, ...(how?.swell ? { end: l.left } : undefined), db: (how?.swell ? Math.max(0, Math.min(l.db, 4)) : Math.min(l.db, 4)) + (how?.db ?? 0) });
   }
   /** „Jetzt“: endet genau auf dem Wirken. Spät bestellt, damit Abbruch und Unterkühlung nichts Falsches hinterlassen; danach wird nachgestimmt. */
   private call(l: Alarm, s: Scene, desk: Desk) {

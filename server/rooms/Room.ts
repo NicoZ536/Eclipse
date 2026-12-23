@@ -74,7 +74,7 @@ export class Room {
     conn.send({ t: 'room', room: this.stateFor(seat.slot) }); if (seat.receipt) conn.send({ t: 'booked', receipt: seat.receipt });
     if (seat.link) this.show(seat); else if (seat.ready) this.admit(seat); this.changed();
   }
-  private show(seat: Seat) { const l = seat.link!; if (l.entered) seat.outAt = this.env.now(); /* neues Fenster ohne Lücke */ l.attach(seat.conn!.t); seat.conn!.send({ t: 'start', session: l.session, spec: this.world!.state.spec, playerId: l.player.id }); }
+  private show(seat: Seat) { const l = seat.link!; if (l.entered) seat.outAt = this.env.now(); /* neues Fenster ohne Lücke */ l.attach(seat.conn!.t); seat.conn!.send({ t: 'start', session: l.session, spec: this.world!.state.spec, playerId: l.player.id }); if (this.aim && seat.slot !== this.leader) seat.conn!.send({ t: 'aim', region: this.aim }); }
   /** Holt einen Bereiten in die laufende Zuflucht. */
   private admit(seat: Seat) { if (seat.link || !this.world || this.phase !== 'hub' || this.build) return; seat.link = this.world.add(seat.hero.setup); seat.outAt = this.env.now(); this.balance(); if (seat.conn) this.show(seat); }
   /** Ein Aufbau ist gescheitert, die Zuflucht steht noch: Wer sich inzwischen bereit gemeldet hat, wurde dafür zurückgestellt und tritt jetzt ein. */
@@ -135,8 +135,10 @@ export class Room {
     if (!seat.hero.base.regions.includes(region) || !seat.hero.base.difficulties.includes(difficulty)) return { code: 'locked_region' };
     const late = this.env.now() - this.worldAt < GATHER && this.online.find((s) => s.link && !s.link.entered); if (late) return { code: 'not_ready', message: `${late.hero.setup.name} ist noch nicht am Feuer.` };
     const full = this.online.find((s) => s.link && s.hero.gear.all.length - s.hero.gear.worn.length >= BAG_FULL); if (full) return { code: 'not_ready', message: `${full.hero.setup.name} muss erst Platz im Gepäck schaffen.` };
-    this.touch(); void this.toRun(region, difficulty); return null;
+    this.touch(); this.aimAt(seat, region); void this.toRun(region, difficulty); return null;
   }
+  /** Gewähltes Ziel der Leitung, solange die Zuflucht steht */ private aim: RegionId | null = null;
+  aimAt(seat: Seat, region: RegionId) { if (seat.slot !== this.leader || this.phase !== 'hub' || this.aim === region || !seat.hero.base.regions.includes(region)) return; this.aim = region; for (const s of this.seats) if (s !== seat && s.link) s.conn?.send({ t: 'aim', region }); }
   abandon(seat: Seat): RoomErrorCode | null { if (seat.slot !== this.leader) return 'not_leader'; if (this.run && this.world) this.world.world.endRun(false); return null; }
   kick(seat: Seat, slot: number): RoomErrorCode | null { if (seat.slot !== this.leader) return 'not_leader'; const other = this.seats.find((s) => s.slot === slot); if (!other || other === seat) return null; if (this.run && other.link) return 'in_run'; this.barred.add(other.account.id); this.remove(other, 'removed'); return null; }
   /**
@@ -180,7 +182,7 @@ export class Room {
   }
   private spec(regionId: RegionId, seed: number, difficulty: DifficultyId): MapSpec { return { regionId, seed, difficulty, buildings: { ...(this.lead ?? this.seats[0]!).hero.base.buildings } }; }
   private enter(w: RoomWorld, who: Seat[], phase: RoomPhase, region: RegionId | null, difficulty: DifficultyId | null) {
-    this.world = w; this.worldAt = this.env.now(); this.phase = phase; this.region = region; this.difficulty = difficulty; for (const s of this.seats) s.link = null;
+    this.world = w; this.worldAt = this.env.now(); this.phase = phase; this.region = region; this.difficulty = difficulty; this.aim = null; for (const s of this.seats) s.link = null;
     for (const s of who) { s.link = w.add(s.hero.setup); s.activeAt = 0; s.outAt = this.worldAt; } this.balance(); w.every = this.every || w.every; this.changed();
   }
   /** Gemeinsame Zuflucht für alle Bereiten. `keep`: Ausbau der Basis, jeder bleibt an seinem Platz. */

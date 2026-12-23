@@ -3,9 +3,12 @@ export class Retry {
   private map = new Map<string, { n: number; until: number }>();
   constructor(private baseMs = 4000) {}
   blocked(url: string) { return (this.map.get(url)?.until ?? 0) > performance.now(); }
+  /** Endgültig: fehlt oder ist unbrauchbar */ gone(url: string) { return this.map.get(url)?.until === Infinity; }
   /** forever: Datei fehlt oder ist unbrauchbar. Sonst wächst die Wartezeit bis höchstens 5 Minuten. */
   fail(url: string, forever: boolean) { const n = (this.map.get(url)?.n ?? 0) + 1; this.map.set(url, { n, until: forever ? Infinity : performance.now() + Math.min(300_000, this.baseMs * 2 ** (n - 1)) }); }
   clear(url: string) { this.map.delete(url); }
+  /** Eine andere Datei kam eben an, das Netz ist also wieder da: Wer nur darauf wartet, darf sofort. */
+  wake() { for (const v of this.map.values()) if (v.until !== Infinity) v.until = 0; }
 }
 
 /**
@@ -17,7 +20,7 @@ export class Larder {
   constructor(private base: string) {}
   has(url: string) { return this.held.has(url); }
   /** Byte, 0 = nicht da */ size(url: string) { const b = this.held.get(url); return b ? b.byteLength || 1 : 0; }
-  blocked(url: string) { return this.retry.blocked(url); }
+  blocked(url: string) { return this.retry.blocked(url); } gone(url: string) { return this.retry.gone(url); }
   /** Holt eine Datei und legt sie ab. Nachrangig im Netz, damit Musik und Spiel zuerst kommen. */
   async stock(url: string): Promise<boolean> { if (this.held.has(url)) return true; const b = await this.get(url); if (b) this.put(url, b); return !!b; }
   put(url: string, b: ArrayBuffer) { if (!this.held.has(url)) { this.held.set(url, b); this.bytes += b.byteLength || 0; } }
@@ -33,7 +36,7 @@ export class Larder {
   }
   private async fetch(url: string): Promise<ArrayBuffer | null> {
     let forever = false;
-    try { const r = await fetch(this.base + url, { priority: 'low' }); if (!r.ok) { forever = r.status < 500 && r.status !== 408 && r.status !== 429; throw new Error(String(r.status)); } const raw = await r.arrayBuffer(); this.retry.clear(url); return raw; }
+    try { const r = await fetch(this.base + url, { priority: 'low' }); if (!r.ok) { forever = r.status < 500 && r.status !== 408 && r.status !== 429; throw new Error(String(r.status)); } const raw = await r.arrayBuffer(); this.retry.clear(url); this.retry.wake(); return raw; }
     catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, forever); return null; }
   }
 }

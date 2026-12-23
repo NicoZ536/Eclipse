@@ -2,6 +2,7 @@ import type { BossId, RegionId } from '../contracts/ids';
 import type { GameSession } from '../contracts/app';
 import type { Actor } from '../contracts/sim';
 import { EXPEDITION_REGIONS } from '../contracts/ids';
+import { disturber } from '../sim/ai/bosses/seals';
 import { Abilities, Classes, Enemies, Regions } from '../sim/registry';
 import type { Bank } from './bank';
 import { bodySounds } from './bossBody';
@@ -34,6 +35,9 @@ export const RARE = ['legendary', 'item_mythic', 'item_epic', 'item_rare', 'shri
 /** Was ein Boss außer seinem Paket braucht */
 const EXTRA: Record<BossId, string[]> = { hollow_stag: [], fallen_guardian: ['eclipse_blast', 'knight_step'], drowned_oracle: ['flood_burst'], ash_tyrant: ['meteor_impact'], eclipse_heart: ['ab_hs_charge', 'ab_fg_wave', 'boss_drowned_oracle_tide', 'boss_ash_tyrant_hammer', 'fg_seal_on', 'fg_seal_done'] };
 /** Begleiter des Bosses, deren Laute bleiben, wenn die Gegner des Gebiets weichen */ const PACK: Partial<Record<BossId, string[]>> = { hollow_stag: ['thorn_beast'], ash_tyrant: ['ember_fiend'] };
+/** Bosse mit Siegelritual: Ab drei Helden schicken sie Störer (sim/ai/bosses/seals.ts). */ const SEALERS: Partial<Record<BossId, RegionId>> = { fallen_guardian: 'valtheris', eclipse_heart: 'citadel' };
+const packOf = (id: BossId, heroes: number): string[] => { const r = SEALERS[id], d = heroes > 2 && r ? disturber(r) : null; return [...(PACK[id] ?? []), ...(d ? [d] : [])]; };
+/** Helden samt Begleiter. Am Tor liegen die Laute der Störer nur im Vorrat: Sie kommen frühestens nach Sekunden. */ export const headsOf = (s: Scene): number => { let n = 0; for (const a of s.g.state.actors) if (a.team === 'heroes' && (a.kind === 'player' || a.kind === 'companion')) n++; return n; };
 
 /** Gefahrenzeichen und Material eines Gegners */
 const signsFor = (defId: string): string[] => [...(Enemies.find(defId)?.abilities ?? []).flatMap((a) => { const d = Abilities.find(a), s = d && signOf(d); return s ? [s] : []; }), ...(MATERIAL[defId] ? [MATERIAL[defId]] : [])];
@@ -49,9 +53,9 @@ export const placeSounds = (id: RegionId): string[] => [...STEP_SOUNDS, ...(id =
 export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...foeSounds(id)];
 /** Alle Klänge eines Pakets, etwa `fam:lost` oder `klasse:shade`; Schleifen und Gestreamtes nur auf Wunsch */
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
-export function bossSounds(id: BossId): string[] {
+export function bossSounds(id: BossId, heroes = 1): string[] {
   const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => [...(BOSS_CUES[a] ?? []), ...(BOSS_HOW[a]?.more ?? []).map((m) => m.name)]).filter(Boolean);
-  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...(PACK[id] ?? []).flatMap(voicesOf), ARENA[id]])];
+  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...packOf(id, heroes).flatMap(voicesOf), ARENA[id]])];
 }
 /** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt. */
 export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
@@ -83,8 +87,8 @@ export const nextSounds = (id: RegionId): string[] => (id === 'hub' ? [...new Se
  * Was der erste Kampf eines Gebiets (oder der Boss) hören lässt: eigene Waffe und Fähigkeiten, Gefahr, Stimmen und Material der Gegner, Böden.
  * Lädt vor allem Beiwerk, von jedem Klang zuerst eine Fassung.
  */
-export function firstFight(me: Actor | undefined, id: RegionId, boss: BossId | null = null, speaker = false): string[] {
-  const foes = Regions.find(id)?.enemies ?? []; return [...new Set([...CORE, ...(me ? kitSounds(me) : []), ...(speaker ? [] : DEEP), ...(boss ? bossSounds(boss).filter((n) => !isTail(n)) : foeSounds(id)), ...STEP_SOUNDS, ...foes.flatMap((e) => treadsOf(e.id))])];
+export function firstFight(me: Actor | undefined, id: RegionId, boss: BossId | null = null, speaker = false, heroes = 1): string[] {
+  const foes = Regions.find(id)?.enemies ?? []; return [...new Set([...CORE, ...(me ? kitSounds(me) : []), ...(speaker ? [] : DEEP), ...(boss ? bossSounds(boss, heroes).filter((n) => !isTail(n)) : foeSounds(id)), ...STEP_SOUNDS, ...foes.flatMap((e) => treadsOf(e.id))])];
 }
 /** Fund, Oberfläche und Truhen im Lauf: liegen undekodiert im Vorrat und werden beim ersten Mal in wenigen Hundertsteln fertig (Player wartet darauf). Dekodiert wären es gut 2 MiB. */
 const SPARE = /^(legendary|item_(rare|epic|mythic)|drop_(epic|legendary|mythic)|chest_(t3|t4|burst|creak)|chest|portal|shrine|equip|seal_break|ui_(talent|boon_offer|dialog_next|map_open|map_close|attribute)|break_(urn|barrel)|ak_(aufstieg|segen)_.*)$/;
@@ -97,11 +101,11 @@ export function share(names: readonly string[], id: RegionId, boss: boolean): { 
 
 /** Ladeplan einer Lage: `names` dekodiert, `later` nur im Vorrat, `first` vor allem anderen. In der Basis zuerst ihre eigenen Klänge; sobald das Ziel (`aim`) feststeht und draußen zuerst der erste Kampf. */
 export function planFor(s: Scene, wants: string[][], aim: RegionId | null, speaker: boolean): { names: string[]; later: string[]; first: string[] } {
-  const id = s.g.state.spec.regionId, boss = bossAhead(s), rest = scoreSounds(id, boss, !!s.boss), first = id !== 'hub' ? firstFight(s.me, id, boss, speaker) : aim ? firstFight(s.me, aim, null, speaker) : [];
-  const { ready, stock } = share(id === 'hub' ? [...START, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss); return { names: [...new Set([...ready, ...first])], later: [...stock, ...nextSounds(id)], first };
+  const id = s.g.state.spec.regionId, boss = bossAhead(s), rest = scoreSounds(id, boss, !!s.boss), first = id !== 'hub' ? firstFight(s.me, id, boss, speaker, s.boss ? headsOf(s) : 1) : aim ? firstFight(s.me, aim, null, speaker) : [];
+  const { ready, stock } = share(id === 'hub' ? [...START, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss); return { names: [...new Set([...ready, ...first])], later: [...stock, ...(boss && !s.boss ? packOf(boss, headsOf(s)).flatMap(voicesOf) : []), ...nextSounds(id)], first };
 }
 
-/** Takt des Nachladens im Kampf in s: je Takt höchstens eine Datei dekodieren */ const BEAT = 0.05; /** … was der Kampf noch nicht braucht, nur so oft */ const TRICKLE = 0.4; /** Abrufe zugleich, solange der erste Kampf noch fehlt */ const RUSH = 10;
+/** Takt des Nachladens im Kampf in s: je Takt höchstens eine Datei dekodieren */ const BEAT = 0.05; /** … was der Kampf noch nicht braucht, nur so oft */ const TRICKLE = 0.4; /** Abrufe zugleich, solange der erste Kampf noch fehlt */ const RUSH = 10; /** So oft in s wird nach Gescheitertem gesehen */ const AGAIN = 0.5;
 interface Order { name: string; file: string; soon?: boolean; /** erst nach dem Kampf */ later?: boolean; /** gehört zum ersten Kampf */ first?: boolean; /** hat beim Erklingen gefehlt */ now?: boolean; /** in diesem Kampf schon angefordert */ sent?: boolean; /** Kampfklang, auch wenn er noch nicht gefehlt hat; einmal bestimmt, die Reihe wird im Kampf oft durchsucht */ fit?: boolean }
 const fits = (n: string) => isTail(n) || (!LATE.test(n) && SOUNDS[n]?.load !== 'demand');
 /**
@@ -109,15 +113,15 @@ const fits = (n: string) => isTail(n) || (!LATE.test(n) && SOUNDS[n]?.load !== '
  * Im Kampf (`hold`) wird nur geholt, was er braucht: eine Datei nach der anderen dekodiert, das Fehlende zuerst, darunter die kleinen zuerst. Beiwerk wartet.
  */
 export class Preloader {
-  private queue: Order[] = []; private store: string[] = []; private busy = 0; private key = ''; private rested = 0; private slow = 0; private decoding = false; private held = false; /** im laufenden Kampf schon angefordert */ private asked = new Set<string>();
+  private queue: Order[] = []; private store: string[] = []; private busy = 0; private key = ''; private rested = 0; private slow = 0; private decoding = false; private held = false; /** im laufenden Kampf schon angefordert */ private asked = new Set<string>(); /** Am Netz gescheitert: kommt wieder an die Reihe, sobald die Wartezeit um ist. Ohne Klang: nur für den Vorrat */ private stuck = new Map<string, Order | null>(); private retried = 0;
   /** Klänge des ersten Kampfs, von denen noch keine Fassung da ist */ private open = new Set<string>(); private spare = new Set<string>();
-  constructor(private bank: Pick<Bank, 'load' | 'has' | 'hasFile' | 'stock' | 'stocked' | 'takes' | 'weight' | 'failed'>, private parallel = 2) {}
-  get pending() { return this.queue.length + this.store.length + this.busy; }
+  constructor(private bank: Pick<Bank, 'load' | 'has' | 'hasFile' | 'stock' | 'stocked' | 'takes' | 'weight' | 'failed' | 'gone'>, private parallel = 2) {}
+  get pending() { return this.queue.length + this.store.length + this.stuck.size + this.busy; }
   /** So viele Klänge des ersten Kampfs fehlen noch; was nicht zu bekommen ist, zählt nicht. */
   get missing(): number { for (const n of this.open) if (this.bank.has(n) || this.bank.takes(n).every((f) => this.bank.failed(f))) this.open.delete(n); return this.open.size; }
   /** Neue Liste (nach Dringlichkeit); gleicher Schlüssel ändert nichts. `next` kommt danach nur in den Vorrat, `first` kommt zuerst. Liefert, ob sie neu war. */
   want(key: string, names: () => string[], next: () => string[] = () => [], first: () => string[] = () => []): boolean {
-    if (key === this.key) return false; this.key = key; const seen = new Set<string>(), ahead = new Set(first()); this.queue = []; this.open = new Set([...ahead].filter((n) => MANIFEST.sfx[n]?.length));
+    if (key === this.key) return false; this.key = key; const seen = new Set<string>(), ahead = new Set(first()); this.queue = []; this.stuck.clear(); this.open = new Set([...ahead].filter((n) => MANIFEST.sfx[n]?.length));
     const add = (name: string, from: number, to?: number) => { for (const file of this.bank.takes(name).slice(from, to)) if (!seen.has(file)) { seen.add(file); if (!this.bank.hasFile(name, file)) this.queue.push({ name, file, first: ahead.has(name) }); } };
     for (const n of ahead) add(n, 0, 1); for (const n of ahead) add(n, 1); for (const n of names()) add(n, 0);
     const stock = next(); this.spare = new Set(stock); this.store = [...new Set(stock.flatMap((n) => MANIFEST.sfx[n] ?? []))].filter((f) => !seen.has(f)); return true;
@@ -134,18 +138,23 @@ export class Preloader {
     if (!this.held) for (const file of missing) if (!this.queue.some((q) => q.file === file && q.soon)) this.queue.unshift({ name, file, soon: true }); return false;
   }
   pump(dt = 0, hold = false) {
-    if (hold && !this.held) for (const q of this.queue) q.sent = false; this.held = hold; if (hold) return this.fight(dt); this.asked.clear(); this.rested = this.slow = 0; const lanes = this.open.size && this.missing ? Math.max(this.parallel, RUSH) : this.parallel;
+    if (hold !== this.held) this.retried = AGAIN; if (hold && !this.held) for (const q of this.queue) q.sent = false; this.held = hold; if (this.stuck.size && (this.retried += dt) >= AGAIN) { this.retried = 0; this.revive(hold); } if (hold) return this.fight(dt); this.asked.clear(); this.rested = this.slow = 0; const lanes = this.open.size && this.missing ? Math.max(this.parallel, RUSH) : this.parallel;
     while (this.busy < lanes && this.queue.length) { const q = this.queue.shift()!; if (!this.bank.hasFile(q.name, q.file)) this.track(this.bring(q)); }
-    while (this.busy < this.parallel && this.store.length) { const file = this.store.shift()!; if (!this.bank.stocked(file)) this.track(this.bank.stock(file)); }
+    while (this.busy < this.parallel && this.store.length) { const file = this.store.shift()!; if (!this.bank.stocked(file)) this.track(this.shelve(file)); }
   }
   /** Erst das Netz, dann das Dekodieren: Beginnt dazwischen ein Kampf, liegt die Datei im Vorrat und kommt dort an die Reihe. */
-  private async bring(q: Order) { if (!(await this.bank.stock(q.file))) return; if (this.held) this.queue.unshift(q); else await this.bank.load(q.name, q.file); }
+  private async bring(q: Order) { const { key } = this; if (!(await this.bank.stock(q.file))) return this.miss(q.file, q, key); if (this.held) this.queue.unshift(q); else await this.bank.load(q.name, q.file); }
+  private async shelve(file: string) { const { key } = this; if (!(await this.bank.stock(file))) this.miss(file, null, key); }
+  /** Nur ein Netzfehler kommt wieder; was es nicht gibt oder zu einer alten Lage gehört, nicht. */
+  private miss(file: string, q: Order | null, key: string) { if (key === this.key && !this.bank.gone(file) && (q || !this.stuck.has(file))) this.stuck.set(file, q); }
+  /** Reiht Gescheitertes wieder ein, dessen Wartezeit um ist: im Kampf nur Klänge, der Vorrat wartet. */
+  private revive(hold: boolean) { for (const [file, q] of this.stuck) { if (this.bank.failed(file) || (hold && !q)) continue; this.stuck.delete(file); if (!q) this.store.push(file); else if (!this.bank.hasFile(q.name, file)) { q.sent = false; this.queue.push(q); } } }
   /** Gehört in den laufenden Kampf, auch wenn es noch nicht gefehlt hat */
   private due(q: Order) { return !q.later && (q.now || q.first || (q.fit ??= fits(q.name))); }
   private fight(dt: number) {
     if ((this.rested += dt) < BEAT) return; const { bank, queue } = this; this.slow += this.rested; this.rested = 0; const calm = this.slow >= TRICKLE;
     // Netz: zuerst Fehlendes, dann der erste Kampf, mehrere zugleich; anderes einzeln
-    for (const late of [false, true]) for (const q of queue) { if (this.busy >= this.parallel) break; if (late === !!q.now) continue; const hot = q.now || q.first; if (q.sent || !(hot || (calm && !this.busy)) || !this.due(q) || bank.stocked(q.file) || bank.hasFile(q.name, q.file)) continue; q.sent = true; this.track(bank.stock(q.file)); if (!hot) this.slow = 0; }
+    for (const late of [false, true]) for (const q of queue) { if (this.busy >= this.parallel) break; if (late === !!q.now) continue; const hot = q.now || q.first; if (q.sent || !(hot || (calm && !this.busy)) || !this.due(q) || bank.stocked(q.file) || bank.hasFile(q.name, q.file)) continue; q.sent = true; this.track(bank.stock(q.file).then((ok) => { if (!ok) q.sent = false; /* nach der Wartezeit noch einmal */ })); if (!hot) this.slow = 0; }
     if (this.decoding) return; let best: Order | null = null, rank = 9, size = 0;
     for (const q of queue) {
       const w = bank.weight(q.file); if (!w || !this.due(q)) continue; const none = !bank.has(q.name), r = q.now && none ? 0 : q.first && none ? 1 : q.now || q.first ? 2 : 3; if (r > 2 && !calm) continue; if (r < rank || (r === rank && w < size)) { best = q; rank = r; size = w; }

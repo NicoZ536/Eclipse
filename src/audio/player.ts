@@ -27,7 +27,8 @@ export const BUDGET: Record<'full' | 'calm', Density> = { full: { events: 16, so
 /** So lange wartet ein Auftrag auf seinen Klang, s: Eigenes und Gefahr müssen sitzen, ein Fund darf einen Wimpernschlag später klingen. */
 const WAIT: Record<Cue['bus'], number> = { own: 0.12, danger: 0.15, boss: 0.3, foe: 0.25, ally: 0.25, world: 0.5, air: 0, ui: 0.5, score: 0.5 }, WAITING = 12;
 interface Late { c: Cue; at: number }
-interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; until: number; id?: string; /** noch zu spielende Länge der Datei ab `since`, für `retime` */ rest: number; since: number; rate: number }
+interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; until: number; id?: string; /** noch zu spielende Länge der Datei ab `since`, für `retime` */ rest: number; since: number; rate: number; /** Regler des Panoramas */ pan?: AudioParam; /** Urheber, dem der Klang folgt, und seine Hörweite */ follow?: number; range: number; /** Pegel ohne Entfernung */ base: number; /** wird bis zu dieser Zeit ausgeblendet */ fade?: number }
+/** Nachführen im Lauf (Zeitkonstante) und Anheben (Dauer) in s */ const TRACK = 0.03, LIFT = 0.05;
 /** Spielt kurze Klänge: räumlich zum Helden, mit festen Plätzen je Gruppe und Bündelung. */
 export class Player {
   readonly ear: Point = { x: 0, z: 0 }; /** weniger Plätze auf dem Handy */ small = false; /** Tonart des laufenden Stücks */ key = 'd';
@@ -59,7 +60,7 @@ export class Player {
   /** true, wenn der Klang erklingt */
   play(c: Cue): boolean {
     const { ctx, mixer } = this, now = ctx.currentTime; if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') return false;
-    let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, c.far ? FAR_RANGE : RANGE); if (near < 0.01) return false; }
+    const range = c.far ? FAR_RANGE : RANGE; let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, range); if (near < 0.01) return false; }
     if (c.prio < PRIO.key && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now, c.prio)) return false;
     const limits = c.limits ?? limitsOf(c.name); if (!this.limits.free(limits, now)) return false;
     const vital = c.prio >= PRIO.own && c.bus !== 'ally' && c.bus !== 'world'; if (!this.again) this.tally.asked++;
@@ -67,10 +68,10 @@ export class Player {
     const got = this.take(c.name, c.take, vital) ?? (c.fallback ? this.take(c.fallback, undefined, vital) : null); if (!got) { if (!this.again && MANIFEST.sfx[c.name]?.length && !this.hold(c, now)) this.tally.mute++; return false; } const { buffer } = got;
     const shade = this.blocked && c.at && !c.level && dist > 5 && shaded(c.bus) ? shadeOf(this.blocked(c.at)) : null, hz = Math.min(c.hz ?? 18000, c.level ? 18000 : airHz(dist), shade?.hz ?? 18000);
     const tonal = !!infoOf(got.name).tone || got.name in OLD, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, rate = tonal ? tuned(got.name, got.take, this.key, c.rate) : (c.rate ?? 1) * (1 + (Math.random() * 2 - 1) * RATE);
-    // `end`: rückwärts gerechnet, damit der Klang genau dort aufhört; fehlt Zeit, beginnt er mittendrin
-    const from = c.reverse ? 0 : onset(buffer), span = c.end === undefined ? 0 : (endOf(buffer) - from) / rate, late = c.end === undefined ? 0 : Math.max(0, span - c.end), start = now + (c.end === undefined ? c.when ?? 0 : Math.max(0, c.end - span)), offset = from + late * rate;
+    // `end`: rückwärts gerechnet, damit der Klang genau dort aufhört; fehlt Zeit, beginnt er mittendrin. Gespiegelt liegt der Ausklang vorn und der Anschlag am Ende.
+    const back = !!c.reverse, from = back ? (c.end === undefined ? 0 : Math.max(0, buffer.duration - endOf(buffer))) : onset(buffer), stop = back ? buffer.duration - onset(buffer) : endOf(buffer), span = c.end === undefined ? 0 : (stop - from) / rate, late = c.end === undefined ? 0 : Math.max(0, span - c.end), start = now + (c.end === undefined ? c.when ?? 0 : Math.max(0, c.end - span)), offset = from + late * rate;
     if (late > span * 0.8) return false; // nur noch ein Knacks
-    this.sweep(now); const wish = { name: c.name, group: GROUP_OF[c.bus], prio: c.prio, vol, dist }, room = admit(this.voices, wish, this.small ? SLOTS_SMALL : SLOTS, now);
+    this.sweep(now); const wish = { name: c.name, group: c.slot ?? GROUP_OF[c.bus], prio: c.prio, vol, dist }, room = admit(this.voices, wish, this.small ? SLOTS_SMALL : SLOTS, now);
     if (room === false) return false; if (room !== true) this.cut(room, now);
 
     if ((got.take < 0 || got.name !== c.name) && MANIFEST.sfx[c.name]?.length) this.tally.stand++; this.limits.take(limits, now); this.count(c, now); // erst jetzt: Was nicht erklingt, sperrt auch nichts
@@ -78,11 +79,11 @@ export class Player {
     src.buffer = c.reverse ? this.backwards(buffer) : buffer; src.playbackRate.value = rate; let tail: AudioNode = gain; src.connect(gain); gain.gain.value = vol; if (late > 0) { gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(vol, now + 0.008); }
     if (hz < 16000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; f.Q.value = 0; tail = tail.connect(f); nodes.push(f); }
     const wet = c.send ?? SEND[c.bus]; if (wet > 0) { const s = ctx.createGain(); s.gain.value = mixer.wet(wet, c.level ? 0 : wetBoost(dist)); tail.connect(s).connect(mixer.hall); nodes.push(s); }
-    if (c.at && mono) { const p = ctx.createStereoPanner(), x = panOf(c.at, this.ear, this.yaw()); p.pan.value = c.wide ? Math.max(-WIDE_MAX, Math.min(WIDE_MAX, x * WIDE)) : x; tail.connect(p).connect(out); nodes.push(p); }
+    let pan: AudioParam | undefined; if (c.at && mono) { const p = ctx.createStereoPanner(), x = panOf(c.at, this.ear, this.yaw()); p.pan.value = c.wide ? Math.max(-WIDE_MAX, Math.min(WIDE_MAX, x * WIDE)) : x; pan = p.pan; tail.connect(p).connect(out); nodes.push(p); }
     else { const p = ctx.createGain(); p.gain.value = mono ? CENTER : 1; tail.connect(p).connect(out); nodes.push(p); }
-    const v: Voice = { ...wish, id: c.id, start, src, gain, nodes, until: start + ((buffer.duration || 0.5) - offset + from) / rate + 0.2, rest: (c.end === undefined ? buffer.duration : endOf(buffer)) - offset, since: start, rate }; this.voices.push(v);
+    const v: Voice = { ...wish, id: c.id, start, src, gain, nodes, until: start + ((buffer.duration || 0.5) - offset + from) / rate + 0.2, rest: (c.end === undefined ? buffer.duration : stop) - offset, since: start, rate, pan, follow: pan && near > 0 ? c.follow : undefined, range, base: vol / near }; this.voices.push(v); if (v.follow !== undefined) this.moving++;
     src.onended = () => this.drop(v); src.start(start > now ? start : 0, offset);
-    if (c.len !== undefined && c.len < (buffer.duration - offset) / rate) { const end = start + Math.max(c.len, 2 * FADE); gain.gain.setValueAtTime(vol, end - FADE); gain.gain.linearRampToValueAtTime(0, end); src.stop(end + 0.005); }
+    if (c.len !== undefined && c.len < (buffer.duration - offset) / rate) { const end = start + Math.max(c.len, 2 * FADE); gain.gain.setValueAtTime(vol, end - FADE); gain.gain.linearRampToValueAtTime(0, end); src.stop(end + 0.005); v.fade = end; }
     return true;
   }
   /** Liegt schon im Vorrat: Gleich ist er dekodiert, das ist besser als jeder Ersatz. */
@@ -97,13 +98,25 @@ export class Player {
       if ((len !== undefined && len < 0.1) || (end !== undefined && end < 0.05)) { this.tally.mute++; continue; } this.again = true; const done = this.play({ ...c, when: c.when === undefined ? undefined : Math.max(0, c.when - d), len, end }); this.again = false; if (here) this.tally.late++; else if (!done) this.tally.mute++;
     }
   }
-  private drop(v: Voice) { const i = this.voices.indexOf(v); if (i >= 0) this.voices.splice(i, 1); this.unhook(v); }
+  private drop(v: Voice) { const i = this.voices.indexOf(v); if (i >= 0) { this.voices.splice(i, 1); this.halt(v); } this.unhook(v); }
+  /** So viele Stimmen folgen gerade ihrem Urheber */ private moving = 0; private halt(v: Voice) { if (v.follow !== undefined) { v.follow = undefined; this.moving--; } }
+  /** Einmal je Bild: Der Sturm wandert mit dem, der stürmt. */
+  follow(actors: readonly { id: number; x: number; z: number }[]) {
+    if (!this.moving) return; const now = this.ctx.currentTime;
+    for (const v of this.voices) { if (v.follow === undefined) continue; let a: Point | undefined; for (const x of actors) if (x.id === v.follow) { a = x; break; } if (!a) continue; v.dist = Math.hypot(a.x - this.ear.x, a.z - this.ear.z); v.vol = v.base * distanceGain(v.dist, v.range); v.pan!.setTargetAtTime(panOf(a, this.ear, this.yaw()), now, TRACK); v.gain.gain.setTargetAtTime(v.vol, now, TRACK); }
+  }
+  /** Laufendes mit dieser Kennung wird um `db` lauter. */
+  lift(id: string, db: number) {
+    const now = this.ctx.currentTime, k = dbToGain(db); for (const l of this.late) if (l.c.id === id) l.c = { ...l.c, db: (l.c.db ?? 0) + db };
+    for (const v of this.voices) { if (v.id !== id) continue; const g = v.gain.gain, from = Math.max(now, v.start), top = from + LIFT; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, from); v.vol *= k; v.base *= k; if (!v.fade || v.fade - FADE > top) g.linearRampToValueAtTime(v.vol, top);
+      if (v.fade) { if (v.fade - FADE > top) g.setValueAtTime(v.vol, v.fade - FADE); g.linearRampToValueAtTime(0, Math.max(v.fade, now + 0.005)); } }
+  }
   /** Alles abhängen, auch die Quelle: Was am Bus hängen bleibt, rechnet der Tonfaden bis zur nächsten Speicherbereinigung weiter. */
   private unhook(v: Voice) { v.src.disconnect(); for (const n of v.nodes) n.disconnect(); }
   /** Sicherheitsnetz, falls onended ausbleibt */
   private sweep(now: number) { for (let i = this.voices.length - 1; i >= 0; i--) if (this.voices[i]!.until < now) this.drop(this.voices[i]!); }
   /** Weicht einem wichtigeren Klang; kurz ausgeblendet, damit es nicht knackt. */
-  private cut(v: Voice, now: number, fade = FADE) { this.voices.splice(this.voices.indexOf(v), 1); const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + fade); v.src.stop(now + fade + 0.005); }
+  private cut(v: Voice, now: number, fade = FADE) { this.voices.splice(this.voices.indexOf(v), 1); this.halt(v); const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + fade); v.src.stop(now + fade + 0.005); }
   /** Alles mit dieser Kennung endet in `fade` s; Geplantes erklingt gar nicht erst. */
   stop(id: string, fade = FADE) {
     for (let i = this.late.length - 1; i >= 0; i--) if (this.late[i]!.c.id === id) this.late.splice(i, 1);
@@ -123,5 +136,5 @@ export class Player {
     }
   }
   /** Alles Laufende verstummt in `s` Sekunden, etwa beim Tod des Bosses. Schon Geplantes bleibt. */
-  silence(s: number) { this.late.length = 0; const now = this.ctx.currentTime; for (const v of this.voices) { if (v.start > now) continue; const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + s); v.src.stop(now + s + 0.005); } }
+  silence(s: number) { this.late.length = 0; const now = this.ctx.currentTime; for (const v of this.voices) { if (v.start > now) continue; this.halt(v); const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + s); v.src.stop(now + s + 0.005); } }
 }

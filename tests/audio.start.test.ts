@@ -35,6 +35,20 @@ describe('Erster Kampf', () => {
   });
 });
 
+describe('Netzaussetzer', () => {
+  /** Netz mit Schalter und eigener Uhr */
+  const cut = () => { let now = 1000; const net = { down: false }, asked: string[] = []; vi.spyOn(performance, 'now').mockImplementation(() => now); vi.spyOn(console, 'warn').mockImplementation(() => {}); const l = lab(); vi.stubGlobal('fetch', async (f: string) => { asked.push(f); if (net.down) throw new TypeError('offline'); return { ok: !f.includes('slam'), status: f.includes('slam') ? 404 : 200, arrayBuffer: async () => ({ f, byteLength: 100 }) }; }); return { ...l, net, asked, async go(sec: number, hold: boolean) { for (let i = 0; i < sec * 60; i++) { now += 1000 / 60; l.pre.pump(1 / 60, hold); await flush(); } } }; };
+  const names = ['bd_heavy', 'dg_red', 'fw_beast', 'slam'];
+  it('im Kampf: Was währenddessen fehlte, kommt nach, ohne auf das Kampfende zu warten', async () => {
+    const { bank, pre, net, asked, go } = cut(); bank.held = true; net.down = true; pre.want('a', () => names, () => [], () => names); await go(0.2, true); for (const n of names) pre.ask(n, true); await go(2, true); expect(asked.length).toBeGreaterThan(0); expect(asked.length).toBeLessThanOrEqual(names.flatMap((n) => MANIFEST.sfx[n]!).length); // kein Dauerabruf
+    net.down = false; await go(6, true); for (const n of names.slice(0, 3)) expect(bank.has(n), n).toBe(true); const tries = asked.filter((f) => f === file('slam')).length; await go(20, true); expect(asked.filter((f) => f === file('slam')).length).toBe(tries); // was es nicht gibt, wird nicht wieder verlangt
+  });
+  it('in Ruhe: Gescheitertes bleibt in der Reihe, auch der Vorrat; danach ist sie leer', async () => {
+    const { bank, pre, net, go } = cut(); net.down = true; pre.want('a', () => names, () => ['en_lost_death'], () => []); await go(2, false); expect(pre.pending).toBeGreaterThan(0); net.down = false; await go(6, false); for (const n of names.slice(0, 3)) expect(bank.complete(n), n).toBe(true); expect(bank.stocked(file('en_lost_death'))).toBe(true); expect(pre.pending).toBe(0);
+  });
+  it('beginnt der Kampf mitten im Aussetzer, holt er das Gescheiterte selbst nach', async () => { const { bank, pre, net, go } = cut(); net.down = true; pre.want('a', () => names, () => [], () => names); await go(1, false); bank.held = true; await go(1, true); net.down = false; await go(6, true); for (const n of names.slice(0, 3)) expect(bank.has(n), n).toBe(true); });
+});
+
 describe('Ein Klang, der eben noch fehlt', () => {
   const node = (): any => { const p = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} }), n: any = { gain: p(), pan: p(), frequency: p(), Q: p(), playbackRate: p(), connect: (x: any) => x, disconnect() {}, start() {}, stop() {} }; return n; };
   const stand = () => { const x = lab(), ctx: any = { state: 'running', currentTime: 5, sampleRate: 48000, createGain: node, createStereoPanner: node, createBiquadFilter: node, createBufferSource: node, createBuffer: (_c: number, n: number) => ({ duration: 0.2, numberOfChannels: 1, length: n, getChannelData: () => new Float32Array(n) }) }, p = new Player(ctx, { input: node, hall: node(), wet: () => 0 } as any, x.bank, () => 0); return { ...x, ctx, p }; };

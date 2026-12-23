@@ -20,13 +20,14 @@ const DEFAULT_FALL: Partial<Record<BossId, string>> = { drowned_oracle: 'do_gasp
 const RUSH = new Set(['hs_charge', 'hs_mistrun', 'hs_stampede']);
 /** Je vollem Siegel verliert der Kanal so viele dB */ const SEALED = 5;
 /** Herzschläge je Minute ohne Takt, je Phase */ const PULSE = [46, 60, 76];
+/** So kurz vorher wird ein Herzschlag bestellt, so spät darf er höchstens kommen, s */ const AHEAD = 0.1, LAG = 0.15;
 /** Ab hier dringt das Wasser ins Ohr */ const FLOODED = 2;
 /** Der Hirsch bleibt so lange nach dem letzten Lauf im Nebel */ const MIST = 1.3;
 const FLAT: never[] = [], /** Abprallen */ WARD: Partial<Cue> = { prio: PRIO.normal, rate: 1.2, db: 2, limits: [{ key: 'ward:boss', every: 0.15 }] };
 
 export class BossClock {
-  private id: BossId | null = null; private last = ''; private cause = { name: '', at: -9 }; private warned = false; private now = 0; private down = false; private open = false; private strokes = 0; private toll = 0; private mist = -9; private gap = 0; private bar = -9; private beat = 0; private seals = new Map<number, number>(); private images = new Set<number>(); private body = new BossBody(); private hero: Actor | undefined;
-  reset() { this.body.reset(); this.hero = undefined; this.id = null; this.last = ''; this.cause = { name: '', at: -9 }; this.warned = this.down = this.open = false; this.strokes = this.toll = this.beat = 0; this.mist = this.bar = -9; this.gap = 0; this.seals.clear(); this.images.clear(); }
+  private id: BossId | null = null; private last = ''; private cause = { name: '', at: -9 }; private warned = false; private now = 0; private down = false; private open = false; private strokes = 0; private toll = 0; private mist = -9; private gap = 0; private bar = -9; private beat = 0; /** offene Herzschläge dieses Takts, Kontextzeit; negativ: leiser Nachschlag */ private beats: number[] = []; private seals = new Map<number, number>(); private images = new Set<number>(); private body = new BossBody(); private hero: Actor | undefined;
+  reset() { this.body.reset(); this.hero = undefined; this.id = null; this.last = ''; this.cause = { name: '', at: -9 }; this.warned = this.down = this.open = false; this.strokes = this.toll = this.beat = 0; this.mist = this.bar = -9; this.gap = 0; this.beats.length = 0; this.seals.clear(); this.images.clear(); }
   /** Er liegt offen da: eigene Treffer klingen voller. */ get exposed() { return this.open; }
 
   /** true, wenn das Ereignis damit erledigt ist */
@@ -38,7 +39,7 @@ export class BossClock {
       case 'bossDown': this.down = true; desk.stop('heart', 0.05); say(`boss_${e.bossId}_death`, undefined, { prio: PRIO.key, when: CLOCK.death }); return true;
       case 'death': if (e.defId !== 'mirror_image') return e.boss; say('do_mirror_off', e, { prio: PRIO.normal, limits: [{ key: 'mirror', every: 0.15 }] }); return true;
       case 'cast': {
-        const a = find(e.actorId); if (!a?.boss) return a?.defId === 'mirror_image'; if (e.phase !== 'active') return true; const n = BOSS_CUES[e.ability]?.[1]; const how = BOSS_HOW[e.ability]; if (n) say(n, a, { limits: [{ key: n, every: 0.1 }], ...how?.hit }); if (how?.more) for (const m of how.more) say(m.name, a, m); if (e.ability === 'hs_vanish') this.mist = this.now + MIST; return true;
+        const a = find(e.actorId); if (!a?.boss) return a?.defId === 'mirror_image'; if (e.phase !== 'active') return true; const n = BOSS_CUES[e.ability]?.[1]; const how = BOSS_HOW[e.ability]; if (n) say(n, a, { limits: [{ key: n, every: 0.1 }], follow: RUSH.has(e.ability) ? a.id : undefined, ...how?.hit }); if (how?.more) for (const m of how.more) say(m.name, a, m); if (e.ability === 'hs_vanish') this.mist = this.now + MIST; return true;
       }
       case 'stagger': { const a = find(e.actorId); if (!a?.boss) return false; this.fall(a, desk, say); return true; }
       // Treffer auf Unverwundbare prallen ab, damit man es merkt
@@ -95,9 +96,11 @@ export class BossClock {
   /** Der Puls folgt dem Takt der Musik und setzt aus, solange das Herz offen liegt. */
   private heart(b: Actor, s: Scene, desk: Desk) {
     const phase = b.boss!.phase, me = s.me; if (me && s.g.state.zones.some((z) => z.look === 'eclipse_dark' && z.t >= z.arm) && !lit(s, me)) desk.loop('dark', { name: 'eh_dark_loop', bus: 'boss', fade: 0.3, send: 0 });
-    if (this.open || b.boss!.transition > 0) return; const wait = s.beat?.(true) ?? null, hit = (when: number, db = 0) => desk.play({ name: 'eh_beat', bus: 'boss', prio: PRIO.back, at: { x: b.x, z: b.z }, far: true, id: 'heart', when, db, limits: FLAT });
-    let when = 0, len = (60 / PULSE[phase - 1]!) * (phase > 1 ? 2 : 1); if (wait === null) { if (s.now < this.beat) return; this.beat = s.now + len; } else { const one = s.now + wait; if (wait > 0.1 || one - this.bar < 0.5) return; const since = one - this.bar; if (since > 1 && since < 6) len = since; this.bar = one; this.beat = one + len; when = wait; }
-    hit(when); if (phase > 1) hit(when + len / 2); if (phase > 2) { hit(when + len / 8, -8); hit(when + (len * 5) / 8, -8); }
+    if (this.open || b.boss!.transition > 0) { this.beats.length = 0; return; } const wait = s.beat?.(true) ?? null, { beats } = this; let when = 0, len = (60 / PULSE[phase - 1]!) * (phase > 1 ? 2 : 1), fresh = false;
+    if (wait === null) { if (s.now >= this.beat) { fresh = true; this.beat = s.now + len; } } else { const one = s.now + wait; if (wait <= 0.1 && one - this.bar >= 0.5) { fresh = true; const since = one - this.bar; if (since > 1 && since < 6) len = since; this.bar = one; this.beat = one + len; when = wait; } }
+    if (fresh) { const at = s.now + when; beats.length = 0; beats.push(at); if (phase > 1) beats.push(at + len / 2); if (phase > 2) beats.push(-at - len / 8, -at - (len * 5) / 8); }
+    // Jeden Schlag erst kurz vorher bestellen: Weit Vorgeplantes belegt Plätze und müsste jedem Angriff weichen. Nach einem Hänger lieber etwas zu spät als gar nicht.
+    for (let i = beats.length - 1; i >= 0; i--) { const soft = beats[i]! < 0, left = Math.abs(beats[i]!) - s.now; if (left > AHEAD) continue; beats.splice(i, 1); if (left > (soft ? -0.03 : -LAG)) desk.play({ name: 'eh_beat', bus: 'boss', prio: soft ? PRIO.back : PRIO.own, slot: soft ? undefined : 'pulse', at: { x: b.x, z: b.z }, far: true, id: 'heart', when: Math.max(0, left), db: soft ? -8 : 0, limits: FLAT }); }
   }
 }
 /** Steht der Held im Licht? Das geteilte trägt, solange der Partner nah genug ist (progress über 0). */

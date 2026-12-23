@@ -234,3 +234,10 @@ describe('Höhepunkte', () => {
     started = []; await beat(a, null, 'result', 1); a.ui('levelup'); await flush(); await beat(a, null, 'result', 1); const hub = session(hero({ level: 5 }), 'hub'); await beat(a, hub, 'game', 2); expect(files()).toEqual(['talent.mp3']); a.ui('levelup'); expect(files()).toEqual(['talent.mp3', 'talent.mp3']);
   });
 });
+
+describe('Ankunft', () => {
+  it('wartet auf den ersten Kampf, aber nie, wenn der Ton stumm oder auf null gestellt ist', async () => {
+    const a = createAudio(), s = structuredClone(newProfile().settings), g = session(), waits = (o: object, v: object = {}) => { a.applySettings({ ...s, ...o, volume: { ...s.volume, ...v } }); return a.settling!(g); }; expect(a.settling!(g)).toBe(false); await tap(a);
+    expect(waits({ muted: false })).toBe(true); expect(waits({ muted: true })).toBe(false); expect(waits({ muted: false }, { master: 0 })).toBe(false); expect(waits({ muted: false }, { sfx: 0 })).toBe(false); expect(waits({ muted: false }, { music: 0 })).toBe(true); expect(a.settling!(session(hero(), 'hub'))).toBe(false);
+  });
+});
