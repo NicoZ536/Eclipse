@@ -60,7 +60,7 @@ export class Thumbs {
   }
   /** Läuft mit dem Joystick zu einem Ort. Ergebnis: 'da' | 'dialog' | 'ende' | 'gefallen'; wirft bei Festhängen. */
   async walk(target, o = {}) {
-    const near = o.near ?? 1.2, cx = 110, cy = 285; let on = false, begin = null, px = 0, pz = 0, still = 0, side = 1, asides = 0; /* Fristen in Spielzeit: Ein ausgelasteter Rechner macht das Spiel langsam, nicht falsch */ const limit = (o.ms ?? 60000) / 1000, wall = Date.now() + Math.max(60000, (o.ms ?? 60000) * 6);
+    const near = o.near ?? 1.2, view = this.page.viewportSize(), tall = view && view.height > view.width, cx = tall ? 78 : 110, cy = tall ? view.height - 92 : 285; let on = false, begin = null, px = 0, pz = 0, still = 0, side = 1, asides = 0; /* Fristen in Spielzeit: Ein ausgelasteter Rechner macht das Spiel langsam, nicht falsch */ const limit = (o.ms ?? 60000) / 1000, wall = Date.now() + Math.max(60000, (o.ms ?? 60000) * 6);
     try {
       for (;;) {
         const t = typeof target === 'function' ? await target() : target, v = await this.look(t);

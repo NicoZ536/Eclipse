@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { input, run, setupFor, world } from './helpers';
 import { BTN } from '../src/contracts/sim';
 import type { Actor, Interactable, SimEvent } from '../src/contracts/sim';
-import { EXPEDITION_REGIONS } from '../src/contracts/ids';
+import { EXPEDITION_REGIONS, MINI_BOSS_IDS, type MiniBossId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { Boons, Enemies, reg } from '../src/sim/registry';
 import { compose, fightsOf, startFight, waveBudget } from '../src/sim/world/encounters';
@@ -31,8 +31,8 @@ describe('Ablauf eines Laufs', () => {
       expect(w.state.interactables.some((i) => i.kind === 'chest' && i.roomId === key.id)).toBe(true);
     }
     expect(veil().some((g) => g.closed)).toBe(false); const arena = w.map.arena!; put(p, arena.x + 5, arena.z); ev.push(...run(w, 0.6)); const boss = w.actor(w.state.run.bossId)!; expect(boss?.boss).toBeTruthy(); expect(veil().every((g) => g.closed)).toBe(true);
-    expect(ev.filter((e) => e.type === 'bossIntro').length).toBe(1);
-    for (let k = 0; k < 40 && !boss.dead; k++) { p.hp = 1e9; slay(w); ev.push(...run(w, 1)); } expect(boss.dead).toBe(true); expect(ev.filter((e) => e.type === 'bossDown').length).toBe(1); expect(ev.some((e) => e.type === 'story' && e.flag === `boss_${boss.boss!.id}`)).toBe(true);
+    const main = (t: 'bossIntro' | 'bossDown') => ev.filter((e) => e.type === t && !MINI_BOSS_IDS.includes(e.bossId as MiniBossId)); expect(main('bossIntro').length).toBe(1);
+    for (let k = 0; k < 40 && !boss.dead; k++) { p.hp = 1e9; slay(w); ev.push(...run(w, 1)); } expect(boss.dead).toBe(true); expect(main('bossDown').length).toBe(1); expect(ev.some((e) => e.type === 'story' && e.flag === `boss_${boss.boss!.id}`)).toBe(true);
     expect(veil().some((g) => g.closed)).toBe(false); const portal = w.state.interactables.find((i) => i.kind === 'exit_portal')!; expect(w.state.interactables.some((i) => i.kind === 'chest' && i.data.tier === 4)).toBe(true); expect(w.state.run.goal).toEqual({ x: portal.x, z: portal.z });
     hold(w, p, portal, 1.5); if (region === 'citadel') expect(w.state.run.phase).toBe('active'); settleAll(w, [...ev, ...run(w, 7)]);
     if (region === 'citadel') expect(w.mem.story[p.id].has('story_ending')).toBe(true); expect(w.state.run.bossDown).toBe(true); if (w.state.run.phase === 'active') hold(w, p, portal, 1.5); expect(w.state.run.phase).toBe('victory');
