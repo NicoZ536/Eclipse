@@ -13,6 +13,7 @@ import { moveActors, isFree, pathClear } from './movement';
 import { generateLevel } from './world/generator';
 import { updateDirector, initDirector, scaleEnemy } from './world/director';
 import { rescaleParty } from './world/leave';
+import { isWin } from './world/quiet';
 import { welcomePlayer } from './world/join';
 import { updateInteractables } from './world/interactables';
 import { controlPlayers } from './combat/control';
@@ -107,7 +108,7 @@ export class World {
   private cleanup(dt: number) {
     const s = this.state;
     let removed = false;
-    for (const a of s.actors) if (a.dead) { a.deadT += dt; if (a.deadT > (a.boss ? 8 : 3) && a.kind !== 'player' && a.kind !== 'companion') { this.byId.delete(a.id); removed = true; } }
+    for (const a of s.actors) if (a.dead) { a.deadT += dt; if (a.deadT > (a.boss ? 8 : a.midboss ? 6 : 3) && a.kind !== 'player' && a.kind !== 'companion') { this.byId.delete(a.id); removed = true; } }
     if (removed) s.actors = s.actors.filter((a) => this.byId.has(a.id));
     if (s.tick % 600 === 0) this.forget();
   }
@@ -208,6 +209,7 @@ export class World {
       kind: 'enemy', team: 'foes', defId, name: d.name, level: o.level ?? 1, stats, radius: d.radius, scale: d.scale, x: at.x, z: at.z,
       facing: this.rng.range(-Math.PI, Math.PI), maxPoise: d.poise, poise: d.poise, elite: o.elite ?? [], ownerId: o.ownerId ?? 0,
       boss: d.boss ? { id: d.boss.id, phase: 1, phases: d.boss.phases.length + 1, transition: 0 } : null,
+      ...(d.midboss ? { midboss: { id: d.midboss.id, phase: 1, phases: 2, transition: 0 } } : {}),
     });
     a.mem.roomId = o.roomId ?? -1; a.mem.homeX = at.x; a.mem.homeZ = at.z;
     scaleEnemy(this, a); a.hp = a.stats.maxHp;
@@ -248,7 +250,7 @@ export class World {
   has(a: Actor, id: StatusId) { const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === id) return true; return false; }
   /** Stößt weg (positiv) oder zieht heran (negativ), Betrag in Metern. */
   push(a: Actor, dir: number, meters: number) {
-    if (a.boss || a.maxPoise >= 400) return;
+    if (a.boss || a.midboss || a.maxPoise >= 400) return;
     const k = meters * 6; a.kx += Math.sin(dir) * k; a.kz += Math.cos(dir) * k;
   }
 
@@ -306,7 +308,7 @@ export class World {
       const last = (this.mem.pings ??= {}) as Record<number, number>, now = this.state.time; if (now - (last[playerId] ?? -1) < 0.3) return; last[playerId] = now;
       this.emit({ type: 'ping', playerId, x: clamp(c.x, 0, this.map.w), z: clamp(c.z, 0, this.map.h) });
     }
-    else if (c.cmd === 'abandon') this.endRun(false);
+    else if (c.cmd === 'abandon') this.endRun(isWin(this.state.run));
     else if (c.cmd === 'dialog' && typeof c.dialogId === 'string' && typeof c.option === 'string') {
       const ph = this.state.run.phase; if (ph !== 'hub' && ph !== 'active') return; // nach Laufende ändert keine späte Antwort mehr das Ergebnis
       const key = `${playerId}:${c.dialogId}`; const d = this.mem.dialogs?.[key];

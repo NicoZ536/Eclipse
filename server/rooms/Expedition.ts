@@ -3,7 +3,8 @@ import { EQUIP_SLOTS } from '../../src/contracts/ids';
 import { LIMITS, type LeaveReason, type RoomServerMsg, type RunReceipt, type RunResult } from '../../src/contracts/net';
 import { SOCIAL, type Tint } from '../../src/contracts/social';
 import type { HostLink } from '../../src/net/HostLink';
-import { joinClosed, unrest } from '../../src/sim/world/quiet';
+import { sweep } from '../../src/sim/loot';
+import { isWin, joinClosed, unrest } from '../../src/sim/world/quiet';
 import type { Door, Expedition, ExpeditionEnv, Line, MissionMsg, Traveler } from '../social/ports';
 import type { Hero } from './backend';
 import type { RoomWorld } from './RoomWorld';
@@ -116,7 +117,7 @@ export class Mission implements Expedition {
       case 'entered': if (m.session === s.link.session && !s.link.entered) { s.link.entered = true; this.tell(); } return;
       case 'cmd': { const c = m.c as { cmd?: unknown } | null; if (s.link.entered && (c?.cmd === 'dialog' || c?.cmd === 'ping')) try { this.world.world.command(s.link.player.id, m.c); } catch (e) { this.env.log('Befehl verworfen', e); } return; }
       // Niemand bricht den anderen die Mission ab: In der Gruppe geht nur er, allein endet sie mit der üblichen Tafel.
-      case 'abandon': if (this.seats.length > 1) this.remove(s, 'left'); else if (!this.world.over) this.world.world.endRun(false); return;
+      case 'abandon': if (this.seats.length > 1) this.remove(s, 'left'); else if (!this.world.over) this.world.world.endRun(isWin(this.world.state.run)); return;
       case 'wear': {
         const uid = String(m.uid), slot = EQUIP_SLOTS.find((x) => x === m.slot), rev = typeof m.rev === 'number' && Number.isFinite(m.rev) ? m.rev : 0;
         void this.wear(s, uid, slot, rev).catch((e): RoomServerMsg => { this.env.log('Fund anlegen', e); return { t: 'worn', uid, ok: false, message: 'Auf dem Server ist etwas schiefgegangen.' }; }).then((a) => s.line?.send(a)); return;
@@ -132,7 +133,7 @@ export class Mission implements Expedition {
   private async wear(s: Seat, uid: string, slot: EquipSlot | undefined, rev: number): Promise<Extract<RoomServerMsg, { t: 'worn' }>> {
     const no = (message: string, stale = false) => ({ t: 'worn' as const, uid, ok: false, message, ...(stale ? { stale } : null) }), w = this.world.world; if (this.closed || this.settling || this.world.over || !s.open) return no('Diese Expedition ist schon zu Ende.');
     const loot = w.lootOf(s.link.player.id), item = loot.items.find((i) => i.uid === uid); if (!item) return no('Diesen Fund hast du nicht bei dir.'); if (loot.claimed?.includes(uid)) return { t: 'worn', uid, ok: true, rev: s.hero.rev };
-    const r = await this.env.backend.wear(s.entry, s.account.id, { item: structuredClone(item), slot, rev }, { ...this.result(s), phase: 'lost' }); if ('stale' in r) return no('Dein Stand wird abgeglichen.', true); if ('error' in r) return no(r.error);
+    const r = await this.env.backend.wear(s.entry, s.account.id, { item: structuredClone(item), slot, rev }, { ...this.result(s), phase: this.outcome('lost') }); if ('stale' in r) return no('Dein Stand wird abgeglichen.', true); if ('error' in r) return no(r.error);
     if (!loot.claimed?.includes(uid)) loot.claimed = [...(loot.claimed ?? []), uid]; // neue Liste: Der Unterschied zum Gesendeten wird am Inhalt erkannt
     const mark = r.hero.gear.all.find((g) => g.startsWith(`${uid}:`)); if (mark) s.gear.add(mark); if (this.seats.includes(s) && !this.foreign(s, r.hero) && r.hero.rev >= s.hero.rev) { s.hero = r.hero; w.updateSetup(s.link.player.id, r.hero.setup); } return { t: 'worn', uid, ok: true, rev: r.hero.rev };
   }
@@ -154,8 +155,9 @@ export class Mission implements Expedition {
   }
   /** Laufdaten eines Spielers; `phase` gilt, solange der Lauf nicht beendet ist. Gibt eine beschädigte Welt nichts mehr her, zählt sein letzter Zwischenstand. */
   private share(s: Seat, phase?: 'failed' | 'lost'): RunResult | null {
-    try { const r = { ...this.result(s), ...this.deeds(s) }; return phase && !this.world.over ? { ...r, phase } : r; } catch (e) { this.env.log(`Lauf ${s.entry}: Laufdaten unlesbar`, e); return s.last; }
+    try { if (phase && !this.world.over && isWin(this.world.state.run)) sweep(this.world.world, s.link.player.id); const r = { ...this.result(s), ...this.deeds(s) }; return phase && !this.world.over ? { ...r, phase: this.outcome(phase) } : r; } catch (e) { this.env.log(`Lauf ${s.entry}: Laufdaten unlesbar`, e); return s.last; }
   }
+  /** Ist der Boss gefallen oder der Auftrag erfüllt, hat gewonnen, wer jetzt geht, fortbleibt oder hinausfällt: Bis das Portal erscheint, konnte er gar nicht heimkehren. */ private outcome = <T extends 'failed' | 'lost'>(phase: T) => (isWin(this.world.state.run) ? ('victory' as const) : phase);
   /** Wer dazukam, bekommt nur gezählt, was seitdem geschah: Sonst brächte jedes Gehen und Wiederkommen dieselben Geheimnisse und eine weitere Reise. */
   private result(s: Seat): RunResult { const r = s.link.result(), { run } = r; return { ...r, run: { ...run, secrets: Math.max(0, run.secrets - s.from.secrets), cleared: run.cleared.length > s.from.cleared ? run.cleared : [] } }; }
   /** Laufdaten für den Eintrag, mit dem eine übernommene Mission beginnt */ first(s: Seat): RunResult { return { ...s.link.result(), phase: 'lost' }; }
@@ -174,7 +176,7 @@ export class Mission implements Expedition {
   private get finds() { let n = 0; for (const s of this.seats) n += this.world.world.lootOf(s.link.player.id).items.length; return n; }
   private save() {
     this.savedAt = this.env.now(); this.cleared = this.world.state.run.cleared.length; this.found = this.finds; const by = new Map<string, { accountId: string; result: RunResult }[]>();
-    for (const s of this.seats) { const r = s.open ? this.share(s) : null; if (!r) continue; s.last = { ...r, phase: 'lost' }; by.set(s.entry, [...(by.get(s.entry) ?? []), { accountId: s.account.id, result: s.last }]); }
+    for (const s of this.seats) { const r = s.open ? this.share(s) : null; if (!r) continue; s.last = { ...r, phase: this.outcome('lost') }; by.set(s.entry, [...(by.get(s.entry) ?? []), { accountId: s.account.id, result: s.last }]); }
     for (const [entry, l] of by) this.env.backend.checkpoint(entry, l).catch((e) => this.env.log(`Lauf ${entry}: Zwischenstand`, e));
   }
   /** Fristen verstrichen oder Fehler: Alles Gefundene bleibt. */

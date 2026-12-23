@@ -3,6 +3,8 @@ import type { ProfileSave } from '../contracts/meta';
 import type { AccountInfo, RunReceipt, SaveBrief } from '../contracts/net';
 import { StaleSaveError, type SaveStore } from '../meta/save';
 import { briefOf, contentSum, meantFor, ownerMark } from '../meta/saving/compare';
+import { saveFormat, stampFormat } from '../meta/saving/format';
+import { activate } from '../meta/worlds';
 import { carryGear } from '../meta/saving/gear';
 import { NewerSaveError, checksum, importText, open, seal, wrap } from '../meta/saving/envelope';
 import { ApiFault, type ApiClient, OFFLINE } from '../net/api';
@@ -186,7 +188,7 @@ export class Account implements AccountApi, RoomSave {
   /** Übernimmt einen Stand des Servers. Der bisherige liegt danach bei den örtlichen Sicherungen, die Einstellungen des Geräts bleiben. `carry` überträgt hiesige Griffe darauf, sie gehen dann gleich wieder hinüber. */
   private async take(s: { rev: number; text: string }, quiet = false, carry?: (p: ProfileSave) => ProfileSave | null): Promise<void> {
     const h = this.host!, fresh = this.store_.report.source === 'new' && !h.profile.characters.length && !this.trusted && !this.guestSettings, settings = h.profile.settings, told = this.store_.importText(s.text, h.profile), p = carry?.(told) ?? told; if (!fresh) p.settings = structuredClone(settings);
-    if (quiet) { const old = h.profile; if (p.characters.some((c) => c.id === old.activeCharacter)) p.activeCharacter = old.activeCharacter; for (const c of p.characters) c.playTime = Math.max(c.playTime, old.characters.find((x) => x.id === c.id)?.playTime ?? 0); } // beides zählt nicht zum Inhalt
+    if (quiet) { const old = h.profile; if (p.characters.some((c) => c.id === old.activeCharacter)) activate(p, old.activeCharacter); for (const c of p.characters) c.playTime = Math.max(c.playTime, old.characters.find((x) => x.id === c.id)?.playTime ?? 0); } // beides zählt nicht zum Inhalt
     const sum = contentSum(told); this.note = { ...this.note, base: s.rev, sum, local: sum, at: Date.now(), sent: undefined, back: undefined, line: this.line }; this.trusted = true; this.settled = true; this.rival = null; this.latest = null; this.sentFull = ''; h.useProfile(p, quiet); await h.flush(); this.sentFull = (this.latest as Snap | null)?.full ?? ''; this.writeNote(); this.set({ sync: 'saved', syncedAt: this.note.at, choice: this.s.choice?.kind === 'conflict' ? null : this.s.choice }); if (carry) { this.sentFull = ''; if (this.open(this.latest)) { this.set({ sync: 'pending' }); this.plan(true, 0); } }
   }
   /** Hat dieses Gerät schon eigene Einstellungen? Als Gast gespielt oder verstellt */ private get guestSettings() { return !!this.guest && (this.guest.characters.length > 0 || this.guest.updatedAt > this.guest.createdAt + 1000); }
@@ -330,7 +332,7 @@ export class Account implements AccountApi, RoomSave {
   async choose(pick: 'local' | 'server' | 'later'): Promise<AccountResult> {
     const c: SaveChoice | null = this.s.choice, h = this.host; if (!c || !h) return { ok: false, code: 'not_found', message: 'Es gibt nichts zu entscheiden.' }; if (!h.idle && c.kind !== 'conflict') return { ok: false, code: 'invalid_request', message: 'Beende zuerst dein laufendes Spiel.' };
     if (c.kind === 'conflict') { if (pick === 'later') return CONFLICT; await h.flush(); try { return (await this.exclusive(() => this.decide(pick))) ?? { ok: true }; } catch (e) { return this.asked(e); } }
-    let again = false; const text = c.kind === 'transfer' ? this.moved! : seal(this.guest!, 1, 'gast', this.guest!.updatedAt);
+    let again = false; const text = c.kind === 'transfer' ? this.moved! : seal(stampFormat(this.guest!), 1, 'gast', this.guest!.updatedAt);
     try {
       if (pick === 'local') {
         const p = importText(text).profile; p.settings = structuredClone(h.profile.settings);
@@ -366,6 +368,6 @@ export class Account implements AccountApi, RoomSave {
 /** Zum Übertragen: ohne laufende Expedition, die rechnet nur das Gerät ab, auf dem sie begann */
 /** Hält den Inhalt sofort fest, denn das Profil ändert sich weiter; die Hülle entsteht erst, wenn sie gebraucht wird (beim Speichern im Kampf meist gar nicht). */
 const snap = ({ openRun: _, updatedAt, ...rest }: ProfileSave, sum: string, owner: string | null): Snap => {
-  const body = JSON.stringify(rest); let text = '';
-  return { sum, full: checksum(body), get text() { return text ||= wrap(`${body.slice(0, -1)},"updatedAt":${JSON.stringify(updatedAt)}}`, rest.version, 1, owner ? ownerMark(owner) : 'gast', updatedAt).text; } };
+  const version = saveFormat(rest), body = JSON.stringify({ ...rest, version }); let text = '';
+  return { sum, full: checksum(body), get text() { return text ||= wrap(`${body.slice(0, -1)},"updatedAt":${JSON.stringify(updatedAt)}}`, version, 1, owner ? ownerMark(owner) : 'gast', updatedAt).text; } };
 };

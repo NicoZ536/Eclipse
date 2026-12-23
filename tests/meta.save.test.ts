@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hero, item } from './meta.helpers';
 import type { ProfileSave } from '../src/contracts/meta';
-import { SAVE_VERSION } from '../src/contracts/meta';
+import { PLAIN_SAVE, SAVE_VERSION } from '../src/contracts/meta';
 import { StaleSaveError, createSaveStore, planSave } from '../src/meta/save';
 import { type Backend, localStorageBackend, memoryBackend } from '../src/meta/saving/backends';
 import { NewerSaveError, checksum, exportText, importText, open, seal } from '../src/meta/saving/envelope';
@@ -34,7 +34,7 @@ describe('Prüfen und Reparieren', () => {
   it('behält freiwillige Einstellungen und begrenzt sie', () => { const p = full(); Object.assign(p.settings, { uiScale: 9, frameRate: '60', highContrast: true, toggleGuard: 'ja', hints: false, seenHints: ['a', 'a', 3, 'b'] }); Object.assign(p.settings.touch, { attackHold: 'quatsch', offsetX: 12, offsetY: NaN }); const s = repairProfile(p).profile.settings; expect(s).toMatchObject({ uiScale: 1.8, frameRate: '60', highContrast: true, hints: false, seenHints: ['a', 'b'] }); expect(s.toggleGuard).toBeUndefined(); expect(s.touch.offsetX).toBe(12); expect('attackHold' in s.touch || 'offsetY' in s.touch).toBe(false); expect('uiScale' in repairProfile(full()).profile.settings).toBe(false); });
   it('übersteht zufällig zerstörte Felder und liefert stets einen spielbaren Stand', () => {
     const junk = [null, 0, -1, 1e99, '', 'x', [], {}, true, [null], { a: 1 }]; let seed = 7; const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
-    for (let i = 0; i < 400; i++) { const p: any = JSON.parse(JSON.stringify(full())); for (let k = 0; k < 6; k++) { let o = p; for (;;) { const keys = Object.keys(o); if (!keys.length) break; const key = keys[rnd(keys.length)]!; if (o === p && key === 'characters' && rnd(2)) break; if (o[key] && typeof o[key] === 'object' && rnd(4)) o = o[key]; else { o[key] = junk[rnd(junk.length)]; break; } } }
+    for (let i = 0; i < 400; i++) { const p: any = JSON.parse(JSON.stringify(full())); for (let k = 0; k < 6; k++) { let o = p; for (;;) { const keys = Object.keys(o); if (!keys.length) break; const key = keys[rnd(keys.length)]!; if (o === p && key === 'characters' && rnd(2)) break; if (o[key] && typeof o[key] === 'object' && rnd(4)) o = o[key]; else { o[key] = structuredClone(junk[rnd(junk.length)]); break; } } }
       let r; try { r = repairProfile(p).profile; } catch (e) { expect((e as Error).message).toContain('kein Spielstand'); continue; } expect(JSON.stringify(r)).not.toMatch(/null,"active|NaN/); expect(Object.values(r.resources).every(Number.isInteger)).toBe(true); for (const c of r.characters) { expect(c.loadout.abilities.every((a) => c.unlockedAbilities.includes(a))).toBe(true); expect(c.attributePoints).toBeGreaterThanOrEqual(0); expect(c.inventory.every((x) => x.uid && x.name)).toBe(true); } }
   });
 });
@@ -59,7 +59,7 @@ describe('Legendäre nach geänderten Standardwerten', () => {
 
 describe('Umwandlung alter Versionen', () => {
   it('führt Schritte der Reihe nach auf einer Kopie aus', () => { const raw = { log: [] as number[] }, chain = { 0: (r: any) => ({ log: [...r.log, 0] }), 1: (r: any) => ({ log: [...r.log, 1] }), 2: (r: any) => ({ log: [...r.log, 2] }) }; expect(migrate(raw, 0, 3, chain)).toEqual({ log: [0, 1, 2], version: 3 }); expect(migrate(raw, 2, 3, chain)).toEqual({ log: [2], version: 3 }); expect(raw).toEqual({ log: [] }); expect(() => migrate(raw, 0, 4, chain)).toThrow('Version'.toLowerCase()); });
-  it('hebt Vorabstände ohne Version an; die Kette ist lückenlos', () => { for (let v = 0; v < SAVE_VERSION; v++) expect(MIGRATIONS[v]).toBeTypeOf('function'); const p = importText(JSON.stringify({ characters: [{ name: 'Alt', classId: 'shade', level: 3, resources: { gold: 50 } }], resources: { gold: 5 } })).profile; expect(p.version).toBe(SAVE_VERSION); expect(p.resources.gold).toBe(55); expect(p.characters[0]).toMatchObject({ name: 'Alt', level: 3, talentPoints: 2 }); });
+  it('hebt Vorabstände ohne Version an; die Kette ist lückenlos', () => { for (let v = 0; v < SAVE_VERSION; v++) expect(MIGRATIONS[v]).toBeTypeOf('function'); const p = importText(JSON.stringify({ characters: [{ name: 'Alt', classId: 'shade', level: 3, resources: { gold: 50 } }], resources: { gold: 5 } })).profile; expect(p.version).toBe(PLAIN_SAVE); expect(p.resources.gold).toBe(55); expect(p.characters[0]).toMatchObject({ name: 'Alt', level: 3, talentPoints: 2 }); });
 });
 
 describe('Export und Import', () => {

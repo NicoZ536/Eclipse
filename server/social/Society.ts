@@ -92,7 +92,7 @@ export class Society implements ExpeditionEvents {
       case 'invite.use': return !this.limits.take('party', p.id) ? rush(m.t) : this.parties.use(p, typeof m.code === 'string' ? m.code.slice(0, 16) : '');
       case 'party.leave': return this.parties.leave(p, 'left');
       case 'party.remove': return isId(m.id) ? this.parties.remove(p, m.id) : undefined;
-      case 'embark': return !isRegion(m.region) || !isDifficulty(m.difficulty) ? undefined : this.limits.take('embark', p.id) ? this.parties.embark(p, m.region, m.difficulty) : rush(m.t);
+      case 'embark': return !isRegion(m.region) || !isDifficulty(m.difficulty) ? undefined : this.limits.take('embark', p.id) ? this.parties.embark(p, m.region, m.difficulty, typeof m.quest === 'string' ? m.quest : undefined) : rush(m.t);
       case 'embark.answer': return this.parties.reply(p, m.yes === true);
       case 'join': { const me = p.member; return m.v !== true ? (me ? this.parties.unwish(me) : undefined) : this.limits.take('party', p.id) ? this.parties.want(p, null) : rush(m.t); }
     }

@@ -2,12 +2,13 @@
  * Ruhe: Darf jetzt jemand dazukommen? Browser (vor der Übergabe) und Server (vor jedem Beitritt) fragen dieselbe Funktion.
  * Regeln in docs/ZUSAMMENSPIEL.md, Abschnitt „Dazukommen“.
  */
-import type { Actor } from '../../contracts/sim';
+import type { Actor, RunState } from '../../contracts/sim';
 import { SOCIAL } from '../../contracts/social';
 import type { World } from '../World';
 import { dist2 } from '../../core/math';
 import { pendingDialogs } from './dialogs';
 import { fightsOf, roomById } from './encounters';
+import { QuestKinds } from './quests/registry';
 
 /** Worauf gewartet wird: Gegner in Sicht · verschlossene Tore · Boss · Pflichtdialog · jemand liegt am Boden */
 export type Unrest = 'foes' | 'locked' | 'boss' | 'dialog' | 'fallen';
@@ -16,7 +17,9 @@ const STRAYS = 3, STILL = 18, EVERY = 0.5;
 interface Calm { t: number; /** Zahl und Leben beim letzten Blick */ n: number; hp: number; next: number }
 
 /** Niemand kommt mehr dazu: Der Boss ist gefallen oder der Lauf vorbei. */
-export const joinClosed = (w: World) => w.state.run.phase !== 'active' || !!w.state.run.bossDown;
+export const joinClosed = (w: World) => w.state.run.phase !== 'active' || isWin(w.state.run);
+/** Geschafft, auch wenn noch niemand durch das Portal ging: Wer jetzt geht oder die Verbindung verliert, hat gewonnen. Das Portal erscheint erst einige Sekunden nach dem Sieg. */
+export const isWin = (run: Pick<RunState, 'bossDown' | 'quest'> & { phase?: string }) => run.phase === 'victory' || (run.phase !== 'failed' && (!!run.bossDown || !!run.quest?.complete));
 
 /** Um wen es geht: Stehende und Verbundene. Getrennte sind geschützt und stünden sonst ewig zwischen ihren Gegnern. */
 function watchers(w: World): Actor[] { const up = w.players.filter((p) => !p.dead && !p.downed), here = up.filter((p) => !p.mem.absent); return here.length ? here : up; }
@@ -25,7 +28,7 @@ function foesInSight(w: World): Actor[] {
 }
 /** Was dem Beitritt gerade im Weg steht, null = Ruhe. */
 export function unrest(w: World): Unrest | null {
-  const boss = w.actor(w.state.run.bossId); if (boss && !boss.dead) return 'boss';
+  const boss = w.actor(w.state.run.bossId); if (boss && !boss.dead) return 'boss'; const quest = w.state.run.quest; if (quest && QuestKinds.find(quest.kind)?.finale?.(w)) return 'boss';
   if (fightsOf(w).some((f) => !f.done && (f.locked || (!!f.lock && f.active)))) return 'locked';
   if (w.players.some((p) => p.downed && !p.dead)) return 'fallen'; if (pendingDialogs(w)) return 'dialog';
   const foes = foesInSight(w); if (foes.length && !strayed(w, foes)) return 'foes';

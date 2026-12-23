@@ -14,15 +14,15 @@ const table = (rows: Record<Sign, string>): Record<string, Sign | null> => Objec
 /** Fähigkeit -> Zeichen; null = eigene Dramaturgie oder harmlos */
 export const GEFAHR: Record<string, Sign | null> = {
   ...table({
-    dg_red: 'ck_judgement co_slam at_hammer at_hammer_chain at_leap fg_overhead fg_rings eh_echo_tyrant',
-    dg_blade: 'lost_claw lost_lunge ra_kick ck_cleave ck_bash co_sweep dr_slam dr_grab sh_slash sh_backstab sl_scratch sl_leap tb_bite ef_slash se_bite hs_gore hs_toss hs_kick fg_cleave fg_backswing at_sweep do_lash eh_lash',
-    dg_ground: 'co_quake tp_wave mw_mist as_pool ea_rifts dr_spew hs_hoof hs_roots fg_wave fg_pools do_geysers do_tide do_crosstide at_fissures at_ashrain at_hunt at_flood eh_thorns eh_rifts eh_fold eh_nova eh_echo_guardian eh_echo_oracle',
+    dg_red: 'ck_judgement co_slam at_hammer at_hammer_chain at_leap fg_overhead fg_rings eh_echo_tyrant wc_plant cs_hammer cs_hammer2',
+    dg_blade: 'lost_claw lost_lunge ra_kick ck_cleave ck_bash co_sweep dr_slam dr_grab sh_slash sh_backstab sl_scratch sl_leap tb_bite ef_slash se_bite hs_gore hs_toss hs_kick fg_cleave fg_backswing at_sweep do_lash eh_lash rh_thrust rh_hook wc_thrust wc_bash hp_staff cs_back cm_lash cm_whirl',
+    dg_ground: 'co_quake tp_wave mw_mist as_pool ea_rifts dr_spew hs_hoof hs_roots fg_wave fg_pools do_geysers do_tide do_crosstide at_fissures at_ashrain at_hunt at_flood eh_thorns eh_rifts eh_fold eh_nova eh_echo_guardian eh_echo_oracle rh_snares rh_ravens wc_salvo wc_hunt hp_basins hp_surge hp_tide cs_lay cm_shackle cm_cage cm_clock cm_rain',
     dg_shot: 'ra_shot ra_volley tb_spikes co_boulder at_sparks',
-    dg_magic: 'mw_bolt mw_hex tp_bolt ea_orb as_embers do_tears do_echo fg_crescent eh_spiral',
-    dg_charge: 'tb_charge ef_dash hs_bound hs_charge hs_mistrun hs_stampede fg_shadowrush eh_echo_stag',
-    dg_fuse: 'ef_detonate', dg_pull: 'se_drain se_burst do_undertow', dg_beam: 'ea_beam do_gaze eh_beams', dg_call: 'mw_call as_rally tp_mend tp_veil hs_call at_call',
+    dg_magic: 'mw_bolt mw_hex tp_bolt ea_orb as_embers do_tears do_echo fg_crescent eh_spiral hp_lances',
+    dg_charge: 'tb_charge ef_dash hs_bound hs_charge hs_mistrun hs_stampede fg_shadowrush eh_echo_stag rh_rush',
+    dg_fuse: 'ef_detonate', dg_pull: 'se_drain se_burst do_undertow cs_hook', dg_beam: 'ea_beam do_gaze eh_beams', dg_call: 'mw_call as_rally tp_mend tp_veil hs_call at_call wc_call hp_guard cs_mend',
   }),
-  ea_blink: null, sh_shadowstep: null, hs_vanish: null, fg_fade: null, fg_judgement: null, do_fade: null, do_mirrors: null, do_drown: null, at_forge: null, eh_dusk: null, eh_sealed: null,
+  ea_blink: null, sh_shadowstep: null, hs_vanish: null, fg_fade: null, fg_judgement: null, do_fade: null, do_mirrors: null, do_drown: null, at_forge: null, eh_dusk: null, eh_sealed: null, rh_flock: null,
 };
 /** Zeichen einer Fähigkeit; Unbekanntes warnt nach Blockbarkeit */
 export const signOf = (d: Pick<AbilityDef, 'id' | 'unblockable'>): Sign | null => (d.id in GEFAHR ? GEFAHR[d.id]! : d.unblockable ? 'dg_red' : 'dg_blade');

@@ -1,0 +1,48 @@
+/**
+ * Schauplätze der Aufträge: Ausschnitte aus den Grundrissen mit eigenem Start und Ziel, dazu die alte Straße.
+ * `map` nennt den Grundriss; die Kapitel achten darauf, dass er sich nicht mehrmals hintereinander wiederholt (meta/chapters).
+ */
+import type { RegionId } from '../../../contracts/ids';
+import { LAYOUTS, type Layout, type Slot } from './layouts';
+import type { PlaceId } from './prolog_sites';
+
+export interface Site {
+  id: string; region: Exclude<RegionId, 'hub'>; map: string; /** Ortsangabe auf der Auftragskarte */ place: string;
+  /** Räume der Ziele in der Reihenfolge des Wegs, mindestens drei; beim Boss leer */ marks: string[];
+  /** wohin am Ende geflohen wird (Siegel) */ end: string;
+  /** Ausschnitt eines Grundrisses … */ layout?: Layout; /** … oder die alte Straße, betreten an diesem Ort */ road?: PlaceId;
+}
+interface Cut { keep: string; start: string; end?: string; marks?: string; /** andere Rolle als im Grundriss */ slots?: Record<string, Slot> }
+const RADIUS: Partial<Record<Slot, number>> = { start: 10, fight: 12, key: 13, camp: 8.5, side: 8.5 };
+/** Rand um den Ausschnitt in Metern */
+const EDGE = 26;
+
+/** Schneidet Räume aus einem Grundriss: ohne `X` als Bossraum wird der letzte Zielraum das Ende der Karte. */
+function cut(base: Layout, o: Cut): Layout {
+  const keep = o.keep.split(' '), nodes: Layout['nodes'] = {}, marks = o.marks?.split(' ') ?? [];
+  for (const k of keep) { const [slot, x, z, r] = base.nodes[k]!, want: Slot = k === o.start ? 'start' : o.slots?.[k] ?? slot; nodes[k] = [want, x, z, want === slot ? r : RADIUS[want] ?? r]; }
+  const all = Object.values(nodes), x0 = Math.min(...all.map((n) => n[1] - n[3])) - EDGE, z0 = Math.min(...all.map((n) => n[2] - n[3])) - EDGE, w = Math.max(...all.map((n) => n[1] + n[3])) + EDGE - x0, h = Math.max(...all.map((n) => n[2] + n[3])) + EDGE - z0;
+  for (const n of all) { n[1] -= x0; n[2] -= z0; }
+  // Wer an einem Nebenweg beginnt, geht trotzdem auf einem breiten Weg los
+  const links = base.links.split(' ').filter((l) => keep.includes(l[0]!) && keep.includes(l[2]!)).map((l) => (l[1] === '~' && (l[0] === o.start || l[2] === o.start) ? `${l[0]}-${l[2]}` : l)).join(' ');
+  return { name: base.name, w: Math.ceil(w), h: Math.ceil(h), nodes, links, start: o.start, end: marks[marks.length - 1] ?? 'X' };
+}
+const from = (region: Site['region'], map: string) => LAYOUTS[region].find((l) => l.name === map)!;
+const site = (id: string, region: Site['region'], map: string, place: string, o: Cut): Site => ({ id, region, map, place, marks: o.marks?.split(' ') ?? [], end: o.end ?? o.start, layout: cut(from(region, map), o) });
+const road = (id: string, start: PlaceId, end: PlaceId, marks: PlaceId[]): Site => ({ id, region: 'woods', map: 'Alte Straße', place: 'Die alte Straße', marks, end, road: start });
+
+export const SITES: Site[] = [
+  site('w_hoefe', 'woods', 'Mäander', 'Bei den verlassenen Höfen', { keep: 'S A B C D E F G K L Q', start: 'S', marks: 'E F K', end: 'A' }),
+  site('w_bach', 'woods', 'Mäander', 'Am Totenbach', { keep: 'I H D C E F L M N O X', start: 'I', marks: 'E L X', end: 'H', slots: { N: 'camp', X: 'key' } }),
+  site('w_see', 'woods', 'Schwarzer See', 'Am Westufer des Schwarzen Sees', { keep: 'S A B C D G I K L X', start: 'S', marks: 'D G X', end: 'A', slots: { X: 'key' } }),
+  site('w_moor', 'woods', 'Schwarzer See', 'Im Moor am Schwarzen See', { keep: 'O N H E J F B S A X', start: 'O', marks: 'X E A', end: 'B', slots: { J: 'camp', X: 'key', S: 'fight' } }),
+  site('w_hang', 'woods', 'Rabenhang', 'Unten am Rabenhang', { keep: 'S A B C D E F G M X L', start: 'S', marks: 'D F X', end: 'C', slots: { X: 'key' } }),
+  site('w_grat', 'woods', 'Rabenhang', 'Oben am Rabenhang', { keep: 'H G I J K L M X A C Q', start: 'H', marks: 'J X C', end: 'K', slots: { X: 'key' } }),
+  road('w_strasse', 'road', 'inn', ['hollow', 'yard', 'block']), road('w_heimweg', 'block', 'road', ['windfall', 'yard', 'hollow']),
+  // Der Weg zum Hirsch
+  site('w_hirsch_1', 'woods', 'Mäander', 'Die Geweihlichtung', { keep: 'S A C D E H I M N X', start: 'S', slots: { N: 'camp' } }),
+  site('w_hirsch_2', 'woods', 'Schwarzer See', 'Die Geweihlichtung', { keep: 'S A B F E J H O N X', start: 'S', slots: { J: 'camp' } }),
+  site('w_hirsch_3', 'woods', 'Rabenhang', 'Die Geweihlichtung', { keep: 'H G I J K L M X A Q', start: 'H' }),
+];
+const byId = new Map(SITES.map((s) => [s.id, s]));
+export const siteOf = (id: string): Site | undefined => byId.get(id);

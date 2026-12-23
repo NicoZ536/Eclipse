@@ -1,3 +1,4 @@
+import { SAVE_VERSION } from '../contracts/meta';
 import { API_BASE, type ApiError, type ApiErrorCode, type ApiRoutes, type SaveBrief } from '../contracts/net';
 
 /** Fehler der Konto-Schnittstelle; `offline` = Server nicht erreichbar oder keine brauchbare Antwort */
@@ -47,7 +48,7 @@ export function createApi(base: () => string = pageBase, send: typeof fetch = (.
     async call(route, ...input) { const [method, path] = route.split(' ') as [string, string], get = method === 'GET' && input.length ? `?${new URLSearchParams(input[0] as unknown as Record<string, string>)}` : '', r = await ask(method, path + get, input.length && !get ? { body: JSON.stringify(input[0]), headers: { 'Content-Type': 'application/json' } } : {}); return (r.status === 204 ? undefined : await r.json()) as never; },
     // Manche Webserver hängen beim Packen etwas an die Fassung an (`"12-gzip"`)
     async load(rev) { const r = await ask('GET', rev === undefined ? 'save' : `save?rev=${rev}`), n = Number(/^(?:W\/)?"(\d+)/.exec(r.headers.get('etag') ?? '')?.[1]); if (!Number.isSafeInteger(n)) throw new ApiFault('offline', OFFLINE); return { rev: n, text: await r.text() }; },
-    store: (base_, reason, text, leaving) => upload('PUT', 'save', text, { 'If-Match': `"${base_}"`, 'X-Save-Reason': reason }, leaving), keep: (text) => upload('POST', 'save/keep', text, {}),
+    store: (base_, reason, text, leaving) => upload('PUT', 'save', text, { 'If-Match': `"${base_}"`, 'X-Save-Reason': reason, 'X-Save-Reads': String(SAVE_VERSION) }, leaving), keep: (text) => upload('POST', 'save/keep', text, {}),
     prepare: async (text) => { const bytes = await gzip(text); if (bytes) ready = { text, bytes }; },
   };
 }

@@ -86,7 +86,7 @@ export type RoomClientMsg =
   /** Charakter gewechselt oder verändert: Der Server rechnet die Werte aus der gespeicherten Fassung `rev` neu */ | { t: 'hero'; characterId: string; companion: CompanionId; rev: number }
   | { t: 'ready'; v: boolean }
   /** Einen Fund der laufenden Expedition anlegen. `rev`: Fassung, auf der das geschieht; der Server prüft Fund und Besitz und antwortet mit `worn` */ | { t: 'wear'; uid: string; slot?: EquipSlot; rev: number }
-  /** Leitung: alle in die Zuflucht */ | { t: 'hub' } /** Leitung: Aufbruch */ | { t: 'start'; region: RegionId; difficulty: DifficultyId } /** Leitung: hat am Portal dieses Ziel gewählt, noch kein Aufbruch */ | { t: 'aim'; region: RegionId } /** Leitung: Expedition abbrechen */ | { t: 'abandon' } /** Leitung */ | { t: 'kick'; slot: number }
+  /** Leitung: alle in die Zuflucht */ | { t: 'hub' } /** Leitung: Aufbruch */ | { t: 'start'; region: RegionId; difficulty: DifficultyId; /** Auftrag aus dem Kapitel der Leitung */ quest?: string } /** Leitung: hat am Portal dieses Ziel gewählt, noch kein Aufbruch */ | { t: 'aim'; region: RegionId } /** Leitung: Expedition abbrechen */ | { t: 'abandon' } /** Leitung */ | { t: 'kick'; slot: number }
   | { t: 'entered'; session: number } | { t: 'cmd'; c: Exclude<GameCommand, { cmd: 'setup' | 'abandon' }> } | { t: 'ping'; at: number; /** Schritt des neuesten Schnappschusses, siehe encodeInputs */ seen?: number } | { t: 'leave' };
 export type RoomServerMsg =
   | { t: 'welcome'; build: string; accountId: string; draining: boolean; /** Dieses Konto hat noch einen Platz; der Raumzustand folgt */ seated: boolean; /** Uhr des Servers (ms): Danach laufen die Fristen aller `until` */ now?: number } | { t: 'room'; room: RoomState }

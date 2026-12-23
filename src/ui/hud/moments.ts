@@ -42,7 +42,7 @@ export class Titles implements HudPart {
     if (this.cur) { this.t += f.dt; if (this.t > this.cur.time - 0.35) setFlag(this.cur.el, 'out', true); if (this.t < this.cur.time) return this.yieldTo(f); this.cur.el.remove(); this.cur = null; }
     const n = this.queue.shift(); if (n) { this.cur = n; this.t = 0; this.el.append(n.el); this.settle(n.el, f); this.notes = this.count(); this.counted = 0; this.again = Infinity; }
   }
-  private count() { return this.ui.root.querySelectorAll('.toast,.fd:not(.out)').length; }
+  private count() { return this.ui.root.querySelectorAll('.toast,.fd:not(.out),.bark.docked').length; }
   /** Kommt ein Fund oder Hinweis dazu, während der Titel steht, rückt der Titel weiter. Ist kein Platz mehr, macht er ihn frei. */
   private yieldTo(f: HudFrame) {
     const { cur } = this; if (!cur || this.t - this.counted < 0.12 || this.t > cur.time - 0.35) return; this.counted = this.t; const n = this.count(), more = n > this.notes; this.notes = n; const landed = this.t >= this.again; if (landed) this.again = Infinity; if (more) this.again = this.t + 0.35;
@@ -51,7 +51,7 @@ export class Titles implements HudPart {
   /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner. */
   private settle(el: HTMLElement, f: HudFrame): boolean {
     const { space } = f; measureSpace(space, this.ui.root, this.big ? '.objective' : ''); const box = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
-    const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.toast')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
+    const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.toast,.bark.docked')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
     for (const avoid of boss ? [[hero, boss], [hero]] : [[hero]]) for (const size of [1, 0.9, 0.8, 0.7]) {
       el.style.fontSize = `${size}rem`; const lines = [...el.children].map((e) => box(e.getBoundingClientRect())), dy = titleFits(space, lines, [...avoid, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; return true; }
     }
@@ -64,6 +64,7 @@ export class Titles implements HudPart {
       if (e.what === 'enter') { if (++this.rooms > 1 && name && r!.type !== 'start') this.show('room', 2.6, 0, h('h3', name)); }
       else if (e.what === 'cleared') this.show('note good', 1.7, 1, h('h3', 'Alle Gegner besiegt')); else if (e.what === 'locked') this.show('note bad', 1.6, 1, h('h3', 'Kein Weg zurück')); else this.show('note bad', 1.5, 1, h('h3', 'Sie kommen'));
     } else if (e.type === 'bossPhase') this.show('phase', 2.2, 3, h('span.phase-n', roman(e.phase)), h('h3', PHASE_LINE[Math.min(PHASE_LINE.length - 1, Math.max(0, e.phase - 2))]!));
+    else if (e.type === 'midboss') { if (e.what === 'turn') this.show('note bad', 1.8, 1, h('h3', PHASE_LINE[0]!)); else if (e.what === 'down') this.show('fallen', 3.2, 3, h('h2', Enemies.find(e.midboss)?.name ?? ''), h('div.zone-rule', h('i')), h('p', 'Besiegt')); }
     else if (e.type === 'bossDown') { const d = Enemies.find(e.bossId)?.boss; this.show('fallen', 4.4, 4, h('h2', Enemies.find(e.bossId)?.name ?? ''), h('div.zone-rule', h('i')), h('p', d?.epitaph || 'Besiegt')); }
   }
 }
@@ -74,7 +75,7 @@ export class BossIntro implements HudPart {
   readonly el: HTMLElement; private name = h('h2'); private title = h('p'); private band = h('div.intro-band', this.title, this.name); private t = 0; private moves = 0; private look = 0;
   constructor() { this.el = h('div.intro', h('i.lb.top'), this.band, h('i.lb.bot')); }
   get playing() { return this.t > 0; }
-  event(e: SimEvent) { if (e.type !== 'bossIntro') return; const d = Enemies.find(e.bossId as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, d?.boss?.title ?? ''); this.t = 3.4; this.moves = 2; this.look = 0; setFlag(this.el, 'on', true); }
+  event(e: SimEvent) { const mid = e.type === 'midboss' && e.what === 'intro'; if (e.type !== 'bossIntro' && !mid) return; const d = Enemies.find((e.type === 'bossIntro' ? e.bossId : (e as { midboss: string }).midboss) as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, (d?.boss ?? d?.midboss)?.title ?? ''); this.t = mid ? 2.6 : 3.4; this.moves = 2; this.look = 0; setFlag(this.el, 'on', true); }
   frame(f: HudFrame) {
     if (this.t <= 0) return; if ((this.t -= f.dt) <= 0) { setFlag(this.el, 'on', false); return; }
     if (!this.moves || !f.boss || f.busy || (this.look -= f.dt) > 0) return; this.look = 0.4;

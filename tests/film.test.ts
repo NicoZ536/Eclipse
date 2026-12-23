@@ -52,7 +52,7 @@ describe('Überspringen', () => {
 
 describe('Ablauf', () => {
   beforeEach(() => { vi.useFakeTimers(); }); afterEach(() => { vi.useRealTimers(); theDeck.now = null; });
-  function set(o: { stage?: 'ready' | 'failed'; tone?: Partial<FilmTone>; broken?: boolean } = {}) {
+  function set(o: { stage?: 'ready' | 'failed' | 'building'; tone?: Partial<FilmTone>; broken?: boolean } = {}) {
     const calls: string[] = [], tone: FilmTone = { prepare: () => {}, ready: true, start: () => { calls.push('ton'); }, time: () => null, seek: () => {}, stop: () => { calls.push('ton aus'); }, ...o.tone }; let opts: FilmScreenOpts | null = null, open = false, t = 0;
     const screen: FilmScreen = { open: (x) => { opts = x; open = true; }, frame: () => {}, melt: () => { calls.push('Schlussbild'); }, close: () => { open = false; }, leave: () => { open = false; } };
     const film = createFilm({ render: { setBackdrop: () => { if (o.broken) throw new Error('kein WebGL'); if (theDeck.now) theDeck.now.stage = o.stage ?? 'ready'; } }, audio: { film: () => tone, unlock() {} }, root: null as never, settings: () => null, screen, now: () => t * 1000 });
@@ -71,6 +71,10 @@ describe('Ablauf', () => {
   it('überspringen löst mit skipped auf, ohne Übergabe', async () => { const g = go(); await g.s.run(2); g.s.skip(); await g.s.run(1); expect(g.end).toBe('skipped'); expect(g.over).not.toHaveBeenCalled(); expect(theDeck.now).toBeNull(); expect(g.s.open).toBe(false); });
   it('stop endet sofort, auch vor dem ersten Bild', async () => { const g = go(); g.s.film.stop(); await Promise.resolve(); await Promise.resolve(); expect(g.s.film.playing).toBeNull(); expect(g.s.open).toBe(false); await g.s.run(0.1); expect(g.end).toBe('skipped'); });
   it('ohne Bühne: failed statt Hängen', async () => { for (const o of [{ stage: 'failed' as const }, { broken: true }]) { const s = set(o); let end = ''; void s.film.play('kette', cast).then((e) => { end = e; }); await s.run(1); expect(end).toBe('failed'); expect(s.open).toBe(false); } });
+  it('langsamer Vorbau: wartet, solange es vorangeht, und zeigt den Film; steht er still, geht es ohne weiter', async () => {
+    const s = set({ stage: 'building' }), ends: string[] = []; void s.film.play('kette', cast).then((e) => ends.push(e)); for (let i = 0; i < 6; i++) { theDeck.now!.steps++; await s.run(10); } expect(ends).toEqual([]); theDeck.now!.stage = 'ready'; await s.run(1); expect(theDeck.now!.rolling).toBe(true); s.film.stop();
+    const t = set({ stage: 'building' }); void t.film.play('kette', cast).then((e) => ends.push(e)); await t.run(26); expect(ends).toEqual(['skipped', 'failed']); expect(t.open).toBe(false);
+  });
   it('bleiben die Bilder aus, geht es mit Ton und Text allein zu Ende', async () => { const g = go(); await g.s.run(1); await g.s.run(24, false); expect(g.end).toBe('done'); });
   it('lädt der Ton nicht, beginnt der Film trotzdem', async () => { const s = set({ tone: { ready: false } }); void s.film.play('laterne', cast); await s.run(5); expect(theDeck.now!.clock.t).toBeGreaterThan(1); s.film.stop(); });
   it('ein zweiter Film beendet den ersten', async () => { const s = set(); const ends: string[] = []; void s.film.play('kette', cast).then((e) => ends.push(e)); await s.run(1); void s.film.play('laterne', cast).then((e) => ends.push(e)); await s.run(0.2); expect(ends).toEqual(['skipped']); expect(s.film.playing).toBe('laterne'); s.film.stop(); });

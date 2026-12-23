@@ -24,7 +24,7 @@ function controlDuration(w: World, t: Actor, dur: number): number {
 export function applyStatus(w: World, t: Actor, id: StatusId, dur: number, o: StatusOpts = {}) {
   if (t.dead || t.downed) return;
   const src = o.src;
-  if (t.boss) { // Bosse widerstehen Kontrolle, verlieren dafür Haltung
+  if (t.boss || t.midboss) { // Bosse und Zwischengegner widerstehen Kontrolle, verlieren dafür Haltung
     if (id === 'freeze' || id === 'stun') damagePoise(w, t, 40);
     if (id === 'freeze') { id = 'chill'; dur = 2.5; } else if (BOSS_IMMUNE.includes(id)) return;
   }
@@ -52,7 +52,7 @@ export function applyStatus(w: World, t: Actor, id: StatusId, dur: number, o: St
     t.statuses.push({ id, t: dur, dur, stacks: Math.min(def.maxStacks, stacks), srcId: src?.id ?? 0, value: value ?? 0, ...(o.linkId ? { linkId: o.linkId } : {}) });
     w.emit({ type: 'status', actorId: t.id, status: id, on: true });
   }
-  if (id === 'chill' && !t.boss && t.statuses.find((s) => s.id === 'chill')!.stacks >= def.maxStacks) { removeStatus(w, t, 'chill'); applyStatus(w, t, 'freeze', 1.8, o); }
+  if (id === 'chill' && !t.boss && !t.midboss && t.statuses.find((s) => s.id === 'chill')!.stacks >= def.maxStacks) { removeStatus(w, t, 'chill'); applyStatus(w, t, 'freeze', 1.8, o); }
 }
 /** Wer diesen Status zuletzt mit aufgetragen hat, bis wann sein Beitrag reicht. Ein Akteur trägt jeden Status nur einmal; ohne dies gälte immer nur der letzte, und zwei Helden derselben Klasse nähmen einander Synergien und Boni weg. */
 const givers = (t: Actor, id: StatusId) => ((t.mem.givers ??= {}) as Record<string, Record<number, number>>)[id] ??= {};

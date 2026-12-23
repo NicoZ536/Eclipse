@@ -19,7 +19,7 @@ function factors(w: number, z: number, dt: number) {
 export class Spring {
   x = 0; v = 0; private was = NaN;
   step(goal: number, w: number, z: number, dt: number): number {
-    if (goal === this.was) { const d = this.x - goal; if (d < 1e-5 && d > -1e-5 && this.v < 1e-4 && this.v > -1e-4) { this.x = goal; this.v = 0; return goal; } } // ruht
+    if (goal === this.was) { const d = this.x - goal; if (d < 4e-5 && d > -4e-5 && this.v < 6e-4 && this.v > -6e-4) { this.x = goal; this.v = 0; return goal; } } // ruht
     const g = this.was === this.was ? (goal + this.was) / 2 : goal, a = this.x - g, v = this.v; this.was = goal; if (w !== F[0] || z !== F[1] || dt !== F[2]) factors(w, z, dt); const e = F[3]!;
     if (z >= 0.999) { const j = v + w * a; this.x = g + (a + j * dt) * e; this.v = (v - w * j * dt) * e; return this.x; }
     const k = v + z * w * a, c = F[4]!, n = F[5]!; this.x = g + e * (a * c + k * n); this.v = e * (v * c - (z * w * v + w * w * a) * n); return this.x;
@@ -27,6 +27,19 @@ export class Spring {
   /** springt ohne Schwung auf den Wert */ set(x: number) { this.x = x; this.v = 0; this.was = NaN; }
 }
 
+/** Mehrere gedämpfte Federn auf null (Stöße): dieselbe Rechnung wie `Spring`, aber in einem Durchgang über flache Felder. Je Feder Kreisfrequenz und Dämpfung (< 1) */
+export class Shocks {
+  readonly x: Float64Array; readonly v: Float64Array; private f: Float64Array; private dt = NaN;
+  constructor(private w: readonly number[], private z: readonly number[]) { this.x = new Float64Array(w.length); this.v = new Float64Array(w.length); this.f = new Float64Array(w.length * 5); }
+  /** false, sobald alles ruht */
+  step(dt: number): boolean {
+    const { x, v, f, w, z } = this, n = x.length; let live = false;
+    if (dt !== this.dt) { this.dt = dt; for (let i = 0, o = 0; i < n; i++, o += 5) { const wi = w[i]!, zi = z[i]!; if (i && wi === w[i - 1] && zi === z[i - 1]) { for (let k = 0; k < 5; k++) f[o + k] = f[o + k - 5]!; continue; } if (wi !== F[0] || zi !== F[1] || dt !== F[2]) factors(wi, zi, dt); f[o] = F[3]!; f[o + 1] = F[4]!; f[o + 2] = F[5]!; f[o + 3] = zi * wi; f[o + 4] = wi * wi; } }
+    for (let i = 0, o = 0; i < n; i++, o += 5) { const a = x[i]!, b = v[i]!; if (a < 4e-5 && a > -4e-5 && b < 6e-4 && b > -6e-4) { x[i] = v[i] = 0; continue; } live = true; const e = f[o]!, c = f[o + 1]!, s = f[o + 2]!, zw = f[o + 3]!; x[i] = e * (a * c + (b + zw * a) * s); v[i] = e * (b * c - (zw * b + f[o + 4]! * a) * s); }
+    return live;
+  }
+  clear() { this.x.fill(0); this.v.fill(0); }
+}
 /**
  * Laufrichtung in der Welt. Bei einer Umkehr geht die Geschwindigkeit durch null, und die Richtung kippt in einem einzigen Bild. Die Füße dürfen das (der Gang spiegelt dabei seinen Takt), der Körper nicht:
  * `x`, `z` = Richtung der Füße, stets Länge 1, im Stillstand die letzte; `sx`, `sz` = Richtung des Körpers, schwenkt weich hinüber und ist im Stand kürzer.
@@ -61,16 +74,27 @@ export class Inertia {
  * Richtung mit begrenztem Drehtempo. Zwei fast entgegengesetzte Richtungen laufen beim Überblenden durch null, dort schlug die Waffe sonst in einem einzigen Bild um. Gewollte Schwünge bleiben unter der Grenze und unberührt.
  */
 export class Heading {
+  constructor(/** größtes Drehtempo (rad/s) */ private turn = TURN) {}
   private x = 0; private y = 0; private z = 0; private on = false;
   reset() { this.on = false; }
   /** `p` ist eine Einheitsrichtung und wird an Ort und Stelle begrenzt */
   step(p: { x: number; y: number; z: number }, dt: number) {
     let x = p.x, y = p.y, z = p.z;
-    const most = Math.min(3, Math.max(0.42, TURN * dt)), c = this.x * x + this.y * y + this.z * z;
+    const most = Math.min(3, Math.max(0.42, this.turn * dt)), c = this.x * x + this.y * y + this.z * z;
     if (this.on && c < 1 - most * most * 0.5) { const a = Math.acos(Math.max(-1, c)); if (a > most) { // Tangente vom alten zum neuen Ziel; genau gegenüber führt der Weg oben herum
       let tx = x - this.x * c, ty = y - this.y * c, tz = z - this.z * c, n = Math.sqrt(tx * tx + ty * ty + tz * tz); if (n < 0.05) { ty += 0.1; const k = ty * this.y + tx * this.x + tz * this.z; tx -= this.x * k; ty -= this.y * k; tz -= this.z * k; n = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; }
       const cs = Math.cos(most), sn = Math.sin(most) / n; x = this.x * cs + tx * sn; y = this.y * cs + ty * sn; z = this.z * cs + tz * sn; p.x = x; p.y = y; p.z = z; } }
     this.x = x; this.y = y; this.z = z; this.on = true;
+  }
+}
+/** Dasselbe für die ganze Lage einer Hand: Wechselt sie zwischen eigenem Griff und Waffe, läge der kürzeste Weg sonst manchmal in einem einzigen Bild andersherum */
+export class Grip {
+  private x = 0; private y = 0; private z = 0; private w = 1; private on = false;
+  reset() { this.on = false; }
+  step(q: { x: number; y: number; z: number; w: number; set(x: number, y: number, z: number, w: number): unknown }, dt: number, /** gemächlich: die Hand löst sich oder greift zu */ easy = false) {
+    let x = q.x, y = q.y, z = q.z, w = q.w, c = this.x * x + this.y * y + this.z * z + this.w * w; if (c < 0) { c = -c; x = -x; y = -y; z = -z; w = -w; }
+    const most = easy ? 40 * dt : Math.min(3, Math.max(0.42, TURN * dt)); if (this.on && c < 1 - (most * most) / 8) { const a = 2 * Math.acos(Math.min(1, c)); if (a > most) { const k = most / a, n = 1 / Math.sin(a / 2), p = Math.sin((a / 2) * (1 - k)) * n, r = Math.sin((a / 2) * k) * n; x = this.x * p + x * r; y = this.y * p + y * r; z = this.z * p + z * r; w = this.w * p + w * r; q.set(x, y, z, w); } }
+    this.x = x; this.y = y; this.z = z; this.w = w; this.on = true;
   }
 }
 /** größtes Drehtempo einer Waffe (rad/s) */ const TURN = 60;

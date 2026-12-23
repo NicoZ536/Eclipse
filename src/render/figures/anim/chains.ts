@@ -17,13 +17,14 @@ interface Sim {
   /** Elternknochen → Welt: drei Achsen und Ursprung, dahinter seine Außenrichtung im Weltraum. Jetzt, in diesem und im vorigen Bild, im vorigen Schritt */ m: Float64Array; is: Float64Array; was: Float64Array; at: Float64Array; /** Außenrichtung, dieselben Zahlen wie in m */ d: Float64Array;
   /** Weltpunkte: im laufenden Schritt und zum Zeigen */ x: Float64Array; r: Float64Array; /** Nachgiebigkeit je Punkt: sinkt, solange Körper und Längen gegeneinander ziehen, und erholt sich danach */ soft: Float64Array; /** zuletzt gezeigte Punkte im Raum des Elternknochens */ seen: Float64Array; /** Tempo der Ruhepunkte in der Welt: gemessen und geglättet (m/s) */ go: Float64Array; air: Float64Array; /** dasselbe im vorigen Schritt */ late: Float64Array; /** Weg des Punkts im laufenden Schritt, bevor Stöße und Längen ihn ändern (m) */ pace: Float64Array;
   /** Rückstellung und Dämpfung je Schritt, Anteil von Trägheit und Fahrtwind */ pull: number; /** zusätzliche Dämpfung im Liegen: Dort trägt der Boden den Stoff, er schwingt nicht */ damp: number; /** Anteil der Nachgiebigkeit nach einer Umkehr */ back: number; calm: number; drift: number; /** so weit darf jeder Punkt gegenüber der Ruhelage zum Körper hin (negativ, m): ein kleiner Winkel, aber nie über die Mitte des Elternknochens hinaus */ low: Float64Array;
-  /** liegt auf den Bahnen der Robe */ top: boolean;
+  /** liegt auf den Bahnen der Robe */ top: boolean; /** Zahlen aus der Beschreibung, griffbereit */ pad: number; near: boolean; collide: boolean; tame: number; /** Phase von Welle und Wind je Punkt, viermal Sinus und Kosinus: Seitenlage und Nummer verschieben sie. Mit dem Takt der Figur (`beat`) genügen so zwei Produkte je Schwingung */ phase: Float64Array;
   /** Ruheabstand zum seitlichen Nachbarn bei gleichem Elternknochen */ gap: Float64Array | null;
 }
 /** Kollisionskörper: Kapsel zwischen zwei Knochen */
 export interface Capsule { a: number; b: number; r: number }
 
 const inv = new THREE.Matrix4();
+/** Querlage und Tiefe der Punkte einer Kette, siehe `press` */ const FLAT = new Float64Array(96), DEEP = new Float64Array(96);
 /** Rechenschritt in Sekunden; so viele holt ein Bild höchstens nach, danach geht der Stoff kurz langsamer */
 const H = 1 / 60, MOST = 8;
 /** Fahrtwind: höchste Beschleunigung (m/s²) und Glättung je Schritt */ const GUST = 50, SOFT = 1 - Math.exp(-H * 40);
@@ -47,55 +48,72 @@ function arc(a: Float64Array, b: Float64Array, f: number, out: Float64Array, k: 
   const L = (A + (B - A) * f) / Math.sin(w), p = (L * Math.sin(w * (1 - f))) / A, q = (L * Math.sin(w * f)) / B; out[k] = ax * p + bx * q; out[k + 1] = ay * p + by * q; out[k + 2] = az * p + bz * q;
 }
 
+/** Schwingungen: Welle, zweite Welle, Wind, zweiter Wind (rad/s) */ const BEATS = [8.3, 12.7, 1.7, 3.1];
+function phases(n: number, across: number, first: number): Float64Array { const f = new Float64Array(n * 8 + 8); for (let i = 1; i <= n; i++) [across - i * 1.1, -i * 1.7 - across * 1.6, first * 0.7 + i * 0.8, i].forEach((a, k) => { f[i * 8 + k * 2] = Math.sin(a); f[i * 8 + k * 2 + 1] = Math.cos(a); }); return f; }
+
 export class ChainSim {
-  private sims: Sim[]; private fresh = true; private lx = 0; private ly = 0; private lz = 0; wind = 0; private t = Math.random() * 20; private solid: boolean; /** Robenbahnen am Rücken, auf denen andere Bahnen aufliegen */ private under: Sim[] = []; /** seit dem letzten Schritt vergangen */ private acc = 0;
+  private sims: Sim[]; private fresh = true; private lx = 0; private ly = 0; private lz = 0; wind = 0; private t = Math.random() * 20; /** Sinus und Kosinus jeder Schwingung in diesem Schritt */ private beat = new Float64Array(8); private solid: boolean; /** Robenbahnen am Rücken, auf denen andere Bahnen aufliegen */ private under: Sim[] = []; /** seit dem letzten Schritt vergangen */ private acc = 0;
   /** Anfang und Achse aller Kapseln im Weltraum: jetzt, in diesem und im vorigen Bild */ private capsAt: Float64Array; private capsIs: Float64Array; private capsWas: Float64Array;
+  /** Lagen aller Ketten hintereinander, je 15 Zahlen: So genügt ein Kopieraufruf je Figur */ private mAt: Float64Array; private mIs: Float64Array; private mWas: Float64Array;
   constructor(private S: BoneState, defs: ChainDef[], private caps: Capsule[]) {
-    this.sims = defs.map((def) => {
+    const all = () => new Float64Array(defs.length * 15), mAt = (this.mAt = all()), mIs = (this.mIs = all()), mWas = (this.mWas = all());
+    this.sims = defs.map((def, at) => {
       const n = def.count, p = S.rest[def.parent]!, pt = Array.from({ length: n + 1 }, (_, i) => (i < n ? S.rest[def.first + i]! : new THREE.Vector3(...def.tip))), k = n * 3 + 3, F = () => new Float64Array(k), rest = F(), dir = new Float64Array(n * 3), len = new Float64Array(n), low = new Float64Array(n + 1), v = new THREE.Vector3();
       pt.forEach((q, i) => { v.copy(q).sub(p).toArray(rest, i * 3); if (i < n) { v.copy(pt[i + 1]!).sub(q).normalize().toArray(dir, i * 3); len[i] = q.distanceTo(pt[i + 1]!); } });
       if (def.radial) { const [a, b, c] = def.radial, l = Math.hypot(a, b, c) || 1; for (let i = 1, way = 0; i <= n; i++) { way += len[i - 1]!; low[i] = Math.min(0, Math.max(-(def.parent === 0 ? 0.2 : 0.3) * way, 0.03 - (rest[i * 3]! * a + rest[i * 3 + 1]! * b + rest[i * 3 + 2]! * c) / l)); } }
       const free = def.stiff < 0.01, robe = def.parent === 0, pull = def.stiff * (free ? 1 : robe ? LOOSE_ROBE : Math.min(1, Math.max(LOOSE, SLACK / def.stiff))), calm = Math.exp(-(free ? Math.max(def.drag * H, 2 * SWING * Math.sqrt(pull)) : 2 * LIMP * Math.sqrt(pull)));
-      const m = new Float64Array(15); return { def, n, len, low, rest, dir, l0: F(), l1: F(), v: F(), m, d: m.subarray(12), is: new Float64Array(15), was: new Float64Array(15), at: new Float64Array(15), x: F(), r: F(), seen: F(), go: F(), air: F(), late: F(), damp: 1, back: robe ? BACK_ROBE : BACK, pace: new Float64Array(n + 1), soft: new Float64Array(n + 1).fill(1), pull, calm, drift: def.drag * H * H, gap: null, top: false };
+      const row = (f: Float64Array) => f.subarray(at * 15, at * 15 + 15), m = row(mAt); return { def, pad: def.pad, near: !!def.radial, collide: def.collide, tame: def.lift ? Math.cos(def.lift) : 0, phase: phases(n, rest[0]! * 3.2 + def.first * 0.02, def.first), n, len, low, rest, dir, l0: F(), l1: F(), v: F(), m, d: m.subarray(12), is: row(mIs), was: row(mWas), at: new Float64Array(15), x: F(), r: F(), seen: F(), go: F(), air: F(), late: F(), damp: 1, back: robe ? BACK_ROBE : BACK, pace: new Float64Array(n + 1), soft: new Float64Array(n + 1).fill(1), pull, calm, drift: def.drag * H * H, gap: null, top: false };
     });
     for (const s of this.sims) { const o = this.sims[s.def.side]; if (o && o.def.parent === s.def.parent) s.gap = Float64Array.from({ length: Math.min(s.n, o.n) + 1 }, (_, i) => Math.hypot(s.rest[i * 3]! - o.rest[i * 3]!, s.rest[i * 3 + 1]! - o.rest[i * 3 + 1]!, s.rest[i * 3 + 2]! - o.rest[i * 3 + 2]!)); }
     const low = Math.max(-9, ...this.sims.filter((s) => s.def.parent === 0 && s.def.collide && (s.def.radial?.[2] ?? 0) < -0.2).map((s) => { this.under.push(s); return S.rest[s.def.first]!.y; }));
     if (this.under.length) for (const s of this.sims) s.top = s.def.parent !== 0 && !!s.def.collide && (s.def.radial?.[2] ?? 0) < -0.5 && s.def.tip[1] < low - 0.1;
     this.solid = defs.some((d) => d.collide); this.capsAt = new Float64Array(caps.length * 6); this.capsIs = this.capsAt.slice(); this.capsWas = this.capsAt.slice();
   }
+  /** Maßstab der Figur und Höhe des Bodens in diesem Bild */ private scale = 1; private floor = 0; /** Dauer des Bildes und Anteil des laufenden Schritts */ private dt = 0; private part = 0;
   reset() { this.fresh = true; }
   /** Lage des Elternknochens einer Kette und ihre Außenrichtung im Weltraum */
-  private place(s: Sim, e: ArrayLike<number>) {
+  private place(s: Sim, e: ArrayLike<number>, twin: Sim | null) {
+    if (twin) { const m = s.m, o = twin.m; for (let j = 0; j < 12; j++) m[j] = o[j]!; this.face(s); return; } // Bahnen einer Robe hängen am selben Knochen
     const S = this.S, k = s.def.parent, q = S.q[k]!, p = S.p[k]!, sc = S.s[k]!, m = s.m, x = q.x, y = q.y, z = q.z, w = q.w;
     const a = 1 - 2 * (y * y + z * z), b = 2 * (x * y + z * w), c = 2 * (x * z - y * w), d = 2 * (x * y - z * w), f = 1 - 2 * (x * x + z * z), g = 2 * (y * z + x * w), h = 2 * (x * z + y * w), i = 2 * (y * z - x * w), l = 1 - 2 * (x * x + y * y);
-    const e0 = e[0]!, e1 = e[1]!, e2 = e[2]!, e4 = e[4]!, e5 = e[5]!, e6 = e[6]!, e8 = e[8]!, e9 = e[9]!, e10 = e[10]!, r = s.def.radial;
-    m[0] = e0 * a + e4 * b + e8 * c; m[1] = e1 * a + e5 * b + e9 * c; m[2] = e2 * a + e6 * b + e10 * c; m[3] = e0 * d + e4 * f + e8 * g; m[4] = e1 * d + e5 * f + e9 * g; m[5] = e2 * d + e6 * f + e10 * g; m[6] = e0 * h + e4 * i + e8 * l; m[7] = e1 * h + e5 * i + e9 * l; m[8] = e2 * h + e6 * i + e10 * l; put(e, p.x, p.y, p.z, m, 9);
-    if (r) { const rx = r[0], ry = r[1], rz = r[2], u = m[0]! * rx + m[3]! * ry + m[6]! * rz, v = m[1]! * rx + m[4]! * ry + m[7]! * rz, t = m[2]! * rx + m[5]! * ry + m[8]! * rz, n = Math.sqrt(u * u + v * v + t * t) || 1; m[12] = u / n; m[13] = v / n; m[14] = t / n; }
-    if (sc !== 1) for (let j = 0; j < 9; j++) m[j]! *= sc;
+    const e0 = e[0]!, e1 = e[1]!, e2 = e[2]!, e4 = e[4]!, e5 = e[5]!, e6 = e[6]!, e8 = e[8]!, e9 = e[9]!, e10 = e[10]!;
+    m[0] = e0 * a + e4 * b + e8 * c; m[1] = e1 * a + e5 * b + e9 * c; m[2] = e2 * a + e6 * b + e10 * c; m[3] = e0 * d + e4 * f + e8 * g; m[4] = e1 * d + e5 * f + e9 * g; m[5] = e2 * d + e6 * f + e10 * g; m[6] = e0 * h + e4 * i + e8 * l; m[7] = e1 * h + e5 * i + e9 * l; m[8] = e2 * h + e6 * i + e10 * l; put(e, p.x, p.y, p.z, m, 9); if (sc !== 1) for (let j = 0; j < 9; j++) m[j]! *= sc; this.face(s);
+  }
+  /** Außenrichtung im Weltraum */
+  private face(s: Sim) {
+    const m = s.m, r = s.def.radial; if (r) { const rx = r[0], ry = r[1], rz = r[2], u = m[0]! * rx + m[3]! * ry + m[6]! * rz, v = m[1]! * rx + m[4]! * ry + m[7]! * rz, t = m[2]! * rx + m[5]! * ry + m[8]! * rz, n = Math.sqrt(u * u + v * v + t * t) || 1; m[12] = u / n; m[13] = v / n; m[14] = t / n; }
   }
   /** Punkt j (Dreierversatz) aus dem Raum des Elternknochens in die Welt */
   private lead(s: Sim, r: Float64Array, j: number, out: Float64Array) { const m = s.m, x = r[j]!, y = r[j + 1]!, z = r[j + 2]!; out[j] = m[0]! * x + m[3]! * y + m[6]! * z + m[9]!; out[j + 1] = m[1]! * x + m[4]! * y + m[7]! * z + m[10]!; out[j + 2] = m[2]! * x + m[5]! * y + m[8]! * z + m[11]!; }
   /** Ruheabstand zweier Ketten an verschiedenen Knochen (Modellmaß) */
   private apart(s: Sim, o: Sim, j: number, scale: number): number { const a = s.m, b = o.m, r = s.rest, q = o.rest; let l = 0; for (let k = 0; k < 3; k++) { const d = a[k]! * r[j]! + a[k + 3]! * r[j + 1]! + a[k + 6]! * r[j + 2]! + a[k + 9]! - (b[k]! * q[j]! + b[k + 3]! * q[j + 1]! + b[k + 6]! * q[j + 2]! + b[k + 9]!); l += d * d; } return Math.sqrt(l) / scale; }
   step(world: THREE.Matrix4, dt: number, scale: number) {
-    const { sims } = this; if (!sims.length) return; const e = world.elements, wx = e[12]!, wy = e[13]!, wz = e[14]!, floor = wy + 0.02; if ((wx - this.lx) ** 2 + (wy - this.ly) ** 2 + (wz - this.lz) ** 2 > 9) this.fresh = true; this.lx = wx; this.ly = wy; this.lz = wz;
-    for (const s of sims) this.place(s, e); if (this.solid) this.placeCaps(e);
-    if (this.fresh) { this.fresh = false; this.acc = 0; for (const s of sims) { s.l0.set(s.rest); s.l1.set(s.rest); s.seen.set(s.rest); s.v.fill(0); s.soft.fill(1); s.go.fill(0); s.air.fill(0); s.late.fill(0); s.was.set(s.m); s.at.set(s.m); } this.capsWas.set(this.capsAt); }
+    const { sims } = this; if (!sims.length) return; const e = world.elements, wx = e[12]!, wy = e[13]!, wz = e[14]!; this.scale = scale; this.dt = dt; this.floor = wy + 0.02; if ((wx - this.lx) ** 2 + (wy - this.ly) ** 2 + (wz - this.lz) ** 2 > 9) this.fresh = true; this.lx = wx; this.ly = wy; this.lz = wz;
+    for (let i = 0; i < sims.length; i++) this.place(sims[i]!, e, i && sims[i - 1]!.def.parent === sims[i]!.def.parent ? sims[i - 1]! : null); if (this.solid) this.placeCaps(e);
+    if (this.fresh) { this.fresh = false; this.acc = 0; for (const s of sims) { s.l0.set(s.rest); s.l1.set(s.rest); s.seen.set(s.rest); s.v.fill(0); s.soft.fill(1); s.go.fill(0); s.air.fill(0); s.late.fill(0); s.at.set(s.m); } this.mWas.set(this.mAt); this.capsWas.set(this.capsAt); }
     else {
       this.acc += dt; const due = Math.floor(this.acc / H + 1e-6); this.acc = Math.max(0, this.acc - due * H);
-      if (due) { for (const s of sims) s.is.set(s.m); this.capsIs.set(this.capsAt); }
-      // Jeder Schritt sieht den Körper dort, wo er zu dessen Zeitpunkt war: sonst träfe ein Tempowechsel bei wenigen Bildern auf einen Schlag
-      for (let i = due - 1; i >= 0; i--) { const f = Math.min(1, Math.max(0, 1 - (this.acc + i * H) / dt)); for (const s of sims) { between(s.was, s.is, f, s.m); if (f < 0.9999) for (let k = 0; k < 9; k += 3) arc(s.was, s.is, f, s.m, k); this.blow(s); } if (i >= MOST) continue; if (this.solid) between(this.capsWas, this.capsIs, f, this.capsAt); this.advance(scale, floor); }
-      if (due) { for (const s of sims) s.m.set(s.is); this.capsAt.set(this.capsIs); } for (const s of sims) s.was.set(s.m); this.capsWas.set(this.capsAt);
+      if (due) {
+        // Jeder Schritt sieht den Körper dort, wo er zu dessen Zeitpunkt war: sonst träfe ein Tempowechsel bei wenigen Bildern auf einen Schlag. Fällt der einzige Schritt genau auf dieses Bild, steht alles schon richtig
+        const whole = due === 1 && 1 - this.acc / dt > 0.9999; if (!whole) { this.mIs.set(this.mAt); this.capsIs.set(this.capsAt); }
+        for (let i = due - 1; i >= 0; i--) { const f = Math.min(1, Math.max(0, 1 - (this.acc + i * H) / dt)); if (!whole) between(this.mWas, this.mIs, f, this.mAt); for (const s of sims) { if (f < 0.9999) for (let k = 0; k < 9; k += 3) arc(s.was, s.is, f, s.m, k); this.blow(s); } if (i >= MOST) continue; if (this.solid && !whole) between(this.capsWas, this.capsIs, f, this.capsAt); this.advance(); }
+        if (!whole) { this.mAt.set(this.mIs); this.capsAt.set(this.capsIs); }
+      }
+      this.mWas.set(this.mAt); this.capsWas.set(this.capsAt);
     }
     // Zeigen: zwischen den letzten beiden Schritten überblenden; die Beine bewegen sich auch dazwischen, darum zuletzt noch einmal nach außen schieben und die Längen halten
-    const k = Math.min(1, this.acc / H); for (const s of sims) { const { r, l0, l1, n } = s; for (let j = 0; j < n * 3 + 3; j++) r[j] = l0[j]! + (l1[j]! - l0[j]!) * k; for (let j = 0; j <= n * 3; j += 3) this.lead(s, r, j, r); this.fit(s, r, scale, floor); if (!s.top) this.ease(s, r, dt, scale, floor); }
-    if (this.under.length) for (const s of sims) if (s.top) { this.cover(s, scale); this.hold(s, s.r, scale * this.S.s[s.def.parent]!, floor); this.ease(s, s.r, dt, scale, floor); }
+    this.part = Math.min(1, this.acc / H); for (const s of sims) { this.blend(s); this.fit(s, s.r); if (!s.top) this.ease(s, s.r); }
+    if (this.under.length) for (const s of sims) if (s.top) { this.cover(s); this.hold(s, s.r); this.ease(s, s.r); }
     this.write(world);
   }
+  /** Gezeigte Punkte: Anteil k zwischen den letzten beiden Schritten, mit der heutigen Lage des Elternknochens in die Welt */
+  private blend(s: Sim) {
+    const k = this.part, { r, l0, l1, n, m } = s, a = m[0]!, b = m[1]!, c = m[2]!, d = m[3]!, e = m[4]!, f = m[5]!, g = m[6]!, h = m[7]!, i = m[8]!, u = m[9]!, v = m[10]!, w = m[11]!;
+    for (let j = 0, end = n * 3; j <= end; j += 3) { const p = l0[j]!, q = l0[j + 1]!, o = l0[j + 2]!, x = p + (l1[j]! - p) * k, y = q + (l1[j + 1]! - q) * k, z = o + (l1[j + 2]! - o) * k; r[j] = a * x + d * y + g * z + u; r[j + 1] = b * x + e * y + h * z + v; r[j + 2] = c * x + f * y + i * z + w; }
+  }
   /** Gezeigte Punkte wandern am Körper höchstens mit SLIP */
-  private ease(s: Sim, x: Float64Array, dt: number, scale: number, floor: number) {
-    const { m, seen, n } = s, q = 1 / (m[0]! * m[0]! + m[1]! * m[1]! + m[2]! * m[2]! || 1), most = SLIP * Math.max(dt, 1 / 240), end = n * 3; let late = false;
+  private ease(s: Sim, x: Float64Array) {
+    const { m, seen, n } = s, q = 1 / (m[0]! * m[0]! + m[1]! * m[1]! + m[2]! * m[2]! || 1), most = SLIP * Math.max(this.dt, 1 / 240), end = n * 3; let late = false;
     for (let pass = 0; pass < 2; pass++) {
       for (let j = 3; j <= end; j += 3) {
         const cx = x[j]! - m[9]!, cy = x[j + 1]! - m[10]!, cz = x[j + 2]! - m[11]!, lx = (m[0]! * cx + m[1]! * cy + m[2]! * cz) * q, ly = (m[3]! * cx + m[4]! * cy + m[5]! * cz) * q, lz = (m[6]! * cx + m[7]! * cy + m[8]! * cz) * q;
@@ -103,35 +121,35 @@ export class ChainSim {
         const ux = lx - seen[j]!, uy = ly - seen[j + 1]!, uz = lz - seen[j + 2]!, l = Math.sqrt(ux * ux + uy * uy + uz * uz); if (l <= most) continue;
         const k = most / l - 1; late = true; x[j]! += (m[0]! * ux + m[3]! * uy + m[6]! * uz) * k; x[j + 1]! += (m[1]! * ux + m[4]! * uy + m[7]! * uz) * k; x[j + 2]! += (m[2]! * ux + m[5]! * uy + m[8]! * uz) * k;
       }
-      if (!pass && late) this.hold(s, x, scale * this.S.s[s.def.parent]!, floor);
+      if (!pass && late) this.hold(s, x);
     }
   }
   /** Wie schnell sich die Ruhepunkte seit dem vorigen Schritt durch die Welt bewegt haben: daraus wird der Fahrtwind */
   private blow(s: Sim) {
     const { m, at: was, rest, go, n } = s, k = 1 / H, a = (m[0]! - was[0]!) * k, b = (m[1]! - was[1]!) * k, c = (m[2]! - was[2]!) * k, d = (m[3]! - was[3]!) * k, e = (m[4]! - was[4]!) * k, f = (m[5]! - was[5]!) * k, g = (m[6]! - was[6]!) * k, h = (m[7]! - was[7]!) * k, i = (m[8]! - was[8]!) * k, u = (m[9]! - was[9]!) * k, v = (m[10]! - was[10]!) * k, w = (m[11]! - was[11]!) * k;
-    for (let j = 3; j <= n * 3; j += 3) { const x = rest[j]!, y = rest[j + 1]!, z = rest[j + 2]!; go[j] = a * x + d * y + g * z + u; go[j + 1] = b * x + e * y + h * z + v; go[j + 2] = c * x + f * y + i * z + w; } was.set(m);
+    for (let j = 3; j <= n * 3; j += 3) { const x = rest[j]!, y = rest[j + 1]!, z = rest[j + 2]!; go[j] = a * x + d * y + g * z + u; go[j + 1] = b * x + e * y + h * z + v; go[j + 2] = c * x + f * y + i * z + w; } for (let j = 0; j < 15; j++) was[j] = m[j]!;
   }
   /** Hinaus aus dem Körper, dann Längen, Boden und Körpergrenze */
-  private fit(s: Sim, x: Float64Array, scale: number, floor: number) { if (s.def.collide) this.collide(s, x, scale); this.hold(s, x, scale * this.S.s[s.def.parent]!, floor); }
-  private advance(scale: number, floor: number) {
-    const { sims } = this; this.t += H; for (const s of sims) this.swing(s, scale); for (const s of sims) this.tie(s, scale);
-    for (const s of sims) { this.fit(s, s.x, scale, floor); this.settle(s); }
+  private fit(s: Sim, x: Float64Array) { if (s.collide) this.collide(s, x); this.hold(s, x); }
+  private advance() {
+    const { sims } = this; this.t += H; for (let k = 0; k < 4; k++) { const a = this.t * BEATS[k]!; this.beat[k * 2] = Math.sin(a); this.beat[k * 2 + 1] = Math.cos(a); } for (const s of sims) this.swing(s); for (const s of sims) this.tie(s);
+    for (const s of sims) { this.fit(s, s.x); this.settle(s); }
   }
   /** Schwere, Wind, Fahrtwind und Rückstellung */
-  private swing(s: Sim, scale: number) {
-    const { n, def, m, rest, l1, v, x, go, air, late, pull, drift, pace } = s, { t, wind } = this, dx = m[12]!, dy = m[13]!, dz = m[14]!, fall = def.gravity * H * H, most = GUST * H * H, tang = def.radial ? (def.radial[2] <= -1 ? 0.06 : 0.4) : 0; this.lead(s, rest, 0, x);
+  private swing(s: Sim) {
+    const { n, def, m, rest, l1, v, x, go, air, late, pull, drift, pace } = s, { wind, beat: T } = this, F = s.phase, dx = m[12]!, dy = m[13]!, dz = m[14]!, fall = def.gravity * H * H, most = GUST * H * H, tang = def.radial ? (def.radial[2] <= -1 ? 0.06 : 0.4) : 0; this.lead(s, rest, 0, x);
     // Aufrecht hält der Schnitt den Stoff in Form; liegt oder rollt die Figur, zählt fast nur noch die Schwere
-    const up = Math.min(1, Math.max(0, m[4]! / (Math.sqrt(m[3]! * m[3]! + m[4]! * m[4]! + m[5]! * m[5]!) || 1) / 0.6)), form = pull * (0.12 + 0.88 * up * up * (3 - 2 * up)), wave = def.radial ? (def.parent === 0 ? WAVE_ROBE : WAVE) * H * H : 0, across = rest[0]! * 3.2 + def.first * 0.02, trail = def.radial && def.parent !== 0 ? TRAIL : 0;
+    const up = Math.min(1, Math.max(0, m[4]! / (Math.sqrt(m[3]! * m[3]! + m[4]! * m[4]! + m[5]! * m[5]!) || 1) / 0.6)), form = pull * (0.12 + 0.88 * up * up * (3 - 2 * up)), wave = def.radial ? (def.parent === 0 ? WAVE_ROBE : WAVE) * H * H : 0, gust = wind * H * H, trail = def.radial && def.parent !== 0 ? TRAIL : 0;
     s.damp = 0.72 + 0.28 * up;
-    for (let i = 1, j = 3; i <= n; i++, j += 3) {
+    for (let i = 1, j = 3, o = 8; i <= n; i++, j += 3, o += 8) {
       const rx = rest[j]!, ry = rest[j + 1]!, rz = rest[j + 2]!, ax = m[0]! * rx + m[3]! * ry + m[6]! * rz + m[9]!, ay = m[1]! * rx + m[4]! * ry + m[7]! * rz + m[10]!, az = m[2]! * rx + m[5]! * ry + m[8]! * rz + m[11]!; this.lead(s, l1, j, x); const ox = x[j]!, oy = x[j + 1]!, oz = x[j + 2]!;
       air[j]! += (go[j]! - air[j]!) * SOFT; air[j + 1]! += (go[j + 1]! - air[j + 1]!) * SOFT; air[j + 2]! += (go[j + 2]! - air[j + 2]!) * SOFT; let fx = -air[j]! * drift, fy = -air[j + 1]! * drift, fz = -air[j + 2]! * drift; if (trail) { const q = fx * dx + fz * dz; fx += (fx - dx * q) * trail; fz += (fz - dz * q) * trail; } const f = Math.sqrt(fx * fx + fy * fy + fz * fz); if (f > most) { const q = most / f; fx *= q; fy *= q; fz *= q; }
       { // Trägheit: gegen die Tempoänderung des Ruhepunkts; auf und ab halb so stark, sonst hüpft der Saum mit jedem Schritt
         const ix = go[j]! - late[j]!, iy = go[j + 1]! - late[j + 1]!, iz = go[j + 2]! - late[j + 2]!; late[j] = go[j]!; late[j + 1] = go[j + 1]!; late[j + 2] = go[j + 2]!;
         const l = Math.sqrt(ix * ix + iy * iy + iz * iz), q = -H * Math.min(1, (JOLT * H) / (l || 1)); fx += ix * q; fy += iy * q * 0.5; fz += iz * q;
       }
-      if (wave) { const pass = Math.min(WAVE_TOP, Math.sqrt(air[j]! * air[j]! + air[j + 2]! * air[j + 2]!)), q = pass * wave * (0.5 + 0.8 * Math.sin(t * 8.3 - i * 1.1 + across) + 0.45 * Math.sin(t * 12.7 - i * 1.7 - across * 1.6)) * (i / n); fx += dx * q; fy += dy * q; fz += dz * q; }
-      const vx = v[j]!, vy = v[j + 1]!, vz = v[j + 2]!, g = (Math.sin(t * 1.7 + def.first * 0.7 + i * 0.8) * 0.6 + Math.sin(t * 3.1 + i) * 0.3) * wind * H * H, k = form * (1 - (0.35 * (i - 1)) / n);
+      if (wave) { const pass = Math.min(WAVE_TOP, Math.sqrt(air[j]! * air[j]! + air[j + 2]! * air[j + 2]!)), q = pass * wave * (0.5 + 0.8 * (T[0]! * F[o + 1]! + T[1]! * F[o]!) + 0.45 * (T[2]! * F[o + 3]! + T[3]! * F[o + 2]!)) * (i / n); fx += dx * q; fy += dy * q; fz += dz * q; }
+      const vx = v[j]!, vy = v[j + 1]!, vz = v[j + 2]!, g = gust ? ((T[4]! * F[o + 5]! + T[5]! * F[o + 4]!) * 0.6 + (T[6]! * F[o + 7]! + T[7]! * F[o + 6]!) * 0.3) * gust : 0, k = form * (1 - (0.35 * (i - 1)) / n);
       let px = x[j]! + m[0]! * vx + m[3]! * vy + m[6]! * vz + fx + g, py = x[j + 1]! + m[1]! * vx + m[4]! * vy + m[7]! * vz + fy - fall, pz = x[j + 2]! + m[2]! * vx + m[5]! * vy + m[8]! * vz + fz + g * 0.6; px += (ax - px) * k; py += (ay - py) * k; pz += (az - pz) * k;
       if (tang) { const q = (px - ax) * dx + (py - ay) * dy + (pz - az) * dz; px -= (px - ax - dx * q) * tang; pz -= (pz - az - dz * q) * tang; } // Bahnen wandern nicht seitlich aus
       x[j] = px; x[j + 1] = py; x[j + 2] = pz; pace[i] = Math.sqrt((px - ox) ** 2 + (py - oy) ** 2 + (pz - oz) ** 2);
@@ -141,22 +159,22 @@ export class ChainSim {
    * Gliedlängen genau halten, von der Aufhängung zur Spitze; dabei hängt kein Punkt weiter zum Körper hin als erlaubt: Fehlt es nach außen, wird das Glied bei gleicher Länge nach außen gedreht.
    * Ebenso legt sich ein Glied, das in den Boden ragte, flach auf ihn. Die Körpergrenze geht vor: In der Rolle taucht der Umhang lieber kurz unter den Boden, als durch den Leib gedrückt zu werden.
    */
-  private hold(s: Sim, x: Float64Array, scale: number, floor: number) {
-    const { n, len, m, rest, low } = s, near = !!s.def.radial, tame = s.def.lift ? Math.cos(s.def.lift) : 0, dx = m[12]!, dy = m[13]!, dz = m[14]!, ground = Math.min(floor, x[1]!); // taucht beim Abrollen schon die Aufhängung unter, gilt ihre Höhe: sonst klappte der Stoff mit einem Schlag um
+  private hold(s: Sim, x: Float64Array) {
+    const scale = this.scale * this.S.s[s.def.parent]!, floor = this.floor, { n, len, m, rest, low } = s, { near, tame } = s, dx = m[12]!, dy = m[13]!, dz = m[14]!, ground = Math.min(floor, x[1]!), gx = m[0]! * dx + m[1]! * dy + m[2]! * dz, gy = m[3]! * dx + m[4]! * dy + m[5]! * dz, gz = m[6]! * dx + m[7]! * dy + m[8]! * dz, go = m[9]! * dx + m[10]! * dy + m[11]! * dz; // taucht beim Abrollen schon die Aufhängung unter, gilt ihre Höhe: sonst klappte der Stoff mit einem Schlag um
     for (let i = 0, j = 3; i < n; i++, j += 3) {
       const px = x[j - 3]!, py = x[j - 2]!, pz = x[j - 1]!, L = len[i]! * scale; let cx = x[j]! - px, cy = x[j + 1]! - py, cz = x[j + 2]! - pz; const k = L / (Math.sqrt(cx * cx + cy * cy + cz * cz) || 1); cx *= k; cy *= k; cz *= k;
       if (tame && cy > -tame * L) { const w = Math.sqrt((L * L * (1 - tame * tame)) / (cx * cx + cz * cz || 1)); cx *= w; cy = -tame * L; cz *= w; }
       if (py + cy < ground) { cy = Math.min(L, ground - py); const h = Math.sqrt(cx * cx + cz * cz), q = Math.sqrt(Math.max(0, L * L - cy * cy)); if (h > 1e-6) { cx *= q / h; cz *= q / h; } else { cx = q; cz = 0; } }
       if (near) {
-        const rx = rest[j]!, ry = rest[j + 1]!, rz = rest[j + 2]!, out = cx * dx + cy * dy + cz * dz, least = low[i + 1]! * scale + (m[0]! * rx + m[3]! * ry + m[6]! * rz + m[9]! - px) * dx + (m[1]! * rx + m[4]! * ry + m[7]! * rz + m[10]! - py) * dy + (m[2]! * rx + m[5]! * ry + m[8]! * rz + m[11]! - pz) * dz;
+        const out = cx * dx + cy * dy + cz * dz, least = low[i + 1]! * scale + gx * rest[j]! + gy * rest[j + 1]! + gz * rest[j + 2]! + go - px * dx - py * dy - pz * dz;
         if (out < least) { const to = Math.min(L, least); let ux = cx - dx * out, uy = cy - dy * out, uz = cz - dz * out; const q = Math.sqrt(Math.max(0, L * L - to * to)) / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= q; uy *= q; uz *= q; cx = ux + dx * to; cy = uy + dy * to; cz = uz + dz * to; }
       }
       x[j] = px + cx; x[j + 1] = py + cy; x[j + 2] = pz + cz;
     }
   }
   /** Seitliche Nachbarn weder auseinanderreißen noch zusammenfallen lassen */
-  private tie(s: Sim, scale: number) {
-    const { x, n } = s, q = s.def.side < 0 ? undefined : this.sims[s.def.side]; if (!q) return; const y = q.x, near = this.S.s[s.def.parent]!;
+  private tie(s: Sim) {
+    const { scale } = this, { x, n } = s, q = s.def.side < 0 ? undefined : this.sims[s.def.side]; if (!q) return; const y = q.x, near = this.S.s[s.def.parent]!;
     for (let i = 1, j = 3, m = Math.min(n, q.n); i <= m; i++, j += 3) {
       const want = (s.gap ? s.gap[i]! * near : this.apart(s, q, j, scale)) * scale, cx = x[j]! - y[j]!, cy = x[j + 1]! - y[j + 1]!, cz = x[j + 2]! - y[j + 2]!, l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1, k = l > want * 1.12 ? want * 1.12 : l < want * 0.7 ? want * 0.7 : 0; if (!k) continue;
       const f = ((l - k) / l) * 0.5; x[j]! -= cx * f; x[j + 1]! -= cy * f; x[j + 2]! -= cz * f; y[j]! += cx * f; y[j + 1]! += cy * f; y[j + 2]! += cz * f;
@@ -174,26 +192,44 @@ export class ChainSim {
   /** Kapseln einmal je Figur in den Weltraum legen: Anfang und Achse */
   private placeCaps(e: ArrayLike<number>) { const { caps, S, capsAt: c } = this; for (let i = 0, j = 0; i < caps.length; i++, j += 6) { const k = caps[i]!, a = S.p[k.a]!, b = S.p[k.b]!; put(e, a.x, a.y, a.z, c, j); put(e, b.x, b.y, b.z, c, j + 3); c[j + 3]! -= c[j]!; c[j + 4]! -= c[j + 1]!; c[j + 5]! -= c[j + 2]!; } }
   /** Aus den Kapseln hinausschieben: mit Außenrichtung immer nach außen, sonst auf kürzestem Weg */
-  private collide(s: Sim, x: Float64Array, scale: number) {
-    const { n, d, def } = s, { caps, capsAt } = this, out_ = !!def.radial, end = n * 3;
+  private collide(s: Sim, x: Float64Array) {
+    const { n, d, pad } = s, { caps, capsAt, scale } = this, end = n * 3;
+    if (s.near) { this.press(s, x); return; }
     for (let q = 0, c = 0; q < caps.length; q++, c += 6) {
-      const ax = capsAt[c]!, ay = capsAt[c + 1]!, az = capsAt[c + 2]!, bx = capsAt[c + 3]!, by = capsAt[c + 4]!, bz = capsAt[c + 5]!, r = (caps[q]!.r + def.pad) * scale;
-      if (out_) { this.bump(x, end, d, ax, ay, az, bx, by, bz, r, WIDE); continue; }
-      const l2 = bx * bx + by * by + bz * bz || 1;
-      for (let j = 3; j <= end; j += 3) { let cx = x[j]! - ax, cy = x[j + 1]! - ay, cz = x[j + 2]! - az; const t = Math.min(1, Math.max(0, (cx * bx + cy * by + cz * bz) / l2)); cx -= bx * t; cy -= by * t; cz -= bz * t; const l = Math.sqrt(cx * cx + cy * cy + cz * cz); if (l < r && l > 1e-4) { const k = (r - l) / l; x[j]! += cx * k; x[j + 1]! += cy * k; x[j + 2]! += cz * k; } }
+      const ax = capsAt[c]!, ay = capsAt[c + 1]!, az = capsAt[c + 2]!, bx = capsAt[c + 3]!, by = capsAt[c + 4]!, bz = capsAt[c + 5]!, r = (caps[q]!.r + pad) * scale, il = 1 / (bx * bx + by * by + bz * bz || 1), r2 = r * r;
+      for (let j = 3; j <= end; j += 3) { let cx = x[j]! - ax, cy = x[j + 1]! - ay, cz = x[j + 2]! - az, t = (cx * bx + cy * by + cz * bz) * il; if (t < 0) t = 0; else if (t > 1) t = 1; cx -= bx * t; cy -= by * t; cz -= bz * t; const l2 = cx * cx + cy * cy + cz * cz; if (l2 >= r2) continue; const l = Math.sqrt(l2); if (l > 1e-4) { const k = (r - l) / l; x[j]! += cx * k; x[j + 1]! += cy * k; x[j + 2]! += cz * k; } }
     }
   }
+  /**
+   * Alle Kapseln auf einmal, je Kapsel dasselbe wie `bump` mit WIDE. Gerechnet wird in Tiefe (entlang der Außenrichtung) und Querlage: Stöße ändern nur die Tiefe, die Querlage je Punkt gilt für alle Kapseln.
+   * Die meisten Punkte liegen schon weiter außen, als eine Kapsel je reicht; das zeigt ein einziger Vergleich.
+   */
+  private press(s: Sim, x: Float64Array) {
+    const { d, pad } = s, end = s.n * 3, { caps, capsAt, scale } = this, dx = d[0]!, dy = d[1]!, dz = d[2]!, iw = 1 / WIDE;
+    for (let j = 3; j <= end; j += 3) { const px = x[j]!, py = x[j + 1]!, pz = x[j + 2]!, o = px * dx + py * dy + pz * dz; FLAT[j] = px - dx * o; FLAT[j + 1] = py - dy * o; FLAT[j + 2] = pz - dz * o; DEEP[j] = o; }
+    for (let q = 0, c = 0; q < caps.length; q++, c += 6) {
+      const ax = capsAt[c]!, ay = capsAt[c + 1]!, az = capsAt[c + 2]!, bx = capsAt[c + 3]!, by = capsAt[c + 4]!, bz = capsAt[c + 5]!, r = (caps[q]!.r + pad) * scale, ao = ax * dx + ay * dy + az * dz, bo = bx * dx + by * dy + bz * dz, clear = ao + r + (bo > 0 ? bo : 0);
+      for (let j = 3; j <= end; j += 3) {
+        const deep = DEEP[j]!; if (deep >= clear) continue;
+        const ex = bx - dx * bo, ey = by - dy * bo, ez = bz - dz * bo, r2 = r * r; let cx = FLAT[j]! - ax + dx * ao, cy = FLAT[j + 1]! - ay + dy * ao, cz = FLAT[j + 2]! - az + dz * ao, t = (cx * ex + cy * ey + cz * ez) / (ex * ex + ey * ey + ez * ez + r2 * 0.04); if (t < 0) t = 0; else if (t > 1) t = 1; cx = (cx - ex * t) * iw; cy -= ey * t; cz = (cz - ez * t) * iw;
+        const edge = 1 - (cx * cx + cy * cy + cz * cz) / r2; if (edge <= 0) continue; const out = deep - ao - bo * t, need = r * Math.sqrt(edge); if (out >= need) continue;
+        DEEP[j] = deep + (out >= 0 ? need - out : need - out * edge * Math.max(0, 1 + out / (4 * r)));
+      }
+    }
+    for (let j = 3; j <= end; j += 3) { const o = DEEP[j]!; x[j] = FLAT[j]! + dx * o; x[j + 1] = FLAT[j + 1]! + dy * o; x[j + 2] = FLAT[j + 2]! + dz * o; }
+  }
   /** Umhang und langes Haar liegen auf der Robe: Jedes Glied der Bahnen darunter ist ein flacher Wulst */
-  private cover(s: Sim, scale: number) { for (const o of this.under) { const { r: y, n } = o, d = s.d, q = o.d; if (d[0]! * q[0]! + d[1]! * q[1]! + d[2]! * q[2]! < 0.2) continue; for (let j = 0; j < n * 3; j += 3) this.bump(s.r, s.n * 3, d, y[j]!, y[j + 1]!, y[j + 2]!, y[j + 3]! - y[j]!, y[j + 4]! - y[j + 1]!, y[j + 5]! - y[j + 2]!, LAYER * scale, 4); } }
+  private cover(s: Sim) { const { scale } = this; for (const o of this.under) { const { r: y, n } = o, d = s.d, q = o.d; if (d[0]! * q[0]! + d[1]! * q[1]! + d[2]! * q[2]! < 0.2) continue; for (let j = 0; j < n * 3; j += 3) this.bump(s.r, s.n * 3, d, y[j]!, y[j + 1]!, y[j + 2]!, y[j + 3]! - y[j]!, y[j + 4]! - y[j + 1]!, y[j + 5]! - y[j + 2]!, LAYER * scale, 4); } }
   /**
    * Punkte über eine Kapsel (Anfang a, Achse b) nach außen heben. Von außen gesehen ist sie ein sanfter Hügel, seitlich breiter als hoch; gemessen wird quer zur Außenrichtung zum nächsten Achsenpunkt.
    * Alles läuft am Rand auf null aus, auch der Weg eines Punkts, der hinter der Achse liegt: Ein Rand, an dem der Schub einsetzt, ließe den Stoff springen.
    */
   private bump(x: Float64Array, end: number, d: Float64Array, ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number, wide: number) {
-    const dx = d[0]!, dy = d[1]!, dz = d[2]!, bo = bx * dx + by * dy + bz * dz, ex = bx - dx * bo, ey = by - dy * bo, ez = bz - dz * bo, e2 = ex * ex + ey * ey + ez * ez + r * r * 0.04, r2 = r * r;
+    const dx = d[0]!, dy = d[1]!, dz = d[2]!, bo = bx * dx + by * dy + bz * dz, ex = bx - dx * bo, ey = by - dy * bo, ez = bz - dz * bo, r2 = r * r, ie = 1 / (ex * ex + ey * ey + ez * ez + r2 * 0.04), iw = 1 / wide, ir = 1 / r2, clear = r + (bo > 0 ? bo : 0);
     for (let j = 3; j <= end; j += 3) {
-      const px = x[j]! - ax, py = x[j + 1]! - ay, pz = x[j + 2]! - az, po = px * dx + py * dy + pz * dz; let cx = px - dx * po, cy = py - dy * po, cz = pz - dz * po; const t = Math.min(1, Math.max(0, (cx * ex + cy * ey + cz * ez) / e2)); cx = (cx - ex * t) / wide; cy -= ey * t; cz = (cz - ez * t) / wide;
-      const edge = 1 - (cx * cx + cy * cy + cz * cz) / r2; if (edge <= 0) continue; const out = po - bo * t, need = r * Math.sqrt(edge); if (out >= need) continue;
+      const px = x[j]! - ax, py = x[j + 1]! - ay, pz = x[j + 2]! - az, po = px * dx + py * dy + pz * dz; if (po >= clear) continue; // liegt schon weiter außen, als die Kapsel je reicht
+      let cx = px - dx * po, cy = py - dy * po, cz = pz - dz * po, t = (cx * ex + cy * ey + cz * ez) * ie; if (t < 0) t = 0; else if (t > 1) t = 1; cx = (cx - ex * t) * iw; cy -= ey * t; cz = (cz - ez * t) * iw;
+      const edge = 1 - (cx * cx + cy * cy + cz * cz) * ir; if (edge <= 0) continue; const out = po - bo * t, need = r * Math.sqrt(edge); if (out >= need) continue;
       const push = out >= 0 ? need - out : need - out * edge * Math.max(0, 1 + out / (4 * r)); x[j]! += dx * push; x[j + 1]! += dy * push; x[j + 2]! += dz * push;
     }
   }

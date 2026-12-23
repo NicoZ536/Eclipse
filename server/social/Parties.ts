@@ -12,7 +12,7 @@ type Reason = 'left' | 'removed' | 'timeout';
 /** Wunsch, dazuzukommen: zu einer Mission auf dem Server oder zu jemandem, der noch allein spielt */
 type Wish = { expedition: Expedition } | { owner: Person };
 export interface Member { readonly p: Person; readonly slot: number; tint: Tint; readonly joinedAt: number; /** seit wann getrennt (ms), 0 = da */ lostAt: number; wish: Wish | null }
-interface Embark { by: Person; region: RegionId; difficulty: DifficultyId; /** innere Uhr (ms) */ end: number; until: number; /** Antworten; null = schweigt noch */ asked: Map<Person, boolean | null> }
+interface Embark { by: Person; region: RegionId; difficulty: DifficultyId; quest?: string; /** innere Uhr (ms) */ end: number; until: number; /** Antworten; null = schweigt noch */ asked: Map<Person, boolean | null> }
 export class Party {
   members: Member[] = []; lead!: Person; /** wen die Leitung entfernt hat: Ein Link bringt sie nicht zurück */ readonly barred = new Set<string>();
   embark: Embark | null = null; /** Der Server bereitet gerade eine Mission vor */ starting = false; /** wessen Mission angezeigt wird, solange er unterwegs ist */ host: Person | null = null; dirty = false; gone = false;
@@ -128,12 +128,12 @@ export class Parties implements Tickets {
 
   // ------------------------------------------------------------ Aufbruch
   /** Vom Portal. Will oder kann niemand mit, spielt er allein im Browser: `embark.gone` mit `alone`. */
-  embark(p: Person, region: RegionId, difficulty: DifficultyId) {
+  embark(p: Person, region: RegionId, difficulty: DifficultyId, quest?: string) {
     const party = p.party, alone = (text?: string) => { if (text) p.notice(text); p.send({ t: 'embark.gone', alone: true }); }; if (!party || !p.hero) return alone();
     if (p.mission || party.embark?.by === p) return; if (party.embark || party.starting) return p.sorry('busy', `${party.embark?.by.name ?? 'Deine Gruppe'} bricht gerade auf.`, 'embark');
     if (!p.hero.base.regions.includes(region) || !p.hero.base.difficulties.includes(difficulty)) return p.sorry('not_allowed', 'Dieses Gebiet oder dieser Grad ist für dich noch versiegelt.', 'embark'); if (this.expedition(party)) return alone('Deine Gruppe ist schon unterwegs.');
     const asked = party.members.filter((m) => m.p !== p && m.p.online && m.p.hero), shut = asked.length ? this.d.closed(p) : null; if (!asked.length || shut) return alone(shut ?? undefined);
-    party.embark = { by: p, region, difficulty, end: this.d.now() + SOCIAL.embarkTtl * 1000, until: this.d.date() + SOCIAL.embarkTtl * 1000, asked: new Map(asked.map((m) => [m.p, null])) }; for (const m of asked) this.ask(party.embark, m.p);
+    party.embark = { by: p, region, difficulty, quest, end: this.d.now() + SOCIAL.embarkTtl * 1000, until: this.d.date() + SOCIAL.embarkTtl * 1000, asked: new Map(asked.map((m) => [m.p, null])) }; for (const m of asked) this.ask(party.embark, m.p);
   }
   private ask(e: Embark, p: Person) { p.send({ t: 'embark', by: e.by.publicId, name: e.by.name, region: e.region, difficulty: e.difficulty, until: e.until }); }
   reply(p: Person, yes: boolean) { const party = p.party, e = party?.embark; if (!e?.asked.has(p)) return yes ? p.sorry('expired', 'Der Aufbruch ist schon vorbei.', 'embark.answer') : undefined; e.asked.set(p, yes); this.settle(party!); }
@@ -146,7 +146,7 @@ export class Parties implements Tickets {
     const e = party.embark!; this.close(party); const lead = e.by, who = [...e.asked].filter(([o, yes]) => yes && o.online && o.party === party && !o.mission).map(([o]) => o), shut = who.length ? this.d.closed(lead) : null;
     if (!who.length || shut) { if (shut) lead.notice(shut); return lead.send({ t: 'embark.gone', alone: true }); }
     for (const o of [lead, ...who]) { const m = o.member; if (m) this.unwish(m); } const first = lead.traveler(), rest = who.map((o) => o.traveler()).filter((t): t is Traveler => !!t); if (!first || !rest.length) return lead.send({ t: 'embark.gone', alone: true });
-    party.starting = true; const r = await this.d.expeditions().open(first, rest, e.region, e.difficulty).catch((x) => { this.d.log('Mission nicht begonnen', x); return 'Die Mission lässt sich gerade nicht starten. Versucht es noch einmal.'; }); party.starting = false;
+    party.starting = true; const r = await this.d.expeditions().open(first, rest, e.region, e.difficulty, e.quest).catch((x) => { this.d.log('Mission nicht begonnen', x); return 'Die Mission lässt sich gerade nicht starten. Versucht es noch einmal.'; }); party.starting = false;
     if (typeof r === 'string') { lead.sorry('busy', r, 'embark'); for (const o of who) o.notice(r, 'bad'); return; } this.arrived(r);
   }
 

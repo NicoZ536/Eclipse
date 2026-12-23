@@ -19,6 +19,7 @@ import { fightsOf, roomById, setRoomGates } from './encounters';
 import { type RunEffectId, runEffect } from './effects';
 import { eventDef } from './events/registry';
 import { flag, int, num, oneOf, order, sift } from './events/keep';
+import { giveQuest, resumeQuest } from './quests';
 
 export type HandoverWorld = Pick<Handover, 'spec' | 'run' | 'loot' | 'hero' | 'world'>;
 /** Ein Ding, das vom Kartenstand abweicht: Nummer in der Karte, Zustand, Ort (nur Bewegliches) und Felder, die sein Ereignis freigibt */
@@ -52,8 +53,8 @@ export function giveHandover(w: World, playerId: number): HandoverWorld {
   for (const p of s.pickups) if (!p.ownerId || p.ownerId === a.id) { if (p.kind === 'item' && p.item) loot.items.push(structuredClone(p.item)); else if (p.kind === 'resource' && p.resource) loot.resources[p.resource] = (loot.resources[p.resource] ?? 0) + p.amount; else if (p.kind === 'potion') potions += p.amount; }
   const before = (w.mem.storyBefore as Record<number, Set<string>> | undefined)?.[a.id], turns: Record<string, number> = {}; for (const [k, v] of Object.entries((w.mem.talkTurn ?? {}) as Record<string, number>)) if (k.startsWith(`${a.id}:`)) turns[k.slice(k.indexOf(':') + 1)] = v;
   return {
-    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty }, loot,
-    run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })) },
+    spec: { regionId: s.spec.regionId, seed: s.spec.seed, difficulty: s.spec.difficulty, ...(s.spec.quest ? { quest: s.spec.quest.id } : null) }, loot,
+    run: { time: run.time, discovered: [...run.discovered], cleared: [...new Set([...run.cleared, ...spent])], secrets: run.secrets, bossDown: run.bossDown, boons: (run.boons[a.id] ?? []).map((b) => ({ id: b.id, rank: b.rank })), ...(run.quest ? { quest: giveQuest(w) } : null) },
     hero: { x: round(a.x), z: round(a.z), f: round(a.facing), hp: a.hp, energy: a.energy, ult: a.ult, potions },
     world: { things, gates: s.gates.map((g) => g.closed), mem: {
       lastKind: w.mem.lastKind, pity: w.mem.pity?.[a.id], turns, lore, runes, events, mood: [round(s.mood.eclipse), round(s.mood.danger)], story: before ? [...storyOf(w, a.id)].filter((f) => !before.has(f)) : [],
@@ -71,7 +72,7 @@ const text = (v: unknown, max = 64): v is string => typeof v === 'string' && v.l
 export function readHandover(raw: unknown): Handover | null {
   const h = obj(raw), s = obj(h.spec), r = obj(h.run); if (h.v !== 1 || !text(h.ticket) || !text(h.characterId) || !text(h.openRun) || !Number.isSafeInteger(h.rev) || h.rev < 0) return null;
   if (!EXPEDITION_REGIONS.includes(s.regionId) || !DIFFICULTY_IDS.includes(s.difficulty) || !Number.isInteger(s.seed) || s.seed < 0 || s.seed >= 2 ** 32) return null;
-  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
+  return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
 }
 /** Räume, die von `start` aus durch lauter besuchte Räume zu erreichen sind; Geheimräume zählen über ihren Nachbarn. */
 function walked(w: World, raw: unknown): Set<number> {
@@ -127,7 +128,7 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
     if (i.state === 2) { run.secrets++; for (const p of group(i.data.group, 'rune_plate')) p.state = 2; for (const c of s.interactables) if (c.kind === 'chest' && c.data.sealed === i.data.group) { delete c.data.sealed; c.prompt = 'Truhe öffnen'; c.hold = 0.6; } } else if (fails) i.prompt = 'Runen erneut wecken';
   }
   for (const i of s.interactables) if (i.kind === 'chest' && i.data.sealed) i.state = 0;
-  const keys = w.map.rooms.filter((r) => r.tags.includes('key')); w.mem.keysLeft = keys.filter((r) => !run.cleared.includes(r.id)).length; if (w.mem.keysLeft <= 0) { const b = w.map.rooms.find((r) => r.type === 'boss'); if (b) setRoomGates(w, b.id, false); }
+  const keys = w.map.rooms.filter((r) => r.tags.includes('key')); w.mem.keysLeft = keys.filter((r) => !run.cleared.includes(r.id)).length; if (keys.length && w.mem.keysLeft <= 0) { const b = w.map.rooms.find((r) => r.type === 'boss'); if (b) setRoomGates(w, b.id, false); }
   // Truhen aus Kämpfen: höchstens eine je geräumtem Raum, nie die eines Bosses
   const had = new Set<number>(); for (const c of chests) { const r = roomById(w, c.room); if (!r || had.has(r.id) || !run.cleared.includes(r.id) || !onMap(w, c) || dist(c.x, c.z, r.x, r.z) > r.r + 2 || c.chest < 1 || c.chest > 3) continue; had.add(r.id); const p = isFree(w, c.x, c.z, 0.3) ? c : w.freeSpot(c.x, c.z, 0.8, r); w.addInteractable({ kind: 'chest', x: p.x, z: p.z, rot: 0, radius: 0.8, state: c.s === 2 ? 2 : 0, prompt: 'Truhe öffnen', hold: 0.6, roomId: r.id, data: { tier: c.chest } }); }
   // ---- Merker der Regie
@@ -142,5 +143,6 @@ export function takeHandover(w: World, a: Actor, h: Handover, o: TakeDeps): void
   Object.assign(a.mem, sift(mem.used, USED)); const locks = obj(mem.locks); for (const k of LOCKS) if (num(0, time + 600)(locks[k]) !== undefined) a.mem[k] = locks[k];
   const p = h.hero as Raw, there = onMap(w, p) && isFree(w, p.x, p.z, a.radius) && reached(w, seen, p.x, p.z), room = w.map.rooms.find((r) => r.type === 'start')!, at = there ? p : w.freeSpot(room.x, room.z, a.radius);
   a.x = a.px = at.x; a.z = a.pz = at.z; if (num(-10, 10)(p.f) !== undefined) a.facing = a.pf = p.f; a.hp = Math.max(1, amount(p.hp, a.stats.maxHp)); a.energy = amount(p.energy, a.stats.maxEnergy); a.ult = amount(p.ult, 100); a.potions = Math.round(amount(p.potions, (a.setup?.potions ?? 3) + caps.potions));
+  if (run.quest) { const q = obj(raw.quest); resumeQuest(w, a, list(q.done, 9), int(0, 9)(q.note) as number | undefined, (id) => seen.has(id)); }
   w.mem.goalT = 0;
 }

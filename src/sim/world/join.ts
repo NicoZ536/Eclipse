@@ -34,8 +34,8 @@ function spotBeside(w: World, a: Actor, host: Actor): { x: number; z: number } {
 function grow(w: World, from: number, to: number) {
   growFights(w, from, to); const p = partyScale(to);
   for (const a of w.state.actors) {
-    if (a.kind !== 'enemy' || a.dead || a.boss || !a.mem.partyHp || a.mem.partyHp >= p.foeHp) continue; const k = p.foeHp / a.mem.partyHp, share = a.hp / a.stats.maxHp;
-    a.mem.partyHp = p.foeHp; a.stats.maxHp = Math.max(1, Math.round(a.stats.maxHp * k)); a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * share) : a.hp; a.mem.lastHp = a.hp; a.shield *= k; a.mem.steady = p.foePoise;
+    if (a.kind !== 'enemy' || a.dead || a.boss || (a.midboss && a.mem.introAt) || !a.mem.partyHp || a.mem.partyHp >= p.foeHp) continue; const k = p.foeHp / a.mem.partyHp, share = a.hp / a.stats.maxHp;
+    a.mem.partyHp = p.foeHp; a.stats.maxHp = Math.max(1, Math.round(a.stats.maxHp * k)); a.hp = a.hp > 0 ? Math.max(1, a.stats.maxHp * share) : a.hp; a.mem.lastHp = a.hp; a.shield *= k; if (!a.midboss) a.mem.steady = p.foePoise;
     a.stats.power *= p.foeDamage / ((a.mem.partyDmg as number | undefined) ?? 1); a.mem.partyDmg = p.foeDamage;
   }
 }

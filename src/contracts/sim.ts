@@ -1,6 +1,6 @@
 /** Laufzeit-Datenmodell der Simulation. Reine Daten (JSON-fähig), keine Three.js-/DOM-Abhängigkeit. */
 import type {
-  AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, PropKind, RegionId, ResourceId,
+  AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, RegionId, ResourceId,
   StatusId, SummonId, WeaponType, BuildingId,
 } from './ids';
 import type { ItemInstance } from './meta';
@@ -32,7 +32,11 @@ export interface FigureLook {
   /** 0..5: optische Rüstungsstufe (Seltenheit der Brust) */ armorTier: number;
   /** 0..5: Leuchten der Waffe (Seltenheit) */ weaponTier: number;
   /** Hauptfarbe des Umhangs als Hex, z. B. '#5a3fa0' */ tint: string;
+  /** Kennungen getragener Grundformen mit eigener Gestalt; was fehlt, sieht aus wie die Grundausstattung der Klasse */ gear?: Partial<Record<GearSlot, string>>;
 }
+/** Plätze, deren Stück man an der Figur sieht */
+export type GearSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'gloves' | 'legs' | 'boots';
+export const GEAR_SLOTS: readonly GearSlot[] = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'legs', 'boots'];
 
 /** Alles, was die Simulation über einen Spielercharakter wissen muss. Wird aus dem Spielstand berechnet und an den Host gesendet. */
 export interface PlayerSetup {
@@ -124,6 +128,7 @@ export interface Actor {
   potions: number;
   elite: EliteModId[];
   boss: { id: BossId; phase: number; phases: number; /** 0..1 Übergang */ transition: number } | null;
+  /** Zwischengegner: Phase 1 oder 2 (nach der Wendung) */ midboss?: { id: MidbossId; phase: number; phases: number; /** 0..1 Verlauf der Wendung */ transition: number };
   look: FigureLook | null; /** Farbsatz, der gleiche Klassen unterscheidet; fehlt = 0 */ tint?: 0 | 1 | 2 | 3;
   intent: Intent;
   /** Privater Speicher für KI/Kampf. Wird NICHT übers Netz synchronisiert und darf nicht vom Rendering gelesen werden. */
@@ -160,7 +165,8 @@ export interface Pickup {
 export type InteractableKind =
   | 'chest' | 'shrine' | 'cursed_shrine' | 'merchant' | 'lost_soul' | 'blood_altar' | 'lever' | 'sealed_gate' | 'rune_plate'
   | 'lore' | 'resource' | 'campfire' | 'exit_portal' | 'secret_wall' | 'npc' | 'building' | 'breakable'
-  /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event';
+  /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
+  /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest';
 
 export interface Interactable {
   id: number; kind: InteractableKind; x: number; z: number; rot: number; radius: number;
@@ -182,7 +188,7 @@ export interface MapRoom {
   id: number; type: RoomType; x: number; z: number; /** ungefährer Radius */ r: number; name: string;
   /** Raum-IDs der Nachbarn */ links: number[]; /** 0..1 Fortschritt vom Start zum Boss */ depth: number; tags: string[];
 }
-export interface PropPlacement { kind: PropKind; x: number; z: number; rot: number; scale: number; variant: number; /** Kollisionsradius, 0 = keiner */ collide: number }
+export interface PropPlacement { kind: PropKind; x: number; z: number; rot: number; scale: number; variant: number; /** Kollisionsradius, 0 = keiner */ collide: number; /** nur Körper: Das Bild kommt vom Objekt an gleicher Stelle */ hidden?: true }
 export interface LightPlacement { x: number; z: number; y: number; color: string; intensity: number; range: number; flicker: number }
 
 export interface LevelMap {
@@ -198,7 +204,30 @@ export interface LevelMap {
 }
 
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog' }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec }
+
+// ---------------------------------------------------------------- Aufträge
+
+/** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss';
+/** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
+export interface QuestSpec {
+  /** z. B. `woods.fog` */ id: string; kind: QuestKind;
+  /** Rolle im Kapitel: frei gewählt, Schritt der Geschichte oder Boss */ step: 'free' | 'story' | 'boss';
+  /** Etappe ab 0; beim Boss die Zahl der Etappen */ stage: number;
+  /** Gebietslevel statt des festen Levels der Region */ level: number;
+  /** Kartenausschnitt (sim/world/gen/sites) */ site: string;
+  /** benannter Gegner (sim/world/quests/named) */ foe?: string;
+  /** Teile, die in früheren Versuchen schon erledigt wurden */ have?: number;
+  /** nach zwei Niederlagen: ein Segen und ein Trank mehr */ help?: boolean;
+}
+/** Stand des Auftrags im Lauf. Die Oberfläche liest daraus Zähler und Marken, die Abrechnung das Ergebnis. */
+export interface QuestState extends QuestSpec {
+  done: number; need: number;
+  /** erfüllt; gilt auch, wenn der Lauf danach scheitert */ complete: boolean;
+  /** Ziele auf der Karte */ marks: { x: number; z: number; done: boolean }[];
+  /** kurze Benennung der Ziele, z. B. „Wegsteine“ */ what: string;
+}
 
 // ---------------------------------------------------------------- Lauf
 
@@ -217,6 +246,7 @@ export interface RunState {
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
+  /** nur bei Aufträgen */ quest?: QuestState;
 }
 /** Stand der ersten Mission. Die Oberfläche liest daraus Hinweis und Abblende, die App den Rastpunkt. */
 export interface PrologState {
@@ -267,6 +297,7 @@ export type SimEvent =
   | { type: 'fx'; fx: string; x: number; z: number; r: number; element: Element; dir?: number; x2?: number; z2?: number }
   | { type: 'synergy'; id: string; name: string; x: number; z: number; byId: number; withId: number }
   | { type: 'bossIntro'; actorId: number; bossId: BossId } | { type: 'bossPhase'; actorId: number; bossId: BossId; phase: number } | { type: 'bossDown'; bossId: BossId }
+  /** Zwischengegner: Auftritt, Wendung, Fall */ | { type: 'midboss'; actorId: number; midboss: MidbossId; what: 'intro' | 'turn' | 'down' }
   | { type: 'bark'; actorId: number; text: string; voice?: string; /** Stimmung für den Laut, fehlt = neutral */ tone?: Tone }
   | { type: 'pickup'; playerId: number; kind: Pickup['kind']; item?: ItemInstance; resource?: ResourceId; amount: number }
   | { type: 'reward'; playerId: number; xp: number }

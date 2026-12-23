@@ -38,10 +38,16 @@ export type EnemyId =
   | 'eclipse_acolyte'  // Zitadelle: teleportierender Zauberer
   // Bosse
   | BossId
+  // Zwischengegner
+  | MidbossId
   // Trainingsplatz
   | 'training_dummy';
 export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart';
 export const BOSS_IDS: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
+
+/** Zwischengegner: einer je Gebiet, in der Mitte seines Kapitels. Stärker als eine Elite, schwächer als der Boss. */
+export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain_smith' | 'chain_master';
+export const MIDBOSS_IDS: MidbossId[] = ['raven_hunter', 'wall_captain', 'high_priest', 'chain_smith', 'chain_master'];
 
 /** Beschworene Verbündete. */
 export type SummonId = 'spirit_guard' | 'lost_soul' | 'shadow_clone'

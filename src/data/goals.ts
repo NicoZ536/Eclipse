@@ -2,6 +2,7 @@
 import type { BossId, ResourceId } from '../contracts/ids';
 import { BOSS_IDS, DIFFICULTY_IDS, EQUIP_SLOTS } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
+import { housemates } from '../meta/common';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
 export interface GoalDef {
@@ -10,8 +11,8 @@ export interface GoalDef {
 }
 /** Zähler aus meta/common liegen als Flags mit Präfix `n_`. */
 const n = (p: ProfileSave, id: string) => p.story.flags[`n_${id}`] ?? 0;
-const sum = (p: ProfileSave, f: (c: CharacterSave) => number) => p.characters.reduce((s, c) => s + f(c), 0);
-const best = (p: ProfileSave, f: (c: CharacterSave) => number) => p.characters.reduce((s, c) => Math.max(s, f(c)), 0);
+const sum = (p: ProfileSave, f: (c: CharacterSave) => number) => housemates(p, p).reduce((s, c) => s + f(c), 0);
+const best = (p: ProfileSave, f: (c: CharacterSave) => number) => housemates(p, p).reduce((s, c) => Math.max(s, f(c)), 0);
 const reached = (p: ProfileSave, boss: BossId, diff: number) => (p.story.bosses[boss] !== undefined && DIFFICULTY_IDS.indexOf(p.story.bosses[boss]!) >= diff ? 1 : 0);
 const items = (c: CharacterSave) => [...Object.values(c.equipment), ...c.inventory].filter((i) => !!i);
 const g = (id: string, category: GoalCategory, icon: string, name: string, desc: string, target: number, reward: GoalDef['reward'], progress: GoalDef['progress']): GoalDef => ({ id, category, icon, name, desc, target, reward, progress });

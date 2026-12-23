@@ -8,7 +8,9 @@ import { equipFind } from '../../src/meta/actions';
 import { bookRun } from '../../src/meta/booking';
 import { releaseRun } from '../../src/meta/run';
 import { seedMeta } from '../../src/meta/common';
+import { inWorldOf } from '../../src/meta/worlds';
 import { seal } from '../../src/meta/saving/envelope';
+import { stampFormat } from '../../src/meta/saving/format';
 import { FAULT } from '../fault';
 import type { Worn } from '../rooms/backend';
 import { heroOf } from '../rooms/hero';
@@ -17,7 +19,7 @@ import { type Saves, checkEnvelope } from './saves';
 
 export interface RunStart { /** zufällig, eindeutig */ id: string; region: RegionId; difficulty: DifficultyId; seed: number; players: { accountId: number; characterId: string }[] }
 /** Was ein Spieler aus einem Lauf mitnimmt. `left`: selbst gegangen, zählt wie ein Abbruch · `disconnected`: Trennung oder Ende des Dienstes, alles Gefundene bleibt */
-export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; /** Taten aller Beteiligten; fehlt in Einträgen aus älteren Fassungen */ party?: RunDeed[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
+export interface RunShare { run: Pick<RunState, 'time' | 'cleared' | 'secrets' | 'bossDown' | 'quest'>; loot: RunPlayerLoot; /** Geschichts-Ereignisse in ihrer Reihenfolge */ story: string[]; /** Taten aller Beteiligten; fehlt in Einträgen aus älteren Fassungen */ party?: RunDeed[]; outcome: 'victory' | 'failed' | 'left' | 'disconnected' }
 /** Abgelegte Beute eines offenen Laufs; `final` = Endstand, sonst Zwischenstand */ type KeptShare = RunShare & { final?: true };
 interface ResultRow { run_id: string; account_id: number; character_id: string; state: 'open' | 'booked'; payload: string | null; summary: string | null; rev: number | null; region: RegionId; difficulty: DifficultyId; seed: number; ended_at: number | null }
 
@@ -41,7 +43,7 @@ export class Booking {
     return this.db.tx(() => {
       const { rev: have, profile, envelopeRev } = this.saves.profile(from.accountId), o = profile.openRun, mine = o?.id === from.openRun; let rev = have;
       if (profile.lastRun === from.openRun || this.db.get('SELECT 1 x FROM runs WHERE id=?', r.id)) throw FAULT.conflict(this.saves.brief(from.accountId, have)); this.begin(r);
-      if (mine) { releaseRun(profile); const t = this.now(); profile.updatedAt = t; rev = this.saves.store(from.accountId, checkEnvelope(Buffer.from(seal(profile, Math.max(envelopeRev + 1, t), this.saves.mark(from.accountId), t))), 'run', null, null); }
+      if (mine) { releaseRun(profile); const t = this.now(); profile.updatedAt = t; rev = this.saves.store(from.accountId, checkEnvelope(Buffer.from(seal(stampFormat(profile), Math.max(envelopeRev + 1, t), this.saves.mark(from.accountId), t))), 'run', null, null); }
       this.db.run('UPDATE run_results SET payload=? WHERE run_id=? AND account_id=?', JSON.stringify(from.share), r.id, from.accountId); return { rev };
     });
   }
@@ -59,8 +61,8 @@ export class Booking {
       const r = this.row(runId, accountId), over = { error: 'Diese Expedition ist schon abgerechnet.' }; if (!r || r.state !== 'open' || (r.payload && (JSON.parse(r.payload) as KeptShare).final)) return over;
       const { rev: have, profile, envelopeRev } = this.saves.profile(accountId), c = profile.characters.find((x) => x.id === r.character_id), now = withClaims(share, r.payload), claimed = now.loot.claimed ?? []; if (!c) return over;
       if (claimed.includes(w.item.uid)) return { hero: heroOf(profile, c.id, have) as Exclude<ReturnType<typeof heroOf>, string> }; // schon geschehen, nur die Antwort ging verloren
-      if (have !== w.rev) return { stale: true }; const done = equipFind(w.item, w.slot)(profile, c); if (!done.ok) return { error: done.message ?? 'Das geht gerade nicht.' };
-      const t = this.now(); profile.updatedAt = t; const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(profile, Math.max(envelopeRev + 1, t), this.saves.mark(accountId), t))), 'run', null, null);
+      if (have !== w.rev) return { stale: true }; const done = inWorldOf(profile, c, () => equipFind(w.item, w.slot)(profile, c)); if (!done.ok) return { error: done.message ?? 'Das geht gerade nicht.' };
+      const t = this.now(); profile.updatedAt = t; const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(stampFormat(profile), Math.max(envelopeRev + 1, t), this.saves.mark(accountId), t))), 'run', null, null);
       this.db.run('UPDATE run_results SET payload=? WHERE run_id=? AND account_id=?', JSON.stringify({ ...now, loot: { ...now.loot, claimed: [...claimed, w.item.uid] } }), runId, accountId); return { hero: heroOf(profile, c.id, rev) as Exclude<ReturnType<typeof heroOf>, string> };
     });
   }
@@ -75,7 +77,7 @@ export class Booking {
       const { profile, envelopeRev } = this.saves.profile(accountId), c = profile.characters.find((x) => x.id === r.character_id); if (!c) throw FAULT.missing();
       const t = this.now(), phase = share.outcome === 'victory' ? 'victory' : share.outcome === 'disconnected' ? 'lost' : 'failed';
       const summary = bookRun(profile, c, { phase, run: { ...share.run, regionId: r.region, difficulty: r.difficulty, seed: r.seed }, loot: share.loot, story: share.story, party: share.party }); profile.updatedAt = t;
-      const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(profile, Math.max(envelopeRev + 1, t), this.saves.mark(accountId), t))), 'run', null, 'run');
+      const rev = this.saves.store(accountId, checkEnvelope(Buffer.from(seal(stampFormat(profile), Math.max(envelopeRev + 1, t), this.saves.mark(accountId), t))), 'run', null, 'run');
       this.db.run("UPDATE run_results SET state='booked', payload=NULL, summary=?, rev=? WHERE run_id=? AND account_id=?", JSON.stringify(summary), rev, runId, accountId);
       this.db.run('UPDATE runs SET ended_at=coalesce(ended_at,?), outcome=coalesce(outcome,?) WHERE id=?', t, share.outcome, runId); return this.receipt(this.row(runId, accountId)!);
     });

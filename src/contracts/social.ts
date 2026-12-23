@@ -50,7 +50,7 @@ export type SocialClientMsg =
   | { t: 'friend'; do: 'ask'; id?: string; /** Kontoname, falls die Kennung unbekannt ist */ name?: string } | { t: 'friend'; do: 'accept' | 'decline' | 'cancel' | 'remove' | 'block' | 'unblock'; id: string }
   | { t: 'invite'; id: string } | { t: 'invite.answer'; id: string; yes: boolean } | { t: 'invite.link' } | { t: 'invite.use'; code: string }
   | { t: 'party.leave' } | { t: 'party.remove'; id: string }
-  /** Aufbruch vom Portal: Allein ist das nicht nötig. Die anderen werden gefragt; wer nicht will, bleibt. */ | { t: 'embark'; region: RegionId; difficulty: DifficultyId } | { t: 'embark.answer'; yes: boolean }
+  /** Aufbruch vom Portal: Allein ist das nicht nötig. Die anderen werden gefragt; wer nicht will, bleibt. */ | { t: 'embark'; region: RegionId; difficulty: DifficultyId; /** Auftrag aus dem Kapitel dessen, der aufbricht */ quest?: string } | { t: 'embark.answer'; yes: boolean }
   /** In die laufende Mission der Gruppe, sobald Ruhe ist; `v: false` nimmt den Wunsch zurück */ | { t: 'join'; v: boolean }
   | { t: 'chat'; ch: ChatChannel; to?: string; text: string } | { t: 'quick'; ch: 'near' | 'party'; id: QuickId } | { t: 'chat.read'; peer: string } | { t: 'chat.history'; peer: string; /** `at` der ältesten bekannten Zeile: die Seite davor */ before?: number }
   | { t: 'report'; id: string; reason: ReportReason };
@@ -67,8 +67,8 @@ export type SocialServerMsg =
 /** Was der Browser von seiner Welt abgibt. Alles daraus prüft der Server: Karte und Gegner erzeugt er selbst aus dem Startwert. Rumpf von `POST expedition`. */
 export interface Handover {
   v: 1; ticket: string; characterId: string; /** Fassung des Spielstands, auf der die Mission läuft */ rev: number; /** Kennung des offenen Laufs im Spielstand (`OpenRun.id`), damit nichts doppelt verbucht wird */ openRun: string;
-  spec: { regionId: RegionId; seed: number; difficulty: DifficultyId };
-  run: Pick<RunState, 'time' | 'discovered' | 'cleared' | 'secrets' | 'bossDown'> & { boons: { id: string; rank: number }[] }; loot: RunPlayerLoot;
+  spec: { regionId: RegionId; seed: number; difficulty: DifficultyId; /** Kennung des Auftrags; den Auftrag selbst nimmt der Server aus dem Spielstand */ quest?: string };
+  run: Pick<RunState, 'time' | 'discovered' | 'cleared' | 'secrets' | 'bossDown'> & { boons: { id: string; rank: number }[]; /** erledigte Ziele des Auftrags, `note` = Merker seiner Art */ quest?: { done: number[]; note?: number } }; loot: RunPlayerLoot;
   hero: { x: number; z: number; f: number; hp: number; energy: number; ult: number; potions: number };
   /** Zustand der Dinge und Tore in Kartenreihenfolge, dazu die einfachen Merker der Regie und der Ereignisse */ world: { things: unknown[]; gates: boolean[]; mem: Record<string, unknown> };
 }

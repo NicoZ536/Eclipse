@@ -11,12 +11,13 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, fist, foreFrame, glow, tinted, torso } from '../parts/body';
 import { belt, strap } from '../parts/gear';
 import type { Builder } from './index';
+import { outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
 import { dagger, shadowblade, shortsword } from './shade_blades';
 import { VIOLET, bandolier, bootWraps, crowShoulder, dark, foldSleeve, goldTrim, halfWing, jerkin, lamellar, scarf, shadeHood, shadeMask, softCap, thighSheath, throwKnife, trousers, wrapGreave } from './shade_gear';
 import { keepUpright, panel, panelChains, type Panel } from './shade_panels';
 
 /** Drei klar getrennte Tonwerte: Untergewand fast schwarz, gehärtetes Leder darüber heller, Wickel am hellsten */
-const LEATHER: [string, string][] = [['#7b728a', '#5a5269'], ['#7c7192', '#5b5170'], ['#7d719a', '#5b5076'], ['#7e70a0', '#5a4e7b'], ['#7d6da4', '#584a7e'], ['#7d6ba9', '#564682']];
+const LEATHER: [string, string][] = [['#8f86a0', '#6a617a'], ['#968aae', '#6e6286'], ['#9c8ebc', '#726490'], ['#a292c8', '#746298'], ['#a690d0', '#7460a0'], ['#aa8ed8', '#745ca8']];
 const INNER: [string, string][] = [['#544d62', '#3b3546'], ['#514a63', '#383247'], ['#4e4763', '#353046'], ['#4c4463', '#332d46'], ['#4a4163', '#312b46'], ['#483f63', '#302945']];
 
 /** Tief geduckt, Gewicht auf dem vorderen Bein, Kopf angehoben: Das Gesicht muss der Kamera (55°) entgegensehen. Linke Klinge deckt vorn, rechte liegt ausholend seitlich. */
@@ -42,7 +43,7 @@ function tails(rig: Rig, t: number): Tail[] {
 }
 
 function shade(look: FigureLook, detail: number): FigureModel {
-  const t = look.armorTier, wt = look.weaponTier, w = look.weapon, rig = bipedRig(body({ shW: 0.186, hipW: 0.1, neckH: 0.212, neck: 0.085, head: 0.236, armU: 0.29, armL: 0.27, legU: 0.46, legL: 0.45 }));
+  const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon, rig = bipedRig(body({ shW: 0.186, hipW: 0.1, neckH: 0.212, neck: 0.085, head: 0.236, armU: 0.29, armL: 0.27, legU: 0.46, legL: 0.45 }));
   const hip = rig.body.hipH, sh = rig.at('armL')[1], ends = tails(rig, t);
   // Lederschöße: links lang, rechts kurz
   const flap = (sg: number, y: number) => panelChains(rig, sg > 0 ? 'fl' : 'fr', 'hips', [[[sg * 0.06, hip + 0.03, 0.125], [sg * 0.09, hip - 0.18, 0.16], [sg * 0.12, y, 0.18]], [[sg * 0.165, hip + 0.03, -0.02], [sg * 0.215, hip - 0.18, -0.03], [sg * 0.27, y - 0.06, -0.06]]], 2, { out: [sg * 0.7, 0, 0.7], stiff: 0.1, pad: 0.03 });
@@ -51,15 +52,15 @@ function shade(look: FigureLook, detail: number): FigureModel {
   // höchste Stufe: drei Schattenmesser schweben hinter der freien Schulter
   const knives = t >= 5 ? [0, 1, 2].map((i) => rig.bone('x_knife' + i, 'chest', [-0.26 - i * 0.13, sh + 0.34 - i * 0.13, -0.22])) : [];
 
-  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.95 : detail), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#7d7590', '#5d566c'), tr = goldTrim(t), feather = t >= 3 ? dark('#6f6595', '#494064') : dark('#6c6484', '#464058'), gl = glow(VIOLET[t]!, 0.85);
+  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.95 : detail), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#c9bfae', '#988c80'), tr = goldTrim(t), feather = t >= 3 ? dark('#8c80bc', '#5c5088') : dark('#857ba2', '#5c5474'), gl = glow(VIOLET[t]!, 0.85);
   // Kapuze hell, Halstuch deutlich dunkler: sonst verschmilzt der Kopf mit den Schultern
-  const hoodPaint = tinted('#d6d6de', '#a2a2ad'), wrapPaint = tinted('#74747f', '#4e4e59'), tailPaint = tinted('#9c9ca8', '#6c6c78'), hem: Paint = t >= 2 ? { c: tr.c, rough: 0.6 } : dark('#8b8396'), edge: Paint = t >= 2 ? hem : dark('#6a6377');
+  const hoodPaint = tinted('#e6e6ee', '#b4b4c0'), wrapPaint = tinted('#8a8a96', '#62626e'), tailPaint = tinted('#b8b8c4', '#848490'), hem: Paint = t >= 2 ? { c: tr.c, rough: 0.6 } : dark('#8b8396'), edge: Paint = t >= 2 ? hem : dark('#6a6377');
 
   torso(s, inner, { chest: 0.97, waist: 0.93, depth: 0.96 });
   s.both((side) => {
     arm(s, wrap, { r: 0.96, from: 0.47 }); foldSleeve(s, inner); trousers(s, inner); fist(s, lea, { size: 1.06 });
-    boot(s, lea, { sole: dark('#2c2636'), shaft: 0.62, size: 1.06, cuff: lea, toe: 0.2 }); s.fine(() => bootWraps(s, wrap)); wrapGreave(s, wrap, t >= 1 ? lea : wrap, tr, { shin: t >= 1, knee: t >= 4 || side > 0 });
-    foreFrame(s, () => { for (let i = 0; i < 3; i++) { const y = -0.045 - i * 0.062, r = 0.056 - i * 0.005; s.loft([{ p: [0.004, y - 0.024, 0], r: r * 0.94 }, { p: [0, y - 0.018, 0], r: r * 1.08 }, { p: [-0.004, y + 0.02, 0], r: r * 1.12 }, { p: [-0.004, y + 0.026, 0], r: r * 0.98 }], i === 1 ? wrap : lea, { skin: 'foreL', seg: 9, crease: 30 }); }
+    boot(s, lea, { sole: dark('#2c2636'), shaft: 0.62, size: 1.06, cuff: lea, toe: 0.2 }); s.fine(() => bootWraps(s, wrap)); if (!g.boots) wrapGreave(s, wrap, t >= 1 ? lea : wrap, tr, { shin: t >= 1, knee: t >= 4 || side > 0 });
+    if (!g.gloves) foreFrame(s, () => { for (let i = 0; i < 3; i++) { const y = -0.045 - i * 0.062, r = 0.056 - i * 0.005; s.loft([{ p: [0.004, y - 0.024, 0], r: r * 0.94 }, { p: [0, y - 0.018, 0], r: r * 1.08 }, { p: [-0.004, y + 0.02, 0], r: r * 1.12 }, { p: [-0.004, y + 0.026, 0], r: r * 0.98 }], i === 1 ? wrap : lea, { skin: 'foreL', seg: 9, crease: 30 }); }
       // Klingenschiene außen am Unterarm
       if (t >= 1) s.plate((u, v) => { const x = (u - 0.5) * 2, w = 0.9 * (1 - 0.75 * v ** 2); return [0.063 - 0.012 * v + 0.012 * Math.cos(x * 1.2), 0.02 - v * 0.225, Math.sin(x * w) * 0.058]; }, lea, { skin: 'foreL', trimPaint: tr, nu: 3, nv: 3, trim: 0.13, from: [0, -0.1, 0], thick: 0.008, noOcc: true, studs: 2, ridge: (u) => 0.012 * Math.exp(-(((u - 0.5) / 0.16) ** 2)) }); });
   });
@@ -73,19 +74,24 @@ function shade(look: FigureLook, detail: number): FigureModel {
   ends.forEach(({ P, w: half, phase, wear }) => {
     panel(s, P, tailPaint, { w: (v: number) => half * (0.5 + 0.72 * Math.sin(Math.min(1, v * 1.5) * Math.PI * 0.5) - 0.16 * v), hem, hemW: 0.05, ...(t >= 3 ? { edge: hem, edgeW: 0.06 } : {}), wear: t ? wear : 0.2, nu: 8, nv: 16, folds: 0.05, foldN: 1.6, phase, cut: (u) => 0.2 * (1 - Math.abs(u * 2 - 1.15)) + 0.07 * u });
   });
+  if (g.helm) wearCrest(s, g.helm, { k: 1.3, y: 0.008, tilt: -0.12 }); if (g.gloves) wearGloves(s, g.gloves, 1.02); if (g.legs) wearLegs(s, g.legs, 1.02); if (g.boots) wearBoots(s, g.boots, 1.05); if (g.offhand) stow(s, g.offhand, { hip: [0.23, hip + 0.02, 0.02], back: -0.15, head: 0.19 });
+  if (g.chest) { wearShoulders(s, g.chest, 1.06); wearChest(s, g.chest, { y: 0.05, z: 0.158, k: 0.95 }); wearBack(s, g.chest, { y: 0.12, z: -0.15, k: 0.95 }); }
+  else {
   if (t >= 4) halfWing(s, dark('#8a80ac', '#574d78'), tr, t >= 5 ? 5 : 4, t >= 5 ? 1.2 : 1.02);
   if (t >= 1) crowShoulder(s, feather, feather, tr, { rows: t >= 3 ? 3 : t >= 2 ? 2 : 1, k: 1.08 + t * 0.045, flare: 0.3 + t * 0.06, ...(t >= 3 ? { glow: gl } : {}) }); else softCap(s, lea, wrap);
   s.right(() => { if (t >= 4) crowShoulder(s, feather, feather, tr, { rows: 1, k: 1, flare: 0.3 }); else if (t >= 2) softCap(s, lea, tr); });
+  }
   scarf(s, wrapPaint, { edge: hem, k: 1.04 });
   shadeHood(s, hoodPaint, { edge: t >= 1 ? tr : wrap, seam: t >= 3 ? tr : tinted('#85858f') });
-  shadeMask(s, dark('#b4aac6', '#8a809f'), { trim: t >= 2 ? tr : lea, eyes: glow(VIOLET[Math.max(2, t)]!, 1, '#e2ccff') });
+  shadeMask(s, dark('#f2eaf8', '#c4b8d4'), { trim: t >= 2 ? tr : lea, eyes: glow(VIOLET[Math.max(2, t)]!, 1, '#e2ccff') });
 
   knives.forEach((_, i) => s.at(rig.at('x_knife' + i), [-0.5, 0, 0.35 + i * 0.45], 1.9, () => throwKnife(s, 'x_knife' + i, glow(VIOLET[t]!, 0.62), tr, 1.25, tr)));
   // Klingen um die Längsachse gedreht: Die Breitseite zeigt nach oben zur Kamera, die Schneide in Schlagrichtung nach innen bzw. außen
   const flat = (side: number, draw: () => void) => s.at([0, 0, 0], [0, BLADE_ROLL * side, 0], 1, draw);
+  const broad = (draw: () => void) => s.at([0, 0, 0], [0, 0, 0], [1.42, 1, 1.5], draw); // breiter statt länger: Reichweite bleibt, die Klinge zeigt Farbe
   let style: StyleId = 'dual', len = 0.5;
-  if (w === 'shortsword') { style = 'sword'; s.weapon('R', (k) => flat(1, () => { len = shortsword(s, k, wt); })); s.weapon('L', (k) => flat(-1, () => { dagger(s, k, wt, { len: 0.4, w: 0.056, parry: true }); })); }
-  else for (const h of ['R', 'L'] as const) s.weapon(h, (k) => flat(h === 'R' ? 1 : -1, () => { len = w === 'shadowblades' ? shadowblade(s, k, wt) : dagger(s, k, wt); }));
+  if (w === 'shortsword') { style = 'sword'; s.weapon('R', (k) => flat(1, () => broad(() => { if (g.weapon) { wield(s, k, g.weapon, g.weapon.look.main); len = 0.85; } else len = shortsword(s, k, wt); }))); s.weapon('L', (k) => flat(-1, () => broad(() => { dagger(s, k, wt, { len: 0.4, w: 0.056, parry: true }); }))); }
+  else for (const h of ['R', 'L'] as const) s.weapon(h, (k) => flat(h === 'R' ? 1 : -1, () => broad(() => { if (g.weapon) { wield(s, k, g.weapon, h === 'R' ? g.weapon.look.main : g.weapon.look.side ?? g.weapon.look.main); len = w === 'shadowblades' ? 0.76 : 0.52; } else len = w === 'shadowblades' ? shadowblade(s, k, wt) : dagger(s, k, wt); })));
   const nape = rig.id('x_nape');
   const extra = ({ S, P, t: T, clip, u }: ExtraCtx) => {
     keepUpright(S, P, nape);

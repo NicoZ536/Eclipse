@@ -1,0 +1,36 @@
+/**
+ * Siegel brechen: drei abgesperrte Kämpfe in beliebiger Reihenfolge. Mit dem letzten Siegel öffnet sich ein Portal am anderen Ende, und der ganze Wald
+ * setzt den Helden nach. Wer das Portal erreicht, hat es geschafft; kämpfen muss dabei niemand mehr.
+ */
+import { compose, giveXp, healOrb, startFight, waveBudget } from '../../sim/world/api';
+import { inRoom } from '../../sim/world/encounters';
+import { Regions } from '../../sim/registry';
+import { partyOf } from '../../sim/party';
+import { addQuest, endRoom, finishQuest, markDone, markRooms, markThing, openExit, questOf, seekAim, textOf } from '../../sim/world/quests';
+import { putMark } from '../../sim/world/quests/map';
+import { banish, everyone, fx, stalk } from '../events/kit';
+
+/** Abstand zwischen zwei Rudeln der Verfolger in Sekunden und wie viele höchstens zugleich jagen */
+const PACK = 4.5, HUNTERS = 9;
+addQuest('seals', {
+  plan(marks) { for (const r of marks) r.lock = true; },
+  place(s, m, n) { if (!m) return; putMark(s, { ...m, prompt: '' }, n); s.put('candles', -1.7, 0.7); s.put('candles', 1.7, 0.7); },
+  setup() {},
+  update(w, dt) {
+    const q = questOf(w); if (q.complete) return;
+    markRooms(w).forEach((r, n) => {
+      if (w.mem.spawned[r.id] || q.marks[n]!.done || !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -2))) return;
+      const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.95), r.depth), ...(q.done ? [compose(w, waveBudget(w, r.depth, 0.8), r.depth, partyOf(w).keyElites)] : [])];
+      startFight(w, r.id, { kind: 'key', lock: true, waves, onDone: () => {
+        const at = markThing(w, n) ?? r, last = q.done + 1 >= q.need; fx(w, at, 'seal_break', 'arcane', 6); w.emit({ type: 'shake', x: at.x, z: at.z, power: 0.7 }); healOrb(w, r.x, r.z, last ? 0.5 : 0.3);
+        markDone(w, n, last ? {} : { boon: 'Das Siegel bricht' }); if (last) { const e = endRoom(w); openExit(w, e.x, e.z, e.id); w.mem.chase = 2.5; }
+      } });
+    });
+    if (w.mem.chase === undefined) return; const end = endRoom(w), hero = w.players.find((p) => w.isAlive(p) && inRoom(end, p, -2));
+    if (hero) { const run = w.mem.chasers as number[] | undefined; banish(w, run ?? [], 'spirit'); everyone(w, (p) => giveXp(w, p.id, 60)); finishQuest(w, end, end.id); return; }
+    if ((w.mem.chase -= dt) > 0) return; w.mem.chase = PACK; const list = (w.mem.chasers = ((w.mem.chasers ?? []) as number[]).filter((id) => { const a = w.actor(id); return !!a && !a.dead; })), pool = Regions.get(w.state.spec.regionId).enemies.slice(0, 2);
+    for (const p of w.players) if (w.isAlive(p) && list.length < HUNTERS + w.players.length * 2) list.push(...stalk(w, p, w.rng.chance(0.4) ? 'shadeling' : w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), w.players.length > 2 ? 1 : 2, 9));
+  },
+  finale: (w) => w.mem.chase !== undefined,
+  aim(w) { return w.mem.chase === undefined ? seekAim(w, w.mem.here ?? -1) : { text: textOf(w)?.then ?? 'Lauft zum Portal', rooms: [endRoom(w).id] }; },
+});

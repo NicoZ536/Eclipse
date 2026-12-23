@@ -108,3 +108,32 @@ describe('Wünsche der Spieler', () => {
     const s = serve(), { l: [a], m } = await s.party('guardian'), other = await s.player('shade'); a!.loot.items.push(item({ rarity: 'rare' })); m.hero(a!.account.id, other.hero, 'c_healer'); expect(a!.last('refuse')!.code).toBe('in_run'); const h = structuredClone(a!.hero); h.rev++; h.gear.worn.push('fremd:1'); h.setup.level = 30; m.hero(a!.account.id, h, 'c_healer'); expect(a!.all('refuse').length).toBe(2); expect(a!.actor.level).toBe(1);
   });
 });
+
+/** Zwischen dem Fall des Bosses und dem Rückkehrportal liegen einige Sekunden: Heimkehren kann in dieser Zeit niemand, gewonnen haben trotzdem alle. */
+describe('Zwischen Sieg und Portal', () => {
+  const portal = (w: World) => w.state.interactables.some((i) => i.kind === 'exit_portal'), won = { victory: true, kept: { gold: 345 } };
+  /** Alle stehen im Bossraum, der Boss fällt wirklich; das Portal ist noch nicht da. */
+  const slain = async (...cls: Parameters<ReturnType<typeof serve>['party']>) => {
+    const s = serve(), g = await s.party(...cls), { w } = g, r = w.map.rooms.find((x) => x.type === 'boss')!; w.state.gates.forEach((x) => { if (x.roomId === r.id) x.closed = false; }); delete w.mem.spawned[r.id];
+    for (const [k, p] of w.players.entries()) { p.x = p.px = r.x + k - 1; p.z = p.pz = r.z + 5; p.stats.maxHp = p.hp = 1e9; } await s.run(0.5); for (const p of g.l) give(p); for (let k = 0; k < 40 && !w.state.run.bossDown; k++) { const b = w.actor(w.state.run.bossId); if (b) w.damage(null, b, { amount: 1e9, flat: true, element: 'arcane' }); await s.run(0.25); }
+    for (const p of g.l) { p.loot.resources = { gold: 300 }; p.loot.items = []; } w.state.pickups = []; expect([w.state.run.bossDown, w.state.run.phase, portal(w)]).toEqual([true, 'active', false]); return { s, ...g, r };
+  };
+  const drop = (w: World, p: Player) => { const it = item({ rarity: 'legendary' }); w.spawnPickup({ kind: 'item', ownerId: p.actor.id, item: it, amount: 1, x: p.actor.x + 30, z: p.actor.z }); return it.uid; };
+  it('wer jetzt geht, hat gewonnen und bekommt auch, was noch am Boden liegt; für die anderen erscheint das Portal', async () => {
+    const { s, l: [a, b], w } = await slain('guardian', 'shade'), uid = drop(w, b!); b!.send({ t: 'leave' }); await settle(); expect(b!.last('booked')!.receipt.summary).toMatchObject(won); expect(b!.profile.characters[0]!.stats.victories).toBe(1); expect(b!.profile.story.bosses.hollow_stag ?? Object.keys(b!.profile.story.bosses)[0]).toBeTruthy(); expect(b!.last('booked')!.receipt.summary.itemsKept.map((i) => i.uid)).toContain(uid);
+    expect(portal(w)).toBe(false); await s.run(4.5); expect(portal(w)).toBe(true); w.endRun(true); await s.run(4); expect(a!.last('booked')!.receipt.summary).toMatchObject(won); expect([runs(a!), runs(b!), s.open]).toEqual([1, 1, 0]); expect(s.errors).toEqual([]);
+  });
+  it('allein aufgegeben zählt als Heimkehr', async () => { const { s, l: [a], w } = await slain('guardian'); a!.send({ t: 'abandon' }); await s.run(4); expect(w.state.run.phase).toBe('victory'); expect(a!.last('booked')!.receipt.summary).toMatchObject(won); });
+  it('wer die Verbindung verliert, kommt zurück und sieht das Portal, oder ihm wird der Sieg verbucht', async () => {
+    const { s, l: [a, b, c], w } = await slain('guardian', 'shade', 'arcanist'); b!.drop(); c!.drop(); await s.run(1); b!.back(); await s.run(5); expect(b!.actor.mem.absent).toBe(false); expect(b!.all('tick').some((t) => JSON.stringify(t.all ?? t).includes('exit_portal'))).toBe(true); expect(portal(w)).toBe(true);
+    await s.skip(LIMITS.rejoinRun - 5); a!.input({ mx: 1 }); await s.run(0.2); await s.skip(10); expect(c!.unseen[0]!.summary).toMatchObject(won); expect(c!.unseen[0]!.summary.disconnected).toBeUndefined();
+  });
+  it('ist niemand da, wartet auch das Portal', async () => { const { s, l: [a], w } = await slain('guardian'); a!.drop(); await s.run(8); expect(portal(w)).toBe(false); a!.back(); await s.run(4.6); expect(portal(w)).toBe(true); });
+  it('wer dazu wollte, erfährt es und verliert nichts', async () => {
+    const s = serve(), { l: [a], m, w } = await s.party('guardian'), b = await s.player('shade'), begin = s.backend.openRun.bind(s.backend), rev = b.account.rev; let e: Actor | null = null; s.backend.openRun = async (r) => { await begin(r); e ??= foe(w, a!.actor); }; m.join(b.who(), a!.account.id); await s.run(0.5); expect(s.open).toBe(2); w.state.run.bossDown = true; e!.dead = true; await s.run(1);
+    expect(b.last('start')).toBeUndefined(); expect(b.last('notice')!.text).toMatch(/gleich zu Ende/); expect([s.open, runs(b), b.unseen.length, b.account.rev]).toEqual([1, 0, 0, rev]);
+  });
+  it('Neustart und Absturz des Dienstes nehmen niemandem den Sieg', async () => {
+    const x = await slain('guardian', 'shade'); await x.s.list.halt(); for (const p of x.l) expect(p.last('booked')!.receipt.summary).toMatchObject(won); const y = await slain('guardian'); await y.s.run(6); expect([...y.s.backend.runs.values()][0]!.entries.get(y.l[0]!.account.id)!.checkpoint).toMatchObject({ phase: 'victory', run: { bossDown: true } });
+  });
+});

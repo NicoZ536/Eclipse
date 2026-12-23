@@ -1,0 +1,20 @@
+/** Auftragsarten: Jede bringt eigenes Ziel und eigenes Ende mit. Umsetzungen in data/quests. */
+import type { Actor, QuestKind } from '../../../contracts/sim';
+import type { QuestMark } from '../../../data/chapters';
+import type { World } from '../../World';
+import type { GenRoom } from '../gen/plan';
+import type { Stage } from '../gen/stage';
+import { Registry } from '../../registry';
+
+/** Was gerade zu tun ist: Zeile im HUD und Richtung, entweder ein Punkt oder Räume, zu denen der Wegweiser führt. */
+export interface QuestAim { text: string; at?: { x: number; z: number } | null; rooms?: number[] }
+export interface QuestDef {
+  /** beim Bau der Karte: Rolle der Zielräume festlegen, z. B. absperrbar */ plan?(marks: GenRoom[]): void;
+  /** beim Bau der Karte: Objekt und Requisiten eines Zielraums; `n` = Nummer des Ziels. Fehlt es, steht dort das Objekt aus dem Kapitel */ place?(s: Stage, mark: QuestMark | undefined, n: number): void;
+  setup(w: World): void; update(w: World, dt: number): void; aim(w: World): QuestAim;
+  /** Letzter Akt: zählt wie ein Bosskampf, bis zum Ende kommt niemand mehr dazu (world/quiet.ts) */ finale?(w: World): boolean;
+  /** Umzug auf den Server (world/handover.ts): eigener Merker als kleine Zahl … */ note?(w: World): number;
+  /** … und was aus ihm und den erledigten Zielen folgt. Der Merker kommt vom Browser. */ resume?(w: World, hero: Actor, note: number): void;
+}
+export const QuestKinds = new Registry<QuestDef>('Auftragsart');
+export const addQuest = (kind: QuestKind, d: QuestDef) => QuestKinds.add(kind, d);

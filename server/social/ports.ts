@@ -29,7 +29,7 @@ export interface ExpeditionEvents {
   /** Zu Ende und abgerechnet, oder abgestürzt; danach gibt es sie nicht mehr */ ended(e: Expedition): void;
 }
 export interface Expeditions {
-  /** Aufbruch einer Gruppe. Text = warum es nicht geht, für den Spieler */ open(leader: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId): Promise<Expedition | string>;
+  /** Aufbruch einer Gruppe. Text = warum es nicht geht, für den Spieler */ open(leader: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId, quest?: string): Promise<Expedition | string>;
   /** Übernimmt die allein begonnene Mission von `owner` und holt die anderen dazu */ adopt(owner: Traveler, others: Traveler[], h: Handover): Promise<Expedition | string>;
   /** Mission, in der dieses Konto noch einen Platz hat */ of(accountId: string): Expedition | null; readonly count: number; readonly max: number;
   /** Takt der Leitung: ein Schritt aller Welten (60/s); false = keine lief */ step(): boolean;

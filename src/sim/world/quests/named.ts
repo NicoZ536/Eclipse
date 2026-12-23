@@ -1,0 +1,22 @@
+/** Benannte Gegner der Aufträge. Hat ein Gegner mit dieser Kennung eigene Daten (data/enemies), gelten sie; sonst springt eine vorhandene Elite ein. */
+import type { EnemyId } from '../../../contracts/ids';
+import type { Actor } from '../../../contracts/sim';
+import type { World } from '../../World';
+import { Enemies } from '../../registry';
+import { eliteMods } from '../encounters';
+
+interface Named { name: string; /** Elite, die einspringt */ stand: EnemyId; /** Faktor auf Leben und Schaden der Elite */ hp: number; power?: number; scale?: number }
+export const NAMED: Record<string, Named> = {
+  // Zwischengegner der Kapitel; sie bekommen eigene Daten unter derselben Kennung (ohne Feld `boss`, sonst gälten sie als Gebietsboss)
+  raven_hunter: { name: 'Der Rabenjäger', stand: 'shadow_hunter', hp: 4.2, scale: 1.15 }, wall_captain: { name: 'Die Mauerhauptfrau', stand: 'ruin_archer', hp: 4.5, scale: 1.15 },
+  high_priest: { name: 'Der Oberpriester', stand: 'tide_priest', hp: 4.5, scale: 1.2 }, chain_smith: { name: 'Der Kettenschmied', stand: 'cursed_knight', hp: 2.4, scale: 1.15 }, chain_master: { name: 'Der Kettenmeister', stand: 'cursed_knight', hp: 2.8, power: 1.1, scale: 1.2 },
+  // Ziele freier Jagden
+  greymaw: { name: 'Graumähne', stand: 'thorn_beast', hp: 2.8, scale: 1.25 }, fogwife: { name: 'Die Nebelfrau', stand: 'mist_witch', hp: 3.4, scale: 1.15 },
+};
+/** Setzt einen benannten Gegner. `share` = Lebensanteil, mit dem er erscheint, wenn er zuvor geflohen ist. */
+export function spawnNamed(w: World, id: string, x: number, z: number, roomId: number, o: { share?: number; look?: 'none' | 'emerge' } = {}): Actor {
+  const n = NAMED[id], own = Enemies.find(id as EnemyId), at = { level: w.mem.level as number, look: o.look ?? 'emerge', roomId } as const;
+  const a = own ? w.spawnEnemy(id as EnemyId, x, z, at) : w.spawnEnemy(n?.stand ?? 'lost', x, z, { ...at, elite: (w.mem.namedElite ??= eliteMods(w, 0.2)) });
+  if (!own && n) { a.name = n.name; a.stats.maxHp = Math.round(a.stats.maxHp * n.hp); a.stats.power *= n.power ?? 1; a.scale *= n.scale ?? 1; }
+  a.hp = Math.max(1, a.stats.maxHp * (o.share ?? 1)); a.mem.named = id; return a;
+}

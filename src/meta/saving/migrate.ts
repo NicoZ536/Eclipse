@@ -13,6 +13,10 @@ export const MIGRATIONS: Record<number, Migration> = {
     for (const c of characters) if (c && typeof c.resources === 'object') { for (const k in c.resources) if (Number.isFinite(c.resources[k])) resources[k] = (resources[k] ?? 0) + c.resources[k]; delete c.resources; }
     return { ...raw, characters, resources };
   },
+  // 1: eine Welt für alle. Ohne Vermerk bleiben alle Charaktere gemeinsam in der ersten, umzuschreiben gibt es nichts (worlds.ts).
+  1: (raw) => raw,
+  // 2: neue Einzelstücke und Sets. Alte Gegenstände bleiben, wie sie sind (format.ts).
+  2: (raw) => raw,
 };
 /** Führt alle nötigen Schritte der Reihe nach aus. Arbeitet auf einer Kopie. */
 export function migrate(raw: unknown, from: number, to = SAVE_VERSION, chain: Record<number, Migration> = MIGRATIONS): unknown {

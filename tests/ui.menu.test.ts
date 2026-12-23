@@ -5,6 +5,9 @@ import '../src/sim/content';
 import type { AccountStatus } from '../src/contracts/app';
 import { tipText, titleTip } from '../src/ui/panels/settings/keep';
 import { menuEntries, type MenuState } from '../src/ui/screens/title';
+import { newCharacter, newProfile } from '../src/meta/profile';
+import { activate, startWorld } from '../src/meta/worlds';
+import { deleteText, lastPlayed, shareLine, storyLine } from '../src/ui/screens/stand';
 import { signShown } from '../src/ui/updateSign';
 
 const HERO = { name: 'Morgendämmerung', classId: 'soulcaller', level: 100 } as const, ALL: AccountStatus[] = ['checking', 'unavailable', 'guest', 'active', 'expired'];
@@ -28,6 +31,15 @@ describe('Hauptmenü', () => {
     expect(f({ present: 7, waiting: 2 })).toMatchObject({ sub: 'Es gibt Neues für dich', count: 2 }); for (const e of menuEntries(state({ status: 'active', hero: HERO, count: 1 })).big) expect(`${e.label} ${e.sub}`).not.toMatch(/Raum|Code|Lobby/);
   });
   it('trennt Namen und Angaben, damit nur der Name gekürzt wird und das Level nie umbricht', () => { const e = menuEntries(state({ hero: HERO, count: 1 })).big[0]!; expect(e.hero).toBe('Morgendämmerung'); expect(e.sub).toBe('Seelenrufer · Level\u00a0100'); });
+});
+describe('Spielstände in Worten', () => {
+  const p = newProfile(), [a, b, c] = [newCharacter('Mira', 'guardian'), newCharacter('Tor', 'shade'), newCharacter('Nyx', 'arcanist')]; p.characters.push(a, b); p.activeCharacter = a.id; p.story.bosses = { hollow_stag: 'wanderer', fallen_guardian: 'veteran' }; startWorld(p, c); activate(p, c.id);
+  it('nennt den Fortschritt je Spielstand', () => { expect([a, b, c].map((x) => storyLine(p, x))).toEqual(['2\u00a0von\u00a05\u00a0Bossen', '2\u00a0von\u00a05\u00a0Bossen', 'Am Anfang']); });
+  it('sagt, wann zuletzt gespielt wurde, und behauptet nichts über ältere Stände', () => { expect(lastPlayed(c, 9e5)).toBe('noch nie'); expect(lastPlayed({ ...a, playTime: 50 }, 9e5)).toBeNull(); expect(lastPlayed({ ...a, playedAt: 6e5 }, 9e5)).toBe('vor 5\u00a0Minuten'); });
+  it('warnt beim Löschen genau vor dem, was verloren geht', () => {
+    expect(shareLine(p, a)).toContain('mit Tor.'); expect(shareLine(p, c)).toBeNull(); expect(deleteText(p, a)).toMatch(/Zuflucht, Vorräte und Geschichte bleiben, weil Tor sie auch nutzt\./); expect(deleteText(p, c)).toMatch(/Dieser Spielstand wird endgültig gelöscht: Nyx .*dazu Zuflucht, Vorräte und Geschichte\. Deine anderen Spielstände bleiben\.$/);
+    const lone = newProfile(); lone.characters.push(a); expect(deleteText(lone, a)).not.toMatch(/bleiben/);
+  });
 });
 describe('Hinweise auf dem Titel', () => {
   const tip = (p: Partial<Parameters<typeof titleTip>[0]> = {}) => titleTip({ iphoneTab: true, tall: false, hints: true, seen: () => false, status: 'guest', ...p });

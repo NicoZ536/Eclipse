@@ -1,6 +1,7 @@
 import type { AffixStat, ItemInstance, ItemSlotType } from '../../contracts/meta';
 import type { DifficultyId, EquipSlot, WeaponType } from '../../contracts/ids';
 import type { StatBlock } from '../../contracts/sim';
+import { findBase } from '../../data/items';
 import { ELEMENT_NAME } from '../icons/icon';
 
 const nf = new Intl.NumberFormat('de-DE'), nf1 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
@@ -40,8 +41,8 @@ export const isPercent = (s: string) => PERCENT.has(s) || s.startsWith('elem_');
 export const affixValue = (s: AffixStat, v: number, sign = true) => `${v < 0 ? '−' : sign ? '+' : ''}${isPercent(s) ? num1(Math.abs(v) * 100) + ' %' : num1(Math.abs(v))}`;
 
 export const slotsFor = (t: ItemSlotType): EquipSlot[] => (t === 'ring' ? ['ring1', 'ring2'] : [t]);
-/** Zeichen eines Stücks: Waffen nach Waffenart, Nebenhände nach ihrer Art (o_shield, o_horn …), sonst der Platz. */
-export const itemIcon = (it: Pick<ItemInstance, 'slot' | 'weapon'> & { baseId?: string }) => (it.slot === 'weapon' && it.weapon ? it.weapon : it.slot === 'offhand' && it.baseId ? it.baseId.replace(/_\d+$/, '') : it.slot);
+/** Zeichen eines Stücks: Was eine eigene Gestalt hat, bringt sein Zeichen als `gear:<Kennung>` mit; sonst Waffen nach Waffenart, Nebenhände nach ihrer Art (o_shield, o_horn …), sonst der Platz. */
+export const itemIcon = (it: Pick<ItemInstance, 'slot' | 'weapon'> & { baseId?: string }) => (it.baseId && findBase(it.baseId)?.look ? `gear:${it.baseId}` : it.slot === 'weapon' && it.weapon ? it.weapon : it.slot === 'offhand' && it.baseId ? it.baseId.replace(/_\d+$/, '') : it.slot);
 
 /** Tastenbezeichnung für Anzeige und Belegung. */
 const KEY: Record<string, string> = {

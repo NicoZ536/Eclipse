@@ -13,6 +13,7 @@ import { CONTACT, LOAD, THROUGH } from './timing';
 export interface Weight {
   /** Wucht 0..1 */ heft?: number; /** Zeiten im Original: größte Spannung, Berührung, Ende des Durchschwungs. Ohne Angabe die Schlüssel, die dafür in Frage kommen */ load?: number; hit?: number; through?: number;
   /** Sekunden bis zum Ziel und danach bis ans Ende des Durchschwungs */ swing?: number; follow?: number; /** Gegenbewegung vor dem Ausholen */ dip?: number; /** Wie weit sich die Glieder voneinander lösen, 0 = gar nicht */ loose?: number;
+  /** Wirkung hält an (Sprung, Sturm, Strahl): `hit` und `through` liegen dicht am Auslösen, danach gilt die Zeit des Originals bis 2 und 3; `follow` = (through − 1) mal Wirkdauer */ sustain?: boolean;
   /** Zeitkarte lassen, wie sie ist: für alles mit langer oder mehrfacher Wirkung */ even?: boolean; /** weitere Fassungen: Schlüssel, die über das Original gelegt werden, in dessen Zählung */ alts?: readonly Key[][]; /** jede Fassung auch spiegelverkehrt */ mirror?: boolean;
 }
 type Part = keyof Omit<Key, 'u'>;
@@ -22,12 +23,12 @@ const knots = (x: number, a: readonly number[], b: readonly number[]) => { let i
 
 export function heavy(m: Move, w: Weight = {}, paws = false): Move {
   const us = [...new Set(m.k.map((k) => k.u))].sort((a, b) => a - b), load = w.load ?? us.find((u) => u >= 0.82 && u <= 0.97) ?? 0.93, hit = w.hit ?? [...us].reverse().find((u) => u >= 1 && u <= 1.11) ?? 1.05, through = w.through ?? us.find((u) => u > hit + 0.1 && u <= 1.75) ?? Math.max(1.4, hit + 0.2), loose = w.loose ?? 1;
-  const own = [0, load, hit, through, Math.max(2, through + 0.1), 3], beat = [0, LOAD, CONTACT, THROUGH, 1.5, 3], table = paws ? LEAD4 : LEAD, k: Key[] = [];
+  const own = [0, load, hit, through, Math.max(2, through + 0.1), 3], beat = [0, LOAD, CONTACT, THROUGH, w.sustain ? 2 : 1.5, 3], table = paws ? LEAD4 : LEAD, k: Key[] = [];
   for (const key of m.k) {
     const u = knots(key.u, own, beat), near = u < CONTACT ? smoothstep((u - 0.6) / 0.26) : 1 - smoothstep((u - CONTACT) / 0.2), late = smoothstep((u - CONTACT) / 0.3) * (1 - smoothstep((u - 1.7) / 0.7));
     for (const [n, v] of Object.entries(key) as [Part | 'u', never][]) { if (n === 'u') continue; const d = table[n] ?? [0, 0], at = u <= 0 || u >= 3 ? u : Math.min(3, Math.max(0, u - loose * (d[0] * near + d[1] * late))); k.push({ u: Math.round(at * 1e4) / 1e4, [n]: v }); }
   }
-  return { k: join(k), o: { ...m.o, strike: true, heft: w.heft ?? 0.7, swing: w.swing ?? 0.11, follow: w.follow ?? 0.16, dip: w.dip ?? 0.16, back: (u) => knots(u, beat, own) } };
+  return { k: join(k), o: { ...m.o, strike: true, heft: w.heft ?? 0.7, swing: w.swing ?? 0.11, follow: w.follow ?? 0.16, dip: w.dip ?? 0.16, ...(w.sustain ? { sustain: true } : {}), back: (u) => knots(u, beat, own) } };
 }
 /** Vierbeiner spiegelverkehrt: Beine tauschen die Seite, Drehung und Neigung das Vorzeichen */
 export function mirrored4(m: Move): Move { const f = <T extends number[]>(v: T | undefined) => v && ([v[0], -v[1]!, -v[2]!] as unknown as T), g = <T extends number[]>(v: T | undefined) => v && ([-v[0]!, ...v.slice(1)] as unknown as T); return { ...m, k: m.k.map((k) => { const o: Key = { ...k }; for (const [n, v] of [['hip', g(k.hip)], ['hipR', f(k.hipR)], ['spine', f(k.spine)], ['chest', f(k.chest)], ['head', f(k.head)], ['fR', g(k.fL)], ['fL', g(k.fR)], ['dR', g(k.dL)], ['dL', g(k.dR)]] as [Part, never][]) if (v) o[n] = v; else delete o[n]; return o; }) }; }

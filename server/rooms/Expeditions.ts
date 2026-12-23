@@ -33,11 +33,13 @@ export class MissionList implements Expeditions {
   private keep(m: Mission, more: Parameters<Mission['enter']>[0] = []) { if (this.every) m.world.every = this.every; this.list.add(m); try { m.begin(); if (more.length) m.enter(more); } catch (e) { m.crash('Aufstellen', e); } return m; }
   private mission(id: string, spec: MapSpec, world: RoomWorld) { return new Mission({ id, region: spec.regionId, difficulty: spec.difficulty, seed: spec.seed, world, elsewhere: (who) => this.busy.has(who) || [...this.list].some((o) => o.id !== id && !!o.seatOf(who)) }, this.env, (m) => this.list.delete(m)); }
 
-  open(leader: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId): Promise<Expedition | string> {
+  /** Aufträge, die für ihn anstehen; höhere Grade sind freie Expeditionen */ private quests = ({ hero }: Pick<Traveler, 'hero'>, region: RegionId, difficulty: DifficultyId) => (difficulty === 'wanderer' ? hero.base.quests?.[region] ?? [] : []);
+  open(leader: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId, quest?: string): Promise<Expedition | string> {
     const who = [leader, ...others], { base } = leader.hero; if (!base.regions.includes(region) || !base.difficulties.includes(difficulty)) return Promise.resolve('Dieses Gebiet ist für dich noch versiegelt.');
     const full = who.find((t) => t.hero.gear.all.length - t.hero.gear.worn.length >= BAG_FULL); if (full) return Promise.resolve(`${full.hero.setup.name} muss erst Platz im Gepäck schaffen.`);
     return this.build(who, async () => {
-      const id = randomUUID(), spec: MapSpec = { regionId: region, seed: randomInt(2 ** 31 - 1), difficulty, buildings: { ...base.buildings } }; let opened = false;
+      const open = this.quests(leader, region, difficulty), task = open.find((q) => q.id === quest) ?? open[0]; // es zählt das Kapitel dessen, der aufbricht
+      const id = randomUUID(), spec: MapSpec = { regionId: region, seed: randomInt(2 ** 31 - 1), difficulty, buildings: { ...base.buildings }, ...(task ? { quest: task } : {}) }; let opened = false;
       try {
         const w = await this.world(spec); if (this.env.draining) return SORRY.draining; // kündigt sich inzwischen die Erneuerung an, unterbleibt der Aufbruch
         await this.env.backend.openRun({ runId: id, region, difficulty, seed: spec.seed, startedAt: Date.now(), players: who.map((t) => ({ accountId: t.account.id, characterId: t.hero.characterId })) }); opened = true;
@@ -51,7 +53,8 @@ export class MissionList implements Expeditions {
       try {
         const id = adoptedId(owner.account.id, h.openRun), hero = await this.env.backend.hero(owner.account.id, h.characterId, h.rev); if (typeof hero === 'string') return SORRY.moved;
         const { regionId: region, seed, difficulty } = h.spec; if (!hero.base.regions.includes(region) || !hero.base.difficulties.includes(difficulty)) return SORRY.moved;
-        const spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...hero.base.buildings } }, w = await this.world(spec), me: Traveler = { ...owner, hero }, link = w.add(hero.setup, { tint: owner.tint }); if (this.env.draining) return SORRY.draining;
+        const task = h.spec.quest ? this.quests({ hero }, region, difficulty).find((q) => q.id === h.spec.quest) : undefined; if (h.spec.quest && !task) return SORRY.moved;
+        const spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...hero.base.buildings }, ...(task ? { quest: task } : {}) }, w = await this.world(spec), me: Traveler = { ...owner, hero }, link = w.add(hero.setup, { tint: owner.tint }); if (this.env.draining) return SORRY.draining;
         takeHandover(w.world, link.player, h, { repair: repairItem, known: new Set(hero.gear.all.map((g) => g.slice(0, g.lastIndexOf(':')))) });
         const m = this.mission(id, spec, w), seat = m.place(me, id, link), here = others.filter((t) => t.line?.t.open);
         const players = [me, ...here].map((t) => ({ accountId: t.account.id, characterId: t.hero.characterId }));

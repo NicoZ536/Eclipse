@@ -15,11 +15,11 @@ Man spielt ganz normal. Zusammenspielen ist kein eigener Modus, sondern jemand k
 - Verbindungsverlust: Der Platz bleibt 180 s.
 
 ## Aufbruch
-Wer in einer Gruppe am Portal aufbricht, nimmt mit, wer zustimmt: Die anderen sehen 20 s lang „Kommst du mit?“, Schweigen heißt nein. Haben alle geantwortet, geht es sofort los. Freigeschaltete Gebiete und Grade zählen beim Aufbrechenden. Will niemand mit, spielt er allein im Browser weiter wie immer. Wer absagte, kann später dazukommen.
+Wer in einer Gruppe am Portal aufbricht, nimmt mit, wer zustimmt: Die anderen sehen 20 s lang „Kommst du mit?“, Schweigen heißt nein. Haben alle geantwortet, geht es sofort los. Freigeschaltete Gebiete und Grade zählen beim Aufbrechenden. Auch der Auftrag kommt aus dem Kapitel des Aufbrechenden; verbucht wird er je Spieler nur, wo er ansteht. Will niemand mit, spielt er allein im Browser weiter wie immer. Wer absagte, kann später dazukommen.
 Nach der Mission steht jeder wieder in seiner eigenen Zuflucht, die Gruppe bleibt.
 
 ## Dazukommen
-Erlaubt ist es, sobald **Ruhe** ist: Um keinen Spieler steht im Umkreis `quietRange` ein lebender Gegner, kein Kampf mit verschlossenen Toren und kein Bosskampf läuft, kein Pflichtdialog ist offen, niemand liegt am Boden. Bis dahin wartet, wer dazu will, in seiner Zuflucht und kann dort weitermachen; alle sehen, worauf gewartet wird. Ist der Boss gefallen, kommt niemand mehr dazu.
+Erlaubt ist es, sobald **Ruhe** ist: Um keinen Spieler steht im Umkreis `quietRange` ein lebender Gegner, kein Kampf mit verschlossenen Toren und kein Bosskampf läuft, kein Pflichtdialog ist offen, niemand liegt am Boden. Bis dahin wartet, wer dazu will, in seiner Zuflucht und kann dort weitermachen; alle sehen, worauf gewartet wird. Ist der Boss gefallen oder der Auftrag erfüllt, kommt niemand mehr dazu; das gilt schon im letzten Akt eines Auftrags (`finale` in `src/sim/world/quests/registry.ts`). Das Rückkehrportal erscheint erst einige Sekunden nach dem Sieg. Wer in dieser Zeit geht, die Verbindung verliert oder von einem Neustart getroffen wird, hat trotzdem gewonnen (`isWin` in `src/sim/world/quiet.ts`): Er bekommt den Siegeslohn und alles, was für ihn noch am Boden liegt. Wer gerade dazu wollte, erfährt es und bleibt in seiner Zuflucht.
 Wer dazukommt, erscheint neben dem Einladenden, ist geschützt, bis seine Karte steht, und beginnt mit vollem Leben und ohne Segen; Ausgleich: Er wählt für je zwei bereits gewonnene Segen des Einladenden einen (höchstens drei). Der KI-Begleiter geht. Jedes Gehen kostet den Server eine Buchung: Wer dieselbe Mission schon fünfmal betreten hat, wartet vor jedem weiteren Mal 15 s und erfährt das; die anderen warten nicht.
 **Schwierigkeit:** `partyScale` gilt ab dem Beitritt. Noch lebende, entfernte Gegner werden umgerechnet (gleicher Anteil am Leben), kommende Wellen wachsen. Geht jemand, bleibt es bei der heutigen Regel.
 
@@ -31,6 +31,7 @@ Wer dazukommt, erscheint neben dem Einladenden, ist geschützt, bis seine Karte 
 5. Scheitert irgendetwas vor `start`, läuft die Welt im Browser weiter, als wäre nichts gewesen.
 
 **Nie doppelt, nie verloren:** Findet der Browser nach einem Absturz einen Lauf mit `handed`, fragt er den Server (`GET expedition`, gesucht wird nach `OpenRun.id`, denn Tickets überleben keinen Neustart). Kennt der die Mission, gilt dessen Abrechnung; sonst rechnet der Browser ab. Antwortet niemand, bleibt der Lauf liegen (`openRunRule` in `src/meta/run.ts`).
+**Aufträge:** Der Browser nennt Kennung und erledigte Ziele, den Auftrag selbst nimmt der Server aus dem Spielstand. Ziele zählen nur in besuchten Räumen, den letzten Akt spielt jeder Auftrag immer selbst zu Ende. Was eine Auftragsart darüber hinaus behält, legen ihr `note` und `resume` fest.
 **Was nicht mitkommt:** Abklingzeiten, Zustände auf der Figur, Beschworene, Lebenskugeln am Boden, offene Gespräche ohne Pflicht; übrige Funde am Boden landen in der Beute. Ein entfernter, halb geräumter Raum beginnt wieder mit der ersten Welle, die Jagd auf ein Irrlicht von vorn. Verirrte Gegner, auf die niemand mehr warten muss, gelten als besiegt.
 **Prüfung:** Der Server vertraut der Übergabe nur in den Grenzen, die für Spielstände gelten (SERVER.md 2.6 und 2.7): bekannte Kennungen, erlaubte Ränge, Gegenstände durch dieselbe Reparatur, Mengen gedeckelt nach Zeit und Räumen. Alles andere erzeugt er selbst.
 

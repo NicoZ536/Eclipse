@@ -18,7 +18,7 @@ import './styles/loading.css';
 export function loadText(v: LoadView): { name: string; line: string } {
   if (v.why === 'build') return { name: '', line: 'Die Zuflucht wird umgebaut …' }; if (v.why === 'mate') return { name: '', line: 'Dein Begleiter kommt ans Feuer …' };
   if (v.place === 'title') return { name: 'Zurück zum Titel', line: 'Einen Moment …' };
-  if (v.place === 'create') return { name: 'Neuer Wanderer', line: 'Einen Moment …' }; if (v.place === 'select') return { name: 'Wanderer am Feuer', line: 'Einen Moment …' };
+  if (v.place === 'create') return { name: 'Neues Spiel', line: 'Einen Moment …' }; if (v.place === 'select') return { name: 'Deine Spielstände', line: 'Einen Moment …' };
   if (v.scene) return { name: 'Die alte Straße', line: 'Einen Moment …' };
   return { name: Regions.find(v.place)?.name ?? 'Eclipse', line: v.place === 'hub' ? 'Die Zuflucht wird geladen …' : 'Das Gebiet wird geladen …' };
 }
