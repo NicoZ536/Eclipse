@@ -1,3 +1,4 @@
+import { tintOf } from '../src/data/tints';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/contracts/sim';
 import type { PartyMember, PartyState } from '../src/contracts/social';
@@ -29,7 +30,7 @@ describe('Gruppe', () => {
   });
   it('hält gleiche Klassen an Farbsatz und Namen auseinander', () => {
     const l = crew([p('ich', 'shade', 0), p('a', 'shade', 1, { tint: 1 }), p('b', 'shade', 2, { tint: 2 }), p('c', 'shade', 3, { tint: 3 })]), g = readParty([a(1, 'player', 'shade'), a(2, 'player', 'shade', { tint: 3 }), a(3, 'player', 'shade', { tint: 1 }), a(4, 'player', 'shade', { tint: 2 })], 1, l);
-    expect(g.map((m) => [m.name, m.color])).toEqual([['Konto a', MATE_COLORS[0]], ['Konto b', MATE_COLORS[1]], ['Konto c', MATE_COLORS[2]]]); expect(memberFor(l, { defId: 'shade', tint: 0, name: 'x' }), 'mein eigener Farbsatz gehört keinem anderen').toBeUndefined();
+    expect(g.map((m) => [m.name, m.color])).toEqual([1, 2, 3].map((t) => [`Konto ${'abc'[t - 1]}`, tintOf('shade', t)!.badge])); expect(memberFor(l, { defId: 'shade', tint: 0, name: 'x' }), 'mein eigener Farbsatz gehört keinem anderen').toBeUndefined();
   });
   it('trägt überall dieselbe Farbe: Fenster, Chat und Anzeige fragen dieselbe Stelle', () => { const l = crew([p('a', 'guardian', 0), p('ich', 'shade', 1), p('b', 'arcanist', 2)]); expect(mates(l).map((m) => mateColor(l, m.id))).toEqual([MATE_COLORS[0], MATE_COLORS[1]]); expect(mateColor(l, 'ich')).toBe('var(--gold)'); });
   it('unterscheidet die vier Farben auch bei Farbfehlsichtigkeit', () => {
