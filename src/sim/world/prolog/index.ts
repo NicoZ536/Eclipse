@@ -40,8 +40,9 @@ export function updateProlog(w: World, dt: number) {
   if (!f.s.id) f.s.id = STEPS[f.i]!.id; if (f.potions < 0) { if (mate && !f.s.resumed) beside(w, p, mate); f.potions = p.potions; f.again = storyOf(w, p.id).has(DONE); if (mate) mate.stats.power *= 0.6; /* Der Spieler soll es selbst schaffen */ }
   listen(c); const here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; updateLines(c); if (p.downed && STEPS[f.i]!.id !== 'many') return fallen(c); f.down = 0; if (v.dark && f.t > 0.35) v.dark = false;
   f.t += dt; if (f.on >= 0) f.on += dt; if (f.i < STEPS.length - 2) p.ult = Math.min(p.ult, 70); // voll wird sie erst an der Straßensperre
-  const s = STEPS[f.i]!;
+  const s = STEPS[f.i]!, waiting = new Set(f.lines);
   if (s.tick(c)) {
+    f.lines = f.lines.filter((l) => !waiting.has(l)); // Geschafft: Ein Rat, der noch wartete, käme zu spät. Was gerade erst dazukam, gilt dem Erfolg.
     if (f.i === STEPS.length - 1) { v.dark = true; v.hint = null; f.over = true; w.endRun(true); return; }
     s.done?.(c); const room = placeId(s.place); if (!run.cleared.includes(room)) { run.cleared.push(room); if (f.foes.length) w.emit({ type: 'room', roomId: room, what: 'cleared' }); }
     f.i++; f.t = 0; f.on = -1; f.foes = []; f.quiet = 0; f.need = null; f.idle = 0; const next = STEPS[f.i]!; f.s = { id: next.id }; if (next.rest !== undefined) f.rest = v.rest = next.rest;

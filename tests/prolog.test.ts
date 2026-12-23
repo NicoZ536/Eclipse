@@ -53,6 +53,11 @@ describe('Erste Mission: niemand bleibt hängen', () => {
     let away = 0; const r = playProlog({ cls: 'shade', skill: 'novice', seed: 6, also: (w, p) => { const f = flowOf(w); if (f.on < 1 || STEPS[f.i]!.id === 'many' || f.s.fled > 420) return; f.s.fled = (f.s.fled ?? 0) + 1; away++; const q = at(...STEPS[f.i]!.back), a = angleTo(p.x, p.z, q.x, q.z); input(w, p.id, { mx: Math.sin(a), mz: Math.cos(a) }); return true; } });
     expect(away).toBeGreaterThan(2000); expect(r.phase).toBe('victory');
   }, 60000);
+  it('ein Rat kommt nie erst, wenn die Stelle schon geschafft ist', () => {
+    const ADVICE = { crates: 'crates', crates2: 'crates', shieldHint: 'shield', hollowHint: 'hollow', innChest: 'inn', innLever: 'inn', ambushDown: 'ambush' } as const, texts = prologLines('c_guardian'), late: string[] = [];
+    for (const cls of ['shade', 'arcanist'] as const) for (const seed of [1, 7]) playProlog({ cls, seed, watch: (w, ev) => { const step = STEPS[flowOf(w).i]!.id; for (const e of ev) if (e.type === 'bark') for (const [id, at] of Object.entries(ADVICE)) if (texts[id as keyof typeof ADVICE].text === e.text && at !== step) late.push(`${id} in ${step}`); } });
+    expect(late).toEqual([]);
+  }, 60000);
   it('der Gefährte rafft sich irgendwann selbst auf', () => {
     const r = playProlog({ cls: 'arcanist', seed: 2, also: (w, p) => { if (STEPS[flowOf(w).i]!.id !== 'ambush' || w.state.actors.some((a) => a.team === 'foes' && !a.dead) || !w.heroes.some((h) => h.downed)) return; input(w, p.id, {}); return true; } }); expect(r.phase).toBe('victory');
   }, 30000);
