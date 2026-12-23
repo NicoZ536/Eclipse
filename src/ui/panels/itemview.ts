@@ -3,7 +3,8 @@ import type { EquipSlot } from '../../contracts/ids';
 import { RARITIES, RARITY_COLOR, RARITY_NAME } from '../../contracts/ids';
 import type { ItemInstance } from '../../contracts/meta';
 import { affixDef, formatValue } from '../../data/affixes';
-import { BESIDE, canEquip, compareItem, describeItem, legendaryText, type ItemCompare, type ItemLine } from '../../meta/actions';
+import { findTrait, traitAmount } from '../../data/traits';
+import { BESIDE, canEquip, compareItem, describeItem, legendaryText, type ItemCompare, type ItemLine, type TraitLine } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
 import { h, type Child } from '../core/dom';
 import { itemIcon, nbsp, num1, SLOT_NAME } from '../core/format';
@@ -40,7 +41,9 @@ const statLabel = (l: ItemLine) => h('span', affixDef(l.stat).label, l.idle ? h(
 const affixLine = (l: ItemLine, brief?: boolean) => h('li', { class: l.idle ? 'idle' : (l.quality ?? 0) >= 0.95 ? 'peak' : '' }, h('b', lineValue(l)), statLabel(l),
   l.quality === undefined ? null : h('i.roll', { style: `--q:${l.quality.toFixed(3)}`, title: `Möglich: ${l.range}` }, h('i')), l.range && !brief ? h('small', l.range) : null);
 
-/** Werte, legendäre Wirkung und Set. Mit `compare` folgt der Vergleich zum Getragenen. */
+/** Prägungen: eigener Abschnitt unter den Zahlen, mit Stufe und in der Farbe der Seltenheit. */
+const traitList = (list: TraitLine[], brief?: boolean) => h('div.item-traits', h('h4', list.length > 1 ? 'Prägungen' : 'Prägung'), h('ul', list.map((t) => h('li', h('b.tt-tier', { title: `Stufe ${t.tier}` }, t.tier), h('div', h('b', t.name), h('span', nbsp(t.text)), brief ? null : h('small', nbsp(`Möglich: ${t.range}. Von mehreren Stücken höchstens ${t.cap}.`)))))));
+/** Werte, legendäre Wirkung, Prägungen und Set. Mit `compare` folgt der Vergleich zum Getragenen. */
 export function itemBody(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElement {
   const c = ui.app.character, d = describeItem(it, c), s = d.set;
   return h('div.item-body', { style: rarityStyle(it) },
@@ -49,6 +52,7 @@ export function itemBody(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElemen
     d.legendary ? h('p.item-legend', icon('eclipse'), h('span', nbsp(d.legendary))) : null,
     h('ul.item-lines.base', d.base.map((l) => h('li', { class: l.idle ? 'idle' : '' }, h('b', lineValue(l)), statLabel(l)))),
     d.affixes.length ? h('ul.item-lines', { class: o.brief ? 'brief' : '' }, d.affixes.map((l) => affixLine(l, o.brief))) : null,
+    d.traits.length ? traitList(d.traits, o.brief) : null,
     s ? h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)),
       o.brief ? null : h('ul.set-pieces', s.pieces.map((p) => h('li', { class: p.worn ? 'on' : '' }, p.name))),
       h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', nbsp(b.text))))), o.brief ? null : h('p.set-lore', s.lore)) : null,
@@ -59,6 +63,11 @@ const percent = (v: number) => nbsp(`${Math.abs(v) < NIL ? '±0' : (v > 0 ? '+' 
 const shift = (label: string, v: number, glyph: string) => h('div.shift', { class: Math.abs(v) < NIL ? '' : v > 0 ? 'good' : 'bad' }, icon(glyph), h('span', h('b', `${Math.abs(v) < NIL ? '±0' : (v > 0 ? '+' : '−') + num1(Math.abs(v))} %`), h('small', label)));
 /** Veränderung von Schaden und Zähigkeit in Prozent – die Kurzantwort auf „Lohnt es sich?“. */
 export const compareVerdict = (cmp: ItemCompare): HTMLElement => h('div.verdict', shift('Schaden', cmp.damage, 'physical'), shift('Zähigkeit', cmp.toughness, 'guardian'));
+/** Welche Prägungen kommen, gehen oder ihre Stärke ändern. Knapp: nur die Namen. */
+function traitDiff(cmp: ItemCompare, brief?: boolean): HTMLElement {
+  const amount = (id: string, v: number) => (v ? traitAmount(findTrait(id)!, v) : '–'), row = (t: ItemCompare['traits'][number]) => h('li', { class: t.to > t.from ? 'good' : 'bad' }, h('span', t.name), brief ? null : h('small', `${amount(t.id, t.from)}  →  ${amount(t.id, t.to)}`), h('b', `${t.to > t.from ? '+' : '−'}${amount(t.id, Math.abs(t.to - t.from))}`));
+  return h('div.cmp-traits', h('p.cmp-cap.dim', 'Prägungen, zählen oben nicht mit'), h('ul.cmp-rows', cmp.traits.map(row)));
+}
 /** Gegenüberstellung mit dem getragenen Stück; null, wenn nicht tragbar oder bereits angelegt. */
 export function itemCompare(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElement | null {
   const c = ui.app.character, cmp = c && compareItem(ui.app.profile, c, it, o.slot); if (!cmp || cmp.current?.uid === it.uid) return null;
@@ -67,10 +76,11 @@ export function itemCompare(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLEle
   const side = (x: ItemInstance | null, cap: string) => h('div', { style: x ? rarityStyle(x) : '' }, h('small', cap), h('b', x ? itemTitle(x) : 'Leerer Platz'));
   return h('div.item-cmp', o.brief ? h('p.cmp-cap', cur ? h('span', 'Statt ', h('b', { style: rarityStyle(cur) }, itemTitle(cur))) : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`) : h('div.cmp-heads', side(cur, `${SLOT_NAME[cmp.slot]}, angelegt`), side(it, 'Ausgewählt')),
     o.table ? null : compareVerdict(cmp),
-    kept.length ? null : h('p.dim', 'Gleiche Werte.'), rows.length ? h('ul.cmp-rows', rows.map(row)) : null,
+    kept.length ? null : h('p.dim', cmp.traits.length ? 'Gleiche Zahlenwerte.' : 'Gleiche Werte.'), rows.length ? h('ul.cmp-rows', rows.map(row)) : null,
     beside.length ? [h('p.cmp-cap.dim', 'Hilft zusätzlich, zählt oben nicht mit'), h('ul.cmp-rows', beside.map(row))] : null,
     o.table && Math.abs(cmp.guard.weapons - cmp.guard.magic) >= 0.1 ? h('p.dim.cmp-guard', `Zähigkeit gegen Waffen ${percent(cmp.guard.weapons)}, gegen Magie ${percent(cmp.guard.magic)}`) : null,
     all.length > kept.length ? h('p.dim', `und ${all.length - kept.length} weitere Werte`) : null,
+    cmp.traits.length ? traitDiff(cmp, o.brief) : null,
     lost ? h('p.cmp-lost', h('b', 'Verloren geht: '), lost) : cmp.effectChange && !it.legendary ? h('p.cmp-lost', 'Ein Set-Bonus ändert sich.') : null);
 }
 

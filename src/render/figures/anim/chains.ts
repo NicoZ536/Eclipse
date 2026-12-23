@@ -3,7 +3,7 @@
  * Gerechnet wird im Raum des Elternknochens, damit die Körpergrenze immer genau stimmt. Der Stoff macht dessen Bewegung aber nicht von selbst mit: Er spürt Fahrtwind und seine volle Trägheit,
  * bleibt beim Anlaufen zurück, schwingt nach Halt und Drehung weiter und läuft aus. Durch den Körper kommt er dabei nie, die Grenze in `hold` geht vor.
  * Die Gliedlängen gelten immer genau (kein Gummi), und kein Zusammenstoß gibt dem Stoff Schwung.
- * Gerechnet wird in festen Schritten von 1/60 s, gezeigt wird überblendet: gleiche Bewegung bei jeder Bildrate.
+ * Gerechnet wird in festen Schritten von 1/60 s, jeder mit der Körperlage zu seinem Zeitpunkt; gezeigt wird überblendet: gleiche Bewegung bei jeder Bildrate.
  * Der teuerste Teil jeder Figur: Alle Punkte liegen darum in flachen Feldern, gerechnet wird mit Zahlen statt mit Vektorobjekten.
  */
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ interface Sim {
   def: ChainDef; n: number; len: Float64Array;
   /** Ruhelage relativ zum Elternknochen */ rest: Float64Array; /** Ruherichtung je Glied (Länge 1) */ dir: Float64Array;
   /** Punkte im Raum des Elternknochens nach dem vorletzten und dem letzten Schritt, dazu ihr Tempo in Metern je Schritt */ l0: Float64Array; l1: Float64Array; v: Float64Array;
-  /** Elternknochen → Welt in diesem und im vorigen Bild: drei Achsen und Ursprung */ m: Float64Array; was: Float64Array; /** Außenrichtung im Weltraum */ d: Float64Array;
+  /** Elternknochen → Welt: drei Achsen und Ursprung, dahinter seine Außenrichtung im Weltraum. Jetzt, in diesem und im vorigen Bild, im vorigen Schritt */ m: Float64Array; is: Float64Array; was: Float64Array; at: Float64Array; /** Außenrichtung, dieselben Zahlen wie in m */ d: Float64Array;
   /** Weltpunkte: im laufenden Schritt und zum Zeigen */ x: Float64Array; r: Float64Array; /** Nachgiebigkeit je Punkt: sinkt, solange Körper und Längen gegeneinander ziehen, und erholt sich danach */ soft: Float64Array; /** zuletzt gezeigte Punkte im Raum des Elternknochens */ seen: Float64Array; /** Tempo der Ruhepunkte in der Welt: gemessen und geglättet (m/s) */ go: Float64Array; air: Float64Array; /** dasselbe im vorigen Schritt */ late: Float64Array; /** Weg des Punkts im laufenden Schritt, bevor Stöße und Längen ihn ändern (m) */ pace: Float64Array;
   /** Rückstellung und Dämpfung je Schritt, Anteil von Trägheit und Fahrtwind */ pull: number; /** zusätzliche Dämpfung im Liegen: Dort trägt der Boden den Stoff, er schwingt nicht */ damp: number; /** Anteil der Nachgiebigkeit nach einer Umkehr */ back: number; calm: number; drift: number; /** so weit darf jeder Punkt gegenüber der Ruhelage zum Körper hin (negativ, m): ein kleiner Winkel, aber nie über die Mitte des Elternknochens hinaus */ low: Float64Array;
   /** liegt auf den Bahnen der Robe */ top: boolean;
@@ -39,21 +39,29 @@ const H = 1 / 60, MOST = 8;
 /** Punkt p (Versatz i) mit den Matrixelementen e nach out (Versatz k) */
 function put(e: ArrayLike<number>, x: number, y: number, z: number, out: Float64Array, k: number) { out[k] = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!; out[k + 1] = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!; out[k + 2] = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!; }
 
+/** Zwischen zwei Lagen: Anteil f von b */
+function between(a: Float64Array, b: Float64Array, f: number, out: Float64Array) { if (f > 0.9999) out.set(b); else for (let i = 0; i < b.length; i++) out[i] = a[i]! + (b[i]! - a[i]!) * f; }
+/** Achse k im Bogen statt auf der Sehne drehen: Sonst wäre jede Drehung zwischen zwei Bildern ein Vieleck, das am Stoff ruckt */
+function arc(a: Float64Array, b: Float64Array, f: number, out: Float64Array, k: number) {
+  const ax = a[k]!, ay = a[k + 1]!, az = a[k + 2]!, bx = b[k]!, by = b[k + 1]!, bz = b[k + 2]!, A = Math.sqrt(ax * ax + ay * ay + az * az), B = Math.sqrt(bx * bx + by * by + bz * bz), w = Math.acos(Math.min(1, Math.max(-1, (ax * bx + ay * by + az * bz) / (A * B || 1)))); if (w < 1e-3 || w > 3) return;
+  const L = (A + (B - A) * f) / Math.sin(w), p = (L * Math.sin(w * (1 - f))) / A, q = (L * Math.sin(w * f)) / B; out[k] = ax * p + bx * q; out[k + 1] = ay * p + by * q; out[k + 2] = az * p + bz * q;
+}
+
 export class ChainSim {
   private sims: Sim[]; private fresh = true; private lx = 0; private ly = 0; private lz = 0; wind = 0; private t = Math.random() * 20; private solid: boolean; /** Robenbahnen am Rücken, auf denen andere Bahnen aufliegen */ private under: Sim[] = []; /** seit dem letzten Schritt vergangen */ private acc = 0;
-  /** Anfang und Achse aller Kapseln im Weltraum */ private capsAt: Float64Array;
+  /** Anfang und Achse aller Kapseln im Weltraum: jetzt, in diesem und im vorigen Bild */ private capsAt: Float64Array; private capsIs: Float64Array; private capsWas: Float64Array;
   constructor(private S: BoneState, defs: ChainDef[], private caps: Capsule[]) {
     this.sims = defs.map((def) => {
       const n = def.count, p = S.rest[def.parent]!, pt = Array.from({ length: n + 1 }, (_, i) => (i < n ? S.rest[def.first + i]! : new THREE.Vector3(...def.tip))), k = n * 3 + 3, F = () => new Float64Array(k), rest = F(), dir = new Float64Array(n * 3), len = new Float64Array(n), low = new Float64Array(n + 1), v = new THREE.Vector3();
       pt.forEach((q, i) => { v.copy(q).sub(p).toArray(rest, i * 3); if (i < n) { v.copy(pt[i + 1]!).sub(q).normalize().toArray(dir, i * 3); len[i] = q.distanceTo(pt[i + 1]!); } });
       if (def.radial) { const [a, b, c] = def.radial, l = Math.hypot(a, b, c) || 1; for (let i = 1, way = 0; i <= n; i++) { way += len[i - 1]!; low[i] = Math.min(0, Math.max(-(def.parent === 0 ? 0.2 : 0.3) * way, 0.03 - (rest[i * 3]! * a + rest[i * 3 + 1]! * b + rest[i * 3 + 2]! * c) / l)); } }
       const free = def.stiff < 0.01, robe = def.parent === 0, pull = def.stiff * (free ? 1 : robe ? LOOSE_ROBE : Math.min(1, Math.max(LOOSE, SLACK / def.stiff))), calm = Math.exp(-(free ? Math.max(def.drag * H, 2 * SWING * Math.sqrt(pull)) : 2 * LIMP * Math.sqrt(pull)));
-      return { def, n, len, low, rest, dir, l0: F(), l1: F(), v: F(), m: new Float64Array(12), was: new Float64Array(12), d: new Float64Array(3), x: F(), r: F(), seen: F(), go: F(), air: F(), late: F(), damp: 1, back: robe ? BACK_ROBE : BACK, pace: new Float64Array(n + 1), soft: new Float64Array(n + 1).fill(1), pull, calm, drift: def.drag * H * H, gap: null, top: false };
+      const m = new Float64Array(15); return { def, n, len, low, rest, dir, l0: F(), l1: F(), v: F(), m, d: m.subarray(12), is: new Float64Array(15), was: new Float64Array(15), at: new Float64Array(15), x: F(), r: F(), seen: F(), go: F(), air: F(), late: F(), damp: 1, back: robe ? BACK_ROBE : BACK, pace: new Float64Array(n + 1), soft: new Float64Array(n + 1).fill(1), pull, calm, drift: def.drag * H * H, gap: null, top: false };
     });
     for (const s of this.sims) { const o = this.sims[s.def.side]; if (o && o.def.parent === s.def.parent) s.gap = Float64Array.from({ length: Math.min(s.n, o.n) + 1 }, (_, i) => Math.hypot(s.rest[i * 3]! - o.rest[i * 3]!, s.rest[i * 3 + 1]! - o.rest[i * 3 + 1]!, s.rest[i * 3 + 2]! - o.rest[i * 3 + 2]!)); }
     const low = Math.max(-9, ...this.sims.filter((s) => s.def.parent === 0 && s.def.collide && (s.def.radial?.[2] ?? 0) < -0.2).map((s) => { this.under.push(s); return S.rest[s.def.first]!.y; }));
     if (this.under.length) for (const s of this.sims) s.top = s.def.parent !== 0 && !!s.def.collide && (s.def.radial?.[2] ?? 0) < -0.5 && s.def.tip[1] < low - 0.1;
-    this.solid = defs.some((d) => d.collide); this.capsAt = new Float64Array(caps.length * 6);
+    this.solid = defs.some((d) => d.collide); this.capsAt = new Float64Array(caps.length * 6); this.capsIs = this.capsAt.slice(); this.capsWas = this.capsAt.slice();
   }
   reset() { this.fresh = true; }
   /** Lage des Elternknochens einer Kette und ihre Außenrichtung im Weltraum */
@@ -62,7 +70,7 @@ export class ChainSim {
     const a = 1 - 2 * (y * y + z * z), b = 2 * (x * y + z * w), c = 2 * (x * z - y * w), d = 2 * (x * y - z * w), f = 1 - 2 * (x * x + z * z), g = 2 * (y * z + x * w), h = 2 * (x * z + y * w), i = 2 * (y * z - x * w), l = 1 - 2 * (x * x + y * y);
     const e0 = e[0]!, e1 = e[1]!, e2 = e[2]!, e4 = e[4]!, e5 = e[5]!, e6 = e[6]!, e8 = e[8]!, e9 = e[9]!, e10 = e[10]!, r = s.def.radial;
     m[0] = e0 * a + e4 * b + e8 * c; m[1] = e1 * a + e5 * b + e9 * c; m[2] = e2 * a + e6 * b + e10 * c; m[3] = e0 * d + e4 * f + e8 * g; m[4] = e1 * d + e5 * f + e9 * g; m[5] = e2 * d + e6 * f + e10 * g; m[6] = e0 * h + e4 * i + e8 * l; m[7] = e1 * h + e5 * i + e9 * l; m[8] = e2 * h + e6 * i + e10 * l; put(e, p.x, p.y, p.z, m, 9);
-    if (r) { const rx = r[0], ry = r[1], rz = r[2], u = m[0]! * rx + m[3]! * ry + m[6]! * rz, v = m[1]! * rx + m[4]! * ry + m[7]! * rz, t = m[2]! * rx + m[5]! * ry + m[8]! * rz, n = Math.sqrt(u * u + v * v + t * t) || 1; s.d[0] = u / n; s.d[1] = v / n; s.d[2] = t / n; }
+    if (r) { const rx = r[0], ry = r[1], rz = r[2], u = m[0]! * rx + m[3]! * ry + m[6]! * rz, v = m[1]! * rx + m[4]! * ry + m[7]! * rz, t = m[2]! * rx + m[5]! * ry + m[8]! * rz, n = Math.sqrt(u * u + v * v + t * t) || 1; m[12] = u / n; m[13] = v / n; m[14] = t / n; }
     if (sc !== 1) for (let j = 0; j < 9; j++) m[j]! *= sc;
   }
   /** Punkt j (Dreierversatz) aus dem Raum des Elternknochens in die Welt */
@@ -72,10 +80,13 @@ export class ChainSim {
   step(world: THREE.Matrix4, dt: number, scale: number) {
     const { sims } = this; if (!sims.length) return; const e = world.elements, wx = e[12]!, wy = e[13]!, wz = e[14]!, floor = wy + 0.02; if ((wx - this.lx) ** 2 + (wy - this.ly) ** 2 + (wz - this.lz) ** 2 > 9) this.fresh = true; this.lx = wx; this.ly = wy; this.lz = wz;
     for (const s of sims) this.place(s, e); if (this.solid) this.placeCaps(e);
-    if (this.fresh) { this.fresh = false; this.acc = 0; for (const s of sims) { s.l0.set(s.rest); s.l1.set(s.rest); s.seen.set(s.rest); s.v.fill(0); s.soft.fill(1); s.go.fill(0); s.air.fill(0); s.late.fill(0); s.was.set(s.m); } }
+    if (this.fresh) { this.fresh = false; this.acc = 0; for (const s of sims) { s.l0.set(s.rest); s.l1.set(s.rest); s.seen.set(s.rest); s.v.fill(0); s.soft.fill(1); s.go.fill(0); s.air.fill(0); s.late.fill(0); s.was.set(s.m); s.at.set(s.m); } this.capsWas.set(this.capsAt); }
     else {
-      if (dt > 1e-4) for (const s of sims) this.blow(s, dt);
-      this.acc += dt; const due = Math.floor(this.acc / H + 1e-6); this.acc = Math.max(0, this.acc - due * H); for (let i = Math.min(due, MOST); i > 0; i--) this.advance(scale, floor);
+      this.acc += dt; const due = Math.floor(this.acc / H + 1e-6); this.acc = Math.max(0, this.acc - due * H);
+      if (due) { for (const s of sims) s.is.set(s.m); this.capsIs.set(this.capsAt); }
+      // Jeder Schritt sieht den Körper dort, wo er zu dessen Zeitpunkt war: sonst träfe ein Tempowechsel bei wenigen Bildern auf einen Schlag
+      for (let i = due - 1; i >= 0; i--) { const f = Math.min(1, Math.max(0, 1 - (this.acc + i * H) / dt)); for (const s of sims) { between(s.was, s.is, f, s.m); if (f < 0.9999) for (let k = 0; k < 9; k += 3) arc(s.was, s.is, f, s.m, k); this.blow(s); } if (i >= MOST) continue; if (this.solid) between(this.capsWas, this.capsIs, f, this.capsAt); this.advance(scale, floor); }
+      if (due) { for (const s of sims) s.m.set(s.is); this.capsAt.set(this.capsIs); } for (const s of sims) s.was.set(s.m); this.capsWas.set(this.capsAt);
     }
     // Zeigen: zwischen den letzten beiden Schritten überblenden; die Beine bewegen sich auch dazwischen, darum zuletzt noch einmal nach außen schieben und die Längen halten
     const k = Math.min(1, this.acc / H); for (const s of sims) { const { r, l0, l1, n } = s; for (let j = 0; j < n * 3 + 3; j++) r[j] = l0[j]! + (l1[j]! - l0[j]!) * k; for (let j = 0; j <= n * 3; j += 3) this.lead(s, r, j, r); this.fit(s, r, scale, floor); if (!s.top) this.ease(s, r, dt, scale, floor); }
@@ -95,9 +106,9 @@ export class ChainSim {
       if (!pass && late) this.hold(s, x, scale * this.S.s[s.def.parent]!, floor);
     }
   }
-  /** Wie schnell sich die Ruhepunkte durch die Welt bewegen: daraus wird der Fahrtwind */
-  private blow(s: Sim, dt: number) {
-    const { m, was, rest, go, n } = s, k = 1 / dt, a = (m[0]! - was[0]!) * k, b = (m[1]! - was[1]!) * k, c = (m[2]! - was[2]!) * k, d = (m[3]! - was[3]!) * k, e = (m[4]! - was[4]!) * k, f = (m[5]! - was[5]!) * k, g = (m[6]! - was[6]!) * k, h = (m[7]! - was[7]!) * k, i = (m[8]! - was[8]!) * k, u = (m[9]! - was[9]!) * k, v = (m[10]! - was[10]!) * k, w = (m[11]! - was[11]!) * k;
+  /** Wie schnell sich die Ruhepunkte seit dem vorigen Schritt durch die Welt bewegt haben: daraus wird der Fahrtwind */
+  private blow(s: Sim) {
+    const { m, at: was, rest, go, n } = s, k = 1 / H, a = (m[0]! - was[0]!) * k, b = (m[1]! - was[1]!) * k, c = (m[2]! - was[2]!) * k, d = (m[3]! - was[3]!) * k, e = (m[4]! - was[4]!) * k, f = (m[5]! - was[5]!) * k, g = (m[6]! - was[6]!) * k, h = (m[7]! - was[7]!) * k, i = (m[8]! - was[8]!) * k, u = (m[9]! - was[9]!) * k, v = (m[10]! - was[10]!) * k, w = (m[11]! - was[11]!) * k;
     for (let j = 3; j <= n * 3; j += 3) { const x = rest[j]!, y = rest[j + 1]!, z = rest[j + 2]!; go[j] = a * x + d * y + g * z + u; go[j + 1] = b * x + e * y + h * z + v; go[j + 2] = c * x + f * y + i * z + w; } was.set(m);
   }
   /** Hinaus aus dem Körper, dann Längen, Boden und Körpergrenze */
@@ -108,7 +119,7 @@ export class ChainSim {
   }
   /** Schwere, Wind, Fahrtwind und Rückstellung */
   private swing(s: Sim, scale: number) {
-    const { n, def, d, m, rest, l1, v, x, go, air, late, pull, drift, pace } = s, { t, wind } = this, dx = d[0]!, dy = d[1]!, dz = d[2]!, fall = def.gravity * H * H, most = GUST * H * H, tang = def.radial ? (def.radial[2] <= -1 ? 0.06 : 0.4) : 0; this.lead(s, rest, 0, x);
+    const { n, def, m, rest, l1, v, x, go, air, late, pull, drift, pace } = s, { t, wind } = this, dx = m[12]!, dy = m[13]!, dz = m[14]!, fall = def.gravity * H * H, most = GUST * H * H, tang = def.radial ? (def.radial[2] <= -1 ? 0.06 : 0.4) : 0; this.lead(s, rest, 0, x);
     // Aufrecht hält der Schnitt den Stoff in Form; liegt oder rollt die Figur, zählt fast nur noch die Schwere
     const up = Math.min(1, Math.max(0, m[4]! / (Math.sqrt(m[3]! * m[3]! + m[4]! * m[4]! + m[5]! * m[5]!) || 1) / 0.6)), form = pull * (0.12 + 0.88 * up * up * (3 - 2 * up)), wave = def.radial ? (def.parent === 0 ? WAVE_ROBE : WAVE) * H * H : 0, across = rest[0]! * 3.2 + def.first * 0.02, trail = def.radial && def.parent !== 0 ? TRAIL : 0;
     s.damp = 0.72 + 0.28 * up;
@@ -131,7 +142,7 @@ export class ChainSim {
    * Ebenso legt sich ein Glied, das in den Boden ragte, flach auf ihn. Die Körpergrenze geht vor: In der Rolle taucht der Umhang lieber kurz unter den Boden, als durch den Leib gedrückt zu werden.
    */
   private hold(s: Sim, x: Float64Array, scale: number, floor: number) {
-    const { n, len, d, m, rest, low } = s, near = !!s.def.radial, tame = s.def.lift ? Math.cos(s.def.lift) : 0, dx = d[0]!, dy = d[1]!, dz = d[2]!, ground = Math.min(floor, x[1]!); // taucht beim Abrollen schon die Aufhängung unter, gilt ihre Höhe: sonst klappte der Stoff mit einem Schlag um
+    const { n, len, m, rest, low } = s, near = !!s.def.radial, tame = s.def.lift ? Math.cos(s.def.lift) : 0, dx = m[12]!, dy = m[13]!, dz = m[14]!, ground = Math.min(floor, x[1]!); // taucht beim Abrollen schon die Aufhängung unter, gilt ihre Höhe: sonst klappte der Stoff mit einem Schlag um
     for (let i = 0, j = 3; i < n; i++, j += 3) {
       const px = x[j - 3]!, py = x[j - 2]!, pz = x[j - 1]!, L = len[i]! * scale; let cx = x[j]! - px, cy = x[j + 1]! - py, cz = x[j + 2]! - pz; const k = L / (Math.sqrt(cx * cx + cy * cy + cz * cz) || 1); cx *= k; cy *= k; cz *= k;
       if (tame && cy > -tame * L) { const w = Math.sqrt((L * L * (1 - tame * tame)) / (cx * cx + cz * cz || 1)); cx *= w; cy = -tame * L; cz *= w; }

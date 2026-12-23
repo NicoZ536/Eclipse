@@ -2,6 +2,8 @@
  * Platzordnung über der Spielfläche. Feste Zonen (Leisten, Minimap, Tasten, Joystick) bleiben frei von Weltbeschriftungen;
  * Rufe und Namen weichen ihnen aus oder treten zurück. Reine Rechnung ohne DOM.
  */
+import { viewH } from '../../input/viewport';
+
 /** `text`: verdrängt nur Schrift, keine Randpfeile (Titel in der Bildmitte) */
 export interface Rect { x0: number; y0: number; x1: number; y1: number; text?: boolean }
 export interface Disc { x: number; y: number; r: number }
@@ -114,7 +116,7 @@ function lookup(root: HTMLElement): Known | null {
 export const pillShown = (root: HTMLElement) => !!known.get(root)?.pills.some((p) => p.el.classList.contains('on'));
 /** Liest die belegten Zonen aus der Oberfläche; einige Male je Sekunde genügt. Am besten, bevor das Bild etwas schreibt: Dann muss der Browser dafür nicht umbrechen. */
 export function measureSpace(s: Space, root: HTMLElement, without = '') {
-  s.stale = false; s.w = innerWidth; s.h = innerHeight; s.rects.length = s.discs.length = s.thumbs.length = 0; const k = lookup(root); if (!k) return;
+  s.stale = false; s.w = innerWidth; s.h = viewH(); s.rects.length = s.discs.length = s.thumbs.length = 0; const k = lookup(root); if (!k) return;
   const q = k.probe?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
   const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text }); };
   const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else add(p.el, p.text); } };

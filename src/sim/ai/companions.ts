@@ -6,6 +6,7 @@ import type { CompanionId } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { COMPANION_LINES } from '../../data/story/companions';
+import { findTrait } from '../../data/traits';
 import { Abilities, Brains, Classes, Enemies } from '../registry';
 import { angleDiff, angleTo, clamp, dist, hypot } from '../../core/math';
 import { isGroup, presentPlayers } from '../party';
@@ -156,10 +157,10 @@ function rangedSpot(d: Duo, t: Actor, keep: number) {
  */
 function keepPace(a: Actor, o: Actor) {
   const m = a.mem, su = o.setup!, c = Classes.get(su.classId), n = su.level - 1, plain = (m.plain ??= { power: a.stats.power, maxHp: a.stats.maxHp, armor: a.stats.armor }), at = c.startAttributes;
-  // Mittlerer Schaden je Zeit aus Kraft, Krit, Tempo und stärkstem Element; Talente und Effekte pauschal
+  // Mittlerer Schaden je Zeit aus Kraft, Krit, Tempo und stärkstem Element; Talente und Effekte pauschal, Prägungen nicht: Sie helfen dem Träger und dürfen den Begleiter nicht nebenbei stärken
   const force = (s: { power: number; critChance: number; critDamage: number; attackSpeed: number }, elem: number, effects: number) => s.power * (1 + s.critChance * (s.critDamage - 1)) * s.attackSpeed * (1 + elem) * (1 + Math.min(0.6, effects * 0.02));
   const bare = force({ ...c.base, power: (c.base.power + (c.perLevel.power ?? 0) * n) * (1 + at[c.primary] * 0.004) }, 0, 0), hp = c.base.maxHp + (c.perLevel.maxHp ?? 0) * n + at.vitality * 7;
-  const k = clamp(force(su.stats, Math.max(0, ...Object.values(su.stats.elem)), su.effects.length) / bare, 1, 25), kh = clamp(su.stats.maxHp / hp, 1, 12), f = a.hp / a.stats.maxHp, armor = c.base.armor + (c.perLevel.armor ?? 0) * n;
+  const k = clamp(force(su.stats, Math.max(0, ...Object.values(su.stats.elem)), su.effects.filter((e) => !findTrait(e.id)).length) / bare, 1, 25), kh = clamp(su.stats.maxHp / hp, 1, 12), f = a.hp / a.stats.maxHp, armor = c.base.armor + (c.perLevel.armor ?? 0) * n;
   a.stats.power = plain.power * k; a.stats.maxHp = Math.round(plain.maxHp * kh); a.stats.armor = plain.armor * clamp(su.stats.armor / Math.max(1, armor), 1, 12); a.stats.resist = Math.max(a.stats.resist, su.stats.resist * 0.8); a.hp = a.stats.maxHp * f;
 }
 /** Wem folgt er? Seinem Besitzer; ist der tot oder fort, dem ersten Lebenden, unter mehreren dem nächsten, der wirklich da ist. */

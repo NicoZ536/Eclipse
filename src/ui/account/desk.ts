@@ -2,6 +2,7 @@
  * Blätter rund ums Konto: anmelden, Code aufbewahren, Stände wählen. Sie liegen in einer eigenen Ebene über Fenstern und Dialogen,
  * überstehen Bildschirmwechsel und bestimmen selbst, ob sie sich schließen lassen.
  */
+import { viewH } from '../../input/viewport';
 import type { AppApi } from '../../contracts/app';
 import type { Ui } from '../core/ctx';
 import { h, type Child } from '../core/dom';
@@ -87,7 +88,7 @@ export class Desk {
 
   /** Das Blatt füllt, was die Bildschirmtastatur übrig lässt. Das iPhone verkleinert dabei nur den sichtbaren Ausschnitt, nicht die Seite. */
   private fit() {
-    const v = this.veil; if (!v) return; const vv = visualViewport, ht = Math.round(vv?.height ?? innerHeight), top = Math.round(vv?.offsetTop ?? 0), key = `${ht}|${top}`; if (v.dataset.fit === key) return; v.dataset.fit = key;
+    const v = this.veil; if (!v) return; const vv = visualViewport, seen = Math.round(vv?.height ?? innerHeight), ht = innerHeight - seen > 1 ? seen : viewH(), top = Math.round(vv?.offsetTop ?? 0), key = `${ht}|${top}`; if (v.dataset.fit === key) return; v.dataset.fit = key;
     const typing = innerHeight - ht > 90; v.style.height = `${ht}px`; v.style.top = `${top}px`; v.style.bottom = 'auto'; v.classList.toggle('tight', ht < TIGHT); v.classList.toggle('typing', typing || ht < TIGHT); v.classList.toggle('low', typing && ht < LOW);
     const a = document.activeElement; if (a instanceof HTMLElement && v.contains(a)) requestAnimationFrame(() => { const f = a.closest<HTMLElement>('.acc-field'); if (f?.isConnected) reveal(f); });
   }

@@ -24,6 +24,7 @@ export interface Clip {
   /** bleibt in der Endpose */ hold: boolean; /** Beine stets vom Clip */ fullBody: boolean; /** Beine laufen auch im Wirkteil weiter (Sturmläufe) */ run: boolean;
   /** Überblendzeit beim Start */ blend: number;
   /** eigene Dauer gilt, auch wenn die Simulation eine andere nennt */ fix: boolean;
+  /** Schlag mit eigener Zeitkarte (timing.ts) */ strike: boolean; /** Wucht 0..1, lässt den Körper nach der Berührung ausschwingen */ heft: number; /** Drehsinn des Schlags, + = nach links */ spin: number;
   /** laufende Überlagerung */ add?: (p: Pose, t: number, u: number) => void;
 }
 
@@ -35,35 +36,59 @@ export function poseOf(k: Omit<Key, 'u'>, base?: Pose): Pose {
   return p;
 }
 
-/** Monotone kubische Interpolation (kein Überschwingen in Haltephasen). */
-function pchip(xs: number[], ys: number[], x: number): number {
-  const n = xs.length; if (x <= xs[0]!) return ys[0]!; if (x >= xs[n - 1]!) return ys[n - 1]!; let i = 0; while (x > xs[i + 1]!) i++;
-  const h = xs[i + 1]! - xs[i]!, d = (ys[i + 1]! - ys[i]!) / h;
-  const tan = (j: number) => { if (j <= 0 || j >= n - 1) return 0; const a = (ys[j]! - ys[j - 1]!) / (xs[j]! - xs[j - 1]!), b = (ys[j + 1]! - ys[j]!) / (xs[j + 1]! - xs[j]!); if (a * b <= 0) return 0; const m = (a + b) / 2, l = 3 * Math.min(Math.abs(a), Math.abs(b)); return Math.sign(m) * Math.min(Math.abs(m), l); };
-  const m0 = tan(i), m1 = tan(i + 1), t = (x - xs[i]!) / h, t2 = t * t, t3 = t2 * t; void d;
-  return (2 * t3 - 3 * t2 + 1) * ys[i]! + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * ys[i + 1]! + (t3 - t2) * h * m1;
+/**
+ * Kurve durch Stützwerte mit stetiger Geschwindigkeit. Die Steigungen wiegen beide Nachbarabschnitte nach ihrer Dauer; an Umkehrpunkten sind sie null und nie steiler als
+ * das Dreifache des flacheren Nachbarn, darum schwingt in Haltephasen nichts über. `loop`: Anfang und Ende gehen ineinander über.
+ */
+class Curve {
+  private m: Float64Array; private i = 0;
+  constructor(private x: readonly number[], private y: readonly number[], loop = false) {
+    const n = x.length, m = (this.m = new Float64Array(n)), d = (i: number) => (y[i + 1]! - y[i]!) / Math.max(1e-6, x[i + 1]! - x[i]!);
+    const tan = (a: number, ha: number, b: number, hb: number) => (a * b <= 0 ? 0 : Math.sign(a) * Math.min(Math.abs((hb * a + ha * b) / (ha + hb)), 3 * Math.min(Math.abs(a), Math.abs(b))));
+    for (let i = 1; i < n - 1; i++) m[i] = tan(d(i - 1), x[i]! - x[i - 1]!, d(i), x[i + 1]! - x[i]!);
+    if (loop && n > 2) m[0] = m[n - 1] = tan(d(n - 2), x[n - 1]! - x[n - 2]!, d(0), x[1]! - x[0]!);
+  }
+  /** Wert an der Stelle x; gedacht für aufsteigende Abfragen */
+  at(x: number): number {
+    const { x: xs, y: ys, m } = this, n = xs.length; if (x <= xs[0]!) return ys[0]!; if (x >= xs[n - 1]!) return ys[n - 1]!;
+    let i = this.i; if (x < xs[i]!) i = 0; while (x > xs[i + 1]!) i++; this.i = i; const h = xs[i + 1]! - xs[i]!, t = (x - xs[i]!) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i]! + (t3 - 2 * t2 + t) * h * m[i]! + (3 * t2 - 2 * t3) * ys[i + 1]! + (t3 - t2) * h * m[i + 1]!;
+  }
 }
 
-export interface ClipOpt { phased?: boolean; dur?: number; loop?: boolean; hold?: boolean; fullBody?: boolean; run?: boolean; blend?: number; fix?: boolean; add?: Clip['add'] }
-/** Bäckt Schlüsselbilder in ein gleichmäßiges Raster. Fehlende Kanäle bleiben in der Grundhaltung. */
-export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}): Clip {
-  const phased = o.phased ?? true, end = phased ? 3 : 1, frames = phased ? 72 : 36, data = new Float32Array((frames + 1) * C.N), hold = o.hold ?? false;
+export interface ClipOpt {
+  phased?: boolean; dur?: number; loop?: boolean; hold?: boolean; fullBody?: boolean; run?: boolean; blend?: number; fix?: boolean; add?: Clip['add'];
+  /** Schlag mit eigener Zeitkarte, siehe `strikeU` in timing.ts */ strike?: boolean; /** Anteil, zu dem der Kopf gegen die Drehung des Rumpfs am Ziel bleibt */ gaze?: number; /** Wucht des Schlags 0..1: Ausschwingen des Körpers danach */ heft?: number;
+}
+/** Liegen zwei Waffenrichtungen einander fast gegenüber, führt der Weg oben und außen herum: Geradewegs dazwischen liegt null, dort schlüge die Waffe um. `t` = Lage im Abschnitt von a nach b */
+function arch(d: Float32Array, o: number, a: number[], b: number[], t: number, out: number) {
+  const la = Math.hypot(...a) || 1, lb = Math.hypot(...b) || 1, c = (a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!) / (la * lb), w = Math.min(1, Math.max(0, (-0.15 - c) / 0.45)) * 4 * t * (1 - t); if (w <= 0) return;
+  let ax = b[0]! / lb - a[0]! / la, ay = b[1]! / lb - a[1]! / la, az = b[2]! / lb - a[2]! / la; const l = Math.hypot(ax, ay, az) || 1; ax /= l; ay /= l; az /= l;
+  let x = 0.5 * out, y = 0.85 * Math.tanh(3 * (a[1]! / la + b[1]! / lb) + 0.9), z = 0.15; /* Schwünge von unten bleiben unten */ const k = x * ax + y * ay + z * az; x -= ax * k; y -= ay * k; z -= az * k; const n = Math.hypot(x, y, z) || 1; d[o]! += (x / n) * w; d[o + 1]! += (y / n) * w; d[o + 2]! += (z / n) * w;
+}
+/** Bäckt Schlüsselbilder in ein gleichmäßiges Raster. Fehlende Kanäle bleiben in der Grundhaltung. `paws`: Vierbeiner, dort sind dR und dL Hinterpfoten und keine Richtungen. */
+export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}, paws = false): Clip {
+  const phased = o.phased ?? true, end = phased ? 3 : 1, frames = phased ? 96 : 48, data = new Float32Array((frames + 1) * C.N), hold = o.hold ?? false, loop = o.loop ?? false;
   for (let f = 0; f <= frames; f++) data.set(stance, f * C.N);
   for (const [n, off, c] of CHANNELS) {
     const ks = keys.filter((k) => k[n] !== undefined); if (!ks.length) continue;
     const xs = ks.map((k) => k.u), val = (k: Key, i: number) => { const v = k[n]!; return typeof v === 'number' ? v : (v[i] ?? 0); };
-    const pre = xs[0]! > 0, post = !hold && !o.loop && xs[xs.length - 1]! < end, X = [...(pre ? [0] : []), ...xs, ...(post ? [end] : [])], cols: number[][] = [];
+    const pre = xs[0]! > 0, post = !hold && !loop && xs[xs.length - 1]! < end, X = [...(pre ? [0] : []), ...xs, ...(post ? [end] : [])], cols: number[][] = [];
     for (let i = 0; i < c; i++) cols.push([...(pre ? [stance[off + i]!] : []), ...ks.map((k) => val(k, i)), ...(post ? [stance[off + i]!] : [])]);
-    const isHand = n === 'R' || n === 'L', len = isHand ? X.map((_, j) => Math.hypot(cols[0]![j]!, cols[1]![j]!, cols[2]![j]!)) : null;
+    const curves = cols.map((y) => new Curve(X, y, loop)), reach = n === 'R' || n === 'L' ? new Curve(X, X.map((_, j) => Math.hypot(cols[0]![j]!, cols[1]![j]!, cols[2]![j]!)), loop) : null;
     for (let f = 0; f <= frames; f++) {
-      const u = (f / frames) * end, b = f * C.N + off; for (let i = 0; i < c; i++) data[b + i] = pchip(X, cols[i]!, u);
-      if (len) { const l = Math.hypot(data[b]!, data[b + 1]!, data[b + 2]!) || 1, k = pchip(X, len, u) / l; data[b]! *= k; data[b + 1]! *= k; data[b + 2]! *= k; } // Bogen statt Sehne
+      const u = (f / frames) * end, b = f * C.N + off; for (let i = 0; i < c; i++) data[b + i] = curves[i]!.at(u);
+      if (reach) { const l = Math.hypot(data[b]!, data[b + 1]!, data[b + 2]!) || 1, q = reach.at(u) / l - 1, k = 1 + 0.4 * Math.tanh(q / 0.4); data[b]! *= k; data[b + 1]! *= k; data[b + 2]! *= k; } else if (!paws && (n === 'dR' || n === 'dL')) { let i = 0; while (i < X.length - 2 && u > X[i + 1]!) i++; if (u > X[i]! && u < X[i + 1]!) arch(data, b, cols.map((y) => y[i]!), cols.map((y) => y[i + 1]!), (u - X[i]!) / (X[i + 1]! - X[i]!), n === 'dR' ? -1 : 1); } // Bogen statt Sehne, aber gedeckelt: Dicht an der Schulter vorbei schlüge die Hand sonst um
     }
   }
-  return { phased, data, frames, end, dur: o.dur ?? 0.6, loop: o.loop ?? false, hold, fullBody: o.fullBody ?? false, run: o.run ?? false, blend: o.blend ?? 0.1, fix: o.fix ?? false, ...(o.add ? { add: o.add } : {}) };
+  if (o.gaze) for (let f = 0, rest = stance[C.hipR + 1]! + stance[C.spine + 1]! + stance[C.chest + 1]!; f <= frames; f++) { const b = f * C.N; data[b + C.head + 1]! -= o.gaze * (data[b + C.hipR + 1]! + data[b + C.spine + 1]! + data[b + C.chest + 1]! - rest); }
+  const spin = o.strike ? data[Math.round((1.36 / 3) * frames) * C.N + C.chest + 1]! - data[Math.round((0.86 / 3) * frames) * C.N + C.chest + 1]! : 0;
+  return { phased, data, frames, end, dur: o.dur ?? 0.6, loop, hold, fullBody: o.fullBody ?? false, run: o.run ?? false, blend: o.blend ?? 0.1, fix: o.fix ?? false, strike: o.strike ?? false, heft: o.heft ?? 0, spin, ...(o.add ? { add: o.add } : {}) };
 }
+/** Pose zur Clipzeit u: kubisch zwischen den Rasterbildern, damit auch lange Ausholbewegungen bei 120 Bildern keine Knicke zeigen. */
 export function sampleClip(c: Clip, u: number, out: Pose) {
-  const f = Math.min(c.frames, Math.max(0, (u / c.end) * c.frames)), i = Math.min(c.frames - 1, Math.floor(f)), k = f - i, a = i * C.N, b = a + C.N, d = c.data;
-  for (let j = 0; j < C.N; j++) out[j] = d[a + j]! + (d[b + j]! - d[a + j]!) * k;
+  const n = c.frames, f = Math.min(n, Math.max(0, (u / c.end) * n)), i = Math.min(n - 1, Math.floor(f)), t = f - i, d = c.data, N = C.N, t2 = t * t, t3 = t2 * t;
+  const b = i * N, a = i > 0 ? b - N : c.loop ? (n - 1) * N : b, e = b + N, g = i < n - 1 ? e + N : c.loop ? N : e, wa = -0.5 * t3 + t2 - 0.5 * t, wb = 1.5 * t3 - 2.5 * t2 + 1, we = -1.5 * t3 + 2 * t2 + 0.5 * t, wg = 0.5 * t3 - 0.5 * t2;
+  for (let j = 0; j < N; j++) out[j] = d[a + j]! * wa + d[b + j]! * wb + d[e + j]! * we + d[g + j]! * wg;
 }
 export function mixPose(a: Pose, b: Pose, t: number, out: Pose, from = 0, to: number = C.N) { for (let i = from; i < to; i++) out[i] = a[i]! + (b[i]! - a[i]!) * t; }

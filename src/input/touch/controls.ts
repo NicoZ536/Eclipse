@@ -1,3 +1,4 @@
+import { viewH } from '../viewport';
 import type { GameSession } from '../../contracts/app';
 import type { AbilityDef } from '../../contracts/defs';
 import type { SettingsSave } from '../../contracts/meta';
@@ -32,13 +33,13 @@ export class TouchControls {
   private btns = Object.fromEntries(TOUCH_IDS.map((id) => [id, new TouchButton(id)])) as Record<TouchId, TouchButton>;
   private pill = new ActionPill(); private pillPointer = -1; private ring = new AimRing(); private presses = new Map<number, Press>();
   private cluster = h('div.t-cluster', TOUCH_IDS.map((id) => this.btns[id].el)); private layer = h('div.touch-layer', this.stick.el, this.cluster, this.ring.el, this.pill.el); private probe = h('div.touch-probe');
-  private settings: SettingsSave | null = null; private abilities: Partial<Record<Cast, AbilityDef>> = {}; private measured = ''; private wanted = ''; private w = innerWidth; private ht = innerHeight;
+  private settings: SettingsSave | null = null; private abilities: Partial<Record<Cast, AbilityDef>> = {}; private measured = ''; private wanted = ''; private w = innerWidth; private ht = viewH();
   /** Letzter Druck auf „schwer“ (0 = angenommen) und Frist, bis zu der er wiederholt wird */ private heavyAt = 0; private heavyEnd = 0; /** zuletzt gezeichnete Tasten: Zeit und Ausrüstung */ private drawn = 0; private kit: Kit | null = null;
   /** letzter Finger, der bei gesperrter Steuerung abhob */ private echo = { x: 0, y: 0, t: -1e9 }; private party: Member[] = []; private fallen = 0;
   /** losgelassener Zielwurf, vom Zielsystem abzuholen */ fired: TouchAim | null = null;
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement, private deck: Deck) {
-    ui.prepend(this.layer, this.probe); this.layout = touchLayout({ w: innerWidth, h: innerHeight, safe: { l: 0, r: 0, t: 0, b: 0 }, scale: 1, offsetX: 0, offsetY: 0, mirrored: false });
+    ui.prepend(this.layer, this.probe); this.layout = touchLayout({ w: innerWidth, h: viewH(), safe: { l: 0, r: 0, t: 0, b: 0 }, scale: 1, offsetX: 0, offsetY: 0, mirrored: false });
     this.surface = new Surface(canvas, deck, this.stick, () => this.layout); this.root = ui;
     for (const id of TOUCH_IDS) this.wire(this.btns[id]); this.wirePill();
     this.btns.dodge.glyph('dodge'); this.btns.dodge.label('Ausweichen'); this.btns.guard.glyph('fortify'); this.btns.guard.label('Blocken'); this.btns.potion.glyph('potion'); this.btns.potion.label('Heiltrank'); this.btns.attack.label('Angriff');
@@ -54,7 +55,7 @@ export class TouchControls {
   applySettings(s: SettingsSave) { const t = s.touch, key = [t.scale, t.offsetX, t.offsetY, t.mirrored, t.floatingStick, t.opacity].join(); this.settings = s; if (key === this.wanted) return; this.wanted = key; this.measured = ''; this.measure(); }
   /** Liest den sicheren Bereich einmal je Größenänderung und stellt alles neu auf. */
   private measure() {
-    const p = this.probe.getBoundingClientRect(), t = this.settings?.touch, w = innerWidth, ht = innerHeight; const key = [w, ht, p.left, p.top, p.right, p.bottom, t?.scale, t?.offsetX, t?.offsetY, t?.mirrored, t?.floatingStick, t?.opacity].join();
+    const p = this.probe.getBoundingClientRect(), t = this.settings?.touch, w = innerWidth, ht = viewH(); const key = [w, ht, p.left, p.top, p.right, p.bottom, t?.scale, t?.offsetX, t?.offsetY, t?.mirrored, t?.floatingStick, t?.opacity].join();
     if (key === this.measured) return; this.measured = key; this.reframed(w, ht); const near = (v: number) => Math.max(0, v * 0.8); // Rundungen am Rand dürfen etwas näher heran als Text
     this.layout = touchLayout({ w, h: ht, safe: { l: near(p.left), r: near(w - p.right), t: Math.max(0, p.top), b: near(ht - p.bottom) }, scale: t?.scale ?? 1, offsetX: t?.offsetX ?? 0, offsetY: t?.offsetY ?? 0, mirrored: !!t?.mirrored });
     for (const id of TOUCH_IDS) this.btns[id].place(this.layout.buttons[id]); this.stick.place(this.layout.stick, t?.floatingStick !== false);

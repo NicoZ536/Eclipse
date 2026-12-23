@@ -1,3 +1,4 @@
+import { LATEST_NOTE } from '../data/patchnotes';
 import type { CharacterSave, ProfileSave, SettingsSave } from '../contracts/meta';
 import { SAVE_VERSION } from '../contracts/meta';
 import type { ClassId } from '../contracts/ids';
@@ -15,7 +16,7 @@ export const newProfile = (): ProfileSave => ({
   version: SAVE_VERSION, createdAt: Date.now(), updatedAt: Date.now(), characters: [], activeCharacter: null,
   resources: { gold: 0, essence: 0, shards: 0, moonwood: 0, valtherite: 0, tidepearl: 0, emberglass: 0, voidcore: 0 },
   hub: { buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 }, sanctuary: {}, market: { seed: 1, items: [] } },
-  story: { flags: {}, lore: [], bosses: {}, unlockedRegions: ['woods'], unlockedDifficulties: ['wanderer'], goals: [] }, settings: defaultSettings(),
+  story: { flags: {}, lore: [], bosses: {}, unlockedRegions: ['woods'], unlockedDifficulties: ['wanderer'], goals: [] }, settings: { ...defaultSettings(), notesSeen: LATEST_NOTE /* wer neu beginnt, hat nichts verpasst */ },
 });
 /** Neuer Charakter mit gewöhnlicher, je Klasse fester Startwaffe; die vier Startfähigkeiten sind sofort nutzbar. */
 export function newCharacter(name: string, classId: ClassId): CharacterSave {

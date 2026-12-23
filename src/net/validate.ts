@@ -24,7 +24,7 @@ export function sanitizeSetup(raw: any): PlayerSetup {
   };
   const own = new Set([...cls.abilities.filter((a) => a.level <= level).map((a) => a.id), ...cls.startAbilities]), abilities = cls.startAbilities.map((d, i) => { const a = raw.abilities?.[i]; return typeof a === 'string' && own.has(a) ? a : d; }) as PlayerSetup['abilities'];
   const ultimate = cls.ultimates.some((u) => u.id === raw.ultimate && u.level <= level) ? raw.ultimate : cls.ultimate;
-  const effects = (Array.isArray(raw.effects) ? raw.effects : []).slice(0, 80).filter((e: any) => typeof e?.id === 'string' && Effects.find(e.id)).map((e: any) => ({ id: e.id as string, value: num(e.value, -1000, 1000, 0) }));
+  const effects = (Array.isArray(raw.effects) ? raw.effects : []).slice(0, 160).filter((e: any) => typeof e?.id === 'string' && Effects.find(e.id)).map((e: any) => ({ id: e.id as string, value: num(e.value, -1000, 1000, 0) }));
   const special = typeof raw.special === 'string' && Abilities.find(raw.special)?.slot === 'special' ? raw.special : null, l = raw.look ?? {};
   return { name: String(raw.name ?? 'Wanderer').replace(/[<>&"]/g, '').slice(0, 16) || 'Wanderer', classId: id, level, weapon, stats, abilities, ultimate, effects, potions: Math.round(num(raw.potions, 0, 8, 3)), special, luck: num(raw.luck, 0, 2, 0), goldFind: num(raw.goldFind, 0, 2, 0), pity: Math.round(num(raw.pity, 0, 1000, 0)),
     story: (Array.isArray(raw.story) ? raw.story : []).filter((f: unknown) => typeof f === 'string' && /^[\w-]{1,48}$/.test(f)).slice(0, 400),
