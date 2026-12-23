@@ -17,6 +17,6 @@ describe.each(['ashlands', 'citadel'] as const)('%s', (region) => {
     const goals: string[] = []; let r!: ReturnType<typeof playRun>;
     // Der Bot darf fallen, aber nicht jedes Mal: Es geht darum, dass der Auftrag aufgeht.
     for (const seed of [11, 12, 13]) { goals.length = 0; r = playRun({ region, seed, cls, level: level + 1, maxMin: 14, quest: { id: t.id, kind: t.kind, step: 'story', stage: 0, level, site: t.sites[seed % t.sites.length]!, ...(t.foe ? { foe: t.foe } : {}) }, watch: (w) => { const o = w.state.run.objective; if (goals.at(-1) !== o) goals.push(o); } }); expect(r.stuck, t.id).toBe(''); if (r.phase === 'victory') break; }
-    const q = r.w.state.run.quest!; expect(r.phase, JSON.stringify(goals)).toBe('victory'); expect(q.complete).toBe(true); expect(q.done).toBe(q.need); if (t.then) expect(goals).toContain(t.then); if (t.kind !== 'boss') expect(goals.at(-1)).toBe('Kehrt durch das Portal heim'); expect(!!r.w.state.run.bossDown).toBe(t.kind === 'boss');
+    const q = r.w.state.run.quest!; expect(r.phase, JSON.stringify(goals)).toBe('victory'); expect(q.complete).toBe(true); expect(q.done).toBe(q.need); if (t.then) expect(goals.some((g) => g.startsWith(t.then!)), t.then).toBe(true); if (t.kind !== 'boss') expect(goals.at(-1)).toBe('Kehrt durch das Portal heim'); expect(!!r.w.state.run.bossDown).toBe(t.kind === 'boss');
   });
 });

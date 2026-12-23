@@ -32,7 +32,7 @@ export const citadel: ChapterTalks = {
     talk('talk_ysolde_cit_diary', { needs: [done('gate')], until: [done('diary'), B.heart] }, {
       a: { tone: 'happy', text: 'Ihr habt das innere Tor geöffnet! Dahinter muss das Haus der Sonnenhüter stehen. Karhaz hat seine Festung einfach drumherum gebaut. Und die beiden haben ein Dienstbuch geführt!', options: [['Warum ist das Buch wichtig?', 'why']] },
       why: { tone: 'think', text: 'Brannoc weiß aus seinen Plänen, dass zwei Anker die Kette halten. Aber nicht, wo! Die Sonnenhüter haben jeden Morgen auf die Minute genau alles notiert. Also bestimmt auch das.', options: [['Wo sollen wir suchen?', 'where']] },
-      where: { tone: 'neutral', text: 'In den alten Bücherregalen. Mir fehlen noch drei Seiten, ihr erkennt sie an zwei verschiedenen Handschriften. Und bitte nicht knicken!', options: [['Wir passen auf.']] },
+      where: { tone: 'neutral', text: 'In den alten Bücherregalen. Und ich komme mit! Nur ich erkenne die Handschriften der beiden. Ihr passt auf mich auf, und ich passe auf die Seiten auf. Abgemacht?', options: [['Abgemacht. Bleib dicht bei uns!']] },
     }),
     talk('talk_ysolde_cit_pages', { needs: [done('diary')], until: B.heart }, {
       a: { tone: 'laugh', text: 'Die Schwester schreibt, dass ihr Bruder schnarcht! Gleich neben der Uhrzeit vom Sonnenaufgang! Das ist das beste Dienstbuch, das ich je gelesen habe.', options: [['Steht auch etwas Nützliches darin?', 'use']] },
@@ -93,7 +93,7 @@ export const citadel: ChapterTalks = {
 export const citadelIdle: Record<string, TalkLine[]> = {
   veyra: [
     { tone: 'neutral', text: 'Die äußeren Höfe sind ruhig genug. Setzt jetzt die drei Splitter in das innere Tor der Zitadelle ein.', needs: [due('gate')] },
-    { tone: 'neutral', text: 'Ysolde wartet auf die Seiten aus dem Dienstbuch. Ihr findet sie im Haus der Sonnenhüter, gleich hinter dem inneren Tor.', needs: [due('diary')] },
+    { tone: 'neutral', text: 'Ysolde hat ihre Tasche schon gepackt. Begleitet sie zum Haus der Sonnenhüter, gleich hinter dem inneren Tor, und passt gut auf sie auf.', needs: [due('diary')] },
     { tone: 'neutral', text: 'Der Weg zu den Kettenhallen ist frei. Dort ist der Kettenmeister, und er hat den Schlüssel zum Nordturm.', needs: [due('master')] },
     { tone: 'neutral', text: 'Ihr habt den Schlüssel zum Nordturm. Befreit dort die drei Gefangenen, dann stehen die Winden still.', needs: [due('tower')] },
     { tone: 'neutral', text: 'Die Kette hängt locker. Schlagt jetzt die drei Bolzen heraus, dann fallen die Anker.', needs: [due('anchors')] },
