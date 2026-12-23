@@ -58,6 +58,10 @@ describe('Erste Mission: niemand bleibt hängen', () => {
     for (const cls of ['shade', 'arcanist'] as const) for (const seed of [1, 7]) playProlog({ cls, seed, watch: (w, ev) => { const step = STEPS[flowOf(w).i]!.id; for (const e of ev) if (e.type === 'bark') for (const [id, at] of Object.entries(ADVICE)) if (texts[id as keyof typeof ADVICE].text === e.text && at !== step) late.push(`${id} in ${step}`); } });
     expect(late).toEqual([]);
   }, 60000);
+  it('das erste Wort des Gefährten wartet, bis der Name der Mission aus dem Bild ist', () => {
+    const at: [string, number][] = [], { w, p } = prologWorld({}); for (let i = 0; i < 60 * 12; i++) { input(w, p.id, i < 60 * 3 ? { mx: -0.7, mz: -0.7 } : {}); w.step(); for (const e of w.drain()) if (e.type === 'bark') at.push([e.text, w.state.time]); }
+    expect(at[0]![0]).toBe(prologLines('c_guardian').road.text); expect(at[0]![1]).toBeGreaterThan(4.6);
+  });
   it('der Gefährte rafft sich irgendwann selbst auf', () => {
     const r = playProlog({ cls: 'arcanist', seed: 2, also: (w, p) => { if (STEPS[flowOf(w).i]!.id !== 'ambush' || w.state.actors.some((a) => a.team === 'foes' && !a.dead) || !w.heroes.some((h) => h.downed)) return; input(w, p.id, {}); return true; } }); expect(r.phase).toBe('victory');
   }, 30000);
