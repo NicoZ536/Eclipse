@@ -18,12 +18,15 @@ import { finalize } from './gen/validate';
 import { withDoor } from './gen/annex';
 import { DOORS_READY } from '../../data/doors';
 
-export function generateLevel(spec: MapSpec): LevelMap {
+/** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
+export const generateLevel = (spec: MapSpec): LevelMap => { const map = bareLevel(spec); return DOORS_READY && !spec.scene && spec.regionId !== 'hub' ? withDoor(map) : map; };
+/** Dieselbe Karte ohne vereiste Tür */
+export function bareLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);
   if (spec.regionId === 'hub') return generateHub(spec);
   // Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen.
   let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite'))) break; }
-  return DOORS_READY ? withDoor(map) : map;
+  return map;
 }
 function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
   const g = REGION_GENS[region], rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));

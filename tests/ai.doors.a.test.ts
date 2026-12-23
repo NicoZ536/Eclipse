@@ -17,7 +17,7 @@ import { inLight, lamps, setLamp } from '../src/sim/world/doors/archive';
 import { MAT_R, mats, onMat, tollIn } from '../src/sim/world/doors/belfry';
 import { setTrap, traps } from '../src/sim/world/doors/lodge';
 import { braked, spinOf } from '../src/sim/world/doors/mill';
-import { generateLevel } from '../src/sim/world/generator';
+import { bareLevel } from '../src/sim/world/generator';
 import { annexOf, withDoor } from '../src/sim/world/gen/annex';
 import { use } from '../src/sim/world/interactables';
 import { drive } from './ai.bot';
@@ -26,7 +26,7 @@ import { input, run, spec } from './helpers';
 const ALL: ClassId[] = ['guardian', 'arcanist', 'shade', 'soulcaller'], SHIFT = 1000 * Number(process.env.SEED_SHIFT ?? 0);
 /** Gruppe vor der Tür, dann gemeinsam hinein; die übrige Karte schläft. */
 function enter(id: DoorId, n: number, seed = 1, o: { companion?: boolean; classes?: ClassId[] } = {}) {
-  let s = seed + SHIFT, map = withDoor(generateLevel(spec(DOORS[id].region, s)), id); while (!annexOf(map)) map = withDoor(generateLevel(spec(DOORS[id].region, (s += 100))), id);
+  let s = seed + SHIFT, map = withDoor(bareLevel(spec(DOORS[id].region, s)), id); while (!annexOf(map)) map = withDoor(bareLevel(spec(DOORS[id].region, (s += 100))), id);
   const w = new World(spec(DOORS[id].region, s), map), level = Regions.get(DOORS[id].region).level; w.mem.spawned = Object.fromEntries(map.rooms.map((r) => [r.id, true]));
   const team = (o.classes ?? ALL).slice(0, n).map((cls) => { const c = newCharacter('Bot', cls); c.level = level; const u = buildSetup(newProfile(), c), k = gearCurve(level); u.stats.power *= k; u.stats.maxHp *= k; u.story = ['boss_frost_nurse']; return w.addPlayer(u); }); if (n === 1 && o.companion !== false) w.addCompanion(team[0]!.id, 'c_healer', level);
   const door = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!, room = annexOf(map)!; for (const h of w.heroes) { h.x = h.px = door.x + Math.sin(door.rot) * 1.6; h.z = h.pz = door.z + Math.cos(door.rot) * 1.6; }

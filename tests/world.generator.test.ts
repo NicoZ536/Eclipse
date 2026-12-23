@@ -4,7 +4,7 @@ import { bestMs, budget, spec, world } from './helpers';
 import { navOf } from '../src/sim/ai/nav';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import type { LevelMap } from '../src/contracts/sim';
-import { generateLevel } from '../src/sim/world/generator';
+import { bareLevel } from '../src/sim/world/generator';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 
 /** 223: Gelände schnürte im Wald den Geheimgang ein */
@@ -13,8 +13,8 @@ const SEEDS = [...Array.from({ length: 24 }, (_, i) => i * 7919 + 3), 223];
 const reach = (m: LevelMap, closed: LevelMap['gates'] = [], r = 0.55, from: { x: number; z: number } = m.spawn) => flood(walkMask(m, r, closed), m.w, from.x, from.z);
 
 describe.each(EXPEDITION_REGIONS)('Karte %s', (region) => {
-  const maps = SEEDS.map((s) => generateLevel(spec(region, s)));
-  it('ist deterministisch', () => { const pack = (m: LevelMap) => JSON.stringify({ ...m, solid: [...m.solid].join(''), ground: [...m.ground].join(''), fill: [...m.fill].join('') }); expect(pack(generateLevel(spec(region, 77)))).toBe(pack(generateLevel(spec(region, 77)))); });
+  const maps = SEEDS.map((s) => bareLevel(spec(region, s)));
+  it('ist deterministisch', () => { const pack = (m: LevelMap) => JSON.stringify({ ...m, solid: [...m.solid].join(''), ground: [...m.ground].join(''), fill: [...m.fill].join('') }); expect(pack(bareLevel(spec(region, 77)))).toBe(pack(bareLevel(spec(region, 77)))); });
   it('hat 12 bis 18 Räume mit Start, zwei Siegeln, Rast und Boss', () => { for (const m of maps) { const n = (t: string) => m.rooms.filter((r) => r.type === t).length; expect(m.rooms.length).toBeGreaterThanOrEqual(12); expect(m.rooms.length).toBeLessThanOrEqual(18); expect([n('start'), n('elite'), n('boss'), n('camp')]).toEqual([1, 2, 1, 1]); expect(n('combat')).toBeGreaterThanOrEqual(4); expect(m.arena).not.toBeNull(); expect(Math.max(m.w, m.h)).toBeLessThanOrEqual(220); } });
   it('macht jeden Raum und jedes Objekt erreichbar', () => { for (const m of maps) { const seen = reach(m); for (const r of m.rooms) expect(reached(seen, m.w, r.x, r.z, 6), `${region} ${m.seed} Raum ${r.name}`).toBe(true); for (const i of m.interactables) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.3), `${region} ${m.seed} ${i.kind}`).toBe(true); } });
   it('stellt höchstens drei Riesengerippe je Raum', () => { for (const m of maps) for (const r of m.rooms) expect(m.props.filter((q) => q.kind === 'giant_ribs' && Math.hypot(q.x - r.x, q.z - r.z) < r.r + 6).length, `${region} ${m.seed} ${r.name}`).toBeLessThanOrEqual(3); });
@@ -24,7 +24,7 @@ describe.each(EXPEDITION_REGIONS)('Karte %s', (region) => {
     for (const r of m.rooms.filter((q) => q.tags.includes('key') || q.tags.includes('lock'))) { expect(r.tags).not.toContain('leaky'); const g = m.gates.filter((q) => q.roomId === r.id || (q.closed && q.look === 'hidden')); expect(g.length).toBeGreaterThan(0); const seen = reach(m, g, 0.3, r); for (const o of m.rooms) if (o.id !== r.id) expect(reached(seen, m.w, o.x, o.z, 1.5), `${region} ${m.seed} ${r.name} -> ${o.name}`).toBe(false); } } });
   it('belohnt jede Sackgasse', () => { for (const m of maps) for (const r of m.rooms) if (r.links.length === 1 && !['start', 'boss'].includes(r.type)) expect(m.interactables.some((i) => i.roomId === r.id && i.kind !== 'breakable'), `${region} ${m.seed} ${r.name}`).toBe(true); });
   it('hält den Startplatz frei und hat Namen, Licht und Inhalt', () => { for (const m of maps) { const seen = walkMask(m, 0.5); for (let a = 0; a < 6.28; a += 0.4) for (const d of [1.5, 3, 5]) expect(seen[Math.floor((m.spawn.z + Math.cos(a) * d) * 2) * m.w * 2 + Math.floor((m.spawn.x + Math.sin(a) * d) * 2)], `${region} ${m.seed}`).toBe(0); expect(m.rooms.every((r) => r.name.length > 3)).toBe(true); expect(m.lights.length).toBeGreaterThan(30); expect(m.props.length).toBeGreaterThan(250); expect(m.props.length).toBeLessThan(1800); expect(m.interactables.filter((i) => i.kind === 'lore').length).toBeGreaterThan(3); } });
-  it('entsteht in unter 150 ms', () => { expect(bestMs(6, (i) => generateLevel(spec(region, 900 + i)))).toBeLessThan(budget(150)); });
+  it('entsteht in unter 150 ms', () => { expect(bestMs(6, (i) => bareLevel(spec(region, 900 + i)))).toBeLessThan(budget(150)); });
 });
 
 describe('Karten und Wegfindung der KI', () => {

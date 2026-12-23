@@ -8,7 +8,7 @@ import { LocalSession } from '../../app/LocalSession';
 import { defaultSettings, newCharacter, newProfile } from '../../meta/profile';
 import { buildSetup } from '../../meta/setup';
 import { createRenderer } from '../Renderer';
-import { generateLevel } from '../../sim/world/generator';
+import { bareLevel } from '../../sim/world/generator';
 import { withDoor } from '../../sim/world/gen/annex';
 import { RULES } from '../../sim/world/doors/rules';
 import { testMap } from './testmap';
@@ -23,7 +23,7 @@ const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: '
 const s = new LocalSession(spec, buildSetup(newProfile(), newCharacter('Test', 'guardian')), null), st: WorldState = s.world.state;
 const test = testMap(region); if (!real) { Object.assign(s.world.map, test); st.interactables = []; st.gates = []; st.actors = st.actors.filter((a) => a.id === s.localId); }
 // Ort hinter einer vereisten Tür (Ansichten „annex“, „door“, „exit“), auch solange DOORS_READY aus ist
-const door = p.get('door') as DoorId | null; if (door && real) { const m = withDoor(generateLevel(spec), door), q = m.rooms.find((r) => r.tags.includes('annex')); Object.assign(s.world.map, m); st.interactables = m.interactables.map((i, n) => ({ ...i, id: n + 1, progress: 0 })); if (q) test.index.annex = { x: q.x, z: q.z }; for (const i of m.interactables) if (i.kind === 'ice_door') test.index[i.data.exit ? 'exit' : 'door'] = { x: i.x + Math.sin(i.rot) * 3, z: i.z + Math.cos(i.rot) * 3 };
+const door = p.get('door') as DoorId | null; if (door && real) { const m = withDoor(bareLevel(spec), door), q = m.rooms.find((r) => r.tags.includes('annex')); Object.assign(s.world.map, m); st.interactables = m.interactables.map((i, n) => ({ ...i, id: n + 1, progress: 0 })); if (q) test.index.annex = { x: q.x, z: q.z }; for (const i of m.interactables) if (i.kind === 'ice_door') test.index[i.data.exit ? 'exit' : 'door'] = { x: i.x + Math.sin(i.rot) * 3, z: i.z + Math.cos(i.rot) * 3 };
   if (q) RULES[door]?.enter?.({ w: s.world, room: q, dt: 0, t: 0, warden: null, m: {} }); /* Hebel, Lampen, Fallen stellt die Regel hin */ }
 if (p.has('party')) addParty(s);
 const map: LevelMap = s.world.map, r = createRenderer(document.getElementById('game') as HTMLCanvasElement), set = defaultSettings(); set.quality = (p.get('q') ?? 'high') as typeof set.quality; r.applySettings(set); (r as any).gov.frame = () => 'none'; const t0 = performance.now(); r.setLevel(map); const buildMs = performance.now() - t0;

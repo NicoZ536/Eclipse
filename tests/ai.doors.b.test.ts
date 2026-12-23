@@ -15,7 +15,7 @@ import { crack, holes } from '../src/sim/world/doors/boathouse';
 import { drop, fields } from '../src/sim/world/doors/chainforge';
 import { bellows, blow, inSmoke, SMOKE } from '../src/sim/world/doors/kiln';
 import { annexOf, withDoor } from '../src/sim/world/gen/annex';
-import { generateLevel } from '../src/sim/world/generator';
+import { bareLevel } from '../src/sim/world/generator';
 import { use } from '../src/sim/world/interactables';
 import { isInside } from '../src/sim/world/rescue';
 import { drive, hero } from './ai.bot';
@@ -24,7 +24,7 @@ import { input, run, spec } from './helpers';
 const ALL: ClassId[] = ['guardian', 'arcanist', 'shade', 'soulcaller'], HERE: DoorId[] = ['bath', 'boathouse', 'chainforge', 'kiln'];
 /** Betritt den Ort durch die Tür, wie im Spiel. */
 function inside(id: DoorId, n: number, seed = 3, tough = false) {
-  const region = DOORS[id].region, level = Regions.get(region).level, sp = spec(region, seed + 1000 * Number(process.env.SEED_SHIFT ?? 0)), map = withDoor(generateLevel(sp), id), room = annexOf(map)!, w = new World(sp, map); w.mem.spawned = Object.fromEntries(map.rooms.map((r) => [r.id, true]));
+  const region = DOORS[id].region, level = Regions.get(region).level, sp = spec(region, seed + 1000 * Number(process.env.SEED_SHIFT ?? 0)), map = withDoor(bareLevel(sp), id), room = annexOf(map)!, w = new World(sp, map); w.mem.spawned = Object.fromEntries(map.rooms.map((r) => [r.id, true]));
   const team = ALL.slice(0, n).map((c) => hero(w, c, level)); if (n === 1) w.addCompanion(team[0]!.id, 'c_healer', level); for (const p of team) { (p.setup as { story: string[] }).story = ['boss_frost_nurse']; if (tough) p.stats.maxHp = p.hp = 1e7; }
   const door = w.state.interactables.find((i) => i.kind === 'ice_door' && !i.data.exit)!; for (const h of w.heroes) { const q = w.freeSpot(door.x + Math.sin(door.rot) * 1.6, door.z + Math.cos(door.rot) * 1.6, h.radius); h.x = h.px = q.x; h.z = h.pz = q.z; }
   w.drain(); use(w, door, team[0]!); const d = w.drain().find((e) => e.type === 'dialog'); if (d?.type !== 'dialog') throw new Error('Kein Angebot an der Tür'); w.command(team[0]!.id, { cmd: 'dialog', dialogId: d.dialog.id, option: 'enter' });
