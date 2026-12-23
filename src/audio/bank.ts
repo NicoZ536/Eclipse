@@ -3,9 +3,9 @@ import { MANIFEST } from './manifest';
 import { infoOf } from './mix';
 import { Larder, SoundCache } from './sounds';
 
-/** Deckel für dekodierte Klänge je Posten in MiB (docs/SOUNDDESIGN.md, 9.1). Mit Hall 2,2, Stimme 3 und Musik 10 bleiben alle zusammen unter 60 MB; darüber beendet Safari den Tab. */
+/** Deckel für dekodierte Klänge je Posten in MiB (docs/SOUNDDESIGN.md, 9.1). Mit Hall 2,2, Stimme 3 und Musik 10 bleiben alle zusammen unter 56 MB; ab 60 beendet Safari den Tab. */
 export const CAPS = { core: 13.3, kit: 3.7, party: 3.1, foes: 5, boss: 4.4, world: 2.9, ui: 4.4, fight: 7, loops: 4.8, demand: 6.2, air: 1.6 } as const;
-/** Obergrenze für alle Posten und den Vorrat zusammen: 57,2 MiB ohne Hall, Stimme und Musik. Was die Lage verlangt, passt immer hinein (tests/audio.bank.test.ts); den Rest teilen sich Vorrat, Zufallsklänge und Orte. */ export const TOTAL = 42;
+/** Obergrenze für alle Posten und den Vorrat zusammen: 55,8 MB samt Hall, Stimme und Musik. Was die Lage verlangt, passt immer hinein (tests/audio.bank.test.ts); den Rest teilen sich Vorrat, Zufallsklänge und Orte. */ export const TOTAL = 38;
 export type Post = keyof typeof CAPS;
 export const MIB = 1024 * 1024;
 
@@ -22,7 +22,7 @@ export function postOf(name: string, own: ClassId | null): Post {
 
 /** Dekodierte Klänge, nach Posten getrennt: Ein voller Boss verdrängt nie die eigenen Treffer. */
 export class Bank {
-  /** eigene Klasse; fremde Klassen zählen zum Posten `party` */ own: ClassId | null = null; /** Kampf läuft: Geholtes bleibt undekodiert im Vorrat. */ held = false; readonly larder: Larder;
+  /** eigene Klasse; fremde Klassen zählen zum Posten `party` */ own: ClassId | null = null; /** Kampf läuft: Geholtes bleibt undekodiert im Vorrat, bis der Preloader es einzeln freigibt. */ held = false; readonly larder: Larder;
   private posts: Record<Post, SoundCache>; private recent = new Map<string, number[]>(); private wanted = new Set<string>(); private near = new Set<string>();
   constructor(base: string, ctx: BaseAudioContext) {
     this.larder = new Larder(base); this.posts = Object.fromEntries((Object.keys(CAPS) as Post[]).map((p) => [p, new SoundCache(base, ctx, Infinity, CAPS[p] * MIB, this.larder)])) as Record<Post, SoundCache>;
@@ -34,11 +34,16 @@ export class Bank {
   hasFile(name: string, file: string) { return this.cache(name).has(file); }
   /** Dauer der ersten Fassung in s, sobald sie dekodiert ist */
   duration(name: string): number | undefined { const f = MANIFEST.sfx[name]?.[0]; return f ? this.cache(name).get(f)?.duration : undefined; }
-  /** Holt eine Datei, ohne sie zu dekodieren */ stock(file: string) { return this.larder.stock(file); }
+  /** Holt eine Datei, ohne sie zu dekodieren */ async stock(file: string) { const ok = await this.larder.stock(file); this.trim(); return ok; }
+  /** Größe im Vorrat in Byte, 0 = liegt nicht dort */ weight(file: string) { return this.larder.size(file); }
+  /** Zurzeit nicht zu bekommen */ failed(file: string) { return this.larder.blocked(file); }
   /** Liegt im Vorrat oder ist nicht zu bekommen */ stocked(file: string) { return this.larder.has(file) || this.larder.blocked(file); }
-  /** Holt eine Fassung; ohne Angabe alle, von einer Schleife genau eine */
-  async load(name: string, file?: string): Promise<void> {
-    const c = this.cache(name), { rate } = infoOf(name), files = file ? [file] : this.takes(name); if (c === this.posts.loops && !this.fits(name)) return; await Promise.all(files.map((f) => c.load(f, rate)));
+  /** Holt eine Fassung; ohne Angabe alle, von einer Schleife genau eine. `now` dekodiert auch im Kampf; das bestimmt allein der Preloader. */
+  async load(name: string, file?: string, now = false): Promise<void> {
+    const c = this.cache(name), { rate } = infoOf(name), files = file ? [file] : this.takes(name); if (c === this.posts.loops && !this.fits(name)) return; await Promise.all(files.map((f) => c.load(f, rate, now))); this.trim();
+  }
+  /** Hält die Obergrenze ein. */
+  private trim() {
     let over = this.used() - TOTAL * MIB; for (const p of YIELDS) if (over > 0) over = this.posts[p].shrink(over); if (over > 0) this.posts.loops.shrink(over, true); // Orte weichen dem Kampf
   }
   /** Dateien, die ein Klang braucht: alle Fassungen; eine Schleife kommt mit einer aus. */

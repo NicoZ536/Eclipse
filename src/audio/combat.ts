@@ -36,7 +36,7 @@ export class Combat implements Part {
   }
   wants(s: Scene) {
     const { regionId } = s.g.state.spec, boss = bossAhead(s), hub = regionId === 'hub', mates = s.g.state.actors.filter((a) => a.team === 'heroes' && a.kind === 'player' && a.id !== s.me?.id);
-    // Schon in der Heimatbasis: Der erste Kampf beginnt oft Sekunden nach dem Betreten. Im Kampf wird nichts mehr dekodiert, darum liegen auch die Warnzeichen aller Gebiete bereit.
+    // Schon in der Heimatbasis: Der erste Kampf beginnt oft Sekunden nach dem Betreten. Darum liegen auch die Warnzeichen aller Gebiete bereit; der Rest kommt mit der Wahl des Ziels.
     return [...(s.me ? kitSounds(s.me) : []), ...CORE, ...(s.speaker ? [] : DEEP), ...CORE_LOOPS, ...(boss ? bossSounds(boss) : []), ...(hub ? warnings() : s.boss ? [] : boss ? fewSounds(regionId) : foeSounds(regionId)), ...(mates.length || s.g.state.actors.some((a) => a.kind === 'companion') ? ['sy_coop'] : []), ...mates.flatMap((a) => kitSounds(a, true)), ...[...this.seen].flatMap(signsOf), ...RARE];
   }
 }

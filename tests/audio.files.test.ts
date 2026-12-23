@@ -13,7 +13,7 @@ import type { RoomClass } from '../src/audio/rooms';
 import { CAPS, MIB, TOTAL, postOf, type Post } from '../src/audio/bank';
 import { MANIFEST, PIECES, SOUNDS } from '../src/audio/manifest';
 import { levelOf, limitsOf } from '../src/audio/mix';
-import { CORE, CORE_LOOPS, DEEP, RARE, START, bossSounds, foeSounds, kitSounds, fewSounds, placeSounds, regionSounds, scoreSounds } from '../src/audio/preload';
+import { CORE, CORE_LOOPS, DEEP, RARE, START, bossSounds, foeSounds, kitSounds, fewSounds, placeSounds, regionSounds, scoreSounds, share } from '../src/audio/preload';
 import { voiceKey } from '../src/audio/speech';
 import { STEP_SOUNDS } from '../src/audio/steps';
 import { RECIPES } from '../src/audio/synth';
@@ -86,10 +86,10 @@ describe('Klangnamen', () => {
   });
   it('alles Vorgeladene passt je Posten und zusammen in den Speicher, ganze Läufe samt Boss', () => {
     for (const [i, r] of EXPEDITION_REGIONS.entries()) for (const [c, weapons] of Object.entries(CLASS_WEAPONS)) for (const w of weapons) {
-      const names = new Set([...START, ...kitSounds({ defId: c, level: 60, setup: null, look: { weapon: w } } as any), ...CORE, ...DEEP, ...CORE_LOOPS, ...bossSounds(BOSS_IDS[i]!), ...fewSounds(r), ...placeSounds(r), ...RARE]), sum = {} as Record<Post, number>; for (const n of names) { const p = postOf(n, c as ClassId); sum[p] = (sum[p] ?? 0) + decoded(n) / MIB; }
+      const names = new Set(share([...START, ...kitSounds({ defId: c, level: 60, setup: null, look: { weapon: w } } as any), ...CORE, ...DEEP, ...CORE_LOOPS, ...bossSounds(BOSS_IDS[i]!), ...fewSounds(r), ...placeSounds(r), ...RARE], r, true).ready), sum = {} as Record<Post, number>; for (const n of names) { const p = postOf(n, c as ClassId); sum[p] = (sum[p] ?? 0) + decoded(n) / MIB; }
       for (const [p, n] of Object.entries(sum)) expect(n, `${r}/${c}/${w}: ${p}`).toBeLessThan(CAPS[p as Post]); expect(Object.values(sum).reduce((x, y) => x + y, 0)).toBeLessThan(TOTAL);
     }
-    const halls = Object.keys(ROOMS).map((r) => (lengthOf(r as RoomClass) * 48000 * 2 * 4) / MIB).sort((a, b) => b - a).slice(0, HALLS).reduce((a, b) => a + b, 0); expect((TOTAL + halls + 3 + 10) * MIB).toBeLessThan(60e6); // dazu die drei längsten Hallräume, Stimme und Musik
+    const halls = Object.keys(ROOMS).map((r) => (lengthOf(r as RoomClass) * 48000 * 2 * 4) / MIB).sort((a, b) => b - a).slice(0, HALLS).reduce((a, b) => a + b, 0); expect((TOTAL + halls + 3 + 10) * MIB).toBeLessThan(56e6); // dazu die drei längsten Hallräume, Stimme und Musik
   });
   it('das Titelbild lädt unter 0,1 MB, alles Vorgeladene eines Gebiets ist sofort oder auf Bedarf da', () => {
     expect(START.flatMap((n) => MANIFEST.sfx[n]!).reduce((s, f) => s + size(f), 0)).toBeLessThan(100_000); for (const r of EXPEDITION_REGIONS) for (const n of placeSounds(r)) expect(SOUNDS[n]?.load, n).not.toBe('stream');

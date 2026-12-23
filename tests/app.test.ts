@@ -57,6 +57,21 @@ describe('Laufabrechnung solo', () => {
   });
 });
 
+describe('Ankunft und Klänge des ersten Kampfs', () => {
+  const tune = (a: any, settling: () => boolean, aims: string[] = []) => { a.audio.settling = settling; a.audio.prepare = (r: string) => aims.push(r); return aims; };
+  it('allein hält die Welt still, bis der Kern da ist, und nie länger als 3 s; das Ziel wird sofort gemeldet', () => {
+    let now = 1000, open = true; const clock = vi.spyOn(performance, 'now').mockImplementation(() => now); try {
+      const a = make(), aims = tune(a, () => open), time = () => a.session.state.time; expect(a.startExpedition('woods', 'wanderer')).toEqual({ ok: true }); expect(a.screen).toBe('game'); expect(aims).toEqual(['woods']); const t = time(); a.frame(0.05); now += 1000; a.frame(0.05); expect(time()).toBe(t); open = false; a.frame(0.05); expect(time()).toBeGreaterThan(t); open = true; const u = time(); a.frame(0.05); expect(time()).toBeGreaterThan(u);
+      a.startExpedition('woods', 'wanderer'); a.frame(0.05); expect(time()).toBe(0); now += 3001; a.frame(0.05); expect(time()).toBeGreaterThan(0);
+      a.enterHub(); a.frame(0.05); expect(time()).toBeGreaterThan(0); a.enterHub(); const b = make(); b.startExpedition('woods', 'wanderer'); b.frame(0.05); expect(b.session.state.time).toBeGreaterThan(0); // ohne Ton, ohne Antwort: kein Warten
+    } finally { clock.mockRestore(); }
+  });
+  it('ein abgelehnter Aufbruch lädt nichts vor; im Raum wartet niemand', async () => {
+    const a = make(), aims = tune(a, () => true); expect(a.startExpedition('citadel', 'wanderer').ok).toBe(false); expect(aims).toEqual([]);
+    const g = await group('guardian', 'shade'); for (const x of g.l) tune(x, () => true); await depart(g); const t = g.l.map((x) => x.session.state.time); await g.sim(0.5); for (const [i, x] of g.l.entries()) expect(x.session.state.time).toBeGreaterThan(t[i]!);
+  });
+});
+
 describe('Charakterwechsel', () => {
   it('sperrt den Charakterwechsel im Lauf', () => { const a = make(), b = a.createCharacter('Zwei', 'shade'); a.startExpedition('woods', 'wanderer'); const other = a.profile.characters[0].id; a.selectCharacter(other); expect(a.character.id).toBe(b.id); a.deleteCharacter(b.id); expect(a.character.id).toBe(b.id); a.createCharacter('Drei', 'guardian'); expect(a.character.id).toBe(b.id); a.quitToTitle(); a.selectCharacter(other); expect(a.character.id).toBe(other); });
 });

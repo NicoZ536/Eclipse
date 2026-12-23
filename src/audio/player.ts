@@ -24,11 +24,14 @@ export interface Density { /** Anschläge je s */ events: number; /** Klänge je
 export const BUDGET: Record<'full' | 'calm', Density> = { full: { events: 17, sounds: 23 }, calm: { events: 8, sounds: 12 } };
 /** So viel früher schweigt Beiwerk */ const EARLIER = 3; /** Näher beieinander ist es dasselbe Ereignis, m */ const TOGETHER = 1.5;
 
+/** So lange wartet ein Auftrag auf seinen Klang, s: Eigenes und Gefahr müssen sitzen, ein Fund darf einen Wimpernschlag später klingen. */
+const WAIT: Record<Cue['bus'], number> = { own: 0.12, danger: 0.15, boss: 0.3, foe: 0.25, ally: 0.25, world: 0.5, air: 0, ui: 0.5, score: 0.5 }, WAITING = 12;
+interface Late { c: Cue; at: number }
 interface Voice extends Running { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; until: number; id?: string; /** noch zu spielende Länge der Datei ab `since`, für `retime` */ rest: number; since: number; rate: number }
 /** Spielt kurze Klänge: räumlich zum Helden, mit festen Plätzen je Gruppe und Bündelung. */
 export class Player {
   readonly ear: Point = { x: 0, z: 0 }; /** weniger Plätze auf dem Handy */ small = false; /** Tonart des laufenden Stücks */ key = 'd';
-  /** Holt einen Klang, der beim Erklingen fehlt. Audio.ts stellt ihn im Kampf hinten an, statt sofort zu dekodieren; Unwichtiges wartet das Ende des Kampfes ab. */ fetch = (name: string, _vital: boolean): void => { void this.bank.load(name); };
+  /** Holt einen Klang, der beim Erklingen fehlt. Im Kampf kommt er einzeln an die Reihe; Unwichtiges wartet dessen Ende ab. */ fetch = (name: string, _vital: boolean): void => { void this.bank.load(name); };
   /** Material in m zwischen Ohr und Quelle; Audio.ts verbindet es mit der Karte */ blocked: ((at: Point) => number) | null = null;
   private synth = new Map<string, AudioBuffer>(); private limits = new Limits(); private voices: Voice[] = []; private told = new Set<string>();
   /** Klänge der letzten Sekunde als Ring; `heads` gilt nur für den ersten jedes Ereignisses */ private starts = new Float64Array(64).fill(-9); private heads = new Float64Array(64).fill(-9); private places = new Float64Array(192); private turn = 0; budget = BUDGET.full;
@@ -41,6 +44,7 @@ export class Player {
     for (let i = 0; i < starts.length && !layer; i++) layer = now - starts[i]! < 1e-3 && places[i * 3] === bus && Math.abs(places[i * 3 + 1]! - x) + Math.abs(places[i * 3 + 2]! - z) < TOGETHER;
     starts[k] = now; heads[k] = layer ? -9 : now; places[k * 3] = bus; places[k * 3 + 1] = x; places[k * 3 + 2] = z; this.turn = (k + 1) % starts.length;
   }
+  private late: Late[] = []; private again = false; /** Aufträge; davon kurz verspätet, durch Ersatz vertreten und stumm, weil die Datei fehlte */ readonly tally = { asked: 0, late: 0, stand: 0, mute: 0 };
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, readonly bank: Bank, private yaw: () => number) {}
   /** laufende Stimmen */ get active(): readonly Running[] { return this.voices; }
 
@@ -58,7 +62,9 @@ export class Player {
     let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, c.far ? FAR_RANGE : RANGE); if (near < 0.01) return false; }
     if (c.prio < PRIO.own && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now, c.prio === PRIO.back)) return false;
     const limits = c.limits ?? limitsOf(c.name); if (!this.limits.free(limits, now)) return false;
-    const vital = c.prio >= PRIO.own && c.bus !== 'ally' && c.bus !== 'world', got = this.take(c.name, c.take, vital) ?? (c.fallback ? this.take(c.fallback, undefined, vital) : null); if (!got) return false; const { buffer } = got;
+    const vital = c.prio >= PRIO.own && c.bus !== 'ally' && c.bus !== 'world'; if (!this.again) this.tally.asked++;
+    if (!this.again && c.take === undefined && !this.bank.has(c.name) && this.close(c.name)) { this.fetch(c.name, vital); if (this.hold(c, now)) return false; }
+    const got = this.take(c.name, c.take, vital) ?? (c.fallback ? this.take(c.fallback, undefined, vital) : null); if (!got) { if (!this.again && MANIFEST.sfx[c.name]?.length && !this.hold(c, now)) this.tally.mute++; return false; } const { buffer } = got;
     const shade = this.blocked && c.at && !c.level && dist > 5 && shaded(c.bus) ? shadeOf(this.blocked(c.at)) : null, hz = Math.min(c.hz ?? 18000, c.level ? 18000 : airHz(dist), shade?.hz ?? 18000);
     const tonal = !!infoOf(got.name).tone || got.name in OLD, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, rate = tonal ? tuned(got.name, got.take, this.key, c.rate) : (c.rate ?? 1) * (1 + (Math.random() * 2 - 1) * RATE);
     // `end`: rückwärts gerechnet, damit der Klang genau dort aufhört; fehlt Zeit, beginnt er mittendrin
@@ -67,7 +73,7 @@ export class Player {
     this.sweep(now); const wish = { name: c.name, group: GROUP_OF[c.bus], prio: c.prio, vol, dist }, room = admit(this.voices, wish, this.small ? SLOTS_SMALL : SLOTS, now);
     if (room === false) return false; if (room !== true) this.cut(room, now);
 
-    this.limits.take(limits, now); this.count(c, now); // erst jetzt: Was nicht erklingt, sperrt auch nichts
+    if ((got.take < 0 || got.name !== c.name) && MANIFEST.sfx[c.name]?.length) this.tally.stand++; this.limits.take(limits, now); this.count(c, now); // erst jetzt: Was nicht erklingt, sperrt auch nichts
     const src = ctx.createBufferSource(), gain = ctx.createGain(), nodes: AudioNode[] = [gain], out = mixer.input(c.bus), mono = buffer.numberOfChannels < 2;
     src.buffer = c.reverse ? this.backwards(buffer) : buffer; src.playbackRate.value = rate; let tail: AudioNode = gain; src.connect(gain); gain.gain.value = vol; if (late > 0) { gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(vol, now + 0.008); }
     if (hz < 16000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; f.Q.value = 0; tail = tail.connect(f); nodes.push(f); }
@@ -79,6 +85,18 @@ export class Player {
     if (c.len !== undefined && c.len < (buffer.duration - offset) / rate) { const end = start + Math.max(c.len, 2 * FADE); gain.gain.setValueAtTime(vol, end - FADE); gain.gain.linearRampToValueAtTime(0, end); src.stop(end + 0.005); }
     return true;
   }
+  /** Liegt schon im Vorrat: Gleich ist er dekodiert, das ist besser als jeder Ersatz. */
+  private close(name: string) { return !!MANIFEST.sfx[name]?.some((f) => this.bank.weight(f) > 0); }
+  /** Die Datei fehlt noch: Der Auftrag wartet kurz auf sie. */
+  private hold(c: Cue, now: number): boolean { if (!WAIT[c.bus] || this.late.length >= WAITING || c.take !== undefined) return false; this.late.push({ c, at: now }); return true; }
+  /** Einmal je Bild: spielt, was inzwischen da ist, um die verstrichene Zeit gekürzt; sonst nach der Frist den Ersatz, falls es einen gibt. */
+  catchUp() {
+    if (!this.late.length) return; const now = this.ctx.currentTime;
+    for (let i = this.late.length - 1; i >= 0; i--) {
+      const { c, at } = this.late[i]!, d = now - at, here = this.bank.has(c.name); if (!here && d < WAIT[c.bus]) continue; this.late.splice(i, 1); const less = (x: number | undefined) => (x === undefined ? undefined : x - d), len = less(c.len), end = less(c.end);
+      if ((len !== undefined && len < 0.1) || (end !== undefined && end < 0.05)) { this.tally.mute++; continue; } this.again = true; const done = this.play({ ...c, when: c.when === undefined ? undefined : Math.max(0, c.when - d), len, end }); this.again = false; if (here) this.tally.late++; else if (!done) this.tally.mute++;
+    }
+  }
   private drop(v: Voice) { const i = this.voices.indexOf(v); if (i >= 0) this.voices.splice(i, 1); this.unhook(v); }
   /** Alles abhängen, auch die Quelle: Was am Bus hängen bleibt, rechnet der Tonfaden bis zur nächsten Speicherbereinigung weiter. */
   private unhook(v: Voice) { v.src.disconnect(); for (const n of v.nodes) n.disconnect(); }
@@ -88,6 +106,7 @@ export class Player {
   private cut(v: Voice, now: number, fade = FADE) { this.voices.splice(this.voices.indexOf(v), 1); const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + fade); v.src.stop(now + fade + 0.005); }
   /** Alles mit dieser Kennung endet in `fade` s; Geplantes erklingt gar nicht erst. */
   stop(id: string, fade = FADE) {
+    for (let i = this.late.length - 1; i >= 0; i--) if (this.late[i]!.c.id === id) this.late.splice(i, 1);
     const now = this.ctx.currentTime;
     for (let i = this.voices.length - 1; i >= 0; i--) { const v = this.voices[i]!; if (v.id !== id) continue; if (v.start <= now) this.cut(v, now, fade); else { v.src.onended = null; v.src.stop(); this.drop(v); } }
   }
@@ -104,5 +123,5 @@ export class Player {
     }
   }
   /** Alles Laufende verstummt in `s` Sekunden, etwa beim Tod des Bosses. Schon Geplantes bleibt. */
-  silence(s: number) { const now = this.ctx.currentTime; for (const v of this.voices) { if (v.start > now) continue; const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + s); v.src.stop(now + s + 0.005); } }
+  silence(s: number) { this.late.length = 0; const now = this.ctx.currentTime; for (const v of this.voices) { if (v.start > now) continue; const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + s); v.src.stop(now + s + 0.005); } }
 }

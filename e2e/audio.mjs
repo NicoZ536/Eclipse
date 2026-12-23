@@ -27,7 +27,7 @@ try {
   }
   if (on('musik')) for (const [name, { all, parts, want, off }] of Object.entries(await run('tracks'))) check(Math.abs(all - want) <= off, `Musik ${name}: ${all} LUFS über die ganze Schleife (Ziel ${want} ± ${off}), je 20 s ${parts[0]} bis ${parts[1]}`);
   if (on('töne')) { const rows = await run('tuning'), top = rows.reduce((x, y) => (y.cents > x.cents ? y : x)); check(top.cents <= 10, `${rows.length} eingestimmte Töne, höchstens ${top.cents} Cent daneben (${top.name} in ${top.key}), höchstens ${Math.max(...rows.map((r) => Math.abs(r.semis)))} Halbtöne verschoben`); }
-  if (on('speicher')) { const { worstLoad } = await server.ssrLoadModule('/tests/audio.memory.ts'), l = worstLoad(), mb = (l.all + 16) * 1.048576; check(mb <= 60, `Speicher im teuersten Fall ${l.all.toFixed(1)} MiB Klänge (${l.place}) + 16 MiB für Hall, Stimme, Musik = ${mb.toFixed(1)} MB: ${Object.entries(l.posts).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`); }
+  if (on('speicher')) { const { worstLoad } = await server.ssrLoadModule('/tests/audio.memory.ts'), l = worstLoad(), mb = (l.all + 16) * 1.048576; check(mb <= 56, `Speicher im teuersten Fall ${l.all.toFixed(1)} MiB Klänge (${l.place}) + 16 MiB für Hall, Stimme, Musik = ${mb.toFixed(1)} MB: ${Object.entries(l.posts).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`); }
   if (on('szenen') || what.some((w) => w.includes('_') || /\d/.test(w))) {
     const all = await p.evaluate(async () => Object.keys((await import('/tests/audio.scene.ts')).SCENES)), names = on('szenen') ? all : all.filter((n) => what.includes(n)), sum = {};
     for (const n of names) {

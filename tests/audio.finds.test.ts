@@ -11,7 +11,7 @@ import type { Cue, Desk, Scene } from '../src/audio/desk';
 import { MANIFEST, SOUNDS } from '../src/audio/manifest';
 import { Limits, limitsOf } from '../src/audio/mix';
 import { WorldMood } from '../src/audio/mood';
-import { START, scoreSounds } from '../src/audio/preload';
+import { planFor } from '../src/audio/preload';
 import { Footwork, GEAR, VOICES, stepSound } from '../src/audio/steps';
 import { RECIPES } from '../src/audio/synth';
 import { WorldPart } from '../src/audio/world';
@@ -101,12 +101,12 @@ describe('Speicher mit der ganzen Welt', () => {
   it('Kampf- und Weltwünsche zusammen bleiben je Gebiet und Klasse unter den Deckeln', () => {
     const rows: string[] = []; for (const [i, region] of EXPEDITION_REGIONS.entries()) for (const [c, weapons] of Object.entries(CLASS_WEAPONS)) for (const when of ['Weg', 'Tor', 'Boss'] as const) for (const mates of [0, 3]) {
       const late = when === 'Boss', others = Object.keys(CLASS_WEAPONS).filter((k) => k !== c).slice(0, mates).map((k, n) => actor(20 + n, { defId: k, level: 60, setup: null, look: { weapon: CLASS_WEAPONS[k as ClassId][0] } })), x = stage({ region, actors: others }), sum = {} as Record<Post, number>; Object.assign(x.me, { defId: c, level: 60, setup: null, look: { weapon: weapons[0], armorTier: 3 } }); if (late) x.s.boss = actor(5, { boss: { id: BOSS_IDS[i], phase: 1 } }); if (when !== 'Weg') { x.g.map.rooms = [{ id: 0, tags: ['key'], x: 0, z: 0, r: 3, type: 'fight', name: '' }]; x.g.state.run.cleared = [0]; }
-      for (const n of new Set([...START, ...new Combat().wants(x.s), ...new WorldPart().wants(x.s), ...scoreSounds(region, when === 'Weg' ? null : BOSS_IDS[i]!, late)])) { const p = postOf(n, c as ClassId); sum[p] = (sum[p] ?? 0) + (MANIFEST.sfx[n] ?? []).reduce((a, f) => a + measured[f]![0] * SOUNDS[n]!.rate * 4, 0) / MIB; }
+      for (const n of planFor(x.s, [new Combat().wants(x.s), new WorldPart().wants(x.s)], null, false).names) { const p = postOf(n, c as ClassId); sum[p] = (sum[p] ?? 0) + (MANIFEST.sfx[n] ?? []).reduce((a, f) => a + measured[f]![0] * SOUNDS[n]!.rate * 4, 0) / MIB; }
       for (const [p, n] of Object.entries(sum)) expect(n, `${region}/${c}: ${p}`).toBeLessThan(CAPS[p as Post]); const all = Object.values(sum).reduce((a, b) => a + b, 0); /* Zufallsklänge weichen, sobald es eng wird */ expect(all, `${region}/${c}/${when}/${mates}`).toBeLessThan(TOTAL); if (c === 'guardian') rows.push(`${region} ${when} ${mates + 1}: ${Object.entries(sum).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}; zusammen ${all.toFixed(1)} MiB`);
     } console.info(rows.join('\n'));
   });
   it('auch die Heimatbasis mit allen Klängen der Gebäude', () => {
-    for (const [c, weapons] of Object.entries(CLASS_WEAPONS)) { const x = stage({ region: 'hub' }), sum = {} as Record<Post, number>; Object.assign(x.me, { defId: c, level: 60, setup: null, look: { weapon: weapons[0], armorTier: 3 } }); for (const n of new Set([...START, ...new Combat().wants(x.s), ...new WorldPart().wants(x.s)])) { const p = postOf(n, c as ClassId); sum[p] = (sum[p] ?? 0) + (MANIFEST.sfx[n] ?? []).reduce((a, f) => a + measured[f]![0] * SOUNDS[n]!.rate * 4, 0) / MIB; }
+    for (const [c, weapons] of Object.entries(CLASS_WEAPONS)) { const x = stage({ region: 'hub' }), sum = {} as Record<Post, number>; Object.assign(x.me, { defId: c, level: 60, setup: null, look: { weapon: weapons[0], armorTier: 3 } }); for (const n of planFor(x.s, [new Combat().wants(x.s), new WorldPart().wants(x.s)], 'citadel', false).names) { const p = postOf(n, c as ClassId); sum[p] = (sum[p] ?? 0) + (MANIFEST.sfx[n] ?? []).reduce((a, f) => a + measured[f]![0] * SOUNDS[n]!.rate * 4, 0) / MIB; }
       for (const [p, n] of Object.entries(sum)) expect(n, `hub/${c}: ${p}`).toBeLessThan(CAPS[p as Post]); expect(Object.values(sum).reduce((a, b) => a + b, 0) + CAPS.air).toBeLessThan(TOTAL); if (c === 'guardian') console.info(`hub: ${Object.entries(sum).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`); }
   });
 });

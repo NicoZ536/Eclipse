@@ -117,10 +117,12 @@ describe('Klangdateien', () => {
   it('lädt Seltenes zuletzt vor', async () => {
     MANIFEST.sfx.legendary = ['legendary.mp3']; MANIFEST.sfx.bd_light = ['hit.mp3']; const a = createAudio(); await tap(a); fetches = []; await frames(a, session(), 'game', 5); expect(fetches.at(-1)).toBe('legendary.mp3');
   });
-  it('dekodiert im Kampf nichts Neues auf einen Schlag: Fehlendes kommt einzeln, bis dahin klingt der Ersatz', async () => {
-    const g = session(), fight = (on: boolean) => { (g.state as any).mood = { danger: on ? 0.8 : 0, eclipse: 0 }; }; for (let i = 0; i < 12; i++) MANIFEST.sfx[['bd_light', 'bd_crit', 'hurt_body', 'guard_hit', 'pr_hit', 'dg_red', 'bd_heavy', 'slam', 'heal', 'dodge', 'spawn', 'potion'][i]!] = [`f${i}.mp3`];
-    const a = createAudio(); await tap(a); fight(false); await frames(a, g, 'game', 1, 1 / 60); fight(true); await flush(); const before = fetches.length, decode = vi.spyOn(ctx, 'decodeAudioData'); for (let i = 0; i < 60; i++) { a.handle({ type: 'dodge', actorId: 1 } as SimEvent, g); a.handle({ type: 'heal', dstId: 1, srcId: 1, amount: 50 } as unknown as SimEvent, g); await frames(a, g, 'game', 1, 1 / 60); }
-    expect(fetches.length - before).toBeLessThanOrEqual(3); expect(started.some((s) => s.file === 'synth')).toBe(true); expect(decode).not.toHaveBeenCalled(); fight(false); for (let i = 0; i < 20; i++) await frames(a, g, 'game', 1); expect(new Set(fetches).size).toBe(12); expect(fetches).toHaveLength(12);
+  it('dekodiert im Kampf nie zwei zugleich und höchstens eine Datei je 50 ms: Gebrauchtes zuerst, bis dahin klingt der Ersatz', async () => {
+    const go: (() => void)[] = [], g = session(), fight = (on: boolean) => { (g.state as any).mood = { danger: on ? 0.8 : 0, eclipse: 0 }; }, names = ['bd_light', 'bd_crit', 'hurt_body', 'guard_hit', 'pr_hit', 'dg_red', 'bd_heavy', 'slam', 'heal', 'dodge', 'spawn', 'potion']; for (const [i, n] of names.entries()) { MANIFEST.sfx[n] = [`f${i}.mp3`]; net[`f${i}.mp3`] = new Promise((r) => (go[i] = r)); }
+    const a = createAudio(); await tap(a); fight(false); await frames(a, g, 'game', 1, 1 / 60); fight(true); const at: number[] = []; let open = 0, most = 0; const real = ctx.decodeAudioData.bind(ctx); vi.spyOn(ctx, 'decodeAudioData').mockImplementation((async (b: any) => { at.push(ctx.currentTime); most = Math.max(most, ++open); await Promise.resolve(); open--; return real(b); }) as any);
+    const step = async (n: number) => { for (let i = 0; i < n; i++) { a.handle({ type: 'heal', dstId: 1, srcId: 1, amount: 50 } as unknown as SimEvent, g); await frames(a, g, 'game', 1, 1 / 60); } };
+    await step(5); expect(started.some((s) => s.file === 'synth')).toBe(true); expect(at).toHaveLength(0); for (const f of go) f(); await step(65); expect(started.some((s) => s.file === 'f8.mp3')).toBe(true); await step(300);
+    expect(new Set(fetches).size).toBe(12); expect(fetches).toHaveLength(12); expect(at).toHaveLength(12); expect(most).toBe(1); for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThan(0.045);
   });
   it('wer mitten in einen Kampf gerät, lädt die ersten Sekunden weiter statt stumm zu bleiben', async () => {
     const g = session(), names = ['bd_light', 'bd_crit', 'hurt_body', 'guard_hit', 'pr_hit', 'dg_red', 'bd_heavy', 'slam', 'heal', 'dodge', 'spawn', 'potion']; (g.state as any).mood = { danger: 0.8, eclipse: 0 }; for (const n of names) MANIFEST.sfx[n] = [`${n}.mp3`];
@@ -228,7 +230,7 @@ describe('Höhepunkte', () => {
     await beat(a, null, 'result', 5); expect(playing()).toEqual(['victory.mp3']); const el = els.find((e) => e.src.endsWith('victory.mp3'))!; el.ended = true; el.pause(); await beat(a, null, 'result', 4); expect(playing()).toEqual(['hub.mp3']);
   });
   it('ein Aufstieg klingt einmal: im Lauf der Akzent, auf dem Ergebnisbild die Oberfläche', async () => {
-    Object.assign(MANIFEST.sfx, { ak_aufstieg_e: ['auf.mp3'], ak_aufstieg_d: ['auf_d.mp3'], ui_talent: ['talent.mp3'] }); const a = createAudio(), g = session(); await tap(a); await beat(a, g, 'game', 1); started = []; (g.state.actors[0] as any).level = 4; a.ui('levelup'); await beat(a, g, 'game', 1); a.ui('levelup'); await beat(a, g, 'game', 1); expect(files()).toEqual(['auf.mp3']);
-    started = []; await beat(a, null, 'result', 1); a.ui('levelup'); await beat(a, null, 'result', 1); const hub = session(hero({ level: 5 }), 'hub'); await beat(a, hub, 'game', 2); expect(files()).toEqual(['talent.mp3']); a.ui('levelup'); expect(files()).toEqual(['talent.mp3', 'talent.mp3']);
+    Object.assign(MANIFEST.sfx, { ak_aufstieg_e: ['auf.mp3'], ak_aufstieg_d: ['auf_d.mp3'], ui_talent: ['talent.mp3'] }); const a = createAudio(), g = session(); await tap(a); await beat(a, g, 'game', 1); started = []; (g.state.actors[0] as any).level = 4; a.ui('levelup'); /* liegt im Lauf nur im Vorrat: zwischen zwei Bildern dekodiert */ for (let i = 0; i < 10; i++) await frames(a, g, 'game', 1); a.ui('levelup'); await beat(a, g, 'game', 1); expect(files()).toEqual(['auf.mp3']);
+    started = []; await beat(a, null, 'result', 1); a.ui('levelup'); await flush(); await beat(a, null, 'result', 1); const hub = session(hero({ level: 5 }), 'hub'); await beat(a, hub, 'game', 2); expect(files()).toEqual(['talent.mp3']); a.ui('levelup'); expect(files()).toEqual(['talent.mp3', 'talent.mp3']);
   });
 });

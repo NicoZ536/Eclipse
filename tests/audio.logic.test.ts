@@ -26,7 +26,7 @@ describe('Nichts bleibt am Bus hängen', () => {
   it('nach dem Abspielen ist jeder Knoten des Klangs abgehängt, auch Quelle, Hallzubringer und Panorama', () => {
     const wired = new Set<object>(), srcs: any[] = [], param = () => ({ value: 1, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }), node = (o: object = {}) => { const n: any = { gain: param(), pan: param(), frequency: param(), Q: param(), connect: (to: any) => { wired.add(n); return to; }, disconnect: () => { wired.delete(n); }, ...o }; return n; };
     const ctx: any = { state: 'running', currentTime: 1, sampleRate: 8000, createGain: () => node(), createStereoPanner: () => node(), createBiquadFilter: () => node(), createBufferSource: () => { const s = node({ playbackRate: param(), start() {}, stop() {} }); srcs.push(s); return s; } }, data = new Float32Array(8000).fill(0.5);
-    const p = new Player(ctx, { input: () => node(), hall: node(), wet: () => 0.1 } as any, { pick: () => ({ take: 0, buffer: { duration: 1, length: 8000, sampleRate: 8000, numberOfChannels: 1, getChannelData: () => data } }) } as any, () => 0);
+    const p = new Player(ctx, { input: () => node(), hall: node(), wet: () => 0.1 } as any, { has: () => true, pick: () => ({ take: 0, buffer: { duration: 1, length: 8000, sampleRate: 8000, numberOfChannels: 1, getChannelData: () => data } }) } as any, () => 0);
     for (let i = 0; i < 20; i++) { ctx.currentTime += 1; expect(p.play({ name: 'slam', bus: 'foe', prio: PRIO.normal, at: { x: 5, z: -3 } })).toBe(true); expect(wired.size).toBeGreaterThan(3); srcs.at(-1).onended(); expect(wired.size).toBe(0); }
     expect(srcs).toHaveLength(20); expect(p.active).toHaveLength(0);
   });

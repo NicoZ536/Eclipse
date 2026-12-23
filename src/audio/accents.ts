@@ -25,6 +25,7 @@ export class Accents {
   }
   /** Ein Boss beginnt zu sprechen: Bis er verständlich ist, setzt kein Akzent ein. Verdrängende (Rang 5) gehen vor. */
   line(now: number) { this.quiet = now + LINE; }
+  /** Klänge, die gleich gebraucht werden */ get names(): string[] { return this.wishes.map((w) => w.name); }
   get waiting() { return this.wishes.length; }
   /** Nächster Einsatz innerhalb von `ahead` s, sonst null. In jedem Bild aufrufen. */
   take(now: number, ahead = 0, mark?: Mark): Accent | null {

@@ -6,7 +6,7 @@ import { Bank, MIB, TOTAL, postOf } from '../src/audio/bank';
 import { Combat } from '../src/audio/combat';
 import type { Scene } from '../src/audio/desk';
 import { MANIFEST, SOUNDS } from '../src/audio/manifest';
-import { Preloader, START, bossAhead, nextSounds, placeSounds, scoreSounds, urgent } from '../src/audio/preload';
+import { Preloader, placeSounds, planFor } from '../src/audio/preload';
 import { SHORES, bundle, shorePoint, shoresOf } from '../src/audio/sources';
 import { WorldPart } from '../src/audio/world';
 import { ARENA } from '../src/audio/worldCues';
@@ -21,12 +21,12 @@ const rates: Record<string, number> = {}; for (const [n, files] of Object.entrie
 const decode = async (raw: { file: string }) => { const rate = rates[raw.file]!; return { length: Math.round(length[raw.file]![0] * rate), numberOfChannels: 1, sampleRate: rate, duration: 99, getChannelData: () => new Float32Array(1) }; };
 const level = (regionId: RegionId, seed: number) => generateLevel({ regionId, seed, difficulty: 'wanderer', buildings: Object.fromEntries(BUILDING_IDS.map((b) => [b, 2])) } as never) as unknown as LevelMap;
 const hero = (id: number, d: ClassId) => ({ id, kind: 'player', team: 'heroes', defId: d, level: 60, setup: null, look: { weapon: CLASS_WEAPONS[d][0], armorTier: 3 }, x: 0, z: 0 });
-/** Lage auf Stufe 0 (unterwegs), 1 (Siegel gebrochen) oder 2 (Boss) */
+/** Lage auf Stufe 0 (unterwegs), 1 (Siegel gebrochen) 2 (Boss) oder 3 (Boss gefallen) */
 function lot(regionId: RegionId, c: ClassId, stage: number, four: boolean, speaker: boolean) {
   const i = EXPEDITION_REGIONS.indexOf(regionId as never), boss = stage === 2 ? { id: 9, boss: { id: BOSS_IDS[i], phase: 1 } } : null, me = hero(1, c), rooms = stage ? [{ id: 0, tags: ['key'], x: 0, z: 0, r: 3, type: 'fight' }] : [];
-  const g = { localId: 1, map: { w: 0, ground: [], rooms, props: [], interactables: [] }, state: { spec: { regionId }, actors: [me, ...(four ? CLASSES.filter((x) => x !== c).map((d, k) => hero(k + 2, d)) : [])], pickups: [], interactables: [], gates: [], run: { cleared: stage ? [0] : [], phase: 'active' } } };
+  const g = { localId: 1, map: { w: 0, ground: [], rooms, props: [], interactables: [] }, state: { spec: { regionId }, actors: [me, ...(four ? CLASSES.filter((x) => x !== c).map((d, k) => hero(k + 2, d)) : [])], pickups: [], interactables: [], gates: [], run: { cleared: stage ? [0] : [], phase: 'active', bossDown: stage === 3 } } };
   const s = { g, screen: 'game', me, boss, danger: 0, now: 0, phone: speaker, speaker, mood: {} } as unknown as Scene;
-  return { s, names: urgent([...START, ...new Combat().wants(s), ...new WorldPart().wants(s), ...scoreSounds(regionId, bossAhead(s), !!boss)]) };
+  return { s, ...planFor(s, [new Combat().wants(s), new WorldPart().wants(s)], null, speaker) };
 }
 /** Schleifen in Hörweite eines Raums, wie sources.ts und scatter.ts sie wünschen; der Boss bringt seinen Klangteppich mit. */
 function placesAt(m: LevelMap, r: { x: number; z: number; type: string }, region: RegionId): Set<string> {
@@ -41,11 +41,11 @@ describe('Durchläufe', () => {
   it.each([[false, false], [false, true], [true, false], [true, true]])('Lautsprecher %s, zu viert %s: vor jedem Raum liegt alles bereit, nichts lädt im Kreis', { timeout: 120_000 }, async (speaker, four) => {
     for (const c of CLASSES) {
       const bank = new Bank('', { sampleRate: 48000, decodeAudioData: decode } as never), pre = new Preloader(bank, 4), silent: Record<string, number> = {}; bank.own = c; let k = 0, rooms = 0, top = 0;
-      const enter = async (region: RegionId, stage: number) => { const { names } = lot(region, c, stage, four, speaker), next = nextSounds(region); bank.want(names, next); pre.want(`${k++}`, () => names, () => next); await settle(pre); top = Math.max(top, Object.values(bank.bytes()).reduce((a, b) => a + b, 0) / MIB); return names; };
+      const enter = async (region: RegionId, stage: number) => { const { names, later, first } = lot(region, c, stage, four, speaker); bank.want(names, later); pre.want(`${k++}`, () => names, () => later, () => first); await settle(pre); top = Math.max(top, Object.values(bank.bytes()).reduce((a, b) => a + b, 0) / MIB); return names; };
       for (const [n, region] of (['hub', 'woods', 'hub', 'valtheris', 'hub', 'sanctum', 'hub', 'ashlands', 'hub', 'citadel'] as RegionId[]).entries()) {
         asked = []; if (region === 'hub') { await enter(region, 0); continue; } const m = level(region, 11 + n);
         for (const [i, r] of m.rooms.entries()) {
-          const stage = r.type === 'boss' ? 2 : m.rooms.every((x, j) => !x.tags.includes('key') || j < i) ? 1 : 0, names = await enter(region, stage), near = placesAt(m, r, region);
+          const stage = r.type === 'boss' ? 2 : m.rooms.slice(0, i).some((x) => x.type === 'boss') ? 3 : m.rooms.every((x, j) => !x.tags.includes('key') || j < i) ? 1 : 0, names = await enter(region, stage), near = placesAt(m, r, region);
           if (stage === 2) near.add(ARENA[BOSS_IDS[EXPEDITION_REGIONS.indexOf(region as never)]!]); bank.hold(near); for (const x of near) await bank.load(x); rooms++;
           expect(names.filter((x) => MANIFEST.sfx[x]?.length && !bank.complete(x)), `${region}, ${c}, Raum ${i}`).toEqual([]); for (const x of near) if (!bank.has(x)) silent[x] = (silent[x] ?? 0) + 1;
           expect(Object.values(bank.bytes()).reduce((a, b) => a + b, 0) / MIB, region).toBeLessThanOrEqual(TOTAL + 0.01);

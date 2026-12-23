@@ -16,13 +16,13 @@ interface Loop { id: string; cue: LoopCue; wanted: number; loud: number; /** Mat
 interface Live { src: AudioBufferSourceNode; gain: GainNode; air: BiquadFilterNode; pan: StereoPannerNode | null; wet: GainNode; base: number }
 /** Dauerquellen mit begrenzter Zahl: Die lautesten klingen, der Rest wartet stumm. */
 export class Loops {
-  private all = new Map<string, Loop>(); private frame = 0; private next = 0; private quick = false; /** Namen der ausgewählten Schleifen */ private near = new Set<string>(); small = false; /** Material in m zwischen Ohr und Quelle */ blocked: ((at: Point) => number) | null = null;
+  private all = new Map<string, Loop>(); private frame = 0; private next = 0; private quick = false; /** Namen der ausgewählten Schleifen */ private near = new Set<string>(); small = false; /** Holt eine fehlende Schleife des Kampfes auch dann, wenn sonst nichts lädt */ fetch: (name: string) => void = (n) => { void this.bank.load(n); }; /** Material in m zwischen Ohr und Quelle */ blocked: ((at: Point) => number) | null = null;
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, private bank: Bank, private ear: Point, private yaw: () => number) {}
   /** klingende Schleifen */ get active() { let n = 0; for (const l of this.all.values()) if (l.live) n++; return n; }
   /** Ein Tor hat sich bewegt: Verdeckung im selben Bild neu bestimmen und rasch angleichen. */ refresh() { this.next = 0; this.quick = true; }
   /** In jedem Bild wünschen; `id` hält die Quelle zusammen. */
   want(id: string, cue: LoopCue) { const l = this.all.get(id); if (l && l.cue.name === cue.name) { l.cue = cue; l.wanted = this.frame; return; } if (l?.live) this.stop(l); this.all.set(id, { id, cue, wanted: this.frame, loud: 0, wall: 0, on: false, live: null }); if (!worldly(cue)) this.next = 0; /* Kampf wartet nicht auf die nächste Auswahl */ }
-  /** Nach allen Wünschen eines Bildes. `hold`: im Kampf wird nichts dekodiert. */
+  /** Nach allen Wünschen eines Bildes. `hold`: Im Kampf lädt nichts für die Welt nach. */
   update(fight: boolean, hold: boolean) {
     const now = this.ctx.currentTime, frame = this.frame++;
     for (const l of this.all.values()) if (l.wanted !== frame) { if (l.live) this.stop(l); this.all.delete(l.id); }
@@ -39,7 +39,7 @@ export class Loops {
   private dist(c: LoopCue) { return c.at ? Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z) : 0; }
   private nearness(c: LoopCue) { return distanceGain(this.dist(c), c.range); }
   private start(l: Loop, hold: boolean) {
-    const { ctx, mixer } = this, { cue } = l, got = this.bank.pick(cue.name); if (!got) { if (!hold && MANIFEST.sfx[cue.name]) void this.bank.load(cue.name); return; }
+    const { ctx, mixer } = this, { cue } = l, got = this.bank.pick(cue.name); if (!got) { if (MANIFEST.sfx[cue.name]) { if (!hold) void this.bank.load(cue.name); else if (!worldly(cue)) this.fetch(cue.name); } return; }
     const [from, to] = infoOf(cue.name).loop?.[got.take] ?? [0, got.buffer.duration], src = ctx.createBufferSource(), gain = ctx.createGain(), air = ctx.createBiquadFilter(), wet = ctx.createGain(); air.type = 'lowpass'; air.Q.value = 0; gain.gain.value = 0;
     src.buffer = got.buffer; src.loop = true; src.loopStart = from; src.loopEnd = to; src.playbackRate.value = cue.rate ?? 1; src.connect(gain).connect(air); air.connect(wet).connect(mixer.hall);
     let pan: StereoPannerNode | null = null; if (cue.at && got.buffer.numberOfChannels < 2) { pan = ctx.createStereoPanner(); air.connect(pan).connect(mixer.input(cue.bus)); } else air.connect(mixer.input(cue.bus));

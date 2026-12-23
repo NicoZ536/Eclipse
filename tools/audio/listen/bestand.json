@@ -1,6 +1,6 @@
 {
  "ab_absolute_zero": {"paket": "klasse:arcanist", "ladeart": "sofort", "rate": 32000, "rel_db": 6, "dateien": ["sfx/ab_absolute_zero_1.mp3"]},
- "ab_army_of_lost": {"paket": "klasse:soulcaller", "ladeart": "sofort", "rate": 32000, "rel_db": 6, "dateien": ["sfx/ab_army_of_lost_1.mp3"]},
+ "ab_army_of_lost": {"paket": "klasse:soulcaller", "ladeart": "sofort", "rate": 24000, "rel_db": 6, "dateien": ["sfx/ab_army_of_lost_1.mp3"]},
  "ab_blade_storm": {"paket": "klasse:shade", "ladeart": "sofort", "rate": 32000, "rel_db": 0, "dateien": ["sfx/ab_blade_storm_1.mp3", "sfx/ab_blade_storm_2.mp3"]},
  "ab_bulwark": {"paket": "klasse:guardian", "ladeart": "sofort", "rate": 24000, "rel_db": 6, "dateien": ["sfx/ab_bulwark_1.mp3"]},
  "ab_chain_lightning": {"paket": "klasse:arcanist", "ladeart": "sofort", "rate": 32000, "rel_db": 0, "dateien": ["sfx/ab_chain_lightning_1.mp3", "sfx/ab_chain_lightning_2.mp3"]},

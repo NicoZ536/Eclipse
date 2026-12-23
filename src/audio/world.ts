@@ -9,7 +9,7 @@ import { HubLife, hubSources } from './hub';
 import { bossAhead, packSounds, placeSounds } from './preload';
 import { Scatter } from './scatter';
 import { Sources } from './sources';
-import { Footwork, GEAR, LAND, WET, foeStep } from './steps';
+import { Footwork, GEAR, LAND, WET, treadsOf } from './steps';
 import { ARENA, worldCues } from './worldCues';
 
 /** Fallen mehrere Tore zugleich, klingen nur die beiden nächsten, leicht versetzt. */ const GATES = 2, STAGGER = [0.04, 0.09] as const;
@@ -36,7 +36,7 @@ export class WorldPart implements Part {
   }
   wants(s: Scene) {
     const { regionId } = s.g.state.spec, gear = GEAR[s.me?.defId as ClassId], base = [...placeSounds(regionId), ...(gear ? [gear] : []), LAND, WET]; if (regionId === 'hub') return [...base, ...RUN_SOUNDS, ...packSounds('basis', true)];
-    const region = Regions.find(regionId), late = !!s.boss || s.g.state.run.cleared?.length > 0, feet = [...(region?.enemies ?? []).map((e) => e.id), ...(late && region?.boss ? [region.boss] : [])].flatMap((id) => foeStep(id)?.[0] ?? []);
+    const region = Regions.find(regionId), late = !!s.boss || s.g.state.run.cleared?.length > 0, feet = [...(region?.enemies ?? []).map((e) => e.id), ...(late && region?.boss ? [region.boss] : [])].flatMap((id) => treadsOf(id));
     return [...base, ...feet, ...RUN_SOUNDS, ...DUSK_SOUNDS, ...(bossAhead(s) ? ['chest_t4'] : [])]; // die Truhe des Bosses öffnet sich gleich nach dem Kampf
   }
   private coin() { const c = this.coins; c.n = this.now - c.at < RUN ? Math.min(STEPS, c.n + 1) : 0; c.at = this.now; return 2 ** (c.n / 12); }

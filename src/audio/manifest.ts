@@ -23,7 +23,7 @@ const words = (s: string) => s.trim().split(/\s+/).filter(Boolean), list = <T>(s
 /** Name Paket Ladeart kHz Zielpegel Lautheit,… Hauptton,… Schleife,… Eins */
 const TABLE = `
 ab_absolute_zero klasse:arcanist now 32 6 -14.4 _ _ _
-ab_army_of_lost klasse:soulcaller now 32 6 -12.3 _ _ _
+ab_army_of_lost klasse:soulcaller now 24 6 -12.3 _ _ _
 ab_blade_storm klasse:shade now 32 0 -15.3,-14.9 _ _ _
 ab_bulwark klasse:guardian now 24 6 -11.7 _ _ _
 ab_chain_lightning klasse:arcanist now 32 0 -15.1,-15.1 _ _ _

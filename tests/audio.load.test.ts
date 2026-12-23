@@ -20,7 +20,7 @@ interface Shot { cue: Cue; t: number; ok: boolean; start: number; cut: number }
 /** Spielt eine Aufnahme durch den echten Player; Klänge haben ihre wirkliche Länge. */
 function replay(rec: Recording, small = false, budget = BUDGET.full) {
   let made: any = null; const ctx: any = { ...factories(), state: 'running', currentTime: 0, sampleRate: 48000 }; ctx.createBufferSource = () => (made = { disconnect() {}, playbackRate: { value: 1 }, connect: (n: any) => n, start(at: number) { this.at = at || ctx.currentTime; }, /** Ein geplantes Ende zählt nicht als Verdrängung */ stop(at = 0) { if (at - ctx.currentTime < 0.06) this.cut = ctx.currentTime; } });
-  const bank: any = { pick: (n: string) => { const f = MANIFEST.sfx[n]; return f?.length ? { take: 0, buffer: { duration: measured[f[0]!]![0], numberOfChannels: 1 } } : null; }, load: async () => null }, mixer: any = { input: () => ({}), hall: {}, wet: () => 0.1 };
+  const bank: any = { has: (n: string) => !!MANIFEST.sfx[n]?.length, weight: () => 0, pick: (n: string) => { const f = MANIFEST.sfx[n]; return f?.length ? { take: 0, buffer: { duration: measured[f[0]!]![0], numberOfChannels: 1 } } : null; }, load: async () => null }, mixer: any = { input: () => ({}), hall: {}, wet: () => 0.1 };
   const p = new Player(ctx, mixer, bank, () => 0), shots: (Shot & { src: any })[] = []; p.small = small; p.budget = budget; let peak = 0; const groups: Record<string, number> = {};
   for (const w of rec.wishes) {
     ctx.currentTime = w.t; Object.assign(p.ear, w.ear); if (!('cue' in w)) continue; made = null; const ok = p.play(w.cue); shots.push({ cue: w.cue, t: w.t, ok, src: made, start: made?.at ?? 0, cut: Infinity });

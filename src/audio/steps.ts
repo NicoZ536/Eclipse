@@ -44,6 +44,7 @@ const FOES: Partial<Record<EnemyId, [name: string | null, db: number, stride: nu
   /** sucht den ungeschützten Rücken: fast lautlos */ shadow_hunter: [null, -14, 1.5], mist_witch: [null, -6, 1.2], tide_priest: [null, -4, 1.2], ember_fiend: [null, -4, 1.3], ash_shaman: [null, -4, 1.2],
 };
 /** Schattlinge, Akolythen, Seelenfresser, Orakel und Herz schweben oder huschen: keine Schritte. */ export const foeStep = (id: string) => FOES[id as EnemyId] ?? null;
+/** Klänge seiner Schritte samt zweiter Schicht */ export const treadsOf = (id: string): string[] => { const f = foeStep(id); return [f?.[0], f?.[4]?.name].filter((n): n is string => !!n); };
 /** Schritte je Gebiet, die aus Gegnerpaketen stammen und vorab liegen sollen */ export const WET = 'wet_step', LAND = 'cloak_land';
 
 /** höchstens so viele Schrittklänge zugleich, fremde zusammen halb so viele */ export const VOICES = 6; const OTHERS = 3; /** Länge eines Schrittklangs in s, aufgerundet */ const LENGTH = 0.35;
