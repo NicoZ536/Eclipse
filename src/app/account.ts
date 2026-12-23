@@ -235,7 +235,12 @@ export class Account implements AccountApi, RoomSave {
   }
   async check(): Promise<'ok' | 'unauthorized' | 'offline'> { try { const a = await this.whoami(); return !this.owner || a.id === this.owner ? 'ok' : 'unauthorized'; } catch (e) { return e instanceof ApiFault && e.code === 'unauthorized' ? 'unauthorized' : 'offline'; } }
   async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }
-  async seenRuns(runIds: string[]): Promise<void> { try { if (runIds.length) await this.mine(() => this.d.api.call('POST runs/seen', { runIds })); } catch { /* kommt beim nächsten Start noch einmal */ } }
+  /** Quittieren. Kommt es nicht an (der Server startet gerade neu), folgen noch ein paar Versuche: sonst erschiene dasselbe Ergebnis beim nächsten Start wieder. */
+  async seenRuns(runIds: string[], tries = 4): Promise<void> {
+    if (!runIds.length) return;
+    try { await this.mine(() => this.d.api.call('POST runs/seen', { runIds })); }
+    catch (e) { if (tries > 0 && (!(e instanceof ApiFault) || !['unauthorized', 'bad_request'].includes(e.code))) setTimeout(() => void this.seenRuns(runIds, tries - 1), Math.min(3000, this.d.retry ?? 3000)); }
+  }
 
   // ---------------------------------------------------------------- Anmelden
   private async sign<T extends { account: AccountInfo }>(ask: () => Promise<T>): Promise<AccountResult<Omit<T, 'account'>>> {

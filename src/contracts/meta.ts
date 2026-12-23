@@ -22,6 +22,7 @@ export interface ItemInstance {
   /** Schmiedestufe 0..10 */ upgrade: number;
   locked: boolean; isNew: boolean;
   /** Zugehörigkeit zu einem Set aus data/legendaries */ setId?: string;
+  /** Prägungen (data/traits): besondere Eigenschaften nach Seltenheit; fehlt bei Gewöhnlichem und bei Stücken, die seit ihrer Einführung nicht geladen wurden */ traits?: EffectRef[];
   /** Anzahl neu gewürfelter Affixe (verteuert weitere) */ rerolls?: number;
 }
 

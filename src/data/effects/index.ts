@@ -6,3 +6,4 @@ import './arcanist';
 import './soulcaller';
 import './boons';
 import './legendaries';
+import './traits';
