@@ -1,6 +1,7 @@
 /**
  * Spielt „Die alte Straße“ hochkant mit dem Daumen durch: vom neuen Wanderer bis zu Veyras erstem Gespräch.
- * node e2e/prolog.mjs [bildordner] [--cls shade] [--land] [--novice] [--quality low]
+ * node e2e/prolog.mjs [bildordner] [--cls shade] [--land] [--ratlos] [--quality low]
+ * --ratlos: Der Spieler steht an jeder Stelle erst da, bis ein Hinweis kommt. Der muss erscheinen.
  * Bewegt wird mit dem Joystick, gekämpft über die Eingabe der App; sonst wird nur gelesen. Bilder je Stelle und bei jedem ersten Hinweis.
  */
 import { chromium } from '@playwright/test';
@@ -9,7 +10,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { Thumbs, wait } from './solo/kit.mjs';
 
-const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0] && !a[0].startsWith('--') ? a[0] : null, cls = opt('cls', 'shade'), land = a.includes('--land'); if (dir) mkdirSync(dir, { recursive: true });
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0] && !a[0].startsWith('--') ? a[0] : null, cls = opt('cls', 'shade'), land = a.includes('--land'), lost = a.includes('--ratlos'); if (dir) mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext({ viewport: land ? { width: 852, height: 393 } : { width: 393, height: 852 }, hasTouch: true, isMobile: true }), page = await ctx.newPage(), errors = [], t0 = Date.now();
@@ -37,18 +38,21 @@ try {
       if (st.run.goal) go(st.run.goal); return o;
     };
   });
+  const /** Stellen, an denen ein Ratloser Hilfe braucht: sofort oder erst, wenn der Gegner da ist */ HELP = { road: 'now', shield: 'near', inn: 'now', yard: 'near', ambush: 'near' }, since = {}, missed = [];
   let step = '', dialog = 0; const shown = new Set(), begin = Date.now();
   for (;;) {
-    const v = await get(() => { const a = window.__app, s = a.session, r = s?.state.run, me = s?.state.actors.find((x) => x.id === s.localId); return { scene: s?.map.scene, screen: a.screen, step: r?.prolog?.step, phase: r?.phase, time: r?.time, hint: document.querySelector('.hint.on')?.textContent ?? null, ask: !!document.querySelector('.dialog-veil'), foes: s?.state.actors.filter((x) => x.team === 'foes' && !x.dead).length, busy: a.paused, down: me?.downed }; });
+    const v = await get(() => { const a = window.__app, s = a.session, r = s?.state.run, me = s?.state.actors.find((x) => x.id === s.localId); return { near: s?.state.actors.some((x) => x.team === 'foes' && !x.dead && Math.hypot(x.x - me.x, x.z - me.z) < 7), need: r?.prolog?.hint, scene: s?.map.scene, screen: a.screen, step: r?.prolog?.step, phase: r?.phase, time: r?.time, hint: document.querySelector('.hint.on')?.textContent ?? null, ask: !!document.querySelector('.dialog-veil'), foes: s?.state.actors.filter((x) => x.team === 'foes' && !x.dead).length, busy: a.paused, down: me?.downed }; });
     if (v.scene !== 'prolog') break; if (Date.now() - begin > 25 * 60000) throw new Error(`Bleibt hängen bei ${v.step}`);
     if (v.step !== step) { step = v.step; console.log(`${Math.round(v.time)} s Spielzeit: ${step} (${Math.round((Date.now() - t0) / 1000)} s)`); await wait(2500); await shot(step); if (step === 'inn') { await wait(2000); await shot('rasthaus-nah'); } }
     else if (v.hint && !shown.has(v.hint)) { shown.add(v.hint); console.log(`  Hinweis: ${v.hint}`); await shot('hinweis'); }
+    if (v.near && !shown.has(v.step + '!')) { shown.add(v.step + '!'); await shot(`${v.step}-kampf`); }
+    if (lost && HELP[v.step] && !shown.has('?' + v.step)) { if (v.near || HELP[v.step] !== 'near') { since[v.step] ??= v.time; await get(() => { window.__log.hold = true; }); if (v.hint) { shown.add('?' + v.step); await get(() => { window.__log.hold = false; }); } else if (v.down || v.time - since[v.step] > 25) { shown.add('?' + v.step); missed.push(v.step); await get(() => { window.__log.hold = false; }); } } }
     if (v.ask) { if (!dialog++) { await wait(800); await shot('segen'); } await t.tap('.dialog-veil button', undefined, { ms: 8000 }).catch((e) => console.log('  ' + e.message)); }
     if (v.step === 'block' && v.foes && !shown.has('chief') && (await get(() => !!window.__app.session.state.run.bossId))) { shown.add('chief'); await wait(1500); await shot('karrenfuehrer'); }
     if (v.step === 'many' && !shown.has('many') && v.foes > 8) { shown.add('many'); await wait(1500); await shot('zu-viele'); }
     await wait(250);
   }
-  await until(() => window.__app.session?.state.run.phase === 'hub' && window.__app.screen === 'game' && !window.__app.curtain?.up); await t.see('.dialog-veil', 'Veyra', 60000); await wait(600); await shot('veyra');
+  assert.deepEqual(missed, [], 'Ohne Hinweis geblieben'); await until(() => window.__app.session?.state.run.phase === 'hub' && window.__app.screen === 'game' && !window.__app.curtain?.up); await t.see('.dialog-veil', 'Veyra', 60000); await wait(600); await shot('veyra');
   const c = await get(() => ({ level: window.__app.character.level, bag: window.__app.character.inventory.map((i) => i.uid), done: window.__app.profile.story.flags.prolog_done, gold: window.__app.profile.resources.gold })); console.log(JSON.stringify(c)); assert.equal(c.level, 2); assert.equal(c.done, 1); assert.ok(c.bag.includes(`strasse_${cls}`));
   for (let i = 0; i < 12 && (await t.find('.dialog-veil button')); i++) await t.tap('.dialog-veil button', undefined, { ms: 8000 }); await wait(1500); await shot('zuflucht'); console.log('Auftrag:', await get(() => window.__app.session.state.run.objective));
 } catch (e) { code = 1; console.log('✗', e.message); await shot('fehler'); }

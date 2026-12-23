@@ -9,7 +9,8 @@ import { PROLOG_RESOURCES, foundId } from '../src/data/prolog/reward';
 import { repairProfile } from '../src/meta/saving/repair';
 import { DialogHandlers } from '../src/sim/registry';
 import { emptyInput } from '../src/sim/World';
-import { openVision } from '../src/sim/world/talk';
+import { upgradeStepCost } from '../src/meta/inventory';
+import { openTalk, openVision } from '../src/sim/world/talk';
 import { STEPS } from '../src/sim/world/prolog/steps';
 import { flowOf } from '../src/sim/world/prolog/flow';
 import { RoomWorld } from '../server/rooms/RoomWorld';
@@ -75,6 +76,16 @@ describe('Der Anfang: Unterbrechungen', () => {
     openVision(s.world, s.localId); const d = s.world.events.find((e: any) => e.type === 'dialog'); expect(d).toBeDefined(); DialogHandlers.get('story_begin')(s.world, s.localId, 'film', {}); a.frame(1 / 30); expect(reel.playing).toBe('kette'); expect(a.screen).toBe('film'); reel.end(); await calm(); expect(a.screen).toBe('game'); expect(a.session).toBe(s);
     DialogHandlers.get('story_begin')(s.world, s.localId, 'prolog', {}); a.frame(1 / 30); await calm(); expect(scene(a)).toBe('prolog'); await win(a); await reel.how.next; reel.how.handover!(); reel.end(); await calm(); expect(scene(a)).toBe('hub'); expect([a.profile.resources, a.character.inventory, a.character.level]).toEqual(before);
   });
+});
+
+describe('Der Anfang: Anschluss in der Zuflucht', () => {
+  it('Veyra, Talla, Brannoc und das Portal der Reihe nach; die Gespräche münden in Punkte und Schmiede', async () => {
+    const a = fresh('arcanist'); a.setOut(); await calm(); a.prolog.skip(); await calm(); const panels: string[] = [], who: string[] = []; let d: any = null; a.on('dialog', (x: any) => { d = x; who.push(x.speaker); }); a.on('panel', (x: string) => panels.push(x));
+    const run = (n: number) => { for (let i = 0; i < n; i++) a.frame(1 / 60); }, goal = () => a.session.state.run.objective, chat = () => { for (let i = 0; i < 12 && d; i++) { const x = d; d = null; a.command({ cmd: 'dialog', dialogId: x.id, option: x.options[0].id }); run(5); } run(60); };
+    run(130); expect(who[0]).toBe('Veyra'); expect(goal()).toMatch(/Veyra/); chat(); expect(goal()).toMatch(/Talla/); expect(panels).toEqual([]);
+    openTalk(a.session.world, a.session.localId, 'talla'); run(5); chat(); expect(panels).toEqual(['character']); expect(goal()).toMatch(/Brannoc/); openTalk(a.session.world, a.session.localId, 'brannoc'); run(5); chat(); expect(panels).toEqual(['character', 'smithy']); expect(goal()).toMatch(/Portal/);
+  });
+  it('der Lohn reicht, um die gefundene Waffe zu verstärken', () => { for (const cls of CLASS_IDS) { const p = newProfile(), c = newCharacter('N', cls); completeProlog(p, c); for (const n of [1, 2]) for (const [k, v] of Object.entries(upgradeStepCost(c.inventory[0]!, n))) expect((p.resources as any)[k] -= v!, `${cls} ${n} ${k}`).toBeGreaterThanOrEqual(0); } });
 });
 
 describe('Der Anfang: Spielstände', () => {

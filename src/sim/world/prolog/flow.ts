@@ -57,10 +57,11 @@ export function fetchStrays(c: Ctx, still = true) {
 // ---------------------------------------------------------------- Worte
 /** Mindestabstand zweier Zurufe, damit jeder gelesen werden kann */ const GAP = 3.4;
 export function speak(c: Ctx, actorId: number, line: TalkLine, delay = 0) { c.f.lines.push({ t: delay, actorId, line }); }
+/** So lange (s) darf ein Zuruf hinter anderen warten, danach passt er nicht mehr zur Lage */ const LATE = 7;
 /** Zuruf des Gefährten, je Anlauf höchstens einmal */
 export function say(c: Ctx, id: LineId, delay = 0) { if (c.f.said[id] || !c.mate) return; c.f.said[id] = true; speak(c, c.mate.id, prologLines(c.mate.defId)[id], delay); }
 export function updateLines(c: Ctx) {
-  const { w, f, dt } = c; for (const l of f.lines) l.t -= dt; if (w.state.time < f.free) return; const k = f.lines.findIndex((l) => l.t <= 0); if (k < 0) return;
+  const { w, f, dt } = c; for (const l of f.lines) l.t -= dt; if (f.lines.some((l) => l.t < -LATE)) f.lines = f.lines.filter((l) => l.t >= -LATE); if (w.state.time < f.free) return; const k = f.lines.findIndex((l) => l.t <= 0); if (k < 0) return;
   const [l] = f.lines.splice(k, 1), a = w.actor(l!.actorId); if (!a) return; f.free = w.state.time + GAP; w.emit({ type: 'bark', actorId: a.id, text: l!.line.text, tone: l!.line.tone ?? 'neutral' });
 }
 /** Was noch nicht gesagt ist, passt nach einem Sprung nicht mehr. */
