@@ -132,6 +132,12 @@ const VIGNETTES: Record<string, Vignette> = {
   ash_giant: set([G.ash, 3.2], [['rock_large', -0.2, -1.2, 0, 0.8], ['obsidian', -2, -0.6, 0.4, 0.9], ['cart', 2.4, -0.7, 0.6, 0.9], ['crate', 1.3, 0.4, 0.3, 0.9], ['rubble', -1.4, 0.7, 0, 0.8]], ['lava_vent', 0.5, 0.1, 0, 0.7]),
   /** Kiste neben Amboss und Werkzeug */
   ash_hammer: set([G.stone, 2.7], [['table', -2.3, -0.8, 0.3, 0.95], ['weapon_rack', 2.2, -0.9, -0.4], ['barrel', 1.2, -1.9], ['chain_pillar', -1, -2.3, 0, 0.8], ['log', 2.8, 0.4, 1.2, 0.7, 1]], ['torch', 0.2, -1.6]),
+  /** Verkohlter Hain, in dem noch brauchbares Holz liegt */
+  ash_signal: set([G.ash, 3], [['charred_tree', -2.7, -1.7], ['charred_tree', 2.8, -1.8], ['log', -2.4, 0.1, 1.2, 0.8, 1], ['log', 2.3, -0.7, 0.3, 0.8, 1], ['stump', 0.3, -2.1, 0, 0.8]]),
+  /** Gräberreihe, um die sich lange niemand kümmerte */
+  ash_blessing: set([G.dirt, 3], [['gravestone', -2.1, -0.9, 0.14], ['gravestone', 2.1, -1, -0.12], ['gravestone', -1, -2.2, 0.05], ['gravestone', 1.1, -2.2, -0.05], ['fence', 0, -3.1, 0, 0.9], ['urn', 1.6, 0.4]]),
+  /** Der Riss frisst sich durch ein Lager */
+  ash_dark: (s) => { s.paint(3, G.corrupted, 1.3, 0, -0.2); arc(s, 'obsidian', 4, 2.3, { scale: 0.6 }); s.put('tent', -3.2, -1.4, 0.5, { scale: 0.8 }); s.put('banner_torn', 2.7, -1); s.put('bones', 1, 1.3, 1); },
 
   // ------------------------------------------------------------ Zitadelle
   /** Schlösser des inneren Tors: Säulenpaar, Bodenplatte, Ketten */
@@ -164,6 +170,10 @@ const VIGNETTES: Record<string, Vignette> = {
   cit_prowler: set([G.ash, 2.8], [['crate', -1.2, -0.7, 0.3], ['crate', -0.4, -1.2, 0.8, 0.9], ['barrel', 0.8, -0.9], ['bones', 1, 0.6], ['skull_pile', -1.6, 0.4, 0, 0.8], ['banner_torn', 1.9, -1.4]]),
   /** Kleiner Platz mit Bank: Hier soll jemand warten können */
   cit_lanterns: set([G.tile, 2.5], [['log', -1.9, -0.5, 1.4, 0.75, 0], ['urn', 1.6, -0.6], ['statue', 0, -2.4, 0, 0.85], ['rubble', 2.4, 0.2, 0, 0.6]]),
+  /** Zerschlagene Möbel der Zitadelle als Brennholz */
+  cit_beacon: set([G.stone, 2.8], [['bookshelf', -2.6, -1.1, 0.3], ['table', 2.5, -0.9, -0.3, 0.9], ['log', -2.3, 0.3, 1.2, 0.8, 1], ['barrel', 2.9, 0.1, 0, 0.9], ['banner_torn', 0, -2.3]]),
+  /** Am Riss splittert der Boden, Kristalle wachsen nach */
+  cit_dark: (s) => { s.paint(3.1, G.corrupted, 1.3, 0, -0.2); arc(s, 'crystal_violet', 4, 2.4, { scale: 0.5 }); s.put('chain_pillar', -2.7, -0.4, 0.4, { scale: 0.9 }); s.put('pillar_broken', 2.7, -0.4, -0.3, { scale: 0.8 }); s.put('bones', 1, 1.3, 1); },
 };
 export const hasVignette = (id: string) => id in VIGNETTES;
 /** Setzt die Szene von Ziel `n` und hält den Platz davor frei. */

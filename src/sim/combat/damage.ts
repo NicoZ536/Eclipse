@@ -11,6 +11,7 @@ import { knockDown } from './downed';
 import { guardCheck, guardOf } from './guard';
 import { chainLightning, shadowTouch, shareSoulbind } from './elements';
 import { giveEnergy, giveUlt } from './kit';
+import { GIANT } from '../colliders';
 
 export interface DamageSpec {
   /** Koeffizient auf src.stats.power (oder absoluter Wert mit flat) */ amount: number; flat?: boolean;
@@ -177,11 +178,21 @@ export function stagger(w: World, t: Actor) {
   refundCast(t); setAction(t, 'stagger', 0, 0, d, 'stagger'); t.guarding = false; w.emit({ type: 'stagger', actorId: t.id });
 }
 
+/** Wie viel seines Lebens ein Gegner in einem Kampf höchstens zurückgewinnt, über alle Quellen zusammen: gewöhnlich, Elite, groß (Riesen, Zwischengegner, Bosse) */
+const MEND = { foe: 1, elite: 0.6, big: 0.3 };
+export const isBig = (a: Actor) => !!(a.boss || a.midboss) || a.radius >= GIANT;
+/**
+ * Heilung eines Gegners aus seinem Vorrat. Jede fällt schwächer aus als die davor, die Summe erreicht den Vorrat nie: Kein Kampf dauert ewig,
+ * auch nicht, wenn sich Merkmale, Helfer und eigene Fähigkeiten zusammentun. Helden bleiben unberührt.
+ */
+export function mendable(a: Actor, v: number): number {
+  if (a.team !== 'foes' || v <= 0) return v; const pool = a.stats.maxHp * (isBig(a) ? MEND.big : a.elite.length ? MEND.elite : MEND.foe), used: number = a.mem.mended ?? 0, out = Math.max(0, Math.min(v * (1 - used / pool), pool - used)); a.mem.mended = used + out; return out;
+}
 export function healActor(w: World, src: Actor | null, t: Actor, amount: number, secondary = false): number {
   if (t.dead || t.downed || t.hp <= 0) return 0;
   if (src && !secondary) amount *= src.stats.healPower * mulEffects(w, src, 'healing', { target: t });
   if (w.has(t, 'curse')) amount *= 0.5;
-  const v = Math.min(amount, t.stats.maxHp - t.hp); if (v <= 0) return 0;
+  const v = mendable(t, Math.min(amount, t.stats.maxHp - t.hp)); if (v <= 0) return 0;
   t.hp += v;
   // Kleinstheilungen (Lebensraub, Regeneration) sammeln, damit keine Ereignisflut entsteht.
   const acc = (t.mem.healAcc ?? 0) + v;
