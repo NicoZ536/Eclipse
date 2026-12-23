@@ -56,3 +56,9 @@ describe.each(MIDBOSS_IDS)('Zwischengegner %s', (id) => {
     }
   });
 });
+
+it('Fangeisen des Rabenjägers verschwinden mit ihm, statt die Welt anzuhalten', () => {
+  const w = arenaWorld({ region: 'woods', seed: 5, r: 13 }), p = hero(w, 'guardian', 4), e = w.spawnEnemy('raven_hunter', 38, 30, { level: 4, roomId: 0 }); p.stats.maxHp = p.hp = 1e7;
+  const snares = () => w.state.zones.filter((z) => z.look === 'iron_snare'); for (let i = 0; i < 60 * 60 && !snares().length; i++) { drive(w, p); w.step(); w.drain(); }
+  expect(snares().length).toBeGreaterThan(0); w.removeActor(e.id); for (let i = 0; i < 120; i++) { w.step(); w.drain(); } expect(snares()).toHaveLength(0);
+});
