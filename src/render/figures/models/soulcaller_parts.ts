@@ -42,6 +42,13 @@ export function robe(s: Sculpt, names: string[], p: Paint, o: { y1: number; r0: 
   s.cloth((u, v) => { const a = u * 2 * PI, k = 1 + 0.085 * f(u, v) + 0.05 * Math.sin(v * PI); return [Math.sin(a) * lerp(o.r0[0], o.r1[0], v) * k, lerp(y0, o.y1, v), Math.cos(a) * lerp(o.r0[1], o.r1[1], v) * k]; }, p, { skin: chainSkin(s.rig, names, true), nu: o.nu ?? 28, nv: 6, from: [0, (y0 + o.y1) / 2, 0], ...(o.hem ? { hem: o.hem, hemW: 0.07 } : {}), wear: o.wear ?? 0, thick: 0.012, crease: 70, shade: (u, v) => lerp(1, dk, v) * (1 + 0.42 * f(u, v)) });
 }
 
+/** Kürzere Fetzenlage über der Robe, auf denselben Ketten: hängt ab der Hüfte über den Anteil `len` der Robenlänge, vorn offen (gap in rad). */
+export function tatters(s: Sculpt, names: string[], p: Paint, o: { y1: number; r0: [number, number]; r1: [number, number]; len: number; gap?: number; hem?: Paint; wear?: number; n?: number; nu?: number }) {
+  const y0 = s.rig.body.hipH + 0.035, g = o.gap ?? 0.5, n = o.n ?? 9, base = chainSkin(s.rig, names, true) as (x: number, y: number, z: number, u: number, v: number) => (string | number)[], U = (u: number) => lerp(g, 2 * PI - g, u) / (2 * PI);
+  const f = (u: number) => 0.7 * Math.sin(U(u) * 2 * PI * n + 0.8) + 0.3 * Math.sin(U(u) * 2 * PI * (n + 5)), L = (u: number, v: number) => v * o.len * (1 - 0.16 * (0.5 + 0.5 * Math.sin(U(u) * 23)));
+  s.cloth((u, v) => { const a = U(u) * 2 * PI, q = L(u, v), k = 1.05 + 0.07 * f(u) * (0.35 + v) + 0.05 * Math.sin(q * PI) + 0.05 * v; return [Math.sin(a) * lerp(o.r0[0], o.r1[0], q) * k, lerp(y0, o.y1, q), Math.cos(a) * lerp(o.r0[1], o.r1[1], q) * k]; }, p, { skin: (x, y, z, u, v) => base(x, y, z, U(u), L(u, v)), nu: o.nu ?? 20, nv: 4, from: [0, (y0 + o.y1) / 2, 0], ...(o.hem ? { hem: o.hem, hemW: 0.1 } : {}), wear: o.wear ?? 0, thick: 0.012, crease: 70, shade: (u, v) => 1 + 0.36 * f(u) * (0.4 + v) - 0.12 * v });
+}
+
 /** Glockenärmel (links) mit offenem Rand, hinten länger. */
 export function bellSleeve(s: Sculpt, p: Paint, o: { hem?: Paint; r?: number; drop?: number; wear?: number; from?: number } = {}) {
   const L = s.rig.body.armL, r1 = o.r ?? 0.13, y0 = -L * (o.from ?? -0.1);
