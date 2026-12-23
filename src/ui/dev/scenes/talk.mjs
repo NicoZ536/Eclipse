@@ -172,6 +172,14 @@ const SCENES = {
   keyRefused: async (p) => { await panel(p, 'settings'); await p.locator('[data-fk="page-keys"]').click(); await p.locator('[data-fk="key-attack"]').click(); await p.keyboard.press('F5'); await p.locator('.toast.bad').waitFor({ timeout: 2000 }); },
   /** Titel vor einer hellen 3D-Szene: das Titelkupfer weicht, die Schrift bleibt lesbar */
   titleBright: async (p) => { await char(p); await go(p, 'title'); await p.evaluate(() => { document.getElementById('game').style.visibility = 'hidden'; document.documentElement.style.background = 'linear-gradient(#cfd8e6,#8fa3b8 55%,#dccba6 56%,#e8dcc0)'; document.body.style.background = 'none'; document.querySelector('.screen.title').classList.add('has-scene'); }); await p.waitForTimeout(1600); },
+  /** Veyras erstes Gespräch mit echten Klicks bis zum Ende; danach muss die Zielzeile zum Portal weisen */
+  talkVeyra: async (p) => {
+    await play(p, 'hub'); await sim(p, (w, me) => { const v = w.state.interactables.find((i) => i.data.npc === 'veyra'); me.x = me.px = v.x; me.z = me.pz = v.z + 1.2; }); await p.waitForTimeout(600);
+    await p.evaluate(async () => { const { InteractableHandlers } = await import('/src/sim/registry.ts'), s = window.__app.session, w = s.world; InteractableHandlers.get('npc').use(w, w.state.interactables.find((i) => i.data.npc === 'veyra'), w.actor(s.localId)); });
+    const said = () => p.evaluate(() => document.querySelector('.talk-text')?.getAttribute('aria-label') ?? ''); let steps = 0;
+    for (; steps < 8 && await p.locator('.dialog .talk-row').first().waitFor({ timeout: 6000 }).then(() => true, () => false); steps++) { const old = await said(); await p.locator('.dialog .talk-row').first().click(); await p.waitForFunction((t) => (document.querySelector('.talk-text')?.getAttribute('aria-label') ?? '') !== t, old, { timeout: 15000 }); }
+    need(steps === 4, `Veyras Gespräch: ${steps} statt 4 Schritte`); await p.waitForTimeout(1200); need(/Portal in die Verlorenen Wälder/.test(await p.locator('.objective').innerText()), 'Ziel nach dem Gespräch');
+  },
   /** Größte Schrift und hoher Kontrast */
   bigTalk: async (p) => { await big(p); await show(p, SPEC.oath); }, bigBoon: async (p) => { await big(p); await boons(p, [['b_last_ember', 1], ['b_gathered_force', 2], ['b_perfect_moment', 1]]); }, bigSettings: async (p) => { await big(p); await panel(p, 'settings'); }, bigLobby: async (p) => { await big(p); await char(p); await p.evaluate(() => { window.__app.invite = 'GLUT42'; }); await go(p, 'lobby'); }, bigTitle: async (p) => { await big(p); await char(p); await go(p, 'title'); }, bigTitleNew: async (p) => { await big(p); await go(p, 'title'); }, bigPause: async (p) => { await big(p); await panel(p, 'pause'); },
   g_touch: async (p) => { await panel(p, 'guide'); await p.locator('[data-fk="page-controls"]').tap(); },

@@ -241,6 +241,8 @@
 .bark.ally{border-color:color-mix(in srgb,var(--ally,var(--partner)) 50%,#0b0a10)}
 .bark::after{content:'';position:absolute;left:50%;bottom:-.3rem;width:.5rem;height:.5rem;margin-left:-.25rem;transform:rotate(45deg);background:#0b0a10;border:solid;border-color:inherit;border-width:0 1px 1px 0}.bark.away::after{display:none}
 .bark.boss{font-size:1.12rem;border-color:var(--line)}
+/* Worte des Bosses direkt unter seiner Leiste: nur Schrift, das Feld dahinter bleibt sichtbar */
+.bark.docked{background:none;border-color:transparent;font-weight:700;-webkit-text-stroke:4px #0b0a10;paint-order:stroke fill}.bark.docked b{display:none}
 .beacon{position:absolute;left:0;top:0;width:0;height:0;color:var(--c)}
 .bc-f{position:absolute;left:-1rem;top:-1rem;width:2rem;height:2rem;display:grid;place-items:center;border-radius:50%;background:var(--pl-2);border:1.2px solid currentColor}.bc-f .icon{width:1.25rem;height:1.25rem}
 .bc-p{position:absolute;left:-1.7rem;top:-1.7rem;width:3.4rem;height:3.4rem;display:none}.bc-p svg{position:absolute;right:-.55rem;top:50%;width:1.35rem;height:1.35rem;margin-top:-.675rem}
@@ -361,7 +363,7 @@
 .phone .hud-ping{top:calc(100% - 1px);right:6px;font-size:max(11.5px,.8rem)}
 .phone .finale h2{font-size:1.6rem}.phone .finale .zone-rule{width:13rem}.phone.port .fin-sun{width:175vw}.phone.port .finale h2{font-size:1.35rem}.phone .finale p{font-size:1.1rem}
 .phone .pl-bar{width:2.6rem}.phone .plate.elite .pl-name{font-size:max(11.5px,.84rem)}.phone .plate.aimed:not(.elite) .pl-name{font-size:.92rem}.phone .plate.elite .pl-bar,.phone .plate.elite.aimed .pl-bar{width:5rem}
-.phone .bark{max-width:14rem;padding:.2rem .6rem .28rem;font-size:.95rem;line-height:1.15}.phone .dmg.syn{font-size:1.2rem}
+.phone .bark{max-width:14rem;padding:.2rem .6rem .28rem;font-size:.95rem;line-height:1.15}.phone.port .bark.boss{max-width:calc(100vw - 2.4rem)}.phone .dmg.syn{font-size:1.2rem}
 /* Hinweise stehen zwischen Joystick und Tastenfeld, unterhalb der Figur */
 .phone.touch .hint{left:calc(var(--sl) + var(--stick-w,150px) + 1.6rem);right:calc(var(--touch-w,280px) + .6rem);width:fit-content;max-width:none;margin-inline:auto;transform:none;bottom:calc(var(--sb)*.6 + 12px);padding:.25rem .8rem;font-size:1rem;line-height:1.2;transition:opacity .2s,visibility 0s .2s,bottom .18s}
 #ui.phone.touch.land .pilled .hint{bottom:calc(var(--sb)*.6 + 70px)}

@@ -6,7 +6,7 @@ import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
 import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
-import { Space, aside, besideBody, labelAbove, titleFits } from '../src/ui/hud/space';
+import { Space, aside, besideBody, labelAbove, titleFits, underBars } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
 import { traceContours, walkField } from '../src/ui/hud/contour';
 import { Fog } from '../src/ui/hud/fog';
@@ -82,6 +82,12 @@ describe('HUD: Platzordnung', () => {
     s.rects.push({ x0: 280, y0: 0, x1: 620, y1: 50 }); s.begin(); s.claim(giant.x, giant.y, giant.w, giant.h); const side = besideBody(s, o, giant, 180, 45, -1); expect(side).toBeGreaterThan(0);
     const clear = o.x + 90 <= giant.x - 50 || o.x - 90 >= giant.x + 50 || o.y <= giant.y - 110 || o.y - 45 >= giant.y; expect(clear).toBe(true); expect(besideBody(s, { ...o }, giant, 180, 45, side)).toBe(side);
     s.rects.push({ x0: -10, y0: -10, x1: 900, y1: 400 }); expect(besideBody(s, o, small, 180, 40, -1)).toBe(-1);
+  });
+  it('Bossworte finden im Hochformat unter den Leisten Platz, wenn neben dem Boss keiner ist', () => {
+    const s = new Space(), o = { x: 0, y: 0 }; s.w = 393; s.h = 660; s.rects.push({ x0: 0, y0: 0, x1: 393, y1: 172 }); s.discs.push({ x: 330, y: 400, r: 30 });
+    expect(underBars(s, o, 340, 60, [])).toBe(true); expect(o.x).toBe(196.5); expect(o.y - 60).toBeGreaterThanOrEqual(172); expect(o.y).toBeLessThan(250);
+    s.rects.push({ x0: 100, y0: 185, x1: 290, y1: 210, text: true }); expect(underBars(s, o, 340, 60, [{ x0: 90, y0: 215, x1: 290, y1: 260 }])).toBe(true); expect(o.y - 60).toBeGreaterThanOrEqual(260); // Titel und Rufe bleiben lesbar
+    s.rects.push({ x0: 0, y0: 0, x1: 393, y1: 660 }); expect(underBars(s, o, 340, 60, [])).toBe(false);
   });
   it('Titel rücken unter die Leiste und melden, wenn der Platz nicht reicht', () => {
     const s = space(), hero = { x0: 412, y0: 180, x1: 440, y1: 230 }, line = { x0: 300, y0: 70, x1: 560, y1: 100 }; expect(titleFits(s, [line], [hero], 40)).toBe(0);
