@@ -28,6 +28,7 @@ reg(Statuses,
   s('cold', 'Kälte', 'Steigt fern von Feuern. Ab Stufe 3 kommt Ausdauer 30 % langsamer zurück, ab Stufe 4 gehst du 12 % langsamer, auf Stufe 5 verlierst du Leben.', 'ice', false, 5),
   s('warm', 'Aufgewärmt', 'Verursacht 12 % mehr Schaden und friert nicht.', 'fire', true),
   { ...s('breathless', 'Atemnot', 'Verliert im Rauch Leben, und die Ausdauer kommt nicht zurück.', 'shadow', false), icon: 'smoke' },
+  { ...s('aboard', 'An Bord', 'Deine Bewegung rudert das Boot. Angriffe und Ausweichen gehen erst wieder an Land.', 'physical', true), icon: 'oar' },
   s('empower', 'Ermächtigt', 'Verursacht 30 % mehr Schaden.', 'arcane', true),
   s('enrage', 'Raserei', 'Verursacht 25 % mehr Schaden.', 'fire', true),
 );

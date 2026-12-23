@@ -4,6 +4,7 @@ import type { Tone } from '../../contracts/sim';
 import { FROST_LINES } from './frostLines';
 import { DOOR_LINES } from './doorLines';
 import { HUNT_LINES } from './huntLines';
+import { SEA_LINES } from './seaLines';
 export interface BossLine { text: string; tone: Tone }
 export type BossMoments = { intro: BossLine[]; phase2: BossLine[]; phase3: BossLine[]; death: BossLine[] };
 const l = (tone: Tone, text: string): BossLine => ({ text, tone });
@@ -79,5 +80,5 @@ export const BOSS_LINES: Record<BossId, { first: BossMoments; again: BossMoments
       death: [l('triumph', 'Wieder frei! – Und der Tag ist ein Stück länger geworden!'), l('happy', 'Danke! – Bis die Kette uns wieder holt. – Dann kommt ihr ja.')],
     },
   },
-  ...FROST_LINES, ...DOOR_LINES, ...HUNT_LINES,
+  ...SEA_LINES, ...FROST_LINES, ...DOOR_LINES, ...HUNT_LINES,
 };

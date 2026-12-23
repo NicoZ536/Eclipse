@@ -7,7 +7,7 @@ import type { RegionId } from '../../../contracts/ids';
 export type Slot = 'start' | 'fight' | 'key' | 'side' | 'camp' | 'secret' | 'boss';
 export interface Layout { name: string; w: number; h: number; nodes: Record<string, [Slot, number, number, number]>; /** 'A-B' Hauptweg, 'A~B' Nebenweg, 'A?B' Geheimgang */ links: string; /** nur Ausschnitte (sites): Räume für Anfang und Ende, sonst S und X */ start?: string; end?: string; /** nur für Aufträge: Freie Expeditionen behalten ihre Karten */ quest?: true }
 
-export const LAYOUTS: Record<Exclude<RegionId, 'hub'>, Layout[]> = {
+export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, siehe gen/sea */ 'mistsea'>, Layout[]> = {
   woods: [
     {
       name: 'Mäander', w: 204, h: 184,

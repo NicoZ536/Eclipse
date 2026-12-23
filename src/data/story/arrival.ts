@@ -37,4 +37,8 @@ export const ARRIVAL: Record<RegionId, TalkLine[]> = {
     { needs: [B.nurse], tone: 'neutral', text: 'Es hat wieder geschneit. Halvar, der Schneeräumer, ist bestimmt schon bei der Arbeit.' },
     { needs: [B.nurse], tone: 'happy', text: 'An der Burgmauer tropfen die Eiszapfen. Tagsüber scheint hier jetzt manchmal die Sonne.' },
   ],
+  mistsea: [
+    { tone: 'think', text: 'Auf den Inseln da draußen leben Menschen, und keiner hat ihnen gesagt, dass die Sonne wieder scheint. Steigen wir ins Boot!' },
+    { needs: [B.captain], tone: 'neutral', text: 'Der Nebel ist wieder da. Zünden wir die Signalfeuer noch einmal an.' },
+  ],
 };

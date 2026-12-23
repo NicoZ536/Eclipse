@@ -36,7 +36,7 @@ void main(){ float T=uFxT,rk=vC.w; vec3 c=vC.rgb,hot=mix(c,vec3(1.),.55); int k=
  L*=vSz.w; outFx(); }`;
 
 interface Look { /** Grundform mit eigenem Bodenstück */ base?: string; model: LootModel; color: string; rank: number; scale: number; y: number; /** Schweben und Drehen */ float: boolean; spin: number; light: number }
-const RES: Record<string, string> = { gold: '#ffc24a', essence: '#4fe8b8', shards: '#a85bff', moonwood: '#8fd0ff', valtherite: '#6f9cff', tidepearl: '#8ff0dc', emberglass: '#ff7a2c', voidcore: '#b04bff', wintersilver: '#bfe8ff' };
+const RES: Record<string, string> = { gold: '#ffc24a', essence: '#4fe8b8', shards: '#a85bff', moonwood: '#8fd0ff', valtherite: '#6f9cff', tidepearl: '#8ff0dc', emberglass: '#ff7a2c', voidcore: '#b04bff', wintersilver: '#bfe8ff', seaamber: '#ffc774' };
 function lookOf(p: Pickup): Look {
   if (p.kind === 'item') { const r = (p.item?.rarity ?? 'common') as Rarity, rank = RARITIES.indexOf(r), model = itemModel(p.item); return { ...(p.item && findBase(p.item.baseId)?.look ? { base: p.item.baseId } : {}), model, color: RARITY_COLOR[r], rank, scale: (model === 'ring' || model === 'amulet' ? 0.95 : 0.88) + rank * 0.03, y: 0.95, float: true, spin: 1.1, light: rank < 1 ? 1.5 : 3 + rank * 2.8 }; }
   if (p.kind === 'health') return { model: 'ember', color: TINT.heal, rank: -1, scale: 1.05, y: 0.6, float: true, spin: 1.6, light: 5 };

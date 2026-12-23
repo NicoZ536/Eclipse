@@ -24,3 +24,7 @@ import './cap_shield';
 import './cap_drummer';
 import './cap_ferryman';
 import './cap_surgeon';
+import './net_master';
+import './fog_ringer';
+import './wreck_bosun';
+import './fleet_captain';

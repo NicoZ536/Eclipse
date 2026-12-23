@@ -153,7 +153,7 @@ export const buySanctuary = (id: string): MetaAction => (p) => {
 };
 
 // ---------------------------------------------------------------- Tausch
-const WORTH: Record<ResourceId, number> = { gold: 1, essence: 8, shards: 90, moonwood: 14, valtherite: 17, tidepearl: 20, emberglass: 24, voidcore: 30, wintersilver: 28 };
+const WORTH: Record<ResourceId, number> = { gold: 1, essence: 8, shards: 90, moonwood: 14, valtherite: 17, tidepearl: 20, emberglass: 24, voidcore: 30, wintersilver: 28, seaamber: 30 };
 const EXCHANGE_RATE = [0.45, 0.55, 0.65, 0.75];
 /** Ertrag eines Tauschs von `amount` Einheiten; 0 = zu wenig oder nicht möglich. */
 export function exchangeYield(p: ProfileSave, from: ResourceId, to: ResourceId, amount: number): number { return from === to || amount <= 0 ? 0 : Math.floor((amount * WORTH[from] * EXCHANGE_RATE[p.hub.buildings.sanctuary]!) / WORTH[to] + 1e-9); }
