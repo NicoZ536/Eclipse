@@ -60,7 +60,7 @@ class Renderer implements RenderApi {
   // ---- Qualität
   private applyQuality() {
     const q = this.q; this.post?.dispose(); this.post = q.postfx ? new Post(q.tier === 'high' ? 4 : q.tier === 'medium' ? 2 : 0, q.bloom, this.thin ??= thinFloat(this.gl), this.u) : null; this.sized = ''; if (this.env) this.post?.theme(this.env.theme);
-    this.gl.shadowMap.enabled = q.shadows; this.u.uRimInk.value = q.outline === 'hull' ? 1 : 0; this.perf.tier = q.tier;
+    this.gl.shadowMap.enabled = q.shadows; this.u.uRimInk.value = q.outline === 'hull' ? 1 : 0; this.perf.tier = q.tier; this.perf.detail = q.detail;
   }
   /** Stufe wechseln: Lichtvorrat, Effekte, Nachbearbeitung und Umgebung neu aufsetzen, Kameralage bleibt */
   private setTier(t: Tier) {
@@ -109,7 +109,7 @@ class Renderer implements RenderApi {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier') { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize();
     const { gl, rig, back } = this; gl.info.reset();
     let danger = 0;
-    if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); }
+    if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (!s) this.stage.idle(); }
     else {
       if (s) { this.stage.sync(s, dt); danger = s.state.mood.danger; } this.gov.busy = this.fight = danger > (this.fight ? 0.1 : 0.3);
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus);

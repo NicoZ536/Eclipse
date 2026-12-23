@@ -114,7 +114,7 @@ export interface AppEvents {
   /** je gerendertem Bild, für HUD */ frame: { dt: number };
 }
 
-export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium' | 'high'; drawCalls: number; triangles: number; pixelRatio: number; memoryMb: number }
+export interface PerfInfo { fps: number; frameMs: number; tier: 'low' | 'medium' | 'high'; drawCalls: number; triangles: number; pixelRatio: number; memoryMb: number; /** Dichte des Bewuchses, 0..1 */ detail?: number }
 export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; look: FigureLook };
 export interface RenderApi {
   setLevel(map: LevelMap | null): void;

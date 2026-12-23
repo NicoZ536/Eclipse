@@ -4,11 +4,11 @@
  */
 import type { RegionId } from '../contracts/ids';
 import type { MapSpec } from '../contracts/sim';
-import type { QualitySettings } from '../render/quality';
+import type { PropsQuality } from '../render/environment/propsOf';
 import { adoptProps, type PackedProp } from '../render/props/pack';
 
 /** Die Karte erzeugt der Helfer selbst: So muss er auf keine andere Vorarbeit warten, und im Bild wird nichts ausgepackt. */
-export interface PropsJob { spec: MapSpec; q: Pick<QualitySettings, 'tier' | 'shadows'> }
+export interface PropsJob { spec: MapSpec; q: PropsQuality }
 /** Kündigt ein Paket an: Es folgen weitere oder es ist das letzte. So bleibt das Paket selbst ungelesen, der Browser packt es erst beim Betreten aus. */
 export type PropsNote = 'teil' | 'schluss';
 interface Parcel { data: PropsNote | PackedProp[] }

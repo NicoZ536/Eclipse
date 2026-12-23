@@ -38,6 +38,7 @@ interface Ranked { f: Rig; d: number; hero: boolean }
 /** Nach Abstand ordnen, bei Gleichstand bleibt die Reihenfolge. Einfügen genügt für ein paar Dutzend Figuren und legt nichts an. */
 function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e = l[i]!; let k = i - 1; for (; k >= 0 && l[k]!.d > e.d; k--) l[k + 1] = l[k]!; l[k + 1] = e; } }
 /** Vorbauen im Spiel: so lange je Bild (ms) */ const SLICE = 3, /** … und für spätere Gebiete, solange der eigene Held in der Zuflucht stillsteht */ SPARE = 2;
+const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_talla', 'npc_veyra'];
 /** Alles, was in einem Gebiet auftauchen kann: Gegner, Boss, Beschwörungen, dazu der Schattling, den Rufer und Ereignisse überall holen. In der Zuflucht nur die Übungspuppe. */
 function castOf(region: RegionId): string[] { const r = Regions.find(region); return region === 'hub' ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => e.id as string), ...(r?.boss ? [r.boss] : []), 'shadeling', ...Summons.all().map((s) => s.id)]; }
 /** Alle Figuren der Welt: anlegen, bewegen, entfernen, Trefferstopp der Darstellung und schrittweises Vorladen. */
@@ -58,6 +59,10 @@ export class FigureStage {
   private *group(m: FigureModel, hero: boolean, show = true): Steps { if (groupMesh.has(m)) return; yield* groupSteps(m, hero); if (show) this.uploads.add(groupMesh.get(m)!); }
   /** Modelle eines späteren Gebiets, nur gerechnet: Auf die Grafikkarte kommen sie erst dort. */
   private *forecast(region: RegionId, q: QualitySettings): Steps { for (const m of prewarmFigures(castOf(region), q)) { if (m?.ghost && q.tier !== 'high') yield* slimGhost(m); yield; } }
+  /** Die Bewohner der Zuflucht stehen als Erste im Bild: Sie entstehen schon hinter dem Titel, sonst zusammen in einem Stück beim ersten Betreten. */
+  idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) this.run(SPARE); }
+  private *gather(ids: readonly string[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }
+  /** Stufe, für die das geschah */ private folk = '';
   /** Bauschritte für `ms` Millisekunden; worauf schon jemand wartet, zuerst */
   private run(ms: number) {
     const t = performance.now(); do {

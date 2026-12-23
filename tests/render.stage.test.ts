@@ -43,4 +43,8 @@ describe('Figuren in der Gruppe', () => {
     p.px = p.x; p.pz = p.z; for (let i = 0; i < 3; i++) stage.sync(s, 1 / 60); expect(st.ahead).toBe('sanctum'); s.reach = ['valtheris', 'sanctum']; stage.sync(s, 1 / 60); expect(st.ahead).toBe('valtheris'); expect([...st.scouted]).toEqual(['valtheris']);
     for (let i = 0; i < 8000 && (st.queue || st.scouted.size < 2); i++) stage.sync(s, 1 / 60); expect([...st.scouted]).toEqual(['valtheris', 'sanctum']); expect(st.queue).toBeNull();
   });
+  it('baut die Bewohner der Zuflucht schon hinter dem Titel, ohne etwas ins Bild zu stellen', () => {
+    const q = qualityFor('low'), scene = new THREE.Scene(), stage = new FigureStage(scene, createWorldUniforms(), () => q), st = stage as unknown as { queue: unknown }; stage.idle(); expect(st.queue).not.toBeNull(); for (let i = 0; i < 8000 && st.queue; i++) stage.idle();
+    expect(st.queue).toBeNull(); expect(scene.children.length).toBe(0); for (const id of ['brannoc', 'ysolde', 'maera', 'corvin', 'talla', 'veyra']) { const steps = prewarmFigures(['npc_' + id], q); expect(steps.next().value).toBeTruthy(); } stage.idle(); expect(st.queue).toBeNull();
+  });
 });
