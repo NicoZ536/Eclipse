@@ -33,7 +33,8 @@ const SCALES = [{ id: '0.85', label: 'Klein' }, { id: '1', label: 'Normal' }, { 
 export function displayPage(ui: Ui): Page {
   const scale = choiceField(ui, 'Größe der Oberfläche', undefined, SCALES, (s) => SCALES.reduce((a, b) => (Math.abs(+b.id - (s.uiScale ?? 1)) < Math.abs(+a.id - (s.uiScale ?? 1)) ? b : a)).id, (s, v) => { s.uiScale = +v; });
   const read = group('Lesbarkeit', [scale, toggleField(ui, 'Hoher Kontrast', 'Dunklere Flächen, hellere Schrift, kräftigere Linien.', (s) => !!s.highContrast, (s, v) => { s.highContrast = v; }),
-    toggleField(ui, 'Weniger Bewegung', 'Kamera, Übergänge und Texte bewegen sich weniger.', (s) => s.reducedMotion, (s, v) => { s.reducedMotion = v; })]);
+    toggleField(ui, 'Weniger Bewegung', 'Kamera, Übergänge und Texte bewegen sich weniger.', (s) => s.reducedMotion, (s, v) => { s.reducedMotion = v; }),
+    toggleField(ui, 'Untertitel', 'Zeigt in Filmszenen mit, was gesprochen wird.', (s) => s.subtitles !== false, (s, v) => { s.subtitles = v; })]);
   const hints = group('Einführung', [toggleField(ui, 'Hinweise anzeigen', 'Kurze Erklärungen, wenn etwas zum ersten Mal passiert.', (s) => s.hints !== false, (s, v) => { s.hints = v; })], undefined,
     h('div.set-actions', ui.app.prolog?.canWatch ? btn(ui, 'Anfangsfilm ansehen', () => { ui.closeAll(); ui.app.prolog?.watch(); }, { icon: 'eclipse', tone: 'quiet' }) : null, btn(ui, 'Hinweise erneut zeigen', () => { ui.app.updateSettings((s) => { s.seenHints = []; s.hints = true; }); ui.toast('Alle Hinweise werden wieder angezeigt.', 'good'); }, { icon: 'refresh', tone: 'quiet' })));
   return { el: h('div.set-cols', read.el, hints.el), sync: () => { read.sync(); hints.sync(); } };

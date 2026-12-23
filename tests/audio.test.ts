@@ -248,3 +248,11 @@ describe('Ankunft', () => {
     expect(waits({ muted: false })).toBe(true); expect(waits({ muted: true })).toBe(false); expect(waits({ muted: false }, { master: 0 })).toBe(false); expect(waits({ muted: false }, { sfx: 0 })).toBe(false); expect(waits({ muted: false }, { music: 0 })).toBe(true); expect(a.settling!(session(hero(), 'hub'))).toBe(false);
   });
 });
+
+describe('Film und Mischung', () => {
+  it('mitten im Satz übersprungen: Absenkung und Sprachmitte gehen wieder auf, auch ohne neue Welt', async () => {
+    const a = createAudio(), g = session(hero(), 'hub'), mixer = () => (a as any).mixer, held = () => mixer().duck.active.some((x: any) => x.name === 'speech' && x.end === Infinity); await tap(a); await frames(a, g, 'game', 2); const film = a.film!();
+    film.prepare('kette'); await flush(); film.start(4); await frames(a, g, 'film' as ScreenId, 5); expect(held()).toBe(true); expect(mixer().cleared).toBe(true);
+    film.stop(); await frames(a, g, 'game', 2); expect(held()).toBe(false); expect(mixer().cleared).toBe(false);
+  });
+});

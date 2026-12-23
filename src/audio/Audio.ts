@@ -127,6 +127,7 @@ class AudioEngine implements AudioApi {
   update(g: GameSession | null, screen: ScreenId, dt: number) {
     if (!this.ctx || (dt > 0 && (this.owed += dt) < STEADY && screen === this.screen)) return; dt = Math.max(dt, this.owed); this.owed = 0; this.sync(g); this.watch(dt); this.screen = screen; const now = this.ctx.currentTime, s = g?.state, playing = !!(g && s && screen === 'game');
     if (this.tape?.on) { this.mixer.dusk(0); this.tape.background(dt); this.mixer.duck.hold('speech', this.tape.speaking); this.mixer.clear(this.tape.speaking, 0); this.fetch(null, false, dt); return; }
+    if (this.tape) { this.mixer.duck.hold('speech', false); this.mixer.clear(false); } // mitten im Satz übersprungen: Die Mischung geht wieder auf
     if (screen === 'title') { this.prevLevel = 0; this.feted = false; } // nur über den Titel lässt sich der Charakter wechseln; Lauf -> Hub behält die Fanfare
     const me = playing ? s!.actors.find((x) => x.id === g!.localId) : undefined, boss = playing && s!.run.bossId ? s!.actors.find((x) => x.id === s!.run.bossId && !x.dead) ?? null : null;
     const danger = playing ? s!.mood?.danger ?? 0 : 0, eclipse = playing ? s!.mood?.eclipse ?? 0 : 0, hold = !!boss || danger >= FIGHT; this.mood.update(danger, !!boss, dt); if (playing) { this.calm ||= !hold; this.thrown = !this.calm && (this.age += dt) < THROWN; }

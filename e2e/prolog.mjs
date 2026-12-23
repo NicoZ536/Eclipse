@@ -30,7 +30,7 @@ try {
   }; await get((q) => window.__app.updateSettings((s) => { s.quality = q; }), opt('quality', 'low')); await wait(600);
   await t.tap('.menu-entry', 'Neues Spiel'); await t.tap(`.class-row[data-fk="${cls}"]`); await t.tap('input.field'); await page.keyboard.type('Nyx'); await page.keyboard.press('Enter'); await t.tap('.name-row button', 'Erstellen');
   const heard = await film('kette', [1, 4, 7, 11], quick); assert.ok(quick || heard >= 10, `nur ${heard} Untertitel`);
-  await until(() => window.__app.session?.map.scene === 'prolog' && window.__app.screen === 'game' && !window.__app.curtain?.up); await wait(1500); await shot('start');
+  await until(() => window.__app.session?.map.scene === 'prolog' && window.__app.screen === 'game' && !window.__app.curtain?.up); await wait(1500); await shot('start'); assert.equal(await get(() => window.__app.input.device), mouse ? 'mouse' : 'touch', 'falsches Gerät erkannt');
   if (mouse) { // echte Tasten: W geht nach oben, Klick schlägt zu
     const pos = () => get(() => { const s = window.__app.session, m = s.state.actors.find((x) => x.id === s.localId); return { x: m.x, z: m.z, act: m.action?.id ?? null }; }), p0 = await pos(); await page.keyboard.down('KeyW'); await wait(6000); await page.keyboard.up('KeyW'); const p1 = await pos(); assert.ok(p1.x + p1.z < p0.x + p0.z - 0.5, 'W bewegt nicht nach oben');
     await page.mouse.move(size[0] / 2, size[1] / 3); await page.mouse.down(); await until(() => { const s = window.__app.session; return !!s.state.actors.find((x) => x.id === s.localId).action; }, null, 30000); await page.mouse.up(); console.log('Tastatur und Maus greifen');
@@ -57,7 +57,7 @@ try {
   let step = '', dialog = 0; const shown = new Set(); let begin = Date.now(), at = -1, since0 = 0;
   for (;;) {
     const v = await get(() => { const a = window.__app, s = a.session, r = s?.state.run, me = s?.state.actors.find((x) => x.id === s.localId); return { near: s?.state.actors.some((x) => x.team === 'foes' && !x.dead && Math.hypot(x.x - me.x, x.z - me.z) < 7), need: r?.prolog?.hint, scene: s?.map.scene, screen: a.screen, step: r?.prolog?.step, phase: r?.phase, time: r?.time, hint: document.querySelector('.hint.on')?.textContent ?? null, ask: !!document.querySelector('.dialog-veil'), foes: s?.state.actors.filter((x) => x.team === 'foes' && !x.dead).length, busy: a.paused, down: me?.downed }; });
-    if (v.scene !== 'prolog') break; if (v.time > at + 0.01) { at = v.time; begin = Date.now(); } if (v.step !== step) since0 = v.time; if (Date.now() - begin > 120000 || v.time - since0 > 180) throw new Error(`Bleibt hängen bei ${v.step} (${Math.round(v.time - since0)} s Spielzeit)`); // gemessen an der Spielzeit: Ohne Grafikkarte läuft alles viel langsamer
+    if (v.scene !== 'prolog' || v.screen === 'film') break; if (v.time > at + 0.01) { at = v.time; begin = Date.now(); } if (v.step !== step) since0 = v.time; if (Date.now() - begin > 120000 || v.time - since0 > 180) throw new Error(`Bleibt hängen bei ${v.step} (${Math.round(v.time - since0)} s Spielzeit)`); // gemessen an der Spielzeit: Ohne Grafikkarte läuft alles viel langsamer
     if (v.step !== step) { step = v.step; console.log(`${Math.round(v.time)} s Spielzeit: ${step} (${Math.round((Date.now() - t0) / 1000)} s)`); await wait(2500); await shot(step); if (step === 'inn') { await wait(2000); await shot('rasthaus-nah'); } }
     else if (v.hint && !shown.has(v.hint)) { shown.add(v.hint); console.log(`  Hinweis: ${v.hint}`); await shot('hinweis'); }
     if (v.near && !shown.has(v.step + '!')) { shown.add(v.step + '!'); await shot(`${v.step}-kampf`); }
@@ -68,13 +68,13 @@ try {
     if (v.down && v.step === 'many' && !shown.has('light')) { shown.add('light'); await wait(5000); await shot('licht'); }
     await wait(250);
   }
-  assert.deepEqual(missed, [], 'Ohne Hinweis geblieben'); await film('laterne', [1, 2, 3], false);
+  assert.deepEqual(missed, [], 'Ohne Hinweis geblieben'); assert.ok((await film('laterne', [1, 2, 3], false)) >= 2, 'Die Laterne lief nicht');
   await until(() => window.__app.session?.state.run.phase === 'hub' && window.__app.screen === 'game' && !window.__app.curtain?.up && !window.__app.prolog.filming); await t.see('.dialog-veil', 'Veyra', 60000); await wait(600); await shot('veyra');
   const c = await get(() => ({ level: window.__app.character.level, bag: window.__app.character.inventory.map((i) => i.uid), done: window.__app.profile.story.flags.prolog_done, gold: window.__app.profile.resources.gold })); console.log(JSON.stringify(c)); assert.equal(c.level, 2); assert.equal(c.done, 1); assert.ok(c.bag.includes(`strasse_${cls}`));
   // Zuflucht: jedes Gespräch zu Ende, das Fenster danach zu, weiter zur Zielmarke
   const goal = () => get(() => window.__app.session.state.run.objective), talk = async () => { for (let i = 0; i < 14; i++) { if (!(await t.find('.dialog-veil button'))) { await wait(1200); if (!(await t.find('.dialog-veil button'))) return; } await t.tap('.dialog-veil button', undefined, { ms: 15000 }).catch((e) => console.log('  ' + e.message)); } };
   const shut = async () => { await wait(800); for (let i = 0; i < 4 && (await t.find('.window')); i++) { if (mouse) await page.keyboard.press('Escape'); else await t.tap('.window [aria-label="Schließen"]', undefined, { ms: 15000 }); await wait(600); } };
-  await get(() => { window.__log.hub = true; }); await talk(); await wait(1000); await shot('weg-zu-talla'); assert.match(await goal(), /Talla/);
+  await get(() => { window.__log.hub = true; window.__log.hold = false; }); await talk(); await wait(1000); await shot('weg-zu-talla'); assert.match(await goal(), /Talla/);
   for (const [who, next, panel] of [['Talla', /Brannoc/, 'charakter'], ['Brannoc', /Portal/, 'schmiede']]) { await t.see('.dialog-veil', who, 240000); await wait(900); await shot(`gespraech-${who.toLowerCase()}`); await talk(); await t.see('.window', undefined, 30000); await wait(900); await shot(panel); await shut(); await wait(800); assert.match(await goal(), next); await shot(`weg-nach-${who.toLowerCase()}`); console.log(`${who}: weiter mit „${await goal()}“`); }
   await t.see('.window', 'Portal', 240000); await wait(900); await shot('portal'); assert.equal(await get(() => document.querySelectorAll('.news-window').length), 0); console.log('Am Portal');
 } catch (e) { code = 1; console.log('✗', e.message); await shot('fehler'); }

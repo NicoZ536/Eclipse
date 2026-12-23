@@ -4,6 +4,7 @@ import type { Deck } from '../film/deck';
 import { barsAt, barsFor } from '../film/frame';
 import { captionAt, veilAt } from '../film/script';
 import { SkipHold } from '../film/skip';
+import { viewH } from '../input/viewport';
 
 export interface FilmScreenOpts { subtitles: boolean; onSkip(): void }
 export interface FilmScreen { open(o: FilmScreenOpts): void; frame(k: Deck, dt: number): void; /** letztes Filmbild über die Spielwelt legen; es vergeht, sobald sie zeichnet */ melt(picture: HTMLCanvasElement): void; /** `fade`: über so viele Sekunden ausblenden */ close(fade?: number): void; /** Überspringen: in `out` s dunkel, so bleiben, bis `until` erfüllt ist, dann in `back` s hell */ leave(out: number, back: number, until: Promise<unknown>): void }
@@ -21,11 +22,13 @@ export function createFilmScreen(root: HTMLElement): FilmScreen {
     off = new AbortController(); const on = { signal: off.signal, capture: true }, key = (e: KeyboardEvent) => ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || (e.target === b && (e.key === 'Enter' || e.key === ' ')) || /^F\d+$/.test(e.key);
     addEventListener('pointerdown', (e) => { if (e.target !== b) skip.press('p' + e.pointerId); }, on); for (const t of ['pointerup', 'pointercancel'] as const) addEventListener(t, (e) => skip.release('p' + e.pointerId), on);
     addEventListener('keydown', (e) => { if (key(e)) return; e.preventDefault(); if (!e.repeat) skip.press(e.code); }, on); addEventListener('keyup', (e) => skip.release(e.code), on); addEventListener('blur', () => skip.clear(), on); addEventListener('contextmenu', (e) => e.preventDefault(), on);
+    // Der Film ist fort, bevor der Finger abhebt: Der nachgereichte Mausklick träfe sonst die Welt, und das Spiel hielte das Telefon für einen PC.
+    box.addEventListener('touchstart', (e) => { if (e.target !== b && e.cancelable) e.preventDefault(); }, { passive: false });
     root.append(box); tip.classList.toggle('touch', touch());
   }
   function end() { if (done) return; done = true; opts?.onSkip(); }
   function frame(k: Deck, dt: number) {
-    if (!box) return; const w = box.clientWidth || innerWidth, h = box.clientHeight || innerHeight, s = k.script, t = k.clock.t, b = barsFor(w / h), open = k.rolling ? barsAt(t, s.handover, s.bars) : 1, sz = `${w}x${h}`;
+    if (!box) return; const w = box.clientWidth || innerWidth, h = box.clientHeight || viewH(), s = k.script, t = k.clock.t, b = barsFor(w / h), open = k.rolling ? barsAt(t, s.handover, s.bars) : 1, sz = `${w}x${h}`;
     if (sz !== size) { size = sz; bars[0]!.style.height = `${Math.round(b.top * h)}px`; bars[1]!.style.height = `${Math.round(b.bottom * h)}px`; box.classList.toggle('tall', w < h); box.style.setProperty('--low', `${(b.bottom * h).toFixed(0)}px`); }
     const slide = open >= 1 ? 'none' : `translateY(${((1 - open) * 101).toFixed(2)}%)`; if (slide !== moved) { moved = slide; bars[0]!.style.transform = slide.replace('(', '(-'); bars[1]!.style.transform = slide; }
     veils.forEach((e, i) => { const v = s.veils[i], a = !k.rolling ? (i ? 0 : 1) : v ? veilAt(v, t) : 0; e.style.opacity = a.toFixed(3); if (v) e.style.background = VEIL[v.color]; });
