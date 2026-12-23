@@ -394,3 +394,6 @@
 .hud .objective{transition:opacity .2s}.hud.titled .objective{opacity:0}
 /* In Fenstern liegen Meldungen auf der Kopfzeile statt über Filtern und Listen. */
 #ui.busy .toasts{top:calc(var(--st) + .3rem);z-index:1}#ui.busy .toast{background:var(--void);border:1px solid var(--line)}#ui.busy:not(.phone) .toasts{top:1.6rem}
+
+/* Erste Mission: Bild wird dunkel, wenn der Gefährte einen wegzieht und am Ende */
+.nightfall{position:absolute;inset:0;background:#0b0a10;opacity:0;pointer-events:none;transition:opacity .5s ease}.nightfall.on{opacity:1}

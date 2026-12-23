@@ -8,7 +8,7 @@ import type { MapSpec } from '../contracts/sim';
 import type { Chart } from './chart';
 
 /** Wovon die Karte abhängt: Gebiet und Startwert, in der Zuflucht auch der Ausbau. */
-const keyOf = (s: MapSpec) => (s.regionId === 'hub' ? `hub|${s.seed}|${JSON.stringify(Object.entries(s.buildings).sort())}` : `${s.regionId}|${s.seed}`);
+const keyOf = (s: MapSpec) => (s.scene ? `${s.scene}|${s.seed}` : s.regionId === 'hub' ? `hub|${s.seed}|${JSON.stringify(Object.entries(s.buildings).sort())}` : `${s.regionId}|${s.seed}`);
 
 /** Was der Helfer können muss; Tests setzen einen eigenen ein. */
 export interface ChartWorker { postMessage(s: MapSpec): void; terminate(): void; onmessage: ((e: { data: Chart }) => void) | null; onerror: ((e: unknown) => void) | null }
@@ -24,7 +24,10 @@ export class Charts {
     this.todo = specs.filter((s) => { const k = keyOf(s); return !this.ready.has(k) && (!this.busy || k !== keyOf(this.busy)); }); this.next();
   }
   /** Startwert eines vorbereiteten, begonnenen oder vorgemerkten Gebiets, sonst ein frischer */
-  seed(region: RegionId): number { for (const s of [...[...this.ready.values()].map((r) => r.spec), this.busy, ...this.todo]) if (s?.regionId === region) return s.seed; return (Math.random() * 2 ** 31) | 0; }
+  seed(region: RegionId): number { for (const s of [...[...this.ready.values()].map((r) => r.spec), this.busy, ...this.todo]) if (s?.regionId === region && !s.scene) return s.seed; return (Math.random() * 2 ** 31) | 0; }
+  /** Diese Karte zuerst, alles Übrige danach */
+  want(s: MapSpec) { const k = keyOf(s); if (!this.has(s) && !(this.busy && keyOf(this.busy) === k)) { this.todo = [s, ...this.todo.filter((t) => keyOf(t) !== k)]; this.next(); } }
+  has(s: MapSpec) { return this.ready.has(keyOf(s)); }
   /** kein Helfer verfügbar */ get off() { return this.broken; }
   /** Karte zu dieser Welt oder `null`. Ein Gebiet wird nur einmal ausgegeben, die Zuflucht jedes Mal als eigene Fassung. */
   take(spec: MapSpec): Chart | null {

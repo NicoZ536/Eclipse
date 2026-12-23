@@ -43,3 +43,7 @@ export const THEMES: Record<RegionId, Theme> = {
     ground: G({ 0: ['#4e4660', '#988eaa', '#6a5e80'], 1: ['#5e566a', '#b2a8b4', '#c8bcc0'], 2: ['#564e68', '#aea4b2', '#403654'], 3: ['#4c4458', '#968aa0', '#6e6280'], 6: ['#5a5068', '#c2b6b4', '#463a5c'], 7: ['#342a44', '#7a6a90', '#e04bd0', 1], 8: ['#4c4460', '#988cac', '#aa9cba'] }, BASE),
     ambSky: '#9c92cc', ambGround: '#84706a', ambI: 1.1, moon: '#ffe8c4', moonI: 2.7, fog: '#40345c', fogDeep: '#2a1a3e', grass: 0.08, grassCol: ['#4c4262', '#a294b8'], fern: 0, sickles: 0 },
 };
+/** Die alte Straße bei Nacht: derselbe Wald unter kaltem Mond. Nur Laternen und Feuer sind warm, sie zeigen den Weg. */
+const NIGHT: Theme = { ...THEMES.woods, moon: '#b4c2ee', moonI: 1.95, ambSky: '#7a82c0', ambGround: '#474262', ambI: 0.86, fog: '#2f2c4a', fogDeep: '#120f22', warm: '#ffb45a', gradeLo: '#100c22', gradeHi: '#e6e8ff', sat: 0.96, sickles: 0.35, grassCol: ['#3c4434', '#87906c'],
+  ground: G({ 0: ['#3c4434', '#848c6c', '#525a42'], 1: ['#585062', '#a9a2a4', '#bcb6b4'], 3: ['#4a4048', '#91848a', '#776a6c'] }, BASE) };
+export const themeOf = (m: { regionId: RegionId; scene?: string }): Theme => (m.scene === 'prolog' ? NIGHT : THEMES[m.regionId]);

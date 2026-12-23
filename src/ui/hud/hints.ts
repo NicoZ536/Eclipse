@@ -39,6 +39,12 @@ export class Hints implements HudPart {
   /** `hold`: solange jemand spricht, wartet der Hinweis */
   constructor(private ui: Ui, private hold: () => boolean = () => false) { const list = ui.app.settings.seenHints ?? []; this.known = list.length; this.guide = new HintGuide(list); this.off = ui.app.on('paused', (p) => { clearTimeout(this.later); if (p) this.later = window.setTimeout(() => this.save(), 600); }); }
   private later = 0;
+  /** Erste Mission: Die Lage entscheidet, wann etwas zu sagen ist (sim/world/prolog); hier fällt nur weg, was es auf diesem Gerät nicht gibt oder längst offen steht. */
+  private lesson(f: HudFrame, want: HintId | null): HintId | null {
+    const { app, input, panel } = this.ui; if (panel === 'inventory' || panel === 'map') this.opened.add(panel); if (!want || app.settings.hints === false || f.stage || f.me.dead || f.me.downed || this.hold()) return null;
+    if (want === 'heavy' && f.touch && app.settings.touch.attackHold === 'repeat') return null; if (want === 'target' && (input.targetLocked || !f.touch)) return null; if ((want === 'inventory' || want === 'map') && this.opened.has(want)) return null; return want;
+  }
+  private opened = new Set<HintId>();
   /** Gesehenes gebündelt speichern: in Pausen, beim Verlassen und gelegentlich zwischendurch. Nie im selben Bild, in dem ein Fenster aufgeht, und nie mitten im Kampf. */
   private save() { this.pending.push(...this.guide.takeSeen()); if (!this.pending.length) return; const add = this.pending; this.pending = []; this.ui.app.updateSettings((s) => { s.seenHints = [...new Set([...(s.seenHints ?? []), ...add])]; this.known = s.seenHints.length; }, true); }
   refresh() {
@@ -46,6 +52,7 @@ export class Hints implements HudPart {
     const list = this.ui.app.settings.seenHints ?? []; if (list.length < this.known) { this.guide = new HintGuide(list); this.pending = []; this.f = null; this.sense = blank(); this.shown = null; setFlag(this.el, 'on', false); } this.known = list.length;
     if (this.shown) this.paint(this.shown);
   }
+  private show(id: HintId | null, f: HudFrame) { if (id !== this.shown) { this.shown = id; f.space.stale = true; if (id) this.paint(id); setFlag(this.el, 'on', !!id); } else if (id && f.touch) this.paint(id); }
   /** Wer liegt und wartet noch auf Hilfe? Nur zu mehreren muss der Hinweis einen Namen nennen. */
   private fallen() { const f = this.f; return f && f.party.length > 1 ? needsHelp(f)?.name ?? '' : ''; }
   private paint(id: HintId) {
@@ -55,13 +62,14 @@ export class Hints implements HudPart {
   }
   slow(f: HudFrame) {
     const { app, panel } = this.ui, on = app.settings.hints !== false && !this.guide.finished, a = f.me, s = this.sense; if (panel === 'inventory') this.guide.done('inventory'); if (panel === 'map') this.guide.done('map');
+    const p = f.s.state.run.prolog; if (p) { const id = this.lesson(f, p.hint as HintId | null); if (f.busy) return; this.f = f; const near = alive(a) ? nearestInteractable(f.s.state.interactables, a.x, a.z) : null; if (near) this.thing = near; if ((id === 'interact' && !near)) return this.show(null, f); return this.show(id, f); }
     if (f.busy) return; if (!this.f) { this.x0 = a.x; this.z0 = a.z; this.potions = a.potions; } this.f = f;
     if (!on || f.stage || a.dead || a.downed || this.hold()) { this.shown = null; setFlag(this.el, 'on', false); return; } if (f.touch && app.settings.touch.attackHold === 'repeat') this.guide.done('heavy'); if (Math.hypot(a.x - this.x0, a.z - this.z0) > 2.5) this.guide.done('move');
     if (a.potions < this.potions) this.guide.done('potion'); this.potions = a.potions; if (a.guarding) this.guide.done('block'); if (f.touch && this.ui.input.targetLocked) this.guide.done('target');
     s.foeNear = s.foeAttacking = false; s.foes = 0; for (const e of f.s.state.actors) { if (e.team !== 'foes' || !alive(e) || e.defId === 'training_dummy') continue; const d = Math.hypot(e.x - a.x, e.z - a.z); if (d < 9) { s.foeNear = true; s.foes++; } if (d < 5 && e.action?.phase === 'windup' && Abilities.find(e.action.id)) s.foeAttacking = true; }
     s.abilityReady = f.kit.abilities.some((id) => { const d = Abilities.find(id); return d && !a.cooldowns[id] && a.energy >= (d.energy ?? 0); }); s.lowLife = alive(a) && a.hp / a.stats.maxHp < 0.45; s.potions = a.potions;
     const near = alive(a) ? nearestInteractable(f.s.state.interactables, a.x, a.z) : null; if (near) this.thing = near; s.interact = !!near && !waitsForPeace(near, f.s.state.actors, f.s.map.rooms); s.touch = f.touch; s.mates = f.party.filter((m) => m.human && m.connected).length; s.pill = f.touch && (!!near || !!reviveTarget(f)); s.partnerDown = !!needsHelp(f); s.ult = a.ult >= 100; s.rooms = f.s.state.run.discovered.length;
-    const id = this.guide.step(0.1, s); if (id !== this.shown) { this.shown = id; f.space.stale = true; if (id) this.paint(id); setFlag(this.el, 'on', !!id); } else if (id && f.touch) this.paint(id); if ((this.wait += 0.1) > 45 && !s.foeNear) { this.wait = 0; this.save(); }
+    this.show(this.guide.step(0.1, s), f); if ((this.wait += 0.1) > 45 && !s.foeNear) { this.wait = 0; this.save(); }
   }
   event(e: SimEvent, f: HudFrame) {
     const me = f.me.id;

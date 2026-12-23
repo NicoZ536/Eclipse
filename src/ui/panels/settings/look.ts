@@ -35,6 +35,6 @@ export function displayPage(ui: Ui): Page {
   const read = group('Lesbarkeit', [scale, toggleField(ui, 'Hoher Kontrast', 'Dunklere Flächen, hellere Schrift, kräftigere Linien.', (s) => !!s.highContrast, (s, v) => { s.highContrast = v; }),
     toggleField(ui, 'Weniger Bewegung', 'Kamera, Übergänge und Texte bewegen sich weniger.', (s) => s.reducedMotion, (s, v) => { s.reducedMotion = v; })]);
   const hints = group('Einführung', [toggleField(ui, 'Hinweise anzeigen', 'Kurze Erklärungen, wenn etwas zum ersten Mal passiert.', (s) => s.hints !== false, (s, v) => { s.hints = v; })], undefined,
-    h('div.set-actions', btn(ui, 'Hinweise erneut zeigen', () => { ui.app.updateSettings((s) => { s.seenHints = []; s.hints = true; }); ui.toast('Alle Hinweise werden wieder angezeigt.', 'good'); }, { icon: 'refresh', tone: 'quiet' })));
+    h('div.set-actions', ui.app.prolog?.canWatch ? btn(ui, 'Anfangsfilm ansehen', () => { ui.closeAll(); ui.app.prolog?.watch(); }, { icon: 'eclipse', tone: 'quiet' }) : null, btn(ui, 'Hinweise erneut zeigen', () => { ui.app.updateSettings((s) => { s.seenHints = []; s.hints = true; }); ui.toast('Alle Hinweise werden wieder angezeigt.', 'good'); }, { icon: 'refresh', tone: 'quiet' })));
   return { el: h('div.set-cols', read.el, hints.el), sync: () => { read.sync(); hints.sync(); } };
 }

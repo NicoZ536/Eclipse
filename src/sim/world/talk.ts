@@ -1,6 +1,6 @@
 /** Gespräche, Fundstücke, Visionen und das Ende. Inhalte liegen in `data/npcs`, `data/lore` und `data/story`. */
 import type { CompanionId, RegionId } from '../../contracts/ids';
-import type { DialogSpec, Interactable } from '../../contracts/sim';
+import type { DialogSpec, Interactable, PanelId } from '../../contracts/sim';
 import { hash2, hashString } from '../../core/rng';
 import { LORE, loreOf } from '../../data/lore';
 import { NPCS, npcById } from '../../data/npcs';
@@ -20,6 +20,8 @@ const TALKS = new Map<string, TalkDef>([...NPCS.flatMap((n) => n.talks), ...VISI
 interface TalkData { talk: string; step: string; title: string; speaker?: string; /** Kennung für den Laut */ who?: string; marks: string[]; read: boolean }
 
 // ------------------------------------------------------------ Hilfen
+/** Nach der ersten Mission führt das Kennenlernen gleich zu dem, wofür man kam: neue Punkte verteilen, Fund verstärken. */
+const LEADS: Record<string, PanelId> = { talk_talla_start: 'character', talk_brannoc_start: 'smithy' };
 const dialogId = (w: World, name: string) => `${name}_${(w.mem.talkSerial = (w.mem.talkSerial ?? 0) + 1)}`;
 /** Flags beim Betreten dieser Welt: Was hier erst geschah, zählt für `later` noch nicht. */
 function flagsBefore(w: World, playerId: number): Set<string> {
@@ -53,7 +55,8 @@ DialogHandlers.add('story_talk', (w, playerId, option, raw) => {
   const read = d.read || isCore(step), marks = o?.[2] ? [...d.marks, o[2]] : d.marks;
   // Dasselbe Gespräch kann doppelt offen sein: Nur der erste Abschluss zählt.
   if (read && t !== ENDING_AGAIN && (d.read || !storyOf(w, playerId).has(t.id))) { story(w, playerId, t.id); for (const m of marks) story(w, playerId, m); }
-  if (o?.[1]) openStep(w, playerId, { ...d, step: o[1], marks: read ? [] : marks, read });
+  if (o?.[1]) return openStep(w, playerId, { ...d, step: o[1], marks: read ? [] : marks, read });
+  const p = read && !isGroup(w) && storyOf(w, playerId).has('prolog_done') ? LEADS[t.id] : undefined; if (p) w.emit({ type: 'panel', playerId, panel: p });
 });
 
 // ------------------------------------------------------------ Bewohner und Reisende
@@ -71,8 +74,12 @@ export function hasNews(w: World, playerId: number, npcId: string): boolean {
 /** Feuer der Basis: nächste ungesehene Vision, sonst eine kurze Ruheszene. */
 export function openVision(w: World, playerId: number): void {
   const t = nextTalk(w, playerId, VISIONS); if (t) return begin(w, playerId, t, t.title ?? VISION_TITLE);
-  say(w, playerId, 'rest', { kind: 'talk', title: VISION_TITLE, text: turn(w, playerId, 'fire', REST.filter((l) => open(w, playerId, l))).text }, 'Aufstehen.');
+  const text = turn(w, playerId, 'fire', REST.filter((l) => open(w, playerId, l))).text;
+  if (isGroup(w) || !storyOf(w, playerId).has('prolog_done')) return say(w, playerId, 'rest', { kind: 'talk', title: VISION_TITLE, text }, 'Aufstehen.');
+  showDialog(w, playerId, { id: dialogId(w, 'rest'), kind: 'talk', title: VISION_TITLE, text, options: [{ id: 'end', label: 'Aufstehen.' }, { id: 'film', label: 'Den Anfangsfilm ansehen.' }, { id: 'prolog', label: 'Noch einmal die alte Straße spielen.' }] }, 'story_begin');
 }
+/** Den Anfang noch einmal erleben; das übernimmt die Ablaufsteuerung (app/prolog.ts). */
+DialogHandlers.add('story_begin', (w, playerId, option) => { if (option === 'film' || option === 'prolog') w.emit({ type: 'scene', playerId, scene: option }); });
 
 // ------------------------------------------------------------ Fundstücke
 /** Zeigt das nächste ungelesene Fundstück der Region. false = alles gelesen, ein bekanntes wird erneut gezeigt. */
