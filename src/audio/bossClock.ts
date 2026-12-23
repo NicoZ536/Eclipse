@@ -23,11 +23,16 @@ const RUSH = new Set(['hs_charge', 'hs_mistrun', 'hs_stampede']);
 /** So kurz vorher wird ein Herzschlag bestellt, so spät darf er höchstens kommen, s */ const AHEAD = 0.1, LAG = 0.15;
 /** Ab hier dringt das Wasser ins Ohr */ const FLOODED = 2;
 /** Der Hirsch bleibt so lange nach dem letzten Lauf im Nebel */ const MIST = 1.3;
-const FLAT: never[] = [], /** Abprallen */ WARD: Partial<Cue> = { prio: PRIO.normal, rate: 1.2, db: 2, limits: [{ key: 'ward:boss', every: 0.15 }] };
+const FLAT: never[] = [], /** Raserei und Stärkung kommen auch zusammen */ GROWN = [{ key: 'boss_empower', every: 1 }], /** Abprallen */ WARD: Partial<Cue> = { prio: PRIO.normal, limits: [{ key: 'ward:boss', every: 0.15 }] };
+/** Er ist plötzlich woanders: Klang am neuen Ort, je Effekt */
+const ARRIVE: Record<string, string> = { mist_step: 'hs_mist_out', shadowstep: 'fg_fade_in', tide_step: 'do_fade_in', heart_fold: 'eh_fold_in' };
+/** Der Effekt gehört dem Boss, wenn er so nah dabei steht, m */ const SELF = 2;
+/** Nach dem Einschlag des Rituals, nach dem ersten Hammerschlag, nach der Ansage, je weiteres Siegel und Spiegelbild, in s */ const POWER = 0.6, PLATE = 0.5, FIRST_SEAL = 0.25, NEXT_SEAL = 0.14, NEXT_IMAGE = 0.06;
+/** Gleiten: ab diesem Tempo hörbar, volle Lautstärke bei diesem, m/s */ const GLIDE = [0.4, 3] as const;
 
 export class BossClock {
-  private id: BossId | null = null; private last = ''; private cause = { name: '', at: -9 }; private warned = false; private now = 0; private down = false; private open = false; private strokes = 0; private toll = 0; private mist = -9; private gap = 0; private bar = -9; private beat = 0; /** offene Herzschläge dieses Takts, Kontextzeit; negativ: leiser Nachschlag */ private beats: number[] = []; private seals = new Map<number, number>(); private images = new Set<number>(); private body = new BossBody(); private hero: Actor | undefined;
-  reset() { this.body.reset(); this.hero = undefined; this.id = null; this.last = ''; this.cause = { name: '', at: -9 }; this.warned = this.down = this.open = false; this.strokes = this.toll = this.beat = 0; this.mist = this.bar = -9; this.gap = 0; this.beats.length = 0; this.seals.clear(); this.images.clear(); }
+  private id: BossId | null = null; private last = ''; private cause = { name: '', at: -9 }; private warned = false; private now = 0; private down = false; private open = false; private strokes = 0; private toll = 0; private mist = -9; private gap = 0; private bar = -9; private beat = 0; /** offene Herzschläge dieses Takts, Kontextzeit; negativ: leiser Nachschlag */ private beats: number[] = []; private seals = new Map<number, number>(); /** wann sich ein neues Siegel meldet */ private due = new Map<number, number>(); private images = new Set<number>(); private body = new BossBody(); private boss: Actor | null = null; private step = ''; /** wird wieder verwundbar */ private freed = false; private shield = 0; private mirrors = 0; private pace = 0; private hero: Actor | undefined;
+  reset() { this.body.reset(); this.hero = undefined; this.id = null; this.last = ''; this.cause = { name: '', at: -9 }; this.warned = this.down = this.open = false; this.strokes = this.toll = this.beat = 0; this.mist = this.bar = -9; this.gap = 0; this.beats.length = 0; this.seals.clear(); this.due.clear(); this.images.clear(); this.boss = null; this.step = ''; this.freed = false; this.shield = this.mirrors = this.pace = 0; }
   /** Er liegt offen da: eigene Treffer klingen voller. */ get exposed() { return this.open; }
 
   /** true, wenn das Ereignis damit erledigt ist */
@@ -43,9 +48,13 @@ export class BossClock {
       }
       case 'stagger': { const a = find(e.actorId); if (!a?.boss) return false; this.fall(a, desk, say); return true; }
       // Treffer auf Unverwundbare prallen ab, damit man es merkt
-      case 'miss': { const a = e.reason === 'invulnerable' ? find(e.dstId) : undefined; if (a?.boss && !a.dead) say('mt_ward', a, WARD); return false; }
+      case 'miss': { const a = e.reason === 'invulnerable' ? find(e.dstId) : undefined; if (a?.boss && !a.dead) say('ward_deflect', a, WARD); return false; }
+      // Stärker geworden, wieder schwach, wieder verwundbar
+      case 'status': { const a = find(e.actorId); if (!a?.boss || a.dead) return false; if (e.status === 'invulnerable') { if (!e.on) this.freed = true; } else if (e.status === 'empower' || e.status === 'enrage') { if (e.on) say('boss_empower', a, { when: POWER, limits: GROWN }); else say('boss_open', a, { rate: 0.85, db: -6 }); } else return false; return true; }
       case 'fx': {
-        const boss = this.id; if (!boss) return false; if (e.fx === 'mirror_ward' || (e.fx === 'shot_absorbed' && !this.open)) { say('mt_ward', e, WARD); return true; }
+        const boss = this.id; if (!boss) return false; if (e.fx === 'mirror_ward') { say('ward_deflect', e, { ...WARD, rate: 1.2 }); return true; } if (e.fx === 'shot_absorbed' && !this.open) { say('ward_deflect', e, { ...WARD, rate: 1.35, db: -4 }); return true; }
+        const come = ARRIVE[e.fx]; if (come && e.x2 !== undefined && e.z2 !== undefined) { const b = this.boss, to = { x: e.x2, z: e.z2 }; if (!b || Math.min(Math.hypot(b.x - to.x, b.z - to.z), Math.hypot(b.x - e.x, b.z - e.z)) > SELF) return false; say(come, to); return true; }
+        if (e.fx === 'mirror_rise') { say('do_fade_in', e, { prio: PRIO.normal, rate: 1.25, db: -5, when: NEXT_IMAGE * (1 + this.mirrors++) }); return true; }
         if (e.fx === 'dark_bite') { const me = this.hero; if (me && Math.hypot(e.x - me.x, e.z - me.z) < 0.3) desk.play({ name: 'imp_dark', bus: 'own', prio: PRIO.normal, db: 2, rate: 0.85, limits: [{ key: 'bite', every: 0.4 }] }); return true; }
         if (e.fx === 'flood_burst' && boss === 'drowned_oracle') { say('flood_burst', undefined, { prio: PRIO.key, limits: [{ key: 'flood_burst', every: 0.3 }] }); return true; } if (FALL[e.fx]) { this.cause = { name: e.fx, at: this.now }; return true; }
         if (e.fx === 'eclipse_nova' && this.last !== 'fg_judgement') return false; const doom = DOOM[e.fx]; if (doom) { say(doom, e, { prio: PRIO.key }); return true; }
@@ -65,8 +74,9 @@ export class BossClock {
 
   update(s: Scene, landed: boolean, desk: Desk) {
     this.now = s.now; this.hero = s.me; if (this.down) { this.down = false; if (!landed) desk.play({ name: 'bd_kill', bus: 'own', prio: PRIO.key, limits: FLAT }); }
-    const b = s.boss, { duck } = desk; this.id = b?.boss?.id ?? null; if (!b || !this.id) { this.open = false; duck.hold('mist', false); duck.hold('drown', false); duck.hold('bossChannel', false); return; }
+    const b = s.boss, { duck } = desk; this.id = b?.boss?.id ?? null; this.boss = b; this.mirrors = 0; if (!b || !this.id) { this.freed = false; this.step = ''; this.open = false; duck.hold('mist', false); duck.hold('drown', false); duck.hold('bossChannel', false); return; }
     const act = b.action, at = { x: b.x, z: b.z }, id = act?.id ?? '', channel = act?.phase === 'windup' ? CHANNEL[id] : undefined;
+    this.turn(b, id, desk);
     // Schadensfenster
     this.open = id === 'stagger'; if (this.open) { const left = act!.windup + act!.active + act!.recover - act!.t; if (!this.warned && left <= CLOCK.inhale + 0.02 && left > 0.3) { this.warned = true; desk.play({ name: 'expose_in', bus: 'boss', prio: PRIO.own, at, far: true, limits: FLAT }); } }
     this.body.update(b, s, this.open, desk);
@@ -77,10 +87,18 @@ export class BossClock {
     if (id !== 'at_forge') this.strokes = 0; this.last = id && id !== 'stagger' ? id : this.last;
     this.stag(b, s, id, desk); this.oracle(b, s, act?.t ?? 0, id === 'do_drown' && !!channel, desk); if (this.id === 'eclipse_heart') this.heart(b, s, desk);
   }
+  /** Was am Wechsel seines Zustands hängt: Landung, Rutschen, Panzer, Ende des Schutzes. */
+  private turn(b: Actor, id: string, desk: Desk) {
+    const at = { x: b.x, z: b.z }, step = id ? `${id}:${b.action!.phase}` : '', was = this.step; this.step = step; const say = (name: string, o: Partial<Cue> = {}) => desk.play({ name, bus: 'boss', prio: PRIO.own, at, far: true, limits: FLAT, ...o });
+    if (step !== was && was.endsWith(':active') && id !== 'stagger' && b.boss!.transition <= 0) { const old = was.slice(0, -7); if (old === 'hs_bound') say('hs_land'); /* ein Lauf, der ins Leere geht */ else if (RUSH.has(old) && this.now - this.cause.at > 0.3) say('hs_skid', { prio: PRIO.normal }); }
+    if (b.shield > 0 && this.shield <= 0 && this.id === 'ash_tyrant') say('at_ward_on', { when: PLATE, id: 'plate' }); else if (b.shield <= 0 && this.shield > 0) desk.stop('plate', 0.05); this.shield = b.shield;
+    // Reißt ihn ein Schadensfenster auf, sagt das schon der Sturz; aus dem Nebel tritt er mit eigenem Klang.
+    if (this.freed) { this.freed = false; if (id !== 'stagger' && id !== 'hs_mistrun') say('boss_open'); }
+  }
   /** Siegel laden: je Kreis eine Schleife, die mit der Ladung steigt. Liefert, wie viele voll sind. */
   private sealsOf(s: Scene, desk: Desk): number {
-    let full = 0, any = false; for (const z of s.g.state.zones) { if (z.look !== 'seal') continue; any = true; const p = z.progress ?? 0, was = this.seals.get(z.id) ?? 0; this.seals.set(z.id, p); if (p >= 1) full++; else if (p > was) desk.loop(`seal:${z.id}`, { name: 'fg_seal_on', bus: 'boss', at: { x: z.x, z: z.z }, range: 24, rate: 0.85 + 0.4 * p, fade: 0.2, send: 0.2 }); }
-    if (!any) this.seals.clear(); return full;
+    let full = 0, any = false; for (const z of s.g.state.zones) { if (z.look !== 'seal') continue; if (!this.seals.has(z.id)) this.due.set(z.id, s.now + FIRST_SEAL + NEXT_SEAL * this.seals.size); any = true; const due = this.due.get(z.id); if (due !== undefined && s.now >= due) { const n = this.seals.size - this.due.size; this.due.delete(z.id); desk.play({ name: 'seal_appear', bus: 'boss', prio: n ? PRIO.own : PRIO.key, at: { x: z.x, z: z.z }, far: true, rate: 1 + 0.06 * n, limits: FLAT }); } const p = z.progress ?? 0, was = this.seals.get(z.id) ?? 0; this.seals.set(z.id, p); if (p >= 1) full++; else if (p > was) desk.loop(`seal:${z.id}`, { name: 'fg_seal_on', bus: 'boss', at: { x: z.x, z: z.z }, range: 24, rate: 0.85 + 0.4 * p, fade: 0.2, send: 0.2 }); }
+    if (!any) { this.seals.clear(); this.due.clear(); } return full;
   }
   /** Im Nebel spielt man nach Gehör: Hufe, die beim Näherkommen schneller klingen, sonst fast nichts. */
   private stag(b: Actor, s: Scene, id: string, desk: Desk) {
@@ -90,6 +108,7 @@ export class BossClock {
   }
   /** Nur das echte Bild weint; unter Wasser wird alles dumpf, in der Luftblase sofort klar. */
   private oracle(b: Actor, s: Scene, t: number, drowning: boolean, desk: Desk) {
+    if (this.id === 'drowned_oracle') { const v = b.action || b.boss!.transition > 0 ? 0 : Math.hypot(b.vx, b.vz); this.pace += (v - this.pace) * Math.min(1, s.dt * 6); if (this.pace > GLIDE[0]) desk.loop('glide', { name: 'do_glide', bus: 'boss', at: { x: b.x, z: b.z }, range: 34, db: 20 * Math.log10(Math.min(1, this.pace / GLIDE[1])), rate: 0.9 + 0.15 * Math.min(1, this.pace / GLIDE[1]), fade: 0.4, send: 0.3 }); }
     const { actors, zones } = s.g.state, me = s.me; if (this.id === 'drowned_oracle' && actors.some((a) => a.defId === 'mirror_image' && !a.dead)) desk.loop('weep', { name: 'do_weep', bus: 'boss', at: { x: b.x, z: b.z }, range: 34, fade: 0.3, send: 0.3 });
     const safe = !me || zones.some((z) => z.look === 'safe_bubble' && z.shape.k === 'circle' && Math.hypot(z.x - me.x, z.z - me.z) <= z.shape.r + 0.25); desk.duck.hold('drown', drowning && t >= FLOODED && !safe);
   }

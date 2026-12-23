@@ -46,6 +46,7 @@ export const ARENA: Record<BossId, string> = { hollow_stag: 'arena_hs', fallen_g
 /** Geheimwände bröckeln, das meldet ihr eigener Effekt. */
 export const gateSound = (g: Pick<Gate, 'look'>, closed: boolean) => (g.look === 'hidden' ? null : `gate_${g.look}_${closed ? 'close' : 'open'}`);
 
+/** So meldet die Regie einen Hinterhalt (sim/world/director.ts), kurz bevor der erste auftaucht. */ export const AMBUSH = 'Hinterhalt!';
 export function worldCues(e: SimEvent, g: GameSession, play: (c: Cue) => void) {
   const me = g.localId, actor = (id: number) => g.state.actors.find((a) => a.id === id), N = PRIO.normal;
   const cue = (name: string, bus: BusName, prio: Prio, at?: Point, o: Partial<Cue> = {}) => play({ name, bus, prio, at: at && { x: at.x, z: at.z }, ...o });
@@ -62,6 +63,7 @@ export function worldCues(e: SimEvent, g: GameSession, play: (c: Cue) => void) {
     case 'boon': if (e.playerId === me) cue('shrine', 'ui', PRIO.own); break;
     case 'interact': { const n = USE_SOUND[e.kind]; if (!n) break; const i = g.state.interactables?.find((x) => x.id === e.interactableId), tier = i?.data?.tier ?? 1; cue(e.kind === 'chest' ? chestSound(tier) : n, 'world', e.kind === 'chest' ? PRIO.own : N, i ?? actor(e.actorId), { fallback: e.kind === 'chest' ? 'chest' : e.kind === 'lore' ? 'item' : undefined }); break; }
     case 'gate': { const t = g.state.gates?.find((x) => x.id === e.gateId), n = t && gateSound(t, e.closed); if (n) cue(n, 'world', PRIO.own, t); break; }
+    case 'toast': if (e.playerId === me && e.text === AMBUSH) cue('ambush_hit', 'world', PRIO.key); break;
     case 'ping': cue('ping_mark', 'ui', PRIO.own, e, { level: 'ear' }); break;
     case 'denied': if (e.playerId === me && !/^(cooldown|stamina|energy)$/.test(e.reason)) /* dort meldet sich der Held selbst (self.ts) */ cue('ui_deny', 'ui', N); break;
   }
