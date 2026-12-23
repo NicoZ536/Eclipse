@@ -1,35 +1,52 @@
 import * as THREE from 'three';
 import type { Interactable, LightPlacement } from '../../contracts/sim';
 import { damp } from '../../core/math';
+import type { LiveLight } from '../core/lights';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { createView, resourceOf, type View } from './objects/kinds';
 import { createMaterials } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 
 const RANGE = 40, HINT = 7, RINGS = 8;
+/** Wärmekreis um ein Feuer: Koronagold ins Bernstein, nie gefüllt und ohne Pulsschlag */ const HEAT = new THREE.Color('#ffc873');
 /** Bodenring jedes nutzbaren Objekts: Koronagold. Rot am Boden gehört allein den gegnerischen Angriffen. */
 const RING = new THREE.Color('#ffd58a');
 /** Grundlicht je Art für die Lichtkarte: Höhe, Farbe, Stärke, Reichweite, Flackern */
-const LIGHT: Partial<Record<Interactable['kind'], [number, string, number, number, number]>> = { campfire: [0.9, 'warm', 24, 12, 0.5], shrine: [1.6, '#7cc6ff', 6, 7, 0.08], cursed_shrine: [1.5, '#b04bff', 9, 7, 0.25], blood_altar: [1.2, 'warm', 4, 5, 0.35], exit_portal: [2, '#a884ff', 16, 10, 0.15], merchant: [1.8, 'warm', 12, 8, 0.15], lost_soul: [1.2, '#5fe8d8', 7, 6, 0.1], lore: [1.2, '#ffb648', 2, 4, 0.05] };
-const RES_LIGHT: Record<string, string> = { moonwood: '#8fdcff', valtherite: '#a85bff', tidepearl: '#5ff0d0', emberglass: '#ff7a24', voidcore: '#b04bff' };
+const LIGHT: Partial<Record<Interactable['kind'], [number, string, number, number, number]>> = { campfire: [0.9, 'warm', 24, 12, 0.5], shrine: [1.6, '#7cc6ff', 6, 7, 0.08], cursed_shrine: [1.5, '#b04bff', 9, 7, 0.25], blood_altar: [1.2, 'warm', 4, 5, 0.35], exit_portal: [2, '#a884ff', 16, 10, 0.15], merchant: [1.8, 'warm', 12, 8, 0.15], lost_soul: [1.2, '#5fe8d8', 7, 6, 0.1], lore: [1.2, '#ffb648', 2, 4, 0.05], firebowl: [1.5, 'warm', 26, 12, 0.5] };
+const RES_LIGHT: Record<string, string> = { moonwood: '#8fdcff', valtherite: '#a85bff', tidepearl: '#5ff0d0', emberglass: '#ff7a24', voidcore: '#b04bff', wintersilver: '#a6dcff' };
 
-/** Bodenring als gestochener Strahlenkranz: Doppellinie, wandernde Marken, kurze Striche nach innen */
+/**
+ * Bodenring als gestochener Strahlenkranz: Doppellinie, wandernde Marken, kurze Striche nach innen.
+ * Deckung über 1 = Wärmekreis (`warm`): ruhende feine Doppellinie mit wenigen Kerben; als schmaler Reif gezeichnet, damit er kaum Bildpunkte kostet.
+ */
 function hintRings(ctx: EnvCtx) {
-  const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tint = new THREE.InstancedBufferAttribute(new Float32Array(RINGS * 4), 4); tint.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTint', tint);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uTime: ctx.u.uTime, uLinePx: engraveUniforms.uLinePx }, vertexShader: 'attribute vec4 aTint; varying vec4 vT; varying vec2 vQ; varying float vR; void main(){ vQ=position.xz; vT=aTint; vR=length(instanceMatrix[0].xyz); gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); }',
+  const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uTime: ctx.u.uTime, uLinePx: engraveUniforms.uLinePx }, vertexShader: 'attribute vec4 aTint; varying vec4 vT; varying vec2 vQ; varying float vR; void main(){ vQ=position.xz; vT=aTint; vR=length(instanceMatrix[0].xyz); vec4 v=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; if(aTint.w>1.){ /* über kleine Unebenheiten hinweg */ vec4 q=projectionMatrix*vec4(v.xy,v.z+.22,1.); gl_Position.z=q.z/q.w*gl_Position.w; } }',
     fragmentShader: `varying vec4 vT; varying vec2 vQ; varying float vR; uniform float uTime,uLinePx; ${ENGRAVE_GLSL}
-void main(){ float r=length(vQ)*vR,a=atan(vQ.y,vQ.x),e=vR-.06; float fw=fwidth(r)+.002; float pulse=.5+.5*sin(uTime*2.4); float l=1.-smoothstep(.016,.016+fw,abs(r-e+.05)); float seg=step(.16,abs(fract(a*.95493+uTime*.06)-.5)*2.); l*=seg; l=max(l,(1.-smoothstep(.009,.009+fw,abs(r-e+.15)))*.8);
+void main(){ float r=length(vQ)*vR,a=atan(vQ.y,vQ.x),e=vR-.06; float fw=fwidth(r)+.002;
+ if(vT.a>1.){ float d=vR*.97-r,l=1.-smoothstep(.02,.02+fw,abs(d)); l=max(l,(1.-smoothstep(.008,.008+fw,abs(d-.1)))*.7); float u=abs(fract(a*3.8197)-.5)*6.2831853*r/24.; l=max(l,(1.-smoothstep(.0,.05,u-.05*(1.-clamp((d-.1)/.13,0.,1.))))*step(.1,d)*step(d,.23)*.8); float al=l*(vT.a-1.)*.8; if(al<.01) discard; gl_FragColor=vec4(vT.rgb*1.15,al);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+ return; }
+ float pulse=.5+.5*sin(uTime*2.4); float l=1.-smoothstep(.016,.016+fw,abs(r-e+.05)); float seg=step(.16,abs(fract(a*.95493+uTime*.06)-.5)*2.); l*=seg; l=max(l,(1.-smoothstep(.009,.009+fw,abs(r-e+.15)))*.8);
  float n=floor(vR*22.),u=fract(a*n/6.2831853+.5)-.5,len=.1+.16*step(.5,fract(floor(a*n/6.2831853+.5)*.5))+.06*pulse; float w=.2*(1.-clamp((e-.2-r)/len,0.,1.)); float t=(1.-smoothstep(w-.08,w+.08,abs(u)))*step(e-.2-len,r)*step(r,e-.2); l=max(l,t*.85); float al=l*vT.a*(.75+.25*pulse); if(al<.01) discard; gl_FragColor=vec4(vT.rgb*1.25+.12,al);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }` });
-  const mesh = new THREE.InstancedMesh(g, m, RINGS); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.count = 0; const M = new THREE.Matrix4(); ctx.root.add(mesh);
-  return { begin() { mesh.count = 0; }, add(x: number, y: number, z: number, r: number, c: THREE.Color, a: number) { const n = mesh.count; if (n >= RINGS) return; mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, y, z)); tint.setXYZW(n, c.r, c.g, c.b, a); mesh.count = n + 1; }, end() { if ((mesh.visible = mesh.count > 0)) mesh.instanceMatrix.needsUpdate = tint.needsUpdate = true; }, dispose() { mesh.dispose(); g.dispose(); m.dispose(); } };
+  const heat = new THREE.RingGeometry(0.915, 1, 72, 1).rotateX(-Math.PI / 2); heat.deleteAttribute('normal'); g.deleteAttribute('normal');
+  const M = new THREE.Matrix4(), make = (g: THREE.BufferGeometry) => {
+    const tint = new THREE.InstancedBufferAttribute(new Float32Array(RINGS * 4), 4); tint.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTint', tint); const mesh = new THREE.InstancedMesh(g, m, RINGS); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.count = 0; ctx.root.add(mesh);
+    return { begin() { mesh.count = 0; }, add(x: number, y: number, z: number, r: number, c: THREE.Color, a: number) { const n = mesh.count; if (n >= RINGS) return; mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, y, z)); tint.setXYZW(n, c.r, c.g, c.b, a); mesh.count = n + 1; }, end() { if ((mesh.visible = mesh.count > 0)) mesh.instanceMatrix.needsUpdate = tint.needsUpdate = true; }, free() { mesh.dispose(); g.dispose(); } };
+  };
+  const hint = make(g), warm = make(heat); return { hint, warm, begin() { hint.begin(); warm.begin(); }, end() { hint.end(); warm.end(); }, dispose() { hint.free(); warm.free(); m.dispose(); } };
 }
 /** Zeichnet alle Interaktionsobjekte des Zustands; Liste darf sich jederzeit ändern (Zuordnung über id). */
 export function createInteractables(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hub'): EnvModule {
-  const M = createMaterials(ctx), rings = hintRings(ctx), views = new Map<number, { v: View | null; kind: string; stamp: number }>(), group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
-  for (const i of ctx.map.interactables) { const l = LIGHT[i.kind], res = i.kind === 'resource' ? RES_LIGHT[resourceOf(i, ctx.theme.id)] : undefined, p: LightPlacement | null = l ? { x: i.x, z: i.z, y: l[0], color: l[1] === 'warm' ? ctx.theme.warm : l[1], intensity: l[2], range: l[3], flicker: l[4] } : res ? { x: i.x, z: i.z, y: 0.8, color: res, intensity: 4, range: 6, flicker: 0.06 } : null; if (p && !ctx.map.lights.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.5)) ctx.light(p); }
+  const M = createMaterials(ctx), rings = hintRings(ctx), views = new Map<number, { v: View | null; kind: string; stamp: number; /** Licht, das dem Zustand folgt */ fire?: LiveLight }>(), fires: LiveLight[] = [], group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
+  for (const i of ctx.map.interactables) { const l = LIGHT[i.kind], res = i.kind === 'resource' ? RES_LIGHT[resourceOf(i, ctx.theme.id)] : undefined, p: LightPlacement | null = l ? { x: i.x, z: i.z, y: l[0], color: l[1] === 'warm' ? ctx.theme.warm : l[1], intensity: l[2], range: l[3], flicker: l[4] } : res ? { x: i.x, z: i.z, y: 0.8, color: res, intensity: 4, range: 6, flicker: 0.06 } : null;
+    // Feuerschalen gehen im Spiel an und aus: Ihr Licht steht mit wechselnder Stärke auf der Karte (LiveLights)
+    if (p && i.kind === 'firebowl') { const l: LiveLight = { ...p, full: p.intensity, intensity: i.state === 1 ? p.intensity : 0 }; fires.push(l); ctx.light(l); continue; }
+    if (p && !ctx.map.lights.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.5)) ctx.light(p); }
   // Jede Art einmal beim Laden bauen, statt beim ersten Näherkommen das Bild anzuhalten: alles auf der Karte (Kennungen vergibt die Welt der Reihe nach ab 1, sie bestimmen die Spielart) und was die Regie später hinstellt.
   // Die Muster stehen bis zum ersten echten Bild da, damit auch ihre Programme gezeichnet sind. Die Zuflucht steht ohnehin vom ersten Bild an im Blick.
   const later = ([['exit_portal', {}], ['chest', { tier: 1 }], ['chest', { tier: 2 }], ['chest', { tier: 3 }], ['chest', { tier: 4 }]] as const).map(([kind, data]) => ({ kind, data })), blank = { x: 0, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, roomId: -1, progress: 0 };
@@ -40,10 +57,11 @@ export function createInteractables(ctx: EnvCtx, ahead = ctx.map.regionId !== 'h
       if (!s) return; if (samples.length) clear(); t += dt; stamp++; rings.begin(); let live = 0; const hero = ctx.u.uHero.value;
       for (const i of s.state.interactables) {
         let e = views.get(i.id); if (e && e.kind !== i.kind) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(i.id); e = undefined; }
-        const d = Math.sqrt((i.x - f.x) ** 2 + (i.z - f.z) ** 2); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
+        const d = Math.sqrt((i.x - f.x) ** 2 + (i.z - f.z) ** 2); if (!e) { if (d > RANGE) continue; e = { v: createView(ctx, M, i), kind: i.kind, stamp, fire: i.kind === 'firebowl' ? fires.find((l) => Math.abs(l.x - i.x) + Math.abs(l.z - i.z) < 0.5) : undefined }; views.set(i.id, e); if (e.v) group.add(e.v.root); }
         e.stamp = stamp; live++; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
         const h = Math.sqrt((i.x - hero.x) ** 2 + (i.z - hero.z) ** 2), want = v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; v.root.position.x = i.x; v.root.position.z = i.z; v.draw(i, dt, t, s, cam);
-        if (v.ring && v.near > 0) rings.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), RING, v.near);
+        if (v.heat) { if (e.fire) e.fire.intensity = e.fire.full * v.heat.k; if (v.heat.ring > 0.01) rings.warm.add(i.x, v.root.position.y + 0.08, i.z, v.heat.r * (0.7 + 0.3 * v.heat.ring), HEAT, 1 + v.heat.ring); }
+        if (v.ring && v.near > 0) rings.hint.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), RING, v.near);
       }
       rings.end(); if (live < views.size) for (const [id, e] of views) if (e.stamp !== stamp && !s.state.interactables.some((i) => i.id === id)) { if (e.v) { group.remove(e.v.root); e.v.dispose(); } views.delete(id); }
     },

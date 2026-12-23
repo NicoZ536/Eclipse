@@ -91,7 +91,7 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
   float cr=inkLine(w.x*9.+f*2.,.05*smoothstep(.55,.7,w.y)); o+=uGlow*cr*(.8+uMood.x*1.4); o=mix(o,uInk*.35,sun.x); o=mix(o,gold*1.25,sun.y); o=mix(uFogDeep*.7,o,edge*.97); gl_FragColor=vec4(worldFog(o,vec3(P.x,-.1,P.y)),1.); }${TAIL}}`;
 
 /** Wassertöne je Region, gedämpft (Umgebung bleibt unter 25 % Sättigung) */
-export const WATER_TONE: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#2f3f6c', '#8190b6'], woods: ['#3a526a', '#879fa8'], valtheris: ['#2f3560', '#7f86ae'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'], frostcrown: ['#3f5670', '#a3b6c6'] };
+export const WATER_TONE: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#2f3f6c', '#8190b6'], woods: ['#3a526a', '#879fa8'], valtheris: ['#2f3560', '#7f86ae'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'], frostcrown: ['#4c607c', '#a2b4c8'] };
 const CRUST = '#6a5c5e';
 /** Überstand über den Kartenrand wie beim Gelände */ const PAD = 8;
 /** Abgrund: weiter, weil die tiefe Fläche schräg eingesehen wird */ const PAD_VOID = 32;
@@ -142,7 +142,7 @@ export function createLiquids(c: EnvCtx): EnvModule {
   const base = { uDeep: C(deep), uShallow: C(shallow), uGlow: C(c.theme.glow) };
   const sun = { value: 0 }, shore = has.has(SOLID.water) ? shoreOf(c) : null; if (shore) surface(SOLID.water, WATER_Y, -0.6, mat(WATER, { ...base, uSunRef: { value: SUN_REF }, uSunOn: sun }), ORDER.liquid, shore);
   if (has.has(SOLID.lava)) surface(SOLID.lava, -0.2, -0.6, mat(LAVA, { ...base, uDeep: C(CRUST) }), ORDER.liquid, shoreOf(c, SOLID.lava));
-  if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : '#9a8cc0'), uGlow: C(c.theme.glow), /* Gold von unten gehört dem Abgrund; anderswo bleibt die Tiefe violett */ uGoldK: { value: c.theme.id === 'citadel' ? 1 : 0.18 } }; surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
+  if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : c.theme.id === 'frostcrown' ? '#8ea6c8' : '#9a8cc0'), uGlow: C(c.theme.glow), /* Gold von unten gehört dem Abgrund; anderswo bleibt die Tiefe violett */ uGoldK: { value: c.theme.id === 'citadel' ? 1 : 0.18 } }; surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
   let first = true;
   return {
     /** Die Sonne erscheint nur, wenn ihre Scheibe selbst auf offenem Wasser läge; sonst blieben lose Strahlen am Ufer stehen. */

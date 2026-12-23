@@ -49,6 +49,7 @@ describe('Frostkrone: Karte', () => {
     expect(free / all, n).toBeGreaterThan(0.9);
   }));
   it('stellt den Brunnen der Königinnen in die Hofmitte', () => { let n = 0; each((m, name) => { const r = m.rooms.find((o) => o.name === 'Brunnenhof der Königinnen'); if (!r) return; n++; expect(m.props.some((p) => p.kind === 'frozen_fountain' && gap(p, r) < 0.5), name).toBe(true); }); expect(n).toBeGreaterThan(5); });
+  it('stellt in jedes Kinderzimmer genau ein Bett', () => { let n = 0; each((m, name) => { const r = m.rooms.find((o) => o.name === 'Linns Kinderzimmer'); if (!r) return; n++; expect(m.props.filter((p) => p.kind === 'child_bed' && gap(p, r) < r.r + 2).length, name).toBe(1); }); expect(n).toBeGreaterThan(5); });
   it('hält den Schlittenhof zu mindestens 85 % begehbar', () => each((m, n) => {
     const b = m.rooms.find((r) => r.type === 'boss')!, mask = walkMask(m, 0.45); let free = 0, all = 0; for (let z = -b.r; z <= b.r; z += 0.5) for (let x = -b.r; x <= b.r; x += 0.5) if (Math.hypot(x, z) <= b.r) { all++; if (!mask[Math.floor((b.z + z) * 2) * m.w * 2 + Math.floor((b.x + x) * 2)]) free++; }
     expect(free / all, n).toBeGreaterThanOrEqual(0.85); expect(m.props.filter((p) => p.kind === 'frozen_fountain' && gap(p, b) < b.r + 4).length, n).toBe(1); expect(m.props.some((p) => p.kind === 'sledge' && gap(p, b) < b.r), n).toBe(true);

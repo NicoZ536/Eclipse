@@ -3,6 +3,7 @@ import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
 import { noise3 } from '../../core/noise';
 import { ExtraDefs } from '../../props';
+import { frostFern, ICE, mound, snow, snowy } from '../../props/frost';
 import type { Kit, PropDef } from '../../props/kit';
 import { arc, carving, gem, glassFacets, horn, lanternBody, sagChain, shard } from '../../props/magicKit';
 
@@ -44,6 +45,20 @@ add('r_emberglass_x', 1, (k) => { const f = gem('#ffe0a0', '#ff7a1e', '#a8240c',
 // ---- Leerenkern: schwarzer Krallenkorb um eine schwebende Kugel
 add('r_voidcore', 1, (k) => { ringStones(k, 7, 0.68, 0.3); const f: Paint = { c: '#5c5378', lo: '#120c20', vary: 0.12, edge: 0.8 }; for (let i = 0; i < 5; i++) { const a = i * 1.257; k.add(tube([pol(a, 0.5, -0.05), pol(a, 0.72, 0.45), pol(a + 0.15, 0.68, 0.95), pol(a + 0.3, 0.4, 1.4), pol(a + 0.4, 0.14, 1.62)], [0.17, 0.14, 0.11, 0.07, 0.01], 5, 0.15, i), f); } });
 add('r_voidcore_x', 1, (k) => { shard(k, 0.42, 0.34, gem('#f2dcff', '#9a35f5', '#2a0c60', 1.3), { y: 0.74, under: 0.9, sides: 7, sh: 0.3 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; k.moving({ kind: 'turn', at: [0, 0], d: 0.4, a: 0.05, ph: i * 0.29 }, () => shard(k, 0.17, 0.055, glassFacets('#8a76a6', '#1a0f30'), { x: Math.sin(a) * 0.46, y: 0.78 + (i % 2) * 0.18, z: Math.cos(a) * 0.46, under: 0.8, sides: 4 })); } });
+
+// ---- Wintersilber: gediegenes Silber, das wie eine Eisblume aus gefrorenem Fels wächst
+const SILVER: Paint = { c: '#eef3f8', lo: '#8494ac', surf: SURF.metal, gloss: 0.9, vary: 0.08, edge: 0.9, noAo: true, glow: 0.44, move: { kind: 'shine', a: 0.75, d: 0.55, ph: (x, y, z) => y * 0.5 + (x + z) * 0.25 } };
+add('r_wintersilver', 1, (k) => {
+  const r = snowy(k.rock({ c: '#6f7c94', lo: '#2c3450', topAmt: 0 }), 0.9); for (let i = 0; i < 7; i++) { const s = 0.3 * k.rnd(0.8, 1.2); k.add(rock(s * 1.1, s * 0.85, s, i + 21, 1).move(...pol(i * 0.898 + k.rnd(-0.15, 0.15), 0.62 * k.rnd(0.9, 1.12), 0.03)), r); } k.add(rock(0.52, 0.34, 0.48, 4, 1).move(0, 0.06, 0), r);
+  for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.5; shard(k, k.rnd(0.3, 0.52), 0.12, ICE, { x: Math.sin(a) * 0.46, y: -0.04, z: Math.cos(a) * 0.46, tilt: 0.42, dir: a, sides: 5, sh: 0.5 }); } k.add(mound(0.8, 0.12, 0.74, 6), snow());
+  const v = (p: V3[]) => k.add(tube(p, p.map((_, i) => (i ? 0.03 - i * 0.004 : 0.03)), 4), SILVER); v([[0.1, 0.36, 0.1], [0.24, 0.3, 0.32], [0.3, 0.14, 0.5]]); v([[-0.1, 0.36, 0.06], [-0.3, 0.29, 0.22], [-0.46, 0.16, 0.26]]); // Adern im Fels
+});
+add('r_wintersilver_x', 1, (k) => {
+  const F = (h: number, w: number, n: number, x: number, z: number, tilt: number, yaw: number) => k.add(frostFern(h, w, n, 0.1 + h * 0.055).rotX(tilt).rotY(yaw).move(x, 0.24, z), SILVER);
+  F(1.5, 0.56, 3, 0, -0.04, 0.04, 0.785); F(1.08, 0.44, 2, 0.17, 0.0, 0.34, 1.9); F(1.0, 0.42, 2, -0.12, 0.12, 0.36, -0.4); F(0.74, 0.34, 2, 0.08, 0.16, 0.66, 0.75);
+  for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.4; shard(k, 0.34 - (i % 2) * 0.09, 0.085, gem('#effaff', '#8fd4ff', '#3a78b4', 1.05), { x: Math.sin(a) * 0.17, y: 0.26, z: Math.cos(a) * 0.17, tilt: 0.3, dir: a, sides: 5 }); }
+  k.sparks(3, 0, 0.9, 0, { r: 0.5, h: 0.9, c: '#dff3ff', slow: true });
+});
 
 // ---- Zerbrechliches: ganz / zerschlagen
 const URN: [number, number][] = [[0.17, 0], [0.2, 0.05], [0.33, 0.28], [0.36, 0.46], [0.28, 0.64], [0.15, 0.74], [0.15, 0.82], [0.22, 0.88], [0.19, 0.89], [0.12, 0.82]];

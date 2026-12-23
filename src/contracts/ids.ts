@@ -125,6 +125,6 @@ export type PropKind =
   // Aschelande
   | 'lava_vent' | 'charred_tree' | 'obsidian' | 'giant_ribs' | 'forge_ruin'
   // Frostkrone
-  | 'ice_spire' | 'snow_drift' | 'sledge' | 'frozen_traveler' | 'frozen_fountain' | 'firewood'
+  | 'ice_spire' | 'snow_drift' | 'sledge' | 'frozen_traveler' | 'frozen_fountain' | 'firewood' | 'child_bed'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
   | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

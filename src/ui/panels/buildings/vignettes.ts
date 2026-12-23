@@ -113,6 +113,33 @@ function citadel() {
   return pl;
 }
 
+/** Frostkrone: verschneite Burg auf dem Grat, nur ein Fenster ist noch hell. Schmaler als die übrigen, damit sie zwischen die Berge passt */
+function frostcrown() {
+  const pl = new Plate(), S = '#b7bcc0', R = '#8a93a2', N = '#e4e2d8', T = '#5c6a86'; wash(pl, '#5a6c8a55', 84, 26, -4, 41);
+  // ferne Gipfel
+  for (const [x, w, h] of [[-52, 40, 78], [54, 38, 92]] as const) { pl.shape([[x - w, -6], [x - w * 0.4, -h * 0.55], [x, -h], [x + w * 0.45, -h * 0.5], [x + w, -6]], '#a7aebb', 1.2).hatch([[x, -h], [x + w * 0.45, -h * 0.5], [x + w, -6], [x + w * 0.1, -6]], { a: 60, s: 3, w0: 0.4, w1: 1.1 }); pl.shape([[x - w * 0.27, -h * 0.7], [x, -h], [x + w * 0.25, -h * 0.72], [x + w * 0.12, -h * 0.66], [x + w * 0.03, -h * 0.76], [x - w * 0.08, -h * 0.62], [x - w * 0.16, -h * 0.72]], N, 1); }
+  // Burg: Türme zuerst, davor Ringmauer und Tor
+  const tower = (x: number, w: number, y: number, h: number, roof: number, seed: number) => {
+    block(pl, slab(x - w / 2, x + w / 2, y, h), S, { dense: 2, seed }); const t = y - h; pl.shape([[x - w * 0.74, t], [x, t - roof], [x + w * 0.74, t]], T, 1.3).hatch([[x, t - roof], [x + w * 0.74, t], [x, t]], { a: 78, s: 1.7, w0: 0.6, w1: 1.2 });
+    pl.shape([[x - w * 0.74, t], [x - w * 0.1, t - roof * 0.9], [x, t - roof - 1.5], [x + w * 0.2, t - roof * 0.74], [x + w * 0.02, t - roof * 0.62], [x - w * 0.14, t - roof * 0.36], [x - w * 0.24, t - roof * 0.3], [x - w * 0.36, t]], N, 0.9).line([[x, t - roof], [x, t - roof - 7]], 1.1);
+  };
+  tower(-26, 13, -58, 34, 21, 3); tower(30, 14, -60, 30, 22, 5); tower(3, 21, -58, 50, 32, 7);
+  pl.shape([[3, -147], [12, -144], [3, -141]], T, 0.8);
+  for (const [x, y] of [[-26, -80], [30, -78], [-2, -76], [8, -76]] as const) pl.shape([...oval(x, y, 1.8, 2.8, 180, 360, 6), [x + 1.8, y + 5], [x - 1.8, y + 5]], pl.ink, 0);
+  const lit: Pt[] = [...oval(3, -96, 3.6, 5, 180, 360, 8), [6.6, -88], [-0.6, -88]]; pl.strokes(Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (0.9 + i * 0.15), l = i % 2 ? 13 : 17; return [3 + Math.cos(a) * 8, -93 + Math.sin(a) * 8, 3 + Math.cos(a) * l, -93 + Math.sin(a) * l, 1.5, 0.3] as const; }), AMBER).shape(lit, AMBER, 1.3).line([[3, -100], [3, -88]], 0.8);
+  const wall: Pt[] = [[-44, -46]]; for (let i = 0; i < 9; i++) { const x = -44 + i * 10, y = -66 + Math.abs(i - 4) * 0.8; wall.push([x, y], [x, y - 5], [x + 5.5, y - 5], [x + 5.5, y]); } wall.push([46, -62], [46, -46]); pl.shape(wall, S, 1.4).hatch(wall, { a: 0, s: 4.5, w0: 0.3, w1: 0.9, loose: 0.6 }).hatch(slab(16, 46, -46, 18), { a: 64, s: 2.6, w0: 0.4, w1: 1.1 });
+  for (let i = 0; i < 9; i++) { const x = -44 + i * 10, y = -71 + Math.abs(i - 4) * 0.8; pl.shape([[x - 0.6, y + 0.6], [x + 0.6, y - 2.2], [x + 4.8, y - 2], [x + 6.2, y + 0.6]], N, 0.8); }
+  pl.shape([...oval(-10, -56, 6, 7, 180, 360, 9), [-4, -44], [-16, -44]], pl.ink, 0); for (const x of [-13, -10, -7]) pl.line([[x, -61], [x, -45]], 0.7, S);
+  // Grat: schroffer Fels, oben und auf den Absätzen Schnee
+  const rock: Pt[] = [[-84, 6], [-72, -12], [-64, -16], [-56, -34], [-50, -48], [-20, -46], [14, -48], [50, -49], [56, -36], [66, -24], [70, -10], [84, 6]]; pl.shape(rock, R, 1.6).hatch([[6, -47], [50, -49], [56, -36], [66, -24], [70, -10], [84, 6], [20, 6], [12, -20]], { a: 66, s: 2.8, w0: 0.6, w1: 1.7 }).hatch(rock, { a: 104, s: 6, w0: 0.3, w1: 1, loose: 0.5 });
+  pl.shape([[-58, -33], [-51, -51], [-18, -49], [16, -51], [51, -52], [56, -37], [47, -42], [38, -36], [30, -43], [20, -38], [12, -32], [4, -42], [-6, -40], [-16, -30], [-26, -41], [-36, -34], [-44, -40]], N, 1.2); pl.shape([[-75, -11], [-64, -19], [-52, -12], [-60, -10], [-66, -4]], N, 0.9).shape([[52, -14], [66, -26], [71, -11], [62, -14], [57, -8]], N, 0.9);
+  // Auffahrt mit Fackelstangen und dem Schlitten, der nie ankam
+  const road = smooth([[-10, -45], [-2, -36], [14, -29], [12, -20], [-12, -15], [-34, -9], [-36, -1], [-22, 4], [-10, 9]]); pl.line(road, 7).line(road, 4.8, N); for (const [x, y] of [[20, -32], [-20, -19], [-46, -4]] as const) pl.line([[x, y], [x, y - 8]], 1.2).line([[x - 1.5, y - 8], [x + 1.5, y - 8]], 1.4);
+  for (const [x, h, k] of [[-74, 34, 3], [-60, 26, 5], [58, 28, 9], [74, 36, 11], [44, 20, 13]] as const) { const y = 9 + noise(k) * 4; pine(pl, x, y, h, '#7d8b90', k); for (const [t, w] of [[1, 0.09], [0.74, 0.17], [0.46, 0.25]] as const) pl.shape([[x - h * w, y - h * t + h * 0.2], [x, y - h * t - 1], [x + h * w * 0.7, y - h * t + h * 0.18], [x + h * w * 0.1, y - h * t + h * 0.13]], N, 0.7); }
+  pl.shape(smooth([[2, 9], [4, 3], [10, 5], [20, 5], [24, -1], [27, 1], [24, 9]]), T, 1.1).line(smooth([[-2, 10], [0, 13], [24, 13], [31, 11], [32, 6]]), 1.4).line([[6, 9], [6, 13]], 1).line([[20, 9], [20, 13]], 1);
+  return pl.strokes([[-92, 10, -34, 14, 0.2, 1.2], [36, 15, 92, 10, 1.2, 0.2], [-60, 17, -8, 18, 0.2, 0.9]]);
+}
+
 /** Zuflucht: Hof mit Feuer, kleiner als die Regionen */
 function hub() {
   const pl = new Plate(), S = '#cbb88c'; wash(pl, '#a0703a55', 60, 20, -2, 31);
@@ -122,7 +149,7 @@ function hub() {
   pl.line(smooth([[-1, -34], [-7, -46], [2, -56], [-4, -68], [6, -80]]), 1.1).line(smooth([[4, -36], [0, -47], [8, -57], [3, -68]]), 0.8); return pl.strokes([[-60, 8, 0, 11, 0.2, 1.2], [0, 11, 60, 8, 1.2, 0.2]]);
 }
 
-const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown: citadel };
+const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown };
 const cache = new Map<RegionId, Plate>();
 /** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
 export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }

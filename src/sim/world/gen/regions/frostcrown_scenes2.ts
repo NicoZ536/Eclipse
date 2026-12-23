@@ -66,10 +66,11 @@ export function drive(x: RoomCtx) {
   const b = x.spot(); if (b !== undefined) { const q = x.at(b, wall(x, b) - 1.4); q.put('sledge', 0, 0, 1.3); q.put('snow_drift', 2.2, -0.3, 0, { scale: 1.2 }); q.put('firewood', -2.2, 0, 0.2); }
   lining(x, 15, 0.5, (t, i) => row(t, ['tree_pine', 'snow_drift', null, 'tree_pine', 'rock'], i, 1.1));
 }
-/** Linns Kinderzimmer: Bücher, ein niedriger Tisch, Spielkiste und ein kleiner Schlitten. Edda heizt es noch jeden Abend. */
+/** Linns Kinderzimmer: ihr Bett an der Rückwand, die Decke zurückgeschlagen, dazu Bücher, ein niedriger Tisch, Spielkiste und ein kleiner Schlitten. Edda heizt es noch jeden Abend. */
 export function nursery(x: RoomCtx) {
   const r = x.room.r, free = Array.from({ length: 16 }, (_, i) => BACK + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU) / 16).filter((a) => !near(x, a, 0.55) && Math.abs(wrapAngle(a - x.spots[0]!)) > 0.75), put = (i: number, d: number, fn: (s: Stage) => void) => { const a = free[i]; if (a !== undefined) fn(x.at(a, Math.min(wall(x, a) - d, r))); };
-  put(0, 0.7, (s) => { s.put('bookshelf', 0, 0, 0, { scale: 0.85, tall: true }); s.put('banner', 1.4, 0.1, 0, { scale: 0.8, tall: true }); }); put(2, 1, (s) => { s.put('table', 0, 0, 0.1, { scale: 0.7 }); s.put('candles', 1.1, 0.2); });
+  // Das Bett bekommt den ersten freien Platz, am liebsten hinten im Bild; alles andere ordnet sich darum
+  free.some((a) => [1.1, 1.5, 2].some((d) => x.at(a, Math.min(wall(x, a) - d, r)).put('child_bed', 0, 0, 0, { tall: true }))); put(3, 0.7, (s) => { s.put('bookshelf', 0, 0, 0, { scale: 0.85, tall: true }); s.put('banner', 1.4, 0.1, 0, { scale: 0.8, tall: true }); }); put(2, 1, (s) => { s.put('table', 0, 0, 0.1, { scale: 0.7 }); s.put('candles', 1.1, 0.2); });
   put(4, 1, (s) => { s.put('sledge', 0, 0.2, 0.7, { scale: 0.5 }); }); put(6, 0.9, (s) => { s.put('crate', 0, 0, 0.2, { scale: 0.7 }); s.put('urn', 0.9, 0.3, 0, { scale: 0.7 }); }); put(8, 0.8, (s) => s.put('snow_drift', 0, 0, 0, { scale: 0.8 }));
 }
 

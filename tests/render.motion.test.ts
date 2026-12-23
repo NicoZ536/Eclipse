@@ -27,11 +27,12 @@ const LIVE: [string, string, keyof typeof THEMES, MoveKind[]][] = [
   ['chain_pillar', '012', 'citadel', ['hang']], ['cage', '1', 'citadel', ['hang']], ['vines', '01', 'woods', ['hang']], ['thorns', '012', 'woods', ['hang']], ['well', '01', 'valtheris', ['shine']], ['well', '0', 'valtheris', ['hang']], ['barrel', '1', 'hub', ['shine']],
   ['bs_lily', '0123', 'sanctum', ['hover']], ['be_chunk', '012', 'citadel', ['hover']], ['be_ruin', '0123', 'citadel', ['hover']], ['charred_tree', '012', 'ashlands', ['shine']], ['bl_stack', '012', 'ashlands', ['shine']], ['bl_seam', '012', 'ashlands', ['shine']],
   ['i_fire', '0', 'woods', ['spark', 'smoke']], ['i_blood', '0', 'citadel', ['shine', 'flame']], ['i_stall', '0', 'hub', ['canopy', 'cloth', 'hang']], ['i_chest', '05', 'woods', ['shine']], ['i_figure', '2', 'woods', ['cloth']],
+  ['i_firebowl_wood', '0', 'frostcrown', ['shine']], ['i_firebowl_air', '0', 'frostcrown', ['spark', 'smoke']], ['ice_spire', '0123', 'frostcrown', ['shine']], ['frozen_fountain', '01', 'frostcrown', ['shine']], ['r_wintersilver_x', '0', 'frostcrown', ['shine', 'spore']],
   ['r_moonwood_x', '0', 'woods', ['shine', 'canopy', 'spore']], ['r_valtherite_x', '0', 'valtheris', ['shine']], ['r_tidepearl_x', '0', 'sanctum', ['shine']], ['r_emberglass', '0', 'ashlands', ['shine', 'spark']], ['r_emberglass_x', '0', 'ashlands', ['shine']], ['r_voidcore_x', '0', 'citadel', ['turn', 'shine']],
 ];
 const PLANTS = ['tree_pine', 'tree_twisted', 'tree_giant', 'bush', 'fern', 'reeds'];
 /** Totes Material bleibt still, sonst läse man es als Gegner oder Gefahr */
-const STILL = ['rock', 'rock_large', 'crate', 'urn', 'bones', 'stump', 'log', 'gravestone', 'rubble', 'coffin', 'giant_ribs', 'weapon_rack'];
+const STILL = ['rock', 'rock_large', 'crate', 'urn', 'bones', 'stump', 'log', 'gravestone', 'rubble', 'coffin', 'giant_ribs', 'weapon_rack', 'snow_drift', 'firewood', 'child_bed'];
 
 describe('Bewegung der Welt', () => {
   it('jede lebendige Art bewegt sich auch auf der mittleren Stufe', () => {
