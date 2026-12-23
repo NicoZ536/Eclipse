@@ -1,10 +1,11 @@
 /**
  * Laufbahn durch die Kapitel: Ein Spielstand geht von Null an durch jeden Auftrag bis zum Boss, auf echten Karten und mit echten Spielstand-Aktionen.
  * `CLS=guardian SEED=1 TO=woods OUT=ziel.json npx vite-node tests/quests.career.ts`; `TO` = letztes Kapitel, `GEAR=0` lässt die Pausen in der Zuflucht aus.
+ * `SAVE=stand` legt vor jedem Kapitel den Spielstand als `stand-<gebiet>.json` ab, `LOAD=stand-citadel.json` spielt von dort mit anderem Startwert weiter.
  * Zeiten: `bot` ist die gespielte Zeit des Bots, `mensch` rechnet nach docs/FORTSCHRITT.md dazu, was er auslässt.
  */
 import './helpers';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { edge, manage } from './meta.sim';
 import { learnTalents, PROLOG_MIN } from './meta.tempo';
 import { playRun } from './world.bot';
@@ -14,7 +15,7 @@ import { questText } from '../src/data/chapters';
 import { usePace } from '../src/data/pace';
 import * as A from '../src/meta/actions';
 import { chapterView } from '../src/meta/chapters';
-import { seedMeta } from '../src/meta/common';
+import { seedIds, seedMeta } from '../src/meta/common';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { completeProlog } from '../src/meta/prolog';
 import { buildSetup } from '../src/meta/setup';
@@ -27,11 +28,12 @@ const NORMAL = { react: 0.33, alert: 0.86, slack: 0.33, guile: true };
 
 usePace(true);
 const env = process.env, cls = (env.CLS ?? 'guardian') as ClassId, seed = Number(env.SEED ?? 1), to = EXPEDITION_REGIONS.indexOf((env.TO ?? 'citadel') as 'woods'), log: Record<string, unknown>[] = [];
-seedMeta(seed); const p = newProfile(), c = newCharacter('Lauf', cls); p.characters.push(c); p.activeCharacter = c.id; completeProlog(p, c); const spec = Talents.all().find((t) => t.classId === cls)!.spec; let h = PROLOG_MIN / 60;
+seedMeta(seed); seedIds(seed); const p = env.LOAD ? JSON.parse(readFileSync(env.LOAD, 'utf8')) as ReturnType<typeof newProfile> : newProfile(), c = p.characters[0] ?? newCharacter('Lauf', cls); if (!env.LOAD) { p.characters.push(c); p.activeCharacter = c.id; completeProlog(p, c); } const spec = Talents.all().find((t) => t.classId === cls)!.spec; let h = PROLOG_MIN / 60;
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+const kept = new Set<number>();
 for (let n = 1; n <= 160; n++) {
   if (env.GEAR !== '0') { manage(p, c); learnTalents(p, c, spec); }
-  const at = EXPEDITION_REGIONS.findIndex((r) => !(chapterView(p, r)?.done ?? true)); if (at < 0 || at > to) break; let region = EXPEDITION_REGIONS[at] as RegionId, wait = false;
+  const at = EXPEDITION_REGIONS.findIndex((r) => !(chapterView(p, r)?.done ?? true)); if (at < 0 || at > to) break; if (env.SAVE && !kept.has(at)) { kept.add(at); writeFileSync(`${env.SAVE}-${EXPEDITION_REGIONS[at]}.json`, JSON.stringify(p)); } let region = EXPEDITION_REGIONS[at] as RegionId, wait = false;
   if (!A.canEnter(p, region, 'wanderer')) { region = EXPEDITION_REGIONS[at - 1]!; wait = true; } // Levelsperre: noch ein Lauf im Gebiet davor
   const v = chapterView(p, region)!, own = v.offers.filter((o) => !o.extra), q = wait ? undefined : (v.step?.due ? own[0] : own[n % own.length])!, e = edge(p, c, region, 'wanderer'), from = c.level;
   const place = q?.region ?? region, r = playRun({ region: place, seed: seed * 1000 + n, full: !q, setups: [buildSetup(p, c)], companion: cls === 'guardian' ? 'c_healer' : 'c_guardian', bot: NORMAL, maxMin: 30, ...(q ? { quest: q.spec } : {}) }), w = r.w, loot = w.lootOf(w.players[0]!.id), win = r.phase === 'victory';
