@@ -41,7 +41,7 @@ Spielstand (src/meta) ─ buildSetup ─▶ PlayerSetup ─▶ World    runEnd �
 - UI im selben Geist: gestochene Rahmen, Strichicons, alte Landkarte.
 
 ## Effekte und Bossbewegung
-Reagieren nur auf `SimEvent` und Zustand. Geführt wird immer von der Simulation: Bewegungen laufen über `u` (0–1 Ausholen, 1–2 Schlag, 2–3 Erholung), die Berührung liegt bei `CONTACT` in `figures/figure.ts`.
+Reagieren nur auf `SimEvent` und Zustand. Geführt wird immer von der Simulation: Bewegungen laufen über `u` (0–1 Ausholen, 1–2 Schlag, 2–3 Erholung), die Berührung liegt bei `CONTACT` in `figures/anim/timing.ts`.
 
 | Ort in `src/render` | Aufgabe |
 |---|---|
@@ -130,6 +130,12 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Leben beim Umziehen** bleibt anteilig (`World.updateSetup`), im Kampf wie in Ruhe.
 - **Vergleich:** `rating` rechnet mit gemessenen Verhältnissen je Waffenart und Klasse (`src/data/fightRates.ts`; `tests/combat.balance.test.ts` misst nach). Wer Waffen oder Fähigkeiten ändert, gleicht die Tabelle ab. Pfeil = stärker, goldene Sichel = besondere Wirkung kommt dazu oder ginge verloren (`judge` in `panels/hero/better.ts`).
 - **Stoff** (`figures/anim/chains.ts`): Umhang, Robe und Haar hängen am Knochen, spüren aber Fahrtwind und eigene Trägheit: Sie bleiben beim Anlaufen zurück, wehen im Lauf und schwingen nach Halt und Drehung einmal aus. Durch den Körper kommen sie nie, länger werden sie nie. Prüfung: `tests/figures.clothbody.test.ts`, `tests/figures.cloth.test.ts`.
+- **Bewegung der Figuren** (`figures/anim`, Reihenfolge in `Figure.animate`): Clip → Überblendung → Gang → Haltung und Geste → Atem → Blick → Gewicht → Füße → Gelenke → Stoff. Alles rechnet mit der wirklich verstrichenen Zeit, darum sieht es bei 30 bis 120 Bildern gleich aus.
+  - Übergang (`motion.ts`): Die neue Bewegung gilt sofort, der Versatz der alten klingt samt ihrem Tempo aus. Drehtempo der Waffe und Richtung von Ellbogen und Knie sind begrenzt, nichts schlägt um.
+  - Schläge (`timing.ts`, `strikes.ts`, `repertoire.ts`): `strikeU` dehnt nur das Ausholen, geschlagen wird immer gleich schnell, und beim Auslösen steht die Waffe am Ziel. Jede Aktion hat je Stil mehrere Fassungen; gewählt wird die, deren Ausholen der Hand am nächsten liegt, nie zweimal dieselbe. Neue Fassung = ein `strike`, `spell`, `smash`, `whirl`, `vault`, `rush` oder `deflect` mehr in der Liste.
+  - Gang (`locomotion.ts`, Vierbeiner `quad.ts`, Eigenarten je Figur in `gaits.ts`) setzt nur Wünsche; `feet.ts` hält tragende Füße in der Welt fest und setzt um, wenn einer zu weit weg steht. Clips bewegen Füße deshalb mit Hub, nie am Boden.
+  - Gewicht (`body.ts`): Trägheit, Neigung, Drehfolge Kopf → Brust → Hüfte, Stöße aus ihrer Richtung, Rückstoß, Atem, Erschöpfung. Treffer, Taumeln, Sturz und Ausweichen nach Seiten in `reactions.ts`, Gesten in `gestures.ts`.
+  - Prüfung: `tests/figures.motion.test.ts` (Rutschen, Rucken, Bildrate, Gelenke, Fassungen, Fußfolge).
 - **Figur:** `FigureStage` baut die Figur neu, sobald sich `look` ändert.
 - Prüfung: `tests/app.gear.test.ts`, `tests/meta.finds.test.ts`, `node e2e/inventar.mjs [Bildordner]` (Fingertipps, Überdeckung), `node e2e/funde.mjs` (zwei Browser, echter Dienst).
 

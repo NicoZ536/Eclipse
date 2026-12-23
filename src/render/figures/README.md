@@ -42,6 +42,7 @@ Knochen Zweibeiner: hips spine chest neck head shL armL foreL handL wpnL (…R) 
 - `style` wählt Haltung und Clips (`anim/clips.ts`: sword, shield, great, maul, dual, staff, focus, claw, bow, totem, float). `stance` überschreibt einzelne Kanäle (z. B. Buckel über `spine/chest/head`), `clips` ersetzt Clips: `{ slam: { k: [ { u, R, dR, … } ] } }` mit u 0..1 Ausholen, 1..2 Schlag, 2..3 Ausklang.
 - Hände: `R/L` = Ziel relativ zur Schulter in Armlängen im Brustsystem, `dR/dL` = Waffenrichtung. Drehungen `[nicken, gieren, rollen]`, + = nach vorn, nach links.
 - `opts.hover` > 0: schwebt (Stil `float`, keine Schritte). `opts.digi`: Beine nach hinten geknickt.
+- Fassungen: `clips` ersetzt die gemeinsamen Fassungen eines Clips ganz. Schläge mit `o: { strike: true, heft, gaze }` laufen nach `strikeU`: 0,86 Spannung, 1,06 Berührung, 1,36 Ende des Durchschwungs. Füße stehen fest, solange der Clip sie nicht mit Hub bewegt; `run: true` lässt die Beine in der Aktion weiterlaufen.
 - `gait`: swing, swingR, lean, sway, lift, stride, bob, limp.
 - `extra(c)`: eigene Bewegung je Bild für Zusatzknochen: `c.S.p[i]`, `c.S.q[i]`, `c.S.s[i]` (Lage, Drehung, Größe im Modellraum, zuvor starr vom Elternknochen übernommen), Zeit `c.t`, Bossphase `c.phase`, Richtung zur Kamera `c.view`, Clip `c.clip`, `c.u`. Nichts allokieren.
 
