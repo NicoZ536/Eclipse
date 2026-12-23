@@ -66,6 +66,7 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 | `combat.ts` | Kampf: ordnet die Teile unten, meldet den Bedarf an Klängen |
 | `danger.ts` | Gefahrensprache: Zeichen je Angriff, „jetzt“ endet auf dem Wirken; Wesen beim Ausholen |
 | `hits.ts`, `kits.ts`, `self.ts` | eigene und fremde Treffer in Schichten; Fähigkeiten; eigene Lage (Leben, Ausdauer, Parade, Bereitschaft) |
+| `quests.ts` | Aufträge: Feuer, Portal, Schloss, Lasten, Risse und Schützling, am Zustand gelesen |
 | `gifts.ts`, `gestures.ts` | was Talente, Segen, Funde und Begleiter auslösen; Gesten der Figuren (gemeldet über `RenderApi.onStir`, `AudioApi.stir`) |
 | `foes.ts`, `shots.ts`, `zones.ts`, `bossClock.ts`, `bossBody.ts` | Gegner; Geschosse; Flächen; Auftritt, Kanäle, Schadensfenster und Tod der Bosse; ihr Atem, Knien und Schmerz |
 | `world.ts` (+ `worldCues`) | Welt: fügt die Teile unten zusammen; Tore, Ereignisse, Arena, Oberfläche |
@@ -156,6 +157,11 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
   - Anhaltende Wirkung (Strahl, Sturm, Sprung): `sustain` in `weight.ts`, Zeitkarte `sustainU`. Der Schlag bleibt schnell, danach läuft die Zeit gleichmäßig bis zum Ende der Wirkung.
   - Zwischen den Handlungen (`stir.ts`, ausgewählt in `Figure.stir`): Ruhe, Drohen im Gefecht, Gespräch und Handlungen (`emote`: trinken, anlegen, aufhelfen, jubeln). `FigureStage.handle` löst sie aus Ereignissen der Simulation aus. Eine Geste ist ein Aufschlag auf die Haltung und weicht jeder Aktion sofort.
   - Personen (`people.ts`): je Begleiter und Bewohner eigene Szenen für Ruhe, Gefecht, Gespräch und Jubel (`PEOPLE`); `SIGNATURE` gibt einzelnen Fähigkeiten eigene Bewegungen, wenn sie sich sonst nur im Effekt unterschieden.
+  - Menschen in Aufträgen und Tragen (`folk.ts`): `MANNERS` sind Dauerhaltungen (im Käfig, warten, ducken, beten, lesen, suchen, winken, Last), `FOLK_ACTS` einmalige Regungen (erschrecken, zucken, aufatmen, danken, heben). `Folk.choose` liest dafür nur den Spielstand: Abstände, Leben, Auftrag, `mem.folk` der Befreiten. Neue Person am Ziel = ein Eintrag in `TASK`.
+  - Spannung und Nachschwung: `strain` in `models/midbosses_kit.ts` hält den Leib beim Ausholen in Bewegung und lässt ihn danach schwer atmen; um die Berührung wirkt es nicht. Dornenbestie, Glutteufel und Aschenschamane haben ihre Angriffe in `models/enemies_b_moves.ts`.
+  - Waffenarten der Helden (`arms.ts`): eigene Schläge nach Fähigkeit (`shadowblades_l1` … `_h`), wo zwei Waffen sonst denselben Stil teilen. Gehören zu `SIGNATURE`; das Ausholen je Fähigkeit muss sich unterscheiden (geprüft in `figures.motion.test.ts`).
+  - Tagwerk in der Zuflucht (`trades.ts`, ausgeführt in `folk.ts`): je Bewohner und Begleiter eine Arbeitsschleife mit Schicht und Pause. Tritt ein Held heran, ruht die Arbeit und er wird gegrüßt; `tell` verbindet jeden Umlauf mit dem Klang einer Ruhegeste.
+  - Gehaltene Haltungen der Bosse (`models/bosses_labour.ts`): `tries` für Versuche aufzustehen, `shove` für Stöße gegen eine Fessel, `within` zum Ein- und Ausblenden.
   - Nichts springt: `Heading` und `Grip` (`motion.ts`) begrenzen, wie schnell sich Arm, Hand und Waffe drehen. Nach einem Trefferstopp holt die Figur die Simulation stetig ein.
   - Neue Körper passen von selbst: `bulk.ts` misst Kopf und Waffenende am Netz. Führt ein Schwung den freien Arm durch den eigenen Kopf, lässt er den Schaft kurz los; Stabenden stechen nicht in den Boden. Der Film (`film_*`) ist davon ausgenommen.
   - Ansehen: In der Vorschau zeigt `act=at_hammer,phase,death` Bildfolgen je Bewegung, `act=calm:0,talk:1,drink` die Gesten (`figures/dev.ts`).
