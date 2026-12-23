@@ -8,6 +8,7 @@ import { lostSoul, merchant } from '../src/data/npcs/wayside';
 import { calm, fightIn, rewardScale, roomById, runEffect } from '../src/sim/world/api';
 import { allEvents, eventDef } from '../src/sim/world/events/registry';
 import { generateLevel } from '../src/sim/world/generator';
+import { AFTERMATH } from '../src/sim/world/dialogs';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 
 // Die Segen liefert ein anderes Paket; ohne sie genügen vier Probesegen.
@@ -39,8 +40,8 @@ const lastDialog = (s: Scene, a: Actor) => { s.log.push(...s.w.drain()); return 
 const pick = (s: Scene, a: Actor, d: DialogSpec, option: string) => { s.w.command(a.id, { cmd: 'dialog', dialogId: d.id, option }); };
 const choose = (s: Scene, a: Actor, option: string) => { const d = use(s, a)!; expect(d.options.map((o) => o.id)).toContain(option); pick(s, a, d, option); s.log.push(...s.w.drain()); };
 const boons = (w: World, a: Actor) => (w.state.run.boons[a.id] ?? []).reduce((n, b) => n + b.rank, 0);
-/** Nimmt den angebotenen Segen mit dem höchsten möglichen Rang an und liefert die Zahl gewonnener Ränge. */
-function takeBoon(s: Scene, a: Actor): number { const d: DialogSpec | null = lastDialog(s, a); if (d?.kind !== 'boon') return 0; const n = boons(s.w, a), best = d.options.reduce((x, o) => (Boons.get(o.id).maxRank > Boons.get(x.id).maxRank ? o : x)); pick(s, a, d, best.id); return boons(s.w, a) - n; }
+/** Nimmt den angebotenen Segen mit dem höchsten möglichen Rang an und liefert die Zahl gewonnener Ränge. Nach einem Kampf kommt er erst, wenn der letzte Gegner sichtbar gefallen ist. */
+function takeBoon(s: Scene, a: Actor): number { for (let t = 0; t < (AFTERMATH + 0.1) * 60 && lastDialog(s, a)?.kind !== 'boon'; t++) s.w.step(); const d: DialogSpec | null = lastDialog(s, a); if (d?.kind !== 'boon') return 0; const n = boons(s.w, a), best = d.options.reduce((x, o) => (Boons.get(o.id).maxRank > Boons.get(x.id).maxRank ? o : x)); pick(s, a, d, best.id); return boons(s.w, a) - n; }
 const res = (s: Scene, a: Actor, r: string) => (s.w.lootOf(a.id).resources as any)[r] ?? 0;
 const fxOf = (a: Actor, id: string) => ((a.mem.runFx ?? []) as { id: string; value: number }[]).filter((e) => e.id === id).reduce((n, e) => n + e.value, 0);
 const snap = ({ w }: Scene) => JSON.stringify([w.players.map((a) => [a.hp, a.potions, a.stats, a.mem.runFx, a.statuses]), w.state.run.loot, w.state.run.boons, w.state.interactables, w.state.actors.length, w.state.pickups.length, w.state.run.discovered]);
