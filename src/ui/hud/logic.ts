@@ -147,8 +147,8 @@ export type MemberState = '' | 'down' | 'helped' | 'dead' | 'lost' | 'away';
 /** Was eine Gruppenzeile statt des Lebensbalkens sagt; '' = nichts zu melden. `helped`: jemand richtet ihn gerade auf. */
 export const memberState = (m: Pick<Member, 'connected' | 'actor'>, helped: boolean): MemberState => (m.actor.dead ? 'dead' : !m.connected ? 'lost' : m.actor.downed ? (helped ? 'helped' : 'down') : '');
 /** `left`: Restzeit eines Getrennten, 0 = unbekannt */
-export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> | null, left = 0): string {
-  switch (s) { case 'dead': return 'Gefallen'; case 'lost': return left > 0 ? `Getrennt, noch etwa ${roughly(left)}` : 'Getrennt'; case 'away': return 'Wartet am Feuer'; case 'helped': return `Wird aufgerichtet, ${Math.round(a!.revive * 100)}\u00a0%`; case 'down': return `Am Boden, noch ${Math.max(0, Math.ceil(a!.bleedout))}\u00a0s`; default: return ''; }
+export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> | null, left = 0, /** false: In der ersten Mission verrinnt am Boden keine Zeit */ timed = true): string {
+  switch (s) { case 'dead': return 'Gefallen'; case 'lost': return left > 0 ? `Getrennt, noch etwa ${roughly(left)}` : 'Getrennt'; case 'away': return 'Wartet am Feuer'; case 'helped': return `Wird aufgerichtet, ${Math.round(a!.revive * 100)}\u00a0%`; case 'down': return !timed ? 'Am Boden' : `Am Boden, noch ${Math.max(0, Math.ceil(a!.bleedout))}\u00a0s`; default: return ''; }
 }
 
 // ---------------------------------------------------------------- Boss

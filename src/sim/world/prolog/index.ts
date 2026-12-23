@@ -58,7 +58,7 @@ function fallen(c: Ctx) {
 
 // ---------------------------------------------------------------- Hinweise durch die Lage
 /** Sekunden ohne Fortschritt, bis ein Hinweis kommt */
-const WAIT: Record<Lesson, number> = { move: 4, attack: 4, heavy: 6, dodge: 6, block: 5, abilities: 4.5, potion: 2.5, interact: 3, revive: 3, ultimate: 4, inventory: 5, map: 7, target: 5 };
+const WAIT: Record<Lesson, number> = { move: 4, attack: 4, heavy: 6, dodge: 6, block: 5, abilities: 4.5, potion: 2.5, interact: 3, revive: 3, ultimate: 4, inventory: 12, /* erst wenn die Fundzeile weg ist, die selbst schon dorthin führt */ map: 7, target: 5 };
 /** So lange steht er höchstens, danach Ruhe */ const SHOW = 12, REST = 10;
 function teach(c: Ctx) {
   const { w, f, p, mate, dt } = c, v = view(w), low = p.hp < p.stats.maxHp * 0.42 && p.potions > 0;

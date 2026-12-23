@@ -1,6 +1,7 @@
 /**
  * Spielt „Die alte Straße“ hochkant mit dem Daumen durch: vom neuen Wanderer bis zu Veyras erstem Gespräch.
- * node e2e/prolog.mjs [bildordner] [--cls shade] [--land] [--ratlos] [--quality low]
+ * node e2e/prolog.mjs [bildordner] [--cls shade] [--land] [--ratlos] [--quality low] [--ab 4]
+ * --ab: beginnt am genannten Rastpunkt.
  * --ratlos: Der Spieler steht an jeder Stelle erst da, bis ein Hinweis kommt. Der muss erscheinen.
  * Bewegt wird mit dem Joystick, gekämpft über die Eingabe der App; sonst wird nur gelesen. Bilder je Stelle und bei jedem ersten Hinweis.
  */
@@ -10,7 +11,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { Thumbs, wait } from './solo/kit.mjs';
 
-const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0] && !a[0].startsWith('--') ? a[0] : null, cls = opt('cls', 'shade'), land = a.includes('--land'), lost = a.includes('--ratlos'); if (dir) mkdirSync(dir, { recursive: true });
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0] && !a[0].startsWith('--') ? a[0] : null, cls = opt('cls', 'shade'), land = a.includes('--land'), lost = a.includes('--ratlos'), from = +opt('ab', 0); if (dir) mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext({ viewport: land ? { width: 852, height: 393 } : { width: 393, height: 852 }, hasTouch: true, isMobile: true }), page = await ctx.newPage(), errors = [], t0 = Date.now();
@@ -19,7 +20,7 @@ const until = (fn, arg, ms = 90000) => page.waitForFunction(fn, arg, { timeout: 
 let code = 0;
 try {
   await page.goto(url); await until(() => window.__app?.screen === 'title'); const t = await Thumbs.on(page); await get((q) => window.__app.updateSettings((s) => { s.quality = q; }), opt('quality', 'low')); await wait(600);
-  await t.tap('.menu-entry', 'Neues Spiel'); await t.tap(`.class-row[data-fk="${cls}"]`); await t.tap('input.field'); await page.keyboard.type('Nyx'); await page.keyboard.press('Enter'); await t.tap('.name-row button', 'Erwachen');
+  if (from) await get((r) => { window.__app.profile.story.flags.prolog_rest = r; }, from); await t.tap('.menu-entry', 'Neues Spiel'); await t.tap(`.class-row[data-fk="${cls}"]`); await t.tap('input.field'); await page.keyboard.type('Nyx'); await page.keyboard.press('Enter'); await t.tap('.name-row button', 'Erwachen');
   await until(() => window.__app.session?.map.scene === 'prolog' && window.__app.screen === 'game' && !window.__app.curtain?.up); await wait(1500); await shot('start');
   // Der Held geht und kämpft in der Seite selbst: Ein Browser ohne Grafikkarte ist für Reaktionen von außen zu langsam. Es sind dieselben Eingaben, die Daumen und Tasten erzeugen.
   await get(async () => {
@@ -39,10 +40,10 @@ try {
     };
   });
   const /** Stellen, an denen ein Ratloser Hilfe braucht: sofort oder erst, wenn der Gegner da ist */ HELP = { road: 'now', shield: 'near', inn: 'now', yard: 'near', ambush: 'near' }, since = {}, missed = [];
-  let step = '', dialog = 0; const shown = new Set(), begin = Date.now();
+  let step = '', dialog = 0; const shown = new Set(); let begin = Date.now(), at = -1, since0 = 0;
   for (;;) {
     const v = await get(() => { const a = window.__app, s = a.session, r = s?.state.run, me = s?.state.actors.find((x) => x.id === s.localId); return { near: s?.state.actors.some((x) => x.team === 'foes' && !x.dead && Math.hypot(x.x - me.x, x.z - me.z) < 7), need: r?.prolog?.hint, scene: s?.map.scene, screen: a.screen, step: r?.prolog?.step, phase: r?.phase, time: r?.time, hint: document.querySelector('.hint.on')?.textContent ?? null, ask: !!document.querySelector('.dialog-veil'), foes: s?.state.actors.filter((x) => x.team === 'foes' && !x.dead).length, busy: a.paused, down: me?.downed }; });
-    if (v.scene !== 'prolog') break; if (Date.now() - begin > 25 * 60000) throw new Error(`Bleibt hängen bei ${v.step}`);
+    if (v.scene !== 'prolog') break; if (v.time > at + 0.01) { at = v.time; begin = Date.now(); } if (v.step !== step) since0 = v.time; if (Date.now() - begin > 120000 || v.time - since0 > 180) throw new Error(`Bleibt hängen bei ${v.step} (${Math.round(v.time - since0)} s Spielzeit)`); // gemessen an der Spielzeit: Ohne Grafikkarte läuft alles viel langsamer
     if (v.step !== step) { step = v.step; console.log(`${Math.round(v.time)} s Spielzeit: ${step} (${Math.round((Date.now() - t0) / 1000)} s)`); await wait(2500); await shot(step); if (step === 'inn') { await wait(2000); await shot('rasthaus-nah'); } }
     else if (v.hint && !shown.has(v.hint)) { shown.add(v.hint); console.log(`  Hinweis: ${v.hint}`); await shot('hinweis'); }
     if (v.near && !shown.has(v.step + '!')) { shown.add(v.step + '!'); await shot(`${v.step}-kampf`); }

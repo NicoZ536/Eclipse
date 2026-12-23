@@ -104,9 +104,9 @@ export class Fate implements HudPart {
     // Die Ebene liegt nur im Bild, solange sie etwas zeigt; der Puls ändert allein ihre Deckkraft
     setStyle(this.edge, 'display', low > 0 ? 'block' : ''); if (low > 0) setAlpha(this.edge, 0.35 + low * 0.5 + (this.ui.app.settings.reducedMotion || a.dead ? 0 : Math.sin(this.pulse) * 0.1));
     if (this.sting > 0 && (this.sting -= f.dt) <= 0) setStyle(this.hurt, 'display', '');
-    const down = a.downed && !a.dead && !this.ended; setFlag(this.down, 'on', down); if (!down) { this.placed = ''; return; }
-    const help = f.mends.helped(a); setFlag(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : String(Math.ceil(a.bleedout)));
-    const line = helpLine(f.party, a, help); setText(this.who, line); if (line !== this.placed || (this.look -= f.dt) <= 0) { this.placed = line; this.look = 0.5; this.settle(f); }
+    const mission = f.s.state.run.prolog, down = a.downed && !a.dead && !this.ended && mission?.step !== 'many'; /* „Zu viele“ ist keine Niederlage */ setFlag(this.down, 'on', down); if (!down) { this.placed = ''; return; }
+    const help = f.mends.helped(a); setFlag(this.down, 'helped', help); part(this.ring, help ? a.revive : a.bleedout / BLEEDOUT); setText(this.sec, help ? `${Math.round(a.revive * 100)} %` : mission ? '' : String(Math.ceil(a.bleedout)));
+    const line = mission && !f.party.some((m) => alive(m.actor)) ? '' : helpLine(f.party, a, help); setText(this.who, line); if (line !== this.placed || (this.look -= f.dt) <= 0) { this.placed = line; this.look = 0.5; this.settle(f); }
   }
   /** Die Tafel steht über dem Helden und weicht Leisten, Gruppe, Joystick und Tasten aus. */
   private settle(f: HudFrame) {

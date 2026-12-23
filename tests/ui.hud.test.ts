@@ -176,7 +176,7 @@ describe('HUD: Gruppe', () => {
   it('kürzt lange Aufzählungen zur Zahl', () => { expect(shortNames(['Nyx', 'Elowen', 'Morwen'])).toBe('Nyx, Elowen und Morwen'); expect(shortNames(['Schattenwanderer', 'Morgendämmerung'])).toBe('Zwei Gefährten'); expect(shortNames(['Schattenwanderer von weit her'])).toBe('Schattenwanderer von weit her'); });
   it('Gruppenzeile meldet nur, was abweicht', () => {
     const note = (x: Member, left = 0, helped = false) => stateNote(memberState(x, helped), x.actor, left); expect(note(m('Nyx'))).toBe(''); expect(note(m('Nyx', { downed: true, bleedout: 18.2 }))).toBe('Am Boden, noch 19\u00a0s'); expect(note(m('Nyx', { downed: true, revive: 0.45 }), 0, true)).toBe('Wird aufgerichtet, 45\u00a0%'); expect(note(m('Nyx', { downed: true, revive: 0.45, bleedout: 12 }))).toBe('Am Boden, noch 12\u00a0s'); expect(note(m('Nyx', { downed: true, dead: true }))).toBe('Gefallen');
-    expect(note(m('Nyx', {}, { connected: false }))).toBe('Getrennt'); expect(note(m('Nyx', {}, { connected: false }), 171)).toBe('Getrennt, noch etwa 3\u00a0min'); expect(note(m('Nyx', {}, { connected: false }), 34)).toBe('Getrennt, noch etwa 40\u00a0s'); expect(stateNote('away', null)).toBe('Wartet am Feuer');
+    expect(note(m('Nyx', {}, { connected: false }))).toBe('Getrennt'); expect(note(m('Nyx', {}, { connected: false }), 171)).toBe('Getrennt, noch etwa 3\u00a0min'); expect(note(m('Nyx', {}, { connected: false }), 34)).toBe('Getrennt, noch etwa 40\u00a0s'); expect(stateNote('away', null)).toBe('Wartet am Feuer'); expect(stateNote('down', { revive: 0, bleedout: 45 }, 0, false)).toBe('Am Boden'); // erste Mission: ohne Frist
   });
 });
 
