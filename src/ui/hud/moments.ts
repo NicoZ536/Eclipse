@@ -29,9 +29,9 @@ export class Titles implements HudPart {
   get big() { return (this.cur?.rank ?? -1) >= 2 || this.queue.some((q) => q.rank >= 2); }
   /** Der Ortsname steht im Bild: Randmarken treten solange zurück */
   get naming() { return !!this.cur && this.t <= this.cur.time - 0.35 && this.cur.el.classList.contains('region'); }
-  /** Liefert false, wenn dieselbe Zuflucht nur neu aufgebaut wurde (Ausbau, anderer Begleiter): Dann entfällt der Titel. */
+  /** Liefert false, wenn derselbe Ort nur neu aufgebaut wurde (Ausbau, anderer Begleiter, Mission zieht zum Server um): Dann entfällt der Titel. */
   region(f: HudFrame): boolean {
-    const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && run.phase === 'hub' && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
+    const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
     if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
   }
   private here = '';

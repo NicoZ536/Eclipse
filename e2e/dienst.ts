@@ -25,7 +25,7 @@ function act(x: Wish) {
   const w = worlds()[0]; if (!w) return { rooms: rooms.stats.rooms }; const p = w.players.find((a) => a.name === x.name); let id = 0;
   if (x.do === 'calm') { w.mem.spawned = Object.fromEntries(w.map.rooms.map((q) => [q.id, true])); for (const e of w.state.actors.filter((a) => a.kind === 'enemy')) w.removeActor(e.id); for (const a of w.players) { const l = w.lootOf(a.id); l.xp ||= 100; l.resources.gold ||= 300; } }
   if (x.do === 'boon' && p) offerBoons(w, p.id, { title: 'Lohn des Kampfes' });
-  if (x.do === 'foe' && p) { const e = w.spawnEnemy('cursed_knight', p.x + 2, p.z, { level: 1 }); e.stats.moveSpeed = 0; id = e.id; for (const a of w.players) if (a !== p) w.status(a, 'invulnerable', 600); }
+  if (x.do === 'foe' && p) { const e = w.spawnEnemy('cursed_knight', p.x + 2, p.z, { level: 1 }); e.stats.moveSpeed = 0; id = e.id; for (const a of w.players) w.status(a, 'invulnerable', 600); /* auch er: Bei einem Bild je Sekunde gewänne sonst der Ritter */ }
   if (x.do === 'fell' && p) { p.statuses = p.statuses.filter((q) => q.id !== 'invulnerable'); w.damage(null, p, { amount: 1e7, flat: true, element: 'physical' }); }
   if (x.do === 'gather' && p) w.players.filter((a) => a !== p).forEach((a, i) => { const f = w.freeSpot(p.x + 1 - i * 2, p.z, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; });
   // Dichter Kampf zum Messen: füllt die Gegner um die Gruppe auf `count` auf; die Helden halten durch

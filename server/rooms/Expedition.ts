@@ -163,7 +163,7 @@ export class Mission implements Expedition {
   private deeds(s: Seat): Pick<RunResult, 'party'> {
     const w = this.world; return this.crew.size < 2 ? {} : { party: [...this.crew].map(([account, { ids, ...who }]) => ({ ...who, damage: Math.round(ids.reduce((n, id) => n + w.world.lootOf(id).damage, 0)), revives: ids.reduce((n, id) => n + (w.revives.get(id) ?? 0), 0), own: account === s.account.id })) };
   }
-  private async settle(force?: 'lost', why: 'crash' | null = null) {
+  private async settle(force?: 'lost', why: 'crash' | 'stopped' | null = null) {
     this.settling = true; this.dismissGuests(); this.tell();
     await Promise.all(this.seats.map(async (s) => { const r = await this.book(s, this.share(s, force)); if (why) s.line?.send({ t: 'left', reason: 'stopped', message: LEFT[why] }); s.line?.send(r ? { t: 'booked', receipt: r } : { t: 'notice', text: 'Die Auswertung ist in deinem Konto gesichert.', tone: 'info' }); }));
     this.finish();
@@ -182,7 +182,7 @@ export class Mission implements Expedition {
   /** Ein Fehler, den kein Schritt abfängt: Nur diese Mission endet. */
   crash(what: string, e: unknown) { this.env.log(`Mission ${this.id}: ${what} gescheitert`, e); void this.stop('crash'); }
   /** Der Dienst hält an: verbuchen, Quittungen verschicken, fertig. */
-  async halt() { if (!this.settling && !this.closed) { for (const s of this.seats) s.line?.send({ t: 'notice', text: LEFT.stopped, tone: 'info' }); await this.settle('lost'); } await Promise.allSettled([...this.bookings]); }
+  async halt() { if (!this.settling && !this.closed) await this.settle('lost', this.world.over ? null : 'stopped'); /* mit `left`: Sonst wüsste der Browser nicht, dass seine Welt zu Ende ist */ await Promise.allSettled([...this.bookings]); }
 
   // ------------------------------------------------------------ Zeit
   /** Ein Simulationsschritt. Ohne Anwesende steht die Welt still. */

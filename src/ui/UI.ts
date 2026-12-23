@@ -66,7 +66,7 @@ class UiShell implements Ui {
     const sized = () => this.measure(); new ResizeObserver(sized).observe(root); addEventListener('resize', sized); addEventListener('orientationchange', () => setTimeout(sized, 250)); visualViewport?.addEventListener('resize', sized);
     // Zurück aus dem Seitenspeicher des Browsers: Inzwischen kann das Gerät gedreht worden sein, und die Seite liegt mitunter verschoben.
     addEventListener('pageshow', (e) => { if (e.persisted) { this.size = ''; sized(); this.refresh(); } });
-    app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if ((this.acting || this.keeping) && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
+    app.on('screen', (s) => this.showScreen(s)); app.on('session', (s) => { const moved = this.sameRun(s); if (moved) this.dropDialog(); else if ((this.acting || this.keeping) && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); if (moved) this.refresh(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
     app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); this.groupSeen = this.groupKey(); app.social.on('change', () => { const k = this.groupKey(); if (k === this.groupSeen) return; this.groupSeen = k; this.refresh(); }); app.on('account', () => { this.refresh(); this.desk.sync(); });
     app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || this.desk.open || !!this.system.window;
@@ -98,6 +98,8 @@ class UiShell implements Ui {
     const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput(); if (this.screen) this.startFocus(this.screen);
   }
+  /** Dieselbe Mission, jetzt vom Server gerechnet: Offene Fenster bleiben offen. */
+  private sameRun(s: GameSession | null) { const was = this.hudFor; return !!s && !!was && was !== s && this.app.screen === 'game' && s.role === 'client' && was.role === 'solo' && was.state.run.phase === 'active' && s.state.spec.seed === was.state.spec.seed; }
   /** Je Welt genau eine Anzeige: Beim Weltwechsel melden sich Sitzung und Bildschirm nacheinander. */
   private mountHud() {
     const s = this.app.screen === 'game' ? this.app.session : null; if (s && this.hud && this.hudFor === s) return;
