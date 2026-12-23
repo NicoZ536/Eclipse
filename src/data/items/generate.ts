@@ -1,6 +1,6 @@
 /** Erzeugt Gegenstände. Rein und deterministisch über den übergebenen Zufall – nutzbar in Simulation, Schmiede und Handel. */
 import type { Rng } from '../../core/rng';
-import type { ClassId, Element, Rarity, WeaponType } from '../../contracts/ids';
+import type { ClassId, DoorId, Element, Rarity, WeaponType } from '../../contracts/ids';
 import { RARITIES } from '../../contracts/ids';
 import type { AffixStat, ItemInstance, ItemSlotType } from '../../contracts/meta';
 import { pace } from '../pace';
@@ -46,6 +46,7 @@ export interface GenerateOpts {
   /** gezielter Fund: nur passende Eigenschaften, und bevorzugt diese Prägungen */ fit?: readonly string[];
   /** dieser Waffentyp erscheint bevorzugt */ prefer?: WeaponType; /** Elemente, die der Held einsetzt: Elementwerte richten sich danach */ elements?: readonly Element[];
   /** Fundorte, die hier zutreffen (Gebiet, Boss, Truhe …). Ohne Angabe gibt es nur, was überall fällt. */ at?: readonly Source[];
+  /** hinter dieser Tür: Legendäres ist meist das Stück ihres Wärters */ door?: DoorId;
 }
 
 const SLOT_WEIGHT: { v: ItemSlotType; w: number }[] = [
@@ -86,6 +87,8 @@ export function affixRange(stat: AffixStat, itemLevel: number, rarity: Rarity): 
 const PLAIN_SHARE = 0.85;
 /** Anteil der Set-Teile an legendären Funden, sofern der Slot eines kennt */
 const SET_SHARE = 0.35, /** dasselbe, wenn ein Teil eines begonnenen Sets hierher passt, und dessen Vorrang vor anderen Sets */ BEGUN_SHARE = 0.65, BEGUN_PULL = 6;
+/** So oft ist ein legendärer Fund hinter einer vereisten Tür das Stück ihres Wärters; gewürfelt wird nur dort */
+const WARDEN_SHARE = 0.6;
 
 export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
   const itemLevel = Math.max(1, Math.min(MAX_ITEM_LEVEL, Math.round(o.itemLevel)));
@@ -95,6 +98,8 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
   let slot: ItemSlotType = spec?.slot ?? o.slot ?? (o.weapon ? 'weapon' : wantSet ? rng.pick(wantSet.pieces).slot : rng.weighted(SLOT_WEIGHT));
 
   let unique: LegendarySpec | undefined = spec, set: SetDef | undefined = wantSet?.pieces.some((p) => p.slot === slot) ? wantSet : undefined;
+  const keep = o.door && !unique && !set && rarity === 'legendary' ? LEGENDARIES.find((l) => l.door === o.door && pull(l.from, o.at) > 0 && (!o.slot || l.slot === o.slot) && !o.weapon && (l.classes?.includes(o.classId) ?? true) && (findBase(l.base!)?.minLevel ?? 1) <= itemLevel) : undefined;
+  if (keep && rng.chance(WARDEN_SHARE)) { unique = keep; slot = keep.slot; }
   if (!unique && !set && rank(rarity) >= rank('legendary')) {
     if (o.plain?.length && !o.slot && !o.weapon && rng.chance(PLAIN_SHARE)) slot = rng.weighted(SLOT_WEIGHT.filter((x) => o.plain!.includes(x.v)));
     const mythic = rarity === 'mythic', here = (from: Source | undefined, base: string | undefined) => pull(from, o.at) * (base && (findBase(base)?.minLevel ?? 1) > itemLevel ? 0 : 1);

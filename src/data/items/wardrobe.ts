@@ -1,4 +1,4 @@
-/** Rüstungsfamilien der Erweiterung: dreißig zu je fünf Teilen. Tragen darf sie jeder, das Gewicht bleibt eine Entscheidung. */
+/** Rüstungsfamilien der Erweiterung: zweiunddreißig zu je fünf Teilen. Tragen darf sie jeder, das Gewicht bleibt eine Entscheidung. */
 import type { ClassId } from '../../contracts/ids';
 import type { Gender, ItemBase } from './bases';
 import { homePalette } from './arsenal';
@@ -53,6 +53,9 @@ export const FAMILIES: readonly Family[] = [
   f('crypt', 'heavy', 'chest', { crest: 'skullcap', shoulder: 'skulls', chest: 'ribs', mark: 'skull', glove: 'spikes', leg: 'bones', boot: 'spikes', flair: 'bones' }, { lifesteal: 0.35, maxHp: 0.6 }, [['Totenhelm', 'm'], ['Gruftharnisch', 'm'], ['Gruftfäuste', 'p'], ['Gruftschienen', 'p'], ['Gruftstiefel', 'p']], { pal: 'valtheris' }),
   f('raven', 'light', 'chest', { crest: 'raven', shoulder: 'wings', chest: 'chains', mark: 'raven', glove: 'feathers', leg: 'leaves', boot: 'spurs', flair: 'spikes' }, { critChance: 0.4, critDamage: 0.5 }, [['Rabenhaube', 'f'], ['Rabenwams', 'n'], ['Rabengriffe', 'p'], ['Rabenhosen', 'p'], ['Rabenstiefel', 'p']], { pal: 'road', tint: { cloth: '#3c3a4c', steel: '#5a5a6c', dark: '#33323f' } }),
   f('patchwork', 'cloth', 'chest', { crest: 'bandana', shoulder: 'veils', chest: 'leaves', mark: 'hand', glove: 'wraps', leg: 'skirt', boot: 'wraps', flair: 'ribbon' }, { vitality: 0.5, energyRegen: 0.5 }, [['Kopftuch', 'n'], ['Flickenmantel', 'm'], ['Flickenbinden', 'p'], ['Flickenrock', 'm'], ['Flickenschuhe', 'p']], { pal: 'road', tint: { cloth: '#7a5f7e' } }),
+  // ---------------------------------------------------------------- Frostkrone
+  f('rimeguard', 'heavy', 'frostcrown', { crest: 'icecrown', shoulder: 'snowcap', chest: 'plates', mark: 'flake', glove: 'icicles', leg: 'tassets', boot: 'rimed', flair: 'icicles' }, { maxHp: 0.6, elem_ice: 0.3 } as Mix, [['Zackenhelm', 'm'], ['Zinnenpanzer', 'm'], ['Reiffäuste', 'p'], ['Firnschienen', 'p'], ['Wintersilberstiefel', 'p']], { favors: 'guardian' }),
+  f('iceweave', 'cloth', 'frostcrown', { crest: 'loomveil', shoulder: 'icefall', chest: 'threads', mark: 'flake', glove: 'mittens', leg: 'icefall', boot: 'felt', flair: 'bell', back: 'loom' }, { elem_ice: 0.4, maxEnergy: 0.5 } as Mix, [['Eisschleier', 'm'], ['Eisgewebe', 'n'], ['Pelzfäustlinge', 'p'], ['Schneerock', 'm'], ['Filzstiefel', 'p']]),
 ];
 export const suitOf = (u: Family): Suit => ({ ...u, pal: u.pal ?? homePalette(u.from) });
 /** Alle fünf Teile einer Familie als Grundformen */

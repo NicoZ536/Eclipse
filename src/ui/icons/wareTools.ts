@@ -48,3 +48,11 @@ export const antler = (x: number, y: number, s: number, dir: 1 | -1, c = '#f4efe
 /** Eingerollte Welle, `dir` 1 rollt nach rechts */
 export const wave = (x: number, y: number, s: number, c = '#6fd8f0', dir: 1 | -1 = 1): Patch[] => { const q = (a: number, b: number): P2 => [x + a * s * dir, y - b * s]; return strand([q(-1, 0), q(-0.4, 0.2), q(0, 0.75), q(0.55, 0.85), q(0.8, 0.45), q(0.5, 0.2), q(0.3, 0.42)], s * 0.3, c, { lit: true, taper: true }); };
 export const plank = (pts: P2[], c: string, lit = false): Patch[] => [cut(pts, c, lit)];
+/** Schneestern aus sechs Armen */
+export const flake = (x: number, y: number, r: number, c = '#c8f2ff'): Patch[] => [cut(Array.from({ length: 6 }, (_, i) => put(x, y, r, i * 60, [[-0.1, -0.16], [-0.1, -0.42], [-0.34, -0.66], [-0.26, -0.78], [-0.09, -0.62], [-0.08, -1], [0.08, -1], [0.09, -0.62], [0.26, -0.78], [0.34, -0.66], [0.1, -0.42], [0.1, -0.16]])).flat(), c, true)];
+/** Zapfen, hängt von `y` nach unten */
+export const icicle = (x: number, y: number, len: number, c = '#c8f2ff'): Patch[] => [cut(put(x, y, len, 180, [[-0.2, 0], [-0.1, -0.45], [0, -1], [0.12, -0.5], [0.22, 0]]), c, true)];
+/** Note: Kopf und Hals mit Fähnchen, `h` Höhe */
+export const note = (x: number, y: number, h: number, c: string, turn = 0): Patch[] => [cut(put(x, y, h, turn, [[-0.3, 0.02], [-0.18, 0.16], [0.02, 0.14], [0.12, 0], [0.12, -0.72], [0.36, -0.5], [0.42, -0.62], [0.14, -1], [0.02, -1], [0.02, -0.16], [-0.16, -0.16]]), c, true)];
+/** Schelle mit Schlitz */
+export const bell = (x: number, y: number, r: number, c = '#d9c48e'): Patch[] => [...orb(x, y, r, c), ...bar(x - r * 0.7, y + r * 0.3, x + r * 0.7, y + r * 0.3, r * 0.3, INK), ...orb(x, y + r * 0.3, r * 0.24, INK)];

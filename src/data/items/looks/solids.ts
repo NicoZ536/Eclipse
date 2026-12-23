@@ -79,6 +79,7 @@ export const PALETTES = {
   /** Versunkenes Heiligtum */ sanctum: pal('#93aaa6', '#3f5a5a', '#7fae96', '#33484c', '#5a5c50', '#e9dccb', '#44707a', '#92a09a', '#6fd8f0', '#eafaf6'),
   /** Aschelande */ ashlands: pal('#7d7672', '#38322f', '#c07a44', '#33241f', '#4a3a32', '#cdbca2', '#6e4c3a', '#5c5754', '#ff9a3c', '#ffe2b8'),
   /** Zitadelle der Eclipse */ citadel: pal('#b9b2c8', '#463c5e', '#e0c078', '#362c4a', '#5a4d66', '#e8e2ec', '#5e4a86', '#a59fb4', '#d28cff', '#fbf6ff'),
+  /** Frostkrone: Wintersilber, Pelz, blaues Tuch; `stone` ist Eis, `edge` Schnee */ frost: pal('#a3b4c6', '#3b4a63', '#d3dae2', '#4d4652', '#75604f', '#ece4d4', '#4f6f96', '#8fbad6', '#a6ecff', '#f4fbff'),
 } satisfies Record<string, Palette>;
 export type PaletteId = keyof typeof PALETTES;
 

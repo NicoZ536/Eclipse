@@ -15,7 +15,7 @@ interface Stop { x: number; z: number; nx: number; nz: number; fill: number }
  */
 export function sealEdges(b: BorderKit, lines: Contour[], cover: Cover) {
   const { c } = b, r = new Rng(hash2(c.map.seed, 0x5ea1)), { w, h } = c.map, solid = c.map.solid, bare = c.theme.id === 'ashlands' || c.theme.id === 'citadel';
-  const things = c.map.interactables.filter((i) => i.kind !== 'breakable' && c.field.sdAt(i.x, i.z) > -2), clear = (x: number, z: number, d: number) => things.every((i) => Math.hypot(i.x - x, i.z - z) > d);
+  const things = c.map.interactables.filter((i) => i.kind !== 'breakable' && c.field.sdAt(i.x, i.z) > -2), clear = (x: number, z: number, d: number) => things.every((i) => Math.hypot(i.x - x, i.z - z) > (i.kind === 'ice_door' ? d + 1.2 : d));
   const put = (kind: string, x: number, z: number, rot: number, scale: number, o: { variant?: number; sy?: number; y?: number } = {}) => { const p = { kind, variant: r.int(0, 999), x, z, rot, scale, y: Math.max(0, c.field.heightAt(x, z)) - 0.03, ...o }; c.place(p); cover.add(p); };
   const small = (s: Stop, len: number) => {
     const stone = s.fill === SOLID.ruin || s.fill === SOLID.wall, kind = stone ? 'rubble' : s.fill === SOLID.forest && !bare ? r.weighted([{ w: 3, v: 'rock' }, { w: 2, v: 'bt_thicket' }, { w: 1, v: 'stump' }]) : 'rock', k = Math.min(1.25, Math.max(0.8, len / 1.1)) * r.range(0.95, 1.1), off = 0.42 * k;

@@ -1,9 +1,11 @@
 /** Abrechnung eines Laufs und Freischaltungen von Regionen und Schwierigkeitsgraden. Gilt solo und im Koop gleich. */
-import type { BossId, DifficultyId, RegionId, ResourceId } from '../contracts/ids';
-import { DIFFICULTY_IDS, EXPEDITION_REGIONS, RESOURCE_IDS } from '../contracts/ids';
+import type { BossId, MiniBossId, DifficultyId, RegionId, ResourceId } from '../contracts/ids';
+import { DIFFICULTY_IDS, EXPEDITION_REGIONS, RESOURCE_IDS, STORY_REGIONS } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, ProfileSave, RunSummary } from '../contracts/meta';
 import type { RunPlayerLoot, RunState } from '../contracts/sim';
 import { generateItem, rank } from '../data/items';
+import { REGION_GATE } from '../data/regions';
+import { SPECIALS } from '../data/specials';
 import { CHAPTERS } from '../data/chapters';
 import { pace } from '../data/pace';
 import type { Source } from '../data/items/sources';
@@ -40,14 +42,15 @@ const beaten = (p: Pick<ProfileSave, 'story'>, boss: BossId | null | undefined, 
 export const canEnter = (p: ProfileSave, r: RegionId, d: DifficultyId): boolean => p.story.unlockedRegions.includes(r) && p.story.unlockedDifficulties.includes(d);
 /** Hinweis für versiegelte Portalziele; null = offen. */
 export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string | null {
-  if (!p.story.unlockedRegions.includes(r)) { const before = EXPEDITION_REGIONS[EXPEDITION_REGIONS.indexOf(r) - 1]; return !before ? 'Noch versiegelt' : waitingHere(p)?.id === r ? `Öffnet sich ab Level ${pace().regionFrom[r]}` : `Besiege zuerst den Boss: ${Regions.get(before).name}`; }
+  if (!p.story.unlockedRegions.includes(r)) { const gate = REGION_GATE[r], before = gate ? Regions.all().find((x) => x.boss === gate)?.id : STORY_REGIONS[STORY_REGIONS.indexOf(r) - 1]; return !before ? 'Noch versiegelt' : waitingHere(p)?.id === r ? `Öffnet sich ab Level ${pace().regionFrom[r]}` : `Besiege zuerst den Boss: ${Regions.get(before).name}`; }
   if (p.story.unlockedDifficulties.includes(d) || d === 'wanderer') return null;
   const next = (DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)) ?? d) as keyof typeof DIFFICULTY_GATE, gate = DIFFICULTY_GATE[next]; return beaten(p, gate.boss, gate.on) && topHere(p) < (pace().difficultyFrom[next] ?? 1) ? `Öffnet sich ab Level ${pace().difficultyFrom[next]}` : gate.text; // zuerst den nächsten offenen Schritt nennen
 }
 /** Leitet Freischaltungen aus den besiegten Bossen und dem höchsten Level ab. Regionen und Grade öffnen sich der Reihe nach, auch wenn ein Host weiter ist. */
 export function updateUnlocks(p: Pick<ProfileSave, 'story'>, top: number): string[] {
   const out: string[] = [], s = p.story;
-  EXPEDITION_REGIONS.forEach((r, i) => { const prev = EXPEDITION_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer') && top >= (pace().regionFrom[r] ?? 1)))) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); } });
+  STORY_REGIONS.forEach((r, i) => { const prev = STORY_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer') && top >= (pace().regionFrom[r] ?? 1)))) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); } });
+  for (const r of EXPEDITION_REGIONS) if (REGION_GATE[r] && !s.unlockedRegions.includes(r) && beaten(p, REGION_GATE[r], 'wanderer')) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); }
   s.unlockedRegions.sort((a, b) => EXPEDITION_REGIONS.indexOf(a) - EXPEDITION_REGIONS.indexOf(b));
   for (const d of DIFFICULTY_IDS) if (d !== 'wanderer' && !s.unlockedDifficulties.includes(d) && s.unlockedDifficulties.includes(previous(d)) && beaten(p, DIFFICULTY_GATE[d].boss, DIFFICULTY_GATE[d].on) && top >= (pace().difficultyFrom[d] ?? 1)) { s.unlockedDifficulties.push(d); out.push(`Neue Schwierigkeit: ${DIFFICULTY_NAME[d]}`); }
   return out;
@@ -63,13 +66,13 @@ const VICTORY_BONUS = 0.15, VICTORY_XP = 0.1;
 const byValue = (a: ItemInstance, b: ItemInstance) => rank(b.rarity) - rank(a.rarity) || b.itemLevel - a.itemLevel;
 
 /** Ist der Boss des Gebiets in diesem Lauf gefallen? Ohne `bossDown` verrät es das Geschichts-Flag, solange noch kein Sieg verbucht ist. */
-function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: BossId; on: DifficultyId } | null {
+function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Exclude<BossId, MiniBossId>; on: DifficultyId } | null {
   const boss = Regions.find(run.regionId)?.boss; if (!boss) return null;
   if ((victory && !run.quest) || run.bossDown) return { boss, on: run.difficulty };
   return p.story.bosses[boss] === undefined && p.story.flags[`boss_${boss}`] ? { boss, on: 'wanderer' } : null; // das Flag nennt keinen Grad
 }
 /** Verbucht einen Bosssieg. Der erste je Schwierigkeitsgrad bringt besondere Beute im Rahmen dessen, was dort auch sonst fällt. */
-function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: BossId, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
+function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: Exclude<BossId, MiniBossId>, on: DifficultyId): { bonus: Cost; item: ItemInstance } | null {
   const before = p.story.bosses[boss], d = level(on); if (before !== undefined && level(before) >= d) return null;
   p.story.bosses[boss] = on; const area = Regions.get(run.regionId).level + DIFFICULTY[on].level;
   const item = generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(area, c.level)) + 1, classId: c.classId, rarity: d >= pace().bossLegend || (run.quest?.step === 'boss' && pace().quest.bossLegend) ? 'legendary' : 'epic', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source, boss], ...(pace().chapters ? { begun: wantsOf(c).pieces, ...(run.quest ? { fit: wantsOf(c).traits, plain: wantsOf(c).plain } : {}) } : {}) });
@@ -107,14 +110,14 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const { scrap, gain } = stow(p, c, rescued.sort(byValue)), itemsKept = rescued.filter((i) => !scrap.includes(i)); if (scrap.length) unlocked.push(`Gepäck voll: ${scrap.length === 1 ? '1 Fund' : `${scrap.length} Funde`} zerlegt`);
 
   // Zähler und Pechschutz
-  if (legendary) count(p, 'legendary', legendary); if (mythic) count(p, 'mythic', mythic); if (run.secrets) count(p, 'secrets', run.secrets);
+  if (legendary) count(p, 'legendary', legendary); if (mythic) count(p, 'mythic', mythic); if (run.secrets) count(p, 'secrets', run.secrets); if (run.fires) count(p, 'fires', run.fires); if (run.doorsClean) count(p, 'doors_clean', run.doorsClean); if (run.tricked) count(p, 'tricked', run.tricked); if (run.tracks) count(p, 'tracks', run.tracks); if (run.hunted && level(run.difficulty) >= 1) count(p, 'hunts_hard'); if (run.doors?.length && level(run.difficulty) >= 1) count(p, 'doors_hard', run.doors.length);
   const lastLegend = loot.items.map((i) => rank(i.rarity) >= rank('legendary')).lastIndexOf(true);
   c.pity = lastLegend >= 0 ? loot.items.length - 1 - lastLegend : (c.pity ?? 0) + loot.items.length; c.stats.kills += loot.kills;
   /** Sofort abgebrochene Läufe zählen nicht: weder als Rückkehr oder Scheitern noch für neue Händlerware. */
   const real = victory || run.cleared.length > 0 || loot.xp > 0;
   if (real) c.stats.runs++;
   if (victory) {
-    c.stats.victories++; if (run.time < 600 && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
+    c.stats.victories++; if (run.time < 600 && (!run.quest || run.quest.step === 'boss')) count(p, 'swift'); if (run.regionId === 'frostcrown' && !run.frozen) count(p, 'unfrozen'); if (!loot.downs && level(run.difficulty) >= 1) count(p, 'unscathed'); if (counter(p, failedKey)) { count(p, 'return'); delete p.story.flags[COUNTER + failedKey]; }
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;

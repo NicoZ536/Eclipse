@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { hero, loot, runState } from './meta.helpers';
 import { CLASSES, MILESTONES, logTable, tempo, when, type Career } from './meta.tempo';
-import { BUILDING_IDS, EXPEDITION_REGIONS } from '../src/contracts/ids';
+import { BUILDING_IDS, EXPEDITION_REGIONS, STORY_REGIONS } from '../src/contracts/ids';
 import { CURVES, DIFFICULTY_FROM, REGION_FROM, pace, usePace, xpForLevel } from '../src/data/pace';
 import { Regions } from '../src/sim/registry';
 import { restoreRaw } from '../src/meta/saving/envelope';
@@ -62,7 +62,7 @@ describe('Freischaltungen', () => {
     const a = hero({ level: 30 }); A.applyRunResult(a.p, a.c, runState({ cleared: 3 }), loot({ xp: 5 }), false); expect(a.p.story.unlockedRegions).toEqual(['woods']);
     const { p, c } = hero(); p.characters.push({ ...structuredClone(c), id: 'zwei', level: 9 }); beat(p, c, 'woods'); expect(p.story.unlockedRegions).toEqual(['woods', 'valtheris']);
   });
-  it('kein Gebiet verlangt mehr Level, als dort empfohlen ist, und Schwellen steigen', () => { let last = 1; for (const r of EXPEDITION_REGIONS.slice(1)) { const from = REGION_FROM[r]!; expect(from).toBeGreaterThan(last); expect(from).toBeLessThanOrEqual(Regions.get(r).level); last = from; } });
+  it('kein Gebiet verlangt mehr Level, als dort empfohlen ist, und Schwellen steigen', () => { let last = 1; for (const r of STORY_REGIONS.slice(1)) { const from = REGION_FROM[r]!; expect(from).toBeGreaterThan(last); expect(from).toBeLessThanOrEqual(Regions.get(r).level); last = from; } });
   it('nennt nach jeder Expedition die nächsten Schritte', () => {
     const { p, c } = hero(); expect(A.nextSteps(p, c).map((s) => s.kind)).toEqual(['region', 'ability', 'building']); beat(p, c, 'woods'); expect(A.nextSteps(p, c)[0]).toMatchObject({ kind: 'region', text: 'Öffnet sich ab Level 4.' });
     for (const r in p.resources) p.resources[r as 'gold'] = 1e6; expect(A.nextSteps(p, c)[2]!.text).toBe('Du hast alles für den Ausbau.'); p.resources.gold = 0; expect(A.nextSteps(p, c)[2]!.text).toMatch(/^Es fehlt noch: .*Gold/);
@@ -79,7 +79,7 @@ describe('Laufbahn', () => {
     const heart = at('eclipse_heart:wanderer'); expect(n(heart)).toBeGreaterThanOrEqual(11); expect(n(heart)).toBeLessThanOrEqual(22); // zuvor 5 bis 6 Expeditionen
     expect(at('L30')).toBeGreaterThan(heart * 2); expect(at('Vollausbau')).toBeGreaterThan(heart * 2);
     // Gebiete kommen einzeln, höchstens eine Handvoll Expeditionen auseinander
-    const gates = EXPEDITION_REGIONS.map((x) => n(at(`auf:${x}`))); for (let i = 1; i < gates.length; i++) { expect(gates[i]! - gates[i - 1]!).toBeGreaterThanOrEqual(2); expect(gates[i]! - gates[i - 1]!).toBeLessThanOrEqual(7); }
+    const gates = STORY_REGIONS.map((x) => n(at(`auf:${x}`))); for (let i = 1; i < gates.length; i++) { expect(gates[i]! - gates[i - 1]!).toBeGreaterThanOrEqual(2); expect(gates[i]! - gates[i - 1]!).toBeLessThanOrEqual(7); }
     // bis zum Höchstlevel bringt jede gewonnene Expedition etwas: Aufstieg, Ausbau, Rang, Fähigkeit, besseren Fund oder Schmiedestufe
     for (const l of r.log.filter((x) => x.win && x.from < 30)) expect(l.level > l.from || l.built + l.ranks + l.learned + l.better + l.forged > 0, `Expedition ${l.n}`).toBe(true);
   }, 120_000);
