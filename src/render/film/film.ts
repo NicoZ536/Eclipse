@@ -34,6 +34,7 @@ export class FilmScene implements BackdropScene {
     const j = k.calm || !c.jolts ? [0, 0, 0] as const : shakeAt(c.jolts, local), cam = this.st.camera; cam.fov = p.fov; cam.aspect = aspect; cam.position.set(p.p[0] + j[0], p.p[1] + j[1], p.p[2]); cam.up.set(0, 1, 0); cam.lookAt(p.l[0] + j[0] * 0.5, p.l[1] + j[1] * 0.5, p.l[2]); cam.rotateZ(p.roll + j[2]); cam.updateProjectionMatrix(); if (rise) { cam.projectionMatrix.elements[9] = -rise; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } this.st.settle(k.clock.live);
   }
   update(dt: number, aspect: number) { const k = theDeck.now; if (!k || k.id !== this.id) return; if (!this.built && !this.failed) this.step(k.rolling ? 3 : 24); if (this.failed) k.stage = 'failed'; else if (this.built) k.stage = 'ready'; k.onFrame(dt); this.show(k, Math.min(dt, 0.1), aspect); }
+  drawn(picture: HTMLCanvasElement) { theDeck.now?.onDrawn?.(picture); }
   /** Standbild (Werkzeug): Schnitt ohne Zeichnen bis zur Zeit durchspielen */
   still(k: Deck, t: number, aspect: number) { const c = cutAt(k.script, t), h = 1 / 30; this.cut = null; for (const s of this.sets.values()) s.group.visible = false; const first = k.script.cuts.filter((x) => x.set === c.set && x.at <= c.at && (x === c || x.at + x.dur >= c.at - 0.01)); let a = first[0]!.at; k.clock.seek(a); for (; a < t; a += h) { k.clock.seek(a); this.show(k, h, aspect); } k.clock.seek(t); this.show(k, h, aspect); }
   dispose() { this.gone = true; for (const s of this.sets.values()) s.dispose(); this.sets.clear(); this.st.dispose(); }

@@ -37,7 +37,7 @@ const KETTE: Script = {
     ['7a', 7, 'dark', 5.8], ['7b', 7, 'lamp', 5.9],
     ['8', 8, 'road', 9.8],
   ]),
-  dur: 92.9, hold: 88.6, handover: 92, bars: 0.9,
+  dur: 93.2, hold: 88.6, handover: 92, bars: 0.9,
   voice: [
     { name: 'kette_1', at: 3.6, dur: 4.86 }, { name: 'kette_2a', at: 12.1, dur: 3.53 }, { name: 'kette_2b', at: 17.3, dur: 3.43 }, { name: 'kette_3', at: 22.9, dur: 6.5 },
     { name: 'kette_4a', at: 37.4, dur: 1.86 }, { name: 'kette_4b', at: 40.4, dur: 4.85 }, { name: 'kette_5', at: 51.2, dur: 4.79 }, { name: 'kette_6', at: 60.2, dur: 10.62 }, { name: 'kette_7', at: 72.6, dur: 8.48 }, { name: 'kette_8', at: 83.6, dur: 4.35 },

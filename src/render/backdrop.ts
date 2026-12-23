@@ -8,7 +8,7 @@ import { createTitle } from './backdrop/title';
 import { films } from './film/film';
 import type { Steps } from './figures/core/tables';
 /** Eigenständige Menüszene mit Kamera; nutzt dieselben Materialien und Texturen wie die Spielwelt. */
-export interface BackdropScene { /** Film: Farbe und Belichtung wechseln je Schnitt, Stufe und Umbau ruhen */ film?: boolean; scene: THREE.Scene; camera: THREE.PerspectiveCamera; theme: Theme; update(dt: number, aspect: number): void; dispose(): void }
+export interface BackdropScene { /** Film: Farbe und Belichtung wechseln je Schnitt, Stufe und Umbau ruhen */ film?: boolean; scene: THREE.Scene; camera: THREE.PerspectiveCamera; theme: Theme; update(dt: number, aspect: number): void; /** gleich nach dem Zeichnen */ drawn?(picture: HTMLCanvasElement): void; dispose(): void }
 type Deps = Omit<EnvDeps, 'scene'>;
 
 /** Teure Bühnen überleben kurze Wechsel (Klasse, Titel ↔ Auswahl) und werden nach KEEP ungenutzt freigegeben. */

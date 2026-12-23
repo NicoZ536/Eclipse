@@ -5,7 +5,7 @@ import { line } from '../../../film/curve';
 import { noise3 } from '../../core/noise';
 import { THEMES } from '../../environment/theme';
 import { Geo, SURF } from '../../geo/Geo';
-import { blade, box } from '../../geo/Part';
+import { blade, Part } from '../../geo/Part';
 import { B } from '../../figures/core/rig';
 import { C } from '../../figures/anim/pose';
 import type { Steps } from '../../figures/core/tables';
@@ -20,6 +20,21 @@ import { lanternGeo } from './dark';
 /** Wegmitte zur Strecke u nach vorn, wie in der Karte */
 const bend = line([-30, -3], [-9, -1], [0, 0], [8, 0.6], [15, 3.6], [21, 4.4], [28, 0.6], [44, -3]), HALF = 3.2;
 const ROADY = (x: number, z: number) => { const d = Math.abs(x - bend(-z)), out = smooth(HALF - 0.3, HALF + 3, d); return -0.28 * smooth(HALF - 0.6, HALF + 0.5, d) * smooth(HALF + 1.7, HALF + 0.7, d) + out * (0.25 + 0.9 * noise3(x * 0.16, 1, z * 0.16, 5)) + (noise3(x * 1.1, 2, z * 1.1, 6) - 0.5) * 0.09 * smooth(0.8, 2.4, Math.hypot(x, z)); };
+type P2 = [number, number];
+/** Unregelmäßige Platten wie im Pflaster der Karte: Zellen um gestreute Punkte, außen lückenhaft */
+function flags(r: ReturnType<typeof rng>) {
+  const D = 0.98, sites: { x: number; z: number; q: number; n: number }[] = [], out: { x: number; z: number; n: number; ring: P2[] }[] = []; let n = 0; for (let i = -16; i < 50; i++) for (let q = -3; q <= 3; q++) { const u = i * D * 0.95 + (q & 1) * 0.45 + r.range(-0.3, 0.3); sites.push({ x: bend(u) + q * D * 0.8 + r.range(-0.27, 0.27), z: -u, q, n: n++ }); }
+  for (const s of sites) {
+    if (Math.abs(s.q) === 3 || (Math.abs(s.q) === 2 && r.next() < 0.45) || r.next() < 0.05) continue; let ring: P2[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (const o of sites) { const dx = o.x - s.x, dz = o.z - s.z, l = Math.hypot(dx, dz); if (o === s || l > 2.3) continue; const nx = dx / l, nz = dz / l, lim = l / 2 - 0.035, d = (p: P2) => p[0] * nx + p[1] * nz - lim, next: P2[] = []; ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]!, da = d(a), db = d(b); if (da <= 0) next.push(a); if (da * db < 0) { const k = da / (da - db); next.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } }); ring = next; if (ring.length < 3) break; }
+    if (ring.length > 2) out.push({ x: s.x, z: s.z, n: s.n, ring });
+  } return out;
+}
+/** Platte mit gebrochener Kante über einem Umriss */
+function slab(ring: P2[], h: number, bevel: number): Part {
+  const p = new Part(), n = ring.length, row = (y: number, k: number) => ring.map(([x, z]) => { const l = Math.hypot(x, z) || 1; return p.vert(x * (1 - k / l), y, z * (1 - k / l)); }), a = row(0, 0), b = row(h - bevel * 0.6, 0), c = row(h, bevel), m = p.vert(0, h + 0.004, 0);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; p.quad(a[i]!, b[i]!, b[j]!, a[j]!); p.quad(b[i]!, c[i]!, c[j]!, b[j]!); p.tri(m, c[j]!, c[i]!); } return p;
+}
 const CREEP: Hold = { hip: [0, -0.12, 0], spine: [0.32, 0, 0], chest: [0.22, 0, 0], head: [0.0, 0, 0.12], R: [-0.14, -0.3, 0.86], L: [0.18, -0.5, 0.7], dR: [0, 0, 1], dL: [0, 0, 1], fR: [-0.05, 0, -0.1], fL: [0.05, 0, 0.12] };
 /** Licht trifft sie: Arm vors Gesicht, Abwenden, Zusammensinken */
 const BURN = act(CREEP, [{ t: 0 }, { t: 0.5, R: [-0.1, -0.2, 0.9] }, { t: 0.95, R: [0.42, 0.44, 0.5], L: [-0.36, 0.3, 0.6], dR: [0.6, 0.6, 0], dL: [-0.6, 0.6, 0], head: [0.2, 0.5, 0.2], spine: [-0.12, -0.2, 0], chest: [-0.14, -0.35, 0], hip: [0, -0.14, 0.1] }, { t: 2, spine: [0.2, -0.3, 0], hip: [0, -0.34, 0.05], head: [0.5, 0.5, 0.1] }, { t: 3, hip: [0, -0.5, 0], spine: [0.5, -0.2, 0] }]);
@@ -33,8 +48,10 @@ const RING: [number, number, number][] = [[-1.9, -2.9, 0.1], [-0.3, -3.3, 0.5], 
 export class RoadSet extends SetBase {
   private hero!: Puppet; private mate: Puppet | null = null; private lurk!: Puppet; private veyra: Puppet | null = null; private ring: Puppet[] = []; private lamp: THREE.Mesh | null = null; private e = new THREE.Vector3(); private o = new THREE.Vector3(); private seen = { x: 0, z: 0 };
   static *build(st: FilmStage, cast: FilmCast, film: FilmId): Steps<RoadSet> {
-    const s = new RoadSet(st), T = THEMES.woods, r = rng(19); st.mesh(st.land(ROADY, -26, 26, -56, 18, 78, 100, { c: '#7f7a58', lo: '#3d3f34', top: '#767a4e', topAmt: 0.5, vary: 0.12, surf: SURF.leaf }), s.group, false); yield;
-    const k = kit(T, 7), g = k.g; for (let u = -16; u < 50; u += 0.5) for (let q = 0; q < 7; q++) { const v = bend(u) + (q - 3) * 0.62 + r.range(-0.12, 0.12), z = -u + r.range(-0.14, 0.14), edge = Math.abs(q - 3) / 3; if (r.next() < 0.2 + edge * 0.5) continue; g.add(box(r.range(0.42, 0.6), 0.12, r.range(0.36, 0.48), 0.05).rough(0.02, 4, u + q).rotY(r.range(-0.2, 0.2)).move(v, ROADY(v, z) - 0.075 + r.range(0, 0.02), z), k.stone({ c: q % 2 ? '#a89c86' : '#94897a', topAmt: 0.15 })); } st.mesh(g, s.group, false); yield;
+    // Boden wie in der Karte: Erde als Bett, darüber wächst von den Rändern Gras herein
+    const s = new RoadSet(st), T = THEMES.woods, r = rng(19); st.mesh(st.land(ROADY, -9, 10, -56, 18, 26, 74, { c: '#91848a', lo: '#4a4048', vary: 0.1, surf: SURF.stone }), s.group, false); yield;
+    const rim = (x: number, z: number) => Math.abs(x - bend(-z)) - 2.5 - 1.5 * noise3(x * 0.35 + 9, 3, z * 0.35, 8); st.mesh(st.land((x, z) => ROADY(x, z) + Math.max(-0.4, Math.min(0.035, rim(x, z) * 0.14)), -26, 26, -56, 18, 78, 100, { c: '#848c6c', lo: '#3c4434', top: '#7d8a66', topAmt: 0.35, vary: 0.12, surf: SURF.leaf }), s.group, false); yield;
+    const k = kit(T, 7), g = k.g; for (const c of flags(r)) { const y = ROADY(c.x, c.z); g.add(slab(c.ring, 0.09, 0.035).move(c.x, y - 0.065 + r.range(0, 0.018), c.z), k.stone({ c: ['#b0a4ae', '#a3989f', '#b9afb2'][c.n % 3]!, lo: '#5e5864', topAmt: c.n % 4 ? 0 : 0.25, vary: 0.16 })); } st.mesh(g, s.group, false); yield;
     // Wald: dieselben Modelle wie am Kartenrand, je Modell ein Aufruf
     const kinds: [string, number, number][] = [['tree_pine', 0, 1.15], ['tree_pine', 1, 1.2], ['tree_dead', 0, 1.2], ['tree_twisted', 0, 1.2], ['bush', 0, 1.2], ['fern', 0, 1.1], ['fern', 1, 1.1], ['rock', 0, 1]], o = new THREE.Object3D(), spots: THREE.Matrix4[][] = kinds.map(() => []);
     for (let i = 0; i < 176; i++) { const u = r.range(-14, 52), side = i % 2 ? 1 : -1, low = i % 5 < 2, d = low ? HALF + r.range(0.5, 4.5) : HALF + 2.6 + r.next() ** 1.4 * 13, n = low ? 4 + (i % 4) : [0, 1, 0, 2, 1, 3][i % 6]!; const x = bend(u) + side * d, z = -u; if (z > 1 && z < 14 && Math.abs(x) < 6.5 && !low) continue; o.position.set(x, ROADY(x, z) - 0.1, z); o.rotation.y = r.range(0, TAU); o.scale.setScalar(kinds[n]![2] * r.range(0.75, 1.35)); o.updateMatrix(); spots[n]!.push(o.matrix.clone()); }

@@ -1,4 +1,6 @@
 .film{position:absolute;inset:0;z-index:60;overflow:hidden;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:none}
+.film-last{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .75s ease-in-out}
+.film-last.go{opacity:0}
 .film-veil{position:absolute;inset:0;opacity:0;pointer-events:none}
 .film-bar{position:absolute;left:0;right:0;background:#000}
 .film-bar.top{top:0}.film-bar.low{bottom:0}

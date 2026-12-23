@@ -135,7 +135,7 @@ export class Renderer implements RenderApi {
     }
     flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
-    this.programs.keep(scene); this.cpu = performance.now() - now; this.measure(ms);
+    this.programs.keep(scene); back?.drawn?.(gl.domElement); this.cpu = performance.now() - now; this.measure(ms);
   }
   /** Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = auslassen, siehe pacing.ts */
   pace(now: number) { return this.pacer.step(now, this.spent, this.fight, this.quiet); }

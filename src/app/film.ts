@@ -12,7 +12,7 @@ export interface FilmDeps { render: Pick<RenderApi, 'setBackdrop' | 'prepareFilm
 /** Abblenden beim Überspringen und Aufblenden danach (s) */ const OUT = 0.3, IN = 0.6;
 
 class Run {
-  readonly deck: Deck; readonly end: Promise<FilmEnd>; private done!: (e: FilmEnd) => void; private seen: number; private waited = 0; private held = false; private heldFor = 0; private ready: boolean; private given = false; private timer: ReturnType<typeof setInterval>; private frames = 0; /** Es kommen keine Bilder mehr */ private alone = false; over = false; private lock: { release(): Promise<void> } | null = null;
+  readonly deck: Deck; readonly end: Promise<FilmEnd>; private done!: (e: FilmEnd) => void; private seen: number; private waited = 0; private held = false; private heldFor = 0; private ready: boolean; private given = false; /** Schlussbild ist bestellt */ private asked = false; private timer: ReturnType<typeof setInterval>; private frames = 0; /** Es kommen keine Bilder mehr */ private alone = false; over = false; private lock: { release(): Promise<void> } | null = null;
   constructor(id: FilmId, cast: FilmCast, private how: FilmPlay, private d: FilmDeps, private ui: FilmScreen, private left: (r: Run) => void) {
     this.end = new Promise((ok) => { this.done = ok; }); const s = d.settings(), k = (this.deck = makeDeck(id, cast)); k.calm = !!s?.reducedMotion; k.zoom = s?.cameraZoom ?? 1; theDeck.now = k; this.ready = !how.next; how.next?.then(() => { this.ready = true; }, () => { this.ready = true; });
     this.seen = this.now(); k.onFrame = (dt) => this.frame(dt); this.timer = setInterval(() => this.guard(), WATCH * 1000);
@@ -32,13 +32,18 @@ class Run {
     }
     const sound = this.held ? null : tone?.time() ?? null; if (clock.behind(sound)) tone?.seek(clock.t); clock.step(dt, sound, this.ready ? Infinity : script.hold);
     if (clock.t >= script.hold - 1e-6) { this.held = true; if (this.ready) { if (k.lift === Infinity) k.lift = clock.t; } else if ((this.heldFor += dt) > NEVER) return this.finish('failed'); }
-    ui.frame(k, dt); if (clock.t >= script.handover && !this.given) { this.given = true; try { this.how.handover?.(); } catch (e) { console.warn('Film: Übergabe', e); } if (this.over) return; this.bars(); }
+    ui.frame(k, dt); if (clock.t >= script.handover && !this.given) { if (this.how.handover && !this.asked && !this.alone) { this.asked = true; k.onDrawn = (p) => this.give(p); } else this.give(null); if (this.over) return; }
     if (clock.t >= script.dur) this.finish('done');
+  }
+  /** Übergabe an die Spielwelt: Das letzte Filmbild bleibt darüber liegen und blendet in sie über, das deckt auch ihr erstes Bild zu. */
+  private give(picture: HTMLCanvasElement | null) {
+    if (this.given || this.over) return; this.given = true; this.deck.onDrawn = null; if (picture) this.ui.melt(picture);
+    try { this.how.handover?.(); } catch (e) { console.warn('Film: Übergabe', e); } if (!this.over) this.bars();
   }
   /** Nach der Übergabe zeichnet die Spielwelt: Die Balken fahren im Bildtakt der Anzeige auf. */
   private bars() { const raf = globalThis.requestAnimationFrame; if (!raf) return; let last = this.now(), n = this.frames; const go = () => { if (this.over) return; const t = this.now(), dt = Math.min(0.1, t - last); last = t; if (this.frames === n) { this.seen = t; this.step(dt); } n = this.frames; raf(go); }; raf(go); }
   finish(e: FilmEnd, now = false) {
-    if (this.over) return; this.over = true; clearInterval(this.timer); this.deck.onFrame = () => {}; this.deck.over = true; this.tone?.stop(e === 'done' ? 1.2 : OUT); void this.lock?.release().catch(() => {}); this.lock = null;
+    if (this.over) return; this.over = true; clearInterval(this.timer); this.deck.onFrame = () => {}; this.deck.onDrawn = null; this.deck.over = true; this.tone?.stop(e === 'done' ? 1.2 : OUT); void this.lock?.release().catch(() => {}); this.lock = null;
     // Nach dem Überspringen bleibt es dunkel, bis das Danach zu sehen ist
     const until = this.how.next?.then(() => {}, () => {}) ?? Promise.resolve(); if (now || e === 'failed') this.ui.close(); else if (e === 'done') this.ui.close(this.deck.script.id === 'laterne' ? 1.1 : 0.2); else this.ui.leave(OUT, IN, until);
     const out = () => { this.left(this); this.done(e); }; if (e === 'skipped' && !now) setTimeout(out, OUT * 1000); else out();

@@ -19,8 +19,8 @@ export class FilmClock {
   seek(t: number) { this.t = this.live = t; this.stuck = 0; this.last = NaN; }
 }
 export type StageState = 'building' | 'ready' | 'failed';
-export interface Deck { id: FilmId; cast: FilmCast; script: Script; clock: FilmClock; /** Zustand der Bühne, von der Bildseite gesetzt */ stage: StageState; /** Beginn des Hebens in die Spielsicht; Infinity = noch nicht */ lift: number; calm: boolean; zoom: number; /** läuft (die Uhr geht) */ rolling: boolean; /** Bildseite ruft das in jedem Bild vor dem Zeichnen auf */ onFrame: (dt: number) => void; /** ganz abgeschaltet: Bildschirm gehört der Spielwelt */ over: boolean }
+export interface Deck { id: FilmId; cast: FilmCast; script: Script; clock: FilmClock; /** Zustand der Bühne, von der Bildseite gesetzt */ stage: StageState; /** Beginn des Hebens in die Spielsicht; Infinity = noch nicht */ lift: number; calm: boolean; zoom: number; /** läuft (die Uhr geht) */ rolling: boolean; /** Bildseite ruft das in jedem Bild vor dem Zeichnen auf */ onFrame: (dt: number) => void; /** Bildseite ruft das direkt nach dem Zeichnen auf, solange das Bild noch lesbar ist */ onDrawn: ((picture: HTMLCanvasElement) => void) | null; /** ganz abgeschaltet: Bildschirm gehört der Spielwelt */ over: boolean }
 /** Der laufende Film; null = keiner. Es gibt nie zwei. */
 export const theDeck: { now: Deck | null } = { now: null };
-export const makeDeck = (id: FilmId, cast: FilmCast): Deck => ({ id, cast, script: SCRIPTS[id], clock: new FilmClock(), stage: 'building', lift: Infinity, calm: false, zoom: 1, rolling: false, onFrame: () => {}, over: false });
+export const makeDeck = (id: FilmId, cast: FilmCast): Deck => ({ id, cast, script: SCRIPTS[id], clock: new FilmClock(), stage: 'building', lift: Infinity, calm: false, zoom: 1, rolling: false, onFrame: () => {}, onDrawn: null, over: false });
 export const castKey = (id: FilmId, c: FilmCast) => JSON.stringify([id, c.hero.classId, c.hero.look, c.mate?.defId ?? null, c.mate?.look ?? null]);

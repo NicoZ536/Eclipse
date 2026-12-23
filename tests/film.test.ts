@@ -54,7 +54,7 @@ describe('Ablauf', () => {
   beforeEach(() => { vi.useFakeTimers(); }); afterEach(() => { vi.useRealTimers(); theDeck.now = null; });
   function set(o: { stage?: 'ready' | 'failed'; tone?: Partial<FilmTone>; broken?: boolean } = {}) {
     const calls: string[] = [], tone: FilmTone = { prepare: () => {}, ready: true, start: () => { calls.push('ton'); }, time: () => null, seek: () => {}, stop: () => { calls.push('ton aus'); }, ...o.tone }; let opts: FilmScreenOpts | null = null, open = false, t = 0;
-    const screen: FilmScreen = { open: (x) => { opts = x; open = true; }, frame: () => {}, close: () => { open = false; }, leave: () => { open = false; } };
+    const screen: FilmScreen = { open: (x) => { opts = x; open = true; }, frame: () => {}, melt: () => { calls.push('Schlussbild'); }, close: () => { open = false; }, leave: () => { open = false; } };
     const film = createFilm({ render: { setBackdrop: () => { if (o.broken) throw new Error('kein WebGL'); if (theDeck.now) theDeck.now.stage = o.stage ?? 'ready'; } }, audio: { film: () => tone, unlock() {} }, root: null as never, settings: () => null, screen, now: () => t * 1000 });
     /** `draw`: Es kommen Bilder; sonst nur der Wächter */ const run = async (s: number, draw = true) => { for (let i = 0; i < s * 20; i++) { t += 0.05; if (draw) theDeck.now?.onFrame(0.05); await vi.advanceTimersByTimeAsync(50); } };
     return { film, run, calls, skip: () => opts!.onSkip(), get open() { return open; } };
@@ -64,6 +64,9 @@ describe('Ablauf', () => {
   it('wartet am Haltepunkt auf das Danach und hebt erst dann die Kamera', async () => {
     const s = set(); let ready!: () => void, end = ''; const over = vi.fn(); void s.film.play('kette', cast, { next: new Promise<void>((ok) => { ready = ok; }), handover: over }).then((e) => { end = e; });
     await s.run(100); const k = theDeck.now!; expect(k.clock.t).toBeCloseTo(SCRIPTS.kette.hold, 2); expect(k.lift).toBe(Infinity); expect(over).not.toHaveBeenCalled(); ready(); await s.run(1); expect(k.lift).toBeCloseTo(SCRIPTS.kette.hold, 1); await s.run(5); expect(over).toHaveBeenCalledTimes(1); expect(end).toBe('done');
+  });
+  it('das letzte Filmbild liegt über der Spielwelt, bevor sie übernimmt', async () => {
+    const s = set(), over = vi.fn(() => { s.calls.push('Übergabe'); }); void s.film.play('laterne', cast, { handover: over }); await s.run(1); const k = theDeck.now!, was = k.onFrame, frame = (dt: number) => { was(dt); k.onDrawn?.({} as HTMLCanvasElement); }; k.onFrame = frame; await s.run(17); expect(s.calls).toEqual(['ton', 'Schlussbild', 'Übergabe', 'ton aus']); expect(over).toHaveBeenCalledTimes(1);
   });
   it('überspringen löst mit skipped auf, ohne Übergabe', async () => { const g = go(); await g.s.run(2); g.s.skip(); await g.s.run(1); expect(g.end).toBe('skipped'); expect(g.over).not.toHaveBeenCalled(); expect(theDeck.now).toBeNull(); expect(g.s.open).toBe(false); });
   it('stop endet sofort, auch vor dem ersten Bild', async () => { const g = go(); g.s.film.stop(); await Promise.resolve(); await Promise.resolve(); expect(g.s.film.playing).toBeNull(); expect(g.s.open).toBe(false); await g.s.run(0.1); expect(g.end).toBe('skipped'); });
