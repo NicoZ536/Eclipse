@@ -4,7 +4,7 @@ export const talla: NpcDef = {
   id: 'talla', name: 'Talla', role: 'Ausbilderin', bye: 'Bis dann, Talla!',
   talks: [
     talk('talk_talla_start', {}, {
-      a: { tone: 'happy', text: 'Da sind ja unsere Neuen! Ich bin Talla, ich bilde hier alle aus. Veyra sagt, ihr habt euch gegen zehn Verlorene auf einmal gewehrt!', options: [['Was können wir bei dir lernen?', 'learn'], ['Wir haben aber verloren.', 'lost']] },
+      a: { tone: 'happy', text: 'Da sind ja unsere Neuen! Ich bin Talla, ich bilde hier alle aus. Veyra sagt, ihr habt euch gegen Dutzende Verlorene auf einmal gewehrt!', options: [['Was können wir bei dir lernen?', 'learn'], ['Wir haben aber verloren.', 'lost']] },
       lost: { tone: 'laugh', text: 'Na und? Ihr steht hier und atmet, also war es ein guter Kampf! Den Rest bringe ich euch bei.', options: [['Was denn zum Beispiel?', 'learn']] },
       learn: { tone: 'happy', text: 'Schlagen, Blocken und vor allem Ausweichen! An den Puppen auf dem Sandplatz könnt ihr alles gefahrlos üben. Bei mir könnt ihr auch eure Klasse wechseln und euren Begleiter wählen.', options: [['Das probieren wir aus.']] },
     }),
@@ -15,7 +15,7 @@ export const talla: NpcDef = {
     }),
     talk('talk_talla_after_guardian', { needs: [B.guardian] }, {
       a: { tone: 'happy', text: 'Ihr seid wieder da, und zwar alle! Wisst ihr, wie viel mir das bedeutet? Von den zwölf Leuten, die ich vor euch ausgebildet habe, lebt keiner mehr.', options: [['Das tut uns leid. Was ist passiert?', 'dead']] },
-      dead: { tone: 'sad', text: 'Die Verlorenen haben sie erwischt, einen nach dem anderen. Sie hatten keinen Splitter, der sie zurückholt. Ihr schon. Darum traue ich mich überhaupt noch, jemanden auszubilden.', options: [['Wir kommen immer zurück.', 'promise']] },
+      dead: { tone: 'sad', text: 'Sie sind losgezogen, um die Splitter zu holen, und keiner kam zurück. Das Feuer holt nur euch, weil es euch schon einmal gerettet hat. Darum traue ich mich überhaupt noch, jemanden auszubilden.', options: [['Wir kommen immer zurück.', 'promise']] },
       promise: { tone: 'happy', text: 'Das wollte ich hören! So, genug geheult. Ab auf den Sandplatz!', options: [['Jawohl!']] },
     }),
     talk('talk_talla_after_oracle', { needs: [B.oracle] }, {
