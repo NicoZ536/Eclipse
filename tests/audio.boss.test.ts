@@ -85,6 +85,7 @@ describe('Gegner und Eliten', () => {
   it('ein Gegner blinzelt an seinen neuen Ort, geheilt wird, wer die Heilung bekommt', () => {
     expect(combat([{ type: 'fx', fx: 'shadowstep', x: 5, z: 0, x2: -2, z2: 1 }], [foe()]).log.cues).toMatchObject([{ name: 'foe_blink', at: { x: -2, z: 1 } }]); expect(combat([{ type: 'fx', fx: 'mend_beam', x: 5, z: 0, x2: 7, z2: 1 }], [foe()]).log.cues).toMatchObject([{ name: 'foe_heal', at: { x: 7, z: 1 } }]);
   });
+  it('Festgelaufenes taucht leise auf, der Sprung eines Helden bleibt dessen eigenem Klang', () => { expect(combat([{ type: 'fx', fx: 'blink', x: 5, z: 0 }], [foe()]).log.cues).toMatchObject([{ name: 'foe_blink', db: -10 }]); expect(combat([{ type: 'fx', fx: 'blink', x: 5, z: 0, x2: 8, z2: 0, dir: 0 }], []).names()).not.toContain('foe_blink'); });
   it('eine Elite meldet sich einmal, wenn sie nah genug ist, und fällt schwerer', () => {
     const x = combat([], []), see = (px: number) => x.c.update(sceneOf({ actors: [me, foe({ x: px, elite: ['vampiric'] })] }), x.desk); see(30); expect(x.names()).not.toContain('elite_mark'); see(10); see(9); see(30); see(10); expect(x.names().filter((n) => n === 'elite_mark')).toHaveLength(1);
     const fall = (elite: boolean) => combat([{ type: 'death', actorId: 20, defId: 'shadow_hunter', kind: 'enemy', x: 5, z: 0, boss: false, elite }], [foe()]).names(); expect(fall(true)).toContain('elite_death'); expect(fall(false)).not.toContain('elite_death');

@@ -16,6 +16,8 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 3. `node tools/audiomanifest.mjs` erzeugt `src/audio/manifest.ts`. Es meldet fehlende, überzählige und ungemessene Dateien; ein Test vergleicht alles.
 4. Auslöser im Code oder Name in `tools/audio/offen.json`.
 
+**Lieferung vom 23.12.2026** (110 Aufnahmen, 75 Klänge: Bosse, Gegner, Eliten): 66 Klänge mit 99 Dateien sind im Spiel, 61 davon neu, fünf ersetzen Fassungen älterer Klänge (`boss_hollow_stag_roar_1`, `eh_echo_1`, `sp_throw_1`, `sh_mark_1`, `wp_daggers_1/2/4`). Entfernt wurde keine Datei: Alles, was bisher vertrat, klingt noch an anderer Stelle. Nicht übernommen und warum: `docs/SOUNDDESIGN.md`, Abschnitt 14, „Offen“. Leise Aufnahmen (`hs_thorn_ripe`, `eh_hurt_3`) gleicht der Zielpegel aus, die Dateien sind unverändert.
+
 ## Rechte
 Alle Effekte, Umgebungen und Stimmen wurden im Dezember 2026 mit dem ElevenLabs-Konto des Auftraggebers erzeugt. Nutzungsrechte richten sich nach dem Tarif dieses Kontos und den dort gültigen Bedingungen. Vor einer kommerziellen Veröffentlichung sind Tarif, Nennungspflicht und die Bedingungen der verwendeten Bibliotheksstimmen zu prüfen; hier ist das nicht geschehen.
 
@@ -67,6 +69,7 @@ Jede Erzeugung kostet Guthaben des Kontos. Eine Sprachzeile kostet je nach Stimm
 ## Stand der Prüfung
 Alle Dateien sind gemessen (Pegel, Dauer, Ränder, Format), aber noch von niemandem angehört. Zuerst anhören:
 - Kampf: die zehn Gefahrenzeichen `dg_*`, eigener Treffer (`tx_*`, `bd_*`, `mt_*`), `pr_hit`/`pr_gold`, `hurt_*`; danach die Klassen (`gu_*`, `sh_*`, `ar_*`, `so_*`), Bosse und Welt.
+- Neue Bossklänge, zuerst die fraglichen: `do_strain_loop_1` (die Klangerkennung hört Hund und Knurren), `do_idle_1`, `hs_strain_loop_1`, `hs_hurt_1/2`, `hs_skid_1`, `seal_appear_1`, `arrow_rain_1`; dann die wichtigsten: `boss_hollow_stag_roar_1`, `at_meteor_fall_1`, `do_wave_loop_1`.
 - Stimmen: Namen (Veyra, Ysolde, Talla, Mirle, Valtheris), besonders „Brannoc“ bei Veyra (`ndifoe`, `bfv03p`, `6qmj31`, `1027lbc`: zwei Erkenner hören jetzt in allen vier „Brannock“ oder „Branok“); „Karhaz“ bei Ysolde (`1pdd852`: klingt nach den Erkennern einsilbig, „Khaas“; eine neue Aufnahme war flacher, Streuung 5,4 → 2,7, und wurde deshalb nicht übernommen); `b5tjzv` („Wenn er scheppert“ versteht der eine Erkenner nicht, der andere richtig); `qo8emi` („feilsche“ wird als „falsche“ gehört; die Neuaufnahme „feil-sche“ versteht einer von zwei Erkennern richtig, sie ist aber flacher und nicht eingebaut); an einer Satzpause aus zwei Aufnahmen verbunden: `f52gd2`, `8zjjx4`; `1it4pef` (Einsatz ohne Vorlauf); `8si20l` („ihr ihre“: im ganzen Satz hören beide Erkenner „sie ihre“, im Ausschnitt richtig); `1mg5c2d` („(Brannoc)“ und „(Maera)“ fehlen); `fknu5m` („Richtet“, zwei Erkenner uneins); das Schlaflied `7zftqh`; `9olmmo` (Einsatz sehr knapp); `10xhdpt`, `15vzp3d`, `mj6iir`, `1fvnh1a`, `18mzj50`, `wa8b5y` (Laut oder Lachen vor oder zwischen den Worten); `ktubar`, `ocml06`, `1m1u928`, `1tl2blk` (ungewollter Laut am Anfang); Verlorene Seele und Die Zwei (messbar flacher als vorher).
 - Eintönigkeit: 41 der flachsten Zeilen sind neu gesprochen, dazu der gemeinsame Satz von `ndifoe` und `bfv03p` (Veyra). Streuung der Tonhöhe und Tonumfang (10. bis 90. Hundertstel) in Halbtönen, Median:
 
