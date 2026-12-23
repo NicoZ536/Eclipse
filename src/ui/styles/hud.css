@@ -262,6 +262,7 @@
 .dm-p{position:absolute;inset:0;display:none}.downmark.aside .dm-p{display:block}.dm-p svg{position:absolute;right:-.52rem;top:50%;width:1.15rem;height:1.15rem;margin-top:-.575rem}
 .downmark.helped{color:var(--heal)}.crowd .downmark.helped .icon{color:var(--c,inherit)}
 .beacons{transition:opacity .2s}.hud.naming .beacons{opacity:0}
+.beacon.goal{transition:opacity .2s}.hud.titled .beacon.goal{opacity:0}
 /* Siegel, die Helden halten müssen */
 .sl{position:absolute;left:0;top:0;width:0;height:0;color:var(--partner)}
 .sl-ring{position:absolute;left:-22px;top:-22px;width:44px;height:44px;opacity:.75}.sl-ring .bg{stroke:#0b0a10;stroke-width:1.8;stroke-opacity:.6}.sl-ring .fg{stroke-width:1.5}

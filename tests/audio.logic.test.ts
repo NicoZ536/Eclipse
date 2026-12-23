@@ -12,6 +12,7 @@ import { PRIO, type Cue, type Desk, type Scene } from '../src/audio/desk';
 import { CORE, Preloader, RARE } from '../src/audio/preload';
 import { Player } from '../src/audio/player';
 import { SoundCache, onset } from '../src/audio/sounds';
+import { ALERT, Mixer } from '../src/audio/mixer';
 import { GAP, NEAREST, Utter, peopleFor, personOf, takesOf } from '../src/audio/utter';
 import { stepSound } from '../src/audio/steps';
 import { ZoneWatch } from '../src/audio/zones';
@@ -34,6 +35,19 @@ describe('Nichts bleibt am Bus hängen', () => {
     const wired = new Set<object>(), srcs: any[] = [], node = (o: object = {}) => { const p = () => ({ value: 1, setTargetAtTime() {} }), n: any = { gain: p(), delayTime: p(), pan: p(), frequency: p(), Q: p(), playbackRate: p(), connect: (to: any) => { wired.add(n); return to; }, disconnect: () => { wired.delete(n); }, ...o }; return n; };
     vi.stubGlobal('fetch', async (u: string) => ({ ok: true, status: 200, arrayBuffer: async () => u })); const ctx: any = { currentTime: 1, createGain: () => node(), createDelay: () => node(), createStereoPanner: () => node(), createBiquadFilter: () => node(), decodeAudioData: async (f: string) => ({ f }), createBufferSource: () => { const s = node({ start() {}, stop() {} }); srcs.push(s); return s; } }, u = new Utter(ctx, node(), '', node());
     for (let i = 0; i < 6; i++) { if (i % 3 === 2) { u.close(); u.call('hollow_stag', 'threat', { x: 9, z: 9 }, true); } else u.say('veyra', 'neutral', `A${i}`, `d${i}`); await flush(); expect(srcs).toHaveLength(i + 1); expect(wired.size).toBeGreaterThan(3); if (i % 2) u.stop(); srcs.at(-1).onended(); expect(wired.size).toBe(0); ctx.currentTime += 60; }
+  });
+});
+
+describe('Vorrang der Warnzeichen', () => {
+  it('nur Warnzeichen, die mir gelten, öffnen die Lücke, und zwar zu ihrem Einsatz', () => {
+    const param = () => ({ value: 1, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }), node = (o: object = {}) => ({ gain: param(), pan: param(), frequency: param(), Q: param(), playbackRate: param(), connect: (to: unknown) => to, disconnect() {}, start() {}, stop() {}, ...o }), at: number[] = [];
+    const ctx: any = { state: 'running', currentTime: 1, sampleRate: 8000, createGain: () => node(), createStereoPanner: () => node(), createBiquadFilter: () => node(), createBufferSource: () => node() }, data = new Float32Array(1600).fill(0.5);
+    const p = new Player(ctx, { input: () => node(), hall: node(), wet: () => 0, alert: (t: number) => at.push(t) } as any, { has: () => true, pick: () => ({ take: 0, buffer: { duration: 0.2, length: 1600, sampleRate: 8000, numberOfChannels: 1, getChannelData: () => data } }) } as any, () => 0), say = (o: object) => { ctx.currentTime += 1; return p.play({ name: 'dg_blade', bus: 'danger', prio: PRIO.key, limits: [], ...o } as any); };
+    expect(say({ db: 0 })).toBe(true); expect(at).toEqual([2]); say({ db: -9 }); say({ name: 'by_sharp' }); say({ name: 'slam', bus: 'foe' }); expect(at).toHaveLength(1); say({ name: 'dg_blade_go', end: 0.6 }); expect(at[1]).toBeGreaterThan(6.3); expect(at[1]).toBeLessThan(6.6);
+  });
+  it('die Lücke ist schmal, trifft Gefahr nie und schließt erst nach dem letzten Zeichen', () => {
+    const plan: [number, number][] = [], gap = () => ({ gain: { cancelScheduledValues: (t: number) => { while (plan.length && plan.at(-1)![1] >= t) plan.pop(); }, setTargetAtTime: (v: number, t: number) => plan.push([v, t]) } }), m = { alerted: 0, gaps: [gap(), { gain: { cancelScheduledValues() {}, setTargetAtTime() {} } }] };
+    Mixer.prototype.alert.call(m as any, 5); Mixer.prototype.alert.call(m as any, 5.2); expect(plan).toEqual([[ALERT.own, 5], [ALERT.own, 5.2], [0, 5.2 + ALERT.hold]]); Mixer.prototype.alert.call(m as any, 5.1); expect(plan.at(-1)).toEqual([0, 5.2 + ALERT.hold]); expect(ALERT.own).toBeGreaterThan(ALERT.rest);
   });
 });
 

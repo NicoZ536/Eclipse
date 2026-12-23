@@ -31,7 +31,7 @@ const BARE = 0.05;
 export const BARE_FAR = BARE * 1.7;
 /** Netze fürs Spiel: vereinfacht für die Spielansicht und die Ferne, dazu eine grobe Hülle, die nur farbige Umrisse trägt. Das volle Netz (`solid`) kommt nur ins Bild, wenn die Kamera ganz nah ist. */
 function* slim(m: FigureModel, id: string, detail: number): Steps {
-  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : id === 'colossus' ? 'giant' : 'foe', fine = new Set([m.rig.id('head')]), hull = m.height / (kind === 'foe' ? 18 : 24), full = m.geometry;
+  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : id === 'colossus' ? 'giant' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / (kind === 'foe' ? 18 : 24), full = m.geometry;
   const near = NEAR[kind].body * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
   m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near, hull, fine, bare: BARE }); m.far = yield* thinSteps(full, { ...FAR[kind], hull: hull * 1.6, fine, bare: BARE_FAR }); m.solid = full; full.userData.unseen = true;
 }

@@ -16,7 +16,7 @@ Handlung, Figuren, Stimmungen und die zehn Regeln stehen in `docs/GESCHICHTE.md`
 ## 2. Figuren
 Anrede an die Gruppe „ihr“; nur wo ein einzelner Spieler vor einem Fenster steht (Begrüßung in den Gebäuden, Handel), heißt es „du“.
 
-- **Reesa**, Portalwächterin, 107 Jahre: ruhig, warm, direkt. Nennt am Ende das nächste Ziel und wie man hinkommt. „Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Wählt am Portal die Ruinen aus.“
+- **Reesa**, Portalwächterin, 107 Jahre, sieht aber jung aus (der Splitter hält sie jung): herzlich, ruhig, direkt, manchmal schelmisch. Niemand nennt sie alt, und sie nennt niemanden „mein Kind“. Nennt am Ende das nächste Ziel und wie man hinkommt. „Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Wählt am Portal die Ruinen aus.“
 - **Brannoc**, Schmied: kurze Hauptsätze, trocken, ehrlich auch gegen sich selbst. „Verstärkt zuerst eure Waffe. An der hängt, wie viel Schaden ihr macht.“
 - **Talla**, Ausbilderin: laut, viele Ausrufe, lobt gern, gibt handfeste Ratschläge. „Rote Fläche am Boden? Sofort raus da!“
 - **Maera**, Priesterin: freundlich, müde, trockener Humor über den fehlenden Schlaf. „Ich habe die Augen nicht zu, weil ich bete. Ich bin nur kurz eingeschlafen.“
