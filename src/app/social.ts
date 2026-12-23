@@ -61,7 +61,7 @@ export class Social implements SocialApi {
   hear(m: SocialServerMsg) {
     switch (m.t) {
       case 'social': this.truth = m.state; this.guesses = this.guesses.filter((g) => alters(g, m.state)); this.derive(); break; // was der Server schon weiß, muss niemand mehr vorwegnehmen
-      case 'party': { const was = this.crew?.id; this.crew = m.party; if (m.party?.id !== was) { this.log.delete('party'); this.unseen.party = 0; } if (this.joinWish && (this.joinWish.v === !!m.party?.members.find((x) => x.id === m.party!.you)?.joining || !m.party?.run)) this.joinWish = null; this.derive(); break; }
+      case 'party': { const was = this.crew?.id; this.crew = m.party; if (!m.party?.members.some((x) => x.joining)) this.callers = []; if (m.party?.id !== was) { this.log.delete('party'); this.unseen.party = 0; } if (this.joinWish && (this.joinWish.v === !!m.party?.members.find((x) => x.id === m.party!.you)?.joining || !m.party?.run)) this.joinWish = null; this.derive(); break; }
       case 'invited': if (this.invites.some((i) => i.id === m.invite.id)) this.invites = this.invites.map((i) => (i.id === m.invite.id ? m.invite : i)); else { this.invites = [...this.invites, m.invite]; this.emit('invite', m.invite); } break;
       case 'invite.gone': this.invites = without(this.invites, m.id); break;
       case 'invite.link': this.link?.done(m.url); return;

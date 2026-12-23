@@ -97,7 +97,7 @@ function repairSettings(raw: unknown): SettingsSave {
 }
 
 /** Zwischenstand einer unterbrochenen Expedition; Beute wird wie Gepäck geprüft. null = nicht abrechenbar */
-function repairOpenRun(raw: unknown): OpenRun | null {
+function repairOpenRun(raw: unknown, inner = false): OpenRun | null {
   if (!isObj(raw) || !isObj(raw.loot) || typeof raw.id !== 'string' || !raw.id || typeof raw.characterId !== 'string' || !EXPEDITION_REGIONS.includes(raw.regionId) || !DIFFICULTY_IDS.includes(raw.difficulty)) return null;
   const l = raw.loot, big = 1e9, resources: OpenRun['loot']['resources'] = {}; for (const r of RESOURCE_IDS) { const v = num(obj(l.resources)[r], 0, RESOURCE_CAP, 0); if (v) resources[r] = v; }
   const out: OpenRun = {
@@ -105,7 +105,8 @@ function repairOpenRun(raw: unknown): OpenRun | null {
     time: num(raw.time, 0, 1e7, 0), cleared: [...new Set(list(raw.cleared).filter((x): x is number => Number.isInteger(x)))].slice(0, 100), secrets: int(raw.secrets, 0, 100, 0),
     loot: { xp: num(l.xp, 0, big, 0), resources, items: list(l.items).slice(0, 1000).map(repairItem).filter((i) => i !== null), kills: int(l.kills, 0, big, 0), damage: num(l.damage, 0, 1e15, 0), healing: num(l.healing, 0, 1e15, 0), downs: int(l.downs, 0, big, 0) },
   };
-  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; if (typeof raw.handed === 'string' && raw.handed && raw.handed.length <= 200) out.handed = raw.handed; return out;
+  const claimed = strings(l.claimed); if (claimed.length) out.loot.claimed = claimed.slice(0, 1000); if (raw.bossDown === true) out.bossDown = true; if (typeof raw.handed === 'string' && raw.handed && raw.handed.length <= 200) out.handed = raw.handed;
+  const earlier = inner ? null : repairOpenRun(raw.earlier, true); if (earlier?.handed) out.earlier = earlier; return out;
 }
 
 /** Wirft, wenn die Daten nicht einmal entfernt nach einem Spielstand aussehen. */

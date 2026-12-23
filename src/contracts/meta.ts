@@ -82,7 +82,7 @@ export interface SettingsSave {
  * beim nächsten Laden wird er dort einmal abgerechnet und verschwindet. Nur für Läufe auf diesem Gerät; in Räumen rechnet der Spielserver ab.
  */
 export interface OpenRun extends Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time' | 'cleared' | 'secrets' | 'bossDown'> {
-  /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot; /** Ticket, mit dem dieser Lauf an den Server überging; kennt der es, rechnet er ab */ handed?: string;
+  /** Lauf-ID */ id: string; characterId: string; savedAt: number; phase: 'active' | 'victory' | 'failed'; loot: RunPlayerLoot; /** Ticket, mit dem dieser Lauf an den Server überging; kennt der es, rechnet er ab */ handed?: string; /** Früherer Lauf mit `handed`, dessen Ausgang noch niemand erfragen konnte. Höchstens einer: Solange er offen ist, wird nichts Neues übergeben. */ earlier?: OpenRun;
 }
 
 export const SAVE_VERSION = 1;

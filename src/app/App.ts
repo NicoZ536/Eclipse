@@ -30,10 +30,10 @@ import { pageBuild } from './update';
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
 const RUN_SAVE = 15;
 /** Die Zuflucht sieht immer gleich aus, bis auf den Ausbau. */ const HUB_SEED = 7;
-/** So lange (s) wartet die Übergabe einer Mission auf den Server, */ const HAND_OVER = 12, /** … danach noch auf Klarheit, ob er sie übernommen hat */ HAND_DOUBT = 18, /** … und nach einem Fehlschlag bis zum nächsten Versuch */ HAND_REST = 10;
+/** So lange (s) wartet die Übergabe einer Mission auf den Server, */ const HAND_OVER = 8, /** … danach noch auf Klarheit, ob er sie übernommen hat */ HAND_DOUBT = 12, /** … und nach einem Fehlschlag bis zum nächsten Versuch */ HAND_REST = 10;
 /** Code eines Einladungslinks */ const linkCode = (t: string) => { const m = /[?&#]mit=([\w-]{4,40})/i.exec(t); return m ? m[1]! : /^[\w-]{4,40}$/.test(t.trim()) ? t.trim() : null; };
 /** Jemand will zu einer allein begonnenen Mission. wait: noch keine Ruhe · move: Die Welt steht, der Stand geht hinüber · start: Der Server hat sie, seine Welt fehlt noch · doubt: Antwort verloren, erst fragen */
-interface Hand { ticket: string; stage: 'wait' | 'move' | 'start' | 'doubt'; /** Sekunden bis zum nächsten Entschluss */ left: number; ask: number; /** Der Server hat sie sicher */ known?: boolean }
+interface Hand { ticket: string; stage: 'wait' | 'move' | 'start' | 'doubt'; /** Sekunden bis zum nächsten Entschluss */ left: number; ask: number; /** Der Server hat sie sicher */ known?: boolean; /** so lange steht die Welt schon */ held?: number }
 /** So lange wartet eine Ankunft allein höchstens auf die Klänge des ersten Kampfs, ms */ const ARRIVE_MS = 3000;
 
 /** Ablaufsteuerung: Bildschirme, Spielstand, Sitzungen. Einziger Ort, der alle Teilsysteme kennt. */
@@ -160,7 +160,7 @@ export class App implements AppApi {
     if (this.departing) return { ok: false, message: 'Deine Gruppe wird gerade gefragt. Einen Moment bitte.' };
     if (region !== 'hub' && this.bagFull) return { ok: false, message: this.bagFull };
     if (region !== 'hub' && !canEnter(this.profile, region, difficulty)) return { ok: false, message: 'Dieses Gebiet ist noch versiegelt.' };
-    if (region !== 'hub' && this.line.online && !this.line.draining && this.social.mates.some((m) => m.online && !m.inRun)) this.askParty(region, difficulty); else this.begin(region, difficulty); return { ok: true };
+    if (region !== 'hub' && this.session?.state.run.phase === 'hub' && this.line.online && !this.line.draining && this.social.mates.some((m) => m.online && !m.inRun)) this.askParty(region, difficulty); else this.begin(region, difficulty); return { ok: true };
   }
   /** Warum niemand so aufbrechen darf, leer = darf */ private get bagFull() { const n = this.character?.inventory.length ?? 0; return n >= BAG_FULL ? `Dein Gepäck ist randvoll: ${n} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : ''; }
   /** Aufbruch, zu dem die Gruppe gerade gefragt wird; die Zuflucht läuft solange weiter */ departing: { readonly region: RegionId; readonly difficulty: DifficultyId; /** Serverzeit (ms) */ readonly until: number } | null = null; private departIn = 0;
@@ -181,7 +181,7 @@ export class App implements AppApi {
     const c = this.character; if (!c) return this.go('create');
     if (this.awaiting) return this.emit('toast', { text: 'Deine Funde werden noch verbucht. Einen Moment bitte.', tone: 'info' });
     if (this.line.seated) this.line.leave(); // eine Welt, die noch gar nicht stand
-    this.calledOff(); if (regionId !== 'hub' && this.doubt) this.recoverRun(this.doubt); // länger lässt sich nicht warten: Vor dem nächsten Lauf muss der vorige verbucht sein
+    this.calledOff();
     if (regionId !== 'hub') this.owed = this.behind = null; // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
     if (this.session) this.settle(this.session); // vor dem Setup: Aufstieg und Beute gelten schon in der neuen Welt
     const spec = this.specOf(regionId, difficulty, regionId === 'hub' ? HUB_SEED : charts.seed(regionId));
@@ -254,32 +254,35 @@ export class App implements AppApi {
   private oldLink = /[?&]koop=/i.test(location.search);
 
   // ---- Jemand kommt in die eigene Mission
-  private hand: Hand | null = null; /** Läufe, die vielleicht schon dem Server gehören, mit ihrem Ticket */ private handed = new WeakMap<GameSession, string>(); /** Dieselbe Mission vom Server, noch ohne vollständigen Stand */ private incoming: ClientSession | null = null; private incomingT = 0; private handRest = 0; /** Neues Ticket, das schon kam, während das alte noch unterwegs war */ private nextTicket = '';
+  private hand: Hand | null = null; /** Läufe, die vielleicht schon dem Server gehören, mit ihrem Ticket */ private handed = new WeakMap<GameSession, string>(); /** Dieselbe Mission vom Server, noch ohne vollständigen Stand */ private incoming: ClientSession | null = null; private incomingT = 0; private handRest = 0; /** Neues Ticket, das schon kam, während das alte noch unterwegs war */ private nextTicket = ''; /** Läufe, die je hinübergingen: Taucht ihre Welt doch noch auf, gilt sie */ private tried = new WeakSet<GameSession>(); /** Eine Übergabe ist unterwegs; bis dahin sagt keine Auskunft etwas */ private handing = false; private askIn = 0;
   /** Gehört diese Welt des Servers zur eigenen Mission, die er gerade übernimmt? */
-  private continues(spec: MapSpec) { const s = this.session; return s instanceof LocalSession && s.state.run.phase === 'active' && this.handed.has(s) && !this.isSettled(s) && spec.seed === s.state.run.seed && spec.regionId === s.state.run.regionId; }
+  private continues(spec: MapSpec) { const s = this.session; return s instanceof LocalSession && s.state.run.phase === 'active' && this.tried.has(s) && !this.isSettled(s) && spec.seed === s.state.run.seed && spec.regionId === s.state.run.regionId; }
   private offered(ticket: string) { const s = this.session; if (!(s instanceof LocalSession) || s.state.run.phase !== 'active' || this.isSettled(s) ) return; if (this.hand && this.hand.stage !== 'wait') { this.nextTicket = ticket; return; } this.hand = { ticket, stage: 'wait', left: 0, ask: 0 }; }
   /** Die Welt steht still, während sie den Rechner wechselt. */ private get held() { return (!!this.hand && this.hand.stage !== 'wait') || !!this.incoming; }
   private dropHand() { this.hand = null; this.nextTicket = ''; if (this.incoming) { this.incoming.dispose(); this.incoming = null; } }
   /** Es bleibt bei der Welt im Browser, als wäre nichts gewesen. `sure`: Der Server hat sie nicht. */
   private keepRun(sure: boolean) { const s = this.session; if (sure && s) { this.handed.delete(s); this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8; } const next = this.nextTicket; this.dropHand(); this.handRest = HAND_REST; if (next) this.offered(next); }
   private async handOver(h: Hand, s: LocalSession) {
-    const here = () => this.hand === h && this.session === s; h.stage = 'move'; this.handed.set(s, h.ticket);
+    const here = () => this.hand === h && this.session === s; h.stage = 'move'; this.handed.set(s, h.ticket); this.tried.add(s);
     try {
       // Der Vermerk muss auf dem Gerät liegen, bevor der Server etwas weiß: Nach einem Absturz fragt das Spiel dann erst ihn.
       this.dirty = true; const kept = await this.flush(), r = kept ? await this.upload() : null; if (!here()) return; if (!r || 'error' in r || !this.account.handOver) return this.keepRun(true);
-      const { regionId, seed, difficulty } = s.state.run, a = await this.account.handOver({ v: 1, ticket: h.ticket, characterId: this.character!.id, rev: r.rev, openRun: s.runId, spec: { regionId, seed, difficulty }, ...handoverKit().pack(s.world, s.localId) }); if (!here()) return;
-      if (a.ok) { h.stage = 'start'; h.left = HAND_OVER; } else if (a.code === 'offline' || a.code === 'internal') { h.stage = 'doubt'; h.left = HAND_DOUBT; } else this.keepRun(true);
+      const { regionId, seed, difficulty } = s.state.run; this.handing = true; const a = await this.account.handOver({ v: 1, ticket: h.ticket, characterId: this.character!.id, rev: r.rev, openRun: s.runId, spec: { regionId, seed, difficulty }, ...handoverKit().pack(s.world, s.localId) }).finally(() => { this.handing = false; this.doubtIn = 1.5; }); if (!here()) return;
+      if (a.ok) { h.stage = 'start'; h.left = HAND_OVER; } else if (a.code === 'offline' || a.code === 'internal') { h.stage = 'doubt'; h.left = HAND_DOUBT; h.ask = 1.5; } else this.keepRun(true);
     } catch (e) { console.error('Übergabe', e); if (here()) this.keepRun(true); }
   }
   private handTime(dt: number) {
-    if (this.handRest > 0) this.handRest -= dt; const h = this.hand, s = this.session; if (this.incoming) return this.crossOver(dt); if (!h) return; if (!(s instanceof LocalSession) || this.isSettled(s) || s.state.run.phase === 'hub') return this.dropHand();
-    if (h.stage === 'wait') { if ((h.ask -= dt) > 0) return; h.ask = 0.25; const k = handoverKit(); if (k.closed(s.world)) { this.hand = null; return; } if (this.line.online && this.handRest <= 0 && !this.wearing && !this.behind && k.quiet(s.world)) { h.ask = 0; void this.handOver(h, s); } return; }
+    if (this.handRest > 0) this.handRest -= dt; const h = this.hand, s = this.session; if (this.incoming) return this.crossOver(dt); if (!h) return this.askAgain(dt); if (!(s instanceof LocalSession) || this.isSettled(s) || s.state.run.phase === 'hub') return this.dropHand();
+    if (h.stage === 'wait') { if ((h.ask -= dt) > 0) return; h.ask = 0.25; const k = handoverKit(); if (k.closed(s.world)) { this.hand = null; return; } if (this.line.online && this.handRest <= 0 && !this.doubt && !this.handed.has(s) && !this.wearing && !this.behind && k.quiet(s.world)) { h.ask = 0; void this.handOver(h, s); } return; }
+    h.held = (h.held ?? 0) + dt; if (h.held > 3 && h.held - dt <= 3) this.emit('toast', { text: 'Deine Mission zieht auf den Spielserver um, damit andere dazukommen können. Einen Moment bitte.', tone: 'info' });
     if (h.stage === 'move') return; h.left -= dt; if (h.stage === 'start') { if (h.left <= 0) { h.stage = 'doubt'; h.left = HAND_DOUBT; } return; }
-    if ((h.ask -= dt) <= 0) { h.ask = 2.5; void this.account.knows?.(h.ticket).then((v) => { if (this.hand !== h) return; if (v === false) this.keepRun(true); else h.known = v === true; }); }
+    if ((h.ask -= dt) <= 0) { h.ask = 2.5; void this.account.knows?.(h.ticket).then((v) => { if (this.hand !== h) return; if (v === false) this.keepRun(true); else h.known ||= v === true; }); if (h.known) this.line.wake(); }
     if (h.left > 0 || this.hand !== h) return; if (!h.known) return this.keepRun(false);
     // Der Server hat die Mission, aber sie kommt hier nicht an: Er rechnet ab, sobald die Leitung wieder steht, geht es dort weiter.
     this.settled.add(s); this.dirty = true; this.save(); this.dropHand(); this.setSession(null); this.go('title'); this.emit('toast', { text: 'Deine Mission läuft jetzt auf dem Server. Sobald die Verbindung steht, bist du wieder dabei.', tone: 'info' });
   }
+  /** Allein weitergespielt, ohne zu wissen, ob der Server die Mission hat: Sobald er antwortet, klärt sich das. Hat er sie, schickt er ihre Welt von selbst. */
+  private askAgain(dt: number) { const s = this.session, t = s && this.handed.get(s); if (!s || !t || this.handing || this.isSettled(s) || !this.line.online || (this.askIn -= dt) > 0) return; this.askIn = 5; void this.account.knows?.(t).then((v) => { if (v === false && this.handed.get(s) === t && !this.hand) { this.handed.delete(s); this.dirty = true; } }); }
   /** Der Spieler ging, während der Server die Mission schon übernahm: Startwert der Welt, die gleich wieder verlassen wird. */ private declined: number | null = null;
   /** Umstieg ohne Ladebild: Die alte Welt bleibt im Bild, bis die neue die eigene Figur kennt. */
   private crossOver(dt: number) {
@@ -290,9 +293,9 @@ export class App implements AppApi {
   // ---- Gemeinsame Mission
   /** Eine gemeinsame Welt ist da. Eine noch offene Abrechnung und ihr Ergebnis kommen zuerst. */
   private roomWorld(s: ClientSession) {
-    const no = this.declined; this.declined = null; if (no !== null && no === s.state.spec.seed) { s.dispose(); return this.line.leave(); }
-    const old = this.session; if (old instanceof LocalSession && this.handed.has(old) && !this.isSettled(old) && old.state.run.phase !== 'active' && old.state.run.seed === s.state.spec.seed) { this.dropHand(); this.settleUp(true, 15); s.dispose(); return this.line.leave(); } // währenddessen hier abgebrochen: Der Server verbucht das
-    this.calledOff(); if (this.doubt) this.ownDoubt(null); if (this.continues(s.state.spec)) { this.incoming = s; this.incomingT = 0; return; }
+    const no = this.declined; this.declined = null; if (no !== null && no === s.state.spec.seed) { s.dispose(); return this.line.leave(this.account.ready()); }
+    const old = this.session; if (old instanceof LocalSession && this.tried.has(old) && !this.isSettled(old) && old.state.run.phase !== 'active' && old.state.run.seed === s.state.spec.seed) { this.dropHand(); this.settleUp(true, 15); s.dispose(); return this.line.leave(); } // währenddessen hier abgebrochen: Der Server verbucht das
+    this.calledOff(); if (this.continues(s.state.spec)) { this.incoming = s; this.incomingT = 0; return; }
     if (this.later) { this.unload(); this.dropNext(); this.nextWorld = s; } else this.enterRoom(s);
   }
   private get later() { return !!this.awaiting || (this.screen === 'result' && !this.waiting); }
@@ -409,7 +412,7 @@ export class App implements AppApi {
     const { phase, regionId, difficulty, seed, time, cleared, secrets, bossDown } = s.state.run; return phase === 'hub' ? null : { id: s.runId, characterId: c.id, savedAt: Date.now(), phase, regionId, difficulty, seed, time, cleared, secrets, bossDown, loot: this.lootOf(s), ...(this.handed.has(s) ? { handed: this.handed.get(s)! } : {}) };
   }
   /** Spielstand, wie er auf das Gerät gehört: samt Zwischenstand. Nach der Abrechnung fehlt dieser, beides ändert sich also in einem Speichervorgang. */
-  private snapshot(): ProfileSave { const openRun = this.openRun() ?? this.doubt; return openRun ? { ...this.profile, openRun } : this.profile; }
+  private snapshot(): ProfileSave { const r = this.openRun(), openRun = r && this.doubt ? { ...r, earlier: this.doubt } : r ?? this.doubt; return openRun ? { ...this.profile, openRun } : this.profile; }
   /** Merkt den Lauf zum Speichern vor, falls er seit dem letzten Zwischenstand weiterging. */
   private noteRun() { const r = this.openRun(); if (r && r.time !== this.runSaved) this.dirty = true; }
   /** Geräumte Orte, gefallener Boss, Laufende und seltene Funde werden sofort gesichert. */
@@ -419,20 +422,21 @@ export class App implements AppApi {
   }
   /** Die Seite wurde mitten in einer Expedition verworfen: genau einmal abrechnen wie beim Weg zum Titel. Erst auf einer Kopie, damit ein unbrauchbarer Zwischenstand nichts beschädigt. */
   private recover() {
-    const r = this.profile.openRun; if (!r) return; delete this.profile.openRun;
+    const r = this.profile.openRun; if (!r) return; delete this.profile.openRun; const old = r.earlier; delete r.earlier; if (old?.handed && this.account.state.name && this.profile.lastRun !== old.id) this.doubt = old; else if (old) this.recoverRun(old);
     // Dieser Lauf war gerade auf dem Weg zum Server. Hat der ihn, gilt seine Abrechnung; bis das feststeht, bleibt der Zwischenstand liegen.
     if (r.handed && this.account.knows && this.account.state.name && this.profile.lastRun !== r.id) { this.doubt = r; return; } this.recoverRun(r);
   }
   /** Zwischenstand, von dem noch nicht feststeht, wer ihn abrechnet */ private doubt: OpenRun | null = null; private doubtIn = 0;
-  private ownDoubt(book: OpenRun | null) { this.doubt = null; if (book) return this.recoverRun(book); this.dirty = true; this.save(); }
+  /** `book`: Der Server hat ihn nicht, hier wird er verbucht. Wer noch auf die Auswertung wartet, sieht sie. */
+  private ownDoubt(book: OpenRun | null) { this.doubt = null; if (!book) { this.dirty = true; return this.save(); } const w = this.awaiting; this.awaiting = null; this.recoverRun(book, w?.show); }
   private doubtTime(dt: number) {
-    const r = this.doubt, a = this.account.state.status; if (!r || a === 'checking' || (this.doubtIn -= dt) > 0) return; this.doubtIn = 3; if (a !== 'active') return this.ownDoubt(r);
+    const r = this.doubt, a = this.account.state.status; if (!r || a === 'checking' || this.handing || (this.doubtIn -= dt) > 0) return; this.doubtIn = 3; if (!this.account.state.name) return this.ownDoubt(r); if (a !== 'active') return;
     void this.account.knows!(r.handed!).then((v) => { if (this.doubt !== r || v === null) return; this.ownDoubt(v ? null : r); if (v) void this.collect(); });
   }
-  private recoverRun(r: OpenRun) {
-    this.doubt = null; const p = structuredClone(this.profile), c = p.characters.find((x) => x.id === r.characterId);
+  private recoverRun(r: OpenRun, show = false) {
+    const p = structuredClone(this.profile), c = p.characters.find((x) => x.id === r.characterId);
     if (c && p.lastRun !== r.id) try {
-      const summary = applyRunResult(p, c, r as unknown as RunState, r.loot, r.phase === 'victory'); p.lastRun = r.id; this.profile = p;
+      const summary = applyRunResult(p, c, r as unknown as RunState, r.loot, r.phase === 'victory'); p.lastRun = r.id; this.profile = p; this.emit('profile', undefined); if (show) { this.dirty = true; this.save(); this.summary = summary; this.setPaused(false); this.go('result'); return; }
       if (summary.xpGained || summary.itemsKept.length || summary.unlocked.length || Object.keys(summary.kept).length) this.setSystem({ recovered: { hero: c.name, summary } });
     } catch (e) { console.error('Unterbrochene Expedition nicht abrechenbar', e); }
     this.dirty = true; this.save();
@@ -463,7 +467,7 @@ export class App implements AppApi {
   private saveNow() {
     if (this.pushIn > 0) void this.syncRoom(); const s = this.session; if (!(s instanceof LocalSession) || this.isSettled(s)) return this.save(); this.noteRun();
     const r = s.state.run; if (r.phase !== 'victory' && r.phase !== 'failed') return this.save();
-    const p = structuredClone(this.profile), c = p.characters.find((x) => x.id === p.activeCharacter); if (!c) return this.save();
+    if (this.handed.has(s)) { this.dirty = true; return this.save(); } const p = structuredClone(this.profile), c = p.characters.find((x) => x.id === p.activeCharacter); if (!c) return this.save(); if (this.doubt) p.openRun = this.doubt;
     applyRunResult(p, c, r, this.lootOf(s), r.phase === 'victory'); p.lastRun = s.runId; this.dirty = true; this.write(p);
   }
   exportSave() { return this.store.exportText(this.snapshot()); }
@@ -537,12 +541,13 @@ export class App implements AppApi {
   private lootOf(s: GameSession): RunPlayerLoot { return s.state.run.loot[s.localId] ?? { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 }; }
   private settle(s: GameSession): boolean {
     if (!(s instanceof LocalSession) || s.state.run.phase === 'hub' || !this.character || this.isSettled(s)) return false;
-    if (this.handed.has(s)) this.declined = s.state.run.seed; // seine Welt kommt vielleicht noch, dann wird sie gleich wieder verlassen
-    if (this.hand?.stage === 'start') { this.settled.add(s); this.dropHand(); this.dirty = true; this.save(); return false; } // der Lauf gehört schon dem Server und zählt dort als Abbruch
-    for (const e of s.drain()) if (e.type === 'story' && e.playerId === s.localId) this.story(e.flag); // die Welt wird nicht mehr gezeigt, Geschichte bleibt
+    if (this.tried.has(s)) this.declined = s.state.run.seed; // seine Welt kommt vielleicht noch, dann wird sie gleich wieder verlassen
+    if (this.hand?.stage === 'start' || this.hand?.known) { this.settled.add(s); this.dropHand(); this.dirty = true; this.save(); return false; } // der Lauf gehört schon dem Server und zählt dort als Abbruch
+    const unsure = this.handed.has(s) ? this.openRun() : null; for (const e of s.drain()) if (e.type === 'story' && e.playerId === s.localId) this.story(e.flag); // die Welt wird nicht mehr gezeigt, Geschichte bleibt
+    if (unsure) { this.settled.add(s); this.dropHand(); this.doubt = unsure; this.doubtIn = 0; this.dirty = true; this.save(); return false; } // Vielleicht hat ihn der Server: erst fragen, dann verbuchen, sonst zählte er doppelt
     this.settled.add(s); this.profile.lastRun = s.runId; const r = s.state.run; this.summary = applyRunResult(this.profile, this.character, r, this.lootOf(s), r.phase === 'victory'); this.touch(); this.save(); return true;
   }
-  private finishRun(s: GameSession) { if (this.settle(s)) this.go('result'); else if (!this.awaiting) this.settleUp(true, 15); /* der Server hat den Lauf und verbucht ihn */ }
+  private finishRun(s: GameSession) { if (this.settle(s)) this.go('result'); else if (!this.awaiting) this.settleUp(true, this.doubt ? 8 : 15); /* der Server hat den Lauf und verbucht ihn, oder das muss sich erst zeigen */ }
 }
 
 const RELOADED = 'rogue-duo-eclipse:neu-geladen';
