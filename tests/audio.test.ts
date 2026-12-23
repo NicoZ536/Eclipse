@@ -3,7 +3,7 @@ import '../src/sim/content';
 import type { AudioApi, GameSession, ScreenId } from '../src/contracts/app';
 import type { SimEvent } from '../src/contracts/sim';
 import { newProfile } from '../src/meta/profile';
-import { createAudio, voiceKey } from '../src/audio/Audio';
+import { createAudio } from '../src/audio/Audio';
 import { MANIFEST } from '../src/audio/manifest';
 import { Ducking } from '../src/audio/ducking';
 import { RECIPES, renderRecipe } from '../src/audio/synth';
@@ -140,39 +140,40 @@ describe('Klangdateien', () => {
   });
 });
 
-describe('Sprache', () => {
-  const voiced = (...t: string[]) => { for (const x of t) MANIFEST.voice[voiceKey(x)] = `${x}.mp3`; }, bark = (text: string) => ({ type: 'bark', actorId: 1, text }) as SimEvent;
-  const slow = (f: string) => { let go!: () => void; net[f] = new Promise((r) => (go = r)); return async () => { go(); await flush(); }; };
-  it('verwirft eine überholte Zeile, die spät geladen ist', async () => {
-    voiced('A', 'B'); const go = slow('A.mp3'), g = session(), a = createAudio(); await tap(a); a.handle(dialog('A'), g); a.handle(dialog('B'), g); await flush(); await go(); expect(files()).toEqual(['B.mp3']); expect(started.find((s) => s.file === 'B.mp3')!.src.stopped).toBe(false);
+describe('Laute', () => {
+  /** Personen mit genau einem Laut; ihr Name ist zugleich der Text der Zeile */ const voiced = (...t: string[]) => { for (const x of t) MANIFEST.voice[x] = { neutral: [`${x}.mp3`] }; }, line = (who: string, id = 'd', o: object = {}) => ({ type: 'dialog', playerId: 1, dialog: { id, title: '', text: who, who, options: [], ...o } }) as unknown as SimEvent;
+  const cast = (g: GameSession, id: number, defId: string, boss = false) => { (g.state.actors as any[]).push({ ...hero(), id, kind: boss ? 'enemy' : 'companion', defId, boss: boss ? { id: defId, phase: 1 } : null }); }, bark = (actorId: number, text = '…', o: object = {}) => ({ type: 'bark', actorId, text, ...o }) as SimEvent;
+  const slow = (f: string) => { let go!: () => void; net[f] = new Promise((r) => (go = r)); return async () => { go(); await flush(); }; }, stopped = (f: string) => started.find((s) => s.file === f)!.src.stopped;
+  it('verwirft den Laut einer überholten Zeile, der spät geladen ist', async () => {
+    voiced('A', 'B'); const go = slow('A.mp3'), g = session(), a = createAudio(); await tap(a); a.handle(line('A'), g); a.handle(line('B'), g); await flush(); await go(); expect(files()).toEqual(['B.mp3']); expect(stopped('B.mp3')).toBe(false);
   });
-  it('spricht eine während des Ladens erneut angeforderte Zeile genau einmal', async () => {
-    voiced('A'); const go = slow('A.mp3'), g = session(), a = createAudio(); await tap(a); a.handle(dialog('A'), g); a.handle(dialog('A'), g); await go(); expect(files()).toEqual(['A.mp3']); expect(fetches).toEqual(['A.mp3']);
+  it('eine während des Ladens erneut gezeigte Zeile macht genau einen Laut', async () => {
+    voiced('A'); const go = slow('A.mp3'), g = session(), a = createAudio(); await tap(a); a.handle(line('A'), g); a.handle(line('A'), g); await go(); expect(files()).toEqual(['A.mp3']); expect(fetches).toEqual(['A.mp3']);
+  });
+  it('nimmt Person und Stimmung aus der Zeile, sonst den Sprecher und neutral', async () => {
+    MANIFEST.voice.talla = { neutral: ['n.mp3'], angry: ['a.mp3'] }; const g = session(), a = createAudio(); await tap(a); a.handle(line('talla', 'd', { text: '1', tone: 'angry' }), g); await flush(); a.handle(line('', 'e', { text: '2', who: undefined, speaker: 'Talla' }), g); await flush(); a.handle(line('', 'f', { text: '3', who: undefined, speaker: 'Obelisk' }), g); await flush(); expect(files()).toEqual(['a.mp3', 'n.mp3']); expect(stopped('n.mp3')).toBe(true);
   });
   it.each<[string, (a: AudioApi, g: GameSession) => void, boolean]>([
-    ['eigenes dialogClose', (a, g) => a.handle({ type: 'dialogClose', playerId: 1, id: 'd' }, g), true], ['nicht vertonte Folgezeile', (a, g) => a.handle(dialog('stumm'), g), true], ['Titelbild', (a) => a.update(null, 'title', 0.1), true], ['Laufende', (a, g) => a.handle({ type: 'runEnd', victory: true }, g), true],
-    ['dialogClose des Mitspielers', (a, g) => a.handle({ type: 'dialogClose', playerId: 2, id: 'd' }, g), false], ['vertonter Zuruf', (a, g) => a.handle(bark('Z'), g), false], ['stummer Zuruf', (a, g) => a.handle(bark('stumm'), g), false],
-  ])('Dialogstimme bei: %s', async (_n, act, stops) => {
-    voiced('A', 'L', 'Z'); const go = slow('L.mp3'), g = session(), a = createAudio(); await tap(a); a.update(g, 'game', 0.1); a.handle(dialog('A'), g); await flush(); act(a, g); await flush(); expect(started.find((s) => s.file === 'A.mp3')!.src.stopped).toBe(stops); expect(files()).toEqual(['A.mp3']);
-    a.update(g, 'game', 0.1); a.handle(dialog('L'), g); act(a, g); await go(); expect(files()).toEqual(stops ? ['A.mp3'] : ['A.mp3', 'L.mp3']);
+    ['eigenes dialogClose', (a, g) => a.handle({ type: 'dialogClose', playerId: 1, id: 'd' }, g), false], ['Folgezeile ohne Person', (a, g) => a.handle(dialog('stumm'), g), true], ['Titelbild', (a) => a.update(null, 'title', 0.1), true], ['dialogClose des Mitspielers', (a, g) => a.handle({ type: 'dialogClose', playerId: 2, id: 'd' }, g), false], ['Zuruf im Gespräch', (a, g) => a.handle(bark(5), g), false],
+  ])('laufender Laut bei: %s', async (_n, act, stops) => {
+    voiced('A', 'Z'); const g = session(), a = createAudio(); cast(g, 5, 'Z'); await tap(a); a.update(g, 'game', 0.1); a.handle(line('A'), g); await flush(); act(a, g); await flush(); expect(stopped('A.mp3')).toBe(stops); expect(files()).toEqual(['A.mp3']);
   });
-  it('behält die Dialogstimme, die im ersten Bild einer neuen Sitzung beginnt', async () => {
-    voiced('A', 'B'); const a = createAudio(); await tap(a); const g1 = session(), g2 = session(); a.handle(dialog('A'), g1); a.update(g1, 'game', 0.1); await flush(); a.handle(dialog('B'), g2); a.update(g2, 'game', 0.1); await flush();
+  it('behält den Laut, der im ersten Bild einer neuen Sitzung beginnt', async () => {
+    voiced('A', 'B'); const a = createAudio(); await tap(a); const g1 = session(), g2 = session(); a.handle(line('A'), g1); a.update(g1, 'game', 0.1); await flush(); a.handle(line('B'), g2); a.update(g2, 'game', 0.1); await flush();
     expect(files()).toEqual(['A.mp3', 'B.mp3']); expect(started.filter((s) => s.file !== 'synth').map((s) => s.src.stopped)).toEqual([true, false]);
   });
-  it('meldet dem Mischer, wann gesprochen wird', async () => {
-    voiced('A'); const talk = vi.spyOn(Ducking.prototype, 'hold'), last = () => talk.mock.calls.filter((c) => c[0] === 'speech').at(-1)?.[1], g = session(), a = createAudio(); await tap(a); await frames(a, g, 'game', 1); expect(last()).toBe(false);
-    a.handle(dialog('A'), g); await flush(); await frames(a, g, 'game', 1); expect(last()).toBe(true); a.handle({ type: 'dialogClose', playerId: 1, id: 'd' }, g); await frames(a, g, 'game', 1); expect(last()).toBe(false);
+  it('meldet dem Mischer, wann ein Laut klingt', async () => {
+    voiced('A'); const talk = vi.spyOn(Ducking.prototype, 'hold'), last = () => talk.mock.calls.filter((c) => c[0] === 'utter').at(-1)?.[1], g = session(), a = createAudio(); await tap(a); await frames(a, g, 'game', 1); expect(last()).toBe(false);
+    a.handle(line('A'), g); await flush(); await frames(a, g, 'game', 1); expect(last()).toBe(true); started.at(-1)!.src.onended(); await frames(a, g, 'game', 1); expect(last()).toBe(false);
   });
-  it('ein Boss redet aus; nur sein jüngster Satz wartet, und nur kurz', async () => {
-    voiced('A', 'B', 'C', 'D', 'JETZT!'); const g = session(), a = createAudio(); (g.state.actors as any[]).push({ ...hero(), id: 9, defId: 'hollow_stag', boss: { id: 'hollow_stag', phase: 1 } }); const say = async (text: string) => { a.handle({ type: 'bark', actorId: 9, text } as SimEvent, g); await flush(); }, end = async () => { started.at(-1)!.src.onended?.(); await flush(); }; await tap(a);
-    await say('A'); await say('B'); await say('C'); expect(files()).toEqual(['A.mp3']); expect(started[0]!.src.stopped).toBe(false); await end(); expect(files()).toEqual(['A.mp3', 'C.mp3']);
-    await say('D'); ctx.currentTime += 3; await end(); expect(files()).toEqual(['A.mp3', 'C.mp3']); // zu spät, der Augenblick ist vorbei
-    await say('A'); await say('JETZT!'); expect(files().at(-1)).toBe('JETZT!.mp3'); await say('B'); a.handle({ type: 'bossDown', bossId: 'hollow_stag' } as unknown as SimEvent, g); expect(started.at(-1)!.src.stopped).toBe(true); await end(); expect(files().at(-1)).toBe('JETZT!.mp3'); await say('D'); expect(files().at(-1)).toBe('D.mp3');
+  it('Dialog, Zuruf und Bosswort lösen je genau einen Laut aus; ein Boss lässt sich ausklingen, nur sein jüngster wartet, und nur kurz', async () => {
+    voiced('A', 'M', 'hollow_stag'); const g = session(), a = createAudio(), end = async () => { started.at(-1)!.src.onended?.(); await flush(); }, say = async (text: string) => { a.handle(bark(9, text), g); await flush(); }, n = () => files().length; cast(g, 5, 'M'); cast(g, 9, 'hollow_stag', true); await tap(a);
+    a.handle(line('A'), g); await flush(); expect(files()).toEqual(['A.mp3']); await end(); a.handle({ type: 'dialogClose', playerId: 1, id: 'd' }, g); ctx.currentTime += 1; a.handle(bark(5), g); await flush(); expect(files()).toEqual(['A.mp3', 'M.mp3']); await end(); ctx.currentTime += 1;
+    await say('1'); await say('2'); await say('3'); expect(files().slice(2)).toEqual(['hollow_stag.mp3']); await end(); expect(n()).toBe(4); await end(); expect(n()).toBe(4); ctx.currentTime += 1; await say('4'); await say('5'); ctx.currentTime += 3; await end(); expect(n()).toBe(5); // zu spät, der Augenblick ist vorbei
+    await say('6'); await say('JETZT!'); expect(n()).toBe(7); a.handle({ type: 'bossDown', bossId: 'hollow_stag' } as unknown as SimEvent, g); expect(started.at(-1)!.src.stopped).toBe(true);
   });
-  it('hält höchstens sechs dekodierte Zeilen', async () => {
-    const t = Array.from({ length: 7 }, (_, i) => `Z${i}`); voiced(...t); const g = session(), a = createAudio(); await tap(a); for (const x of t) { a.handle(dialog(x), g); await flush(); } expect(fetches).toHaveLength(7);
-    a.handle(dialog('Z6'), g); await flush(); expect(fetches).toHaveLength(7); a.handle(dialog('Z0'), g); await flush(); expect(fetches).toHaveLength(8);
+  it('die kleine Datei bleibt im Vorrat: Auch nach vielen anderen lädt sie nicht noch einmal', async () => {
+    const t = Array.from({ length: 30 }, (_, i) => `Z${i}`); voiced(...t); const g = session(), a = createAudio(); await tap(a); for (const x of t) { a.handle(line(x), g); await flush(); } expect(fetches).toHaveLength(30); a.handle(line('Z0'), g); await flush(); expect(fetches).toHaveLength(30); expect(files()).toHaveLength(31);
   });
 });
 
