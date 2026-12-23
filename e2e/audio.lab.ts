@@ -6,7 +6,7 @@ import { BOSS_CUES, GEFAHR } from '../src/audio/danger';
 import { DUCKS, DUCK_BUSES, Ducking, type DuckName, type DuckRow } from '../src/audio/ducking';
 import { MANIFEST, PIECES, SOUNDS } from '../src/audio/manifest';
 import { REFERENCE, levelOf } from '../src/audio/mix';
-import { CLOSE, LIMIT, Mixer, REST, SHOUT } from '../src/audio/mixer';
+import { CLOSE, CLOSE_TRIM, LIMIT, Mixer, REST, SHOUT } from '../src/audio/mixer';
 import { Loops } from '../src/audio/loops';
 import { LOUDNESS, trimOf } from '../src/audio/music';
 import { Hits } from '../src/audio/hits';
@@ -65,7 +65,7 @@ export async function scene(name: string, seconds = SCENES[name]!.seconds, speak
   // Fester Zufall für Fassung, Pegel und Rate: gleiche Zahlen bei jedem Lauf. Andere Startwerte verschieben die Mediane kleiner Gruppen um einige dB.
   const random = Math.random; let roll = seed * 7919; const rnd = () => (roll = (roll * 16807) % 2147483647) / 2147483647; try {
   const rec = record(name); Math.random = rnd; const region = SCENES[name]!.region ?? 'valtheris', boss = name.startsWith('boss_'), ctx = offline(17, seconds), merge = ctx.createChannelMerger(17), tap = (from: number) => { const g = ctx.createGain(), s = ctx.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.connect(s); s.connect(merge, 0, from); s.connect(merge, 1, from + 1); return g; }; merge.connect(ctx.destination);
-  const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25), loops = new Loops(ctx, mixer, bank, player.ear, () => Math.PI * 1.25); const { sliders } = mixer as any; sliders.master.connect(tap(2)); mixer.input('danger').connect(tap(4)); mixer.input('own').connect(tap(6)); sliders.close.connect(tap(8)); (mixer as any).rest.connect(tap(10)); sliders.music.connect(tap(12)); const spoken = ctx.createGain(); spoken.channelCount = 1; spoken.channelCountMode = 'explicit'; sliders.voice.connect(spoken).connect(merge, 0, 14); mixer.setOutput(speaker); player.small = loops.small = speaker;
+  const mixer = new Mixer(ctx, tap(0)), bank = new Bank(BASE, ctx), player = new Player(ctx, mixer, bank, () => Math.PI * 1.25), loops = new Loops(ctx, mixer, bank, player.ear, () => Math.PI * 1.25); const { sliders } = mixer as any; sliders.master.connect(tap(2)); mixer.input('danger').connect(tap(4)); mixer.input('own').connect(tap(6)); (mixer as any).close.connect(tap(8)); /* hinter der Verdichtung, wie es zu hören ist */ (mixer as any).rest.connect(tap(10)); sliders.music.connect(tap(12)); const spoken = ctx.createGain(); spoken.channelCount = 1; spoken.channelCountMode = 'explicit'; sliders.voice.connect(spoken).connect(merge, 0, 14); mixer.setOutput(speaker); player.small = loops.small = speaker;
   const shots: { cue: Cue; t: number; at: number; ok: boolean; cut: number }[] = [], live = player as any, cutOff = live.cut.bind(player); live.cut = (v: any, now: number, fade?: number) => { if (v.shot) v.shot.cut = now; cutOff(v, now, fade); }; const stop = player.stop.bind(player); player.stop = (id, fade) => { const was = shots.map((x) => x.cut); stop(id, fade); shots.forEach((x, i) => { x.cut = was[i]!; });};
   const play = (cue: Cue, t: number) => { const ok = player.play(cue), v = ok ? live.voices.at(-1) : null, shot = { cue, t, at: v?.start ?? t, ok, cut: Infinity }; if (v) v.shot = shot; shots.push(shot); };
   // Die Szenen mischen Gegner aller Gebiete: Die Deckel des Spiels gelten hier nicht (Speicher prüft der Punkt „speicher“).
@@ -110,7 +110,7 @@ export async function levels(part = 0, parts = 1) {
     for (const n of names) for (const [take, f] of MANIFEST.sfx[n]!.entries()) {
       const buffer = await cache.load(f, SOUNDS[n]!.rate); if (!buffer) { rows.push({ name: n, take, level: 0, raw: 0, off: -99, peak: -99 }); continue; } const ctx = offline(2, buffer.duration + 0.8), mixer = new Mixer(ctx, ctx.destination), bus = busOf(n);
       const player = new Player(ctx, mixer, { has: () => true, pick: () => ({ buffer, take }) } as unknown as Bank, () => 0); player.play({ name: n, bus, prio: 3, send: 0, when: 0.5 }); const r = await ctx.startRendering(), ch = [r.getChannelData(0), r.getChannelData(1)]; cache.keep(() => false);
-      rows.push({ name: n, take, level: SOUNDS[n]!.level, raw: round(truePeak([buffer.getChannelData(0)]) + levelOf(n, take), 1), off: round(loudest(ch) - (REFERENCE + SOUNDS[n]!.level + (bus === 'boss' ? -2 : 0))), peak: round(truePeak(ch)) });
+      rows.push({ name: n, take, level: SOUNDS[n]!.level, raw: round(truePeak([buffer.getChannelData(0)]) + levelOf(n, take), 1), off: round(loudest(ch) - (REFERENCE + SOUNDS[n]!.level + (bus === 'boss' ? -2 : bus === 'own' ? CLOSE_TRIM : 0))), peak: round(truePeak(ch)) });
     } return rows;
   } finally { Math.random = random; }
 }
