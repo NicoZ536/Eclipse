@@ -77,9 +77,9 @@ for (const [k, s] of [['L', 1], ['R', -1]] as const) armRest[k].setFromAxisAngle
 function liftTip(d: THREE.Vector3, y: number, len: number) { const lim = clampY((0.03 - y) / len); if (d.y >= lim) return; let h = Math.hypot(d.x, d.z); if (h < 0.05) { d.z += 0.05; h = Math.hypot(d.x, d.z); } const k = Math.sqrt(1 - lim * lim) / h; d.set(d.x * k, lim, d.z * k); }
 const clampY = (v: number) => Math.min(0.98, Math.max(-0.98, v));
 /** Dasselbe nach der Gesamtdrehung (Sturz): dreht den Waffenknochen um den Griff. */
-export function groundWeapon(S: BoneState, reach: number, tail = 0) {
+export function groundWeapon(S: BoneState, reach: number, tail = 0, lie = 0) {
   const q = S.q[B.wpnR]!, p = S.p[B.wpnR]!; if (p.y < 0.06) { const up = 0.06 - p.y; p.y += up; S.p[B.handR]!.y += up; for (let i = B.COUNT; i < S.n; i++) if (S.rig.parent[i] === B.wpnR) S.p[i]!.y += up; }
-  q2.copy(q); if (p.y + 2 * (q.y * q.z - q.x * q.w) * reach <= 0.02) { v1.set(0, 0, 1).applyQuaternion(q); v2.copy(v1); liftTip(v2, p.y, reach); q2.premultiply(q1.setFromUnitVectors(v1, v2)); }
+  q2.copy(q); if (p.y + 2 * (q.y * q.z - q.x * q.w) * reach <= 0.02 + lie) { v1.set(0, 0, 1).applyQuaternion(q); v2.copy(v1); liftTip(v2, p.y - lie, reach); q2.premultiply(q1.setFromUnitVectors(v1, v2)); }
   if (tail > 0.1) { v1.set(0, 0, -1).applyQuaternion(q2); if (p.y + v1.y * tail < 0.02) { v2.copy(v1); liftTip(v2, p.y, tail); q2.premultiply(q1.setFromUnitVectors(v1, v2)); } } // liegt die Waffe, liegt auch ihr hinteres Ende
   S.gripW.step(q2, S.dt); if (Math.abs(q2.dot(q)) > 1 - 1e-12) return; // Zeigt die Waffe steil nach unten, kippte sie am Boden sonst in einem Bild zur anderen Seite
   q1.copy(q).invert().premultiply(q2); q.copy(q2); for (let i = B.COUNT; i < S.n; i++) if (S.rig.parent[i] === B.wpnR) { S.p[i]!.sub(p).applyQuaternion(q1).add(p); S.q[i]!.premultiply(q1); }
@@ -126,10 +126,10 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
     turned(P[od]!, P[od + 1]!, P[od + 2]!, v1); const n = v1.length(), up = n > 1e-6 ? (bulk.tail * v1.y) / n + 0.02 - tgt.y : 0; if (up > -0.05) tgt.y += Math.min(0.5 * arm, up > 0.05 ? up : ((up + 0.05) * (up + 0.05)) / 0.2);
   }
   elbow(sh, sg); LIMB[0] = b.armU; LIMB[1] = b.armL; LIMB[2] = 0.03; twoBone(S, o0 + 1, o0 + 2, o0 + 3, tgt, pole, 1, right ? armRest.R : armRest.L);
-  if (bulk && bulk.r > 0) { // Führt der Unterarm durch den eigenen Kopf, weicht er zur Seite und nach vorn aus
+  if (bulk && bulk.r > 0) { // Führt der Unterarm samt Hand durch den eigenen Kopf, weicht er zur Seite und nach vorn aus
     v3.set(bulk.x, bulk.y, bulk.z).applyQuaternion(S.q[B.head]!).add(S.p[B.head]!); const e = S.p[o0 + 2]!, h = S.p[o0 + 3]!;
     for (let k = 0; k < 2; k++) {
-      const x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, t = clamp01(((v3.x - e.x) * x + (v3.y - e.y) * y + (v3.z - e.z) * z) / Math.max(1e-6, x * x + y * y + z * z)), px = e.x + x * t - v3.x, py = e.y + y * t - v3.y, pz = e.z + z * t - v3.z, d = Math.sqrt(px * px + py * py + pz * pz), deep = bulk.r - d; if (deep <= 0) break;
+      const x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, t = Math.min(1.3, Math.max(0, ((v3.x - e.x) * x + (v3.y - e.y) * y + (v3.z - e.z) * z) / Math.max(1e-6, x * x + y * y + z * z))), px = e.x + x * t - v3.x, py = e.y + y * t - v3.y, pz = e.z + z * t - v3.z, d = Math.sqrt(px * px + py * py + pz * pz), deep = bulk.r + bulk.fist * smoothstep((t - 0.6) / 0.4) - d; if (deep <= 0) break;
       turned(sg, 0, 0.7, v1); const f = 0.5 * bulk.r; let nx = px + v1.x * f, ny = py, nz = pz + v1.z * f; const l = 1 / Math.max(1e-6, Math.sqrt(nx * nx + ny * ny + nz * nz)); nx *= l; ny *= l; nz *= l; // Mitten durch den Kopf entscheidet die eigene Seite
       const go = deep * (0.35 + 0.75 * t) * (1 - 0.6 * two), out = (deep * (1.2 - t) * 3) / arm; tgt.x += nx * go; tgt.y += ny * go; tgt.z += nz * go; pole.x += nx * out; pole.y += ny * out; pole.z += nz * out; twoBone(S, o0 + 1, o0 + 2, o0 + 3, tgt, pole, 1, right ? armRest.R : armRest.L);
     }

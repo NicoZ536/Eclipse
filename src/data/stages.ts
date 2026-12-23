@@ -3,12 +3,21 @@
  * damit sie sich verschieben lassen, wenn sich die Länge des Hauptspiels ändert. Gegnerwerte wachsen von selbst mit dem Level des Gebiets.
  */
 import type { ResourceId } from '../contracts/ids';
+import { pace } from './pace';
 type Price = Partial<Record<ResourceId, number>>;
+
+/**
+ * Schalter: je Etappe einer, sie bauen aufeinander auf. Aus heißt: Die Etappe kommt im Spiel nicht vor, auch nicht als verschlossener Ort.
+ * Alles hier geschieht nach dem Sieg über das Herz der Eclipse, also nach Kapitel 5.
+ */
+const ON = { frost: true, doors: true };
+export const FROST_READY: boolean = ON.frost;
+export const DOORS_READY: boolean = ON.frost && ON.doors;
 
 /** E1 · Die Frostkrone */
 export const FROST = {
-  level: 19,
-  lantern: { level: 19, cost: { gold: 1500, essence: 180, wintersilver: 20 } as Price },
+  /** Mit Kapiteln endet die Zitadelle auf Level 26, ohne liegt sie auf 21. Die Winterburg folgt danach. */ get level() { return pace().chapters ? 27 : 22; },
+  lantern: { level: 20, cost: { gold: 1500, essence: 180, wintersilver: 20 } as Price },
   goals: {
     nurse: { gold: 1100, essence: 110, shards: 10 }, nurseDark: { essence: 500, shards: 40 }, warden: { gold: 500, essence: 50, shards: 4 }, unfrozen: { gold: 700, essence: 80 },
     fires: { gold: 900, essence: 90 }, lore: { essence: 200, shards: 15 }, events: { gold: 1000, shards: 12 }, lantern: { essence: 100, shards: 8 },

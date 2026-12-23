@@ -1,4 +1,6 @@
 /** Ein Bild je Grundform und Güteklasse: 12 Waffen, 8 Nebenhände, 15 Rüstungsteile, 6 Schmuckstücke. Höhere Güte fügt Formen hinzu, nicht nur Gold. */
+import { findBase } from '../../../data/items';
+import { MYTHIC_BASES, wareArt } from '../../icons/ware';
 import { BLUE, BONE, COPPER, DARK, EDGE, flip, GOLD, GREEN, HIDE, INK, IRON, LEATHER, LINEN, NIGHT, oval, PAGE, RED, shift, SILVER, star, STEEL, TEAL, turn, VIOLET, Ware96, WOOD, type Ware } from './plate';
 
 type Tier = 0 | 1 | 2; type Art = (p: Ware96, t: Tier) => void;
@@ -102,3 +104,10 @@ export const DRAWINGS: Readonly<Record<string, Art>> = { ...WEAPONS, ...OFFHANDS
 const CLOSE: Record<string, string> = { w_shortsword: '9 8 80 80', w_daggers: '7 5 82 82', o_vials: '3 5 90 90', j_ring_edge: '4 4 88 88', j_ring_ward: '4 9 88 88', j_ring_flow: '4 6 88 88' };
 /** Bild zu einer Grundform wie `a_helm_heavy_2`; null, wenn es keins gibt (fremde oder alte Kennung). */
 export function wareSvg(baseId: string): string | null { const m = /^(.+)_([123])$/.exec(baseId), art = m && DRAWINGS[m[1]!]; if (!art) return null; const p = new Ware96(); p.frame = CLOSE[m[1]!] ?? p.frame; art(p, (+m[2]! - 1) as Tier); return p.svg; }
+/** Gibt es ein Bild? Billig, ohne es zu zeichnen. */
+export function hasMotif(baseId: string): boolean { const m = /^(.+)_[123]$/.exec(baseId); return !!(m && DRAWINGS[m[1]!]) || !!findBase(baseId)?.look; }
+/** Bild jeder Grundform: von Hand gezeichnet (oben) oder aus dem Bauplan der Beute (icons/ware.ts). */
+export function motif(baseId: string): string | null {
+  const drawn = wareSvg(baseId); if (drawn) return drawn; const art = wareArt(baseId, MYTHIC_BASES.has(baseId));
+  return art ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 100 100" width="192" height="192">${art}</svg>` : null;
+}

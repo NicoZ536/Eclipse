@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import type { Backdrop, GameSession, PerfInfo, RenderApi } from '../contracts/app';
-import type { LevelMap, SimEvent } from '../contracts/sim';
+import type { Backdrop, GameSession, PerfInfo, RenderApi, StirNote } from '../contracts/app';
+import type { ClassId } from '../contracts/ids';
+import type { FigureLook, LevelMap, SimEvent } from '../contracts/sim';
+import { listener } from './figures/anim/stir';
 import type { SettingsSave } from '../contracts/meta';
 import { lerp } from '../core/math';
-import { createEnvironment, type Environment, type EnvDeps } from './environment';
+import { environmentSteps, type Environment, type EnvDeps } from './environment';
 import { THEMES } from './environment/theme';
 import { createFx, type Fx } from './fx';
 import { createBackdrop, type BackdropScene } from './backdrop';
@@ -20,10 +22,12 @@ import { Pacer } from './pacing';
 import { Post, thinFloat } from './post';
 import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, recallTier, rememberTier, topTier, type Phone, type QualitySettings, type Tier } from './quality';
-import { ProgramKeeper, warmDraw } from './core/warm';
+import { ProgramKeeper, linked, warmSteps, type WarmPlan } from './core/warm';
 import { SightWindows } from './sight';
 import { FigureStage, watchActor } from './stage';
-import { finishSteps, type Steps } from './figures/core/tables';
+import { Stills } from './still';
+import type { Figure } from './figures';
+import { finishSteps, meanwhile, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
 import { GpuMeter, Laps, Trace } from './trace';
 
@@ -43,13 +47,14 @@ export class Renderer implements RenderApi {
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
     const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms) => this.trace.measured(ms)); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.tellLost(true); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.stills.drop(); this.tellLost(true); });
     canvas.addEventListener('webglcontextrestored', () => { installShadowPass(gl); installShadowOnly(gl); /* der Schattendurchgang ist ein neuer */ this.tex.bake(gl); gl.shadowMap.needsUpdate = true; this.lost = false; this.gov.rest(3); this.sized = this.face = ''; this.resize(); this.tellLost(false); });
-    this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
+    this.stills = new Stills(gl, () => this.q); this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(canvas);
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
   seats?: RenderApi['seats'];
+  onStir(fn: (note: StirNote) => void) { listener.tell = fn; }
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
   private makeFx() {
@@ -95,19 +100,29 @@ export class Renderer implements RenderApi {
   // ---- Welt und Menüs
   setLevel(map: LevelMap | null) { finishSteps(this.raiseLevel(map)); }
   /** Dasselbe in Schritten, siehe app/loading.ts. Bricht jemand ab, räumt der nächste Aufbau das Halbfertige weg. */
-  *raiseLevel(map: LevelMap | null): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } yield* this.levelSteps(map); }
+  *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } yield* this.levelSteps(map, s); }
   private buildLevel(map: LevelMap | null) { finishSteps(this.levelSteps(map)); }
   /** zählt die Aufbauten: Ein neuer beendet den, der noch zwischen zwei Schritten steht */ private building = 0;
-  private *levelSteps(map: LevelMap | null): Steps {
-    const nr = ++this.building;
+  /** Schritte, solange kein neuerer Aufbau begonnen hat; dann `null`. Halbfertiges räumen sie selbst weg. */
+  private *newest<T>(nr: number, g: Steps<T>): Steps<T | null> { try { for (;;) { const r = g.next(); if (r.done) return r.value; yield r.value; if (nr !== this.building) return null; } } finally { g.return(undefined as never); } }
+  private *levelSteps(map: LevelMap | null, s?: GameSession): Steps {
+    const nr = ++this.building, cam = this.rig.cam;
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return;
-    this.env = createEnvironment(this.deps, map); this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
-    // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze
-    this.env.update(0.016, this.rig.focus, null, this.rig.cam); const figs = yield* this.stage.preloading(map.regionId); // auch hier zählt nur der letzte Aufbau, siehe unten
-    try { for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } yield; if (nr !== this.building) return; yield* this.compiling(this.scene, this.rig.cam); } finally { for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
+    const env = yield* this.newest(nr, environmentSteps(this.deps, map)); if (!env) return;
+    this.env = env; this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
+    // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze. Während die Grafikkarte daran arbeitet, entstehen die Figuren.
+    this.env.update(0.016, this.rig.focus, null, cam); let figs: Figure[] = []; const done = new WeakSet<THREE.Object3D>(), { stage } = this, cast = function* (): Steps { if (s) yield* stage.casting(s); figs = yield* stage.preloading(map.regionId); };
+    try {
+      yield* this.newest(nr, meanwhile(this.compiling(this.scene, cam, { samples: true, done }), cast())); if (nr !== this.building) return;
+      for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } for (const f of figs) { this.translate(this.scene, cam, f.root); yield; if (nr !== this.building) return; }
+      yield* this.newest(nr, this.warming(this.scene, cam, { done }));
+    } finally { for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
   }
   private compile(scene: THREE.Scene, cam: THREE.Camera) { finishSteps(this.compiling(scene, cam)); }
-  private *compiling(scene: THREE.Scene, cam: THREE.Camera): Steps { const { gl } = this; if (this.post) this.post.warm(gl, scene, cam); else gl.compile(scene, cam); yield; warmDraw(gl, scene, cam, this.post?.target ?? null); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.warmup.reset(); this.gov.rest(3); this.pacer.rest(1.5); }
+  private *compiling(scene: THREE.Scene, cam: THREE.Camera, plan?: WarmPlan): Steps { this.translate(scene, cam); yield; yield* this.warming(scene, cam, plan); }
+  /** Shader einer Szene oder eines Teils davon in Auftrag geben */
+  private translate(scene: THREE.Scene, cam: THREE.Camera, part: THREE.Object3D = scene) { if (this.post) this.post.warm(this.gl, scene, cam, part); else this.gl.compile(part, cam, part === scene ? null : scene); }
+  private *warming(scene: THREE.Scene, cam: THREE.Camera, plan?: WarmPlan): Steps { const { gl } = this; yield* linked(gl); yield* warmSteps(gl, scene, cam, this.post?.target ?? null, plan); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.warmup.reset(); this.gov.rest(3); this.pacer.rest(1.5); }
   setBackdrop(b: Backdrop | null) {
     this.backSpec = b; this.gov.enter(b ? 'menu' : 'world'); this.resize();
     const film = this.back?.film; this.back?.dispose(); this.back = null; if (film && this.env) this.gl.toneMappingExposure = this.env.theme.exposure; if (!b) { if (this.env) this.post?.theme(this.env.theme); return; }
@@ -121,6 +136,8 @@ export class Renderer implements RenderApi {
   zoomCamera(d: number) { this.rig.zoomBy(d); }
   handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); this.stage.handle(e, s); }
   watch(actorId: number | null) { watchActor(actorId); }
+  private stills: Stills;
+  still(id: ClassId, look: FigureLook, w: number, h: number, tint = 0) { return this.lost ? Promise.resolve(null) : this.stills.order(id, look, w, h, tint); }
   levelUp(actorId: number) { this.fx.levelUp?.(actorId); }
 
   // ---- Bild
@@ -135,7 +152,7 @@ export class Renderer implements RenderApi {
     }
     flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
-    this.programs.keep(scene); back?.drawn?.(gl.domElement); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
+    this.programs.keep(scene); back?.drawn?.(gl.domElement); this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }
   /** Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = auslassen, siehe pacing.ts */
   pace(now: number) { return this.pacer.step(now, this.spent, this.fight, this.quiet); }

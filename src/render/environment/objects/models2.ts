@@ -4,6 +4,8 @@ import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Par
 import { noise3 } from '../../core/noise';
 import { ExtraDefs } from '../../props';
 import { frostFern, ICE, mound, snow, snowy } from '../../props/frost';
+import { cage } from '../../props/camp';
+import { relight } from '../../props/stonework';
 import type { Kit, PropDef } from '../../props/kit';
 import { arc, carving, gem, glassFacets, horn, lanternBody, sagChain, shard } from '../../props/magicKit';
 
@@ -133,3 +135,5 @@ add('i_stall', 1, (k) => {
   k.add(box(2.1, 0.1, 0.7, 0.03, 4).move(0, 0.82, 0.36), w); k.add(box(1.95, 0.8, 0.5, 0.03, 3).move(0, 0, 0.36), k.wood({ c: '#5c4632' })); k.drape(1.5, 0.5, 0, 0.95, 0.73, 0, k.cloth({ c: '#525c70' })); k.add(box(1.5, 0.03, 0.74, 0.01).move(0, 0.92, 0.36), k.cloth({ c: '#525c70' }));
   for (let i = 0; i < 5; i++) { const x = -0.6 + i * 0.3, c = ['#c8bc98', '#8fa8d8', '#d8a050', '#c8bc98', '#d8a050'][i]!; k.add(lathe([[0.075, 0], [0.1, 0.07], [0.085, 0.15], [0.035, 0.2], [0.035, 0.26], [0.05, 0.28]], 8).move(x, 0.95, 0.28 + (i % 2) * 0.2), { c, lo: c, vivid: true, glow: 0.3, gloss: 0.8, vary: 0.05 }); } k.add(box(0.36, 0.2, 0.26, 0.03).rotY(0.3).move(0.82, 0.92, 0.36), gold(k)); lanternBody(k, -0.98, 1.95, 0.72, 0.85); sagChain(k, [-1.05, 2.0, 0.62], [-0.98, 1.92, 0.72], 0, 0.06); k.add(rock(0.32, 0.36, 0.3, 4, 1).move(1.35, 0.1, 0.5), { c: '#b89a68', lo: '#5a4426', surf: SURF.cloth }); const c = carving(); arc(c, 0, 0, 0.1, 0, 6.283, 0, 0.04, 8); k.add(c.lit.move(0, 0.66, 0.79), gold(k));
 });
+// ---- Käfig eines Auftrags: ohne Knochen, damit jemand darin stehen kann
+add('i_cage', 2, (k, v) => { cage(k, v, false); relight(k, 2.2); });

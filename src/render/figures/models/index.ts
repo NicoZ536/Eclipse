@@ -12,6 +12,7 @@ import { ENEMIES_C } from './enemies_c';
 import { ENEMIES_D } from './enemies_d';
 import { guardian } from './guardian';
 import { GUEST_MODELS } from './guests';
+import { MIDBOSSES } from './midbosses';
 import { NPCS } from './npcs';
 import { SHADE } from './shade';
 import { SOULCALLER } from './soulcaller';
@@ -23,4 +24,4 @@ import { WARDENS_B } from './wardens_b';
 export type Builder = (look: FigureLook, detail: number) => FigureModel;
 /** Figuren, deren Aussehen von Waffe und Stufen abhängt (eigener Zwischenspeicherschlüssel). */
 export const HERO_MODELS: Record<string, Builder> = { guardian, ...SHADE, ...ARCANIST, ...SOULCALLER, ...COMPANIONS };
-export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...ENEMIES_C, ...ENEMIES_D, ...BOSSES_A, ...BOSSES_B, ...BOSSES_C, ...WARDENS_A, ...WARDENS_B, ...NPCS, ...GUEST_MODELS, ...SUMMONS, mirror_image: mirrorImage };
+export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...ENEMIES_C, ...ENEMIES_D, ...BOSSES_A, ...BOSSES_B, ...BOSSES_C, ...WARDENS_A, ...WARDENS_B, ...MIDBOSSES, ...NPCS, ...GUEST_MODELS, ...SUMMONS, mirror_image: mirrorImage };

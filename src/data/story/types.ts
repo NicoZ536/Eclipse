@@ -1,3 +1,4 @@
+import type { RegionId } from '../../contracts/ids';
 import type { Tone } from '../../contracts/sim';
 /** Datenform für Gespräche, Visionen und das Ende. Die Ausführung liegt in `sim/world/talk.ts`. */
 
@@ -12,7 +13,7 @@ export interface TalkStep {
 }
 export interface TalkGate {
   /** Flags, die alle gesetzt sein müssen */ needs?: string[];
-  /** entfällt, sobald dieses Flag gesetzt ist */ until?: string;
+  /** entfällt, sobald eines dieser Flags gesetzt ist */ until?: string | string[];
   /** Flag, das schon vor dem Betreten dieser Welt gesetzt war (erst beim nächsten Besuch) */ later?: string;
 }
 export interface TalkDef extends TalkGate {
@@ -32,6 +33,9 @@ export const BOSS_FLAG = {
   /** Nebengebiet Frostkrone */ nurse: 'boss_frost_nurse',
 } as const;
 
+/** Der Boss davor ist besiegt, für dieses Gebiet fehlt aber noch Level. Wird nie gespeichert, `buildSetup` leitet das Flag aus dem Spielstand ab. */
+export const waitFlag = (r: RegionId) => `wait_${r}`;
+
 /** Der erste Schritt ist der Einstieg. */
 export function talk(id: string, gate: TalkGate & { title?: string }, steps: Record<string, TalkStep>): TalkDef {
   return { id, ...gate, start: Object.keys(steps)[0]!, steps };
@@ -39,4 +43,4 @@ export function talk(id: string, gate: TalkGate & { title?: string }, steps: Rec
 /** Ein Schritt gilt als Kern, sobald das Gespräch dort enden darf: Wer ihn gesehen hat, hat das Gespräch gelesen. */
 export const isCore = (s: TalkStep) => s.options.some((o) => o[1] === undefined);
 export const gateOpen = (g: TalkGate, flags: Set<string>, before: Set<string>) =>
-  (g.needs ?? []).every((f) => flags.has(f)) && !(g.until && flags.has(g.until)) && !(g.later && !before.has(g.later));
+  (g.needs ?? []).every((f) => flags.has(f)) && ![g.until ?? []].flat().some((f) => flags.has(f)) && !(g.later && !before.has(g.later));

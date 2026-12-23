@@ -21,9 +21,23 @@ Vor hundert Jahren hat Fürst Karhaz die Sonne an seine Zitadelle gekettet, um s
 | Aschelande | Karhaz, der Aschefürst | Der Mann, der die Sonne angekettet hat. Seine Tochter Linn ist in einem harten Winter erfroren, danach wollte er nie wieder Winter. Die Sonne hat sein Land verbrannt. Er gibt nicht auf. | Mit seinem Splitter sind es vier: Die Zitadelle ist offen. |
 | Zitadelle der Eclipse | Das Herz der Eclipse | Zwei Sonnenhüter, Bruder und Schwester, wurden mit angekettet und sind zu diesem Wesen verwachsen. Sie wollen frei sein, aber die Kette zwingt sie zu kämpfen; darum reden sie mit zwei Stimmen. | Sieg: Die beiden sind frei, die Sonne geht auf. |
 
-**Nebengebiet Frostkrone** (öffnet sich nach Karhaz, neben der Zitadelle): Karhaz hatte kein Brennholz mehr und schickte Linn mit ihrer Amme Edda im Schlitten in seine Winterburg. Im Sturm auf dem Pass ist sie erfroren. Edda nimmt seitdem jedes Feuer an sich, damit Linn es warm hat; Halvar, der Kutscher, räumt noch immer den Pass. Am Ende hat Edda Frieden und gibt den Helden Linns Laterne. Die weiteren Orte stehen in `INHALTE.md`, Abschnitt 3.
+**Nebengebiet Frostkrone** (Fortsetzung nach dem Sieg über das Herz der Eclipse): Seit die Sonne wieder scheint, taut es überall, nur am Pass schneit es weiter, und der Schnee kommt jeden Morgen näher. Der Grund ist Edda: Sie nimmt jedes Feuer weg, und ohne Feuer endet dieser Winter nicht. Karhaz hatte kein Brennholz mehr und schickte Linn mit ihrer Amme Edda im Schlitten in seine Winterburg. Im Sturm auf dem Pass ist sie erfroren. Edda nimmt seitdem jedes Feuer an sich, damit Linn es warm hat; Halvar, der Kutscher, räumt noch immer den Pass. Am Ende hat Edda Frieden und gibt den Helden Linns Laterne. Die weiteren Orte stehen in `INHALTE.md`, Abschnitt 3.
 
 **Nach dem Sieg weiterspielen:** Die Kette ist gerissen, aber ihre Reste ziehen sich nachts wieder zusammen, und mit ihnen kehren die Bosse zurück, jedes Mal schwächer im Willen, stärker im Kampf. Jeder Sieg macht die Tage länger. Mehr Erklärung braucht es nicht.
+
+## Die Zwischengegner
+Vorgeschichten und Rahmensätze: `src/data/story/midbossTales.ts`. In einem Satz:
+- **Rabenjäger** (Wälder): Fallensteller, verhungert, als die Wege zuwuchsen; fängt jetzt Menschen statt Hasen.
+- **Mauerhauptfrau** (Valtheris): hielt mit ihren Schützen die Mauer, damit die vierhundert fliehen konnten, und weiß nicht, dass es gelang.
+- **Oberpriester** (Heiligtum): lachte über die Warnung des Orakels vor der Flut, blieb mit der Tempelwache sitzen und ertrank; alle anderen waren fort.
+- **Kettenschmied** (Aschelande): Geselle von Brannocs Urgroßvater, flickt die Kette bis heute.
+- **Kettenmeister** (Zitadelle): Karhaz’ Aufseher, glaubt, dass die freie Sonne alles verbrennt.
+
+## Kapitel 2 und 3: wie ein Schritt aus dem anderen folgt
+Texte: `src/data/chapters`, Gespräche im Hof: `src/data/story/chapters`.
+- **Valtheris:** Vor dem Portal lauern Verlorene, also zuerst ein Lager mit Glut aus Reesas Feuer. Den Weg zum Königstor kennt nur die Stadtchronik. Er führt an der Mauer entlang, und dort lässt die Mauerhauptfrau schießen. Dahinter liegt der Marktplatz, wo Reesa ein zweites Portal öffnet. Zuletzt die Siegel am Königstor: zwei von der Stadtwache, das dritte hat der Wächter als Toter gesetzt.
+- **Heiligtum:** Die Treppe steht unter Wasser, also zuerst die Schleusen. Auf der Treppe sitzt Joren, Maeras toter Bruder, und tut niemandem etwas. Maera kommt erst zu ihm, wenn das Orakel besiegt ist, denn das lässt das Wasser unten immer wieder steigen. Dahinter versperrt der Oberpriester den Weg zu den Zimmern der Schüler. In Elins Heften steht, dass sich das Tor des Orakels öffnet, wenn drei Glocken läuten.
+- **Wünsche:** Corvin sucht angeblich seine Kasse, in Wahrheit das Kochbuch seiner Mutter. Talla hängt die Waffen von Jonna, Pell und Oda über den Sandplatz, drei ihrer zwölf früheren Schüler, die im Heiligtum gestorben sind.
 
 ## Die Leute im Hof
 Jeder: ein Beruf, eine Eigenart, ein Wunsch. Der Wunsch löst sich im Lauf der Geschichte.

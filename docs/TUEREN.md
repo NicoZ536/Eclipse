@@ -10,7 +10,7 @@ dessen Farbwelt, dazu überall Eis jenes Winters. Keine Umfärbungen, keine Plat
 - Wärter sind Zwischenbosse über `defineBoss`; Arena ist `actor.mem.den` (`arenaOf`). Zwei Phasen (`boss.phases = [0.5]`), Kampf allein rund 60 bis 100 s. Vorbild: Halvar
   (`data/bosses/snow_warden.ts`, `sim/ai/bosses/snow_warden.ts`). Zeilen stehen in `data/story/doorLines.ts`.
 - Alles, was die Darstellung sehen muss, läuft über Zonen, Objekte, Zustände oder Ereignisse; `mem` wird nicht übertragen. Bodenbewegung meldet die Regel als Zone.
-- `DOORS_READY` in `gen/annex/index.ts` bleibt `false`, bis alles fertig und geprüft ist.
+- Schalter der Etappe: `ON.doors` in `data/stages.ts`. Auf Auftragskarten (`spec.quest`) gibt es keine Türen.
 
 - Feste Punkte (Hebel, Matten, Podeste, Lampen …) stehen in `data/doors/layout.ts`; Regel und Einrichtung lesen dieselbe Tabelle.
 

@@ -115,7 +115,7 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
   c.removeProps((q) => bodiesOf(q).some((b) => bodyDist(b, p.start.x, p.start.z) < 5.6));
   for (const { gates, goals } of passes) for (let t = 0; t < 8; t++) {
     const mask = walkMask(c, 0.6, gates), seen = flood(mask, c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) break;
-    const shown = (q: { x: number; z: number }) => c.interactables.some((i) => i.kind === 'event' && hypot(i.x - q.x, i.z - q.z) < 0.3); // die Requisite IST das Ereignis
+    const shown = (q: { x: number; z: number }) => c.interactables.some((i) => (i.kind === 'event' || i.kind === 'quest') && hypot(i.x - q.x, i.z - q.z) < 0.3); // die Requisite IST das Ereignis
     // Zuerst nur, was wirklich wie ein Riegel zwischen erreichtem und abgeschnittenem Gelände steht
     if (t < 4) { let cut = 0; const lost: Uint8Array[] = []; for (const g of bad) if (!lost.some((m) => reached(m, c.w, g.x, g.z, 1))) { const m = flood(mask, c.w, g.x, g.z); if (!m.some((v, i) => v && seen[i])) lost.push(m); }
       const side = (m: Uint8Array, q: PropPlacement) => bodiesOf(q).some((b) => [0, 0.5, 1].some((u) => reached(m, c.w, b.x + b.dx * u, b.z + b.dz * u, b.r + 1.4))); if (lost.length) c.removeProps((q) => { const hit = q.collide > 0 && !shown(q) && side(seen, q) && lost.some((m) => side(m, q)); if (hit) cut++; return hit; }); if (cut) continue; }

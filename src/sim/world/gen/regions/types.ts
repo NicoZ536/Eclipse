@@ -13,6 +13,7 @@ export interface RegionGen {
   link(c: MapCanvas, l: GenLink): void;
   fights: RoomModule[]; keys: RoomModule[]; start: RoomModule; camp: RoomModule; boss: RoomModule; secret: RoomModule;
   /** Siegelraum des Zwischenbosses: ersetzt den tieferen der beiden Siegelräume; `boss` steht in der letzten Welle */ mini?: RoomModule & { boss: MiniBossId };
+  /** Bausteine, die nur Aufträge beim Namen rufen: Freie Expeditionen behalten so ihre Karten */ extra?: RoomModule[];
   sides: Partial<Record<RoomType, RoomModule[]>>;
   /** Wegbegleiter: Szenen links/rechts einer Verbindung */ wayside(s: Stage, l: GenLink, i: number, side: number, half: number): void;
   /** Bewuchs und Übergänge zum Schluss */ finish(c: MapCanvas, p: Plan): void;

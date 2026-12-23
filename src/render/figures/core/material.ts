@@ -9,6 +9,7 @@ import { engraveUniforms, engravedMaterial } from '../../style/engraving';
 export interface FigureUniforms {
   [k: string]: THREE.IUniform;
   /** Spielerfarbe */ uTint: THREE.IUniform<THREE.Color>;
+  /** Farbsatz: Buntrichtung der umzufärbenden Familie (xy), Öffnung (z), Helligkeit (w; 0 = aus) ; dazu Zielton und geringste Buntheit (w). Plätze: Gewand, Futter, Zierrat */ uDye: THREE.IUniform<THREE.Vector4[]>; uDyeTo: THREE.IUniform<THREE.Vector4[]>;
   /** Farbe des Tuscherands: rgb + Anteil (0 = Tusche) */ uLine: THREE.IUniform<THREE.Vector4>; /** Breitenfaktor des Rands */ uLineW: THREE.IUniform<number>;
   /** rgb + Stärke */ uFlash: THREE.IUniform<THREE.Vector4>; uWash: THREE.IUniform<THREE.Vector4>;
   uGlow: THREE.IUniform<number>; uTime: THREE.IUniform<number>;
@@ -30,7 +31,9 @@ export const HULL = -9;
 const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; uniform float uLineW, uFigOutline, uCoronaK; uniform vec4 uLine; uniform vec2 uFigRes;\n#include <common>`;
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vMatl; varying vec3 vRest; varying float vHull;
-uniform float uCoronaK; uniform vec3 uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uIce; uniform vec4 uFlash, uWash, uLine;
+uniform float uCoronaK; uniform vec3 uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uIce; uniform vec4 uFlash, uWash, uLine, uDye[3], uDyeTo[3];
+// Farbsatz: Nur Töne der gewählten Familie wechseln, Haut, Knochen, Stahl und Leuchtendes bleiben; der Tonwert wandert mit
+vec3 dyed(vec3 now, vec3 c, vec4 d, vec4 to, float on) { vec2 q = vec2(c.r - c.g, .5 * (c.r + c.g) - c.b); float l = dot(c, vec3(.3, .6, .1)), s = length(q); return mix(now, to.rgb * min(l * d.w, .82), on * smoothstep(to.w, to.w * 1.25 + .06, s / max(l, .01)) * smoothstep(d.z - .1, d.z, dot(q, d.xy) / max(s, 1e-4))); }
 float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
 float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -75,6 +78,7 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
         #include <fog_fragment>
         return; }
       float lum = dot(diffuseColor.rgb, vec3(.3, .6, .1));
+      if (uDye[0].w + uDye[1].w + uDye[2].w > 0.) { vec3 was = diffuseColor.rgb; for (int i = 0; i < 3; i++) if (uDye[i].w > 0.) diffuseColor.rgb = dyed(diffuseColor.rgb, was, uDye[i], uDyeTo[i], 1. - vMatl.z); } // immer vom Ausgangston aus, sonst gälte frisch Gefärbtes als nächste Familie
       diffuseColor.rgb = mix(diffuseColor.rgb, uTint * (lum * 1.9 + .12), vMatl.w);
       diffuseColor.rgb = mix(diffuseColor.rgb, uWash.rgb * (lum * 1.1 + .25), uWash.a);
       if (uIce > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .74, .9) * (.6 + .7 * lum), uIce * .85);`)
@@ -111,7 +115,7 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
 const texts = new Map<string, { vertexShader: string; fragmentShader: string }>();
 export function createFigureMaterial(ghost = false): FigureMaterial {
   const u: FigureUniforms = {
-    uTint: { value: new THREE.Color('#5a3fa0') }, uLine: { value: new THREE.Vector4(0, 0, 0, 0) }, uLineW: { value: 1 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uWash: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uTint: { value: new THREE.Color('#5a3fa0') }, uDye: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uDyeTo: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uLine: { value: new THREE.Vector4(0, 0, 0, 0) }, uLineW: { value: 1 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uWash: { value: new THREE.Vector4(0, 0, 0, 0) },
     uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#44e6cf') }, uCorona: figureCorona, uCoronaK: { value: 1 },
   };
   const material = engravedMaterial(ghost ? { transparent: true, depthWrite: true } : {}, { space: 'object', dirAttribute: true }), base = material.onBeforeCompile;

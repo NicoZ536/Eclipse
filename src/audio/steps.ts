@@ -41,6 +41,7 @@ const FOES: Partial<Record<EnemyId, [name: string | null, db: number, stride: nu
   lost: ['bone_step', 0, 1.1], ruin_archer: ['bone_step', 0, 1.2], cursed_knight: ['knight_step', 0, 1.3], thorn_beast: ['paw_step', 0, 0.75], drowned: ['wet_step', 0, 1.1], colossus: ['heavy_step', 0, 1.9], 
   /* Man soll hören, woher er kommt */ fallen_guardian: ['fg_step', 0, 2], ash_tyrant: ['at_step', 0, 2], hollow_stag: ['hoof_step', 5, 0.95, 0.9],
   /** sucht den ungeschützten Rücken: fast lautlos */ shadow_hunter: [null, -14, 1.5], mist_witch: [null, -6, 1.2], tide_priest: [null, -4, 1.2], ember_fiend: [null, -4, 1.3], ash_shaman: [null, -4, 1.2],
+  raven_hunter: [null, -3, 1.3], wall_captain: ['knight_step', 0, 1.4], high_priest: ['wet_step', 0, 1.2], chain_smith: ['heavy_step', 0, 1.7], chain_master: ['knight_step', 1, 1.5, 0.86],
 };
 /** Schattlinge, Akolythen, Seelenfresser, Orakel und Herz schweben oder huschen: keine Schritte. */ export const foeStep = (id: string) => FOES[id as EnemyId] ?? null;
 /** Klänge seiner Schritte */ export const treadsOf = (id: string): string[] => { const n = foeStep(id)?.[0]; return n ? [n] : []; };

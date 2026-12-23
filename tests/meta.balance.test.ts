@@ -1,7 +1,8 @@
 /** Balance über simulierte Spielverläufe. Mit `BALANCE=1` erscheint der vollständige Verlauf je Klasse in der Ausgabe. */
 import { afterAll, describe, expect, it } from 'vitest';
 import { CLASS_IDS, type ClassId } from '../src/contracts/ids';
-import { type RunLog, beaten, career, edge, table } from './meta.sim';
+import { Regions } from '../src/sim/registry';
+import { DIFF, type RunLog, beaten, career, edge, table } from './meta.sim';
 
 const RUNS = 40, cache = new Map<ClassId, ReturnType<typeof career>[]>();
 const careers = (cls: ClassId) => { let r = cache.get(cls); if (!r) cache.set(cls, (r = [1, 2].map((seed) => career({ cls, seed, runs: RUNS, story: true })))); return r; };
@@ -10,7 +11,7 @@ afterAll(() => { if (process.env.BALANCE) for (const cls of CLASS_IDS) console.l
 
 describe.each(CLASS_IDS)('Spielverlauf %s', (cls) => {
   it('erreicht Level 30 in angemessener Zeit und ohne Sprünge', () => {
-    for (const { log } of careers(cls)) { const at = log.find((l) => l.level >= 30)?.n ?? 99; expect(at).toBeGreaterThanOrEqual(14); expect(at).toBeLessThanOrEqual(30); expect(log[0]!.summary.levelsGained).toBeGreaterThanOrEqual(2); expect(Math.max(...log.map((l) => l.summary.levelsGained))).toBeLessThanOrEqual(5); for (const l of log.filter((x) => x.win && x.level < 26)) expect(l.summary.levelsGained).toBeGreaterThanOrEqual(1); }
+    for (const { log } of careers(cls)) { const at = log.find((l) => l.level >= 30)?.n ?? 99; expect(at).toBeGreaterThanOrEqual(14); expect(at).toBeLessThanOrEqual(30); expect(log[0]!.summary.levelsGained).toBeGreaterThanOrEqual(2); expect(Math.max(...log.map((l) => l.summary.levelsGained))).toBeLessThanOrEqual(5); /* wer für einen Erstsieg in ein viel leichteres Gebiet zurückgeht, steigt dort nicht zwingend auf */ for (const l of log.filter((x) => x.win && x.level < 26 && Regions.get(x.region).level + DIFF[x.difficulty].level >= x.level - 4)) expect(l.summary.levelsGained).toBeGreaterThanOrEqual(1); }
   });
   it('schließt die Geschichte ab und öffnet alle Grade', () => { for (const { p } of careers(cls)) { expect(beaten(p)).toBe(5); expect(p.story.unlockedDifficulties).toHaveLength(4); expect(p.story.unlockedRegions).toHaveLength(6); } });
   it('bleibt gefordert: weder erdrückend noch belanglos', () => {

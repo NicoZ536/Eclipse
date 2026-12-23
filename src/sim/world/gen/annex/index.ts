@@ -24,7 +24,7 @@ export function withDoor(map: LevelMap, want?: DoorId): LevelMap {
   const p = PLACES[id], room: GenRoom = { id: map.rooms.length, type: 'secret', slot: 'fight', x: Math.round(map.w / 2), z: STRIP / 2, r: p.r, name: DOORS[id].name, links: [], depth: at.room.depth, tags: ['annex', `door:${id}`], core: 0, lock: false };
   const c = new MapCanvas(map.w, STRIP, rng.fork(1), p.base, p.ground); c.stages = [room];
   // Die Tür liegt vorn im Bild; dorthin zeigt auch der einzige Ausgang des Raums.
-  const out: Pt = { x: room.x, z: room.z + p.r - 1.6 }, way = [{ x: room.x, z: room.z }, out], plan: Plan = { w: map.w, h: STRIP, rooms: [room], links: [], start: room, boss: room, layout: id };
+  const out: Pt = { x: room.x, z: room.z + p.r - 1.6 }, way = [{ x: room.x, z: room.z }, out], plan: Plan = { w: map.w, h: STRIP, rooms: [room], links: [], start: room, boss: room, layout: id, byKey: {} };
   plan.links.push({ a: room, b: room, kind: 'secret', pts: way, trail: way, width: 3 }); const ctx = new RoomCtx(c, plan, room, c.rng);
   c.carve(p.sdf?.(room) ?? sdCircle(room.x, room.z, p.r), room, p.r + 4, p.ground, p.rough ?? 0.4, 1); plan.links = [];
   c.keep(sdCircle(room.x, room.z, p.r * 0.62), room, p.r); c.keep(sdCircle(out.x, out.z, 2.4), out, 3);

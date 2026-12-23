@@ -4,6 +4,7 @@ import { damp } from '../../core/math';
 import { WORLD_GLSL } from '../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import type { Field } from './field';
+import { finishSteps, type Steps } from '../figures/core/tables';
 import { TileSheet, type Tile } from './tileSheet';
 import { ORDER, type EnvCtx, type EnvModule } from './types';
 
@@ -123,26 +124,27 @@ export const SUN_SPOT = { x: -13, z: 5.3, r: 2.8 };
 export const inSunSpot = (c: EnvCtx, x: number, z: number, pad = 0) => c.map.rooms.some((r) => (x - r.x - SUN_SPOT.x) ** 2 + (z - r.z - SUN_SPOT.z) ** 2 < (SUN_SPOT.r + pad) ** 2);
 
 /** Flüssigkeitsflächen je Füllung in 16-m-Kacheln bis zur Sichtgrenze der Ränder; Wasser reicht zwei Zellen unter das Ufer. */
-export function createLiquids(c: EnvCtx): EnvModule {
+export const createLiquids = (c: EnvCtx): EnvModule => finishSteps(liquidSteps(c));
+export function* liquidSteps(c: EnvCtx): Steps<EnvModule> {
   const { w, h, sd, near } = c.field, T = 16, sheets: TileSheet[] = [], mats: THREE.ShaderMaterial[] = [], low = c.q.tier === 'low', C = (s: string) => ({ value: new THREE.Color(s) }), [deep, shallow] = WATER_TONE[c.theme.id];
   const mat = (frag: string, u: Record<string, THREE.IUniform>, o: THREE.ShaderMaterialParameters = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: (low ? '#define LOW\n' : '') + frag, uniforms: Object.assign({}, c.u, engraveUniforms, u), ...o }); mats.push(m); return m; };
   /** Gewässergröße je Zelle, zwei Zellen über das Ufer hinaus; der Saum taucht unter das Gelände */
   const spread = (s: Shore, never: number) => { let m = s.size.map((v, i) => (s.wet[i] ? Math.max(0.01, v) : 0)); for (let p = 0; p < 2; p++) { const o = m.slice(); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; if (m[i] || near[i] === SOLID.void || near[i] === never) continue; let q = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < w && Z < h) q = Math.max(q, m[Z * w + X]!); } o[i] = q; } m = o; } return m; };
   /** Abgrund: Die tiefe Fläche läuft drei Zellen unter angrenzende Füllungen, damit deren Hang sie schneidet und keine Zellkante stehen bleibt */
   const deepUnder = (fill: number) => { let m: Uint8Array = Uint8Array.from(near, (v) => (v === fill ? 1 : 0)); for (let p = 0; p < 3; p++) { const o = m.slice(); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; if (!m[i] && ((x > 0 && m[i - 1]) || (x < w - 1 && m[i + 1]) || (z > 0 && m[i - w]) || (z < h - 1 && m[i + w]))) o[i] = 1; } m = o; } return m; };
-  const surface = (fill: number, y: number, from: number, m: THREE.ShaderMaterial, order: number = ORDER.liquid, shore: Shore | null = null) => { const pad = fill === SOLID.void ? PAD_VOID : PAD, far = fill === SOLID.void ? 99 : 24, at = (x: number, z: number) => Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x)), mask = shore && spread(shore, fill === SOLID.water ? SOLID.lava : SOLID.water), deep2 = shore ? null : deepUnder(fill), under = (x: number, z: number) => !!deep2![at(x, z)], rim = (x: number, z: number) => !mask![at(x, z)] || !mask![at(x - 1, z)] || !mask![at(x, z - 1)] || !mask![at(x - 1, z - 1)];
+  const surface = function* (fill: number, y: number, from: number, m: THREE.ShaderMaterial, order: number = ORDER.liquid, shore: Shore | null = null): Steps { const pad = fill === SOLID.void ? PAD_VOID : PAD, far = fill === SOLID.void ? 99 : 24, at = (x: number, z: number) => Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x)), mask = shore && spread(shore, fill === SOLID.water ? SOLID.lava : SOLID.water), deep2 = shore ? null : deepUnder(fill), under = (x: number, z: number) => !!deep2![at(x, z)], rim = (x: number, z: number) => !mask![at(x, z)] || !mask![at(x - 1, z)] || !mask![at(x, z - 1)] || !mask![at(x - 1, z - 1)];
     const tiles: Tile[] = []; for (let tz = -pad; tz < h + pad; tz += T) for (let tx = -pad; tx < w + pad; tx += T) {
       const pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(); const v = (x: number, z: number) => { const k = (z + pad) * (w + pad * 2 + 1) + x + pad; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length / 2)); if (shore) { const e = Math.max(mask![at(x, z)]!, mask![at(x - 1, z)]!, mask![at(x, z - 1)]!, mask![at(x - 1, z - 1)]!); pos.push(x, rim(x, z) ? Math.min(y, c.field.heightAt(x, z) - 0.3) : y, z); as.push(Math.min(shore.at(x, z), Math.max(c.field.sdAt(x, z), -0.6)), e); } else { pos.push(x, y, z); as.push(c.field.sdAt(x, z), 0); } } return i; };
       for (let z = tz; z < Math.min(h + pad, tz + T); z++) for (let x = tx; x < Math.min(w + pad, tx + T); x++) { const i = at(x, z); if (shore ? !mask![i] : !under(x, z)) continue; if (sd[i]! < from || sd[i]! > far) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
-      if (idx.length) tiles.push({ attrs: { position: new THREE.Float32BufferAttribute(pos, 3), aSd: new THREE.Float32BufferAttribute(as, 2) }, index: idx, split: 2 });
+      if (idx.length) tiles.push({ attrs: { position: new THREE.Float32BufferAttribute(pos, 3), aSd: new THREE.Float32BufferAttribute(as, 2) }, index: idx, split: 2 }); yield;
     }
-    const s = TileSheet.join(tiles, m)?.sheet; if (s) { s.mesh.renderOrder = order; sheets.push(s); c.root.add(s.mesh); }
+    const s = (yield* TileSheet.joining(tiles, m))?.sheet; if (s) { s.mesh.renderOrder = order; sheets.push(s); c.root.add(s.mesh); }
   };
   const has = new Set<number>(); for (let i = 0; i < near.length; i++) if (c.map.solid[i] && sd[i]! < 14) has.add(near[i]!);
   const base = { uDeep: C(deep), uShallow: C(shallow), uGlow: C(c.theme.glow) };
-  const sun = { value: 0 }, shore = has.has(SOLID.water) ? shoreOf(c) : null; if (shore) surface(SOLID.water, WATER_Y, -0.6, mat(WATER, { ...base, uSunRef: { value: SUN_REF }, uSunOn: sun }), ORDER.liquid, shore);
-  if (has.has(SOLID.lava)) surface(SOLID.lava, -0.2, -0.6, mat(LAVA, { ...base, uDeep: C(CRUST) }), ORDER.liquid, shoreOf(c, SOLID.lava));
-  if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : c.theme.id === 'frostcrown' ? '#8ea6c8' : '#9a8cc0'), uGlow: C(c.theme.glow), /* Gold von unten gehört dem Abgrund; anderswo bleibt die Tiefe violett */ uGoldK: { value: c.theme.id === 'citadel' ? 1 : 0.18 } }; surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
+  yield; const sun = { value: 0 }, shore = has.has(SOLID.water) ? shoreOf(c) : null; if (shore) yield* surface(SOLID.water, WATER_Y, -0.6, mat(WATER, { ...base, uSunRef: { value: SUN_REF }, uSunOn: sun }), ORDER.liquid, shore);
+  if (has.has(SOLID.lava)) yield* surface(SOLID.lava, -0.2, -0.6, mat(LAVA, { ...base, uDeep: C(CRUST) }), ORDER.liquid, shoreOf(c, SOLID.lava));
+  if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : c.theme.id === 'frostcrown' ? '#8ea6c8' : '#9a8cc0'), uGlow: C(c.theme.glow), /* Gold von unten gehört dem Abgrund; anderswo bleibt die Tiefe violett */ uGoldK: { value: c.theme.id === 'citadel' ? 1 : 0.18 } }; yield* surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) yield* surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
   let first = true;
   return {
     /** Die Sonne erscheint nur, wenn ihre Scheibe selbst auf offenem Wasser läge; sonst blieben lose Strahlen am Ufer stehen. */

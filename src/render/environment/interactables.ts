@@ -7,6 +7,7 @@ import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { createView, resourceOf, type View } from './objects/kinds';
 import { createMaterials } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
+import { finishSteps, type Steps } from '../figures/core/tables';
 
 const RANGE = 40, HINT = 7, RINGS = 8;
 /** Wärmekreis um ein Feuer: Koronagold ins Bernstein, nie gefüllt und ohne Pulsschlag */ const HEAT = new THREE.Color('#ffc873');
@@ -43,7 +44,8 @@ void main(){ float r=length(vQ)*vR,a=atan(vQ.y,vQ.x),e=vR-.06; float fw=fwidth(r
   const hint = make(g), warm = make(heat); return { hint, warm, begin() { hint.begin(); warm.begin(); }, end() { hint.end(); warm.end(); }, dispose() { hint.free(); warm.free(); m.dispose(); } };
 }
 /** Zeichnet alle Interaktionsobjekte des Zustands; Liste darf sich jederzeit ändern (Zuordnung über id). */
-export function createInteractables(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hub'): EnvModule {
+export const createInteractables = (ctx: EnvCtx, ahead?: boolean): EnvModule => finishSteps(interactableSteps(ctx, ahead));
+export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hub'): Steps<EnvModule> {
   const M = createMaterials(ctx), rings = hintRings(ctx), views = new Map<number, { v: View | null; kind: string; stamp: number; /** Licht, das dem Zustand folgt */ fire?: LiveLight }>(), fires: LiveLight[] = [], group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
   for (const i of ctx.map.interactables) { const l = LIGHT[i.kind], res = i.kind === 'resource' ? RES_LIGHT[resourceOf(i, ctx.theme.id)] : undefined, p: LightPlacement | null = l ? { x: i.x, z: i.z, y: l[0], color: l[1] === 'warm' ? ctx.theme.warm : l[1], intensity: l[2], range: l[3], flicker: l[4] } : res ? { x: i.x, z: i.z, y: 0.8, color: res, intensity: 4, range: 6, flicker: 0.06 } : null;
     // Feuerschalen gehen im Spiel an und aus: Ihr Licht steht mit wechselnder Stärke auf der Karte (LiveLights)
@@ -53,8 +55,9 @@ export function createInteractables(ctx: EnvCtx, ahead = ctx.map.regionId !== 'h
   const den = ctx.map.rooms.find((r) => r.tags.includes('door:archive')); if (den) for (const q of spotsOf('archive', 'lamps', den)) if (!fires.some((l) => Math.abs(l.x - q.x) + Math.abs(l.z - q.z) < 0.5)) { const l: LiveLight = { x: q.x, z: q.z, y: 1.5, color: ctx.theme.warm, intensity: 0, full: 24, range: 9, flicker: 0.3 }; fires.push(l); ctx.light(l); }
   // Jede Art einmal beim Laden bauen, statt beim ersten Näherkommen das Bild anzuhalten: alles auf der Karte (Kennungen vergibt die Welt der Reihe nach ab 1, sie bestimmen die Spielart) und was die Regie später hinstellt.
   // Die Muster stehen bis zum ersten echten Bild da, damit auch ihre Programme gezeichnet sind. Die Zuflucht steht ohnehin vom ersten Bild an im Blick.
+  const caged = ctx.map.interactables.some((i) => i.kind === 'quest' && i.data.look === 'cage') ? [0, 1, 2].map((n) => ({ kind: 'npc' as const, data: { npc: 'woodcutter', n } })) : [];
   const later = ([['exit_portal', {}], ['chest', { tier: 1 }], ['chest', { tier: 2 }], ['chest', { tier: 3 }], ['chest', { tier: 4 }]] as const).map(([kind, data]) => ({ kind, data })), blank = { x: 0, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, roomId: -1, progress: 0 };
-  let samples = !ahead ? [] : [...ctx.map.interactables, ...later].flatMap((i, n) => createView(ctx, M, { ...blank, ...i, id: n + 1 } as Interactable) ?? []); for (const v of samples) group.add(v.root);
+  let samples: View[] = [], n = 0; if (ahead) for (const i of [...ctx.map.interactables, ...later, ...caged]) { const v = createView(ctx, M, { ...blank, ...i, id: ++n } as Interactable); if (v) samples.push(v); yield; } for (const v of samples) group.add(v.root);
   const clear = () => { for (const v of samples) { group.remove(v.root); v.dispose(); } samples = []; };
   return {
     update(dt, f, s, cam) {

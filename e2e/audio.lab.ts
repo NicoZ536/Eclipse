@@ -121,6 +121,36 @@ export async function levels(part = 0, parts = 1) {
   } finally { Math.random = random; }
 }
 
+/** Neue Hinweise gegen das, was in ihrer Lage gleichzeitig klingt: Abstand über 350 Hz in den lautesten 50 ms, dazu die Seite, auf der sie liegen (links minus rechts, dB). Die Quelle steht 5 m links im Bild. */
+export async function clues(speaker = false) {
+  const YAW = Math.PI * 1.25, left = { x: Math.cos(YAW) * 5, z: -Math.sin(YAW) * 5 }, away = { x: -left.x * 0.6, z: -left.z * 0.6 }, B = 'boss' as const; type Bit = Partial<Cue> & { name: string; loop?: boolean };
+  const LAGE: Record<string, { clue: Bit; piece: string; phase?: number; with: Bit[] }> = {
+    'Lücke tut sich auf': { clue: { name: 'do_gap', bus: 'own' }, piece: 'boss_drowned_oracle', with: [{ name: 'arena_do', bus: 'air', loop: true }, { name: 'dg_ground', bus: 'danger' }, { name: 'do_breath', bus: B, at: away }] },
+    'Lücke ruft neben der Flut': { clue: { name: 'do_gap_loop', bus: 'own', loop: true }, piece: 'boss_drowned_oracle', with: [{ name: 'arena_do', bus: 'air', loop: true }, { name: 'do_wave_loop', bus: 'foe', db: 3, at: { x: away.x * 2, z: away.z * 2 }, loop: true }] },
+    'Spiegelbild klirrt': { clue: { name: 'do_image_loop', bus: B, loop: true }, piece: 'boss_drowned_oracle', with: [{ name: 'arena_do', bus: 'air', loop: true }] },
+    'Schild entsteht': { clue: { name: 'foe_shield_on', bus: 'foe' }, piece: 'sanctum', with: [{ name: 'bd_light', bus: 'own' }, { name: 'tx_blade', bus: 'own' }, { name: 'fw_drowned', bus: 'foe', at: away }] },
+    'Portal baut sich auf': { clue: { name: 'portal_build', bus: 'world', db: -1 }, piece: '', with: [{ name: 'boss_drowned_oracle_death', bus: B, when: 0.35 }] },
+    'Schutzlicht verlischt': { clue: { name: 'eh_light_fade', bus: B }, piece: 'boss_eclipse_heart', phase: 2, with: [{ name: 'eh_dark_loop', bus: B, loop: true }, { name: 'eh_beat', bus: B, at: away }] },
+    'Herz schwebt': { clue: { name: 'eh_hover_loop', bus: B, db: -1, loop: true }, piece: 'boss_eclipse_heart', with: [{ name: 'arena_eh', bus: 'air', loop: true }] },
+    'Sog des Orakels': { clue: { name: 'do_pull_loop', bus: 'foe', db: 3, loop: true }, piece: 'boss_drowned_oracle', with: [{ name: 'arena_do', bus: 'air', loop: true }, { name: 'dg_pull', bus: 'danger' }] },
+    'Dornenboden': { clue: { name: 'zl_briar', bus: 'foe', db: 3, loop: true }, piece: 'boss_hollow_stag', with: [{ name: 'arena_hs', bus: 'air', loop: true }] },
+    'Talent bereit': { clue: { name: 'wk_ready', bus: 'own' }, piece: 'woods', with: [{ name: 'dodge', bus: 'own' }] },
+    'Geste: Klinge am Schild': { clue: { name: 'ge_tap', bus: 'world' }, piece: '', with: [] },
+  };
+  const random = Math.random; Math.random = () => 0.5; const bank = new Bank(BASE, new OfflineAudioContext(1, 1, SR)), raw = new SoundCache(BASE, new OfflineAudioContext(2, 1, SR)), SEC = 2.6, out: Record<string, { over: number; side: number; loud: number }> = {}; for (const c of Object.values((bank as any).posts) as any[]) c.maxBytes = Infinity;
+  try {
+    for (const [name, l] of Object.entries(LAGE)) {
+      const render = async (bits: Bit[], music: string) => {
+        const ctx = offline(2, SEC), mixer = new Mixer(ctx, ctx.destination), player = new Player(ctx, mixer, bank, () => YAW), loops = new Loops(ctx, mixer, bank, player.ear, () => YAW); mixer.setOutput(speaker); for (const b of bits) await bank.load(b.name); await new Promise((r) => setTimeout(r, 0));
+        if (music) { const p = PIECES[music]!, k = l.phase ?? (music.startsWith('boss_') ? 1 : 0), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = await raw.load(p.files[0]!); g.gain.value = dbToGain(trimOf(music, 0, k)); src.connect(g).connect(mixer.music); src.start(0, p.loops[k]![0] / SR + 4); }
+        for (const b of bits) if (b.loop) loops.want(b.name, { bus: 'foe', ...b } as any); else player.play({ bus: 'own', prio: 3, limits: [], ...b, when: (b.when ?? 0) + 0.8 } as Cue); loops.update(false, false); const r = await ctx.startRendering(); return [r.getChannelData(0), r.getChannelData(1)];
+      };
+      const own = await render([{ at: left, ...l.clue }], ''), rest = await render(l.with, l.piece), from = l.clue.loop ? 1.2 : 0.8, a = present(own), b = present(rest), cut = (c: Float32Array) => c.slice(Math.round(from * SR)), power = (c: Float32Array) => cut(c).reduce((s, v) => s + v * v, 0);
+      out[name] = { over: round(lifts(a, b, [from], l.clue.loop ? 1.2 : 1.7)[0] ?? -99, 1), side: round(10 * Math.log10(power(own[0]!) / power(own[1]!)), 1), loud: round(loudest(own.map(cut)), 1) }; raw.keep(() => false);
+    }
+  } finally { Math.random = random; } return out;
+}
+
 /** Eigener Treffer mit allen Schichten durch das Mischpult; Lautheit der lautesten 100 und 400 ms, Mittel über `n` Anschläge */
 export async function strikes(n = 6) {
   const out: Record<string, { short: number; long: number }> = {}, bank = new Bank(BASE, new OfflineAudioContext(1, 1, SR)), me = { id: 1, defId: 'guardian', kind: 'player', x: 0, z: 0, look: { weapon: 'greatsword' }, stats: {}, stamina: 1 } as any, foe = { id: 2, defId: 'lost', kind: 'enemy' } as any;

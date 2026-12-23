@@ -7,6 +7,7 @@ import { onCast } from './recipes/casts';
 import { updateCharges } from './recipes/charge';
 import { onHeal, onHit, onMiss, onParry } from './recipes/hits';
 import { onBoon, onBossDown, onBossIntro, onBossPhase, onCleared, onDeath, onDodge, onDowned, onGate, onInteract, onLevel, onPickup, onPing, onReward, onRevived, onSpawn, onStagger, onStep } from './recipes/moments';
+import { onMidboss } from './recipes/midbosses';
 import { onFx } from './recipes/named';
 import { createStatusAura, hidden, onStatus } from './recipes/status';
 import { Steps } from './recipes/steps';
@@ -33,6 +34,7 @@ export function createEventFx(k: FxKit): FxModule {
         case 'interact': { const i = s.state.interactables.find((q) => q.id === e.interactableId), a = st.actor(e.actorId), o = i ?? a; if (o) onInteract(st, e.kind, o.x, o.z); return; }
         case 'gate': return onGate(st, e);
         case 'room': if (e.what === 'cleared') onCleared(st, e.roomId); return;
+        case 'midboss': { const a = st.actor(e.actorId); if (a) onMidboss(st, a, e.midboss, e.what); return; }
         case 'shake': return k.ctx.shake(e.x, e.z, e.power);
         case 'ping': return onPing(st, e.x, e.z);
         case 'dodge': case 'step': case 'status': case 'stagger': case 'downed': case 'revived': case 'spawn': case 'bossIntro': case 'bossPhase': {

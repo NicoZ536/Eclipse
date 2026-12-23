@@ -6,6 +6,7 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 | Ordner unter `public/audio` | Inhalt | Format | Quelle |
 |---|---|---|---|
 | `sfx/<name>_<n>.mp3` | Einzelklänge und kurze Schleifen | meist mono, 72–96 kbit/s | ElevenLabs, Soundeffekte, teils geschichtet |
+| `sfx/mb_*.mp3` | 51 Dateien: Laute und Klänge der fünf Zwischengegner | mono, 80 kbit/s | selbst gebaut aus `sfx`, `tools/audio/zwischen.py` |
 | `ambience/bed_<gebiet>.mp3` | 6 Schleifen zu 64 s | stereo, 96 kbit/s | ebenso |
 | `voice/<person>/<stimmung>_<n>.mp3` | 346 wortlose Laute, 17 Personen und Bosse, zusammen 2,2 MB | mono, trocken, 44,1 kHz, 64 kbit/s, −18 LUFS | ElevenLabs, Sprachmodell mit Regie |
 | `film/*.mp3` | 12 Zeilen von Reesa für die Filme „Die Kette“ und „Die Laterne“ | mono, trocken, 44,1 kHz, 56 kbit/s, −18,5 LUFS | ElevenLabs, Sprache |
@@ -16,6 +17,8 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 2. `python3 tools/audio/messen.py --nur <teil>` misst Dauer, Lautheit, Spitze und Hauptton (`messwerte.json`).
 3. `node tools/audiomanifest.mjs` erzeugt `src/audio/manifest.ts`. Es meldet fehlende, überzählige und ungemessene Dateien; ein Test vergleicht alles.
 4. Auslöser im Code oder Name in `tools/audio/offen.json`.
+
+**Ableiten statt aufnehmen:** `tools/audio/ableitungen.json` beschreibt, wie ein Klang aus vorhandenen Dateien entsteht (schneiden, umkehren, umstimmen, filtern, schichten, Faltung mit gerechneter Antwort). `cd tools/audio && python3 ableiten.py --nur <name>` baut ihn, danach Schritt 2 und 3. Was in einem Gefahrenzeichen `dg_*` oder in `pr_gold` steckt, bleibt auch hier tabu.
 
 **Lieferung vom 23.12.2026** (110 Aufnahmen, 75 Klänge: Bosse, Gegner, Eliten): 66 Klänge mit 99 Dateien sind im Spiel, 61 davon neu, fünf ersetzen Fassungen älterer Klänge (`boss_hollow_stag_roar_1`, `eh_echo_1`, `sp_throw_1`, `sh_mark_1`, `wp_daggers_1/2/4`). Entfernt wurde keine Datei: Alles, was bisher vertrat, klingt noch an anderer Stelle. Nicht übernommen und warum: `docs/SOUNDDESIGN.md`, Abschnitt 14, „Offen“. Leise Aufnahmen (`hs_thorn_ripe`, `eh_hurt_3`) gleicht der Zielpegel aus, die Dateien sind unverändert.
 

@@ -1,7 +1,10 @@
 /** Archivbestand: Aufzeichnungen einsammeln, Worte für Synergien, Bestiarium. Ohne DOM. */
+import { DOORS, DOORS_READY } from '../../../data/doors';
 import { ELEMENTS, EXPEDITION_REGIONS, type Element, type RegionId } from '../../../contracts/ids';
 import type { EnemyDef, SynergyDef } from '../../../contracts/defs';
 import type { ProfileSave } from '../../../contracts/meta';
+import { CHAPTERS_LIVE } from '../../../data/pace';
+import { midbossCodex } from '../../../data/story/midbossTales';
 import { Enemies, Regions, Statuses } from '../../../sim/registry';
 import { ELEMENT_NAME } from '../../icons/icon';
 
@@ -60,12 +63,32 @@ export function synergyCues(s: SynergyDef): { setup: Cue[]; trigger: Cue[] } {
 // ---------------------------------------------------------------- Bestiarium
 export const FAMILY: Record<EnemyDef['family'], { word: string; icon: string }> = { lost: { word: 'Verlorene', icon: 'spirit' }, beast: { word: 'Bestie', icon: 'root' }, knight: { word: 'Ritter', icon: 'helm' }, caster: { word: 'Zauberer', icon: 'arcane' }, demon: { word: 'Dämon', icon: 'skull' }, giant: { word: 'Riese', icon: 'earthsplitter' }, boss: { word: 'Boss', icon: 'crown' }, dummy: { word: 'Übungsziel', icon: 'target' } };
 export const ROLE: Record<EnemyDef['role'], string> = { swarm: 'kommt in Scharen', skirmisher: 'schnell und angriffslustig', tank: 'hält viel aus', ranged: 'greift aus der Ferne an', support: 'stärkt andere', drainer: 'raubt Leben und Energie', bruiser: 'schlägt langsam, aber hart zu', boss: 'beherrscht sein Gebiet', dummy: 'steht still' };
-/** Gebiet je Zwischenboss */
-const MINI_HOME: Record<string, RegionId> = { snow_warden: 'frostcrown' };
-export interface Beast { def: EnemyDef; regions: RegionId[]; known: boolean }
-/** Gegner gelten als bekannt, sobald eine ihrer Regionen offen ist; Bosse erst nach ihrem Fall. */
-export function bestiary(p: ProfileSave): Beast[] {
-  const home = (id: string) => EXPEDITION_REGIONS.filter((r) => { const d = Regions.find(r); return d?.boss === id || MINI_HOME[id] === r || d?.enemies.some((e) => e.id === id); });
-  return Enemies.all().filter((d) => d.family !== 'dummy').map((def) => ({ def, regions: home(def.id), known: def.boss ? !!p.story.bosses[def.boss.id] || (def.id in MINI_HOME && !!p.story.flags[`boss_${def.id}`]) : home(def.id).some((r) => p.story.unlockedRegions.includes(r)) })).filter((b) => b.regions.length).sort((a, b) => Number(!!a.def.boss) - Number(!!b.def.boss) || EXPEDITION_REGIONS.indexOf(a.regions[0]!) - EXPEDITION_REGIONS.indexOf(b.regions[0]!));
+/** Art und Rolle in Worten. Neue Werte aus den Daten bekommen einen allgemeinen Namen, statt das Verzeichnis zu stören. */
+export const familyOf = (d: EnemyDef): { word: string; icon: string } => (FAMILY as Record<string, { word: string; icon: string } | undefined>)[d.family] ?? { word: 'Wesen', icon: 'skull' };
+export const roleOf = (d: EnemyDef): string => (ROLE as Record<string, string | undefined>)[d.role] ?? '';
+export type Rank = 'common' | 'mid' | 'boss';
+export const RANK_NAME: Record<Rank, string> = { boss: 'Bosse', mid: 'Zwischengegner', common: 'Die Verlorenen und ihresgleichen' };
+/** Bosse und Zwischengegner nennen es in ihren Daten; was sonst keine der üblichen Rollen spielt, steht ebenfalls zwischen ihnen und den gewöhnlichen Gegnern. */
+export const rankOf = (d: EnemyDef): Rank => (d.boss ? 'boss' : d.midboss ? 'mid' : d.role in ROLE && d.role !== 'boss' && d.family !== 'boss' ? 'common' : 'mid');
+export interface Beast { def: EnemyDef; regions: RegionId[]; known: boolean; rank: Rank; /** Vorgeschichte, Hinweise und Bild eines Zwischengegners */ tale?: ReturnType<typeof midbossCodex>[number] }
+/** Steht diese Kennung irgendwo in den Angaben des Gebiets? Neue Listen dort (etwa für Zwischengegner) zählen damit von selbst. */
+const livesIn = (r: RegionId, id: string): boolean => { const d = Regions.find(r); return !!d && Object.values(d).some((v) => v === id || (Array.isArray(v) && v.some((x) => x === id || (x as { id?: unknown } | null)?.id === id))); };
+/**
+ * Gegner gelten als bekannt, sobald eine ihrer Regionen offen ist; Bosse erst nach ihrem Fall, Zwischengegner nach der ersten Begegnung.
+ * Zwischengegner treten nur in Kapiteln auf: Solange die ruhen (`live`), stehen sie weder in der Liste noch in der Zählung.
+ */
+/** Zwischenbosse ohne eigenes Gebiet in den Daten: Wärter wohnen hinter ihrer Tür */
+const homeOf = (id: string): RegionId | undefined => (DOORS_READY ? Object.values(DOORS) : []).find((d) => d.warden === id)?.region;
+export function bestiary(p: ProfileSave, live: boolean = CHAPTERS_LIVE): Beast[] {
+  const order: Rank[] = ['common', 'mid', 'boss'], tales = new Map(midbossCodex(p.story.flags).map((t) => [t.id as string, t]));
+  return Enemies.all().filter((d) => d.family !== 'dummy' && (live || !d.midboss)).map((def): Beast => {
+    const regions = def.midboss ? [def.midboss.region] : EXPEDITION_REGIONS.filter((r) => homeOf(def.id) === r || livesIn(r, def.id)), tale = def.midboss && tales.get(def.midboss.id);
+    return { def, regions, rank: rankOf(def), tale, known: tale ? tale.met : def.boss ? !!p.story.bosses[def.boss.id] || !!p.story.flags[`boss_${def.boss.id}`] : regions.some((r) => p.story.unlockedRegions.includes(r)) };
+  }).filter((b) => b.regions.length).sort((a, b) => order.indexOf(a.rank) - order.indexOf(b.rank) || EXPEDITION_REGIONS.indexOf(a.regions[0]!) - EXPEDITION_REGIONS.indexOf(b.regions[0]!));
+}
+/** Was einen Gegner ausmacht, in fünf Stufen gegen die übrigen seines Rangs gemessen */
+export function traitsOf(d: EnemyDef): { label: string; icon: string; n: number }[] {
+  const peers = Enemies.all().filter((x) => x.family !== 'dummy' && rankOf(x) === rankOf(d)), step = (of: (x: EnemyDef) => number) => { const l = peers.map(of), lo = Math.min(...l), hi = Math.max(...l); return hi === lo ? 3 : 1 + Math.round(4 * Math.sqrt((of(d) - lo) / (hi - lo))); };
+  return [{ label: 'Leben', icon: 'heart', n: step((x) => x.hp) }, { label: 'Schlagkraft', icon: 'physical', n: step((x) => x.power) }, { label: 'Tempo', icon: 'dodge', n: step((x) => x.speed) }, { label: 'Rüstung', icon: 'fortify', n: step((x) => x.armor) }];
 }
 export const affinities = (d: EnemyDef) => ({ weak: ELEMENTS.filter((e) => (d.resist?.[e] ?? 0) < 0), strong: ELEMENTS.filter((e) => (d.resist?.[e] ?? 0) > 0) });

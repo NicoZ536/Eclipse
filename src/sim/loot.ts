@@ -5,6 +5,9 @@ import type { DifficultyId, Rarity, ResourceId } from '../contracts/ids';
 import { REGION_RESOURCE } from '../contracts/ids';
 import { dist } from '../core/math';
 import { generateItem, rank } from '../data/items';
+import { pace } from '../data/pace';
+import type { Source } from '../data/items/sources';
+import type { RegionId } from '../contracts/ids';
 import { DIFFICULTY } from './world/director';
 import { fv } from './combat/effects';
 import { usedElements } from './elements';
@@ -14,8 +17,6 @@ import { Regions } from './registry';
 export type LootRank = 'normal' | 'elite' | 'boss';
 /** Fundglück je Schwierigkeitsgrad: bessere Seltenheiten statt bloß mehr Gegenstände. */
 export const DIFFICULTY_LUCK: Record<DifficultyId, number> = { wanderer: 0, veteran: 0.4, nightmare: 0.9, eclipse: 1.6 };
-/** Pechschutz: ab SOFT Funden ohne Legendäres steigt das Glück, bei HARD ist der nächste sicher. */
-export const PITY_SOFT = 30, PITY_HARD = 75;
 
 type Range = [number, number];
 interface Table {
@@ -32,8 +33,11 @@ const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table
   chest4: { gold: [150, 220], goldChance: 1, essence: [20, 28], essenceChance: 1, shards: [3, 4], shardChance: 1, regional: [10, 14], regionalChance: 1, items: [1, 1, 0.5], min: 'rare', luck: 1, health: 0, potion: 0 },
 };
 
+/** Fundorte eines Gebiets. Truhen gehören zu jedem; der Boss nur zu seinem eigenen Fall und seiner Truhe. */
+export const sourcesOf = (region: RegionId): Source[] => (region === 'hub' ? [] : [region, 'chest', ...(Regions.find(region)?.boss ? [Regions.get(region).boss!] : [])]);
+const spotsOf = (w: World, kind: LootRank | 'chest', bossChest = false): Source[] => { const r = w.state.spec.regionId, boss = Regions.find(r)?.boss; if (r === 'hub') return []; if (w.mem.door) return ['doors', r]; return [r, ...(kind === 'chest' ? ['chest' as const] : []), ...(boss && (kind === 'boss' || bossChest) ? [boss] : [])]; };
 /** Gegnerlevel des laufenden Gebiets. */
-export const areaLevel = (w: World): number => (w.mem.door ? (w.mem.level as number) : (Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level);
+export const areaLevel = (w: World): number => (w.mem.door ? (w.mem.level as number) : (w.state.spec.quest?.level ?? Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level);
 export const regionResource = (w: World): ResourceId | null => { const r = w.state.spec.regionId; return r === 'hub' ? null : REGION_RESOURCE[r]; };
 /** Gegenstandslevel: folgt dem Gegner, bleibt aber für den Träger nutzbar (Koop mit stärkerem Host). Höchstlevel ohne Deckel. */
 export const dropLevel = (enemyLevel: number, playerLevel: number): number => (playerLevel >= 30 ? enemyLevel : Math.min(enemyLevel, playerLevel + 4));
@@ -42,34 +46,34 @@ const scatter = (w: World, x: number, z: number, r: number) => { const a = w.rng
 const put = (w: World, p: Actor, x: number, z: number, r: number, o: Partial<Pickup> & Pick<Pickup, 'kind' | 'amount'>) => { const at = scatter(w, x, z, r); w.spawnPickup({ ...o, ownerId: p.id, x: at.x, z: at.z }); };
 
 /** Würfelt einen Gegenstand für einen Spieler (Klasse, Glück, Pechschutz) – ohne ihn abzulegen. */
-export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number } = {}) {
+export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number; at?: Source[] } = {}) {
   const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);
-  const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - PITY_SOFT) / 20;
-  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= PITY_HARD && itemLevel >= 5 ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup) });
+  const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - pace().pity.soft) / 20;
+  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= pace().pity.hard && itemLevel >= pace().pity.from ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup), at: o.at ?? spotsOf(w, 'normal') });
   pity[p.id] = rank(it.rarity) >= rank('legendary') ? 0 : n + 1; return it;
 }
 /** `find` senkt alle Fundchancen: Größere Gruppen erschlagen mehr Gegner, jeder soll je Lauf etwa gleich viel finden. */
-function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: number, find = 1) {
+function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: number, at: Source[], find = 1) {
   if (!p.setup) return; const rng = w.rng, reward = DIFFICULTY[w.state.spec.difficulty].reward, spread = 0.9 + t.items.length * 0.45, regional = regionResource(w);
   const res = (resource: ResourceId, [a, b]: Range, chance: number, f: number) => { if (rng.chance(chance * find)) put(w, p, x, z, spread, { kind: 'resource', resource, amount: Math.max(1, Math.round(rng.range(a, b) * f)) }); };
   const growth = reward ** 0.6, wealth = 1 + (level - 1) * 0.05, matter = 1 + (level - 1) * 0.03, fine = reward ** 0.4, more = 1 + fv(p, 'find_matter') / 100;
   res('gold', t.gold, t.goldChance, wealth * growth * (1 + (p.setup.goldFind ?? 0) + fv(p, 'find_gold') / 100)); res('essence', t.essence, t.essenceChance, matter * growth * more);
   res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine * more);
-  for (const chance of t.items) if (rng.chance(chance * find)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
+  for (const chance of t.items) if (rng.chance(chance * find)) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level, at }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
   if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 * find : t.health * find)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });
   if (rng.chance(t.potion * find)) put(w, p, x, z, spread, { kind: 'potion', amount: 1 });
 }
 /** Wird vom Director bei jedem Gegnertod aufgerufen. Beschworenes (Schattlinge) lässt nur gelegentlich Heilung fallen. */
 export function rollDrops(w: World, enemyId: string, x: number, z: number, r: LootRank, level = areaLevel(w)) {
-  const party = partyOf(w), find = r === 'normal' ? party.reward : r === 'elite' ? party.eliteReward : 1;
+  const at = spotsOf(w, r), party = partyOf(w), find = r === 'normal' ? party.reward : r === 'elite' ? party.eliteReward : 1;
   for (const p of w.players) {
     if (enemyId === 'shadeling' && r === 'normal') { if (w.rng.chance(0.05 * find)) put(w, p, x, z, 0.8, { kind: 'health', amount: 0.08 }); }
-    else rollTable(w, p, TABLES[r], x, z, level, find);
+    else rollTable(w, p, TABLES[r], x, z, level, at, find);
   }
 }
 /** Truheninhalt für einen Spieler. Stufe 1 = am Weg, 2 = Abzweig/Ereignis, 3 = Geheimnis, 4 = Bosstruhe. */
 export function rollChest(w: World, playerId: number, tier: number, x: number, z: number) {
-  const p = w.actor(playerId); if (p?.kind === 'player') rollTable(w, p, TABLES[`chest${Math.min(4, Math.max(1, Math.round(tier) || 1)) as 1 | 2 | 3 | 4}`], x, z, areaLevel(w));
+  const p = w.actor(playerId); if (p?.kind === 'player') rollTable(w, p, TABLES[`chest${Math.min(4, Math.max(1, Math.round(tier) || 1)) as 1 | 2 | 3 | 4}`], x, z, areaLevel(w), spotsOf(w, 'chest', tier >= 4));
 }
 const REACH = 0.9, MAGNET = 3.2, SETTLE = 0.45;
 function collect(w: World, a: Actor, p: Pickup) {

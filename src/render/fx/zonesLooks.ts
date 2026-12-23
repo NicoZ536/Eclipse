@@ -5,7 +5,7 @@ import type { GroundStyle } from './zonesGround';
 import type { Pal } from './zonesGl';
 
 /** großer aufrechter Körper einer Zone, siehe zonesForms.ts */
-export type ZoneForm = 'tide' | 'geyser' | 'sickle' | 'heave' | 'wall' | 'thorns' | /** leichte Dornenspur */ 'briar' | 'gaze';
+export type ZoneForm = 'tide' | 'geyser' | 'sickle' | 'heave' | 'wall' | 'thorns' | /** leichte Dornenspur */ 'briar' | 'gaze' | /** Kettenglieder entlang Bahn oder Ring */ 'chain' | /** glühende Kette */ 'hotChain' | /** Kettenglied fällt vom Himmel */ 'linkfall' | /** Raben stürzen die Bahn entlang */ 'ravens';
 /** Körper der Frostkrone, siehe zonesFrost.ts */
 export type FrostForm = 'icicle' | 'spires' | 'thread' | 'floe' | 'slide' | 'dump' | 'heap' | 'mound' | 'sledge' | 'blaze' | 'lantern';
 /** Orte hinter vereisten Türen, siehe zonesDoors.ts */
@@ -53,6 +53,10 @@ const NAMED: Record<string, ZoneLook> = {
   ice_flood: { ground: 'flood', pal: 'water', door: 'flood', wide: true, calm: true, fade: 1.3 }, bath_refuge: { ground: 'ward', pal: 'gold', light: 5 }, bath_ice: { ground: 'flood', pal: 'ice', door: 'slick', wide: true, calm: true, still: true, fade: 0.9 }, plinth_ice: { ...ICY, door: 'plinth', calm: true, light: 7 }, bucket_wave: { ground: 'water', pal: 'water', door: 'wavelet' },
   ice_hole: { ground: 'hole', pal: 'ice', door: 'hole', fade: 0.7 }, warden_sunk: { ground: 'plain', pal: 'ice', door: 'sunk', hide: true, calm: true, fade: 0.5 }, fish_net: { ground: 'net', pal: 'dust', door: 'net', fade: 0.3 },
   drop_hammer: { ground: 'quake', pal: 'physical', door: 'hammer' }, chain_roll: { ground: 'quake', pal: 'physical', door: 'links', fade: 0.4 }, smoke_fill: { ground: 'fume', pal: 'smoke', door: 'fume', fade: 0.6 }, smoke_trail: { ground: 'fume', pal: 'smoke', door: 'trail', fade: 0.5 }, coal_spill: { ...FIRE, upN: 0.7, light: 12, door: 'coals' },
+  // Zwischengegner
+  iron_snare: { ground: 'snare', pal: 'gold', solid: 'jaw' }, raven_dive: { ...SHADOW, up: undefined, form: 'ravens' }, arrow_volley: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 0.7 }, arrow_mark: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 1.3 },
+  baptism_pool: { ...WATER, light: 5 }, baptism_burst: { ...WATER, light: 10, form: 'geyser' }, tide_ring: { ground: 'wave', pal: 'water', form: 'wall', formPal: 'water' }, hot_chain: { ground: 'plain', pal: 'fire', light: 10, form: 'hotChain' },
+  chain_hand: { ground: 'quake', pal: 'gold', form: 'chain' }, chain_ring: { ...RUNE, pal: 'gold', light: 6, form: 'chain' }, shackle: { ...RUNE, pal: 'gold', light: 8, form: 'chain' }, chain_link: { ground: 'quake', pal: 'physical', form: 'linkfall' },
   echo_embers: { ...FIRE, pal: 'eclipse', bare: true }, echo_flood: { ...WATER, pal: 'eclipse', quiet: true }, echo_wave: { ground: 'quake', pal: 'eclipse', quiet: true }, echo_hammer: { ...QUAKE, pal: 'eclipse', quiet: true }, echo_shockring: { ground: 'wave', pal: 'eclipse', light: 8 }, echo_stag_lane: { ...SHADOW, pal: 'eclipse' },
 };
 /** eigene Zuordnung vorhanden (kein Rückfall auf Wortbestandteile oder Element)? */

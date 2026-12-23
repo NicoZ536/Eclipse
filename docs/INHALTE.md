@@ -36,14 +36,16 @@ heute: die Expedition in vier Schwierigkeitsgraden. E1 und E2 sind nachgezählt,
 Stich ließ, und wie das Land wieder hell wird. E1 bis E4 folgen seiner Tat zurück bis zu der Frau, die ihm zeigte, wie es geht. E5 bis E8
 räumen nach dem Sieg auf: Kette, Geflüchtete, Eingeschlossene, die letzten Verlorenen.
 
-**Himmel:** E1 bis E4 gehen vor und nach dem Sieg. Vorher ist es immer dunkel; nachher zieht sich die Kette nachts wieder zusammen, und gereist
-wird nachts. Der Himmel passt also immer, nur Gespräche über die Sonne brauchen zwei Fassungen. E5 bis E8 gibt es erst nach dem Sieg.
+**Zeitpunkt:** Alle acht Etappen sind die Fortsetzung nach Kapitel 5. Tagsüber scheint wieder die Sonne, nachts zieht sich die Kette zusammen, und
+gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätten sie den ersten Morgen schon gesehen.
+**Schalter:** `src/data/stages.ts`, je Etappe einer. Aus heißt: Sie kommt im Spiel nicht vor (`tests/stages.off.test.ts`).
 **Licht bedeutet überall dasselbe:** Es macht Verlorene schwach, weil sie sich darin erinnern, wer sie waren. Im Dunkeln vergessen sie es.
 
-### E1 · Die Frostkrone (Gebiet, Level 19; ab dem Sieg über Karhaz)
+### E1 · Die Frostkrone (Gebiet nach Kapitel 5; mit Kapiteln Level 27, ohne 22)
 - **Warum es den Ort gibt:** Es ist Karhaz' Winterburg. Als bei ihm das Brennholz ausging, schickte er seine kranke Tochter Linn dorthin. Auf dem
   Pass davor ist sie erfroren, deshalb hat er die Sonne angekettet.
-- **Warum jetzt:** Karhaz ist besiegt, niemand sperrt mehr den Weg. Die Helden wollen wissen, was damals wirklich passiert ist.
+- **Warum jetzt:** Die Sonne scheint wieder, und überall taut es, nur am Pass nicht. Jeden Morgen liegt der Schnee ein Stück näher an der Zuflucht. Reesa bittet die
+  Helden, oben nachzusehen, und zum ersten Mal ist der Schnee auf dem Weg weich genug, um hinaufzukommen.
 - **Wer kämpft:** Edda, Linns Amme. Sie war nur Holz holen, als das Kind erfror, und nimmt nun jedem das Feuer weg, damit Linn es warm hat.
   Zwischenboss Halvar, der Kutscher, räumt noch immer den Pass für Linns Schlitten.
 - **Danach:** Edda hört auf zu warten und schenkt den Helden Linns Laterne. Reesa erfährt, wie Linn starb; Brannocs Familie hat die Laterne gebaut.
@@ -51,7 +53,7 @@ wird nachts. Der Himmel passt also immer, nur Gespräche über die Sonne brauche
 - **Neu:** sieben Gegner, zwei Bosse, fünf Ereignisse, zwei Grundrisse, Rohstoff Wintersilber. **Öffnet:** die Laterne, ein Feuer zum Mitnehmen.
 - **Führt weiter:** In der Laterne brennt noch Feuer aus der Zeit vor der Dunkelheit. Nur dieses Feuer taut das Eis jenes Winters.
 
-### E2 · Vereiste Türen (acht Nebenorte in den alten Gebieten; vor und nach dem Sieg)
+### E2 · Vereiste Türen (acht Nebenorte in den alten Gebieten; nach der Frostkrone)
 - **Warum:** Für die Schmiede der Kette ließ Karhaz überall Brennholz und Eisen einsammeln. Wer sich wehrte, wurde ohne Feuer eingesperrt, und
   die Türen froren zu. Er wollte den Winter beenden und ließ dafür andere erfrieren.
 - **Warum jetzt:** Mit Linns Laterne lassen sich diese Türen zum ersten Mal auftauen. Dahinter schlafen Menschen im Eis, die man noch retten kann.
@@ -61,7 +63,7 @@ wird nachts. Der Himmel passt also immer, nur Gespräche über die Sonne brauche
   **Öffnet:** Abstecher als Entscheidung im Lauf.
 - **Führt weiter:** Unter den Geretteten ist Jorid, eine Jägerin. Sie hat gesehen, wer die Befehle gab, und kennt alle zwölf Hauptleute.
 
-### E3 · Das Jagdbrett (Aufträge und Jagden; vor und nach dem Sieg)
+### E3 · Das Jagdbrett (Aufträge und Jagden; nach Jorids Befreiung)
 - **Warum:** Zwölf Hauptleute haben für Karhaz die Kette zur Sonne hinaufgezogen. Jeder behielt ein Glied davon als Lohn, und das lässt ihn nicht sterben.
 - **Warum jetzt:** Aus diesen Gliedern ließe sich eine neue Kette schmieden. Brannoc will sie alle einschmelzen, weil seine Familie die erste gebaut hat.
 - **Wer kämpft:** die Hauptleute. Sie wollen ihr Glied behalten, denn ohne es sind sie tot. Jeder flieht, hinterlässt Spuren und hat Gewohnheiten.
@@ -69,7 +71,7 @@ wird nachts. Der Himmel passt also immer, nur Gespräche über die Sonne brauche
 - **Neu:** zwölf benannte Gegner, Aufträge der Bewohner, die den Lauf verändern. **Öffnet:** selbst gewählte Ziele je Expedition.
 - **Führt weiter:** Der zwölfte Hauptmann ist in die Wüste geflohen, zu der Frau, die Karhaz gezeigt hat, wie man die Sonne einfängt.
 
-### E4 · Die Wüste am Leuchtturm (Gebiet; vor und nach dem Sieg)
+### E4 · Die Wüste am Leuchtturm (Gebiet; nach der letzten Jagd)
 - **Warum:** Hier steht der Turm der Lichtwärterin Nesrin. Karhaz bat sie um Hilfe für ein warmes Zimmer, und sie zeigte ihm, wie man Sonnenlicht
   mit Spiegeln einfängt. Er hat daraus die Kette gemacht.
 - **Warum jetzt:** Der letzte Hauptmann ist hier, und Nesrin weiß, wie die Kette am Himmel befestigt ist.

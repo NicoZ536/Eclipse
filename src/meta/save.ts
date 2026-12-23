@@ -9,6 +9,7 @@ import { type Backend, type Changes, type Entries, browserBackends, memoryBacken
 import { type Envelope, type Head, NewerSaveError, exportText, importText, open, restoreRaw, seal, wrap } from './saving/envelope';
 import { SAVE_VERSION } from '../contracts/meta';
 import { contentSum } from './saving/compare';
+import { stampFormat } from './saving/format';
 
 export interface LoadReport { /** Woher der geladene Stand stammt */ source: 'new' | 'main' | 'backup' | 'repaired'; savedAt: number; issues: string[]; /** Hinweis für den Spieler, null = alles in Ordnung */ message: string | null; /** Kennung des Inhalts, wie er auf dem Gerät lag (vor der Prüfung); für den Abgleich mit dem Konto */ sum?: string }
 export type { BackupInfo, StorageState } from '../contracts/meta';
@@ -153,7 +154,7 @@ export function createSaveStore(backends: Backend[] = browserBackends(), options
     // Ab dem ersten Charakter darum bitten, dass der Browser den Speicher nicht von sich aus räumt
     if (!asked && p.characters.length) { asked = true; void askPersistence(true); }
     const time = Date.now(); rev = Math.max(rev + 1, time); // fensterübergreifend steigend
-    const { text, env } = wrap(JSON.stringify(p), p.version, rev, writer, time); note(text, env); const o: SaveContext = { writer, known, loaded, since, time, keep, imported, settled, guard }; // sofort festhalten: das Profil ändert sich weiter
+    const { text, env } = wrap(JSON.stringify(stampFormat(p)), p.version, rev, writer, time); note(text, env); const o: SaveContext = { writer, known, loaded, since, time, keep, imported, settled, guard }; // sofort festhalten: das Profil ändert sich weiter
     const plan = (now: Entries) => planSave(now, text, o), first = guard ? stores.findIndex((s) => s.name === 'localstorage') : -1;
     // Mit `onConflict` entscheidet zuerst localStorage (sofort): Hält es an, schreibt auch keine andere Ablage
     const results: PromiseSettledResult<void>[] = []; if (first >= 0) { const [r] = await Promise.allSettled([lanes[first]!(plan)]); if (r!.status === 'rejected' && r!.reason instanceof StaleSaveError) { options.onConflict?.(r!.reason.message); throw r!.reason; } results[first] = r!; }

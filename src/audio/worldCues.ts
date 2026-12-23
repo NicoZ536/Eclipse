@@ -10,7 +10,7 @@ export const LOOT_SOUND: Record<Rarity, string> = { common: 'item', uncommon: 'i
 /** null = still, weil Bild, Effekt oder Dialog schon einen Klang mitbringt */
 export const USE_SOUND: Record<InteractableKind, string | null> = {
   chest: 'chest', exit_portal: 'portal', lever: 'lever', lore: 'lore_read', sealed_gate: 'lore_read',
-  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, ice_door: null,
+  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, ice_door: null, quest: null,
 };
 /** Truhen nach Stufe; bis 2 die schlichte */ export const chestSound = (tier: number) => (tier >= 4 ? 'chest_t4' : tier === 3 ? 'chest_t3' : 'chest');
 /** So lange nach dem Öffnen fliegt der Inhalt heraus, in s */ export const BURST = 0.25;
@@ -33,12 +33,15 @@ export const UI_SOUND: Record<UiSound, [name: string, fallback?: string]> = {
   ui_open_training: ['ui_open_training', 'ui_panel_open'], ui_open_portal: ['ui_open_portal', 'ui_panel_open'], ui_attribute: ['ui_attribute', 'ui_tap'], ui_ability_learn: ['ui_ability_learn', 'ui_confirm'], ui_vow: ['ui_vow', 'ui_confirm'],
   ui_enhance: ['ui_enhance', 'forge'], ui_reforge: ['ui_reforge', 'forge'], ui_craft: ['ui_craft', 'forge'], ui_salvage: ['ui_salvage', 'ui_confirm'], ui_coin_pay: ['ui_coin_pay', 'trade'],
   ui_potion_slot: ['ui_potion_slot', 'equip'], ui_dialog_next: ['ui_dialog_next', 'ui_tap'], ui_join: ['ui_join', 'ui_confirm'], ui_leave: ['ui_leave', 'ui_panel_close'], ui_ready: ['ui_ready', 'ui_confirm'],
-  ui_embark: ['ui_embark', 'ui_confirm'], build_up: ['build_up', 'ui_confirm'],
+  ui_embark: ['ui_embark', 'ui_confirm'],
+  ui_bag_open: ['ui_bag_open', 'ui_panel_open'], ui_bag_close: ['ui_bag_close', 'ui_panel_close'], ui_pick: ['ui_pick', 'ui_tap'], ui_wear_blade: ['ui_wear_blade', 'equip'], ui_wear_shaft: ['ui_wear_shaft', 'equip'], ui_wear_plate: ['ui_wear_plate', 'equip'], ui_wear_soft: ['ui_wear_soft', 'equip'],
+  ui_wear_trinket: ['ui_wear_trinket', 'equip'], ui_wear_all: ['ui_wear_all', 'equip'], ui_unwear: ['ui_unwear', 'equip'], ui_lock: ['ui_lock', 'ui_tap'], ui_unlock: ['ui_unlock', 'ui_tap'], build_up: ['build_up', 'ui_confirm'],
 };
+/** Gepäck: anfassen, anlegen, ablegen, sperren */ export const BAG = ['ui_pick', 'ui_bag_close', 'ui_wear_blade', 'ui_wear_shaft', 'ui_wear_plate', 'ui_wear_soft', 'ui_wear_trinket', 'ui_wear_all', 'ui_unwear', 'ui_lock', 'ui_unlock', 'ui_salvage', 'trade', 'equip'];
 /** Mit dem Fenster kommt, was darin gleich klingt */
 export const UI_NEXT: Partial<Record<UiSound, string[]>> = {
   ui_open_smithy: ['ui_enhance', 'ui_reforge', 'ui_craft', 'build_up'], ui_open_archive: ['ui_ability_learn', 'build_up'], ui_open_sanctuary: ['ui_vow', 'ui_coin_pay', 'build_up'], ui_open_market: ['ui_coin_pay', 'trade', 'build_up'], ui_open_training: ['ui_join', 'build_up'], ui_open_portal: ['ui_embark', 'build_up'],
-  ui_map_open: ['ui_map_close'], open: ['ui_salvage', 'ui_attribute', 'ui_ability_learn', 'ui_potion_slot', 'equip', 'ui_talent'],
+  ui_map_open: ['ui_map_close'], ui_bag_open: BAG, open: ['ui_salvage', 'ui_attribute', 'ui_ability_learn', 'ui_potion_slot', 'equip', 'ui_talent'],
 };
 /** Tonhöhe zu einem Wert 0..1: Regler eine Quinte, Reihen ebenso */
 export const uiRate = (value: number) => 0.8 + 0.4 * Math.min(1, Math.max(0, value));
@@ -54,6 +57,7 @@ export function worldCues(e: SimEvent, g: GameSession, play: (c: Cue) => void) {
   const near = (p: Point, kind: InteractableKind) => g.state.interactables?.find((i) => i.kind === kind && Math.hypot(i.x - p.x, i.z - p.z) < 0.5);
   switch (e.type) {
     case 'fx': {
+      /* aus dem Brunnen getrunken: Wasser, kein Feuer */ if (e.fx === 'rest' && e.element === 'ice') { cue('well_drop', 'world', PRIO.own, e, { fallback: 'step_water', db: 2 }); cue('potion', 'world', PRIO.own, e, { when: 0.35 }); break; }
       if (e.fx === 'harvest') { cue(HARVEST[g.state.spec?.regionId] ?? 'harvest_wood', 'world', PRIO.own, e, { fallback: 'item' }); break; } const s = WORLD_FX[e.fx] ?? (e.fx.startsWith('break_') ? WORLD_FX.break_crate : undefined); if (!s || e.x2 !== undefined) break; /* Strahlen gehören Wesen, nicht der Welt */ const o: Partial<Cue> = { db: s[1], fallback: s[2], rate: s[3] };
       if (e.fx === 'chest_open') { o.when = BURST; o.db = (e.r - 1.8) * 2; } if (e.fx === 'rune_on') o.rate = RUNE_RATE[(near(e, 'rune_plate')?.data.rune ?? 0) % RUNE_RATE.length]; cue(s[0], 'world', e.fx.startsWith('break_') ? N : PRIO.own, e, o); break;
     }

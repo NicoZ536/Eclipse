@@ -27,7 +27,7 @@ export function edge(p: ProfileSave, c: CharacterSave, r: RegionId, d: Difficult
 export interface RunLog { n: number; region: RegionId; difficulty: DifficultyId; win: boolean; level: number; damage: number; toughness: number; summary: RunSummary; best: string; buildings: number; gold: number; essence: number; shards: number; upgrades: number; sanctuary: number }
 
 /** Verwaltung zwischen den Läufen, wie sie ein vernünftiger Spieler vornimmt. */
-function manage(p: ProfileSave, c: CharacterSave) {
+export function manage(p: ProfileSave, c: CharacterSave) {
   const act = (a: MetaAction) => a(p, c).ok, lead = Classes.get(c.classId).primary;
   while (c.attributePoints >= 3) { act(A.spendAttribute(lead, 2)); act(A.spendAttribute('vitality', 1)); }
   const level = (it: ItemInstance, to: EquipSlot | null) => ({ ...it, upgrade: Math.max(it.upgrade, Math.min(c.equipment[to!]?.upgrade ?? 0, A.maxUpgrade(p)) - 1) }); // Erstattung deckt den größten Teil
@@ -44,7 +44,7 @@ function manage(p: ProfileSave, c: CharacterSave) {
 
 /** Welten werden je Region wiederverwendet: Die Kartenerzeugung spielt hier keine Rolle und kostet am meisten Zeit. */
 const worlds = new Map<RegionId, World>();
-function fresh(region: RegionId, difficulty: DifficultyId, seed: number): World {
+export function fresh(region: RegionId, difficulty: DifficultyId, seed: number): World {
   let w = worlds.get(region); if (!w) worlds.set(region, (w = new World(spec(region)))); for (const p of w.players) w.removeActor(p.id);
   w.state.spec = { ...w.state.spec, difficulty }; w.state.pickups = []; w.state.run.loot = {}; w.mem.pity = {}; w.rng = new Rng(seed); w.drain(); return w;
 }

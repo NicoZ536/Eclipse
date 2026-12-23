@@ -3,12 +3,15 @@ import type { EffectDef } from '../contracts/defs';
 import type { ClassId } from '../contracts/ids';
 import type { EffectRef } from '../contracts/sim';
 import type { ItemInstance, ItemSlotType } from '../contracts/meta';
+import { LEGENDARIES } from './legendaryIds';
 import { Effects, reg } from '../sim/registry';
 import { hypot } from '../core/math';
+import type { Source } from './items/sources';
 
 export interface SetDef {
+  /** Fundort; fehlt = überall */ from?: Source;
   id: string; name: string; lore: string;
-  pieces: { slot: ItemSlotType; name: string; /** bevorzugtes Rüstungsgewicht */ weight?: 'heavy' | 'light' | 'cloth' }[];
+  pieces: { slot: ItemSlotType; name: string; /** bevorzugtes Rüstungsgewicht */ weight?: 'heavy' | 'light' | 'cloth'; /** feste Grundform mit eigenem Aussehen (data/items/relics.ts) */ base?: string }[];
   bonuses: { count: number; effect: EffectRef; text: string }[];
 }
 export const SETS: readonly SetDef[] = [
@@ -36,9 +39,73 @@ export const SETS: readonly SetDef[] = [
       { count: 4, effect: { id: 'set_ash_voices_4', value: 160 }, text: 'Jede vierte Fähigkeit löst einen Aschestoß um dich herum aus, der 160 % Schaden verursacht.' },
     ],
   },
+  {
+    id: 'white_trail', name: 'Fährte des Weißen Hirsches', lore: 'Wer ihr folgt, kommt nie dort an, wo er hinwollte. Aber immer rechtzeitig.', from: 'hollow_stag',
+    pieces: [{ slot: 'helm', name: 'Lauscher der Fährte', base: 's_white_trail_helm' }, { slot: 'chest', name: 'Fell der Fährte', base: 's_white_trail_chest' }, { slot: 'legs', name: 'Läufe der Fährte', base: 's_white_trail_legs' }, { slot: 'boots', name: 'Hufe der Fährte', base: 's_white_trail_boots' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_white_trail_2', value: 8 }, text: '+8 % Lauftempo, und Ausweichen kostet 20 % weniger Ausdauer.' },
+      { count: 4, effect: { id: 'set_white_trail_4', value: 200 }, text: 'Nach 1,5 s Sprint löst dein nächster Treffer einen Hufschlag aus: Gegner im Umkreis von 3,5 m erleiden 200 % Schaden, und du bist 3 s lang in Eile.' },
+    ],
+  },
+  {
+    id: 'kings_gate', name: 'Wacht am Königstor', lore: 'Bald, haben sie gesagt. Also blieb er stehen.', from: 'fallen_guardian',
+    pieces: [{ slot: 'helm', name: 'Haupt der Torwacht', base: 's_kings_gate_helm' }, { slot: 'chest', name: 'Mauer der Torwacht', base: 's_kings_gate_chest' }, { slot: 'gloves', name: 'Griff der Torwacht', base: 's_kings_gate_gloves' }, { slot: 'ring', name: 'Schwur der Torwacht', base: 's_kings_gate_ring' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_kings_gate_2', value: 15 }, text: '+15 % Rüstung und +20 % Haltung.' },
+      { count: 4, effect: { id: 'set_kings_gate_4', value: 12 }, text: 'Blockst oder parierst du, sammelst du einen Stein, höchstens fünf. Jeder verringert erlittenen Schaden um 3 %. Dein nächster schwerer Angriff verbraucht sie und verursacht je Stein 12 % mehr Schaden.' },
+    ],
+  },
+  {
+    id: 'drowned_prayers', name: 'Gebete der Ertrunkenen', lore: 'Sie beteten weiter, als das Wasser schon über den Altar stieg.', from: 'drowned_oracle',
+    pieces: [{ slot: 'helm', name: 'Haube der Ertrunkenen', base: 's_drowned_prayers_helm' }, { slot: 'chest', name: 'Gewand der Ertrunkenen', base: 's_drowned_prayers_chest' }, { slot: 'amulet', name: 'Perle der Ertrunkenen', base: 's_drowned_prayers_amulet' }, { slot: 'ring', name: 'Ring der Gebete', base: 's_drowned_prayers_ring' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_drowned_prayers_2', value: 12 }, text: '+12 % Energie und +12 % Heilkraft.' },
+      { count: 4, effect: { id: 'set_drowned_prayers_4', value: 18 }, text: 'Deine Fähigkeiten durchnässen Gegner. Durchnässte Gegner erleiden 18 % mehr Schaden von dir.' },
+    ],
+  },
+  {
+    id: 'ash_chain', name: 'Kette des Aschefürsten', lore: 'Zweitausend Glieder reichten bis zur Sonne. Vier davon trägst du.', from: 'ash_tyrant',
+    pieces: [{ slot: 'gloves', name: 'Erstes Glied', base: 's_ash_chain_gloves' }, { slot: 'legs', name: 'Zweites Glied', base: 's_ash_chain_legs' }, { slot: 'boots', name: 'Drittes Glied', base: 's_ash_chain_boots' }, { slot: 'amulet', name: 'Viertes Glied', base: 's_ash_chain_amulet' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_ash_chain_2', value: 8 }, text: '+8 % körperlicher Schaden und Feuerschaden.' },
+      { count: 4, effect: { id: 'set_ash_chain_4', value: 80 }, text: 'Jeder zwölfte Treffer spannt die Kette: Gegner im Umkreis von 6 m werden zu dir gezogen und erleiden 80 % Schaden.' },
+    ],
+  },
+  {
+    id: 'half_dark', name: 'Halbe Finsternis', lore: 'Eine Hälfte sieht dich kommen. Die andere hat dich schon gesehen.', from: 'eclipse_heart',
+    pieces: [{ slot: 'helm', name: 'Stirn der Finsternis', base: 's_half_dark_helm' }, { slot: 'gloves', name: 'Klauen der Finsternis', base: 's_half_dark_gloves' }, { slot: 'boots', name: 'Schritt der Finsternis', base: 's_half_dark_boots' }, { slot: 'ring', name: 'Rand der Finsternis', base: 's_half_dark_ring' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_half_dark_2', value: 5 }, text: '+5 % kritische Trefferchance und +10 % Schattenschaden.' },
+      { count: 4, effect: { id: 'set_half_dark_4', value: 30 }, text: 'Nach fünf kritischen Treffern wird es 5 s lang finster: Du verursachst 30 % mehr Schaden und bist in Eile.' },
+    ],
+  },
+  {
+    id: 'gravediggers', name: 'Totengräberzunft', lore: 'Jeder von ihnen hat ein Grab zu viel ausgehoben. Zur Sicherheit.', from: 'chest',
+    pieces: [{ slot: 'chest', name: 'Kittel der Zunft', base: 's_gravediggers_chest' }, { slot: 'gloves', name: 'Schwielen der Zunft', base: 's_gravediggers_gloves' }, { slot: 'legs', name: 'Erdhosen der Zunft', base: 's_gravediggers_legs' }, { slot: 'boots', name: 'Stiefel der Zunft', base: 's_gravediggers_boots' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_gravediggers_2', value: 2 }, text: '+2 % Lebensraub und +6 % maximales Leben.' },
+      { count: 4, effect: { id: 'set_gravediggers_4', value: 60 }, text: 'Nach fünf getöteten Gegnern steigen zwei Verlorene Seelen aus der Erde und kämpfen 12 s lang mit 60 % Stärke für dich.' },
+    ],
+  },
+  {
+    id: 'endless_road', name: 'Straße ohne Ende', lore: 'Der Händler sagt, sie sei kaum getragen. Die Sohlen sagen etwas anderes.', from: 'market2',
+    pieces: [{ slot: 'legs', name: 'Hosen der Straße', base: 's_endless_road_legs' }, { slot: 'boots', name: 'Sohlen der Straße', base: 's_endless_road_boots' }, { slot: 'amulet', name: 'Münze der Straße', base: 's_endless_road_amulet' }, { slot: 'ring', name: 'Schlaufe der Straße', base: 's_endless_road_ring' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_endless_road_2', value: 12 }, text: 'Du findest 12 % mehr Gold und ziehst Funde aus 40 % größerer Entfernung an.' },
+      { count: 4, effect: { id: 'set_endless_road_4', value: 15 }, text: 'Je weiter du auf einer Reise läufst, desto mehr Schaden verursachst du: 1 % je 60 m, bis zu 15 %.' },
+    ],
+  },
+  {
+    id: 'back_to_back', name: 'Rücken an Rücken', lore: 'So stehen zwei, die sich nicht umdrehen müssen.', from: 'eclipse_heart',
+    pieces: [{ slot: 'helm', name: 'Schleier der beiden', base: 's_back_to_back_helm' }, { slot: 'chest', name: 'Mantel der beiden', base: 's_back_to_back_chest' }, { slot: 'legs', name: 'Saum der beiden', base: 's_back_to_back_legs' }, { slot: 'amulet', name: 'Hälfte der beiden', base: 's_back_to_back_amulet' }],
+    bonuses: [
+      { count: 2, effect: { id: 'set_back_to_back_2', value: 8 }, text: '+8 % maximales Leben und +8 % Widerstand.' },
+      { count: 4, effect: { id: 'set_back_to_back_4', value: 14 }, text: 'Ist ein Gefährte im Umkreis von 6 m, erleidet ihr beide 14 % weniger Schaden, und deine Synergien laden deine ultimative Fähigkeit um 3 % auf.' },
+    ],
+  },
 ];
 /** Effekte, die nur für bestimmte Klassen Sinn ergeben, erscheinen nur bei ihnen als Zufallsfund. */
-export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'], lg_ember_oath: ['arcanist'] };
+export const LEGENDARY_CLASSES: Readonly<Record<string, readonly ClassId[]>> = { lg_plague_thread: ['shade'], lg_soul_anchor: ['soulcaller'], lg_ember_oath: ['arcanist'], ...Object.fromEntries(LEGENDARIES.flatMap((l) => (l.classes ? [[l.id, l.classes]] : []))) };
 export const findSet = (id: string | undefined): SetDef | undefined => id ? SETS.find((s) => s.id === id) : undefined;
 
 /** Anzahl getragener Teile je Set (verschiedene Slots; zwei gleiche Ringe zählen einmal). */

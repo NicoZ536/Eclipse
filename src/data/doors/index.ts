@@ -2,7 +2,7 @@
 import type { DoorId, MiniBossId, RegionId } from '../../contracts/ids';
 
 /** Schalter der Etappe: Türen, Gespräche und Aufgaben erscheinen zusammen oder gar nicht. */
-export const DOORS_READY: boolean = true;
+export { DOORS_READY } from '../stages';
 export interface DoorDef {
   id: DoorId; region: RegionId; name: string;
   /** Wärter aus Karhaz' Truppe */ warden: MiniBossId;

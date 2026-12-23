@@ -5,6 +5,8 @@ import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleTo, clamp } from '../../core/math';
 import { Regions } from '../registry';
+import { REGION_FROM } from '../../data/pace';
+import { waitFlag } from '../../data/story/types';
 import { storyOf } from './api';
 import { hasNews, openTalk } from './talk';
 
@@ -25,7 +27,8 @@ function pointTheWay(w: World) {
   const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), fresh = w.players.every((p) => storyOf(w, p.id).has('prolog_done') && !storyOf(w, p.id).has('boss_hollow_stag')), next1 = !ask && fresh ? FIRST.find(([id]) => w.players.some((p) => hasNews(w, p.id, id))) : undefined, who = ask ? 'veyra' : next1?.[0];
   const to = w.state.interactables.find((i) => (who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === 'portal'));
   const next = EXPEDITION_REGIONS.map((id) => Regions.get(id)).find((r) => w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`)));
-  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : next ? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
+  const early = next && w.players.some((p) => storyOf(w, p.id).has(waitFlag(next.id)));
+  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${next.name.replace(/^D/, 'd')}` : next ? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 

@@ -25,6 +25,8 @@ const GAITS: Record<string, Partial<Gait>> = {
   mist_witch: { lift: 0.5, bob: 0.35, stride: 0.75, heel: 0.3, rise: 0 }, tide_priest: { lift: 0.55, bob: 0.45, stride: 0.78, heel: 0.3, limp: 0.15, rise: 0 },
   // Frostkrone: gegen den Wind gestemmt; Hunde und Gräber laufen über eigene Schaltungen; die Wache schreitet steif
   rime_walker: { limp: 0.3, wobble: 0.55, crouch: 0.02, cadence: 0.88, heel: 0.45, rise: 0, stomp: 0.2 }, snow_lurker: { stomp: 0.35, wobble: 0.3, cadence: 1.05, heel: 0.4, rise: 0, twist: 0.4 }, crown_archer: { stomp: 0.3, heel: 0.6, rise: 0.3, cadence: 0.95 },
+  // Zwischengegner
+  raven_hunter: { prowl: 0.4, stride: 1.12, lift: 1.05, bob: 0.75, rise: 0.15 }, wall_captain: { stomp: 0.55, bob: 0.8, sway: 0.7, heel: 0.8, cadence: 0.96, rise: 0.2 }, high_priest: { lift: 0.5, bob: 0.4, stride: 0.75, heel: 0.3, limp: 0.2, rise: 0 }, chain_smith: { stomp: 1, bob: 1.15, sway: 1.6, cadence: 0.84, heel: 0.4, limp: 0.2, rise: 0 }, chain_master: { stomp: 0.65, bob: 0.9, sway: 1.1, heel: 0.55, cadence: 0.92, rise: 0.15 },
 };
 const BODIES: Record<string, Partial<BodyTraits>> = {
   guardian: { mass: 1.35, lean: 0.95 }, shade: { mass: 0.75, lean: 0.4, bounce: 1.3 }, arcanist: { mass: 1.5, lean: 0.5, bounce: 0.6 }, soulcaller: { mass: 1, lean: 0.85, bounce: 0.6, sway: 1.3 }, c_guardian: { mass: 1.35 }, c_hunter: { mass: 0.85 },
@@ -36,6 +38,7 @@ const BODIES: Record<string, Partial<BodyTraits>> = {
   bath_warden: { mass: 2.4, lean: 0.6, breath: 1.4, bounce: 0.4 }, boat_warden: { mass: 1.4, lean: 0.9, breath: 1.1, bounce: 0.6 }, forge_warden: { mass: 1.8, lean: 0.6, breath: 1, bounce: 0.3 }, kiln_warden: { mass: 2.6, lean: 0.7, breath: 1.7, bounce: 0.3, sway: 1.2 },
   hollow_stag: { mass: 3, lean: 0.4, bounce: 0 }, fallen_guardian: { mass: 3.2, lean: 0.55, bounce: 0.3 }, ash_tyrant: { mass: 4.5, lean: 0.5, bounce: 0.3 }, drowned_oracle: { mass: 2, lean: 0.5, bounce: 0 }, eclipse_heart: { mass: 2, lean: 0.5, bounce: 0 }, thorn_beast: { mass: 1.2, lean: 0.8 },
   rime_walker: { mass: 1.3, sway: 1.4, bounce: 0.3, breath: 1.2 }, ice_hound: { mass: 0.7, lean: 1.2 }, snow_lurker: { mass: 1.5, lean: 0.5, bounce: 0.3, sway: 0.7 }, crown_archer: { mass: 1.5, lean: 0.8, bounce: 0.4 },
+  raven_hunter: { mass: 1, lean: 0.9, bounce: 0.9 }, wall_captain: { mass: 2, lean: 0.75, bounce: 0.5 }, high_priest: { mass: 1.4, lean: 0.5, bounce: 0.5, sway: 1.3 }, chain_smith: { mass: 4, lean: 0.6, bounce: 0.4, breath: 1.5 }, chain_master: { mass: 2.8, lean: 0.65, bounce: 0.4, breath: 1.2 },
 };
 export const nameOf = (key: string) => { const i = key.indexOf('|'); return i < 0 ? key : key.slice(0, i); };
 export const gaitOf = (key: string): Partial<Gait> => GAITS[nameOf(key)] ?? {};

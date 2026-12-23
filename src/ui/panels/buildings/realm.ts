@@ -1,4 +1,5 @@
 /** Reisekarte: Landmasse, Küste, Wege und Zierwerk. Zwei Anordnungen (quer/hoch), Regionen als gesetzte Vignetten. */
+import { FROST_READY } from '../../../data/stages';
 import type { RegionId } from '../../../contracts/ids';
 import { crossings, hill, noise, oval, pathOf, pine, Plate, ripples, smooth, type Pt } from './engrave';
 import { vignette } from './vignettes';
@@ -31,7 +32,7 @@ export const LAND = '#c4b48b';
 /** Haupthandlung der Reihe nach */
 export const ROUTE: RegionId[] = ['hub', 'woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 /** Nebengebiete: Der Weg dorthin zweigt vom genannten Ort ab */
-export const BRANCH: Partial<Record<RegionId, RegionId>> = { frostcrown: 'ashlands' };
+export const BRANCH: Partial<Record<RegionId, RegionId>> = FROST_READY ? { frostcrown: 'ashlands' } : {};
 /** alles, was auf der Karte steht; Nebengebiete zuletzt */
 export const PLACES: RegionId[] = [...ROUTE, ...(Object.keys(BRANCH) as RegionId[])];
 /** Ort davor */

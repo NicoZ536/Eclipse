@@ -1,3 +1,4 @@
+import { WINTER_STATUS } from './winter';
 import type { StatusId } from '../contracts/ids';
 import type { Actor, SimEvent } from '../contracts/sim';
 import { Abilities } from '../sim/registry';
@@ -12,11 +13,13 @@ import { MATERIAL } from './hits';
 /** Abklingzeiten ab so vielen s melden ihr Ende */ export const LONG = 6;
 /** Zustände am eigenen Helden; nicht genannte bleiben absichtlich stumm */
 export const MY_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze', stun: 'st_stun', root: 'st_root', silence: 'st_silence', curse: 'st_curse', mark: 'st_curse', vulnerable: 'st_curse', empower: 'st_boon', fortify: 'st_boon' };
+/** Leises Zeichen beim Einsetzen: nur Beiwerk, damit die Figur auch darin Stoff hat */
+export const MY_SOFT: Partial<Record<StatusId, readonly [name: string, db: number, rate: number]>> = { ...WINTER_STATUS, chill: ['imp_ice', -7, 0.8], wet: ['step_water', 5, 0.8], shock: ['imp_lightning', -8, 1.2], bleed: ['bd_light', -12, 0.7], burn: ['imp_fire', -6, 1.1], poison: ['imp_poison', -6, 1], invisible: ['dodge', -4, 0.62], soulbind: ['imp_soul', -2, 0.8], haste: ['swing_light', -1, 0.75], enrage: ['st_boon', -2, 0.8] };
 /** … und an Gegnern in der Nähe */ const FOE_STATUS: Partial<Record<StatusId, string>> = { freeze: 'st_freeze', stun: 'st_stun', root: 'st_root' };
-/** So lange muss ein Zustand weg gewesen sein, um neu zu gelten: Der Abgleich im Koop lässt ihn kurz flackern. */ const GONE = 0.4;
+/** So lange muss ein Zustand weg gewesen sein, um neu zu gelten: Der Abgleich im Koop lässt ihn kurz flackern. Leise Zeichen kehren seltener wieder. */ const GONE = 0.4, SOFT_GONE = 3;
 
 /** Ruf des gefallenen Partners */ const CALL = 4;
-const HEAL = [{ key: 'heal', every: 1 }], HEALED = [{ key: 'heal:ally', every: 2 }], ABSORB = [{ key: 'absorb', every: 0.25 }], HALF = [{ key: 'deny', every: 0.5 }], READY = [{ key: 'cd_ready', every: 0.4 }], POP = [{ key: 'pop', every: 0.5 }], GAIN = [{ key: 'gain', every: 0.3 }], FLAT: never[] = [];
+const HEAL = [{ key: 'heal', every: 1 }], HEALED = [{ key: 'heal:ally', every: 2 }], ABSORB = [{ key: 'absorb', every: 0.25 }], HALF = [{ key: 'deny', every: 0.5 }], READY = [{ key: 'cd_ready', every: 0.4 }], POP = [{ key: 'pop', every: 0.5 }], GAIN = [{ key: 'gain', every: 0.3 }], FLAT: never[] = [], SOFT = [{ key: 'soft:me', every: 0.6 }];
 
 export class Self {
   private id = 0; private low = 0; private beat = 0; private ult = false; private spent = false; private downed = false; private shield = 0; private hit = -9; private evade = false; private perfect = false; private guard = -9; private broken = false; private time = 0;
@@ -71,7 +74,7 @@ export class Self {
     if (this.waiting.size) for (const k of this.waiting.keys()) if ((me.cooldowns[k] ?? 0) <= 0) { this.waiting.delete(k); if (!first && !me.downed) own('cd_ready', PRIO.back, { limits: READY }); }
   }
   private states(me: Actor, now: number, first: boolean, own: (n: string, p: Cue['prio'], o?: Partial<Cue>) => void) {
-    for (const x of me.statuses) { const n = MY_STATUS[x.id]; if (!n) continue; const was = this.held.get(n); this.held.set(n, now); if (first || (was !== undefined && now - was < GONE)) continue; own(n, n === 'st_boon' ? PRIO.normal : PRIO.own, { limits: FLAT, db: n === 'st_boon' ? 0 : 2 }); }
+    for (const x of me.statuses) { const n = MY_STATUS[x.id]; if (!n) { const f = MY_SOFT[x.id]; if (!f) continue; const was = this.held.get(x.id); this.held.set(x.id, now); if (!first && (was === undefined || now - was >= SOFT_GONE)) own(f[0], PRIO.back, { db: f[1], rate: f[2], limits: SOFT }); continue; } const was = this.held.get(n); this.held.set(n, now); if (first || (was !== undefined && now - was < GONE)) continue; own(n, n === 'st_boon' ? PRIO.normal : PRIO.own, { limits: FLAT, db: n === 'st_boon' ? 0 : 2 }); }
   }
   /** Gefallene Mitspieler rufen aus ihrer Richtung, alle 4 s leiser. */
   private partners(s: Scene, desk: Desk) {

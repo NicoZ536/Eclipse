@@ -63,7 +63,7 @@ const LOW: Partial<Record<PropKind, PropKind | null>> = {
 /** Verdeckt die Requisite, was hinter ihr liegt? */
 export const isTall = (k: PropKind): boolean => k in LOW && !(k in OPENWORK);
 
-export interface PropOpts { /** steht auch vorn im Raum in voller Höhe (Körper eines Ereignisses, Wahrzeichen) */ tall?: boolean; rot?: number; scale?: number; variant?: number; /** Standard: nach Art */ collide?: number; /** Licht unterdrücken oder umfärben */ light?: false | string; /** auch auf Wegen erlaubt (z. B. Torbögen) */ onLane?: boolean; /** darf in Wänden/Wasser stehen */ inSolid?: boolean }
+export interface PropOpts { /** nur Körper, siehe PropPlacement */ hidden?: true; /** steht auch vorn im Raum in voller Höhe (Körper eines Ereignisses, Wahrzeichen) */ tall?: boolean; rot?: number; scale?: number; variant?: number; /** Standard: nach Art */ collide?: number; /** Licht unterdrücken oder umfärben */ light?: false | string; /** auch auf Wegen erlaubt (z. B. Torbögen) */ onLane?: boolean; /** darf in Wänden/Wasser stehen */ inSolid?: boolean }
 
 export class MapCanvas {
   solid: Uint8Array; fill: Uint8Array; ground: Uint8Array;
@@ -172,7 +172,7 @@ export class MapCanvas {
     const scale = o.scale ?? 1, collide = o.collide ?? (COLLIDE[kind] ?? 0) * scale;
     if (collide > 0) { if (!this.clear(x, z, collide + 0.05, { lane: o.onLane, solid: o.inSolid })) return null; }
     else if (!this.inside(x, z) || (!o.inSolid && this.solid[this.idx(x, z)])) return null;
-    const p: PropPlacement = { kind, x, z, rot: o.rot ?? this.rng.range(0, Math.PI * 2), scale, variant: o.variant ?? this.rng.int(0, 3), collide: collide || (OPENWORK[kind] ?? 0) * scale };
+    const p: PropPlacement = { kind, x, z, rot: o.rot ?? this.rng.range(0, Math.PI * 2), scale, variant: o.variant ?? this.rng.int(0, 3), collide: collide || (OPENWORK[kind] ?? 0) * scale, ...(o.hidden ? { hidden: true as const } : {}) };
     this.props.push(p); if (collide > 0) this.index(p);
     const l = LIGHT[kind]; if (l && o.light !== false) this.lights.push({ ...l, x, z, color: o.light || l.color, range: l.range * Math.sqrt(scale), intensity: l.intensity * scale });
     return p;

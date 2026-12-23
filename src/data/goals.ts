@@ -1,9 +1,9 @@
 /** Ziele und Erfolge. Fortschritt wird aus dem Spielstand berechnet, Belohnungen verbucht meta/goals. */
+import { pace } from './pace';
 import type { BossId, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
-import { DOORS_READY } from './doors';
-import { DOOR, FROST } from './stages';
+import { DOOR, DOORS_READY, FROST, FROST_READY } from './stages';
 import { housemates } from '../meta/common';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
@@ -40,7 +40,7 @@ export const GOALS: readonly GoalDef[] = [
   g('g_kills3', 'combat', 'skull', 'Eine ganze Armee', 'Besiege 5.000 Gegner.', 5000, { gold: 5000, shards: 40 }, (p) => sum(p, (c) => c.stats.kills)),
   g('g_bosses', 'combat', 'boss', 'Immer wieder siegreich', 'Kehre 15-mal siegreich zurück.', 15, { essence: 250, shards: 20 }, (p) => sum(p, (c) => c.stats.victories)),
   g('g_unscathed', 'combat', 'shield', 'Ohne zu fallen', 'Schließe eine Expedition auf Veteran oder höher ab, ohne zu Boden zu gehen.', 1, { essence: 150, shards: 12 }, (p) => n(p, 'unscathed')),
-  g('g_swift', 'combat', 'time', 'Kurzer Prozess', 'Schließe eine Expedition in weniger als 10 Minuten ab.', 1, { gold: 800, essence: 80 }, (p) => n(p, 'swift')),
+  { ...g('g_swift', 'combat', 'time', 'Kurzer Prozess', '', 1, { gold: 800, essence: 80 }, (p) => n(p, 'swift')), /* Aufträge sind von Natur aus kurz, dort zählt nur der Weg zum Boss */ get desc() { return pace().chapters ? 'Besiege einen Boss und kehre in weniger als 10 Minuten zurück.' : 'Schließe eine Expedition in weniger als 10 Minuten ab.'; } },
   g('g_return', 'combat', 'revive', 'Noch einmal', 'Siege in einem Gebiet, in dem du schon einmal gescheitert bist.', 1, { gold: 400, essence: 60 }, (p) => n(p, 'return')),
   // Sammlung
   g('g_legend', 'collection', 'legendary', 'Die erste Legende', 'Finde einen legendären Gegenstand.', 1, { essence: 80, shards: 6 }, (p) => n(p, 'legendary')),
@@ -58,7 +58,11 @@ export const GOALS: readonly GoalDef[] = [
   g('g_smith', 'hub', 'forge', 'Funkenflug', 'Bringe einen Gegenstand auf +5.', 5, { gold: 500, essence: 60 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_master', 'hub', 'forge', 'Meisterstück', 'Bringe einen Gegenstand auf +10.', 10, { gold: 2500, shards: 25 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_ancestors', 'hub', 'sanctuary', 'Dank der Seelen', 'Erwirb 10 Ränge im Heiligtum.', 10, { essence: 200, shards: 10 }, (p) => Object.values(p.hub.sanctuary).reduce((a, b) => a + b, 0)),
-  // Frostkrone
+  ...(FROST_READY ? frostGoals() : []),
+  ...(DOORS_READY ? doorGoals() : []),
+];
+/** Frostkrone */
+function frostGoals() { return [
   g('g_nurse', 'journey', 'boss', 'Ein Licht für Linn', 'Besiege Edda, die Amme, in der Frostkrone.', 1, FROST.goals.nurse, (p) => reached(p, 'frost_nurse', 0)),
   g('g_nurse_dark', 'journey', 'boss', 'Der längste Winter', 'Besiege Edda, die Amme, auf Albtraum oder höher.', 1, FROST.goals.nurseDark, (p) => reached(p, 'frost_nurse', 2)),
   g('g_warden', 'combat', 'boss', 'Freie Fahrt', 'Besiege Halvar, den Schneeräumer, auf dem Pass.', 1, FROST.goals.warden, (p) => (p.story.flags.boss_snow_warden ? 1 : 0)),
@@ -67,8 +71,7 @@ export const GOALS: readonly GoalDef[] = [
   g('g_frostlore', 'collection', 'lore', 'Was der Schnee bewahrt', 'Finde alle acht Aufzeichnungen der Frostkrone.', 8, FROST.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('frost_')).length),
   g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, FROST.goals.events, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
   g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, FROST.goals.lantern, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
-  ...(DOORS_READY ? doorGoals() : []),
-];
+]; }
 /** Vereiste Türen */
 function doorGoals() { return [
   g('g_door', 'journey', 'lock', 'Aufgetaut', 'Öffne mit Linns Laterne eine vereiste Tür und befreie die Menschen dahinter.', 1, DOOR.goals.first, (p) => doors(p)),

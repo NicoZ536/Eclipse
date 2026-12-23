@@ -4,7 +4,8 @@ import type { GameSession, LobbyState } from '../../contracts/app';
 import type { ItemInstance, RunSummary } from '../../contracts/meta';
 import { GOALS } from '../../data/goals';
 import { Classes, Regions } from '../../sim/registry';
-import { MAX_LEVEL, costText, xpForLevel } from '../../meta/actions';
+import { pace } from '../../data/pace';
+import { MAX_LEVEL, costText, nextSteps, xpForLevel } from '../../meta/actions';
 import type { Ui, View } from '../core/ctx';
 import { append, h, setText, type Child } from '../core/dom';
 import { clock, DIFFICULTY_NAME, itemIcon, num } from '../core/format';
@@ -18,12 +19,13 @@ import { itemTip } from '../panels/itemview';
 import { KEEP, markTip, saveCopy, storageOf, tipSeen } from '../panels/settings/keep';
 import { ALLY_COLORS, names } from '../core/party';
 import { leaderName, roomCrew, worldNames } from '../core/room';
+import { chapterCard, questHeading, questTitle } from '../panels/chapters/run';
 import { leaveText } from '../panels/pause';
 import { eclipseEmblem } from './title';
 
 /** Freischaltungen ohne das, was der Bildschirm bereits groß zeigt (Level, Ziele, zerlegte Funde). */
 export const unlockLines = (r: Pick<RunSummary, 'unlocked' | 'levelsGained' | 'goals' | 'autoSalvaged'>) => r.unlocked.filter((t) => !(r.levelsGained && /^Level \d+ erreicht/.test(t)) && !(r.goals?.length && t.startsWith('Ziel erreicht:')) && !(r.autoSalvaged && t.startsWith('Gepäck voll')));
-const newsSign = (t: string) => (/^Neue Region|^Neues Gebiet/.test(t) ? 'map' : /^Neue Schwierigkeit/.test(t) ? 'skull' : /^Im Archiv/.test(t) ? 'archive' : /^Erster Sieg/.test(t) ? 'crown' : /^Nachglut/.test(t) ? 'fire' : 'unlock');
+const newsSign = (t: string) => (/^Neue Region|^Neues Gebiet/.test(t) ? 'map' : /^Neue Schwierigkeit/.test(t) ? 'skull' : /^Im Archiv/.test(t) ? 'archive' : /^Etappe geschafft/.test(t) ? 'flag' : /^Erster Sieg/.test(t) ? 'crown' : /^Nachglut/.test(t) ? 'fire' : 'unlock');
 /** Wie die Reise endete. Eine abgerissene Verbindung ist keine Niederlage: Alles Gefundene bleibt. */
 export type Ending = 'won' | 'lost' | 'cut';
 export const endingOf = (r: Pick<RunSummary, 'victory' | 'disconnected'>): Ending => (r.victory ? 'won' : r.disconnected ? 'cut' : 'lost');
@@ -56,7 +58,7 @@ interface Stage { el: HTMLElement; count?: { el: HTMLElement; to: number; show(v
 /** Eine Abrechnung oder das Warten darauf. */
 interface Sheet { head: Child; body: HTMLElement; look: string; stages: Stage[]; /** Hinweis zum Sichern steht darauf */ risky: boolean }
 
-const headOf = (title: string, regionId?: RegionId, difficulty?: DifficultyId, ...more: Child[]): Child => [eclipseEmblem(), h('h1', title), regionId ? h('p.dim.result-place', [Regions.find(regionId)?.name, difficulty && DIFFICULTY_NAME[difficulty]].filter(Boolean).join(' · ')) : null, more];
+const headOf = (title: string, regionId?: RegionId, difficulty?: DifficultyId | string, ...more: Child[]): Child => [eclipseEmblem(), h('h1', title), regionId ? h('p.dim.result-place', [Regions.find(regionId)?.name, difficulty && (DIFFICULTY_NAME[difficulty as DifficultyId] ?? difficulty)].filter(Boolean).join(' · ')) : null, more];
 
 /** Noch ohne Abrechnung: Was die Welt schon verrät, und ob sie unterwegs ist. */
 function pendingSheet(ui: Ui, booking: Booking): Sheet {
@@ -72,7 +74,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const fact = (label: string, to: number, show?: (v: number) => string) => { const c = counted(to, show); return later(h('div', c.b, h('small', label)), c.count); };
 
   // Nachgereichte Abrechnungen können zu einem anderen Wanderer gehören: Dann stehen Level und Erfahrung des aktiven hier falsch.
-  const ending = endingOf(r), c = app.moreReceipts ? null : app.character, resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
+  const ending = endingOf(r), c = app.moreReceipts ? null : app.character, next = c && pace().chapters ? nextSteps(app.profile, c) : [], resources = RESOURCE_IDS.filter((k) => r.kept[k] || r.lost[k]), lines = unlockLines(r), goals = (r.goals ?? []).map((id) => GOALS.find((g) => g.id === id)).filter((g) => !!g);
   const supply = (k: ResourceId) => { const v = counted(r.kept[k] ?? 0); return later(h('li', { class: 'res-' + k }, icon(k), v.b, h('span', RESOURCE_NAME[k], r.lost[k] ? h('small.bad', `${num(r.lost[k]!)} verloren`) : null)), v.count); };
   const find = (it: ItemInstance) => { const cell = h('button.cell', { type: 'button', style: `--r:${RARITY_COLOR[it.rarity]}`, 'aria-label': `${it.name}, ${RARITY_NAME[it.rarity]}` }, icon(itemIcon(it)), rarityMark(it.rarity)); attachTip(ui, cell, () => itemTip(ui, it)); return later(cell); };
   /** Wer dabei war: aus der Abrechnung mit Taten, dort steht auch der eigene Schaden. */ const deeds = deedsOf(r.party);
@@ -81,21 +83,23 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const rises = r.levelsGained > 1 ? `${r.levelsGained} Aufstiege` : 'Ein Aufstieg';
   const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${rises}` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null))
     : r.levelsGained ? later(h('div.result-level.up', h('b', rises))) : null;
+  const chapter = c && r.quest ? chapterCard(app.profile, r.regionId) : null;
   /** Ohne Taten nennt die Welt wenigstens die Namen; zu zweit weiß man es. */
   const s = app.session, crew = !deeds.length && s && !app.moreReceipts ? worldNames(s) : [];
   const deed = (d: Deed) => { const v = counted(d.damage); return later(h('tr', { class: d.own ? 'own' : '', style: `--c:${d.color}` }, h('th', { scope: 'row' }, h('span', engraved(d.classId), h('b', d.name), h('span.sr', `, ${Classes.find(d.classId)?.name ?? ''}${d.own ? ', du' : ''}`))), h('td', v.b), h('td.tnum', num(d.revives))), v.count); };
   const group = deeds.length ? h('table.result-party', h('thead', h('tr', h('th', { scope: 'col' }, 'Eure Taten'), h('th', { scope: 'col' }, 'Schaden'), h('th', { scope: 'col' }, 'Aufgerichtet'))), h('tbody', deeds.map(deed))) : null;
   /** Einmal, nach dem ersten beendeten Lauf: Jetzt gibt es etwas zu verlieren. */
   const risky = !!storageOf(app)?.mayExpire && !tipSeen(app, 'tip_keep'), keep = risky ? later(h('div.result-keep', icon('save'), h('p', KEEP.afterRun), btn(ui, 'Spielstand sichern', () => void saveCopy(ui), { cls: 'quiet', fk: 'keep' }))) : null;
-  const body = h('div.result-body.scroll', facts, level, group, keep,
+  const body = h('div.result-body.scroll', facts, chapter ? later(chapter) : null, level, group, keep,
     lines.length || goals.length ? h('section.result-news', h('h3', 'Erreicht'), h('ul', lines.map((t) => later(h('li', engraved(newsSign(t)), h('div', h('b', t))))),
       goals.map((g) => later(h('li', engraved(g.icon), h('div', h('b', g.name), h('small', g.desc), ' ', h('small.prize', costText(g.reward)))))))) : null,
     h('div.result-cols',
       h('section', h('h3', ending === 'lost' ? 'Gerettet' : 'Heimgebracht'), resources.length ? h('ul.res-list', resources.map(supply)) : h('p.dim', 'Keine Vorräte mitgebracht.')),
       h('section', h('h3', found ? `Funde (${found})` : 'Funde'), r.itemsKept.length ? pile(r.itemsKept) : found ? null : h('p.dim', 'Keine Ausrüstung gefunden.'), worn.length ? [later(h('p.dim', 'Schon unterwegs angelegt:')), pile(worn)] : null,
         r.itemsLost ? later(h('p.bad', r.itemsGone?.length ? `Verloren: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} unterwegs zurück.`)) : null,
-        r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)));
-  return { head: headOf(HEADING[ending], r.regionId, r.difficulty, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
+        r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)),
+    next.length ? h('section.result-news', h('h3', 'Als Nächstes'), h('ul', next.map((s) => later(h('li', engraved(s.icon), h('div', h('b', s.title), h('small', s.text))))))) : null);
+  return { head: headOf(r.quest ? questHeading(r.quest, ending) : HEADING[ending], r.regionId, r.quest ? questTitle(r.quest.id) : r.difficulty, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
 }
 
 /**

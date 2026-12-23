@@ -1,6 +1,6 @@
 /** Definitionen (statische Inhalte). Inhalte sind Daten plus kleine Verhaltensfunktionen und werden über sim/registry registriert. */
 import type { World } from '../sim/World';
-import type { AnimClip, BossId, ClassId, CompanionId, Element, EliteModId, EnemyId, MiniBossId, RegionId, StatusId, SummonId, WeaponType } from './ids';
+import type { AnimClip, BossId, ClassId, CompanionId, Element, EliteModId, EnemyId, MiniBossId, MidbossId, RegionId, StatusId, SummonId, WeaponType } from './ids';
 import type { Actor, EffectRef, Projectile, Shape, StatBlock, Zone } from './sim';
 
 export interface AbilityCtx { w: World; a: Actor; def: AbilityDef; /** Zielrichtung */ aim: number; aimX: number; aimZ: number; target: Actor | null }
@@ -120,6 +120,7 @@ export interface EnemyDef {
   /** Wahrnehmungsradius */ sense: number; /** bevorzugter Abstand */ keep: number;
   /** Kosten im Begegnungsbudget */ cost: number;
   boss?: { id: BossId; title: string; /** Phasenwechsel unterhalb dieser Lebensanteile */ phases: number[]; epitaph: string };
+  /** Zwischengegner: Gebiet, Beiname, Lebensanteil der Wendung */ midboss?: { id: MidbossId; region: RegionId; title: string; turn: number };
 }
 export interface CompanionDef { id: CompanionId; name: string; role: string; desc: string; brain: string; stats: StatBlock; abilities: string[]; look: Actor['look'] }
 export interface SummonDef { id: SummonId; name: string; brain: string; hp: number; power: number; speed: number; radius: number; scale: number; life: number; abilities: string[] }
@@ -127,7 +128,7 @@ export interface EliteModDef { id: EliteModId; name: string; desc: string; color
 
 export interface RegionDef {
   id: RegionId; name: string; subtitle: string; desc: string; level: number;
-  /** Nebengebiet: Was man schon weiß, solange der Weg noch zu ist. Es steht dann mit Namen auf der Karte. */ rumor?: string; boss: BossId | null; /** steht in einem Siegelraum */ mini?: MiniBossId; enemies: { id: EnemyId; w: number }[];
+  /** Nebengebiet: Was man schon weiß, solange der Weg noch zu ist. Es steht dann mit Namen auf der Karte. */ rumor?: string; boss: Exclude<BossId, MiniBossId> | null; /** steht in einem Siegelraum */ mini?: MiniBossId; enemies: { id: EnemyId; w: number }[];
   /** Farbstimmung für Umgebung und UI */
   palette: { sky: string; fog: string; ambient: string; key: string; keyIntensity: number; accent: string; ground: string; fogNear: number; fogFar: number };
   weather: 'none' | 'fog' | 'rain' | 'ash' | 'motes' | 'embers' | 'snow';

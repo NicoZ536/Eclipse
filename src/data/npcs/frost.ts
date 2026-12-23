@@ -1,12 +1,13 @@
 /** Was die Bewohner zur Frostkrone sagen: ein Gespräch nach Edda, davor und danach Alltagszeilen. Wird in ./index an die Figuren gehängt. */
-import { DOORS_READY } from '../doors';
+import { DOORS_READY, FROST_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
-const after = { needs: [B.nurse] }, rumor = { needs: [B.tyrant], until: B.nurse };
-/** Reesa zeigt den Weg, sobald Karhaz ihn nicht mehr versperrt. */
-const WAY = talk('talk_veyra_frostway', { needs: [B.tyrant, 'talk_veyra_after_tyrant'], until: B.nurse }, {
-  a: { tone: 'neutral', text: 'Noch etwas: Karhaz bewacht seinen Pass nicht mehr. Dort oben steht seine Winterburg, „Die Frostkrone“. Auf dem Weg dorthin ist damals seine Tochter Linn erfroren.', options: [['Und was sollen wir dort?', 'help']] },
-  help: { tone: 'sad', text: 'Helfen, wenn ihr wollt. Linns Amme Edda lebt dort als Tote und nimmt allen das Feuer weg, damit das Kind nicht friert. Wählt am Portal „Die Frostkrone“. Das geht vor der Zitadelle oder danach.', options: [['Wir sehen nach ihr.']] },
+const after = { needs: [B.nurse] }, rumor = { needs: [B.heart], until: B.nurse };
+/** Überall taut es, nur am Pass nicht: Reesa bittet die Helden, sobald sie den ersten Morgen gefeiert haben. */
+const WAY = talk('talk_veyra_frostway', { needs: [B.heart, 'talk_veyra_after_heart'], until: B.nurse }, {
+  a: { tone: 'think', text: 'Seit die Sonne wieder scheint, taut es überall. Nur oben am Pass schneit es weiter, und jeden Morgen liegt der Schnee ein Stück näher bei uns.', options: [['Woran liegt das?', 'edda']] },
+  edda: { tone: 'sad', text: 'Dort steht Karhaz’ Winterburg, die Frostkrone. Auf dem Weg dorthin ist seine Tochter Linn erfroren. Ihre Amme Edda lebt da oben noch als Tote und nimmt jedes Feuer weg, damit Linn es warm hat.', options: [['Und ohne Feuer endet der Winter nicht.', 'help']] },
+  help: { tone: 'neutral', text: 'Genau. Zündet dort oben die Feuer wieder an und helft Edda, Linn gehen zu lassen. Der Schnee auf dem Weg ist endlich weich genug. Wählt am Portal „Die Frostkrone“.', options: [['Wir sehen nach ihr.']] },
 });
 const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   veyra: {
@@ -14,10 +15,10 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
       a: { tone: 'neutral', text: 'Ihr wart in der Frostkrone? Setzt euch ans Feuer, ich habe Suppe für euch. Habt ihr Edda getroffen, die Amme der kleinen Linn?', options: [['Ja. Sie hat Feuer für Linn gesammelt.', 'fire'], ['Was weißt du über Edda?', 'edda']] },
       edda: { tone: 'sad', text: 'Sie sollte Linn gesund in die Winterburg bringen. Im Schneesturm ist das Kind erfroren, während sie Holz gesucht hat. Das hat sie sich nie verziehen.', options: [['Jetzt hat sie Frieden.', 'fire']] },
       fire: { tone: 'happy', text: 'Hundert Jahre lang hat sie sich um ein Kind gekümmert, das nicht mehr da ist. Jetzt darf sie aufhören. Das habt ihr gut gemacht!', options: [['Sie hat uns Linns Laterne gegeben.', 'lamp']] },
-      lamp: { tone: 'surprised', text: 'In der brennt noch Feuer aus der Zeit, als die Sonne schien! Zeigt sie Ysolde im Archiv. Dort lernt ihr, wie man sie im Kampf benutzt.', options: [['Das machen wir.']] },
+      lamp: { tone: 'surprised', text: 'In der brennt noch Feuer aus der Zeit vor der Dunkelheit, hundert Jahre alt! Zeigt sie Ysolde im Archiv. Dort lernt ihr, wie man sie im Kampf benutzt.', options: [['Das machen wir.']] },
     }),
     idle: [
-      { ...rumor, tone: 'neutral', text: 'Karhaz bewacht den Pass nicht mehr. Dort oben steht seine Winterburg, die Frostkrone. Ihr könnt sie jetzt am Portal auswählen.' },
+      { ...rumor, tone: 'neutral', text: 'Bei uns taut es, aber oben am Pass schneit es weiter. Seht in der Frostkrone nach, der Winterburg von Karhaz. Ihr könnt sie jetzt am Portal auswählen.' },
       { needs: [B.nurse], tone: 'happy', text: 'Oben in der Frostkrone brennen wieder Lichter. Edda nimmt niemandem mehr das Feuer weg, ich sehe es von hier aus.' },
     ],
   },
@@ -80,4 +81,4 @@ const DOORS_TALK: Record<string, TalkDef> = {
   }),
 };
 /** Hängt das Gespräch vor das letzte (es bleibt das letzte) und die Zeilen hinten an. */
-export const withFrost = (n: NpcDef): NpcDef => { const f = FROST[n.id]; return f ? { ...n, talks: [...n.talks.slice(0, -1), ...(n.id === 'veyra' ? [WAY] : []), f.talk, ...(DOORS_READY && DOORS_TALK[n.id] ? [DOORS_TALK[n.id]!] : []), n.talks.at(-1)!], idle: [...n.idle, ...f.idle] } : n; };
+export const withFrost = (n: NpcDef): NpcDef => { const f = FROST_READY ? FROST[n.id] : undefined; return f ? { ...n, talks: [...n.talks.slice(0, -1), ...(n.id === 'veyra' ? [WAY] : []), f.talk, ...(DOORS_READY && DOORS_TALK[n.id] ? [DOORS_TALK[n.id]!] : []), n.talks.at(-1)!], idle: [...n.idle, ...f.idle] } : n; };

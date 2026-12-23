@@ -56,3 +56,9 @@ Randmarke und Banner zeigen dasselbe, das ist doppelt, aber nicht widersprüchli
 
 ## Nicht geprüft
 Echtes iPhone und Safari, Bildrate, echter Wechsel in den Hintergrund mit Ton, echtes Gamepad, Klang nach Gehör, Mission mit einem unerfahrenen Menschen, Stände, die Fassung 30 selbst geschrieben hat, `e2e/prolog.mjs` nach der Korrektur im Ganzen.
+
+## Schlusslauf auf 8a0232f (Kandidat Fassung 32)
+Hochkant 393x852 und quer 852x393, Wächter, nur echte Eingaben: „Neues Spiel“, sofort „Erstellen“, ganzer Film, Mission, Laterne, Ankunft, Reesa, Talla, Brannoc, Portal. Beide Läufe vollständig, **kein neuer Fehler**.
+- Die erste Einstellung ist von Anfang an gefüllt, in der Laterne sind Held und Klinge zu sehen.
+- Keine Seitenfehler, keine fehlenden Dateien. Der einzige Sturz ist der vorgesehene am Ende.
+- Lohn stimmt: Level 2, 180 Gold, 12 Essenz, 12 Mondholz, Waffe.
