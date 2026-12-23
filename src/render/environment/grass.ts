@@ -4,7 +4,7 @@ import { noise2, rand2 } from '../core/noise';
 import { Geo, SURF, type Paint } from '../geo/Geo';
 import { ico, Part } from '../geo/Part';
 import { frond, mixHex, shadeFrom } from '../props/foliage';
-import type { EnvCtx, EnvModule } from './types';
+import { ORDER, type EnvCtx, type EnvModule } from './types';
 import type { Theme } from './theme';
 
 /** Kleinpflanzen und Bodenkram. Kacheln entstehen erst, wenn sie ins Bild kommen; je Art ein InstancedMesh, das beim Weitergehen neu gefüllt wird. */
@@ -48,14 +48,14 @@ function models(t: Theme): THREE.BufferGeometry[] {
 
 export function createGrass(ctx: EnvCtx): EnvModule {
   const { map, field, theme: t, q } = ctx, R = q.tier === 'high' ? 19 : q.tier === 'medium' ? 17 : 14, seed = map.seed % 997, geos = models(t), dens = t.grass, stone = new Set<number>([GROUND.path, GROUND.stone, GROUND.tile, GROUND.dirt, GROUND.ash]);
-  const mat = ctx.material({ side: THREE.DoubleSide, hatch: 0.5, key: 'grass', vhead: 'attribute vec2 aTint; varying vec2 vRoot;',
+  const mat = ctx.material({ side: THREE.DoubleSide, hatch: 0.5, key: 'grass', vhead: 'attribute vec2 aTint; varying float vPale; uniform sampler2D uDetail;',
     vertex: /* glsl */`
  { float hy=max(0.,wP.y-wA.y); vec2 d=wA.xz-uHero.xz; float e=length(d), k=smoothstep(1.05,.15,e); vec2 d2=wA.xz-uHero2.xz; float e2=length(d2), k2=smoothstep(1.05,.15,e2);
   wP.xz+=(d/max(e,.05)*k+d2/max(e2,.05)*k2)*hy*1.15; wP.y-=hy*(k+k2)*.62; float g=smoothstep(${R.toFixed(1)},${(R - 4).toFixed(1)},distance(wA.xz,uFocus.xz)); wP.xyz=wA+(wP.xyz-wA)*g; }
- vTone*=aTint.x; vCol=mix(vCol,vCol*vec3(1.1,1.02,.84),aTint.y); vRoot=wA.xz;`,
-    head: 'varying vec2 vRoot;', fragColor: 'wNor=normalize(vWNor); float gm=texture2D(uDetail,vRoot*.021).a; toneK*=.66+.66*gm; alb*=.86+.28*gm;' });
+ vTone*=aTint.x; vCol=mix(vCol,vCol*vec3(1.1,1.02,.84),aTint.y); vPale=textureLod(uDetail,wA.xz*.021,0.).a; /* je Büschel ein Wert: einmal je Ecke statt je Bildpunkt */`,
+    head: 'varying float vPale;', fragColor: 'wNor=wGeo; toneK*=.66+.66*vPale; alb*=.86+.28*vPale;' });
   const cap = CAP.map((c) => Math.ceil(c * (0.35 + 0.65 * q.detail))), tint = cap.map((c) => new THREE.InstancedBufferAttribute(new Float32Array(c * 2), 2).setUsage(THREE.DynamicDrawUsage));
-  const mesh = geos.map((g, i) => { g.setAttribute('aTint', tint[i]!); const m = new THREE.InstancedMesh(g, mat, cap[i]!); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.count = 0; ctx.root.add(m); return m; });
+  const mesh = geos.map((g, i) => { g.setAttribute('aTint', tint[i]!); const m = new THREE.InstancedMesh(g, mat, cap[i]!); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = ORDER.grass; m.count = 0; ctx.root.add(m); return m; });
   // Hindernisse je Kachel
   const block = new Map<number, number[]>(), key = (x: number, z: number) => x + 64 + (z + 64) * 4096;
   for (const p of map.props) { const r = p.kind.startsWith('b_') ? 3.6 : p.collide > 0.25 ? p.collide * 0.95 : 0; if (!r) continue; for (let z = Math.floor((p.z - r) / TILE); z <= Math.floor((p.z + r) / TILE); z++) for (let x = Math.floor((p.x - r) / TILE); x <= Math.floor((p.x + r) / TILE); x++) { let l = block.get(key(x, z)); if (!l) block.set(key(x, z), (l = [])); l.push(p.x, p.z, r * r); } }
@@ -91,14 +91,16 @@ export function createGrass(ctx: EnvCtx): EnvModule {
       const all = a.length / STRIDE, keep: number[] = []; for (let i = 0; i < all; i++) if (!(q.detail < 1 && rand2(i, tx * 31 + tz, 9) > q.detail)) keep.push(i); const m = new Float32Array(keep.length * 16), tint = new Float32Array(keep.length * 2); keep.forEach((i, k) => { for (let e = 0; e < 16; e++) m[k * 16 + e] = a[i * STRIDE + e]!; tint[k * 2] = a[i * STRIDE + 16]!; tint[k * 2 + 1] = a[i * STRIDE + 17]!; }); return { n: keep.length, m, tint };
     });
   }
+  /** Kacheln knapp außerhalb, je Bild wird eine davon vorgebaut: sonst entstünde beim Weitergehen eine ganze Reihe in einem Bild */ const next: [number, number][] = [];
+  const bed = (x: number, z: number) => { const k = key(x, z); let d = tiles.get(k); if (!d) tiles.set(k, (d = build(x, z))); return d; };
   let lx = 1e9, lz = 1e9, ldx = 0, ldz = 0; const dir = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), TILE * 0.71 + 3.2), cnt = new Int32Array(KINDS);
   return {
     update(_dt, f, _s, cam) {
-      cam.getWorldDirection(dir); if (Math.hypot(f.x - lx, f.z - lz) < 2.4 && Math.abs(dir.x - ldx) + Math.abs(dir.z - ldz) < 0.1) return; lx = f.x; lz = f.z; ldx = dir.x; ldz = dir.z; cnt.fill(0); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-      const n = Math.ceil(R / TILE), cx = Math.floor(f.x / TILE), cz = Math.floor(f.z / TILE);
+      cam.getWorldDirection(dir); if (Math.hypot(f.x - lx, f.z - lz) < 2.4 && Math.abs(dir.x - ldx) + Math.abs(dir.z - ldz) < 0.1) { for (let q; (q = next.pop()); ) if (!tiles.has(key(q[0], q[1]))) { bed(q[0], q[1]); break; } return; } lx = f.x; lz = f.z; ldx = dir.x; ldz = dir.z; cnt.fill(0); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+      const n = Math.ceil(R / TILE), cx = Math.floor(f.x / TILE), cz = Math.floor(f.z / TILE); next.length = 0; for (let z = cz - n - 1; z <= cz + n + 1; z++) for (let x = cx - n - 1; x <= cx + n + 1; x++) if (!tiles.has(key(x, z)) && Math.hypot((x + 0.5) * TILE - f.x, (z + 0.5) * TILE - f.z) < R + TILE) next.push([x, z]);
       for (let z = cz - n; z <= cz + n; z++) for (let x = cx - n; x <= cx + n; x++) {
         const wx = (x + 0.5) * TILE, wz = (z + 0.5) * TILE; if (Math.hypot(Math.max(0, Math.abs(wx - f.x) - TILE / 2), Math.max(0, Math.abs(wz - f.z) - TILE / 2)) > R) continue; sph.center.set(wx, 0, wz); if (!fr.intersectsSphere(sph)) continue;
-        let d = tiles.get(key(x, z)); if (!d) tiles.set(key(x, z), (d = build(x, z)));
+        const d = bed(x, z);
         for (let k = 0; k < KINDS; k++) { const b = d[k]!, c = cnt[k]!, n = Math.min(b.n, cap[k]! - c); if (n <= 0) continue; mesh[k]!.instanceMatrix.array.set(n < b.n ? b.m.subarray(0, n * 16) : b.m, c * 16); tint[k]!.array.set(n < b.n ? b.tint.subarray(0, n * 2) : b.tint, c * 2); cnt[k] = c + n; }
       }
       for (let k = 0; k < KINDS; k++) { const m = mesh[k]!, c = cnt[k]!; m.count = c; m.visible = c > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, c * 16); m.instanceMatrix.needsUpdate = true; tint[k]!.clearUpdateRanges(); tint[k]!.addUpdateRange(0, c * 2); tint[k]!.needsUpdate = true; }

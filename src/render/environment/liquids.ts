@@ -4,18 +4,20 @@ import { damp } from '../../core/math';
 import { WORLD_GLSL } from '../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import type { Field } from './field';
-import type { EnvCtx, EnvModule } from './types';
+import { TileSheet, type Tile } from './tileSheet';
+import { ORDER, type EnvCtx, type EnvModule } from './types';
 
 const VERT = /* glsl */`attribute vec2 aSd; varying float vSd,vSize; varying vec3 vW; void main(){ vSd=aSd.x; vSize=aSd.y; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-/** inkLine: Tuschelinien mit fester Teilung und Kantenglättung; dünnt aus, wenn sie im Bild zu eng würden. w = Strichanteil 0..1 */
+/** inkLine: Tuschelinien mit fester Teilung und Kantenglättung (fw = Änderung von u je Bildpunkt); dünnt aus, wenn sie im Bild zu eng würden. w = Strichanteil 0..1 */
 const HEAD = /* glsl */`
 varying float vSd,vSize; varying vec3 vW; uniform vec3 uInk,uPaper,uDeep,uShallow,uGlow; uniform float uLinePx,uHatch;
 ${WORLD_GLSL}${ENGRAVE_GLSL}
-float inkLine(float u,float w){ float f=fwidth(u)*2.; return (1.-smoothstep(w-f,w+f,abs(fract(u)-.5)*2.))*smoothstep(.02,.1,w)*(1.-smoothstep(.7,1.3,f)); }
+float inkLine(float u,float fw,float w){ float f=fw*2.; return (1.-smoothstep(w-f,w+f,abs(fract(u)-.5)*2.))*smoothstep(.02,.1,w)*(1.-smoothstep(.7,1.3,f)); }
+float inkLine(float u,float w){ return inkLine(u,fwidth(u),w); }
 float nz(vec2 p){ return texture2D(uDetail,p).a; }
 /** Verfinsterte Sonne in Richtung S, gesehen in Richtung R: x = Scheibe, y = Korona (Strahlenlinien), z = Saum */
-vec3 blackSun(vec3 R,vec3 S,float rad,float reach){ vec3 a=normalize(cross(S,vec3(0.,1.,0.))),b=cross(a,S); vec2 q=vec2(dot(R,a),dot(R,b))/rad; float r=length(q),an=atan(q.y,q.x)/6.2832+.5; if(dot(R,S)<.3||r>reach*1.2) return vec3(0.);
- float w=fwidth(r)*1.2+.01,n=44.,i=floor(an*n),h=fract(sin(i*78.23+4.)*437.5); float L=1.+(reach-1.)*(mod(i,2.)<.5?.45+.55*h:.18+.25*h); float ta=abs(fract(an*n)-.5)*2.,t=clamp((r-1.)/(L-1.),0.,1.),aa=.02+n*fwidth(q.x)/(3.14*max(r,.4));
+vec3 blackSun(vec3 R,vec3 S,float rad,float reach){ vec3 a=normalize(cross(S,vec3(0.,1.,0.))),b=cross(a,S); vec2 q=vec2(dot(R,a),dot(R,b))/rad; float r=length(q); if(dot(R,S)<.3||r>reach*1.2) return vec3(0.);
+ float an=atan(q.y,q.x)/6.2832+.5,w=fwidth(r)*1.2+.01,n=44.,i=floor(an*n),h=fract(sin(i*78.23+4.)*437.5); float L=1.+(reach-1.)*(mod(i,2.)<.5?.45+.55*h:.18+.25*h); float ta=abs(fract(an*n)-.5)*2.,t=clamp((r-1.)/(L-1.),0.,1.),aa=.02+n*fwidth(q.x)/(3.14*max(r,.4));
  float ray=(1.-smoothstep((1.-t)*.62-aa,(1.-t)*.62+aa,ta))*step(1.12,r)*step(r,L); float ring=1.-smoothstep(.055,.055+w,abs(r-1.06)); return vec3(1.-smoothstep(1.-w,1.+w,r),max(ray,ring),ring); }
 const vec3 GOLD=vec3(1.,.66,.25);
 float hash(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*9.7); }
@@ -32,15 +34,15 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(
  // Küstenlinien: Abstand wächst seewärts, Strich schwillt an und reißt ab
  float near=1.-smoothstep(mix(.55,2.4,big),mix(1.15,5.6,big),q); float shore=inkLine(pow(max(q,0.)+.05,.7)*3.4-t*.1,(.08+.36*smoothstep(.36,.72,c))*near);
  // Wellenstriche, im Bild annähernd waagerecht (Kamera dreht nie)
- vec2 w=vec2(dot(P,vec2(.77,-.64)),dot(P,vec2(.64,.77))); float ph=w.y*1.5+sin(w.x*.55+b*4.+t*.5)*.22+(a-.5)*1.3+t*.12;
- float brk=nz(vec2(w.x*.035,w.y*.11)+t*vec2(.006,0.)); float wave=inkLine(ph,.42*smoothstep(.46,.68,brk)*(1.-near*.85));
- float crest=inkLine(ph+.36,.26*smoothstep(.54,.72,brk)*(1.-near*.7));
+ vec2 w=vec2(dot(P,vec2(.77,-.64)),dot(P,vec2(.64,.77))); float ph=w.y*1.5+sin(w.x*.55+b*4.+t*.5)*.22+(a-.5)*1.3+t*.12, pw=fwidth(ph);
+ float brk=nz(vec2(w.x*.035,w.y*.11)+t*vec2(.006,0.)); float wave=inkLine(ph,pw,.42*smoothstep(.46,.68,brk)*(1.-near*.85));
+ float crest=inkLine(ph+.36,pw,.26*smoothstep(.54,.72,brk)*(1.-near*.7));
  // Himmelslicht nur als Helligkeit: warmes Licht mal warmes Papier machte aus Violettgrau Braun
  vec3 mc=mix(vec3(dot(uMoonCol,vec3(.3,.59,.11))),uMoonCol,.2),pc=mix(vec3(dot(uPaper,vec3(.3,.59,.11))),uPaper,.3); vec3 lit=(mc*.62+.12+loc*.6); vec3 o=col*lit*pc; vec3 hi=mix(pc,uShallow*1.6,.45)*(mc*.75+loc*.5);
  // Spiegelung der verfinsterten Sonne, von den Wellen in Streifen zerlegt
- vec3 D=normalize(vW-cameraPosition), R=normalize(vec3(D.x+(b-.5)*.05+sin(ph*6.283)*.007,-D.y,D.z+(c-.5)*.03)); vec3 sun=blackSun(R,uSunRef,.076,2.4)*smoothstep(.7,1.5,q)*uSunOn;
- /* kleine Becken spiegeln das ferne Ufer: dunkler Streifen aus waagerechten Strichen */ float bank=(1.-big)*smoothstep(.35,-.2,(texture2D(uEdgeMap,(P-vec2(.9))*uMapInv).b-.5)*8.+(b-.5)*.8)*(1.-shoal); o*=1.-.3*bank;
- o=mix(o,uInk*1.3,sun.x*.92); float ink=max(max(shore*.85,wave*.75),inkLine(ph*2.2,.42*bank)*.8)*uHatch; o=mix(o,uInk*(1.+ll*.3),ink*.85*(1.-sun.y)); o=mix(o,hi*.85,max(crest*.6,inkLine(ph*.5+.3,.13*smoothstep(.42,.62,brk)*(1.-big)*smoothstep(.3,.8,q))*.8)*(1.-bank)*(1.-sun.x*.6)); o=mix(o,GOLD*uMoonCol*1.15,sun.y*.85*(1.-crest*.5));
+ vec3 D=normalize(vW-cameraPosition), R=normalize(vec3(D.x+(b-.5)*.05+sin(ph*6.283)*.007,-D.y,D.z+(c-.5)*.03)); vec3 sun=uSunOn>0.?blackSun(R,uSunRef,.076,2.4)*smoothstep(.7,1.5,q)*uSunOn:vec3(0.);
+ /* kleine Becken spiegeln das ferne Ufer: dunkler Streifen aus waagerechten Strichen */ float bank=0.; if(big<1.) bank=(1.-big)*smoothstep(.35,-.2,(textureLod(uEdgeMap,(P-vec2(.9))*uMapInv,0.).b-.5)*8.+(b-.5)*.8)*(1.-shoal); o*=1.-.3*bank;
+ o=mix(o,uInk*1.3,sun.x*.92); float ink=max(max(shore*.85,wave*.75),inkLine(ph*2.2,pw*2.2,.42*bank)*.8)*uHatch; o=mix(o,uInk*(1.+ll*.3),ink*.85*(1.-sun.y)); o=mix(o,hi*.85,max(crest*.6,inkLine(ph*.5+.3,pw*.5,.13*smoothstep(.42,.62,brk)*(1.-big)*smoothstep(.3,.8,q))*.8)*(1.-bank)*(1.-sun.x*.6)); o=mix(o,GOLD*uMoonCol*1.15,sun.y*.85*(1.-crest*.5));
 #ifndef LOW
  // Lichtspiegelung: gestreckte Farbstriche unter nahen Lampen
  vec3 rl=worldLight(vec3(P.x+(b-.5)*3.,0.,P.y+(c-.5)*3.),vec3(0.,1.,0.)); float rm=max(rl.r,max(rl.g,rl.b)); /* entsättigt: sonst stehen rote Striche im Wasser */ o+=mix(vec3(rm*.8),rl,.45)*smoothstep(.1,.35,rm)*inkLine(ph*1.5+b*2.,.32)*.4;
@@ -53,8 +55,8 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(
 /** Lava: treibende Krustenplatten mit Schraffur und Jahresringen, dazwischen glühende Risse und offene Schmelze mit Strömungslinien. */
 const LAVA = HEAD + /* glsl */`
 vec3 plates(vec2 p){ vec2 i=floor(p),f=fract(p); float d=9.,e=9.,id=0.; vec2 m=vec2(0.);
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); float h=hash(i+g); vec2 r=g+.5+.38*sin(uTime*.05*(1.+h)+6.283*vec2(h,hash(i+g+7.7)))-f; float l=dot(r,r); if(l<d){d=l;m=r;id=h;} }
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); float h=hash(i+g); vec2 r=g+.5+.38*sin(uTime*.05*(1.+h)+6.283*vec2(h,hash(i+g+7.7)))-f; if(dot(m-r,m-r)>1e-5) e=min(e,dot(.5*(m+r),normalize(r-m))); } return vec3(e,id,d); }
+ vec2 at[9]; for(int k=0;k<9;k++){ vec2 g=vec2(k%3-1,k/3-1); float h=hash(i+g); vec2 r=g+.5+.38*sin(uTime*.05*(1.+h)+6.283*vec2(h,hash(i+g+7.7)))-f; at[k]=r; float l=dot(r,r); if(l<d){d=l;m=r;id=h;} }
+ for(int k=0;k<9;k++){ vec2 r=at[k]; if(dot(m-r,m-r)>1e-5) e=min(e,dot(.5*(m+r),normalize(r-m))); } return vec3(e,id,d); }
 void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.04+t*vec2(.0035,.002)), b=nz(P*.13-t*vec2(.004,.007)), c=nz(P*.33+t*.004); vec2 F=P+vec2(a,nz(P*.04+.5))*3.+t*vec2(.09,.05);
  float s=max(vSd-.2,0.), pulse=.86+.14*sin(t*1.1+a*14.);
 #ifdef LOW
@@ -84,7 +86,7 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
  else {
   // Himmel unter dem Boden: abgestufte Höfe um die Sonne, darin Strahlenlinien
   vec3 sun=blackSun(normalize(D+vec3((g-.5)*.006)),S,.088,3.6); float hs=ds+(g-.5)*.012,hw=fwidth(hs)+.0006; float halo=smoothstep(.965-hw,.965+hw,hs)*.5+smoothstep(.91-hw,.91+hw,hs)*.3+smoothstep(.8-hw,.8+hw,hs)*.2;
-  vec3 o=mix(uDeep,mix(uDeep*1.5,halo2*.2,.5),halo); vec3 a=normalize(cross(S,vec3(0.,1.,0.))),b=cross(a,S); vec2 sp=vec2(dot(D,a),dot(D,b)); float an=atan(sp.y,sp.x)/6.2832+.5; float rays=inkLine(an*90.,.3*smoothstep(.86,.985,ds)*smoothstep(.35,.6,nz(vec2(an*2.,length(sp)*.7-t*.01))));
+  vec3 o=mix(uDeep,mix(uDeep*1.5,halo2*.2,.5),halo); float rays=0.; if(ds+2.*fwidth(ds)>.86){ /* der Zuschlag hält ganze Bildpunktgruppen zusammen */ vec3 a=normalize(cross(S,vec3(0.,1.,0.))),b=cross(a,S); vec2 sp=vec2(dot(D,a),dot(D,b)); float an=atan(sp.y,sp.x)/6.2832+.5; rays=inkLine(an*90.,.3*smoothstep(.86,.985,ds)*smoothstep(.35,.6,nz(vec2(an*2.,length(sp)*.7-t*.01)))); }
   o=mix(o,halo2*.45,rays*.65); o=mix(o,mix(uShallow*.17,halo2*.2,glow*.6),bank*.55); o=mix(o,uInk*.8,inkLine(k*13.+.5,.3*bank)*.75); o+=mix(uShallow*.26,halo2*.36,glow)*ln*.7;
   float cr=inkLine(w.x*9.+f*2.,.05*smoothstep(.55,.7,w.y)); o+=uGlow*cr*(.8+uMood.x*1.4); o=mix(o,uInk*.35,sun.x); o=mix(o,gold*1.25,sun.y); o=mix(uFogDeep*.7,o,edge*.97); gl_FragColor=vec4(worldFog(o,vec3(P.x,-.1,P.y)),1.); }${TAIL}}`;
 
@@ -122,28 +124,29 @@ export const inSunSpot = (c: EnvCtx, x: number, z: number, pad = 0) => c.map.roo
 
 /** Flüssigkeitsflächen je Füllung in 16-m-Kacheln bis zur Sichtgrenze der Ränder; Wasser reicht zwei Zellen unter das Ufer. */
 export function createLiquids(c: EnvCtx): EnvModule {
-  const { w, h, sd, near } = c.field, T = 16, geos: THREE.BufferGeometry[] = [], mats: THREE.ShaderMaterial[] = [], group = new THREE.Group(), low = c.q.tier === 'low', C = (s: string) => ({ value: new THREE.Color(s) }), [deep, shallow] = WATER_TONE[c.theme.id]; c.root.add(group);
+  const { w, h, sd, near } = c.field, T = 16, sheets: TileSheet[] = [], mats: THREE.ShaderMaterial[] = [], low = c.q.tier === 'low', C = (s: string) => ({ value: new THREE.Color(s) }), [deep, shallow] = WATER_TONE[c.theme.id];
   const mat = (frag: string, u: Record<string, THREE.IUniform>, o: THREE.ShaderMaterialParameters = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: (low ? '#define LOW\n' : '') + frag, uniforms: Object.assign({}, c.u, engraveUniforms, u), ...o }); mats.push(m); return m; };
   /** Gewässergröße je Zelle, zwei Zellen über das Ufer hinaus; der Saum taucht unter das Gelände */
   const spread = (s: Shore, never: number) => { let m = s.size.map((v, i) => (s.wet[i] ? Math.max(0.01, v) : 0)); for (let p = 0; p < 2; p++) { const o = m.slice(); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; if (m[i] || near[i] === SOLID.void || near[i] === never) continue; let q = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < w && Z < h) q = Math.max(q, m[Z * w + X]!); } o[i] = q; } m = o; } return m; };
   /** Abgrund: Die tiefe Fläche läuft drei Zellen unter angrenzende Füllungen, damit deren Hang sie schneidet und keine Zellkante stehen bleibt */
   const deepUnder = (fill: number) => { let m: Uint8Array = Uint8Array.from(near, (v) => (v === fill ? 1 : 0)); for (let p = 0; p < 3; p++) { const o = m.slice(); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; if (!m[i] && ((x > 0 && m[i - 1]) || (x < w - 1 && m[i + 1]) || (z > 0 && m[i - w]) || (z < h - 1 && m[i + w]))) o[i] = 1; } m = o; } return m; };
-  const surface = (fill: number, y: number, from: number, m: THREE.ShaderMaterial, order = 0, shore: Shore | null = null) => { const pad = fill === SOLID.void ? PAD_VOID : PAD, far = fill === SOLID.void ? 99 : 24, at = (x: number, z: number) => Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x)), mask = shore && spread(shore, fill === SOLID.water ? SOLID.lava : SOLID.water), deep2 = shore ? null : deepUnder(fill), under = (x: number, z: number) => !!deep2![at(x, z)], rim = (x: number, z: number) => !mask![at(x, z)] || !mask![at(x - 1, z)] || !mask![at(x, z - 1)] || !mask![at(x - 1, z - 1)];
-    for (let tz = -pad; tz < h + pad; tz += T) for (let tx = -pad; tx < w + pad; tx += T) {
+  const surface = (fill: number, y: number, from: number, m: THREE.ShaderMaterial, order: number = ORDER.liquid, shore: Shore | null = null) => { const pad = fill === SOLID.void ? PAD_VOID : PAD, far = fill === SOLID.void ? 99 : 24, at = (x: number, z: number) => Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x)), mask = shore && spread(shore, fill === SOLID.water ? SOLID.lava : SOLID.water), deep2 = shore ? null : deepUnder(fill), under = (x: number, z: number) => !!deep2![at(x, z)], rim = (x: number, z: number) => !mask![at(x, z)] || !mask![at(x - 1, z)] || !mask![at(x, z - 1)] || !mask![at(x - 1, z - 1)];
+    const tiles: Tile[] = []; for (let tz = -pad; tz < h + pad; tz += T) for (let tx = -pad; tx < w + pad; tx += T) {
       const pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(); const v = (x: number, z: number) => { const k = (z + pad) * (w + pad * 2 + 1) + x + pad; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length / 2)); if (shore) { const e = Math.max(mask![at(x, z)]!, mask![at(x - 1, z)]!, mask![at(x, z - 1)]!, mask![at(x - 1, z - 1)]!); pos.push(x, rim(x, z) ? Math.min(y, c.field.heightAt(x, z) - 0.3) : y, z); as.push(Math.min(shore.at(x, z), Math.max(c.field.sdAt(x, z), -0.6)), e); } else { pos.push(x, y, z); as.push(c.field.sdAt(x, z), 0); } } return i; };
       for (let z = tz; z < Math.min(h + pad, tz + T); z++) for (let x = tx; x < Math.min(w + pad, tx + T); x++) { const i = at(x, z); if (shore ? !mask![i] : !under(x, z)) continue; if (sd[i]! < from || sd[i]! > far) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
-      if (!idx.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSd', new THREE.Float32BufferAttribute(as, 2)); g.setIndex(idx); g.computeBoundingSphere(); geos.push(g); const mesh = new THREE.Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.renderOrder = order; group.add(mesh);
+      if (idx.length) tiles.push({ attrs: { position: new THREE.Float32BufferAttribute(pos, 3), aSd: new THREE.Float32BufferAttribute(as, 2) }, index: idx });
     }
+    const s = TileSheet.join(tiles, m)?.sheet; if (s) { s.mesh.renderOrder = order; sheets.push(s); c.root.add(s.mesh); }
   };
   const has = new Set<number>(); for (let i = 0; i < near.length; i++) if (c.map.solid[i] && sd[i]! < 14) has.add(near[i]!);
   const base = { uDeep: C(deep), uShallow: C(shallow), uGlow: C(c.theme.glow) };
-  const sun = { value: 0 }, shore = has.has(SOLID.water) ? shoreOf(c) : null; if (shore) surface(SOLID.water, WATER_Y, -0.6, mat(WATER, { ...base, uSunRef: { value: SUN_REF }, uSunOn: sun }), 0, shore);
-  if (has.has(SOLID.lava)) surface(SOLID.lava, -0.2, -0.6, mat(LAVA, { ...base, uDeep: C(CRUST) }), 0, shoreOf(c, SOLID.lava));
+  const sun = { value: 0 }, shore = has.has(SOLID.water) ? shoreOf(c) : null; if (shore) surface(SOLID.water, WATER_Y, -0.6, mat(WATER, { ...base, uSunRef: { value: SUN_REF }, uSunOn: sun }), ORDER.liquid, shore);
+  if (has.has(SOLID.lava)) surface(SOLID.lava, -0.2, -0.6, mat(LAVA, { ...base, uDeep: C(CRUST) }), ORDER.liquid, shoreOf(c, SOLID.lava));
   if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : '#9a8cc0'), uGlow: C(c.theme.glow), /* Gold von unten gehört dem Abgrund; anderswo bleibt die Tiefe violett */ uGoldK: { value: c.theme.id === 'citadel' ? 1 : 0.18 } }; surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
   let first = true;
   return {
     /** Die Sonne erscheint nur, wenn ihre Scheibe selbst auf offenem Wasser läge; sonst blieben lose Strahlen am Ufer stehen. */
-    update(dt, _f, _s, cam) { if (!shore) return; const t = (cam.position.y - WATER_Y) / SUN_REF.y, x = cam.position.x + SUN_REF.x * t, z = cam.position.z + SUN_REF.z * t, r = t * 0.076; let k = 0; for (let i = 0; i < 12; i++) { const a = i * 2.4, d = Math.sqrt((i + 0.5) / 12) * r, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (shore.at(X, Z) > 0.7 && (shore.isWet(X, Z))) k++; } const on = Math.min(1, Math.max(0, (k / 12 - 0.55) / 0.2)); sun.value = first ? on : damp(sun.value, on, 3, dt); first = false; },
-    dispose() { c.root.remove(group); for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); },
+    update(dt, _f, _s, cam) { for (const s of sheets) s.look(cam); if (!shore) return; const t = (cam.position.y - WATER_Y) / SUN_REF.y, x = cam.position.x + SUN_REF.x * t, z = cam.position.z + SUN_REF.z * t, r = t * 0.076; let k = 0; for (let i = 0; i < 12; i++) { const a = i * 2.4, d = Math.sqrt((i + 0.5) / 12) * r, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (shore.at(X, Z) > 0.7 && (shore.isWet(X, Z))) k++; } const on = Math.min(1, Math.max(0, (k / 12 - 0.55) / 0.2)); sun.value = first ? on : damp(sun.value, on, 3, dt); first = false; },
+    dispose() { for (const s of sheets) { c.root.remove(s.mesh); s.dispose(); } for (const m of mats) m.dispose(); },
   };
 }

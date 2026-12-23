@@ -26,7 +26,7 @@ describe('Schattendurchgang', () => {
     const map = sun.shadow.map!; expect(map.texture.format).toBe(THREE.RedFormat); expect(map.depthTexture!.compareFunction).toBe(THREE.LessEqualCompare); log.length = 0; run(); expect(log).not.toContain('ab'); map.dispose(); log.length = 0; run(); expect(log[0]).toBe('ab');
   });
   it('tastet den Schattenrand an denselben Punkten ab wie Three.js', () => {
-    const text = THREE.ShaderChunk.shadowmap_pars_fragment, taps = [...text.matchAll(/SHADOW_TAP\( vec2\(([-\d.]+),([-\d.]+)\)/g)].map((m) => [+m[1]!, +m[2]!] as const); expect(taps.length).toBe(5);
+    const text = THREE.ShaderChunk.shadowmap_pars_fragment, taps = [...text.matchAll(/turn \* vec2\( ([-\d.]+), ([-\d.]+) \)/g)].map((m) => [+m[1]!, +m[2]!] as const); expect(taps.length).toBe(5);
     for (const phi of [0, 0.7, 2.9, 5.8]) taps.forEach(([x, y], i) => { const r = Math.sqrt((i + 0.5) / 5), a = i * 2.399963229728653 + phi, c = Math.cos(phi), s = Math.sin(phi); expect(c * x - s * y).toBeCloseTo(Math.cos(a) * r, 6); expect(s * x + c * y).toBeCloseTo(Math.sin(a) * r, 6); });
   });
 });

@@ -1,18 +1,23 @@
 /**
- * Lampen und Schatten im Shader von Three.js, gleiches Ergebnis mit weniger Arbeit je Bildpunkt. Gilt für Welt und Figuren:
- * - Der weiche Schattenrand tastet fünf Punkte einer Scheibe ab, je Bildpunkt gedreht. Statt zehnmal Sinus und Kosinus genügt eine Drehung fester Punkte.
+ * Lampen und Schatten im Shader von Three.js, gleiches Ergebnis mit weniger Arbeit je Bildpunkt. Gilt für Welt und Figuren und muss geladen sein, bevor der erste Stoff übersetzt wird:
+ * - Der weiche Schattenrand tastet fünf Punkte einer Scheibe ab, je Bildpunkt gedreht. Statt zehnmal Sinus und Kosinus genügt ein Winkelpaar für fünf feste Punkte.
  * - Vom Mond abgewandte Flächen bekommen ohnehin kein Licht: kein Blick in die Schattenkarte.
- * - Ruhende Punktlichter des festen Vorrats (lights.ts) sind schwarz und werden übersprungen.
+ * - Punktlichter ohne Leuchtkraft oder außer Reichweite entfallen (der Vorrat in lights.ts ist selten ausgelastet, Effektlichter reichen nur wenige Meter).
+ *   Das übliche quadratische Abklingen braucht weder Potenz noch Wurzel.
+ * Ändert Three.js einen dieser Bausteine, bricht `swap` mit einer Meldung ab.
  */
 import * as THREE from 'three';
 
-const chunk = THREE.ShaderChunk as Record<'shadowmap_pars_fragment' | 'lights_fragment_begin', string>;
-function swap(name: keyof typeof chunk, from: string | RegExp, to: string) { const old = chunk[name], next = old.replace(from, () => to); if (next === old) throw new Error(`Licht-Shader: Three.js ist in ${name} anders als erwartet`); chunk[name] = next; }
-const TAPS = [0, 1, 2, 3, 4], disk = TAPS.map((i) => { const r = Math.sqrt((i + 0.5) / 5), a = i * 2.399963229728653; return `vec2(${(Math.cos(a) * r).toFixed(8)},${(Math.sin(a) * r).toFixed(8)})`; });
-const BOTH = /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s+shadow = \([^;]+?texture\( shadowMap, vec3\( shadowCoord\.xy[^;]+?\) \* 0\.2;/;
-swap('shadowmap_pars_fragment', BOTH, `float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, co = cos( phi ), si = sin( phi ); mat2 turn = mat2( co, si, - si, co );
-				#define SHADOW_TAP( p ) texture( shadowMap, vec3( shadowCoord.xy + turn * p * radius, shadowCoord.z ) )
-				shadow = ( ${disk.map((p) => `SHADOW_TAP( ${p} )`).join(' + ')} ) * 0.2;`);
-swap('lights_fragment_begin', 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]', 'directLight.color *= ( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap[ i ]');
-swap('lights_fragment_begin', /getPointLightInfo\( pointLight, geometryPosition, directLight \);/, 'if ( pointLight.color != vec3( 0.0 ) ) {\n\t\tgetPointLightInfo( pointLight, geometryPosition, directLight );');
-swap('lights_fragment_begin', /(?<=getPointShadow[^;]+;\s+#endif\s+)RE_Direct\(([^;]+)\);/, 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t\t}');
+const GOLDEN = 2.399963229728653, TAP = Array.from({ length: 5 }, (_, i) => { const r = Math.sqrt((i + 0.5) / 5), a = i * GOLDEN; return `vec2( ${(Math.cos(a) * r).toFixed(9)}, ${(Math.sin(a) * r).toFixed(9)} )`; });
+function swap(chunk: 'shadowmap_pars_fragment' | 'lights_fragment_begin', from: RegExp, to: string | ((m: string, i: string) => string)) {
+  const old = THREE.ShaderChunk[chunk], s = old.replace(from, to as string); if (s === old) throw new Error(`Baustein ${chunk} hat sich geändert`); THREE.ShaderChunk[chunk] = s;
+}
+swap('shadowmap_pars_fragment', /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;/g, '$& mat2 turn = mat2( cos( phi ), sin( phi ), - sin( phi ), cos( phi ) );');
+swap('shadowmap_pars_fragment', /vogelDiskSample\( (\d), 5, phi \)/g, (_, i) => `turn * ${TAP[+i]}`);
+swap('lights_fragment_begin', /getPointLightInfo\( pointLight, geometryPosition, directLight \);/, `{ vec3 toLight = pointLight.position - geometryPosition; float dist2 = dot( toLight, toLight ), far = pointLight.distance > 0.0 ? dist2 / ( pointLight.distance * pointLight.distance ) : 0.0;
+		if ( far < 1.0 && pointLight.color.r + pointLight.color.g + pointLight.color.b > 0.0 ) {
+
+		directLight.direction = toLight * inversesqrt( dist2 ); directLight.visible = true;
+		directLight.color = pointLight.color * ( pow2( 1.0 - far * far ) / max( pointLight.decay == 2.0 ? dist2 : pow( dist2, 0.5 * pointLight.decay ), 0.01 ) );`);
+swap('lights_fragment_begin', /\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap/, '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap');
+swap('lights_fragment_begin', /(for \( int i = 0; i < NUM_POINT_LIGHTS;[^]*?RE_Direct\([^;]*;)/, '$1\n\n\t\t} }');

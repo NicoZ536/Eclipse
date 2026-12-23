@@ -48,8 +48,8 @@ void main(){ float r=length(vP); vec3 c=vec3(0.); float a=0.;
 }`;
 /** Nebel als Stich: flache Schleier aus an- und abschwellenden Wellenlinien über einem Hauch Lasur, um die Helden offen */
 const MV = /* glsl */`
-attribute vec4 aSeed; uniform float uTime; uniform vec3 uFocus,uHero,uHero2; uniform vec4 uMood; varying vec2 vP; varying vec3 vW; varying float vA,vR;
-void main(){ vP=position.xy; float s=aSeed.w, B=46.; vec2 o=uFocus.xz-B*.5+vec2(0.,3.); vec2 c=o+mod(aSeed.xz*B+uTime*vec2(.16,.07)*(.6+s)*uMood.w-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-3.)); vA=smoothstep(B*.5,B*.5-6.,edge)*(.65+.35*sin(uTime*.13+s*40.)); float a=.55+(aSeed.y-.5)*.5; vec2 e=vec2(cos(a),-sin(a)); vec2 p=vP*vec2(5.4+3.6*s,1.5+1.1*aSeed.y); vec3 w=vec3(c.x+e.x*p.x-e.y*p.y,.22+.55*aSeed.y,c.y+e.y*p.x+e.x*p.y); w.y+=.18*sin(vP.x*3.+s*20.); vR=s*31.; vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+attribute vec4 aSeed; uniform float uTime,uAmt; uniform vec3 uFocus,uHero,uHero2; uniform vec4 uMood; varying vec2 vP; varying vec3 vW; varying float vA,vR;
+void main(){ vP=position.xy; float s=aSeed.w, B=46.; vec2 o=uFocus.xz-B*.5+vec2(0.,3.); vec2 c=o+mod(aSeed.xz*B+uTime*vec2(.16,.07)*(.6+s)*uMood.w-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-3.)); vA=smoothstep(B*.5,B*.5-6.,edge)*(.65+.35*sin(uTime*.13+s*40.)); float a=.55+(aSeed.y-.5)*.5; vec2 e=vec2(cos(a),-sin(a)); vec2 p=vP*vec2(5.4+3.6*s,1.5+1.1*aSeed.y); vec3 w=vec3(c.x+e.x*p.x-e.y*p.y,.22+.55*aSeed.y,c.y+e.y*p.x+e.x*p.y); w.y+=.18*sin(vP.x*3.+s*20.); vR=s*31.; vW=w; gl_Position=vA*uAmt<.006?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const MF = /* glsl */`
 uniform sampler2D uDetail,uEdgeMap; uniform vec2 uMapInv; uniform float uTime,uLinePx,uAmt; uniform vec3 uFogCol,uHero,uHero2,uInkM; varying vec2 vP; varying vec3 vW; varying float vA,vR;
 ${ENGRAVE_GLSL}
@@ -63,7 +63,7 @@ void main(){ /* Nebel nur jenseits des Spielfelds: das meiste der Fläche entfä
 /** Mondstrahlen: schräge Bahnen aus auslaufenden Parallelstrichen */
 const SV = /* glsl */`
 attribute vec4 aSeed; uniform float uTime; uniform vec3 uFocus,uHero,uMoon; varying vec2 vP; varying float vA,vR,vX; 
-void main(){ vP=position.xy; float s=aSeed.w,B=42.; vec2 o=uFocus.xz-B*.5+vec2(0.,5.); vec2 c=o+mod(aSeed.xz*B-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-5.)); vA=smoothstep(B*.5,B*.5-7.,edge)*smoothstep(2.5,6.5,distance(c,uHero.xz))*(.55+.45*sin(uTime*.17+s*30.)); vec3 b=vec3(c.x,0.,c.y),d=normalize(uMoon); float L=9.+4.*s,h=vP.y*.5+.5; vec3 n=normalize(cross(d,cameraPosition-b)); float w=(.7+.9*s)*mix(1.25,.8,h); vX=vP.x*w; vR=s*17.; gl_Position=projectionMatrix*viewMatrix*vec4(b+d*h*L+n*vP.x*w,1.); }`;
+void main(){ vP=position.xy; float s=aSeed.w,B=42.; vec2 o=uFocus.xz-B*.5+vec2(0.,5.); vec2 c=o+mod(aSeed.xz*B-o,B); float edge=max(abs(c.x-uFocus.x),abs(c.y-uFocus.z-5.)); vA=smoothstep(B*.5,B*.5-7.,edge)*smoothstep(2.5,6.5,distance(c,uHero.xz))*(.55+.45*sin(uTime*.17+s*30.)); vec3 b=vec3(c.x,0.,c.y),d=normalize(uMoon); float L=9.+4.*s,h=vP.y*.5+.5; vec3 n=normalize(cross(d,cameraPosition-b)); float w=(.7+.9*s)*mix(1.25,.8,h); vX=vP.x*w; vR=s*17.; gl_Position=vA<.004?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*vec4(b+d*h*L+n*vP.x*w,1.); }`;
 const SF = /* glsl */`
 uniform sampler2D uDetail; uniform float uTime,uLinePx; uniform vec3 uMoonCol; varying vec2 vP; varying float vA,vR,vX;
 ${ENGRAVE_GLSL}

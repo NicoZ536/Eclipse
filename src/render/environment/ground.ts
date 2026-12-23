@@ -7,27 +7,35 @@ import { GROUND, SOLID } from '../../contracts/ids';
 import type { Field } from './field';
 import { WATER_TONE } from './liquids';
 import type { Theme } from './theme';
+import { ORDER } from './types';
+import { TileSheet, type Tile } from './tileSheet';
+import { shadowOnly } from '../core/shadowOnly';
 
 const HEAD = /* glsl */`
 uniform highp sampler2DArray uGround; uniform highp sampler2D uKind; uniform sampler2D uEdge; uniform vec3 uLo[11],uHi[11],uGap[11],uGapRaw[11]; uniform float uGapGlow[11]; uniform vec3 uRock,uRockLo,uWatLo,uWatHi; uniform float uSickle; float sickle=0.,crackK=1.;
-struct GS{ vec3 c; vec2 n; vec3 g; float t; float gl; };
+struct GS{ vec3 c; vec2 n; vec3 g; float t; };
 float wLine(float u,float w,float f){ return (1.-smoothstep(w-f,w+f,abs(fract(u)-.5)*2.))*smoothstep(.02,.1,w); }
-GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac){ float a=float(k)*1.1; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); if(k==10) r=mat2(1.); vec4 t=textureGrad(uGround,vec3(r*p/6.,float(k)),r*dx/6.,r*dy/6.);
- GS s; float to=clamp(t.b+(mac-.5)*.35,0.,1.); s.c=mix(uLo[k],uHi[k],smoothstep(.1,.8,to)); s.c=mix(s.c,uGapGlow[k]>0.?mix(uLo[k]*.8,uGap[k],crackK):uGap[k],t.a*(uGapGlow[k]>0.?.4:.7)); s.n=(t.rg*2.-1.)*r; s.t=t.b; s.gl=uGapGlow[k]*t.a; s.g=uGapRaw[k]*s.gl*1.5; return s; }
+GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac){ float a=k==10?0.:float(k)*1.1,ca=cos(a),sa=sin(a); mat2 r=mat2(ca,-sa,sa,ca); vec4 t=textureGrad(uGround,vec3(r*p/6.,float(k)),r*dx/6.,r*dy/6.);
+ GS s; float gg=uGapGlow[k]; float to=clamp(t.b+(mac-.5)*.35,0.,1.); s.c=mix(uLo[k],uHi[k],smoothstep(.1,.8,to)); s.c=mix(s.c,gg>0.?mix(uLo[k]*.8,uGap[k],crackK):uGap[k],t.a*(gg>0.?.4:.7)); s.n=(t.rg*2.-1.)*r; s.t=t.b; s.g=uGapRaw[k]*(gg*t.a*1.5); return s; }
 `;
 const FRAG = /* glsl */`
- vec2 P=vWPos.xz, dx=dFdx(P), dy=dFdy(P); vec4 nA=texture2D(uDetail,P*.021), nB=texture2D(uDetail,P*.087+.3), nC=texture2D(uDetail,P*.31);
- vec2 E=texture2D(uEdge,P*uMapInv).rg; float edge=(E.r-.5)*16., wd=(E.g-.5)*8.; vec2 q=P+(vec2(nB.a,texture2D(uDetail,P*.087+.77).a)-.5)*2.6+(vec2(nC.r,nC.b)-.5)*.5-.5; ivec2 b=clamp(ivec2(floor(q)),ivec2(-1),ivec2(1./uMapInv+.5)-1)+1; vec2 f=smoothstep(.12,.88,fract(q));
- ivec4 kk=ivec4(texelFetch(uKind,b,0)*255.+.5); int k0=kk.x,k1=kk.y,k2=kk.z,k3=kk.w; /* die vier Bodenarten um diese Stelle liegen fertig beisammen */
+ vec2 P=vWPos.xz, dx=dFdx(P), dy=dFdy(P); vec4 nA=textureLod(uDetail,P*.021,0.), /* so weit gestreckt, dass nie eine Verkleinerungsstufe zählt */ nB=texture2D(uDetail,P*.087+.3), nC=texture2D(uDetail,P*.31);
+ vec4 E=textureLod(uEdge,P*uMapInv,0.); float edge=(E.r-.5)*16., wd=(E.g-.5)*8.; ivec2 top=ivec2(1./uMapInv+.5)-1; vec4 w=vec4(1.,0.,0.,0.); int k0,k1,k2,k3;
+ if(E.a>.999){ k0=k1=k2=k3=int(texelFetch(uKind,clamp(ivec2(floor(P)),ivec2(0),top)+1,0).r*255.+.5); } /* ringsum nur eine Bodenart: kein Rand zu verwerfen, nichts zu mischen */
+ else { vec2 q=P+(vec2(nB.a,textureGrad(uDetail,P*.087+.77,dx*.087,dy*.087).a)-.5)*2.6+(vec2(nC.r,nC.b)-.5)*.5-.5; ivec2 b=clamp(ivec2(floor(q)),ivec2(-1),top)+1; vec2 f=smoothstep(.12,.88,fract(q));
+  ivec4 kk=ivec4(texelFetch(uKind,b,0)*255.+.5); /* die vier Bodenarten um diese Stelle liegen fertig beisammen */
+  w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); w*=step(.001,w); k0=w.x>0.?kk.x:w.y>0.?kk.y:w.z>0.?kk.z:kk.w; k1=w.y>0.?kk.y:k0; k2=w.z>0.?kk.z:k0; k3=w.w>0.?kk.w:k0; } /* ohne Gewicht nicht lesen: im Kern einer Zelle liegt nur ihre eigene Art */
  crackK=smoothstep(-2.8,-1.,edge); /* leuchtende Risse nur am Rand, auf der Kampffläche bleiben sie blasse Tuschelinien */
- GS S=layer(k0,P,dx,dy,nA.a); 
- if(k0!=k1||k0!=k2||k0!=k3){ GS A=S,B=S,C=S; if(k1!=k0) A=layer(k1,P,dx,dy,nA.a); if(k2==k1) B=A; else if(k2!=k0) B=layer(k2,P,dx,dy,nA.a); if(k3==k1) C=A; else if(k3==k2) C=B; else if(k3!=k0) C=layer(k3,P,dx,dy,nA.a); /* gleiche Arten nur einmal lesen */ vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); vec4 hh=w+vec4(S.t,A.t,B.t,C.t)*.55*step(.001,w); float m=max(max(hh.x,hh.y),max(hh.z,hh.w))-.22; w=max(hh-m,0.)*step(.001,w); w/=dot(w,vec4(1.));
+ /* jede vorkommende Art nur einmal lesen; meist genügt ein Durchgang */
+ GS S,A,B,C; int k=k0,q1=k1!=k0?k1:-1,q2=k2!=k0&&k2!=k1?k2:-1,q3=k3!=k0&&k3!=k1&&k3!=k2?k3:-1;
+ for(int i=0;i<4;i++){ GS s=layer(k,P,dx,dy,nA.a); if(k==k0) S=s; if(k==k1) A=s; if(k==k2) B=s; if(k==k3) C=s; if(q1>=0){ k=q1; q1=-1; } else if(q2>=0){ k=q2; q2=-1; } else { k=q3; q3=-1; } if(k<0) break; }
+ if(k0!=k1||k0!=k2||k0!=k3){ vec4 hh=w+vec4(S.t,A.t,B.t,C.t)*.55*step(.001,w); float m=max(max(hh.x,hh.y),max(hh.z,hh.w))-.22; w=max(hh-m,0.)*step(.001,w); w/=dot(w,vec4(1.));
   S.c=S.c*w.x+A.c*w.y+B.c*w.z+C.c*w.w; S.n=S.n*w.x+A.n*w.y+B.n*w.z+C.n*w.w; S.g=S.g*w.x+A.g*w.y+B.g*w.z+C.g*w.w; S.t=dot(vec4(S.t,A.t,B.t,C.t),w); }
  vec3 col=S.c*(.86+.28*nA.a); float rich=smoothstep(-6.5,-1.2,edge); inkDots=1.; toneK=(.86+.34*nA.a)*mix(mix(.92,.74,rich),1.1,smoothstep(.1,.75,S.t))*mix(1.12,.98,rich); inkK=smoothstep(.36,.14,S.t)*mix(.26,.72,rich)*(.55+.75*nB.a); S.g*=crackK; /* Fugen und Risse in der ruhigen Raummitte zurücknehmen */ vec3 gn=wNor; vec2 nd=S.n;
  float steep=smoothstep(.86,.62,wNor.y); if(steep>0.){ vec2 suv=abs(wNor.x)>abs(wNor.z)?vWPos.zy:vWPos.xy; vec4 r1=texture2D(uDetail,suv*.16),r2=texture2D(uDetail,suv*vec2(.05,.4)); float t=clamp(r1.r*.75+r2.b*.45-.15,0.,1.); vec3 rc=mix(uRockLo,uRock,t); col=mix(col,rc,steep); toneK=mix(toneK,.55+.75*t,steep); inkK=mix(inkK,max(r1.g*.8,smoothstep(.36,.2,r2.b)*.5),steep); hatchK=mix(hatchK,1.,steep); S.g*=1.-steep; nd*=1.-steep; }
  float ao=mix(.62,1.,smoothstep(.5,-1.6,edge+(nC.r-.5)*1.2)); ao*=mix(1.,.72,smoothstep(3.,12.,edge)); toneK*=ao;
- if(uSickle>0.&&edge<.5){ vec2 cg=P*1.35; vec2 ci=floor(cg); vec2 hs=fract(sin(vec2(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3))))*43758.5453); vec2 cf=fract(cg)-.5-(hs-.5)*.5; float cs=.13+.13*hs.x; float cr=smoothstep(cs,cs-.05,length(cf))*smoothstep(cs-.09,cs-.03,length(cf-vec2(.07,.045)*(.6+hs.y))); sickle=cr*step(.45,hs.y)*uSickle*smoothstep(.5,.62,nB.a+rich*.2)*smoothstep(-7.,-2.5,edge); }
- { vec2 sq=P-uArena.xy; float R=uArena.z*.62,r=length(sq); if(r<R*1.05){ float an=atan(sq.y,sq.x),fw=fwidth(r)*1.2+.015; float ln=smoothstep(.05+fw,.05,abs(r-R))+smoothstep(.04+fw,.04,abs(r-R*.93)); ln+=smoothstep(.05+fw,.05,abs(r-R*.42)); float ray=abs(fract(an*24./6.2832)-.5)*2.; float len=mix(.6,.88,step(.5,fract(floor(an*24./6.2832)*.5))); float rays=smoothstep(.0,.12,1.-ray-(r/R-.44)/(len-.44))*step(R*.45,r)*step(r,R*len); float disc=step(r,R*.4); float worn=smoothstep(.38,.6,nB.a+S.t*.3); inkK=max(inkK,max(clamp(ln,0.,1.),rays*.5)*worn*.8); col=mix(col,vec3(.72,.55,.28),clamp(rays+ln,0.,1.)*worn*.35); toneK*=1.-disc*worn*.45; } }
+ float grove=nB.a+rich*.2; if(uSickle>0.&&edge<.5&&edge>-7.&&grove>.5){ vec2 cg=P*1.35; vec2 ci=floor(cg); vec2 hs=fract(sin(vec2(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3))))*43758.5453); vec2 cf=fract(cg)-.5-(hs-.5)*.5; float cs=.13+.13*hs.x; float cr=smoothstep(cs,cs-.05,length(cf))*smoothstep(cs-.09,cs-.03,length(cf-vec2(.07,.045)*(.6+hs.y))); sickle=cr*step(.45,hs.y)*uSickle*smoothstep(.5,.62,grove)*smoothstep(-7.,-2.5,edge); }
+ { vec2 sq=P-uArena.xy; float R=uArena.z*.62,r=length(sq),fw=fwidth(r)*1.2+.015; if(r<R*1.05){ float an=atan(sq.y,sq.x)*24./6.2832; float ln=smoothstep(.05+fw,.05,abs(r-R))+smoothstep(.04+fw,.04,abs(r-R*.93)); ln+=smoothstep(.05+fw,.05,abs(r-R*.42)); float ray=abs(fract(an)-.5)*2.; float len=mix(.6,.88,step(.5,fract(floor(an)*.5))); float rays=smoothstep(.0,.12,1.-ray-(r/R-.44)/(len-.44))*step(R*.45,r)*step(r,R*len); float disc=step(r,R*.4); float worn=smoothstep(.38,.6,nB.a+S.t*.3); inkK=max(inkK,max(clamp(ln,0.,1.),rays*.5)*worn*.8); col=mix(col,vec3(.72,.55,.28),clamp(rays+ln,0.,1.)*worn*.35); toneK*=1.-disc*worn*.45; } }
  /* Flachwasser: Uferstrich in Tusche, feuchter Saum, zwei kühle Töne; unter dem fernen Ufer steht dessen Spiegelbild als Strichlage, in der Mitte liegen Lichtlinien */
  float wet=0., px=max(length(dx),length(dy)), wq=wd+.08+(nB.a-.5)*.9+(nC.r-.5)*.2, qg=min(fwidth(wq)/px,1.2); if(wd>-1.1){ wet=smoothstep(-px,px,wq); toneK*=1.-.3*smoothstep(-.5,-.05,wq)*(1.-wet);
   if(wq>-.2){ float wa=texture2D(uDetail,P*.043+uTime*vec2(.004,.0062)).a, wb=texture2D(uDetail,P*.117-uTime*vec2(.011,.005)).a; vec2 w=vec2(dot(P,vec2(.77,-.64)),dot(P,vec2(.64,.77))); float ph=w.y*1.5+sin(w.x*.55+wb*4.+uTime*.5)*.22+(wa-.5)*1.1+uTime*.1, f=px*3.;
@@ -54,11 +62,16 @@ function shallows(m: LevelMap, f: Field, t: Theme) {
   return { kind, sd: smooth(sd), /** Uferabstand aller Gewässer */ all: smooth(all) };
 }
 
-export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, skip: { value: number }, mats: Map<string, THREE.MeshLambertMaterial>, layers: THREE.Texture, /** Rasterweite in Metern */ fine: number) {
+/** Nur Tiefe: Gelände wirft Schatten wie sein eigenes, einseitiges Material */ const CASTS = shadowOnly(new THREE.MeshBasicMaterial());
+
+export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, skip: { value: number }, mats: Map<string, THREE.MeshLambertMaterial>, layers: THREE.Texture, /** Rasterweite in Metern */ fine: number, shadows: boolean) {
   const { w, h } = m, { kind, sd: pool, all } = shallows(m, f, t), edge = new Uint8Array(w * h * 4), B = (v: number) => Math.max(0, Math.min(255, Math.round((v + 0.5) * 255)));
   for (let i = 0; i < w * h; i++) { edge[i * 4] = B(f.sd[i]! / 16); edge[i * 4 + 1] = B(pool[i]! / 8); edge[i * 4 + 2] = B(all[i]! / 8); }
   // je Stelle die Arten der vier umliegenden Zellen: ein Zugriff statt vier
   const four = new Uint8Array((w + 1) * (h + 1) * 4), at = (x: number, z: number) => kind[Math.min(h - 1, Math.max(0, z)) * w + Math.min(w - 1, Math.max(0, x))]!; for (let z = -1; z < h; z++) for (let x = -1; x < w; x++) four.set([at(x, z), at(x + 1, z), at(x, z + 1), at(x + 1, z + 1)], ((z + 1) * (w + 1) + x + 1) * 4);
+  // Alpha der Uferkarte: 255, wo alle Zellen im Umkreis von zwei gleich sind. So weit reicht das Verwerfen der Ränder samt Nachbarzelle: Das Rauschen der Detailtextur schlägt höchstens 1,3 m aus, 1,5 m wären erlaubt
+  const same = (axis: 0 | 1, from: Uint8Array) => { const o = new Uint8Array(w * h); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const v = from[z * w + x]!; let ok = v !== 255; for (let d = -2; ok && d <= 2; d++) ok = from[axis ? Math.min(h - 1, Math.max(0, z + d)) * w + x : z * w + Math.min(w - 1, Math.max(0, x + d))] === v; o[z * w + x] = ok ? v : 255; } return o; };
+  same(1, same(0, kind)).forEach((v, i) => { edge[i * 4 + 3] = v === 255 ? 0 : 255; });
   const kt = new THREE.DataTexture(four, w + 1, h + 1, THREE.RGBAFormat); kt.unpackAlignment = 1; kt.needsUpdate = true;
   const et = new THREE.DataTexture(edge, w, h, THREE.RGBAFormat); et.unpackAlignment = 1; et.minFilter = et.magFilter = THREE.LinearFilter; et.needsUpdate = true; u.uEdgeMap.value = et;
   const W = (h: string) => new THREE.Color(...washColor(h)), C = (i: 0 | 1 | 2) => t.ground.map((g) => W(g[i])), extra = { uGround: { value: layers }, uKind: { value: kt }, uEdge: { value: et }, uLo: { value: C(0) }, uHi: { value: C(1) }, uGap: { value: C(2) }, uGapRaw: { value: t.ground.map((g) => new THREE.Color(g[2])) }, uGapGlow: { value: t.ground.map((g) => g[3]) }, uSickle: { value: t.sickles }, uRock: { value: W(t.rock) }, uRockLo: { value: W(t.rockLo) }, uWatLo: { value: W(WATER_TONE[t.id][0]) }, uWatHi: { value: W(WATER_TONE[t.id][1]) } };
@@ -67,13 +80,13 @@ export function createGround(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   if (mat) for (const [k, v] of Object.entries(extra)) (mat.userData.extra as Record<string, THREE.IUniform>)[k]!.value = v.value;
   else { const m2 = (mat = worldMaterial(u, skip, { ground: true, hatch: 0.5, head: HEAD, fragColor: FRAG, key: 'ground' })), prev = m2.onBeforeCompile; m2.userData.extra = extra; m2.onBeforeCompile = (s, r) => { prev.call(m2, s, r); Object.assign(s.uniforms, extra); }; mats.set('ground', m2); }
   // Gelände in Kacheln, 0,5-m-Raster nahe Rändern, sonst 1 m
-  const group = new THREE.Group(), T = 20, pad = 8;
+  const tiles: Tile[] = [], T = 20, pad = 8;
   for (let cz = -pad; cz < h + pad; cz += T) for (let cx = -pad; cx < w + pad; cx += T) {
     let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); } if (mn > 22) continue;
     const st = mx < -2 ? 2 : mn > 9 ? 2 : fine, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = []; let top = 0;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, y = f.heightAt(x, z), e = 0.3, nx = f.heightAt(x - e, z) - f.heightAt(x + e, z), nz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(nx, 2 * e, nz); P[k * 3] = x; P[k * 3 + 1] = y; top = Math.max(top, y); P[k * 3 + 2] = z; N[k * 4] = (nx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (nz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setIndex(I); g.computeBoundingSphere();
-    const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.castShadow = top > 1.2 && mn < 6; mesh.matrixAutoUpdate = false; group.add(mesh);
+    tiles.push({ attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true) }, index: I, cast: top > 1.2 && mn < 6 });
   }
-  return { group, dispose() { group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); kt.dispose(); et.dispose(); } };
+  const { sheet, casts } = TileSheet.join(tiles, mat, shadows ? CASTS : undefined)!; sheet.mesh.receiveShadow = true; sheet.mesh.renderOrder = ORDER.ground; if (casts) casts.mesh.castShadow = true;
+  return { meshes: casts ? [sheet.mesh, casts.mesh] : [sheet.mesh], look: (cam: THREE.Camera) => sheet.look(cam), /** Schattenwerfer im Ausschnitt der Sonne: Mitte und halbe Kantenlängen entlang der Achsen x und y */ shade(at: THREE.Vector3, x: THREE.Vector3, y: THREE.Vector3, w: number, h: number) { casts?.pick((p) => { const dx = p.x - at.x, dy = p.y - at.y, dz = p.z - at.z; return Math.abs(dx * x.x + dy * x.y + dz * x.z) < w + p.r && Math.abs(dx * y.x + dy * y.y + dz * y.z) < h + p.r; }); }, dispose() { sheet.dispose(); casts?.dispose(); kt.dispose(); et.dispose(); } };
 }
