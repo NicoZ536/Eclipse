@@ -46,8 +46,13 @@ export class FilmStage {
     const p = new Part(), sp = (a: number, b: number, t: number) => a + (b - a) * t; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = sp(x0, x1, i / nx), z = sp(z0, z1, j / nz); p.vert(x, h(x, z), z); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; p.quad(a, a + nx + 1, a + nx + 2, a + 1); } return g.add(p, { smooth: true, noAo: true, ...paint });
   }
   mesh(g: Geo | THREE.BufferGeometry, parent: THREE.Object3D, cast = true): THREE.Mesh { const m = new THREE.Mesh(this.own(g instanceof Geo ? g.build() : g), this.mat); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; }
-  /** viele gleiche Büschel: Ort, Drehung, Maßstab */
-  spread(g: Geo, parent: THREE.Object3D, at: { x: number; y: number; z: number; r: number; s: number; h?: number }[]): THREE.InstancedMesh { const m = new THREE.InstancedMesh(this.own(g.build()), this.mat, at.length), o = new THREE.Object3D(); at.forEach((p, i) => { o.position.set(p.x, p.y, p.z); o.rotation.y = p.r; o.scale.set(p.s, p.s * (p.h ?? 1), p.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.frustumCulled = false; m.receiveShadow = true; parent.add(m); this.own(m); return m; }
+  /** Viele gleiche Büschel: Ort, Drehung, Maßstab. `cell`: Kantenlänge der Felder, siehe flock */
+  spread(g: Geo, parent: THREE.Object3D, at: { x: number; y: number; z: number; r: number; s: number; h?: number }[], cell = 9) { const o = new THREE.Object3D(); this.flock(this.own(g.build()), parent, at.map((p) => { o.position.set(p.x, p.y, p.z); o.rotation.y = p.r; o.scale.set(p.s, p.s * (p.h ?? 1), p.s); o.updateMatrix(); return o.matrix.clone(); }), cell); }
+  /** Viele gleiche Stücke, nach Feldern des Bodens getrennt: Was die Kamera nicht sieht, wird nicht gezeichnet. Jedes sichtbare Feld ist ein Aufruf. */
+  flock(g: THREE.BufferGeometry, parent: THREE.Object3D, at: THREE.Matrix4[], cell: number, cast = false) {
+    const fields = new Map<string, THREE.Matrix4[]>(); for (const q of at) { const k = `${Math.floor(q.elements[12]! / cell)},${Math.floor(q.elements[14]! / cell)}`, l = fields.get(k); if (l) l.push(q); else fields.set(k, [q]); }
+    for (const l of fields.values()) { const m = this.own(new THREE.InstancedMesh(g, this.mat, l.length)); l.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); m.boundingSphere!.radius += 0.4; /* Wind */ m.castShadow = cast; m.receiveShadow = true; parent.add(m); }
+  }
   dispose() { for (const x of this.drop) x.dispose(); this.drop.length = 0; this.scene.clear(); }
 }
 const tint = new THREE.Color();

@@ -9,7 +9,7 @@ import { blade, Part } from '../../geo/Part';
 import { B } from '../../figures/core/rig';
 import { C } from '../../figures/anim/pose';
 import type { Steps } from '../../figures/core/tables';
-import { propGeometry } from '../../props';
+import { propGeometry, propLod } from '../../props';
 import { act, breathe, tremble, type Hold } from '../act';
 import { ROAD } from '../moods';
 import { acting, type Hands, type Puppet } from '../puppet';
@@ -63,7 +63,7 @@ export class RoadSet extends SetBase {
     const kinds: [string, number, number][] = [['tree_pine', 0, 1.15], ['tree_pine', 1, 1.2], ['tree_dead', 0, 1.2], ['tree_twisted', 0, 1.2], ['bush', 0, 1.2], ['fern', 0, 1.1], ['fern', 1, 1.1], ['rock', 0, 1]], o = new THREE.Object3D(), spots: THREE.Matrix4[][] = kinds.map(() => []);
     for (let i = 0; i < 176; i++) { const u = r.range(-14, 52), side = i % 2 ? 1 : -1, low = i % 5 < 2, d = low ? HALF + r.range(0.5, 4.5) : HALF + 2.6 + r.next() ** 1.4 * 13, n = low ? 4 + (i % 4) : [0, 1, 0, 2, 1, 3][i % 6]!; const x = bend(u) + side * d, z = -u; if (z > 1 && z < 14 && Math.abs(x) < 6.5 && !low) continue; o.position.set(x, ROADY(x, z) - 0.1, z); o.rotation.y = r.range(0, TAU); o.scale.setScalar(kinds[n]![2] * r.range(0.75, 1.35)); o.updateMatrix(); spots[n]!.push(o.matrix.clone()); }
     // nur was nah am Geschehen steht, wirft Schatten
-    kinds.forEach(([kd, v], i) => { for (const near of [true, false]) { const own = spots[i]!.filter((q) => (Math.hypot(q.elements[12]!, q.elements[14]!) < 17) === near); if (!own.length) continue; const m = new THREE.InstancedMesh(propGeometry(kd, v, T), st.mat, own.length); own.forEach((q, j) => m.setMatrixAt(j, q)); m.castShadow = near; m.receiveShadow = true; m.frustumCulled = false; s.group.add(m); } }); yield;
+    kinds.forEach(([kd, v], i) => { const g = propGeometry(kd, v, T); for (const near of [true, false]) { const own = spots[i]!.filter((q) => (Math.hypot(q.elements[12]!, q.elements[14]!) < 17) === near); st.flock(near ? g : propLod(g, 0.12), s.group, own, near ? 12 : 26, near); } }); yield;
     for (const [kd, v, u, x, a, q] of [['gravestone', 0, 12, 7.4, -0.3, 1.2], ['candles', 0, 11.8, 8.2, 0, 1], ['fence', 0, 5, -5, 1.5, 1], ['fence', 0, 8.4, -4.6, 1.45, 1], ['fence', 0, -3.4, 4.8, 1.6, 1], ['fence', 0, 0, 5, 1.55, 1], ['lantern', 0, 10.6, -4.1, 0, 1], ['log', 0, 17, -0.6, 0.5, 1], ['banner_torn', 0, 18.4, 8.6, -0.2, 1], ['bones', 0, 16.6, 0.8, 0, 1], ['cart', 1, 28.2, 0.1, 1.25, 1], ['lantern', 0, 31.8, 7.6, -0.4, 1]] as const) s.prop(kd, v, x, ROADY(x, -u) - 0.02, -u, a, q, T); yield;
     const grass = new Geo(9); for (let i = 0; i < 6; i++) { const a = i * 1.9; grass.add(blade(0.24 + (i % 3) * 0.09, 0.022, 0.75, 2).rotY(a).move(Math.sin(a) * 0.09, 0, Math.cos(a) * 0.09), { c: '#7d8258', lo: '#33382a', surf: SURF.leaf, noAo: true, sway: 0.07, y0: 0, y1: 0.34 }); } const at: { x: number; y: number; z: number; r: number; s: number }[] = []; for (let i = 0; i < 900; i++) { const u = r.range(-14, 30), x = bend(u) + (i % 2 ? 1 : -1) * (HALF - 0.4 + r.next() ** 1.6 * 6); at.push({ x, y: ROADY(x, -u) - 0.03, z: -u, r: i, s: r.range(0.6, 1.5) }); } st.spread(grass, s.group, at); yield;
     const lantern = film === 'laterne';
