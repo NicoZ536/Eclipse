@@ -130,6 +130,7 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Leben beim Umziehen** bleibt anteilig (`World.updateSetup`), im Kampf wie in Ruhe.
 - **Vergleich:** `rating` rechnet mit gemessenen Verhältnissen je Waffenart und Klasse (`src/data/fightRates.ts`; `tests/combat.balance.test.ts` misst nach). Wer Waffen oder Fähigkeiten ändert, gleicht die Tabelle ab. Pfeil = stärker, goldene Sichel = besondere Wirkung kommt dazu oder ginge verloren (`judge` in `panels/hero/better.ts`).
 - **Stoff** (`figures/anim/chains.ts`): Umhang, Robe und Haar hängen am Knochen, spüren aber Fahrtwind und ihre volle Trägheit: Sie bleiben beim Anlaufen zurück, wehen im Lauf und schwingen nach Halt und Drehung aus. Maßstab ist die freie Bewegung der ersten Fassung; dazugekommen sind nur Körpergrenze, feste Längen und feste Schritte. Durch den Körper kommen sie nie, länger werden sie nie. Prüfung: `tests/figures.clothbody.test.ts`, `tests/figures.cloth.test.ts`.
+- **Fenster nach dem Kampf:** Pflichtdialoge (Segenswahl, Erzählmomente) kommen erst `AFTERMATH` Sekunden nach dem letzten gefallenen Gegner (`sim/world/dialogs.ts`), damit man ihn stürzen sieht. Tore und Meldung kommen sofort.
 - **Figur:** `FigureStage` baut die Figur neu, sobald sich `look` ändert.
 - Prüfung: `tests/app.gear.test.ts`, `tests/meta.finds.test.ts`, `node e2e/inventar.mjs [Bildordner]` (Fingertipps, Überdeckung), `node e2e/funde.mjs` (zwei Browser, echter Dienst).
 

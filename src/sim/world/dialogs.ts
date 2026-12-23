@@ -1,22 +1,25 @@
 /**
  * Dialoge je Spieler nacheinander. Die Oberfläche zeigt genau einen Dialog; ohne Reihe ginge der verdrängte verloren.
- * Belohnungen und Erzählmomente (`must`) warten, bis sie beantwortet sind. Angeklicktes ersetzt anderes Angeklicktes.
+ * Belohnungen und Erzählmomente (`must`) warten nach einem Kampf, bis der letzte Gegner sichtbar gefallen ist, und bleiben, bis sie beantwortet sind. Angeklicktes ersetzt anderes Angeklicktes.
  */
 import type { DialogSpec } from '../../contracts/sim';
 import type { World } from '../World';
 import { presentPlayers } from '../party';
 
-interface Item { spec: DialogSpec; handler: string; data: unknown; must: boolean }
+interface Item { spec: DialogSpec; handler: string; data: unknown; must: boolean; /** frühestens zu dieser Weltzeit zeigen */ at: number }
 interface Line { open: (Item & { since: number }) | null; queue: Item[] }
 /** Nach dieser Zeit ohne Antwort gilt ein Pflichtdialog als geschlossen (Spieler abwesend). */
 const PATIENCE = 180;
+/** So lange nach dem letzten gefallenen Gegner bleibt das Bild frei: Man soll ihn stürzen und zerfallen sehen, bevor sich ein Fenster davorschiebt (s) */
+export const AFTERMATH = 1.8;
+const clearAt = (w: World): number => { let last = Infinity; for (const a of w.state.actors) if (a.dead && a.team === 'foes' && !a.ownerId) last = Math.min(last, a.deadT); return w.state.time + Math.max(0, AFTERMATH - last); };
 const lineOf = (w: World, playerId: number): Line => ((w.mem.dialogLines ??= {}) as Record<number, Line>)[playerId] ??= { open: null, queue: [] };
 const answered = (w: World, playerId: number, id: string) => !w.mem.dialogs?.[`${playerId}:${id}`];
 const send = (w: World, playerId: number, l: Line, i: Item) => { l.open = { ...i, since: w.state.time }; w.openDialog(playerId, i.spec, i.handler, i.data); };
 
 export function showDialog(w: World, playerId: number, spec: DialogSpec, handler: string, data: unknown = {}, must = false) {
-  const l = lineOf(w, playerId), i: Item = { spec, handler, data, must }; if (l.open && answered(w, playerId, l.open.spec.id)) l.open = null;
-  if (l.open && (must || l.open.must)) { l.queue.push(i); return; }
+  const l = lineOf(w, playerId), i: Item = { spec, handler, data, must, at: must ? clearAt(w) : 0 }; if (l.open && answered(w, playerId, l.open.spec.id)) l.open = null;
+  if (i.at > w.state.time || l.open && (must || l.open.must)) { l.queue.push(i); return; }
   if (l.open) { delete w.mem.dialogs[`${playerId}:${l.open.spec.id}`]; w.emit({ type: 'dialogClose', playerId, id: l.open.spec.id }); }
   send(w, playerId, l, i);
 }
@@ -25,7 +28,7 @@ export function updateDialogs(w: World) {
   for (const p of w.players) {
     const l = w.mem.dialogLines?.[p.id] as Line | undefined; if (!l) continue;
     if (l.open?.must && w.state.time - l.open.since > PATIENCE) w.command(p.id, { cmd: 'dialog', dialogId: l.open.spec.id, option: 'close' });
-    if (l.open && answered(w, p.id, l.open.spec.id)) l.open = null; if (!l.open && l.queue.length) send(w, p.id, l, l.queue.shift()!);
+    if (l.open && answered(w, p.id, l.open.spec.id)) l.open = null; if (!l.open && l.queue.length && l.queue[0]!.at <= w.state.time) send(w, p.id, l, l.queue.shift()!);
   }
 }
 /** Offenen Dialog erneut senden, z. B. nach einer Wiederverbindung. */
