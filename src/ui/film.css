@@ -9,8 +9,9 @@
 .film:not(.tall) .film-text:not(:empty)::before{content:'';position:absolute;inset:-.45em 0;z-index:-1;background:radial-gradient(closest-side,#000000b3 35%,#0000)}
 .film-text.on{opacity:1}
 .film.tall .film-text{bottom:auto;top:calc(100% - var(--low,19vh) + 1rem);max-width:none;padding:0 1.35rem;font-size:clamp(1.12rem,4.9vw,1.6rem);text-shadow:none}
-.film-wait{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font:500 1.2rem/1.2 var(--text,system-ui,sans-serif);color:#fbf3df;opacity:0;transition:opacity .3s}
-.film-wait.on{opacity:.85}
+.film-wait{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font:500 1.2rem/1.2 var(--text,system-ui,sans-serif);color:#fbf3df;opacity:.85;will-change:opacity;animation:film-late .3s ease-out 1.2s backwards}
+.film-wait.gone{visibility:hidden}
+@keyframes film-late{from{opacity:0}}
 .film-tip{position:absolute;right:max(1.2rem,var(--sr,0px));top:max(1rem,calc(var(--st,0px) + .3rem));display:flex;align-items:center;gap:.6rem;font:500 1rem/1 var(--text,system-ui,sans-serif);color:#fbf3df;text-shadow:0 0 .3em #000,0 0 .8em #000;opacity:0;transition:opacity .25s;pointer-events:none}
 .film-tip.on{opacity:1}
 .film-tip svg{width:1.9rem;height:1.9rem;transform:rotate(-90deg)}
