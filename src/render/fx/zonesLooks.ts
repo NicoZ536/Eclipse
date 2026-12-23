@@ -9,7 +9,7 @@ export type ZoneForm = 'tide' | 'geyser' | 'sickle' | 'heave' | 'wall' | 'thorns
 /** Körper der Frostkrone, siehe zonesFrost.ts */
 export type FrostForm = 'icicle' | 'spires' | 'thread' | 'floe' | 'slide' | 'dump' | 'heap' | 'mound' | 'sledge' | 'blaze' | 'lantern';
 /** Orte hinter vereisten Türen, siehe zonesDoors.ts */
-export type DoorForm = 'floor' | 'turn' | 'stone' | 'plank' | 'trap' | 'shut' | 'landing' | 'wax' | 'snuff' | 'soot' | 'peal' | 'weight' | 'flood' | 'slick' | 'plinth' | 'wavelet' | 'hole' | 'sunk' | 'net' | 'hammer' | 'links' | 'fume' | 'trail' | 'coals' | 'lamp';
+export type DoorForm = 'floor' | 'turn' | 'stone' | 'plank' | 'trap' | 'shut' | 'landing' | 'wax' | 'snuff' | 'soot' | 'peal' | 'weight' | 'flood' | 'slick' | 'plinth' | 'wavelet' | 'hole' | 'sunk' | 'net' | 'hammer' | /** kleiner Hammer eines Fundstücks */ 'tap' | 'links' | 'fume' | 'trail' | 'coals' | 'lamp';
 export interface ZoneLook {
   door?: DoorForm; /** ohne Bodenbild: Der Körper zeigt schon alles */ hide?: boolean; /** ganzer Raum: Ankündigung nur als Schraffur, damit Boden und rettende Kreise lesbar bleiben */ wide?: boolean; /** gehört Gegnern, tut aber nicht weh: keine Ankündigung in Rot */ still?: boolean;
   frost?: FrostForm; /** keine Gefahr: ohne roten Saum, auch wenn sie Gegnern gehört */ calm?: boolean;
@@ -53,6 +53,8 @@ const NAMED: Record<string, ZoneLook> = {
   ice_flood: { ground: 'flood', pal: 'water', door: 'flood', wide: true, calm: true, fade: 1.3 }, bath_refuge: { ground: 'ward', pal: 'gold', light: 5 }, bath_ice: { ground: 'flood', pal: 'ice', door: 'slick', wide: true, calm: true, still: true, fade: 0.9 }, plinth_ice: { ...ICY, door: 'plinth', calm: true, light: 7 }, bucket_wave: { ground: 'water', pal: 'water', door: 'wavelet' },
   ice_hole: { ground: 'hole', pal: 'ice', door: 'hole', fade: 0.7 }, warden_sunk: { ground: 'plain', pal: 'ice', door: 'sunk', hide: true, calm: true, fade: 0.5 }, fish_net: { ground: 'net', pal: 'dust', door: 'net', fade: 0.3 },
   drop_hammer: { ground: 'quake', pal: 'physical', door: 'hammer' }, chain_roll: { ground: 'quake', pal: 'physical', door: 'links', fade: 0.4 }, smoke_fill: { ground: 'fume', pal: 'smoke', door: 'fume', fade: 0.6 }, smoke_trail: { ground: 'fume', pal: 'smoke', door: 'trail', fade: 0.5 }, coal_spill: { ...FIRE, upN: 0.7, light: 12, door: 'coals' },
+  // Fundstücke aus diesen Orten: eigene Namen, damit deren Regeln sie nicht mitzählen
+  set_trap: { ground: 'plain', pal: 'physical', door: 'trap', hide: true, calm: true, fade: 0.05 }, beat_hammer: { ground: 'quake', pal: 'physical', door: 'tap' },
   // Zwischengegner
   iron_snare: { ground: 'snare', pal: 'gold', solid: 'jaw' }, raven_dive: { ...SHADOW, up: undefined, form: 'ravens' }, arrow_volley: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 0.7 }, arrow_mark: { ground: 'rain', pal: 'physical', solid: 'arrow', solidN: 1.3 },
   baptism_pool: { ...WATER, light: 5 }, baptism_burst: { ...WATER, light: 10, form: 'geyser' }, tide_ring: { ground: 'wave', pal: 'water', form: 'wall', formPal: 'water' }, hot_chain: { ground: 'plain', pal: 'fire', light: 10, form: 'hotChain' },
