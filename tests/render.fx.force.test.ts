@@ -7,7 +7,10 @@ import type { Actor, Shape, SimEvent, Zone } from '../src/contracts/sim';
 import type { GameSession } from '../src/contracts/app';
 import { createEventFx } from '../src/render/fx/events';
 import { ELEM, MATTER } from '../src/render/fx/palette';
+import { onScreen } from '../src/render/fx/recipes/util';
 import { openTilt } from '../src/render/fx/slashes';
+import { still } from '../src/render/fx/particles';
+import { SPR } from '../src/render/fx/types';
 import { SOLID, solidGeometry } from '../src/render/fx/solids';
 import type { FxKit } from '../src/render/fx/types';
 import { releaseOf, spot, type Place } from '../src/render/fx/zonesRelease';
@@ -42,6 +45,20 @@ describe('Stoff der Elemente', () => {
   });
   it('vierzehn Treffer im selben Bild sprengen den Vorrat nicht', () => { const r = recorder(); r.step(0.016); for (let i = 0; i < 14; i++) r.send(hit(i + 2, 'fire', { heavy: true, crit: true })); const sum = (op: string) => r.log.filter((q) => q.op === op).reduce((a, q) => a + Number(q.o?.n ?? 1), 0); expect(sum('debris')).toBeLessThan(170); expect(sum('decal')).toBeLessThan(40); });
   it('ein Aufstieg ist sichtbar und dauert länger als ein Treffer', () => { const r = recorder(); r.step(0.016); r.fx.levelUp?.(1); r.step(0.05, 30); expect(r.log.length).toBeGreaterThan(6); expect(Math.max(...r.log.map((q) => q.at)) - Math.min(...r.log.map((q) => q.at))).toBeGreaterThan(0.2); });
+});
+
+describe('Zeichen des Kampfes', () => {
+  const NEW = [SPR.hew, SPR.crash, SPR.shield, SPR.claw, SPR.whirl, SPR.cure, SPR.sun, SPR.soul] as number[], of = (e: object | null, act?: (r: ReturnType<typeof recorder>) => void) => { const r = recorder(); r.step(0.016); if (e) r.send(e as SimEvent); act?.(r); r.step(0.05, 12); return new Set(r.log.filter((q) => q.op === 'emit' && NEW.includes(q.o.sprite as number)).map((q) => q.o.sprite as number)); };
+  it('Treffer, Blocken, Ausweichen, Heilung, Aufstieg und Tod tragen je ein eigenes Zeichen', () => {
+    const got = {
+      treffer: of(hit(2, 'physical')), schwer: of(hit(2, 'physical', { heavy: true })), block: of(hit(2, 'physical', { blocked: true })), ausweichen: of({ type: 'miss', dstId: 2, reason: 'dodge' }), heilung: of({ type: 'heal', srcId: 1, dstId: 1, amount: 40 }), aufstieg: of(null, (r) => r.fx.levelUp?.(1)), tod: of({ type: 'death', actorId: 2, killerId: 1, defId: 'lost', x: 2, z: 0, boss: false, elite: false }),
+    };
+    expect(got).toEqual({ treffer: new Set([SPR.hew]), schwer: new Set([SPR.crash]), block: new Set([SPR.shield]), ausweichen: new Set([SPR.whirl]), heilung: new Set([SPR.cure]), aufstieg: new Set([SPR.sun]), tod: new Set([SPR.soul]) });
+  });
+  it('Bestien reißen Krallenspuren', () => { const r = recorder(); (r.actors[1] as { defId: string }).defId = 'shadeling'; r.step(0.016); r.send(hit(1, 'physical', { srcId: 2 })); expect(r.log.some((q) => q.o?.sprite === SPR.claw)).toBe(true); expect(r.log.some((q) => q.o?.sprite === SPR.hew)).toBe(false); });
+  it('ein Trefferzeichen verdeckt die Figur höchstens eine Viertelsekunde', () => { for (const e of ELEMENTS) for (const o of [{}, { heavy: true }, { crit: true }, { heavy: true, crit: true }]) { const r = recorder(); r.step(0.016); r.send(hit(2, e, o)); for (const q of r.log) if ([SPR.hew, SPR.crash, SPR.claw].includes(q.o?.sprite as never)) { expect(q.o.life, e).toBeLessThanOrEqual(0.25); expect(q.o.size, e).toBeLessThan(2.1); expect(q.o.hdr, e).toBeLessThan(2); } } });
+  it('bei verringerter Bewegung bleiben die Zeichen am Ort', () => { const b = still({ sprite: SPR.sun, n: 1, x: 0, y: 0, z: 0, up: 6, speed: [1, 2], grow: 1.7, spin: 5, life: 1, size: 1, color: '#fff' }); expect(b).toMatchObject({ spin: 0, grow: 1, life: 1, size: 1 }); expect(b.up as number).toBeLessThan(2); });
+  it('die Richtung im Bild stimmt mit der Kamera überein', () => { const cam = new THREE.PerspectiveCamera(30, 1); cam.position.set(14, 14 * Math.SQRT2 * Math.tan((55 * Math.PI) / 180), 14); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); for (let d = 0; d < 6.28; d += 0.3) { const p = new THREE.Vector3(Math.sin(d) * 0.2, 0, Math.cos(d) * 0.2).project(cam), a = Math.atan2(p.y, p.x) - onScreen(d); expect(Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))).toBeLessThan(0.05); } });
 });
 
 describe('Bodenflächen lösen in ihrem Stoff aus', () => {
