@@ -13,9 +13,10 @@ import { NPCS } from './npcs';
 import { SHADE } from './shade';
 import { SOULCALLER } from './soulcaller';
 import { SUMMONS } from './summons';
+import { wardFire } from './ward_fire';
 
 /** look: Waffe, Stufen (nur Helden und Begleiter ausgewertet); detail: 1 = volle Unterteilung */
 export type Builder = (look: FigureLook, detail: number) => FigureModel;
 /** Figuren, deren Aussehen von Waffe und Stufen abhängt (eigener Zwischenspeicherschlüssel). */
 export const HERO_MODELS: Record<string, Builder> = { guardian, ...SHADE, ...ARCANIST, ...SOULCALLER, ...COMPANIONS };
-export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...BOSSES_A, ...BOSSES_B, ...MIDBOSSES, ...NPCS, ...SUMMONS, mirror_image: mirrorImage };
+export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...BOSSES_A, ...BOSSES_B, ...MIDBOSSES, ...NPCS, ...SUMMONS, mirror_image: mirrorImage, ward_fire: (_l, detail) => wardFire(detail) };

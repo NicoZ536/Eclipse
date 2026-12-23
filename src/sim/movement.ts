@@ -106,8 +106,8 @@ export function moveActors(w: World, dt: number) {
 /** Unsichtbare Gegner sind auch nicht im Weg, sonst liefe man gegen Luft. */
 function veiled(a: Actor) { if (a.team !== 'foes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'invisible') return true; return false; }
 const yields = (a: Actor) => a.kind === 'companion' || a.kind === 'summon';
-/** Akteure mit Grundgeschwindigkeit 0 (Trainingspuppe) sind unverrückbar. Status wie Betäubung zählt nicht. */
-const fixed = (a: Actor) => a.kind === 'enemy' && Enemies.find(a.defId)?.speed === 0;
+/** Akteure mit Grundgeschwindigkeit 0 (Trainingspuppe, zu haltendes Feuer) sind unverrückbar. Status wie Betäubung zählt nicht. */
+const fixed = (a: Actor) => (a.kind === 'enemy' && Enemies.find(a.defId)?.speed === 0) || a.defId === 'ward_fire';
 const mass = (a: Actor) => (fixed(a) ? Infinity : a.kind === 'player' ? 1000 : a.boss ? 5000 : a.kind === 'companion' ? 2 : a.kind === 'summon' ? 1 : a.radius * a.radius * 30 * (a.maxPoise >= 200 ? 8 : 1));
 /** So weit löst sich je Tick höchstens eine Überlappung mit Bossen oder Unverrückbaren (6 m/s): kein Sprung nach einer Rolle; schnelle Bossstürme gehen durch den Spieler hindurch. */
 const EASE = 0.1;

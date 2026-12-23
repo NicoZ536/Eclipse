@@ -67,7 +67,7 @@ function updateScenes(w: World, dt: number) {
 }
 
 // ---------------------------------------------------------------- Räume
-/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt']);
+/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'escort', 'hold', 'dark']);
 function triggerRooms(w: World) {
   const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? '');
   for (const r of w.map.rooms) {

@@ -52,7 +52,7 @@ export function finishQuest(w: World, at: { x: number; z: number }, roomId: numb
   w.emit({ type: 'fx', fx: 'seal_break', x: at.x, z: at.z, r: 6, element: 'spirit' });
 }
 /** Besonderer Lohn der Auftragsart, wie er auf der Auftragskarte steht; jeder bekommt ihn ganz. */
-function gift(w: World, at: { x: number; z: number }) {
+export function gift(w: World, at: { x: number; z: number }) {
   const q = questOf(w), g = QUEST_KIND[q.kind].gift; if (!g) return;
   if (g !== 'find') return dropForAll(w, giftResource(g, w.state.spec.regionId), giftAmount(g, q.level), at.x, at.z + 1);
   for (const p of w.players) w.spawnPickup({ kind: 'item', ownerId: p.id, amount: 1, item: rollItem(w, p, { min: 'rare' }), x: at.x + w.rng.range(-0.9, 0.9), z: at.z + 1 });
@@ -64,7 +64,7 @@ export function updateQuest(w: World, dt: number) {
 }
 export function questAim(w: World): QuestAim {
   const q = questOf(w), portal = w.state.interactables.find((i) => i.kind === 'exit_portal');
-  if (q.complete) return { text: 'Kehrt durch das Portal heim', at: portal ?? null };
+  if (q.complete && !QuestKinds.get(q.kind).more?.(w)) return { text: 'Kehrt durch das Portal heim', at: portal ?? null };
   return QuestKinds.get(q.kind).aim(w);
 }
 /** Übliches Ziel, solange Teile fehlen: Zähler und der Weg zu den offenen Zielräumen, im Raum selbst zum Objekt. */
