@@ -20,7 +20,7 @@ import { rollChest, rollDrops, rollItem } from '../src/sim/loot';
 import { Regions, Talents } from '../src/sim/registry';
 import * as A from '../src/meta/actions';
 import { chapterView } from '../src/meta/chapters';
-import { seedMeta } from '../src/meta/common';
+import { seedIds, seedMeta } from '../src/meta/common';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { upgradeStepCost } from '../src/meta/inventory';
 import { completeProlog } from '../src/meta/prolog';
@@ -28,10 +28,10 @@ import { buildSetup, finalStats } from '../src/meta/setup';
 import { rating } from '../src/meta/stats';
 
 /** Gemessen: Gegner, Eliten, Truhen der Stufen 1 und 2, Erfahrung auf Gebietslevel 1, Rohstoffe aus Vorkommen. Die Truhe am Ende öffnet ein Mensch immer. */
-const SCOPE: Record<'traces' | 'free' | 'seals' | 'hunt' | 'boss' | 'escort' | 'hold' | 'salvage' | 'dark', { foes: number; elites: number; chests: [number, number]; xp: number; ore: number }> = {
+const SCOPE: Record<QuestKind, { foes: number; elites: number; chests: [number, number]; xp: number; ore: number }> = {
   traces: { foes: 62, elites: 3, chests: [0.3, 0.4], xp: 910, ore: 16 }, free: { foes: 58, elites: 3.3, chests: [0.4, 0.4], xp: 825, ore: 16 }, seals: { foes: 71, elites: 2.8, chests: [0.2, 0.5], xp: 915, ore: 16 }, hunt: { foes: 43, elites: 2, chests: [0.4, 0.6], xp: 725, ore: 16 }, boss: { foes: 40, elites: 3, chests: [0.3, 0.8], xp: 1315, ore: 18 },
-  // Geleit, Halten, Bergen, Dunkle Stunde: Erfahrung aus 16 Bot-Läufen, das Übrige im Verhältnis zu „free“ abgeleitet
-  escort: { foes: 54, elites: 3, chests: [0.4, 0.4], xp: 765, ore: 16 }, hold: { foes: 63, elites: 3.5, chests: [0.4, 0.4], xp: 895, ore: 16 }, salvage: { foes: 60, elites: 3.4, chests: [0.4, 0.4], xp: 860, ore: 16 }, dark: { foes: 65, elites: 3.6, chests: [0.4, 0.4], xp: 920, ore: 16 },
+  // später nachgemessen (82 Läufe, alle Klassen), abgeglichen an 69 Läufen der Art traces
+  escort: { foes: 66, elites: 1.9, chests: [0.4, 0.4], xp: 960, ore: 16 }, hold: { foes: 65, elites: 3.9, chests: [0.4, 0.4], xp: 1110, ore: 16 }, salvage: { foes: 64, elites: 2.9, chests: [0.3, 0.3], xp: 980, ore: 16 }, dark: { foes: 67, elites: 4.3, chests: [0.2, 1.8], xp: 1110, ore: 16 },
 };
 const CROWD: Record<Exclude<RegionId, 'hub'>, number> = { woods: 1.2, valtheris: 1.05, sanctum: 1.25, ashlands: 0.9, citadel: 0.65 };
 /** Stunden je Lauf samt Zuflucht (docs/FORTSCHRITT.md, geschätzt) */
@@ -80,7 +80,7 @@ export function openWishes(p: ProfileSave, c: CharacterSave) {
 }
 
 export function passage(o: { cls: ClassId; seed: number; /** höchstens so viele Läufe */ runs?: number; skill?: number; /** hält vor diesem Lauf an, etwa vor einem Boss */ until?: (p: ProfileSave, next: { region: RegionId; step: string; level: number }) => boolean }): Passage {
-  seedMeta(o.seed); const rng = new Rng(o.seed * 7 + 1), p = newProfile(), c = newCharacter('Reise', o.cls), log: Leg[] = [], named: Passage['named'] = [], seen = new Set<string>(); p.characters.push(c); p.activeCharacter = c.id; completeProlog(p, c);
+  seedMeta(o.seed); seedIds(o.seed); const rng = new Rng(o.seed * 7 + 1), p = newProfile(), c = newCharacter('Reise', o.cls), log: Leg[] = [], named: Passage['named'] = [], seen = new Set<string>(); p.characters.push(c); p.activeCharacter = c.id; completeProlog(p, c);
   const spec = Talents.all().find((t) => t.classId === o.cls)!.spec; let h = HOUR_OF_PROLOG, hoard = c.inventory.length;
   const note = (how: 'find' | 'market' | 'craft', n: number, items: ItemInstance[]) => items.forEach((i) => { const id = nameOf(i); if (id && rank(i.rarity) >= rank('legendary')) named.push({ id, n, how }); });
   const rest = (n: number) => {
@@ -92,7 +92,7 @@ export function passage(o: { cls: ClassId; seed: number; /** höchstens so viele
   };
   rest(0);
   for (let n = 1; n <= (o.runs ?? 130) && !p.story.bosses.eclipse_heart; n++) {
-    const region = [...EXPEDITION_REGIONS].reverse().find((r) => p.story.unlockedRegions.includes(r) && !chapterView(p, r)!.done) ?? 'citadel', view = chapterView(p, region)!, offer = view.step!.due ? view.offers[0]! : rng.pick(view.offers), q = offer.spec, s = SCOPE[q.kind as keyof typeof SCOPE]; if (o.until?.(p, { region, step: q.step, level: q.level })) break;
+    const region = [...EXPEDITION_REGIONS].reverse().find((r) => p.story.unlockedRegions.includes(r) && !chapterView(p, r)!.done) ?? 'citadel', view = chapterView(p, region)!, offer = view.step!.due ? view.offers[0]! : rng.pick(view.offers), q = offer.spec, s = SCOPE[q.kind]; if (o.until?.(p, { region, step: q.step, level: q.level })) break;
     const e = against(p, c, q.level), x = Math.min(e.damage, 3) ** 0.5 * Math.min(e.toughness, 3) ** 0.5 * (o.skill ?? 1), win = rng.chance(Math.min(0.97, Math.max(0.05, 0.86 + (x - 1) * 0.7))), part = win ? 1 : rng.range(0.35, 1);
     const w = fresh(region, 'wanderer', rng.int(1, 1e9)); w.state.spec = { ...w.state.spec, quest: q }; const a = w.addPlayer({ ...setupFor(o.cls), ...buildSetup(p, c) }), some = (k: number) => Math.floor(k * part) + (rng.chance((k * part) % 1) ? 1 : 0), times = (k: number, f: () => void) => { for (let i = some(k); i > 0; i--) f(); };
     times(s.foes * CROWD[region as 'woods'], () => rollDrops(w, 'lost', a.x, a.z, 'normal')); times(s.elites, () => rollDrops(w, 'lost', a.x, a.z, 'elite')); times(s.chests[0], () => rollChest(w, a.id, 1, a.x, a.z)); times(s.chests[1], () => rollChest(w, a.id, 2, a.x, a.z));
