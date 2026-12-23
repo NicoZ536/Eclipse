@@ -3,6 +3,8 @@
 Übernimmt fertige Klänge aus einem Werkstattordner ins Spiel und schreibt die Klanglisten unter tools/audio/listen neu.
     python3 tools/audio/uebernehmen.py <Werkstatt>        braucht nur Python
 Der Werkstattordner enthält kampf/gegner/welt/musik.json (Bestellung), dieselben als .done.json (Fertigung), voice.done.json und out/.
+    python3 tools/audio/uebernehmen.py <Werkstatt> --musik <Satz>
+Nur einzelne Musikstücke und Akzente aus <Satz>.done.json und out/<Satz>/ (samt uebergaenge.json); alles andere bleibt, Raten vorhandener Akzente auch.
 Danach: messen.py (Pegel aller Dateien), node tools/audiomanifest.mjs (Verzeichnis für das Spiel).
 """
 import json, os, re, shutil, sys
@@ -13,9 +15,13 @@ OUT = os.path.join(ROOT, 'public', 'audio')
 BOSSES = ('hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart')
 
 # Kein Zufall in der Tonhöhe: Diese Klänge haben einen Ton, den man wiedererkennt oder der zur Musik passen muss.
-TONAL = {'pr_gold', 'pr_hit', 'pd_chime', 'tl_kill', 'drop_rare', 'drop_epic', 'drop_legendary', 'drop_mythic', 'ult_ready', 'cd_ready', 'sy_coop', 'low_hp', 'eh_beat', 'expose_in'}
+TONAL = {'pr_gold', 'pr_hit', 'pd_chime', 'tl_kill', 'drop_rare', 'drop_epic', 'drop_legendary', 'drop_mythic', 'ult_ready', 'sy_coop', 'low_hp', 'eh_beat', 'expose_in'}
 # Höhenreiche Klänge: Mit der bestellten Rate gingen beim Abspielen hörbar Höhen verloren (gemessen mit e2e/audio.mjs pegel)
 RATE = {'coin_up': 48000, 'chest_burst': 48000, 'hs_hoof_w': 48000, 'cs_arcanist': 32000, 'bd_low': 32000, 'sc_citadel_near': 48000, **{f'sc_{g}_near': 32000 for g in ('hub', 'woods', 'valtheris', 'sanctum', 'ashlands')}}
+# Akzente mit hellen Anteilen, die 16 kHz hörbar beschneiden würde
+ACCENT_RATE = {'ak_elite': 24000, 'ak_geraeumt': 32000, 'ak_hinterhalt': 32000, 'ak_welle': 32000}
+# Ein Puls folgt dem Tempo seines Gebiets: Zwei Gebiete in einer Tonart haben je einen eigenen
+REGION_KEY = {'sanctum': 'g', 'valtheris': 'g'}
 # Zerlegung der Arbeit (docs/SOUNDDESIGN.md, 11): wer den Klang auslöst
 BLOCK = {'kampf': 'B', 'gegner': 'B', 'welt': 'C', 'musik': 'D'}
 
@@ -86,19 +92,19 @@ def reworked(shop):
     return n
 
 
-def music(shop):
+def music(shop, batch='musik'):
     orders = {o['name']: o for o in load(shop, 'musik.json')['klaenge']}
-    done, grid, out, pieces = load(shop, 'musik.done.json'), load(shop, 'out/musik/uebergaenge.json'), {}, {}
+    done, grid, out, pieces = load(shop, f'{batch}.done.json'), load(shop, f'out/{batch}/uebergaenge.json'), {}, {}
     for name, d in done.items():
-        if name in ('uebergaenge', 'wartet_auf_freigabe'):
+        if name in ('uebergaenge', 'wartet_auf_freigabe', 'zuordnung'):
             continue
         for t in d['dateien']:
             base = os.path.basename(t['datei'])
-            rel = copy(os.path.join(shop, 'out', 'musik', base), f'music/{base}')
+            rel = copy(os.path.join(shop, 'out', batch, base), f'music/{base}')
             if name.startswith('ak_'):  # je Tonart oder je Boss ein eigener Name
                 key = base[:-4]
                 boss = next((b for b in BOSSES if b in key), None)
-                out[key] = entry({**orders[name], 'name': key, 'paket': f'boss:{boss}' if boss else f'ton:{key[-1]}'}, 'D', [rel], schleifen=[[round(x / 48000, 6) for x in t['schleife']]] if t.get('schleife') else None, eins_s=t.get('eins_s'))
+                out[key] = entry({**orders[name], 'name': key, 'paket': f'boss:{boss}' if boss else f"ton:{REGION_KEY.get(key.split('_')[-1], key[-1])}"}, 'D', [rel], schleifen=[[round(x / 48000, 6) for x in t['schleife']]] if t.get('schleife') else None, eins_s=t.get('eins_s'))
         if name.startswith('ak_'):
             continue
         m, g = d['messung'], grid.get(name, {})
@@ -124,7 +130,22 @@ def voices(shop):
     return sends, skipped
 
 
+def merge(shop, batch):
+    """Trägt einen Satz Musik in die vorhandenen Listen ein."""
+    paths = [os.path.join(HERE, 'listen', f'{n}.json') for n in ('akzente', 'stuecke')]
+    for path, fresh in zip(paths, music(shop, batch)):
+        rows = json.load(open(path, encoding='utf8'))
+        for name, e in fresh.items():
+            if name.startswith('ak_'):
+                e['rate'] = rows[name]['rate'] if name in rows else ACCENT_RATE.get(name.rsplit('_', 1)[0], 16000)
+            rows[name] = e
+        write(path, dict(sorted(rows.items())) if 'akzente' in path else rows)
+        print(os.path.basename(path), len(fresh), 'eingetragen')
+
+
 if __name__ == '__main__':
+    if len(sys.argv) == 4 and sys.argv[2] == '--musik':
+        sys.exit(merge(sys.argv[1], sys.argv[3]))
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     shop = sys.argv[1]

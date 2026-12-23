@@ -106,7 +106,7 @@ def measure(job):
 if __name__ == '__main__':
     only = sys.argv[sys.argv.index('--nur') + 1] if '--nur' in sys.argv else ''
     old = json.load(open(TARGET, encoding='utf8')) if only and os.path.exists(TARGET) else {}
-    jobs = [j for j in lists() if only in j[0]]
+    jobs = [j for j in lists() if only in j[0] or j[1] == 'schichten' and any(only in f for f in j[3][0])]  # Gebiete hängen an ihren Dateien
     with ThreadPoolExecutor(2) as pool:
         old.update(pool.map(measure, jobs))
     known = {j[0] for j in lists()}

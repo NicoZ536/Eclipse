@@ -27,7 +27,7 @@ export const KITS: Record<string, Kit> = {
   dance_of_darkness: { on: ['ab_dance_of_darkness'] }, night_of_knives: { on: ['sh_clone', S('ab_night_of_knives', { db: -3, when: 0.06, mine: true })] },
   daggers_h: { on: [S('sh_stab', { when: 0.07, db: -2 }), S('sh_stab', { when: 0.14 })] }, shortsword_h: { on: [S('sh_exec', { len: 0.28, when: 0.08 })] }, shadowblades_h: { on: [S('sh_flurry_end', { db: -1 })] },
   // Arkanist
-  arcane_missiles: { on: [] }, frost_nova: { on: ['ab_frost_nova'] }, void_rift: { on: ['ar_rift_open', S('dg_pull', { db: -10, when: 0.15, prio: PRIO.back })] }, flame_circle: { on: ['ar_ring'] }, chain_lightning: { on: ['ab_chain_lightning'] }, phase_step: { on: ['ar_blink'] }, sky_tear: { on: ['ar_sky'] }, starfall: { on: [S('ar_star_fall', { end: 1.1 })] },
+  arcane_missiles: { on: [] }, frost_nova: { on: ['ab_frost_nova'] }, void_rift: { on: ['ar_rift_open', S('ar_rift_pull', { when: 0.15, prio: PRIO.back })] }, flame_circle: { on: ['ar_ring'] }, chain_lightning: { on: ['ab_chain_lightning'] }, phase_step: { on: ['ar_blink'] }, sky_tear: { on: ['ar_sky'] }, starfall: { on: [S('ar_star_fall', { end: 1.1 })] },
   eclipse_nova: { say: ['ar_nova_in'], hang: 0.8, on: [] }, absolute_zero: { on: ['ab_absolute_zero'] },
   staff_h: { on: ['ar_prism'] }, runefocus_h: { on: [S('ar_prism', { rate: 1.14 })] }, crystal_h: { on: ['sp_throw'] },
   // Seelenruferin

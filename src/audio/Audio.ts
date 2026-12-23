@@ -12,7 +12,7 @@ import { MANIFEST, PIECES } from './manifest';
 import { levelOf } from './mix';
 import { Mixer, SHOUT } from './mixer';
 import { WorldMood, eclipseShare } from './mood';
-import { trimOf } from './music';
+import { pulseOf, trimOf } from './music';
 import { Hearing } from './occlusion';
 import { BUDGET, Player } from './player';
 import { Preloader, START, bossAhead, nextSounds, scoreSounds, urgent } from './preload';
@@ -160,7 +160,7 @@ class AudioEngine implements AudioApi {
     let file = MANIFEST.music[want.piece]; if (boss && music && !music.usable(file)) file = MANIFEST.music.boss;
     // Der Pegel folgt der Schicht erst, wenn sie einsetzt
     if (now >= want.at) this.level = want.level; music?.want(file, !/^(victory|defeat)$/.test(want.piece), dbToGain(trimOf(want.piece, this.level, want.section)), dt, want, want.cut ? 3 / DEATH.cut : undefined); music?.voice(want);
-    this.under?.want(want.state === 'tense' ? `ak_puls_${score.key}` : want.state === 'gate' ? `ak_ton_${score.key}` : '', want.state === 'tense' ? this.two : null, hold); this.mixer.duck.hold('choice', score.choosing);
+    this.under?.want(want.state === 'tense' ? pulseOf(region!) : want.state === 'gate' ? `ak_ton_${score.key}` : '', want.state === 'tense' ? this.two : null, hold); this.mixer.duck.hold('choice', score.choosing);
     const bed = region ? `bed_${region}` : '', quiet = !want.piece || want.bed === -Infinity; ambience?.want(region ? MANIFEST.ambience[region] : undefined, true, (bed ? dbToGain(levelOf(bed)) : 1) * Math.max(this.mood.level.bed, boss ? 0 : 0.05) * dbToGain(this.mood.bedDb) * (quiet ? ALONE : 1), dt);
   }
   /** Unter Sprache treten Bett und Schlagwerk zurück und lassen dem Verständlichen Platz; ein Stück ohne Schichten weicht ganz. */

@@ -62,5 +62,5 @@ describe('Puls und Ton unter der Musik', () => {
     for (const s of x.started) { const one = s.at + (loop[0] - s.offset); expect(Math.min(...ones.map((o) => Math.abs(o - one)))).toBeLessThan(1e-6); }
     u.want('', null, true); expect(u.playing).toBe(''); for (const s of x.started.slice(-1)) expect(s.stop).toBeLessThan(x.ctx.currentTime + 1);
   });
-  it('fehlt er im Kampf, bleibt es still, statt zu dekodieren', () => { const x = lab(), b = bank('nichts'), u = new Under(x.ctx, node(), b); u.want('ak_ton_c', null, true); expect(b.load).not.toHaveBeenCalled(); expect(x.started).toHaveLength(0); u.want('ak_ton_c', null, false); expect(b.load).toHaveBeenCalledOnce(); });
+  it('fehlt er im Kampf, bleibt es still, statt zu dekodieren', () => { const x = lab(), b = bank('nichts'), u = new Under(x.ctx, node(), b); u.want('ak_ton_g', null, true); expect(b.load).not.toHaveBeenCalled(); expect(x.started).toHaveLength(0); u.want('ak_ton_g', null, false); expect(b.load).toHaveBeenCalledOnce(); });
 });

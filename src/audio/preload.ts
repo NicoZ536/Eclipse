@@ -9,7 +9,7 @@ import type { Scene } from './desk';
 import { FAMILIES, MATERIAL, touchOf, weaponOf } from './hits';
 import { kitOf, lightSound, signsOf } from './kits';
 import { MANIFEST, SOUNDS } from './manifest';
-import { BOSS_KEY, KEY } from './music';
+import { BOSS_KEY, KEY, pulseOf } from './music';
 import { STEP_SOUNDS, foeStep } from './steps';
 import { ARENA } from './worldCues';
 
@@ -60,7 +60,7 @@ const open = (g: GameSession) => { const keys = g.map?.rooms.filter((r) => r.tag
 /** Musikalische Akzente samt Puls und Ton. `boss`: sobald alle Siegel gebrochen sind; `fight`: er lebt und kämpft, dann braucht es die des Gebiets nicht. */
 export function scoreSounds(id: RegionId, boss: BossId | null = null, fight = false): string[] {
   const key = KEY[id] ?? 'd', of = (l: string[], k: string) => l.map((x) => `ak_${x}_${k}`); if (id === 'hub') return [`ak_aufstieg_${key}`];
-  return [...(boss ? [...['auftritt', 'phase', 'tod'].flatMap((x) => (x === 'phase' ? [2, 3].map((n) => `ak_boss_phase_${boss}_${n}`) : [`ak_boss_${x}_${boss}`])), ...of(ALWAYS, BOSS_KEY[boss])] : []), ...of(ALWAYS, key), ...(fight ? [] : of([...RUN, ...(boss ? ['ton'] : ['puls', ...SEALS])], key))];
+  return [...(boss ? [...['auftritt', 'phase', 'tod'].flatMap((x) => (x === 'phase' ? [2, 3].map((n) => `ak_boss_phase_${boss}_${n}`) : [`ak_boss_${x}_${boss}`])), ...of(ALWAYS, BOSS_KEY[boss])] : []), ...of(ALWAYS, key), ...(fight ? [] : [...of([...RUN, ...(boss ? ['ton'] : SEALS)], key), ...(boss ? [] : [pulseOf(id)])])];
 }
 /**
  * Waffe und Fähigkeiten einer Figur. Beim Koop-Gast fehlt setup (nicht übertragen); dort gelten alle freigeschalteten der Klasse.
