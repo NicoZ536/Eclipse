@@ -14,6 +14,7 @@ Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, 
 - Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26). **Entschieden:** Das bleibt so, obwohl der Boss von Kapitel 3 auf 17 liegt. In den gemessenen Laufbahnen kommt man mit Level 19 und 23 dort an, also zwei bis drei über dem Auftrag. Niederlagen gibt es trotzdem erst ab hier, ein höherer Beginn würde sie häufen.
 - Je Kapitel gibt es einen Wunsch (`ChapterDef.wish`): ein freier Auftrag, der ab einer Etappe einmal bevorzugt angeboten wird.
 - Kapitel gehören zur Welt (`src/meta/worlds.ts`): Jedes neue Spiel beginnt vorn. Einziger Zugriff ist `src/meta/chapters.ts`.
+- Jeder Auftrag hat am Ziel eine kleine Szene (`src/sim/world/quests/dress.ts`), bei Jagden Spuren des Gesuchten in allen drei Räumen. Ein neuer Auftrag braucht dort einen Eintrag, sonst schlägt `tests/world.quests.dress.test.ts` an. Die Kleidung der Gefangenen steht in `src/data/chapters/folk.ts`. Alle Schauplätze im Bild: `docs/befunde/kapitel-schauplaetze.jpg`.
 - Kennungen der Zwischengegner: raven_hunter, wall_captain, high_priest, chain_smith, chain_master.
 
 **Ziel:** Ein normaler Spieler besiegt das Herz der Eclipse im ersten Durchgang nach rund 30 Stunden (25 bis 35), mit den fünf vorhandenen Gebieten. Level 30 liegt etwa am Ende der Geschichte, Vollausbau und Mythisches danach.
@@ -65,6 +66,8 @@ Jedes Gebiet ist ein Kapitel aus **fünf Etappen** (Wälder: vier) und dem Boss.
 | `hold` | Zweimal Brennholz holen, Feuer entzünden, sechs Wellen aus wechselnden Richtungen. Holz nachlegen macht es wieder groß. Die sechste Welle gibt nach 80 s auf. | beim dritten Erlöschen | `mark` die Holzstelle, `goal` Holz holen, `then` Feuer halten |
 | `salvage` | Drei Lasten einzeln zum Karren tragen. Wer trägt, ist langsam und wird verfolgt; jede Aktion legt die Last ab. Am Karren folgt ein Schlusskampf in zwei Wellen. | nur wenn alle fallen | `mark.look` die Last, `mark.prompt` Aufheben, `goal`, `then` Schlusskampf |
 | `dark` | Drei Risse schließen, die Gefahr steigt alle 75 s und mit jedem Riss um eine Stufe, höchstens auf 7. Das Portal steht von Anfang an offen, nach dem ersten Riss zählt der Auftrag und es gibt den Lohn der Karte, nach dem dritten noch einmal. | nur wenn alle fallen | `mark.look` und `mark.prompt` der Riss, `goal`, `then` nach dem ersten Riss |
+
+Alle vier erwarten drei Ziele (`marks`). `found` liest die Meldungen der Reihe nach: `escort`, `salvage` und `dark` je drei, `hold` zwei (nach dem Holz). `won` kommt am Ende. Nach einer Niederlage zählt `have` die erledigten Teile weiter: besuchte Orte, geholtes Holz (der Vorrat ist trotzdem voll), verladene Lasten, geschlossene Risse. Bei `hold` ersetzt `keep` (`QuestKeep`) das Feuer durch etwas anderes, zum Beispiel ein Portal, samt allen Zeilen und dem Vorrat.
 
 Für die Anzeige stehen in `run.quest`: `guard` (Name, Anteil Leben, übrige Stürze), `carrier` (wer trägt), `danger` (1 bis 7). Alle vier laufen auf jedem Kartenausschnitt mit `marks` (`src/sim/world/gen/sites.ts`); gemessen wurden je 144 Läufe allein, der Bot gewinnt 87 bis 97 % davon. Messen: `KIND=hold REGION=ashlands SEEDS=1,2 CLS=shade npx vite-node tests/quests.kinds.ts`.
 

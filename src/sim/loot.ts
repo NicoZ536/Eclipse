@@ -3,6 +3,7 @@ import type { World } from './World';
 import type { Actor, Pickup } from '../contracts/sim';
 import type { DifficultyId, Rarity, ResourceId } from '../contracts/ids';
 import { REGION_RESOURCE } from '../contracts/ids';
+import type { ItemSlotType } from '../contracts/meta';
 import { dist } from '../core/math';
 import { generateItem, rank } from '../data/items';
 import { pace } from '../data/pace';
@@ -45,21 +46,25 @@ export const dropLevel = (enemyLevel: number, playerLevel: number): number => (p
 const scatter = (w: World, x: number, z: number, r: number) => { const a = w.rng.range(0, Math.PI * 2), d = w.rng.range(0.4, r); return w.freeSpot(x + Math.sin(a) * d, z + Math.cos(a) * d, 0.25); };
 const put = (w: World, p: Actor, x: number, z: number, r: number, o: Partial<Pickup> & Pick<Pickup, 'kind' | 'amount'>) => { const at = scatter(w, x, z, r); w.spawnPickup({ ...o, ownerId: p.id, x: at.x, z: at.z }); };
 
+/** Pechschutz: in Aufträgen kürzer als auf freier Expedition */
+const pityOf = (w: World) => (w.state.spec.quest ? pace().quest.pity : pace().pity);
 /** Würfelt einen Gegenstand für einen Spieler (Klasse, Glück, Pechschutz) – ohne ihn abzulegen. */
-export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number; at?: Source[] } = {}) {
+export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number; at?: Source[]; slot?: ItemSlotType } = {}) {
   const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);
-  const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - pace().pity.soft) / 20;
-  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= pace().pity.hard && itemLevel >= pace().pity.from ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup), at: o.at ?? spotsOf(w, 'normal') });
+  const luck = (o.luck ?? 0) + (setup.luck ?? 0) + DIFFICULTY_LUCK[w.state.spec.difficulty] + Math.max(0, n - pityOf(w).soft) / 20;
+  const it = generateItem(w.rng, { itemLevel, classId: setup.classId, luck, min: n >= pityOf(w).hard && itemLevel >= pace().pity.from ? 'legendary' : o.min, prefer: setup.weapon, elements: usedElements(setup), begun: setup.wants?.pieces, ...(o.slot ? { slot: o.slot } : {}), at: o.at ?? spotsOf(w, 'normal') });
   pity[p.id] = rank(it.rarity) >= rank('legendary') ? 0 : n + 1; return it;
 }
+/** Ab diesem Gebietslevel ist der Fund am Ziel eines Auftrags mindestens episch: Sonst fände man ab Kapitel 2 kaum noch Besseres (docs/BEUTE.md) */
+const AIM_EPIC = 8;
 /** `find` senkt alle Fundchancen: Größere Gruppen erschlagen mehr Gegner, jeder soll je Lauf etwa gleich viel finden. */
-function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: number, at: Source[], find = 1) {
+function rollTable(w: World, p: Actor, t: Table, x: number, z: number, level: number, at: Source[], find = 1, /** Platz des ersten Fundes */ aim?: ItemSlotType | null) {
   if (!p.setup) return; const rng = w.rng, reward = DIFFICULTY[w.state.spec.difficulty].reward, spread = 0.9 + t.items.length * 0.45, regional = regionResource(w);
   const res = (resource: ResourceId, [a, b]: Range, chance: number, f: number) => { if (rng.chance(chance * find)) put(w, p, x, z, spread, { kind: 'resource', resource, amount: Math.max(1, Math.round(rng.range(a, b) * f)) }); };
   const growth = reward ** 0.6, wealth = 1 + (level - 1) * 0.05, matter = 1 + (level - 1) * 0.03, fine = reward ** 0.4, more = 1 + fv(p, 'find_matter') / 100;
   res('gold', t.gold, t.goldChance, wealth * growth * (1 + (p.setup.goldFind ?? 0) + fv(p, 'find_gold') / 100)); res('essence', t.essence, t.essenceChance, matter * growth * more);
   res('shards', t.shards, t.shardChance, fine); if (regional) res(regional, t.regional, t.regionalChance, fine * more);
-  for (const chance of t.items) if (rng.chance(chance * find * (w.state.spec.quest && (chance < 1 || t === TABLES.elite) ? pace().quest.items : 1))) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level, at }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
+  for (const [i, chance] of t.items.entries()) if (rng.chance(chance * find * (w.state.spec.quest && (chance < 1 || t === TABLES.elite) ? pace().quest.items : 1))) { const item = rollItem(w, p, { luck: t.luck, min: t.min, level, at, ...(aim && !i ? { slot: aim, min: level >= AIM_EPIC ? 'epic' : t.min } : {}) }); put(w, p, x, z, spread, { kind: 'item', item, amount: 1 }); }
   if (rng.chance(p.hp < p.stats.maxHp * 0.4 ? t.health * 2 * find : t.health * find)) put(w, p, x, z, spread, { kind: 'health', amount: 0.12 });
   if (rng.chance(t.potion * find)) put(w, p, x, z, spread, { kind: 'potion', amount: 1 });
 }
@@ -71,9 +76,9 @@ export function rollDrops(w: World, enemyId: string, x: number, z: number, r: Lo
     else rollTable(w, p, TABLES[r], x, z, level, at, find);
   }
 }
-/** Truheninhalt für einen Spieler. Stufe 1 = am Weg, 2 = Abzweig/Ereignis, 3 = Geheimnis, 4 = Bosstruhe. */
+/** Truheninhalt für einen Spieler. Stufe 1 = am Weg, 2 = Abzweig/Ereignis, 3 = Geheimnis oder Ziel eines Auftrags, 4 = Bosstruhe. In Aufträgen passt der erste Fund einer prächtigen Truhe an den schwächsten Platz. */
 export function rollChest(w: World, playerId: number, tier: number, x: number, z: number) {
-  const p = w.actor(playerId); if (p?.kind === 'player') rollTable(w, p, TABLES[`chest${Math.min(4, Math.max(1, Math.round(tier) || 1)) as 1 | 2 | 3 | 4}`], x, z, areaLevel(w), spotsOf(w, 'chest', tier >= 4));
+  const p = w.actor(playerId); if (p?.kind === 'player') rollTable(w, p, TABLES[`chest${Math.min(4, Math.max(1, Math.round(tier) || 1)) as 1 | 2 | 3 | 4}`], x, z, areaLevel(w), spotsOf(w, 'chest', tier >= 4), 1, tier === 3 && w.state.spec.quest ? p.setup?.wants?.slot : null);
 }
 const REACH = 0.9, MAGNET = 3.2, SETTLE = 0.45;
 function collect(w: World, a: Actor, p: Pickup) {

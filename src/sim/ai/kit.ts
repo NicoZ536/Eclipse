@@ -59,8 +59,6 @@ export function callMinions(w: World, a: Actor, id: EnemyId, n: number, max: num
 }
 export const addShield = (w: World, a: Actor, amount: number) => { a.shield = Math.max(a.shield, amount); w.emit({ type: 'fx', fx: 'shield', x: a.x, z: a.z, r: a.radius + 0.5, element: 'arcane' }); };
 /** Verbindungsstrahl zwischen zwei Akteuren */
-/** Selbstheilung durch Treffer, insgesamt höchstens der Anteil `most` seines Lebens: Einen zähen Gegner heilte es sonst schneller, als ein einzelner Held ihn verletzt. */
-export function feed(w: World, a: Actor, amount: number, most: number) { const left = (a.mem.feedLeft as number | undefined) ?? a.stats.maxHp * most, heal = Math.min(amount, left); if (heal > 0) { a.mem.feedLeft = left - heal; w.heal(a, a, heal); } }
 export const beam = (w: World, fx: string, a: Actor, b: { x: number; z: number }, element: Element) => w.emit({ type: 'fx', fx, x: a.x, z: a.z, r: 0.4, element, x2: b.x, z2: b.z });
 /** Ausruf, höchstens alle `gap` Sekunden je Akteur */
 export function bark(w: World, a: Actor, text: string, gap = 0, voice?: string, tone?: Tone) { if (gap && (a.mem.barkAt ?? -99) + gap > w.state.time) return; a.mem.barkAt = w.state.time; w.emit({ type: 'bark', actorId: a.id, text, ...(voice ? { voice } : {}), ...(tone ? { tone } : {}) }); }

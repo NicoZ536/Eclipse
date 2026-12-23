@@ -13,7 +13,7 @@ import { World } from '../src/sim/World';
 import { rollChest, rollDrops } from '../src/sim/loot';
 import { Classes, Regions } from '../src/sim/registry';
 import * as A from '../src/meta/actions';
-import { seedMeta } from '../src/meta/common';
+import { seedIds, seedMeta } from '../src/meta/common';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { buildSetup, finalStats } from '../src/meta/setup';
 import { rating } from '../src/meta/stats';
@@ -50,7 +50,7 @@ export function fresh(region: RegionId, difficulty: DifficultyId, seed: number):
 }
 /** Spielt `runs` Läufe. `skill` 1 = durchschnittlich: Ein Sieg gelingt bei ausgeglichener Stärke in etwa 70 % der Fälle. */
 export function career(o: { cls: ClassId; seed: number; runs: number; skill?: number; /** erst die Geschichte beenden, dann schwerere Grade */ story?: boolean; until?: (c: CharacterSave) => boolean }): { p: ProfileSave; c: CharacterSave; log: RunLog[] } {
-  seedMeta(o.seed); const rng = new Rng(o.seed * 7 + 1), p = newProfile(), c = newCharacter('Sim', o.cls), log: RunLog[] = []; p.characters.push(c); p.activeCharacter = c.id;
+  seedMeta(o.seed); seedIds(o.seed); const rng = new Rng(o.seed * 7 + 1), p = newProfile(), c = newCharacter('Sim', o.cls), log: RunLog[] = []; p.characters.push(c); p.activeCharacter = c.id;
   const chance = (r: RegionId, d: DifficultyId) => { const e = edge(p, c, r, d), x = Math.min(e.damage, 3) ** 0.5 * Math.min(e.toughness, 3) ** 0.5 * (o.skill ?? 1); return Math.min(0.97, Math.max(0.02, 0.7 + (x - 1) * 0.9)); };
   for (let n = 1; n <= o.runs && !o.until?.(c); n++) {
     manage(p, c);

@@ -3,7 +3,7 @@ import type {
   AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, RegionId, ResourceId,
   StatusId, SummonId, WeaponType, BuildingId,
 } from './ids';
-import type { ItemInstance } from './meta';
+import type { ItemInstance, ItemSlotType } from './meta';
 
 export const TICK = 1 / 60;
 
@@ -51,6 +51,7 @@ export interface PlayerSetup {
   /** Fundglück: 0.2 = +20 % Gewicht seltener Beute */ luck?: number;
   /** 0.1 = +10 % Gold */ goldFind?: number;
   /** Gegenstände ohne legendären Fund (Pechschutz über Läufe hinweg) */ pity?: number;
+  /** Was der Ausrüstung am meisten fehlt, nur im Kapiteltempo: schwächster Platz und fehlende Teile begonnener Sets (`set:platz`) */ wants?: { slot: ItemSlotType | null; pieces: string[] };
   /** gesetzte Geschichts-Flags des Spielers (Schlüssel aus StorySave.flags); steuert NPC-Dialoge und Fundstücke */ story?: string[];
 }
 
@@ -192,7 +193,7 @@ export interface PropPlacement { kind: PropKind; x: number; z: number; rot: numb
 export interface LightPlacement { x: number; z: number; y: number; color: string; intensity: number; range: number; flicker: number }
 
 export interface LevelMap {
-  regionId: RegionId; seed: number; /** von Hand gebaute Szene, siehe MapSpec */ scene?: MapSpec['scene'];
+  regionId: RegionId; seed: number; /** von Hand gebaute Szene, siehe MapSpec */ scene?: MapSpec['scene']; /** Zuflucht bei Tag, siehe MapSpec */ dawn?: true;
   /** Zellen à 1 m; Weltkoordinate = Zellindex, Zentrum einer Zelle bei +0.5 */ w: number; h: number;
   /** 1 = blockiert */ solid: Uint8Array; /** SOLID.* */ fill: Uint8Array; /** GROUND.* */ ground: Uint8Array;
   rooms: MapRoom[]; props: PropPlacement[]; lights: LightPlacement[];
@@ -204,7 +205,7 @@ export interface LevelMap {
 }
 
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat */ dawn?: true; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec }
 
 // ---------------------------------------------------------------- Aufträge
 

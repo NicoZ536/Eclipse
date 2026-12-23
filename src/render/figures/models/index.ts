@@ -19,4 +19,4 @@ import { wardFire } from './ward_fire';
 export type Builder = (look: FigureLook, detail: number) => FigureModel;
 /** Figuren, deren Aussehen von Waffe und Stufen abhängt (eigener Zwischenspeicherschlüssel). */
 export const HERO_MODELS: Record<string, Builder> = { guardian, ...SHADE, ...ARCANIST, ...SOULCALLER, ...COMPANIONS };
-export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...BOSSES_A, ...BOSSES_B, ...MIDBOSSES, ...NPCS, ...SUMMONS, mirror_image: mirrorImage, ward_fire: (_l, detail) => wardFire(detail) };
+export const MODELS: Record<string, Builder> = { ...ENEMIES_A, ...ENEMIES_B, ...BOSSES_A, ...BOSSES_B, ...MIDBOSSES, ...NPCS, ...SUMMONS, mirror_image: mirrorImage, ward_fire: (_l, detail) => wardFire(detail), ward_site: (_l, detail) => wardFire(detail, false) };

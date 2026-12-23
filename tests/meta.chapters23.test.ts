@@ -5,7 +5,7 @@ import type { CharacterSave, ProfileSave } from '../src/contracts/meta';
 import type { QuestSpec, RunState } from '../src/contracts/sim';
 import type { RegionId } from '../src/contracts/ids';
 import { Rng } from '../src/core/rng';
-import { CHAPTERS, questsOf } from '../src/data/chapters';
+import { ADOPTED, CHAPTERS, adoptedFlag, questsOf } from '../src/data/chapters';
 import { HUB_NPCS } from '../src/data/npcs';
 import { usePace } from '../src/data/pace';
 import { gateOpen } from '../src/data/story/types';
@@ -54,9 +54,10 @@ describe.each(MINE)('Kapitel %s', (region, before) => {
     expect(offered).toBe(1); expect(questFlags(p)).toContain(`done_${wish}`);
   });
   it('erzählt jeden Schritt im Hof: vorher, warum er nötig ist, danach, was sich geändert hat', () => {
-    const { p, c: me } = hero(region, before), told = new Set<string>(), own = (f: string) => /^(due|open|done)_/.test(f);
-    const hear = () => { const f = new Set([...questFlags(p), ...Object.keys(p.story.bosses).map((b) => `boss_${b}`)]); let n = 0; for (const o of HUB_NPCS) for (const t of o.talks) if (t.needs?.some(own) && !told.has(t.id) && gateOpen(t, f, f)) { told.add(t.id); n++; } return n; };
-    for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) { const v = chapterView(p, region)!, q = (v.offers.find((o) => o.wish) ?? v.offers[0]!).spec; if (v.step!.due) hear(); if (q.step === 'boss') hear(); const s = book(p, me, region, q); if (s.quest?.stageUp) expect(hear(), `nach ${q.id}`).toBeGreaterThan(0); }
+    const { p, c: me } = hero(region, before); for (const n of HUB_NPCS) for (const t of n.talks) if (/_after_|_start$/.test(t.id)) p.story.flags[t.id] = 1; const told = new Set<string>(), own = (f: string) => /^(due|open|done)_/.test(f);
+    const hear = () => { const f = new Set([...Object.keys(p.story.flags), ...questFlags(p), ...Object.keys(p.story.bosses).map((b) => `boss_${b}`)]); let n = 0; for (const o of HUB_NPCS) for (const t of o.talks) if (t.needs?.some(own) && !told.has(t.id) && gateOpen(t, f, f)) { told.add(t.id); n++; } return n; };
+    for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) { const v = chapterView(p, region)!, q = (v.offers.find((o) => o.wish) ?? v.offers[0]!).spec; const news = hear(); if (q.step === 'story') expect(news, `vor ${q.id}`).toBeGreaterThan(0); const s = book(p, me, region, q); if (s.quest?.stageUp) expect(hear(), `nach ${q.id}`).toBeGreaterThan(0); }
+    for (const st of c.stages) for (const k of ['open', 'due']) expect(HUB_NPCS.some((n) => n.talks.some((t) => t.needs?.includes(`${k}_${st.story.id}`))), `${k} ${st.story.id}: niemand spricht darüber`).toBe(true);
     const mine = HUB_NPCS.flatMap((n) => n.talks).filter((t) => t.needs?.some((f) => own(f) && f.includes(`_${region}_`))); expect(mine.length).toBeGreaterThanOrEqual(8); hear(); for (const t of mine) expect(told.has(t.id), `${t.id} erscheint nie`).toBe(true);
     const known = new Set(questsOf(c).flatMap((q) => [`due_${q.id}`, `open_${q.id}`, `done_${q.id}`])); for (const t of mine) for (const f of [...(t.needs ?? []), ...[t.until ?? []].flat()]) if (own(f)) expect(known.has(f), `${t.id}: ${f}`).toBe(true);
   });
@@ -64,4 +65,10 @@ describe.each(MINE)('Kapitel %s', (region, before) => {
     const all = questsOf(c); for (const t of all) { expect(HUB_NPCS.some((n) => n.id === t.by), t.id).toBe(true); expect(t.why.length, t.id).toBeLessThanOrEqual(150); for (const s of [t.why, t.won, t.goal, t.then ?? '', ...t.found]) { expect(s, t.id).not.toMatch(/"|\.\.\.|\s{2}/); expect(s.length, `${t.id}: ${s}`).toBeLessThanOrEqual(150); } for (const s of [...t.found, t.won]) expect(s.length, `${t.id}: ${s}`).toBeLessThanOrEqual(95); }
     const lines = all.flatMap((t) => [t.why, t.won].filter(Boolean)); expect(new Set(lines).size).toBe(lines.length);
   });
+});
+it('Übergang: Reesa erklärt einem weiteren Spielstand einmal die Aufträge, passend zu seinem Stand', () => {
+  const t = HUB_NPCS[0]!.talks.find((o) => o.id === 'talk_veyra_requests')!, on = (...f: string[]) => gateOpen(t, new Set(['talk_veyra_start', ...f]), new Set());
+  expect(on()).toBe(false); expect(on(ADOPTED)).toBe(true); expect(on(ADOPTED, 'boss_eclipse_heart')).toBe(false);
+  for (const c of Object.values(CHAPTERS)) expect(t.steps.shards!.alt!.map((a) => a[0]), c.region).toContain(`due_${c.boss.id}`);
+  const gate = HUB_NPCS.find((n) => n.id === 'talla')!.talks.find((o) => o.id === 'talk_talla_gate')!, had = new Set(['done_valtheris_seals']); expect(gateOpen(gate, had, had)).toBe(true); expect(gateOpen(gate, new Set([...had, adoptedFlag('valtheris')]), had)).toBe(false);
 });

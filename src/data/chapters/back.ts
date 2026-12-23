@@ -132,10 +132,10 @@ export const citadelBack: QuestText[] = [
   },
   {
     id: 'cit_divers', kind: 'free', by: 'talla', name: 'Drei Taucher', what: 'Taucher', sites: ['s_grund', 's_schleuse', 's_zisterne'],
-    why: 'Drei Taucher haben im Heiligtum nach Vorräten gesucht. Jetzt sitzen sie dort in Käfigen. Holt sie, bevor das Wasser wieder steigt!',
+    why: 'Drei Taucher haben im Heiligtum nach Vorräten gesucht. Jetzt sitzen sie dort in Käfigen. Holt sie da raus, sie waren lange genug nass!',
     mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
     goal: 'Befreit die Taucher', found: ['Der erste Taucher ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
-    then: 'Bringt die Taucher zurück', won: 'Alle Taucher sind in Sicherheit und ziemlich nass.',
+    then: 'Bringt die Taucher zurück', won: 'Alle Taucher sind in Sicherheit und sitzen schon am Feuer.',
   },
   {
     id: 'cit_forest', kind: 'seals', by: 'veyra', name: 'Risse im Wald', what: 'Risse', sites: ['w_hoefe', 'w_moor', 'w_hang'],

@@ -22,8 +22,8 @@ export const sanctum: ChapterDef = {
         id: 'sanctum_brother', kind: 'escort', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['s_zisterne', 's_becken', 's_ufer'], rooms: ['', '', 'Die große Treppe'],
         why: 'Maeras Bruder Joren ist vor elf Jahren gestorben und auf dieser Treppe unterwegs. Die Seele eines Soldaten hat ihn gesehen und führt euch zu ihm.',
         mark: { look: 'lantern', prompt: '', npc: 'lost_soul' },
-        goal: 'Folgt mit der Seele Jorens Spur', found: ['Hier hängt ein roter Wollfaden. Joren war hier!', 'Noch ein roter Faden, und er ist trocken. Joren muss nah sein!', 'Da sitzt Joren auf der Treppe, mit seinem roten Schal!'],
-        then: 'Bringt die Seele zum Portal', won: 'Joren sitzt auf der Treppe und tut niemandem etwas. Sagt es Maera!',
+        goal: 'Folgt mit der Seele Jorens Spur', found: ['Hier hängt ein roter Wollfaden. Joren war hier!', 'Noch ein roter Faden, und er ist trocken. Joren muss nah sein!', 'Da sitzt Joren, unten an der Treppe, mit seinem roten Schal!'],
+        then: 'Bringt die Seele zum Portal', won: 'Joren sitzt unten an der Treppe und tut niemandem etwas. Sagt es Maera!',
       },
     },
     {

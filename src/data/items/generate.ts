@@ -41,6 +41,7 @@ export interface GenerateOpts {
   itemLevel: number; /** für diese Klasse passend */ classId: ClassId;
   slot?: ItemSlotType; weapon?: WeaponType; rarity?: Rarity; luck?: number; min?: Rarity; max?: Rarity;
   /** bestimmter legendärer Effekt */ legendary?: string; /** bestimmtes Set */ set?: string;
+  /** fehlende Teile begonnener Sets als `set:platz`: Sie fallen bevorzugt */ begun?: readonly string[];
   /** dieser Waffentyp erscheint bevorzugt */ prefer?: WeaponType; /** Elemente, die der Held einsetzt: Elementwerte richten sich danach */ elements?: readonly Element[];
   /** Fundorte, die hier zutreffen (Gebiet, Boss, Truhe …). Ohne Angabe gibt es nur, was überall fällt. */ at?: readonly Source[];
 }
@@ -80,7 +81,7 @@ export function affixRange(stat: AffixStat, itemLevel: number, rarity: Rarity): 
 }
 
 /** Anteil der Set-Teile an legendären Funden, sofern der Slot eines kennt */
-const SET_SHARE = 0.35;
+const SET_SHARE = 0.35, /** dasselbe, wenn ein Teil eines begonnenen Sets hierher passt, und dessen Vorrang vor anderen Sets */ BEGUN_SHARE = 0.65, BEGUN_PULL = 6;
 
 export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
   const itemLevel = Math.max(1, Math.min(MAX_ITEM_LEVEL, Math.round(o.itemLevel)));
@@ -96,7 +97,8 @@ export function generateItem(rng: Rng, o: GenerateOpts): ItemInstance {
     let options = specs(slot);
     if (!options.length && !o.slot) { options = specs(); slot = rng.pick(options).slot; options = specs(slot); }
     const sets = mythic ? [] : SETS.filter((s) => here(s.from, undefined) > 0 && s.pieces.some((p) => p.slot === slot));
-    if (sets.length && (!options.length || rng.chance(SET_SHARE))) set = rng.weighted(sets.map((v) => ({ v, w: here(v.from, undefined) }))); else if (options.length) unique = rng.weighted(options.map((v) => ({ v, w: here(v.from, v.base) })));
+    const begun = (s: SetDef) => !!o.begun?.includes(`${s.id}:${slot}`);
+    if (sets.length && (!options.length || rng.chance(sets.some(begun) ? BEGUN_SHARE : SET_SHARE))) set = rng.weighted(sets.map((v) => ({ v, w: here(v.from, undefined) * (begun(v) ? BEGUN_PULL : 1) }))); else if (options.length) unique = rng.weighted(options.map((v) => ({ v, w: here(v.from, v.base) })));
   }
 
   const piece = set?.pieces.find((p) => p.slot === slot), base = pickBase(rng, slot, { ...o, itemLevel }, piece?.weight, unique?.base ?? piece?.base), def = RARITY_DEF[rarity];

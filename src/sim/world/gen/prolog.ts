@@ -10,7 +10,7 @@ import { dress, nature } from './prolog_dress';
 import { BARS, LINKS, PLACES, RIVER, ROAD, SHORE, SIDE, SIZE, START, at, placeId, type Bar } from './prolog_sites';
 import type { Site } from './sites';
 import { Stage } from './stage';
-import { placeMark } from '../quests/map';
+import { openView, placeMark } from '../quests/map';
 import { QuestKinds } from '../quests/registry';
 import { landmass } from './regions/shared';
 import { BLESSINGS } from './populate';
@@ -38,7 +38,7 @@ export function generateRoad(spec: MapSpec, site: Site): LevelMap {
   c.stages = rooms; land(c); things(c, true);
   const marks = site.marks.map((m) => rooms[placeId(m as Parameters<typeof placeId>[0])]!), locks = new Set<number>(); QuestKinds.get(quest.kind).plan?.(marks.map((r) => ({ ...r, slot: 'fight', core: 0, get lock() { return locks.has(r.id); }, set lock(v: boolean) { if (v) locks.add(r.id); else locks.delete(r.id); } })));
   marks.forEach((r, n) => { const p = beside(c, r); placeMark(quest, new Stage(c, c.rng, p.x, p.z, Math.atan2(r.x - p.x, r.z - p.z), r.id), n); });
-  dress(c); nature(c); settle(c); sink(c);
+  dress(c); nature(c); openView(c); settle(c); sink(c);
   const s = rooms[start]!, next = rooms[s.links[0]!]!; seal(c, s); c.tone('#ffb35c', '#44e6cf');
   for (const id of locks) { rooms[id]!.tags.push('lock'); for (const b of ROOM_BARS[PLACES[id]!.id] ?? []) c.gates.push({ ...bar(c, { ...BARS.find((o) => o.id === b)!, closed: false, look: 'thorns' }), roomId: id }); }
   return { regionId: 'woods', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { x: s.x, z: s.z, facing: Math.atan2(next.x - s.x, next.z - s.z) }, arena: null };

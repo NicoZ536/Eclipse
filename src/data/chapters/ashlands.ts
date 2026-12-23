@@ -61,7 +61,7 @@ export const ashlands: ChapterDef = {
   boss: {
     id: 'ash_karhaz', kind: 'boss', by: 'veyra', name: 'Fürst Karhaz', what: 'Boss', sites: ['a_karhaz_1', 'a_karhaz_2', 'a_karhaz_3'],
     why: 'Karhaz sitzt am Krater und hält den vierten Splitter der Sonne fest. Nehmt ihn ihm ab, dann öffnet sich die Zitadelle.',
-    goal: 'Geht zu Karhaz am Krater', found: [], won: '',
+    goal: 'Geht zu Karhaz am Krater', found: [], won: 'Karhaz ist besiegt!',
   },
   pool: [
     {
@@ -82,8 +82,8 @@ export const ashlands: ChapterDef = {
       id: 'ash_signal', kind: 'hold', by: 'veyra', name: 'Ein Feuer für die Verirrten', what: 'Holz und Feuer', sites: ['a_rand', 'a_gassen', 'a_ader'],
       why: 'Eine Familie hat sich in der Asche verlaufen. Reesa will ihr mit einem großen Feuer den Weg zeigen. Haltet es am Brennen, bis alle da sind.',
       mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
-      goal: 'Holt Brennholz', found: ['Das erste Holz habt ihr. Eine Ladung fehlt noch.', 'Das reicht. Bringt es zur Feuerstelle!', 'Da kommen sie! Die ganze Familie hat euer Feuer gesehen.'],
-      then: 'Haltet das Feuer am Brennen', won: 'Die Familie hat den Weg gefunden. Sogar der Hund ist dabei.',
+      goal: 'Holt Brennholz', found: ['Das erste Holz habt ihr. Eine Ladung fehlt noch.', 'Das reicht. Bringt es zur Feuerstelle!', 'Die Familie hat euer Feuer gesehen.'],
+      then: 'Haltet das Feuer am Brennen', won: 'Da kommen sie! Die ganze Familie hat den Weg gefunden, sogar der Hund.',
     },
     {
       id: 'ash_pay', kind: 'salvage', by: 'corvin', name: 'Der vergessene Lohn', what: 'Kisten', sites: ['a_ader', 'a_zoll'],

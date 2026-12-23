@@ -18,26 +18,27 @@ export interface Pace {
   /** Aufschlag auf die Grundkosten der Gebäude je Stufe: Gold und alles übrige */ building: { gold: readonly number[]; goods: readonly number[] };
   /** Essenz im Heiligtum: Faktor auf den ersten Rang, und um so viel steiler steigt jeder weitere */ sanctuary: { first: number; growth: number };
   /** Verstärken: Faktor auf Gold und Essenz; ab Schmiedestufe 6 kostet jede Stufe um `late` mehr. Mehr Expeditionen je Level sollen Helden nicht stärker in dieselben Gebiete schicken. */ forge: { cost: number; late: number };
+  /** Herstellen in der Schmiede: Faktor auf Essenz und Splitter. Splitter sammeln sich über einen Durchgang an, Essenz fehlt überall. */ craft: { essence: number; shards: number };
   /** Gewicht und Mindestlevel der seltenen Stufen beim Würfeln */ rarity: Record<'epic' | 'legendary' | 'mythic', { weight: number; minLevel: number }>;
   /** Pechschutz: ab `soft` Funden ohne Legendäres steigt das Glück, bei `hard` ist der nächste sicher, ab Gegenstandslevel `from` */ pity: { soft: number; hard: number; from: number };
   /** erster Schwierigkeitsgrad, dessen erster Bosssieg Legendäres bringt (1 = Veteran) */ bossLegend: number;
+  /** Dasselbe in Aufträgen: Sie bringen weniger Funde als eine freie Expedition mit Boss, und jedes Kapitel hat nur einen Bosskampf. Deshalb kürzerer Pechschutz und ein Einzelstück für jeden Abschluss (docs/BEUTE.md). */ quest: { pity: { soft: number; hard: number }; bossLegend: boolean; /** Aufträge auf Gebietslevel 11, linear von 1 auf Level 1 und bis Level 17 weiter: Leben der Gegner, Größe der Wellen. So hält es mit der Ausrüstung Schritt. */ foeHp: number; foes: number; /** Fundchance für Ausrüstung auf jedem Level; der sichere Fund aus Truhe und Boss bleibt sicher */ items: number };
   /** Lohn der ersten Mission */ prolog: { gold: number; essence: number };
   /** Erfahrung je Gegner und Kopf nach Gruppengröße 1 bis 4 */ partyXp: readonly number[];
-  /** Aufträge auf Gebietslevel 11, linear von 1 auf Level 1 und bis Level 17 weiter: Leben der Gegner, Größe der Wellen. So hält es mit der Ausrüstung Schritt. `items`: Fundchance für Ausrüstung auf jedem Level; der sichere Fund aus Truhe und Boss bleibt sicher */ quest: { foeHp: number; foes: number; items: number };
   /** Schattenläufer: etwas zäher, weil er mit Bots am häufigsten fiel */ shade: { lifesteal: number; hp: number; note: string };
 }
 const BEFORE: Pace = {
-  chapters: false, curve: 1, regionFrom: {}, difficultyFrom: {}, building: { gold: [1, 1, 1], goods: [1, 1, 1] }, sanctuary: { first: 1, growth: 1 }, forge: { cost: 1, late: 0 },
-  rarity: { epic: { weight: 30, minLevel: 3 }, legendary: { weight: 5, minLevel: 5 }, mythic: { weight: 0.5, minLevel: 24 } }, pity: { soft: 30, hard: 75, from: 5 }, bossLegend: 1,
-  prolog: { gold: 180, essence: 12 }, partyXp: [1, 1, 0.82, 0.72], quest: { foeHp: 1, foes: 1, items: 1 }, shade: { lifesteal: 0, hp: 16, note: '' },
+  chapters: false, curve: 1, regionFrom: {}, difficultyFrom: {}, building: { gold: [1, 1, 1], goods: [1, 1, 1] }, sanctuary: { first: 1, growth: 1 }, forge: { cost: 1, late: 0 }, craft: { essence: 1, shards: 1 },
+  rarity: { epic: { weight: 30, minLevel: 3 }, legendary: { weight: 5, minLevel: 5 }, mythic: { weight: 0.5, minLevel: 24 } }, pity: { soft: 30, hard: 75, from: 5 }, bossLegend: 1, quest: { pity: { soft: 30, hard: 75 }, bossLegend: false, foeHp: 1, foes: 1, items: 1 },
+  prolog: { gold: 180, essence: 12 }, partyXp: [1, 1, 0.82, 0.72], shade: { lifesteal: 0, hp: 16, note: '' },
 };
 /** Gebiete im neuen Tempo: etwa drei Expeditionen je Gebiet. Grade folgen nicht im Paket auf den Endboss, und niemand gerät viel zu früh hinein. */
 export const REGION_FROM: Partial<Record<RegionId, number>> = { valtheris: 4, sanctum: 6, ashlands: 9, citadel: 12 };
 export const DIFFICULTY_FROM: Partial<Record<DifficultyId, number>> = { nightmare: 16, eclipse: 27 };
 const CHAPTERS_PACE: Pace = {
-  chapters: true, curve: 2, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 4], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 },
-  rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2,
-  prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], quest: { foeHp: 1.5, foes: 1.2, items: 0.6 }, shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' },
+  chapters: true, curve: 2, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 2.2], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 }, craft: { essence: 0.6, shards: 2.5 },
+  rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2, quest: { pity: { soft: 30, hard: 60 }, bossLegend: true, foeHp: 1.5, foes: 1.2, items: 0.6 },
+  prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' },
 };
 let current = CHAPTERS_LIVE ? CHAPTERS_PACE : BEFORE;
 /** Die geltende Stellung. Immer beim Rechnen fragen, nie beim Laden eines Moduls festhalten. */

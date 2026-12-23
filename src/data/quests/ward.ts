@@ -9,6 +9,7 @@ import { questOf, tell } from '../../sim/world/quests';
 /** So oft darf er fallen; beim nächsten Mal ist der Auftrag verloren */ export const SPARE = 2;
 reg(Summons,
   { id: 'ward_guest', name: 'Schützling', brain: 'ward', hp: 100, power: 0, speed: 5.4, radius: 0.45, scale: 1, life: 1e9, abilities: [] },
+  { id: 'ward_site', name: 'Ort', brain: 'ward', hp: 100, power: 0, speed: 0, radius: 0.7, scale: 1, life: 1e9, abilities: [] },
   { id: 'ward_fire', name: 'Feuer', brain: 'ward', hp: 100, power: 0, speed: 0, radius: 0.7, scale: 1, life: 1e9, abilities: [] },
 );
 /** Wohin er geht, schreibt der Auftrag jeden Takt nach `mem.walk` */
@@ -19,7 +20,7 @@ interface Look { def: SummonId; name: string; npc?: string; /** Leben als Vielfa
 
 /** Stellt ihn auf; Leben wächst mit Stufe, Ausrüstung und Zahl der Helden, dazu mit Zähigkeit und Zahl der Angreifer in Aufträgen. */
 export function raiseWard(w: World, m: Ward, l: Look, x: number, z: number, share = 1): Actor {
-  const ps = w.players, lead = ps[0]!, a = w.spawnSummon(l.def, lead, x, z); a.ownerId = 0; a.name = l.name; if (l.npc) a.npc = l.npc; if (l.def === 'ward_fire') { a.x = a.px = x; a.z = a.pz = z; }
+  const ps = w.players, lead = ps[0]!, a = w.spawnSummon(l.def, lead, x, z); a.ownerId = 0; a.name = l.name; if (l.npc) a.npc = l.npc; if (l.def !== 'ward_guest') { a.x = a.px = x; a.z = a.pz = z; }
   a.stats.maxHp = Math.round((ps.reduce((s, p) => s + p.stats.maxHp, 0) / ps.length) * l.hp * (1 + (ps.length - 1) * 0.3) * questScale('foeHp', w.state.spec.quest, ps.length) * questScale('foes', w.state.spec.quest, ps.length)); a.hp = a.stats.maxHp * share; a.stats.power = 0; a.maxPoise = a.poise = 1e6; m.id = a.id; m.help = 0; return a;
 }
 export const wardOf = (w: World, m: Ward): Actor | null => { const a = w.actor(m.id); return a && !a.dead ? a : null; };

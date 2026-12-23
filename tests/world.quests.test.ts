@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import './helpers';
-import { run, setupFor, spec } from './helpers';
+import { blockedRoads, run, setupFor, spec } from './helpers';
 import { playRun } from './world.bot';
 import type { LevelMap, QuestSpec } from '../src/contracts/sim';
 import { CHAPTERS, questsOf, type QuestText } from '../src/data/chapters';
 import { usePace } from '../src/data/pace';
+import { COMPANION_LINES } from '../src/data/story/companions';
 import { World } from '../src/sim/World';
 import { SITES, siteOf } from '../src/sim/world/gen/sites';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
@@ -17,6 +18,22 @@ const texts = Object.values(CHAPTERS).flatMap(questsOf);
 export const questSpec = (t: QuestText, site = t.sites[0]!, o: Partial<QuestSpec> = {}): QuestSpec => ({ id: t.id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}), ...o });
 const pairs = texts.flatMap((t) => t.sites.map((s) => [t.id, s, t] as const));
 
+describe('Geleit', () => {
+  it('Bleibt der Schützling stehen, weil niemand nah genug ist, zeigt der Pfeil zu ihm und nicht weiter zum Raum', () => {
+    const t = texts.find((x) => x.kind === 'escort' && siteOf(x.sites[0]!)?.region === 'valtheris')!, w = new World({ ...spec('valtheris', 332), quest: questSpec(t) }), p = w.addPlayer(setupFor('guardian')); w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); run(w, 2);
+    const guest = w.state.actors.find((a) => a.id === w.mem.escort.id)!;
+    for (const d of [8, 10.5, 11.3, 11.9, 14]) {
+      w.mem.escort.lost = false; p.x = p.px = guest.x + d; p.z = p.pz = guest.z; run(w, 0.5); p.x = p.px = guest.x + d; p.z = p.pz = guest.z; w.mem.escort.lost = false; run(w, 1 / 60); // eingependelt, dann genau der Abstand
+      const x = guest.x, z = guest.z, g = w.state.run.goal!, toGuest = Math.hypot(g.x - x, g.z - z) < 1.5, far = Math.hypot(p.x - x, p.z - z); expect(toGuest || far <= 11, `${d} m: Er wartet, der Pfeil zeigt zu ${g.x.toFixed(0)}/${g.z.toFixed(0)}`).toBe(true);
+    }
+  });
+});
+describe('Ankunft bei Aufträgen', () => {
+  it('Der Begleiter kommentiert ein Gebiet beim ersten Auftrag, danach nicht mehr', () => {
+    const t = texts.find((x) => x.sites[0] && siteOf(x.sites[0])?.region === 'woods')!, enter = (story: string[]) => { const w = new World({ ...spec('woods', 5), quest: questSpec(t) }), p = w.addPlayer(setupFor('guardian', { story })); w.addCompanion(p.id, 'c_guardian', 1); const ev = run(w, 3); return { barks: ev.filter((e) => e.type === 'bark' && e.text === COMPANION_LINES.c_guardian.arrival.woods.text).length, flags: ev.flatMap((e) => (e.type === 'story' ? [e.flag] : [])) }; };
+    const a = enter([]); expect(a.barks).toBe(1); expect(a.flags).toContain('been_woods'); expect(enter(a.flags).barks).toBe(0);
+  });
+});
 describe('Karten der Aufträge', () => {
   it('jeder Schauplatz wird gebraucht, jede Auftragsart ist gebaut', () => {
     for (const s of SITES) expect(texts.some((t) => t.sites.includes(s.id)), s.id).toBe(true);
@@ -27,6 +44,7 @@ describe('Karten der Aufträge', () => {
       const s = { ...spec(siteOf(site)!.region, seed * 7919), quest: questSpec(t, site) }, m = generateLevel(s), seen = flood(walkMask(m, 0.55), m.w, m.spawn.x, m.spawn.z), at = `${site} ${seed}`;
       for (const r of m.rooms) expect(reached(seen, m.w, r.x, r.z, 6), `${at} Raum ${r.name}`).toBe(true);
       for (const i of m.interactables) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.2), `${at} ${i.kind}`).toBe(true);
+      expect(blockedRoads(m), `${at} Straßen`).toEqual([]);
       expect(m.rooms.filter((r) => r.tags.some((v) => v.startsWith('mark:'))).length, at).toBe(t.kind === 'boss' ? 0 : 3); expect(m.rooms.length, at).toBeLessThanOrEqual(13);
       if (t.kind !== 'boss') expect(m.rooms.some((r) => r.type === 'boss' || r.tags.includes('key')), at).toBe(false);
       for (const r of m.rooms.filter((q) => q.tags.includes('lock'))) { const g = m.gates.filter((q) => q.roomId === r.id || (q.closed && q.look === 'hidden')); expect(g.length, `${at} ${r.name}`).toBeGreaterThan(0); expect(r.tags, `${at} ${r.name}`).not.toContain('leaky'); const cut = flood(walkMask(m, 0.3, g), m.w, r.x, r.z); for (const o of m.rooms) if (o !== r && o.type !== 'secret') expect(reached(cut, m.w, o.x, o.z, 1), `${at} ${r.name} offen nach ${o.name}`).toBe(false); }

@@ -6,7 +6,7 @@
 import { EXPEDITION_REGIONS, type DifficultyId, type RegionId } from '../contracts/ids';
 import type { ChapterSave, CharacterSave, ProfileSave, RunSummary, WorldSave } from '../contracts/meta';
 import type { QuestSpec, RunState } from '../contracts/sim';
-import { CHAPTERS, doneFlag, dueFlag, questsOf, type ChapterDef, type QuestText } from '../data/chapters';
+import { ADOPTED, CHAPTERS, adoptedFlag, doneFlag, dueFlag, openFlag, questsOf, type ChapterDef, type QuestText } from '../data/chapters';
 import { CHAPTER_QUESTS, QUEST_MERCY, pace } from '../data/pace';
 import { Regions } from '../sim/registry';
 import { siteOf } from '../sim/world/gen/sites';
@@ -96,8 +96,9 @@ export function nextLine(p: World, region: RegionId): string {
 }
 /** Abgeleitete Gesprächsflags: erledigte Schritte, der anstehende Schritt und ob noch freie Aufträge fehlen; `chapter_<gebiet>`, solange das Kapitel läuft */
 export function questFlags(p: World): string[] {
-  const out: string[] = []; for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r], v = c && chapterView(p, r); if (!c || !v) continue; c.stages.slice(saved(p, r).skip ?? 0, v.stage).forEach((g) => out.push(doneFlag(g.story.id))); if (v.step) out.push(`chapter_${r}`, v.step.due ? dueFlag(v.step.id) : `open_${v.step.id}`);
-    const s = saved(p, r); if (c.wish && s.wish) out.push(doneFlag(c.wish.quest.id)); else if (!v.done && wishOf(c, { ...s, stage: v.stage })) out.push(`open_${c.wish!.quest.id}`);
+  const out: string[] = []; for (const r of p.story.unlockedRegions) { const c = CHAPTERS[r], v = c && chapterView(p, r); if (!c || !v) continue; c.stages.slice(saved(p, r).skip ?? 0, v.stage).forEach((g) => out.push(doneFlag(g.story.id))); if (v.step) out.push(`chapter_${r}`, v.step.due ? dueFlag(v.step.id) : openFlag(v.step.id));
+    const s = saved(p, r); if (c.wish && s.wish) out.push(doneFlag(c.wish.quest.id)); else if (!v.done && wishOf(c, { ...s, stage: v.stage })) out.push(openFlag(c.wish!.quest.id));
+    if (s.skip) { if (!out.includes(ADOPTED)) out.push(ADOPTED); if (s.skip >= c.stages.length) out.push(adoptedFlag(r)); } // Übersprungenes gilt nie als erledigt, darum schweigen nur ganz übersprungene Kapitel
   }
   return out;
 }

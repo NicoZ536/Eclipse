@@ -2,7 +2,9 @@
 
 Geprüft am 23.12.2026 auf `origin/main` 346f0bf (Zweig `claude/eclipse-i-leistung`). Fund 1 besteht auch in 8348f33 (Fassung 36). Im Browserbild gespielt: iPhone hoch 393×852, iPhone quer 852×393, PC 1280×720, Bildqualität „Niedrig“, Software-Grafik. **Nicht geprüft:** echtes iPhone, Safari, Gamepad, Klang.
 
-## Schwer: nur beschrieben, ändert den Kartenbau
+> **Nachtrag, 23.12.2026:** Fund 1 und 2 sind behoben, Fund 3 war ein Messfehler; Einzelheiten jeweils unten. Schwierigkeit: `schwierigkeit-aschelande-zitadelle.md`.
+
+## Schwer
 
 ### 1. Aschelande: Riesenrippen versperren die Hauptstraße, der Wegweiser zeigt trotzdem hindurch
 - **Startwert 276246**, Schwierigkeit Wanderer. Start am Zolltor (182/24), Pfeil und Auftrag „Löscht die Schmiedefeuer“ zeigen nach Westen zum Hof der Kalten Essen (145/32). Bei 160 bis 168/23 bis 29 liegt ein Brustkorb (`giant_ribs`, 163,6/30,4, Größe 1,78) quer über der Straße. Zwischen den Rippen sieht es offen aus, für den Helden (Radius 0,45) ist es dicht. Der Umweg führt rund um die ganze Karte: 559 m statt 37 m. Der Laufbot pendelt dort endlos, 30 Minuten ohne Ergebnis.
@@ -10,6 +12,8 @@ Geprüft am 23.12.2026 auf `origin/main` 346f0bf (Zweig `claude/eclipse-i-leistu
 - **Häufigkeit:** 2 von 130 Karten der Aschelande; in den anderen vier Gebieten keine auf je 62 Karten.
 - **Ursache:** `finalize` (`src/sim/world/gen/validate.ts`) stellt sicher, dass jeder *Raum* erreichbar ist, nicht jeder *Weg*. Auf Rundkarten genügt ihm der Umweg. Der Wegweiser (`nextRoom`, `src/sim/world/director.ts`) rechnet mit den Verbindungen, nicht mit dem Gelände.
 - **Vorschlag (nicht erprobt):** in `finalize` je Verbindung den Fußweg mit und ohne Requisiten vergleichen; ist er mit Requisiten viel länger, die Requisiten auf dem Weg entfernen. Nicht selbst geändert, weil dieselbe Karte auf Server und allen Geräten aus dem Startwert entsteht: Eine Änderung muss überall zugleich ankommen.
+- **Behoben:** `finalize` prüft jetzt jede Verbindung. Ist der Fußweg länger als das Anderthalbfache der Straße plus 12 m, weichen die Requisiten auf dem kürzesten Weg, sonst nichts. 600 Karten: vorher 2 versperrt, nachher 0, 8 von rund 475.000 Requisiten entfernt. Tests: `world.generator.test.ts` (je Gebiet 25 Startwerte, dazu 276246 und 244570) und `world.quests.test.ts` (alle Schauplätze der Kapitel, je fünf Startwerte); die Zeitgrenze von 150 ms hält.
+- **Alte Fassung im neuen Raum:** ausgeschlossen. Schon beim Verbinden vergleicht der Dienst die Kennung des Baus (`server/rooms/Rooms.ts`, `outdated`); der Browser lädt sich neu und merkt sich den Raum.
 
 ![Rippen quer über der Straße, Startwert 276246](durchspielen-34-rippen.jpg)
 
@@ -23,8 +27,8 @@ Geprüft am 23.12.2026 auf `origin/main` 346f0bf (Zweig `claude/eclipse-i-leistu
 
 ## Leicht: nur gemeldet
 
-2. **Lange Fundnamen enden mit „…“** in den Beutemeldungen am Telefon, auch bei mittleren Längen („Gehärtetes Kettenhemd“, „Knochenanhänger d…“). So im Stil angelegt (`.fd-n`), aber häufig: Der Name ist oft erst im Gepäck lesbar. Anzeige: Leitung, Session Q.
-3. **Sprechblase auf dem Ortsnamen:** Beim Betreten der Marktgasse der Tuchweber (Valtheris, Startwerte 1143930123 hoch und 1511163586 quer) liegt Aldrics Blase zwei Sekunden auf dem eingeblendeten Namen.
+2. **Lange Fundnamen enden mit „…“** in den Beutemeldungen am Telefon, auch bei mittleren Längen („Gehärtetes Kettenhemd“, „Knochenanhänger d…“). So im Stil angelegt (`.fd-n`), aber häufig: Der Name ist oft erst im Gepäck lesbar. **Behoben:** Namen stehen am Telefon zweizeilig ganz da, das Urteil daneben bei den Prägungen. Szene `hudNames` prüft 48 echte Namen, darunter die 24 längsten aus 1.500, hoch und quer.
+3. **Sprechblase auf dem Ortsnamen: kein Fehler.** Auf den Bildern aus Valtheris lagen beide übereinander, das kam aber vom Zeitraffer der Prüfung. Bild für Bild gemessen weicht die Blase nach einem Bild (70 ms) aus. Szene `hudTitleBark` hält das fest, geändert ist nichts.
 
 ## Durchlaufen ohne Fund
 

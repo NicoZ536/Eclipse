@@ -5,6 +5,7 @@ import { QuestKinds, markThing } from '../src/sim/world/quests';
 import { QUEST_USE } from '../src/sim/world/quests/use';
 import { run } from './helpers';
 import { kindSpec } from './quests.kinds';
+import { questText } from '../src/data/chapters';
 import { me, rig } from './net.rig';
 import { calm, play, start } from './quests.suite';
 import { playRun } from './world.bot';
@@ -40,5 +41,16 @@ describe('Eigenheiten', () => {
   // Früher Sackgassen: Haltepunkt zwischen Requisiten eingeschlossen, zwei Lasten nebeneinander
   it.each([['escort', 'ashlands', 'a_zoll', 606, 'arcanist'], ['escort', 'sanctum', 's_ufer', 606, 'guardian'], ['escort', 'ashlands', 'a_rand', 303, 'arcanist'], ['salvage', 'woods', 'w_moor', 606, 'shade'], ['salvage', 'valtheris', 'v_west', 303, 'soulcaller']] as const)('%s in %s auf %s bleibt nirgends stecken', (kind, region, site, seed, cls) => {
     const r = playRun({ region, seed, cls, maxMin: 15, quest: kindSpec(kind, region, site) }); expect(r.stuck).toBe(''); expect(r.phase).not.toBe('active');
+  }, 60000);
+  it.each(['escort', 'hold', 'salvage', 'dark'] as const)('%s: Teile aus einem früheren Versuch zählen weiter, der Rest ist zu schaffen', (kind) => {
+    const spec = { ...kindSpec(kind, 'woods', 'w_hoefe'), have: 2 }; let first = -1; const r = playRun({ region: 'woods', seed: 101, cls: 'arcanist', maxMin: 15, quest: spec, watch: (w) => { if (first < 0) first = w.state.run.quest!.done; const pile = w.state.interactables.find((i) => i.data.pile); if (pile && (w.mem.hold.wave ?? 0) === 1 && !w.mem.checked) { w.mem.checked = true; expect(pile.prompt).toMatch(/\(5\)/); } } });
+    expect(first).toBe(2); expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(r.w.state.run.quest!.done).toBe(3);
+  }, 60000);
+  it('Feuer halten: Der Auftragstext kann ein Portal statt des Feuers verteidigen lassen', () => {
+    const text = questText('valtheris_market')!; text.keep = { look: 'rune_stone', stock: 'crystal_blue', name: 'Das Portal', short: 'Portal', bring: 'Bringt die Steine zum Marktplatz', start: 'Öffnet das Portal', prompt: 'Portal öffnen', seen: 'Sie haben das Portal gesehen!', feed: 'Stein einsetzen', fell: 'Das Portal ist zu. Öffnet es wieder!', again: 'Öffnet das Portal wieder', retry: 'Portal wieder öffnen', lost: 'Das Portal ist zerstört.', boon: 'Das Portal gibt euch Kraft' };
+    try {
+      const seen = new Set<string>(), r = playRun({ region: 'valtheris', seed: 303, cls: 'soulcaller', maxMin: 15, quest: { ...kindSpec('hold', 'valtheris', 'v_terrasse'), id: text.id }, watch: (w) => { seen.add(w.state.run.objective); if (w.mem.hold?.lit && w.state.run.phase === 'active') expect(w.state.actors.some((a) => a.defId === 'ward_fire')).toBe(false); } });
+      expect(r.phase).toBe('victory'); const all = [...seen].join('|'); expect(all).toContain('Bringt die Steine zum Marktplatz'); expect(all).toMatch(/Welle 6 von 6 · Portal \d+ %/); expect(all).not.toMatch(/Feuer|Holz/); expect(markThing(r.w, 2)!.data.look).toBe('rune_stone');
+    } finally { delete text.keep; }
   }, 60000);
 });
