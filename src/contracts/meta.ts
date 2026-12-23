@@ -112,6 +112,8 @@ export interface RunSummary {
   /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean }[];
 }
 
+/** Taten eines Beteiligten in der Abrechnung */ export type RunDeed = NonNullable<RunSummary['party']>[number];
+
 /** Älterer Spielstand auf diesem Gerät */
 /** Wie sicher der Browser den Spielstand aufbewahrt */
 export interface StorageState {

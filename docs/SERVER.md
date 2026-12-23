@@ -181,6 +181,8 @@ Ein laufender Raum wird nie wegen Last beendet. Kontozugriff und Solo sind davon
 | Frist abgelaufen im Lauf | Platz frei, Figur verschwindet. Abrechnung „getrennt“: Alles Gefundene bleibt, kein Siegbonus, keine Niederlage. |
 | Selbst gegangen im Lauf | zählt wie ein Abbruch: Anteil nach `keepShare`. |
 | Alle getrennt | Die Welt steht still. Nach 180 s endet der Lauf für alle als „getrennt“. |
+| Unterwegs nur noch Getrennte, im Raum wartet jemand | Nach 45 s enden ihre Plätze wie bei abgelaufener Frist, und der Raum geht weiter. Gezählt wird ab dem Augenblick, in dem jemand wartet und niemand mehr spielt. |
+| Alle Verbundenen verblutet, nur Getrennte stehen noch | Nach 15 s endet der Lauf als Niederlage; die Tafel „Gefallen“ kündigt es an. |
 | Alle getrennt, keine Expedition | Der Raum wartet 30 Minuten: Wer den Link verschickt, sitzt oft lange im Messenger. Die Fristen der Übrigen ruhen so lange. |
 | Alle Räume belegt | Eine Lobby oder Zuflucht, in der seit 10 Minuten nichts geschah, weicht einem neuen Raum, ebenso eine, deren Leute alle seit über 120 s fort sind. Eine Expedition weicht nie. |
 | Der Browser erreicht den Server nicht | In einer Expedition sucht er 210 s, in Lobby und Zuflucht 30 Minuten, so lange, wie der Raum wartet. Zeit, in der die Seite angehalten war, zählt nicht. Gibt er auf, bleibt der Code gemerkt. |

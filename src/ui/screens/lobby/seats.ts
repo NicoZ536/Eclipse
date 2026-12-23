@@ -75,6 +75,8 @@ export const WHERE: Record<RegionId, string> = { hub: 'in der Zuflucht', woods: 
 export function roomHints(l: Room): string[] {
   if (searching(l)) return ['Das Spiel verbindet dich von selbst wieder. Dein Platz bleibt frei.']; if (!roomKnown(l)) return [];
   const out: string[] = [], me = l.players.find((p) => p.local), gone = mates(l).filter((p) => !p.connected), with_ = here(l), late = with_.filter((p) => !p.ready && !p.host), lead = l.role === 'host';
+  // Unterwegs ist niemand mehr verbunden: Die Expedition steht still und endet bald, das sagt eine Zeile für beides
+  const afield = mates(l).filter((p) => p.inWorld); if (l.phase === 'run' && !me?.inWorld && afield.length && afield.every((p) => !p.connected)) return [`${names(afield.map((p) => p.name))} ${afield.length > 1 ? 'haben' : 'hat'} unterwegs die Verbindung verloren.`, `${afield.length > 1 ? 'Kommt niemand' : `Kommt ${afield[0]!.name} nicht`} gleich zurück, endet die Expedition und es geht hier weiter.`];
   if (l.phase === 'run' && !me?.inWorld) out.push(`Die anderen sind ${(l.region && WHERE[l.region]) || 'unterwegs'}. Du kommst dazu, sobald sie zurück sind.`);
   if (gone.length) out.push(`${names(gone.map((p) => p.name))} ${gone.length > 1 ? 'haben' : 'hat'} die Verbindung verloren. ${gone.length > 1 ? 'Die Plätze bleiben' : 'Der Platz bleibt'} eine Weile frei.`);
   if (l.phase === 'run') return out;

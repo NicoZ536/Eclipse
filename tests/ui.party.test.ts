@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/contracts/sim';
 import type { LobbyPlayer } from '../src/contracts/app';
 import { ALLY_COLORS, AbsenceClock, awaySeats, freeClasses, names, nearestFallen, readParty, roughly, watchedActor } from '../src/ui/core/party';
-import { viewActor } from '../src/render/stage';
+import { viewActor, watchActor } from '../src/render/stage';
 import type { GameSession } from '../src/contracts/app';
 
 const a = (id: number, kind: Actor['kind'], defId: string, o: Partial<Actor> = {}) => ({ id, kind, defId, x: id, z: 0, downed: false, dead: false, ...o }) as Actor;
@@ -25,6 +25,10 @@ describe('Gruppe', () => {
   it('sieht nach dem Tod, wen auch die Kamera zeigt', () => {
     const own = a(1, 'player', 'guardian', { dead: true }), list = [a(5, 'enemy', 'lost'), own, a(2, 'player', 'shade', { dead: true }), a(4, 'player', 'soulcaller'), a(3, 'player', 'arcanist')], same = () => expect(watchedActor(list, 1)).toBe(viewActor({ localId: 1, state: { actors: list } } as unknown as GameSession));
     same(); expect(watchedActor(list, 1)?.id).toBe(4); expect(watchedActor(list, 1, 3)?.id).toBe(3); expect(watchedActor(list, 1, 2)?.id).toBe(4); own.dead = false; same(); expect(watchedActor(list, 1, 3)?.id).toBe(1); own.dead = true; for (const x of list) x.dead = true; same();
+  });
+  it('Kamera folgt der Wahl der Oberfläche und fällt von selbst zurück', () => {
+    const own = a(1, 'player', 'guardian', { dead: true }), list = [own, a(2, 'player', 'shade'), a(3, 'player', 'arcanist')], view = () => viewActor({ localId: 1, state: { actors: list } } as unknown as GameSession)?.id;
+    try { for (const pick of [null, 3, 2, 99]) { watchActor(pick); expect(view()).toBe(watchedActor(list, 1, pick)?.id); } watchActor(3); expect(view()).toBe(3); list[2]!.dead = true; expect(view()).toBe(2); own.dead = false; expect(view()).toBe(1); } finally { watchActor(null); }
   });
   it('misst die Restzeit ab dem beobachteten Abbruch und nur mit bekannter Raumphase', () => {
     const c = new AbsenceClock(), gone = { code: 'A', players: [p('shade', 1, { connected: false })] }, back = { code: 'A', players: [p('shade', 1)] }; c.watch(back, 5); c.watch(gone, 10); c.watch(gone, 40);

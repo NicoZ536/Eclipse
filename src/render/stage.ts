@@ -14,10 +14,13 @@ import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
 import { Uploads } from './warm';
 
-/** Wessen Sicht gilt: der eigene Held, nach seinem Tod der lebende Partner. */
+/** Beim Zuschauen gewählter Mitspieler, null = von selbst. Eine Seite zeigt ein Bild; Kamera, Sichtfenster und Figuren müssen dieselbe Wahl sehen. */
+let watched: number | null = null;
+export const watchActor = (id: number | null) => { watched = id; };
+/** Wessen Sicht gilt: der eigene Held, nach seinem Tod der gewählte, sonst der erste lebende Mitspieler. */
 export function viewActor(s: GameSession): Actor | undefined {
-  let me: Actor | undefined, mate: Actor | undefined; for (const a of s.state.actors) { if (a.id === s.localId) me = a; else if (a.kind === 'player' && !a.dead && !mate) mate = a; }
-  return me && !me.dead ? me : mate ?? me;
+  let me: Actor | undefined, mate: Actor | undefined, chosen: Actor | undefined; for (const a of s.state.actors) { if (a.id === s.localId) me = a; else if (a.kind === 'player' && !a.dead) { mate ??= a; if (a.id === watched) chosen = a; } }
+  return me && !me.dead ? me : chosen ?? mate ?? me;
 }
 
 /** Geister (Schattenbild, Seelenwächter, Spiegelbilder) zeichnen Tiefe, Körper und Umriss und kämen sonst ungekürzt: zu viert stehen bis zu neun davon im Bild */

@@ -20,7 +20,7 @@ import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, recallTier, rememberTier, topTier, type Phone, type QualitySettings, type Tier } from './quality';
 import { ProgramKeeper, warmDraw } from './core/warm';
 import { SightWindows } from './sight';
-import { FigureStage } from './stage';
+import { FigureStage, watchActor } from './stage';
 import { Warmup } from './warm';
 import { GpuMeter, Trace } from './trace';
 
@@ -106,6 +106,7 @@ class Renderer implements RenderApi {
   rotateCamera(_d: number) {}
   zoomCamera(d: number) { this.rig.zoomBy(d); }
   handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); }
+  watch(actorId: number | null) { watchActor(actorId); }
   levelUp(actorId: number) { this.fx.levelUp?.(actorId); }
 
   // ---- Bild

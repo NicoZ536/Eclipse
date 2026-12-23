@@ -4,6 +4,8 @@ import { LIMITS, ROOM_PROTOCOL } from '../src/contracts/net';
 import { newCharacter } from '../src/meta/profile';
 import { seal } from '../src/meta/saving/envelope';
 import { Clock } from '../server/rooms/clock';
+import type { Actor } from '../src/contracts/sim';
+import { knockDown, reviveActor } from '../src/sim/combat/downed';
 
 const heroes = (s: Server) => s.world().state.actors.filter((a) => a.kind === 'player'), mates = (s: Server) => s.world().state.actors.filter((a) => a.kind === 'companion');
 const join = async (p: Player, code: string) => { p.send({ t: 'join', code, characterId: p.characterId, companion: 'c_guardian' }); await settle(); };
@@ -52,6 +54,13 @@ describe('Raum: Leitung, Zuflucht, Aufbruch', () => {
   it('lässt Nachzügler warten, bis die Expedition vorbei ist', async () => {
     const s = serve(), [a] = await party(s, 'guardian'); await depart(s, a!); const b = s.player('shade').connect(); await join(b, a!.room!.code); b.send({ t: 'ready', v: true }); await settle(); await s.run(0.2); expect(b.all('start')).toEqual([]); expect(heroes(s).length).toBe(1);
     a!.send({ t: 'abandon' }); await settle(); await s.run(3.6); expect(b.all('start').length).toBe(1); expect(b.all('booked')).toEqual([]); expect(runs(b)).toBe(0); expect(heroes(s).length).toBe(2);
+  });
+  it('nennt in jeder Abrechnung die Taten aller, die mit aufgebrochen sind, auch wenn jemand vorher geht', async () => {
+    const s = serve(), [a, b, c] = await party(s, 'guardian', 'shade', 'arcanist'), w = await depart(s, a!), [pa, pb, pc] = w.players as [Actor, Actor, Actor]; w.lootOf(pa.id).damage = 120.4; w.lootOf(pb.id).damage = 80;
+    knockDown(w, pc); await s.run(0.1); reviveActor(w, pc, pb.id); await s.run(0.1); c!.send({ t: 'leave' }); await settle(); const deeds = (p: typeof a) => p!.last('booked')!.receipt.summary.party!;
+    expect(deeds(c)).toEqual([{ slot: 0, name: 'Nguardian', classId: 'guardian', damage: 120, revives: 0, own: false }, { slot: 1, name: 'Nshade', classId: 'shade', damage: 80, revives: 1, own: false }, { slot: 2, name: 'Narcanist', classId: 'arcanist', damage: 0, revives: 0, own: true }]);
+    w.lootOf(pa.id).damage = 300; w.endRun(true); await s.run(3.6); expect(deeds(a).map((d) => [d.damage, d.own])).toEqual([[300, true], [80, false], [0, false]]); expect(deeds(b).map((d) => d.own)).toEqual([false, true, false]); expect(s.errors).toEqual([]);
+    const t = serve(), [solo] = await party(t, 'guardian'), x = await depart(t, solo!); x.endRun(true); await t.run(3.6); expect(solo!.last('booked')!.receipt.summary.party).toBeUndefined();
   });
   it('gibt die Leitung an den weiter, der am längsten da ist', async () => {
     const s = serve(), [a, b, c] = await party(s, 'guardian', 'shade', 'arcanist'); a!.send({ t: 'leave' }); await settle(); expect(b!.room!.leader).toBe(1); expect(c!.room!.seats.length).toBe(2); for (const p of [b!, c!]) expect(p.all('notice').filter((n) => n.text.includes('leitet jetzt')), 'den Wechsel meldet das Gerät, sonst stünde er zweimal da').toEqual([]);

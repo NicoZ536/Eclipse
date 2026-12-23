@@ -56,6 +56,15 @@ describe('Die Übrigen', () => {
   it('kennen jedes Gebiet bei seinem Namen', () => { for (const [id, text] of Object.entries(WHERE)) if (id !== 'hub') { const words = Regions.get(id as never).name.split(' ').slice(1).map((w) => w.slice(0, 5)); for (const w of words) expect(text, id).toContain(w); } });
 });
 
+describe('Warten auf eine verwaiste Expedition', () => {
+  const wait = (...others: LobbyPlayer[]) => roomHints(guest([...others, seat(3, { local: true, inWorld: false })], { phase: 'run', region: 'woods' }));
+  it('sagt, dass es gleich weitergeht, statt auf Getrennte zu vertrösten', () => {
+    expect(wait(seat(0, { inWorld: true, ...lost }))).toEqual(['Torvald hat unterwegs die Verbindung verloren.', 'Kommt Torvald nicht gleich zurück, endet die Expedition und es geht hier weiter.']);
+    expect(wait(seat(0, { inWorld: true, ...lost }), seat(1, { inWorld: true, ...lost }), seat(2, { inWorld: false }))).toEqual(['Torvald und Nyx haben unterwegs die Verbindung verloren.', 'Kommt niemand gleich zurück, endet die Expedition und es geht hier weiter.']);
+    expect(wait(seat(0, { inWorld: true, ...lost }), seat(1, { inWorld: true }))[0]).toContain('Die anderen sind in den Verlorenen Wäldern.');
+  });
+});
+
 describe('Zustand des Raums', () => {
   it('nennt je Platz, was bekannt ist, und sonst nichts', () => {
     const on = { phase: 'lobby' as const }, run = { phase: 'run' as const }; expect([seat(1), seat(1, ready), seat(1, lost), seat(0), seat(0, ready)].map((p) => seatState(p, on))).toEqual(['waits', 'ready', 'lost', 'leads', 'ready']);
