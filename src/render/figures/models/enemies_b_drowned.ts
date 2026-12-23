@@ -1,6 +1,7 @@
 /** Ertrunkener: aufgedunsener Pilger, an einen Anker gekettet; der rechte Arm ist zu einer Keule aus Kalk und Muscheln verwachsen, im Leib steht noch Meerwasser. */
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint, type Skin } from '../core/sculpt';
+import { DROWNED } from '../anim/foes';
 import type { FigureModel } from '../model';
 import { arm, armFrame, bone, cloth, foreFrame, glow, leather, leg, metal, stone } from '../parts/body';
 import { bump, DARK, hand, lerp, links, PI, ribbon, rift, scallop } from './enemies_b_bits';
@@ -39,17 +40,9 @@ export function drowned(detail: number): FigureModel {
   return {
     key: 'drowned', geometry: s.finish(), rig, style: 'claw', height: 1.75, size: 0.92, bound: 1.8, dissolve: '#4fb0cc', tip: [0, -0.08, 0.1], opts: { wide: 0.05, toeOut: 0.3 }, gait: { swing: 0.55, swingR: 0.2, lean: 0.8, sway: 1.8, stride: 0.75, bob: 1.4, limp: 0.6 },
     stance: { hip: [0, -0.09, 0], hipR: [0.08, 0.12, 0.05], spine: [0.26, 0, 0.07], chest: [0.24, 0.08, 0.09], head: [-0.56, 0.05, -0.1], R: [-0.3, -0.88, 0.22], L: [0.36, -0.6, 0.46] },
-    clips: { slam: { k: slamKeys } , attack1: { k: slamKeys } },
+    clips: DROWNED,
   };
 }
-/** Schwerer Arm: die Kalkkeule wird über den Kopf gewuchtet und reißt den Leib mit. */
-const slamKeys = [
-  { u: 0.65, hip: [0.02, -0.04, -0.1] as V3, hipR: [-0.08, -0.35, 0] as V3, spine: [-0.1, -0.22, -0.08] as V3, chest: [-0.16, -0.3, -0.1] as V3, head: [0.05, 0.5, 0] as V3, R: [-0.45, 0.72, -0.3] as V3, L: [0.4, -0.35, 0.6] as V3, fR: [-0.05, 0, -0.22, 0.2], fL: [0.05, 0.03, 0.08, -0.1] },
-  { u: 0.9, R: [-0.4, 0.8, -0.36] as V3, chest: [-0.2, -0.34, -0.12] as V3 },
-  { u: 1.14, hip: [0, -0.2, 0.14] as V3, hipR: [0.25, 0.1, 0] as V3, spine: [0.32, 0.1, 0.05] as V3, chest: [0.36, 0.16, 0.05] as V3, head: [-0.4, -0.1, 0] as V3, R: [-0.05, -0.2, 0.95] as V3, L: [0.6, -0.4, -0.2] as V3, fR: [-0.06, 0, -0.3, 0.45], fL: [0.06, 0, 0.32] },
-  { u: 1.4, hip: [0, -0.28, 0.14] as V3, hipR: [0.32, 0.12, 0] as V3, spine: [0.38, 0.12, 0.05] as V3, chest: [0.4, 0.2, 0.05] as V3, head: [-0.5, -0.1, 0] as V3, R: [0.1, -0.78, 0.6] as V3 },
-  { u: 2.2, hip: [0, -0.25, 0.12] as V3, hipR: [0.28, 0.1, 0] as V3, spine: [0.34, 0.1, 0.05] as V3, chest: [0.36, 0.18, 0.05] as V3, head: [-0.45, -0.1, 0] as V3, R: [0.08, -0.8, 0.55] as V3, L: [0.55, -0.5, 0.1] as V3, fR: [-0.06, 0, -0.3, 0.45], fL: [0.06, 0, 0.32] },
-];
 /** Aufgeplatzter Bauch: dunkler Spalt, dahinter leuchtet Meerwasser. */
 function belly(s: Sculpt, m: Pal, y: (t: number) => number) {
   const fn = (u: number, v: number): V3 => { const a = lerp(-1.2, 1.2, u), t = lerp(0, 0.95, v), k = bump(t, 0.2, 0.3); return [Math.sin(a) * 0.225, y(t), Math.cos(a) * (0.15 + 0.15 * k)]; }, o = { skin: T, from: [0, y(0.4), 0] as V3 };

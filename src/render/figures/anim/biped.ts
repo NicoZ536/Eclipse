@@ -130,7 +130,7 @@ export function settleHips(S: BoneState, P: Pose, b: Body, o: BipedOpts, sag: Sp
 export function clearFloor(S: BoneState, P: Pose, size: number) {
   if (Math.abs(P[C.root + 1]!) + Math.abs(P[C.root + 2]!) < 0.02) return; let up = 0; for (let k = 0; k < SOLID.length; k += 2) up = Math.max(up, SOLID[k + 1]! * size - S.p[SOLID[k]!]!.y); if (up > 0) for (let i = 0; i < S.n; i++) S.p[i]!.y += up;
 }
-/** Körperteil und Halbmesser */ const SOLID = [B.hips, 0.15, B.chest, 0.17, B.head, 0.1, B.armL, 0.1, B.armR, 0.1, B.foreL, 0.05, B.foreR, 0.05, B.shinL, 0.07, B.shinR, 0.07, B.footL, 0.05, B.footR, 0.05];
+/** Körperteil und Halbmesser */ const SOLID = [B.hips, 0.15, B.chest, 0.17, B.head, 0.1, B.armL, 0.1, B.armR, 0.1, B.foreL, 0.05, B.foreR, 0.05, B.shinL, 0.07, B.shinR, 0.07, B.footL, 0.05, B.footR, 0.05, B.toeL, 0.028, B.toeR, 0.028];
 export function solveBiped(S: BoneState, P: Pose, b: Body, o: BipedOpts) {
   const LL = b.legU + b.legL, rest = S.rest;
   // Rumpf
