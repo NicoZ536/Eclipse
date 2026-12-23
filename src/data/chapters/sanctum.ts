@@ -8,7 +8,7 @@ export const sanctum: ChapterDef = {
     {
       level: 12, name: 'Die Schleusen',
       story: {
-        id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['s_damm', 's_kanal', 's_fall'],
+        id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['s_damm', 's_kanal', 's_fall'], rooms: ['', '', 'Das alte Schleusenwerk'],
         why: 'Die Treppe hinunter ins Heiligtum steht unter Wasser. Es gibt drei Schleusen, durch die es ablaufen kann. Sie sind seit hundert Jahren zu.',
         mark: { look: 'chain_pillar', prompt: 'Schleuse öffnen', hold: 1.6, lit: true },
         goal: 'Öffnet die Schleusen', found: ['Die erste Schleuse ist offen. Das Wasser sinkt ein wenig.', 'Die zweite ist offen. Mit dem Wasser kommen Ertrunkene!', 'Alle Schleusen sind offen. Jetzt wehren sich die Ertrunkenen!'],
@@ -18,7 +18,7 @@ export const sanctum: ChapterDef = {
     {
       level: 13, name: 'Die große Treppe',
       story: {
-        id: 'sanctum_brother', kind: 'traces', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['s_zisterne', 's_becken', 's_ufer'],
+        id: 'sanctum_brother', kind: 'traces', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['s_zisterne', 's_becken', 's_ufer'], rooms: ['', '', 'Die große Treppe'],
         why: 'Maeras Bruder Joren ist vor elf Jahren gestorben und irgendwo auf dieser Treppe unterwegs. Er trägt einen roten Schal. Findet heraus, wo er ist.',
         mark: { look: 'urn', prompt: 'Spur untersuchen', hold: 1.2 },
         goal: 'Sucht Joren', found: ['Hier hängt ein roter Wollfaden. Joren war hier!', 'Noch ein Faden, und er ist trocken. Aber ihr seid nicht allein!', 'Da unten sitzt er auf der Treppe! Haltet ihm die Verlorenen vom Leib!'],
