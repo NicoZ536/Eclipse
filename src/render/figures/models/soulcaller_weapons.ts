@@ -13,7 +13,7 @@ const rag = (s: Sculpt, p: V3, l: number, w: number, a: number, paint: Paint, sk
 
 /** Krummer Schaft, oben zum Galgen gebogen; am Haken hängt die Seele im Rippenkäfig. */
 export function soulstaff(s: Sculpt, sk: string, t: number, cloth: Paint): number {
-  const tr = trimMetal(t), bn = bone('#d8ccac', '#97876a'), core = glow(soulGlow(t), 0.85 + t * 0.03, '#b8fff2'), top = 0.5, o = { skin: sk, noOcc: true };
+  const tr = trimMetal(t), bn = bone('#f2e6c4', '#b8a680'), core = glow(soulGlow(t), 0.85 + t * 0.03, '#b8fff2'), top = 0.5, o = { skin: sk, noOcc: true };
   s.tube([[0.0, -1.0, 0], [0.024, -0.6, 0.008], [-0.014, -0.2, 0], [0.01, 0.2, -0.006], [-0.012, top, 0]], (v) => 0.02 + 0.004 * Math.sin(v * 23) + 0.006 * v, WOOD, { ...o, seg: 6, steps: 16 });
   s.tube([[-0.006, -0.12, 0], [0, 0.12, 0]], (v) => 0.028 + 0.003 * Math.sin(v * 30), leather('#4a4038', '#6a5e50'), { ...o, seg: 7, steps: 8 });
   for (const y of [-0.96, 0.42]) ring(s, y, 0.036, tr, sk);
@@ -46,7 +46,7 @@ export function totem(s: Sculpt, sk: string, t: number, cloth: Paint): number {
 }
 /** Aufgeschlagenes Buch mit Rippenspangen: gewölbte Seitenblöcke, leuchtende Zeilen. Ursprung = Buchrücken, Leser steht bei −Z. */
 export function cursedBook(s: Sculpt, sk: string, t: number): void {
-  const tr = trimMetal(t), line = glow(soulGlow(t), 0.95), W = 0.21, HH = 0.165, cover = leather('#3f3a44', '#2c2832'), bn = bone('#d8ccac', '#97876a'), o = { skin: sk, noOcc: true }, page: Paint = { ...bone('#e6dcc2', '#cdbf9c'), ao: false };
+  const tr = trimMetal(t), line = glow(soulGlow(t), 0.95), W = 0.21, HH = 0.165, cover = leather('#3f3a44', '#2c2832'), bn = bone('#f2e6c4', '#b8a680'), o = { skin: sk, noOcc: true }, page: Paint = { ...bone('#e6dcc2', '#cdbf9c'), ao: false };
   const sheet = (x: number, u: number, v: number, lift: number): V3 => [x * (0.006 + u * W * (1 - lift * 0.35)), 0.012 + 0.05 * Math.sin(Math.min(1, u * 1.15) * PI * 0.92) * (1 + lift) + lift * 0.05 * u, (v - 0.5) * HH * 2 * 0.94];
   for (const x of [1, -1]) {
     s.plate((u, v) => [x * (0.004 + u * (W + 0.018)), -0.012 + 0.02 * u * u, (v - 0.5) * HH * 2.12], cover, { ...o, trimPaint: tr, nu: 3, nv: 3, trim: 0.09, from: [0, 0.4, 0], thick: 0.012, inner: true });
@@ -61,6 +61,6 @@ export function cursedBook(s: Sculpt, sk: string, t: number): void {
 }
 /** Krummer Knochendolch für die rechte Hand beim Buch */
 export function boneWand(s: Sculpt, sk: string, t: number): number {
-  const o = { skin: sk, noOcc: true }, bn = bone('#d8ccac', '#97876a'); s.tube([[0, -0.1, 0], [0.004, 0.09, 0]], (v) => 0.02 + 0.003 * Math.sin(v * 24), leather('#4a4038', '#6a5e50'), { ...o, seg: 6, steps: 6 });
+  const o = { skin: sk, noOcc: true }, bn = bone('#f2e6c4', '#b8a680'); s.tube([[0, -0.1, 0], [0.004, 0.09, 0]], (v) => 0.02 + 0.003 * Math.sin(v * 24), leather('#4a4038', '#6a5e50'), { ...o, seg: 6, steps: 6 });
   s.horn([[0, 0.08, 0], [-0.03, 0.22, 0], [0.0, 0.36, 0], [0.07, 0.47, 0]], 0.03, bn, { ...o, seg: 6, steps: 8, flat: 0.55, taper: 2 }); s.horn([[-0.01, 0.12, 0], [0.07, 0.15, 0], [0.11, 0.22, 0]], 0.018, bn, { ...o, seg: 5 }); s.gem([0, 0.1, 0], 0.03, 0.03, glow(soulGlow(t), 0.9), o); return 0.46;
 }

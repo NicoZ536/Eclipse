@@ -8,8 +8,8 @@ import { rune } from './shade_panels';
 /** Einzige Leuchtfarbe der Klasse: blasses Mondviolett, je Stufe heller */
 export const MOON = ['#8f97c8', '#9d9ce6', '#a796ff', '#b39cff', '#c0a8ff', '#cdb8ff'];
 /** Kristalle: satteres Violett, das zur Spitze in Mondlicht übergeht */
-const CRYSTAL = ['#6568b4', '#6f66cc', '#7a5fe0', '#8159f0', '#8c5cf4', '#9868f8'];
-const slate: Paint = { c: '#4d5685', c2: '#343b63', raw: true, noise: 0.25, stipple: true };
+const CRYSTAL = ['#7a7ec4', '#8a80dc', '#9478ee', '#9c74fa', '#a878fc', '#b484ff'];
+const slate: Paint = { c: '#6a76b0', c2: '#48528c', raw: true, noise: 0.25, stipple: true };
 const PI = Math.PI, lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 type Fn = (u: number, v: number) => V3;
 
@@ -32,7 +32,7 @@ export function bellSleeve(s: Sculpt, p: Paint, o: { hem: Paint; len?: number; r
 }
 /** Gewachsener Holzstab; der Kristall ruht in einer offenen Mondsichel. Liefert die Höhe bis zur Spitze. */
 export function arcStaff(s: Sculpt, sk: string, t: number): number {
-  const tr = trimFor(t), gl = glow(MOON[t]!, 0.92), wood = dark('#6a6284', '#837ba0'), o = { skin: sk, noOcc: true }, top = 0.72, cy = top + 0.21, R = 0.135 + t * 0.006;
+  const tr = trimFor(t), gl = glow(MOON[t]!, 0.92), wood = dark('#8a7ca8', '#a89cc6'), o = { skin: sk, noOcc: true }, top = 0.72, cy = top + 0.21, R = 0.135 + t * 0.006;
   s.tube([[0.012, -1.02, 0], [-0.008, -0.6, 0.008], [0.01, -0.2, -0.004], [-0.004, 0.25, 0.006], [0, top, 0]], (v) => 0.0165 + 0.0025 * Math.sin(v * 31) + 0.006 * Math.max(0, v - 0.82), wood, { ...o, seg: 6, steps: 12 });
   for (const [y, r] of [[-0.98, 0.026], [-0.12, 0.024], [0.13, 0.024], [0.58, 0.029], [0.7, 0.034]] as const) s.loft([{ p: [0, y - 0.022, 0], r: r * 0.8 }, { p: [0, y - 0.014, 0], r }, { p: [0, y + 0.014, 0], r }, { p: [0, y + 0.022, 0], r: r * 0.8 }], tr, { ...o, seg: 7, caps: true, crease: 30 });
   s.horn([[0, -1.0, 0], [0, -1.05, 0], [0, -1.09, 0]], 0.02, tr, { ...o, seg: 5, steps: 2 });
@@ -70,7 +70,7 @@ export function shardCrystal(s: Sculpt, core: string, bits: string[], t: number)
 /** Schwebende Runentafel: Schieferscherbe mit Goldrand und großem leuchtendem Zeichen. Mitte am Knochen, Schrift nach +Z (wendet sich stets dem Betrachter zu). */
 export function runeSlab(s: Sculpt, bone: string, i: number, trim: Paint, gl: Paint, k = 1) {
   const f: Fn = (u, v) => { const x = u * 2 - 1, y = 1 - 2 * v; return [x * 0.07 * (1 - 0.5 * Math.max(0, -y) ** 1.6 - 0.28 * Math.max(0, y) ** 2) + 0.012 * y * (i % 3 - 1), y * 0.125 + 0.018 * x * (i % 2 ? 1 : -1), 0]; }, from: V3 = [0, 0, -1];
-  s.at(s.rig.at(bone), [0, 0, (i % 2 ? 1 : -1) * 0.12], k, () => { s.plate(f, slate, { skin: bone, trimPaint: trim, nu: 3, nv: 3, trim: 0.1, from, thick: 0.013, raise: 0.006, noOcc: true, hatch: 0.6, line: false }); rune(s, f, i, 0.5, 0.48, 0.24, 0.27, gl, { skin: bone, from, w: 0.0135, lift: 0.0155 });
+  s.at(s.rig.at(bone), [0, 0, (i % 2 ? 1 : -1) * 0.12], k, () => { s.plate(f, slate, { skin: bone, trimPaint: trim, nu: 3, nv: 3, trim: 0.1, from, thick: 0.013, raise: 0.006, noOcc: true, hatch: 0.6, line: false }); rune(s, f, i, 0.5, 0.48, 0.24, 0.27, gl, { skin: bone, from, w: 0.019, lift: 0.0155 });
     // geschlossene Rückseite als flacher Kegel: trägt allein den Tuscherand, damit er satt anliegt
     const back = s.begin({ skin: bone, noOcc: true, crease: 60 }), n = 12, mid = s.vert([0, 0, -0.024], slate, bone), rim: number[] = []; for (let k = 0; k < n; k++) { const e = Math.floor(k / 3), q = (k % 3) / 3, p = f(...([[q, 0], [1, q], [1 - q, 1], [0, 1 - q]] as [number, number][])[e]!); rim.push(s.vert(p, trim, bone)); } for (let k = 0; k < n; k++) s.tri(mid, rim[k]!, rim[(k + 1) % n]!); s.end(back); });
 }
@@ -79,7 +79,7 @@ export function moonCradle(s: Sculpt, bone: string, trim: Paint, gl: Paint, R: n
   const o = { skin: bone, noOcc: true }, P = (a: number, r: number, y = 0): V3 => [Math.sin(a) * r, y, -Math.cos(a) * r], w = (v: number) => Math.sin(Math.min(1, Math.max(0.015, v)) * PI);
   s.at(s.rig.at(bone), [0, 0, 0], 1, () => {
     const arc = (r: number): V3[] => Array.from({ length: 13 }, (_, i) => P(lerp(-1.6, 1.6, (i / 12) ** 0.9), r));
-    s.tube(arc(R), (v) => 0.05 * w(v) ** 0.9 + 0.003, trim, { ...o, seg: 5, steps: 18, flat: 0.4 }); s.tube(arc(R * 0.86), (v) => 0.011 * w(v) ** 0.6 + 0.001, gl, { ...o, seg: 3, steps: 12 });
+    s.tube(arc(R), (v) => 0.066 * w(v) ** 0.9 + 0.003, trim, { ...o, seg: 5, steps: 18, flat: 0.4 }); s.tube(arc(R * 0.86), (v) => 0.024 * w(v) ** 0.6 + 0.001, gl, { ...o, seg: 3, steps: 12 });
     for (let i = 0; i < rays; i++) { const a = lerp(-1.1, 1.1, i / (rays - 1)), l = (i % 2 ? 0.07 : 0.15) * (1 - Math.abs(a) * 0.25); s.horn([P(a, R), P(a + 0.03, R + l * 0.6, 0.02), P(a + 0.09, R + l, 0.06)], 0.026, trim, { ...o, seg: 4, steps: 2, flat: 0.5 }); }
   });
 }

@@ -16,7 +16,7 @@ import { VIOLET, bandolier, bootWraps, crowShoulder, dark, foldSleeve, goldTrim,
 import { keepUpright, panel, panelChains, type Panel } from './shade_panels';
 
 /** Drei klar getrennte Tonwerte: Untergewand fast schwarz, gehärtetes Leder darüber heller, Wickel am hellsten */
-const LEATHER: [string, string][] = [['#7b728a', '#5a5269'], ['#7c7192', '#5b5170'], ['#7d719a', '#5b5076'], ['#7e70a0', '#5a4e7b'], ['#7d6da4', '#584a7e'], ['#7d6ba9', '#564682']];
+const LEATHER: [string, string][] = [['#8f86a0', '#6a617a'], ['#968aae', '#6e6286'], ['#9c8ebc', '#726490'], ['#a292c8', '#746298'], ['#a690d0', '#7460a0'], ['#aa8ed8', '#745ca8']];
 const INNER: [string, string][] = [['#544d62', '#3b3546'], ['#514a63', '#383247'], ['#4e4763', '#353046'], ['#4c4463', '#332d46'], ['#4a4163', '#312b46'], ['#483f63', '#302945']];
 
 /** Tief geduckt, Gewicht auf dem vorderen Bein, Kopf angehoben: Das Gesicht muss der Kamera (55°) entgegensehen. Linke Klinge deckt vorn, rechte liegt ausholend seitlich. */
@@ -51,9 +51,9 @@ function shade(look: FigureLook, detail: number): FigureModel {
   // höchste Stufe: drei Schattenmesser schweben hinter der freien Schulter
   const knives = t >= 5 ? [0, 1, 2].map((i) => rig.bone('x_knife' + i, 'chest', [-0.26 - i * 0.13, sh + 0.34 - i * 0.13, -0.22])) : [];
 
-  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.95 : detail), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#7d7590', '#5d566c'), tr = goldTrim(t), feather = t >= 3 ? dark('#6f6595', '#494064') : dark('#6c6484', '#464058'), gl = glow(VIOLET[t]!, 0.85);
+  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.95 : detail), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#c9bfae', '#988c80'), tr = goldTrim(t), feather = t >= 3 ? dark('#8c80bc', '#5c5088') : dark('#857ba2', '#5c5474'), gl = glow(VIOLET[t]!, 0.85);
   // Kapuze hell, Halstuch deutlich dunkler: sonst verschmilzt der Kopf mit den Schultern
-  const hoodPaint = tinted('#d6d6de', '#a2a2ad'), wrapPaint = tinted('#74747f', '#4e4e59'), tailPaint = tinted('#9c9ca8', '#6c6c78'), hem: Paint = t >= 2 ? { c: tr.c, rough: 0.6 } : dark('#8b8396'), edge: Paint = t >= 2 ? hem : dark('#6a6377');
+  const hoodPaint = tinted('#e6e6ee', '#b4b4c0'), wrapPaint = tinted('#8a8a96', '#62626e'), tailPaint = tinted('#b8b8c4', '#848490'), hem: Paint = t >= 2 ? { c: tr.c, rough: 0.6 } : dark('#8b8396'), edge: Paint = t >= 2 ? hem : dark('#6a6377');
 
   torso(s, inner, { chest: 0.97, waist: 0.93, depth: 0.96 });
   s.both((side) => {
@@ -78,14 +78,15 @@ function shade(look: FigureLook, detail: number): FigureModel {
   s.right(() => { if (t >= 4) crowShoulder(s, feather, feather, tr, { rows: 1, k: 1, flare: 0.3 }); else if (t >= 2) softCap(s, lea, tr); });
   scarf(s, wrapPaint, { edge: hem, k: 1.04 });
   shadeHood(s, hoodPaint, { edge: t >= 1 ? tr : wrap, seam: t >= 3 ? tr : tinted('#85858f') });
-  shadeMask(s, dark('#b4aac6', '#8a809f'), { trim: t >= 2 ? tr : lea, eyes: glow(VIOLET[Math.max(2, t)]!, 1, '#e2ccff') });
+  shadeMask(s, dark('#f2eaf8', '#c4b8d4'), { trim: t >= 2 ? tr : lea, eyes: glow(VIOLET[Math.max(2, t)]!, 1, '#e2ccff') });
 
   knives.forEach((_, i) => s.at(rig.at('x_knife' + i), [-0.5, 0, 0.35 + i * 0.45], 1.9, () => throwKnife(s, 'x_knife' + i, glow(VIOLET[t]!, 0.62), tr, 1.25, tr)));
   // Klingen um die Längsachse gedreht: Die Breitseite zeigt nach oben zur Kamera, die Schneide in Schlagrichtung nach innen bzw. außen
   const flat = (side: number, draw: () => void) => s.at([0, 0, 0], [0, BLADE_ROLL * side, 0], 1, draw);
+  const broad = (draw: () => void) => s.at([0, 0, 0], [0, 0, 0], [1.42, 1, 1.5], draw); // breiter statt länger: Reichweite bleibt, die Klinge zeigt Farbe
   let style: StyleId = 'dual', len = 0.5;
-  if (w === 'shortsword') { style = 'sword'; s.weapon('R', (k) => flat(1, () => { len = shortsword(s, k, wt); })); s.weapon('L', (k) => flat(-1, () => { dagger(s, k, wt, { len: 0.4, w: 0.056, parry: true }); })); }
-  else for (const h of ['R', 'L'] as const) s.weapon(h, (k) => flat(h === 'R' ? 1 : -1, () => { len = w === 'shadowblades' ? shadowblade(s, k, wt) : dagger(s, k, wt); }));
+  if (w === 'shortsword') { style = 'sword'; s.weapon('R', (k) => flat(1, () => broad(() => { len = shortsword(s, k, wt); }))); s.weapon('L', (k) => flat(-1, () => broad(() => { dagger(s, k, wt, { len: 0.4, w: 0.056, parry: true }); }))); }
+  else for (const h of ['R', 'L'] as const) s.weapon(h, (k) => flat(h === 'R' ? 1 : -1, () => broad(() => { len = w === 'shadowblades' ? shadowblade(s, k, wt) : dagger(s, k, wt); })));
   const nape = rig.id('x_nape');
   const extra = ({ S, P, t: T, clip, u }: ExtraCtx) => {
     keepUpright(S, P, nape);

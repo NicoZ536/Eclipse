@@ -277,6 +277,17 @@ export class Sculpt {
     }); this.end(part);
   }
 
+  /** Aufnäher auf einer Flächenfunktion: Fächer aus Ringen von Flächenpunkten um eine Mitte, jeder Punkt liegt auf dem Stoff. So folgt er den Falten, statt in ihnen zu verschwinden. */
+  patch(fn: (u: number, v: number) => V3, mid: [number, number], rows: [number, number][][], paint: Paint, o: CrackOpt) {
+    this.later(() => {
+      const part = this.begin({ ...o, noOcc: true, line: false }), sd = o.side ?? (o.from ? facing(fn, o.from) : 1), e = 0.02, k = (o.lift ?? 0.014) * sd;
+      const put = ([u, v]: [number, number]) => { const p = fn(u, v), n = norm(cross(sub(fn(u + e, v), fn(u - e, v)), sub(fn(u, v + e), fn(u, v - e)))); return this.vert([p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k], paint, o.skin, u, v); };
+      const hub = put(mid); let inner: number[] | null = null;
+      for (const row of rows) { const ids = row.map(put), m = ids.length; for (let i = 0; i < m; i++) { const j = (i + 1) % m, a = ids[i]!, b = ids[j]!; if (inner) { if (sd > 0) this.quad(inner[i]!, a, b, inner[j]!); else this.quad(inner[j]!, b, a, inner[i]!); } else if (sd > 0) this.quad(hub, a, b, hub); else this.quad(hub, b, a, hub); } inner = ids; }
+      this.end(part);
+    });
+  }
+
   /** Nieten auf einer Flächenfunktion: flache Kuppen, eine Seite dunkel, ohne eigene Umrisshülle. Nur in der Nahstufe. */
   rivets(fn: (u: number, v: number) => V3, pts: [number, number][], r: number, paint: Paint, o: CrackOpt) { if (this.close) this.later(() => this.rivetsNow(fn, pts, r, paint, o)); }
   private rivetsNow(fn: (u: number, v: number) => V3, pts: [number, number][], r: number, paint: Paint, o: CrackOpt) {
