@@ -20,7 +20,7 @@ Nach der Mission steht jeder wieder in seiner eigenen Zuflucht, die Gruppe bleib
 
 ## Dazukommen
 Erlaubt ist es, sobald **Ruhe** ist: Um keinen Spieler steht im Umkreis `quietRange` ein lebender Gegner, kein Kampf mit verschlossenen Toren und kein Bosskampf läuft, kein Pflichtdialog ist offen, niemand liegt am Boden. Bis dahin wartet, wer dazu will, in seiner Zuflucht und kann dort weitermachen; alle sehen, worauf gewartet wird. Ist der Boss gefallen, kommt niemand mehr dazu.
-Wer dazukommt, erscheint neben dem Einladenden, ist geschützt, bis seine Karte steht, und beginnt mit vollem Leben und ohne Segen; Ausgleich: Er wählt für je zwei bereits gewonnene Segen des Einladenden einen (höchstens drei). Der KI-Begleiter geht.
+Wer dazukommt, erscheint neben dem Einladenden, ist geschützt, bis seine Karte steht, und beginnt mit vollem Leben und ohne Segen; Ausgleich: Er wählt für je zwei bereits gewonnene Segen des Einladenden einen (höchstens drei). Der KI-Begleiter geht. Jedes Gehen kostet den Server eine Buchung: Wer dieselbe Mission schon fünfmal betreten hat, wartet vor jedem weiteren Mal 15 s, die anderen nicht.
 **Schwierigkeit:** `partyScale` gilt ab dem Beitritt. Noch lebende, entfernte Gegner werden umgerechnet (gleicher Anteil am Leben), kommende Wellen wachsen. Geht jemand, bleibt es bei der heutigen Regel.
 
 ### Umzug einer allein begonnenen Mission

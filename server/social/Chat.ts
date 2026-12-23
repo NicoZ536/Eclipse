@@ -10,7 +10,7 @@ interface Habit { last: { at: number; gist: string; to: string }[]; links: numbe
 
 /** Umgebung und Gruppe: verteilen, prüfen, nichts aufheben außer dem, was eine Meldung belegt. Nachrichten unter Freunden legt die Datenbank ab. */
 export class Chat {
-  private said = new Map<number, Said[]>(); private habits = new Map<string, Habit>(); private serial = 0; private readonly boot = Date.now().toString(36);
+  /** Verfasser (öffentliche Kennung) → seine Zeilen; sie bleiben auch, wenn er gleich danach verschwindet */ private said = new Map<string, Said[]>(); private habits = new Map<string, Habit>(); private serial = 0; private readonly boot = Date.now().toString(36);
   constructor(private d: { people: People; limits: Limits; now(): number; date(): number }) {}
 
   /** Wer eine Zeile auf diesem Kanal liest, der Verfasser eingeschlossen; null = dort ist gerade niemand. Zwischen Blockierten geht nichts, in keine Richtung. */
@@ -33,11 +33,11 @@ export class Chat {
   /** Schnellnachrichten kann auch schicken, wer stummgeschaltet ist: Mit ihnen lässt sich niemand beschimpfen. */
   quick(p: Person, ch: unknown, id: unknown) { if ((ch !== 'near' && ch !== 'party') || !QUICK_IDS.includes(id as QuickId)) return; if (!this.d.limits.take('chat', p.id)) return p.sorry('too_fast', 'Nicht so schnell. Warte einen Moment.', 'quick'); this.line(p, ch, '', id as QuickId); }
 
-  private note(p: Person, ch: ChatChannel, text: string, to: Person[]) { let l = this.said.get(p.num); if (!l) this.said.set(p.num, (l = [])); l.push({ at: this.d.date(), ch, text, heard: new Set(to.filter((o) => o !== p).map((o) => o.num)) }); if (l.length > KEEP) l.shift(); }
+  private note(p: Person, ch: ChatChannel, text: string, to: Person[]) { let l = this.said.get(p.publicId); if (!l) this.said.set(p.publicId, (l = [])); l.push({ at: this.d.date(), ch, text, heard: new Set(to.filter((o) => o !== p).map((o) => o.num)) }); if (l.length > KEEP) l.shift(); }
   /** Was der Meldende selbst gelesen hat; Gespräche anderer gehen in keine Meldung ein. */
-  evidence(reader: number, author: number): ReportLine[] { return (this.said.get(author) ?? []).filter((x) => x.heard.has(reader)).slice(-REPORTED).map(({ at, ch, text }) => ({ at, ch, text })); }
+  evidence(reader: number, author: string): ReportLine[] { return (this.said.get(author) ?? []).filter((x) => x.heard.has(reader)).slice(-REPORTED).map(({ at, ch, text }) => ({ at, ch, text })); }
   /** Zeile einer Unterhaltung aus der Sicht von `me` mit `peer` */
   static friend(me: { publicId: string; name: string }, num: number, peer: { publicId: string; name: string }, l: StoredLine): ChatLine { const by = l.from === num ? me : peer; return { id: `d${l.id}`, ch: 'friend', from: { id: by.publicId, name: by.name }, peer: peer.publicId, text: l.text, at: l.at }; }
   care() { const old = this.d.date() - KEEP_MS, now = this.d.now(); for (const [k, l] of this.said) { const r = l.filter((x) => x.at > old); if (r.length) this.said.set(k, r); else this.said.delete(k); } for (const [k, h] of this.habits) if (h.last.every((x) => now - x.at >= MINUTE) && h.links.every((t) => now - t >= MINUTE)) this.habits.delete(k); }
-  forget(p: Person) { this.said.delete(p.num); this.habits.delete(p.id); }
+  forget(p: Person) { this.said.delete(p.publicId); this.habits.delete(p.id); }
 }

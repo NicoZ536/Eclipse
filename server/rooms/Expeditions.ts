@@ -29,8 +29,9 @@ export class MissionList implements Expeditions {
     this.building++; for (const id of ids) this.busy.add(id); try { return await work(); } finally { this.building--; for (const id of ids) this.busy.delete(id); }
   }
   private async world(spec: MapSpec): Promise<RoomWorld> { const { map, nav, land } = await this.env.backend.map(spec); if (nav) adoptNav(map, nav); if (land) adoptTerrain(map, land); return new RoomWorld((this.session = (this.session + 1) % 2 ** 31), spec, map, this.offset++); }
-  private keep(m: Mission) { if (this.every) m.world.every = this.every; this.list.add(m); m.begin(); return m; }
-  private mission(id: string, spec: MapSpec, world: RoomWorld) { return new Mission({ id, region: spec.regionId, difficulty: spec.difficulty, seed: spec.seed, world }, this.env, (m) => this.list.delete(m)); }
+  /** Ab hier gehört der Lauf dem Server: Ein Fehler beim Aufstellen beendet die Mission mit Abrechnung, statt sie dem Browser ein zweites Mal zu überlassen. */
+  private keep(m: Mission, more: Parameters<Mission['enter']>[0] = []) { if (this.every) m.world.every = this.every; this.list.add(m); try { m.begin(); if (more.length) m.enter(more); } catch (e) { m.crash('Aufstellen', e); } return m; }
+  private mission(id: string, spec: MapSpec, world: RoomWorld) { return new Mission({ id, region: spec.regionId, difficulty: spec.difficulty, seed: spec.seed, world, elsewhere: (who) => this.busy.has(who) || [...this.list].some((o) => o.id !== id && !!o.seatOf(who)) }, this.env, (m) => this.list.delete(m)); }
 
   open(leader: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId): Promise<Expedition | string> {
     const who = [leader, ...others], { base } = leader.hero; if (!base.regions.includes(region) || !base.difficulties.includes(difficulty)) return Promise.resolve('Dieses Gebiet ist für dich noch versiegelt.');
@@ -58,7 +59,7 @@ export class MissionList implements Expeditions {
         // Ohne klare Absage könnte der Eintrag trotzdem entstanden sein. Er muss weg, sonst spielte der Browser weiter und wartete später auf eine Abrechnung, die nie kommt.
         catch (e) { if (!(e instanceof Fault)) await Promise.all(players.map((p) => this.env.backend.cancelRun(id, p.accountId))); throw e; }
         // Vor dem ersten Schritt: Wachen aus halb geräumten Räumen stehen gleich wieder da und hielten die Tür sonst erneut zu.
-        this.keep(m); if (here.length) m.enter(here.map((who) => ({ who, beside: owner.account.id, entry: id }))); return m; // wer eben fortging, meldet sich über seine Gruppe wieder
+        return this.keep(m, here.map((who) => ({ who, beside: owner.account.id, entry: id }))); // wer eben fortging, meldet sich über seine Gruppe wieder
       } catch (e) { if (!(e instanceof Fault)) this.env.log('Umzug gescheitert', e); return SORRY.moved; }
     });
   }

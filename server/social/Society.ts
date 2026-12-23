@@ -27,7 +27,7 @@ const FRIEND_TEXT: Partial<Record<SocialErrorCode, string>> = {
 export class Society implements ExpeditionEvents {
   readonly people = new People(); readonly limits: Limits; readonly hubs: Hubs; readonly parties: Parties; readonly chat: Chat; private frame: ReturnType<typeof setTimeout> | null = null; private slowAt = 0; private over = false;
   constructor(private d: SocietyDeps) {
-    this.limits = new Limits(d.now); this.hubs = new Hubs(d.now, () => { if (!this.frame && !this.over) (this.frame = setTimeout(() => { this.frame = null; this.hubs.flush(); }, FRAME)).unref?.(); }, (p) => this.touched(p));
+    this.limits = new Limits(d.now); this.hubs = new Hubs(d.now, () => { if (!this.frame && !this.over) (this.frame = setTimeout(() => { this.frame = null; try { this.hubs.flush(); } catch (e) { d.log('Ortsmeldungen', e); } }, FRAME)).unref?.(); }, (p) => this.touched(p));
     this.chat = new Chat({ people: this.people, limits: this.limits, now: d.now, date: d.date }); this.parties = new Parties({ people: this.people, hubs: this.hubs, limits: this.limits, expeditions: d.expeditions, now: d.now, date: d.date, log: d.log, closed: d.closed, touched: (p) => this.touched(p) });
   }
 
@@ -112,7 +112,7 @@ export class Society implements ExpeditionEvents {
         return p.send({ t: 'chat.history', peer: h.other.publicId, lines: h.lines.map((l) => Chat.friend(p, p.num, h.other, l)), more: h.more });
       }
       case 'report': {
-        if (!isId(m.id) || !REASONS.includes(m.reason)) return; if (!this.limits.take('report', p.id)) return rush(m.t); const o = this.people.public(m.id), r = await this.d.store.report(p.num, m.id, m.reason, o ? this.chat.evidence(p.num, o.num) : []);
+        if (!isId(m.id) || !REASONS.includes(m.reason)) return; if (!this.limits.take('report', p.id)) return rush(m.t); const r = await this.d.store.report(p.num, m.id, m.reason, this.chat.evidence(p.num, m.id));
         return r.ok ? p.notice('Danke, deine Meldung ist angekommen.', 'good') : p.sorry(r.code, r.code === 'self' ? 'Dich selbst kannst du nicht melden.' : r.code === 'too_fast' ? 'Du hast heute schon viel gemeldet. Morgen geht es wieder.' : 'Diese Person gibt es hier nicht mehr.', m.t);
       }
     }
