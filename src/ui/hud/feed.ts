@@ -22,7 +22,7 @@ export class Feed implements HudPart {
   constructor(private ui: Ui, private max: number) {}
   /** Zeile bauen; `open` macht sie zum Knopf. */
   private face(glyph: string, count: HTMLElement, text: string, cls: string, color: string, open?: () => void, marks = ''): HTMLElement {
-    const f0 = performance.now(), body = [icon(glyph), marks ? h('div.fd-w', count, h('small', marks)) : count, text ? h('span', text) : null]; return open ? h('button.fd', { type: 'button', class: cls, style: `--r:${color}`, onclick: () => { if (f0 + TAP_REST < performance.now()) open(); } }, body) : h('div.fd', { class: cls, style: `--r:${color}` }, body);
+    const f0 = performance.now(), body = [icon(glyph), count, text ? h('span', text) : null, marks ? h('small', marks) : null]; if (marks) cls += ' marked'; return open ? h('button.fd', { type: 'button', class: cls, style: `--r:${color}`, onclick: () => { if (f0 + TAP_REST < performance.now()) open(); } }, body) : h('div.fd', { class: cls, style: `--r:${color}` }, body);
   }
   private push(space: Space, key: string, amount: number, now: number, glyph: string, color: string, text: string, label: (n: number) => string, hold: number, cls = '', rank: Row['rank'] = 0, open?: () => void, marks = '') {
     const old = this.rows.find((r) => feedMerges(r, key, now)); if (old) { old.amount += amount; old.t = now; old.until = now + hold; setText(old.count, old.label(old.amount)); return; }
@@ -53,8 +53,8 @@ export class Feed implements HudPart {
     this.push(f.space, '', 1, f.now, itemIcon(it), RARITY_COLOR[it.rarity], this.word(v), () => it.name, v ? 11 : it.rarity === 'common' || it.rarity === 'uncommon' ? 3.5 : 6, this.look(it, v), v ? 2 : 1, this.way(it, v), this.marks(it)); const row = this.rows.at(-1); if (row && row !== last) row.find = { item: it, v };
     if (c && c.inventory.length + runFinds(app).length === BAG_LIMIT + 1) this.ui.toast('Dein Gepäck ist übervoll. Gewöhnliche und ungewöhnliche Funde werden nach der Expedition zerlegt.', 'bad');
   }
-  /** Prägungen in der Fundmeldung, ab Selten: „Großwild III, Trotz III“ */
-  private marks(it: ItemInstance) { return it.rarity === 'common' || it.rarity === 'uncommon' ? '' : traitLines(it).map((t) => `${t.name} ${t.tier}`).join(', '); }
+  /** Prägungen in der Fundmeldung, ab Selten: „III: Großwild, Bresche“ */
+  private marks(it: ItemInstance) { return it.rarity === 'common' || it.rarity === 'uncommon' ? '' : `${traitLines(it)[0]?.tier}: ${traitLines(it).map((t) => t.name.replaceAll(' ', '\u00a0')).join(', ')}`; }
   private word(v: Verdict) { return v === 'up' ? 'stärker' : v ? 'besondere Wirkung' : ''; }
   private look(it: ItemInstance, v: Verdict) { return `item ${it.rarity}${v ? ` tap ${v}` : ''}`; }
   private way(it: ItemInstance, v: Verdict) { return v ? () => { this.ui.click(); this.ui.open('inventory', it.uid); } : undefined; }

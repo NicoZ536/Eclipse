@@ -56,8 +56,12 @@ button.cell.sel{border-color:var(--moon);border-style:solid;background:color-mix
 /* Kurzinfo: auf flachen Bildschirmen Werte und Vergleich nebeneinander */
 .tip:has(.item-tip){background:var(--night);padding:.7rem .85rem;max-width:23rem;width:max-content}
 .item-tip{display:flex;flex-direction:column;gap:.6rem}.item-tip .item-body{margin-top:.55rem}.item-tip .verdict{border-bottom:0}.item-tip>.item-cmp{border-top:1px solid var(--edge);padding-top:.5rem}
+/* Mit Vergleich zweispaltig, sonst reicht die Höhe eines Laptops für Prägungen und Set nicht */
+@media(min-width:760px){.tip:has(.item-tip.two){max-width:none;width:min(42rem,calc(100vw - 16px))}.item-tip.two{display:grid;grid-template-columns:1.15fr 1fr;gap:0 1rem;align-items:start}.item-tip.two>.item-cmp{border-top:0;padding-top:0;border-left:1px solid var(--edge);padding-left:1rem;align-self:stretch}}
 .phone .tip:has(.item-tip){font-size:max(12px,.9rem);padding:.55rem .7rem;max-width:calc(100vw - 16px)}
 .phone.land .tip:has(.two){width:min(38rem,calc(100vw - 16px))}.phone.land .item-tip.two{display:grid;grid-template-columns:1.1fr 1fr;gap:0 1rem}.phone.land .item-tip>.item-cmp{border-top:0;padding-top:0;border-left:1px solid var(--edge);padding-left:1rem;justify-content:center}
+/* Passt sie nicht aufs Bild, entfällt die Liste der Unterschiede (Schaden und Zähigkeit bleiben); quer fließt der Rest in zwei Spalten */
+.tight .item-cmp .cmp-rows,.tight .item-cmp .cmp-cap.dim,.tight .item-cmp>.dim{display:none}.tight .item-traits li{padding:.1rem 0}.tight .item-traits h4{break-after:avoid}.phone.land .tip.tight .item-tip{display:block;columns:2;column-gap:1.2rem;width:min(38rem,calc(100vw - 40px))}.phone.land .tip.tight:has(.item-tip){width:auto;max-width:calc(100vw - 16px)}.phone.land .tight .item-tip>.item-cmp{border-left:0;padding-left:0;margin-top:.4rem}.tight .item-traits li,.tight .item-legend,.tight .item-cmp,.tight .item-set{break-inside:avoid}.phone.land .tight .item-body{display:block}.phone.land .tight .item-body>*{margin-bottom:.4rem}
 
 /* ==== Vorräte, Preise ==== */
 .res,.res-row,.purse{display:inline-flex;align-items:center}.res{gap:.28rem;white-space:nowrap}.res .icon{color:var(--rc,var(--moon));width:1.05em;height:1.05em}.res-row{gap:.1rem .55rem;flex-wrap:wrap}.purse{gap:.9rem}
