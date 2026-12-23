@@ -96,7 +96,7 @@ export class Folk {
   private role: FolkRole | undefined; private hp = NaN; private done = -1; private foes = 99; private age = 0; private seed = Math.random(); private gait: Gait = { ...GAIT }; /** Anteil der Dauerhaltung 0..1; Gesten der Ruhe schweigen solange */ w = 0; private lw = 0; private fear = new Spring();
   constructor(private stance: Pose, private style: StyleId, private name: string, private act: (a: FolkAct, delay?: number) => void) {}
   /** Gehört die Figur überhaupt hierher? */
-  static wants(a: Actor, s: GameSession | null): boolean { return !!s && (a.defId === 'ward_guest' || !!a.mem?.folk || (a.kind === 'player' && !!s.state.run.quest?.carrier)); }
+  static wants(a: Actor, s: GameSession | null): boolean { return !!s && (a.defId === 'ward_guest' || !!a.mem?.folk || (a.kind === 'player' && !!s.state.run?.quest?.carrier)); }
   get busy() { return this.slots.length > 0 || this.fear.x > 0.01; }
 
   private choose(a: Actor, s: GameSession, speed: number, dt: number): Manner | null {
