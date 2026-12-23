@@ -1,5 +1,5 @@
 /** Regie des Laufs: Begegnungsrhythmus, Siegel, Wegweiser, Bossauftritt, Belohnungen, Stimmung. */
-import type { DifficultyId, MiniBossId } from '../../contracts/ids';
+import { MINI_BOSS_IDS, type DifficultyId, type MiniBossId } from '../../contracts/ids';
 import type { Actor, MapRoom, SimEvent } from '../../contracts/sim';
 import type { World } from '../World';
 import { damp, dist2, hypot } from '../../core/math';
@@ -17,6 +17,7 @@ import { isCold, updateCold } from './cold';
 import { updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, endingFor } from './talk';
+const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
 
 export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: number; level: number; reward: number }> = {
   wanderer: { name: 'Wanderer', hp: 1, dmg: 1, level: 0, reward: 1 }, veteran: { name: 'Veteran', hp: 1.5, dmg: 1.35, level: 6, reward: 1.5 },
@@ -128,8 +129,8 @@ function readEvents(w: World) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId) continue; // Beschwörungen zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
-    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss ? 1 : partyOf(w).reward)); rollDrops(w, e.defId, e.x, e.z, e.boss && e.actorId === w.state.run.bossId ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
-    if (e.boss && d.boss) { if (Regions.get(w.state.spec.regionId).boss === d.boss.id) bossFallen(w, e); else storyAll(w, `boss_${d.boss.id}`); }
+    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss ? 1 : partyOf(w).reward)); rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
+    if (e.boss && d.boss) { if (isMini(d.boss.id)) storyAll(w, `boss_${d.boss.id}`); else bossFallen(w, e); }
   }
 }
 
