@@ -28,8 +28,10 @@ import { buildSetup, finalStats } from '../src/meta/setup';
 import { rating } from '../src/meta/stats';
 
 /** Gemessen: Gegner, Eliten, Truhen der Stufen 1 und 2, Erfahrung auf Gebietslevel 1, Rohstoffe aus Vorkommen. Die Truhe am Ende öffnet ein Mensch immer. */
-const SCOPE: Record<'traces' | 'free' | 'seals' | 'hunt' | 'boss', { foes: number; elites: number; chests: [number, number]; xp: number; ore: number }> = {
+const SCOPE: Record<'traces' | 'free' | 'seals' | 'hunt' | 'boss' | 'escort' | 'hold' | 'salvage' | 'dark', { foes: number; elites: number; chests: [number, number]; xp: number; ore: number }> = {
   traces: { foes: 62, elites: 3, chests: [0.3, 0.4], xp: 910, ore: 16 }, free: { foes: 58, elites: 3.3, chests: [0.4, 0.4], xp: 825, ore: 16 }, seals: { foes: 71, elites: 2.8, chests: [0.2, 0.5], xp: 915, ore: 16 }, hunt: { foes: 43, elites: 2, chests: [0.4, 0.6], xp: 725, ore: 16 }, boss: { foes: 40, elites: 3, chests: [0.3, 0.8], xp: 1315, ore: 18 },
+  // Geleit, Halten, Bergen, Dunkle Stunde: Erfahrung aus 16 Bot-Läufen, das Übrige im Verhältnis zu „free“ abgeleitet
+  escort: { foes: 54, elites: 3, chests: [0.4, 0.4], xp: 765, ore: 16 }, hold: { foes: 63, elites: 3.5, chests: [0.4, 0.4], xp: 895, ore: 16 }, salvage: { foes: 60, elites: 3.4, chests: [0.4, 0.4], xp: 860, ore: 16 }, dark: { foes: 65, elites: 3.6, chests: [0.4, 0.4], xp: 920, ore: 16 },
 };
 const CROWD: Record<Exclude<RegionId, 'hub'>, number> = { woods: 1.2, valtheris: 1.05, sanctum: 1.25, ashlands: 0.9, citadel: 0.65 };
 /** Stunden je Lauf samt Zuflucht (docs/FORTSCHRITT.md, geschätzt) */
