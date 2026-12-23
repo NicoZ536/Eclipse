@@ -220,3 +220,8 @@ describe('Handlung', () => {
     EXPEDITION_REGIONS.forEach((r, i) => { const t = REGION_TEXT[r]!; if (i < 4) { expect(t.bossDown).toMatch(/Splitter/); expect(t.leave).toMatch(/Reesa/); } else expect(t.leave).toMatch(/nach Hause/); expect(t.again.leave).toBeTruthy(); expect(t.toBoss).toMatch(/^Geht zu/); });
   });
 });
+
+it('nennt in der leeren Zuflucht keinen Auftrag, mit der Ankunft sofort den richtigen', () => {
+  const w = new World(spec('hub')); expect(w.state.run.objective).toBe('');
+  w.addPlayer(setupFor('guardian', { story: [] })); w.step(); expect(w.state.run.objective).toBe('Sprecht mit Reesa am Portal');
+});
