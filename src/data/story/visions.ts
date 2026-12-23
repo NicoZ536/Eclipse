@@ -1,4 +1,5 @@
 /** Was die Letzte Glut zeigt: Erinnerungen, die den Wanderern nicht ganz gehören. */
+import { FROST_VISION } from './frost';
 import { BOSS_FLAG as B, talk, type TalkDef, type TalkLine } from './types';
 export const VISION_TITLE = 'Die Letzte Glut';
 export const VISIONS: TalkDef[] = [
@@ -32,6 +33,7 @@ export const VISIONS: TalkDef[] = [
     a: { text: 'Heute zeigt das Feuer nichts. Es ist so hell, dass man die Flammen kaum sieht, nur die Luft darüber flimmert.', options: [['Trotzdem hinsehen.', 'sit']] },
     sit: { text: 'Weit oben im Flimmern sitzen zwei Gestalten nebeneinander, statt zu stehen. Eine reibt sich die Finger, die andere sagt etwas. Ihr könnt es nicht hören, aber ihr müsst trotzdem lachen.', options: [['Lachen.']] },
   }),
+  FROST_VISION,
   talk('vision_night', { needs: [B.heart], later: 'vision_heart', title: 'Vision: Im Schlaf' }, {
     a: { text: 'In der Glut ist es Nacht. Oben tasten die Zwei im Schlaf nacheinander und greifen viel zu fest zu. Das Herz der Eclipse fängt wieder an zu schlagen.', options: [['Zuhören.', 'ask']] },
     ask: { text: '„Kommt ihr?“, fragt jemand. Es ist eure eigene Stimme, sehr müde und ein wenig verlegen.', options: [['Wir kommen.', 'nod'], ['Schlaft noch ein bisschen.', 'slow']] },

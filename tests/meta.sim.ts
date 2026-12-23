@@ -6,7 +6,7 @@ import './meta.helpers';
 import { runState } from './meta.helpers';
 import { setupFor, spec } from './helpers';
 import type { ClassId, DifficultyId, EquipSlot, RegionId } from '../src/contracts/ids';
-import { BOSS_IDS, BUILDING_IDS, DIFFICULTY_IDS, EXPEDITION_REGIONS, RARITIES } from '../src/contracts/ids';
+import { BUILDING_IDS, DIFFICULTY_IDS, RARITIES, STORY_BOSSES, STORY_REGIONS } from '../src/contracts/ids';
 import type { CharacterSave, ItemInstance, MetaAction, ProfileSave, RunSummary } from '../src/contracts/meta';
 import { Rng } from '../src/core/rng';
 import { World } from '../src/sim/World';
@@ -55,7 +55,7 @@ export function career(o: { cls: ClassId; seed: number; runs: number; skill?: nu
   for (let n = 1; n <= o.runs && !o.until?.(c); n++) {
     manage(p, c);
     // Zielwahl: das höchste offene Gebiet mit vertretbarer Aussicht, sonst das aussichtsreichste
-    const open = DIFFICULTY_IDS.flatMap((d) => EXPEDITION_REGIONS.filter((r) => A.canEnter(p, r, d)).map((r) => ({ r, d, w: chance(r, d), fresh: !p.story.bosses[Regions.get(r).boss!] || DIFFICULTY_IDS.indexOf(p.story.bosses[Regions.get(r).boss!]!) < DIFFICULTY_IDS.indexOf(d) })));
+    const open = DIFFICULTY_IDS.flatMap((d) => STORY_REGIONS.filter((r) => A.canEnter(p, r, d)).map((r) => ({ r, d, w: chance(r, d), fresh: !p.story.bosses[Regions.get(r).boss!] || DIFFICULTY_IDS.indexOf(p.story.bosses[Regions.get(r).boss!]!) < DIFFICULTY_IDS.indexOf(d) })));
     const good = open.filter((x) => x.w >= 0.5 && (!o.story || x.d === 'wanderer' || p.story.bosses.eclipse_heart)).sort((a, b) => Number(b.fresh) - Number(a.fresh) || Regions.get(b.r).level + DIFF[b.d].level - Regions.get(a.r).level - DIFF[a.d].level), go = good[0] ?? open.sort((a, b) => b.w - a.w)[0]!;
     const e = edge(p, c, go.r, go.d), win = rng.chance(go.w), part = win ? 1 : rng.range(0.35, 1), w = fresh(go.r, go.d, rng.int(1, 1e9)), a = w.addPlayer({ ...setupFor(o.cls), ...buildSetup(p, c) }), level = Regions.get(go.r).level + DIFF[go.d].level;
     const times = (k: number, f: () => void) => { for (let i = 0; i < Math.round(k * part); i++) f(); };
@@ -68,4 +68,4 @@ export function career(o: { cls: ClassId; seed: number; runs: number; skill?: nu
   manage(p, c); return { p, c, log };
 }
 export const table = (log: RunLog[]): string => ['Lauf Gebiet     Grad      Erg Lvl  Schaden Zähigk. | getragen g/u/s/e/l/m  +Summe | Gold  Essenz Splitter Bau Heil', ...log.map((l) => `${String(l.n).padStart(3)}  ${l.region.padEnd(10)} ${l.difficulty.padEnd(9)} ${l.win ? 'Sieg' : ' –  '} ${String(l.level).padStart(2)}   ${l.damage.toFixed(2)}   ${l.toughness.toFixed(2)}   | ${l.best.padEnd(20)} ${String(l.upgrades).padStart(3)}  | ${String(l.gold).padStart(6)} ${String(l.essence).padStart(5)} ${String(l.shards).padStart(4)}  ${String(l.buildings).padStart(2)}  ${l.sanctuary}`)].join('\n');
-export const beaten = (p: ProfileSave) => BOSS_IDS.filter((b) => p.story.bosses[b]).length;
+export const beaten = (p: ProfileSave) => STORY_BOSSES.filter((b) => p.story.bosses[b]).length;

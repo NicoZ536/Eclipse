@@ -12,7 +12,7 @@ describe.each(CLASS_IDS)('Spielverlauf %s', (cls) => {
   it('erreicht Level 30 in angemessener Zeit und ohne Sprünge', () => {
     for (const { log } of careers(cls)) { const at = log.find((l) => l.level >= 30)?.n ?? 99; expect(at).toBeGreaterThanOrEqual(14); expect(at).toBeLessThanOrEqual(30); expect(log[0]!.summary.levelsGained).toBeGreaterThanOrEqual(2); expect(Math.max(...log.map((l) => l.summary.levelsGained))).toBeLessThanOrEqual(5); for (const l of log.filter((x) => x.win && x.level < 26)) expect(l.summary.levelsGained).toBeGreaterThanOrEqual(1); }
   });
-  it('schließt die Geschichte ab und öffnet alle Grade', () => { for (const { p } of careers(cls)) { expect(beaten(p)).toBe(5); expect(p.story.unlockedDifficulties).toHaveLength(4); expect(p.story.unlockedRegions).toHaveLength(5); } });
+  it('schließt die Geschichte ab und öffnet alle Grade', () => { for (const { p } of careers(cls)) { expect(beaten(p)).toBe(5); expect(p.story.unlockedDifficulties).toHaveLength(4); expect(p.story.unlockedRegions).toHaveLength(6); } });
   it('bleibt gefordert: weder erdrückend noch belanglos', () => {
     for (const { log } of careers(cls)) { const story = log.filter((l) => l.difficulty === 'wanderer'), climb = log.filter((l) => l.difficulty !== 'wanderer' && l.level < 30); expect(avg(story, (l) => l.damage)).toBeGreaterThan(0.9); expect(avg(story, (l) => l.damage)).toBeLessThan(1.6); expect(avg(climb, (l) => l.damage)).toBeGreaterThan(0.65); expect(avg(climb, (l) => l.damage)).toBeLessThan(1.35); }
   });

@@ -1,5 +1,6 @@
 /** Fundstücke: kurze Schriftstücke vieler Stimmen. Reihenfolge je Region = Lesereihenfolge. */
 import type { RegionId } from '../contracts/ids';
+import { FROST_LORE } from './story/frost';
 export interface LoreDef { id: string; region: RegionId; title: string; text: string }
 export const LORE: LoreDef[] = [
   // ------------------------------------------------------------ Die Letzte Glut
@@ -49,6 +50,8 @@ export const LORE: LoreDef[] = [
   { id: 'cit_mirle', region: 'citadel', title: 'Zettel, sorgfältig gefaltet', text: 'Ich stehe jetzt in der Menge vor der Wand. Sie ist warm, wenn man lange genug wartet. Falls einer kommt, der mit links grüßt: Ich bin weiter hinten, die mit den Strümpfen. Mirle' },
   { id: 'cit_wall', region: 'citadel', title: 'In die Wand geritzt', text: '„Schläfst du?“ – „Nein.“ – „Ich auch nicht.“\n\nDarunter dasselbe noch einmal. Und noch einmal. Die Wand ist vierzig Schritte lang.' },
   { id: 'cit_last', region: 'citadel', title: 'Der letzte Stein vor dem Herzen', text: 'Wir haben vergessen, wie das Kind hieß. Wir wissen nur noch, wie schwer es beim Tragen war. Falls uns je einer ablöst, richtet dem Kind bitte aus: Das Festhalten war nicht schlimm. Es hat nur sehr lange gedauert.' },
+  // ------------------------------------------------------------ Die Frostkrone
+  ...FROST_LORE,
 ];
 const byId = new Map(LORE.map((l) => [l.id, l]));
 export const loreById = (id: string): LoreDef | undefined => byId.get(id);

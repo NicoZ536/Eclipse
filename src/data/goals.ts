@@ -1,6 +1,6 @@
 /** Ziele und Erfolge. Fortschritt wird aus dem Spielstand berechnet, Belohnungen verbucht meta/goals. */
 import type { BossId, ResourceId } from '../contracts/ids';
-import { BOSS_IDS, DIFFICULTY_IDS, EQUIP_SLOTS } from '../contracts/ids';
+import { DIFFICULTY_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
@@ -24,8 +24,8 @@ export const GOALS: readonly GoalDef[] = [
   g('g_oracle', 'journey', 'boss', 'Die letzte Weissagung', 'Besiege das Ertrunkene Orakel.', 1, { gold: 700, essence: 70, shards: 6 }, (p) => reached(p, 'drowned_oracle', 0)),
   g('g_tyrant', 'journey', 'boss', 'Asche zu Asche', 'Besiege Karhaz, den Aschefürsten.', 1, { gold: 900, essence: 90, shards: 8 }, (p) => reached(p, 'ash_tyrant', 0)),
   g('g_heart', 'journey', 'eclipse', 'Morgenrot', 'Besiege das Herz der Eclipse.', 1, { gold: 1500, essence: 150, shards: 15 }, (p) => reached(p, 'eclipse_heart', 0)),
-  g('g_veteran', 'journey', 'eclipse', 'Narben, die zählen', 'Besiege jeden Boss auf Veteran oder höher.', 5, { essence: 300, shards: 25 }, (p) => BOSS_IDS.reduce((s, b) => s + reached(p, b, 1), 0)),
-  g('g_nightmare', 'journey', 'eclipse', 'Wach im Albtraum', 'Besiege jeden Boss auf Albtraum oder höher.', 5, { essence: 600, shards: 50 }, (p) => BOSS_IDS.reduce((s, b) => s + reached(p, b, 2), 0)),
+  g('g_veteran', 'journey', 'eclipse', 'Narben, die zählen', 'Besiege die fünf Bosse der Hauptreise auf Veteran oder höher.', 5, { essence: 300, shards: 25 }, (p) => STORY_BOSSES.reduce((s, b) => s + reached(p, b, 1), 0)),
+  g('g_nightmare', 'journey', 'eclipse', 'Wach im Albtraum', 'Besiege die fünf Bosse der Hauptreise auf Albtraum oder höher.', 5, { essence: 600, shards: 50 }, (p) => STORY_BOSSES.reduce((s, b) => s + reached(p, b, 2), 0)),
   g('g_eclipse', 'journey', 'eclipse', 'Sonnenfinsternis', 'Besiege das Herz der Eclipse auf dem höchsten Schwierigkeitsgrad.', 1, { gold: 10000, essence: 1000, shards: 100 }, (p) => reached(p, 'eclipse_heart', 3)),
   g('g_level10', 'journey', 'level', 'Kein Fremder mehr', 'Erreiche Level 10.', 10, { gold: 400, essence: 40 }, (p) => best(p, (c) => c.level)),
   g('g_level20', 'journey', 'level', 'Gezeichnet', 'Erreiche Level 20.', 20, { gold: 1200, essence: 120, shards: 10 }, (p) => best(p, (c) => c.level)),
@@ -54,4 +54,13 @@ export const GOALS: readonly GoalDef[] = [
   g('g_smith', 'hub', 'forge', 'Funkenflug', 'Bringe einen Gegenstand auf +5.', 5, { gold: 500, essence: 60 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_master', 'hub', 'forge', 'Meisterstück', 'Bringe einen Gegenstand auf +10.', 10, { gold: 2500, shards: 25 }, (p) => best(p, (c) => Math.max(0, ...items(c).map((i) => i!.upgrade)))),
   g('g_ancestors', 'hub', 'sanctuary', 'Die Ahnen hören zu', 'Erwirb 10 Ränge im Heiligtum.', 10, { essence: 200, shards: 10 }, (p) => Object.values(p.hub.sanctuary).reduce((a, b) => a + b, 0)),
+  // Frostkrone
+  g('g_nurse', 'journey', 'boss', 'Ein Licht für Linn', 'Besiege Edda, die Amme, in der Frostkrone.', 1, { gold: 1100, essence: 110, shards: 10 }, (p) => reached(p, 'frost_nurse', 0)),
+  g('g_nurse_dark', 'journey', 'boss', 'Der längste Winter', 'Besiege Edda, die Amme, auf Albtraum oder höher.', 1, { essence: 500, shards: 40 }, (p) => reached(p, 'frost_nurse', 2)),
+  g('g_warden', 'combat', 'boss', 'Freie Fahrt', 'Besiege Halvar, den Schneeräumer, auf dem Pass.', 1, { gold: 500, essence: 50, shards: 4 }, (p) => (p.story.flags.boss_snow_warden ? 1 : 0)),
+  g('g_unfrozen', 'combat', 'shield', 'Warme Hände', 'Kehre siegreich aus der Frostkrone zurück, ohne dass einer von euch ganz erfriert.', 1, { gold: 700, essence: 80 }, (p) => n(p, 'unfrozen')),
+  g('g_fires', 'collection', 'fire', 'Laternenanzünder', 'Entzündet zusammen 60 Feuer in der Frostkrone.', 60, { gold: 900, essence: 90 }, (p) => n(p, 'fires')),
+  g('g_frostlore', 'collection', 'lore', 'Was der Schnee bewahrt', 'Finde alle acht Aufzeichnungen der Frostkrone.', 8, { essence: 200, shards: 15 }, (p) => p.story.lore.filter((id) => id.startsWith('frost_')).length),
+  g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, { gold: 1000, shards: 12 }, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
+  g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, { essence: 100, shards: 8 }, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
 ];

@@ -2,7 +2,7 @@
 import type { AbilityDef, TalentDef } from '../contracts/defs';
 import type { AttributeId, CharacterSave, MetaAction, ProfileSave } from '../contracts/meta';
 import { ATTRIBUTE_IDS, ATTRIBUTE_NAME } from '../contracts/meta';
-import { Abilities, Classes, Talents } from '../sim/registry';
+import { Abilities, Classes, Enemies, Talents } from '../sim/registry';
 import { SPECIALS, findSpecial } from '../data/specials';
 import { sanctuaryPerk } from '../data/sanctuary';
 import { type Cost, done, fail, grant, pay } from './common';
@@ -25,7 +25,7 @@ export function gainXp(p: ProfileSave, c: CharacterSave, amount: number): { leve
   c.xp += Math.max(0, Math.round(amount)); let levels = 0, afterglow = 0; const from = c.level;
   while (c.level < MAX_LEVEL && c.xp >= xpForLevel(c.level)) { c.xp -= xpForLevel(c.level); c.level++; levels++; c.attributePoints += ATTRIBUTES_PER_LEVEL; c.talentPoints += TALENTS_PER_LEVEL; }
   if (c.level >= MAX_LEVEL) while (c.xp >= AFTERGLOW_XP) { c.xp -= AFTERGLOW_XP; afterglow++; grant(p, AFTERGLOW_REWARD); }
-  const learnable = levels ? learnables(c).filter((a) => a.level > from && a.level <= c.level && !c.unlockedAbilities.includes(a.id)).map((a) => a.id) : [];
+  const learnable = levels ? learnables(c).filter((a) => a.level > from && a.level <= c.level && !c.unlockedAbilities.includes(a.id) && !(findSpecial(a.id)?.needs && !p.story.bosses[findSpecial(a.id)!.needs!])).map((a) => a.id) : [];
   return { levels, afterglow, learnable };
 }
 
@@ -92,6 +92,7 @@ export function abilityCost(p: ProfileSave, c: CharacterSave, id: string): Cost 
 export function learnBlock(p: ProfileSave, c: CharacterSave, id: string): string | null {
   const l = learnables(c).find((x) => x.id === id); if (!l) return 'Für diese Klasse nicht erlernbar';
   if (c.unlockedAbilities.includes(id)) return 'Bereits erlernt';
+  const boss = findSpecial(id)?.needs; if (boss && !p.story.bosses[boss]) return `Besiege zuerst: ${Enemies.get(boss).name}`;
   if (c.level < l.level) return `Ab Level ${l.level}`;
   if (p.hub.buildings.archive < l.archive) return `Benötigt Archiv Stufe ${l.archive}`; return null;
 }

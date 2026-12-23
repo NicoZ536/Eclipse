@@ -1,5 +1,8 @@
 import type { RegionDef } from '../contracts/defs';
+import type { BossId, RegionId } from '../contracts/ids';
 import { Regions, reg } from '../sim/registry';
+/** Nebengebiete öffnen sich mit einem bestimmten Boss statt mit dem Gebiet davor. */
+export const REGION_GATE: Partial<Record<RegionId, BossId>> = { frostcrown: 'ash_tyrant' };
 type Pal = RegionDef['palette'];
 const pal = (sky: string, fog: string, ambient: string, key: string, keyIntensity: number, accent: string, ground: string, fogNear = 22, fogFar = 62): Pal => ({ sky, fog, ambient, key, keyIntensity, accent, ground, fogNear, fogFar });
 reg(Regions,
