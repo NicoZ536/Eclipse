@@ -249,7 +249,7 @@ stimme, oberfläche ──────────────────┘
 | Dauerklang | Ziel am Ausgang (integriert) |
 |---|---|
 | Laute der Personen | −19 LUFS in den lautesten 250 ms, Bosse +2,5 dB, im Kampf +2,5 dB |
-| Musik Gebiet / Kampf / Boss | −25 / −24,4 / −21,5 LUFS; Eigenes und Gefahr dafür −0,8 dB (`CLOSE_TRIM` in `mixer.ts`) |
+| Musik Gebiet / Kampf / Boss | −25 / −23,9 / −21,5 LUFS; Eigenes und Gefahr dafür −0,8 dB (`CLOSE_TRIM` in `mixer.ts`) |
 | Weltgrund, gemessen über 350 Hz | −40 LUFS; schweigt die Musik: +6 dB |
 | Kampf zu viert, gesamt | −18 ± 2 LUFS |
 | Spitze, immer | ≤ −1 dBTP |
@@ -595,7 +595,7 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Am Boden: Welt, Musik und Fremdes zusammen gegen das Stehen | – | 6 bis 11 dB tiefer |
 | … nach dem Aufstehen wieder auf altem Stand (± 0,5 dB) | – | ≤ 1 s |
 | Laute mitten im Kampf, Lautheit gegen alles Übrige | – | ≥ −5 dB |
-| Musik über die ganze Schleife | – | je Gebiet −24,4 ± 1, je Bossphase −21,5 ± 1,5 LUFS |
+| Musik über die ganze Schleife | – | je Gebiet −23,9 ± 1, je Bossphase −21,5 ± 1,5 LUFS |
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −25,5 LUFS |
 | Musik im Kampf, solange ich stehe: Verlust durch Absenken | nicht gemessen | ≤ 4 dB, jede Szene |
 | … Abstand unter Eigenem und Gefahr, Raumkämpfe, auf die ganze Schleife umgerechnet | nicht gemessen | ≤ 12 dB (hält den Stand fest, kein Hörziel) |
@@ -669,7 +669,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Geräumt, Welle, Bosstod, Niederlage: Effekt oder Musik? | **Musik** (`ak_*`, Stück `defeat`); Weltklänge dafür entfallen | nie zwei Schlussgesten zugleich |
 | Legendärer Fund: Effekt oder Musikakzent? | **Effekt** `drop_*`, auf die Tonart gestimmt; Musik weicht nur | ein Klang am Ort des Gegenstands |
 | Gefahrenbett der Welt? | entfällt, die Musik trägt Spannung, die Welt schweigt | sonst zwei Spannungsflächen |
-| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −25 / −24,4 / −21,5 LUFS, dazu Absenken durch Ereignisse. Zuerst 2 dB leiser geplant; der Auftraggeber verlangt bei gleicher Prozentzahl etwa gleiche Lautstärke, und im dichten Kampf wären es über 10 dB Abstand gewesen | heute kaum hörbar; Klarheit kommt aus dem Absenken |
+| Musik −9/−6 dB unter dem Treffer oder −27/−24 LUFS? | −25 / −23,9 / −21,5 LUFS, dazu Absenken durch Ereignisse. Zuerst 2 dB leiser geplant; der Auftraggeber verlangt bei gleicher Prozentzahl etwa gleiche Lautstärke, und im dichten Kampf wären es über 10 dB Abstand gewesen | heute kaum hörbar; Klarheit kommt aus dem Absenken |
 | Herzschlag nach eigenem Puls oder Takt? | Einzelschläge auf dem Takt der Musik | zwei Zeitmaße klingen nach Fehler |
 | Bossruf sofort oder nach Stille? | 0,5 s Stille, dann Ruf, dann Motiv | ein Auftritt, eine Uhr |
 | Phasenakzent und 0,6 s Stille? | Akzent beginnt sofort, seine ersten 0,6 s sind fast still | beides erfüllt |
@@ -687,6 +687,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Liste | Inhalt |
 |---|---|
 | `kampf.json`, `gegner.json`, `welt.json` | 143, 117 und 161 neue Klänge mit Auslöser, Block, Paket, Ladeart, Rate und Zielpegel `rel_db` |
+| `abgeleitet.json` | 53 Klänge (55 Dateien), allein aus vorhandenen Aufnahmen gebaut; Rezepte in `../ableitungen.json`, Werkzeug `../ableiten.py` |
 | `akzente.json`, `stuecke.json` | musikalische Akzente je Tonart und Boss; Stücke mit Schleifen und Taktraster |
 | `bestand.json` | weitergenutzte ältere Klänge |
 | `../laute.json` | Laute der Personen: Stimme, Regie, Verfremdung, Schnitt |
@@ -701,6 +702,26 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 ## 14. Stand und Offenes
 
 **Umgesetzt:** Blöcke A bis E. Jeder Klang der Listen hat einen Auslöser, `tools/audio/offen.json` ist leer. 64 ersetzte Altklänge (135 Dateien) sind entfernt, dazu 5 Musik- und 6 Umgebungsdateien.
+
+**Keine stummen Stellen** (`node tools/audio/abgleich.mjs`, geprüft in `tests/audio.coverage.test.ts`): Das Vokabular der Simulation (Effekte, Flächen, Geschosse, Fähigkeiten, Zustände, Zusammenspiel, Weltdinge, Film) läuft einzeln durch die echte Klangregie. Was nicht klingt, steht in `QUIET` (`tools/audio/vokabular.ts`) mit Grund, sonst fällt der Test.
+
+| Anlass | Klang | wo im Code |
+|---|---|---|
+| Talente, Segen, Funde, Begleiter | `wk_*`, `co_*`, am Ort der Wirkung, eine Stufe unter dem auslösenden Schlag; geladen nur, was die Figur trägt | `gifts.ts` |
+| Schild eines Gegners schließt sich | `foe_shield_on`: das Zerspringen rückwärts; am Zustand abgelesen, nie beim ersten Anblick | `foes.ts` |
+| Lücke in der Flut | `do_gap` beim Entstehen, `do_gap_loop` solange sie offen ist; läuft über `own`, damit Gefahr sie nicht wegdrückt | `zones.ts` (`LAID`, `GUIDE`) |
+| Spiegelbilder | `do_image_loop`, die zwei nächsten: trockenes Glas, das Echte weint | `bossClock.ts` |
+| Herz schwebt | `eh_hover_loop`, steigt mit dem Tempo, schweigt im Schadensfenster | `bossClock.ts` |
+| Schutzlicht verlischt, Strahl reißt ab | `eh_light_fade`, `beam_out` | `bossClock.ts`, `zones.ts` |
+| Sog, steigendes Wasser, Dornenboden | `do_pull_loop`, `zl_briar` | `zones.ts` |
+| Portal zur Heimkehr | `portal_build`, 1,8 s bis zum Einrasten wie im Bild, am Portal | `world.ts` |
+| Leise eigene Zustände (nass, unterkühlt, Schock, Blutung, Brand, Gift, unsichtbar …) | vorhandene Klänge, Beiwerk, höchstens alle 0,6 s | `self.ts` (`MY_SOFT`) |
+| Gesten (Fassung 34) | `ge_*` und Rüstung, auf dem Augenblick der Berührung, bis 12 m | `gestures.ts`; die Figur meldet sie über `RenderApi.onStir` |
+| Gepäck | `ui_bag_*`, `ui_pick`, `ui_wear_*` nach Stoff, `ui_unwear`, `ui_lock` | `src/ui/core/gearSound.ts` |
+
+**Musik und Klänge bei gleicher Prozentzahl:** Kampfmusik jetzt −23,9 statt −24,4 LUFS. Gegen Eigenes und Gefahr liegt sie in Raumkämpfen 1,3 bis 2,4 dB darunter, bei Bossen 1,4 bis 2,4 dB darüber (Grenze ±3 dB, `szenen`).
+
+**Neue Hinweise gegen ihre Umgebung** (`node e2e/audio.mjs hinweise`, über 350 Hz, lauteste 50 ms): Lücke +3,7, ihr Ruf neben der Flut −3,2, Schild +3,8, Schutzlicht +4,0, Portal unter dem Todesschrei −4,3 dB. Alle liegen 4 bis 7 dB zur richtigen Seite.
 
 **Gemessen im Messstand** (`node e2e/audio.mjs`, Chromium; zwölf nachgestellte Kämpfe mit Musik, Hall und Lauten; schlechteste Szene, Kopfhörer / Handy)
 | Prüfung | Ziel | Ergebnis |
@@ -778,7 +799,7 @@ Ohne Grafikkarte läuft das Spiel dort mit wenigen Bildern je Sekunde. Über Ruc
 - Akzente: Segen und Elite, Siegel und letztes Siegel, Gefallen und Aufgerichtet liegen im Mel-Abstand nur bei 3,6–5 dB.
 - Gefahrenzeichen untereinander: `dg_charge`/`dg_beam` 7,1, `dg_shot`/`dg_pull` 7,6, `dg_shot`/`dg_beam` 7,8 statt 8. `dg_magic_2` hebt sich im Getümmel um 2,8 statt 3 dB ab, `dg_fuse` nur während der Ticks.
 - Neue Aufnahmen vom 23.12.2026, die nicht im Spiel sind, weil die Messung keine Verbesserung zeigt (Klangerkennung an alter und neuer Datei, kein Hörurteil): `eh_strain_loop` (knisternd wie Papier), `eh_void_open` (Plopp), `fg_judge_start` und `fg_strain_loop` (musikalisch), `fg_void_fall`, `fg_void_grow` (Hufgetrappel), `portal_rise` (Motor), `foe_shield_on` (Schere), `pool_fire` (Bruch statt Auflodern), Fassung 2 von `do_idle` (Sprachanteil).
-- Ohne eigenen Klang bleiben: Portal baut sich auf, Schild eines Gegners entsteht, Boden des Dornenstreifens, Lücke in der Flut, Ende des Blicks, Gesang des Herzens, viele Talente und Fundstücke.
+- Ohne eigenen Klang bleibt der Gesang des Herzens: Dafür gibt es keine brauchbare Aufnahme. Wünsche mit genauer Beschreibung: `docs/befunde/meldung-p.md`.
 - Klänge mit `vorlaeufig` in den Listen sind Ableitungen aus Vorhandenem und sollen durch eigene Aufnahmen ersetzt werden.
 - Kampf- und Bossdauern sind nicht erhoben; Schwellen der Musik sind Startwerte.
 - „Halle“ folgt dem Raumnamen; das Bild zeigt keine Dächer. Das ist eine künstlerische Setzung.

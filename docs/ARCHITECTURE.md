@@ -66,6 +66,7 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 | `combat.ts` | Kampf: ordnet die Teile unten, meldet den Bedarf an Klängen |
 | `danger.ts` | Gefahrensprache: Zeichen je Angriff, „jetzt“ endet auf dem Wirken; Wesen beim Ausholen |
 | `hits.ts`, `kits.ts`, `self.ts` | eigene und fremde Treffer in Schichten; Fähigkeiten; eigene Lage (Leben, Ausdauer, Parade, Bereitschaft) |
+| `gifts.ts`, `gestures.ts` | was Talente, Segen, Funde und Begleiter auslösen; Gesten der Figuren (gemeldet über `RenderApi.onStir`, `AudioApi.stir`) |
 | `foes.ts`, `shots.ts`, `zones.ts`, `bossClock.ts`, `bossBody.ts` | Gegner; Geschosse; Flächen; Auftritt, Kanäle, Schadensfenster und Tod der Bosse; ihr Atem, Knien und Schmerz |
 | `world.ts` (+ `worldCues`) | Welt: fügt die Teile unten zusammen; Tore, Ereignisse, Arena, Oberfläche |
 | `sources.ts`, `hub.ts` | Dauerquellen aus der Karte: gebündelte Requisiten, Ufer, Gebäude je Ausbaustufe |
