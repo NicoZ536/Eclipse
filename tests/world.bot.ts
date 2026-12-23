@@ -56,7 +56,7 @@ function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean,
 /** Eigene Wegsuche über die ganze Karte (die der KI reicht nur 90 m): Entfernungsfeld je Ziel, Halbmeterraster. */
 interface Way { key: string; dist: Int32Array }
 const ways = new WeakMap<World, Way[]>();
-function way(w: World, h: Actor, t: { x: number; z: number }, /** Raum statt Gegenstand: ungefähr dorthin genügt */ about: boolean): { x: number; z: number } | null {
+export function way(w: World, h: Actor, t: { x: number; z: number }, /** Raum statt Gegenstand: ungefähr dorthin genügt */ about: boolean): { x: number; z: number } | null {
   const W = w.map.w * 2, sig = w.state.gates.map((g) => (g.closed ? 1 : 0)).join(''), cell = (x: number, z: number) => Math.floor(z * 2) * W + Math.floor(x * 2), key = `${cell(t.x, t.z)}|${sig}|${about}`; let l = ways.get(w); if (!l) ways.set(w, (l = []));
   let f = l.find((o) => o.key === key);
   if (!f) {

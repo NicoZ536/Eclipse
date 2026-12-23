@@ -216,6 +216,13 @@ export interface RunState {
   bossId: number;
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
+  /** nur auf der Karte `prolog` */ prolog?: PrologState;
+}
+/** Stand der ersten Mission. Die Oberfläche liest daraus Hinweis und Abblende, die App den Rastpunkt. */
+export interface PrologState {
+  /** laufender Schritt */ step: string; /** letzter Rastpunkt, 0 = Anfang der Straße */ rest: number;
+  /** Was hier weiterhilft, sobald jemand einige Sekunden festhängt (HintId der Oberfläche); null = nichts */ hint: string | null;
+  /** Bild kurz dunkel, während der Gefährte den Helden wegzieht */ dark: boolean;
 }
 
 /** Stimmung, die die Umgebung live umsetzt (Bossphasen, Ereignisse). */
@@ -274,6 +281,8 @@ export type SimEvent =
   | { type: 'shake'; x: number; z: number; power: number }
   | { type: 'ping'; playerId: number; x: number; z: number }
   | { type: 'denied'; playerId: number; reason: 'cooldown' | 'energy' | 'stamina' | 'range' | 'none' }
+  /** Am Feuer gewählt: Anfangsfilm noch einmal ansehen oder die erste Mission noch einmal gehen */
+  | { type: 'scene'; playerId: number; scene: 'film' | 'prolog' }
   | { type: 'runEnd'; victory: boolean };
 
 /** Zuverlässig übertragene Spielerbefehle (nicht pro Tick). */
