@@ -24,7 +24,7 @@ export const corvin: NpcDef = {
       leave: { tone: 'sad', text: 'Ja, klar. Weiterziehen. Das wollte ich ja auch immer. Glaube ich.', options: [['Du kannst auch einfach bleiben.']] },
     }),
     talk('talk_corvin_after_tyrant', { needs: [B.tyrant] }, {
-      a: { tone: 'neutral', text: 'Ihr geht jetzt in die Zitadelle, oder? Heute Abend koche ich für den ganzen Hof. Es kostet nichts.', options: [['Umsonst? Bist du krank?', 'sick'], ['Das ist sehr nett von dir.', 'kind']] },
+      a: { tone: 'neutral', text: 'Ihr geht jetzt in die Zitadelle, oder? Heute Abend koche ich für den ganzen Hof. Es kostet nichts.', alt: [[doneFlag('valtheris_corvin'), 'Ihr geht jetzt in die Zitadelle, oder? Heute Abend koche ich für den ganzen Hof, aus dem Kochbuch von meiner Mutter. Es kostet nichts.', 'neutral']], options: [['Umsonst? Bist du krank?', 'sick'], ['Das ist sehr nett von dir.', 'kind']] },
       sick: { tone: 'laugh', text: 'Wahrscheinlich! Aber wenn euch etwas passiert, nützt mir mein ganzes Gold nichts. Also kommt gefälligst wieder.', options: [['Wir kommen wieder.']] },
       kind: { tone: 'think', text: 'Ich bin nicht nett, ich habe Angst um euch. Und wenn ich Angst habe, koche ich. Also kommt gefälligst wieder.', options: [['Wir kommen wieder.']] },
     }),

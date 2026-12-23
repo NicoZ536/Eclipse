@@ -5,12 +5,13 @@
 import type { NpcDef, TalkDef, TalkLine } from '../types';
 import { ashlands, ashlandsIdle } from './ashlands';
 import { citadel, citadelIdle } from './citadel';
-import { sanctum } from './sanctum';
-import { valtheris } from './valtheris';
+import { passage } from './passage';
+import { sanctum, sanctumIdle } from './sanctum';
+import { valtheris, valtherisIdle } from './valtheris';
 
 export type ChapterTalks = Record<string, TalkDef[]>;
-const ALL: ChapterTalks[] = [valtheris, sanctum, ashlands, citadel];
+const ALL: ChapterTalks[] = [passage, valtheris, sanctum, ashlands, citadel];
 /** Alltagszeilen eines Kapitels, je Bewohner */
-const IDLE: Record<string, TalkLine[]>[] = [ashlandsIdle, citadelIdle];
+const IDLE: Record<string, TalkLine[]>[] = [valtherisIdle, sanctumIdle, ashlandsIdle, citadelIdle];
 /** Hängt die Kapitelgespräche an: Was der Bewohner sonst zu sagen hat, kommt zuerst. */
 export const withChapters = (n: NpcDef): NpcDef => ({ ...n, talks: [...n.talks, ...ALL.flatMap((c) => c[n.id] ?? [])], idle: [...n.idle, ...IDLE.flatMap((c) => c[n.id] ?? [])] });
