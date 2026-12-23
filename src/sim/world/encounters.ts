@@ -1,4 +1,5 @@
 /** Begegnungen: Zusammenstellung nach Rollen und Budget, Wellen, Hinterhalte, Arenasperre. */
+import { withEarlyFoes } from './early';
 import { SOLDIER_IDS, type EliteModId, type EnemyId } from '../../contracts/ids';
 import type { Actor, MapRoom } from '../../contracts/sim';
 import type { EnemyDef } from '../../contracts/defs';
@@ -53,7 +54,7 @@ function marching(w: World, budget: number, depth: number): boolean {
 const SURPLUS = 6;
 export function compose(w: World, budget: number, depth: number, eliteCount = 0): Spawn[] {
   eliteCount += w.mem.extraElites ?? 0; // Auftrag vom Jagdbrett
-  const squad = marching(w, budget, depth), pool = (squad ? SOLDIER_IDS.map((id) => ({ id: id as EnemyId, w: 1 })) : Regions.get(w.state.spec.regionId).enemies).map((e) => ({ w: e.w, v: Enemies.get(e.id) })), byRole = (r: Role) => pool.filter((e) => e.v.role === r);
+  const squad = marching(w, budget, depth), pool = (squad ? SOLDIER_IDS.map((id) => ({ id: id as EnemyId, w: 1 })) : w.state.spec.early ? withEarlyFoes(Regions.get(w.state.spec.regionId).enemies) : Regions.get(w.state.spec.regionId).enemies).map((e) => ({ w: e.w, v: Enemies.get(e.id) })), byRole = (r: Role) => pool.filter((e) => e.v.role === r);
   const fits = (squad ? SQUADS : RECIPES).filter((r) => depth >= r.min && byRole(r.lead[0]!).some((e) => e.v.cost <= budget * 0.6)), recipe = fits.length ? w.rng.weighted(fits.map((v) => ({ w: v.w, v }))) : null;
   const out: Spawn[] = [], most = partyOf(w).maxWave; let left = budget;
   const buy = (role: Role | null) => {
