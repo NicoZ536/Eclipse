@@ -65,6 +65,13 @@ const VIGNETTES: Record<string, Vignette> = {
   valtheris_giant: set([G.dirt, 3.4], [['rubble', -1.5, -0.8, 0, 1.2], ['rubble', 1.6, -0.6, 1, 1.1], ['pillar_broken', 0.3, -1.6, 0.5, 1.1], ['rubble', -2.9, 0.2, 2, 0.9], ['cart', 2.9, 0.9, 1.6, 0.8], ['rock', -0.5, 0.6, 0, 0.8]]),
   valtheris_corvin: set([G.dirt, 2.6], [['cart', -2.7, -1.1, 1, 0.95], ['barrel', 1.8, -1], ['bones', 1.4, 0.8], ['skull_pile', 2.4, -0.2, 0, 0.7], ['crate', 1.2, -1.9, 0.5, 0.8]]),
 
+  /** Verlassene Werkstatt: Ofen, Werkbank, Kohlen */
+  valtheris_tools: set([G.stone, 2.8], [['table', -2.4, -0.7, 0.4, 0.95], ['barrel', 1.9, -1], ['crate', 2.6, -0.3, 0.5, 0.9], ['chain_pillar', -1.1, -2.3, 0, 0.75], ['rubble', 1.6, 0.8, 0, 0.7]], ['brazier', 0.9, -1.9, 0, 0.9]),
+  /** Hausrat von Leuten, die im Dunkeln umkehren mussten */
+  valtheris_beacon: set([G.dirt, 2.8], [['cart', -2.8, -1.2, 0.7, 0.9], ['crate', 2.3, -1.1, 0.3, 0.9], ['urn', 1.7, -1.7], ['log', 2.7, 0.3, 1.3, 0.75, 1], ['stump', -1.8, 0.7, 0, 0.7]]),
+  /** Waffenkammer der Stadtwache */
+  valtheris_shields: set([G.stone, 2.8], [['weapon_rack', -2.3, -0.8, 0.4], ['weapon_rack', 2.3, -0.9, -0.4], ['banner', -0.9, -2, 0.1], ['banner', 1, -2, -0.1], ['barrel', 3, 0.1, 0, 0.9]]),
+
   // ------------------------------------------------------------ Versunkenes Heiligtum
   /** Schleusenwerk: Steg, Schieberketten, stehendes Wasser */
   sanctum_sluices: set([G.wood, 2.7], [['bridge_rail', 0, -2.2], ['chain_pillar', -2.4, -1.4, 0.2, 0.8], ['chain_pillar', 2.4, -1.4, -0.2, 0.8], ['barrel', -1.9, 0.4], ['vines', 1.6, -0.6]]),
@@ -89,6 +96,15 @@ const VIGNETTES: Record<string, Vignette> = {
   sanctum_liar: set([G.tile, 3], [['altar', 0, -1.4], ['log', -1.9, 0.2, 0.3, 0.7, 0], ['log', 1.9, 0.2, -0.3, 0.7, 0], ['crate', -2.6, -1.2, 0.3], ['urn', 1.6, -1.3], ['urn', 2.1, -0.9], ['banner_torn', 0, -2.5]], ['candles', 0.9, -0.3]),
   sanctum_shell: (s) => { s.paint(3.2, G.shallow, 1, 0, -0.3); arc(s, 'coral', 5, 2.2, { scale: 1.1 }); s.put('rock', -1, -0.7, 0, { scale: 0.9 }); s.put('rock_large', 0.4, -1, 0, { scale: 0.7 }); s.put('reeds', -2.6, 0.4); s.put('bones', 1.2, 0.7); s.put('bridge_rail', 2.8, 0.4, 1); },
   sanctum_talla: set([G.stone, 2.6], [['banner', -1.8, -0.9, 0.1], ['banner', 1.8, -0.9, -0.1], ['bones', -1.3, 0.8], ['bones', 1.4, 0.7, 1], ['vines', 2.3, 0]], ['candles', 0.6, 0.9]),
+
+  /** Beschriebene Steine im Halbkreis, davor ein Lesepult */
+  sanctum_visit: (s) => { s.paint(2.8, G.tile, 0.5, 0, -0.3); arc(s, 'rune_stone', 4, 2.4, { scale: 0.75 }); s.put('table', 2.6, 0.2, -0.7, { scale: 0.85 }); s.put('candles', -1.6, 0.6); s.put('vines', 1.4, -0.7); },
+  /** Anlegestelle: Steg, Taue, Fracht */
+  sanctum_boat: set([G.wood, 2.9], [['bridge_rail', 0, -2.3], ['barrel', -2.2, -0.8], ['barrel', -2.8, -0.1, 0.5, 0.9], ['crate', 2.3, -0.9, 0.4, 0.9], ['reeds', 2.8, 0.3], ['reeds', -1.4, -2]]),
+  /** Herabgestürztes Tempeldach */
+  sanctum_copper: set([G.stone, 2.9], [['pillar_broken', -2.6, -1, 0.3], ['rubble', 2.3, -0.9, 0, 0.9], ['rubble', 1.2, -2, 1, 0.8], ['log', -1, -2.3, 0.3, 0.8, 1], ['vines', 2.6, 0.3]]),
+  /** Schwarzes Wasser rund um den Riss */
+  sanctum_blackwater: (s) => { s.paint(3.2, G.shallow, 1, 0, -0.2); s.paint(2, G.corrupted, 1); arc(s, 'reeds', 5, 2.6); s.put('coral', -2.1, 0.3, 0, { scale: 0.7 }); s.put('bones', 1.5, 0.9); s.put('crystal_violet', 2.3, -0.2, 1, { scale: 0.5, light: false }); },
 
   // ------------------------------------------------------------ Aschelande
   ash_couriers: set([G.ash, 3], [['crate', -2.5, -1.1, 0.4], ['banner', 2.4, -1.4, -0.2], ['fence', 3.1, 0, 0.9], ['barrel', -3.1, -0.3], ['bones', -1.8, 0.8]]),
