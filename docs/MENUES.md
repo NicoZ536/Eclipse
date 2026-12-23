@@ -40,10 +40,15 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 | **Karte** | Volle Fläche. Legende und Auftrag liegen als Zettel am Rand und lassen sich wegklappen. |
 | **Rast** | Ein Lagerfeuer in der Mitte, die Wege als große Tafeln darum, „Weiter“ am Daumen. Vorräte und Ziele rücken auf ein eigenes Blatt. |
 
-Einstellungen und Wegweiser bekommen nur den Rahmen.
+| **Wegweiser** | Ein aufgeschlagenes Buch auf hellem Papier: Lesezeichen, je Kapitel ein Kopfbild mit der Person, die davon erzählt, unten weiterblättern. |
+
+Einstellungen bekommen nur den Rahmen.
 
 ## Reihenfolge
-Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster.
+Rahmen und Gepäck, Schmiede, Charakter und Talente, Händler, Portal, Archiv, Heiligtum, Trainingsplatz, Karte, Rast. Je Fenster ein Commit; alte Klassen gehen mit dem alten Fenster. Händler, Archiv, Heiligtum, Trainingsplatz, Rast und Wegweiser sind fertig; `node e2e/stationen.mjs` spielt sie in drei Größen durch.
+
+## Neue Gegner im Bestiarium
+Ein Gegner erscheint von selbst, sobald ihn ein Gebiet in `src/data/regions.ts` nennt, gleich in welcher Liste. Mit Bossangabe steht er bei den Bossen, mit einer unbekannten Rolle bei den Zwischengegnern. Sein Bildnis zeichnet `node src/ui/dev/portraits.mjs <kennung>`.
 
 ## Neues Motiv hinzufügen
 Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beispiel `w_hammer_2`. Ein Motiv gilt für alle drei Güteklassen. Grundformen mit Bauplan (`look`, siehe `docs/BEUTE.md`) brauchen keins: `motif()` leitet ihr Bild aus dem Bauplan ab.

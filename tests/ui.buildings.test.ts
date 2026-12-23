@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { hero, item } from './meta.helpers';
-import { EXPEDITION_REGIONS, RARITIES } from '../src/contracts/ids';
+import { existsSync } from 'node:fs';
+import { EXPEDITION_REGIONS, MIDBOSS_IDS, RARITIES } from '../src/contracts/ids';
+import { beatenFlag, metFlag } from '../src/data/story/midbossTales';
 import type { EnemyDef, SynergyDef } from '../src/contracts/defs';
 import { exchangeYield } from '../src/meta/actions';
 import { DIFFICULTY } from '../src/sim/world/director';
@@ -67,8 +69,15 @@ describe('Bestiarium', () => {
   it('nimmt neue Gegner allein aus den Daten auf', () => {
     const { p } = hero(), woods = Regions.get('woods') as unknown as { guardians?: { id: string }[] }, base = Enemies.get('lost'), def = { ...base, id: 'probe_hueter', name: 'Probehüter', role: 'warden', family: 'wraith' } as unknown as EnemyDef, before = bestiary(p).length;
     const real = Enemies.all.bind(Enemies), spy = vi.spyOn(Enemies, 'all').mockImplementation(() => [...real(), def]);
-    try { expect(bestiary(p)).toHaveLength(before); woods.guardians = [{ id: 'probe_hueter' }]; const b = bestiary(p).find((x) => (x.def.id as string) === 'probe_hueter')!; expect(b).toMatchObject({ known: true, rank: 'mid', regions: ['woods'] }); expect(familyOf(def).word).toBe('Wesen'); expect(roleOf(def)).toBe(''); expect(traitsOf(def).every((t) => t.n === 3)).toBe(true); }
+    try { expect(bestiary(p)).toHaveLength(before); woods.guardians = [{ id: 'probe_hueter' }]; const b = bestiary(p).find((x) => (x.def.id as string) === 'probe_hueter')!; expect(b).toMatchObject({ known: true, rank: 'mid', regions: ['woods'] }); expect(familyOf(def).word).toBe('Wesen'); expect(roleOf(def)).toBe(''); const own = traitsOf(def); expect(own).toHaveLength(4); for (const t of own) { expect(t.n).toBeGreaterThanOrEqual(1); expect(t.n).toBeLessThanOrEqual(5); } /* gemessen an den Zwischengegnern, neben denen er steht */ expect(own.find((t) => t.label === 'Leben')!.n).toBe(1); }
     finally { spy.mockRestore(); delete woods.guardians; }
+  });
+  it('führt Zwischengegner nur, wenn Kapitel gespielt werden, und verbirgt sie bis zur ersten Begegnung', () => {
+    const { p } = hero(), mids = (live: boolean) => bestiary(p, live).filter((b) => b.def.midboss); p.story.unlockedRegions = [...EXPEDITION_REGIONS];
+    expect(mids(false)).toEqual([]); expect(bestiary(p, true)).toHaveLength(bestiary(p, false).length + MIDBOSS_IDS.length);
+    expect(mids(true).map((b) => b.def.id)).toEqual([...MIDBOSS_IDS]); expect(mids(true).every((b) => !b.known && b.rank === 'mid' && b.regions.length === 1 && b.tale!.tips.length > 0)).toBe(true);
+    p.story.flags[metFlag('high_priest')] = 1; expect(mids(true).filter((b) => b.known).map((b) => b.def.id)).toEqual(['high_priest']); expect(mids(true).some((b) => b.tale!.beaten)).toBe(false);
+    p.story.flags[beatenFlag('high_priest')] = 1; expect(mids(true).filter((b) => b.tale!.beaten)).toHaveLength(1); for (const b of mids(true)) expect(existsSync('public/' + b.tale!.image), b.def.id).toBe(true);
   });
   it('ordnet gewöhnliche Gegner vor Bosse und misst sie in fünf Stufen', () => { const all = bestiary(hero().p), ranks = all.map((b) => b.rank); expect(ranks.lastIndexOf('common')).toBeLessThan(ranks.indexOf('boss')); expect(rankOf(Enemies.get('hollow_stag'))).toBe('boss'); for (const b of all) for (const t of traitsOf(b.def)) { expect(t.n).toBeGreaterThanOrEqual(1); expect(t.n).toBeLessThanOrEqual(5); } });
   it('hat für jeden Gegner, Begleiter und Hüter ein Bildnis oder kommt ohne aus', () => { expect(portraitUrl('lost')).toBeTruthy(); expect(portraitUrl('gibt_es_nicht')).toBeUndefined(); for (const k of Object.values(KEEPER)) expect(portraitUrl('npc_' + k.npc), k.name).toBeTruthy(); });
