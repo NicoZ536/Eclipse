@@ -27,7 +27,7 @@ describe('Figuren in der Gruppe', () => {
   });
   it('tauscht die Figur beim Umziehen, auch bei Mitspielern; im Kampf wartet ein noch ungebautes Modell', () => {
     const t = party(2, 0), [me, mate] = t.w.players as [Actor, Actor]; t.step(); const a = t.fig(me), b = t.fig(mate); t.step(); expect(t.fig(me)).toBe(a); me.look = { ...me.look!, weapon: 'hammer', weaponTier: 4 }; t.step(); expect(t.fig(me)).not.toBe(a); expect(t.fig(me).model).not.toBe(a.model); expect(a.root.parent).toBeNull(); expect(t.fig(mate)).toBe(b);
-    t.w.state.mood.danger = 1; mate.look = { ...mate.look!, armorTier: 5 }; t.step(3); expect(t.fig(mate)).toBe(b); t.w.state.mood.danger = 0; t.step(); expect(t.fig(mate)).not.toBe(b); const c = t.fig(me); me.look = { ...me.look!, tint: '#ff0000' }; t.step(); expect(t.fig(me)).not.toBe(c); expect(t.fig(me).model).toBe(c.model);
+    t.w.state.mood.danger = 1; mate.look = { ...mate.look!, armorTier: 5 }; t.step(3); expect(t.fig(mate)).toBe(b); t.w.state.mood.danger = 0; t.step(); expect(t.fig(mate)).toBe(b); /* jetzt entsteht es in Scheiben */ let n = 0; while (t.fig(mate) === b && n++ < 2000) t.step(); expect(t.fig(mate)).not.toBe(b); expect(b.root.parent).toBeNull(); const c = t.fig(me); me.look = { ...me.look!, tint: '#ff0000' }; t.step(); expect(t.fig(me)).not.toBe(c); expect(t.fig(me).model).toBe(c.model);
   });
   it('ganz zerfallene Figuren zeichnen nichts mehr', () => { const t = party(1, 1), a = t.w.state.actors[1]!; t.step(40); expect(t.fig(a).root.visible).toBe(true); a.dead = true; a.deadT = 1; t.step(); expect(t.fig(a).root.visible).toBe(true); a.deadT = 2.5; t.step(); expect(t.fig(a).root.visible).toBe(false); });
   it('Geister sind auf Mittel und Niedrig vereinfacht, auf Hoch unverändert', () => {
@@ -46,5 +46,12 @@ describe('Figuren in der Gruppe', () => {
   it('baut die Bewohner der Zuflucht schon hinter dem Titel, ohne etwas ins Bild zu stellen', () => {
     const q = qualityFor('low'), scene = new THREE.Scene(), stage = new FigureStage(scene, createWorldUniforms(), () => q), st = stage as unknown as { queue: unknown }; stage.idle(); expect(st.queue).not.toBeNull(); for (let i = 0; i < 8000 && st.queue; i++) stage.idle();
     expect(st.queue).toBeNull(); expect(scene.children.length).toBe(0); for (const id of ['brannoc', 'ysolde', 'maera', 'corvin', 'talla', 'veyra']) { const steps = prewarmFigures(['npc_' + id], q); expect(steps.next().value).toBeTruthy(); } stage.idle(); expect(st.queue).toBeNull();
+  });
+  it('lässt einen Mitspieler, der unterwegs dazukommt, in Scheiben entstehen und wechselt Kleider erst mit fertigem Modell', () => {
+    const { w, p } = world({ region: 'hub', empty: true }), q = { ...qualityFor('low') }, scene = new THREE.Scene(), stage = new FigureStage(scene, createWorldUniforms(), () => q), s = { localId: p.id, state: w.state, map: w.map, alpha: 1, role: 'client' } as unknown as GameSession; stage.sync(s, 1 / 60);
+    const mate = { ...p, id: 9001, defId: 'soulcaller', look: { weapon: 'soulstaff', armorTier: 2, weaponTier: 2, tint: '#88aaff' }, mem: {} } as unknown as Actor, other = (tier: number) => { mate.look = { ...mate.look!, armorTier: tier }; }; w.state.actors.push(mate);
+    const until = (ok: () => boolean) => { let n = 0; while (!ok() && n < 8000) { stage.sync(s, 1 / 60); n++; } return n; }; expect(until(() => stage.figs.has(9001))).toBeGreaterThan(1); const was = stage.figs.get(9001)!; expect(scene.children).toContain(was.root);
+    other(4); expect(until(() => stage.figs.get(9001) !== was)).toBeGreaterThan(1); expect(scene.children).not.toContain(was.root); expect(scene.children).toContain(stage.figs.get(9001)!.root);
+    const mine = stage.figs.get(p.id)!; p.look = { weapon: 'greatsword', armorTier: 4, weaponTier: 4, tint: '#cc8844' } as Actor['look']; stage.sync(s, 1 / 60); expect(stage.figs.get(p.id)).not.toBe(mine); // der eigene Held sofort
   });
 });

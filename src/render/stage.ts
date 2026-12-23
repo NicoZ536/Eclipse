@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
-import type { Actor } from '../contracts/sim';
+import type { Actor, FigureLook } from '../contracts/sim';
 import type { RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
 import { Companions, Regions, Summons } from '../sim/registry';
@@ -61,7 +61,7 @@ export class FigureStage {
   private *forecast(region: RegionId, q: QualitySettings): Steps { for (const m of prewarmFigures(castOf(region), q)) { if (m?.ghost && q.tier !== 'high') yield* slimGhost(m); yield; } }
   /** Die Bewohner der Zuflucht stehen als Erste im Bild: Sie entstehen schon hinter dem Titel, sonst zusammen in einem Stück beim ersten Betreten. */
   idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) this.run(SPARE); }
-  private *gather(ids: readonly string[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }
+  private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }
   /** Stufe, für die das geschah */ private folk = '';
   /** Bauschritte für `ms` Millisekunden; worauf schon jemand wartet, zuerst */
   private run(ms: number) {
@@ -96,20 +96,22 @@ export class FigureStage {
   }
   private add(a: Actor): Figure { const f = makeFigure(a, this.q()); this.figs.set(a.id, f); this.scene.add(f.root); if (a.kind === 'player') this.looks.set(a.id, lookKey(a.look)); return f; }
   /**
-   * Umgezogen: Waffe, Rüstung oder Farbe der Figur stimmen nicht mehr. Der eigene Held wechselt sofort (das Fenster ist dabei noch offen), Mitspieler im Kampf erst danach,
-   * wenn ihr Modell noch gebaut werden muss: Sonst stünde das Bild mitten im Gefecht.
+   * Umgezogen: Waffe, Rüstung oder Farbe der Figur stimmen nicht mehr. Der eigene Held wechselt sofort (das Fenster ist dabei noch offen), Mitspieler, sobald ihr neues Modell steht.
+   * Im Gefecht wird damit gar nicht erst begonnen.
    */
   private redress(a: Actor, f: Figure, own: boolean, danger: number): Figure {
-    if (this.looks.get(a.id) === lookKey(a.look) || (!own && danger > 0.15 && !hasModel(a, this.q()))) return f; this.scene.remove(f.root); f.dispose(); return this.add(a);
+    if (this.looks.get(a.id) === lookKey(a.look) || (!own && !hasModel(a, this.q()) && (danger > 0.15 || !this.arrived(a)))) return f; this.scene.remove(f.root); f.dispose(); return this.add(a);
   }
+  /** Steht das Modell dieses Mitspielers? Wer erst unterwegs dazukommt, dessen Modell entsteht in Scheiben, und die Figur erscheint, sobald es fertig ist: Am Stück gebaut hielte es bei allen das Bild an. */
+  private arrived(a: Actor): boolean { const q = this.q(), look = a.look ?? a.setup?.look; if (!look || hasModel(a, q)) return true; this.urgent ??= this.gather([{ id: a.defId as string, look }], q); return false; }
   sync(s: GameSession, dt: number) {
-    const { figs, u } = this, frame = ++this.frame, actors = s.state.actors, al = s.alpha, view = viewActor(s); let mate = false;
+    const { figs, u } = this, frame = ++this.frame, actors = s.state.actors, al = s.alpha, view = viewActor(s), first = !this.mates; let mate = false;
     // Im Raum kann jederzeit ein Begleiter dazukommen (ein Mitspieler geht, der Begleiter wechselt). Darum entstehen alle im ersten Bild der Karte, noch zur Ladezeit.
     if (!this.mates) { this.mates = true; if (s.role !== 'solo') for (const _ of prewarmFigures(Companions.all().map((c) => (c.look ? { id: c.id, look: c.look } : c.id)), this.q())); }
     if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) draftFigures(castOf(r), this.q()); }
     this.mateId = view ? this.nearestMate(s, view) : 0;
     for (const a of actors) {
-      let f = figs.get(a.id); if (!f) f = this.add(a); else if (a.kind === 'player') f = this.redress(a, f, a.id === s.localId, s.state.mood.danger); f.seenAt = frame;
+      let f = figs.get(a.id); if (!f) { if (!first && a.kind === 'player' && a.id !== s.localId && !this.arrived(a)) continue; f = this.add(a); } else if (a.kind === 'player') f = this.redress(a, f, a.id === s.localId, s.state.mood.danger); f.seenAt = frame;
       const st = this.stops.get(a.id) ?? 0; if (st > 0) st - dt > 0 ? this.stops.set(a.id, st - dt) : this.stops.delete(a.id);
       const x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al); f.root.position.set(x, a.y, z); f.root.rotation.y = lerpAngle(a.pf, a.facing, al); f.update(a, st > 0 ? dt * 0.06 : dt, s);
       if (a === view) u.uHero.value.set(x, 0, z); else if (a.id === this.mateId) { mate = true; u.uHero2.value.set(x, 0, z); }
