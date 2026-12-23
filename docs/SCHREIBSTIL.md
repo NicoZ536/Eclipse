@@ -77,7 +77,7 @@ Anrede an die Gruppe „ihr“; nur wo ein einzelner Spieler vor einem Fenster s
 - Kurzmeldungen im Kampf: Ergebnis zuerst, dann Farbe: „Das Siegel ist offen.“
 
 ## 5. Technische Grenzen
-- **Laute statt Sprache:** Zu jeder Zeile spielt das Spiel einen kurzen Laut der Person, passend zu `tone`. Ersatztexte (`alt`, `group`) dürfen eine eigene Stimmung haben.
+- **Laute statt Sprache:** Zu jeder Zeile spielt das Spiel einen kurzen Laut der Person, passend zu `tone`. Ersatztexte (`alt`, `group`) dürfen eine eigene Stimmung haben. Der Wortlaut ist frei änderbar, daran hängt keine Aufnahme.
 - Höchstens 50 Wörter je Text (Ereignisangebote 40), Antworten 9. Kein Text doppelt. „…“ und „ – “ richtig setzen, nie "..." oder drei Punkte. In Dialogen steht Rede in „…“ nur, wenn auch erzählt wird.
 - Ereignisangebote zerlegt der Code: „Preis: X. Dafür: Y.“, „Lege X in die Schale. Dafür: Y.“, „Dafür bis Laufende: Y.“, „(eine Rast halbiert es)“, am Ende der Beschriftung „: 30 Gold“. Dieses Gerüst und die Wörter Trank, Segen, Truhe, Höchstleben, geheilt, Eclipse-Splitter, Rüstung, Gold, Erfahrung, -tempo, schneller, Schaden bleiben wörtlich, sie bestimmen Preis und Symbol. Darum bleibt dort auch „Fähigkeiten laden 8 % schneller“. Titel und Sprechernamen bestimmen das Symbol, also nicht ändern.
 - **Zwei bis vier Spieler:** nie „beide“, „zu dritt“, „gleich zwei“ für die Spieler, außer es gibt eine `group`-Fassung. Besser „alle“, „keiner allein“, „nebeneinander“.

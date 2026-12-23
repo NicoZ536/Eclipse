@@ -1,4 +1,5 @@
 /** Hüter der sechs Gebäude: Begrüßung und Scherenschnitt im Oval. */
+import type { AudioApi } from '../../../contracts/app';
 import type { BuildingId } from '../../../contracts/ids';
 import type { Tone } from '../../../contracts/sim';
 import { hatchLines, oval, Plate, smooth, type Pt } from './engrave';
@@ -15,7 +16,8 @@ export const KEEPER: Record<BuildingId, Keeper> = {
 /** Eine Zeile je Besuch; wechselt mit jedem Öffnen. */
 let visits = Math.floor(Math.random() * 12);
 export const greet = (id: BuildingId): { text: string; tone: Tone } => { const l = KEEPER[id].lines; return l[visits++ % l.length]!; };
-export const greeting = (id: BuildingId): string => greet(id).text;
+/** Zeile des Hüters beim Öffnen, dazu sein kurzer Laut */
+export const welcome = (ui: { audio: AudioApi }, id: BuildingId): string => { const l = greet(id); ui.audio.greet?.(KEEPER[id].npc, l.tone, l.text); return l.text; };
 
 // ---------------------------------------------------------------- Scherenschnitte, Blick nach rechts, Feld 100 × 120
 type Look = { face: Pt[]; draw(pl: Plate): void; extra(pl: Plate): void };

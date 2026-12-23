@@ -5,8 +5,8 @@
 import type { CompanionId } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
-import { findTrait } from '../../data/traits';
 import { COMPANION_LINES } from '../../data/story/companions';
+import { findTrait } from '../../data/traits';
 import { Abilities, Brains, Classes, Enemies } from '../registry';
 import { angleDiff, angleTo, clamp, dist, hypot } from '../../core/math';
 import { isGroup, presentPlayers } from '../party';

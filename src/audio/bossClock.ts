@@ -46,6 +46,7 @@ export class BossClock {
       case 'cast': {
         const a = find(e.actorId); if (!a?.boss) return a?.defId === 'mirror_image'; if (e.phase !== 'active') return true; const n = BOSS_CUES[e.ability]?.[1]; const how = BOSS_HOW[e.ability]; if (n) say(n, a, { limits: [{ key: n, every: 0.1 }], follow: RUSH.has(e.ability) ? a.id : undefined, ...how?.hit }); if (how?.more) for (const m of how.more) say(m.name, a, m); if (e.ability === 'hs_vanish') this.mist = this.now + MIST; return true;
       }
+      case 'bark': { if (find(e.actorId)?.boss) this.body.speak(this.now, desk); return false; }
       case 'stagger': { const a = find(e.actorId); if (!a?.boss) return false; this.fall(a, desk, say); return true; }
       // Treffer auf Unverwundbare prallen ab, damit man es merkt
       case 'miss': { const a = e.reason === 'invulnerable' ? find(e.dstId) : undefined; if (a?.boss && !a.dead) say('ward_deflect', a, WARD); return false; }

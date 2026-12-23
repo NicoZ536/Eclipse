@@ -68,7 +68,7 @@ function decoder(ctx: BaseAudioContext, rate: number | undefined): BaseAudioCont
 /** Dekodiert Klangdateien und hält sie bereit. Gleichzeitige Anfragen teilen sich einen Abruf; `limit` (Anzahl) und `maxBytes` begrenzen den Speicher (zuletzt benutzte bleiben). */
 export class SoundCache {
   private ready = new Map<string, AudioBuffer>(); private pending = new Map<string, Promise<AudioBuffer | null>>(); private retry = new Retry(); private larder: Larder;
-  /** belegter Speicher in Byte */ bytes = 0; /** Was die Lage verlangt, weicht nie. */ wanted: (url: string) => boolean = () => false; /** Im Kampf wird nur auf ausdrücklichen Wunsch dekodiert. */ held: () => boolean = () => false;
+  /** belegter Speicher in Byte */ bytes = 0; /** Was die Lage verlangt, weicht nie. */ wanted: (url: string) => boolean = () => false; /** Im Kampf wird nur auf ausdrücklichen Wunsch dekodiert. */ held: () => boolean = () => false; /** Die kleine Rohdatei bleibt nach dem Dekodieren im Vorrat, statt später neu zu laden. */ lasting = false;
   constructor(base: string, private ctx: BaseAudioContext, private limit = Infinity, private maxBytes = Infinity, larder?: Larder) { this.larder = larder ?? new Larder(base); }
   has(url: string) { return this.ready.has(url); }
   get(url: string): AudioBuffer | null { const b = this.ready.get(url); if (!b) return null; this.ready.delete(url); this.ready.set(url, b); return b; }
@@ -80,6 +80,7 @@ export class SoundCache {
   }
   private async decode(url: string, rate?: number, now = false): Promise<AudioBuffer | null> {
     const raw = await this.larder.take(url); if (!raw) return null; if (!now && this.held()) { this.larder.put(url, raw); return null; } // der Kampf begann, während das Netz noch lieferte
+    if (this.lasting) this.larder.put(url, raw.slice(0));
     try {
       const b = await decoder(this.ctx, rate).decodeAudioData(raw); this.retry.clear(url); starts.set(b, findOnset(b)); if (b.duration < 3) tail(b); /* jetzt, nicht erst im Kampf */ this.ready.set(url, b); this.bytes += bytesOf(b); this.trim(url); return b;
     } catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, true); return null; } // hier liegt der Fehler an der Datei, nicht am Netz

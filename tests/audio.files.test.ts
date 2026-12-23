@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { UNVOICED, collectLines } from '../tools/voicelines';
 import { BEING, BOSS_CUES, GEFAHR, signOf, strikeOf } from '../src/audio/danger';
 import { FOE_FX } from '../src/audio/foes';
 import { FAMILIES, MATERIAL, impactSound } from '../src/audio/hits';
@@ -14,8 +13,11 @@ import { CAPS, MIB, TOTAL, postOf, type Post } from '../src/audio/bank';
 import { MANIFEST, PIECES, SOUNDS } from '../src/audio/manifest';
 import { levelOf, limitsOf } from '../src/audio/mix';
 import { CORE, CORE_LOOPS, DEEP, ELITE, RARE, START, bossSounds, foeSounds, kitSounds, fewSounds, placeSounds, regionSounds, scoreSounds, share } from '../src/audio/preload';
-import { voiceKey } from '../src/audio/speech';
 import { STEP_SOUNDS } from '../src/audio/steps';
+import { NPCS } from '../src/data/npcs';
+import '../src/sim/content';
+import { KEEPER } from '../src/ui/panels/buildings/keepers';
+import type { Tone } from '../src/contracts/sim';
 import { RECIPES } from '../src/audio/synth';
 import { ARENA, LOOT_SOUND, UI_SOUND, USE_SOUND, WORLD_FX, gateSound } from '../src/audio/worldCues';
 import { PARTING, RISE, ZONE_LOOP, ZONE_SOUND } from '../src/audio/zones';
@@ -29,6 +31,7 @@ const BOSS_ZONES = {
   eclipse_heart: ['eclipse_dark', 'wandering_void', 'echo_embers', 'echo_flood', 'echo_hammer', 'echo_shockring', 'echo_stag_lane', 'echo_wave', 'fold_exit', 'fold_scar', 'heart_counter_ring', 'heart_ring', 'void_beam', 'void_rift_line', 'void_thorn'],
 };
 const root = fileURLToPath(new URL('..', import.meta.url)), size = (f: string) => statSync(`${root}public/audio/${f}`).size;
+/** alle Laute */ const voices = Object.values(MANIFEST.voice).flatMap((p) => Object.values(p).flat());
 const known = (n: string) => !!MANIFEST.sfx[n]?.length || n in RECIPES;
 const measured = JSON.parse(readFileSync(`${root}tools/audio/messwerte.json`, 'utf8')) as Record<string, [number, number, number, number | null]>, open = JSON.parse(readFileSync(`${root}tools/audio/offen.json`, 'utf8')) as Record<'B' | 'C' | 'D', string[]>;
 /** Kanäle aus dem ersten MP3-Rahmen */
@@ -37,7 +40,7 @@ const channels = (f: string) => { const b = readFileSync(`${root}public/audio/${
 
 describe('Audiodateien', () => {
   it('jede Datei im Verzeichnis existiert, ist MP3 und hat eine brauchbare Größe', () => {
-    const all: [string, number, number][] = [...Object.values(MANIFEST.sfx).flat().map((f): [string, number, number] => [f, 1_000, 600_000]), ...Object.values(MANIFEST.voice).map((f): [string, number, number] => [f, 5_000, 250_000]), ...Object.values(MANIFEST.ambience).map((f): [string, number, number] => [f, 100_000, 800_000]), ...Object.values(MANIFEST.music).map((f): [string, number, number] => [f, 50_000, 6_000_000])];
+    const all: [string, number, number][] = [...Object.values(MANIFEST.sfx).flat().map((f): [string, number, number] => [f, 1_000, 600_000]), ...voices.map((f): [string, number, number] => [f, 1_500, 16_000]), ...Object.values(MANIFEST.ambience).map((f): [string, number, number] => [f, 100_000, 800_000]), ...Object.values(MANIFEST.music).map((f): [string, number, number] => [f, 50_000, 6_000_000])];
     expect(all.length).toBeGreaterThan(800);
     for (const [f, min, max] of all) { const n = size(f); expect(n, f).toBeGreaterThan(min); expect(n, f).toBeLessThan(max); const b = readFileSync(`${root}public/audio/${f}`).subarray(0, 3); expect(b.toString('latin1') === 'ID3' || (b[0] === 0xff && (b[1]! & 0xe0) === 0xe0), f).toBe(true); }
   });
@@ -45,14 +48,26 @@ describe('Audiodateien', () => {
   it('jedes Gebiet hat seine Umgebung', () => { for (const r of ['hub', ...EXPEDITION_REGIONS]) expect(MANIFEST.ambience[r], r).toBeTruthy(); });
 });
 
-describe('Sprechzeilen', () => {
-  const lines = collectLines(), skip = new Map(UNVOICED.map((u) => [u.text, u.why]));
-  it('jede feste Zeile hat eine Aufnahme oder eine begründete Ausnahme', () => {
-    expect(lines.length).toBeGreaterThan(500); expect(lines.filter((l) => !MANIFEST.voice[l.key] && !skip.has(l.text)).map((l) => `${l.where}: ${l.text}`)).toEqual([]);
+describe('Laute der Personen', () => {
+  const TONES: Tone[] = ['neutral', 'happy', 'laugh', 'sad', 'surprised', 'angry', 'think', 'hurt', 'threat', 'triumph'], BOSS_TONES: Tone[] = ['neutral', 'laugh', 'sad', 'angry', 'hurt', 'threat', 'triumph'], people = [...NPCS.map((n) => n.id), 'c_guardian', 'c_arcanist', 'c_hunter', 'c_healer'];
+  const heard = JSON.parse(readFileSync(`${root}tools/audio/laute.messwerte.json`, 'utf8')) as Record<string, [seconds: number, lufs: number, peak: number, lead: number]>, isBoss = (f: string) => (BOSS_IDS as string[]).includes(f.split('/')[0]!);
+  it('jede Person hat zu jeder Stimmung einen Laut in mindestens zwei Fassungen', () => {
+    for (const p of people) for (const t of TONES) expect(MANIFEST.voice[p]?.[t]?.length ?? 0, `${p}/${t}`).toBeGreaterThanOrEqual(['neutral', 'think', 'happy'].includes(t) ? 3 : 2);
+    for (const b of BOSS_IDS) for (const t of BOSS_TONES) expect(MANIFEST.voice[b]?.[t]?.length ?? 0, `${b}/${t}`).toBeGreaterThanOrEqual(2);
   });
-  it('keine Ausnahme ist überflüssig, keine Aufnahme verwaist', () => {
-    for (const u of UNVOICED) { expect(lines.some((l) => l.text === u.text), u.text).toBe(true); expect(MANIFEST.voice[voiceKey(u.text)], u.text).toBeUndefined(); expect(u.why.length).toBeGreaterThan(20); }
-    const keys = new Set(lines.map((l) => l.key)); expect(Object.keys(MANIFEST.voice).filter((k) => !keys.has(k))).toEqual([]);
+  it('jeder Sprecher in den Texten hat genau die Stimmung, die seine Zeile verlangt', () => {
+    const lines: [who: string, tone: Tone, text: string][] = [], own = (w: string | undefined, d: string) => (w === undefined ? d : null);
+    for (const n of NPCS) { for (const l of n.idle) lines.push([n.id, l.tone ?? 'neutral', l.text]); for (const t of n.talks) for (const s of Object.values(t.steps)) { const who = s.sound ?? own(s.who, n.id); if (who) for (const [tone, text] of [[s.tone, s.text], ...(s.alt ?? []).map((a) => [a[2] ?? s.tone, a[1]]), ...(s.group ? [[s.group.tone ?? s.tone, s.group.text]] : [])] as [Tone | undefined, string][]) lines.push([who, tone ?? 'neutral', text]); } }
+    for (const k of Object.values(KEEPER)) for (const l of k.lines) lines.push([k.npc, l.tone, l.text]);
+    for (const [who, tone, text] of lines) expect(MANIFEST.voice[who]?.[tone]?.length ?? 0, `${who}/${tone}: ${text}`).toBeGreaterThan(0); expect(lines.length).toBeGreaterThan(100);
+  });
+  it('jede Datei gehört zu einer Person und einer Stimmung, keine zwei sind gleich', () => {
+    expect(Object.keys(MANIFEST.voice).sort()).toEqual([...people, ...BOSS_IDS].sort()); const found = readdirSync(`${root}public/audio/voice`, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.mp3')).map((f) => `voice/${f}`).sort(); expect(found).toEqual([...voices].sort()); expect(new Set(voices.map((f) => readFileSync(`${root}public/audio/${f}`).toString('base64'))).size).toBe(voices.length);
+  });
+  it('alle sind kurz, setzen sofort ein, sind gleich laut und übersteuern nicht; zusammen bleiben sie klein', () => {
+    expect(Object.keys(heard).map((k) => `voice/${k}.mp3`).sort()).toEqual([...voices].sort());
+    for (const [k, [seconds, lufs, peak, lead]] of Object.entries(heard)) { expect(seconds, k).toBeGreaterThanOrEqual(0.29); expect(seconds, k).toBeLessThanOrEqual(isBoss(k) ? 1.65 : 1.25); expect(Math.abs(lufs + 18), `${k}: ${lufs} LUFS`).toBeLessThanOrEqual(0.7); expect(peak, k).toBeLessThanOrEqual(-1.5); expect(lead, k).toBeLessThanOrEqual(10); }
+    expect(voices.reduce((s, f) => s + size(f), 0)).toBeLessThan(2.4e6);
   });
 });
 
@@ -106,6 +121,6 @@ describe('Klangnamen', () => {
     expect(START.flatMap((n) => MANIFEST.sfx[n]!).reduce((s, f) => s + size(f), 0)).toBeLessThan(100_000); for (const r of EXPEDITION_REGIONS) for (const n of placeSounds(r)) expect(SOUNDS[n]?.load, n).not.toBe('stream');
   });
   it('die Listen nennen jede Musikdatei, und keine Datei liegt unbenutzt im Ordner', () => {
-    const listed = new Set([...Object.values(MANIFEST.sfx).flat(), ...Object.values(MANIFEST.voice), ...Object.values(MANIFEST.ambience), ...Object.values(PIECES).flatMap((p) => p.files)]), found = readdirSync(`${root}public/audio`, { recursive: true, encoding: 'utf8' }).filter((f) => /\.\w+$/.test(f)); expect(found.filter((f) => !listed.has(f))).toEqual([]);
+    const listed = new Set([...Object.values(MANIFEST.sfx).flat(), ...voices, ...Object.values(MANIFEST.ambience), ...Object.values(PIECES).flatMap((p) => p.files)]), found = readdirSync(`${root}public/audio`, { recursive: true, encoding: 'utf8' }).filter((f) => /\.\w+$/.test(f)); expect(found.filter((f) => !listed.has(f))).toEqual([]);
   });
 });

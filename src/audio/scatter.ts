@@ -14,7 +14,7 @@ const DISTANCE = { near: [4, 9], mid: [12, 20], far: [28, 45] } as const;
 /** Raumzeichen nach dem Namen des Ortes; je Raum alle 20–50 s höchstens eines */
 export const SIGNS: readonly [room: RegExp, name: string][] = [
   [/Glocken/, 'sig_bell_dead'], [/Kai der|Anleger|Alter Steg/, 'sig_boat'], [/Himmelswal|Brustkorb|Riesenrippe/, 'sig_bones'], [/Uhrwerk|Sternwarte/, 'sig_clock'], [/Kalten Essen|Große Esse|Stillen Hämmer/, 'sig_forge_dead'],
-  [/[Ww]eiher/, 'sig_frogs'], [/Schweigende Dorf|Weiler|Schenke|^Haus /, 'sig_house'], [/Bibliothek|Skriptorium/, 'sig_pages'], [/Rabenturm|Richtplatz|Schlachtfeld/, 'sig_ravens'], [/Stimmen|Nachhall|Wiege der Zwei/, 'sig_whisper'],
+  [/[Ww]eiher/, 'sig_frogs'], [/Schweigende Dorf|Weiler|Schenke|^Haus /, 'sig_house'], [/Bibliothek|Skriptorium/, 'sig_pages'], [/Rabenturm|Richtplatz|Schlachtfeld/, 'sig_ravens'], [/Stimmen|Nachhall/, 'sig_whisper'],
 ];
 export const signOf = (room: string): string | null => SIGNS.find(([r]) => r.test(room))?.[1] ?? null;
 const FAR_BOSS: Record<BossId, string> = { hollow_stag: 'far_hollow_stag', fallen_guardian: 'far_fallen_guardian', drowned_oracle: 'far_drowned_oracle', ash_tyrant: 'far_ash_tyrant', eclipse_heart: 'far_eclipse_heart' };
