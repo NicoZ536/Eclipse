@@ -32,26 +32,29 @@ export const MANIFEST: AudioManifest = {
   music: MUSIC,
   ambience: one('ambience', 'ashlands citadel hub sanctum valtheris woods'),
   voice: one('voice', `
-  1027lbc 107tiic 10xhdpt 10y50aj 11gu3tk 11ig3es 11pwo64 11xtewk 12436gg 12mqspd 1303i1m 1325a6t 1362uig 13fkm7 13fyhqe 13hsmvc 13lqfxf 13ua3n0 145kjy9 14a3mmd 14c8o2d
-  14l1ikk 14nhte3 14zjrgg 1525a4f 15a81jq 15e3z8l 15i8pu9 15n9xus 15vzp3d 1616wfi 164fllw 167gm0 168cuup 16onref 16s3ps0 16sgh2k 1791sr4 17f0oze 17hknq8 17icvui 17q9qdr
-  17r0gd1 17t0jy9 17wv1k6 17wyrvc 1829gq0 186b4yv 18a5ck2 18c35xo 18dpkdu 18mzj50 18mztm4 18uz3k2 18wzm3p 192j5d3 1963utp 199mhj7 19acant 19e9hpe 19gfetd 1a274my 1a572pi
-  1a5s8u1 1a8jwfy 1ady49t 1alyip7 1as3z5v 1at4kdl 1b3jsqm 1b72y5c 1b8eojn 1bhatw7 1bhduzd 1bjacbs 1c09xx3 1c2cb4t 1c7cvfj 1cba0kf 1ce9zoc 1cfx18g 1cjez1z 1cr0108 1csypo6
-  1cufk4u 1d1luj9 1dd8il5 1dpr2w3 1drmc8n 1e0a4gq 1e47f1q 1e7bbbk 1e86y3a 1eaqbw8 1eda4xz 1edm12g 1emzn1t 1f9f9f6 1fadbts 1fbing5 1fl9ng3 1fsnt9b 1fvnh1a 1fxqaeh 1g3t76k
-  1ghbqq4 1gk7utb 1gqf8xg 1gr8i3q 1h2b1gi 1h3ocro 1h67pot 1h6djub 1h8sjt7 1h8tq17 1hiuxt3 1hkzsym 1i7fohr 1idpqiv 1imwufn 1it4pef 1j179e1 1j6a2ac 1jhfa9k 1jk6tgx 1k20qs7
-  1k4yxe1 1k712qj 1kdp9hw 1kgzzvs 1kqjul9 1ktusg6 1kwu0vj 1kyw63e 1lfykob 1liwuwi 1lvnj79 1lz2dtt 1m1tq7v 1m1u928 1mg5c2d 1mhoo0y 1mlyo59 1moo0rk 1n7qjhy 1n89tog 1ndnv3o
-  1nemh3q 1ngp51c 1np1o5q 1nr0c7y 1o2nxya 1o319sy 1o3zkf1 1o4xf2b 1o58rey 1obj1pz 1ohnz8c 1ooip61 1p1o75m 1p84csg 1pcpmvn 1pieeom 1pu2l3g 1pv1l4g 1py74yr 1qm3xth 1qv2l0g
-  1r2itn4 1rds7oe 1rixhdr 1rug3mp 1rwmgaq 1rwucua 1s1quvq 1sakj3y 1satp2h 1sgk2f3 1t3e6k3 1tj04tz 1tj4wta 1tj853z 1tjw1pk 1tl2blk 1trubic 1u2ue9k 1u5rebs 1uuztiv 1v1p0b3
-  1v6ilgl 1v7zi5v 1vj57hm 1vonewj 1vsuvpl 1vtdync 1vvhd8s 1w4nm6v 1w8rfsr 1wdcr0v 1wg5ykn 1wjw1xi 1ws8df 1wvjnc1 1wywj1w 1wzoges 1x9z4x8 1xeanzq 1xiwrnp 1y24f99 1y8xj0q
-  1y9lw3w 1yinv50 1ymuly0 1ysdyiw 1yyq8c8 24hqtz 25ucxf 27rski 2a6251 2ang18 2dljrh 2k8mw5 2kflde 2mtjnc 2pr233 2ri1i8 2s5uhs 34yet5 361vnt 36drno 36tdqr 3ascz7 3hyzsi
-  3k0fjv 3ktn74 3uqor0 3w2zyg 44fu00 44yqvu 4d06w9 4myytk 4oi6gj 4p70f9 4s4e47 4wijo4 4ybxl4 5a4agh 5c3j9j 5hj3pv 5lnu4y 5mgssx 5ueurz 61kfcz 633qal 64ky71 681wmd 6j38c3
+  1027lbc 105xd7l 107tiic 10uxhef 10xhdpt 10y50aj 11gu3tk 11ig3es 11oanx0 11pwo64 11tzw7w 11xtewk 12436gg 12mqspd 1303i1m 1325a6t 1362uig 13fkm7 13fyhqe 13hsmvc 13lqfxf
+  13ua3n0 145kjy9 14a3mmd 14c8o2d 14c9ssu 14l1ikk 14n1on9 14nhte3 14zjrgg 1525a4f 15a81jq 15e3z8l 15i8pu9 15n9xus 15vzp3d 1616wfi 164fllw 167gm0 168cuup 16fe01t 16onref
+  16s3ps0 16sgh2k 1791sr4 17f0oze 17hknq8 17icvui 17q9qdr 17r0gd1 17t0jy9 17vlg2t 17wv1k6 17wyrvc 1829gq0 186b4yv 18a5ck2 18c35xo 18dpkdu 18lp7cr 18mzj50 18mztm4 18uz3k2
+  18wzm3p 192j5d3 1963utp 199mhj7 19acant 19e9hpe 19gfetd 1a274my 1a572pi 1a5s8u1 1a74wqm 1a8jwfy 1ady49t 1alyip7 1aquimk 1as3z5v 1at4kdl 1b3jsqm 1b72y5c 1b8eojn 1bhatw7
+  1bhduzd 1bjacbs 1bsfy4h 1c09xx3 1c2cb4t 1c7cvfj 1cba0kf 1ce9zoc 1cfx18g 1ci35u4 1cjez1z 1cr0108 1csypo6 1cufk4u 1d1luj9 1dd8il5 1dpr2w3 1drmc8n 1e0a4gq 1e47f1q 1e76o3q
+  1e7bbbk 1e86y3a 1eaqbw8 1eda4xz 1edm12g 1emzn1t 1f9f9f6 1fadbts 1fbing5 1fl9ng3 1fsnt9b 1fvnh1a 1fxqaeh 1g3t76k 1ghbqq4 1gk7utb 1gqf8xg 1gr8i3q 1h2b1gi 1h3ocro 1h67pot
+  1h6djub 1h8sjt7 1h8tq17 1hh8g3p 1hiuxt3 1hkzsym 1hojd3b 1i7fohr 1idpqiv 1ik0y8g 1imwufn 1it4pef 1j179e1 1j63i76 1j6a2ac 1jhfa9k 1jk6tgx 1jvv4et 1k20qs7 1k4yxe1 1k712qj
+  1kdp9hw 1kgzzvs 1kqjul9 1ktusg6 1kwu0vj 1kyw63e 1lfykob 1lidxah 1liwuwi 1lvnj79 1lz2dtt 1m1tq7v 1m1u928 1mg5c2d 1mhoo0y 1mlyo59 1moo0rk 1mqhtop 1n34o1r 1n7qjhy 1n89tog
+  1ndnv3o 1nemh3q 1ngp51c 1np1o5q 1nr0c7y 1o2nxya 1o319sy 1o3zkf1 1o4xf2b 1o58rey 1obj1pz 1odr783 1ohnz8c 1oo3gm1 1ooip61 1p1o75m 1p84csg 1p8xb4k 1pcpmvn 1pdd852 1pieeom
+  1pu2l3g 1pv1l4g 1py74yr 1qm3xth 1qq2yrb 1qv2l0g 1r2itn4 1rds7oe 1rixhdr 1rug3mp 1rwmgaq 1rwqqpd 1rwucua 1s1quvq 1s2fd20 1s6us60 1sakj3y 1satp2h 1sgk2f3 1sk5neq 1stvy7
+  1t3e6k3 1tj04tz 1tj4wta 1tj853z 1tjw1pk 1tk9rps 1tl2blk 1trubic 1u2ue9k 1u5rebs 1uqlcc 1uuztiv 1uwpp1a 1v1p0b3 1v6ilgl 1v7zi5v 1vj57hm 1vonewj 1vrocpq 1vsuvpl 1vtdync
+  1vvhd8s 1w4nm6v 1w8rfsr 1wdcr0v 1wg5ykn 1wil2i1 1wjw1xi 1ws8df 1wtw256 1wvjnc1 1wywj1w 1wzoges 1x3iczd 1x9z4x8 1xeanzq 1xiwrnp 1y24f99 1y8xj0q 1y9lw3w 1yinv50 1ymuly0
+  1ysdyiw 1yyq8c8 248jjp 24hqtz 25ucxf 27rski 2a6251 2ang18 2dljrh 2k8mw5 2kflde 2mtjnc 2pr233 2ri1i8 2s5uhs 34yet5 361vnt 36drno 36tdqr 3ascz7 3hyzsi 3k0fjv 3ktn74 3s2fzt
+  3uqor0 3w2zyg 44fu00 44yqvu 4bedmu 4d06w9 4myytk 4oi6gj 4p70f9 4s4e47 4wijo4 4ybxl4 5a4agh 5c3j9j 5du010 5hj3pv 5lnu4y 5mgssx 5ueurz 61kfcz 633qal 64ky71 681wmd 6j38c3
   6jwsxw 6m6m18 6nr498 6o2nav 6qmj31 71x26e 7dks5p 7onlzu 7qkp01 7tcavq 7zftqh 7zv4gh 8e0qgs 8k8fu4 8o7zj 8qsqep 8rslwl 8si20l 8yej8w 8zjjx4 93df7s 93iog 93yk4w 98dt3k
-  9j8ln8 9olmmo 9uiqr1 9zp8oc a09bgx a5gyuu a9on3w a9u8sl b2n0xb b56924 b70g8j bcihu be9fp9 bfv03p bn151c bnvqr1 bpucv1 c68jwr cbz0ly cdx45h cfibyc cga49a csckyu d5x2ou
-  d6ma4o d9juze ddxmq1 dhpvdo dnurx3 dxi75t e0jvh6 e2ald1 e2fli5 e5esot e7uiro e9d4fs ee5eg1 eitlcw enf4ei esa8mb esjxs2 ex0g72 f52gd2 f7m6g7 f9fh2o fb7708 fd99h4 fjnp69
-  fknu5m fw2klk fyku1r g2if70 g6k6i3 gbr2wi gczavg glh4fv gpmgi8 gsrzte h9e448 hac7qc hb84s9 hkcorg i1ky4 i7vu9q ieuy94 iva8fv ixr32m j4ipqz jeekzv jir5i5 jk6fkn jmvxo7
-  juaq3c jukdrr k2os7t k2us8t k521en klgy9f ksylqf ktubar l8j7oa leez6r leiw2n lhwoa4 lqxdn0 lwcoz0 ma7957 mamu8i mf45fo mhs4nn mipgdv mj6iir mnitzt msx877 mu83gr na9i5z
-  ndifoe nhrbug ni0b3f njiedr nn0191 o3ncny o5ua63 ocml06 oczbzh odrz0j odu7rf olqe61 ong2tk pjn8v3 pjq98j pkt0bc px993x pxdjel q9w8f7 qfg6b0 qmyp76 qo8emi qsd4ll qujxo5
-  qv26z qzewx4 r83znr r8ypn0 r9h4nc rbv5ny rdc14m rknjbi rlxb0u rn6agp rtcpib s9u3ne spm15r srgdu4 sxlrqt t54g74 thz6u0 tib72g tj4u57 tkfn0x tmd6d2 tn30kj twl1q6 tx3t3a
-  u1tbn u3m9tz u6p0gw uc2xbo uj9gmh upylnk uszhpk uuzuf4 uw50yc v6i5y7 valyly vicbj3 vjfxeb vos32k vwhdw4 vygh3e w5wrb2 w6bsp1 w94d7z wa8b5y wd3hxp wht3c1 wwf39a x3g90f
-  x4f5co xked1j xkumrx xu4kw9 xxdl6m y0v5g0 y9dqc5 yjkd80 ylzywa you9jv yswl2z yw8aew z686wo zhh7iz zi1364 zvqavk
+  9j8ln8 9olmmo 9uiqr1 9zp8oc a09bgx a5gyuu a9on3w a9u8sl aaywe5 b2n0xb b56924 b5tjzv b70g8j bcihu be9fp9 bfv03p bhxq3j bn151c bnvqr1 bpucv1 brcv5o c68jwr c6oey4 cbz0ly
+  cdx45h cfibyc cga49a csckyu d5x2ou d6ma4o d9juze ddxmq1 dfcy2g dhpvdo dnurx3 dxi75t e0jvh6 e2ald1 e2fli5 e5esot e7uiro e9d4fs ecq3xc ee5eg1 eitlcw enf4ei er89mt esa8mb
+  esjxs2 ex0g72 f52gd2 f7m6g7 f9fh2o fb7708 fd99h4 fdv3aw fjnp69 fknu5m fw2klk fyku1r g2if70 g6k6i3 gbr2wi gczavg glh4fv gmh1hp gp4r08 gpmgi8 gsrzte h9e448 hac7qc hb84s9
+  hkcorg i1ky4 i7vu9q ieuy94 imt7ar ini9iv iva8fv ixr32m j4ipqz jeekzv jir5i5 jk6fkn jmvxo7 juaq3c jukdrr k2os7t k2us8t k521en klgy9f ksylqf ktubar l8j7oa l8wvkb leez6r
+  leiw2n lhwoa4 lqxdn0 lwcoz0 ma7957 mamu8i mf45fo mhs4nn mipgdv mj6iir mnitzt msx877 mu83gr na9i5z ndifoe nhrbug ni0b3f njiedr nn0191 o3ncny o5ua63 ocml06 oczbzh odrz0j
+  odu7rf olqe61 ong2tk pjn8v3 pjq98j pkt0bc px993x pxdjel q822ns q9w8f7 qfg6b0 qmxtp0 qmyp76 qo8emi qsd4ll qujxo5 qv26z qzewx4 r83znr r8ypn0 r9h4nc rbv5ny rdc14m rknjbi
+  rlxb0u rn6agp rtcpib s9u3ne spm15r srgdu4 sxlrqt t3nwsn t54g74 thz6u0 tib72g tj4u57 tkfn0x tmd6d2 tn30kj ts13aa twl1q6 tx3t3a u1tbn u3m9tz u6p0gw uc2xbo uj9gmh upylnk
+  uszhpk uuzuf4 uw50yc v6i5y7 valyly vicbj3 vjfxeb vos32k vqcm34 vrlyve vwhdw4 vygh3e w5wrb2 w6bsp1 w94d7z wa8b5y wd3hxp wht3c1 wwf39a x3g90f x4f5co xked1j xkumrx xu4kw9
+  xxdl6m y0v5g0 y9dqc5 yjkd80 ylzywa you9jv yswl2z yw8aew z686wo zhh7iz zi1364 zvqavk
   `),
 };
