@@ -31,7 +31,7 @@ class Run {
       if (k.stage === 'ready' && (!tone || tone.ready || this.waited > HEAR)) { k.rolling = true; tone?.start(); } ui.frame(k, dt); return;
     }
     const sound = this.held ? null : tone?.time() ?? null; if (clock.behind(sound)) tone?.seek(clock.t); clock.step(dt, sound, this.ready ? Infinity : script.hold);
-    if (clock.t >= script.hold - 1e-6) { this.held = true; if (this.ready) { if (k.lift === Infinity) k.lift = clock.t; } else if ((this.heldFor += dt) > NEVER) return this.finish('failed'); }
+    if (clock.t >= script.hold - 1e-6) { this.held = true; if (this.ready) { if (k.lift === Infinity) k.lift = script.hold; /* nicht erst ab diesem Bild: Stockt es gerade, käme die Kamera sonst zu spät in der Spielsicht an */ } else if ((this.heldFor += dt) > NEVER) return this.finish('failed'); }
     ui.frame(k, dt); if (clock.t >= script.handover && !this.given) { if (this.how.handover && !this.asked && !this.alone) { this.asked = true; k.onDrawn = (p) => this.give(p); } else this.give(null); if (this.over) return; }
     if (clock.t >= script.dur) this.finish('done');
   }
