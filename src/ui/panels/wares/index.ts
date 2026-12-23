@@ -12,7 +12,8 @@ const PX = 264, known = new Map<string, boolean>(); let sheet: CSSStyleSheet | n
 const css = (v: string) => `url("${v}")`;
 /** Eins nach dem anderen und nur in freien Augenblicken: Zusammen kosteten sie beim ersten Öffnen einen spürbaren Ruck. */
 let line: Promise<void> = Promise.resolve();
-const breath = () => new Promise<void>((go) => { if (typeof requestIdleCallback === 'function') requestIdleCallback(() => go(), { timeout: 600 }); else setTimeout(go, 60); });
+/** Wartet auf einen freien Augenblick */
+export const breath = () => new Promise<void>((go) => { if (typeof requestIdleCallback === 'function') requestIdleCallback(() => go(), { timeout: 600 }); else setTimeout(go, 60); });
 const mark = (from: number) => { if (import.meta.env.DEV) performance.measure('bild', { start: from }); }; // misst e2e/beute.mjs
 /** Jede Änderung am Stylesheet lässt den Browser alle Zellen neu berechnen: Fertige Rasterbilder werden gesammelt und schubweise eingesetzt. */
 const done: [CSSStyleRule, string][] = [], BATCH = 16; let pending = 0;
