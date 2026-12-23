@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import type { Backdrop, GameSession, PerfInfo, RenderApi } from '../contracts/app';
+import type { Backdrop, GameSession, PerfInfo, RenderApi, StirNote } from '../contracts/app';
 import type { ClassId } from '../contracts/ids';
 import type { FigureLook, LevelMap, SimEvent } from '../contracts/sim';
+import { listener } from './figures/anim/stir';
 import type { SettingsSave } from '../contracts/meta';
 import { lerp } from '../core/math';
 import { environmentSteps, type Environment, type EnvDeps } from './environment';
@@ -53,6 +54,7 @@ export class Renderer implements RenderApi {
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
   seats?: RenderApi['seats'];
+  onStir(fn: (note: StirNote) => void) { listener.tell = fn; }
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
   private makeFx() {

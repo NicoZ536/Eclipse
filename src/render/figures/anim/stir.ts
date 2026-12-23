@@ -3,6 +3,7 @@
  * Alles sind Gesten nach `gestures.ts`: Sie liegen als Abweichung über Haltung, Atem und Gang und klingen sofort aus, sobald gehandelt wird. Im Gefecht bleiben die Hände unten und die Wege kurz,
  * damit niemand eine Regung für ein Ausholen hält.
  */
+import type { StirNote } from '../../../contracts/app';
 import type { FigureModel } from '../model';
 import type { StanceOverride, StyleId } from './clips';
 import { GESTURES, g, stay } from './gestures';
@@ -97,11 +98,13 @@ const OWN: Record<string, Stir> = {
   ...PEOPLE,
 };
 /** Alle Regungen einer Figur, fertig sortiert */
-export interface Stirs { calm: readonly Move[]; alert: readonly Move[]; talk: readonly Move[] }
+export interface Stirs { calm: readonly Move[]; alert: readonly Move[]; talk: readonly Move[]; /** So viele gehören jeweils dem Stil, danach folgen die eigenen */ shared: { calm: number; alert: number; talk: number } }
+/** Wer beginnende Gesten hören will, trägt sich hier ein (Klang). Die Bewegung hängt nicht davon ab. */ export const listener: { tell: ((note: StirNote) => void) | null } = { tell: null };
 const sorted = new WeakMap<FigureModel, Stirs>();
 export function stirsFor(m: FigureModel): Stirs {
   let l = sorted.get(m); if (l) return l; const o = OWN[nameOf(m.key)], quad = m.rig.kind === 'quad', still = m.key === 'training_dummy', loop = m.clips?.interact;
-  l = still ? { calm: [], alert: [], talk: [] } : { calm: [...(o?.only ? [] : quad ? QUAD_GESTURES : GESTURES[m.style]), ...(o?.calm ?? [])], alert: [...(o?.only ? [] : quad ? PROWL : THREATS[m.style]), ...(o?.alert ?? [])], talk: [...(o?.talk ?? []), ...(o?.talk && loop ? [loop] : [])] };
+  const calm = quad ? QUAD_GESTURES : GESTURES[m.style], alert = quad ? PROWL : THREATS[m.style], shared = { calm: o?.only ? 0 : calm.length, alert: o?.only ? 0 : alert.length, talk: 0 };
+  l = still ? { calm: [], alert: [], talk: [], shared } : { shared, calm: [...(o?.only ? [] : calm), ...(o?.calm ?? [])], alert: [...(o?.only ? [] : alert), ...(o?.alert ?? [])], talk: [...(o?.talk ?? []), ...(o?.talk && loop ? [loop] : [])] };
   sorted.set(m, l); return l;
 }
 /** Verletzt: Die freie Hand presst sich an die Seite. Wer beide Hände braucht oder einen Schild trägt, krümmt sich nur */
