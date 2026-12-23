@@ -6,6 +6,8 @@ import type { MidbossId } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import type { World } from '../../World';
 import { MIDBOSS_LINES } from '../../../data/story/midbossLines';
+import { beatenFlag, metFlag } from '../../../data/story/midbossTales';
+import { story } from '../../world/api';
 import { angleDiff, angleTo, clamp01, dist } from '../../../core/math';
 import { Abilities, Brains, Enemies } from '../../registry';
 import { canCast, setAction } from '../../combat/actions';
@@ -58,7 +60,7 @@ function think(s: MidbossSpec, w: World, a: Actor, dt: number) {
     m.introAt = now || 1e-3; m.alert = m.alarmed = true; m.queue = []; m.next = now + INTRO + 0.4; measure(w, a);
     const near = aliveHeroes(w).reduce<Actor | null>((o, h) => (!o || dist(h.x, h.z, a.x, a.z) < dist(o.x, o.z, a.x, a.z) ? h : o), null); if (near) a.facing = angleTo(a.x, a.z, near.x, near.z);
     if (!m.fresh) { m.introAt = now - INTRO || 1e-3; m.introLine = true; if (a.hp < a.stats.maxHp * def.midboss!.turn) { mid.phase = 2; s.onSettle?.(frame(w, a, a, dt, now, place)); } return; }
-    w.emit({ type: 'midboss', actorId: a.id, midboss: s.id, what: 'intro' }); setAction(a, 'intro', 0, 0, INTRO, 'roar'); w.status(a, 'invulnerable', INTRO); return;
+    w.emit({ type: 'midboss', actorId: a.id, midboss: s.id, what: 'intro' }); for (const p of w.players) story(w, p.id, metFlag(s.id)); setAction(a, 'intro', 0, 0, INTRO, 'roar'); w.status(a, 'invulnerable', INTRO); return;
   }
   if (!m.introLine && now - m.introAt > 0.6) { m.introLine = true; speak(w, a, 'intro'); }
   // ---- Wendung bei halbem Leben
@@ -97,4 +99,4 @@ function order(b: Boss, id: string, s: MidbossSpec) {
 const frame = (w: World, a: Actor, t: Actor, dt: number, now: number, arena: Boss['arena']): Boss => ({ w, a, t, dt, now, arena, phase: a.midboss!.phase, m: a.mem, gap: t === a ? 99 : Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius), dir: t === a ? a.facing : angleTo(a.x, a.z, t.x, t.z) });
 
 /** Vom Akteurslauf nach seinem Tod aufgerufen */
-export function endMidboss(w: World, a: Actor) { const s = specs.get(a.midboss!.id); if (!s) return; sweep(w, a); s.reset?.(w, a); speak(w, a, 'death'); w.emit({ type: 'midboss', actorId: a.id, midboss: s.id, what: 'down' }); }
+export function endMidboss(w: World, a: Actor) { const s = specs.get(a.midboss!.id); if (!s) return; sweep(w, a); s.reset?.(w, a); speak(w, a, 'death'); w.emit({ type: 'midboss', actorId: a.id, midboss: s.id, what: 'down' }); for (const p of w.players) for (const f of [metFlag(s.id), beatenFlag(s.id)]) story(w, p.id, f); }

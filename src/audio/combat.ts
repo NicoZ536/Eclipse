@@ -26,7 +26,7 @@ export class Combat implements Part {
   /** Angehaltene Welt: Warnungen enden; geht es weiter, melden sie sich mit der Restzeit neu. */ rest(desk: Desk) { this.danger.rest(desk); desk.stop('heart', 0.1); }
   handle(e: SimEvent, g: GameSession, desk: Desk) {
     const find = (id: number): Actor | undefined => g.state.actors.find((a) => a.id === id), me = find(g.localId); this.self.handle(e, me, find, desk);
-    if (e.type === 'hit') { if (!e.dot) { if (e.dstId === g.localId) { if (!e.blocked) desk.duck.trigger(e.heavy ? 'heavyHurt' : 'hurt'); } else if (e.srcId === g.localId && e.heavy) desk.duck.trigger('heavyHit'); } const to = find(e.dstId); this.hits.handle(e, me, find(e.srcId), to, desk); if (to?.boss && e.heavy && !e.dot && !e.shielded && to.hp > 0) this.boss.struck(to, desk); return; }
+    if (e.type === 'hit') { if (!e.dot) { if (e.dstId === g.localId) { if (!e.blocked) desk.duck.trigger(e.heavy ? 'heavyHurt' : 'hurt'); } else if (e.srcId === g.localId && e.heavy) desk.duck.trigger('heavyHit'); } const to = find(e.dstId); this.hits.handle(e, me, find(e.srcId), to, desk); if (to?.midboss && (e.heavy || e.crit) && !e.dot && to.hp > 0) this.mids.struck(to, desk); if (to?.boss && e.heavy && !e.dot && !e.shielded && to.hp > 0) this.boss.struck(to, desk); return; }
     if (this.boss.handle(e, find, desk) || this.mids.handle(e, find, desk)) return;
     if (e.type === 'cast') { const a = find(e.actorId), d = Abilities.find(e.ability); if (a && d && a.team === 'heroes') { if (a.kind === 'player' && a !== me && d.slot !== 'light') this.seen.add(d.id); this.kits.cast(e, a, d, me, desk); return; } }
     else if (e.type === 'synergy') { this.kits.synergy(e, me, desk); return; } else if (e.type === 'fx' && this.kits.fx(e, me, desk)) return;
