@@ -7,7 +7,7 @@ import { h } from '../../core/dom';
 import { SLOT_NAME, num } from '../../core/format';
 import { engraved, icon } from '../../icons/icon';
 import { itemCell } from '../itemview';
-import { heroFigure } from './figure';
+import { heroFigure, ownCloak } from './figure';
 
 /** Angriff und Zähigkeit, wie sie die Figur zeigt: Aus zwei Ständen wird die Veränderung nach dem Umziehen. */
 export interface Marks { damage: number; toughness: number }
@@ -28,5 +28,5 @@ export function doll(ui: Ui, active: EquipSlot | null, pick: (s: EquipSlot, e: M
   const stat = (id: string, label: string, glyph: string) => { const r = val(id); const by = o.was && r ? TOTAL(r.text) - o.was[id as keyof Marks] : 0; return r ? h('div.doll-stat', { class: 'at-' + id, title: r.hint }, icon(glyph), h('small', label), h('b', r.text), by ? h('i.moved', { class: by > 0 ? 'good' : 'bad' }, `${by > 0 ? '+' : '−'}${num(Math.abs(by))}`) : null) : null; };
   return h('div.doll', { style: `--c:${cls.color}` },
     h('p.doll-name', h('b', c.name), h('span', `Level ${c.level}`, h('i', ` · ${cls.name.replace(/^(Der|Die) /, '')}`)), blessed(ui) ? h('em', 'Werte ohne Segen') : null),
-    h('div.doll-slots', h('div.doll-figure', heroFigure(c.classId, c.equipment.weapon?.weapon ?? cls.weapons[0]!.type, cls.color, c.tint)), EQUIP_SLOTS.map(place), stat('damage', 'Angriff', 'physical'), stat('toughness', 'Zähigkeit', 'guardian')));
+    h('div.doll-slots', h('div.doll-figure', heroFigure(c.classId, c.equipment.weapon?.weapon ?? cls.weapons[0]!.type, cls.color, ownCloak(ui.app, c))), EQUIP_SLOTS.map(place), stat('damage', 'Angriff', 'physical'), stat('toughness', 'Zähigkeit', 'guardian')));
 }

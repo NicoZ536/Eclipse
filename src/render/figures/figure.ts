@@ -10,6 +10,7 @@ import { FlatMesh, FlatSkeleton } from './core/bonePalette';
 import { shadowGeometry } from './core/shadow';
 import { pickStage, seeFrom, sizeAt, type Stage } from './core/stages';
 import { createFigureMaterial, type FigureMaterial } from './core/material';
+import { wearTint } from './core/dye';
 import { tintColor } from './core/sculpt';
 import { BoneState, applyRoot, clearFloor, groundWeapon, settleHips, solveBiped, type BipedOpts } from './anim/biped';
 import { BodyDynamics } from './anim/body';
@@ -70,9 +71,10 @@ export class RiggedFigure implements Figure {
   private skel: FlatSkeleton; private chains: ChainSim; /** fertige Pose, die letzten beiden Clipposen (Abstand `gap` Sekunden), Rechenpuffer */ private P = newPose(); private A = newPose(); private B = newPose(); private gap = 0; private V = newPose(); private K = newPose(); private N = newPose(); private stance: Float32Array;
   private loco = new Locomotion(); private pace = new Pace(); private gait4 = new QuadGait(); private gait: Gait; private opts: BipedOpts; private feet: Feet | null = null; readonly body: BodyDynamics; private inertia = new Inertia(); private seq = -1; /** Drehung des ganzen Leibs im Bild davor */ private pivot = 0; private clip: Clip | null = null; private clipName = ''; /** Überblendzeit des gerade begonnenen Clips, 0 = keiner */ private cut = 0;
   private animT = 0; private last = new THREE.Vector3(NaN, 0, 0); private lastYaw = 0; /** Weg und Drehung seit dem letzten Bild im Figurenraum (m, rad) */ private mx = 0; private mz = 0; private turn = 0; /** Geschwindigkeit in der Welt (Modellmaßstab) */ private vx = 0; private vz = 0; private course = new Course(); private legW = new Spring(); private upW = new Spring(); private restW = new Spring(); /** Stand 0..1, träge: Bei einer Umkehr steht die Figur nur ein Bild lang */ private stillW = new Spring(); private look = new Spring(); private sag = new Spring(); private hp = NaN; private flash = 0; private time = Math.random() * 50; private acc = 0; private frame = (Math.random() * 4) | 0; private phase = 0; private spawnT = 1; private status: StatusVisuals; private hidden = 1; private LL: number; private quad: boolean;
+  /** Umhangfarbe des Farbsatzes 0 und der gerade getragene Satz */ private cloak: string; private tinted = 0;
   constructor(readonly model: FigureModel, q: QualitySettings, tint?: string) {
     const m = model, rig = m.rig; this.quad = rig.kind === 'quad'; this.S = new BoneState(rig); { const need = new Set<number>(), from: number = this.quad ? Q4.COUNT : B.COUNT, hung = (i: number) => rig.chains.some((c) => i >= c.first && i < c.first + c.count); for (let i: number = from; i < rig.names.length; i++) if (!hung(i)) for (let j = i; j >= from; j = rig.parent[j]!) need.add(j); this.stiff = [...need].sort((a, b) => a - b); } this.skel = new FlatSkeleton(rig.names.length); this.mat = createFigureMaterial(!!m.ghost); const u = this.mat.u;
-    u.uTint.value.copy(tintColor(tint ?? m.tint ?? '#5a3fa0')); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
+    u.uTint.value.copy(tintColor((this.cloak = tint ?? m.tint ?? '#5a3fa0'))); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
     const bound = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.mesh = new FlatMesh(m.geometry, this.mat.material).bindTo(this.skel, this.root, bound); this.mesh.castShadow = false; this.casts = q.shadows && !m.ghost; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = q.shadows && q.tier === 'high' && !m.ghost;
     if (this.casts) { // Schatten wirft ein grobes Netz am selben Skelett, im Hauptbild kommt es nicht vor
       const sg = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34), sh = (this.shadow = new FlatMesh(sg, SHADOW_MAT).bindTo(this.skel, this.root, bound)); sh.customDepthMaterial = SHADOW_DEPTH; sh.castShadow = true; }
@@ -88,6 +90,7 @@ export class RiggedFigure implements Figure {
   /** Aktualisierung ohne Simulation (Menü, NPC). */
   tick(dt: number, a?: Partial<Actor>) { this.update({ ...IDLE_ACTOR, ...a } as Actor, dt, null); }
   update(a: Actor, dt: number, s: GameSession | null) {
+    if ((a.tint ?? 0) !== this.tinted) wearTint(this.mat.u, a.defId, (this.tinted = a.tint ?? 0), this.cloak);
     dt = Math.min(dt, 0.1); this.root.scale.setScalar((a.scale || 1) * (this.model.size ?? 1)); this.time += dt; this.acc += dt; this.frame++;
     const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 || (far > lodNear && !a.boss && a.kind !== 'player' && dt < 0.0115) ? 2 : 1; /* bei 120 Bildern genügen der hinteren Reihe 60 */ if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss); this.near = far; this.effects(a, dt, s); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;

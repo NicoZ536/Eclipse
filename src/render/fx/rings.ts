@@ -3,6 +3,7 @@ import { lerp } from '../../core/math';
 import { EliteMods } from '../../sim/registry';
 import type { LobbyPlayer } from '../../contracts/app';
 import type { Actor } from '../../contracts/sim';
+import { tintOf } from '../../data/tints';
 import { hasStatus } from '../figures/status';
 import { engraveUniforms } from '../style/engraving';
 import { bandGeometry, InstMesh } from './zonesGl';
@@ -18,6 +19,8 @@ const NO_SEATS: Seats = [];
 export function mateIndex(actors: readonly Actor[], own: number, mate: Actor, seats: Seats = NO_SEATS): number { const r = rank(mate, seats); let n = 0; for (const a of actors) if (a.kind === 'player' && a.id !== own && a !== mate && rank(a, seats) < r) n++; return n; }
 const MATES = MATE_COLORS.map((c) => new THREE.Color(c));
 const MAX = 64, GOLD = new THREE.Color('#ffd58a'), TEAL = new THREE.Color('#44e6cf'), RED = new THREE.Color('#ff2f14'), VIOLET = new THREE.Color('#b04bff');
+/** Ringfarben der Farbsätze, einmal je Farbe angelegt */
+const badges = new Map<string, THREE.Color>(), badgeOf = (a: Actor): THREE.Color | null => { const t = tintOf(a.defId, a.tint); if (!t) return null; let c = badges.get(t.badge); if (!c) badges.set(t.badge, (c = new THREE.Color(t.badge))); return c; };
 const SEGS = 20;
 /** Das Netz ist ein Reif um den gezeichneten Teil, je Stil verschieden breit; dazu zwei Bildpunkte Luft für die geglätteten Kanten. */
 const VERT = /* glsl */`
@@ -56,7 +59,7 @@ function ringLayer(k: FxKit, order: number, players: boolean): Required<Pick<FxM
       mesh.begin(); if (s) for (const a of s.state.actors) {
         if ((a.kind === 'player') !== players || mesh.n >= MAX || a.defId === 'training_dummy') continue; const hidden = a.dead || a.y > 2.5 || (a.team === 'foes' && hasStatus(a, 'invisible')); let e = fade.get(a.id); if (!e) fade.set(a.id, (e = { f: 0 })); const f = (e.f = Math.max(0, Math.min(1, e.f + (hidden ? -dt * 3 : dt * 4)))); if (f <= 0) continue;
         const x = lerp(a.px, a.x, s.alpha), z = lerp(a.pz, a.z, s.alpha); if ((x - cam.position.x) ** 2 + (z - cam.position.z) ** 2 > 46 * 46) continue;
-        const me = a.id === s.localId, foe = a.team === 'foes', big = foe && (!!a.boss || a.elite.length > 0), st = me ? 0 : !foe ? 1 : big ? 3 : 2, c = me ? GOLD : a.kind === 'player' ? MATES[mateIndex(s.state.actors, s.localId, a, k.ctx.seats?.()) % MATES.length]! : !foe ? TEAL : a.boss ? VIOLET : big ? eliteColor(a) : RED, r = me ? 0.86 : !foe ? (a.kind === 'summon' ? 0.55 : 0.72) : big ? a.radius * 1.35 + 0.35 : a.radius * 1.15 + 0.22;
+        const me = a.id === s.localId, foe = a.team === 'foes', big = foe && (!!a.boss || a.elite.length > 0), st = me ? 0 : !foe ? 1 : big ? 3 : 2, c = me ? GOLD : a.kind === 'player' ? badgeOf(a) ?? MATES[mateIndex(s.state.actors, s.localId, a, k.ctx.seats?.()) % MATES.length]! : !foe ? TEAL : a.boss ? VIOLET : big ? eliteColor(a) : RED, r = me ? 0.86 : !foe ? (a.kind === 'summon' ? 0.55 : 0.72) : big ? a.radius * 1.35 + 0.35 : a.radius * 1.15 + 0.22;
         const o = mesh.push(); D[o] = x; D[o + 1] = k.ctx.heightAt(x, z) + 0.05; D[o + 2] = z; D[o + 3] = r; D[o + 4] = c.r; D[o + 5] = c.g; D[o + 6] = c.b; D[o + 7] = f * (me ? 0.95 : a.kind === 'summon' ? 0.5 : foe && !big ? 0.7 : 0.85) * (a.downed ? 0.5 : 1); D[o + 8] = st; D[o + 9] = a.id % 17;
       }
       mesh.end(); if (fade.size > 200) fade.clear();

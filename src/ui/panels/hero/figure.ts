@@ -1,5 +1,8 @@
 /** Gestochene Heldenfigur für Rüstplatz und Charakterbogen: Klasse, getragene Waffe und Umhangfarbe sind ablesbar. */
+import type { AppApi } from '../../../contracts/app';
 import type { ClassId, WeaponType } from '../../../contracts/ids';
+import type { CharacterSave } from '../../../contracts/meta';
+import { tintOf } from '../../../data/tints';
 import { stencil } from '../../core/dom';
 import { LINE, swell } from '../../icons/engraving';
 
@@ -100,6 +103,8 @@ const WEAPON: Record<WeaponType, (color: string) => string> = {
 /** Führende Hand je Klasse; die Waffen sind auf (39, 158) gezeichnet. */
 const HAND: Record<ClassId, string> = { guardian: 'translate(-6 7)', shade: 'translate(-20 6) rotate(24 39 158)', arcanist: 'translate(0 2)', soulcaller: 'translate(-8 3)' };
 const PAIR: WeaponType[] = ['daggers', 'shadowblades'];
+/** Umhangfarbe des eigenen Bildnisses: der Farbsatz, den die Figur in der Welt trägt, sonst die des Helden */
+export const ownCloak = (app: AppApi, c: Pick<CharacterSave, 'classId' | 'tint'>): string => { const s = app.session, a = s?.state.actors.find((x) => x.id === s.localId); return (a && a.defId === c.classId && tintOf(a.defId, a.tint)?.cloak) || c.tint; };
 /** SVG der Figur. `color` ist die Klassenfarbe (Augen, Magie), `tint` der Umhang. */
 export function heroFigure(classId: ClassId, weapon: WeaponType, color: string, tint = color): HTMLElement {
   const e = stencil(`figur ${classId} ${weapon} ${color} ${tint}`, () => figureSvg(classId, weapon, color, tint)); e.className = 'figure'; e.setAttribute('aria-hidden', 'true'); return e;

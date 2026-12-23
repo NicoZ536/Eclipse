@@ -1,5 +1,6 @@
 /** Kompakte Werte für Touch: Leben, Energie, Ausdauer, Stufe und Status links oben. Dazu die ausführliche Tafel für genau einen Gefährten; zu mehreren siehe partyrows.ts. */
 import type { Actor, SimEvent } from '../../contracts/sim';
+import { tintOf } from '../../data/tints';
 import type { Ui } from '../core/ctx';
 import { h, setFlag, setStyle, setText, setVar } from '../core/dom';
 import { attachTip } from '../core/tip';
@@ -24,6 +25,7 @@ export class Vitals implements HudPart {
     this.extra.append(this.statuses.el, this.boons); this.el = h('div.vitals', this.crest, h('div.v-bars', h('div.vb.life', this.trailEl, this.life, this.shield, h('i.engrave'), this.num.el), h('div.vb.energy', this.energy, h('i.engrave')), h('div.vb.stam', this.stamina), h('div.vb.exp', this.xpFill)), this.extra);
   }
   frame(f: HudFrame) {
+    setVar(this.el, '--dye', tintOf(f.me.defId, f.me.tint)?.badge ?? '');
     this.f = f; const a = f.me, st = a.stats, hp = a.hp / st.maxHp; if (this.id !== a.defId) { this.id = a.defId; this.crest.innerHTML = `<i class="icon">${emblem(a)}</i>`; this.crest.append(this.lvl); }
     fill(this.life, hp); fill(this.trailEl, this.trail.step(hp, f.dt)); fill(this.shield, a.shield / st.maxHp); fill(this.energy, a.energy / (st.maxEnergy || 1)); fill(this.stamina, a.stamina / (st.maxStamina || 1));
     this.num.show(a); setFlag(this.el, 'low', hp < 0.3 && alive(a));

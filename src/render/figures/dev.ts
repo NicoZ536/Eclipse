@@ -2,7 +2,7 @@
  * Figurenvorschau (nur Entwicklung): figures.html?id=guardian&weapon=sword_shield&tier=2&wt=2&clip=attack1&view=close|game|back|side|top
  * Bewegungen: &act=at_hammer,at_hammer:1,intro&at=-0.5,-0.1,0,0.1,0.4 – Zeilen = Aktion samt Nummer der Fassung mit ihren wirklichen Zeiten, Spalten = Sekunden ab dem Auslösen (ohne `at` gleichmäßig verteilt)
  * Gesten in denselben Zeilen: &act=calm:0,alert:1,talk:0,drink,wear:1,cheer,help (anim/stir.ts), mit `ids=guardian,shade` je Zeile eine andere Figur
- * Bilderbogen: &sheet=<clip,clip,…>&n=<Bilder je Clip> · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light
+ * Bilderbogen: &sheet=<clip,clip,…>&n=<Bilder je Clip> · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light · Farbsätze reihum: &dye=0,1,2,3
  */
 import * as THREE from 'three';
 import { installShadowOnly } from '../core/shadowOnly';
@@ -38,7 +38,7 @@ function advance(n: Unit, dt: number) {
   if (sp) { f.root.position.x += Math.sin(dir) * sp * dt * a.scale; f.root.position.z += Math.cos(dir) * sp * dt * a.scale; } f.update(a, dt, null);
 }
 /** Laufband: Figur nach dem Bewegen zurücksetzen, ohne die Geschwindigkeitsmessung zu stören, geschieht über Verschieben der Kamera nicht möglich → Darstellung in eigener Gruppe. */
-function place(id: string, x: number, z: number, yaw: number, clip = 'idle'): Unit { const a = makeActor(id), f = createFigure(a, q), g = new THREE.Group(), net = get('net', ''); if (net && f instanceof RiggedFigure) { const m = f.model; if (m.far) Object.assign(m, { geometry: net === 'far' ? m.far : net === 'near' ? m.geometry : m.solid, far: undefined }); f.mesh.geometry = m.geometry; } // net=full|near|far: Netzstufen vergleichen; ohne Angabe wählt die Größe im Bild
+function place(id: string, x: number, z: number, yaw: number, clip = 'idle'): Unit { const dyes = list('dye'), a = makeActor(id, dyes.length ? { tint: +dyes[units.length % dyes.length]! as Actor['tint'] } : {}), f = createFigure(a, q), g = new THREE.Group(), net = get('net', ''); if (net && f instanceof RiggedFigure) { const m = f.model; if (m.far) Object.assign(m, { geometry: net === 'far' ? m.far : net === 'near' ? m.geometry : m.solid, far: undefined }); f.mesh.geometry = m.geometry; } // net=full|near|far: Netzstufen vergleichen; ohne Angabe wählt die Größe im Bild
   g.add(f.root); scene.add(g); g.position.set(x, 0, z); { const m = get('mien', ''); if (m && f instanceof RiggedFigure) (f as unknown as { xc: { mien: unknown } }).xc.mien = Object.fromEntries(m.split(',').map((e) => { const [k, v] = e.split(':'); return [k, k === 'look' ? v!.split('/').map(Number) : +v!]; })); } // mien=smile:1,talk:0.3 hält den Ausdruck fest
   const n: Unit = { f, a, x, z, yaw, clip }; setClip(a, clip); units.push(n); return n; }
 const settle = (n: Unit) => { if (!treadmill) return; const p = n.f.root.position; n.f.root.parent!.position.set(n.x - p.x, 0, n.z - p.z); };
