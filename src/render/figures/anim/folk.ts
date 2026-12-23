@@ -100,7 +100,7 @@ export class Folk {
   get busy() { return this.slots.length > 0 || this.fear.x > 0.01; }
 
   private choose(a: Actor, s: GameSession, speed: number, dt: number): Manner | null {
-    if (a.dead || a.downed) return null; const st = s.state, q = st.run.quest as QuestState | undefined;
+    if (a.dead || a.downed) return null; const st = s.state, q = st.run?.quest as QuestState | undefined;
     if (a.kind === 'player') { const l = st.interactables.some((i: Interactable) => i.state === 1 && i.data?.by === a.id); if (l && this.now !== 'load') this.act('lift'); return l ? 'load' : null; }
     const role = a.mem?.folk as FolkRole | undefined; let foe = 99, hero = 99; for (const o of st.actors) { if (o.dead) continue; const d = Math.sqrt((o.x - a.x) ** 2 + (o.z - a.z) ** 2); if (o.team === 'foes') { if (d < foe) foe = d; } else if (o.kind === 'player' && !o.downed && d < hero) hero = d; }
     if (role !== 'caged' && this.foes > NEAR.wary && foe <= NEAR.wary && this.age > 1) this.act('startle'); this.foes = foe;
