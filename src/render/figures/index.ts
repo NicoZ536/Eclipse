@@ -5,9 +5,10 @@ import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { thinSteps } from './core/lod';
 import { bakeSteps } from './core/sculpt';
-import { shadowSteps } from './core/shadow';
+import { knownShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
 import { finishSteps, type Steps } from './core/tables';
+import type { Act } from './anim/stir';
 import { RiggedFigure } from './figure';
 import { HERO_MODELS, MODELS } from './models';
 import type { FigureModel } from './model';
@@ -19,6 +20,7 @@ export interface Figure {
   /** Weltposition von Waffe/Hand für Effekte */ socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3;
   /** Weltposition eines benannten Knochens; null, wenn das Modell ihn nicht hat */ bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null;
   /** Ruck eines schweren Treffers in Richtung dir (Welt) */ jolt?(dir: number, power?: number): void;
+  /** Handlung außerhalb des Kampfs: trinken, anlegen, jubeln, aufhelfen */ emote?(act: Act, delay?: number): void;
   /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number;
   dispose(): void;
 }
@@ -52,6 +54,13 @@ export function* figureModelSteps(id: string, look: FigureLook | null, detail = 
 }
 /** Liefert das geteilte Modell einer Figur; `id` ist ClassId, CompanionId, EnemyId, SummonId oder NPC-ID. */
 export function figureModel(id: string, look: FigureLook | null, detail = 1): FigureModel { return finishSteps(figureModelSteps(id, look, detail)); }
+/**
+ * Gegner, Bosse und Beschwörungen anderer Gebiete von der Grafikkarte nehmen; gerechnet bleiben sie und gehen beim nächsten Besuch zur Ladezeit wieder hinüber. Sonst sammelten sich dort nach und nach
+ * die Netze aller Gebiete. Nur zwischen zwei Karten aufrufen, wenn keine Figur mehr steht. `more`: weitere Netze eines Modells.
+ */
+export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => THREE.BufferGeometry | undefined) {
+  const stay = new Set(keep); for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('npc_') || id.startsWith('c_')) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); }
+}
 /** Aufwand je Stufe; genau 1 heißt Menüvorschau: volles Netz ohne Vereinfachung. Über 0,85 zeichnet Sculpt auch die Nahstufe (Nieten, Nähte, Lider). */
 const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 0.9);
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
