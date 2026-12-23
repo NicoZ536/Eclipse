@@ -55,7 +55,8 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['klingt über sein eigenes Ereignis: wall_crumble', ['Gegenstand der Welt:secret_wall']],
   ['klingt über sein eigenes Ereignis: rune_on', ['Gegenstand der Welt:rune_plate']],
   ['klingt über sein eigenes Ereignis: Laut der Person', ['Gegenstand der Welt:npc']],
-  ['klingt über sein eigenes Ereignis: ui_open_*', ['Gegenstand der Welt:building']],
+  ['klingt über sein eigenes Ereignis: ui_open_*', ['Gegenstand der Welt:building', 'Gegenstand der Welt:hunt_board']],
+  ['das Zelt steht nur da; was dort liegt, klingt als hunt_find und track_read', ['Gegenstand der Welt:hunt_camp']],
   ['klingt über sein eigenes Ereignis: break_*', ['Gegenstand der Welt:breakable']],
   ['meldet sich als wall_crumble', ['Tor:hidden']],
 ] as [why: string, names: string[]][]).flatMap(([why, names]) => names.map((n) => [n, why])));

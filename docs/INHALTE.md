@@ -10,15 +10,15 @@ Gezählt aus dem Programm (Registry, Kartenbau), Stand dieser Datei. „Orte“ 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Orte | 5 | 1 | 8 | – | 1 | 1 | 4 | 1 | 1 | 22 | 4,4 |
 | Gegnerarten | 14 | 7 | – | 8 | 7 | 2 | 7 | 6 | 6 | 57 | 4,1 |
-| Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 12 | 2 | 2 | 4 | 2 | 2 | 39 | 7,8 |
-| Ereignisse und Rätsel | 19 | 5 | 8 | 6 | 8 | 6 | 10 | 8 | 8 | 78 | 4,1 |
-| Raumbausteine | 110 | 29 | 8 | 28 | 28 | 32 | 80 | 64 | 64 | 443 | 4,0 |
-| Aufgaben und Aufträge | 33 | 8 | 8 | 36 | 10 | 12 | 10 | 8 | 10 | 135 | 4,1 |
+| Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 11 | 3 | 2 | 4 | 2 | 2 | 39 | 7,8 |
+| Ereignisse und Rätsel | 19 | 5 | 8 | 3 | 11 | 6 | 10 | 8 | 8 | 78 | 4,1 |
+| Raumbausteine | 110 | 29 | 8 | – | 42 | 46 | 80 | 64 | 64 | 443 | 4,0 |
+| Aufgaben und Aufträge | 33 | 8 | 8 | 32 | 12 | 14 | 10 | 8 | 10 | 135 | 4,1 |
 | Bewohner der Zuflucht | 6 | – | 8 | – | 1 | – | 2 | 1 | 1 | 19 | 3,2 |
 | Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | – | – | 7 | 7 |
 
 Bewohner wachsen langsamer: Der Hof ist auf dem Telefon klein, und jeder soll etwas zu tun und zu erzählen haben. „Spielweisen“
-heute: die Expedition in vier Schwierigkeitsgraden. E1 und E2 sind nachgezählt, ab E3 sind die Zahlen Planung und werden je Etappe nachgezählt. Die vier Gegnerarten aus E2 (Karhaz' Soldaten) kommen mit den Hauptleuten in E3.
+heute: die Expedition in vier Schwierigkeitsgraden. E1 bis E3 sind nachgezählt, ab E4 sind die Zahlen Planung und werden je Etappe nachgezählt. Die Jagden spielen in den vorhandenen Räumen; die dort geplanten Raumbausteine und drei Ereignisse liegen jetzt in E4 und E5, der zwölfte Hauptmann in E4.
 
 ## 2. Regeln für jede Etappe
 - **Vorher sichtbar:** auf der Reisekarte, als Tor im Gebiet oder als Gerücht eines Bewohners, immer mit der Bedingung in Klartext.
@@ -152,3 +152,14 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Flut, Eimer, Loch im Eis, Harpune · Fallhammer, Kettenglied · Blasebalg, Rauch, Husten | verwandte Bossklänge, teils noch stumm |
 | Laute der acht Wärter und acht Geretteten je Stimmung | vorhandene Bosse und Bewohner (`src/audio/standIns.ts`) |
 | Innenraum je Ort (Holz, Stein, Kacheln, Eisen) | Klangteppich des Gebiets |
+
+**E3 · Jagdbrett** (Zuordnung: `src/audio/hunts.ts`, `src/audio/wardens.ts`)
+| Was | klingt vorerst wie |
+|---|---|
+| Trommel des Trommlers (vier Schläge, der vierte tief), Marschtakt der Soldaten | Trommel des Seelenrufers |
+| Hundepfeife, Leine, Winseln | Raben, Peitsche, Hirsch |
+| Fahne, Schildtor, Anker am Seil, Stakstange | Banner und Bodenplatte des Wächters, Kettenmeister |
+| Fass, Lunte, Knallfrösche | kleine Explosion |
+| Armbrust spannen, schwerer Schuss, Schanzkorb | Hebel, Bogen, Bruchstein |
+| Pelze an und aus, Schlüsselbund, Bauchplatscher | Umhang, Kette, Aufschlag |
+| Laute der elf Hauptleute und acht Soldaten je Stimmung | vorhandene Bosse, Bewohner und Ritter |

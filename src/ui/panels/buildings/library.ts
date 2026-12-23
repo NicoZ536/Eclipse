@@ -1,6 +1,8 @@
 /** Archivbestand: Aufzeichnungen einsammeln, Worte für Synergien, Bestiarium. Ohne DOM. */
 import { DOORS, DOORS_READY } from '../../../data/doors';
-import { ELEMENTS, EXPEDITION_REGIONS, type Element, type RegionId } from '../../../contracts/ids';
+import { CAPTAINS, boardOpen, captainsOf } from '../../../data/hunts/captains';
+import { HUNTS_READY } from '../../../data/stages';
+import { CAPTAIN_IDS, ELEMENTS, EXPEDITION_REGIONS, SOLDIER_IDS, type CaptainId, type Element, type RegionId } from '../../../contracts/ids';
 import type { EnemyDef, SynergyDef } from '../../../contracts/defs';
 import type { ProfileSave } from '../../../contracts/meta';
 import { CHAPTERS_LIVE } from '../../../data/pace';
@@ -78,12 +80,13 @@ const livesIn = (r: RegionId, id: string): boolean => { const d = Regions.find(r
  * Zwischengegner treten nur in Kapiteln auf: Solange die ruhen (`live`), stehen sie weder in der Liste noch in der Zählung.
  */
 /** Zwischenbosse ohne eigenes Gebiet in den Daten: Wärter wohnen hinter ihrer Tür */
-const homeOf = (id: string): RegionId | undefined => (DOORS_READY ? Object.values(DOORS) : []).find((d) => d.warden === id)?.region;
+const homeOf = (id: string): RegionId | undefined => (DOORS_READY ? Object.values(DOORS) : []).find((d) => d.warden === id)?.region ?? (HUNTS_READY ? CAPTAIN_IDS.find((c) => c === id) && CAPTAINS[id as CaptainId].region : undefined);
+/** Soldaten stehen nur in den Lagern der Hauptleute */ const inCamp = (r: RegionId, id: string) => HUNTS_READY && captainsOf(r).some((c) => c.camp.includes(id as never) || c.hide.includes(id as never)), hired = (id: string) => (SOLDIER_IDS as readonly string[]).includes(id);
 export function bestiary(p: ProfileSave, live: boolean = CHAPTERS_LIVE): Beast[] {
   const order: Rank[] = ['common', 'mid', 'boss'], tales = new Map(midbossCodex(p.story.flags).map((t) => [t.id as string, t]));
   return Enemies.all().filter((d) => d.family !== 'dummy' && (live || !d.midboss)).map((def): Beast => {
-    const regions = def.midboss ? [def.midboss.region] : EXPEDITION_REGIONS.filter((r) => homeOf(def.id) === r || livesIn(r, def.id)), tale = def.midboss && tales.get(def.midboss.id);
-    return { def, regions, rank: rankOf(def), tale, known: tale ? tale.met : def.boss ? !!p.story.bosses[def.boss.id] || !!p.story.flags[`boss_${def.boss.id}`] : regions.some((r) => p.story.unlockedRegions.includes(r)) };
+    const regions = def.midboss ? [def.midboss.region] : EXPEDITION_REGIONS.filter((r) => homeOf(def.id) === r || inCamp(r, def.id) || livesIn(r, def.id)), tale = def.midboss && tales.get(def.midboss.id);
+    return { def, regions, rank: rankOf(def), tale, known: tale ? tale.met : def.boss ? !!p.story.bosses[def.boss.id] || !!p.story.flags[`boss_${def.boss.id}`] : (!hired(def.id) || boardOpen((f) => !!p.story.flags[f])) && regions.some((r) => p.story.unlockedRegions.includes(r)) };
   }).filter((b) => b.regions.length).sort((a, b) => order.indexOf(a.rank) - order.indexOf(b.rank) || EXPEDITION_REGIONS.indexOf(a.regions[0]!) - EXPEDITION_REGIONS.indexOf(b.regions[0]!));
 }
 /** Was einen Gegner ausmacht, in fünf Stufen gegen die übrigen seines Rangs gemessen */

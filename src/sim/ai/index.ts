@@ -7,18 +7,20 @@ import { AFTERMATH } from './enemies';
 import { holdOutside } from './tactics';
 import './companions';
 import './frost';
+import './soldiers';
 import './summons';
 import './bosses';
 import './midbosses';
 import { endBoss } from './bosses/core';
 import { endMidboss } from './midbosses/core';
+import { layInWait } from './soldierKit';
 
 /** Schreibt für alle nicht vom Spieler gesteuerten Akteure `intent`. */
 export function runAI(w: World, dt: number) {
   navOf(w);
   for (const a of w.state.actors) {
     if (a.kind === 'player') continue;
-    if (a.dead) { if (a.kind === 'enemy' && !a.mem.buried) bury(w, a); continue; }
+    if (a.dead) { if (a.kind === 'enemy' && !a.mem.buried) bury(w, a); if (a.fallen) layInWait(w, a); continue; }
     const i = a.intent; i.cast = null; i.dodge = false; i.guard = false; i.sprint = false; i.mx = i.mz = 0; i.speed = 1; i.face = null;
     if (a.downed) { a.mem.reviving = 0; continue; }
     if (a.kind === 'summon' && (a.mem.life -= dt) <= 0) { a.dead = true; w.emit({ type: 'fx', fx: 'summon_fade', x: a.x, z: a.z, r: 1, element: 'spirit' }); continue; }

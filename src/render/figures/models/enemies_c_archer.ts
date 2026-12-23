@@ -14,7 +14,7 @@ import { DARK, FROST, PI, bump, icicles, lean, lerp, shard } from './enemies_c_b
 const RAW = { raw: true, noise: 0.3 }, T: Skin = ['hips', 'spine', 'chest'];
 const PAD = leather('#474c5b', '#3a3f4c', RAW), LEATHER = leather('#6d6052', '#51483f', RAW), CAPE = cloth('#4b5f80', '#a9c4d6', { ...RAW, noise: 0.22 }), BLUE = FROST.blue, WOOD = leather('#7b6f60', '#5f564b', RAW), CROWN = metal('#a9cadd', '#eaf4f8', { ...RAW, metal: 0.25 }), CORD = cloth('#e2dcc8', undefined, RAW);
 /** Armbrust, Maße entlang des Schafts ab der Abzugshand: Nuss, ruhende Sehne, Steigbügel, Dornspitze */
-const NUT = 0.1, SLACK = 0.36, PULL = SLACK - NUT, FOOT = 0.74, TIP = 0.92, TOP = -0.05;
+export const NUT = 0.1, SLACK = 0.36, PULL = SLACK - NUT, TOP = -0.05; const FOOT = 0.74, TIP = 0.92;
 
 export function crownArcher(detail: number): FigureModel {
   const rig = bipedRig(body({ hipW: 0.105, shW: 0.22, legU: 0.47, legL: 0.46, head: 0.25, neckH: 0.25, neck: 0.085, armU: 0.3, armL: 0.29 })), H = rig.body.hipH, sh = rig.at('armL')[1];
@@ -53,10 +53,10 @@ export function crownArcher(detail: number): FigureModel {
     },
   };
 }
-/** Clipzeit, in der die linke Hand die Sehne führt */ const SPAN = [1.98, 2.42] as const;
+/** Clipzeit, in der die linke Hand die Sehne führt */ export const SPAN = [1.98, 2.42] as const;
 const DOWN = 0.95, UP = 0.42;
 /** Anlegen, ruhig zielen, Rückstoß; danach Nase in den Schnee, Fuß in den Bügel und die Sehne mit dem ganzen Rücken auf die Nuss ziehen */
-const shoot: Key[] = [
+export const shoot: Key[] = [
   { u: 0.4, hip: [0, -0.07, -0.02], hipR: [0, -0.5, 0], spine: [0.04, 0.16, 0], chest: [0.02, 0.26, 0], head: [0, 0.1, 0], R: [-0.2, -0.1, 0.44], dR: [0.12, 0.06, 1], two: 1, fR: [-0.06, 0, -0.26, 0.1, -0.35], fL: [0.05, 0.02, 0.22] },
   { u: 0.86, hip: [0, -0.1, 0.02], hipR: [0.03, -0.52, 0], spine: [0.08, 0.16, 0.02], chest: [0.07, 0.28, 0.02], head: [0.0, 0.1, -0.2], R: [-0.17, 0.02, 0.44], dR: [0.1, -0.03, 1], two: 1, fR: [-0.06, 0, -0.28, 0.15, -0.4], fL: [0.05, 0, 0.26] },
   { u: 1.05, hip: [0, -0.1, 0.02], hipR: [0.03, -0.52, 0], spine: [0.08, 0.16, 0.02], chest: [0.07, 0.28, 0.02], head: [0.0, 0.1, -0.2], R: [-0.17, 0.02, 0.45], dR: [0.1, -0.03, 1] },

@@ -27,5 +27,6 @@ export interface FigureModel {
   /** Standhöhe und Hüllradius bei Maßstab 1 */ height: number; bound?: number; /** zusätzlicher Maßstab der Darstellung (Helden ca. 2 m) */ size?: number;
   /** durchscheinend, aus leuchtenden Linien gezeichnet */ ghost?: boolean; /** Linienfarbe der Geister */ spirit?: string; /** dauerhaft farbiger Umriss */ rim?: string; /** Farbe beim Auflösen */ dissolve?: string;
   /** Umhangfarbe, falls die Figur keine eigene mitbringt */ tint?: string;
+  /** wirft keinen Schatten (Spiegelbild) */ shadeless?: boolean;
   /** Windempfinden der Tücher */ wind?: number;
 }

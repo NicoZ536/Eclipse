@@ -13,6 +13,7 @@ import type { FxCtx } from './types';
 const EXTRA = {
   heal: ['#fff3bf', '#86dc6a', '#2f5a2c'], eclipse: ['#f2dcff', '#a23cff', '#1c0736'], dust: ['#efe0ba', '#b9a47c', '#4e4030'], grit: ['#e2dcd6', '#9b9399', '#3f3947'], gloom: ['#8a63c8', '#4a2f78', '#1c1230'], smoke: ['#f1e6cf', '#9aa2b4', '#3b4156'],
   water: ['#eafaff', '#4aa6da', '#123a5c'], ward: ['#fff2cc', '#7fb8ff', '#26407c'], gold: ['#fff4c8', '#ffc24a', '#7a4a12'], blood: ['#ffd9c8', '#ff3a34', '#5c0a12'], /** Schnee: Licht, Körper, blauvioletter Schatten */ snow: ['#f4f9ff', '#bccbe6', '#5a66a0'], /** Ruß: fast schwarz, damit er sich von Schattenmagie unterscheidet */ soot: ['#8f8898', '#4b4654', '#17131f'],
+  /** Schlafmittel: fahles Flieder, damit es sich von der grünen Medizin abhebt */ ether: ['#f0e8f6', '#b9a9c8', '#4a3d5c'], /** Rost der Ketten */ rust: ['#e6bf98', '#a87050', '#40241c'],
 } as const;
 export type Pal = Element | keyof typeof EXTRA;
 const PAL_KEYS: Pal[] = [...ELEMENTS, ...(Object.keys(EXTRA) as (keyof typeof EXTRA)[])], PAL_INDEX = new Map(PAL_KEYS.map((k, i) => [k, i]));

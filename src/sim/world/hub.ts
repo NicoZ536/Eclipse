@@ -1,6 +1,7 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
 import { DOOR_IDS, EXPEDITION_REGIONS } from '../../contracts/ids';
 import { npcById } from '../../data/npcs';
+import { boardOpen, linksOf } from '../../data/hunts/captains';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleTo, clamp } from '../../core/math';
@@ -41,10 +42,17 @@ function seatGuests(w: World) {
     const at = GUEST_SPOTS[k]!, p = w.freeSpot(c.x + at[0], c.z + at[1], 0.6); w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 0.7, state: 0, prompt: `Mit ${npcById(id)!.name} sprechen`, hold: 0, roomId: w.room(p.x, p.z), data: { npc: id } });
   });
 }
+/** Jagdbrett neben der Schmiede. `links` = eingeschmolzene Glieder, höchster Stand der Anwesenden. */
+const BOARD_AT = [3.2, -18.2] as const;
+function hangBoard(w: World) {
+  const flags = w.players.map((p) => storyOf(w, p.id)).filter((s) => boardOpen((f) => s.has(f))); if (!flags.length) return; const links = Math.max(...flags.map((s) => linksOf((f) => s.has(f)))), old = w.state.interactables.find((i) => i.kind === 'hunt_board');
+  if (old) { if (old.data.links !== links) old.data = { ...old.data, links }; return; }
+  const c = w.map.rooms[0]!, p = w.freeSpot(c.x + BOARD_AT[0], c.z + BOARD_AT[1], 1); w.addInteractable({ kind: 'hunt_board', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 1.1, state: 0, prompt: 'Jagdbrett ansehen', hold: 0, roomId: w.room(p.x, p.z), data: { links } });
+}
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
   tendDummies(w, m, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
-  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w);
+  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w); hangBoard(w);
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null; if (!topic) continue;
     const news = w.players.filter((p) => hasNews(w, p.id, topic)).map((p) => p.id), old = i.data.news as number[] | undefined; if (!old || old.join() !== news.join()) i.data.news = news; // Kennungen derer, für die es etwas Neues gibt

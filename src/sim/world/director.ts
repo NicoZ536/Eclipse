@@ -21,6 +21,7 @@ import { arrivalLine, endingFor } from './talk';
 import { initProlog, updateProlog } from './prolog';
 import { isCold, updateCold } from './cold';
 import { doorObjective, updateDoors } from './doors';
+import { updateHunts } from './hunts';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
 import { initQuest, questAim, updateQuest } from './quests';
 
@@ -52,7 +53,7 @@ export function updateDirector(w: World, dt: number) {
   if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
   for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (w.map.scene === 'prolog') { if (s.run.phase === 'active') { keepRunEffects(w); updateProlog(w, dt); updateRescue(w, dt); } s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0); updateOrders(w, dt); updateMood(w, dt); return; } // die erste Mission führt sich selbst
-  if (s.run.phase === 'active') { keepRunEffects(w); if (isCold(w)) updateCold(w, dt); triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateRescue(w, dt); updateBoss(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { keepRunEffects(w); if (isCold(w)) updateCold(w, dt); triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -149,7 +150,7 @@ function readEvents(w: World) {
   if (w.mem.eventList !== w.events) { w.mem.eventList = w.events; w.mem.seen = 0; } // drain() tauscht das Feld aus
   for (; w.mem.seen < w.events.length; w.mem.seen++) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
-    if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId) continue; // Beschwörungen zählen nicht
+    if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId || w.actor(e.actorId)?.mem.risen) continue; // Beschwörungen und Aufgerichtete zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
     if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
     if (e.boss && d.boss) { if (isMini(d.boss.id)) storyAll(w, `boss_${d.boss.id}`); else bossFallen(w, e); }

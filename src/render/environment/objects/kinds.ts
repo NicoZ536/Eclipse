@@ -10,6 +10,7 @@ import { trackSolid, type FxKind, type FxMat, type Materials, type Solid, type S
 import { CURSE, MOON } from './models';
 import './models2';
 import { DOOR_LOOK, DW, DZ } from './doorModels';
+import { HUNT_KINDS } from './huntKinds';
 import { idleActor, npcFigure } from './npc';
 
 /** Darstellung eines Interaktionsobjekts. */
@@ -29,7 +30,7 @@ export class Rig {
 /** weicher Übergang 0..1, beim ersten Bild sofort am Ziel */
 class Ease { v = -1; vel = 0; constructor(private rate: number) {} to(t: number, dt: number) { return (this.v = this.v < 0 ? t : damp(this.v, t, this.rate, dt)); } /** federnd, mit leichtem Überschwingen */ spring(t: number, dt: number) { if (this.v < 0) this.v = t; else for (let q = 0; q < 2; q++) { this.vel += ((t - this.v) * 130 - this.vel * 13) * dt * 0.5; this.v = Math.max(0, this.v + this.vel * dt * 0.5); } return this.v; } }
 type Draw = (i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera) => void;
-interface Spec { /** Schimmer am Objekt; der Bodenring ist immer Koronagold */ tint: string; ring: number; draw: Draw; usable?: (i: Interactable) => boolean; heat?: Heat; dispose?: () => void }
+export interface Spec { /** Schimmer am Objekt; der Bodenring ist immer Koronagold */ tint: string; ring: number; draw: Draw; usable?: (i: Interactable) => boolean; heat?: Heat; dispose?: () => void }
 type Builder = (r: Rig, i: Interactable) => Spec;
 const used = (i: Interactable) => (i.state >= 2 ? 1 : 0), on = (i: Interactable) => (i.state >= 1 ? 1 : 0), num = (v: unknown, d: number) => (typeof v === 'number' ? v : typeof v === 'string' ? hashString(v) : d);
 
@@ -38,6 +39,7 @@ export const resourceOf = (i: { data: Record<string, unknown> }, region: string)
 export const BREAK = ['urn', 'crate', 'barrel'];
 
 const KINDS: Partial<Record<InteractableKind, Builder>> = {
+  ...HUNT_KINDS,
   chest(r, i) {
     const tier = clamp(Math.round(num(i.data?.tier, 0)), 0, 5), col = RARITY_COLOR[RARITIES[tier]!], m = r.solid(), lid = new THREE.Group(), open = new Ease(4), glow = new Ease(1.6); r.part('i_chest', tier, m); lid.position.set(0, 0.62, -0.4); r.root.add(lid); r.part('i_chest_lid', tier, m, lid); const ray = r.fx('rays', '#fff2cc', tier > 4 ? '#ffd58a' : col, 3.4, 2.7, 0.5); r.root.scale.setScalar(1.12); let since = i.state ? 99 : 0;
     return { tint: col, ring: 1.05, draw(q, dt, t) { const o = open.spring(on(q), dt); lid.rotation.x = -1.95 * o; since = q.state ? since + dt : 0; const burst = q.state ? Math.exp(-since * 0.45) * smoothstep(since * 3) : 0; m.k.x = glow.to(q.state ? 0.25 + burst * 1.4 : 1, dt); ray.f.k.x = burst * (1 + 0.06 * Math.sin(t * 5)); ray.q.visible = burst > 0.03; if (q.progress > 0 && !q.state) lid.rotation.x = -0.09 * q.progress - Math.abs(Math.sin(t * 22)) * 0.035; } };

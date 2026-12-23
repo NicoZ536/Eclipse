@@ -93,7 +93,7 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
   v *= s.element === 'physical' ? armorFactor(t.stats.armor, src?.level ?? t.level) : 1 - clamp(t.stats.resist, 0, 0.75);
   if (w.has(t, 'vulnerable')) v *= 1.25; if (w.has(t, 'mark')) v *= 1.2; if (w.has(t, 'fortify')) v *= 0.5;
   if (s.element === 'lightning' && w.has(t, 'wet')) v *= 1.25;
-  v *= mulEffects(w, t, 'incoming', { source: src, element: s.element });
+  v *= mulEffects(w, t, 'incoming', { source: src, element: s.element, ability: s.ability, heavy: !!s.heavy, tags });
   if (blocked) {
     const g = guardOf(t);
     t.stamina -= Math.min(50, ((v * g.cost) / t.stats.maxHp) * 220 + (s.heavy ? 12 : 5) * g.effort); v *= g.leak;

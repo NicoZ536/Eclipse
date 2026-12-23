@@ -4,6 +4,7 @@ import type { PlayerInput, PlayerSetup, StatBlock } from '../contracts/sim';
 import { Abilities, Classes, Effects } from '../sim/registry';
 import { visibleGear } from '../data/items';
 import { clamp, hypot } from '../core/math';
+import { boardPick } from '../data/hunts/jobs';
 
 const num = (v: unknown, a: number, b: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d);
 export const MAX_LEVEL = 30;
@@ -28,6 +29,7 @@ export function sanitizeSetup(raw: any): PlayerSetup {
   const effects = (Array.isArray(raw.effects) ? raw.effects : []).slice(0, 160).filter((e: any) => typeof e?.id === 'string' && Effects.find(e.id)).map((e: any) => ({ id: e.id as string, value: num(e.value, -1000, 1000, 0) }));
   const special = typeof raw.special === 'string' && Abilities.find(raw.special)?.slot === 'special' ? raw.special : null, l = raw.look ?? {}, gear = visibleGear((slot) => l.gear?.[slot], id, weapon);
   return { name: String(raw.name ?? 'Wanderer').replace(/[<>&"]/g, '').slice(0, 16) || 'Wanderer', classId: id, level, weapon, stats, abilities, ultimate, effects, potions: Math.round(num(raw.potions, 0, 8, 3)), special, luck: num(raw.luck, 0, 2, 0), goldFind: num(raw.goldFind, 0, 2, 0), pity: Math.round(num(raw.pity, 0, 1000, 0)),
+    ...(raw.board && typeof raw.board === 'object' ? { board: boardPick(raw.board) } : {}),
     story: (Array.isArray(raw.story) ? raw.story : []).filter((f: unknown) => typeof f === 'string' && /^[\w-]{1,48}$/.test(f)).slice(0, 400),
     look: { weapon, armorTier: Math.round(num(l.armorTier, 0, 5, 0)), weaponTier: Math.round(num(l.weaponTier, 0, 5, 0)), tint: /^#[0-9a-f]{6}$/i.test(l.tint) ? l.tint : cls.color, ...(gear ? { gear } : {}) } };
 }

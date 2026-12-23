@@ -3,7 +3,8 @@ import { pace } from './pace';
 import type { BossId, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, DOOR_IDS, EQUIP_SLOTS, STORY_BOSSES } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
-import { DOOR, DOORS_READY, FROST, FROST_READY } from './stages';
+import { JOBS, jobFlag } from './hunts/jobs';
+import { DOOR, DOORS_READY, FROST, FROST_READY, HUNT, HUNTS_READY } from './stages';
 import { housemates } from '../meta/common';
 export type GoalCategory = 'journey' | 'combat' | 'collection' | 'hub';
 export const GOAL_CATEGORY_NAME: Record<GoalCategory, string> = { journey: 'Reise', combat: 'Kampf', collection: 'Sammlung', hub: 'Zuflucht' };
@@ -71,6 +72,19 @@ function frostGoals() { return [
   g('g_frostlore', 'collection', 'lore', 'Was der Schnee bewahrt', 'Finde alle acht Aufzeichnungen der Frostkrone.', 8, FROST.goals.lore, (p) => p.story.lore.filter((id) => id.startsWith('frost_')).length),
   g('g_frostevents', 'collection', 'eye', 'Gäste im Winter', 'Erlebe alle fünf Ereignisse der Frostkrone.', 5, FROST.goals.events, (p) => ['table', 'prisoner', 'lanterns', 'hound', 'coat'].filter((k) => p.story.flags[`event_frost_${k}`]).length),
   g('g_lantern', 'hub', 'sp_lantern', 'Ein Feuer zum Mitnehmen', 'Lerne im Archiv, Linns Laterne zu benutzen.', 1, FROST.goals.lantern, (p) => best(p, (c) => (c.unlockedAbilities.includes('sp_lantern') ? 1 : 0))),
+  ...(HUNTS_READY ? huntGoals() : []),
+]; }
+/** Jagdbrett */
+const flags = (p: ProfileSave, pre: string) => Object.keys(p.story.flags).filter((f) => f.startsWith(pre)).length;
+function huntGoals() { return [
+  g('g_hunt', 'journey', 'mark', 'Das erste Glied', 'Besiege einen Hauptmann vom Jagdbrett und bring das Kettenglied nach Hause.', 1, HUNT.goals.first, (p) => flags(p, 'hunt_cap_')),
+  g('g_hunt_half', 'journey', 'mark', 'Sechs Barren', 'Bringe Brannoc die Kettenglieder von sechs Hauptleuten.', 6, HUNT.goals.half, (p) => flags(p, 'hunt_cap_')),
+  g('g_hunt_all', 'journey', 'mark', 'Keine neue Kette', 'Bringe Brannoc die Kettenglieder aller elf Hauptleute.', 11, HUNT.goals.all, (p) => flags(p, 'hunt_cap_')),
+  g('g_hunt_hard', 'combat', 'boss', 'Harte Jagd', 'Beende drei Jagden auf Veteran oder höher.', 3, HUNT.goals.hard, (p) => n(p, 'hunts_hard')),
+  g('g_tracks', 'collection', 'eye', 'Fährtenleser', 'Lest zusammen 20 Spuren der Hauptleute.', 20, HUNT.goals.tracks, (p) => n(p, 'tracks')),
+  g('g_job', 'hub', 'scroll', 'Gern geschehen', 'Erfülle fünf verschiedene Aufträge vom Jagdbrett.', 5, HUNT.goals.jobs, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
+  g('g_jobs', 'hub', 'scroll', 'Auf euch ist Verlass', 'Erfülle fünfzehn verschiedene Aufträge vom Jagdbrett.', 15, HUNT.goals.jobsMany, (p) => JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).length),
+  g('g_rules', 'hub', 'scroll', 'Alles schon gemacht', 'Erfülle Aufträge mit allen acht verschiedenen Regeln.', 8, HUNT.goals.rules, (p) => new Set(JOBS.filter((d) => p.story.flags[jobFlag(d.id)]).map((d) => d.rule)).size),
 ]; }
 /** Vereiste Türen */
 function doorGoals() { return [

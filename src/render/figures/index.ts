@@ -12,6 +12,7 @@ import { finishSteps, type Steps } from './core/tables';
 import type { Act } from './anim/stir';
 import { RiggedFigure } from './figure';
 import { HERO_MODELS, MODELS } from './models';
+import { twinImage } from './models/captains_b_twins';
 import type { FigureModel } from './model';
 
 export interface Figure {
@@ -46,6 +47,7 @@ const cache = new Map<string, FigureModel>();
 /** angefangene Modelle; wer eines davon braucht, führt es zu Ende */
 const building = new Map<string, Steps<FigureModel>>();
 function* build(k: string, id: string, look: FigureLook, detail: number): Steps<FigureModel> {
+  if (id === 'twin_image') { const m = twinImage(yield* figureModelSteps('cap_twins', look, detail)); cache.set(k, m); return m; } // Hannos Spiegelbilder teilen sich Netz und Schatten mit ihm
   const b = [HERO_MODELS[id], MODELS[id], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, m = b(look, detail);
   yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id, detail, !!look.gear); cache.set(k, m); if (CLASS_IDS.includes(id as ClassId)) trimHeroes(); return m;
 }
@@ -72,12 +74,14 @@ const gearKey = (l: FigureLook): string => (l.gear ? GEAR_SLOTS.map((s) => l.gea
 /** Heldenmodelle im Zwischenspeicher: Bei jeder Kombination getragener Teile entsteht ein eigenes. Die ältesten weichen; wer eines davon noch trägt, behält es. */
 const HERO_CACHE = 16;
 function trimHeroes() { let n = 0; for (const k of cache.keys()) if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) n++; for (const k of cache.keys()) { if (n <= HERO_CACHE) return; if (CLASS_IDS.includes(k.split('|', 1)[0] as ClassId)) { cache.delete(k); n--; } } }
+/** Helden und Bosse; ein Spiegelbild muss seinem Vorbild gleichen */
+const chief = (a: Actor) => a.kind === 'player' || !!a.boss || !!a.midboss || a.defId === 'twin_image';
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}|${gearKey(l)}` : '');
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
-export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${a.defId}|${detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
+export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${a.defId}|${detailFor(q, chief(a))}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
 export function createFigure(a: Actor, q: QualitySettings): Figure {
-  const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; const m = figureModel(id, look, detailFor(q, a.kind === 'player' || !!a.boss || !!a.midboss)); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
+  const look = a.look ?? a.setup?.look ?? null, id = a.defId as string; const m = figureModel(id, look, detailFor(q, chief(a))); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }
 /** Vorschaufigur für Menüs. */
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
@@ -112,3 +116,5 @@ export function* prewarmFigures(ids: Iterable<string | { id: string; look: Figur
 }
 /** Schaustücke: Bosse und Zwischengegner stehen groß im Bild */
 const BOSS: Record<string, true> = Object.fromEntries([...BOSS_IDS, ...MIDBOSS_IDS, ...MINI_BOSS_IDS].map((id) => [id, true]));
+for (const id of ['cap_powder', 'cap_chainer', 'cap_watcher', 'cap_twins', 'cap_quarter', 'twin_image']) BOSS[id] = true;
+for (const id of ['cap_houndmaster', 'cap_banner', 'cap_shield', 'cap_drummer', 'cap_ferryman', 'cap_surgeon']) BOSS[id] = true;

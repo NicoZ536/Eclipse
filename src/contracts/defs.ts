@@ -86,7 +86,7 @@ export interface EffectDef {
   /** Multiplikator auf ausgehenden Schaden */ outgoing?(c: EffectCtx & { target: Actor; element: Element; heavy: boolean; tags: string[] }): number;
   /** zusätzliche kritische Trefferchance gegen dieses Ziel (0.1 = +10 %) */ crit?(c: EffectCtx & { target: Actor; element: Element }): number;
   /** Multiplikator auf Synergieschaden */ synergy?(c: EffectCtx & { id: string }): number;
-  /** Multiplikator auf erlittenen Schaden */ incoming?(c: EffectCtx & { source: Actor | null; element: Element }): number;
+  /** Multiplikator auf erlittenen Schaden */ incoming?(c: EffectCtx & { source: Actor | null; element: Element; /** auslösende Fähigkeit; fehlt bei Folgeschaden */ ability?: string; heavy?: boolean; tags?: string[] }): number;
   /** Multiplikator auf eigene Heilung */ healing?(c: EffectCtx & { target: Actor }): number;
 }
 export interface EffectCtx { w: World; a: Actor; value: number }

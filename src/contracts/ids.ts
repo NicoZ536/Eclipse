@@ -49,6 +49,10 @@ export type EnemyId =
   | 'frost_weaver'     // löscht Feuer, panzert andere
   | 'warmth_thief'     // stiehlt Wärme
   | 'glacier'          // Eisriese, rollt Schneekugeln
+  // Karhaz' Soldaten
+  | SoldierId
+  // Zerschlagbares der Hauptleute: Gerlinds Fahne, Veits Flaschen
+  | 'war_banner' | 'tonic_flask'
   // Bosse
   | BossId
   // Zwischengegner
@@ -57,7 +61,15 @@ export type EnemyId =
   | 'training_dummy';
 export type BossId = 'hollow_stag' | 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'eclipse_heart' | 'frost_nurse'
   /** Zwischenbosse: stehen in Siegelräumen, zählen nicht als Boss des Gebiets */ | MiniBossId;
-export type MiniBossId = 'snow_warden' | WardenId;
+export type MiniBossId = 'snow_warden' | WardenId | CaptainId;
+/** Karhaz' Hauptleute auf dem Jagdbrett, Reihenfolge der Gebiete (data/hunts) */
+export type CaptainId = 'cap_houndmaster' | 'cap_banner' | 'cap_shield' | 'cap_drummer' | 'cap_ferryman' | 'cap_surgeon' | 'cap_powder' | 'cap_chainer' | 'cap_watcher' | 'cap_twins' | 'cap_quarter';
+export const CAPTAIN_IDS: CaptainId[] = ['cap_houndmaster', 'cap_banner', 'cap_shield', 'cap_drummer', 'cap_ferryman', 'cap_surgeon', 'cap_powder', 'cap_chainer', 'cap_watcher', 'cap_twins', 'cap_quarter'];
+/** Ihre Soldaten */
+export type SoldierId = 'sol_pike' | 'sol_shield' | 'sol_crossbow' | 'sol_drum' | 'sol_medic' | 'sol_hook' | 'sol_sapper' | 'war_hound';
+export const SOLDIER_IDS: SoldierId[] = ['sol_pike', 'sol_shield', 'sol_crossbow', 'sol_drum', 'sol_medic', 'sol_hook', 'sol_sapper', 'war_hound'];
+/** Regeln der Aufträge vom Brett (sim/world/hunts/jobs) */
+export type JobRule = 'parcel' | 'gather' | 'dry' | 'swift' | 'elites' | 'patrol' | 'standing' | 'pages';
 /** Wärter hinter den vereisten Türen, Reihenfolge wie DOOR_IDS */
 export type WardenId = 'mill_warden' | 'lodge_warden' | 'archive_warden' | 'belfry_warden' | 'bath_warden' | 'boat_warden' | 'forge_warden' | 'kiln_warden';
 export const WARDEN_IDS: WardenId[] = ['mill_warden', 'lodge_warden', 'archive_warden', 'belfry_warden', 'bath_warden', 'boat_warden', 'forge_warden', 'kiln_warden'];
@@ -68,7 +80,7 @@ export const DOOR_IDS: DoorId[] = ['mill', 'lodge', 'archive', 'belfry', 'bath',
 export const BOSS_IDS: Exclude<BossId, MiniBossId>[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse'];
 /** Bosse der Haupthandlung */
 export const STORY_BOSSES: BossId[] = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart'];
-export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS];
+export const MINI_BOSS_IDS: MiniBossId[] = ['snow_warden', ...WARDEN_IDS, ...CAPTAIN_IDS];
 
 /** Zwischengegner: einer je Gebiet, in der Mitte seines Kapitels. Stärker als eine Elite, schwächer als der Boss. */
 export type MidbossId = 'raven_hunter' | 'wall_captain' | 'high_priest' | 'chain_smith' | 'chain_master';
@@ -76,7 +88,8 @@ export const MIDBOSS_IDS: MidbossId[] = ['raven_hunter', 'wall_captain', 'high_p
 
 /** Beschworene Verbündete. */
 export type SummonId = 'spirit_guard' | 'lost_soul' | 'shadow_clone'
-  /** Spiegelbild des Ertrunkenen Orakels (gegnerisch, verblasste Kopie des Bosses) */ | 'mirror_image';
+  /** Spiegelbild des Ertrunkenen Orakels (gegnerisch, verblasste Kopie des Bosses) */ | 'mirror_image'
+  /** Spiegelbild Hannos: sieht genau aus wie er, wirft aber keinen Schatten */ | 'twin_image';
 
 export type StatusId =
   | 'burn' | 'chill' | 'freeze' | 'shock' | 'wet' | 'weaken' | 'mark' | 'poison' | 'bleed'

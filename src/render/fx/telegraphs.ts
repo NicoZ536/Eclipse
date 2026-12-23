@@ -93,7 +93,7 @@ export function createTelegraphs(kit: FxKit): FxModule {
       if (s) {
         for (const a of s.state.actors) if (a.team === 'foes') warn(a, s.alpha);
         for (const z of s.state.zones) {
-          if (z.look === 'bell_toll') tolling = tick; if (namedLook(z.look)?.still) continue; const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; let q = zones.get(z.id); if (!q && z.t >= z.arm) continue;
+          if (z.look === 'bell_toll') tolling = tick; if (namedLook(z.look)?.still || (z.team === 'foes' && z.arm > 0 && z.t < z.arm && z.tags.includes('mark'))) continue; const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; let q = zones.get(z.id); if (!q && z.t >= z.arm) continue;
           const y = ctx.heightAt(z.x, z.z) + 0.05; if (!q) zones.set(z.id, (q = { id: z.id, seen: tick, red: own ? 2 + palIndex(zoneLook(z).pal) : z.look === 'void_beam_lead' || z.look === 'eclipse_dark' || namedLook(z.look)?.wide ? -1 : isHeavyZone(z) ? 1 : 0 }));
           if (z.t < z.arm) { q.seen = tick; if (!own && !namedLook(z.look)?.wide) reportDanger(kit, z.x, z.z, z.rot, z.shape); const m = motion.at(z, s.state.tick, s.alpha); put(m.x, y, m.z, m.rot, z.shape, z.t / z.arm, 0, q.red, Math.min(1, z.t / 0.1 + 0.25)); }
           else { zones.delete(z.id); if (!own) fire(z.x, y, z.z, z.rot, z.shape, q.red); }

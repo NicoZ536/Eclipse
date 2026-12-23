@@ -154,3 +154,16 @@
 .port:not(.phone) .rm-sheet{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.port:not(.phone) .rm-card{padding:.4rem 0 0}
 .port:not(.phone) .bl-strip{grid-template-columns:auto minmax(0,1fr)}.port:not(.phone) .bl-strip .bl-works{grid-column:1/-1;border:0;padding:0}
 .port:not(.phone) .building .window-head{flex-wrap:wrap}.port:not(.phone) .building .tabs{order:3;width:100%}
+/* Jagdbrett: Steckbriefe auf Papier, mit Nagel angenommen, mit Siegel erledigt */
+.hb-wall{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.4rem,1fr));gap:.9rem;grid-auto-rows:max-content;align-content:start;padding:.6rem .6rem .8rem}
+.hb-bill{--sheet:#e3d5b4;position:relative;height:auto!important;display:flex!important;flex-direction:column;align-items:center;gap:.2rem;padding:.55rem .35rem .4rem!important;background:var(--sheet)!important;color:#2b2233!important;border:0!important;box-shadow:0 2px 0 #0b0a10,0 0 0 1px #7d7160;min-height:44px}
+.hb-bill:nth-child(3n+1){transform:rotate(-1.1deg)}.hb-bill:nth-child(3n){transform:rotate(1deg)}.hb-bill:nth-child(4n+2){transform:rotate(.5deg)}
+.hb-bill b{font-weight:600;font-size:max(13px,.98rem);line-height:1.1}.hb-face{display:block;width:100%;aspect-ratio:100/112}.hb-face svg{width:100%;height:100%;display:block}
+.hb-bill[aria-pressed=true]{box-shadow:0 2px 0 #0b0a10,0 0 0 3px var(--ember)}
+.hb-bill.blank{--sheet:#8d8169}.hb-bill.blank .hb-face{display:grid;place-items:center;font:600 2.4rem/1 var(--text);opacity:.45}.hb-bill.done .hb-face{opacity:.5}
+.hb-seal,.hb-pin{position:absolute;top:-.35rem;right:-.3rem;display:grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:#2f7a5c;color:#fff6e2;box-shadow:0 0 0 2px #0b0a10}.hb-seal .icon{width:1.05rem;height:1.05rem}
+.hb-pin{right:auto;left:50%;margin-left:-.45rem;width:.9rem;height:.9rem;background:var(--ember)}
+.hb-head{display:flex;gap:.9rem;align-items:center}.hb-head .hb-face.big{--sheet:#e3d5b4;flex:none;width:6.2rem;padding:.3rem;background:var(--sheet);color:#2b2233;box-shadow:0 0 0 1px #7d7160}
+.hb-links{display:flex;align-items:center;gap:.5rem}.hb-later{margin-top:.8rem}
+.phone .hb-wall{grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.55rem}.phone .hb-links .bl-pips{display:none}.phone .hb-head .hb-face.big{width:4.6rem}
+.bl-row>.hb-mine{flex:none!important;color:var(--ember)}
