@@ -23,7 +23,7 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 Alle Effekte, Umgebungen und Stimmen wurden im Dezember 2026 mit dem ElevenLabs-Konto des Auftraggebers erzeugt. Nutzungsrechte richten sich nach dem Tarif dieses Kontos und den dort gültigen Bedingungen. Vor einer kommerziellen Veröffentlichung sind Tarif, Nennungspflicht und die Bedingungen der verwendeten Bibliotheksstimmen zu prüfen; hier ist das nicht geschehen.
 
 ## Laute statt Sprache
-Im Spiel spricht niemand; nur die beiden Filme erzählt Reesa mit gesprochenen Sätzen (`film/*`, Stimme Kassandra Weiss). Zu jeder Zeile macht die Person genau einen kurzen Laut ohne Worte (0,3–1,2 s, Bosse bis 1,6 s), der zur Stimmung der Zeile passt; der Text bleibt zu lesen. Erzähler, Bücher und Obelisk haben keinen Laut.
+Im Spiel spricht niemand; nur die beiden Filme erzählt Reesa mit gesprochenen Sätzen (`film/*`, Stimme Katja). Zu jeder Zeile macht die Person genau einen kurzen Laut ohne Worte (0,3–1,2 s, Bosse bis 1,6 s), der zur Stimmung der Zeile passt; der Text bleibt zu lesen. Erzähler, Bücher und Obelisk haben keinen Laut.
 
 **Aussprache:** „Reesa“ klingt wie das Ende des englischen „Theresa“, also „Riesa“ mit langem i und weichem s. Bisher spricht keine Aufnahme den Namen aus; für neue Zeilen steht im Sprechtext „Riesa“, im Untertitel „Reesa“. Die Kennung `veyra` (Dateien, Ordner, Spielstände) ist ihr früherer Name und bleibt.
 
@@ -33,7 +33,7 @@ Im Spiel spricht niemand; nur die beiden Filme erzählt Reesa mit gesprochenen S
 
 | Person | Kennung | Stimme | Art |
 |---|---|---|---|
-| Reesa | `veyra` | Oma Elisabeth | alte Frau, warm und brüchig |
+| Reesa | `veyra` | Katja, wie im Film | junge Frau, warm und offen, ein wenig schelmisch |
 | Brannoc | `brannoc` | Fjalar Gruff Dwarf | Schmied, tief und rau, breite Brust |
 | Talla | `talla` | Fiona | junge Frau, kratzig und frech |
 | Maera | `maera` | Anne May | Heilerin in mittleren Jahren, weich, dunkel, müde |
@@ -77,10 +77,10 @@ Jede Erzeugung kostet Guthaben des Kontos. Regietext kostet je nach Stimme 0,5 b
 
 ## Stand der Prüfung
 Alle Dateien sind gemessen (Pegel, Dauer, Ränder, Format), aber noch von niemandem angehört. Zuerst anhören:
-- Filme (`film/*`): Die Spracherkennung liest beide Aufnahmen wortgetreu, nur in `kette_2a` statt „Karhaz“ „Kachas“; den Namen bitte zuerst anhören. Wortlaut mit Regie und Stimme stehen in `tools/audio/film.json`, Einsatzzeiten, Geräusche und Musik in `src/film/script.ts`, die Mischung in `src/audio/film.ts`.
+- Filme (`film/*`): Zwei Spracherkenner lesen alle zwölf Zeilen wortgetreu; „Karhaz“ in `kette_2a` hören sie als „Kar Harz“, also mit klarem h und zwei Silben (gesprochen aus der Schreibung „Kar-Haaz“). Wortlaut mit Regie und Stimme stehen in `tools/audio/film.json`, Einsatzzeiten, Geräusche und Musik in `src/film/script.ts`, die Mischung in `src/audio/film.ts`.
 - Kampf: die zehn Gefahrenzeichen `dg_*`, eigener Treffer (`tx_*`, `bd_*`, `mt_*`), `pr_hit`/`pr_gold`, `hurt_*`; danach die Klassen (`gu_*`, `sh_*`, `ar_*`, `so_*`), Bosse und Welt.
 - Neue Bossklänge, zuerst die fraglichen: `do_strain_loop_1` (die Klangerkennung hört Hund und Knurren), `do_idle_1`, `hs_strain_loop_1`, `hs_hurt_1/2`, `hs_skid_1`, `seal_appear_1`, `arrow_rain_1`; dann die wichtigsten: `boss_hollow_stag_roar_1`, `at_meteor_fall_1`, `do_wave_loop_1`.
-- Laute: jede Person einmal am Stück. Passt der Laut zur Stimmung, klingt keiner wie ein Wort? Zuerst die Bosse und die einander ähnlichsten: Brannoc/Aldric, Reesa/Ilvara, Händler/Gefallener Wächter.
+- Laute: jede Person einmal am Stück. Passt der Laut zur Stimmung, klingt keiner wie ein Wort? Zuerst die Bosse und die einander ähnlichsten: Brannoc/Aldric, Reesa/Talla, Händler/Gefallener Wächter.
 
 **Laute, gemessen:** 346 Dateien, 0,31–1,6 s, −18,6 bis −17,7 LUFS (lauteste 250 ms), Spitze höchstens −2,8 dBTP, Einsatz nach höchstens 4 ms. Eine Spracherkennung hörte vor dem letzten Schnitt fast nur „Ah“, „Hm“, „Ha“; bei Schnauben und Zischen riet sie vereinzelt Wörter („Hass“, „Yes“, „What?“, „Show“). Zwei Rufe („Yay“) sind danach neu geschnitten. `node e2e/audio.laute.mjs` prüft im Browser: Dialog, Zuruf und Bosswort lösen je genau einen Laut aus.
 

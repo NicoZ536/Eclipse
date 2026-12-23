@@ -15,6 +15,7 @@ import { ROAD } from '../moods';
 import { acting, type Hands, type Puppet } from '../puppet';
 import type { FilmStage, Mood } from '../stage';
 import { kit, mix, named, PI, rng, SetBase, smooth, TAU, type Shot } from './common';
+import { blink, noLamp } from '../cast/kit';
 import { lanternGeo } from './dark';
 
 /** Wegmitte zur Strecke u nach vorn, wie in der Karte */
@@ -45,6 +46,8 @@ const DOWN = act({ hip: [0, -0.46, 0], hipR: [0.12, 0, 0], spine: [0.3, 0, 0.04]
 const getUp = (P: Float32Array, t: number, me: Puppet, dt: number, next: NonNullable<ReturnType<typeof acting>>) => { if (t <= RISE_AT) return; if (t >= RISEN) return next(P, t, dt, me); lying.set(P); next(P, t, dt, me); const k = smooth(RISE_AT, RISEN, t); for (let j = 0; j < C.N; j++) P[j] = mix(lying[j]!, P[j]!, k); };
 /** Reesa schreitet, die Laterne hoch, bleibt stehen, beugt sich und sieht einen an */
 const COME = act({ hip: [0, 0, 0], spine: [0.02, 0, 0], chest: [0.02, -0.1, 0], head: [0.04, 0, 0], R: [-0.24, 0.1, 0.74], dR: [0, 0, 1], L: [0.2, -0.86, 0.2], dL: [0, -0.4, 0.9] }, [{ t: 0 }, { t: 6, R: [-0.24, 0.12, 0.74] }, { t: 8.8, R: [-0.26, 0.06, 0.72], head: [0.1, 0, 0] }, { t: 10, R: [-0.34, 0.34, 0.66], chest: [0.12, -0.08, 0], spine: [0.12, 0, 0], head: [0.24, 0, 0.03] }, { t: 11.6, head: [0.2, 0.02, 0.07], L: [0.12, -0.5, 0.72], dL: [0, 0.2, 1] }, { t: 13.2, L: [0.06, -0.34, 0.86], chest: [0.18, -0.02, 0] }, { t: 16.4, L: [0.05, -0.32, 0.88], head: [0.2, 0, 0.05] }]);
+/** Mund zu den vier Sätzen, Lider und Blick; Zeiten wie im Drehbuch */
+const SPEAK = (t: number) => { const on = (a: number, b: number) => smooth(a, a + 0.12, t) * smooth(b, b - 0.15, t), say = Math.max(on(9, 9.78), on(10.02, 10.9), on(11.15, 13.18), on(13.64, 15.25)); return { lids: blink(t, [6.6, 8.9, 10.98, 13.4], 0.05), smile: 0.34 + 0.24 * smooth(8.6, 9.4, t) * smooth(11.9, 10.9, t) - 0.14 * smooth(10.9, 11.6, t) + 0.12 * smooth(15, 15.6, t), talk: say * (0.18 + 0.5 * Math.abs(Math.sin(t * 9.2) * Math.sin(t * 5.7 + 0.6))), look: [0, -0.35 * smooth(9, 10, t)] as [number, number], tilt: 0.75, brows: 0.35 + 0.2 * smooth(9, 9.6, t) + 0.2 * say * Math.sin(t * 3) }; };
 /** letzter Schritt vor dem Stand: Tempo nach vorn über die Zeit */
 const WALK = line([0, 1.55], [3.9, 1.55], [4.9, 0.5], [5.35, 0]);
 const RING: [number, number, number][] = [[-1.9, -2.9, 0.1], [-0.3, -3.3, 0.5], [1.5, -3.0, 0.3], [2.9, -1.5, 0.7], [-3.1, -1.1, 0.6], [2.6, 1.5, 0.9], [-2.6, 1.7, 1], [0.6, 3, 1.2], [-1.0, -5, 0], [1.9, -5.3, 0.2]];
@@ -75,7 +78,7 @@ export class RoadSet extends SetBase {
       CROWD.forEach((_, i) => { const p = s.puppet(few, { soft: 0.6, scale: 0.94 + (i % 4) * 0.05, play: acting(CREEP_ON, (P, t) => { breathe(P, t + i, 1.2, 0.4); P[C.head + 2]! += 0.12 * Math.sin(t * 0.9 + i * 1.7); P[C.spine + 2]! += 0.06 * Math.sin(t * 0.7 + i); }) }); p.root.traverse((o) => { if (o.castShadow) o.visible = false; }); /* das Schattennetz; an und aus schaltet es sonst die Figur selbst */ s.crowd.push(p); }); yield;
       // Die Sperre aus der Mission: umgeworfene Wagen quer hinter dem Helden; ein weiterer liegt am Weg, den das Licht kommt
       for (const [kd, v, x, z, a, q] of [['cart', 1, -5.6, 8.4, 0.35, 1.15], ['cart', 0, -2.2, 9.6, 1.35, 1.15], ['cart', 1, 2.3, 9.4, -1.2, 1.15], ['cart', 1, 5.6, 8, -0.4, 1.15], ['fence', 0, 0.2, 8.6, 0, 1.1], ['banner_torn', 0, -4, 8.8, 0.1, 1.1], ['banner_torn', 0, 4.1, 8.7, -0.1, 1.1], ['cart', 1, -3.1, -7.4, 0.9, 1.1]] as const) s.prop(kd, v, x, ROADY(x, z) - 0.02, z, a, q, T); yield;
-      s.lamp = new THREE.Mesh(st.own(lanternGeo().build()), st.mat); s.lamp.scale.setScalar(1.25); s.group.add(s.lamp); s.veyra = s.puppet(yield* named('npc_veyra', 1), { soft: 0.7, gait: { sway: 0.6, bob: 0.6, swing: 0.25, swingR: 0.02, stride: 0.75, lift: 0.6 }, play: acting(COME, (P, t) => breathe(P, t, 1.2, 0.25)), hands: (_t: number, _o: Hands) => {}, pace: line([0, 0], [4.3, 0], [4.5, 1.15], [8.6, 1.15], [9.3, 0]) });
+      s.lamp = new THREE.Mesh(st.own(lanternGeo().build()), st.mat); s.lamp.scale.setScalar(1.25); s.group.add(s.lamp); s.veyra = s.puppet(yield* named('npc_veyra', 1), { soft: 0.7, gait: { sway: 0.6, bob: 0.6, swing: 0.25, swingR: 0.02, stride: 0.75, lift: 0.6 }, play: acting(COME, (P, t) => breathe(P, t, 1.2, 0.25)), hands: (_t: number, _o: Hands) => {}, after: noLamp, mien: SPEAK, pace: line([0, 0], [4.3, 0], [4.5, 1.15], [8.6, 1.15], [9.3, 0]) });
     } return s;
   }
   private wake = 1;

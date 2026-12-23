@@ -1,13 +1,12 @@
 {
  "veyra": {
   "name": "Reesa",
-  "voice": "Oma Elisabeth",
-  "voice_id": "nztoarMvjgs3c0c5DINJ",
-  "art": "alte Frau, warm und brüchig",
-  "pitch": 0.92,
-  "script": "[warmly] Hm. [pause] [curious] Mh? [pause] [softly] Mhm. [pause] [thinking] Hmmmm... [pause] [hesitant] Mmm... [pause] [quiet sigh] Hmmh... [pause] [happy] Aaah! [pause] [delighted] Ohh! [pause] [warm chuckle] Hmhm! [pause] [laughs] Hahaha! [pause] [giggles] Hihihi. [pause] [sad sigh] Haaah... [pause] [crying softly] Hhh... [pause] [gasps] Hah! [pause] [startled] Oh?! [pause] [angry] Hmpf! [pause] [annoyed groan] Ngh! [pause] [in pain] Ahh! [pause] [exhausted groan] Uuff... [pause] [stern] Hmm! [pause] [scoffs] Tch! [pause] [triumphant] Ha! [pause] [cheering] Haaa!",
-  "raw": "veyra_1",
-  "cuts": {"neutral": [0.17, 1.18, 2.02], "think": [3.15, 4.48, 5.81], "happy": [6.79, 7.79, 8.9], "laugh": [[11.09, 12.12], 12.76], "sad": [14.46, 15.56], "surprised": [17.45, 18.02], "angry": [18.66, 19.48], "hurt": [21.34, 22.43], "threat": [23.46, [24.15, 24.87]], "triumph": [25.23, 26.03]}
+  "voice": "Katja",
+  "voice_id": "19XBIXVDTRBpMrO8uObd",
+  "art": "junge Frau, warm und offen, ein wenig schelmisch",
+  "script": "[warmly] Hm. [pause] [curious] Mh? [pause] [softly] Mhm. [pause] [thinking] Hmmmm... [pause] [hesitant] Mmm... [pause] [quiet sigh] Hmmh... [pause] [happy] Aaah! [pause] [delighted] Ohh! [pause] [warm chuckle] Hmhm! [pause] [laughs] Hahaha! [pause] [giggles mischievously] Hihihi. [pause] [sad sigh] Haaah... [pause] [holding back tears] Hhh... [pause] [gasps] Hah! [pause] [startled] Oh?! [pause] [angry] Hmpf! [pause] [annoyed groan] Ngh! [pause] [in pain] Ahh! [pause] [exhausted groan] Uuff... [pause] [stern] Hmm! [pause] [low, warning] Mmmh. [pause] [triumphant] Ha! [pause] [cheering] Haaa!",
+  "raw": "veyra_2",
+  "cuts": {"neutral": [[0.03, 0.8], 1.32, 2.18], "think": [3.27, 4.66, [6.0, 6.62]], "happy": [7.05, 8.13, 9.88], "laugh": [[10.79, 12.0], [13.48, 14.2]], "sad": [14.53, [15.6, 16.1]], "surprised": [[17.86, 18.18], 18.47], "angry": [19.11, 20.88], "hurt": [21.68, 22.6], "threat": [23.74, 24.43], "triumph": [[26.4, 26.85], [26.47, 27.35]]}
  },
  "brannoc": {
   "name": "Brannoc",

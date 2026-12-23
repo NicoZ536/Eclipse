@@ -14,7 +14,7 @@ import type { Builder } from './index';
 import { robeSkirt } from './npcs_robe';
 import { PI, add, box, hoop, lathe, lerp, poised, sleeve, trunk, wrap } from './npcs_parts';
 
-export const REESA_FACE: FineFace = { tone: '#d9af93', deep: '#b0755f', warm: '#dd8f7e', iris: '#766a45', rim: '#30291c', brow: '#412d24', lips: '#c98479', lipLow: '#d8988c' };
+export const REESA_FACE: FineFace = { tone: '#d9af93', deep: '#b0755f', warm: '#dd8f7e', iris: '#766a45', rim: '#30291c', brow: '#412d24', lips: '#c98479', lipLow: '#d8988c', scalp: '#2d211d' };
 /** Haarfarbe mit wärmeren Spitzen */
 export const REESA_HAIR: Paint = { c: '#2d211d', c2: '#6c4a38', raw: true, noise: 0.16, rough: 0.9, ao: false, glow: 0.4 };
 const HAIR: HairShape = { front: 0.2, back: 0.27, tuck: false };

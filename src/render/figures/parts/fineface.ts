@@ -3,6 +3,7 @@
  * Der Kopf ist eine Höhenfläche `front(x, y)` in Kopfmaßen (1 = Kopfhöhe, Ursprung Schädelbasis); Augen, Lider, Brauen, Lippen und Zähne sind dünne Auflagen darauf.
  * Lid, Blick, Brauen, Mundwinkel und Kiefer hängen an eigenen Knochen und werden nur verschoben: `faceBones` vor dem Zeichnen, `setMien` je Bild.
  */
+import { Quaternion } from 'three';
 import type { Rig, V3 } from '../core/rig';
 import type { Paint, Sculpt, Skin } from '../core/sculpt';
 import type { ExtraCtx } from '../model';
@@ -13,7 +14,7 @@ const G = (x: number, y: number, cx: number, cy: number, w: number, h: number) =
 
 export interface FineFace {
   /** Hautton, Schattenton, Wangenton */ tone: string; deep: string; warm: string; /** Regenbogenhaut innen, Rand */ iris: string; rim: string; brow: string; lips: string; lipLow: string;
-  /** 0 = erwachsen, 1 = Kind von sieben Jahren: große Augen, kleine Nase, runde Wangen, kurzes Kinn */ child?: number; /** Eigenhelle der Haut */ own?: number; lit?: number;
+  /** 0 = erwachsen, 1 = Kind von sieben Jahren: große Augen, kleine Nase, runde Wangen, kurzes Kinn */ child?: number; /** Haarfarbe der Kopfhaut unter dem Haar, damit am Scheitel nie Haut durchblitzt */ scalp?: string; /** Eigenhelle der Haut */ own?: number; lit?: number;
 }
 /** Breite, Vorder- und Rückkante des Schädels je Höhe */
 const PROFILE: [y: number, w: number, zf: number, zb: number][] = [
@@ -69,16 +70,17 @@ export function fineFace(s: Sculpt, o: FineFace) {
     const sk: Skin = (x, y, z) => { const X = (x - c[0]) / H, yy = (y - c[1]) / H, zz = (z - c[2]) / H; return zz > 0.08 && yy < 0.42 ? mimic(X, yy, yy < MOUTH) : ['head', 1]; }, part = s.begin({ skin: sk, crease: 80 }), id: number[][] = [];
     Y.forEach((y, j) => { const W = wide(y); id.push(cols.map(([a, b, g], i) => {
       const x = b ? 0 : g * W * a, p: V3 = b ? around(g * a, y) : [x, y, front(x, y) - 0.04 * Math.max(0, 1 - (x / 0.125) ** 2) * Math.exp(-(((y - 0.203) / 0.018) ** 2))], X = Math.abs(p[0]), f = b ? 0 : 1, socket = f * G(X, y, 0.155, 0.535, 0.1, 0.045), blush = f * (0.62 * G(X, y, 0.2, 0.32, 0.1, 0.07) + 0.12 * G(X, y, 0, 0.32, 0.03, 0.03)), jaw = f * soft((X / W - 0.72) / 0.28) * soft((0.34 - y) / 0.2), wing = f * Math.max(0.42 * G(X, y, 0.058, 0.312, 0.012, 0.024), 0.24 * G(X, y, 0.048, 0.41, 0.016, 0.085), 0.24 * G(X, y, 0, 0.283, 0.03, 0.01));
-      return s.vert(P(...p), skin(blend(blend(o.tone, o.warm, q8(blush * 0.85)), o.deep, q8(Math.max(socket * 0.2, jaw * 0.2, wing)))), sk, i / (cols.length - 1), j / (Y.length - 1), f ? lit * (1 - 0.1 * socket + 0.07 * G(X, y, 0, 0.38, 0.014, 0.1)) : 1); })); });
-    for (let j = 0; j + 1 < id.length; j++) for (let i = 0; i + 1 < cols.length; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(part);
+      return s.vert(P(...p), o.scalp && (b ? y > 0.3 : y > 0.88) ? { ...flat(o.scalp, 0.3), stipple: true } : skin(blend(blend(o.tone, o.warm, q8(blush * 0.85)), o.deep, q8(Math.max(socket * 0.2, jaw * 0.2, wing)))), sk, i / (cols.length - 1), j / (Y.length - 1), f ? lit * (1 - 0.1 * socket + 0.07 * G(X, y, 0, 0.38, 0.014, 0.1)) : 1); })); });
+    for (let j = 0; j + 1 < id.length; j++) for (let i = 0; i + 1 < cols.length; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!);
+    const m = s.vert(P(0, 0.003, 0.33), skin(o.tone), sk, 0.5, 0); for (let i = 0; i + 1 < cols.length; i++) s.tri(m, id[0]![i + 1]!, id[0]![i]!); s.end(part); // Kinn unten schließen
   });
   const line = blend(o.deep, INK.c as string, 0.5), E = EYE;
   for (const g of [1, -1] as const) {
     // Auge: Weiß, Iris, Pupille, Glanz auf gemeinsamer Wölbung
     const ex = (t: number) => lerp(E.x0, E.x1 + 0.012 * ch, t), ey = (t: number) => E.y + E.tilt * (t - 0.35), za = front(ex(0), ey(0)) - 0.004, zb = front(ex(1), ey(1)) + 0.004, ball = (x: number, y: number) => { const t = (x - E.x0) / (E.x1 - E.x0); return Math.max(front(x, y), lerp(za, zb, t) + 0.027 * Math.max(0, 1 - (2 * t - 1) ** 2) * (1 - ((y - E.y) / 0.16) ** 2)); }, on = (x: number, y: number, up: number): [number, number, number, number] => [g * x, y, up, ball(x, y)];
-    const white = flat('#e8dfcf', 0.34); patch(s.seg(10, 6), 3, (u, v) => on(ex(u), ey(u) + lerp(-lidLow(u, ch), lidUp(u, ch), v), 0.004), (_u, v) => (v > 0.9 ? flat('#c3b5aa', 0.3) : white), 'head');
+    const white = flat('#e8dfcf', 0.27); patch(s.seg(10, 6), 3, (u, v) => on(ex(u), ey(u) + lerp(-lidLow(u, ch), lidUp(u, ch), v), 0.004), (_u, v) => (v > 0.9 ? flat('#c3b5aa', 0.3) : white), 'head');
     const ix = lerp(E.x0, E.x1, 0.49), iy = E.y + 0.008, R = 0.0605 + 0.008 * ch, disc = (r: number, up: number, p: Paint | ((u: number, v: number) => Paint), n: number, dx = 0, dy = 0, sy = 1.04, rows = 1) => patch(n, rows, (u, v) => { const x = ix + dx + Math.cos(u * 2 * PI) * r * (1 - v), t = (x - E.x0) / (E.x1 - E.x0); return on(x, Math.min(ey(t) + lidUp(t, ch) + 0.006, Math.max(ey(t) - lidLow(t, ch) - 0.001, iy + dy + Math.sin(u * 2 * PI) * r * sy * (1 - v))), up); }, p, 'x_gaze');
-    disc(R, 0.0095, flat(o.rim, 0.25), s.seg(14, 8), 0, 0, 1.04, 2); disc(R * 0.82, 0.011, (_u, v) => flat(v ? blend(o.iris, '#b98f55', 0.4) : o.iris, 0.42), s.seg(14, 8), 0, 0, 1.04, 2); disc(R * 0.42, 0.0125, flat('#17110f', 0), s.seg(10, 6)); s.fine(() => { disc(0.0135, 0.015, flat('#fff8ea', 0.8), 6, 0.018, 0.021); disc(0.006, 0.015, flat('#e9dcc0', 0.5), 5, -0.016, -0.016); });
+    disc(R, 0.0095, flat(o.rim, 0.25), s.seg(14, 8), 0, 0, 1.04, 2); disc(R * 0.82, 0.011, (_u, v) => flat(v ? blend(o.iris, '#b98f55', 0.4) : o.iris, 0.27), s.seg(14, 8), 0, 0, 1.04, 2); disc(R * 0.42, 0.0125, flat('#17110f', 0), s.seg(10, 6)); s.fine(() => { disc(0.0135, 0.015, flat('#fff8ea', 0.8), 6, 0.018, 0.021); disc(0.006, 0.015, flat('#e9dcc0', 0.5), 5, -0.016, -0.016); });
     // Oberlid: Haut von der Falte bis zur Wimpernkante. Je Punkt so viel Gewicht am Lidknochen, wie die Spalte dort hoch ist: Es schließt überall zugleich
     const fall = (t: number) => (lidUp(t, ch) + lidLow(t, ch)) / OPEN, edge = (t: number) => ey(t) + lidUp(t, ch), follow = (k: number): (string | number)[] => (k < 0.01 ? ['head', 1] : k > 0.995 ? ['x_lid', 1] : ['x_lid', Math.min(1, k), 'head', 1 - k]);
     patch(s.seg(10, 6), 4, (u, v) => { const t = lerp(-0.03, 1.04, u), y = edge(t) + v ** 1.2 * 0.029; return on(ex(t), y, 0.018 * (1 - v * 0.7)); }, (_u, v) => skin(blend(o.tone, o.deep, v < 0.3 ? 0.26 : 0.16)), (u, v) => follow(fall(clamp(lerp(-0.03, 1.04, u))) * (1 - v) ** 0.8), () => lit * 0.98);
@@ -105,7 +107,8 @@ export function fineFace(s: Sculpt, o: FineFace) {
 export const onFace = (s: Sculpt, child = 0) => { const f = skull(child).front, c = s.rig.at('head'), H = s.rig.body.head; return (x: number, y: number, up = 0): V3 => [c[0] + x * H, c[1] + y * H, c[2] + (f(x, y) + up) * H]; };
 
 /** Ausdruck eines Bildes, alle Werte 0..1, Blick und Brauen −1..1 */
-export interface Mien { lids?: number; smile?: number; /** ein Mundwinkel höher */ smirk?: number; /** Mund offen */ talk?: number; look?: [number, number]; brows?: number; /** nur eine Braue */ arch?: number }
+export interface Mien { lids?: number; smile?: number; /** ein Mundwinkel höher */ smirk?: number; /** Mund offen */ talk?: number; look?: [number, number]; brows?: number; /** innere Brauenenden: 1 = hoch (sanft, bang), −1 = tief */ tilt?: number; /** nur eine Braue */ arch?: number }
+const TILT = new Quaternion();
 /** Mimik über die Knochen aus `faceBones`; in `extra` des Modells aufrufen */
 export function setMien(c: ExtraCtx, m: Mien) {
   const { S, rig } = c, H = rig.body.head, q = S.q[rig.id('head')]!, sm = m.smile ?? 0, tk = m.talk ?? 0, k = clamp((m.lids ?? 0) + 0.15 * soft(sm)), [lx, ly] = m.look ?? [0, 0], br = m.brows ?? 0;
@@ -114,6 +117,7 @@ export function setMien(c: ExtraCtx, m: Mien) {
   const wide = sm * (1 - 0.35 * tk), up = m.smirk ?? 0; put('x_mouthL', 0.042 * wide - 0.012 * tk, 0.04 * wide + 0.014 * up, -0.008 * wide); put('x_mouthR', -0.042 * wide + 0.012 * tk, 0.04 * wide - 0.004 * up, -0.008 * wide);
   const grin = 0.015 * soft((sm - 0.4) / 0.6); put('x_jaw', 0, -grin - 0.045 * tk, -0.006 * tk); put('x_teeth', 0, -Math.min(0.026, grin + 0.03 * tk), 0); // höchstens ein schmaler Streifen Zähne
   put('x_browL', 0, 0.016 * br + 0.022 * (m.arch ?? 0) + 0.004 * sm, 0); put('x_browR', 0, 0.016 * br + 0.004 * sm, 0);
+  if (m.tilt) for (const [n, g] of [['x_browL', -1], ['x_browR', 1]] as const) S.q[rig.id(n)]!.multiply(TILT.set(0, 0, Math.sin(0.12 * m.tilt * g), Math.cos(0.12 * m.tilt)));
 }
 /** Unregelmäßiger Lidschlag aus der Zeit, ohne Zustand: alle 2,4 bis 5,5 s, manchmal doppelt */
 export function blinkAt(t: number, seed = 0): number {

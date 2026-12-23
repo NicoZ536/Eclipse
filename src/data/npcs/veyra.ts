@@ -1,4 +1,4 @@
-/** Reesa, Portalwächterin und Älteste: ruhig, warm, direkt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen. Die Kennung `veyra` ist ihr früherer Name und bleibt überall (Spielstände, Laute, Modell). */
+/** Reesa, Portalwächterin: herzlich, ruhig, direkt, manchmal schelmisch. 107 Jahre alt, sieht aber jung aus, weil der Splitter sie jung hält. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen. Die Kennung `veyra` ist ihr früherer Name und bleibt überall (Spielstände, Laute, Modell). */
 import { BOSS_FLAG as B, talk, type NpcDef } from '../story/types';
 export const veyra: NpcDef = {
   id: 'veyra', name: 'Reesa', role: 'Portalwächterin', bye: 'Danke, Reesa.',
@@ -58,7 +58,7 @@ export const veyra: NpcDef = {
     }),
     talk('talk_veyra_long_days', { needs: [B.heart], later: 'talk_veyra_after_heart' }, {
       a: { tone: 'happy', text: 'Ich habe mir einen Stuhl nach draußen gestellt. Jeden Morgen sitze ich dort und sehe zu, wie die Sonne aufgeht.', options: [['Wie alt bist du eigentlich?', 'age'], ['Was können wir noch tun?', 'more']] },
-      age: { tone: 'laugh', text: 'Hundertsieben. Der Splitter im Feuer hält mich am Leben, und außerdem war ich viel zu neugierig, um vorher zu sterben.', options: [['Und was können wir noch tun?', 'more']] },
+      age: { tone: 'laugh', text: 'Hundertsieben. Sieht man mir nicht an, oder? Der Splitter im Feuer hält mich jung. Und neugierig war ich schon immer.', options: [['Und was können wir noch tun?', 'more']] },
       more: { tone: 'neutral', text: 'Besiegt die Bosse, sooft sie zurückkommen, dann bleibt es jeden Tag länger hell. Wird es euch zu leicht, dann stellt am Portal eine höhere Schwierigkeit ein.', options: [['Das machen wir.']] },
     }),
   ],
