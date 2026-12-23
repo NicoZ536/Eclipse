@@ -26,8 +26,8 @@ export function skull(child = 0) {
   const front = (x: number, y: number): number => {
     const [, zf, zb] = at(y), W = wide(y), a = Math.min(1, Math.abs(x) / W), zc = (zf + zb) / 2, d = (zf - zb) / 2, n = 2.2, f = 1 - a ** 4, X = Math.abs(x), nose = 1 - 0.4 * child;
     let z = zc + d * (1 - a ** n) ** (1 / n);
-    const ny = y > 0.33 ? soft((0.585 - y) / 0.255) ** 1.25 : 1 - soft((0.33 - y) / 0.062), nw = lerp(0.036, 0.056, soft((0.46 - y) / 0.12));
-    z += f * (0.014 * G(X, y, 0.15, 0.6, 0.13, 0.045) - 0.05 * G(X, y, 0.152, 0.49, 0.085, 0.062) - 0.012 * G(X, y, 0.3, 0.56, 0.07, 0.1) + nose * (0.112 * ny * Math.exp(-((x / nw) ** 2)) + 0.042 * G(X, y, 0.063, 0.3, 0.028, 0.03))
+    const ny = y > 0.33 ? soft((0.585 - y) / 0.255) ** 1.25 : 1 - soft((0.33 - y) / 0.062), nw = lerp(0.04, 0.066, soft((0.46 - y) / 0.13));
+    z += f * (0.014 * G(X, y, 0.15, 0.6, 0.13, 0.045) - 0.05 * G(X, y, 0.152, 0.49, 0.085, 0.062) - 0.012 * G(X, y, 0.3, 0.56, 0.07, 0.1) + nose * (0.12 * ny * Math.exp(-((x / nw) ** 2)) + 0.048 * G(X, y, 0.074, 0.298, 0.03, 0.032))
       + (0.03 + 0.012 * child) * G(X, y, 0.205, 0.315, 0.1, 0.095) - 0.014 * G(X, y, 0.13, 0.225, 0.03, 0.05) + 0.02 * G(X, y, 0, 0.19, 0.12, 0.07) + 0.012 * G(X, y, 0, 0.205, 0.08, 0.02) + 0.014 * G(X, y, 0, 0.158, 0.075, 0.022) - 0.02 * G(X, y, 0, 0.11, 0.1, 0.022) + (0.032 - 0.01 * child) * G(X, y, 0, 0.034, 0.1, 0.05));
     return z;
   };
@@ -68,7 +68,7 @@ export function fineFace(s: Sculpt, o: FineFace) {
     const Y = [-0.06, -0.049, -0.025, 0.002, 0.03, 0.06, 0.09, 0.115, 0.14, 0.162, 0.18, 0.187, 0.21, 0.235, 0.258, 0.275, 0.292, 0.31, 0.33, 0.36, 0.4, 0.44, 0.475, 0.51, 0.545, 0.585, 0.63, 0.69, 0.76, 0.84, 0.92, 0.97, 1].filter((y, i) => near || i % 2 === 0 || y === 1), q8 = (k: number) => Math.round(clamp(k) * 16) / 16;
     const sk: Skin = (x, y, z) => { const X = (x - c[0]) / H, yy = (y - c[1]) / H, zz = (z - c[2]) / H; return zz > 0.08 && yy < 0.42 ? mimic(X, yy, yy < MOUTH) : ['head', 1]; }, part = s.begin({ skin: sk, crease: 80 }), id: number[][] = [];
     Y.forEach((y, j) => { const W = wide(y); id.push(cols.map(([a, b, g], i) => {
-      const x = b ? 0 : g * W * a, p: V3 = b ? around(g * a, y) : [x, y, front(x, y) - 0.04 * Math.max(0, 1 - (x / 0.125) ** 2) * Math.exp(-(((y - 0.176) / 0.018) ** 2))], X = Math.abs(p[0]), f = b ? 0 : 1, socket = f * G(X, y, 0.155, 0.535, 0.1, 0.045), blush = f * (0.62 * G(X, y, 0.225, 0.325, 0.1, 0.07) + 0.3 * G(X, y, 0, 0.32, 0.05, 0.03)), jaw = f * soft((X / W - 0.72) / 0.28) * soft((0.34 - y) / 0.2) + soft((-0.03 - y) / 0.05), wing = f * 0.55 * G(X, y, 0.082, 0.285, 0.014, 0.024);
+      const x = b ? 0 : g * W * a, p: V3 = b ? around(g * a, y) : [x, y, front(x, y) - 0.04 * Math.max(0, 1 - (x / 0.125) ** 2) * Math.exp(-(((y - 0.176) / 0.018) ** 2))], X = Math.abs(p[0]), f = b ? 0 : 1, socket = f * G(X, y, 0.155, 0.535, 0.1, 0.045), blush = f * (0.62 * G(X, y, 0.225, 0.325, 0.1, 0.07) + 0.3 * G(X, y, 0, 0.32, 0.05, 0.03)), jaw = f * soft((X / W - 0.72) / 0.28) * soft((0.34 - y) / 0.2) + soft((-0.03 - y) / 0.05), wing = f * 0.55 * G(X, y, 0.097, 0.286, 0.014, 0.026);
       return s.vert(P(...p), skin(blend(blend(o.tone, o.warm, q8(blush * 0.85)), o.deep, q8(Math.max(socket * 0.42, jaw * 0.5, wing)))), sk, i / (cols.length - 1), j / (Y.length - 1), f ? lit * (1 - 0.1 * socket) : 1); })); });
     for (let j = 0; j + 1 < id.length; j++) for (let i = 0; i + 1 < cols.length; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(part);
   });
@@ -86,16 +86,15 @@ export function fineFace(s: Sculpt, o: FineFace) {
     s.fine(() => { for (const [t, l] of [[0.6, 0.011], [0.74, 0.015], [0.87, 0.018], [0.98, 0.018]] as const) patch(1, 1, (u, v) => { const w = (u - 0.5) * 0.013 * (1 - v); return on(ex(t) + w + v * l * (0.35 + t * 0.6), edge(t) + 0.006 + v * l * 0.8 - w * 0.4, 0.0165 + v * 0.012); }, flat('#1f1517', 0.05), () => follow(fall(t))); // Wimpern
       patch(8, 1, (u, v) => { const t = lerp(0.04, 1.02, u); return on(ex(t), edge(t) + 0.026 * Math.sin(PI * clamp(u * 0.92 + 0.06)) ** 0.5 + 0.004 + (v - 0.5) * 0.006 * Math.sin(PI * u), 0.0105); }, flat(blend(o.deep, line, 0.45), 0.25), 'head'); });
     // Unterlid: hebt sich beim Lächeln, feiner Strich darunter
-    patch(s.seg(8, 5), 2, (u, v) => { const t = lerp(0, 1.02, u); return on(ex(t), ey(t) - lidLow(t, ch) - v * 0.026, 0.0095 * (1 - v * 0.75)); }, (_u, v) => skin(blend(blend(o.tone, o.warm, 0.35), o.deep, v < 0.5 ? 0.24 : 0.12)), (u, v) => { const k = Math.sin(PI * clamp(u)) * (1 - v); return k < 0.01 ? ['head', 1] : ['x_squint', k, 'head', 1 - k]; }, () => lit);
-    s.fine(() => patch(8, 1, (u, v) => { const t = lerp(0.18, 1.03, u); return on(ex(t), ey(t) - lidLow(t, ch) + (v - 0.8) * 0.007 * Math.sin(PI * u), 0.0145); }, flat(line, 0.15), (u) => { const k = Math.sin(PI * clamp(lerp(0.18, 1, u))); return ['x_squint', k, 'head', 1 - k]; }));
+    patch(s.seg(8, 5), 3, (u, v) => { const t = lerp(0, 1.02, u); return on(ex(t), ey(t) - lidLow(t, ch) - v * 0.026, 0.0125 * (1 - v * 0.55)); }, (_u, v) => skin(blend(blend(o.tone, o.warm, 0.35), o.deep, v < 0.2 ? 0.62 : v < 0.6 ? 0.2 : 0.1)), (u, v) => { const k = Math.sin(PI * clamp(u)) * (1 - v); return k < 0.01 ? ['head', 1] : ['x_squint', k, 'head', 1 - k]; }, () => lit);
     // Braue: kräftig, fast gerade, außen spitz auslaufend
-    const bx = (t: number) => lerp(0.07, 0.288, t), by = (t: number) => 0.604 + 0.026 * soft(t / 0.66) - 0.034 * soft((t - 0.58) / 0.42) ** 1.2, bh = (t: number) => (0.038 - 0.006 * ch) * Math.min(1, 0.4 + t * 3) * (1 - 0.9 * soft((t - 0.42) / 0.6)) + 0.003;
-    patch(s.seg(10, 6), 2, (u, v) => [g * bx(u), by(u) + (v - 0.5) * bh(u) + (v > 0.6 ? 0.004 * Math.sin(u * 34) * (1 - u) : 0), 0.0085], (u) => flat(u < 0.07 ? blend(o.brow, o.tone, 0.3) : o.brow, 0.12), g > 0 ? 'x_browL' : 'x_browR');
+    const bx = (t: number) => lerp(0.07, 0.288, t), by = (t: number) => 0.603 + 0.021 * soft(t / 0.7) - 0.03 * soft((t - 0.55) / 0.45) ** 1.2, bh = (t: number) => (0.038 - 0.006 * ch) * Math.min(1, 0.4 + t * 3) * (1 - 0.9 * soft((t - 0.42) / 0.6)) + 0.003;
+    patch(s.seg(14, 7), 2, (u, v) => [g * bx(u), by(u) + (v - 0.5) * bh(u), 0.0085], (u) => flat(u < 0.07 ? blend(o.brow, o.tone, 0.3) : o.brow, 0.12), g > 0 ? 'x_browL' : 'x_browR');
     // Nasenloch und Schattenkante des Flügels
-    patch(4, 1, (u, v) => { const k = Math.sin(PI * u); return [g * lerp(0.018, 0.057, u), 0.277 + 0.008 * k * (1 - ch * 0.3) + (v - 0.5) * 0.014 * k, 0.006]; }, flat(blend(line, '#2a1518', 0.5), 0.1), 'head');
+    patch(4, 1, (u, v) => { const k = Math.sin(PI * u); return [g * lerp(0.02, 0.066, u), 0.274 + 0.008 * k * (1 - ch * 0.3) + (v - 0.5) * 0.014 * k, 0.006]; }, flat(blend(line, '#2a1518', 0.5), 0.1), 'head');
   }
   // Mund: dunkler Grund, Zahnreihe, Lippen. Geschlossen liegen Grund und Zähne hinter den Lippen
-  const w = 0.122 - 0.02 * ch, mx = (u: number) => (u * 2 - 1) * w, ml = (u: number) => MOUTH + 0.017 * (u * 2 - 1) ** 2 - 0.004, hu = (u: number) => { const t = Math.abs(u * 2 - 1); return 0.039 * (1 - 0.2 * ch) * (1 - t ** 2.1) ** 0.85 * (1 - 0.2 * Math.exp(-((t / 0.13) ** 2))); }, hl = (u: number) => 0.047 * (1 - 0.15 * ch) * (1 - (u * 2 - 1) ** 2) ** 0.72, n = s.seg(12, 6), inside = (u: number) => lerp(0.05, 0.95, u);
+  const w = 0.122 - 0.02 * ch, mx = (u: number) => (u * 2 - 1) * w, ml = (u: number) => MOUTH + 0.017 * (u * 2 - 1) ** 2 - 0.004, hu = (u: number) => { const t = Math.abs(u * 2 - 1); return 0.036 * (1 - 0.2 * ch) * (1 - t ** 2.1) ** 0.85 * (1 - 0.2 * Math.exp(-((t / 0.13) ** 2))); }, hl = (u: number) => 0.047 * (1 - 0.15 * ch) * (1 - (u * 2 - 1) ** 2) ** 0.72, n = s.seg(12, 6), inside = (u: number) => lerp(0.05, 0.95, u);
   patch(n, 1, (u, v) => [mx(inside(u)), ml(inside(u)) + lerp(-0.006, 0.005, v), 0.0012], flat('#4d1f24', 0.12), (_u, v, x) => mimic(x, v ? MOUTH + 0.02 : MOUTH - 0.03, !v, v));
   patch(n, 1, (u, v) => [mx(inside(u)), ml(inside(u)) + lerp(-0.004, 0.007, v), 0.0028], (u) => flat(Math.abs(u - 0.5) > 0.42 ? '#d9cbb8' : '#f3ecdf', 0.42), (_u, v, x) => { if (v) return mimic(x, MOUTH + 0.02, false, 1); const a = mimic(x, MOUTH - 0.03, true), out: (string | number)[] = []; let rest = 0; for (let i = 0; i < a.length; i += 2) if (a[i] === 'x_jaw') { out.push('x_jaw', (a[i + 1] as number) * 0.68); rest = (a[i + 1] as number) * 0.32; } else out.push(a[i]!, a[i + 1]!); if (rest) out.push('x_mouthL', rest / 2, 'x_mouthR', rest / 2); return out; });
   patch(n, 3, (u, v) => [mx(u), ml(u) + v * hu(u), 0.005 + 0.013 * Math.sin(PI * (v * 0.8 + 0.1)) * Math.sin(PI * u)], (_u, v) => flat(v < 0.2 ? blend(o.lips, INK.c as string, 0.2) : o.lips, 0.32), (_u, _v, x) => mimic(x, MOUTH + 0.02, false, 1));
@@ -109,11 +108,11 @@ export const onFace = (s: Sculpt, child = 0) => { const f = skull(child).front, 
 export interface Mien { lids?: number; smile?: number; /** ein Mundwinkel höher */ smirk?: number; /** Mund offen */ talk?: number; look?: [number, number]; brows?: number; /** nur eine Braue */ arch?: number }
 /** Mimik über die Knochen aus `faceBones`; in `extra` des Modells aufrufen */
 export function setMien(c: ExtraCtx, m: Mien) {
-  const { S, rig } = c, H = rig.body.head, q = S.q[rig.id('head')]!, sm = m.smile ?? 0, tk = m.talk ?? 0, k = clamp((m.lids ?? 0) + 0.14 * soft(sm)), [lx, ly] = m.look ?? [0, 0], br = m.brows ?? 0;
+  const { S, rig } = c, H = rig.body.head, q = S.q[rig.id('head')]!, sm = m.smile ?? 0, tk = m.talk ?? 0, k = clamp((m.lids ?? 0) + 0.2 * soft(sm)), [lx, ly] = m.look ?? [0, 0], br = m.brows ?? 0;
   const put = (n: string, x: number, y: number, z: number) => { const p = S.p[rig.id(n)]!, X = x * H, Y = y * H, Z = z * H, tx = 2 * (q.y * Z - q.z * Y), ty = 2 * (q.z * X - q.x * Z), tz = 2 * (q.x * Y - q.y * X); p.x += X + q.w * tx + q.y * tz - q.z * ty; p.y += Y + q.w * ty + q.z * tx - q.x * tz; p.z += Z + q.w * tz + q.x * ty - q.y * tx; };
-  put('x_lid', 0, -OPEN * (k + 0.1 * ly * -1 * (1 - k)), 0.012 * k); put('x_gaze', 0.016 * lx, 0.012 * ly, 0); put('x_squint', 0, 0.013 * sm + 0.004 * k, 0.003 * sm);
+  put('x_lid', 0, -OPEN * (k + 0.1 * ly * -1 * (1 - k)), 0.012 * k); put('x_gaze', 0.016 * lx, 0.012 * ly, 0); put('x_squint', 0, 0.02 * sm + 0.004 * k, 0.003 * sm);
   const wide = sm * (1 - 0.35 * tk), up = m.smirk ?? 0; put('x_mouthL', 0.034 * wide - 0.012 * tk, 0.036 * wide + 0.016 * up, -0.012 * wide); put('x_mouthR', -0.034 * wide + 0.012 * tk, 0.036 * wide - 0.004 * up, -0.012 * wide);
-  put('x_jaw', 0, -0.052 * soft((sm - 0.45) / 0.55) - 0.05 * tk, -0.006 * tk); put('x_browL', 0, 0.016 * br + 0.022 * (m.arch ?? 0) + 0.004 * sm, 0); put('x_browR', 0, 0.016 * br + 0.004 * sm, 0);
+  put('x_jaw', 0, -0.047 * soft((sm - 0.45) / 0.55) - 0.05 * tk, -0.006 * tk); put('x_browL', 0, 0.016 * br + 0.022 * (m.arch ?? 0) + 0.004 * sm, 0); put('x_browR', 0, 0.016 * br + 0.004 * sm, 0);
 }
 /** Unregelmäßiger Lidschlag aus der Zeit, ohne Zustand: alle 2,4 bis 5,5 s, manchmal doppelt */
 export function blinkAt(t: number, seed = 0): number {
