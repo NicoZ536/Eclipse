@@ -11,6 +11,7 @@ import { portalPanel } from './portal';
 import { pausePanel } from './pause';
 import { settingsPanel } from './settings';
 import { guidePanel } from './guide';
+import { newsPanel } from './news';
 
-const PANELS: Record<PanelName, (ui: Ui, arg?: string) => View> = { inventory: inventoryPanel, character: characterPanel, map: mapPanel, smithy: smithyPanel, archive: archivePanel, sanctuary: sanctuaryPanel, market: marketPanel, training: trainingPanel, portal: portalPanel, pause: pausePanel, settings: settingsPanel, guide: guidePanel };
+const PANELS: Record<PanelName, (ui: Ui, arg?: string) => View> = { inventory: inventoryPanel, character: characterPanel, map: mapPanel, smithy: smithyPanel, archive: archivePanel, sanctuary: sanctuaryPanel, market: marketPanel, training: trainingPanel, portal: portalPanel, pause: pausePanel, settings: settingsPanel, guide: guidePanel, news: newsPanel };
 export const createPanel = (ui: Ui, name: PanelName, arg?: string): View => PANELS[name](ui, arg);

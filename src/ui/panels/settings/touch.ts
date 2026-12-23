@@ -1,3 +1,4 @@
+import { viewH } from '../../../input/viewport';
 import { TOUCH_IDS, touchLayout, type TouchId } from '../../../input/touch/layout';
 import { defaultSettings } from '../../../meta/profile';
 import type { Ui } from '../../core/ctx';
@@ -16,7 +17,7 @@ function miniature(ui: Ui) {
   const glass = root.querySelector('.glass')!, keys = root.querySelector<SVGGElement>('.keys')!, stick = root.querySelector<SVGGElement>('.stick')!, knobs = TOUCH_IDS.map((id) => root.querySelector(`.k-${id}`)!);
   const draw = () => {
     // Am Rechner zeigt die Skizze ein gewöhnliches Telefon im Querformat.
-    const real = ui.phone, w = real ? innerWidth : 844, ht = real ? innerHeight : 390, t = ui.app.settings.touch, l = touchLayout({ w, h: ht, safe: { l: 0, r: 0, t: 0, b: 0 }, scale: t.scale, offsetX: t.offsetX ?? 0, offsetY: t.offsetY ?? 0, mirrored: t.mirrored });
+    const real = ui.phone, w = real ? innerWidth : 844, ht = real ? viewH() : 390, t = ui.app.settings.touch, l = touchLayout({ w, h: ht, safe: { l: 0, r: 0, t: 0, b: 0 }, scale: t.scale, offsetX: t.offsetX ?? 0, offsetY: t.offsetY ?? 0, mirrored: t.mirrored });
     const top = ht > w ? Math.round(ht * 0.46) : -3; // hochkant genügt die untere Hälfte, dort liegen die Daumen
     setAttr(root, 'viewBox', `-3 ${top} ${w + 6} ${ht + 3 - top}`); setAttr(glass, 'width', String(w)); setAttr(glass, 'height', String(ht)); setClass(svg, 'tall', ht > w);
     TOUCH_IDS.forEach((id, i) => { const b = l.buttons[id]; setAttr(knobs[i]!, 'transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.r.toFixed(1)})`); });

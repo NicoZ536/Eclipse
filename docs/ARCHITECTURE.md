@@ -98,6 +98,10 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 ## Selbstaktualisierung
 Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Im Spiel, auch in der Basis, erscheint nur ein Hinweis am oberen Rand (`src/ui/updateSign.ts`). Heruntergeladen und nach dem Sichern neu geladen wird ausschließlich im Hauptmenü (`App.inMenu`: kein Fenster offen, kein Koop). Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]`.
 
+**Patchnotes:** Jede veröffentlichte Fassung bekommt oben in `src/data/patchnotes.ts` einen Eintrag (fortlaufende Nummer, Datum, ein bis fünf kurze Sätze aus Sicht des Spielers). Nach dem Update öffnet `src/ui/panels/news.ts` auf dem Titelbild einmal, was seit `settings.notesSeen` dazukam; alle stehen in den Einstellungen.
+
+**Höhe der Spielfläche:** Vom Home-Bildschirm gestartet meldet iOS anfangs zu wenig Höhe. `src/input/viewport.ts` gleicht sie mit dem Bildschirm ab (`--app-h`); wer Maße braucht, nimmt `viewH()` statt `innerHeight`.
+
 ## Leistungsregeln
 Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwärmung. Gespart wird nur, was niemand sieht; Auflösung, Teilchen, Schatten und Effektdauer bleiben.
 - **Je Bild nichts anlegen.** Listen, Vektoren und Einträge werden geliehen und zurückgegeben (`LightPool`, `fx/pool.ts`, `sim/spatial.ts`). Längen rechnet `hypot` aus `core/math.ts`, nicht `Math.hypot`: schneller und überall bitgleich.

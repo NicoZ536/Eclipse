@@ -74,7 +74,7 @@ export interface SettingsSave {
   /** Wo der Ton herauskommt; ohne Angabe nach Gerät: Touch = Lautsprecher */ audioOutput?: AudioOutput; /** Dichte der Klänge im Getümmel; Eigenes und Gefahr klingen immer */ soundDensity?: 'full' | 'calm';
   /** Größe der Oberfläche, 1 = normal */ uiScale?: number; highContrast?: boolean;
   /** Umschalten statt Halten */ toggleGuard?: boolean; toggleSprint?: boolean;
-  /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[];
+  /** Einführungshinweise anzeigen; bereits gesehene Hinweise */ hints?: boolean; seenHints?: string[]; /** Nummer der neuesten gelesenen Patchnotes; fehlt = Stand von davor */ notesSeen?: number;
 }
 
 /**
