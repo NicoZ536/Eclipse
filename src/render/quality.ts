@@ -54,7 +54,7 @@ const VSYNC = 1000 / 60, HALF = 1000 / 30;
 /** ab hier stört die Bildzeit, darunter gilt sie als frei; unter 27 Bildern je Sekunde ist es Not */ const SLOW = 1.2, FREE = 1.08, DIRE = VSYNC * 2.2;
 /** Erste Wartezeiten in Sekunden, sie verdoppeln sich bei Wiederholung: vergeblicher Versuch, gescheiterter Schritt nach oben, bald wieder nötige Senkung */ const AGAIN = 60, CLIMB = 30, KEEP = 90;
 /** Sekunden knapp unter dem Ziel, bis ein Versuch beginnt */ const NEAR = 10;
-/** Sekunden: so lange bleibt ein eben noch gebremstes Gerät geschont; höchstens so oft beginnt nach einem Kampf ein Versuch vorzeitig */ const WARM = 60, EASE = 20;
+/** Sekunden: so lange bleibt ein eben noch gebremstes Gerät geschont; höchstens so oft beginnt nach einem Kampf ein Versuch vorzeitig; so lange muss der 30er-Takt außerhalb des Kampfs anhalten, um als Bremse zu gelten */ const WARM = 60, EASE = 20, REST = 5;
 const stepped = (v: number) => Math.round(v * 1000) / 1000;
 /** Beim Bildtakt von 60 Hz sieht jede Last zwischen 17 und 33 ms genauso aus wie der gedrosselte Takt des Stromsparmodus */
 const halfRate = (avg: number) => avg > 28.5 && avg < 35.8;
@@ -77,7 +77,7 @@ export class Governor {
   private bad = 0; private good = 0; private calm = 0; private own = 0; /** Sekunden knapp unter dem Ziel */ private near = 0; private ceiling: Tier; private wish: Tier | null = null; private wishSure = false;
   /** laufender Versuch: Bildzeit, Faktor und Ziel davor, die Messfenster an der Untergrenze, `own` = nach der Messung bremst die eigene Rechenzeit */ private trial: { ms: number; scale: number; goal: number; end: number; own: boolean; /** bis zu diesem Vielfachen des Ziels gilt er als gelungen */ fine: number } | null = null; private lowerAt = 0; private lowerWait = AGAIN;
   /** letzter Schritt nach oben, solange er sich noch bewähren muss */ private raised: { scale: number; t: number } | null = null; private raisedAt = -Infinity; private raiseAt = 0; private raiseWait = CLIMB; /** bis dahin bleibt eine wiederholt nötige Senkung stehen */ private keepAt = 0; private keepWait = KEEP; /** so oft fiel das Bild durch mehr Pixel unter 30: echte Grafiklast */ private proof = 0;
-  private fought = false; /** letzter Versuch gleich nach einem Kampf */ private easedAt = -Infinity; /** so lange gilt `cool` nach einer Bremse weiter */ private warmUntil = 0;
+  private fought = false; /** letzter Versuch gleich nach einem Kampf */ private easedAt = -Infinity; /** so lange gilt `cool` nach einer Bremse weiter */ private warmUntil = 0; /** Sekunden im 30er-Takt außerhalb des Kampfs. Hielt nur der Kampf das Bild auf, war es keine Bremse, und danach wird nichts geschont. */ private slowRest = 0;
   private place = ''; private places = new Map<string, number>();
   constructor(public auto: boolean, tier: Tier, private cap: Tier = 'high') { this.tier = tier; this.ceiling = cap; }
   /** ms = Abstand der Bilder, cpu = eigene Rechenzeit des letzten Bildes. Ergebnis: ob sich Auflösung oder Stufe geändert hat */
@@ -97,8 +97,8 @@ export class Governor {
   private get room() { return this.scale > this.min + 0.01; }
   /** Eine Sekunde beurteilen: mittlere Bildzeit ohne Ausreißer, mittlere Rechenzeit */
   private judge(avg: number, cpu: number, secs: number): 'none' | 'scale' | 'tier' {
-    if (this.target === HALF && avg < 27) { this.target = VSYNC; this.warmUntil = this.time + WARM; } // Bilder kommen wieder schneller: nicht mehr gedrosselt
-    const ended = this.fought && !this.busy; this.fought = this.busy; if (ended && this.time - this.easedAt > EASE) { this.easedAt = this.time; this.lowerAt = Math.min(this.lowerAt, this.time + 1); this.lowerWait = AGAIN; this.keepAt = 0; }
+    if (this.target !== HALF) this.slowRest = 0; else if (avg < 27) { this.target = VSYNC; if (this.slowRest > REST) this.warmUntil = this.time + WARM; } /* Bilder kommen wieder schneller: nicht mehr gedrosselt */ else if (!this.busy) this.slowRest += secs;
+    const ended = this.fought && !this.busy; this.fought = this.busy; if (ended && this.time - this.easedAt > EASE) { this.easedAt = this.time; this.lowerAt = Math.min(this.lowerAt, this.time + 1); this.lowerWait = AGAIN; this.keepAt = this.raiseAt = 0; this.raiseWait = CLIMB; } // auch der Rückweg: Woran er im Kampf scheiterte, gilt in der Ruhe nicht
     if (this.raised && (this.raised.t -= secs) <= 0) this.raised = null;
     if (avg > this.target * SLOW) {
       this.good = this.calm = 0;

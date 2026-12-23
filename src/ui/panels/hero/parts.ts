@@ -1,19 +1,16 @@
-/** Kleine Bausteine der Helden-Fenster: Vorräte, Preise, Platzsymbole. */
+/** Kleine Bausteine der Helden-Fenster: Preise, Punkte, Seltenheiten. */
 import type { Rarity } from '../../../contracts/ids';
 import { RARITY_COLOR, RESOURCE_IDS, RESOURCE_NAME } from '../../../contracts/ids';
-import type { ProfileSave } from '../../../contracts/meta';
 import { canAfford, costText, type Cost } from '../../../meta/actions';
 import type { Ui } from '../../core/ctx';
 import { h, type Child } from '../../core/dom';
-import { num, short } from '../../core/format';
+import { num } from '../../core/format';
 import { icon } from '../../icons/icon';
 import { rarityMark } from './raritymark';
 
-const entry = (id: keyof Cost, v: number, text = num(v)) => h('span.res', { class: 'res-' + id, title: `${num(v)} ${RESOURCE_NAME[id]}` }, icon(id), h('span', text), h('span.sr', RESOURCE_NAME[id]));
+const entry = (id: keyof Cost, v: number) => h('span.res', { class: 'res-' + id, title: `${num(v)} ${RESOURCE_NAME[id]}` }, icon(id), h('span', num(v)), h('span.sr', RESOURCE_NAME[id]));
 /** Preis oder Ertrag als Symbolreihe in fester Reihenfolge. */
 export const costRow = (c: Cost): HTMLElement => h('span.res-row', RESOURCE_IDS.filter((r) => c[r]).map((r) => entry(r, c[r]!)));
-/** Vorräte; Unentdecktes bleibt aus, damit die Zeile auf dem Telefon kurz bleibt. */
-export const purse = (p: ProfileSave): HTMLElement => h('div.purse', { 'aria-label': 'Vorräte' }, RESOURCE_IDS.filter((r, i) => i < 2 || p.resources[r] > 0).map((r) => entry(r, p.resources[r], short(p.resources[r]))));
 /** Fragt vor dem Zurücksetzen nach und nennt den Preis. */
 export function confirmReset(ui: Ui, what: string, cost: Cost): Promise<boolean> {
   const free = !costText(cost), poor = !canAfford(ui.app.profile, cost);

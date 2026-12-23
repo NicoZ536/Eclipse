@@ -2,6 +2,7 @@
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { PROLOG_DONE } from '../contracts/film';
 import { PROLOG_LEVEL, PROLOG_RESOURCES, foundId, foundWeapon } from '../data/prolog/reward';
+import { housemates } from './common';
 import { gainXp, xpForLevel } from './progress';
 
 /** Letzter Rastpunkt der angefangenen Mission */ export const PROLOG_REST = 'prolog_rest';
@@ -10,7 +11,7 @@ import { gainXp, xpForLevel } from './progress';
 export const prologDone = (p: ProfileSave) => !!p.story.flags[PROLOG_DONE];
 /** Hat dieser Stand schon Expeditionen gesehen? */
 export function seasoned(p: ProfileSave): boolean {
-  return !!p.openRun || p.characters.some((c) => c.stats.runs > 0 || c.level > 1 || c.xp > 0) || Object.keys(p.story.bosses).length > 0 || p.story.lore.length > 0 || Object.values(p.hub.buildings).some((n) => n > 0);
+  const own = housemates(p, p); return own.some((c) => c.id === p.openRun?.characterId) || own.some((c) => c.stats.runs > 0 || c.level > 1 || c.xp > 0) || Object.keys(p.story.bosses).length > 0 || p.story.lore.length > 0 || Object.values(p.hub.buildings).some((n) => n > 0);
 }
 /** new: gleich los · offer: erst fragen · none: schon erlebt. Bestehende Stände mit Fortschritt gelten still als fertig. */
 export function prologState(p: ProfileSave): 'new' | 'offer' | 'none' {

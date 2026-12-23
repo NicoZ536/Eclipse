@@ -95,7 +95,15 @@ describe('Der Anfang: Spielstände', () => {
     }
     const p = newProfile(); p.characters.push(newCharacter('Alt', 'guardian')); p.activeCharacter = p.characters[0]!.id; expect(prologState(p)).toBe('new'); // angelegt, aber nie losgezogen
   });
-  it('ein zweiter Wanderer beginnt am Feuer', async () => { const a = fresh(); a.setOut(); await calm(); a.prolog.skip(); await calm(); a.createCharacter('Zwei', 'shade'); a.setOut(); await calm(); expect(scene(a)).toBe('hub'); expect(a.character.level).toBe(1); });
+  it('jedes neue Spiel beginnt mit Film und Mission, auch wenn das Konto beides kennt', async () => {
+    const reel = new Reel(), a = fresh('guardian', reel); a.setOut(); await calm(); await reel.how.next; reel.how.handover!(); reel.end(); await calm(); a.prolog.skip(); await calm(); expect(scene(a)).toBe('hub'); const first = a.character.id, gold = a.profile.resources.gold; expect(gold).toBeGreaterThan(0);
+    a.createCharacter('Zwei', 'guardian'); expect(a.profile.resources.gold).toBe(0); a.setOut(); await calm(); expect(reel.seen).toEqual(['kette', 'kette']); await reel.how.next; reel.how.handover!(); reel.end(); await calm(); expect(scene(a)).toBe('prolog'); expect(a.character.level).toBe(1); a.session.state.run.prolog.rest = 2; a.frame(0.016); a.quitToTitle();
+    a.selectCharacter(first); expect(a.profile.resources.gold).toBe(gold); expect(a.profile.story.flags.prolog_rest).toBeUndefined(); a.setOut(); await calm(); expect(scene(a)).toBe('hub'); a.quitToTitle();
+    a.selectCharacter(a.profile.characters[1].id); a.setOut(); await calm(); expect(reel.seen).toEqual(['kette', 'kette']); expect(a.session.state.run.prolog.rest).toBe(2); a.prolog.skip(); await calm(); expect(scene(a)).toBe('hub');
+    // beide tragen dieselbe gefundene Waffe: Das Prüfen beim Laden lässt sie in jeder Welt, wie sie ist
+    const r = repairProfile(JSON.parse(JSON.stringify(a.profile))); expect(r.issues).toEqual([]); expect(r.profile.characters.map((c) => c.inventory.map((i) => i.uid))).toEqual([[foundId('guardian')], [foundId('guardian')]]);
+  });
+  it('wer als neuer Wanderer zuerst im Raum spielte, bekommt den Anfang danach angeboten', async () => { const a = fresh('shade'), asked = vi.fn(); a.on('prologOffer', asked); a.character.stats.runs = 1; a.setOut(); await calm(); expect(asked).toHaveBeenCalledTimes(1); a.prolog.accept(); await calm(); expect(scene(a)).toBe('prolog'); });
   it('die Prüfung des Spielstands lässt Merker und Lohn unverändert durch', () => { for (const cls of CLASS_IDS) { const p = newProfile(), c = newCharacter('N', cls); p.characters.push(c); p.activeCharacter = c.id; p.story.flags.prolog_rest = 3; completeProlog(p, c); p.story.flags.film_seen = 1; const r: any = repairProfile(structuredClone(p)); expect(r.profile ?? r).toEqual(p); } });
   it('Räume lehnen die Szene ab', () => { expect(() => new RoomWorld(1, { regionId: 'woods', seed: 1, difficulty: 'wanderer', buildings: newProfile().hub.buildings, scene: 'prolog' })).toThrow(/allein/); });
 });

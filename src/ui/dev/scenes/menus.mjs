@@ -25,7 +25,7 @@ export default {
   create: async (p) => { await go(p, 'create'); await p.getByRole('radio', { name: /Arkanist/ }).click(); },
   /** „Zurück“ führt dorthin, woher man kam: Titel, Auswahl oder laufende Zuflucht */
   createBack: async (p) => {
-    await char(p); await go(p, 'create'); await back(p); await on(p, 'title', 'vom Titel'); await go(p, 'select'); await p.getByText('Neuer Wanderer').click(); await on(p, 'create', 'Auswahl'); await back(p); await on(p, 'select', 'aus der Auswahl');
+    await char(p); await go(p, 'create'); await back(p); await on(p, 'title', 'vom Titel'); await go(p, 'select'); await p.getByRole('button', { name: 'Neues Spiel' }).click(); await on(p, 'create', 'Auswahl'); await back(p); await on(p, 'select', 'aus der Auswahl');
     await play(p, 'hub'); await go(p, 'create'); await back(p); await on(p, 'game', 'aus der Zuflucht'); if (!(await p.locator('.hud').count())) throw new Error('Anzeige fehlt nach der Rückkehr');
   },
   select: async (p) => { await char(p, 'shade', 12); await char(p, 'soulcaller', 4); await char(p, 'guardian', 21); await go(p, 'select'); },

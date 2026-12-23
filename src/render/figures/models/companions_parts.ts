@@ -1,25 +1,16 @@
 /** Bausteine der Begleiter: Bart und Haar, Spitzhut, Köcher, Langbogen, Armillarstab; Seraphes Teile in companions_seraphe.ts. */
-import type { Rig, V3 } from '../core/rig';
+import { Quaternion, Vector3 } from 'three';
+import type { FigureLook } from '../../../contracts/sim';
+import { B, type Rig, type V3 } from '../core/rig';
 import { curve, type Paint, type Sculpt, type Skin } from '../core/sculpt';
+import type { ExtraCtx } from '../model';
 import { bone, glow, leather, metal } from '../parts/body';
 import { capeChains, chainSkin } from '../parts/gear';
 import { TIER_GLOW } from '../parts/weapons';
 import { HOLLOW, PI, feather, lerp, pick } from './soulcaller_parts';
 
-/** Vollbart: gestaffelte Strähnen vom Kiefer, Schnurrbart; Mitte am längsten. */
-export function beard(s: Sculpt, p: Paint, len = 0.2) {
-  const H = s.rig.body.head, c = s.rig.at('head'), y = c[1] + H * 0.14;
-  for (let r = 1; r >= 0; r--) for (let i = 0; i < 9; i++) { const a = lerp(-1.45, 1.45, i / 8) * (1 - r * 0.14), m = Math.cos(a) ** 1.5, q = pick(i, r), l = len * (0.42 + 0.62 * m) * (r ? 1 : 0.7) * (0.88 + q * 0.2), x = Math.sin(a) * H * 0.31, z = c[2] + H * (0.1 + 0.27 * Math.cos(a)), y0 = y + (1 - m) * H * 0.3 - r * 0.012 + (r ? 0 : 0.012);
-    s.horn([[x, y0, z], [x * 1.12, y0 - l * 0.4, z + 0.028 * m + 0.008], [x * 0.62 + (q - 0.5) * 0.02, y0 - l, z + 0.012 - r * 0.012]], 0.029, p, { skin: ['head', 'neck'], seg: 5, steps: 3, flat: 0.62, taper: 2 }); }
-  s.both(() => s.horn([[0.004, c[1] + H * 0.275, c[2] + H * 0.455], [0.034, c[1] + H * 0.25, c[2] + H * 0.44], [0.062, c[1] + H * 0.14, c[2] + H * 0.36], [0.066, c[1] + H * 0.0, c[2] + H * 0.33]], 0.017, p, { skin: 'head', seg: 5, steps: 5, taper: 1.8 }));
-}
-/** Nach hinten gestrichenes Haar mit Bund im Nacken. */
-export function sweptHair(s: Sculpt, p: Paint, tie: Paint) {
-  const H = s.rig.body.head, c = s.rig.at('head'), cy = c[1] + H * 0.5;
-  for (let i = 0; i < 11; i++) { const a = lerp(-1.5, 1.5, i / 10), q = pick(i, 7), x = Math.sin(a) * H * 0.37, up = Math.cos(a); s.horn([[x * 0.92, cy + H * (0.16 + 0.3 * up), c[2] + H * (0.27 - 0.12 * Math.abs(a))], [x * 1.12, cy + H * (0.2 + 0.4 * up), c[2] + H * 0.02], [x * 1.02, cy + H * (0.02 + 0.24 * up), c[2] - H * 0.42], [x * 0.24, c[1] + H * (0.12 - q * 0.05), c[2] - H * 0.5]], 0.039, p, { skin: 'head', seg: 5, steps: 5, flat: 0.55, tip: 0.35, taper: 2.4 }); }
-  s.loft([{ p: [0, c[1] + H * 0.18, c[2] - H * 0.5], r: 0.02 }, { p: [0, c[1] + H * 0.1, c[2] - H * 0.52], r: 0.03 }, { p: [0, c[1] + H * 0.04, c[2] - H * 0.53], r: 0.022 }], tie, { skin: 'head', seg: 7 });
-  for (const x of [-0.02, 0.0, 0.02]) s.horn([[x * 0.4, c[1] + H * 0.08, c[2] - H * 0.52], [x, c[1] - H * 0.2, c[2] - H * 0.62], [x * 1.4, c[1] - H * 0.62, c[2] - H * 0.56]], 0.026, p, { skin: ['head', 'neck'], seg: 5, steps: 4 });
-}
+/** Schlüssel eines Begleitermodells: Figur, Waffe und Stufen */
+export const keyOf = (id: string, l: FigureLook) => `${id}|${l.weapon}|${l.armorTier}|${l.weaponTier}`;
 
 /** Hüftblätter: lange überlappende Tuchzungen unter dem Gürtel. */
 export function hipPetals(s: Sculpt, paints: Paint[], names: string[], o: { n?: number; len?: number; w?: number; r?: [number, number]; y?: number }) {
@@ -60,16 +51,6 @@ export function longbow(s: Sculpt, sk: string, t: number, nock: string, ribbon: 
 /** Haut im Gesicht: kleine Eigenhelligkeit, damit Züge trotz Gegenlicht (Sonne steht hinten links) lesbar bleiben. */
 export const faceSkin = (c: string, c2: string): Paint => ({ c, c2, noise: 0.05, stipple: true, ao: false, glow: 0.5 });
 
-// ---------------------------------------------------------------- Aldric
-/** Großer gevierter Rundschild mit Eisenrand, Buckel und ausgebrochener Kante. Rahmen held('L'): +Z Vorderseite. */
-export function roundShield(s: Sculpt, sk: string, R: number, a: Paint, b: Paint, iron: Paint) {
-  const o = { skin: sk, noOcc: true }, rim = (w: number) => R * (1 + 0.012 * Math.sin(w * 7) - 0.13 * Math.exp(-(((w - 0.62) / 0.13) ** 2)) - 0.06 * Math.exp(-(((w - 3.9) / 0.1) ** 2))), at = (w: number, v: number): V3 => { const r = lerp(R * 0.2, rim(w), v); return [Math.sin(w) * r, Math.cos(w) * r, 0.085 - 0.1 * (r / R) ** 2]; };
-  for (let i = 0; i < 4; i++) s.plate((u, v) => at((i + u) * PI * 0.5, v), i % 2 ? b : a, { ...o, trimPaint: iron, nu: 5, nv: 3, trim: 0.075, side: 1, thick: 0.014, raise: 0.012, hatch: i % 2 ? 0.2 : 1.3 });
-  const back = s.begin({ ...o }), pa = leather('#54402f'), mid = s.vert([0, 0, 0.05], pa, sk); let prev = -1; for (let i = 0; i <= 18; i++) { const w = (i / 18) * 2 * PI, q = at(w, 0.99), id = s.vert([q[0], q[1], q[2] - 0.004], pa, sk); if (prev >= 0) s.tri(mid, id, prev); prev = id; } s.end(back);
-  s.at([0, 0, 0.07], [PI / 2, 0, 0], 1, () => s.loft([{ p: [0, 0, 0], r: R * 0.27 }, { p: [0, 0.018, 0], r: R * 0.27 }, { p: [0, 0.024, 0], r: R * 0.19 }, { p: [0, 0.06, 0], r: R * 0.15 }, { p: [0, 0.085, 0], r: R * 0.05 }], iron, { ...o, seg: 12, caps: 'end', crease: 28 }));
-  for (let i = 0; i < 4; i++) { const q = at(PI / 4 + i * PI * 0.5, 0.72); s.gem([q[0], q[1], q[2] + 0.018], 0.024, 0.016, iron, { ...o, rot: [PI / 2, 0, 0], seg: 6 }); }
-}
-
 // ---------------------------------------------------------------- Ilvara
 /** Hoher Pferdeschwanz auf Ketten: steigt am Hinterkopf auf und fällt lang über den Rücken. */
 export function tailChains(rig: Rig, y1: number): string[] { const c = rig.at('head'), H = rig.body.head; return capeChains(rig, { name: 'hair', parent: 'head', y0: c[1] + H * 1.02, y1, w0: 0.02, w1: 0.075, z0: c[2] - H * 0.72, z1: c[2] - H * 1.35, cols: 2, segs: 5, stiff: 0.13, drag: 5, gravity: 8, pad: 0.1 }); }
@@ -78,7 +59,7 @@ export function ponytail(s: Sculpt, names: string[], p: Paint, tie: Paint, y1: n
   const follow: Skin = (x, y, z) => { const v = (y0 - y) / (y0 - y1); return v < 0.04 || z > c[2] - H * 0.55 ? ['head', 1] : sk(x, y, z, Math.min(1, Math.max(0, 0.5 + x * 5)), Math.min(1, v)); };
   // Strähnenbündel: Mitte voll, Ränder spitz auslaufend
   for (let i = 0; i < 7; i++) { const x = (i - 3) / 3, q = pick(i, 5), l = 1 - 0.3 * Math.abs(x) - q * 0.12, yy = (v: number) => lerp(y0, y1, v * l);
-    s.horn([base, [x * 0.03, y0 + 0.02, c[2] - H * 0.66], [x * 0.062, yy(0.2), c[2] - H * (1.0 - 0.12 * Math.abs(x))], [x * 0.085 + 0.012 * q, yy(0.52), c[2] - H * (1.18 - 0.16 * Math.abs(x))], [x * 0.07 + 0.03 * (q - 0.5), yy(0.8), c[2] - H * 1.28], [x * 0.03, yy(1), c[2] - H * 1.2]], 0.036, p, { skin: follow, seg: 5, steps: 11, flat: 0.8, taper: 3.2 }); }
+    s.horn([base, [x * 0.03, y0 + 0.02, c[2] - H * 0.66], [x * 0.062, yy(0.2), c[2] - H * (1.0 - 0.12 * Math.abs(x))], [x * 0.085 + 0.012 * q, yy(0.52), c[2] - H * (1.18 - 0.16 * Math.abs(x))], [x * 0.07 + 0.03 * (q - 0.5), yy(0.8), c[2] - H * 1.28], [x * 0.03, yy(1), c[2] - H * 1.2]], 0.04, i % 3 === 1 && p.c2 ? { ...p, c: p.c2 } : p, { skin: follow, seg: 5, steps: 11, flat: 0.8, taper: 3.2 }); }
   s.at(base, [-0.95, 0, 0], 1, () => s.loft([{ p: [0, -0.02, 0], r: 0.034 }, { p: [0, -0.012, 0], r: 0.047 }, { p: [0, 0.03, 0], r: 0.043 }, { p: [0, 0.036, 0], r: 0.03 }], tie, { skin: 'head', seg: 8, noOcc: true, crease: 25 }));
 }
 /** Sternkundigenstab: fester Meridianring, darin dreht sich am Knochen `orb` ein schräger Ring mit Stern und Planet. */
@@ -93,3 +74,6 @@ export function armillary(s: Sculpt, sk: string, t: number, orb: string, metalP:
     for (const a of [0, PI / 2]) s.gem([0, 0, 0], 0.07 - a * 0.008, 0.13 - a * 0.02, gl, { skin: orb, noOcc: true, seg: 6, rot: [0, 0, a], line: false }); });
   return cy;
 }
+const qa = new Quaternion(), va = new Vector3(), UP = new Vector3(0, 0, 1);
+/** Ringe bzw. Flamme drehen sich und wippen entlang des Stabs. */
+export function spinOrb(x: ExtraCtx, i: number, w: number) { const S = x.S; if (x.clip === 'death') S.s[i]! *= Math.max(0.001, 1 - x.u * 2.2); /* Licht verlischt */ S.q[i]!.multiply(qa.setFromAxisAngle(UP, x.t * w)); S.p[i]!.add(va.set(0, 0, 0.01 * Math.sin(x.t * 2.3)).applyQuaternion(S.q[B.wpnR]!)); }

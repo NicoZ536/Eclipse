@@ -43,11 +43,9 @@ export class Prolog implements PrologApi {
     const { h } = this; if (!h.character || h.roomed) return false; const was = JSON.stringify(h.profile.story.flags), st = prologState(h.profile); if (was !== JSON.stringify(h.profile.story.flags)) h.changed();
     if (st === 'none' || (st === 'offer' && !h.offer())) return false; if (st === 'new') this.accept(); return true;
   }
-  /** Der Wanderer ist neu erschaffen: Der Anfang beginnt für ihn von vorn. */
-  reborn() { const f = this.h.profile.story.flags; if (!prologDone(this.h.profile)) { delete f[PROLOG_REST]; delete f[FILM_SEEN]; } }
-  /** Vor der ersten Einstellung: Bild und Karte im Hintergrund vorbereiten */
+  /** Vor der ersten Einstellung: Bild und Karte im Hintergrund vorbereiten. Mit `cls` für ein neues Spiel, das immer am Anfang beginnt */
   prepare(cls?: ClassId) {
-    const { profile: p, character } = this.h, f = p.story.flags, c = cls ? newCharacter('', cls) : character; if (!c || this.h.roomed || this.h.session || prologDone(p) || seasoned(p) || (!cls && (f[FILM_SEEN] || f[PROLOG_REST]))) return;
+    const { profile: p, character } = this.h, f = p.story.flags, c = cls ? newCharacter('', cls) : character; if (!c || this.h.roomed || this.h.session || (!cls && (prologDone(p) || seasoned(p) || f[FILM_SEEN] || f[PROLOG_REST]))) return;
     charts.plan([this.h.spec(SEED)]); this.film.prepare('kette', this.castOf(c));
   }
   accept() { const f = this.h.profile.story.flags; void this.road(!f[FILM_SEEN] && !f[PROLOG_REST], false); }

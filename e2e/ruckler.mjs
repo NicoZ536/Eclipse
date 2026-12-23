@@ -34,7 +34,7 @@ async function leg(title, fn) {
 }
 const t = await Thumbs.on(page), tapIf = async (s, txt) => { if (await t.find(s, txt)) await t.tap(s, txt, { ms: 6000 }).catch(() => {}); };
 await leg('Lager betreten', async () => { await page.evaluate((c) => { const app = __app; app.createCharacter('Test', c); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; app.enterHub(); }, cls); await wait(8000); });
-await leg('Lager: Fenster', async () => { for (const n of ['Inventar', 'Charakter', 'Karte', 'Menü']) { await t.tap('.layer-hud .hud-btn', n, { ms: 5000 }).catch(() => {}); await wait(1200); await tapIf('.window-head button', 'Schließen'); await wait(500); } });
+await leg('Lager: Fenster', async () => { for (const n of ['Gepäck', 'Charakter', 'Karte', 'Menü']) { await t.tap('.layer-hud .hud-btn', n, { ms: 5000 }).catch(() => {}); await wait(1200); await tapIf('.window-head button', 'Schließen'); await wait(500); } });
 await leg('Lager: Weg', async () => { for (const b of ['smithy', 'archive', 'market', 'portal']) { const at = await page.evaluate((b) => { const i = __app.session.state.interactables.find((x) => x.data.building === b); return { x: i.x, z: i.z }; }, b); await t.walk(at, { near: 2.2, ms: 40000 }); await wait(400); } });
 await leg('Aufbruch', async () => { await page.evaluate((r) => { __app.startExpedition(r, 'wanderer'); }, region); await wait(8000); });
 const quest = new Quest(t, (s) => console.log(`  · ${s}`));

@@ -23,7 +23,7 @@ const byRank = (a: Win, b: Win) => a.rank - b.rank - (a.open > 0 ? STAY : 0) + (
 export class SightWindows {
   private wins = new Map<number, Win>(); private tick = 0; private o = new THREE.Vector3(); private d = new THREE.Vector3(); private v = new THREE.Vector3(); private list: Win[] = []; private turn = 0; private shapes: Shape[] = []; private cuts: Shape[] = []; private contour: SightContour;
   constructor(scene: THREE.Scene, private u: WorldUniforms) { this.contour = new SightContour(scene, u); }
-  clear() { this.wins.clear(); this.contour.show([]); this.u.uWinB.value.forEach((b) => b.set(0, 0, 0, 0)); }
+  clear() { this.wins.clear(); this.shapes.length = this.cuts.length = 0; this.contour.clear(); this.u.uWinB.value.forEach((b) => b.set(0, 0, 0, 0)); }
   private probe(w: Win, cam: THREE.Camera, occ: Occluders) {
     let n = 0, wide = 0; const c = cam.position, dx = c.x - w.x, dz = c.z - w.z, l = Math.sqrt(dx * dx + dz * dz) || 1; occ.aim(w.x, w.z, this.d.set(dx, 0, dz), w.r + 0.2);
     for (let i = 0; i < PROBES.length; i++) { const q = PROBES[i]!, s = q[0], h = q[1]; this.o.set(w.x - (dz / l) * s * w.r, w.y + h * w.h, w.z + (dx / l) * s * w.r); if (occ.blocked(this.o, this.d.copy(c).sub(this.o).normalize())) { n++; wide = Math.max(wide, occ.hitR); } }
