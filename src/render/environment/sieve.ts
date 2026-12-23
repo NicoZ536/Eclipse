@@ -12,7 +12,7 @@ const PV = new THREE.Matrix4(), M = new THREE.Matrix4(), FR = new THREE.Frustum(
 export class Sieve {
   /** in Reichweite, einzeln gezeichnet (offenes Sichtfenster), gerade sichtbar */ private near: Uint8Array; private out: Uint8Array; private seen: Uint8Array; private balls: Float64Array; /** Räume nach `placeReach`, Halbmesser 0 = es gilt die Kugel */ private spans: Float64Array; private last = new Float64Array(32); private cast: CastFrustum | null; private stale = true; /** was überhaupt in Frage kommt: nur dies wird bei neuer Kameralage geprüft */ private live: number[] = [];
   constructor(readonly mesh: THREE.BatchedMesh, readonly cap: number, cast = false) {
-    this.cast = cast ? new CastFrustum() : null; this.near = new Uint8Array(cap); this.out = new Uint8Array(cap); this.seen = new Uint8Array(cap); this.balls = new Float64Array(cap * 4); this.spans = new Float64Array(cap * SPAN); mesh.sortObjects = mesh.perObjectFrustumCulled = mesh.frustumCulled = false;
+    this.cast = cast ? new CastFrustum() : null; this.near = new Uint8Array(cap); this.out = new Uint8Array(cap); this.seen = new Uint8Array(cap); this.balls = new Float64Array(cap * 4); this.spans = new Float64Array(cap * SPAN); mesh.userData.sieve = this; mesh.sortObjects = mesh.perObjectFrustumCulled = mesh.frustumCulled = false;
     mesh.onBeforeRender = (gl, scene, cam, geo, mat, group) => { this.look(cam); draw.onBeforeRender.call(mesh, gl, scene, cam, geo, mat, group); };
     mesh.onBeforeShadow = (gl, scene, cam, light, geo, mat, group) => { this.look(light, cam); draw.onBeforeShadow.call(mesh, gl, scene, cam, light, geo, mat, group); };
   }
@@ -20,6 +20,8 @@ export class Sieve {
   add(id: number, geometry: number, reach?: Reach) { this.mesh.getMatrixAt(id, M); this.mesh.getBoundingSphereAt(geometry, SP)!.applyMatrix4(M); const b = this.balls, o = id * 4; b[o] = SP.center.x; b[o + 1] = SP.center.y; b[o + 2] = SP.center.z; b[o + 3] = SP.radius; if (reach) placeReach(reach, M, this.spans, id * SPAN); this.mesh.setVisibleAt(id, false); }
   reach(id: number, on: boolean) { this.near[id] = on ? 1 : 0; this.stale = true; }
   lift(id: number, out: boolean) { this.out[id] = out ? 1 : 0; this.stale = true; }
+  /** Anzeige wieder auf den eigenen Stand bringen, nachdem jemand von außen daran drehte (Vorwärmen). Sonst hielte das Sieb etwas für gezeichnet, das längst aus ist, und es bliebe unsichtbar, bis es einmal aus dem Bild war. */
+  settle(id: number) { this.mesh.setVisibleAt(id, !!this.seen[id]); }
   /** Lage der Kamera merken; true, wenn sie neu ist */
   private moved(cam: THREE.Camera, at: number): boolean { const m = PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, { last } = this; let moved = false; for (let i = 0; i < 16; i++) if (last[at + i] !== m[i]) { last[at + i] = m[i]!; moved = true; } return moved; }
   /** Sichtbarkeit für diese Kamera nachführen; true, wenn sich die Liste änderte. Im Schattendurchgang ist `cam` die Lampe und `view` der Blick des Spielers */
