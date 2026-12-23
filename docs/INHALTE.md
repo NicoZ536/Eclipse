@@ -143,7 +143,7 @@ Für alle, die ab E5 mitbauen. Hüter dieser Datei, von `src/data/stages.ts` und
 | Was | Datei |
 |---|---|
 | Kennungen, Rohstoff, Böden, Requisiten | `contracts/ids.ts` |
-| Gebiet, Zugang, Gerücht auf der Karte | `data/regions.ts` (`REGION_GATE`, `rumor`), Lage in `ui/panels/buildings/realm.ts` (`north`, `BRANCH`), Zeichnung in `vignettes.ts` |
+| Gebiet, Zugang, Gerücht auf der Karte | `data/regions.ts` (`REGION_GATE`, `rumor`), Lage in `ui/panels/buildings/realm.ts` (`annex` lässt am Rand Land wachsen, `BRANCH`), Zeichnung in `vignettes.ts` |
 | Regel des Ortes | eigene Datei in `sim/world` (Muster `cold.ts`), ein Aufruf in `sim/world/director.ts` |
 | Gegner und Bosse | `data/enemies` bzw. `data/bosses` und ihr Hirn in `sim/ai`; Zwischenboss über `mini` im Kartenbau |
 | Räume und Grundriss | `sim/world/gen/regions/<ort>.ts`, `gen/layouts.ts` |

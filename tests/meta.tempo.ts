@@ -19,7 +19,7 @@ import { SANCTUARY } from '../src/data/sanctuary';
 import { rollChest, rollDrops } from '../src/sim/loot';
 import { Regions, Talents } from '../src/sim/registry';
 import * as A from '../src/meta/actions';
-import { seedMeta } from '../src/meta/common';
+import { seedIds, seedMeta } from '../src/meta/common';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { completeProlog } from '../src/meta/prolog';
 import { buildSetup } from '../src/meta/setup';
@@ -51,7 +51,7 @@ function estimate(p: ProfileSave, c: CharacterSave, r: Exclude<RegionId, 'hub'>,
   const share = win ? 1 : part * 0.72; loot.xp = Math.round(s.xp * share * (1 + (areaOf(r, d) - 1) * 0.14) * DIFF[d].reward); loot.kills = Math.round((s.foes + s.elites) * part); return { loot, minutes: s.min * part, part };
 }
 export function tempo(o: TempoOpts): Career {
-  seedMeta(o.seed); const rng = new Rng(o.seed * 7 + 1), p = o.start?.p ?? newProfile(), c = o.start?.c ?? newCharacter('Tempo', o.cls), log: Mission[] = [], first: Record<string, number> = {}, out: Career = { cls: o.cls, p, c, log, first };
+  seedMeta(o.seed); seedIds(o.seed); const rng = new Rng(o.seed * 7 + 1), p = o.start?.p ?? newProfile(), c = o.start?.c ?? newCharacter('Tempo', o.cls), log: Mission[] = [], first: Record<string, number> = {}, out: Career = { cls: o.cls, p, c, log, first };
   if (!o.start) { p.characters.push(c); p.activeCharacter = c.id; } const spec = Talents.all().filter((t) => t.classId === c.classId).map((t) => t.spec)[0]!; let hours = 0;
   if (!o.start) { completeProlog(p, c); hours = PROLOG_MIN / 60; }
   const mark = (k: string, ok = true) => { if (ok && first[k] === undefined) first[k] = hours; };
