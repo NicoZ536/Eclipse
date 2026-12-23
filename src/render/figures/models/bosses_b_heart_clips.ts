@@ -1,6 +1,8 @@
 /** Bewegungen des Herzens der Eclipse. Es schwebt: Gewicht liegt in Steigen, Sinken und Drehen des ganzen Leibs, jede Aktion hat ihre eigene Silhouette. Zeiten in Sekunden ab dem Auslösen. */
 import { C, type Key, type Pose } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
+import type { Move } from '../anim/strikes';
+import { weighted } from '../anim/weight';
 import { beat } from './bosses_b_tyrant_clips';
 
 type P = Omit<Key, 'u'>;
@@ -16,7 +18,7 @@ const RISEN: P = { R: [-0.5, 0.92, -0.08], L: [0.5, 0.92, -0.08], dR: [-0.5, 1, 
 /** eingerollt um das Herz */
 const CURL: P = { hip: [0, -0.05, -0.08], hipR: [0.2, 0, 0], spine: [0.26, 0, 0], chest: [0.26, 0, 0], head: [0.45, 0, 0], R: [0.12, -0.3, 0.44], L: [-0.12, -0.34, 0.42], dR: [0.7, 0.2, 0.3], dL: [-0.7, 0.2, 0.3] };
 
-export const HEART_MOVES: MoveSet = {
+const BASE: Record<string, Move> = {
   // Peitschenhieb: ganzer Leib verdreht, die Klaue fegt weit herum
   eh_lash: { o: full, k: [S1(-0.45, { hipR: [0, -0.6, 0.1], spine: [0.05, -0.45, 0.05], chest: [-0.05, -0.6, 0.12], head: [0, 1.1, 0], R: [-0.8, 0.3, -0.5], dR: [-0.6, 0.4, -0.7], L: [0.2, -0.25, 0.75], dL: [0, 0.3, 1], ...lift(0.04, 0, -0.5, 0.1) }), S1(-0.08, { hipR: [0, -0.7, 0.12], spine: [0.05, -0.5, 0.05], chest: [-0.08, -0.72, 0.16], head: [0, 1.2, 0], R: [-0.78, 0.36, -0.58], L: [0.22, -0.2, 0.76], ...lift(0.06, 0, -0.62, 0.14) }),
     S1(0.0, { R: [-0.95, 0.0, 0.25], dR: [-0.9, 0, 0.5], ...lift(0, 0.1, -0.15, 0.05) }), S1(0.05, { R: [-0.25, -0.12, 0.95], dR: [-0.1, -0.1, 1], hipR: [0.1, 0.2, 0], spine: [0.15, 0.1, 0], chest: [0.12, 0.1, 0], head: [-0.2, -0.3, 0], ...lift(-0.08, 0.16, 0.2, -0.05) }), S1(0.13, { R: [0.6, -0.25, 0.6], dR: [0.9, -0.2, 0.3], hipR: [0.1, 0.5, -0.08], spine: [0.15, 0.45, 0], chest: [0.1, 0.6, -0.12], head: [-0.15, -0.9, 0], L: [0.75, -0.1, -0.5], dL: [0.6, 0, -0.8], ...lift(-0.06, 0.1, 0.7, -0.12) }), S1(0.4, { R: [0.6, -0.35, 0.5], chest: [0.08, 0.5, -0.1], spine: [0.12, 0.4, 0], hipR: [0.06, 0.4, -0.05], head: [-0.1, -0.8, 0], L: [0.75, -0.2, -0.4], ...lift(0, 0.05, 0.5, -0.08) })] },
@@ -56,6 +58,19 @@ export const HEART_MOVES: MoveSet = {
   stagger: { o: { phased: false, dur: 1.2, fix: true, hold: true, fullBody: true, blend: 0.05, add: (p, t) => { const b = Math.min(1, Math.max(0, t - 0.7)); p[C.root + 2]! += 0.1 * Math.sin(t * 1.7) * b; p[C.chest]! += 0.07 * Math.sin(t * 2.6) * b; p[C.head + 2]! += 0.16 * Math.sin(t * 1.7 - 0.6) * b; p[C.R]! += 0.08 * Math.sin(t * 1.7 - 0.5) * b; p[C.L]! += 0.08 * Math.sin(t * 1.7 - 0.5) * b; for (const s of [2, 4.4]) { const q = (t - s) / 1.1; if (q > 0 && q < 1) { const k = Math.sin(q * Math.PI) ** 0.7; p[C.root + 3]! += 0.2 * k; p[C.spine]! -= 0.25 * k; p[C.head]! -= 0.5 * k; p[C.chest]! += Math.sin(t * 40) * 0.03 * k; } } } }, k: [
     { u: 0.08, hipR: [-0.3, 0.2, 0.1], spine: [-0.35, 0.1, 0.1], chest: [-0.45, 0.2, 0.15], head: [-0.6, -0.2, 0.2], R: [-0.9, 0.3, 0.2], L: [0.9, 0.45, 0.1], jaw: 1, ...lift(0.12, -0.35, 0.3, 0.15) }, { u: 0.4, hipR: [0.2, 0, 0], spine: [0.24, 0, 0.12], chest: [0.24, 0, 0.18], head: [0.5, 0, 0.25], R: [-0.4, -0.85, 0.25], L: [0.4, -0.88, 0.2], ...lift(-0.4, 0.2, 0.1, 0.05) }, { u: 0.65, hipR: [0.24, 0, 0], spine: [0.26, 0, 0.12], chest: [0.26, 0, 0.18], head: [0.6, 0, 0.28], R: [-0.35, -0.92, 0.25], L: [0.35, -0.94, 0.2], dR: [0, -1, 0.2], dL: [0, -1, 0.2], jaw: 0.4, ...lift(-0.34, 0.12, 0.08, 0.04) }, { u: 1, hipR: [0.24, 0, 0], spine: [0.26, 0, 0.12], chest: [0.26, 0, 0.18], head: [0.6, 0, 0.28], R: [-0.35, -0.92, 0.25], L: [0.35, -0.94, 0.2], dR: [0, -1, 0.2], dL: [0, -1, 0.2], jaw: 0.4, ...lift(-0.38, 0.12, 0.08, 0.04) }] },
 };
+/** Gewicht und weitere Fassungen; der Peitschenhieb behält seine Seite, alles andere darf auch spiegelverkehrt */
+export const HEART_MOVES: MoveSet = weighted(BASE, {
+  eh_lash: { heft: 0.8, hit: 1.25, through: 1.65, swing: 0.13, follow: 0.18, alts: [
+    [S1(-0.45, { R: [-0.72, -0.56, -0.34], dR: [-0.6, -0.4, -0.7], ...lift(-0.16, 0.05, -0.5, -0.06) }), S1(-0.08, { R: [-0.8, -0.3, -0.52], dR: [-0.6, -0.1, -0.8], ...lift(-0.12, 0.04, -0.62, -0.08) }), S1(0.4, { R: [0.5, 0.3, 0.6], ...lift(0.1, 0, 0.5, -0.1) })],
+    [S1(-0.65, { R: [-0.1, 0.6, 0.6], dR: [0.2, 0.9, 0.3], ...lift(0.1, -0.05, 0, 0) }), S1(-0.45, { R: [-0.4, 0.88, -0.1], dR: [-0.1, 0.8, -0.6], ...lift(0.2, -0.08, -0.4, 0.08) }), S1(-0.25, { R: [-0.72, 0.6, -0.44] })] ] },
+  eh_thorns: { heft: 0.9, follow: 0.14, mirror: true, alts: [[S2(-0.6, { ...CURL, ...lift(-0.06) }), S2(-0.4, { R: [-0.7, 0.6, 0.1], L: [0.7, 0.6, 0.1], dR: [-0.7, 0.7, 0], dL: [0.7, 0.7, 0], ...lift(0.2, -0.04, 0.3) }), S2(-0.08, { ...lift(0.38, -0.12, 0.45) })]] },
+  eh_nova: { heft: 0.7, follow: 0.18, mirror: true, alts: [[S3(-0.45, { ...lift(-0.08, 0, -0.45, 0.08) }), S3(-0.07, { ...lift(-0.18, 0.06, -0.8, 0.1) }), S3(0.12, { ...lift(0.3, -0.08, 0.12, -0.04) })]] },
+  eh_rifts: { heft: 0.9, follow: 0.14, mirror: true },
+  eh_fold: { even: true, mirror: true }, eh_beams: { even: true }, eh_dusk: { even: true, alts: [[SA(-0.9, { R: [-0.5, -0.8, 0.2], L: [0.5, -0.8, 0.2], ...lift(-0.1) }), SA(-0.6, { R: [-0.95, 0.1, 0.1], L: [0.95, 0.1, 0.1], ...lift(0.12, 0, 0.2) })]] },
+  eh_echo_stag: { heft: 0.8, hit: 1.25, follow: 0.18, mirror: true, alts: [[S7(-0.4, { chest: [0, -0.3, 0.1], head: [0.3, -0.2, 0.2], ...lift(0.1, -0.12, -0.2, 0.1) }), S7(-0.06, { chest: [-0.1, -0.34, 0.12], head: [0.35, -0.24, 0.24], ...lift(0.14, -0.22, -0.24, 0.12) }), S7(0.35, { chest: [0.16, 0.2, 0], head: [0, 0.2, -0.2], ...lift(0.04, 0.1, 0.1, -0.08) })]] },
+  eh_echo_guardian: { heft: 1, follow: 0.14, mirror: true, alts: [[S8(-0.45, { R: [-0.4, 0.5, -0.1], L: [-0.36, 0.44, 0.3], dR: [-0.5, 0.6, -0.6], dL: [-0.5, 0.6, -0.6], chest: [-0.12, -0.35, 0.1], ...lift(0.1, 0, -0.2) })]] },
+  eh_echo_tyrant: { heft: 1, follow: 0.14, mirror: true }, eh_echo_oracle: { even: true, mirror: true },
+});
 
 /** Tod in 2,6 s: das Licht hebt sie an und reißt sie auf (Scheibe birst bei 1,15 s), dann fällt sie haltlos, schlägt auf und sinkt um das erloschene Herz zusammen. */
 const down = (h: number, k: P): P => ({ ...k, hip: [0, h, 0.02], ...lift(0) });

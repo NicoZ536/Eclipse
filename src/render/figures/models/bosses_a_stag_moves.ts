@@ -3,6 +3,8 @@
  * hip = Rumpf, hipR[0] < 0 bäumt auf, chest/head > 0 senkt den Hals, fR/fL Vorderhufe, dR/dL Hinterhufe (x, y, z in Beinlängen).
  */
 import type { MoveSet } from '../anim/clips';
+import type { Move } from '../anim/strikes';
+import { weighted } from '../anim/weight';
 import { C, type Key, type Pose } from '../anim/pose';
 
 /** Zittern unter Spannung: wächst bis zum Schlag und bricht dann ab */
@@ -14,7 +16,7 @@ const paw = (...at: number[]): Key[] => at.flatMap((u): Key[] => [{ u: u - 0.09,
 /** Kopf tief, Hals gestreckt: Lauf hinter dem Geweih */
 const RAM = { chest: [0.56, 0, 0] as [number, number, number], head: [0.5, 0, 0] as [number, number, number] };
 
-export const STAG_MOVES: MoveSet = {
+const BASE: Record<string, Move> = {
   // Geweih tief unter den Gegner, dann von unten durch ihn hindurch nach oben
   hs_gore: { o: { blend: 0.14, add: (p, t, u) => { strain(p, t, u); ring(p, u, 1.35, C.head, 0.16); } }, k: [
     { u: 0.4, hip: [0, -0.16, -0.2], hipR: [0.1, 0, 0], spine: [0.08, 0, 0], chest: [0.62, 0, 0], head: [0.55, 0, 0], jaw: 0.1, fR: [-0.04, 0, 0.16], fL: [0.05, 0, 0.06] },
@@ -132,6 +134,19 @@ export const STAG_MOVES: MoveSet = {
     { u: 0.87, hip: [0, -0.3, 0], hipR: [0.2, 0, 0], chest: [0.3, 0, 0], head: [0.2, 0, 0], jaw: 0.2, fR: [-0.12, 0, 0.2], fL: [0.18, 0.05, 0, 0.6], dR: [-0.06, 0, 0], dL: [0.06, 0, 0.06] },
     { u: 0.94, hip: [0, 0, -0.04], hipR: [-0.1, 0, 0], chest: [-0.2, 0.1, 0.2], head: [-0.2, 0.1, 0.25], jaw: 0.7, fR: [-0.05, 0, 0.12], fL: [0.06, 0, 0.14] }] },
 };
+/** Gewicht und weitere Fassungen; außer dem Kehrschwung (sein Bogen liegt fest) darf jede Bewegung auch spiegelverkehrt laufen */
+export const STAG_MOVES: MoveSet = weighted(BASE, {
+  hs_gore: { heft: 0.9, swing: 0.12, follow: 0.18, mirror: true, alts: [[
+    { u: 0.4, chest: [0.5, -0.36, 0.12], head: [0.5, -0.22, 0.22], spine: [0.08, -0.1, 0], fR: [-0.04, 0.1, 0.14] }, { u: 0.9, chest: [0.78, -0.32, 0.12], head: [0.7, -0.18, 0.24], fR: [-0.08, 0, 0.3] }, { u: 1.4, chest: [-0.54, 0.34, -0.1], head: [-0.6, 0.22, -0.34], spine: [-0.14, 0.14, 0], hipR: [-0.38, 0.12, -0.06], fR: [-0.03, 0.2, 0.46], fL: [0.04, 0.42, 0.5] }, { u: 2.05, chest: [-0.4, 0.26, -0.06], head: [-0.46, 0.16, -0.2] }]] },
+  hs_toss: { heft: 0.9, swing: 0.13, follow: 0.2, alts: [
+    [{ u: 0.45, hip: [-0.04, 0.02, -0.16], hipR: [-0.1, -0.2, 0.05], chest: [-0.24, -0.5, 0.2], head: [-0.2, -0.4, 0.3] }, { u: 0.7, chest: [0.2, -0.76, 0.28], head: [0.2, -0.54, 0.5] }],
+    [{ u: 0.45, fR: [-0.14, 0.12, 0.16], hip: [0.04, -0.12, -0.04] }, { u: 0.92, fR: [-0.22, 0, 0.26], hip: [-0.12, -0.28, -0.06] }, { u: 1.4, fR: [-0.1, 0, 0.3], fL: [0.2, 0.2, 0.4], hip: [0.12, -0.04, 0.2] }, { u: 2.1, fL: [0.16, 0, 0.36], fR: [-0.06, 0, 0.28] }] ] },
+  hs_hoof: { heft: 1, swing: 0.13, follow: 0.16, through: 1.3, dip: 0, mirror: true, alts: [[{ u: 0.55, fR: [-0.04, 0.5, 0.5], fL: [0.04, 0.86, 0.4], hipR: [-0.56, 0.08, 0.05] }, { u: 0.95, hipR: [-0.86, 0.12, 0.06], chest: [-0.2, 0.16, 0.06], fR: [-0.05, 0.84, 0.56], fL: [0.05, 1.16, 0.32] }]] },
+  hs_kick: { heft: 0.9, swing: 0.12, follow: 0.12, through: 1.4, dip: 0, mirror: true },
+  hs_roots: { heft: 0.9, follow: 0.24, dip: 0, mirror: true, alts: [[{ u: 0.16, chest: [-0.1, 0.4, 0.12], head: [0, 0.3, 0.24] }, { u: 1.5, chest: [-0.6, 0.3, 0.1], head: [-0.56, 0.2, 0.3], hipR: [-0.34, 0.1, 0.05] }, { u: 2.1, chest: [-0.42, 0.18, 0.06], head: [-0.44, 0.1, 0.16] }]] },
+  hs_charge: { even: true, mirror: true }, hs_bound: { even: true, mirror: true }, hs_mistrun: { even: true, mirror: true }, hs_stampede: { even: true, mirror: true }, hs_vanish: { even: true, mirror: true },
+  hs_call: { even: true, mirror: true, alts: [[{ u: 1.3, chest: [-0.6, 0.34, 0.06], head: [-0.68, 0.12, 0.1] }, { u: 1.6, chest: [-0.7, 0.1, 0] }, { u: 2.1, chest: [-0.64, -0.36, -0.06], head: [-0.7, -0.12, -0.1] }]] },
+}, true);
 /** Tod: ein letztes Aufbäumen, die Knie brechen, er fällt auf die Seite in sein eigenes Laub */
 export const STAG_DEATH: Key[] = [
   { u: 0.12, hip: [0, 0.18, -0.2], hipR: [-0.6, 0, 0.1], spine: [-0.1, 0, 0], chest: [-0.6, 0.2, 0], head: [-0.55, 0, 0], jaw: 1.5, fR: [-0.05, 0.7, 0.3], fL: [0.05, 0.44, 0.5], root: [0, 0, 0, 0, 0] },

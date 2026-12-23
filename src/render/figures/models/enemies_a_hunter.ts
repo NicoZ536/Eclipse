@@ -2,18 +2,13 @@
 import * as THREE from 'three';
 import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint } from '../core/sculpt';
-import type { ClipSet } from '../anim/clips';
+import { HUNTER } from '../anim/foes';
 import type { ExtraCtx, FigureModel } from '../model';
 import { armFrame, bone, cloth, foreFrame, glow, metal, skin } from '../parts/body';
 import { chainSkin } from '../parts/gear';
 import { PI, VOID, bump, clamp01, lerp, profile, rift, surface, tatter } from './enemies_a_util';
 
 /** Taumeln: beide Klingen bleiben erhoben, statt wie Krücken im Boden zu stecken. */
-const CLIPS: ClipSet = { stagger: { o: { phased: false, dur: 1.1, fullBody: true, blend: 0.05 }, k: [
-  { u: 0.1, hip: [0.03, -0.2, -0.2], hipR: [-0.2, 0.15, 0], spine: [-0.2, 0.1, 0.06], chest: [-0.24, 0.2, 0.08], head: [0.4, -0.2, 0], R: [-0.75, -0.2, 0.2], dR: [-0.8, 0.5, 0.3], L: [0.8, -0.1, 0.25], dL: [0.8, 0.5, 0.3], fR: [-0.05, 0, -0.42, 0.3], fL: [0.05, 0.06, 0.14, -0.2] },
-  { u: 0.35, hip: [-0.05, -0.34, -0.1], hipR: [0.3, 0.1, 0.05], spine: [0.38, 0, 0.08], chest: [0.32, -0.1, 0.1], head: [0, 0, 0.1], R: [-0.62, -0.4, 0.46], dR: [-0.42, 0.84, 0.32], L: [0.5, -0.36, 0.6], dL: [0.55, 0.72, 0.35], fR: [-0.08, 0, -0.35, 0.5], fL: [0.08, 0, 0.2] },
-  { u: 0.72, hip: [0.02, -0.3, -0.06], hipR: [0.28, 0, -0.03], spine: [0.36, 0, -0.05], chest: [0.28, 0.05, -0.06], head: [-0.15, 0, -0.08], R: [-0.58, -0.4, 0.48], dR: [-0.36, 0.84, 0.4], L: [0.48, -0.36, 0.6], dL: [0.4, 0.74, 0.45], fR: [-0.08, 0, -0.32, 0.45], fL: [0.08, 0, 0.2] },
-] } };
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), q0 = new THREE.Quaternion(), qi = new THREE.Quaternion();
 /** Klingen im Lauf seitlich nach hinten legen wie angelegte Schwingen; keine Spitze taucht in den Boden. */
 /** Hand, Klinge, Seite und Länge */ const HANDS = [[B.handR, B.wpnR, -1, 0.92], [B.handL, B.wpnL, 1, 0.8]] as const;
@@ -87,5 +82,5 @@ export function shadowHunter(detail: number): FigureModel {
   veils.forEach((n, i) => { const def = rig.chains.find((q) => q.name === n)!, pts = [0, 1, 2].map((j) => rig.at(n + j)).concat([def.tip]); tatter(s, veil, (u, v) => { const f = Math.min(2.999, v * 3), j = Math.floor(f), t = f - j, a = pts[j]!, b = pts[j + 1]!, x = u * 2 - 1; return [lerp(a[0], b[0], t) + x * lerp(0.07, 0.12, v) * (i === 1 ? 0.6 : 1), lerp(a[1], b[1], t) + 0.03 * Math.cos(x * 2) - 0.03, lerp(a[2], b[2], t)]; }, { skin: chainSkin(rig, [n]), n: 2, nv: 6, from: [0, 0.4, 0.2], seed: i * 3 + 2, min: 0.7, tip: 0.5, over: 0.3, p2: veil2 }); });
   tatter(s, veil, (u, v) => { const a = u * 2 * PI, q = P(a, Y(0.06), 0.012 + v * 0.05); return [q[0], Y(0.08) - v * 0.32 * (0.6 + 0.4 * Math.abs(Math.cos(a))), q[2]]; }, { skin: (x, _y, _z, _u, v) => ['hips', 1 - v * 0.5, x > 0 ? 'legL' : 'legR', v * 0.5], n: 6, nv: 3, from: [0, H, 0], seed: 4, min: 0.6 });
 
-  return { key: 'shadow_hunter', geometry: s.finish(), rig, style: 'dual', height: 1.6, clips: CLIPS, extra: trailBlades, stance: { hip: [0, -0.2, -0.05], hipR: [0.22, -0.18, 0], spine: [0.3, 0.05, 0], chest: [0.22, 0.1, 0], head: [-0.55, 0.05, 0], R: [-0.42, -0.42, 0.5], dR: [0.24, 0.66, 0.7], L: [0.42, -0.34, 0.56], dL: [-0.36, 0.76, 0.6], fR: [-0.06, 0, -0.16], fL: [0.05, 0, 0.2] }, gait: { lean: 1.7, lift: 1.25, stride: 1.15, swing: 0.5, swingR: 0.5, bob: 1.2 }, opts: { digi: true, toeOut: 0.12, wide: 0.05 }, tip: [0, 0, 0.9], wind: 1.6 };
+  return { key: 'shadow_hunter', geometry: s.finish(), rig, style: 'dual', height: 1.6, clips: HUNTER, extra: trailBlades, stance: { hip: [0, -0.2, -0.05], hipR: [0.22, -0.18, 0], spine: [0.3, 0.05, 0], chest: [0.22, 0.1, 0], head: [-0.55, 0.05, 0], R: [-0.42, -0.42, 0.5], dR: [0.24, 0.66, 0.7], L: [0.42, -0.34, 0.56], dL: [-0.36, 0.76, 0.6], fR: [-0.06, 0, -0.16], fL: [0.05, 0, 0.2] }, gait: { lean: 1.7, lift: 1.25, stride: 1.15, swing: 0.5, swingR: 0.5, bob: 1.2 }, opts: { digi: true, toeOut: 0.12, wide: 0.05 }, tip: [0, 0, 0.9], wind: 1.6 };
 }
