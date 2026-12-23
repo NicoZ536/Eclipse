@@ -1,4 +1,5 @@
 /** Die Mauerhauptfrau: tote Offizierin in Schieferplatten, quer stehender Helmbusch, mannshoher Setzschild mit Zinnen, Partisane mit Kommandowimpel. */
+import { Quaternion } from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
@@ -39,6 +40,7 @@ const CLIPS = { death: death(2.6, [ // sinkt hinter dem Schild auf ein Knie und 
   { u: 0.52, hip: [0, -0.58, 0.04], spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [-0.16, 0, 0], L: [0.02, -0.3, 0.7], dL: SD, R: [-0.34, 0.2, 0.6], dR: [0.02, 1, 0.05], fR: [-0.1, 0.02, -0.48, 1.35], fL: [0.12, 0, 0.28] }, { u: 0.76, hip: [0, -0.6, 0.04], spine: [0.3, 0, 0], chest: [0.3, 0, 0], head: [0.5, 0, 0], L: [0.02, -0.3, 0.7], dL: SD, R: [-0.34, 0.16, 0.6], dR: [0.02, 1, 0.05] },
   { u: 1, hip: [0, -0.61, 0.04], hipR: [0.16, 0, 0], spine: [0.32, 0, 0], chest: [0.34, 0, 0], head: [0.62, 0, 0.06], L: [0.02, -0.3, 0.7], dL: SD, R: [-0.34, 0.14, 0.6], dR: [0.03, 1, 0.06], fR: [-0.1, 0.02, -0.48, 1.35], fL: [0.12, 0, 0.28] }]) };
 
+/** Öffnung des Kiefers in diesem Bild */ const OPEN = new Quaternion();
 export function wallCaptain(detail: number): FigureModel {
   const rig = bipedRig(body({ shW: 0.225, hipW: 0.115, head: 0.24, armU: 0.3, armL: 0.28, legU: 0.47, legL: 0.46, neckH: 0.23 })), hip = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head');
   const cs = { y0: sh + 0.04, y1: 0.36, w0: 0.23, w1: 0.4, z0: -0.16, z1: -0.34, cols: 4, segs: 3 }, cn = capeChains(rig, { ...cs, stiff: 0.03 });
@@ -69,7 +71,7 @@ export function wallCaptain(detail: number): FigureModel {
   let tip = 0; s.weapon('R', (k) => { s.tube([[0, -0.86, 0], [0, 1.0, 0]], 0.024, WOOD, { skin: k, seg: 6, steps: 2 }); s.horn([[0, -0.84, 0], [0, -0.94, 0], [0, -1.0, 0]], 0.03, SLATE, { skin: k, seg: 5, steps: 2 }); s.tube([[0, 0.96, 0], [0, 1.08, 0]], 0.036, GOLD, { skin: k, seg: 7, steps: 1 }); s.blade([{ y: 1.06, w: 0.04 }, { y: 1.1, w: 0.15 }, { y: 1.18, w: 0.075 }, { y: 1.5, w: 0.05 }, { y: 1.62, w: 0.004 }], SLATE, EDGE, { skin: k }); tip = 1.62; });
   sash(s, 'wimpel', OCHRE, { pts: pen, w0: 0.15, w1: 0.07, side: [0, 0, 1], wear: 0.3, point: 0.3, nu: 4, nv: 5, hem: INDIGO });
 
-  const extra = (c: ExtraCtx) => { const j = c.P[C.jaw]!, S = c.S, q = S.q[jaw]!, a = 0.4 * Math.min(1, Math.max(0, j)) / 2; q.multiply({ x: Math.sin(a), y: 0, z: 0, w: Math.cos(a) } as typeof q); };
+  const extra = (c: ExtraCtx) => { const j = c.P[C.jaw]!, S = c.S, q = S.q[jaw]!, a = 0.4 * Math.min(1, Math.max(0, j)) / 2; q.multiply(OPEN.set(Math.sin(a), 0, 0, Math.cos(a))); };
   const life = (c: ExtraCtx) => { if (c.clip) return; const P = c.P, g = gesture(c, 5, 1.5), w = Math.min(1, c.speed * 3); P[C.chest]! += 0.015 * Math.sin(c.t * 1.8); P[C.R + 1]! += 0.012 * Math.sin(c.t * 1.8); if (g.n % 2) { P[C.head + 1]! += 0.6 * Math.sin(g.u * PI * 2) * g.k; } else { P[C.R + 1]! += 0.16 * g.k; P[C.head]! -= 0.12 * g.k; } P[C.L + 1]! += 0.04 * w; };
   return {
     key: 'wall_captain', geometry: s.finish(), rig, style: 'shield', height: 2.1, size: 1.02, bound: 2.3, dissolve: '#b483ff', tip: [0, 0, tip], extra, life, wind: 0.9, decay: DECAY, clips: CLIPS, opts: { handL: 'up', wide: 0.05, toeOut: 0.24 }, gait: { swing: 0.12, swingR: 0.12, sway: 1.1, bob: 1.1, stride: 0.92 },

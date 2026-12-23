@@ -151,6 +151,15 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Figur:** `FigureStage` baut die Figur neu, sobald sich `look` ändert.
 - Prüfung: `tests/app.gear.test.ts`, `tests/meta.finds.test.ts`, `node e2e/inventar.mjs [Bildordner]` (Fingertipps, Überdeckung), `node e2e/funde.mjs` (zwei Browser, echter Dienst).
 
+## Zwischengegner
+Fünf Einzelkämpfer zwischen Elite und Gebietsboss, je Gebiet einer: `raven_hunter`, `wall_captain`, `high_priest`, `chain_smith`, `chain_master` (`MIDBOSS_IDS`).
+- **Setzen:** `startMidboss(w, raum, 'raven_hunter', { onDone })` aus `src/sim/world/midboss.ts` schließt die Tore, stellt ihn in die Raummitte und meldet sein Ende; `midbossOf(gebiet)` nennt den passenden. Wer eigene Wellen führt, trägt die Kennung in `startFight` ein oder ruft `w.spawnEnemy`. Lohn (Inhalt einer Truhe der Stufe 3 je Spieler) und volle Erfahrung kommen in jedem Fall.
+- **Ablauf:** Er wartet, bis ein Held auf 11 m herankommt oder ihn trifft. Auftritt 2,6 s, Wendung bei halbem Leben 2,2 s, beides unverwundbar. Fliehen alle Helden, setzt er sich zurück. Das Ereignis `midboss` (`intro`, `turn`, `down`) treibt Bild, Klang und Anzeige; `Actor.midboss` trägt die Phase.
+- **Dateien:** Werte und Angriffe `src/data/midbosses`, Verhalten `src/sim/ai/midbosses`, Worte `src/data/story/midbossLines.ts`, Modelle `src/render/figures/models/midboss_*.ts`, Effekte `src/render/fx/recipes/midbosses.ts`, Klang `src/audio/midbosses.ts`.
+- **Stimmen:** geliehen aus dem Bestand in anderer Tonhöhe (`BORROWED`). Sobald `MANIFEST.voice` eine Person mit ihrer Kennung enthält, gilt deren eigene.
+- **Ansehen:** `?debug&midboss=chain_smith` (dazu `cls=`, `level=`, `turn`) oder `node e2e/shot.mjs ziel.png --midboss chain_smith [--turn]`; Bewegungen einzeln in `figures.html` mit `clip=@cs_hammer`.
+- **Prüfung:** `tests/ai.midboss.test.ts`: Vorwarnung, gleicher Verlauf, 45 bis 90 s allein für alle Klassen, Gruppen, Lohn und echte Karten.
+
 ## Unterbrochene Läufe und Störungen
 - **Zwischenstand:** Solange eine eigene Welt (Solo) nicht abgerechnet ist, schreibt `App.snapshot()` in jeden Spielstand das Feld `openRun`: beim Verdecken und Verlassen der Seite sofort, nach geräumten Orten, Boss, Laufende und seltenen Funden nach 0,8 s, sonst alle 15 s. Nach der Abrechnung fehlt es; beides ändert sich in einem Speichervorgang.
 - **Abrechnung:** `App.recover()` verrechnet `openRun` beim Laden, Importieren und Wiederherstellen einmal nach den Regeln von „Zum Titel“ (`applyRunResult`). Der Zwischenstand gehört zu genau dem Spielstand, in dem er liegt, deshalb zählt kein Stand einen Lauf doppelt. `repairProfile` prüft ihn, Unbrauchbares entfällt. Nach Import und Wiederherstellen meldet die App den verrechneten Stand mit `SaveStore.adjusted()`, damit er beim nächsten Import nicht als eigener gilt und `beforeImport` verdrängt.
