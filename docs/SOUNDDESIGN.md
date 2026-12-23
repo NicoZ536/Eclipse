@@ -591,7 +591,9 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | … eigener schwerer Treffer / eigener Schaden | −0,4 (alle eigenen Treffer) / −1,0 | ≥ +3 dB |
 | Spitze am Ausgang | bis +9 dBFS (rechnerisch) | ≤ −1 dBTP |
 | Bossangriffe ohne Ansage | 42 von 55 | 0 |
-| Gesamtlautheit | – | −18 ± 2 LUFS, jede Szene |
+| Gesamtlautheit, solange ich stehe | – | −18 ± 2 LUFS, jede Szene |
+| Am Boden: Welt, Musik und Fremdes zusammen gegen das Stehen | – | 6 bis 11 dB tiefer |
+| … nach dem Aufstehen wieder auf altem Stand (± 0,5 dB) | – | ≤ 1 s |
 | Laute mitten im Kampf, Lautheit gegen alles Übrige | – | ≥ −5 dB |
 | Musik über die ganze Schleife | – | je Gebiet −24,4 ± 1, je Bossphase −21,5 ± 1,5 LUFS |
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −25,5 LUFS |
@@ -704,7 +706,8 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Prüfung | Ziel | Ergebnis |
 |---|---|---|
 | Spitze am Ausgang | ≤ −1 dBTP | ≤ −2,8 |
-| Gesamtlautheit | −18 ± 2 LUFS | −16,1 bis −18,5 |
+| Gesamtlautheit, solange ich stehe | −18 ± 2 LUFS | −17,4 bis −18,9 / −17,7 bis −18,5 |
+| Am Boden: Welt, Musik und Fremdes tiefer; Rückkehr | 6 bis 11 dB; ≤ 1 s | 8,7 bis 9,6 dB; 0,5 s |
 | Anschläge je Sekunde | ≤ 25 | bis 24,0 / 23,1 |
 | eigene Treffer stumm; vor 80 ms verdrängt | 0; 0 | 0; 0 |
 | Bossangriffe ohne Ansage | 0 | 0 von 54 (harmloses Ausweichen zählt nicht) |
@@ -720,7 +723,11 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,6 |
 | Klangregie je Bild | – | nur Abspielen und Schleifen: im Mittel 0,05 bis 0,15 ms, einzelne Bilder bis 15 ms auf ausgelastetem Rechner; samt Regie siehe 9.3 |
 
-**Stand mit Lauten und Vorrang der Warnzeichen (5.4), Kopfhörer / Handy:** Gefahr im Mittel 8,8 / 10,6 dB, „jetzt“ 9,7 / 12,5 dB, eigene schwere Treffer 6,4 / 6,7 dB. Schwächste Bosse am Kopfhörer: Gefahr beim Wächter 3,3 dB, „jetzt“ beim Orakel 3,8 dB. **Offen:** `vier_citadel` misst −21,1 / −20,9 LUFS und bleibt rot. Der Held liegt dort 57 % der Zeit am Boden, wo die Welt mit Absicht um 9 dB und dumpf zurücktritt; solange er steht, sind es −18,2 / −17,9 LUFS. Selbst fast ohne diese Absenkung blieben −20,3 LUFS: Wer liegt, schlägt nicht.
+**Stand mit Lauten und Vorrang der Warnzeichen (5.4), Kopfhörer / Handy:** Gefahr im Mittel 8,8 / 10,6 dB, „jetzt“ 9,7 / 12,5 dB, eigene schwere Treffer 6,4 / 6,7 dB. Schwächste Bosse am Kopfhörer: Gefahr beim Wächter 3,3 dB, „jetzt“ beim Orakel 3,8 dB.
+
+**Warum die Gesamtlautheit nur im Stehen zählt:** Am Boden treten Welt, Musik und Fremdes mit Absicht um 9 dB und dumpf zurück (2.4, 5.4), und wer liegt, schlägt nicht. In `vier_citadel` liegt der Held 57 % der Zeit; über alles sind es dort −21,1 LUFS, im Stehen −18,2. Eine Szene würde also umso eher rot, je länger jemand liegt, obwohl die Mischung stimmt; selbst fast ohne die Absenkung blieben −20,3. Damit dabei nichts durchrutscht, prüft der Messstand das Liegen für sich:
+- **`boden`:** Hinfallen und Aufstehen über die echte Regie (`Self`), je Gebiet mit Kampfmusik, Weltgrund und Fremdem, am Ausgang gegen denselben Ablauf im Stehen. Zusammen 8,7 bis 9,6 dB tiefer (Ziel 6 bis 11), nach dem Aufstehen in 0,5 s zurück (Ziel 1). Weltgrund und Fremdes allein sinken mindestens 6 dB, haben aber keine Obergrenze: Wo sie fast nur aus Höhen bestehen (Zitadelle: rund 35 dB), nimmt der Tiefpass sie weg. Das ist gewollt und in der Summe kaum zu hören, dort trägt die Musik.
+- **Szenen:** Liegt der Held mindestens 1 s, muss die Musik im selben Maß tiefer liegen als im Stehen (gemessen 7,2 dB; im Stehen ist sie durch andere Absenkungen schon knapp 2 dB unten).
 
 Je Szene geprüft wird der Median ab fünf Fällen; was seltener vorkommt, steht nur da (Schaden beim Gefallenen Wächter: ein Fall, am Handy 1,3 dB). **Einzelne Klänge gehen weiter unter:** zu viert mit 18 Gegnern liegen 32 bis 37 % der Schadensklänge unter 3 dB, beim Hohlen Hirsch die Hälfte von acht Warnungen. Die Zahlen gelten für einen festen Zufall; mit anderen Startwerten (`--zufall=2`) wandern die Mediane kleiner Gruppen um 1 bis 3 dB. Ein STOI um 0,6 heißt: Der Satz ist zu verstehen, aber nicht mühelos.
 

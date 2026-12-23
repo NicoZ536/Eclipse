@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PASSWORD, type Served, cleanup, envelope, profile, serve } from './server.kit';
 import { type Mode, type Win, device, kept, sleep, srv, stub } from './app.account.kit';
 import { seal } from '../src/meta/saving/envelope';
+import { worldFor } from '../src/meta/common';
 import { ownerMark } from '../src/meta/saving/compare';
 beforeEach(stub); afterEach(async () => { await cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const until = async (ok: () => unknown) => { for (let i = 0; i < 400; i++) { if (await ok()) return; await sleep(10); } throw new Error('Trat nicht ein'); };
@@ -82,7 +83,9 @@ describe('Schlechte Verbindung', () => {
 describe('Entscheidung bei zwei Geräten', () => {
   const clash = async () => { const { s, d, a } = await start(), b = await device(s).open(); await b.account.login('Mira', PASSWORD); b.gold_(50); await gold(s, 50); a.gold_(20); expect(await a.settle('conflict')).toBe('conflict'); return { s, d, a }; };
   it('überträgt auch, was während der Wahl gespielt wurde', async () => {
-    const { s, d, a } = await clash(); d.rule = (m) => (m === 'PUT' ? 'hold' : 'ok'); const r = a.account.choose('local'); await until(() => d.held.length); a.gold_(5000); a.hero('Neuer'); d.rule = () => 'ok'; d.held.forEach((f) => f()); expect((await r).ok).toBe(true); await gold(s, 5000); expect((await srv(s))!.names).toBe('Held,Neuer');
+    const { s, d, a } = await clash(); d.rule = (m) => (m === 'PUT' ? 'hold' : 'ok'); const r = a.account.choose('local'); await until(() => d.held.length); a.gold_(5000); a.hero('Neuer'); d.rule = () => 'ok'; d.held.forEach((f) => f()); expect((await r).ok).toBe(true);
+    // „Neuer“ ist ein eigener Spielstand und jetzt der offene: Das Gold liegt in der Welt von „Held“
+    await until(async () => (await srv(s))?.names === 'Held,Neuer'); const { profile: p } = await s.helper.profile(1); expect([worldFor(p, p.characters[0]!).resources.gold, p.resources.gold]).toEqual([5000, 0]);
   });
   it('lässt den Stand des Servers auch dann wählen, wenn er den hiesigen nicht annimmt', async () => {
     quiet(); const { s, a } = await clash(); a.p.riesig = 'x'.repeat(1_100_000); await a.app.flush(); const before = (await kept(s)).length; expect(await a.account.choose('server')).toEqual({ ok: true }); expect(a.gold).toBe(50); expect(a.st).toMatchObject({ choice: null, sync: 'saved' }); expect(a.toasts.join()).toContain('nur auf diesem Gerät unter „Frühere Spielstände“'); expect((await kept(s)).length).toBe(before); expect((await a.app.store.backups()).length).toBeGreaterThan(0);

@@ -27,9 +27,12 @@ Vernichter und Druidin sowie Frostkrone und Wüste haben keine Entsprechung; ein
 Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, was zu ihnen passt, statt eigene Grundformen zu bauen.
 - **Körper** (`body.ts`): `torso`, `arm`, `leg` mit Muskeln über `muscle`, unter Roben `leg({ from })`; `fist` umgreift die Waffe mit Fingern und Daumen, `open` streckt sie; `lock` für Haarsträhnen.
 - **Gesicht** (`face.ts`): `head` mit `FaceOpt` (Höhlen, Lider, Nase, Lippen, Kiefer, Ohren). Charakter entsteht über die Werte, nicht über neue Netze.
-- **Rüstung** (`gear.ts`, `helms.ts`): `cuirass`, `pauldron`, `tassets`, `vambrace`, `greave`, `strap`, `belt`; Platten haben Dicke, Kante und Nieten (`studs`). Zeichen auf Stoff: `sunMark`, `starMark`.
+- **Rüstung** (`gear.ts`, `helms.ts`): `cuirass`, `pauldron`, `tassets`, `vambrace`, `greave`, `strap`, `belt`; Platten haben Dicke, Kante und Nieten (`studs`). Zeichen auf Stoff: `sunMark`, `starMark`; große Zeichen als gefüllter Aufnäher (`s.patch`, `sunMark({ star: true })`), er folgt den Falten und bleibt im groben Netz lesbar.
 - **Klassen:** Wächter breit, Platte über Waffenrock, Sonne. Arkanist schmale Taille, Faltenrobe, Sternstickerei. Schatten drei Ledertöne, Lamellen, Messergurt. Seelenrufer offener Rippenkorb, Knochenanhänger, zwei zerrissene Stofflagen. Höhere Stufen fügen Formen hinzu, nicht nur Gold.
 - **Stich:** Die Linien schwellen mit dem Schatten an und folgen der Form; an der Lichtkante bleibt die Fläche ruhig. Metall ist feiner gestochen als Tuch, damit helle Platten nicht streifig wirken.
+- **Spielgröße zuerst:** Hochkant sind es rund 46 Punkte je Meter, die Kontur frisst am Rand zwei davon. Eine Figur wird darum zuerst dort beurteilt, über dem Boden ihres Gebiets. Zwei bis drei getrennte Flächen in hellem Mittelton (`raw`), Kopf oder Maske 1,2- bis 1,5-fach, ein großes Merkmal. Was schmaler als 5 cm ist, wird reine Tusche; Farbe zeigt ein Teil erst ab etwa 10 cm. Kleinteile gehören in `s.fine`.
+- **Waffenstufen** (`weapons.ts`): Jede Stufe hat einen eigenen Umriss (schlicht, breit, Fehlschärfe, Fanghaken, Doppelhaken, Flamme; Hammer: wachsender Kopf, ab 2 Schnabel, ab 4 Zackenkranz). Breite wächst, Länge nie: Die Reichweite gehört der Simulation.
+- **Bosse:** Der Zustand je Phase steht in großen Formen (breite Glutspalten, abgeplatzte Teile, hellerer Kern), nicht in feinen Rissen. Rot `#ff2f14` bleibt Angriffen vorbehalten, auch bei Umhängen.
 
 ## Feste Werte
 - Kamera: Neigung 55°, Bildwinkel 35°, **keine Drehung** (auch keine Einstellung und keine Taste dafür). Zoom bleibt.

@@ -6,12 +6,13 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { gesture } from './bosses_gesture';
 import { arm, armFrame, boot, cloth, fist, foreFrame, glow, leather, leg } from '../parts/body';
 import { capeChains, gauntlet, greave, sash, vambrace } from '../parts/gear';
+import { about } from './enemies_b_bits';
 import { heavyClips } from './bosses_b_clips';
 import { TYRANT_CLIPS, TYRANT_MOVES, hammerDown } from './bosses_b_tyrant_clips';
 import { PI, chainLinks, hash, jag, lerp, onto, phases, pose, relic, restHead, swell, tatters, tuck, type Fn } from './bosses_b_parts';
 import { BASALT, CAP, EDGE, EMBER, GLUT, HOT, IRON, RIM, CLEFT, RUST, SLAG, anvil, emberBed, forgeHammer, furnace, pillar, slagBack, tyrantHead } from './bosses_b_tyrant_parts';
 
-const MANTLE = cloth('#8b8078', '#564c48', { raw: true, noise: 0.35 }), APRON = leather('#625a4c', '#423c34', { raw: true });
+const MANTLE = cloth('#98683f', '#5e4238', { raw: true, noise: 0.25 }), APRON = leather('#9a6e48', '#6c4a38', { raw: true });
 
 /** Säulen: Ansatz (x, Rumpfhöhe 0..1, z), Richtung, Länge, Radius, Ecken, Trommeln, Gruppe */
 const PILLARS: [V3, V3, number, number, number, number, number][] = [
@@ -53,7 +54,7 @@ export function ashTyrant(detail: number): FigureModel {
   const gd: V3[] = [[-0.6, 0.8, -0.2], [0, 1, -0.3], [0.6, 0.8, -0.2], [-0.5, 0.4, -0.8], [0, 0.4, -0.9], [0.5, 0.4, -0.8]], ridge = gd.map((_, i) => rig.bone('x_saeule' + i, 'chest', F));
   const FC: V3 = [0, Y(0.62), 0.33], xBed = rig.bone('x_glut', 'chest', FC), xSeam = rig.bone('x_fugen', 'chest', F), xVein = rig.bone('x_adern', 'chest', [0, Y(0.4), 0]), doorL = rig.bone('x_torL', 'chest', [0.23, FC[1], FC[2] - 0.05]), doorR = rig.bone('x_torR', 'chest', [-0.23, FC[1], FC[2] - 0.05]), jaw = rig.bone('x_kiefer', 'head', [0, hd[1] + 0.06, hd[2] + 0.02]);
   const PLATES: V3[] = [[0.47, sh + 0.1, 0.12], [-0.47, sh + 0.1, 0.12], [0.31, Y(0.5), 0.36], [-0.31, Y(0.5), 0.36]], plate = PLATES.map((p, i) => rig.bone('x_platte' + i, 'chest', p));
-  const flame = [0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * 2 * PI + 0.2; return rig.bone('x_flamme' + i, 'head', [Math.sin(a) * 0.105, hd[1] + 0.29, hd[2] + 0.01 + Math.cos(a) * 0.12]); });
+  const flame = [0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * 2 * PI + 0.2; return rig.bone('x_flamme' + i, 'head', [Math.sin(a) * 0.105, hd[1] + 0.34, hd[2] + 0.01 + Math.cos(a) * 0.12]); });
   const s = new Sculpt(rig, detail), from: V3 = [0, Y(0.5), 0];
 
   // ---- Leib: Kesselbauch aus Schlacke, nach oben zur Glut geneigt
@@ -79,23 +80,23 @@ export function ashTyrant(detail: number): FigureModel {
     relic(s, cap(sd > 0 ? 0.94 : 1.06), IRON, { skin: top, from: [0, -0.05, 0], nu: 8, nv: 4, edge: EDGE, trim: RIM, trimW: 0.16, sides: ['v1'], thick: 0.032 });
   }));
   anvil(s, [0.5, sh + 0.36, 0.02], [0, -0.5, -0.16], 0.36, top); 
-  s.right(() => armFrame(s, () => { for (const [a, e, l] of [[0.62, 0.5, 0.26], [-0.55, 0.5, 0.42]] as const) { const c = Math.cos(e), p: V3 = [Math.cos(a) * c * 0.25, Math.sin(e) * 0.19 + 0.03, Math.sin(a) * c * 0.27]; s.horn([[p[0] * 0.8, p[1] * 0.8, p[2] * 0.8], [p[0] * 1.45, p[1] + 0.09 + l * 0.2, p[2] * 1.45], [p[0] * 1.6, p[1] + 0.12 + l, p[2] * 1.65]], 0.08, IRON, { skin: top, seg: 6, steps: 5, crease: 20 }); } }));
+  s.right(() => armFrame(s, () => { for (const [a, e, l] of [[0.62, 0.5, 0.26], [-0.55, 0.5, 0.42]] as const) { const c = Math.cos(e), p: V3 = [Math.cos(a) * c * 0.25, Math.sin(e) * 0.19 + 0.03, Math.sin(a) * c * 0.27]; s.horn([[p[0] * 0.8, p[1] * 0.8, p[2] * 0.8], [p[0] * 1.45, p[1] + 0.09 + l * 0.2, p[2] * 1.45], [p[0] * 1.6, p[1] + 0.12 + l, p[2] * 1.65]], 0.1, IRON, { skin: top, seg: 6, steps: 5, crease: 20 }); } }));
   // ---- Unterarme: rechts Eisenstulpe mit Dornen, links nur Kette über glimmendem Stein
   s.right(() => { vambrace(s, IRON, { trim: RIM, k: 2.15 }); gauntlet(s, IRON, { trim: RIM, k: 2.0 }); foreFrame(s, () => { for (const [y, l] of [[-0.1, 0.15], [-0.23, 0.11]] as const) s.horn([[0.1, y, -0.02], [0.2, y + 0.02, -0.03], [0.2 + l * 0.4, y + l, -0.03]], 0.042, IRON, { skin: 'foreL', seg: 5, steps: 3, crease: 20 }); }); });
-  foreFrame(s, () => { for (let i = 0; i < 3; i++) relic(s, (u, v) => { const a = lerp(-1.3, 1.3, u), r = 0.128 - i * 0.012; return [Math.cos(a) * r, -0.05 - i * 0.12 - v * 0.13, Math.sin(a) * r * 1.08]; }, CAP, { skin: 'foreL', from: [0, -0.1 - i * 0.12, 0], nu: 4, nv: 2, edge: BASALT, thick: 0.03, cut: { v1: jag(i * 5 + 2, 0.3, 4), u0: jag(i + 7, 0.2, 3) } }); chainLinks(s, (t) => [Math.cos(t * 13) * 0.135, -0.1 - t * 0.24, Math.sin(t * 13) * 0.14], 11, 0.034, RUST, 'foreL'); });
+  foreFrame(s, () => { for (let i = 0; i < 3; i++) relic(s, (u, v) => { const a = lerp(-1.3, 1.3, u), r = 0.128 - i * 0.012; return [Math.cos(a) * r, -0.05 - i * 0.12 - v * 0.13, Math.sin(a) * r * 1.08]; }, CAP, { skin: 'foreL', from: [0, -0.1 - i * 0.12, 0], nu: 4, nv: 2, edge: BASALT, thick: 0.03, cut: { v1: jag(i * 5 + 2, 0.3, 4), u0: jag(i + 7, 0.2, 3) } }); chainLinks(s, (t) => [Math.cos(t * 13) * 0.135, -0.1 - t * 0.24, Math.sin(t * 13) * 0.14], 9, 0.05, RUST, 'foreL'); });
 
   // Weißglut: vier frisch geschmiedete Platten über Schultern und Brust; je Viertel Schild springt eine ab
   PLATES.forEach((p, i) => { const sd = i % 2 ? -1 : 1, top = i < 2; relic(s, (u, v) => { const a = lerp(-1, 1, sd > 0 ? u : 1 - u), h = lerp(1, -1, v); return top ? [p[0] + a * 0.21, p[1] + 0.15 * Math.cos(a * 1.15) - 0.05 * h, p[2] + 0.02 - h * 0.21] : [p[0] + a * 0.17 * (1 - 0.18 * v), p[1] + h * 0.24, p[2] + 0.1 * Math.cos(a * 1.2) - Math.abs(p[0] + a * 0.17) * 0.22]; }, FORGED, { skin: 'x_platte' + i, from: [p[0] * 0.6, p[1] - (top ? 0.2 : 0), p[2] - (top ? 0 : 0.2)], nu: 4, nv: 3, edge: HOT, trim: WHITE, trimW: 0.2, sides: ['v0', 'v1'], thick: 0.04 }); });
-  tyrantHead(s, 'x_kiefer');
-  flame.forEach((_, i) => { const n = 'x_flamme' + i, o = rig.at(n), dx = o[0], dz = o[2] - hd[2] - 0.01, l = [0.42, 0.34, 0.5, 0.56, 0.4, 0.46][i]!; for (const [k, p, z] of [[1, GLUT, 0], [0.6, HOT, 0.03]] as const) s.horn([[o[0], o[1] - 0.03, o[2] + z], [o[0] + dx * 0.6 + 0.03, o[1] + l * 0.35 * k, o[2] + dz * 0.6 + z], [o[0] + dx * 0.5 - 0.03, o[1] + l * 0.7 * k, o[2] + dz * 0.5 + z], [o[0] + dx * 0.9 + 0.02, o[1] + l * k, o[2] + dz * 0.8 + z]], 0.075 * k, p, { skin: n, seg: 5, steps: 6, flat: 0.6, noOcc: true, taper: 1.5 }); });
+  about(s, hd, 1.24, () => tyrantHead(s, 'x_kiefer')); // Gesicht und Krone größer: der Blick zählt auch von weit oben
+  flame.forEach((_, i) => { const n = 'x_flamme' + i, o = rig.at(n), dx = o[0], dz = o[2] - hd[2] - 0.01, l = [0.42, 0.34, 0.5, 0.56, 0.4, 0.46][i]!; for (const [k, p, z] of [[1, GLUT, 0], [0.6, HOT, 0.03]] as const) s.horn([[o[0], o[1] - 0.03, o[2] + z], [o[0] + dx * 0.6 + 0.03, o[1] + l * 0.35 * k, o[2] + dz * 0.6 + z], [o[0] + dx * 0.5 - 0.03, o[1] + l * 0.7 * k, o[2] + dz * 0.5 + z], [o[0] + dx * 0.9 + 0.02, o[1] + l * k, o[2] + dz * 0.8 + z]], 0.1 * k, p, { skin: n, seg: 5, steps: 6, flat: 0.6, noOcc: true, taper: 1.5 }); });
 
   // ---- Gürtel, Schmiedeschürze, Kette, Aschemantel, Hammer
   s.loft([{ p: [0, hip - 0.03, 0.01], r: [0.3, 0.27] }, { p: [0, hip - 0.02, 0.01], r: [0.335, 0.31] }, { p: [0, hip + 0.09, 0.01], r: [0.335, 0.315] }, { p: [0, hip + 0.1, 0.01], r: [0.3, 0.28] }], APRON, { skin: ['hips', 'spine'], seg: 16, flat: true, crease: 30 });
   s.at([0, hip + 0.035, 0.325], [0, 0, 0], 1, () => s.loft([{ p: [0, 0, 0], r: [0.12, 0.09], n: 4 }, { p: [0, 0, 0.03], r: [0.12, 0.09], n: 4 }, { p: [0, 0, 0.05], r: [0.08, 0.055], n: 4 }], RIM, { skin: 'hips', seg: 10, caps: true, crease: 20 }));
   sash(s, 'tab', APRON, { pts: front, w0: 0.2, w1: 0.24, nu: 8, nv: 8, wear: 0.24, edge: leather('#8f7a66', '#6a594b', { raw: true }) });
   s.both(() => { for (const [a0, a1, l] of [[0.72, 1.45, 0.34], [1.5, 2.3, 0.3]] as const) relic(s, (u, v) => { const a = lerp(a0, a1, u), q = 1 + v * 0.22; return [Math.sin(a) * 0.345 * q, hip + 0.01 - v * l * (1 - 0.16 * (2 * u - 1) ** 2), Math.cos(a) * 0.32 * q + 0.01]; }, IRON, { skin: ['hips', 'legL'], from: [0, hip, 0], nu: 4, nv: 3, edge: EDGE, trim: RIM, trimW: 0.14, sides: ['v1'], thick: 0.024, inner: true, cut: { v1: jag(a0 * 10, 0.12, 4) } }); });
-  chainLinks(s, (t) => [-0.37 - t * 0.06, hip - 0.0 - t * 0.44, 0.2 + t * 0.02], 7, 0.04, RUST, 'hips', [0, 1, 2].map((k) => `kette${k}`));
-  tatters(s, cn, MANTLE, { ...capeS, hem: EMBER, hemW: 0.035, strips: [[0, 0.26, 0.74], [0.26, 0.52, 1], [0.52, 0.76, 0.84], [0.76, 1, 0.95]], gap: 0.07, wear: 0.24, folds: 1.3, wrap: 0.24 });
+  chainLinks(s, (t) => [-0.37 - t * 0.06, hip - 0.0 - t * 0.44, 0.2 + t * 0.02], 6, 0.058, RUST, 'hips', [0, 1, 2].map((k) => `kette${k}`));
+  tatters(s, cn, MANTLE, { ...capeS, hem: EMBER, hemW: 0.06, strips: [[0, 0.26, 0.74], [0.26, 0.52, 1], [0.52, 0.76, 0.84], [0.76, 1, 0.95]], gap: 0.07, wear: 0.24, folds: 1.3, wrap: 0.24 });
   let tip = 0; s.weapon('R', (k) => { tip = forgeHammer(s, k); });
 
   const head = rig.id('head'), chestB = rig.id('chest'), extra = (cx: ExtraCtx) => {
