@@ -22,7 +22,7 @@ const FAR_BOSS: Record<BossId, string> = { hollow_stag: 'far_hollow_stag', falle
 const SC: Record<RegionId, Record<'near' | 'mid' | 'far', string>> = {
   hub: { near: 'sc_hub_near', mid: 'sc_hub_mid', far: 'sc_hub_far' }, woods: { near: 'sc_woods_near', mid: 'sc_woods_mid', far: 'sc_woods_far' }, valtheris: { near: 'sc_valtheris_near', mid: 'sc_valtheris_mid', far: 'sc_valtheris_far' },
   sanctum: { near: 'sc_sanctum_near', mid: 'sc_sanctum_mid', far: 'sc_sanctum_far' }, ashlands: { near: 'sc_ashlands_near', mid: 'sc_ashlands_mid', far: 'sc_ashlands_far' }, citadel: { near: 'sc_citadel_near', mid: 'sc_citadel_mid', far: 'sc_citadel_far' },
-  frostcrown: { near: 'sc_valtheris_near', mid: 'sc_valtheris_mid', far: 'sc_woods_far' }, // eigene Aufnahmen: docs/INHALTE.md, Klangliste
+  frostcrown: { near: 'sc_frostcrown_near', mid: 'sc_frostcrown_mid', far: 'sc_frostcrown_far' }, // vorerst Stellvertreter (standIns.ts)
 };
 /** Gefahr: Tropfen im Heiligtum werden schneller statt zu verstummen */ const DRIP: Range = [1.2, 3];
 /** Abstand zweier Einzelklänge */ const GAP = 0.9; /** So lange vor dem Einsatz wird die nächste Fassung geholt */ const AHEAD = 9; /** Prüftakt */ const TICK = 0.2;

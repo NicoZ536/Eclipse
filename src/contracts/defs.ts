@@ -126,7 +126,8 @@ export interface SummonDef { id: SummonId; name: string; brain: string; hp: numb
 export interface EliteModDef { id: EliteModId; name: string; desc: string; color: string; onSpawn?(w: World, a: Actor): void; onTick?(w: World, a: Actor, dt: number): void; onHit?(w: World, a: Actor, target: Actor): void; onDeath?(w: World, a: Actor): void }
 
 export interface RegionDef {
-  id: RegionId; name: string; subtitle: string; desc: string; level: number; boss: BossId | null; enemies: { id: EnemyId; w: number }[];
+  id: RegionId; name: string; subtitle: string; desc: string; level: number;
+  /** Nebengebiet: Was man schon weiß, solange der Weg noch zu ist. Es steht dann mit Namen auf der Karte. */ rumor?: string; boss: BossId | null; enemies: { id: EnemyId; w: number }[];
   /** Farbstimmung für Umgebung und UI */
   palette: { sky: string; fog: string; ambient: string; key: string; keyIntensity: number; accent: string; ground: string; fogNear: number; fogFar: number };
   weather: 'none' | 'fog' | 'rain' | 'ash' | 'motes' | 'embers' | 'snow';

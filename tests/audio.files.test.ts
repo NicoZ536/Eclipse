@@ -19,7 +19,7 @@ import { STEP_SOUNDS } from '../src/audio/steps';
 import { RECIPES } from '../src/audio/synth';
 import { ARENA, LOOT_SOUND, UI_SOUND, USE_SOUND, WORLD_FX, gateSound } from '../src/audio/worldCues';
 import { PARTING, RISE, ZONE_LOOP, ZONE_SOUND } from '../src/audio/zones';
-import { BOSS_IDS, CLASS_WEAPONS, ELEMENTS, EXPEDITION_REGIONS, GROUND, type ClassId, type RegionId } from '../src/contracts/ids';
+import { BOSS_IDS, MINI_BOSS_IDS, CLASS_WEAPONS, ELEMENTS, EXPEDITION_REGIONS, GROUND, type ClassId, type RegionId } from '../src/contracts/ids';
 import { Abilities, Classes, Enemies, Regions } from '../src/sim/registry';
 
 /** Zonen, die ein Boss legt und die klingen (src/data/bosses, src/sim/ai/bosses) */
@@ -69,12 +69,12 @@ describe('Klangnamen', () => {
   });
   it('jede Datei wird irgendwo ausgelöst oder steht als offen in der Liste, jede hat einen gemessenen Pegel', () => {
     const src = ['src/audio', 'src/contracts'].flatMap((d) => readdirSync(`${root}${d}`).filter((f) => f !== 'manifest.ts' && f !== 'mix.ts').map((f) => readFileSync(`${root}${d}/${f}`, 'utf8'))).join('\n');
-    const pattern = /^(wp_|en_|fw_|cs_|boss_)/, chords = new Set([...EXPEDITION_REGIONS.flatMap((r, i) => [false, true].flatMap((fight) => [null, BOSS_IDS[i]!].flatMap((b) => scoreSounds(r, b, fight)))), ...scoreSounds('hub')]), gates = ['thorns', 'fire', 'portcullis', 'veil'].flatMap((look) => [true, false].map((c) => gateSound({ look } as any, c)));
+    const pattern = /^(wp_|en_|fw_|cs_|boss_)/, chords = new Set([...EXPEDITION_REGIONS.flatMap((r, i) => [false, true].flatMap((fight) => [null, BOSS_IDS[i]!].flatMap((b) => scoreSounds(r, b, fight)))), ...MINI_BOSS_IDS.flatMap((b) => scoreSounds('frostcrown', b, true)), ...scoreSounds('hub')]), gates = ['thorns', 'fire', 'portcullis', 'veil'].flatMap((look) => [true, false].map((c) => gateSound({ look } as any, c)));
     const used = (n: string) => src.includes(`'${n}'`) || pattern.test(n) || chords.has(n) || gates.includes(n) || (n.startsWith('bed_') && MANIFEST.ambience[n.slice(4)] !== undefined);
     const idle = Object.values(open).flat(); expect(new Set(idle).size).toBe(idle.length); expect(Object.keys(SOUNDS).filter((n) => !used(n)).sort()).toEqual([...idle].sort());
     for (const [n, i] of Object.entries(SOUNDS)) { expect(Number.isFinite(i.level), n).toBe(true); expect(i.lufs.length, n).toBeGreaterThan(0); for (const [k, l] of i.lufs.entries()) { expect(Number.isFinite(l), n).toBe(true); expect(levelOf(n, k), n).toBeLessThan(24); } expect(limitsOf(n).length, n).toBeGreaterThan(0); }
   });
-  it('Bodenarten sind vollständig vertont', () => { expect(Object.keys(GROUND)).toHaveLength(11); expect([...STEP_SOUNDS].sort()).toEqual(['foot_crystal', 'foot_dirt', 'foot_grass', 'foot_stone', 'foot_tile', 'foot_wood', 'step_ash', 'step_water']); });
+  it('Bodenarten sind vollständig vertont', () => { expect(Object.keys(GROUND)).toHaveLength(13); expect([...STEP_SOUNDS].sort()).toEqual(['foot_crystal', 'foot_dirt', 'foot_grass', 'foot_stone', 'foot_tile', 'foot_wood', 'step_ash', 'step_water']); });
   it('jede Fähigkeit und Ultimative der vier Klassen hat ihr eigenes Zeichen, jeder schwere Angriff eine Ansage', () => {
     const ids = (Object.keys(CLASS_WEAPONS) as ClassId[]).flatMap((c) => [...Classes.get(c).abilities, ...Classes.get(c).ultimates].map((x) => x.id)); expect(ids).toHaveLength(40);
     const marks = ids.map((id) => new Set(kitOf(id).filter((n) => !n.startsWith('cs_')))); for (const [i, m] of marks.entries()) { expect(m.size, ids[i]).toBeGreaterThan(0); expect(marks.filter((o) => [...o].sort().join() === [...m].sort().join()), ids[i]).toHaveLength(1); }

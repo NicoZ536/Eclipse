@@ -1,0 +1,342 @@
+[
+ {
+  "who": "Veyra",
+  "where": "talk_veyra_frost/a",
+  "text": "Ihr wart oben auf dem Pass? Dann zieht erst mal die nassen Stiefel aus, ich habe Suppe auf dem Feuer. Und die Amme, habt ihr sie gefunden?"
+ },
+ {
+  "who": "Veyra",
+  "where": "talk_veyra_frost/knew",
+  "text": "Als ich klein war, hieß es, auf dem Pass singt nachts eine Frau. Die Erwachsenen haben gesagt, das ist nur der Wind, und dann haben sie schnell die Läden zugemacht."
+ },
+ {
+  "who": "Veyra",
+  "where": "talk_veyra_frost/wait",
+  "text": "Das kann ich gut verstehen. Man stellt jeden Abend einen Teller hin, weil man denkt, wenn man ihn wegräumt, kommt bestimmt keiner mehr."
+ },
+ {
+  "who": "Veyra",
+  "where": "talk_veyra_frost/blankets",
+  "text": "„Die liegen da, weil es nachts zieht.“ Veyra faltet eine der Decken neu, obwohl sie schon ordentlich gefaltet war. „So, und jetzt esst, sonst wird die Suppe kalt.“"
+ },
+ {
+  "who": "Veyra",
+  "where": "veyra/idle",
+  "text": "Bei klarer Luft sieht man oben am Pass eine Burg. Da schneit es noch immer, schon mein ganzes Leben lang."
+ },
+ {
+  "who": "Veyra",
+  "where": "veyra/idle",
+  "text": "In der Burg am Pass ist nachts jetzt ein Fenster hell. Ich schaue jeden Abend nach, ob es noch brennt."
+ },
+ {
+  "who": "Brannoc",
+  "where": "talk_brannoc_frost/a",
+  "text": "„Diese Laterne kenne ich. Die hat mein Meister für das Kinderzimmer gemacht.“ Brannoc dreht sie um und zeigt auf eine Kerbe am Boden. „Da bin ich mit der Feile abgerutscht. Ich war noch Lehrling.“"
+ },
+ {
+  "who": "Brannoc",
+  "where": "talk_brannoc_frost/fix",
+  "text": "Kaputt ist da nichts. Sie braucht einen neuen Docht und etwas Öl. Lasst euch im Archiv zeigen, wie man sie aufstellt, dann könnt ihr sie mitnehmen."
+ },
+ {
+  "who": "Brannoc",
+  "where": "talk_brannoc_frost/linn",
+  "text": "Ich habe sie einmal gesehen, beim Abliefern. Sie wollte wissen, ob das Licht auch brennt, wenn sie schläft. Ich habe gesagt, dafür ist es da."
+ },
+ {
+  "who": "Brannoc",
+  "where": "brannoc/idle",
+  "text": "Auf dem Pass friert euch das Eisen an den Fingern fest. Zieht Handschuhe an, bevor ihr eine Klinge anfasst."
+ },
+ {
+  "who": "Ysolde",
+  "where": "talk_ysolde_frost/a",
+  "text": "Ich habe den Eintrag gefunden: Burg Frostkrone, ein Schlitten, zwei Fahrgäste, ein Kutscher. Unter „Ankunft“ steht nichts. Die Amme hieß Edda, und der Kutscher hieß Halvar."
+ },
+ {
+  "who": "Ysolde",
+  "where": "talk_ysolde_frost/coach",
+  "text": "Er ist ins Tal gelaufen, um Hilfe zu holen, und hat auf dem Rückweg den Pass freigeräumt. Das ist belegt. Es ist nicht belegt, dass er je damit aufgehört hat."
+ },
+ {
+  "who": "Ysolde",
+  "where": "talk_ysolde_frost/linn",
+  "text": "Ein einziger Satz: „Linn hat heute allein die Stiefel angezogen, rechts und links vertauscht.“ So etwas trägt man nicht in ein Burgbuch ein. Ich habe es trotzdem nicht gestrichen."
+ },
+ {
+  "who": "Ysolde",
+  "where": "talk_ysolde_frost/note",
+  "text": "Ich trage nach: „Der Schlitten wurde gefunden. Ein Licht wurde angelassen.“ Die Anleitung für die Laterne liegt im Archiv bei den Werkzeugen. Ihr könnt sie dort lernen."
+ },
+ {
+  "who": "Ysolde",
+  "where": "ysolde/idle",
+  "text": "Karhaz besaß eine Winterburg am Pass, die Frostkrone. Von dort ist seine Tochter nicht zurückgekehrt. Mehr steht in diesem Band nicht."
+ },
+ {
+  "who": "Maera",
+  "where": "talk_maera_frost/a",
+  "text": "Ich habe unter den Toten nach einer Linn gefragt – nein, Herr Müller, nicht Lina, Linn –, und keiner hat sie je gesehen. Erst habe ich mir Sorgen gemacht, und dann habe ich nachgerechnet."
+ },
+ {
+  "who": "Maera",
+  "where": "talk_maera_frost/sum",
+  "text": "Das Kind ist gestorben, als die Sonne noch offen war. Damals sind alle einfach hindurchgegangen. Linn ist also längst dort, wo es warm ist, und nur die Amme sitzt noch hier und wartet auf sie."
+ },
+ {
+  "who": "Maera",
+  "where": "talk_maera_frost/tell",
+  "text": "Das mache ich, sobald sie hier vorbeikommt. Ich habe ihr schon einen Stuhl hingestellt – den mit dem Kissen, ja, Ihren, Herr Müller, Sie sitzen doch sowieso nie."
+ },
+ {
+  "who": "Maera",
+  "where": "maera/idle",
+  "text": "Vom Pass kommt nie einer zu mir an den Altar. Ich glaube, die da oben haben noch gar nicht gemerkt, dass sie gestorben sind."
+ },
+ {
+  "who": "Corvin",
+  "where": "talk_corvin_frost/a",
+  "text": "Ihr wart in der Frostkrone, in der reichsten Burg im ganzen Land? Dann sagt mir bitte, dass ihr das Tafelsilber mitgebracht habt!"
+ },
+ {
+  "who": "Corvin",
+  "where": "talk_corvin_frost/lamp",
+  "text": "„Eine Laterne.“ Corvin atmet tief durch und schreibt es auf. „Nein, behaltet sie lieber. So etwas kann ich nicht verkaufen, da fragen die Leute nach der Geschichte dazu.“"
+ },
+ {
+  "who": "Corvin",
+  "where": "talk_corvin_frost/table",
+  "text": "„Noch gedeckt?“ Er legt den Stift weg. „Dann lasst ihn so. Ich verkaufe ja fast alles, aber keinen Teller, der für jemanden bestimmt ist.“"
+ },
+ {
+  "who": "Corvin",
+  "where": "corvin/idle",
+  "text": "Der Weg zur Frostkrone soll wieder frei sein. Nehmt Feuerholz mit! Ich verkaufe zufällig welches."
+ },
+ {
+  "who": "Talla",
+  "where": "talk_talla_frost/a",
+  "text": "Ihr habt gegen einen Mann mit einer Schneeschaufel gekämpft? Zeigt mal! Hat er sie oben angefasst oder in der Mitte?"
+ },
+ {
+  "who": "Talla",
+  "where": "talk_talla_frost/grip",
+  "text": "Talla schnappt sich den Besen und schiebt damit eine Puppe quer über den Hof. „Das ist ja großartig, da kommt keiner mehr an mich heran! Morgen üben wir alle mit Besen!“"
+ },
+ {
+  "who": "Talla",
+  "where": "talk_talla_frost/road",
+  "text": "„Hundert Jahre lang denselben Weg?“ Talla lässt den Besen sinken. „Und keiner hat ihm gesagt, dass er mal Pause machen darf! Das sage ich hier ab heute öfter. Erinnert mich bitte daran!“"
+ },
+ {
+  "who": "Talla",
+  "where": "talla/idle",
+  "text": "Auf dem Pass frieren euch die Füße fest, wenn ihr zu lange steht! Also lauft von Feuer zu Feuer, das ist sowieso das beste Training!"
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "vision_frost/a",
+  "text": "Im Feuer liegt Schnee. Auf dem Pass steht ein Schlitten schief, und unter drei Decken schaut ein Kind hervor. „Ich bin gleich wieder da“, sagt eine Frau und nimmt die Axt."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "vision_frost/wood",
+  "text": "Sie hat den Arm voll Holz, als der Wind sich dreht. Ihre Spur ist zugeschneit. Sie ruft, und weit unten antwortet ein Mann, der in die falsche Richtung läuft."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "vision_frost/child",
+  "text": "Das Kind zählt die Laternen am Weg und kommt bis vier. Die fünfte ist aus, also fängt es noch einmal von vorn an."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "vision_frost/end",
+  "text": "Dann liegt wieder nur Holz in der Glut. Es knackt, und ihr rückt ein Stück näher heran."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "arrival/frostcrown",
+  "text": "Hier oben ist der Winter nie zu Ende gegangen. Ohne Feuer hält das keiner lange aus."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "arrival/frostcrown",
+  "text": "In einem Fenster der Burg brennt noch Licht. Jemand hat es für den Schlitten angelassen."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "arrival/frostcrown",
+  "text": "Auf der Südseite tropft ein Eiszapfen. Sonst ist es kalt wie immer."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "lore",
+  "text": "Wir fahren morgen früh los und sind zum Abendessen da. Linn hat ihre Handschuhe verloren und trägt jetzt meine, sie reichen ihr bis zu den Ellbogen. Macht bitte überall Licht, sie zählt so gern die Laternen am Weg.\n\nEdda"
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "lore",
+  "text": "Heute Abend: Hühnersuppe, Milchbrot, Bratäpfel. Der größte Apfel ist für Linn. Warm halten, bis sie da ist.\n\nAndere Tinte: Noch einmal aufwärmen.\nAndere Tinte: Noch einmal."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "lore",
+  "text": "Erste Wache: Ingvar.\nZweite Wache: Ingvar, weil Bo Fieber hat.\nDritte Wache: Ingvar.\n\nWenn der Schlitten kommt, bitte alle wecken. Wirklich alle, auch Bo."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "lore",
+  "text": "Pass geräumt.\nPass geräumt.\nPass geräumt, danach Schneefall.\nPass geräumt. Zwei Leute gesehen, die keine Fußspuren machen. Habe ihnen gesagt, sie sollen trotzdem außen herumgehen.\nPass geräumt."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "lore",
+  "text": "An die Burg Frostkrone: Ihr habt in einer Woche vierzig Wagen Brennholz bestellt. Ich liefere gern. Aber über euren Dächern steht kein Rauch, und ich wüsste doch gern, wohin das ganze Feuer verschwindet."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "lore",
+  "text": "Alle Öfen der Burg sind Tag und Nacht zu heizen, egal, was es kostet. Meine Tochter soll es warm haben, wenn sie gefunden wird.\n\nDarunter: Herr, wir haben sie gefunden. Bitte kommt herunter. Karhaz hat nicht unterschrieben."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "lore",
+  "text": "Eins brennt hell und zwei brennt klein,\ndrei scheint mir ins Bett hinein,\nvier steht draußen vor der Tür,\nfünf ist aus. Wer kann dafür?"
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "lore",
+  "text": "Edda ist nur kurz Holz holen. Ich darf so lange auf das Licht aufpassen. Bitte nicht auspusten.\n\nLinn"
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/first/intro",
+  "text": "Leise, das Kind schläft. Und macht die Tür zu, ihr lasst ja die ganze Wärme hinaus."
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/first/phase2",
+  "text": "Ihr habt Feuer gemacht! Gebt es her, meine Kleine hat eiskalte Hände!"
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/first/phase3",
+  "text": "Ich war nur Holz holen! Ich war doch nur ganz kurz weg!"
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/first/death",
+  "text": "Der Schlitten ist leer. … Das weiß ich schon lange. Lasst ihr bitte ein Licht an?"
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/again/intro",
+  "text": "Da seid ihr ja wieder. Kommt herein, aber zieht die nassen Stiefel aus."
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/again/intro",
+  "text": "Habt ihr Linn gesehen? Sie wollte nur kurz hinaus in den Schnee."
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/again/phase2",
+  "text": "Das Feuer bleibt hier! Ich habe lange genug daran gesammelt!"
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/again/phase2",
+  "text": "Wer hat euch erlaubt, mit dem Feuer zu spielen?"
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/again/phase3",
+  "text": "Noch einmal lasse ich sie nicht allein! Diesmal bleibe ich bei ihr!"
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/again/death",
+  "text": "Ich setze mich nur kurz hin. Weckt mich, wenn der Schlitten kommt."
+ },
+ {
+  "who": "frost_nurse",
+  "where": "boss/frost_nurse/again/death",
+  "text": "Es ist gar nicht mehr so kalt, oder? Dann kann ich ja aufhören."
+ },
+ {
+  "who": "snow_warden",
+  "where": "boss/snow_warden/first/intro",
+  "text": "Halt! Hier kommt gleich ein Schlitten durch, und ich bin noch nicht fertig!"
+ },
+ {
+  "who": "snow_warden",
+  "where": "boss/snow_warden/first/phase2",
+  "text": "Jetzt habt ihr mir alles wieder zugetrampelt!"
+ },
+ {
+  "who": "snow_warden",
+  "where": "boss/snow_warden/first/death",
+  "text": "Der Pass ist frei. Sagt in der Burg Bescheid, dass sie losfahren können."
+ },
+ {
+  "who": "snow_warden",
+  "where": "boss/snow_warden/again/intro",
+  "text": "Ihr schon wieder. Und über Nacht hat es wieder geschneit."
+ },
+ {
+  "who": "snow_warden",
+  "where": "boss/snow_warden/again/intro",
+  "text": "Geht außen herum! In der Mitte habe ich gerade geräumt."
+ },
+ {
+  "who": "snow_warden",
+  "where": "boss/snow_warden/again/phase2",
+  "text": "Immer tretet ihr genau dahin, wo ich fertig bin!"
+ },
+ {
+  "who": "snow_warden",
+  "where": "boss/snow_warden/again/death",
+  "text": "Dann mache ich eben Pause. Aber nur, bis es wieder schneit."
+ },
+ {
+  "who": "frost_nurse",
+  "where": "sim/ai/bosses/frost_nurse.ts",
+  "text": "Schlaf jetzt. Ich mache das Licht aus, dann friert keiner mehr."
+ },
+ {
+  "who": "frost_nurse",
+  "where": "sim/ai/bosses/frost_nurse.ts",
+  "text": "Noch ein Feuer."
+ },
+ {
+  "who": "frost_nurse",
+  "where": "sim/ai/bosses/frost_nurse.ts",
+  "text": "Es ist ja … warm hier."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "data/events/frost.ts",
+  "text": "Auf dem Tisch stehen Suppenteller, Milchbrot und Bratäpfel, alles unter einer dünnen Schicht Eis. An einem der Stühle liegen drei Kissen übereinander, damit ein Kind an den Teller kommt."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "data/events/frost.ts",
+  "text": "Im Eis steht ein Mann mit einem Rucksack und erhobener Hand, als wollte er gerade grüßen. Als ihr näher kommt, bewegen sich seine Augen."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "data/events/frost.ts",
+  "text": "„Vier Lichter, dann fährt der Schlitten“, steht hier in krakeliger Kreideschrift. Der Wind bläst durch den Hof. Lange hält sich hier keine Flamme."
+ },
+ {
+  "who": "Erzählstimme",
+  "where": "data/events/frost.ts",
+  "text": "Unter dem Schlitten liegt ein alter Hund mit grauer Schnauze. An seinem Geschirr hängt noch die Schelle des Leittiers. Er knurrt nicht, er schaut nur auf euer Gepäck."
+ },
+ {
+  "who": "Frierender Mann",
+  "where": "data/events/frost.ts",
+  "text": "„Ich habe meinen Mantel dem Kind gegeben, das hier vorbeigefahren ist. Es hatte so kalte Hände. Die Frau hat gesagt, sie bringt ihn mir zurück. Habt ihr sie gesehen?“"
+ }
+]

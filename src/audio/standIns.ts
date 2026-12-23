@@ -10,4 +10,4 @@ for (const [id, as] of Object.entries(BOSS)) {
   for (const n of Object.keys(MANIFEST.sfx)) if (n.startsWith(`boss_${as}_`) || (n.startsWith('ak_boss_') && n.includes(as))) sound(n.replace(as, id), n, `boss:${id}`);
   MANIFEST.music[`boss_${id}`] ??= MANIFEST.music[`boss_${as}`]!; PIECES[`boss_${id}`] ??= PIECES[`boss_${as}`]!;
 }
-for (const [id, as] of Object.entries(REGION)) { MANIFEST.music[id] ??= MANIFEST.music[as]!; PIECES[id] ??= PIECES[as]!; MANIFEST.ambience[id] ??= MANIFEST.ambience[as]!; sound(`bed_${id}`, `bed_${as}`, `region:${id}`); }
+for (const [id, as] of Object.entries(REGION)) { MANIFEST.music[id] ??= MANIFEST.music[as]!; PIECES[id] ??= PIECES[as]!; MANIFEST.ambience[id] ??= MANIFEST.ambience[as]!; sound(`bed_${id}`, `bed_${as}`, `region:${id}`); for (const k of ['near', 'mid'] as const) sound(`sc_${id}_${k}`, `sc_${as}_${k}`, `region:${id}`); sound(`sc_${id}_far`, 'sc_woods_far', `region:${id}`); }

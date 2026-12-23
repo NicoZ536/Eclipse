@@ -9,7 +9,7 @@ import { DIFFICULTY_NAME, DIFFICULTY_TEXT } from '../core/format';
 import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { greeting } from './buildings/keepers';
-import { realmSvg, ROUTE, TALL, WIDE } from './buildings/realm';
+import { PLACES, realmSvg, TALL, WIDE } from './buildings/realm';
 import { someOf } from './buildings/goods';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
 import { DRAINING } from '../screens/lobby/seats';
@@ -23,16 +23,17 @@ export function portalPanel(ui: Ui, arg?: string): View {
   const choose = (r: Goal) => { if (r === region) return; ui.click(); region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; aim(); view.redraw(); };
 
   const map = () => {
-    const p = app.profile, s = p.story, l = ui.phone && ui.portrait ? TALL : WIDE, beaten = ROUTE.filter((r) => { const b = Regions.find(r)?.boss; return !!b && !!s.bosses[b]; }), march = `${region}|${l.w}`;
+    const p = app.profile, s = p.story, l = ui.phone && ui.portrait ? TALL : WIDE, beaten = PLACES.filter((r) => { const b = Regions.find(r)?.boss; return !!b && !!s.bosses[b]; }), march = `${region}|${l.w}`;
     const el = h('div.rm-map', { class: march === drawn ? 'still' : '', style: `--w:${l.w};--h:${l.h}` }, h('div.rm-plate', { html: realmSvg(l, { open: s.unlockedRegions, beaten, target: region }) }),
-      ROUTE.map((r) => { const at = l.places[r], open = r === 'hub' || s.unlockedRegions.includes(r), d = Regions.find(r); if (!d) return null; const spot = `left:${((at.x / l.w) * 100).toFixed(2)}%;top:${(((at.y + (r === 'hub' ? 14 : 26)) / l.h) * 100).toFixed(2)}%`;
+      PLACES.map((r) => { const at = l.places[r], open = r === 'hub' || s.unlockedRegions.includes(r), d = Regions.find(r); if (!d) return null; const spot = `left:${((at.x / l.w) * 100).toFixed(2)}%;top:${(((at.y + (r === 'hub' ? 14 : 26)) / l.h) * 100).toFixed(2)}%`;
         if (r === 'hub') return h('span.rm-name.home', { style: spot }, d.name);
-        return h('button.rm-spot', { type: 'button', 'aria-pressed': String(r === region), 'aria-label': open ? `${d.name}, empfohlenes Level ${d.level}${beaten.includes(r) ? ', bezwungen' : ''}` : `Unerforscht. ${entryHint(p, r, 'wanderer') ?? ''}`, 'data-fk': 'rg-' + r, class: open ? '' : 'veiled', style: spot, onclick: () => choose(r as Goal) },
-          h('span.rm-name', open ? twoLines(d.name).map((t, i) => [i ? h('br') : null, t]) : h('i', 'Unerforscht')), open ? h('small', beaten.includes(r) ? icon('crown') : null, `Level ${d.level}`) : h('small', icon('lock'))); }));
+        return h('button.rm-spot', { type: 'button', 'aria-pressed': String(r === region), 'aria-label': open ? `${d.name}, empfohlenes Level ${d.level}${beaten.includes(r) ? ', bezwungen' : ''}` : `${d.rumor ? d.name : 'Unerforscht'}. ${entryHint(p, r, 'wanderer') ?? ''}`, 'data-fk': 'rg-' + r, class: open ? '' : 'veiled', style: spot, onclick: () => choose(r as Goal) },
+          h('span.rm-name', open || d.rumor ? twoLines(d.name).map((t, i) => [i ? h('br') : null, t]) : h('i', 'Unerforscht')), open ? h('small', beaten.includes(r) ? icon('crown') : null, `Level ${d.level}`) : h('small', icon('lock'))); }));
     drawn = march; return el;
   };
   const card = () => {
     const p = app.profile, c = app.character!, r = Regions.get(region), open = p.story.unlockedRegions.includes(region), hint = entryHint(p, region, 'wanderer'), foe = r.boss ? Enemies.find(r.boss) : null, won = r.boss ? p.story.bosses[r.boss] : undefined;
+    if (!open && r.rumor) return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', r.name), h('p.rm-sub', 'Nebengebiet'), h('p.rm-desc', r.rumor), h('p.rm-lock', icon('lock'), hint)), h('footer', h('p.rm-why', 'Der Weg hinauf ist noch zugeschneit.')));
     if (!open) return h('aside.rm-card', h('div.rm-info.scroll', { 'data-keep': 'rm-' + region }, h('h3', 'Weißer Fleck'), h('p.rm-sub', 'Weiter reicht die Karte nicht.'), h('p.rm-desc', 'Hier ist nur ein Kreis eingezeichnet. Veyra sagt, der sei schon immer da gewesen.'), h('p.rm-lock', icon('lock'), hint)), h('footer', h('p.rm-why', 'Der Weg dorthin ist noch versiegelt.')));
     const level = r.level + DIFFICULTY[diff].level, j = judge(c.level, level), fact = (glyph: string, k: string, v: unknown, cls = '') => h('li', { class: cls }, icon(glyph), h('span', h('small', k), v as string));
     const guest = isGuest(ui), group = fellows(app), why = guest ? chooserText(ui) : canEnter(p, region, diff) ? null : entryHint(p, region, diff), waits = inCoop(ui) && !!app.lobby.draining;

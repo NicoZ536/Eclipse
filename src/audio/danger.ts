@@ -35,7 +35,7 @@ export const goOf = (d: AbilityDef): 'dg_red_go' | 'dg_blade_go' | null => {
 
 /** Wesen hinter dem Angriff: leise unter dem Zeichen */
 export const BEING: Record<string, string> = {
-  rime_walker: 'lost', crown_archer: 'knight', frost_weaver: 'caster', warmth_thief: 'shade', glacier: 'giant', ice_hound: 'beast', snow_lurker: 'beast', lost: 'lost', ruin_archer: 'lost', drowned: 'drowned', cursed_knight: 'knight', mist_witch: 'caster', tide_priest: 'caster', ash_shaman: 'caster', eclipse_acolyte: 'caster', colossus: 'giant', thorn_beast: 'beast', ember_fiend: 'ember', shadow_hunter: 'shade', soul_eater: 'shade', shadeling: 'shade',
+  rime_walker: 'lost', crown_archer: 'knight', frost_weaver: 'caster', warmth_thief: 'lost', glacier: 'giant', ice_hound: 'beast', snow_lurker: 'beast', lost: 'lost', ruin_archer: 'lost', drowned: 'drowned', cursed_knight: 'knight', mist_witch: 'caster', tide_priest: 'caster', ash_shaman: 'caster', eclipse_acolyte: 'caster', colossus: 'giant', thorn_beast: 'beast', ember_fiend: 'ember', shadow_hunter: 'shade', soul_eater: 'shade', shadeling: 'shade',
 };
 /** Boss: Ansage beim Ausholen, Schlag beim Wirken. Leer = das übernimmt eine Zone, ein fx oder bossClock.ts. */
 export const BOSS_CUES: Record<string, [say: string, hit: string]> = {

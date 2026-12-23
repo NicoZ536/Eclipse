@@ -5,7 +5,7 @@ import type { RunShare } from '../ports';
 import type { Helper } from '../worker/jobs';
 import type { RoomBackend, RunStart } from './backend';
 
-const share = (r: RunResult): RunShare => ({ run: { time: r.run.time, cleared: r.run.cleared, secrets: r.run.secrets, bossDown: r.run.bossDown }, loot: r.loot, story: r.story, party: r.party, outcome: r.phase === 'lost' ? 'disconnected' : r.phase });
+const share = (r: RunResult): RunShare => ({ run: { time: r.run.time, cleared: r.run.cleared, secrets: r.run.secrets, bossDown: r.run.bossDown, ...(r.run.fires ? { fires: r.run.fires } : {}), ...(r.run.frozen ? { frozen: true } : {}) }, loot: r.loot, story: r.story, party: r.party, outcome: r.phase === 'lost' ? 'disconnected' : r.phase });
 const missing = (e: unknown) => e instanceof Fault && e.code === 'not_found';
 
 /** Konten und Spielstände der Räume, über den Helfer mit der Datenbank. Kennung eines Kontos ist hier seine innere Nummer als Text. */

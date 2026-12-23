@@ -1,10 +1,11 @@
 /**
  * Sammelt alle festen Sprechtexte mit Sprecher: npx tsx tools/voicelines.ts > zeilen.json
  * Nur fehlende (Text ohne Datei) und verwaiste Aufnahmen: npx tsx tools/voicelines.ts --offen
+ * Neue Texte ohne Aufnahme für später vormerken: npx tsx tools/voicelines.ts --merken (schreibt tools/audio/stimmen-offen.json).
  * Erzählte Sätze zwischen „…" gehören der Erzählstimme und werden getrennt ausgewiesen.
  * Datensätze (NPCs, Visionen, Lore, Bossworte) kommen aus den Modulen, Zurufe der Bosse und Ereignisdialoge aus dem Quelltext.
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseAst } from 'vite';
 import '../src/sim/content';
@@ -23,8 +24,11 @@ export interface Line { key: string; who: string; where: string; text: string }
  * Bewusst nicht vertont. Texte mit wechselnden Zahlen (Würfeltisch in data/events/bargains.ts) sammelt das Werkzeug gar nicht erst,
  * ebenso Kurzmeldungen (Toasts) und die Aufforderung der Segenswahl: Das ist Bedienung, keine Rede.
  */
+const OPEN_FILE = fileURLToPath(new URL('./audio/stimmen-offen.json', import.meta.url));
+const OPEN = JSON.parse(readFileSync(OPEN_FILE, 'utf8')) as { who: string; where: string; text: string }[];
 export const UNVOICED: { text: string; why: string }[] = [
   { text: 'Halte durch. Ich bin bei dir!', why: 'Vier Begleiter sagen denselben Satz; der Schlüssel kennt nur den Text, nicht den Sprecher.' },
+  ...OPEN.map((l) => ({ text: l.text, why: 'Neue Inhalte: Aufnahme steht noch aus, der Text ist als Untertitel zu lesen.' })),
 ];
 
 type Node = { type: string } & Record<string, any>;
@@ -69,7 +73,11 @@ export function collectLines(): Line[] {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const all = collectLines();
-  if (process.argv.includes('--offen')) {
+  if (process.argv.includes('--merken')) {
+    const other = new Set(UNVOICED.map((u) => u.text).filter((t) => !OPEN.some((o) => o.text === t)));
+    const open = all.filter((l) => !MANIFEST.voice[l.key] && !other.has(l.text)).map(({ who, where, text }) => ({ who, where, text }));
+    writeFileSync(OPEN_FILE, `${JSON.stringify(open, null, 1)}\n`); console.log(`${open.length} Zeilen ohne Aufnahme vorgemerkt`);
+  } else if (process.argv.includes('--offen')) {
     const keys = new Set(all.map((l) => l.key)), skip = new Set(UNVOICED.map((u) => u.text));
     console.log(JSON.stringify({ ohneAufnahme: all.filter((l) => !MANIFEST.voice[l.key] && !skip.has(l.text)), verwaist: Object.keys(MANIFEST.voice).filter((k) => !keys.has(k)) }, null, 1));
   } else console.log(JSON.stringify(all, null, 1));

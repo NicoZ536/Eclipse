@@ -1,5 +1,5 @@
 /** Blatt „Ziele“: Weg durch die Regionen und alle Ziele nach Kategorie. */
-import { EXPEDITION_REGIONS } from '../../../contracts/ids';
+import { EXPEDITION_REGIONS, STORY_REGIONS } from '../../../contracts/ids';
 import { DIFFICULTY_NAME, goalList, type GoalEntry } from '../../../meta/actions';
 import { Regions } from '../../../sim/registry';
 import type { Ui } from '../../core/ctx';
@@ -19,7 +19,7 @@ export function goalsTab(ui: Ui, again: () => void): HeroPage {
   const { app } = ui;
   const road = () => { const s = app.profile.story; return h('ol.road', EXPEDITION_REGIONS.map((id, i) => {
     const r = Regions.find(id), open = s.unlockedRegions.includes(id), won = r?.boss ? s.bosses[r.boss] : undefined;
-    return h('li', { class: won ? 'won' : open ? 'open' : 'far' }, h('span.road-mark', ROMAN[i]), h('div', h('b', open || won ? r?.name ?? id : 'Noch unbekannt'), h('small', won ? `Besiegt, ${DIFFICULTY_NAME[won]}` : open ? 'Freigeschaltet' : 'Noch gesperrt')));
+    return h('li', { class: won ? 'won' : open ? 'open' : 'far' }, h('span.road-mark', STORY_REGIONS.includes(id) ? ROMAN[i] : '✦'), h('div', h('b', open || won || !STORY_REGIONS.includes(id) ? r?.name ?? id : 'Noch unbekannt'), h('small', won ? `Besiegt, ${DIFFICULTY_NAME[won]}` : open ? 'Freigeschaltet' : 'Noch gesperrt')));
   })); };
   const view = () => {
     const list = goalList(app.profile, app.character!), cats = [...new Map(list.map((g) => [g.category as string, g.categoryName]))]; if (!cats.some(([id]) => id === category)) category = cats[0]?.[0] ?? '';

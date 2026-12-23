@@ -21,7 +21,7 @@ export const WORLD_FX: Record<string, [name: string, db: number, fallback?: stri
   // Ereignisse
   curse_bind: ['curse_bind', 0], blood_rite: ['blood_rite', 0], soul_release: ['soul_release', 0, 'shrine'], wisp_touch: ['soul_release', -6, 'shrine', 1.25], soul_drain: ['blood_rite', -3, undefined, 0.88], chain_break: ['chain_break', 0, 'wall_crumble'], mirror_break: ['mirror_break', 0, 'break_object'], rift_close: ['rift_close', 0],
   scales_tip: ['scales_tip', 0], dice_win: ['dice', 0, undefined, 1.05], dice_lose: ['dice', 0, undefined, 0.92], wish: ['well_drop', 0], obelisk_right: ['rune_on', 2], obelisk_wrong: ['rune_fail', 0], vigil_done: ['campfire_rest', 2], echo_rest: ['campfire_rest', 0], cleanse: ['campfire_rest', -2, undefined, 1.12],
-  oath: ['shrine', -3], steam: ['steam_hiss', -2, 'imp_fire'], bowl_lit: ['campfire_rest', 0], bowl_out: ['steam_hiss', 0, 'imp_fire'], splash: ['step_water', 9, undefined, 0.75],
+  oath: ['shrine', -3], steam: ['steam_hiss', -2, 'imp_fire'], bowl_lit: ['campfire_rest', 0], ice_break: ['mirror_break', 0, 'break_object'], howl: ['en_beast_attack', 3, undefined, 0.7], bowl_out: ['steam_hiss', 0, 'imp_fire'], splash: ['step_water', 9, undefined, 0.75],
 };
 /** Runenplatten: vier Tonhöhen aus einer Datei (Pentatonik), damit man die Folge auch hört */ export const RUNE_RATE = [1, 1.122, 1.335, 1.498];
 /** Namen aus der Oberfläche -> Klang und Ersatz */

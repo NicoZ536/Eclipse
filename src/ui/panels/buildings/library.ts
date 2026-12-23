@@ -61,10 +61,12 @@ export function synergyCues(s: SynergyDef): { setup: Cue[]; trigger: Cue[] } {
 // ---------------------------------------------------------------- Bestiarium
 export const FAMILY: Record<EnemyDef['family'], { word: string; icon: string }> = { lost: { word: 'Verlorene', icon: 'spirit' }, beast: { word: 'Bestie', icon: 'root' }, knight: { word: 'Ritter', icon: 'helm' }, caster: { word: 'Zauberer', icon: 'arcane' }, demon: { word: 'Dämon', icon: 'skull' }, giant: { word: 'Riese', icon: 'earthsplitter' }, boss: { word: 'Boss', icon: 'crown' }, dummy: { word: 'Übungsziel', icon: 'target' } };
 export const ROLE: Record<EnemyDef['role'], string> = { swarm: 'kommt in Scharen', skirmisher: 'schnell und angriffslustig', tank: 'hält viel aus', ranged: 'greift aus der Ferne an', support: 'stärkt andere', drainer: 'raubt Leben und Energie', bruiser: 'schlägt langsam, aber hart zu', boss: 'beherrscht sein Gebiet', dummy: 'steht still' };
+/** Gebiet je Zwischenboss */
+const MINI_HOME: Record<string, RegionId> = { snow_warden: 'frostcrown' };
 export interface Beast { def: EnemyDef; regions: RegionId[]; known: boolean }
 /** Gegner gelten als bekannt, sobald eine ihrer Regionen offen ist; Bosse erst nach ihrem Fall. */
 export function bestiary(p: ProfileSave): Beast[] {
-  const home = (id: string) => EXPEDITION_REGIONS.filter((r) => { const d = Regions.find(r); return d?.boss === id || d?.enemies.some((e) => e.id === id); });
-  return Enemies.all().filter((d) => d.family !== 'dummy').map((def) => ({ def, regions: home(def.id), known: def.boss ? !!p.story.bosses[def.boss.id] : home(def.id).some((r) => p.story.unlockedRegions.includes(r)) })).filter((b) => b.regions.length).sort((a, b) => Number(!!a.def.boss) - Number(!!b.def.boss) || EXPEDITION_REGIONS.indexOf(a.regions[0]!) - EXPEDITION_REGIONS.indexOf(b.regions[0]!));
+  const home = (id: string) => EXPEDITION_REGIONS.filter((r) => { const d = Regions.find(r); return d?.boss === id || MINI_HOME[id] === r || d?.enemies.some((e) => e.id === id); });
+  return Enemies.all().filter((d) => d.family !== 'dummy').map((def) => ({ def, regions: home(def.id), known: def.boss ? !!p.story.bosses[def.boss.id] || (def.id in MINI_HOME && !!p.story.flags[`boss_${def.id}`]) : home(def.id).some((r) => p.story.unlockedRegions.includes(r)) })).filter((b) => b.regions.length).sort((a, b) => Number(!!a.def.boss) - Number(!!b.def.boss) || EXPEDITION_REGIONS.indexOf(a.regions[0]!) - EXPEDITION_REGIONS.indexOf(b.regions[0]!));
 }
 export const affinities = (d: EnemyDef) => ({ weak: ELEMENTS.filter((e) => (d.resist?.[e] ?? 0) < 0), strong: ELEMENTS.filter((e) => (d.resist?.[e] ?? 0) > 0) });
