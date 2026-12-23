@@ -2,7 +2,6 @@ import { BOSS_IDS, type RegionId } from '../contracts/ids';
 import type { Tone } from '../contracts/sim';
 import type { Point } from './desk';
 import { MANIFEST } from './manifest';
-import { BORROWED } from './midbosses';
 import { Larder, SoundCache, onset } from './sounds';
 import { airHz, dbToGain, distanceGain, panOf, wetBoost } from './space';
 
@@ -31,16 +30,15 @@ export const WEIGHT: Record<Tone, number> = { neutral: 0, happy: 0, laugh: 0, sa
 
 /** Sprechernamen aus der Zeit vor `DialogSpec.who`. Obelisk, Bücher und Erzähler bleiben stumm. */
 const NAMES: Record<string, string> = { Reesa: 'veyra', Brannoc: 'brannoc', Talla: 'talla', Maera: 'maera', Corvin: 'corvin', Ysolde: 'ysolde', Wanderhändler: 'merchant', 'Händler ohne Gesicht': 'merchant', 'Verlorene Seele': 'lost_soul', Aldric: 'c_guardian', Ilvara: 'c_arcanist', Renn: 'c_hunter', Seraphe: 'c_healer', 'Eure eigenen Stimmen': 'eclipse_heart', 'Die Sonnenhüter': 'eclipse_heart' };
-/** Geliehene Stimme eines Zwischengegners, solange er keine eigene hat */ const loan = (who: string) => (MANIFEST.voice[who] ? undefined : (BORROWED as Record<string, { who: string; rate: number }>)[who]);
 /** Wer den Laut macht; null = niemand */
-export const personOf = (who: string | undefined, speaker?: string): string | null => (who && (MANIFEST.voice[who] || loan(who)) ? who : speaker !== undefined && NAMES[speaker] ? NAMES[speaker]! : null);
+export const personOf = (who: string | undefined, speaker?: string): string | null => (who && MANIFEST.voice[who] ? who : speaker !== undefined && NAMES[speaker] ? NAMES[speaker]! : null);
 /** Fassungen einer Stimmung, notfalls der nächstliegenden */
 export function takesOf(person: string, tone: Tone): readonly string[] {
-  const own = MANIFEST.voice[loan(person)?.who ?? person]; if (!own) return []; for (const t of [tone, ...NEAREST[tone]]) if (own[t]?.length) return own[t]!; return Object.values(own)[0] ?? [];
+  const own = MANIFEST.voice[person]; if (!own) return []; for (const t of [tone, ...NEAREST[tone]]) if (own[t]?.length) return own[t]!; return Object.values(own)[0] ?? [];
 }
 /** Wen eine Lage braucht, das Nächstliegende zuerst. In der Basis liegt am Ende jeder bereit, denn dort ist Zeit. */
 export function peopleFor(region: RegionId, party: readonly string[], boss: string | null): string[] {
-  const all = Object.keys(MANIFEST.voice), road = ['merchant', 'lost_soul'], names = region === 'hub' ? [...all.filter((p) => !p.startsWith('c_') && !(BOSS_IDS as readonly string[]).includes(p)), ...party, ...all] : [...party, ...(boss ? [boss] : []), ...road]; return [...new Set(names)].filter((p) => MANIFEST.voice[p] || loan(p));
+  const all = Object.keys(MANIFEST.voice), road = ['merchant', 'lost_soul'], names = region === 'hub' ? [...all.filter((p) => !p.startsWith('c_') && !(BOSS_IDS as readonly string[]).includes(p)), ...party, ...all] : [...party, ...(boss ? [boss] : []), ...road]; return [...new Set(names)].filter((p) => MANIFEST.voice[p]);
 }
 interface Wish { person: string; tone: Tone; rank: number; /** Ort und Entfernung im Feld */ at?: Point; dist: number; /** dB im Kampf */ up: number }
 interface Playing { src: AudioBufferSourceNode; gain: GainNode; at: number; before: number }
@@ -80,7 +78,7 @@ export class Utter {
   /** Vorrat: `people` der Reihe nach, je Stimmung zuerst eine Fassung. Zusammen rund 2 MB, darum bleibt alles liegen. */
   want(people: readonly string[]) {
     const key = people.join(); if (key === this.planned) return; this.planned = key; const files: string[] = [];
-    for (const p of people) { const tones = Object.values(MANIFEST.voice[loan(p)?.who ?? p] ?? {}); for (let i = 0; tones.some((t) => t.length > i); i++) for (const t of tones) if (t[i]) files.push(t[i]!); } this.store = [...new Set(files)].filter((f) => !this.larder.has(f));
+    for (const p of people) { const tones = Object.values(MANIFEST.voice[p] ?? {}); for (let i = 0; tones.some((t) => t.length > i); i++) for (const t of tones) if (t[i]) files.push(t[i]!); } this.store = [...new Set(files)].filter((f) => !this.larder.has(f));
   }
   /** Lädt weiter, im Kampf nicht */
   pump(hold: boolean) { while (!hold && this.busy < LANES && this.store.length) { this.busy++; void this.larder.stock(this.store.shift()!).finally(() => { this.busy--; this.pump(hold); }); } }
@@ -90,7 +88,7 @@ export class Utter {
     const f = this.pick(w); if (!f) return; const { ctx } = this, id = ++this.id, asked = ctx.currentTime; this.rank = w.rank; const b = await this.cache.load(f, RATE); if (id !== this.id) return;
     const now = ctx.currentTime; if (!b || now - asked > STALE) { this.rank = 0; return this.follow(); }
     const src = ctx.createBufferSource(), gain = ctx.createGain(), chain: AudioNode[] = [src, gain], at = Math.max(now, this.begun + GAP), boss = w.rank === BOSS, near = !w.at ? 1 : boss ? Math.max(BOSS_MIN, distanceGain(w.dist, 60)) : distanceGain(w.dist, REACH);
-    src.buffer = b; src.playbackRate.value = (loan(w.person)?.rate ?? 1) + (Math.random() * 2 - 1) * SWAY; gain.gain.value = VOICE_GAIN * dbToGain(WEIGHT[w.tone] + w.up) * near; let tail: AudioNode = src.connect(gain) && gain;
+    src.buffer = b; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * SWAY; gain.gain.value = VOICE_GAIN * dbToGain(WEIGHT[w.tone] + w.up) * near; let tail: AudioNode = src.connect(gain) && gain;
     if (w.at) { const hz = airHz(w.dist), pan = ctx.createStereoPanner(); if (hz < 16000) { const air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = hz; air.Q.value = 0; tail.connect(air); chain.push((tail = air)); } pan.pan.value = panOf(w.at, this.ear, this.yaw()); tail.connect(pan); pan.connect(this.out); chain.push(pan); /* der Panoramaregler gibt aus der Mitte je Seite −3 dB, wie VOICE_GAIN ohne ihn */ gain.gain.value *= Math.SQRT2; }
     else tail.connect(this.out);
     if (this.hall) { const wet = ctx.createGain(), late = ctx.createDelay(0.1); late.delayTime.value = PRE; wet.gain.value = dbToGain(w.at ? (boss ? SEND.boss : SEND.call) + wetBoost(w.dist) : SEND.talk); tail.connect(wet); wet.connect(late); late.connect(this.hall); chain.push(wet, late); }

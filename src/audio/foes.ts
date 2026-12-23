@@ -11,7 +11,7 @@ export const FOE_FX: Record<string, [name: string, db: number, every: number, ra
   explosion: ['ex_small', 0, 0.1], ignition: ['imp_fire', 5, 0.1], plague_burst: ['imp_poison', 6, 0.1], lightning_strike: ['lightning_strike', 0, 0.06], syn_thunderstorm: ['lightning_strike', -2, 0.15], flood_burst: ['flood_burst', 0, 0.3], water_wave: ['flood_burst', -2, 0.2], meteor_impact: ['meteor_impact', -2, 0.1],
   slam: ['slam', -3, 0.1], totem_slam: ['slam', -4, 0.1], shield_break: ['el_shield_pop', 0, 0.2], shock: ['slam', -4, 0.15], curse_leap: ['imp_dark', 2, 0.2], poison_leap: ['imp_poison', 2, 0.2], frost_spread: ['imp_ice', 2, 0.2],
   // Segen, Legendäres und Sätze: kleine Entladungen am Ziel
-  bursting_husk: ['ex_small', -5, 0.12, 1.2], prism_tear: ['imp_arcane', 5, 0.1], echo_blade: ['by_sharp', 3, 0.1], grave_choir: ['imp_soul', 4, 0.2], set_ash_voices: ['imp_fire', 6, 0.1], portal_pull: ['portal', -6, 0.5], companion_step: ['imp_soul', -10, 0.3], snare_snap: ['guard_hit', 3, 0.1, 0.7],
+  bursting_husk: ['ex_small', -5, 0.12, 1.2], prism_tear: ['imp_arcane', 5, 0.1], echo_blade: ['by_sharp', 3, 0.1], grave_choir: ['imp_soul', 4, 0.2], set_ash_voices: ['imp_fire', 6, 0.1], portal_pull: ['portal', -6, 0.5], companion_step: ['imp_soul', -10, 0.3],
 };
 /** Versetzt sich: Klang am neuen Ort */ const ARRIVE = new Set(['shadowstep', 'fold_step', 'mist_step', 'raven_step']), BLINK = [{ key: 'foe_blink', every: 0.12 }]; /** Heilung unter Gegnern */ const MEND = [{ key: 'foe_heal', every: 0.4 }];
 /** Eine Elite gibt sich zu erkennen, m */ const MARK = 16; /** Ihr Fall liegt knapp über dem Todeslaut, s */ const HEAVY = 0.04;
