@@ -49,7 +49,8 @@ try {
     if (lost && HELP[v.step] && !shown.has('?' + v.step)) { if (v.near || HELP[v.step] !== 'near') { since[v.step] ??= v.time; await get(() => { window.__log.hold = true; }); if (v.hint) { shown.add('?' + v.step); await get(() => { window.__log.hold = false; }); } else if (v.down || v.time - since[v.step] > 25) { shown.add('?' + v.step); missed.push(v.step); await get(() => { window.__log.hold = false; }); } } }
     if (v.ask) { if (!dialog++) { await wait(800); await shot('segen'); } await t.tap('.dialog-veil button', undefined, { ms: 8000 }).catch((e) => console.log('  ' + e.message)); }
     if (v.step === 'block' && v.foes && !shown.has('chief') && (await get(() => !!window.__app.session.state.run.bossId))) { shown.add('chief'); await wait(1500); await shot('karrenfuehrer'); }
-    if (v.step === 'many' && !shown.has('many') && v.foes > 8) { shown.add('many'); await wait(1500); await shot('zu-viele'); }
+    if (v.step === 'many' && !shown.has('many') && v.foes > 8) { shown.add('many'); await wait(1500); await shot('zu-viele'); await get(() => { window.__log.hold = true; }); /* wehrt sich nicht mehr: Es endet mit dem Licht */ }
+    if (v.down && v.step === 'many' && !shown.has('light')) { shown.add('light'); await wait(5000); await shot('licht'); }
     await wait(250);
   }
   assert.deepEqual(missed, [], 'Ohne Hinweis geblieben'); await until(() => window.__app.session?.state.run.phase === 'hub' && window.__app.screen === 'game' && !window.__app.curtain?.up); await t.see('.dialog-veil', 'Veyra', 60000); await wait(600); await shot('veyra');

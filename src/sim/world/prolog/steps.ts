@@ -12,7 +12,7 @@ import { at, type PlaceId } from '../gen/prolog_sites';
 import { nearestInteractable } from '../interactables';
 import { order } from '../orders';
 import { alive, bar, clearFoes, fetchStrays, isShut, say, spawn, speak, type Ctx, type Lesson } from './flow';
-import { restore } from './things';
+import { FIRST_BOONS, restore } from './things';
 
 export interface Step {
   id: string; place: PlaceId; /** hier steht man nach einem Sturz oder Neustart wieder auf */ back: [number, number]; /** Wegweiser */ goal: [number, number];
@@ -99,7 +99,7 @@ export const STEPS: Step[] = [
     need(c) { const it = c.w.lootOf(c.p.id).items.find((i) => i.uid.startsWith('strasse_')); if (it && c.p.setup && c.f.s.setup === undefined) c.f.s.setup = c.p.setup; if (it && c.f.s.setup === c.p.setup) return 'inventory'; return near(c); },
   },
   {
-    id: 'yard', place: 'yard', back: [131, 0.6], goal: [156, -1], aim: (c) => (c.f.on < 0 ? GOALS.road : GOALS.yard),
+    id: 'yard', place: 'yard', back: [131, 0.6], goal: [156, -1], aim: (c) => (c.f.on < 0 ? GOALS.shrine : GOALS.yard),
     tick(c) {
       const { p } = c, won = fight(c, c.u > 142.5, () => { p.energy = p.stats.maxEnergy; p.cooldowns = {}; [[154, -1.6], [155, 0], [154, 1.6], [156.2, -2.6], [156.4, -0.8], [156.2, 1]].forEach(([u, v]) => spawn(c, 'pack', u!, v!)); say(c, 'yard', 0.3); });
       if (won) say(c, 'yardDone', 0.6); return won;
@@ -115,7 +115,7 @@ export const STEPS: Step[] = [
     need: near,
   },
   {
-    id: 'ambush', place: 'windfall', back: [175.5, -3.4], goal: [195, 2.2], aim: (c) => (c.f.on < 0 ? GOALS.road : alive(c).length ? GOALS.ambush : GOALS.help.replace('{mate}', c.mate?.name ?? 'ihm')),
+    id: 'ambush', place: 'windfall', back: [175.5, -3.4], goal: [195, 2.2], aim: (c) => (c.f.on < 0 ? GOALS.shrine : alive(c).length ? GOALS.ambush : GOALS.help.replace('{mate}', c.mate?.name ?? 'ihm')),
     tick(c) {
       const { w, f, mate } = c;
       if (f.on < 0) {
@@ -133,7 +133,7 @@ export const STEPS: Step[] = [
     id: 'cross', place: 'cross', back: [204, 2.2], goal: [218, 3.6], rest: 4, aim: () => GOALS.cross,
     tick(c) {
       const { f, w, p } = c; if (c.u > 202) { start(c); say(c, 'cross', 0.4); } if (used(c, 'prolog_fire')) say(c, 'crossFire', 0.4); if (used(c, 'prolog_cache')) say(c, 'cache', 0.3);
-      if (f.s.resumed && !f.s.gift && f.t > 1.5 && !(w.state.run.boons[p.id]?.length ?? 0)) { f.s.gift = true; offerBoons(w, p.id, { title: 'Der Segen des Schreins' }); }
+      if (f.s.resumed && !f.s.gift && f.t > 1.5 && !(w.state.run.boons[p.id]?.length ?? 0)) { f.s.gift = true; offerBoons(w, p.id, { title: 'Der Segen des Schreins', text: 'Wähle einen Segen. Er wirkt, bis diese Nacht vorbei ist.', list: FIRST_BOONS }); }
       if (f.on > 0 && f.on < 6) post(c, 206, 4.2); return c.u > 215;
     },
     need: (c) => near(c) ?? (c.f.on > 0 && c.u > 202 && c.f.on < 60 ? 'map' : null),

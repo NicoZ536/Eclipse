@@ -21,6 +21,7 @@ thing('prolog_chest', 'Truhe', (w, i, by) => {
 });
 thing('prolog_well', 'Brunnen', (w, i) => { i.state = 2; restore(w); w.emit({ type: 'fx', fx: 'rest', x: i.x, z: i.z, r: 3, element: 'ice' }); });
 thing('prolog_lever', 'Hebel', (w, i) => { i.state = 2; bar(w, 'yardIn', false); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.2 }); });
-thing('prolog_shrine', 'Sonnenschrein', (w, i, by) => { i.state = 2; w.emit({ type: 'fx', fx: 'shrine_bless', x: i.x, z: i.z, r: 4, element: 'spirit' }); offerBoons(w, by.id, { title: 'Der Schrein gibt dir Kraft', text: 'Wähle einen Segen. Er wirkt, bis diese Nacht vorbei ist.' }); });
+/** Der erste Segen soll auf den ersten Blick verständlich sein. */ export const FIRST_BOONS = ['b_ember_touch', 'b_honed_dark', 'b_long_breath'];
+thing('prolog_shrine', 'Sonnenschrein', (w, i, by) => { i.state = 2; w.emit({ type: 'fx', fx: 'shrine_bless', x: i.x, z: i.z, r: 4, element: 'spirit' }); offerBoons(w, by.id, { title: 'Der Schrein gibt dir Kraft', text: 'Wähle einen Segen. Er wirkt, bis diese Nacht vorbei ist.', list: FIRST_BOONS }); });
 thing('prolog_fire', 'Lagerfeuer', (w, i) => { i.state = 2; restore(w); w.emit({ type: 'fx', fx: 'rest', x: i.x, z: i.z, r: 5, element: 'fire' }); });
 thing('prolog_cache', 'Versteck', (w, i, by) => { i.state = 2; w.emit({ type: 'fx', fx: 'chest_open', x: i.x, z: i.z, r: 1.4, element: 'arcane' }); dropResource(w, by.id, 'gold', 60, i.x + 0.8, i.z + 0.8); dropResource(w, by.id, 'moonwood', 4, i.x + 0.8, i.z + 0.8); });
