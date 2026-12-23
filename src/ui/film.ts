@@ -11,10 +11,10 @@ const el = (tag: string, cls: string, parent?: HTMLElement) => { const e = docum
 const VEIL = { black: '#000', white: '#fff', gold: '#ffe2a6' };
 
 export function createFilmScreen(root: HTMLElement): FilmScreen {
-  let box: HTMLElement | null = null, veils: HTMLElement[] = [], bars: HTMLElement[] = [], text!: HTMLElement, tip!: HTMLElement, ring!: SVGCircleElement, said = '', opts: FilmScreenOpts | null = null, off: AbortController | null = null, pad = false, size = '', done = false; const skip = new SkipHold();
+  let box: HTMLElement | null = null, veils: HTMLElement[] = [], bars: HTMLElement[] = [], text!: HTMLElement, tip!: HTMLElement, ring!: SVGCircleElement, said = '', opts: FilmScreenOpts | null = null, off: AbortController | null = null, pad = false, size = '', moved = '', done = false; const skip = new SkipHold();
   const touch = () => matchMedia('(pointer: coarse)').matches;
   function open(o: FilmScreenOpts) {
-    close(); opts = o; done = false; skip.clear(); skip.hint = 0; said = ''; size = ''; box = el('div', 'film'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Film'); veils = [el('div', 'film-veil', box), el('div', 'film-veil', box), el('div', 'film-veil', box)]; veils[0]!.style.opacity = '1'; veils[0]!.style.background = '#000'; bars = [el('div', 'film-bar top', box), el('div', 'film-bar low', box)];
+    close(); opts = o; done = false; skip.clear(); skip.hint = 0; said = ''; size = ''; moved = ''; box = el('div', 'film'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Film'); veils = [el('div', 'film-veil', box), el('div', 'film-veil', box), el('div', 'film-veil', box)]; veils[0]!.style.opacity = '1'; veils[0]!.style.background = '#000'; bars = [el('div', 'film-bar top', box), el('div', 'film-bar low', box)];
     text = el('p', 'film-text', box); text.setAttribute('aria-live', 'polite'); text.hidden = !o.subtitles;
     tip = el('div', 'film-tip', box); tip.setAttribute('aria-hidden', 'true'); tip.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="run" cx="18" cy="18" r="15" pathLength="1"/></svg><span></span>'; ring = tip.querySelector('.run')!; tip.querySelector('span')!.textContent = 'Halten zum Überspringen';
     const b = el('button', 'film-skip', box) as HTMLButtonElement; b.type = 'button'; b.textContent = 'Film überspringen'; b.addEventListener('click', () => end());
@@ -26,8 +26,8 @@ export function createFilmScreen(root: HTMLElement): FilmScreen {
   function end() { if (done) return; done = true; opts?.onSkip(); }
   function frame(k: Deck, dt: number) {
     if (!box) return; const w = box.clientWidth || innerWidth, h = box.clientHeight || innerHeight, s = k.script, t = k.clock.t, b = barsFor(w / h), open = k.rolling ? barsAt(t, s.handover, s.bars) : 1, sz = `${w}x${h}`;
-    if (sz !== size) { size = sz; bars[0]!.style.height = `${(b.top * 100).toFixed(2)}%`; bars[1]!.style.height = `${(b.bottom * 100).toFixed(2)}%`; box.classList.toggle('tall', w < h); box.style.setProperty('--low', `${(b.bottom * h).toFixed(0)}px`); }
-    bars[0]!.style.transform = `translateY(${((open - 1) * 101).toFixed(2)}%)`; bars[1]!.style.transform = `translateY(${((1 - open) * 101).toFixed(2)}%)`;
+    if (sz !== size) { size = sz; bars[0]!.style.height = `${Math.round(b.top * h)}px`; bars[1]!.style.height = `${Math.round(b.bottom * h)}px`; box.classList.toggle('tall', w < h); box.style.setProperty('--low', `${(b.bottom * h).toFixed(0)}px`); }
+    const slide = open >= 1 ? 'none' : `translateY(${((1 - open) * 101).toFixed(2)}%)`; if (slide !== moved) { moved = slide; bars[0]!.style.transform = slide.replace('(', '(-'); bars[1]!.style.transform = slide; }
     veils.forEach((e, i) => { const v = s.veils[i], a = !k.rolling ? (i ? 0 : 1) : v ? veilAt(v, t) : 0; e.style.opacity = a.toFixed(3); if (v) e.style.background = VEIL[v.color]; });
     const line = k.rolling ? captionAt(s, t) : ''; if (line !== said) { said = line; text.textContent = line; text.classList.toggle('on', !!line); }
     const down = [...(navigator.getGamepads?.() ?? [])].some((g) => g?.buttons.some((x) => x.pressed)); if (down !== pad) { pad = down; if (down) skip.press('pad'); else skip.release('pad'); }
@@ -40,7 +40,7 @@ export function createFilmScreen(root: HTMLElement): FilmScreen {
     fading = b; b.style.pointerEvents = 'none'; b.setAttribute('aria-hidden', 'true'); b.style.transition = `opacity ${fade}s ease-in`; void b.offsetWidth; b.style.opacity = '0'; setTimeout(() => { b.remove(); if (fading === b) fading = null; }, fade * 1000 + 60);
   }
   function leave(out: number, back: number, until: Promise<unknown>) {
-    const b = box; if (!b) return; off?.abort(); off = null; text.classList.remove('on'); tip.classList.remove('on'); b.querySelector('.film-skip')?.remove(); const dark = el('div', 'film-veil', b), wait = el('p', 'film-wait', b); wait.textContent = 'Gleich geht es los …'; wait.setAttribute('role', 'status');
+    const b = box; if (!b) return; off?.abort(); off = null; text.classList.remove('on'); tip.classList.remove('on'); b.querySelector('.film-skip')?.remove(); const dark = el('div', 'film-veil', b), wait = el('p', 'film-wait', b); wait.textContent = 'Einen Moment …'; wait.setAttribute('role', 'status');
     dark.style.background = '#000'; dark.style.transition = `opacity ${out}s ease-in`; void dark.offsetWidth; dark.style.opacity = '1'; const slow = setTimeout(() => wait.classList.add('on'), 1500); let gone = false;
     const go = () => { if (gone) return; gone = true; clearTimeout(slow); wait.classList.remove('on'); if (box === b) close(back); }, soon = () => setTimeout(go, out * 1000 + 280); until.then(soon, soon); setTimeout(go, 60_000);
   }
