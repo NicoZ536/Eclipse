@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
-import type { Actor, FigureLook } from '../contracts/sim';
+import type { Actor, FigureLook, SimEvent } from '../contracts/sim';
 import type { RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
 import { Companions, Regions, Summons } from '../sim/registry';
 import type { WorldUniforms } from './core/world';
+import { speech, spoken } from './figures/anim/stir';
 import { BARE_FAR, FAR, createFigure, draftFigures, hasModel, lookKey, prewarmFigures, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { shadowGeometry } from './figures/core/shadow';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
-import { IDLE_ACTOR, type RiggedFigure } from './figures/figure';
+import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
 import { Uploads } from './warm';
@@ -48,6 +49,14 @@ function castOf(region: RegionId): string[] { const r = Regions.find(region); re
 export class FigureStage {
   readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); /** laufende Nummer des Bildes, siehe `Figure.seenAt` */ private frame = 1; private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); /** `queue` baut für später */ private spare = false; /** … und zwar für dieses Gebiet */ private ahead: RegionId | null = null; private urgent: Steps | null = null; private rank: Ranked[] = []; /** Einträge der Rangliste zum Wiederverwenden */ private ranked: Ranked[] = []; /** Aussehen, mit dem eine Heldenfigur gebaut wurde */ private looks = new Map<number, string>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0; /** Begleiter dieses Aufbaus sind bereit */ private mates = false; /** Figuren späterer Gebiete sind begonnen */ private drafted = false; /** schon vorgebaute spätere Gebiete */ private scouted = new Set<RegionId>();
   constructor(private scene: THREE.Scene, private u: WorldUniforms, private q: () => QualitySettings) { this.uploads = new Uploads(scene); }
+  /** Ereignisse, auf die jemand mit einer Geste antwortet */
+  handle(e: SimEvent, s: GameSession) {
+    if (e.type === 'dialog') { if (e.playerId === s.localId && e.dialog.kind === 'talk') speech.until = performance.now() + spoken(e.dialog.text) * 1000; }
+    else if (e.type === 'dialogClose') { if (e.playerId === s.localId) speech.until = 0; }
+    else if (e.type === 'fx') { if (e.fx !== 'potion') return; for (const a of s.state.actors) if (a.kind === 'player' && hypot(a.x - e.x, a.z - e.z) < 0.6) this.figs.get(a.id)?.emote?.('drink'); }
+    else if (e.type === 'revived') this.figs.get(e.byId)?.emote?.('help');
+    else if (e.type === 'bossDown' || (e.type === 'runEnd' && e.victory)) for (const a of s.state.actors) if (a.team === 'heroes' && !a.dead && !a.downed && a.kind !== 'summon') this.figs.get(a.id)?.emote?.('cheer', 1.3 + (a.id % 4) * 0.35);
+  }
   hitstop(ids: number[], sec: number) { for (const i of ids) this.stops.set(i, Math.max(sec, this.stops.get(i) ?? 0)); }
   clear() { for (const f of this.figs.values()) { this.scene.remove(f.root); f.dispose(); } this.figs.clear(); this.ranked.length = this.rank.length = 0; this.stops.clear(); this.looks.clear(); this.mates = this.drafted = this.spare = false; this.ahead = null; this.queue = null; this.uploads.clear(); }
   /** Modelle, Schatten- und Gruppennetze in kleinen Schritten; fertige Netze gehen einzeln auf die Grafikkarte. */
@@ -58,6 +67,7 @@ export class FigureStage {
       if (show) { this.uploads.add(m.geometry); if (m.far) this.uploads.add(m.far); if (q.shadows && !m.ghost) this.uploads.add(shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34)); } if (this.party && m.far) yield* this.group(m, false, show); yield;
     }
     for (const m of done) if (this.party && m.far) yield* this.group(m, false, !m.key.startsWith('c_'));
+    for (const m of done) yield* rehearse(m);
   }
   private *group(m: FigureModel, hero: boolean, show = true): Steps { if (groupMesh.has(m)) return; yield* groupSteps(m, hero); if (show) this.uploads.add(groupMesh.get(m)!); }
   /** Modelle eines späteren Gebiets, nur gerechnet: Auf die Grafikkarte kommen sie erst dort. */
@@ -104,7 +114,7 @@ export class FigureStage {
    * Im Gefecht wird damit gar nicht erst begonnen.
    */
   private redress(a: Actor, f: Figure, own: boolean, danger: number): Figure {
-    if (this.looks.get(a.id) === lookKey(a.look) || (!own && !hasModel(a, this.q()) && (danger > 0.15 || !this.arrived(a)))) return f; this.scene.remove(f.root); f.dispose(); return this.add(a);
+    if (this.looks.get(a.id) === lookKey(a.look) || (!own && !hasModel(a, this.q()) && (danger > 0.15 || !this.arrived(a)))) return f; this.scene.remove(f.root); f.dispose(); const n = this.add(a); n.emote?.('wear', 0.25); return n;
   }
   /** Steht das Modell dieses Mitspielers? Wer erst unterwegs dazukommt, dessen Modell entsteht in Scheiben, und die Figur erscheint, sobald es fertig ist: Am Stück gebaut hielte es bei allen das Bild an. */
   private arrived(a: Actor): boolean { const q = this.q(), look = a.look ?? a.setup?.look; if (!look || hasModel(a, q)) return true; this.urgent ??= this.gather([{ id: a.defId as string, look }], q); return false; }
