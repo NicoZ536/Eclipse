@@ -410,7 +410,7 @@ Bosse behalten **ein** Stück und springen zwischen Abschnitten. Beide Dateien e
 
 **Pegel und Abnahme der Schichten.** Jede Schicht muss das jeweils Vorhandene je Takt im Band 150–8.000 Hz um im Mittel mindestens 2,5 dB anheben, höchstens zwei Takte in Folge unter 1 dB. Alles zusammen liegt jetzt bei rund −19 bis −21 LUFS (vorher −20,4), das Bett unverändert bei −23 bis −25: Die Maschine regelt nach dem Pegel je Stück in `stuecke.json`, nicht nach einem gemeinsamen Wert. Schichten starten auf einem Schlag mit 30 ms Blende **davor**.
 
-**Schleifen** haben eine durch 4 teilbare Zahl von Schlägen; `ueber.py` prüft das. Valtheris wurde von 141 auf 140 gekürzt. Ausnahme bis zum Austausch: Zitadelle mit 98 erkannten Schlägen.
+**Schleifen** haben eine durch 4 teilbare Zahl von Schlägen; `ueber.py` prüft das. Valtheris wurde von 141 auf 140 gekürzt. Neue Fassungen: Aschelande 160, Valtheris 144, Heiligtum 136 (mit zwei halben Takten), Zitadelle 96.
 
 ### 8.2 Zustände
 | Zustand | Auslöser | Verlassen | Klang |
@@ -434,14 +434,13 @@ Bosse behalten **ein** Stück und springen zwischen Abschnitten. Beide Dateien e
 |---|---|---|---|---|
 | Hirsch | 139, d | 0,0–13,8 s | 27,6–82,9 | 110,5–138,2 |
 | Wächter | 134, c | 0–14,3 | 14,3–57,3 | 107–136 |
-| Orakel (neu, fest) | 150, c | nach Fertigung | | |
-| Orakel (alt, Übergang) | 154/160, c | 86–98 | 12–49 | 98–123 |
+| Orakel (neu, fest) | 150, c | 0–25,7 | 26,1–70,9 | 71,3–109,7 (geschnittene Datei) |
 | Tyrann | 136, f | 0–14,1 | 14,1–56,5 | 98,8–141,2 |
 | Herz | 142,2, d | 0–13,5 | 27–81 | 121–148 |
 
 Näherungen [M]; vor dem Schnitt auf das gemessene Taktraster setzen und **in Zeiten der geschnittenen Dateien umrechnen** (`docs/MUSIK.md`: einige Dateien beginnen später). Der Zielabschnitt wird 8 Prozentpunkte vor der Lebensschwelle (68 %, 36 %) dekodiert. Phase 1 mit 8 Takten ist kurz und braucht Verlängerung aus Phase 2 ohne Schlagwerk.
 
-**Steigerung:** Phase 1 schlank (−20 LUFS), Phase 2 +1,9 dB, Phase 3 noch einmal +1,9 dB mit dichteren Trommeln, Holzschlägen und Blechstößen. Im Spiel liegt Phase 2 auf dem Ziel −23,5 LUFS, Phase 1 und 3 weichen halb so weit ab wie in der Aufnahme (rund −24,5 und −23), damit der Anfang nicht untergeht. Naht jeder Schleife höchstens 3 dB Pegelunterschied. Orakel: Bis zur Neufassung gleichen Rampen über zwei Takte den Sprung aus; die Neufassung braucht in Phase 1 mindestens 16 Takte (heute 8). Hirsch Phase 3 ist um +14 Cent gestimmt.
+**Steigerung:** Phase 1 schlank (−20 LUFS), Phase 2 +1,9 dB, Phase 3 noch einmal +1,9 dB mit dichteren Trommeln, Holzschlägen und Blechstößen. Im Spiel liegt Phase 2 auf dem Ziel −23,5 LUFS, Phase 1 und 3 weichen halb so weit ab wie in der Aufnahme (rund −24,5 und −23), damit der Anfang nicht untergeht. Naht jeder Schleife höchstens 3 dB Pegelunterschied. Orakel: Phase 1 hat in der Neufassung 16 Takte. Hirsch Phase 3 ist um +14 Cent gestimmt.
 
 ### 8.4 Sprache
 **Dateien sind trocken.** Kein Echo, kein Hall in der Datei; Figuren bekommen Tiefe nur durch eine leise, unter 500 Hz begrenzte Zweitlage. Der Raum kommt aus dem Hall des Spiels: Vorlauf 20–40 ms, unter laufender Sprache −6 dB, am Satzende in 250 ms hoch. Alle Zeilen: −18,5 ± 0,5 LUFS, Spitze höchstens −1,5 dBTP nach MP3, S-Laute höchstens +2 dB gegen das Präsenzband (Ausreißer bis +2,2). Je Schlüssel ein Hallzubringer: `tools/audio/listen/stimme.json`.
@@ -476,10 +475,10 @@ Jede Fassung liegt in einem Raum mit der Klangfarbe des Gebietsstücks. Bossakze
 
 Höchstens einer zugleich; höherer Rang verdrängt in 40 ms, gleicher entfällt. Mindestens 6 s Abstand, außer Rang 5. Wer sich um mehr als einen Takt verspätet, entfällt. Nie auf den Beginn einer Bosszeile.
 
-**Tonarten:** Wald e, Valtheris/Wächter/Orakel c, Heiligtum h, Aschelande/Tyrann f, sonst d. Akzente über laufender Musik ohne Terz. **Tonale Effekte einstimmen:** gemessenen Hauptton im Manifest hinterlegen, Rate auf Grundton oder Quinte, keine Zufallsrate. In D-Moll: `legendary` 0,912 · `item_mythic` 0,912 · `item_rare` 0,878 · `item_epic` 0,934 · `shrine` 1,092. Dasselbe gilt für `pr_gold`, `pd_chime`, `tl_kill`, `drop_legendary`, `drop_mythic`, `ui_confirm`.
+**Tonarten:** Wald e, Valtheris und Heiligtum g, Wächter/Orakel c, Aschelande/Tyrann f, sonst d. Akzente über laufender Musik ohne Terz; Ausnahme Zitadelle mit Fis (`docs/MUSIK.md`). **Tonale Effekte einstimmen:** gemessenen Hauptton im Manifest hinterlegen, Rate auf Grundton oder Quinte, keine Zufallsrate. In D-Moll: `legendary` 0,912 · `item_mythic` 0,912 · `item_rare` 0,878 · `item_epic` 0,934 · `shrine` 1,092. Dasselbe gilt für `pr_gold`, `pd_chime`, `tl_kill`, `drop_legendary`, `drop_mythic`, `ui_confirm`.
 
 ### 8.6 Klangbild der Stücke
-Ziel: höchstens 4 von 10 elektronisch, Artefakte höchstens 3 [H]. **Für Gebiete und Bosse noch nicht erreicht.** Neufassungen von Heiligtum, Zitadelle, Aschelande, Valtheris und Orakel stehen aus; bis dahin sind die heutigen Dateien Übergang, der Tausch steht in `docs/MUSIK.md`. Das Hörmodell streut stark: dieselbe Datei erhielt bei zwei Anfragen 7 und 3 von 10. Einzelwerte sind darum Hinweise, keine Messung.
+Ziel: höchstens 4 von 10 elektronisch, Artefakte höchstens 3 [H]. Heiligtum, Zitadelle, Aschelande, Valtheris und Orakel sind dafür neu gefasst (`docs/MUSIK.md`); **ob sie das Ziel erreichen, hat noch niemand gehört.** Das Hörmodell streut stark: dieselbe Datei erhielt bei zwei Anfragen 7 und 3 von 10. Einzelwerte sind darum Hinweise, keine Messung.
 
 ---
 
@@ -663,7 +662,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 
 | Liste | Inhalt |
 |---|---|
-| `kampf.json`, `gegner.json`, `welt.json` | 142, 61 und 155 neue Klänge mit Auslöser, Block, Paket, Ladeart, Rate und Zielpegel `rel_db` |
+| `kampf.json`, `gegner.json`, `welt.json` | 143, 61 und 156 neue Klänge mit Auslöser, Block, Paket, Ladeart, Rate und Zielpegel `rel_db` |
 | `akzente.json`, `stuecke.json` | musikalische Akzente je Tonart und Boss; Stücke mit Schleifen und Taktraster |
 | `bestand.json` | weitergenutzte ältere Klänge |
 | `stimme.json` | Hallzubringer je Sprechzeile |
@@ -692,7 +691,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 6,0 / ab 6,0 dB |
 | Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,55 bis 0,80; vorher 0,39 bis 0,69 |
 | Bossmusik samt Absenkung (Phase 2) | ≥ −27,5 LUFS | −26,5 bis −27,1 |
-| Musik über die ganze Schleife | siehe 10 | Gebiete −26,0 bis −26,7; je Phase innerhalb ±1,5 |
+| Musik über die ganze Schleife | siehe 10 | Gebiete −26,1 bis −26,4; je Phase innerhalb ±1,5 |
 | leichter Treffer, alle Schichten | −20 LUFS | −20,5; schwer +3,5, tödlich +4,9 dB |
 | Einzelpegel, 963 Fassungen | ±1,5 dB | kein Ausreißer |
 | eingestimmte Töne, 115 | ≤ 10 Cent | höchstens 4 |
