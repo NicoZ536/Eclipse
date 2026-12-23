@@ -12,7 +12,7 @@ Gezählt aus dem Programm (Registry, Kartenbau), Stand dieser Datei. „Orte“ 
 | Gegnerarten | 14 | 7 | 4 | 4 | 7 | 2 | 7 | 6 | 6 | 57 | 4,1 |
 | Bosse, Zwischenbosse, benannte Gegner | 5 | 2 | 8 | 12 | 2 | 2 | 4 | 2 | 2 | 39 | 7,8 |
 | Ereignisse und Rätsel | 19 | 5 | 8 | 6 | 8 | 6 | 10 | 8 | 8 | 78 | 4,1 |
-| Raumbausteine | 110 | 28 | 40 | 12 | 28 | 16 | 80 | 64 | 64 | 442 | 4,0 |
+| Raumbausteine | 110 | 29 | 40 | 12 | 28 | 16 | 80 | 64 | 64 | 443 | 4,0 |
 | Aufgaben und Aufträge | 33 | 8 | 8 | 36 | 10 | 12 | 10 | 8 | 10 | 135 | 4,1 |
 | Bewohner der Zuflucht | 6 | – | – | 1 | 1 | – | 2 | 1 | 1 | 12 | 2 |
 | Spielweisen | 1 | – | 1 | 2 | – | 2 | 1 | – | – | 7 | 7 |
