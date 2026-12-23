@@ -12,8 +12,10 @@ export interface QuestText {
   /** nur Buchstaben, Ziffern und Unterstriche: wird auch zum Gesprächsflag */ id: string; kind: QuestKind;
   /** Titel auf der Auftragskarte */ name: string;
   /** Grund in einem Satz: warum das getan werden muss */ why: string;
+  /** wer darum bittet: Kennung eines Bewohners (data/npcs) */ by?: string;
   /** Namen der Ziele für den Zähler */ what: string;
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
+  /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
   mark?: QuestMark; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];

@@ -1,0 +1,11 @@
+/**
+ * Gespräche zu den Kapiteln: Wer bittet um den nächsten Schritt, und was hat sich durch den letzten geändert? Eine Datei je Gebiet, je Bewohner eine Liste.
+ * Die Merker `due_`, `open_` und `done_` leitet meta/chapters ab. Ohne Kapitel gibt es sie nicht, dann erscheint auch keines dieser Gespräche.
+ */
+import type { NpcDef, TalkDef } from '../types';
+import { valtheris } from './valtheris';
+
+export type ChapterTalks = Record<string, TalkDef[]>;
+const ALL: ChapterTalks[] = [valtheris];
+/** Hängt die Kapitelgespräche an: Was der Bewohner sonst zu sagen hat, kommt zuerst. */
+export const withChapters = (n: NpcDef): NpcDef => ({ ...n, talks: [...n.talks, ...ALL.flatMap((c) => c[n.id] ?? [])] });

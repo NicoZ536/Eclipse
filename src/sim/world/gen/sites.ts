@@ -43,6 +43,20 @@ export const SITES: Site[] = [
   site('w_hirsch_1', 'woods', 'Mäander', 'Die Geweihlichtung', { keep: 'S A C D E H I M N X', start: 'S', slots: { N: 'camp' } }),
   site('w_hirsch_2', 'woods', 'Schwarzer See', 'Die Geweihlichtung', { keep: 'S A B F E J H O N X', start: 'S', slots: { J: 'camp' } }),
   site('w_hirsch_3', 'woods', 'Rabenhang', 'Die Geweihlichtung', { keep: 'H G I J K L M X A Q', start: 'H' }),
+
+  site('v_tor', 'valtheris', 'Königsstraße', 'In der Unterstadt', { keep: 'S A B C D E F G H I M', start: 'S', marks: 'C I G', end: 'A' }),
+  site('v_gassen', 'valtheris', 'Königsstraße', 'Im Handwerkerviertel', { keep: 'K G M F H I D C B L J', start: 'K', marks: 'F D J', end: 'G' }),
+  site('v_koenig', 'valtheris', 'Königsstraße', 'An der Königsstraße', { keep: 'M F G H A B C D I J X', start: 'M', marks: 'A D X', end: 'F', slots: { X: 'key' } }),
+  site('v_terrasse', 'valtheris', 'Terrassen', 'Auf den unteren Terrassen', { keep: 'S A B C D E F G H I J', start: 'S', marks: 'D I F', end: 'A' }),
+  site('v_garten', 'valtheris', 'Terrassen', 'In den Terrassengärten', { keep: 'E C A B D F G H I J L', start: 'E', marks: 'A F J', end: 'C' }),
+  site('v_oben', 'valtheris', 'Terrassen', 'Auf den oberen Terrassen', { keep: 'N L F J H I D K M X', start: 'N', marks: 'F D X', slots: { X: 'key' } }),
+  site('v_mauer', 'valtheris', 'Stadtmauer', 'Auf der Stadtmauer', { keep: 'S A B C D E F G H L M N', start: 'S', marks: 'C H M', end: 'A' }),
+  site('v_turm', 'valtheris', 'Stadtmauer', 'Am alten Mauerturm', { keep: 'O K I E J L F M X N', start: 'O', marks: 'J F X', end: 'K', slots: { X: 'key' } }),
+  site('v_west', 'valtheris', 'Stadtmauer', 'An der Westmauer', { keep: 'H G F D C B A E I J K', start: 'H', marks: 'C A K', end: 'D' }),
+  // Der Weg zum Wächter
+  site('v_waechter_1', 'valtheris', 'Königsstraße', 'Das Königstor', { keep: 'S A H C F D G E I J X', start: 'S' }),
+  site('v_waechter_2', 'valtheris', 'Terrassen', 'Das Königstor', { keep: 'S A B H I J C D K M X', start: 'S' }),
+  site('v_waechter_3', 'valtheris', 'Stadtmauer', 'Das Königstor', { keep: 'S A E I F J K L M O X', start: 'S' }),
 ];
 const byId = new Map(SITES.map((s) => [s.id, s]));
 export const siteOf = (id: string): Site | undefined => byId.get(id);
