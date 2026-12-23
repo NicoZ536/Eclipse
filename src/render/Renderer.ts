@@ -100,6 +100,7 @@ class Renderer implements RenderApi {
   rotateCamera(_d: number) {}
   zoomCamera(d: number) { this.rig.zoomBy(d); }
   handle(e: SimEvent, s: GameSession) { this.fx.handle(e, s); }
+  levelUp(actorId: number) { this.fx.levelUp?.(actorId); }
 
   // ---- Bild
   frame(s: GameSession | null, dt: number) {

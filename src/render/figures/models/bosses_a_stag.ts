@@ -1,13 +1,15 @@
 /** Der Hohle Hirsch: Schaufelkrone, Blättermantel über mächtigem Bug, offener Brustkorb als Laterne um einen fahlen Kern. */
 import * as THREE from 'three';
 import type { ExtraCtx, FigureModel } from '../model';
+import { gesture } from './bosses_gesture';
 import type { ClipSet } from '../anim/clips';
-import type { Key } from '../anim/pose';
+import { C } from '../anim/pose';
 import { quadRig, type QuadSpec } from '../anim/quad';
 import type { Rig, V3 } from '../core/rig';
 import { Sculpt, curve, noise3, type Paint, type Ring, type Skin } from '../core/sculpt';
 import { bone, cloth, glow, leather } from '../parts/body';
 import { BONE, COAT, CURTAINS, FUR, MOSS, MOSS2, SOUL, antlers, skull } from './bosses_a_crown';
+import { STAG_DEATH, STAG_MOVES } from './bosses_a_stag_moves';
 import { add, cross, leaves, lerp, phaseEase, ribbon, shag, surge, unit, vapor } from './bosses_a_kit';
 
 const PI = Math.PI, TRUNK: Skin = ['hips', 'spine', 'chest'];
@@ -143,33 +145,32 @@ const TURN = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), X = new THR
 /** Verborgenes im Rumpf parken, sonst bleibt ein Tuschepunkt */
 function show(c: ExtraCtx, n: string, k: number) { const i = c.rig.id(n); c.S.s[i] = Math.max(0.001, k); if (k < 0.02) c.S.p[i]!.copy(c.S.p[2]!); return i; }
 const step = (k: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t); };
-const CALLS = new Set(['roar', 'castUp', 'summon', 'channel', 'cast', 'shout']);
+/** Aufbrechen beim Phasenwechsel: Teil `i` schießt nacheinander heraus, schwingt über und bleibt */
+export const erupt = (t: number, i: number, from = 0.86, gap = 0.2) => { const x = (t - from - i * gap) / 0.16; return x <= 0 ? 0 : x < 1 ? 1.22 * x * (2 - x) : 1 + 0.22 * Math.exp(-(x - 1) * 1.1) * Math.cos((x - 1) * 2.4); };
+const CALLS = new Set(['hs_call', 'hs_mistrun', 'intro', 'phase', 'hs_roots']);
 function live(c: ExtraCtx) {
-  const S = c.S, r = c.rig, k = phaseEase(S, c.phase, c.dt), act = CALLS.has(c.clip) ? surge(c.u) : 0, dead = c.clip === 'death' ? Math.min(1, c.u * 1.6) : 0, on = 1 - dead, br = Math.sin(c.t * 1.9), p2 = step(k, 0.1, 0.45), p3 = step(k, 0.6, 0.95);
+  const S = c.S, r = c.rig, turn = c.act === 'phase', act = c.act === 'intro' || turn ? step(c.u, 0.24, 0.34) * (1 - step(c.u, 0.76, 0.95)) : CALLS.has(c.act) ? surge(c.u) : 0, dead = c.clip === 'death' ? Math.min(1, c.u * 1.3) : 0, on = 1 - dead, br = Math.sin(c.t * 1.55), k = phaseEase(S, c.phase, c.dt), p2 = c.phase < 2 ? 0 : turn && c.phase === 2 ? step(c.at, 0.7, 1.3) : 1, p3 = c.phase < 3 ? 0 : turn ? step(c.at, 0.8, 1.5) : 1, fresh = turn && c.phase === 2; void k;
   PARTS.ribs.forEach((pair, i) => { const open = (0.02 + 0.02 * br + p2 * (0.34 + 0.05 * i) + p3 * 0.34 + act * 0.2) * on - dead * 0.12; for (const [n, m] of pair) { const q = r.id(n); S.q[q]!.multiply(TURN.setFromAxisAngle(Z, -m * open)).multiply(TURN.setFromAxisAngle(X, (1 - i) * open * 0.25)); } });
-  S.s[r.id('x_core')] = (1 + p2 * 0.1 + p3 * 0.16 + 0.035 * Math.sin(c.t * 3.2) + act * 0.12) * (0.25 + 0.75 * on);
-  for (const n of PARTS.bloom) show(c, n, p2 * (1 + 0.15 * p3 + 0.12 * act));
+  S.s[r.id('x_core')] = (1 + p2 * 0.1 + p3 * 0.16 + 0.09 * Math.sin(c.t * 2.6) * (0.6 + 0.4 * Math.sin(c.t * 1.3)) + act * 0.22) * (0.25 + 0.75 * on);
+  PARTS.bloom.forEach((n, i) => show(c, n, (fresh ? erupt(c.at, i) : p2) * (1 + 0.15 * p3 + 0.12 * act)));
   show(c, 'x_blaze', Math.max(p3, act) * on > 0.6 ? 1 + 0.004 * Math.sin(c.t * 7) : 0); // Glut sitzt nur in voller Größe auf dem Geweih
   for (const n of ['x_rent', 'x_rentB']) S.s[r.id(n)] = lerp(0.8, 1, p3 * on);
   PARTS.mist.forEach((n, i) => { const q = show(c, n, p3 * on * (0.95 + 0.12 * Math.sin(c.t * 2.3 + i))); S.q[q]!.multiply(TURN.setFromAxisAngle(X, 0.16 * Math.sin(c.t * 1.7 + i * 1.3) - c.speed * 0.25)).multiply(TURN.setFromAxisAngle(Z, 0.2 * Math.sin(c.t * 1.3 + i * 2.1))); });
 }
 
-/** Brüllen: hoch aufgerichtet, Geweih in den Nacken, ein Vorderlauf scharrt */
-const roar: Key[] = [
-  { u: 0.6, hip: [0, -0.17, -0.06], hipR: [0.08, 0, 0], chest: [0.42, 0, 0], head: [0.4, 0, 0], jaw: 0.1, fR: [0, 0, 0.1] },
-  { u: 1.1, hip: [0, -0.03, 0.0], hipR: [-0.14, 0, 0], spine: [-0.06, 0, 0], chest: [-0.4, 0, 0], head: [-0.4, 0, 0], jaw: 1.2, fR: [-0.02, 0.16, 0.2], fL: [0.04, 0, 0.06] },
-  { u: 1.95, hip: [0, -0.03, 0.0], hipR: [-0.12, 0, 0], spine: [-0.06, 0, 0], chest: [-0.36, 0.1, 0], head: [-0.36, 0.1, 0.05], jaw: 1.2, fR: [-0.02, 0.02, 0.26], fL: [0.04, 0, 0.06] },
-];
-/** Tod: bricht in die Knie, sinkt auf den Bauch, das Geweih stützt sich in den Boden */
-const death: Key[] = [
-  { u: 0.1, hip: [0, 0, -0.08], hipR: [-0.12, 0, 0.08], chest: [-0.45, 0.2, 0], head: [-0.35, 0, 0], jaw: 1.2, root: [0, 0, 0, 0, 0] },
-  { u: 0.42, hip: [0, -0.38, 0], hipR: [0.2, 0, 0.1], chest: [0.3, -0.1, 0], head: [0.25, 0, 0], jaw: 0.5, fR: [-0.14, 0, 0.2], fL: [0.14, 0, 0.28], dR: [-0.08, 0, 0.2], dL: [0.08, 0, 0.26], root: [0, 0, 0.12, 0, 0] },
-  { u: 0.7, hip: [0, -0.58, 0], hipR: [0.06, 0, 0.05], chest: [0.35, 0.35, 0.1], head: [0.2, 0.2, 0.15], jaw: 0.3, fR: [-0.2, 0.08, 0.3], fL: [0.2, 0.08, 0.36], dR: [-0.14, 0.05, 0.3], dL: [0.14, 0.05, 0.36], root: [0.05, 0, 0.3, 0, 0] },
-  { u: 1, hip: [0, -0.6, 0], hipR: [0.04, 0, 0.05], spine: [0.05, 0.1, 0], chest: [0.5, 0.45, -0.2], head: [0.2, 0.3, -0.25], jaw: 0.8, fR: [-0.2, 0.08, 0.32], fL: [0.22, 0.1, 0.4], dR: [-0.14, 0.05, 0.32], dL: [0.16, 0.05, 0.38], root: [0.08, 0, 0.36, -0.02, 0] },
-];
-const CLIPS: ClipSet = { death: { o: { phased: false, dur: 1.4, hold: true, fullBody: true, blend: 0.06 }, k: death }, roar: { k: roar }, shout: { k: roar }, summon: { k: roar } };
+const CLIPS: ClipSet = { death: { o: { phased: false, dur: 1.4, hold: true, fullBody: true, blend: 0.06 }, k: STAG_DEATH } };
+/** Lebenszeichen: tiefes Atmen, Gewicht wandert, das Haupt wittert reihum und schnaubt; Ohrzucken als kurzer Ruck */
+function life(c: ExtraCtx) {
+  if (c.clip === 'death') return; const p = c.P, t = c.t, q = (c.clip ? 0.25 : 1) * (1 - Math.min(1, c.speed * 1.6)), br = Math.sin(t * 1.55), sway = Math.sin(t * 0.62), slow = Math.sin(t * 0.41), sniff = Math.max(0, Math.sin(t * 0.47 + 1.3)) ** 6, twitch = Math.max(0, Math.sin(t * 1.13)) ** 40;
+  p[C.hip + 1]! += 0.022 * br * q; p[C.spine]! -= 0.05 * br * q; p[C.hip]! += 0.055 * sway * q; p[C.hipR + 2]! += 0.05 * sway * q; p[C.hipR + 1]! += 0.05 * slow * q; p[C.chest]! += (0.075 * Math.sin(t * 1.55 - 0.7) + 0.2 * sniff) * q;
+  p[C.chest + 1]! += 0.14 * slow * q; p[C.head + 1]! += (0.12 * Math.sin(t * 0.83) + 0.1 * twitch) * q; p[C.head]! += (0.05 * Math.sin(t * 1.55 - 1.2) + 0.12 * sniff + 0.05 * sniff * Math.sin(t * 16)) * q; p[C.head + 2]! += (0.07 * sway + 0.22 * twitch) * q; p[C.jaw]! += (0.12 + 0.12 * br) * q;
+  const lift = Math.max(0, Math.sin(t * 0.62 + 0.6)) ** 10 * q; p[C.fR + 1]! += 0.16 * lift; p[C.fR + 2]! += 0.06 * lift; // ein Vorderhuf setzt um
+  const g = gesture(c, 4.6, 1.5), w = g.u * Math.PI * 2; // abwechselnd: Geweih schütteln, Boden scharren
+  if (g.n % 2) { p[C.head + 2]! += 0.34 * Math.sin(w * 3) * g.k; p[C.head + 1]! += 0.22 * Math.sin(w * 3 + 0.7) * g.k; p[C.chest + 1]! += 0.09 * Math.sin(w * 3 - 0.6) * g.k; p[C.head]! += 0.16 * g.k; p[C.chest]! += 0.1 * g.k; }
+  else { const h = Math.max(0, Math.sin(w * 2)); p[C.fR + 1]! += 0.42 * h * g.k; p[C.fR + 2]! += 0.34 * Math.cos(w * 2) * g.k; p[C.chest]! += 0.24 * g.k; p[C.head]! += 0.2 * g.k; p[C.hip]! -= 0.05 * g.k; }
+}
 
 export function hollowStag(_l: unknown, detail: number): FigureModel {
   const rig = rigStag(), s = new Sculpt(rig, detail); for (const part of [trunk, coat, legs, wounds, skull, antlers]) part(s);
-  return { key: 'hollow_stag', geometry: s.finish(), rig, style: 'claw', quad: { spec: SPEC, gallop: 1, heavy: 0.8 }, stance: { hip: [0, -0.075, 0], chest: [0.02, 0, 0], head: [0.02, 0, 0] }, clips: CLIPS, extra: live, tip: [0, 0.4, 0.6], height: 2.5, size: 1.12, bound: 2.8, wind: 1.4, dissolve: '#7fe8cc' };
+  return { key: 'hollow_stag', geometry: s.finish(), rig, style: 'claw', quad: { spec: SPEC, gallop: 1, heavy: 0.8, fold: 0.66 }, stance: { hip: [0, -0.075, 0], chest: [0.02, 0, 0], head: [0.02, 0, 0] }, clips: CLIPS, moves: STAG_MOVES, life, extra: live, tip: [0, 0.4, 0.6], height: 2.5, size: 1.12, bound: 2.8, wind: 1.4, dissolve: '#7fe8cc', decay: [1.15, 1.5] };
 }

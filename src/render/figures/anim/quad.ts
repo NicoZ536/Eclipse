@@ -5,7 +5,7 @@ import type { AnimClip } from '../../../contracts/ids';
 import { clamp01, lerp, smoothstep } from '../../../core/math';
 import { HERO, Rig, type V3 } from '../core/rig';
 import { euler, turn, twoBone, type BoneState } from './biped';
-import type { ClipSet, StanceOverride } from './clips';
+import type { ClipSet, MoveSet, StanceOverride } from './clips';
 import { C, bakeClip, poseOf, type Clip, type Key, type Pose } from './pose';
 
 export interface QuadSpec {
@@ -13,7 +13,7 @@ export interface QuadSpec {
   /** Beinglieder vorn und hinten (Ober-, Unterbein, Mittelfuß) */ front: V3; back: V3;
   neck: V3; /** Kopf relativ zum Halsende */ headOff: V3; neckAt?: V3; tail?: V3[]; tailOpt?: { stiff?: number; gravity?: number };
 }
-export interface QuadOpts { spec: QuadSpec; /** Kniebeuge vorn zeigt nach hinten */ gallop: number; heavy: number }
+export interface QuadOpts { spec: QuadSpec; /** Kniebeuge vorn zeigt nach hinten */ gallop: number; heavy: number; /** kleinste Beugung der Vorderbeine als Anteil ihrer Länge: verhindert, dass der Ellbogen als Schlaufe hinausklappt */ fold?: number }
 /** Knochenindizes der Vierbeiner */
 export const Q4 = { hips: 0, spine: 1, chest: 2, neck: 3, neck2: 4, head: 5, jaw: 6, FL: 7, FR: 10, BL: 13, BR: 16, COUNT: 19 } as const;
 export function quadRig(q: QuadSpec): Rig {
@@ -55,6 +55,8 @@ const SET: ClipSet = {
 const cache = new Map<string, Clip>(), stances = new Map<string, Pose>();
 export function quadStance(key: string, over?: StanceOverride): Pose { let p = stances.get(key); if (!p) stances.set(key, (p = poseOf({ ...QUAD_STANCE, ...over }))); return p; }
 export function quadClip(clip: AnimClip, key: string, over?: StanceOverride, own?: ClipSet): Clip | null { if (clip === 'idle' || clip === 'walk' || clip === 'run' || clip === 'sprint') return null; const k = `${key}|${clip}`; let c = cache.get(k); if (c) return c; const d = own?.[clip] ?? SET[clip]; if (!d) return null; c = bakeClip(quadStance(key, over), d.k, d.o); cache.set(k, c); return c; }
+/** Eigene Bewegung einer Aktion, Gegenstück zu getMove der Zweibeiner */
+export function quadMove(id: string, key: string, over: StanceOverride | undefined, own: MoveSet): Clip | null { const d = own[id]; if (!d) return null; const k = `${key}|#${id}`; let c = cache.get(k); if (!c) cache.set(k, (c = bakeClip(quadStance(key, over), d.k, d.o))); return c; }
 
 const fr = (x: number) => x - Math.floor(x), TAU = Math.PI * 2;
 /** Je Bein: Kanal und Taktversatz in Schritt, Trab und Galopp */
@@ -83,8 +85,9 @@ export function solveQuad(S: BoneState, P: Pose, o: QuadOpts) {
   S.follow(1); S.q[1]!.multiply(euler(P, C.spine, q1)); S.follow(2); S.q[2]!.multiply(euler(P, C.spine, q1, 0.6)); S.follow(3); S.q[3]!.multiply(euler(P, C.chest, q1, 0.5)); S.follow(4); S.q[4]!.multiply(euler(P, C.chest, q1, 0.5)); S.follow(5); S.q[5]!.multiply(euler(P, C.head, q1)); S.follow(6); S.q[6]!.multiply(turn(P[C.jaw]! * 0.6, 0, 0, q1));
   for (let l = 0; l < 8; l += 2) {
     const i = LEGS[l]!, ch = LEGS[l + 1]!, front = l < 4, L = front ? q.front : q.back; S.follow(i); const y = P[ch + 1]!, lifted = clamp01(y * 4), hoof = L[2]; // Mittelfuß steht schräg, klappt beim Heben ein
-    const pitch = front ? 0.1 - lifted * 1.1 : 0.42 - lifted * 1.0; tgt.copy(S.rest[i]!); tgt.x += P[ch]! * LL; tgt.z += P[ch + 2]! * LL + (front ? 0.02 : 0.02 * LL); tgt.y = y * LL; // Hufspitze
-    tgt.y += Math.cos(pitch) * hoof; tgt.z -= Math.sin(pitch) * hoof; if (front) pole.set(0, 0.15, -1); else pole.set(0, 0.1, 1);
+    const pitch = front ? 0.1 - lifted * 1.1 - P[ch + 3]! : 0.42 - lifted * 1.0; tgt.copy(S.rest[i]!); tgt.x += P[ch]! * LL; tgt.z += P[ch + 2]! * LL + (front ? 0.02 : 0.02 * LL); tgt.y = y * LL; // Hufspitze
+    tgt.y += Math.cos(pitch) * hoof; tgt.z -= Math.sin(pitch) * hoof; if (front && o.fold) { const p = S.p[i]!, d = p.distanceTo(tgt), min = (L[0] + L[1]) * o.fold; if (d < min) tgt.sub(p).multiplyScalar(min / Math.max(d, 1e-3)).add(p); }
+    if (front) pole.set(0, 0.15, -1); else pole.set(0, 0.1, 1);
     twoBone(S, i, i + 1, i + 2, L[0], L[1], tgt, pole, front ? 1 : -1, I); turn(-pitch, 0, 0, S.q[i + 2]!); // -Y des Fußes zeigt zur Hufspitze
   }
 }

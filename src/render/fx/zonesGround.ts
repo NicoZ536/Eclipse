@@ -2,11 +2,14 @@
 import { AREA_GLSL } from './zonesGl';
 
 /** Zeichenstil am Boden (iEx.x) */
-export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18 } as const;
+export const GROUND_STYLE = { fire: 0, frost: 1, poison: 2, shadow: 3, vortex: 4, rune: 5, storm: 6, soul: 7, ward: 8, heal: 9, smoke: 10, quake: 11, seal: 12, void: 13, water: 14, wave: 15, rain: 16, snare: 17, plain: 18, sky: 19, dusk: 20, lamp: 21, lead: 22 } as const;
 export type GroundStyle = keyof typeof GROUND_STYLE;
 
+/** Rand der Bodenbilder: Nur Einschläge reißen weiter auf. Eigenes Feuer lässt die Mitte frei. */
+export const GROUND_EDGE = 'if(iSt.y<0.){ m=.3; if(iEx.x<.5&&iSt.z<.5&&k==0) h=r*.75+.02; }';
 /** iSt: Deckung 0..1, Einschlagalter 0..1 (-1 = Dauerfläche), feindlich, Fortschritt · iEx: Stil, Farbe, Zufall, Alter in s */
 export const GROUND_FRAG = AREA_GLSL + /* glsl */`
+uniform vec3 uHero;
 vec3 cK,cM,cD; float T,R,rr,D_,A; vec2 C; /* C Ort zur Mitte, rr Abstand, A Winkel (-.5 bis .5) */
 // Grundtönung: unter eigenen Flächen bleibt der Boden sichtbar
 void wash(vec3 c,float a){ lay(c,a*(vSt.z>.5?1.:.4)); }
@@ -15,7 +18,8 @@ void sFire(){
  if(vSt.z>.5){ // Gegner: rot schraffierte Fläche, verkohlte Risse mit Restglut darin
   vec3 red=vec3(1.,.028,.007); vec2 w=vec2(C.x+C.y,C.y-C.x)*.7071; lay(red*.6,inside(D_)*.44); lay(red*1.05,engLines(w.x+.05*(m-.5),.4+.1*sin(T*3.))*inside(D_)*.82);
   float x=n*4.2-T*.12,fw=fwidth(x),cr=iso(x,fw,.055+.05*m)*inside(D_+.16); lay(vec3(.05,.012,.01),cr*.8); lay(cM*1.2,iso(x,fw,.018)*inside(D_+.2)*smoothstep(.35,.6,m)); return; }
- // Eigen: keine Fläche, nur Glutadern, die vom Rand nach innen verlöschen
+ // Eigen: verkohlter Saum, darin Glutadern, die vom Rand nach innen verlöschen
+ lay(vec3(.04,.022,.025),inside(D_+.12*n)*smoothstep(-R*.75,-R*.1,D_)*.42);
  float e=smoothstep(-R*.62,-.1,D_)*inside(D_+.1),x=n*3.4-T*.16,fw=fwidth(x),on=smoothstep(.3,.62,m)*step(.03,e),v=iso(x,fw,.05*e+.004)*on; lay(uInk,iso(x,fw,.09*e)*on*.55); lay(mix(cM,cK,.4*e)*1.15,v);
  lay(cM*.8,engLines(rr,.2*smoothstep(-.7,-.05,D_))*inside(D_+.06)*.6); }
 void sFrost(){
@@ -39,7 +43,7 @@ void sShadow(){
  lay(vec3(0.,0.,.012),inside(rr-R*.2)*.95); lay(cM*1.3,ln(rr-R*.2-.03*sin(a*TAU*7.+T*3.),.022)); lay(cM*.9,ln(e+.04,.02)); }
 void sVortex(){
  float r=max(rr/R,.02),a=A; wash(vec3(.015,.006,.035),inside(D_)*mix(.93,.45,r)); float lr=log(r);
- for(int k=0;k<3;k++){ float m=k==0?5.:k==1?9.:14.; float x=a*m-lr*(k==0?2.4:k==1?3.2:4.4)-T*(k==0?1.5:2.1)+float(k)*.31; float x2=(a<0.?a+1.:a)*m-lr*(k==0?2.4:k==1?3.2:4.4)-T*(k==0?1.5:2.1)+float(k)*.31; float fw=min(fwidth(x),fwidth(x2)); float id=mod(floor(x),m); float br=k==0?1.:step(.35,fract(lr*1.7+T*.9+h1(id)*7.)); float w=(vSt.z>.5?1.:.68)*(k==0?.2:.1)*smoothstep(1.02,.55,r)*smoothstep(.1,.3,r); lay(k==0?cM*1.05:k==1?cM*.7:cK*.95,iso(x,fw,w)*step(.004,w)*br*inside(D_)*(k==2?.7:1.)); if(k==0) lay(cK*1.3,iso(x+.06,fw,w*.22)*step(.02,w)*inside(D_)); }
+ for(int k=0;k<3;k++){ float m=k==0?5.:k==1?9.:14.; float x=a*m-lr*(k==0?2.4:k==1?3.2:4.4)-T*(k==0?1.5:2.1)+float(k)*.31; float x2=(a<0.?a+1.:a)*m-lr*(k==0?2.4:k==1?3.2:4.4)-T*(k==0?1.5:2.1)+float(k)*.31; float fw=min(fwidth(x),fwidth(x2)); float id=mod(floor(x),m); float br=k==0?1.:step(.35,fract(lr*1.7+T*.9+h1(id)*7.)); float w=(vSt.z>.5?1.:.68)*(k==0?.2:.1)*smoothstep(1.02,.55,r)*smoothstep(.1,.3,r); if(k==0) lay(uInk,iso(x-.05,fw,w*1.5)*step(.004,w)*inside(D_)*.75); lay(k==0?cM*.92:k==1?cM*.62:cK*.9,iso(x,fw,w*(k==0?.72:1.))*step(.004,w)*br*inside(D_)*(k==2?.7:1.)); if(k==0){ lay(cD*1.1,iso(x*3.+.3,fw*3.,.16)*iso(x,fw,w*.72)*step(.02,w)*inside(D_)*.8); lay(cK*1.1,iso(x+.06,fw,w*.2)*step(.02,w)*inside(D_)); } }
  float hole=R*(.15+.015*sin(T*5.)); lay(vec3(0.),inside(rr-hole)); lay(cK*1.7,ln(rr-hole,.035)); lay(cM*1.2,ln(rr-hole-.1,.016)); }
 void sRune(){
  float s=min(.34,R*.13); wash(cD*.55,inside(D_)*.46); lay(cD*.4,engLines(C.x*.7+C.y*.7,.2)*inside(D_)*.5);
@@ -81,23 +85,44 @@ void sVoid(){
 void sWater(){
  float a=A; float e=D_+.1+.07*sin(a*TAU*7.+T); wash(cD*.9,inside(e)*.72); float x=rr*1.7-T*.7+.2*sin(a*TAU*5.+T*.6)+.3*nz(C*.2); float gap=smoothstep(.2,.5,nz(C*.31+vec2(T*.03,vEx.z))); lay(cM*.95,iso(x,.17*gap)*step(.1,gap)*inside(e)); lay(cK*1.15,iso(x+.13,.035)*gap*inside(e)); lay(cK,ln(e+.04,.022)); }
 void sWave(){
- vec2 u=C/vec2(max(.1,vShp.z*.5),max(.1,vShp.y*.5)); wash(vec3(.03,.008,.07),inside(D_)*.6); for(int k=0;k<3;k++){ float y=u.y+.75*u.x*u.x-.7+float(k)*.55; float w=.16*(1.-u.x*u.x)*(1.-float(k)*.25); lay(k==0?cK*1.6:cM*1.2,ln(y*vShp.y*.5,w)*step(.02,w)*step(abs(u.x),1.)); } lay(cM*.8,engLines(C.x,.3*smoothstep(1.,-.6,u.y))*inside(D_)*.8); }
+ vec2 u=C/vec2(max(.1,vShp.z*.5),max(.1,vShp.y*.5)); wash(vec3(.03,.008,.07),inside(D_)*.6); for(int k=0;k<3;k++){ float y=u.y+.75*u.x*u.x-.7+float(k)*.55; float w=.16*(1.-u.x*u.x)*(1.-float(k)*.25); lay(k==0?cK*1.6:cM*1.2,ln(y*vShp.y*.5,w)*step(.02,w)*step(abs(u.x),1.)); } lay(cM*.8,engLines(C.x,.3*smoothstep(1.,-.6,u.y))*inside(D_)*.8); if(vSt.z>.5){ lay(uInk,ln(D_+.1,.13)*.75); lay(vec3(1.2,.12,.03),ln(D_+.1,.07)); } }
 void sRain(){
  lay(vec3(.06,.05,.07),inside(D_)*.3); lay(uInk,engLines(C.x*.8+C.y*.6,.22)*inside(D_)*.55); for(int k=0;k<2;k++){ float s=.95-float(k)*.22; vec2 g=C/s+float(k)*4.1+vEx.z,id=floor(g); float h=h2(id),ph=fract(T*1.6+h); vec2 f=(fract(g)-.5-(vec2(h2(id+2.),h2(id+6.))-.5)*.5)*s; vec2 cw=C-f; float ok=step(length(cw),R-.2); float l=length(f); lay(uPaper,ln(l-ph*.34,.022*(1.-ph))*ok*step(ph,.95)); lay(uPaper*.9,ln(spoke(f,7.,h),.018*(1.-ph))*step(ph*.2,l)*step(l,ph*.4)*ok); } }
 void sSnare(){
  lay(vec3(.06,.055,.08),inside(D_)*.35); float l=max(ln(rr-R*.94,.03),ln(rr-R*.8,.016)); float a=A*20.; float f=abs(fract(a)-.5)*2.; float y=(rr-R*.8)/(R*.14); lay(uPaper*.95,inside((y-1.+f)*R*.14)*step(0.,y)*.9); lay(cM*1.1,l); lay(uPaper*.8,ln(spoke(A,rr,4.,.5),.018)*step(rr,R*.8)*step(R*.22,rr)); }
+// Regenschatten eines aufgerissenen Himmels: eine einzige Schraffur, zum Rand hin auslaufend, darin zuckt gemächlich eine Ader
+void sSky(){
+ float in_=inside(D_),f=smoothstep(1.,.25,rr/R); lay(vec3(.05,.045,.11),in_*(.07+.2*f)); lay(uInk,engLines(C.x*.62+C.y*.62+.12*sin(C.x*.7-C.y*.5+T*.3),.1+.2*f)*in_*(.2+.32*f));
+ float tk=floor(T*1.7),ph=fract(T*1.7); for(int k=0;k<2;k++){ float s=tk*7.7+float(k)*3.1+vEx.z,an=h1(s)*TAU; vec2 q=vec2(sin(an),cos(an)); float u=dot(C,q),st=R*.13,i=floor(u/st),j=mix(h1(i+s)-.5,h1(i+1.+s)-.5,fract(u/st))*R*.2,v=dot(C,vec2(q.y,-q.x))-j,on=step(R*.2,u)*step(u,R*(.6+.35*h1(s+2.))*min(1.,ph*4.))*(1.-smoothstep(.35,.6,ph)); lay(cM*1.1,ln(v,.1)*on*.8); lay(cK*1.3,ln(v,.035)*on); }
+ lay(uInk,ln(D_+.05,.07)*.8); lay(cM,ln(D_+.12,.03)); }
 void sPlain(){ wash(cD*.6,inside(D_)*.4); lay(cM*.8,engLines(C.x*.7+C.y*.7,.3)*inside(D_)*.8); }
-// Einschlag: Strahlenkranz mit auslaufenden Strichen und springendem Ring
-void burst(float b){ if(int(vShp.x+.5)==2){ C*=R/vec2(vShp.z,vShp.y)*1.7; rr=length(C); A=pol(C); metric(C); } float o=1.-pow(1.-b,2.6),f=1.-b; float a=A; 
- for(int k=0;k<2;k++){ float n=k==0?17.:29.; float x=a*n+float(k)*.4; float id=mod(floor(x),n)+vEx.z+float(k)*31.; float hh=h1(id); float s=(fract(x)-.5+(hh-.5)*.62)/n*TAU*rr; float r0=R*o*(.08+.45*hh)+R*.5*b*b,r1=R*(.5+.66*h1(id+4.))*min(1.,o*1.25); float u=(rr-r0)/max(.01,r1-r0); float w=(k==0?.13:.06)*(.35+1.3*h1(id+9.))*R*.4*f*(1.-u)*smoothstep(0.,.14,u); if(u>0.&&u<1.){ lay(uInk*.6,ln(s,w+.03)*f*.5); lay(k==0?cM*1.7:cK*1.7,ln(s,w)*min(1.,f*2.)); } }
- lay(cK*2.,ln(rr-R*o,.07*f)*min(1.,f*2.5)); lay(cM*1.4,ln(rr-R*o*.82,.035*f)*min(1.,f*2.)); float fl=max(0.,1.-b*6.5); if(fl>0.){ float x=a*15.; float sp=abs(fract(x)-.5)*2.; float hh=h1(mod(floor(x),15.)+vEx.z); float e=rr-R*(.24+b*1.6)*(1.+(.6+.7*hh)*pow(1.-sp,2.2)); lay(cM*1.5,inside(e-.05*R)*fl); lay(cK*2.2,inside(e)*min(1.,fl*1.6)); } }
+// Finsternis des Herzens: beim Helden licht genug zum Lesen, zum Rand hin Nacht; Tuschezungen laufen vom Herzen aus
+void sDusk(){
+ float s_=sin(vPos.w),c_=cos(vPos.w); vec2 wp=vPos.xz+vec2(c_*vP.x+s_*vP.y,c_*vP.y-s_*vP.x); float k=smoothstep(2.4,12.,length(wp-uHero.xz)),in_=inside(D_); lay(vec3(.014,.005,.045),in_*mix(.36,.86,k));
+ lay(cM*.42,engLines(rr+.5*nz(C*.05+T*.01),.08+.24*k)*in_*smoothstep(.08,.7,k)*.75);
+ float m=23.,x=(A+.5)*m+.7*nz(C*.045+vec2(T*.015,0.)),hh=h1(mod(floor(x),m)+vEx.z),s=abs(fract(x)-.5)/m*TAU*rr,u=rr/(R*(.3+.6*hh)); lay(vec3(.008,0.,.022),ln(s,.42*max(0.,1.-u))*step(u,1.)*step(1.2,rr)*in_*.85); }
+// Lichtkreis der Finsternis: leer und ruhig, glatter heller Rand, der mit dem Fortschritt abbrennt
+void sLamp(){
+ float on=step(pol(-C)+.5,clamp(vSt.w,0.,1.)); lay(vec3(1.02,.92,.7),inside(D_)*(.42-.16*rr/R)); lay(uInk,ln(D_+.09,.17)*.9); lay(mix(cM*.42,cK*1.55,on),ln(D_+.09,.1)); lay(mix(cM*.5,cK*1.1,on),ln(D_+.42,.022)*.85); }
+// blasser Vorlauf: hierher wandert der Strahl als Nächstes, noch ungefährlich
+void sLead(){ float in_=inside(D_); lay(vec3(.07,.02,.16),in_*.2); lay(mix(cM,cK,.25)*1.05,engLines((vP.x+vP.y)*.72,.17)*in_*.62); lay(cM*1.1,ln(D_+.03,.02)*.8); }
+// Einschlag: ein Bild greller Aufriss mit gezackter Kante, eine gebrochene Front läuft zum Rand, danach bleibt nur der Boden, wie ihn der Stoff hinterlässt
+void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.75+vEx.z*3.); float H=areaH();
+ bool wet=s==14,hot=s==0,dark=s==3||s==4||s==13||s==15,cold=s==1; float torn=D_+.04+(n-.42)*.7*min(1.,H);
+ if(hot){ lay(vec3(.05,.03,.035),inside(torn)*.78*min(1.,f*2.)); lay(cM*1.1,iso(n*4.4,.03+.05*f)*inside(torn+.15)*f); }
+ else if(wet){ lay(cD*.8,inside(torn)*.62*min(1.,f*1.8)); float w=(q-b*1.1)*3.2; lay(cK*.95,ln(fract(w)-.5,.05*f)*step(q,b*1.15)*inside(torn+.1)*step(.35,m)); }
+ else if(dark){ lay(vec3(.02,.006,.045),inside(torn)*.8*min(1.,f*1.7)); lay(cM*.9,iso(n*3.8+m*.4,.02+.04*f)*inside(torn+.12)*f); }
+ else if(cold){ lay(mix(cM,uPaper,.6)*.9,inside(torn)*.5*f); }
+ else lay(uInk,engLines(vP.x*.8+vP.y*.6,.3*f)*inside(torn)*.6);
+ float fl=max(0.,1.-b*7.); if(fl>0.){ float e=D_+.05+(m-.35)*1.1*min(1.,H)+(1.-fl)*H*.7; lay(uInk,inside(e-.07)*fl); float c_=hot?max(e,(q-.3-.24*(m-.4))*R):e+.16*min(1.,H); if(hot){ lay(cD*1.1,inside(e)*min(1.,fl*2.)*.8); lay(cM*1.3,iso(n*4.4,.09)*inside(e+.1)*min(1.,fl*2.)); } else lay(cM*1.35,inside(e)*min(1.,fl*2.)); lay(cK*1.35,inside(c_)*min(1.,fl*1.7)); }
+ float o=1.-pow(1.-min(1.,b*2.2),2.4),d=(q-o)*(int(vShp.x+.5)==2?vShp.y:R),gap=smoothstep(.3,.42,m)*step(q,1.02)*inside(D_); f=max(0.,1.-b*2.2); lay(uInk,ln(d,.13*f)*gap*step(.02,f)); lay(cK*1.2,ln(d+.03,.05*f)*gap*step(.02,f)); }
 void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; C=vP-areaC(); R=areaR(); rr=length(C); A=pol(C); T=uFxT; cK=pal(vEx.y,0); cM=pal(vEx.y,1); cD=pal(vEx.y,2); int s=int(st+.5);
  // Aufwachsen von innen; Ausklang löst die Zeichnung fleckig auf
  float env=vSt.x,mask=1.; if(age<.3) mask=smoothstep(0.,.18,age*4.4-areaQ(vP)+.1); if(env<1.) mask*=smoothstep(-.12,.12,env*1.24-.12-nz(vP*.21+vEx.z));
- if(s==0) sFire(); else if(s==1) sFrost(); else if(s==2) sPoison(); else if(s==3) sShadow(); else if(s==4) sVortex(); else if(s==5) sRune(); else if(s==6) sStorm(); else if(s==7) sSoul(); else if(s==8) sWard(); else if(s==9) sHeal(); else if(s==10) sSmoke(); else if(s==11) sQuake(); else if(s==12) sSeal(); else if(s==13) sVoid(); else if(s==14) sWater(); else if(s==15) sWave(); else if(s==16) sRain(); else if(s==17) sSnare(); else sPlain();
+ if(s==0) sFire(); else if(s==1) sFrost(); else if(s==2) sPoison(); else if(s==3) sShadow(); else if(s==4) sVortex(); else if(s==5) sRune(); else if(s==6) sStorm(); else if(s==7) sSoul(); else if(s==8) sWard(); else if(s==9) sHeal(); else if(s==10) sSmoke(); else if(s==11) sQuake(); else if(s==12) sSeal(); else if(s==13) sVoid(); else if(s==14) sWater(); else if(s==15) sWave(); else if(s==16) sRain(); else if(s==17) sSnare(); else if(s==19) sSky(); else if(s==20) sDusk(); else if(s==21) sLamp(); else if(s==22) sLead(); else sPlain();
  L*=mask; float ea=min(1.,env*1.6);
- if(b>=0.) burst(b);
- else if(s!=12){ float k=clamp(areaH()/.8,.4,1.);
+ if(b>=0.) burst(b,s);
+ else if(s!=12&&s<20&&D_>-.5-3.*gPx){ /* tiefer innen ist vom Rand nichts mehr zu sehen */ float k=clamp(areaH()/.8,.4,1.);
   if(vSt.z>.5){ // feindlich: Tusche-Warnrot-Tusche mit einwärts gerichteten Zähnen
    vec3 wr=vec3(1.45,.2,.06); float beat=.5+.5*sin(T*5.); float ed=D_+.05; float per=(s==13||int(vShp.x+.5)==0)?abs(fract(A*floor(R*11.))-.5)*2.:abs(fract((vP.x+vP.y)*2.2)-.5)*2.; float th=-D_-.09-.17*k*(1.-per*1.25); lay(vec3(.09,.01,.012),ln(ed,.085*k)*ea*.85); lay(wr*(.62+.2*beat),inside(th)*step(.09,-D_)*ea*.85); lay(mix(wr,vec3(1.9,.62,.2),beat*.5),ln(ed,.045*k)*ea); }
   else { lay(uInk,ln(D_+.05,.055)*ea*.55); lay(mix(cK,cM,s==0?1.:.55)*1.12,ln(D_+.05,.03)*ea); lay(cM*.9,ln(D_+.05+.13*k,.012)*ea*.9); } }
