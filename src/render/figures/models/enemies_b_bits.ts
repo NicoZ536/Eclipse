@@ -46,6 +46,8 @@ export function rift(s: Sculpt, fn: Surf, pts: [number, number][], w: number, p:
 
 export interface HandOpt { k?: number; /** gespreizt statt geballt */ open?: boolean; /** 1 = knochig, größer = fleischig */ fat?: number; claw?: Paint; clawLen?: number }
 /** Sparsame Hand (links): Faust um einen Griff entlang +Z oder gekrümmte Klaue. */
+/** Zeichnet um den Punkt c vergrößert: übergroße Masken, Fächer und Fäuste, die in Spielgröße den Umriss tragen */
+export const about = (s: Sculpt, c: V3, k: number, fn: () => void) => s.at([c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k)], [0, 0, 0], k, fn);
 export function hand(s: Sculpt, p: Paint, o: HandOpt = {}) {
   const k = o.k ?? 1, f = o.fat ?? 1, n = 4;
   handFrame(s, () => {

@@ -8,6 +8,7 @@ import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLin
 import { Projector } from '../src/ui/hud/project';
 import { Space, aside, besideBody, labelAbove, titleFits, underBars } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
+import { TEXT as HINT_TEXT } from '../src/ui/hud/hinttext';
 import { traceContours, walkField } from '../src/ui/hud/contour';
 import { Fog } from '../src/ui/hud/fog';
 import { nextWatched } from '../src/ui/hud/watch';
@@ -306,4 +307,12 @@ describe('Hinweise', () => {
 
 describe('Lebensanzeige', () => {
   it('steht nie über dem Höchstwert und nie auf 0, solange der Held lebt', () => { expect(shownLife(194.4, 194.4)).toBe(194); expect(shownLife(0.2, 194.4)).toBe(1); expect(shownLife(100.1, 194.6)).toBe(101); expect(shownLife(194.6, 194.6)).toBe(195); });
+});
+
+describe('HUD: Hinweise in Worten', () => {
+  it('kein Satz bricht nach „halte“ ab: Die Taste wird gedrückt gehalten', () => {
+    const now = { side: 'links', thing: 'Hebel', hold: true, near: false, who: '', shield: false };
+    for (const [id, [say]] of Object.entries(HINT_TEXT)) for (const who of ['', 'Nyx']) { const line = say((a) => `[${a}]`, '[WASD]', { ...now, who }).join(''); expect(line, id).not.toMatch(/halte \[\w+\]$/i); }
+    expect(HINT_TEXT.revive[0]((a) => `[${a}]`, '', now).join('')).toBe('Dein Gefährte liegt am Boden. Geh hin und halte [interact] gedrückt');
+  });
 });

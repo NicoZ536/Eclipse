@@ -87,7 +87,7 @@ export function createHud(ui: Ui): View {
       const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
       setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(el, 'turning', watch.turning);
       // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
-      setFlag(el, 'naming', titles.naming); setFlag(el, 'rising', levelUp.playing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root));
+      setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', titles.showing); setFlag(el, 'rising', levelUp.playing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root));
     },
     dispose() { setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };

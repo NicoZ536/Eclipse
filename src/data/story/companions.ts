@@ -36,7 +36,7 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
   },
   c_hunter: {
     arrival: {
-      hub: { tone: 'happy', text: 'Siehst du die alte Frau am Portal? Das ist Reesa, die hat uns gerettet. Komm, wir sagen Danke!' },
+      hub: { tone: 'happy', text: 'Siehst du die Frau mit der Laterne am Portal? Das ist Reesa, die hat uns gerettet. Komm, wir sagen Danke!' },
       woods: { tone: 'think', text: 'Ich bin Jäger, ich mag Wälder. Aber in dem hier singt kein einziger Vogel.' },
       valtheris: { tone: 'laugh', text: 'So eine große Stadt, und kein einziges Gasthaus hat offen!' },
       sanctum: { tone: 'sad', text: 'Nasse Füße. Ich hasse nasse Füße.' },
