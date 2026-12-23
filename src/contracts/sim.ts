@@ -1,6 +1,6 @@
 /** Laufzeit-Datenmodell der Simulation. Reine Daten (JSON-fähig), keine Three.js-/DOM-Abhängigkeit. */
 import type {
-  AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, PropKind, RegionId, ResourceId,
+  AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, RegionId, ResourceId,
   StatusId, SummonId, WeaponType, BuildingId,
 } from './ids';
 import type { ItemInstance } from './meta';
@@ -124,6 +124,7 @@ export interface Actor {
   potions: number;
   elite: EliteModId[];
   boss: { id: BossId; phase: number; phases: number; /** 0..1 Übergang */ transition: number } | null;
+  /** Zwischengegner: Phase 1 oder 2 (nach der Wendung) */ midboss?: { id: MidbossId; phase: number; phases: number; /** 0..1 Verlauf der Wendung */ transition: number };
   look: FigureLook | null;
   intent: Intent;
   /** Privater Speicher für KI/Kampf. Wird NICHT übers Netz synchronisiert und darf nicht vom Rendering gelesen werden. */
@@ -267,6 +268,7 @@ export type SimEvent =
   | { type: 'fx'; fx: string; x: number; z: number; r: number; element: Element; dir?: number; x2?: number; z2?: number }
   | { type: 'synergy'; id: string; name: string; x: number; z: number; byId: number; withId: number }
   | { type: 'bossIntro'; actorId: number; bossId: BossId } | { type: 'bossPhase'; actorId: number; bossId: BossId; phase: number } | { type: 'bossDown'; bossId: BossId }
+  /** Zwischengegner: Auftritt, Wendung, Fall */ | { type: 'midboss'; actorId: number; midboss: MidbossId; what: 'intro' | 'turn' | 'down' }
   | { type: 'bark'; actorId: number; text: string; voice?: string; /** Stimmung für den Laut, fehlt = neutral */ tone?: Tone }
   | { type: 'pickup'; playerId: number; kind: Pickup['kind']; item?: ItemInstance; resource?: ResourceId; amount: number }
   | { type: 'reward'; playerId: number; xp: number }
