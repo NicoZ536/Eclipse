@@ -77,6 +77,8 @@ export default {
   bForgeBig: (p) => at(p, 'smithy', { prep: forged, scale: 1.3, click: ['.bl-cells .cell'] }), bTeachBig: (p) => at(p, 'archive', { scale: 1.3 }), bPortalBig: (p) => at(p, 'portal', { scale: 1.3 }),
   bForgeIdle: (p) => at(p, 'smithy', { prep: forged }),
   bRework: (p) => at(p, 'smithy', { prep: forged, tab: 'rework', click: ['.bl-cells .cell', '[data-fk="act"]'] }).then(() => calm(p)),
+  /** Umschmieden einer Prägung: die letzte Zeile gewählt */
+  bReworkTrait: async (p) => { await at(p, 'smithy', { prep: forged, tab: 'rework', click: ['.bl-cells .cell'] }); await calm(p); await p.evaluate(() => { const l = document.querySelectorAll('.bl-affixes .bl-row'); l[l.length - 1].click(); }); await p.waitForTimeout(150); await p.evaluate(() => { document.querySelector('[data-fk="act"]').click(); }); await p.waitForTimeout(700); await p.evaluate(() => { const l = document.querySelectorAll('.bl-affixes .bl-row'); l[l.length - 1].scrollIntoView({ block: 'end' }); }); },
   bCraft: (p) => at(p, 'smithy', { prep: forged, tab: 'craft' }),
   bMade: (p) => at(p, 'smithy', { prep: forged, tab: 'craft', click: ['[data-fk="act"]'] }).then(() => calm(p)),
   bScrap: (p) => at(p, 'smithy', { prep: forged, tab: 'scrap', click: ['[data-fk="q-rare"]', '[data-fk="q-uncommon"]'] }),

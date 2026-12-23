@@ -123,6 +123,7 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
   if (direct && amount > 0 && s.element === 'shadow') shadowTouch(w, src!, t);
   if (!s.linked && amount > 0) shareSoulbind(w, src, t, amount);
   if (direct && !blocked) runEffects(w, src, 'onHit', { target: t, amount, crit, heavy: !!s.heavy, element: s.element, tags });
+  if (blocked && src && src !== t) runEffects(w, t, 'onBlock', { source: src });
   if (amount > 0) runEffects(w, t, 'onHurt', { source: src, amount });
   if (t.hp <= 0 && !t.dead && !t.downed) { if (t.kind === 'player' || t.kind === 'companion') knockDown(w, t); else kill(w, t, src); }
   return amount;

@@ -3,12 +3,13 @@ import type { ClassId, Element, EquipSlot, WeaponType } from '../contracts/ids';
 import { ELEMENTS, RARITY_NAME } from '../contracts/ids';
 import type { AffixStat, CharacterSave, ItemInstance, ProfileSave } from '../contracts/meta';
 import { ATTRIBUTE_IDS, ATTRIBUTE_NAME } from '../contracts/meta';
-import type { PlayerSetup, StatBlock } from '../contracts/sim';
+import type { EffectRef, PlayerSetup, StatBlock } from '../contracts/sim';
 import { AFFIXES, affixDef, affixWeight, formatStat, formatValue, num, statUnit } from '../data/affixes';
 import { SLOT_NAME, affixRange, findBase, itemStats, upgradeFactor } from '../data/items';
 import { countSets, findSet } from '../data/legendaries';
 import { PACE, WEAPON_RATE } from '../data/fightRates';
 import { LEGENDARIES } from '../data/legendaryIds';
+import { TIER_NAME, findTrait, traitAmount, traitPower, traitRange, traitText, traitTier, traitWorth, traitsOf } from '../data/traits';
 import { elementShare } from '../sim/elements';
 import { Classes } from '../sim/registry';
 import { targetSlot } from './inventory';
@@ -17,17 +18,25 @@ import { ATTRIBUTE_EFFECT as E, buildSetup, elementsOf, finalStats, totalAttribu
 /** Grobe Stärke eines Gegenstands für diesen Charakter; dient zum Sortieren und als Vorschlag. */
 export function itemScore(c: CharacterSave, it: ItemInstance): number {
   let s = 0; for (const [stat, v] of itemStats(it)) { const a = affixDef(stat), w = Math.min(1.6, 0.4 + affixWeight(a, c.classId) * 0.6); s += (v / statUnit(stat, 10)) * w; }
-  return Math.round((s + (it.legendary ? 2.5 : 0) + (it.setId ? 1.5 : 0)) * 10);
+  return Math.round((s + (it.legendary ? 2.5 : 0) + (it.setId ? 1.5 : 0) + traitWorth(it) * 0.15) * 10);
 }
 
 export interface ItemLine { stat: AffixStat; text: string; value: number; /** möglicher Bereich als Text */ range?: string; /** 0..1 Güte des Wurfs */ quality?: number; /** Elementwert, den Waffe und belegte Fähigkeiten nicht nutzen */ idle?: boolean }
+/** Eine Prägung, fertig formuliert */
+export interface TraitLine { id: string; name: string; /** I bis V */ tier: string; value: number; text: string; /** möglicher Bereich und Obergrenze */ range: string; cap: string }
 export interface ItemInfo {
   name: string; /** z. B. "Seltenes Großschwert" */ typeLine: string; rarityName: string; slotName: string; kind: string; itemLevel: number; upgrade: number; score: number | null;
-  base: ItemLine[]; affixes: ItemLine[]; legendary: string | null;
+  base: ItemLine[]; affixes: ItemLine[]; legendary: string | null; traits: TraitLine[];
   set: { name: string; lore: string; worn: number; total: number; pieces: { name: string; worn: boolean }[]; bonuses: { count: number; text: string; active: boolean }[] } | null;
   usable: boolean; className: string | null;
 }
 export const legendaryText = (e: { id: string; value: number }): string => { const l = LEGENDARIES.find((x) => x.id === e.id); return l ? l.text.replace('{v}', String(Math.round(e.value))) : ''; };
+
+/** Prägungen eines Stücks einschließlich Schmiedestufe */
+export const traitLines = (it: ItemInstance): TraitLine[] => traitsOf(it).flatMap((t) => {
+  const def = findTrait(t.id), range = def && traitRange(def, it.rarity); if (!def || !range) return []; const k = traitPower(it.upgrade), value = t.value * k;
+  return [{ id: t.id, name: def.name, tier: TIER_NAME[traitTier(it.rarity)]!, value, text: traitText({ id: t.id, value }), range: `${num(range[0] * k, def.digits)} bis ${traitAmount(def, range[1] * k)}`, cap: traitAmount(def, def.cap) }];
+});
 
 /** Vollständige, fertig formulierte Beschreibung für Tooltips. */
 export function describeItem(it: ItemInstance, c?: CharacterSave | null): ItemInfo {
@@ -39,7 +48,7 @@ export function describeItem(it: ItemInstance, c?: CharacterSave | null): ItemIn
     itemLevel: it.itemLevel, upgrade: it.upgrade, score: c ? itemScore(c, it) : null,
     base: it.base.map(({ stat, value }) => { const v = value * upgradeFactor(it.upgrade, 'base'); return { stat, value: v, text: formatStat(stat, v), idle: idle(stat) }; }),
     affixes: it.affixes.map(({ stat, value }) => { const [lo, hi] = affixRange(stat, it.itemLevel, it.rarity), v = value * f; return { stat, value: v, text: formatStat(stat, v), idle: idle(stat), range: `${formatValue(stat, lo * f)} – ${formatValue(stat, hi * f)}`, quality: hi > lo ? Math.max(0, Math.min(1, (value - lo) / (hi - lo))) : 1 }; }),
-    legendary: it.legendary ? legendaryText(it.legendary) : null,
+    legendary: it.legendary ? legendaryText(it.legendary) : null, traits: traitLines(it),
     set: set ? { name: set.name, lore: set.lore, worn: n, total: set.pieces.length, pieces: set.pieces.map((x) => ({ name: x.name, worn: worn.some((w) => w?.slot === x.slot) })), bonuses: set.bonuses.map((b) => ({ count: b.count, text: b.text, active: n >= b.count })) } : null,
     usable: !c || !it.classId || it.classId === c.classId, className: it.classId ? Classes.find(it.classId)?.name ?? null : null,
   };
@@ -70,7 +79,13 @@ export interface ItemCompare {
   rows: { stat: AffixStat; label: string; from: number; to: number; diff: number; text: string }[];
   /** Veränderung in Prozent */ damage: number; toughness: number; /** Zähigkeit getrennt: gegen Waffen, gegen Magie */ guard: { weapons: number; magic: number };
   /** legendäre Wirkung oder Set-Bonus ändert sich – Zahlen allein sagen dann nicht alles */ effectChange: boolean;
+  /** Prägungen, deren Gesamtstärke sich ändert (gleiche zusammengezählt, mit Obergrenze); in Schaden und Zähigkeit nicht enthalten */ traits: { id: string; name: string; from: number; to: number; text: string }[];
+  /** Unterschied der Prägungsstufen beider Stücke, positiv = das neue ist stärker geprägt */ traitShift: number;
   /** andere Waffenart: Schläge und schwerer Angriff spielen sich anders */ styleChange: boolean;
+}
+function traitChanges(before: EffectRef[], after: EffectRef[]): ItemCompare['traits'] {
+  const at = (l: EffectRef[], id: string) => l.find((e) => e.id === id)?.value ?? 0;
+  return [...new Set([...after, ...before].map((e) => e.id))].flatMap((id) => { const def = findTrait(id), from = at(before, id), to = at(after, id); return def && Math.abs(to - from) > 1e-6 ? [{ id, name: def.name, from, to, text: traitText({ id, value: to || from }) }] : []; }).sort((a, b) => Number(b.to > b.from) - Number(a.to > a.from));
 }
 /** Vergleicht einen Gegenstand mit dem getragenen; null, wenn die Klasse ihn nicht tragen kann. */
 export function compareItem(p: ProfileSave, c: CharacterSave, it: ItemInstance, slot?: EquipSlot): ItemCompare | null {
@@ -79,13 +94,13 @@ export function compareItem(p: ProfileSave, c: CharacterSave, it: ItemInstance, 
   const current = c.equipment[to] ?? null, a = current ? itemStats(current) : new Map<AffixStat, number>(), b = itemStats(it);
   const rows = AFFIXES.filter((x) => a.has(x.stat) || b.has(x.stat)).map((x) => { const from = a.get(x.stat) ?? 0, v = b.get(x.stat) ?? 0; return { stat: x.stat, label: x.label, from, to: v, diff: v - from, text: formatStat(x.stat, v - from) }; });
   const swapped: CharacterSave = { ...c, equipment: { ...c.equipment, [to]: it } }, { setup: before, score: r0 } = standingOf(p, c), after = buildSetup(p, swapped);
-  const r1 = rating(finalStats(after), c.level, c.classId, after), key = (l: { id: string; value: number }[]) => l.map((e) => `${e.id}:${e.value}`).sort().join();
-  return { slot: to, current, rows, damage: (r1.damage / r0.damage - 1) * 100, toughness: (r1.toughness / r0.toughness - 1) * 100, guard: { weapons: (r1.weapons / r0.weapons - 1) * 100, magic: (r1.magic / r0.magic - 1) * 100 }, effectChange: key(before.effects) !== key(after.effects), styleChange: before.weapon !== after.weapon };
+  const r1 = rating(finalStats(after), c.level, c.classId, after), key = (l: EffectRef[]) => l.filter((e) => !findTrait(e.id)).map((e) => `${e.id}:${e.value}`).sort().join();
+  return { slot: to, current, rows, damage: (r1.damage / r0.damage - 1) * 100, toughness: (r1.toughness / r0.toughness - 1) * 100, guard: { weapons: (r1.weapons / r0.weapons - 1) * 100, magic: (r1.magic / r0.magic - 1) * 100 }, effectChange: key(before.effects) !== key(after.effects), traits: traitChanges(before.effects, after.effects), traitShift: traitWorth(it) - (current ? traitWorth(current) : 0), styleChange: before.weapon !== after.weapon };
 }
 
 /** An welcher Hand ein Ring mehr bringt. Wirkung eines Legendären oder Sets gibt niemand für ein paar Prozent her. */
 export function betterHand(p: ProfileSave, c: CharacterSave, it: ItemInstance): 'ring1' | 'ring2' {
-  const gain = (slot: 'ring1' | 'ring2') => { const r = compareItem(p, c, it, slot), cur = c.equipment[slot]; return r ? r.damage + r.toughness - (cur?.legendary || cur?.setId ? 8 : 0) : -Infinity; }; return gain('ring2') > gain('ring1') + 1e-9 ? 'ring2' : 'ring1';
+  const gain = (slot: 'ring1' | 'ring2') => { const r = compareItem(p, c, it, slot), cur = c.equipment[slot]; return r ? r.damage + r.toughness + r.traitShift * 0.4 - (cur?.legendary || cur?.setId ? 8 : 0) : -Infinity; }; return gain('ring2') > gain('ring1') + 1e-9 ? 'ring2' : 'ring1';
 }
 
 export interface StatRow { id: string; label: string; text: string; hint: string }

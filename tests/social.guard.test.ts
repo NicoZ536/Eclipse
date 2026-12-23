@@ -43,7 +43,7 @@ describe('Mission', () => {
   });
   it('wer immer wieder geht und kommt, wird langsamer; die anderen nicht', async () => {
     const s = serve(), { l: [a], m } = await s.party('guardian'), b = await s.player('shade'), c = await s.player('arcanist'); let n = 0; for (let k = 0; k < 40; k++) { if (!m.seatOf(b.account.id)) m.join(b.who(), a!.account.id); await s.run(0.5); if (m.seatOf(b.account.id)) { n++; m.leave(b.account.id); } } expect(n).toBeGreaterThanOrEqual(5); expect(n).toBeLessThanOrEqual(7);
-    m.join(b.who(), a!.account.id); m.join(c.who(), a!.account.id); await s.run(1); expect(m.seatOf(c.account.id)).toBeTruthy(); await s.run(15); expect(m.seatOf(b.account.id)).toBeTruthy();
+    m.join(b.who(), a!.account.id); m.join(c.who(), a!.account.id); await s.run(1); expect(m.seatOf(c.account.id)).toBeTruthy(); expect(b.last('notice')!.text).toBe('Du warst schon oft in dieser Mission. In 15 Sekunden kannst du wieder dazu.'); await s.run(15); expect(m.seatOf(b.account.id)).toBeTruthy();
   });
   it('Namen von Wanderern sind auch in der Mission gesäubert', () => {
     const p = profile('Held', 'guardian'), c = p.characters[0]!, name = (n: string) => { c.name = n; const h = heroOf(p, c.id, 1); return typeof h === 'string' ? h : h.setup.name; }; expect(name('a\u202eb\nc\u0000d')).toBe('ab c d'); expect(name('Hurensohn')).toBe('*********'); expect(name('\u200b')).toBe('Wanderer'); expect(name('Mira')).toBe('Mira');

@@ -239,7 +239,12 @@ export class Account implements AccountApi, RoomSave {
   async handOver(h: Handover): Promise<AccountResult<{ runId: string }>> { try { return { ok: true, ...(await this.d.api.call('POST expedition', h)) }; } catch (e) { const f = failed(e); return f.code === 'internal' && !(e instanceof ApiFault) ? { ...f, code: 'offline' } : f; } }
   async knows(ticket: string, run: string): Promise<boolean | null> { try { return (await this.d.api.call('GET expedition', { ticket, run })).known; } catch (e) { return e instanceof ApiFault && e.code === 'not_found' ? false : null; } }
   async unseenRuns(): Promise<RunReceipt[]> { try { return await this.mine(() => this.d.api.call('GET runs/unseen')); } catch { return []; } }
-  async seenRuns(runIds: string[]): Promise<void> { try { if (runIds.length) await this.mine(() => this.d.api.call('POST runs/seen', { runIds })); } catch { /* kommt beim nächsten Start noch einmal */ } }
+  /** Quittieren. Kommt es nicht an (der Server startet gerade neu), folgen noch ein paar Versuche: sonst erschiene dasselbe Ergebnis beim nächsten Start wieder. */
+  async seenRuns(runIds: string[], tries = 4): Promise<void> {
+    if (!runIds.length) return;
+    try { await this.mine(() => this.d.api.call('POST runs/seen', { runIds })); }
+    catch (e) { if (tries > 0 && (!(e instanceof ApiFault) || !['unauthorized', 'bad_request'].includes(e.code))) setTimeout(() => void this.seenRuns(runIds, tries - 1), Math.min(3000, this.d.retry ?? 3000)); }
+  }
 
   // ---------------------------------------------------------------- Anmelden
   private async sign<T extends { account: AccountInfo }>(ask: () => Promise<T>): Promise<AccountResult<Omit<T, 'account'>>> {

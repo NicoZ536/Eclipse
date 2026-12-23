@@ -1,13 +1,14 @@
 import '../../src/sim/content';
 import { BUILDING_IDS, DIFFICULTY_IDS, EXPEDITION_REGIONS } from '../../src/contracts/ids';
 import type { ItemInstance, ProfileSave } from '../../src/contracts/meta';
+import { traitsOf } from '../../src/data/traits';
 import { checksum } from '../../src/meta/saving/envelope';
 import { buildSetup } from '../../src/meta/setup';
 import { publicName } from '../social/words';
 import type { Hero } from './backend';
 
 /** Ein Stück mit genau diesen Werten; Schloss und Neu-Zeichen zählen nicht. */
-export const gearMark = (i: ItemInstance): string => `${i.uid}:${checksum(JSON.stringify([i.baseId, i.slot, i.rarity, i.itemLevel, i.classId, i.weapon, i.base, i.affixes, i.legendary, i.setId, i.upgrade]))}`;
+export const gearMark = (i: ItemInstance): string => `${i.uid}:${checksum(JSON.stringify([i.baseId, i.slot, i.rarity, i.itemLevel, i.classId, i.weapon, i.base, i.affixes, i.legendary, i.setId, i.upgrade, traitsOf(i)]))}`;
 /** Was ein Charakter aus seinem gespeicherten Stand in einen Raum mitbringt. */
 export function heroOf(p: ProfileSave, characterId: string, rev: number): Hero | 'no_character' {
   const c = p.characters.find((x) => x.id === characterId); if (!c) return 'no_character';

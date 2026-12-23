@@ -1,3 +1,4 @@
+import { viewH } from './viewport';
 import type { ActionId } from '../contracts/meta';
 import { ACTION_BIT, MENU_ACTIONS, isTyping, reservedKey, type Deck } from './deck';
 
@@ -6,7 +7,7 @@ export type Capture = (code: string | null, refused?: string) => void;
 
 /** Tastatur und Maus mit freier Belegung. Tasten heißen wie `KeyboardEvent.code`, Maustasten `Mouse0`…`Mouse4`. */
 export class KeyMouse {
-  x = innerWidth / 2; y = innerHeight / 2; /** Eine Maus wurde schon bewegt */ seen = false;
+  x = innerWidth / 2; y = viewH() / 2; /** Eine Maus wurde schon bewegt */ seen = false;
   /** seit dem letzten Bild angefallene Abstandsänderung (Mausrad) */ zoom = 0;
   private held = new Set<string>(); private capture: Capture | null = null;
 

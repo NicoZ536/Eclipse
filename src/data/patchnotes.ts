@@ -1,0 +1,41 @@
+/**
+ * Patchnotes: jede veröffentlichte Fassung in wenigen kurzen Sätzen, die neueste zuerst.
+ * Mit jeder neuen Fassung kommt hier oben ein Eintrag dazu; er erscheint nach dem Update einmal als Fenster und bleibt in den Einstellungen nachlesbar.
+ */
+export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
+
+export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 30, date: '2026-12-23', lines: ['Neu: Patchnotes. Sie erscheinen nach jedem Update und stehen in den Einstellungen.', 'iPhone: Das Bild füllt den Bildschirm gleich beim Start, ohne leeren Streifen unten.'] },
+  { nr: 29, date: '2026-12-23', lines: ['Neu: Prägungen. Gegenstände ab „Ungewöhnlich“ haben besondere Eigenschaften.', 'Neue, flüssigere Animationen für Helden und Gegner.', 'Umhänge bewegen sich bei 60 und 120 Bildern gleich.'] },
+  { nr: 28, date: '2026-12-23', lines: ['Ausgebaute Gebäude bleiben sichtbar.'] },
+  { nr: 27, date: '2026-12-23', lines: ['Viele kleine Fehler in Kampf, Koop und Konto behoben.'] },
+  { nr: 26, date: '2026-12-23', lines: ['Alle Helden haben neue, detailliertere Modelle.'] },
+  { nr: 25, date: '2026-12-23', lines: ['Die Segenswahl wartet, bis der letzte Gegner gefallen ist.', 'Ladeanzeigen zeigen, dass das Spiel arbeitet.'] },
+  { nr: 24, date: '2026-12-23', lines: ['Umhänge und Haare schwingen wieder so frei wie am Anfang.'] },
+  { nr: 23, date: '2026-12-23', lines: ['Umhänge, Haare und Roben sind nicht mehr steif.'] },
+  { nr: 22, date: '2026-12-23', lines: ['Die Bildrate erholt sich nach großen Kämpfen wieder.', 'Neu: Einstellung „Bildrate“.'] },
+  { nr: 21, date: '2026-12-23', lines: ['Das Spiel läuft in Kämpfen und beim Laden flüssiger.'] },
+  { nr: 20, date: '2026-12-23', lines: ['Große Optimierung: weniger Ruckler bei gleicher Grafik.'] },
+  { nr: 19, date: '2026-12-23', lines: ['Neue Klänge für die Bosse, bessere Abmischung.'] },
+  { nr: 18, date: '2026-12-23', lines: ['Neues Klangsystem mit neuen Klängen und neuer Musik.'] },
+  { nr: 17, date: '2026-12-23', lines: ['43 Sprachzeilen klingen lebendiger.'] },
+  { nr: 16, date: '2026-12-23', lines: ['Neue Stimmen und bessere deutsche Texte.'] },
+  { nr: 15, date: '2026-12-23', lines: ['Neue Animationen und Effekte für die Bosse.', 'Stoff rutscht nicht mehr durch die Figuren.'] },
+  { nr: 14, date: '2026-12-22', lines: ['Stoff verhält sich bei hoher Bildrate nicht mehr verrückt.'] },
+  { nr: 13, date: '2026-12-22', lines: ['Weniger Ruckler in den ersten Sekunden und im Kampf.'] },
+  { nr: 12, date: '2026-12-22', lines: ['Funde lassen sich unterwegs vergleichen und sofort anlegen.', 'Neue Ausrüstung ist sofort an der Figur zu sehen.'] },
+  { nr: 11, date: '2026-12-22', lines: ['Aufgeräumte Menüs im Hochformat.'] },
+  { nr: 10, date: '2026-12-22', lines: ['Feuer, Rauch, Stoffe, Ketten und Kristalle bewegen sich.'] },
+  { nr: 9, date: '2026-12-22', lines: ['Texte in Menüs, Fähigkeiten und Handbuch neu geschrieben.'] },
+  { nr: 8, date: '2026-12-22', lines: ['PC: eigener Mauszeiger, Blocken mit der rechten Maustaste.', 'Das Bild bleibt auch in Menüs scharf.'] },
+  { nr: 7, date: '2026-12-22', lines: ['Schatten und Minikarte hinken nicht mehr hinterher.'] },
+  { nr: 6, date: '2026-12-22', lines: ['Die Lautstärke der Effekte passt zueinander.'] },
+  { nr: 5, date: '2026-12-22', lines: ['Das Bild bleibt nach der Segenswahl scharf.', 'Musik ist so laut wie die Effekte.'] },
+  { nr: 4, date: '2026-12-22', lines: ['Hauptmenü neu geordnet.', 'Ruhigere Kamera zu viert.'] },
+  { nr: 3, date: '2026-12-22', lines: ['Keine unsichtbaren Hindernisse mehr.', 'Neue Anzeige für bis zu vier Spieler.'] },
+  { nr: 2, date: '2026-12-22', lines: ['Bosse und Gegnerwellen sind auf Gruppen abgestimmt.'] },
+  { nr: 1, date: '2026-12-22', lines: ['Das Spiel läuft auf einem eigenen Server, mit Konten und Koop für bis zu vier Spieler.'] },
+];
+export const LATEST_NOTE = PATCH_NOTES[0]!.nr;
+/** Was seit dem letzten Lesen dazukam. Ein Stand von vor den Patchnotes bekommt nur die neueste, nicht die ganze Geschichte. */
+export const unreadNotes = (seen: number | undefined): readonly PatchNote[] => (seen === undefined ? PATCH_NOTES.slice(0, 1) : PATCH_NOTES.filter((n) => n.nr > seen));

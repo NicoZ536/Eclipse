@@ -9,6 +9,7 @@ import { usedElements } from '../sim/elements';
 import { Abilities, Classes, Effects, Talents } from '../sim/registry';
 import { itemStats } from '../data/items';
 import { setEffects } from '../data/legendaries';
+import { wornTraits } from '../data/traits';
 import { COUNTER } from './common';
 import { SANCTUARY, sanctuaryPerk } from '../data/sanctuary';
 
@@ -46,13 +47,13 @@ function addItemStat(s: StatBlock, stat: AffixStat, v: number) {
   }
 }
 
-/** Effekte aus Talenten, legendären Gegenständen und Sets. Doppelt getragene Legendäre zählen nur mit dem höchsten Wert. */
+/** Effekte aus Talenten, legendären Gegenständen, Sets und Prägungen. Doppelt getragene Legendäre zählen nur mit dem höchsten Wert. */
 export function collectEffects(c: CharacterSave): EffectRef[] {
   const out: EffectRef[] = [], items = Object.values(c.equipment), best = new Map<string, number>();
   for (const id in c.talents) { const t = Talents.find(id), r = c.talents[id]!; if (t && r > 0) out.push(...t.effects(Math.min(r, t.maxRank))); }
   for (const it of items) if (it?.legendary) best.set(it.legendary.id, Math.max(best.get(it.legendary.id) ?? 0, it.legendary.value));
   for (const [id, value] of best) out.push({ id, value });
-  out.push(...setEffects(items)); return out;
+  out.push(...setEffects(items), ...wornTraits(items)); return out;
 }
 /** Geschichts-Flags für NPC-Dialoge und Fundstücke; Zählwerke der Ziele (n_…) bleiben außen vor. */
 const storyFlags = (p: ProfileSave): string[] => Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER));

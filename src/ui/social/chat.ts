@@ -2,6 +2,7 @@
  * Unterhaltung: Umgebung, Gruppe und je Freund ein eigener Verlauf. Am PC eine Tafel unten links, die Welt bleibt zu sehen; am Telefon füllt sie, was die
  * Bildschirmtastatur übrig lässt. Fremder Text kommt nur als Textknoten ins Dokument.
  */
+import { viewH } from '../../input/viewport';
 import { SOCIAL, type ChatChannel, type ChatLine } from '../../contracts/social';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw, type Child } from '../core/dom';
@@ -69,7 +70,7 @@ export function chatPanel(ui: Ui, arg = ''): View {
 
   /** Am Telefon füllt die Tafel genau den sichtbaren Ausschnitt: Safari verkleinert für die Tastatur nur ihn, nicht die Seite. */
   const fit = () => {
-    if (!ui.phone) { el.style.height = el.style.top = ''; return; } const v = visualViewport, ht = Math.round(v?.height ?? innerHeight), typing = innerHeight - ht > 90; el.style.height = `${ht}px`; el.style.top = `${Math.round(v?.offsetTop ?? 0)}px`; el.classList.toggle('typing', typing); if (stick) body.scrollTop = body.scrollHeight;
+    if (!ui.phone) { el.style.height = el.style.top = ''; return; } const v = visualViewport, seen = Math.round(v?.height ?? innerHeight), ht = innerHeight - seen > 1 ? seen : viewH(), typing = innerHeight - ht > 90; el.style.height = `${ht}px`; el.style.top = `${Math.round(v?.offsetTop ?? 0)}px`; el.classList.toggle('typing', typing); if (stick) body.scrollTop = body.scrollHeight;
   };
   visualViewport?.addEventListener('resize', fit); visualViewport?.addEventListener('scroll', fit); const seen = () => read(); document.addEventListener('visibilitychange', seen);
   const off = [onShift(s, () => `${socialKey(s)}${JSON.stringify(s.unread)}${s.visitors.length}${s.lines(ch, peer || undefined).at(-1)?.id}`, () => { read(); draw(); }), s.on('line', () => { read(); draw(); }), s.on('sorry', (e) => { if (e.re !== 'chat' && e.re !== 'say' && e.re !== 'quick') return; hint.textContent = e.message; if (sent && sent.key === keyOf(ch, peer) && !field.value) { field.value = sent.text; measure(); } sent = null; })];

@@ -2,6 +2,7 @@
  * Schnellchat. Am PC und mit dem Gamepad ein Rad, das steht, solange die Taste gehalten wird: Maus oder rechter Stick wählen, Loslassen sendet, die Mitte bricht ab.
  * Mausrad und Steuerkreuz blättern zu den übrigen acht. Am Telefon eine Leiste über den Daumen, ein Tipp sendet.
  */
+import { viewH } from '../../input/viewport';
 import type { QuickId } from '../../contracts/social';
 import type { Ui } from '../core/ctx';
 import { h, setFlag, setText } from '../core/dom';
@@ -16,7 +17,7 @@ export function sector(dx: number, dy: number, n: number, dead: number): number 
 /** tote Mitte in Pixeln */ const DEAD = 34;
 
 export class QuickWheel {
-  readonly layer = h('div.layer.layer-quick'); private page = 0; private pick = -1; private open = false; private byPad = false; private cx = 0; private cy = 0; private mx = innerWidth / 2; private my = innerHeight / 2; private raf = 0; private items: HTMLElement[] = []; private mid = h('span.soc-mid'); private wheel = h('div.soc-wheel', { role: 'group', 'aria-label': 'Schnellchat' }); private strip: HTMLElement | null = null;
+  readonly layer = h('div.layer.layer-quick'); private page = 0; private pick = -1; private open = false; private byPad = false; private cx = 0; private cy = 0; private mx = innerWidth / 2; private my = viewH() / 2; private raf = 0; private items: HTMLElement[] = []; private mid = h('span.soc-mid'); private wheel = h('div.soc-wheel', { role: 'group', 'aria-label': 'Schnellchat' }); private strip: HTMLElement | null = null;
   constructor(private ui: Ui) {
     addEventListener('pointermove', (e) => { this.mx = e.clientX; this.my = e.clientY; if (this.open && !this.byPad) this.aim(sector(this.mx - this.cx, this.my - this.cy, 8, DEAD)); }, { passive: true, capture: true });
     addEventListener('blur', (e) => { if (e.target === window) this.close(); }); addEventListener('wheel', (e) => { if (!this.open) return; e.preventDefault(); e.stopImmediatePropagation(); if (Math.abs(e.deltaY) > 2 && performance.now() - this.turned > 160) this.turn(); }, { passive: false, capture: true });
@@ -32,7 +33,7 @@ export class QuickWheel {
   hold(down: boolean) {
     if (!down) { if (!this.open) return; const id = this.pick < 0 ? undefined : QUICK_PAGES[this.page]![this.pick]; this.close(); if (id) this.send(id); return; }
     if (this.open) return; if (!this.audible) return this.ui.toast('Gerade hört dich niemand. Lade jemanden ein.'); if (this.ui.input.device === 'touch') return this.toggleStrip();
-    this.open = true; this.byPad = this.ui.input.device === 'gamepad'; this.page = 0; const r = Math.min(230, innerWidth / 2 - 8, innerHeight / 2 - 8); this.cx = this.byPad ? innerWidth / 2 : Math.max(r, Math.min(innerWidth - r, this.mx)); this.cy = this.byPad ? innerHeight / 2 : Math.max(r, Math.min(innerHeight - r, this.my));
+    this.open = true; this.byPad = this.ui.input.device === 'gamepad'; this.page = 0; const r = Math.min(230, innerWidth / 2 - 8, viewH() / 2 - 8); this.cx = this.byPad ? innerWidth / 2 : Math.max(r, Math.min(innerWidth - r, this.mx)); this.cy = this.byPad ? viewH() / 2 : Math.max(r, Math.min(viewH() - r, this.my));
     this.wheel.style.left = `${this.cx}px`; this.wheel.style.top = `${this.cy}px`; this.fill(); this.layer.append(this.wheel); this.pick = -2; this.aim(-1); if (this.byPad) this.poll();
   }
   private fill() {

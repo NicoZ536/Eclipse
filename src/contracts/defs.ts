@@ -80,6 +80,7 @@ export interface EffectDef {
   /** Tödlicher Treffer; true = abgewendet (der Haken setzt das Leben selbst) */ onLethal?(c: EffectCtx & { source: Actor | null }): boolean;
   /** Eigene Beteiligung an einer Synergie (als Auslöser oder Vorbereiter) */ onSynergy?(c: EffectCtx & { id: string; target: Actor; /** der andere Beteiligte, 0 = allein */ mateId?: number }): void;
   onParry?(c: EffectCtx & { source: Actor }): void;
+  /** Angriff mit der Deckung abgefangen, ohne Parade */ onBlock?(c: EffectCtx & { source: Actor }): void;
   onHeal?(c: EffectCtx & { target: Actor; amount: number }): void;
   onTick?(c: EffectCtx, dt: number): void;
   /** Multiplikator auf ausgehenden Schaden */ outgoing?(c: EffectCtx & { target: Actor; element: Element; heavy: boolean; tags: string[] }): number;

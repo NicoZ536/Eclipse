@@ -1,3 +1,5 @@
+import { viewH } from '../input/viewport';
+import { followNews } from './panels/news';
 import type { AppApi, AudioApi, GameSession, InputApi, RenderApi, ScreenId, UiAction, UiSound } from '../contracts/app';
 import type { ActionResult, MetaAction } from '../contracts/meta';
 import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
@@ -58,7 +60,7 @@ class UiShell implements Ui {
     installEngraving(root); this.desk = new Desk(this, () => { this.guard?.cover(); this.syncInput(); }); this.wheel = new QuickWheel(this); this.notices = new Notices(this);
     root.append(this.hudLayer, this.wheel.layer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.notices.layer, this.askLayer, h('div.layer.layer-toast', this.toastBox), this.loading.el); app.curtain = this.loading;
     this.system = new SystemLayer(this, () => this.disturbed()); this.system.el.addEventListener('focusin', (e) => { const from = e.relatedTarget; if (from instanceof HTMLElement && !this.system.el.contains(from)) this.below.system = markFocus(root, from); }); root.append(this.system.el); this.system.sync();
-    this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings();
+    this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); followNews(this);
     const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer]) edges.watch(l);
     // Beim Drehen meldet iOS die Größe in mehreren Schritten, teils zu früh. Maßgeblich ist, was die Oberfläche wirklich einnimmt.
     const sized = () => this.measure(); new ResizeObserver(sized).observe(root); addEventListener('resize', sized); addEventListener('orientationchange', () => setTimeout(sized, 250)); visualViewport?.addEventListener('resize', sized);
@@ -231,7 +233,7 @@ class UiShell implements Ui {
   // ---- Größe und Darstellung
   private size = '';
   private measure() {
-    const w = this.root.clientWidth || innerWidth, ht = this.root.clientHeight || innerHeight, size = `${w}x${ht}`, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
+    const w = this.root.clientWidth || innerWidth, ht = this.root.clientHeight || viewH(), size = `${w}x${ht}`, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
     if (size !== this.size) { this.size = size; hideTip(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
     this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;
