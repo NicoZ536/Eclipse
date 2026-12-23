@@ -20,7 +20,7 @@ const hero = (p) => p.evaluate(() => { const a = window.__app, c = a.character; 
 const title = (p) => p.evaluate(() => document.querySelector('.sys-veil h3')?.textContent ?? null), press = (p, text) => p.locator('.layer-system button', { hasText: new RegExp(`^${text}$`) }).tap();
 /** Expedition mit Beute: 900 Erfahrung, 1234 Gold, 40 Gegner, ein geräumter Ort, drei Funde */
 const start = (p, cls = 'guardian') => p.evaluate(async (c) => {
-  const a = window.__app; if (!a.character) a.createCharacter('Torvald', c); a.updateSettings((s) => { s.quality = 'low'; }); a.startExpedition('woods', 'wanderer'); await new Promise((ok) => setTimeout(ok, 1500));
+  const a = window.__app; if (!a.character) a.createCharacter('Torvald', c); a.updateSettings((s) => { s.quality = 'low'; }); a.startExpedition('woods', 'wanderer'); while (a.screen === 'loading' || a.curtain?.up) await new Promise((ok) => setTimeout(ok, 50)); await new Promise((ok) => setTimeout(ok, 1000));
   const s = a.session, w = s.world, l = w.lootOf(s.localId), base = a.character.equipment.weapon; for (const x of w.state.actors) if (x.kind === 'enemy') x.dead = true; w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true]));
   l.xp = 900; l.kills = 40; l.resources.gold = 1234; s.state.run.cleared.push(1); for (const [i, rarity] of ['legendary', 'epic', 'common'].entries()) l.items.push({ ...structuredClone(base), uid: 'fund' + i, name: ['Eid des Winters', 'Glutwacht', 'Alte Klinge'][i], rarity });
 }, cls);

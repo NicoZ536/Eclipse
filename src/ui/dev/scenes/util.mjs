@@ -14,7 +14,7 @@ export const rich = (page) => page.evaluate(() => {
 });
 /** Startet Zuflucht oder Expedition und lässt die Welt kurz laufen. */
 export const play = async (page, region = 'woods', cls = 'guardian', lvl = 7) => {
-  await char(page, cls, lvl); await rich(page); await page.evaluate((r) => { const a = window.__app; if (r === 'hub') a.enterHub(); else a.startExpedition(r, 'wanderer'); }, region); await page.waitForTimeout(700);
+  await char(page, cls, lvl); await rich(page); await page.evaluate((r) => { const a = window.__app; if (r === 'hub') a.enterHub(); else a.startExpedition(r, 'wanderer'); }, region); await page.waitForFunction(() => window.__app.screen !== 'loading' && !window.__app.curtain?.up, null, { timeout: 60000 }); await page.waitForTimeout(700);
 };
 /** Zugriff auf die lokale Simulation: fn(world, spieler) – nur Entwicklung. */
 export const sim = (page, fn, arg) => page.evaluate(([f, x]) => { const w = window.__app.session.world, me = w.actor(window.__app.session.localId); return new Function('w', 'me', 'arg', `return (${f})(w, me, arg)`)(w, me, x); }, [fn.toString(), arg]);
