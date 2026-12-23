@@ -38,3 +38,31 @@ Zehn Einträge der Gebietslisten verglichen. Stark genug: Verfluchter Ritter, Ek
 ## Kosten
 
 Rechenzeit der Bewegung für 30 gleiche Figuren je Bild bei 60 Bildern, bester Lauf von vier, vorher → nachher: gemischt 0,396 → 0,393 ms; Dornenbestie 0,125 → 0,136; Glutteufel 0,175 → 0,181; Aschenschamane 0,383 → 0,385; Rabenjäger 0,516 → 0,502; Kettenschmied 0,229 → 0,233. Die Haltungsebene kostet unter 0,001 ms je begleitete Person oder Träger, alle anderen Figuren haben sie nicht. Gemessen am Rechner, nicht am Telefon.
+
+# Abschluss: Waffen der Helden, Bosse, Zuflucht
+
+## Helden und Waffen (`bewegung-k-waffen.jpg`)
+
+Geprüft: alle zwölf Waffenarten mit jedem Angriff als Bildfolge, dazu alle Waffen der Beute in der Hand. Der Griff sitzt überall.
+
+- Fünf Waffenarten schlugen wie eine andere und haben jetzt eigene Bewegungen: Schattensicheln reißen auf, scheren zu, mähen und fliegen kreuzweise; der Seelenstab schöpft und stemmt; die Runenscheibe wird gerissen, gestoßen, als Diskus gezogen und im Kreis gedreht; der Kristall wird gekegelt, gestoßen und geschleudert; aus dem Fluchbuch reißt er Seiten.
+- Durchdringung, gemessen am Waffennetz jedes Beutestücks gegen Rumpf und Kopf über alle Angriffe, Stand und Lauf: im Mittel 0,62 → 0,38 % der Bilder, kein Angriff mehr über 5 % (vorher zwei). Übrig bleibt ein Rest beim Großschwert: In den ersten zwei bis drei Hundertstel der Rückhand streift die Klinge den Helm. Umhänge hat diese Messung nicht erfasst, sie sind nur nach Augenschein geprüft.
+
+## Bosse (`bewegung-k-bosse.jpg`)
+
+Alle fünf ganz angesehen: Auftritt, jede Attacke, Phasenwechsel, Taumeln, Tod. Schläge, Auftritte, Phasenwechsel und Tode waren stark und bleiben. Steif waren die langen Haltungen:
+
+- Taumeln aller fünf: ringen nach Luft, stemmen sich mehrmals hoch und brechen wieder ein
+- Orakel: Blick stemmt sich gegen den Strahl, Tropfen mit ganzem Leib geworfen
+- Herz: Spirale kreiselt, die Versiegelung wird in immer kürzeren Stößen bekämpft, die Flutwand wogt
+- Aschefürst: Ruf zieht die Leiber ruckweise aus der Glut, Jagd und Esse mit Rückstoß; Hirsch: schüttelt vor dem Sturmlauf das Geweih
+
+Vorwarnzeiten und Treffer sind unverändert.
+
+## Zuflucht (`bewegung-k-zuflucht.jpg`)
+
+Vorher standen alle und machten alle paar Sekunden eine kurze Geste. Jetzt hat jeder ein Tagwerk in Schichten: Brannoc schmiedet (mit Klang), Ysolde liest, blättert und schreibt, Maera hält kniend Andacht, Corvin zählt und prüft Ware, Talla übt ihre Hiebfolge, Reesa hält mit der Laterne Ausschau. Begleiter beim Rasten: Aldric wacht auf dem Knie, Ilvara zeichnet Glyphen, Renn richtet Pfeile, Seraphe birgt verirrte Lichter. Tritt ein Held heran, ruht die Arbeit und er bekommt einen Gruß.
+
+## Kosten
+
+30 gleiche Figuren je Bild, bester Lauf von vier, vorher → nachher in ms: gemischt 0,388 → 0,388; Schattenläufer 0,441 → 0,445; Arkanist 1,098 → 1,120; Seelenrufer 0,705 → 0,707; Hirsch 0,395 → 0,397; Aschefürst 0,479 → 0,485; Herz 0,677 → 0,669. Das Tagwerk kostet unter 0,001 ms je Person. Gemessen am Rechner, nicht am Telefon.

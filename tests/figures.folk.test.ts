@@ -12,7 +12,13 @@ import { CONTACT } from '../src/render/figures/anim/timing';
 import { reel, strain, thud } from '../src/render/figures/models/midbosses_kit';
 import { swell } from '../src/render/figures/models/enemies_b_moves';
 import { qualityFor } from '../src/render/quality';
-import { MIDBOSS_IDS } from '../src/contracts/ids';
+import { CLASS_WEAPONS, MIDBOSS_IDS } from '../src/contracts/ids';
+import { TRADES } from '../src/render/figures/anim/trades';
+import { ARMS } from '../src/render/figures/anim/arms';
+import { listener } from '../src/render/figures/anim/stir';
+import { heave, shove, tries } from '../src/render/figures/models/bosses_labour';
+import { Abilities } from '../src/sim/registry';
+import '../src/sim/content';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const actor = (o: Any): Any => ({ ...IDLE_ACTOR, id: 1, kind: 'summon', defId: 'ward_guest', team: 'players', npc: 'npc_maera', hp: 100, stats: { maxHp: 100 }, x: 0, z: 0, mem: {}, ...o });
@@ -56,6 +62,33 @@ describe('Menschen in Aufträgen', () => {
   });
   it('kostet niemanden sonst etwas: gewöhnliche Figuren haben keine Haltungsebene', () => { expect(Folk.wants(actor({ defId: 'wolf', kind: 'enemy' }), world([]))).toBe(false); expect(Folk.wants(actor({ kind: 'player', defId: 'guardian' }), world([], null))).toBe(false); expect(Folk.wants(actor({}), null)).toBe(false); expect(Folk.wants(actor({ kind: 'player', defId: 'guardian' }), { state: { actors: [] } } as Any), 'im Raum läuft noch kein Durchgang').toBe(false); });
 });
+
+describe('Tagwerk in der Zuflucht', () => {
+  const hub = (actors: Any[]): Any => ({ ...world(actors), map: { regionId: 'hub' } });
+  it('jeder Bewohner und jeder Begleiter hat eines, die Schleifen schließen', () => {
+    expect(Object.keys(TRADES).sort()).toEqual(['c_arcanist', 'c_guardian', 'c_healer', 'c_hunter', 'npc_brannoc', 'npc_corvin', 'npc_maera', 'npc_talla', 'npc_veyra', 'npc_ysolde'].sort());
+    for (const [n, t] of Object.entries(TRADES)) { const st = stancePose('focus'), c = bakeMove(t.k, st), a = newPose(), b = newPose(); sampleClip(c, 0, a); sampleClip(c, 0.99999, b); for (let i = 0; i < C.N; i++) expect(Math.abs(a[i]! - b[i]!), `${n} Kanal ${i}`).toBeLessThan(0.01); expect(t.work[0]).toBeGreaterThan(c.dur); expect(t.rest[0]).toBeGreaterThan(4); }
+  });
+  it('arbeitet in Schichten, hört für den Helden auf und grüßt ihn einmal', () => {
+    const a = actor({ kind: 'companion', defId: 'npc_talla' }), h = hero(20), s = hub([h, foe(3)]), r = run(a, s, 1, { name: 'npc_talla' }); let work = 0, rest = 0; for (let i = 0; i < 240; i++) { if (run(a, s, 0.5, { folk: r.f, fps: 20 }).now === 'trade') work++; else rest++; }
+    expect(work, 'trotz Trainingspuppe nebenan').toBeGreaterThan(rest); expect(rest).toBeGreaterThan(20); expect(r.acts).toEqual([]);
+    h.x = -2; expect(run(a, s, 1, { folk: r.f }).now).toBe(null); expect(r.acts).toEqual(['greet']); h.x = -9; run(a, s, 1, { folk: r.f }); h.x = -2; run(a, s, 1, { folk: r.f }); expect(r.acts, 'nicht bei jedem Schritt aufs Neue').toEqual(['greet']);
+  });
+  it('nur in der Zuflucht', () => { const a = actor({ kind: 'companion', defId: 'ilvara' }); expect(Folk.wants(a, hub([]), 'c_arcanist')).toBe(true); expect(Folk.wants(a, { ...hub([]), map: { regionId: 'woods' } }, 'c_arcanist')).toBe(false); });
+  it('zu jedem Umlauf der Schmiede klingen die Schläge', () => { let n = 0; const old = listener.tell; listener.tell = (x) => { expect(x).toMatchObject({ who: 'npc_brannoc', kind: 'calm', nr: 0, own: true }); n++; }; try { const a = actor({ kind: 'companion' }), r = run(a, hub([hero(20)]), 0.1, { name: 'npc_brannoc' }); (r.f as Any).working = true; (r.f as Any).shift = 99; run(a, hub([hero(20)]), 3.9 * 3 + 1, { folk: r.f }); } finally { listener.tell = old; } expect(n).toBe(4); });
+});
+describe('Eigene Schläge je Waffenart', () => {
+  it('gehören zu vorhandenen Fähigkeiten, und keine zwei Waffen einer Klasse schlagen gleich', () => {
+    for (const [cls, set] of Object.entries(ARMS)) { for (const id of Object.keys(set)) { const d = Abilities.find(id) as Any; expect(d, id).toBeTruthy(); expect(d.classId).toBe(cls); expect((CLASS_WEAPONS as Any)[cls]).toContain(d.weapon); } const seen = Object.values(set).flatMap((o) => fan(o)).map((m) => JSON.stringify(m.k)); expect(new Set(seen).size).toBe(seen.length); }
+  });
+  it('die Hand steht zum Treffer am Ziel, gleich bei jeder Bildrate', () => {
+    for (const [cls, set] of Object.entries(ARMS)) for (const id of Object.keys(set)) { const d = Abilities.find(id) as Any, at: THREE.Vector3[] = []; for (const fps of [30, 60, 120]) {
+      const f = createFigure(actor({ kind: 'player', defId: cls, look: { weapon: d.weapon, armorTier: 2, weaponTier: 2, tint: '#5a3fa0' } }), qualityFor('high')) as Any, a: Any = { ...IDLE_ACTOR, kind: 'player', defId: cls, hp: 100, stats: { maxHp: 100 }, anim: { clip: d.anim, t: 0, dur: d.windup + d.active + d.recover, seq: 1 }, action: { id, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } }, rnd = Math.random; Math.random = () => 0.3;
+      try { const end = d.windup + d.active, n = Math.round(end * fps); for (let i = 1; i <= n; i++) { a.anim.t = a.action.t = (i / n) * end; f.update(a, end / n, null); } } finally { Math.random = rnd; } f.root.updateMatrixWorld(true); at.push(f.socket('chest', new THREE.Vector3()).clone()); f.dispose(); }
+      expect(at[0]!.distanceTo(at[1]!), `${id} bei 30`).toBeLessThan(0.14); expect(at[2]!.distanceTo(at[1]!), `${id} bei 120`).toBeLessThan(0.1); expect(at[1]!.z, `${id} geht mit`).toBeGreaterThan(-0.25); }
+  });
+});
+describe('Ringende Bosse', () => { it('Versuche steigen langsam, fallen schnell und enden bei null', () => { expect(heave(0)).toBe(0); expect(heave(1)).toBe(0); expect(heave(0.61)).toBeGreaterThan(0.95); let last = 0; for (let q = 0; q <= 1; q += 0.005) { const v = heave(q); expect(v).toBeGreaterThanOrEqual(0); expect(Math.abs(v - last)).toBeLessThan(0.04); last = v; } expect(tries(0, [[1, 1]])).toEqual([0, 0]); expect(shove(1, [2])[0]).toBe(0); expect(shove(2.12, [2])[0]).toBeGreaterThan(0.9); expect(shove(4, [2])[0]).toBe(0); }); });
 
 const OWN = [...MIDBOSS_IDS, 'thorn_beast', 'ember_fiend', 'ash_shaman'];
 describe('Eigene Angriffe mit Gewicht', () => {

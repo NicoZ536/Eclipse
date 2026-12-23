@@ -2,6 +2,7 @@
  * Bewegungen des Gefallenen Wächters: ein Leib, der sein Schwert hinter sich herzieht. Jede Fähigkeit hat eine eigene Klingenbahn.
  * Ausholen 0..1, Wirkteil 1..2, Erholung 2..3; Hände in Armlängen ab Schulter (rechts = -X), dR = Klingenrichtung, root = [Drehung, Neigung, Rolle, Höhe, Drehpunkt].
  */
+import { tries, within } from './bosses_labour';
 import type { MoveSet } from '../anim/clips';
 import type { Move } from '../anim/strikes';
 import { weighted } from '../anim/weight';
@@ -124,7 +125,12 @@ const BASE: Record<string, Move> = {
     { u: 0.86, ...PLANT, hip: [0, -0.64, 0.04], hipR: [0.2, 0, 0], spine: [0.28, 0, 0], chest: [0.2, 0, 0], head: [-0.36, 0, 0], fR: [-0.14, 0, -0.5, 1], fL: [0.14, 0, 0.36], two: 1 },
     { u: 0.95, R: [-0.2, -0.5, 0.4], dR: [-0.5, -0.7, 0], hip: [0, -0.2, 0], hipR: [0.02, -0.2, 0], spine: [0, 0, 0], chest: [-0.05, 0, 0], head: [0, 0.1, 0], two: 0 }] },
   // Taumeln: Rückstoß, sackt aufs Knie, stützt sich auf die Klinge, der Kopf hängt; stemmt sich wieder hoch
-  stagger: { o: { phased: false, dur: 3.6, fullBody: true, blend: 0.08, add: (p, t, u) => { if (u > 0.2 && u < 0.86) { const e = Math.sin(Math.min(1, Math.max(0, (u - 0.5) / 0.2)) * Math.PI); p[C.chest]! += Math.sin(t * 2.7) * 0.09 - 0.16 * e; p[C.head]! += Math.sin(t * 2.7 - 0.7) * 0.1 - 0.3 * e; p[C.hip + 1]! += 0.26 * e; p[C.chest + 2]! += Math.sin(t * 31) * 0.03 * e; } /* schwerer Atem, ein vergeblicher Versuch aufzustehen */ const k = u > 0.2 && u < 0.8 ? 1 : 0; p[C.chest]! += Math.sin(t * 3.6) * 0.05 * k; p[C.hip + 1]! += Math.sin(t * 3.6 + 0.5) * 0.02 * k; p[C.head]! += Math.sin(t * 3.6 - 0.6) * 0.04 * k; } }, k: [
+  stagger: { o: { phased: false, dur: 3.6, fullBody: true, blend: 0.08, add: (p, t, u) => {
+    // kniet über dem Schwert: schwerer Atem, zwei Versuche am Griff, dann gibt das Knie nach
+    const w = within(u, 0.14, 0.86, 0.06); if (w <= 0) return; const [up, hit] = tries(t, [[0.95, 0.9], [2.05, 0.95]]), b = Math.sin(t * 4.4);
+    p[C.hip]! += 0.05 * Math.sin(t * 2) * w; p[C.hip + 1]! += (0.34 * up - 0.1 * hit + 0.02 * b) * w; p[C.hipR + 2]! += 0.06 * Math.sin(t * 2 + 0.6) * w; p[C.spine]! -= (0.26 * up - 0.08 * hit) * w; p[C.chest]! += (0.11 * b - 0.24 * up + 0.14 * hit) * w; p[C.chest + 1]! += 0.18 * up * w; p[C.chest + 2]! += 0.035 * up * Math.sin(t * 31) * w; p[C.head]! += (0.1 * Math.sin(t * 4.4 - 0.7) - 0.55 * up + 0.24 * hit) * w; p[C.head + 1]! += 0.18 * Math.sin(t * 1.7) * w;
+    p[C.L]! -= 0.3 * up * w; p[C.L + 1]! += 0.44 * up * w; p[C.L + 2]! += 0.3 * up * w; p[C.R + 1]! -= 0.12 * up * w; p[C.jaw]! += 0.5 * up * w;
+  } }, k: [
     { u: 0.035, R: [-0.8, 0.1, -0.1], dR: [-0.7, 0.5, -0.4], L: [0.8, 0.2, 0.2], hip: [0, 0, -0.26], hipR: [-0.24, 0.2, 0], spine: [-0.26, 0.1, 0], chest: [-0.36, 0.16, 0.05], head: [-0.5, 0, 0.1], jaw: 1, fR: [-0.1, 0, -0.46, 0.4], fL: [0.12, 0.05, 0.1, -0.3], root: [0, 0, 0, 0, 0] },
     { u: 0.12, R: [-0.05, -0.4, 0.72], dR: [0.05, -0.98, 0.16], L: [0.6, -0.6, 0.3], hip: [0, -0.66, 0], hipR: [0.26, 0.05, 0], spine: [0.4, 0, 0.06], chest: [0.36, 0, 0.06], head: [0.35, 0, 0.1], jaw: 0.4, fR: [-0.14, 0.02, -0.52, 1.1], fL: [0.14, 0, 0.36] },
     { u: 0.2, R: [-0.02, -0.34, 0.74], dR: [0.05, -0.98, 0.16], L: [0.44, -0.86, 0.3], hip: [0, -0.74, 0], hipR: [0.26, 0.05, 0], spine: [0.46, 0, 0.1], chest: [0.42, 0, 0.1], head: [0.62, 0, 0.14], jaw: 0.4, fR: [-0.14, 0.02, -0.54, 1.15], fL: [0.14, 0, 0.36] },
