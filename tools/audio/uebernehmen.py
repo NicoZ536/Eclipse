@@ -2,7 +2,7 @@
 """
 Übernimmt fertige Klänge aus einem Werkstattordner ins Spiel und schreibt die Klanglisten unter tools/audio/listen neu.
     python3 tools/audio/uebernehmen.py <Werkstatt>        braucht nur Python
-Der Werkstattordner enthält kampf/gegner/welt/musik.json (Bestellung), dieselben als .done.json (Fertigung), voice.done.json und out/.
+Der Werkstattordner enthält kampf/gegner/welt/musik.json (Bestellung), dieselben als .done.json (Fertigung) und out/. Laute der Personen: laute.py.
     python3 tools/audio/uebernehmen.py <Werkstatt> --musik <Satz>
 Nur einzelne Musikstücke und Akzente aus <Satz>.done.json und out/<Satz>/ (samt uebergaenge.json); alles andere bleibt, Raten vorhandener Akzente auch.
 Danach: messen.py (Pegel aller Dateien), node tools/audiomanifest.mjs (Verzeichnis für das Spiel).
@@ -116,20 +116,6 @@ def music(shop, batch='musik'):
     return out, pieces
 
 
-def voices(shop):
-    """Nur Zeilen, deren Text im Spiel steht: Der Dateiname ist der Hash des Textes."""
-    rows, sends, skipped = load(shop, 'voice.done.json')['zeilen'], {}, []
-    for key, z in rows.items():
-        rel = f'voice/{key}.mp3'
-        if not os.path.exists(os.path.join(OUT, rel)):
-            skipped.append(key)
-            continue
-        if z['neu']:
-            copy(os.path.join(shop, 'out', 'voice', f'{key}.mp3'), rel)
-        sends.setdefault(str(z['hall']['zubringer_db']), []).append(key)
-    return sends, skipped
-
-
 def merge(shop, batch):
     """Trägt einen Satz Musik in die vorhandenen Listen ein."""
     paths = [os.path.join(HERE, 'listen', f'{n}.json') for n in ('akzente', 'stuecke')]
@@ -157,6 +143,4 @@ if __name__ == '__main__':
     accents, pieces = music(shop)
     write(os.path.join(HERE, 'listen', 'akzente.json'), accents)
     write(os.path.join(HERE, 'listen', 'stuecke.json'), pieces)
-    sends, skipped = voices(shop)
-    write(os.path.join(HERE, 'listen', 'stimme.json'), sends)
-    print('Musik', len(pieces), 'Stücke,', len(accents), 'Akzente; Stimmen', {k: len(v) for k, v in sends.items()}, 'ohne Text im Spiel:', skipped)
+    print('Musik', len(pieces), 'Stücke,', len(accents), 'Akzente')

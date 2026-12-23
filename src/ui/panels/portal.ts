@@ -8,7 +8,7 @@ import { h } from '../core/dom';
 import { DIFFICULTY_NAME, DIFFICULTY_TEXT } from '../core/format';
 import { btn } from '../core/widgets';
 import { icon } from '../icons/icon';
-import { greeting } from './buildings/keepers';
+import { welcome } from './buildings/keepers';
 import { realmSvg, ROUTE, TALL, WIDE } from './buildings/realm';
 import { someOf } from './buildings/goods';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
@@ -18,7 +18,7 @@ import { buildingView, keeperStrip, type BuildingView } from './buildings/shared
 
 type Goal = Exclude<RegionId, 'hub'>;
 export function portalPanel(ui: Ui, arg?: string): View {
-  const { app } = ui, said = greeting('portal'); let region: Goal = startRegion(app.profile) as Goal, diff: DifficultyId = 'wanderer', drawn = '';
+  const { app } = ui, said = welcome(ui, 'portal'); let region: Goal = startRegion(app.profile) as Goal, diff: DifficultyId = 'wanderer', drawn = '';
   /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */ const aim = () => { if (!isGuest(ui) && canEnter(app.profile, region, diff)) app.aim?.(region); }; aim();
   const choose = (r: Goal) => { if (r === region) return; ui.click(); region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; aim(); view.redraw(); };
 

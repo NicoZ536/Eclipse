@@ -5,28 +5,32 @@ import type { World } from '../World';
 import { angleTo, clamp } from '../../core/math';
 import { Regions } from '../registry';
 import { storyOf } from './api';
-import { hasNews } from './talk';
+import { hasNews, openTalk } from './talk';
 
 /** Plätze der Puppen, Versatz zur Mitte des Sandplatzes; mit höherem Ausbau kommen weitere hinzu. */
 const DUMMY_SPOTS = [[0, 4.2], [-4, 3.2], [4, 3.2], [-6.4, 0.6], [6.4, 0.6]] as const;
 const NEWS_EVERY = 0.5;
-interface HubMem { t: number; /** Akteur-IDs, Index = Platz */ dummies: number[] }
+/** s nach der Ankunft, bis Reesa nach der ersten Mission das Wort nimmt */ const WAKE = 1.8;
+interface HubMem { t: number; wake?: number; /** Akteur-IDs, Index = Platz */ dummies: number[] }
 
 export function initHub(w: World) {
   w.state.run.discovered = w.map.rooms.map((r) => r.id); // die eigene Heimat ist bekannt
   w.mem.hub = { t: 0, dummies: [] } satisfies HubMem; pointTheWay(w);
 }
-/** Erst zu Veyra, solange sie etwas Neues zu sagen hat; danach durch das Portal ins nächste Gebiet. */
+/** Die ersten Wege nach dem Aufwachen: Jeder zeigt nebenbei, wofür der Ort da ist. */
+const FIRST = [['talla', 'Geht zu Talla, ihr seid stärker geworden'], ['brannoc', 'Bringt eure Funde zu Brannoc in die Schmiede']] as const;
+/** Erst zu Reesa, solange sie etwas Neues zu sagen hat; danach durch das Portal ins nächste Gebiet. */
 function pointTheWay(w: World) {
-  const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), to = w.state.interactables.find((i) => (ask ? i.kind === 'npc' && i.data.npc === 'veyra' : i.kind === 'building' && i.data.building === 'portal'));
+  const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), fresh = w.players.every((p) => storyOf(w, p.id).has('prolog_done') && !storyOf(w, p.id).has('boss_hollow_stag')), next1 = !ask && fresh ? FIRST.find(([id]) => w.players.some((p) => hasNews(w, p.id, id))) : undefined, who = ask ? 'veyra' : next1?.[0];
+  const to = w.state.interactables.find((i) => (who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === 'portal'));
   const next = EXPEDITION_REGIONS.map((id) => Regions.get(id)).find((r) => w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`)));
-  run.objective = ask ? 'Sprecht mit Veyra am Portal' : next ? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
+  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : next ? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
-  tendDummies(w, m, dt);
+  tendDummies(w, m, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
   if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY;
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null; if (!topic) continue;

@@ -53,8 +53,8 @@ export function spawnChest(w: World, roomId: number, x: number, z: number, tier:
 /** Zieht `n` verschiedene Segen, die dieser Spieler noch verbessern kann (Rang nach der Wahl in `rank`). */
 export const drawBoons = rollBoons;
 /** Segenauswahl; ohne verfügbare Segen gibt es Essenz. */
-export function offerBoons(w: World, playerId: number, o: { n?: number; title?: string; text?: string; /** zusätzliche Ränge */ extra?: number } = {}) {
-  const list = drawBoons(w, playerId, o.n ?? 3), a = w.actor(playerId); if (!a) return; if (!list.length) { dropResource(w, playerId, 'essence', 6, a.x, a.z); return; }
+export function offerBoons(w: World, playerId: number, o: { n?: number; title?: string; text?: string; /** zusätzliche Ränge */ extra?: number; /** festes Angebot statt eines gewürfelten */ list?: string[] } = {}) {
+  const list = o.list?.map((id) => ({ ...Boons.get(id), rank: 1 })) ?? drawBoons(w, playerId, o.n ?? 3), a = w.actor(playerId); if (!a) return; if (!list.length) { dropResource(w, playerId, 'essence', 6, a.x, a.z); return; }
   showDialog(w, playerId, { id: `boon_${nextSerial(w)}`, kind: 'boon', title: o.title ?? 'Ein neuer Segen', text: o.text ?? 'Wähle einen Segen für diesen Lauf.', options: list.map((b) => { const r = b.rank + Math.min(o.extra ?? 0, b.maxRank - b.rank); return { id: b.id, label: r > 1 ? `${b.name} ${'I'.repeat(Math.min(3, r))}` : b.name, desc: b.desc(r), tone: b.element, icon: b.icon }; }) }, 'boon', { extra: o.extra ?? 0, list: list.map((b) => b.id) }, true);
 }
 DialogHandlers.add('boon', (w, pid, option, data) => {

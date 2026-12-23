@@ -117,12 +117,12 @@ const TIP_READ_MS = 1500;
 export function titleScreen(ui: Ui): View {
   const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), slot = h('div.title-slot'), here = env();
   const el = h('div.screen.title', titleArt(), h('div.title-body', access.el, h('div.title-mark', wordmark()), nav, slot)); let seen = 0;
-  ui.render.setBackdrop({ kind: 'title' });
+  ui.render.setBackdrop({ kind: 'title' }); if (!app.invite) app.prolog?.prepare(); // angefangener Wanderer: Der Film steht bereit, wenn er weiterspielt
   const coop = () => { if (!app.character) { ui.toast('Dafür brauchst du erst einen Wanderer.'); createFrom(app, 'coop'); } else app.go('lobby'); };
   const act: Record<EntryId, () => void> = {
     /** Mit Einladung: erst den Wanderer wählen oder erstellen, dann führt jene Ansicht in die Lobby. */
     invite: () => void together(ui, () => app.go(app.profile.characters.length ? 'select' : 'create')), coop: () => void together(ui, coop),
-    resume: () => app.enterHub(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
+    resume: () => app.setOut(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
   };
   const entry = (e: Entry) => h('button.menu-entry', { type: 'button', class: `${e.main ? 'main' : ''}${e.closed ? ' acc-locked' : ''}`, disabled: e.closed, 'data-autofocus': !!e.main, 'data-fk': e.label, onclick: () => { ui.click(); act[e.id](); } },
     icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null));

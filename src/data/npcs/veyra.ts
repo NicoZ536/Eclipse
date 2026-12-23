@@ -1,10 +1,10 @@
-/** Veyra, Portalwächterin und Älteste: ruhig, warm, direkt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen. */
+/** Reesa, Portalwächterin und Älteste: ruhig, warm, direkt. Erklärt immer das nächste Ziel. Wunsch: einmal noch einen Sonnenaufgang sehen. Die Kennung `veyra` ist ihr früherer Name und bleibt überall (Spielstände, Laute, Modell). */
 import { BOSS_FLAG as B, talk, type NpcDef } from '../story/types';
 export const veyra: NpcDef = {
-  id: 'veyra', name: 'Veyra', role: 'Portalwächterin', bye: 'Danke, Veyra.',
+  id: 'veyra', name: 'Reesa', role: 'Portalwächterin', bye: 'Danke, Reesa.',
   talks: [
     talk('talk_veyra_start', {}, {
-      a: { tone: 'happy', text: 'Ihr seid wach, wie schön! Ich bin Veyra. Tote haben euch auf der alten Straße überfallen, und ich habe euch in unseren Hof gebracht. Er heißt „Die Letzte Glut“, und hier seid ihr sicher.', options: [['Warum stehen Tote wieder auf?', 'lost']] },
+      a: { tone: 'happy', text: 'Ihr seid wach, wie schön! Ich bin Reesa. Tote haben euch auf der alten Straße überfallen, und ich habe euch in unseren Hof gebracht. Er heißt „Die Letzte Glut“, und hier seid ihr sicher.', options: [['Warum stehen Tote wieder auf?', 'lost']] },
       lost: { tone: 'sad', text: 'Weil die Sonne fehlt. Vor hundert Jahren hat Fürst Karhaz sie an seine Zitadelle gekettet, um sie für sich allein zu haben. Seitdem ist es dunkel, und die Toten finden keine Ruhe. Wir nennen sie die Verlorenen.', options: [['Warum sind wir hier sicher?', 'fire']] },
       fire: { tone: 'neutral', text: 'Weil in unserem Feuer ein Splitter der Sonne liegt. Davor haben die Verlorenen Angst. Euch hat er das Leben gerettet, und seitdem holt er euch hierher zurück, wenn ihr im Kampf fallt.', options: [['Und was sollen wir tun?', 'goal']] },
       goal: {

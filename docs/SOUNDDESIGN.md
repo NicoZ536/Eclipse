@@ -172,7 +172,7 @@ Synergie: `sy_core` plus beide Elemente, zu zweit (`withId ≠ byId`) zusätzlic
 | 0,5 s | | `boss_*_roar` |
 | 1,6–2,6 s | Namenstafel | `ak_boss_auftritt`: Motivkopf in der Stimme des Bosses |
 | 2,6 s | Kampf frei | Musik Phase 1, dünn; `arena_*` |
-| 4,2 s | Bosszeile | Sprachabsenkung |
+| 4,2 s | Laut des Bosses zu seiner Zeile | Absenkung `utter` |
 | **Phase** 0,0 s | `bossPhase`, 3,2 s unverwundbar | `boss_*_phase`; `ak_boss_phase` startet sofort. **Die laufende Musikschleife wird nicht stumm**, sie sinkt in 0,6 s auf −12 dB und Tiefpass 700 Hz und läuft weiter |
 | 0,0 s bis zwei Takte | | `ak_boss_phase`: von Anfang an hörbare Rückwärtsluft, dann Motiv, Pauken im Takt des Stücks |
 | zwei Takte (`eins_s` des Akzents) | | Eins des neuen Musikabschnitts, alte Schleife in 20 ms aus |
@@ -181,7 +181,7 @@ Synergie: `sy_core` plus beide Elemente, zu zweit (`withId ≠ byId`) zusätzlic
 | **Tod** 0,0 s | `bossDown` | `bd_kill`; alles andere in 60 ms aus |
 | 0,35 s | | `boss_*_death` |
 | 1,2 s | | `ak_boss_tod`, bei 2,8 s auf −12 dB |
-| 2,8 s | letzte Zeile | Sprache über Nachhall |
+| 2,8 s | letzter Laut | über Nachhall |
 | 8–12 s | Truhe, Portal | Stille, dann Bett ohne Schlagwerk |
 
 **Körper (`bossBody.ts`).** Ein Boss soll nie länger als eine Sekunde schweigen: Zwischen zwei Angriffen regt er sich alle 0,9 bis 1,3 s, nie im Gleichmaß, davon jedes dritte Mal mit einem eigenen Atemzug (`hs_breath`, `fg_breath`, `do_idle`, `at_breath`), dazwischen mit Klängen seiner Gattung. Das Herz hat seinen Schlag, nur alle 4 bis 5 s spannt sich seine Haut (`eh_breath`). **Holt er aus, bricht der Atem in 0,12 s ab**, damit die Ansage frei steht. Liegt er offen, müht er sich hörbar (`*_strain_loop`; Wächter: Atem und Platten im Wechsel, Herz: versiegende Leere). Schwere Treffer entlocken jedem höchstens alle 1,6 s seinen eigenen Schmerzlaut (`*_hurt`). Eigene Ansagen und Schläge je Angriff samt Rate, Pegel und fester Fassung stehen in `BOSS_HOW` (`danger.ts`), etwa ein eigener Ton je Erinnerung des Herzens.
@@ -248,7 +248,7 @@ stimme, oberfläche ──────────────────┘
 
 | Dauerklang | Ziel am Ausgang (integriert) |
 |---|---|
-| Sprache | −19 LUFS |
+| Laute der Personen | −19 LUFS in den lautesten 250 ms, Bosse +2,5 dB, im Kampf +2,5 dB |
 | Musik Gebiet / Kampf / Boss | −25 / −24,4 / −21,5 LUFS; Eigenes und Gefahr dafür −0,8 dB (`CLOSE_TRIM` in `mixer.ts`) |
 | Weltgrund, gemessen über 350 Hz | −40 LUFS; schweigt die Musik: +6 dB |
 | Kampf zu viert, gesamt | −18 ± 2 LUFS |
@@ -296,11 +296,12 @@ Verdrängte Klänge in 25 ms ausblenden, **nie in ihren ersten 80 ms**.
 | Bosskanal | −4 | −2 | −6 | – | 300 / Dauer / 400 |
 | Bossruf | −10 | aus | −12 | −10 | 60 / 900 / 600 |
 | Musikakzent | −3 | −4 | – | – | 40 / Länge / 300 |
-| Sprache (`eigen` −3, Boss −6, Gefahr nie) | −8 | siehe 8.4 | −8 | −7 | 80 / Satz / 600 |
+| Laut einer Person (`utter`; Boss −4, Eigenes und Gefahr nie) | −4 | −2 | −4 | −3 | 30 / Laut / 400 |
+| Gesprochenes, etwa im Film (`speech`; `eigen` −3, Boss −6, Gefahr nie) | −8 | −6, mit Schichten −3,5 | −8 | −7 | 80 / Satz / 600 |
 | legendäre / mythische Beute | −5 / −9 | −5 / −9 | – | – | 40 / 1.200 / 2.000 |
 | Fenster offen / Pause | −6 / −12, Tiefpass 2,5 kHz | −3 / −9 | – | – | 200 / offen / 200 |
 
-Je Bus gilt die **stärkste** Absenkung, keine Summe. Boden −14 dB. Eigenes senkt Gefahr nie ab; Gefahr senkt Eigenes um höchstens 3 dB. Leichte Treffer bewegen die Musik nicht.
+Je Bus gilt die **stärkste** Absenkung, keine Summe. Boden −14 dB. Eigenes senkt Gefahr nie ab; Gefahr senkt Eigenes um höchstens 3 dB. **Vorrang der Warnzeichen** (`ALERT`, `Mixer.alert`): Setzt ein Zeichen ein, das mir gilt, öffnet sich 0,35 s lang eine schmale Lücke bei 1,2 kHz (Güte 0,6): −9 dB im Übrigen samt Musik, hinter dessen Verdichtung, −4 dB in Eigenem. Tiefen und Höhen bleiben stehen, darum pumpt es nicht. Leichte Treffer bewegen die Musik nicht.
 
 ### 5.5 Schutz vor Ermüdung
 - Nie dieselbe Datei wie bei den letzten zwei Malen. Rate ±4 % bei Geräusch, **0 bei Tönen**. Pegel ±1,5 dB je Schicht.
@@ -342,7 +343,7 @@ Safari verrät nicht verlässlich, was angeschlossen ist. Darum Einstellung „A
 
 - **Impulsantworten werden gerechnet, nicht geladen:** Rauschen mit festem Startwert in 6 Oktavbändern, je Band exp(−6,91·t/RT60), Hochpass 180 Hz, Energie 1, Länge bis −42 dB (rund 0,7 × RT60), am Ende ausgeblendet. Nur bei Bedarf, **höchstens drei zugleich im Speicher**.
 - Zwei `ConvolverNode` für die Blende (1,5 s, Hysterese), im Ruhezustand einer verbunden. Kleine Qualitätsstufe: Antwort mono, auf 0,8 s gekürzt.
-- **Zubringer:** Boss 1,2 · Einschläge, Tore, Truhen, Rufe 1,0 · Partner 1,0 · Schritte 0,6 · Quellen 0,5 · eigener schwerer Treffer, Tötung und Boss 0,8 (doppelt), leichter 0,15 · Schritte in der Mischprobe 0,8 · Zurufe 0,4 · Parade 0,3 · Bosszeilen 0,35, Obelisk und Seelen 0,3, übriger Dialog 0,1 (Vorlauf 25–30 ms, während gesprochen wird 6 dB tiefer; Werte je Zeile in `voice.done.json`) · **Gefahr, Oberfläche, Musik 0**. Der Hallweg hat einen eigenen Hochpass bei 200 Hz. Anhebung der Rückführung nur bei schweren Einsätzen (Zubringer ≥ 0,9): platz +13, hof +5, wald +4, wasserhalle +3, schlucht +2, halle +1 dB. Gemessen liegt die Fahne (150–600 ms) des schweren Treffers in allen sieben geprüften Räumen 3,7 bis 8,8 dB über dem Grund.
+- **Zubringer:** Boss 1,2 · Einschläge, Tore, Truhen, Rufe 1,0 · Partner 1,0 · Schritte 0,6 · Quellen 0,5 · eigener schwerer Treffer, Tötung und Boss 0,8 (doppelt), leichter 0,15 · Schritte in der Mischprobe 0,8 · Parade 0,3 · Laute im Gespräch −22 dB, von Begleitern −14, von Bossen −11 (Vorlauf 25 ms) · **Gefahr, Oberfläche, Musik 0**. Der Hallweg hat einen eigenen Hochpass bei 200 Hz. Anhebung der Rückführung nur bei schweren Einsätzen (Zubringer ≥ 0,9): platz +13, hof +5, wald +4, wasserhalle +3, schlucht +2, halle +1 dB. Gemessen liegt die Fahne (150–600 ms) des schweren Treffers in allen sieben geprüften Räumen 3,7 bis 8,8 dB über dem Grund.
 - **Entfernung:** voll bis 4 m, −4,5 dB je Verdopplung, aus bei 34 m (Boss und Ferne 60 m). Tiefpass 18 kHz bei 4 m, 9 bei 12 m, 4 bei 25 m, 2 bei 40 m. Hallanteil +6 dB je Verdopplung ab 6 m, höchstens −3 dB.
 - **Verdeckung:** Strecke Ohr → Quelle über `map.solid`: Mauer, Fels, Ruine 1,0, Wald 0,35; Fallgitter 0,2, Schleier und Dornen 0,5, Feuer 0,3; Wasser, Lava, Leere 0. Je Meter −2 dB und halbe Grenzfrequenz, höchstens −9 dB / 900 Hz. **Gefahr und Eigenes werden nie verdeckt.**
 
@@ -461,10 +462,12 @@ Näherungen [M]; vor dem Schnitt auf das gemessene Taktraster setzen und **in Ze
 
 **Steigerung:** Phase 1 schlank (−20 LUFS), Phase 2 +1,9 dB, Phase 3 noch einmal +1,9 dB mit dichteren Trommeln, Holzschlägen und Blechstößen. Im Spiel liegt Phase 2 auf dem Ziel −21,5 LUFS, Phase 1 und 3 weichen halb so weit ab wie in der Aufnahme (rund −22,5 und −21), damit der Anfang nicht untergeht. Naht jeder Schleife höchstens 3 dB Pegelunterschied. Orakel: Phase 1 hat in der Neufassung 16 Takte. Hirsch Phase 3 ist um +14 Cent gestimmt.
 
-### 8.4 Sprache
-**Dateien sind trocken.** Kein Echo, kein Hall in der Datei; Figuren bekommen Tiefe nur durch eine leise, unter 500 Hz begrenzte Zweitlage. Der Raum kommt aus dem Hall des Spiels: Vorlauf 20–40 ms, unter laufender Sprache −6 dB, am Satzende in 250 ms hoch. Alle Zeilen: −18,5 ± 0,5 LUFS, Spitze höchstens −1,5 dBTP nach MP3, S-Laute höchstens +2 dB gegen das Präsenzband (Ausreißer bis +2,2). Je Schlüssel ein Hallzubringer: `tools/audio/listen/stimme.json`.
+### 8.4 Laute statt Sprache
+Zu jeder Zeile ein kurzer, wortloser Laut der Person in der Stimmung der Zeile; Besetzung, Regeln und Pegel in `docs/AUDIO.md`. **Dateien sind trocken**, der Raum kommt aus dem Hall des Spiels. Weil nichts zu verstehen ist, braucht es keine freigeräumte Sprachmitte: Welt −4, Musik −2 dB genügen, mehr würde bei jedem Weiterklicken pumpen. Gefahr weicht nie.
 
-**Verständlich auch im Kampf:** Stücke mit Schichten −3,5 dB, ohne −6 dB; alles Übrige nach 5.4. Um 2 kHz (Güte 0,7) zusätzlich −8 dB in allem außer Gefahr. Beginnt eine Zeile im Kampf, ist die Stimme 2 dB lauter, im Bosskampf 3,5 dB. Gefahr weicht der Stimme nie. Bosszeilen reden aus: Die nächste wartet bis zu 2 s, die neueste zählt; nur „JETZT!“ und der Tod des Bosses schneiden ab. `dialog` vom Typ `boon`: Musik −3 dB, kein Zustandswechsel.
+Für wirklich Gesprochenes (Film) bleibt der alte Weg im Mischpult: `mixer.voice`, `mixer.clear` (um 2 kHz −8 dB in allem außer Gefahr) und die Absenkungen `speech` und `speechSoft`.
+
+`dialog` vom Typ `boon`: Musik −3 dB, kein Zustandswechsel.
 
 ### 8.5 Leitmotiv und Akzente
 **Glutmotiv** aus dem Titelstück: Stufen 5–2–3–2–♭7–1, in D-Moll **A–E–F–E–C–D**. Kopf A–E–F: geräumt. Schluss C–D: Segen, aufgerichtet. Offen A–E: gefallen. Verfinstert A–Es–F–Es–C–Des: Herz, Phasenwechsel. Aufgehellt mit Fis: letztes Siegel.
@@ -589,7 +592,7 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Spitze am Ausgang | bis +9 dBFS (rechnerisch) | ≤ −1 dBTP |
 | Bossangriffe ohne Ansage | 42 von 55 | 0 |
 | Gesamtlautheit | – | −18 ± 2 LUFS, jede Szene |
-| Sprache mitten im Kampf, Verständlichkeit (STOI, 0..1) | 0,39–0,69 | ≥ 0,55, jede Zeile |
+| Laute mitten im Kampf, Lautheit gegen alles Übrige | – | ≥ −5 dB |
 | Musik über die ganze Schleife | – | je Gebiet −24,4 ± 1, je Bossphase −21,5 ± 1,5 LUFS |
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −25,5 LUFS |
 | Musik im Kampf, solange ich stehe: Verlust durch Absenken | nicht gemessen | ≤ 4 dB, jede Szene |
@@ -684,7 +687,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | `kampf.json`, `gegner.json`, `welt.json` | 143, 117 und 161 neue Klänge mit Auslöser, Block, Paket, Ladeart, Rate und Zielpegel `rel_db` |
 | `akzente.json`, `stuecke.json` | musikalische Akzente je Tonart und Boss; Stücke mit Schleifen und Taktraster |
 | `bestand.json` | weitergenutzte ältere Klänge |
-| `stimme.json` | Hallzubringer je Sprechzeile |
+| `../laute.json` | Laute der Personen: Stimme, Regie, Verfremdung, Schnitt |
 
 **Regeln für neue Klänge**
 - Ein Klang je Vorgabe; Material, Nähe, Verlauf; keine Namen, keine Worte, keine Musik. Hall kommt aus der Audiomaschine, nie aus der Datei. Ausnahmen: Ferne und Musikbausteine.
@@ -697,7 +700,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 
 **Umgesetzt:** Blöcke A bis E. Jeder Klang der Listen hat einen Auslöser, `tools/audio/offen.json` ist leer. 64 ersetzte Altklänge (135 Dateien) sind entfernt, dazu 5 Musik- und 6 Umgebungsdateien.
 
-**Gemessen im Messstand** (`node e2e/audio.mjs`, Chromium; zwölf nachgestellte Kämpfe mit Musik, Hall und ein bis drei Sprechzeilen; schlechteste Szene, Kopfhörer / Handy)
+**Gemessen im Messstand** (`node e2e/audio.mjs`, Chromium; zwölf nachgestellte Kämpfe mit Musik, Hall und Lauten; schlechteste Szene, Kopfhörer / Handy)
 | Prüfung | Ziel | Ergebnis |
 |---|---|---|
 | Spitze am Ausgang | ≤ −1 dBTP | ≤ −2,8 |
@@ -708,7 +711,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | Gefahr über der Mischung, Median je Szene | ≥ 3 dB | ab 4,6 dB, im Mittel 7,9 / 9,8 dB |
 | „jetzt“ | ≥ 3 dB | ab 5,3 dB |
 | schwerer Treffer / Schaden an mir | ≥ 3 dB | ab 3,1 / ab 4,3 dB (Median ab fünf Fällen) |
-| Verständlichkeit der Sprache (STOI) | ≥ 0,55 | 0,58 bis 0,79; vorher 0,39 bis 0,69 |
+| Laute im Kampf gegen alles Übrige | ≥ −5 dB | ab −4,4 dB |
 | Bossmusik samt Absenkung (Phase 2) | ≥ −25,5 LUFS | −23,9 bis −24,5 |
 | Musik über die ganze Schleife | siehe 10 | Gebiete −24,7 bis −25,2; je Phase innerhalb ±1,5 |
 | leichter Treffer, alle Schichten | −20 LUFS | −21,4; schwer +3,5, tödlich +4,9 dB |
@@ -716,6 +719,8 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | eingestimmte Töne, 110 | ≤ 10 Cent | höchstens 4 |
 | dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,6 |
 | Klangregie je Bild | – | nur Abspielen und Schleifen: im Mittel 0,05 bis 0,15 ms, einzelne Bilder bis 15 ms auf ausgelastetem Rechner; samt Regie siehe 9.3 |
+
+**Stand mit Lauten und Vorrang der Warnzeichen (5.4), Kopfhörer / Handy:** Gefahr im Mittel 8,8 / 10,6 dB, „jetzt“ 9,7 / 12,5 dB, eigene schwere Treffer 6,4 / 6,7 dB. Schwächste Bosse am Kopfhörer: Gefahr beim Wächter 3,3 dB, „jetzt“ beim Orakel 3,8 dB. **Offen:** `vier_citadel` misst −21,1 / −20,9 LUFS und bleibt rot. Der Held liegt dort 57 % der Zeit am Boden, wo die Welt mit Absicht um 9 dB und dumpf zurücktritt; solange er steht, sind es −18,2 / −17,9 LUFS. Selbst fast ohne diese Absenkung blieben −20,3 LUFS: Wer liegt, schlägt nicht.
 
 Je Szene geprüft wird der Median ab fünf Fällen; was seltener vorkommt, steht nur da (Schaden beim Gefallenen Wächter: ein Fall, am Handy 1,3 dB). **Einzelne Klänge gehen weiter unter:** zu viert mit 18 Gegnern liegen 32 bis 37 % der Schadensklänge unter 3 dB, beim Hohlen Hirsch die Hälfte von acht Warnungen. Die Zahlen gelten für einen festen Zufall; mit anderen Startwerten (`--zufall=2`) wandern die Mediane kleiner Gruppen um 1 bis 3 dB. Ein STOI um 0,6 heißt: Der Satz ist zu verstehen, aber nicht mühelos.
 

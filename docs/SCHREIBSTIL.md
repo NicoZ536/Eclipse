@@ -16,14 +16,14 @@ Handlung, Figuren, Stimmungen und die zehn Regeln stehen in `docs/GESCHICHTE.md`
 ## 2. Figuren
 Anrede an die Gruppe „ihr“; nur wo ein einzelner Spieler vor einem Fenster steht (Begrüßung in den Gebäuden, Handel), heißt es „du“.
 
-- **Veyra**, Portalwächterin, 107 Jahre: ruhig, warm, direkt. Nennt am Ende das nächste Ziel und wie man hinkommt. „Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Wählt am Portal die Ruinen aus.“
+- **Reesa**, Portalwächterin, 107 Jahre: ruhig, warm, direkt. Nennt am Ende das nächste Ziel und wie man hinkommt. „Der zweite Splitter ist in Valtheris, beim Gefallenen Wächter. Wählt am Portal die Ruinen aus.“
 - **Brannoc**, Schmied: kurze Hauptsätze, trocken, ehrlich auch gegen sich selbst. „Verstärkt zuerst eure Waffe. An der hängt, wie viel Schaden ihr macht.“
 - **Talla**, Ausbilderin: laut, viele Ausrufe, lobt gern, gibt handfeste Ratschläge. „Rote Fläche am Boden? Sofort raus da!“
 - **Maera**, Priesterin: freundlich, müde, trockener Humor über den fehlenden Schlaf. „Ich habe die Augen nicht zu, weil ich bete. Ich bin nur kurz eingeschlafen.“
 - **Corvin**, Händler: schwungvoll, rechnet alles in Gold, wird bei Gefühlen verlegen. „Ich mache euch einen Freundschaftspreis. Der ist genauso hoch wie der normale, aber ich lächle dabei.“
 - **Ysolde**, Archivarin: begeistert, schnell, genau. Erklärt vor jedem Gebiet, wie man den Boss besiegt. „Er rennt immer geradeaus! Springt im letzten Moment zur Seite.“
 - **Wanderhändler:** höflich, sagt, was es kostet und was man bekommt. **Verlorene Seele:** ängstlich, einfache Sätze, will zu ihrem Grab. **Gefangener Bote:** erklärt schnell und praktisch, wie man ihn befreit.
-- **Obelisk:** Kinderrätsel oder eine Frage zur Handlung, die jeder nach dem ersten Gespräch mit Veyra beantworten kann. Falsche Antworten sind klar falsch.
+- **Obelisk:** Kinderrätsel oder eine Frage zur Handlung, die jeder nach dem ersten Gespräch mit Reesa beantworten kann. Falsche Antworten sind klar falsch.
 - **Sonnenhüter** (auch als Herz der Eclipse): Bruder und Schwester, reden abwechselnd, getrennt durch „ – “. Freundlich, wollen nicht kämpfen, die Kette zwingt sie.
 - **Bosse:** sagen vor dem ersten Kampf, wer sie sind und warum sie kämpfen, danach, was gerade passiert. Höchstens 30 Wörter, Zurufe höchstens 12. Wer einen Angriff ansagt, sagt, was man tun soll. Hirsch: gequält. Wächter: Soldat, pflichtbewusst. Orakel: verbittert, weil ihr niemand glaubte. Karhaz: stolz, Vater von Linn.
 - **Begleiter:** Aldric beschützt und mahnt zur Vorsicht. Ilvara weiß es besser. Renn macht Witze und hat Hunger. Seraphe sorgt sich um alle. Jede Zeile ist ein Hinweis oder gilt dem, was man gerade sieht.
@@ -77,7 +77,7 @@ Anrede an die Gruppe „ihr“; nur wo ein einzelner Spieler vor einem Fenster s
 - Kurzmeldungen im Kampf: Ergebnis zuerst, dann Farbe: „Das Siegel ist offen.“
 
 ## 5. Technische Grenzen
-- **Laute statt Sprache:** Zu jeder Zeile spielt das Spiel einen kurzen Laut der Person, passend zu `tone`. Ersatztexte (`alt`, `group`) dürfen eine eigene Stimmung haben.
+- **Laute statt Sprache:** Zu jeder Zeile spielt das Spiel einen kurzen Laut der Person, passend zu `tone`. Ersatztexte (`alt`, `group`) dürfen eine eigene Stimmung haben. Der Wortlaut ist frei änderbar, daran hängt keine Aufnahme.
 - Höchstens 50 Wörter je Text (Ereignisangebote 40), Antworten 9. Kein Text doppelt. „…“ und „ – “ richtig setzen, nie "..." oder drei Punkte. In Dialogen steht Rede in „…“ nur, wenn auch erzählt wird.
 - Ereignisangebote zerlegt der Code: „Preis: X. Dafür: Y.“, „Lege X in die Schale. Dafür: Y.“, „Dafür bis Laufende: Y.“, „(eine Rast halbiert es)“, am Ende der Beschriftung „: 30 Gold“. Dieses Gerüst und die Wörter Trank, Segen, Truhe, Höchstleben, geheilt, Eclipse-Splitter, Rüstung, Gold, Erfahrung, -tempo, schneller, Schaden bleiben wörtlich, sie bestimmen Preis und Symbol. Darum bleibt dort auch „Fähigkeiten laden 8 % schneller“. Titel und Sprechernamen bestimmen das Symbol, also nicht ändern.
 - **Zwei bis vier Spieler:** nie „beide“, „zu dritt“, „gleich zwei“ für die Spieler, außer es gibt eine `group`-Fassung. Besser „alle“, „keiner allein“, „nebeneinander“.

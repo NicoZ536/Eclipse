@@ -44,7 +44,7 @@ const RIDDLES: { q: string; a: [string, string, string] }[] = [
   { q: 'Je mehr man von mir wegnimmt, desto größer werde ich. Was bin ich?', a: ['Ein Loch', 'Ein Berg', 'Ein Brot'] },
   { q: 'Ich gehöre dir, aber die anderen benutzen mich öfter als du. Was bin ich?', a: ['Dein Name', 'Deine Schuhe', 'Dein Bett'] },
   { q: 'Ich trockne dich ab und werde dabei selbst nass. Was bin ich?', a: ['Ein Handtuch', 'Eine Wolke', 'Ein Fluss'] },
-  { q: 'Wer hat die Sonne an die Zitadelle gekettet?', a: ['Fürst Karhaz', 'Der Hohle Hirsch', 'Veyra'] },
+  { q: 'Wer hat die Sonne an die Zitadelle gekettet?', a: ['Fürst Karhaz', 'Der Hohle Hirsch', 'Reesa'] },
   { q: 'Wie viele Splitter der Sonne braucht ihr, um die Zitadelle zu öffnen?', a: ['Vier', 'Zwei', 'Zehn'] },
 ];
 interface Riddle { n?: number; order?: number[]; done?: boolean }

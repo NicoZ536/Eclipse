@@ -8,7 +8,7 @@ import { nbsp, num, short } from '../../core/format';
 import { attachTip } from '../../core/tip';
 import { btn, frame, tabs } from '../../core/widgets';
 import { icon } from '../../icons/icon';
-import { cameo, greeting, KEEPER } from './keepers';
+import { cameo, KEEPER, welcome } from './keepers';
 import { fitStep } from './goods';
 
 // ---------------------------------------------------------------- Vorräte und Kosten
@@ -60,7 +60,7 @@ function works(ui: Ui, id: BuildingId): Child {
  * auf dem Telefon wird daraus ein eigener Reiter. `keeper: 'none'` überlässt die Platzierung der Ansicht.
  */
 export function buildingView(ui: Ui, id: BuildingId, list: BuildingTab[], o: { start?: string; keeper?: 'side' | 'none'; cls?: string } = {}): BuildingView {
-  const said = greeting(id), k = KEEPER[id]; let tab = list.some((t) => t.id === o.start) || o.start === 'works' ? o.start! : list[0]!.id;
+  const k = KEEPER[id], said = welcome(ui, id); let tab = list.some((t) => t.id === o.start) || o.start === 'works' ? o.start! : list[0]!.id;
   const head = h('div.bl-tabs'), tools = h('div.bl-tools'), side = h('aside.bl-keeper'), main = h('div.bl-main');
   const el = frame(ui, { title: buildingInfo(ui.app.profile, id).name, icon: id, cls: `building b-${id} ${o.cls ?? ''}`, tabs: head, tools }, [side, main]);
   const portrait = () => h('div.bl-who', h('span.bl-cameo', { html: cameo(id) }), h('div', h('h3', k.name), h('small', k.role), h('p', `„${said}“`)));

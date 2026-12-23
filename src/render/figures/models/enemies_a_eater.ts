@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint } from '../core/sculpt';
-import type { ClipSet } from '../anim/clips';
+import { EATER } from '../anim/foes';
 import type { ExtraCtx, FigureModel } from '../model';
 import { armFrame, bone, cloth, glow, metal, skin } from '../parts/body';
 import { capeChains, chainSkin } from '../parts/gear';
@@ -15,11 +15,6 @@ const SOULS: [V3, number][] = [[[0.0, 0.0, 0.17], 0.105], [[0.1, 0.17, 0.12], 0.
 const FINGERS: [number, number][] = [[0.35, 0.21], [1.15, 0.27], [2.0, 0.38], [2.85, 0.47], [3.7, 0.42], [4.55, 0.31], [5.45, 0.24]];
 
 /** Hungerstoß: der Leib richtet sich auf, der Schlund bleibt dem Opfer zugewandt und reißt weit auf. */
-const CLIPS: ClipSet = { roar: { k: [
-  { u: 0.65, hip: [0, -0.1, -0.08], hipR: [0.1, 0, 0], spine: [0.16, 0, 0], chest: [0.2, 0, 0], head: [0.12, 0, 0], R: [-0.3, -0.3, 0.6], dR: [0.3, 0.2, 1], L: [0.3, -0.25, 0.6], dL: [-0.3, 0.2, 1], jaw: 0.3 },
-  { u: 1.1, hip: [0, 0.06, 0.12], hipR: [0, 0, 0], spine: [-0.06, 0, 0], chest: [-0.08, 0, 0], head: [-0.04, 0, 0], R: [-0.82, -0.1, 0.25], dR: [-0.5, 0.7, 0.5], L: [0.82, 0, 0.25], dL: [0.5, 0.7, 0.5], jaw: 1 },
-  { u: 1.95, hip: [0, 0.05, 0.1], hipR: [0.02, 0, 0], spine: [-0.04, 0, 0], chest: [-0.06, 0, 0], head: [-0.02, 0, 0], R: [-0.82, -0.14, 0.25], dR: [-0.5, 0.7, 0.5], L: [0.82, -0.04, 0.25], dL: [0.5, 0.7, 0.5], jaw: 1 },
-] } };
 /** weiche Rampe von a nach b */
 const ramp = (x: number, a: number, b: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const BITE = new Set(['attack1', 'attack2', 'attack3', 'heavy', 'thrust', 'leap', 'slam']), WIDE = new Set(['channel', 'cast', 'roar']);
@@ -84,7 +79,7 @@ export function soulEater(detail: number): FigureModel {
     for (let i = 0; i < ids.length; i++) { const k = ids[i]!, w = c.t * (1.1 + i * 0.23) + i * 2; v.set(Math.sin(w) * 0.025, Math.cos(w * 0.8) * 0.03, Math.sin(w * 0.6) * 0.012 + pull * 0.03 * Math.abs(Math.sin(c.t * 9 + i))).applyQuaternion(c.S.q[sp]!); c.S.p[k]!.add(v); c.S.q[k]!.multiply(q.setFromAxisAngle(Z, Math.sin(w * 0.7) * 0.3)); c.S.s[k] = 1 + 0.06 * Math.sin(w * 1.7); }
   };
   return {
-    key: 'soul_eater', geometry: s.finish(), rig, style: 'float', height: 1.95, extra, clips: CLIPS,
+    key: 'soul_eater', geometry: s.finish(), rig, style: 'float', height: 1.95, extra, clips: EATER,
     stance: { hipR: [0.1, 0, 0], spine: [0.06, 0, 0.03], chest: [0.1, 0, 0.04], head: [-0.05, 0, -0.06], R: [-0.5, -0.5, 0.42], L: [0.52, -0.36, 0.5], dL: [0, 0.2, 1] },
     opts: { hover: 0.34 }, spirit: '#5fd8c8', tip: [0, 0, 0.25], bound: 2.6,
   };

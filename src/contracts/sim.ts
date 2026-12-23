@@ -172,7 +172,7 @@ export interface Interactable {
 }
 
 export interface Gate { id: number; x: number; z: number; rot: number; len: number; closed: boolean;
-  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden';
+  /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden' | /** stürzen beim Schließen um und liegen dann quer: Baum und Wegkreuz */ 'trunk' | 'cross';
   /** Raum, den dieses Tor im Kampf absperrt */ roomId?: number }
 
 // ---------------------------------------------------------------- Karte
@@ -186,7 +186,7 @@ export interface PropPlacement { kind: PropKind; x: number; z: number; rot: numb
 export interface LightPlacement { x: number; z: number; y: number; color: string; intensity: number; range: number; flicker: number }
 
 export interface LevelMap {
-  regionId: RegionId; seed: number;
+  regionId: RegionId; seed: number; /** von Hand gebaute Szene, siehe MapSpec */ scene?: MapSpec['scene'];
   /** Zellen à 1 m; Weltkoordinate = Zellindex, Zentrum einer Zelle bei +0.5 */ w: number; h: number;
   /** 1 = blockiert */ solid: Uint8Array; /** SOLID.* */ fill: Uint8Array; /** GROUND.* */ ground: Uint8Array;
   rooms: MapRoom[]; props: PropPlacement[]; lights: LightPlacement[];
@@ -198,7 +198,7 @@ export interface LevelMap {
 }
 
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
-export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number> }
+export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog' }
 
 // ---------------------------------------------------------------- Lauf
 
@@ -216,6 +216,13 @@ export interface RunState {
   bossId: number;
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
+  /** nur auf der Karte `prolog` */ prolog?: PrologState;
+}
+/** Stand der ersten Mission. Die Oberfläche liest daraus Hinweis und Abblende, die App den Rastpunkt. */
+export interface PrologState {
+  /** laufender Schritt */ step: string; /** letzter Rastpunkt, 0 = Anfang der Straße */ rest: number;
+  /** Was hier weiterhilft, sobald jemand einige Sekunden festhängt (HintId der Oberfläche); null = nichts */ hint: string | null;
+  /** Bild kurz dunkel, während der Gefährte den Helden wegzieht */ dark: boolean;
 }
 
 /** Stimmung, die die Umgebung live umsetzt (Bossphasen, Ereignisse). */
@@ -274,6 +281,8 @@ export type SimEvent =
   | { type: 'shake'; x: number; z: number; power: number }
   | { type: 'ping'; playerId: number; x: number; z: number }
   | { type: 'denied'; playerId: number; reason: 'cooldown' | 'energy' | 'stamina' | 'range' | 'none' }
+  /** Am Feuer gewählt: Anfangsfilm noch einmal ansehen oder die erste Mission noch einmal gehen */
+  | { type: 'scene'; playerId: number; scene: 'film' | 'prolog' }
   | { type: 'runEnd'; victory: boolean };
 
 /** Zuverlässig übertragene Spielerbefehle (nicht pro Tick). */

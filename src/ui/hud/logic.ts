@@ -25,8 +25,8 @@ export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number
   const g = run.goal, hub = run.phase === 'hub'; if (!g || !calm || (!hub && run.phase !== 'active') || Math.hypot(g.x - eye.x, g.z - eye.z) <= (hub ? 3 : 9)) return null; return hub ? 'spot' : 'edge';
 };
 const fresh = (i: Pick<Interactable, 'data'>, me: number) => !!(i.data.news as number[] | undefined)?.includes(me);
-/** Wer etwas Neues zu erzählen hat, trägt ein Zeichen: erst wenn das Gespräch mit Veyra geführt ist, und nicht dort, wo schon die Zielmarke steht oder man gleich anspricht. */
-export const newsAt = (i: Pick<Interactable, 'x' | 'z' | 'data'>, all: readonly Pick<Interactable, 'data'>[], eye: { x: number; z: number }, me: number): boolean => fresh(i, me) && !all.some((o) => o.data.npc === 'veyra' && fresh(o, me)) && Math.hypot(i.x - eye.x, i.z - eye.z) > 2.6;
+/** Wer etwas Neues zu erzählen hat, trägt ein Zeichen: erst wenn das Gespräch mit Reesa geführt ist, und nicht dort, wo schon die Zielmarke steht oder man gleich anspricht. */
+export const newsAt = (i: Pick<Interactable, 'x' | 'z' | 'data'>, all: readonly Pick<Interactable, 'data'>[], eye: { x: number; z: number }, me: number, /** Führt das Ziel gerade zu einem Bewohner, zeigt nur die Zielmarke dorthin */ goal?: { x: number; z: number } | null): boolean => fresh(i, me) && !(goal && all.some((o) => !!o.data.npc && (o as Partial<Interactable>).x === goal.x && (o as Partial<Interactable>).z === goal.z)) && !all.some((o) => o.data.npc === 'veyra' && fresh(o, me)) && Math.hypot(i.x - eye.x, i.z - eye.z) > 2.6;
 
 /** Stauchung waagerechter Kreise im Bild bei 55° Kameraneigung. */
 export const TILT = 0.82;
@@ -157,8 +157,8 @@ export type MemberState = '' | 'down' | 'helped' | 'dead' | 'lost' | 'away';
 /** Was eine Gruppenzeile statt des Lebensbalkens sagt; '' = nichts zu melden. `helped`: jemand richtet ihn gerade auf. */
 export const memberState = (m: Pick<Member, 'connected' | 'actor'>, helped: boolean): MemberState => (m.actor.dead ? 'dead' : !m.connected ? 'lost' : m.actor.downed ? (helped ? 'helped' : 'down') : '');
 /** `left`: Restzeit eines Getrennten, 0 = unbekannt */
-export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> | null, left = 0): string {
-  switch (s) { case 'dead': return 'Gefallen'; case 'lost': return left > 0 ? `Getrennt, noch etwa ${roughly(left)}` : 'Getrennt'; case 'away': return 'Wartet am Feuer'; case 'helped': return `Wird aufgerichtet, ${Math.round(a!.revive * 100)}\u00a0%`; case 'down': return `Am Boden, noch ${Math.max(0, Math.ceil(a!.bleedout))}\u00a0s`; default: return ''; }
+export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> | null, left = 0, /** false: In der ersten Mission verrinnt am Boden keine Zeit */ timed = true): string {
+  switch (s) { case 'dead': return 'Gefallen'; case 'lost': return left > 0 ? `Getrennt, noch etwa ${roughly(left)}` : 'Getrennt'; case 'away': return 'Wartet am Feuer'; case 'helped': return `Wird aufgerichtet, ${Math.round(a!.revive * 100)}\u00a0%`; case 'down': return !timed ? 'Am Boden' : `Am Boden, noch ${Math.max(0, Math.ceil(a!.bleedout))}\u00a0s`; default: return ''; }
 }
 
 // ---------------------------------------------------------------- Boss
