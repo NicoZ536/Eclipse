@@ -1,4 +1,4 @@
-# Beute: Bestand, Plan und Bauweise
+# Beute: Bestand und Bauweise
 
 ## Bestand vor der Erweiterung (gezählt am 23.12.2026)
 
@@ -17,38 +17,44 @@
 - **Gebiet:** keines. Alles fällt überall, die Güteklasse folgt nur dem Gegenstandslevel (1, 10, 21).
 - **Aussehen:** An der Figur unterscheiden nur Waffenart und Seltenheit (Waffe, Brust). Kopf, Hände, Beine, Füße, Nebenhand und Schmuck ändern nichts. Am Boden 17 Modelle, in der Tasche 26 Zeichen.
 
-## Ziel
+## Bestand jetzt
 
-| | vorher | nachher (mindestens) |
+| | vorher | jetzt |
 |---|---|---|
-| Waffen | 36 | 144, neun neue je Waffenart |
-| Nebenhände | 24 | 96 |
+| Waffen | 36 | 144, zwölf je Waffenart |
+| Nebenhände | 24 | 96, vierundzwanzig je Klasse |
 | Rüstung | 45 | 195, dreißig neue Familien zu fünf Teilen |
 | Schmuck | 18 | 78 |
-| Einzelstücke | 21 | 69 |
-| Set-Teile | 12 | 44 (elf Sets) |
-| **Zusammen** | **156** | **626** |
+| Einzelstücke | 21 | 73, davon 9 mythisch |
+| Set-Teile | 12 | 44 in elf Sets |
+| **Zusammen** | **156** | **630** |
 
 ## Bauweise
 
-1. **Ein Bauplan, drei Bilder.** Jedes neue Stück hat einen Bauplan aus Bauteilen (`src/data/items/looks`): Klinge, Parier, Knauf, Kopf, Zier und so weiter, als reine Zahlen. Daraus entstehen das Modell an der Figur, das Stück am Boden und das Zeichen in der Tasche. So passen alle drei immer zusammen.
-2. **Rüstungsfamilien** beschreiben Helmzier, Schultern, Brust, Hände, Beine und Füße einzeln. Man sieht also jedes getragene Teil. Die Grundgestalt der Klasse (Paladin, Schatten, Arkanistin, Nekromant) bleibt erkennbar.
-3. **Fundorte** stehen am Stück (`from`): Gebiet, Boss, Truhe, Händler, Schmiede oder überall. Der alte Bestand bleibt überall zu finden. Was aus einem Gebiet kommt, besteht auch aus dessen Stoffen.
-4. **Werte:** Jede Grundform hat dieselbe Gesamtmenge an Grundwerten, aber eine eigene Mischung. Spätere Gebiete geben bis zu 6 % mehr. Seltenheit und Gegenstandslevel wirken wie bisher, Prägungen bleiben unverändert.
-5. **Einzelstücke** haben je eine eigene Wirkung, die das Spiel verändert, und einen festen Fundort. Mythisches kommt erst ab Gegenstandslevel 24.
+1. **Ein Bauplan, drei Bilder.** Jedes neue Stück hat einen Bauplan (`ItemLook`, reine Zahlen, `src/data/items/looks`). Daraus entstehen das Modell an der Figur (`render/figures/gear`), das Stück am Boden (`render/fx/lootGear.ts`) und das Zeichen in der Tasche (`ui/icons/gear.ts`, Name `gear:<baseId>`).
+2. **Rüstungsfamilien** beschreiben Helmzier, Schultern, Brust, Hände, Beine und Füße einzeln; jedes getragene Teil ist zu sehen. Die Grundgestalt der Klasse bleibt erkennbar.
+3. **Fundorte** (`from`, Liste in `sources.ts`): Der alte Bestand fällt überall. Neues fällt nur an seinem Ort, dort aber bevorzugt. `generateItem` erfährt den Ort über `at`; ohne `at` gibt es nur den alten Bestand. `ItemInfo.origin` nennt den Ort für die Anzeige.
+4. **Werte:** Die Quelldatei nennt nur eine Mischung, `make.ts` bringt sie auf die gemeinsame Gesamtmenge. Kosten je Wert gleichen aus, was er im Vergleich bringt; an Rüstung und Ringen ist Angriff teurer. Spätere Fundorte geben bis zu 6 % mehr.
+5. **Einzelstücke und Sets** haben eine eigene Wirkung (`data/effects/relics.ts`, `relics2.ts`, `sets.ts`) und einen festen Fundort. Mythisches kommt ab Gegenstandslevel 24.
 
-| Fundort | Level | Stoffe und Zeichen |
+| Fundort | ab Level Gebiet / Boss | Stoffe und Zeichen |
 |---|---|---|
-| Verlorene Wälder, Hohler Hirsch | 1 | Mondholz, Geweih, Moos, Dornen |
-| Valtheris, Gefallener Wächter | 6 | Schiefer, Altgold, Königswappen |
-| Versunkenes Heiligtum, Orakel | 11 | Grünspan, Koralle, Perlen, Muscheln |
-| Aschelande, Karhaz | 16 | Basalt, Kupfer, Glutglas, Kettenglieder |
-| Zitadelle, Herz der Eclipse | 21 | bleicher Stein, Kristall, Korona |
-| Truhen, Händler, Schmiede | ab 1 | Reisegut, Handelsware, Brannocs Arbeit |
+| Verlorene Wälder, Hohler Hirsch | 1 / 2 | Mondholz, Geweih, Moos, Dornen |
+| Valtheris, Gefallener Wächter | 5 / 6 | Schiefer, Altgold, Königswappen |
+| Versunkenes Heiligtum, Orakel | 9 / 10 | Grünspan, Koralle, Perlen, Muscheln |
+| Aschelande, Aschefürst | 13 / 14 | Basalt, Kupfer, Glutglas, Kettenglieder |
+| Zitadelle, Herz der Eclipse | 17 / 18 | bleicher Stein, Kristall, Korona |
+| Truhen · Händler · Schmiede | 3 · 2 (Ausbau 2: 10) · 2 (Ausbau 2: 10) | Reisegut, Handelsware, Brannocs Arbeit |
+
+## Ein Stück hinzufügen
+
+- **Grundform:** eine Zeile in `arsenal.ts` (Waffen), `sidearms.ts` (Nebenhände), `wardrobe.ts` (Rüstungsfamilie) oder `jewelry.ts`: Kennung, Name, Geschlecht, Fundort, Mischung, Bauplan.
+- **Einzelstück:** Grundform in `relics.ts`, Eintrag mit `from` und `base` in `legendaryIds.ts`, Verhalten in `data/effects`, Effektname in `render/fx/recipes/named.ts`.
+- **Prüfen:** `tests/meta.arsenal.test.ts` verlangt eigenen Namen, eigene Form, eigenes Zeichen, Bodenmodell, Fundort, faire Werte und Dreieckszahl. Ansehen: `figures.html?id=guardian&weapon=hammer&gear=weapon:w_hammer_emberkiln,helm:a_helm_kiln`.
 
 ## Zusagen
 
-- Alte Spielstände laden unverändert. Kein Stück verschwindet, keine Kennung und kein Wert ändert sich.
-- `src/sim` bleibt deterministisch. Das neue Feld `look.gear` (Kennungen der getragenen Teile) ist freiwillig; fehlt es, sieht die Figur aus wie bisher.
-- Leistung: Die Dreieckszahlen der Stufen gelten weiter. Bodenmodelle eines Gebiets entstehen beim Laden, Zeichen erst bei Bedarf.
-- Menge der Funde, Preise und Glück bleiben, wie sie sind.
+- Alte Spielstände laden unverändert. Kein altes Stück ändert Kennung, Name oder Werte (Fingerabdruck im Test).
+- `src/sim` bleibt deterministisch. `look.gear` ist freiwillig; fehlt es, sieht die Figur aus wie bisher.
+- **Leistung:** Die Dreieckszahlen der Stufen gelten weiter. Bodenmodelle entstehen in Schritten von 2 ms, bis dahin liegt das Artmodell; Zeichen entstehen bei Bedarf. Der Arbeiter für die Landschaft lädt die Baupläne nicht.
+- Menge der Funde, Preise, Glück und Zahl der Prägungen bleiben, wie sie sind.
