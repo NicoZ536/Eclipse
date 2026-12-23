@@ -141,7 +141,7 @@ export const citadel: ChapterDef = {
     },
     {
       id: 'cit_knight', kind: 'hunt', by: 'talla', name: 'Der Schwarze Ritter', what: 'Kämpfe', sites: ['z_vorhof', 'z_nord', 'z_ketten'], foe: 'black_knight',
-      why: 'Ein Ritter in schwarzer Rüstung hat Tallas beste Schülerin getötet. Talla bittet euch: Besiegt ihn, bevor er noch jemanden erwischt.',
+      why: 'Ein Ritter in schwarzer Rüstung hat vor dem inneren Tor Tallas beste Schülerin getötet. Besiegt ihn, bevor er noch jemanden erwischt.',
       goal: 'Findet den Schwarzen Ritter', found: ['Er weicht zurück! Folgt ihm.', 'Sein Schild ist zerbrochen, und er flieht noch einmal!'],
       won: 'Der Schwarze Ritter ist besiegt. Talla wird heute laut singen.',
     },
