@@ -282,8 +282,8 @@ export class Sculpt {
     this.later(() => {
       const part = this.begin({ ...o, noOcc: true, line: false }), sd = o.side ?? (o.from ? facing(fn, o.from) : 1), e = 0.14, k = (o.lift ?? 0.014) * sd; // weite Spanne: Richtung der Bahn, nicht der einzelnen Falte
       const put = ([u, v]: [number, number]) => { const p = fn(u, v), n = norm(cross(sub(fn(u + e, v), fn(u - e, v)), sub(fn(u, v + e), fn(u, v - e)))); return this.vert([p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k], paint, o.skin, u, v); };
-      const edge = outline.flatMap((p, i) => { const q = outline[(i + 1) % outline.length]!, m = Math.max(1, Math.ceil(Math.abs(q[0] - p[0]) / (this.close ? 0.035 : 0.06))); return Array.from({ length: m }, (_, j): [number, number] => [p[0] + ((q[0] - p[0]) * j) / m, p[1] + ((q[1] - p[1]) * j) / m]); });
-      const n = this.close ? 3 : 2, rows = Array.from({ length: n }, (_, j) => edge.map(([u, v]): [number, number] => { const f = (j + 1) / n; return [mid[0] + (u - mid[0]) * f, mid[1] + (v - mid[1]) * f]; }));
+      const edge = outline.flatMap((p, i) => { const q = outline[(i + 1) % outline.length]!, m = Math.max(1, Math.ceil(Math.abs(q[0] - p[0]) / (this.close ? 0.05 : 0.07))); return Array.from({ length: m }, (_, j): [number, number] => [p[0] + ((q[0] - p[0]) * j) / m, p[1] + ((q[1] - p[1]) * j) / m]); });
+      const n = 2, rows = Array.from({ length: n }, (_, j) => edge.map(([u, v]): [number, number] => { const f = (j + 1) / n; return [mid[0] + (u - mid[0]) * f, mid[1] + (v - mid[1]) * f]; }));
       const hub = put(mid); let inner: number[] | null = null;
       for (const row of rows) { const ids = row.map(put), m = ids.length; for (let i = 0; i < m; i++) { const j = (i + 1) % m, a = ids[i]!, b = ids[j]!; if (inner) { if (sd > 0) this.quad(inner[i]!, a, b, inner[j]!); else this.quad(inner[j]!, b, a, inner[i]!); } else if (sd > 0) this.quad(hub, a, b, hub); else this.quad(hub, b, a, hub); } inner = ids; }
       this.end(part);
