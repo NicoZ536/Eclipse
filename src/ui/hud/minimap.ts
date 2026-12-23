@@ -13,7 +13,7 @@ import { compass, compassNeedle } from './svg';
 
 const PX = 4, RANGE = 25, TWO = Math.PI * 2;
 /** Rollen: Gold = selbst, Türkis = Gefährte (zu mehreren die Farben aus core/party), Rosé = Gegner, Knochen = Orte und Auftrag */
-const INK = { land: '#3a3150', line: '#c9b68e', hatch: '#7d7160', foe: '#dd7a74', me: '#ffd58a', ally: '#44e6cf', goal: '#fff6e2', thing: '#c0b5a2', portal: '#b79aff', edge: '#0b0a10' };
+const INK = { land: '#3a3150', line: '#c9b68e', hatch: '#7d7160', foe: '#dd7a74', me: '#ffd58a', ally: '#44e6cf', goal: '#fff6e2', hunt: '#ff9d5c', thing: '#c0b5a2', portal: '#b79aff', edge: '#0b0a10' };
 
 /** Grundkarte in Weltausrichtung, einmal je Karte gezeichnet. */
 const bases = new WeakMap<LevelMap, HTMLCanvasElement>();
@@ -79,7 +79,7 @@ export class Minimap implements HudPart {
   private stamp({ s, party, boss, veiled, seals, eye }: HudFrame): number {
     const k = this.k * 4, { alpha } = s, { goal } = s.state.run, fog = fogOf(s.map); let n = 17; const add = (v: number) => { n = (Math.imul(n, 31) + Math.round(v)) | 0; }, put = (x: number, z: number) => { add(x * k); add(z * k); }, turn = (a: Actor) => add(lerpAngle(a.pf, a.facing, alpha) * 60);
     put(this.mx, this.mz); add(this.yaw() * 1e4); add(this.R); add(this.version); add(this.things.length); add(arrived); for (const i of this.things) put(i.x, i.z); for (const t of s.state.gates) add(t.closed ? t.x : -1);
-    for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && a !== boss && !unseen(a) && fog.seen(a.x, a.z)) put(lerpX(a, s), lerpZ(a, s)); if (goal) put(goal.x, goal.z); for (const z of seals) put(z.x, z.z); if (boss && !boss.dead && !veiled) put(lerpX(boss, s), lerpZ(boss, s));
+    for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && a !== boss && !unseen(a) && fog.seen(a.x, a.z)) put(lerpX(a, s), lerpZ(a, s)); if (goal) put(goal.x, goal.z); const hunt = s.state.run.hunt?.goal; if (hunt) put(hunt.x, hunt.z); for (const z of seals) put(z.x, z.z); if (boss && !boss.dead && !veiled) put(lerpX(boss, s), lerpZ(boss, s));
     for (const { actor: a, connected } of party) if (!a.dead) { put(lerpX(a, s), lerpZ(a, s)); turn(a); add((connected ? 1 : 0) + (a.downed ? 2 : 0)); } add(eye.id); turn(eye); return n;
   }
   /** Jedes Bild und auf denselben Zwischenpositionen wie die Welt, sonst ruckt die Karte beim Laufen hinterher */
@@ -93,10 +93,11 @@ export class Minimap implements HudPart {
     g.setTransform(1, 0, 0, 1, 0, 0); g.lineJoin = 'round';
     const fog = fogOf(m);
     for (const i of this.things) if (this.at(i.x, i.z)) diamond(g, this.x, this.y, (i.kind === 'exit_portal' ? 5.5 : i.kind === 'building' ? 4.4 : 3.4) * u, i.kind === 'exit_portal' || i.data.building === 'portal' ? INK.portal : INK.thing);
-    for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && a !== f.boss && !unseen(a) && fog.seen(a.x, a.z) && this.at(lerpX(a, s), lerpZ(a, s))) { if (a.elite.length) diamond(g, this.x, this.y, 5.4 * u, INK.foe); else dot(g, this.x, this.y, 2.7 * u, INK.foe); }
+    for (const a of s.state.actors) if (a.team === 'foes' && !a.dead && (a !== f.boss || f.posed) && !unseen(a) && fog.seen(a.x, a.z) && this.at(lerpX(a, s), lerpZ(a, s))) { if (a.elite.length) diamond(g, this.x, this.y, 5.4 * u, INK.foe); else dot(g, this.x, this.y, 2.7 * u, INK.foe); }
     const { goal } = s.state.run; if (goal) { this.at(goal.x, goal.z, true); const q = R * 0.91 - 10 * u; if (this.out) arrow(g, R + Math.cos(this.a) * q, R + Math.sin(this.a) * q, this.a, 10 * u, INK.goal); else star(g, this.x, this.y, 8 * u, INK.goal); }
+    const hunt = s.state.run.hunt?.goal; if (hunt) { this.at(hunt.x, hunt.z, true); const q = R * 0.91 - 9 * u; if (this.out) arrow(g, R + Math.cos(this.a) * q, R + Math.sin(this.a) * q, this.a, 8.5 * u, INK.hunt); else diamond(g, this.x, this.y, 6 * u, INK.hunt); }
     for (const z of f.seals) { this.at(z.x, z.z, true); g.beginPath(); g.arc(this.x, this.y, 4.6 * u, 0, TWO); g.lineWidth = 3.4 * u; g.strokeStyle = INK.edge; g.stroke(); g.lineWidth = 1.8 * u; g.strokeStyle = INK.ally; g.stroke(); }
-    if (f.boss && !f.boss.dead && !f.veiled) { this.at(lerpX(f.boss, s), lerpZ(f.boss, s), true); star(g, this.x, this.y, 7.5 * u, INK.foe); }
+    if (f.boss && !f.boss.dead && !f.veiled && !f.posed) { this.at(lerpX(f.boss, s), lerpZ(f.boss, s), true); star(g, this.x, this.y, 7.5 * u, INK.foe); }
     // Ein Gefährte ist ein türkiser Pfeil; zu mehreren trägt jeder sein Klassenzeichen auf einer Scheibe seiner Farbe
     for (let i = party.length - 1; i >= 0; i--) { const { actor: a, glyph, color, connected } = party[i]!; if (a.dead) continue; this.at(lerpX(a, s), lerpZ(a, s), true); if (party.length > 1) this.badge(g, a, this.heading(a, alpha), u, color, glyph, connected); else this.hero(g, this.heading(a, alpha), u * 0.88, color); }
     while (this.pings.length && f.now - this.pings[0]!.t >= 6) this.pings.shift();

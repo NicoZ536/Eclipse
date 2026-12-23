@@ -11,7 +11,7 @@ import type { Space } from './space';
 
 export interface Kit { abilities: readonly string[]; ultimate: string; special: string | null }
 export interface HudFrame {
-  s: GameSession; me: Actor; /** Wessen Sicht gilt: ich, nach meinem Tod der Mitspieler, dem die Kamera folgt. Pfeile, Entfernungen und Minimap gehen von hier aus */ eye: Actor; /** bis zu drei Mitspieler oder der Begleiter, je Bild neu gelesen */ party: Member[]; /** Mitspieler im Raum, die gerade keine Figur in der Welt haben */ away: LobbyPlayer[]; /** Welchem Gefallenen gerade jemand aufhilft */ mends: ReviveTrack; boss: Actor | null; /** Der Boss ist gerade unsichtbar: Leiste und Marken verraten ihn nicht */ veiled: boolean;
+  s: GameSession; me: Actor; /** Wessen Sicht gilt: ich, nach meinem Tod der Mitspieler, dem die Kamera folgt. Pfeile, Entfernungen und Minimap gehen von hier aus */ eye: Actor; /** bis zu drei Mitspieler oder der Begleiter, je Bild neu gelesen */ party: Member[]; /** Mitspieler im Raum, die gerade keine Figur in der Welt haben */ away: LobbyPlayer[]; /** Welchem Gefallenen gerade jemand aufhilft */ mends: ReviveTrack; boss: Actor | null; /** Der Boss ist gerade unsichtbar: Leiste und Marken verraten ihn nicht */ veiled: boolean; /** Spiegelbilder stehen daneben: Karte und Tafeln verraten den echten nicht */ posed?: boolean;
   /** eigene Belegung; beim Mitspieler fehlt `me.setup`, dann gilt der Spielstand */ kit: Kit;
   dt: number; /** Sekunden seit Öffnen des HUD */ now: number;
   /** Siegel, die Helden halten müssen */ seals: Zone[]; /** Zeile zu Lichtkreisen unter der Bossleiste, '' = keine */ light: string; /** Platzordnung für Weltbeschriftungen */ space: Space;

@@ -1,4 +1,4 @@
-/** Jeder Bonus der acht Sets mit eigenem Fundort tut genau, was sein Text sagt. Messwerte: `BALANCE=1 npx vitest run tests/combat.sets.test.ts -t Rahmen` */
+/** Jeder Bonus der neun Sets mit eigenem Fundort tut genau, was sein Text sagt. Messwerte: `BALANCE=1 npx vitest run tests/combat.sets.test.ts -t Rahmen` */
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/contracts/sim';
 import { CLASS_IDS, type ClassId } from '../src/contracts/ids';
@@ -56,9 +56,14 @@ const proofs: Record<string, () => void> = {
     for (const v of [...go(false, -5), ...go(true, -5)]) about(v, 10 * less, 0.02); for (const v of go(false, -7)) about(v, 10, 0.02);
     const ult = (x: string | null) => { const s = worn(x), t = foe(s.w, s.p, 2); s.w.status(t, 'freeze', 5, { src: s.p }); s.p.ult = 0; hit(s, t, { heavy: true, amount: 0.001 }); return s.p.ult; }; expect(ult(id) - ult(null)).toBeCloseTo(3, 1);
   },
+  set_sledge_ride_2: () => { expect(ratio('set_sledge_ride_2', (s) => s.p.stats.maxHp)).toBeCloseTo(1.08); const s = worn('set_sledge_ride_2'), n = worn(null); expect(s.p.stats.elem.ice - n.p.stats.elem.ice).toBeCloseTo(0.1); },
+  set_sledge_ride_4: () => {
+    const id = 'set_sledge_ride_4', s = worn(id), max = s.p.stats.maxHp; run(s.w, 1); expect(s.w.state.zones).toHaveLength(0); const t = foe(s.w, s.p, 5), f = () => factor(s, id, t, val(id)); s.p.hp = max * 0.5; run(s.w, 0.6); expect(s.w.state.zones.map((z) => [z.look, z.tags])).toEqual([['linn_lantern', ['warmth']]]); expect(f()).toBeCloseTo(1 + part(id)); run(s.w, 4.4); expect(s.p.hp / max).toBeCloseTo(0.55, 2);
+    s.p.x = s.p.px -= 4.5; const was = s.p.hp; expect(f()).toBe(1); run(s.w, 1.5); expect(s.p.hp).toBe(was); s.p.x = s.p.px += 4.5; expect(f()).toBeGreaterThan(1); run(s.w, 2.5); expect(s.w.state.zones).toHaveLength(0); expect(f()).toBe(1); run(s.w, 3.8); expect(s.w.state.zones).toHaveLength(1);
+  },
 };
 
-it('deckt jeden Bonus ab', () => { expect(NEW).toHaveLength(8); expect(Object.keys(proofs).sort()).toEqual(BONUSES.map((b) => b.effect.id).sort()); for (const b of BONUSES) expect(Object.keys(Effects.get(b.effect.id)).length, b.effect.id).toBeGreaterThan(1); expect(Abilities.find(HEAVY)).toBeTruthy(); });
+it('deckt jeden Bonus ab', () => { expect(NEW).toHaveLength(9); expect(Object.keys(proofs).sort()).toEqual(BONUSES.map((b) => b.effect.id).sort()); for (const b of BONUSES) expect(Object.keys(Effects.get(b.effect.id)).length, b.effect.id).toBeGreaterThan(1); expect(Abilities.find(HEAVY)).toBeTruthy(); });
 describe('Wirkung in der Simulation', () => { for (const b of BONUSES) it(`${b.set} ${b.count} (${b.effect.id})`, () => proofs[b.effect.id]!()); });
 
 it('bleibt jedes volle Set im Rahmen', () => {

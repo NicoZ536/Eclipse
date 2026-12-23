@@ -4,13 +4,15 @@
 
 | | vorher | jetzt |
 |---|---|---|
-| Waffen | 36 | 144, zwölf je Waffenart |
-| Nebenhände | 24 | 96, vierundzwanzig je Klasse |
-| Rüstung | 45 | 195, dreißig neue Familien zu fünf Teilen |
-| Schmuck | 18 | 78 |
-| Einzelstücke | 21 | 73, davon 9 mythisch |
-| Set-Teile | 12 | 44 in elf Sets |
-| **Zusammen** | **156** | **630** |
+| Waffen | 36 | 156, dreizehn je Waffenart |
+| Nebenhände | 24 | 104, sechsundzwanzig je Klasse |
+| Rüstung | 45 | 205, zweiunddreißig neue Familien zu fünf Teilen |
+| Schmuck | 18 | 82 |
+| Einzelstücke | 21 | 84, davon 10 mythisch |
+| Set-Teile | 12 | 48 in zwölf Sets |
+| **Zusammen** | **156** | **679** |
+
+Davon gehören 41 zur Frostkrone (12 Waffen, 8 Nebenhände, 10 Rüstungsteile, 4 Schmuckstücke, 3 Einzelstücke, 4 Set-Teile) und 8 Einzelstücke zu den vereisten Türen.
 
 Jede Grundform gibt es von gewöhnlich bis episch. Legendäres und Mythisches ist immer ein Einzelstück oder Set-Teil.
 
@@ -80,3 +82,23 @@ Die Spalte „Fassung 38“ ist mit dem heutigen Modell neu gerechnet: Das früh
 - `src/sim` bleibt deterministisch. `look.gear` ist freiwillig; fehlt es, sieht die Figur aus wie bisher.
 - **Leistung:** Die Dreieckszahlen der Stufen gelten weiter. Bodenmodelle entstehen in Schritten von 2 ms, bis dahin liegt das Artmodell; Zeichen entstehen bei Bedarf. Der Arbeiter für die Landschaft lädt die Baupläne nicht.
 - Im freien Spiel bleiben Menge der Funde, Preise, Glück und Zahl der Prägungen, wie sie sind.
+
+**Winterfunde** (11 Einzelstücke, 1 Set, je Klasse gegen zwei Bosse mit je 8 Kämpfen und 4 Läufe): gegen Bosse zwischen −4 und +15 %, am stärksten Schürze mit Kelle und Klöppel, am schwächsten der Kerzenlöscher, der schützt statt schadet. Kein Ausreißer, nichts geändert. Die Läufe streuen bei so wenigen Durchgängen zu stark für eine Aussage je Stück.
+
+## Vereiste Türen
+
+Jeder Wärter hat ein legendäres Einzelstück für alle Klassen, dessen Wirkung an die Regel seines Ortes erinnert. Das Feld `door` in `legendaryIds.ts` nennt die Tür; `rollItem` reicht sie an `generateItem` weiter, solange die Gruppe drinnen ist. Ein legendärer Fund dort ist zu 60 % das Stück dieses Wärters (`WARDEN_SHARE`), beim Fall des Wärters ebenso wie in der Truhe danach. Wie oft Legendäres fällt, ändert sich nicht.
+
+| Tür | Stück | Erinnert an |
+|---|---|---|
+| Mühle | Mahlgang (Füße) | den Boden, der alle mitträgt |
+| Jägerhaus | Fangeisen (Hände) | die Bärenfallen |
+| Archiv | Kerzenlöscher (Kopf) | wer im Dunkeln steht, ist nicht zu treffen |
+| Glockenturm | Klöppel der Stadtglocke (Amulett) | die Glocke, die erstarren lässt |
+| Badehaus | Schürze mit Kelle (Beine) | das steigende Wasser |
+| Bootshaus | Harpunenspitze (Amulett) | die Leine des Harpuniers |
+| Kettenschmiede | Hammertakt (Ring) | die Fallhämmer im Takt |
+| Köhlerhütte | Rauchkessel (Brust) | den Rauch, in dem der Wärter stark ist |
+
+Frostkrone und Türen haben eigene Fundorte. Sind die Etappen ausgeschaltet (`data/stages.ts`), betritt niemand diese Orte, und die Stücke tauchen nirgends auf: Händler, Schmiede und alte Gebiete würfeln nur aus ihren eigenen Fundorten (`tests/meta.arsenal.test.ts`). Eigene Fallen und Hämmer tragen eigene Flächennamen (`set_trap`, `beat_hammer`), damit die Regeln der Räume sie nicht mitzählen.
+

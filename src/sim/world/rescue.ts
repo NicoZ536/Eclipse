@@ -13,7 +13,7 @@ interface P { x: number; z: number }
 export interface Terrain { /** Hindernisse ohne Tore */ mask: Uint8Array; reach: Uint8Array }
 const maps = new WeakMap<LevelMap, Terrain>();
 /** Rechnet die Begehbarkeit (rund 50 ms); mit `adoptTerrain` läuft das vor dem ersten Schritt oder in einem Helfer statt mitten im ersten Bild. */
-export const prepareTerrain = (map: LevelMap): Terrain => { const mask = walkMask(map, 0.45); return { mask, reach: flood(mask, map.w, map.spawn.x, map.spawn.z) }; };
+export const prepareTerrain = (map: LevelMap): Terrain => { const mask = walkMask(map, 0.45); const reach = flood(mask, map.w, map.spawn.x, map.spawn.z); for (const r of map.rooms) if (r.tags.includes('annex')) flood(mask, map.w, r.x, r.z).forEach((v, i) => { if (v) reach[i] = v; }); /* hinter vereisten Türen führt kein Weg hinaus */ return { mask, reach }; };
 export const adoptTerrain = (map: LevelMap, t: Terrain) => { maps.set(map, t); };
 function terrain(w: World): Terrain { let m = maps.get(w.map); if (!m) maps.set(w.map, (m = prepareTerrain(w.map))); return m; }
 const reachable = (w: World) => terrain(w).reach;

@@ -60,7 +60,7 @@
 .ov-d:not(.ov-r,.ov-raster)::after{content:'';position:sticky;bottom:calc(-1*var(--ovk,0)*var(--ovp,0px));z-index:2;display:block;flex:none;align-self:stretch;height:1.05rem;margin:calc(-1.05rem - var(--ovg,0px)) calc(-1*var(--ovr,0px)) 0 calc(-1*var(--ovl,0px));pointer-events:none;background:var(--chev-d) 50% calc(100% - 4px)/.95rem .53rem no-repeat;box-shadow:inset 0 -1.5px var(--edge-hi)}
 .ov-u{--vu:1.5rem;--lu:1.5px}.ov-d{--vd:1.6rem;--ld:1.5px;--zs:.95rem .53rem}.ov-l{--vl:1.5rem;--ll:1.5px}.ov-r{--vr:1.6rem;--lr:1.5px;--ze:.53rem .95rem}
 /* Vorräte: Farbe je Stoff; gezeigt über color:var(--rc) */
-.res-gold{--rc:#ffce6b}.res-essence{--rc:#6fe3d0}.res-shards{--rc:#b48bff}.res-moonwood{--rc:#a5d9b8}.res-valtherite{--rc:#c0b5ff}.res-tidepearl{--rc:#7fe0ea}.res-emberglass{--rc:#ff8f55}.res-voidcore{--rc:#df79ff}
+.res-gold{--rc:#ffce6b}.res-essence{--rc:#6fe3d0}.res-shards{--rc:#b48bff}.res-moonwood{--rc:#a5d9b8}.res-valtherite{--rc:#c0b5ff}.res-tidepearl{--rc:#7fe0ea}.res-emberglass{--rc:#ff8f55}.res-voidcore{--rc:#df79ff}.res-wintersilver{--rc:#cfe4f4}
 .grow{flex:1 1 auto;min-width:0}
 .dim{color:var(--mist)}.faint{color:var(--faint)}.good{color:var(--good)}.bad{color:#e39a94}.gold{color:var(--ember)}
 .small{font-size:max(12px,.86rem)}

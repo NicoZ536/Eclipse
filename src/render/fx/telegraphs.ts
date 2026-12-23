@@ -7,7 +7,7 @@ import { lerp, lerpAngle } from '../../core/math';
 import { Abilities } from '../../sim/registry';
 import { AREA_GLSL, AREA_N, areaVert, bandGeometry, drawMaterial, InstMesh, palIndex, writeShape, zoneUniforms } from './zonesGl';
 import { ZoneMotion } from './zoneMotion';
-import { zoneLook } from './zonesLooks';
+import { namedLook, zoneLook } from './zonesLooks';
 import type { FxKit, FxModule } from './types';
 
 /** Nur der Aufblitz springt über die Kante hinaus; eigene Flächen zeichnen bloß einen Saum */
@@ -73,7 +73,7 @@ export function reportDanger(kit: FxKit, x: number, z: number, rot: number, s: S
 
 export function createTelegraphs(kit: FxKit): FxModule {
   const { ctx } = kit, time = { value: 0 }, mesh = new InstMesh(ctx.scene, bandGeometry(AREA_N), drawMaterial(zoneUniforms(ctx, time), areaVert(EDGE), FRAG), CAP, ['iPos', 'iShp', 'iSt'], 4), D = mesh.data;
-  let flashes: Flash[] = [], tick = 0; const watch = new Map<number, Watch>(), /** scharf werdende Zonen: zuletzt gesehen, Zeichenart (einmal bestimmt) */ zones = new Map<number, Arming>();
+  let flashes: Flash[] = [], tick = 0, /** zuletzt kündigte sich die Glocke an: bis zum Schlag retten die Strohmatten */ tolling = -9; const watch = new Map<number, Watch>(), /** scharf werdende Zonen: zuletzt gesehen, Zeichenart (einmal bestimmt) */ zones = new Map<number, Arming>();
   const put = (x: number, y: number, z: number, rot: number, s: Shape, fill: number, flash: number, red: number, a: number) => { const o = mesh.push(); if (o < 0) return; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = rot; writeShape(D, o + 4, s); D[o + 8] = fill; D[o + 9] = flash; D[o + 10] = red; D[o + 11] = a; };
   const fire = (x: number, y: number, z: number, rot: number, shape: Shape, red: number) => { if (flashes.length > 40) flashes.shift(); flashes.push({ x, y, z, rot, shape, red, t: 0 }); };
   const warn = (a: Actor, al: number) => {
@@ -93,14 +93,14 @@ export function createTelegraphs(kit: FxKit): FxModule {
       if (s) {
         for (const a of s.state.actors) if (a.team === 'foes') warn(a, s.alpha);
         for (const z of s.state.zones) {
-          const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; let q = zones.get(z.id); if (!q && z.t >= z.arm) continue;
-          const y = ctx.heightAt(z.x, z.z) + 0.05; if (!q) zones.set(z.id, (q = { id: z.id, seen: tick, red: own ? 2 + palIndex(zoneLook(z).pal) : z.look === 'void_beam_lead' || z.look === 'eclipse_dark' ? -1 : isHeavyZone(z) ? 1 : 0 }));
-          if (z.t < z.arm) { q.seen = tick; if (!own) reportDanger(kit, z.x, z.z, z.rot, z.shape); const m = motion.at(z, s.state.tick, s.alpha); put(m.x, y, m.z, m.rot, z.shape, z.t / z.arm, 0, q.red, Math.min(1, z.t / 0.1 + 0.25)); }
+          if (z.look === 'bell_toll') tolling = tick; if (namedLook(z.look)?.still || (z.team === 'foes' && z.arm > 0 && z.t < z.arm && z.tags.includes('mark'))) continue; const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; let q = zones.get(z.id); if (!q && z.t >= z.arm) continue;
+          const y = ctx.heightAt(z.x, z.z) + 0.05; if (!q) zones.set(z.id, (q = { id: z.id, seen: tick, red: own ? 2 + palIndex(zoneLook(z).pal) : z.look === 'void_beam_lead' || z.look === 'eclipse_dark' || namedLook(z.look)?.wide ? -1 : isHeavyZone(z) ? 1 : 0 }));
+          if (z.t < z.arm) { q.seen = tick; if (!own && !namedLook(z.look)?.wide) reportDanger(kit, z.x, z.z, z.rot, z.shape); const m = motion.at(z, s.state.tick, s.alpha); put(m.x, y, m.z, m.rot, z.shape, z.t / z.arm, 0, q.red, Math.min(1, z.t / 0.1 + 0.25)); }
           else { zones.delete(z.id); if (!own) fire(z.x, y, z.z, z.rot, z.shape, q.red); }
         }
         if (tick % 120 === 0) { for (const [id, w] of watch) if (tick - w.seen > 120) watch.delete(id); for (const q of zones.values()) if (tick - q.seen > 120) zones.delete(q.id); }
       }
-      if (s) for (const z of s.state.zones) if (isSafe(z)) { const m = motion.at(z, s.state.tick, s.alpha); put(m.x, ctx.heightAt(m.x, m.z) + 0.06, m.z, m.rot, z.shape, 1, 0, -2, Math.min(1, z.t / 0.2 + 0.2)); }
+      if (s) for (const z of s.state.zones) if (isSafe(z) || (z.look === 'straw_mat' && tolling === tick)) { const m = motion.at(z, s.state.tick, s.alpha); put(m.x, ctx.heightAt(m.x, m.z) + 0.06, m.z, m.rot, z.shape, 1, 0, -2, Math.min(1, z.t / 0.2 + 0.2)); }
       if (flashes.length) { let live = false; for (const f of flashes) { f.t += dt; if (f.t < FLASH) { live = true; put(f.x, f.y, f.z, f.rot, f.shape, 1, (1 - f.t / FLASH) ** 1.5, f.red, 1 - (f.t / FLASH) ** 2); } } if (!live) flashes = []; }
       mesh.end();
     },

@@ -1,6 +1,6 @@
 /** Ausrüsten, Sperren, Zerlegen, Verkaufen. */
 import type { EquipSlot, Rarity, RegionId, ResourceId } from '../contracts/ids';
-import { EQUIP_SLOTS, EXPEDITION_REGIONS, REGION_RESOURCE } from '../contracts/ids';
+import { EQUIP_SLOTS, REGION_RESOURCE, STORY_REGIONS } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, MetaAction, ProfileSave } from '../contracts/meta';
 import { rank } from '../data/items';
 import { pace } from '../data/pace';
@@ -70,7 +70,7 @@ export const sellValue = (it: ItemInstance): number => Math.round((4 + it.itemLe
 /** Regionaler Rohstoff, der zu einem Gegenstandslevel gehört. */
 export function regionalFor(itemLevel: number, p?: ProfileSave): ResourceId {
   // Kosten verlangen nie Rohstoffe aus einer Region, die noch versiegelt ist
-  const open = p ? Math.max(0, ...p.story.unlockedRegions.map((r) => EXPEDITION_REGIONS.indexOf(r))) : 4, i = Math.min(open, Math.max(0, Math.floor((itemLevel - 1) / 5))); return REGION_RESOURCE[EXPEDITION_REGIONS[i] as Exclude<RegionId, 'hub'>]; }
+  const open = p ? Math.max(0, ...p.story.unlockedRegions.map((r) => STORY_REGIONS.indexOf(r))) : 4, i = Math.min(open, Math.max(0, Math.floor((itemLevel - 1) / 5))); return REGION_RESOURCE[STORY_REGIONS[i] as Exclude<RegionId, 'hub'>]; }
 /** Preisfaktor der Seltenheit in der Schmiede */
 export const rarityCost = (it: ItemInstance): number => 1 + rank(it.rarity) * 0.35;
 /** Kosten der Schmiedestufe `n` (1..10). */

@@ -4,8 +4,9 @@ import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import type { BakedTextures } from '../core/textures';
 import { worldMaterial, type WorldMatOpts, type WorldUniforms } from '../core/world';
-import { bakeLightMap, type LightPool } from '../core/lights';
+import { bakeLightMap, LiveLights, type LightPool } from '../core/lights';
 import { damp } from '../../core/math';
+import { engraveUniforms } from '../style/engraving';
 import { clearPropCache } from '../props';
 import { buildingLights } from '../props/buildings';
 import { primerGeometry } from '../geo/primer';
@@ -14,7 +15,8 @@ import type { Steps } from '../figures/core/tables';
 import { groundSteps } from './ground';
 import { propFieldSteps } from './propField';
 import { borderSteps } from './borders';
-import { liquidSteps } from './liquids';
+import { hallOf, hallTop } from './borders/hall';
+import { liquidSteps  } from './liquids';
 import { createGrass } from './grass';
 import { createWeather } from './weather';
 import { gatesSteps } from './gates';
@@ -30,6 +32,8 @@ import type { EnvCtx, EnvModule, Placed } from './types';
 export const SUN_DIR = new THREE.Vector3(-Math.cos((50 / 180) * Math.PI), Math.sin((50 / 180) * Math.PI), 0);
 /** Bildschirm-Oben auf dem Boden (Blickrichtung der festen Kamera) */
 const SCREEN_UP = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
+/** Warmes Papier aller Gebiete und die Welt, die es gerade durch ihr eigenes ersetzt */
+const PAPER = engraveUniforms.uPaper.value.clone(); let paperBy: THREE.Group | null = null;
 export interface Environment { readonly theme: Theme; readonly field: Field; readonly root: THREE.Group; readonly occluders: Occluders; update(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }
 export interface EnvDeps { scene: THREE.Scene; q: QualitySettings; u: WorldUniforms; tex: BakedTextures; lights: LightPool; /** über Kartenwechsel geteilte Weltmaterialien */ mats: Map<string, THREE.MeshLambertMaterial> }
 
@@ -48,9 +52,12 @@ function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environm
   for (const p of map.props) { if (p.hidden) continue; placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }
     const l = propLight(p, theme); if (l && !lights.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.8)) lights.push(l); }
   const mods: EnvModule[] = []; undo.push(() => { for (const m of mods) m.dispose(); }); for (const make of [borderSteps, liquidSteps, (c: EnvCtx) => interactableSteps(c), gatesSteps, folkSteps]) { mods.push(yield* make(ctx)); yield; }
-  const lm = bakeLightMap(map, lights); undo.push(() => { lm.dispose(); if (d.lights.map === lights) d.lights.map = []; }); yield; d.lights.map = lights;
+  // Orange auf Schneeblau druckt rosa: Feuerlicht dort zum Gelben ziehen
+  if (theme.id === 'frostcrown') { const c = new THREE.Color(), y = new THREE.Color('#ffc23c'); lights.forEach((l, i) => { c.set(l.color); if (c.r <= c.b * 1.5) return; const color = `#${c.lerp(y, 0.6).getHexString()}`; if ('full' in l) l.color = color; /* wechselnde Lichter behalten ihre Kennung */ else lights[i] = { ...l, color }; }); }
+  const lm = bakeLightMap(map, lights), live = new LiveLights(lm, map, lights); undo.push(() => { lm.dispose(); if (d.lights.map === lights) d.lights.map = []; }); yield; d.lights.map = lights;
   const C = (h: string) => new THREE.Color(h), base = { fog: C(theme.fog), deep: C(theme.fogDeep), moon: C(theme.moon), sky: C(theme.ambSky), ground: C(theme.ambGround), rim: C(theme.rim) }, ecl = { fog: C('#1c0a38'), moon: C('#c07bff'), sky: C('#5a35a8') }, /** Sonnenaufgang nach dem Sieg über das Herz der Eclipse */ sunrise = { fog: C('#d9a878'), deep: C('#a8705a'), moon: C('#ffd894'), sky: C('#f0c8a0') };
-  u.uLightMap.value = lm; u.uMapInv.value.set(1 / map.w, 1 / map.h); u.uDetail.value = d.tex.detail.texture; u.uFogDeep.value.copy(base.deep); u.uFogP.value.set(theme.fogNear, theme.fogFar, theme.mist, theme.wet); u.uAccent.value.set(theme.glow); u.uHeroGlow.value.set(theme.heroGlow); u.uRim.value.copy(base.rim).multiplyScalar(0.55); u.uMood.value.set(0, 0, 0, 1);
+  u.uLightMap.value = lm; if (theme.corona) u.uCorona.value.set(theme.corona).convertLinearToSRGB(); else u.uCorona.value.setRGB(1, 0.67, 0.26); u.uMapInv.value.set(1 / map.w, 1 / map.h); u.uDetail.value = d.tex.detail.texture; u.uFogDeep.value.copy(base.deep); u.uFogP.value.set(theme.fogNear, theme.fogFar, theme.mist, theme.wet); u.uAccent.value.set(theme.glow); if (theme.paper) u.uAccent.value.multiplyScalar(0.45); /* auf hellem Boden stechen die Leuchtrisse sonst alles andere aus */ u.uHeroGlow.value.set(theme.heroGlow); u.uRim.value.copy(base.rim).multiplyScalar(0.55); u.uMood.value.set(0, 0, 0, 1);
+  engraveUniforms.uPaper.value.copy(theme.paper ? C(theme.paper) : PAPER); paperBy = theme.paper ? root : null;
   if (map.arena) u.uArena.value.set(map.arena.x, map.arena.z, map.arena.r, 0); else u.uArena.value.set(-1e4, -1e4, 1, 0);
   const ground = yield* groundSteps(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1.25, q.shadows); root.add(...ground.meshes); undo.push(() => ground.dispose()); yield;
   mods.push(createGrass(ctx)); yield; mods.push(createWeather(ctx)); yield; mods.push(yield* propFieldSteps(ctx, placed)); yield; occluders.prepare();
@@ -63,15 +70,15 @@ function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environm
   scene.background = new THREE.Color(theme.fogDeep); scene.fog = new THREE.Fog(theme.fog, theme.fogNear + 22, theme.fogFar + 26);
   const X = new THREE.Vector3().crossVectors(SCREEN_UP, dir).normalize(), Z = dir.clone(), Y = new THREE.Vector3().crossVectors(Z, X);
   /** Schattenausschnitt = sichtbarer Boden (Achsen am Bildschirm ausgerichtet) plus Rand für hohe Dinge */
-  const fit = (cam: THREE.PerspectiveCamera, f: THREE.Vector3) => { const d = cam.position.distanceTo(f), h = d * Math.tan((cam.fov * Math.PI) / 360), w = h * cam.aspect, a = Math.min(26, w * 1.12 + 1.5), b = h * 1.35 + 1.5, x = a * 0.86 + 1.5, y = a * 0.23 + b * 0.89 + 1; if (Math.abs(x - ext.x) < ext.x * 0.06 && Math.abs(y - ext.y) < ext.y * 0.06) return; ext.x = x; ext.y = y; Object.assign(moon.shadow.camera, { left: -x, right: x, top: y, bottom: -y }); moon.shadow.camera.updateProjectionMatrix(); }; const m = { e: 0, d: 0, a: 0, s: map.dawn ? 1 : 0 };
+  const fit = (cam: THREE.PerspectiveCamera, f: THREE.Vector3) => { const d = cam.position.distanceTo(f), h = d * Math.tan((cam.fov * Math.PI) / 360), w = h * cam.aspect, a = Math.min(26, w * 1.12 + 1.5), b = h * 1.35 + 1.5, x = a * 0.86 + 1.5, y = a * 0.23 + b * 0.89 + 1; if (Math.abs(x - ext.x) < ext.x * 0.06 && Math.abs(y - ext.y) < ext.y * 0.06) return; ext.x = x; ext.y = y; Object.assign(moon.shadow.camera, { left: -x, right: x, top: y, bottom: -y }); moon.shadow.camera.updateProjectionMatrix(); }; const m = { e: 0, d: 0, a: 0, s: map.dawn ? 1 : 0, h: 0 }, hall = hallOf(ctx), roof = hall ? hallTop(hall) : Infinity;
   return { theme, field, root, occluders,
     update(dt, f, s, cam) {
       u.uTime.value = (u.uTime.value + dt) % 3600; u.uFocus.value.copy(f); occluders.focus(f.x, f.z); const mood = s?.state.mood; m.e = damp(m.e, mood?.eclipse ?? 0, 1.2, dt); m.d = damp(m.d, mood?.danger ?? 0, 1.5, dt); m.a = damp(m.a, mood?.arena ? 1 : 0, 1.5, dt); if (map.regionId === 'citadel') m.s = damp(m.s, s?.state.run.bossDown ? 1 : 0, 0.7, dt); u.uDawn.value = m.s; u.uMood.value.set(m.e, m.d, m.a, (1 + m.d * 0.7 + m.e) * u.uMotion.value);
       if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) fit(cam as THREE.PerspectiveCamera, f); const px = (ext.x * 2) / q.shadowMap, py = (ext.y * 2) / q.shadowMap, a = Math.round((f.dot(X) + 1) / px) * px, b = Math.round((f.dot(Y) - 0.8) / py) * py, c = f.dot(Z); moon.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(Z, c); moon.position.copy(moon.target.position).addScaledVector(dir, 38); ground.look(cam); ground.shade(cam, down, moon.target.position, X, Y, ext.x, ext.y);
-      moon.color.copy(base.moon).lerp(ecl.moon, m.e * 0.8); moon.intensity = theme.moonI * (1 - m.e * 0.35); hemi.color.copy(base.sky).lerp(ecl.sky, m.e * 0.8); hemi.intensity = theme.ambI * (1 - m.e * 0.15); u.uFogCol.value.copy(base.fog).lerp(ecl.fog, m.e * 0.85); u.uMoon.value.copy(dir); u.uMoonCol.value.copy(moon.color).multiplyScalar(moon.intensity * 0.32); (scene.fog as THREE.Fog).color.copy(u.uFogCol.value);
+      moon.color.copy(base.moon).lerp(ecl.moon, m.e * 0.8); /* unter Dach: weniger Sonne, Fenster und Laternen tragen mehr */ m.h = f.z > roof ? 1 : 0; moon.intensity = theme.moonI * (1 - m.e * 0.35) * (1 - m.h * 0.3); hemi.color.copy(base.sky).lerp(ecl.sky, m.e * 0.8); hemi.intensity = theme.ambI * (1 - m.e * 0.15); u.uFogCol.value.copy(base.fog).lerp(ecl.fog, m.e * 0.85); u.uMoon.value.copy(dir); u.uMoonCol.value.copy(moon.color).multiplyScalar(moon.intensity * 0.32); (scene.fog as THREE.Fog).color.copy(u.uFogCol.value);
       if (map.regionId === 'citadel' && m.s > 0.001) { moon.color.lerp(sunrise.moon, m.s); moon.intensity *= 1 + 0.6 * m.s; hemi.color.lerp(sunrise.sky, m.s); hemi.intensity *= 1 + 0.5 * m.s; u.uFogCol.value.lerp(sunrise.fog, m.s * 0.8); u.uFogDeep.value.copy(base.deep).lerp(sunrise.deep, m.s * 0.8); u.uMoonCol.value.copy(moon.color).multiplyScalar(moon.intensity * 0.32); (scene.fog as THREE.Fog).color.copy(u.uFogCol.value); (scene.background as THREE.Color).copy(u.uFogDeep.value); }
-      for (const q2 of mods) q2.update?.(dt, f, s, cam);
+      for (const q2 of mods) q2.update?.(dt, f, s, cam); live.update();
     },
-    dispose() { for (const q2 of mods) q2.dispose(); occluders.dispose(); primer.geometry.dispose(); ground.dispose(); lm.dispose(); shade?.dispose(); moon.shadow.map?.dispose(); moon.dispose(); hemi.dispose(); scene.remove(root); d.lights.map = []; },
+    dispose() { if (paperBy === root) { engraveUniforms.uPaper.value.copy(PAPER); paperBy = null; } for (const q2 of mods) q2.dispose(); occluders.dispose(); primer.geometry.dispose(); ground.dispose(); lm.dispose(); shade?.dispose(); moon.shadow.map?.dispose(); moon.dispose(); hemi.dispose(); scene.remove(root); d.lights.map = []; },
   };
 }

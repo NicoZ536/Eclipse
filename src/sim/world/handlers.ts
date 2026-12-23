@@ -12,6 +12,8 @@ import { eventDef } from './events/registry';
 import { openGate } from './puzzles';
 import { QUEST_USE } from './quests/use';
 import { openTalk, openVision, readLore } from './talk';
+import './cold';
+import './doors';
 import './puzzles';
 
 /** Registriert eine Art und leitet Objekte mit `data.event` an deren Ereignis weiter. */
