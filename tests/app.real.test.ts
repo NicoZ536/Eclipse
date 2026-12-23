@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import './app.kit';
-import { real } from './app.real';
+import { mission, real } from './app.real';
 
 describe('Am echten Dienst', () => {
   it('zwei treffen sich in der Zuflucht, sehen sich laufen, befreunden sich, schreiben und spielen in einer Gruppe', async () => {
@@ -31,5 +31,20 @@ describe('Am echten Dienst', () => {
   });
   it('siebzehn Spieler: der letzte bekommt eine eigene Instanz, und die verschwindet wieder', async () => {
     const { w, run, join, l } = await real('Mira'); l[0].enterHub(); for (let i = 1; i < 17; i++) { const x = await join(`Gast${i}`); x.enterHub(); await run(0.5); } await run(1); expect(l[0].social.visitors).toHaveLength(15); expect(w.hubs.list.length).toBe(2); expect(w.errors).toEqual([]);
+  }, 60_000);
+});
+
+describe('Eine ganze Mission am echten Dienst', () => {
+  it('allein begonnen, mitten darin kommt der Freund dazu, gemeinsam gesiegt, je eine Buchung', async () => {
+    const { w, run, l: [a, b] } = await mission('Mira', 'Tarn'); a.enterHub(); b.enterHub(); await run(1); a.social.addFriend({ id: b.acc.id }); await run(0.5); b.social.answerFriend(a.acc.id, true); await run(0.5); a.startExpedition('woods', 'wanderer'); await run(1);
+    const s = a.session, own = s.world, me = own.actor(s.localId), loot = own.lootOf(s.localId), id = s.runId, map = own.map; expect(s.role).toBe('solo'); own.mem.spawned = Object.fromEntries(map.rooms.map((r: any) => [r.id, true])); loot.resources.gold = 60; loot.xp = 40; loot.kills = 4; me.hp = Math.round(me.stats.maxHp * 0.6); await run(3); const at = { x: me.x, z: me.z }, time = own.state.run.time;
+    const drawn: any[] = []; a.on('session', (x: any) => drawn.push(x)); a.social.invite(b.acc.id); await run(0.5); expect(b.social.invites[0].region).toBe('woods'); b.social.answerInvite(b.social.invites[0].id, true); await run(4); expect(a.fault).toBeUndefined(); expect([a.session.role, b.session.role]).toEqual(['client', 'client']); expect(drawn).toEqual([a.session]);
+    // Dieselbe Welt: Karte, Ort, Zeit, Beute und Leben gehen nahtlos weiter
+    const mine = a.session.state.actors.find((x: any) => x.id === a.session.localId), his = b.session.state.actors.find((x: any) => x.id === b.session.localId); expect(a.session.map).toBe(map); expect(Math.hypot(mine.x - at.x, mine.z - at.z)).toBeLessThan(0.3); expect(a.session.state.run.time).toBeGreaterThan(time); expect(a.session.state.run.loot[a.session.localId]).toMatchObject({ xp: 40, kills: 4, resources: { gold: 60 } }); expect(mine.hp).toBeGreaterThanOrEqual(me.hp - 1); expect(mine.hp).toBeLessThan(mine.stats.maxHp); expect(Math.hypot(his.x - mine.x, his.z - mine.z)).toBeLessThan(3); expect([mine.tint ?? 0, his.tint]).toEqual([0, 1]);
+    expect(a.saves.at(-1).openRun).toBeUndefined(); const world = (w.rooms.expeditions as any).worlds()[0]; expect(world.players).toHaveLength(2); for (const p of world.players) world.lootOf(p.id).resources.gold = 80; const gold = [a.profile.resources.gold ?? 0, b.profile.resources.gold ?? 0], runs = a.character.stats.runs;
+    world.endRun(true); await run(12); expect([a.screen, b.screen]).toEqual(['result', 'result']); expect([a.summary.victory, b.summary.victory]).toEqual([true, true]);
+    for (const [k, x] of [a, b].entries()) { const st = await x.stored(); expect(st.profile.resources.gold).toBe(x.profile.resources.gold); expect(x.profile.resources.gold - gold[k]!).toBe(x.summary.kept.gold); expect(x.summary.kept.gold).toBeGreaterThanOrEqual(80); expect(st.profile.openRun).toBeUndefined(); expect(st.profile.characters[0]!.stats.victories).toBe(1); expect(await w.helper.runUnseen(x.num)).toEqual([]); }
+    expect(a.character.stats.runs).toBe(runs + 1); expect(await a.cloud.knows('', id)).toBe(true);
+    a.enterHub(); b.enterHub(); await run(1.5); expect([a.session.role, a.social.visitors.length, a.social.party.members.length, a.sorries, b.sorries, w.errors]).toEqual(['solo', 1, 2, [], [], []]);
   }, 60_000);
 });
