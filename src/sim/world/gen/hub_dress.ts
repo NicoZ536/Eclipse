@@ -20,7 +20,7 @@ const dress = (s: Stage, level: number, rows: readonly Row[]) => { for (const [a
 /** Platzrand in Polarkoordinaten: [ab, bis, Art, Grad, Abstand, Drehung gegen die Blickrichtung zum Feuer, Größe]; 45° = vorn, -135° = Portal. */
 const PLAZA: Row[] = [
   // Bänke aus Stämmen am Feuer, hinten und seitlich; nach vorn bleibt der Kreis offen. Den hinteren Sitzstamm bringt das Feuer selbst mit.
-  [0, 3, 'log', -24, 4.9, 0.1], [1, 3, 'log', -68, 4.8, -0.08], [0, 3, 'log', 117, 4.9, -0.1], [2, 3, 'log', 148, 5.1, 0.12], [0, 3, 'stump', -107, 4.7], [3, 3, 'crate', -91, 4.6, 0.3, 0.8],
+  [0, 3, 'log', -24, 4.9, 0.1], [1, 3, 'log', -68, 4.8, -0.08], [0, 3, 'log', 117, 4.9, -0.1], [2, 3, 'log', 148, 5.1, 0.12], [0, 3, 'stump', -107, 4.7], [0, 3, 'crate', -91, 4.6, 0.3, 0.8],
   // Rechts: Zelte der Heimkehrer mit Vorräten
   [0, 3, 'tent', 128, 11, 0.15, 1, 0], [0, 3, 'tent', 145, 12, -0.2, 1, 2], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'barrel', 137.5, 12.8], [2, 3, 'crate', 141.5, 8.9, 0.9, 0.85], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
   // Hinten rechts: Brunnen vor der alten Hofmauer
@@ -74,7 +74,7 @@ const MARKET: Row[] = [
 const TRAINING: Row[] = [
   [0, 3, 'weapon_rack', -7.5, 3, 1.4], [1, 3, 'weapon_rack', 8.4, 0.2, -1.2], [2, 3, 'log', 8.3, 2.4, 1.5], [1, 3, 'barrel', 8.6, -3.4], [2, 3, 'crate', 8.5, 4, 0.2], [3, 3, 'crate', 8.2, 5.1, 0.6], [2, 3, 'table', 8.2, -1.7, 1.57], [1, 3, 'log', -6, 6.5, 1.57], [1, 3, 'log', 5.8, 6.5, 1.57],
   [0, 1, 'rubble', 8.4, 6], [0, 1, 'banner_torn', -8.8, -4], [0, 0, 'banner_torn', 8.8, 4], [0, 0, 'bones', -7.4, 6], [0, 0, 'log', 6.4, 6.8, 1.2], [0, 1, 'bush', -9.2, 6.2], [0, 0, 'fern', 8.8, 1.4], [0, 0, 'fern', -5.2, 7.2],
-  [1, 1, 'torch', -6.8, 5.2], [2, 3, 'brazier', -6.8, 5.2], [1, 1, 'torch', 8.9, -4.6], [2, 3, 'brazier', 8.4, -5], [3, 3, 'brazier', 7.2, 6], [2, 3, 'banner', -7.2, -6, 0.8], [2, 3, 'banner', 3.6, -7, 0], [3, 3, 'banner', 0.4, -7.1, 0], [3, 3, 'banner', 8.9, 3.1, -1.57], [2, 3, 'lantern', 0.8, 6.9],
+  [1, 1, 'torch', -6.8, 5.2], [2, 3, 'brazier', -6.8, 5.2], [1, 1, 'torch', 8.9, -4.6], [2, 3, 'brazier', 8.4, -5], [3, 3, 'lantern', 7.2, 6], [2, 3, 'banner', -7.2, -6, 0.8], [2, 3, 'banner', 3.6, -7, 0], [3, 3, 'banner', 0.4, -7.1, 0], [3, 3, 'banner', 8.9, 3.1, -1.57], [2, 3, 'lantern', 0.8, 6.9],
 ];
 // ---------------------------------------------------------------- Ausstattung
 /** Stattet alle Orte aus. Jeder Ort hat seinen eigenen Zufallsstrom. */
@@ -113,7 +113,7 @@ function dressPortal(s: Stage, l: number) {
 }
 function dressTraining(s: Stage, l: number) {
   // Umzäunung aus 3,3-m-Feldern; Lücken lassen die Wege frei, zerbrochene Felder verraten den Zustand
-  const fence = (list: readonly XZ[], rot: number, salt: number) => list.forEach(([x, z], i) => { const bad = l === 0 ? (i + salt) % 2 === 0 : l === 1 && (i + salt) % 4 === 0; if (l > 0 || (i + salt) % 3 !== 2) s.put('fence', x, z, rot + (l ? 0 : s.rng.range(-0.15, 0.15)), { variant: bad ? 2 : 0 }); });
+  const fence = (list: readonly XZ[], rot: number, salt: number) => list.forEach(([x, z], i) => { const bad = l === 0 ? (i + salt) % 2 === 0 : l === 1 && (i + salt) % 4 === 0; s.put('fence', x, z, rot, { variant: bad || (!l && (i + salt) % 3 === 2) ? 2 : 0 }); });
   fence([[-5, 7.7], [-1.7, 7.8], [1.6, 7.8], [4.9, 7.7]], 0, 0); fence([[-8.6, 3.9]], 1.57, 1); fence([[9.5, -3.4], [9.5, -0.1], [9.5, 3.2]], 1.57, 1); fence([[-5.2, -7.3]], 0.1, 1);
   dress(s, l, TRAINING);
 }
@@ -144,4 +144,20 @@ function wayside(c: MapCanvas, s: Site, l: number, rng: Rng) {
       else if (l < 2) t.put(rng.chance(0.4) ? 'rubble' : 'fern', k * 3.1, 0, 0, { scale: 0.7 });
     }
   }
+}
+
+/** Seit die Sonne wieder scheint: Was die Bewohner sich vorgenommen hatten, steht jetzt da. Alles liegt neben den Wegen und kommt zur übrigen Ausstattung dazu. */
+export function furnishDay(c: MapCanvas) {
+  const scene = (salt: number, p: XZ, rot = 0) => { const q = at(...p); return new Scene(c, new Rng(hash2(SEED, salt)), q.x, q.z, rot); };
+  // Festtafel auf der Wiese zwischen Feuer und Zelten: zwei lange Tische, Bänke aus Stämmen und Banner
+  const feast = scene(60, [14, 10]); for (const x of [-2.2, 1.6]) { feast.put('table', x, 0, 0); feast.put('log', x, 1.9, 0.05, { variant: 0 }); feast.put('stump', x - 0.4, -1.7); }
+  feast.put('lantern', -4.2, 0.6); feast.put('banner', 3.6, -1.6, 0.2); feast.put('banner', -4.4, -1.6, -0.2);
+  // Reesas Sitzplatz neben dem Portal, daneben ihre Laterne
+  const seat = scene(61, [-4, -16]); seat.put('stump', 0, 0); seat.put('lantern', 1.6, -0.2);
+  // Corvins Garten südlich der Krämergasse: drei Reihen Tomaten und eine Bank zum Sitzen
+  const garden = scene(62, [26, 2.4]); garden.paint(3, G.dirt, 1.4); for (let row = 0; row < 2; row++) for (let i = 0; i < 3; i++) garden.put('bush', -1.7 + i * 1.7, -1.5 + row * 1.8, i, { scale: 0.85, variant: i }); garden.put('fence', 0.2, -3, 0.05); garden.put('crate', 2.6, 2.3, 0.4, { variant: 2 }); garden.put('log', -0.4, 2.7, 0.05, { variant: 0 });
+  // Joren hat ein eigenes Grab, etwas abseits der anderen, wo morgens zuerst die Sonne hinscheint
+  const grave = scene(63, [NOOKS[0]!.pos[0] - 5.6, NOOKS[0]!.pos[1] + 1.4]); grave.put('gravestone', 0, 0, 0.1); grave.put('candles', 0.8, 0.8); grave.put('bush', -1.1, 0.4, 0, { scale: 0.5, collide: 0 });
+  // Waffen von Tallas alten Schülern über dem Sandplatz, dahinter Platz für die neuen
+  const wall = scene(64, SAND); wall.put('weapon_rack', -3.4, -7.6, 0); wall.put('banner', -5.4, -7.9, 0);
 }

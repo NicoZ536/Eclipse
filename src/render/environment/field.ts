@@ -53,6 +53,6 @@ export function buildField(m: LevelMap): Field {
 }
 /** Standhöhe einer Requisite: Gebäude auf Null. Festes versinkt nie an einer Kante, an der man noch dagegenläuft: auf Grund bleibt es oben, in Ufernähe steht der Sockel knapp unter dem Spiegel. */
 export function propY(f: Field, p: PropPlacement): number {
-  if (p.kind.startsWith('b_')) return 0; const y = f.heightAt(p.x, p.z), firm = p.collide > 0 && f.sdAt(p.x, p.z) < 4.6;
+  if (p.kind.startsWith('b_')) return 0; if (p.kind === 'boat') return -0.3; /* schwimmt: Spiegel bei -0,18 */ const y = f.heightAt(p.x, p.z), firm = p.collide > 0 && f.sdAt(p.x, p.z) < 4.6;
   return (firm ? Math.max(f.solidAt(p.x, p.z) ? -0.27 : -0.05, y) : y) - 0.03;
 }
