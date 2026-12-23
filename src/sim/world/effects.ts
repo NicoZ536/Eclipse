@@ -20,9 +20,11 @@ export function easeRunEffects(w: World, a: Actor, ids: RunEffectId[], factor = 
   const l = a.mem.runFx as { id: RunEffectId; value: number }[] | undefined; if (!a.setup || !l?.some((e) => ids.includes(e.id))) return false;
   a.mem.runFx = l.map((e) => (ids.includes(e.id) ? { ...e, value: e.value * factor } : e)); attach(w, a); return true;
 }
+/** Höchstleben zuerst: Die Lebensregeneration (w_soul) ist ein Anteil davon und darf nicht davon abhängen, was man früher gefunden hat. */
+const rank = (e: { id: string }) => (e.id === 'w_vigor' || e.id === 'w_frail' ? 0 : 1);
 function attach(w: World, a: Actor) {
   const base = a.setup!.effects.filter((e) => !e.id.startsWith('w_')), frac = a.hp / a.stats.maxHp;
-  a.setup = { ...a.setup!, effects: [...base, ...(a.mem.runFx ?? [])] }; a.mem.runSetup = a.setup; recomputeStats(w, a); if (a.hp > 0) a.hp = Math.max(1, a.stats.maxHp * frac);
+  a.setup = { ...a.setup!, effects: [...base, ...[...((a.mem.runFx ?? []) as { id: string; value: number }[])].sort((x, y) => rank(x) - rank(y))] }; a.mem.runSetup = a.setup; recomputeStats(w, a); if (a.hp > 0) a.hp = Math.max(1, a.stats.maxHp * frac);
 }
 /** Ausrüstungswechsel ersetzt `setup`; Laufeffekte bleiben trotzdem bestehen. */
 export function keepRunEffects(w: World) { for (const p of w.players) if (p.mem.runFx?.length && p.setup !== p.mem.runSetup) attach(w, p); }

@@ -1,7 +1,7 @@
 /** Schnittstellen zwischen App, Rendering, Eingabe, UI und Netz. */
 import type { ClassId, DifficultyId, EquipSlot, RegionId, CompanionId, WeaponType } from './ids';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
-import type { ApiErrorCode, DeviceInfo, RoomPhase, SaveBrief, SaveVersion } from './net';
+import type { ApiErrorCode, DeviceInfo, RoomErrorCode, RoomPhase, SaveBrief, SaveVersion } from './net';
 import type { SocialApi } from './social';
 import type { Actor, DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, WorldState } from './sim';
 
@@ -30,6 +30,7 @@ export interface LobbyState {
   /** Wo der Raum gerade steht; null = kein Raum */ phase?: RoomPhase | null; /** Gebiet der laufenden Expedition (phase 'run'), für „Die anderen sind in …“ */ region?: RegionId | null; /** Der Server erneuert sich gleich: Aufbruch gesperrt */ draining?: boolean;
   /** Hinweis zum laufenden Verbindungsaufbau; kein Fehler, es geht von selbst weiter */ note?: string | null;
   /** Die eigene Klasse ist im Raum schon vergeben. `taken` nennt die belegten Klassen; weiter mit AppApi.coopHero() */ needClass?: { taken: ClassId[] } | null;
+  /** Warum der Server ablehnte, solange `status` „failed“ ist; fehlt, wenn es an der Verbindung lag */ refusal?: RoomErrorCode | null;
 }
 
 // ---------------------------------------------------------------- Konto
