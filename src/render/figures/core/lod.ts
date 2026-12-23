@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
 
-export interface ThinOpts { /** Rasterweite des Körpers in Metern; 0 = unverändert */ body: number; /** Rasterweite der Umrisshülle */ hull: number; /** Anteil der Fläche, den jedes Einzelteil behalten muss */ keep: number; /** Einzelteile mit weniger Oberfläche (m²) entfallen, sofern sie nicht leuchten oder an einem feinen Knochen sitzen (Brauen, Lippen) */ drop?: number; /** Knochen mit halber Rasterweite */ fine?: Set<number>; /** Auftrag in Metern: So weit rückt die Oberfläche nach außen, dünne Teile um mehr, breite um weniger. Die Kontur der Nachbearbeitung frisst am Rand zwei Bildpunkte, dünne Glieder und Klingen wären sonst nur noch Tusche. */ swell?: number }
+export interface ThinOpts { /** Rasterweite des Körpers in Metern; 0 = unverändert */ body: number; /** Rasterweite der Umrisshülle */ hull: number; /** Anteil der Fläche, den jedes Einzelteil behalten muss */ keep: number; /** Einzelteile mit weniger Oberfläche (m²) entfallen, sofern sie nicht leuchten oder an einem feinen Knochen sitzen (Brauen, Lippen) */ drop?: number; /** Knochen mit halber Rasterweite */ fine?: Set<number>; /** Auftrag in Metern: So weit rückt die Oberfläche nach außen, dünne Teile um mehr, breite um weniger. Die Kontur der Nachbearbeitung frisst am Rand zwei Bildpunkte, dünne Glieder und Klingen wären sonst nur noch Tusche. */ swell?: number; /** Teile mit kleinerem mittleren Halbmesser verlieren die Umrisshülle: Auf Horn, Stab und Klinge deckte sie im Spielbild die ganze Farbe zu, der Tuscherand der Nachbearbeitung genügt dort */ bare?: number }
 const COPY = ['normal', 'color', 'hatchDir', 'aMat', 'skinIndex', 'skinWeight'] as const;
 /** Rasterstufen: verliert ein Teil zu viel Fläche, wird es feiner gerastert, zuletzt gar nicht */
 const LEVELS = [1, 0.86, 0.74, 0.63, 0.54, 0.46, 0.38, 0.3, 0], EXACT = [0];
@@ -34,7 +34,7 @@ class Section {
   /** je Dreiecksecke und je Punkt der Ort; je Ort ein Punkt und ob er leuchtet */ private corner: Int32Array; private spotOf: Int32Array; private first: Int32Array; private glow: Uint8Array; private ns = 0;
   /** Einzelteile: Orte und Dreiecke von Teil p stehen in list[start[p]..start[p + 1]) */ pieces = 0; spotStart!: Int32Array; private spotList!: Int32Array; private triStart!: Int32Array; private triList!: Int32Array;
   /** Zelle je Ort (-1 = entfallen), Mittelpunkt und Zahl der Orte je Zelle */ private cellOf!: Int32Array; private mid!: Float64Array; private hits!: Int32Array; private cells = 0; /** Auftrag je Zelle */ private lift!: Float32Array; private table: KeyTable;
-  constructor(private t: Thinner, private a: number, readonly nc: number, private cell: number, private keep: number, private drop: number, private fine: Set<number> | undefined, private swell: number) { const m = Math.min(t.nv, nc); this.table = borrowTable(m); this.corner = new Int32Array(nc); this.spotOf = new Int32Array(t.nv).fill(-1); this.first = new Int32Array(m); this.glow = new Uint8Array(m); }
+  constructor(private t: Thinner, private a: number, readonly nc: number, private cell: number, private keep: number, private drop: number, private fine: Set<number> | undefined, private swell: number, private bare = 0) { const m = Math.min(t.nv, nc); this.table = borrowTable(m); this.corner = new Int32Array(nc); this.spotOf = new Int32Array(t.nv).fill(-1); this.first = new Int32Array(m); this.glow = new Uint8Array(m); }
   /** 1. Punkte am selben Ort und Hauptknochen verschweißen (getrennt bewegte Teile können in der Ruhelage aufeinanderliegen) */
   weld(from: number, to: number) {
     const { t: { src, P, M, B }, a, corner, first, glow, table, spotOf } = this; let { ns } = this;
@@ -57,6 +57,7 @@ class Section {
     const { t: { src, P }, a, cell, spotList, triList, cellOf } = this, base = this.cells, s0 = this.spotStart[p]!, s1 = this.spotStart[p + 1]!, t0 = this.triStart[p]!, t1 = this.triStart[p + 1]!, axis = this.span(s0, s1), whole = this.whole.fill(0); let full = 0;
     for (let j = t0; j < t1; j++) { const i = a + triList[j]!, A = area2(P, src[i]! * 3, src[i + 1]! * 3, src[i + 2]! * 3); full += A; whole[this.binOf(j, axis)]! += A; }
     if (full < this.drop * 2) { let some = false; for (let j = s0; j < s1 && !some; j++) some = this.special(spotList[j]!); if (!some) { for (let j = s0; j < s1; j++) cellOf[spotList[j]!] = -1; return; } }
+    if (this.bare && (full * this.per) / (4 * Math.PI * SPANS) < this.bare) { for (let j = s0; j < s1; j++) cellOf[spotList[j]!] = -1; return; }
     for (const f of cell > 0 ? LEVELS : EXACT) { this.cells = this.fill(base, s0, s1, cell * f); if (!f || this.holds(t0, t1, full, axis)) break; }
     if (this.swell) this.lift.fill(this.swell * Math.min(1.5, Math.max(0.35, 1.7 - (full * this.per) / (4 * Math.PI * SPANS) / 0.05)), base, this.cells); // Fläche durch Länge ergibt den mittleren Halbmesser
   }
@@ -119,7 +120,7 @@ function root(up: Int32Array, s: number): number { while (up[s] !== s) s = up[s]
 
 export function* thinSteps(g: THREE.BufferGeometry, o: ThinOpts): Steps<THREE.BufferGeometry> {
   const t = new Thinner(g); yield; const all = t.src.length, body = (g.userData.body as number | undefined) ?? all, drop = o.drop ?? 0;
-  yield* new Section(t, 0, body, o.body, o.keep, drop, o.fine, o.swell ?? 0).steps(); const nb = t.ni; if (body < all) yield* new Section(t, body, all - body, o.hull, 0.3, drop, o.fine, o.swell ?? 0).steps(); return t.result(nb);
+  yield* new Section(t, 0, body, o.body, o.keep, drop, o.fine, o.swell ?? 0).steps(); const nb = t.ni; if (body < all) yield* new Section(t, body, all - body, o.hull, 0.3, drop, o.fine, o.swell ?? 0, o.bare).steps(); return t.result(nb);
 }
 /** Neues Attribut aus den Punkten from[0..n) */
 export const pick = (at: THREE.BufferAttribute, from: Int32Array, n: number) => new THREE.BufferAttribute(pickPoints(at.array as Float32Array, at.itemSize, from, n), at.itemSize, at.normalized);

@@ -9,7 +9,7 @@ import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint, type Ring } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, fist, glow, leg, skin, tinted, torso } from '../parts/body';
-import { belt, cape, capeChains, skirt, skirtChains, starMark } from '../parts/gear';
+import { belt, cape, capeChains, skirt, skirtChains, starMark, sunMark } from '../parts/gear';
 import { MOON, arcStaff, bellSleeve, moonCradle, pelerine, runeDisc, runeSlab, shardCrystal, sleeveChains } from './arcanist_gear';
 import { hairChains, moonHead, wingCollar } from './arcanist_head';
 import type { Builder } from './index';
@@ -57,7 +57,8 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   const thread: Paint = { c: gold.c, rough: 0.5 }; if (t >= 2) for (let i = 0; i < 3; i++) rune(s, fp.f, i + 1, 0.5, 0.42 + i * 0.17, 0.17, 0.045, thread, { skin: fp.skin, from: fp.from, w: 0.022 });
   if (t >= 1) for (const m of [1, -1]) { const U = (u: number) => (m > 0 ? u : 1 - u), n = t >= 3 ? 4 : 3; starMark(s, outer, ([[0.115, 0.86], [0.15, 0.7], [0.11, 0.55], [0.15, 0.42]] as [number, number][]).slice(0, n).map(([u, v]): [number, number] => [U(u), v]), [0.034, 0.06], thread, { from: mid }); }
   waist(s, hip + 0.125, coat, tr, gl);
-  cape(s, cn, coat, { ...train, hem: band, edge: band, folds: 1.35, wear: t ? 0.02 : 0.13, nu: 11, nv: 9, wrap: 0.06 });
+  const trainCloth = cape(s, cn, coat, { ...train, hem: band, edge: band, folds: 1.35, wear: t ? 0.02 : 0.13, nu: 11, nv: 9, wrap: 0.06 });
+  if (t >= 1) sunMark(s, trainCloth, [0.5, 0.75], [0.2 + t * 0.012, 0.075 + t * 0.004], { c: '#ece2ff', c2: '#c4b2ec', raw: true }, { n: 4, side: 1, ray: 1.9, lift: 0.062, star: true }); // großer Stern unter dem Haar
   // Schultern: knapper Mantel in Spielerfarbe, links mit ausgezogener Spitze; darüber der Flügelkragen
   const mantle = pelerine(s, coat, { y0: ny + 0.015, drop: 0.2 + t * 0.008, w: 1.2, wing: 0.02 + t * 0.02, hem: band, ph: 0.4, ...(t >= 3 ? { over: { paint: robe, hem: band, to: 0.5 } } : {}) });
   if (t >= 2) starMark(s, { fn: mantle.f, skin: mantle.skin }, [[0.04, 0.72], [0.09, 0.62], [0.14, 0.74], [0.86, 0.74], [0.91, 0.62], [0.96, 0.72]], [0.014, 0.13], thread, { from: mantle.from, w: 0.006 });

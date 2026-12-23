@@ -19,7 +19,7 @@ export function soulstaff(s: Sculpt, sk: string, t: number, cloth: Paint): numbe
   for (const y of [-0.96, 0.42]) ring(s, y, 0.036, tr, sk);
   // Galgen: ein einziger großer Rippenbogen, Dorn als Gegengewicht
   const R = 0.22 + t * 0.012, hook: V3[] = [[-0.01, top - 0.08, 0], [-0.1, top + 0.13, 0], [-0.05, top + 0.13 + R, 0], [0.13, top + 0.17 + R, 0], [0.13 + R * 0.75, top + 0.06 + R, 0]];
-  s.horn(hook, 0.044, bn, { ...o, seg: 7, steps: 12, tip: 0.24, ribs: 0.04, taper: 1.8, flat: 0.8 });
+  s.horn(hook, 0.056, bn, { ...o, seg: 7, steps: 12, tip: 0.24, ribs: 0.04, taper: 1.8, flat: 0.8 });
   s.horn([curve(hook, 0.3), [-0.2, top + 0.24, 0], [-0.24, top + 0.4, 0]], 0.026, bn, { ...o, seg: 5 });
   if (t >= 2) s.horn([curve(hook, 0.52), [-0.09, top + 0.32 + R, 0], [-0.04, top + 0.46 + R, 0]], 0.024, bn, { ...o, seg: 5 });
   if (t >= 4) s.horn([curve(hook, 0.74), [0.14, top + 0.3 + R, 0], [0.22, top + 0.4 + R, 0]], 0.02, bn, { ...o, seg: 5 });

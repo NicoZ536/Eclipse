@@ -54,10 +54,12 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
     bellSleeve(s, mantle, { ...(t >= 2 ? { hem } : {}), r: 0.118 + t * 0.005, drop: 0.3, wear: 0.34 - t * 0.04 });
   });
   robe(s, rn, cl, { ...rs, wear: 0.4 - t * 0.04, folds: 1.25, n: 8, nu: 22, dark: 0.68 });
-  cape(s, cn, mantle, { ...coat, wear: 0.42 - t * 0.045, folds: 1.5, nu: 17, nv: 8, wrap: 0.13, ...(t >= 3 ? { hem } : {}) });
+  const back = cape(s, cn, mantle, { ...coat, wear: 0.42 - t * 0.045, folds: 1.5, nu: 17, nv: 8, wrap: 0.13, ...(t >= 3 ? { hem } : {}) });
   // zweite, kürzere Fetzenlage über der Robe; vorn offen für die helle Bahn
   tatters(s, rn, rags, { ...rs, len: 0.5 + t * 0.015, gap: 0.42, wear: 0.46 - t * 0.04, n: 7, nu: 16, ...(t >= 2 ? { hem } : {}) });
   banner(s, 'front', linen, front, { w0: 0.075, w1: 0.1, point: -0.12, wear: 0.3 - t * 0.04, folds: 0.8, nu: 5, nv: 9, ...(t >= 1 ? { rune: t >= 3 ? soul : cloth('#4a443e') } : {}) });
+  // aufgemalte Wirbelsäule: Rauten in Knochenweiß, je Stufe eine mehr
+  for (let i = 0; i < Math.min(5, t + 1); i++) { const v = 0.34 + i * 0.125, k = 1 - i * 0.13; s.patch(back.fn, [0.5, v], [[0.5, v - 0.055 * k], [0.5 + 0.17 * k, v - 0.03], [0.5, v + 0.05 * k], [0.5 - 0.17 * k, v - 0.03]], { c: '#efe4c4', c2: '#c9bb94', raw: true }, { skin: back.skin, side: 1, lift: 0.06 }); }
   // Brust: offener Brustkorb als Panzer; ab Stufe 3 glimmt die gefangene Seele dahinter
   ribPlate(s, old, { y0: sh - 0.085, n: t >= 2 ? 3 : 2, w: 0.158, d: 0.142, ...(t >= 3 ? { soul: glow(soulGlow(t), 0.8) } : {}), bind: wrap });
   // Taille: mehrfach gewickeltes Seil, daran Knochenanhänger
@@ -73,7 +75,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   ragHood(s, cap, t >= 2 ? hem : mantle, t >= 2 ? tr : bn);
   boneMask(s, [0, hd[1] + H * 0.4, hd[2] + H * 0.47], 1.45, [-0.26, 0, 0.04], bn, 'head', { eyes: soul, broken: t < 3, ...(t >= 4 ? { veins: soul } : {}) });
   // Rücken: Wirbel und Rippenfächer
-  spineRidge(s, old, t >= 2 ? 4 : 3, sh - 0.02, -0.17); const fan = FAN[t]!, fo = { bind: t >= 3 ? tr : wrap, ...(t >= 5 ? { ring: soul } : {}), ...(t >= 5 ? { tip: tr } : {}), r: 0.056 + t * 0.002 };
+  spineRidge(s, old, t >= 2 ? 4 : 3, sh - 0.02, -0.17); const fan = FAN[t]!, fo = { bind: t >= 3 ? tr : wrap, ...(t >= 5 ? { ring: soul } : {}), ...(t >= 5 ? { tip: tr } : {}), r: 0.074 + t * 0.002 };
   s.at(root, [-0.4, 0, 0], 1, () => { fanHalf(s, fan.L, 'x_fanL', bn, fo); });
   s.right(() => s.at(root, [-0.4, 0, 0], 1, () => fanHalf(s, fan.R, 'x_fanR', bn, fo)));
   for (let i = 0; i < 3; i++) soulLight(s, 'x_soul' + i, SOULS[i]![1] * (1 + t * 0.03), SOUL, [1, -1, 0.6][i]!);
