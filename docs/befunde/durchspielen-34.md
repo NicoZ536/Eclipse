@@ -1,6 +1,6 @@
 # Durchspielprüfung der Fassung 34
 
-Geprüft am 23.12.2026 auf `origin/main` 346f0bf (Zweig `claude/eclipse-i-leistung`). Im Browserbild gespielt: iPhone hoch 393×852, iPhone quer 852×393, PC 1280×720, Bildqualität „Niedrig“, Software-Grafik. **Nicht geprüft:** echtes iPhone, Safari, Gamepad, Klang.
+Geprüft am 23.12.2026 auf `origin/main` 346f0bf (Zweig `claude/eclipse-i-leistung`). Fund 1 besteht auch in 8348f33 (Fassung 36). Im Browserbild gespielt: iPhone hoch 393×852, iPhone quer 852×393, PC 1280×720, Bildqualität „Niedrig“, Software-Grafik. **Nicht geprüft:** echtes iPhone, Safari, Gamepad, Klang.
 
 ## Schwer: nur beschrieben, ändert den Kartenbau
 
