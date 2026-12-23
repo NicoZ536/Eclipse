@@ -8,6 +8,7 @@ Technik in `docs/ARCHITECTURE.md`, Abschnitt Audio. Hier: Herkunft, Besetzung, N
 | `sfx/<name>_<n>.mp3` | Einzelklänge und kurze Schleifen | meist mono, 72–96 kbit/s | ElevenLabs, Soundeffekte, teils geschichtet |
 | `ambience/bed_<gebiet>.mp3` | 6 Schleifen zu 64 s | stereo, 96 kbit/s | ebenso |
 | `voice/<Schlüssel>.mp3` | 528 Zeilen, rund 69 Minuten | mono, trocken, 44,1 kHz, 56 kbit/s, −18,5 LUFS | ElevenLabs, Sprache |
+| `film/*.mp3` | 12 Zeilen von Veyra für die Filme „Die Kette“ und „Die Laterne“ | wie `voice` | ElevenLabs, Sprache |
 | `music/*.mp3` | Stücke, Kampfschichten, Akzente `ak_*` | stereo, siehe `docs/MUSIK.md` | Suno |
 
 **Vom Klang zum Spiel**
@@ -29,7 +30,7 @@ Stimmen-IDs, Klangfilter (`fx`) und der gesprochene Wortlaut mit Regieanweisunge
 | Figur | Stimme | verfremdet |
 |---|---|---|
 | Erzählstimme (Visionen, Lore, Briefe, Schilder) | Joerg – Expressive German Narrator | nein |
-| Veyra | Kassandra Weiss | nein |
+| Veyra, auch als Sprecherin der Filme | Kassandra Weiss | nein |
 | Brannoc | Marek | nein |
 | Ysolde | Dr Anna Mia | nein |
 | Maera | Anne May | nein |
@@ -68,6 +69,7 @@ Jede Erzeugung kostet Guthaben des Kontos. Eine Sprachzeile kostet je nach Stimm
 
 ## Stand der Prüfung
 Alle Dateien sind gemessen (Pegel, Dauer, Ränder, Format), aber noch von niemandem angehört. Zuerst anhören:
+- Filme (`film/*`): Die Spracherkennung liest alle zwölf Zeilen wortgetreu. Wortlaut mit Regie steht in `voices.json` (`film_v01`, `film_v02`), Einsatzzeiten, Geräusche und Musik in `src/film/script.ts`, die Mischung in `src/audio/film.ts`.
 - Kampf: die zehn Gefahrenzeichen `dg_*`, eigener Treffer (`tx_*`, `bd_*`, `mt_*`), `pr_hit`/`pr_gold`, `hurt_*`; danach die Klassen (`gu_*`, `sh_*`, `ar_*`, `so_*`), Bosse und Welt.
 - Neue Bossklänge, zuerst die fraglichen: `do_strain_loop_1` (die Klangerkennung hört Hund und Knurren), `do_idle_1`, `hs_strain_loop_1`, `hs_hurt_1/2`, `hs_skid_1`, `seal_appear_1`, `arrow_rain_1`; dann die wichtigsten: `boss_hollow_stag_roar_1`, `at_meteor_fall_1`, `do_wave_loop_1`.
 - Stimmen: Namen (Veyra, Ysolde, Talla, Mirle, Valtheris), besonders „Brannoc“ bei Veyra (`ndifoe`, `bfv03p`, `6qmj31`, `1027lbc`: zwei Erkenner hören jetzt in allen vier „Brannock“ oder „Branok“); „Karhaz“ bei Ysolde (`1pdd852`: klingt nach den Erkennern einsilbig, „Khaas“; eine neue Aufnahme war flacher, Streuung 5,4 → 2,7, und wurde deshalb nicht übernommen); `b5tjzv` („Wenn er scheppert“ versteht der eine Erkenner nicht, der andere richtig); `qo8emi` („feilsche“ wird als „falsche“ gehört; die Neuaufnahme „feil-sche“ versteht einer von zwei Erkennern richtig, sie ist aber flacher und nicht eingebaut); an einer Satzpause aus zwei Aufnahmen verbunden: `f52gd2`, `8zjjx4`; `1it4pef` (Einsatz ohne Vorlauf); `8si20l` („ihr ihre“: im ganzen Satz hören beide Erkenner „sie ihre“, im Ausschnitt richtig); `1mg5c2d` („(Brannoc)“ und „(Maera)“ fehlen); `fknu5m` („Richtet“, zwei Erkenner uneins); das Schlaflied `7zftqh`; `9olmmo` (Einsatz sehr knapp); `10xhdpt`, `15vzp3d`, `mj6iir`, `1fvnh1a`, `18mzj50`, `wa8b5y` (Laut oder Lachen vor oder zwischen den Worten); `ktubar`, `ocml06`, `1m1u928`, `1tl2blk` (ungewollter Laut am Anfang); Verlorene Seele und Die Zwei (messbar flacher als vorher).

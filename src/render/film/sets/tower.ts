@@ -17,9 +17,9 @@ import { kit, own, PI, SetBase, smooth, TAU, type Shot } from './common';
 /** Kette: läuft an ihm vorbei nach hinten, vorn steil hinauf zur Sonne */
 const FROM = new THREE.Vector3(-0.12, 0.72, -0.5), TO = new THREE.Vector3(-3.4, 11, 9), DIR = TO.clone().sub(FROM).normalize();
 /** Zug 1 mit dem ganzen Rücken, Nachgreifen, Zug 2 bis fast in die Knie */
-const REACH: Hold = { hip: [0, -0.1, 0.1], hipR: [0.1, 0, 0], spine: [0.14, -0.06, 0], chest: [0.12, -0.12, 0], head: [-0.2, 0.14, 0], R: [0.05, 0.3, 0.85], L: [-0.1, 0.4, 0.85], dR: DIR.toArray() as [number, number, number], dL: DIR.toArray() as [number, number, number], fR: [-0.12, 0, -0.34, 0.25, -0.35], fL: [0.06, 0, 0.34, 0, 0.1] };
-const HAUL: Hold = { hip: [0, -0.24, -0.2], hipR: [-0.16, 0.05, 0], spine: [-0.26, 0.1, 0], chest: [-0.22, 0.26, 0.04], head: [0.12, 0.1, 0.05] };
-const PULL = act(REACH, [{ t: 0 }, { t: 0.35, hip: [0, -0.04, 0.14], chest: [0.16, -0.16, 0], head: [-0.24, 0.16, 0] }, { t: 1.05, ...HAUL }, { t: 1.2, ...HAUL, hip: [0, -0.26, -0.22] }, { t: 1.62, hip: [0, -0.1, 0.06], hipR: [0.04, 0, 0], spine: [0.06, -0.08, 0], chest: [0.06, -0.18, 0], head: [-0.2, 0.14, 0] }, { t: 2.25, hip: [0, -0.36, -0.24], hipR: [-0.2, 0.08, 0], spine: [-0.34, 0.14, 0], chest: [-0.28, 0.3, 0.06], head: [0.2, 0.1, 0.07] }, { t: 2.6, hip: [0, -0.38, -0.24] }]);
+const REACH: Hold = { hip: [0, -0.1, 0.1], hipR: [0.1, 0, 0], spine: [0.14, -0.06, 0], chest: [0.12, -0.12, 0], head: [-0.2, 0.14, 0], R: [0.05, 0.3, 0.85], L: [-0.1, 0.4, 0.85], dR: DIR.toArray() as [number, number, number], dL: DIR.toArray() as [number, number, number], fR: [-0.12, 0, -0.34, 0.25, -0.35], fL: [0.07, 0, 0.15, 0, 0.1] };
+const HAUL: Hold = { hip: [0, -0.2, -0.16], hipR: [-0.16, 0.05, 0], spine: [-0.26, 0.1, 0], chest: [-0.22, 0.26, 0.04], head: [0.12, 0.1, 0.05] };
+const PULL = act(REACH, [{ t: 0 }, { t: 0.35, hip: [0, -0.04, 0.14], chest: [0.16, -0.16, 0], head: [-0.24, 0.16, 0] }, { t: 1.05, ...HAUL }, { t: 1.2, ...HAUL, hip: [0, -0.22, -0.18] }, { t: 1.62, hip: [0, -0.1, 0.06], hipR: [0.04, 0, 0], spine: [0.06, -0.08, 0], chest: [0.06, -0.18, 0], head: [-0.2, 0.14, 0] }, { t: 2.25, hip: [0, -0.3, -0.18], hipR: [-0.2, 0.08, 0], spine: [-0.34, 0.14, 0], chest: [-0.28, 0.3, 0.06], head: [0.2, 0.1, 0.07] }, { t: 2.6, hip: [0, -0.32, -0.18] }]);
 const slide = line([0, 0], [0.35, -0.02], [1.05, 0.62], [1.2, 0.64], [1.62, 0.6], [2.25, 1.36], [2.6, 1.4]);
 export class TowerSet extends SetBase {
   private lord!: Puppet; private links!: THREE.InstancedMesh; private p = new THREE.Vector3(); private q = new THREE.Vector3();
@@ -34,7 +34,7 @@ export class TowerSet extends SetBase {
     s.links = new THREE.InstancedMesh(st.own(linkGeo(0.1).build()), st.mat, 60); s.links.frustumCulled = false; s.links.castShadow = true; s.group.add(s.links); st.own(s.links);
     s.lord = s.puppet(yield* own(() => karhaz(true, 1)), { soft: 0.45, play: acting(PULL, (P, t) => { const load = smooth(0.4, 0.9, t) * smooth(1.35, 1.2, t) + smooth(1.7, 2.1, t); breathe(P, t, 0.8 + load, 0.7); tremble(P, t, 0.6 + 2.6 * load); P[C.head]! += 0.03 * load * Math.sin(t * 38); }),
       hands: (t: number, o: Hands) => { const a = slide(t); // rechte Hand zieht zuerst, die linke greift beim Umsetzen nach
-        const r = 1.12 - a + 0.62 * smooth(1.25, 1.55, t), l = 1.42 - a + 0.66 * smooth(1.35, 1.68, t); o.R = s.p.copy(FROM).addScaledVector(DIR, r); o.L = s.q.copy(FROM).addScaledVector(DIR, l); o.kR = 1 - 0.0 * a; }, after: (c, t) => setLids(c, blink(t, [], 0.35 * (smooth(0.7, 1, t) - smooth(1.25, 1.5, t) + smooth(1.9, 2.2, t)))) }); return s;
+        const r = 0.98 - a + 0.62 * smooth(1.25, 1.55, t), l = 1.22 - a + 0.66 * smooth(1.35, 1.68, t); o.R = s.p.copy(FROM).addScaledVector(DIR, r); o.L = s.q.copy(FROM).addScaledVector(DIR, l); o.kR = 1 - 0.0 * a; }, after: (c, t) => setLids(c, blink(t, [], 0.35 * (smooth(0.7, 1, t) - smooth(1.25, 1.5, t) + smooth(1.9, 2.2, t)))) }); return s;
   }
   enter() { this.lord.reset(); this.lord.at(0, 0, 0, 0); this.st.reach(0, 1, 0, 4.5); }
   update({ t, dt, live }: Shot) {

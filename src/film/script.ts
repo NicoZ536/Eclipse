@@ -22,6 +22,9 @@ export interface Script { id: FilmId; dur: number; cuts: Cut[]; voice: Spoken[];
 /** Schnittfolge aus Dauern: die Anfänge ergeben sich */
 function cutList(rows: [id: string, shot: number, set: SetId, dur: number, jolts?: Jolt[]][]): Cut[] { let at = 0; return rows.map(([id, shot, set, dur, jolts]) => { const c: Cut = { id, shot, set, at: Math.round(at * 1000) / 1000, dur, ...(jolts ? { jolts } : {}) }; at += dur; return c; }); }
 
+/** Schritte: Zeitpunkte, an denen ein Fuß in der Bewegung aufsetzt; links und rechts klingen verschieden schwer */
+const steps = (snd: string, gain: number, rate: number, at: number[]): Cue[] => at.map((t, i) => ({ at: t, snd, gain: gain * (i % 2 ? 0.85 : 1), rate: rate * (1 + ((i * 7) % 5) * 0.012) }));
+
 const KETTE: Script = {
   id: 'kette',
   cuts: cutList([
@@ -57,6 +60,8 @@ const KETTE: Script = {
     { at: 50.2, snd: 'wall_crumble', gain: 0.4, rate: 1.3 }, { at: 52.4, snd: 'so_army_rise', gain: 0.4, rate: 0.85 }, { at: 55.6, snd: 'sig_whisper', gain: 0.6 }, { at: 57.6, snd: 'fw_lost', gain: 0.5, rate: 0.85 },
     { at: 59.7, snd: 'hs_breath', gain: 0.9 }, { at: 62.9, snd: 'fg_draw', gain: 0.8 }, { at: 65.6, snd: 'do_breath', gain: 0.9 }, { at: 68.3, snd: 'at_breath', gain: 0.9 }, { at: 70.05, snd: 'slam', gain: 0.6, rate: 0.6 },
     { at: 73.1, snd: 'loot_beam', gain: 0.35, rate: 0.8, dur: 4.1 }, { at: 73.8, snd: 'sig_whisper', gain: 0.5 }, { at: 77.1, snd: 'soul_release', gain: 0.6, rate: 0.7 }, { at: 83.6, snd: 'wx_thunder_far', gain: 0.5 }, { at: 87.7, snd: 'fw_lost', gain: 0.35, rate: 0.9 },
+    ...steps('foot_grass', 0.28, 1.15, [1.35, 1.62, 1.9, 2.18, 2.47, 2.75, 3.03, 3.32, 3.58, 3.87, 4.15, 4.43, 4.72, 5, 5.32]),
+    ...steps('foot_stone', 0.5, 0.92, [84.1, 84.57, 85.03, 85.52, 85.98, 86.45, 86.92, 87.4, 87.88, 88.3]), ...steps('step_water', 0.3, 1.05, [84.05, 84.97, 85.87, 86.78, 87.7, 88.6]),
   ],
   score: [
     { at: 0, to: 11, track: 'hub', gain: 1, fade: 1.2, out: 1.4 }, { at: 10.6, to: 22.4, track: 'sanctum', gain: 1, fade: 1.5 }, { at: 22.4, to: 36, track: 'boss_ash_tyrant', gain: 0.85, fade: 0.25, out: 0.06, sharp: true },
