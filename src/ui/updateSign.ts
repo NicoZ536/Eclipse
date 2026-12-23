@@ -13,10 +13,10 @@ export const signShown = (s: UpdateSign, screen: ScreenId) => (s === 'available'
 export function updateSign(root: HTMLElement, app: AppApi): (s: UpdateSign) => void {
   const title = h('b'), text = h('span'), close = h('button.us-x', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => hide() }, '×'), el = h('div.update-sign', { role: 'status', 'aria-live': 'polite' }, h('div.us-t', title, text), close);
   let state: UpdateSign = 'none', left = 0; root.append(el);
-  const hide = () => { left = 0; el.classList.remove('on'); };
+  const hide = () => { left = 0; el.classList.remove('on'); root.classList.remove('renewing'); };
   const show = () => {
     const load = state === 'loading'; if (!signShown(state, app.screen)) return hide(); el.classList.toggle('load', load); close.hidden = load;
-    title.textContent = load ? 'Update lädt' : 'Update verfügbar'; text.textContent = load ? 'Neustart folgt.' : 'Es wird im Hauptmenü geladen.'; left = STAY; el.classList.add('on');
+    title.textContent = load ? 'Update lädt' : 'Update verfügbar'; text.textContent = load ? 'Neustart folgt.' : 'Es wird im Hauptmenü geladen.'; left = STAY; el.classList.add('on'); root.classList.toggle('renewing', load);
   };
   app.on('screen', show); app.on('session', (s) => { if (s?.state.run.phase === 'hub') show(); });
   app.on('frame', ({ dt }) => { if (left > 0 && state === 'available' && (left -= dt) <= 0) hide(); });

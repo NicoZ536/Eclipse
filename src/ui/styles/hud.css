@@ -16,6 +16,13 @@
 /* gestochene Schattenseite der Balken */
 .engrave{position:absolute;inset:0;background:repeating-linear-gradient(115deg,#160f24 0 1px,transparent 1px 4px);opacity:.42;-webkit-mask:linear-gradient(transparent 30%,#000);mask:linear-gradient(transparent 30%,#000)}
 
+/* ---- Ebenen. Alles, was über dem laufenden Spielbild steht, liegt in einer eigenen, knapp sitzenden Ebene. Ohne das teilten sich Leisten, Tasten und Karte
+   eine durchsichtige Ebene in Bildschirmgröße: Sie müsste in jedem Bild ganz überblendet und bei jedem Teilstrich eines Balkens neu beschrieben werden.
+   Regel: `will-change` nie auf ein Element mit eigener Maske oder `clip-path`, sondern auf seine Hülle; sonst rechnet das Gerät die Maske je Bild nach. */
+:is(.vitals,.partner,.hud-party,.feed,.minimap,.hud-menu,.hud-ping,.objective,.bossbar,.linkbar,.dial-top,.wings,.stamina,.medals,.disc,.xpfoot,.hint,.zone,.levelup,.wt,.lb,.intro-band,.fps){will-change:transform;contain:layout style}
+/* Diese führt schon ihr `translate3d` auf eine eigene Ebene; `will-change` ließe ihre Schrift zwischen zwei Bildpunkten weich werden */
+:is(.downed,.prompt,.downmark,.beacon,.sl,.bark,.target-mark,.aim){contain:layout style}
+
 /* ---- Balken im Verbund (Touch, Partner) */
 .vb{position:relative;overflow:hidden;background:var(--pl);clip-path:polygon(0 0,calc(100% - .4em) 0,100% 50%,calc(100% - .4em) 100%,0 100%)}
 .vb.life{height:1.12rem;border:1px solid var(--line);border-right:0}.vb.life .fill{background:var(--life)}
@@ -166,7 +173,7 @@
 /* ---- Rechte obere Ecke */
 .hud-tr{position:absolute;right:var(--right);top:var(--top);display:grid;justify-items:end;gap:.5rem}
 .minimap{position:relative;width:11.5rem;height:11.5rem;border-radius:50%;background:var(--hatch-paper),#0b0a10cc;color:var(--line)}
-.minimap canvas{position:absolute;inset:4.5%;width:91%;height:91%;border-radius:50%}
+.minimap canvas{position:absolute;inset:4.5%;width:91%;height:91%}/* rund zeichnet sie sich selbst */
 .mm-ring,.mm-n{position:absolute;inset:0}.mm-n{inset:-3.2%}
 .compass circle{fill:none;stroke:currentColor}.compass .r1{stroke-width:1.3}.compass .r2{stroke-width:.5}.compass .t{fill:currentColor}.needle path{fill:var(--line);stroke:#0b0a10;stroke-width:.7}
 .hud-menu{display:flex;gap:.1rem}
@@ -212,10 +219,10 @@
 /* ---- Über den Köpfen */
 .plates,.floaters,.barks,.beacons,.seals{position:absolute;inset:0}
 .seals{z-index:0}.target-mark,.aim{z-index:1}.plates{z-index:2}.floaters{z-index:3}.beacons,.downs{z-index:4}.barks{z-index:5}.prompt{z-index:6}
-.plate{position:absolute;left:0;top:0;display:grid;justify-items:center;will-change:transform;transition:opacity .15s}.plate.under{opacity:0}
+.plate{position:absolute;left:0;top:0;display:grid;justify-items:center;will-change:transform;contain:layout style;transition:opacity .15s}.plate.under{opacity:0}
 .pl-bar{position:relative;width:3.2rem;height:.34rem;background:var(--pl-2);outline:1px solid #0b0a10;overflow:hidden}.pl-bar .fill{background:var(--foe)}
 .pl-name,.pl-mods{display:none;white-space:nowrap}
-.plate .st-row{margin-bottom:.15rem;min-height:0}.plate:not(.elite):not(.aimed) .st-row{display:none}
+.plate .st-row{margin-bottom:.15rem;min-height:0}
 .plate.elite .pl-bar{width:5.6rem;height:.42rem;outline-color:var(--line)}.plate.elite .pl-name,.plate.aimed .pl-name{display:block;font:700 1rem/1.1 var(--text);color:var(--moon);margin-bottom:.14rem}
 .plate.elite .pl-name{font:500 .9rem/1.15 var(--display)}
 .plate.elite.aimed .pl-mods,.mouse .plate.elite .pl-mods{display:flex;gap:.5rem;font-size:.88rem;line-height:1.1;font-weight:700;margin-bottom:.18rem}.pl-mods span{color:color-mix(in srgb,var(--m) 45%,#e4d8ba)}
@@ -225,7 +232,7 @@
 .target-mark .b{paint-order:stroke;stroke:#0b0a10;stroke-width:2.5}
 .target-mark.locked{color:var(--gold)}.target-mark.locked .a{stroke-width:7}
 /* Schadenszahlen: helle Serifenziffern mit Tuscherand */
-.dmg{position:absolute;left:0;top:0;font:700 1.12rem/1 var(--display);white-space:nowrap;-webkit-text-stroke:3.5px #160f24;paint-order:stroke fill;stroke-linejoin:round;color:#efe6cf;will-change:transform,opacity}
+.dmg{position:absolute;left:0;top:0;font:700 1.12rem/1 var(--display);white-space:nowrap;-webkit-text-stroke:3.5px #160f24;paint-order:stroke fill;stroke-linejoin:round;color:#efe6cf;will-change:transform,opacity;contain:layout style}
 .dmg.crit{color:var(--gold)}.dmg.own{color:var(--blood)}.dmg.heal{color:var(--heal)}.dmg.blocked{color:var(--mist)}.dmg.far{font-size:.98rem}
 .dmg.word{color:var(--mist);font:700 1.05rem/1 var(--text)}.dmg.word.shield{color:var(--shield)}.dmg.parry{color:var(--gold)}
 .dmg.syn{font:700 1.4rem/1 var(--display);-webkit-text-stroke-width:4px}
@@ -251,7 +258,7 @@
 /* Spitze zum Gefallenen, wenn der Ring einer Taste ausweicht */
 .dm-p{position:absolute;inset:0;display:none}.downmark.aside .dm-p{display:block}.dm-p svg{position:absolute;right:-.52rem;top:50%;width:1.15rem;height:1.15rem;margin-top:-.575rem}
 .downmark.helped{color:var(--heal)}.crowd .downmark.helped .icon{color:var(--c,inherit)}
-.beacons{transition:opacity .2s}.hud:has(.zone.region:not(.out)) .beacons{opacity:0}
+.beacons{transition:opacity .2s}.hud.naming .beacons{opacity:0}
 /* Siegel, die Helden halten müssen */
 .sl{position:absolute;left:0;top:0;width:0;height:0;color:var(--partner)}
 .sl-ring{position:absolute;left:-22px;top:-22px;width:44px;height:44px;opacity:.75}.sl-ring .bg{stroke:#0b0a10;stroke-width:1.8;stroke-opacity:.6}.sl-ring .fg{stroke-width:1.5}
@@ -263,7 +270,7 @@
 .pr-key{position:relative;display:grid;place-items:center;min-width:2.2rem;height:2.2rem}.pr-ring{position:absolute;inset:0;display:none;color:var(--gold)}.prompt.hold .pr-ring{display:block}
 .pr-k{position:relative;min-width:1.35em;padding:0 .3em;text-align:center;font:700 .95rem/1.4 var(--text);color:var(--ink);background:var(--gold)}
 .pr-t{font:700 1.1rem/1.1 var(--text)}
-.aim{position:absolute;inset:0}.aim path{fill:currentColor;fill-opacity:.1;stroke:currentColor;stroke-width:1.8;fill-rule:evenodd;stroke-linejoin:round}.aim .reach{fill:none;stroke-width:1.2;stroke-dasharray:5 5;opacity:.6}.aim.cancel{color:var(--blood)}
+.aim{position:absolute;left:0;top:0}.aim path{fill:currentColor;fill-opacity:.1;stroke:currentColor;stroke-width:1.8;fill-rule:evenodd;stroke-linejoin:round}.aim .reach{fill:none;stroke-width:1.2;stroke-dasharray:5 5;opacity:.6}.aim.cancel{color:var(--blood)}
 
 /* ---- Meldungsspalte */
 .feed{position:absolute;left:var(--left);bottom:3rem;display:flex;flex-direction:column;gap:.22rem;align-items:flex-start}
@@ -295,8 +302,10 @@
 .lu-rays{position:absolute;left:-2.65rem;top:50%;width:9.5rem;height:9.5rem;margin-top:-4.75rem}.lu-rays path{fill:var(--gold)}
 .lu-text h3{font-size:1.5rem;color:var(--gold)}.lu-text p{color:var(--moon)}
 /* Rand bei wenig Leben: Schraffur in Wein und Tusche, die nach innen ausläuft */
-.peril{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(45deg,#7d2b39 0 2px,transparent 2px 7px),repeating-linear-gradient(-45deg,#160f24 0 2px,transparent 2px 7px);-webkit-mask:radial-gradient(70% 72% at 50% 50%,transparent 62%,#000 108%);mask:radial-gradient(70% 72% at 50% 50%,transparent 62%,#000 108%)}
-.peril.struck{background:repeating-linear-gradient(-45deg,#a63d4c 0 2px,transparent 2px 6px)}
+.peril{position:absolute;inset:0;display:none;opacity:0;will-change:opacity}
+/* Zeichnung im Kind, bewegt wird nur die Deckkraft der Hülle: Läge die Maske auf der bewegten Ebene selbst, würde sie in jedem Bild neu verrechnet */
+.peril::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,#7d2b39 0 2px,transparent 2px 7px),repeating-linear-gradient(-45deg,#160f24 0 2px,transparent 2px 7px);-webkit-mask:radial-gradient(70% 72% at 50% 50%,transparent 62%,#000 108%);mask:radial-gradient(70% 72% at 50% 50%,transparent 62%,#000 108%)}
+.peril.struck::before{background:repeating-linear-gradient(-45deg,#a63d4c 0 2px,transparent 2px 6px)}
 .downed{position:absolute;left:0;top:0;width:max-content;display:none;justify-items:center;text-align:center;gap:.25rem}.downed.on{display:grid;animation:soft-in .22s ease-out}
 .dn-dial{position:relative;width:4.8rem;height:4.8rem;display:grid;place-items:center;color:var(--blood)}.dn-ring{position:absolute;inset:0}.dn-ring .bg{fill:#0b0a10d0}.dn-dial .icon{position:relative;width:1.5rem;height:1.5rem;margin-top:-1.4rem}.dn-dial b{position:absolute;bottom:.9rem;font:700 1.3rem/1 var(--text);color:var(--moon)}
 .downed h2{font-size:1.9rem}.downed p{color:var(--moon);font-size:1.1rem;max-width:24rem;text-wrap:balance}.downed.helped .dn-dial{color:var(--heal)}
@@ -307,7 +316,7 @@
 .wt-text{min-width:0}.wt h2{font-size:1.4rem;line-height:1.1;color:var(--mist)}.wt p{font-size:1.05rem;line-height:1.2;color:var(--mist);text-wrap:balance}.wt .wt-who{color:var(--moon)}.wt-who b{color:var(--c)}
 .wt-next{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 1rem;color:var(--moon);background:var(--void);border:1px solid var(--fine);font:700 1rem/1.1 var(--text)}
 @media(hover:hover){.wt-next:hover{color:var(--gold);border-color:var(--gold)}}
-.hud.dead :is(.dial-box,.aim,.prompt){visibility:hidden}.hud.dead .vitals{opacity:.45}.hud.cinema .wt{opacity:0}#ui:has(.hud.dead) .touch-layer{visibility:hidden}
+.hud.dead :is(.dial-box,.aim,.prompt){visibility:hidden}.hud.dead .vitals{opacity:.45}.hud.cinema .wt{opacity:0}#ui.hud-dead .touch-layer{visibility:hidden}
 .hud.turning .tab-key{visibility:hidden}
 .finale{position:absolute;inset:0;display:none;place-content:center;justify-items:center;text-align:center}
 .finale.on{display:grid;animation:soft-in .6s ease-out}
@@ -316,8 +325,8 @@
 /* schwarze Sonne hinter dem Schlusswort */
 .fin-sun{position:absolute;left:50%;top:50%;width:min(190vh,120vw);aspect-ratio:1;transform:translate(-50%,-50%)}.fin-sun svg{position:absolute;inset:0}.fin-sun path{fill:#a9772f}.finale.lost .fin-sun path{fill:#3d3447}
 .fin-sun::before{content:'';position:absolute;inset:29%;border-radius:50%;background:var(--hatch-paper),#0b0a10;border:1.5px solid var(--line)}.finale.lost .fin-sun::before{border-color:#57493a}
-.hud.over :is(.dial-box,.hud-tl,.hud-tr,.hud-tc,.hint,.titles,.hud-world,.peril,.wt),.hud.fallen .titles,.hud:has(.levelup.on) .titles,#ui:has(.toast + .toast) .titles{opacity:0!important;transition:opacity .3s}
-#ui:has(.hud.over) .touch-layer{opacity:0;transition:opacity .3s}
+.hud.over :is(.dial-box,.hud-tl,.hud-tr,.hud-tc,.hint,.titles,.hud-world,.peril,.wt),.hud.fallen .titles,.hud.rising .titles,#ui.toasts-2 .titles{opacity:0!important;transition:opacity .3s}
+#ui.hud-over .touch-layer{opacity:0;transition:opacity .3s}
 .hud.cinema :is(.barks,.hud-tc,.titles,.hud-tr,.partner,.hud-party,.feed,.v-extra){opacity:0;transition:opacity .2s}
 .hint{position:absolute;left:50%;bottom:calc(var(--sb) + 13.2rem);transform:translateX(-50%);width:max-content;max-width:min(38rem,92vw);padding:.4rem 1.1rem;text-align:center;text-wrap:balance;font-size:1.08rem;line-height:1.3;background:var(--pl-2);border:solid var(--line);border-width:1px 0;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}.hint.on{opacity:1;visibility:visible;transition:opacity .2s}
 .hint kbd{font-size:.9rem;margin:0 .12rem;vertical-align:middle;background:var(--paper);color:var(--ink)}.busy :is(.hint,.prompt,.barks){visibility:hidden}
@@ -353,19 +362,19 @@
 .phone .bark{max-width:14rem;padding:.2rem .6rem .28rem;font-size:.95rem;line-height:1.15}.phone .dmg.syn{font-size:1.2rem}
 /* Hinweise stehen zwischen Joystick und Tastenfeld, unterhalb der Figur */
 .phone.touch .hint{left:calc(var(--sl) + var(--stick-w,150px) + 1.6rem);right:calc(var(--touch-w,280px) + .6rem);width:fit-content;max-width:none;margin-inline:auto;transform:none;bottom:calc(var(--sb)*.6 + 12px);padding:.25rem .8rem;font-size:1rem;line-height:1.2;transition:opacity .2s,visibility 0s .2s,bottom .18s}
-#ui.phone.touch.land:has(.t-pill.on) .hint{bottom:calc(var(--sb)*.6 + 70px)}
+#ui.phone.touch.land .pilled .hint{bottom:calc(var(--sb)*.6 + 70px)}
 .phone.touch.mirrored .hint{left:calc(var(--touch-w,280px) + .6rem);right:calc(var(--sr) + var(--stick-w,150px) + 1.6rem)}
 /* im Hochformat steht die Gruppe knapp über den Tasten: Hinweise liegen unter Auftrag oder Bossleiste */
-.phone.touch.port .hint{left:1rem;right:1rem;bottom:auto;top:calc(var(--top) + 172px)}.phone.touch.port .has-boss .hint{top:calc(var(--top) + 214px)}#ui.phone.touch.port:has(.toast) .hint{opacity:0}
+.phone.touch.port .hint{left:1rem;right:1rem;bottom:auto;top:calc(var(--top) + 172px)}.phone.touch.port .has-boss .hint{top:calc(var(--top) + 214px)}#ui.phone.touch.port.toasts-1 .hint{opacity:0}
 .phone .dial-box{--u:min(1rem,2.15vw)}
 .phone:not(.touch) .partner{grid-template-columns:auto 9rem}
-.phone.in-game .toasts{top:calc(var(--st) + 3.9rem)}.phone.land:has(.toast) .titles{top:calc(20% + 28px)}
+.phone.in-game .toasts{top:calc(var(--st) + 3.9rem)}.phone.land.toasts-1 .titles{top:calc(20% + 28px)}
 /* Hochformat: Auftrag und Boss unter der ersten Zeile */
 .phone.port .hud{--mm:84px;--tl:min(12.4rem,50vw)}
 .phone.port .hud-tr{flex-direction:column;align-items:flex-end;gap:0}.phone.port .hud-menu{margin:0 -4px 0 0}
 .phone.port .hud-tc{left:var(--left);right:var(--right);top:calc(var(--top) + 130px)}.phone.port .objective{align-self:flex-end}
 .phone.port .feed{position:fixed;left:var(--left);top:calc(var(--top) + 168px)}.phone.port .has-boss .feed{top:calc(var(--top) + 200px)}.phone.port .fd.item{max-width:60vw}
-.phone.port .crowd .hud-tc{top:calc(var(--top) + max(130px,5.2rem + 3*var(--hp-h) + 4px))}.phone.port .crowd .feed{top:calc(var(--top) + max(168px,7.9rem + 3*var(--hp-h) + 4px))}.phone.port .hud:has(.linkbar.on) .feed{margin-top:1.8rem}.phone.port .has-boss.crowd .feed{top:calc(var(--top) + max(200px,10.1rem + 3*var(--hp-h) + 4px))}
+.phone.port .crowd .hud-tc{top:calc(var(--top) + max(130px,5.2rem + 3*var(--hp-h) + 4px))}.phone.port .crowd .feed{top:calc(var(--top) + max(168px,7.9rem + 3*var(--hp-h) + 4px))}.phone.port .hud.linked .feed{margin-top:1.8rem}.phone.port .has-boss.crowd .feed{top:calc(var(--top) + max(200px,10.1rem + 3*var(--hp-h) + 4px))}
 .phone.port :is(.titles,.levelup){top:29%}.phone.port .intro-band{width:calc(100vw - 2rem);bottom:calc(var(--touch-h,340px) + .8rem)}.phone.port .intro.at-top .intro-band{top:calc(var(--top) + 7rem)}.phone.port .zone{width:92vw}.phone.port.in-game .toasts{top:calc(var(--st) + 13rem)}
 /* Linkshänder: links oben liegen Tasten, darum stehen Gefährte und Funde rechts unter der Minimap */
 .phone.touch.mirrored.land .feed{position:fixed;left:auto;right:var(--right);top:calc(var(--top) + var(--mm) + 3.1rem);align-items:flex-end}

@@ -25,14 +25,16 @@ export interface HudPart {
   el?: Element;
   /** jedes Bild */ frame?(f: HudFrame): void;
   /** etwa zehnmal je Sekunde */ slow?(f: HudFrame): void;
+  /** gleich nach dem Messen der Platzordnung, ehe das Bild etwas schreibt: der Ort für eigene Lesezugriffe auf Größe und Lage */ measured?(f: HudFrame): void;
   event?(e: SimEvent, f: HudFrame): void;
   /** Profil, Einstellungen oder Gerät geändert */ refresh?(): void;
   dispose?(): void;
 }
 export const lerpX = (a: Actor, s: GameSession) => a.px + (a.x - a.px) * s.alpha;
 export const lerpZ = (a: Actor, s: GameSession) => a.pz + (a.z - a.pz) * s.alpha;
+const foot = { x: 0, y: 0, visible: false }, head = { x: 0, y: 0, visible: false };
 /** Körper eines Akteurs im Bild: Mitte unten, Breite und Höhe. */
-export function bodyBox(f: HudFrame, a: Actor) { const x = lerpX(a, f.s), z = lerpZ(a, f.s), foot = f.cam.at(x, a.y, z), head = f.cam.at(x, headHeight(a), z), h = Math.max(24, foot.y - head.y); return { x: foot.x, y: foot.y + 4, w: h * (a.boss ? 1.2 : 0.7), h: h + 8, top: head.y, visible: foot.visible || head.visible }; }
+export function bodyBox(f: HudFrame, a: Actor) { const x = lerpX(a, f.s), z = lerpZ(a, f.s); f.cam.at(x, a.y, z, foot); f.cam.at(x, headHeight(a), z, head); const h = Math.max(24, foot.y - head.y); return { x: foot.x, y: foot.y + 4, w: h * (a.boss ? 1.2 : 0.7), h: h + 8, top: head.y, visible: foot.visible || head.visible }; }
 /** Höhe über dem Boden, an der Namen und Zahlen eines Akteurs ansetzen. */
 export const headHeight = (a: Actor) => a.y + 1.95 * a.scale;
 export const alive = (a: Actor | null | undefined): a is Actor => !!a && !a.dead && !a.downed && a.hp > 0;

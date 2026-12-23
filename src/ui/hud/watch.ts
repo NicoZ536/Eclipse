@@ -1,7 +1,7 @@
 /** Nach dem eigenen Tod, solange andere weiterkämpfen: ruhige Tafel, wen man sieht und wer noch steht. Wechseln gibt es nur, wenn die Kamera es kann. */
 import type { Actor } from '../../contracts/sim';
 import type { Ui } from '../core/ctx';
-import { h, setAttr, setClass, setHtml, setStyle, setText, setVar } from '../core/dom';
+import { h, setAttr, setFlag, setHtml, setStyle, setText, setVar } from '../core/dom';
 import { memberOf, watchedActor, type Member } from '../core/party';
 import { iconSvg } from '../icons/icon';
 import type { HudFrame, HudPart } from './frame';
@@ -32,7 +32,7 @@ export class Watch implements HudPart {
     e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.turn(e.shiftKey ? -1 : 1);
   };
   frame(f: HudFrame) {
-    this.f = f; const phase = f.s.state.run.phase, m = f.eye === f.me ? undefined : memberOf(f.party, f.eye.id); this.on = !!m && f.me.dead && phase === 'active'; setClass(this.el, 'on', this.on); if (!m || !this.on) return;
+    this.f = f; const phase = f.s.state.run.phase, m = f.eye === f.me ? undefined : memberOf(f.party, f.eye.id); this.on = !!m && f.me.dead && phase === 'active'; setFlag(this.el, 'on', this.on); if (!m || !this.on) return;
     setHtml(this.face, iconSvg(m.glyph)); setVar(this.el, '--c', m.color); setText(this.name, m.actor.name); const line = fightLine(f.party, f.eye.id); setText(this.rest, line); setStyle(this.rest, 'display', line ? '' : 'none');
     const to = this.can(f) ? nextWatched(f.party, f.eye.id) : null; setStyle(this.next, 'display', to ? '' : 'none'); if (to) { setText(this.nextName, `Zu ${to.actor.name}`); setAttr(this.next, 'aria-label', `${to.actor.name} zusehen`); setStyle(this.key, 'display', this.ui.input.device === 'mouse' || this.ui.input.device === undefined ? '' : 'none'); }
   }

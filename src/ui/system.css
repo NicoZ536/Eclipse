@@ -11,4 +11,4 @@
 .sys-sign .icon{width:1.3rem;height:1.3rem}
 /* In der Rast oben neben dem Titel; in der Welt am linken Rand zwischen Lebensleisten und Steuerkreuz; im Kampf nur ein Zeichen, das keine Berührung schluckt */
 .in-game .sys-sign{bottom:auto;top:38%}#ui.mirrored.in-game .sys-sign{left:auto;right:calc(var(--sr) + .8rem)}.sys-sign.mark{pointer-events:none;padding:0 .6rem!important}.sys-sign.mark span:last-child{display:none}
-.busy .sys-sign{display:none}#ui.busy:has([data-panel=pause]):not(:has(.ask-veil)) .sys-sign{display:flex;pointer-events:auto;left:50%;right:auto;top:calc(var(--st) + .2rem);transform:translateX(-50%)}
+.busy .sys-sign{display:none}#ui.busy.resting:not(.asked) .sys-sign{display:flex;pointer-events:auto;left:50%;right:auto;top:calc(var(--st) + .2rem);transform:translateX(-50%)}

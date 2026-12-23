@@ -21,15 +21,33 @@ export function append(el: Node, children: Child[]) {
   for (const c of children) { if (c === null || c === undefined || c === false) continue; if (Array.isArray(c)) append(el, c); else el.appendChild(c instanceof Node ? c : document.createTextNode(String(c))); }
 }
 
+const stencils = new Map<string, HTMLElement>();
+/** Feste Zeichnungen: `make` liefert den Quelltext einmal, danach wird nur noch kopiert. Fenster setzen Dutzende davon auf einen Schlag; das Lesen kostete dort mehr als alles Übrige. */
+export function stencil(key: string, make: () => string): HTMLElement {
+  let e = stencils.get(key); if (!e) { e = document.createElement('i'); e.innerHTML = make(); stencils.set(key, e); } return e.cloneNode(true) as HTMLElement;
+}
+
 /** Schreibt nur bei Änderung in den DOM – für alles, was je Bild läuft. */
-const memo = new WeakMap<Element, Map<string, unknown>>();
-function changed(el: Element, key: string, v: unknown) { let m = memo.get(el); if (!m) memo.set(el, (m = new Map())); if (m.get(key) === v) return false; m.set(key, v); return true; }
+const memo = Symbol('Stand');
+type Marked = Element & { [memo]?: Map<string, unknown> };
+function changed(el: Marked, key: string, v: unknown) { const m = (el[memo] ??= new Map()); if (m.get(key) === v) return false; m.set(key, v); return true; }
 export const setText = (el: Element, v: string) => { if (changed(el, 't', v)) el.textContent = v; };
 export const setHtml = (el: Element, v: string) => { if (changed(el, 'h', v)) el.innerHTML = v; };
 export const setVar = (el: HTMLElement, name: string, v: string | number) => { if (changed(el, name, v)) el.style.setProperty(name, String(v)); };
 /** Ohne Gedächtnis: `className` wird mancherorts im Ganzen gesetzt, gemerkte Werte stimmten dann nicht mehr. */
 export const setClass = (el: Element, name: string, on: boolean) => { if (el.classList.contains(name) !== on) el.classList.toggle(name, on); };
-export const setStyle = (el: HTMLElement, name: 'transform' | 'opacity' | 'width' | 'display' | 'color', v: string) => { if (changed(el, '$' + name, v)) el.style[name] = v; };
+/** Skalierung längs der Waagerechten in Schritten von 1/`steps`; geschrieben wird nur ein neuer Schritt. */
+export const setScale = (el: HTMLElement, frac: number, steps = 1000) => { const n = Math.round(Math.max(0, Math.min(1, frac)) * steps); if (changed(el, 's', n)) el.style.transform = `scaleX(${n / steps})`; };
+/** Deckkraft auf ein Hundertstel genau; nicht mit `setStyle(…,'opacity')` am selben Element mischen. */
+export const setAlpha = (el: HTMLElement, v: number) => { const n = Math.round(v * 100); if (changed(el, 'a', n)) el.style.opacity = String(n / 100); };
+/** Orte eines Elements setzt entweder `setPlace` oder `setStyle(…,'transform')`, nie beides. */
+export const setStyle = (el: HTMLElement, name: 'transform' | 'opacity' | 'width' | 'height' | 'display' | 'color', v: string) => { if (changed(el, '$' + name, v)) el.style[name] = v; };
+/** Wie `setClass`, aber mit Gedächtnis: nur für Elemente, deren `className` niemand im Ganzen setzt und deren Klasse `name` sonst niemand ändert. */
+export const setFlag = (el: Element, name: string, on: boolean) => { if (changed(el, '.' + name, on)) el.classList.toggle(name, on); };
+/** Ort in Bildpunkten auf ein Zehntel genau, dahinter eine feste Ausrichtung. Die Zeichenkette entsteht erst, wenn sich etwas bewegt hat. */
+export const setPlace = (el: HTMLElement, x: number, y: number, tail = '') => {
+  const X = Math.round(x * 10), Y = Math.round(y * 10), moved = changed(el, 'x', X), sank = changed(el, 'y', Y), other = changed(el, 'z', tail); if (moved || sank || other) el.style.transform = `translate3d(${X / 10}px,${Y / 10}px,0)${tail}`;
+};
 export const setAttr = (el: Element, name: string, v: string) => { if (changed(el, '@' + name, v)) el.setAttribute(name, v); };
 
 /** Baut den Inhalt neu auf und erhält Scrollstände (`data-keep`) sowie den Fokus (`data-fk`). */

@@ -18,7 +18,7 @@ import { aside, type Space } from './space';
 const TAP_REST = 350;
 interface Row extends FeedEntry { el: HTMLElement; count: HTMLElement; until: number; label(n: number): string; /** Rang beim Verdrängen: 0 Vorräte, 1 Funde und Segen, 2 Funde, die stärker machen */ rank: 0 | 1 | 2; /** Fund dieser Zeile und das Urteil, das sie zeigt */ find?: { item: ItemInstance; v: Verdict } }
 export class Feed implements HudPart {
-  readonly el = h('div.feed', { role: 'log' }); private rows: Row[] = []; private tick = 0; private dx = 0; private gear = '';
+  readonly el = h('div.feed', { role: 'log' }); private rows: Row[] = []; private dx = 0; private gear = '';
   constructor(private ui: Ui, private max: number) {}
   /** Zeile bauen; `open` macht sie zum Knopf. */
   private face(glyph: string, count: HTMLElement, text: string, cls: string, color: string, open?: () => void): HTMLElement {
@@ -27,7 +27,7 @@ export class Feed implements HudPart {
   private push(space: Space, key: string, amount: number, now: number, glyph: string, color: string, text: string, label: (n: number) => string, hold: number, cls = '', rank: Row['rank'] = 0, open?: () => void) {
     const old = this.rows.find((r) => feedMerges(r, key, now)); if (old) { old.amount += amount; old.t = now; old.until = now + hold; setText(old.count, old.label(old.amount)); return; }
     const count = h('b.fd-n', label(amount)), el = this.face(glyph, count, text, cls, color, open);
-    this.rows.push({ key, amount, t: now, el, count, until: now + hold, label, rank }); this.el.append(el); space.stale = true; while (this.rows.length > this.max) this.drop(feedDrop(this.rows)); this.trim(space);
+    this.rows.push({ key, amount, t: now, el, count, until: now + hold, label, rank }); this.el.append(el); space.stale = true; while (this.rows.length > this.max) this.drop(feedDrop(this.rows));
   }
   /** Auf dem Telefon endet die Spalte vor dem Joystick: Was darunter reichte, weicht dem Neueren; ist selbst für eine Zeile kein Platz (große Schrift, volle Gruppe), rückt sie daneben. */
   private trim(space: Space) {
@@ -36,6 +36,7 @@ export class Feed implements HudPart {
     const { el } = this.rows[0]!, q = el.getBoundingClientRect(), dx = this.rows.length > 1 ? 0 : aside(space, q.left - this.dx, q.top, q.right - this.dx, q.bottom, q.left - this.dx > space.w / 2 || q.right - this.dx > space.w - 20 ? -8 : 8);
     if (dx !== this.dx) { this.dx = dx; setStyle(this.el, 'transform', dx ? `translateX(${dx}px)` : ''); space.stale = true; }
   }
+  measured(f: HudFrame) { this.trim(f.space); }
   private drop(i: number) { const r = this.rows.splice(i, 1)[0]; if (!r) return; r.el.classList.add('out'); setTimeout(() => r.el.remove(), 300); }
   event(e: SimEvent, f: HudFrame) {
     if (e.type === 'reward' && e.playerId === f.me.id && e.xp > 0) this.push(f.space, 'xp', e.xp, f.now, 'star', 'var(--mist)', 'Erfahrung', (n) => `+${num(n)}`, 2.6);
@@ -63,5 +64,5 @@ export class Feed implements HudPart {
       x.v = v; r.rank = v ? 2 : 1; const el = this.face(itemIcon(x.item), r.count, this.word(v), this.look(x.item, v), RARITY_COLOR[x.item.rarity], this.way(x.item, v)); r.el.replaceWith(el); r.el = el; space.stale = true;
     }
   }
-  slow(f: HudFrame) { this.regear(f.space); if (++this.tick % 5 === 0) this.trim(f.space); for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.until < f.now) this.drop(i); }
+  slow(f: HudFrame) { this.regear(f.space); for (let i = this.rows.length - 1; i >= 0; i--) if (this.rows[i]!.until < f.now) this.drop(i); }
 }

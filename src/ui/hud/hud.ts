@@ -1,7 +1,7 @@
 /** Spielanzeige: setzt die Teile zusammen, füllt einmal je Bild das gemeinsame Bild-Objekt und verteilt Ereignisse. */
 import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui, View } from '../core/ctx';
-import { h, setClass, setStyle, setText } from '../core/dom';
+import { h, setClass, setFlag, setStyle, setText } from '../core/dom';
 import { awaySeats, readParty } from '../core/party';
 import { BossBar } from './boss';
 import { MenuButtons, Objective } from './corner';
@@ -24,7 +24,7 @@ import { PartyRows, inRows } from './partyrows';
 import { SealMarks } from './seals';
 import { Sketch } from './sketch';
 import { Projector } from './project';
-import { Space, measureSpace } from './space';
+import { Space, measureSpace, pillShown } from './space';
 import { PartnerPanel, Vitals } from './vitals';
 import { Watch } from './watch';
 import { XpTally } from './xp';
@@ -58,16 +58,18 @@ export function createHud(ui: Ui): View {
   const sketch = new Sketch(() => sheetFor(session.map, ui.render.yaw, fogOf(session.map)));
   const active = (): HudPart => (f.touch ? vitals : dial);
   const onSim = (e: SimEvent) => { if (!fresh && !sync()) return; if (!f.me) return; xp.event(e); active().event?.(e, f); for (const p of parts) p.event?.(e, f); };
-  const refresh = () => { f.touch = ui.root.classList.contains('touch'); for (const p of parts) p.refresh?.(); dial.refresh(); slowT = SLOW; spaceT = 0; };
+  const refresh = () => { f.touch = ui.root.classList.contains('touch'); for (const p of parts) p.refresh?.(); dial.refresh(); slowT = SLOW; spaceT = 0; space.stale = true; };
 
-  const resized = () => { minimap.refresh(); plates.refresh(); spaceT = 0; }; addEventListener('resize', resized);
+  const resized = () => { minimap.refresh(); plates.refresh(); space.stale = true; }; addEventListener('resize', resized);
   const off = [app.on('sim', onSim), () => removeEventListener('resize', resized)];
 
   const calm = () => { for (const a of session.state.actors) if (a.team === 'foes' && !a.dead && a.defId !== 'training_dummy' && Math.hypot(a.x - f.eye.x, a.z - f.eye.z) < CALM) return false; return true; };
+  /** Zu Beginn eines Bildes, ehe etwas geschrieben ist: Da steht der Umbruch des letzten Bildes noch, und Messen kostet fast nichts. */
+  const survey = () => { measureSpace(space, ui.root); active().measured?.(f); for (const p of parts) p.measured?.(f); };
   const slow = () => {
-    f.calm = calm(); setClass(el, 'calm', f.calm); setClass(el, 'hub', session.state.run.phase === 'hub'); setClass(el, 'crowd', inRows(f)); const show = app.settings.showFps, p = ui.render.perf; setStyle(fps, 'display', show ? '' : 'none');
+    f.calm = calm(); setFlag(el, 'calm', f.calm); setFlag(el, 'hub', session.state.run.phase === 'hub'); setFlag(el, 'crowd', inRows(f)); const show = app.settings.showFps, p = ui.render.perf; setStyle(fps, 'display', show ? '' : 'none');
     if (show) setText(fps, `${Math.round(p.fps)} B/s · ${p.frameMs.toFixed(1)} ms · ${p.drawCalls} Aufrufe · ${Math.round(p.triangles / 1000)}k`);
-    active().slow?.(f); for (const x of parts) x.slow?.(f); if ((spaceT -= SLOW) <= 0) { spaceT = 0.3; measureSpace(space, ui.root); }
+    active().slow?.(f); for (const x of parts) x.slow?.(f); if ((spaceT -= SLOW) <= 0) { spaceT = 0.3; space.stale = true; }
   };
   return {
     el, update: refresh,
@@ -76,14 +78,16 @@ export function createHud(ui: Ui): View {
       // Hinter einem Fenster ist die Anzeige unsichtbar: Hinweise, Titel, Rufe und Funde warten, bis man sie sehen kann. Der Bossauftritt richtet sich nach der Welt.
       if (f.busy) { slowT = SLOW; hints.slow(f); intro.frame(f); return; } f.now += f.dt;
       if (!greeted) { greeted = true; refresh(); if (!titles.region(f)) barks.mute(6, f.now); const ph = session.state.run.phase; if (ph === 'victory' || ph === 'failed') fate.finish(ph === 'victory', f); }
+      if (space.stale) survey();
       if ((slowT += dt) >= SLOW) { slowT = 0; slow(); }
-      f.stage = titles.big || intro.playing; setClass(el, 'titled', f.stage);
-      if (space.stale) measureSpace(space, ui.root);
+      f.stage = titles.big || intro.playing; setFlag(el, 'titled', f.stage);
       f.cam.read(look, f.eye.x, f.eye.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.eye); space.claim(hero.x, hero.y, hero.w, hero.h); // der Held in der Bildmitte bleibt frei
-      active().frame?.(f); for (const p of parts) p.frame?.(f); sketch.step(f.dt, f.calm); setClass(document.body, 'caught', !f.touch && !!ui.input.targetId); // Zeiger zeigt, dass der nächste Hieb ein Ziel hat
-      setClass(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setClass(el, 'over', session.state.run.phase === 'victory' || session.state.run.phase === 'failed'); setClass(el, 'cinema', intro.playing); setClass(el, 'fallen', f.me.downed && !f.me.dead);
-      const dead = f.me.dead && f.eye !== f.me; if (el.classList.contains('dead') !== dead) { setClass(el, 'dead', dead); space.stale = true; } setClass(el, 'turning', watch.turning);
+      active().frame?.(f); for (const p of parts) p.frame?.(f); sketch.step(f.dt, f.calm); setFlag(document.body, 'caught', !f.touch && !!ui.input.targetId); // Zeiger zeigt, dass der nächste Hieb ein Ziel hat
+      const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
+      setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(el, 'turning', watch.turning);
+      // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
+      setFlag(el, 'naming', titles.naming); setFlag(el, 'rising', levelUp.playing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root));
     },
-    dispose() { document.body.classList.remove('caught'); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
+    dispose() { setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };
 }

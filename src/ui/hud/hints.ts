@@ -5,7 +5,7 @@ import { Abilities } from '../../sim/registry';
 import { nearestInteractable } from '../../sim/world/interactables';
 import { waitsForPeace } from '../../input/touch/action';
 import type { Ui } from '../core/ctx';
-import { h, setClass, type Child } from '../core/dom';
+import { h, setFlag, type Child } from '../core/dom';
 import { nearestFallen } from '../core/party';
 import { reviveTarget } from './prompt';
 import { alive, setKey, type HudFrame, type HudPart } from './frame';
@@ -37,12 +37,13 @@ export class Hints implements HudPart {
   readonly el = h('div.hint', { role: 'status' }); private guide: HintGuide; private shown: HintId | null = null; private f: HudFrame | null = null; private x0 = 0; private z0 = 0; private potions = 0; private sense = blank(); private known: number; private thing: Interactable | null = null;
   private pending: string[] = []; private off: () => void; private wait = 0;
   /** `hold`: solange jemand spricht, wartet der Hinweis */
-  constructor(private ui: Ui, private hold: () => boolean = () => false) { const list = ui.app.settings.seenHints ?? []; this.known = list.length; this.guide = new HintGuide(list); this.off = ui.app.on('paused', (p) => { if (p) this.save(); }); }
-  /** Gesehenes gebündelt speichern: in Pausen, beim Verlassen und gelegentlich zwischendurch. */
+  constructor(private ui: Ui, private hold: () => boolean = () => false) { const list = ui.app.settings.seenHints ?? []; this.known = list.length; this.guide = new HintGuide(list); this.off = ui.app.on('paused', (p) => { clearTimeout(this.later); if (p) this.later = window.setTimeout(() => this.save(), 600); }); }
+  private later = 0;
+  /** Gesehenes gebündelt speichern: in Pausen, beim Verlassen und gelegentlich zwischendurch. Das zieht alle Einstellungen nach und misst die ganze Seite neu; darum nie im selben Bild, in dem ein Fenster aufgeht, und nie mitten im Kampf. */
   private save() { this.pending.push(...this.guide.takeSeen()); if (!this.pending.length) return; const add = this.pending; this.pending = []; this.ui.app.updateSettings((s) => { s.seenHints = [...new Set([...(s.seenHints ?? []), ...add])]; }); }
   refresh() {
     // „Hinweise erneut zeigen“ leert die Liste in den Einstellungen: sofort von vorn beginnen
-    const list = this.ui.app.settings.seenHints ?? []; if (list.length < this.known) { this.guide = new HintGuide(list); this.pending = []; this.f = null; this.sense = blank(); this.shown = null; setClass(this.el, 'on', false); } this.known = list.length;
+    const list = this.ui.app.settings.seenHints ?? []; if (list.length < this.known) { this.guide = new HintGuide(list); this.pending = []; this.f = null; this.sense = blank(); this.shown = null; setFlag(this.el, 'on', false); } this.known = list.length;
     if (this.shown) this.paint(this.shown);
   }
   /** Wer liegt und wartet noch auf Hilfe? Nur zu mehreren muss der Hinweis einen Namen nennen. */
@@ -55,12 +56,12 @@ export class Hints implements HudPart {
   slow(f: HudFrame) {
     const { app, panel } = this.ui, on = app.settings.hints !== false && !this.guide.finished, a = f.me, s = this.sense; if (panel === 'inventory') this.guide.done('inventory'); if (panel === 'map') this.guide.done('map');
     if (f.busy) return; if (!this.f) { this.x0 = a.x; this.z0 = a.z; this.potions = a.potions; } this.f = f;
-    if (!on || f.stage || a.dead || a.downed || this.hold()) { this.shown = null; setClass(this.el, 'on', false); return; } if (f.touch && app.settings.touch.attackHold === 'repeat') this.guide.done('heavy'); if (Math.hypot(a.x - this.x0, a.z - this.z0) > 2.5) this.guide.done('move');
+    if (!on || f.stage || a.dead || a.downed || this.hold()) { this.shown = null; setFlag(this.el, 'on', false); return; } if (f.touch && app.settings.touch.attackHold === 'repeat') this.guide.done('heavy'); if (Math.hypot(a.x - this.x0, a.z - this.z0) > 2.5) this.guide.done('move');
     if (a.potions < this.potions) this.guide.done('potion'); this.potions = a.potions; if (a.guarding) this.guide.done('block'); if (f.touch && this.ui.input.targetLocked) this.guide.done('target');
     s.foeNear = s.foeAttacking = false; s.foes = 0; for (const e of f.s.state.actors) { if (e.team !== 'foes' || !alive(e) || e.defId === 'training_dummy') continue; const d = Math.hypot(e.x - a.x, e.z - a.z); if (d < 9) { s.foeNear = true; s.foes++; } if (d < 5 && e.action?.phase === 'windup' && Abilities.find(e.action.id)) s.foeAttacking = true; }
     s.abilityReady = f.kit.abilities.some((id) => { const d = Abilities.find(id); return d && !a.cooldowns[id] && a.energy >= (d.energy ?? 0); }); s.lowLife = alive(a) && a.hp / a.stats.maxHp < 0.45; s.potions = a.potions;
     const near = alive(a) ? nearestInteractable(f.s.state.interactables, a.x, a.z) : null; if (near) this.thing = near; s.interact = !!near && !waitsForPeace(near, f.s.state.actors, f.s.map.rooms); s.touch = f.touch; s.mates = f.party.filter((m) => m.human && m.connected).length; s.pill = f.touch && (!!near || !!reviveTarget(f)); s.partnerDown = !!needsHelp(f); s.ult = a.ult >= 100; s.rooms = f.s.state.run.discovered.length;
-    const id = this.guide.step(0.1, s); if (id !== this.shown) { this.shown = id; f.space.stale = true; if (id) this.paint(id); setClass(this.el, 'on', !!id); } else if (id && f.touch) this.paint(id); if ((this.wait += 0.1) > 45) { this.wait = 0; this.save(); }
+    const id = this.guide.step(0.1, s); if (id !== this.shown) { this.shown = id; f.space.stale = true; if (id) this.paint(id); setFlag(this.el, 'on', !!id); } else if (id && f.touch) this.paint(id); if ((this.wait += 0.1) > 45 && !s.foeNear) { this.wait = 0; this.save(); }
   }
   event(e: SimEvent, f: HudFrame) {
     const me = f.me.id;
@@ -68,5 +69,5 @@ export class Hints implements HudPart {
     else if (e.type === 'dodge' && e.actorId === me) this.guide.done('dodge'); else if (e.type === 'interact' && e.actorId === me) this.guide.done('interact'); else if (e.type === 'revived' && e.byId === me) this.guide.done('revive'); else if (e.type === 'ping' && e.playerId === me && !this.ui.panel) this.guide.done('mark');
     else if (e.type === 'hit' && e.dstId === me && !e.dot) this.sense.hurt++; else if (e.type === 'pickup' && e.playerId === me && e.kind === 'item') this.sense.items++; else if (e.type === 'death' && e.kind === 'enemy') this.sense.kills++;
   }
-  dispose() { this.off(); this.save(); }
+  dispose() { clearTimeout(this.later); this.off(); this.save(); }
 }

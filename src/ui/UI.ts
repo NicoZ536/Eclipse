@@ -134,7 +134,7 @@ class UiShell implements Ui {
   /** Solange etwas offen ist, ruht die Spielsteuerung. Anhalten darf nur eine Welt auf diesem Gerät ohne weitere Menschen; in Räumen läuft sie weiter. */
   private syncInput() {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), game = this.app.screen === 'game';
-    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); document.body.classList.toggle('fight', game && !busy && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
+    this.input.setEnabled(game && !busy); this.root.classList.toggle('busy', busy); this.root.classList.toggle('in-game', game); this.root.classList.toggle('resting', this.panel === 'pause'); this.root.classList.toggle('asked', !!(this.asking || this.system.window)); document.body.classList.toggle('fight', game && !busy && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
     if (game) this.app.setPaused(busy && worldRests(this.app.session));
     this.render.calm?.(busy); // auch in Räumen, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
@@ -167,11 +167,13 @@ class UiShell implements Ui {
   toast(text: string, tone: Tone = 'info') {
     const shown = [...this.toastBox.children] as HTMLElement[]; if (shown.some((e) => e.dataset.t === text && !e.classList.contains('out')) || this.epics.includes(text)) return;
     if (tone === 'epic' && shown.some((e) => e.classList.contains('epic'))) { this.epics.push(text); return; }
-    const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove();
+    const el = h('div.toast', { class: tone, 'data-t': text }, text); this.toastBox.append(el); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally();
     setTimeout(() => el.classList.add('out'), tone === 'epic' ? 2600 : 2400);
-    setTimeout(() => { el.remove(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, tone === 'epic' ? 2850 : 2800);
+    setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, tone === 'epic' ? 2850 : 2800);
   }
   private epics: string[] = [];
+  /** Titel und Hinweise weichen Meldungen; das Stylesheet liest ihre Zahl an der Wurzel ab. */
+  private tally() { const n = this.toastBox.childElementCount; this.root.classList.toggle('toasts-1', n > 0); this.root.classList.toggle('toasts-2', n > 1); }
   /** Rückfrage. Bei Endgültigem liegt der Fokus auf „Abbrechen“; der letzte Knopf bestätigt. */
   confirm(spec: ConfirmSpec): Promise<boolean> {
     if (this.asking) this.answer(false); this.below.ask = markFocus(this.root); const born = performance.now();

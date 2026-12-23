@@ -3,27 +3,30 @@ import type { SimEvent } from '../../contracts/sim';
 import type { Element } from '../../contracts/ids';
 import { Synergies } from '../../sim/registry';
 import type { Ui } from '../core/ctx';
-import { h, setStyle, setText } from '../core/dom';
+import { h, setAlpha, setPlace, setStyle, setText } from '../core/dom';
 import { short } from '../core/format';
 import { ELEMENT_COLOR } from '../icons/icon';
 import type { HudFrame, HudPart } from './frame';
 import { hitLabel, mergeable } from './logic';
+import type { Point } from './project';
 import type { Spot } from './space';
 
 /** Abstand zur Figur in rem: Zahlen steigen neben ihr auf, der Name darüber bleibt lesbar */
 const SIDE = [2.1, -2.1, 3.3, -3.3, 2.7, -2.7];
-interface Num { el: HTMLElement; x: number; y: number; z: number; dx: number; t: number; life: number; key: string; sum: number; dot: boolean; size: number; big: boolean; w: number; h: number }
+interface Num { el: HTMLElement; x: number; y: number; z: number; dx: number; t: number; life: number; key: string; sum: number; dot: boolean; size: number; big: boolean; w: number; h: number; /** Vergrößerung in Hundertsteln und die zugehörige Ausrichtung */ zoom: number; tail: string }
 const mix = (e: Element) => (e === 'physical' ? '' : `color-mix(in srgb,${ELEMENT_COLOR[e]} 62%,#efe6cf)`);
 export class Numbers implements HudPart {
-  readonly el = h('div.floaters', { 'aria-hidden': 'true' }); private pool: Num[] = []; private at = 0; private spread = 0; private rem = 16; private o: Spot = { x: 0, y: 0 };
+  readonly el = h('div.floaters', { 'aria-hidden': 'true' }); private pool: Num[] = []; private at = 0; private spread = 0; private rem = 16; private o: Spot = { x: 0, y: 0 }; private p: Point = { x: 0, y: 0, visible: false }; /** gemessene Breite je Ruf */ private wide = new Map<string, number>();
   constructor(private ui: Ui, private cap: number) { this.refresh(); }
-  refresh() { this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
+  refresh() { this.wide.clear(); this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
   private spawn(cls: string, text: string, x: number, y: number, z: number, size: number, life: number, color = '', side = 0): Num {
-    let n = this.pool[this.at]; if (!n) { const el = h('span'); this.el.append(el); n = this.pool[this.at] = { el, x: 0, y: 0, z: 0, dx: 0, t: 9, life: 1, key: '', sum: 0, dot: false, size: 1, big: false, w: 0, h: 0 }; }
+    let n = this.pool[this.at]; if (!n) { const el = h('span'); this.el.append(el); n = this.pool[this.at] = { el, x: 0, y: 0, z: 0, dx: 0, t: 9, life: 1, key: '', sum: 0, dot: false, size: 1, big: false, w: 0, h: 0, zoom: 0, tail: '' }; }
     this.at = (this.at + 1) % this.cap; this.spread = (this.spread + 1) % SIDE.length; const s = SIDE[this.spread]!;
     n.x = x; n.y = y; n.z = z; n.dx = (side ? Math.abs(s) * side : s) * this.rem; n.t = 0; n.life = life; n.key = ''; n.sum = 0; n.dot = false; n.size = size; n.big = cls.includes('syn'); n.el.className = `dmg ${cls}`; setStyle(n.el, 'color', color); setText(n.el, text); setStyle(n.el, 'display', '');
-    n.h = this.rem * 1.2 * size; n.w = n.big ? n.el.offsetWidth * size : text.length * this.rem * 0.68 * size + 4; return n;
+    n.h = this.rem * 1.2 * size; n.w = n.big ? this.measure(text, n.el) * size : text.length * this.rem * 0.68 * size + 4; return n;
   }
+  /** Rufe wiederholen sich: Nur beim ersten Mal muss der Browser dafür umbrechen. */
+  private measure(text: string, el: HTMLElement) { let w = this.wide.get(text); if (!w) { w = el.offsetWidth; if (document.fonts?.status !== 'loading') this.wide.set(text, w); } return w; }
   /** Zahl neben einem Akteur; gleichartige schnelle Treffer zählen auf der vorhandenen weiter. */
   private add(key: string, dot: boolean, amount: number, make: (total: number) => Num, label: (total: number) => string) {
     const prev = this.pool.find((p) => p && p.t < p.life && mergeable({ key: p.key, age: p.dot ? p.t : p.t + 0.001, dot: p.dot }, key, dot));
@@ -45,14 +48,19 @@ export class Numbers implements HudPart {
     }
   }
   frame(f: HudFrame) {
-    const { o } = this;
-    for (const big of [true, false]) for (const n of this.pool) {
+    this.pass(f, true); this.pass(f, false);
+  }
+  /** Rufe suchen sich ihren Platz vor den Zahlen. */
+  private pass(f: HudFrame, big: boolean) {
+    const { o } = this, calm = this.ui.app.settings.reducedMotion;
+    for (const n of this.pool) {
       if (!n || n.big !== big || n.t >= n.life) continue; n.t += f.dt; if (n.t >= n.life) { setStyle(n.el, 'display', 'none'); continue; }
-      const p = f.cam.at(n.x, n.y, n.z), q = n.t / n.life, rise = (1 - (1 - q) ** 3) * this.rem * (big ? 1 : 1.5); o.x = p.x + (big ? 0 : n.dx * (0.8 + q * 0.35)); o.y = p.y - rise + n.h / 2;
+      const p = f.cam.at(n.x, n.y, n.z, this.p), q = n.t / n.life, rise = (1 - (1 - q) ** 3) * this.rem * (big ? 1 : 1.5); o.x = p.x + (big ? 0 : n.dx * (0.8 + q * 0.35)); o.y = p.y - rise + n.h / 2;
       const free = f.space.fit(o, n.w, n.h, big ? 1e4 : this.rem * 4, true); if (big) f.space.claim(o.x, o.y, n.w, n.h);
       // kurz und weich eintreten, ohne nachzuschwingen
-      const pop = n.t < 0.12 && !this.ui.app.settings.reducedMotion ? 1.25 - (n.t / 0.12) * 0.25 : 1, a = Math.min(1, n.t / 0.06 + 0.4) * (q > 0.68 ? (1 - q) / 0.32 : 1);
-      setStyle(n.el, 'transform', `translate3d(${o.x.toFixed(1)}px,${(o.y - n.h / 2).toFixed(1)}px,0) translate(-50%,-50%) scale(${(pop * n.size).toFixed(2)})`); setStyle(n.el, 'opacity', p.visible && free ? a.toFixed(2) : '0');
+      const pop = n.t < 0.12 && !calm ? 1.25 - (n.t / 0.12) * 0.25 : 1, a = Math.min(1, n.t / 0.06 + 0.4) * (q > 0.68 ? (1 - q) / 0.32 : 1);
+      const zoom = Math.round(pop * n.size * 100); if (zoom !== n.zoom) { n.zoom = zoom; n.tail = ` translate(-50%,-50%) scale(${zoom / 100})`; }
+      setPlace(n.el, o.x, o.y - n.h / 2, n.tail); setAlpha(n.el, p.visible && free ? a : 0);
     }
   }
 }

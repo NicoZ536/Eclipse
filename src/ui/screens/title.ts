@@ -1,7 +1,7 @@
 import type { AccountStatus } from '../../contracts/app';
 import type { ClassId } from '../../contracts/ids';
 import type { Ui, View } from '../core/ctx';
-import { h, redraw } from '../core/dom';
+import { h, redraw, stencil } from '../core/dom';
 import { btn, iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { swell } from '../icons/engraving';
@@ -82,10 +82,9 @@ export function titleArt(): HTMLElement {
     + layer('ta-ground', ridge(0) + ridge(1) + `<g transform="translate(8 ${(ridgeY(30, 1) + 7).toFixed(1)}) scale(1.42)">${WANDERERS}${RIM}</g>` + ridge(2));
   return h('div.title-art', { html: sheet, 'aria-hidden': 'true' });
 }
-let emblem = '';
 export function eclipseEmblem(cls = ''): HTMLElement {
-  emblem ||= layer('ta-rays a', `<path d="${corona(0, 88, 2.4)}"/>`) + layer('ta-rays b', `<path d="${corona(1, 88, 2.4)}"/>`) + layer('ta-disc', disc());
-  return h('div.eclipse-emblem', { html: emblem, class: cls, 'aria-hidden': 'true' });
+  const drawn = stencil('emblem', () => layer('ta-rays a', `<path d="${corona(0, 88, 2.4)}"/>`) + layer('ta-rays b', `<path d="${corona(1, 88, 2.4)}"/>`) + layer('ta-disc', disc()));
+  return h('div.eclipse-emblem', { class: cls, 'aria-hidden': 'true' }, [...drawn.childNodes]);
 }
 
 // ---- Einträge des Menüs (reine Logik, geprüft in tests/ui.menu.test.ts)

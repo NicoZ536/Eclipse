@@ -1,7 +1,7 @@
 /** Verbindung: leiser Hinweis, solange sie gestört ist, und einmal die Laufzeit zum Server. */
 import type { AppApi } from '../../contracts/app';
 import type { Ui } from '../core/ctx';
-import { h, setClass, setText } from '../core/dom';
+import { h, setFlag, setText } from '../core/dom';
 import { absence, mates } from '../core/party';
 import { icon } from '../icons/icon';
 import { leaderKey, leaderNote } from '../screens/lobby/seats';
@@ -17,14 +17,14 @@ export function followRoom(ui: Ui) {
 
 /** Ab hier spürt man die Verzögerung (ms) */ const SLOW_PING = 160;
 export class LinkBar implements HudPart {
-  readonly el: HTMLElement; private text = h('span');
+  readonly el: HTMLElement; private text = h('span'); /** Die Leiste steht im Bild */ on = false;
   constructor(private ui: Ui) { this.el = h('div.linkbar', { role: 'status' }, icon('duo'), this.text); }
   slow(f: HudFrame) {
     const l = this.ui.app.lobby, now = performance.now() / 1000, gone = mates(l).filter((p) => !p.connected), hub = f.s.state.run.phase === 'hub';
     // Unterwegs steht jeder Getrennte samt Restzeit schon in der Gruppe links oben: Die Leiste schweigt, solange die eigene Verbindung steht
     const listed = !hub && l.status !== 'reconnecting' && l.status !== 'failed' && l.status !== 'offline' && gone.every((p) => f.party.some((m) => m.human && m.actor.defId === p.classId) || f.away.some((a) => a.classId === p.classId));
     const left = gone.length ? Math.max(...gone.map((p) => absence.left(l, p.classId, now))) : 0, note = listed && gone.length ? null : linkNote(f.s.role, l, f.party.length === 1 && f.party[0]!.human ? f.party[0]!.actor.name : '', left);
-    setClass(this.el, 'on', !!note); if (note) setText(this.text, note);
+    this.on = !!note; setFlag(this.el, 'on', this.on); if (note) setText(this.text, note);
   }
 }
 /** Laufzeit der Verbindung: eine Zahl für alle, denn jeder spricht nur mit dem Server. */
@@ -32,7 +32,7 @@ export class PingMark implements HudPart {
   readonly el: HTMLElement; private text = h('span.tnum');
   constructor(private ui: Ui) { this.el = h('div.hud-ping', { title: 'Antwortzeit des Servers' }, icon('signal'), this.text); }
   slow(f: HudFrame) {
-    const l = this.ui.app.lobby, on = f.s.role !== 'solo' && l.status === 'connected' && l.ping > 0; setClass(this.el, 'on', on); if (!on) return;
-    setText(this.text, `${Math.round(l.ping)}\u00a0ms`); setClass(this.el, 'slow', l.ping > SLOW_PING);
+    const l = this.ui.app.lobby, on = f.s.role !== 'solo' && l.status === 'connected' && l.ping > 0; setFlag(this.el, 'on', on); if (!on) return;
+    setText(this.text, `${Math.round(l.ping)}\u00a0ms`); setFlag(this.el, 'slow', l.ping > SLOW_PING);
   }
 }
