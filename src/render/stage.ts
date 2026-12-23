@@ -5,7 +5,7 @@ import type { RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
 import { Companions, Regions, Summons } from '../sim/registry';
 import type { WorldUniforms } from './core/world';
-import { FAR, createFigure, draftFigures, hasModel, lookKey, prewarmFigures, type Figure } from './figures';
+import { FAR, createFigure, draftFigures, hasModel, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { shadowGeometry } from './figures/core/shadow';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
@@ -89,7 +89,7 @@ export class FigureStage {
    */
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
   *preloading(region: RegionId): Steps<Figure[]> {
-    const r = Regions.find(region), ids = castOf(region), q = this.q(); this.scouted.clear();
+    const r = Regions.find(region), ids = castOf(region), q = this.q(); this.scouted.clear(); releaseModels([...ids, 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
     for (const _ of prewarmFigures(ids, q)) yield; this.queue = this.prepare(ids, q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null } as unknown as Actor, q);
     const figs = [...new Set([...ids, 'lost_soul'])].map((id) => sample(id, id === r?.boss)); // der Geist hat eigene Programme
     figs[0]?.tick(0.05, { shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] as Actor['statuses'] }); for (const f of figs.slice(1)) f.tick(0.05); return figs;

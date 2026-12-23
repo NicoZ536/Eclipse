@@ -28,9 +28,9 @@ const LINE = `uniform vec3 uInk; varying vec3 vP,vT; ${SIGHT_GLSL} void main(){ 
  * Läuft im normalen Durchgang mit und zeichnet nur die wenigen Objekte vor der Figur; geschlossen kostet es nichts.
  */
 export class SightContour {
-  private masks: THREE.Mesh[] = []; private lines: THREE.InstancedMesh[] = []; private home = new THREE.Matrix4(); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material;
+  private masks: THREE.Mesh[] = []; private lines: THREE.InstancedMesh[] = []; private home = new THREE.Matrix4(); /** leeres Netz mit allen Feldern */ private none = primerGeometry(['position', 'normal', 'aMat', 'aUv', 'aMove']); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material;
   constructor(scene: THREE.Scene, u: WorldUniforms) {
-    const none = primerGeometry(['position', 'normal', 'aMat', 'aUv', 'aMove']);
+    const { none } = this;
     const uniforms = { uTime: u.uTime, uMotion: u.uMotion, uMood: u.uMood, uWinA: u.uWinA, uWinB: u.uWinB, uInk: engraveUniforms.uInk, uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution }, base = { uniforms, side: THREE.DoubleSide, depthWrite: false, stencilWrite: true, stencilRef: 1, toneMapped: false };
     const mask = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(false), fragmentShader: MASK, depthTest: false, colorWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
     const line = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
@@ -39,6 +39,8 @@ export class SightContour {
     for (let i = 0; i < SLOTS; i++) { const a = new THREE.Mesh(none, mask), b = new THREE.InstancedMesh(none, line, 4); this.masks.push(a); this.lines.push(b); add(a, 1); add(b, 1.5); }
     const spare = new THREE.InstancedMesh(none, this.turn, 1); spare.visible = false; scene.add(spare); /* nie gezeigt: so kennt das Vorwärmen (warm.ts) auch die zweite Fassung der Linie */
   }
+  /** Karte zu Ende: Modelle loslassen. Sonst lüde das Vorwärmen der nächsten Karte sie wieder hoch, und niemand gäbe sie mehr frei. */
+  clear() { this.show([]); for (const m of this.masks) m.geometry = this.none; for (const m of this.lines) m.geometry = this.none; }
   /** Lage als Verweis: bewegte Netze rechnen ihre Matrix erst beim Zeichnen neu */
   show(shapes: readonly Shape[]) {
     for (let i = 0; i < SLOTS; i++) { const s = shapes[i], a = this.masks[i]!, b = this.lines[i]!; a.visible = b.visible = !!s; if (!s) { a.matrixWorld = b.matrixWorld = this.home; continue; } a.matrixWorld = b.matrixWorld = s.matrix; a.geometry = b.geometry = s.geo; const slim = (s.geo.index?.count ?? 1e9) < SLIM * 3; b.material = slim ? this.turn : this.push; b.count = slim ? 4 : 1; }
