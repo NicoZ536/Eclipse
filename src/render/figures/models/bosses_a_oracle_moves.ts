@@ -2,6 +2,7 @@
  * Bewegungen des Ertrunkenen Orakels: schwebend, alles fließt – der Leib gibt den Zug vor, Arme und Kopf folgen, danach treibt er nach.
  * Ausholen 0..1, Wirkteil 1..2, Erholung 2..3; Hände in Armlängen ab Schulter (rechts = -X), root = [Drehung, Neigung, Rolle, Höhe, Drehpunkt].
  */
+import { tries, within } from './bosses_labour';
 import type { MoveSet } from '../anim/clips';
 import type { Move } from '../anim/strikes';
 import { weighted } from '../anim/weight';
@@ -84,7 +85,7 @@ const BASE: Record<string, Move> = {
     { u: 1.7, ...both([-0.86, -0.56, 0.4], [-0.6, -0.5, 0.6]), hip: [0, -0.32, 0.08], hipR: [0.26, 0, 0], spine: [0.34, 0, 0], chest: [0.32, 0, 0], head: [-0.24, 0, 0], jaw: 0.4 },
     { u: 2.4, ...both([-0.7, -0.6, 0.4]), hip: [0, -0.24, 0.04], hipR: [0.16, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [-0.2, 0, 0] }] },
   // Blick: neigt sich vor, reißt die Augen auf und hält mit gespreizten Armen gegen den Strahl; die Drehung liest life()
-  do_gaze: { o: { fullBody: true, blend: 0.2, add: (p, t, u) => { if (u < 1) quake(p, t, u * u * 1.5); else if (u < 2) { p[C.head]! += Math.sin(t * 27) * 0.012; p[C.hip + 1]! += Math.sin(t * 2.2) * 0.04; p[C.R + 1]! += Math.sin(t * 2.2 + 1) * 0.08; p[C.L + 1]! += Math.sin(t * 2.2 + 1.6) * 0.08; } } }, k: [
+  do_gaze: { o: { fullBody: true, blend: 0.2, add: (p, t, u) => { if (u < 1) quake(p, t, u * u * 1.5); else if (u < 2) { /* der Strahl drückt ihn zurück: Arme rudern gegen, der Leib lehnt sich wellenweise hinein */ const w = within(u, 1.02, 2, 0.05), a = Math.sin(t * 2.6); p[C.head]! += Math.sin(t * 27) * 0.016; p[C.head + 2]! += 0.07 * Math.sin(t * 2.6 - 1.2) * w; p[C.hip]! += 0.07 * Math.sin(t * 1.3) * w; p[C.hip + 1]! += 0.08 * a * w; p[C.hip + 2]! += 0.07 * Math.sin(t * 2.6 - 0.6) * w; p[C.hipR]! += 0.06 * Math.sin(t * 2.6 - 0.6) * w; p[C.chest + 2]! += 0.12 * Math.sin(t * 1.3 + 0.7) * w; p[C.R + 1]! += 0.3 * Math.sin(t * 2.6 + 1) * w; p[C.L + 1]! += 0.3 * Math.sin(t * 2.6 + 2.2) * w; p[C.R + 2]! += 0.2 * Math.cos(t * 2.6 + 1) * w; p[C.L + 2]! += 0.2 * Math.cos(t * 2.6 + 2.2) * w; } } }, k: [
     { u: 0.5, ...both([-0.3, 0.3, 0.5], [0.5, 0.8, 0]), hip: [0, 0.1, -0.12], hipR: [-0.12, 0, 0], spine: [-0.18, 0, 0], chest: [-0.3, 0, 0], head: [-0.4, 0, 0] },
     { u: 0.93, ...both([-0.2, 0.42, 0.44], [0.6, 0.8, 0]), hip: [0, 0.18, -0.18], hipR: [-0.18, 0, 0], spine: [-0.24, 0, 0], chest: [-0.4, 0, 0], head: [-0.5, 0, 0] },
     { u: 1.006, ...both([-0.8, 0.1, -0.2], [-0.7, 0.4, -0.4]), hip: [0, 0.1, 0.14], hipR: [0.2, 0, 0], spine: [0.2, 0, 0], chest: [0.16, 0, 0], head: [-0.05, 0, 0], jaw: 1 },
@@ -92,10 +93,12 @@ const BASE: Record<string, Move> = {
     { u: 1.98, ...both([-0.9, 0.2, -0.26], [-0.7, 0.5, -0.4]), hip: [0, 0.14, 0.08], hipR: [0.16, 0, 0], spine: [0.16, 0, 0], chest: [0.12, 0, 0], head: [-0.05, 0, 0], jaw: 1 },
     { u: 2.3, ...both([-0.5, -0.7, 0.3]), hip: [0, -0.2, 0], hipR: [0.16, 0, 0], spine: [0.26, 0, 0], chest: [0.26, 0, 0], head: [0.16, 0, 0] }] },
   // Echo (Spiegelbild): kurzer Fingerzeig, der Kopf nickt den Schuss hinaus
-  do_echo: { o: { blend: 0.14 }, k: [
-    { u: 0.9, R: [-0.5, 0.3, -0.1], dR: [0, 0.9, 0.2], L: [0.3, -0.2, 0.6], hip: [0, 0.02, -0.12], hipR: [0, -0.3, 0], spine: [-0.08, -0.2, 0], chest: [-0.12, -0.3, 0], head: [-0.3, 0.5, 0] },
-    { u: 1.06, R: [-0.05, -0.05, 0.98], dR: [0, 0, 1], L: [0.6, -0.4, -0.2], hip: [0, 0, 0.16], hipR: [0.12, 0.2, 0], spine: [0.12, 0.15, 0], chest: [0.1, 0.25, 0], head: [-0.6, -0.4, 0] },
-    { u: 1.8, R: [-0.08, -0.12, 0.94], dR: [0, 0, 1], L: [0.6, -0.4, -0.2], hip: [0, 0, 0.12], hipR: [0.1, 0.16, 0], spine: [0.1, 0.12, 0], chest: [0.08, 0.2, 0], head: [-0.56, -0.3, 0] }] },
+  do_echo: { o: { blend: 0.14, add: (p, t, u) => { if (u < 1) quake(p, t, u * u * 0.5); sway(p, u, 1.36, C.chest + 1, 0.12); } }, k: [
+    { u: 0.45, R: [-0.3, -0.5, 0.5], dR: [0, -0.4, 0.9], L: [0.2, -0.4, 0.6], hip: [0, -0.16, -0.06], hipR: [0.06, -0.2, 0], spine: [0.16, -0.14, 0], chest: [0.2, -0.2, 0], head: [0.2, 0.3, 0] },
+    { u: 0.9, R: [-0.6, 0.62, -0.26], dR: [-0.2, 0.9, -0.2], L: [0.2, -0.1, 0.76], dL: [0, 0.4, 0.9], hip: [0, 0.1, -0.2], hipR: [-0.1, -0.5, 0.05], spine: [-0.18, -0.3, 0.05], chest: [-0.24, -0.46, 0.1], head: [-0.3, 0.8, -0.1] },
+    { u: 1.06, R: [-0.05, -0.02, 1], dR: [0, 0, 1], L: [0.66, -0.4, -0.3], dL: [0.5, -0.2, -0.6], hip: [0, -0.06, 0.26], hipR: [0.22, 0.26, 0], spine: [0.22, 0.2, 0], chest: [0.18, 0.32, 0], head: [-0.66, -0.5, 0], jaw: 0.8 },
+    { u: 1.36, R: [0.3, -0.4, 0.78], dR: [0.4, -0.5, 0.8], L: [0.76, -0.2, -0.46], hip: [0, -0.16, 0.3], hipR: [0.28, 0.44, -0.04], spine: [0.28, 0.3, 0], chest: [0.26, 0.5, -0.08], head: [-0.6, -0.7, 0.1], jaw: 0.5 },
+    { u: 2, R: [-0.1, -0.5, 0.7], L: [0.5, -0.5, 0.2], hip: [0, -0.12, 0.12], hipR: [0.12, 0.16, 0], spine: [0.16, 0.12, 0], chest: [0.14, 0.2, 0], head: [-0.3, -0.24, 0] }] },
   // Auftritt: steigt eingerollt und drehend aus dem Becken, entfaltet sich, das große Auge geht auf
   intro: { o: { phased: false, dur: 2.6, fullBody: true, blend: 0.02, add: (p, _t, u) => sway(p, u, 0.66, C.hip + 1, 0.12, 14, 5) }, k: [
     { u: 0.01, R: [0.3, -0.3, 0.42], dR: [0.6, 0.7, 0], L: [-0.3, -0.2, 0.5], dL: [-0.6, 0.7, 0], hip: [0, -1.2, 0], hipR: [0.2, 0, 0], spine: [0.44, 0, 0], chest: [0.44, 0, 0], head: [0.5, 0, 0], root: [-3.4, 0, 0, 0, 0] },
@@ -114,7 +117,12 @@ const BASE: Record<string, Move> = {
     { u: 0.77, ...both([-0.8, -0.4, 0.5], [-0.5, -0.4, 0.7]), hip: [0, -0.3, 0.06], hipR: [0.16, 0, 0], spine: [0.2, 0, 0], chest: [0.16, 0, 0], head: [-0.44, 0, 0], jaw: 0.3, root: [Math.PI * 2, 0, 0, 0, 0] },
     { u: 0.9, ...both([-0.7, -0.2, 0.5]), hip: [0, 0.08, 0], hipR: [0, 0, 0], spine: [0, 0, 0], chest: [-0.06, 0, 0], head: [-0.46, 0, 0], root: [Math.PI * 2, 0, 0, 0, 0] }, { u: 1, root: [Math.PI * 2, 0, 0, 0, 0] }] },
   // Taumeln: der Auftrieb reißt ab, sie sackt in den Rock, Arme und Kopf hängen im Wasser
-  stagger: { o: { phased: false, dur: 3.6, fullBody: true, blend: 0.08, add: (p, t, u) => { const k = u > 0.2 && u < 0.8 ? 1 : 0; p[C.hip]! += Math.sin(t * 1.9) * 0.05 * k; p[C.chest + 2]! += Math.sin(t * 1.9 - 0.7) * 0.08 * k; p[C.head + 2]! += Math.sin(t * 1.9 - 1.4) * 0.12 * k; p[C.R]! += Math.sin(t * 1.9 - 1) * 0.08 * k; p[C.L]! += Math.sin(t * 1.9 - 1) * 0.08 * k; } }, k: [
+  stagger: { o: { phased: false, dur: 3.6, fullBody: true, blend: 0.08, add: (p, t, u) => {
+    // treibt wie ertrunken, hebt sich zweimal am Auge empor und sinkt wieder ins Becken
+    const w = within(u, 0.16, 0.86, 0.06); if (w <= 0) return; const [up, hit] = tries(t, [[0.9, 0.95], [2.1, 0.95]]), a = Math.sin(t * 2.3), b = Math.sin(t * 2.3 - 0.9);
+    p[C.hip]! += 0.1 * a * w; p[C.hip + 1]! += (0.4 * up - 0.1 * hit) * w; p[C.spine]! -= 0.24 * up * w; p[C.chest]! += (0.05 * Math.sin(t * 4.6) - 0.3 * up + 0.12 * hit) * w; p[C.chest + 2]! += 0.17 * b * w; p[C.head]! += (0.24 * hit - 0.55 * up) * w; p[C.head + 2]! += (0.26 * Math.sin(t * 2.3 - 1.6) + 0.04 * up * Math.sin(t * 33)) * w;
+    p[C.R]! += (0.14 * b - 0.3 * up) * w; p[C.L]! += (0.14 * b + 0.3 * up) * w; p[C.R + 1]! += (0.75 * up + 0.05 * a) * w; p[C.L + 1]! += (0.6 * up - 0.05 * a) * w; p[C.jaw]! += 0.5 * up * w;
+  } }, k: [
     { u: 0.035, ...both([-0.8, 0.5, 0.2], [-0.5, 0.8, 0]), hip: [0, 0.06, -0.24], hipR: [-0.24, 0, 0], spine: [-0.26, 0, 0.05], chest: [-0.42, 0, 0.08], head: [-0.7, 0, 0.16], jaw: 1, root: [0, 0, 0, 0, 0] },
     { u: 0.15, ...both([-0.6, 0.1, 0.5], [-0.2, 0.2, 0.8]), hip: [0, -0.74, 0], hipR: [0.2, 0, 0], spine: [0.3, 0, 0.05], chest: [0.3, 0, 0.05], head: [0.1, 0, 0.1], jaw: 0.4 },
     { u: 0.23, R: [-0.42, -0.86, 0.3], dR: [0, -0.8, 0.5], L: [0.38, -0.88, 0.34], dL: [0, -0.8, 0.5], hip: [0, -0.66, 0], hipR: [0.26, 0, 0], spine: [0.44, 0, 0.08], chest: [0.42, 0, 0.1], head: [0.46, 0, 0.2], jaw: 0.3 },

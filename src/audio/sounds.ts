@@ -31,7 +31,8 @@ export class Larder {
   /** Gibt alles frei, was `keep` nicht nennt. */
   keep(keep: (url: string) => boolean) { for (const [k, b] of this.held) if (!keep(k)) { this.held.delete(k); this.bytes -= b.byteLength || 0; } }
   private get(url: string): Promise<ArrayBuffer | null> {
-    const running = this.running.get(url); if (running) return running; if (this.retry.blocked(url)) return Promise.resolve(null);
+    // Dekodieren entwertet den Speicherblock: Wer auf denselben Abruf mitwartet, bekommt eine eigene Kopie, sonst läge im Vorrat ein leerer
+    const running = this.running.get(url); if (running) return running.then((b) => b && b.slice(0)); if (this.retry.blocked(url)) return Promise.resolve(null);
     const p = this.fetch(url).finally(() => this.running.delete(url)); this.running.set(url, p); return p;
   }
   private async fetch(url: string): Promise<ArrayBuffer | null> {

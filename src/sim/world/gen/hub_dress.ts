@@ -20,7 +20,7 @@ const dress = (s: Stage, level: number, rows: readonly Row[]) => { for (const [a
 /** Platzrand in Polarkoordinaten: [ab, bis, Art, Grad, Abstand, Drehung gegen die Blickrichtung zum Feuer, Größe]; 45° = vorn, -135° = Portal. */
 const PLAZA: Row[] = [
   // Bänke aus Stämmen am Feuer, hinten und seitlich; nach vorn bleibt der Kreis offen. Den hinteren Sitzstamm bringt das Feuer selbst mit.
-  [0, 3, 'log', -24, 4.9, 0.1], [1, 3, 'log', -68, 4.8, -0.08], [0, 3, 'log', 117, 4.9, -0.1], [2, 3, 'log', 148, 5.1, 0.12], [0, 3, 'stump', -107, 4.7], [3, 3, 'crate', -91, 4.6, 0.3, 0.8],
+  [0, 3, 'log', -24, 4.9, 0.1], [1, 3, 'log', -68, 4.8, -0.08], [0, 3, 'log', 117, 4.9, -0.1], [2, 3, 'log', 148, 5.1, 0.12], [0, 3, 'stump', -107, 4.7], [0, 3, 'crate', -91, 4.6, 0.3, 0.8],
   // Rechts: Zelte der Heimkehrer mit Vorräten
   [0, 3, 'tent', 128, 11, 0.15, 1, 0], [0, 3, 'tent', 145, 12, -0.2, 1, 2], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'barrel', 137.5, 12.8], [2, 3, 'crate', 141.5, 8.9, 0.9, 0.85], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
   // Hinten rechts: Brunnen vor der alten Hofmauer
@@ -74,7 +74,7 @@ const MARKET: Row[] = [
 const TRAINING: Row[] = [
   [0, 3, 'weapon_rack', -7.5, 3, 1.4], [1, 3, 'weapon_rack', 8.4, 0.2, -1.2], [2, 3, 'log', 8.3, 2.4, 1.5], [1, 3, 'barrel', 8.6, -3.4], [2, 3, 'crate', 8.5, 4, 0.2], [3, 3, 'crate', 8.2, 5.1, 0.6], [2, 3, 'table', 8.2, -1.7, 1.57], [1, 3, 'log', -6, 6.5, 1.57], [1, 3, 'log', 5.8, 6.5, 1.57],
   [0, 1, 'rubble', 8.4, 6], [0, 1, 'banner_torn', -8.8, -4], [0, 0, 'banner_torn', 8.8, 4], [0, 0, 'bones', -7.4, 6], [0, 0, 'log', 6.4, 6.8, 1.2], [0, 1, 'bush', -9.2, 6.2], [0, 0, 'fern', 8.8, 1.4], [0, 0, 'fern', -5.2, 7.2],
-  [1, 1, 'torch', -6.8, 5.2], [2, 3, 'brazier', -6.8, 5.2], [1, 1, 'torch', 8.9, -4.6], [2, 3, 'brazier', 8.4, -5], [3, 3, 'brazier', 7.2, 6], [2, 3, 'banner', -7.2, -6, 0.8], [2, 3, 'banner', 3.6, -7, 0], [3, 3, 'banner', 0.4, -7.1, 0], [3, 3, 'banner', 8.9, 3.1, -1.57], [2, 3, 'lantern', 0.8, 6.9],
+  [1, 1, 'torch', -6.8, 5.2], [2, 3, 'brazier', -6.8, 5.2], [1, 1, 'torch', 8.9, -4.6], [2, 3, 'brazier', 8.4, -5], [3, 3, 'lantern', 7.2, 6], [2, 3, 'banner', -7.2, -6, 0.8], [2, 3, 'banner', 3.6, -7, 0], [3, 3, 'banner', 0.4, -7.1, 0], [3, 3, 'banner', 8.9, 3.1, -1.57], [2, 3, 'lantern', 0.8, 6.9],
 ];
 // ---------------------------------------------------------------- Ausstattung
 /** Stattet alle Orte aus. Jeder Ort hat seinen eigenen Zufallsstrom. */
@@ -113,7 +113,7 @@ function dressPortal(s: Stage, l: number) {
 }
 function dressTraining(s: Stage, l: number) {
   // Umzäunung aus 3,3-m-Feldern; Lücken lassen die Wege frei, zerbrochene Felder verraten den Zustand
-  const fence = (list: readonly XZ[], rot: number, salt: number) => list.forEach(([x, z], i) => { const bad = l === 0 ? (i + salt) % 2 === 0 : l === 1 && (i + salt) % 4 === 0; if (l > 0 || (i + salt) % 3 !== 2) s.put('fence', x, z, rot + (l ? 0 : s.rng.range(-0.15, 0.15)), { variant: bad ? 2 : 0 }); });
+  const fence = (list: readonly XZ[], rot: number, salt: number) => list.forEach(([x, z], i) => { const bad = l === 0 ? (i + salt) % 2 === 0 : l === 1 && (i + salt) % 4 === 0; s.put('fence', x, z, rot, { variant: bad || (!l && (i + salt) % 3 === 2) ? 2 : 0 }); });
   fence([[-5, 7.7], [-1.7, 7.8], [1.6, 7.8], [4.9, 7.7]], 0, 0); fence([[-8.6, 3.9]], 1.57, 1); fence([[9.5, -3.4], [9.5, -0.1], [9.5, 3.2]], 1.57, 1); fence([[-5.2, -7.3]], 0.1, 1);
   dress(s, l, TRAINING);
 }

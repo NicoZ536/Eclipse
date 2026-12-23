@@ -7,10 +7,11 @@ import { EQUIP_SLOTS, RARITIES } from '../contracts/ids';
 import { clamp } from '../core/math';
 import { usedElements } from '../sim/elements';
 import { Abilities, Classes, Effects, Talents } from '../sim/registry';
+import { affixDef, fitWeight } from '../data/affixes';
 import { itemStats, visibleGear } from '../data/items';
 import { SETS, setEffects } from '../data/legendaries';
 import { pace } from '../data/pace';
-import { wornTraits } from '../data/traits';
+import { findTrait, wornTraits } from '../data/traits';
 import { COUNTER, housemates, worldFor } from './common';
 import { SANCTUARY, sanctuaryPerk } from '../data/sanctuary';
 import { waitFlag } from '../data/story/types';
@@ -63,14 +64,18 @@ export function collectEffects(c: CharacterSave): EffectRef[] {
 const storyFlags = (p: WorldSave, top: number): string[] => { const wait = waitingRegion(p, top); return [...Object.keys(p.story.flags).filter((f) => !f.startsWith(COUNTER)), ...(wait ? [waitFlag(wait.id)] : []), ...questFlags(p)]; };
 const tierOf = (it?: ItemInstance) => Math.max(0, RARITIES.indexOf(it?.rarity ?? 'common'));
 
+/** So viele Level wiegt es auf, wenn alle Eigenschaften zum Helden passen */
+const FIT_WORTH = 8;
 /** So viele Level wiegt eine Seltenheit auf; ab Legendär zählt die besondere Wirkung mit */
 const TIER_WORTH = [0, 3, 6, 10, 20, 30];
-/** Was der Ausrüstung am meisten fehlt: der schwächste Platz (nach Level und Seltenheit, leere zuerst) und die fehlenden Teile aller Sets, von denen schon eines da ist. */
+/** Was der Ausrüstung am meisten fehlt: der schwächste Platz (nach Level, Seltenheit und passenden Eigenschaften, leere zuerst), die Prägungen, auf die sie baut, und die fehlenden Teile aller Sets, von denen schon eines da ist. */
 export function wantsOf(c: CharacterSave): NonNullable<PlayerSetup['wants']> {
-  const worth = (s: EquipSlot) => { const it = c.equipment[s]; return it ? it.itemLevel + TIER_WORTH[tierOf(it)]! : -1; }, weak = EQUIP_SLOTS.reduce((a, b) => (worth(b) < worth(a) ? b : a));
+  const used = elementsOf(c), worth = (s: EquipSlot) => { const it = c.equipment[s]; return it ? it.itemLevel + TIER_WORTH[tierOf(it)]! + FIT_WORTH * (it.affixes.length ? it.affixes.filter((a) => fitWeight(affixDef(a.stat), c.classId, used) >= affixDef(a.stat).weight * 2).length / it.affixes.length : 0) : -1; }, weak = EQUIP_SLOTS.reduce((a, b) => (worth(b) < worth(a) ? b : a));
   const own = new Set<string>(), begun = new Set<string>(), note = (i: ItemInstance | undefined) => { if (i?.setId) { own.add(`${i.setId}:${i.slot}`); begun.add(i.setId); } }; for (const s of EQUIP_SLOTS) note(c.equipment[s]); for (const i of c.inventory) note(i);
   const pieces = begun.size ? SETS.filter((s) => begun.has(s.id)).flatMap((s) => s.pieces.map((x) => `${s.id}:${x.slot}`)).filter((k) => !own.has(k)) : [];
-  return { slot: weak === 'ring1' || weak === 'ring2' ? 'ring' : weak, pieces };
+  const special = (s: EquipSlot) => tierOf(c.equipment[s]) >= RARITIES.indexOf('legendary'), plain = EQUIP_SLOTS.filter((s) => !special(s)).map((s) => (s === 'ring1' || s === 'ring2' ? 'ring' as const : s)).filter((s, i, l) => l.indexOf(s) === i);
+  const traits = wornTraits(Object.values(c.equipment)).filter((t) => t.value < (findTrait(t.id)?.cap ?? 0) * 0.98).map((t) => t.id); // was schon am Deckel ist, bringt nichts mehr
+  return { slot: weak === 'ring1' || weak === 'ring2' ? 'ring' : weak, pieces, traits, plain };
 }
 /** Aussehen der Figur: jedes getragene Teil mit eigener Gestalt, dazu die Seltenheit von Brust und Waffe. Dieselbe Rechnung für Welt und Fenster. */
 export function lookOf(c: CharacterSave): FigureLook {

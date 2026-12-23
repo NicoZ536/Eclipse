@@ -2,7 +2,7 @@
  * Geleit: Jemand aus dem Hof muss drei Orte aufsuchen und danach zum Portal. Er geht mit, solange ein Held in seiner Nähe ist, wartet bei Gefahr und ruft um Hilfe.
  * An jedem Ort hat er etwas zu tun, und genau dann greifen Gegner an. Auf dem letzten Weg lauert noch ein Rudel.
  */
-import type { Actor } from '../../contracts/sim';
+import type { Actor, Tone } from '../../contracts/sim';
 import { dist } from '../../core/math';
 import { navOf, walkTo } from '../../sim/ai/nav';
 import { isFree } from '../../sim/movement';
@@ -24,7 +24,7 @@ const npcOf = (w: World) => textOf(w)?.mark?.npc ?? 'woodcutter';
 const NAME: Record<string, string> = { woodcutter: 'Der Holzfäller', maera: 'Maera', ysolde: 'Ysolde', brannoc: 'Brannoc', corvin: 'Corvin', talla: 'Talla', veyra: 'Reesa', merchant: 'Der Händler', lost_soul: 'Die Seele' };
 const look = (w: World) => { const n = NAME[npcOf(w)] ?? 'Euer Schützling'; return { def: 'ward_guest' as const, name: n, npc: npcOf(w), hp: 3, prompt: 'Aufhelfen', fell: `${n} ist gestürzt. Helft auf!`, lost: `${n} ist zu oft gestürzt. Der Auftrag ist gescheitert.` }; };
 /** kurzer Ruf, höchstens alle paar Sekunden */
-function call(w: World, m: Escort, a: Actor, text: string, gap = 9) { if (w.state.time - m.said < gap) return; m.said = w.state.time; w.emit({ type: 'bark', actorId: a.id, text, voice: npcOf(w), tone: 'hurt' }); }
+function call(w: World, m: Escort, a: Actor, text: string, gap = 9, tone: Tone = 'hurt') { if (w.state.time - m.said < gap) return; m.said = w.state.time; w.emit({ type: 'bark', actorId: a.id, text, voice: npcOf(w), tone }); }
 
 addQuest('escort', {
   place(s, mark, n) { putMark(s, { look: 'rune_stone', ...mark, prompt: '' }, n); s.put('candles', -1.6, 0.6); },
@@ -40,7 +40,7 @@ addQuest('escort', {
       const last = q.done + 1 >= q.need; m.task = -1; m.fought = false; mend(w, a, 0.6); markDone(w, m.leg, last ? {} : { boon: 'Dank fürs Geleit' }); if (last) openExit(w, end.x, end.z, end.id); return;
     }
     if (r) { const t = q.marks[m.leg]!; if ((dist(a.x, a.z, t.x, t.z) < 3 || (m.stop?.of === at(t) && dist(a.x, a.z, m.stop.x, m.stop.z) < 1.4)) && w.players.some((p) => w.isAlive(p) && inRoom(r, p))) {
-      m.task = 0; if (m.fought) return; m.fought = true; call(w, m, a, 'Ich brauche einen Moment. Haltet sie mir vom Leib!', 0);
+      m.task = 0; if (m.fought) return; m.fought = true; call(w, m, a, 'Ich brauche einen Moment. Haltet sie mir vom Leib!', 0, 'surprised');
       startFight(w, r.id, { kind: 'ambush', waves: [0.8, 0.75, 0.7].map((k, i) => crew(w, r.depth, k, m.leg > 1 && i === 2 ? 1 : 0)), onSpawn: (_w, e, k) => lure(e, m, k) });
     } return; }
     // Rückweg: einmal greift noch ein Rudel an
@@ -50,11 +50,11 @@ addQuest('escort', {
   aim(w) {
     const q = questOf(w), m = memo(w), a = wardOf(w, m), n = look(w).name, state = q.guard ? ` · ${n} ${Math.round(q.guard.share * 100)} %` : '', help = m.help && w.state.interactables.find((i) => i.id === m.help); if (help) return { text: `${n} braucht Hilfe`, at: help };
     if (a && m.task >= 0) return { text: `Beschützt ${n.replace(/^Der /, 'den ').replace(/^Die /, 'die ')}${state}`, at: a };
-    if (a) m.lost = !w.players.some((p) => w.isAlive(p) && dist(p.x, p.z, a.x, a.z) < (m.lost ? 5 : NEAR + 1)); if (a && m.lost) return { text: `${n} wartet auf euch${state}`, at: a };
+    if (a) m.lost = !w.players.some((p) => w.isAlive(p) && dist(p.x, p.z, a.x, a.z) <= (m.lost ? 5 : NEAR)); /* dieselbe Grenze wie in `walk`: Wartet er, zeigt der Pfeil auch zu ihm */ if (a && m.lost) return { text: `${n} wartet auf euch${state}`, at: a };
     return q.done < q.need ? { text: `${textOf(w)?.goal ?? 'Bringt euren Schützling ans Ziel'} (${q.done}/${q.need})${state}`, rooms: [markRooms(w)[m.leg]?.id ?? endRoom(w).id] } : { text: `${textOf(w)?.then ?? 'Geht gemeinsam zum Portal'}${state}`, rooms: [endRoom(w).id] };
   },
 });
-QUEST_USE.escort = { canUse: (_w, i) => !!i.data.help, use(w, i) { const m = memo(w), a = helpUp(w, m, look(w), i); a.mem.walk = walk; call(w, m, a, 'Danke. Weiter!', 0); } };
+QUEST_USE.escort = { canUse: (_w, i) => !!i.data.help, use(w, i) { const m = memo(w), a = helpUp(w, m, look(w), i); a.mem.walk = walk; call(w, m, a, 'Danke. Weiter!', 0, 'happy'); } };
 
 const at = (t: { x: number; z: number }) => `${t.x},${t.z}`;
 /** Nächster freier Fleck am Ziel, zu dem auch ein Weg führt: Zwischen Requisiten gibt es freie, aber umstellte Stellen. */
@@ -68,7 +68,7 @@ function stopAt(w: World, m: Escort, a: Actor, t: { x: number; z: number }) {
 function walk(w: World, a: Actor) {
   const m = memo(w), q = questOf(w); if (m.task >= 0 || q.complete) return; const now = w.state.tick / 60, near = w.players.filter((p) => w.isAlive(p) && !p.mem.absent).sort((x, y) => dist(x.x, x.z, a.x, a.z) - dist(y.x, y.z, a.x, a.z))[0];
   const foe = w.nearest(a.x, a.z, FEAR, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert); if (foe) { a.intent.face = Math.atan2(foe.x - a.x, foe.z - a.z); if (near && dist(near.x, near.z, a.x, a.z) > 4 && dist(foe.x, foe.z, a.x, a.z) < 5) walkTo(w, a, near.x, near.z, 1, near.id); m.still = now; return; }
-  if (!near || dist(near.x, near.z, a.x, a.z) > NEAR) { if ((m.alone += 1 / 60) > 5) { m.alone = 0; call(w, m, a, 'Wartet auf mich!'); } m.still = now; return; } m.alone = 0;
+  if (!near || dist(near.x, near.z, a.x, a.z) > NEAR) { if ((m.alone += 1 / 60) > 5) { m.alone = 0; call(w, m, a, 'Wartet auf mich!', 9, 'surprised'); } m.still = now; return; } m.alone = 0;
   const room = markRooms(w)[m.leg] ?? endRoom(w), here = w.room(a.x, a.z); if (here >= 0) m.here = here; const mark = q.marks[m.leg], inside = inRoom(room, a, 2), hop = inside ? null : nextRoom(w, m.here, [room.id]), t = !hop || hop.id === room.id ? (mark && m.leg < q.need ? mark : room) : hop;
   const stop = stopAt(w, m, a, t); if (dist(a.x, a.z, stop.x, stop.z) < 1.4) { if (hop && hop.id !== room.id) m.here = hop.id; else m.still = now; return; }
   const x = a.mem.wx ?? a.x, z = a.mem.wz ?? a.z; if (dist(a.x, a.z, x, z) > 0.8 || a.mem.wx === undefined) { a.mem.wx = a.x; a.mem.wz = a.z; m.still = now; } if (now - m.still > 5 || m.jam > 1) { m.jam = 0; const p = w.freeSpot(near.x, near.z, 0.5, near); a.x = a.px = p.x; a.z = a.pz = p.z; m.still = now; a.mem.navUntil = 0; return; }

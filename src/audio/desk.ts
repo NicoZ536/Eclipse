@@ -1,5 +1,5 @@
 import type { GameSession, ScreenId } from '../contracts/app';
-import type { Actor, SimEvent } from '../contracts/sim';
+import type { Actor, SimEvent, Tone } from '../contracts/sim';
 import type { Ducking } from './ducking';
 import type { WorldMood } from './mood';
 import type { RoomClass } from './rooms';
@@ -54,6 +54,7 @@ export interface Desk {
   /** Bricht alles mit dieser Kennung ab, auch schon Geplantes */ stop(id: string, fade?: number): void;
   /** Laufendes mit dieser Kennung endet nun in `end` s (Ausholen durch Unterkühlung verlängert) */ retime(id: string, end: number): void;
   /** Laufendes mit dieser Kennung wird in 50 ms um so viele dB lauter: Der Angriff gilt nun mir. Prüfstände dürfen es weglassen. */ lift?(id: string, db: number): void;
+  /** Kurzer Laut einer Person im Feld; schweigt im Gespräch. Prüfstände dürfen es weglassen. */ cry?(who: string, tone: Tone, at: Point): void;
   readonly duck: Ducking;
 }
 /** Ein Teil der Klangregie. Alle Methoden laufen im Bildtakt: keine Zuteilungen in Schleifen, nichts dekodieren. */
