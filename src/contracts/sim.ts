@@ -3,7 +3,7 @@ import type {
   AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, RegionId, ResourceId,
   StatusId, SummonId, WeaponType, BuildingId,
 } from './ids';
-import type { ItemInstance } from './meta';
+import type { ItemInstance, ItemSlotType } from './meta';
 
 export const TICK = 1 / 60;
 
@@ -51,6 +51,7 @@ export interface PlayerSetup {
   /** Fundglück: 0.2 = +20 % Gewicht seltener Beute */ luck?: number;
   /** 0.1 = +10 % Gold */ goldFind?: number;
   /** Gegenstände ohne legendären Fund (Pechschutz über Läufe hinweg) */ pity?: number;
+  /** Was der Ausrüstung am meisten fehlt, nur im Kapiteltempo: schwächster Platz und fehlende Teile begonnener Sets (`set:platz`) */ wants?: { slot: ItemSlotType | null; pieces: string[] };
   /** gesetzte Geschichts-Flags des Spielers (Schlüssel aus StorySave.flags); steuert NPC-Dialoge und Fundstücke */ story?: string[];
 }
 
