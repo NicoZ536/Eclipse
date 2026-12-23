@@ -4,11 +4,11 @@ import type { ItemBase } from './bases';
 import { homePalette } from './arsenal';
 import { banner, bell, device, hooks, knives, lantern, mantle, mask, orb, reliquary, shield, talisman, tome, urn, vials, wardstone, warhorn } from './looks/offhands';
 import type { ItemLook, Palette, PaletteId, Solid } from './looks/solids';
-import { base, weigh, worthOf, type Named } from './make';
+import { SIDE_COST, base, weigh, worthOf, type Named } from './make';
 
 type Row = [kind: string, ...Named, () => Solid[], o?: { pal?: PaletteId; tint?: Partial<Palette> }];
 const SUM = 1.74;
-const side = (classId: ClassId, rows: Row[]): ItemBase[] => rows.map(([kind, id, name, g, from, mix, main, o]) => base('offhand', kind, [`o_${id}`, name, g, from], weigh(mix, SUM * worthOf(from)), (): ItemLook => ({ pal: homePalette(from), ...o, main: main() }), { classId }));
+const side = (classId: ClassId, rows: Row[]): ItemBase[] => rows.map(([kind, id, name, g, from, mix, main, o]) => base('offhand', kind, [`o_${id}`, name, g, from], weigh(mix, SUM * worthOf(from), SIDE_COST), (): ItemLook => ({ pal: homePalette(from), ...o, main: main() }), { classId }));
 
 const SHIELD = 'Schildbeschlag', HORN = 'Kriegshorn', BANNER = 'Feldzeichen', RELIC = 'Reliquie', VIALS = 'Giftphiolen', CLOAK = 'Rauchmantel', KNIVES = 'Wurfmesser', TOOL = 'Fanggerät', MASK = 'Maske', TOME = 'Foliant', WARD = 'Schutzrune', ORB = 'Zauberkugel', DEVICE = 'Gerät', LANTERN = 'Seelenlaterne', CHARM = 'Talisman', BELL = 'Totenglocke', URN = 'Urne';
 /** Schilde (Kennung `o_shield_…`) ersetzen an der Figur den Schild von „Schwert und Schild“. */

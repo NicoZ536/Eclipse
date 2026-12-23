@@ -3,9 +3,9 @@ import type { ItemBase } from './bases';
 import { homePalette } from './arsenal';
 import { amulet, finger, type Band, type Chain, type Pendant, type Setting } from './looks/jewels';
 import type { Mark } from './looks/marks';
-import { RING_COST, base, weigh, worthOf, type Named } from './make';
+import { RING_COST, SIDE_COST, base, weigh, worthOf, type Named } from './make';
 
-const necklace = (rows: [...Named, Chain, Pendant, (Mark | null)?][]): ItemBase[] => rows.map(([id, name, g, from, mix, c, p, m]) => base('amulet', 'Amulett', [`j_amulet_${id}`, name, g, from], weigh(mix, 1.1 * worthOf(from)), () => ({ pal: homePalette(from), main: amulet(c, p, m ?? null) })));
+const necklace = (rows: [...Named, Chain, Pendant, (Mark | null)?][]): ItemBase[] => rows.map(([id, name, g, from, mix, c, p, m]) => base('amulet', 'Amulett', [`j_amulet_${id}`, name, g, from], weigh(mix, 1.1 * worthOf(from), SIDE_COST), () => ({ pal: homePalette(from), main: amulet(c, p, m ?? null) })));
 const rings = (rows: [...Named, Band, Setting, Mark?][]): ItemBase[] => rows.map(([id, name, g, from, mix, b, s, m]) => base('ring', 'Ring', [`j_ring_${id}`, name, g, from], weigh(mix, 1.0 * worthOf(from), RING_COST), () => ({ pal: homePalette(from), main: finger(b, s, m) })));
 export const JEWELRY: ItemBase[] = [
   ...necklace([
