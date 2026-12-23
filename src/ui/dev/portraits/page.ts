@@ -20,7 +20,7 @@ engraveUniforms.uInk.value.set('#160f24'); engraveUniforms.uResolution.value.set
 const q = { ...qualityFor('high'), outline: 'hull' as const };
 
 export interface Shot { /** Kennung aus den Registern oder `npc_…` */ id: string; /** Drehung zum Betrachter */ yaw: number; /** sichtbarer Anteil der Höhe, vom Scheitel an */ part: number; /** Höhe des fertigen Bilds */ h: number; /** Höhe der Linien im Verhältnis zum fertigen Bild */ line: number }
-export const lists = () => ({ enemies: Enemies.all().filter((e) => e.family !== 'dummy').map((e) => ({ id: e.id as string, boss: !!e.boss })), mates: Companions.all().map((c) => c.id as string) });
+export const lists = () => ({ enemies: Enemies.all().map((e) => ({ id: e.id as string, boss: !!e.boss })), mates: Companions.all().map((c) => c.id as string) });
 
 function figureOf(id: string) {
   if (id.startsWith('npc_')) { const f = createNpcFigure(id.slice(4), q); for (let t = 0; t < 1; t += 1 / 60) f.tick?.(1 / 60); return f; }

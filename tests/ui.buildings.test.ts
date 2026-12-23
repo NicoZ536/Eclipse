@@ -5,7 +5,8 @@ import type { EnemyDef, SynergyDef } from '../src/contracts/defs';
 import { exchangeYield } from '../src/meta/actions';
 import { DIFFICULTY } from '../src/sim/world/director';
 import { box, crossings, hatchLines, oval, smooth } from '../src/ui/panels/buildings/engrave';
-import { constellation, leanAmount, links } from '../src/ui/panels/buildings/altar';
+import { leanAmount } from '../src/ui/panels/buildings/altar';
+import { rose } from '../src/ui/panels/stations/art/chapel';
 import { asPage, bestiary, collectLore, familyOf, loreGroups, rankOf, roleOf, synergyCues, traitsOf, visions } from '../src/ui/panels/buildings/library';
 import { difficultyNotes, judge, startRegion, twoLines } from '../src/ui/panels/buildings/travel';
 import { legPoints, realmSvg, ROUTE, TALL, WIDE } from '../src/ui/panels/buildings/realm';
@@ -43,7 +44,10 @@ describe('Reisekarte', () => {
 });
 
 describe('Heiligtum', () => {
-  it('verteilt beliebig viele Lichter ohne Überschneidung', () => { for (const n of [0, 1, 5, 10, 16]) { const { outer } = constellation(n, 3); expect(outer).toHaveLength(n); outer.forEach((a, i) => outer.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(9))); } expect(links(1, 2)).toEqual({ ring: [], vow: [[0, 1]] }); });
+  it('verteilt beliebig viele Lichter ohne Überschneidung und füllt je Rang ein Feld', () => {
+    const panes = (n: number, k: string) => Array.from({ length: n }, (_, i) => ({ id: k + i, color: '#fff', rank: i % 4, max: 3 }));
+    for (const n of [0, 1, 5, 10, 16]) { const plan = rose(panes(n, 'o'), panes(3, 'v')), at = Object.values(plan.at); expect(at).toHaveLength(n + 3); at.forEach((a, i) => { expect(Math.hypot(a.x - 50, a.y - 50)).toBeLessThan(45); at.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(9)); }); expect(plan.svg).not.toMatch(/NaN|undefined/); expect(plan.svg.match(/class="on"/g) ?? []).toHaveLength([...panes(n, 'o'), ...panes(3, 'v')].reduce((s, p) => s + p.rank, 0)); }
+  });
   it('nimmt beim Tausch nur, was Ertrag bringt', () => { const { p } = hero({ rich: true }); for (const n of [1, 17, 100, 999, 12480]) { const y = exchangeYield(p, 'gold', 'essence', n), lean = leanAmount(p, 'gold', 'essence', n); expect(exchangeYield(p, 'gold', 'essence', lean)).toBe(y); if (y) expect(exchangeYield(p, 'gold', 'essence', lean - 1)).toBeLessThan(y); } });
 });
 
