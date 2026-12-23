@@ -3,8 +3,8 @@ import { BOSS_FLAG as B, talk, type TalkDef, type TalkLine } from './types';
 export const VISION_TITLE = 'Am Feuer';
 export const VISIONS: TalkDef[] = [
   talk('vision_rescue', { title: 'Der Überfall' }, {
-    a: { text: 'Ihr setzt euch ans Feuer und denkt an den Überfall zurück. Ihr wart zu Fuß unterwegs, als die Verlorenen aus dem Straßengraben kamen. Es waren zu viele.', options: [['Wer hat uns geholfen?', 'veyra']] },
-    veyra: { text: 'Veyra. Sie kam mit einer Laterne die Straße entlang, und vor dem Licht liefen die Verlorenen davon. Dann hat sie euch auf ihren Karren gelegt und hierher gebracht.', options: [['Aufstehen.']] },
+    a: { text: 'Ihr setzt euch ans Feuer und denkt an den Überfall zurück. Ihr wart nachts auf der alten Straße unterwegs, als die Verlorenen aus dem Graben kamen. Es waren zu viele.', options: [['Wer hat uns geholfen?', 'veyra']] },
+    veyra: { text: 'Veyra. Sie kam mit einer Laterne die Straße entlang. Darin brannte Feuer von hier, und vor diesem Licht liefen die Verlorenen davon. Dann hat sie euch auf ihren Karren gelegt und hierher gebracht.', options: [['Aufstehen.']] },
   }),
   talk('vision_deer', { needs: [B.stag], title: 'Der Hirsch von früher' }, {
     a: { text: 'Der Splitter im Feuer zeigt euch Bilder von früher. Ihr seht den Hirsch, groß und gesund. Er führt zwei verirrte Kinder aus dem Wald.', options: [['Warum hat er den Splitter verschluckt?', 'soldiers']] },
@@ -19,7 +19,7 @@ export const VISIONS: TalkDef[] = [
     flood: { text: 'Niemand. Ein Jahr später war die Sonne weg. Dann ließ Karhaz den Damm öffnen, das Heiligtum lief voll Wasser, und das Orakel ertrank.', options: [['Aufstehen.']] },
   }),
   talk('vision_winter', { needs: [B.tyrant], title: 'Karhaz und Linn' }, {
-    a: { text: 'Im Feuer seht ihr einen verschneiten Hof. Karhaz trägt seine Tochter Linn ins Haus. Er reibt ihre Hände warm, aber sie wacht nicht mehr auf.', options: [['Und dann hat er die Sonne angekettet?', 'chain']] },
+    a: { text: 'Im Feuer seht ihr einen verschneiten Hof. Fürst Karhaz kniet im Schnee und hält seine Tochter Linn im Arm. Sie ist in der Nacht erfroren.', options: [['Und dann hat er die Sonne angekettet?', 'chain']] },
     chain: { text: 'Ja. Er ließ eine riesige Kette schmieden und zog die Sonne zu sich heran. Dabei brachen fünf Splitter ab. Einer davon liegt hier im Feuer.', options: [['Aufstehen.']] },
   }),
   talk('vision_keepers', { needs: [B.tyrant], title: 'Die Sonnenhüter' }, {

@@ -27,7 +27,7 @@ export function generateHub(spec: MapSpec): LevelMap {
 // ---------------------------------------------------------------- Feste Objekte
 function place(c: MapCanvas, level: (b: BuildingId) => number) {
   c.prop('campfire', F.x, F.z, { rot: Math.PI, scale: 2.1, variant: 0, onLane: true }); // Sitzstamm des Modells hinter dem Feuer
-  c.thing('campfire', F.x, F.z, { prompt: 'In die Glut blicken', hold: 0.6, radius: 1.6, roomId: 0, data: { prop: true, hub: true } });
+  c.thing('campfire', F.x, F.z, { prompt: 'Ans Feuer setzen', hold: 0.6, radius: 1.6, roomId: 0, data: { prop: true, hub: true } });
   SITES.forEach((s, i) => {
     const b = at(...s.pos), e = entry(s), h = host(s), l = level(s.id), roomId = i + 1;
     if (!c.prop(s.kind, b.x, b.z, { rot: s.rot, variant: l, onLane: true })) throw new Error(`Heimatbasis: kein Platz für ${s.id}`);

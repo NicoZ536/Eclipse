@@ -50,14 +50,14 @@ function freed(w: World, i: Interactable, fought: boolean) {
 /** Tief im Gebiet führt eine Elite die Wärter an. */
 const wardens = (w: World, i: Interactable) => (depthOf(w, i) > 0.5 ? 1 : 0);
 const cageDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'break', label: 'Den Käfig aufbrechen', tone: 'physical', desc: `Der Lärm lockt die Wärter an: zwei Wellen${wardens(w, i) ? ', die zweite mit einer Elite' : ''}. Der Raum wird verschlossen. Danach zeigt euch der Bote verborgene Räume. Dazu gibt es einen Trank für jeden und eine kostbare Truhe.`, run: () => { i.state = 1; i.prompt = ''; startTrial(w, i.roomId, { waves: 2, strength: 0.75, elites: wardens(w, i), onDone: () => freed(w, i, true) }); } },
-  { id: 'bribe', label: 'Das Schloss mit Gold öffnen', desc: `Preis: ${price(w, 70)} Gold. Kein Kampf, aber auch keine Truhe. Der Bote zeigt euch verborgene Räume, und jeder bekommt einen Trank.`, block: lacks.gold(price(w, 70)), run: ({ a }) => { payRes(w, a, 'gold', price(w, 70)); freed(w, i, false); } },
+  { id: 'break', label: 'Den Käfig aufbrechen', tone: 'physical', desc: `Der Lärm lockt die Wärter an: zwei Wellen${wardens(w, i) ? ', die zweite mit einer Elite' : ''}. Der Raum wird verschlossen. Danach zeigt euch der Bote die geheimen Räume. Dazu gibt es einen Trank für jeden und eine kostbare Truhe.`, run: () => { i.state = 1; i.prompt = ''; startTrial(w, i.roomId, { waves: 2, strength: 0.75, elites: wardens(w, i), onDone: () => freed(w, i, true) }); } },
+  { id: 'bribe', label: 'Das Schloss mit Gold öffnen', desc: `Preis: ${price(w, 70)} Gold. Kein Kampf, aber auch keine Truhe. Der Bote zeigt euch die geheimen Räume, und jeder bekommt einen Trank.`, block: lacks.gold(price(w, 70)), run: ({ a }) => { payRes(w, a, 'gold', price(w, 70)); freed(w, i, false); } },
 ];
 addEvent({
   id: 'caged_messenger', name: 'Der Bote im Käfig', room: 'event', weight: 2.5, lock: true,
   place(s) { s.paint(2.8, GROUND.dirt, 1); centerpiece(s, 'cage'); s.thing('lost_soul', 0, 0, { prompt: 'Mit dem Gefangenen reden', radius: 1, data: { event: 'caged_messenger' } }); s.put('cage', -2.4, -1.4, 0.4); s.put('torch', 1.9, -0.2); s.put('bones', 1.2, 0.9); s.put('weapon_rack', 2.6, -1.7, -0.4); },
   canUse: (_w, i) => i.state === 0,
-  use(w, i, a) { const c = { w, a, i }; offer(c, { speaker: 'Gefangener Bote', who: 'lost_soul', tone: 'sad', text: 'Bitte lasst mich raus! Ich bin Bote und kenne hier jedes Versteck. Das Zauberschloss geht mit Gold leise auf. Ihr könnt es auch aufbrechen, aber das hören die Wärter.', deals: cageDeals(c), decline: 'Ihn sitzen lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; offer(c, { speaker: 'Gefangener Bote', who: 'lost_soul', tone: 'sad', text: 'Bitte lasst mich raus! Ich bin Bote und kenne hier jedes Versteck. Das Zauberschloss geht mit Gold leise auf. Ihr könnt es auch aufbrechen, aber das hören die Wärter.', deals: cageDeals(c), decline: 'Nicht helfen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, cageDeals); },
 });
 

@@ -45,7 +45,7 @@ export function sanctuaryPanel(ui: Ui, arg?: string): View {
     return split(list, detail('ex', [h('div.ex-scale', h('div', { class: 'res-' + from }, engraved(from), give, h('span', RESOURCE_NAME[from])), icon('next', undefined, 'ex-arrow'), h('div', { class: 'res-' + to }, engraved(to), get, h('span', RESOURCE_NAME[to]))), bar, h('div.ex-jumps', jump('Ein Viertel', 0.25), jump('Hälfte', 0.5), jump('Alles', 1)), note], h('footer.bl-act', h('div.bl-act-info'), act)));
   };
   const view: BuildingView = buildingView(ui, 'sanctuary', [
-    { id: 'altar', label: 'Ahnenlichter', icon: 'sanctuary', draw: altar, badge: () => sanctuaryList(app.profile).filter((e) => !e.def.group && !e.blocked && e.cost && canAfford(app.profile, e.cost)).length },
+    { id: 'altar', label: 'Seelenlichter', icon: 'sanctuary', draw: altar, badge: () => sanctuaryList(app.profile).filter((e) => !e.def.group && !e.blocked && e.cost && canAfford(app.profile, e.cost)).length },
     { id: 'barter', label: 'Tausch', icon: 'swap', draw: barter },
   ], { start: arg });
   return view;
