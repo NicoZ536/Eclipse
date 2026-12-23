@@ -4,19 +4,25 @@ import type { World } from '../../sim/World';
 import { hash2, hashString } from '../../core/rng';
 import { storyOf } from '../../sim/world/api';
 import { isGroup } from '../../sim/party';
-import { BOSS_LINES } from './bossLines';
-export interface RegionText { /** Ziel, solange Siegel bestehen */ seals: string; sealBroken: string; bossOpen: string; toBoss: string; bossDown: string; leave: string; /** Grundfinsternis 0..1 */ gloom: number }
+import { BOSS_LINES, type BossLine } from './bossLines';
+export interface RegionText {
+  /** Ziel, solange Siegel bestehen */ seals: string; sealBroken: string; bossOpen: string; toBoss: string;
+  /** erster Sieg: Meldung und nächster Schritt */ bossDown: string; leave: string;
+  /** spätere Siege */ again: { bossDown: string; leave: string };
+  /** Grundfinsternis 0..1 */ gloom: number;
+}
+const HOME = 'Bringt den Splitter durch das Portal zu Reesa';
 export const REGION_TEXT: Partial<Record<RegionId, RegionText>> = {
-  woods: { seals: 'Löst die Dornensiegel', sealBroken: 'Ein Dornensiegel ist zerfallen. Eines hält noch.', bossOpen: 'Der Weg zur Geweihlichtung ist frei.', toBoss: 'Betretet die Geweihlichtung', bossDown: 'Der Nebel hebt sich. Es gibt wieder Wege.', leave: 'Kehrt heim oder erkundet den Wald', gloom: 0.25 },
-  valtheris: { seals: 'Brecht die Schwursiegel', sealBroken: 'Ein Schwursiegel ist gebrochen. Eines hält noch.', bossOpen: 'Das Königstor steht offen.', toBoss: 'Tretet vor den Wächter', bossDown: 'Am Königstor steht niemand mehr.', leave: 'Kehrt heim oder durchsucht die Ruinen', gloom: 0.35 },
-  sanctum: { seals: 'Läutet die versunkenen Glocken', sealBroken: 'Eine Glocke läutet unter Wasser. Eine fehlt noch.', bossOpen: 'Der Weg zur Orakelkammer ist frei.', toBoss: 'Steigt hinab zum Orakel', bossDown: 'Das Wasser wird still.', leave: 'Kehrt heim oder erkundet das Heiligtum', gloom: 0.45 },
-  ashlands: { seals: 'Löscht die Schmiedefeuer', sealBroken: 'Ein Schmiedefeuer ist aus. Eines brennt noch.', bossOpen: 'Der Weg zum Krater ist frei.', toBoss: 'Überquert den Krater', bossDown: 'Die Asche sinkt zu Boden.', leave: 'Kehrt heim oder durchstreift die Aschelande', gloom: 0.5 },
-  citadel: { seals: 'Zerschlagt die Anker der Finsternis', sealBroken: 'Ein Anker ist zerschlagen. Einer hält noch.', bossOpen: 'Das Auge öffnet sich.', toBoss: 'Geht zum Herzen', bossDown: 'Zwischen den Fingern kommt Licht hindurch.', leave: 'Kehrt heim, es wird Morgen', gloom: 0.8 },
-  frostcrown: { seals: 'Zerschlagt die Eisschlösser', sealBroken: 'Ein Eisschloss ist zersprungen. Eines hält noch.', bossOpen: 'Das Tor zum Schlittenhof ist frei.', toBoss: 'Betretet den Schlittenhof', bossDown: 'Der Wind legt sich.', leave: 'Kehrt heim oder durchsucht die Burg', gloom: 0.3 },
+  woods: { seals: 'Brecht die Dornensiegel', sealBroken: 'Ein Dornensiegel ist gebrochen. Eines versperrt noch den Weg.', bossOpen: 'Beide Siegel sind gebrochen. Der Weg zum Hohlen Hirsch ist frei!', toBoss: 'Geht zum Hohlen Hirsch', bossDown: 'Ihr habt den ersten Splitter der Sonne!', leave: HOME, again: { bossDown: 'Der Hohle Hirsch hat wieder Ruhe.', leave: 'Kehrt heim oder erkundet den Wald' }, gloom: 0.25 },
+  valtheris: { seals: 'Brecht die Torsiegel', sealBroken: 'Ein Torsiegel ist gebrochen. Eines hält das Königstor noch zu.', bossOpen: 'Beide Siegel sind gebrochen. Das Königstor steht offen!', toBoss: 'Geht zum Gefallenen Wächter', bossDown: 'Ihr habt den zweiten Splitter der Sonne!', leave: HOME, again: { bossDown: 'Der Gefallene Wächter ist abgelöst.', leave: 'Kehrt heim oder erkundet die Ruinen' }, gloom: 0.35 },
+  sanctum: { seals: 'Läutet die Glocken im Wasser', sealBroken: 'Eine Glocke läutet. Eine fehlt noch.', bossOpen: 'Beide Glocken läuten. Der Weg zum Orakel ist frei!', toBoss: 'Geht zum Ertrunkenen Orakel', bossDown: 'Ihr habt den dritten Splitter der Sonne!', leave: HOME, again: { bossDown: 'Das Ertrunkene Orakel ist wieder still.', leave: 'Kehrt heim oder erkundet das Heiligtum' }, gloom: 0.45 },
+  ashlands: { seals: 'Löscht die Schmiedefeuer', sealBroken: 'Ein Schmiedefeuer ist aus. Eines brennt noch.', bossOpen: 'Beide Feuer sind aus. Der Weg zu Karhaz ist frei!', toBoss: 'Geht zu Karhaz am Krater', bossDown: 'Ihr habt alle vier Splitter der Sonne!', leave: HOME, again: { bossDown: 'Karhaz ist noch einmal besiegt.', leave: 'Kehrt heim oder erkundet die Aschelande' }, gloom: 0.5 },
+  citadel: { seals: 'Zerschlagt die Anker der Kette', sealBroken: 'Ein Anker ist zerschlagen. Einer hält die Kette noch.', bossOpen: 'Beide Anker sind zerschlagen. Der Weg zum Herzen ist frei!', toBoss: 'Geht zum Herzen der Eclipse', bossDown: 'Die Kette ist gerissen. Die Sonne ist frei!', leave: 'Geht durch das Portal nach Hause', again: { bossDown: 'Die Kette ist wieder gerissen. Es wird Tag!', leave: 'Kehrt heim oder erkundet die Zitadelle' }, gloom: 0.8 },
+  frostcrown: { seals: 'Zerschlagt die Eisschlösser', sealBroken: 'Ein Eisschloss ist zerschlagen. Eines hält das Tor zum Schlittenhof noch zu.', bossOpen: 'Beide Eisschlösser sind zerschlagen. Der Weg zu Edda ist frei!', toBoss: 'Geht zu Edda in den Schlittenhof', bossDown: 'Edda hat Frieden. Ihr habt Linns Laterne!', leave: 'Bringt Linns Laterne durch das Portal nach Hause', again: { bossDown: 'Edda ruht sich wieder aus.', leave: 'Kehrt heim oder durchsucht die Burg' }, gloom: 0.3 },
 };
 export type BossMoment = 'intro' | 'phase2' | 'phase3' | 'death';
 /** Bosswort zum Kampfmoment. Wählt über den Kartenstartwert, damit der Zufallsstrom der Simulation unberührt bleibt. */
-export function bossLine(w: World, boss: BossId, when: BossMoment): string | null {
+export function bossLine(w: World, boss: BossId, when: BossMoment): BossLine | null {
   const lines = BOSS_LINES[boss]; if (!lines) return null;
   const players = w.players, known = players.length > 0 && players.every((p) => storyOf(w, p.id).has(`boss_${boss}`));
   const kind = known ? 'again' : 'first', list = (isGroup(w) ? lines.group?.[kind]?.[when] : undefined) ?? lines[kind][when];

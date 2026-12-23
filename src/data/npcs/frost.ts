@@ -1,61 +1,83 @@
 /** Was die Bewohner zur Frostkrone sagen: ein Gespräch nach Edda, davor und danach Alltagszeilen. Wird in ./index an die Figuren gehängt. */
+import { DOORS_READY } from '../doors';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
 const after = { needs: [B.nurse] }, rumor = { needs: [B.tyrant], until: B.nurse };
+/** Reesa zeigt den Weg, sobald Karhaz ihn nicht mehr versperrt. */
+const WAY = talk('talk_veyra_frostway', { needs: [B.tyrant, 'talk_veyra_after_tyrant'], until: B.nurse }, {
+  a: { tone: 'neutral', text: 'Noch etwas: Karhaz bewacht seinen Pass nicht mehr. Dort oben steht seine Winterburg, „Die Frostkrone“. Auf dem Weg dorthin ist damals seine Tochter Linn erfroren.', options: [['Und was sollen wir dort?', 'help']] },
+  help: { tone: 'sad', text: 'Helfen, wenn ihr wollt. Linns Amme Edda lebt dort als Tote und nimmt allen das Feuer weg, damit das Kind nicht friert. Wählt am Portal „Die Frostkrone“. Das geht vor der Zitadelle oder danach.', options: [['Wir sehen nach ihr.']] },
+});
 const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   veyra: {
     talk: talk('talk_veyra_frost', after, {
-      a: { text: 'Ihr wart oben auf dem Pass? Setzt euch ans Feuer, ich habe Suppe für euch. Habt ihr Edda getroffen, die Amme von Linn?', options: [['Sie hat Feuer für Linn gesammelt.', 'wait'], ['Du kennst Edda?', 'knew']] },
-      knew: { text: 'Nur aus Erzählungen. Sie ist damals Holz holen gegangen, und als sie zurückkam, war Linn erfroren. Das hat sie sich nie verziehen.', options: [['Das ist traurig.', 'wait']] },
-      wait: { text: 'Hundert Jahre lang hat sie sich um ein Kind gekümmert, das nicht mehr da ist. Jetzt darf sie aufhören. Das habt ihr gut gemacht.', options: [['Auf dem Pass schneit es immer noch.', 'blankets'], ['Jetzt brennt ein Licht für sie.']] },
-      blankets: { text: 'Wenn die Sonne wieder jeden Tag aufgeht, taut auch der Pass. Darauf freue ich mich. Und jetzt esst, sonst wird die Suppe kalt.', options: [['Wir essen ja schon.']] },
+      a: { tone: 'neutral', text: 'Ihr wart in der Frostkrone? Setzt euch ans Feuer, ich habe Suppe für euch. Habt ihr Edda getroffen, die Amme der kleinen Linn?', options: [['Ja. Sie hat Feuer für Linn gesammelt.', 'fire'], ['Was weißt du über Edda?', 'edda']] },
+      edda: { tone: 'sad', text: 'Sie sollte Linn gesund in die Winterburg bringen. Im Schneesturm ist das Kind erfroren, während sie Holz gesucht hat. Das hat sie sich nie verziehen.', options: [['Jetzt hat sie Frieden.', 'fire']] },
+      fire: { tone: 'happy', text: 'Hundert Jahre lang hat sie sich um ein Kind gekümmert, das nicht mehr da ist. Jetzt darf sie aufhören. Das habt ihr gut gemacht!', options: [['Sie hat uns Linns Laterne gegeben.', 'lamp']] },
+      lamp: { tone: 'surprised', text: 'In der brennt noch Feuer aus der Zeit, als die Sonne schien! Zeigt sie Ysolde im Archiv. Dort lernt ihr, wie man sie im Kampf benutzt.', options: [['Das machen wir.']] },
     }),
     idle: [
-      { text: 'Oben am Pass steht die Winterburg von Karhaz. Dort ist seine Tochter Linn erfroren, und seitdem schneit es da oben ohne Pause.', until: B.nurse },
-      { text: 'Edda sammelt kein Feuer mehr. Seitdem brennen oben in der Burg wieder Lichter, ich sehe sie von hier aus.', needs: [B.nurse] },
+      { ...rumor, tone: 'neutral', text: 'Karhaz bewacht den Pass nicht mehr. Dort oben steht seine Winterburg, die Frostkrone. Ihr könnt sie jetzt am Portal auswählen.' },
+      { needs: [B.nurse], tone: 'happy', text: 'Oben in der Frostkrone brennen wieder Lichter. Edda nimmt niemandem mehr das Feuer weg, ich sehe es von hier aus.' },
     ],
   },
   brannoc: {
     talk: talk('talk_brannoc_frost', after, {
-      a: { text: '„Diese Laterne hat meine Familie gebaut. Hier unten ist unser Zeichen.“ Brannoc dreht sie um. „Sie war für Linn, die Tochter von Karhaz, weil sie Angst im Dunkeln hatte.“', options: [['Kannst du sie wieder herrichten?', 'fix'], ['Deine Familie hat für Karhaz gearbeitet?', 'linn']] },
-      fix: { text: 'Kaputt ist da nichts. Sie braucht einen neuen Docht und etwas Öl. Lasst euch im Archiv zeigen, wie man sie aufstellt, dann könnt ihr sie mitnehmen.', options: [['Das machen wir.']] },
-      linn: { text: 'Ja. Erst haben wir ihm diese Laterne gemacht, und nach Linns Tod die Kette für die Sonne. Auf die Laterne bin ich stolz.', options: [['Und sie brennt noch immer.', 'fix'], ['Das kannst du auch sein.', 'fix']] },
+      a: { tone: 'surprised', text: 'Diese Laterne hat meine Familie gebaut. Unten ist unser Zeichen. Sie war für Linn, die Tochter von Karhaz, weil sie im Dunkeln Angst hatte.', options: [['Brennt sie deshalb noch immer?', 'fix'], ['Deine Familie hat für Karhaz gearbeitet?', 'linn']] },
+      linn: { tone: 'sad', text: 'Ja. Erst haben sie ihm diese Laterne gebaut und nach Linns Tod die Kette für die Sonne. Auf die Laterne bin ich stolz.', options: [['Das kannst du auch sein.', 'fix']] },
+      fix: { tone: 'neutral', text: 'Sie ist gut gebaut, die hält noch hundert Jahre. Lernt im Archiv, wie man sie aufstellt. Dann legt ihr sie auf den Platz für Werkzeuge.', options: [['Danke, Brannoc.']] },
     }),
-    idle: [{ text: 'Auf dem Pass friert euch das Eisen an den Fingern fest. Zieht Handschuhe an, bevor ihr eine Klinge anfasst.', ...rumor }],
+    idle: [{ ...rumor, tone: 'neutral', text: 'Auf dem Pass zur Frostkrone wird es kalt. Zündet jede Feuerschale an, die ihr findet. Wer friert, schlägt schlecht zu.' }],
   },
   ysolde: {
     talk: talk('talk_ysolde_frost', after, {
-      a: { text: 'Ich habe den Eintrag gefunden: Burg Frostkrone, ein Schlitten, zwei Fahrgäste, ein Kutscher. Unter „Ankunft“ steht nichts. Die Amme hieß Edda, und der Kutscher hieß Halvar.', options: [['Was hat der Kutscher getan?', 'coach'], ['Was steht dort über Linn?', 'linn']] },
-      coach: { text: 'Er ist ins Tal gelaufen, um Hilfe zu holen, und hat auf dem Rückweg den Pass freigeräumt. Der Schlitten ist nie gekommen, aber niemand hat es ihm gesagt.', options: [['Er räumt noch immer.', 'note']] },
-      linn: { text: 'Linn ist in jener Nacht im Schlitten erfroren, während Edda Holz suchte. Kurz danach hat ihr Vater Karhaz die Kette für die Sonne bestellt. Der Auftrag liegt in demselben Buch.', options: [['Dann hat alles auf dem Pass angefangen.', 'note']] },
-      note: { text: 'Ich trage nach: „Der Schlitten wurde gefunden. Ein Licht wurde angelassen.“ Die Anleitung für die Laterne liegt im Archiv bei den Werkzeugen. Ihr könnt sie dort lernen.', options: [['Danke, Ysolde.']] },
+      a: { tone: 'happy', text: 'Ich habe es gefunden! Im Burgbuch der Frostkrone steht: ein Schlitten, darin Linn und ihre Amme Edda, dazu Halvar, der Kutscher. Unter „Ankunft“ steht nichts.', options: [['Warum waren sie im Winter unterwegs?', 'why'], ['Was wurde aus Halvar?', 'coach']] },
+      why: { tone: 'sad', text: 'Weil bei Karhaz das Brennholz aus war. In der Winterburg lag noch genug, darum hat er Linn dorthin geschickt. Danach wollte er nie wieder einen Winter.', options: [['Dann hat alles auf dem Pass angefangen.', 'lamp']] },
+      coach: { tone: 'sad', text: 'Er hat Hilfe geholt und kam zu spät. Danach hat er den Pass jeden Tag freigeräumt, damit so etwas nie wieder passiert. Auch als Toter noch.', options: [['Das wissen wir jetzt.', 'lamp']] },
+      lamp: { tone: 'happy', text: 'Das schreibe ich alles auf! Und eure Laterne könnt ihr gleich hier im Archiv lernen. Stellt sie im Kampf auf, dann heilt ihr in ihrem Licht und schlagt härter zu.', options: [['Danke, Ysolde.']] },
     }),
-    idle: [{ text: 'Karhaz besaß eine Winterburg am Pass, die Frostkrone. Auf dem Weg dorthin ist seine Tochter Linn erfroren. Edda, ihre Amme, wird seitdem auf dem Pass gesehen.', ...rumor }],
+    idle: [{ ...rumor, tone: 'happy', text: 'Mein Rat für die Frostkrone: Edda löscht eure Feuer. Zündet sie sofort wieder an! Wenn sie singt, müssen mehrere zugleich brennen.' }],
   },
   maera: {
     talk: talk('talk_maera_frost', after, {
-      a: { text: 'Ich habe unter den Toten nach einer Linn gefragt – nein, Herr Müller, nicht Lina, Linn –, und keiner hat sie je gesehen. Erst habe ich mir Sorgen gemacht, und dann habe ich nachgerechnet.', options: [['Was hast du ausgerechnet?', 'sum'], ['Müssen wir uns auch Sorgen machen?', 'sum']] },
-      sum: { text: 'Linn ist gestorben, bevor Karhaz die Sonne angekettet hat. Damals sind die Toten noch nicht wieder aufgestanden. Linn hat also längst ihre Ruhe, und nur Edda hat das nicht gewusst.', options: [['Das müsste ihr jemand sagen.', 'tell'], ['Dann hat Linn es gut.']] },
-      tell: { text: 'Das mache ich, sobald sie hier vorbeikommt. Ich habe ihr schon einen Stuhl hingestellt – den mit dem Kissen, ja, Ihren, Herr Müller, Sie sitzen doch sowieso nie.', options: [['Das wird sie freuen.']] },
+      a: { tone: 'think', text: 'Ich habe unter den Toten nach der kleinen Linn gefragt. Keiner hat sie gesehen, und das ist eine gute Nachricht.', options: [['Warum ist das gut?', 'sum']] },
+      sum: { tone: 'happy', text: 'Weil sie gestorben ist, bevor Karhaz die Sonne angekettet hat. Damals sind die Toten noch nicht aufgestanden. Linn hat also schon lange ihre Ruhe.', options: [['Und Edda?', 'tell'], ['Das ist schön zu hören.']] },
+      tell: { tone: 'neutral', text: 'Sie kommt manchmal nachts vorbei, seit ihr sie befreit habt. Sie fragt dann, ob mir kalt ist. Mir ist nicht kalt, ich bin nur müde.', options: [['Schlaf ein bisschen, Maera.']] },
     }),
-    idle: [{ text: 'Vom Pass kommt nie einer zu mir an den Altar. Ich glaube, die da oben haben noch gar nicht gemerkt, dass sie gestorben sind.', ...rumor }],
+    idle: [{ ...rumor, tone: 'neutral', text: 'Von der Frostkrone kommt nie eine Seele zu mir. Die Leute dort oben haben vielleicht noch gar nicht gemerkt, dass sie tot sind.' }],
   },
   corvin: {
     talk: talk('talk_corvin_frost', after, {
-      a: { text: 'Ihr wart in der Frostkrone, in der reichsten Burg im ganzen Land? Dann sagt mir bitte, dass ihr das Tafelsilber mitgebracht habt!', options: [['Nur eine Laterne.', 'lamp'], ['Der Tisch war noch gedeckt.', 'table']] },
-      lamp: { text: '„Eine Laterne.“ Corvin atmet tief durch und schreibt es auf. „Nein, behaltet sie lieber. So etwas kann ich nicht verkaufen, da fragen die Leute nach der Geschichte dazu.“', options: [['Und die ist traurig.']] },
-      table: { text: '„Noch gedeckt?“ Er legt den Stift weg. „Dann lasst ihn so. Ich verkaufe ja fast alles, aber keinen Teller, der für jemanden bestimmt ist.“', options: [['Wir haben ihn so gelassen.']] },
+      a: { tone: 'happy', text: 'Ihr wart in der Frostkrone, der Winterburg von Karhaz? Sagt mir bitte, dass ihr das Tafelsilber mitgebracht habt!', options: [['Nein, nur eine Laterne.', 'lamp'], ['Der Tisch war noch für Linn gedeckt.', 'table']] },
+      lamp: { tone: 'think', text: 'Eine Kinderlaterne? Die kaufe ich nicht. So etwas behält man, und ich sage das wirklich nicht oft.', options: [['Wir behalten sie.']] },
+      table: { tone: 'sad', text: 'Dann lasst ihn so. Ich verkaufe fast alles, aber keinen Teller, der für ein Kind gedeckt war.', options: [['Wir haben ihn stehen lassen.']] },
     }),
-    idle: [{ text: 'Der Weg zur Frostkrone soll wieder frei sein. Nehmt Feuerholz mit! Ich verkaufe zufällig welches.', ...rumor }],
+    idle: [{ ...rumor, tone: 'laugh', text: 'Der Weg zur Frostkrone ist frei! Wintersilber gibt es nur dort oben. Bringt mir welches mit, ich zahle fast einen fairen Preis.' }],
   },
   talla: {
     talk: talk('talk_talla_frost', after, {
-      a: { text: 'Ihr habt gegen einen Mann mit einer Schneeschaufel gekämpft? Zeigt mal! Hat er sie oben angefasst oder in der Mitte?', options: [['In der Mitte.', 'grip'], ['Er wollte nur den Weg räumen.', 'road']] },
-      grip: { text: 'Talla schnappt sich den Besen und schiebt damit eine Puppe quer über den Hof. „Das ist ja großartig, da kommt keiner mehr an mich heran! Morgen üben wir alle mit Besen!“', options: [['Der Hof wird sauber wie nie.']] },
-      road: { text: '„Hundert Jahre lang denselben Weg?“ Talla lässt den Besen sinken. „Und keiner hat ihm gesagt, dass er mal Pause machen darf! Das sage ich hier ab heute öfter. Erinnert mich bitte daran!“', options: [['Talla, mach mal Pause.']] },
+      a: { tone: 'surprised', text: 'Ihr habt gegen einen Mann mit einer Schneeschaufel gekämpft? Das muss ich hören! Wie habt ihr Halvar besiegt?', options: [['Er ist gegen eine Wand gerannt.', 'wall'], ['Er wollte nur den Weg räumen.', 'road']] },
+      wall: { tone: 'laugh', text: 'Großartig! Wer so schwer rennt, kann nicht bremsen. Springt zur Seite und schlagt zu, solange er wackelt. Das üben wir morgen, mit Besen!', options: [['Der Hof wird sauber wie nie.']] },
+      road: { tone: 'sad', text: 'Hundert Jahre lang, jeden Tag? Und keiner hat ihm gesagt, dass er Pause machen darf! Ihr macht jetzt auch eine, das ist ein Befehl.', options: [['Zu Befehl, Talla.']] },
     }),
-    idle: [{ text: 'Auf dem Pass frieren euch die Füße fest, wenn ihr zu lange steht! Also lauft von Feuer zu Feuer, das ist sowieso das beste Training!', ...rumor }],
+    idle: [{ ...rumor, tone: 'happy', text: 'Auf dem Pass zur Frostkrone nie lange stehen bleiben! Lauft von Feuer zu Feuer, dann bleibt ihr warm und fit!' }],
   },
 };
+/** Sobald man die Laterne hat, erzählen drei Bewohner von den vereisten Türen; nach der ersten hat Corvin etwas zu fragen. */
+const DOORS_TALK: Record<string, TalkDef> = {
+  veyra: talk('talk_veyra_doors', { needs: [B.nurse, 'talk_veyra_frost'] }, {
+    a: { tone: 'think', text: 'Mit eurer Laterne könnt ihr noch mehr tun. In den alten Gebieten gibt es Türen, die seit jenem Winter zugefroren sind. Dahinter brennt Licht.', options: [['Wer wohnt dort?', 'who']] },
+    who: { tone: 'sad', text: 'Menschen, die Karhaz nicht helfen wollten. Er hat ihnen das Brennholz genommen und sie eingesperrt. Sie schlafen im Eis, aber sie leben noch!', options: [['Wie bekommen wir die Türen auf?', 'how']] },
+    how: { tone: 'happy', text: 'Mit Linns Laterne, denn nur Feuer aus jener Zeit taut dieses Eis. Achtet unterwegs auf vereiste Türen am Rand der Wege. Wen ihr befreit, der darf bei uns wohnen.', options: [['Wir halten die Augen offen.']] },
+  }),
+  ysolde: talk('talk_ysolde_doors', { needs: [B.nurse, 'talk_ysolde_frost'] }, {
+    a: { tone: 'happy', text: 'Ich habe eine Liste gefunden! Acht Häuser, die Karhaz verriegeln ließ: je zwei in den Wäldern, in Valtheris, im Heiligtum und in den Aschelanden.', options: [['Was erwartet uns dort?', 'rule']] },
+    rule: { tone: 'neutral', text: 'In jedem steht ein Wärter, und jedes hat eine Eigenart: einen drehenden Boden, Bärenfallen, steigendes Wasser. Lockt den Wärter hinein, dann trifft es ihn selbst!', options: [['Ein guter Rat, danke.']] },
+  }),
+  corvin: talk('talk_corvin_doors', { needs: ['door_found', B.nurse, 'talk_corvin_frost'] }, {
+    a: { tone: 'think', text: 'Ihr befreit Leute aus dem Eis, höre ich. Hat dort jemand zufällig den Namen Falk erwähnt? Ich frage nur aus geschäftlichen Gründen.', options: [['Wer ist Falk?', 'who']] },
+    who: { tone: 'sad', text: 'Meine Familie. Meine Großeltern hießen so, und von den anderen haben wir nie wieder etwas gehört. Falls ihr einen findet: Ich habe hier noch Platz am Tisch.', options: [['Wir fragen jeden, den wir finden.']] },
+  }),
+};
 /** Hängt das Gespräch vor das letzte (es bleibt das letzte) und die Zeilen hinten an. */
-export const withFrost = (n: NpcDef): NpcDef => { const f = FROST[n.id]; return f ? { ...n, talks: [...n.talks.slice(0, -1), f.talk, n.talks.at(-1)!], idle: [...n.idle, ...f.idle] } : n; };
+export const withFrost = (n: NpcDef): NpcDef => { const f = FROST[n.id]; return f ? { ...n, talks: [...n.talks.slice(0, -1), ...(n.id === 'veyra' ? [WAY] : []), f.talk, ...(DOORS_READY && DOORS_TALK[n.id] ? [DOORS_TALK[n.id]!] : []), n.talks.at(-1)!], idle: [...n.idle, ...f.idle] } : n; };

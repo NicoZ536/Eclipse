@@ -31,7 +31,7 @@ function rain(b: Boss) {
 // ---------------------------------------------------------------- Weißglut
 /** Sprung zum Amboss in der Mitte, dort schmieden. Zustand: m.forge = { work, until, strokes, warned, n = Helden, g = Schildanteil } */
 function startForge(b: Boss) {
-  b.m.rain = 0; b.m.forge = { work: false, until: b.now + 4 }; bark(b.w, b.a, 'Zum Amboss! Die nächste Krone schmiede ich aus mir selbst!', 0, 'ash_tyrant');
+  b.m.rain = 0; b.m.forge = { work: false, until: b.now + 4 }; bark(b.w, b.a, 'Am Amboss schmiede ich mir einen Schild, den ihr nie zerschlagt!', 0, 'ash_tyrant', 'threat');
   if (dist(b.a.x, b.a.z, b.arena.x, b.arena.z) > 1.2) force(b, 'at_leap', { x: b.arena.x, z: b.arena.z });
 }
 function forge(b: Boss) {
@@ -48,7 +48,7 @@ function forge(b: Boss) {
   a.poise = a.maxPoise; m.taken = SOFT; const act = a.action?.id === 'at_forge' ? a.action : null;
   if (a.shield <= 0) {
     m.forge = null; m.next = b.now + OPEN + 0.5; w.emit({ type: 'fx', fx: 'shield_break', x: a.x, z: a.z, r: 4, element: 'fire' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 1.2 });
-    expose(w, a, OPEN, 'Der Amboss … er trägt mich nicht mehr …'); return;
+    expose(w, a, OPEN, 'Mein Schild! Ihr habt meinen Schild zerschlagen!'); return;
   }
   if (!act || b.now > f.until) { a.shield = 0; m.forge = null; m.next = b.now + 0.8; return; } // Glutstoß beendet die Weißglut selbst (at_forge); hier nur das Netz für Abbrüche
   // Hammerschläge auf den Amboss: Takt für die Spieler; jeder zweite wirft Glut unter die Helden und zwingt zum Umsetzen
@@ -56,7 +56,7 @@ function forge(b: Boss) {
     playAnim(a, 'slam', 1.4); w.emit({ type: 'fx', fx: 'forge_strike', x: a.x, z: a.z, r: 2.4, element: 'fire' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.35 });
     if ((f.strokes = (f.strokes ?? 0) + 1) % 2 === 0) for (const h of visibleHeroes(w, a)) area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: 1.6 }, look: 'forge_embers', element: 'fire', arm: 1, dmg: 0.6, status: burn(a) });
   }
-  if (!f.warned && act.t > act.windup - 2.6) { f.warned = true; bark(w, a, 'Heißer … noch heißer … JETZT!', 0, 'ash_tyrant'); }
+  if (!f.warned && act.t > act.windup - 2.6) { f.warned = true; bark(w, a, 'Gleich bin ich fertig! Heißer … noch heißer … JETZT!', 0, 'ash_tyrant', 'angry'); }
 }
 
 // ---------------------------------------------------------------- Jagende Spalten
@@ -93,7 +93,7 @@ function flood(b: Boss) {
     for (let i = 0; i < 12; i++) for (const d of [0.26, 0.45, 0.76]) { const p = arenaPoint(b, f.turn + (i * TAU) / 12, b.arena.r * d); if (!list.some((s) => shapeHits(s.shape, b.arena.x, b.arena.z, s.rot, p.x, p.z, 1.1))) points.push({ ...p, r: 1.6 }); }
     if (points.length) giveOrder(w, { kind: 'safe', points, r: 1.6, dur, by: a.id });
   };
-  if (now(0, 0)) { lay(0, WARN); send(0, WARN + HOLD); bark(w, a, w.rng.pick(['Die Esse läuft über!', 'Mein Reich steigt aus dem Boden!']), 0, 'ash_tyrant'); }
+  if (now(0, 0)) { lay(0, WARN); send(0, WARN + HOLD); bark(w, a, w.rng.pick(['Verbrennt! Der ganze Boden soll glühen!', 'Seht hin, das Feuer kommt aus dem Boden!']), 0, 'ash_tyrant', 'threat'); }
   if (now(1, NEXT - WARN - 0.6)) lay(1, WARN + 0.6);
   if (now(2, WARN + HOLD)) send(1, SWAP + HOLD);
 }
@@ -101,7 +101,7 @@ function flood(b: Boss) {
 function reset(w: World, a: Actor) { ground(w, a); a.shield = 0; a.mem.rain = 0; a.mem.hunt = []; a.mem.forge = a.mem.flood = null; }
 
 defineBoss({
-  id: 'ash_tyrant', intro: 'Kniet nieder! In meinem Reich steht keiner außer mir!', lines: ['Schlagt nur zu! Eisen wird davon bloß härter!', 'Dann herrsche ich eben über Asche, und ihr liegt mit darin!'], death: 'Die Krone … sie ist noch … warm …',
+  id: 'ash_tyrant', 
   keep: 1.4, rest: [[1.1, 1.8], [0.9, 1.5], [0.8, 1.3]], speed: [1, 1.1, 1.2], arena: [0, 1, 2], eclipse: [0.15, 0.3, 0.55],
   onLeave: ground,
   moves: [

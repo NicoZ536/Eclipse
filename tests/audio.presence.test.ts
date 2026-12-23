@@ -5,7 +5,7 @@ import { BOSS_HOW } from '../src/audio/danger';
 import { PRIO, type Cue, type Desk, type LoopCue, type Scene } from '../src/audio/desk';
 import { BUDGET, Player } from '../src/audio/player';
 import { bossSounds } from '../src/audio/preload';
-import { BOSS_IDS } from '../src/contracts/ids';
+import { BOSS_IDS, WARDEN_IDS, type WardenId } from '../src/contracts/ids';
 
 /** Kleine Gegner bleiben hörbar, Bosse schweigen nie lange (docs/SOUNDDESIGN.md, 4 und 5.3). */
 const node = (): any => { const p = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} }), n: any = { gain: p(), pan: p(), frequency: p(), Q: p(), playbackRate: p(), connect: (x: any) => x, disconnect() {}, start() {}, stop() {} }; return n; };
@@ -32,7 +32,7 @@ describe('Bosskörper', () => {
   });
   it('schweigt in Angriff und Wandlung; ein Schmerzlaut kommt höchstens alle 1,6 s', () => {
     expect(watch('hollow_stag', false, { action: { phase: 'windup' } }).heard).toEqual([]); expect(watch('hollow_stag', false, { boss: { id: 'hollow_stag', phase: 2, transition: 1 } }).heard).toEqual([]);
-    const x = watch('ash_tyrant', false), n = x.heard.length; for (let t = 30; t < 34; t += 0.1) x.body.hurt(x.a, t, x.desk); expect(x.heard.slice(n).every((h) => h.c.name === PAIN.ash_tyrant.name)).toBe(true); expect(x.heard.length - n).toBe(3); expect(new Set(Object.values(PAIN).map((p) => p.name)).size).toBe(Object.keys(PAIN).length); // jeder hat seinen eigenen
+    const x = watch('ash_tyrant', false), n = x.heard.length; for (let t = 30; t < 34; t += 0.1) x.body.hurt(x.a, t, x.desk); expect(x.heard.slice(n).every((h) => h.c.name === PAIN.ash_tyrant.name)).toBe(true); expect(x.heard.length - n).toBe(3); const own = Object.entries(PAIN).filter(([id]) => !WARDEN_IDS.includes(id as WardenId)); expect(new Set(own.map(([, p]) => p.name)).size).toBe(own.length); /* jeder hat seinen eigenen, nur die Wärter leihen ihn und klingen tiefer oder höher */ expect(new Set(WARDEN_IDS.map((id) => JSON.stringify(PAIN[id]))).size).toBe(WARDEN_IDS.length);
   });
   it('alles davon liegt im Kampf bereit', () => { for (const id of BOSS_IDS) { expect(bossSounds(id)).toEqual(expect.arrayContaining(bodySounds(id))); for (const x of KNEEL[id] ?? []) expect(bodySounds(id)).toContain(x.name); } });
   it('jede Erinnerung des Herzens hat ihren festen Ton', () => { expect(['stag', 'guardian', 'oracle', 'tyrant'].map((n) => BOSS_HOW[`eh_echo_${n}`]?.say?.take)).toEqual([0, 1, 2, 3]); });

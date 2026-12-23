@@ -1,7 +1,7 @@
 /** Talentbäume des Schattenläufers: Klinge, Gift, Nebel. */
 import { spec } from './build';
 
-spec('shade', { id: 's_klinge', name: 'Klinge', desc: 'Tempo, kritische Treffer und ein Ende, das keiner kommen sieht.' }, [
+spec('shade', { id: 's_klinge', name: 'Klinge', desc: 'Du greifst schneller an und triffst öfter kritisch.' }, [
   { id: 's_k_edge', name: 'Geschliffene Schneide', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % Kraft.', fx: [['st_power', 3]] },
   { id: 's_k_eye', name: 'Kaltes Auge', row: 0, col: 2, kind: 'passive', max: 3, text: '+{0} % kritische Trefferchance.', fx: [['st_crit', 2]] },
   { id: 's_k_pace', name: 'Rastlose Hände', row: 1, col: 0, kind: 'passive', max: 3, requires: ['s_k_edge'], text: '+{0} % Angriffstempo.', fx: [['st_haste', 3]] },
@@ -14,7 +14,7 @@ spec('shade', { id: 's_klinge', name: 'Klinge', desc: 'Tempo, kritische Treffer 
   { id: 's_k_flow', name: 'Ohne Atempause', row: 6, col: 1, kind: 'keystone', requires: ['s_k_verdict'], text: 'Jeder kritische Treffer verkürzt alle laufenden Abklingzeiten um {0} s, höchstens fünfmal je Sekunde.', fx: [['s_flow', 0.2]] },
 ]);
 
-spec('shade', { id: 's_gift', name: 'Gift', desc: 'Ein Schnitt genügt. Den Rest erledigt die Zeit.' }, [
+spec('shade', { id: 's_gift', name: 'Gift', desc: 'Du vergiftest Gegner, sodass sie immer weiter Schaden erleiden.' }, [
   { id: 's_g_brew', name: 'Bitterer Sud', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % Giftschaden.', fx: [['el_poison', 6]] },
   { id: 's_g_fester', name: 'Schwärende Wunden', row: 0, col: 2, kind: 'passive', max: 3, text: 'Gift verursacht {0} % mehr Schaden über Zeit.', fx: [['pow_poison', 10]] },
   { id: 's_g_touch', name: 'Benetzte Klingen', row: 1, col: 0, kind: 'passive', max: 3, requires: ['s_g_brew'], text: 'Leichte Angriffe verursachen mit {0} % Chance 1 Stapel Gift für 5 s.', fx: [['s_touch', 25]] },
@@ -27,7 +27,7 @@ spec('shade', { id: 's_gift', name: 'Gift', desc: 'Ein Schnitt genügt. Den Rest
   { id: 's_g_plague', name: 'Pesthauch', row: 6, col: 1, kind: 'keystone', requires: ['s_g_blades'], text: 'Erreicht dein Gift 8 Stapel, bricht es aus. Das Ziel erleidet 300 % Giftschaden, alle anderen im Umkreis von 3 m erleiden 100 %. Danach beginnt das Stapeln von vorn. Vergiftete Gegner verursachen {0} % weniger Schaden an dir.', fx: [['s_plague', 15]] },
 ]);
 
-spec('shade', { id: 's_nebel', name: 'Nebel', desc: 'Wer zuschlägt, trifft nur noch Nebel. Ausweichen, Täuschen und Schatten.' }, [
+spec('shade', { id: 's_nebel', name: 'Nebel', desc: 'Du weichst besser aus, täuschst Gegner und verursachst Schattenschaden.' }, [
   { id: 's_n_feet', name: 'Leise Sohlen', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % Lauftempo, +{1} % Ausdauerregeneration.', fx: [['st_move', 3], ['st_stamina_regen', 5]] },
   { id: 's_n_breath', name: 'Leichter Atem', row: 0, col: 2, kind: 'passive', max: 3, text: 'Ausweichen kostet {0} % weniger Ausdauer.', fx: [['dodge_cost', 8]] },
   { id: 's_n_veil', name: 'Dunkle Haut', row: 1, col: 0, kind: 'passive', max: 3, requires: ['s_n_feet'], text: '+{0} % Schattenschaden. Du erleidest {1} % weniger Schaden.', fx: [['el_shadow', 5], ['dmg_taken', 3]] },

@@ -6,7 +6,7 @@ import { propCache } from '../props';
 import { createMaterials, trackSolid, type FxMat, type Materials, type Solid } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 
-const RANGE = 42, LOOKS = ['thorns', 'portcullis', 'veil', 'fire'];
+const RANGE = 42, LOOKS = ['thorns', 'portcullis', 'veil', 'fire', 'trunk', 'cross'];
 interface GateView { root: THREE.Group; look: string; len: number; stamp: number; draw(closed: boolean, dt: number, t: number): void; dispose(): void }
 
 const spanOf = (g: Pick<Gate, 'len'>) => Math.max(1.5, g.len), keyOf = (g: Pick<Gate, 'look' | 'len'>) => `${g.look}/${spanOf(g).toFixed(1)}`;
@@ -27,6 +27,9 @@ function createGate(ctx: EnvCtx, M: Materials, geos: Map<string, THREE.BufferGeo
   }
   if (g.look === 'portcullis') { // Gitter schnellt aus den Löchern der Trittplatten, federt nach und sinkt offen ganz in den Boden: über der Durchfahrt hängt nichts
     const m = solid(), mv = mesh('m', solid())!; mesh('f', m); let y = start ? 0 : 1; return { ...base, draw(c, dt, t) { if (c) { vel += dt * 7; y -= vel * dt; if (y <= 0) { y = 0; if (vel > 0.8) shake = 1; vel = vel > 0.8 ? -vel * 0.22 : 0; } } else { vel = 0; y = Math.min(1, y + dt * 0.8); } shake = Math.max(0, shake - dt * 4); mv.position.set(!c && y < 1 ? Math.sin(t * 40) * 0.008 : 0, -y * (GATE_H + 0.15) + Math.sin(t * 70) * shake * 0.03, 0); mv.visible = y < 0.999; m.k.x = damp(m.k.x, c ? 1.2 : 0.25, 3, dt); } };
+  }
+  if (g.look === 'trunk' || g.look === 'cross') { // steht neben der Straße, kippt um den Fuß, schlägt auf und federt einmal nach
+    const mv = mesh('m', solid())!, f = mesh('f', solid()); mv.position.x = -len / 2; if (f) f.position.x = -len / 2; let a = start ? 0 : 1.52; return { ...base, draw(c, dt) { if (!c) { a = 1.52; vel = 0; } else if (a > 0 || vel) { vel += dt * (0.8 + 5.5 * Math.cos(a)); a -= vel * dt; if (a <= 0) { a = 0; vel = vel > 0.9 ? -vel * 0.16 : 0; } } mv.rotation.z = a; } };
   }
   // Flammen und Schleier: kurze, zur Kamera gedrehte Bahnen entlang der Schwelle, dazu ein gefülltes Bodenband. So bleibt die Sperre aus jeder Richtung sichtbar.
   const fire = g.look === 'fire', m = solid(), fx = fire ? M.fx('firewall', '#ff7a1c', '#d8440c') : M.fx('veil', '#b45cff', '#4a18b0'), bed = fire ? M.fx('bed', '#ff8a24', '#8a3410') : M.fx('bed', '#b45cff', '#3a1688'), tongues = strips(len, g.rot, fire ? 0.72 : 0.68, fire ? 0.2 : 0.1), flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).deleteAttribute('normal'), wall = new THREE.Mesh(tongues, fx.mat), floor = new THREE.Mesh(flat, bed.mat);

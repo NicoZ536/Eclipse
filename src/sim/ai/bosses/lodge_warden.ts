@@ -6,7 +6,7 @@ import { visibleHeroes } from '../senses';
 import { defineBoss } from './core';
 
 defineBoss({
-  id: 'lodge_warden', intro: 'Ich bin Ulf, der Fallensteller. Die Jägerin hat zu viel gesehen, darum bleibt sie hier. Und ihr jetzt auch!', lines: ['Ihr kennt meine Fallen noch nicht alle!'], death: 'Sie hat nur gesehen, was wir getan haben. … Dafür hätte ich sie nicht einsperren dürfen.',
+  id: 'lodge_warden',
   keep: 2.2, rest: [[1, 1.7], [0.8, 1.4]], speed: [1, 1.15], arena: [0, 0], eclipse: [0, 0],
   moves: [
     { id: 'ul_jab', w: 4, then: (b) => (b.phase > 1 && b.w.rng.chance(0.4) ? ['ul_sweep'] : []) }, { id: 'ul_sweep', w: 3 }, { id: 'ul_snare', w: 4, min: 3 },

@@ -33,7 +33,7 @@ const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table
 };
 
 /** Gegnerlevel des laufenden Gebiets. */
-export const areaLevel = (w: World): number => (Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level;
+export const areaLevel = (w: World): number => (w.mem.door ? (w.mem.level as number) : (Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level);
 export const regionResource = (w: World): ResourceId | null => { const r = w.state.spec.regionId; return r === 'hub' ? null : REGION_RESOURCE[r]; };
 /** Gegenstandslevel: folgt dem Gegner, bleibt aber für den Träger nutzbar (Koop mit stärkerem Host). Höchstlevel ohne Deckel. */
 export const dropLevel = (enemyLevel: number, playerLevel: number): number => (playerLevel >= 30 ? enemyLevel : Math.min(enemyLevel, playerLevel + 4));

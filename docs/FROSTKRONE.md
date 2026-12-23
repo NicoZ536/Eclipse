@@ -5,7 +5,7 @@ Zinnen, Königsstatuen; Eisblau, einzelne Feuer). Koronakante hier Eisblau statt
 
 ## Ort und Geschichte
 Eine Burg hoch am Pass, verschneit seit hundert Jahren. Der Winter, in dem Linn erfror, ist hier nie zu Ende gegangen. Linn war mit ihrer Amme
-Edda im Schlitten auf dem Heimweg zu Karhaz. Im Schneesturm blieb er stehen. Edda ging Holz holen und kam zu spät zurück. Seitdem trägt sie alles
+Edda im Schlitten unterwegs von Karhaz in die Winterburg, denn nur dort gab es noch Brennholz. Im Schneesturm blieb er stehen. Edda ging Holz holen und kam zu spät zurück. Seitdem trägt sie alles
 Feuer der Burg in ihre Laterne, weil sie glaubt, das Kind friere noch. Halvar räumt den Pass für einen Schlitten, der nie kommt.
 Überall sieht man: Hier wurde auf jemanden gewartet (gedeckte Tische unter Schnee, Fackeln entlang der Auffahrt, ein Kinderzimmer, der leere Schlitten).
 

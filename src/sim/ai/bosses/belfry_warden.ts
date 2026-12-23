@@ -6,7 +6,7 @@ import { walkTo } from '../nav';
 import { defineBoss, stalk } from './core';
 
 defineBoss({
-  id: 'belfry_warden', intro: 'Ich bin Torge und passe auf, dass diese Glocke still bleibt. Der Glöckner hat die Stadt gewarnt, das passiert nicht noch einmal!', lines: ['Dann schlage ich sie eben selbst, bis ihr euch nicht mehr rührt!'], death: 'Er wollte die Leute nur warnen. … Wir hätten auf die Glocke hören sollen.',
+  id: 'belfry_warden',
   keep: 1.5, rest: [[1.1, 1.8], [0.8, 1.4]], speed: [1, 1.2], arena: [0, 0], eclipse: [0, 0],
   moves: [
     { id: 'to_swing', w: 4, then: (b) => (b.phase > 1 && tollIn(b.w) === null && b.w.rng.chance(0.4) ? ['to_shove'] : []) }, { id: 'to_shove', w: 3 }, { id: 'to_slam', w: 3 }, { id: 'to_weights', w: 3.5, max: 99 },

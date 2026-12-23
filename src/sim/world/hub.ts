@@ -1,29 +1,52 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
+import { DOOR_IDS, EXPEDITION_REGIONS } from '../../contracts/ids';
+import { npcById } from '../../data/npcs';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleTo, clamp } from '../../core/math';
-import { hasNews } from './talk';
+import { Regions } from '../registry';
+import { storyOf } from './api';
+import { hasNews, openTalk } from './talk';
 
 /** Plätze der Puppen, Versatz zur Mitte des Sandplatzes; mit höherem Ausbau kommen weitere hinzu. */
 const DUMMY_SPOTS = [[0, 4.2], [-4, 3.2], [4, 3.2], [-6.4, 0.6], [6.4, 0.6]] as const;
 const NEWS_EVERY = 0.5;
-interface HubMem { t: number; /** Akteur-IDs, Index = Platz */ dummies: number[] }
+/** s nach der Ankunft, bis Reesa nach der ersten Mission das Wort nimmt */ const WAKE = 1.8;
+interface HubMem { t: number; wake?: number; /** Akteur-IDs, Index = Platz */ dummies: number[] }
 
 export function initHub(w: World) {
-  const run = w.state.run, gate = w.state.interactables.find((i) => i.kind === 'building' && i.data.building === 'portal');
-  run.objective = 'Tretet durch das Portal, wenn ihr bereit seid'; run.goal = gate ? { x: gate.x, z: gate.z } : null;
-  run.discovered = w.map.rooms.map((r) => r.id); // die eigene Heimat ist bekannt
-  w.mem.hub = { t: 0, dummies: [] } satisfies HubMem;
+  w.state.run.discovered = w.map.rooms.map((r) => r.id); // die eigene Heimat ist bekannt
+  w.mem.hub = { t: 0, dummies: [] } satisfies HubMem; pointTheWay(w);
+}
+/** Die ersten Wege nach dem Aufwachen: Jeder zeigt nebenbei, wofür der Ort da ist. */
+const FIRST = [['talla', 'Geht zu Talla, ihr seid stärker geworden'], ['brannoc', 'Bringt eure Funde zu Brannoc in die Schmiede']] as const;
+/** Erst zu Reesa, solange sie etwas Neues zu sagen hat; danach durch das Portal ins nächste Gebiet. */
+function pointTheWay(w: World) {
+  const run = w.state.run, ask = w.players.some((p) => hasNews(w, p.id, 'veyra')), fresh = w.players.every((p) => storyOf(w, p.id).has('prolog_done') && !storyOf(w, p.id).has('boss_hollow_stag')), next1 = !ask && fresh ? FIRST.find(([id]) => w.players.some((p) => hasNews(w, p.id, id))) : undefined, who = ask ? 'veyra' : next1?.[0];
+  const to = w.state.interactables.find((i) => (who ? i.kind === 'npc' && i.data.npc === who : i.kind === 'building' && i.data.building === 'portal'));
+  const next = EXPEDITION_REGIONS.map((id) => Regions.get(id)).find((r) => w.players.some((p) => !storyOf(w, p.id).has(`boss_${r.boss}`)));
+  run.objective = ask ? 'Sprecht mit Reesa am Portal' : next1 ? next1[1] : next ? `Geht durch das Portal in ${next.name.replace(/^D/, 'd')}` : 'Geht durch das Portal und besiegt die Bosse noch einmal';
+  if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 
+/** Plätze der Geretteten, Versatz zum Feuer: in Sichtweite, aber nie auf den Wegen. Reihenfolge wie DOOR_IDS. */
+const GUEST_SPOTS = [[6.6, -5.2], [-8.6, 3.4], [-17.2, -6.4], [3.4, 11.6], [-7.2, 9.6], [6.2, 22.4], [14.2, -16.2], [10.6, 3.6]] as const;
+/** Wen einer der Spieler befreit hat, der wohnt jetzt hier. */
+function seatGuests(w: World) {
+  const c = w.map.rooms[0]!; DOOR_IDS.forEach((d, k) => {
+    const id = `guest_${d}`; if (w.state.interactables.some((i) => i.data.npc === id) || !w.players.some((p) => storyOf(w, p.id).has(`door_${d}`))) return;
+    const at = GUEST_SPOTS[k]!, p = w.freeSpot(c.x + at[0], c.z + at[1], 0.6); w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: angleTo(p.x, p.z, c.x, c.z), radius: 0.7, state: 0, prompt: `Mit ${npcById(id)!.name} sprechen`, hold: 0, roomId: w.room(p.x, p.z), data: { npc: id } });
+  });
+}
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
-  tendDummies(w, m, dt);
-  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY;
+  tendDummies(w, m, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
+  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w);
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null; if (!topic) continue;
-    const news = w.players.some((p) => hasNews(w, p.id, topic)); if (!!i.data.news !== news || i.data.news === undefined) i.data.news = news;
+    const news = w.players.filter((p) => hasNews(w, p.id, topic)).map((p) => p.id), old = i.data.news as number[] | undefined; if (!old || old.join() !== news.join()) i.data.news = news; // Kennungen derer, für die es etwas Neues gibt
   }
+  pointTheWay(w);
 }
 
 /** Puppen stehen immer: Sie flicken sich selbst, kehren an ihren Platz zurück und werden notfalls ersetzt. */

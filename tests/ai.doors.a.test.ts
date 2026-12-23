@@ -1,5 +1,4 @@
 /** Mühle, Jägerhaus, Archiv, Glockenturm: Regel des Ortes und Kampf gegen den Wärter, am echten Ort hinter der Tür. */
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ClassId, DoorId, WardenId } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';
@@ -79,8 +78,7 @@ describe.each(ONLY)('Wärter: %s', (id) => {
     const [h] = team as [Actor]; put(h, s.room.x + 5, s.room.z); w.inputs.clear(); run(w, 2); expect(dist(h.x, h.z, s.room.x + 5, s.room.z)).toBeLessThan(0.3); expect(h.statuses.filter((x) => ['mark', 'stun', 'root'].includes(x.id))).toEqual([]);
   });
   it('Zeilen stehen wortgleich in der Geschichte, der Zustand bleibt JSON-fähig', () => {
-    const { w, b } = enter(id, 1, 2), ev = run(w, 1.5), bark = ev.find((e) => e.type === 'bark' && e.actorId === b.id); expect(bark?.type === 'bark' && bark.text).toBe(DOOR_LINES[b.defId as WardenId].first.intro[0]); run(w, 20); const { fx: _f, ...mem } = b.mem; expect(() => JSON.stringify([mem, w.mem.door.m])).not.toThrow();
-    const src = readFileSync(new URL(`../src/sim/ai/bosses/${b.defId}.ts`, import.meta.url), 'utf8'), { first } = DOOR_LINES[b.defId as WardenId]; for (const l of [first.intro[0]!, first.phase2[0]!, first.death[0]!]) expect(src).toContain(`'${l}'`);
+    const { w, b } = enter(id, 1, 2), ev = run(w, 1.5), bark = ev.find((e) => e.type === 'bark' && e.actorId === b.id); expect(bark?.type === 'bark' && bark.text).toBe(DOOR_LINES[b.defId as WardenId].first.intro[0]!.text); run(w, 20); const { fx: _f, ...mem } = b.mem; expect(() => JSON.stringify([mem, w.mem.door.m])).not.toThrow();
   });
   it('verläuft bei gleichem Startwert gleich', () => { const go = () => battle(id, 2, 9, 30).w.state.actors.map((a) => [a.defId, a.x, a.z, a.hp]); expect(go()).toEqual(go()); });
 });

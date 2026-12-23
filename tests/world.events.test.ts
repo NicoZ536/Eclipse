@@ -22,6 +22,7 @@ const found = new Map<string, { region: RegionId; seed: number }>();
 /** Karte, in der dieses Ereignis vorkommt; sucht notfalls über die Prüfkarten hinaus weiter. */
 function where(id: string) {
   const hit = found.get(id); if (hit) return hit; const regions = eventDef(id)!.regions ?? EXPEDITION_REGIONS, keep = (region: RegionId, seed: number) => { found.set(id, { region, seed }); return { region, seed }; };
+  if (!regions.length) { const m = generateLevel({ ...spec('woods', 7), scene: 'prolog' }); if (main(m.interactables, id)) return keep('woods', 7); throw new Error(`${id} fehlt auf der alten Straße`); } // gehört zur gebauten Karte
   for (const r of regions) { const m = mapsOf(r).find((o) => main(o.interactables, id)); if (m) return keep(r, m.seed); }
   for (let n = 0; n < 200; n++) { const r = regions[n % regions.length]!, seed = 500009 + n * 31; if (main(generateLevel(spec(r, seed)).interactables, id)) return keep(r, seed); } throw new Error(`${id} kommt in keiner Karte vor`);
 }
@@ -151,7 +152,7 @@ describe('Reisende', () => {
   });
   it('erzählen Gelesenes nicht noch einmal', () => {
     const s = scene('faceless_merchant', 1, { story: [] }); let d = use(s, s.p)!; for (let k = 0; k < 9 && d.kind === 'talk'; k++) { const id = d.id; pick(s, s.p, d, d.options[0]!.id); d = lastDialog(s, s.p)!; if (d.id === id) break; }
-    expect(s.log.some((e) => e.type === 'story' && e.flag === 'talk_merchant_first')).toBe(true); s.w.mem.events = {}; expect(use(s, s.p)!.kind).toBe('merchant');
+    expect(s.log.some((e) => e.type === 'story' && e.flag === 'talk_merchant_hello')).toBe(true); s.w.mem.events = {}; expect(use(s, s.p)!.kind).toBe('merchant');
   });
 });
 

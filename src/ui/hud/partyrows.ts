@@ -31,7 +31,7 @@ export class PartyRows implements HudPart {
     const on = inRows(f); setStyle(this.el, 'display', on ? '' : 'none'); if (!on) return; const l = this.ui.app.lobby, now = performance.now() / 1000; let n = 0;
     for (const m of f.party) {
       const a = m.actor, r = this.row(n++), s = memberState(m, f.mends.helped(a)), hp = s ? 0 : a.hp / a.stats.maxHp, ult = typeof a.ult === 'number' ? a.ult / 100 : 0;
-      this.paint(r, s, m.glyph, m.color, a.name, stateNote(s, a, s === 'lost' ? absence.left(l, a.defId, now) : 0), s === 'helped' ? a.revive : s === 'down' ? a.bleedout / BLEEDOUT : s ? 0 : ult);
+      this.paint(r, s, m.glyph, m.color, a.name, stateNote(s, a, s === 'lost' ? absence.left(l, a.defId, now) : 0, !f.s.state.run.prolog), s === 'helped' ? a.revive : s === 'down' ? a.bleedout / BLEEDOUT : s ? 0 : ult);
       fill(r.life, hp); fill(r.shield, a.shield / a.stats.maxHp); setFlag(r.el, 'low', hp < 0.3 && alive(a)); setFlag(r.el, 'ult', !s && ult >= 1);
     }
     for (const p of f.away) { const r = this.row(n++), s: MemberState = p.connected ? 'away' : 'lost'; this.paint(r, s, p.classId, seatColor(l, p), p.name, stateNote(s, null, s === 'lost' ? absence.left(l, p.classId, now) : 0), 0); setFlag(r.el, 'low', false); setFlag(r.el, 'ult', false); }

@@ -4,7 +4,7 @@ import { braked } from '../../world/doors/mill';
 import { defineBoss } from './core';
 
 defineBoss({
-  id: 'mill_warden', intro: 'Ich bin Gunnar, Eintreiber des Fürsten Karhaz. Aus dieser Mühle darf niemand heraus, so lautet mein Befehl!', lines: ['Der Boden dreht sich, und ich stehe noch! Versucht das mal!'], death: 'Der Fürst ist gar nicht mehr da? … Dann hätte ich längst aufschließen können.',
+  id: 'mill_warden',
   keep: 1.5, rest: [[1.1, 1.8], [0.8, 1.4]], speed: [1, 1.2], arena: [0, 0], eclipse: [0, 0],
   moves: [
     { id: 'gu_swing', w: 4, then: (b) => (b.phase > 1 && b.w.rng.chance(0.4) ? ['gu_slam'] : []) }, { id: 'gu_slam', w: 3 }, { id: 'gu_chain', w: 4, min: 3, then: (b) => (b.w.rng.chance(0.4) ? ['gu_swing'] : []) },

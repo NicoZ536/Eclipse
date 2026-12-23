@@ -24,7 +24,7 @@ const tableDeals = ({ w, i }: Ctx): Deal[] => [
 addEvent({
   id: 'frost_table', name: 'Der gedeckte Tisch', room: 'event', weight: 5, regions: IN,
   place(s) { s.paint(3, GROUND.tile, 0.5); centerpiece(s, 'table'); s.thing('event', 0, 0, { prompt: 'An den Tisch treten', hold: 0.5, radius: 1.1, data: { event: 'frost_table' } }); s.put('candles', -1.6, 0.2); s.put('candles', 1.6, 0.2); s.put('firewood', -2.6, -1.5); s.put('statue', 0, -2.4); s.put('snow_drift', 2.4, -1.4); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast schon gegessen.')) offer(c, { text: 'Auf dem Tisch stehen Suppenteller, Milchbrot und Bratäpfel, alles unter einer dünnen Schicht Eis. An einem der Stühle liegen drei Kissen übereinander, damit ein Kind an den Teller kommt.', deals: tableDeals(c), decline: 'Nichts anfassen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast schon gegessen.')) offer(c, { text: 'Vor hundert Jahren wurde dieser Tisch für Linn gedeckt, die Tochter von Karhaz. Sie ist nie angekommen. Suppe, Milchbrot und Bratäpfel stehen noch da, alles ist gefroren.', deals: tableDeals(c), decline: 'Nichts anfassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, tableDeals); },
 });
 
@@ -37,7 +37,7 @@ const thawDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'thaw', label: 'Das Feuer be
 addEvent({
   id: 'frost_prisoner', name: 'Im Eis', room: 'event', weight: 5, regions: IN,
   place(s) { s.paint(2.8, GROUND.ice, 0.6); centerpiece(s, 'frozen_traveler', 0, { scale: 1.1 }); s.thing('event', 0, 0, { prompt: 'Den Mann im Eis ansehen', hold: 0.5, radius: 1, data: { event: 'frost_prisoner' } }); bowl(s, 'frost_prisoner', 0, 2.6); s.put('ice_spire', -2.3, -1.2); s.put('ice_spire', 2.2, -1.6, 0.5, { scale: 0.8 }); s.put('crate', -1.8, 0.9, 0.3); },
-  use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'Im Eis steht ein Mann mit einem Rucksack und erhobener Hand, als wollte er gerade grüßen. Als ihr näher kommt, bewegen sich seine Augen.', deals: thawDeals(c), decline: 'Ihn stehen lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (i.state === 0) offer(c, { text: 'Im Eis steckt ein Wanderer, und er lebt noch: Seine Augen bewegen sich. Wenn das Feuer neben ihm lange genug brennt, taut er auf.', deals: thawDeals(c), decline: 'Ihn stehen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, thawDeals); },
   tick(w, i, dt) {
     if (i.state !== 1) return; const m = memo<Thaw>(w, i) as Required<Thaw>, lit = own(w, i).some((b) => b.state === 1); m.foes = foesLeft(w, m.foes);
@@ -56,12 +56,12 @@ addEvent({
     s.paint(2.4, GROUND.tile, 0.4); centerpiece(s, 'sledge', 1.2); s.thing('event', 0, 0, { prompt: 'Die Kreideschrift lesen', hold: 0.4, radius: 1.3, data: { event: 'frost_lanterns' } });
     const m = x.mid(), off = Math.atan2(s.x - m.x, s.z - m.z); for (let k = 0; k < 4; k++) { const a = off + Math.PI / 4 + (k / 4) * TAU, q = m.sub(0, 0); q.thing('firebowl', Math.sin(a - q.rot) * x.room.r * 0.55, Math.cos(a - q.rot) * x.room.r * 0.55, { prompt: 'Feuer entzünden', hold: 0.7, radius: 0.9, data: { of: 'frost_lanterns' } }); }
   },
-  use(w, i, a) { const c = { w, a, i }; if (i.state === 2) return; offer(c, { text: '„Vier Lichter, dann fährt der Schlitten“, steht hier in krakeliger Kreideschrift. Der Wind bläst durch den Hof. Lange hält sich hier keine Flamme.', deals: [], decline: 'Verstanden' }); if (i.state === 0) i.state = 1; },
+  use(w, i, a) { const c = { w, a, i }; if (i.state === 2) return; offer(c, { text: 'Hier hat ein Kind mit Kreide geschrieben: „Wenn alle vier Feuer brennen, klingelt der Schlitten.“ Zündet alle vier Schalen an. Beeilt euch, der Wind bläst sie wieder aus.', deals: [], decline: 'Verstanden' }); if (i.state === 0) i.state = 1; },
   tick(w, i, dt) {
     if (i.state === 2) return; const l = own(w, i), m = memo<{ t?: Record<number, number>; best?: number }>(w, i); m.t ??= {}; const lit = l.filter((b) => b.state === 1).length, keep = BURN[Math.min(3, w.players.length - 1)]!;
     if (l.length && lit === l.length) {
       i.state = 2; storyAll(w, 'event_frost_lanterns'); const r = roomById(w, i.roomId); spawnChest(w, i.roomId, r?.x ?? i.x, r?.z ?? i.z, depthOf(w, i) > 0.5 ? 3 : 2); fx(w, i, 'seal_break', 'fire', 5); w.state.run.secrets++;
-      everyone(w, (p) => { giveXp(w, p.id, 50); w.toast(p.id, 'Alle vier brennen. Irgendwo klingelt ein Schlitten.', 'epic'); }); return;
+      everyone(w, (p) => { giveXp(w, p.id, 50); w.toast(p.id, 'Alle vier Feuer brennen, und der Schlitten klingelt!', 'epic'); }); return;
     }
     for (const b of l) { if (b.state !== 1) { m.t[b.id] = 0; continue; } if ((m.t[b.id] = (m.t[b.id] ?? 0) + dt) > keep) setBowl(w, b, false); }
   },
@@ -69,13 +69,13 @@ addEvent({
 
 // ---------------------------------------------------------------- Der alte Leithund
 const houndDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'feed', label: 'Ihm etwas zu fressen geben', tone: 'good', desc: 'Preis: 1 Trank. Dafür greifen euch bis Laufende keine Schlittenhunde mehr an, außer denen eines Bosses.', block: lacks.potion, run: ({ a }) => { a.potions--; i.state = 2; w.mem.houndFriend = true; fx(w, i, 'howl', 'ice', 9); storyAll(w, 'event_frost_hound'); for (const p of w.players) w.toast(p.id, 'Er heult einmal lang. Von überall her kommt Antwort.', 'epic'); } },
+  { id: 'feed', label: 'Ihm etwas zu fressen geben', tone: 'good', desc: 'Preis: 1 Trank. Dafür greifen euch bis Laufende keine Schlittenhunde mehr an, außer denen eines Bosses.', block: lacks.potion, run: ({ a }) => { a.potions--; i.state = 2; w.mem.houndFriend = true; fx(w, i, 'howl', 'ice', 9); storyAll(w, 'event_frost_hound'); for (const p of w.players) w.toast(p.id, 'Er heult, und das ganze Rudel antwortet: Die Hunde lassen euch jetzt in Ruhe.', 'epic'); } },
   { id: 'bell', label: 'Ihm die Schelle abnehmen', tone: 'bad', desc: 'Jeder von euch: +6 % kritische Trefferchance bis Laufende. Sein Rudel nimmt euch das übel.', run: () => { i.state = 2; everyone(w, (p) => runEffect(w, p, 'w_focus', 0.06)); stalk(w, i, 'ice_hound', Math.min(6, 2 + w.players.length), 7, i.roomId); storyAll(w, 'event_frost_hound'); for (const p of w.players) w.toast(p.id, 'Die Schelle klingt hell. Und dann knurrt es hinter euch.', 'bad'); } },
 ];
 addEvent({
   id: 'frost_hound', name: 'Der alte Leithund', room: 'event', weight: 4, regions: IN,
   place(s) { s.paint(2.6, GROUND.snow, 0.8); centerpiece(s, 'sledge', 0.5); s.thing('event', 0, 0, { prompt: 'Sich dem Hund nähern', hold: 0.6, radius: 1.4, data: { event: 'frost_hound' } }); s.put('bones', 1.9, 0.8); s.put('snow_drift', -2.3, -0.8); s.put('lantern', 2, -1.4); s.put('firewood', -1.6, -2.1); },
-  use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Unter dem Schlitten liegt ein alter Hund mit grauer Schnauze. An seinem Geschirr hängt noch die Schelle des Leittiers. Er knurrt nicht, er schaut nur auf euer Gepäck.', deals: houndDeals(c), decline: 'Ihn schlafen lassen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: 'Unter dem Schlitten liegt ein alter Schlittenhund. Er war der Anführer des Rudels, das trägt noch seine Schelle. Er knurrt nicht, er hat Hunger.', deals: houndDeals(c), decline: 'Ihn schlafen lassen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, houndDeals); },
 });
 
@@ -87,6 +87,6 @@ const coatDeals = ({ w, i }: Ctx): Deal[] => [
 addEvent({
   id: 'frost_coat', name: 'Der Mann ohne Mantel', room: 'event', weight: 4, regions: IN,
   place(s) { s.paint(2.8, GROUND.stone, 0.6); s.thing('lost_soul', 0, 0, { prompt: 'Den Frierenden ansprechen', hold: 0.4, radius: 0.9, data: { event: 'frost_coat' } }); bowl(s, 'frost_coat', 1.9, 0.9); s.put('firewood', -1.9, -0.7); s.put('log', -1.5, 1, 1.4); s.put('snow_drift', 0.8, -2.2); },
-  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast ihm schon deinen Mantel gegeben.')) offer(c, { speaker: 'Frierender Mann', text: '„Ich habe meinen Mantel dem Kind gegeben, das hier vorbeigefahren ist. Es hatte so kalte Hände. Die Frau hat gesagt, sie bringt ihn mir zurück. Habt ihr sie gesehen?“', deals: coatDeals(c), decline: 'Weitergehen' }); },
+  use(w, i, a) { const c = { w, a, i }; if (!spent(c, 'Du hast ihm schon deinen Mantel gegeben.')) offer(c, { speaker: 'Frierender Mann', tone: 'sad', text: '„Ich habe meinen Mantel einem kranken Kind gegeben, das hier im Schlitten vorbeigefahren ist. Jetzt friere ich seit hundert Jahren. Habt ihr etwas Warmes für mich?“', deals: coatDeals(c), decline: 'Weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, coatDeals); },
 });

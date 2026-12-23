@@ -21,9 +21,9 @@ export function newsPanel(ui: Ui): View {
 }
 const markNews = (app: Pick<AppApi, 'settings' | 'updateSettings'>) => { if (app.settings.notesSeen !== LATEST_NOTE) app.updateSettings((s) => { s.notesSeen = LATEST_NOTE; }, true); };
 
-/** Darf das Fenster jetzt von selbst aufgehen? Nur auf dem ruhigen Titelbild: nicht über einem anderen Fenster, nicht vor der Anmeldung (deren Stand weiß es besser) und nicht, während schon die nächste Fassung lädt. */
-export const newsDue = (app: Pick<AppApi, 'screen' | 'session' | 'settings' | 'account' | 'system' | 'uiBusy'>, renewing: boolean) =>
-  app.screen === 'title' && !app.session && (app.settings.notesSeen ?? 0) < LATEST_NOTE && app.account.state.status !== 'checking' && !app.account.state.choice && !renewing && !app.uiBusy?.() && !app.system.lost && !app.system.conflict && !app.system.recovered;
+/** Darf das Fenster jetzt von selbst aufgehen? Nur auf dem ruhigen Titelbild, nie über Film und Mission: nicht über einem anderen Fenster, nicht vor der Anmeldung (deren Stand weiß es besser) und nicht, während schon die nächste Fassung lädt. */
+export const newsDue = (app: Pick<AppApi, 'screen' | 'session' | 'settings' | 'account' | 'system' | 'uiBusy'> & Partial<Pick<AppApi, 'prolog' | 'profile'>>, renewing: boolean) =>
+  app.screen === 'title' && !app.session && !app.prolog?.filming && app.profile?.characters.length !== 0 /* wer noch nie gespielt hat, hat nichts verpasst */ && (app.settings.notesSeen ?? 0) < LATEST_NOTE && app.account.state.status !== 'checking' && !app.account.state.choice && !renewing && !app.uiBusy?.() && !app.system.lost && !app.system.conflict && !app.system.recovered;
 /** Öffnet nach einem Update die Patchnotes, sobald der Titel ruhig steht. */
 export function followNews(ui: Ui) {
   let calm = 0;

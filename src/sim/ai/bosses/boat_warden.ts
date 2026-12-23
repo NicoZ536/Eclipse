@@ -13,7 +13,7 @@ function skirt(b: Boss) {
 /** Liegt zwischen ihm und seinem Ziel ein offenes Loch? */
 const lured = (b: Boss) => holes(b.w).some((h) => { if (h.t < h.arm || h.tags.includes('taken')) return false; const dx = h.x - b.a.x, dz = h.z - b.a.z, along = dx * Math.sin(b.dir) + dz * Math.cos(b.dir); return along > 1 && along < 10 && Math.abs(dx * Math.cos(b.dir) - dz * Math.sin(b.dir)) < HOLE - 0.4; });
 defineBoss({
-  id: 'boat_warden', intro: 'Ich bin Hakon, der Harpunier. Kein Boot verlässt diesen Steg, und kein Fischer dieses Haus!', lines: ['Das Eis trägt mich schon, solange ich nicht zu fest zuschlage!'], death: 'Ich habe ihre Boote zerschlagen, und dann saßen wir alle hier fest. … Helft ihnen, neue zu bauen.',
+  id: 'boat_warden',
   keep: 1.7, rest: [[1.1, 1.8], [0.8, 1.4]], speed: [1, 1.15], arena: [0, 0], eclipse: [0, 0],
   moves: [
     { id: 'bo_jab', w: 4 }, { id: 'bo_swing', w: 3, then: (b) => (b.phase > 1 && b.w.rng.chance(0.4) ? ['bo_jab'] : []) }, { id: 'bo_harpoon', w: 5, min: 2, then: (b) => (b.w.rng.chance(0.5) ? ['bo_swing'] : []) },
