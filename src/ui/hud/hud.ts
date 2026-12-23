@@ -18,7 +18,7 @@ import { LinkBar, PingMark, followRoom } from './link';
 import { Barks } from './barks';
 import { Numbers } from './numbers';
 import { Plates } from './plates';
-import { Beacons, Reticle, SealArrows } from './pointers';
+import { Beacons, NewsMarks, Reticle, SealArrows } from './pointers';
 import { AimArea, DownMarks, Prompt } from './prompt';
 import { PartyRows, inRows } from './partyrows';
 import { SealMarks } from './seals';
@@ -38,7 +38,7 @@ export function createHud(ui: Ui): View {
   const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui, ui.phone ? 3 : 6), levelUp = new LevelUp(ui, xp), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
   const intro = new BossIntro(), fate = new Fate(ui), space = new Space(), plates = new Plates(ui);
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
-  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, plates, new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui)];
+  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, plates, new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui), new NewsMarks()];
   const still: HudPart[] = [partner, rows, minimap, menu, objective, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints], parts: HudPart[] = [...world, ...still];
   const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), h('div.hud-tc', boss.el, objective.el, link.el), dial.el, hints.el, titles.el, levelUp.el, watch.el, fps);
 

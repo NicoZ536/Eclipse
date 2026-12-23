@@ -120,7 +120,7 @@ export function titleScreen(ui: Ui): View {
   ui.render.setBackdrop({ kind: 'title' });
   const coop = () => { if (!app.character) { ui.toast('Dafür brauchst du erst einen Wanderer.'); createFrom(app, 'coop'); } else app.go('lobby'); };
   const act: Record<EntryId, () => void> = {
-    /** Mit Einladung: erst den Wanderer wählen oder wecken, dann führt jene Ansicht in die Lobby. */
+    /** Mit Einladung: erst den Wanderer wählen oder erstellen, dann führt jene Ansicht in die Lobby. */
     invite: () => void together(ui, () => app.go(app.profile.characters.length ? 'select' : 'create')), coop: () => void together(ui, coop),
     resume: () => app.enterHub(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
   };

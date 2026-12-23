@@ -30,7 +30,7 @@ export function updateHub(w: World, dt: number) {
   if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY;
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null; if (!topic) continue;
-    const news = w.players.some((p) => hasNews(w, p.id, topic)); if (!!i.data.news !== news || i.data.news === undefined) i.data.news = news;
+    const news = w.players.filter((p) => hasNews(w, p.id, topic)).map((p) => p.id), old = i.data.news as number[] | undefined; if (!old || old.join() !== news.join()) i.data.news = news; // Kennungen derer, für die es etwas Neues gibt
   }
   pointTheWay(w);
 }

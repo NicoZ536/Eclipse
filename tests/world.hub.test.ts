@@ -107,7 +107,7 @@ describe('Heimatbasis: Laufzeit', () => {
     w.removeActor(d.id); run(w, 0.1); expect(dummies(w)).toHaveLength(3);
   });
   it('meldet Neuigkeiten der Bewohner und des Feuers', () => {
-    const spy = vi.spyOn(talk, 'hasNews').mockImplementation((_w, _p, id) => id === 'maera' || id === 'fire'); const { w } = start(0); run(w, 0.6); const of = (f: (d: Record<string, unknown>) => boolean) => w.state.interactables.find((i) => f(i.data))!.data.news;
-    expect([of((d) => d.npc === 'maera'), of((d) => d.npc === 'talla'), of((d) => !!d.hub)]).toEqual([true, false, true]); spy.mockImplementation(() => false); run(w, 0.6); expect([of((d) => d.npc === 'maera'), of((d) => !!d.hub)]).toEqual([false, false]); spy.mockRestore();
+    const spy = vi.spyOn(talk, 'hasNews').mockImplementation((_w, _p, id) => id === 'maera' || id === 'fire'); const { w, p } = start(0); run(w, 0.6); const of = (f: (d: Record<string, unknown>) => boolean) => w.state.interactables.find((i) => f(i.data))!.data.news;
+    expect([of((d) => d.npc === 'maera'), of((d) => d.npc === 'talla'), of((d) => !!d.hub)]).toEqual([[p.id], [], [p.id]]); spy.mockImplementation(() => false); run(w, 0.6); expect([of((d) => d.npc === 'maera'), of((d) => !!d.hub)]).toEqual([[], []]); spy.mockRestore();
   });
 });
