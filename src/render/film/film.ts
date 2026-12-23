@@ -5,6 +5,7 @@ import { castKey, theDeck, type Deck } from '../../film/deck';
 import { barsFor, centreOf } from '../../film/frame';
 import { camOf, cutAt, SCRIPTS, type Cut, type SetId } from '../../film/script';
 import type { BackdropScene } from '../backdrop';
+import { seeFrom } from '../figures/core/stages';
 import { finishSteps, type Steps } from '../figures/core/tables';
 import { SETS } from './sets';
 import type { FilmSet } from './sets/common';
@@ -28,10 +29,12 @@ export class FilmScene implements BackdropScene {
   /** Bild zur Filmzeit `t`; `dt` = verstrichene Zeit für Stoff und Atem */
   show(k: Deck, dt: number, aspect: number) {
     const t = k.clock.t, c = cutAt(k.script, t), set = this.sets.get(c.set); if (!set) return; const local = t - c.at, lift = Math.min(k.lift, NEVER) - c.at;
-    if (c !== this.cut) { const was = this.cut && this.sets.get(this.cut.set); if (was) was.group.visible = false; this.cut = c; set.group.visible = true; this.clear(); set.enter(c.id); }
-    set.update({ cut: c.id, t: local, dt, live: k.clock.live, lift });
+    const fresh = c !== this.cut; if (fresh) { const was = this.cut && this.sets.get(this.cut.set); if (was) was.group.visible = false; this.cut = c; set.group.visible = true; this.clear(); set.enter(c.id); }
     let p: CamPose = cameraAt(camOf(c), local, aspect, k.calm), rise = centreOf(barsFor(aspect)); if (c.set === 'road' && c.id === '8') { const w = Math.min(1, Math.max(0, (t - k.lift) / LIFT)); if (w > 0) { const e = w * w * w * (w * (6 * w - 15) + 10), g = local2game(gameView(0, 0, aspect, k.zoom)); p = mixCam(p, g, e); rise *= 1 - e; } }
-    const j = k.calm || !c.jolts ? [0, 0, 0] as const : shakeAt(c.jolts, local), cam = this.st.camera; cam.fov = p.fov; cam.aspect = aspect; cam.position.set(p.p[0] + j[0], p.p[1] + j[1], p.p[2]); cam.up.set(0, 1, 0); cam.lookAt(p.l[0] + j[0] * 0.5, p.l[1] + j[1] * 0.5, p.l[2]); cam.rotateZ(p.roll + j[2]); cam.updateProjectionMatrix(); if (rise) { cam.projectionMatrix.elements[9] = -rise; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } this.st.settle(k.clock.live);
+    const j = k.calm || !c.jolts ? [0, 0, 0] as const : shakeAt(c.jolts, local), cam = this.st.camera; cam.fov = p.fov; cam.aspect = aspect; cam.position.set(p.p[0] + j[0], p.p[1] + j[1], p.p[2]); cam.up.set(0, 1, 0); cam.lookAt(p.l[0] + j[0] * 0.5, p.l[1] + j[1] * 0.5, p.l[2]); cam.rotateZ(p.roll + j[2]); cam.updateProjectionMatrix(); if (rise) { cam.projectionMatrix.elements[9] = -rise; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } cam.updateMatrixWorld(true);
+    if (fresh) seeFrom(cam); // Die Figuren wählen ihr Netz nach der Größe im Bild: gleich nach dem Schnitt aus der neuen Sicht
+    set.update({ cut: c.id, t: local, dt, live: k.clock.live, lift });
+    this.st.settle(k.clock.live);
   }
   update(dt: number, aspect: number) { const k = theDeck.now; if (!k || k.id !== this.id) return; if (!this.built && !this.failed) this.step(k.rolling ? 3 : 24); if (this.failed) k.stage = 'failed'; else if (this.built) k.stage = 'ready'; k.onFrame(dt); this.show(k, Math.min(dt, 0.1), aspect); }
   drawn(picture: HTMLCanvasElement) { theDeck.now?.onDrawn?.(picture); }

@@ -12,13 +12,14 @@ import { Sculpt, curve, noise3, type Paint, type Skin } from '../core/sculpt';
 import { arm, bone, cloth, fist, foreFrame, hairCap, headShape, leather, mantle, neck, skin, torso } from '../parts/body';
 import { chainSkin } from '../parts/gear';
 import { BRASS, BRONZE, CHALK, CORAL, DARK, EYES, FACETS, PETROL, TILT, crown, fins, halo, haloBones, shards } from './bosses_a_halo';
+import { about } from './enemies_b_bits';
 import { add, bell, lerp, phaseEase, ribbon, shag, surge, wisps } from './bosses_a_kit';
 
 const PI = Math.PI;
-const SKIN: Paint = skin('#a5b6ae', '#7c958f'), FACE: Paint = bone('#eee3c8', '#d8cbab', { ao: false, noise: 0.04, raw: true }), BLIND: Paint = cloth('#24384a', '#3b5a68', { raw: true, noise: 0.2 }), HAIR: Paint = cloth('#243243', '#4f7080', { noise: 0.3 }), HAIR2: Paint = cloth('#33475a', '#7492a0', { noise: 0.3 }), KELP: Paint = cloth('#38503f', '#7d8a5c', { noise: 0.35, stipple: true });
+const SKIN: Paint = skin('#c4d8c8', '#8fb0a8', { raw: true }), FACE: Paint = bone('#fff4da', '#e2d2ae', { ao: false, noise: 0.04, raw: true }), BLIND: Paint = cloth('#2c4a62', '#44708a', { raw: true, noise: 0.2 }), HAIR: Paint = cloth('#58789c', '#8fb0c0', { noise: 0.2, raw: true }), HAIR2: Paint = cloth('#7c9cb8', '#b4ccd2', { noise: 0.2, raw: true }), KELP: Paint = cloth('#5c7c4c', '#a2ab62', { noise: 0.25, stipple: true, raw: true });
 /** Spiegelbild: Geister kehren Tonwerte um, darum helles Haar (durchsichtig) und mittlerer Gesichtston */
 const MIST_HAIR: Paint = cloth('#b4c4c8', '#dfe6e2', { noise: 0.2 }), MIST_FACE: Paint = bone('#a3aea6', '#7d8c8c', { ao: false, noise: 0.04, raw: true });
-const FLESH: Paint = leather('#4b6970', '#a3b3a8', { noise: 0.25 }), SHELL: Paint = bone('#d9d3c0', '#a8b8ae'), CUP: Paint = bone('#dcc2b4', '#c4a496'), HEM: Paint = cloth('#8fa79c', '#b9c2b0');
+const FLESH: Paint = leather('#8a6488', '#dcaaa0', { noise: 0.2, raw: true }), SHELL: Paint = bone('#f8ecd2', '#d2b8a0', { raw: true }), CUP: Paint = bone('#f4d6c0', '#dcae9c', { raw: true }), HEM: Paint = cloth('#9cc4b4', '#d2dcc4', { raw: true });
 
 /** Hüllform des Rocks: eng an der Hüfte, unten weit, nach hinten als Schleppe. v > 1 = längere Bahnen */
 const ROBE_LEN = [0.86, 0.94, 0.98, 1.12, 1.26, 1.14, 0.96, 0.9];
@@ -78,7 +79,7 @@ function bust(s: Sculpt, lite: boolean) {
 
 function depths(s: Sculpt, names: string[], tents: number) {
   for (let i = 0; i < tents; i++) {
-    const p = REACH[i]!, sk = chainOf(s, `tent${i}_`), R = (t: number) => 0.088 * (1 - t) ** 0.75 + 0.008; s.tube(p, R, FLESH, { skin: sk, seg: 7, steps: 15, crease: 60 });
+    const p = REACH[i]!, sk = chainOf(s, `tent${i}_`), R = (t: number) => 0.118 * (1 - t) ** 0.7 + 0.014; s.tube(p, R, FLESH, { skin: sk, seg: 7, steps: 15, crease: 60 });
     for (let k = 0; k < 5; k++) { const t = 0.42 + k * 0.11, c = curve(p, t), w = Math.hypot(c[0], c[2]) || 1, out: V3 = [c[0] / w, 0.25, c[2] / w]; s.ball(add(c, out, R(t) * 0.8), R(t) * 0.5, CUP, { skin: (x, y, z) => sk(x, y, z, 0.5, t), seg: 5, rows: 3, noOcc: true }); }
   }
   const closed = chainSkin(s.rig, names, true) as SkinFn, fold = (u: number, v: number) => Math.sin(u * 2 * PI * 9 + v) * 0.6 + Math.sin(u * 2 * PI * 5 + 1.3) * 0.4;
@@ -119,9 +120,9 @@ const CLIPS: ClipSet = { death: { o: { phased: false, dur: 1.7, hold: true, full
 function gazeYaw(a: Actor, s: GameSession): number { if (a.action?.id !== 'do_gaze') return 0; for (const z of s.state.zones) if (z.look === 'gaze_beam' && z.ownerId === a.id) { const d = z.rot - a.facing; return Math.atan2(Math.sin(d), Math.cos(d)); } return 0; }
 function build(detail: number, lite: boolean): FigureModel {
   const { rig, robe, tents } = rigOracle(lite), s = new Sculpt(rig, detail);
-  depths(s, robe, tents); bust(s, lite); face(s, lite);
-  LOCKS.forEach((p, i) => wisps(s, lite ? [MIST_HAIR] : i % 2 ? [HAIR, HAIR2] : [HAIR2, HAIR, HAIR], p, 0.056, lite ? 3 : 5, chainOf(s, `hair${i}_`), { spread: 1.5, seg: 4, steps: 7 }));
-  crown(s, lite); halo(s, lite); fins(s, lite); if (!lite) shards(s);
+  depths(s, robe, tents); bust(s, lite); about(s, rig.at('head'), 1.22, () => face(s, lite));
+  LOCKS.forEach((p, i) => wisps(s, lite ? [MIST_HAIR] : i % 2 ? [HAIR, HAIR2] : [HAIR2, HAIR, HAIR], p, 0.074, lite ? 3 : 5, chainOf(s, `hair${i}_`), { spread: 1.5, seg: 4, steps: 7 }));
+  about(s, rig.at('head'), 1.12, () => crown(s, lite)); halo(s, lite); fins(s, lite); if (!lite) shards(s);
   return { key: 'drowned_oracle', geometry: s.finish(), rig, style: 'float', height: 2.5, size: 0.95, bound: 2.8, extra: live, clips: CLIPS, moves: ORACLE_MOVES, life: oracleLife, sense: gazeYaw, decay: [1.3, 1.3], wind: 1.2, dissolve: '#7cc6ff', capsules: [{ a: 0, b: 2, r: 0.11 }, { a: 2, b: 3, r: 0.11 }],
     stance: { hipR: [0.06, 0.12, 0], spine: [0.02, 0.02, 0.03], chest: [-0.04, 0.04, 0.02], head: [-0.44, -0.06, -0.05], R: [-0.52, -0.42, 0.56], L: [0.56, -0.06, 0.62] }, opts: { hover: 0.36, handR: 'up', handL: 'up' }, tip: [0, 0, 0.12] };
 }

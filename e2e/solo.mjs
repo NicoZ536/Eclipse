@@ -52,7 +52,7 @@ const building = (id) => get((b) => { const i = window.__app.session.state.inter
 async function enter(id, title) { const r = await t.walk(await building(id), { near: 2, ms: 40000 }); assert.equal(r, 'da', `Weg unterbrochen: ${r}`); await t.tap('.t-pill.on', undefined, { ms: 5000 }); await t.see('.window-head', title); }
 async function wake(cls, name) {
   await t.tap('.menu-entry', 'Neues Spiel'); await t.tap(`.class-row[data-fk="${cls}"]`); assert.equal((await t.find(`.class-row[data-fk="${cls}"][aria-checked="true"]`))?.inside, true, 'Klasse nicht ausgewählt');
-  await t.tap('input.field'); await page.keyboard.type(name); await page.keyboard.press('Enter'); await get(() => { window.__app.profile.story.flags.prolog_done = 1; }); /* Film und erste Mission prüft e2e/prolog.mjs */ await t.tap('.name-row button', 'Erstellen'); await inHub(); const c = await hero(); assert.deepEqual([c.name, c.classId], [name, cls]);
+  await t.tap('input.field'); await page.keyboard.type(name); await page.keyboard.press('Enter'); await get(() => { const a = window.__app, make = a.createCharacter.bind(a); a.createCharacter = (...x) => { const c = make(...x); a.profile.story.flags.prolog_done = 1; delete a.createCharacter; return c; }; }); /* Film und erste Mission prüft e2e/prolog.mjs */ await t.tap('.name-row button', 'Erstellen'); await inHub(); const c = await hero(); assert.deepEqual([c.name, c.classId], [name, cls]);
 }
 async function depart() { await enter('portal', 'Portal'); await t.tap('[data-fk="rg-woods"]'); await t.tap('.window button', 'Aufbrechen'); await until(() => window.__app.session?.state.run.phase === 'active' && window.__app.session.state.spec.regionId === 'woods'); }
 async function toTitle() { await menu('Menü'); await t.tap('.window button', 'Zum Titel'); if (await t.find('.ask')) await t.tap('.ask button:last-child'); await until(() => window.__app.screen === 'title'); await wait(500); }
@@ -69,7 +69,7 @@ const PARTS = {
     await step('Titelbild mit Hauptmenü', async () => { for (const e of ['Neues Spiel', 'Gemeinsam', 'Einstellungen']) await t.see('.menu-entry', e); await shot('titel'); });
     for (const [cls, name] of [['guardian', 'Torvald'], ['arcanist', 'Elowen'], ['soulcaller', 'Morwen'], ['shade', 'Nyxa']])
       await step(`Charakter anlegen: ${name} (${cls})`, async () => { if ((await get(() => window.__app.screen)) !== 'title') await toTitle(); await wake(cls, name); assert.equal(await get(() => window.__app.session.state.actors.find((a) => a.id === window.__app.session.localId).defId), cls); await shot(`basis-${cls}`); });
-    await step('Vier Wanderer stehen zur Wahl', async () => { await toTitle(); await t.tap('.menu-entry[data-fk="Wanderer"]'); for (const n of ['Torvald', 'Elowen', 'Morwen', 'Nyxa']) await t.see('.char-row', n); await t.tap('.char-row', 'Elowen'); await t.see('.char-card', 'Elowen'); await t.tap('.char-card button', 'Ans Feuer'); await inHub(); assert.equal((await hero()).name, 'Elowen'); });
+    await step('Vier Wanderer stehen zur Wahl', async () => { await toTitle(); await t.tap('.menu-entry[data-fk="Spielstände"]'); for (const n of ['Torvald', 'Elowen', 'Morwen', 'Nyxa']) await t.see('.char-row', n); await t.tap('.char-row', 'Elowen'); await t.see('.char-card', 'Elowen'); await t.tap('.char-card button', 'Ans Feuer'); await inHub(); assert.equal((await hero()).name, 'Elowen'); });
   },
   async lauf() {
     await device();

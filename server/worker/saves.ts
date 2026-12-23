@@ -40,6 +40,7 @@ export function checkEnvelope(bytes: Uint8Array): Checked {
   const h = open(text); if (h.state === 'broken' || !Number.isInteger(h.env.version) || h.env.version < 0) throw FAULT.invalid(); if (h.env.version > SAVE_VERSION) throw FAULT.newer(); if (h.state !== 'ok') throw FAULT.invalid();
   // Vor dem Prüfen: Jeder Eintrag wird dabei zu einem vollen Charakter, ein kleiner Stand könnte sonst Rechenzeit und Speicher aller anderen belegen
   const heroes = (h.raw as { characters?: unknown } | null)?.characters; if (Array.isArray(heroes) && heroes.length > MOST_HEROES) throw FAULT.invalid();
+  const worlds = (h.raw as { worlds?: unknown } | null)?.worlds; if (worlds && typeof worlds === 'object' && Object.keys(worlds).length > MOST_HEROES) throw FAULT.invalid();
   try { const { profile, issues } = restoreRaw(h.raw, h.env.version); return { text, writer: h.env.writer, format: h.env.version, profile, issues }; } catch (e) { throw e instanceof NewerSaveError ? FAULT.newer() : FAULT.invalid(); }
 }
 
@@ -57,10 +58,12 @@ export class Saves {
   }
   profile(accountId: number, rev?: number): { rev: number; profile: ProfileSave; envelopeRev: number } { const s = this.read(accountId, rev), h = open(new TextDecoder().decode(s.bytes)), c = checkEnvelope(s.bytes); return { rev: s.rev, profile: c.profile, envelopeRev: h.state === 'broken' ? 0 : h.env.rev }; }
 
-  put(accountId: number, base: number, source: 'client' | 'adopt' | 'resolve', bytes: Uint8Array, device: string): { rev: number } {
+  put(accountId: number, base: number, source: 'client' | 'adopt' | 'resolve', bytes: Uint8Array, device: string, /** höchste Formatfassung, die der Absender lesen kann */ reads = SAVE_VERSION): { rev: number } {
     const c = checkEnvelope(bytes); this.own(accountId, c);
     return this.db.tx(() => {
-      const have = this.rev(accountId); if (base !== have) throw FAULT.conflict(this.brief(accountId, have)); this.guardRun(accountId, c.profile);
+      const have = this.rev(accountId); if (base !== have) throw FAULT.conflict(this.brief(accountId, have));
+      // Ein altes Fenster ersetzt nie, was es nicht lesen kann: Es wüsste nichts von den übrigen Welten
+      if (have && this.db.get<{ format: number }>('SELECT format FROM saves WHERE account_id=? AND rev=?', accountId, have)!.format > reads) throw FAULT.newer(); this.guardRun(accountId, c.profile);
       let keep: KeepFor | null = source === 'client' ? null : 'choice';
       if (have) {
         let old: ProfileSave | null = null; try { old = this.profile(accountId, have).profile; } catch { keep = 'choice'; }

@@ -8,6 +8,8 @@ import { btn } from '../core/widgets';
 import { ELEMENT_COLOR, engraved, icon } from '../icons/icon';
 import { lessons, temper, type Device } from './buildings/lessons';
 import { fellowRow, fellows, holder, onServer, restText, withOthers } from './buildings/partner';
+import { shareLine } from '../screens/stand';
+import { sharers } from '../../meta/worlds';
 import { actBar, buildingView, detail, split, type BuildingView } from './buildings/shared';
 
 export function trainingPanel(ui: Ui, arg?: string): View {
@@ -25,8 +27,8 @@ export function trainingPanel(ui: Ui, arg?: string): View {
     const taken = other ? `Diese Klasse spielt schon ${other.name}. Jede gibt es in der Gruppe nur einmal.` : null, block = served ? taken : coop ? taken ?? (group.length > 1 ? 'In der Gruppe nicht möglich. Verlasse sie zuerst.' : 'Zu zweit nicht möglich. Trenne zuerst die Verbindung.') : null;
     const swap = () => { ui.click(); if (!served) { app.selectCharacter(cur.id); return app.enterHub(); } const r = app.coopHero(cur.id); if (r.ok) return ui.close(); ui.audio.ui('error'); ui.toast(r.message ?? 'Dieser Wanderer kann hier nicht mitspielen.', 'bad'); };
     const list = h('div.bl-grid.scroll', { 'data-keep': 'heroes' }, h('div.ar-rows', all.map((c) => h('button.bl-row', { type: 'button', 'aria-pressed': String(c === cur), 'data-fk': c.id, style: `--c:${Classes.get(c.classId).color}`, onclick: () => { ui.click(); hero = c.id; view.redraw(); } }, h('span.crest', engraved(c.classId)), h('span', h('b', c.name), h('small', Classes.get(c.classId).name.replace(/^(Der|Die) /, ''), c.id === app.character?.id ? h('span.gold', ', im Einsatz') : null)), h('span.tr-lvl', c.level))),
-      h('button.bl-row.far', { type: 'button', disabled: coop || served, 'data-fk': 'new', onclick: () => { ui.click(); app.go('create'); } }, h('span.crest', icon('plus')), h('span', h('b', 'Neuer Wanderer'), h('small', coop || served ? 'Erst, wenn du den Raum verlässt' : 'Eine andere Klasse wählen')))));
-    return split(list, detail('hero-' + cur.id, [h('div.al-head', { style: `--c:${cls.color}` }, h('span.crest.big', engraved(cur.classId)), h('div', h('h3', cur.name), h('p.dim', `${cls.name}, Level ${cur.level}`))), h('p', nbsp(cls.desc)), h('dl.facts', [['Spielzeit', playtime(cur.playTime)], ['Expeditionen', cur.stats.runs], ['Siege', cur.stats.victories], ['Bosse besiegt', cur.stats.bosses]].map(([k, v]) => [h('dt', k!), h('dd', v!)])), h('p.bl-note', 'Vorräte, Gebäude und Geschichte teilen sich alle deine Wanderer. Level und Ausrüstung hat jeder für sich.')],
+      h('button.bl-row.far', { type: 'button', disabled: coop || served, 'data-fk': 'new', onclick: () => { ui.click(); app.go('create'); } }, h('span.crest', icon('plus')), h('span', h('b', 'Neues Spiel'), h('small', coop || served ? 'Erst, wenn du den Raum verlässt' : 'Eigener Spielstand, alles von vorn')))));
+    return split(list, detail('hero-' + cur.id, [h('div.al-head', { style: `--c:${cls.color}` }, h('span.crest.big', engraved(cur.classId)), h('div', h('h3', cur.name), h('p.dim', `${cls.name}, Level ${cur.level}`))), h('p', nbsp(cls.desc)), h('dl.facts', [['Spielzeit', playtime(cur.playTime)], ['Expeditionen', cur.stats.runs], ['Siege', cur.stats.victories], ['Bosse besiegt', cur.stats.bosses]].map(([k, v]) => [h('dt', k!), h('dd', v!)])), h('p.bl-note', active ? shareLine(app.profile, cur) ?? 'Zuflucht, Vorräte und Geschichte gehören nur diesem Wanderer.' : sharers(app.profile, app.character!).includes(cur) ? 'Lebt in derselben Zuflucht und nutzt dieselben Vorräte.' : 'Hat eine eigene Zuflucht mit eigenen Vorräten. Beim Wechseln kommst du dort an.')],
       actBar(ui, { label: active ? 'Im Einsatz' : 'Wechseln', icon: 'character', block, settled: active, note: active ? 'Mit diesem Wanderer bist du gerade hier.' : 'Kommt gleich ans Feuer.', run: swap })));
   };
   const yard = () => {

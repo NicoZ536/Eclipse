@@ -25,7 +25,7 @@ const DIFFICULTY_GATE: Record<Exclude<DifficultyId, 'wanderer'>, { boss: BossId;
 };
 const level = (d: DifficultyId) => DIFFICULTY_IDS.indexOf(d);
 const previous = (d: DifficultyId): DifficultyId => DIFFICULTY_IDS[Math.max(0, level(d) - 1)]!;
-const beaten = (p: ProfileSave, boss: BossId | null | undefined, on: DifficultyId) => !!boss && p.story.bosses[boss] !== undefined && level(p.story.bosses[boss]!) >= level(on);
+const beaten = (p: Pick<ProfileSave, 'story'>, boss: BossId | null | undefined, on: DifficultyId) => !!boss && p.story.bosses[boss] !== undefined && level(p.story.bosses[boss]!) >= level(on);
 
 export const canEnter = (p: ProfileSave, r: RegionId, d: DifficultyId): boolean => p.story.unlockedRegions.includes(r) && p.story.unlockedDifficulties.includes(d);
 /** Hinweis für versiegelte Portalziele; null = offen. */
@@ -35,7 +35,7 @@ export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string 
   const next = DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)) ?? d; return DIFFICULTY_GATE[next as keyof typeof DIFFICULTY_GATE].text; // zuerst den nächsten offenen Schritt nennen
 }
 /** Leitet Freischaltungen aus den besiegten Bossen ab. Regionen und Grade öffnen sich der Reihe nach, auch wenn ein Host weiter ist. */
-export function updateUnlocks(p: ProfileSave): string[] {
+export function updateUnlocks(p: Pick<ProfileSave, 'story'>): string[] {
   const out: string[] = [], s = p.story;
   EXPEDITION_REGIONS.forEach((r, i) => { const prev = EXPEDITION_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer')))) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); } });
   s.unlockedRegions.sort((a, b) => EXPEDITION_REGIONS.indexOf(a) - EXPEDITION_REGIONS.indexOf(b));
