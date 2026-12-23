@@ -21,7 +21,7 @@ import { rollChest, rollDrops, rollItem } from '../src/sim/loot';
 import { Regions, Talents } from '../src/sim/registry';
 import * as A from '../src/meta/actions';
 import { chapterView } from '../src/meta/chapters';
-import { seedMeta } from '../src/meta/common';
+import { seedIds, seedMeta } from '../src/meta/common';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { upgradeStepCost } from '../src/meta/inventory';
 import { completeProlog } from '../src/meta/prolog';
@@ -116,7 +116,7 @@ function liftOf(p: ProfileSave, c: CharacterSave, old: Gear): number {
   const base = ratingOf(p, { ...c, equipment: was }); return might(p, c, c.equipment, base) - might(p, c, was, base);
 }
 export function passage(o: { cls: ClassId; seed: number; /** höchstens so viele Läufe */ runs?: number; skill?: number; /** hält vor diesem Lauf an, etwa vor einem Boss */ until?: (p: ProfileSave, next: { region: RegionId; step: string; level: number }) => boolean }): Passage {
-  seedMeta(o.seed); const rng = new Rng(o.seed * 7 + 1), p = newProfile(), c = newCharacter('Reise', o.cls), log: Leg[] = [], named: Passage['named'] = [], seen = new Set<string>(); c.id = `reise-${o.cls}-${o.seed}`; p.characters.push(c); p.activeCharacter = c.id; completeProlog(p, c);
+  seedMeta(o.seed); seedIds(o.seed); const rng = new Rng(o.seed * 7 + 1), p = newProfile(), c = newCharacter('Reise', o.cls), log: Leg[] = [], named: Passage['named'] = [], seen = new Set<string>(); p.characters.push(c); p.activeCharacter = c.id; completeProlog(p, c);
   const spec = Talents.all().find((t) => t.classId === o.cls)!.spec; let h = HOUR_OF_PROLOG, hoard = c.inventory.length;
   const note = (how: 'find' | 'market' | 'craft', n: number, items: ItemInstance[]) => items.forEach((i) => { const id = nameOf(i); if (id && rank(i.rarity) >= rank('legendary')) named.push({ id, n, how }); });
   const rest = (n: number) => {

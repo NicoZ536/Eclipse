@@ -27,9 +27,13 @@ export function addCost(a: Cost, b: Cost): Cost { const o: Cost = { ...a }; for 
 let rng = new Rng((Math.random() * 2 ** 32) >>> 0);
 export const metaRng = (): Rng => rng;
 export function seedMeta(seed: number) { rng = new Rng(seed); }
+let ids: Rng | null = null;
+/** Nur für Balanceläufe: Auch Kennungen folgen dem Startwert, denn Angebote und Würfe hängen an ihnen. Nie im Spiel oder auf dem Server, dort müssen sie einmalig sein. */
+export function seedIds(seed: number | null) { ids = seed === null ? null : new Rng(seed ^ 0x5f3759df); }
 
 /** Eindeutige Kennung. `randomUUID` fehlt ohne HTTPS (z. B. iPhone im lokalen Netz). */
 export function newId(): string {
+  if (ids) return Array.from({ length: 4 }, () => Math.floor(ids!.next() * 2 ** 32).toString(16).padStart(8, '0')).join('-');
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   const b = new Uint8Array(16); if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b); else for (let i = 0; i < 16; i++) b[i] = Math.random() * 256;
   return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');

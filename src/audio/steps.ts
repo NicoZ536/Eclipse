@@ -76,7 +76,7 @@ export class Footwork {
   private others(s: Scene, me: Actor, now: number, map: LevelMap | undefined, desk: Desk) {
     const { actors } = s.g.state, fight = s.danger >= FIGHT; if (now >= this.next || now < this.next - 1) { this.next = now + PICK; this.choose(actors, me); }
     for (const a of actors) {
-      if (a.id === me.id || a.dead || a.downed) continue; const partner = a.kind === 'player' || a.kind === 'companion'; if ((fight && !a.boss) || !(partner || this.foes.includes(a.id))) continue;
+      if (a.id === me.id || a.dead || a.downed) continue; const partner = a.kind === 'player' || a.kind === 'companion' || a.defId === 'ward_guest'; if ((fight && !a.boss) || !(partner || this.foes.includes(a.id))) continue;
       const foe = partner ? null : foeStep(a.defId); if (!partner && !foe) continue; let g = this.gaits.get(a.id); if (!g) this.gaits.set(a.id, (g = new Gait()));
       if (!g.tick(a, partner ? strideOf(Math.hypot(a.vx, a.vz), sprints(a)) : foe![2], partner ? 1.5 : 0.5) || Math.hypot(a.x - me.x, a.z - me.z) > 20) continue; const at = { x: a.x, z: a.z }, bus = a.boss ? 'boss' : 'world';
       this.say(foe?.[0] ? { name: foe[0], bus, prio: PRIO.back, at, db: foe[1], rate: foe[3], send: 0.6 } : { ...sole(a, map, bus), at, db: partner ? PARTNER : foe![1] }, now, false, desk);
