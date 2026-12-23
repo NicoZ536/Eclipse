@@ -30,6 +30,9 @@ export interface RoomBackend {
   hero(accountId: string, characterId: string, rev?: number): Promise<Hero | 'no_save' | 'no_character'>;
   /** Karte erzeugen, möglichst außerhalb des Hauptfadens (75 bis 350 ms) */ map(spec: MapSpec): Promise<PreparedMap>;
   /** Lauf mit offenem Eintrag je Spieler anlegen; erst danach beginnt er */ openRun(run: RunStart): Promise<void>;
+  /** Wie `openRun`, für eine allein begonnene Mission: Die bisherige Beute wird in derselben Transaktion erster Zwischenstand. Wirft, wenn `openRun` laut Stand schon abgerechnet oder schon einmal übergeben ist. */
+  adoptRun(run: RunStart, from: { accountId: string; openRun: string; result: RunResult }): Promise<{ /** jetzige Fassung des Stands */ rev: number }>;
+  /** Gehört dieser Lauf dem Server, offen oder abgerechnet? */ knownRun(runId: string, accountId: string): Promise<boolean>;
   /** Dieser Spieler ging, bevor der Lauf begann: Eintrag ohne Abrechnung entfernen */ cancelRun(runId: string, accountId: string): Promise<void>;
   /** Zwischenstand gegen Absturz: Wird beim nächsten Start als „getrennt“ verbucht, falls der Lauf offen blieb. */ checkpoint(runId: string, results: { accountId: string; result: RunResult }[]): Promise<void>;
   /** Legt einen Fund des offenen Laufs an, in einer Transaktion mit dem Vermerk, dass er vergeben ist. Dass es ihn gibt, hat der Raum geprüft. `result`: Laufdaten als Zwischenstand. */
