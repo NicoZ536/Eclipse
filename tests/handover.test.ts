@@ -50,7 +50,9 @@ describe('Ereignisse und Rätsel', () => {
   const own = (w: World, i: Interactable, a: Actor, k = a.id) => w.mem.events?.[`${i.id}:${k}`];
   it('kennt jedes Ereignis und seine Merker', () => {
     // Ereignisse, die nichts behalten müssen: Der Zustand allein sagt alles, oder sie beginnen bewusst neu (siehe docs/ZUSAMMENSPIEL.md).
-    expect(allEvents().filter((e) => !e.keep).map((e) => e.id).sort()).toEqual(['caged_messenger', 'empty_mirror', 'will_o_wisp']);
+    const bare = allEvents().filter((e) => !e.keep).map((e) => e.id).sort(), alone = (id: string) => id.startsWith('prolog_'); expect(bare.filter((id) => !alone(id))).toEqual(['caged_messenger', 'empty_mirror', 'will_o_wisp']);
+    // Die erste Mission spielt jeder allein, sie zieht nie um (tests/prolog.app.test.ts); ihre Dinge kommen in keiner anderen Karte vor.
+    expect(bare.filter(alone)).toEqual(['prolog_cache', 'prolog_chest', 'prolog_fire', 'prolog_lever', 'prolog_shrine', 'prolog_well']); for (const region of EXPEDITION_REGIONS) for (let seed = 1; seed < 6; seed++) expect(new World(spec(region, seed)).state.interactables.some((i) => alone(String(i.data.event ?? '')))).toBe(false);
   });
   it('Schwurstein: Schwur, Zählstand und Frist gehen mit; der Lohn kommt genau einmal', () => {
     const { w, a, i } = withEvent('oathstone'); w.state.run.cleared = w.state.run.cleared.slice(0, 1); ask(w, a, i); choose(w, a, i, 'haste'); expect(own(w, i, a)).toMatchObject({ oath: 'haste' }); const { n, b } = swap(w, a), j = same(n, i); expect(own(n, j, b)).toEqual(own(w, i, a)); expect(j.state).toBe(0);
@@ -61,7 +63,7 @@ describe('Ereignisse und Rätsel', () => {
     expect(j).toMatchObject({ state: 1, prompt: '', data: { follow: b.id } }); expect(g.state).toBe(1); expect(own(n, j, b, 0)).toMatchObject({ d0: own(w, i, a, 0).d0, ambush: own(w, i, a, 0).ambush }); b.x = b.px = g.x; b.z = b.pz = g.z; j.x = g.x; j.z = g.z; const xp = n.lootOf(b.id).xp; eventDef('lost_soul')!.tick!(n, j, 0.1); expect(j.state).toBe(2); expect(n.lootOf(b.id).xp).toBeGreaterThan(xp);
   });
   it('Blutprüfung zwischen zwei Runden, Kettenglied und Riss mitten in der Arbeit gehen weiter', () => {
-    { const { w, a, i } = withEvent('blood_altar'); i.state = 1; i.prompt = 'Blutlohn fordern'; i.data.round = 2; const { n } = swap(w, a); expect(same(n, i)).toMatchObject({ state: 1, prompt: 'Blutlohn fordern', data: { round: 2 } }); }
+    { const { w, a, i } = withEvent('blood_altar'); i.state = 1; i.prompt = 'Lohn holen oder weiterkämpfen'; i.data.round = 2; const { n } = swap(w, a); expect(same(n, i)).toMatchObject({ state: 1, prompt: 'Lohn holen oder weiterkämpfen', data: { round: 2 } }); }
     { const { w, a, i } = withEvent('glowing_link'); ask(w, a, i); choose(w, a, i, 'pull'); i.progress = 0.4; eventDef('glowing_link')!.tick!(w, i, 0.1); const { n } = swap(w, a); expect(same(n, i)).toMatchObject({ state: 1, prompt: 'Kette ziehen', hold: 8, progress: 0.4 }); }
     { const { w, a, i } = withEvent('open_rift'); i.progress = 0.3; a.x = i.x; a.z = i.z; eventDef('open_rift')!.tick!(w, i, 0.1); own(w, i, a, 0).called = 24; const { n, b } = swap(w, a), j = same(n, i); expect(j.state).toBe(1); expect(own(n, j, b, 0)).toMatchObject({ p: 0.3, called: 24 }); for (let k = 0; k < 30; k++) n.step(); expect(Number.isFinite(j.progress)).toBe(true); }
   });
