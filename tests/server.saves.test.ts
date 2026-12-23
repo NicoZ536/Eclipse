@@ -12,6 +12,8 @@ import { contentSum } from '../src/meta/saving/compare';
 import { importText, open } from '../src/meta/saving/envelope';
 import { hero, item, loot } from './meta.helpers';
 import { PASSWORD, browser, cleanup, envelope, folder, profile, serve } from './server.kit';
+import { usePace } from '../src/data/pace';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 afterEach(cleanup);
 const DAY = 864e5;
 const player = async (s: Awaited<ReturnType<typeof serve>>, name = 'Mira') => { const b = browser(s.url); await b.json('POST', 'api/register', { name, password: PASSWORD }); return b; };

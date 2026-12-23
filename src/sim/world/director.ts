@@ -27,7 +27,7 @@ export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: n
   nightmare: { name: 'Albtraum', hp: 2.3, dmg: 1.8, level: 14, reward: 2.2 }, eclipse: { name: 'Eclipse', hp: 3.4, dmg: 2.4, level: 24, reward: 3.2 },
 };
 export function scaleEnemy(w: World, a: Actor) {
-  const d = DIFFICULTY[w.state.spec.difficulty], k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, more = questScale('foeHp', w.state.spec.quest) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? 1 + more / 2 : 1 + more;
+  const d = DIFFICULTY[w.state.spec.difficulty], k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, more = questScale('foeHp', w.state.spec.quest, w.players.length) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? 1 + more / 2 : 1 + more;
   a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
   a.mem.partyHp = party.foeHp; a.mem.steady = a.boss || a.midboss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core

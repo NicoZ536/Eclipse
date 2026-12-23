@@ -8,6 +8,8 @@ import * as A from '../src/meta/actions';
 import { buildSetup, collectEffects } from '../src/meta/setup';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { updateUnlocks } from '../src/meta/run';
+import { usePace } from '../src/data/pace';
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 
 const silent = () => { const h = hero({ level: 5 }); h.p.story.goals = GOALS.map((g) => g.id); return h; };
 const bag = (...r: Rarity[]) => r.map((rarity) => item({ rarity, itemLevel: 8 }));

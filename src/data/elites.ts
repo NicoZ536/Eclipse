@@ -3,7 +3,7 @@ import type { EliteModDef } from '../contracts/defs';
 import type { Actor } from '../contracts/sim';
 import type { World } from '../sim/World';
 import { EliteMods, reg } from '../sim/registry';
-import { addShield, area, beam, callMinions } from '../sim/ai/kit';
+import { addShield, area, beam, callMinions, feed } from '../sim/ai/kit';
 import { heroNear } from '../sim/ai/util';
 import { visibleHeroes } from '../sim/ai/senses';
 import { hypot } from '../core/math';
@@ -27,8 +27,7 @@ reg(EliteMods,
     const m = a.mem, now = w.state.time; if (a.hp + a.shield < (m.sum ?? 0) - 0.5) m.shieldAt = now + 7; m.sum = a.hp + a.shield; if (awake(w, a) && a.shield < a.stats.maxHp * 0.2 && now > (m.shieldAt ?? 0)) { addShield(w, a, a.stats.maxHp * 0.2); m.sum = a.hp + a.shield; } } }),
   mod('swift', 'Windschnell', '#e8f06a', 'Läuft und greift schneller an.', { onSpawn: (_w, a) => { a.stats.moveSpeed *= 1.35; a.mem.tempo = 0.65; } }),
   mod('vampiric', 'Blutdurstig', '#d86aa8', 'Heilt sich mit jedem Treffer.', { onHit: (w, a, t) => { if ((a.mem.bloodAt ?? 0) > w.state.time) return; a.mem.bloodAt = w.state.time + 1; beam(w, 'blood_drain', t, a, 'shadow');
-    // Insgesamt höchstens 60 % seines Lebens: Einen Koloss heilte es sonst schneller, als ein einzelner Held ihn verletzt.
-    const heal = Math.min(a.stats.maxHp * 0.045, a.mem.bloodLeft ?? a.stats.maxHp * 0.6); if (heal > 0) { a.mem.bloodLeft = (a.mem.bloodLeft ?? a.stats.maxHp * 0.6) - heal; w.heal(a, a, heal); } } }),
+    feed(w, a, a.stats.maxHp * 0.045, 0.6); } }),
   mod('frostbound', 'Frostgebunden', '#9fe8ff', 'Seine Treffer unterkühlen, und um ihn herum bricht Eis aus dem Boden.', { onHit: (w, a, t) => { w.status(t, 'chill', 3, { src: a }); }, onTick: (w, a) => { if (awake(w, a, 7) && due(w, a, 'frost', 7, 3)) for (let i = 0; i < 6; i++) { const an = (i / 6) * Math.PI * 2 + a.id; area(w, a, { x: a.x + Math.sin(an) * 3.2, z: a.z + Math.cos(an) * 3.2, shape: { k: 'circle', r: 1.2 }, look: 'ice_burst', element: 'ice', arm: 1.1, dmg: 0.7, status: [{ id: 'chill', dur: 3 }] }); } } }),
   mod('stormcharged', 'Sturmgeladen', '#7aa8ff', 'Blitze schlagen dort ein, wo du eben noch standest.', { onHit: (w, a, t) => { w.status(t, 'shock', 4, { src: a }); }, onTick: (w, a) => { if (!awake(w, a, 12) || !due(w, a, 'storm', 3.4, 2)) return; for (const h of visibleHeroes(w, a)) if (hypot(h.x - a.x, h.z - a.z) < 12) area(w, a, { x: h.x, z: h.z, shape: { k: 'circle', r: 1.5 }, look: 'lightning_strike', element: 'lightning', arm: 0.9, dmg: 0.8, status: [{ id: 'shock', dur: 4 }] }); } }),
 );

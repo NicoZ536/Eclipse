@@ -10,7 +10,7 @@ import { lineClear, resolveCircle } from '../../sim/movement';
 import { seen } from '../../sim/ai/senses';
 import type { World } from '../../sim/World';
 import type { Actor } from '../../contracts/sim';
-import { addShield, area, beam, blink, callMinions, fan, ringWave, shot } from '../../sim/ai/kit';
+import { addShield, area, beam, blink, callMinions, fan, feed, ringWave, shot } from '../../sim/ai/kit';
 import { navOf } from '../../sim/ai/nav';
 
 type Opt = Partial<AbilityDef>;
@@ -73,7 +73,7 @@ reg(Abilities,
     onTick: ({ w, a, target }, t, dt) => {
       if (!target || !seen(w, a, target) || dist(a.x, a.z, target.x, target.z) > 8.5 || !lineClear(w, a.x, a.z, target.x, target.z)) { if (a.action) { a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; } return; }
       a.facing = angleTo(a.x, a.z, target.x, target.z); if (Math.floor(t / 0.4) === Math.floor((t - dt) / 0.4) && t > dt) return;
-      beam(w, 'soul_drain', target, a, 'spirit'); const got = w.damage(a, target, { amount: 0.32, element: 'spirit', dot: true, secondary: true }); target.energy = Math.max(0, target.energy - 7); w.heal(a, a, got * 1.5 + a.stats.maxHp * 0.015);
+      beam(w, 'soul_drain', target, a, 'spirit'); const got = w.damage(a, target, { amount: 0.32, element: 'spirit', dot: true, secondary: true }); target.energy = Math.max(0, target.energy - 7); feed(w, a, got * 1.5 + a.stats.maxHp * 0.015, 1);
     } }),
   foe('se_burst', 'Hungerstoß', 2.6, 0.85, 6, { element: 'spirit', anim: 'roar', aim: 'self', recover: 0.7, tags: ['heavy'], hits: [circle(3.1, 1.35, 0, { heavy: true, knockback: 2 })] }),
   // ---------------------------------------------------------------- Koloss

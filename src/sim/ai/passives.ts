@@ -5,12 +5,13 @@
 import type { Actor } from '../../contracts/sim';
 import type { EffectDef } from '../../contracts/defs';
 import type { World } from '../World';
+import { feed } from './kit';
 import { EliteMods, Enemies } from '../registry';
 
 const resist: EffectDef = { id: 'ai_resist', incoming: ({ a, element }) => 1 - (Enemies.find(a.defId)?.resist?.[element] ?? 0) };
 /** Nur direkte Treffer: Bodenflächen und Fernwirkungen lösen Elite-Haken nicht aus. */
 const elite: EffectDef = { id: 'ai_elite', onHit: ({ w, a, target, tags }) => { if (!tags.includes('zone')) for (const id of a.elite) EliteMods.find(id)?.onHit?.(w, a, target); } };
-const leech: EffectDef = { id: 'ai_leech', onHit: ({ w, a, target, tags }) => { if (!tags.includes('leech')) return; target.energy = Math.max(0, target.energy - 8); w.heal(a, a, a.stats.maxHp * 0.03); } };
+const leech: EffectDef = { id: 'ai_leech', onHit: ({ w, a, target, tags }) => { if (!tags.includes('leech')) return; target.energy = Math.max(0, target.energy - 8); feed(w, a, a.stats.maxHp * 0.03, 1); } };
 /** Verwundbarkeitsfenster und Schutzphasen der Bosse und Zwischengegner: mem.taken ist ein Schadensfaktor. */
 const bossGuard: EffectDef = { id: 'ai_boss', incoming: ({ a }) => a.mem.taken ?? 1 };
 

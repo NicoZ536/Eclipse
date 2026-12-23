@@ -87,7 +87,9 @@ Gemessen mit `tests/quests.career.ts`: je Klasse eine ganze Laufbahn auf echten 
 
 Niederlagen dabei: 2, 6, 0 und 3, alle ab den Aschelanden. **Nicht enthalten:** freie Expeditionen, Erkunden abseits des Wegs, Gruppen, Menschen, die öfter verlieren. Kein Mensch ist gemessen; mit einem Drittel Unsicherheit liegt die Spanne bei 18 bis 35 Stunden. „Rund 30“ ist damit plausibel, aber nicht bewiesen.
 
-**Stellschrauben** (`src/data/pace.ts`): `CHAPTER_QUESTS` für die Zahl der Läufe (ein Auftrag mehr je Etappe in Kapitel 2 bis 5 sind rund 4,5 Stunden), `quest` für Leben und Zahl der Gegner in Aufträgen (Bosse und Zwischengegner halb, Eliten gar nicht, Schützlinge halten im selben Maß mehr aus) und für die Fundchance. Schritte der Geschichte laufen über den ganzen Grundriss (`QuestSpec.long`), freie Aufträge über einen Ausschnitt.
+**Gruppen:** Auf den schwersten Schritten von Kapitel 4 und 5 gewinnen zwei Bots 38 von 48 Läufen, einer mit Begleiter 19 von 24. Läufe zu zweit dauern rund ein Viertel kürzer, eine ganze Laufbahn zu zweit ist nicht gemessen.
+
+**Stellschrauben** (`src/data/pace.ts`): `CHAPTER_QUESTS` für die Zahl der Läufe (ein Auftrag mehr je Etappe in Kapitel 2 bis 5 sind rund 4,5 Stunden), `quest` für Leben und Zahl der Gegner in Aufträgen (Bosse und Zwischengegner halb, Eliten gar nicht, Schützlinge halten im selben Maß mehr aus, in Gruppen gelten nur drei Zehntel des Zuschlags, weil `PARTY` dort schon mehr und zähere Gegner stellt) und für die Fundchance. Schritte der Geschichte laufen über den ganzen Grundriss (`QuestSpec.long`), freie Aufträge über einen Ausschnitt.
 
 **Neues alle 15 bis 20 Minuten** braucht rund 105 Anlässe. Vorhanden sind etwa 175, wenn sie einzeln kommen: 28 Level, 11 Fähigkeiten und Gegenstände, 12 Ausbauten, 48 Gespräche, 7 Bilder am Feuer, 19 Ereignisse, 10 Elitemerkmale, 29 Schritte und Wünsche, 10 Zwischengegner und Bosse. **Großes alle zwei bis drei Stunden:** Zwischengegner in der Mitte, Boss am Ende, dazwischen Fähigkeit oder Ausbaustufe.
 

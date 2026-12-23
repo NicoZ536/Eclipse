@@ -22,6 +22,7 @@ beforeEach(() => {
 });
 const apps: any[] = []; afterEach(() => { for (const a of apps.splice(0)) a.coop.leave(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const { usePace } = await import('../src/data/pace');
+usePace(false); // prüft die bisherige Stellung, auch wenn CHAPTERS_LIVE an ist
 const { App } = await import('../src/app/App');
 const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {}), settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
@@ -71,7 +72,7 @@ describe('Unterbrochene Expedition', () => {
   });
   it('neues Tempo: Auch der Auftrag übersteht den Absturz', async () => { usePace(true); try {
     const a = await tab(), w = expedition(a); w.state.run.quest!.complete = true; w.endRun(true); frames(a, 1.5); expect(a.screen).toBe('game'); expect(saved().openRun.phase).toBe('victory'); kill(a); const b = await tab(); expect(b.system.recovered.summary.victory).toBe(true); expect(b.character.stats.victories).toBe(1); expect(b.profile.story.chapters.woods.free).toBe(1); expect(recoveredText(b.system.recovered).title).toContain('Sieg');
-  } finally { usePace(); } });
+  } finally { usePace(false); } });
   it('schweigt, wenn nichts zu bergen war', async () => { const a = await tab(); expedition(a, false); fire('pagehide'); kill(a); const b = await tab(); expect(b.system.recovered).toBeNull(); expect(b.character.stats.runs).toBe(0); expect(saved().openRun).toBeUndefined(); });
   it('übersteht gelöschte Charaktere und beschädigte Zwischenstände', async () => {
     const a = await tab(); expedition(a); fire('pagehide'); const good = saved(); kill(a); const before = books(good), boot = async (fn: (p: any) => void) => { const p = structuredClone(good); fn(p); const s = createSaveStore([localStorageBackend(storage(new Map()))]), t = await tab({ profile: s.importText(JSON.stringify(p)) }); expect(t.profile.openRun).toBeUndefined(); return t; };
