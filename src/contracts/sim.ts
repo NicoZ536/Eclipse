@@ -216,6 +216,7 @@ export interface RunState {
   /** Segen je Spieler (nur für diesen Lauf) */ boons: Record<number, BoonRef[]>;
   bossId: number;
   /** Boss des Gebiets ist gefallen; Freischaltungen gelten damit auch, wenn der Lauf danach scheitert */ bossDown?: boolean;
+  /** Frostkrone: von den Helden entzündete Feuer; ist jemand ganz erfroren (Stufe 5)? */ fires?: number; frozen?: boolean;
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
 }
 

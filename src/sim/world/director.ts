@@ -1,5 +1,5 @@
 /** Regie des Laufs: Begegnungsrhythmus, Siegel, Wegweiser, Bossauftritt, Belohnungen, Stimmung. */
-import type { DifficultyId } from '../../contracts/ids';
+import type { DifficultyId, MiniBossId } from '../../contracts/ids';
 import type { Actor, MapRoom, SimEvent } from '../../contracts/sim';
 import type { World } from '../World';
 import { damp, dist2, hypot } from '../../core/math';
@@ -13,6 +13,7 @@ import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, s
 import { giveXp, healOrb, offerBoons, spawnChest, storyAll } from './api';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
+import { isCold, updateCold } from './cold';
 import { updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, endingFor } from './talk';
@@ -44,7 +45,7 @@ export function updateDirector(w: World, dt: number) {
   readEvents(w); if (s.run.phase === 'hub' || s.run.phase === 'active') updateDialogs(w); // nach Laufende nichts mehr nachreichen
   if (s.run.phase === 'hub') { updateHub(w, dt); updateScenes(w, dt); return; }
   for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
-  if (s.run.phase === 'active') { keepRunEffects(w); triggerRooms(w); updateFights(w, dt); updateRescue(w, dt); updateBoss(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { keepRunEffects(w); if (isCold(w)) updateCold(w, dt); triggerRooms(w); updateFights(w, dt); updateRescue(w, dt); updateBoss(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -79,11 +80,13 @@ const near = (w: World, r: MapRoom, pad: number) => w.players.some((p) => inRoom
 const hash = (w: World, id: number) => ((w.state.spec.seed * 31 + id * 7919) % 997) / 997;
 
 function keyFight(w: World, r: MapRoom) {
-  const waves = [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 1.15), r.depth, partyOf(w).keyElites)];
+  // Zwischenboss: eine Welle zum Aufwärmen, dann er allein
+  const mini = r.tags.find((t) => t.startsWith('mini:'))?.slice(5) as MiniBossId | undefined;
+  const waves = mini ? [compose(w, waveBudget(w, r.depth, 0.7), r.depth), [{ id: mini }]] : [compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 0.9), r.depth), compose(w, waveBudget(w, r.depth, 1.15), r.depth, partyOf(w).keyElites)];
   startFight(w, r.id, {
     kind: 'key', lock: true, waves,
     onDone: () => {
-      w.mem.keysLeft--; spawnChest(w, r.id, r.x, r.z + 2.5, 2); healOrb(w, r.x, r.z, 0.3); raiseFallen(w, r); const t = REGION_TEXT[w.state.spec.regionId]!;
+      w.mem.keysLeft--; spawnChest(w, r.id, r.x, r.z + 2.5, mini ? 3 : 2); healOrb(w, r.x, r.z, 0.3); raiseFallen(w, r); const t = REGION_TEXT[w.state.spec.regionId]!;
       w.emit({ type: 'fx', fx: 'seal_break', x: r.x, z: r.z, r: 6, element: 'arcane' }); w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.7 });
       for (const p of w.players) { w.toast(p.id, w.mem.keysLeft > 0 ? t.sealBroken : t.bossOpen, 'epic'); offerBoons(w, p.id, { title: 'Das Siegel bricht' }); }
       if (w.mem.keysLeft <= 0) { const b = bossRoom(w); if (b) setRoomGates(w, b.id, false); } updateObjective(w);
@@ -125,8 +128,8 @@ function readEvents(w: World) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId) continue; // Beschwörungen zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
-    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss ? 1 : partyOf(w).reward)); rollDrops(w, e.defId, e.x, e.z, e.boss ? 'boss' : e.elite ? 'elite' : 'normal'); }
-    if (e.boss && d.boss) bossFallen(w, e);
+    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss ? 1 : partyOf(w).reward)); rollDrops(w, e.defId, e.x, e.z, e.boss && e.actorId === w.state.run.bossId ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
+    if (e.boss && d.boss) { if (Regions.get(w.state.spec.regionId).boss === d.boss.id) bossFallen(w, e); else storyAll(w, `boss_${d.boss.id}`); }
   }
 }
 

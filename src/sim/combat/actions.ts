@@ -187,16 +187,18 @@ export function updateActions(w: World, dt: number) {
 }
 function endDash(a: Actor) { if (a.mem.dash) { a.mem.dash = undefined; a.y = 0; } }
 
+/** Kältestufe der Frostkrone (Regel in world/cold). Steht hier, weil auch die Vorhersage im Browser danach geht. */
+const coldStage = (a: Actor) => { if (a.kind === 'player') for (const s of a.statuses) if (s.id === 'cold') return s.stacks; return 0; };
 /** Ausdauer, ab der nach völliger Erschöpfung wieder gesprintet werden kann. */
 const SECOND_WIND = 15;
 function move(w: World, a: Actor, dt: number) {
   const i = a.intent, act = a.action, d = act ? Abilities.find(act.id) : undefined, rooted = w.has(a, 'root');
-  const slow = rooted ? 0 : (w.has(a, 'chill') ? 0.65 : 1) * (w.has(a, 'slow') ? 0.6 : 1) * (w.has(a, 'haste') ? 1.25 : 1) * (a.guarding ? 0.45 : 1);
+  const slow = rooted ? 0 : (w.has(a, 'chill') ? 0.65 : 1) * (w.has(a, 'slow') ? 0.6 : 1) * (w.has(a, 'haste') ? 1.25 : 1) * (a.guarding ? 0.45 : 1) * (coldStage(a) >= 4 ? 0.88 : 1);
   // Außer Atem: Wer sich leer sprintet, braucht erst wieder etwas Ausdauer. Sonst flackerte der Lauf an der Nullgrenze.
   if (a.stamina <= 1) a.mem.winded = true; else if (a.stamina >= SECOND_WIND) a.mem.winded = false;
   const len = Math.min(1, hypot(i.mx, i.mz)), sprint = i.sprint && len > 0.3 && !act && !a.guarding && !a.mem.winded;
   if (sprint && a.kind === 'player') a.stamina = Math.max(0, a.stamina - 9 * (1 - fv(a, 'sprint_cost') / 100) * dt);
-  else if (!a.guarding && act?.id !== 'dodge') a.stamina = Math.min(a.stats.maxStamina, a.stamina + a.stats.staminaRegen * (act ? 0.35 : 1) * dt);
+  else if (!a.guarding && act?.id !== 'dodge') a.stamina = Math.min(a.stats.maxStamina, a.stamina + a.stats.staminaRegen * (act ? 0.35 : 1) * (coldStage(a) >= 3 ? 0.7 : 1) * dt);
   const k = a.stats.moveSpeed * i.speed * slow * (act ? d?.move ?? 0 : 1) * (sprint ? 1.4 : 1), tx = i.mx * k, tz = i.mz * k;
 
   const ds = a.mem.dash as { dir: number; speed: number; t: number; dur: number; h: number; id?: string } | undefined;

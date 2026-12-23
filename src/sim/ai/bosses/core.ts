@@ -12,6 +12,7 @@ import { navOf, walkTo } from '../nav';
 import { aliveHeroes } from '../util';
 import { bark, blink } from '../kit';
 import { clearOrder } from '../orders';
+import { bossLine, type BossMoment } from '../../../data/story/regions';
 import { inTurn, isGroup, partyOf } from '../../party';
 import { LEASH, pickTarget, visibleHeroes } from '../senses';
 
@@ -46,7 +47,7 @@ const PATIENCE = 4;
 const ALONE = { hp: 0.8, power: 0.85 };
 const specs = new Map<string, BossSpec>();
 
-export const arenaOf = (w: World, a: Actor) => w.map.arena ?? { x: a.mem.homeX as number, z: a.mem.homeZ as number, r: 13 };
+export const arenaOf = (w: World, a: Actor): { x: number; z: number; r: number } => a.mem.den ?? w.map.arena ?? { x: a.mem.homeX as number, z: a.mem.homeZ as number, r: 13 };
 /** Begehbarer Punkt in der Arena; rückt bei Hindernissen zur Mitte. */
 export function arenaPoint(b: Pick<Boss, 'w' | 'arena'>, angle: number, d: number, radius = 0.5): { x: number; z: number } {
   const n = navOf(b.w); for (let k = d; k > 0; k -= 0.6) { const x = b.arena.x + Math.sin(angle) * k, z = b.arena.z + Math.cos(angle) * k; if (n.fits(x, z, radius)) return { x, z }; } return b.w.freeSpot(b.arena.x, b.arena.z, radius);
@@ -83,13 +84,13 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
     if (party.bossHp !== 1 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * party.bossHp); a.hp = a.stats.maxHp; m.partyHp = party.foeHp * party.bossHp; }
     if (w.heroes.length < 2 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * ALONE.hp); a.hp = a.stats.maxHp; a.stats.power *= ALONE.power; } m.mood0 = { ...w.state.mood }; m.alert = m.alarmed = true; m.queue = []; m.next = now + 3; w.emit({ type: 'bossIntro', actorId: a.id, bossId: s.id }); setAction(a, 'intro', 0, 0, 2.6, 'roar'); w.status(a, 'invulnerable', 2.6); mood(w, s, 1); return;
   }
-  if (!m.introLine && now - m.introAt > 0.7) { m.introLine = true; speak(w, a, s.id, s.intro); }
+  if (!m.introLine && now - m.introAt > 0.7) { m.introLine = true; speak(w, a, s.id, s.intro, 'intro'); }
   // ---- Phasenwechsel
   const threshold = def.boss!.phases[boss.phase - 1];
   if (!m.transEnd && threshold !== undefined && a.hp < a.stats.maxHp * threshold) {
     boss.phase++; m.transEnd = now + TRANSITION; a.hp = Math.max(a.hp, a.stats.maxHp * (threshold - 0.02)); sweep(w, a); clearOrder(w); m.queue = []; m.exposed = 0; for (const st of [...a.statuses]) w.clearStatus(a, st.id);
     setAction(a, 'phase', 0, 0, TRANSITION, 'roar'); w.status(a, 'invulnerable', TRANSITION); a.poise = a.maxPoise; w.emit({ type: 'bossPhase', actorId: a.id, bossId: s.id, phase: boss.phase }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 1 });
-    const line = s.lines[boss.phase - 2]; if (line) speak(w, a, s.id, line); mood(w, s, boss.phase); s.onPhase?.(frame(w, a, a, dt, now, arena));
+    const line = s.lines[boss.phase - 2]; if (line) speak(w, a, s.id, line, boss.phase === 2 ? 'phase2' : 'phase3'); mood(w, s, boss.phase); s.onPhase?.(frame(w, a, a, dt, now, arena));
   }
   if (m.transEnd) { boss.transition = clamp01(1 - (m.transEnd - now) / TRANSITION); if (now < m.transEnd) return; m.transEnd = 0; boss.transition = 0; m.next = now + 0.4; s.onSettle?.(frame(w, a, a, dt, now, arena)); }
   if (now - m.introAt < 2.6) return;
@@ -115,7 +116,7 @@ function turnTarget(w: World, a: Actor): Actor | null {
   const t = inTurn(a, 'target', l, 1)[0]!; m.turnOf = m.target = t.id; m.turnAt = m.lastAt; m.turnUntil = w.state.time + PATIENCE; return t;
 }
 /** Auftritt, Phasen und Ende erzählt die Geschichte (data/story), sobald die Regie den Kampf führt; eigene Zeilen gelten nur ohne sie. */
-function speak(w: World, a: Actor, id: BossId, text: string) { if (w.state.run.bossId !== a.id) bark(w, a, text, 0, id); }
+function speak(w: World, a: Actor, id: BossId, text: string, when?: BossMoment) { if (w.state.run.bossId !== a.id) bark(w, a, (a.mem.den && when ? bossLine(w, id, when) : null) ?? text, 0, id); }
 function setRest(b: Boss, s: BossSpec, len: number) { const r = s.rest[b.phase - 1] ?? [1, 1.5], late = b.now - b.m.introAt > 360 ? 0.5 : 1; b.m.next = b.now + len + b.w.rng.range(r[0], r[1]) * late * partyOf(b.w).bossRest; }
 const aim = (b: Boss, id: string) => order(b, id, b.t);
 const frame = (w: World, a: Actor, t: Actor, dt: number, now: number, arena: Boss['arena']): Boss => ({ w, a, t, dt, now, arena, phase: a.boss!.phase, m: a.mem, gap: t === a ? 99 : Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius), dir: t === a ? a.facing : angleTo(a.x, a.z, t.x, t.z) });
@@ -130,6 +131,6 @@ export function stalk(b: Boss, keep: number, speed: number) {
 }
 /** Vom Akteurslauf nach dem Tod eines Bosses aufgerufen. */
 export function endBoss(w: World, a: Actor) {
-  const s = specs.get(a.defId); if (!s) return; sweep(w, a); clearOrder(w); speak(w, a, s.id, s.death); s.onEnd?.(w, a);
+  const s = specs.get(a.defId); if (!s) return; sweep(w, a); clearOrder(w); speak(w, a, s.id, s.death, 'death'); s.onEnd?.(w, a);
   const m0 = a.mem.mood0; if (m0) { w.state.mood.arena = m0.arena; w.state.mood.eclipse = m0.eclipse; }
 }

@@ -92,7 +92,7 @@ function appear(w: World, f: Fight, q: Waiting, heroes: Actor[]) {
     const x = room.x + Math.sin(a) * d, z = room.z + Math.cos(a) * d; if (solidAt(w.map, x, z)) continue;
     const near = Math.min(99, ...heroes.map((h) => dist(h.x, h.z, x, z))), sc = (near < 5 ? -50 + near : 0) + (back ? near : -near * 0.4) + w.rng.range(0, 4); if (sc > bs) { bs = sc; best = { x, z }; }
   }
-  const a = w.spawnEnemy(s.id, best.x, best.z, { level: w.mem.level as number, elite: s.elite, look: visible ? 'none' : 'emerge', roomId: room.id }); if (!visible || f.active) a.mem.alert = true; f.ids.push(a.id); if (f.onSpawn) { a.mem.place = i; f.onSpawn(w, a, i); } if (q.hp) a.hp = a.stats.maxHp * q.hp;
+  const a = w.spawnEnemy(s.id, best.x, best.z, { level: w.mem.level as number, elite: s.elite, look: visible ? 'none' : 'emerge', roomId: room.id }); if (!visible || f.active) a.mem.alert = true; f.ids.push(a.id); if (f.onSpawn) { a.mem.place = i; f.onSpawn(w, a, i); } if (q.hp) a.hp = a.stats.maxHp * q.hp; if (a.boss) a.mem.den = { x: room.x, z: room.z, r: room.r };
 }
 /** Ein Platz wurde endgültig frei: Kommende Wellen schrumpfen auf das, was die Verbliebenen erwartet hätte. */
 export function shrinkFights(w: World, from: number, to: number) {

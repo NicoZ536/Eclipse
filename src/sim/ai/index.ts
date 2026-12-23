@@ -6,6 +6,7 @@ import { navOf } from './nav';
 import { AFTERMATH } from './enemies';
 import { holdOutside } from './tactics';
 import './companions';
+import './frost';
 import './summons';
 import './bosses';
 import { endBoss } from './bosses/core';

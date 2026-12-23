@@ -88,7 +88,7 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
   if (src && !s.raw) {
     v *= 1 + (src.stats.elem[s.element] ?? 0);
     if (s.ability) v *= 1 + fv(src, `dmg_${s.ability}`) / 100;
-    if (w.has(src, 'weaken')) v *= 0.75; if (w.has(src, 'empower')) v *= 1.3; if (w.has(src, 'enrage')) v *= 1.25;
+    if (w.has(src, 'weaken')) v *= 0.75; if (w.has(src, 'empower')) v *= 1.3; if (w.has(src, 'enrage')) v *= 1.25; if (w.has(src, 'warm')) v *= 1.12;
   }
   v *= s.element === 'physical' ? armorFactor(t.stats.armor, src?.level ?? t.level) : 1 - clamp(t.stats.resist, 0, 0.75);
   if (w.has(t, 'vulnerable')) v *= 1.25; if (w.has(t, 'mark')) v *= 1.2; if (w.has(t, 'fortify')) v *= 0.5;
