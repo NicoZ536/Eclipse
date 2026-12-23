@@ -110,7 +110,7 @@ export class RiggedFigure implements Figure {
 
   /** tatsächliche Geschwindigkeit und Drehrate aus der Bewegung der Wurzel */
   private motion(a: Actor, dt: number) {
-    const p = this.root.position, yaw = this.root.rotation.y, sc = this.root.scale.x; if (Number.isNaN(this.last.x) || this.last.distanceToSquared(p) > 9) { this.last.copy(p); this.lastYaw = yaw; this.chains.reset(); this.feet?.reset(); this.body.reset(); this.course.reset(); this.S.edgeR.reset(); this.S.edgeL.reset(); this.S.gripR.reset(); this.S.gripL.reset(); this.S.gripW.reset(); this.vx = this.vz = 0; }
+    const p = this.root.position, yaw = this.root.rotation.y, sc = this.root.scale.x; if (Number.isNaN(this.last.x) || this.last.distanceToSquared(p) > 9) { this.last.copy(p); this.lastYaw = yaw; this.chains.reset(); this.feet?.reset(); this.body.reset(); this.course.reset(); this.S.edgeR.reset(); this.S.edgeL.reset(); this.S.gripR.reset(); this.S.gripL.reset(); this.S.gripW.reset(); this.S.reachR.reset(); this.S.reachL.reset(); this.vx = this.vz = 0; }
     const dx = (p.x - this.last.x) / sc, dz = (p.z - this.last.z) / sc, c = cos(yaw), si = sin(yaw); this.mx = dx * c - dz * si; this.mz = dx * si + dz * c; this.turn = angleDiff(this.lastYaw, yaw);
     if (dt > 1e-4) { const wx = dx / dt, wz = dz / dt; if (wx * wx + wz * wz < 400) { const k = 1 - decay(34 * dt); this.vx += (wx - this.vx) * k; this.vz += (wz - this.vz) * k; } /* im Trefferstopp läuft die Zeit langsamer als der Weg: altes Tempo behalten */ }
     this.last.copy(p); this.lastYaw = yaw; if (p.y < 0.02 && this.high > 0.25) this.body.land(Math.min(1.4, this.high)); this.high = p.y < 0.02 ? 0 : Math.max(this.high, p.y);
@@ -166,7 +166,7 @@ export class RiggedFigure implements Figure {
     if (a.anim.seq !== this.seq || name !== this.clipName) { this.seq = a.anim.seq; this.play(name, a); }
     // kurz vor dem Auslösen übernimmt wieder die Bewegung der Aktion selbst
     if (this.inserted && a.action && a.action.t > a.action.windup - 0.45) this.play(name, a, true);
-    const goal = this.clip && !this.inserted && this.resumed ? a.action?.t ?? a.anim.t : a.anim.t; this.animT += dt; const err = goal - this.animT; if (Math.abs(err) > 0.12) this.animT = goal; else this.animT += err * (1 - decay(17.26 * dt));
+    const goal = this.clip && !this.inserted && this.resumed ? a.action?.t ?? a.anim.t : a.anim.t; this.animT += dt; const err = goal - this.animT; if (Math.abs(err) > 0.6) this.animT = goal; else this.animT += clamp(err * (1 - decay(17.26 * dt)), -dt, 0.8 * dt); // nach einem Trefferstopp holt sie zügig auf, ohne zu springen
     // Clip: neue Bewegung sofort, der Versatz der alten klingt darüber aus
     const T = this.K, B0 = this.body; let c = this.clip, u = -1, was = this.u; if (c && (u = this.clock(c, a, this.animT)) < 0) { this.clip = c = null; this.cut = 0.36; } // ausgelaufen: zurück in die Haltung
     const quiet = !c && this.resting && this.cut <= 0; if (c) this.u = this.pose(c, u, a, T); else { if (!quiet) T.set(this.stance); this.u = 0; }

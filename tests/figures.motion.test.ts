@@ -185,6 +185,13 @@ describe('Bewegung', () => {
     const roam = (until: number) => { const f: any = createNpcFigure('corvin', qualityFor('medium')), a: any = { ...IDLE_ACTOR, team: 'heroes', defId: 'npc_corvin', statuses: [], anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } }, was = new THREE.Vector3(); let way = 0; speech.until = until; for (let n = 0; n < 240; n++) { a.anim.t += 1 / 60; f.update(a, 1 / 60, null); const h = f.S.p[B.handL]; if (n > 30) way += was.distanceTo(h); was.copy(h); } f.dispose(); speech.until = 0; return way; };
     const talk = roam(performance.now() + 1e6), idle = roam(0); expect(talk).toBeGreaterThan(idle * 2); expect(talk).toBeGreaterThan(0.4);
   });
+  it('Nach einem langen Trefferstopp holt der Schlag auf, ohne zu springen', () => {
+    const f: any = createFigure({ ...IDLE_ACTOR, kind: 'player', team: 'heroes', defId: 'guardian', look: { weapon: 'sword_shield', armorTier: 3, weaponTier: 2, tint: '#5a3fa0' } } as unknown as Actor, qualityFor('medium')), dt = 1 / 60, w = 0.25, L = 0.95;
+    const a: any = { ...IDLE_ACTOR, kind: 'player', team: 'heroes', defId: 'guardian', look: { weapon: 'sword_shield', armorTier: 3, weaponTier: 2, tint: '#5a3fa0' }, statuses: [], anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } }; for (let i = 0; i < 40; i++) f.update(a, dt, null);
+    a.action = { id: 't', phase: 'windup', t: 0, windup: w, active: 0.1, recover: 0.6, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 }; a.anim = { clip: 'heavy', t: 0, dur: L, seq: 2 }; let most = 0, was = 0;
+    for (let t = dt; t < L - 0.05; t += dt) { a.anim.t = a.action.t = t; f.update(a, t > w && t < w + 0.2 ? dt * 0.06 : dt, null); if (t > w + 0.2) most = Math.max(most, f.animT - was); was = f.animT; }
+    expect(most).toBeLessThan(dt * 2); expect(Math.abs(f.animT - a.anim.t)).toBeLessThan(0.05); f.dispose();
+  });
   it('Vierbeiner setzen die Füße in echter Folge', () => {
     const falls = (speed: number) => { const out: [number, number][] = [], was = [1, 1, 1, 1]; let air = 0, n = 0; play('thorn_beast', null, [{ t: 0, run: [0, speed] }], 3.2, 120, (f, t) => { if (t < 1.6) return; const p = f.feet.planted; n++; if (!(p[0] + p[1] + p[2] + p[3])) air++; for (let i = 0; i < 4; i++) { if (p[i] && !was[i]) out.push([i, t]); was[i] = p[i]; } }); return { order: out.map((o) => 'abcd'[o[0]]).join(''), out, air: air / n }; };
     const walk = falls(1.1); expect('cadbcadbcadb').toContain(walk.order.slice(0, 5)); expect(walk.air).toBe(0); // hinten links, vorn links, hinten rechts, vorn rechts

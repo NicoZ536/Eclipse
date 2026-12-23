@@ -9,10 +9,11 @@ const q1 = new Q(), q2 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), pole
 
 /** keine Drehung */ export const I = new Q();
 
+/** größtes Drehtempo eines Arms um die Schulter (rad/s) */ const ARM_TURN = 45;
 /** Knochenlagen im Modellraum einer Figur. */
 export class BoneState {
   readonly p: THREE.Vector3[]; readonly q: THREE.Quaternion[]; readonly s: Float32Array; readonly rest: THREE.Vector3[]; readonly n: number; /** Ruhelage relativ zum Elternknochen */ private rel: Float64Array;
-  /** Waffenrichtung im letzten Bild, dazu dessen Dauer */ readonly edgeR = new Heading(); readonly edgeL = new Heading(); readonly gripR = new Grip(); readonly gripL = new Grip(); /** Waffe am Boden */ readonly gripW = new Grip(); dt = 1 / 60;
+  /** Waffenrichtung im letzten Bild, dazu dessen Dauer */ readonly edgeR = new Heading(); readonly edgeL = new Heading(); readonly gripR = new Grip(); readonly gripL = new Grip(); /** Waffe am Boden */ readonly gripW = new Grip(); /** Richtung von der Schulter zur Hand */ readonly reachR = new Heading(ARM_TURN); readonly reachL = new Heading(ARM_TURN); dt = 1 / 60;
   constructor(readonly rig: Rig) { this.n = rig.names.length; this.rest = Array.from({ length: this.n }, (_, i) => new V(rig.pos[i * 3]!, rig.pos[i * 3 + 1]!, rig.pos[i * 3 + 2]!)); this.p = this.rest.map((v) => v.clone()); this.q = this.rest.map(() => new Q()); this.s = new Float32Array(this.n).fill(1); this.rel = Float64Array.from(rig.pos, (v, k) => { const a = rig.parent[(k / 3) | 0]!; return a < 0 ? v : v - rig.pos[a * 3 + (k % 3)]!; }); }
   /** starre Weitergabe vom Elternknochen */
   follow(i: number) {
@@ -109,6 +110,10 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   }
   // Dicht an der eigenen Schulter vorbei führt der Weg der Hand vorn und außen herum, sonst schlüge der ganze Arm um
   const ex = tgt.x - sh.x, ey = tgt.y - sh.y, ez = tgt.z - sh.z, e2 = ex * ex + ey * ey + ez * ez, room = 0.52 * arm; if (e2 < room * room) { const k = room - Math.sqrt(e2); turned(0.5 * sg * k, -0.35 * k, 0.79 * k, v1); tgt.add(v1); }
+  { // Läuft die Hand dicht an der Schulter vorbei, schwenkte der ganze Arm sonst in einem Bild herum; gemessen im Brustsystem, die Drehung des Leibs zählt nicht mit
+    const x = tgt.x - sh.x, y = tgt.y - sh.y, z = tgt.z - sh.z, l = Math.sqrt(x * x + y * y + z * z), n = 1 / Math.max(1e-6, l); v1.set((M[0]! * x + M[3]! * y + M[6]! * z) * n, (M[1]! * x + M[4]! * y + M[7]! * z) * n, (M[2]! * x + M[5]! * y + M[8]! * z) * n);
+    (right ? S.reachR : S.reachL).step(v1, S.dt); turned(v1.x * l, v1.y * l, v1.z * l, v2); tgt.copy(sh).add(v2);
+  }
   elbow(sh, sg); LIMB[0] = b.armU; LIMB[1] = b.armL; LIMB[2] = 0.03; twoBone(S, o0 + 1, o0 + 2, o0 + 3, tgt, pole, 1, right ? armRest.R : armRest.L);
   // Hand: Waffenachse +Z entlang d, Knöchel (-Y) in Unterarmrichtung
   const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; turned(P[od]!, P[od + 1]!, P[od + 2]!, dir).normalize(); if (!Number.isFinite(dir.x)) dir.set(0, 0, 1); if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach); (right ? S.edgeR : S.edgeL).step(dir, S.dt);

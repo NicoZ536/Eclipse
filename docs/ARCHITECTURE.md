@@ -145,6 +145,10 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
   - Füße (`feet.ts`): Ein tragender Fuß steht in der Welt, auch in der Rolle, solange er den Boden berührt; wo ein Clip oder der Leib ihn doch zöge, hebt er ab.
   - Gang (`locomotion.ts`, Vierbeiner `quad.ts`, Eigenarten je Figur in `gaits.ts`) setzt nur Wünsche; `feet.ts` hält tragende Füße in der Welt fest und setzt um, wenn einer zu weit weg steht. Clips bewegen Füße deshalb mit Hub, nie am Boden.
   - Gewicht (`body.ts`): Trägheit, Neigung, Drehfolge Kopf → Brust → Hüfte, Stöße aus ihrer Richtung, Rückstoß, Atem, Erschöpfung. Treffer, Taumeln, Sturz und Ausweichen nach Seiten in `reactions.ts`, Gesten in `gestures.ts`.
+  - Anhaltende Wirkung (Strahl, Sturm, Sprung): `sustain` in `weight.ts`, Zeitkarte `sustainU`. Der Schlag bleibt schnell, danach läuft die Zeit gleichmäßig bis zum Ende der Wirkung.
+  - Zwischen den Handlungen (`stir.ts`, ausgewählt in `Figure.stir`): Ruhe, Drohen im Gefecht, Gespräch und Handlungen (`emote`: trinken, anlegen, aufhelfen, jubeln). `FigureStage.handle` löst sie aus Ereignissen der Simulation aus. Eine Geste ist ein Aufschlag auf die Haltung und weicht jeder Aktion sofort.
+  - Nichts springt: `Heading` und `Grip` (`motion.ts`) begrenzen, wie schnell sich Arm, Hand und Waffe drehen. Nach einem Trefferstopp holt die Figur die Simulation stetig ein.
+  - Ansehen: In der Vorschau zeigt `act=at_hammer,phase,death` Bildfolgen je Bewegung, `act=calm:0,talk:1,drink` die Gesten (`figures/dev.ts`).
   - Rechenzeit: Zahlen reisen in den heißen Teilen (`biped.ts`, `chains.ts`, `feet.ts`) in festen Feldern statt als Argumente, sonst legt der Browser je Aufruf Müll an. `rehearse` bäckt die Bewegungen eines Gebiets vorab. Messstand mit Prüfsumme aller Lagen: `tests/figures.bench.ts`.
   - Prüfung: `tests/figures.motion.test.ts` (Rutschen, Rucken, Bildrate, Gelenke, Fassungen, Fußfolge).
 - **Figur:** `FigureStage` baut die Figur neu, sobald sich `look` ändert.

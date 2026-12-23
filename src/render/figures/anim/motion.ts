@@ -74,12 +74,13 @@ export class Inertia {
  * Richtung mit begrenztem Drehtempo. Zwei fast entgegengesetzte Richtungen laufen beim Überblenden durch null, dort schlug die Waffe sonst in einem einzigen Bild um. Gewollte Schwünge bleiben unter der Grenze und unberührt.
  */
 export class Heading {
+  constructor(/** größtes Drehtempo (rad/s) */ private turn = TURN) {}
   private x = 0; private y = 0; private z = 0; private on = false;
   reset() { this.on = false; }
   /** `p` ist eine Einheitsrichtung und wird an Ort und Stelle begrenzt */
   step(p: { x: number; y: number; z: number }, dt: number) {
     let x = p.x, y = p.y, z = p.z;
-    const most = Math.min(3, Math.max(0.42, TURN * dt)), c = this.x * x + this.y * y + this.z * z;
+    const most = Math.min(3, Math.max(0.42, this.turn * dt)), c = this.x * x + this.y * y + this.z * z;
     if (this.on && c < 1 - most * most * 0.5) { const a = Math.acos(Math.max(-1, c)); if (a > most) { // Tangente vom alten zum neuen Ziel; genau gegenüber führt der Weg oben herum
       let tx = x - this.x * c, ty = y - this.y * c, tz = z - this.z * c, n = Math.sqrt(tx * tx + ty * ty + tz * tz); if (n < 0.05) { ty += 0.1; const k = ty * this.y + tx * this.x + tz * this.z; tx -= this.x * k; ty -= this.y * k; tz -= this.z * k; n = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; }
       const cs = Math.cos(most), sn = Math.sin(most) / n; x = this.x * cs + tx * sn; y = this.y * cs + ty * sn; z = this.z * cs + tz * sn; p.x = x; p.y = y; p.z = z; } }
