@@ -37,4 +37,8 @@ describe('Eigenheiten', () => {
     const s = at('salvage'), i = markThing(s.w, 0)!, p = s.r.link.player; p.x = p.px = i.x + 0.8; p.z = p.pz = i.z; s.r.run(0.3); s.r.run(1.6, () => ({ buttons: BTN.interact })); s.r.run(0.3); expect(s.q().carrier).toBe(me(s.r.client).id); expect(s.r.client.state.interactables.find((o) => o.id === i.id)).toMatchObject({ state: 1, data: { by: p.id } });
     expect(at('dark').q().danger).toBe(1); const h = at('hold'); for (const n of [0, 1, 2]) QUEST_USE.hold!.use(h.w, markThing(h.w, n)!, h.w.players[0]!); h.r.run(0.6); expect(h.r.client.state.actors.some((a) => a.defId === 'ward_fire')).toBe(true); expect(h.q().guard!.name).toBe('Das Feuer');
   });
+  // Früher Sackgassen: Haltepunkt zwischen Requisiten eingeschlossen, zwei Lasten nebeneinander
+  it.each([['escort', 'ashlands', 'a_zoll', 606, 'arcanist'], ['escort', 'sanctum', 's_ufer', 606, 'guardian'], ['escort', 'ashlands', 'a_rand', 303, 'arcanist'], ['salvage', 'woods', 'w_moor', 606, 'shade'], ['salvage', 'valtheris', 'v_west', 303, 'soulcaller']] as const)('%s in %s auf %s bleibt nirgends stecken', (kind, region, site, seed, cls) => {
+    const r = playRun({ region, seed, cls, maxMin: 15, quest: kindSpec(kind, region, site) }); expect(r.stuck).toBe(''); expect(r.phase).not.toBe('active');
+  }, 60000);
 });

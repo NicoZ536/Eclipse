@@ -35,7 +35,18 @@ export function pickPoints<T extends Float32Array | Uint8Array>(a: T, size: numb
   return new (a.constructor as new (b: ArrayBufferLike) => T)(out.buffer);
 }
 
-/** Baut in kleinen Schritten; jedes `yield` ist eine Stelle, an der das Bild weiterlaufen darf. */
-export type Steps<T = void> = Generator<void, T, void>;
+/** Baut in kleinen Schritten; jedes `yield` ist eine Stelle, an der das Bild weiterlaufen darf. `'wait'`: Es wird auf Helfer oder Grafikkarte gewartet, siehe `waitFor`. */
+export type Steps<T = void> = Generator<void | 'wait', T, void>;
+/** Es wird gerade am Stück gebaut: Warten hülfe niemandem */ let rush = 0;
+/** Wartet in Schritten, höchstens `ms` lang; am Stück gebaut (`finishSteps`) gar nicht. */
+export function* waitFor(ready: () => boolean, ms: number): Steps { for (const end = performance.now() + ms; !rush && !ready() && performance.now() < end; ) yield 'wait'; }
+/** Geht `main` und nutzt dessen Wartezeiten für `side`; fertig, wenn beide es sind. */
+export function* meanwhile<T>(main: Steps, side: Steps<T>): Steps<T> {
+  try {
+    let extra: IteratorResult<void | 'wait', T> | null = null;
+    for (let m = main.next(); !m.done; m = main.next()) { if (m.value === 'wait' && !extra?.done) { extra = side.next(); yield extra.done ? undefined : extra.value; } else yield m.value; }
+    while (!extra?.done) { extra = side.next(); if (!extra.done) yield extra.value; } return extra.value;
+  } finally { main.return(); side.return(undefined as never); }
+}
 /** Alle Schritte sofort ausführen. */
-export function finishSteps<T>(g: Steps<T>): T { for (;;) { const r = g.next(); if (r.done) return r.value; } }
+export function finishSteps<T>(g: Steps<T>): T { rush++; try { for (;;) { const r = g.next(); if (r.done) return r.value; } } finally { rush--; } }

@@ -95,6 +95,8 @@ export function readLore(w: World, playerId: number, region: RegionId): boolean 
 export function arrivalLine(w: World, companion?: CompanionId): TalkLine | null {
   const players = w.players, fits = (l: TalkLine) => (l.needs ?? []).every((f) => players.length > 0 && players.every((p) => storyOf(w, p.id).has(f)));
   const line = ARRIVAL[w.state.spec.regionId].filter(fits).at(-1), own = companion && COMPANION_LINES[companion].arrival[w.state.spec.regionId];
+  // „Da vorn steht Reesa, hören wir sie an“ passt nicht mehr, wenn sie gleich selbst spricht oder schon alles gesagt hat
+  if (line === ARRIVAL.hub[0] && players.length && (w.mem.wake || !players.some((p) => hasNews(w, p.id, 'veyra')))) return null;
   return own && line === ARRIVAL[w.state.spec.regionId][0] ? own : line ?? null;
 }
 /** Nach dem Sieg über das Herz: beim ersten Mal das ganze Ende, später die kurze Fassung. */

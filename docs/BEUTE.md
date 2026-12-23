@@ -1,0 +1,64 @@
+# Beute: Bestand und Bauweise
+
+## Bestand vor der Erweiterung (gezählt am 23.12.2026)
+
+| Platz | Aufteilung | Stücke |
+|---|---|---|
+| Waffen | 12 Waffenarten (je Klasse 3) × 3 Güteklassen | 36 |
+| Nebenhände | je Klasse 2 Arten × 3 Güteklassen | 24 |
+| Rüstung | 5 Plätze × 3 Gewichte (schwer, leicht, Gewand) × 3 Güteklassen | 45 |
+| Schmuck | 3 Amulette und 3 Ringe × 3 Güteklassen | 18 |
+| **Grundformen** | | **123** |
+| Einzelstücke | 18 legendäre, 3 mythische (Waffe 4, Nebenhand 2, Kopf 2, Brust 2, Hände 2, Beine 3, Füße 1, Amulett 3, Ring 2) | 21 |
+| Sets | 3 Sets mit je 4 Teilen | 12 |
+| **Zusammen** | | **156** |
+
+- **Seltenheit:** Jede Grundform gibt es von gewöhnlich bis episch. Legendäres ist ein Einzelstück oder Set-Teil auf einer Grundform.
+- **Gebiet:** keines. Alles fällt überall, die Güteklasse folgt nur dem Gegenstandslevel (1, 10, 21).
+- **Aussehen:** An der Figur unterscheiden nur Waffenart und Seltenheit (Waffe, Brust). Kopf, Hände, Beine, Füße, Nebenhand und Schmuck ändern nichts. Am Boden 17 Modelle, in der Tasche 26 Zeichen.
+
+## Bestand jetzt
+
+| | vorher | jetzt |
+|---|---|---|
+| Waffen | 36 | 144, zwölf je Waffenart |
+| Nebenhände | 24 | 96, vierundzwanzig je Klasse |
+| Rüstung | 45 | 195, dreißig neue Familien zu fünf Teilen |
+| Schmuck | 18 | 78 |
+| Einzelstücke | 21 | 73, davon 9 mythisch |
+| Set-Teile | 12 | 44 in elf Sets |
+| **Zusammen** | **156** | **630** |
+
+## Bauweise
+
+1. **Ein Bauplan, drei Bilder.** Jedes neue Stück hat einen Bauplan (`ItemLook`, reine Zahlen, `src/data/items/looks`). Daraus entstehen das Modell an der Figur (`render/figures/gear`), das Stück am Boden (`render/fx/lootGear.ts`) und das Zeichen in der Tasche (`ui/icons/gear.ts`, Name `gear:<baseId>`).
+   - **Kolorierte Motive** auf 96×96 liefert `wareArt(baseId, mythisch)` in `ui/icons/ware.ts` als SVG-Inhalt ohne Rahmen und Grund, `wareSvg` als fertiges Bild; der alte Bestand ergibt `undefined`. Einzelstücke und Set-Teile sind in `wareStudies.ts` von Hand komponiert (Werkzeug: `wareTools.ts`). `tests/ui.wares.test.ts` misst auf 60 Bildpunkten, dass keine zwei gleich aussehen, mit und ohne Farbe.
+2. **Rüstungsfamilien** beschreiben Helmzier, Schultern, Brust, Hände, Beine und Füße einzeln; jedes getragene Teil ist zu sehen. Die Grundgestalt der Klasse bleibt erkennbar.
+3. **Fundorte** (`from`, Liste in `sources.ts`): Der alte Bestand fällt überall. Neues fällt nur an seinem Ort, dort aber bevorzugt. `generateItem` erfährt den Ort über `at`; ohne `at` gibt es nur den alten Bestand. `ItemInfo.origin` nennt den Ort für die Anzeige.
+4. **Werte:** Die Quelldatei nennt nur eine Mischung, `make.ts` bringt sie auf die gemeinsame Gesamtmenge. Kosten je Wert gleichen aus, was er im Vergleich bringt; an Rüstung und Ringen ist Angriff teurer. Spätere Fundorte geben bis zu 6 % mehr.
+5. **Einzelstücke und Sets** haben eine eigene Wirkung (`data/effects/relics.ts`, `relics2.ts`, `sets.ts`) und einen festen Fundort. Mythisches kommt ab Gegenstandslevel 24.
+
+| Fundort | ab Level Gebiet / Boss | Stoffe und Zeichen |
+|---|---|---|
+| Verlorene Wälder, Hohler Hirsch | 1 / 2 | Mondholz, Geweih, Moos, Dornen |
+| Valtheris, Gefallener Wächter | 5 / 6 | Schiefer, Altgold, Königswappen |
+| Versunkenes Heiligtum, Orakel | 9 / 10 | Grünspan, Koralle, Perlen, Muscheln |
+| Aschelande, Aschefürst | 13 / 14 | Basalt, Kupfer, Glutglas, Kettenglieder |
+| Zitadelle, Herz der Eclipse | 17 / 18 | bleicher Stein, Kristall, Korona |
+| Truhen · Händler · Schmiede | 3 · 2 (Ausbau 2: 10) · 2 (Ausbau 2: 10) | Reisegut, Handelsware, Brannocs Arbeit |
+
+Alle neuen Grundformen mit einem Satz zur Silhouette stehen in `docs/BEUTE-FORMEN.md`.
+
+## Ein Stück hinzufügen
+
+- **Grundform:** eine Zeile in `arsenal.ts` (Waffen), `sidearms.ts` (Nebenhände), `wardrobe.ts` (Rüstungsfamilie) oder `jewelry.ts`: Kennung, Name, Geschlecht, Fundort, Mischung, Bauplan.
+- **Einzelstück:** Grundform in `relics.ts`, Eintrag mit `from` und `base` in `legendaryIds.ts`, Motiv in `wareStudies.ts`, Verhalten in `data/effects`, Effektname in `render/fx/recipes/named.ts`.
+- **Bilderbögen:** `docs/befunde/beute-motive.jpg`, `beute-einzelstuecke.jpg`, `beute-figuren.jpg`.
+- **Prüfen:** `tests/meta.arsenal.test.ts` verlangt eigenen Namen, eigene Form, eigenes Zeichen, Bodenmodell, Fundort, faire Werte und Dreieckszahl. Ansehen: `figures.html?id=guardian&weapon=hammer&gear=weapon:w_hammer_emberkiln,helm:a_helm_kiln`.
+
+## Zusagen
+
+- Alte Spielstände laden unverändert. Kein altes Stück ändert Kennung, Name oder Werte (Fingerabdruck im Test).
+- `src/sim` bleibt deterministisch. `look.gear` ist freiwillig; fehlt es, sieht die Figur aus wie bisher.
+- **Leistung:** Die Dreieckszahlen der Stufen gelten weiter. Bodenmodelle entstehen in Schritten von 2 ms, bis dahin liegt das Artmodell; Zeichen entstehen bei Bedarf. Der Arbeiter für die Landschaft lädt die Baupläne nicht.
+- Menge der Funde, Preise, Glück und Zahl der Prägungen bleiben, wie sie sind.

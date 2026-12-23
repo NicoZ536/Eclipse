@@ -35,6 +35,8 @@ addQuest('salvage', {
         if (last) { m.last = true; w.emit({ type: 'shake', x: cart.x, z: cart.z, power: 0.5 }); startFight(w, end.id, { kind: 'ambush', waves: [crew(w, 0.6, 0.85), crew(w, 0.7, 0.9, 1)], onDone: () => { everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, end, end.id); } }); q.carrier = 0; return; }
       }
     }
+    // Wer schon trägt, kann nichts aufheben: Ohne freie Hände in der Gruppe laden die übrigen Lasten nicht dazu ein.
+    const hands = w.players.some((p) => w.isAlive(p) && !p.mem.absent && !carried(w, p)); for (const i of loads(w)) if (i.state === 0) i.prompt = hands ? i.data.lift : '';
     q.carrier = who?.id ?? 0; if (!who) return; if ((m.pack -= dt) > 0) return; m.pack = PACK; m.hunters = m.hunters.filter((id) => { const a = w.actor(id); return !!a && !a.dead; });
     if (!m.told) { m.told = true; tell(w, 'Verfolger! Schlagt zu, dann legt ihr die Last ab.', 'bad'); }
     const pool = Regions.get(w.state.spec.regionId).enemies.slice(0, 2); if (m.hunters.length < HUNTERS + w.players.length) m.hunters.push(...stalk(w, who, w.rng.chance(0.45) ? 'shadeling' : w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), 1 + Math.ceil(w.players.length / 2) + (q.done > 1 ? 1 : 0), 10));

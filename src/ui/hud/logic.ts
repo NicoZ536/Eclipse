@@ -82,6 +82,8 @@ export function hitLabel(e: Pick<HitEvent, 'amount' | 'crit' | 'blocked' | 'shie
   const size = (e.crit ? 1.5 : e.heavy ? 1.18 : e.dot ? 0.84 : 1);
   return { text: (mine ? '−' : '') + fmt(e.amount), cls: mine ? 'own' : e.blocked ? 'blocked' : e.crit ? 'crit' : e.dot ? 'dot' : '', size };
 }
+/** Schaden ohne Angreifer, der jedes Leben um ein Vielfaches übersteigt, ist Handlung (Reesas Licht in der ersten Mission): „1,2M“ risse aus der Szene. */
+export const scripted = (e: Pick<HitEvent, 'srcId' | 'amount'>, maxHp: number) => !e.srcId && e.amount > maxHp * 20;
 /** Schnelle Treffer derselben Art sammeln sich in einer Zahl statt den Bildschirm zu füllen. */
 export const mergeable = (prev: { key: string; age: number; dot: boolean }, key: string, dot: boolean) => prev.key === key && prev.dot === dot && prev.age < (dot ? 0.7 : 0.12);
 

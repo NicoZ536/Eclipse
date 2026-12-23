@@ -4,13 +4,15 @@
 
 # Teil 1: Plan für 30 Stunden (freigegeben, im Bau)
 
-Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, C und E), dazu Kapitel 1 als Daten (`src/data/chapters/woods.ts`).
+Stand: Bauteil A und alle acht Auftragsarten samt Boss sind gebaut (Bauteile B, C und E), dazu alle fünf Kapitel als Daten (`src/data/chapters`), je mit drittem Grundriss, der nur in Aufträgen vorkommt.
 
 **Auflagen aus der Freigabe**, sie gehen dem Text darunter vor:
 
 - Kapitel 1 hat höchstens 11 Läufe bis zum Hirsch und nie mehr als drei hintereinander auf demselben Grundriss. Der dritte Grundriss (Rabenhang) und die alte Straße gehören dazu. Die Zeit verteilt sich auf Kapitel 2 bis 5, dort sind es je 19 Läufe.
 - Die Zahl der freien Aufträge je Etappe steht nur in `CHAPTER_QUESTS` (`src/data/pace.ts`). Es bleibt bei der geschätzten Dauer je Lauf, auf dem Server gibt es noch nicht genug Spielstände zum Messen.
 - Im Code heißen Aufträge `Quest…`, der Plan sagt noch „order“.
+- Kapitel 4 und 5 liegen als Daten vor (`src/data/chapters/ashlands.ts`, `citadel.ts`, Gespräche in `src/data/story/chapters`). Ihre Etappen haben Level 16 bis 20 (Karhaz 21) und 21 bis 25 (Herz 26), also ab dem empfohlenen Level des Gebiets statt 19 und 25: Mit der Erfahrung der Bots kommt man mit Level 14 und 17 dort an.
+- Je Kapitel gibt es einen Wunsch (`ChapterDef.wish`): ein freier Auftrag, der ab einer Etappe einmal bevorzugt angeboten wird.
 - Kapitel gehören zur Welt (`src/meta/worlds.ts`): Jedes neue Spiel beginnt vorn. Einziger Zugriff ist `src/meta/chapters.ts`.
 - Kennungen der Zwischengegner: raven_hunter, wall_captain, high_priest, chain_smith, chain_master.
 
@@ -62,9 +64,9 @@ Jedes Gebiet ist ein Kapitel aus **fünf Etappen** (Wälder: vier) und dem Boss.
 | `escort` | Die Figur geht zu drei Orten, arbeitet dort 16 s und wird dreimal angegriffen. Auf dem Rückweg kommt noch ein Rudel. Sie bleibt stehen, wenn niemand bei ihr ist oder Gegner nah sind. | beim dritten Sturz | `mark.npc` Figur, `mark.look` was am Ort steht, `goal` Hinweg, `then` Rückweg |
 | `hold` | Zweimal Brennholz holen, Feuer entzünden, sechs Wellen aus wechselnden Richtungen. Holz nachlegen macht es wieder groß. Die sechste Welle gibt nach 80 s auf. | beim dritten Erlöschen | `mark` die Holzstelle, `goal` Holz holen, `then` Feuer halten |
 | `salvage` | Drei Lasten einzeln zum Karren tragen. Wer trägt, ist langsam und wird verfolgt; jede Aktion legt die Last ab. Am Karren folgt ein Schlusskampf in zwei Wellen. | nur wenn alle fallen | `mark.look` die Last, `mark.prompt` Aufheben, `goal`, `then` Schlusskampf |
-| `dark` | Drei Risse schließen, die Gefahr steigt alle 75 s um eine Stufe, höchstens auf 7. Das Portal steht von Anfang an offen, nach dem ersten Riss zählt der Auftrag. | nur wenn alle fallen | `mark.look` und `mark.prompt` der Riss, `goal`, `then` nach dem ersten Riss |
+| `dark` | Drei Risse schließen, die Gefahr steigt alle 75 s und mit jedem Riss um eine Stufe, höchstens auf 7. Das Portal steht von Anfang an offen, nach dem ersten Riss zählt der Auftrag und es gibt den Lohn der Karte, nach dem dritten noch einmal. | nur wenn alle fallen | `mark.look` und `mark.prompt` der Riss, `goal`, `then` nach dem ersten Riss |
 
-Für die Anzeige stehen in `run.quest`: `guard` (Name, Anteil Leben, übrige Stürze), `carrier` (wer trägt), `danger` (1 bis 7). Schauplätze, auf denen alle vier geprüft sind, stehen in `tests/quests.kinds.ts` (`w_hoefe` und vier `t_…` für die übrigen Gebiete) und lassen sich als Vorlage für `sites` der Kapitel 2 bis 5 nehmen. Messen: `KIND=hold REGION=ashlands SEEDS=1,2 CLS=shade npx vite-node tests/quests.kinds.ts`.
+Für die Anzeige stehen in `run.quest`: `guard` (Name, Anteil Leben, übrige Stürze), `carrier` (wer trägt), `danger` (1 bis 7). Alle vier laufen auf jedem Kartenausschnitt mit `marks` (`src/sim/world/gen/sites.ts`); gemessen wurden je 144 Läufe allein, der Bot gewinnt 87 bis 97 % davon. Messen: `KIND=hold REGION=ashlands SEEDS=1,2 CLS=shade npx vite-node tests/quests.kinds.ts`.
 
 Bei der Jagd auf einen Zwischengegner mit eigenen Daten sind die Begleiter in den ersten beiden Treffen wenige, im letzten Raum kämpft er allein.
 

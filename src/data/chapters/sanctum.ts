@@ -1,0 +1,139 @@
+/** Kapitel 3: Das Versunkene Heiligtum. Das Wasser muss weg, dann geht es die Treppe hinunter: an Maeras Bruder und dem Oberpriester vorbei zu Elins Heften, und die verraten, wie man zum Orakel kommt. */
+import type { ChapterDef } from './types';
+
+const CAGE = { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' } as const;
+export const sanctum: ChapterDef = {
+  region: 'sanctum', bossLevel: 17,
+  stages: [
+    {
+      level: 12, name: 'Die Schleusen',
+      story: {
+        id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['s_damm', 's_kanal', 's_fall'], rooms: ['', '', 'Das alte Schleusenwerk'],
+        why: 'Die Treppe hinunter ins Heiligtum steht unter Wasser. Es gibt drei Schleusen, durch die es ablaufen kann. Sie sind seit hundert Jahren zu.',
+        mark: { look: 'chain_pillar', prompt: 'Schleuse öffnen', hold: 1.6, lit: true },
+        goal: 'Öffnet die Schleusen', found: ['Die erste Schleuse ist offen. Das Wasser sinkt ein wenig.', 'Die zweite ist offen. Mit dem Wasser kommen Ertrunkene!', 'Alle Schleusen sind offen. Jetzt wehren sich die Ertrunkenen!'],
+        then: 'Besiegt die Ertrunkenen', won: 'Das Wasser läuft ab. Die Treppe nach unten ist frei!',
+      },
+    },
+    {
+      level: 13, name: 'Die große Treppe',
+      story: {
+        id: 'sanctum_brother', kind: 'traces', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['s_zisterne', 's_becken', 's_ufer'], rooms: ['', '', 'Die große Treppe'],
+        why: 'Maeras Bruder Joren ist vor elf Jahren gestorben und irgendwo auf dieser Treppe unterwegs. Er trägt einen roten Schal. Findet heraus, wo er ist.',
+        mark: { look: 'urn', prompt: 'Spur untersuchen', hold: 1.2 },
+        goal: 'Sucht Joren', found: ['Hier hängt ein roter Wollfaden. Joren war hier!', 'Noch ein Faden, und er ist trocken. Aber ihr seid nicht allein!', 'Da unten sitzt er auf der Treppe! Haltet ihm die Verlorenen vom Leib!'],
+        then: 'Beschützt Joren', won: 'Joren sitzt auf der Treppe und tut niemandem etwas. Sagt es Maera!',
+      },
+    },
+    {
+      level: 14, name: 'Die Tempelwache',
+      story: {
+        id: 'sanctum_priest', kind: 'hunt', by: 'maera', name: 'Der Oberpriester', what: 'Kämpfe', sites: ['s_tief', 's_schleuse'], foe: 'high_priest',
+        why: 'Unten an der Treppe steht der tote Oberpriester mit seiner Tempelwache. Aus Scham, weil er das Orakel ausgelacht hat, lässt er niemanden zu ihr.',
+        goal: 'Findet den Oberpriester', found: ['Er zieht sich ins Wasser zurück! Folgt ihm.', 'Er ist schwer verletzt und weicht noch einmal zurück!'],
+        won: 'Der Oberpriester ist besiegt. Die Tempelwache lässt euch durch.',
+      },
+    },
+    {
+      level: 15, name: 'Die Zimmer der Schüler',
+      story: {
+        id: 'sanctum_notebooks', kind: 'traces', by: 'ysolde', name: 'Elins Hefte', what: 'Hefte', sites: ['s_grund', 's_kanal', 's_ufer'], rooms: ['', 'Versunkenes Skriptorium'],
+        why: 'Das Orakel lässt niemanden an sich heran. Ihre Schülerin Elin hat damals alles aufgeschrieben, auch, wie man zu ihr kommt. Ysolde braucht ihre Hefte.',
+        mark: { look: 'bookshelf', prompt: 'Nach Elins Heften suchen', hold: 1.4 },
+        goal: 'Sucht Elins Hefte', found: ['Das erste Heft! Es ist nass, aber man kann es lesen.', 'Das zweite Heft! Darin steht etwas über drei Glocken.', 'Das dritte Heft! Elin hat sich darin beim Orakel entschuldigt.'],
+        then: 'Besiegt die Verlorenen', won: 'Ihr habt alle drei Hefte. Bringt sie Ysolde, bevor sie auseinanderfallen!',
+      },
+    },
+    {
+      level: 16, name: 'Das Tor des Orakels',
+      story: {
+        id: 'sanctum_bells', kind: 'seals', by: 'ysolde', name: 'Die drei Glocken', what: 'Glocken', sites: ['s_fall', 's_schleuse', 's_zisterne'], rooms: ['', 'Halle der Stillen Glocken'],
+        why: 'Früher läuteten drei Glocken, wenn das Orakel Besuch empfing, und ihr Tor ging auf. So steht es in Elins Heften. Läutet sie noch einmal!',
+        mark: { look: 'arch', prompt: '' },
+        goal: 'Läutet die Glocken', found: ['Eine Glocke läutet. Zwei fehlen noch.', 'Zwei Glocken läuten. Eine fehlt noch.', 'Alle drei läuten! Das hören auch die Ertrunkenen. Lauft zum Portal!'],
+        then: 'Lauft zum Portal', won: 'Das Tor des Orakels ist offen. Sie weiß jetzt, dass ihr kommt.',
+      },
+    },
+  ],
+  boss: {
+    id: 'sanctum_oracle', kind: 'boss', by: 'veyra', name: 'Das Ertrunkene Orakel', what: 'Boss', sites: ['s_orakel_1', 's_orakel_2', 's_orakel_3'],
+    why: 'Das Orakel hat den dritten Splitter der Sonne. Sie gibt allen die Schuld an ihrem Tod, weil niemand auf sie gehört hat. Ihr Tor ist jetzt offen.',
+    goal: 'Geht zum Ertrunkenen Orakel', found: [], won: '',
+  },
+  pool: [
+    {
+      id: 'sanctum_pearls', kind: 'traces', by: 'corvin', name: 'Verkauft ist verkauft', what: 'Perlen', sites: ['s_becken', 's_ufer', 's_tief'],
+      why: 'Corvin hat einer Kundin drei Gezeitenperlen verkauft, die er noch gar nicht hat. Morgen will sie sie abholen. Holt ihr sie ihm aus dem Heiligtum?',
+      mark: { look: 'coral', prompt: 'Perle herausbrechen', hold: 1.4 },
+      goal: 'Holt die Gezeitenperlen', found: ['Die erste Perle! Sie ist so groß wie ein Ei.', 'Die zweite Perle. Im Wasser hinter euch bewegt sich etwas!', 'Die dritte Perle! Und jetzt taucht auf, was sie bewacht hat!'],
+      then: 'Besiegt die Ertrunkenen', won: 'Drei Perlen. Corvin schuldet euch etwas, und das weiß er auch.',
+    },
+    {
+      id: 'sanctum_water', kind: 'traces', by: 'maera', name: 'Wasser für die Toten', what: 'Krüge', sites: ['s_zisterne', 's_grund', 's_schleuse'],
+      why: 'Für ihre Gebete braucht Maera Wasser aus dem Heiligtum. Den letzten Krug hat sie im Halbschlaf zu Tee gekocht. Drei volle Krüge stehen noch dort.',
+      mark: { look: 'urn', prompt: 'Krug mitnehmen', hold: 1.2 },
+      goal: 'Holt die Wasserkrüge', found: ['Der erste Krug ist voll und dicht.', 'Der zweite tropft ein bisschen. Die Tropfen locken Verlorene an!', 'Der dritte Krug! Jetzt nur nichts verschütten, sie greifen an!'],
+      then: 'Besiegt die Verlorenen', won: 'Drei Krüge, kaum etwas verschüttet. Schreibt Maera besser „Kein Tee“ darauf.',
+    },
+    {
+      id: 'sanctum_fishers', kind: 'free', by: 'talla', name: 'Das leere Boot', what: 'Fischer', sites: ['s_damm', 's_grund', 's_kanal'],
+      why: 'Am Ufer ist ein leeres Fischerboot angetrieben. Ertrunkene haben die drei Fischer ins Heiligtum verschleppt, und zu Hause warten ihre Kinder.',
+      mark: CAGE,
+      goal: 'Befreit die Fischer', found: ['Der erste Fischer ist frei. Er bleibt bei euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
+      then: 'Bringt die Fischer zurück', won: 'Die Fischer sind in Sicherheit. Heute Abend gibt es Fisch!',
+    },
+    {
+      id: 'sanctum_pilgrims', kind: 'free', by: 'maera', name: 'Sie wollten nur beten', what: 'Pilger', sites: ['s_fall', 's_tief', 's_ufer'],
+      why: 'Drei Pilger wollten im Heiligtum für ihre Toten beten. Maera hat ihnen davon abgeraten, aber sie sind trotzdem gegangen. Jetzt sitzen sie in Käfigen.',
+      mark: CAGE,
+      goal: 'Befreit die Pilger', found: ['Der erste Pilger ist frei. Er entschuldigt sich.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
+      then: 'Bringt die Pilger zurück', won: 'Die Pilger sind in Sicherheit. Beten können sie auch bei Maera.',
+    },
+    {
+      id: 'sanctum_painters', kind: 'free', by: 'ysolde', name: 'Ysoldes Zeichner', what: 'Zeichner', sites: ['s_becken', 's_damm', 's_zisterne'],
+      why: 'Ysolde kann nicht schwimmen. Darum hat sie drei Zeichner losgeschickt, um die Bilder im Heiligtum abzumalen. Keiner von ihnen ist zurück.',
+      mark: CAGE,
+      goal: 'Befreit die Zeichner', found: ['Der erste Zeichner ist frei. Sein Papier ist leider nass.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie zurück zum Portal!'],
+      then: 'Bringt die Zeichner zurück', won: 'Die Zeichner sind in Sicherheit. Eine Zeichnung ist sogar trocken geblieben.',
+    },
+    {
+      id: 'sanctum_altars', kind: 'seals', by: 'maera', name: 'Altäre in der Tiefe', what: 'Altäre', sites: ['s_ufer', 's_kanal', 's_becken'],
+      why: 'An drei Altären steigen jede Nacht neue Ertrunkene aus dem Wasser. Maera kommt mit dem Beten nicht mehr nach. Zerstört die Altäre!',
+      mark: { look: 'altar', prompt: '' },
+      goal: 'Zerstört die Altäre', found: ['Ein Altar ist zerstört. Zwei stehen noch.', 'Zwei sind zerstört. Einer steht noch.', 'Alle Altäre sind zerstört! Die letzten Ertrunkenen kommen. Lauft zum Portal!'],
+      then: 'Lauft zum Portal', won: 'Hier steigt niemand mehr aus dem Wasser.',
+    },
+    {
+      id: 'sanctum_crystals', kind: 'seals', by: 'brannoc', name: 'Eiskalte Kristalle', what: 'Kristalle', sites: ['s_damm', 's_tief', 's_grund'],
+      why: 'Drei blaue Kristalle machen das Wasser im Heiligtum eiskalt. Davon wird Metall spröde, sagt Brannoc, und dann brechen eure Waffen. Zerschlagt sie!',
+      mark: { look: 'crystal_blue', prompt: '' },
+      goal: 'Zerschlagt die Kristalle', found: ['Ein Kristall ist zersprungen. Zwei fehlen noch.', 'Zwei sind zersprungen. Einer fehlt noch.', 'Alle Kristalle sind zersprungen! Das Klirren hört jeder. Lauft zum Portal!'],
+      then: 'Lauft zum Portal', won: 'Das Wasser wird wärmer. Baden würde Brannoc darin trotzdem nicht.',
+    },
+    {
+      id: 'sanctum_ferryman', kind: 'hunt', by: 'talla', name: 'Der Fährmann', what: 'Kämpfe', sites: ['s_kanal', 's_grund', 's_damm'], foe: 'ferryman', rooms: ['Kai der Letzten Fähre'],
+      why: 'Ein ertrunkener Fährmann bietet Reisenden an, sie überzusetzen. In der Mitte versenkt er dann sein Boot. Talla will, dass das aufhört.',
+      goal: 'Findet den Fährmann', found: ['Er taucht unter! Folgt der nassen Spur.', 'Er ist verletzt und taucht noch einmal unter!'],
+      won: 'Der Fährmann ist besiegt. Sein Boot fährt nie wieder.',
+    },
+    {
+      id: 'sanctum_liar', kind: 'hunt', by: 'maera', name: 'Der falsche Priester', what: 'Kämpfe', sites: ['s_schleuse', 's_fall', 's_becken'], foe: 'liar',
+      why: 'Ein toter Priester verspricht den Ertrunkenen, dass sie wieder leben, wenn sie ihm Reisende bringen. Das ist gelogen, und Maera ist richtig wütend.',
+      goal: 'Findet den falschen Priester', found: ['Er läuft weg! Folgt seiner Spur.', 'Er hat keine Ausreden mehr und läuft noch einmal weg!'],
+      won: 'Der falsche Priester ist besiegt. Die Ertrunkenen hören nicht mehr auf ihn.',
+    },
+    {
+      id: 'sanctum_shell', kind: 'hunt', by: 'veyra', name: 'Der Muschelriese', what: 'Kämpfe', sites: ['s_tief', 's_zisterne', 's_ufer'], foe: 'shellback',
+      why: 'Ein Koloss voller Muscheln liegt im Heiligtum herum und versperrt mit seinem Bauch den Weg. Weckt ihn auf, dann muss er wenigstens aufstehen.',
+      goal: 'Findet den Muschelriesen', found: ['Er sucht sich einen anderen Schlafplatz! Folgt ihm.', 'Er bröckelt schon und stapft noch einmal davon!'],
+      won: 'Der Muschelriese ist besiegt, und der Weg ist wieder breit genug.',
+    },
+  ],
+  wish: { from: 1, quest: {
+    id: 'sanctum_talla', kind: 'traces', by: 'talla', name: 'Tallas alte Schüler', what: 'Waffen', sites: ['s_schleuse', 's_fall', 's_tief'],
+    why: 'Drei frühere Schüler von Talla sind im Heiligtum gestorben. Ihre Waffen liegen dort. Talla will sie im Hof aufhängen, damit keiner sie vergisst.',
+    mark: { look: 'weapon_rack', prompt: 'Waffe mitnehmen', hold: 1.4 },
+    goal: 'Sucht die Waffen der Schüler', found: ['Das Schwert von Jonna. Es ist noch immer scharf.', 'Der Bogen von Pell. Hinter euch platscht es!', 'Die Axt von Oda. Und da kommen die, gegen die sie gekämpft hat!'],
+    then: 'Besiegt die Ertrunkenen', won: 'Jonna, Pell und Oda. Bringt ihre Waffen zu Talla.',
+  } },
+};

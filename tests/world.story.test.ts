@@ -170,6 +170,10 @@ describe('Regionen und Bosse', () => {
     for (const r of ['hub', ...EXPEDITION_REGIONS] as RegionId[]) { const a = arrivalLine(hub([], r).w), b = arrivalLine(hub(BOSS_FLAGS, r).w); expect(a).toBeTruthy(); expect(b).toBeTruthy(); expect(a!.text).not.toBe(b!.text); for (const c of COMPANION_IDS) expect(arrivalLine(hub([], r).w, c)!.text).toBe(COMPANION_LINES[c].arrival[r].text); }
     expect(arrivalLine(new World(spec('hub')))!.text).toBe(ARRIVAL.hub[0]!.text); for (const r of EXPEDITION_REGIONS) expect(REGION_TEXT[r], r).toBeTruthy();
   });
+  it('Reesa wird nur angekündigt, solange das Gespräch mit ihr noch bevorsteht', () => {
+    const { w, p } = hub(['prolog_done']); expect(arrivalLine(w, 'c_guardian')!.text).toContain('Reesa'); w.mem.wake = true; expect(arrivalLine(w, 'c_guardian')).toBeNull(); w.mem.wake = false;
+    openTalk(w, p.id, 'veyra'); play(w, p.id, first); expect(hasNews(w, p.id, 'veyra')).toBe(false); expect(arrivalLine(w, 'c_guardian')).toBeNull(); expect(arrivalLine(w)).toBeNull();
+  });
   it('kennen alte Gegner wieder, ohne den Zufallsstrom zu verändern', () => {
     for (const b of BOSS_IDS) for (const m of MOMENTS) {
       const a = hub([], 'woods').w, c = hub([`boss_${b}`], 'woods').w, next = hub([], 'woods').w.rng.next(); const x = bossLine(a, b, m), y = bossLine(c, b, m); expect(BOSS_LINES[b].first[m]).toContain(x); expect(BOSS_LINES[b].again[m]).toContain(y); expect(x).not.toBe(y); expect(bossLine(a, b, m)).toBe(x); expect(a.rng.next()).toBe(next);

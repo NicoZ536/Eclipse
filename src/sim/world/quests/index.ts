@@ -1,9 +1,11 @@
 /** Ablauf eines Auftrags: Ziele zählen, Ende auslösen, Wegweiser. Was zu tun ist, sagt die Auftragsart (data/quests). */
 import type { Interactable, MapRoom, QuestState } from '../../../contracts/sim';
 import { questText } from '../../../data/chapters';
+import { giftAmount, giftResource, QUEST_KIND } from '../../../data/chapters/kinds';
 import type { World } from '../../World';
 import { raiseFallen, reviveActor } from '../../combat/downed';
-import { healOrb, offerBoons, spawnChest } from '../api';
+import { rollItem } from '../../loot';
+import { dropForAll, healOrb, offerBoons, spawnChest } from '../api';
 import { siteOf } from '../gen/sites';
 import { QuestKinds, type QuestAim } from './registry';
 
@@ -45,9 +47,15 @@ export function openExit(w: World, x: number, z: number, roomId: number): Intera
 export function finishQuest(w: World, at: { x: number; z: number }, roomId: number) {
   const q = questOf(w); if (q.complete) return; q.complete = true; q.done = q.need; for (const m of q.marks) m.done = true;
   raiseFallen(w, at); for (const p of w.players) if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4);
-  tell(w, textOf(w)?.won); spawnChest(w, roomId, at.x - 2.2, at.z + 1, 3); healOrb(w, at.x, at.z + 2, 0.4);
+  tell(w, textOf(w)?.won); spawnChest(w, roomId, at.x - 2.2, at.z + 1, 3); healOrb(w, at.x, at.z + 2, 0.4); gift(w, at);
   if (!w.state.interactables.some((i) => i.kind === 'exit_portal')) openExit(w, at.x + 2.4, at.z + 1, roomId);
   w.emit({ type: 'fx', fx: 'seal_break', x: at.x, z: at.z, r: 6, element: 'spirit' });
+}
+/** Besonderer Lohn der Auftragsart, wie er auf der Auftragskarte steht; jeder bekommt ihn ganz. */
+export function gift(w: World, at: { x: number; z: number }) {
+  const q = questOf(w), g = QUEST_KIND[q.kind].gift; if (!g) return;
+  if (g !== 'find') return dropForAll(w, giftResource(g, w.state.spec.regionId), giftAmount(g, q.level), at.x, at.z + 1);
+  for (const p of w.players) w.spawnPickup({ kind: 'item', ownerId: p.id, amount: 1, item: rollItem(w, p, { min: 'rare' }), x: at.x + w.rng.range(-0.9, 0.9), z: at.z + 1 });
 }
 export function updateQuest(w: World, dt: number) {
   const q = questOf(w);

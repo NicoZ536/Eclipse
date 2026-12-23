@@ -4,16 +4,11 @@ import type { ClassId, RegionId } from '../src/contracts/ids';
 import type { QuestKind, QuestSpec } from '../src/contracts/sim';
 import { usePace } from '../src/data/pace';
 import { Regions } from '../src/sim/registry';
-import { addSite } from '../src/sim/world/gen/sites';
 import { playRun } from './world.bot';
 
 usePace(true);
-addSite('t_valtheris', 'valtheris', 'Königsstraße', 'Probe', { keep: 'S A B C D E F H I', start: 'S', marks: 'C D F', end: 'A' });
-addSite('t_sanctum', 'sanctum', 'Kaskade', 'Probe', { keep: 'S A B C D E F H I', start: 'S', marks: 'C F H', end: 'A' });
-addSite('t_ashlands', 'ashlands', 'Kraterrand', 'Probe', { keep: 'S A B C D E F N', start: 'S', marks: 'C E F', end: 'A' });
-addSite('t_citadel', 'citadel', 'Doppelhelix', 'Probe', { keep: 'S A B C D E F G H I', start: 'S', marks: 'D F H', end: 'A' });
 export const NEW_KINDS = ['escort', 'hold', 'salvage', 'dark'] as const satisfies QuestKind[];
-export const PLACES: [RegionId, string][] = [['woods', 'w_hoefe'], ['valtheris', 't_valtheris'], ['sanctum', 't_sanctum'], ['ashlands', 't_ashlands'], ['citadel', 't_citadel']];
+export const PLACES: [RegionId, string][] = [['woods', 'w_hoefe'], ['valtheris', 'v_terrasse'], ['sanctum', 's_fall'], ['ashlands', 'a_haus'], ['citadel', 'z_turm']];
 export const kindSpec = (kind: QuestKind, region: RegionId, site: string, o: Partial<QuestSpec> = {}): QuestSpec => ({ id: `probe_${kind}`, kind, step: 'free', stage: 0, level: Regions.get(region).level, site, ...o });
 if (process.env.KIND) {
   const seeds = (process.env.SEEDS ?? '1').split(',').map(Number), classes = (process.env.CLS ?? 'guardian,shade,arcanist,soulcaller').split(',') as ClassId[];

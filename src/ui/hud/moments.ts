@@ -5,6 +5,7 @@ import { Enemies, Regions } from '../../sim/registry';
 import { BLEEDOUT } from '../../sim/combat/downed';
 import { DIFFICULTY_NAME } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
+import { questTitle } from '../panels/chapters/run';
 import { h, setAlpha, setFlag, setStyle, setText, type Child } from '../core/dom';
 import { icon } from '../icons/icon';
 import { part } from './chips';
@@ -34,7 +35,7 @@ export class Titles implements HudPart {
   /** Liefert false, wenn dieselbe Zuflucht nur neu aufgebaut wurde (Ausbau, anderer Begleiter): Dann entfällt der Titel. */
   region(f: HudFrame): boolean {
     const r = Regions.find(f.s.state.run.regionId), run = f.s.state.run; if (!r) return true; const rebuilt = left.region === r.id && run.phase === 'hub' && performance.now() - left.at < 1500, again = rebuilt || run.time > 20; this.here = r.id;
-    if (!again && f.s.map.scene) this.show('region', 4.6, 2, h('h2', 'Die alte Straße'), h('div.zone-rule', h('i')), h('p', 'Mitten in der Nacht')); else if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
+    if (!again && f.s.map.scene) this.show('region', 4.6, 2, h('h2', 'Die alte Straße'), h('div.zone-rule', h('i')), h('p', 'Mitten in der Nacht')); else if (!again) this.show('region', 4.6, 2, h('h2', r.name), h('div.zone-rule', h('i')), h('p', run.phase === 'hub' ? r.subtitle : run.quest ? questTitle(run.quest.id) : `${r.subtitle} · ${DIFFICULTY_NAME[run.difficulty]}`)); this.rooms = run.discovered.length; return !rebuilt;
   }
   private here = '';
   dispose() { left.region = this.here; left.at = performance.now(); }
