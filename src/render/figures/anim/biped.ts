@@ -5,7 +5,7 @@ import { C, type Pose } from './pose';
 import { Heading, cos, sin, type Spring } from './motion';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
-const q1 = new Q(), q2 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), vx = new V(), vy = new V(), vz = new V(), pole = new V(), tgt = new V(), dir = new V(), qRoot = new Q(), pivot = new V();
+const q1 = new Q(), q2 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), pole = new V(), tgt = new V(), dir = new V(), qRoot = new Q(), pivot = new V();
 
 /** keine Drehung */ export const I = new Q();
 
@@ -75,9 +75,11 @@ const turned = (x: number, y: number, z: number, out: THREE.Vector3) => { out.x 
  * sobald die Hand an ihr vorbeikam. Unbestimmt ist sie so nur noch dort, wo keine Hand hinkommt: quer hinter dem eigenen Rücken.
  */
 const D0 = new THREE.Vector3(0.5, -0.12, 0.86).normalize(), N0 = new THREE.Vector3(0.66, -0.66, -0.36).addScaledVector(D0, -new THREE.Vector3(0.66, -0.66, -0.36).dot(D0)).normalize();
+/** `D0` und `N0` im Figurenraum, je in den Anteil quer zum Leib und den Rest zerlegt: beide Arme teilen sich die Rechnung */ const DX = new Float64Array(12);
+function aim() { for (let r = 0; r < 3; r++) { const i = r * 3, a = M[i]!, b = M[i + 1]!, c = M[i + 2]!; DX[r] = a * D0.x; DX[r + 3] = b * D0.y + c * D0.z; DX[r + 6] = a * N0.x; DX[r + 9] = b * N0.y + c * N0.z; } }
 function elbow(x: number, y: number, z: number, sg: number) {
-  const l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); x *= l; y *= l; z *= l; turned(D0.x * sg, D0.y, D0.z, v1); turned(N0.x * sg, N0.y, N0.z, pole); const k = (pole.x * x + pole.y * y + pole.z * z) / Math.max(0.05, 1 + v1.x * x + v1.y * y + v1.z * z);
-  pole.x -= (v1.x + x) * k; pole.y -= (v1.y + y) * k; pole.z -= (v1.z + z) * k;
+  const l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); x *= l; y *= l; z *= l; const dx = DX[0]! * sg + DX[3]!, dy = DX[1]! * sg + DX[4]!, dz = DX[2]! * sg + DX[5]!, nx = DX[6]! * sg + DX[9]!, ny = DX[7]! * sg + DX[10]!, nz = DX[8]! * sg + DX[11]!, k = (nx * x + ny * y + nz * z) / Math.max(0.05, 1 + dx * x + dy * y + dz * z);
+  pole.x = nx - (dx + x) * k; pole.y = ny - (dy + y) * k; pole.z = nz - (dz + z) * k;
 }
 /** Schulter, Arm, Hand und Waffe einer Seite. Rechts zuerst: Die linke Hand greift mit nach der Waffe. */
 function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) {
@@ -96,16 +98,15 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   elbow(tgt.x - sh.x, tgt.y - sh.y, tgt.z - sh.z, sg); twoBone(S, o0 + 1, o0 + 2, o0 + 3, b.armU, b.armL, tgt, pole, 1, right ? armRest.R : armRest.L, 0.03);
   // Hand: Waffenachse +Z entlang d, Knöchel (-Y) in Unterarmrichtung
   const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; turned(P[od]!, P[od + 1]!, P[od + 2]!, dir).normalize(); if (!Number.isFinite(dir.x)) dir.set(0, 0, 1); if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach); (right ? S.edgeR : S.edgeL).step(dir, S.dt);
-  v1.copy(S.p[hand]!).sub(S.p[o0 + 2]!).normalize();
-  if (mode === 'grip' || two > 0.5) {
-    turned(0, -0.35, 0, v2).add(v1); // Knöchelrichtung
-    vz.copy(dir); vy.copy(v2).negate().addScaledVector(vz, v2.dot(vz)); if (vy.lengthSq() < 1e-5) vy.set(0, 1, 0).addScaledVector(vz, -vz.y); vy.normalize(); vx.crossVectors(vy, vz); basis(vx.x, vx.y, vx.z, vy.x, vy.y, vy.z, vz.x, vz.y, vz.z, q2);
-    if (two > 0) q2.slerp(S.q[B.wpnR]!, two);
+  if (mode === 'grip' || two > 0.5) { // Knöchel zeigen in Unterarmrichtung, leicht nach unten
+    if (two >= 0.999) q2.copy(S.q[B.wpnR]!); else { const h = S.p[hand]!, e = S.p[o0 + 2]!, x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); hold(0.35 * M[1]! - x * l, 0.35 * M[4]! - y * l, 0.35 * M[7]! - z * l, 0, 1, q2); if (two > 0) q2.slerp(S.q[B.wpnR]!, two); }
     S.q[hand]!.copy(q2).multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2);
-  } else {
-    S.q[hand]!.copy(S.q[o0 + 2]!); S.follow(wpn);
-    vz.copy(dir); turned(0, 1, 0, vy); vy.lerp(v3.set(0, 1, 0), 0.5); vy.addScaledVector(vz, -vy.dot(vz)); if (vy.lengthSq() < 1e-5) vy.set(0, 0, -1); vy.normalize(); vx.crossVectors(vy, vz); basis(vx.x, vx.y, vx.z, vy.x, vy.y, vy.z, vz.x, vz.y, vz.z, S.q[wpn]!);
-  }
+  } else { S.q[hand]!.copy(S.q[o0 + 2]!); S.follow(wpn); hold(0.5 * M[1]!, 0.5 * M[4]! + 0.5, 0.5 * M[7]!, -1, 0, S.q[wpn]!); }
+}
+/** Lage einer Waffe: +Z entlang `dir`, +Y so nah wie möglich an (x, y, z); liegt beides aufeinander, gilt (0, ey, ez) */
+function hold(x: number, y: number, z: number, ez: number, ey: number, out: THREE.Quaternion) {
+  const a = dir.x, b = dir.y, c = dir.z; let k = x * a + y * b + z * c, ux = x - a * k, uy = y - b * k, uz = z - c * k, l = ux * ux + uy * uy + uz * uz; if (l < 1e-5) { k = ey * b + ez * c; ux = -a * k; uy = ey - b * k; uz = ez - c * k; l = ux * ux + uy * uy + uz * uz; }
+  l = 1 / Math.sqrt(l || 1); ux *= l; uy *= l; uz *= l; basis(uy * c - uz * b, uz * a - ux * c, ux * b - uy * a, ux, uy, uz, a, b, c, out);
 }
 function solveLeg(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) {
   const LL = b.legU + b.legL, rest = S.rest;
@@ -136,7 +137,7 @@ export function solveBiped(S: BoneState, P: Pose, b: Body, o: BipedOpts) {
   S.p[0]!.copy(rest[0]!); S.p[0]!.x += P[C.hip]! * LL; S.p[0]!.y += P[C.hip + 1]! * LL + o.hover; S.p[0]!.z += P[C.hip + 2]! * LL; euler(P, C.hipR, S.q[0]!);
   S.follow(B.spine); S.q[B.spine]!.multiply(euler(P, C.spine, q1)); S.follow(B.chest); S.q[B.chest]!.multiply(euler(P, C.chest, q1));
   S.follow(B.neck); S.q[B.neck]!.multiply(euler(P, C.head, q1, 0.45)); S.follow(B.head); S.q[B.head]!.multiply(euler(P, C.head, q1, 0.55));
-  frame(S.q[B.chest]!); solveArm(S, P, b, o, true); solveArm(S, P, b, o, false); solveLeg(S, P, b, o, true); solveLeg(S, P, b, o, false);
+  frame(S.q[B.chest]!); aim(); solveArm(S, P, b, o, true); solveArm(S, P, b, o, false); solveLeg(S, P, b, o, true); solveLeg(S, P, b, o, false);
 }
 /** Dreht die ganze Figur (Rolle, Sturz, Wirbel). */
 export function applyRoot(S: BoneState, P: Pose, LL: number, upTo: number) {
