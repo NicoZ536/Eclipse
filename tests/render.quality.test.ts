@@ -135,7 +135,7 @@ class Screen {
 const T120 = 1000 / 120;
 describe('Bildtakt', () => {
   it('erkennt den Takt der Anzeige, auch wenn Bilder ausfallen und Safari nur ganze Millisekunden meldet', () => {
-    for (const hz of [30, 60, 90, 120, 144]) for (const load of [3, 9, 14]) for (const wake of [0, 1.5]) { const s = new Screen(new Pacer(), hz); s.run(5, () => load, { whole: true, wake }); expect(s.p.tick, `${hz} Hz, ${load} ms`).toBeCloseTo(1000 / hz, 5); }
+    for (const hz of [30, 60, 80, 90, 120, 144]) for (const load of [3, 9, 14]) for (const wake of [0, 1.5]) { const s = new Screen(new Pacer(), hz); s.run(5, () => load, { whole: true, wake }); expect(s.p.tick, `${hz} Hz, ${load} ms`).toBeCloseTo(1000 / hz, 5); }
   });
   it('lässt nichts aus, solange der volle Takt hält', () => {
     for (const hz of [30, 60, 90, 120]) { const r = new Screen(new Pacer(), hz).run(120, () => 5, { whole: true, wake: 1.5 }); expect(r.switches).toBe(0); expect(r.share(1000 / hz)).toBe(1); }
@@ -155,6 +155,11 @@ describe('Bildtakt', () => {
     }
     s.run(60, () => 12, { fight: () => true }); s.p.onLevel(); expect(s.p.every).toBe(1);
   });
+  it('gibt der Ruhe auch nach vielen Kämpfen gleich wieder den vollen Takt', () => {
+    for (const [calm, fight] of [[30, 30], [45, 25], [20, 40]] as const) { const s = new Screen(new Pacer(), 120); for (let n = 0; n < 20; n++) { const c = s.run(calm, () => 4, { whole: true }); expect(c.share(T120), `Ruhe ${n + 1}`).toBeGreaterThan(0.9); s.run(fight, () => 11, { whole: true, fight: () => true }); } }
+    const s = new Screen(new Pacer(), 120); let tries = 0; for (let n = 0; n < 20; n++) { tries += s.run(30, () => 10, { whole: true }).switches; s.run(30, () => 12, { whole: true, fight: () => true }); } expect(tries).toBeLessThan(24); // auch die Ruhe zu schwer: Die Versuche werden trotzdem selten
+  });
+  it('zeichnet mit wenig Last auf keiner Anzeige langsamer, als sie kann', () => { for (const hz of [40, 48, 50, 60, 72, 75, 80, 85, 90, 100, 110, 120, 144, 160, 165, 170]) { const s = new Screen(new Pacer(), hz); s.run(10, () => 2, { whole: true, wake: 1 }); expect(s.run(30, () => 2, { whole: true, wake: 1 }).share(1000 / hz), `${hz} Hz`).toBeGreaterThan(0.98); } });
   it('bleibt im ruhigen Takt, wenn schon die eigene Rechenzeit nicht in den vollen passt', () => { const s = new Screen(new Pacer(), 120), r = s.run(300, () => 10, { cpu: 9 }); expect(r.switches).toBe(1); });
   it('zeichnet im Stromsparmodus jeden der 30 Takte und findet danach zurück', () => {
     const s = new Screen(new Pacer(), 120); s.run(10, () => 5); s.change(30); expect(s.run(30, () => 5).share(1000 / 30)).toBeGreaterThan(0.99); expect(s.p.tick).toBeCloseTo(1000 / 30, 5); s.change(120); s.run(2, () => 5); expect(s.p.tick).toBeCloseTo(T120, 5); expect(s.run(20, () => 5).share(T120)).toBe(1);
