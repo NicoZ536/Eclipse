@@ -27,7 +27,7 @@ const newsSign = (t: string) => (/^Neue Region|^Neues Gebiet/.test(t) ? 'map' : 
 /** Wie die Reise endete. Eine abgerissene Verbindung ist keine Niederlage: Alles Gefundene bleibt. */
 export type Ending = 'won' | 'lost' | 'cut';
 export const endingOf = (r: Pick<RunSummary, 'victory' | 'disconnected'>): Ending => (r.victory ? 'won' : r.disconnected ? 'cut' : 'lost');
-const HEADING: Record<Ending, string> = { won: 'Die Finsternis weicht', lost: 'Die Finsternis siegt', cut: 'Verbindung abgerissen' };
+const HEADING: Record<Ending, string> = { won: 'Geschafft!', lost: 'Diesmal nicht geschafft', cut: 'Verbindung abgerissen' };
 /** Zählt weich auf den Endwert; t = 0..1. */
 export const countUp = (to: number, t: number) => (t >= 1 ? to : Math.floor(to * (1 - (1 - Math.max(0, t)) ** 3)));
 
@@ -93,7 +93,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
     h('div.result-cols',
       h('section', h('h3', ending === 'lost' ? 'Gerettet' : 'Heimgebracht'), resources.length ? h('ul.res-list', resources.map(supply)) : h('p.dim', 'Keine Vorräte mitgebracht.')),
       h('section', h('h3', found ? `Funde (${found})` : 'Funde'), r.itemsKept.length ? pile(r.itemsKept) : found ? null : h('p.dim', 'Keine Ausrüstung gefunden.'), worn.length ? [later(h('p.dim', 'Schon unterwegs angelegt:')), pile(worn)] : null,
-        r.itemsLost ? later(h('p.bad', r.itemsGone?.length ? `In der Finsternis geblieben: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} in der Finsternis zurück.`)) : null,
+        r.itemsLost ? later(h('p.bad', r.itemsGone?.length ? `Verloren: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} unterwegs zurück.`)) : null,
         r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)));
   return { head: headOf(HEADING[ending], r.regionId, r.difficulty, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };
 }

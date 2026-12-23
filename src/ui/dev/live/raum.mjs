@@ -8,7 +8,7 @@ export default async function raum(t) {
 
   // Einladung per Link, die Klasse ist schon da
   await b.visit(`?koop=${code}`); await b.expectVisible('Einladung annehmen'); await b.shot('einladung'); await b.tap('Einladung annehmen'); await b.screen('select'); await b.shot('wanderer-waehlen'); await b.tap('Einladung annehmen'); await b.until(() => !!window.__app.lobby.needClass); await b.expectVisible('Diese Klasse sitzt schon am Feuer'); await b.shot('klasse-belegt'); t.ok('Belegte Klasse wird erklärt');
-  await b.tap('[data-fk="wake-arcanist"]'); await b.screen('create'); await b.shot('neuer-wanderer'); await b.type('.create input.field', 'Boreas'); await b.key('Enter'); await b.tap('Erwachen'); await seats(b, 2); await b.screen('lobby'); await seats(a, 2); await a.shot('raum-2'); await b.shot('raum-2-gast'); t.ok('Neuer Wanderer mit freier Klasse sitzt am Feuer');
+  await b.tap('[data-fk="wake-arcanist"]'); await b.screen('create'); await b.shot('neuer-wanderer'); await b.type('.create input.field', 'Boreas'); await b.key('Enter'); await b.tap('Erstellen'); await seats(b, 2); await b.screen('lobby'); await seats(a, 2); await a.shot('raum-2'); await b.shot('raum-2-gast'); t.ok('Neuer Wanderer mit freier Klasse sitzt am Feuer');
 
   // Einladung per Code
   for (const [g, n] of [[c, 3], [d, 4]]) { await g.tap('Gemeinsam'); await g.type('.lobby-code', code); if (g === c) await g.shot('code-eingeben'); await g.tap('Beitreten'); await seats(g, n); await seats(a, n); await a.shot(`raum-${n}`); } t.ok('Zwei weitere mit dem Code, alle Plätze besetzt');

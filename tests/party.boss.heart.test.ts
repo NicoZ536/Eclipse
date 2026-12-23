@@ -34,7 +34,7 @@ describe.each([3, 4])('Herz der Eclipse zu %i', (n) => {
   });
   it('Finsternis: kein Zuruf behauptet, das Licht reiche nur für zwei', () => {
     const { w, b, ev } = lair(n, 5); toPhase(w, b, 2); let nights = 0; for (; nights < 4; nights++) { ev.push(...until(w, 40, () => zones(w, 'dusk').length > 0, () => { b.hp = b.stats.maxHp * 0.6; }), ...until(w, 20, () => !zones(w, 'dusk').length, () => { b.hp = b.stats.maxHp * 0.6; })); }
-    const said = ev.flatMap((e) => (e.type === 'bark' ? [e.text] : [])); expect(said.some((t) => t.startsWith('Rückt zusammen'))).toBe(true); expect(said.filter((t) => /nur für zwei/.test(t))).toEqual([]);
+    const said = ev.flatMap((e) => (e.type === 'bark' ? [e.text] : [])); expect(said.some((t) => /Bleibt nah beieinander|Rückt zusammen/.test(t))).toBe(true); expect(said.filter((t) => /nur für zwei/.test(t))).toEqual([]);
   });
   it('Faltung: ein Getrennter am Rand lockt es nicht, solange alle Anwesenden bei ihm stehen', () => {
     for (const seed of SEEDS) { const { w, all, b } = lair(n, seed); all[0]!.mem.absent = true; let folds = 0; for (let i = 0; i < 40 * 60; i++) { full(w); b.hp = b.stats.maxHp; put(all[0]!, CX + 15, CZ); all.slice(1).forEach((h, k) => put(h, b.x + Math.sin(k * 2.1) * 3, b.z + Math.cos(k * 2.1) * 3)); w.step(); for (const e of w.drain()) if (e.type === 'cast' && e.ability === 'eh_fold') folds++; } expect(folds, `Startwert ${seed}`).toBe(0); }
@@ -55,7 +55,7 @@ describe.each([3, 4])('Herz der Eclipse zu %i', (n) => {
     }
   });
 });
-it('Herz der Eclipse zu zweit: der Zuruf vom Licht für zwei bleibt', () => { const { w, b } = lair(2, 5); toPhase(w, b, 2); expect(until(w, 14, () => zones(w, 'dusk').length > 0).some((e) => e.type === 'bark' && /nur für zwei/.test(e.text))).toBe(true); });
+it('Herz der Eclipse zu zweit: der Zuruf schickt die beiden zueinander', () => { const { w, b } = lair(2, 5); toPhase(w, b, 2); expect(until(w, 14, () => zones(w, 'dusk').length > 0).some((e) => e.type === 'bark' && /Bleibt nah beieinander/.test(e.text))).toBe(true); });
 
 describe.each(BOSSES)('Gemeinsames Gerüst: %s, %s', (...boss) => {
   it('geht jemand endgültig, behält der Boss in jedem Augenblick seinen Lebensanteil und wird genau so stark wie für die kleinere Gruppe', () => {

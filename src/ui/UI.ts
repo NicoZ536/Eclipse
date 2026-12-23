@@ -67,6 +67,7 @@ class UiShell implements Ui {
     addEventListener('pageshow', (e) => { if (e.persisted) { this.size = ''; sized(); this.refresh(); } });
     app.on('screen', (s) => this.showScreen(s)); app.on('session', () => { if ((this.acting || this.keeping) && app.screen === 'game') this.rebuilt = true; else this.clear(); this.syncKit(); this.mountHud(); });
     app.on('panel', (p) => this.open(p)); app.on('dialog', (d) => this.showDialog(d)); app.on('toast', (t) => this.toast(t.text, t.tone));
+    app.on('prologOffer', () => { const at = app.screen; void this.confirm({ title: 'Die alte Straße', text: 'Willst du erleben, wie deine Reise begonnen hat? Es dauert etwa zehn Minuten.', yes: 'Ja, zeig es mir', no: 'Nein, ans Feuer' }).then((ok) => { if (ok) app.prolog?.accept(); else if (app.screen === at) app.prolog?.decline(); /* sonst ging es inzwischen woandershin */ }); });
     app.on('profile', () => { this.syncKit(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); app.on('lobby', () => this.lobbyChanged()); app.on('account', () => { this.refresh(); this.desk.sync(); });
     app.draft = baseSteps;
     app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || this.desk.open || !!this.system.window;

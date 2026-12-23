@@ -1,0 +1,82 @@
+{
+ "cast": {
+  "Reesa": {
+   "voice": "Katja - Young, Warm, Clear & Expressive",
+   "voice_id": "19XBIXVDTRBpMrO8uObd"
+  }
+ },
+ "takes": [
+  {
+   "id": "film_v02",
+   "speaker": "Reesa",
+   "segments": [
+    [
+     "film/kette_1",
+     0,
+     "[young woman, warm, remembering, slowly] Ich war sieben Jahre alt, als ich die Sonne zum LETZTEN Mal gesehen habe. [pause]"
+    ],
+    [
+     "film/kette_2a",
+     0,
+     "[sorrowful, quiet] In jenem Winter war die Tochter von Fürst Kar-Haaz erfroren. [pause]"
+    ],
+    [
+     "film/kette_2b",
+     0,
+     "[low, grave] Er schwor: Nie wieder soll es Winter werden. [pause]"
+    ],
+    [
+     "film/kette_3",
+     0,
+     "[bitter, storytelling] Also ließ er eine KETTE schmieden und zog die Sonne zu sich herunter, [cold] damit sie nur noch für IHN scheint. [pause]"
+    ],
+    [
+     "film/kette_4a",
+     0,
+     "[shaken, slowly] Aber die Sonne zerbrach. [pause]"
+    ],
+    [
+     "film/kette_4b",
+     0,
+     "[hushed] Fünf Splitter fielen vom Himmel. [pause] Und überall wurde es dunkel. [pause]"
+    ],
+    [
+     "film/kette_5",
+     0,
+     "[quiet, uneasy] Seitdem bleiben die Toten nicht mehr liegen. [pause] Wir nennen sie: die Verlorenen."
+    ]
+   ]
+  },
+  {
+   "id": "film_v03",
+   "speaker": "Reesa",
+   "segments": [
+    [
+     "film/kette_6",
+     0,
+     "[young woman, storytelling, tense] Vier Splitter gehören heute den mächtigsten Wesen im Land. [pause] [determined] Wer sie ALLE holt, kann die Sonne befreien. [pause] [quiet] Viele sind losgezogen. [pause] [sad] Keiner kam zurück. [pause]"
+    ],
+    [
+     "film/kette_7",
+     0,
+     "[warm, tender] Den fünften habe ICH gefunden. [pause] Sein Licht hält die Verlorenen fern, [soft, smiling] und es hält mich am Leben, seit hundert Jahren. [pause]"
+    ],
+    [
+     "film/kette_8",
+     0,
+     "[leaning in, warm, curious] Und dann kamt IHR die alte Straße entlang. [low] Mitten in der Nacht. [pause]"
+    ],
+    [
+     "film/laterne_1",
+     0,
+     "[gentle, encouraging] Steh auf. Ich bin bei dir. [pause]"
+    ],
+    [
+     "film/laterne_2",
+     0,
+     "[calm] Hier draußen bleibt keiner lange tot. [pause] [grave] Und keiner lange am Leben."
+    ]
+   ]
+  }
+ ]
+}

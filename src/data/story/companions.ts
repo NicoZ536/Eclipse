@@ -1,0 +1,63 @@
+/** Eigene Worte der Begleiter: Aldric pflichtbewusst und knapp, Ilvara weiß alles besser, Renn albert herum, Seraphe sorgt sich. */
+import type { CompanionId, RegionId } from '../../contracts/ids';
+import type { TalkLine } from './types';
+export interface CompanionWords {
+  /** beim ersten Betreten eines Gebiets */ arrival: Record<RegionId, TalkLine>;
+  /** hebt einen Gefallenen auf */ rescue: TalkLine;
+  /** der Spieler hat wenig Leben und noch einen Trank */ hurt: TalkLine;
+  /** ein neuer Splitter ist gewonnen */ shard: TalkLine;
+}
+export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
+  c_guardian: {
+    arrival: {
+      hub: { tone: 'neutral', text: 'Da vorn am Portal steht Reesa. Sie hat uns gerettet, also hören wir uns an, was sie zu sagen hat.' },
+      woods: { tone: 'neutral', text: 'Bleibt dicht bei mir. In diesem Nebel verläuft man sich nach drei Schritten.' },
+      valtheris: { tone: 'think', text: 'Hier haben Ritter gewohnt. Rechnet hinter jeder Ecke mit einem, der noch kämpft.' },
+      sanctum: { tone: 'neutral', text: 'Alles steht unter Wasser. Achtet darauf, wo ihr hintretet, ich gehe voran.' },
+      ashlands: { tone: 'neutral', text: 'Der Boden glüht. Bleibt weg von den hellen Rissen.' },
+      citadel: { tone: 'threat', text: 'Hier wird die Sonne gefangen gehalten. Ich gehe erst wieder, wenn sie frei ist.' },
+    },
+    rescue: { tone: 'neutral', text: 'Ich stehe vor dir. Gleich bist du wieder auf den Beinen!' },
+    hurt: { tone: 'angry', text: 'Du blutest! Hinter mich, und trink einen Trank!' },
+    shard: { tone: 'triumph', text: 'Wir haben den Splitter! Gehen wir durch das Portal zurück und zeigen ihn Reesa.' },
+  },
+  c_arcanist: {
+    arrival: {
+      hub: { tone: 'neutral', text: 'Die Frau am Portal heißt Reesa und hat uns gerettet. Fragen wir sie, wo wir hier sind. Ich habe viele Fragen.' },
+      woods: { tone: 'think', text: 'Seht ihr, wie die Ranken hinter uns zuwachsen? Jemand will nicht, dass wir den Wald verlassen.' },
+      valtheris: { tone: 'think', text: 'Zwei Siegel versperren das Königstor. Erst brechen wir die, dann kommen wir zum Wächter.' },
+      sanctum: { tone: 'happy', text: 'So viel Wasser! Blitze treffen nasse Gegner besonders hart, falls das jemand noch nicht weiß.' },
+      ashlands: { tone: 'surprised', text: 'Karhaz hat die Sonne so nah herangezogen, dass alles verbrannt ist. Das hätte ich ihm vorher sagen können.' },
+      citadel: { tone: 'think', text: 'Zwei Anker versperren den Weg zum Herzen. Die zerschlagen wir zuerst, das ist einfach nur logisch.' },
+    },
+    rescue: { tone: 'angry', text: 'Halt still, ich helfe dir auf. Und beim nächsten Mal weichst du aus!' },
+    hurt: { tone: 'surprised', text: 'Du hast kaum noch Leben! Dafür trägst du doch Tränke bei dir!' },
+    shard: { tone: 'triumph', text: 'Der Splitter gehört uns! Bringen wir ihn zu Reesa, sie weiß, wohin wir als Nächstes müssen.' },
+  },
+  c_hunter: {
+    arrival: {
+      hub: { tone: 'happy', text: 'Siehst du die Frau mit der Laterne am Portal? Das ist Reesa, die hat uns gerettet. Komm, wir sagen Danke!' },
+      woods: { tone: 'think', text: 'Ich bin Jäger, ich mag Wälder. Aber in dem hier singt kein einziger Vogel.' },
+      valtheris: { tone: 'laugh', text: 'So eine große Stadt, und kein einziges Gasthaus hat offen!' },
+      sanctum: { tone: 'sad', text: 'Nasse Füße. Ich hasse nasse Füße.' },
+      ashlands: { tone: 'laugh', text: 'Endlich trockene Füße! Nur dass sie jetzt brennen.' },
+      citadel: { tone: 'surprised', text: 'Da oben hängt sie, die Sonne, ganz schwarz und in Ketten. Los, die holen wir uns zurück!' },
+    },
+    rescue: { tone: 'happy', text: 'Liegen bleiben gilt nicht! Komm, ich zieh dich hoch!' },
+    hurt: { tone: 'surprised', text: 'He, du siehst übel aus! Trink schnell was!' },
+    shard: { tone: 'triumph', text: 'Splitter eingesackt! Ab nach Hause zu Reesa, und dann gibt es hoffentlich etwas zu essen!' },
+  },
+  c_healer: {
+    arrival: {
+      hub: { tone: 'happy', text: 'Zum Glück bist du wieder wach. Die Frau am Portal ist Reesa, sie hat uns gerettet. Geh ruhig zu ihr.' },
+      woods: { tone: 'think', text: 'Sag mir sofort, wenn dir etwas wehtut. In diesem Nebel sehe ich es vielleicht nicht.' },
+      valtheris: { tone: 'sad', text: 'Hier haben einmal so viele Menschen gewohnt. Jetzt laufen manche von ihnen als Verlorene herum.' },
+      sanctum: { tone: 'sad', text: 'Früher kamen die Leute zum Beten hierher. Dann hat Karhaz alles überfluten lassen.' },
+      ashlands: { tone: 'neutral', text: 'Sag Bescheid, wenn dir schwindlig wird. Mit so einer Hitze ist nicht zu spaßen.' },
+      citadel: { tone: 'sad', text: 'Im Herzen der Eclipse stecken zwei Menschen, die das nie wollten. Wir holen sie da heraus.' },
+    },
+    rescue: { tone: 'sad', text: 'Ganz ruhig, ich bin bei dir. Gleich geht es wieder.' },
+    hurt: { tone: 'surprised', text: 'Du bist schwer verletzt! Geh zurück und nimm einen Trank!' },
+    shard: { tone: 'happy', text: 'Wir haben den Splitter, und alle leben noch! Gehen wir nach Hause und zeigen ihn Reesa.' },
+  },
+};

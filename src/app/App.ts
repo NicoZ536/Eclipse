@@ -19,6 +19,8 @@ import { RoomClient, browserRoomEnv, cleanCode, type RoomEnv } from '../net/Room
 import { ClientSession } from '../net/ClientSession';
 import { noAccount } from './account';
 import type { RoomSave } from './roomSave';
+import { Prolog, isProlog, type PrologHost } from './prolog';
+import type { FilmApi } from '../contracts/film';
 import { pageBuild } from './update';
 
 /** Sekunden zwischen zwei Zwischenständen eines Laufs, falls nichts Wichtiges geschieht: So viel kostet ein Absturz im Vordergrund höchstens. */
@@ -39,8 +41,9 @@ export class App implements AppApi {
   /** Laufzeit und Wegmarke (geräumte Orte, Boss, seltene Funde), die der letzte Zwischenstand enthält */ private runSaved = -1; private runMark = 0;
   system: SystemState = { lost: false, conflict: false, saveError: null, recovered: null };
   invite: string | null = /[?&]koop=/i.test(location.search) ? cleanCode(location.search) : null;
-  readonly coop: RoomClient;
-  constructor(public profile: ProfileSave, private store: SaveStore, private render: RenderApi, private input: InputApi, private audio: AudioApi, readonly account: AccountApi & RoomSave = noAccount(), env?: RoomEnv) {
+  readonly coop: RoomClient; /** Anfangsfilm und erste Mission */ readonly prolog: Prolog | null;
+  constructor(public profile: ProfileSave, private store: SaveStore, private render: RenderApi, private input: InputApi, private audio: AudioApi, readonly account: AccountApi & RoomSave = noAccount(), env?: RoomEnv, /** Filmszenen; fehlt sie, beginnt jeder Wanderer am Feuer (Tests, Werkzeuge) */ film: FilmApi | null = null) {
+    this.prolog = film && new Prolog(film, this.stagehand());
     this.coop = new RoomClient({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), hero: () => ({ characterId: this.character?.id ?? '', companion: this.settings.companion, classId: this.character?.classId ?? 'eclipse' as ClassId }),
       prepare: () => this.upload(), check: () => this.account.check(), changed: () => this.roomChanged(), toast: (text, tone) => this.emit('toast', { text, tone }),
@@ -62,8 +65,8 @@ export class App implements AppApi {
   emit<K extends keyof AppEvents>(t: K, e: AppEvents[K]) { this.ls.get(t)?.forEach((f) => f(e)); }
 
   go(s: ScreenId) {
-    this.unload(); if (!this.loader.curtain || !this.builds(s)) return this.turn(s);
-    this.load({ place: s as LoadView['place'] }, function* (this: App) { this.unveil(); this.turn(s); }.bind(this), (e) => { console.error('Laden', e); this.unveil(); this.screen = s; this.emit('screen', s); });
+    this.prolog?.stop(); this.unload(); if (!this.loader.curtain || !this.builds(s)) return this.turn(s);
+    this.load({ place: s as Exclude<ScreenId, 'film' | 'loading' | 'game' | 'result'> }, function* (this: App) { this.unveil(); this.turn(s); }.bind(this), (e) => { console.error('Laden', e); this.unveil(); this.screen = s; this.emit('screen', s); });
   }
   /** Bühnen der Menüs, deren Aufbau auf diesem Gerät spürbar dauert. Die Erschaffung baut beim ersten Mal ihre erste Figur. */ private heavy = new Set<ScreenId>(['create']); private shown = new Set<ScreenId>();
   private builds(s: ScreenId) { return s !== 'game' && s !== 'result' && s !== this.screen && (((s === 'title' || s === 'lobby') && (this.screen === 'game' || this.screen === 'result')) || this.heavy.has(s)); }
@@ -91,7 +94,7 @@ export class App implements AppApi {
   /** Mitten in einem Lauf steht der Charakter fest: Figur, Vorhersage und Beute gehören zu ihm. */
   private get locked() { const s = this.session; return !!this.awaiting || (!!s && s.state.run.phase !== 'hub' && !this.isSettled(s)); }
   createCharacter(name: string, classId: ClassId) {
-    const c = newCharacter(name.trim().slice(0, 16) || 'Wanderer', classId); this.profile.characters.push(c); if (!this.locked && !(this.coop.seated && this.coop.taken.includes(classId))) this.profile.activeCharacter = c.id; this.touch(); this.save(); return c;
+    const c = newCharacter(name.trim().slice(0, 16) || 'Wanderer', classId); this.profile.characters.push(c); if (!this.locked && !(this.coop.seated && this.coop.taken.includes(classId))) this.profile.activeCharacter = c.id; this.prolog?.reborn(); this.touch(); this.save(); return c;
   }
   selectCharacter(id: string) {
     if (this.coop.seated || this.lobby.needClass) { const r = this.coopHero(id); if (!r.ok) this.emit('toast', { text: r.message!, tone: 'bad' }); return; }
@@ -126,15 +129,33 @@ export class App implements AppApi {
   // ---- Sitzungen
   private setSession(s: null) { this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
   /** Baut die Welt auf und wechselt erst dann hinein: Bis dahin gilt für alle anderen Teile die bisherige. */
-  private *build(make: () => GameSession): LoadSteps {
-    const s = make(), r = s.map.regionId, sent = this.sentSetup; yield; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
+  private *build(make: () => GameSession): LoadSteps { const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
+  /** Bild der neuen Welt aufbauen, noch ohne hineinzugehen */
+  private *raise(s: GameSession): LoadSteps {
+    const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map); else this.render.setLevel(s.map);
     if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
-    this.session?.dispose(); this.session = s; this.unveil(); this.summary = null; this.endT = 0; this.emit('session', s); if (s.role === 'client') (s as ClientSession).enter();
+  }
+  /** `ready`: Alles Nötige lud schon hinter einem Film, die Ankunft wartet auf nichts mehr. */
+  private enter(s: GameSession, sent: string, ready = false) {
+    const r = s.map.regionId; this.session?.dispose(); this.session = s; this.unveil(); this.summary = null; this.endT = 0; this.emit('session', s); if (s.role === 'client') (s as ClientSession).enter();
     if (sent !== this.sentSetup) { this.sentSetup = ''; this.syncSetup(); } // der Wanderer änderte sich während des Aufbaus
-    this.setPaused(false); this.arriving = s instanceof LocalSession && r !== 'hub' ? performance.now() + ARRIVE_MS : 0; this.turn('game');
+    this.setPaused(false); this.arriving = s instanceof LocalSession && r !== 'hub' && !ready ? performance.now() + ARRIVE_MS : 0; this.turn('game');
     if (this.loader.curtain && s instanceof ClientSession && this.coop.world !== s) { this.setSession(null); this.go('lobby'); } // der Raum ist währenddessen weitergezogen
     else if (this.alone && document.hidden) this.setPaused(true);
+  }
+  /** Allein losspielen: beim ersten Mal in die erste Mission, sonst ans Feuer. */
+  setOut() { if (this.loader.busy) return; if (this.lobby.needClass || !this.prolog?.begin()) this.enterHub(); }
+  /** Was der Anfang (prolog.ts) von der Ablaufsteuerung braucht */
+  private stagehand(): PrologHost {
+    const app = this; return {
+      get profile() { return app.profile; }, get character() { return app.character; }, get session() { return app.session; }, get screen() { return app.before ?? app.screen; }, get roomed() { return app.coop.seated; },
+      spec: (seed) => ({ ...app.specOf('woods', 'wanderer', seed), scene: 'prolog' }), hubSpec: () => app.specOf('hub', 'wanderer', HUB_SEED), home: () => new LocalSession(app.specOf('hub', 'wanderer', HUB_SEED), buildSetup(app.profile, app.character!), app.settings.companion),
+      clear: () => !app.loader.busy && app.leaveWorld(), turn: (s) => app.turn(s), failed: (e) => app.loadFailed(e, false), changed: () => { app.touch(); app.save(); }, offer: () => { if (!app.ls.get('prologOffer')?.size) return false; app.emit('prologOffer', undefined); return true; }, enterHub: () => app.enterHub(), prepareSounds: () => app.audio.prepare?.('woods'),
+      stage: (view, make, quiet) => new Promise((ok, no) => {
+        app.dropNext(); app.waiting = false; const steps = function* (this: App): LoadSteps { const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); ok(() => this.enter(s, sent, quiet)); }.bind(app); if (quiet) app.loader.run(view, steps, no, true); else app.load(view, steps, no);
+      }),
+    };
   }
   /** Allein in die eigene Zuflucht; als Raumleitung alle Bereiten in die gemeinsame. */
   enterHub() {
@@ -159,13 +180,16 @@ export class App implements AppApi {
     if (!this.arriving) return false; if (this.alone && !document.hidden && performance.now() < this.arriving && this.audio.settling?.(s)) return true; this.arriving = 0; return false;
   }
   /** Kein zweiter Mensch in dieser Welt: Sie darf anhalten. */ get alone() { return this.session instanceof LocalSession; }
-  /** `moved` stellt die Figuren um, bevor die Welt zu sehen ist. */
-  private begin(regionId: RegionId, difficulty: DifficultyId, why?: LoadView['why'], moved?: (s: LocalSession) => void) {
-    const c = this.character; if (!c) return this.go('create');
-    if (this.awaiting) return this.emit('toast', { text: 'Deine Funde werden noch verbucht. Einen Moment bitte.', tone: 'info' });
+  /** Vor jeder neuen Welt allein: Raum und bisherige Welt abschließen. false = gerade nicht möglich */
+  private leaveWorld(): boolean {
+    if (this.awaiting) { this.emit('toast', { text: 'Deine Funde werden noch verbucht. Einen Moment bitte.', tone: 'info' }); return false; }
     if (this.coop.active) this.coop.leave(); // Reste eines gescheiterten oder noch offenen Beitritts
     this.owed = this.behind = null; // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
-    if (this.session) this.settle(this.session); // vor dem Setup: Aufstieg und Beute gelten schon in der neuen Welt
+    if (this.session) this.settle(this.session); return true; // vor dem Setup: Aufstieg und Beute gelten schon in der neuen Welt
+  }
+  /** `moved` stellt die Figuren um, bevor die Welt zu sehen ist. */
+  private begin(regionId: RegionId, difficulty: DifficultyId, why?: LoadView['why'], moved?: (s: LocalSession) => void) {
+    const c = this.character; if (!c) return this.go('create'); if (!this.leaveWorld()) return;
     const spec = this.specOf(regionId, difficulty, regionId === 'hub' ? HUB_SEED : charts.seed(regionId));
     this.enterWorld({ place: regionId, why }, () => { const s = new LocalSession(spec, buildSetup(this.profile, c), this.settings.companion); moved?.(s); return s; });
   }
@@ -178,9 +202,9 @@ export class App implements AppApi {
     if (!this.session || this.lobby.phase !== 'run' && this.lobby.phase !== 'hub') return this.go('lobby');
     this.waiting = true; this.emit('toast', { text: 'Gleich geht es zurück ans Feuer …', tone: 'info' });
   }
-  abandonRun() { this.setPaused(false); if (!this.coop.seated) return this.command({ cmd: 'abandon' }); if (this.coop.isLeader) this.coop.abandon(); else this.emit('toast', { text: 'Nur die Raumleitung kann die Expedition abbrechen.', tone: 'info' }); }
+  abandonRun() { if (this.prolog?.active) return this.prolog.skip(); this.setPaused(false); if (!this.coop.seated) return this.command({ cmd: 'abandon' }); if (this.coop.isLeader) this.coop.abandon(); else this.emit('toast', { text: 'Nur die Raumleitung kann die Expedition abbrechen.', tone: 'info' }); }
   /** Ein laufender Lauf zählt beim Verlassen als Abbruch, ein beendeter wird voll abgerechnet. */
-  quitToTitle() { if (this.session) this.settle(this.session); this.save(); this.leaveRoom(false); this.setSession(null); this.go('title'); }
+  quitToTitle() { this.prolog?.stop(); if (this.session) this.settle(this.session); this.save(); this.leaveRoom(false); this.setSession(null); this.go('title'); }
 
   // ---- Raum
   /** Eine Welt des Raums ist da. Eine noch offene Abrechnung und ihr Ergebnis kommen zuerst. */
@@ -299,7 +323,7 @@ export class App implements AppApi {
   private save() { this.saveIn = 0; if (this.dirty) { this.dirty = false; const p = this.snapshot(); if (p.openRun) this.runSaved = p.openRun.time; this.write(p); } }
   /** Laufende, nicht abgerechnete Expedition dieses Geräts. Aus Räumen nicht: Die verbucht der Server. */
   private openRun(): OpenRun | null {
-    const s = this.session, c = this.character; if (!(s instanceof LocalSession) || !c || this.isSettled(s)) return null;
+    const s = this.session, c = this.character; if (!(s instanceof LocalSession) || !c || this.isSettled(s) || isProlog(s)) return null; // die erste Mission merkt sich nur ihren Rastpunkt
     const { phase, regionId, difficulty, seed, time, cleared, secrets, bossDown } = s.state.run; return phase === 'hub' ? null : { id: s.runId, characterId: c.id, savedAt: Date.now(), phase, regionId, difficulty, seed, time, cleared, secrets, bossDown, loot: this.lootOf(s) };
   }
   /** Spielstand, wie er auf das Gerät gehört: samt Zwischenstand. Nach der Abrechnung fehlt dieser, beides ändert sich also in einem Speichervorgang. */
@@ -308,7 +332,7 @@ export class App implements AppApi {
   private noteRun() { const r = this.openRun(); if (r && r.time !== this.runSaved) this.dirty = true; }
   /** Geräumte Orte, gefallener Boss, Laufende und seltene Funde werden sofort gesichert. */
   private watchRun() {
-    const s = this.session; if (!(s instanceof LocalSession) || s.state.run.phase === 'hub') return; const r = s.state.run; let m = r.cleared.length + (r.bossDown ? 1e3 : 0) + (r.phase === 'active' ? 0 : 2e3);
+    const s = this.session; if (!(s instanceof LocalSession) || s.state.run.phase === 'hub' || isProlog(s)) return; const r = s.state.run; let m = r.cleared.length + (r.bossDown ? 1e3 : 0) + (r.phase === 'active' ? 0 : 2e3);
     for (const i of this.lootOf(s).items) if (rank(i.rarity) >= rank('epic')) m += 1e4; if (m === this.runMark) return; this.runMark = m; if (this.isSettled(s)) return; this.dirty = true; if (this.saveIn <= 0) this.saveIn = 0.8;
   }
   /** Die Seite wurde mitten in einer Expedition verworfen: genau einmal abrechnen wie beim Weg zum Titel. Erst auf einer Kopie, damit ein unbrauchbarer Zwischenstand nichts beschädigt. */
@@ -345,7 +369,7 @@ export class App implements AppApi {
    * (`snapshot`), ein beendeter, noch nicht abgerechneter Lauf wird in einer Kopie verrechnet und gesichert. Geht es doch weiter, rechnet das Spiel normal ab und überschreibt sie.
    */
   private saveNow() {
-    if (this.pushIn > 0) void this.syncRoom(); const s = this.session; if (!(s instanceof LocalSession) || this.isSettled(s)) return this.save(); this.noteRun();
+    if (this.pushIn > 0) void this.syncRoom(); const s = this.session; if (!(s instanceof LocalSession) || this.isSettled(s) || isProlog(s)) return this.save(); this.noteRun();
     const r = s.state.run; if (r.phase !== 'victory' && r.phase !== 'failed') return this.save();
     const p = structuredClone(this.profile), c = p.characters.find((x) => x.id === p.activeCharacter); if (!c) return this.save();
     applyRunResult(p, c, r, this.lootOf(s), r.phase === 'victory'); p.lastRun = s.runId; this.dirty = true; this.write(p);
@@ -377,12 +401,13 @@ export class App implements AppApi {
   get idle() { return !this.session && !this.nextWorld && !this.coop.active && !this.awaiting && !this.system.conflict; }
   /** Anderer Spielstand geladen: Welt und Raum gehören zum alten. */
   private adopted() {
-    this.leaveRoom(false); this.owed = this.behind = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.store.adjusted(this.profile); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
+    this.prolog?.stop();    this.leaveRoom(false); this.owed = this.behind = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.store.adjusted(this.profile); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
   }
   // ---- Koop
   /** Für den Raum braucht es einen Charakter; ein bestehender Platz wird vorher geräumt. */
   private openLobby(start: () => void) {
     if (!this.character) { this.emit('toast', { text: 'Wähle zuerst deinen Wanderer.', tone: 'info' }); this.go('create'); return false; }
+    this.prolog?.stop(); if (this.session && isProlog(this.session)) { this.settle(this.session); this.setPaused(false); this.setSession(null); } // eine Einladung gilt sofort, der Rastpunkt bleibt
     if (this.coop.active) this.leaveCoop(); start(); return true;
   }
   /** Eigener Raum: Eine alte Einladung in der Adresse soll nach dem Neuladen nicht davor stehen. */
@@ -404,9 +429,9 @@ export class App implements AppApi {
     if (s && this.screen === 'game') {
       if (!((this.paused || this.system.lost || this.system.conflict) && this.alone) && !this.arrives(s) && !(this.alone && this.loader.veiled)) { const c = this.character; if (c) c.playTime += dt; s.update(dt, this.input.sample(s, this.render)); }
       for (const e of s.drain()) this.onSim(e, s);
-      const r = s.state.run; if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (!this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
+      const r = s.state.run; if (isProlog(s)) this.prolog?.follow(dt); else if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (!this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
     }
-    this.roomTime(dt); this.watchRun(); if (!this.loader.busy) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
+    this.roomTime(dt); this.watchRun(); if (!this.loader.busy || (this.loader.quiet && this.screen === 'film' && this.prolog?.filming)) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
     this.audio.update(this.session, this.before ?? this.screen, dt); this.emit('frame', { dt });
     if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save(); if (this.scoutIn > 0 && (this.scoutIn -= dt) <= 0) this.scout();
     if ((this.saveT += dt) > RUN_SAVE) { this.saveT = 0; this.noteRun(); this.save(); }
@@ -416,10 +441,12 @@ export class App implements AppApi {
   private onSim(e: SimEvent, s: GameSession) {
     this.render.handle(e, s); this.audio.handle(e, s); this.emit('sim', e);
     if ('playerId' in e && e.playerId !== s.localId) return;
-    if (e.type === 'dialog') this.emit('dialog', e.dialog); else if (e.type === 'panel') this.emit('panel', e.panel); else if (e.type === 'toast') this.emit('toast', e);
+    if (e.type === 'dialog') this.emit('dialog', e.dialog); else if (e.type === 'panel') this.emit('panel', e.panel); else if (e.type === 'toast') this.emit('toast', e); else if (e.type === 'scene') this.rerun(e.scene);
     // Aus gemeinsamen Expeditionen verbucht der Server die Geschichte, aus der Zuflucht der Browser.
     else if (e.type === 'story' && (s instanceof LocalSession || s.state.run.phase === 'hub')) this.story(e.flag);
   }
+  /** Am Feuer gewünscht: den Anfang noch einmal sehen oder spielen */
+  private rerun(what: 'film' | 'prolog') { if (!this.prolog?.canWatch) return this.emit('toast', { text: 'Das geht nur, wenn du allein am Feuer sitzt.', tone: 'info' }); if (what === 'film') this.prolog.watch(); else this.prolog.repeat(); }
   private story(flag: string) { recordStory(this.profile, flag); this.touch(); }
   // ---- Abrechnung solo: je Welt genau einmal, unabhängig vom Bildschirm
   private isSettled(s: GameSession) { return this.settled.has(s); }
@@ -427,7 +454,7 @@ export class App implements AppApi {
   private settle(s: GameSession): boolean {
     if (!(s instanceof LocalSession) || s.state.run.phase === 'hub' || !this.character || this.isSettled(s)) return false;
     for (const e of s.drain()) if (e.type === 'story' && e.playerId === s.localId) this.story(e.flag); // die Welt wird nicht mehr gezeigt, Geschichte bleibt
-    this.settled.add(s); this.profile.lastRun = s.runId; const r = s.state.run; this.summary = applyRunResult(this.profile, this.character, r, this.lootOf(s), r.phase === 'victory'); this.touch(); this.save(); return true;
+    this.settled.add(s); if (isProlog(s)) { this.touch(); this.save(); return false; } this.profile.lastRun = s.runId; const r = s.state.run; this.summary = applyRunResult(this.profile, this.character, r, this.lootOf(s), r.phase === 'victory'); this.touch(); this.save(); return true;
   }
   private finishRun(s: GameSession) { if (this.settle(s)) this.go('result'); }
 }

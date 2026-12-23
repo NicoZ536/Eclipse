@@ -1,7 +1,7 @@
 /** Talente des Arkanisten: Glut (Feuer), Frost (Kontrolle), Leere (Arkan, Blitz, Sog). */
 import { spec } from './build';
 
-spec('arcanist', { id: 'a_glut', name: 'Glut', desc: 'Stapelt Verbrennung, bis alles in Flammen steht.' }, [
+spec('arcanist', { id: 'a_glut', name: 'Glut', desc: 'Du setzt Gegner in Brand, und das Feuer wird immer stärker.' }, [
   { id: 'a_glut_blood', name: 'Heißes Blut', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % Feuerschaden. Brennende Gegner erleiden durch deine Treffer {1} % mehr Schaden.', fx: [['el_fire', 5], ['a_scorched', 5]] },
   { id: 'a_glut_ember', name: 'Zähe Glut', row: 0, col: 2, kind: 'passive', max: 3, text: 'Verbrennung verursacht {0} % mehr Schaden und hält {1} % länger.', fx: [['pow_burn', 15], ['dur_burn', 10]] },
   { id: 'a_glut_circle', name: 'Weiter Bannkreis', row: 1, col: 0, kind: 'upgrade', max: 2, requires: ['a_glut_blood'], text: 'Flammenkreis: +{0} % Schaden und +{1} % Radius.', fx: [['dmg_flame_circle', 25], ['area_flame_circle', 10]] },
@@ -14,7 +14,7 @@ spec('arcanist', { id: 'a_glut', name: 'Glut', desc: 'Stapelt Verbrennung, bis a
   { id: 'a_glut_key', name: 'Weltenbrand', row: 6, col: 1, kind: 'keystone', requires: ['a_glut_death'], text: 'Feuertreffer auf Gegner mit fünf Stapeln Verbrennung lösen eine Explosion mit {0} % Feuerschaden im Umkreis von 3 m aus. Sie trifft jeden Gegner höchstens alle 2 s.', fx: [['a_ignite', 320]] },
 ]);
 
-spec('arcanist', { id: 'a_frost', name: 'Frost', desc: 'Friert Gegner ein und zerschmettert sie. Die Kälte greift auf andere über.' }, [
+spec('arcanist', { id: 'a_frost', name: 'Frost', desc: 'Du frierst Gegner ein und zerschmetterst sie.' }, [
   { id: 'a_frost_heart', name: 'Kaltes Herz', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % Frostschaden.', fx: [['el_ice', 4]] },
   { id: 'a_frost_deep', name: 'Tiefer Winter', row: 0, col: 2, kind: 'passive', max: 3, text: 'Gegner bleiben {0} % länger eingefroren.', fx: [['dur_freeze', 8]] },
   { id: 'a_frost_nova', name: 'Schneidende Nova', row: 1, col: 0, kind: 'upgrade', max: 2, requires: ['a_frost_heart'], text: 'Frostnova: +{0} % Schaden, {1} % kürzere Abklingzeit.', fx: [['dmg_frost_nova', 20], ['cd_frost_nova', 8]] },
@@ -27,7 +27,7 @@ spec('arcanist', { id: 'a_frost', name: 'Frost', desc: 'Friert Gegner ein und ze
   { id: 'a_frost_key', name: 'Endloser Winter', row: 6, col: 1, kind: 'keystone', requires: ['a_frost_skin'], text: 'Zerschmetterst du einen Gegner, allein oder mit einem Gefährten, gefrieren alle Gegner im Umkreis von 4 m für {0} s. Das gilt auch, wenn du einen eingefrorenen Gegner tötest.', fx: [['a_endless_winter', 1.5]] },
 ]);
 
-spec('arcanist', { id: 'a_leere', name: 'Leere', desc: 'Sog, Blitz und arkane Wucht. Wer viel zaubert, wird immer stärker.' }, [
+spec('arcanist', { id: 'a_leere', name: 'Leere', desc: 'Du ziehst Gegner zusammen und triffst sie mit Blitzen und arkaner Magie.' }, [
   { id: 'a_leere_script', name: 'Verbotene Schrift', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % arkaner Schaden und +{1} % Blitzschaden.', fx: [['el_arcane', 6], ['el_lightning', 6]] },
   { id: 'a_leere_well', name: 'Bodenloser Brunnen', row: 0, col: 2, kind: 'passive', max: 3, text: '+{0} % maximale Energie und +{1} % Energieregeneration.', fx: [['st_energy', 5], ['st_energy_regen', 5]] },
   { id: 'a_leere_rift', name: 'Klaffender Riss', row: 1, col: 0, kind: 'upgrade', max: 2, requires: ['a_leere_script'], text: 'Riss der Leere: +{0} % Radius und +{1} % Schaden.', fx: [['area_void_rift', 12], ['dmg_void_rift', 12]] },

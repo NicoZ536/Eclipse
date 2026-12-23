@@ -7,6 +7,8 @@ import { createEnvironment, type Environment, type EnvDeps } from './environment
 import { THEMES } from './environment/theme';
 import { createFx, type Fx } from './fx';
 import { createBackdrop, type BackdropScene } from './backdrop';
+import { films } from './film/film';
+import type { FilmCast, FilmId } from '../contracts/film';
 import { CameraRig } from './camera';
 import { LightPool } from './core/lights';
 import { installShadowOnly } from './core/shadowOnly';
@@ -27,7 +29,7 @@ import { GpuMeter, Laps, Trace } from './trace';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
 export class Renderer implements RenderApi {
-  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup();
+  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q, () => !!this.back?.film); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup();
   private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private thin?: boolean; private mats: EnvDeps['mats'] = new Map();
   private back: BackdropScene | null = null; private backSpec: Backdrop | null = null;
   private q: QualitySettings; private gov: Governor; private device: Tier; /** geschätzte Stufe ohne gemerkte Senkung: Sie bestimmt die Schärfe der Menübühne */ private guess: Tier; private top: Tier; private phone: Phone; private choice: SettingsSave['quality'] | null = null; private setZoom = NaN; private programs: ProgramKeeper;
@@ -93,7 +95,7 @@ export class Renderer implements RenderApi {
   // ---- Welt und Menüs
   setLevel(map: LevelMap | null) { finishSteps(this.raiseLevel(map)); }
   /** Dasselbe in Schritten, siehe app/loading.ts. Bricht jemand ab, räumt der nächste Aufbau das Halbfertige weg. */
-  *raiseLevel(map: LevelMap | null): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(); if (map && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } yield* this.levelSteps(map); }
+  *raiseLevel(map: LevelMap | null): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } yield* this.levelSteps(map); }
   private buildLevel(map: LevelMap | null) { finishSteps(this.levelSteps(map)); }
   /** zählt die Aufbauten: Ein neuer beendet den, der noch zwischen zwei Schritten steht */ private building = 0;
   private *levelSteps(map: LevelMap | null): Steps {
@@ -108,9 +110,12 @@ export class Renderer implements RenderApi {
   private *compiling(scene: THREE.Scene, cam: THREE.Camera): Steps { const { gl } = this; if (this.post) this.post.warm(gl, scene, cam); else gl.compile(scene, cam); yield; warmDraw(gl, scene, cam, this.post?.target ?? null); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.warmup.reset(); this.gov.rest(3); this.pacer.rest(1.5); }
   setBackdrop(b: Backdrop | null) {
     this.backSpec = b; this.gov.enter(b ? 'menu' : 'world'); this.resize();
-    this.back?.dispose(); this.back = null; if (!b) { if (this.env) this.post?.theme(this.env.theme); return; }
-    this.back = createBackdrop(b, this.deps); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back) this.compile(this.back.scene, this.back.camera);
+    const film = this.back?.film; this.back?.dispose(); this.back = null; if (film && this.env) this.gl.toneMappingExposure = this.env.theme.exposure; if (!b) { if (this.env) this.post?.theme(this.env.theme); return; }
+    this.back = createBackdrop(b, this.deps, this.filmSteps); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back && !this.back.film) this.compile(this.back.scene, this.back.camera);
   }
+  /** Film im Hintergrund vorbauen; jedes Bild erledigt ein kleines Stück davon */
+  prepareFilm(id: FilmId, cast: FilmCast) { films.prepare(id, cast, this.deps, this.filmSteps); }
+  private filmSteps = (s: BackdropScene): Steps => this.compiling(s.scene, s.camera);
   /** Die Stilvorgabe legt die Blickrichtung fest. */
   rotateCamera(_d: number) {}
   zoomCamera(d: number) { this.rig.zoomBy(d); }
@@ -120,17 +125,17 @@ export class Renderer implements RenderApi {
 
   // ---- Bild
   frame(s: GameSession | null, dt: number) {
-    if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier') { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
+    if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier' && !this.back?.film) { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
     const { gl, rig, back, laps } = this; gl.info.reset(); laps?.start();
     let danger = 0;
-    if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (!s) this.stage.idle(); }
+    if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (back.film) { this.post?.theme(back.theme); gl.toneMappingExposure = back.theme.exposure; } else films.idle(3); if (!s) this.stage.idle(); }
     else {
       if (s) { this.stage.sync(s, dt); laps?.lap('Figuren'); danger = s.state.mood.danger; } this.gov.busy = this.fight = danger > (this.fight ? 0.1 : 0.3);
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); laps?.lap('Umgebung'); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus); laps?.lap('Effekte');
     }
     flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
-    this.programs.keep(scene); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
+    this.programs.keep(scene); back?.drawn?.(gl.domElement); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }
   /** Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = auslassen, siehe pacing.ts */
   pace(now: number) { return this.pacer.step(now, this.spent, this.fight, this.quiet); }

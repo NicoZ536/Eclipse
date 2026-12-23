@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import type { Actor, LevelMap, MapRoom, Zone } from '../src/contracts/sim';
+import { World } from '../src/sim/World';
+import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
-import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
+import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
-import { Space, aside, besideBody, labelAbove, titleFits } from '../src/ui/hud/space';
+import { Space, aside, besideBody, labelAbove, titleFits, underBars } from '../src/ui/hud/space';
 import { HintGuide, type HintSense } from '../src/ui/hud/hintlogic';
+import { TEXT as HINT_TEXT } from '../src/ui/hud/hinttext';
 import { traceContours, walkField } from '../src/ui/hud/contour';
 import { Fog } from '../src/ui/hud/fog';
 import { nextWatched } from '../src/ui/hud/watch';
@@ -28,6 +31,22 @@ describe('HUD: Richtungen', () => {
     }
   });
   it('fromView kehrt toView um', () => { const v = toView(3, -7, 2.1), w = fromView(v.x, v.y, 2.1); expect(w.x).toBeCloseTo(3); expect(w.z).toBeCloseTo(-7); });
+});
+
+describe('HUD: Wegweisung', () => {
+  const run = (phase: 'hub' | 'active' | 'victory') => ({ phase, goal: { x: 20, z: 0 } });
+  it('zeigt das Ziel auch in der Zuflucht, dort bis kurz davor und im Bild', () => {
+    expect(goalMark(run('hub'), { x: 0, z: 0 }, true)).toBe('spot'); expect(goalMark(run('hub'), { x: 15, z: 0 }, true)).toBe('spot'); expect(goalMark(run('hub'), { x: 18, z: 0 }, true)).toBeNull();
+    expect(goalMark(run('active'), { x: 0, z: 0 }, true)).toBe('edge'); expect(goalMark(run('active'), { x: 15, z: 0 }, true)).toBeNull(); expect(goalMark(run('active'), { x: 0, z: 0 }, false)).toBeNull(); expect(goalMark(run('victory'), { x: 0, z: 0 }, true)).toBeNull(); expect(goalMark({ phase: 'hub', goal: null }, { x: 0, z: 0 }, true)).toBeNull();
+  });
+  it('führt vom Aufwachen an wirklich zu Reesa', () => {
+    const w = new World({ ...spec('hub', 7) }), p = w.addPlayer(setupFor()), v = w.state.interactables.find((i) => i.data.npc === 'veyra')!; w.step(); expect(w.state.run.goal).toEqual({ x: v.x, z: v.z }); expect(goalMark(w.state.run, p, true)).toBe('spot');
+  });
+  it('Neuigkeiten: erst nach Reesa, nur die eigenen, nicht direkt davor', () => {
+    const at = (npc: string, news: number[]) => ({ x: 10, z: 0, data: { npc, news } }), m = at('maera', [1]), quiet = [m, at('veyra', [])];
+    expect(newsAt(m, quiet, { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt(m, quiet, { x: 0, z: 0 }, 2)).toBe(false); expect(newsAt(m, quiet, { x: 9, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [1])], { x: 0, z: 0 }, 1)).toBe(false); expect(newsAt(m, [m, at('veyra', [2])], { x: 0, z: 0 }, 1)).toBe(true); expect(newsAt(m, [m, { ...at('talla', [1]), x: 5, z: 5 }] as never, { x: 0, z: 0 }, 1, { x: 5, z: 5 })).toBe(false); expect(newsAt(m, [m, { ...at('talla', [1]), x: 5, z: 5 }] as never, { x: 0, z: 0 }, 1, { x: 6, z: 5 })).toBe(true); expect(newsAt({ x: 1, z: 1, data: {} }, quiet, { x: 0, z: 0 }, 1)).toBe(false);
+  });
+  it('Schlusstafel sagt, was geschehen ist und wohin es geht', () => { expect(finaleLines(true, false, 'Der Hohle Hirsch')).toEqual({ title: 'Geschafft!', text: 'Der Hohle Hirsch ist besiegt. Jetzt geht es nach Hause.' }); expect(finaleLines(true, true, 'Das Herz der Eclipse').title).toBe('Die Sonne ist frei!'); expect(finaleLines(false, false, '').text).toContain('Letzte Glut'); });
 });
 
 describe('HUD: Platzordnung', () => {
@@ -64,6 +83,12 @@ describe('HUD: Platzordnung', () => {
     s.rects.push({ x0: 280, y0: 0, x1: 620, y1: 50 }); s.begin(); s.claim(giant.x, giant.y, giant.w, giant.h); const side = besideBody(s, o, giant, 180, 45, -1); expect(side).toBeGreaterThan(0);
     const clear = o.x + 90 <= giant.x - 50 || o.x - 90 >= giant.x + 50 || o.y <= giant.y - 110 || o.y - 45 >= giant.y; expect(clear).toBe(true); expect(besideBody(s, { ...o }, giant, 180, 45, side)).toBe(side);
     s.rects.push({ x0: -10, y0: -10, x1: 900, y1: 400 }); expect(besideBody(s, o, small, 180, 40, -1)).toBe(-1);
+  });
+  it('Bossworte finden im Hochformat unter den Leisten Platz, wenn neben dem Boss keiner ist', () => {
+    const s = new Space(), o = { x: 0, y: 0 }; s.w = 393; s.h = 660; s.rects.push({ x0: 0, y0: 0, x1: 393, y1: 172 }); s.discs.push({ x: 330, y: 400, r: 30 });
+    expect(underBars(s, o, 340, 60, [])).toBe(true); expect(o.x).toBe(196.5); expect(o.y - 60).toBeGreaterThanOrEqual(172); expect(o.y).toBeLessThan(250);
+    s.rects.push({ x0: 100, y0: 185, x1: 290, y1: 210, text: true }); expect(underBars(s, o, 340, 60, [{ x0: 90, y0: 215, x1: 290, y1: 260 }])).toBe(true); expect(o.y - 60).toBeGreaterThanOrEqual(260); // Titel und Rufe bleiben lesbar
+    s.rects.push({ x0: 0, y0: 0, x1: 393, y1: 660 }); expect(underBars(s, o, 340, 60, [])).toBe(false);
   });
   it('Titel rücken unter die Leiste und melden, wenn der Platz nicht reicht', () => {
     const s = space(), hero = { x0: 412, y0: 180, x1: 440, y1: 230 }, line = { x0: 300, y0: 70, x1: 560, y1: 100 }; expect(titleFits(s, [line], [hero], 40)).toBe(0);
@@ -176,7 +201,7 @@ describe('HUD: Gruppe', () => {
   it('kürzt lange Aufzählungen zur Zahl', () => { expect(shortNames(['Nyx', 'Elowen', 'Morwen'])).toBe('Nyx, Elowen und Morwen'); expect(shortNames(['Schattenwanderer', 'Morgendämmerung'])).toBe('Zwei Gefährten'); expect(shortNames(['Schattenwanderer von weit her'])).toBe('Schattenwanderer von weit her'); });
   it('Gruppenzeile meldet nur, was abweicht', () => {
     const note = (x: Member, left = 0, helped = false) => stateNote(memberState(x, helped), x.actor, left); expect(note(m('Nyx'))).toBe(''); expect(note(m('Nyx', { downed: true, bleedout: 18.2 }))).toBe('Am Boden, noch 19\u00a0s'); expect(note(m('Nyx', { downed: true, revive: 0.45 }), 0, true)).toBe('Wird aufgerichtet, 45\u00a0%'); expect(note(m('Nyx', { downed: true, revive: 0.45, bleedout: 12 }))).toBe('Am Boden, noch 12\u00a0s'); expect(note(m('Nyx', { downed: true, dead: true }))).toBe('Gefallen');
-    expect(note(m('Nyx', {}, { connected: false }))).toBe('Getrennt'); expect(note(m('Nyx', {}, { connected: false }), 171)).toBe('Getrennt, noch etwa 3\u00a0min'); expect(note(m('Nyx', {}, { connected: false }), 34)).toBe('Getrennt, noch etwa 40\u00a0s'); expect(stateNote('away', null)).toBe('Wartet am Feuer');
+    expect(note(m('Nyx', {}, { connected: false }))).toBe('Getrennt'); expect(note(m('Nyx', {}, { connected: false }), 171)).toBe('Getrennt, noch etwa 3\u00a0min'); expect(note(m('Nyx', {}, { connected: false }), 34)).toBe('Getrennt, noch etwa 40\u00a0s'); expect(stateNote('away', null)).toBe('Wartet am Feuer'); expect(stateNote('down', { revive: 0, bleedout: 45 }, 0, false)).toBe('Am Boden'); // erste Mission: ohne Frist
   });
 });
 
@@ -289,5 +314,13 @@ describe('Vorzeichnen hinter dem Ladebild', () => {
     const { coastOf, coastSteps, traceContours, walkField } = await import('../src/ui/hud/contour'), w = 60, h = 50, solid = new Uint8Array(w * h).fill(1); for (let z = 8; z < 40; z++) for (let x = 6; x < 50; x++) if (Math.hypot(x - 28, z - 24) < 15 || (z > 20 && z < 26)) solid[z * w + x] = 0;
     const map = { w, h, solid } as unknown as Parameters<typeof coastOf>[0], work = coastSteps(map); let steps = 0, r = work.next(); while (!r.done) { steps++; r = work.next(); }
     expect(steps).toBeGreaterThan(1); expect(r.value).toEqual(traceContours(walkField(map), w, h)); expect(coastOf(map)).toBe(r.value); expect(coastSteps(map).next()).toEqual({ done: true, value: r.value });
+  });
+});
+
+describe('HUD: Hinweise in Worten', () => {
+  it('kein Satz bricht nach „halte“ ab: Die Taste wird gedrückt gehalten', () => {
+    const now = { side: 'links', thing: 'Hebel', hold: true, near: false, who: '', shield: false };
+    for (const [id, [say]] of Object.entries(HINT_TEXT)) for (const who of ['', 'Nyx']) { const line = say((a) => `[${a}]`, '[WASD]', { ...now, who }).join(''); expect(line, id).not.toMatch(/halte \[\w+\]$/i); }
+    expect(HINT_TEXT.revive[0]((a) => `[${a}]`, '', now).join('')).toBe('Dein Gefährte liegt am Boden. Geh hin und halte [interact] gedrückt');
   });
 });

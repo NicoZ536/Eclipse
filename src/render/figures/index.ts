@@ -28,7 +28,7 @@ const NEAR = { hero: { body: 0.038, keep: 0.7, drop: 0.0012 }, mate: { body: 0.0
 export const FAR = { hero: { body: 0.09, keep: 0.55, drop: 0.006 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.13, keep: 0.45, drop: 0.012 }, boss: { body: 0.07, keep: 0.58, drop: 0.005 } };
 /** Netze fürs Spiel: vereinfacht für die Spielansicht und die Ferne, dazu eine grobe Hülle, die nur farbige Umrisse trägt. Das volle Netz (`solid`) kommt nur ins Bild, wenn die Kamera ganz nah ist. */
 function* slim(m: FigureModel, id: string, detail: number): Steps {
-  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set([m.rig.id('head')]), hull = m.height / 24, full = m.geometry;
+  const high = detail > 0.85, kind = id in BOSS ? 'boss' : id.startsWith('c_') ? 'mate' : id in HERO_MODELS ? 'hero' : id.startsWith('npc_') ? 'ally' : 'foe', fine = new Set(m.rig.names.flatMap((n, i) => (n === 'head' || (n.startsWith('x_') && m.rig.names[m.rig.parent[i]!] === 'head') ? [i] : []))), hull = m.height / 24, full = m.geometry;
   const near = NEAR[kind].body * (high ? 0.75 : 1); m.limits = limitsFor(near, FAR[kind].body);
   m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near, hull, fine }); m.far = yield* thinSteps(full, { ...FAR[kind], hull, fine }); m.solid = full; full.userData.unseen = true;
 }

@@ -1,6 +1,6 @@
 /** Gemeinsames Handwerkszeug der Ereignisse: Angebote mit Preis und Prüfung, Merker je Spieler, Kosten, Requisiten. */
 import type { Element, EnemyId, PropKind, ResourceId } from '../../contracts/ids';
-import type { Actor, DialogOption, DialogSpec, Interactable } from '../../contracts/sim';
+import type { Actor, DialogOption, DialogSpec, Interactable, Tone } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';
 import type { World } from '../../sim/World';
 import { lineClear } from '../../sim/movement';
@@ -19,7 +19,7 @@ export interface Deal {
   /** Grund, warum es gerade nicht geht, sonst null */ block?(c: Ctx): string | null;
   run(c: Ctx): void;
 }
-export interface Talk { text: string; speaker?: string; title?: string; deals: Deal[]; decline?: string; kind?: DialogSpec['kind'] }
+export interface Talk { text: string; speaker?: string; /** Wer den Laut macht (NpcDef.id oder BossId); fehlt bei Erzähltem */ who?: string; tone?: Tone; title?: string; deals: Deal[]; decline?: string; kind?: DialogSpec['kind'] }
 
 /** Reichweite, in der ein begonnenes Gespräch auch außerhalb des Raums noch gilt. */
 const TALK_RANGE = 7;
@@ -28,7 +28,7 @@ const TALK_RANGE = 7;
 export function offer({ w, a, i }: Ctx, t: Talk) {
   const options: DialogOption[] = t.deals.map((d) => { const why = d.block?.({ w, a, i }) ?? null; return { id: d.id, label: d.label, desc: why ? `${d.desc} (${why})` : d.desc, tone: d.tone, disabled: !!why }; });
   options.push({ id: 'close', label: t.decline ?? 'Weitergehen', desc: 'Es passiert nichts.', tone: 'neutral' });
-  ask(w, a.id, i, { title: t.title, speaker: t.speaker, text: t.text, kind: t.kind, options });
+  ask(w, a.id, i, { title: t.title, speaker: t.speaker, who: t.who, tone: t.tone, text: t.text, kind: t.kind, options });
 }
 /** Löst eine Antwort ein. Prüft alles erneut: Zeit ist vergangen, der andere kann schneller gewesen sein. */
 export function settle(w: World, playerId: number, option: string, i: Interactable, deals: (c: Ctx) => Deal[]): boolean {

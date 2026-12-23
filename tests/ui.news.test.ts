@@ -20,6 +20,7 @@ describe('Patchnotes', () => {
   });
   it('gehen nur auf dem ruhigen Titelbild von selbst auf', () => {
     const app = (p: object = {}, notesSeen?: number) => ({ screen: 'title', session: null, settings: { ...defaultSettings(), notesSeen }, account: { state: { status: 'guest', choice: null } }, system: {}, uiBusy: () => false, ...p }) as unknown as Parameters<typeof newsDue>[0];
+    expect(newsDue(app({ prolog: { filming: true } }), false)).toBe(false); expect(newsDue(app({ prolog: { filming: false } }), false)).toBe(true); expect(newsDue(app({ profile: { characters: [] } }), false)).toBe(false); expect(newsDue(app({ profile: { characters: [{}] } }), false)).toBe(true); // nie über dem Film, nie vor dem ersten Wanderer
     expect(newsDue(app(), false)).toBe(true); expect(newsDue(app({}, LATEST_NOTE), false)).toBe(false); expect(newsDue(app(), true)).toBe(false);
     for (const p of [{ screen: 'game' }, { screen: 'lobby' }, { uiBusy: () => true }, { account: { state: { status: 'checking', choice: null } } }, { account: { state: { status: 'active', choice: {} } } }, { system: { lost: true } }]) expect(newsDue(app(p), false)).toBe(false);
   });

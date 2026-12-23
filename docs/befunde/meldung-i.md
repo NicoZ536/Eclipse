@@ -59,4 +59,4 @@ Adresse mit `?messen` öffnen, `?messen=aus` beendet es. Der Knopf „Bericht ko
 Tatsächliche Bildrate, Grafikzeit, Wärme und Drosselung, Speichergrenze und Müllabfuhr von Safari, Kopieren in Safari.
 
 ## Geprüft
-Typprüfung, ganze Testsuite (3187 grün, 4 übersprungen), `e2e/aufloesung.mjs` für `takt` und `solo` (nicht `koop`), `e2e/messblatt.mjs`. Bildvergleich gegen `origin/main` in allen sechs Gebieten, 28 Szenen auf Mittel: größte Abweichung 0; Hoch und Niedrig sind nicht verglichen. Die Prüfung `takt` schlug schon auf `main` fehl, weil sie die 7/8-Schärfe im gebremsten Takt nicht kannte, und ist angepasst.
+Typprüfung, ganze Testsuite (3187 grün, 4 übersprungen), `e2e/aufloesung.mjs` für `takt` und `solo` (nicht `koop`), `e2e/messblatt.mjs`. Bildvergleich gegen `origin/main` in allen sechs Gebieten, 28 Szenen auf Mittel: größte Abweichung 0. Nachgeholt auf Hoch und Niedrig, vor dem Einmischen von Fassung 32 und gegen Fassung 31: je 28 Szenen, größte Abweichung 0. Nach dem Einmischen von Fassung 32: Testsuite 3287 grün, 4 übersprungen. Die Prüfung `takt` schlug schon auf `main` fehl, weil sie die 7/8-Schärfe im gebremsten Takt nicht kannte, und ist angepasst.

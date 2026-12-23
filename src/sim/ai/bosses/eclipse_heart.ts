@@ -1,6 +1,7 @@
 /** Das Herz der Eclipse: Echos aus der Tasche, Finsternis mit geteiltem Licht, zwei Schatten auf zwei Siegeln. */
-import type { Actor, Zone } from '../../../contracts/sim';
+import type { Actor, Tone, Zone } from '../../../contracts/sim';
 import type { World } from '../../World';
+import type { BossLine } from '../../../data/story/bossLines';
 import {voidBeams } from '../../../data/bosses/eclipse_heart';
 import { drain } from '../../../data/bosses/kit';
 import { clamp01, dist } from '../../../core/math';
@@ -15,21 +16,22 @@ const ID = 'eclipse_heart', own = (w: World, a: Actor, tag: string) => w.state.z
 const drop = (w: World, a: Actor, tag: string) => { w.state.zones = w.state.zones.filter((z) => z.ownerId !== a.id || !z.tags.includes(tag)); };
 
 // ---------------------------------------------------------------- Echos
-const ECHOES: Record<string, string> = {
-  eh_echo_stag: 'Der Hirsch gab sein Herz für euch. Habt ihr euch je bedankt?', eh_echo_guardian: 'Der Wächter hat hundert Jahre auf euch gewartet. Ihr kamt nie zurück.',
-  eh_echo_oracle: 'Das Orakel hat euch jedes Mal sterben sehen und nichts gesagt.', eh_echo_tyrant: 'Karhaz wollte nur, dass kein Kind mehr friert. Und dann brannte alles.',
+/** Die Kette hat allen vier Bossen die Kraft genommen; das Herz greift damit an. */
+const ECHOES: Record<string, BossLine> = {
+  eh_echo_stag: { tone: 'hurt', text: 'Die Kette greift jetzt an wie der Hirsch! – Weicht den Geistern aus!' }, eh_echo_guardian: { tone: 'hurt', text: 'Das ist die Welle des Wächters! – Schnell, zur Seite!' },
+  eh_echo_oracle: { tone: 'hurt', text: 'Eine Flutwelle, wie beim Orakel! – Lauft in die Lücke!' }, eh_echo_tyrant: { tone: 'hurt', text: 'Karhaz’ Hammer! – Weg da, gleich schlägt er ein!' },
 };
 /** Jedes Echo kommt einmal, bevor sich eines wiederholt. */
 const bag = (b: Boss): string[] => (b.m.bag?.length ? b.m.bag : (b.m.bag = Object.keys(ECHOES)));
 const echo = (id: string): BossMove => ({ id, w: 2.4, when: (b) => bag(b).includes(id), then: (b) => { if (b.phase < 2 || !b.w.rng.chance(b.phase === 2 ? 0.3 : 0.55)) return []; const l = bag(b).filter((x) => x !== id); return l.length ? [b.w.rng.pick(l)] : []; } });
-const WHISPERS = ['Ihr steht jedes Mal wieder auf. Und was bleibt dabei liegen?', 'Damals kamt ihr zu zweit. Eure Namen weiß ich noch.', 'Eure Angst, eure Namen, den Heimweg, das alles bewahre ich auf.', 'Schlagt nur zu. Das Herz, das ihr trefft, ist eures.'];
+const WHISPERS = ([['sad', 'Es tut uns leid! – Wir können unsere Arme nicht aufhalten!'], ['happy', 'Macht weiter! – Die Kette wird schon lockerer!'], ['sad', 'Wir haben hundert Jahre auf jemanden wie euch gewartet. – Gebt nicht auf!'], ['hurt', 'Bruder, hältst du noch durch? – Ja. Und du?']] as [Tone, string][]).map(([tone, text]) => ({ tone, text }));
 function speak(b: Boss) {
-  const { w, a, m } = b, id = a.action?.phase === 'windup' ? a.action.id : ''; if (ECHOES[id] && m.echoNow !== id) { m.bag = bag(b).filter((x) => x !== id); if (!(m.told ??= []).includes(id)) { m.told.push(id); bark(w, a, ECHOES[id]!, 0, ID); } } m.echoNow = id;
-  if (every(b, 'whisper', 27, 14) && b.now - (a.mem.barkAt ?? 0) > 6 && (m.whisper ??= 0) < WHISPERS.length) bark(w, a, WHISPERS[m.whisper++]!, 0, ID);
+  const { w, a, m } = b, id = a.action?.phase === 'windup' ? a.action.id : ''; if (ECHOES[id] && m.echoNow !== id) { m.bag = bag(b).filter((x) => x !== id); if (!(m.told ??= []).includes(id)) { m.told.push(id); bark(w, a, ECHOES[id]!.text, 0, ID, ECHOES[id]!.tone); } } m.echoNow = id;
+  if (every(b, 'whisper', 27, 14) && b.now - (a.mem.barkAt ?? 0) > 6 && (m.whisper ??= 0) < WHISPERS.length) { const l = WHISPERS[m.whisper++]!; bark(w, a, l.text, 0, ID, l.tone); }
 }
 
 // ---------------------------------------------------------------- Finsternis
-const NIGHTFALL = [['Das Licht reicht nur für zwei, die beieinanderstehen.', 'Rückt zusammen, wie ihr es immer getan habt, wenn ihr Angst hattet.', 'Gleich lässt einer von euch los. Einer lässt immer zuerst los.'], ['Du bist allein? Dann lauf zu den Lichtern, die noch glimmen.', 'Da drüben leuchtet noch etwas. Das hast du hier vergessen.', 'Geh weiter zum nächsten Licht. Bleib nicht wieder einfach stehen.']];
+const NIGHTFALL = [['Es wird dunkel! – Bleibt nah beieinander, dann schützt euch euer Licht!', 'Schon wieder dunkel! – Rückt zusammen!'], ['Es wird dunkel! – Lauf in einen der Lichtkreise!', 'Schon wieder dunkel! – Lauf ins Licht, und dann weiter zum nächsten!']];
 const LIGHT = 6.5, LAMP = 3.2, DUSK = 13, LONE = 10, WARN = 1.6;
 /** at: Beginn der Zehrung, took: Verlust je Held als Anteil der Lebenspunkte */
 interface Night { at: number; until: number; mode: '' | 'shared' | 'lone'; took: Record<string, number> }
@@ -37,8 +39,7 @@ function endNight(b: Boss) { if (!b.m.night) return; b.m.night = undefined; drop
 function startNight(b: Boss) {
   const { w, a, m, arena, now } = b, life = activeHeroes(w).length > 1 ? DUSK : LONE; endNight(b); m.night = { at: now + WARN, until: now + WARN + life, mode: '', took: {} } satisfies Night;
   w.spawnZone({ look: 'eclipse_dark', element: 'shadow', team: 'foes', ownerId: a.id, x: arena.x, z: arena.z, shape: { k: 'circle', r: arena.r + 7 }, arm: WARN, life, tags: ['global', 'dusk'] });
-  // „Nur für zwei“ führte die Gruppe in die Irre: Bei dreien muss auch der Dritte dazu.
-  const lines = NIGHTFALL[activeHeroes(w).length > 1 ? 0 : 1]!, l = isGroup(w) && lines === NIGHTFALL[0] ? lines.slice(1) : lines; bark(w, a, l[(m.nights ??= 0) % l.length]!, 0, ID); m.nights++;
+  const l = NIGHTFALL[activeHeroes(w).length > 1 ? 0 : 1]!; bark(w, a, l[(m.nights ??= 0) % l.length]!, 0, ID, 'surprised'); m.nights++;
 }
 const lamp = (b: Boss, p: { x: number; z: number }, look: string, r: number, follow = 0): Zone => b.w.spawnZone({ look, element: 'spirit', team: 'heroes', ownerId: b.a.id, x: p.x, z: p.z, shape: { k: 'circle', r }, arm: 0, life: b.m.night.until - b.now, followId: follow, tags: ['light'], progress: 1 });
 /** Neuer Lichtkreis, ein Stück entfernt von allen Helden und anderen Lichtern */
@@ -88,14 +89,14 @@ function shadows(b: Boss) {
   const base = w.rng.range(0, 6.283), r = Math.min(arena.r * 0.52, 7.5), split = alone ? 1.5 : n % 2 ? 2.4 : 1.9, spin = w.rng.chance(0.5) ? 0.42 : -0.42;
   placeSeals(w, a, [arenaPoint(b, base, r), arenaPoint(b, base + split, r)], alone ? 2 : n > 1 ? 3.6 : 3, SEAL);
   if (n % 2) for (const k of [0, Math.PI]) wanderer(b, base + split / 2 + Math.PI / 2 + k, r, spin); else if (alone) wanderer(b, base + split / 2 + Math.PI, r, spin); /* ein kreisender Strahl triebe einen Einzelnen endlos vor sich her */ else { wanderer(b, base + split / 2 + Math.PI, r, spin); voidBeams(w, a, 2, { arm: 3.6, life: SEAL - 3.6, turn: -Math.sign(spin) * 0.24, dmg: 0.5, start: base + split / 2 }); }
-  bark(w, a, n > 1 ? 'Noch einmal zwei Siegel! Haltet sie so fest, wie ihr euch gehalten habt.' : alone ? 'Zwei Siegel, und du bist allein. Halte sie trotzdem beide!' : 'Zwei Siegel auf einmal! Einer allein hat hier nie gereicht.', 0, ID);
+  bark(w, a, n > 1 ? 'Noch einmal zwei Siegel! – Haltet beide, dann reißt die Kette!' : alone ? 'Zwei Siegel! – Du bist allein, also halte erst das eine und dann das andere!' : 'Zwei Siegel! – Teilt euch auf und haltet beide!', 0, ID, 'surprised');
 }
 /** true, solange das Herz verschlossen ist oder sich gerade verschließt */
 function tickShadows(b: Boss): boolean {
   const { w, a, m, now } = b, clear = () => { removeSeals(w, a); drop(w, a, 'wander'); drop(w, a, 'beam'); };
   if (a.action?.id === 'eh_sealed') {
     const done = tickSeals(w, a, b.dt) === 'done';
-    if (done) { clear(); expose(w, a, 6); bark(w, a, m.passes > 1 ? 'Ihr … haltet mich. Ihr haltet mich fest.' : 'Ihr haltet fest … genau wie wir damals.', 0, ID); } else if (a.action.phase !== 'windup') clear();
+    if (done) { clear(); expose(w, a, 6); bark(w, a, m.passes > 1 ? 'Gleich reißt sie! – Schlagt zu, jetzt!' : 'Die Kette ist locker! – Schlagt zu, solange es geht!', 0, ID, 'happy'); } else if (a.action.phase !== 'windup') clear();
     return true;
   }
   if (m.seals) { clear(); w.clearStatus(a, 'invulnerable'); } if (m.exposed > now) return false;
@@ -105,9 +106,7 @@ function tickShadows(b: Boss): boolean {
 }
 
 defineBoss({
-  id: ID, intro: 'Ihr kommt immer wieder. Und jedes Mal … bleibt etwas von euch bei mir.',
-  lines: ['Ihr nennt mich Finsternis. Dabei habe ich nur aufgehoben, was ihr hier vergessen habt.', 'Ihr seid jedes Mal wieder aufgestanden. Ich bin der Teil von euch, der liegen geblieben ist!'],
-  death: 'Dann … lasst ihr zuerst los. Wir … kommen nach.',
+  id: ID,
   keep: 1.7, rest: [[1, 1.6], [0.75, 1.25], [0.45, 0.9]], speed: [1, 1.15, 1.25], arena: [0, 1, 2], eclipse: [0.6, 1, 1],
   moves: [
     { id: 'eh_lash', w: 4, then: (b) => (b.phase > 1 && b.w.rng.chance(0.4) ? ['eh_thorns'] : []) }, { id: 'eh_thorns', w: 2.5 }, { id: 'eh_nova', w: 2.6 }, { id: 'eh_spiral', w: 2.2 }, { id: 'eh_rifts', w: 2.6 },

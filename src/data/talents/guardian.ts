@@ -1,7 +1,7 @@
 /** Talentbäume des Wächters. */
 import { spec } from './build';
 
-spec('guardian', { id: 'g_bollwerk', name: 'Bollwerk', desc: 'Wo er steht, bricht jeder Sturm. Rüstung, Paraden und Schutzfelder für alle.' }, [
+spec('guardian', { id: 'g_bollwerk', name: 'Bollwerk', desc: 'Du hältst mehr aus und schützt deine Gefährten, mit Rüstung, Paraden und Schutzfeldern.' }, [
   { id: 'g_bw_plate', name: 'Geschmiedete Haut', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % Rüstung.', fx: [['st_armor', 6]] },
   { id: 'g_bw_vigor', name: 'Zähes Blut', row: 0, col: 2, kind: 'passive', max: 3, text: '+{0} % Leben.', fx: [['st_hp', 4]] },
   { id: 'g_bw_parry', name: 'Wacher Blick', row: 1, col: 0, kind: 'passive', max: 3, requires: ['g_bw_plate'], text: 'Das Zeitfenster zum Parieren ist {0} % länger. Die Ausdauerkosten beim Blocken sinken um die Hälfte dieses Werts. Paraden heilen dich um weitere {1} % deines Lebens.', fx: [['parry_window', 10], ['g_parry_heal', 1]] },
@@ -14,7 +14,7 @@ spec('guardian', { id: 'g_bollwerk', name: 'Bollwerk', desc: 'Wo er steht, brich
   { id: 'g_bw_stand', name: 'Letzter Stand', row: 6, col: 1, kind: 'keystone', requires: ['g_bw_wave'], text: 'Du überlebst tödlichen Schaden mit 1 Lebenspunkt und bist danach 3 s lang unverwundbar. Höchstens alle {0} s.', fx: [['g_last_stand', 120]] },
 ]);
 
-spec('guardian', { id: 'g_zorn', name: 'Zorn', desc: 'Der Eid ist gebrochen, der Hammer nicht. Schwere Treffer, Feuer und Hinrichtung.' }, [
+spec('guardian', { id: 'g_zorn', name: 'Zorn', desc: 'Du schlägst härter zu, mit schweren Treffern, Feuer und mehr Schaden an verletzten Gegnern.' }, [
   { id: 'g_zo_grudge', name: 'Schwelender Groll', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % Kraft.', fx: [['st_power', 3]] },
   { id: 'g_zo_verdict', name: 'Scharfes Urteil', row: 0, col: 2, kind: 'passive', max: 3, text: '+{0} % kritische Trefferchance, +{1} % kritischer Schaden.', fx: [['st_crit', 2], ['st_critdmg', 5]] },
   { id: 'g_zo_weight', name: 'Wucht des Eides', row: 1, col: 0, kind: 'passive', max: 3, requires: ['g_zo_grudge'], text: 'Schwere Treffer verursachen {0} % mehr Schaden.', fx: [['dmg_heavy', 4]] },
@@ -27,7 +27,7 @@ spec('guardian', { id: 'g_zorn', name: 'Zorn', desc: 'Der Eid ist gebrochen, der
   { id: 'g_zo_fury', name: 'Eid der Raserei', row: 6, col: 1, kind: 'keystone', requires: ['g_zo_fracture'], text: 'Trifft dein schwerer Schlag, sind deine Angriffe 6 s lang {0} % stärker, bis zu fünfmal. Dafür hast du 20 % weniger Rüstung.', fx: [['g_fury', 5], ['st_armor', -20]] },
 ]);
 
-spec('guardian', { id: 'g_beben', name: 'Erschütterung', desc: 'Wo er zuschlägt, bebt der Boden. Betäubung, Sog und Beben.' }, [
+spec('guardian', { id: 'g_beben', name: 'Erschütterung', desc: 'Du bringst Gegner ins Taumeln, betäubst sie und ziehst sie zusammen.' }, [
   { id: 'g_be_hand', name: 'Schwere Hand', row: 0, col: 0, kind: 'passive', max: 3, text: '+{0} % Haltungsschaden, +{1} % Schaden gegen taumelnde Gegner.', fx: [['poise_damage', 8], ['dmg_stagger', 5]] },
   { id: 'g_be_stance', name: 'Fester Stand', row: 0, col: 2, kind: 'passive', max: 3, text: '+{0} % eigene Haltung, +{1} % Leben.', fx: [['st_poise', 10], ['st_hp', 3]] },
   { id: 'g_be_echo', name: 'Dröhnender Schädel', row: 1, col: 0, kind: 'passive', max: 2, requires: ['g_be_hand'], text: 'Deine Betäubungen halten {0} % länger. Betäubte Gegner erleiden durch deine Angriffe {1} % mehr Schaden.', fx: [['dur_stun', 12], ['g_dmg_stunned', 6]] },
