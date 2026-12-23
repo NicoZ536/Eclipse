@@ -25,6 +25,8 @@ const WET_LIFT: Partial<Record<RoomClass, number>> = { platz: 13, hof: 5, wald: 
 /** Standardstellung der Regler: Hier stimmen die Pegel aus den Listen. */ export const DEFAULTS = { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, ambience: 0.7 };
 /** Finsternis: Der Weltgrund wird dumpf, der Hall wächst um ein Viertel. */ const DUSK_HZ: [clear: number, dark: number] = [18000, 3500], DUSK_HALL = 0.25;
 /** Unter Sprache, dB bei 2 kHz */ const NOTCH = { own: -8, rest: -8 }; /** Um so viel dB wird die Stimme im Kampf lauter: gegen Bosse mehr, dort ist die Mischung sonst leiser */ export const SHOUT = { fight: 2, boss: 3.5 };
+/** Vorrang der Warnzeichen: So lange (s) macht alles andere nur dort Platz, wo sie liegen (rund 0,5–2,5 kHz). Alles übrige Spektrum bleibt, darum pumpt es nicht. dB in Eigenem und im Übrigen */
+export const ALERT = { hz: 1200, q: 0.6, own: -4, rest: -9, hold: 0.35, in: 0.006, out: 0.07 };
 /** Dem Handylautsprecher fehlt der tiefe Anteil der Warnzeichen, dafür sind sie dort lauter */ const WARN_SMALL = 2;
 /** Eigenes und Gefahr treten hinter ihrer Verdichtung etwas zurück, damit die Musik im Kampf Platz hat und die Summe unter −16 LUFS bleibt */ export const CLOSE_TRIM = -0.8;
 const slider = (v: number, standard: number) => (v / standard) ** 2;
@@ -44,8 +46,8 @@ export class Mixer {
     const dark = ctx.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = OPEN_HZ; dark.Q.value = -3;
     this.duck = new Ducking(Object.fromEntries(DUCK_BUSES.map((b) => [b, ducks[b].gain])), dark.frequency, () => ctx.currentTime);
     // Eigenes und Gefahr
-    const notch = () => { const f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2000; f.Q.value = 0.7; f.gain.value = 0; return f; }; this.notches = [notch(), notch()];
-    const close = low(); ducks.own.connect(this.notches[0]).connect(close); ducks.danger.connect((this.warn = g())).connect(close); (this.close = this.squeeze(close.connect(slide.close), CLOSE).connect(g(dbToGain(CLOSE_TRIM)))).connect(slide.master);
+    const notch = (hz = 2000, q = 0.7) => { const f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = hz; f.Q.value = q; f.gain.value = 0; return f; }; this.notches = [notch(), notch()]; this.gaps = [notch(ALERT.hz, ALERT.q), notch(ALERT.hz, ALERT.q)];
+    const close = low(); ducks.own.connect(this.notches[0]).connect(this.gaps[0]).connect(close); ducks.danger.connect((this.warn = g())).connect(close); (this.close = this.squeeze(close.connect(slide.close), CLOSE).connect(g(dbToGain(CLOSE_TRIM)))).connect(slide.master);
     // Übriges
     const front = low(), behind = low(), rest = g(); slide.rest.connect(rest); front.connect(slide.rest); dark.connect(rest);
     ducks.boss.gain.value = 1; const boss = g(dbToGain(BOSS)); boss.connect(ducks.boss).connect(front); this.widen(ducks.foe, WIDE).connect(front);
@@ -54,13 +56,14 @@ export class Mixer {
     const world = (this.world = g()), dim = (this.dim = g()); world.connect(ducks.world).connect(behind); this.widen(ducks.ally, WIDE).connect(dim).connect(behind); behind.connect(dark);
     this.hall = g(); this.hallReturn = g(); this.hallTrim = g(); const cut = ctx.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 200; cut.Q.value = -3;
     this.widen(this.hallReturn.connect(cut).connect(this.hallTrim).connect(ducks.hall), HALL_WIDE).connect(dim);
-    this.music = g(); this.music.connect(ducks.music).connect(slide.music).connect(dark); this.rest = this.squeeze(rest.connect(this.notches[1]), REST); this.rest.connect(slide.master);
+    this.music = g(); this.music.connect(ducks.music).connect(slide.music).connect(dark); this.rest = this.squeeze(rest.connect(this.notches[1]), REST); this.rest.connect(this.gaps[1]).connect(slide.master);
     // Stimme, Oberfläche, Akzente: weder verdichtet noch abgesenkt
     this.voice = g(); this.said = g(); this.voice.connect(this.said).connect(slide.voice).connect(slide.master); const ui = g(), score = g(); ui.connect(slide.ui).connect(slide.master); this.score = g(); score.connect(this.score).connect(slide.master);
     const shaper = ctx.createWaveShaper(); shaper.curve = clipCurve(); this.squeeze(slide.master, LIMIT).connect(g(1 / CLIP_RANGE)).connect(shaper).connect(out);
     this.inputs = { own: ducks.own, danger: ducks.danger, boss, foe: ducks.foe, ally: ducks.ally, world, air: slide.air, ui, score };
   }
   /** Eingang des gestreamten Weltgrunds */ readonly bed: AudioNode; private bedFilter: BiquadFilterNode; private hallBase = 1; private dark = -1; /** Sprachmitte in Eigenem und in allem Übrigen */ private notches: [own: BiquadFilterNode, rest: BiquadFilterNode]; private cleared = false;
+  /** Lücke für Warnzeichen in Eigenem und in allem Übrigen, dort hinter der Verdichtung: Sonst höbe die den Rest wieder an */ private gaps: [own: BiquadFilterNode, rest: BiquadFilterNode]; private alerted = 0;
   /** Gefahr hinter ihrer Absenkung */ private warn: GainNode; /** Eigenes und Gefahr, Übriges hinter ihrer Verdichtung */ private close: AudioNode; private rest: AudioNode; /** Partner und Hall; Welt */ private dim: GainNode; private world: GainNode; private score: GainNode; /** Stimme im Kampf lauter */ private said: GainNode;
   input(b: BusName): AudioNode { return this.inputs[b]; }
   private squeeze(from: AudioNode, s: Squeeze): AudioNode {
@@ -90,6 +93,10 @@ export class Mixer {
   clear(on: boolean, shout = 0) {
     /* Mitten im Satz ändert sich nichts. */ if (on === this.cleared) return; this.cleared = on; const t = this.ctx.currentTime, tau = on ? 0.04 : 0.2;
     this.notches[0].gain.setTargetAtTime(on ? NOTCH.own : 0, t, tau); this.notches[1].gain.setTargetAtTime(on ? NOTCH.rest : 0, t, tau); if (on) this.said.gain.setTargetAtTime(dbToGain(shout), t, 0.02);
+  }
+  /** Zur Zeit `at` setzt ein Warnzeichen ein. Folgt gleich das nächste, bleibt die Lücke offen. */
+  alert(at: number) {
+    const end = (this.alerted = Math.max(this.alerted, at + ALERT.hold)); for (const [i, db] of [ALERT.own, ALERT.rest].entries()) { const g = this.gaps[i]!.gain; g.cancelScheduledValues(at); g.setTargetAtTime(db, at, ALERT.in); g.setTargetAtTime(0, end, ALERT.out); }
   }
   setRoom(c: RoomClass) { this.lift = WET_LIFT[c] ?? 0; }
   /** Pegel am Hallzubringer: `send` aus der Tabelle, `boost` dB aus der Entfernung */

@@ -301,7 +301,7 @@ Verdrängte Klänge in 25 ms ausblenden, **nie in ihren ersten 80 ms**.
 | legendäre / mythische Beute | −5 / −9 | −5 / −9 | – | – | 40 / 1.200 / 2.000 |
 | Fenster offen / Pause | −6 / −12, Tiefpass 2,5 kHz | −3 / −9 | – | – | 200 / offen / 200 |
 
-Je Bus gilt die **stärkste** Absenkung, keine Summe. Boden −14 dB. Eigenes senkt Gefahr nie ab; Gefahr senkt Eigenes um höchstens 3 dB. Leichte Treffer bewegen die Musik nicht.
+Je Bus gilt die **stärkste** Absenkung, keine Summe. Boden −14 dB. Eigenes senkt Gefahr nie ab; Gefahr senkt Eigenes um höchstens 3 dB. **Vorrang der Warnzeichen** (`ALERT`, `Mixer.alert`): Setzt ein Zeichen ein, das mir gilt, öffnet sich 0,35 s lang eine schmale Lücke bei 1,2 kHz (Güte 0,6): −9 dB im Übrigen samt Musik, hinter dessen Verdichtung, −4 dB in Eigenem. Tiefen und Höhen bleiben stehen, darum pumpt es nicht. Leichte Treffer bewegen die Musik nicht.
 
 ### 5.5 Schutz vor Ermüdung
 - Nie dieselbe Datei wie bei den letzten zwei Malen. Rate ±4 % bei Geräusch, **0 bei Tönen**. Pegel ±1,5 dB je Schicht.
@@ -720,7 +720,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,6 |
 | Klangregie je Bild | – | nur Abspielen und Schleifen: im Mittel 0,05 bis 0,15 ms, einzelne Bilder bis 15 ms auf ausgelastetem Rechner; samt Regie siehe 9.3 |
 
-**Offen seit der Umstellung auf Laute (nur Kopfhörer gemessen):** Die Tabelle stammt aus Szenen mit langen Sprechzeilen, die alles außer Gefahr absenkten. Ohne sie hebt sich Gefahr in drei Bosskämpfen nur 1,2 bis 1,7 dB ab (Wächter, Tyrann, Herz), „jetzt“ beim Orakel 2,5 dB; `vier_citadel` liegt bei −20,6 LUFS. Ganz ohne Stimmen misst man dasselbe: Die Schwäche liegt in der Kampfmischung und war vorher verdeckt. `node e2e/audio.mjs szenen` meldet sie als Fehler, die Schwellen sind nicht gesenkt.
+**Stand mit Lauten und Vorrang der Warnzeichen (5.4), Kopfhörer / Handy:** Gefahr im Mittel 8,8 / 10,6 dB, „jetzt“ 9,7 / 12,5 dB, eigene schwere Treffer 6,4 / 6,7 dB. Schwächste Bosse am Kopfhörer: Gefahr beim Wächter 3,3 dB, „jetzt“ beim Orakel 3,8 dB. **Offen:** `vier_citadel` misst −21,1 / −20,9 LUFS und bleibt rot. Der Held liegt dort 57 % der Zeit am Boden, wo die Welt mit Absicht um 9 dB und dumpf zurücktritt; solange er steht, sind es −18,2 / −17,9 LUFS. Selbst fast ohne diese Absenkung blieben −20,3 LUFS: Wer liegt, schlägt nicht.
 
 Je Szene geprüft wird der Median ab fünf Fällen; was seltener vorkommt, steht nur da (Schaden beim Gefallenen Wächter: ein Fall, am Handy 1,3 dB). **Einzelne Klänge gehen weiter unter:** zu viert mit 18 Gegnern liegen 32 bis 37 % der Schadensklänge unter 3 dB, beim Hohlen Hirsch die Hälfte von acht Warnungen. Die Zahlen gelten für einen festen Zufall; mit anderen Startwerten (`--zufall=2`) wandern die Mediane kleiner Gruppen um 1 bis 3 dB. Ein STOI um 0,6 heißt: Der Satz ist zu verstehen, aber nicht mühelos.
 
